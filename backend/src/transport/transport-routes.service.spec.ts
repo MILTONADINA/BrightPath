@@ -82,8 +82,6 @@ describe('TransportRoutesService [PENDING MIGRATION — NOT DEPLOYED: transport_
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => expect(service).toBeDefined());
-
   describe('createRoute', () => {
     it('creates a route with the supplied data', async () => {
       mockPrismaService.transport_routes.create.mockResolvedValue({ id: 'r1' });

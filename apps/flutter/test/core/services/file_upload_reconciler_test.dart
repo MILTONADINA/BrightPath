@@ -49,7 +49,7 @@ void main() {
   );
 
   group('FileUploadReconciler — chat image', () {
-    test('writes the server fileUrl back by POSTing /messages with attachmentUrl',
+    test('writes the confirmed file id back by POSTing /messages with attachmentFileId',
         () async {
       final api = _RecordingApiClient();
       final reconciler = FileUploadReconciler(api);
@@ -67,9 +67,10 @@ void main() {
       expect(call.method, 'POST');
       expect(call.path, '/messages');
       final body = call.data as Map<String, dynamic>;
-      // The server URL — not the dead local path — is what gets persisted.
-      expect(body['attachmentUrl'], result.fileUrl);
-      expect(body['attachmentUrl'], isNot(contains('/cache/')));
+      // The confirmed file id — never a URL or the dead local path.
+      expect(body['attachmentFileId'], result.fileId);
+      expect(body.containsKey('attachmentUrl'), isFalse);
+      expect(body.toString(), isNot(contains('/cache/')));
       expect(body['conversationId'], 'conv-1');
       expect(body['clientMessageId'], 'user-1_1700');
       expect(body['contentType'], 'image');
@@ -85,8 +86,8 @@ void main() {
 
       expect(api.calls.single.path, '/messages');
       expect(
-        (api.calls.single.data as Map)['attachmentUrl'],
-        result.fileUrl,
+        (api.calls.single.data as Map)['attachmentFileId'],
+        result.fileId,
       );
     });
 

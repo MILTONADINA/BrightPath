@@ -165,8 +165,21 @@ describe('SecurityOnpremService', () => {
       expect(args.select).not.toHaveProperty('visitor_phone');
       expect(args.select).not.toHaveProperty('visitor_id_number');
       expect(args.select).not.toHaveProperty('visitor_email');
-      expect(result[0]).toMatchObject({ id: 'v-1', visiting: 'Principal', cleared: false });
-      for (const key of ['visitor_phone', 'id_number', 'id_type', 'visitor_email', 'vehicle_registration', 'notes', 'badge_number', 'tenant_id']) {
+      expect(result[0]).toMatchObject({
+        id: 'v-1',
+        visiting: 'Principal',
+        cleared: false,
+      });
+      for (const key of [
+        'visitor_phone',
+        'id_number',
+        'id_type',
+        'visitor_email',
+        'vehicle_registration',
+        'notes',
+        'badge_number',
+        'tenant_id',
+      ]) {
         expect(result[0]).not.toHaveProperty(key);
       }
     });

@@ -132,129 +132,132 @@ const describePg = process.env.BP_ASSET_HISTORY_POSTGRES_URL
   ? describe
   : (_name: string, _suite: () => void): void => undefined;
 
-describePg('BP-BLUEPRINT-0754-001 BP-BLUEPRINT-0755-001 FR-017 database history', () => {
-  let pool: Pool;
-  let db: PoolClient;
-  beforeAll(async () => {
-    pool = new Pool({ connectionString: ownedDatabaseUrl(), max: 2 });
-    db = await pool.connect();
-  });
-  afterAll(async () => {
-    db?.release();
-    await pool?.end();
-  });
-  beforeEach(async () => {
-    const dir = process.env.MIGRATIONS_DIR;
-    if (!dir) throw new Error('MIGRATIONS_DIR is required');
-    await db.query('BEGIN');
-    await db.query(prerequisites);
-    for (const file of migrations)
-      await db.query(readFileSync(join(dir, file), 'utf8'));
-    await db.query(seed);
-  });
-  afterEach(async () => {
-    await db.query('ROLLBACK');
-  });
+describePg(
+  'BP-BLUEPRINT-0754-001 BP-BLUEPRINT-0755-001 FR-017 database history',
+  () => {
+    let pool: Pool;
+    let db: PoolClient;
+    beforeAll(async () => {
+      pool = new Pool({ connectionString: ownedDatabaseUrl(), max: 2 });
+      db = await pool.connect();
+    });
+    afterAll(async () => {
+      db?.release();
+      await pool?.end();
+    });
+    beforeEach(async () => {
+      const dir = process.env.MIGRATIONS_DIR;
+      if (!dir) throw new Error('MIGRATIONS_DIR is required');
+      await db.query('BEGIN');
+      await db.query(prerequisites);
+      for (const file of migrations)
+        await db.query(readFileSync(join(dir, file), 'utf8'));
+      await db.query(seed);
+    });
+    afterEach(async () => {
+      await db.query('ROLLBACK');
+    });
 
-  for (const [table, message] of history) {
-    for (const operation of ['UPDATE', 'DELETE']) {
-      it(`FR-017 ${table} rejects ${operation} even for the table owner and retains its row`, async () => {
-        const before = await db.query(
-          `SELECT to_jsonb(t) AS row FROM ${table} t`,
-        );
-        expect(before.rows).toHaveLength(1);
-        await db.query('SAVEPOINT attempt');
-        await expect(
-          db.query(
-            operation === 'UPDATE'
-              ? `UPDATE ${table} SET id = id`
-              : `DELETE FROM ${table}`,
-          ),
-        ).rejects.toThrow(message);
-        await db.query('ROLLBACK TO SAVEPOINT attempt');
-        expect(
-          (await db.query(`SELECT to_jsonb(t) AS row FROM ${table} t`)).rows,
-        ).toEqual(before.rows);
-      });
-    }
-    it(`FR-017 ${table} keeps RLS and denies UPDATE/DELETE to both client roles`, async () => {
-      expect(
-        (
-          await db.query(
-            'SELECT relrowsecurity FROM pg_class WHERE oid = $1::regclass',
-            [table],
-          )
-        ).rows,
-      ).toEqual([{ relrowsecurity: true }]);
-      for (const role of ['anon', 'authenticated']) {
+    for (const [table, message] of history) {
+      for (const operation of ['UPDATE', 'DELETE']) {
+        it(`FR-017 ${table} rejects ${operation} even for the table owner and retains its row`, async () => {
+          const before = await db.query(
+            `SELECT to_jsonb(t) AS row FROM ${table} t`,
+          );
+          expect(before.rows).toHaveLength(1);
+          await db.query('SAVEPOINT attempt');
+          await expect(
+            db.query(
+              operation === 'UPDATE'
+                ? `UPDATE ${table} SET id = id`
+                : `DELETE FROM ${table}`,
+            ),
+          ).rejects.toThrow(message);
+          await db.query('ROLLBACK TO SAVEPOINT attempt');
+          expect(
+            (await db.query(`SELECT to_jsonb(t) AS row FROM ${table} t`)).rows,
+          ).toEqual(before.rows);
+        });
+      }
+      it(`FR-017 ${table} keeps RLS and denies UPDATE/DELETE to both client roles`, async () => {
         expect(
           (
             await db.query(
-              `SELECT has_table_privilege($1, $2, 'UPDATE') AS update,
-          has_table_privilege($1, $2, 'DELETE') AS delete`,
-              [role, table],
+              'SELECT relrowsecurity FROM pg_class WHERE oid = $1::regclass',
+              [table],
             )
           ).rows,
-        ).toEqual([{ update: false, delete: false }]);
-      }
-    });
-  }
+        ).toEqual([{ relrowsecurity: true }]);
+        for (const role of ['anon', 'authenticated']) {
+          expect(
+            (
+              await db.query(
+                `SELECT has_table_privilege($1, $2, 'UPDATE') AS update,
+          has_table_privilege($1, $2, 'DELETE') AS delete`,
+                [role, table],
+              )
+            ).rows,
+          ).toEqual([{ update: false, delete: false }]);
+        }
+      });
+    }
 
-  const resolve = (state: string, version: number, expected = 1) =>
-    db.query(
-      `
+    const resolve = (state: string, version: number, expected = 1) =>
+      db.query(
+        `
     UPDATE stock_reservations SET state = $1, state_version = $2,
       resolved_by = $3, resolved_at = now(), resolution_intent_id = $4,
       consumed_movement_id = CASE WHEN $1 = 'CONSUMED' THEN $5::uuid ELSE NULL END
     WHERE id = $6 AND state = 'HELD' AND state_version = $7 RETURNING state, state_version`,
-      [state, version, id(8), id(22), id(10), id(11), expected],
-    );
+        [state, version, id(8), id(22), id(10), id(11), expected],
+      );
 
-  for (const state of ['RELEASED', 'CONSUMED']) {
-    it(`FR-017 HELD -> ${state} succeeds once; stale CAS cannot count it again`, async () => {
-      expect((await resolve(state, 2)).rows).toEqual([
-        { state, state_version: 2 },
-      ]);
-      expect((await resolve(state, 2)).rowCount).toBe(0);
-      expect(
-        (
-          await db.query(
-            "SELECT count(*)::int AS held FROM stock_reservations WHERE state = 'HELD'",
-          )
-        ).rows,
-      ).toEqual([{ held: 0 }]);
-      await expect(
-        db.query(
-          `UPDATE stock_reservations SET state = 'HELD', state_version = 3,
+    for (const state of ['RELEASED', 'CONSUMED']) {
+      it(`FR-017 HELD -> ${state} succeeds once; stale CAS cannot count it again`, async () => {
+        expect((await resolve(state, 2)).rows).toEqual([
+          { state, state_version: 2 },
+        ]);
+        expect((await resolve(state, 2)).rowCount).toBe(0);
+        expect(
+          (
+            await db.query(
+              "SELECT count(*)::int AS held FROM stock_reservations WHERE state = 'HELD'",
+            )
+          ).rows,
+        ).toEqual([{ held: 0 }]);
+        await expect(
+          db.query(
+            `UPDATE stock_reservations SET state = 'HELD', state_version = 3,
         resolved_by = NULL, resolved_at = NULL, resolution_intent_id = NULL,
         consumed_movement_id = NULL WHERE id = $1`,
+            [id(11)],
+          ),
+        ).rejects.toThrow('STOCK.RESERVATION.TERMINAL');
+      });
+    }
+    it('FR-017 refuses resolution without advancing state_version', async () => {
+      await expect(resolve('RELEASED', 1)).rejects.toThrow(
+        'STOCK.RESERVATION.STALE',
+      );
+    });
+    it('FR-017 refuses HELD -> HELD even with an advanced version', async () => {
+      await expect(
+        db.query(
+          'UPDATE stock_reservations SET state_version = 2 WHERE id = $1',
           [id(11)],
         ),
-      ).rejects.toThrow('STOCK.RESERVATION.TERMINAL');
+      ).rejects.toThrow('STOCK.RESERVATION.TRANSITION');
     });
-  }
-  it('FR-017 refuses resolution without advancing state_version', async () => {
-    await expect(resolve('RELEASED', 1)).rejects.toThrow(
-      'STOCK.RESERVATION.STALE',
-    );
-  });
-  it('FR-017 refuses HELD -> HELD even with an advanced version', async () => {
-    await expect(
-      db.query(
-        'UPDATE stock_reservations SET state_version = 2 WHERE id = $1',
-        [id(11)],
-      ),
-    ).rejects.toThrow('STOCK.RESERVATION.TRANSITION');
-  });
-  it('FR-017 CHECK refuses unknown initial reservation states', async () => {
-    await expect(
-      db.query(
-        `INSERT INTO stock_reservations
+    it('FR-017 CHECK refuses unknown initial reservation states', async () => {
+      await expect(
+        db.query(
+          `INSERT INTO stock_reservations
       (tenant_id, organization_id, item_id, intent_id, intent_digest, quantity, unit, reason, created_by, state,
        resolved_by, resolved_at, resolution_intent_id)
       VALUES ($1, $2, $3, $4, 'invalid', 1, 'each', 'Hold', $5, 'INVALID', $5, now(), $4)`,
-        [id(1), id(2), id(6), id(23), id(8)],
-      ),
-    ).rejects.toThrow('stock_reservations_state_check');
-  });
-});
+          [id(1), id(2), id(6), id(23), id(8)],
+        ),
+      ).rejects.toThrow('stock_reservations_state_check');
+    });
+  },
+);

@@ -85,10 +85,7 @@ export interface PreloadDatasetCapacity {
 }
 
 export type PreloadLeaseState =
-  | 'ACTIVE'
-  | 'EXPIRED'
-  | 'REVOKED'
-  | 'UNAVAILABLE';
+  'ACTIVE' | 'EXPIRED' | 'REVOKED' | 'UNAVAILABLE';
 
 /** What the device learns about the server-issued authorization lease (FR-003). */
 export interface PreloadLeaseSummary {

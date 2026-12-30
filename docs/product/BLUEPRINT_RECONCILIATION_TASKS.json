@@ -7,17 +7,17 @@
       "sha256": "35d49fcefff07ce7baad2f8d6529c1039f8eb5e4de185d3cce3cf940c6b66d97"
     },
     "manifest": {
-      "manifest_id": "b5a9569d5468936e5b760a16b97dfbf6e264f823f35bf959cd3cc99ff2752a4c",
+      "manifest_id": "e0617f29360ba556e4e9cefed4124c571035b65d10510259005155572a8a121e",
       "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json",
-      "sha256": "79a750831b06f6bf757d4b6ef427a97d150dfb013737610edfac9dc7c8d25bb2"
+      "sha256": "f05ee70054ba448629ccd60081eba7cbff2cdc72b5d7c0fb68b61963d1f1e657"
     },
     "product_spec": {
       "path": "docs/product/PRODUCT_SPEC.md",
-      "sha256": "24f25601c80f164f2039bd74666a9de8e8528b2a90ffd21d52d53bc249938c2a"
+      "sha256": "a25d4b1dab97a127ae98832741ccdb1a1a1de56e40a19b3b8f9215147604f935"
     },
     "register": {
       "path": "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv",
-      "sha256": "da27cf792f323aceb218a38803a88fbd5cf01f2bb135971d04548d0643ccdc87"
+      "sha256": "daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2"
     }
   },
   "tasks": [
@@ -30,10 +30,12 @@
         "BP-BLUEPRINT-0384-R01-AC-001",
         "BP-CLIENT-CONTRACT-SYMMETRY-AC-001",
         "BP-ENROLMENT-BATCH-AC-001",
+        "BP-IDENTITY-LOCKOUT-READ-AC-001",
         "BP-LEARNER-ONBOARD-AC-001",
         "BP-LEARNER-ONBOARD-BATCH-AC-001",
         "BP-PILOT-OUTCOME-AC-001",
         "BP-RELEASE-AC-007",
+        "BP-RELEASE-PRE-PRINCIPAL-RESPONSE-AC-001",
         "PORTAL-SENTRY-SDK-COMPAT-AC-001",
         "PORTAL-SENTRY-SDK-COMPAT-AC-002",
         "PORTAL-SENTRY-SDK-COMPAT-AC-003",
@@ -64,7 +66,9 @@
         "PORTAL-SENTRY-SDK-COMPAT-001",
         "BP-ENROLMENT-BATCH-001",
         "BP-LEARNER-ONBOARD-001",
-        "BP-LEARNER-ONBOARD-BATCH-001"
+        "BP-LEARNER-ONBOARD-BATCH-001",
+        "BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001",
+        "BP-IDENTITY-LOCKOUT-READ-001"
       ],
       "requires": [
         "GRAPH-TOOL-PARITY"
@@ -83,24 +87,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -219,24 +223,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -524,24 +528,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -690,24 +694,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -970,24 +974,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -1154,24 +1158,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -1457,24 +1461,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -1572,24 +1576,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -1778,24 +1782,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -2002,24 +2006,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -2178,24 +2182,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -2338,24 +2342,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -2457,24 +2461,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -2575,24 +2579,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -2757,24 +2761,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -2941,24 +2945,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -3077,24 +3081,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -3180,24 +3184,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -3274,24 +3278,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -3470,24 +3474,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -3636,24 +3640,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -3736,24 +3740,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -3883,24 +3887,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -4130,24 +4134,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -4348,24 +4352,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -4457,24 +4461,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [
@@ -4572,24 +4576,24 @@
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "decision": {
-          "anchor": "Blueprint reconciliation dispatch",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "current design decisions",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "outcome": {
           "anchor": "Each accepted requirement must preserve:",
           "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "recovery": {
-          "anchor": "retain the rejected scope and return",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal → recovery",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "signal": {
-          "anchor": "terminal disposition and full trace",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "production signal",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         },
         "verification": {
-          "anchor": "not byte-for-byte generated",
-          "path": "docs/architecture/ENGINEERING_GRAPH.md"
+          "anchor": "scoped independent specification review",
+          "path": "docs/architecture/BLUEPRINT_RECONCILIATION.md"
         }
       },
       "write_paths": [

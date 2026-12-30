@@ -21,10 +21,8 @@ part 'provider_data_exchange_create_export_snapshot_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeCreateExportSnapshotDto
     implements
-        Built<
-          ProviderDataExchangeCreateExportSnapshotDto,
-          ProviderDataExchangeCreateExportSnapshotDtoBuilder
-        > {
+        Built<ProviderDataExchangeCreateExportSnapshotDto,
+            ProviderDataExchangeCreateExportSnapshotDtoBuilder> {
   /// Client intent; a replay returns the original snapshot, never a second disclosure
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -49,9 +47,10 @@ abstract class ProviderDataExchangeCreateExportSnapshotDto
 
   ProviderDataExchangeCreateExportSnapshotDto._();
 
-  factory ProviderDataExchangeCreateExportSnapshotDto([
-    void updates(ProviderDataExchangeCreateExportSnapshotDtoBuilder b),
-  ]) = _$ProviderDataExchangeCreateExportSnapshotDto;
+  factory ProviderDataExchangeCreateExportSnapshotDto(
+          [void updates(
+              ProviderDataExchangeCreateExportSnapshotDtoBuilder b)]) =
+      _$ProviderDataExchangeCreateExportSnapshotDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeCreateExportSnapshotDtoBuilder b) =>
@@ -59,7 +58,8 @@ abstract class ProviderDataExchangeCreateExportSnapshotDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderDataExchangeCreateExportSnapshotDto>
-  get serializer => _$ProviderDataExchangeCreateExportSnapshotDtoSerializer();
+      get serializer =>
+          _$ProviderDataExchangeCreateExportSnapshotDtoSerializer();
 }
 
 class _$ProviderDataExchangeCreateExportSnapshotDtoSerializer
@@ -68,7 +68,7 @@ class _$ProviderDataExchangeCreateExportSnapshotDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeCreateExportSnapshotDto,
-    _$ProviderDataExchangeCreateExportSnapshotDto,
+    _$ProviderDataExchangeCreateExportSnapshotDto
   ];
 
   @override
@@ -88,8 +88,7 @@ class _$ProviderDataExchangeCreateExportSnapshotDtoSerializer
     yield serializers.serialize(
       object.dataset,
       specifiedType: const FullType(
-        ProviderDataExchangeCreateExportSnapshotDtoDatasetEnum,
-      ),
+          ProviderDataExchangeCreateExportSnapshotDtoDatasetEnum),
     );
     yield r'purpose';
     yield serializers.serialize(
@@ -121,11 +120,9 @@ class _$ProviderDataExchangeCreateExportSnapshotDtoSerializer
     ProviderDataExchangeCreateExportSnapshotDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,8 +148,7 @@ class _$ProviderDataExchangeCreateExportSnapshotDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ProviderDataExchangeCreateExportSnapshotDtoDatasetEnum,
-            ),
+                ProviderDataExchangeCreateExportSnapshotDtoDatasetEnum),
           ) as ProviderDataExchangeCreateExportSnapshotDtoDatasetEnum;
           result.dataset = valueDes;
           break;
@@ -222,15 +218,16 @@ class ProviderDataExchangeCreateExportSnapshotDtoDatasetEnum extends EnumClass {
       _$providerDataExchangeCreateExportSnapshotDtoDatasetEnum_staff;
 
   static Serializer<ProviderDataExchangeCreateExportSnapshotDtoDatasetEnum>
-  get serializer =>
-      _$providerDataExchangeCreateExportSnapshotDtoDatasetEnumSerializer;
+      get serializer =>
+          _$providerDataExchangeCreateExportSnapshotDtoDatasetEnumSerializer;
 
   const ProviderDataExchangeCreateExportSnapshotDtoDatasetEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderDataExchangeCreateExportSnapshotDtoDatasetEnum>
-  get values => _$providerDataExchangeCreateExportSnapshotDtoDatasetEnumValues;
+      get values =>
+          _$providerDataExchangeCreateExportSnapshotDtoDatasetEnumValues;
   static ProviderDataExchangeCreateExportSnapshotDtoDatasetEnum valueOf(
-    String name,
-  ) => _$providerDataExchangeCreateExportSnapshotDtoDatasetEnumValueOf(name);
+          String name) =>
+      _$providerDataExchangeCreateExportSnapshotDtoDatasetEnumValueOf(name);
 }

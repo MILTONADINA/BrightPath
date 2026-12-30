@@ -53,14 +53,21 @@ describe('FR-014 purpose-partitioned staff directory projection', () => {
       expect(select[column]).toBeUndefined();
     }
     for (const column of SENSITIVE_PROFILE_OR_USER_COLUMNS) {
-      expect((STAFF_DIRECTORY_USER_SELECT as Record<string, unknown>)[column]).toBeUndefined();
-      expect((STAFF_DIRECTORY_PROFILE_SELECT as Record<string, unknown>)[column]).toBeUndefined();
+      expect(
+        (STAFF_DIRECTORY_USER_SELECT as Record<string, unknown>)[column],
+      ).toBeUndefined();
+      expect(
+        (STAFF_DIRECTORY_PROFILE_SELECT as Record<string, unknown>)[column],
+      ).toBeUndefined();
     }
   });
 
   it('list projection uses the explicit SELECT, never a whole-row include', async () => {
     const prisma = prismaMock();
-    await findStaffDirectoryPage(prisma as never, { tenantId: 't-1', organizationScope: scope });
+    await findStaffDirectoryPage(prisma as never, {
+      tenantId: 't-1',
+      organizationScope: scope,
+    });
     const args = prisma.staff.findMany.mock.calls[0][0];
     expect(args.include).toBeUndefined();
     expect(args.select).toBe(STAFF_DIRECTORY_SELECT);
@@ -72,11 +79,17 @@ describe('FR-014 purpose-partitioned staff directory projection', () => {
     const args = prisma.staff.findFirst.mock.calls[0][0];
     expect(args.select).toBe(STAFF_DIRECTORY_SELECT);
     expect(args.where.tenant_id).toBe('t-1');
-    expect(JSON.stringify(args.where)).toContain('"organization_id":{"in":["org-1"]}');
+    expect(JSON.stringify(args.where)).toContain(
+      '"organization_id":{"in":["org-1"]}',
+    );
   });
 
   it('search matches only projected fields, so a hit cannot disclose a hidden value', () => {
-    const where = staffDirectoryWhere({ tenantId: 't-1', search: 'x', organizationScope: scope });
+    const where = staffDirectoryWhere({
+      tenantId: 't-1',
+      search: 'x',
+      organizationScope: scope,
+    });
     const searched = JSON.stringify(where.OR);
     expect(searched).not.toContain('designation');
     for (const column of STAFF_DIRECTORY_FORBIDDEN_COLUMNS) {
@@ -86,7 +99,10 @@ describe('FR-014 purpose-partitioned staff directory projection', () => {
 
   it('legacy include callers also get the section-5-safe identity joins', () => {
     const users = STAFF_RECORD_INCLUDE.users.select as Record<string, unknown>;
-    const profiles = STAFF_RECORD_INCLUDE.profiles.select as Record<string, unknown>;
+    const profiles = STAFF_RECORD_INCLUDE.profiles.select as Record<
+      string,
+      unknown
+    >;
     expect(users.phone).toBeUndefined();
     expect(profiles.phone).toBeUndefined();
     expect(profiles.gender).toBeUndefined();

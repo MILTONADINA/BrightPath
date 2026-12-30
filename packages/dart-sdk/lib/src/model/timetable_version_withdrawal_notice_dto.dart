@@ -16,10 +16,8 @@ part 'timetable_version_withdrawal_notice_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionWithdrawalNoticeDto
     implements
-        Built<
-          TimetableVersionWithdrawalNoticeDto,
-          TimetableVersionWithdrawalNoticeDtoBuilder
-        > {
+        Built<TimetableVersionWithdrawalNoticeDto,
+            TimetableVersionWithdrawalNoticeDtoBuilder> {
   @BuiltValueField(wireName: r'effective_at')
   DateTime get effectiveAt;
 
@@ -28,9 +26,9 @@ abstract class TimetableVersionWithdrawalNoticeDto
 
   TimetableVersionWithdrawalNoticeDto._();
 
-  factory TimetableVersionWithdrawalNoticeDto([
-    void updates(TimetableVersionWithdrawalNoticeDtoBuilder b),
-  ]) = _$TimetableVersionWithdrawalNoticeDto;
+  factory TimetableVersionWithdrawalNoticeDto(
+          [void updates(TimetableVersionWithdrawalNoticeDtoBuilder b)]) =
+      _$TimetableVersionWithdrawalNoticeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionWithdrawalNoticeDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$TimetableVersionWithdrawalNoticeDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionWithdrawalNoticeDto,
-    _$TimetableVersionWithdrawalNoticeDto,
+    _$TimetableVersionWithdrawalNoticeDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$TimetableVersionWithdrawalNoticeDtoSerializer
     TimetableVersionWithdrawalNoticeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

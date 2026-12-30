@@ -76,7 +76,7 @@ class _$LibraryReturnCopyDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryReturnCopyDto,
-    _$LibraryReturnCopyDto,
+    _$LibraryReturnCopyDto
   ];
 
   @override
@@ -152,11 +152,9 @@ class _$LibraryReturnCopyDtoSerializer
     LibraryReturnCopyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

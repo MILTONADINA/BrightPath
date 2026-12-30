@@ -1,4 +1,7 @@
-import { BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import {
+  BadRequestException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import {
   MAX_MATERIAL_FILE_BYTES,
   assertMaterialUploadFile,
@@ -34,13 +37,23 @@ describe('lms-material-upload.helper', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('rejects a missing file or buffer', () => {
-    expect(() => assertMaterialUploadFile(undefined)).toThrow(BadRequestException);
-    expect(() => assertMaterialUploadFile({ ...file(), buffer: undefined } as never)).toThrow('No file provided');
+    expect(() => assertMaterialUploadFile(undefined)).toThrow(
+      BadRequestException,
+    );
+    expect(() =>
+      assertMaterialUploadFile({ ...file(), buffer: undefined } as never),
+    ).toThrow('No file provided');
   });
 
   it('rejects oversize by declared size or buffer length, accepts valid', () => {
-    expect(() => assertMaterialUploadFile(file({ size: MAX_MATERIAL_FILE_BYTES + 1 }))).toThrow('50MB');
-    expect(() => assertMaterialUploadFile(file({ buffer: { length: MAX_MATERIAL_FILE_BYTES + 1 } }))).toThrow('50MB');
+    expect(() =>
+      assertMaterialUploadFile(file({ size: MAX_MATERIAL_FILE_BYTES + 1 })),
+    ).toThrow('50MB');
+    expect(() =>
+      assertMaterialUploadFile(
+        file({ buffer: { length: MAX_MATERIAL_FILE_BYTES + 1 } }),
+      ),
+    ).toThrow('50MB');
     expect(() => assertMaterialUploadFile(file())).not.toThrow();
   });
 
@@ -52,39 +65,77 @@ describe('lms-material-upload.helper', () => {
 
   it('stores under a server-minted tenant-scoped key with the detected type', async () => {
     const { client, upload, from } = clientWith();
-    const key = await storeMaterialObject({ client, logger, tenantId: 't1', file: file() as never });
+    const key = await storeMaterialObject({
+      client,
+      logger,
+      tenantId: 't1',
+      file: file() as never,
+    });
     expect(key).toMatch(/^t1\/lms-materials\/[0-9a-f-]{36}-a_b\.pdf$/);
     expect(from).toHaveBeenCalledWith('uploads');
-    expect(upload).toHaveBeenCalledWith(key, expect.any(Buffer), { contentType: 'application/pdf', upsert: false });
+    expect(upload).toHaveBeenCalledWith(key, expect.any(Buffer), {
+      contentType: 'application/pdf',
+      upsert: false,
+    });
   });
 
   it('maps a storage failure to a 500 without leaking the cause', async () => {
     const { client } = clientWith({ message: 'boom' });
-    await expect(storeMaterialObject({ client, logger, tenantId: 't1', file: file() as never })).rejects.toBeInstanceOf(InternalServerErrorException);
+    await expect(
+      storeMaterialObject({
+        client,
+        logger,
+        tenantId: 't1',
+        file: file() as never,
+      }),
+    ).rejects.toBeInstanceOf(InternalServerErrorException);
   });
 
   it('persists with null key when there is no file', async () => {
     const persist = jest.fn().mockResolvedValue('row');
     const { client } = clientWith();
-    await expect(withStoredMaterialFile({ client, logger, tenantId: 't1', persist })).resolves.toBe('row');
+    await expect(
+      withStoredMaterialFile({ client, logger, tenantId: 't1', persist }),
+    ).resolves.toBe('row');
     expect(persist).toHaveBeenCalledWith(null);
   });
 
   it('purges the stored object and rethrows the original error when persist fails', async () => {
     const { client } = clientWith();
     const err = new Error('db down');
-    (removeMaterialStorageObject as jest.Mock).mockRejectedValueOnce(new Error('purge failed'));
+    (removeMaterialStorageObject as jest.Mock).mockRejectedValueOnce(
+      new Error('purge failed'),
+    );
     const persist = jest.fn().mockRejectedValue(err);
-    await expect(withStoredMaterialFile({ client, logger, tenantId: 't1', file: file() as never, persist })).rejects.toBe(err);
+    await expect(
+      withStoredMaterialFile({
+        client,
+        logger,
+        tenantId: 't1',
+        file: file() as never,
+        persist,
+      }),
+    ).rejects.toBe(err);
     expect(removeMaterialStorageObject).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: 't1', materialId: 'uncommitted', fileUrl: persist.mock.calls[0][0] }),
+      expect.objectContaining({
+        tenantId: 't1',
+        materialId: 'uncommitted',
+        fileUrl: persist.mock.calls[0][0],
+      }),
     );
   });
 
   it('rethrows without purging when nothing was stored', async () => {
     const { client } = clientWith();
     const err = new Error('db down');
-    await expect(withStoredMaterialFile({ client, logger, tenantId: 't1', persist: jest.fn().mockRejectedValue(err) })).rejects.toBe(err);
+    await expect(
+      withStoredMaterialFile({
+        client,
+        logger,
+        tenantId: 't1',
+        persist: jest.fn().mockRejectedValue(err),
+      }),
+    ).rejects.toBe(err);
     expect(removeMaterialStorageObject).not.toHaveBeenCalled();
   });
 });

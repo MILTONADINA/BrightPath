@@ -91,9 +91,7 @@ describe('FR-017 opening a configured session selects exactly one aggregate', ()
     prisma.$transaction.mockImplementation(
       async (fn: (tx: typeof prisma) => unknown) => fn(prisma),
     );
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
     prisma.attendance_policy_versions.findFirst.mockResolvedValue({
       id: POLICY,
       configuration: {
@@ -111,7 +109,8 @@ describe('FR-017 opening a configured session selects exactly one aggregate', ()
     );
     prisma.attendance_sessions.create.mockImplementation(
       async ({ data }: { data: Record<string, unknown> }) => {
-        const id = data.configured_session_id === 'morning' ? SESSION_AM : SESSION_PM;
+        const id =
+          data.configured_session_id === 'morning' ? SESSION_AM : SESSION_PM;
         rows.push({
           id,
           organization_id: data.organization_id as string,
@@ -159,14 +158,15 @@ describe('FR-017 opening a configured session selects exactly one aggregate', ()
   it('initializes every roster learner UNMARKED and keeps the roster and policy versions', async () => {
     const view = await service.open(ACTOR, TENANT, [], openDto());
 
-    const marks = prisma.attendance_session_marks.createMany.mock.calls[0][0].data;
+    const marks =
+      prisma.attendance_session_marks.createMany.mock.calls[0][0].data;
     expect(marks.map((m: { learner_id: string }) => m.learner_id)).toEqual([
       LEARNER_A,
       LEARNER_B,
     ]);
-    expect(marks.every((m: { status: string }) => m.status === 'UNMARKED')).toBe(
-      true,
-    );
+    expect(
+      marks.every((m: { status: string }) => m.status === 'UNMARKED'),
+    ).toBe(true);
     expect(view.policy_version_id).toBe(POLICY);
     expect(view.roster_version).toBe(2);
     expect(view.status).toBe('open');
@@ -233,7 +233,9 @@ describe('FR-017 opening a configured session selects exactly one aggregate', ()
         [],
         openDto({ configured_session_id: 'evening' }),
       ),
-    ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_SESSION_NOT_CONFIGURED });
+    ).rejects.toMatchObject({
+      code: ErrorCode.ATTENDANCE_SESSION_NOT_CONFIGURED,
+    });
     expect(prisma.attendance_sessions.create).not.toHaveBeenCalled();
   });
 
@@ -245,7 +247,11 @@ describe('FR-017 opening a configured session selects exactly one aggregate', ()
   });
 
   it('accepts only a local calendar date, never a timestamp with a zone, and never shifts the day', async () => {
-    for (const session_date of ['2026-11-10T00:00:00Z', '2026-11-10+03:00', '10/11/2026']) {
+    for (const session_date of [
+      '2026-11-10T00:00:00Z',
+      '2026-11-10+03:00',
+      '10/11/2026',
+    ]) {
       const errors = await validate(openDto({ session_date }));
       expect(errors.some((e) => e.property === 'session_date')).toBe(true);
     }
@@ -260,7 +266,12 @@ describe('FR-017 opening a configured session selects exactly one aggregate', ()
   it('opens a different date as a different aggregate', async () => {
     await service.open(ACTOR, TENANT, [], openDto());
     prisma.attendance_sessions.create.mockImplementationOnce(async () => {
-      rows.push({ ...rows[0], id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', session_date: new Date('2026-11-11T00:00:00Z'), open_intent_id: INTENT_PM });
+      rows.push({
+        ...rows[0],
+        id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+        session_date: new Date('2026-11-11T00:00:00Z'),
+        open_intent_id: INTENT_PM,
+      });
       return { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' };
     });
 
@@ -276,9 +287,7 @@ describe('FR-017 opening a configured session selects exactly one aggregate', ()
   });
 
   it('refuses a teacher whose assignment was removed before any read or write', async () => {
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockRejectedValueOnce(
+    (resolveGrantedAttendanceCohort as jest.Mock).mockRejectedValueOnce(
       new ForbiddenException('Attendance class is outside your scope'),
     );
 

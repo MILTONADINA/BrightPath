@@ -20,10 +20,8 @@ part 'transcript_readiness_controller_check200_response.g.dart';
 @BuiltValue()
 abstract class TranscriptReadinessControllerCheck200Response
     implements
-        Built<
-          TranscriptReadinessControllerCheck200Response,
-          TranscriptReadinessControllerCheck200ResponseBuilder
-        > {
+        Built<TranscriptReadinessControllerCheck200Response,
+            TranscriptReadinessControllerCheck200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TranscriptReadinessControllerCheck200Response
 
   TranscriptReadinessControllerCheck200Response._();
 
-  factory TranscriptReadinessControllerCheck200Response([
-    void updates(TranscriptReadinessControllerCheck200ResponseBuilder b),
-  ]) = _$TranscriptReadinessControllerCheck200Response;
+  factory TranscriptReadinessControllerCheck200Response(
+          [void updates(
+              TranscriptReadinessControllerCheck200ResponseBuilder b)]) =
+      _$TranscriptReadinessControllerCheck200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptReadinessControllerCheck200ResponseBuilder b,
-  ) => b;
+          TranscriptReadinessControllerCheck200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptReadinessControllerCheck200Response>
-  get serializer => _$TranscriptReadinessControllerCheck200ResponseSerializer();
+      get serializer =>
+          _$TranscriptReadinessControllerCheck200ResponseSerializer();
 }
 
 class _$TranscriptReadinessControllerCheck200ResponseSerializer
@@ -58,7 +58,7 @@ class _$TranscriptReadinessControllerCheck200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptReadinessControllerCheck200Response,
-    _$TranscriptReadinessControllerCheck200Response,
+    _$TranscriptReadinessControllerCheck200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TranscriptReadinessControllerCheck200ResponseSerializer
     TranscriptReadinessControllerCheck200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

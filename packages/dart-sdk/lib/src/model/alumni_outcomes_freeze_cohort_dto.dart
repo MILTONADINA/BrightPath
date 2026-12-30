@@ -25,10 +25,8 @@ part 'alumni_outcomes_freeze_cohort_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesFreezeCohortDto
     implements
-        Built<
-          AlumniOutcomesFreezeCohortDto,
-          AlumniOutcomesFreezeCohortDtoBuilder
-        > {
+        Built<AlumniOutcomesFreezeCohortDto,
+            AlumniOutcomesFreezeCohortDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -62,9 +60,9 @@ abstract class AlumniOutcomesFreezeCohortDto
 
   AlumniOutcomesFreezeCohortDto._();
 
-  factory AlumniOutcomesFreezeCohortDto([
-    void updates(AlumniOutcomesFreezeCohortDtoBuilder b),
-  ]) = _$AlumniOutcomesFreezeCohortDto;
+  factory AlumniOutcomesFreezeCohortDto(
+          [void updates(AlumniOutcomesFreezeCohortDtoBuilder b)]) =
+      _$AlumniOutcomesFreezeCohortDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesFreezeCohortDtoBuilder b) => b;
@@ -79,7 +77,7 @@ class _$AlumniOutcomesFreezeCohortDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesFreezeCohortDto,
-    _$AlumniOutcomesFreezeCohortDto,
+    _$AlumniOutcomesFreezeCohortDto
   ];
 
   @override
@@ -143,11 +141,9 @@ class _$AlumniOutcomesFreezeCohortDtoSerializer
     AlumniOutcomesFreezeCohortDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -179,9 +175,8 @@ class _$AlumniOutcomesFreezeCohortDtoSerializer
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOutcomesFreezeCohortDtoPurposeEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniOutcomesFreezeCohortDtoPurposeEnum),
           ) as AlumniOutcomesFreezeCohortDtoPurposeEnum;
           result.purpose = valueDes;
           break;

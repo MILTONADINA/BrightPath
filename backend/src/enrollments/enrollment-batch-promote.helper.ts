@@ -15,6 +15,14 @@ import {
   partitionAlreadyActiveInYear,
 } from './enrollment-active-year-guard';
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
+import {
+  reportConflicted,
+  resolvePromotionSource,
+} from './enrollment-promotion-source.helper';
+import {
+  permittedPromotionStudentIds,
+  prerequisiteRefusedResults,
+} from './enrollment-promotion-prerequisite.helper';
 
 // batchPromote body, extracted from EnrollmentsPromotionsService to keep the
 // service under the 200-line cap. The claim and write sequence is unchanged;
@@ -29,6 +37,7 @@ export async function batchPromoteEnrollments(
   toGradeLevelId: string,
   academicYearId: string,
   actorId: string | null,
+  sourceAcademicYearId?: string,
 ) {
   if (enrollmentIds.length === 0) return [];
   await assertPromotionTargetInTenant(
@@ -37,6 +46,15 @@ export async function batchPromoteEnrollments(
     toClassSectionId,
     toGradeLevelId,
     academicYearId,
+  );
+  // enrollments-8: refuse an undeterminable source BEFORE anything is read or
+  // written (typed 400; the explicit id of another tenant is a 404).
+  const source = await resolvePromotionSource(
+    prisma,
+    tenantId,
+    academicYearId,
+    toClassSectionId,
+    sourceAcademicYearId,
   );
   // Tenant-local @db.Date, resolved once before the tx (see promote()).
   const enrollmentDate = new Date(
@@ -51,6 +69,10 @@ export async function batchPromoteEnrollments(
         deleted_at: null,
         id: { in: enrollmentIds },
         tenant_id: tenantId,
+        academic_year_id: source.sourceYearId,
+        students: {
+          is: { tenant_id: tenantId, organization_id: source.organizationId },
+        },
       },
     });
     // not-found + not-enrolled rows seed the envelope; only eligible written.
@@ -58,19 +80,37 @@ export async function batchPromoteEnrollments(
       enrollmentIds,
       existingEnrollments,
     );
+    await reportConflicted(tx, tenantId, results);
     const validEnrollments = excludeTargetSectionEnrollments(
       eligible,
       toClassSectionId,
       results,
     );
     if (validEnrollments.length === 0) return results;
+    // PROFILE-R2 3b: the prerequisite gate runs BEFORE the claim, so a learner
+    // whose status does not permit a membership keeps the source row enrolled.
+    const permitted = await permittedPromotionStudentIds(
+      tx,
+      tenantId,
+      source.organizationId,
+      validEnrollments.map((e) => e.student_id),
+      academicYearId,
+    );
+    const refused = validEnrollments.filter(
+      (e) => !permitted.has(e.student_id),
+    );
+    results.push(...prerequisiteRefusedResults(refused));
+    const permittedEnrollments = validEnrollments.filter((e) =>
+      permitted.has(e.student_id),
+    );
+    if (permittedEnrollments.length === 0) return results;
     // INV-CONC-017: refuse already-active students BEFORE the claim, so their
     // source row is never completed without a promoted_to link.
     const { free, blocked } = await partitionAlreadyActiveInYear(
       tx,
       tenantId,
       { academicYearId, toClassSectionId },
-      validEnrollments,
+      permittedEnrollments,
     );
     results.push(...alreadyActiveResults(blocked));
     if (free.length === 0) return results;

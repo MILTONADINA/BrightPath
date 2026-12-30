@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ProgramsService } from './programs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { LIVE_CASCADE_CHILDREN } from './live-cascade-children.helper';
+import { expectNoPrismaCall } from './prisma-untouched.spec-helper';
 
 /**
  * The live-DDL cascade guard refuses to run an unqualified count for a
@@ -81,10 +82,6 @@ describe('ProgramsService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('create', () => {
@@ -211,7 +208,7 @@ describe('ProgramsService', () => {
 
       const result = await service.findAll('user-1', 'org-school-a-tag');
 
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
       expect(mockPrismaService.programs.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
@@ -220,6 +217,36 @@ describe('ProgramsService', () => {
           },
         }),
       );
+    });
+
+    it('academic-13 caps the program list at 100 rows and signals completeness', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-school-a-tag',
+      });
+      const rows = Array.from({ length: 101 }, (_, i) => ({
+        id: `program-${i}`,
+        tenant_id: 'tenant-1',
+        organization_id: 'org-school-a-tag',
+        program_name: `Program ${String(i).padStart(3, '0')}`,
+        created_at: new Date('2025-01-01'),
+      }));
+      mockPrismaService.programs.findMany.mockImplementationOnce(
+        async ({ take }: { take: number }) => rows.slice(0, take),
+      );
+      mockPrismaService.programs.count.mockResolvedValueOnce(101);
+
+      const page = await service.findAll('user-1', 'org-school-a-tag', {});
+
+      expect(page.data).toHaveLength(100);
+      expect(page.meta).toMatchObject({
+        total: 101,
+        limit: 100,
+        hasMore: true,
+      });
+      expect(page.meta.nextCursor).toEqual(expect.any(String));
     });
 
     it('does not silently list tenant-wide programs when multiple schools exist', async () => {
@@ -532,11 +559,16 @@ describe('ProgramsService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
   it('findAll — branch edge cases', async () => {
-    try {
-      await service.findAll();
-    } catch (_) {}
+    jest.clearAllMocks();
+    mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+    await expect(
+      Reflect.apply(service.findAll, service, []),
+    ).rejects.toMatchObject({
+      name: 'BadRequestException',
+      message: 'User not found or not associated with a tenant',
+    });
+    expectNoPrismaCall(mockPrismaService);
   });
 });

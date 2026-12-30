@@ -23,9 +23,9 @@ abstract class MarkNotificationsReadDto
 
   MarkNotificationsReadDto._();
 
-  factory MarkNotificationsReadDto([
-    void updates(MarkNotificationsReadDtoBuilder b),
-  ]) = _$MarkNotificationsReadDto;
+  factory MarkNotificationsReadDto(
+          [void updates(MarkNotificationsReadDtoBuilder b)]) =
+      _$MarkNotificationsReadDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MarkNotificationsReadDtoBuilder b) => b;
@@ -40,7 +40,7 @@ class _$MarkNotificationsReadDtoSerializer
   @override
   final Iterable<Type> types = const [
     MarkNotificationsReadDto,
-    _$MarkNotificationsReadDto,
+    _$MarkNotificationsReadDto
   ];
 
   @override
@@ -64,11 +64,9 @@ class _$MarkNotificationsReadDtoSerializer
     MarkNotificationsReadDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -92,6 +92,12 @@ function envelopeCode(data: unknown): string | null {
   return typeof code === "string" ? code : null;
 }
 
+/** Setup may already have granted; no other refusal is a successful outcome. */
+export function isInvitationAlreadyAccepted(error: unknown): boolean {
+  const transport = (error instanceof IdentityApiError ? error.original : error) as TransportShape | null;
+  return envelopeCode(transport?.response?.data) === "IDENTITY.INVITATION.ALREADY_ACCEPTED";
+}
+
 function headerValue(headers: Record<string, unknown> | undefined, name: string): string | null {
   if (!headers) return null;
   const value = headers[name] ?? headers[name.toLowerCase()];

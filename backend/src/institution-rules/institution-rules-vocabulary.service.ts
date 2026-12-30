@@ -1,5 +1,4 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { InstitutionRulesListQueryDto } from './dto/institution-rules-common.dto';
 import type { InstitutionRulesVocabularyVersionDto } from './dto/institution-rules-tvet.dto';
@@ -80,8 +79,8 @@ export class InstitutionRulesVocabularyService {
             supersedes_id: supersedesId,
             accreditor_name: dto.accreditor_name.trim(),
             source_document_ref: dto.source_document_ref.trim(),
-            competencies: competencies as Prisma.InputJsonValue,
-            result_terms: resultTerms as Prisma.InputJsonValue,
+            competencies: competencies,
+            result_terms: resultTerms,
             intent_id: dto.intent_id,
             intent_digest: digest,
             created_by: ctx.userId,

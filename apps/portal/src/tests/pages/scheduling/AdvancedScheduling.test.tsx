@@ -44,10 +44,15 @@ const wrap = (ui: React.ReactElement) => {
 
 describe('AdvancedScheduling', () => {
   it('INV-TRUTH-001: distinguishes a schedule outage from an empty grid', async () => { vi.mocked(fetchAllTimetableEntries).mockRejectedValueOnce(new Error('offline')); const { findByTestId, queryByText } = wrap(<AdvancedScheduling />); expect(await findByTestId('read-error')).toBeTruthy(); expect(queryByText('Weekly Timetable')).toBeNull(); });
-  it('renders without crashing', () => {
+  it('shows "Loading schedule..." and then the Weekly Timetable grid (no error) for an empty schedule', async () => {
     vi.mocked(fetchAllTimetableEntries).mockResolvedValue([]);
-    const { container } = wrap(<AdvancedScheduling />);
-    expect(container).toBeTruthy();
+    const { getByText, findByRole, queryByText, queryByTestId } = wrap(<AdvancedScheduling />);
+    expect(getByText('Loading schedule...')).toBeInTheDocument();
+    expect(await findByRole('table')).toBeInTheDocument();
+    expect(getByText('Weekly Timetable')).toBeInTheDocument();
+    expect(queryByText('Loading schedule...')).toBeNull();
+    expect(queryByTestId('read-error')).toBeNull();
+    expect(fetchAllTimetableEntries).toHaveBeenCalledWith();
   });
 
   it('places entries whose @db.Time comes as an ISO datetime into the matching slot', async () => {

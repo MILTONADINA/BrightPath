@@ -176,7 +176,9 @@ describe('FR-006 per-operation release admission guard', () => {
   });
 
   it('denies a revoked manifest', async () => {
-    useDecision(inputs({ activeManifest: activeManifest({ state: 'REVOKED' }) }));
+    useDecision(
+      inputs({ activeManifest: activeManifest({ state: 'REVOKED' }) }),
+    );
     await expectRefused(guard.canActivate(context()));
   });
 
@@ -284,14 +286,22 @@ describe('FR-006 per-operation release admission guard', () => {
     // admitter); this suite exercises the admitter with no evidence reader.
     const NO_EVIDENCE_READER = undefined;
     it('delegates a non-probe route to the per-operation admitter', async () => {
-      const blanket = new ReleaseAdmissionGuard(reflector, NO_EVIDENCE_READER, guard);
+      const blanket = new ReleaseAdmissionGuard(
+        reflector,
+        NO_EVIDENCE_READER,
+        guard,
+      );
       await expect(blanket.canActivate(context())).resolves.toBe(true);
       expect(decideForTenant).toHaveBeenCalledWith(TENANT, OPERATION);
     });
 
     it('refuses through the admitter when the operation is not admitted', async () => {
       useDecision(inputs({ profileEnabledOperations: [] }));
-      const blanket = new ReleaseAdmissionGuard(reflector, NO_EVIDENCE_READER, guard);
+      const blanket = new ReleaseAdmissionGuard(
+        reflector,
+        NO_EVIDENCE_READER,
+        guard,
+      );
       await expectRefused(
         Promise.resolve(blanket.canActivate(context())) as Promise<boolean>,
       );
@@ -306,14 +316,22 @@ describe('FR-006 per-operation release admission guard', () => {
 
     it('still admits a marked probe without delegating', () => {
       metadata[RELEASE_AUTHORITY_PROBE_KEY] = true;
-      const blanket = new ReleaseAdmissionGuard(reflector, NO_EVIDENCE_READER, guard);
+      const blanket = new ReleaseAdmissionGuard(
+        reflector,
+        NO_EVIDENCE_READER,
+        guard,
+      );
       expect(blanket.canActivate(context())).toBe(true);
       expect(decideForTenant).not.toHaveBeenCalled();
     });
 
     it('leaves a development/test runtime untouched', () => {
       process.env.NODE_ENV = 'test';
-      const blanket = new ReleaseAdmissionGuard(reflector, NO_EVIDENCE_READER, guard);
+      const blanket = new ReleaseAdmissionGuard(
+        reflector,
+        NO_EVIDENCE_READER,
+        guard,
+      );
       expect(blanket.canActivate(context())).toBe(true);
     });
   });

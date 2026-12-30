@@ -54,11 +54,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PrincipalStatsGrid', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<PrincipalStatsGrid {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('displays totalStudents value', () => {
     wrap(<PrincipalStatsGrid {...defaultProps} />);
     expect(screen.getByText('450')).toBeTruthy();

@@ -157,7 +157,7 @@ describe('Feature 96 US-96.2 — invitation Revoke and Re-issue actions', () => 
     expect(fresh.intent_id).not.toBe(first.intent_id);
     expect(firstConfig.headers['Idempotency-Key']).toBe(first.intent_id);
     expect(freshConfig.headers['Idempotency-Key']).toBe(fresh.intent_id);
-    expect(await screen.findByText('Invitation recorded. If the address can receive email, the person will get a link.')).toBeInTheDocument();
+    expect(await screen.findByText('Invitation created. Copy the link now and give it to the person. It is shown once.')).toBeInTheDocument();
   });
 
   it('maps the registered identity conflict to neutral copy without echoing server details', async () => {

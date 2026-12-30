@@ -31,10 +31,16 @@ import { BoardingCateringService } from './boarding-catering.service';
 import { BoardingWardenService } from './boarding-warden.service';
 import { BoardingWardenAllocationsService } from './boarding-warden-allocations.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { familyControllersInBuild } from '../common/department-family-release.helper';
 
-@Module({
-  imports: [PrismaModule],
-  controllers: [
+/**
+ * Feature 13 FR-003 (LB-06-F15): the boarding family (BP-DEPT-BOARDING-001) is
+ * absent from FIRST_SCHOOL_PORTAL_V1, so a release-restricted runtime
+ * registers none of these controllers (router 404, no OpenAPI path).
+ */
+export const BOARDING_CONTROLLERS = familyControllersInBuild(
+  'BP-DEPT-BOARDING-001',
+  [
     BoardingController,
     BoardingRoomsController,
     BoardingExeatMessController,
@@ -58,6 +64,11 @@ import { PrismaModule } from '../prisma/prisma.module';
     BoardingOccupancyController,
     BoardingRollCallController,
   ],
+);
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [...BOARDING_CONTROLLERS],
   providers: [
     BoardingService,
     BoardingRoomsService,

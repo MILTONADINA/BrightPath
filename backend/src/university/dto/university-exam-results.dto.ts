@@ -17,7 +17,11 @@ export class ConfigureGradingPolicyDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Policy version, strictly next' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Policy version, strictly next',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)

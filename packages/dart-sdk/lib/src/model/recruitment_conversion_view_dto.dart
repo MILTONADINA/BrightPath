@@ -20,10 +20,8 @@ part 'recruitment_conversion_view_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentConversionViewDto
     implements
-        Built<
-          RecruitmentConversionViewDto,
-          RecruitmentConversionViewDtoBuilder
-        > {
+        Built<RecruitmentConversionViewDto,
+            RecruitmentConversionViewDtoBuilder> {
   @BuiltValueField(wireName: r'offer_id')
   String get offerId;
 
@@ -40,9 +38,9 @@ abstract class RecruitmentConversionViewDto
 
   RecruitmentConversionViewDto._();
 
-  factory RecruitmentConversionViewDto([
-    void updates(RecruitmentConversionViewDtoBuilder b),
-  ]) = _$RecruitmentConversionViewDto;
+  factory RecruitmentConversionViewDto(
+          [void updates(RecruitmentConversionViewDtoBuilder b)]) =
+      _$RecruitmentConversionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentConversionViewDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$RecruitmentConversionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentConversionViewDto,
-    _$RecruitmentConversionViewDto,
+    _$RecruitmentConversionViewDto
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$RecruitmentConversionViewDtoSerializer
     RecruitmentConversionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +123,8 @@ class _$RecruitmentConversionViewDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentConversionViewDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(RecruitmentConversionViewDtoStateEnum),
           ) as RecruitmentConversionViewDtoStateEnum;
           result.state = valueDes;
           break;

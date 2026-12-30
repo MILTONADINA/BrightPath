@@ -32,9 +32,9 @@ abstract class UpsertSystemSettingDto
 
   UpsertSystemSettingDto._();
 
-  factory UpsertSystemSettingDto([
-    void updates(UpsertSystemSettingDtoBuilder b),
-  ]) = _$UpsertSystemSettingDto;
+  factory UpsertSystemSettingDto(
+          [void updates(UpsertSystemSettingDtoBuilder b)]) =
+      _$UpsertSystemSettingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpsertSystemSettingDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$UpsertSystemSettingDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpsertSystemSettingDto,
-    _$UpsertSystemSettingDto,
+    _$UpsertSystemSettingDto
   ];
 
   @override
@@ -85,11 +85,9 @@ class _$UpsertSystemSettingDtoSerializer
     UpsertSystemSettingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

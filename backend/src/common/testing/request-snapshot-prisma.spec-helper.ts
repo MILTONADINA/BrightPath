@@ -11,37 +11,43 @@ export function requestSnapshotPrisma(
 ): Record<string, unknown> {
   return {
     profiles: {
-      findUnique: async () => ({
-        tenant_id: tenantId,
-        organization_id: null,
-        status: 'active',
-        updated_at: null,
-        must_change_password: false,
-      }),
+      findUnique: () =>
+        Promise.resolve({
+          tenant_id: tenantId,
+          organization_id: null,
+          status: 'active',
+          updated_at: null,
+          must_change_password: false,
+        }),
     },
     tenants: {
-      findUnique: async () => ({
-        status: 'active',
-        is_active: true,
-        subscription_status: 'active',
-      }),
+      findUnique: () =>
+        Promise.resolve({
+          status: 'active',
+          is_active: true,
+          subscription_status: 'active',
+        }),
     },
-    organizations: { findFirst: async () => null },
+    organizations: { findFirst: () => Promise.resolve(null) },
     // OWNER-IDENTITY-001: role grants read for the MFA population; none by default.
-    access_grants: { findMany: async () => [] },
-    access_grant_revocations: { findMany: async () => [] },
+    access_grants: { findMany: () => Promise.resolve([]) },
+    access_grant_revocations: { findMany: () => Promise.resolve([]) },
     tenant_security_settings: {
-      findUnique: async () => ({ require_mfa: false }),
+      findUnique: () => Promise.resolve({ require_mfa: false }),
     },
-    user_sessions: { findMany: async () => [], findFirst: async () => null },
+    user_sessions: {
+      findMany: () => Promise.resolve([]),
+      findFirst: () => Promise.resolve(null),
+    },
     public_users: {
-      findFirst: async () => ({
-        status: 'active',
-        deleted_at: null,
-        tenant_id: tenantId,
-      }),
+      findFirst: () =>
+        Promise.resolve({
+          status: 'active',
+          deleted_at: null,
+          tenant_id: tenantId,
+        }),
     },
-    $queryRaw: async () => [],
+    $queryRaw: () => Promise.resolve([]),
     ...models,
   };
 }

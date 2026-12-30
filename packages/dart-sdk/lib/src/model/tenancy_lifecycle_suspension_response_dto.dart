@@ -30,10 +30,8 @@ part 'tenancy_lifecycle_suspension_response_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleSuspensionResponseDto
     implements
-        Built<
-          TenancyLifecycleSuspensionResponseDto,
-          TenancyLifecycleSuspensionResponseDtoBuilder
-        > {
+        Built<TenancyLifecycleSuspensionResponseDto,
+            TenancyLifecycleSuspensionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -82,9 +80,9 @@ abstract class TenancyLifecycleSuspensionResponseDto
 
   TenancyLifecycleSuspensionResponseDto._();
 
-  factory TenancyLifecycleSuspensionResponseDto([
-    void updates(TenancyLifecycleSuspensionResponseDtoBuilder b),
-  ]) = _$TenancyLifecycleSuspensionResponseDto;
+  factory TenancyLifecycleSuspensionResponseDto(
+          [void updates(TenancyLifecycleSuspensionResponseDtoBuilder b)]) =
+      _$TenancyLifecycleSuspensionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleSuspensionResponseDtoBuilder b) => b;
@@ -99,7 +97,7 @@ class _$TenancyLifecycleSuspensionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleSuspensionResponseDto,
-    _$TenancyLifecycleSuspensionResponseDto,
+    _$TenancyLifecycleSuspensionResponseDto
   ];
 
   @override
@@ -128,9 +126,8 @@ class _$TenancyLifecycleSuspensionResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        TenancyLifecycleSuspensionResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(TenancyLifecycleSuspensionResponseDtoStateEnum),
     );
     yield r'entitlement_keys';
     yield serializers.serialize(
@@ -201,11 +198,9 @@ class _$TenancyLifecycleSuspensionResponseDtoSerializer
     TenancyLifecycleSuspensionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -244,9 +239,8 @@ class _$TenancyLifecycleSuspensionResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleSuspensionResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleSuspensionResponseDtoStateEnum),
           ) as TenancyLifecycleSuspensionResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -371,10 +365,11 @@ class TenancyLifecycleSuspensionResponseDtoStateEnum extends EnumClass {
       _$tenancyLifecycleSuspensionResponseDtoStateEnum_cancelled;
 
   static Serializer<TenancyLifecycleSuspensionResponseDtoStateEnum>
-  get serializer => _$tenancyLifecycleSuspensionResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$tenancyLifecycleSuspensionResponseDtoStateEnumSerializer;
 
   const TenancyLifecycleSuspensionResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenancyLifecycleSuspensionResponseDtoStateEnum> get values =>
       _$tenancyLifecycleSuspensionResponseDtoStateEnumValues;

@@ -21,17 +21,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('EmptyState', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <EmptyState
-        icon={InboxIcon}
-        title="No items"
-        description="Nothing here yet."
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders the title', () => {
     const { getByText } = wrap(
       <EmptyState

@@ -7,7 +7,10 @@ import {
   type DirectoryField,
   type DirectoryPurpose,
 } from '../common/graph-alumni-directory-mentorship-policy-helper';
-import { ALUMNI_FIELD_GRANTS, type AlumniFieldGrantPort } from './alumni-field-grants.port';
+import {
+  ALUMNI_FIELD_GRANTS,
+  type AlumniFieldGrantPort,
+} from './alumni-field-grants.port';
 import type { AlumniDmScope } from './alumni-dm-scope.service';
 
 export interface AlumniBoundaryCheck {
@@ -30,10 +33,15 @@ export interface AlumniBoundaryCheck {
 export class AlumniWithdrawalBoundaryService {
   private readonly logger = new Logger('AlumniWithdrawalBoundary');
 
-  constructor(@Inject(ALUMNI_FIELD_GRANTS) private readonly grants: AlumniFieldGrantPort) {}
+  constructor(
+    @Inject(ALUMNI_FIELD_GRANTS) private readonly grants: AlumniFieldGrantPort,
+  ) {}
 
   /** Dequeue gate for a queued alumni communication; a denial is recorded. */
-  dequeueAllowed(scope: AlumniDmScope, check: AlumniBoundaryCheck): Promise<boolean> {
+  dequeueAllowed(
+    scope: AlumniDmScope,
+    check: AlumniBoundaryCheck,
+  ): Promise<boolean> {
     return this.evaluate('QUEUED_COMMUNICATION', scope, check);
   }
 

@@ -183,7 +183,7 @@ export function WithdrawDialog(props: WithdrawDialogProps) {
         )}
 
         {withdraw.failure ? (
-          <FailureAlert failure={withdraw.failure} onRetrySame={frozen ? send : undefined}
+          <FailureAlert failure={withdraw.failure} onRetrySame={frozen ? () => { void send(); } : undefined}
             retryDisabled={withdraw.pending} />
         ) : null}
 
@@ -206,7 +206,7 @@ export function WithdrawDialog(props: WithdrawDialogProps) {
           <Button
             variant="contained"
             color="warning"
-            onClick={send}
+            onClick={() => { void send(); }}
             disabled={withdraw.pending || !version || version.state !== "published" || (!tzKnown && !frozen)}
           >
             {frozen ? "Retry the same request" : "Withdraw"}

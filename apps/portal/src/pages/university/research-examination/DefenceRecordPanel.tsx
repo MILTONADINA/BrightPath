@@ -31,7 +31,7 @@ interface Body {
   vocabulary_version: string;
 }
 
-export const ATTENDANCE_LABEL: Record<ResearchDefenceAttendance, string> = {
+const ATTENDANCE_LABEL: Record<ResearchDefenceAttendance, string> = {
   attended: 'Attended',
   absent: 'Absent',
   not_recorded: 'Attendance not recorded',

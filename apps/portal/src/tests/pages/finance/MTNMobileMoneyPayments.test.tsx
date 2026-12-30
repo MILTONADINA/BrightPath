@@ -114,9 +114,15 @@ describe('MTNMobileMoneyPayments', () => {
     invoiceState.refetch.mockReset();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<MTNMobileMoneyPayments />);
-    expect(container).toBeTruthy();
+  it('keeps Initiate Payment disabled until an invoice and phone number are chosen, charging nothing', () => {
+    mtn.initiateMutate.mockClear();
+    wrap(<MTNMobileMoneyPayments />);
+    const initiate = screen.getByRole('button', { name: 'Initiate Payment' });
+    expect(initiate).toBeDisabled();
+    expect(screen.getByPlaceholderText('e.g. 256771234567')).toHaveValue('');
+    fireEvent.click(initiate);
+    expect(mtn.initiateMutate).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('lists only invoices with an outstanding balance in the picker', () => {

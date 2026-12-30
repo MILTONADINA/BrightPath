@@ -27,9 +27,9 @@ abstract class ConsentScopeCheckResultDto
 
   ConsentScopeCheckResultDto._();
 
-  factory ConsentScopeCheckResultDto([
-    void updates(ConsentScopeCheckResultDtoBuilder b),
-  ]) = _$ConsentScopeCheckResultDto;
+  factory ConsentScopeCheckResultDto(
+          [void updates(ConsentScopeCheckResultDtoBuilder b)]) =
+      _$ConsentScopeCheckResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConsentScopeCheckResultDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$ConsentScopeCheckResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConsentScopeCheckResultDto,
-    _$ConsentScopeCheckResultDto,
+    _$ConsentScopeCheckResultDto
   ];
 
   @override
@@ -65,9 +65,8 @@ class _$ConsentScopeCheckResultDtoSerializer
         ? null
         : serializers.serialize(
             object.code,
-            specifiedType: const FullType.nullable(
-              ConsentScopeCheckResultDtoCodeEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(ConsentScopeCheckResultDtoCodeEnum),
           );
   }
 
@@ -77,11 +76,9 @@ class _$ConsentScopeCheckResultDtoSerializer
     ConsentScopeCheckResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -106,9 +103,8 @@ class _$ConsentScopeCheckResultDtoSerializer
         case r'code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              ConsentScopeCheckResultDtoCodeEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(ConsentScopeCheckResultDtoCodeEnum),
           ) as ConsentScopeCheckResultDtoCodeEnum?;
           if (valueDes == null) continue;
           result.code = valueDes;
@@ -145,39 +141,39 @@ class _$ConsentScopeCheckResultDtoSerializer
 class ConsentScopeCheckResultDtoCodeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'CONSENT.GRANT.ABSENT')
   static const ConsentScopeCheckResultDtoCodeEnum
-  cONSENTPeriodGRANTPeriodABSENT =
+      cONSENTPeriodGRANTPeriodABSENT =
       _$consentScopeCheckResultDtoCodeEnum_cONSENTPeriodGRANTPeriodABSENT;
   @BuiltValueEnumConst(wireName: r'CONSENT.GRANT.WITHDRAWN')
   static const ConsentScopeCheckResultDtoCodeEnum
-  cONSENTPeriodGRANTPeriodWITHDRAWN =
+      cONSENTPeriodGRANTPeriodWITHDRAWN =
       _$consentScopeCheckResultDtoCodeEnum_cONSENTPeriodGRANTPeriodWITHDRAWN;
   @BuiltValueEnumConst(wireName: r'CONSENT.PURPOSE.MISMATCH')
   static const ConsentScopeCheckResultDtoCodeEnum
-  cONSENTPeriodPURPOSEPeriodMISMATCH =
+      cONSENTPeriodPURPOSEPeriodMISMATCH =
       _$consentScopeCheckResultDtoCodeEnum_cONSENTPeriodPURPOSEPeriodMISMATCH;
   @BuiltValueEnumConst(wireName: r'CONSENT.FIELD.OUT_OF_SCOPE')
   static const ConsentScopeCheckResultDtoCodeEnum
-  cONSENTPeriodFIELDPeriodOUTOFSCOPE =
+      cONSENTPeriodFIELDPeriodOUTOFSCOPE =
       _$consentScopeCheckResultDtoCodeEnum_cONSENTPeriodFIELDPeriodOUTOFSCOPE;
   @BuiltValueEnumConst(wireName: r'CONSENT.AUDIENCE.MISMATCH')
   static const ConsentScopeCheckResultDtoCodeEnum
-  cONSENTPeriodAUDIENCEPeriodMISMATCH =
+      cONSENTPeriodAUDIENCEPeriodMISMATCH =
       _$consentScopeCheckResultDtoCodeEnum_cONSENTPeriodAUDIENCEPeriodMISMATCH;
   @BuiltValueEnumConst(wireName: r'CONSENT.NOTICE.STALE')
   static const ConsentScopeCheckResultDtoCodeEnum
-  cONSENTPeriodNOTICEPeriodSTALE =
+      cONSENTPeriodNOTICEPeriodSTALE =
       _$consentScopeCheckResultDtoCodeEnum_cONSENTPeriodNOTICEPeriodSTALE;
   @BuiltValueEnumConst(wireName: r'CONSENT.AUTHORITY.INVALID')
   static const ConsentScopeCheckResultDtoCodeEnum
-  cONSENTPeriodAUTHORITYPeriodINVALID =
+      cONSENTPeriodAUTHORITYPeriodINVALID =
       _$consentScopeCheckResultDtoCodeEnum_cONSENTPeriodAUTHORITYPeriodINVALID;
   @BuiltValueEnumConst(wireName: r'CONSENT.AGE_BASIS.UNKNOWN')
   static const ConsentScopeCheckResultDtoCodeEnum
-  cONSENTPeriodAGEBASISPeriodUNKNOWN =
+      cONSENTPeriodAGEBASISPeriodUNKNOWN =
       _$consentScopeCheckResultDtoCodeEnum_cONSENTPeriodAGEBASISPeriodUNKNOWN;
   @BuiltValueEnumConst(wireName: r'CONSENT.GRANT.FUTURE')
   static const ConsentScopeCheckResultDtoCodeEnum
-  cONSENTPeriodGRANTPeriodFUTURE =
+      cONSENTPeriodGRANTPeriodFUTURE =
       _$consentScopeCheckResultDtoCodeEnum_cONSENTPeriodGRANTPeriodFUTURE;
 
   static Serializer<ConsentScopeCheckResultDtoCodeEnum> get serializer =>

@@ -44,9 +44,16 @@ describe('InvoiceNotificationOptions', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<InvoiceNotificationOptions {...defaultProps} />);
-    expect(container).toBeTruthy();
+  it('shows exactly one unchecked notification checkbox and reports true when it is ticked', () => {
+    wrap(<InvoiceNotificationOptions {...defaultProps} />);
+    const [only, ...rest] = screen.getAllByRole('checkbox');
+    expect(rest).toHaveLength(0);
+    expect(only).toHaveAccessibleName('Send Notification to Parent/Guardian');
+    expect(only).not.toBeChecked();
+    fireEvent.click(only);
+    expect(mockOnSendNotificationChange).toHaveBeenCalledExactlyOnceWith(true);
+    expect(mockOnSendEmailChange).not.toHaveBeenCalled();
+    expect(mockOnSendSMSChange).not.toHaveBeenCalled();
   });
 
   it('shows "Send Notification to Parent/Guardian" label', () => {

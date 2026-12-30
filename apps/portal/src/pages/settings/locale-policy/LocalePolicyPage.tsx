@@ -20,8 +20,8 @@ import {
   FailureState,
   LoadingState,
   OfflineBanner,
-  useOnline,
 } from './LocalePolicyScreenState';
+import { useOnline } from './LocalePolicyScreenState.helpers';
 
 const RELATED_SCREENS = [
   { to: '/settings/locale-policy/level-structures', label: 'Level structure' },

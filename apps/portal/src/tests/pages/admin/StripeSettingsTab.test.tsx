@@ -51,11 +51,6 @@ describe('StripeSettingsTab', () => {
     stripeConfigured: true,
   };
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<StripeSettingsTab {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Stripe Configuration title', () => {
     const { getByText } = wrap(<StripeSettingsTab {...defaultProps} />);
     expect(getByText('Stripe Configuration')).toBeTruthy();

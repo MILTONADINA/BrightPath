@@ -50,7 +50,10 @@ export function sha256Hex(value: string): string {
 }
 
 /** Semantic digest of a mutation request, bound to its operation. */
-export function requestDigest(operation: string, body: Record<string, unknown>): string {
+export function requestDigest(
+  operation: string,
+  body: Record<string, unknown>,
+): string {
   return sha256Hex(canonicalJson({ operation, body }));
 }
 
@@ -184,6 +187,9 @@ export async function auditWebhook(
 
 export function assertMutable(status: string): void {
   if (status === WEBHOOK_STATUS.REVOKED) {
-    throw new DomainException(ErrorCode.WEBHOOK_DISABLED, 'This webhook is revoked');
+    throw new DomainException(
+      ErrorCode.WEBHOOK_DISABLED,
+      'This webhook is revoked',
+    );
   }
 }

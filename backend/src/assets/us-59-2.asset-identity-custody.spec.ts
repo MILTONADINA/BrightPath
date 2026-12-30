@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ValidationPipe } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -114,6 +115,7 @@ function custodyWorld() {
     },
     assets: { updateMany: jest.fn(), update: jest.fn() },
     asset_ownership_transactions: { create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(db)),
   };
@@ -223,12 +225,10 @@ describe('US-59.2 asset identity, custody and value are derived', () => {
     it('the custody history reports the legal owner from ownership transactions, not from custody', async () => {
       const db: any = {
         assets: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValue({
-              id: ASSET,
-              legal_owner_organization_id: SCHOOL_A,
-            }),
+          findFirst: jest.fn().mockResolvedValue({
+            id: ASSET,
+            legal_owner_organization_id: SCHOOL_A,
+          }),
         },
         asset_custody_events: { findMany: jest.fn().mockResolvedValue([]) },
         asset_ownership_transactions: {
@@ -251,12 +251,10 @@ describe('US-59.2 asset identity, custody and value are derived', () => {
     it('custody history pages are at most 100', async () => {
       const db: any = {
         assets: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValue({
-              id: ASSET,
-              legal_owner_organization_id: null,
-            }),
+          findFirst: jest.fn().mockResolvedValue({
+            id: ASSET,
+            legal_owner_organization_id: null,
+          }),
         },
         asset_custody_events: { findMany: jest.fn().mockResolvedValue([]) },
         asset_ownership_transactions: {

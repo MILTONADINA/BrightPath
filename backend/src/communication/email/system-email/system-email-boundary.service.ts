@@ -5,6 +5,7 @@ import { systemEmailRecipientKey } from './system-email-budget.helper';
 import type { SystemEmailIssuanceStore } from './system-email-issuance.store';
 import type { SystemEmailDenialReason } from './system-email-issuance.types';
 import { SystemEmailResolverRegistry } from './system-email-resolver.registry';
+import { recordDefinitiveSystemEmailFailure } from './system-email-failure.helper';
 import type {
   SystemEmailContext,
   SystemEmailPolicy,
@@ -19,7 +20,8 @@ import {
 export type SystemEmailBoundaryStore = Pick<
   SystemEmailIssuanceStore,
   'reserve' | 'casToIndeterminate' | 'recordProviderReference'
->;
+> &
+  Partial<Pick<SystemEmailIssuanceStore, 'recordOutcome'>>;
 
 /** No live adapter, funding approval or source authority is enabled by constructing this class. */
 export class SystemEmailBoundaryService {
@@ -27,14 +29,21 @@ export class SystemEmailBoundaryService {
     private readonly store: SystemEmailBoundaryStore,
     private readonly registry: SystemEmailResolverRegistry,
     /** Read on every initiation: absent configuration and the kill switch both deny. */
-    private readonly configuration: () => SystemEmailPolicy | undefined = () =>
-      undefined,
+    private readonly configuration: () =>
+      | SystemEmailPolicy
+      | undefined
+      | Promise<SystemEmailPolicy | undefined> = () => undefined,
+    private readonly admitPurpose?: (
+      context: SystemEmailContext,
+    ) => Promise<void>,
   ) {}
 
   async send(
     context: SystemEmailContext,
     options?: EmailOptions,
   ): Promise<EmailResult> {
+    // Registered refusal before any resolver, reservation, secret or provider read.
+    await this.admitPurpose?.(context);
     let effectId: string | undefined;
     let initiationAttempted = false;
     let policy: SystemEmailPolicy | undefined;
@@ -43,15 +52,18 @@ export class SystemEmailBoundaryService {
     try {
       assertSystemContext(context);
       context = Object.freeze({ ...context });
-      policy = this.configuration();
-      if (!policy) reason = 'CONFIGURATION_ABSENT';
+      policy = await this.configuration();
+      if (!policy) {
+        reason = 'CONFIGURATION_ABSENT';
+        throw new Error('SYSTEM_EMAIL_CONFIGURATION_ABSENT');
+      }
       const resolver = this.registry.get(context.purpose);
       if (!resolver) {
         reason = 'RESOLVER_UNAVAILABLE';
         throw new Error('SYSTEM_EMAIL_RESOLVER_UNAVAILABLE');
       }
       const resolved = await resolver.resolve(context);
-      policy = this.configuration();
+      policy = await this.configuration();
       if (!resolved || !policy) {
         reason = 'ADMISSION_UNAVAILABLE';
         throw new Error('SYSTEM_EMAIL_ADMISSION_UNAVAILABLE');
@@ -94,7 +106,7 @@ export class SystemEmailBoundaryService {
       if (effect.state !== 'RESERVED') return this.unknown(effectId);
       // Re-resolve the source, current admission, headroom and configuration, not queued authority.
       const current = await resolver.resolve(context);
-      const currentPolicy = this.configuration();
+      const currentPolicy = await this.configuration();
       if (!current || !currentPolicy) {
         reason = 'ADMISSION_UNAVAILABLE';
         throw new Error('SYSTEM_EMAIL_ADMISSION_UNAVAILABLE');
@@ -119,6 +131,7 @@ export class SystemEmailBoundaryService {
         reason = 'RECHECK_MISMATCH';
         throw new Error('SYSTEM_EMAIL_RECHECK_MISMATCH');
       }
+      await this.admitPurpose?.(context);
       initiationAttempted = true;
       if (!(await this.store.casToIndeterminate(effectId)))
         return this.unknown(effectId);
@@ -144,6 +157,14 @@ export class SystemEmailBoundaryService {
         effectState: 'INDETERMINATE',
       };
     } catch (error) {
+      if (initiationAttempted && effectId) {
+        const failed = await recordDefinitiveSystemEmailFailure(
+          this.store,
+          effectId,
+          error,
+        );
+        if (failed) return failed;
+      }
       if (initiationAttempted) return this.unknown(effectId);
       if (error instanceof SystemEmailBudgetExceededError)
         reason = 'BUDGET_EXCEEDED';

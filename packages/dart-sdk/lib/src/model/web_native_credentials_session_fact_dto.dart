@@ -22,10 +22,8 @@ part 'web_native_credentials_session_fact_dto.g.dart';
 @BuiltValue()
 abstract class WebNativeCredentialsSessionFactDto
     implements
-        Built<
-          WebNativeCredentialsSessionFactDto,
-          WebNativeCredentialsSessionFactDtoBuilder
-        > {
+        Built<WebNativeCredentialsSessionFactDto,
+            WebNativeCredentialsSessionFactDtoBuilder> {
   /// Opaque revoke reference (useless to any other principal).
   @BuiltValueField(wireName: r'ref')
   String get ref;
@@ -52,9 +50,9 @@ abstract class WebNativeCredentialsSessionFactDto
 
   WebNativeCredentialsSessionFactDto._();
 
-  factory WebNativeCredentialsSessionFactDto([
-    void updates(WebNativeCredentialsSessionFactDtoBuilder b),
-  ]) = _$WebNativeCredentialsSessionFactDto;
+  factory WebNativeCredentialsSessionFactDto(
+          [void updates(WebNativeCredentialsSessionFactDtoBuilder b)]) =
+      _$WebNativeCredentialsSessionFactDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebNativeCredentialsSessionFactDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$WebNativeCredentialsSessionFactDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebNativeCredentialsSessionFactDto,
-    _$WebNativeCredentialsSessionFactDto,
+    _$WebNativeCredentialsSessionFactDto
   ];
 
   @override
@@ -122,11 +120,9 @@ class _$WebNativeCredentialsSessionFactDtoSerializer
     WebNativeCredentialsSessionFactDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

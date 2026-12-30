@@ -11,7 +11,7 @@
  * commit regardless (FR-001); these facts are display-only, never authority
  * (FR-010) and are never sent back in a request body.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Button from '@mui/material/Button';
@@ -23,8 +23,9 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { hasErrorCode, readActivityError } from './activitiesApi';
-import { formatSchoolTime, StateChip, useSingleFlightIntent } from './ActivityPanelStates';
+import { readActivityError } from './activitiesApi';
+import { StateChip } from './ActivityPanelStates';
+import { formatSchoolTime, useSingleFlightIntent } from './ActivityPanelStates.helpers';
 
 export type ConsentState = 'CURRENT' | 'REVOKED' | 'MISSING' | 'UNKNOWN';
 export type ScanState = 'CLEAN' | 'PENDING' | 'INFECTED' | 'UNKNOWN';
@@ -51,38 +52,6 @@ const SCAN_LABEL: Record<ScanState, string> = {
   INFECTED: 'Scan failed',
   UNKNOWN: 'Scan state unknown',
 };
-
-/**
- * Reads the review facts once, when the screen opens (feature 03 Screen
- * Requirements: "read at open time"). A later change is caught by the
- * server's commit-time re-read, not by polling here. Remount the screen
- * (for example with a React key) to review a different object.
- */
-export function useReviewFacts(loader: ReviewFactsLoader | undefined) {
-  const loaderRef = useRef(loader);
-  const [facts, setFacts] = useState<PublicationReviewFacts | null>(null);
-  const [status, setStatus] = useState<'unavailable' | 'loading' | 'ready' | 'error'>(
-    loader ? 'loading' : 'unavailable',
-  );
-  useEffect(() => {
-    const read = loaderRef.current;
-    if (!read) return undefined;
-    let live = true;
-    read()
-      .then((value) => {
-        if (!live) return;
-        setFacts(value);
-        setStatus('ready');
-      })
-      .catch(() => {
-        if (live) setStatus('error');
-      });
-    return () => {
-      live = false;
-    };
-  }, []);
-  return { facts, status };
-}
 
 export function ReviewFactsView(props: {
   facts: PublicationReviewFacts | null;
@@ -115,13 +84,6 @@ export function ReviewFactsView(props: {
 }
 
 export type PublishBlock = 'CONSENT_CHANGED' | 'AUDIENCE_WIDENED' | 'SCAN_UNUSABLE' | null;
-
-export function publishBlockFor(error: unknown): PublishBlock {
-  if (hasErrorCode(error, 'CONSENT_REVOKED')) return 'CONSENT_CHANGED';
-  if (hasErrorCode(error, 'AUDIENCE_WIDENED')) return 'AUDIENCE_WIDENED';
-  if (hasErrorCode(error, 'SCAN_UNUSABLE')) return 'SCAN_UNUSABLE';
-  return null;
-}
 
 export function PublishBlockAlert({ block }: { block: PublishBlock }) {
   if (!block) return null;

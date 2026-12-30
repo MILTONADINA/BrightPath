@@ -12,13 +12,21 @@ import {
   loadEffectiveTeachingAssignments,
   resolveTeachingTarget,
 } from '../teacher/teacher-effective-assignment.helper';
-import { assertHodGradeSubject } from './grades-ownership-hod.helper';
+import {
+  assertHodGradeImportSubject,
+  assertHodGradeSubject,
+} from './grades-ownership-hod.helper';
+import { assertGradesPublishable } from './grades-publish-review.helper';
+import {
+  authorizeGradeDraft,
+  type GradeDraftTarget,
+} from './grades-write-authority.helper';
 
 /**
- * Object-level authorization for grade mutations, kept out of the (god-file
- * limited) GradesCrudService. Tenant-wide roles bypass; a plain HOD is bound to
- * their department's subjects; a plain teacher may only modify grades they
- * entered themselves.
+ * Object-level narrowing for grade mutations AFTER the list A grant (decided
+ * first, grades-write-authority.helper). Tenant-wide roles skip the narrowing;
+ * a plain HOD is bound to their department's subjects; a plain teacher may
+ * only modify grades they entered.
  */
 @Injectable()
 export class GradesOwnershipService {
@@ -26,6 +34,16 @@ export class GradesOwnershipService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
   ) {}
+
+  /** Publish is a review transition: capability first (no existence oracle). */
+  assertCanPublish(ids: string[], tenantId: string, principalId: string) {
+    return assertGradesPublishable(this.prisma, tenantId, principalId, ids);
+  }
+
+  /** Draft writes: BP-GRADE-DRAFT-001 first (grades-write-authority.helper). */
+  authorizeDraft(t: GradeDraftTarget, tenantId: string, who: string) {
+    return authorizeGradeDraft(this.prisma, t, tenantId, who);
+  }
 
   /** Throw unless the caller may mutate this single grade. */
   async assertCanMutate(
@@ -75,11 +93,7 @@ export class GradesOwnershipService {
     throw new ForbiddenException('You can only modify grades you entered');
   }
 
-  /**
-   * Throw unless the caller may import grades for this class+subject. A plain
-   * teacher must be assigned to it (class_subjects.teacher_id); privileged
-   * roles bypass.
-   */
+  /** Throw unless a plain teacher is assigned to this class+subject. */
   async assertCanImport(
     classSectionId: string,
     subjectId: string,
@@ -102,15 +116,13 @@ export class GradesOwnershipService {
     );
     if (isPrivilegedGradeRole(effective)) return;
     if (isHodDeptBound(effective)) {
-      await assertHodGradeSubject(
+      await assertHodGradeImportSubject(
         this.prisma,
         this.audit,
-        subjectId,
         subjectId,
         tenantId,
         userId,
         effective,
-        'import',
       );
       return;
     }
@@ -131,15 +143,13 @@ export class GradesOwnershipService {
       return;
     }
     if (hasHodDepartmentRole(effective)) {
-      await assertHodGradeSubject(
+      await assertHodGradeImportSubject(
         this.prisma,
         this.audit,
-        subjectId,
         subjectId,
         tenantId,
         userId,
         effective,
-        'import',
       );
       return;
     }
@@ -149,10 +159,9 @@ export class GradesOwnershipService {
   }
 
   /**
-   * Throw unless the caller may import grades for EVERY (class, subject) pair in
-   * the given dtos. The create/upsert/bulk paths accept arrays carrying many
-   * distinct (class_id, subject_id) pairs, so a single body check is
-   * insufficient: dedupe the pairs and assert each one. Privileged roles bypass.
+   * Throw unless the caller may import grades for EVERY distinct (class,
+   * subject) pair in the dtos (create/upsert/bulk carry many pairs, so one body
+   * check is insufficient). Privileged roles bypass.
    */
   async assertCanImportMany(
     pairs: { classSectionId: string; subjectId: string }[],

@@ -484,7 +484,7 @@ class _ControlledMessagesRepository implements MessagesRepository {
     required String content,
     required String clientMessageId,
     String contentType = 'text',
-    String? attachmentUrl,
+    String? attachmentFileId,
     String? replyToId,
   }) async {
     final sent = message(
@@ -614,7 +614,7 @@ class _BoundedSnapshotMessagesRepository implements MessagesRepository {
     required String content,
     required String clientMessageId,
     String contentType = 'text',
-    String? attachmentUrl,
+    String? attachmentFileId,
     String? replyToId,
   }) =>
       Future.error(UnsupportedError('not used by backfill proof'));

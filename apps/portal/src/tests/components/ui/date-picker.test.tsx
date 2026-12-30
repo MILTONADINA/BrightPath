@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -26,9 +26,13 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('DatePicker', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<DatePicker />);
-    expect(container).toBeTruthy();
+  // The calendar opens on the current month, so pin "today" to January 2025.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2025, 0, 15, 12));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('shows placeholder text when no date selected', () => {
@@ -60,26 +64,26 @@ describe('DatePicker', () => {
     expect(btn.disabled).toBe(true);
   });
 
-  it('accepts onDateChange callback', () => {
+  it('opens the calendar from the trigger and reports the clicked day through onDateChange', () => {
     const onDateChange = vi.fn();
-    const { container } = wrap(<DatePicker onDateChange={onDateChange} />);
-    expect(container).toBeTruthy();
+    wrap(<DatePicker date={new Date(2025, 0, 15)} onDateChange={onDateChange} />);
+    fireEvent.click(screen.getByRole('button', { name: /January 15th, 2025/ }));
+    fireEvent.click(screen.getByRole('gridcell', { name: '20' }));
+    expect(onDateChange).toHaveBeenCalledTimes(1);
+    const picked: unknown = onDateChange.mock.calls[0][0];
+    expect(picked).toEqual(new Date(2025, 0, 20));
   });
 
-  it('accepts fromDate and toDate props', () => {
-    const from = new Date(2025, 0, 1);
-    const to = new Date(2025, 11, 31);
-    const { container } = wrap(<DatePicker fromDate={from} toDate={to} />);
-    expect(container).toBeTruthy();
+  it('disables calendar days outside the fromDate..toDate window', () => {
+    wrap(<DatePicker date={new Date(2025, 0, 15)} fromDate={new Date(2025, 0, 10)} toDate={new Date(2025, 0, 20)} />);
+    fireEvent.click(screen.getByRole('button', { name: /January 15th, 2025/ }));
+    expect(screen.getByRole('gridcell', { name: '5' })).toBeDisabled();
+    expect(screen.getByRole('gridcell', { name: '25' })).toBeDisabled();
+    expect(screen.getByRole('gridcell', { name: '12' })).toBeEnabled();
   });
 });
 
 describe('DateRangePicker', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<DateRangePicker />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows default placeholder', () => {
     wrap(<DateRangePicker placeholder="Pick a date range" />);
     expect(screen.getByText('Pick a date range')).toBeTruthy();

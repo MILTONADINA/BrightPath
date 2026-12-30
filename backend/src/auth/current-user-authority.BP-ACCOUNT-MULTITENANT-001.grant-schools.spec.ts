@@ -1,5 +1,6 @@
 import { readCurrentUserAuthority } from './current-user-authority.helper';
 import { AuthController } from './auth.controller';
+import * as capabilityGrants from './role-grants/school-capability-grants.helper';
 import {
   ADMIN,
   GROUP_A,
@@ -88,6 +89,102 @@ describe('BP-ACCOUNT-MULTITENANT-001 / ADR-006 GET /auth/roles grant_schools', (
     seedGrant(db, { principal_id: ADMIN, organization_id: SCHOOL_A });
     const answer = await readCurrentUserAuthority(db as never, ADMIN, TENANT_A);
     expect(answer.grant_schools).toEqual([SCHOOL_A, SCHOOL_A2].sort());
+  });
+
+  it('BP-ACCOUNT-MULTITENANT-001 / ADR-006 a grant read that hit its row cap lists no grant school: 200 live rows, then a live grant at a second school', async () => {
+    // The read takes at most 200 LIVE rows ordered by id (row 87b: revoked
+    // rows no longer count toward the cap): the window holds 200 live grants
+    // at school A and cuts off the live grant at school A2. Returning [A]
+    // would let the portal take A as the ONE current school (ADR-006).
+    const db = build();
+    const id = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    for (let n = 1; n <= 200; n += 1) {
+      seedGrant(db, {
+        id: id(n),
+        principal_id: ADMIN,
+        organization_id: SCHOOL_A,
+      });
+    }
+    seedGrant(db, {
+      id: id(201),
+      principal_id: ADMIN,
+      organization_id: SCHOOL_A2,
+      role: 'teacher',
+    });
+    const answer = await readCurrentUserAuthority(db as never, ADMIN, TENANT_A);
+    expect(answer.grant_schools).toEqual([]);
+  });
+
+  it('BP-ACCOUNT-MULTITENANT-001 / ADR-006 199 revoked rows, then live grants at two schools, list both (revoked rows do not use the cap, row 87b)', async () => {
+    const db = build();
+    const id = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    for (let n = 1; n <= 199; n += 1) {
+      const old = seedGrant(db, {
+        id: id(n),
+        principal_id: ADMIN,
+        organization_id: SCHOOL_A,
+      });
+      db.access_grant_revocations.rows.push({
+        grant_id: old.id,
+        tenant_id: TENANT_A,
+      });
+    }
+    seedGrant(db, {
+      id: id(200),
+      principal_id: ADMIN,
+      organization_id: SCHOOL_A,
+    });
+    seedGrant(db, {
+      id: id(201),
+      principal_id: ADMIN,
+      organization_id: SCHOOL_A2,
+      role: 'teacher',
+    });
+    const answer = await readCurrentUserAuthority(db as never, ADMIN, TENANT_A);
+    expect(answer.grant_schools).toEqual([SCHOOL_A, SCHOOL_A2].sort());
+  });
+
+  it('BP-ACCOUNT-MULTITENANT-001 / ADR-006 grant_schools keeps its own completeness check, independent of schoolCapabilityGrants', async () => {
+    // INV-VERIFY-013 defence in depth: the list is decided from the read that
+    // carries `complete`, not from schoolCapabilityGrants (whose own guard
+    // would otherwise be the only protection). Even an answer of [A] from
+    // that function must not reach grant_schools when the read was capped.
+    const spy = jest
+      .spyOn(capabilityGrants, 'schoolCapabilityGrants')
+      .mockResolvedValue([
+        {
+          organizationId: SCHOOL_A,
+          role: 'school_administrator',
+          capability: 'BP-GRANT-ISSUE-001',
+        },
+      ]);
+    try {
+      const db = build();
+      const id = (n: number) =>
+        `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+      for (let n = 1; n <= 200; n += 1) {
+        seedGrant(db, {
+          id: id(n),
+          principal_id: ADMIN,
+          organization_id: SCHOOL_A,
+        });
+      }
+      seedGrant(db, {
+        id: id(201),
+        principal_id: ADMIN,
+        organization_id: SCHOOL_A2,
+      });
+      const answer = await readCurrentUserAuthority(
+        db as never,
+        ADMIN,
+        TENANT_A,
+      );
+      expect(answer.grant_schools).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('BP-ACCOUNT-MULTITENANT-001 / ADR-006 no session tenant or an impersonated read never reads grants', async () => {

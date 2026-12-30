@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies ApiClient wiring keeps the platform HTTP adapter and installs no custom httpClientAdapter.
 // Feature 80 rows FR-015, FR-016, FR-017 and FR-018
 // (BP-NATIVE-TRANSPORT-TRUST-001) row proofs.
 //

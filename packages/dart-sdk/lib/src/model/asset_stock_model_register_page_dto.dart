@@ -20,10 +20,8 @@ part 'asset_stock_model_register_page_dto.g.dart';
 @BuiltValue()
 abstract class AssetStockModelRegisterPageDto
     implements
-        Built<
-          AssetStockModelRegisterPageDto,
-          AssetStockModelRegisterPageDtoBuilder
-        > {
+        Built<AssetStockModelRegisterPageDto,
+            AssetStockModelRegisterPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<AssetStockModelRegisterRowDto> get items;
 
@@ -35,9 +33,9 @@ abstract class AssetStockModelRegisterPageDto
 
   AssetStockModelRegisterPageDto._();
 
-  factory AssetStockModelRegisterPageDto([
-    void updates(AssetStockModelRegisterPageDtoBuilder b),
-  ]) = _$AssetStockModelRegisterPageDto;
+  factory AssetStockModelRegisterPageDto(
+          [void updates(AssetStockModelRegisterPageDtoBuilder b)]) =
+      _$AssetStockModelRegisterPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelRegisterPageDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$AssetStockModelRegisterPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelRegisterPageDto,
-    _$AssetStockModelRegisterPageDto,
+    _$AssetStockModelRegisterPageDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$AssetStockModelRegisterPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetStockModelRegisterRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetStockModelRegisterRowDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -90,11 +87,9 @@ class _$AssetStockModelRegisterPageDtoSerializer
     AssetStockModelRegisterPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -112,9 +107,8 @@ class _$AssetStockModelRegisterPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetStockModelRegisterRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetStockModelRegisterRowDto)]),
           ) as BuiltList<AssetStockModelRegisterRowDto>;
           result.items.replace(valueDes);
           break;

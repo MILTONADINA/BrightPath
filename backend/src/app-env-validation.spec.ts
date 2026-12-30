@@ -38,3 +38,67 @@ describe('validateAppEnv base schema', () => {
     expect(() => validateAppEnv(env)).toThrow(name);
   });
 });
+
+describe('validateAppEnv AUTH_JWKS_VALIDATION boot check (F4 / AUTH-006)', () => {
+  const REFUSAL =
+    'AUTH_JWKS_VALIDATION must be enforce (or unset) in a release-restricted runtime';
+  let savedEnv: NodeJS.ProcessEnv;
+
+  beforeEach(() => {
+    savedEnv = { ...process.env };
+  });
+
+  afterEach(() => {
+    process.env = savedEnv;
+  });
+
+  it('refuses dual with NODE_ENV=production', () => {
+    expect(() =>
+      validateAppEnv({
+        ...BASE,
+        NODE_ENV: 'production',
+        AUTH_JWKS_VALIDATION: 'dual',
+      }),
+    ).toThrow(REFUSAL);
+  });
+
+  it('accepts enforce with NODE_ENV=production (control)', () => {
+    expect(
+      validateAppEnv({
+        ...BASE,
+        NODE_ENV: 'production',
+        AUTH_JWKS_VALIDATION: 'enforce',
+      }).AUTH_JWKS_VALIDATION,
+    ).toBe('enforce');
+  });
+
+  it('refuses dual on Vercel even with NODE_ENV=development', () => {
+    expect(() =>
+      validateAppEnv({
+        ...BASE,
+        VERCEL: '1',
+        NODE_ENV: 'development',
+        AUTH_JWKS_VALIDATION: 'dual',
+      }),
+    ).toThrow(REFUSAL);
+  });
+
+  it('accepts dual with NODE_ENV=test outside Vercel', () => {
+    const env: Record<string, string> = {
+      ...BASE,
+      NODE_ENV: 'test',
+      AUTH_JWKS_VALIDATION: 'dual',
+    };
+    expect(validateAppEnv(env).AUTH_JWKS_VALIDATION).toBe('dual');
+  });
+
+  it('refuses an unknown AUTH_JWKS_VALIDATION value', () => {
+    expect(() =>
+      validateAppEnv({
+        ...BASE,
+        NODE_ENV: 'test',
+        AUTH_JWKS_VALIDATION: 'permissive',
+      }),
+    ).toThrow('AUTH_JWKS_VALIDATION');
+  });
+});

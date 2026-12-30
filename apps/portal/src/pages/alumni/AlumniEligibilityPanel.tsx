@@ -31,7 +31,8 @@ import {
   issueAlumniInvitation,
   type AlumniInvitationResult,
 } from '@/lib/api/alumni-onboarding';
-import { AlumniOutcomeAlert, AlumniSuccessAlert, TOUCH_TARGET_SX } from './fund-allocation/AlumniOutcomeAlert';
+import { AlumniOutcomeAlert, AlumniSuccessAlert } from './fund-allocation/AlumniOutcomeAlert';
+import { TOUCH_TARGET_SX } from './fund-allocation/AlumniOutcomeAlert.helpers';
 import { useAlumniMutation } from './fund-allocation/useAlumniMutation';
 
 /** A private eligibility record the caller already holds (never a profile). */

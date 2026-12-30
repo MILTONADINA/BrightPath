@@ -8,11 +8,20 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   incrementRateLimit,
   reapExpiredThrottleRows,
+  releaseRateLimit,
 } from './postgres-throttler.queries';
+import {
+  clearRateLimitWindows,
+  hasRateLimitMarker,
+  peekRateLimit,
+  setRateLimitMarker,
+} from './postgres-throttler-peek.queries';
 
 // @nestjs/throttler exports ThrottlerStorageRecord only from a dist subpath;
 // declare the structural shape locally (implements ThrottlerStorage checks it).
 type ThrottlerStorageRecord = {
+  /** Fixed-window index this hit landed in; lets a give-back find its row. */
+  windowStart?: number;
   totalHits: number;
   timeToExpire: number;
   isBlocked: boolean;
@@ -91,7 +100,13 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
       const timeToBlockExpire = isBlocked
         ? Math.max(1, Math.ceil((blockedUntil - now) / 1000))
         : 0;
-      return { totalHits, timeToExpire, isBlocked, timeToBlockExpire };
+      return {
+        windowStart,
+        totalHits,
+        timeToExpire,
+        isBlocked,
+        timeToBlockExpire,
+      };
     } catch {
       // INV-TRUTH-001: neither a zero-hit allow nor a synthetic over-limit 429
       // is the observed state. Both hide the storage outage as genuine quota
@@ -102,6 +117,113 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
         code: 'THROTTLE_STORAGE_UNAVAILABLE',
         message: 'Request limits could not be verified. Please try again.',
       });
+    }
+  }
+
+  /**
+   * Hands one hit back to the window it landed in (floored at zero). Used by
+   * the login budgets so a successful sign-in, or a hit a narrower budget
+   * already refused, never stays charged against a shared counter
+   * (CTO-LOGIN-BUDGET-001). Throws the same stable 503 as increment.
+   */
+  async release(
+    key: string,
+    ttl: number,
+    throttlerName: string,
+    windowStart?: number,
+  ): Promise<void> {
+    const ttlSec = Math.max(1, Math.ceil(ttl / 1000));
+    const window = windowStart ?? Math.floor(Date.now() / 1000 / ttlSec);
+    try {
+      await releaseRateLimit(
+        this.prisma,
+        `thr:${throttlerName}:${key}`,
+        window,
+      );
+    } catch {
+      this.logger.warn('Postgres throttler release failed');
+      throw new ServiceUnavailableException({
+        code: 'THROTTLE_STORAGE_UNAVAILABLE',
+        message: 'Request limits could not be verified. Please try again.',
+      });
+    }
+  }
+
+  private fault(): ServiceUnavailableException {
+    this.logger.warn('Postgres throttler storage unavailable');
+    return new ServiceUnavailableException({
+      code: 'THROTTLE_STORAGE_UNAVAILABLE',
+      message: 'Request limits could not be verified. Please try again.',
+    });
+  }
+
+  private windowOf(ttl: number, offset: number): number {
+    const ttlSec = Math.max(1, Math.ceil(ttl / 1000));
+    return Math.floor(Date.now() / 1000 / ttlSec) + offset;
+  }
+
+  /**
+   * Count of the fixed window `offset` windows from the current one (0 =
+   * current, -1 = previous) without charging it. Same stable 503 on a fault.
+   */
+  async peek(
+    key: string,
+    ttl: number,
+    throttlerName: string,
+    offset = 0,
+  ): Promise<number> {
+    try {
+      return await peekRateLimit(
+        this.prisma,
+        `thr:${throttlerName}:${key}`,
+        this.windowOf(ttl, offset),
+      );
+    } catch {
+      throw this.fault();
+    }
+  }
+
+  /** Writes or refreshes an absolute-expiry marker (expires `ttlMs` from now). */
+  async setMarker(
+    key: string,
+    ttlMs: number,
+    throttlerName: string,
+  ): Promise<void> {
+    try {
+      await setRateLimitMarker(
+        this.prisma,
+        `thr:${throttlerName}:${key}:marker`,
+        ttlMs,
+      );
+    } catch {
+      throw this.fault();
+    }
+  }
+
+  async hasMarker(key: string, throttlerName: string): Promise<boolean> {
+    try {
+      return await hasRateLimitMarker(
+        this.prisma,
+        `thr:${throttlerName}:${key}:marker`,
+      );
+    } catch {
+      throw this.fault();
+    }
+  }
+
+  /** Zeroes the current and previous window of one counter (explicit lift). */
+  async clearWindows(
+    key: string,
+    ttl: number,
+    throttlerName: string,
+  ): Promise<void> {
+    try {
+      await clearRateLimitWindows(this.prisma, `thr:${throttlerName}:${key}`, [
+        this.windowOf(ttl, 0),
+        this.windowOf(ttl, -1),
+      ]);
+    } catch {
+      throw this.fault();
     }
   }
 

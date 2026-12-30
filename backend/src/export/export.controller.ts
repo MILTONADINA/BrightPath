@@ -1,5 +1,5 @@
 import { Throttle } from '@nestjs/throttler';
-import { Controller, Get, UseGuards, Req, Res } from '@nestjs/common';
+import { Controller, Get, UseGuards, Req, Res, Query } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -20,6 +20,7 @@ import {
   loadStudentExportJson,
 } from './export-json.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { LegacyExportQueryDto } from './dto/legacy-export-query.dto';
 import {
   ExportLifecycleDataset,
   ExportLifecycleGuard,
@@ -60,14 +61,21 @@ export class ExportController {
 
   @Get('students/json')
   @ExportLifecycleDataset('students')
-  @ApiOperation({ summary: 'Get students data as JSON', description: LIFECYCLE_DOC })
+  @ApiOperation({
+    summary: 'Get students data as JSON',
+    description: LIFECYCLE_DOC,
+  })
   @ApiOkResponse({
     description: 'Allowlisted student columns of one school',
-    schema: { type: 'array', items: { type: 'object', additionalProperties: true } },
+    schema: {
+      type: 'array',
+      items: { type: 'object', additionalProperties: true },
+    },
   })
   async getStudentsJson(
     @Req() req: AuthenticatedRequest & ExportLifecycleCarrier,
     @Res({ passthrough: true }) res: Response,
+    @Query() _query: LegacyExportQueryDto,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
     const grant = requireExportLifecycle(req, 'students');
@@ -82,14 +90,21 @@ export class ExportController {
 
   @Get('staff/json')
   @ExportLifecycleDataset('staff')
-  @ApiOperation({ summary: 'Get staff data as JSON', description: LIFECYCLE_DOC })
+  @ApiOperation({
+    summary: 'Get staff data as JSON',
+    description: LIFECYCLE_DOC,
+  })
   @ApiOkResponse({
     description: 'Allowlisted staff columns of one school',
-    schema: { type: 'array', items: { type: 'object', additionalProperties: true } },
+    schema: {
+      type: 'array',
+      items: { type: 'object', additionalProperties: true },
+    },
   })
   async getStaffJson(
     @Req() req: AuthenticatedRequest & ExportLifecycleCarrier,
     @Res({ passthrough: true }) res: Response,
+    @Query() _query: LegacyExportQueryDto,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
     const grant = requireExportLifecycle(req, 'staff');

@@ -1,12 +1,8 @@
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveStaffRecordTarget } from './misc-staff-import-scope.helper';
 import { createStaffRecordRow } from './misc-staff-record.helper';
 import { resolveStaffImportTenant } from './misc-staff-import-tenant.helper';
 import { provisionImportedStaffProfile } from './misc-staff-profile-provisioning.helper';
@@ -51,9 +47,14 @@ export class MiscStaffImportWriteService {
    * Create the staff (HR) record for an already-provisioned import profile.
    * The staff row's user_id/profile_id are stamped from the pre-created
    * profileId (the imported person), NOT the importing admin. The profile is
-   * asserted to belong to the caller's tenant before the staff row is written.
+   * asserted to belong to the caller's tenant and school scope, and to hold an
+   * active staff membership there, before the staff row is written.
    */
-  async createStaffRecord(userId: string, dto: StaffImportStaffRecordDto) {
+  async createStaffRecord(
+    userId: string,
+    scope: ActorOrganizationScope,
+    dto: StaffImportStaffRecordDto,
+  ) {
     const { tenantId } = await resolveStaffImportTenant(this.prisma, userId);
     const hireDate = dto.hireDate
       ? await resolveTenantCalendarDateInput(
@@ -65,20 +66,14 @@ export class MiscStaffImportWriteService {
           `${await resolveTenantLocalDate(this.prisma, tenantId)}T00:00:00.000Z`,
         );
 
-    const profile = await this.prisma.profiles.findFirst({
-      where: { id: dto.profileId, tenant_id: tenantId },
-      select: {
-        tenant_id: true,
-        organization_id: true,
-        school_id: true,
-      },
-    });
-    if (!profile) {
-      throw new NotFoundException('Profile not found in tenant');
-    }
-
-    const organizationId = profile.organization_id ?? profile.school_id;
-    if (!organizationId) {
+    // SEC-010: tenant + school scope + an active staff membership in that school.
+    const target = await resolveStaffRecordTarget(
+      this.prisma,
+      tenantId,
+      scope,
+      dto.profileId,
+    );
+    if (!target.organizationId) {
       throw new BadRequestException(
         'Staff profile has no organization defined',
       );
@@ -86,7 +81,7 @@ export class MiscStaffImportWriteService {
     const org = await this.prisma.organizations.findFirst({
       where: {
         tenant_id: tenantId,
-        id: organizationId,
+        id: target.organizationId,
       },
       select: { id: true },
     });
@@ -94,13 +89,13 @@ export class MiscStaffImportWriteService {
       throw new BadRequestException('Tenant has no organization defined');
     }
 
-    const existingStaff = await this.prisma.staff.findFirst({
-      where: { tenant_id: tenantId, user_id: dto.profileId, deleted_at: null },
-      select: { id: true },
-    });
-    if (existingStaff) {
+    if (target.staffId) {
       return this.prisma.staff.update({
-        where: { id: existingStaff.id },
+        where: {
+          id: target.staffId,
+          tenant_id: tenantId,
+          organization_id: org.id,
+        },
         data: {
           ...(dto.employeeNumber ? { staff_number: dto.employeeNumber } : {}),
           ...(dto.specialization ? { designation: dto.specialization } : {}),
@@ -150,8 +145,9 @@ export class MiscStaffImportWriteService {
 
   async assignHod(
     userId: string,
+    scope: ActorOrganizationScope,
     dto: StaffImportAssignHodDto,
   ): Promise<{ id: string } | null> {
-    return replaceDepartmentHod(this.prisma, userId, dto);
+    return replaceDepartmentHod(this.prisma, userId, scope, dto);
   }
 }

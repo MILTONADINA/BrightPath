@@ -20,10 +20,8 @@ part 'tertiary_admission_read_controller_case_offer200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAdmissionReadControllerCaseOffer200Response
     implements
-        Built<
-          TertiaryAdmissionReadControllerCaseOffer200Response,
-          TertiaryAdmissionReadControllerCaseOffer200ResponseBuilder
-        > {
+        Built<TertiaryAdmissionReadControllerCaseOffer200Response,
+            TertiaryAdmissionReadControllerCaseOffer200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TertiaryAdmissionReadControllerCaseOffer200Response
 
   TertiaryAdmissionReadControllerCaseOffer200Response._();
 
-  factory TertiaryAdmissionReadControllerCaseOffer200Response([
-    void updates(TertiaryAdmissionReadControllerCaseOffer200ResponseBuilder b),
-  ]) = _$TertiaryAdmissionReadControllerCaseOffer200Response;
+  factory TertiaryAdmissionReadControllerCaseOffer200Response(
+          [void updates(
+              TertiaryAdmissionReadControllerCaseOffer200ResponseBuilder b)]) =
+      _$TertiaryAdmissionReadControllerCaseOffer200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAdmissionReadControllerCaseOffer200ResponseBuilder b,
-  ) => b;
+          TertiaryAdmissionReadControllerCaseOffer200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAdmissionReadControllerCaseOffer200Response>
-  get serializer =>
-      _$TertiaryAdmissionReadControllerCaseOffer200ResponseSerializer();
+      get serializer =>
+          _$TertiaryAdmissionReadControllerCaseOffer200ResponseSerializer();
 }
 
 class _$TertiaryAdmissionReadControllerCaseOffer200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAdmissionReadControllerCaseOffer200Response
-        > {
+            TertiaryAdmissionReadControllerCaseOffer200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAdmissionReadControllerCaseOffer200Response,
-    _$TertiaryAdmissionReadControllerCaseOffer200Response,
+    _$TertiaryAdmissionReadControllerCaseOffer200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TertiaryAdmissionReadControllerCaseOffer200ResponseSerializer
     TertiaryAdmissionReadControllerCaseOffer200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

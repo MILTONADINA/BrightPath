@@ -20,10 +20,8 @@ part 'tertiary_attendance_evidence_controller_match_biometric201_response.g.dart
 @BuiltValue()
 abstract class TertiaryAttendanceEvidenceControllerMatchBiometric201Response
     implements
-        Built<
-          TertiaryAttendanceEvidenceControllerMatchBiometric201Response,
-          TertiaryAttendanceEvidenceControllerMatchBiometric201ResponseBuilder
-        > {
+        Built<TertiaryAttendanceEvidenceControllerMatchBiometric201Response,
+            TertiaryAttendanceEvidenceControllerMatchBiometric201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TertiaryAttendanceEvidenceControllerMatchBiometric201Response
 
   TertiaryAttendanceEvidenceControllerMatchBiometric201Response._();
 
-  factory TertiaryAttendanceEvidenceControllerMatchBiometric201Response([
-    void updates(
-      TertiaryAttendanceEvidenceControllerMatchBiometric201ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAttendanceEvidenceControllerMatchBiometric201Response;
+  factory TertiaryAttendanceEvidenceControllerMatchBiometric201Response(
+          [void updates(
+              TertiaryAttendanceEvidenceControllerMatchBiometric201ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendanceEvidenceControllerMatchBiometric201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceEvidenceControllerMatchBiometric201ResponseBuilder b,
-  ) => b;
+          TertiaryAttendanceEvidenceControllerMatchBiometric201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TertiaryAttendanceEvidenceControllerMatchBiometric201Response
-  >
-  get serializer =>
-      _$TertiaryAttendanceEvidenceControllerMatchBiometric201ResponseSerializer();
+          TertiaryAttendanceEvidenceControllerMatchBiometric201Response>
+      get serializer =>
+          _$TertiaryAttendanceEvidenceControllerMatchBiometric201ResponseSerializer();
 }
 
 class _$TertiaryAttendanceEvidenceControllerMatchBiometric201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceEvidenceControllerMatchBiometric201Response
-        > {
+            TertiaryAttendanceEvidenceControllerMatchBiometric201Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceEvidenceControllerMatchBiometric201Response,
-    _$TertiaryAttendanceEvidenceControllerMatchBiometric201Response,
+    _$TertiaryAttendanceEvidenceControllerMatchBiometric201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TertiaryAttendanceEvidenceControllerMatchBiometric201ResponseSerializer
     TertiaryAttendanceEvidenceControllerMatchBiometric201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TertiaryAttendanceEvidenceControllerMatchBiometric201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendanceEvidenceControllerMatchBiometric201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$TertiaryAttendanceEvidenceControllerMatchBiometric201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryAttendanceBiometricMatchViewDto,
-            ),
+            specifiedType:
+                const FullType(TertiaryAttendanceBiometricMatchViewDto),
           ) as TertiaryAttendanceBiometricMatchViewDto;
           result.data.replace(valueDes);
           break;

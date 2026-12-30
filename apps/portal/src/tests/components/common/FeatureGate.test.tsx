@@ -1,32 +1,46 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
+const flag = vi.hoisted(() => ({
+  state: { data: undefined as boolean | undefined, isLoading: false },
+  args: vi.fn(),
+}));
 vi.mock('@/hooks/useFeatureFlag', () => ({
-  useFeatureFlag: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useFeatureFlag: (key: string) => {
+    flag.args(key);
+    return flag.state;
+  },
 }));
 
 import FeatureFlagGate from '@/components/common/FeatureGate';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('FeatureFlagGate', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<FeatureFlagGate feature="attendance"><span>content</span></FeatureFlagGate>);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    flag.state = { data: undefined, isLoading: false };
+    flag.args.mockClear();
+  });
+
+  it('checks the named flag and renders the children when it is enabled', () => {
+    flag.state = { data: true, isLoading: false };
+    render(<FeatureFlagGate feature="bulk-sms" fallback={<span>soon</span>}><span>content</span></FeatureFlagGate>);
+    expect(flag.args).toHaveBeenCalledWith('bulk-sms');
+    expect(screen.getByText('content')).toBeInTheDocument();
+    expect(screen.queryByText('soon')).toBeNull();
+  });
+
+  it('renders the fallback, not the children, when the flag is disabled', () => {
+    flag.state = { data: false, isLoading: false };
+    render(<FeatureFlagGate feature="bulk-sms" fallback={<span>soon</span>}><span>content</span></FeatureFlagGate>);
+    expect(screen.getByText('soon')).toBeInTheDocument();
+    expect(screen.queryByText('content')).toBeNull();
+  });
+
+  it('renders nothing while loading unless showLoading asks for a spinner', () => {
+    flag.state = { data: undefined, isLoading: true };
+    const { container, rerender } = render(<FeatureFlagGate feature="bulk-sms"><span>content</span></FeatureFlagGate>);
+    expect(container).toBeEmptyDOMElement();
+    rerender(<FeatureFlagGate feature="bulk-sms" showLoading><span>content</span></FeatureFlagGate>);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('content')).toBeNull();
   });
 });

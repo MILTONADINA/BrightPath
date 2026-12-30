@@ -22,9 +22,9 @@ abstract class SavePlatformSettingDto
 
   SavePlatformSettingDto._();
 
-  factory SavePlatformSettingDto([
-    void updates(SavePlatformSettingDtoBuilder b),
-  ]) = _$SavePlatformSettingDto;
+  factory SavePlatformSettingDto(
+          [void updates(SavePlatformSettingDtoBuilder b)]) =
+      _$SavePlatformSettingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SavePlatformSettingDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$SavePlatformSettingDtoSerializer
   @override
   final Iterable<Type> types = const [
     SavePlatformSettingDto,
-    _$SavePlatformSettingDto,
+    _$SavePlatformSettingDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$SavePlatformSettingDtoSerializer
     SavePlatformSettingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

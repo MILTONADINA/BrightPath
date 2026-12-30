@@ -32,7 +32,19 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import test from 'node:test';
+import test, { after } from 'node:test';
+import { existsSync } from 'node:fs';
+
+const fixtureRoots = new Set();
+after(() => {
+  try {
+    for (const root of fixtureRoots) rmSync(root, { recursive: true, force: true });
+    for (const root of fixtureRoots) assert.equal(existsSync(root), false, 'portal fixture root leaked');
+  } finally {
+    for (const root of fixtureRoots) rmSync(root, { recursive: true, force: true });
+  }
+});
+import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   diagnosticMultiset,
@@ -222,6 +234,7 @@ function harness(
   } = {},
 ) {
   const root = mkdtempSync(join(tmpdir(), 'portal-ratchet-'));
+  fixtureRoots.add(root);
   mkdirSync(join(root, 'scripts'), { recursive: true });
   const sourceRoot = join(root, 'apps', 'portal', 'src');
   mkdirSync(sourceRoot, { recursive: true });
@@ -336,7 +349,7 @@ function runRatchet(
   const resolvedIdentityBaseline = identityBaselineText === undefined
     ? identityBaselineForScalar(baselineText)
     : identityBaselineText;
-  const { root, stub, appListFile, e2eListFile, compiledSourceCount } = harness(
+  const { root, appListFile, e2eListFile, compiledSourceCount } = harness(
     baselineText,
     resolvedIdentityBaseline,
     {
@@ -381,6 +394,19 @@ function runRatchet(
     };
   }
 }
+
+test('G6.2 portal ratchet clean, planted diagnostic regression, restored clean', (t) => {
+  const results = [];
+  t.after(() => {
+    for (const result of results) rmSync(result.root, { recursive: true, force: true });
+  });
+  for (const errors of [1, 2, 1]) results.push(runRatchet('1\n', errors));
+  assert.equal(results[0].status, 0, results[0].out);
+  assert.equal(results[1].status, 1, results[1].out);
+  assert.match(results[1].out, /FAIL: error count rose 1 -> 2/);
+  assert.equal(results[2].status, 0, results[2].out);
+  t.diagnostic('G6.2 portal-typecheck: clean rc=0; planted rc=1; restored rc=0; FAIL: error count rose 1 -> 2. New errors (vs baseline):');
+});
 
 test('a missing baseline fails instead of becoming a 999999 ceiling', () => {
   const result = runRatchet(null, 9999);

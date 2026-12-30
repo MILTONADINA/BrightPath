@@ -52,9 +52,9 @@ abstract class RecruitmentDecisionViewDto
 
   RecruitmentDecisionViewDto._();
 
-  factory RecruitmentDecisionViewDto([
-    void updates(RecruitmentDecisionViewDtoBuilder b),
-  ]) = _$RecruitmentDecisionViewDto;
+  factory RecruitmentDecisionViewDto(
+          [void updates(RecruitmentDecisionViewDtoBuilder b)]) =
+      _$RecruitmentDecisionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentDecisionViewDtoBuilder b) => b;
@@ -69,7 +69,7 @@ class _$RecruitmentDecisionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentDecisionViewDto,
-    _$RecruitmentDecisionViewDto,
+    _$RecruitmentDecisionViewDto
   ];
 
   @override
@@ -128,11 +128,9 @@ class _$RecruitmentDecisionViewDtoSerializer
     RecruitmentDecisionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -185,9 +183,8 @@ class _$RecruitmentDecisionViewDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentDecisionViewDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(RecruitmentDecisionViewDtoOutcomeEnum),
           ) as RecruitmentDecisionViewDtoOutcomeEnum;
           result.outcome = valueDes;
           break;

@@ -32,6 +32,10 @@ import { TertiaryEnrolmentService } from './tertiary-enrolment.service';
 import { TertiaryIdentifierService } from './tertiary-identifier.service';
 import { tertiaryActor } from './tertiary-scope.helper';
 import { TERTIARY_STAFF_THROTTLE } from './tertiary-throttle';
+import {
+  TertiaryAdmissionIdentifierView,
+  TertiaryEnrolmentView,
+} from './dto/tertiary-admission-response.dto';
 
 /** Enrolment commit and server-side admission number allocation (FR-007). */
 @ApiTags('Tertiary')
@@ -54,7 +58,10 @@ export class TertiaryEnrolmentController {
     summary:
       'Commit an enrolment; the admission number is allocated server-side afterwards',
   })
-  @ApiCreatedResponse({ description: 'Enrolment committed (or replayed)' })
+  @ApiCreatedResponse({
+    type: TertiaryEnrolmentView,
+    description: 'Enrolment committed (or replayed)',
+  })
   enrol(@Req() req: RoleScopedRequest, @Body() dto: TertiaryEnrolDto) {
     return this.enrolments.enrol(tertiaryActor(req), dto);
   }
@@ -68,6 +75,7 @@ export class TertiaryEnrolmentController {
       'Allocate (or replay) the admission number of a committed enrolment',
   })
   @ApiOkResponse({
+    type: TertiaryAdmissionIdentifierView,
     description: 'Admission number; the same value on every replay',
   })
   @ApiResponse({

@@ -13,6 +13,7 @@ import {
   type CatalogueFinding,
   type CompiledBinding,
 } from '../common/release-operation-catalogue.helper';
+import { authenticationClassFindings } from '../common/release-operation-authentication-class.helper';
 
 export interface CatalogueTotalityReport {
   ok: boolean;
@@ -39,9 +40,16 @@ export function evaluateCatalogueTotality(
   const missingKinds = missingBootRouteKinds(completeEntries);
   const findings = [
     ...verdict.findings,
-    ...missingKinds.map((k): CatalogueFinding => ({ defect: 'BOOT_ROUTE_UNCLASSED', subject: `boot-kind:${k}` })),
+    // ADR-007 §3: the authentication class is required metadata.
+    ...authenticationClassFindings(completeEntries),
+    ...missingKinds.map((k): CatalogueFinding => ({
+      defect: 'BOOT_ROUTE_UNCLASSED',
+      subject: `boot-kind:${k}`,
+    })),
   ];
-  const unmapped = findings.filter((f) => f.defect === 'MISSING_MAPPING').length;
+  const unmapped = findings.filter(
+    (f) => f.defect === 'MISSING_MAPPING',
+  ).length;
   return {
     ok: findings.length === 0,
     findings,
@@ -56,7 +64,8 @@ export function evaluateCatalogueTotality(
 function summarize(findings: readonly CatalogueFinding[]): string {
   if (findings.length === 0) return 'no findings';
   const counts = new Map<CatalogueDefect, number>();
-  for (const f of findings) counts.set(f.defect, (counts.get(f.defect) ?? 0) + 1);
+  for (const f of findings)
+    counts.set(f.defect, (counts.get(f.defect) ?? 0) + 1);
   const byDefect = [...counts.entries()]
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([d, n]) => `${d}=${n}`)

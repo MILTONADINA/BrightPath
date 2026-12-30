@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -48,8 +48,17 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TemplatesTab', () => {
-  it('renders TemplatesTab without crashing', () => {
-    const { container } = wrap(<TemplatesTab />);
-    expect(container).toBeTruthy();
+  it('shows the templates table and reveals the create form only after "Create New Template" is clicked', () => {
+    wrap(<TemplatesTab />);
+    expect(screen.getByText('Message Templates')).toBeInTheDocument();
+    expect(screen.getByText('Existing Templates')).toBeInTheDocument();
+    for (const head of ['Name', 'Type', 'Category', 'Content Preview', 'Created', 'Actions']) {
+      expect(screen.getByText(head)).toBeInTheDocument();
+    }
+    expect(screen.queryByText('Template Name')).toBeNull();
+    fireEvent.click(screen.getByText('Create New Template'));
+    expect(screen.getByText('Template Name')).toBeInTheDocument();
+    expect(screen.getByText('Message Content')).toBeInTheDocument();
+    expect(screen.queryByText('Create New Template')).toBeNull();
   });
 });

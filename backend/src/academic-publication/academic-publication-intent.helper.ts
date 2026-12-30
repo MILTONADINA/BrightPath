@@ -3,6 +3,8 @@ import { Prisma } from '@prisma/client';
 import { DomainException, ErrorCode } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AcademicActor } from './academic-publication-actor.helper';
+import { appendAuditFact } from '../audit/integrity/audit-fact-writer.helper';
+import { userMutationFact } from '../audit/integrity/user-mutation-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -112,6 +114,18 @@ export async function runAcademicIntentOnce<T>(
             status: 'success',
           },
         });
+        // The chained fact, in the same transaction (feature 15 FR-003).
+        await appendAuditFact(
+          tx,
+          userMutationFact({
+            tenantId: actor.tenantId,
+            organizationId: actor.organizationId,
+            operation: actor.operation,
+            actorId: actor.actorId,
+            intentId,
+            targetRef: `academic_publication:${ref}`,
+          }),
+        );
         return ref;
       },
       { isolationLevel },

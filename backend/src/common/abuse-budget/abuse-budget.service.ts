@@ -100,6 +100,27 @@ export class AbuseBudgetService {
     return verdict;
   }
 
+  /**
+   * Hands back one reservation made by {@link reserve} for the same request
+   * and clock (CTO-LOGIN-BUDGET-001: a successful sign-in never consumes a
+   * budget). Floored at zero; a store failure is logged and leaves the count
+   * over-charged, never changes the caller's answer.
+   */
+  async release(request: BudgetRequest, nowMs: number): Promise<void> {
+    const cost = Math.max(1, Math.floor(request.cost ?? 1));
+    try {
+      for (const check of planBudgetChecks(this.config, request, nowMs)) {
+        await this.prisma.$executeRaw(Prisma.sql`
+          UPDATE public.abuse_budget_counters
+          SET count = GREATEST(count - ${cost}, 0)
+          WHERE key_hash = ${check.keyHash}
+            AND window_start = ${new Date(check.windowStartMs)}`);
+      }
+    } catch {
+      this.logger.warn('abuse budget give-back failed');
+    }
+  }
+
   private async reserveOne(
     tx: Prisma.TransactionClient,
     check: BudgetCheck,

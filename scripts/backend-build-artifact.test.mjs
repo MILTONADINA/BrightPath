@@ -1,8 +1,11 @@
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const require = createRequire(import.meta.url);
@@ -100,16 +103,61 @@ test('all backend build entry points and the local mirror invoke the verifier', 
     new URL('./ci-local-gates.sh', import.meta.url),
     'utf8',
   );
+  // The full backend program exhausts a 4 GB old space (gate [6] exit 134),
+  // and backend-deploy.yml exports NODE_OPTIONS=--max-old-space-size=4096 to
+  // this step. Node honours the LAST --max-old-space-size, so the build
+  // appends its own heap after any inherited NODE_OPTIONS. 6656 MB is the
+  // measured peak used heap (5319 MB, max RSS 6.3 GB; see
+  // docs/evidence/gate-6-15-memory-20261126.md) plus 25%, inside the 8 GB
+  // GitHub-hosted runner and Vercel build machine.
   assert.equal(
     backendPackage.scripts.build,
-    'nest build && node scripts/verify-build-artifact.js',
+    'NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=6656" nest build && node scripts/verify-build-artifact.js && node scripts/verify-build-catalogue.js',
   );
   assert.match(backendPackage.scripts['swagger:export'], /^npm run build && /);
   assert.match(gates, /BACKEND_BUILD_OUT=\$\( cd backend && npm run build/);
   assert.match(
     gates,
-    /node_test_floor 'backend build artifact completeness' scripts\/backend-build-artifact\.test\.mjs 6/,
+    /node_test_floor 'backend build artifact completeness' scripts\/backend-build-artifact\.test\.mjs 8/,
   );
+});
+
+// Gate [17] compiles decorators with importHelpers, and its BFF subprocess
+// deliberately clears NODE_PATH. A transitive/hoisted tslib is not sufficient.
+test('backend decorator helpers are a locked direct runtime dependency without ambient resolution', () => {
+  const backendPackage = JSON.parse(
+    readFileSync(new URL('../backend/package.json', import.meta.url), 'utf8'),
+  );
+  const backendLock = JSON.parse(
+    readFileSync(
+      new URL('../backend/package-lock.json', import.meta.url),
+      'utf8',
+    ),
+  );
+
+  assert.equal(
+    typeof backendPackage.dependencies.tslib,
+    'string',
+    'backend must declare tslib directly for importHelpers',
+  );
+  assert.equal(
+    backendLock.packages[''].dependencies.tslib,
+    backendPackage.dependencies.tslib,
+  );
+
+  const result = spawnSync(
+    process.execPath,
+    [
+      '-e',
+      "const assert = require('node:assert/strict'); const tslib = require('tslib'); assert.equal(typeof tslib.__decorate, 'function'); assert.equal(typeof tslib.__metadata, 'function');",
+    ],
+    {
+      cwd: fileURLToPath(new URL('../backend/', import.meta.url)),
+      env: {},
+      encoding: 'utf8',
+    },
+  );
+  assert.equal(result.status, 0, result.stderr);
 });
 
 test('the local test-floor helper is executable before its first invocation', () => {

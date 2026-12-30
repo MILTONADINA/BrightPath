@@ -21,10 +21,8 @@ part 'offline_boundaries_manifest_dto.g.dart';
 @BuiltValue()
 abstract class OfflineBoundariesManifestDto
     implements
-        Built<
-          OfflineBoundariesManifestDto,
-          OfflineBoundariesManifestDtoBuilder
-        > {
+        Built<OfflineBoundariesManifestDto,
+            OfflineBoundariesManifestDtoBuilder> {
   @BuiltValueField(wireName: r'profile_id')
   String get profileId;
 
@@ -45,9 +43,9 @@ abstract class OfflineBoundariesManifestDto
 
   OfflineBoundariesManifestDto._();
 
-  factory OfflineBoundariesManifestDto([
-    void updates(OfflineBoundariesManifestDtoBuilder b),
-  ]) = _$OfflineBoundariesManifestDto;
+  factory OfflineBoundariesManifestDto(
+          [void updates(OfflineBoundariesManifestDtoBuilder b)]) =
+      _$OfflineBoundariesManifestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OfflineBoundariesManifestDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$OfflineBoundariesManifestDtoSerializer
   @override
   final Iterable<Type> types = const [
     OfflineBoundariesManifestDto,
-    _$OfflineBoundariesManifestDto,
+    _$OfflineBoundariesManifestDto
   ];
 
   @override
@@ -96,9 +94,8 @@ class _$OfflineBoundariesManifestDtoSerializer
     yield r'journeys';
     yield serializers.serialize(
       object.journeys,
-      specifiedType: const FullType(BuiltList, [
-        FullType(OfflineBoundariesJourneyDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(OfflineBoundariesJourneyDto)]),
     );
   }
 
@@ -108,11 +105,9 @@ class _$OfflineBoundariesManifestDtoSerializer
     OfflineBoundariesManifestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,18 +132,16 @@ class _$OfflineBoundariesManifestDtoSerializer
         case r'surface':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              OfflineBoundariesManifestDtoSurfaceEnum,
-            ),
+            specifiedType:
+                const FullType(OfflineBoundariesManifestDtoSurfaceEnum),
           ) as OfflineBoundariesManifestDtoSurfaceEnum;
           result.surface = valueDes;
           break;
         case r'pwa_mode':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              OfflineBoundariesManifestDtoPwaModeEnum,
-            ),
+            specifiedType:
+                const FullType(OfflineBoundariesManifestDtoPwaModeEnum),
           ) as OfflineBoundariesManifestDtoPwaModeEnum;
           result.pwaMode = valueDes;
           break;
@@ -162,9 +155,8 @@ class _$OfflineBoundariesManifestDtoSerializer
         case r'journeys':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(OfflineBoundariesJourneyDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(OfflineBoundariesJourneyDto)]),
           ) as BuiltList<OfflineBoundariesJourneyDto>;
           result.journeys.replace(valueDes);
           break;

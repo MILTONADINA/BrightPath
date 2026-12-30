@@ -20,10 +20,8 @@ part 'domain_claim_controller_request201_response.g.dart';
 @BuiltValue()
 abstract class DomainClaimControllerRequest201Response
     implements
-        Built<
-          DomainClaimControllerRequest201Response,
-          DomainClaimControllerRequest201ResponseBuilder
-        > {
+        Built<DomainClaimControllerRequest201Response,
+            DomainClaimControllerRequest201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class DomainClaimControllerRequest201Response
 
   DomainClaimControllerRequest201Response._();
 
-  factory DomainClaimControllerRequest201Response([
-    void updates(DomainClaimControllerRequest201ResponseBuilder b),
-  ]) = _$DomainClaimControllerRequest201Response;
+  factory DomainClaimControllerRequest201Response(
+          [void updates(DomainClaimControllerRequest201ResponseBuilder b)]) =
+      _$DomainClaimControllerRequest201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DomainClaimControllerRequest201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$DomainClaimControllerRequest201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     DomainClaimControllerRequest201Response,
-    _$DomainClaimControllerRequest201Response,
+    _$DomainClaimControllerRequest201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$DomainClaimControllerRequest201ResponseSerializer
     DomainClaimControllerRequest201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +123,8 @@ class _$DomainClaimControllerRequest201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleDomainClaimResponseDto,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleDomainClaimResponseDto),
           ) as TenancyLifecycleDomainClaimResponseDto;
           result.data.replace(valueDes);
           break;

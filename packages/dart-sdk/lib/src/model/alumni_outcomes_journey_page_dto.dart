@@ -20,10 +20,8 @@ part 'alumni_outcomes_journey_page_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesJourneyPageDto
     implements
-        Built<
-          AlumniOutcomesJourneyPageDto,
-          AlumniOutcomesJourneyPageDtoBuilder
-        > {
+        Built<AlumniOutcomesJourneyPageDto,
+            AlumniOutcomesJourneyPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<AlumniOutcomesJourneyRowDto> get data;
 
@@ -35,9 +33,9 @@ abstract class AlumniOutcomesJourneyPageDto
 
   AlumniOutcomesJourneyPageDto._();
 
-  factory AlumniOutcomesJourneyPageDto([
-    void updates(AlumniOutcomesJourneyPageDtoBuilder b),
-  ]) = _$AlumniOutcomesJourneyPageDto;
+  factory AlumniOutcomesJourneyPageDto(
+          [void updates(AlumniOutcomesJourneyPageDtoBuilder b)]) =
+      _$AlumniOutcomesJourneyPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesJourneyPageDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$AlumniOutcomesJourneyPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesJourneyPageDto,
-    _$AlumniOutcomesJourneyPageDto,
+    _$AlumniOutcomesJourneyPageDto
   ];
 
   @override
@@ -66,16 +64,14 @@ class _$AlumniOutcomesJourneyPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniOutcomesJourneyRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AlumniOutcomesJourneyRowDto)]),
     );
     yield r'claims_on_page';
     yield serializers.serialize(
       object.claimsOnPage,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniOutcomesClaimDecisionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AlumniOutcomesClaimDecisionDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -92,11 +88,9 @@ class _$AlumniOutcomesJourneyPageDtoSerializer
     AlumniOutcomesJourneyPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -114,18 +108,16 @@ class _$AlumniOutcomesJourneyPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniOutcomesJourneyRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AlumniOutcomesJourneyRowDto)]),
           ) as BuiltList<AlumniOutcomesJourneyRowDto>;
           result.data.replace(valueDes);
           break;
         case r'claims_on_page':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniOutcomesClaimDecisionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AlumniOutcomesClaimDecisionDto)]),
           ) as BuiltList<AlumniOutcomesClaimDecisionDto>;
           result.claimsOnPage.replace(valueDes);
           break;

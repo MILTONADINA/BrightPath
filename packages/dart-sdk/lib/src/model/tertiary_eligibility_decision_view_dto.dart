@@ -34,10 +34,8 @@ part 'tertiary_eligibility_decision_view_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryEligibilityDecisionViewDto
     implements
-        Built<
-          TertiaryEligibilityDecisionViewDto,
-          TertiaryEligibilityDecisionViewDtoBuilder
-        > {
+        Built<TertiaryEligibilityDecisionViewDto,
+            TertiaryEligibilityDecisionViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -96,9 +94,9 @@ abstract class TertiaryEligibilityDecisionViewDto
 
   TertiaryEligibilityDecisionViewDto._();
 
-  factory TertiaryEligibilityDecisionViewDto([
-    void updates(TertiaryEligibilityDecisionViewDtoBuilder b),
-  ]) = _$TertiaryEligibilityDecisionViewDto;
+  factory TertiaryEligibilityDecisionViewDto(
+          [void updates(TertiaryEligibilityDecisionViewDtoBuilder b)]) =
+      _$TertiaryEligibilityDecisionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryEligibilityDecisionViewDtoBuilder b) => b;
@@ -113,7 +111,7 @@ class _$TertiaryEligibilityDecisionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryEligibilityDecisionViewDto,
-    _$TertiaryEligibilityDecisionViewDto,
+    _$TertiaryEligibilityDecisionViewDto
   ];
 
   @override
@@ -174,9 +172,8 @@ class _$TertiaryEligibilityDecisionViewDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        TertiaryEligibilityDecisionViewDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryEligibilityDecisionViewDtoStateEnum),
     );
     yield r'kind';
     yield serializers.serialize(
@@ -234,11 +231,9 @@ class _$TertiaryEligibilityDecisionViewDtoSerializer
     TertiaryEligibilityDecisionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -320,18 +315,16 @@ class _$TertiaryEligibilityDecisionViewDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryEligibilityDecisionViewDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryEligibilityDecisionViewDtoStateEnum),
           ) as TertiaryEligibilityDecisionViewDtoStateEnum;
           result.state = valueDes;
           break;
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryEligibilityDecisionViewDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryEligibilityDecisionViewDtoKindEnum),
           ) as TertiaryEligibilityDecisionViewDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -438,10 +431,10 @@ class TertiaryEligibilityDecisionViewDtoStateEnum extends EnumClass {
       _$tertiaryEligibilityDecisionViewDtoStateEnum_OVERRIDDEN;
 
   static Serializer<TertiaryEligibilityDecisionViewDtoStateEnum>
-  get serializer => _$tertiaryEligibilityDecisionViewDtoStateEnumSerializer;
+      get serializer => _$tertiaryEligibilityDecisionViewDtoStateEnumSerializer;
 
   const TertiaryEligibilityDecisionViewDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryEligibilityDecisionViewDtoStateEnum> get values =>
       _$tertiaryEligibilityDecisionViewDtoStateEnumValues;
@@ -461,7 +454,7 @@ class TertiaryEligibilityDecisionViewDtoKindEnum extends EnumClass {
       _$tertiaryEligibilityDecisionViewDtoKindEnum_CORRECTION;
 
   static Serializer<TertiaryEligibilityDecisionViewDtoKindEnum>
-  get serializer => _$tertiaryEligibilityDecisionViewDtoKindEnumSerializer;
+      get serializer => _$tertiaryEligibilityDecisionViewDtoKindEnumSerializer;
 
   const TertiaryEligibilityDecisionViewDtoKindEnum._(String name) : super(name);
 

@@ -21,9 +21,9 @@ const IMPORT_LINE = 'import { prodConsole } from "@/lib/production-logger";';
 
 async function main() {
   const files = await glob('src/**/*.{ts,tsx}', {
-    cwd: '/Users/milto/Projects/BrightPath',
+    cwd: '/Users/milton/Projects/BrightPath',
     absolute: true,
-    ignore: SKIP_PATTERNS.map(p => `/Users/milto/Projects/BrightPath/${p}`),
+    ignore: SKIP_PATTERNS.map(p => `/Users/milton/Projects/BrightPath/${p}`),
   });
 
   let totalFixed = 0;
@@ -60,7 +60,7 @@ async function main() {
     fs.writeFileSync(file, content, 'utf-8');
     totalFixed += count;
     filesModified++;
-    console.log(`  ✓ ${path.relative('/Users/milto/Projects/BrightPath', file)} (${count} replacements)`);
+    console.log(`  ✓ ${path.relative('/Users/milton/Projects/BrightPath', file)} (${count} replacements)`);
   }
 
   console.log(`\nDone: ${filesModified} files modified, ${totalFixed} console.log → prodConsole.log`);

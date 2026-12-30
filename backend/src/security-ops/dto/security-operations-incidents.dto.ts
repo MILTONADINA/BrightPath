@@ -32,7 +32,10 @@ import {
  */
 
 export class PrivacyIncidentReportDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency)',
+  })
   @IsUUID('4')
   intent_id!: string;
 
@@ -54,10 +57,14 @@ export class PrivacyIncidentTransitionDto {
   intent_id!: string;
 
   @ApiProperty({ enum: INCIDENT_STATES })
-  @IsIn(INCIDENT_STATES as unknown as string[])
+  @IsIn(INCIDENT_STATES)
   to!: IncidentState;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the caller last read' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Version the caller last read',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -93,11 +100,11 @@ export class PrivacyIncidentItemDto {
   intent_id!: string;
 
   @ApiProperty({ enum: TRACKED_ITEMS })
-  @IsIn(TRACKED_ITEMS as unknown as string[])
+  @IsIn(TRACKED_ITEMS)
   item!: TrackedItem;
 
   @ApiProperty({ enum: PRIVACY_INCIDENT_ITEM_STATUSES })
-  @IsIn(PRIVACY_INCIDENT_ITEM_STATUSES as unknown as string[])
+  @IsIn(PRIVACY_INCIDENT_ITEM_STATUSES)
   status!: (typeof PRIVACY_INCIDENT_ITEM_STATUSES)[number];
 
   @ApiPropertyOptional({
@@ -138,10 +145,13 @@ export class PrivacyIncidentGrantDto {
   @ArrayMinSize(1)
   @ArrayMaxSize(3)
   @ArrayUnique()
-  @IsIn(PRIVACY_INCIDENT_GRANT_PURPOSES as unknown as string[], { each: true })
+  @IsIn(PRIVACY_INCIDENT_GRANT_PURPOSES, { each: true })
   purposes!: (typeof PRIVACY_INCIDENT_GRANT_PURPOSES)[number][];
 
-  @ApiProperty({ format: 'date-time', description: 'Mandatory expiry (time-bounded grant)' })
+  @ApiProperty({
+    format: 'date-time',
+    description: 'Mandatory expiry (time-bounded grant)',
+  })
   @IsDateString()
   expires_at!: string;
 
@@ -178,7 +188,11 @@ export class PrivacyIncidentDecisionDto {
   @IsIn(['NOTIFY', 'NO_NOTIFICATION_REQUIRED'])
   decision!: 'NOTIFY' | 'NO_NOTIFICATION_REQUIRED';
 
-  @ApiProperty({ type: [String], maxItems: 50, description: 'Recipient references from the authority' })
+  @ApiProperty({
+    type: [String],
+    maxItems: 50,
+    description: 'Recipient references from the authority',
+  })
   @IsArray()
   @ArrayMaxSize(50)
   @IsString({ each: true })
@@ -200,7 +214,10 @@ export class PrivacyIncidentDecisionDto {
 }
 
 export class PrivacyIncidentListQueryDto {
-  @ApiPropertyOptional({ format: 'uuid', description: 'Keyset cursor (last id)' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Keyset cursor (last id)',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;

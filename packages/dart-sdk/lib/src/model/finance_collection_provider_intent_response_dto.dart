@@ -25,10 +25,8 @@ part 'finance_collection_provider_intent_response_dto.g.dart';
 @BuiltValue()
 abstract class FinanceCollectionProviderIntentResponseDto
     implements
-        Built<
-          FinanceCollectionProviderIntentResponseDto,
-          FinanceCollectionProviderIntentResponseDtoBuilder
-        > {
+        Built<FinanceCollectionProviderIntentResponseDto,
+            FinanceCollectionProviderIntentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -60,7 +58,7 @@ abstract class FinanceCollectionProviderIntentResponseDto
   /// Visible dispute marker when evidence conflicts
   @BuiltValueField(wireName: r'evidence_conflict')
   FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum?
-  get evidenceConflict;
+      get evidenceConflict;
   // enum evidenceConflictEnum {  contradictory_evidence,  wrong_account_evidence,  amount_or_currency_mismatch,  late_success_after_failure,  };
 
   @BuiltValueField(wireName: r'version')
@@ -68,9 +66,9 @@ abstract class FinanceCollectionProviderIntentResponseDto
 
   FinanceCollectionProviderIntentResponseDto._();
 
-  factory FinanceCollectionProviderIntentResponseDto([
-    void updates(FinanceCollectionProviderIntentResponseDtoBuilder b),
-  ]) = _$FinanceCollectionProviderIntentResponseDto;
+  factory FinanceCollectionProviderIntentResponseDto(
+          [void updates(FinanceCollectionProviderIntentResponseDtoBuilder b)]) =
+      _$FinanceCollectionProviderIntentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceCollectionProviderIntentResponseDtoBuilder b) =>
@@ -78,7 +76,8 @@ abstract class FinanceCollectionProviderIntentResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceCollectionProviderIntentResponseDto>
-  get serializer => _$FinanceCollectionProviderIntentResponseDtoSerializer();
+      get serializer =>
+          _$FinanceCollectionProviderIntentResponseDtoSerializer();
 }
 
 class _$FinanceCollectionProviderIntentResponseDtoSerializer
@@ -86,7 +85,7 @@ class _$FinanceCollectionProviderIntentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceCollectionProviderIntentResponseDto,
-    _$FinanceCollectionProviderIntentResponseDto,
+    _$FinanceCollectionProviderIntentResponseDto
   ];
 
   @override
@@ -125,9 +124,8 @@ class _$FinanceCollectionProviderIntentResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        FinanceCollectionProviderIntentResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceCollectionProviderIntentResponseDtoStateEnum),
     );
     yield r'reserved_amount';
     yield serializers.serialize(
@@ -144,8 +142,7 @@ class _$FinanceCollectionProviderIntentResponseDtoSerializer
       yield serializers.serialize(
         object.evidenceConflict,
         specifiedType: const FullType.nullable(
-          FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum,
-        ),
+            FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum),
       );
     }
     yield r'version';
@@ -161,11 +158,9 @@ class _$FinanceCollectionProviderIntentResponseDtoSerializer
     FinanceCollectionProviderIntentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -219,8 +214,7 @@ class _$FinanceCollectionProviderIntentResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceCollectionProviderIntentResponseDtoStateEnum,
-            ),
+                FinanceCollectionProviderIntentResponseDtoStateEnum),
           ) as FinanceCollectionProviderIntentResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -242,8 +236,7 @@ class _$FinanceCollectionProviderIntentResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum,
-            ),
+                FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum),
           ) as FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum?;
           if (valueDes == null) continue;
           result.evidenceConflict = valueDes;
@@ -293,7 +286,7 @@ class FinanceCollectionProviderIntentResponseDtoStateEnum extends EnumClass {
   /// reserved and indeterminate keep the reservation; only an authenticated settlement fact yields settled
   @BuiltValueEnumConst(wireName: r'indeterminate')
   static const FinanceCollectionProviderIntentResponseDtoStateEnum
-  indeterminate =
+      indeterminate =
       _$financeCollectionProviderIntentResponseDtoStateEnum_indeterminate;
 
   /// reserved and indeterminate keep the reservation; only an authenticated settlement fact yields settled
@@ -307,17 +300,17 @@ class FinanceCollectionProviderIntentResponseDtoStateEnum extends EnumClass {
       _$financeCollectionProviderIntentResponseDtoStateEnum_failed;
 
   static Serializer<FinanceCollectionProviderIntentResponseDtoStateEnum>
-  get serializer =>
-      _$financeCollectionProviderIntentResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$financeCollectionProviderIntentResponseDtoStateEnumSerializer;
 
   const FinanceCollectionProviderIntentResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceCollectionProviderIntentResponseDtoStateEnum>
-  get values => _$financeCollectionProviderIntentResponseDtoStateEnumValues;
+      get values => _$financeCollectionProviderIntentResponseDtoStateEnumValues;
   static FinanceCollectionProviderIntentResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$financeCollectionProviderIntentResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$financeCollectionProviderIntentResponseDtoStateEnumValueOf(name);
 }
 
 class FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum
@@ -325,45 +318,42 @@ class FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum
   /// Visible dispute marker when evidence conflicts
   @BuiltValueEnumConst(wireName: r'contradictory_evidence')
   static const FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum
-  contradictoryEvidence =
+      contradictoryEvidence =
       _$financeCollectionProviderIntentResponseDtoEvidenceConflictEnum_contradictoryEvidence;
 
   /// Visible dispute marker when evidence conflicts
   @BuiltValueEnumConst(wireName: r'wrong_account_evidence')
   static const FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum
-  wrongAccountEvidence =
+      wrongAccountEvidence =
       _$financeCollectionProviderIntentResponseDtoEvidenceConflictEnum_wrongAccountEvidence;
 
   /// Visible dispute marker when evidence conflicts
   @BuiltValueEnumConst(wireName: r'amount_or_currency_mismatch')
   static const FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum
-  amountOrCurrencyMismatch =
+      amountOrCurrencyMismatch =
       _$financeCollectionProviderIntentResponseDtoEvidenceConflictEnum_amountOrCurrencyMismatch;
 
   /// Visible dispute marker when evidence conflicts
   @BuiltValueEnumConst(wireName: r'late_success_after_failure')
   static const FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum
-  lateSuccessAfterFailure =
+      lateSuccessAfterFailure =
       _$financeCollectionProviderIntentResponseDtoEvidenceConflictEnum_lateSuccessAfterFailure;
 
   static Serializer<
-    FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum
-  >
-  get serializer =>
-      _$financeCollectionProviderIntentResponseDtoEvidenceConflictEnumSerializer;
+          FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum>
+      get serializer =>
+          _$financeCollectionProviderIntentResponseDtoEvidenceConflictEnumSerializer;
 
   const FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<
-    FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum
-  >
-  get values =>
-      _$financeCollectionProviderIntentResponseDtoEvidenceConflictEnumValues;
+          FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum>
+      get values =>
+          _$financeCollectionProviderIntentResponseDtoEvidenceConflictEnumValues;
   static FinanceCollectionProviderIntentResponseDtoEvidenceConflictEnum valueOf(
-    String name,
-  ) => _$financeCollectionProviderIntentResponseDtoEvidenceConflictEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$financeCollectionProviderIntentResponseDtoEvidenceConflictEnumValueOf(
+          name);
 }

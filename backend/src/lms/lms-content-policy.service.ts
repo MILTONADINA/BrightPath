@@ -20,6 +20,7 @@ import type {
   LmsContentPolicyViewDto,
   LmsContentSourceRulesResponseDto,
 } from './dto/lms-content.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 export interface LmsContentPolicyActor {
   tenantId: string;
@@ -88,7 +89,10 @@ export class LmsContentPolicyService {
     const prior = await this.findIntent(actor.tenantId, dto.intent_id);
     if (prior) return this.replay(prior, actor, dto, verdict.value);
     const latest = await this.prisma.lms_content_policies.findFirst({
-      where: { tenant_id: actor.tenantId, organization_id: dto.organization_id },
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: dto.organization_id,
+      },
       orderBy: { version_no: 'desc' },
       select: { version_no: true },
     });
@@ -107,7 +111,7 @@ export class LmsContentPolicyService {
             intent_id: dto.intent_id,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: actor.tenantId,
             user_id: actor.userId,

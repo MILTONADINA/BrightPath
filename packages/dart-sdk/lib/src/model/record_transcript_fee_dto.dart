@@ -41,9 +41,9 @@ abstract class RecordTranscriptFeeDto
 
   RecordTranscriptFeeDto._();
 
-  factory RecordTranscriptFeeDto([
-    void updates(RecordTranscriptFeeDtoBuilder b),
-  ]) = _$RecordTranscriptFeeDto;
+  factory RecordTranscriptFeeDto(
+          [void updates(RecordTranscriptFeeDtoBuilder b)]) =
+      _$RecordTranscriptFeeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordTranscriptFeeDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$RecordTranscriptFeeDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordTranscriptFeeDto,
-    _$RecordTranscriptFeeDto,
+    _$RecordTranscriptFeeDto
   ];
 
   @override
@@ -102,11 +102,9 @@ class _$RecordTranscriptFeeDtoSerializer
     RecordTranscriptFeeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

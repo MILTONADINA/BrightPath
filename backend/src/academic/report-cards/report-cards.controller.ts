@@ -18,13 +18,14 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
+import { ReportCardThrottle } from './report-cards-throttle.decorator';
 import { Response } from 'express';
 import { ReportCardsService } from './report-cards.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { ParentChildGuard } from '../../common/guards/parent-child.guard';
+import { LearnerGradeChannelClosedGuard } from '../../grades/learner-grade-channel.guard';
 import { QueueService } from '../../queues/queue.service';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import {
@@ -62,7 +63,7 @@ export class ReportCardsController {
   @Get('student/:studentId')
   // Each call synchronously renders a PDF (CPU-heavy): cap to 10/min per caller
   // on top of the global limit. Keyed to the configured 'long' throttler.
-  @Throttle({ long: { ttl: 60000, limit: 10 } })
+  @ReportCardThrottle()
   @ApiOperation({ summary: 'Generate report card for a student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiQuery({
@@ -74,7 +75,7 @@ export class ReportCardsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Student or term not found' })
   @Roles(...REPORT_CARD_STAFF_ROLES, UserRole.PARENT, UserRole.STUDENT)
-  @UseGuards(ParentChildGuard)
+  @UseGuards(LearnerGradeChannelClosedGuard, ParentChildGuard)
   async generateReportCard(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query('termId', ParseUUIDPipe) termId: string,
@@ -105,6 +106,7 @@ export class ReportCardsController {
   }
 
   @Get('class/:classId/bulk')
+  @ReportCardThrottle()
   @UseGuards(FeatureEntitlementGuard)
   @RequireEntitlement('custom_reports')
   @ApiOperation({ summary: 'Generate bulk report cards for a class' })

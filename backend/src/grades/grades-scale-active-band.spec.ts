@@ -172,8 +172,12 @@ describe('grades scale active band', () => {
       }
     }
     // 49.99 is never rounded up into D when the scale declares no rounding.
-    expect(bandForInput(SCALE, { value: '49.99', unit: 'percent' }).label).toBe('F');
-    expect(bandForInput(SCALE, { value: '49.995', unit: 'percent' }).label).toBe('F');
+    expect(bandForInput(SCALE, { value: '49.99', unit: 'percent' }).label).toBe(
+      'F',
+    );
+    expect(
+      bandForInput(SCALE, { value: '49.995', unit: 'percent' }).label,
+    ).toBe('F');
 
     // A gap and an overlap are refused with the first failing input named.
     const gap = {
@@ -182,7 +186,10 @@ describe('grades scale active band', () => {
     };
     const overlap = {
       ...SCALE,
-      bands: [band('F', '0', '50', '0', true), band('A', '50', '100', '4', true)],
+      bands: [
+        band('F', '0', '50', '0', true),
+        band('A', '50', '100', '4', true),
+      ],
     };
     for (const [spec, code, first] of [
       [gap, 'GRADING.SCALE.GAP', '50'],

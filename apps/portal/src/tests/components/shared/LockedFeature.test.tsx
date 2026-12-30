@@ -1,44 +1,44 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
+const navigate = vi.hoisted(() => vi.fn());
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => navigate };
 });
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
 
 import { LockedFeature } from '@/components/shared/LockedFeature';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const renderIt = (ui: ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
+
+beforeEach(() => navigate.mockReset());
 
 describe('LockedFeature', () => {
-  it('renders LockedFeature without crashing', () => {
-    const { container } = wrap(<LockedFeature featureName={undefined as any} description="test" requiredPlan={undefined as any} icon={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('names the locked feature, its description and the plan that unlocks it', () => {
+    renderIt(<LockedFeature featureName="Advanced Analytics" description="Deep insight into results" requiredPlan="Premium" />);
+    expect(screen.getByRole('heading', { name: 'Advanced Analytics' })).toBeInTheDocument();
+    expect(screen.getByText('Deep insight into results')).toBeInTheDocument();
+    expect(screen.getByText('Available on:')).toBeInTheDocument();
+    expect(screen.getByText('Premium')).toBeInTheDocument();
+  });
+
+  it('omits the plan line when no required plan is given', () => {
+    renderIt(<LockedFeature featureName="SMS" description="Bulk SMS" />);
+    expect(screen.queryByText('Available on:')).toBeNull();
+  });
+
+  it('shows a custom icon in place of the default lock badge', () => {
+    renderIt(<LockedFeature featureName="SMS" description="Bulk SMS" icon={<span data-testid="custom-icon" />} />);
+    expect(screen.getByTestId('custom-icon')).toBeInTheDocument();
+    // Only the title lock remains; the default header lock is replaced.
+    expect(screen.getAllByTestId('LockIcon')).toHaveLength(1);
+  });
+
+  it('sends the user to settings to request an upgrade', () => {
+    renderIt(<LockedFeature featureName="SMS" description="Bulk SMS" />);
+    fireEvent.click(screen.getByRole('button', { name: /Request Upgrade/ }));
+    expect(navigate).toHaveBeenCalledWith('/settings');
   });
 });

@@ -6,8 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { LearnerBatchItem } from '@/lib/api/learner-batches';
-import { outcomePresentation, RosterBatchOutcomeChip } from './RosterBatchOutcomeChip';
-import { isRetryableItem, isSupersedableItem } from './RosterBatchOutcomeTable';
+import { RosterBatchOutcomeChip } from './RosterBatchOutcomeChip';
+import { outcomePresentation } from './RosterBatchOutcomeChip.helpers';
+import { isRetryableItem, isSupersedableItem } from './RosterBatchOutcomeTable.helpers';
 import { formatRosterBatchString, type RosterBatchT } from './roster-batch.strings';
 
 const t: RosterBatchT = (key, vars) => formatRosterBatchString(key, vars);

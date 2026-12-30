@@ -35,10 +35,6 @@ describe('StudentEnrollmentsCompatController + Service', () => {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
   } as never;
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('lists non-deleted enrollments filtered by class section, tenant-scoped', async () => {
     mockPrisma.student_enrollments.findMany.mockResolvedValue([
       { id: 'e-1', student_id: 's-1' },

@@ -13,10 +13,11 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const sessionsState = vi.hoisted(() => ({ error: null as Error | null }));
 vi.mock('@/hooks/useStudentServices', () => ({
   useStudentCertificates: () => ({ data: { pages: [{ data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } }] }, hasNextPage: false, isFetchingNextPage: false, fetchNextPage: vi.fn(), isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useStudentAchievements: () => ({ data: { pages: [{ data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } }] }, hasNextPage: false, isFetchingNextPage: false, fetchNextPage: vi.fn(), isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useCounselingSessions: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCounselingSessions: () => ({ data: [], isLoading: false, error: sessionsState.error, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -63,8 +64,22 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentServicesPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<StudentServicesPage />);
-    expect(container).toBeTruthy();
+  it('shows the Student Services header and empty certificates, achievements and sessions', () => {
+    sessionsState.error = null;
+    const { getByTestId, getByText, queryByTestId } = wrap(<StudentServicesPage />);
+    expect(getByTestId('pageheader').getAttribute('title')).toBe('Student Services');
+    expect(getByText('No certificates')).toBeTruthy();
+    expect(getByText('No achievements')).toBeTruthy();
+    expect(getByText('No sessions')).toBeTruthy();
+    expect(getByText('0 sessions')).toBeTruthy();
+    expect(queryByTestId('errorstate')).toBeNull();
+  });
+
+  it('shows the load-failure state instead of empty lists when counseling sessions fail to load', () => {
+    sessionsState.error = new Error('sessions offline');
+    const { getByTestId, queryByText } = wrap(<StudentServicesPage />);
+    expect(getByTestId('errorstate').getAttribute('title')).toBe('Failed to load');
+    expect(queryByText('No sessions')).toBeNull();
+    sessionsState.error = null;
   });
 });

@@ -11,8 +11,9 @@
  * projections admit nothing. The backend still authorizes every call.
  */
 import type { CapabilityProjection } from './capabilityProjection.types';
-import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import { NAV_OPERATION_BINDINGS, opensRoute } from './navOperationBindings';
 import { isProjectionStale } from './capabilityProjectionStore';
+import { portalRouteInBuild } from '@/routes/release-profile-routes';
 
 type Bindings = Readonly<Record<string, string>>;
 
@@ -43,7 +44,7 @@ export function grantHomeRoute(
   if (!admitted) return null;
   for (const [route, operationId] of Object.entries(bindings)) {
     // A page about one record (a `:param` binding) is never a landing page.
-    if (admitted.has(operationId) && !isPattern(route)) return route;
+    if (portalRouteInBuild(route) && opensRoute(route, operationId, admitted) && !isPattern(route)) return route;
   }
   return null;
 }
@@ -68,6 +69,22 @@ function routeOwns(root: string, path: string): boolean {
   );
 }
 
+/** Pages no role label opens: only a live grant's own operation does (INV-AUTHZ-343). */
+const GRANT_ONLY_ROUTES: readonly string[] = ['/platform-admin/administrator-invitations'];
+
+export function isGrantOnlyRoute(path: string): boolean {
+  return GRANT_ONLY_ROUTES.some((root) => routeOwns(root, path));
+}
+
+/**
+ * A `/platform-admin/` page that a ready, fresh projection admits. Every binding
+ * under that prefix names an operation only a platform operator can hold
+ * (INV-AUTHZ-343), so this is the operator's authority where it has no tenant.
+ */
+export function operatorPageAdmittedByGrant(path: string, projection: CapabilityProjection): boolean {
+  return path.startsWith('/platform-admin/') && routeAdmittedByGrant(path, projection);
+}
+
 /** Is `path` (or a child of) a bound route whose operation is admitted? */
 export function routeAdmittedByGrant(
   path: string,
@@ -77,7 +94,8 @@ export function routeAdmittedByGrant(
 ): boolean {
   const admitted = admittedSet(projection, nowMs);
   if (!admitted) return false;
+  if (!portalRouteInBuild(path)) return false;
   return Object.entries(bindings).some(
-    ([route, operationId]) => admitted.has(operationId) && routeOwns(route, path),
+    ([route, operationId]) => opensRoute(route, operationId, admitted) && routeOwns(route, path),
   );
 }

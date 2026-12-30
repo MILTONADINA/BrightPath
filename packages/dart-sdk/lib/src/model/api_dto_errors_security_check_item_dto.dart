@@ -19,10 +19,8 @@ part 'api_dto_errors_security_check_item_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsSecurityCheckItemDto
     implements
-        Built<
-          ApiDtoErrorsSecurityCheckItemDto,
-          ApiDtoErrorsSecurityCheckItemDtoBuilder
-        > {
+        Built<ApiDtoErrorsSecurityCheckItemDto,
+            ApiDtoErrorsSecurityCheckItemDtoBuilder> {
   @BuiltValueField(wireName: r'name')
   String get name;
 
@@ -34,9 +32,9 @@ abstract class ApiDtoErrorsSecurityCheckItemDto
 
   ApiDtoErrorsSecurityCheckItemDto._();
 
-  factory ApiDtoErrorsSecurityCheckItemDto([
-    void updates(ApiDtoErrorsSecurityCheckItemDtoBuilder b),
-  ]) = _$ApiDtoErrorsSecurityCheckItemDto;
+  factory ApiDtoErrorsSecurityCheckItemDto(
+          [void updates(ApiDtoErrorsSecurityCheckItemDtoBuilder b)]) =
+      _$ApiDtoErrorsSecurityCheckItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsSecurityCheckItemDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$ApiDtoErrorsSecurityCheckItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsSecurityCheckItemDto,
-    _$ApiDtoErrorsSecurityCheckItemDto,
+    _$ApiDtoErrorsSecurityCheckItemDto
   ];
 
   @override
@@ -76,9 +74,8 @@ class _$ApiDtoErrorsSecurityCheckItemDtoSerializer
       yield r'tables';
       yield serializers.serialize(
         object.tables,
-        specifiedType: const FullType(BuiltList, [
-          FullType(ApiDtoErrorsRlsTableCheckDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(ApiDtoErrorsRlsTableCheckDto)]),
       );
     }
   }
@@ -89,11 +86,9 @@ class _$ApiDtoErrorsSecurityCheckItemDtoSerializer
     ApiDtoErrorsSecurityCheckItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,9 +120,8 @@ class _$ApiDtoErrorsSecurityCheckItemDtoSerializer
         case r'tables':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ApiDtoErrorsRlsTableCheckDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ApiDtoErrorsRlsTableCheckDto)]),
           ) as BuiltList<ApiDtoErrorsRlsTableCheckDto>;
           result.tables.replace(valueDes);
           break;

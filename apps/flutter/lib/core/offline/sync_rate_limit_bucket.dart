@@ -95,11 +95,6 @@ class SyncRateLimitBuckets {
         operation.type == SyncOperationType.create) {
       possible.add(attendanceRecordRead);
     }
-    if (operation.table == 'clinic_visits' &&
-        operation.type == SyncOperationType.create &&
-        !operation.data.containsKey('_base_updated_at')) {
-      return possible..add(clinicCreate);
-    }
     switch (operation.type) {
       case SyncOperationType.create:
         possible.add(syncCreate);

@@ -36,9 +36,8 @@ abstract class AlumniStoryPublishDto
 
   AlumniStoryPublishDto._();
 
-  factory AlumniStoryPublishDto([
-    void updates(AlumniStoryPublishDtoBuilder b),
-  ]) = _$AlumniStoryPublishDto;
+  factory AlumniStoryPublishDto(
+      [void updates(AlumniStoryPublishDtoBuilder b)]) = _$AlumniStoryPublishDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniStoryPublishDtoBuilder b) => b;
@@ -53,7 +52,7 @@ class _$AlumniStoryPublishDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniStoryPublishDto,
-    _$AlumniStoryPublishDto,
+    _$AlumniStoryPublishDto
   ];
 
   @override
@@ -77,9 +76,8 @@ class _$AlumniStoryPublishDtoSerializer
     yield r'fields';
     yield serializers.serialize(
       object.fields,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniStoryPublishDtoFieldsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AlumniStoryPublishDtoFieldsEnum)]),
     );
     yield r'expires_at';
     yield serializers.serialize(
@@ -94,11 +92,9 @@ class _$AlumniStoryPublishDtoSerializer
     AlumniStoryPublishDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +126,8 @@ class _$AlumniStoryPublishDtoSerializer
         case r'fields':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniStoryPublishDtoFieldsEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AlumniStoryPublishDtoFieldsEnum)]),
           ) as BuiltList<AlumniStoryPublishDtoFieldsEnum>;
           result.fields.replace(valueDes);
           break;

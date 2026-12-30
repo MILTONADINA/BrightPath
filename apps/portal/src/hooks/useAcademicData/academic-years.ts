@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { backendApi } from "@/lib/api/backend-api-client";
+import { fetchAcademicYearRows } from "@/lib/api/academic-list-pages";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { AcademicYear, AcademicYearInsert, ApiError } from "./types";
@@ -17,8 +18,7 @@ export function useAcademicYears() {
     queryKey: ["academic_years", profile?.school_id],
     queryFn: async () => {
       // We can rely on backendApi scoped queries, but keeping enable check is good
-      const { data } = await backendApi.get("/academic/years");
-      return Array.isArray(data) ? (data as AcademicYear[]) : [];
+      return fetchAcademicYearRows<AcademicYear>();
     },
     enabled: !!profile?.school_id, // Keep enabled check to ensure we have context
   });
@@ -28,30 +28,25 @@ export function useCreateAcademicYear() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  return useMutation({
+  type Submission = Omit<AcademicYearInsert, "tenant_id" | "school_id">;
+  const mutation = useMutation({
     mutationFn: async (
-      data: Omit<AcademicYearInsert, "tenant_id" | "school_id">
+      { data, intent_id }: { data: Submission; intent_id: string }
     ) => {
       if (!profile?.tenant_id || !profile?.id) {
         throw new Error("Missing tenant information");
       }
 
-      await requirePermission(profile.id, "create", "academic_years");
-
-      // The backend CreateAcademicYearDto has no `school_id` (the controller
-      // derives tenant from the JWT and rejects unknown keys via
-      // forbidNonWhitelisted). It also requires `status`. Build an explicit
-      // payload — never spread the form object — so we send exactly the DTO
-      // shape: name, start_date, end_date, is_current, status, tenant_id.
+      // The server's calendar capability grant is authoritative. Never send
+      // tenant/school/status fields from the form to this closed DTO.
       const payload = {
+        intent_id,
         name: data.name,
         start_date: data.start_date,
         end_date: data.end_date,
         is_current: data.is_current ?? false,
-        status: "active",
-        tenant_id: profile.tenant_id,
       };
-      const { data: result } = await backendApi.post("/academic/years", payload);
+      const { data: result } = await backendApi.post("/academic/calendar-years", payload);
 
       await logAuditEvent({
         userId: profile.id,
@@ -73,6 +68,16 @@ export function useCreateAcademicYear() {
       toast.error(`Failed to create academic year: ${err.message || "Unknown error"}`);
     },
   });
+
+  // Allocate outside mutationFn: automatic retries reuse the same variables;
+  // each new user submission receives its own durable intent.
+  return {
+    ...mutation,
+    mutate: (data: Submission, options?: Parameters<typeof mutation.mutate>[1]) =>
+      mutation.mutate({ data, intent_id: crypto.randomUUID() }, options),
+    mutateAsync: (data: Submission, options?: Parameters<typeof mutation.mutateAsync>[1]) =>
+      mutation.mutateAsync({ data, intent_id: crypto.randomUUID() }, options),
+  };
 }
 
 export function useUpdateAcademicYear() {

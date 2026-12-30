@@ -172,7 +172,8 @@ export function evaluateTokenChange(
   }
   const native = new Set(change.nativeStorageKeys);
   for (const key of change.webStorageKeys) {
-    if (native.has(key)) failures.push({ kind: 'shared_storage_key', ref: key });
+    if (native.has(key))
+      failures.push({ kind: 'shared_storage_key', ref: key });
   }
   if (
     credentialCanary.length > 0 &&

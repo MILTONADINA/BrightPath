@@ -43,6 +43,8 @@ export const SHARED_ERROR_CODES = {
   VALIDATION_FAILED: 'VALIDATION.FAILED',
   VALIDATION_FIELD_INVALID: 'VALIDATION.FIELD_INVALID',
   FORBIDDEN: 'FORBIDDEN',
+  /** RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001). */
+  OPERATION_NOT_PERMITTED: 'OPERATION.NOT_PERMITTED',
   ROLE_INSUFFICIENT: 'AUTH.ROLE.INSUFFICIENT',
   UNAUTHORIZED: 'UNAUTHORIZED',
   TOKEN_EXPIRED: 'AUTH.TOKEN.EXPIRED',
@@ -52,7 +54,11 @@ export const SHARED_ERROR_CODES = {
 
 const C = SHARED_ERROR_CODES;
 
-export const DENIED_CODES: readonly string[] = [C.FORBIDDEN, C.ROLE_INSUFFICIENT];
+export const DENIED_CODES: readonly string[] = [
+  C.FORBIDDEN,
+  C.OPERATION_NOT_PERMITTED,
+  C.ROLE_INSUFFICIENT,
+];
 export const SESSION_CODES: readonly string[] = [C.UNAUTHORIZED, C.TOKEN_EXPIRED, C.SESSION_EXPIRED];
 /** The single disabled-operation response, in its target and its current spellings. */
 export const DISABLED_CODES: readonly string[] = [

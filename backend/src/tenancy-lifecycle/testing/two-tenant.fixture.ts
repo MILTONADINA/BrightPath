@@ -6,6 +6,7 @@
  * authority_generations monotonic trigger. Each `mutation` flag deliberately
  * breaks one guarantee so a case can prove it fails under that mutation.
  */
+import type { PrismaService } from '../../prisma/prisma.service';
 import { AuthorityGenerationService } from '../authority-generation.service';
 
 export const TENANT_A = '11111111-1111-4111-8111-111111111111';
@@ -29,7 +30,10 @@ export const LEAVES: Record<string, string> = {
 
 export const leaf = (tenantId: string, organizationId: string) =>
   ({ kind: 'leaf', tenantId, organizationId }) as const;
-export const principal = (userId: string, tenantId: string) => ({ userId, tenantId });
+export const principal = (userId: string, tenantId: string) => ({
+  userId,
+  tenantId,
+});
 
 export interface TwoTenantMutations {
   /** Bump reads then writes without the ON CONFLICT row lock (lost update). */
@@ -47,12 +51,33 @@ interface GenRow {
   generation: bigint;
 }
 
+type Row = Record<string, unknown>;
+
+/** The where-filters the generation, organization and quota code sends. */
+interface Where extends Row {
+  id?: string;
+  tenant_id?: string;
+  OR?: Row[];
+}
+
+/** A Prisma.sql template as $queryRaw receives it. */
+interface Sql {
+  strings?: readonly string[];
+  values: unknown[];
+}
+
+/** The fixture models string keys; anything else is an unmodelled call. */
+const text = (value: unknown): string => {
+  if (typeof value !== 'string') throw new Error('fixture expected a string');
+  return value;
+};
+
 const key = (t: string, k: string, s: string) => `${t}|${k}|${s}`;
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 export function makeTwoTenantDb(mutations: TwoTenantMutations = {}) {
   const rows = new Map<string, GenRow>();
-  const audits: any[] = [];
+  const audits: Row[] = [];
   const tenantStatus: Record<string, { status: string; is_active: boolean }> = {
     [TENANT_A]: { status: 'active', is_active: true },
     [TENANT_B]: { status: 'active', is_active: true },
@@ -65,11 +90,21 @@ export function makeTwoTenantDb(mutations: TwoTenantMutations = {}) {
     if (mutations.nonAtomicBump) {
       const current = rows.get(k)?.generation ?? BigInt(0);
       await tick(); // a concurrent bump reads the same value here
-      rows.set(k, { tenant_id: tenantId, subject_kind: kind, subject_id: subjectId, generation: current + BigInt(1) });
+      rows.set(k, {
+        tenant_id: tenantId,
+        subject_kind: kind,
+        subject_id: subjectId,
+        generation: current + BigInt(1),
+      });
       return [{ generation: current + BigInt(1) }];
     }
     const next = (rows.get(k)?.generation ?? BigInt(0)) + BigInt(1);
-    rows.set(k, { tenant_id: tenantId, subject_kind: kind, subject_id: subjectId, generation: next });
+    rows.set(k, {
+      tenant_id: tenantId,
+      subject_kind: kind,
+      subject_id: subjectId,
+      generation: next,
+    });
     return [{ generation: next }];
   };
 
@@ -83,33 +118,43 @@ export function makeTwoTenantDb(mutations: TwoTenantMutations = {}) {
       )
       .map((r) => ({ ...r }));
 
-  const client: any = {
+  const client: Row = {
     authority_generations: {
-      findMany: jest.fn(async ({ where }) => {
-        const principalId = where.OR.find((c: any) => c.subject_kind === 'principal').subject_id;
-        return select(where.tenant_id, principalId);
-      }),
+      // text() throws inside the executor, so an unmodelled call rejects.
+      findMany: jest.fn(
+        ({ where }: { where: Where }) =>
+          new Promise<ReturnType<typeof select>>((resolve) => {
+            const principalId = text(
+              where.OR?.find((c) => c.subject_kind === 'principal')?.subject_id,
+            );
+            resolve(select(text(where.tenant_id), principalId));
+          }),
+      ),
     },
     organizations: {
-      findFirst: jest.fn(async ({ where }) => {
-        const owner = LEAVES[where.id];
-        if (!owner) return null;
-        if (!mutations.ignoreTenantPredicate && owner !== where.tenant_id) return null;
-        return { id: where.id };
+      findFirst: jest.fn(({ where }: { where: Where }) => {
+        const owner = LEAVES[String(where.id)];
+        if (!owner) return Promise.resolve(null);
+        if (!mutations.ignoreTenantPredicate && owner !== where.tenant_id)
+          return Promise.resolve(null);
+        return Promise.resolve({ id: where.id });
       }),
     },
     tenants: {
-      findUnique: jest.fn(async ({ where }) => tenantStatus[where.id] ?? null),
+      findUnique: jest.fn(({ where }: { where: Where }) =>
+        Promise.resolve(tenantStatus[String(where.id)] ?? null),
+      ),
     },
     audit_logs: {
-      create: jest.fn(async ({ data }) => {
+      create: jest.fn(({ data }: { data: Row }) => {
         audits.push(data);
-        return data;
+        return Promise.resolve(data);
       }),
     },
-    $queryRaw: jest.fn(async (sql: any) => {
+    $queryRaw: jest.fn(async (sql: Sql) => {
       const text: string = (sql.strings ?? []).join('?');
-      if (text.includes('INSERT INTO public.authority_generations')) return bump(sql.values);
+      if (text.includes('INSERT INTO public.authority_generations'))
+        return bump(sql.values);
       if (text.includes('FOR SHARE')) {
         const [tenantId, , principalId] = sql.values as string[];
         return select(tenantId, principalId);
@@ -118,11 +163,13 @@ export function makeTwoTenantDb(mutations: TwoTenantMutations = {}) {
     }),
   };
 
-  client.$transaction = async (fn: (tx: any) => Promise<unknown>) => {
+  client.$transaction = async (fn: (tx: Row) => Promise<unknown>) => {
     let release!: () => void;
     const previous = lockTail;
     if (!mutations.nonAtomicBump) {
-      lockTail = previous.then(() => new Promise<void>((resolve) => (release = resolve)));
+      lockTail = previous.then(
+        () => new Promise<void>((resolve) => (release = resolve)),
+      );
       await previous;
     }
     const before = new Map([...rows].map(([k, v]) => [k, { ...v }]));
@@ -141,7 +188,9 @@ export function makeTwoTenantDb(mutations: TwoTenantMutations = {}) {
 
   /** Copy of one tenant's generation rows, as a backup would hold them. */
   const backup = (tenantId: string) =>
-    [...rows.values()].filter((r) => r.tenant_id === tenantId).map((r) => ({ ...r }));
+    [...rows.values()]
+      .filter((r) => r.tenant_id === tenantId)
+      .map((r) => ({ ...r }));
 
   /**
    * Restore one tenant's rows. The real trigger refuses lowering a generation
@@ -151,18 +200,35 @@ export function makeTwoTenantDb(mutations: TwoTenantMutations = {}) {
     const current = [...rows.values()].filter((r) => r.tenant_id === tenantId);
     if (!mutations.allowGenerationDecrease) {
       for (const live of current) {
-        const old = saved.find((s) => s.subject_kind === live.subject_kind && s.subject_id === live.subject_id);
+        const old = saved.find(
+          (s) =>
+            s.subject_kind === live.subject_kind &&
+            s.subject_id === live.subject_id,
+        );
         if (!old || old.generation < live.generation) {
           throw new Error('authority generation may not decrease');
         }
       }
     }
-    current.forEach((r) => rows.delete(key(r.tenant_id, r.subject_kind, r.subject_id)));
-    saved.forEach((r) => rows.set(key(r.tenant_id, r.subject_kind, r.subject_id), { ...r }));
+    current.forEach((r) =>
+      rows.delete(key(r.tenant_id, r.subject_kind, r.subject_id)),
+    );
+    saved.forEach((r) =>
+      rows.set(key(r.tenant_id, r.subject_kind, r.subject_id), { ...r }),
+    );
   };
 
-  const generations = () => new AuthorityGenerationService(client);
-  return { prisma: client, rows, audits, tenantStatus, backup, restore, generations };
+  const generations = () =>
+    new AuthorityGenerationService(client as PrismaService & Row);
+  return {
+    prisma: client,
+    rows,
+    audits,
+    tenantStatus,
+    backup,
+    restore,
+    generations,
+  };
 }
 
 /**
@@ -170,42 +236,71 @@ export function makeTwoTenantDb(mutations: TwoTenantMutations = {}) {
  * for the previous holder to commit. `noRowLock` is the mutation that removes
  * the lock (both instances then read the same free unit).
  */
-export function makeQuotaDb(caps: Record<string, number | null>, live: Record<string, number>, noRowLock = false) {
-  const reservations: any[] = [];
+export function makeQuotaDb(
+  caps: Record<string, number | null>,
+  live: Record<string, number>,
+  noRowLock = false,
+) {
+  const reservations: Row[] = [];
   let lockTail: Promise<void> = Promise.resolve();
-  const transaction = async (fn: (tx: any) => Promise<unknown>) => {
+  const transaction = async (fn: (tx: Row) => Promise<unknown>) => {
     let release: (() => void) | null = null;
-    const tx: any = {
-      $queryRaw: jest.fn(async (sql: any) => {
-        const tenantId = sql.values[0];
+    const tx: Row = {
+      $queryRaw: jest.fn(async (sql: Sql) => {
+        const tenantId = String(sql.values[0]);
         if (!noRowLock) {
           const previous = lockTail;
-          lockTail = previous.then(() => new Promise<void>((resolve) => (release = resolve)));
+          lockTail = previous.then(
+            () => new Promise<void>((resolve) => (release = resolve)),
+          );
           await previous;
         } else {
           await tick();
         }
-        return tenantId in caps ? [{ max_students: caps[tenantId], max_staff: caps[tenantId] }] : [];
+        return tenantId in caps
+          ? [{ max_students: caps[tenantId], max_staff: caps[tenantId] }]
+          : [];
       }),
-      students: { count: jest.fn(async ({ where }) => live[where.tenant_id] ?? 0) },
-      staff: { count: jest.fn(async () => 0) },
+      students: {
+        count: jest.fn(({ where }: { where: Where }) =>
+          Promise.resolve(live[String(where.tenant_id)] ?? 0),
+        ),
+      },
+      staff: { count: jest.fn(() => Promise.resolve(0)) },
       quota_reservations: {
-        findUnique: jest.fn(async ({ where }) => {
-          const { tenant_id, intent_id } = where.tenant_id_intent_id;
-          return reservations.find((r) => r.tenant_id === tenant_id && r.intent_id === intent_id) ?? null;
-        }),
-        aggregate: jest.fn(async ({ where }) => {
+        findUnique: jest.fn(
+          ({
+            where,
+          }: {
+            where: {
+              tenant_id_intent_id: { tenant_id: string; intent_id: string };
+            };
+          }) => {
+            const { tenant_id, intent_id } = where.tenant_id_intent_id;
+            return Promise.resolve(
+              reservations.find(
+                (r) => r.tenant_id === tenant_id && r.intent_id === intent_id,
+              ) ?? null,
+            );
+          },
+        ),
+        aggregate: jest.fn(async ({ where }: { where: Where }) => {
           const units = reservations
-            .filter((r) => r.tenant_id === where.tenant_id && r.counter_key === where.counter_key && r.state === where.state)
-            .reduce((n, r) => n + r.units, 0);
+            .filter(
+              (r) =>
+                r.tenant_id === where.tenant_id &&
+                r.counter_key === where.counter_key &&
+                r.state === where.state,
+            )
+            .reduce((n, r) => n + Number(r.units), 0);
           // Without the lock the read happens, then the other instance reads too.
           if (noRowLock) await tick();
           return { _sum: { units: units || null } };
         }),
-        create: jest.fn(async ({ data }) => {
+        create: jest.fn(({ data }: { data: Row }) => {
           const row = { id: `res-${reservations.length + 1}`, ...data };
           reservations.push(row);
-          return row;
+          return Promise.resolve(row);
         }),
       },
     };
@@ -215,19 +310,26 @@ export function makeQuotaDb(caps: Record<string, number | null>, live: Record<st
       if (release) (release as () => void)();
     }
   };
-  const prisma: any = {
+  const prisma = {
     $transaction: transaction,
     quota_reservations: {
-      findFirst: jest.fn(async ({ where }) =>
-        reservations.find((r) => r.id === where.id && r.tenant_id === where.tenant_id) ?? null,
+      findFirst: jest.fn(({ where }: { where: Where }) =>
+        Promise.resolve(
+          reservations.find(
+            (r) => r.id === where.id && r.tenant_id === where.tenant_id,
+          ) ?? null,
+        ),
       ),
-      updateMany: jest.fn(async ({ where, data }) => {
+      updateMany: jest.fn(({ where, data }: { where: Where; data: Row }) => {
         const row = reservations.find(
-          (r) => r.id === where.id && r.tenant_id === where.tenant_id && r.state === where.state,
+          (r) =>
+            r.id === where.id &&
+            r.tenant_id === where.tenant_id &&
+            r.state === where.state,
         );
-        if (!row) return { count: 0 };
+        if (!row) return Promise.resolve({ count: 0 });
         Object.assign(row, data);
-        return { count: 1 };
+        return Promise.resolve({ count: 1 });
       }),
     },
   };

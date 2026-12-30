@@ -37,9 +37,9 @@ abstract class ActivityCorrectResultDto
 
   ActivityCorrectResultDto._();
 
-  factory ActivityCorrectResultDto([
-    void updates(ActivityCorrectResultDtoBuilder b),
-  ]) = _$ActivityCorrectResultDto;
+  factory ActivityCorrectResultDto(
+          [void updates(ActivityCorrectResultDtoBuilder b)]) =
+      _$ActivityCorrectResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivityCorrectResultDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$ActivityCorrectResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivityCorrectResultDto,
-    _$ActivityCorrectResultDto,
+    _$ActivityCorrectResultDto
   ];
 
   @override
@@ -98,11 +98,9 @@ class _$ActivityCorrectResultDtoSerializer
     ActivityCorrectResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

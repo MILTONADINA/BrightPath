@@ -10,9 +10,12 @@ import 'core/auth/install_marker.dart';
 import 'core/auth/native_custody_activation.dart';
 import 'core/auth/native_session_authority.dart';
 import 'core/auth/native_session_bootstrap.dart';
+import 'core/auth/refresh_only_session.dart';
 import 'core/auth/supabase_build_config.dart';
 import 'core/auth/sync_session_fence.dart';
+import 'core/database/app_database.dart';
 import 'core/notifications/push_notification_service.dart';
+import 'core/offline/intent/intent_session_dispatcher.dart';
 import 'core/offline/sync_queue.dart';
 import 'core/offline/background_sync.dart';
 import 'core/performance/performance_monitor.dart';
@@ -63,6 +66,10 @@ Future<void> initCritical() async {
       // memory only. Its second initialize call is idempotent after this
       // successful preflight.
       await sessionStorage.initialize();
+      final keyHardware = await bootKeyHardwareLevel(
+        NativeCustodyActivation.current,
+        NativeSessionAuthority.instance.sdkBridge.keyHardwareLevel,
+      );
       try {
         await Supabase.initialize(
           url: supabaseBuildUrl,
@@ -74,7 +81,10 @@ Future<void> initCritical() async {
           // Backup and device-compromise properties still need device evidence.
           authOptions: nativeAuthClientOptions(
             activation: NativeCustodyActivation.current,
+            keyHardware: keyHardware,
             secureAdapter: sessionStorage,
+            reportStore: NativeSessionAuthority
+                .instance.sdkBridge.sdkStartedOnSecureStore,
           ),
         );
       } catch (_) {
@@ -95,7 +105,10 @@ Future<void> initCritical() async {
 ///
 /// [syncQueue] is the same initialised instance passed to ProviderScope so
 /// that the deferred SyncService and Riverpod consumers share one queue.
-Future<void> deferredInit(SyncQueueManager syncQueue) async {
+Future<void> deferredInit(
+  SyncQueueManager syncQueue,
+  AppDatabase database,
+) async {
   // F-008: fence the foreground drain to the signed-in user AND hydrated
   // tenant. The in-isolate tenant mirror changes with AuthNotifier, so a direct
   // account/tenant replacement cannot replay old-school work under the new JWT.
@@ -115,6 +128,12 @@ Future<void> deferredInit(SyncQueueManager syncQueue) async {
       queue: syncQueue,
       currentUserId: currentUserId,
       currentTenantId: currentTenantId,
+      intentDispatcher: sessionIntentDispatcher(
+        database: database,
+        dio: api.dio,
+        partition: sessionFencePartition,
+        generation: () => persistedSessionGeneration(),
+      ),
     );
     syncService.startPeriodicSync();
   } catch (e) {

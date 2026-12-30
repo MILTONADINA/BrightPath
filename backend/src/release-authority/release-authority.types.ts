@@ -85,6 +85,8 @@ export interface BootPolicy {
   max_clock_skew_ms: number;
   tcb_components: { component: ReleaseAuthorityTcbComponent; digest: string }[];
   control_plane_operations: string[];
+  /** Amendment 4: present only in the separately verified v2 contract. */
+  runtime?: unknown;
 }
 
 export interface ManifestSignature {
@@ -122,7 +124,10 @@ export interface RequirementEvidenceBinding {
 }
 
 export interface ProfileCompatibility {
-  versions: Record<'portal' | 'pwa' | 'native' | 'api' | 'sdk' | 'database' | 'manifest', string[]>;
+  versions: Record<
+    'portal' | 'pwa' | 'native' | 'api' | 'sdk' | 'database' | 'manifest',
+    string[]
+  >;
   effective_from: string;
   effective_to: string;
   coexistence_evidence_digest: string;
@@ -130,6 +135,8 @@ export interface ProfileCompatibility {
 
 /** Independently reviewed input; never populated from candidate declarations. */
 export interface ProfileAdmissionContract {
+  /** Independently reviewed producer output, never a manifest declaration. */
+  pre_principal_response_proof?: import('./pre-principal-response-evidence.helper').PrePrincipalResponseProof;
   artifact_manifest_digest: string;
   catalogue_digest: string;
   scope: TaggedProfileScope;
@@ -142,7 +149,9 @@ export interface ProfileAdmissionContract {
   policy_limits: Readonly<Record<string, number>>;
   bindings: readonly RequirementEvidenceBinding[];
   compatibility: ProfileCompatibility;
-  evidence: Readonly<Record<string, { effective_from: string; effective_to: string }>>;
+  evidence: Readonly<
+    Record<string, { effective_from: string; effective_to: string }>
+  >;
 }
 
 export interface ProfileManifestBody {
@@ -201,6 +210,11 @@ export interface SelectableManifest {
   policy_digest: string;
   artifact_manifest_digest: string;
   manifest_bytes: string;
+  /**
+   * The signed scope kind, set only from verified manifest bytes. Absent: not
+   * verified, so never a tier-2 baseline (D10-3, profile-selector.helper).
+   */
+  scope_kind?: TaggedProfileScope['kind'];
   /** Set only from verified manifest bytes (release-authority-trust.helper). */
   stream_bounds?: Readonly<
     Record<string, { max_bytes: number; chunk_bytes: number }>

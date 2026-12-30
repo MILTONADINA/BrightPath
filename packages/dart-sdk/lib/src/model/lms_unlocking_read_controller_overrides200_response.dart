@@ -20,10 +20,8 @@ part 'lms_unlocking_read_controller_overrides200_response.g.dart';
 @BuiltValue()
 abstract class LmsUnlockingReadControllerOverrides200Response
     implements
-        Built<
-          LmsUnlockingReadControllerOverrides200Response,
-          LmsUnlockingReadControllerOverrides200ResponseBuilder
-        > {
+        Built<LmsUnlockingReadControllerOverrides200Response,
+            LmsUnlockingReadControllerOverrides200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LmsUnlockingReadControllerOverrides200Response
 
   LmsUnlockingReadControllerOverrides200Response._();
 
-  factory LmsUnlockingReadControllerOverrides200Response([
-    void updates(LmsUnlockingReadControllerOverrides200ResponseBuilder b),
-  ]) = _$LmsUnlockingReadControllerOverrides200Response;
+  factory LmsUnlockingReadControllerOverrides200Response(
+          [void updates(
+              LmsUnlockingReadControllerOverrides200ResponseBuilder b)]) =
+      _$LmsUnlockingReadControllerOverrides200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsUnlockingReadControllerOverrides200ResponseBuilder b,
-  ) => b;
+          LmsUnlockingReadControllerOverrides200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsUnlockingReadControllerOverrides200Response>
-  get serializer =>
-      _$LmsUnlockingReadControllerOverrides200ResponseSerializer();
+      get serializer =>
+          _$LmsUnlockingReadControllerOverrides200ResponseSerializer();
 }
 
 class _$LmsUnlockingReadControllerOverrides200ResponseSerializer
@@ -59,7 +58,7 @@ class _$LmsUnlockingReadControllerOverrides200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsUnlockingReadControllerOverrides200Response,
-    _$LmsUnlockingReadControllerOverrides200Response,
+    _$LmsUnlockingReadControllerOverrides200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LmsUnlockingReadControllerOverrides200ResponseSerializer
     LmsUnlockingReadControllerOverrides200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$LmsUnlockingReadControllerOverrides200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsUnlockingOverrideHistoryResponseDto,
-            ),
+            specifiedType:
+                const FullType(LmsUnlockingOverrideHistoryResponseDto),
           ) as LmsUnlockingOverrideHistoryResponseDto;
           result.data.replace(valueDes);
           break;

@@ -36,7 +36,10 @@ export interface PublishedVersion {
 }
 
 function unpublished(message: string): DomainException {
-  return new DomainException(ErrorCode.FINANCE_FEE_VERSION_UNPUBLISHED, message);
+  return new DomainException(
+    ErrorCode.FINANCE_FEE_VERSION_UNPUBLISHED,
+    message,
+  );
 }
 
 function parseLines(raw: Prisma.JsonValue): FrozenFeeLine[] {
@@ -52,8 +55,11 @@ function parseLines(raw: Prisma.JsonValue): FrozenFeeLine[] {
     }
     return {
       fee_structure_id:
-        typeof line.fee_structure_id === 'string' ? line.fee_structure_id : null,
-      fee_item_id: typeof line.fee_item_id === 'string' ? line.fee_item_id : null,
+        typeof line.fee_structure_id === 'string'
+          ? line.fee_structure_id
+          : null,
+      fee_item_id:
+        typeof line.fee_item_id === 'string' ? line.fee_item_id : null,
       name,
       amount,
     };
@@ -192,9 +198,7 @@ export async function captureCohort(
 
 export function cohortDigest(members: readonly CohortMember[]): string {
   return createHash('sha256')
-    .update(
-      JSON.stringify(members.map((m) => [m.student_id, m.enrollment_id])),
-    )
+    .update(JSON.stringify(members.map((m) => [m.student_id, m.enrollment_id])))
     .digest('hex');
 }
 

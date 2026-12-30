@@ -1,5 +1,14 @@
 import { BffMfaCustody } from './bff-mfa-custody.helper';
 import {
+  pendingElevation,
+  completePendingElevation,
+} from '../../release-authority/control-plane-pending-elevation.helper';
+import { firstSchoolOrRecordedRecovery } from '../../domain-persistence/tenant-provisioning-elevation.helper';
+import {
+  TENANT_PROVISION_OPERATION,
+  type BeyondBaselineAdmission,
+} from '../../release-authority/signed-profile-opens.helper';
+import {
   GoTrueMfaProvider,
   type MfaTokenValidator,
 } from './gotrue-mfa-provider.helper';
@@ -20,7 +29,8 @@ import { SessionElevationStore } from '../web-credentials/session-elevation.stor
 import { CeremonyBudgetStore } from './ceremony-budget.store';
 import { webCeremoniesRegistered } from './ceremony-config.helper';
 import type { CeremonyContextDeps } from './ceremony-context.helper';
-import { CeremonyLinkStore } from './ceremony-link.store';
+import { CeremonyLinkStore, linkIssueBudget } from './ceremony-link.store';
+import { loadWebCeremonyLimits } from './ceremony-limits.config';
 import {
   DisabledWebCeremonyProvider,
   type WebCeremonyProviderPort,
@@ -31,24 +41,42 @@ import {
 } from './ceremony-signals.helper';
 import { ElevationProofCeremony } from './elevation-proof.helper';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
-import { livePlatformRoleGrants } from '../role-grants/role-grant.resolver';
+import {
+  holdsLivePlatformOperator,
+  liveReleaseOwnerGrantRead,
+} from '../role-grants/role-grant.resolver';
 import { MfaBindingStore } from './mfa-binding.store';
 import { MfaCeremony } from './mfa-ceremony.helper';
 import { ProviderAttemptStore } from './provider-attempt.store';
 import { ProviderCeremonyFlow } from './provider-ceremony.helper';
-import { InvitationSetupCeremony } from './invitation-setup.helper';
+import {
+  FirstSchoolInvitationSetup,
+  invitationSetupAdmission,
+} from './first-school-invitation-setup.helper';
+import type { ReleaseAdmissionSet } from '../../release-authority/staging-boot-policy.loader';
+import { roleGrantInvitationPorts } from '../role-grants/role-grant-invitation.ports';
 import { RecoveryCeremony } from './recovery-ceremony.helper';
+import { fenceCredentialChange } from '../credential-change-fence.helper';
+import {
+  endProviderSessionsAndSettle,
+  settleOwedProviderRevokes,
+} from '../provider-session-revoke-owed.helper';
 import { SessionCreationGate } from './session-creation.gate';
+import { PostgresThrottlerStorage } from '../../cache/postgres-throttler.storage';
+import { liftUnfamiliarCeilingForUser } from '../../common/session-custody/login-ceiling-lift.helper';
+import { providerInternalTransport } from '../provider-internal-transport.helper';
 
 /** Injection token. Null unless BFF_WEB_SESSION_ENABLED and BFF_CEREMONIES_ENABLED are both true. */
-export const WEB_CEREMONIES_RUNTIME = 'WEB_CEREMONIES_RUNTIME';
+export { WEB_CEREMONIES_RUNTIME } from './web-ceremonies.token';
 
 export interface WebCeremoniesRuntime {
   readonly policy: BffHttpPolicy;
   readonly context: CeremonyContextDeps;
   readonly recovery: RecoveryCeremony;
   /** OWNER-INVITE-001: the setup step of an invitation (its own token). */
-  readonly invitationSetup: InvitationSetupCeremony;
+  readonly invitationSetup: Pick<FirstSchoolInvitationSetup, 'complete'>;
+  /** BM-193: throws unless invitation acceptance is admitted in this runtime. */
+  readonly admitInvitationSetup: ReturnType<typeof invitationSetupAdmission>;
   readonly mfa: MfaCeremony;
   readonly elevation: ElevationProofCeremony;
   /** FR-009: live purpose-bound elevation check for the elevation guards. */
@@ -78,6 +106,10 @@ export function createWebCeremoniesRuntime(
   provider?: WebCeremonyProviderPort,
   validator?: MfaTokenValidator,
   mailer?: CeremonyLinkMailPort,
+  /** Amendment 4 point 10; absent means only the boot baseline admits. */
+  beyondBaseline?: BeyondBaselineAdmission,
+  /** The startup admission set; absent means no invitation is accepted. */
+  release?: ReleaseAdmissionSet,
 ): WebCeremoniesRuntime | null {
   if (!bff || !webCeremoniesRegistered(env)) return null;
   const config = loadBffConfig(env);
@@ -94,48 +126,72 @@ export function createWebCeremoniesRuntime(
   );
   provider ??= !validator
     ? new DisabledWebCeremonyProvider()
-    : mailer && serviceRoleKey
+    : serviceRoleKey
       ? new GoTrueCeremonyProvider(
           env.SUPABASE_URL ?? '',
           env.SUPABASE_ANON_KEY ?? '',
           custody,
           validator,
           { serviceRoleKey, mail: mailer },
+          providerInternalTransport(env),
         )
       : new GoTrueMfaProvider(
           env.SUPABASE_URL ?? '',
           env.SUPABASE_ANON_KEY ?? '',
           custody,
           validator,
+          providerInternalTransport(env),
         );
   const origin = env.BFF_PORTAL_ORIGIN ?? '';
   const sessions = new BffSessionStore(prisma, crypto);
   const signals = new LoggerCeremonySignalSink();
-  const platformOperator = async (userId: string, nowMs: number) =>
+  const platformOperator = (userId: string, nowMs: number) =>
+    holdsLivePlatformOperator(prisma, userId, new Date(nowMs));
+  // ADR-007 Amendment 4: PLATFORM_RELEASE_CONTROL also needs a live release-owner grant.
+  const releaseOwner = async (userId: string, nowMs: number) =>
     (
-      await livePlatformRoleGrants(prisma, {
+      await liveReleaseOwnerGrantRead(prisma, {
         principalId: userId,
         now: new Date(nowMs),
       })
-    ).length > 0;
+    ).rows.length > 0;
   const bindings = new MfaBindingStore(prisma);
-  const budget = new CeremonyBudgetStore(prisma);
+  // FR-013: link and budget values come from configuration; invalid = null,
+  // and both stores then refuse every operation (fail closed).
+  const limits = loadWebCeremonyLimits(env);
+  const budget = new CeremonyBudgetStore(prisma, limits);
   const elevations = new SessionElevationStore(prisma);
   return {
     policy: bff.policy,
     context: { policy: bff.policy, store: sessions, crypto },
     recovery: new RecoveryCeremony({
       db: prisma,
-      links: new CeremonyLinkStore(prisma),
+      links: new CeremonyLinkStore(
+        prisma,
+        limits,
+        linkIssueBudget(prisma, env),
+      ),
       provider,
       sessions,
+      revokeBearerSessions: (userId) => fenceCredentialChange(prisma, userId),
+      revokeProviderSessions: (userId) =>
+        endProviderSessionsAndSettle(prisma, userId),
+      reconcileProviderSessions: (userId) =>
+        settleOwedProviderRevokes(prisma, userId),
       signals,
+      afterRecovery: (userId) =>
+        liftUnfamiliarCeilingForUser(
+          prisma,
+          new PostgresThrottlerStorage(prisma),
+          userId,
+        ),
       origin,
     }),
-    invitationSetup: new InvitationSetupCeremony({
-      db: prisma,
+    admitInvitationSetup: invitationSetupAdmission(release),
+    invitationSetup: new FirstSchoolInvitationSetup({
+      prisma,
       provider,
-      signals,
+      ports: roleGrantInvitationPorts(prisma),
     }),
     mfa: new MfaCeremony({
       bindings,
@@ -144,6 +200,8 @@ export function createWebCeremoniesRuntime(
       elevations,
       sessions,
       signals,
+      pendingElevation: async (ctx, factorRef) =>
+        (await pendingElevation(prisma, ctx))?.factorRef === factorRef,
     }),
     elevation: new ElevationProofCeremony({
       bindings,
@@ -152,12 +210,26 @@ export function createWebCeremoniesRuntime(
       elevations,
       signals,
       platformOperator,
-      platformAudit: (fact) => writeControlAudit(prisma, fact),
+      releaseOwner,
+      platformAudit: (fact, tx) => writeControlAudit(tx ?? prisma, fact),
+      completePending: (ctx, binding, tx) =>
+        completePendingElevation(tx ?? prisma, ctx, binding),
+      firstSchoolProvisioning: async (userId, nowMs, binding) => {
+        if (!(await platformOperator(userId, nowMs))) return false;
+        // Point 10: admitted by more than the boot baseline, the bound
+        // step-up may be issued for a further school; else point 7 applies.
+        if ((await beyondBaseline?.(TENANT_PROVISION_OPERATION)) === true)
+          return true;
+        return firstSchoolOrRecordedRecovery(prisma, userId, binding);
+      },
     }),
     purposeElevation: new PurposeElevationVerifier({
       bindings,
       elevations,
+      consumeInvitation: (request, binding, nowMs) =>
+        elevations.consumeInvitation(request, binding, nowMs),
       platformOperator,
+      releaseOwner,
     }),
     providerFlow: new ProviderCeremonyFlow({
       attempts: new ProviderAttemptStore(prisma),

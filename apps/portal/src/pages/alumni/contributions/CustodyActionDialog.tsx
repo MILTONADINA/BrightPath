@@ -26,7 +26,8 @@ import {
   useCorrectAlumniContribution,
 } from '@/hooks/queries/useAlumniContributions';
 import type { ContributionItem } from '@/lib/api/alumni-contributions';
-import { ContributionDetailStatus, ContributionDialogShell, TARGET_SX } from './ContributionDialogShell';
+import { ContributionDetailStatus, ContributionDialogShell } from './ContributionDialogShell';
+import { TARGET_SX } from './ContributionDialogShell.helpers';
 import { ContributionDialogFeedback } from './ContributionDialogFeedback';
 import { latestAcceptanceVersion, useContributionConflictView } from './useContributionConflictView';
 import { useContributionSubmit } from './useContributionSubmit';
@@ -63,7 +64,7 @@ const COPY: Record<CustodyMode, { title: string; textLabel: string; max: number;
 };
 
 /** States from which the backend lifecycle allows each action. */
-export const CUSTODY_ALLOWED_STATES: Record<CustodyMode, readonly string[]> = {
+const CUSTODY_ALLOWED_STATES: Record<CustodyMode, readonly string[]> = {
   complete: ['ACCEPTED'],
   correct: ['ACCEPTED', 'CUSTODY_CONFIRMED', 'CORRECTED'],
 };

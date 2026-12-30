@@ -9,6 +9,8 @@
  * file, or a name count under MIN_NAMES FAILS: removing the scanner target
  * never prints a pass. Wired as gate [75] (INV-SEC-065) in scripts/ci-local-gates.sh
  * and in the dependency-audit job of .github/workflows/security.yml.
+ * `--selftest` (INV-VERIFY-001) proves each detector fires on a hostile case
+ * before the real tree is read.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -104,7 +106,31 @@ export function scan(root = ROOT, options = {}) {
   return { files: files.length, names: found.size, underscanned, bad: violations([...found.keys()]), where: found };
 }
 
+/** Hostile cases: each must be caught, and the allowlisted public keys stay clean. */
+export function selftest() {
+  const failures = [];
+  const expect = (name, ok) => ok || failures.push(name);
+  expect('a public-prefixed service-role key is a violation', violations(['VITE_SERVICE_ROLE_KEY']).length === 1);
+  expect('a public-prefixed secret is a violation', violations(['NEXT_PUBLIC_API_SECRET']).length === 1);
+  expect('the allowlisted anon key is clean', violations(['VITE_SUPABASE_ANON_KEY']).length === 0);
+  expect('an unprefixed secret is out of scope', violations(['SERVICE_ROLE_KEY']).length === 0);
+  expect('a plain public name is clean', violations(['VITE_APP_NAME']).length === 0);
+  expect('names are extracted from source text', namesIn('x = VITE_A_B + NEXT_PUBLIC_C').length === 2);
+  const empty = collectRoots('/nonexistent-selftest-root');
+  expect('a missing root is reported as underscanned, never clean', empty.underscanned.length >= SCAN_DIRS.length);
+  return failures;
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  if (process.argv.includes('--selftest')) {
+    const failures = selftest();
+    if (failures.length) {
+      for (const f of failures) console.error(`public-secret-prefix: SELFTEST FAIL ${f}`);
+      process.exit(1);
+    }
+    console.log('public-secret-prefix: SELFTEST PASS 7 hostile cases classified');
+    process.exit(0);
+  }
   const r = scan();
   if (r.underscanned.length || r.names < MIN_NAMES) {
     for (const u of r.underscanned) console.error(`public-secret-prefix: FAIL removed or underscanned target ${u}`);

@@ -20,10 +20,8 @@ part 'work_leave_assessment_controller_respond201_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveAssessmentControllerRespond201Response
     implements
-        Built<
-          WorkLeaveAssessmentControllerRespond201Response,
-          WorkLeaveAssessmentControllerRespond201ResponseBuilder
-        > {
+        Built<WorkLeaveAssessmentControllerRespond201Response,
+            WorkLeaveAssessmentControllerRespond201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class WorkLeaveAssessmentControllerRespond201Response
 
   WorkLeaveAssessmentControllerRespond201Response._();
 
-  factory WorkLeaveAssessmentControllerRespond201Response([
-    void updates(WorkLeaveAssessmentControllerRespond201ResponseBuilder b),
-  ]) = _$WorkLeaveAssessmentControllerRespond201Response;
+  factory WorkLeaveAssessmentControllerRespond201Response(
+          [void updates(
+              WorkLeaveAssessmentControllerRespond201ResponseBuilder b)]) =
+      _$WorkLeaveAssessmentControllerRespond201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveAssessmentControllerRespond201ResponseBuilder b,
-  ) => b;
+          WorkLeaveAssessmentControllerRespond201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveAssessmentControllerRespond201Response>
-  get serializer =>
-      _$WorkLeaveAssessmentControllerRespond201ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveAssessmentControllerRespond201ResponseSerializer();
 }
 
 class _$WorkLeaveAssessmentControllerRespond201ResponseSerializer
@@ -59,7 +58,7 @@ class _$WorkLeaveAssessmentControllerRespond201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveAssessmentControllerRespond201Response,
-    _$WorkLeaveAssessmentControllerRespond201Response,
+    _$WorkLeaveAssessmentControllerRespond201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$WorkLeaveAssessmentControllerRespond201ResponseSerializer
     WorkLeaveAssessmentControllerRespond201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$WorkLeaveAssessmentControllerRespond201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffWorkLeaveAssessmentReplyResponseDto,
-            ),
+            specifiedType:
+                const FullType(StaffWorkLeaveAssessmentReplyResponseDto),
           ) as StaffWorkLeaveAssessmentReplyResponseDto;
           result.data.replace(valueDes);
           break;

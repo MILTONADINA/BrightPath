@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertScopeCoversOrganization,
@@ -14,7 +14,7 @@ export function assertCalendarEventReadScope(
   organizationId: string | null | undefined,
 ): void {
   if (!scopeCoversRecordOrganization(scope, organizationId)) {
-    throw new ForbiddenException('Calendar event belongs to another school');
+    throw new NotFoundException('Event not found');
   }
 }
 

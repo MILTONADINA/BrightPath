@@ -45,9 +45,7 @@ import {
 export const STAFF_MUTATION_CONTRACT_KEY = 'staffMutationContract';
 
 export type StaffMutationOperation =
-  | 'staff.create'
-  | 'staff.update'
-  | 'staff.exit.schedule';
+  'staff.create' | 'staff.update' | 'staff.exit.schedule';
 
 export interface StaffMutationContractDeclaration {
   operation: StaffMutationOperation;
@@ -198,7 +196,8 @@ export const ApiStaffCreatedContract = () =>
   applyDecorators(
     ...contractDecorators('staff.create'),
     ApiOperation({
-      summary: 'Hire a staff member (creates no role grant; use POST /user-roles)',
+      summary:
+        'Hire a staff member (creates no role grant; use POST /user-roles)',
     }),
     ApiCreatedResponse({
       description: 'Staff record created; access.granted is always false',

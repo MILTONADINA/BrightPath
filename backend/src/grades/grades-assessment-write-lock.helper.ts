@@ -3,7 +3,10 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { requireAssessmentSoftDeleteSchema } from '../assessments/assessment-soft-delete.proxy';
-import { exactOf, maxMarksExactAtResponseEdge } from './grades-max-exact.helper';
+import {
+  exactOf,
+  maxMarksExactAtResponseEdge,
+} from './grades-max-exact.helper';
 
 export interface AssessmentGradeWrite {
   assessmentId: string;

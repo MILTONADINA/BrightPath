@@ -1,5 +1,9 @@
 import { serviceDriver } from './lms-quiz-acceptance.spec-helper';
-import { ac0642, ac0643, ac0648 } from './lms-quiz-acceptance-scenarios.spec-helper';
+import {
+  ac0642,
+  ac0643,
+  ac0648,
+} from './lms-quiz-acceptance-scenarios.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { AssessmentsService } from './assessments.service';
@@ -10,6 +14,18 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { LmsQuizJourneyPublishService } from './lms-quiz-journey-publish.service';
 import * as quiz from './lms-quiz-journey.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
+
+/**
+ * Grade review capability (BP-GRADE-APPROVE-001 in the assessment's school,
+ * FR-014 separation) is stubbed as held here; it is proven against a
+ * predicate-applying fake in hod/grade-review-target.FR-014.spec.ts. This
+ * suite pins the legacy graph / ownership / HOD-binding behaviour after it.
+ */
+jest.mock('../hod/grade-review-target.helper', () => ({
+  ...jest.requireActual<object>('../hod/grade-review-target.helper'),
+  assertAssessmentReviewable: jest.fn().mockResolvedValue(undefined),
+}));
 
 describe('AssessmentsService', () => {
   let service: AssessmentsService;
@@ -80,6 +96,7 @@ describe('AssessmentsService', () => {
       findMany: jest.fn(),
     },
   };
+  staffedAt(mockPrisma, 'school-1');
 
   const effectiveAssignment = (
     id: string,
@@ -191,10 +208,6 @@ describe('AssessmentsService', () => {
     armTenantGuard();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // findAll
   it('findAll scopes to tenant', async () => {
     mockPrisma.assessments.findMany.mockResolvedValue([]);
@@ -274,7 +287,14 @@ describe('AssessmentsService', () => {
   // getStatistics — DB-side aggregate over the FULL grade set (no row cap)
   it('getStatistics returns zeros for assessment with no grades', async () => {
     mockPrisma.$queryRaw.mockResolvedValue([
-      { count: 0n, average: null, highest: null, lowest: null, passed: 0n },
+      {
+        count: 0n,
+        average: null,
+        highest: null,
+        lowest: null,
+        passed: 0n,
+        passing_marks: 50,
+      },
     ]);
     const result = await service.getStatistics('a1', tenantId);
     expect(result).toEqual({
@@ -286,6 +306,8 @@ describe('AssessmentsService', () => {
       passRate: 0,
       highest: 0,
       lowest: 0,
+      passThreshold: 50,
+      passThresholdConfigured: true,
     });
     // The reduced figures come from an uncapped aggregate, not a paged findMany.
     expect(mockPrisma.grades.findMany).not.toHaveBeenCalled();
@@ -294,7 +316,14 @@ describe('AssessmentsService', () => {
   it('getStatistics calculates correct pass/fail rates', async () => {
     // DB-side equivalent of grades [80/100, 40/100, 60/100]: 2 of 3 pass (>=50%).
     mockPrisma.$queryRaw.mockResolvedValue([
-      { count: 3n, average: 60, highest: 80, lowest: 40, passed: 2n },
+      {
+        count: 3n,
+        average: 60,
+        highest: 80,
+        lowest: 40,
+        passed: 2n,
+        passing_marks: 50,
+      },
     ]);
     const result = await service.getStatistics('a1', tenantId);
     expect(result.count).toBe(3);
@@ -309,7 +338,14 @@ describe('AssessmentsService', () => {
   // must report the true totals, never a truncated/biased page reduced in JS.
   it('getStatistics aggregates the FULL set uncapped (no take:500)', async () => {
     mockPrisma.$queryRaw.mockResolvedValue([
-      { count: 800n, average: 72.5, highest: 99, lowest: 5, passed: 600n },
+      {
+        count: 800n,
+        average: 72.5,
+        highest: 99,
+        lowest: 5,
+        passed: 600n,
+        passing_marks: 50,
+      },
     ]);
     const result = await service.getStatistics('a1', tenantId);
     // 800 > the old 500 cap: proves the count is the DB-side total, not a page.
@@ -1443,41 +1479,62 @@ describe('AssessmentsService', () => {
     ).rejects.toThrow(BadRequestException);
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('create — branch edge cases', async () => {
-    try {
-      await service.create();
-    } catch (_) {}
-  });
-
-  it('getStatistics — branch edge cases', async () => {
-    try {
-      await service.getStatistics();
-    } catch (_) {}
-  });
-
-  it('updateStatus — branch edge cases', async () => {
-    try {
-      await service.updateStatus();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('create with due_date provided (L27 arm0)', async () => {
-      (mockPrisma as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      mockPrisma.assessments.create.mockResolvedValue({ id: 'a1' });
-      try {
-        await service.create(
-          { due_date: '2024-06-01', name: 'Test' } as any,
-          'u1',
-        );
-      } catch (_) {}
+  describe('restored no-argument boundaries', () => {
+    it('create with no arguments rejects the missing DTO before any lookup or write', async () => {
+      await expect(Reflect.apply(service.create, service, [])).rejects.toThrow(
+        TypeError,
+      );
+      expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
     });
 
+    it('getStatistics with no arguments projects an empty aggregate without inventing a pass threshold', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      await expect(
+        Reflect.apply(service.getStatistics, service, []),
+      ).resolves.toEqual({
+        count: 0,
+        average: 0,
+        highest: 0,
+        lowest: 0,
+        passed: null,
+        failed: null,
+        passRate: null,
+        failRate: null,
+        passThreshold: null,
+        passThresholdConfigured: false,
+      });
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+      const query: Prisma.Sql = mockPrisma.$queryRaw.mock.calls[0][0];
+      expect(query.values).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ]);
+    });
+
+    it('updateStatus with no arguments rejects a missing assessment without a write', async () => {
+      mockPrisma.assessments.findFirst.mockResolvedValue(null);
+
+      await expect(
+        Reflect.apply(service.updateStatus, service, []),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrisma.assessments.findFirst).toHaveBeenCalledWith({
+        where: { id: undefined, tenant_id: undefined },
+      });
+      expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
+  // The former no-argument "branch edge cases" blocks and the four due_date
+  // blocks asserted nothing reachable (each swallowed its outcome, one
+  // replaced prisma.assessments for the rest of the file). The due_date write
+  // paths are proven by assessment-calendar-date-paths.spec.ts ('create
+  // stores the Nairobi due day' and 'update carries the resolved Nairobi due
+  // day into the locked write').
+  describe('getStatistics pass-rate arms', () => {
     it('getStatistics with max_marks=0 excluded from pass count (arm1)', async () => {
       (mockPrisma as any).profiles = {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
@@ -1485,57 +1542,19 @@ describe('AssessmentsService', () => {
       // A lone max_marks=0 grade: the FILTER (max_marks > 0 ...) excludes it, so
       // passed=0 → passRate 0 even though count=1.
       mockPrisma.$queryRaw.mockResolvedValue([
-        { count: 1n, average: 50, highest: 50, lowest: 50, passed: 0n },
+        {
+          count: 1n,
+          average: 50,
+          highest: 50,
+          lowest: 50,
+          passed: 0n,
+          passing_marks: 50,
+        },
       ]);
       const res = await service.getStatistics('a1', 'u1');
       expect(res.count).toBe(1);
       expect(res.passRate).toBe(0);
       expect(res.failRate).toBe(100);
-    });
-
-    it('update with due_date provided (L184 arm0)', async () => {
-      mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
-      mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
-      try {
-        await service.update('a1', { due_date: '2024-06-01' } as any, 'u1');
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: update — due_date truthy (L184 arm=0)
-  // ====================================================================
-  describe('update — due_date truthy', () => {
-    it('should convert due_date to Date when provided (L184 arm=0)', async () => {
-      mockPrisma.assessments.findFirst.mockResolvedValue({
-        id: 'a1',
-        tenant_id: 'tn1',
-      });
-      mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
-
-      try {
-        await service.update('a1', { due_date: '2026-06-15' } as any, 'tn1');
-        expect(mockPrisma.assessments.update).toHaveBeenCalledWith(
-          expect.objectContaining({
-            data: expect.objectContaining({
-              due_date: expect.any(Date),
-            }),
-          }),
-        );
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L184 arm=0 — due_date is provided in update
-  describe('update: due_date provided (L184 arm=0)', () => {
-    it('should use provided due_date in update', async () => {
-      (mockPrisma as any).assessments = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'a1', tenant_id: 't1' }),
-        update: jest.fn().mockResolvedValue({ id: 'a1' }),
-      };
-      try {
-        await service.update('a1', 't1', { due_date: '2024-12-31' } as any);
-      } catch (_) {}
     });
   });
 });
@@ -1546,16 +1565,20 @@ describe('AssessmentsService', () => {
  * and asserts every sentence of its Gherkin scenario.
  */
 describe('BPB-LMS-QUIZ-MODEL D3 server primitives', () => {
-  it('BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject', () => ac0642(serviceDriver));
-  it('BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz', () => ac0643(serviceDriver));
-  it('BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline', () => ac0648(serviceDriver));
+  it('BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject', () =>
+    ac0642(serviceDriver));
+  it('BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz', () =>
+    ac0643(serviceDriver));
+  it('BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline', () =>
+    ac0648(serviceDriver));
 });
 // ---------------------------------------------------------------------------------------------
 // BPB-LMS-QUIZ-JOURNEY D3 anchor (features/feature-70-lms-quiz-journey.md, Test Coverage Map).
 // ---------------------------------------------------------------------------------------------
 
 describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
-  const day = () => new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+  const day = () =>
+    new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
   const publishDto = (overrides: Record<string, unknown> = {}) => ({
     organization_id: quiz.SCHOOL,
     intent_id: quiz.INTENT,
@@ -1576,10 +1599,20 @@ describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
       { id: 'enr-1', student_id: 'learner-1' },
       { id: 'enr-2', student_id: 'learner-2' },
     ]);
-    tx.lms_quiz_publications.create.mockImplementation(({ data }: { data: Record<string, unknown> }) =>
-      Promise.resolve({ ...quiz.publicationRow(), ...data, id: 'pub-1', created_at: new Date() }),
+    tx.lms_quiz_publications.create.mockImplementation(
+      ({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({
+          ...quiz.publicationRow(),
+          ...data,
+          id: 'pub-1',
+          created_at: new Date(),
+        }),
     );
-    return { tx, p, service: new LmsQuizJourneyPublishService(prisma, p.drafts, p.grants) };
+    return {
+      tx,
+      p,
+      service: new LmsQuizJourneyPublishService(prisma, p.drafts, p.grants),
+    };
   }
 
   async function refused(promise: Promise<unknown>): Promise<string[]> {
@@ -1587,12 +1620,18 @@ describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
     expect(error).toBeInstanceOf(DomainException);
     expect(error.code).toBe(ErrorCode.LMS_QUIZ_NOT_PUBLISHABLE);
     expect(error.getStatus()).toBe(422);
-    return (error.details?.reasons as { class: string; detail: string; ref?: string }[]).map(
-      (r) => `${r.class}:${r.detail}${r.ref ? `:${r.ref}` : ''}`,
-    );
+    return (
+      error.details?.reasons as {
+        class: string;
+        detail: string;
+        ref?: string;
+      }[]
+    ).map((r) => `${r.class}:${r.detail}${r.ref ? `:${r.ref}` : ''}`);
   }
 
-  function assertNothingAllocated(tx: ReturnType<typeof quiz.mockPrisma>['tx']): void {
+  function assertNothingAllocated(
+    tx: ReturnType<typeof quiz.mockPrisma>['tx'],
+  ): void {
     expect(tx.lms_quiz_publications.create).not.toHaveBeenCalled();
     expect(tx.lms_quiz_cohort_members.createMany).not.toHaveBeenCalled();
     expect(tx.lms_attempt_authorizations.create).not.toHaveBeenCalled();
@@ -1608,7 +1647,15 @@ describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
     draft.questions[3].hasAccessibleAlternative = false;
     draft.policies[0].approved = false;
     const first = publisher(draft);
-    const reasons = await refused(first.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT));
+    const reasons = await refused(
+      first.service.publish(
+        quiz.TEACHER,
+        quiz.QUIZ,
+        publishDto(),
+        quiz.SCOPE,
+        quiz.TENANT,
+      ),
+    );
     expect(reasons).toEqual(
       expect.arrayContaining([
         `accessibility:MISSING_ACCESSIBLE_ALTERNATIVE:${quiz.Q4}`,
@@ -1621,19 +1668,40 @@ describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
     // And a stale creator assignment refuses publication.
     const stale = publisher();
     stale.tx.class_subjects.findFirst.mockResolvedValue(null);
-    expect(await refused(stale.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toContain(
-      'authority:ASSIGNMENT_STALE',
-    );
+    expect(
+      await refused(
+        stale.service.publish(
+          quiz.TEACHER,
+          quiz.QUIZ,
+          publishDto(),
+          quiz.SCOPE,
+          quiz.TENANT,
+        ),
+      ),
+    ).toContain('authority:ASSIGNMENT_STALE');
     assertNothingAllocated(stale.tx);
 
     // And a stale attempt, scoring, accommodation or integrity rule refuses publication.
-    for (const kind of ['attempt', 'scoring', 'accommodation', 'integrity'] as const) {
+    for (const kind of [
+      'attempt',
+      'scoring',
+      'accommodation',
+      'integrity',
+    ] as const) {
       const rules = quiz.approvedDraft();
       rules.policies.find((policy) => policy.kind === kind)!.current = false;
       const run = publisher(rules);
-      expect(await refused(run.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toContain(
-        `policy:POLICY_STALE:${kind}`,
-      );
+      expect(
+        await refused(
+          run.service.publish(
+            quiz.TEACHER,
+            quiz.QUIZ,
+            publishDto(),
+            quiz.SCOPE,
+            quiz.TENANT,
+          ),
+        ),
+      ).toContain(`policy:POLICY_STALE:${kind}`);
       assertNothingAllocated(run.tx);
     }
 
@@ -1642,8 +1710,15 @@ describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
     expect(
       await refused(
         ambiguous.service.publish(
-          quiz.TEACHER, quiz.QUIZ, publishDto({ window_opens_local: '2026-03-08T02:30', window_closes_local: '2026-03-08T09:00', timezone: 'America/New_York' }),
-          quiz.SCOPE, quiz.TENANT,
+          quiz.TEACHER,
+          quiz.QUIZ,
+          publishDto({
+            window_opens_local: '2026-03-08T02:30',
+            window_closes_local: '2026-03-08T09:00',
+            timezone: 'America/New_York',
+          }),
+          quiz.SCOPE,
+          quiz.TENANT,
         ),
       ),
     ).toContain('window:WINDOW_AMBIGUOUS');
@@ -1652,46 +1727,98 @@ describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
     // And an unauthorized cohort (no current enrolment the server can derive) refuses publication.
     const cohort = publisher();
     cohort.tx.student_enrollments.findMany.mockResolvedValue([]);
-    expect(await refused(cohort.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toContain(
-      'cohort:COHORT_EMPTY',
-    );
+    expect(
+      await refused(
+        cohort.service.publish(
+          quiz.TEACHER,
+          quiz.QUIZ,
+          publishDto(),
+          quiz.SCOPE,
+          quiz.TENANT,
+        ),
+      ),
+    ).toContain('cohort:COHORT_EMPTY');
     assertNothingAllocated(cohort.tx);
 
     // Continued: given every question accessible, every policy approved and current and an explicit
     // local window, when I publish and repeat after a lost response, then one immutable version is
     // published to the server-derived cohort and the replay returns the same version.
     const ok = publisher();
-    const published = await ok.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT);
-    expect(published).toMatchObject({ quiz_id: quiz.QUIZ, version_no: 1, cohort_size: 2, question_count: 4 });
+    const published = await ok.service.publish(
+      quiz.TEACHER,
+      quiz.QUIZ,
+      publishDto(),
+      quiz.SCOPE,
+      quiz.TENANT,
+    );
+    expect(published).toMatchObject({
+      quiz_id: quiz.QUIZ,
+      version_no: 1,
+      cohort_size: 2,
+      question_count: 4,
+    });
     expect(ok.tx.student_enrollments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: quiz.TENANT, class_section_id: quiz.SECTION }),
+        where: expect.objectContaining({
+          tenant_id: quiz.TENANT,
+          class_section_id: quiz.SECTION,
+        }),
       }),
     );
     expect(ok.tx.lms_quiz_cohort_members.createMany).toHaveBeenCalledWith({
       data: [
-        expect.objectContaining({ learner_id: 'learner-1', organization_id: quiz.SCHOOL }),
-        expect.objectContaining({ learner_id: 'learner-2', organization_id: quiz.SCHOOL }),
+        expect.objectContaining({
+          learner_id: 'learner-1',
+          organization_id: quiz.SCHOOL,
+        }),
+        expect.objectContaining({
+          learner_id: 'learner-2',
+          organization_id: quiz.SCHOOL,
+        }),
       ],
     });
     // The replay reads back the STORED row (same id and created_at), not a
     // freshly-built fixture whose clock differs by a millisecond.
-    const stored = (await ok.tx.lms_quiz_publications.create.mock.results[0].value) as Record<string, unknown>;
+    const stored = (await ok.tx.lms_quiz_publications.create.mock.results[0]
+      .value) as Record<string, unknown>;
     ok.tx.lms_quiz_publications.findFirst.mockResolvedValueOnce(stored);
-    const replay = await ok.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT);
+    const replay = await ok.service.publish(
+      quiz.TEACHER,
+      quiz.QUIZ,
+      publishDto(),
+      quiz.SCOPE,
+      quiz.TENANT,
+    );
     expect(replay).toEqual(published);
     expect(ok.tx.lms_quiz_publications.create).toHaveBeenCalledTimes(1);
     expect(ok.tx.lms_attempt_timing.create).not.toHaveBeenCalled();
 
     // And no unapproved assessment mode (proctoring or offline delivery) is enabled by publication.
     for (const mode of ['proctoring', 'offline']) {
-      const modes = publisher(quiz.approvedDraft({ requestedModes: ['online', mode] }));
-      expect(await refused(modes.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toEqual([
-        `mode:MODE_NOT_APPROVED:${mode}`,
-      ]);
+      const modes = publisher(
+        quiz.approvedDraft({ requestedModes: ['online', mode] }),
+      );
+      expect(
+        await refused(
+          modes.service.publish(
+            quiz.TEACHER,
+            quiz.QUIZ,
+            publishDto(),
+            quiz.SCOPE,
+            quiz.TENANT,
+          ),
+        ),
+      ).toEqual([`mode:MODE_NOT_APPROVED:${mode}`]);
       assertNothingAllocated(modes.tx);
     }
     const keys = quiz.allKeys(published);
-    for (const field of ['mode', 'modes', 'proctoring', 'offline', 'correct_answer']) expect(keys).not.toContain(field);
+    for (const field of [
+      'mode',
+      'modes',
+      'proctoring',
+      'offline',
+      'correct_answer',
+    ])
+      expect(keys).not.toContain(field);
   });
 });

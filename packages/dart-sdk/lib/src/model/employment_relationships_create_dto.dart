@@ -24,10 +24,8 @@ part 'employment_relationships_create_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentRelationshipsCreateDto
     implements
-        Built<
-          EmploymentRelationshipsCreateDto,
-          EmploymentRelationshipsCreateDtoBuilder
-        > {
+        Built<EmploymentRelationshipsCreateDto,
+            EmploymentRelationshipsCreateDtoBuilder> {
   @BuiltValueField(wireName: r'proof_class')
   EmploymentRelationshipsCreateDtoProofClassEnum get proofClass;
   // enum proofClassEnum {  paper_held_by_school,  };
@@ -66,9 +64,9 @@ abstract class EmploymentRelationshipsCreateDto
 
   EmploymentRelationshipsCreateDto._();
 
-  factory EmploymentRelationshipsCreateDto([
-    void updates(EmploymentRelationshipsCreateDtoBuilder b),
-  ]) = _$EmploymentRelationshipsCreateDto;
+  factory EmploymentRelationshipsCreateDto(
+          [void updates(EmploymentRelationshipsCreateDtoBuilder b)]) =
+      _$EmploymentRelationshipsCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentRelationshipsCreateDtoBuilder b) => b;
@@ -83,7 +81,7 @@ class _$EmploymentRelationshipsCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsCreateDto,
-    _$EmploymentRelationshipsCreateDto,
+    _$EmploymentRelationshipsCreateDto
   ];
 
   @override
@@ -97,9 +95,8 @@ class _$EmploymentRelationshipsCreateDtoSerializer
     yield r'proof_class';
     yield serializers.serialize(
       object.proofClass,
-      specifiedType: const FullType(
-        EmploymentRelationshipsCreateDtoProofClassEnum,
-      ),
+      specifiedType:
+          const FullType(EmploymentRelationshipsCreateDtoProofClassEnum),
     );
     yield r'proof_issuer';
     yield serializers.serialize(
@@ -153,11 +150,9 @@ class _$EmploymentRelationshipsCreateDtoSerializer
     EmploymentRelationshipsCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -175,9 +170,8 @@ class _$EmploymentRelationshipsCreateDtoSerializer
         case r'proof_class':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentRelationshipsCreateDtoProofClassEnum,
-            ),
+            specifiedType:
+                const FullType(EmploymentRelationshipsCreateDtoProofClassEnum),
           ) as EmploymentRelationshipsCreateDtoProofClassEnum;
           result.proofClass = valueDes;
           break;
@@ -269,14 +263,15 @@ class _$EmploymentRelationshipsCreateDtoSerializer
 class EmploymentRelationshipsCreateDtoProofClassEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'paper_held_by_school')
   static const EmploymentRelationshipsCreateDtoProofClassEnum
-  paperHeldBySchool =
+      paperHeldBySchool =
       _$employmentRelationshipsCreateDtoProofClassEnum_paperHeldBySchool;
 
   static Serializer<EmploymentRelationshipsCreateDtoProofClassEnum>
-  get serializer => _$employmentRelationshipsCreateDtoProofClassEnumSerializer;
+      get serializer =>
+          _$employmentRelationshipsCreateDtoProofClassEnumSerializer;
 
   const EmploymentRelationshipsCreateDtoProofClassEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<EmploymentRelationshipsCreateDtoProofClassEnum> get values =>
       _$employmentRelationshipsCreateDtoProofClassEnumValues;

@@ -25,7 +25,8 @@ import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline';
 import type { AlumniEventOpsAttendanceDecision, AlumniEventOpsCheckIn } from '@/lib/api/alumni-event-ops';
 import { AttendanceDecisionDialog } from './AttendanceDecisionDialog';
 import { CheckInDialog, CorrectCheckInDialog } from './CheckInDialogs';
-import { ListNotAvailable, NoActionsHeld, OpsButton, useOpAllowed } from './ops-shared';
+import { ListNotAvailable, NoActionsHeld, OpsButton } from './ops-shared';
+import { useOpAllowed } from './ops-shared.helpers';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

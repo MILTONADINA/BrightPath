@@ -20,10 +20,8 @@ part 'admissions_decision_controller_record_decision201_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsDecisionControllerRecordDecision201Response
     implements
-        Built<
-          AdmissionsDecisionControllerRecordDecision201Response,
-          AdmissionsDecisionControllerRecordDecision201ResponseBuilder
-        > {
+        Built<AdmissionsDecisionControllerRecordDecision201Response,
+            AdmissionsDecisionControllerRecordDecision201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AdmissionsDecisionControllerRecordDecision201Response
 
   AdmissionsDecisionControllerRecordDecision201Response._();
 
-  factory AdmissionsDecisionControllerRecordDecision201Response([
-    void updates(
-      AdmissionsDecisionControllerRecordDecision201ResponseBuilder b,
-    ),
-  ]) = _$AdmissionsDecisionControllerRecordDecision201Response;
+  factory AdmissionsDecisionControllerRecordDecision201Response(
+      [void updates(
+          AdmissionsDecisionControllerRecordDecision201ResponseBuilder
+              b)]) = _$AdmissionsDecisionControllerRecordDecision201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsDecisionControllerRecordDecision201ResponseBuilder b,
-  ) => b;
+          AdmissionsDecisionControllerRecordDecision201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsDecisionControllerRecordDecision201Response>
-  get serializer =>
-      _$AdmissionsDecisionControllerRecordDecision201ResponseSerializer();
+      get serializer =>
+          _$AdmissionsDecisionControllerRecordDecision201ResponseSerializer();
 }
 
 class _$AdmissionsDecisionControllerRecordDecision201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AdmissionsDecisionControllerRecordDecision201Response
-        > {
+            AdmissionsDecisionControllerRecordDecision201Response> {
   @override
   final Iterable<Type> types = const [
     AdmissionsDecisionControllerRecordDecision201Response,
-    _$AdmissionsDecisionControllerRecordDecision201Response,
+    _$AdmissionsDecisionControllerRecordDecision201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AdmissionsDecisionControllerRecordDecision201ResponseSerializer
     AdmissionsDecisionControllerRecordDecision201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AdmissionsDecisionControllerRecordDecision201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AdmissionsDecisionControllerRecordDecision201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

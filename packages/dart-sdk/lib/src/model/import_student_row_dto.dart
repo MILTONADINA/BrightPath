@@ -226,7 +226,7 @@ class _$ImportStudentRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     ImportStudentRowDto,
-    _$ImportStudentRowDto,
+    _$ImportStudentRowDto
   ];
 
   @override
@@ -499,11 +499,9 @@ class _$ImportStudentRowDtoSerializer
     ImportStudentRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

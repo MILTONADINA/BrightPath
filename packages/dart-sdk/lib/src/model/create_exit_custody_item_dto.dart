@@ -34,9 +34,9 @@ abstract class CreateExitCustodyItemDto
 
   CreateExitCustodyItemDto._();
 
-  factory CreateExitCustodyItemDto([
-    void updates(CreateExitCustodyItemDtoBuilder b),
-  ]) = _$CreateExitCustodyItemDto;
+  factory CreateExitCustodyItemDto(
+          [void updates(CreateExitCustodyItemDtoBuilder b)]) =
+      _$CreateExitCustodyItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateExitCustodyItemDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$CreateExitCustodyItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateExitCustodyItemDto,
-    _$CreateExitCustodyItemDto,
+    _$CreateExitCustodyItemDto
   ];
 
   @override
@@ -87,11 +87,9 @@ class _$CreateExitCustodyItemDtoSerializer
     CreateExitCustodyItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

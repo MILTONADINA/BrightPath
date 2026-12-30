@@ -17,7 +17,7 @@ import EventBusyIcon from "@mui/icons-material/EventBusy";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import WifiIcon from "@mui/icons-material/Wifi";
 import { classifyExamError } from "@/lib/api/tertiary-exams-core";
-import type { ExamApiErrorInfo } from "@/lib/api/tertiary-exams-core";
+import { ERROR_COPY, UNCONFIRMED_SAVE_COPY, isUnconfirmedExamSave } from "./ExamStates.helpers";
 
 export function ExamSkeleton({ rows = 4 }: { rows?: number }) {
   return (
@@ -76,32 +76,11 @@ export function ExamOnlineOnlyNotice() {
   );
 }
 
-const ERROR_COPY: Record<ExamApiErrorInfo["kind"], { title: string; body: string }> = {
-  denied: { title: "Not available", body: "Your account does not have access to this exam task." },
-  not_found: { title: "Not available", body: "This item is not available. Reload the list and try again." },
-  conflict: {
-    title: "This changed since you opened it",
-    body: "Reload to see the latest version, then try again.",
-  },
-  invalid: { title: "Check the details", body: "Some details were not accepted. Check them and try again." },
-  offline: { title: "You are offline", body: "Reconnect and try again. Nothing was saved on this device." },
-  disabled: {
-    title: "Not switched on yet",
-    body: "This exam task is not switched on for your school yet.",
-  },
-  rate_limited: { title: "Too many attempts", body: "Wait a moment, then try again." },
-  server: { title: "Something went wrong", body: "Try again. If it keeps happening, contact support." },
-};
-
-export function examErrorCopy(info: ExamApiErrorInfo) {
-  return ERROR_COPY[info.kind];
-}
-
-/** Typed error banner with the correlation id support can trace. */
-export function ExamError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+/** Typed error banner with the correlation id support can trace; `save` marks a failed write. */
+export function ExamError({ error, onRetry, save = false }: { error: unknown; onRetry?: () => void; save?: boolean }) {
   const info = classifyExamError(error);
   if (info.kind === "denied") return <ExamDenied />;
-  const copy = ERROR_COPY[info.kind];
+  const copy = save && isUnconfirmedExamSave(error, info.code) ? UNCONFIRMED_SAVE_COPY : ERROR_COPY[info.kind];
   return (
     <Alert
       severity="error"
@@ -151,7 +130,7 @@ export function ExamQueryState({
 export function ExamMutationResult({ error, success }: { error: unknown; success?: string | null }) {
   return (
     <Box aria-live="polite" sx={{ mt: 1 }}>
-      {error ? <ExamError error={error} /> : null}
+      {error ? <ExamError error={error} save /> : null}
       {!error && success ? (
         <Alert severity="success" role="status">
           {success}

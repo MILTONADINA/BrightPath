@@ -44,9 +44,9 @@ abstract class PrivacyDecideRightsCaseDto
 
   PrivacyDecideRightsCaseDto._();
 
-  factory PrivacyDecideRightsCaseDto([
-    void updates(PrivacyDecideRightsCaseDtoBuilder b),
-  ]) = _$PrivacyDecideRightsCaseDto;
+  factory PrivacyDecideRightsCaseDto(
+          [void updates(PrivacyDecideRightsCaseDtoBuilder b)]) =
+      _$PrivacyDecideRightsCaseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyDecideRightsCaseDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$PrivacyDecideRightsCaseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyDecideRightsCaseDto,
-    _$PrivacyDecideRightsCaseDto,
+    _$PrivacyDecideRightsCaseDto
   ];
 
   @override
@@ -91,18 +91,16 @@ class _$PrivacyDecideRightsCaseDtoSerializer
       yield r'stores';
       yield serializers.serialize(
         object.stores,
-        specifiedType: const FullType(BuiltList, [
-          FullType(PrivacyDecideRightsCaseDtoStoresEnum),
-        ]),
+        specifiedType: const FullType(
+            BuiltList, [FullType(PrivacyDecideRightsCaseDtoStoresEnum)]),
       );
     }
     if (object.holds != null) {
       yield r'holds';
       yield serializers.serialize(
         object.holds,
-        specifiedType: const FullType(BuiltList, [
-          FullType(PrivacyErasureHoldDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(PrivacyErasureHoldDto)]),
       );
     }
   }
@@ -113,11 +111,9 @@ class _$PrivacyDecideRightsCaseDtoSerializer
     PrivacyDecideRightsCaseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,9 +138,8 @@ class _$PrivacyDecideRightsCaseDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyDecideRightsCaseDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyDecideRightsCaseDtoDecisionEnum),
           ) as PrivacyDecideRightsCaseDtoDecisionEnum;
           result.decision = valueDes;
           break;
@@ -158,18 +153,16 @@ class _$PrivacyDecideRightsCaseDtoSerializer
         case r'stores':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyDecideRightsCaseDtoStoresEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrivacyDecideRightsCaseDtoStoresEnum)]),
           ) as BuiltList<PrivacyDecideRightsCaseDtoStoresEnum>;
           result.stores.replace(valueDes);
           break;
         case r'holds':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyErasureHoldDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PrivacyErasureHoldDto)]),
           ) as BuiltList<PrivacyErasureHoldDto>;
           result.holds.replace(valueDes);
           break;

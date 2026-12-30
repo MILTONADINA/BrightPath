@@ -25,9 +25,7 @@ import {
 import { fetchLecturerWorkload, toStaffApiError } from '@/lib/api/tertiary-staff';
 import { UUID_PATTERN, formatHundredths } from './staff-intent';
 import { DeniedState, FormSkeleton, LiveResult, StaffErrorAlert } from './StaffStates';
-
-export const workloadQueryKey = (organizationId: string, staffId: string) =>
-  ['tertiary-staff', 'workload', organizationId, staffId] as const;
+import { workloadQueryKey } from './WorkloadProjectionPanel.helpers';
 
 const PAGE_SIZES = [10, 25, 50, 100];
 

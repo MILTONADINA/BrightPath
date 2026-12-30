@@ -28,9 +28,9 @@ abstract class WorkLeaveLeaveAppealDto
 
   WorkLeaveLeaveAppealDto._();
 
-  factory WorkLeaveLeaveAppealDto([
-    void updates(WorkLeaveLeaveAppealDtoBuilder b),
-  ]) = _$WorkLeaveLeaveAppealDto;
+  factory WorkLeaveLeaveAppealDto(
+          [void updates(WorkLeaveLeaveAppealDtoBuilder b)]) =
+      _$WorkLeaveLeaveAppealDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveLeaveAppealDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$WorkLeaveLeaveAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveLeaveAppealDto,
-    _$WorkLeaveLeaveAppealDto,
+    _$WorkLeaveLeaveAppealDto
   ];
 
   @override
@@ -79,11 +79,9 @@ class _$WorkLeaveLeaveAppealDtoSerializer
     WorkLeaveLeaveAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

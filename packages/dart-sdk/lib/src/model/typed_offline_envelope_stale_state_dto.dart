@@ -17,10 +17,8 @@ part 'typed_offline_envelope_stale_state_dto.g.dart';
 @BuiltValue()
 abstract class TypedOfflineEnvelopeStaleStateDto
     implements
-        Built<
-          TypedOfflineEnvelopeStaleStateDto,
-          TypedOfflineEnvelopeStaleStateDtoBuilder
-        > {
+        Built<TypedOfflineEnvelopeStaleStateDto,
+            TypedOfflineEnvelopeStaleStateDtoBuilder> {
   @BuiltValueField(wireName: r'max_age_seconds')
   num get maxAgeSeconds;
 
@@ -30,9 +28,9 @@ abstract class TypedOfflineEnvelopeStaleStateDto
 
   TypedOfflineEnvelopeStaleStateDto._();
 
-  factory TypedOfflineEnvelopeStaleStateDto([
-    void updates(TypedOfflineEnvelopeStaleStateDtoBuilder b),
-  ]) = _$TypedOfflineEnvelopeStaleStateDto;
+  factory TypedOfflineEnvelopeStaleStateDto(
+          [void updates(TypedOfflineEnvelopeStaleStateDtoBuilder b)]) =
+      _$TypedOfflineEnvelopeStaleStateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TypedOfflineEnvelopeStaleStateDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$TypedOfflineEnvelopeStaleStateDtoSerializer
   @override
   final Iterable<Type> types = const [
     TypedOfflineEnvelopeStaleStateDto,
-    _$TypedOfflineEnvelopeStaleStateDto,
+    _$TypedOfflineEnvelopeStaleStateDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$TypedOfflineEnvelopeStaleStateDtoSerializer
     yield r'on_stale';
     yield serializers.serialize(
       object.onStale,
-      specifiedType: const FullType(
-        TypedOfflineEnvelopeStaleStateDtoOnStaleEnum,
-      ),
+      specifiedType:
+          const FullType(TypedOfflineEnvelopeStaleStateDtoOnStaleEnum),
     );
   }
 
@@ -78,11 +75,9 @@ class _$TypedOfflineEnvelopeStaleStateDtoSerializer
     TypedOfflineEnvelopeStaleStateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +102,8 @@ class _$TypedOfflineEnvelopeStaleStateDtoSerializer
         case r'on_stale':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TypedOfflineEnvelopeStaleStateDtoOnStaleEnum,
-            ),
+            specifiedType:
+                const FullType(TypedOfflineEnvelopeStaleStateDtoOnStaleEnum),
           ) as TypedOfflineEnvelopeStaleStateDtoOnStaleEnum;
           result.onStale = valueDes;
           break;
@@ -151,10 +145,11 @@ class TypedOfflineEnvelopeStaleStateDtoOnStaleEnum extends EnumClass {
       _$typedOfflineEnvelopeStaleStateDtoOnStaleEnum_READ_ONLY_LABELLED;
 
   static Serializer<TypedOfflineEnvelopeStaleStateDtoOnStaleEnum>
-  get serializer => _$typedOfflineEnvelopeStaleStateDtoOnStaleEnumSerializer;
+      get serializer =>
+          _$typedOfflineEnvelopeStaleStateDtoOnStaleEnumSerializer;
 
   const TypedOfflineEnvelopeStaleStateDtoOnStaleEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TypedOfflineEnvelopeStaleStateDtoOnStaleEnum> get values =>
       _$typedOfflineEnvelopeStaleStateDtoOnStaleEnumValues;

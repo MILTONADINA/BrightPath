@@ -28,9 +28,8 @@ abstract class TransportErrorMetaDto
 
   TransportErrorMetaDto._();
 
-  factory TransportErrorMetaDto([
-    void updates(TransportErrorMetaDtoBuilder b),
-  ]) = _$TransportErrorMetaDto;
+  factory TransportErrorMetaDto(
+      [void updates(TransportErrorMetaDtoBuilder b)]) = _$TransportErrorMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportErrorMetaDtoBuilder b) => b;
@@ -45,7 +44,7 @@ class _$TransportErrorMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportErrorMetaDto,
-    _$TransportErrorMetaDto,
+    _$TransportErrorMetaDto
   ];
 
   @override
@@ -79,11 +78,9 @@ class _$TransportErrorMetaDtoSerializer
     TransportErrorMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

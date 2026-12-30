@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 // Shared fixture for the feature 62 g4 row specs (FR-015..FR-019, US-62.6..8).
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import type { TertiaryCapabilityGrantSource } from './university-tertiary-ports';
@@ -50,7 +51,9 @@ const delegate = () => ({
  * filtered by an explicit `id IN (...)` exactly as the real predicate would.
  * No grant table (user_roles, role grants) is present: touching one throws.
  */
-export function tertiaryPrisma(operationalLeaves: string[] = [SCHOOL_A, SCHOOL_B]) {
+export function tertiaryPrisma(
+  operationalLeaves: string[] = [SCHOOL_A, SCHOOL_B],
+) {
   const prisma = {
     organizations: {
       findMany: jest.fn(({ where }: { where?: { id?: { in?: string[] } } }) => {
@@ -75,6 +78,7 @@ export function tertiaryPrisma(operationalLeaves: string[] = [SCHOOL_A, SCHOOL_B
     registration_checklist_items: delegate(),
     registration_evidence_bindings: delegate(),
     audit_logs: delegate(),
+    ...auditFactsTableFake(),
     $queryRaw: jest.fn().mockResolvedValue([{ locked: 1 }]),
     $executeRaw: jest.fn().mockResolvedValue(1),
     // No tenant row: the timezone resolver falls back to UTC.
@@ -95,8 +99,9 @@ export const allowAllGrants = (): TertiaryCapabilityGrantSource => ({
 
 /** Assert a DomainException-style rejection by its registered code string. */
 export async function expectCode(promise: Promise<unknown>, code: string) {
+  // toMatchObject matches nested objects as subsets, so `response` may carry more.
   await expect(promise).rejects.toMatchObject({
-    response: expect.objectContaining({ code }),
+    response: { code },
   });
 }
 

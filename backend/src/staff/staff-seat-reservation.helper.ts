@@ -59,11 +59,18 @@ export class StaffSeatReservation {
    * Hold the seat before the invite. A denial closes the saga with a no-op
    * compensation (no provider effect was sent) and is rethrown.
    */
-  async holdOrCloseSaga(tenantId: string, saga: BackendProvisioningSaga): Promise<string> {
+  async holdOrCloseSaga(
+    tenantId: string,
+    saga: BackendProvisioningSaga,
+  ): Promise<string> {
     try {
       return await this.holdBeforeInvite(tenantId, saga.id);
     } catch (error) {
-      await compensateBackendProvisioningSaga(this.prisma, saga, async () => {});
+      await compensateBackendProvisioningSaga(
+        this.prisma,
+        saga,
+        async () => {},
+      );
       throw error;
     }
   }
@@ -84,8 +91,14 @@ export class StaffSeatReservation {
   }
 
   /** settleAfterFailure that never masks the caller's error; a failure keeps the hold. */
-  async settleQuietly(tenantId: string, reservationId: string, sagaId: string): Promise<void> {
-    await this.settleAfterFailure(tenantId, reservationId, sagaId).catch(() => 'held');
+  async settleQuietly(
+    tenantId: string,
+    reservationId: string,
+    sagaId: string,
+  ): Promise<void> {
+    await this.settleAfterFailure(tenantId, reservationId, sagaId).catch(
+      () => 'held',
+    );
   }
 
   /** Release only on proof that the effect did not happen; otherwise hold. */

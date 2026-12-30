@@ -21,7 +21,8 @@ import {
   usePlacementAssessmentRequirements,
   useRecordPlacementAssessment,
 } from '@/hooks/useTvet/placementDetail';
-import { AssessmentComponentField, componentValueProblem } from './AssessmentComponentField';
+import { AssessmentComponentField } from './AssessmentComponentField';
+import { componentValueProblem } from './AssessmentComponentField.helpers';
 import { classifyPlacementError, type PlacementError, type SchemaMismatchDetails } from './placementErrors';
 import { assessBlockReason } from './placementGuards';
 import { LoadErrorView, PanelSkeleton, RefusalAlert } from './PlacementStateViews';

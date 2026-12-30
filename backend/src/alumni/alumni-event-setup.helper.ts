@@ -29,7 +29,9 @@ import type {
  * nothing is defaulted, and an absent value refuses (LB-07-VALUES).
  */
 
-function policyValues(body: AlumniEventPolicyCreateDto | AlumniEventPolicyVersionDto) {
+function policyValues(
+  body: AlumniEventPolicyCreateDto | AlumniEventPolicyVersionDto,
+) {
   const values = {
     capacity: body.capacity,
     windowStart: new Date(body.window_start),
@@ -39,9 +41,13 @@ function policyValues(body: AlumniEventPolicyCreateDto | AlumniEventPolicyVersio
   };
   const missing = policyValuesComplete(values);
   if (missing.length > 0) {
-    throw refusal(ErrorCode.ALUMNI_EVENT_POLICY_VALUES_INVALID, 'Registration policy values refused', {
-      fields: missing,
-    });
+    throw refusal(
+      ErrorCode.ALUMNI_EVENT_POLICY_VALUES_INVALID,
+      'Registration policy values refused',
+      {
+        fields: missing,
+      },
+    );
   }
   return values;
 }
@@ -137,10 +143,14 @@ export async function versionRegistrationPolicy(
     });
     if (!latest) throw refusal(ErrorCode.ALUMNI_EVENT_NOT_FOUND, 'Not found');
     if (latest.version !== body.expected_version) {
-      throw refusal(ErrorCode.ALUMNI_EVENT_POLICY_VERSION_STALE, 'Policy version is stale', {
-        expected_version: body.expected_version,
-        current_version: latest.version,
-      });
+      throw refusal(
+        ErrorCode.ALUMNI_EVENT_POLICY_VERSION_STALE,
+        'Policy version is stale',
+        {
+          expected_version: body.expected_version,
+          current_version: latest.version,
+        },
+      );
     }
     const row = await tx.alumni_event_registration_policies.create({
       data: {
@@ -180,10 +190,22 @@ export async function validateEventLocation(
 ) {
   const organizationId = assertOrganizationInScope(ctx, body.organization_id);
   if (body.kind !== 'SCHOOL_VENUE' || !body.venue_ref) {
-    await auditRefusal(deps, ctx, 'location.validate', 'external_location_refused');
-    throw refusal(ErrorCode.ALUMNI_EVENT_LOCATION_UNVALIDATED, 'Only school venue references can be validated', {
-      reason: body.kind === 'EXTERNAL' ? 'external_validation_undecided' : 'venue_ref_required',
-    });
+    await auditRefusal(
+      deps,
+      ctx,
+      'location.validate',
+      'external_location_refused',
+    );
+    throw refusal(
+      ErrorCode.ALUMNI_EVENT_LOCATION_UNVALIDATED,
+      'Only school venue references can be validated',
+      {
+        reason:
+          body.kind === 'EXTERNAL'
+            ? 'external_validation_undecided'
+            : 'venue_ref_required',
+      },
+    );
   }
   const venueRef = body.venue_ref;
   const digest = intentDigest('location.validate', body);
@@ -192,11 +214,19 @@ export async function validateEventLocation(
   });
   const verdict = replayVerdict(prior, digest);
   if (verdict === 'conflict') throw intentReused();
-  if (prior && verdict === 'replay') return { location_ref_id: prior.id, kind: prior.kind };
-  const venue = await deps.ports.schoolVenue(ctx.tenantId, organizationId, venueRef);
+  if (prior && verdict === 'replay')
+    return { location_ref_id: prior.id, kind: prior.kind };
+  const venue = await deps.ports.schoolVenue(
+    ctx.tenantId,
+    organizationId,
+    venueRef,
+  );
   if (!venue) {
     await auditRefusal(deps, ctx, 'location.validate', 'venue_unresolved');
-    throw refusal(ErrorCode.ALUMNI_EVENT_LOCATION_UNVALIDATED, 'Venue reference does not resolve');
+    throw refusal(
+      ErrorCode.ALUMNI_EVENT_LOCATION_UNVALIDATED,
+      'Venue reference does not resolve',
+    );
   }
   return serializable(deps, async (tx) => {
     const row = await tx.alumni_event_locations.create({

@@ -19,6 +19,7 @@ import {
   canonicalJson,
   writeExchangeAudit,
 } from './provider-data-exchange.helper';
+import { scalarText } from '../common/scalar-text.helper';
 
 /**
  * FR-005 / US-74.2: inbound authoritative results (exam results, identity
@@ -64,7 +65,7 @@ export class ProviderDataExchangeImportService {
         !Array.isArray(prior.changes)
           ? (prior.changes as Record<string, unknown>)
           : {};
-      assertSameIntent(String(facts.request_digest ?? ''), digest);
+      assertSameIntent(scalarText(facts.request_digest), digest);
       throw refusalFromAuditFacts(dto, facts);
     }
 

@@ -24,10 +24,8 @@ part 'tvet_placement_evidence_item_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementEvidenceItemDto
     implements
-        Built<
-          TvetPlacementEvidenceItemDto,
-          TvetPlacementEvidenceItemDtoBuilder
-        > {
+        Built<TvetPlacementEvidenceItemDto,
+            TvetPlacementEvidenceItemDtoBuilder> {
   @BuiltValueField(wireName: r'subject_kind')
   TvetPlacementEvidenceItemDtoSubjectKindEnum get subjectKind;
   // enum subjectKindEnum {  site,  plan,  };
@@ -64,9 +62,9 @@ abstract class TvetPlacementEvidenceItemDto
 
   TvetPlacementEvidenceItemDto._();
 
-  factory TvetPlacementEvidenceItemDto([
-    void updates(TvetPlacementEvidenceItemDtoBuilder b),
-  ]) = _$TvetPlacementEvidenceItemDto;
+  factory TvetPlacementEvidenceItemDto(
+          [void updates(TvetPlacementEvidenceItemDtoBuilder b)]) =
+      _$TvetPlacementEvidenceItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementEvidenceItemDtoBuilder b) => b;
@@ -81,7 +79,7 @@ class _$TvetPlacementEvidenceItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementEvidenceItemDto,
-    _$TvetPlacementEvidenceItemDto,
+    _$TvetPlacementEvidenceItemDto
   ];
 
   @override
@@ -95,16 +93,14 @@ class _$TvetPlacementEvidenceItemDtoSerializer
     yield r'subject_kind';
     yield serializers.serialize(
       object.subjectKind,
-      specifiedType: const FullType(
-        TvetPlacementEvidenceItemDtoSubjectKindEnum,
-      ),
+      specifiedType:
+          const FullType(TvetPlacementEvidenceItemDtoSubjectKindEnum),
     );
     yield r'evidence_class';
     yield serializers.serialize(
       object.evidenceClass,
-      specifiedType: const FullType(
-        TvetPlacementEvidenceItemDtoEvidenceClassEnum,
-      ),
+      specifiedType:
+          const FullType(TvetPlacementEvidenceItemDtoEvidenceClassEnum),
     );
     yield r'status';
     yield serializers.serialize(
@@ -117,8 +113,7 @@ class _$TvetPlacementEvidenceItemDtoSerializer
         : serializers.serialize(
             object.gapReason,
             specifiedType: const FullType.nullable(
-              TvetPlacementEvidenceItemDtoGapReasonEnum,
-            ),
+                TvetPlacementEvidenceItemDtoGapReasonEnum),
           );
     yield r'version';
     yield object.version == null
@@ -163,11 +158,9 @@ class _$TvetPlacementEvidenceItemDtoSerializer
     TvetPlacementEvidenceItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -185,27 +178,24 @@ class _$TvetPlacementEvidenceItemDtoSerializer
         case r'subject_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementEvidenceItemDtoSubjectKindEnum,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementEvidenceItemDtoSubjectKindEnum),
           ) as TvetPlacementEvidenceItemDtoSubjectKindEnum;
           result.subjectKind = valueDes;
           break;
         case r'evidence_class':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementEvidenceItemDtoEvidenceClassEnum,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementEvidenceItemDtoEvidenceClassEnum),
           ) as TvetPlacementEvidenceItemDtoEvidenceClassEnum;
           result.evidenceClass = valueDes;
           break;
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementEvidenceItemDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementEvidenceItemDtoStatusEnum),
           ) as TvetPlacementEvidenceItemDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -213,8 +203,7 @@ class _$TvetPlacementEvidenceItemDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              TvetPlacementEvidenceItemDtoGapReasonEnum,
-            ),
+                TvetPlacementEvidenceItemDtoGapReasonEnum),
           ) as TvetPlacementEvidenceItemDtoGapReasonEnum?;
           if (valueDes == null) continue;
           result.gapReason = valueDes;
@@ -297,10 +286,10 @@ class TvetPlacementEvidenceItemDtoSubjectKindEnum extends EnumClass {
       _$tvetPlacementEvidenceItemDtoSubjectKindEnum_plan;
 
   static Serializer<TvetPlacementEvidenceItemDtoSubjectKindEnum>
-  get serializer => _$tvetPlacementEvidenceItemDtoSubjectKindEnumSerializer;
+      get serializer => _$tvetPlacementEvidenceItemDtoSubjectKindEnumSerializer;
 
   const TvetPlacementEvidenceItemDtoSubjectKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TvetPlacementEvidenceItemDtoSubjectKindEnum> get values =>
       _$tvetPlacementEvidenceItemDtoSubjectKindEnumValues;
@@ -326,26 +315,27 @@ class TvetPlacementEvidenceItemDtoEvidenceClassEnum extends EnumClass {
       _$tvetPlacementEvidenceItemDtoEvidenceClassEnum_accessibility;
   @BuiltValueEnumConst(wireName: r'effective_supervision')
   static const TvetPlacementEvidenceItemDtoEvidenceClassEnum
-  effectiveSupervision =
+      effectiveSupervision =
       _$tvetPlacementEvidenceItemDtoEvidenceClassEnum_effectiveSupervision;
   @BuiltValueEnumConst(wireName: r'data_ip_confidentiality')
   static const TvetPlacementEvidenceItemDtoEvidenceClassEnum
-  dataIpConfidentiality =
+      dataIpConfidentiality =
       _$tvetPlacementEvidenceItemDtoEvidenceClassEnum_dataIpConfidentiality;
   @BuiltValueEnumConst(wireName: r'complaints_and_emergency_contacts')
   static const TvetPlacementEvidenceItemDtoEvidenceClassEnum
-  complaintsAndEmergencyContacts =
+      complaintsAndEmergencyContacts =
       _$tvetPlacementEvidenceItemDtoEvidenceClassEnum_complaintsAndEmergencyContacts;
   @BuiltValueEnumConst(wireName: r'conflict_exploitation_controls')
   static const TvetPlacementEvidenceItemDtoEvidenceClassEnum
-  conflictExploitationControls =
+      conflictExploitationControls =
       _$tvetPlacementEvidenceItemDtoEvidenceClassEnum_conflictExploitationControls;
 
   static Serializer<TvetPlacementEvidenceItemDtoEvidenceClassEnum>
-  get serializer => _$tvetPlacementEvidenceItemDtoEvidenceClassEnumSerializer;
+      get serializer =>
+          _$tvetPlacementEvidenceItemDtoEvidenceClassEnumSerializer;
 
   const TvetPlacementEvidenceItemDtoEvidenceClassEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TvetPlacementEvidenceItemDtoEvidenceClassEnum> get values =>
       _$tvetPlacementEvidenceItemDtoEvidenceClassEnumValues;

@@ -18,10 +18,8 @@ part 'collection_rate_analytics_response_dto.g.dart';
 @BuiltValue()
 abstract class CollectionRateAnalyticsResponseDto
     implements
-        Built<
-          CollectionRateAnalyticsResponseDto,
-          CollectionRateAnalyticsResponseDtoBuilder
-        > {
+        Built<CollectionRateAnalyticsResponseDto,
+            CollectionRateAnalyticsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'currency')
   String? get currency;
 
@@ -38,9 +36,9 @@ abstract class CollectionRateAnalyticsResponseDto
 
   CollectionRateAnalyticsResponseDto._();
 
-  factory CollectionRateAnalyticsResponseDto([
-    void updates(CollectionRateAnalyticsResponseDtoBuilder b),
-  ]) = _$CollectionRateAnalyticsResponseDto;
+  factory CollectionRateAnalyticsResponseDto(
+          [void updates(CollectionRateAnalyticsResponseDtoBuilder b)]) =
+      _$CollectionRateAnalyticsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CollectionRateAnalyticsResponseDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$CollectionRateAnalyticsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CollectionRateAnalyticsResponseDto,
-    _$CollectionRateAnalyticsResponseDto,
+    _$CollectionRateAnalyticsResponseDto
   ];
 
   @override
@@ -96,11 +94,9 @@ class _$CollectionRateAnalyticsResponseDtoSerializer
     CollectionRateAnalyticsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

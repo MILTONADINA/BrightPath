@@ -173,7 +173,14 @@ describe('application-source cache scan is a positive global-object grammar', ()
   });
 
   it('HTML entries: handlers, javascript: URLs, srcdoc, unlisted scripts and unsafe inline scripts are flagged', () => {
-    expect(findAppHtmlUse('<script type="module" src="/src/main.tsx"></script><script src="/load-fonts.js" defer></script><p>x</p>')).toEqual([]);
+    expect(
+      findAppHtmlUse(
+        '<script type="module" src="/src/main.tsx"></script><script src="/load-fonts.js" defer></script><p>x</p>'
+      )
+    ).toEqual(['script src not allowlisted: /load-fonts.js']);
+    expect(findAppHtmlUse('<script type="module" src="/src/main.tsx"></script><p>x</p>')).toEqual(
+      []
+    );
     for (const h of [
       '<img src=x onerror="window[k]()">',
       '<a href="javascript:caches.open(1)">x</a>',

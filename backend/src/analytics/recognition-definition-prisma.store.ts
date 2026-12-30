@@ -7,6 +7,7 @@ import {
   RecognitionDefinitionRecord,
   RecognitionDefinitionStore,
 } from './recognition-definitions.service';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /**
  * Prisma persistence for recognition definitions (FR-008). Every read and write
@@ -44,7 +45,7 @@ export class RecognitionDefinitionPrismaStore implements RecognitionDefinitionSt
             effective_to: draft.effectiveTo,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: scope.tenantId,
             user_id: draft.createdBy,
@@ -112,7 +113,7 @@ export class RecognitionDefinitionPrismaStore implements RecognitionDefinitionSt
         data: { approved_by: approverId, approved_at: now },
       });
       if (updated.count !== 1) return false;
-      await tx.audit_logs.create({
+      await writeAuditWithFact(tx, {
         data: {
           tenant_id: scope.tenantId,
           user_id: approverId,

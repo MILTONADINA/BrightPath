@@ -30,10 +30,8 @@ part 'term_financial_report_response_dto.g.dart';
 @BuiltValue()
 abstract class TermFinancialReportResponseDto
     implements
-        Built<
-          TermFinancialReportResponseDto,
-          TermFinancialReportResponseDtoBuilder
-        > {
+        Built<TermFinancialReportResponseDto,
+            TermFinancialReportResponseDtoBuilder> {
   @BuiltValueField(wireName: r'totalExpected')
   String? get totalExpected;
 
@@ -72,9 +70,9 @@ abstract class TermFinancialReportResponseDto
 
   TermFinancialReportResponseDto._();
 
-  factory TermFinancialReportResponseDto([
-    void updates(TermFinancialReportResponseDtoBuilder b),
-  ]) = _$TermFinancialReportResponseDto;
+  factory TermFinancialReportResponseDto(
+          [void updates(TermFinancialReportResponseDtoBuilder b)]) =
+      _$TermFinancialReportResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TermFinancialReportResponseDtoBuilder b) => b;
@@ -89,7 +87,7 @@ class _$TermFinancialReportResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TermFinancialReportResponseDto,
-    _$TermFinancialReportResponseDto,
+    _$TermFinancialReportResponseDto
   ];
 
   @override
@@ -158,16 +156,14 @@ class _$TermFinancialReportResponseDtoSerializer
     yield r'currencyTotals';
     yield serializers.serialize(
       object.currencyTotals,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TermCurrencyTotalDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TermCurrencyTotalDto)]),
     );
     yield r'invoices';
     yield serializers.serialize(
       object.invoices,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TermInvoiceResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TermInvoiceResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -182,11 +178,9 @@ class _$TermFinancialReportResponseDtoSerializer
     TermFinancialReportResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -272,18 +266,16 @@ class _$TermFinancialReportResponseDtoSerializer
         case r'currencyTotals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TermCurrencyTotalDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(TermCurrencyTotalDto)]),
           ) as BuiltList<TermCurrencyTotalDto>;
           result.currencyTotals.replace(valueDes);
           break;
         case r'invoices':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TermInvoiceResponseDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(TermInvoiceResponseDto)]),
           ) as BuiltList<TermInvoiceResponseDto>;
           result.invoices.replace(valueDes);
           break;

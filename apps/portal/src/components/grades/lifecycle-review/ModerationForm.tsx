@@ -4,6 +4,7 @@
  * SUBMITTED. Neither outcome publishes; a revision request returns the grade.
  */
 import { useState } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import FormControl from '@mui/material/FormControl';
@@ -38,6 +39,8 @@ export function ModerationForm({ item, onRecorded }: ModerationFormProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<GradeReviewError | null>(null);
   const duties = separationOfDuties(item, 'MODERATION');
+  const draft = { conflict, outcome, note };
+  const markSaved = useUnsavedDraft(draft, busy);
 
   const canSubmit =
     !busy && !duties.blocked && conflict === 'NONE' && outcome !== null &&
@@ -53,6 +56,7 @@ export function ModerationForm({ item, onRecorded }: ModerationFormProps) {
         conflict_declared: false,
         note,
       });
+      markSaved(draft);
       onRecorded();
     } catch (e: unknown) {
       setError(toGradeReviewError(e));

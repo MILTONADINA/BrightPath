@@ -65,11 +65,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('UploadMaterialDialog', () => {
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<UploadMaterialDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('does not render when closed', () => {
     const { queryByTestId } = wrap(<UploadMaterialDialog {...defaultProps} open={false} />);
     expect(queryByTestId('dialog')).toBeNull();

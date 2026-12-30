@@ -48,9 +48,9 @@ abstract class CreateGradeRevisionDto
 
   CreateGradeRevisionDto._();
 
-  factory CreateGradeRevisionDto([
-    void updates(CreateGradeRevisionDtoBuilder b),
-  ]) = _$CreateGradeRevisionDto;
+  factory CreateGradeRevisionDto(
+          [void updates(CreateGradeRevisionDtoBuilder b)]) =
+      _$CreateGradeRevisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateGradeRevisionDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$CreateGradeRevisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateGradeRevisionDto,
-    _$CreateGradeRevisionDto,
+    _$CreateGradeRevisionDto
   ];
 
   @override
@@ -120,11 +120,9 @@ class _$CreateGradeRevisionDtoSerializer
     CreateGradeRevisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

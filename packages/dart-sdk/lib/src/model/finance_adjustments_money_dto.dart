@@ -33,9 +33,9 @@ abstract class FinanceAdjustmentsMoneyDto
 
   FinanceAdjustmentsMoneyDto._();
 
-  factory FinanceAdjustmentsMoneyDto([
-    void updates(FinanceAdjustmentsMoneyDtoBuilder b),
-  ]) = _$FinanceAdjustmentsMoneyDto;
+  factory FinanceAdjustmentsMoneyDto(
+          [void updates(FinanceAdjustmentsMoneyDtoBuilder b)]) =
+      _$FinanceAdjustmentsMoneyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsMoneyDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$FinanceAdjustmentsMoneyDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsMoneyDto,
-    _$FinanceAdjustmentsMoneyDto,
+    _$FinanceAdjustmentsMoneyDto
   ];
 
   @override
@@ -89,11 +89,9 @@ class _$FinanceAdjustmentsMoneyDtoSerializer
     FinanceAdjustmentsMoneyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

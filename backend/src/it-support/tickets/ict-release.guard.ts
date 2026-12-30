@@ -61,7 +61,8 @@ export class IctReleaseGuard implements CanActivate {
       statusCode: 503,
       error: 'Service Unavailable',
       code: 'RELEASE_AUTHORITY_UNAVAILABLE',
-      message: 'This BrightPath release is not authorized to serve product traffic.',
+      message:
+        'This BrightPath release is not authorized to serve product traffic.',
     });
   }
 }

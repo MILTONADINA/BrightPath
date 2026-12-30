@@ -40,9 +40,9 @@ abstract class UpsertRolePermissionDto
 
   UpsertRolePermissionDto._();
 
-  factory UpsertRolePermissionDto([
-    void updates(UpsertRolePermissionDtoBuilder b),
-  ]) = _$UpsertRolePermissionDto;
+  factory UpsertRolePermissionDto(
+          [void updates(UpsertRolePermissionDtoBuilder b)]) =
+      _$UpsertRolePermissionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpsertRolePermissionDtoBuilder b) =>
@@ -58,7 +58,7 @@ class _$UpsertRolePermissionDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpsertRolePermissionDto,
-    _$UpsertRolePermissionDto,
+    _$UpsertRolePermissionDto
   ];
 
   @override
@@ -117,11 +117,9 @@ class _$UpsertRolePermissionDtoSerializer
     UpsertRolePermissionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

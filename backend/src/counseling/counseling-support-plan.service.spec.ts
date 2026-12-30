@@ -32,7 +32,6 @@ const COUNSELLOR = '30000000-0000-4000-8000-0000000000b3';
 const PLAN_INTENT = '9a6b0c2e-0000-4000-8000-000000000601';
 const SHARE_INTENT = '9a6b0c2e-0000-4000-8000-000000000602';
 const SAFETY_INTENT = '9a6b0c2e-0000-4000-8000-000000000603';
-const WITHDRAW_INTENT = '9a6b0c2e-0000-4000-8000-000000000604';
 const PLAN_CAP = 'counseling.plan.write';
 const SAFETY_CAP = 'counseling.safety.act';
 const ACTION_TEXT = 'Daily check-in at the start of period one';

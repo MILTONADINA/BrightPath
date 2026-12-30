@@ -1,6 +1,12 @@
 import { GradesRevisionDecisionService } from './grades-revision-decision.service';
 import { decideGradeRevision } from './grades-revision-decision.helper';
 
+// The BP-GRADE-APPROVE-001 grant is held here; it is proven against a
+// predicate-applying fake in grades-write-authority.FR-004.spec.ts.
+jest.mock('./grades-write-authority.helper', () => ({
+  assertGradeRevisionDecidable: jest.fn().mockResolvedValue(undefined),
+}));
+
 jest.mock('./grades-revision-decision.helper', () => ({
   decideGradeRevision: jest.fn(),
 }));

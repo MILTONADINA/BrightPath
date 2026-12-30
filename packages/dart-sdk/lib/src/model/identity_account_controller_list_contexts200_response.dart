@@ -20,10 +20,8 @@ part 'identity_account_controller_list_contexts200_response.g.dart';
 @BuiltValue()
 abstract class IdentityAccountControllerListContexts200Response
     implements
-        Built<
-          IdentityAccountControllerListContexts200Response,
-          IdentityAccountControllerListContexts200ResponseBuilder
-        > {
+        Built<IdentityAccountControllerListContexts200Response,
+            IdentityAccountControllerListContexts200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class IdentityAccountControllerListContexts200Response
 
   IdentityAccountControllerListContexts200Response._();
 
-  factory IdentityAccountControllerListContexts200Response([
-    void updates(IdentityAccountControllerListContexts200ResponseBuilder b),
-  ]) = _$IdentityAccountControllerListContexts200Response;
+  factory IdentityAccountControllerListContexts200Response(
+          [void updates(
+              IdentityAccountControllerListContexts200ResponseBuilder b)]) =
+      _$IdentityAccountControllerListContexts200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IdentityAccountControllerListContexts200ResponseBuilder b,
-  ) => b;
+          IdentityAccountControllerListContexts200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<IdentityAccountControllerListContexts200Response>
-  get serializer =>
-      _$IdentityAccountControllerListContexts200ResponseSerializer();
+      get serializer =>
+          _$IdentityAccountControllerListContexts200ResponseSerializer();
 }
 
 class _$IdentityAccountControllerListContexts200ResponseSerializer
@@ -59,7 +58,7 @@ class _$IdentityAccountControllerListContexts200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IdentityAccountControllerListContexts200Response,
-    _$IdentityAccountControllerListContexts200Response,
+    _$IdentityAccountControllerListContexts200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$IdentityAccountControllerListContexts200ResponseSerializer
     IdentityAccountControllerListContexts200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

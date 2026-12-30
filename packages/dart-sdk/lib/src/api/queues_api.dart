@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/provider_sandbox_records_controller_list200_response.dart';
 
 class QueuesApi {
   final Dio _dio;
@@ -41,21 +42,21 @@ class QueuesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/queues/jobs/{jobId}/result'.replaceAll(
-      '{'
-      r'jobId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        jobId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'jobId' '}',
+        encodeQueryParameter(_serializers, jobId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -86,9 +87,10 @@ class QueuesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProviderSandboxRecordsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> providerSandboxRecordsControllerList({
+  Future<Response<ProviderSandboxRecordsControllerList200Response>>
+      providerSandboxRecordsControllerList({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -101,10 +103,16 @@ class QueuesApi {
     final _path = r'/api/v1/queues/provider-sandbox/records';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -113,17 +121,11 @@ class QueuesApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -135,7 +137,37 @@ class QueuesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProviderSandboxRecordsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ProviderSandboxRecordsControllerList200Response),
+            ) as ProviderSandboxRecordsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProviderSandboxRecordsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Queue health: pending/failed counts + last errors
@@ -162,10 +194,16 @@ class QueuesApi {
     final _path = r'/api/v1/queues/status';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },

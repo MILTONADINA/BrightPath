@@ -20,10 +20,8 @@ part 'learner_batch_academic_year_option_dto.g.dart';
 @BuiltValue()
 abstract class LearnerBatchAcademicYearOptionDto
     implements
-        Built<
-          LearnerBatchAcademicYearOptionDto,
-          LearnerBatchAcademicYearOptionDtoBuilder
-        > {
+        Built<LearnerBatchAcademicYearOptionDto,
+            LearnerBatchAcademicYearOptionDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -41,9 +39,9 @@ abstract class LearnerBatchAcademicYearOptionDto
 
   LearnerBatchAcademicYearOptionDto._();
 
-  factory LearnerBatchAcademicYearOptionDto([
-    void updates(LearnerBatchAcademicYearOptionDtoBuilder b),
-  ]) = _$LearnerBatchAcademicYearOptionDto;
+  factory LearnerBatchAcademicYearOptionDto(
+          [void updates(LearnerBatchAcademicYearOptionDtoBuilder b)]) =
+      _$LearnerBatchAcademicYearOptionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerBatchAcademicYearOptionDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$LearnerBatchAcademicYearOptionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerBatchAcademicYearOptionDto,
-    _$LearnerBatchAcademicYearOptionDto,
+    _$LearnerBatchAcademicYearOptionDto
   ];
 
   @override
@@ -102,11 +100,9 @@ class _$LearnerBatchAcademicYearOptionDtoSerializer
     LearnerBatchAcademicYearOptionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

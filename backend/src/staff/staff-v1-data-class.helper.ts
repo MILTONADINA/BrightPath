@@ -1,6 +1,7 @@
 import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { isReadonlyArray } from '../common/readonly-array.helper';
 
 /**
  * Feature 17 FR-017 (BP-EMPLOYMENT-DATA-PURPOSE-001, BP-GLOBAL-AC-007):
@@ -126,9 +127,9 @@ export function admittedStaffAccountFields(
   try {
     if (!profile || profile.signed !== true) return floor;
     const rows = (profile as ProfileWithDataClasses).dataClasses;
-    if (!Array.isArray(rows)) return floor;
+    if (!isReadonlyArray(rows)) return floor;
     const row = rows.find((r) => r?.data_class === STAFF_ACCOUNT_DATA_CLASS);
-    if (!row || !Array.isArray(row.admitted_fields)) return floor;
+    if (!row || !isReadonlyArray(row.admitted_fields)) return floor;
     const fields = row.admitted_fields.filter(
       (f: unknown): f is string =>
         typeof f === 'string' &&

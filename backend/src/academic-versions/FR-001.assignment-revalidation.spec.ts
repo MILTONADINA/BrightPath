@@ -19,7 +19,12 @@ describe('FR-001 assignment versions and dependent-write revalidation', () => {
   const STAFF = '77777777-7777-4777-8777-777777777777';
   const COHORT = '66666666-6666-4666-8666-666666666666';
   const query = {
-    tenantId: TENANT, organizationId: SCHOOL, staffId: STAFF, cohortVersionId: COHORT, subjectCode: 'MATH', onDay: '2027-03-01',
+    tenantId: TENANT,
+    organizationId: SCHOOL,
+    staffId: STAFF,
+    cohortVersionId: COHORT,
+    subjectCode: 'MATH',
+    onDay: '2027-03-01',
   };
 
   it('a removed or expired assignment denies the dependent write although role and tenant match', async () => {
@@ -29,8 +34,12 @@ describe('FR-001 assignment versions and dependent-write revalidation', () => {
         findMany: jest.fn().mockResolvedValue([{ id: COHORT }]),
       },
     });
-    await expect(assertCurrentAcademicAssignment(prisma, query)).rejects.toMatchObject({
-      response: expect.objectContaining({ code: 'ACADEMIC_ASSIGNMENT_NOT_CURRENT' }),
+    await expect(
+      assertCurrentAcademicAssignment(prisma, query),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'ACADEMIC_ASSIGNMENT_NOT_CURRENT',
+      }),
     });
   });
 
@@ -43,15 +52,25 @@ describe('FR-001 assignment versions and dependent-write revalidation', () => {
       },
       academic_assignment_versions: { findFirst },
     });
-    await expect(assertCurrentAcademicAssignment(prisma, query)).resolves.toEqual({ assignment_version_id: 'a1' });
+    await expect(
+      assertCurrentAcademicAssignment(prisma, query),
+    ).resolves.toEqual({ assignment_version_id: 'a1' });
     expect(findFirst.mock.calls[0][0].where).toMatchObject({
-      tenant_id: TENANT, organization_id: SCHOOL, staff_id: STAFF, subject_code: 'MATH', status: 'published',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      staff_id: STAFF,
+      subject_code: 'MATH',
+      status: 'published',
     });
   });
 
   it('an assignment past the staff member’s recorded employment end is refused', async () => {
     const prisma = prismaDouble({
-      academic_cohort_versions: { findFirst: jest.fn().mockResolvedValue({ status: 'published', cohort_key: 'k1' }) },
+      academic_cohort_versions: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ status: 'published', cohort_key: 'k1' }),
+      },
       staff: {
         findFirst: jest.fn().mockResolvedValue({
           hire_date: new Date('2020-01-01T00:00:00Z'),
@@ -62,44 +81,113 @@ describe('FR-001 assignment versions and dependent-write revalidation', () => {
       },
     });
     await expect(
-      new AcademicAssignmentVersionService(prisma).publish(ACTOR, TENANT, SCHOOL_SCOPE, {
-        intent_id: INTENT, staff_id: STAFF, cohort_version_id: COHORT, subject_code: 'MATH', effective_from: '2027-01-06',
+      new AcademicAssignmentVersionService(prisma).publish(
+        ACTOR,
+        TENANT,
+        SCHOOL_SCOPE,
+        {
+          intent_id: INTENT,
+          staff_id: STAFF,
+          cohort_version_id: COHORT,
+          subject_code: 'MATH',
+          effective_from: '2027-01-06',
+        },
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'ACADEMIC_ASSIGNMENT_EMPLOYMENT_STALE',
       }),
-    ).rejects.toMatchObject({ response: expect.objectContaining({ code: 'ACADEMIC_ASSIGNMENT_EMPLOYMENT_STALE' }) });
+    });
   });
 
   it('a database overlap refusal surfaces as a typed conflict', async () => {
     const prisma = prismaDouble({
-      academic_cohort_versions: { findFirst: jest.fn().mockResolvedValue({ status: 'published', cohort_key: 'k1' }) },
+      academic_cohort_versions: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ status: 'published', cohort_key: 'k1' }),
+      },
       staff: {
         findFirst: jest.fn().mockResolvedValue({
-          hire_date: new Date('2020-01-01T00:00:00Z'), termination_date: null, resignation_date: null, contract_end_date: null,
+          hire_date: new Date('2020-01-01T00:00:00Z'),
+          termination_date: null,
+          resignation_date: null,
+          contract_end_date: null,
         }),
       },
       academic_assignment_versions: {
-        create: jest.fn().mockRejectedValue(new Error('ERROR: academic.assignment_overlap')),
+        create: jest
+          .fn()
+          .mockRejectedValue(new Error('ERROR: academic.assignment_overlap')),
       },
     });
     await expect(
-      new AcademicAssignmentVersionService(prisma).publish(ACTOR, TENANT, SCHOOL_SCOPE, {
-        intent_id: INTENT, staff_id: STAFF, cohort_version_id: COHORT, subject_code: 'MATH', effective_from: '2027-01-06',
+      new AcademicAssignmentVersionService(prisma).publish(
+        ACTOR,
+        TENANT,
+        SCHOOL_SCOPE,
+        {
+          intent_id: INTENT,
+          staff_id: STAFF,
+          cohort_version_id: COHORT,
+          subject_code: 'MATH',
+          effective_from: '2027-01-06',
+        },
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'ACADEMIC_ASSIGNMENT_OVERLAP',
       }),
-    ).rejects.toMatchObject({ response: expect.objectContaining({ code: 'ACADEMIC_ASSIGNMENT_OVERLAP' }) });
+    });
   });
 
   it('ending an assignment appends a version with the end day and keeps the start', async () => {
     const current = {
-      id: 'a1', assignment_key: 'key', version_no: 1, staff_id: STAFF, cohort_version_id: COHORT, subject_code: 'MATH',
-      effective_from: new Date('2027-01-06T00:00:00Z'), effective_to: null, status: 'published', published_at: new Date(),
-      intent_id: null, intent_digest: null,
+      id: 'a1',
+      assignment_key: 'key',
+      version_no: 1,
+      staff_id: STAFF,
+      cohort_version_id: COHORT,
+      subject_code: 'MATH',
+      effective_from: new Date('2027-01-06T00:00:00Z'),
+      effective_to: null,
+      status: 'published',
+      published_at: new Date(),
+      intent_id: null,
+      intent_digest: null,
     };
-    const create = jest.fn().mockImplementation(({ data }) => Promise.resolve({ ...current, ...data, id: 'a2', published_at: new Date() }));
+    const create = jest.fn().mockImplementation(({ data }) =>
+      Promise.resolve({
+        ...current,
+        ...data,
+        id: 'a2',
+        published_at: new Date(),
+      }),
+    );
     const prisma = prismaDouble({
-      academic_assignment_versions: { findFirst: jest.fn().mockResolvedValueOnce(null).mockResolvedValue(current), create },
+      academic_assignment_versions: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValue(current),
+        create,
+      },
     });
-    const view = await new AcademicAssignmentVersionService(prisma).end(ACTOR, TENANT, SCHOOL_SCOPE, 'key', {
-      intent_id: INTENT, base_version_no: 1, effective_to: '2027-03-31',
+    const view = await new AcademicAssignmentVersionService(prisma).end(
+      ACTOR,
+      TENANT,
+      SCHOOL_SCOPE,
+      'key',
+      {
+        intent_id: INTENT,
+        base_version_no: 1,
+        effective_to: '2027-03-31',
+      },
+    );
+    expect(view).toMatchObject({
+      version_no: 2,
+      effective_from: '2027-01-06',
+      effective_to: '2027-03-31',
     });
-    expect(view).toMatchObject({ version_no: 2, effective_from: '2027-01-06', effective_to: '2027-03-31' });
   });
 });

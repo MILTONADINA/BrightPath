@@ -18,9 +18,11 @@ import { useCommitLibraryLoan } from '@/hooks/useLibraryCirculationDesk';
 import type { LibraryCopy } from '@/lib/api/library/copies-licences';
 import type { LibraryBorrowerInput } from '@/lib/api/library/circulation-desk';
 import { classifyLibraryError, formatLibraryDate } from '@/lib/api/library/library-request';
-import { DeskBorrowerFields, EMPTY_BORROWER, isReference } from './DeskBorrowerFields';
+import { DeskBorrowerFields } from './DeskBorrowerFields';
+import { EMPTY_BORROWER, isReference } from './DeskBorrowerFields.helpers';
 import { DeskCopyLookup } from './DeskCopyLookup';
-import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX, LibraryFailureMessage, LibraryOutcome } from './LibraryViewStates';
+import { LibraryFailureMessage, LibraryOutcome } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX } from './LibraryViewStates.helpers';
 
 export const DESK_CONFLICT_TEXT =
   'This copy was just taken by someone else. We kept your request so a librarian can help.';

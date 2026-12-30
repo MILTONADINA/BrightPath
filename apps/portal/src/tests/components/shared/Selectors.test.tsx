@@ -19,17 +19,21 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 
-vi.mock('@/hooks/queries/useStaff', () => ({
+const staffHook = vi.hoisted(() => {
   // Real backend staff row shape: `profiles` is a SIBLING of `users`
   // (Prisma include `{ users: true, profiles: true }`), NOT users.profiles.
-  useAllStaff: () => ({
+  const result = {
     data: [
       { id: 's1', staff_number: 'EMP-001', users: { email: 'grace@school.test' }, profiles: { full_name: 'Grace Mwangi' } },
       // No profiles → falls back to staff_number (the component's fallback).
       { id: 's2', staff_number: 'EMP-002', users: { email: 'noprofile@school.test' } },
     ],
     isLoading: false,
-  }),
+  };
+  return { useAllStaff: vi.fn((_filters: { isTeachingStaff?: boolean }) => result) };
+});
+vi.mock('@/hooks/queries/useStaff', () => ({
+  useAllStaff: staffHook.useAllStaff,
   useCreateStaff: () => ({ mutate: vi.fn(), isPending: false }),
   useUpdateStaff: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDepartments: () => ({ data: [], isLoading: false }),
@@ -40,7 +44,7 @@ vi.mock('@/lib/backend-api', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children }: { children: React.ReactNode }) => <div data-testid="select">{children}</div>,
+  Select: ({ children, disabled }: { children: React.ReactNode; disabled?: boolean }) => <div data-testid="select" data-disabled={String(!!disabled)}>{children}</div>,
   SelectContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   SelectItem: ({ children, value }: { children: React.ReactNode; value: string }) => <div data-value={value}>{children}</div>,
   SelectTrigger: ({ children }: { children: React.ReactNode }) => <div data-testid="select-trigger">{children}</div>,
@@ -88,16 +92,20 @@ describe('Selectors', () => {
     expect(screen.getByTestId('select-trigger')).toBeTruthy();
   });
 
-  it('StaffSelector with teachingOnly=true renders', () => {
+  it('StaffSelector with teachingOnly=true asks the staff hook for teaching staff only', () => {
+    staffHook.useAllStaff.mockClear();
     const wrap = makeWrap();
-    const { container } = wrap(<StaffSelector onValueChange={vi.fn()} teachingOnly={true} />);
-    expect(container).toBeTruthy();
+    wrap(<StaffSelector onValueChange={vi.fn()} teachingOnly={true} />);
+    expect(staffHook.useAllStaff).toHaveBeenCalledWith({ isTeachingStaff: true });
+    staffHook.useAllStaff.mockClear();
+    makeWrap()(<StaffSelector onValueChange={vi.fn()} />);
+    expect(staffHook.useAllStaff).toHaveBeenCalledWith({ isTeachingStaff: undefined });
   });
 
-  it('StaffSelector disabled state renders', () => {
+  it('StaffSelector passes disabled through to the select', () => {
     const wrap = makeWrap();
-    const { container } = wrap(<StaffSelector onValueChange={vi.fn()} disabled={true} />);
-    expect(container).toBeTruthy();
+    wrap(<StaffSelector onValueChange={vi.fn()} disabled={true} />);
+    expect(screen.getByTestId('select')).toHaveAttribute('data-disabled', 'true');
   });
 
   it('StaffSelector resolves option name from staff.profiles.full_name (sibling of users)', () => {
@@ -117,10 +125,13 @@ describe('Selectors', () => {
     expect(screen.getByTestId('select')).toBeTruthy();
   });
 
-  it('SubjectSelector with gradeLevelId filter renders', () => {
+  it('SubjectSelector requests subjects filtered by gradeLevelId', async () => {
+    vi.mocked(backendApi.get).mockClear();
     const wrap = makeWrap();
-    const { container } = wrap(<SubjectSelector onValueChange={vi.fn()} gradeLevelId="gl1" />);
-    expect(container).toBeTruthy();
+    wrap(<SubjectSelector onValueChange={vi.fn()} gradeLevelId="gl1" />);
+    await waitFor(() =>
+      expect(backendApi.get).toHaveBeenCalledWith('/academic/subjects?grade_level_id=gl1'),
+    );
   });
 
   it('ClassSelector renders a select', () => {
@@ -153,10 +164,13 @@ describe('Selectors', () => {
     expect(screen.getByTestId('select')).toBeTruthy();
   });
 
-  it('AcademicYearSelector with currentOnly renders', () => {
+  it('AcademicYearSelector with currentOnly requests only the current academic year', async () => {
+    vi.mocked(backendApi.get).mockClear();
     const wrap = makeWrap();
-    const { container } = wrap(<AcademicYearSelector onValueChange={vi.fn()} currentOnly={true} />);
-    expect(container).toBeTruthy();
+    wrap(<AcademicYearSelector onValueChange={vi.fn()} currentOnly={true} />);
+    await waitFor(() =>
+      expect(backendApi.get).toHaveBeenCalledWith('/settings/academic-years?is_current=true'),
+    );
   });
 
   it('TermSelector renders a select', () => {
@@ -165,10 +179,13 @@ describe('Selectors', () => {
     expect(screen.getByTestId('select')).toBeTruthy();
   });
 
-  it('TermSelector with academicYearId renders', () => {
+  it('TermSelector requests terms filtered by academicYearId', async () => {
+    vi.mocked(backendApi.get).mockClear();
     const wrap = makeWrap();
-    const { container } = wrap(<TermSelector onValueChange={vi.fn()} academicYearId="ay1" />);
-    expect(container).toBeTruthy();
+    wrap(<TermSelector onValueChange={vi.fn()} academicYearId="ay1" />);
+    await waitFor(() =>
+      expect(backendApi.get).toHaveBeenCalledWith('/academic/terms?academic_year_id=ay1'),
+    );
   });
 
   it('GradeLevelSelector re-export renders', () => {

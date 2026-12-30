@@ -55,9 +55,9 @@ abstract class LmsOfflineManifestEntryDto
 
   LmsOfflineManifestEntryDto._();
 
-  factory LmsOfflineManifestEntryDto([
-    void updates(LmsOfflineManifestEntryDtoBuilder b),
-  ]) = _$LmsOfflineManifestEntryDto;
+  factory LmsOfflineManifestEntryDto(
+          [void updates(LmsOfflineManifestEntryDtoBuilder b)]) =
+      _$LmsOfflineManifestEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsOfflineManifestEntryDtoBuilder b) => b;
@@ -72,7 +72,7 @@ class _$LmsOfflineManifestEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsOfflineManifestEntryDto,
-    _$LmsOfflineManifestEntryDto,
+    _$LmsOfflineManifestEntryDto
   ];
 
   @override
@@ -140,11 +140,9 @@ class _$LmsOfflineManifestEntryDtoSerializer
     LmsOfflineManifestEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

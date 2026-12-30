@@ -21,10 +21,8 @@ part 'alumni_profile_consent_publish_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentPublishDto
     implements
-        Built<
-          AlumniProfileConsentPublishDto,
-          AlumniProfileConsentPublishDtoBuilder
-        > {
+        Built<AlumniProfileConsentPublishDto,
+            AlumniProfileConsentPublishDtoBuilder> {
   /// Client intent identifier for replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -49,9 +47,9 @@ abstract class AlumniProfileConsentPublishDto
 
   AlumniProfileConsentPublishDto._();
 
-  factory AlumniProfileConsentPublishDto([
-    void updates(AlumniProfileConsentPublishDtoBuilder b),
-  ]) = _$AlumniProfileConsentPublishDto;
+  factory AlumniProfileConsentPublishDto(
+          [void updates(AlumniProfileConsentPublishDtoBuilder b)]) =
+      _$AlumniProfileConsentPublishDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentPublishDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$AlumniProfileConsentPublishDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentPublishDto,
-    _$AlumniProfileConsentPublishDto,
+    _$AlumniProfileConsentPublishDto
   ];
 
   @override
@@ -117,11 +115,9 @@ class _$AlumniProfileConsentPublishDtoSerializer
     AlumniProfileConsentPublishDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -153,9 +149,8 @@ class _$AlumniProfileConsentPublishDtoSerializer
         case r'audience':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentPublishDtoAudienceEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentPublishDtoAudienceEnum),
           ) as AlumniProfileConsentPublishDtoAudienceEnum;
           result.audience = valueDes;
           break;
@@ -218,7 +213,7 @@ class AlumniProfileConsentPublishDtoAudienceEnum extends EnumClass {
       _$alumniProfileConsentPublishDtoAudienceEnum_STAFF;
 
   static Serializer<AlumniProfileConsentPublishDtoAudienceEnum>
-  get serializer => _$alumniProfileConsentPublishDtoAudienceEnumSerializer;
+      get serializer => _$alumniProfileConsentPublishDtoAudienceEnumSerializer;
 
   const AlumniProfileConsentPublishDtoAudienceEnum._(String name) : super(name);
 

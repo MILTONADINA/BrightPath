@@ -29,7 +29,7 @@ import type {
 } from './counseling-case-types';
 
 export * from './counseling-case-types';
-export { classifyCounselingError } from './counseling-case-errors';
+export { classifyCounselingError, counselingSaveText } from './counseling-case-errors';
 export type { ClassifiedCounselingError, CounselingFailure } from './counseling-case-errors';
 
 /** Every counseling list is read 25 rows at a time (Screen Requirements). */

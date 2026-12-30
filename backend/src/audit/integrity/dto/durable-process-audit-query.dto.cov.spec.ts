@@ -3,7 +3,9 @@ import { DurableProcessAuditEventsQueryDto } from './durable-process-audit-query
 
 describe('DurableProcessAuditEventsQueryDto', () => {
   it('coerces a query-string limit', () => {
-    const dto = plainToInstance(DurableProcessAuditEventsQueryDto, { limit: '25' });
+    const dto = plainToInstance(DurableProcessAuditEventsQueryDto, {
+      limit: '25',
+    });
     expect(dto.limit).toBe(25);
   });
 });

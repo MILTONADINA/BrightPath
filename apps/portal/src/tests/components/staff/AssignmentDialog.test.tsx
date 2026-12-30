@@ -164,43 +164,41 @@ describe('CreateAssignmentDialog', () => {
   it('posts camelCase DTO payload on submit', async () => {
     renderDialog({ assignment: fullAssignment });
     const form = screen.getByText('Update').closest('form');
-    if (form) {
-      fireEvent.submit(form);
-      await waitFor(() => {
-        expect(mockAssignSubject).toHaveBeenCalledWith({
-          staffId: 's1',
-          subjectId: 'co1',
-          classId: 'cs1',
-          academicYearId: 'ay1',
-          isClassTeacher: true,
-        });
+    expect(form).not.toBeNull();
+    fireEvent.submit(form!);
+    await waitFor(() => {
+      expect(mockAssignSubject).toHaveBeenCalledWith({
+        staffId: 's1',
+        subjectId: 'co1',
+        classId: 'cs1',
+        academicYearId: 'ay1',
+        isClassTeacher: true,
       });
-    }
+    });
   });
 
   it('closes dialog after successful submit', async () => {
     const onOpenChange = vi.fn();
     renderDialog({ assignment: fullAssignment, onOpenChange });
     const form = screen.getByText('Update').closest('form');
-    if (form) {
-      fireEvent.submit(form);
-      await waitFor(() => {
-        expect(onOpenChange).toHaveBeenCalledWith(false);
-      });
-    }
+    expect(form).not.toBeNull();
+    fireEvent.submit(form!);
+    await waitFor(() => {
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
   });
 
   it('handles error on submit gracefully', async () => {
     mockAssignSubject.mockRejectedValueOnce(new Error('fail'));
     renderDialog({ assignment: fullAssignment });
     const form = screen.getByText('Update').closest('form');
-    if (form) {
-      fireEvent.submit(form);
-      await waitFor(() => {
-        expect(mockAssignSubject).toHaveBeenCalled();
-      });
-    }
-    // Should not throw
+    expect(form).not.toBeNull();
+    fireEvent.submit(form!);
+    await waitFor(() => {
+      expect(mockAssignSubject).toHaveBeenCalled();
+    });
+    // A failed save keeps the dialog and its submit control on screen.
+    expect(screen.getByText('Update')).toBeInTheDocument();
   });
 
   it('resets form when dialog closes', () => {

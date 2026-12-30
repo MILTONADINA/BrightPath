@@ -22,10 +22,8 @@ part 'locale_policy_open_rights_case_dto.g.dart';
 @BuiltValue()
 abstract class LocalePolicyOpenRightsCaseDto
     implements
-        Built<
-          LocalePolicyOpenRightsCaseDto,
-          LocalePolicyOpenRightsCaseDtoBuilder
-        > {
+        Built<LocalePolicyOpenRightsCaseDto,
+            LocalePolicyOpenRightsCaseDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -55,9 +53,9 @@ abstract class LocalePolicyOpenRightsCaseDto
 
   LocalePolicyOpenRightsCaseDto._();
 
-  factory LocalePolicyOpenRightsCaseDto([
-    void updates(LocalePolicyOpenRightsCaseDtoBuilder b),
-  ]) = _$LocalePolicyOpenRightsCaseDto;
+  factory LocalePolicyOpenRightsCaseDto(
+          [void updates(LocalePolicyOpenRightsCaseDtoBuilder b)]) =
+      _$LocalePolicyOpenRightsCaseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicyOpenRightsCaseDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$LocalePolicyOpenRightsCaseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyOpenRightsCaseDto,
-    _$LocalePolicyOpenRightsCaseDto,
+    _$LocalePolicyOpenRightsCaseDto
   ];
 
   @override
@@ -101,9 +99,8 @@ class _$LocalePolicyOpenRightsCaseDtoSerializer
     yield r'requester_kind';
     yield serializers.serialize(
       object.requesterKind,
-      specifiedType: const FullType(
-        LocalePolicyOpenRightsCaseDtoRequesterKindEnum,
-      ),
+      specifiedType:
+          const FullType(LocalePolicyOpenRightsCaseDtoRequesterKindEnum),
     );
     yield r'subject_identifier';
     yield serializers.serialize(
@@ -130,11 +127,9 @@ class _$LocalePolicyOpenRightsCaseDtoSerializer
     LocalePolicyOpenRightsCaseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -166,18 +161,16 @@ class _$LocalePolicyOpenRightsCaseDtoSerializer
         case r'right_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LocalePolicyOpenRightsCaseDtoRightKindEnum,
-            ),
+            specifiedType:
+                const FullType(LocalePolicyOpenRightsCaseDtoRightKindEnum),
           ) as LocalePolicyOpenRightsCaseDtoRightKindEnum;
           result.rightKind = valueDes;
           break;
         case r'requester_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LocalePolicyOpenRightsCaseDtoRequesterKindEnum,
-            ),
+            specifiedType:
+                const FullType(LocalePolicyOpenRightsCaseDtoRequesterKindEnum),
           ) as LocalePolicyOpenRightsCaseDtoRequesterKindEnum;
           result.requesterKind = valueDes;
           break;
@@ -191,9 +184,8 @@ class _$LocalePolicyOpenRightsCaseDtoSerializer
         case r'channel':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LocalePolicyOpenRightsCaseDtoChannelEnum,
-            ),
+            specifiedType:
+                const FullType(LocalePolicyOpenRightsCaseDtoChannelEnum),
           ) as LocalePolicyOpenRightsCaseDtoChannelEnum;
           result.channel = valueDes;
           break;
@@ -248,7 +240,7 @@ class LocalePolicyOpenRightsCaseDtoRightKindEnum extends EnumClass {
       _$localePolicyOpenRightsCaseDtoRightKindEnum_erasure;
 
   static Serializer<LocalePolicyOpenRightsCaseDtoRightKindEnum>
-  get serializer => _$localePolicyOpenRightsCaseDtoRightKindEnumSerializer;
+      get serializer => _$localePolicyOpenRightsCaseDtoRightKindEnumSerializer;
 
   const LocalePolicyOpenRightsCaseDtoRightKindEnum._(String name) : super(name);
 
@@ -270,14 +262,15 @@ class LocalePolicyOpenRightsCaseDtoRequesterKindEnum extends EnumClass {
       _$localePolicyOpenRightsCaseDtoRequesterKindEnum_agent;
   @BuiltValueEnumConst(wireName: r'school_privacy_contact')
   static const LocalePolicyOpenRightsCaseDtoRequesterKindEnum
-  schoolPrivacyContact =
+      schoolPrivacyContact =
       _$localePolicyOpenRightsCaseDtoRequesterKindEnum_schoolPrivacyContact;
 
   static Serializer<LocalePolicyOpenRightsCaseDtoRequesterKindEnum>
-  get serializer => _$localePolicyOpenRightsCaseDtoRequesterKindEnumSerializer;
+      get serializer =>
+          _$localePolicyOpenRightsCaseDtoRequesterKindEnumSerializer;
 
   const LocalePolicyOpenRightsCaseDtoRequesterKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LocalePolicyOpenRightsCaseDtoRequesterKindEnum> get values =>
       _$localePolicyOpenRightsCaseDtoRequesterKindEnumValues;

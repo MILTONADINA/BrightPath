@@ -4,18 +4,14 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { isUniqueViolation } from '../attendance/attendance-intent.helper';
-import {
-  TertiaryJoinWaitlistDto,
-  TertiaryReleasePlaceDto,
-} from './dto/tertiary-waitlist.dto';
+import { TertiaryReleasePlaceDto } from './dto/tertiary-waitlist.dto';
 import {
   nextWaitlistPosition,
   waitlistOfferCount,
 } from './tertiary-admission-rules.helper';
-import { addMinutes, loadCase } from './tertiary-case.helper';
+import { addMinutes } from './tertiary-case.helper';
 import {
   auditTertiary,
-  createIdempotent,
   intentConflict,
   intentMatches,
   stateConflict,
@@ -84,10 +80,11 @@ export class TertiaryWaitlistReleaseService {
       actor,
       dto.organization_id,
     );
-    const byIntent = await this.prisma.tertiary_admission_waitlist_offers.findFirst({
-      where: { ...scopeWhere(ctx), intent_id: dto.intent_id },
-      select: OFFER_SELECT,
-    });
+    const byIntent =
+      await this.prisma.tertiary_admission_waitlist_offers.findFirst({
+        where: { ...scopeWhere(ctx), intent_id: dto.intent_id },
+        select: OFFER_SELECT,
+      });
     if (byIntent) {
       if (!intentMatches(byIntent, { release_ref: dto.release_ref }))
         throw intentConflict();
@@ -111,12 +108,17 @@ export class TertiaryWaitlistReleaseService {
     if (current)
       return { issued: false, replayed: false, offer: offerView(current) };
 
-    const waiting = await this.prisma.tertiary_admission_waitlist_positions.findMany({
-      where: { offering_id: offeringId, ...scopeWhere(ctx), state: 'WAITING' },
-      select: POSITION_SELECT,
-      orderBy: { priority_rank: 'asc' },
-      take: 100,
-    });
+    const waiting =
+      await this.prisma.tertiary_admission_waitlist_positions.findMany({
+        where: {
+          offering_id: offeringId,
+          ...scopeWhere(ctx),
+          state: 'WAITING',
+        },
+        select: POSITION_SELECT,
+        orderBy: { priority_rank: 'asc' },
+        take: 100,
+      });
     const next = nextWaitlistPosition(waiting, policy.priority_rule);
     if (
       !next ||
@@ -151,10 +153,11 @@ export class TertiaryWaitlistReleaseService {
           },
           select: OFFER_SELECT,
         });
-        const claimed = await tx.tertiary_admission_waitlist_positions.updateMany({
-          where: { id: next.id, ...scopeWhere(ctx), state: 'WAITING' },
-          data: { state: 'OFFERED' },
-        });
+        const claimed =
+          await tx.tertiary_admission_waitlist_positions.updateMany({
+            where: { id: next.id, ...scopeWhere(ctx), state: 'WAITING' },
+            data: { state: 'OFFERED' },
+          });
         if (claimed.count !== 1)
           throw stateConflict('The waiting applicant changed; retry');
         await auditTertiary(

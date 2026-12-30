@@ -17,9 +17,11 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
 import HighlightOffIcon from '@mui/icons-material/HighlightOff';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import {
+  isBootstrapOwnerState,
   isProvisioningState,
+  type BootstrapOwnerState,
   type ProvisionResultView,
   type ProvisioningState,
 } from '@/lib/api/platform-tenant-lifecycle';
@@ -46,6 +48,12 @@ const STATE_MESSAGE: Record<ProvisioningState, string> = {
   FAILED: COPY.provisioning.failed,
 };
 
+const OWNER_MESSAGE: Record<BootstrapOwnerState, string> = {
+  INVITED_NOT_ACCEPTED: COPY.provisioning.ownerInvited,
+  ACCEPTED: COPY.provisioning.ownerAccepted,
+  INVITATION_UNUSABLE: COPY.provisioning.ownerUnusable,
+};
+
 export interface ProvisioningStatusCardProps {
   intentId: string;
   result: ProvisionResultView;
@@ -54,6 +62,8 @@ export interface ProvisioningStatusCardProps {
   onRetry: () => void;
   onRefresh: () => void;
   onStartNew: () => void;
+  /** Where the confirmed tenant leads; supplied by the route page. */
+  committedLinks?: (tenantId: string, schoolIds: string[]) => ReactNode;
 }
 
 export function ProvisioningStatusCard({
@@ -64,11 +74,14 @@ export function ProvisioningStatusCard({
   onRetry,
   onRefresh,
   onStartNew,
+  committedLinks,
 }: ProvisioningStatusCardProps) {
   const T = COPY.provisioning;
   // An unknown state is shown as pending: the screen never claims success it was not told.
   const state: ProvisioningState = isProvisioningState(result.state) ? result.state : 'PENDING';
   const retryable = state === 'PENDING' || state === 'FAILED';
+  // Owner state is shown only as the server reports it; an unknown value is not shown.
+  const owner = state === 'COMMITTED' && isBootstrapOwnerState(result.owner_state) ? result.owner_state : null;
 
   return (
     <Paper variant="outlined" component="section" aria-label={T.title} sx={{ p: 2, display: 'grid', gap: 2 }}>
@@ -97,7 +110,20 @@ export function ProvisioningStatusCard({
         <Typography variant="body2">{STATE_MESSAGE[state]}</Typography>
         {result.recovery_hint && <Typography variant="body2">{result.recovery_hint}</Typography>}
         {result.tenant_id && <Typography variant="body2">{T.tenantLine(result.tenant_id)}</Typography>}
+        {result.organization_ids.map((schoolId) => (
+          <Typography key={schoolId} variant="body2">{T.schoolLine(schoolId)}</Typography>
+        ))}
       </Alert>
+      {state === 'COMMITTED' && result.tenant_id && committedLinks?.(result.tenant_id, result.organization_ids)}
+
+      {owner && (
+        <Alert severity={owner === 'ACCEPTED' ? 'success' : 'warning'} role="status" data-owner-state={owner}>
+          <Typography variant="body2">{OWNER_MESSAGE[owner]}</Typography>
+          {owner === 'INVITED_NOT_ACCEPTED' && result.owner_invitation_expires_at && (
+            <Typography variant="body2">{T.ownerExpiresLine(result.owner_invitation_expires_at)}</Typography>
+          )}
+        </Alert>
+      )}
 
       {retryable && !canRetry && <Typography variant="body2">{T.retryNeedsDetails}</Typography>}
 

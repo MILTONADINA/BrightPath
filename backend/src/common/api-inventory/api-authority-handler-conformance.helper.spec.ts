@@ -1,11 +1,16 @@
 import { apiAuthorityOperationKey } from './api-authority-inventory.builder';
 import { detectApiAuthorityHandlerContractViolations as detect } from './api-authority-handler-conformance.helper';
 
-function doc(schema: Record<string, unknown>, schemas: Record<string, unknown> = {}) {
+function doc(
+  schema: Record<string, unknown>,
+  schemas: Record<string, unknown> = {},
+) {
   return {
     paths: {
       '/x': {
-        get: { responses: { '200': { content: { 'application/json': { schema } } } } },
+        get: {
+          responses: { '200': { content: { 'application/json': { schema } } } },
+        },
       },
     },
     components: { schemas },
@@ -14,13 +19,17 @@ function doc(schema: Record<string, unknown>, schemas: Record<string, unknown> =
 
 const KEY = apiAuthorityOperationKey('GET', '/x');
 const check = (schema: Record<string, unknown>, body: unknown, schemas = {}) =>
-  detect(doc(schema, schemas), [{ method: 'GET', path: '/x', status: 200, body }]);
+  detect(doc(schema, schemas), [
+    { method: 'GET', path: '/x', status: 200, body },
+  ]);
 
 describe('detectApiAuthorityHandlerContractViolations', () => {
   it('accepts a conforming body and flags an undeclared status', () => {
     expect(check({ type: 'string' }, 'ok')).toEqual([]);
     expect(
-      detect(doc({ type: 'string' }), [{ method: 'GET', path: '/x', status: 500, body: 'x' }]),
+      detect(doc({ type: 'string' }), [
+        { method: 'GET', path: '/x', status: 500, body: 'x' },
+      ]),
     ).toEqual([KEY]);
   });
 
@@ -37,7 +46,9 @@ describe('detectApiAuthorityHandlerContractViolations', () => {
   });
 
   it('checks every allOf part, enums and number/integer types', () => {
-    expect(check({ allOf: [{ type: 'number' }, { enum: [1, 2] }] }, 3)).toEqual([KEY]);
+    expect(check({ allOf: [{ type: 'number' }, { enum: [1, 2] }] }, 3)).toEqual(
+      [KEY],
+    );
     expect(check({ type: 'number' }, 1.5)).toEqual([]);
     expect(check({ type: 'integer' }, 1.5)).toEqual([KEY]);
     expect(check({ type: 'number' }, '1')).toEqual([KEY]);
@@ -53,7 +64,11 @@ describe('detectApiAuthorityHandlerContractViolations', () => {
 
   it('resolves $ref and checks required and typed object properties', () => {
     const schemas = {
-      Item: { type: 'object', required: ['id'], properties: { id: { type: 'string' }, n: { type: 'integer' } } },
+      Item: {
+        type: 'object',
+        required: ['id'],
+        properties: { id: { type: 'string' }, n: { type: 'integer' } },
+      },
     };
     const ref = { $ref: '#/components/schemas/Item' };
     expect(check(ref, { id: 'a', n: 1 }, schemas)).toEqual([]);
@@ -61,7 +76,9 @@ describe('detectApiAuthorityHandlerContractViolations', () => {
     expect(check(ref, { id: 'a', n: 'x' }, schemas)).toEqual([KEY]);
     expect(check(ref, [], schemas)).toEqual([KEY]);
     // An unknown $ref resolves to an empty (permissive) schema.
-    expect(check({ $ref: '#/components/schemas/Missing' }, 42, schemas)).toEqual([]);
+    expect(
+      check({ $ref: '#/components/schemas/Missing' }, 42, schemas),
+    ).toEqual([]);
   });
 
   it('stops descending past the depth bound', () => {
@@ -71,7 +88,11 @@ describe('detectApiAuthorityHandlerContractViolations', () => {
   });
 
   it('skips the body check when the response declares no JSON schema', () => {
-    const d = { paths: { '/x': { get: { responses: { '204': {} } } } } } as Parameters<typeof detect>[0];
-    expect(detect(d, [{ method: 'GET', path: '/x', status: 204, body: undefined }])).toEqual([]);
+    const d = {
+      paths: { '/x': { get: { responses: { '204': {} } } } },
+    } as Parameters<typeof detect>[0];
+    expect(
+      detect(d, [{ method: 'GET', path: '/x', status: 204, body: undefined }]),
+    ).toEqual([]);
   });
 });

@@ -1,106 +1,107 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => false, isLoading: false }),
-}));
-
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
-}));
-
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
+const net = vi.hoisted(() => ({ isOnline: true, reportActionError: vi.fn() }));
 
 vi.mock('@/hooks/useOffline', () => ({
-  useNetworkStatus: () => ({ isOnline: true }),
+  useNetworkStatus: () => ({ isOnline: net.isOnline }),
+}));
+
+vi.mock('@/components/shared/guardAction', () => ({
+  reportActionError: net.reportActionError,
 }));
 
 import { PullToRefresh } from '@/components/mobile/PullToRefresh';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) =>
-  render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+function renderPull(props: { threshold?: number; children?: ReactNode; onRefresh?: () => Promise<void> } = {}) {
+  const onRefresh = props.onRefresh ?? vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+  render(
+    <PullToRefresh onRefresh={onRefresh} threshold={props.threshold}>
+      {props.children ?? <div data-testid="child">child content</div>}
+    </PullToRefresh>,
+  );
+  return { onRefresh, surface: screen.getByTestId('child').parentElement!.parentElement! };
+}
+
+function pull(surface: HTMLElement, distance: number) {
+  fireEvent.touchStart(surface, { touches: [{ clientY: 100 }] });
+  fireEvent.touchMove(surface, { touches: [{ clientY: 100 + distance }] });
+}
 
 describe('PullToRefresh', () => {
-  it('renders without crashing', () => {
-    const onRefresh = vi.fn().mockResolvedValue(undefined);
-    const { container } = wrap(<PullToRefresh onRefresh={onRefresh}><div>content</div></PullToRefresh>);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    net.isOnline = true;
+    net.reportActionError.mockReset();
+    window.scrollY = 0;
   });
 
-  it('renders children', () => {
-    const onRefresh = vi.fn().mockResolvedValue(undefined);
-    wrap(<PullToRefresh onRefresh={onRefresh}><div data-testid="child">child content</div></PullToRefresh>);
-    expect(screen.getByTestId('child')).toBeTruthy();
+  it('renders multiple children and the idle pull instruction', () => {
+    renderPull({
+      children: (
+        <>
+          <div data-testid="child">first</div>
+          <p>Hello World</p>
+        </>
+      ),
+    });
+    expect(screen.getByTestId('child')).toHaveTextContent('first');
+    expect(screen.getByText('Hello World')).toBeInTheDocument();
+    expect(screen.getByText('Pull to refresh')).toBeInTheDocument();
+    expect(screen.queryByText('Release to refresh')).toBeNull();
   });
 
-  it('renders child text', () => {
-    const onRefresh = vi.fn().mockResolvedValue(undefined);
-    wrap(<PullToRefresh onRefresh={onRefresh}><p>Hello World</p></PullToRefresh>);
-    expect(screen.getByText('Hello World')).toBeTruthy();
+  it('refreshes exactly once when pulled past the default threshold (80px) and released', async () => {
+    const { onRefresh, surface } = renderPull();
+    pull(surface, 90);
+    expect(screen.getByText('Release to refresh')).toBeInTheDocument();
+    fireEvent.touchEnd(surface);
+    await waitFor(() => expect(onRefresh).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByText('Pull to refresh')).toBeInTheDocument());
   });
 
-  it('renders pull to refresh instruction text initially', () => {
-    const onRefresh = vi.fn().mockResolvedValue(undefined);
-    wrap(<PullToRefresh onRefresh={onRefresh}><div>content</div></PullToRefresh>);
-    // Pull to refresh text is in DOM but opacity 0 at start
-    expect(screen.getByText('Pull to refresh')).toBeTruthy();
+  it('does not refresh when released short of the threshold', () => {
+    const { onRefresh, surface } = renderPull();
+    pull(surface, 50);
+    expect(screen.getByText('Pull to refresh')).toBeInTheDocument();
+    fireEvent.touchEnd(surface);
+    expect(onRefresh).not.toHaveBeenCalled();
   });
 
-  it('accepts custom threshold prop', () => {
-    const onRefresh = vi.fn().mockResolvedValue(undefined);
-    const { container } = wrap(
-      <PullToRefresh onRefresh={onRefresh} threshold={120}><div>content</div></PullToRefresh>
-    );
-    expect(container).toBeTruthy();
+  it('accepts custom threshold prop: 90px does not trigger a 120px threshold, 130px does', async () => {
+    const { onRefresh, surface } = renderPull({ threshold: 120 });
+    pull(surface, 90);
+    fireEvent.touchEnd(surface);
+    expect(onRefresh).not.toHaveBeenCalled();
+    pull(surface, 130);
+    fireEvent.touchEnd(surface);
+    await waitFor(() => expect(onRefresh).toHaveBeenCalledTimes(1));
   });
 
-  it('container has position relative style context', () => {
-    const onRefresh = vi.fn().mockResolvedValue(undefined);
-    const { container } = wrap(<PullToRefresh onRefresh={onRefresh}><div>content</div></PullToRefresh>);
-    expect(container.firstChild).toBeTruthy();
+  it('does not start a pull when the page is scrolled down', () => {
+    window.scrollY = 200;
+    const { onRefresh, surface } = renderPull();
+    pull(surface, 150);
+    fireEvent.touchEnd(surface);
+    expect(onRefresh).not.toHaveBeenCalled();
+    expect(screen.getByText('Pull to refresh')).toBeInTheDocument();
   });
 
-  it('renders multiple children', () => {
-    const onRefresh = vi.fn().mockResolvedValue(undefined);
-    wrap(
-      <PullToRefresh onRefresh={onRefresh}>
-        <div data-testid="child1">first</div>
-        <div data-testid="child2">second</div>
-      </PullToRefresh>
-    );
-    expect(screen.getByTestId('child1')).toBeTruthy();
-    expect(screen.getByTestId('child2')).toBeTruthy();
+  it('renders offline text when not online and never calls onRefresh', () => {
+    net.isOnline = false;
+    const { onRefresh, surface } = renderPull();
+    expect(screen.getByText('Offline')).toBeInTheDocument();
+    expect(screen.queryByText('Pull to refresh')).toBeNull();
+    pull(surface, 150);
+    fireEvent.touchEnd(surface);
+    expect(onRefresh).not.toHaveBeenCalled();
   });
 
-  it('onRefresh prop is a function', () => {
-    const onRefresh = vi.fn().mockResolvedValue(undefined);
-    wrap(<PullToRefresh onRefresh={onRefresh}><div>content</div></PullToRefresh>);
-    expect(typeof onRefresh).toBe('function');
-  });
-
-  it('renders offline text when not online', () => {
-    vi.resetModules();
-  });
-
-  it('does not crash with null children edge case by using a fragment', () => {
-    const onRefresh = vi.fn().mockResolvedValue(undefined);
-    const { container } = wrap(<PullToRefresh onRefresh={onRefresh}><React.Fragment /></PullToRefresh>);
-    expect(container).toBeTruthy();
-  });
-
-  it('pull to refresh text exists in DOM', () => {
-    const onRefresh = vi.fn().mockResolvedValue(undefined);
-    wrap(<PullToRefresh onRefresh={onRefresh}><div>x</div></PullToRefresh>);
-    const el = screen.getByText('Pull to refresh');
-    expect(el).toBeTruthy();
+  it('reports a failed refresh through the shared action-error reporter', async () => {
+    const failure = new Error('refresh failed upstream');
+    const { surface } = renderPull({ onRefresh: vi.fn<() => Promise<void>>().mockRejectedValue(failure) });
+    pull(surface, 100);
+    fireEvent.touchEnd(surface);
+    await waitFor(() => expect(net.reportActionError).toHaveBeenCalledWith(failure, 'Refresh failed'));
   });
 });

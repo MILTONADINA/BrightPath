@@ -17,16 +17,34 @@ import type { ExecutionContext } from '@nestjs/common';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import { createProviderOperationFakePrisma } from '../common/fixtures/provider-operation-fake-prisma';
 import { LegacyPromptAdmissionGuard } from './legacy-prompt-admission.guard';
 import { ProviderMoneyMessagesIdentityService } from './provider-money-messages-identity.service';
 import { ProviderMoneyMessagesIdentityController } from './provider-money-messages-identity.controller';
+import type { PromptDispatchAdmission } from './prompt-dispatch-admission.helper';
+
+const PROMPT_ADMISSION: PromptDispatchAdmission = Object.freeze({
+  tenantId: 'tenant-1',
+  invoiceId: 'inv-1',
+  decisionId: 'prompt-decision',
+  context: Object.freeze({
+    organizationId: 'school-1',
+    accountRef: '174379',
+    environment: 'SANDBOX',
+    country: 'KE',
+    currency: 'KES',
+  }),
+});
 
 const req = {
   user: { sub: 'u-1' },
   userRoles: ['parent', 'teacher'],
   authorizedRoles: ['parent'],
+  promptDispatchAdmission: PROMPT_ADMISSION,
 } as unknown as Request;
 
 describe('FinanceGatewayPaymentsController', () => {
@@ -112,6 +130,8 @@ describe('FinanceGatewayPaymentsController', () => {
       dto,
       expect.any(Number),
       ['parent'],
+      undefined,
+      PROMPT_ADMISSION,
     );
   });
 
@@ -126,11 +146,23 @@ describe('FinanceGatewayPaymentsController', () => {
   it('mtn + airtel delegate with the gateway key', async () => {
     const dto = { phone: '256772', amount: 100, reference: 'r' };
     await controller.mtn(req, dto);
-    expect(momo.initiate).toHaveBeenCalledWith('u-1', 'mtn', dto, ['parent']);
+    expect(momo.initiate).toHaveBeenCalledWith(
+      'u-1',
+      'mtn',
+      dto,
+      ['parent'],
+      undefined,
+      PROMPT_ADMISSION,
+    );
     await controller.airtel(req, dto);
-    expect(momo.initiate).toHaveBeenCalledWith('u-1', 'airtel', dto, [
-      'parent',
-    ]);
+    expect(momo.initiate).toHaveBeenCalledWith(
+      'u-1',
+      'airtel',
+      dto,
+      ['parent'],
+      undefined,
+      PROMPT_ADMISSION,
+    );
   });
 
   it('bankTransferRecord delegates with the caller sub + a numeric stamp', async () => {
@@ -180,6 +212,8 @@ describe('FinanceGatewayPaymentsController', () => {
       mpesaDto,
       expect.any(Number),
       ['parent'],
+      undefined,
+      PROMPT_ADMISSION,
     );
     expect(pay.mpesaStatus).toHaveBeenCalledWith('u-1', 'checkout-1', [
       'parent',
@@ -189,12 +223,24 @@ describe('FinanceGatewayPaymentsController', () => {
       stripeDto,
       ['parent'],
     );
-    expect(momo.initiate).toHaveBeenNthCalledWith(1, 'u-1', 'mtn', momoDto, [
-      'parent',
-    ]);
-    expect(momo.initiate).toHaveBeenNthCalledWith(2, 'u-1', 'airtel', momoDto, [
-      'parent',
-    ]);
+    expect(momo.initiate).toHaveBeenNthCalledWith(
+      1,
+      'u-1',
+      'mtn',
+      momoDto,
+      ['parent'],
+      undefined,
+      PROMPT_ADMISSION,
+    );
+    expect(momo.initiate).toHaveBeenNthCalledWith(
+      2,
+      'u-1',
+      'airtel',
+      momoDto,
+      ['parent'],
+      undefined,
+      PROMPT_ADMISSION,
+    );
     expect(bankTransfer.recordBankTransfer).toHaveBeenCalledWith(
       'u-1',
       bankDto,
@@ -291,7 +337,12 @@ describe('FinanceGatewayPaymentsController', () => {
   const f75Payer = 'e8e8e8e8-e8e8-4e8e-8e8e-e8e8e8e8e8e8';
   const f75Actor = 'f8f8f8f8-f8f8-4f8f-8f8f-f8f8f8f8f8f8';
 
-  const f75Decision = (operation: string, provider: string, accountRef: string, country = 'KE') => ({
+  const f75Decision = (
+    operation: string,
+    provider: string,
+    accountRef: string,
+    country = 'KE',
+  ) => ({
     id: `dec-${operation}-${provider}`,
     tenant_id: f75T,
     organization_id: f75S,
@@ -322,14 +373,22 @@ describe('FinanceGatewayPaymentsController', () => {
       provider: 'mtn',
       config: { account_ref: 'mtn-1', country: 'KE' },
       accountRef: 'mtn-1',
-      body: { invoiceId: f75Invoice, phoneNumber: '254712345678', amount: '100.00' },
+      body: {
+        invoiceId: f75Invoice,
+        phoneNumber: '254712345678',
+        amount: '100.00',
+      },
     },
     {
       handler: 'airtel' as const,
       provider: 'airtel',
       config: { account_ref: 'airtel-1', country: 'KE' },
       accountRef: 'airtel-1',
-      body: { invoiceId: f75Invoice, phoneNumber: '254712345678', amount: '100.00' },
+      body: {
+        invoiceId: f75Invoice,
+        phoneNumber: '254712345678',
+        amount: '100.00',
+      },
     },
   ];
 
@@ -341,10 +400,16 @@ describe('FinanceGatewayPaymentsController', () => {
     ];
     const prisma = {
       invoices: {
-        findFirst: jest.fn().mockResolvedValue({ organization_id: f75S, currency: 'KES' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ organization_id: f75S, currency: 'KES' }),
       },
-      payment_gateway_settings: { findFirst: jest.fn().mockResolvedValue({ test_mode: true }) },
-      tenants: { findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }) },
+      payment_gateway_settings: {
+        findFirst: jest.fn().mockResolvedValue({ test_mode: true }),
+      },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }),
+      },
       provider_operation_decisions: {
         findMany: jest.fn(({ where }: { where: Record<string, unknown> }) =>
           Promise.resolve(
@@ -360,9 +425,17 @@ describe('FinanceGatewayPaymentsController', () => {
       },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
-    const gateways = { getForTenant: jest.fn().mockResolvedValue(route.config) };
-    const guard = new LegacyPromptAdmissionGuard(new Reflector(), prisma as never, gateways as never);
-    const pay = { initiateMpesa: jest.fn().mockResolvedValue({ status: 'pending' }) };
+    const gateways = {
+      getForTenant: jest.fn().mockResolvedValue(route.config),
+    };
+    const guard = new LegacyPromptAdmissionGuard(
+      new Reflector(),
+      prisma as never,
+      gateways as never,
+    );
+    const pay = {
+      initiateMpesa: jest.fn().mockResolvedValue({ status: 'pending' }),
+    };
     const momo = { initiate: jest.fn().mockResolvedValue({ success: true }) };
     const controller = new FinanceGatewayPaymentsController(
       pay as unknown as FinanceGatewayPaymentsService,
@@ -378,7 +451,8 @@ describe('FinanceGatewayPaymentsController', () => {
       body: route.body,
     };
     const context = {
-      getHandler: () => FinanceGatewayPaymentsController.prototype[route.handler],
+      getHandler: () =>
+        FinanceGatewayPaymentsController.prototype[route.handler],
       getClass: () => FinanceGatewayPaymentsController,
       switchToHttp: () => ({ getRequest: () => request }),
     } as unknown as ExecutionContext;
@@ -426,7 +500,9 @@ describe('FinanceGatewayPaymentsController', () => {
     const operations = new ProviderMoneyMessagesIdentityController(
       new ProviderMoneyMessagesIdentityService(
         db as unknown as PrismaService,
-        { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService,
+        {
+          encrypt: (v: string) => `ciphertext:${v.length}`,
+        } as unknown as EncryptionService,
         fixture,
         { 'finance.prompt.send': ['finance'] },
         approvingFixtureEntitlements(),
@@ -451,7 +527,10 @@ describe('FinanceGatewayPaymentsController', () => {
         payer_id: f75Payer,
         obligation_ref: 'inv-0001',
       }),
-    ).rejects.toMatchObject({ code: 'PROVIDER.OPERATION.NOT_ADMITTED', status: 403 });
+    ).rejects.toMatchObject({
+      code: 'PROVIDER.OPERATION.NOT_ADMITTED',
+      status: 403,
+    });
     expect(fixture.calls).toHaveLength(0);
     expect(db.operation_intents.rows).toHaveLength(0);
     expect(db.operation_effects.rows).toHaveLength(0);

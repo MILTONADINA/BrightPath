@@ -21,10 +21,8 @@ part 'platform_tenants_controller_get_subscription_plans200_response.g.dart';
 @BuiltValue()
 abstract class PlatformTenantsControllerGetSubscriptionPlans200Response
     implements
-        Built<
-          PlatformTenantsControllerGetSubscriptionPlans200Response,
-          PlatformTenantsControllerGetSubscriptionPlans200ResponseBuilder
-        > {
+        Built<PlatformTenantsControllerGetSubscriptionPlans200Response,
+            PlatformTenantsControllerGetSubscriptionPlans200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,32 +37,30 @@ abstract class PlatformTenantsControllerGetSubscriptionPlans200Response
 
   PlatformTenantsControllerGetSubscriptionPlans200Response._();
 
-  factory PlatformTenantsControllerGetSubscriptionPlans200Response([
-    void updates(
-      PlatformTenantsControllerGetSubscriptionPlans200ResponseBuilder b,
-    ),
-  ]) = _$PlatformTenantsControllerGetSubscriptionPlans200Response;
+  factory PlatformTenantsControllerGetSubscriptionPlans200Response(
+      [void updates(
+          PlatformTenantsControllerGetSubscriptionPlans200ResponseBuilder
+              b)]) = _$PlatformTenantsControllerGetSubscriptionPlans200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformTenantsControllerGetSubscriptionPlans200ResponseBuilder b,
-  ) => b;
+          PlatformTenantsControllerGetSubscriptionPlans200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformTenantsControllerGetSubscriptionPlans200Response>
-  get serializer =>
-      _$PlatformTenantsControllerGetSubscriptionPlans200ResponseSerializer();
+      get serializer =>
+          _$PlatformTenantsControllerGetSubscriptionPlans200ResponseSerializer();
 }
 
 class _$PlatformTenantsControllerGetSubscriptionPlans200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PlatformTenantsControllerGetSubscriptionPlans200Response
-        > {
+            PlatformTenantsControllerGetSubscriptionPlans200Response> {
   @override
   final Iterable<Type> types = const [
     PlatformTenantsControllerGetSubscriptionPlans200Response,
-    _$PlatformTenantsControllerGetSubscriptionPlans200Response,
+    _$PlatformTenantsControllerGetSubscriptionPlans200Response
   ];
 
   @override
@@ -84,9 +80,8 @@ class _$PlatformTenantsControllerGetSubscriptionPlans200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlatformSubscriptionPlanCatalogResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PlatformSubscriptionPlanCatalogResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -110,11 +105,9 @@ class _$PlatformTenantsControllerGetSubscriptionPlans200ResponseSerializer
     PlatformTenantsControllerGetSubscriptionPlans200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +116,7 @@ class _$PlatformTenantsControllerGetSubscriptionPlans200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required PlatformTenantsControllerGetSubscriptionPlans200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -140,9 +133,8 @@ class _$PlatformTenantsControllerGetSubscriptionPlans200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformSubscriptionPlanCatalogResponseDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(PlatformSubscriptionPlanCatalogResponseDto)]),
           ) as BuiltList<PlatformSubscriptionPlanCatalogResponseDto>;
           result.data.replace(valueDes);
           break;

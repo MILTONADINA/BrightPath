@@ -111,9 +111,8 @@ class _$RecordDecisionDtoSerializer
       yield r'score_evidence';
       yield serializers.serialize(
         object.scoreEvidence,
-        specifiedType: const FullType.nullable(
-          AdmissionsDecisionScoreEvidenceDto,
-        ),
+        specifiedType:
+            const FullType.nullable(AdmissionsDecisionScoreEvidenceDto),
       );
     }
   }
@@ -124,11 +123,9 @@ class _$RecordDecisionDtoSerializer
     RecordDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -188,9 +185,8 @@ class _$RecordDecisionDtoSerializer
         case r'score_evidence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AdmissionsDecisionScoreEvidenceDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AdmissionsDecisionScoreEvidenceDto),
           ) as AdmissionsDecisionScoreEvidenceDto?;
           if (valueDes == null) continue;
           result.scoreEvidence.replace(valueDes);

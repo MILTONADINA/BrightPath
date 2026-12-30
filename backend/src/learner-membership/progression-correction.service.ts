@@ -40,12 +40,18 @@ export class ProgressionCorrectionService {
       .resolve(
         tenantId,
         actorId,
-        dto.kind === 'appeal_outcome' ? 'progression.appeal.review' : 'progression.correct',
+        dto.kind === 'appeal_outcome'
+          ? 'progression.appeal.review'
+          : 'progression.correct',
       )
       .catch((error: unknown) => {
         throw provenNoEffect(error);
       });
-    const digest = correctionRequestDigest(scope.organizationId, decisionId, dto);
+    const digest = correctionRequestDigest(
+      scope.organizationId,
+      decisionId,
+      dto,
+    );
     return runMembershipEffect(
       this.prisma,
       'progression-decision-correct',
@@ -84,7 +90,10 @@ export class ProgressionCorrectionService {
       select: { id: true, learner_id: true, decided_by: true },
     });
     if (!decision) throw membershipResourceNotFound();
-    if (dto.kind === 'appeal_outcome' && decision.decided_by === scope.actorId) {
+    if (
+      dto.kind === 'appeal_outcome' &&
+      decision.decided_by === scope.actorId
+    ) {
       throw appealSameReviewer();
     }
     if (dto.replacement_decision_id) {

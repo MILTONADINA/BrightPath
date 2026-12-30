@@ -2,6 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { refuseOnHistoryGuard } from '../common/history-guard-refusal.helper';
 import {
   resolveActorCapabilityOrganizationScope,
   type ActorOrganizationScope,
@@ -12,6 +13,7 @@ import {
   RECEIPT_SELECT,
   RECONCILABLE_STATES,
   readReceiptInTx,
+  receiptChanged,
   receiptNotFound,
   receiptSchoolWhere,
 } from './provider-callback-reconciliation.helper';
@@ -99,30 +101,35 @@ export class ProviderCallbackReconciliationService {
           'Receipt changed or is no longer reconcilable; reload and retry',
         );
       }
-      const updated = await tx.provider_callback_receipts.updateMany({
-        where: {
-          id,
-          tenant_id: tenantId,
-          version: dto.base_version,
-          ...receiptSchoolWhere(scope),
-        },
-        data: { state: dto.outcome, version: { increment: 1 } },
-      });
-      if (updated.count !== 1) {
-        throw new DomainException(
-          ErrorCode.PROVIDER_CALLBACK_RECEIPT_STALE,
-          'Receipt changed; reload and retry',
-        );
-      }
-      await tx.provider_callback_reconciliations.updateMany({
-        where: {
-          receipt_id: id,
-          tenant_id: tenantId,
-          outcome: null,
-          ...receiptSchoolWhere(scope),
-        },
-        data: { outcome: dto.outcome, actor_id: actorId },
-      });
+      // Both writes are guarded history (gate [73]): a refusal by the database
+      // guard is the declared stale-receipt error, never an unmapped 500.
+      const updated = await refuseOnHistoryGuard(
+        tx.provider_callback_receipts.updateMany({
+          where: {
+            id,
+            tenant_id: tenantId,
+            version: dto.base_version,
+            ...receiptSchoolWhere(scope),
+          },
+          data: { state: dto.outcome, version: { increment: 1 } },
+        }),
+        'provider_callback_receipts',
+        receiptChanged,
+      );
+      if (updated.count !== 1) throw receiptChanged();
+      await refuseOnHistoryGuard(
+        tx.provider_callback_reconciliations.updateMany({
+          where: {
+            receipt_id: id,
+            tenant_id: tenantId,
+            outcome: null,
+            ...receiptSchoolWhere(scope),
+          },
+          data: { outcome: dto.outcome, actor_id: actorId },
+        }),
+        'provider_callback_reconciliations',
+        receiptChanged,
+      );
       await tx.provider_callback_reconciliations.create({
         data: {
           tenant_id: tenantId,

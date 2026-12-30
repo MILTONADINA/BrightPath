@@ -10,6 +10,12 @@ import { FinanceLedgerAdjustmentListQueryDto } from './ledger/dto/ledger-credit.
 import { FinanceLedgerAllocationListQueryDto } from './ledger/dto/ledger-allocation.dto';
 import { listBatchItems } from './obligations/finance-obligation-read.helper';
 import { FinanceObligationItemListQueryDto } from './obligations/finance-obligation-batch.dto';
+import {
+  encodeListCursor,
+  type ListCursorBinding,
+} from '../common/bound-list-cursor.helper';
+import { ErrorCode } from '../common/errors/error-codes';
+import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
 
 jest.mock('./ledger/ledger-headroom.helper', () => {
   const actual = jest.requireActual('./ledger/ledger-headroom.helper');
@@ -175,6 +181,20 @@ const itemRow = (
 });
 
 const scope = { tenantWide: false, organizationIds: ['s1'] };
+// Server-held root for the LIST_CURSOR purpose key in this process only.
+process.env.ENCRYPTION_KEY = 'g42-list-cursor-test-root-0123456789abcdef';
+beforeEach(() => resetPurposeKeysForTest());
+/** The binding listFeeItems builds for tenant t1, school s1, no filters. */
+const feeBinding = (
+  over: Partial<ListCursorBinding> = {},
+): ListCursorBinding => ({
+  endpoint: 'GET /finance/fee-items',
+  keyKind: 'id',
+  filter: {},
+  tenantId: 't1',
+  schoolIds: ['s1'],
+  ...over,
+});
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
@@ -279,7 +299,7 @@ describe('G4.2 V1 finance lists: tied traversal over more than two pages', () =>
         .reverse()
         .map((s) => itemRow(s)),
     );
-    const { ids, pages } = await walk<number>((cursor) =>
+    const { ids, pages } = await walk<string>((cursor) =>
       listBatchItems(
         { finance_obligation_batch_items: t } as never,
         't1',
@@ -365,12 +385,13 @@ describe('G4.2 V1 finance lists: tenant and school scope on every page', () => {
     );
     expect(feeWalk.ids).toEqual(range(1, 4).map(uuid));
     expect(adjWalk.ids).toEqual(range(1, 4).map(uuid));
-    // A cursor taken from a foreign tenant's row only seeks; scope is re-derived.
+    // A validly signed cursor naming a key outside the scope only seeks;
+    // scope is re-derived from the request on every page.
     const foreign = await listFeeItems(
       { finance_fee_items: fee } as never,
       't1',
       scope,
-      { limit: 100, cursor: uuid(0) } as never,
+      { limit: 100, cursor: encodeListCursor(uuid(0), feeBinding()) } as never,
     );
     expect(foreign.data.map((d) => d.id)).toEqual(range(1, 4).map(uuid));
     const asked = await listFeeItems(
@@ -426,7 +447,7 @@ describe('G4.2 V1 finance lists: tenant and school scope on every page', () => {
       itemRow(5, 'b1', 't2'),
       itemRow(6, 'b1', 't1', 's9'),
     ]);
-    const { ids } = await walk<number>((cursor) =>
+    const { ids } = await walk<string>((cursor) =>
       listBatchItems(
         { finance_obligation_batch_items: t } as never,
         't1',
@@ -437,14 +458,257 @@ describe('G4.2 V1 finance lists: tenant and school scope on every page', () => {
     expect(ids).toEqual(range(1, 3).map((s) => itemRow(s).id));
   });
 
-  it('NOT_PROVEN: cursor integrity binding (API_DESIGN_SPEC §1: endpoint/filter/scope-bound, authenticated cursor). These cursors are a bare last key; a well-formed forged key is accepted and only seeks, so wrong-filter/wrong-endpoint cursors are not rejected. Proven here only: such a cursor cannot widen scope', async () => {
+  it('a validly bound cursor still cannot widen scope: the next page re-derives tenant and school', async () => {
     const t = table([feeRow(1), feeRow(2), feeRow(3, 't2')]);
     const out = await listFeeItems(
       { finance_fee_items: t } as never,
       't1',
       scope,
-      { cursor: uuid(1) } as never,
+      { cursor: encodeListCursor(uuid(1), feeBinding()) } as never,
     );
     expect(out.data.map((d) => d.id)).toEqual([uuid(2)]);
+  });
+});
+
+describe('G4.2 V1 finance lists: cursors are bound to endpoint, filter, tenant and school (API_DESIGN_SPEC §1, API-PAGE-AC-001)', () => {
+  const refused = { code: ErrorCode.PAGE_CURSOR_INVALID };
+  const feeT = () => table(range(1, 5).map((n) => feeRow(n)));
+  const adjT = () => table(range(1, 5).map((n) => adjRow(n)));
+  const feePage = (
+    t: ReturnType<typeof table>,
+    query: Record<string, unknown>,
+    tenant = 't1',
+    sc = scope,
+  ) =>
+    listFeeItems({ finance_fee_items: t } as never, tenant, sc, {
+      limit: 2,
+      ...query,
+    } as never);
+  const adjPage = (
+    t: ReturnType<typeof table>,
+    kind: 'credit' | 'reversal',
+    query: Record<string, unknown>,
+  ) =>
+    listAdjustments({ ledger_adjustments: t } as never, 't1', scope, kind, {
+      limit: 2,
+      ...query,
+    } as never);
+  const firstFeeCursor = async (query: Record<string, unknown> = {}) => {
+    const out = await feePage(feeT(), query);
+    expect(out.next_cursor).toMatch(/^c1\./);
+    return out.next_cursor as string;
+  };
+
+  it('a next_cursor is opaque: versioned, MAC-tagged and never the bare last key', async () => {
+    const out = await feePage(feeT(), {});
+    expect(out.next_cursor).not.toBe(uuid(2));
+    expect(out.next_cursor).toMatch(/^c1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/);
+    const next = await feePage(feeT(), { cursor: out.next_cursor });
+    expect(next.data.map((d) => d.id)).toEqual([uuid(3), uuid(4)]);
+  });
+
+  it('wrong endpoint: a fee-items cursor replayed on /finance/reversals is refused before the query', async () => {
+    const cursor = await firstFeeCursor();
+    const t = adjT();
+    await expect(adjPage(t, 'reversal', { cursor })).rejects.toMatchObject(
+      refused,
+    );
+    expect(t.findMany).not.toHaveBeenCalled();
+  });
+
+  it('wrong endpoint: a reversals cursor replayed on /finance/credits is refused (same table, other endpoint)', async () => {
+    const first = await adjPage(adjT(), 'reversal', {});
+    expect(first.next_cursor).toMatch(/^c1\./);
+    const credits = table(
+      range(1, 5).map((n) => adjRow(n, 't1', 's1', 'credit')),
+    );
+    await expect(
+      adjPage(credits, 'credit', { cursor: first.next_cursor }),
+    ).rejects.toMatchObject(refused);
+    expect(credits.findMany).not.toHaveBeenCalled();
+  });
+
+  it('wrong filter: a fee-items cursor minted under status=published is refused under status=draft or another academic year', async () => {
+    const cursor = await firstFeeCursor({ status: 'published' });
+    await expect(
+      feePage(feeT(), { status: 'published', cursor }),
+    ).resolves.toMatchObject({ complete: false });
+    for (const query of [
+      { status: 'draft', cursor },
+      { cursor },
+      { status: 'published', academic_year_id: 'ay2', cursor },
+    ]) {
+      const t = feeT();
+      await expect(feePage(t, query)).rejects.toMatchObject(refused);
+      expect(t.findMany).not.toHaveBeenCalled();
+    }
+  });
+
+  it('wrong filter: a reversals cursor minted under one status is refused under another', async () => {
+    const first = await adjPage(adjT(), 'reversal', { status: 'requested' });
+    expect(first.next_cursor).toMatch(/^c1\./);
+    const t = adjT();
+    await expect(
+      adjPage(t, 'reversal', { status: 'applied', cursor: first.next_cursor }),
+    ).rejects.toMatchObject(refused);
+    expect(t.findMany).not.toHaveBeenCalled();
+  });
+
+  it('wrong tenant and wrong school: the same cursor is refused for tenant t2 and for school s2', async () => {
+    const cursor = await firstFeeCursor();
+    expect(cursor).toMatch(/^c1\./);
+    const other = { tenantWide: false, organizationIds: ['s2'] };
+    const wide = { tenantWide: false, organizationIds: ['s1', 's2'] };
+    for (const [tenant, sc] of [
+      ['t2', scope],
+      ['t1', other],
+      ['t1', wide],
+    ] as const) {
+      const t = feeT();
+      await expect(feePage(t, { cursor }, tenant, sc)).rejects.toMatchObject(
+        refused,
+      );
+      expect(t.findMany).not.toHaveBeenCalled();
+    }
+    const narrowed = feeT();
+    await expect(
+      feePage(narrowed, { cursor, organization_id: 's1' }),
+    ).rejects.toMatchObject(refused);
+  });
+
+  it('allocations: a cursor for settlement set-1 is refused for set-2 and for another tenant, before any read', async () => {
+    jest.mocked(loadLedgerSettlement).mockResolvedValue({
+      id: 'set-1',
+      organizationId: 's1',
+      state: 'confirmed',
+      currency: 'KES',
+      amount: new Prisma.Decimal('10'),
+      netAllocated: new Prisma.Decimal('0'),
+      returned: new Prisma.Decimal('0'),
+      reserved: new Prisma.Decimal('0'),
+      unallocated: new Prisma.Decimal('10'),
+    } as never);
+    const t = table(range(1, 5).map((n) => allocRow(n)));
+    const tx = jest.fn((fn: (tx: unknown) => unknown) =>
+      fn({ ledger_allocations: t }),
+    );
+    const first = await listSettlementAllocations(
+      { $transaction: tx } as never,
+      't1',
+      scope,
+      'set-1',
+      { limit: 2 } as never,
+    );
+    expect(first.next_cursor).toMatch(/^c1\./);
+    tx.mockClear();
+    for (const [tenant, settlement] of [
+      ['t1', 'set-2'],
+      ['t2', 'set-1'],
+    ]) {
+      await expect(
+        listSettlementAllocations(
+          { $transaction: tx } as never,
+          tenant,
+          scope,
+          settlement,
+          { limit: 2, cursor: first.next_cursor } as never,
+        ),
+      ).rejects.toMatchObject(refused);
+    }
+    expect(tx).not.toHaveBeenCalled();
+  });
+
+  it('batch items: a cursor for batch b1 is refused for batch b2, another school or another outcome filter', async () => {
+    const t = table(range(1, 5).map((s) => itemRow(s)));
+    const page = (
+      batch: { id: string; organization_id: string },
+      query: Record<string, unknown>,
+    ) =>
+      listBatchItems(
+        { finance_obligation_batch_items: t } as never,
+        't1',
+        batch,
+        { limit: 2, ...query } as never,
+      );
+    const first = await page({ id: 'b1', organization_id: 's1' }, {});
+    expect(first.next_cursor).toMatch(/^c1\./);
+    t.findMany.mockClear();
+    for (const [batch, query] of [
+      [{ id: 'b2', organization_id: 's1' }, {}],
+      [{ id: 'b1', organization_id: 's2' }, {}],
+      [{ id: 'b1', organization_id: 's1' }, { outcome: 'issued' }],
+    ] as const) {
+      await expect(
+        page(batch, { ...query, cursor: first.next_cursor }),
+      ).rejects.toMatchObject(refused);
+    }
+    expect(t.findMany).not.toHaveBeenCalled();
+  });
+
+  it('forged cursors: an edited key under the old MAC and an edited MAC are both refused', async () => {
+    const cursor = await firstFeeCursor();
+    const [v, , tag] = cursor.split('.');
+    const forgedKey = Buffer.from(JSON.stringify({ k: uuid(0) })).toString(
+      'base64url',
+    );
+    const flipped = `${tag.slice(0, -1)}${tag.endsWith('A') ? 'B' : 'A'}`;
+    expect(flipped).not.toBe(tag);
+    for (const bad of [
+      `${v}.${forgedKey}.${tag}`,
+      `${cursor.split('.').slice(0, 2).join('.')}.${flipped}`,
+    ]) {
+      const t = feeT();
+      await expect(feePage(t, { cursor: bad })).rejects.toMatchObject(refused);
+      expect(t.findMany).not.toHaveBeenCalled();
+    }
+  });
+
+  it('old clients: a pre-G4.2 bare last key passes the DTO shape but is answered PAGE.CURSOR.INVALID, never a seek', async () => {
+    expect(invalid(FinanceFeeItemListQueryDto, { cursor: uuid(1) })).toBe(
+      false,
+    );
+    expect(invalid(FinanceObligationItemListQueryDto, { cursor: '7' })).toBe(
+      false,
+    );
+    const fee = feeT();
+    await expect(feePage(fee, { cursor: uuid(1) })).rejects.toMatchObject(
+      refused,
+    );
+    const adj = adjT();
+    await expect(
+      adjPage(adj, 'reversal', { cursor: uuid(1) }),
+    ).rejects.toMatchObject(refused);
+    const items = table(range(1, 3).map((s) => itemRow(s)));
+    await expect(
+      listBatchItems(
+        { finance_obligation_batch_items: items } as never,
+        't1',
+        { id: 'b1', organization_id: 's1' },
+        { cursor: '7' } as never,
+      ),
+    ).rejects.toMatchObject(refused);
+    for (const t of [fee, adj, items])
+      expect(t.findMany).not.toHaveBeenCalled();
+    // A first page needs no cursor at all.
+    await expect(feePage(feeT(), {})).resolves.toMatchObject({
+      complete: false,
+    });
+  });
+
+  it('every minted cursor passes its DTO, and an unknown version does not', async () => {
+    const cursor = await firstFeeCursor();
+    expect(cursor.startsWith('c1.')).toBe(true);
+    for (const cls of [
+      FinanceFeeItemListQueryDto,
+      FinanceLedgerAdjustmentListQueryDto,
+      FinanceLedgerAllocationListQueryDto,
+      FinanceObligationItemListQueryDto,
+    ]) {
+      expect(invalid(cls, { cursor })).toBe(false);
+      expect(invalid(cls, { cursor: cursor.replace(/^c1/, 'c2') })).toBe(true);
+    }
+    await expect(
+      feePage(feeT(), { cursor: cursor.replace(/^c1/, 'c2') }),
+    ).rejects.toMatchObject(refused);
   });
 });

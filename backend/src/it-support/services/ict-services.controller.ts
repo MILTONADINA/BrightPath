@@ -55,8 +55,13 @@ import { IctServicesService } from './ict-services.service';
 @ApiTags('IT Support - Services')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'No session' })
-@ApiForbiddenResponse({ description: 'ICT service capability missing (no resource detail)' })
-@ApiNotFoundResponse({ description: 'Unknown or out-of-scope record, or operation not admitted by the release profile (identical body per code)' })
+@ApiForbiddenResponse({
+  description: 'ICT service capability missing (no resource detail)',
+})
+@ApiNotFoundResponse({
+  description:
+    'Unknown or out-of-scope record, or operation not admitted by the release profile (identical body per code)',
+})
 @Controller('it-support/services')
 @UseGuards(IctReleaseAuthorityGuard, SupabaseGuard, IctAdminCapabilityGuard)
 export class IctServicesController {
@@ -65,7 +70,9 @@ export class IctServicesController {
   @Get()
   @IctReleaseOperation('BP-ICT-SERVICE-INVENTORY-001')
   @RequireIctAdminCapability('ict.service.read')
-  @ApiOperation({ summary: 'List ICT service dependency records (owner/status metadata only)' })
+  @ApiOperation({
+    summary: 'List ICT service dependency records (owner/status metadata only)',
+  })
   @ApiOkResponse({ type: IctServicePageDto })
   @ApiBadRequestResponse({ description: 'Invalid cursor or limit' })
   async list(
@@ -80,9 +87,15 @@ export class IctServicesController {
   @RequireIctAdminCapability('ict.service.write')
   @Throttle({ long: { limit: 30, ttl: 60000 } })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Register an ICT service dependency record; grants no activation or secret access' })
+  @ApiOperation({
+    summary:
+      'Register an ICT service dependency record; grants no activation or secret access',
+  })
   @ApiCreatedResponse({ type: IctServiceRecordResponseDto })
-  @ApiBadRequestResponse({ description: 'Validation failed (including a secret-shaped or unapproved reference)' })
+  @ApiBadRequestResponse({
+    description:
+      'Validation failed (including a secret-shaped or unapproved reference)',
+  })
   @ApiConflictResponse({ description: 'Intent reused for a different request' })
   async create(
     @Request() req: IctAdminScopedRequest,
@@ -99,10 +112,18 @@ export class IctServicesController {
   @RequireIctAdminCapability('ict.service.write')
   @Throttle({ long: { limit: 30, ttl: 60000 } })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Update an ICT service dependency record (compare-and-set on version)' })
+  @ApiOperation({
+    summary:
+      'Update an ICT service dependency record (compare-and-set on version)',
+  })
   @ApiOkResponse({ type: IctServiceRecordResponseDto })
-  @ApiBadRequestResponse({ description: 'Validation failed (including a secret-shaped or unapproved reference)' })
-  @ApiConflictResponse({ description: 'Version conflict or intent reused for a different request' })
+  @ApiBadRequestResponse({
+    description:
+      'Validation failed (including a secret-shaped or unapproved reference)',
+  })
+  @ApiConflictResponse({
+    description: 'Version conflict or intent reused for a different request',
+  })
   async update(
     @Request() req: IctAdminScopedRequest,
     @Param('serviceId', ParseUUIDPipe) serviceId: string,

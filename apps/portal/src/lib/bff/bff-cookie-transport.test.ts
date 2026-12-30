@@ -6,6 +6,7 @@ const CSRF_VALUE = 'k'.repeat(43);
 
 function cookieClient(options: {
   refresh?: () => Promise<boolean>;
+  mayReplay?: (config: InternalAxiosRequestConfig) => boolean;
   respond: (config: InternalAxiosRequestConfig) => { status: number; data?: unknown };
 }) {
   const seen: InternalAxiosRequestConfig[] = [];
@@ -25,6 +26,7 @@ function cookieClient(options: {
     cookieSession: {
       getCsrfToken: () => CSRF_VALUE,
       refreshSession: options.refresh ?? (async () => true),
+      mayReplay: options.mayReplay,
     },
   });
   client.defaults.adapter = adapter;
@@ -75,6 +77,25 @@ describe('US-51.2 portal cookie transport', () => {
     expect(seen[0].headers['x-bp-csrf']).toBeUndefined();
     expect(seen[1].headers['x-bp-csrf']).toBeUndefined();
     expect(seen[1].headers.Authorization).toBeUndefined();
+  });
+
+  it('FR-018 a refreshed request the hook refuses (sent as another principal) is not replayed: the original 401 stands', async () => {
+    const refresh = vi.fn(async () => true);
+    const mayReplay = vi.fn((_config: InternalAxiosRequestConfig) => false);
+    const { client, seen } = cookieClient({ refresh, mayReplay, respond: () => ({ status: 401 }) });
+    const failure = await client.get('/x').catch((error: unknown) => error);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(mayReplay).toHaveBeenCalledTimes(1);
+    expect(mayReplay.mock.calls[0][0]).toBe(seen[0]);
+    expect(seen).toHaveLength(1);
+    expect(failure).toMatchObject({ response: { status: 401 }, config: { _retry: true } });
+  });
+
+  it('FR-004 a refreshed request the hook allows is replayed once', async () => {
+    let calls = 0;
+    const { client, seen } = cookieClient({ mayReplay: () => true, respond: () => (calls++ === 0 ? { status: 401 } : { status: 200 }) });
+    await expect(client.get('/x')).resolves.toMatchObject({ status: 200 });
+    expect(seen).toHaveLength(2);
   });
 
   it('FR-004 an ended session (refresh false) surfaces the 401 instead of retrying', async () => {

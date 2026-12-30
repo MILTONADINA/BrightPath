@@ -93,11 +93,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TeacherMessageComposer', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TeacherMessageComposer {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Compose Message heading', () => {
     const { getByText } = wrap(<TeacherMessageComposer {...defaultProps} />);
     expect(getByText('Compose Message')).toBeTruthy();

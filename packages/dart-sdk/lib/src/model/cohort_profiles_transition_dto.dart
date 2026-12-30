@@ -40,9 +40,9 @@ abstract class CohortProfilesTransitionDto
 
   CohortProfilesTransitionDto._();
 
-  factory CohortProfilesTransitionDto([
-    void updates(CohortProfilesTransitionDtoBuilder b),
-  ]) = _$CohortProfilesTransitionDto;
+  factory CohortProfilesTransitionDto(
+          [void updates(CohortProfilesTransitionDtoBuilder b)]) =
+      _$CohortProfilesTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesTransitionDtoBuilder b) => b;
@@ -57,7 +57,7 @@ class _$CohortProfilesTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesTransitionDto,
-    _$CohortProfilesTransitionDto,
+    _$CohortProfilesTransitionDto
   ];
 
   @override
@@ -81,16 +81,14 @@ class _$CohortProfilesTransitionDtoSerializer
     yield r'expected_state';
     yield serializers.serialize(
       object.expectedState,
-      specifiedType: const FullType(
-        CohortProfilesTransitionDtoExpectedStateEnum,
-      ),
+      specifiedType:
+          const FullType(CohortProfilesTransitionDtoExpectedStateEnum),
     );
     yield r'signatures';
     yield serializers.serialize(
       object.signatures,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CohortProfilesSignatureDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CohortProfilesSignatureDto)]),
     );
   }
 
@@ -100,11 +98,9 @@ class _$CohortProfilesTransitionDtoSerializer
     CohortProfilesTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -129,27 +125,24 @@ class _$CohortProfilesTransitionDtoSerializer
         case r'target_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesTransitionDtoTargetStateEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesTransitionDtoTargetStateEnum),
           ) as CohortProfilesTransitionDtoTargetStateEnum;
           result.targetState = valueDes;
           break;
         case r'expected_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesTransitionDtoExpectedStateEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesTransitionDtoExpectedStateEnum),
           ) as CohortProfilesTransitionDtoExpectedStateEnum;
           result.expectedState = valueDes;
           break;
         case r'signatures':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CohortProfilesSignatureDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CohortProfilesSignatureDto)]),
           ) as BuiltList<CohortProfilesSignatureDto>;
           result.signatures.replace(valueDes);
           break;
@@ -194,7 +187,7 @@ class CohortProfilesTransitionDtoTargetStateEnum extends EnumClass {
       _$cohortProfilesTransitionDtoTargetStateEnum_REVOKED;
 
   static Serializer<CohortProfilesTransitionDtoTargetStateEnum>
-  get serializer => _$cohortProfilesTransitionDtoTargetStateEnumSerializer;
+      get serializer => _$cohortProfilesTransitionDtoTargetStateEnumSerializer;
 
   const CohortProfilesTransitionDtoTargetStateEnum._(String name) : super(name);
 
@@ -231,10 +224,11 @@ class CohortProfilesTransitionDtoExpectedStateEnum extends EnumClass {
       _$cohortProfilesTransitionDtoExpectedStateEnum_SUPERSEDED;
 
   static Serializer<CohortProfilesTransitionDtoExpectedStateEnum>
-  get serializer => _$cohortProfilesTransitionDtoExpectedStateEnumSerializer;
+      get serializer =>
+          _$cohortProfilesTransitionDtoExpectedStateEnumSerializer;
 
   const CohortProfilesTransitionDtoExpectedStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CohortProfilesTransitionDtoExpectedStateEnum> get values =>
       _$cohortProfilesTransitionDtoExpectedStateEnumValues;

@@ -6,6 +6,7 @@ import {
   type LateOverride,
 } from './university-registration-late-override.helper';
 import type { TransitionLoadConsequence } from './university-registration-transition-checks.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /** Every transition kind the write path can apply. */
 export type WiredTransitionKind = RegistrationTransitionKind;
@@ -111,7 +112,7 @@ export async function writeTransitionEffects(
       data: { current_enrollment: enrolled },
     });
   }
-  await tx.audit_logs.create({
+  await writeAuditWithFact(tx, {
     data: {
       tenant_id: tenantId,
       user_id: input.actorId,

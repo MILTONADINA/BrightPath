@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import type { TvetCompetencySchool } from './tvet-competency-scope';
 import { tvetCompetencyJson } from './tvet-competency-scope';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 /**
  * In-transaction audit row for an official competency record. The payload
@@ -15,7 +16,7 @@ export async function writeTvetCompetencyAudit(
   resourceId: string,
   changes: Record<string, unknown>,
 ): Promise<void> {
-  await tx.audit_logs.create({
+  await writeAuditWithFact(tx, {
     data: {
       tenant_id: school.tenantId,
       school_id: school.organizationId,

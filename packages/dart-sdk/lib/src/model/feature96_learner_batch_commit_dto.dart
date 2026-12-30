@@ -15,19 +15,17 @@ part 'feature96_learner_batch_commit_dto.g.dart';
 @BuiltValue()
 abstract class Feature96LearnerBatchCommitDto
     implements
-        Built<
-          Feature96LearnerBatchCommitDto,
-          Feature96LearnerBatchCommitDtoBuilder
-        > {
+        Built<Feature96LearnerBatchCommitDto,
+            Feature96LearnerBatchCommitDtoBuilder> {
   /// Intent id of the batch (the id given at validation); a mismatch is refused
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   Feature96LearnerBatchCommitDto._();
 
-  factory Feature96LearnerBatchCommitDto([
-    void updates(Feature96LearnerBatchCommitDtoBuilder b),
-  ]) = _$Feature96LearnerBatchCommitDto;
+  factory Feature96LearnerBatchCommitDto(
+          [void updates(Feature96LearnerBatchCommitDtoBuilder b)]) =
+      _$Feature96LearnerBatchCommitDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96LearnerBatchCommitDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$Feature96LearnerBatchCommitDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96LearnerBatchCommitDto,
-    _$Feature96LearnerBatchCommitDto,
+    _$Feature96LearnerBatchCommitDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$Feature96LearnerBatchCommitDtoSerializer
     Feature96LearnerBatchCommitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

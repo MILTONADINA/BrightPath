@@ -20,10 +20,8 @@ part 'students_records_controller_get_certificates200_response.g.dart';
 @BuiltValue()
 abstract class StudentsRecordsControllerGetCertificates200Response
     implements
-        Built<
-          StudentsRecordsControllerGetCertificates200Response,
-          StudentsRecordsControllerGetCertificates200ResponseBuilder
-        > {
+        Built<StudentsRecordsControllerGetCertificates200Response,
+            StudentsRecordsControllerGetCertificates200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class StudentsRecordsControllerGetCertificates200Response
 
   StudentsRecordsControllerGetCertificates200Response._();
 
-  factory StudentsRecordsControllerGetCertificates200Response([
-    void updates(StudentsRecordsControllerGetCertificates200ResponseBuilder b),
-  ]) = _$StudentsRecordsControllerGetCertificates200Response;
+  factory StudentsRecordsControllerGetCertificates200Response(
+          [void updates(
+              StudentsRecordsControllerGetCertificates200ResponseBuilder b)]) =
+      _$StudentsRecordsControllerGetCertificates200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    StudentsRecordsControllerGetCertificates200ResponseBuilder b,
-  ) => b;
+          StudentsRecordsControllerGetCertificates200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<StudentsRecordsControllerGetCertificates200Response>
-  get serializer =>
-      _$StudentsRecordsControllerGetCertificates200ResponseSerializer();
+      get serializer =>
+          _$StudentsRecordsControllerGetCertificates200ResponseSerializer();
 }
 
 class _$StudentsRecordsControllerGetCertificates200ResponseSerializer
     implements
         PrimitiveSerializer<
-          StudentsRecordsControllerGetCertificates200Response
-        > {
+            StudentsRecordsControllerGetCertificates200Response> {
   @override
   final Iterable<Type> types = const [
     StudentsRecordsControllerGetCertificates200Response,
-    _$StudentsRecordsControllerGetCertificates200Response,
+    _$StudentsRecordsControllerGetCertificates200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$StudentsRecordsControllerGetCertificates200ResponseSerializer
     StudentsRecordsControllerGetCertificates200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

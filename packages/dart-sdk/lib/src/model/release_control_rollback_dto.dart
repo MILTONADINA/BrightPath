@@ -31,9 +31,9 @@ abstract class ReleaseControlRollbackDto
 
   ReleaseControlRollbackDto._();
 
-  factory ReleaseControlRollbackDto([
-    void updates(ReleaseControlRollbackDtoBuilder b),
-  ]) = _$ReleaseControlRollbackDto;
+  factory ReleaseControlRollbackDto(
+          [void updates(ReleaseControlRollbackDtoBuilder b)]) =
+      _$ReleaseControlRollbackDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseControlRollbackDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$ReleaseControlRollbackDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseControlRollbackDto,
-    _$ReleaseControlRollbackDto,
+    _$ReleaseControlRollbackDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$ReleaseControlRollbackDtoSerializer
     ReleaseControlRollbackDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

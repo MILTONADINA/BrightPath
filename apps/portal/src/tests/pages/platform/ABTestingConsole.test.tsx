@@ -81,11 +81,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ABTestingConsole', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ABTestingConsole />);
-    expect(container).toBeTruthy();
-  });
-
   // INV-TRUTH-003: nothing in the monorepo reads the `ab_experiments` key, so
   // "running" is a recorded status — the console must not imply traffic is
   // being split or that the stored rates were measured.

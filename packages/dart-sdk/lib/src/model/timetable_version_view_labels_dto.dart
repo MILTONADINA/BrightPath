@@ -16,18 +16,16 @@ part 'timetable_version_view_labels_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionViewLabelsDto
     implements
-        Built<
-          TimetableVersionViewLabelsDto,
-          TimetableVersionViewLabelsDtoBuilder
-        > {
+        Built<TimetableVersionViewLabelsDto,
+            TimetableVersionViewLabelsDtoBuilder> {
   @BuiltValueField(wireName: r'dst_transition_dates')
   BuiltList<String> get dstTransitionDates;
 
   TimetableVersionViewLabelsDto._();
 
-  factory TimetableVersionViewLabelsDto([
-    void updates(TimetableVersionViewLabelsDtoBuilder b),
-  ]) = _$TimetableVersionViewLabelsDto;
+  factory TimetableVersionViewLabelsDto(
+          [void updates(TimetableVersionViewLabelsDtoBuilder b)]) =
+      _$TimetableVersionViewLabelsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionViewLabelsDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$TimetableVersionViewLabelsDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionViewLabelsDto,
-    _$TimetableVersionViewLabelsDto,
+    _$TimetableVersionViewLabelsDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$TimetableVersionViewLabelsDtoSerializer
     TimetableVersionViewLabelsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

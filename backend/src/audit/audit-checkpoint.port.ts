@@ -20,7 +20,11 @@ export interface AuditCheckpointSigner {
 
 export interface AuditCheckpointMirror {
   /** Writes once to the independent store and returns its object reference. */
-  put(chainScope: string, throughSequence: number, document: string): Promise<string>;
+  put(
+    chainScope: string,
+    throughSequence: number,
+    document: string,
+  ): Promise<string>;
   /** Reads the independently held checkpoint document, or null. */
   get(chainScope: string, throughSequence: number): Promise<string | null>;
 }
@@ -69,7 +73,9 @@ export function hmacAuditCheckpointSigner(
     verify(payload, signature) {
       const expected = Buffer.from(mac(payload), 'utf8');
       const given = Buffer.from(String(signature), 'utf8');
-      return expected.length === given.length && timingSafeEqual(expected, given);
+      return (
+        expected.length === given.length && timingSafeEqual(expected, given)
+      );
     },
   };
 }

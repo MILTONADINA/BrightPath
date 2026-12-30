@@ -20,10 +20,8 @@ part 'admissions_evidence_item_controller_verify201_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsEvidenceItemControllerVerify201Response
     implements
-        Built<
-          AdmissionsEvidenceItemControllerVerify201Response,
-          AdmissionsEvidenceItemControllerVerify201ResponseBuilder
-        > {
+        Built<AdmissionsEvidenceItemControllerVerify201Response,
+            AdmissionsEvidenceItemControllerVerify201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AdmissionsEvidenceItemControllerVerify201Response
 
   AdmissionsEvidenceItemControllerVerify201Response._();
 
-  factory AdmissionsEvidenceItemControllerVerify201Response([
-    void updates(AdmissionsEvidenceItemControllerVerify201ResponseBuilder b),
-  ]) = _$AdmissionsEvidenceItemControllerVerify201Response;
+  factory AdmissionsEvidenceItemControllerVerify201Response(
+          [void updates(
+              AdmissionsEvidenceItemControllerVerify201ResponseBuilder b)]) =
+      _$AdmissionsEvidenceItemControllerVerify201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsEvidenceItemControllerVerify201ResponseBuilder b,
-  ) => b;
+          AdmissionsEvidenceItemControllerVerify201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsEvidenceItemControllerVerify201Response>
-  get serializer =>
-      _$AdmissionsEvidenceItemControllerVerify201ResponseSerializer();
+      get serializer =>
+          _$AdmissionsEvidenceItemControllerVerify201ResponseSerializer();
 }
 
 class _$AdmissionsEvidenceItemControllerVerify201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AdmissionsEvidenceItemControllerVerify201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsEvidenceItemControllerVerify201Response,
-    _$AdmissionsEvidenceItemControllerVerify201Response,
+    _$AdmissionsEvidenceItemControllerVerify201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AdmissionsEvidenceItemControllerVerify201ResponseSerializer
     AdmissionsEvidenceItemControllerVerify201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$AdmissionsEvidenceItemControllerVerify201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsEvidenceVerificationViewDto,
-            ),
+            specifiedType:
+                const FullType(AdmissionsEvidenceVerificationViewDto),
           ) as AdmissionsEvidenceVerificationViewDto;
           result.data.replace(valueDes);
           break;

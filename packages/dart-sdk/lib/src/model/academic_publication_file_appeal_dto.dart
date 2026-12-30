@@ -18,10 +18,8 @@ part 'academic_publication_file_appeal_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationFileAppealDto
     implements
-        Built<
-          AcademicPublicationFileAppealDto,
-          AcademicPublicationFileAppealDtoBuilder
-        > {
+        Built<AcademicPublicationFileAppealDto,
+            AcademicPublicationFileAppealDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -34,9 +32,9 @@ abstract class AcademicPublicationFileAppealDto
 
   AcademicPublicationFileAppealDto._();
 
-  factory AcademicPublicationFileAppealDto([
-    void updates(AcademicPublicationFileAppealDtoBuilder b),
-  ]) = _$AcademicPublicationFileAppealDto;
+  factory AcademicPublicationFileAppealDto(
+          [void updates(AcademicPublicationFileAppealDtoBuilder b)]) =
+      _$AcademicPublicationFileAppealDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationFileAppealDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$AcademicPublicationFileAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationFileAppealDto,
-    _$AcademicPublicationFileAppealDto,
+    _$AcademicPublicationFileAppealDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$AcademicPublicationFileAppealDtoSerializer
     AcademicPublicationFileAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

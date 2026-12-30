@@ -11,6 +11,8 @@
  * only as a support reference.
  */
 
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
+
 export type ClinicalErrorKind =
   | 'not_available'
   | 'denied'
@@ -159,6 +161,16 @@ export function toClinicalError(error: unknown): ClinicalError {
     message: CLINICAL_ERROR_COPY[kind],
     missingCheckCodes: kind === 'check_missing' ? readMissingChecks(details) : [],
   };
+}
+
+/**
+ * Classify a failed WRITE (INV-VERIFY-191): a 408 or a 5xx with no known code
+ * is as unconfirmed as no answer, so the caller keeps the intent for the retry.
+ */
+export function toClinicalWriteError(error: unknown): ClinicalError {
+  const classified = toClinicalError(error);
+  if (classified.kind !== 'unknown' || !isSaveOutcomeUnknown(error)) return classified;
+  return { ...classified, kind: 'not_confirmed', message: CLINICAL_ERROR_COPY.not_confirmed };
 }
 
 /** Refusals that are typed administration outcomes, shown as a banner. */

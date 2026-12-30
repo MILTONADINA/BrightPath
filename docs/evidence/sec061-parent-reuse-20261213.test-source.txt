@@ -1,0 +1,67 @@
+// ARCHIVED prior-run reproduction source, not an executable regression suite.
+// SEC-061-RESIDUAL: retained verbatim assertions for the saved historical evidence.
+// SEC-061/065 direct-provider regressions; no credential or provider-body output.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { createProviderStack } from './provider-session-stack.mjs';
+
+let stack;
+before(async () => {
+  stack = createProviderStack();
+  await stack.start();
+});
+after(() => stack?.cleanup());
+const password = 'Test-password-1!';
+async function signIn(label) {
+  const email = `${label}@example.test`;
+  const created = await stack.request('/admin/users', { email, password, email_confirm: true });
+  assert.equal(created.status, 200, 'create synthetic provider principal');
+  const readback = await stack.request(`/admin/users/${created.data.id}`, undefined, undefined, 'GET');
+  assert.equal(readback.status, 200);
+  assert.equal(readback.data.id, created.data.id);
+  const login = await stack.request('/token?grant_type=password', { email, password });
+  assert.equal(login.status, 200, 'positive control: provider password login');
+  return login.data;
+}
+
+test('SEC-065 provider refuses an eleven-character password; twelve matches backend minimum', async () => {
+  const session = await signIn('password-policy');
+  const short = await stack.request('/signup', { email: 'short@example.test', password: 'Test-pass1!' });
+  // Closed signup must not be mistaken for password-policy proof: use authenticated update.
+  assert.equal(short.status, 422);
+  const rejected = await stack.request('/user', { password: 'Test-pass1!' }, session.access_token, 'PUT');
+  assert.equal(rejected.status, 422, 'provider password minimum must refuse the short password');
+  assert.equal(rejected.data.error_code, 'weak_password');
+  const accepted = await stack.request('/user', { password: 'Test-pass12!' }, session.access_token, 'PUT');
+  assert.equal(accepted.status, 200, 'provider accepts the exact twelve-character boundary');
+  const readback = await stack.request(`/admin/users/${accepted.data.id}`, undefined, undefined, 'GET');
+  assert.equal(readback.data.id, accepted.data.id);
+  console.log('SEC-065 provider short_password=422 exact_minimum_12=200 readback=200');
+});
+
+test('SEC-061 rotated-out immediate parent is refused at both 12 s and 65 s', async () => {
+  const families = await Promise.all(['refresh12', 'refresh65'].map(async (label) => {
+    const original = await signIn(label);
+    const rotated = await stack.request('/token?grant_type=refresh_token', {
+      refresh_token: original.refresh_token,
+    });
+    assert.equal(rotated.status, 200, 'positive control: first rotation');
+    assert.notEqual(rotated.data.refresh_token, original.refresh_token);
+    return { original, rotated: rotated.data, start: performance.now() };
+  }));
+  const results = await Promise.all(families.map(async (family, index) => {
+    const seconds = index === 0 ? 12 : 65;
+    await new Promise((ok) => setTimeout(ok, Math.max(0, seconds * 1000 - (performance.now() - family.start))));
+    const replay = await stack.request('/token?grant_type=refresh_token', {
+      refresh_token: family.original.refresh_token,
+    });
+    const elapsed = performance.now() - family.start;
+    console.log(`SEC-061 replay_after=${seconds}s status=${replay.status} elapsed_ms=${Math.floor(elapsed)}`);
+    return { replay, elapsed, seconds };
+  }));
+  for (const { replay, elapsed, seconds } of results) {
+    assert.ok(elapsed >= seconds * 1000);
+    assert.equal(replay.status, 400, `rotated-out immediate parent must fail after ${seconds}s`);
+    assert.equal(replay.data.error_code, 'refresh_token_already_used');
+  }
+});

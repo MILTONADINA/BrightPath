@@ -1,4 +1,11 @@
-import { fromMinorUnits, ledgerMoney, minorExponent, sumByCurrency, toMinorUnits, assertSameCurrency } from '../finance-adjustments-money.helper';
+import {
+  fromMinorUnits,
+  ledgerMoney,
+  minorExponent,
+  sumByCurrency,
+  toMinorUnits,
+  assertSameCurrency,
+} from '../finance-adjustments-money.helper';
 
 describe('FR-009 exact minor units with explicit currency; no conversion, no default', () => {
   it('uses the server-owned ISO 4217 exponent, never a hard-coded 100', () => {
@@ -34,7 +41,12 @@ describe('FR-009 exact minor units with explicit currency; no conversion, no def
   });
 
   it('serialises money with currency and exponent', () => {
-    expect(ledgerMoney(150000n, 'KES')).toEqual({ amount: '1500.00', amount_minor: '150000', currency: 'KES', exponent: 2 });
+    expect(ledgerMoney(150000n, 'KES')).toEqual({
+      amount: '1500.00',
+      amount_minor: '150000',
+      currency: 'KES',
+      exponent: 2,
+    });
     expect(fromMinorUnits(-5n, 'KES')).toBe('-0.05');
   });
 });

@@ -1,0 +1,86 @@
+[
+  {
+    "path": "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts",
+    "checkout_blob": "db2cb28edab0d48e4e295c114ee32dfb5b1512ad",
+    "review_target_blob": "db2cb28edab0d48e4e295c114ee32dfb5b1512ad",
+    "equal": true
+  },
+  {
+    "path": "backend/src/finance-collection/provider/provider-intent-reserve.helper.ts",
+    "checkout_blob": "73148f24e061477d409e1902616b13e5d0b4c930",
+    "review_target_blob": "73148f24e061477d409e1902616b13e5d0b4c930",
+    "equal": true
+  },
+  {
+    "path": "backend/src/finance-collection/provider/provider-audit.helper.ts",
+    "checkout_blob": "65423e0aa141c2cb5c22f30ade1feea7c8281e7a",
+    "review_target_blob": "65423e0aa141c2cb5c22f30ade1feea7c8281e7a",
+    "equal": true
+  },
+  {
+    "path": "backend/src/finance-collection/provider/provider-admission.register.ts",
+    "checkout_blob": "ed6db616fe88dea4e7f2d0b11c66887636e20bb3",
+    "review_target_blob": "ed6db616fe88dea4e7f2d0b11c66887636e20bb3",
+    "equal": true
+  },
+  {
+    "path": "backend/src/finance-collection/finance-collection-intent.helper.ts",
+    "checkout_blob": "23880ed18d7902be501572917f0fe36ccb1fb3d7",
+    "review_target_blob": "23880ed18d7902be501572917f0fe36ccb1fb3d7",
+    "equal": true
+  },
+  {
+    "path": "backend/src/finance/finance-exact-relation-guard.helper.ts",
+    "checkout_blob": "aad7e8889da583f417ed9add24153429c5b9e5b7",
+    "review_target_blob": "aad7e8889da583f417ed9add24153429c5b9e5b7",
+    "equal": true
+  },
+  {
+    "path": "backend/src/finance/finance-organization-scope.helper.ts",
+    "checkout_blob": "3c5700951f417af4a896bb4272aa91314cfa3f7c",
+    "review_target_blob": "3c5700951f417af4a896bb4272aa91314cfa3f7c",
+    "equal": true
+  },
+  {
+    "path": "backend/src/auth-ceremonies/recovery-completion.service.ts",
+    "checkout_blob": "159194b64913facaba27db57379bfb7887d7fa98",
+    "review_target_blob": "159194b64913facaba27db57379bfb7887d7fa98",
+    "equal": true
+  },
+  {
+    "path": "backend/src/auth-ceremonies/auth-ceremony.store.ts",
+    "checkout_blob": "da576639d70777696d59ed7afe937ce53c8dab7b",
+    "review_target_blob": "da576639d70777696d59ed7afe937ce53c8dab7b",
+    "equal": true
+  },
+  {
+    "path": "backend/src/auth-ceremonies/auth-ceremonies.fixtures.spec-helper.ts",
+    "checkout_blob": "7f7f3990ca77cedeaba2570cf002696cc85a9687",
+    "review_target_blob": "7f7f3990ca77cedeaba2570cf002696cc85a9687",
+    "equal": true
+  },
+  {
+    "path": "backend/src/auth-ceremonies/recovery.controller.ts",
+    "checkout_blob": "8f7ac2423861d47f527da3bd894346b8f5ed068e",
+    "review_target_blob": "8f7ac2423861d47f527da3bd894346b8f5ed068e",
+    "equal": true
+  },
+  {
+    "path": "backend/src/auth-ceremonies/identity-provider.adapter.ts",
+    "checkout_blob": "8310b4a0d482ec8358a2ce09b8b0d48e3d9769ae",
+    "review_target_blob": "8310b4a0d482ec8358a2ce09b8b0d48e3d9769ae",
+    "equal": true
+  },
+  {
+    "path": "backend/src/auth-ceremonies/ceremony-lifetimes.config.ts",
+    "checkout_blob": "e948511bfec61c71a1e6a67fbd0cd24d2c3d755f",
+    "review_target_blob": "e948511bfec61c71a1e6a67fbd0cd24d2c3d755f",
+    "equal": true
+  },
+  {
+    "path": "backend/src/auth-ceremonies/ceremony-hash.helper.ts",
+    "checkout_blob": "9001f8dcf565df3d7b544b896ea6658fcbfb6b70",
+    "review_target_blob": "9001f8dcf565df3d7b544b896ea6658fcbfb6b70",
+    "equal": true
+  }
+]

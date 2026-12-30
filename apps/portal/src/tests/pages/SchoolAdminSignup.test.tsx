@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -17,16 +17,23 @@ vi.mock('@/components/admin/CleanupTestUsers', () => ({ CleanupTestUsers: () => 
 vi.mock('@/components/auth/PasswordInput', () => ({ PasswordInput: ({ id, label, ...props }: any) => <input id={id} aria-label={label} {...props} /> }));
 
 // Mock the hooks/useSchoolAdminSignup relative path
+const signup = vi.hoisted(() => ({
+  setupType: 'standalone' as 'standalone' | 'group',
+  isLoading: false,
+  errors: {} as Record<string, string>,
+  setFormData: vi.fn(),
+  handleSignup: vi.fn((e: { preventDefault: () => void }) => e.preventDefault()),
+}));
 vi.mock('@/pages/hooks/useSchoolAdminSignup', () => ({
   useSchoolAdminSignup: () => ({
-    setupType: 'standalone',
+    setupType: signup.setupType,
     setSetupType: vi.fn(),
-    formData: { fullName: '', email: '', password: '', schoolName: '', country: '', schoolLevel: '' },
-    setFormData: vi.fn(),
-    isLoading: false,
-    errors: {},
+    formData: { fullName: 'Amina Yusuf', email: '', password: '', schoolName: '', country: '', schoolLevel: '', acceptedTerms: false },
+    setFormData: signup.setFormData,
+    isLoading: signup.isLoading,
+    errors: signup.errors,
     handleSocialSignup: vi.fn(),
-    handleSignup: vi.fn(),
+    handleSignup: signup.handleSignup,
     navigate: vi.fn(),
   }),
 }));
@@ -60,8 +67,45 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SchoolAdminSignup', () => {
-  it('renders without crashing', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    signup.setupType = 'standalone';
+    signup.isLoading = false;
+    signup.errors = {};
+  });
+
+  it('shows the standalone signup form fields and submits through the signup hook', () => {
+    const { getByLabelText, getByRole, container } = wrap(<SchoolAdminSignup />);
+    expect(getByLabelText('Full Name')).toHaveValue('Amina Yusuf');
+    expect(getByLabelText('Email')).toBeInTheDocument();
+    expect(getByLabelText('School Name')).toBeInTheDocument();
+    expect(getByRole('option', { name: 'Kenya' })).toBeInTheDocument();
+    expect(getByRole('option', { name: 'Primary' })).toBeInTheDocument();
+    const form = container.querySelector('form');
+    expect(form).not.toBeNull();
+    expect(container.querySelector('button[type="submit"]')).toHaveTextContent('Create My School');
+    fireEvent.submit(form as HTMLFormElement);
+    expect(signup.handleSignup).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports field edits to the hook with the merged form data', () => {
+    const { getByLabelText } = wrap(<SchoolAdminSignup />);
+    fireEvent.change(getByLabelText('Email'), { target: { value: 'head@school.ke' } });
+    expect(signup.setFormData).toHaveBeenCalledWith(expect.objectContaining({ fullName: 'Amina Yusuf', email: 'head@school.ke' }));
+  });
+
+  it('asks for an Organization Name when setting up a group of schools', () => {
+    signup.setupType = 'group';
+    const { getByLabelText, queryByLabelText } = wrap(<SchoolAdminSignup />);
+    expect(getByLabelText('Organization Name')).toBeInTheDocument();
+    expect(queryByLabelText('School Name')).toBeNull();
+  });
+
+  it('disables the submit button while the signup is in flight', () => {
+    signup.isLoading = true;
     const { container } = wrap(<SchoolAdminSignup />);
-    expect(container).toBeTruthy();
+    const submit = container.querySelector('button[type="submit"]');
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveTextContent('Creating your school...');
   });
 });

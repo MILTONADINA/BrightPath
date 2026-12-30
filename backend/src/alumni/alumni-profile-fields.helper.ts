@@ -78,7 +78,7 @@ export async function putFreeText(
       },
     });
     if (
-      assertSameIntent(replay as unknown as Record<string, unknown> | null, {
+      assertSameIntent(replay, {
         alumni_id: ctx.alumniId,
         field,
       })
@@ -160,7 +160,7 @@ export async function putExternalLink(
       },
     });
     if (
-      assertSameIntent(replay as unknown as Record<string, unknown> | null, {
+      assertSameIntent(replay, {
         alumni_id: ctx.alumniId,
         ...key,
         url: verdict.url,

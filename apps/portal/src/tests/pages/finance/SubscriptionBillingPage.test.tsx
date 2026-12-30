@@ -321,11 +321,6 @@ describe('SubscriptionBillingPage', () => {
     expect(billingState.loadMoreInvoices).toHaveBeenCalledTimes(1);
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SubscriptionBillingPage />);
-    expect(container).toBeTruthy();
-  });
-
   it('does not auto-open the upgrade dialog without the deep-link param', () => {
     wrap(<SubscriptionBillingPage />);
     expect(screen.queryByTestId('upgrade-dialog')).toBeNull();

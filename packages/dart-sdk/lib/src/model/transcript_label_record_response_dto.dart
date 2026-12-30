@@ -28,10 +28,8 @@ part 'transcript_label_record_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptLabelRecordResponseDto
     implements
-        Built<
-          TranscriptLabelRecordResponseDto,
-          TranscriptLabelRecordResponseDtoBuilder
-        > {
+        Built<TranscriptLabelRecordResponseDto,
+            TranscriptLabelRecordResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -75,9 +73,9 @@ abstract class TranscriptLabelRecordResponseDto
 
   TranscriptLabelRecordResponseDto._();
 
-  factory TranscriptLabelRecordResponseDto([
-    void updates(TranscriptLabelRecordResponseDtoBuilder b),
-  ]) = _$TranscriptLabelRecordResponseDto;
+  factory TranscriptLabelRecordResponseDto(
+          [void updates(TranscriptLabelRecordResponseDtoBuilder b)]) =
+      _$TranscriptLabelRecordResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptLabelRecordResponseDtoBuilder b) => b;
@@ -92,7 +90,7 @@ class _$TranscriptLabelRecordResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptLabelRecordResponseDto,
-    _$TranscriptLabelRecordResponseDto,
+    _$TranscriptLabelRecordResponseDto
   ];
 
   @override
@@ -131,9 +129,8 @@ class _$TranscriptLabelRecordResponseDtoSerializer
     yield r'authenticity';
     yield serializers.serialize(
       object.authenticity,
-      specifiedType: const FullType(
-        TranscriptLabelRecordResponseDtoAuthenticityEnum,
-      ),
+      specifiedType:
+          const FullType(TranscriptLabelRecordResponseDtoAuthenticityEnum),
     );
     yield r'as_of';
     yield object.asOf == null
@@ -180,11 +177,9 @@ class _$TranscriptLabelRecordResponseDtoSerializer
     TranscriptLabelRecordResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -230,9 +225,8 @@ class _$TranscriptLabelRecordResponseDtoSerializer
         case r'scope':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptLabelRecordResponseDtoScopeEnum,
-            ),
+            specifiedType:
+                const FullType(TranscriptLabelRecordResponseDtoScopeEnum),
           ) as TranscriptLabelRecordResponseDtoScopeEnum;
           result.scope = valueDes;
           break;
@@ -240,8 +234,7 @@ class _$TranscriptLabelRecordResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TranscriptLabelRecordResponseDtoAuthenticityEnum,
-            ),
+                TranscriptLabelRecordResponseDtoAuthenticityEnum),
           ) as TranscriptLabelRecordResponseDtoAuthenticityEnum;
           result.authenticity = valueDes;
           break;
@@ -352,15 +345,15 @@ class TranscriptLabelRecordResponseDtoAuthenticityEnum extends EnumClass {
       _$transcriptLabelRecordResponseDtoAuthenticityEnum_unofficial;
 
   static Serializer<TranscriptLabelRecordResponseDtoAuthenticityEnum>
-  get serializer =>
-      _$transcriptLabelRecordResponseDtoAuthenticityEnumSerializer;
+      get serializer =>
+          _$transcriptLabelRecordResponseDtoAuthenticityEnumSerializer;
 
   const TranscriptLabelRecordResponseDtoAuthenticityEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptLabelRecordResponseDtoAuthenticityEnum>
-  get values => _$transcriptLabelRecordResponseDtoAuthenticityEnumValues;
+      get values => _$transcriptLabelRecordResponseDtoAuthenticityEnumValues;
   static TranscriptLabelRecordResponseDtoAuthenticityEnum valueOf(
-    String name,
-  ) => _$transcriptLabelRecordResponseDtoAuthenticityEnumValueOf(name);
+          String name) =>
+      _$transcriptLabelRecordResponseDtoAuthenticityEnumValueOf(name);
 }

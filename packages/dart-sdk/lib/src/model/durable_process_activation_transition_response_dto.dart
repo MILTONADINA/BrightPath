@@ -21,10 +21,8 @@ part 'durable_process_activation_transition_response_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessActivationTransitionResponseDto
     implements
-        Built<
-          DurableProcessActivationTransitionResponseDto,
-          DurableProcessActivationTransitionResponseDtoBuilder
-        > {
+        Built<DurableProcessActivationTransitionResponseDto,
+            DurableProcessActivationTransitionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'profile_id')
   String get profileId;
 
@@ -44,18 +42,20 @@ abstract class DurableProcessActivationTransitionResponseDto
 
   DurableProcessActivationTransitionResponseDto._();
 
-  factory DurableProcessActivationTransitionResponseDto([
-    void updates(DurableProcessActivationTransitionResponseDtoBuilder b),
-  ]) = _$DurableProcessActivationTransitionResponseDto;
+  factory DurableProcessActivationTransitionResponseDto(
+          [void updates(
+              DurableProcessActivationTransitionResponseDtoBuilder b)]) =
+      _$DurableProcessActivationTransitionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    DurableProcessActivationTransitionResponseDtoBuilder b,
-  ) => b;
+          DurableProcessActivationTransitionResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<DurableProcessActivationTransitionResponseDto>
-  get serializer => _$DurableProcessActivationTransitionResponseDtoSerializer();
+      get serializer =>
+          _$DurableProcessActivationTransitionResponseDtoSerializer();
 }
 
 class _$DurableProcessActivationTransitionResponseDtoSerializer
@@ -64,7 +64,7 @@ class _$DurableProcessActivationTransitionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessActivationTransitionResponseDto,
-    _$DurableProcessActivationTransitionResponseDto,
+    _$DurableProcessActivationTransitionResponseDto
   ];
 
   @override
@@ -89,8 +89,7 @@ class _$DurableProcessActivationTransitionResponseDtoSerializer
     yield serializers.serialize(
       object.state,
       specifiedType: const FullType(
-        DurableProcessActivationTransitionResponseDtoStateEnum,
-      ),
+          DurableProcessActivationTransitionResponseDtoStateEnum),
     );
     yield r'receipt';
     yield serializers.serialize(
@@ -110,11 +109,9 @@ class _$DurableProcessActivationTransitionResponseDtoSerializer
     DurableProcessActivationTransitionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -147,8 +144,7 @@ class _$DurableProcessActivationTransitionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              DurableProcessActivationTransitionResponseDtoStateEnum,
-            ),
+                DurableProcessActivationTransitionResponseDtoStateEnum),
           ) as DurableProcessActivationTransitionResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -207,7 +203,7 @@ class DurableProcessActivationTransitionResponseDtoStateEnum extends EnumClass {
       _$durableProcessActivationTransitionResponseDtoStateEnum_ENABLED;
   @BuiltValueEnumConst(wireName: r'SUSPENDED')
   static const DurableProcessActivationTransitionResponseDtoStateEnum
-  SUSPENDED =
+      SUSPENDED =
       _$durableProcessActivationTransitionResponseDtoStateEnum_SUSPENDED;
   @BuiltValueEnumConst(wireName: r'REVOKED')
   static const DurableProcessActivationTransitionResponseDtoStateEnum REVOKED =
@@ -217,19 +213,20 @@ class DurableProcessActivationTransitionResponseDtoStateEnum extends EnumClass {
       _$durableProcessActivationTransitionResponseDtoStateEnum_EXPIRED;
   @BuiltValueEnumConst(wireName: r'SUPERSEDED')
   static const DurableProcessActivationTransitionResponseDtoStateEnum
-  SUPERSEDED =
+      SUPERSEDED =
       _$durableProcessActivationTransitionResponseDtoStateEnum_SUPERSEDED;
 
   static Serializer<DurableProcessActivationTransitionResponseDtoStateEnum>
-  get serializer =>
-      _$durableProcessActivationTransitionResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$durableProcessActivationTransitionResponseDtoStateEnumSerializer;
 
   const DurableProcessActivationTransitionResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DurableProcessActivationTransitionResponseDtoStateEnum>
-  get values => _$durableProcessActivationTransitionResponseDtoStateEnumValues;
+      get values =>
+          _$durableProcessActivationTransitionResponseDtoStateEnumValues;
   static DurableProcessActivationTransitionResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$durableProcessActivationTransitionResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$durableProcessActivationTransitionResponseDtoStateEnumValueOf(name);
 }

@@ -13,14 +13,22 @@ import 'package:brightpath_api/src/model/assignment_submissions_controller_grade
 import 'package:brightpath_api/src/model/create_assignment_dto.dart';
 import 'package:brightpath_api/src/model/create_assignment_reminders_dto.dart';
 import 'package:brightpath_api/src/model/create_submission_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_controller_deliveries200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_controller_publish200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_controller_retry_delivery201_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_controller_review_lateness200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_lateness_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_lateness_review_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_learner_controller_my_attempts200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_learner_controller_my_results200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_learner_controller_published_version200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_legacy_grade_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_legacy_return_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_publish_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_record_result_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_results_controller_attempts200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_results_controller_history200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_results_controller_record200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_retry_delivery_dto.dart';
 import 'package:brightpath_api/src/model/save_draft_dto.dart';
 import 'package:brightpath_api/src/model/update_assignment_dto.dart';
@@ -59,21 +67,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{assignmentId}/files'.replaceAll(
-      '{'
-      r'assignmentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        assignmentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'assignmentId' '}',
+        encodeQueryParameter(_serializers, assignmentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -84,10 +92,15 @@ class AssignmentsApi {
     dynamic _bodyData;
 
     try {
-      _bodyData = FormData.fromMap(<String, dynamic>{r'file': file});
+      _bodyData = FormData.fromMap(<String, dynamic>{
+        r'file': file,
+      });
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -133,21 +146,22 @@ class AssignmentsApi {
   }) async {
     final _path = r'/api/v1/assignments/submissions/{submissionId}/files'
         .replaceAll(
-          '{'
-          r'submissionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            submissionId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'submissionId' '}',
+            encodeQueryParameter(
+                    _serializers, submissionId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -158,10 +172,15 @@ class AssignmentsApi {
     dynamic _bodyData;
 
     try {
-      _bodyData = FormData.fromMap(<String, dynamic>{r'file': file});
+      _bodyData = FormData.fromMap(<String, dynamic>{
+        r'file': file,
+      });
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -204,21 +223,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/files/{fileId}'.replaceAll(
-      '{'
-      r'fileId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        fileId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'fileId' '}',
+        encodeQueryParameter(_serializers, fileId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -260,21 +279,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/reminders/{reminderId}'.replaceAll(
-      '{'
-      r'reminderId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        reminderId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'reminderId' '}',
+        encodeQueryParameter(_serializers, reminderId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -316,21 +335,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/submissions/files/{fileId}'.replaceAll(
-      '{'
-      r'fileId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        fileId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'fileId' '}',
+        encodeQueryParameter(_serializers, fileId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -374,17 +393,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}/reminders'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -396,13 +419,14 @@ class AssignmentsApi {
 
     try {
       const _type = FullType(CreateAssignmentRemindersDto);
-      _bodyData = _serializers.serialize(
-        createAssignmentRemindersDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createAssignmentRemindersDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -445,17 +469,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}/reminders'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -499,21 +527,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/reminders/{reminderId}'.replaceAll(
-      '{'
-      r'reminderId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        reminderId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'reminderId' '}',
+        encodeQueryParameter(_serializers, reminderId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -525,13 +553,14 @@ class AssignmentsApi {
 
     try {
       const _type = FullType(UpdateAssignmentReminderDto);
-      _bodyData = _serializers.serialize(
-        updateAssignmentReminderDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateAssignmentReminderDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -575,21 +604,22 @@ class AssignmentsApi {
   }) async {
     final _path = r'/api/v1/assignments/{assignmentId}/submissions/me'
         .replaceAll(
-          '{'
-          r'assignmentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            assignmentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'assignmentId' '}',
+            encodeQueryParameter(
+                    _serializers, assignmentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -624,10 +654,10 @@ class AssignmentsApi {
   /// Throws [DioException] if API call or serialization fails
   @Deprecated('This operation has been deprecated')
   Future<Response<AssignmentSubmissionsControllerGrade200Response>>
-  assignmentSubmissionsControllerGrade({
+      assignmentSubmissionsControllerGrade({
     required String id,
     required LmsAssignmentJourneyLegacyGradeDto
-    lmsAssignmentJourneyLegacyGradeDto,
+        lmsAssignmentJourneyLegacyGradeDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -636,17 +666,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/submissions/{id}/grade'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -658,13 +692,14 @@ class AssignmentsApi {
 
     try {
       const _type = FullType(LmsAssignmentJourneyLegacyGradeDto);
-      _bodyData = _serializers.serialize(
-        lmsAssignmentJourneyLegacyGradeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsAssignmentJourneyLegacyGradeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -689,8 +724,7 @@ class AssignmentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssignmentSubmissionsControllerGrade200Response,
-              ),
+                  AssignmentSubmissionsControllerGrade200Response),
             ) as AssignmentSubmissionsControllerGrade200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -738,17 +772,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}/submissions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -783,10 +821,10 @@ class AssignmentsApi {
   /// Throws [DioException] if API call or serialization fails
   @Deprecated('This operation has been deprecated')
   Future<Response<AssignmentSubmissionsControllerGrade200Response>>
-  assignmentSubmissionsControllerReturnSubmission({
+      assignmentSubmissionsControllerReturnSubmission({
     required String id,
     required LmsAssignmentJourneyLegacyReturnDto
-    lmsAssignmentJourneyLegacyReturnDto,
+        lmsAssignmentJourneyLegacyReturnDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -795,17 +833,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/submissions/{id}/return'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -817,13 +859,14 @@ class AssignmentsApi {
 
     try {
       const _type = FullType(LmsAssignmentJourneyLegacyReturnDto);
-      _bodyData = _serializers.serialize(
-        lmsAssignmentJourneyLegacyReturnDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsAssignmentJourneyLegacyReturnDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -848,8 +891,7 @@ class AssignmentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssignmentSubmissionsControllerGrade200Response,
-              ),
+                  AssignmentSubmissionsControllerGrade200Response),
             ) as AssignmentSubmissionsControllerGrade200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -899,17 +941,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}/draft'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -924,7 +970,10 @@ class AssignmentsApi {
       _bodyData = _serializers.serialize(saveDraftDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -970,17 +1019,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}/submit'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -992,13 +1045,14 @@ class AssignmentsApi {
 
     try {
       const _type = FullType(CreateSubmissionDto);
-      _bodyData = _serializers.serialize(
-        createSubmissionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createSubmissionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1041,17 +1095,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/submissions/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1094,21 +1152,22 @@ class AssignmentsApi {
   }) async {
     final _path = r'/api/v1/assignments/submissions/student/{studentId}'
         .replaceAll(
-          '{'
-          r'studentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            studentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'studentId' '}',
+            encodeQueryParameter(
+                    _serializers, studentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1150,17 +1209,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}/close'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1204,10 +1267,16 @@ class AssignmentsApi {
     final _path = r'/api/v1/assignments';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1219,13 +1288,14 @@ class AssignmentsApi {
 
     try {
       const _type = FullType(CreateAssignmentDto);
-      _bodyData = _serializers.serialize(
-        createAssignmentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createAssignmentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1269,17 +1339,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}/publish'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1321,17 +1395,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1375,17 +1453,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1397,13 +1479,14 @@ class AssignmentsApi {
 
     try {
       const _type = FullType(UpdateAssignmentDto);
-      _bodyData = _serializers.serialize(
-        updateAssignmentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateAssignmentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1458,10 +1541,16 @@ class AssignmentsApi {
     final _path = r'/api/v1/assignments';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1471,40 +1560,22 @@ class AssignmentsApi {
     final _queryParameters = <String, dynamic>{
       if (courseId != null)
         r'courseId': encodeQueryParameter(
-          _serializers,
-          courseId,
-          const FullType(String),
-        ),
+            _serializers, courseId, const FullType(String)),
       if (classId != null)
-        r'classId': encodeQueryParameter(
-          _serializers,
-          classId,
-          const FullType(String),
-        ),
+        r'classId':
+            encodeQueryParameter(_serializers, classId, const FullType(String)),
       if (termId != null)
-        r'termId': encodeQueryParameter(
-          _serializers,
-          termId,
-          const FullType(String),
-        ),
+        r'termId':
+            encodeQueryParameter(_serializers, termId, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1543,21 +1614,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/parent/{studentId}/children'.replaceAll(
-      '{'
-      r'studentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'studentId' '}',
+        encodeQueryParameter(_serializers, studentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1599,17 +1670,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1642,9 +1717,10 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyControllerDeliveries200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyControllerDeliveries({
+  Future<Response<LmsAssignmentJourneyControllerDeliveries200Response>>
+      lmsAssignmentJourneyControllerDeliveries({
     required String id,
     required String publicationId,
     num? limit = 25,
@@ -1659,31 +1735,26 @@ class AssignmentsApi {
     final _path =
         r'/api/v1/assignments/{id}/publications/{publicationId}/deliveries'
             .replaceAll(
-              '{'
-              r'id'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                id,
-                const FullType(String),
-              ).toString(),
-            )
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString())
             .replaceAll(
-              '{'
-              r'publicationId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                publicationId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'publicationId' '}',
+                encodeQueryParameter(
+                        _serializers, publicationId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1692,17 +1763,11 @@ class AssignmentsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1714,7 +1779,37 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyControllerDeliveries200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  LmsAssignmentJourneyControllerDeliveries200Response),
+            ) as LmsAssignmentJourneyControllerDeliveries200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentJourneyControllerDeliveries200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish an immutable assignment version to the server-derived audience
@@ -1731,9 +1826,10 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyControllerPublish200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyControllerPublish({
+  Future<Response<LmsAssignmentJourneyControllerPublish200Response>>
+      lmsAssignmentJourneyControllerPublish({
     required String id,
     required String idempotencyKey,
     required LmsAssignmentJourneyPublishDto lmsAssignmentJourneyPublishDto,
@@ -1745,11 +1841,9 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}/publications'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1758,7 +1852,11 @@ class AssignmentsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1770,13 +1868,14 @@ class AssignmentsApi {
 
     try {
       const _type = FullType(LmsAssignmentJourneyPublishDto);
-      _bodyData = _serializers.serialize(
-        lmsAssignmentJourneyPublishDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsAssignmentJourneyPublishDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1792,7 +1891,37 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyControllerPublish200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  LmsAssignmentJourneyControllerPublish200Response),
+            ) as LmsAssignmentJourneyControllerPublish200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentJourneyControllerPublish200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Re-arm one unfinished external delivery under its existing effect key (never republishes)
@@ -1814,13 +1943,13 @@ class AssignmentsApi {
   /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyControllerRetryDelivery201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsAssignmentJourneyControllerRetryDelivery201Response>>
-  lmsAssignmentJourneyControllerRetryDelivery({
+      lmsAssignmentJourneyControllerRetryDelivery({
     required String id,
     required String publicationId,
     required String deliveryId,
     required String idempotencyKey,
     required LmsAssignmentJourneyRetryDeliveryDto
-    lmsAssignmentJourneyRetryDeliveryDto,
+        lmsAssignmentJourneyRetryDeliveryDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1828,37 +1957,22 @@ class AssignmentsApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/assignments/{id}/publications/{publicationId}/deliveries/{deliveryId}/retry'
-        .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'publicationId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            publicationId,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'deliveryId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            deliveryId,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/assignments/{id}/publications/{publicationId}/deliveries/{deliveryId}/retry'
+            .replaceAll(
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString())
+            .replaceAll(
+                '{' r'publicationId' '}',
+                encodeQueryParameter(
+                        _serializers, publicationId, const FullType(String))
+                    .toString())
+            .replaceAll(
+                '{' r'deliveryId' '}',
+                encodeQueryParameter(
+                        _serializers, deliveryId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1867,7 +1981,11 @@ class AssignmentsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1879,13 +1997,14 @@ class AssignmentsApi {
 
     try {
       const _type = FullType(LmsAssignmentJourneyRetryDeliveryDto);
-      _bodyData = _serializers.serialize(
-        lmsAssignmentJourneyRetryDeliveryDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsAssignmentJourneyRetryDeliveryDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1910,8 +2029,7 @@ class AssignmentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsAssignmentJourneyControllerRetryDelivery201Response,
-              ),
+                  LmsAssignmentJourneyControllerRetryDelivery201Response),
             ) as LmsAssignmentJourneyControllerRetryDelivery201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1949,13 +2067,14 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyControllerReviewLateness200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyControllerReviewLateness({
+  Future<Response<LmsAssignmentJourneyControllerReviewLateness200Response>>
+      lmsAssignmentJourneyControllerReviewLateness({
     required String attemptId,
     required String idempotencyKey,
     required LmsAssignmentJourneyLatenessReviewDto
-    lmsAssignmentJourneyLatenessReviewDto,
+        lmsAssignmentJourneyLatenessReviewDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1964,15 +2083,9 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/lateness/{attemptId}/review'.replaceAll(
-      '{'
-      r'attemptId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        attemptId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'attemptId' '}',
+        encodeQueryParameter(_serializers, attemptId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1981,7 +2094,11 @@ class AssignmentsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1993,13 +2110,14 @@ class AssignmentsApi {
 
     try {
       const _type = FullType(LmsAssignmentJourneyLatenessReviewDto);
-      _bodyData = _serializers.serialize(
-        lmsAssignmentJourneyLatenessReviewDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsAssignmentJourneyLatenessReviewDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2015,7 +2133,37 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyControllerReviewLateness200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  LmsAssignmentJourneyControllerReviewLateness200Response),
+            ) as LmsAssignmentJourneyControllerReviewLateness200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentJourneyControllerReviewLateness200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Lateness fact versions of an attempt, newest first (originals retained)
@@ -2035,7 +2183,7 @@ class AssignmentsApi {
   /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyLatenessControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsAssignmentJourneyLatenessControllerList200Response>>
-  lmsAssignmentJourneyLatenessControllerList({
+      lmsAssignmentJourneyLatenessControllerList({
     required String attemptId,
     num? limit = 25,
     String? cursor,
@@ -2047,21 +2195,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/lateness/{attemptId}/facts'.replaceAll(
-      '{'
-      r'attemptId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        attemptId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'attemptId' '}',
+        encodeQueryParameter(_serializers, attemptId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2070,17 +2218,11 @@ class AssignmentsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2101,8 +2243,7 @@ class AssignmentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsAssignmentJourneyLatenessControllerList200Response,
-              ),
+                  LmsAssignmentJourneyLatenessControllerList200Response),
             ) as LmsAssignmentJourneyLatenessControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2150,21 +2291,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/results/{resultId}/read'.replaceAll(
-      '{'
-      r'resultId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        resultId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'resultId' '}',
+        encodeQueryParameter(_serializers, resultId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2196,9 +2337,10 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyLearnerControllerMyAttempts200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyLearnerControllerMyAttempts({
+  Future<Response<LmsAssignmentJourneyLearnerControllerMyAttempts200Response>>
+      lmsAssignmentJourneyLearnerControllerMyAttempts({
     required String id,
     num? limit = 25,
     String? cursor,
@@ -2210,17 +2352,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}/attempts/me'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2229,17 +2375,11 @@ class AssignmentsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2251,7 +2391,37 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyLearnerControllerMyAttempts200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  LmsAssignmentJourneyLearnerControllerMyAttempts200Response),
+            ) as LmsAssignmentJourneyLearnerControllerMyAttempts200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentJourneyLearnerControllerMyAttempts200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Released results with separate delivery and read state
@@ -2266,9 +2436,10 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyLearnerControllerMyResults200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyLearnerControllerMyResults({
+  Future<Response<LmsAssignmentJourneyLearnerControllerMyResults200Response>>
+      lmsAssignmentJourneyLearnerControllerMyResults({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2278,17 +2449,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}/results/me'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2303,7 +2478,37 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyLearnerControllerMyResults200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  LmsAssignmentJourneyLearnerControllerMyResults200Response),
+            ) as LmsAssignmentJourneyLearnerControllerMyResults200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentJourneyLearnerControllerMyResults200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// The exact published version the learner may read
@@ -2318,9 +2523,12 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyLearnerControllerPublishedVersion200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyLearnerControllerPublishedVersion({
+  Future<
+          Response<
+              LmsAssignmentJourneyLearnerControllerPublishedVersion200Response>>
+      lmsAssignmentJourneyLearnerControllerPublishedVersion({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2330,17 +2538,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}/published-version'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2355,7 +2567,39 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyLearnerControllerPublishedVersion200Response?
+        _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  LmsAssignmentJourneyLearnerControllerPublishedVersion200Response),
+            ) as LmsAssignmentJourneyLearnerControllerPublishedVersion200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+        LmsAssignmentJourneyLearnerControllerPublishedVersion200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Grader attempt list of an assignment (scoped, paginated, minimum learner fields)
@@ -2375,7 +2619,7 @@ class AssignmentsApi {
   /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyResultsControllerAttempts200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsAssignmentJourneyResultsControllerAttempts200Response>>
-  lmsAssignmentJourneyResultsControllerAttempts({
+      lmsAssignmentJourneyResultsControllerAttempts({
     required String id,
     num? limit = 25,
     String? cursor,
@@ -2387,17 +2631,21 @@ class AssignmentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assignments/{id}/attempts'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2406,17 +2654,11 @@ class AssignmentsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2437,8 +2679,7 @@ class AssignmentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsAssignmentJourneyResultsControllerAttempts200Response,
-              ),
+                  LmsAssignmentJourneyResultsControllerAttempts200Response),
             ) as LmsAssignmentJourneyResultsControllerAttempts200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2476,9 +2717,10 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyResultsControllerHistory200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyResultsControllerHistory({
+  Future<Response<LmsAssignmentJourneyResultsControllerHistory200Response>>
+      lmsAssignmentJourneyResultsControllerHistory({
     required String attemptId,
     num? limit = 25,
     String? cursor,
@@ -2491,21 +2733,22 @@ class AssignmentsApi {
   }) async {
     final _path = r'/api/v1/assignments/submissions/{attemptId}/results'
         .replaceAll(
-          '{'
-          r'attemptId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            attemptId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'attemptId' '}',
+            encodeQueryParameter(
+                    _serializers, attemptId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2514,17 +2757,11 @@ class AssignmentsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2536,7 +2773,37 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyResultsControllerHistory200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  LmsAssignmentJourneyResultsControllerHistory200Response),
+            ) as LmsAssignmentJourneyResultsControllerHistory200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentJourneyResultsControllerHistory200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record marks and feedback as a new result version
@@ -2553,13 +2820,14 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyResultsControllerRecord200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyResultsControllerRecord({
+  Future<Response<LmsAssignmentJourneyResultsControllerRecord200Response>>
+      lmsAssignmentJourneyResultsControllerRecord({
     required String attemptId,
     required String idempotencyKey,
     required LmsAssignmentJourneyRecordResultDto
-    lmsAssignmentJourneyRecordResultDto,
+        lmsAssignmentJourneyRecordResultDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2569,15 +2837,10 @@ class AssignmentsApi {
   }) async {
     final _path = r'/api/v1/assignments/submissions/{attemptId}/results'
         .replaceAll(
-          '{'
-          r'attemptId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            attemptId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'attemptId' '}',
+            encodeQueryParameter(
+                    _serializers, attemptId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -2586,7 +2849,11 @@ class AssignmentsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2598,13 +2865,14 @@ class AssignmentsApi {
 
     try {
       const _type = FullType(LmsAssignmentJourneyRecordResultDto);
-      _bodyData = _serializers.serialize(
-        lmsAssignmentJourneyRecordResultDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsAssignmentJourneyRecordResultDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2620,6 +2888,36 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyResultsControllerRecord200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  LmsAssignmentJourneyResultsControllerRecord200Response),
+            ) as LmsAssignmentJourneyResultsControllerRecord200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentJourneyResultsControllerRecord200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

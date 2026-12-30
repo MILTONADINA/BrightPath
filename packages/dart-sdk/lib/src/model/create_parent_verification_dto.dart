@@ -31,9 +31,9 @@ abstract class CreateParentVerificationDto
 
   CreateParentVerificationDto._();
 
-  factory CreateParentVerificationDto([
-    void updates(CreateParentVerificationDtoBuilder b),
-  ]) = _$CreateParentVerificationDto;
+  factory CreateParentVerificationDto(
+          [void updates(CreateParentVerificationDtoBuilder b)]) =
+      _$CreateParentVerificationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateParentVerificationDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$CreateParentVerificationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateParentVerificationDto,
-    _$CreateParentVerificationDto,
+    _$CreateParentVerificationDto
   ];
 
   @override
@@ -72,9 +72,8 @@ class _$CreateParentVerificationDtoSerializer
     yield r'verification_method';
     yield serializers.serialize(
       object.verificationMethod,
-      specifiedType: const FullType(
-        CreateParentVerificationDtoVerificationMethodEnum,
-      ),
+      specifiedType:
+          const FullType(CreateParentVerificationDtoVerificationMethodEnum),
     );
   }
 
@@ -84,11 +83,9 @@ class _$CreateParentVerificationDtoSerializer
     CreateParentVerificationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -121,8 +118,7 @@ class _$CreateParentVerificationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              CreateParentVerificationDtoVerificationMethodEnum,
-            ),
+                CreateParentVerificationDtoVerificationMethodEnum),
           ) as CreateParentVerificationDtoVerificationMethodEnum;
           result.verificationMethod = valueDes;
           break;
@@ -164,15 +160,15 @@ class CreateParentVerificationDtoVerificationMethodEnum extends EnumClass {
       _$createParentVerificationDtoVerificationMethodEnum_email;
 
   static Serializer<CreateParentVerificationDtoVerificationMethodEnum>
-  get serializer =>
-      _$createParentVerificationDtoVerificationMethodEnumSerializer;
+      get serializer =>
+          _$createParentVerificationDtoVerificationMethodEnumSerializer;
 
   const CreateParentVerificationDtoVerificationMethodEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CreateParentVerificationDtoVerificationMethodEnum>
-  get values => _$createParentVerificationDtoVerificationMethodEnumValues;
+      get values => _$createParentVerificationDtoVerificationMethodEnumValues;
   static CreateParentVerificationDtoVerificationMethodEnum valueOf(
-    String name,
-  ) => _$createParentVerificationDtoVerificationMethodEnumValueOf(name);
+          String name) =>
+      _$createParentVerificationDtoVerificationMethodEnumValueOf(name);
 }

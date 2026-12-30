@@ -7,6 +7,8 @@ import {
   MessageVersionsPageDto,
   MessageVersionsQueryDto,
 } from './dto/conversation-message-versions.dto';
+import { withheldWhileRestricted } from './message-restricted-view.helper';
+import { mayAccessGroupMessage } from './conversation-group-window.helper';
 
 const DEFAULT_PAGE = 50;
 
@@ -44,6 +46,16 @@ export class ConversationMessageVersionsService {
         { messageId },
       );
     }
+    // FR-029 rule 3: authorship does not outlast group membership.
+    if (
+      !(await mayAccessGroupMessage(this.prisma, tenantId, userId, messageId))
+    ) {
+      throw new DomainException(
+        ErrorCode.OPERATION_NOT_PERMITTED,
+        'You are not a participant of this conversation',
+        { messageId },
+      );
+    }
     const limit = query.limit ?? DEFAULT_PAGE;
     const rows = await this.prisma.conversation_message_versions.findMany({
       where: {
@@ -68,7 +80,14 @@ export class ConversationMessageVersionsService {
       created_at: row.created_at.toISOString(),
     }));
     return {
-      items,
+      // FR-006: retained content is not read back while the message is restricted.
+      items: await withheldWhileRestricted(
+        this.prisma,
+        tenantId,
+        messageId,
+        'content_sanitized',
+        items,
+      ),
       next_before_version: hasMore ? page[page.length - 1].version_no : null,
     };
   }

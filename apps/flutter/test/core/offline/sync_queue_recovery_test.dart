@@ -7,6 +7,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 SyncOperation _op(String entity) => SyncFieldPayloads.securityRoundOp(
       roundId: entity,
@@ -18,7 +19,7 @@ void main() {
   group('FLT-1 — stuck-syncing crash recovery', () {
     test('an op left in `syncing` is re-queued as pending on init', () async {
       final storage = FakeSecureStorage();
-      final q1 = SyncQueueManager(storage: storage);
+      final q1 = isolatedSyncQueue(storage: storage);
       await q1.init();
       await q1.enqueue(_op('r1'));
       final id = q1.pending.single.id;
@@ -26,7 +27,7 @@ void main() {
       expect(q1.pendingCount, 0); // invisible while syncing — the trap
 
       // Simulate an app kill + relaunch: fresh manager, same storage.
-      final q2 = SyncQueueManager(storage: storage);
+      final q2 = isolatedSyncQueue(storage: storage);
       await q2.init();
       expect(q2.pendingCount, 1,
           reason: 'stuck syncing op must be recovered, not orphaned',);
@@ -35,13 +36,13 @@ void main() {
 
     test('recovery persists, so a third boot still sees the op', () async {
       final storage = FakeSecureStorage();
-      final q1 = SyncQueueManager(storage: storage);
+      final q1 = isolatedSyncQueue(storage: storage);
       await q1.init();
       await q1.enqueue(_op('r1'));
       await q1.markSyncing(q1.pending.single.id);
 
-      await SyncQueueManager(storage: storage).init(); // boot 2 recovers
-      final q3 = SyncQueueManager(storage: storage);
+      await isolatedSyncQueue(storage: storage).init(); // boot 2 recovers
+      final q3 = isolatedSyncQueue(storage: storage);
       await q3.init(); // boot 3 reads the persisted recovery
       expect(q3.pendingCount, 1);
     });
@@ -51,7 +52,7 @@ void main() {
     test('garbage JSON resets the queue instead of throwing', () async {
       final storage = FakeSecureStorage();
       await storage.write(key: 'sync_queue', value: '{not valid json[');
-      final q = SyncQueueManager(storage: storage);
+      final q = isolatedSyncQueue(storage: storage);
       await expectLater(q.init(), completes);
       expect(q.pendingCount, 0);
       // The bad blob is gone — the next boot starts clean too.
@@ -61,7 +62,7 @@ void main() {
     test('valid JSON of the wrong shape also resets safely', () async {
       final storage = FakeSecureStorage();
       await storage.write(key: 'sync_queue', value: '{"not":"a list"}');
-      final q = SyncQueueManager(storage: storage);
+      final q = isolatedSyncQueue(storage: storage);
       await expectLater(q.init(), completes);
       expect(q.pendingCount, 0);
     });
@@ -69,7 +70,7 @@ void main() {
 
   group('FLT-3 — live notifications', () {
     test('enqueue/markSyncing/markCompleted each notify listeners', () async {
-      final q = SyncQueueManager(storage: FakeSecureStorage());
+      final q = isolatedSyncQueue(storage: FakeSecureStorage());
       await q.init();
       var notifications = 0;
       q.addListener(() => notifications++);
@@ -84,7 +85,7 @@ void main() {
     });
 
     test('markFailed and clearAll notify too', () async {
-      final q = SyncQueueManager(storage: FakeSecureStorage());
+      final q = isolatedSyncQueue(storage: FakeSecureStorage());
       await q.init();
       await q.enqueue(_op('r1'));
       var notifications = 0;

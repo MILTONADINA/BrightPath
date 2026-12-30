@@ -216,18 +216,24 @@ describe('US-21.9 payer and sponsor purposes stay independent of guardian author
       {},
       {
         get: (_t, model: string) =>
-          new Proxy(
-            {},
-            {
-              get: (_m, op: string) => (args: unknown) => {
-                touched.push(`${model}.${op}`);
-                if (model === 'learner_relationships' && op === 'findFirst')
-                  return Promise.resolve(current);
-                if (op === 'updateMany') return Promise.resolve({ count: 1 });
-                return Promise.resolve(args);
-              },
-            },
-          ),
+          // The chained audit fact's per-tenant lock (feature 15 FR-003).
+          model === '$executeRaw'
+            ? () => Promise.resolve(0)
+            : new Proxy(
+                {},
+                {
+                  get: (_m, op: string) => (args: unknown) => {
+                    touched.push(`${model}.${op}`);
+                    if (model === 'learner_relationships' && op === 'findFirst')
+                      return Promise.resolve(current);
+                    if (model === 'audit_facts' && op === 'findFirst')
+                      return Promise.resolve(null);
+                    if (op === 'updateMany')
+                      return Promise.resolve({ count: 1 });
+                    return Promise.resolve(args);
+                  },
+                },
+              ),
       },
     );
     await applyRelationshipTransition(
@@ -250,6 +256,8 @@ describe('US-21.9 payer and sponsor purposes stay independent of guardian author
       'learner_relationships.updateMany',
       'learner_relationship_versions.create',
       'audit_logs.create',
+      'audit_facts.findFirst',
+      'audit_facts.create',
       'learner_relationship_outbox.create',
     ]);
     // Refusal: a stale version is refused before any write.

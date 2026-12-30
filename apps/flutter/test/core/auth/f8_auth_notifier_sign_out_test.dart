@@ -160,17 +160,19 @@ void main() {
   });
 
   test(
-      'F8 wiring NOT_PROVEN (mfa_required, identity_unavailable and '
-      'password_change_required screens, owned by another slice, still call '
-      'bare signOut() and never offer confirmLogoutDiscard)', () {
+      'F8 wiring (mfa_required, identity_unavailable and '
+      'password_change_required screens) offers the logoutPromptFor discard '
+      'prompt on the signOutConfirmed path and never calls the bare signOut()',
+      () {
     for (final screen in [
       'mfa_required_screen.dart',
       'identity_unavailable_screen.dart',
       'password_change_required_screen.dart',
     ]) {
       final src = File('lib/features/auth/screens/$screen').readAsStringSync();
-      expect(src, contains('.signOut()'));
-      expect(src, isNot(contains('confirmLogoutDiscard')));
+      expect(src, contains('signOutConfirmed('));
+      expect(src, contains('logoutPromptFor(context, ref)'));
+      expect(src, isNot(contains('.signOut()')));
     }
   });
 }

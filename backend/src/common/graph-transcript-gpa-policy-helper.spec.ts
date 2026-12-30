@@ -178,9 +178,9 @@ describe('Graph transcript-gpa policy helper', () => {
       ...SCALE,
       rounding: { stage: 'before_banding', places: 0, mode: 'half_up' },
     };
-    expect(decideBand(declared, { value: '59.5', unit: 'percent' })).toMatchObject(
-      { label: 'C', banded_value: '60' },
-    );
+    expect(
+      decideBand(declared, { value: '59.5', unit: 'percent' }),
+    ).toMatchObject({ label: 'C', banded_value: '60' });
     const gap = {
       ...SCALE,
       bands: [band('F', '0', '50', '0'), band('A', '50.01', '100', '4', true)],
@@ -282,7 +282,10 @@ describe('Graph transcript-gpa policy helper', () => {
       decideResultMapping({ ...base, result: { ...published, unit: 'gpa' } }),
     ).toMatchObject({ ok: false, code: 'GRADING.UNIT.UNKNOWN' });
     expect(
-      decideResultMapping({ ...base, result: { ...published, state: 'draft' } }),
+      decideResultMapping({
+        ...base,
+        result: { ...published, state: 'draft' },
+      }),
     ).toMatchObject({ ok: false, code: 'RESULT.NOT_PUBLISHED' });
     expect(
       decideResultMapping({
@@ -299,9 +302,11 @@ describe('Graph transcript-gpa policy helper', () => {
       }),
     ).toMatchObject({ ok: false, code: 'RESULT.MAPPING.CLIENT_VALUE_REFUSED' });
     // Replaying the same source under the same scale appends nothing.
-    expect(
-      decideResultMapping({ ...base, result: published }),
-    ).toMatchObject({ ok: true, outcome: 'unchanged', record: second.record });
+    expect(decideResultMapping({ ...base, result: published })).toMatchObject({
+      ok: true,
+      outcome: 'unchanged',
+      record: second.record,
+    });
   });
 
   // US-90.4 (BP-BLUEPRINT-0582-001)
@@ -393,7 +398,11 @@ describe('Graph transcript-gpa policy helper', () => {
     if (!('content_address' in corrected)) throw new Error('refused');
     expect(corrected.content_address).not.toBe(one.content_address);
 
-    const current = { id: 'p1', version_no: 1, content_address: one.content_address };
+    const current = {
+      id: 'p1',
+      version_no: 1,
+      content_address: one.content_address,
+    };
     expect(
       decideProjectionSupersession({
         current,
@@ -604,7 +613,10 @@ describe('Graph transcript-gpa policy helper', () => {
         completeness_rule_satisfied: true,
         results: [],
       }),
-    ).toMatchObject({ ok: false, code: 'TRANSCRIPT.AUTHENTICITY.ISSUANCE_REQUIRED' });
+    ).toMatchObject({
+      ok: false,
+      code: 'TRANSCRIPT.AUTHENTICITY.ISSUANCE_REQUIRED',
+    });
     expect(
       decideTranscriptLabels({
         scope: 'final',
@@ -614,7 +626,10 @@ describe('Graph transcript-gpa policy helper', () => {
         results,
         issuance,
       }),
-    ).toMatchObject({ ok: false, code: 'TRANSCRIPT.SCOPE.FINAL_NOT_PERMITTED' });
+    ).toMatchObject({
+      ok: false,
+      code: 'TRANSCRIPT.SCOPE.FINAL_NOT_PERMITTED',
+    });
     expect(
       decideTranscriptLabels({
         scope: 'interim',
@@ -624,7 +639,10 @@ describe('Graph transcript-gpa policy helper', () => {
         results,
         issuance,
       }),
-    ).toMatchObject({ ok: false, code: 'TRANSCRIPT.AUTHENTICITY.SEAL_ON_UNOFFICIAL' });
+    ).toMatchObject({
+      ok: false,
+      code: 'TRANSCRIPT.AUTHENTICITY.SEAL_ON_UNOFFICIAL',
+    });
     expect(
       decideTranscriptLabels({
         scope: 'interim',
@@ -708,8 +726,18 @@ describe('Graph transcript-gpa policy helper', () => {
     const v1 = keyPair();
     const v2 = keyPair();
     const keys: RegisteredIssuerKey[] = [
-      { issuer_id: 'issuer-1', key_version: 1, algorithm: 'ed25519', public_key_pem: v1.pem },
-      { issuer_id: 'issuer-1', key_version: 2, algorithm: 'ed25519', public_key_pem: v2.pem },
+      {
+        issuer_id: 'issuer-1',
+        key_version: 1,
+        algorithm: 'ed25519',
+        public_key_pem: v1.pem,
+      },
+      {
+        issuer_id: 'issuer-1',
+        key_version: 2,
+        algorithm: 'ed25519',
+        public_key_pem: v2.pem,
+      },
     ];
     const rotated = [
       { key_version: 1, event_kind: 'superseded', superseded_by_version: 2 },
@@ -718,7 +746,13 @@ describe('Graph transcript-gpa policy helper', () => {
     const oldSig = sign(null, oldBytes, v1.privateKey);
     expect(
       decideOfficialVerification(
-        { bytes: oldBytes, signature: oldSig, issuer_id: 'issuer-1', algorithm: 'ed25519', key_version: 1 },
+        {
+          bytes: oldBytes,
+          signature: oldSig,
+          issuer_id: 'issuer-1',
+          algorithm: 'ed25519',
+          key_version: 1,
+        },
         keys,
         rotated,
       ),
@@ -726,7 +760,13 @@ describe('Graph transcript-gpa policy helper', () => {
     // The historical bytes do not verify under the new key version.
     expect(
       decideOfficialVerification(
-        { bytes: oldBytes, signature: oldSig, issuer_id: 'issuer-1', algorithm: 'ed25519', key_version: 2 },
+        {
+          bytes: oldBytes,
+          signature: oldSig,
+          issuer_id: 'issuer-1',
+          algorithm: 'ed25519',
+          key_version: 2,
+        },
         keys,
         rotated,
       ),
@@ -747,27 +787,59 @@ describe('Graph transcript-gpa policy helper', () => {
   // US-90.11 (BP-BLUEPRINT-0589-001)
   it('BP-BLUEPRINT-0589-AC-001 publishes no recognition without a versioned award and lawful disclosure decision', () => {
     expect(
-      decideRecognitionPublication({ gpa: 3.5, award: null, disclosurePolicy: null }),
-    ).toEqual({ published: [], public_name_published: false, reason: 'no_award_decision' });
+      decideRecognitionPublication({
+        gpa: 3.5,
+        award: null,
+        disclosurePolicy: null,
+      }),
+    ).toEqual({
+      published: [],
+      public_name_published: false,
+      reason: 'no_award_decision',
+    });
     expect(
       decideRecognitionPublication({
         gpa: 3.9,
-        award: { award_code: 'deans_list', status: 'pending', consent: 'granted' },
-        disclosurePolicy: { issuer_id: 'i', schema_version: 1, disclosed_recognition_fields: ['deans_list'] },
+        award: {
+          award_code: 'deans_list',
+          status: 'pending',
+          consent: 'granted',
+        },
+        disclosurePolicy: {
+          issuer_id: 'i',
+          schema_version: 1,
+          disclosed_recognition_fields: ['deans_list'],
+        },
       }),
     ).toMatchObject({ published: [], reason: 'no_approved_award' });
     expect(
       decideRecognitionPublication({
         gpa: 3.9,
-        award: { award_code: 'deans_list', status: 'approved', consent: 'withdrawn' },
-        disclosurePolicy: { issuer_id: 'i', schema_version: 1, disclosed_recognition_fields: ['deans_list'] },
+        award: {
+          award_code: 'deans_list',
+          status: 'approved',
+          consent: 'withdrawn',
+        },
+        disclosurePolicy: {
+          issuer_id: 'i',
+          schema_version: 1,
+          disclosed_recognition_fields: ['deans_list'],
+        },
       }),
     ).toMatchObject({ published: [], reason: 'consent_not_granted' });
     expect(
       decideRecognitionPublication({
         gpa: null,
-        award: { award_code: 'deans_list', status: 'approved', consent: 'granted' },
-        disclosurePolicy: { issuer_id: 'i', schema_version: 1, disclosed_recognition_fields: ['deans_list'] },
+        award: {
+          award_code: 'deans_list',
+          status: 'approved',
+          consent: 'granted',
+        },
+        disclosurePolicy: {
+          issuer_id: 'i',
+          schema_version: 1,
+          disclosed_recognition_fields: ['deans_list'],
+        },
       }),
     ).toEqual({
       published: ['deans_list'],
@@ -779,7 +851,11 @@ describe('Graph transcript-gpa policy helper', () => {
   // US-90.12 (BP-BLUEPRINT-0590-001)
   it('BP-BLUEPRINT-0590-AC-001 keeps standing a reasoned appealable decision not imposed by a cached GPA', () => {
     expect(
-      decideStanding({ cachedGpa: 1.2, automatedDemand: 'probation', decision: null }),
+      decideStanding({
+        cachedGpa: 1.2,
+        automatedDemand: 'probation',
+        decision: null,
+      }),
     ).toMatchObject({ ok: false, code: 'STANDING.DECISION.REQUIRED' });
     expect(
       decideStanding({ cachedGpa: 0.4, automatedDemand: null, decision: null }),
@@ -799,29 +875,60 @@ describe('Graph transcript-gpa policy helper', () => {
       decideStanding({ cachedGpa: 3.9, automatedDemand: null, decision }),
     ).toEqual({ ok: true, standing: 'probation', appealable: true });
     expect(
-      decideStanding({ cachedGpa: null, automatedDemand: null, decision: { ...decision, reason: ' ' } }),
+      decideStanding({
+        cachedGpa: null,
+        automatedDemand: null,
+        decision: { ...decision, reason: ' ' },
+      }),
     ).toMatchObject({ ok: false, code: 'STANDING.DECISION.INCOMPLETE' });
     expect(
-      decideStanding({ cachedGpa: null, automatedDemand: null, decision: { ...decision, actor_authorized: false } }),
+      decideStanding({
+        cachedGpa: null,
+        automatedDemand: null,
+        decision: { ...decision, actor_authorized: false },
+      }),
     ).toMatchObject({ ok: false, code: 'STANDING.ACTOR.UNAUTHORIZED' });
     expect(
-      decideStanding({ cachedGpa: null, automatedDemand: null, decision: { ...decision, standing_code: 'reduced_load_50pct' } }),
+      decideStanding({
+        cachedGpa: null,
+        automatedDemand: null,
+        decision: { ...decision, standing_code: 'reduced_load_50pct' },
+      }),
     ).toMatchObject({ ok: false, code: 'STANDING.CODE.UNKNOWN' });
   });
 
   // US-90.13 (BP-BLUEPRINT-0591-001)
   it('BP-BLUEPRINT-0591-AC-001 omits recognition fields from the transcript unless award and issuer disclosure both permit', () => {
-    const document = { learner_name: 'Ama', honours: 'First Class', deans_list: true };
+    const document = {
+      learner_name: 'Ama',
+      honours: 'First Class',
+      deans_list: true,
+    };
     const awards = [
-      { award_code: 'honours', status: 'approved' as const, consent: 'granted' as const },
-      { award_code: 'deans_list', status: 'approved' as const, consent: 'granted' as const },
+      {
+        award_code: 'honours',
+        status: 'approved' as const,
+        consent: 'granted' as const,
+      },
+      {
+        award_code: 'deans_list',
+        status: 'approved' as const,
+        consent: 'granted' as const,
+      },
     ];
     const verdict = decideTranscriptRecognition({
       document,
       awards,
-      policy: { issuer_id: 'i', schema_version: 1, disclosed_recognition_fields: ['honours'] },
+      policy: {
+        issuer_id: 'i',
+        schema_version: 1,
+        disclosed_recognition_fields: ['honours'],
+      },
     });
-    expect(verdict.document).toEqual({ learner_name: 'Ama', honours: 'First Class' });
+    expect(verdict.document).toEqual({
+      learner_name: 'Ama',
+      honours: 'First Class',
+    });
     expect(verdict.decision.withheld).toEqual([
       { award_code: 'deans_list', reason: 'disclosure_not_authorized' },
     ]);
@@ -831,32 +938,60 @@ describe('Graph transcript-gpa policy helper', () => {
     expect(
       decideTranscriptRecognition({
         document,
-        awards: [{ award_code: 'honours', status: 'approved', consent: 'not_recorded' }],
-        policy: { issuer_id: 'i', schema_version: 1, disclosed_recognition_fields: ['honours'] },
+        awards: [
+          {
+            award_code: 'honours',
+            status: 'approved',
+            consent: 'not_recorded',
+          },
+        ],
+        policy: {
+          issuer_id: 'i',
+          schema_version: 1,
+          disclosed_recognition_fields: ['honours'],
+        },
       }).document,
     ).not.toHaveProperty('honours');
     expect(
-      decideTranscriptRecognition({ document, awards, policy: null }).decision.published,
+      decideTranscriptRecognition({ document, awards, policy: null }).decision
+        .published,
     ).toEqual([]);
   });
 
   // US-90.14 (BP-BLUEPRINT-0594-001)
   it('BP-BLUEPRINT-0594-AC-001 passes boundary signing snapshot and appeal recovery cases independently before activation', () => {
-    const passed = (code: string): EvidenceCase => ({ code, status: 'passed', detail: '' });
+    const passed = (code: string): EvidenceCase => ({
+      code,
+      status: 'passed',
+      detail: '',
+    });
     const all = ACTIVATION_EVIDENCE_FAMILIES.map(passed);
-    expect(decideActivationReadiness(all)).toEqual({ status: 'ready', blocking: [] });
+    expect(decideActivationReadiness(all)).toEqual({
+      status: 'ready',
+      blocking: [],
+    });
     // Each family stands alone: drop, fail or not-evidence any one and it blocks.
     for (const family of ACTIVATION_EVIDENCE_FAMILIES) {
       const without = all.filter((c) => c.code !== family);
-      expect(decideActivationReadiness(without)).toEqual({ status: 'blocked', blocking: [family] });
-      const failed = all.map((c) => (c.code === family ? { ...c, status: 'failed' as const } : c));
+      expect(decideActivationReadiness(without)).toEqual({
+        status: 'blocked',
+        blocking: [family],
+      });
+      const failed = all.map((c) =>
+        c.code === family ? { ...c, status: 'failed' as const } : c,
+      );
       expect(decideActivationReadiness(failed).blocking).toEqual([family]);
-      const pending = all.map((c) => (c.code === family ? { ...c, status: 'not_evidenced' as const } : c));
+      const pending = all.map((c) =>
+        c.code === family ? { ...c, status: 'not_evidenced' as const } : c,
+      );
       expect(decideActivationReadiness(pending).blocking).toEqual([family]);
     }
     // A duplicate case cannot hide a failure behind a pass.
     expect(
-      decideActivationReadiness([...all, { code: all[0].code, status: 'failed', detail: '' }]).blocking,
+      decideActivationReadiness([
+        ...all,
+        { code: all[0].code, status: 'failed', detail: '' },
+      ]).blocking,
     ).toEqual([all[0].code]);
     // Appeal: identity, conflict and deadline exception.
     const filing = {
@@ -866,12 +1001,24 @@ describe('Graph transcript-gpa policy helper', () => {
       filerId: 'learner-1',
       deciderId: 'board-1',
     };
-    const base = { decisionStudentId: 'stu-1', filerPermittedStudentIds: ['stu-1'], reviewerId: 'rev-1' };
-    expect(decideAppealAdmission({ ...base, filing, filerPermittedStudentIds: ['stu-2'] })).toMatchObject({
+    const base = {
+      decisionStudentId: 'stu-1',
+      filerPermittedStudentIds: ['stu-1'],
+      reviewerId: 'rev-1',
+    };
+    expect(
+      decideAppealAdmission({
+        ...base,
+        filing,
+        filerPermittedStudentIds: ['stu-2'],
+      }),
+    ).toMatchObject({
       ok: false,
       code: 'APPEAL.IDENTITY.MISMATCH',
     });
-    expect(decideAppealAdmission({ ...base, filing, reviewerId: 'board-1' })).toMatchObject({
+    expect(
+      decideAppealAdmission({ ...base, filing, reviewerId: 'board-1' }),
+    ).toMatchObject({
       ok: false,
       code: 'APPEAL.REVIEWER.CONFLICT',
     });
@@ -880,13 +1027,27 @@ describe('Graph transcript-gpa policy helper', () => {
       code: 'STANDING.APPEAL.DEADLINE_PASSED',
     });
     expect(
-      decideAppealAdmission({ ...base, filing: { ...filing, exceptionReason: 'hospitalised' } }),
+      decideAppealAdmission({
+        ...base,
+        filing: { ...filing, exceptionReason: 'hospitalised' },
+      }),
     ).toEqual({ admitted: true, filedAfterDeadline: true });
     // Boundary / credit cases each pass on their own.
-    expect(decideBand(SCALE, { value: '50', unit: 'percent' })).toMatchObject({ label: 'D' });
-    expect(decideBand(SCALE, { value: '49.99', unit: 'percent' })).toMatchObject({ label: 'F' });
+    expect(decideBand(SCALE, { value: '50', unit: 'percent' })).toMatchObject({
+      label: 'D',
+    });
     expect(
-      decideGpa({ rule: COMPLETE_RULE, scale: LETTERS, rows: [row('a', 'A', 3), row('z', 'F', 0)] }),
-    ).toMatchObject({ ok: true, summary: { totalCredits: 3, cumulativeGpa: 4 } });
+      decideBand(SCALE, { value: '49.99', unit: 'percent' }),
+    ).toMatchObject({ label: 'F' });
+    expect(
+      decideGpa({
+        rule: COMPLETE_RULE,
+        scale: LETTERS,
+        rows: [row('a', 'A', 3), row('z', 'F', 0)],
+      }),
+    ).toMatchObject({
+      ok: true,
+      summary: { totalCredits: 3, cumulativeGpa: 4 },
+    });
   });
 });

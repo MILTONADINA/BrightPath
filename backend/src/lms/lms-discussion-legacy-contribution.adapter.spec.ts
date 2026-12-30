@@ -45,10 +45,22 @@ describe('LmsDiscussionLegacyContributionAdapter', () => {
   describe('findForum', () => {
     it('binds the tenant and the school set and maps the row', async () => {
       const { tx, calls } = mkTx([
-        [{ id: 'f1', organization_id: SCHOOL, class_id: CLASS, is_locked: true }],
+        [
+          {
+            id: 'f1',
+            organization_id: SCHOOL,
+            class_id: CLASS,
+            is_locked: true,
+          },
+        ],
       ]);
       const out = await adapter.findForum(tx, TENANT, [SCHOOL], 'f1');
-      expect(out).toEqual({ id: 'f1', organizationId: SCHOOL, classId: CLASS, forumLocked: true });
+      expect(out).toEqual({
+        id: 'f1',
+        organizationId: SCHOOL,
+        classId: CLASS,
+        forumLocked: true,
+      });
       expect(calls[0].text).toContain('f.tenant_id =');
       expect(calls[0].text).toContain('c.organization_id = ANY');
       expect(calls[0].values).toEqual(['f1', TENANT, [SCHOOL]]);
@@ -81,12 +93,16 @@ describe('LmsDiscussionLegacyContributionAdapter', () => {
 
     it('answers null when absent', async () => {
       const { tx } = mkTx([[]]);
-      expect(await adapter.findContribution(tx, TENANT, [SCHOOL], 'p1')).toBeNull();
+      expect(
+        await adapter.findContribution(tx, TENANT, [SCHOOL], 'p1'),
+      ).toBeNull();
     });
 
     it('answers null when the root of the thread cannot be resolved', async () => {
       const { tx } = mkTx([[postRow({ topic_id: null })]]);
-      expect(await adapter.findContribution(tx, TENANT, [SCHOOL], 'p1')).toBeNull();
+      expect(
+        await adapter.findContribution(tx, TENANT, [SCHOOL], 'p1'),
+      ).toBeNull();
     });
   });
 
@@ -100,20 +116,29 @@ describe('LmsDiscussionLegacyContributionAdapter', () => {
   describe('audience', () => {
     it('isCurrentAudience is true when the actor appears in the audience', async () => {
       const { tx, calls } = mkTx([[{ ok: 1 }]]);
-      expect(await adapter.isCurrentAudience(tx, TENANT, SCHOOL, CLASS, 'actor')).toBe(true);
+      expect(
+        await adapter.isCurrentAudience(tx, TENANT, SCHOOL, CLASS, 'actor'),
+      ).toBe(true);
       const sql = calls[0].values[0] as Prisma.Sql;
-      expect(sql.values).toEqual(expect.arrayContaining([CLASS, TENANT, SCHOOL]));
+      expect(sql.values).toEqual(
+        expect.arrayContaining([CLASS, TENANT, SCHOOL]),
+      );
       expect(calls[0].values[1]).toBe('actor');
     });
 
     it('isCurrentAudience is false for someone who left the audience', async () => {
       const { tx } = mkTx([[]]);
-      expect(await adapter.isCurrentAudience(tx, TENANT, SCHOOL, CLASS, 'gone')).toBe(false);
+      expect(
+        await adapter.isCurrentAudience(tx, TENANT, SCHOOL, CLASS, 'gone'),
+      ).toBe(false);
     });
 
     it('currentAudience returns the distinct profile ids, bounded', async () => {
       const { tx, calls } = mkTx([[{ profile_id: 'a' }, { profile_id: 'b' }]]);
-      expect(await adapter.currentAudience(tx, TENANT, SCHOOL, CLASS)).toEqual(['a', 'b']);
+      expect(await adapter.currentAudience(tx, TENANT, SCHOOL, CLASS)).toEqual([
+        'a',
+        'b',
+      ]);
       expect(calls[0].values[calls[0].values.length - 1]).toBe(5000);
     });
   });
@@ -133,7 +158,9 @@ describe('LmsDiscussionLegacyContributionAdapter', () => {
 
   describe('listThread', () => {
     it('starts from the epoch without a cursor and maps bodies', async () => {
-      const { tx, calls } = mkTx([[postRow({ content: 'hi' }), postRow({ id: 'p2' })]]);
+      const { tx, calls } = mkTx([
+        [postRow({ content: 'hi' }), postRow({ id: 'p2' })],
+      ]);
       const out = await adapter.listThread(tx, TENANT, SCHOOL, 'p0', null, 10);
       expect(out.map((r) => r.body)).toEqual(['hi', '']);
       expect(calls[0].values).toContainEqual(new Date(0));
@@ -144,7 +171,14 @@ describe('LmsDiscussionLegacyContributionAdapter', () => {
     it('resumes after the keyset cursor', async () => {
       const { tx, calls } = mkTx([[]]);
       const at = new Date('2026-11-02T00:00:00Z');
-      await adapter.listThread(tx, TENANT, SCHOOL, 'p0', { createdAt: at, id: 'p5' }, 5);
+      await adapter.listThread(
+        tx,
+        TENANT,
+        SCHOOL,
+        'p0',
+        { createdAt: at, id: 'p5' },
+        5,
+      );
       expect(calls[0].values).toContainEqual(at);
       expect(calls[0].values).toContain('p5');
     });
@@ -159,7 +193,10 @@ describe('LmsDiscussionLegacyContributionAdapter', () => {
 
     it('returns descendant ids scoped to tenant and school', async () => {
       const { tx, calls } = mkTx([[{ id: 'd1' }, { id: 'd2' }]]);
-      expect(await adapter.descendantsOf(tx, TENANT, SCHOOL, ['p0'])).toEqual(['d1', 'd2']);
+      expect(await adapter.descendantsOf(tx, TENANT, SCHOOL, ['p0'])).toEqual([
+        'd1',
+        'd2',
+      ]);
       expect(calls[0].values).toContainEqual(['p0']);
       expect(calls[0].values).toContain(SCHOOL);
     });
@@ -168,14 +205,22 @@ describe('LmsDiscussionLegacyContributionAdapter', () => {
   describe('redactContribution', () => {
     it('reports true when a row in the school was redacted', async () => {
       const { tx, calls } = mkTx([1]);
-      expect(await adapter.redactContribution(tx, TENANT, SCHOOL, 'p1')).toBe(true);
-      expect(calls[0].values[0]).toBe('[removed under an approved retention plan]');
-      expect(calls[0].values).toEqual(expect.arrayContaining(['p1', TENANT, SCHOOL]));
+      expect(await adapter.redactContribution(tx, TENANT, SCHOOL, 'p1')).toBe(
+        true,
+      );
+      expect(calls[0].values[0]).toBe(
+        '[removed under an approved retention plan]',
+      );
+      expect(calls[0].values).toEqual(
+        expect.arrayContaining(['p1', TENANT, SCHOOL]),
+      );
     });
 
     it('reports false when nothing matched (other school or tenant)', async () => {
       const { tx } = mkTx([0]);
-      expect(await adapter.redactContribution(tx, TENANT, SCHOOL, 'p1')).toBe(false);
+      expect(await adapter.redactContribution(tx, TENANT, SCHOOL, 'p1')).toBe(
+        false,
+      );
     });
   });
 });

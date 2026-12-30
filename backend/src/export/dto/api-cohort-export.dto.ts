@@ -223,7 +223,7 @@ export class CohortExportPhysicalIssueRequestDto {
   @ApiProperty({ description: 'Custody receipt reference', maxLength: 128 })
   @IsString()
   @Length(1, 128)
-  @Matches(/^[A-Za-z0-9._\/-]+$/)
+  @Matches(/^[A-Za-z0-9._/-]+$/)
   custody_receipt_ref!: string;
 }
 

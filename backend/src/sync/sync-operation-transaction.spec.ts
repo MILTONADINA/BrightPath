@@ -11,6 +11,10 @@ import {
   transactionalFixture,
   withOperationDefaults,
 } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 // FR-011 / CTO 09:18: the intent claim and the write are ONE transaction
 // (durable ZERO_OR_ONE). A crash leaves nothing pending to re-apply.
@@ -65,7 +69,9 @@ describe('FR-011 intent claim and write share one transaction', () => {
   });
 
   it('FR-011: a write that fails rolls the claim back, leaving no PENDING intent', async () => {
-    const { outer, durable } = transactionalFixture();
+    const { outer, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockRejectedValue(new Error('connection dropped'));
 
     await expect(
@@ -77,7 +83,9 @@ describe('FR-011 intent claim and write share one transaction', () => {
   });
 
   it('FR-011: the claim, the write, the commit and the audit row all run on the transaction client, not the outer client', async () => {
-    const { outer, inner, durable, audits } = transactionalFixture();
+    const { outer, inner, durable, audits } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
 
     await serviceFor(outer).submit(operation(), 'user-1', 'tenant-1', [
@@ -108,7 +116,9 @@ describe('FR-011 intent claim and write share one transaction', () => {
   });
 
   it('FR-011: the audit row rolls back with a failed write (no audit for an effect that did not happen)', async () => {
-    const { outer, audits } = transactionalFixture();
+    const { outer, audits } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockRejectedValue(new Error('boom'));
 
     await serviceFor(outer)
@@ -120,10 +130,13 @@ describe('FR-011 intent claim and write share one transaction', () => {
 
   it('FR-011: the intent carries the server-derived principal and the leaf school of its target', async () => {
     const { outer, durable } = transactionalFixture({
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({
-          organization_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-        }),
+      ...captureGrantStore(ANY_TEACHER_CAPTURE),
+      ...{
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({
+            organization_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+          }),
+        },
       },
     });
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
@@ -155,7 +168,9 @@ describe('FR-021 a conflict is persisted once, retaining both versions', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('FR-021: the conflicted operation stores one append-only conflict with the authored and server versions and no committed intent', async () => {
-    const { outer, inner, durable } = transactionalFixture();
+    const { outer, inner, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockRejectedValue(conflict());
     const service = new SyncOperationService(
       helper as unknown as SyncHelperService,
@@ -202,7 +217,9 @@ describe('FR-021 a conflict is persisted once, retaining both versions', () => {
   });
 
   it('FR-021: a replay of a conflicted intent answers the stored conflict and never writes again', async () => {
-    const { outer } = transactionalFixture();
+    const { outer } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     (outer.sync_conflicts.findFirst as jest.Mock).mockResolvedValue({
       id: STORED_CONFLICT_ID,
       tenant_id: 'tenant-1',
@@ -234,7 +251,9 @@ describe('FR-021 a conflict is persisted once, retaining both versions', () => {
   });
 
   it('FR-021: a replay of a conflicted intent by another principal is the canonical reused-with-different-request refusal', async () => {
-    const { outer } = transactionalFixture();
+    const { outer } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     (outer.sync_conflicts.findFirst as jest.Mock).mockResolvedValue({
       id: STORED_CONFLICT_ID,
       tenant_id: 'tenant-1',

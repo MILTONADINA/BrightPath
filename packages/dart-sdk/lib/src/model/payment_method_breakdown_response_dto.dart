@@ -17,10 +17,8 @@ part 'payment_method_breakdown_response_dto.g.dart';
 @BuiltValue()
 abstract class PaymentMethodBreakdownResponseDto
     implements
-        Built<
-          PaymentMethodBreakdownResponseDto,
-          PaymentMethodBreakdownResponseDtoBuilder
-        > {
+        Built<PaymentMethodBreakdownResponseDto,
+            PaymentMethodBreakdownResponseDtoBuilder> {
   @BuiltValueField(wireName: r'method')
   String get method;
 
@@ -33,9 +31,9 @@ abstract class PaymentMethodBreakdownResponseDto
 
   PaymentMethodBreakdownResponseDto._();
 
-  factory PaymentMethodBreakdownResponseDto([
-    void updates(PaymentMethodBreakdownResponseDtoBuilder b),
-  ]) = _$PaymentMethodBreakdownResponseDto;
+  factory PaymentMethodBreakdownResponseDto(
+          [void updates(PaymentMethodBreakdownResponseDtoBuilder b)]) =
+      _$PaymentMethodBreakdownResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaymentMethodBreakdownResponseDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$PaymentMethodBreakdownResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaymentMethodBreakdownResponseDto,
-    _$PaymentMethodBreakdownResponseDto,
+    _$PaymentMethodBreakdownResponseDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$PaymentMethodBreakdownResponseDtoSerializer
     PaymentMethodBreakdownResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

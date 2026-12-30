@@ -33,7 +33,12 @@ export interface ProviderFactor {
 }
 
 export interface IdentityProviderAdapter {
-  setPassword(subjectId: string, newPassword: string): Promise<ProviderOutcome>;
+  /** Must stop credential work when the caller's hard deadline aborts. */
+  setPassword(
+    subjectId: string,
+    newPassword: string,
+    signal: AbortSignal,
+  ): Promise<ProviderOutcome>;
   revokeAllSessions(subjectId: string): Promise<ProviderOutcome>;
   listFactors(subjectId: string): Promise<ProviderOutcome<ProviderFactor[]>>;
   enrolTotp(

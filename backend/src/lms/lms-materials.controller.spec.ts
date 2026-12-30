@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import {
   LmsCapabilityGuard,
   RequireLmsCapability,
@@ -50,6 +51,7 @@ describe('LmsMaterialsController', () => {
               lms_material_publication_versions: {
                 findFirst: jest.fn().mockResolvedValue(null),
               },
+              ...auditFactsFake(),
               audit_logs: { create: jest.fn().mockResolvedValue({}) },
             };
             client.$transaction = jest.fn((fn: any) => fn(client));
@@ -80,10 +82,6 @@ describe('LmsMaterialsController', () => {
   afterEach(() => {
     jest.clearAllMocks();
     jest.restoreAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   // ========== DELETE /lms/materials/:id ==========

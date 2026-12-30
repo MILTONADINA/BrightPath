@@ -20,10 +20,8 @@ part 'signup_intents_controller_find_by_token200_response.g.dart';
 @BuiltValue()
 abstract class SignupIntentsControllerFindByToken200Response
     implements
-        Built<
-          SignupIntentsControllerFindByToken200Response,
-          SignupIntentsControllerFindByToken200ResponseBuilder
-        > {
+        Built<SignupIntentsControllerFindByToken200Response,
+            SignupIntentsControllerFindByToken200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class SignupIntentsControllerFindByToken200Response
 
   SignupIntentsControllerFindByToken200Response._();
 
-  factory SignupIntentsControllerFindByToken200Response([
-    void updates(SignupIntentsControllerFindByToken200ResponseBuilder b),
-  ]) = _$SignupIntentsControllerFindByToken200Response;
+  factory SignupIntentsControllerFindByToken200Response(
+          [void updates(
+              SignupIntentsControllerFindByToken200ResponseBuilder b)]) =
+      _$SignupIntentsControllerFindByToken200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SignupIntentsControllerFindByToken200ResponseBuilder b,
-  ) => b;
+          SignupIntentsControllerFindByToken200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SignupIntentsControllerFindByToken200Response>
-  get serializer => _$SignupIntentsControllerFindByToken200ResponseSerializer();
+      get serializer =>
+          _$SignupIntentsControllerFindByToken200ResponseSerializer();
 }
 
 class _$SignupIntentsControllerFindByToken200ResponseSerializer
@@ -58,7 +58,7 @@ class _$SignupIntentsControllerFindByToken200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SignupIntentsControllerFindByToken200Response,
-    _$SignupIntentsControllerFindByToken200Response,
+    _$SignupIntentsControllerFindByToken200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$SignupIntentsControllerFindByToken200ResponseSerializer
     SignupIntentsControllerFindByToken200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

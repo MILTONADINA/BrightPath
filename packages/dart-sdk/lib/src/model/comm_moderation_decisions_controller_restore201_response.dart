@@ -20,10 +20,8 @@ part 'comm_moderation_decisions_controller_restore201_response.g.dart';
 @BuiltValue()
 abstract class CommModerationDecisionsControllerRestore201Response
     implements
-        Built<
-          CommModerationDecisionsControllerRestore201Response,
-          CommModerationDecisionsControllerRestore201ResponseBuilder
-        > {
+        Built<CommModerationDecisionsControllerRestore201Response,
+            CommModerationDecisionsControllerRestore201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class CommModerationDecisionsControllerRestore201Response
 
   CommModerationDecisionsControllerRestore201Response._();
 
-  factory CommModerationDecisionsControllerRestore201Response([
-    void updates(CommModerationDecisionsControllerRestore201ResponseBuilder b),
-  ]) = _$CommModerationDecisionsControllerRestore201Response;
+  factory CommModerationDecisionsControllerRestore201Response(
+          [void updates(
+              CommModerationDecisionsControllerRestore201ResponseBuilder b)]) =
+      _$CommModerationDecisionsControllerRestore201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CommModerationDecisionsControllerRestore201ResponseBuilder b,
-  ) => b;
+          CommModerationDecisionsControllerRestore201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CommModerationDecisionsControllerRestore201Response>
-  get serializer =>
-      _$CommModerationDecisionsControllerRestore201ResponseSerializer();
+      get serializer =>
+          _$CommModerationDecisionsControllerRestore201ResponseSerializer();
 }
 
 class _$CommModerationDecisionsControllerRestore201ResponseSerializer
     implements
         PrimitiveSerializer<
-          CommModerationDecisionsControllerRestore201Response
-        > {
+            CommModerationDecisionsControllerRestore201Response> {
   @override
   final Iterable<Type> types = const [
     CommModerationDecisionsControllerRestore201Response,
-    _$CommModerationDecisionsControllerRestore201Response,
+    _$CommModerationDecisionsControllerRestore201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$CommModerationDecisionsControllerRestore201ResponseSerializer
     CommModerationDecisionsControllerRestore201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

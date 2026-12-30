@@ -18,10 +18,8 @@ part 'typed_offline_envelope_partition_dto.g.dart';
 @BuiltValue()
 abstract class TypedOfflineEnvelopePartitionDto
     implements
-        Built<
-          TypedOfflineEnvelopePartitionDto,
-          TypedOfflineEnvelopePartitionDtoBuilder
-        > {
+        Built<TypedOfflineEnvelopePartitionDto,
+            TypedOfflineEnvelopePartitionDtoBuilder> {
   @BuiltValueField(wireName: r'principal_id')
   String get principalId;
 
@@ -37,9 +35,9 @@ abstract class TypedOfflineEnvelopePartitionDto
 
   TypedOfflineEnvelopePartitionDto._();
 
-  factory TypedOfflineEnvelopePartitionDto([
-    void updates(TypedOfflineEnvelopePartitionDtoBuilder b),
-  ]) = _$TypedOfflineEnvelopePartitionDto;
+  factory TypedOfflineEnvelopePartitionDto(
+          [void updates(TypedOfflineEnvelopePartitionDtoBuilder b)]) =
+      _$TypedOfflineEnvelopePartitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TypedOfflineEnvelopePartitionDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$TypedOfflineEnvelopePartitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TypedOfflineEnvelopePartitionDto,
-    _$TypedOfflineEnvelopePartitionDto,
+    _$TypedOfflineEnvelopePartitionDto
   ];
 
   @override
@@ -93,11 +91,9 @@ class _$TypedOfflineEnvelopePartitionDtoSerializer
     TypedOfflineEnvelopePartitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

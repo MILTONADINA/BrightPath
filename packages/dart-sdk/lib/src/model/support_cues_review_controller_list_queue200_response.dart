@@ -20,10 +20,8 @@ part 'support_cues_review_controller_list_queue200_response.g.dart';
 @BuiltValue()
 abstract class SupportCuesReviewControllerListQueue200Response
     implements
-        Built<
-          SupportCuesReviewControllerListQueue200Response,
-          SupportCuesReviewControllerListQueue200ResponseBuilder
-        > {
+        Built<SupportCuesReviewControllerListQueue200Response,
+            SupportCuesReviewControllerListQueue200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class SupportCuesReviewControllerListQueue200Response
 
   SupportCuesReviewControllerListQueue200Response._();
 
-  factory SupportCuesReviewControllerListQueue200Response([
-    void updates(SupportCuesReviewControllerListQueue200ResponseBuilder b),
-  ]) = _$SupportCuesReviewControllerListQueue200Response;
+  factory SupportCuesReviewControllerListQueue200Response(
+          [void updates(
+              SupportCuesReviewControllerListQueue200ResponseBuilder b)]) =
+      _$SupportCuesReviewControllerListQueue200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SupportCuesReviewControllerListQueue200ResponseBuilder b,
-  ) => b;
+          SupportCuesReviewControllerListQueue200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SupportCuesReviewControllerListQueue200Response>
-  get serializer =>
-      _$SupportCuesReviewControllerListQueue200ResponseSerializer();
+      get serializer =>
+          _$SupportCuesReviewControllerListQueue200ResponseSerializer();
 }
 
 class _$SupportCuesReviewControllerListQueue200ResponseSerializer
@@ -59,7 +58,7 @@ class _$SupportCuesReviewControllerListQueue200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SupportCuesReviewControllerListQueue200Response,
-    _$SupportCuesReviewControllerListQueue200Response,
+    _$SupportCuesReviewControllerListQueue200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$SupportCuesReviewControllerListQueue200ResponseSerializer
     SupportCuesReviewControllerListQueue200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

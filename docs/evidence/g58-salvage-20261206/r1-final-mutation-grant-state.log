@@ -1,0 +1,47 @@
+
+ RUN  v4.1.12 /Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal
+
+G58_MUTATION_APPLIED grant-state /src/pages/admin/role-grants/RoleGrantsPage.tsx
+ × src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused issue stays guarded and a corrected request retains all authored fields 10999ms
+   → [2mexpect([22m[31melement[39m[2m).toHaveValue([22m[32mstaff-1[39m[2m)[22m
+
+Expected the element to have value:
+[32m  staff-1[39m
+Received:
+[31m[39m
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > an indeterminate issue stays guarded through a refused retry and reuses the exact request 8442ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a pending issue is guarded until an authoritative success, which clears the draft 6730ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on Cancel; Stay retains it and discard exits 8924ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on Escape; Stay retains it and discard exits 6030ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on backdrop; Stay retains it and discard exits 8324ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on navigation; Stay retains it and discard exits 3731ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused revocation keeps the reason and frozen request guarded 4605ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused issue stays guarded and a corrected request retains all authored fields
+Error: [2mexpect([22m[31melement[39m[2m).toHaveValue([22m[32mstaff-1[39m[2m)[22m
+
+Expected the element to have value:
+[32m  staff-1[39m
+Received:
+[31m[39m
+ ❯ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx:103:52
+    101|     fireEvent.click(screen.getByRole('button', { name: 'Start a correc…
+    102|     fireEvent.click(screen.getByRole('button', { name: 'Grant access' …
+    103|     expect(screen.getByLabelText(/^Staff member/)).toHaveValue('staff-…
+       |                                                    ^
+    104|     expect(screen.getByLabelText('Role')).toHaveValue('finance_prepare…
+    105|     expect(screen.getByLabelText(/^Effective start/)).toHaveValue('202…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  03:25:59
+   Duration  75.69s (transform 1.79s, setup 2.04s, import 10.47s, tests 57.79s, environment 4.42s)
+
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: vitest run src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx --config vitest.g58-mutation.config.ts --maxWorkers=1 --reporter=verbose

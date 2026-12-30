@@ -55,11 +55,12 @@ const STATUS_RANK: readonly ProviderOperationStatus[] = [
 ];
 
 /** Statuses that are not usable for a new effect or an SMS purpose. */
-const UNUSABLE: ReadonlySet<ProviderOperationStatus> = new Set<ProviderOperationStatus>([
-  'CANDIDATE',
-  'DISABLED',
-  'NEEDS_REVALIDATION',
-]);
+const UNUSABLE: ReadonlySet<ProviderOperationStatus> =
+  new Set<ProviderOperationStatus>([
+    'CANDIDATE',
+    'DISABLED',
+    'NEEDS_REVALIDATION',
+  ]);
 
 /** Swagger enum of projected statuses (mutable copy for the decorator). */
 export const CUSTODY_STATUSES: ProviderOperationStatus[] = [...STATUS_RANK];
@@ -98,7 +99,9 @@ export async function loadDecisionsByProvider(
  * contradiction of that evidence is judged by the D2 policy (it degrades the
  * capability, it does not erase the contract).
  */
-export function accountContractEvidenced(d: ProviderOperationDecision): boolean {
+export function accountContractEvidenced(
+  d: ProviderOperationDecision,
+): boolean {
   return d.evidence.some(
     (e) => e.kind === 'account_contract' && e.digest.length > 0,
   );
@@ -248,7 +251,8 @@ export function projectProvider(
   );
   const statuses = capabilities.map((c) => c.status);
   return {
-    custody_status: STATUS_RANK.find((s) => statuses.includes(s)) ?? 'CANDIDATE',
+    custody_status:
+      STATUS_RANK.find((s) => statuses.includes(s)) ?? 'CANDIDATE',
     candidate: false,
     advertised_operations: [
       ...new Set(
@@ -281,10 +285,8 @@ export function smsPurposeDenial(
 }
 
 /** Projected statuses under which an operator may switch an integration on. */
-const ENABLEABLE: ReadonlySet<ProviderOperationStatus> = new Set<ProviderOperationStatus>([
-  'ENABLED',
-  'SANDBOX',
-]);
+const ENABLEABLE: ReadonlySet<ProviderOperationStatus> =
+  new Set<ProviderOperationStatus>(['ENABLED', 'SANDBOX']);
 
 /**
  * FR-019 / FR-017: why enabling an integration is refused, or null. A
@@ -329,7 +331,7 @@ export function bindingChangeOf(
 // Kept here because the feature's dto/ files belong to another work group;
 // the integrator may move them into dto/provider-custody.dto.ts unchanged.
 
-const REF = /^[A-Za-z0-9_.:\-]{1,200}$/;
+const REF = /^[A-Za-z0-9_.:-]{1,200}$/;
 
 /** FR-020: a declared change of account, currency, signing key or API version. */
 export class ProviderCustodyBindingChangeDto {

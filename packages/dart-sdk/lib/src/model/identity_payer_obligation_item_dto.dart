@@ -24,10 +24,8 @@ part 'identity_payer_obligation_item_dto.g.dart';
 @BuiltValue()
 abstract class IdentityPayerObligationItemDto
     implements
-        Built<
-          IdentityPayerObligationItemDto,
-          IdentityPayerObligationItemDtoBuilder
-        > {
+        Built<IdentityPayerObligationItemDto,
+            IdentityPayerObligationItemDtoBuilder> {
   @BuiltValueField(wireName: r'invoice_id')
   String get invoiceId;
 
@@ -63,9 +61,9 @@ abstract class IdentityPayerObligationItemDto
 
   IdentityPayerObligationItemDto._();
 
-  factory IdentityPayerObligationItemDto([
-    void updates(IdentityPayerObligationItemDtoBuilder b),
-  ]) = _$IdentityPayerObligationItemDto;
+  factory IdentityPayerObligationItemDto(
+          [void updates(IdentityPayerObligationItemDtoBuilder b)]) =
+      _$IdentityPayerObligationItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityPayerObligationItemDtoBuilder b) => b;
@@ -80,7 +78,7 @@ class _$IdentityPayerObligationItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityPayerObligationItemDto,
-    _$IdentityPayerObligationItemDto,
+    _$IdentityPayerObligationItemDto
   ];
 
   @override
@@ -153,11 +151,9 @@ class _$IdentityPayerObligationItemDtoSerializer
     IdentityPayerObligationItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

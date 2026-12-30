@@ -22,10 +22,8 @@ part 'finance_ledger_reversal_request_dto.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerReversalRequestDto
     implements
-        Built<
-          FinanceLedgerReversalRequestDto,
-          FinanceLedgerReversalRequestDtoBuilder
-        > {
+        Built<FinanceLedgerReversalRequestDto,
+            FinanceLedgerReversalRequestDtoBuilder> {
   /// Client intent id (ZERO_OR_ONE)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -49,9 +47,9 @@ abstract class FinanceLedgerReversalRequestDto
 
   FinanceLedgerReversalRequestDto._();
 
-  factory FinanceLedgerReversalRequestDto([
-    void updates(FinanceLedgerReversalRequestDtoBuilder b),
-  ]) = _$FinanceLedgerReversalRequestDto;
+  factory FinanceLedgerReversalRequestDto(
+          [void updates(FinanceLedgerReversalRequestDtoBuilder b)]) =
+      _$FinanceLedgerReversalRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerReversalRequestDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$FinanceLedgerReversalRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerReversalRequestDto,
-    _$FinanceLedgerReversalRequestDto,
+    _$FinanceLedgerReversalRequestDto
   ];
 
   @override
@@ -106,9 +104,8 @@ class _$FinanceLedgerReversalRequestDtoSerializer
       yield r'unwind';
       yield serializers.serialize(
         object.unwind,
-        specifiedType: const FullType(BuiltList, [
-          FullType(FinanceLedgerUnwindLineDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(FinanceLedgerUnwindLineDto)]),
       );
     }
   }
@@ -119,11 +116,9 @@ class _$FinanceLedgerReversalRequestDtoSerializer
     FinanceLedgerReversalRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -176,9 +171,8 @@ class _$FinanceLedgerReversalRequestDtoSerializer
         case r'unwind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceLedgerUnwindLineDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinanceLedgerUnwindLineDto)]),
           ) as BuiltList<FinanceLedgerUnwindLineDto>;
           result.unwind.replace(valueDes);
           break;

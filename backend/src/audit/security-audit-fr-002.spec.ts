@@ -1,4 +1,7 @@
-import { captureAuditCohort, AUDIT_EFFECTIVE_FACT_CAP } from './security-audit.helper';
+import {
+  captureAuditCohort,
+  AUDIT_EFFECTIVE_FACT_CAP,
+} from './security-audit.helper';
 import { readChainHead, sealPendingAuditFacts } from './audit-chain.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -31,7 +34,11 @@ const request = {
 };
 
 function prismaWith(first: number, last: number, unsealed: number) {
-  const row = (s: number) => ({ sequence: s, prev_hash: 'p'.repeat(64), event_hash: `${s}`.padStart(64, 'e') });
+  const row = (s: number) => ({
+    sequence: s,
+    prev_hash: 'p'.repeat(64),
+    event_hash: `${s}`.padStart(64, 'e'),
+  });
   return {
     audit_logs: {
       findFirst: jest
@@ -39,7 +46,8 @@ function prismaWith(first: number, last: number, unsealed: number) {
         .mockResolvedValueOnce(row(first))
         .mockResolvedValueOnce(row(last))
         .mockImplementation(({ where }: { where: { sequence: number } }) =>
-          Promise.resolve(row(Number(where.sequence)))),
+          Promise.resolve(row(Number(where.sequence))),
+        ),
       count: jest.fn().mockResolvedValue(unsealed),
     },
   };
@@ -47,9 +55,17 @@ function prismaWith(first: number, last: number, unsealed: number) {
 
 describe('FR-002 stable snapshot cohort', () => {
   it('captures the upper sequence at the independently checkpointed head and is COMPLETE', async () => {
-    (readChainHead as jest.Mock).mockResolvedValue({ lastSequence: 12, lastHash: 'h' });
+    (readChainHead as jest.Mock).mockResolvedValue({
+      lastSequence: 12,
+      lastHash: 'h',
+    });
     const prisma = prismaWith(3, 9, 0);
-    const cohort = await captureAuditCohort(prisma as unknown as PrismaService, request, checkpoint, () => 'sig');
+    const cohort = await captureAuditCohort(
+      prisma as unknown as PrismaService,
+      request,
+      checkpoint,
+      () => 'sig',
+    );
     // Sealing happens before the checkpoint (in the service), never inside capture.
     expect(sealPendingAuditFacts).not.toHaveBeenCalled();
     // Facts 11..12 were written after the checkpointed capture: excluded.
@@ -69,7 +85,10 @@ describe('FR-002 stable snapshot cohort', () => {
   });
 
   it('labels the cohort PARTIAL when authoritative facts in the window are not yet sealed', async () => {
-    (readChainHead as jest.Mock).mockResolvedValue({ lastSequence: 10, lastHash: 'h' });
+    (readChainHead as jest.Mock).mockResolvedValue({
+      lastSequence: 10,
+      lastHash: 'h',
+    });
     const cohort = await captureAuditCohort(
       prismaWith(1, 4, 2) as unknown as PrismaService,
       request,
@@ -82,7 +101,10 @@ describe('FR-002 stable snapshot cohort', () => {
 
   it('caps the fact count at the byte- and fact-bounded limit and marks PARTIAL', async () => {
     const huge = AUDIT_EFFECTIVE_FACT_CAP + 10;
-    (readChainHead as jest.Mock).mockResolvedValue({ lastSequence: huge, lastHash: 'h' });
+    (readChainHead as jest.Mock).mockResolvedValue({
+      lastSequence: huge,
+      lastHash: 'h',
+    });
     const cohort = await captureAuditCohort(
       prismaWith(1, huge, 0) as unknown as PrismaService,
       request,

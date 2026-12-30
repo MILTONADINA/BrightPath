@@ -14,7 +14,7 @@ export interface FileScannerPort {
 
 export class UnconfiguredFileScanner implements FileScannerPort {
   readonly policyVersion = 'none';
-  async scan(): Promise<ScanVerdict> {
-    return 'UNAVAILABLE';
+  scan(): Promise<ScanVerdict> {
+    return Promise.resolve('UNAVAILABLE');
   }
 }

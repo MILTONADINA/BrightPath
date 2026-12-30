@@ -28,10 +28,8 @@ part 'recruitment_application_packet_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentApplicationPacketDto
     implements
-        Built<
-          RecruitmentApplicationPacketDto,
-          RecruitmentApplicationPacketDtoBuilder
-        > {
+        Built<RecruitmentApplicationPacketDto,
+            RecruitmentApplicationPacketDtoBuilder> {
   @BuiltValueField(wireName: r'application_id')
   String get applicationId;
 
@@ -70,9 +68,9 @@ abstract class RecruitmentApplicationPacketDto
 
   RecruitmentApplicationPacketDto._();
 
-  factory RecruitmentApplicationPacketDto([
-    void updates(RecruitmentApplicationPacketDtoBuilder b),
-  ]) = _$RecruitmentApplicationPacketDto;
+  factory RecruitmentApplicationPacketDto(
+          [void updates(RecruitmentApplicationPacketDtoBuilder b)]) =
+      _$RecruitmentApplicationPacketDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentApplicationPacketDtoBuilder b) => b;
@@ -87,7 +85,7 @@ class _$RecruitmentApplicationPacketDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentApplicationPacketDto,
-    _$RecruitmentApplicationPacketDto,
+    _$RecruitmentApplicationPacketDto
   ];
 
   @override
@@ -138,17 +136,14 @@ class _$RecruitmentApplicationPacketDtoSerializer
     yield r'fields';
     yield serializers.serialize(
       object.fields,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'checks';
     yield serializers.serialize(
       object.checks,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecruitmentApplicationPacketCheckDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecruitmentApplicationPacketCheckDto)]),
     );
     yield r'excluded_check_count';
     yield serializers.serialize(
@@ -168,11 +163,9 @@ class _$RecruitmentApplicationPacketDtoSerializer
     RecruitmentApplicationPacketDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -197,9 +190,8 @@ class _$RecruitmentApplicationPacketDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentApplicationPacketDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(RecruitmentApplicationPacketDtoStatusEnum),
           ) as RecruitmentApplicationPacketDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -242,19 +234,16 @@ class _$RecruitmentApplicationPacketDtoSerializer
         case r'fields':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.fields.replace(valueDes);
           break;
         case r'checks':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecruitmentApplicationPacketCheckDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecruitmentApplicationPacketCheckDto)]),
           ) as BuiltList<RecruitmentApplicationPacketCheckDto>;
           result.checks.replace(valueDes);
           break;

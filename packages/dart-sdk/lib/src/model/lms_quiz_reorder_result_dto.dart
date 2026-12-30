@@ -27,9 +27,9 @@ abstract class LmsQuizReorderResultDto
 
   LmsQuizReorderResultDto._();
 
-  factory LmsQuizReorderResultDto([
-    void updates(LmsQuizReorderResultDtoBuilder b),
-  ]) = _$LmsQuizReorderResultDto;
+  factory LmsQuizReorderResultDto(
+          [void updates(LmsQuizReorderResultDtoBuilder b)]) =
+      _$LmsQuizReorderResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizReorderResultDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$LmsQuizReorderResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizReorderResultDto,
-    _$LmsQuizReorderResultDto,
+    _$LmsQuizReorderResultDto
   ];
 
   @override
@@ -75,11 +75,9 @@ class _$LmsQuizReorderResultDtoSerializer
     LmsQuizReorderResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

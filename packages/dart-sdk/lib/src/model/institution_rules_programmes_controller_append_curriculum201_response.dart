@@ -20,10 +20,8 @@ part 'institution_rules_programmes_controller_append_curriculum201_response.g.da
 @BuiltValue()
 abstract class InstitutionRulesProgrammesControllerAppendCurriculum201Response
     implements
-        Built<
-          InstitutionRulesProgrammesControllerAppendCurriculum201Response,
-          InstitutionRulesProgrammesControllerAppendCurriculum201ResponseBuilder
-        > {
+        Built<InstitutionRulesProgrammesControllerAppendCurriculum201Response,
+            InstitutionRulesProgrammesControllerAppendCurriculum201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class InstitutionRulesProgrammesControllerAppendCurriculum201Response
 
   InstitutionRulesProgrammesControllerAppendCurriculum201Response._();
 
-  factory InstitutionRulesProgrammesControllerAppendCurriculum201Response([
-    void updates(
-      InstitutionRulesProgrammesControllerAppendCurriculum201ResponseBuilder b,
-    ),
-  ]) = _$InstitutionRulesProgrammesControllerAppendCurriculum201Response;
+  factory InstitutionRulesProgrammesControllerAppendCurriculum201Response(
+          [void updates(
+              InstitutionRulesProgrammesControllerAppendCurriculum201ResponseBuilder
+                  b)]) =
+      _$InstitutionRulesProgrammesControllerAppendCurriculum201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InstitutionRulesProgrammesControllerAppendCurriculum201ResponseBuilder b,
-  ) => b;
+          InstitutionRulesProgrammesControllerAppendCurriculum201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    InstitutionRulesProgrammesControllerAppendCurriculum201Response
-  >
-  get serializer =>
-      _$InstitutionRulesProgrammesControllerAppendCurriculum201ResponseSerializer();
+          InstitutionRulesProgrammesControllerAppendCurriculum201Response>
+      get serializer =>
+          _$InstitutionRulesProgrammesControllerAppendCurriculum201ResponseSerializer();
 }
 
 class _$InstitutionRulesProgrammesControllerAppendCurriculum201ResponseSerializer
     implements
         PrimitiveSerializer<
-          InstitutionRulesProgrammesControllerAppendCurriculum201Response
-        > {
+            InstitutionRulesProgrammesControllerAppendCurriculum201Response> {
   @override
   final Iterable<Type> types = const [
     InstitutionRulesProgrammesControllerAppendCurriculum201Response,
-    _$InstitutionRulesProgrammesControllerAppendCurriculum201Response,
+    _$InstitutionRulesProgrammesControllerAppendCurriculum201Response
   ];
 
   @override
@@ -85,9 +82,8 @@ class _$InstitutionRulesProgrammesControllerAppendCurriculum201ResponseSerialize
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        InstitutionRulesCurriculumVersionResponseDto,
-      ),
+      specifiedType:
+          const FullType(InstitutionRulesCurriculumVersionResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -111,11 +107,9 @@ class _$InstitutionRulesProgrammesControllerAppendCurriculum201ResponseSerialize
     InstitutionRulesProgrammesControllerAppendCurriculum201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -124,7 +118,7 @@ class _$InstitutionRulesProgrammesControllerAppendCurriculum201ResponseSerialize
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required InstitutionRulesProgrammesControllerAppendCurriculum201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -141,9 +135,8 @@ class _$InstitutionRulesProgrammesControllerAppendCurriculum201ResponseSerialize
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionRulesCurriculumVersionResponseDto,
-            ),
+            specifiedType:
+                const FullType(InstitutionRulesCurriculumVersionResponseDto),
           ) as InstitutionRulesCurriculumVersionResponseDto;
           result.data.replace(valueDes);
           break;

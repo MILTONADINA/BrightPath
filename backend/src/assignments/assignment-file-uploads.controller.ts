@@ -70,7 +70,8 @@ export class AssignmentFileUploadsController {
   @ApiOperation({ summary: 'Upload an attachment for an assignment' })
   @ApiResponse({
     status: 415,
-    description: 'SECURITY.CONTENT_TYPE.UNSUPPORTED: executable, empty or unrecognised content; nothing stored',
+    description:
+      'SECURITY.CONTENT_TYPE.UNSUPPORTED: executable, empty or unrecognised content; nothing stored',
   })
   @ApiParam({ name: 'assignmentId', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Created' })
@@ -111,7 +112,8 @@ export class AssignmentFileUploadsController {
   @ApiOperation({ summary: 'Upload an attachment for a submission' })
   @ApiResponse({
     status: 415,
-    description: 'SECURITY.CONTENT_TYPE.UNSUPPORTED: executable, empty or unrecognised content; nothing stored',
+    description:
+      'SECURITY.CONTENT_TYPE.UNSUPPORTED: executable, empty or unrecognised content; nothing stored',
   })
   @ApiParam({ name: 'submissionId', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Created' })

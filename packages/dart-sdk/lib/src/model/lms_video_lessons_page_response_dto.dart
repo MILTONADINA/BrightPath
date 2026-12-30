@@ -19,10 +19,8 @@ part 'lms_video_lessons_page_response_dto.g.dart';
 @BuiltValue()
 abstract class LmsVideoLessonsPageResponseDto
     implements
-        Built<
-          LmsVideoLessonsPageResponseDto,
-          LmsVideoLessonsPageResponseDtoBuilder
-        > {
+        Built<LmsVideoLessonsPageResponseDto,
+            LmsVideoLessonsPageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<LmsVideoLessonsLessonResponseDto> get data;
 
@@ -31,9 +29,9 @@ abstract class LmsVideoLessonsPageResponseDto
 
   LmsVideoLessonsPageResponseDto._();
 
-  factory LmsVideoLessonsPageResponseDto([
-    void updates(LmsVideoLessonsPageResponseDtoBuilder b),
-  ]) = _$LmsVideoLessonsPageResponseDto;
+  factory LmsVideoLessonsPageResponseDto(
+          [void updates(LmsVideoLessonsPageResponseDtoBuilder b)]) =
+      _$LmsVideoLessonsPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoLessonsPageResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$LmsVideoLessonsPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoLessonsPageResponseDto,
-    _$LmsVideoLessonsPageResponseDto,
+    _$LmsVideoLessonsPageResponseDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$LmsVideoLessonsPageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsVideoLessonsLessonResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LmsVideoLessonsLessonResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$LmsVideoLessonsPageResponseDtoSerializer
     LmsVideoLessonsPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$LmsVideoLessonsPageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsVideoLessonsLessonResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsVideoLessonsLessonResponseDto)]),
           ) as BuiltList<LmsVideoLessonsLessonResponseDto>;
           result.data.replace(valueDes);
           break;

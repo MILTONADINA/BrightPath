@@ -25,7 +25,7 @@ SyncOperation _messageOp({String id = 'message_c1'}) => SyncOperation(
         'content': 'queued offline',
         'clientMessageId': 'c1',
         'contentType': 'text',
-        'attachmentUrl': 'https://cdn/a.png',
+        'attachmentFileId': 'file-1',
         'replyToId': 'parent-1',
       },
     );

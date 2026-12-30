@@ -38,10 +38,6 @@ describe('QueueService (Postgres-backed)', () => {
     service = module.get<QueueService>(QueueService);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('sendEmail', () => {
     it('inserts a pending send-template-email job with max_attempts 3 and returns its id', async () => {
       const result = await service.sendEmail({
@@ -254,12 +250,18 @@ describe('QueueService (Postgres-backed)', () => {
   });
 
   describe('getAllQueueStatuses', () => {
-    it('returns a snapshot for all four queues', async () => {
+    it('returns a snapshot for every catalogued queue', async () => {
       groupBy.mockResolvedValue([]);
       const statuses = await service.getAllQueueStatuses();
-      expect(statuses).toHaveLength(4);
+      expect(statuses).toHaveLength(5);
       expect(statuses.map((s) => s.queue)).toEqual(
-        expect.arrayContaining(['EMAIL', 'REPORT', 'SMS', 'IMPORT']),
+        expect.arrayContaining([
+          'EMAIL',
+          'REPORT',
+          'SMS',
+          'IMPORT',
+          'PROVIDER_SESSION_REVOKE',
+        ]),
       );
     });
   });

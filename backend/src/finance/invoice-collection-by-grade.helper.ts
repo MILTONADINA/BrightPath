@@ -5,6 +5,7 @@ import { explicitCurrencyOrNull } from './currency-default';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { invoiceOrganizationSql } from './finance-organization-scope.helper';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import { invoiceRecordedAndAllocatedPaidSql } from './invoice-ledger-projection.helper';
 
 /** Complete paid/partial collections grouped by latest enrolled grade and unit. */
 export async function invoiceCollectionByGrade(
@@ -40,7 +41,7 @@ export async function invoiceCollectionByGrade(
           SELECT COALESCE(gl.name, 'Unknown') AS grade,
                  -- FR-009: NULL stays its own (unresolved) group, never KES.
                  UPPER(BTRIM(i.currency)) AS currency,
-                 COALESCE(SUM(i.amount_paid), 0) AS amount
+                 COALESCE(SUM(${invoiceRecordedAndAllocatedPaidSql(Prisma.sql`i`)}), 0) AS amount
           FROM invoices i
           LEFT JOIN LATERAL (
             SELECT se.grade_level_id

@@ -119,7 +119,8 @@ export class DurableProcessAuditIntegrityResultDto {
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Hash of the last verified fact; null when verification failed',
+    description:
+      'Hash of the last verified fact; null when verification failed',
   })
   head_hash!: string | null;
 

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -29,8 +29,23 @@ vi.mock('@/components/ui/form', () => ({
   Form: ({ children, ...props }: any) => <div data-testid="form" {...props}>{children}</div>
 }));
 
+const formState = vi.hoisted(() => ({
+  isLoading: true,
+  isEditMode: false,
+  navigate: vi.fn(),
+}));
+
 vi.mock('@/pages/teacher/hooks/useCreateAssignmentForm', () => ({
-  useCreateAssignmentForm: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCreateAssignmentForm: () => ({
+    form: { handleSubmit: () => () => Promise.resolve() },
+    isEditMode: formState.isEditMode,
+    isLoading: formState.isLoading,
+    courses: [],
+    terms: [],
+    createAssignment: { isPending: false },
+    updateAssignment: { isPending: false },
+    navigate: formState.navigate,
+  })
 }));
 
 vi.mock('@/pages/teacher/CreateAssignmentForm', () => ({
@@ -49,8 +64,32 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CreateAssignment', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CreateAssignment />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    formState.isLoading = true;
+    formState.isEditMode = false;
+    formState.navigate.mockReset();
+  });
+
+  it('shows only the loading spinner while the form data loads', () => {
+    wrap(<CreateAssignment />);
+    expect(screen.getByTestId('loadingspinner')).toBeInTheDocument();
+    expect(screen.queryByTestId('CreateAssignmentForm')).toBeNull();
+  });
+
+  it('shows the "Create Assignment" header with form and sidebar, and Back navigates to the assignments list', () => {
+    formState.isLoading = false;
+    wrap(<CreateAssignment />);
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'Create Assignment');
+    expect(screen.getByTestId('CreateAssignmentForm')).toBeInTheDocument();
+    expect(screen.getByTestId('CreateAssignmentSidebar')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Back to Assignments'));
+    expect(formState.navigate).toHaveBeenCalledWith('/teacher/assignments');
+  });
+
+  it('titles the page "Edit Assignment" in edit mode', () => {
+    formState.isLoading = false;
+    formState.isEditMode = true;
+    wrap(<CreateAssignment />);
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'Edit Assignment');
   });
 });

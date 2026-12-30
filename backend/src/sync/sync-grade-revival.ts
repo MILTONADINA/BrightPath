@@ -55,7 +55,9 @@ export function createGradeRevivalToken(
   candidate: GradeTombstoneCapability,
 ): string {
   try {
-    return purposeDigest('GRADE_REVIVAL_CAPABILITY', [capabilityBody(candidate)]);
+    return purposeDigest('GRADE_REVIVAL_CAPABILITY', [
+      capabilityBody(candidate),
+    ]);
   } catch {
     throw new Error('Grade revival capability key is unavailable');
   }

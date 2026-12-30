@@ -58,11 +58,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AutomationSettingsCard', () => {
-  it('renders AutomationSettingsCard without crashing', () => {
-    const { container } = wrap(<AutomationSettingsCard />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows a "not yet configurable" notice so owners are not misled', () => {
     const { getByTestId } = wrap(<AutomationSettingsCard />);
     expect(getByTestId('automation-not-configurable')).toBeTruthy();

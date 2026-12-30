@@ -18,11 +18,16 @@ import { ALUMNI_ID, denied, emptyHistory, renderWithQuery, routeGets, staffRecor
 
 // The fixture's expected date is UTC; do not inherit the runner's time zone.
 const originalTimezone = process.env.TZ;
+// The view reads the real clock to decide whether a grant window is still open:
+// pin only Date so the 2027-06-30 window_end is always in the future.
+const NOW = new Date('2026-11-12T00:00:00Z');
 beforeEach(() => {
   process.env.TZ = 'UTC';
   mocks.get.mockReset();
+  vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
 });
 afterEach(() => {
+  vi.useRealTimers();
   if (originalTimezone === undefined) delete process.env.TZ;
   else process.env.TZ = originalTimezone;
 });

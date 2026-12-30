@@ -27,9 +27,9 @@ abstract class MessageVersionsPageDto
 
   MessageVersionsPageDto._();
 
-  factory MessageVersionsPageDto([
-    void updates(MessageVersionsPageDtoBuilder b),
-  ]) = _$MessageVersionsPageDto;
+  factory MessageVersionsPageDto(
+          [void updates(MessageVersionsPageDtoBuilder b)]) =
+      _$MessageVersionsPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MessageVersionsPageDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$MessageVersionsPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     MessageVersionsPageDto,
-    _$MessageVersionsPageDto,
+    _$MessageVersionsPageDto
   ];
 
   @override
@@ -75,11 +75,9 @@ class _$MessageVersionsPageDtoSerializer
     MessageVersionsPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -97,9 +95,8 @@ class _$MessageVersionsPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(MessageVersionDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(MessageVersionDto)]),
           ) as BuiltList<MessageVersionDto>;
           result.items.replace(valueDes);
           break;

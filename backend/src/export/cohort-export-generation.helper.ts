@@ -1,3 +1,4 @@
+import type { export_jobs } from '@prisma/client';
 import {
   cohortExportCapability,
   holdsCohortExportCapability,
@@ -181,6 +182,28 @@ export async function persistSnapshotBinding(
         { rows: snapshot.cohort_row_count },
       ),
     });
+  });
+}
+
+/**
+ * FR-006 / FR-010: the size of the frozen cohort. The bound row count is
+ * authoritative; without it the snapshot members are counted by the database
+ * (never by a read capped at the row limit, which could not show a cap).
+ */
+export async function boundCohortRowCount(
+  prisma: PrismaService,
+  job: Pick<
+    export_jobs,
+    'id' | 'tenant_id' | 'organization_id' | 'cohort_row_count'
+  >,
+): Promise<number> {
+  if (job.cohort_row_count !== null) return job.cohort_row_count;
+  return prisma.export_snapshot_members.count({
+    where: {
+      tenant_id: job.tenant_id,
+      organization_id: job.organization_id,
+      export_id: job.id,
+    },
   });
 }
 

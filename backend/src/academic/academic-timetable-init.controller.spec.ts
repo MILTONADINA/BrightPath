@@ -29,10 +29,6 @@ describe('AcademicTimetableInitController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('initData delegates to the service with the JWT sub and query', async () => {
     const payload = {
       classSections: [],

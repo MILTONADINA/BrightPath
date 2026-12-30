@@ -8,6 +8,7 @@
     "**/*.repo-contract.test.ts",
     "**/*.spec-helper.ts",
     "src/**/testing/**",
+    "src/common/fixtures/adverse-persistence/**",
     "**/*fixture.ts",
     "**/*fixtures.ts",
     "**/*.spec-harness.ts",

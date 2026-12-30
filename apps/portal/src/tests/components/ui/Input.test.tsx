@@ -33,10 +33,10 @@ describe('Input Component', () => {
     const { container } = renderWithTheme(<Input onChange={handleChange} />);
     const input = container.querySelector('input');
 
-    if (input) {
-      fireEvent.change(input, { target: { value: 'test' } });
-      expect(handleChange).toHaveBeenCalled();
-    }
+    expect(input).not.toBeNull();
+    fireEvent.change(input!, { target: { value: 'test' } });
+    expect(handleChange).toHaveBeenCalledTimes(1);
+    expect(input!.value).toBe('test');
   });
 
   it('should be disabled when disabled prop is true', () => {

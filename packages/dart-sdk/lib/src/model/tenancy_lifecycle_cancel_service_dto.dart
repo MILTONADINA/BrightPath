@@ -19,10 +19,8 @@ part 'tenancy_lifecycle_cancel_service_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleCancelServiceDto
     implements
-        Built<
-          TenancyLifecycleCancelServiceDto,
-          TenancyLifecycleCancelServiceDtoBuilder
-        > {
+        Built<TenancyLifecycleCancelServiceDto,
+            TenancyLifecycleCancelServiceDtoBuilder> {
   /// The tenant subscription being cancelled
   @BuiltValueField(wireName: r'subscription_id')
   String get subscriptionId;
@@ -44,9 +42,9 @@ abstract class TenancyLifecycleCancelServiceDto
 
   TenancyLifecycleCancelServiceDto._();
 
-  factory TenancyLifecycleCancelServiceDto([
-    void updates(TenancyLifecycleCancelServiceDtoBuilder b),
-  ]) = _$TenancyLifecycleCancelServiceDto;
+  factory TenancyLifecycleCancelServiceDto(
+          [void updates(TenancyLifecycleCancelServiceDtoBuilder b)]) =
+      _$TenancyLifecycleCancelServiceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleCancelServiceDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$TenancyLifecycleCancelServiceDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleCancelServiceDto,
-    _$TenancyLifecycleCancelServiceDto,
+    _$TenancyLifecycleCancelServiceDto
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TenancyLifecycleCancelServiceDtoSerializer
     TenancyLifecycleCancelServiceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,8 +11,9 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const auth = vi.hoisted(() => ({ login: vi.fn() }));
 vi.mock('@/lib/auth/usernameAuth', () => ({
-  loginWithUsernameOrEmail: vi.fn().mockResolvedValue({ success: true }),
+  loginWithUsernameOrEmail: (...args: unknown[]) => auth.login(...args),
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -46,9 +47,15 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('UsernameLoginForm', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<UsernameLoginForm />);
-    expect(container).toBeTruthy();
+  it('blocks an empty submission with field errors and never calls loginWithUsernameOrEmail', async () => {
+    auth.login.mockReset();
+    const { getByText, findByTestId, container } = wrap(<UsernameLoginForm />);
+    fireEvent.click(getByText('Sign in'));
+    expect(await findByTestId('error-summary')).toBeTruthy();
+    expect(container.querySelector('#identifier-error')).not.toBeNull();
+    expect(container.querySelector('#password-error')).not.toBeNull();
+    expect(container.querySelector('#identifier')?.getAttribute('aria-invalid')).toBe('true');
+    expect(auth.login).not.toHaveBeenCalled();
   });
 
   it('renders Username or Email label', () => {

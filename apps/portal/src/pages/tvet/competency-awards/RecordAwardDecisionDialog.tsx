@@ -209,7 +209,7 @@ export function RecordAwardDecisionDialog({
         {!recorded && (
           <Button
             variant="contained"
-            onClick={submit}
+            onClick={() => { void submit(); }}
             disabled={!online || mutation.isPending || refusal?.kind === 'conflict'}
           >
             {mutation.isPending ? 'Recording…' : refusal?.kind === 'error' ? 'Retry' : 'Record decision'}

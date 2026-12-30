@@ -71,13 +71,6 @@ const mockFaculties: any[] = [
 ];
 
 describe('FacultyTable', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <FacultyTable faculties={[]} onEdit={vi.fn()} onDeleteClick={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders table headers', () => {
     wrap(<FacultyTable faculties={[]} onEdit={vi.fn()} onDeleteClick={vi.fn()} />);
     expect(screen.getByText('Code')).toBeTruthy();
@@ -139,8 +132,8 @@ describe('FacultyTable', () => {
 });
 
 describe('FacultyDeleteDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(
+  it('passes open=false through to the dialog when closed', () => {
+    wrap(
       <FacultyDeleteDialog
         open={false}
         onOpenChange={vi.fn()}
@@ -149,7 +142,7 @@ describe('FacultyDeleteDialog', () => {
         onConfirm={vi.fn()}
       />
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByTestId('dialog')).toHaveAttribute('data-open', 'false');
   });
 
   it('shows faculty name when open', () => {

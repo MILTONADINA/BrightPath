@@ -28,9 +28,17 @@ import {
 } from './institution-rules-scope.helper';
 import { selectedCertificationInputs } from './institution-rules-selection.helper';
 
-function contextFor(request: Record<string, unknown>, capability?: string): ExecutionContext {
+function contextFor(
+  request: Record<string, unknown>,
+  capability?: string,
+): ExecutionContext {
   const handler = () => undefined;
-  if (capability) Reflect.defineMetadata(INSTITUTION_RULES_CAPABILITY_KEY, capability, handler);
+  if (capability)
+    Reflect.defineMetadata(
+      INSTITUTION_RULES_CAPABILITY_KEY,
+      capability,
+      handler,
+    );
   return {
     getHandler: () => handler,
     getClass: () => class {},
@@ -86,33 +94,59 @@ describe('US-62.4 accreditor, regulator and programme rules are versioned', () =
         not_awarded_term: 'withheld',
       },
     });
-    const curriculum = await rules.curriculum.appendVersion(ctx, UNIVERSITY_PROGRAMME, {
-      organization_id: SCHOOL,
-      intent_id: intent(),
-      base_version_no: 0,
-      source_document_ref: 'src/curriculum',
-      duration: { value: '18', unit: 'months' },
-      credit: { system: 'Fixture', total_required: '120', unit_label: 'credits' },
-      grading: {
-        scale_name: 'Fixture',
-        bands: [{ label: 'Pass band', minimum: '40', maximum: '100', passing: true }],
+    const curriculum = await rules.curriculum.appendVersion(
+      ctx,
+      UNIVERSITY_PROGRAMME,
+      {
+        organization_id: SCHOOL,
+        intent_id: intent(),
+        base_version_no: 0,
+        source_document_ref: 'src/curriculum',
+        duration: { value: '18', unit: 'months' },
+        credit: {
+          system: 'Fixture',
+          total_required: '120',
+          unit_label: 'credits',
+        },
+        grading: {
+          scale_name: 'Fixture',
+          bands: [
+            {
+              label: 'Pass band',
+              minimum: '40',
+              maximum: '100',
+              passing: true,
+            },
+          ],
+        },
+        practical: { required: false },
+        attachment: { required: true, minimum_weeks: 9 },
       },
-      practical: { required: false },
-      attachment: { required: true, minimum_weeks: 9 },
-    });
+    );
 
     expect(vocabA.result_terms.map((t) => t.term)).toEqual(['meets', 'below']);
-    expect(vocabB.result_terms.map((t) => t.term)).toEqual(['awarded', 'withheld']);
+    expect(vocabB.result_terms.map((t) => t.term)).toEqual([
+      'awarded',
+      'withheld',
+    ]);
     expect(regulator.jurisdiction_country).toBe('RW');
     expect(curriculum.duration).toEqual({ value: '18', unit: 'months' });
 
-    const inputs = await selectedCertificationInputs(rules.prisma, ctx, TVET_PROGRAMME, rule.id);
+    const inputs = await selectedCertificationInputs(
+      rules.prisma,
+      ctx,
+      TVET_PROGRAMME,
+      rule.id,
+    );
     expect(inputs.vocabulary.id).toBe(vocabB.id);
     const decision = evaluateCertification({
       ...inputs,
       evidence: { practical: { term: 'awarded' } },
     });
-    expect(decision).toMatchObject({ outcome: 'awarded', result_term: 'awarded' });
+    expect(decision).toMatchObject({
+      outcome: 'awarded',
+      result_term: 'awarded',
+    });
     // Accreditor A's vocabulary was never consulted for B's programme rule.
     expect(() =>
       evaluateCertification({
@@ -133,15 +167,23 @@ describe('US-62.4 accreditor, regulator and programme rules are versioned', () =
       guard.canActivate(contextFor(request, 'tvet.certification_rule.version')),
     ).rejects.toMatchObject({
       status: 403,
-      response: expect.objectContaining({ code: 'INSTITUTION.RULES_CAPABILITY.REQUIRED' }),
+      response: expect.objectContaining({
+        code: 'INSTITUTION.RULES_CAPABILITY.REQUIRED',
+      }),
     });
   });
 
   it('a grant at a null or other leaf grants nothing; a leaf grant scopes the request', async () => {
     const grants = {
       grantsFor: async () => [
-        { capability: 'tvet.certification_rule.version' as const, organization_id: null },
-        { capability: 'tvet.certification_rule.read' as const, organization_id: SCHOOL },
+        {
+          capability: 'tvet.certification_rule.version' as const,
+          organization_id: null,
+        },
+        {
+          capability: 'tvet.certification_rule.read' as const,
+          organization_id: SCHOOL,
+        },
       ],
     };
     const guard = new InstitutionRulesCapabilityGuard(new Reflector(), grants);
@@ -149,11 +191,16 @@ describe('US-62.4 accreditor, regulator and programme rules are versioned', () =
     await expect(
       guard.canActivate(contextFor(denied, 'tvet.certification_rule.version')),
     ).rejects.toMatchObject({ status: 403 });
-    const allowed: Record<string, unknown> = { user: { sub: USER, tenant_id: TENANT } };
+    const allowed: Record<string, unknown> = {
+      user: { sub: USER, tenant_id: TENANT },
+    };
     await expect(
       guard.canActivate(contextFor(allowed, 'tvet.certification_rule.read')),
     ).resolves.toBe(true);
-    expect(allowed.institutionRulesScope).toEqual({ tenantId: TENANT, organizationIds: [SCHOOL] });
+    expect(allowed.institutionRulesScope).toEqual({
+      tenantId: TENANT,
+      organizationIds: [SCHOOL],
+    });
     expect(() =>
       rulesContextOf(
         { ...(allowed as object), user: { sub: USER, tenant_id: TENANT } },
@@ -166,6 +213,8 @@ describe('US-62.4 accreditor, regulator and programme rules are versioned', () =
     expect(() => requireIdempotencyKey({ headers: {} })).toThrow(
       expect.objectContaining({ status: 400 }),
     );
-    expect(requireIdempotencyKey({ headers: { 'idempotency-key': 'k-1' } })).toBe('k-1');
+    expect(
+      requireIdempotencyKey({ headers: { 'idempotency-key': 'k-1' } }),
+    ).toBe('k-1');
   });
 });

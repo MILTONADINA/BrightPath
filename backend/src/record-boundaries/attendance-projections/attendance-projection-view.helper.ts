@@ -39,7 +39,9 @@ export function toCourseProjection(
   rows: ProjectionMarkRow[],
   ctx: CourseProjectionContext,
 ): RecordBoundariesAttendanceCourseProjectionDto {
-  const mine = rows.filter((r) => r.cohortId === cohort.id && r.learnerId === learnerId);
+  const mine = rows.filter(
+    (r) => r.cohortId === cohort.id && r.learnerId === learnerId,
+  );
   const committed = mine.filter((r) => r.status !== null);
   const tally = new Map<string | null, number>();
   for (const row of committed) {
@@ -47,7 +49,10 @@ export function toCourseProjection(
     tally.set(key, (tally.get(key) ?? 0) + 1);
   }
   const counts = countAttendanceEntries(
-    [...tally.entries()].map(([status, n]) => ({ status, _count: { status: n } })),
+    [...tally.entries()].map(([status, n]) => ({
+      status,
+      _count: { status: n },
+    })),
   );
   const uncommitted = mine.length - committed.length;
   const extra: AttendanceIncompleteReason[] = [];
@@ -60,7 +65,13 @@ export function toCourseProjection(
     cohort_id: cohort.id,
     cohort_name: cohort.name,
     learner_id: learnerId,
-    source_version: versionIds.length ? recordDigest({ cohort: cohort.id, learner: learnerId, versions: versionIds }) : null,
+    source_version: versionIds.length
+      ? recordDigest({
+          cohort: cohort.id,
+          learner: learnerId,
+          versions: versionIds,
+        })
+      : null,
     committed_sessions: committed.length,
     uncommitted_sessions: uncommitted,
     projection: labelAttendanceProjection(projectAttendanceRate(counts), {
@@ -80,7 +91,9 @@ export function toCourseProjection(
  * this is always false and the response carries no warning key at all. A
  * percentage alone never creates a warning.
  */
-export function attendanceWarningsDisplayable(roles: readonly string[]): boolean {
+export function attendanceWarningsDisplayable(
+  roles: readonly string[],
+): boolean {
   const approved = isRecordBoundaryGranted(
     RECORD_BOUNDARY_OPERATIONS.ATTENDANCE_WARNING_DISPLAY,
     roles,

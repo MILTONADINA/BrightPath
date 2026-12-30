@@ -40,9 +40,9 @@ abstract class TertiaryDecideExcuseDto
 
   TertiaryDecideExcuseDto._();
 
-  factory TertiaryDecideExcuseDto([
-    void updates(TertiaryDecideExcuseDtoBuilder b),
-  ]) = _$TertiaryDecideExcuseDto;
+  factory TertiaryDecideExcuseDto(
+          [void updates(TertiaryDecideExcuseDtoBuilder b)]) =
+      _$TertiaryDecideExcuseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryDecideExcuseDtoBuilder b) => b;
@@ -57,7 +57,7 @@ class _$TertiaryDecideExcuseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryDecideExcuseDto,
-    _$TertiaryDecideExcuseDto,
+    _$TertiaryDecideExcuseDto
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$TertiaryDecideExcuseDtoSerializer
     TertiaryDecideExcuseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

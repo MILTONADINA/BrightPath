@@ -21,10 +21,8 @@ part 'tertiary_programme_controller_inquire200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryProgrammeControllerInquire200Response
     implements
-        Built<
-          TertiaryProgrammeControllerInquire200Response,
-          TertiaryProgrammeControllerInquire200ResponseBuilder
-        > {
+        Built<TertiaryProgrammeControllerInquire200Response,
+            TertiaryProgrammeControllerInquire200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,18 +37,20 @@ abstract class TertiaryProgrammeControllerInquire200Response
 
   TertiaryProgrammeControllerInquire200Response._();
 
-  factory TertiaryProgrammeControllerInquire200Response([
-    void updates(TertiaryProgrammeControllerInquire200ResponseBuilder b),
-  ]) = _$TertiaryProgrammeControllerInquire200Response;
+  factory TertiaryProgrammeControllerInquire200Response(
+          [void updates(
+              TertiaryProgrammeControllerInquire200ResponseBuilder b)]) =
+      _$TertiaryProgrammeControllerInquire200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryProgrammeControllerInquire200ResponseBuilder b,
-  ) => b;
+          TertiaryProgrammeControllerInquire200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryProgrammeControllerInquire200Response>
-  get serializer => _$TertiaryProgrammeControllerInquire200ResponseSerializer();
+      get serializer =>
+          _$TertiaryProgrammeControllerInquire200ResponseSerializer();
 }
 
 class _$TertiaryProgrammeControllerInquire200ResponseSerializer
@@ -59,7 +59,7 @@ class _$TertiaryProgrammeControllerInquire200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryProgrammeControllerInquire200Response,
-    _$TertiaryProgrammeControllerInquire200Response,
+    _$TertiaryProgrammeControllerInquire200Response
   ];
 
   @override
@@ -78,9 +78,8 @@ class _$TertiaryProgrammeControllerInquire200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryInquiryOfferingView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TertiaryInquiryOfferingView)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -104,11 +103,9 @@ class _$TertiaryProgrammeControllerInquire200ResponseSerializer
     TertiaryProgrammeControllerInquire200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +130,8 @@ class _$TertiaryProgrammeControllerInquire200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryInquiryOfferingView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryInquiryOfferingView)]),
           ) as BuiltList<TertiaryInquiryOfferingView>;
           result.data.replace(valueDes);
           break;

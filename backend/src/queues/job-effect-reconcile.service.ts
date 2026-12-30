@@ -33,7 +33,9 @@ export class JobEffectReconcileService {
   /** Register a provider-specific reconciler (sandbox/adapter only). */
   register(reconciler: JobEffectReconciler): void {
     if (operationPolicyFor(reconciler.queue)?.reconcile !== 'reconciler') {
-      throw new Error(`Queue ${reconciler.queue} does not declare a reconciler`);
+      throw new Error(
+        `Queue ${reconciler.queue} does not declare a reconciler`,
+      );
     }
     this.reconcilers.set(reconciler.queue, reconciler);
   }
@@ -52,7 +54,13 @@ export class JobEffectReconcileService {
         max_attempts: true,
       },
     });
-    const out: ReconcileResult = { examined: rows.length, applied: 0, retried: 0, failed: 0, manual: 0 };
+    const out: ReconcileResult = {
+      examined: rows.length,
+      applied: 0,
+      retried: 0,
+      failed: 0,
+      manual: 0,
+    };
     for (const row of rows) {
       const reconciler = this.reconcilers.get(row.queue);
       if (!reconciler || !row.effect_id) {
@@ -76,7 +84,12 @@ export class JobEffectReconcileService {
   }
 
   private async apply(
-    row: { id: string; attempts: number; max_attempts: number; tenant_id: string | null },
+    row: {
+      id: string;
+      attempts: number;
+      max_attempts: number;
+      tenant_id: string | null;
+    },
     outcome: ReconcileOutcome,
     out: ReconcileResult,
   ): Promise<void> {
@@ -84,11 +97,20 @@ export class JobEffectReconcileService {
       out.manual++;
       return;
     }
-    const where = { id: row.id, tenant_id: row.tenant_id, effect_state: 'indeterminate' };
+    const where = {
+      id: row.id,
+      tenant_id: row.tenant_id,
+      effect_state: 'indeterminate',
+    };
     if (outcome === 'applied') {
       await this.prisma.job_queue.updateMany({
         where,
-        data: { status: 'completed', effect_state: 'reconciled', last_error: null, updated_at: new Date() },
+        data: {
+          status: 'completed',
+          effect_state: 'reconciled',
+          last_error: null,
+          updated_at: new Date(),
+        },
       });
       out.applied++;
       return;
@@ -97,8 +119,18 @@ export class JobEffectReconcileService {
     await this.prisma.job_queue.updateMany({
       where,
       data: retry
-        ? { status: 'pending', effect_state: 'none', run_after: new Date(), updated_at: new Date() }
-        : { ...deadLetterData('EFFECT_NOT_APPLIED_EXHAUSTED'), effect_state: 'reconciled', last_error: 'JOB.EFFECT.NOT_APPLIED', updated_at: new Date() },
+        ? {
+            status: 'pending',
+            effect_state: 'none',
+            run_after: new Date(),
+            updated_at: new Date(),
+          }
+        : {
+            ...deadLetterData('EFFECT_NOT_APPLIED_EXHAUSTED'),
+            effect_state: 'reconciled',
+            last_error: 'JOB.EFFECT.NOT_APPLIED',
+            updated_at: new Date(),
+          },
     });
     if (retry) out.retried++;
     else out.failed++;

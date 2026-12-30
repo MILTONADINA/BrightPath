@@ -1,61 +1,87 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+type Slot = {
+  id: string; day_of_week: string; period_number: number; start_time: string; end_time: string; room?: string;
+  classes?: { name?: string }; subjects?: { name?: string; code?: string }; staff?: { profiles?: { full_name?: string } };
+};
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const tt = vi.hoisted(() => ({
+  data: undefined as Slot[] | undefined,
+  isLoading: false,
+  error: null as Error | null,
+  args: [] as unknown[][],
+}));
+
+vi.mock('@/hooks/useTimetable', () => ({
+  useTimetableSlots: (...args: unknown[]) => {
+    tt.args.push(args);
+    return { data: tt.data, isLoading: tt.isLoading, error: tt.error };
+  },
+}));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useTimetable', () => ({
-  useTimetableSlots: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
 import TimetableDashboard from '@/pages/scheduling/TimetableDashboard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const renderIt = () => render(<MemoryRouter><TimetableDashboard /></MemoryRouter>);
+const countFor = (title: string) => screen.getByRole('heading', { level: 3, name: title }).parentElement?.nextElementSibling;
+
+const slot = (id: string, day: string, period: number, cls: string, subject: string, teacher?: string, room?: string): Slot => ({
+  id, day_of_week: day, period_number: period, start_time: '08:00', end_time: '08:40', room,
+  classes: { name: cls }, subjects: { name: subject }, staff: teacher ? { profiles: { full_name: teacher } } : undefined,
+});
+
+beforeEach(() => {
+  tt.data = [];
+  tt.isLoading = false;
+  tt.error = null;
+  tt.args = [];
+});
 
 describe('TimetableDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TimetableDashboard />);
-    expect(container).toBeTruthy();
+  it('shows only a progress indicator while slots load', () => {
+    tt.isLoading = true;
+    renderIt();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('Schedule')).not.toBeInTheDocument();
+  });
+
+  it('shows the load failure instead of an empty timetable when the query errors', () => {
+    tt.error = new Error('timetable offline');
+    renderIt();
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.queryByText('No timetable entries')).not.toBeInTheDocument();
+  });
+
+  it('requests all slots and shows the empty timetable with zero totals', () => {
+    renderIt();
+    expect(tt.args[0]).toEqual([]);
+    expect(screen.getByText('No timetable entries')).toBeInTheDocument();
+    expect(screen.getByText('0 entries')).toBeInTheDocument();
+    expect(countFor('Total Slots')).toHaveTextContent('0');
+  });
+
+  it('lists slot rows with placeholders for missing teacher/room and counts distinct classes, subjects and teachers', () => {
+    tt.data = [
+      slot('s1', 'Monday', 1, 'Grade 4A', 'Mathematics', 'Mr. Otieno', 'R12'),
+      slot('s2', 'Tuesday', 2, 'Grade 4A', 'English'),
+      slot('s3', 'Monday', 3, 'Grade 5B', 'Mathematics', 'Mr. Otieno', 'Lab'),
+    ];
+    renderIt();
+    expect(screen.getByText('3 entries')).toBeInTheDocument();
+    const rows = screen.getAllByRole('row');
+    // header + 3 data rows
+    expect(rows).toHaveLength(4);
+    const english = within(rows[2]);
+    expect(english.getByText('Tuesday')).toBeInTheDocument();
+    expect(english.getByText('English')).toBeInTheDocument();
+    expect(english.getAllByText('-')).toHaveLength(2);
+    expect(within(rows[1]).getByText('08:00 - 08:40')).toBeInTheDocument();
+    expect(countFor('Total Slots')).toHaveTextContent('3');
+    expect(countFor('Classes')).toHaveTextContent('2');
+    expect(countFor('Subjects')).toHaveTextContent('2');
+    expect(countFor('Teachers')).toHaveTextContent('1');
   });
 });

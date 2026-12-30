@@ -200,7 +200,7 @@ export function findAppSourceCacheUse(source: string, fileName = 'x.tsx', opts: 
 }
 
 /** Scripts an application HTML entry may load by URL (everything else is a violation). */
-export const ALLOWED_HTML_SCRIPT_SRCS = ['/load-fonts.js', '/src/main.tsx'];
+export const ALLOWED_HTML_SCRIPT_SRCS = ['/src/main.tsx'];
 
 /** HTML in the application tree: no code-carrying attribute, inline scripts follow the source grammar, `src` is allowlisted. */
 export function findAppHtmlUse(text: string): string[] {

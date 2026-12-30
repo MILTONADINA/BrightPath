@@ -7,20 +7,21 @@
  * otherwise. Every key is a disposable in-memory Ed25519 key and every input
  * is a throwaway temp file; nothing here installs, admits or widens anything.
  */
+import { mkdtempSync } from '../../test/temp-root';
 import {
   chmodSync,
   copyFileSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { extname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import type { Response } from 'express';
 import { response as expressResponse } from 'express';
 import { HealthController } from './health.controller';
+import { cronAuthenticationHealth } from './cron-authentication-health.helper';
 import {
   measureReleaseAuthorityInstallation,
   RELEASE_AUTHORITY_NOT_ENFORCED,
@@ -87,7 +88,10 @@ function moduleTree(after?: (moduleDir: string) => void): string {
   mkdirSync(join(tree, 'common'), { recursive: true });
   mkdirSync(authority, { recursive: true });
   for (const name of new Set(Object.values(TCB_MODULES).flat())) {
-    copyFileSync(join(LIVE, `${name}${EXT}`), treePath(authority, name));
+    const target = treePath(authority, name);
+    // Amendment 6 measures nested refusal helpers and the literal catalogue too.
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(join(LIVE, `${name}${EXT}`), target);
   }
   after?.(authority);
   return authority;
@@ -145,6 +149,7 @@ function world() {
   );
   const env: Record<string, string | undefined> = {
     NODE_ENV: 'production',
+    CRON_SECRET: 'disposable-readiness-cron-placeholder',
     BRIGHTPATH_SELF_HOSTED_INSTANCE_ID: 'test-instance-1',
     BRIGHTPATH_RELEASE_ENVIRONMENT: 'local-test',
     BRIGHTPATH_PRODUCTION_BOOT_POLICY_FILE: file(policyBytes),
@@ -234,6 +239,7 @@ describe('RELEASE-AUTH-AC-005 readiness reports the installed release authority'
       {
         isAvailable: () => true,
       } as never,
+      cronAuthenticationHealth,
     );
     const res = makeRes();
     try {
@@ -254,6 +260,7 @@ describe('RELEASE-AUTH-AC-005 readiness reports the installed release authority'
       {
         isAvailable: () => true,
       } as never,
+      cronAuthenticationHealth,
     );
     const res = makeRes();
     try {

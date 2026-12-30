@@ -27,10 +27,8 @@ part 'tvet_placement_plan_obligations_response_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementPlanObligationsResponseDto
     implements
-        Built<
-          TvetPlacementPlanObligationsResponseDto,
-          TvetPlacementPlanObligationsResponseDtoBuilder
-        > {
+        Built<TvetPlacementPlanObligationsResponseDto,
+            TvetPlacementPlanObligationsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -69,9 +67,9 @@ abstract class TvetPlacementPlanObligationsResponseDto
 
   TvetPlacementPlanObligationsResponseDto._();
 
-  factory TvetPlacementPlanObligationsResponseDto([
-    void updates(TvetPlacementPlanObligationsResponseDtoBuilder b),
-  ]) = _$TvetPlacementPlanObligationsResponseDto;
+  factory TvetPlacementPlanObligationsResponseDto(
+          [void updates(TvetPlacementPlanObligationsResponseDtoBuilder b)]) =
+      _$TvetPlacementPlanObligationsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementPlanObligationsResponseDtoBuilder b) => b;
@@ -86,7 +84,7 @@ class _$TvetPlacementPlanObligationsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementPlanObligationsResponseDto,
-    _$TvetPlacementPlanObligationsResponseDto,
+    _$TvetPlacementPlanObligationsResponseDto
   ];
 
   @override
@@ -160,8 +158,7 @@ class _$TvetPlacementPlanObligationsResponseDtoSerializer
         : serializers.serialize(
             object.evidenceObligations,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           );
   }
 
@@ -171,11 +168,9 @@ class _$TvetPlacementPlanObligationsResponseDtoSerializer
     TvetPlacementPlanObligationsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -272,8 +267,7 @@ class _$TvetPlacementPlanObligationsResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           ) as StaffWorkLeaveAssessmentVersionDtoSourceRefs?;
           if (valueDes == null) continue;
           result.evidenceObligations.replace(valueDes);

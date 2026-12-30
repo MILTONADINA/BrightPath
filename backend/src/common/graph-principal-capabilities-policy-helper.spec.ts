@@ -265,7 +265,7 @@ describe('decideAuthority', () => {
 
 describe('evaluatePrincipalAuthority', () => {
   it('does not touch the store without identity', async () => {
-    const store = { findLiveGrants: jest.fn() };
+    const store = { findLiveGrantSet: jest.fn() };
     const d = await evaluatePrincipalAuthority(
       store,
       query({ tenantId: undefined }),
@@ -275,15 +275,19 @@ describe('evaluatePrincipalAuthority', () => {
       operationId: OP,
       reason: 'NO_IDENTITY',
     });
-    expect(store.findLiveGrants).not.toHaveBeenCalled();
+    expect(store.findLiveGrantSet).not.toHaveBeenCalled();
   });
   it('scopes the grant lookup to tenant, principal, school and instant', async () => {
-    const store = { findLiveGrants: jest.fn().mockResolvedValue([]) };
+    const store = {
+      findLiveGrantSet: jest
+        .fn()
+        .mockResolvedValue({ grants: [], complete: true }),
+    };
     const d = await evaluatePrincipalAuthority(
       store,
       query({ operationId: 'no.such.op' }),
     );
-    expect(store.findLiveGrants).toHaveBeenCalledWith({
+    expect(store.findLiveGrantSet).toHaveBeenCalledWith({
       tenantId: 't1',
       principalId: 'p1',
       organizationId: 's1',
@@ -291,9 +295,75 @@ describe('evaluatePrincipalAuthority', () => {
     });
     expect(d.allowed).toBe(false);
   });
+  describe('a capped live-grant read (row 87a, INV-TRUTH-004)', () => {
+    const FENCE = 'access.exit.fence';
+    const allowing = grant({ operations: [FENCE] });
+    const capped = (grants: GrantRecord[], complete: boolean) => ({
+      findLiveGrantSet: jest.fn().mockResolvedValue({ grants, complete }),
+    });
+    const fenceQuery = (purpose: string | null) =>
+      query({
+        operationId: FENCE,
+        context: { path: 'request', mfaVerified: true, purpose },
+      });
+
+    it('denies a purposeful allow when the read hit its cap: an unread grant may forbid the purpose', async () => {
+      const d = await evaluatePrincipalAuthority(
+        capped([allowing], false),
+        fenceQuery('audit'),
+      );
+      expect(d).toEqual({
+        allowed: false,
+        operationId: FENCE,
+        reason: 'GRANT_READ_INCOMPLETE',
+      });
+    });
+    it('reports a capped read with no covering grant as incomplete, not as NO_GRANT', async () => {
+      const d = await evaluatePrincipalAuthority(
+        capped([], false),
+        fenceQuery(null),
+      );
+      expect(d).toEqual({
+        allowed: false,
+        operationId: FENCE,
+        reason: 'GRANT_READ_INCOMPLETE',
+      });
+    });
+    it('still allows a capped read when no purpose is asserted: a forbidden purpose cannot apply', async () => {
+      const d = await evaluatePrincipalAuthority(
+        capped([allowing], false),
+        fenceQuery(null),
+      );
+      expect(d.allowed).toBe(true);
+    });
+    it('allows the same purposeful query when the read is complete', async () => {
+      const d = await evaluatePrincipalAuthority(
+        capped([allowing], true),
+        fenceQuery('audit'),
+      );
+      expect(d.allowed).toBe(true);
+    });
+    it('denies delayed work decided from a capped read', async () => {
+      const out = await recheckDelayedWork(
+        capped([allowing], false),
+        {
+          path: 'job',
+          tenantId: 't1',
+          organizationId: 's1',
+          principalId: 'p1',
+          operationId: FENCE,
+          initiatedAt: NOW,
+          purpose: 'audit',
+          mfaVerified: true,
+        },
+        NOW,
+      );
+      expect(out.outcome).toBe('DENY');
+    });
+  });
   it('propagates store failure (fail closed)', async () => {
     const store = {
-      findLiveGrants: jest.fn().mockRejectedValue(new Error('db down')),
+      findLiveGrantSet: jest.fn().mockRejectedValue(new Error('db down')),
     };
     await expect(evaluatePrincipalAuthority(store, query())).rejects.toThrow(
       'db down',
@@ -311,7 +381,11 @@ describe('recheckDelayedWork', () => {
     initiatedAt: new Date('2026-05-01T00:00:00Z'),
     carriedAuthority: { role: 'admin' },
   };
-  const empty = { findLiveGrants: jest.fn().mockResolvedValue([]) };
+  const empty = {
+    findLiveGrantSet: jest
+      .fn()
+      .mockResolvedValue({ grants: [], complete: true }),
+  };
 
   it('denies delayed work and ignores carried authority', async () => {
     const out = await recheckDelayedWork(empty, work, NOW);
@@ -336,9 +410,10 @@ describe('recheckDelayedWork', () => {
   });
   it('proceeds when the registry operation is granted now, with step-up carried', async () => {
     const store = {
-      findLiveGrants: jest
-        .fn()
-        .mockResolvedValue([grant({ operations: ['access.exit.fence'] })]),
+      findLiveGrantSet: jest.fn().mockResolvedValue({
+        grants: [grant({ operations: ['access.exit.fence'] })],
+        complete: true,
+      }),
     };
     const base = { ...work, operationId: 'access.exit.fence' };
     const out = await recheckDelayedWork(
@@ -347,7 +422,7 @@ describe('recheckDelayedWork', () => {
       NOW,
     );
     expect(out.outcome).toBe('PROCEED');
-    expect(store.findLiveGrants).toHaveBeenCalledWith({
+    expect(store.findLiveGrantSet).toHaveBeenCalledWith({
       tenantId: 't1',
       principalId: 'p1',
       organizationId: 's1',

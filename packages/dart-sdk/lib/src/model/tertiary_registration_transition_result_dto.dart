@@ -25,10 +25,8 @@ part 'tertiary_registration_transition_result_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRegistrationTransitionResultDto
     implements
-        Built<
-          TertiaryRegistrationTransitionResultDto,
-          TertiaryRegistrationTransitionResultDtoBuilder
-        > {
+        Built<TertiaryRegistrationTransitionResultDto,
+            TertiaryRegistrationTransitionResultDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   TertiaryRegistrationTransitionResultDtoStatusEnum get status;
   // enum statusEnum {  applied,  replayed,  };
@@ -60,9 +58,9 @@ abstract class TertiaryRegistrationTransitionResultDto
 
   TertiaryRegistrationTransitionResultDto._();
 
-  factory TertiaryRegistrationTransitionResultDto([
-    void updates(TertiaryRegistrationTransitionResultDtoBuilder b),
-  ]) = _$TertiaryRegistrationTransitionResultDto;
+  factory TertiaryRegistrationTransitionResultDto(
+          [void updates(TertiaryRegistrationTransitionResultDtoBuilder b)]) =
+      _$TertiaryRegistrationTransitionResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRegistrationTransitionResultDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$TertiaryRegistrationTransitionResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationTransitionResultDto,
-    _$TertiaryRegistrationTransitionResultDto,
+    _$TertiaryRegistrationTransitionResultDto
   ];
 
   @override
@@ -91,9 +89,8 @@ class _$TertiaryRegistrationTransitionResultDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        TertiaryRegistrationTransitionResultDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryRegistrationTransitionResultDtoStatusEnum),
     );
     yield r'transition_id';
     yield serializers.serialize(
@@ -103,9 +100,8 @@ class _$TertiaryRegistrationTransitionResultDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        TertiaryRegistrationTransitionResultDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryRegistrationTransitionResultDtoKindEnum),
     );
     yield r'offering_id';
     yield serializers.serialize(
@@ -130,17 +126,15 @@ class _$TertiaryRegistrationTransitionResultDtoSerializer
         : serializers.serialize(
             object.lateOverride,
             specifiedType: const FullType.nullable(
-              TertiaryRegistrationLateOverrideResultDto,
-            ),
+                TertiaryRegistrationLateOverrideResultDto),
           );
     yield r'load_consequence';
     yield object.loadConsequence == null
         ? null
         : serializers.serialize(
             object.loadConsequence,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(TertiaryRegistrationLoadConsequenceDto),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltList, [FullType(TertiaryRegistrationLoadConsequenceDto)]),
           );
   }
 
@@ -150,11 +144,9 @@ class _$TertiaryRegistrationTransitionResultDtoSerializer
     TertiaryRegistrationTransitionResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -173,8 +165,7 @@ class _$TertiaryRegistrationTransitionResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryRegistrationTransitionResultDtoStatusEnum,
-            ),
+                TertiaryRegistrationTransitionResultDtoStatusEnum),
           ) as TertiaryRegistrationTransitionResultDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -188,9 +179,8 @@ class _$TertiaryRegistrationTransitionResultDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryRegistrationTransitionResultDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryRegistrationTransitionResultDtoKindEnum),
           ) as TertiaryRegistrationTransitionResultDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -220,8 +210,7 @@ class _$TertiaryRegistrationTransitionResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              TertiaryRegistrationLateOverrideResultDto,
-            ),
+                TertiaryRegistrationLateOverrideResultDto),
           ) as TertiaryRegistrationLateOverrideResultDto?;
           if (valueDes == null) continue;
           result.lateOverride.replace(valueDes);
@@ -229,9 +218,8 @@ class _$TertiaryRegistrationTransitionResultDtoSerializer
         case r'load_consequence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(TertiaryRegistrationLoadConsequenceDto),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltList, [FullType(TertiaryRegistrationLoadConsequenceDto)]),
           ) as BuiltList<TertiaryRegistrationLoadConsequenceDto>?;
           if (valueDes == null) continue;
           result.loadConsequence.replace(valueDes);
@@ -274,17 +262,17 @@ class TertiaryRegistrationTransitionResultDtoStatusEnum extends EnumClass {
       _$tertiaryRegistrationTransitionResultDtoStatusEnum_replayed;
 
   static Serializer<TertiaryRegistrationTransitionResultDtoStatusEnum>
-  get serializer =>
-      _$tertiaryRegistrationTransitionResultDtoStatusEnumSerializer;
+      get serializer =>
+          _$tertiaryRegistrationTransitionResultDtoStatusEnumSerializer;
 
   const TertiaryRegistrationTransitionResultDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryRegistrationTransitionResultDtoStatusEnum>
-  get values => _$tertiaryRegistrationTransitionResultDtoStatusEnumValues;
+      get values => _$tertiaryRegistrationTransitionResultDtoStatusEnumValues;
   static TertiaryRegistrationTransitionResultDtoStatusEnum valueOf(
-    String name,
-  ) => _$tertiaryRegistrationTransitionResultDtoStatusEnumValueOf(name);
+          String name) =>
+      _$tertiaryRegistrationTransitionResultDtoStatusEnumValueOf(name);
 }
 
 class TertiaryRegistrationTransitionResultDtoKindEnum extends EnumClass {
@@ -305,10 +293,11 @@ class TertiaryRegistrationTransitionResultDtoKindEnum extends EnumClass {
       _$tertiaryRegistrationTransitionResultDtoKindEnum_withdraw;
 
   static Serializer<TertiaryRegistrationTransitionResultDtoKindEnum>
-  get serializer => _$tertiaryRegistrationTransitionResultDtoKindEnumSerializer;
+      get serializer =>
+          _$tertiaryRegistrationTransitionResultDtoKindEnumSerializer;
 
   const TertiaryRegistrationTransitionResultDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryRegistrationTransitionResultDtoKindEnum> get values =>
       _$tertiaryRegistrationTransitionResultDtoKindEnumValues;

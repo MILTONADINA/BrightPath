@@ -14,9 +14,12 @@ import {
 } from './lms-forum-lifecycle.rows';
 
 const ANCHOR_MESSAGE: Record<string, string> = {
-  ANCHOR_MISSING: 'A forum needs exactly one anchor: a course offering or a class',
-  ANCHOR_AMBIGUOUS: 'A forum needs exactly one anchor: a course offering or a class',
-  ANCHOR_NOT_ENABLED: 'Course-offering anchors are not enabled; anchor the forum to a class',
+  ANCHOR_MISSING:
+    'A forum needs exactly one anchor: a course offering or a class',
+  ANCHOR_AMBIGUOUS:
+    'A forum needs exactly one anchor: a course offering or a class',
+  ANCHOR_NOT_ENABLED:
+    'Course-offering anchors are not enabled; anchor the forum to a class',
 };
 
 /**
@@ -33,7 +36,10 @@ async function anchorSchool(
 ): Promise<string> {
   const anchor = evaluateForumAnchor(dto);
   if (!anchor.ok) {
-    throw new DomainException(ErrorCode.FORUM_ANCHOR_INVALID, ANCHOR_MESSAGE[anchor.refusal]);
+    throw new DomainException(
+      ErrorCode.FORUM_ANCHOR_INVALID,
+      ANCHOR_MESSAGE[anchor.refusal],
+    );
   }
   const klass = await prisma.classes.findFirst({
     where: { id: anchor.value.id, tenant_id: actor.tenantId },

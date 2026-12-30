@@ -73,8 +73,8 @@ describe('System email configuration', () => {
   it('denies with no environment at all and makes zero provider calls', async () => {
     const f = boundaryFixture();
     const { boundary, initiate } = boundaryOver({}, f);
-    await expect(boundary.send(f.context)).resolves.toMatchObject({
-      success: false,
+    await expect(boundary.send(f.context)).rejects.toMatchObject({
+      code: 'RELEASE.OPERATION.DISABLED',
     });
     expect(initiate).not.toHaveBeenCalled();
     expect(f.reserve).not.toHaveBeenCalled();

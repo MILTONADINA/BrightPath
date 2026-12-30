@@ -1,5 +1,9 @@
 import { Logger } from '@nestjs/common';
-import { insertOrCompensate, putStorageObject, type StorageBucket } from './storage-object';
+import {
+  insertOrCompensate,
+  putStorageObject,
+  type StorageBucket,
+} from './storage-object';
 
 function logger(): Logger {
   return { warn: jest.fn() } as unknown as Logger;
@@ -9,12 +13,19 @@ describe('storage object compensation edges', () => {
   it('stores a public url when the upload succeeds', async () => {
     const bucket: StorageBucket = {
       upload: jest.fn().mockResolvedValue({ error: null }),
-      getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: 'https://cdn.example/a' } }),
+      getPublicUrl: jest
+        .fn()
+        .mockReturnValue({ data: { publicUrl: 'https://cdn.example/a' } }),
       createSignedUrl: jest.fn(),
       remove: jest.fn(),
     };
     await expect(
-      putStorageObject(bucket, 'a.bin', { buffer: Buffer.from('a'), mimetype: 'text/plain' }, logger()),
+      putStorageObject(
+        bucket,
+        'a.bin',
+        { buffer: Buffer.from('a'), mimetype: 'text/plain' },
+        logger(),
+      ),
     ).resolves.toBe('https://cdn.example/a');
   });
 
@@ -27,11 +38,18 @@ describe('storage object compensation edges', () => {
     };
     const log = logger();
     await expect(
-      insertOrCompensate(bucket, 'a.bin', async () => {
-        throw new Error('insert failed');
-      }, log),
+      insertOrCompensate(
+        bucket,
+        'a.bin',
+        async () => {
+          throw new Error('insert failed');
+        },
+        log,
+      ),
     ).rejects.toThrow('insert failed');
-    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('no observable result'));
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringContaining('no observable result'),
+    );
   });
 
   it('logs a cleanup throw', async () => {
@@ -43,9 +61,14 @@ describe('storage object compensation edges', () => {
     };
     const log = logger();
     await expect(
-      insertOrCompensate(bucket, 'b.bin', async () => {
-        throw new Error('insert failed');
-      }, log),
+      insertOrCompensate(
+        bucket,
+        'b.bin',
+        async () => {
+          throw new Error('insert failed');
+        },
+        log,
+      ),
     ).rejects.toThrow('insert failed');
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('disk'));
   });

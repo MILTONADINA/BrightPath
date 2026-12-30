@@ -38,7 +38,10 @@ export class CreateAutomationWorkflowDto {
   @IsObject()
   trigger_config?: Record<string, unknown>;
 
-  @ApiPropertyOptional({ description: 'Ordered list of workflow actions', maxItems: 50 })
+  @ApiPropertyOptional({
+    description: 'Ordered list of workflow actions',
+    maxItems: 50,
+  })
   @IsOptional()
   @ArrayMaxSize(100)
   @IsArray()

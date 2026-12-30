@@ -16,7 +16,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import { GraduationField, GraduationListCard } from "./GraduationListCard";
 import { GraduationStatusChip } from "./GraduationStatusChip";
-import { formatGraduationDate } from "./GraduationCards";
+import { formatGraduationDate } from "./GraduationCards.helpers";
 import { useGraduationList } from "./useGraduationList";
 import {
   GRADUATION_PATHS,

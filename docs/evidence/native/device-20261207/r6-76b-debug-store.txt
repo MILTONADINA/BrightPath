@@ -1,0 +1,21 @@
+COMMAND: python3 docs/evidence/native/device-20261207/r6-store-inspect.py
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 42300
+QUERY: adb -s DRGGAM2872506159 shell run-as school.brightpath.brightpath test -f app_flutter/brightpath.sqlite
+QUERY_EXIT_CODE: 1
+STORE_FILE: app_flutter/brightpath.sqlite NOT INSPECTED (absent)
+QUERY: adb -s DRGGAM2872506159 shell run-as school.brightpath.brightpath test -f app_flutter/brightpath.sqlite-wal
+QUERY_EXIT_CODE: 1
+STORE_FILE: app_flutter/brightpath.sqlite-wal NOT INSPECTED (absent)
+QUERY: adb -s DRGGAM2872506159 shell run-as school.brightpath.brightpath test -f app_flutter/brightpath.sqlite-shm
+QUERY_EXIT_CODE: 1
+STORE_FILE: app_flutter/brightpath.sqlite-shm NOT INSPECTED (absent)
+STORE_INSPECTION: inspected=0 unavailable=3; debug subset only, not ADR-011 device 9 closure
+Traceback (most recent call last):
+  File "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/docs/evidence/native/device-20261207/r6-store-inspect.py", line 63, in <module>
+    main()
+  File "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/docs/evidence/native/device-20261207/r6-store-inspect.py", line 59, in main
+    assert inspected > 0, 'no database file was inspected'
+AssertionError: no database file was inspected
+
+RESULT: r6-76b-debug-store exit_code=1 timed_out=false

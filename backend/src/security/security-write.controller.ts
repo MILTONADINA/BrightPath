@@ -18,6 +18,7 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SecurityWriteService } from './security-write.service';
+import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -34,6 +35,7 @@ import {
   securityOrganizationScope as scope,
 } from './security-tenantwide-authority.helper';
 import { requireActorId } from '../common/require-actor-id';
+import { FamilyRouteInBuild } from '../common/department-family-release.helper';
 const sub = (req: Request) =>
   requireActorId((req.user as { sub?: string })?.sub);
 const session = (req: Request) =>
@@ -51,6 +53,7 @@ export class SecurityWriteController {
     private readonly writes: SecurityWriteService,
     private readonly security: SecurityService,
   ) {}
+  @FamilyRouteInBuild('BP-DEPT-SECURITY-001')
   @Post('gate-passes/:passId/process')
   @HttpCode(200)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
@@ -78,6 +81,7 @@ export class SecurityWriteController {
   }
 
   @Post('sessions/:userId/delete')
+  @UseGuards(SameTenantUserGuard)
   @HttpCode(200)
   @Roles(...ADMINS)
   @ApiOperation({ summary: 'Terminate a specific set of a user’s sessions' })
@@ -95,6 +99,7 @@ export class SecurityWriteController {
   }
 
   @Post('sessions/:userId/sign-out-all')
+  @UseGuards(SameTenantUserGuard)
   @HttpCode(200)
   @Roles(...ADMINS)
   @ApiOperation({ summary: 'Terminate all of a user’s sessions' })
@@ -118,6 +123,7 @@ export class SecurityWriteController {
   }
 
   @Delete('login-attempts/:userId')
+  @UseGuards(SameTenantUserGuard)
   @Roles(...ADMINS)
   @ApiOperation({ summary: 'Clear a user’s login attempts' })
   clearLoginAttempts(@Req() req: Request, @Uuid('userId') userId: string) {
@@ -129,7 +135,7 @@ export class SecurityWriteController {
   @Roles(...ADMINS)
   @ApiOperation({ summary: 'Mark a security audit event resolved' })
   resolveAuditEvent(@Req() req: Request, @Uuid('eventId') eventId: string) {
-    return this.writes.resolveAuditEvent(sub(req), eventId);
+    return this.writes.resolveAuditEvent(sub(req), eventId, scope(req));
   }
 
   @Post('sensitive-action-log')

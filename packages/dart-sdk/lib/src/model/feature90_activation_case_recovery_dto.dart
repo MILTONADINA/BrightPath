@@ -16,10 +16,8 @@ part 'feature90_activation_case_recovery_dto.g.dart';
 @BuiltValue()
 abstract class Feature90ActivationCaseRecoveryDto
     implements
-        Built<
-          Feature90ActivationCaseRecoveryDto,
-          Feature90ActivationCaseRecoveryDtoBuilder
-        > {
+        Built<Feature90ActivationCaseRecoveryDto,
+            Feature90ActivationCaseRecoveryDtoBuilder> {
   @BuiltValueField(wireName: r'operator')
   String get operator_;
 
@@ -28,9 +26,9 @@ abstract class Feature90ActivationCaseRecoveryDto
 
   Feature90ActivationCaseRecoveryDto._();
 
-  factory Feature90ActivationCaseRecoveryDto([
-    void updates(Feature90ActivationCaseRecoveryDtoBuilder b),
-  ]) = _$Feature90ActivationCaseRecoveryDto;
+  factory Feature90ActivationCaseRecoveryDto(
+          [void updates(Feature90ActivationCaseRecoveryDtoBuilder b)]) =
+      _$Feature90ActivationCaseRecoveryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature90ActivationCaseRecoveryDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$Feature90ActivationCaseRecoveryDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature90ActivationCaseRecoveryDto,
-    _$Feature90ActivationCaseRecoveryDto,
+    _$Feature90ActivationCaseRecoveryDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$Feature90ActivationCaseRecoveryDtoSerializer
     Feature90ActivationCaseRecoveryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

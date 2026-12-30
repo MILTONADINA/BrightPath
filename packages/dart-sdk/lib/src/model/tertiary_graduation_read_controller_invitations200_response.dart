@@ -20,10 +20,8 @@ part 'tertiary_graduation_read_controller_invitations200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryGraduationReadControllerInvitations200Response
     implements
-        Built<
-          TertiaryGraduationReadControllerInvitations200Response,
-          TertiaryGraduationReadControllerInvitations200ResponseBuilder
-        > {
+        Built<TertiaryGraduationReadControllerInvitations200Response,
+            TertiaryGraduationReadControllerInvitations200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TertiaryGraduationReadControllerInvitations200Response
 
   TertiaryGraduationReadControllerInvitations200Response._();
 
-  factory TertiaryGraduationReadControllerInvitations200Response([
-    void updates(
-      TertiaryGraduationReadControllerInvitations200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryGraduationReadControllerInvitations200Response;
+  factory TertiaryGraduationReadControllerInvitations200Response(
+      [void updates(
+          TertiaryGraduationReadControllerInvitations200ResponseBuilder
+              b)]) = _$TertiaryGraduationReadControllerInvitations200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryGraduationReadControllerInvitations200ResponseBuilder b,
-  ) => b;
+          TertiaryGraduationReadControllerInvitations200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryGraduationReadControllerInvitations200Response>
-  get serializer =>
-      _$TertiaryGraduationReadControllerInvitations200ResponseSerializer();
+      get serializer =>
+          _$TertiaryGraduationReadControllerInvitations200ResponseSerializer();
 }
 
 class _$TertiaryGraduationReadControllerInvitations200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryGraduationReadControllerInvitations200Response
-        > {
+            TertiaryGraduationReadControllerInvitations200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryGraduationReadControllerInvitations200Response,
-    _$TertiaryGraduationReadControllerInvitations200Response,
+    _$TertiaryGraduationReadControllerInvitations200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TertiaryGraduationReadControllerInvitations200ResponseSerializer
     TertiaryGraduationReadControllerInvitations200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TertiaryGraduationReadControllerInvitations200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryGraduationReadControllerInvitations200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

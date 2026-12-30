@@ -18,10 +18,8 @@ part 'admissions_packet_correction_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsPacketCorrectionDto
     implements
-        Built<
-          AdmissionsPacketCorrectionDto,
-          AdmissionsPacketCorrectionDtoBuilder
-        > {
+        Built<AdmissionsPacketCorrectionDto,
+            AdmissionsPacketCorrectionDtoBuilder> {
   @BuiltValueField(wireName: r'correction_version')
   num get correctionVersion;
 
@@ -36,9 +34,9 @@ abstract class AdmissionsPacketCorrectionDto
 
   AdmissionsPacketCorrectionDto._();
 
-  factory AdmissionsPacketCorrectionDto([
-    void updates(AdmissionsPacketCorrectionDtoBuilder b),
-  ]) = _$AdmissionsPacketCorrectionDto;
+  factory AdmissionsPacketCorrectionDto(
+          [void updates(AdmissionsPacketCorrectionDtoBuilder b)]) =
+      _$AdmissionsPacketCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsPacketCorrectionDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AdmissionsPacketCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsPacketCorrectionDto,
-    _$AdmissionsPacketCorrectionDto,
+    _$AdmissionsPacketCorrectionDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$AdmissionsPacketCorrectionDtoSerializer
     AdmissionsPacketCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

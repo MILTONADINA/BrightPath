@@ -19,10 +19,8 @@ part 'lms_video_participation_page_dto.g.dart';
 @BuiltValue()
 abstract class LmsVideoParticipationPageDto
     implements
-        Built<
-          LmsVideoParticipationPageDto,
-          LmsVideoParticipationPageDtoBuilder
-        > {
+        Built<LmsVideoParticipationPageDto,
+            LmsVideoParticipationPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<LmsVideoParticipationItemDto> get items;
 
@@ -37,9 +35,9 @@ abstract class LmsVideoParticipationPageDto
 
   LmsVideoParticipationPageDto._();
 
-  factory LmsVideoParticipationPageDto([
-    void updates(LmsVideoParticipationPageDtoBuilder b),
-  ]) = _$LmsVideoParticipationPageDto;
+  factory LmsVideoParticipationPageDto(
+          [void updates(LmsVideoParticipationPageDtoBuilder b)]) =
+      _$LmsVideoParticipationPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoParticipationPageDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$LmsVideoParticipationPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoParticipationPageDto,
-    _$LmsVideoParticipationPageDto,
+    _$LmsVideoParticipationPageDto
   ];
 
   @override
@@ -68,9 +66,8 @@ class _$LmsVideoParticipationPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsVideoParticipationItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LmsVideoParticipationItemDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -82,9 +79,8 @@ class _$LmsVideoParticipationPageDtoSerializer
     yield r'attendance_effect';
     yield serializers.serialize(
       object.attendanceEffect,
-      specifiedType: const FullType(
-        LmsVideoParticipationPageDtoAttendanceEffectEnum,
-      ),
+      specifiedType:
+          const FullType(LmsVideoParticipationPageDtoAttendanceEffectEnum),
     );
   }
 
@@ -94,11 +90,9 @@ class _$LmsVideoParticipationPageDtoSerializer
     LmsVideoParticipationPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -116,9 +110,8 @@ class _$LmsVideoParticipationPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsVideoParticipationItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsVideoParticipationItemDto)]),
           ) as BuiltList<LmsVideoParticipationItemDto>;
           result.items.replace(valueDes);
           break;
@@ -134,8 +127,7 @@ class _$LmsVideoParticipationPageDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LmsVideoParticipationPageDtoAttendanceEffectEnum,
-            ),
+                LmsVideoParticipationPageDtoAttendanceEffectEnum),
           ) as LmsVideoParticipationPageDtoAttendanceEffectEnum;
           result.attendanceEffect = valueDes;
           break;
@@ -175,15 +167,15 @@ class LmsVideoParticipationPageDtoAttendanceEffectEnum extends EnumClass {
       _$lmsVideoParticipationPageDtoAttendanceEffectEnum_none;
 
   static Serializer<LmsVideoParticipationPageDtoAttendanceEffectEnum>
-  get serializer =>
-      _$lmsVideoParticipationPageDtoAttendanceEffectEnumSerializer;
+      get serializer =>
+          _$lmsVideoParticipationPageDtoAttendanceEffectEnumSerializer;
 
   const LmsVideoParticipationPageDtoAttendanceEffectEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsVideoParticipationPageDtoAttendanceEffectEnum>
-  get values => _$lmsVideoParticipationPageDtoAttendanceEffectEnumValues;
+      get values => _$lmsVideoParticipationPageDtoAttendanceEffectEnumValues;
   static LmsVideoParticipationPageDtoAttendanceEffectEnum valueOf(
-    String name,
-  ) => _$lmsVideoParticipationPageDtoAttendanceEffectEnumValueOf(name);
+          String name) =>
+      _$lmsVideoParticipationPageDtoAttendanceEffectEnumValueOf(name);
 }

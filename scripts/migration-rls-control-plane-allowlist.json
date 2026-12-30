@@ -94,6 +94,11 @@
       "reason": "Feature 08 append-only audit facts for platform control-plane actions (action, resource, outcome, actor); tenant audit stays in audit_logs; service_role only, deny-direct."
     },
     {
+      "table": "control_plane_pending_elevations",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "ADR-007 Amendment 4 sections 6-7 pending prerequisite elevation for the six control-plane operations in its CHECK constraint (20261213163000); keyed by the server-authenticated tenant-less BFF session (session_id PK) and its principal, no tenant because platform operators have none; RLS on with a deny-direct policy, anon/authenticated revoked, service_role only. Backend access only through backend/src/release-authority/control-plane-pending-elevation.helper.ts: the read and the completing update predicate session_id and user_id; the one insert is an upsert keyed by the caller's own session_id with user_id from the same server context. Class assigned by the CTO as for control_plane_audit_facts."
+    },
+    {
       "table": "country_presets",
       "class": "GLOBAL_REFERENCE",
       "reason": "Read-only country onboarding preset catalogue shared by all tenants."
@@ -169,6 +174,21 @@
       "reason": "Feature 24 curriculum/calendar/grading schema variant catalogue shared by all tenants; admitted by decision; tenants select via tenant-scoped tables; service_role only, deny-direct (20261110124451 header)."
     },
     {
+      "table": "institution_schema_variant_drafts",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Feature 24 unpublished proposals for the global schema variant catalogue; no tenant or school data; header class PLATFORM_CATALOGUE (20261223224700 header); append-only, deny-direct, anon/authenticated revoked. Class reviewed in docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md; the wave verifier (cloud-verify-wave-a2-r2-report.json line 8) recorded the row but did not judge its class. Ledger BM-158. Review: merge-receipts/verifier-wave-a2-list-entries.json. supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "table": "institution_schema_variant_publications",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Feature 24 publication record of the global schema variant catalogue; no tenant or school data; header class PLATFORM_CATALOGUE (20261223224700 header); append-only, deny-direct, anon/authenticated revoked. Class reviewed in docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md; the wave verifier (cloud-verify-wave-a2-r2-report.json line 8) recorded the row but did not judge its class. Ledger BM-158. Review: merge-receipts/verifier-wave-a2-list-entries.json. supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "table": "locale_policy_control_intents",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 24 operator idempotency record of platform-wide schema-variant writes only (CHECK on operation); no tenant data; header class CONTROL_PLANE (20261223224700 header); append-only, deny-direct, anon/authenticated revoked. Class reviewed at 358f7d1766, second look in docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md; the wave verifier (cloud-verify-wave-a2-r2-report.json line 8) recorded the row but did not judge its class. Ledger BM-158. Review: merge-receipts/verifier-wave-a2-list-entries.json. supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
       "table": "job_retention_policies",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 95 versioned per-queue retention policy for platform jobs; no tenant data; service_role only, deny-direct (20261110124412 header)."
@@ -207,6 +227,11 @@
       "table": "mfa_factor_bindings",
       "class": "IDENTITY_CONTROL_PLANE",
       "reason": "Feature 42 provider MFA factor binding per auth user; enrolment_tenant_id only records the enrolling session context; identity scope, service_role only, deny-direct (20261110124522 header)."
+    },
+    {
+      "table": "native_session_custody_unscoped_events",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "ADR-012 F18 tenant-less custody events (a platform actor's event, or a refused capability presenter, which names no principal); no tenant_id and no tenant route; append-only with UPDATE, DELETE and TRUNCATE refused; service_role SELECT/INSERT only, constant-deny policy for anon and authenticated, no client grant (20261202120000 header; contract NATIVE-CUSTODY-UNSCOPED-CONTRACT.md, not yet independently reviewed)."
     },
     {
       "table": "operation_evidence_links",
@@ -304,6 +329,16 @@
       "table": "platform_grant_revocations",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "OWNER-GRANT-001 revocation facts for the closed PLATFORM grant class only (trigger requires a PLATFORM platform_operator grant); school grants are revoked in access_grant_revocations with tenant_id; service_role only."
+    },
+    {
+      "table": "platform_operator_drafts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 30 FR-062 append-only drafter records for platform approvals (locale evidence, signal inventory, release manifest); no tenant data; operator-only writes; service_role SELECT/INSERT only, deny-direct (20261229201100). Ledger BM-166. Approval: supervisor ruling 2026-12-23, owner confirms before main; review merge-receipts/verifier-integration-2-d1ca5a48ad.json"
+    },
+    {
+      "table": "platform_operator_roster_marks",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 30 FR-056 append-only order and digest of verified signed platform-operator rosters; no tenant data; written only after signature verification; service_role SELECT/INSERT only, deny-direct (20261229201000). Ledger BM-166. Approval: supervisor ruling 2026-12-23, owner confirms before main; review merge-receipts/verifier-integration-2-d1ca5a48ad.json"
     },
     {
       "table": "platform_payment_settings",

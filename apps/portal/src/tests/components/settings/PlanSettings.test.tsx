@@ -60,6 +60,7 @@ vi.mock('@/components/settings/UpgradeRequestDialog', () => ({
   UpgradeRequestDialog: (props: any) => <div data-testid="UpgradeRequestDialog">{props.children || 'UpgradeRequestDialog'}</div>
 }));
 
+import { fetchActivePlanInstance } from '@/lib/api/settings';
 import { PlanSettings } from '@/components/settings/PlanSettings';
 
 // A per-render client: a shared one would carry one test's plan into the next.
@@ -77,9 +78,14 @@ beforeEach(() => {
 });
 
 describe('PlanSettings', () => {
-  it('renders PlanSettings without crashing', () => {
-    const { container } = wrap(<PlanSettings />);
-    expect(container).toBeTruthy();
+  it('shows the loading message, then the plan card with Request Upgrade after the plan read resolves', async () => {
+    vi.mocked(fetchActivePlanInstance).mockClear();
+    wrap(<PlanSettings />);
+    expect(screen.getByText('Loading plan information...')).toBeInTheDocument();
+    expect(await screen.findByText('Request Upgrade')).toBeInTheDocument();
+    expect(fetchActivePlanInstance).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Your current subscription plan')).toBeInTheDocument();
+    expect(screen.queryByTestId('plan-error')).toBeNull();
   });
 
   it('renders an outage instead of relabelling a paid tenant as Free Plan', async () => {

@@ -20,10 +20,8 @@ part 'recruitment_application_versions_controller_completeness200_response.g.dar
 @BuiltValue()
 abstract class RecruitmentApplicationVersionsControllerCompleteness200Response
     implements
-        Built<
-          RecruitmentApplicationVersionsControllerCompleteness200Response,
-          RecruitmentApplicationVersionsControllerCompleteness200ResponseBuilder
-        > {
+        Built<RecruitmentApplicationVersionsControllerCompleteness200Response,
+            RecruitmentApplicationVersionsControllerCompleteness200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class RecruitmentApplicationVersionsControllerCompleteness200Response
 
   RecruitmentApplicationVersionsControllerCompleteness200Response._();
 
-  factory RecruitmentApplicationVersionsControllerCompleteness200Response([
-    void updates(
-      RecruitmentApplicationVersionsControllerCompleteness200ResponseBuilder b,
-    ),
-  ]) = _$RecruitmentApplicationVersionsControllerCompleteness200Response;
+  factory RecruitmentApplicationVersionsControllerCompleteness200Response(
+          [void updates(
+              RecruitmentApplicationVersionsControllerCompleteness200ResponseBuilder
+                  b)]) =
+      _$RecruitmentApplicationVersionsControllerCompleteness200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecruitmentApplicationVersionsControllerCompleteness200ResponseBuilder b,
-  ) => b;
+          RecruitmentApplicationVersionsControllerCompleteness200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    RecruitmentApplicationVersionsControllerCompleteness200Response
-  >
-  get serializer =>
-      _$RecruitmentApplicationVersionsControllerCompleteness200ResponseSerializer();
+          RecruitmentApplicationVersionsControllerCompleteness200Response>
+      get serializer =>
+          _$RecruitmentApplicationVersionsControllerCompleteness200ResponseSerializer();
 }
 
 class _$RecruitmentApplicationVersionsControllerCompleteness200ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecruitmentApplicationVersionsControllerCompleteness200Response
-        > {
+            RecruitmentApplicationVersionsControllerCompleteness200Response> {
   @override
   final Iterable<Type> types = const [
     RecruitmentApplicationVersionsControllerCompleteness200Response,
-    _$RecruitmentApplicationVersionsControllerCompleteness200Response,
+    _$RecruitmentApplicationVersionsControllerCompleteness200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$RecruitmentApplicationVersionsControllerCompleteness200ResponseSerialize
     RecruitmentApplicationVersionsControllerCompleteness200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$RecruitmentApplicationVersionsControllerCompleteness200ResponseSerialize
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RecruitmentApplicationVersionsControllerCompleteness200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$RecruitmentApplicationVersionsControllerCompleteness200ResponseSerialize
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentApplicationCompletenessDto,
-            ),
+            specifiedType:
+                const FullType(RecruitmentApplicationCompletenessDto),
           ) as RecruitmentApplicationCompletenessDto;
           result.data.replace(valueDes);
           break;

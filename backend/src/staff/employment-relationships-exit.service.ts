@@ -8,13 +8,13 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { exitCancellable } from '../common/graph-employment-relationships-policy-helper';
 import {
-  type EmploymentTx,
   loadScopedEmployment,
   mapEmploymentWriteError,
   replayOrRefuse,
   SERIALIZABLE,
   writeEmploymentAudit,
 } from './employment-relationships.helper';
+import { scheduleExitIn } from './employment-relationships-exit.helper';
 import type {
   EmploymentRelationshipsCancelExitDto,
   EmploymentRelationshipsExitDto,
@@ -41,7 +41,8 @@ export class EmploymentRelationshipsExitService {
   ) {
     try {
       return await this.prisma.$transaction(
-        (tx) => this.scheduleIn(tx, tenantId, scope, employmentId, dto, actorId, now),
+        (tx) =>
+          scheduleExitIn(tx, tenantId, scope, employmentId, dto, actorId, now),
         SERIALIZABLE,
       );
     } catch (error) {
@@ -59,11 +60,21 @@ export class EmploymentRelationshipsExitService {
   ) {
     return this.prisma.$transaction(async (tx) => {
       const replay = await tx.hr_exit_transitions.findFirst({
-        where: { tenant_id: tenantId, cancel_intent_id: dto.intent_id, ...requiredOrganizationRecordScopeWhere(scope) },
+        where: {
+          tenant_id: tenantId,
+          cancel_intent_id: dto.intent_id,
+          ...requiredOrganizationRecordScopeWhere(scope),
+        },
       });
-      if (replay) return replayOrRefuse(replay, replay.employment_id === employmentId);
+      if (replay)
+        return replayOrRefuse(replay, replay.employment_id === employmentId);
 
-      const employment = await loadScopedEmployment(tx, tenantId, scope, employmentId);
+      const employment = await loadScopedEmployment(
+        tx,
+        tenantId,
+        scope,
+        employmentId,
+      );
       const scheduled = await tx.hr_exit_transitions.findFirst({
         where: {
           tenant_id: tenantId,
@@ -72,7 +83,13 @@ export class EmploymentRelationshipsExitService {
           state: 'scheduled',
         },
       });
-      if (!scheduled || !exitCancellable({ state: 'scheduled', effective_at: scheduled.effective_at }, now)) {
+      if (
+        !scheduled ||
+        !exitCancellable(
+          { state: 'scheduled', effective_at: scheduled.effective_at },
+          now,
+        )
+      ) {
         throw new DomainException(
           ErrorCode.EMPLOYMENT_EXIT_NOT_CANCELLABLE,
           'There is no scheduled exit that can still be cancelled',
@@ -94,7 +111,10 @@ export class EmploymentRelationshipsExitService {
         },
       });
       if (moved.count !== 1) {
-        throw new DomainException(ErrorCode.EMPLOYMENT_EXIT_NOT_CANCELLABLE, 'The exit changed; reload and try again');
+        throw new DomainException(
+          ErrorCode.EMPLOYMENT_EXIT_NOT_CANCELLABLE,
+          'The exit changed; reload and try again',
+        );
       }
       await writeEmploymentAudit(tx, {
         tenantId,
@@ -104,77 +124,12 @@ export class EmploymentRelationshipsExitService {
         resourceType: 'hr_exit_transition',
         resourceId: scheduled.id,
       });
-      return { ...scheduled, state: 'cancelled', cancelled_at: now, cancelled_by: actorId };
+      return {
+        ...scheduled,
+        state: 'cancelled',
+        cancelled_at: now,
+        cancelled_by: actorId,
+      };
     }, SERIALIZABLE);
-  }
-
-  private async scheduleIn(
-    tx: EmploymentTx,
-    tenantId: string,
-    scope: ActorOrganizationScope,
-    employmentId: string,
-    dto: EmploymentRelationshipsExitDto,
-    actorId: string,
-    now: Date,
-  ) {
-    const replay = await tx.hr_exit_transitions.findFirst({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id, ...requiredOrganizationRecordScopeWhere(scope) },
-    });
-    const effectiveAt = new Date(dto.effective_at);
-    if (replay) {
-      return replayOrRefuse(
-        replay,
-        replay.employment_id === employmentId &&
-          replay.effective_at.getTime() === effectiveAt.getTime(),
-      );
-    }
-    const employment = await loadScopedEmployment(tx, tenantId, scope, employmentId);
-    if (employment.status !== 'active') throw this.notSchedulable();
-    if (Number.isNaN(effectiveAt.getTime()) || effectiveAt.getTime() < now.getTime()) {
-      throw new DomainException(
-        ErrorCode.EMPLOYMENT_PERIOD_INVALID,
-        'The exit instant must be now or in the future',
-      );
-    }
-    const existing = await tx.hr_exit_transitions.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: employment.organization_id,
-        employment_id: employment.id,
-        state: 'scheduled',
-      },
-      select: { id: true },
-    });
-    if (existing) throw this.notSchedulable();
-
-    const transition = await tx.hr_exit_transitions.create({
-      data: {
-        tenant_id: tenantId,
-        organization_id: employment.organization_id,
-        employment_id: employment.id,
-        intent_id: dto.intent_id,
-        effective_at: effectiveAt,
-        state: 'scheduled',
-        reason: dto.reason,
-        actor_id: actorId,
-      },
-    });
-    await writeEmploymentAudit(tx, {
-      tenantId,
-      organizationId: employment.organization_id,
-      actorId,
-      action: 'employment.exit.schedule',
-      resourceType: 'hr_exit_transition',
-      resourceId: transition.id,
-      changes: { effective_at: effectiveAt.toISOString() },
-    });
-    return transition;
-  }
-
-  private notSchedulable(): DomainException {
-    return new DomainException(
-      ErrorCode.EMPLOYMENT_EXIT_CONFLICT,
-      'An exit is already scheduled or the employment is not active',
-    );
   }
 }

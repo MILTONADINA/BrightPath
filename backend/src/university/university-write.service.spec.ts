@@ -354,7 +354,11 @@ describe('BP-BLUEPRINT-0500-001', () => {
     base_version_no: 0,
     source_document_ref: 'reviewed-source/polytechnic-handbook/2026',
     duration: { value: '18', unit: 'months' },
-    credit: { system: 'Fixture credit system', total_required: '95.5', unit_label: 'units' },
+    credit: {
+      system: 'Fixture credit system',
+      total_required: '95.5',
+      unit_label: 'units',
+    },
     grading: {
       scale_name: 'Fixture four-band scale',
       bands: [
@@ -371,9 +375,19 @@ describe('BP-BLUEPRINT-0500-001', () => {
 
   it('BP-BLUEPRINT-0500-AC-001: Polytechnic programmes outside the example are governed by their own rules', async () => {
     const rules = rules62.buildRules();
-    const v1 = await rules.curriculum.appendVersion(rules62.ctx, rules62.UNIVERSITY_PROGRAMME, curriculum62());
-    expect(v1).toMatchObject({ version_no: 1, duration: { value: '18', unit: 'months' } });
-    const asRule = (v: typeof v1) => ({ id: v.id, rule: v as unknown as CurriculumRule });
+    const v1 = await rules.curriculum.appendVersion(
+      rules62.ctx,
+      rules62.UNIVERSITY_PROGRAMME,
+      curriculum62(),
+    );
+    expect(v1).toMatchObject({
+      version_no: 1,
+      duration: { value: '18', unit: 'months' },
+    });
+    const asRule = (v: typeof v1) => ({
+      id: v.id,
+      rule: v as unknown as CurriculumRule,
+    });
     expect(gradeFromCurriculumRule(asRule(v1), '46')).toMatchObject({
       label: 'C',
       passing: true,
@@ -398,13 +412,18 @@ describe('BP-BLUEPRINT-0500-001', () => {
       }),
     );
     expect(v2.version_no).toBe(2);
-    expect(gradeFromCurriculumRule(asRule(v2), '46')).toMatchObject({ label: 'Fail', passing: false });
+    expect(gradeFromCurriculumRule(asRule(v2), '46')).toMatchObject({
+      label: 'Fail',
+      passing: false,
+    });
     expect(gradeFromCurriculumRule(asRule(v1), '46').label).toBe('C');
 
     // No selected rule version: refused, never an example default.
     expect(() => gradeFromCurriculumRule(null, '46')).toThrow(
       expect.objectContaining({
-        response: expect.objectContaining({ code: 'INSTITUTION.AUTHORITY.REQUIRED' }),
+        response: expect.objectContaining({
+          code: 'INSTITUTION.AUTHORITY.REQUIRED',
+        }),
       }),
     );
     // A missing element is never defaulted; nothing is written.

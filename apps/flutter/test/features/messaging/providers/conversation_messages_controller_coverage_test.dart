@@ -96,7 +96,7 @@ void main() {
       await ctrl.sendMessage(
         'hello world',
         contentType: 'text',
-        attachmentUrl: 'https://cdn/file.png',
+        attachmentFileId: 'file-1',
         replyToId: 'parent-1',
       );
 
@@ -108,7 +108,9 @@ void main() {
       expect(m.id, startsWith('server-'));
       expect(m.id, isNot(startsWith('pending_')));
       expect(m.content, 'hello world');
-      expect(m.attachmentUrl, 'https://cdn/file.png');
+      expect(m.attachmentUrl, 'https://files.example.test/signed/file-1');
+      expect(api.lastRequest['attachmentFileId'], 'file-1');
+      expect(api.lastRequest.containsKey('attachmentUrl'), isFalse);
       expect(m.replyToId, 'parent-1');
       // At least two notifications: optimistic add + confirmed replace.
       expect(notifications.length, greaterThanOrEqualTo(2));
@@ -338,6 +340,7 @@ class _CapturingApiClient extends ApiClient {
   final List<String> getPaths = [];
   final List<String> patchPaths = [];
   final List<dynamic> patchData = [];
+  Map<String, dynamic> lastRequest = const {};
 
   @override
   Future<Response<T>> post<T>(
@@ -347,13 +350,16 @@ class _CapturingApiClient extends ApiClient {
   }) async {
     postPaths.add(path);
     final req = (data as Map<String, dynamic>?) ?? const {};
+    lastRequest = req;
     final clientId = req['clientMessageId'] as String? ?? 'unknown';
     final body = _serverMessageJson(
       id: 'server-$clientId',
       clientMessageId: clientId,
       content: req['content'] as String? ?? '',
       senderId: 'me',
-      attachmentUrl: req['attachmentUrl'] as String?,
+      attachmentUrl: req['attachmentFileId'] is String
+          ? 'https://files.example.test/signed/${req['attachmentFileId']}'
+          : null,
       replyToId: req['replyToId'] as String?,
     );
     return Response<T>(

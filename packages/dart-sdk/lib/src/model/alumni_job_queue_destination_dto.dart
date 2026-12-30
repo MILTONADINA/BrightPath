@@ -19,10 +19,8 @@ part 'alumni_job_queue_destination_dto.g.dart';
 @BuiltValue()
 abstract class AlumniJobQueueDestinationDto
     implements
-        Built<
-          AlumniJobQueueDestinationDto,
-          AlumniJobQueueDestinationDtoBuilder
-        > {
+        Built<AlumniJobQueueDestinationDto,
+            AlumniJobQueueDestinationDtoBuilder> {
   /// Result recorded on the posting (VALID or DENIED)
   @BuiltValueField(wireName: r'result')
   String get result;
@@ -44,9 +42,9 @@ abstract class AlumniJobQueueDestinationDto
 
   AlumniJobQueueDestinationDto._();
 
-  factory AlumniJobQueueDestinationDto([
-    void updates(AlumniJobQueueDestinationDtoBuilder b),
-  ]) = _$AlumniJobQueueDestinationDto;
+  factory AlumniJobQueueDestinationDto(
+          [void updates(AlumniJobQueueDestinationDtoBuilder b)]) =
+      _$AlumniJobQueueDestinationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJobQueueDestinationDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$AlumniJobQueueDestinationDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJobQueueDestinationDto,
-    _$AlumniJobQueueDestinationDto,
+    _$AlumniJobQueueDestinationDto
   ];
 
   @override
@@ -113,11 +111,9 @@ class _$AlumniJobQueueDestinationDtoSerializer
     AlumniJobQueueDestinationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

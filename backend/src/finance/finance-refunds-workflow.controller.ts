@@ -29,6 +29,10 @@ import { settlementCallerArg } from './finance-route-args.helper';
 import { disabledOperation } from '../finance-adjustments/legacy/legacy-finance-writer.guard';
 import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 
+// ParseUUIDPipe still answers 400 for a malformed {id}, so the released 400
+// stays documented on the three delegated transitions (INV-CONTRACT-032).
+const INVALID_REFUND_ID = 'The refund id is not a valid UUID';
+
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -44,6 +48,7 @@ export class FinanceRefundsWorkflowController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Approve a requested ledger refund' })
   @ApiOkResponse({ type: FinanceLedgerRefundResponseDto })
+  @ApiResponse({ status: 400, description: INVALID_REFUND_ID })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @LegacyFinanceWriterRoute(200)
   async approveRefund(
@@ -57,6 +62,7 @@ export class FinanceRefundsWorkflowController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Reject a requested ledger refund' })
   @ApiOkResponse({ type: FinanceLedgerRefundResponseDto })
+  @ApiResponse({ status: 400, description: INVALID_REFUND_ID })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @LegacyFinanceWriterRoute(200)
   async rejectRefund(
@@ -72,6 +78,7 @@ export class FinanceRefundsWorkflowController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Confirm an applied ledger refund' })
   @ApiOkResponse({ type: FinanceLedgerRefundResponseDto })
+  @ApiResponse({ status: 400, description: INVALID_REFUND_ID })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   @LegacyFinanceWriterRoute(200)
   async processRefund(
@@ -84,7 +91,8 @@ export class FinanceRefundsWorkflowController {
   // FR-029 CTO-DEFAULT-2026-11-25: append-only; there is no withdraw or delete.
   @Delete('refunds/:id')
   @ApiOperation({ summary: 'Withdraw a refund (disabled: reject instead)' })
-  @ApiParam({ name: 'id', format: 'uuid' })
+  // The released contract types {id} as a string; keep it (INV-CONTRACT-032).
+  @ApiParam({ name: 'id', type: String })
   @ApiResponse({
     status: 404,
     description: 'RELEASE.OPERATION.DISABLED: this operation is not enabled',

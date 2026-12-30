@@ -3,6 +3,10 @@ import {
   type AlumniJobsCommunityPorts,
 } from './alumni-jobs-community.ports';
 import { AlumniDispatchWorker } from './alumni-dispatch-worker.helper';
+import {
+  ADMITTED_PORTS,
+  quietReceipt,
+} from './governed-policies/governed-policy.spec-helper';
 
 /** Shared fixture for the feature-47 durable dispatch row tests (written, not run). */
 export const T = '00000000-0000-4000-8000-000000000001';
@@ -17,7 +21,7 @@ const MODELS = [
   'alumni_dispatch_scope_leases',
   'alumni_newsletters',
   'alumni_purpose_consents',
-  'alumni_quiet_hours_policies',
+  'alumni_governed_policy_receipts',
   'alumni_cost_owner_approvals',
   'alumni_event_registrations',
   'alumni',
@@ -28,7 +32,11 @@ function model() {
     groupBy: jest.fn().mockResolvedValue([]),
     findFirst: jest.fn().mockResolvedValue(null),
     findMany: jest.fn().mockResolvedValue([]),
-    createMany: jest.fn(async ({ data }: { data: unknown[] }) => ({ count: data.length })),
+    createMany: jest.fn(({ data }: { data: unknown[] }) =>
+      Promise.resolve({
+        count: data.length,
+      }),
+    ),
     updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     count: jest.fn().mockResolvedValue(0),
   };
@@ -69,48 +77,67 @@ export function activeConsent(overrides: Record<string, unknown> = {}) {
  * One queued scope whose rows are read twice (principal derivation, then the
  * batch) and then the queue is empty, so a run performs exactly one batch.
  */
-export function setup(rows: unknown[], portOverrides: Partial<AlumniJobsCommunityPorts> = {}) {
-  const models = {} as Record<(typeof MODELS)[number], ReturnType<typeof model>>;
+export function setup(
+  rows: unknown[],
+  portOverrides: Partial<AlumniJobsCommunityPorts> = {},
+) {
+  const models = {} as Record<
+    (typeof MODELS)[number],
+    ReturnType<typeof model>
+  >;
   for (const m of MODELS) models[m] = model();
   models.alumni_newsletter_dispatches.groupBy.mockResolvedValue(
-    rows.length ? [{ tenant_id: T, organization_id: ORG, _min: { enqueued_at: NOW } }] : [],
+    rows.length
+      ? [{ tenant_id: T, organization_id: ORG, _min: { enqueued_at: NOW } }]
+      : [],
   );
   models.alumni_newsletter_dispatches.findMany
     .mockResolvedValueOnce(rows)
     .mockResolvedValueOnce(rows)
     .mockResolvedValue([]);
-  models.alumni_newsletters.findMany.mockResolvedValue([{ id: NEWSLETTER, approved_by_user_id: APPROVER }]);
+  models.alumni_newsletters.findMany.mockResolvedValue([
+    { id: NEWSLETTER, approved_by_user_id: APPROVER },
+  ]);
   models.alumni_newsletters.findFirst.mockResolvedValue({ status: 'APPROVED' });
   models.alumni_purpose_consents.findFirst.mockResolvedValue(activeConsent());
   // Never-quiet policy (start == end) in the school zone.
-  models.alumni_quiet_hours_policies.findFirst.mockResolvedValue({
-    timezone: 'Africa/Nairobi',
-    start_minute: 0,
-    end_minute: 0,
-  });
+  models.alumni_governed_policy_receipts.findFirst.mockResolvedValue(
+    quietReceipt(0, 0),
+  );
   const prisma = {
     ...models,
-    $transaction: jest.fn(async (cb: (tx: unknown) => unknown): Promise<unknown> => cb(models)),
+    $transaction: jest.fn((cb: (tx: unknown) => unknown): Promise<unknown> =>
+      Promise.resolve(cb(models)),
+    ),
   };
   const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
-  const deliver = jest.fn(async () => 'SENT' as const);
-  const providerApproved = jest.fn(async () => true);
+  const deliver = jest.fn(() => Promise.resolve('SENT' as const));
+  const providerApproved = jest.fn(() => Promise.resolve(true));
   const ports: AlumniJobsCommunityPorts = {
     ...UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
-    flagEnabled: async () => true,
+    flagEnabled: () => Promise.resolve(true),
     providerApproved,
     deliver,
     ...portOverrides,
   };
-  const worker = new AlumniDispatchWorker(prisma as never, audit as never, ports);
+  const worker = new AlumniDispatchWorker(
+    prisma as never,
+    audit as never,
+    ports,
+    ADMITTED_PORTS,
+  );
   const run = () => worker.run({}, () => NOW);
   return { prisma, models, audit, deliver, providerApproved, worker, run };
 }
 
 /** Every scoped dispatch/lease query must carry both tenant and leaf predicates. */
 export function expectScoped(mockFn: jest.Mock): void {
-  for (const [arg] of mockFn.mock.calls as Array<[{ where?: Record<string, unknown> }]>) {
+  for (const [arg] of mockFn.mock.calls as Array<
+    [{ where?: Record<string, unknown> }]
+  >) {
     expect(arg?.where).toBeDefined();
-    expect(arg.where).toEqual(expect.objectContaining({ tenant_id: T, organization_id: ORG }));
+    expect(arg.where).toEqual(
+      expect.objectContaining({ tenant_id: T, organization_id: ORG }),
+    );
   }
 }

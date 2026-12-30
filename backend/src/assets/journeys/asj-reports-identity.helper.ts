@@ -44,7 +44,9 @@ export const ASSET_REPORT_IDENTITY_CAPABILITY: AssetJourneyCapability =
 
 export const ASSET_REPORT_MAX_FIELDS = 20;
 
-export function requestedIdentityFields(fields: readonly string[] | undefined): string[] {
+export function requestedIdentityFields(
+  fields: readonly string[] | undefined,
+): string[] {
   if (!fields || fields.length === 0) return [];
   const identity = ASSET_REPORT_IDENTITY_FIELDS as readonly string[];
   return [...new Set(fields.filter((f) => identity.includes(f)))].sort();
@@ -59,12 +61,17 @@ export function requestedIdentityFields(fields: readonly string[] | undefined): 
  */
 export function assertReportFieldsAuthorized(
   fields: readonly string[] | undefined,
-  grants: Readonly<Partial<Record<AssetJourneyCapability, readonly string[]>>> = ASSET_JOURNEY_CAPABILITY_GRANTS,
+  grants: Readonly<
+    Partial<Record<AssetJourneyCapability, readonly string[]>>
+  > = ASSET_JOURNEY_CAPABILITY_GRANTS,
 ): void {
   const denied = requestedIdentityFields(fields);
   if (denied.length === 0) return;
   const roles = grants[ASSET_REPORT_IDENTITY_CAPABILITY];
-  const reason = !roles || roles.length === 0 ? 'NO_GRANT_SOURCE' : 'IDENTITY_PROJECTION_NOT_ENABLED';
+  const reason =
+    !roles || roles.length === 0
+      ? 'NO_GRANT_SOURCE'
+      : 'IDENTITY_PROJECTION_NOT_ENABLED';
   throw new DomainException(
     ErrorCode.ASSET_REPORT_IDENTITY_FIELD_DENIED,
     'An identity field was requested without the identity-view capability.',

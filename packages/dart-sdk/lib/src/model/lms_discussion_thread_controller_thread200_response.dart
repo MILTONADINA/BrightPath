@@ -20,10 +20,8 @@ part 'lms_discussion_thread_controller_thread200_response.g.dart';
 @BuiltValue()
 abstract class LmsDiscussionThreadControllerThread200Response
     implements
-        Built<
-          LmsDiscussionThreadControllerThread200Response,
-          LmsDiscussionThreadControllerThread200ResponseBuilder
-        > {
+        Built<LmsDiscussionThreadControllerThread200Response,
+            LmsDiscussionThreadControllerThread200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LmsDiscussionThreadControllerThread200Response
 
   LmsDiscussionThreadControllerThread200Response._();
 
-  factory LmsDiscussionThreadControllerThread200Response([
-    void updates(LmsDiscussionThreadControllerThread200ResponseBuilder b),
-  ]) = _$LmsDiscussionThreadControllerThread200Response;
+  factory LmsDiscussionThreadControllerThread200Response(
+          [void updates(
+              LmsDiscussionThreadControllerThread200ResponseBuilder b)]) =
+      _$LmsDiscussionThreadControllerThread200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsDiscussionThreadControllerThread200ResponseBuilder b,
-  ) => b;
+          LmsDiscussionThreadControllerThread200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsDiscussionThreadControllerThread200Response>
-  get serializer =>
-      _$LmsDiscussionThreadControllerThread200ResponseSerializer();
+      get serializer =>
+          _$LmsDiscussionThreadControllerThread200ResponseSerializer();
 }
 
 class _$LmsDiscussionThreadControllerThread200ResponseSerializer
@@ -59,7 +58,7 @@ class _$LmsDiscussionThreadControllerThread200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionThreadControllerThread200Response,
-    _$LmsDiscussionThreadControllerThread200Response,
+    _$LmsDiscussionThreadControllerThread200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LmsDiscussionThreadControllerThread200ResponseSerializer
     LmsDiscussionThreadControllerThread200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,3 +1,4 @@
+import '../../../core/offline/legacy_attachment_url_intent.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_replay_actions.dart';
 import '../repositories/messages_repository.dart';
@@ -59,12 +60,16 @@ Future<void> replayMessageChannelOperation(
     return;
   }
 
+  // Feature 09 FR-025: a legacy intent holding a URL is never replayed.
+  if (data.containsKey('attachmentUrl')) {
+    throw const LegacyAttachmentUrlIntent();
+  }
   await repository.sendMessage(
     conversationId: data['conversationId'] as String,
     content: data['content'] as String,
     clientMessageId: data['clientMessageId'] as String,
     contentType: (data['contentType'] as String?) ?? 'text',
-    attachmentUrl: data['attachmentUrl'] as String?,
+    attachmentFileId: data['attachmentFileId'] as String?,
     replyToId: data['replyToId'] as String?,
   );
 }

@@ -20,10 +20,8 @@ part 'markable_attendance_classes_response_dto.g.dart';
 @BuiltValue()
 abstract class MarkableAttendanceClassesResponseDto
     implements
-        Built<
-          MarkableAttendanceClassesResponseDto,
-          MarkableAttendanceClassesResponseDtoBuilder
-        > {
+        Built<MarkableAttendanceClassesResponseDto,
+            MarkableAttendanceClassesResponseDtoBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -35,9 +33,9 @@ abstract class MarkableAttendanceClassesResponseDto
 
   MarkableAttendanceClassesResponseDto._();
 
-  factory MarkableAttendanceClassesResponseDto([
-    void updates(MarkableAttendanceClassesResponseDtoBuilder b),
-  ]) = _$MarkableAttendanceClassesResponseDto;
+  factory MarkableAttendanceClassesResponseDto(
+          [void updates(MarkableAttendanceClassesResponseDtoBuilder b)]) =
+      _$MarkableAttendanceClassesResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MarkableAttendanceClassesResponseDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$MarkableAttendanceClassesResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     MarkableAttendanceClassesResponseDto,
-    _$MarkableAttendanceClassesResponseDto,
+    _$MarkableAttendanceClassesResponseDto
   ];
 
   @override
@@ -71,9 +69,8 @@ class _$MarkableAttendanceClassesResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(MarkableAttendanceClassDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(MarkableAttendanceClassDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -88,11 +85,9 @@ class _$MarkableAttendanceClassesResponseDtoSerializer
     MarkableAttendanceClassesResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,9 +112,8 @@ class _$MarkableAttendanceClassesResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(MarkableAttendanceClassDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(MarkableAttendanceClassDto)]),
           ) as BuiltList<MarkableAttendanceClassDto>;
           result.data.replace(valueDes);
           break;

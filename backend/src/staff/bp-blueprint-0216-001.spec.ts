@@ -14,7 +14,8 @@ function routePaths(controller: new (...args: never[]) => unknown): string[] {
     .filter((name) => name !== 'constructor')
     .map((name) => {
       const handler = proto[name] as object;
-      const path = Reflect.getMetadata(PATH_METADATA, handler) as string | undefined;
+      const path = Reflect.getMetadata(PATH_METADATA, handler) as
+        string | undefined;
       return path === undefined ? null : `${base}/${path}`;
     })
     .filter((p): p is string => p !== null);
@@ -39,6 +40,7 @@ describe('BP-BLUEPRINT-0216-001 HR and payroll remain separate unactivated famil
       ...routePaths(EmploymentRelationshipsBoundaryController),
     ];
     expect(paths.length).toBeGreaterThan(0);
-    for (const path of paths) expect(path.toLowerCase()).not.toContain('payroll');
+    for (const path of paths)
+      expect(path.toLowerCase()).not.toContain('payroll');
   });
 });

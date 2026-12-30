@@ -19,13 +19,12 @@ part 'record_boundary_calendar_view_dto.g.dart';
 /// * [status]
 /// * [publishedAt]
 /// * [terms]
+/// * [legacyTerms] - Publish responses only: whether the term rows that journeys read were written. Only a standalone school has them written; other tenants keep their hand-entered terms.
 @BuiltValue()
 abstract class RecordBoundaryCalendarViewDto
     implements
-        Built<
-          RecordBoundaryCalendarViewDto,
-          RecordBoundaryCalendarViewDtoBuilder
-        > {
+        Built<RecordBoundaryCalendarViewDto,
+            RecordBoundaryCalendarViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -45,11 +44,16 @@ abstract class RecordBoundaryCalendarViewDto
   @BuiltValueField(wireName: r'terms')
   BuiltList<RecordBoundaryCalendarTermViewDto> get terms;
 
+  /// Publish responses only: whether the term rows that journeys read were written. Only a standalone school has them written; other tenants keep their hand-entered terms.
+  @BuiltValueField(wireName: r'legacy_terms')
+  RecordBoundaryCalendarViewDtoLegacyTermsEnum? get legacyTerms;
+  // enum legacyTermsEnum {  written,  not_written_school_not_standalone,  };
+
   RecordBoundaryCalendarViewDto._();
 
-  factory RecordBoundaryCalendarViewDto([
-    void updates(RecordBoundaryCalendarViewDtoBuilder b),
-  ]) = _$RecordBoundaryCalendarViewDto;
+  factory RecordBoundaryCalendarViewDto(
+          [void updates(RecordBoundaryCalendarViewDtoBuilder b)]) =
+      _$RecordBoundaryCalendarViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryCalendarViewDtoBuilder b) => b;
@@ -64,7 +68,7 @@ class _$RecordBoundaryCalendarViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryCalendarViewDto,
-    _$RecordBoundaryCalendarViewDto,
+    _$RecordBoundaryCalendarViewDto
   ];
 
   @override
@@ -105,10 +109,17 @@ class _$RecordBoundaryCalendarViewDtoSerializer
     yield r'terms';
     yield serializers.serialize(
       object.terms,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundaryCalendarTermViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordBoundaryCalendarTermViewDto)]),
     );
+    if (object.legacyTerms != null) {
+      yield r'legacy_terms';
+      yield serializers.serialize(
+        object.legacyTerms,
+        specifiedType:
+            const FullType(RecordBoundaryCalendarViewDtoLegacyTermsEnum),
+      );
+    }
   }
 
   @override
@@ -117,11 +128,9 @@ class _$RecordBoundaryCalendarViewDtoSerializer
     RecordBoundaryCalendarViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -160,9 +169,8 @@ class _$RecordBoundaryCalendarViewDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundaryCalendarViewDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundaryCalendarViewDtoStatusEnum),
           ) as RecordBoundaryCalendarViewDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -177,11 +185,18 @@ class _$RecordBoundaryCalendarViewDtoSerializer
         case r'terms':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryCalendarTermViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundaryCalendarTermViewDto)]),
           ) as BuiltList<RecordBoundaryCalendarTermViewDto>;
           result.terms.replace(valueDes);
+          break;
+        case r'legacy_terms':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(RecordBoundaryCalendarViewDtoLegacyTermsEnum),
+          ) as RecordBoundaryCalendarViewDtoLegacyTermsEnum;
+          result.legacyTerms = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -232,4 +247,29 @@ class RecordBoundaryCalendarViewDtoStatusEnum extends EnumClass {
       _$recordBoundaryCalendarViewDtoStatusEnumValues;
   static RecordBoundaryCalendarViewDtoStatusEnum valueOf(String name) =>
       _$recordBoundaryCalendarViewDtoStatusEnumValueOf(name);
+}
+
+class RecordBoundaryCalendarViewDtoLegacyTermsEnum extends EnumClass {
+  /// Publish responses only: whether the term rows that journeys read were written. Only a standalone school has them written; other tenants keep their hand-entered terms.
+  @BuiltValueEnumConst(wireName: r'written')
+  static const RecordBoundaryCalendarViewDtoLegacyTermsEnum written =
+      _$recordBoundaryCalendarViewDtoLegacyTermsEnum_written;
+
+  /// Publish responses only: whether the term rows that journeys read were written. Only a standalone school has them written; other tenants keep their hand-entered terms.
+  @BuiltValueEnumConst(wireName: r'not_written_school_not_standalone')
+  static const RecordBoundaryCalendarViewDtoLegacyTermsEnum
+      notWrittenSchoolNotStandalone =
+      _$recordBoundaryCalendarViewDtoLegacyTermsEnum_notWrittenSchoolNotStandalone;
+
+  static Serializer<RecordBoundaryCalendarViewDtoLegacyTermsEnum>
+      get serializer =>
+          _$recordBoundaryCalendarViewDtoLegacyTermsEnumSerializer;
+
+  const RecordBoundaryCalendarViewDtoLegacyTermsEnum._(String name)
+      : super(name);
+
+  static BuiltSet<RecordBoundaryCalendarViewDtoLegacyTermsEnum> get values =>
+      _$recordBoundaryCalendarViewDtoLegacyTermsEnumValues;
+  static RecordBoundaryCalendarViewDtoLegacyTermsEnum valueOf(String name) =>
+      _$recordBoundaryCalendarViewDtoLegacyTermsEnumValueOf(name);
 }

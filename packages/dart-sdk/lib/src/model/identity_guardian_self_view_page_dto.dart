@@ -19,10 +19,8 @@ part 'identity_guardian_self_view_page_dto.g.dart';
 @BuiltValue()
 abstract class IdentityGuardianSelfViewPageDto
     implements
-        Built<
-          IdentityGuardianSelfViewPageDto,
-          IdentityGuardianSelfViewPageDtoBuilder
-        > {
+        Built<IdentityGuardianSelfViewPageDto,
+            IdentityGuardianSelfViewPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<IdentityGuardianSelfViewLearnerDto> get items;
 
@@ -35,9 +33,9 @@ abstract class IdentityGuardianSelfViewPageDto
 
   IdentityGuardianSelfViewPageDto._();
 
-  factory IdentityGuardianSelfViewPageDto([
-    void updates(IdentityGuardianSelfViewPageDtoBuilder b),
-  ]) = _$IdentityGuardianSelfViewPageDto;
+  factory IdentityGuardianSelfViewPageDto(
+          [void updates(IdentityGuardianSelfViewPageDtoBuilder b)]) =
+      _$IdentityGuardianSelfViewPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityGuardianSelfViewPageDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$IdentityGuardianSelfViewPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityGuardianSelfViewPageDto,
-    _$IdentityGuardianSelfViewPageDto,
+    _$IdentityGuardianSelfViewPageDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$IdentityGuardianSelfViewPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(IdentityGuardianSelfViewLearnerDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(IdentityGuardianSelfViewLearnerDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -90,11 +87,9 @@ class _$IdentityGuardianSelfViewPageDtoSerializer
     IdentityGuardianSelfViewPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -112,9 +107,8 @@ class _$IdentityGuardianSelfViewPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IdentityGuardianSelfViewLearnerDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(IdentityGuardianSelfViewLearnerDto)]),
           ) as BuiltList<IdentityGuardianSelfViewLearnerDto>;
           result.items.replace(valueDes);
           break;

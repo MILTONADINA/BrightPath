@@ -21,7 +21,10 @@ import { Throttle } from '@nestjs/throttler';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { LmsForumEndorseDto, LmsForumReplyStateDto } from './dto/lms-forum-topic.dto';
+import {
+  LmsForumEndorseDto,
+  LmsForumReplyStateDto,
+} from './dto/lms-forum-topic.dto';
 import { LMS_FORUM_AUTHOR_ROLES } from './lms-access-roles';
 import {
   FORUM_IDEMPOTENCY_HEADER,
@@ -83,6 +86,11 @@ export class LmsForumReplyController {
     @Body() dto: LmsForumEndorseDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.endorsement(forumActorOf(req), 'revoke_endorsement', id, dto);
+    return this.service.endorsement(
+      forumActorOf(req),
+      'revoke_endorsement',
+      id,
+      dto,
+    );
   }
 }

@@ -57,9 +57,9 @@ abstract class LocalePolicyRightsCaseDto
 
   LocalePolicyRightsCaseDto._();
 
-  factory LocalePolicyRightsCaseDto([
-    void updates(LocalePolicyRightsCaseDtoBuilder b),
-  ]) = _$LocalePolicyRightsCaseDto;
+  factory LocalePolicyRightsCaseDto(
+          [void updates(LocalePolicyRightsCaseDtoBuilder b)]) =
+      _$LocalePolicyRightsCaseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicyRightsCaseDtoBuilder b) => b;
@@ -74,7 +74,7 @@ class _$LocalePolicyRightsCaseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyRightsCaseDto,
-    _$LocalePolicyRightsCaseDto,
+    _$LocalePolicyRightsCaseDto
   ];
 
   @override
@@ -132,9 +132,8 @@ class _$LocalePolicyRightsCaseDtoSerializer
     yield r'work_items';
     yield serializers.serialize(
       object.workItems,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LocalePolicyErasureWorkItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LocalePolicyErasureWorkItemDto)]),
     );
   }
 
@@ -144,11 +143,9 @@ class _$LocalePolicyRightsCaseDtoSerializer
     LocalePolicyRightsCaseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -224,9 +221,8 @@ class _$LocalePolicyRightsCaseDtoSerializer
         case r'work_items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LocalePolicyErasureWorkItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LocalePolicyErasureWorkItemDto)]),
           ) as BuiltList<LocalePolicyErasureWorkItemDto>;
           result.workItems.replace(valueDes);
           break;

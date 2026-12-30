@@ -5,7 +5,7 @@ import 'package:brightpath/core/corrections/correct_with_reason_sheet.dart';
 import 'package:brightpath/core/corrections/correction_draft.dart';
 import 'package:brightpath/core/corrections/correction_models.dart';
 import 'package:brightpath/core/corrections/correction_submitter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _target = CorrectionTarget(

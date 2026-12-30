@@ -21,10 +21,8 @@ part 'lms_assignment_consequence_view_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentConsequenceViewDto
     implements
-        Built<
-          LmsAssignmentConsequenceViewDto,
-          LmsAssignmentConsequenceViewDtoBuilder
-        > {
+        Built<LmsAssignmentConsequenceViewDto,
+            LmsAssignmentConsequenceViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -47,9 +45,9 @@ abstract class LmsAssignmentConsequenceViewDto
 
   LmsAssignmentConsequenceViewDto._();
 
-  factory LmsAssignmentConsequenceViewDto([
-    void updates(LmsAssignmentConsequenceViewDtoBuilder b),
-  ]) = _$LmsAssignmentConsequenceViewDto;
+  factory LmsAssignmentConsequenceViewDto(
+          [void updates(LmsAssignmentConsequenceViewDtoBuilder b)]) =
+      _$LmsAssignmentConsequenceViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentConsequenceViewDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$LmsAssignmentConsequenceViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentConsequenceViewDto,
-    _$LmsAssignmentConsequenceViewDto,
+    _$LmsAssignmentConsequenceViewDto
   ];
 
   @override
@@ -88,9 +86,8 @@ class _$LmsAssignmentConsequenceViewDtoSerializer
     yield r'decision';
     yield serializers.serialize(
       object.decision,
-      specifiedType: const FullType(
-        LmsAssignmentConsequenceViewDtoDecisionEnum,
-      ),
+      specifiedType:
+          const FullType(LmsAssignmentConsequenceViewDtoDecisionEnum),
     );
     yield r'deduction_points';
     yield object.deductionPoints == null
@@ -117,11 +114,9 @@ class _$LmsAssignmentConsequenceViewDtoSerializer
     LmsAssignmentConsequenceViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -153,9 +148,8 @@ class _$LmsAssignmentConsequenceViewDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsAssignmentConsequenceViewDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(LmsAssignmentConsequenceViewDtoDecisionEnum),
           ) as LmsAssignmentConsequenceViewDtoDecisionEnum;
           result.decision = valueDes;
           break;
@@ -219,10 +213,10 @@ class LmsAssignmentConsequenceViewDtoDecisionEnum extends EnumClass {
       _$lmsAssignmentConsequenceViewDtoDecisionEnum_deduction;
 
   static Serializer<LmsAssignmentConsequenceViewDtoDecisionEnum>
-  get serializer => _$lmsAssignmentConsequenceViewDtoDecisionEnumSerializer;
+      get serializer => _$lmsAssignmentConsequenceViewDtoDecisionEnumSerializer;
 
   const LmsAssignmentConsequenceViewDtoDecisionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsAssignmentConsequenceViewDtoDecisionEnum> get values =>
       _$lmsAssignmentConsequenceViewDtoDecisionEnumValues;

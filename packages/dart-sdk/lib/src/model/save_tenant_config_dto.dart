@@ -39,7 +39,7 @@ class _$SaveTenantConfigDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaveTenantConfigDto,
-    _$SaveTenantConfigDto,
+    _$SaveTenantConfigDto
   ];
 
   @override
@@ -53,10 +53,8 @@ class _$SaveTenantConfigDtoSerializer
     yield r'config';
     yield serializers.serialize(
       object.config,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
   }
 
@@ -66,11 +64,9 @@ class _$SaveTenantConfigDtoSerializer
     SaveTenantConfigDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -88,10 +84,8 @@ class _$SaveTenantConfigDtoSerializer
         case r'config':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.config.replace(valueDes);
           break;

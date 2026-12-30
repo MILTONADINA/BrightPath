@@ -14,12 +14,15 @@ import type { Prisma } from '@prisma/client';
  * Real provider calls are out of scope (no live keys).
  */
 export interface InvitationPolicyPorts {
-  withinInviterCeiling(args: {
-    tenantId: string;
-    inviterId: string;
-    organizationId: string;
-    capabilityCeilingRef: string;
-  }): Promise<boolean>;
+  withinInviterCeiling(
+    args: {
+      tenantId: string;
+      inviterId: string;
+      organizationId: string;
+      capabilityCeilingRef: string;
+    },
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean>;
   separationOfDutyClear(args: {
     tenantId: string;
     inviterId: string;
@@ -34,6 +37,13 @@ export interface InvitationPolicyPorts {
     token: string;
     expiresAt: Date;
   }): Promise<'sent' | 'failed'>;
+  /**
+   * INV-SEC-219: set only by the in-app delivery port. Its `deliver` has no
+   * external effect and 'sent' means only "the issuing response can carry the
+   * link". A caller whose response cannot carry a link (platform tenant
+   * provisioning) MUST treat an in-app port as undelivered.
+   */
+  readonly inApp?: true;
   /**
    * Write the scoped grant inside the acceptance transaction; null = no grant
    * (unknown role or a refused rule), and the acceptance rolls back.

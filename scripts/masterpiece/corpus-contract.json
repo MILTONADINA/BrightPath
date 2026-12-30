@@ -269,6 +269,9 @@
     "INV-AUTHZ-047": [
       "c2"
     ],
+    "INV-AUTHZ-048": [
+      "c2"
+    ],
     "INV-CONC-001": [
       "c3"
     ],
@@ -375,6 +378,9 @@
       "c3"
     ],
     "INV-CONC-044": [
+      "c3"
+    ],
+    "INV-CONC-046": [
       "c3"
     ],
     "INV-CONTRACT-001": [
@@ -797,6 +803,24 @@
     "INV-SEC-087": [
       "c2"
     ],
+    "INV-SEC-088": [
+      "c2"
+    ],
+    "INV-SEC-090": [
+      "c2"
+    ],
+    "INV-SEC-091": [
+      "c2"
+    ],
+    "INV-SEC-092": [
+      "c2"
+    ],
+    "INV-SEC-093": [
+      "c2"
+    ],
+    "INV-SEC-094": [
+      "c2"
+    ],
     "INV-STORAGE-001": [
       "c9"
     ],
@@ -912,6 +936,9 @@
       "c2"
     ],
     "INV-TENANCY-031": [
+      "c2"
+    ],
+    "INV-TENANCY-032": [
       "c2"
     ],
     "INV-TIME-001": [
@@ -1314,7 +1341,7 @@
       "c9"
     ]
   },
-  "contract_id": "17aba86ef9b6937f600527bc81a6f57d3d0f0b0153b6a82963ded05d02f0e758",
+  "contract_id": "e807036f29b5d7e454cd02a7da4ff6ce8b12bd5ba3444bbe9d72a078d6877849",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -1324,7 +1351,7 @@
         },
         {
           "path": "docs/audit/VERIFICATION.md",
-          "sha256": "25a112d86d46784b3a9364f7ec24e1b1e1ac831a6f1fd08a28712b96802e3e3c"
+          "sha256": "06ced2e034dadbc4bd3ab2eff682e429709a6d16a59a054df88823c2b1bd60ee"
         },
         {
           "path": "docs/ops/RELEASE_PROCESS.md",
@@ -1346,7 +1373,7 @@
         },
         {
           "path": "docs/audit/VERIFICATION.md",
-          "sha256": "25a112d86d46784b3a9364f7ec24e1b1e1ac831a6f1fd08a28712b96802e3e3c"
+          "sha256": "06ced2e034dadbc4bd3ab2eff682e429709a6d16a59a054df88823c2b1bd60ee"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
@@ -1364,7 +1391,7 @@
         },
         {
           "path": "docs/deployment/DEPLOYMENT_GUIDE.md",
-          "sha256": "e9a3b8760cc5fb34b31199d04248a4cc8d8d6eff01653e2cccfcd864ba66557b"
+          "sha256": "2afda65a50c7a3839fb25ccf27c9d6def5cb19d89179eadd49001c7ed08e29ac"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
@@ -1382,7 +1409,7 @@
         },
         {
           "path": "docs/audit/VERIFICATION.md",
-          "sha256": "25a112d86d46784b3a9364f7ec24e1b1e1ac831a6f1fd08a28712b96802e3e3c"
+          "sha256": "06ced2e034dadbc4bd3ab2eff682e429709a6d16a59a054df88823c2b1bd60ee"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
@@ -1400,7 +1427,7 @@
         },
         {
           "path": "docs/audit/VERIFICATION.md",
-          "sha256": "25a112d86d46784b3a9364f7ec24e1b1e1ac831a6f1fd08a28712b96802e3e3c"
+          "sha256": "06ced2e034dadbc4bd3ab2eff682e429709a6d16a59a054df88823c2b1bd60ee"
         }
       ],
       "non_executable_proof": "UNREFERENCED_MARKDOWN_CONTROL_V1",
@@ -1470,7 +1497,7 @@
   "kind": "MASTERPIECE_CORPUS_CONTRACT",
   "lifecycle": {
     "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
-    "sha256": "3ffeb8f3d88d9143b7afc91229bba077a0fe79c7062c8bd1a94c5b234fcbaf74"
+    "sha256": "92ed6c3b9f8cfbaaea884f7f07611a4a3aa56078126b21e7e60610ac1b50a349"
   },
   "replay_controls": {
     "historical-control": {
@@ -1648,26 +1675,26 @@
     "class_counts": {
       "historical-control": 9,
       "mechanically-derived": 6,
-      "opaque": 43,
-      "semantic": 31528
+      "opaque": 44,
+      "semantic": 34354
     },
-    "classified_sha256": "a794c31f39efcdb3df0ab4afc22fc30ee028c090d3dbcaf9949089e87e6e5312",
-    "count": 31586,
+    "classified_sha256": "0dc2c74a31e1136511940afd666a07b516f5c740889d126fdf95f09157815137",
+    "count": 34413,
     "lens_counts": {
-      "c1": 1840,
-      "c2": 1337,
-      "c3": 475,
-      "c4": 465,
-      "c5": 7740,
-      "c6": 12293,
-      "c7": 4926,
-      "c8": 970,
-      "c9": 1482
+      "c1": 1881,
+      "c2": 1486,
+      "c3": 483,
+      "c4": 468,
+      "c5": 7992,
+      "c6": 13242,
+      "c7": 5946,
+      "c8": 1001,
+      "c9": 1855
     },
-    "paths_sha256": "f4e8c187b0dcef1334d23d0864a12b2c15c3d8290fe94f4530e491400b6088ae"
+    "paths_sha256": "666560a472f29e1fa518a20bd565dc7b0fba0f554c468f972d89d298712bfa12"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-    "sha256": "e07497ce52f292dc710e5f51950bbe314b59f1097885c831e675da91596efa33"
+    "sha256": "8e4e8a9cf8fb8fa55e5a33c0097e0f2e290818722e722fdc70bc5938a14f888c"
   }
 }

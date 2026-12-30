@@ -17,6 +17,7 @@ import {
   envelopeCode,
   hasServerResponse,
 } from '@/lib/domain-persistence/envelope';
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 export const WITHDRAW_COPY = {
   title: 'Withdraw learner',
@@ -119,7 +120,7 @@ export interface WithdrawFailure {
   code: string | null;
 }
 
-/** Classify a failed call by envelope code. No response at all means "not confirmed". */
+/** Classify a failed call by envelope code. No answer, a 408 or an uncoded 5xx means "not confirmed". */
 export function classifyWithdrawFailure(error: unknown): WithdrawFailure {
   const code = envelopeCode(error);
   const of = (kind: WithdrawFailureKind, message: string): WithdrawFailure => ({ kind, message, code });
@@ -135,5 +136,7 @@ export function classifyWithdrawFailure(error: unknown): WithdrawFailure {
   if (code === CODES.INTENT_REUSED) return of('reused', C.reused);
   if (code === CODES.VALIDATION_FIELD_INVALID) return of('invalid', C.futureDate);
   if (code === CODES.VALIDATION_FAILED) return of('invalid', C.invalid);
+  // INV-VERIFY-191: a 408 or a 5xx with no known code may follow the withdrawal.
+  if (isSaveOutcomeUnknown(error)) return of('unconfirmed', C.unconfirmed);
   return of('error', C.failed);
 }

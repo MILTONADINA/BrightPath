@@ -64,13 +64,13 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceCaptureControllerCommitRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAttendanceCaptureControllerCommitRecord201Response>>
-  tertiaryAttendanceCaptureControllerCommitRecord({
+      tertiaryAttendanceCaptureControllerCommitRecord({
     required String id,
     required String idempotencyKey,
     required String xIdempotencyKey,
     required String idempotencyKey2,
     required TertiaryAttendanceCaptureRecordDto
-    tertiaryAttendanceCaptureRecordDto,
+        tertiaryAttendanceCaptureRecordDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -80,15 +80,9 @@ class TertiaryAttendanceApi {
   }) async {
     final _path = r'/api/v1/tertiary/attendance/sessions/{id}/records'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -99,7 +93,11 @@ class TertiaryAttendanceApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -111,13 +109,14 @@ class TertiaryAttendanceApi {
 
     try {
       const _type = FullType(TertiaryAttendanceCaptureRecordDto);
-      _bodyData = _serializers.serialize(
-        tertiaryAttendanceCaptureRecordDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryAttendanceCaptureRecordDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -142,8 +141,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceCaptureControllerCommitRecord201Response,
-              ),
+                  TertiaryAttendanceCaptureControllerCommitRecord201Response),
             ) as TertiaryAttendanceCaptureControllerCommitRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -186,13 +184,13 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceCaptureControllerCommitRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAttendanceCaptureControllerCommitRecord201Response>>
-  tertiaryAttendanceCaptureControllerCorrectRecord({
+      tertiaryAttendanceCaptureControllerCorrectRecord({
     required String id,
     required String idempotencyKey,
     required String xIdempotencyKey,
     required String idempotencyKey2,
     required TertiaryAttendanceCaptureCorrectionDto
-    tertiaryAttendanceCaptureCorrectionDto,
+        tertiaryAttendanceCaptureCorrectionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -202,15 +200,9 @@ class TertiaryAttendanceApi {
   }) async {
     final _path = r'/api/v1/tertiary/attendance/records/{id}/corrections'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -221,7 +213,11 @@ class TertiaryAttendanceApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -233,13 +229,14 @@ class TertiaryAttendanceApi {
 
     try {
       const _type = FullType(TertiaryAttendanceCaptureCorrectionDto);
-      _bodyData = _serializers.serialize(
-        tertiaryAttendanceCaptureCorrectionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryAttendanceCaptureCorrectionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -264,8 +261,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceCaptureControllerCommitRecord201Response,
-              ),
+                  TertiaryAttendanceCaptureControllerCommitRecord201Response),
             ) as TertiaryAttendanceCaptureControllerCommitRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -308,13 +304,13 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceCaptureControllerSubmitSignal201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAttendanceCaptureControllerSubmitSignal201Response>>
-  tertiaryAttendanceCaptureControllerSubmitSignal({
+      tertiaryAttendanceCaptureControllerSubmitSignal({
     required String id,
     required String idempotencyKey,
     required String xIdempotencyKey,
     required String idempotencyKey2,
     required TertiaryAttendanceCaptureSignalDto
-    tertiaryAttendanceCaptureSignalDto,
+        tertiaryAttendanceCaptureSignalDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -324,15 +320,9 @@ class TertiaryAttendanceApi {
   }) async {
     final _path = r'/api/v1/tertiary/attendance/sessions/{id}/signals'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -343,7 +333,11 @@ class TertiaryAttendanceApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -355,13 +349,14 @@ class TertiaryAttendanceApi {
 
     try {
       const _type = FullType(TertiaryAttendanceCaptureSignalDto);
-      _bodyData = _serializers.serialize(
-        tertiaryAttendanceCaptureSignalDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryAttendanceCaptureSignalDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -386,8 +381,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceCaptureControllerSubmitSignal201Response,
-              ),
+                  TertiaryAttendanceCaptureControllerSubmitSignal201Response),
             ) as TertiaryAttendanceCaptureControllerSubmitSignal201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -430,13 +424,13 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceCaptureControllerWriteRemark200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAttendanceCaptureControllerWriteRemark200Response>>
-  tertiaryAttendanceCaptureControllerWriteRemark({
+      tertiaryAttendanceCaptureControllerWriteRemark({
     required String id,
     required String idempotencyKey,
     required String xIdempotencyKey,
     required String idempotencyKey2,
     required TertiaryAttendanceCaptureRemarkDto
-    tertiaryAttendanceCaptureRemarkDto,
+        tertiaryAttendanceCaptureRemarkDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -445,11 +439,9 @@ class TertiaryAttendanceApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tertiary/attendance/records/{id}/remark'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PUT',
       headers: <String, dynamic>{
@@ -460,7 +452,11 @@ class TertiaryAttendanceApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -472,13 +468,14 @@ class TertiaryAttendanceApi {
 
     try {
       const _type = FullType(TertiaryAttendanceCaptureRemarkDto);
-      _bodyData = _serializers.serialize(
-        tertiaryAttendanceCaptureRemarkDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryAttendanceCaptureRemarkDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -503,8 +500,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceCaptureControllerWriteRemark200Response,
-              ),
+                  TertiaryAttendanceCaptureControllerWriteRemark200Response),
             ) as TertiaryAttendanceCaptureControllerWriteRemark200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -545,13 +541,13 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceEvidenceControllerEnrolBiometric201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<TertiaryAttendanceEvidenceControllerEnrolBiometric201Response>
-  >
-  tertiaryAttendanceEvidenceControllerEnrolBiometric({
+          Response<
+              TertiaryAttendanceEvidenceControllerEnrolBiometric201Response>>
+      tertiaryAttendanceEvidenceControllerEnrolBiometric({
     required String idempotencyKey,
     required String idempotencyKey2,
     required TertiaryAttendanceBiometricEnrolmentDto
-    tertiaryAttendanceBiometricEnrolmentDto,
+        tertiaryAttendanceBiometricEnrolmentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -569,7 +565,11 @@ class TertiaryAttendanceApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -582,12 +582,14 @@ class TertiaryAttendanceApi {
     try {
       const _type = FullType(TertiaryAttendanceBiometricEnrolmentDto);
       _bodyData = _serializers.serialize(
-        tertiaryAttendanceBiometricEnrolmentDto,
-        specifiedType: _type,
-      );
+          tertiaryAttendanceBiometricEnrolmentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -604,7 +606,7 @@ class TertiaryAttendanceApi {
     );
 
     TertiaryAttendanceEvidenceControllerEnrolBiometric201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -613,8 +615,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceEvidenceControllerEnrolBiometric201Response,
-              ),
+                  TertiaryAttendanceEvidenceControllerEnrolBiometric201Response),
             ) as TertiaryAttendanceEvidenceControllerEnrolBiometric201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -627,8 +628,7 @@ class TertiaryAttendanceApi {
     }
 
     return Response<
-      TertiaryAttendanceEvidenceControllerEnrolBiometric201Response
-    >(
+        TertiaryAttendanceEvidenceControllerEnrolBiometric201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -658,14 +658,14 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response>
-  >
-  tertiaryAttendanceEvidenceControllerIssueQrChallenge({
+          Response<
+              TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response>>
+      tertiaryAttendanceEvidenceControllerIssueQrChallenge({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
     required TertiaryAttendanceQrChallengeIssueDto
-    tertiaryAttendanceQrChallengeIssueDto,
+        tertiaryAttendanceQrChallengeIssueDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -675,15 +675,9 @@ class TertiaryAttendanceApi {
   }) async {
     final _path = r'/api/v1/tertiary/attendance/sessions/{id}/qr-challenges'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -693,7 +687,11 @@ class TertiaryAttendanceApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -705,13 +703,14 @@ class TertiaryAttendanceApi {
 
     try {
       const _type = FullType(TertiaryAttendanceQrChallengeIssueDto);
-      _bodyData = _serializers.serialize(
-        tertiaryAttendanceQrChallengeIssueDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryAttendanceQrChallengeIssueDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -728,7 +727,7 @@ class TertiaryAttendanceApi {
     );
 
     TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -737,8 +736,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response,
-              ),
+                  TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response),
             ) as TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -751,8 +749,7 @@ class TertiaryAttendanceApi {
     }
 
     return Response<
-      TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response
-    >(
+        TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -781,13 +778,13 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceEvidenceControllerMatchBiometric201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<TertiaryAttendanceEvidenceControllerMatchBiometric201Response>
-  >
-  tertiaryAttendanceEvidenceControllerMatchBiometric({
+          Response<
+              TertiaryAttendanceEvidenceControllerMatchBiometric201Response>>
+      tertiaryAttendanceEvidenceControllerMatchBiometric({
     required String idempotencyKey,
     required String idempotencyKey2,
     required TertiaryAttendanceBiometricMatchDto
-    tertiaryAttendanceBiometricMatchDto,
+        tertiaryAttendanceBiometricMatchDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -805,7 +802,11 @@ class TertiaryAttendanceApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -817,13 +818,14 @@ class TertiaryAttendanceApi {
 
     try {
       const _type = FullType(TertiaryAttendanceBiometricMatchDto);
-      _bodyData = _serializers.serialize(
-        tertiaryAttendanceBiometricMatchDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryAttendanceBiometricMatchDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -840,7 +842,7 @@ class TertiaryAttendanceApi {
     );
 
     TertiaryAttendanceEvidenceControllerMatchBiometric201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -849,8 +851,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceEvidenceControllerMatchBiometric201Response,
-              ),
+                  TertiaryAttendanceEvidenceControllerMatchBiometric201Response),
             ) as TertiaryAttendanceEvidenceControllerMatchBiometric201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -863,8 +864,7 @@ class TertiaryAttendanceApi {
     }
 
     return Response<
-      TertiaryAttendanceEvidenceControllerMatchBiometric201Response
-    >(
+        TertiaryAttendanceEvidenceControllerMatchBiometric201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -894,12 +894,12 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response>>
-  tertiaryAttendanceEvidenceControllerRevokeNfcCard({
+      tertiaryAttendanceEvidenceControllerRevokeNfcCard({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
     required TertiaryAttendanceNfcCardRevocationDto
-    tertiaryAttendanceNfcCardRevocationDto,
+        tertiaryAttendanceNfcCardRevocationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -909,15 +909,9 @@ class TertiaryAttendanceApi {
   }) async {
     final _path = r'/api/v1/tertiary/attendance/nfc/cards/{id}/revocations'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -927,7 +921,11 @@ class TertiaryAttendanceApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -939,13 +937,14 @@ class TertiaryAttendanceApi {
 
     try {
       const _type = FullType(TertiaryAttendanceNfcCardRevocationDto);
-      _bodyData = _serializers.serialize(
-        tertiaryAttendanceNfcCardRevocationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryAttendanceNfcCardRevocationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -970,8 +969,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response,
-              ),
+                  TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response),
             ) as TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -984,8 +982,7 @@ class TertiaryAttendanceApi {
     }
 
     return Response<
-      TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response
-    >(
+        TertiaryAttendanceEvidenceControllerRevokeNfcCard201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1014,13 +1011,13 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response>
-  >
-  tertiaryAttendanceEvidenceControllerSubmitNfcBatch({
+          Response<
+              TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response>>
+      tertiaryAttendanceEvidenceControllerSubmitNfcBatch({
     required String idempotencyKey,
     required String idempotencyKey2,
     required TertiaryAttendanceNfcBatchSubmitDto
-    tertiaryAttendanceNfcBatchSubmitDto,
+        tertiaryAttendanceNfcBatchSubmitDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1038,7 +1035,11 @@ class TertiaryAttendanceApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1050,13 +1051,14 @@ class TertiaryAttendanceApi {
 
     try {
       const _type = FullType(TertiaryAttendanceNfcBatchSubmitDto);
-      _bodyData = _serializers.serialize(
-        tertiaryAttendanceNfcBatchSubmitDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryAttendanceNfcBatchSubmitDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1073,7 +1075,7 @@ class TertiaryAttendanceApi {
     );
 
     TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1082,8 +1084,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response,
-              ),
+                  TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response),
             ) as TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1096,8 +1097,7 @@ class TertiaryAttendanceApi {
     }
 
     return Response<
-      TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response
-    >(
+        TertiaryAttendanceEvidenceControllerSubmitNfcBatch201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1127,14 +1127,14 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceEvidenceControllerSubmitQrResponse201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<TertiaryAttendanceEvidenceControllerSubmitQrResponse201Response>
-  >
-  tertiaryAttendanceEvidenceControllerSubmitQrResponse({
+          Response<
+              TertiaryAttendanceEvidenceControllerSubmitQrResponse201Response>>
+      tertiaryAttendanceEvidenceControllerSubmitQrResponse({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
     required TertiaryAttendanceQrResponseSubmitDto
-    tertiaryAttendanceQrResponseSubmitDto,
+        tertiaryAttendanceQrResponseSubmitDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1144,15 +1144,9 @@ class TertiaryAttendanceApi {
   }) async {
     final _path = r'/api/v1/tertiary/attendance/sessions/{id}/qr-responses'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1162,7 +1156,11 @@ class TertiaryAttendanceApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1174,13 +1172,14 @@ class TertiaryAttendanceApi {
 
     try {
       const _type = FullType(TertiaryAttendanceQrResponseSubmitDto);
-      _bodyData = _serializers.serialize(
-        tertiaryAttendanceQrResponseSubmitDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryAttendanceQrResponseSubmitDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1197,7 +1196,7 @@ class TertiaryAttendanceApi {
     );
 
     TertiaryAttendanceEvidenceControllerSubmitQrResponse201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1206,8 +1205,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceEvidenceControllerSubmitQrResponse201Response,
-              ),
+                  TertiaryAttendanceEvidenceControllerSubmitQrResponse201Response),
             ) as TertiaryAttendanceEvidenceControllerSubmitQrResponse201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1220,8 +1218,7 @@ class TertiaryAttendanceApi {
     }
 
     return Response<
-      TertiaryAttendanceEvidenceControllerSubmitQrResponse201Response
-    >(
+        TertiaryAttendanceEvidenceControllerSubmitQrResponse201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1251,12 +1248,12 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceSessionsControllerCorrect201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAttendanceSessionsControllerCorrect201Response>>
-  tertiaryAttendanceSessionsControllerCorrect({
+      tertiaryAttendanceSessionsControllerCorrect({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
     required TertiaryAttendanceSessionCorrectionDto
-    tertiaryAttendanceSessionCorrectionDto,
+        tertiaryAttendanceSessionCorrectionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1266,15 +1263,9 @@ class TertiaryAttendanceApi {
   }) async {
     final _path = r'/api/v1/tertiary/attendance/sessions/{id}/corrections'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1284,7 +1275,11 @@ class TertiaryAttendanceApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1296,13 +1291,14 @@ class TertiaryAttendanceApi {
 
     try {
       const _type = FullType(TertiaryAttendanceSessionCorrectionDto);
-      _bodyData = _serializers.serialize(
-        tertiaryAttendanceSessionCorrectionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryAttendanceSessionCorrectionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1327,8 +1323,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceSessionsControllerCorrect201Response,
-              ),
+                  TertiaryAttendanceSessionsControllerCorrect201Response),
             ) as TertiaryAttendanceSessionsControllerCorrect201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1369,11 +1364,11 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceSessionsControllerDraft201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAttendanceSessionsControllerDraft201Response>>
-  tertiaryAttendanceSessionsControllerDraft({
+      tertiaryAttendanceSessionsControllerDraft({
     required String idempotencyKey,
     required String idempotencyKey2,
     required TertiaryAttendanceSessionBatchDraftDto
-    tertiaryAttendanceSessionBatchDraftDto,
+        tertiaryAttendanceSessionBatchDraftDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1391,7 +1386,11 @@ class TertiaryAttendanceApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1403,13 +1402,14 @@ class TertiaryAttendanceApi {
 
     try {
       const _type = FullType(TertiaryAttendanceSessionBatchDraftDto);
-      _bodyData = _serializers.serialize(
-        tertiaryAttendanceSessionBatchDraftDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryAttendanceSessionBatchDraftDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1434,8 +1434,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceSessionsControllerDraft201Response,
-              ),
+                  TertiaryAttendanceSessionsControllerDraft201Response),
             ) as TertiaryAttendanceSessionsControllerDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1477,7 +1476,7 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceSessionsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAttendanceSessionsControllerList200Response>>
-  tertiaryAttendanceSessionsControllerList({
+      tertiaryAttendanceSessionsControllerList({
     required String organizationId,
     String? after,
     num? limit = 25,
@@ -1492,10 +1491,16 @@ class TertiaryAttendanceApi {
     final _path = r'/api/v1/tertiary/attendance/sessions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1504,28 +1509,16 @@ class TertiaryAttendanceApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (offeringId != null)
         r'offering_id': encodeQueryParameter(
-          _serializers,
-          offeringId,
-          const FullType(String),
-        ),
+            _serializers, offeringId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1546,8 +1539,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceSessionsControllerList200Response,
-              ),
+                  TertiaryAttendanceSessionsControllerList200Response),
             ) as TertiaryAttendanceSessionsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1589,12 +1581,12 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceSessionsControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAttendanceSessionsControllerPublish201Response>>
-  tertiaryAttendanceSessionsControllerPublish({
+      tertiaryAttendanceSessionsControllerPublish({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
     required TertiaryAttendanceSessionBatchPublishDto
-    tertiaryAttendanceSessionBatchPublishDto,
+        tertiaryAttendanceSessionBatchPublishDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1604,15 +1596,9 @@ class TertiaryAttendanceApi {
   }) async {
     final _path = r'/api/v1/tertiary/attendance/session-batches/{id}/publish'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1622,7 +1608,11 @@ class TertiaryAttendanceApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1635,12 +1625,14 @@ class TertiaryAttendanceApi {
     try {
       const _type = FullType(TertiaryAttendanceSessionBatchPublishDto);
       _bodyData = _serializers.serialize(
-        tertiaryAttendanceSessionBatchPublishDto,
-        specifiedType: _type,
-      );
+          tertiaryAttendanceSessionBatchPublishDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1665,8 +1657,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceSessionsControllerPublish201Response,
-              ),
+                  TertiaryAttendanceSessionsControllerPublish201Response),
             ) as TertiaryAttendanceSessionsControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1708,7 +1699,7 @@ class TertiaryAttendanceApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAttendanceSessionsControllerRoster200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAttendanceSessionsControllerRoster200Response>>
-  tertiaryAttendanceSessionsControllerRoster({
+      tertiaryAttendanceSessionsControllerRoster({
     required String id,
     required String organizationId,
     String? after,
@@ -1722,21 +1713,21 @@ class TertiaryAttendanceApi {
   }) async {
     final _path = r'/api/v1/tertiary/attendance/sessions/{id}/roster'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1745,22 +1736,13 @@ class TertiaryAttendanceApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1781,8 +1763,7 @@ class TertiaryAttendanceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAttendanceSessionsControllerRoster200Response,
-              ),
+                  TertiaryAttendanceSessionsControllerRoster200Response),
             ) as TertiaryAttendanceSessionsControllerRoster200Response;
     } catch (error, stackTrace) {
       throw DioException(

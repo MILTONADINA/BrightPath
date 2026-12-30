@@ -2,7 +2,10 @@ import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
-import { auditCorrelationId, type AuditRequestLike } from './audit-disclosure.helper';
+import {
+  auditCorrelationId,
+  type AuditRequestLike,
+} from './audit-disclosure.helper';
 
 /**
  * Feature 78 shared audit-read scope (FR-010, FR-011, FR-013).
@@ -32,7 +35,8 @@ export const PLATFORM_DISCLOSURE_SCOPE = 'PLATFORM' as const;
  * accept no caller purpose today; the receipt names the capability-bound read
  * class instead of inventing a caller-supplied value (open question O-78-R1).
  */
-export const PLATFORM_AUDIT_READ_PURPOSE = 'PLATFORM_AUDIT_CAPABILITY_READ' as const;
+export const PLATFORM_AUDIT_READ_PURPOSE =
+  'PLATFORM_AUDIT_CAPABILITY_READ' as const;
 
 /**
  * Adds the authoritative-only predicate to an `audit_logs` where clause. The
@@ -45,7 +49,11 @@ export function authoritativeAuditLogWhere(
 }
 
 /** Closed set of `audit_logs` aliases a raw statement may qualify with. */
-export const AUDIT_LOG_SQL_ALIASES: readonly string[] = Object.freeze(['a', 'al', 'audit_logs']);
+export const AUDIT_LOG_SQL_ALIASES: readonly string[] = Object.freeze([
+  'a',
+  'al',
+  'audit_logs',
+]);
 
 /** Raw-SQL form of the same predicate for `audit_logs` aliased or bare. */
 export function authoritativeAuditLogSql(alias?: string): Prisma.Sql {
@@ -72,7 +80,9 @@ export function securityEvidenceLabel(
 }
 
 /** Attaches the normalized assertion class and the visible label to a row. */
-export function labelSecurityAuditRow<T extends { assertion_class?: string | null }>(
+export function labelSecurityAuditRow<
+  T extends { assertion_class?: string | null },
+>(
   row: T,
 ): T & {
   assertion_class: SecurityEvidenceLabel;
@@ -122,7 +132,11 @@ export async function recordPlatformReadDenial(
   input: { req: AuditRequestLike; actorId: string; route: string },
 ): Promise<void> {
   logger.warn(
-    JSON.stringify({ event: 'audit.disclosure.denied', scope: 'platform', route: input.route }),
+    JSON.stringify({
+      event: 'audit.disclosure.denied',
+      scope: 'platform',
+      route: input.route,
+    }),
   );
   if (!input.actorId) return;
   try {

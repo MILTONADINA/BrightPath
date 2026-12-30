@@ -24,10 +24,11 @@ import {
   type AdmissionsLeadInboxItem,
   type RecordFollowUpBody,
 } from '@/lib/api/admissions-api';
-import { MutationOutcome, admissionsTargetSx } from './AdmissionsStatus';
+import { MutationOutcome } from './AdmissionsStatus';
+import { admissionsTargetSx } from './AdmissionsStatus.helpers';
 import { useAdmissionsIntent } from './useAdmissionsIntent';
 
-export const DISPOSITION_LABELS: Record<AdmissionsLeadDisposition, string> = {
+const DISPOSITION_LABELS: Record<AdmissionsLeadDisposition, string> = {
   CONTACTED: 'Contacted',
   NO_ANSWER: 'No answer (failed)',
   PROVIDER_TIMEOUT: 'Provider timed out (failed)',
@@ -98,7 +99,7 @@ export function FollowUpDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} sx={admissionsTargetSx}>Close</Button>
-        <Button variant="contained" onClick={submit} disabled={intent.busy} sx={admissionsTargetSx}>
+        <Button variant="contained" onClick={() => { void submit(); }} disabled={intent.busy} sx={admissionsTargetSx}>
           {intent.busy ? 'Saving…' : 'Record follow-up'}
         </Button>
       </DialogActions>

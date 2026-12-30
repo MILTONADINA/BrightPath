@@ -11,26 +11,32 @@ function codeOfSync(fn: () => unknown): string | undefined {
     fn();
     return undefined;
   } catch (error) {
-    return ((error as { getResponse: () => { code?: string } }).getResponse()).code;
+    return (error as { getResponse: () => { code?: string } }).getResponse()
+      .code;
   }
 }
 
 describe('FR-007 legacy direct paths are denied', () => {
   it('denies multipart upload into assignment and submission storage', () => {
-    for (const method of ['uploadAssignmentFile', 'uploadSubmissionFile'] as const) {
+    for (const method of [
+      'uploadAssignmentFile',
+      'uploadSubmissionFile',
+    ] as const) {
       const guards = Reflect.getMetadata(
         GUARDS_METADATA,
         AssignmentFileUploadsController.prototype[method],
       ) as unknown[];
       expect(guards).toContain(LmsAssignmentLegacyPathDeniedGuard);
     }
-    expect(codeOfSync(() => new LmsAssignmentLegacyPathDeniedGuard().canActivate())).toBe(
-      'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
-    );
+    expect(
+      codeOfSync(() => new LmsAssignmentLegacyPathDeniedGuard().canActivate()),
+    ).toBe('LMS.ASSIGNMENT.LEGACY_PATH_DENIED');
   });
 
   it('denies free-form file_urls and allows an empty list', () => {
-    expect(codeOfSync(() => assertNoLegacyFileUrls(['https://x/y.pdf']))).toBe('LMS.ASSIGNMENT.LEGACY_PATH_DENIED');
+    expect(codeOfSync(() => assertNoLegacyFileUrls(['https://x/y.pdf']))).toBe(
+      'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
+    );
     expect(() => assertNoLegacyFileUrls([])).not.toThrow();
     expect(() => assertNoLegacyFileUrls(undefined)).not.toThrow();
   });

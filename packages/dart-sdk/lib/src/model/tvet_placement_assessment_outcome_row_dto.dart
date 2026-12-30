@@ -26,10 +26,8 @@ part 'tvet_placement_assessment_outcome_row_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementAssessmentOutcomeRowDto
     implements
-        Built<
-          TvetPlacementAssessmentOutcomeRowDto,
-          TvetPlacementAssessmentOutcomeRowDtoBuilder
-        > {
+        Built<TvetPlacementAssessmentOutcomeRowDto,
+            TvetPlacementAssessmentOutcomeRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -68,9 +66,9 @@ abstract class TvetPlacementAssessmentOutcomeRowDto
 
   TvetPlacementAssessmentOutcomeRowDto._();
 
-  factory TvetPlacementAssessmentOutcomeRowDto([
-    void updates(TvetPlacementAssessmentOutcomeRowDtoBuilder b),
-  ]) = _$TvetPlacementAssessmentOutcomeRowDto;
+  factory TvetPlacementAssessmentOutcomeRowDto(
+          [void updates(TvetPlacementAssessmentOutcomeRowDtoBuilder b)]) =
+      _$TvetPlacementAssessmentOutcomeRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementAssessmentOutcomeRowDtoBuilder b) => b;
@@ -85,7 +83,7 @@ class _$TvetPlacementAssessmentOutcomeRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementAssessmentOutcomeRowDto,
-    _$TvetPlacementAssessmentOutcomeRowDto,
+    _$TvetPlacementAssessmentOutcomeRowDto
   ];
 
   @override
@@ -164,11 +162,9 @@ class _$TvetPlacementAssessmentOutcomeRowDtoSerializer
     TvetPlacementAssessmentOutcomeRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

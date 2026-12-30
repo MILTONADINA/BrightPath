@@ -103,9 +103,12 @@ describe('EventAttendeesPage', () => {
     readState.refetchStats.mockReset();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<EventAttendeesPage />);
-    expect(container).toBeTruthy();
+  it('prompts for an event id and shows no attendee rows or empty claim before one is entered', () => {
+    const { getByText, getByPlaceholderText, queryByText } = wrap(<EventAttendeesPage />);
+    expect(getByText('Enter Event ID')).toBeTruthy();
+    expect(getByPlaceholderText('Enter event ID to view attendees...')).toHaveValue('');
+    expect(queryByText('Alice')).toBeNull();
+    expect(queryByText('No attendees')).toBeNull();
   });
 
   it('renders attendees and stats once an event id is entered (regression for the dead-endpoint empty state)', () => {

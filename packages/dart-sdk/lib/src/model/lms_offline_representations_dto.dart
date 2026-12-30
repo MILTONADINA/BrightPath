@@ -20,10 +20,8 @@ part 'lms_offline_representations_dto.g.dart';
 @BuiltValue()
 abstract class LmsOfflineRepresentationsDto
     implements
-        Built<
-          LmsOfflineRepresentationsDto,
-          LmsOfflineRepresentationsDtoBuilder
-        > {
+        Built<LmsOfflineRepresentationsDto,
+            LmsOfflineRepresentationsDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<LmsOfflineRepresentationDto> get items;
 
@@ -39,9 +37,9 @@ abstract class LmsOfflineRepresentationsDto
 
   LmsOfflineRepresentationsDto._();
 
-  factory LmsOfflineRepresentationsDto([
-    void updates(LmsOfflineRepresentationsDtoBuilder b),
-  ]) = _$LmsOfflineRepresentationsDto;
+  factory LmsOfflineRepresentationsDto(
+          [void updates(LmsOfflineRepresentationsDtoBuilder b)]) =
+      _$LmsOfflineRepresentationsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsOfflineRepresentationsDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$LmsOfflineRepresentationsDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsOfflineRepresentationsDto,
-    _$LmsOfflineRepresentationsDto,
+    _$LmsOfflineRepresentationsDto
   ];
 
   @override
@@ -70,9 +68,8 @@ class _$LmsOfflineRepresentationsDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsOfflineRepresentationDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LmsOfflineRepresentationDto)]),
     );
     if (object.chosenId != null) {
       yield r'chosen_id';
@@ -101,11 +98,9 @@ class _$LmsOfflineRepresentationsDtoSerializer
     LmsOfflineRepresentationsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +118,8 @@ class _$LmsOfflineRepresentationsDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsOfflineRepresentationDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsOfflineRepresentationDto)]),
           ) as BuiltList<LmsOfflineRepresentationDto>;
           result.items.replace(valueDes);
           break;

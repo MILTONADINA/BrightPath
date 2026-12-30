@@ -29,10 +29,6 @@ describe('OwnerUsageController', () => {
     controller = module.get(OwnerUsageController);
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('planCode delegates with the JWT subject', () => {
     service.planCode.mockReturnValue({ planCode: 'premium' });
     const res = controller.planCode(req);

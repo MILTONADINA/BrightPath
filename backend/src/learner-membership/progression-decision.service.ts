@@ -90,7 +90,12 @@ export class ProgressionDecisionService {
 
     const effectiveFrom = localDate(dto.effective_from);
     await assertLearnerAtLeaf(tx, scope, dto.learner_id);
-    await assertSourceMembershipActive(tx, scope, dto.learner_id, dto.source_membership_id);
+    await assertSourceMembershipActive(
+      tx,
+      scope,
+      dto.learner_id,
+      dto.source_membership_id,
+    );
     const conflictCheckRef = await assertNoDeciderConflict(
       tx,
       scope,
@@ -136,7 +141,8 @@ export class ProgressionDecisionService {
         reason: dto.reason,
         conflict_check_ref: conflictCheckRef,
         effective_from: effectiveFrom,
-        target_cohort_id: dto.kind === 'graduate' ? null : (dto.target_cohort_id ?? null),
+        target_cohort_id:
+          dto.kind === 'graduate' ? null : (dto.target_cohort_id ?? null),
         notice_ref: dto.notice_ref,
         appeal_ref: dto.appeal_ref,
         source_membership_id: dto.source_membership_id,

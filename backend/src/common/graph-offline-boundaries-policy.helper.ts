@@ -12,7 +12,12 @@
  * graph-offline-boundaries-journeys.helper.ts.
  */
 
-export const OFFLINE_SURFACES = ['marketing', 'portal', 'pwa', 'native'] as const;
+export const OFFLINE_SURFACES = [
+  'marketing',
+  'portal',
+  'pwa',
+  'native',
+] as const;
 export type OfflineSurface = (typeof OFFLINE_SURFACES)[number];
 
 /** Portal: one reviewed approval that one workflow may hold one data class locally. */

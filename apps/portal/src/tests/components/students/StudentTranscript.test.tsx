@@ -48,9 +48,12 @@ describe('StudentTranscript', () => {
     vi.mocked(fetchStudentTranscriptHistory).mockReset().mockResolvedValue({ data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } } as never);
   });
 
-  it('renders StudentTranscript without crashing', () => {
-    const { container } = wrap(<StudentTranscript studentId="id1" />);
-    expect(container).toBeTruthy();
+  it('fetches info and the first history page for the student and shows the empty-record state', async () => {
+    wrap(<StudentTranscript studentId="id1" />);
+    expect(await screen.findByText('No academic records found.')).toBeInTheDocument();
+    expect(fetchStudentTranscriptInfo).toHaveBeenCalledWith('id1');
+    expect(fetchStudentTranscriptHistory).toHaveBeenCalledWith('id1', undefined);
+    expect(screen.queryByText('Load older records')).toBeNull();
   });
 
   it('offers the next page when the history is truncated and passes the cursor (INV-TRUTH-004)', async () => {

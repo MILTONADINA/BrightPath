@@ -53,9 +53,7 @@ export type ProviderCallbackVerification =
   | {
       readonly verified: false;
       readonly reason_class:
-        | 'signature_invalid'
-        | 'timestamp_out_of_window'
-        | 'malformed';
+        'signature_invalid' | 'timestamp_out_of_window' | 'malformed';
     };
 
 /** The server-derived request an adapter may send. Nothing is client-set. */
@@ -85,5 +83,7 @@ export interface ProviderAdapter {
     headers: Readonly<Record<string, string | string[] | undefined>>,
     admission: ProviderOperationAdmission,
   ): ProviderCallbackVerification;
-  initiate(request: ProviderInitiationRequest): Promise<ProviderInitiationOutcome>;
+  initiate(
+    request: ProviderInitiationRequest,
+  ): Promise<ProviderInitiationOutcome>;
 }

@@ -1,5 +1,8 @@
 import { EvidenceHoldExpiryController } from './evidence-hold-expiry.controller';
-import { expireDueEvidenceHolds, EVIDENCE_EXPIRY_BATCH_LIMIT } from './evidence-hold-rules.helper';
+import {
+  expireDueEvidenceHolds,
+  EVIDENCE_EXPIRY_BATCH_LIMIT,
+} from './evidence-hold-rules.helper';
 
 jest.mock('./evidence-hold-rules.helper', () => ({
   EVIDENCE_EXPIRY_BATCH_LIMIT: 25,

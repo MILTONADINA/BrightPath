@@ -32,6 +32,11 @@ vi.mock('@/lib/backend-api', () => ({
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ getCurrentOrganizationId: () => ORG }),
 }));
+// Publication receipts have their own transport-driven suite beside the section.
+vi.mock('@/components/academic-publication-policy/PublicationPolicySection', () => ({
+  PublicationPolicySection: ({ organizationId }: { organizationId: string }) =>
+    <div data-testid="publication-policy-section">Publication policy for {organizationId}</div>,
+}));
 
 import AssessmentPolicyManager from './AssessmentPolicyManager';
 
@@ -79,6 +84,7 @@ describe('BPA-ACADEMIC-STRUCTURE D4', () => {
     renderScreen(<AssessmentPolicyManager />);
 
     await screen.findByRole('table', { name: 'Grading policy versions' });
+    expect(screen.getByTestId('publication-policy-section')).toHaveTextContent(ORG);
     fireEvent.change(screen.getByLabelText('Effective from'), { target: { value: '2026-02-01' } });
     // FR-007: rounding is not preselected; the school's written policy must choose it.
     await user.click(screen.getByRole('combobox', { name: 'Rounding policy' }));

@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -22,10 +23,7 @@ export function writeEmailWhitelistLogicalRecord(
       const existing = await tx.email_whitelist.findFirst({
         where: {
           tenant_id: tenantId,
-          email_pattern: {
-            equals: normalizedEmail,
-            mode: 'insensitive',
-          },
+          email_pattern: exactInsensitive(normalizedEmail),
         },
         orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
         select: { id: true },
@@ -73,7 +71,7 @@ export async function deactivateEmailWhitelistLogicalRecord(
       await tx.email_whitelist.updateMany({
         where: {
           tenant_id: tenantId,
-          email_pattern: { equals: normalizedEmail, mode: 'insensitive' },
+          email_pattern: exactInsensitive(normalizedEmail),
           is_active: true,
         },
         data: { is_active: false, updated_at: new Date() },

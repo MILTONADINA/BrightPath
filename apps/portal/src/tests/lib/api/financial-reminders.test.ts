@@ -825,9 +825,9 @@ describe('Financial API — Miscellaneous', () => {
   });
 
   it('fetchAcademicYears calls the tenant-scoped endpoint without a fake school filter', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'ay1', name: '2025/2026' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'ay1', name: '2025/2026' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } } });
     const result = await fetchAcademicYears();
-    expect(mockGet).toHaveBeenCalledWith('/academic/years');
+    expect(mockGet).toHaveBeenCalledWith('/academic/years', { params: { limit: 100 } });
     expect(result[0].name).toBe('2025/2026');
   });
 

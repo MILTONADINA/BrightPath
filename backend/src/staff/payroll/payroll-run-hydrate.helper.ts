@@ -3,6 +3,7 @@ import type { PayrollApproval } from './payroll-approval';
 import type {
   PayrollCalculationResult,
   PayrollLine,
+  PayrollLineKind,
 } from './payroll-calculation';
 import { freezeCohort } from './payroll-cohort';
 import type { PayrollRunVersion } from './payroll-corrections';
@@ -12,6 +13,7 @@ import type {
   PaymentFact,
   PaymentFactKind,
   PaymentLedger,
+  ProviderEvidence,
 } from './payroll-payment';
 import type { PayrollPayeeVault } from './payroll-payee-vault';
 import type { PayrollRuleSet } from './payroll-policy';
@@ -37,8 +39,6 @@ export interface PayrollRowScope {
   tenantId: string;
   organizationId: string;
 }
-
-type Row = Record<string, any>;
 
 const EXACT_DECIMAL = /^-?(0|[1-9]\d{0,15})(\.\d{1,4})?$/;
 
@@ -300,19 +300,7 @@ export async function loadRunRows(
         ]),
       )
     : [];
-  const payeeIds = members.map((m: Row) => m.payee_account_id as string);
-  const payees = payeeIds.length
-    ? await db.payroll_payee_accounts.findMany({
-        where: {
-          tenant_id: scope.tenantId,
-          organization_id: scope.organizationId,
-          id: { in: payeeIds },
-        },
-        // exact bound: one account per id, ids come from the complete member set
-        take: payeeIds.length,
-      })
-    : [];
-  const ruleSet = await loadRuleSet(db, scope, run.rule_set_id as string);
+  const ruleSet = await loadRuleSet(db, scope, run.rule_set_id);
   return {
     run,
     ruleSet,
@@ -330,7 +318,6 @@ export async function loadRunRows(
     reconciliations,
     corrections,
     correctionApprovals,
-    payees,
   };
 }
 
@@ -364,7 +351,7 @@ export function hydrateRun(
   if (payrollDigest(ruleSet) !== rows.ruleSet.content_digest) {
     throw payrollStoreIntegrity();
   }
-  const members = hydrateMembers(rows, vault);
+  const members = hydrateMembers(rows);
   const frozen = freezeCohort({
     runId: run.id,
     version: run.version,
@@ -377,7 +364,7 @@ export function hydrateRun(
     throw payrollStoreIntegrity();
   }
   const grants: Record<string, string[]> = {};
-  for (const g of rows.grants as Row[]) {
+  for (const g of rows.grants) {
     (grants[g.principal_id] ??= []).push(g.capability);
   }
   return {
@@ -399,43 +386,31 @@ export function hydrateRun(
     initiationIntentId: run.initiation_intent_id ?? null,
     versions: hydrateVersions(rows),
     correctionKinds: Object.fromEntries(
-      (rows.corrections as Row[])
-        .filter((c) => c.kind)
-        .map((c) => [c.correction_id, c.kind]),
+      rows.corrections.flatMap((c) =>
+        c.kind ? [[c.correction_id, c.kind] as const] : [],
+      ),
     ),
-    reconciliations: (rows.reconciliations as Row[]).map(
-      (r): StoredReconciliation => ({
-        reconciliationId: r.reconciliation_id,
-        instructionId: r.instruction_id,
-        outcome: r.outcome,
-        providerEvidenceId: r.provider_evidence_id,
-        recordedBy: r.recorded_by,
-      }),
-    ),
+    reconciliations: rows.reconciliations.map((r): StoredReconciliation => ({
+      reconciliationId: r.reconciliation_id,
+      instructionId: r.instruction_id,
+      outcome: r.outcome as StoredReconciliation['outcome'],
+      providerEvidenceId: r.provider_evidence_id,
+      recordedBy: r.recorded_by,
+    })),
     separationRequired: run.separation_required,
     revision: run.revision,
   };
 }
 
-function hydrateMembers(
-  rows: PayrollRunRows,
-  vault: PayrollPayeeVault,
-): PayrollRunMember[] {
-  const payees = new Map(
-    (rows.payees as Row[]).map((p) => [p.id, p.encrypted_account as string]),
-  );
-  return (rows.members as Row[]).map((m) => {
-    const own = (rows.inputs as Row[]).filter(
-      (i) => i.employee_id === m.employee_id,
-    );
+function hydrateMembers(rows: PayrollRunRows): PayrollRunMember[] {
+  return rows.members.map((m) => {
+    const own = rows.inputs.filter((i) => i.employee_id === m.employee_id);
     const base = own.find((i) => i.input_kind === 'BASE');
-    const sealed = payees.get(m.payee_account_id);
-    if (!base || !sealed) throw payrollStoreIntegrity();
+    if (!base) throw payrollStoreIntegrity();
     return {
       employeeId: m.employee_id,
       employmentVersionId: m.employment_version_id,
       compensationVersionId: m.compensation_version_id,
-      payeeAccountId: vault.open(sealed),
       inputsDigest: m.inputs_digest,
       userId: m.user_id ?? null,
       base: { amount: raw(base.amount_raw), currency: raw(base.currency_raw) },
@@ -450,19 +425,23 @@ function hydrateMembers(
   });
 }
 
-/** SQL NULL (absent) becomes undefined, so the canonical digest omits the key. */
-function raw(value: unknown): any {
-  return value === null ? undefined : value;
+/**
+ * SQL NULL (absent) becomes undefined, so the canonical digest omits the key.
+ * The column keeps the submitted value verbatim and re-enters the member field
+ * it was frozen from; freezeCohort re-derives the cohort digest from it below.
+ */
+function raw(value: Prisma.JsonValue | null): string {
+  return (value === null ? undefined : value) as string;
 }
 
 function hydrateCalculation(
   rows: PayrollRunRows,
 ): PayrollCalculationResult | null {
-  const c = rows.calculation as Row | null;
+  const c = rows.calculation;
   if (!c) return null;
-  const lines: PayrollLine[] = (rows.lines as Row[]).map((l) => ({
+  const lines: PayrollLine[] = rows.lines.map((l) => ({
     employeeId: l.employee_id,
-    kind: l.kind,
+    kind: l.kind as PayrollLineKind,
     amount: l.amount_text,
     currency: l.currency,
     ruleId: l.rule_id ?? null,
@@ -491,9 +470,9 @@ function hydrateCalculation(
 
 function hydrateApprovals(rows: PayrollRunRows): PayrollApproval[] {
   const invalidated = new Map(
-    (rows.invalidations as Row[]).map((i) => [i.approval_id, i.reason]),
+    rows.invalidations.map((i) => [i.approval_id, i.reason]),
   );
-  return (rows.approvals as Row[]).map((a) =>
+  return rows.approvals.map((a) =>
     Object.freeze({
       runId: a.run_id,
       runVersion: a.run_version,
@@ -508,8 +487,8 @@ function hydrateApprovals(rows: PayrollRunRows): PayrollApproval[] {
 }
 
 function hydrateLedgers(rows: PayrollRunRows): PaymentLedger[] {
-  return (rows.instructions as Row[]).map((i) => {
-    const facts: PaymentFact[] = (rows.facts as Row[])
+  return rows.instructions.map((i) => {
+    const facts: PaymentFact[] = rows.facts
       .filter((f) => f.instruction_id === i.id)
       .map((f) => ({
         id: f.fact_id,
@@ -524,8 +503,9 @@ function hydrateLedgers(rows: PayrollRunRows): PaymentLedger[] {
             ? null
             : {
                 authenticated: f.evidence_authenticated,
-                environment: f.evidence_environment,
-                evidenceRef: f.evidence_ref,
+                environment:
+                  f.evidence_environment as ProviderEvidence['environment'],
+                evidenceRef: f.evidence_ref as string,
               },
       }));
     return Object.freeze({
@@ -545,7 +525,7 @@ function hydrateExports(
   rows: PayrollRunRows,
   vault: PayrollPayeeVault,
 ): StoredBankExport[] {
-  return (rows.exportsRows as Row[]).map((e) => {
+  return rows.exportsRows.map((e) => {
     const bytes = vault.open(e.sealed_content);
     if (sha256Text(bytes) !== e.content_digest) throw payrollStoreIntegrity();
     return {
@@ -565,12 +545,9 @@ function hydrateExports(
 
 function hydrateVersions(rows: PayrollRunRows): PayrollRunVersion[] {
   const approvers = new Map(
-    (rows.correctionApprovals as Row[]).map((a) => [
-      a.correction_id,
-      a.approver_id as string,
-    ]),
+    rows.correctionApprovals.map((a) => [a.correction_id, a.approver_id]),
   );
-  return (rows.corrections as Row[]).map((c) => {
+  return rows.corrections.map((c) => {
     const approverId = approvers.get(c.correction_id);
     const version: Record<string, unknown> = {
       runId: c.version_ref,

@@ -32,9 +32,9 @@ abstract class RespondWaitlistOfferDto
 
   RespondWaitlistOfferDto._();
 
-  factory RespondWaitlistOfferDto([
-    void updates(RespondWaitlistOfferDtoBuilder b),
-  ]) = _$RespondWaitlistOfferDto;
+  factory RespondWaitlistOfferDto(
+          [void updates(RespondWaitlistOfferDtoBuilder b)]) =
+      _$RespondWaitlistOfferDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RespondWaitlistOfferDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$RespondWaitlistOfferDtoSerializer
   @override
   final Iterable<Type> types = const [
     RespondWaitlistOfferDto,
-    _$RespondWaitlistOfferDto,
+    _$RespondWaitlistOfferDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$RespondWaitlistOfferDtoSerializer
     RespondWaitlistOfferDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

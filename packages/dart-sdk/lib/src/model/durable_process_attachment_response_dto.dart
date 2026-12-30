@@ -21,10 +21,8 @@ part 'durable_process_attachment_response_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessAttachmentResponseDto
     implements
-        Built<
-          DurableProcessAttachmentResponseDto,
-          DurableProcessAttachmentResponseDtoBuilder
-        > {
+        Built<DurableProcessAttachmentResponseDto,
+            DurableProcessAttachmentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -49,9 +47,9 @@ abstract class DurableProcessAttachmentResponseDto
 
   DurableProcessAttachmentResponseDto._();
 
-  factory DurableProcessAttachmentResponseDto([
-    void updates(DurableProcessAttachmentResponseDtoBuilder b),
-  ]) = _$DurableProcessAttachmentResponseDto;
+  factory DurableProcessAttachmentResponseDto(
+          [void updates(DurableProcessAttachmentResponseDtoBuilder b)]) =
+      _$DurableProcessAttachmentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessAttachmentResponseDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$DurableProcessAttachmentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessAttachmentResponseDto,
-    _$DurableProcessAttachmentResponseDto,
+    _$DurableProcessAttachmentResponseDto
   ];
 
   @override
@@ -120,11 +118,9 @@ class _$DurableProcessAttachmentResponseDtoSerializer
     DurableProcessAttachmentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -23,8 +23,6 @@ import { fetchDepartmentPage, fetchDepartments } from './staff/departments';
 
 export interface CreateStudentParams {
   p_full_name: string;
-  p_email: string;
-  p_phone: string;
   p_date_of_birth: string | null;
   p_gender: string;
   p_admission_number: string;

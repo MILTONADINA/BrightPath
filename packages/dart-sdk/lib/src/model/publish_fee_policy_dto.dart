@@ -37,7 +37,7 @@ class _$PublishFeePolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     PublishFeePolicyDto,
-    _$PublishFeePolicyDto,
+    _$PublishFeePolicyDto
   ];
 
   @override
@@ -61,11 +61,9 @@ class _$PublishFeePolicyDtoSerializer
     PublishFeePolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

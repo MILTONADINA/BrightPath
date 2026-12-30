@@ -17,10 +17,8 @@ part 'tertiary_admission_offering_facet_view.g.dart';
 @BuiltValue()
 abstract class TertiaryAdmissionOfferingFacetView
     implements
-        Built<
-          TertiaryAdmissionOfferingFacetView,
-          TertiaryAdmissionOfferingFacetViewBuilder
-        > {
+        Built<TertiaryAdmissionOfferingFacetView,
+            TertiaryAdmissionOfferingFacetViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -32,9 +30,9 @@ abstract class TertiaryAdmissionOfferingFacetView
 
   TertiaryAdmissionOfferingFacetView._();
 
-  factory TertiaryAdmissionOfferingFacetView([
-    void updates(TertiaryAdmissionOfferingFacetViewBuilder b),
-  ]) = _$TertiaryAdmissionOfferingFacetView;
+  factory TertiaryAdmissionOfferingFacetView(
+          [void updates(TertiaryAdmissionOfferingFacetViewBuilder b)]) =
+      _$TertiaryAdmissionOfferingFacetView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAdmissionOfferingFacetViewBuilder b) => b;
@@ -49,7 +47,7 @@ class _$TertiaryAdmissionOfferingFacetViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAdmissionOfferingFacetView,
-    _$TertiaryAdmissionOfferingFacetView,
+    _$TertiaryAdmissionOfferingFacetView
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$TertiaryAdmissionOfferingFacetViewSerializer
     TertiaryAdmissionOfferingFacetView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

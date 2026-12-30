@@ -20,10 +20,8 @@ part 'asset_stock_model_custody_history_dto.g.dart';
 @BuiltValue()
 abstract class AssetStockModelCustodyHistoryDto
     implements
-        Built<
-          AssetStockModelCustodyHistoryDto,
-          AssetStockModelCustodyHistoryDtoBuilder
-        > {
+        Built<AssetStockModelCustodyHistoryDto,
+            AssetStockModelCustodyHistoryDtoBuilder> {
   @BuiltValueField(wireName: r'asset_id')
   String get assetId;
 
@@ -38,9 +36,9 @@ abstract class AssetStockModelCustodyHistoryDto
 
   AssetStockModelCustodyHistoryDto._();
 
-  factory AssetStockModelCustodyHistoryDto([
-    void updates(AssetStockModelCustodyHistoryDtoBuilder b),
-  ]) = _$AssetStockModelCustodyHistoryDto;
+  factory AssetStockModelCustodyHistoryDto(
+          [void updates(AssetStockModelCustodyHistoryDtoBuilder b)]) =
+      _$AssetStockModelCustodyHistoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelCustodyHistoryDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$AssetStockModelCustodyHistoryDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelCustodyHistoryDto,
-    _$AssetStockModelCustodyHistoryDto,
+    _$AssetStockModelCustodyHistoryDto
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$AssetStockModelCustodyHistoryDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetStockModelCustodyEventDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetStockModelCustodyEventDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -100,11 +97,9 @@ class _$AssetStockModelCustodyHistoryDtoSerializer
     AssetStockModelCustodyHistoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,9 +132,8 @@ class _$AssetStockModelCustodyHistoryDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetStockModelCustodyEventDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetStockModelCustodyEventDto)]),
           ) as BuiltList<AssetStockModelCustodyEventDto>;
           result.items.replace(valueDes);
           break;

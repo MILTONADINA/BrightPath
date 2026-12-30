@@ -33,6 +33,7 @@ async function pageOverflowPx(page: Page): Promise<number> {
 }
 
 test.describe('BPA-UX-ACCESSIBILITY D3', () => {
+  // skip-ledger: audit-S1
   test.skip(process.env.E2E_SERVE_BUILD === 'true', 'NOT VERIFIED here: the UX harness is served only by the Vite dev server.');
 
   test('BP-UX-RESPONSIVE-LAYOUT-AC-001: data reachable at every approved width and text scale; no hover-only action or undersized target', async ({ page }) => {

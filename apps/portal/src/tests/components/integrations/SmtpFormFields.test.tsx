@@ -75,11 +75,6 @@ const defaultFormData = {
 };
 
 describe('SmtpFormFields', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SmtpFormFields formData={defaultFormData} onChange={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders info alert about SMTP services', () => {
     wrap(<SmtpFormFields formData={defaultFormData} onChange={vi.fn()} />);
     expect(screen.getByTestId('alert')).toBeDefined();

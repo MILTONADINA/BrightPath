@@ -45,7 +45,7 @@ const FROM: Record<ForumLifecycleAction, readonly string[]> = {
 };
 
 /** Actions the caller may offer now: server capability AND an admitting state. */
-export function availableForumActions(forum: LmsForumItem): ForumLifecycleAction[] {
+function availableForumActions(forum: LmsForumItem): ForumLifecycleAction[] {
   const caps = forum.capabilities;
   if (!caps) return [];
   const permitted = (action: ForumLifecycleAction) =>

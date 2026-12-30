@@ -51,6 +51,9 @@ describe('OnboardingInvitationAcceptanceService', () => {
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     tenants: { findUnique: jest.fn() },
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    // AUTH-004: the provider-confirmed address of the accepting subject.
+    $queryRaw: jest.fn(() => Promise.resolve([{ email: 'test@test.com' }])),
     $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) =>
       cb(mockPrisma),
     ),
@@ -98,10 +101,6 @@ describe('OnboardingInvitationAcceptanceService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getInvitationByToken', () => {
     it('returns only the public preview when found', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
@@ -123,7 +122,13 @@ describe('OnboardingInvitationAcceptanceService', () => {
         school_name: null,
         masked_email: 't***@test.com',
       });
-      for (const leaked of ['username', 'display_name', 'email', 'status', 'expires_at'])
+      for (const leaked of [
+        'username',
+        'display_name',
+        'email',
+        'status',
+        'expires_at',
+      ])
         expect(result).not.toHaveProperty(leaked);
       expect(result).not.toHaveProperty('id');
       expect(result).not.toHaveProperty('tenant_id');
@@ -170,8 +175,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
         service.acceptInvitation(user, { invitationToken: 'tok' }),
       ).resolves.toEqual({
         success: false,
-        error:
-          INVITATION_INVALID_MESSAGE,
+        error: INVITATION_INVALID_MESSAGE,
       });
       expect(mockPrisma.user_invitations_v2.updateMany).not.toHaveBeenCalled();
       expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();

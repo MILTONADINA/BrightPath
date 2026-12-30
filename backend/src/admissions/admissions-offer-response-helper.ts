@@ -215,7 +215,7 @@ export async function respondInTx(
     },
     'ADMISSION_OFFER_RESPONSE_RECORDED',
   );
-  return row as StoredOfferResponse;
+  return row;
 }
 
 async function settleCapacity(

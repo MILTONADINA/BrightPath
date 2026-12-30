@@ -19,10 +19,8 @@ part 'alumni_outcomes_withdraw_metric_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesWithdrawMetricDto
     implements
-        Built<
-          AlumniOutcomesWithdrawMetricDto,
-          AlumniOutcomesWithdrawMetricDtoBuilder
-        > {
+        Built<AlumniOutcomesWithdrawMetricDto,
+            AlumniOutcomesWithdrawMetricDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -40,9 +38,9 @@ abstract class AlumniOutcomesWithdrawMetricDto
 
   AlumniOutcomesWithdrawMetricDto._();
 
-  factory AlumniOutcomesWithdrawMetricDto([
-    void updates(AlumniOutcomesWithdrawMetricDtoBuilder b),
-  ]) = _$AlumniOutcomesWithdrawMetricDto;
+  factory AlumniOutcomesWithdrawMetricDto(
+          [void updates(AlumniOutcomesWithdrawMetricDtoBuilder b)]) =
+      _$AlumniOutcomesWithdrawMetricDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesWithdrawMetricDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$AlumniOutcomesWithdrawMetricDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesWithdrawMetricDto,
-    _$AlumniOutcomesWithdrawMetricDto,
+    _$AlumniOutcomesWithdrawMetricDto
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$AlumniOutcomesWithdrawMetricDtoSerializer
     yield r'reason_code';
     yield serializers.serialize(
       object.reasonCode,
-      specifiedType: const FullType(
-        AlumniOutcomesWithdrawMetricDtoReasonCodeEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniOutcomesWithdrawMetricDtoReasonCodeEnum),
     );
     yield r'correction_ref';
     yield serializers.serialize(
@@ -98,11 +95,9 @@ class _$AlumniOutcomesWithdrawMetricDtoSerializer
     AlumniOutcomesWithdrawMetricDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +129,8 @@ class _$AlumniOutcomesWithdrawMetricDtoSerializer
         case r'reason_code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOutcomesWithdrawMetricDtoReasonCodeEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniOutcomesWithdrawMetricDtoReasonCodeEnum),
           ) as AlumniOutcomesWithdrawMetricDtoReasonCodeEnum;
           result.reasonCode = valueDes;
           break;
@@ -179,29 +173,30 @@ class _$AlumniOutcomesWithdrawMetricDtoSerializer
 class AlumniOutcomesWithdrawMetricDtoReasonCodeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'SOURCE_EVIDENCE_MISSING')
   static const AlumniOutcomesWithdrawMetricDtoReasonCodeEnum
-  SOURCE_EVIDENCE_MISSING =
+      SOURCE_EVIDENCE_MISSING =
       _$alumniOutcomesWithdrawMetricDtoReasonCodeEnum_SOURCE_EVIDENCE_MISSING;
   @BuiltValueEnumConst(wireName: r'NONRESPONSE_EVIDENCE_MISSING')
   static const AlumniOutcomesWithdrawMetricDtoReasonCodeEnum
-  NONRESPONSE_EVIDENCE_MISSING =
+      NONRESPONSE_EVIDENCE_MISSING =
       _$alumniOutcomesWithdrawMetricDtoReasonCodeEnum_NONRESPONSE_EVIDENCE_MISSING;
   @BuiltValueEnumConst(wireName: r'DENOMINATOR_INVALID')
   static const AlumniOutcomesWithdrawMetricDtoReasonCodeEnum
-  DENOMINATOR_INVALID =
+      DENOMINATOR_INVALID =
       _$alumniOutcomesWithdrawMetricDtoReasonCodeEnum_DENOMINATOR_INVALID;
   @BuiltValueEnumConst(wireName: r'CORRECTION_ISSUED')
   static const AlumniOutcomesWithdrawMetricDtoReasonCodeEnum CORRECTION_ISSUED =
       _$alumniOutcomesWithdrawMetricDtoReasonCodeEnum_CORRECTION_ISSUED;
   @BuiltValueEnumConst(wireName: r'SMALL_COHORT_DISCLOSURE')
   static const AlumniOutcomesWithdrawMetricDtoReasonCodeEnum
-  SMALL_COHORT_DISCLOSURE =
+      SMALL_COHORT_DISCLOSURE =
       _$alumniOutcomesWithdrawMetricDtoReasonCodeEnum_SMALL_COHORT_DISCLOSURE;
 
   static Serializer<AlumniOutcomesWithdrawMetricDtoReasonCodeEnum>
-  get serializer => _$alumniOutcomesWithdrawMetricDtoReasonCodeEnumSerializer;
+      get serializer =>
+          _$alumniOutcomesWithdrawMetricDtoReasonCodeEnumSerializer;
 
   const AlumniOutcomesWithdrawMetricDtoReasonCodeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniOutcomesWithdrawMetricDtoReasonCodeEnum> get values =>
       _$alumniOutcomesWithdrawMetricDtoReasonCodeEnumValues;

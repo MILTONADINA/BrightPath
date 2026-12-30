@@ -254,18 +254,4 @@ describe('Usability Tests - User Experience', () => {
     });
   });
 
-  describe('Responsive Design', () => {
-    it('should adapt to different screen sizes', () => {
-      // Test that components render without errors at different viewport sizes
-      const { container } = render(
-        <TestWrapper>
-          <div className="container mx-auto px-4">
-            <h1>Responsive Content</h1>
-          </div>
-        </TestWrapper>
-      );
-
-      expect(container).toBeInTheDocument();
-    });
-  });
 });

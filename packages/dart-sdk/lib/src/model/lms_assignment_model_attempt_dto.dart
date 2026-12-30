@@ -19,10 +19,8 @@ part 'lms_assignment_model_attempt_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentModelAttemptDto
     implements
-        Built<
-          LmsAssignmentModelAttemptDto,
-          LmsAssignmentModelAttemptDtoBuilder
-        > {
+        Built<LmsAssignmentModelAttemptDto,
+            LmsAssignmentModelAttemptDtoBuilder> {
   /// Plain text, no HTML.
   @BuiltValueField(wireName: r'text')
   JsonObject? get text;
@@ -40,9 +38,9 @@ abstract class LmsAssignmentModelAttemptDto
 
   LmsAssignmentModelAttemptDto._();
 
-  factory LmsAssignmentModelAttemptDto([
-    void updates(LmsAssignmentModelAttemptDtoBuilder b),
-  ]) = _$LmsAssignmentModelAttemptDto;
+  factory LmsAssignmentModelAttemptDto(
+          [void updates(LmsAssignmentModelAttemptDtoBuilder b)]) =
+      _$LmsAssignmentModelAttemptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentModelAttemptDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$LmsAssignmentModelAttemptDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentModelAttemptDto,
-    _$LmsAssignmentModelAttemptDto,
+    _$LmsAssignmentModelAttemptDto
   ];
 
   @override
@@ -102,11 +100,9 @@ class _$LmsAssignmentModelAttemptDtoSerializer
     LmsAssignmentModelAttemptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -128,7 +128,7 @@ export class ImmunizationsService {
       scope,
     );
     const row = await this.prisma.immunization_records.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: { verified: true, updated_at: new Date() },
     });
     return immunizationResponse(row);

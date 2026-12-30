@@ -9,7 +9,10 @@ import { LibraryCursorListQueryDto } from './library-cursor-list.dto';
  * with whitelist and forbidNonWhitelisted, so an unknown filter is a 400.
  */
 export class LibraryLossListQueryDto extends LibraryCursorListQueryDto {
-  @ApiPropertyOptional({ description: 'Only losses of this copy', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Only losses of this copy',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   copy_id?: string;
@@ -55,13 +58,17 @@ function queryBoolean({ value }: { value: unknown }): unknown {
 }
 
 export class LibraryDeskLoanListQueryDto extends LibraryCursorListQueryDto {
-  @ApiPropertyOptional({ description: 'Only loans of this copy', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Only loans of this copy',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   copy_id?: string;
 
   @ApiPropertyOptional({
-    description: 'true: only loans not yet returned; false: only returned loans',
+    description:
+      'true: only loans not yet returned; false: only returned loans',
     type: Boolean,
   })
   @IsOptional()

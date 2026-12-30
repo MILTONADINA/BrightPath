@@ -46,11 +46,11 @@ class ProviderDataExchangeApi {
   /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeControllerCreateExportSnapshot201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<ProviderDataExchangeControllerCreateExportSnapshot201Response>
-  >
-  providerDataExchangeControllerCreateExportSnapshot({
+          Response<
+              ProviderDataExchangeControllerCreateExportSnapshot201Response>>
+      providerDataExchangeControllerCreateExportSnapshot({
     required ProviderDataExchangeCreateExportSnapshotDto
-    providerDataExchangeCreateExportSnapshotDto,
+        providerDataExchangeCreateExportSnapshotDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -61,10 +61,16 @@ class ProviderDataExchangeApi {
     final _path = r'/api/v1/exchange/export-snapshots';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -77,12 +83,14 @@ class ProviderDataExchangeApi {
     try {
       const _type = FullType(ProviderDataExchangeCreateExportSnapshotDto);
       _bodyData = _serializers.serialize(
-        providerDataExchangeCreateExportSnapshotDto,
-        specifiedType: _type,
-      );
+          providerDataExchangeCreateExportSnapshotDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -99,7 +107,7 @@ class ProviderDataExchangeApi {
     );
 
     ProviderDataExchangeControllerCreateExportSnapshot201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -108,8 +116,7 @@ class ProviderDataExchangeApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderDataExchangeControllerCreateExportSnapshot201Response,
-              ),
+                  ProviderDataExchangeControllerCreateExportSnapshot201Response),
             ) as ProviderDataExchangeControllerCreateExportSnapshot201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -122,8 +129,7 @@ class ProviderDataExchangeApi {
     }
 
     return Response<
-      ProviderDataExchangeControllerCreateExportSnapshot201Response
-    >(
+        ProviderDataExchangeControllerCreateExportSnapshot201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -150,7 +156,7 @@ class ProviderDataExchangeApi {
   /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeControllerSubmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderDataExchangeControllerSubmit201Response>>
-  providerDataExchangeControllerGetSubmission({
+      providerDataExchangeControllerGetSubmission({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -160,17 +166,21 @@ class ProviderDataExchangeApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/exchange/submissions/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -194,8 +204,7 @@ class ProviderDataExchangeApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderDataExchangeControllerSubmit201Response,
-              ),
+                  ProviderDataExchangeControllerSubmit201Response),
             ) as ProviderDataExchangeControllerSubmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -235,10 +244,10 @@ class ProviderDataExchangeApi {
   /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeControllerRecordReceipt201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderDataExchangeControllerRecordReceipt201Response>>
-  providerDataExchangeControllerRecordReceipt({
+      providerDataExchangeControllerRecordReceipt({
     required String id,
     required ProviderDataExchangeRecordReceiptDto
-    providerDataExchangeRecordReceiptDto,
+        providerDataExchangeRecordReceiptDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -247,17 +256,21 @@ class ProviderDataExchangeApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/exchange/submissions/{id}/receipts'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -269,13 +282,14 @@ class ProviderDataExchangeApi {
 
     try {
       const _type = FullType(ProviderDataExchangeRecordReceiptDto);
-      _bodyData = _serializers.serialize(
-        providerDataExchangeRecordReceiptDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(providerDataExchangeRecordReceiptDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -300,8 +314,7 @@ class ProviderDataExchangeApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderDataExchangeControllerRecordReceipt201Response,
-              ),
+                  ProviderDataExchangeControllerRecordReceipt201Response),
             ) as ProviderDataExchangeControllerRecordReceipt201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -340,9 +353,9 @@ class ProviderDataExchangeApi {
   /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeControllerRegisterRecipient201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderDataExchangeControllerRegisterRecipient201Response>>
-  providerDataExchangeControllerRegisterRecipient({
+      providerDataExchangeControllerRegisterRecipient({
     required ProviderDataExchangeRegisterRecipientDto
-    providerDataExchangeRegisterRecipientDto,
+        providerDataExchangeRegisterRecipientDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -353,10 +366,16 @@ class ProviderDataExchangeApi {
     final _path = r'/api/v1/exchange/recipients';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -369,12 +388,14 @@ class ProviderDataExchangeApi {
     try {
       const _type = FullType(ProviderDataExchangeRegisterRecipientDto);
       _bodyData = _serializers.serialize(
-        providerDataExchangeRegisterRecipientDto,
-        specifiedType: _type,
-      );
+          providerDataExchangeRegisterRecipientDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -399,8 +420,7 @@ class ProviderDataExchangeApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderDataExchangeControllerRegisterRecipient201Response,
-              ),
+                  ProviderDataExchangeControllerRegisterRecipient201Response),
             ) as ProviderDataExchangeControllerRegisterRecipient201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -439,7 +459,7 @@ class ProviderDataExchangeApi {
   /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeControllerSubmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderDataExchangeControllerSubmit201Response>>
-  providerDataExchangeControllerSubmit({
+      providerDataExchangeControllerSubmit({
     required ProviderDataExchangeSubmitDto providerDataExchangeSubmitDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -451,10 +471,16 @@ class ProviderDataExchangeApi {
     final _path = r'/api/v1/exchange/submissions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -466,13 +492,14 @@ class ProviderDataExchangeApi {
 
     try {
       const _type = FullType(ProviderDataExchangeSubmitDto);
-      _bodyData = _serializers.serialize(
-        providerDataExchangeSubmitDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(providerDataExchangeSubmitDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -497,8 +524,7 @@ class ProviderDataExchangeApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderDataExchangeControllerSubmit201Response,
-              ),
+                  ProviderDataExchangeControllerSubmit201Response),
             ) as ProviderDataExchangeControllerSubmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -556,7 +582,11 @@ class ProviderDataExchangeApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -568,13 +598,14 @@ class ProviderDataExchangeApi {
 
     try {
       const _type = FullType(ProviderDataExchangeImportDto);
-      _bodyData = _serializers.serialize(
-        providerDataExchangeImportDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(providerDataExchangeImportDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -609,7 +640,7 @@ class ProviderDataExchangeApi {
   /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeListControllerExportSnapshots200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderDataExchangeListControllerExportSnapshots200Response>>
-  providerDataExchangeListControllerExportSnapshots({
+      providerDataExchangeListControllerExportSnapshots({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -622,10 +653,16 @@ class ProviderDataExchangeApi {
     final _path = r'/api/v1/exchange/export-snapshots';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -634,17 +671,11 @@ class ProviderDataExchangeApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -665,8 +696,7 @@ class ProviderDataExchangeApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderDataExchangeListControllerExportSnapshots200Response,
-              ),
+                  ProviderDataExchangeListControllerExportSnapshots200Response),
             ) as ProviderDataExchangeListControllerExportSnapshots200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -679,8 +709,7 @@ class ProviderDataExchangeApi {
     }
 
     return Response<
-      ProviderDataExchangeListControllerExportSnapshots200Response
-    >(
+        ProviderDataExchangeListControllerExportSnapshots200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -708,7 +737,7 @@ class ProviderDataExchangeApi {
   /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeListControllerRecipients200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderDataExchangeListControllerRecipients200Response>>
-  providerDataExchangeListControllerRecipients({
+      providerDataExchangeListControllerRecipients({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -721,10 +750,16 @@ class ProviderDataExchangeApi {
     final _path = r'/api/v1/exchange/recipients';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -733,17 +768,11 @@ class ProviderDataExchangeApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -764,8 +793,7 @@ class ProviderDataExchangeApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderDataExchangeListControllerRecipients200Response,
-              ),
+                  ProviderDataExchangeListControllerRecipients200Response),
             ) as ProviderDataExchangeListControllerRecipients200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -805,7 +833,7 @@ class ProviderDataExchangeApi {
   /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeListControllerSubmissions200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderDataExchangeListControllerSubmissions200Response>>
-  providerDataExchangeListControllerSubmissions({
+      providerDataExchangeListControllerSubmissions({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -818,10 +846,16 @@ class ProviderDataExchangeApi {
     final _path = r'/api/v1/exchange/submissions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -830,17 +864,11 @@ class ProviderDataExchangeApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -861,8 +889,7 @@ class ProviderDataExchangeApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderDataExchangeListControllerSubmissions200Response,
-              ),
+                  ProviderDataExchangeListControllerSubmissions200Response),
             ) as ProviderDataExchangeListControllerSubmissions200Response;
     } catch (error, stackTrace) {
       throw DioException(

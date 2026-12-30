@@ -11,6 +11,11 @@ export interface AttendanceStats {
     attendanceRate: number;
 }
 
+// The school-wide total answers null when no marked entries exist (INV-TENANCY-020).
+export interface SchoolAttendanceStats extends Omit<AttendanceStats, 'attendanceRate'> {
+    attendanceRate: number | null;
+}
+
 export interface TeacherAttendanceStats {
     totalSessions: number;
     pendingSessions: number;
@@ -50,7 +55,7 @@ export function useSchoolAttendanceStats(date?: string) {
         queryKey: ["attendance_stats", "school", date],
         queryFn: async () => {
             const params = date ? { date } : {};
-            const { data } = await backendApi.get<AttendanceStats>(`/attendance/stats/school`, { params });
+            const { data } = await backendApi.get<SchoolAttendanceStats>(`/attendance/stats/school`, { params });
             return data;
         },
         enabled: hasSchoolWideRole,

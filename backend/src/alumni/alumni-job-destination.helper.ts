@@ -5,7 +5,10 @@ import {
   type DestinationRefusal,
   type DestinationShape,
 } from '../common/graph-alumni-jobs-community-policy-helper';
-import { emitAlumniSignal, type AlumniJobsCommunityPorts } from './alumni-jobs-community.ports';
+import {
+  emitAlumniSignal,
+  type AlumniJobsCommunityPorts,
+} from './alumni-jobs-community.ports';
 
 /**
  * FR-003 destination validation: https only, no credentials, school host
@@ -57,7 +60,9 @@ export async function recordDestinationValidation(
     data: {
       tenant_id: scope.tenantId,
       organization_id: scope.organizationId,
-      normalized_url: verdict.ok ? verdict.value.normalized_url : rawUrl.slice(0, 2048),
+      normalized_url: verdict.ok
+        ? verdict.value.normalized_url
+        : rawUrl.slice(0, 2048),
       scheme: verdict.ok ? 'https' : rawUrl.split(':')[0].slice(0, 20),
       host: host.slice(0, 255),
       result: verdict.ok ? 'VALID' : 'DENIED',

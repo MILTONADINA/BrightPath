@@ -25,7 +25,11 @@ const PE = Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03]);
 const ELF = Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0x02]);
 const SVG = Buffer.from('<svg onload=alert(1)>');
 
-const file = (mimetype: string, buffer: Buffer, originalname = 'photo.png') => ({
+const file = (
+  mimetype: string,
+  buffer: Buffer,
+  originalname = 'photo.png',
+) => ({
   originalname,
   mimetype,
   buffer,
@@ -44,7 +48,9 @@ function bucketDouble(error: { message: string } | null = null) {
 describe('FR-004 upload admission by detected type', () => {
   let warn: jest.SpyInstance;
   beforeEach(() => {
-    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => warn.mockRestore());
 
@@ -87,21 +93,26 @@ describe('FR-004 upload admission by detected type', () => {
   it.each([
     [Buffer.alloc(0), 'empty'],
     [Buffer.from([0x00, 0x01, 0x02, 0x03]), 'unknown_type'],
-  ])('rejects %#: 415 and a payload-free file.rejected signal', (bytes, reason) => {
-    let err: DomainException | undefined;
-    try {
-      admitUpload(file('application/pdf', bytes, 'secret-learner.pdf'));
-    } catch (e) {
-      err = e as DomainException;
-    }
-    expect(err).toBeInstanceOf(DomainException);
-    expect(err?.getStatus()).toBe(415);
-    expect(err?.code).toBe(ErrorCode.SECURITY_CONTENT_TYPE_UNSUPPORTED);
-    expect(warn).toHaveBeenCalledTimes(1);
-    const logged = JSON.parse(warn.mock.calls[0][0] as string);
-    expect(logged).toEqual({ event: 'file.rejected', reason });
-    expect(JSON.stringify(err?.getResponse())).not.toContain('secret-learner');
-  });
+  ])(
+    'rejects %#: 415 and a payload-free file.rejected signal',
+    (bytes, reason) => {
+      let err: DomainException | undefined;
+      try {
+        admitUpload(file('application/pdf', bytes, 'secret-learner.pdf'));
+      } catch (e) {
+        err = e as DomainException;
+      }
+      expect(err).toBeInstanceOf(DomainException);
+      expect(err?.getStatus()).toBe(415);
+      expect(err?.code).toBe(ErrorCode.SECURITY_CONTENT_TYPE_UNSUPPORTED);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const logged = JSON.parse(warn.mock.calls[0][0] as string);
+      expect(logged).toEqual({ event: 'file.rejected', reason });
+      expect(JSON.stringify(err?.getResponse())).not.toContain(
+        'secret-learner',
+      );
+    },
+  );
 
   it.each([
     ['../../etc/passwd', 'passwd'],
@@ -123,14 +134,18 @@ describe('FR-004 upload admission by detected type', () => {
   });
 
   it('builds a quoted attachment disposition, never inline', () => {
-    expect(safeDisposition('x.pdf')).toBe(`attachment; filename="x.pdf"; filename*=UTF-8''x.pdf`);
+    expect(safeDisposition('x.pdf')).toBe(
+      `attachment; filename="x.pdf"; filename*=UTF-8''x.pdf`,
+    );
   });
 });
 
 describe('US-79.1 quarantined uploads are never published or served inline', () => {
   let warn: jest.SpyInstance;
   beforeEach(() => {
-    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => warn.mockRestore());
 
@@ -180,10 +195,12 @@ describe('US-79.1 quarantined uploads are never published or served inline', () 
       safe_name: 'photo.png',
       file_name: 'photo.png',
     });
-    expect(admissionColumns(admitUpload(file('image/png', PNG)))).toMatchObject({
-      lifecycle_state: null,
-      detected_mime: 'image/png',
-      file_type: 'image/png',
-    });
+    expect(admissionColumns(admitUpload(file('image/png', PNG)))).toMatchObject(
+      {
+        lifecycle_state: null,
+        detected_mime: 'image/png',
+        file_type: 'image/png',
+      },
+    );
   });
 });

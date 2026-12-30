@@ -27,7 +27,7 @@ import type {
   TranscriptScope,
 } from '@/lib/api/transcript-issuance';
 import { useIntentId, useRecordTranscriptLabels } from '@/hooks/useTranscriptIssuance';
-import { classifyTranscriptError } from './transcript-errors';
+import { classifyTranscriptSaveError } from './transcript-errors';
 import { TranscriptStateAlert } from './TranscriptQueueStates';
 
 interface Props {
@@ -159,7 +159,7 @@ export function TranscriptLabelDialog({ open, requestId, disabled, onClose, onRe
           >
             Add result
           </Button>
-          {mutation.isError && <TranscriptStateAlert error={classifyTranscriptError(mutation.error)} />}
+          {mutation.isError && <TranscriptStateAlert error={classifyTranscriptSaveError(mutation.error)} />}
         </Stack>
       </DialogContent>
       <DialogActions>

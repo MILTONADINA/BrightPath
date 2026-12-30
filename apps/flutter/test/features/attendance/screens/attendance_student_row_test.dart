@@ -2,7 +2,7 @@
 // capture) and feature 40 FR-018 (semantic status badge): only a status chip
 // marks, the clear button reverts to unmarked, and the current status is shown
 // as icon plus text, never by colour or text styling alone.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/ux/semantic_status_badge.dart';
 import 'package:brightpath/features/attendance/screens/attendance_student_row.dart';

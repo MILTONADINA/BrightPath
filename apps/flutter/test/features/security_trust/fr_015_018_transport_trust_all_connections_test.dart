@@ -6,7 +6,8 @@
 // provider connection, so this file drives the other shipped Dio instances
 // against a REAL loopback TLS server presenting a freshly generated
 // self-signed (normally invalid) certificate:
-// * lib/core/auth/http_native_logout_port.dart:125 (isolated revoke Dio);
+// * lib/core/auth/native_session_binding.dart (isolated revoke Dio,
+//   capabilityOnlyTransport, used by GeneratedNativeSessionPort);
 // * lib/core/services/file_upload_http.dart:14 (presigned Storage PUT Dio);
 // and proves the shared offline policy (lib/core/offline/offline_error.dart)
 // never treats a TLS rejection as "no network", so no read fallback can serve
@@ -19,8 +20,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:brightpath/core/api/api_client.dart';
-import 'package:brightpath/core/auth/http_native_logout_port.dart';
+import 'package:brightpath/core/auth/app_secure_storage.dart';
+import 'package:brightpath/core/auth/generated_native_session_port.dart';
 import 'package:brightpath/core/auth/native_logout_port.dart';
+import 'package:brightpath/core/auth/native_session_authority.dart';
+import 'package:brightpath/core/auth/native_session_binding.dart';
 import 'package:brightpath/core/offline/offline_error.dart';
 import 'package:brightpath/core/offline/pull/sync_api_error.dart';
 import 'package:brightpath/core/security/transport_trust.dart';
@@ -83,9 +87,12 @@ void main() {
     'normally invalid certificate: the outcome is INDETERMINATE (pending '
     'tombstone), never an acknowledged revocation, and nothing is sent',
     () async {
-      final port = HttpNativeLogoutPort(
-        baseUrl: _base(),
-        accessToken: () async => null,
+      // The real isolated capability transport over the real dart:io adapter.
+      final port = GeneratedNativeSessionPort(
+        authenticated: Dio(),
+        authority: NativeSessionAuthority(appSecureStorage),
+        isOnline: () => true,
+        capabilityTransport: () => capabilityOnlyTransport(baseUrl: _base()),
       );
       final binding = jsonEncode({
         'sessionId': '00000000-0000-4000-8000-000000000001',

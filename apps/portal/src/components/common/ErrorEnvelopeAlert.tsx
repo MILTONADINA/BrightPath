@@ -131,7 +131,7 @@ export function ErrorEnvelopeAlert({ error, actions, autoFocus = false }: ErrorE
           <Button
             color="inherit"
             size="small"
-            onClick={copyReference}
+            onClick={() => { void copyReference(); }}
             aria-describedby={referenceId}
             sx={{ minHeight: 44, minWidth: 44, textDecoration: 'underline' }}
           >

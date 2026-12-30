@@ -45,9 +45,9 @@ abstract class AssetJourneyAcceptanceDto
 
   AssetJourneyAcceptanceDto._();
 
-  factory AssetJourneyAcceptanceDto([
-    void updates(AssetJourneyAcceptanceDtoBuilder b),
-  ]) = _$AssetJourneyAcceptanceDto;
+  factory AssetJourneyAcceptanceDto(
+          [void updates(AssetJourneyAcceptanceDtoBuilder b)]) =
+      _$AssetJourneyAcceptanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyAcceptanceDtoBuilder b) => b;
@@ -62,7 +62,7 @@ class _$AssetJourneyAcceptanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyAcceptanceDto,
-    _$AssetJourneyAcceptanceDto,
+    _$AssetJourneyAcceptanceDto
   ];
 
   @override
@@ -91,9 +91,8 @@ class _$AssetJourneyAcceptanceDtoSerializer
     yield r'inspectionOutcome';
     yield serializers.serialize(
       object.inspectionOutcome,
-      specifiedType: const FullType(
-        AssetJourneyAcceptanceDtoInspectionOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(AssetJourneyAcceptanceDtoInspectionOutcomeEnum),
     );
     yield r'condition';
     yield serializers.serialize(
@@ -113,11 +112,9 @@ class _$AssetJourneyAcceptanceDtoSerializer
     AssetJourneyAcceptanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,9 +153,8 @@ class _$AssetJourneyAcceptanceDtoSerializer
         case r'inspectionOutcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetJourneyAcceptanceDtoInspectionOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(AssetJourneyAcceptanceDtoInspectionOutcomeEnum),
           ) as AssetJourneyAcceptanceDtoInspectionOutcomeEnum;
           result.inspectionOutcome = valueDes;
           break;
@@ -214,10 +210,11 @@ class AssetJourneyAcceptanceDtoInspectionOutcomeEnum extends EnumClass {
       _$assetJourneyAcceptanceDtoInspectionOutcomeEnum_FAILED;
 
   static Serializer<AssetJourneyAcceptanceDtoInspectionOutcomeEnum>
-  get serializer => _$assetJourneyAcceptanceDtoInspectionOutcomeEnumSerializer;
+      get serializer =>
+          _$assetJourneyAcceptanceDtoInspectionOutcomeEnumSerializer;
 
   const AssetJourneyAcceptanceDtoInspectionOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AssetJourneyAcceptanceDtoInspectionOutcomeEnum> get values =>
       _$assetJourneyAcceptanceDtoInspectionOutcomeEnumValues;

@@ -1,4 +1,14 @@
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
+import { requestGrantPrincipalId } from '../common/request-identity';
+
+/**
+ * The principal of a legacy /attendance write: the verified caller, or 403
+ * while impersonating. The capture grant (BP-ATTENDANCE-CAPTURE-001,
+ * attendance-capture-grant.helper) is read for this id, so an impersonator
+ * never borrows the impersonated teacher's grant (request-identity: refused,
+ * never resolved by reading either subject).
+ */
+export const capturePrincipal = requestGrantPrincipalId;
 
 /**
  * University instructors accepted by `university-fk-guards.ts` as a course

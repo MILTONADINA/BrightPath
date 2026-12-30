@@ -1,0 +1,859 @@
+{
+  "_comment": "INV-VERIFY-217 census of effectful portal save units (see src/tests/receipts/receipt-census-scan.ts). Every unit is covered by named G5.2 receipt suites, unreachable from main.tsx, a reviewed exception, or ratcheted residue.",
+  "units": {
+    "components/academic-publication-policy/PublicationPolicySection.tsx": {
+      "suites": [
+        "components/academic-publication-policy/PublicationPolicySection.test.tsx"
+      ]
+    },
+    "pages/identity/AdministratorInvitationPage.tsx": {
+      "suites": ["tests/receipts/admin-invitation.g52.test.tsx"]
+    },
+    "lib/api/identity/administrator-invitation-api.ts": {
+      "suites": ["tests/receipts/admin-invitation.g52.test.tsx"]
+    },
+    "components/admin/boarding/ApproveExeatDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "components/assessments/lms-quiz/lmsQuizApi.ts": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "components/auth-ceremonies/mfa/SignInMfaStep.tsx": {
+      "exception": "Authentication ceremony or session transport (ADR-005 BFF ceremonies: login, MFA, elevation, link, revoke); not a business-record save, so INV-VERIFY-191 does not apply. Its retry rules belong to the ceremony contract."
+    },
+    "components/boarding/custody/custody-request.ts": {
+      "suites": [
+        "tests/pages/boarding/g52-custody-observation-receipt.test.tsx"
+      ]
+    },
+    "components/boarding/custody/use-attempt-intent.ts": {
+      "suites": [
+        "tests/pages/boarding/g52-custody-observation-receipt.test.tsx"
+      ]
+    },
+    "components/communication-safety/hooks.ts": {
+      "suites": [
+        "tests/components/communication-safety/g52-block-user-receipt.test.tsx"
+      ]
+    },
+    "components/communication/hooks/useCommunicationDialog/useCommunicationDialog.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "components/corrections/correctionClient.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "components/courses/UploadMaterialDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "components/files/durable-upload/useDurableFileUpload.ts": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "components/ict-support/ict-intent.ts": {
+      "suites": [
+        "tests/pages/support/g52-ict-ticket-receipt.test.tsx"
+      ]
+    },
+    "components/lms-offline/PrintAction.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "components/lms/assignment-journey/DeliveryStatusPanel.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "components/lms/assignment-journey/PublishConfirmDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "components/lms/assignment-journey/ResultEntryDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "components/lms/assignment-journey/lateness/LatenessReviewDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "components/lms/discussion/ReplyComposer.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "components/lms/discussion/useDiscussionActionDialog.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "components/offline/useCustodyDraft.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "components/onboarding/steps/hooks/useInviteManagement.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "components/platform/ImpersonateUserDialog.tsx": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "components/platform/SupportElevationBanner.helpers.ts": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "components/ux/useEffectConfirmation.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "components/web-session/LinkCompletionForm.tsx": {
+      "exception": "Authentication ceremony or session transport (ADR-005 BFF ceremonies: login, MFA, elevation, link, revoke); not a business-record save, so INV-VERIFY-191 does not apply. Its retry rules belong to the ceremony contract."
+    },
+    "components/web-session/MfaCeremonyPanel.tsx": {
+      "exception": "Authentication ceremony or session transport (ADR-005 BFF ceremonies: login, MFA, elevation, link, revoke); not a business-record save, so INV-VERIFY-191 does not apply. Its retry rules belong to the ceremony contract."
+    },
+    "features/country-profiles/country-profiles-api.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "features/country-profiles/hooks.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "hooks/queries/useLmsAssignmentJourney.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "hooks/queries/useLmsForumModel.ts": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "hooks/useAcademicData/academic-years.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "hooks/useAcademicDecisions.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "hooks/useAlumniEventOperations.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "hooks/useAlumniEventSetup.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "hooks/useAttendanceConflicts.ts": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "hooks/useBoarding/allocations-exeats.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "hooks/useProviderMfaCeremony.ts": {
+      "exception": "Authentication ceremony or session transport (ADR-005 BFF ceremonies: login, MFA, elevation, link, revoke); not a business-record save, so INV-VERIFY-191 does not apply. Its retry rules belong to the ceremony contract."
+    },
+    "hooks/useSupportCues.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "hooks/useTimetableDraft/api.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "hooks/useTimetableDraft/intents.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "hooks/useTimetablePublication/intent.ts": {
+      "residue": "Reviewed 2026-12-18 by reading only, not proven: errors.ts classifies no answer, a 408, a 5xx and in-progress as ambiguous and keeps both identities with the payload frozen (the 408 case was fixed 2026-12-18 and is proved by tests/lib/save-outcome/g52-408-classifiers.test.ts); no screen-level receipt suite drives it yet."
+    },
+    "hooks/useTranscriptIssuance.ts": {
+      "suites": [
+        "tests/pages/tertiary/g52-transcript-delivery-receipt.test.tsx"
+      ]
+    },
+    "hooks/useTransport/vehicles-trips-fuel.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "hooks/useTvet/attachments.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "hooks/useTvet/competencyUnitVersions.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "hooks/useTvet/placementDetail.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/academic-publication/grade-drafts.ts": {
+      "suites": [
+        "tests/pages/grades/g52-commit-receipt.test.tsx",
+        "tests/pages/grades/g52-grade-receipt.test.tsx"
+      ]
+    },
+    "lib/api/academic-publication/grade-publication.ts": {
+      "suites": [
+        "tests/pages/grades/g52-grade-correction-receipt.test.tsx"
+      ]
+    },
+    "lib/api/academic-publication/grade-reviews.ts": {
+      "suites": [
+        "tests/pages/grades/g52-review-receipt.test.tsx"
+      ]
+    },
+    "lib/api/academic-publication/policy.ts": {
+      "suites": [
+        "components/academic-publication-policy/PublicationPolicySection.test.tsx"
+      ]
+    },
+    "lib/api/academic-versions.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/alumni-community.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/alumni-consents.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/alumni-contributions.ts": {
+      "suites": [
+        "tests/pages/alumni/contributions/g52-contribution-offer-receipt.test.tsx"
+      ]
+    },
+    "lib/api/alumni-directory.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/alumni-event-ops.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/alumni-event-setup.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/alumni-jobs.ts": {
+      "suites": [
+        "tests/pages/alumni/g52-job-report-receipt.test.tsx"
+      ]
+    },
+    "lib/api/alumni-mentorship.ts": {
+      "suites": [
+        "tests/pages/alumni/g52-mentorship-concern-receipt.test.tsx"
+      ]
+    },
+    "lib/api/alumni-onboarding.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/alumni-outcomes.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/alumni-success-stories.ts": {
+      "suites": [
+        "tests/pages/alumni/g52-success-story-receipt.test.tsx"
+      ]
+    },
+    "lib/api/asset-journeys.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/assetStockModel.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/assignments/assignment-file-reserve.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/assignments/core.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/attendance-configured.ts": {
+      "suites": [
+        "tests/pages/attendance/g52-commit-receipt.test.tsx"
+      ]
+    },
+    "lib/api/auditEvidence.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/auth/web-session-helpers.ts": {
+      "exception": "Authentication ceremony or session transport (ADR-005 BFF ceremonies: login, MFA, elevation, link, revoke); not a business-record save, so INV-VERIFY-191 does not apply. Its retry rules belong to the ceremony contract."
+    },
+    "lib/api/auth/web-session.ts": {
+      "exception": "Authentication ceremony or session transport (ADR-005 BFF ceremonies: login, MFA, elevation, link, revoke); not a business-record save, so INV-VERIFY-191 does not apply. Its retry rules belong to the ceremony contract."
+    },
+    "lib/api/backup.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/boarding/exeats.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/boarding/intent.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/comm-safety.ts": {
+      "suites": [
+        "tests/components/communication-safety/g52-block-user-receipt.test.tsx"
+      ]
+    },
+    "lib/api/counseling-cases.ts": {
+      "suites": [
+        "tests/pages/counseling/g52-case-note-receipt.test.tsx"
+      ]
+    },
+    "lib/api/financial/finance-adjustments/intent.ts": {
+      "suites": [
+        "tests/pages/finance/g52-corrections-receipt.test.tsx",
+        "tests/pages/finance/g52-settlement-receipt.test.tsx"
+      ]
+    },
+    "lib/api/financial/ledger-refund-wire.ts": {
+      "suites": [
+        "tests/components/fees/g52-manual-payment-receipt.test.tsx",
+        "tests/components/fees/g52-record-payment-receipt.test.tsx"
+      ]
+    },
+    "lib/api/hr-employments.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/identity/identity-api.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/integrations/webhook-subscriptions.ts": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "lib/api/invitation-revoke.ts": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "lib/api/learner-batches.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/learner-membership/progression.ts": {
+      "residue": "Reviewed 2026-12-18 by reading only, not proven: classifyProgressionError maps no answer, a 408 and any 5xx after a mutation to unknown_outcome (the 408 case was fixed 2026-12-18 and is proved by tests/lib/save-outcome/g52-408-classifiers.test.ts); no screen-level receipt suite drives it yet."
+    },
+    "lib/api/learner-membership/transfers.ts": {
+      "residue": "Reviewed 2026-12-18 by reading only, not proven: toTransferFailure marks no answer, a 408 and any 5xx ambiguous (retry-safe) and only a coded 4xx definitive (the 408 case was fixed 2026-12-18 and is proved by tests/lib/save-outcome/g52-408-classifiers.test.ts); no screen-level receipt suite drives it yet."
+    },
+    "lib/api/learner-onboard.ts": {
+      "suites": [
+        "tests/pages/students/g52-learner-onboard-receipt.test.tsx"
+      ]
+    },
+    "lib/api/library/library-request.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/lms/topics.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/locale-policy.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/matron.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/offline.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/owner/management.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/recruitment.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/saas-lifecycle/client.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/staff/crud.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/stores.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/tertiary-attendance-casework-api.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/tertiary-attendance-decisions-api.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/tertiary-exams-core/hooks.ts": {
+      "suites": [
+        "tests/pages/tertiary/g52-exam-mode-receipt.test.tsx"
+      ]
+    },
+    "lib/api/tertiary-exams-core/http.ts": {
+      "suites": [
+        "tests/pages/tertiary/g52-exam-mode-receipt.test.tsx"
+      ]
+    },
+    "lib/api/tertiary-exams-results/request.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/tertiary-exams-schedule/http.ts": {
+      "residue": "Reviewed 2026-12-18: toScheduleApiError keeps no intent itself (OPEN: its 5xx / no-answer copy does not say the outcome is unknown); no receipt suite drives it yet."
+    },
+    "lib/api/transcript-gpa-config.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/transport/vehicles.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/tvet/attachments.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/university/research-examination.ts": {
+      "residue": "Reviewed 2026-12-18: examination-errors.ts maps no answer, a 408 and any 5xx to indeterminate (proved by pages/university/research-examination/examination-errors.g52.test.ts) and useExaminationSubmit locks the form to the same intent; no screen-level receipt suite drives it yet."
+    },
+    "lib/api/university/research-supervision.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/api/work-leave/leave.ts": {
+      "suites": [
+        "tests/pages/hr/g52-leave-decision-receipt.test.tsx"
+      ]
+    },
+    "lib/api/work-leave/timesheets.ts": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "lib/clinical/clinical-intent.ts": {
+      "suites": [
+        "tests/pages/clinical/g52-encounter-receipt.test.tsx"
+      ]
+    },
+    "lib/cohort-exports/api.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "lib/domain-persistence/intent-id.ts": {
+      "exception": "The shared intent mint helper: it creates and compares ids but sends no request and owns no screen state; each caller is its own census unit."
+    },
+    "lib/payments/PaymentProvider/airtel-money-provider.ts": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "lib/payments/PaymentProvider/mpesa-provider.ts": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "lib/payments/PaymentProvider/mtn-momo-provider.ts": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "lib/payments/gateways/airtel-gateway.ts": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "lib/payments/gateways/mpesa-gateway.ts": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "lib/payments/gateways/mtn-gateway.ts": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "lib/web-session/bff-ceremonies-client.ts": {
+      "exception": "Authentication ceremony or session transport (ADR-005 BFF ceremonies: login, MFA, elevation, link, revoke); not a business-record save, so INV-VERIFY-191 does not apply. Its retry rules belong to the ceremony contract."
+    },
+    "lib/web-session/bff-session-client.ts": {
+      "exception": "Authentication ceremony or session transport (ADR-005 BFF ceremonies: login, MFA, elevation, link, revoke); not a business-record save, so INV-VERIFY-191 does not apply. Its retry rules belong to the ceremony contract."
+    },
+    "lib/web-session/bff-session-http.ts": {
+      "exception": "Authentication ceremony or session transport (ADR-005 BFF ceremonies: login, MFA, elevation, link, revoke); not a business-record save, so INV-VERIFY-191 does not apply. Its retry rules belong to the ceremony contract."
+    },
+    "lib/web-session/bff-sessions-client.ts": {
+      "exception": "Authentication ceremony or session transport (ADR-005 BFF ceremonies: login, MFA, elevation, link, revoke); not a business-record save, so INV-VERIFY-191 does not apply. Its retry rules belong to the ceremony contract."
+    },
+    "lib/web-session/invitation-setup-client.ts": {
+      "exception": "Authentication ceremony or session transport (ADR-005 BFF ceremonies: login, MFA, elevation, link, revoke); not a business-record save, so INV-VERIFY-191 does not apply. Its retry rules belong to the ceremony contract."
+    },
+    "pages/academic/AssessmentDefinitionChangeDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/academic/AssessmentDefinitionForm.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/academic/AssessmentPolicyManager.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/academic/EnrolmentPolicyPanel.tsx": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "pages/activities/ActivityPanelStates.helpers.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/activities/activitiesApi.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/admin/provider-callbacks/ReconcileReceiptForm.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/admin/provider-callbacks/provider-callbacks-api.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/admin/role-grants/RoleGrantsPage.tsx": {
+      "suites": [
+        "tests/pages/admin/role-grants/g52-role-grant-receipt.test.tsx"
+      ]
+    },
+    "pages/admissions/components/useAdmissionsIntent.ts": {
+      "suites": [
+        "tests/pages/admissions/g52-admissions-receipt.test.tsx"
+      ]
+    },
+    "pages/alumni/community/community-ui.helpers.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/alumni/contributions/OfferContributionDialog.tsx": {
+      "suites": [
+        "tests/pages/alumni/contributions/g52-contribution-offer-receipt.test.tsx"
+      ]
+    },
+    "pages/alumni/events/editor/EventLocationPicker.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/alumni/events/editor/RegistrationPolicyForm.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/alumni/events/editor/useAlumniEventEditorActions.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/alumni/jobs/DraftPostingForm.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent per payload and classifies a failed save with classifyAlumniJobsSaveError (INV-VERIFY-191 fix in jobs-errors.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/alumni/jobs/HandoffNoticeDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent per payload and classifies a failed save with classifyAlumniJobsSaveError (INV-VERIFY-191 fix in jobs-errors.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/alumni/jobs/ModerationDecisionForm.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent per payload and classifies a failed save with classifyAlumniJobsSaveError (INV-VERIFY-191 fix in jobs-errors.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/alumni/jobs/ReportJobForm.tsx": {
+      "suites": [
+        "tests/pages/alumni/g52-job-report-receipt.test.tsx"
+      ]
+    },
+    "pages/asset-journeys/aftercare/AftercareStates.helpers.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/attendance/configured/useConfiguredMarking.ts": {
+      "suites": [
+        "tests/pages/attendance/g52-commit-receipt.test.tsx"
+      ]
+    },
+    "pages/billing/saas-standing/CancelSubscriptionFlow.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/clinical/emergency/clinicalActionShared.ts": {
+      "suites": [
+        "tests/pages/clinical/g52-emergency-action-receipt.test.tsx"
+      ]
+    },
+    "pages/communication/dispatch/DispatchComposer.tsx": {
+      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    },
+    "pages/communication/preferences/CommunicationPreferencesPage.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent until a 2xx and shows a failed save with preferenceSaveErrorMessage (INV-VERIFY-191 fix; fr-012-preferences.test.tsx proves the lost-answer case) but no G5.2 receipt suite drives 5xx yet."
+    },
+    "pages/communication/versions/AnnouncementComposeForm.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports a failed save with versionsError(err, true) (INV-VERIFY-191 fix in versionsApi.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/communication/versions/AnnouncementHistoryDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports a failed save with versionsError(err, true) (INV-VERIFY-191 fix in versionsApi.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/communication/versions/MessageHistoryDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports a failed save with versionsError(err, true) (INV-VERIFY-191 fix in versionsApi.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/communication/versions/MessageRetractDialog.tsx": {
+      "suites": [
+        "tests/pages/communication/g52-message-retract-receipt.test.tsx"
+      ]
+    },
+    "pages/communication/versions/versionsApi.ts": {
+      "suites": [
+        "tests/pages/communication/g52-message-retract-receipt.test.tsx"
+      ]
+    },
+    "pages/conduct/FinalizeHearingPanel.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/conduct/ProtectiveMeasureReviewDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/conduct/RecordReceiptDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/counseling/ReferralForm.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through counselingSaveText (INV-VERIFY-191 fix in counseling-case-errors.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/counseling/workspace/DisclosureDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through counselingSaveText (INV-VERIFY-191 fix in counseling-case-errors.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/counseling/workspace/DisclosuresTab.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through counselingSaveText (INV-VERIFY-191 fix in counseling-case-errors.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/counseling/workspace/NotesTab.tsx": {
+      "suites": [
+        "tests/pages/counseling/g52-case-note-receipt.test.tsx"
+      ]
+    },
+    "pages/counseling/workspace/SafeguardingTab.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through counselingSaveText (INV-VERIFY-191 fix in counseling-case-errors.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/counseling/workspace/SafetyActionForm.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through counselingSaveText (INV-VERIFY-191 fix in counseling-case-errors.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/counseling/workspace/SupportPlanTab.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through counselingSaveText (INV-VERIFY-191 fix in counseling-case-errors.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/counseling/workspace/SupportShareSection.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through counselingSaveText (INV-VERIFY-191 fix in counseling-case-errors.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/employment/ReportConcernPage.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/employment/components/exit/resumeKeys.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/employment/employmentApi.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/enrolment-exit/WithdrawLearnerPanel.tsx": {
+      "suites": [
+        "tests/pages/enrolment-exit/g52-withdraw-learner-receipt.test.tsx"
+      ]
+    },
+    "pages/exchange/CorrectionDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/exchange/ExportWizard.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/finance/adjustments/CorrectionApprovalsPage.tsx": {
+      "residue": "Reviewed 2026-12-18 by reading only, not proven: finance-adjustments errors.ts maps an effectful 5xx or no answer to indeterminate and the IntentLedger keeps the decision intent; no receipt suite drives it yet."
+    },
+    "pages/finance/adjustments/CorrectionsPage.tsx": {
+      "suites": [
+        "tests/pages/finance/g52-corrections-receipt.test.tsx"
+      ]
+    },
+    "pages/finance/adjustments/RecordSettlementPage.tsx": {
+      "suites": [
+        "tests/pages/finance/g52-settlement-receipt.test.tsx"
+      ]
+    },
+    "pages/finance/collection/use-collection-action.ts": {
+      "suites": [
+        "pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx",
+        "pages/finance/collection/FeeDraftEditor.g52-commit-receipt.test.tsx",
+        "pages/finance/collection/FeeItemEditor.g52-commit-receipt.test.tsx",
+        "pages/finance/collection/FeePublishDialog.g52-commit-receipt.test.tsx",
+        "pages/finance/collection/ObligationIssuePage.g52-commit-receipt.test.tsx",
+        "pages/finance/collection/ReversalQueue.g52-commit-receipt.test.tsx",
+        "pages/finance/collection/ReversalRequestForm.g52-commit-receipt.test.tsx"
+      ]
+    },
+    "pages/finance/collection/use-collection-intent.ts": {
+      "suites": [
+        "pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx",
+        "pages/finance/collection/FeeDraftEditor.g52-commit-receipt.test.tsx",
+        "pages/finance/collection/FeeItemEditor.g52-commit-receipt.test.tsx",
+        "pages/finance/collection/FeePublishDialog.g52-commit-receipt.test.tsx",
+        "pages/finance/collection/ObligationIssuePage.g52-commit-receipt.test.tsx",
+        "pages/finance/collection/ReversalQueue.g52-commit-receipt.test.tsx",
+        "pages/finance/collection/ReversalRequestForm.g52-commit-receipt.test.tsx"
+      ]
+    },
+    "pages/grades/gpa/GpaRuleEditor.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/grades/scale/GradingScaleEditor.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/hr/work-leave/leave/useLeaveAction.ts": {
+      "suites": [
+        "tests/pages/hr/g52-leave-decision-receipt.test.tsx"
+      ]
+    },
+    "pages/learner-membership/progression-intent.ts": {
+      "residue": "Reviewed 2026-12-18 by reading only, not proven: classifyProgressionError maps no answer, a 408 and any 5xx after a mutation to unknown_outcome and the IntentKeeper keeps the intent (the 408 case was fixed 2026-12-18 and is proved by tests/lib/save-outcome/g52-408-classifiers.test.ts); no screen-level receipt suite drives it yet."
+    },
+    "pages/learner-membership/progression/useProgressionRequest.ts": {
+      "residue": "Reviewed 2026-12-18 by reading only, not proven: classifyProgressionError maps no answer, a 408 and any 5xx after a mutation to unknown_outcome and the IntentKeeper keeps the intent (the 408 case was fixed 2026-12-18 and is proved by tests/lib/save-outcome/g52-408-classifiers.test.ts); no screen-level receipt suite drives it yet."
+    },
+    "pages/lms/ParticipationContestDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/lms/video-recording/RecordingControls.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/lms/video-recording/videoRecordingApi.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/lms/video/lessonVideoApi.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/organization/institutions/institutionsApi.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/organization/network/MerchantBindingForms.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/organization/network/MerchantBindingsPage.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/organization/network/StaffAssignmentsPage.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/organization/network/networkAuthorityApi.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/platform/job-schedules/JobSchedulesPage.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/platform/job-schedules/jobSchedulesApi.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/platform/platform-grants/PlatformGrantsPage.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/platform/release-activation/ReleaseTransitionDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/platform/saas-lifecycle/ReactivationDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/platform/security-posture/KeyRotationPanel.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/platform/security-posture/security-posture-api.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/platform/tenant-lifecycle/TenantLifecyclePanel.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/principal/ExitChecklist.tsx": {
+      "suites": [
+        "tests/pages/principal/g52-exit-schedule-receipt.test.tsx"
+      ]
+    },
+    "pages/principal/GrantIssueDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent through isUnconfirmedChange (INV-VERIFY-191 fix in accessCapabilities.ts), the same helper the narrow/revoke suite proves, but no receipt suite drives this dialog yet."
+    },
+    "pages/principal/GrantNarrowRevokeDialog.tsx": {
+      "suites": [
+        "tests/pages/principal/g52-grant-change-receipt.test.tsx"
+      ]
+    },
+    "pages/principal/RoleCompositionScope.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/staff/payroll/components/PayrollCorrectionsPanel.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent through keepsIntent and shows a failed save through PayrollErrorState save (INV-VERIFY-191 fix in PayrollStates.tsx), but no receipt suite drives this screen yet."
+    },
+    "pages/staff/payroll/payrollApi.ts": {
+      "suites": [
+        "tests/pages/staff/payroll/g52-payroll-calculate-receipt.test.tsx"
+      ]
+    },
+    "pages/staff/payroll/payrollHooks.ts": {
+      "suites": [
+        "tests/pages/staff/payroll/g52-payroll-calculate-receipt.test.tsx"
+      ]
+    },
+    "pages/staff/payroll/payrollReconcileApi.ts": {
+      "residue": "Reviewed 2026-12-18: keeps its intent through keepsIntent and shows a failed save through PayrollErrorState save (INV-VERIFY-191 fix in PayrollStates.tsx), but no receipt suite drives this screen yet."
+    },
+    "pages/staff/recruitment/components/useRecruitmentIntent.ts": {
+      "residue": "Reviewed 2026-12-18 by reading only, not proven: isDefiniteRefusal keeps the intent for no answer, 408, 429 and any 5xx and replaces it only after a definite 4xx; no receipt suite drives it yet."
+    },
+    "pages/students/learner-onboard/useLearnerOnboard.ts": {
+      "suites": [
+        "tests/pages/students/g52-learner-onboard-receipt.test.tsx"
+      ]
+    },
+    "pages/students/roster-batch/roster-batch-session.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/students/roster-batch/useRosterBatchFlow.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/support/transport/Dashboard.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/tenancy-lifecycle/SchoolMoveDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/tenancy-lifecycle/StaffTransferForm.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/tenancy-lifecycle/TenantRestrictionDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/tenancy-lifecycle/organization/SchoolArchiveDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/tenancy-lifecycle/organization/SchoolCreateDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/tenancy-lifecycle/organization/SchoolRenameDialog.tsx": {
+      "suites": [
+        "tests/pages/tenancy/g52-school-rename-receipt.test.tsx"
+      ]
+    },
+    "pages/tenancy-lifecycle/organization/organization-screen-shared.ts": {
+      "suites": [
+        "tests/pages/tenancy/g52-school-rename-receipt.test.tsx"
+      ]
+    },
+    "pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/tenancy-lifecycle/platform/EntitlementSuspensionDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/tenancy-lifecycle/platform/OfferApprovalDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/tenancy-lifecycle/platform/OfferCreateDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/tenancy-lifecycle/platform/TenantCancellationDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/tenancy-lifecycle/platform/TrialStartDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports it through saveFailureMessage (INV-VERIFY-191 fix in lifecycle-screen-shared.ts), but no receipt suite drives this screen yet."
+    },
+    "pages/tertiary/admissions/DecisionForm.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/tertiary/admissions/admissions-api.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/tertiary/exams-schedule/shared/useIntentMutation.ts": {
+      "residue": "Reviewed 2026-12-18: keeps its intent until a 2xx (OPEN: toScheduleApiError copy says \"The request failed.\" / \"could not be reached\" instead of an unknown outcome after a 5xx or no answer); no receipt suite drives it yet."
+    },
+    "pages/tertiary/progression/progression-write-api.ts": {
+      "suites": [
+        "tests/pages/tertiary/g52-standing-decision-receipt.test.tsx"
+      ]
+    },
+    "pages/tertiary/progression/useDecisionWrite.ts": {
+      "suites": [
+        "tests/pages/tertiary/g52-standing-decision-receipt.test.tsx"
+      ]
+    },
+    "pages/tertiary/staff/staff-intent.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/tertiary/transcripts/DisclosureSelectionDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent until a 2xx and shows a failed save with classifyTranscriptSaveError (INV-VERIFY-191 fix in transcript-errors.ts), but no receipt suite drives this dialog yet."
+    },
+    "pages/tertiary/transcripts/IssueTranscriptDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent until a 2xx and shows a failed save with classifyTranscriptSaveError (INV-VERIFY-191 fix in transcript-errors.ts), but no receipt suite drives this dialog yet."
+    },
+    "pages/tertiary/transcripts/TranscriptDeliveryDialog.tsx": {
+      "suites": [
+        "tests/pages/tertiary/g52-transcript-delivery-receipt.test.tsx"
+      ]
+    },
+    "pages/tertiary/transcripts/TranscriptLabelDialog.tsx": {
+      "residue": "Reviewed 2026-12-18: keeps its intent until a 2xx and shows a failed save with classifyTranscriptSaveError (INV-VERIFY-191 fix in transcript-errors.ts), but no receipt suite drives this dialog yet."
+    },
+    "pages/transport/custody/AssignLearnerDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/transport/custody/RouteVersionsDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/transport/custody/TransportIncidentsPanel.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/transport/custody/VehicleSafetyRecordsDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/tvet/competency-attempts/competency-contract.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/university/professional-registration/professionalRegistrationApi.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/university/research-supervision/AssignSupervisorDialog.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/university/research-supervision/PanelReviewForm.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/university/research-supervision/ProgressCheckInForm.tsx": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/university/structure-versions/structureVersionsApi.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    },
+    "pages/useConfiguredAttendanceSession.ts": {
+      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+    }
+  }
+}

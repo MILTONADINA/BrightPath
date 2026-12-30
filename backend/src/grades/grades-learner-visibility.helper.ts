@@ -12,14 +12,33 @@ export function isLearnerOnly(roles: readonly string[] | undefined): boolean {
 }
 
 /**
- * Legacy grade-level publish stamps verified_at, while the newer workflow
- * releases the assessment without stamping each grade. Requiring either path
- * hides drafts without making one valid release path disappear.
+ * F-1 containment: a predicate that matches no legacy grade row. Learner and
+ * guardian visibility never keys on `verified_at` (approval evidence only) or
+ * on the legacy assessment `released` status: a learner sees a grade only
+ * through the academic-publication published read model, whose only
+ * FIRST_SCHOOL_PORTAL_V1 audience is AUTHORIZED_STAFF (FR-014, O-01-2).
+ */
+export const LEARNER_GRADE_CHANNEL_CLOSED: Prisma.gradesWhereInput = {
+  id: { in: [] },
+};
+
+/**
+ * Staff reads keep the soft-delete filter only. A learner-only read (already
+ * refused at the route by LearnerGradeChannelClosedGuard) matches nothing, so a
+ * service reached another way still answers no legacy grade to a learner.
  */
 export function learnerGradeVisibilityWhere(
   learnerOnly: boolean,
 ): Prisma.gradesWhereInput {
   if (!learnerOnly) return { assessments: { deleted_at: null } };
+  return { assessments: { deleted_at: null }, ...LEARNER_GRADE_CHANNEL_CLOSED };
+}
+
+/**
+ * Staff report-card selection (unchanged): a staff-rendered report card shows
+ * grades the legacy workflow verified or released. Never a learner predicate.
+ */
+export function staffReportedGradeWhere(): Prisma.gradesWhereInput {
   return {
     assessments: { deleted_at: null },
     OR: [

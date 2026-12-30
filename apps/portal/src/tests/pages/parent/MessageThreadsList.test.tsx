@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -29,7 +29,16 @@ vi.mock('@/components/ui/badge', () => ({
   Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
 }));
 
-import { MessageThreadsList, ViewThreadDialog } from '@/pages/parent/MessageThreadsList';
+import { MessageThreadsList, ViewThreadDialog, type MessageThread } from '@/pages/parent/MessageThreadsList';
+
+const sent: MessageThread = {
+  id: 'm1', subject: 'Fees query', body: 'When is the deadline?', created_at: '2026-03-01T09:00:00Z',
+  sender_id: 'id1', recipient_id: 't1', sender_name: 'Parent', recipient_name: 'Mr Teacher', status: 'sent',
+};
+const received: MessageThread = {
+  id: 'm2', subject: 'Sports day', body: 'Bring kit on Friday.', created_at: '2026-03-02T09:00:00Z',
+  sender_id: 'h1', recipient_id: 'id1', sender_name: 'Ms Head', recipient_name: 'Parent', status: 'read',
+};
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -37,13 +46,36 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MessageThreadsList', () => {
-  it('renders MessageThreadsList without crashing', () => {
-    const { container } = wrap(<MessageThreadsList threads={undefined as any} profileId="id1" onSelectThread={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows the no-messages state when there are no threads', () => {
+    wrap(<MessageThreadsList threads={[]} profileId="id1" onSelectThread={vi.fn()} />);
+    expect(screen.getByText('No messages yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('renders ViewThreadDialog without crashing', () => {
-    const { container } = wrap(<ViewThreadDialog open={false} onOpenChange={undefined as any} thread={undefined as any} profileId="id1" />);
-    expect(container).toBeTruthy();
+  it('labels sent threads To: and received threads From:, and selects a thread by click or Enter', () => {
+    const onSelectThread = vi.fn();
+    wrap(<MessageThreadsList threads={[sent, received]} profileId="id1" onSelectThread={onSelectThread} />);
+    const [sentCard, receivedCard] = screen.getAllByRole('button');
+    expect(within(sentCard).getByText('Fees query')).toBeInTheDocument();
+    expect(within(sentCard).getByText(/To: Mr Teacher/)).toBeInTheDocument();
+    expect(within(receivedCard).getByText(/From: Ms Head/)).toBeInTheDocument();
+    fireEvent.click(sentCard);
+    fireEvent.keyDown(receivedCard, { key: 'Enter' });
+    expect(onSelectThread.mock.calls).toEqual([[sent], [received]]);
+  });
+
+  it('shows the open thread subject, sender and body in ViewThreadDialog and closes on Close', () => {
+    const onOpenChange = vi.fn();
+    wrap(<ViewThreadDialog open onOpenChange={onOpenChange} thread={received} profileId="id1" />);
+    expect(screen.getByText('Sports day')).toBeInTheDocument();
+    expect(screen.getByText(/From: Ms Head/)).toBeInTheDocument();
+    expect(screen.getByText('Bring kit on Friday.')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Close'));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('renders no thread content while ViewThreadDialog is closed', () => {
+    wrap(<ViewThreadDialog open={false} onOpenChange={vi.fn()} thread={received} profileId="id1" />);
+    expect(screen.queryByText('Bring kit on Friday.')).toBeNull();
   });
 });

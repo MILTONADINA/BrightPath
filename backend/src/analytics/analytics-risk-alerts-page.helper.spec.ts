@@ -120,11 +120,7 @@ describe('listScopedRiskAlertWindow', () => {
     prisma.risk_alerts.findFirst.mockResolvedValue({ id: ANCHOR_ID });
     prisma.risk_alerts.findMany.mockResolvedValue([]);
     const after = encodeCreatedAtCursor({ id: ANCHOR_ID, created_at: null });
-    await run(
-      schoolScope(['school-a']),
-      { after },
-      { status: 'new' },
-    );
+    await run(schoolScope(['school-a']), { after }, { status: 'new' });
     const anchorWhere = prisma.risk_alerts.findFirst.mock.calls[0][0].where;
     expect(anchorWhere).toEqual({
       tenant_id: 't1',

@@ -73,4 +73,29 @@ describe('UsersAccessibilityPreferencesService', () => {
     expect(call.update.font_size).toBeUndefined();
     expect(call.update.reduce_motion).toBe(true);
   });
+
+  it('update creates an absent flag as false, never null (defaulting the controller delegates here)', async () => {
+    prisma.user_accessibility_preferences.upsert.mockImplementation(
+      ({ create }: { create: Record<string, unknown> }) =>
+        Promise.resolve(create),
+    );
+    const res = await service.update('u-1', {});
+    const call = prisma.user_accessibility_preferences.upsert.mock.calls[0][0];
+    expect(call.create).toEqual({
+      user_id: 'u-1',
+      high_contrast: false,
+      reduce_motion: false,
+      screen_reader_optimized: false,
+      font_size: 'medium',
+    });
+    expect(call.update).not.toHaveProperty('high_contrast');
+    expect(res.high_contrast).toBe(false);
+  });
+
+  it('update refuses an empty user id before any write', async () => {
+    await expect(service.update('', {})).rejects.toThrow(
+      'User context required',
+    );
+    expect(prisma.user_accessibility_preferences.upsert).not.toHaveBeenCalled();
+  });
 });

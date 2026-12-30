@@ -48,7 +48,8 @@ export class AssetMaintenanceCompletionDto {
   @ApiProperty({ type: String, nullable: true }) findings!: string | null;
   @ApiProperty({ type: AssetMaintenanceFindingsDetailDto, nullable: true })
   findings_detail!: AssetMaintenanceFindingsDetailDto | null;
-  @ApiProperty({ type: AssetMaintenanceCostDto }) cost!: AssetMaintenanceCostDto;
+  @ApiProperty({ type: AssetMaintenanceCostDto })
+  cost!: AssetMaintenanceCostDto;
   @ApiProperty() finance_ref!: string;
   @ApiProperty() inspection_ref!: string;
   @ApiProperty() next_due_rule!: string;
@@ -72,7 +73,8 @@ export class AssetMaintenanceWorkOrderDto {
   completed_at!: string | null;
   @ApiProperty({
     type: [AssetMaintenanceCompletionDto],
-    description: 'Completion chain, oldest first; corrections supersede, never overwrite',
+    description:
+      'Completion chain, oldest first; corrections supersede, never overwrite',
   })
   completions!: AssetMaintenanceCompletionDto[];
 }
@@ -83,7 +85,8 @@ export class AssetMaintenancePageDto {
   items!: AssetMaintenanceWorkOrderDto[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
   @ApiProperty({
-    description: 'False when a completion chain on this page was cut at its bound',
+    description:
+      'False when a completion chain on this page was cut at its bound',
   })
   chains_complete!: boolean;
 }

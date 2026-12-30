@@ -31,10 +31,6 @@ describe('OrganizationConfigService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ── getSchoolsWithCounts ────────────────────────────────────────────
   describe('getSchoolsWithCounts', () => {
     it('returns schools with student/staff counts using the JWT tenant', async () => {

@@ -25,10 +25,8 @@ part 'alumni_profile_consent_history_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentHistoryDto
     implements
-        Built<
-          AlumniProfileConsentHistoryDto,
-          AlumniProfileConsentHistoryDtoBuilder
-        > {
+        Built<AlumniProfileConsentHistoryDto,
+            AlumniProfileConsentHistoryDtoBuilder> {
   @BuiltValueField(wireName: r'identity')
   AlumniProfileConsentIdentityVersionDto get identity;
 
@@ -55,9 +53,9 @@ abstract class AlumniProfileConsentHistoryDto
 
   AlumniProfileConsentHistoryDto._();
 
-  factory AlumniProfileConsentHistoryDto([
-    void updates(AlumniProfileConsentHistoryDtoBuilder b),
-  ]) = _$AlumniProfileConsentHistoryDto;
+  factory AlumniProfileConsentHistoryDto(
+          [void updates(AlumniProfileConsentHistoryDtoBuilder b)]) =
+      _$AlumniProfileConsentHistoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentHistoryDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$AlumniProfileConsentHistoryDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentHistoryDto,
-    _$AlumniProfileConsentHistoryDto,
+    _$AlumniProfileConsentHistoryDto
   ];
 
   @override
@@ -131,11 +129,9 @@ class _$AlumniProfileConsentHistoryDtoSerializer
     AlumniProfileConsentHistoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -153,9 +149,8 @@ class _$AlumniProfileConsentHistoryDtoSerializer
         case r'identity':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentIdentityVersionDto,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentIdentityVersionDto),
           ) as AlumniProfileConsentIdentityVersionDto;
           result.identity.replace(valueDes);
           break;

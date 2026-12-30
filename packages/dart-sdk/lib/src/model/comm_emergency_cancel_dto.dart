@@ -31,9 +31,9 @@ abstract class CommEmergencyCancelDto
 
   CommEmergencyCancelDto._();
 
-  factory CommEmergencyCancelDto([
-    void updates(CommEmergencyCancelDtoBuilder b),
-  ]) = _$CommEmergencyCancelDto;
+  factory CommEmergencyCancelDto(
+          [void updates(CommEmergencyCancelDtoBuilder b)]) =
+      _$CommEmergencyCancelDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommEmergencyCancelDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$CommEmergencyCancelDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommEmergencyCancelDto,
-    _$CommEmergencyCancelDto,
+    _$CommEmergencyCancelDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$CommEmergencyCancelDtoSerializer
     CommEmergencyCancelDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

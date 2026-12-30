@@ -40,7 +40,10 @@ describe('ApiProviderObservabilityService', () => {
 
   it('clamps the page size, keysets on after, and reports a next cursor with no activation', async () => {
     const { svc, findMany } = build(['a', 'b', 'c'], []);
-    const res = await svc.listOperationEvidence({ limit: 2, after: 'a0' } as never);
+    const res = await svc.listOperationEvidence({
+      limit: 2,
+      after: 'a0',
+    } as never);
     expect(findMany.mock.calls[0][0]).toMatchObject({
       where: { operation_id: { gt: 'a0' } },
       orderBy: { operation_id: 'asc' },
@@ -59,14 +62,18 @@ describe('ApiProviderObservabilityService', () => {
   });
 
   it('marks an operation with more links than the bound incomplete and records the signal', async () => {
-    const rows = Array.from({ length: MAX_LINKS_PER_OPERATION + 1 }, (_, i) => link('op1', i));
+    const rows = Array.from({ length: MAX_LINKS_PER_OPERATION + 1 }, (_, i) =>
+      link('op1', i),
+    );
     const { svc, findMany, record } = build(['op1'], rows);
     const res = await svc.listOperationEvidence({} as never);
     expect(res.data[0].completion).toBe('incomplete');
     expect(res.data[0].reasons).toContain('link_bound_exceeded');
     expect(res.data[0].links).toBeDefined();
     expect(record).toHaveBeenCalledWith('evidence_incomplete_total');
-    expect(findMany.mock.calls[1][0].where).toEqual({ operation_id: { in: ['op1'] } });
+    expect(findMany.mock.calls[1][0].where).toEqual({
+      operation_id: { in: ['op1'] },
+    });
     expect(res.next_cursor).toBeNull();
   });
 

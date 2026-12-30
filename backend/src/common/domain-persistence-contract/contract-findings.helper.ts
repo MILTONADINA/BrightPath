@@ -32,9 +32,15 @@ export function fingerprint(finding: ContractFinding): string {
   return `${finding.rule}|${finding.subject}|${finding.reason}`;
 }
 
-export function sortFindings(findings: readonly ContractFinding[]): ContractFinding[] {
+export function sortFindings(
+  findings: readonly ContractFinding[],
+): ContractFinding[] {
   return [...findings].sort((a, b) =>
-    fingerprint(a) < fingerprint(b) ? -1 : fingerprint(a) > fingerprint(b) ? 1 : 0,
+    fingerprint(a) < fingerprint(b)
+      ? -1
+      : fingerprint(a) > fingerprint(b)
+        ? 1
+        : 0,
   );
 }
 

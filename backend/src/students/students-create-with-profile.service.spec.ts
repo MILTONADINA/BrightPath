@@ -20,8 +20,6 @@ describe('StudentsCreateWithProfileService', () => {
 
   const dto: any = {
     p_full_name: 'John Otieno Doe',
-    p_email: 'j@x.com',
-    p_phone: '+254700',
     p_date_of_birth: '2012-01-01',
     p_gender: 'male',
     p_admission_number: 'ADM-1',
@@ -107,7 +105,7 @@ describe('StudentsCreateWithProfileService', () => {
       p_guardian_phone: '+254722',
       p_guardian_email: 'g@x.com',
       p_guardian_relationship: 'aunt',
-      // p_email / p_phone / p_date_of_birth / p_medical_info omitted
+      // p_date_of_birth / p_medical_info omitted
     };
 
     const res = await svc.create(singleNameDto, 'u-2');

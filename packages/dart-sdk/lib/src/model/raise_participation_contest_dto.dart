@@ -17,10 +17,8 @@ part 'raise_participation_contest_dto.g.dart';
 @BuiltValue()
 abstract class RaiseParticipationContestDto
     implements
-        Built<
-          RaiseParticipationContestDto,
-          RaiseParticipationContestDtoBuilder
-        > {
+        Built<RaiseParticipationContestDto,
+            RaiseParticipationContestDtoBuilder> {
   /// Indicator value being contested
   @BuiltValueField(wireName: r'value_id')
   String get valueId;
@@ -34,9 +32,9 @@ abstract class RaiseParticipationContestDto
 
   RaiseParticipationContestDto._();
 
-  factory RaiseParticipationContestDto([
-    void updates(RaiseParticipationContestDtoBuilder b),
-  ]) = _$RaiseParticipationContestDto;
+  factory RaiseParticipationContestDto(
+          [void updates(RaiseParticipationContestDtoBuilder b)]) =
+      _$RaiseParticipationContestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RaiseParticipationContestDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$RaiseParticipationContestDtoSerializer
   @override
   final Iterable<Type> types = const [
     RaiseParticipationContestDto,
-    _$RaiseParticipationContestDto,
+    _$RaiseParticipationContestDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$RaiseParticipationContestDtoSerializer
     RaiseParticipationContestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

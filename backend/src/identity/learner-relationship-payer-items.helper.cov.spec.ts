@@ -1,5 +1,8 @@
 import { PayloadTooLargeException } from '@nestjs/common';
-import { IDENTITY_RELATIONSHIPS_FLAG_ENV, LIVE_SET_MAX_ROWS } from './learner-relationship-live-set.helper';
+import {
+  IDENTITY_RELATIONSHIPS_FLAG_ENV,
+  LIVE_SET_MAX_ROWS,
+} from './learner-relationship-live-set.helper';
 import { PURPOSE_PROJECTIONS } from './learner-relationship.rules';
 import {
   assertSponsorProjectsNoObligations,
@@ -30,7 +33,9 @@ describe('payer obligation items', () => {
       requestedInvoiceIds: ['inv-missing'],
     } as never);
     expect(view.items).toEqual([]);
-    expect(view.refusals).toEqual([{ invoice_id: 'inv-missing', reason: 'not_delegated' }]);
+    expect(view.refusals).toEqual([
+      { invoice_id: 'inv-missing', reason: 'not_delegated' },
+    ]);
   });
 });
 
@@ -43,7 +48,9 @@ describe('payer obligation items edge paths', () => {
     const sponsor = PURPOSE_PROJECTIONS.sponsor as unknown as string[];
     sponsor.push('delegated_obligations');
     try {
-      expect(() => assertSponsorProjectsNoObligations()).toThrow(/FR-024 invariant broken/);
+      expect(() => assertSponsorProjectsNoObligations()).toThrow(
+        /FR-024 invariant broken/,
+      );
     } finally {
       sponsor.pop();
     }
@@ -54,7 +61,9 @@ describe('payer obligation items edge paths', () => {
     const payer = PURPOSE_PROJECTIONS.payer as unknown as string[];
     const removed = payer.splice(0, payer.length);
     try {
-      expect(() => assertSponsorProjectsNoObligations()).toThrow(/FR-021 invariant broken/);
+      expect(() => assertSponsorProjectsNoObligations()).toThrow(
+        /FR-021 invariant broken/,
+      );
     } finally {
       payer.push(...removed);
     }
@@ -68,8 +77,14 @@ describe('payer obligation items edge paths', () => {
       parties,
       relationships: [
         {
-          organization_id: 'org-foreign', learner_id: 'l-1', party_type: 'guardian', party_id: 'g-1', purpose: 'payer',
-          state: 'active', effective_from: new Date('2026-01-01T00:00:00.000Z'), effective_to: null,
+          organization_id: 'org-foreign',
+          learner_id: 'l-1',
+          party_type: 'guardian',
+          party_id: 'g-1',
+          purpose: 'payer',
+          state: 'active',
+          effective_from: new Date('2026-01-01T00:00:00.000Z'),
+          effective_to: null,
         },
       ],
       invoices: [],
@@ -77,12 +92,20 @@ describe('payer obligation items edge paths', () => {
       requestedInvoiceIds: ['inv-1'],
     } as never);
     expect(view.items).toEqual([]);
-    expect(view.refusals).toEqual([{ invoice_id: 'inv-1', reason: 'not_delegated' }]);
+    expect(view.refusals).toEqual([
+      { invoice_id: 'inv-1', reason: 'not_delegated' },
+    ]);
   });
 
   it('answers null with the flag off and reads nothing', async () => {
     const reader = { learner_relationships: { findMany: jest.fn() } };
-    expect(await resolvePayerObligationItems(reader as never, { tenantId: 't', organizationIds: ['o'], parties } as never, {})).toBeNull();
+    expect(
+      await resolvePayerObligationItems(
+        reader as never,
+        { tenantId: 't', organizationIds: ['o'], parties } as never,
+        {},
+      ),
+    ).toBeNull();
     expect(reader.learner_relationships.findMany).not.toHaveBeenCalled();
   });
 
@@ -90,7 +113,13 @@ describe('payer obligation items edge paths', () => {
     const reader = { learner_relationships: { findMany: jest.fn() } };
     const view = await resolvePayerObligationItems(
       reader as never,
-      { tenantId: 'tenant-1', organizationIds: ['org-1'], parties, invoiceIds: [], at: AT } as never,
+      {
+        tenantId: 'tenant-1',
+        organizationIds: ['org-1'],
+        parties,
+        invoiceIds: [],
+        at: AT,
+      } as never,
       ON,
     );
     expect(view).toEqual({ items: [], refusals: [] });
@@ -101,24 +130,46 @@ describe('payer obligation items edge paths', () => {
     const reader = { learner_relationships: { findMany: jest.fn() } };
     const view = await resolvePayerObligationItems(
       reader as never,
-      { tenantId: 'tenant-1', organizationIds: [], parties, invoiceIds: ['inv-1', 'inv-1'], at: AT } as never,
+      {
+        tenantId: 'tenant-1',
+        organizationIds: [],
+        parties,
+        invoiceIds: ['inv-1', 'inv-1'],
+        at: AT,
+      } as never,
       ON,
     );
-    expect(view?.refusals).toEqual([{ invoice_id: 'inv-1', reason: 'not_delegated' }]);
+    expect(view?.refusals).toEqual([
+      { invoice_id: 'inv-1', reason: 'not_delegated' },
+    ]);
   });
 
   it('refuses a relationship read that exceeds the row ceiling', async () => {
-    const rows = Array.from({ length: LIVE_SET_MAX_ROWS + 1 }, () => ({ tenant_id: 'tenant-1' }));
-    const reader = { learner_relationships: { findMany: jest.fn().mockResolvedValue(rows) } };
+    const rows = Array.from({ length: LIVE_SET_MAX_ROWS + 1 }, () => ({
+      tenant_id: 'tenant-1',
+    }));
+    const reader = {
+      learner_relationships: { findMany: jest.fn().mockResolvedValue(rows) },
+    };
     await expect(
       resolvePayerObligationItems(
         reader as never,
-        { tenantId: 'tenant-1', organizationIds: ['org-1'], parties, at: AT } as never,
+        {
+          tenantId: 'tenant-1',
+          organizationIds: ['org-1'],
+          parties,
+          at: AT,
+        } as never,
         ON,
       ),
     ).rejects.toBeInstanceOf(PayloadTooLargeException);
     expect(reader.learner_relationships.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tenant_id: 'tenant-1', purpose: 'payer' }) }),
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          purpose: 'payer',
+        }),
+      }),
     );
   });
 });

@@ -75,11 +75,6 @@ describe('DataPrivacy', () => {
     getMyProfile.mockReset().mockResolvedValue({ tenant_id: 't1' });
   });
 
-  it('renders DataPrivacy without crashing', () => {
-    const { container } = wrap(<DataPrivacy />);
-    expect(container).toBeTruthy();
-  });
-
   it('exports via the backend and only toasts success after it resolves', async () => {
     exportTenantBackup.mockResolvedValue({ ok: true });
     wrap(<DataPrivacy />);

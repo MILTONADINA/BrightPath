@@ -45,10 +45,16 @@ class PlanTemplatesApi {
     final _path = r'/api/v1/plan-templates';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -60,13 +66,14 @@ class PlanTemplatesApi {
 
     try {
       const _type = FullType(CreatePlanTemplateDto);
-      _bodyData = _serializers.serialize(
-        createPlanTemplateDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createPlanTemplateDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -109,17 +116,21 @@ class PlanTemplatesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/plan-templates/{id}/duplicate'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -167,10 +178,16 @@ class PlanTemplatesApi {
     final _path = r'/api/v1/plan-templates';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -178,22 +195,13 @@ class PlanTemplatesApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'status': encodeQueryParameter(
-        _serializers,
-        status,
-        const FullType(String),
-      ),
-      r'cursor': encodeQueryParameter(
-        _serializers,
-        cursor,
-        const FullType(String),
-      ),
+      r'status':
+          encodeQueryParameter(_serializers, status, const FullType(String)),
+      r'cursor':
+          encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -234,17 +242,21 @@ class PlanTemplatesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/plan-templates/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -256,13 +268,14 @@ class PlanTemplatesApi {
 
     try {
       const _type = FullType(UpdatePlanTemplateDto);
-      _bodyData = _serializers.serialize(
-        updatePlanTemplateDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updatePlanTemplateDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

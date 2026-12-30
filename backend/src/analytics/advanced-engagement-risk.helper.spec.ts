@@ -282,7 +282,11 @@ it('BP-BLUEPRINT-0670-001 BP-BLUEPRINT-0670-AC-001: Incomplete activity yields a
     profiles: { full_name: 'Learner Two' },
   };
   const writes = {
-    risk_alerts: { create: jest.fn(), createMany: jest.fn(), upsert: jest.fn() },
+    risk_alerts: {
+      create: jest.fn(),
+      createMany: jest.fn(),
+      upsert: jest.fn(),
+    },
     student_risk_scores: { create: jest.fn(), upsert: jest.fn() },
     students: { update: jest.fn(), updateMany: jest.fn() },
     grades: { update: jest.fn(), updateMany: jest.fn() },

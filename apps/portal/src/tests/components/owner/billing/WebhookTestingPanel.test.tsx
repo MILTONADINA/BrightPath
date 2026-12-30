@@ -1,73 +1,79 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+const st = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('lucide-react', async (importOriginal) => {
-  const mod = await importOriginal() as Record<string, unknown>;
-  const mocked: Record<string, unknown> = {};
-  for (const [key, val] of Object.entries(mod)) {
-    if (typeof val === 'function' && /^[A-Z]/.test(key)) {
-      mocked[key] = (props: any) => <svg data-testid={'icon-' + key.toLowerCase()} {...props} />;
-    } else {
-      mocked[key] = val;
-    }
-  }
-  return mocked;
-});
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ children, ...props }: any) => <div data-testid="textarea" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
-  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
-  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
-  SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
+vi.mock('sonner', () => ({ toast: { success: st.success, error: st.error } }));
 
 import { WebhookTestingPanel } from '@/components/owner/billing/WebhookTestingPanel';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+function payloadBox(): HTMLTextAreaElement {
+  const box = screen.getAllByRole('textbox').find((el): el is HTMLTextAreaElement => el instanceof HTMLTextAreaElement);
+  if (!box) throw new Error('payload textarea not found');
+  return box;
+}
+
+beforeEach(() => {
+  st.success.mockReset();
+  st.error.mockReset();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('WebhookTestingPanel', () => {
-  it('renders WebhookTestingPanel without crashing', () => {
-    const { container } = wrap(<WebhookTestingPanel />);
-    expect(container).toBeTruthy();
+  it('starts on M-Pesa with the M-Pesa sample payload', () => {
+    render(<WebhookTestingPanel />);
+    expect(screen.getByText('Webhook Testing')).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toHaveTextContent('M-Pesa STK Push');
+    const payload: unknown = JSON.parse(payloadBox().value);
+    expect(payload).toMatchObject({ TransID: 'RKJ12345KL', TransAmount: '5000.00', BillRefNumber: 'INV-2025-001' });
+  });
+
+  it('switching provider to Stripe replaces the payload with the Stripe sample', async () => {
+    render(<WebhookTestingPanel />);
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    fireEvent.click(await screen.findByRole('option', { name: 'Stripe Invoice' }));
+    const payload: unknown = JSON.parse(payloadBox().value);
+    expect(payload).toMatchObject({ id: 'evt_test_123', type: 'invoice.payment_succeeded' });
+  });
+
+  it('a valid payload shows Testing... then the simulated pass result and success toast', async () => {
+    vi.useFakeTimers();
+    render(<WebhookTestingPanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'Test Webhook' }));
+    expect(screen.getByRole('button', { name: 'Testing...' })).toBeDisabled();
+    expect(st.success).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(screen.getByText('Test Passed')).toBeInTheDocument();
+    expect(screen.getByText('1.2s')).toBeInTheDocument();
+    expect(screen.getByText('Invoice updated:').nextElementSibling).toHaveTextContent('Yes');
+    expect(screen.getByText('Payment recorded:').nextElementSibling).toHaveTextContent('Yes');
+    expect(screen.getByText('Receipt generated:').nextElementSibling).toHaveTextContent('Yes');
+    expect(st.success).toHaveBeenCalledWith('Webhook test successful');
+    expect(screen.getByRole('button', { name: 'Test Webhook' })).toBeEnabled();
+  });
+
+  it('invalid JSON shows Test Failed with the parse error and an error toast', async () => {
+    render(<WebhookTestingPanel />);
+    fireEvent.change(payloadBox(), { target: { value: '{not json' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Test Webhook' }));
+    });
+    expect(await screen.findByText('Test Failed')).toBeInTheDocument();
+    expect(screen.getByText('Error:').nextElementSibling?.textContent).toMatch(/JSON/);
+    expect(screen.queryByText('Test Passed')).toBeNull();
+    expect(st.error).toHaveBeenCalledWith('Webhook test failed');
+    expect(st.success).not.toHaveBeenCalled();
+  });
+
+  it('lists the three static recent webhook events', () => {
+    render(<WebhookTestingPanel />);
+    expect(screen.getByText('M-Pesa Payment - RKJ12341KL')).toBeInTheDocument();
+    expect(screen.getByText('M-Pesa Payment - RKJ22342KL')).toBeInTheDocument();
+    expect(screen.getByText('M-Pesa Payment - RKJ32343KL')).toBeInTheDocument();
   });
 });

@@ -38,21 +38,6 @@ const wrap = (ui: React.ReactElement) => render(
 const defaultStats = { total: 20, ongoing: 8, completed: 10, underReview: 2 };
 
 describe('ResearchProjectStats', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <ResearchProjectStats
-        stats={defaultStats}
-        searchQuery=""
-        setSearchQuery={vi.fn()}
-        statusFilter="all"
-        setStatusFilter={vi.fn()}
-        typeFilter="all"
-        setTypeFilter={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders Total Projects stat card', () => {
     const { getByText } = wrap(
       <ResearchProjectStats

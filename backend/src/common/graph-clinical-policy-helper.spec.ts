@@ -8,7 +8,6 @@ import { ClinicalBillingService } from '../clinical-billing/clinical-billing.ser
 import {
   UnconfiguredBillingPayers,
   type BillingCatalogPort,
-  type BillingPayerPort,
 } from '../clinical-billing/clinical-billing.ports';
 import { toObligationResult } from '../clinical-billing/clinical-billing.helper';
 import { CreateClinicalObligationDto } from '../clinical-billing/dto/clinical-billing.dto';

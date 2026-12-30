@@ -20,10 +20,8 @@ part 'provider_data_exchange_list_controller_export_snapshots200_response.g.dart
 @BuiltValue()
 abstract class ProviderDataExchangeListControllerExportSnapshots200Response
     implements
-        Built<
-          ProviderDataExchangeListControllerExportSnapshots200Response,
-          ProviderDataExchangeListControllerExportSnapshots200ResponseBuilder
-        > {
+        Built<ProviderDataExchangeListControllerExportSnapshots200Response,
+            ProviderDataExchangeListControllerExportSnapshots200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class ProviderDataExchangeListControllerExportSnapshots200Response
 
   ProviderDataExchangeListControllerExportSnapshots200Response._();
 
-  factory ProviderDataExchangeListControllerExportSnapshots200Response([
-    void updates(
-      ProviderDataExchangeListControllerExportSnapshots200ResponseBuilder b,
-    ),
-  ]) = _$ProviderDataExchangeListControllerExportSnapshots200Response;
+  factory ProviderDataExchangeListControllerExportSnapshots200Response(
+          [void updates(
+              ProviderDataExchangeListControllerExportSnapshots200ResponseBuilder
+                  b)]) =
+      _$ProviderDataExchangeListControllerExportSnapshots200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderDataExchangeListControllerExportSnapshots200ResponseBuilder b,
-  ) => b;
+          ProviderDataExchangeListControllerExportSnapshots200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    ProviderDataExchangeListControllerExportSnapshots200Response
-  >
-  get serializer =>
-      _$ProviderDataExchangeListControllerExportSnapshots200ResponseSerializer();
+          ProviderDataExchangeListControllerExportSnapshots200Response>
+      get serializer =>
+          _$ProviderDataExchangeListControllerExportSnapshots200ResponseSerializer();
 }
 
 class _$ProviderDataExchangeListControllerExportSnapshots200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ProviderDataExchangeListControllerExportSnapshots200Response
-        > {
+            ProviderDataExchangeListControllerExportSnapshots200Response> {
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeListControllerExportSnapshots200Response,
-    _$ProviderDataExchangeListControllerExportSnapshots200Response,
+    _$ProviderDataExchangeListControllerExportSnapshots200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$ProviderDataExchangeListControllerExportSnapshots200ResponseSerializer
     ProviderDataExchangeListControllerExportSnapshots200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$ProviderDataExchangeListControllerExportSnapshots200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ProviderDataExchangeListControllerExportSnapshots200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$ProviderDataExchangeListControllerExportSnapshots200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderDataExchangeExportSnapshotPageDto,
-            ),
+            specifiedType:
+                const FullType(ProviderDataExchangeExportSnapshotPageDto),
           ) as ProviderDataExchangeExportSnapshotPageDto;
           result.data.replace(valueDes);
           break;

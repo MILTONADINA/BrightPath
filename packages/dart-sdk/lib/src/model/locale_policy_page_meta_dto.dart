@@ -25,9 +25,9 @@ abstract class LocalePolicyPageMetaDto
 
   LocalePolicyPageMetaDto._();
 
-  factory LocalePolicyPageMetaDto([
-    void updates(LocalePolicyPageMetaDtoBuilder b),
-  ]) = _$LocalePolicyPageMetaDto;
+  factory LocalePolicyPageMetaDto(
+          [void updates(LocalePolicyPageMetaDtoBuilder b)]) =
+      _$LocalePolicyPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicyPageMetaDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$LocalePolicyPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyPageMetaDto,
-    _$LocalePolicyPageMetaDto,
+    _$LocalePolicyPageMetaDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$LocalePolicyPageMetaDtoSerializer
     LocalePolicyPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

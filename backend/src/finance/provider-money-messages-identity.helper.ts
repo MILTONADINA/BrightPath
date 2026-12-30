@@ -1,4 +1,3 @@
-import { ForbiddenException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -22,6 +21,7 @@ import {
 } from '../common/graph-provider-money-messages-identity-policy-helper';
 import { isSupportedCurrencyCode } from '../common/iso-currency';
 import type { EffectRow, IntentRow } from './provider-operation-store.helper';
+import { financeForbidden } from './finance-refusal';
 
 /** The verified caller of a feature-75 route; never client-supplied. */
 export interface ProviderOperationActor {
@@ -67,11 +67,11 @@ export function assertCapabilityInSchool(
   organizationId: string,
 ): void {
   if (!scopeCoversOrganization(actor.scope, organizationId)) {
-    throw new ForbiddenException('Your role is not scoped to that school');
+    throw financeForbidden('Your role is not scoped to that school');
   }
   const roles = rolesEffectiveInOrganization(actor.roleRows, organizationId);
   if (!rolesHoldCapability(grants, roles, capability)) {
-    throw new ForbiddenException(`Capability ${capability} is not granted`);
+    throw financeForbidden(`Capability ${capability} is not granted`);
   }
 }
 
@@ -126,7 +126,8 @@ export function commandFromIntent(intent: IntentRow): ProviderOperationCommand {
     accountRef: intent.account_ref,
     environment: intent.environment as ProviderEnvironment,
     country: intent.country,
-    amountMinor: intent.amount_minor === null ? null : String(intent.amount_minor),
+    amountMinor:
+      intent.amount_minor === null ? null : String(intent.amount_minor),
     currency: intent.currency,
     payerId: intent.payer_id,
     recipientRef: intent.recipient_ref,
@@ -134,7 +135,9 @@ export function commandFromIntent(intent: IntentRow): ProviderOperationCommand {
   };
 }
 
-export function digestInputs(c: ProviderOperationCommand): OperationEffectInputs {
+export function digestInputs(
+  c: ProviderOperationCommand,
+): OperationEffectInputs {
   return {
     operation: c.operation,
     organizationId: c.organizationId,
@@ -148,7 +151,9 @@ export function digestInputs(c: ProviderOperationCommand): OperationEffectInputs
   };
 }
 
-export function denialException(reason: OperationDenialReason): DomainException {
+export function denialException(
+  reason: OperationDenialReason,
+): DomainException {
   switch (reason) {
     case 'provider_account_mismatch':
       return new DomainException(
@@ -199,9 +204,12 @@ export function toOperationView(
     state: intent.state,
     effect_id: effect?.id ?? null,
     provider_reference: effect?.provider_ref ?? null,
-    amount_minor: intent.amount_minor === null ? null : String(intent.amount_minor),
+    amount_minor:
+      intent.amount_minor === null ? null : String(intent.amount_minor),
     currency: intent.currency,
-    ...(hostedEntryRef !== undefined ? { hosted_entry_ref: hostedEntryRef } : {}),
+    ...(hostedEntryRef !== undefined
+      ? { hosted_entry_ref: hostedEntryRef }
+      : {}),
     created_at: intent.created_at.toISOString(),
     updated_at: intent.updated_at.toISOString(),
   };

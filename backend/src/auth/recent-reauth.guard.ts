@@ -13,6 +13,10 @@ import { findRecentSessionReauthProof } from './session-reauth-proof.helper';
 import { reauthRequiredException } from './security-principal-threat.helper';
 import { WEB_CEREMONIES_RUNTIME } from './web-ceremonies/web-ceremonies.runtime';
 import { deriveCredentialChannel } from './web-credentials/credential-channel';
+import {
+  consumeInvitationElevation,
+  invitationElevationRoute,
+} from './web-credentials/invitation-elevation.helper';
 import { elevationPurposeFor } from './web-credentials/elevation-purpose-routes';
 import {
   requirePurposeElevation,
@@ -47,6 +51,18 @@ export class RecentReauthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    if (
+      invitationElevationRoute(
+        context.getClass()?.name,
+        context.getHandler()?.name,
+      )
+    ) {
+      await consumeInvitationElevation(
+        this.ceremonies,
+        context.switchToHttp().getRequest<Request>(),
+      );
+      return true;
+    }
     if (deriveCredentialChannel(request) === 'BFF_SESSION') {
       const purpose = elevationPurposeFor(
         context.getClass()?.name,

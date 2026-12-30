@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
@@ -65,6 +66,7 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
       count: jest.fn(),
     },
     supervisor_conflict_declarations: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 
@@ -191,9 +193,9 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
 
     it('denies the own gauge when the caller does not supervise the project', async () => {
       mockPrisma.supervisor_assignments.findFirst.mockResolvedValue(null);
-      await expect(service.capacity(CONTEXT, PROJECT, {})).rejects.toMatchObject(
-        { code: ErrorCode.RESEARCH_AUTHORITY_MISSING },
-      );
+      await expect(
+        service.capacity(CONTEXT, PROJECT, {}),
+      ).rejects.toMatchObject({ code: ErrorCode.RESEARCH_AUTHORITY_MISSING });
     });
 
     it('admits a chair gauge only through a current assign grant in the school', async () => {
@@ -209,7 +211,9 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
         supervisor_id: OTHER_STAFF,
       });
       expect(view.supervisor_id).toBe(OTHER_STAFF);
-      expect(mockPrisma.research_capability_grants.findMany).toHaveBeenCalledWith(
+      expect(
+        mockPrisma.research_capability_grants.findMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             tenant_id: TENANT,
@@ -221,9 +225,9 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
 
     it('answers 404 for a project outside the caller school', async () => {
       mockPrisma.research_projects.findFirst.mockResolvedValue(null);
-      await expect(service.capacity(CONTEXT, PROJECT, {})).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        service.capacity(CONTEXT, PROJECT, {}),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('lists only projects with an effective assignment of the caller staff, tenant and school scoped, keyset paged', async () => {
@@ -232,7 +236,10 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
       ]);
       mockPrisma.supervisor_assignments.findMany.mockResolvedValue([
         { project_id: PROJECT, role: 'supervisor' },
-        { project_id: 'ffffffff-ffff-4fff-8fff-ffffffffffff', role: 'co_supervisor' },
+        {
+          project_id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+          role: 'co_supervisor',
+        },
       ]);
       mockPrisma.research_projects.findMany.mockResolvedValue([
         {

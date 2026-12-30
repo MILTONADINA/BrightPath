@@ -16,10 +16,8 @@ part 'lms_unlocking_override_cursor_response_dto.g.dart';
 @BuiltValue()
 abstract class LmsUnlockingOverrideCursorResponseDto
     implements
-        Built<
-          LmsUnlockingOverrideCursorResponseDto,
-          LmsUnlockingOverrideCursorResponseDtoBuilder
-        > {
+        Built<LmsUnlockingOverrideCursorResponseDto,
+            LmsUnlockingOverrideCursorResponseDtoBuilder> {
   @BuiltValueField(wireName: r'after_created_at')
   DateTime get afterCreatedAt;
 
@@ -28,9 +26,9 @@ abstract class LmsUnlockingOverrideCursorResponseDto
 
   LmsUnlockingOverrideCursorResponseDto._();
 
-  factory LmsUnlockingOverrideCursorResponseDto([
-    void updates(LmsUnlockingOverrideCursorResponseDtoBuilder b),
-  ]) = _$LmsUnlockingOverrideCursorResponseDto;
+  factory LmsUnlockingOverrideCursorResponseDto(
+          [void updates(LmsUnlockingOverrideCursorResponseDtoBuilder b)]) =
+      _$LmsUnlockingOverrideCursorResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsUnlockingOverrideCursorResponseDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$LmsUnlockingOverrideCursorResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsUnlockingOverrideCursorResponseDto,
-    _$LmsUnlockingOverrideCursorResponseDto,
+    _$LmsUnlockingOverrideCursorResponseDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$LmsUnlockingOverrideCursorResponseDtoSerializer
     LmsUnlockingOverrideCursorResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

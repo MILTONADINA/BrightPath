@@ -20,6 +20,7 @@ import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { EnrolmentPrerequisiteService } from './enrolment-prerequisite.service';
 import { CreateEnrolmentPrerequisiteDto } from './dto/create-enrolment-prerequisite.dto';
+import { EnrolmentPrerequisiteRecordView } from './dto/enrolment-response.dto';
 
 /**
  * POST /enrolment-prerequisites (BP-ENROLMENT-CREATE-001). Tenant and actor are
@@ -41,6 +42,7 @@ export class EnrolmentPrerequisiteController {
       'Authorize one prerequisite record for a learner at a school, against its published policy (idempotent by intent_id)',
   })
   @ApiCreatedResponse({
+    type: EnrolmentPrerequisiteRecordView,
     description:
       'The authorized record. A replay of the same intent_id returns the same record with no second authorization.',
   })

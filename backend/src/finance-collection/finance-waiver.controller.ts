@@ -39,6 +39,7 @@ import {
   FinanceWaiverRequestDto,
   FinanceWaiverResponseDto,
 } from './dto/finance-waiver.dto';
+import { FinanceWaiverPageDto } from './dto/finance-collection-page-response.dto';
 import { FinanceCollectionOperationContractGuard } from './contracts/finance-collection-operation-contract.guard';
 
 const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
@@ -122,6 +123,7 @@ export class FinanceWaiverController {
   @ApiOperation({ summary: 'List waivers in scope (cursor, max 100)' })
   @ApiResponse({
     status: 200,
+    type: FinanceWaiverPageDto,
     description: 'Page with next_cursor and complete',
   })
   list(

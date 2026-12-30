@@ -54,9 +54,9 @@ abstract class LmsContentPolicySignDto
 
   LmsContentPolicySignDto._();
 
-  factory LmsContentPolicySignDto([
-    void updates(LmsContentPolicySignDtoBuilder b),
-  ]) = _$LmsContentPolicySignDto;
+  factory LmsContentPolicySignDto(
+          [void updates(LmsContentPolicySignDtoBuilder b)]) =
+      _$LmsContentPolicySignDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsContentPolicySignDtoBuilder b) => b;
@@ -71,7 +71,7 @@ class _$LmsContentPolicySignDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsContentPolicySignDto,
-    _$LmsContentPolicySignDto,
+    _$LmsContentPolicySignDto
   ];
 
   @override
@@ -130,11 +130,9 @@ class _$LmsContentPolicySignDtoSerializer
     LmsContentPolicySignDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

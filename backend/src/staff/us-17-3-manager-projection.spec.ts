@@ -52,8 +52,16 @@ describe('US-17.3 manager projection over the live staff module', () => {
 
   it('principal list and detail reads carry no partitioned column', async () => {
     const prisma = selectingPrisma();
-    const core = new StaffCoreService(prisma as never, {} as never, {} as never, {} as never);
-    const page = await core.findAll({ tenantId: 'tenant-1', organizationScope: managerScope });
+    const core = new StaffCoreService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const page = await core.findAll({
+      tenantId: 'tenant-1',
+      organizationScope: managerScope,
+    });
     const one = await core.findOne('staff-1', 'tenant-1', managerScope);
     for (const record of [page.data[0], one]) {
       for (const column of STAFF_DIRECTORY_FORBIDDEN_COLUMNS) {
@@ -65,8 +73,13 @@ describe('US-17.3 manager projection over the live staff module', () => {
 
   it('teacher/HOD self lookup returns the same minimized projection', async () => {
     const prisma = selectingPrisma();
-    await new StaffByUserService(prisma as never).findByUserId('user-1', 'tenant-1');
-    expect(prisma.staff.findFirst.mock.calls[0][0].select).toBe(STAFF_DIRECTORY_SELECT);
+    await new StaffByUserService(prisma as never).findByUserId(
+      'user-1',
+      'tenant-1',
+    );
+    expect(prisma.staff.findFirst.mock.calls[0][0].select).toBe(
+      STAFF_DIRECTORY_SELECT,
+    );
   });
 
   it.each(['principal', 'deputy_principal', 'hod', 'admin'])(

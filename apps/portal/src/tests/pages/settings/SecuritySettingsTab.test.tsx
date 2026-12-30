@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -60,9 +60,15 @@ const defaultProps = {
 };
 
 describe('SecuritySettingsTab', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SecuritySettingsTab {...defaultProps} />);
-    expect(container).toBeTruthy();
+  it('shows the merged timeout values and concurrent-session limit to the user', () => {
+    wrap(<SecuritySettingsTab {...defaultProps} />);
+    expect(screen.getByText('Session Timeouts')).toBeInTheDocument();
+    expect(screen.getByText('Advanced Security')).toBeInTheDocument();
+    expect(screen.getByText('30 minutes')).toBeInTheDocument();
+    expect(screen.getByText('24 hours')).toBeInTheDocument();
+    expect(screen.getByText('30 days')).toBeInTheDocument();
+    expect(screen.getByTestId('input')).toHaveValue(5);
+    expect(screen.queryByText(/not enforced/)).not.toBeInTheDocument();
   });
 
   it('renders session timeout sliders', () => {
@@ -95,8 +101,32 @@ describe('SecuritySettingsTab', () => {
     expect(container.querySelectorAll('[data-testid="button"]').length).toBeGreaterThan(0);
   });
 
-  it('renders in saving state', () => {
-    const { container } = wrap(<SecuritySettingsTab {...defaultProps} isSaving={true} />);
-    expect(container).toBeTruthy();
+  it('disables Save Changes while saving and calls handleSaveSettings on click when idle', () => {
+    const handleSaveSettings = vi.fn();
+    const { rerender } = wrap(
+      <SecuritySettingsTab
+        {...defaultProps}
+        handleSaveSettings={handleSaveSettings}
+        localSettings={{ idle_timeout_minutes: 45 }}
+        isSaving={true}
+      />
+    );
+    expect(screen.getByText('Save Changes')).toBeDisabled();
+    expect(screen.getByText('Cancel')).not.toBeDisabled();
+
+    rerender(
+      <QueryClientProvider client={qc}><MemoryRouter>
+        <SecuritySettingsTab
+          {...defaultProps}
+          handleSaveSettings={handleSaveSettings}
+          localSettings={{ idle_timeout_minutes: 45 }}
+          isSaving={false}
+        />
+      </MemoryRouter></QueryClientProvider>
+    );
+    const save = screen.getByText('Save Changes');
+    expect(save).not.toBeDisabled();
+    fireEvent.click(save);
+    expect(handleSaveSettings).toHaveBeenCalledTimes(1);
   });
 });

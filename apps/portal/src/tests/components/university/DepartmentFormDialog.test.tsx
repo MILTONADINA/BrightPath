@@ -92,11 +92,6 @@ const defaultProps = {
 };
 
 describe('DepartmentFormDialog', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<DepartmentFormDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows "Add Department" trigger button', () => {
     wrap(<DepartmentFormDialog {...defaultProps} />);
     expect(screen.getByText('Add Department')).toBeTruthy();
@@ -188,9 +183,10 @@ describe('DepartmentFormDialog', () => {
     const onSubmit = vi.fn((e) => e.preventDefault());
     wrap(<DepartmentFormDialog {...defaultProps} isDialogOpen={true} onSubmit={onSubmit} />);
     const form = document.querySelector('form');
-    if (form) fireEvent.submit(form);
-    // onSubmit should be called via form submit
-    expect(document.body).toBeTruthy();
+    expect(form).not.toBeNull();
+    fireEvent.submit(form as HTMLFormElement);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0]).toHaveProperty('type', 'submit');
   });
 });
 

@@ -36,7 +36,7 @@ class ReportCardIssuesApi {
   /// Returns a [Future] containing a [Response] with a [RecordBoundariesReportCardIssuesControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecordBoundariesReportCardIssuesControllerIssue201Response>>
-  recordBoundariesReportCardIssuesControllerGet({
+      recordBoundariesReportCardIssuesControllerGet({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -46,17 +46,21 @@ class ReportCardIssuesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/report-cards/issues/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -80,8 +84,7 @@ class ReportCardIssuesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecordBoundariesReportCardIssuesControllerIssue201Response,
-              ),
+                  RecordBoundariesReportCardIssuesControllerIssue201Response),
             ) as RecordBoundariesReportCardIssuesControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -120,9 +123,9 @@ class ReportCardIssuesApi {
   /// Returns a [Future] containing a [Response] with a [RecordBoundariesReportCardIssuesControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecordBoundariesReportCardIssuesControllerIssue201Response>>
-  recordBoundariesReportCardIssuesControllerIssue({
+      recordBoundariesReportCardIssuesControllerIssue({
     required RecordBoundariesIssueReportCardDto
-    recordBoundariesIssueReportCardDto,
+        recordBoundariesIssueReportCardDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -133,10 +136,16 @@ class ReportCardIssuesApi {
     final _path = r'/api/v1/report-cards/issues';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -148,13 +157,14 @@ class ReportCardIssuesApi {
 
     try {
       const _type = FullType(RecordBoundariesIssueReportCardDto);
-      _bodyData = _serializers.serialize(
-        recordBoundariesIssueReportCardDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(recordBoundariesIssueReportCardDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -179,8 +189,7 @@ class ReportCardIssuesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecordBoundariesReportCardIssuesControllerIssue201Response,
-              ),
+                  RecordBoundariesReportCardIssuesControllerIssue201Response),
             ) as RecordBoundariesReportCardIssuesControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -222,7 +231,7 @@ class ReportCardIssuesApi {
   /// Returns a [Future] containing a [Response] with a [RecordBoundariesReportCardIssuesControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecordBoundariesReportCardIssuesControllerList200Response>>
-  recordBoundariesReportCardIssuesControllerList({
+      recordBoundariesReportCardIssuesControllerList({
     required String studentId,
     String? termId,
     num? limit = 20,
@@ -237,10 +246,16 @@ class ReportCardIssuesApi {
     final _path = r'/api/v1/report-cards/issues';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -248,29 +263,17 @@ class ReportCardIssuesApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'student_id': encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ),
+      r'student_id':
+          encodeQueryParameter(_serializers, studentId, const FullType(String)),
       if (termId != null)
-        r'term_id': encodeQueryParameter(
-          _serializers,
-          termId,
-          const FullType(String),
-        ),
+        r'term_id':
+            encodeQueryParameter(_serializers, termId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -291,8 +294,7 @@ class ReportCardIssuesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecordBoundariesReportCardIssuesControllerList200Response,
-              ),
+                  RecordBoundariesReportCardIssuesControllerList200Response),
             ) as RecordBoundariesReportCardIssuesControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -332,10 +334,10 @@ class ReportCardIssuesApi {
   /// Returns a [Future] containing a [Response] with a [RecordBoundariesReportCardIssuesControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecordBoundariesReportCardIssuesControllerIssue201Response>>
-  recordBoundariesReportCardIssuesControllerReissue({
+      recordBoundariesReportCardIssuesControllerReissue({
     required String id,
     required RecordBoundariesReissueReportCardDto
-    recordBoundariesReissueReportCardDto,
+        recordBoundariesReissueReportCardDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -344,17 +346,21 @@ class ReportCardIssuesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/report-cards/issues/{id}/reissues'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -366,13 +372,14 @@ class ReportCardIssuesApi {
 
     try {
       const _type = FullType(RecordBoundariesReissueReportCardDto);
-      _bodyData = _serializers.serialize(
-        recordBoundariesReissueReportCardDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(recordBoundariesReissueReportCardDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -397,8 +404,7 @@ class ReportCardIssuesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecordBoundariesReportCardIssuesControllerIssue201Response,
-              ),
+                  RecordBoundariesReportCardIssuesControllerIssue201Response),
             ) as RecordBoundariesReportCardIssuesControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(

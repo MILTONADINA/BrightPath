@@ -29,10 +29,6 @@ describe('TeacherInboxController', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('messages forwards sub + limit', () => {
     mockService.messages.mockReturnValue('inbox');
     expect(controller.messages({ limit: 15 }, req)).toBe('inbox');

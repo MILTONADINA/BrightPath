@@ -66,11 +66,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TransportDashboard', () => {
-  it('renders without crashing', () => {
+  it('shows the Transport header and the "No routes" empty state when no routes are returned', () => {
     routesData.length = 0;
     statsState.data = { monthlyRevenue: '0.00', currency: 'NGN' };
-    const { container } = wrap(<TransportDashboard />);
-    expect(container).toBeTruthy();
+    const { getByTestId, queryByTestId } = wrap(<TransportDashboard />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Transport');
+    expect(getByTestId('emptystate')).toHaveAttribute('title', 'No routes');
+    expect(queryByTestId('table')).toBeNull();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it('reads backend field names and does not crash on a null monthly_fee', () => {

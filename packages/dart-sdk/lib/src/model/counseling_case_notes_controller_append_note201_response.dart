@@ -20,10 +20,8 @@ part 'counseling_case_notes_controller_append_note201_response.g.dart';
 @BuiltValue()
 abstract class CounselingCaseNotesControllerAppendNote201Response
     implements
-        Built<
-          CounselingCaseNotesControllerAppendNote201Response,
-          CounselingCaseNotesControllerAppendNote201ResponseBuilder
-        > {
+        Built<CounselingCaseNotesControllerAppendNote201Response,
+            CounselingCaseNotesControllerAppendNote201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class CounselingCaseNotesControllerAppendNote201Response
 
   CounselingCaseNotesControllerAppendNote201Response._();
 
-  factory CounselingCaseNotesControllerAppendNote201Response([
-    void updates(CounselingCaseNotesControllerAppendNote201ResponseBuilder b),
-  ]) = _$CounselingCaseNotesControllerAppendNote201Response;
+  factory CounselingCaseNotesControllerAppendNote201Response(
+          [void updates(
+              CounselingCaseNotesControllerAppendNote201ResponseBuilder b)]) =
+      _$CounselingCaseNotesControllerAppendNote201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CounselingCaseNotesControllerAppendNote201ResponseBuilder b,
-  ) => b;
+          CounselingCaseNotesControllerAppendNote201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CounselingCaseNotesControllerAppendNote201Response>
-  get serializer =>
-      _$CounselingCaseNotesControllerAppendNote201ResponseSerializer();
+      get serializer =>
+          _$CounselingCaseNotesControllerAppendNote201ResponseSerializer();
 }
 
 class _$CounselingCaseNotesControllerAppendNote201ResponseSerializer
     implements
         PrimitiveSerializer<
-          CounselingCaseNotesControllerAppendNote201Response
-        > {
+            CounselingCaseNotesControllerAppendNote201Response> {
   @override
   final Iterable<Type> types = const [
     CounselingCaseNotesControllerAppendNote201Response,
-    _$CounselingCaseNotesControllerAppendNote201Response,
+    _$CounselingCaseNotesControllerAppendNote201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$CounselingCaseNotesControllerAppendNote201ResponseSerializer
     CounselingCaseNotesControllerAppendNote201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

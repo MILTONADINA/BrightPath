@@ -26,9 +26,9 @@ abstract class StaffImportAssignHodDto
 
   StaffImportAssignHodDto._();
 
-  factory StaffImportAssignHodDto([
-    void updates(StaffImportAssignHodDtoBuilder b),
-  ]) = _$StaffImportAssignHodDto;
+  factory StaffImportAssignHodDto(
+          [void updates(StaffImportAssignHodDtoBuilder b)]) =
+      _$StaffImportAssignHodDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffImportAssignHodDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$StaffImportAssignHodDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffImportAssignHodDto,
-    _$StaffImportAssignHodDto,
+    _$StaffImportAssignHodDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$StaffImportAssignHodDtoSerializer
     StaffImportAssignHodDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

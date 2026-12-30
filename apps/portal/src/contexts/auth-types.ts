@@ -1,4 +1,4 @@
-import { User, Session } from "@supabase/supabase-js";
+import { User, Session } from '@supabase/supabase-js';
 
 export interface Profile {
   id: string;
@@ -91,7 +91,7 @@ export interface AuthContextType {
     tenantData: TenantSetupData
   ) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signOut: () => Promise<void>;
+  signOut: (options?: { forced?: boolean }) => Promise<void>;
   refreshToken: () => Promise<void>;
   refreshUserData: () => Promise<void>;
   hasRole: (role: string) => boolean;

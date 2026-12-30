@@ -21,10 +21,8 @@ part 'identity_payer_obligation_page_dto.g.dart';
 @BuiltValue()
 abstract class IdentityPayerObligationPageDto
     implements
-        Built<
-          IdentityPayerObligationPageDto,
-          IdentityPayerObligationPageDtoBuilder
-        > {
+        Built<IdentityPayerObligationPageDto,
+            IdentityPayerObligationPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<IdentityPayerObligationItemDto> get items;
 
@@ -41,9 +39,9 @@ abstract class IdentityPayerObligationPageDto
 
   IdentityPayerObligationPageDto._();
 
-  factory IdentityPayerObligationPageDto([
-    void updates(IdentityPayerObligationPageDtoBuilder b),
-  ]) = _$IdentityPayerObligationPageDto;
+  factory IdentityPayerObligationPageDto(
+          [void updates(IdentityPayerObligationPageDtoBuilder b)]) =
+      _$IdentityPayerObligationPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityPayerObligationPageDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$IdentityPayerObligationPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityPayerObligationPageDto,
-    _$IdentityPayerObligationPageDto,
+    _$IdentityPayerObligationPageDto
   ];
 
   @override
@@ -72,16 +70,14 @@ class _$IdentityPayerObligationPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(IdentityPayerObligationItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(IdentityPayerObligationItemDto)]),
     );
     yield r'refusals';
     yield serializers.serialize(
       object.refusals,
-      specifiedType: const FullType(BuiltList, [
-        FullType(IdentityPayerItemRefusalDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(IdentityPayerItemRefusalDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -103,11 +99,9 @@ class _$IdentityPayerObligationPageDtoSerializer
     IdentityPayerObligationPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,18 +119,16 @@ class _$IdentityPayerObligationPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IdentityPayerObligationItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(IdentityPayerObligationItemDto)]),
           ) as BuiltList<IdentityPayerObligationItemDto>;
           result.items.replace(valueDes);
           break;
         case r'refusals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IdentityPayerItemRefusalDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(IdentityPayerItemRefusalDto)]),
           ) as BuiltList<IdentityPayerItemRefusalDto>;
           result.refusals.replace(valueDes);
           break;

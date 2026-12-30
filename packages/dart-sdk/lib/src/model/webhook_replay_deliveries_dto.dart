@@ -30,9 +30,9 @@ abstract class WebhookReplayDeliveriesDto
 
   WebhookReplayDeliveriesDto._();
 
-  factory WebhookReplayDeliveriesDto([
-    void updates(WebhookReplayDeliveriesDtoBuilder b),
-  ]) = _$WebhookReplayDeliveriesDto;
+  factory WebhookReplayDeliveriesDto(
+          [void updates(WebhookReplayDeliveriesDtoBuilder b)]) =
+      _$WebhookReplayDeliveriesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebhookReplayDeliveriesDtoBuilder b) => b;
@@ -47,7 +47,7 @@ class _$WebhookReplayDeliveriesDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebhookReplayDeliveriesDto,
-    _$WebhookReplayDeliveriesDto,
+    _$WebhookReplayDeliveriesDto
   ];
 
   @override
@@ -81,11 +81,9 @@ class _$WebhookReplayDeliveriesDtoSerializer
     WebhookReplayDeliveriesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

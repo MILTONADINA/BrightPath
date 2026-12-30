@@ -83,7 +83,7 @@ export async function upsertWhatsappSettingsWithClaimLock(
 
       if (current) {
         await tx.whatsapp_settings.update({
-          where: { id: current.id },
+          where: { id: current.id, tenant_id: tenantId },
           data: {
             ...(data.provider !== undefined && { provider: data.provider }),
             ...(apiKey && { api_key_encrypted: apiKey }),

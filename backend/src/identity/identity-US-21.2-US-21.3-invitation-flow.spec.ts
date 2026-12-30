@@ -1,4 +1,6 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
+import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
 import {
   digestInvitationContact,
   hashInvitationToken,
@@ -74,6 +76,8 @@ const INVITEE_EMAIL = 'invitee@example.org';
 function mirrorTables(tenantId: string | null, email = INVITEE_EMAIL) {
   const publicUsers = table([], [['id'], ['email']]);
   return {
+    // AUTH-004: the provider-confirmed address read in the accept transaction.
+    $queryRaw: confirmedEmailQuery(INVITEE_EMAIL),
     profiles: table(
       [
         {
@@ -111,6 +115,7 @@ function mirrorTables(tenantId: string | null, email = INVITEE_EMAIL) {
 function prismaHarness(inviteeTenant = 't-1') {
   const created: Array<Record<string, unknown>> = [];
   const tx = {
+    access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
     tenants: {
       findUnique: jest.fn(async () => ({
         id: 't',
@@ -133,6 +138,7 @@ function prismaHarness(inviteeTenant = 't-1') {
       }),
       updateMany: jest.fn(async (_args: Args) => ({ count: 1 })),
     },
+    ...auditFactsTableFake(),
     audit_logs: { create: jest.fn(async (_args: Args) => ({})) },
     ...mirrorTables(inviteeTenant),
   };
@@ -370,6 +376,7 @@ describe('US-21.3 / FR-019 / FR-026 acceptance', () => {
       access_grants: store.access_grants,
       access_grant_revocations: store.access_grant_revocations,
       access_grant_events: store.access_grant_events,
+      access_duty_conflicts: store.access_duty_conflicts,
       organizations: store.organizations,
       $executeRaw: store.$executeRaw,
     });

@@ -13,7 +13,9 @@ import type { PrismaService } from '../prisma/prisma.service';
  */
 describe('FR-012 bounded, tenant-predicated audit reads', () => {
   it('validates the platform audit-log limit (no unvalidated limit)', async () => {
-    const tooBig = plainToInstance(PlatformPaginationQueryDto, { limit: '5000' });
+    const tooBig = plainToInstance(PlatformPaginationQueryDto, {
+      limit: '5000',
+    });
     expect((await validate(tooBig)).length).toBeGreaterThan(0);
     const ok = plainToInstance(PlatformPaginationQueryDto, { limit: '50' });
     expect(await validate(ok)).toHaveLength(0);
@@ -21,8 +23,12 @@ describe('FR-012 bounded, tenant-predicated audit reads', () => {
 
   it('bounds the distinct vocabulary reads and returns no counts', async () => {
     const findMany = jest.fn().mockResolvedValue([{ action: 'CREATE' }]);
-    const service = Object.create(PlatformRevenueService.prototype) as PlatformRevenueService;
-    (service as unknown as { prisma: unknown }).prisma = { audit_logs: { findMany } };
+    const service = Object.create(
+      PlatformRevenueService.prototype,
+    ) as PlatformRevenueService;
+    (service as unknown as { prisma: unknown }).prisma = {
+      audit_logs: { findMany },
+    };
     expect(await service.getAuditActions()).toEqual(['CREATE']);
     expect(findMany.mock.calls[0][0].take).toBeLessThanOrEqual(100);
     findMany.mockResolvedValue([{ resource_type: 'invoice' }]);
@@ -32,7 +38,13 @@ describe('FR-012 bounded, tenant-predicated audit reads', () => {
 
   it('streams exports in bounded keyset pages predicated on tenant and chain scope', async () => {
     const findMany = jest.fn().mockResolvedValue([]);
-    await readAuditChainPage({ audit_logs: { findMany } } as unknown as PrismaService, 't-1', 1, 10, AUDIT_STREAM_PAGE);
+    await readAuditChainPage(
+      { audit_logs: { findMany } } as unknown as PrismaService,
+      't-1',
+      1,
+      10,
+      AUDIT_STREAM_PAGE,
+    );
     expect(findMany.mock.calls[0][0]).toMatchObject({
       where: { tenant_id: 't-1', chain_scope: 't-1' },
       orderBy: { sequence: 'asc' },

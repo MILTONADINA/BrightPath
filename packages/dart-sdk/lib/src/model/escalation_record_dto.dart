@@ -48,7 +48,7 @@ class _$EscalationRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     EscalationRecordDto,
-    _$EscalationRecordDto,
+    _$EscalationRecordDto
   ];
 
   @override
@@ -87,11 +87,9 @@ class _$EscalationRecordDtoSerializer
     EscalationRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

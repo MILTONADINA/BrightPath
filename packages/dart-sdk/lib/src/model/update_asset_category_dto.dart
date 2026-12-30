@@ -63,9 +63,9 @@ abstract class UpdateAssetCategoryDto
 
   UpdateAssetCategoryDto._();
 
-  factory UpdateAssetCategoryDto([
-    void updates(UpdateAssetCategoryDtoBuilder b),
-  ]) = _$UpdateAssetCategoryDto;
+  factory UpdateAssetCategoryDto(
+          [void updates(UpdateAssetCategoryDtoBuilder b)]) =
+      _$UpdateAssetCategoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateAssetCategoryDtoBuilder b) => b;
@@ -80,7 +80,7 @@ class _$UpdateAssetCategoryDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateAssetCategoryDto,
-    _$UpdateAssetCategoryDto,
+    _$UpdateAssetCategoryDto
   ];
 
   @override
@@ -162,11 +162,9 @@ class _$UpdateAssetCategoryDtoSerializer
     UpdateAssetCategoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -198,9 +196,8 @@ class _$UpdateAssetCategoryDtoSerializer
         case r'asset_class_code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UpdateAssetCategoryDtoAssetClassCodeEnum,
-            ),
+            specifiedType:
+                const FullType(UpdateAssetCategoryDtoAssetClassCodeEnum),
           ) as UpdateAssetCategoryDtoAssetClassCodeEnum;
           result.assetClassCode = valueDes;
           break;

@@ -32,10 +32,8 @@ part 'provider_data_exchange_submission_detail_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeSubmissionDetailDto
     implements
-        Built<
-          ProviderDataExchangeSubmissionDetailDto,
-          ProviderDataExchangeSubmissionDetailDtoBuilder
-        > {
+        Built<ProviderDataExchangeSubmissionDetailDto,
+            ProviderDataExchangeSubmissionDetailDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -76,7 +74,7 @@ abstract class ProviderDataExchangeSubmissionDetailDto
   /// Kind of the latest receipt; null before any receipt
   @BuiltValueField(wireName: r'latest_receipt_kind')
   ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum?
-  get latestReceiptKind;
+      get latestReceiptKind;
   // enum latestReceiptKindEnum {  accepted,  rejected,  correction_required,  };
 
   /// Receipt chain, oldest first (at most 100)
@@ -88,9 +86,9 @@ abstract class ProviderDataExchangeSubmissionDetailDto
 
   ProviderDataExchangeSubmissionDetailDto._();
 
-  factory ProviderDataExchangeSubmissionDetailDto([
-    void updates(ProviderDataExchangeSubmissionDetailDtoBuilder b),
-  ]) = _$ProviderDataExchangeSubmissionDetailDto;
+  factory ProviderDataExchangeSubmissionDetailDto(
+          [void updates(ProviderDataExchangeSubmissionDetailDtoBuilder b)]) =
+      _$ProviderDataExchangeSubmissionDetailDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeSubmissionDetailDtoBuilder b) => b;
@@ -105,7 +103,7 @@ class _$ProviderDataExchangeSubmissionDetailDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeSubmissionDetailDto,
-    _$ProviderDataExchangeSubmissionDetailDto,
+    _$ProviderDataExchangeSubmissionDetailDto
   ];
 
   @override
@@ -144,9 +142,8 @@ class _$ProviderDataExchangeSubmissionDetailDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        ProviderDataExchangeSubmissionDetailDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(ProviderDataExchangeSubmissionDetailDtoStatusEnum),
     );
     yield r'refusal_code';
     yield object.refusalCode == null
@@ -158,9 +155,8 @@ class _$ProviderDataExchangeSubmissionDetailDtoSerializer
     yield r'corrections';
     yield serializers.serialize(
       object.corrections,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ProviderDataExchangeSubmissionCorrectionViewDto),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(ProviderDataExchangeSubmissionCorrectionViewDto)]),
     );
     yield r'record_count';
     yield serializers.serialize(
@@ -190,15 +186,13 @@ class _$ProviderDataExchangeSubmissionDetailDtoSerializer
         : serializers.serialize(
             object.latestReceiptKind,
             specifiedType: const FullType.nullable(
-              ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum,
-            ),
+                ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum),
           );
     yield r'receipts';
     yield serializers.serialize(
       object.receipts,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ProviderDataExchangeReceiptViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ProviderDataExchangeReceiptViewDto)]),
     );
     yield r'created_at';
     yield serializers.serialize(
@@ -213,11 +207,9 @@ class _$ProviderDataExchangeSubmissionDetailDtoSerializer
     ProviderDataExchangeSubmissionDetailDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -271,8 +263,7 @@ class _$ProviderDataExchangeSubmissionDetailDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ProviderDataExchangeSubmissionDetailDtoStatusEnum,
-            ),
+                ProviderDataExchangeSubmissionDetailDtoStatusEnum),
           ) as ProviderDataExchangeSubmissionDetailDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -287,9 +278,8 @@ class _$ProviderDataExchangeSubmissionDetailDtoSerializer
         case r'corrections':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProviderDataExchangeSubmissionCorrectionViewDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(ProviderDataExchangeSubmissionCorrectionViewDto)]),
           ) as BuiltList<ProviderDataExchangeSubmissionCorrectionViewDto>;
           result.corrections.replace(valueDes);
           break;
@@ -326,8 +316,7 @@ class _$ProviderDataExchangeSubmissionDetailDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum,
-            ),
+                ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum),
           ) as ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum?;
           if (valueDes == null) continue;
           result.latestReceiptKind = valueDes;
@@ -335,9 +324,8 @@ class _$ProviderDataExchangeSubmissionDetailDtoSerializer
         case r'receipts':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProviderDataExchangeReceiptViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ProviderDataExchangeReceiptViewDto)]),
           ) as BuiltList<ProviderDataExchangeReceiptViewDto>;
           result.receipts.replace(valueDes);
           break;
@@ -392,17 +380,17 @@ class ProviderDataExchangeSubmissionDetailDtoStatusEnum extends EnumClass {
       _$providerDataExchangeSubmissionDetailDtoStatusEnum_indeterminate;
 
   static Serializer<ProviderDataExchangeSubmissionDetailDtoStatusEnum>
-  get serializer =>
-      _$providerDataExchangeSubmissionDetailDtoStatusEnumSerializer;
+      get serializer =>
+          _$providerDataExchangeSubmissionDetailDtoStatusEnumSerializer;
 
   const ProviderDataExchangeSubmissionDetailDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderDataExchangeSubmissionDetailDtoStatusEnum>
-  get values => _$providerDataExchangeSubmissionDetailDtoStatusEnumValues;
+      get values => _$providerDataExchangeSubmissionDetailDtoStatusEnumValues;
   static ProviderDataExchangeSubmissionDetailDtoStatusEnum valueOf(
-    String name,
-  ) => _$providerDataExchangeSubmissionDetailDtoStatusEnumValueOf(name);
+          String name) =>
+      _$providerDataExchangeSubmissionDetailDtoStatusEnumValueOf(name);
 }
 
 class ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum
@@ -410,37 +398,35 @@ class ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum
   /// Kind of the latest receipt; null before any receipt
   @BuiltValueEnumConst(wireName: r'accepted')
   static const ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum
-  accepted =
+      accepted =
       _$providerDataExchangeSubmissionDetailDtoLatestReceiptKindEnum_accepted;
 
   /// Kind of the latest receipt; null before any receipt
   @BuiltValueEnumConst(wireName: r'rejected')
   static const ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum
-  rejected =
+      rejected =
       _$providerDataExchangeSubmissionDetailDtoLatestReceiptKindEnum_rejected;
 
   /// Kind of the latest receipt; null before any receipt
   @BuiltValueEnumConst(wireName: r'correction_required')
   static const ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum
-  correctionRequired =
+      correctionRequired =
       _$providerDataExchangeSubmissionDetailDtoLatestReceiptKindEnum_correctionRequired;
 
   static Serializer<
-    ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum
-  >
-  get serializer =>
-      _$providerDataExchangeSubmissionDetailDtoLatestReceiptKindEnumSerializer;
+          ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum>
+      get serializer =>
+          _$providerDataExchangeSubmissionDetailDtoLatestReceiptKindEnumSerializer;
 
   const ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum>
-  get values =>
-      _$providerDataExchangeSubmissionDetailDtoLatestReceiptKindEnumValues;
+      get values =>
+          _$providerDataExchangeSubmissionDetailDtoLatestReceiptKindEnumValues;
   static ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum valueOf(
-    String name,
-  ) => _$providerDataExchangeSubmissionDetailDtoLatestReceiptKindEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$providerDataExchangeSubmissionDetailDtoLatestReceiptKindEnumValueOf(
+          name);
 }

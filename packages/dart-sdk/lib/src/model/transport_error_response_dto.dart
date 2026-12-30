@@ -38,9 +38,9 @@ abstract class TransportErrorResponseDto
 
   TransportErrorResponseDto._();
 
-  factory TransportErrorResponseDto([
-    void updates(TransportErrorResponseDtoBuilder b),
-  ]) = _$TransportErrorResponseDto;
+  factory TransportErrorResponseDto(
+          [void updates(TransportErrorResponseDtoBuilder b)]) =
+      _$TransportErrorResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportErrorResponseDtoBuilder b) => b;
@@ -55,7 +55,7 @@ class _$TransportErrorResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportErrorResponseDto,
-    _$TransportErrorResponseDto,
+    _$TransportErrorResponseDto
   ];
 
   @override
@@ -76,9 +76,8 @@ class _$TransportErrorResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.data,
-            specifiedType: const FullType.nullable(
-              TransportErrorResponseDtoDataEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(TransportErrorResponseDtoDataEnum),
           );
     yield r'error';
     yield serializers.serialize(
@@ -98,11 +97,9 @@ class _$TransportErrorResponseDtoSerializer
     TransportErrorResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +124,8 @@ class _$TransportErrorResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              TransportErrorResponseDtoDataEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(TransportErrorResponseDtoDataEnum),
           ) as TransportErrorResponseDtoDataEnum?;
           if (valueDes == null) continue;
           result.data = valueDes;

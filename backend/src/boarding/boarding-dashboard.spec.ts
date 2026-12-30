@@ -141,4 +141,23 @@ describe('US-06.1 / FR-001 dormitory dashboard (BP-BOARDING-CUSTODY-001)', () =>
       }),
     });
   });
+  it('BP-BOARDING-RETURN-001 leave not returned counts only learners who departed, and overdue only those past their return time', async () => {
+    const before = Date.now();
+    await request(app.getHttpServer()).get(
+      `/boarding/dormitories/${DORM}/dashboard`,
+    );
+    const [, notReturned, overdue] = prisma.exeat_requests.count.mock.calls.map(
+      (c) => c[0].where,
+    );
+    // Approved leave that has not departed is not "not returned": the learner
+    // is still in custody here. A departed leave with no sign-in is.
+    expect(notReturned).toEqual(
+      expect.objectContaining({ status: 'departed', sign_in_time: null }),
+    );
+    expect(overdue).toEqual(
+      expect.objectContaining({ status: 'departed', sign_in_time: null }),
+    );
+    expect(overdue.leave_end.lt.getTime()).toBeGreaterThanOrEqual(before);
+    expect(notReturned).not.toHaveProperty('leave_end');
+  });
 });

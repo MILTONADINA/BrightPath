@@ -83,7 +83,7 @@ class _$OwnerPlanInstanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     OwnerPlanInstanceDto,
-    _$OwnerPlanInstanceDto,
+    _$OwnerPlanInstanceDto
   ];
 
   @override
@@ -172,9 +172,8 @@ class _$OwnerPlanInstanceDtoSerializer
         ? null
         : serializers.serialize(
             object.planDefinition,
-            specifiedType: const FullType.nullable(
-              OwnerPlanDefinitionSummaryDto,
-            ),
+            specifiedType:
+                const FullType.nullable(OwnerPlanDefinitionSummaryDto),
           );
   }
 
@@ -184,11 +183,9 @@ class _$OwnerPlanInstanceDtoSerializer
     OwnerPlanInstanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -292,9 +289,8 @@ class _$OwnerPlanInstanceDtoSerializer
         case r'plan_definition':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              OwnerPlanDefinitionSummaryDto,
-            ),
+            specifiedType:
+                const FullType.nullable(OwnerPlanDefinitionSummaryDto),
           ) as OwnerPlanDefinitionSummaryDto?;
           if (valueDes == null) continue;
           result.planDefinition.replace(valueDes);

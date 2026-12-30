@@ -22,10 +22,8 @@ part 'admissions_lead_follow_up_history_item_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsLeadFollowUpHistoryItemDto
     implements
-        Built<
-          AdmissionsLeadFollowUpHistoryItemDto,
-          AdmissionsLeadFollowUpHistoryItemDtoBuilder
-        > {
+        Built<AdmissionsLeadFollowUpHistoryItemDto,
+            AdmissionsLeadFollowUpHistoryItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -53,9 +51,9 @@ abstract class AdmissionsLeadFollowUpHistoryItemDto
 
   AdmissionsLeadFollowUpHistoryItemDto._();
 
-  factory AdmissionsLeadFollowUpHistoryItemDto([
-    void updates(AdmissionsLeadFollowUpHistoryItemDtoBuilder b),
-  ]) = _$AdmissionsLeadFollowUpHistoryItemDto;
+  factory AdmissionsLeadFollowUpHistoryItemDto(
+          [void updates(AdmissionsLeadFollowUpHistoryItemDtoBuilder b)]) =
+      _$AdmissionsLeadFollowUpHistoryItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsLeadFollowUpHistoryItemDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$AdmissionsLeadFollowUpHistoryItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsLeadFollowUpHistoryItemDto,
-    _$AdmissionsLeadFollowUpHistoryItemDto,
+    _$AdmissionsLeadFollowUpHistoryItemDto
   ];
 
   @override
@@ -129,11 +127,9 @@ class _$AdmissionsLeadFollowUpHistoryItemDtoSerializer
     AdmissionsLeadFollowUpHistoryItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

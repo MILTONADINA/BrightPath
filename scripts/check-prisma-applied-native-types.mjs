@@ -264,7 +264,7 @@ export function prismaNativeTypesIn(schema) {
     const schema = match[2].match(/@@schema\("([^"]+)"\)/)?.[1] ?? 'public';
     const table = `${schema.toLowerCase()}.${(mapped ?? match[1]).toLowerCase()}`;
     const blockOffset = match.index + match[0].indexOf(match[2]);
-    for (const field of match[2].matchAll(/^\s*(\w+)\s+\w+[?\[\]]*[^\n]*@db\.(Decimal|Date|Timestamptz|Timestamp|Time)(?:\(\s*(\d+)(?:\s*,\s*(\d+))?\s*\))?/gm)) {
+    for (const field of match[2].matchAll(/^\s*(\w+)\s+\w+[?[\]]*[^\n]*@db\.(Decimal|Date|Timestamptz|Timestamp|Time)(?:\(\s*(\d+)(?:\s*,\s*(\d+))?\s*\))?/gm)) {
       const kind = field[2];
       let type;
       if (kind === 'Decimal') {

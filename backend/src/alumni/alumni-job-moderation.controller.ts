@@ -1,4 +1,13 @@
-import { Controller, Get, Inject, Param, ParseUUIDPipe, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
@@ -27,7 +36,10 @@ import {
   type AlumniJcDeps,
   type AlumniJobsCommunityPorts,
 } from './alumni-jobs-community.ports';
-import { listModerationQueue, listPostingReports } from './alumni-job-moderation-queue.helper';
+import {
+  listModerationQueue,
+  listPostingReports,
+} from './alumni-job-moderation-queue.helper';
 
 /**
  * BPB-ALUMNI-JOBS-COMMUNITY staff moderation reads (FR-001, US-47.1).
@@ -41,7 +53,10 @@ import { listModerationQueue, listPostingReports } from './alumni-job-moderation
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'alumni.job.moderate not granted' })
-@ApiNotFoundResponse({ description: 'Not found, cross-scope or disabled (RELEASE.OPERATION.DISABLED)' })
+@ApiNotFoundResponse({
+  description:
+    'Not found, cross-scope or disabled (RELEASE.OPERATION.DISABLED)',
+})
 @ApiTooManyRequestsResponse({ description: 'Rate limited (Retry-After)' })
 @Controller('alumni/jobs')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -50,7 +65,8 @@ export class AlumniJobModerationController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    @Inject(ALUMNI_JOBS_COMMUNITY_PORTS) private readonly ports: AlumniJobsCommunityPorts,
+    @Inject(ALUMNI_JOBS_COMMUNITY_PORTS)
+    private readonly ports: AlumniJobsCommunityPorts,
   ) {}
 
   private get deps(): AlumniJcDeps {
@@ -59,15 +75,24 @@ export class AlumniJobModerationController {
 
   @Get('moderation-queue')
   @Throttle({ medium: { limit: 30, ttl: 10000 } })
-  @ApiOperation({ summary: 'Keyset-paged staff moderation queue for one leaf school (alumni.job.moderate)' })
+  @ApiOperation({
+    summary:
+      'Keyset-paged staff moderation queue for one leaf school (alumni.job.moderate)',
+  })
   @ApiOkResponse({ type: AlumniJobModerationQueuePageDto })
-  queue(@Query() query: AlumniJobModerationQueueQueryDto, @Req() req: RoleScopedRequest) {
+  queue(
+    @Query() query: AlumniJobModerationQueueQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     return listModerationQueue(this.deps, alumniJcActorFrom(req), query);
   }
 
   @Get(':id/reports')
   @Throttle({ medium: { limit: 30, ttl: 10000 } })
-  @ApiOperation({ summary: 'Append-only abuse reports for a posting (alumni.job.moderate; reporter pseudonymised)' })
+  @ApiOperation({
+    summary:
+      'Append-only abuse reports for a posting (alumni.job.moderate; reporter pseudonymised)',
+  })
   @ApiOkResponse({ type: AlumniJobReportsPageDto })
   reports(
     @Param('id', ParseUUIDPipe) id: string,

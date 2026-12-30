@@ -10,6 +10,10 @@ import {
 import { ImpersonationService } from './impersonation.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  liveOperatorGrantReads,
+  tenantlessProfileReads,
+} from './live-operator.spec-helper';
+import {
   AuthHookSecretGuard,
   AUTH_HOOK_SECRET_ENV,
 } from './auth-hook-secret.guard';
@@ -54,10 +58,6 @@ describe('ImpersonationService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   // ============ startImpersonation ============
@@ -146,6 +146,9 @@ describe('ImpersonationService', () => {
     });
 
     it('lets a tenant-global platform administrator derive the target tenant server-side', async () => {
+      // INV-AUTHZ-350: a live platform operator, not the role label alone.
+      Object.assign(mockPrisma, liveOperatorGrantReads('platform-1'));
+      Object.assign(mockPrisma.profiles, tenantlessProfileReads());
       mockPrisma.profiles.findFirst.mockResolvedValue({
         tenant_id: 'tenant-1',
         organization_id: 'school-a',
@@ -273,7 +276,7 @@ describe('ImpersonationService', () => {
           targetUserId: 'target-1',
           reason: 'support',
         }),
-      ).rejects.toThrow('not scoped to the target school');
+      ).rejects.toThrow('Target user is not available for impersonation');
       expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(2);
     });
 
@@ -622,9 +625,9 @@ describe('ImpersonationService', () => {
           action: 'view.profile',
         }),
       ).rejects.toMatchObject({
-          status: 403,
-          response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
-        });
+        status: 403,
+        response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+      });
     });
 
     it('should log action successfully for active session', async () => {
@@ -744,9 +747,9 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
       const unauthenticated = {
         switchToHttp: () => ({ getRequest: () => ({ headers: {} }) }),
       } as unknown as ExecutionContext;
-      expect(() => new AuthHookSecretGuard().canActivate(unauthenticated)).toThrow(
-        UnauthorizedException,
-      );
+      expect(() =>
+        new AuthHookSecretGuard().canActivate(unauthenticated),
+      ).toThrow(UnauthorizedException);
     } finally {
       if (previous === undefined) delete process.env[AUTH_HOOK_SECRET_ENV];
       else process.env[AUTH_HOOK_SECRET_ENV] = previous;
@@ -772,7 +775,9 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
         findFirst: jest.fn().mockResolvedValue({ id: 'school-a' }),
       },
     };
-    const service = new ImpersonationService(prisma as unknown as PrismaService);
+    const service = new ImpersonationService(
+      prisma as unknown as PrismaService,
+    );
     const logger = (service as unknown as { logger: { warn: () => void } })
       .logger;
     const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
@@ -800,7 +805,8 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
         expires_at: result.session.expires_at.toISOString(),
       });
     } finally {
-      if (previous === undefined) delete process.env.SUPPORT_ELEVATION_MAX_MINUTES;
+      if (previous === undefined)
+        delete process.env.SUPPORT_ELEVATION_MAX_MINUTES;
       else process.env.SUPPORT_ELEVATION_MAX_MINUTES = previous;
       warn.mockRestore();
     }

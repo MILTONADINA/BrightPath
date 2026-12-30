@@ -1,4 +1,7 @@
-import { assessPublicationReadiness, verifyQuizAnchor } from './graph-lms-quiz-model-policy-helper';
+import {
+  assessPublicationReadiness,
+  verifyQuizAnchor,
+} from './graph-lms-quiz-model-policy-helper';
 
 const policy = (over: Record<string, unknown> = {}) =>
   ({
@@ -42,13 +45,30 @@ describe('LMS quiz model policy coverage gaps', () => {
   });
 
   it('refuses a class and subject whose leaf school is unresolved', () => {
-    expect(verifyQuizAnchor({ classId: 'c', subjectId: 's', classOrganizationId: 'o1', subjectOrganizationId: null })).toMatchObject(
-      { ok: false, reason: 'ANCHOR_NOT_IN_SCOPE' },
-    );
-    expect(verifyQuizAnchor({ classId: 'c', subjectId: 's', classOrganizationId: 'o1', subjectOrganizationId: 'o2' })).toMatchObject(
-      { ok: false, reason: 'CROSS_SCHOOL' },
-    );
-    expect(verifyQuizAnchor({ classId: 'c', subjectId: 's', classOrganizationId: 'o1', subjectOrganizationId: 'o1' })).toEqual({
+    expect(
+      verifyQuizAnchor({
+        classId: 'c',
+        subjectId: 's',
+        classOrganizationId: 'o1',
+        subjectOrganizationId: null,
+      }),
+    ).toMatchObject({ ok: false, reason: 'ANCHOR_NOT_IN_SCOPE' });
+    expect(
+      verifyQuizAnchor({
+        classId: 'c',
+        subjectId: 's',
+        classOrganizationId: 'o1',
+        subjectOrganizationId: 'o2',
+      }),
+    ).toMatchObject({ ok: false, reason: 'CROSS_SCHOOL' });
+    expect(
+      verifyQuizAnchor({
+        classId: 'c',
+        subjectId: 's',
+        classOrganizationId: 'o1',
+        subjectOrganizationId: 'o1',
+      }),
+    ).toEqual({
       ok: true,
       kind: 'CLASS_SUBJECT',
       organizationId: 'o1',
@@ -58,7 +78,9 @@ describe('LMS quiz model policy coverage gaps', () => {
   it('lists every missing publication input at once', () => {
     const v = assessPublicationReadiness({
       policy: policy({ attempts_allowed: 0, duration_seconds: 0 }),
-      questions: [question({ points: '0', has_text_alternative: false, has_key: false })],
+      questions: [
+        question({ points: '0', has_text_alternative: false, has_key: false }),
+      ],
       creatorAuthorityCurrent: true,
     });
     expect(v).toMatchObject({ ok: false, code: 'QUIZ_PUBLICATION_REFUSED' });
@@ -75,13 +97,21 @@ describe('LMS quiz model policy coverage gaps', () => {
   });
 
   it('requires at least one question', () => {
-    const v = assessPublicationReadiness({ policy: policy(), questions: [], creatorAuthorityCurrent: true });
+    const v = assessPublicationReadiness({
+      policy: policy(),
+      questions: [],
+      creatorAuthorityCurrent: true,
+    });
     expect((v as { missing: string[] }).missing).toContain('QUESTIONS');
   });
 
   it('accepts a complete, reconciled quiz', () => {
     expect(
-      assessPublicationReadiness({ policy: policy(), questions: [question()], creatorAuthorityCurrent: true }),
+      assessPublicationReadiness({
+        policy: policy(),
+        questions: [question()],
+        creatorAuthorityCurrent: true,
+      }),
     ).toEqual({ ok: true });
   });
 });

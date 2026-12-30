@@ -37,7 +37,7 @@ class _$CheckIpWhitelistDtoSerializer
   @override
   final Iterable<Type> types = const [
     CheckIpWhitelistDto,
-    _$CheckIpWhitelistDto,
+    _$CheckIpWhitelistDto
   ];
 
   @override
@@ -61,11 +61,9 @@ class _$CheckIpWhitelistDtoSerializer
     CheckIpWhitelistDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

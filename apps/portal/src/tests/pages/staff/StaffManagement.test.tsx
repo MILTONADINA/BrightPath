@@ -94,9 +94,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StaffManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<StaffManagement />);
-    expect(container).toBeTruthy();
+  it('keeps the Add Staff dialog closed until Add Staff Member is clicked, then opens it', () => {
+    const { getByText, getByTestId } = wrap(<StaffManagement />);
+    expect(getByTestId('add-staff-dialog')).toHaveAttribute('data-open', 'false');
+    fireEvent.click(getByText('Add Staff Member'));
+    expect(getByTestId('add-staff-dialog')).toHaveAttribute('data-open', 'true');
   });
 
   it('renders dashboard layout', () => {

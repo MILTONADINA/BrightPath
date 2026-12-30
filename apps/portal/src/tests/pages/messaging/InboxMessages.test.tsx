@@ -65,9 +65,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('InboxMessages', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<InboxMessages />);
-    expect(container).toBeTruthy();
+  it('shows the empty inbox and empty sent-messages states when there are no messages', () => {
+    wrap(<InboxMessages />);
+    expect(screen.getByText('No messages')).toBeTruthy();
+    expect(screen.getByText(/Your inbox is empty/)).toBeTruthy();
+    expect(screen.getByText('No sent messages')).toBeTruthy();
+    expect(screen.getAllByText('0 messages')).toHaveLength(2);
   });
 
   it('renders the unread message ledger rather than notification count', () => {

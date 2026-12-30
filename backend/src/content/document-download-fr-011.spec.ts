@@ -2,7 +2,7 @@
  * FR-011 (BP-EXPORT-DOWNLOAD-001): a document retrieval commits its disclosure
  * receipt BEFORE the byte capability (signed URL) is minted, and fails before
  * disclosure when the receipt cannot be retained. The tenant/access check runs
- * before both. Written, not run.
+ * before both.
  */
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadGatewayException, NotFoundException } from '@nestjs/common';
@@ -19,7 +19,7 @@ const ROW = {
   description: null,
   file_name: 'p.pdf',
   file_url:
-    'http://127.0.0.1:54321/storage/v1/object/public/uploads/t1/documents/abc-p.pdf',
+    'http://127.0.0.1:54321/storage/v1/object/public/file-promoted/t1/documents/abc-p.pdf',
   file_size: BigInt(2048),
   file_type: 'application/pdf',
   category: 'administrative',
@@ -41,7 +41,9 @@ describe('FR-011 document download: receipt first, then sign', () => {
   beforeEach(async () => {
     order = [];
     prisma = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+      },
       documents: { findFirst: jest.fn().mockResolvedValue(ROW) },
       $executeRaw: jest.fn(async () => {
         order.push('receipt');
@@ -82,9 +84,13 @@ describe('FR-011 document download: receipt first, then sign', () => {
       'downloaded',
     ]);
     // Feature 79 FR-004/FR-007: an attachment download under the stored safe name.
-    expect(createSignedUrl).toHaveBeenCalledWith('t1/documents/abc-p.pdf', 3600, {
-      download: 'p.pdf',
-    });
+    expect(createSignedUrl).toHaveBeenCalledWith(
+      't1/documents/abc-p.pdf',
+      300,
+      {
+        download: 'p.pdf',
+      },
+    );
   });
 
   it('a receipt-write failure fails the retrieval and never mints a URL', async () => {
@@ -107,6 +113,50 @@ describe('FR-011 document download: receipt first, then sign', () => {
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
     expect(createSignedUrl).not.toHaveBeenCalled();
   });
+
+  it('SEC-100 rechecks current scope after the receipt and before minting', async () => {
+    prisma.documents.findFirst
+      .mockResolvedValueOnce(ROW)
+      .mockResolvedValueOnce(null);
+    await expect(service.downloadUrl('u1', 'd1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.documents.findFirst).toHaveBeenCalledTimes(2);
+    expect(prisma.documents.findFirst.mock.calls[1][0]).toEqual(
+      prisma.documents.findFirst.mock.calls[0][0],
+    );
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(createSignedUrl).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'http://127.0.0.1:54321/storage/v1/object/public/file-promoted/t1/documents/replacement.pdf',
+    'http://127.0.0.1:54321/storage/v1/object/public/file-promoted/t2/documents/foreign.pdf',
+  ])(
+    'SEC-100 refuses object-reference substitution during receipt persistence: %s',
+    async (fileUrl) => {
+      prisma.$executeRaw.mockImplementationOnce(async () => {
+        order.push('receipt');
+        prisma.documents.findFirst.mockResolvedValue({
+          ...ROW,
+          file_url: fileUrl,
+        });
+        return 1;
+      });
+
+      await expect(service.downloadUrl('u1', 'd1')).rejects.toThrow(
+        new NotFoundException('Document not found'),
+      );
+      expect(order).toEqual(['receipt']);
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.documents.findFirst).toHaveBeenCalledTimes(2);
+      expect(prisma.documents.findFirst.mock.calls[1][0]).toEqual(
+        prisma.documents.findFirst.mock.calls[0][0],
+      );
+      expect(createSignedUrl).not.toHaveBeenCalled();
+      expect(supabase.getClient).not.toHaveBeenCalled();
+    },
+  );
 
   it('a caller with no tenant gets not-found with no receipt and no URL', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
@@ -131,7 +181,10 @@ describe('FR-011 document download: receipt first, then sign', () => {
   });
 
   it('a signing failure after the receipt releases no URL', async () => {
-    createSignedUrl.mockResolvedValueOnce({ data: null, error: { message: 'x' } });
+    createSignedUrl.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'x' },
+    });
     await expect(service.downloadUrl('u1', 'd1')).rejects.toBeInstanceOf(
       BadGatewayException,
     );

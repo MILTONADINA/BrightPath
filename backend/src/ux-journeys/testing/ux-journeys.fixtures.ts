@@ -16,27 +16,29 @@ export function handoffPrisma(seed: SupportHandoffRow[] = []) {
   const rows: SupportHandoffRow[] = [...seed];
   const events: Array<Record<string, unknown>> = [];
   const audits: Array<Record<string, unknown>> = [];
+  const field = (row: SupportHandoffRow, k: string): unknown =>
+    Object.getOwnPropertyDescriptor(row, k)?.value;
   const matches = (row: SupportHandoffRow, where: Record<string, unknown>) =>
     Object.entries(where).every(([k, v]) => {
-      if (v && typeof v === 'object' && 'in' in (v as object)) {
+      if (v && typeof v === 'object' && 'in' in v) {
         return (v as { in: unknown[] }).in.includes(
           (row as unknown as Record<string, unknown>)[k],
         );
       }
-      if (v && typeof v === 'object' && 'gt' in (v as object)) {
-        return String((row as unknown as Record<string, unknown>)[k]) >
-          String((v as { gt: unknown }).gt);
+      if (v && typeof v === 'object' && 'gt' in v) {
+        return String(field(row, k)) > String(v.gt);
       }
       return (row as unknown as Record<string, unknown>)[k] === v;
     });
   const tables = {
     organizations: {
-      findFirst: jest.fn(({ where }: { where: { id: string; tenant_id: string } }) =>
-        Promise.resolve(
-          [ORG_A, ORG_A2].includes(where.id) && where.tenant_id === TENANT_A
-            ? { id: where.id }
-            : null,
-        ),
+      findFirst: jest.fn(
+        ({ where }: { where: { id: string; tenant_id: string } }) =>
+          Promise.resolve(
+            [ORG_A, ORG_A2].includes(where.id) && where.tenant_id === TENANT_A
+              ? { id: where.id }
+              : null,
+          ),
       ),
     },
     support_handoffs: {
@@ -63,7 +65,13 @@ export function handoffPrisma(seed: SupportHandoffRow[] = []) {
         return Promise.resolve(row);
       }),
       updateMany: jest.fn(
-        ({ where, data }: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
+        ({
+          where,
+          data,
+        }: {
+          where: Record<string, unknown>;
+          data: Record<string, unknown>;
+        }) => {
           const hit = rows.filter((r) => matches(r, where));
           hit.forEach((r) => {
             r.state = data.state as string;

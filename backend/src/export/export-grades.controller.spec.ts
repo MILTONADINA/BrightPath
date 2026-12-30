@@ -18,6 +18,10 @@ import { ExportLifecycleGuard } from './export-lifecycle-guard';
 
 const STUDENT_ID = '11111111-1111-4111-8111-111111111111';
 const TERM_ID = '22222222-2222-4222-9222-222222222222';
+const exportQuery = {
+  purpose: 'report.card',
+  recipient_id: '44444444-4444-4444-8444-444444444444',
+};
 // FR-004 / FR-006 (feature 74): the handler reads only behind the
 // ExportLifecycleGuard grant (one school, purpose allowlist columns).
 const GRANT_ORG = '33333333-3333-4333-8333-333333333333';
@@ -135,8 +139,7 @@ describe('ExportGradesController', () => {
 
     await controller.exportGrades(
       'csv',
-      STUDENT_ID,
-      TERM_ID,
+      { ...exportQuery, studentId: STUDENT_ID, termId: TERM_ID },
       buildReq(),
       res as any,
     );
@@ -145,7 +148,10 @@ describe('ExportGradesController', () => {
     expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
     expect(chain.eq).toHaveBeenCalledWith('student_id', STUDENT_ID);
     expect(chain.eq).toHaveBeenCalledWith('term_id', TERM_ID);
-    expect(chain.eq).toHaveBeenCalledWith('students.organization_id', GRANT_ORG);
+    expect(chain.eq).toHaveBeenCalledWith(
+      'students.organization_id',
+      GRANT_ORG,
+    );
     // R19-03: tombstoned grades must never reach an official export.
     expect(chain.is).toHaveBeenCalledWith('deleted_at', null);
     expect(exportService.exportGrades).toHaveBeenCalledWith(
@@ -164,7 +170,9 @@ describe('ExportGradesController', () => {
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv');
     expect(res.setHeader).toHaveBeenCalledWith(
       'Content-Disposition',
-      expect.stringMatching(/^attachment; filename="grades-\d+\.csv"; filename\*=UTF-8''grades-\d+\.csv$/),
+      expect.stringMatching(
+        /^attachment; filename="grades-\d+\.csv"; filename\*=UTF-8''grades-\d+\.csv$/,
+      ),
     );
     expect(res.send).toHaveBeenCalledWith(Buffer.from('csv-bytes'));
   });
@@ -173,8 +181,7 @@ describe('ExportGradesController', () => {
     await expect(
       controller.exportGrades(
         'csv',
-        STUDENT_ID,
-        TERM_ID,
+        { ...exportQuery, studentId: STUDENT_ID, termId: TERM_ID },
         buildReq(null),
         res as any,
       ),
@@ -189,8 +196,7 @@ describe('ExportGradesController', () => {
     await expect(
       controller.exportGrades(
         'csv',
-        'not-a-uuid',
-        TERM_ID,
+        { ...exportQuery, studentId: 'not-a-uuid', termId: TERM_ID },
         buildReq(),
         res as any,
       ),
@@ -205,8 +211,7 @@ describe('ExportGradesController', () => {
     await expect(
       controller.exportGrades(
         'csv',
-        STUDENT_ID,
-        'not-a-uuid',
+        { ...exportQuery, studentId: STUDENT_ID, termId: 'not-a-uuid' },
         buildReq(),
         res as any,
       ),
@@ -223,8 +228,7 @@ describe('ExportGradesController', () => {
     await expect(
       controller.exportGrades(
         'csv',
-        STUDENT_ID,
-        TERM_ID,
+        { ...exportQuery, studentId: STUDENT_ID, termId: TERM_ID },
         buildReq(),
         res as any,
       ),
@@ -248,19 +252,16 @@ describe('ExportGradesController', () => {
         error: null,
       });
 
-    await controller.exportGrades(
-      'csv',
-      undefined as any,
-      undefined as any,
-      buildReq(),
-      res as any,
-    );
+    await controller.exportGrades('csv', exportQuery, buildReq(), buildRes());
 
     // tenant_id and the grant school are mandatory query predicates (FR-001);
     // student_id/term_id are skipped when absent.
     expect(chain.eq).toHaveBeenCalledTimes(2);
     expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
-    expect(chain.eq).toHaveBeenCalledWith('students.organization_id', GRANT_ORG);
+    expect(chain.eq).toHaveBeenCalledWith(
+      'students.organization_id',
+      GRANT_ORG,
+    );
     // A tenant-wide caller is still confined to the grant's one school.
     expect(chain.in).not.toHaveBeenCalled();
     // The soft-delete filter is always applied, independent of query params.
@@ -281,7 +282,7 @@ describe('ExportGradesController', () => {
         error: null,
       });
 
-    await controller.exportGrades('pdf', '', '', buildReq(), res as any);
+    await controller.exportGrades('pdf', exportQuery, buildReq(), buildRes());
 
     const flat = exportService.exportGrades.mock.calls[0][0][0];
     expect(flat.subject_name).toBe('N/A');
@@ -295,11 +296,13 @@ describe('ExportGradesController', () => {
   it('coerces non-string subject names via asString helper', async () => {
     (chain as any).then = (resolve: any) =>
       resolve({
-        data: [{ subjects: { name: 42 }, marks_obtained: 70, students: IN_LEAF }],
+        data: [
+          { subjects: { name: 42 }, marks_obtained: 70, students: IN_LEAF },
+        ],
         error: null,
       });
 
-    await controller.exportGrades('csv', '', '', buildReq(), res as any);
+    await controller.exportGrades('csv', exportQuery, buildReq(), buildRes());
     const flat = exportService.exportGrades.mock.calls[0][0][0];
     expect(flat.subject_name).toBe('42');
   });
@@ -311,7 +314,7 @@ describe('ExportGradesController', () => {
         error: null,
       });
 
-    await controller.exportGrades('csv', '', '', buildReq(), res as any);
+    await controller.exportGrades('csv', exportQuery, buildReq(), buildRes());
     const flat = exportService.exportGrades.mock.calls[0][0][0];
     expect(flat.subject_name).toBe('N/A');
   });
@@ -402,8 +405,7 @@ describe('FR-001 grade export leaf scope', () => {
     const res = { setHeader: jest.fn(), send: jest.fn() };
     await controller.exportGrades(
       'csv',
-      '',
-      '',
+      exportQuery,
       {
         user: { tenant_id: 'tenant-1' },
         organizationScope: scope,
@@ -442,7 +444,10 @@ describe('FR-001 grade export leaf scope', () => {
   });
 
   it('FR-006: a tenant-wide scope sees only the one school of its export grant', async () => {
-    const { rows } = await run(SCHOOL_B, { tenantWide: true, organizationIds: [] });
+    const { rows } = await run(SCHOOL_B, {
+      tenantWide: true,
+      organizationIds: [],
+    });
     expect(rows.map((r: Row) => r.subject_name)).toEqual([
       'Math-B',
       'English-B',
@@ -462,8 +467,7 @@ describe('FR-001 grade export leaf scope', () => {
       await expect(
         controller.exportGrades(
           'csv',
-          '',
-          '',
+          exportQuery,
           {
             user: { tenant_id: 'tenant-1' },
             organizationScope: scope,
@@ -498,14 +502,20 @@ describe('ExportGradesController', () => {
         guardian_phone: '+254700000000',
       },
       generatedAt: new Date('2026-11-10T09:00:00.000Z'),
-      history: [{ termName: 'Term 1', subjects: [{ name: 'Maths', grade: 'A' }] }],
+      history: [
+        { termName: 'Term 1', subjects: [{ name: 'Maths', grade: 'A' }] },
+      ],
     };
     const found = (value: unknown) => jest.fn().mockResolvedValue(value);
     const prisma = {
       transcript_issuer_schemas: {
         findFirst: found(
           allowedFields
-            ? { issuer_id: ISSUER, schema_version: 3, allowed_fields: allowedFields }
+            ? {
+                issuer_id: ISSUER,
+                schema_version: 3,
+                allowed_fields: allowedFields,
+              }
             : null,
         ),
       },
@@ -516,8 +526,13 @@ describe('ExportGradesController', () => {
       },
     };
     const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
-    const grades = { generateTranscript: jest.fn().mockResolvedValue(sourceRecord) };
-    const schemas = new TranscriptIssuerSchemaService(prisma as never, audit as never);
+    const grades = {
+      generateTranscript: jest.fn().mockResolvedValue(sourceRecord),
+    };
+    const schemas = new TranscriptIssuerSchemaService(
+      prisma as never,
+      audit as never,
+    );
     const controller = new TranscriptIssuerController(
       schemas,
       new TranscriptDocumentService(
@@ -552,7 +567,10 @@ describe('ExportGradesController', () => {
       env.req,
     );
     expect(issued).toMatchObject({ issuer_id: ISSUER, schema_version: 3 });
-    expect(Object.keys(issued.document).sort()).toEqual(['courses', 'learner_name']);
+    expect(Object.keys(issued.document).sort()).toEqual([
+      'courses',
+      'learner_name',
+    ]);
     expect(issued.omitted_fields).toEqual([
       'guardian_phone',
       'national_id',
@@ -563,15 +581,23 @@ describe('ExportGradesController', () => {
     expect(body).not.toContain('+254700000000');
     expect(JSON.stringify(env.sourceRecord)).toBe(before);
     // The grade read is the caller's own, with their authorized roles.
-    expect(env.grades.generateTranscript).toHaveBeenCalledWith(STUDENT, TENANT, {
-      userId: 'exam-officer-1',
-      roles: ['exam_officer'],
-    });
+    expect(env.grades.generateTranscript).toHaveBeenCalledWith(
+      STUDENT,
+      TENANT,
+      {
+        userId: 'exam-officer-1',
+        roles: ['exam_officer'],
+      },
+    );
 
     const unapproved = transcriptRoute(null);
     await expect(
       unapproved.controller.issueMinimized(
-        { student_id: STUDENT, issuer_id: ISSUER, requested_fields: ['learner_name'] },
+        {
+          student_id: STUDENT,
+          issuer_id: ISSUER,
+          requested_fields: ['learner_name'],
+        },
         unapproved.req,
       ),
     ).rejects.toMatchObject({

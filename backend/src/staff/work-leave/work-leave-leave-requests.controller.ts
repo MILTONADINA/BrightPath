@@ -26,9 +26,13 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { WorkLeaveDepsProvider, actorOf } from './work-leave-deps.provider';
-import { appealLeaveRequest, readLeaveEvidence } from './work-leave-leave-request.helper';
+import {
+  appealLeaveRequest,
+  readLeaveEvidence,
+} from './work-leave-leave-request.helper';
 import { WorkLeaveLeaveAppealDto } from './dto/work-leave-leave.dto';
 import { WorkLeaveLeaveRequestViewDto } from './dto/work-leave-leave-response.dto';
+import * as WLCmd from './dto/work-leave-command-response.dto';
 
 /**
  * Appeal and restricted-evidence routes of a leave request (FR-011/FR-012).
@@ -39,7 +43,9 @@ import { WorkLeaveLeaveRequestViewDto } from './dto/work-leave-leave-response.dt
 @ApiTags('Staff Leave')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Capability not granted or separation of duties' })
+@ApiForbiddenResponse({
+  description: 'Capability not granted or separation of duties',
+})
 @ApiNotFoundResponse({ description: 'Not found in caller scope' })
 @Controller('staff/leave')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -49,7 +55,9 @@ export class WorkLeaveLeaveRequestsController {
 
   @Post('requests/:id/appeals')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Appeal a rejection or partial approval (requester)' })
+  @ApiOperation({
+    summary: 'Appeal a rejection or partial approval (requester)',
+  })
   @ApiCreatedResponse({ type: WorkLeaveLeaveRequestViewDto })
   @ApiConflictResponse({ description: 'Stale version or state not appealable' })
   appeal(
@@ -61,8 +69,14 @@ export class WorkLeaveLeaveRequestsController {
   }
 
   @Get('requests/:id/evidence')
-  @ApiOperation({ summary: 'Restricted evidence for the designated decider; access is audited' })
-  @ApiOkResponse({ description: 'Typed evidence references (no URLs)' })
+  @ApiOperation({
+    summary:
+      'Restricted evidence for the designated decider; access is audited',
+  })
+  @ApiOkResponse({
+    type: WLCmd.StaffWorkLeaveEvidenceResponseDto,
+    description: 'Typed evidence references (no URLs)',
+  })
   evidence(@Param('id', ParseUUIDPipe) requestId: string, @Req() req: Request) {
     return readLeaveEvidence(this.ctx.deps, actorOf(req), requestId);
   }

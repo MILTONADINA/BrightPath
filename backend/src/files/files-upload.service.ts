@@ -15,6 +15,7 @@ import {
   requireAppliedSchema,
 } from '../common/pending-schema.helper';
 import { signedUploadLifetimeSeconds } from './signed-upload-expiry.helper';
+import { normalizeUploadFilename } from './upload-content-policy.helper';
 
 const STORAGE_BUCKET = 'uploads';
 /** Confirm window of the upload intent; NOT the URL lifetime (INV-STORAGE-010). */
@@ -74,7 +75,8 @@ export class FilesUploadService {
       );
     }
 
-    const ext = this.extractExtension(dto.filename);
+    const filename = normalizeUploadFilename(dto.filename);
+    const ext = this.extractExtension(filename);
     const year = new Date().getFullYear();
     const fileUuid = randomUUID();
     const path = `${tenantId}/${dto.category}/${year}/${fileUuid}${ext ? '.' + ext : ''}`;
@@ -102,7 +104,7 @@ export class FilesUploadService {
             path,
             requested_by: userId,
             category: dto.category,
-            file_name: dto.filename,
+            file_name: filename,
             mime_type: dto.mimeType,
             size_bytes: BigInt(dto.fileSize),
             expires_at: new Date(Date.now() + UPLOAD_URL_EXPIRY_SECONDS * 1000),

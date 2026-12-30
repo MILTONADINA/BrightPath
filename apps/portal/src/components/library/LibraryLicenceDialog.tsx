@@ -14,7 +14,8 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useLibraryIntent } from '@/hooks/useLibraryIntent';
 import { useRegisterLibraryLicence } from '@/hooks/useLibraryCopiesLicences';
 import { classifyLibraryError } from '@/lib/api/library/library-request';
-import { LIBRARY_TARGET_SX, LibraryFailureMessage } from './LibraryViewStates';
+import { LibraryFailureMessage } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX } from './LibraryViewStates.helpers';
 
 function toInstant(local: string): string | null {
   const value = new Date(local);

@@ -16,7 +16,12 @@ const HEARING = '00000000-0000-4000-8000-0000000000e1';
 const INCIDENT = '00000000-0000-4000-8000-0000000000c1';
 const NOW = new Date('2026-11-12T08:00:00Z');
 
-type Receipt = { kind: string; role?: string | null; accessible?: boolean; on?: string | null };
+type Receipt = {
+  kind: string;
+  role?: string | null;
+  accessible?: boolean;
+  on?: string | null;
+};
 
 function receiptRows(receipts: Receipt[]) {
   return receipts.map((r, i) => ({
@@ -44,10 +49,14 @@ function build(opts: {
 }) {
   const rows = receiptRows(opts.receipts ?? FULL_FAIR_PROCESS);
   const allegations = (opts.allegations ?? []).map((id) => ({ id }));
-  const decided = (opts.decided ?? []).map((allegation_id) => ({ allegation_id }));
+  const decided = (opts.decided ?? []).map((allegation_id) => ({
+    allegation_id,
+  }));
   const prisma = {
     user_roles: {
-      findMany: jest.fn().mockResolvedValue([{ role: UserRole.ADMIN, organization_id: SCHOOL }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: UserRole.ADMIN, organization_id: SCHOOL }]),
     },
     disciplinary_hearings: {
       findFirst: jest.fn().mockResolvedValue(
@@ -75,12 +84,17 @@ function build(opts: {
     },
     conduct_hearing_receipts: {
       findMany: jest.fn().mockResolvedValue(rows),
-      findFirst: jest.fn().mockImplementation(({ where }) =>
-        Promise.resolve(
-          rows.find((r) => r.receipt_kind === where.receipt_kind && r.party_role === where.party_role) ??
-            null,
+      findFirst: jest
+        .fn()
+        .mockImplementation(({ where }) =>
+          Promise.resolve(
+            rows.find(
+              (r) =>
+                r.receipt_kind === where.receipt_kind &&
+                r.party_role === where.party_role,
+            ) ?? null,
+          ),
         ),
-      ),
     },
     conduct_allegations: {
       count: jest.fn().mockResolvedValue(allegations.length),
@@ -91,22 +105,34 @@ function build(opts: {
       count: jest.fn().mockResolvedValue(decided.length),
       findMany: jest.fn().mockResolvedValue(decided),
     },
-    behavior_incidents: { findFirst: jest.fn().mockResolvedValue({ student_id: 'stu' }) },
-    students: { findFirst: jest.fn().mockResolvedValue({ organization_id: SCHOOL }) },
-    conduct_policy_versions: { findFirst: jest.fn().mockResolvedValue({ jurisdiction: 'KE' }) },
-    conduct_protective_measures: { findFirst: jest.fn().mockResolvedValue(null) },
+    behavior_incidents: {
+      findFirst: jest.fn().mockResolvedValue({ student_id: 'stu' }),
+    },
+    students: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: SCHOOL }),
+    },
+    conduct_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue({ jurisdiction: 'KE' }),
+    },
+    conduct_protective_measures: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
   };
-  const service = new ConductFairProcessReadService(prisma as unknown as PrismaService);
+  const service = new ConductFairProcessReadService(
+    prisma as unknown as PrismaService,
+  );
   return { prisma, service };
 }
 
 describe('FR-010 hearing fair-process read', () => {
   it('answers 404 for a hearing of another tenant or school', async () => {
     const { prisma, service } = build({ hearing: null });
-    await expect(service.readFairProcess(TENANT, PRINCIPAL, HEARING, NOW)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
-    expect(prisma.disciplinary_hearings.findFirst.mock.calls[0][0].where).toMatchObject({
+    await expect(
+      service.readFairProcess(TENANT, PRINCIPAL, HEARING, NOW),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(
+      prisma.disciplinary_hearings.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
       id: HEARING,
       tenant_id: TENANT,
       behavior_incidents: {
@@ -118,9 +144,9 @@ describe('FR-010 hearing fair-process read', () => {
 
   it('refuses a reader without the allegation purpose grant (403)', async () => {
     const { prisma, service } = build({ grants: ['witness'] });
-    await expect(service.readFairProcess(TENANT, PRINCIPAL, HEARING, NOW)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      service.readFairProcess(TENANT, PRINCIPAL, HEARING, NOW),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.conduct_hearing_receipts.findMany).not.toHaveBeenCalled();
   });
 
@@ -132,7 +158,12 @@ describe('FR-010 hearing fair-process read', () => {
         { kind: 'participant_present', role: 'advocate' },
       ],
     });
-    const status = await service.readFairProcess(TENANT, PRINCIPAL, HEARING, NOW);
+    const status = await service.readFairProcess(
+      TENANT,
+      PRINCIPAL,
+      HEARING,
+      NOW,
+    );
     expect(status.finalize_allowed).toBe(false);
     expect(status.finalize_refusal_code).toBe('NOTICE_MISSING');
     expect(status.finalize_refusal_reason).toEqual(expect.any(String));
@@ -145,14 +176,24 @@ describe('FR-010 hearing fair-process read', () => {
         { kind: 'participant_present', role: 'learner' },
       ],
     });
-    const status = await service.readFairProcess(TENANT, PRINCIPAL, HEARING, NOW);
+    const status = await service.readFairProcess(
+      TENANT,
+      PRINCIPAL,
+      HEARING,
+      NOW,
+    );
     expect(status.advocate_present).toBe(false);
     expect(status.finalize_refusal_code).toBe('ADVOCATE_UNAVAILABLE');
   });
 
   it('admits finalize when notice, response opportunity and advocate are evidenced', async () => {
     const { service } = build({});
-    const status = await service.readFairProcess(TENANT, PRINCIPAL, HEARING, NOW);
+    const status = await service.readFairProcess(
+      TENANT,
+      PRINCIPAL,
+      HEARING,
+      NOW,
+    );
     expect(status).toMatchObject({
       hearing_id: HEARING,
       hearing_date: '2026-11-10',
@@ -166,7 +207,10 @@ describe('FR-010 hearing fair-process read', () => {
       receipts_truncated: false,
     });
     expect(status.receipts[0]).toEqual(
-      expect.objectContaining({ receipt_kind: 'notice_delivered', delivered_on: '2026-11-05' }),
+      expect.objectContaining({
+        receipt_kind: 'notice_delivered',
+        delivered_on: '2026-11-05',
+      }),
     );
   });
 
@@ -180,7 +224,12 @@ describe('FR-010 hearing fair-process read', () => {
         behavior_incidents: { students: { organization_id: SCHOOL } },
       },
     });
-    const status = await service.readFairProcess(TENANT, PRINCIPAL, HEARING, NOW);
+    const status = await service.readFairProcess(
+      TENANT,
+      PRINCIPAL,
+      HEARING,
+      NOW,
+    );
     expect(status.finalize_allowed).toBe(false);
     expect(status.finalize_refusal_code).toBe('ALREADY_FINALIZED');
   });

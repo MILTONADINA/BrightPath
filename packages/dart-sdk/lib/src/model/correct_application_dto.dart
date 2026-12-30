@@ -43,9 +43,8 @@ abstract class CorrectApplicationDto
 
   CorrectApplicationDto._();
 
-  factory CorrectApplicationDto([
-    void updates(CorrectApplicationDtoBuilder b),
-  ]) = _$CorrectApplicationDto;
+  factory CorrectApplicationDto(
+      [void updates(CorrectApplicationDtoBuilder b)]) = _$CorrectApplicationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CorrectApplicationDtoBuilder b) => b;
@@ -60,7 +59,7 @@ class _$CorrectApplicationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CorrectApplicationDto,
-    _$CorrectApplicationDto,
+    _$CorrectApplicationDto
   ];
 
   @override
@@ -104,11 +103,9 @@ class _$CorrectApplicationDtoSerializer
     CorrectApplicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -147,9 +144,8 @@ class _$CorrectApplicationDtoSerializer
         case r'correction_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CorrectApplicationDtoCorrectionKindEnum,
-            ),
+            specifiedType:
+                const FullType(CorrectApplicationDtoCorrectionKindEnum),
           ) as CorrectApplicationDtoCorrectionKindEnum;
           result.correctionKind = valueDes;
           break;

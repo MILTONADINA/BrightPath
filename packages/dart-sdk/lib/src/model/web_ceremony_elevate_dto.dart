@@ -12,16 +12,24 @@ part 'web_ceremony_elevate_dto.g.dart';
 /// WebCeremonyElevateDto
 ///
 /// Properties:
+/// * [boundOperation] - Exact operation approved by this pre-profile elevation request.
 /// * [purpose]
 /// * [password]
 /// * [factorRef] - Opaque reference of the active factor used.
 /// * [code]
+/// * [idempotencyKey] - Required for PLATFORM_RELEASE_CONTROL; also accepted for first-school PLATFORM_TENANT_LIFECYCLE only: idempotency key of the one authorized operation.
+/// * [evidenceDigest] - Required for PLATFORM_RELEASE_CONTROL; also accepted for first-school PLATFORM_TENANT_LIFECYCLE only: evidence digest of the one authorized operation.
 @BuiltValue()
 abstract class WebCeremonyElevateDto
     implements Built<WebCeremonyElevateDto, WebCeremonyElevateDtoBuilder> {
+  /// Exact operation approved by this pre-profile elevation request.
+  @BuiltValueField(wireName: r'bound_operation')
+  WebCeremonyElevateDtoBoundOperationEnum? get boundOperation;
+  // enum boundOperationEnum {  control-plane:release-authority.admit-artifact,  control-plane:release-authority.admit-profile,  control-plane:release-authority.transition,  control-plane:release-authority.recover,  control-plane:release-authority.lookup,  control-plane:platform.tenant.provision,  control-plane:release-authority.change-cohort,  identity.platform_administrator.invitation_issue,  };
+
   @BuiltValueField(wireName: r'purpose')
   WebCeremonyElevateDtoPurposeEnum get purpose;
-  // enum purposeEnum {  ROLE_GRANT,  FACTOR_CHANGE,  TENANT_LIFECYCLE,  PLATFORM_ROLE_GRANT,  PLATFORM_TENANT_LIFECYCLE,  };
+  // enum purposeEnum {  ROLE_GRANT,  FACTOR_CHANGE,  TENANT_LIFECYCLE,  PLATFORM_ROLE_GRANT,  PLATFORM_TENANT_LIFECYCLE,  PLATFORM_RELEASE_CONTROL,  };
 
   @BuiltValueField(wireName: r'password')
   String get password;
@@ -33,11 +41,18 @@ abstract class WebCeremonyElevateDto
   @BuiltValueField(wireName: r'code')
   String get code;
 
+  /// Required for PLATFORM_RELEASE_CONTROL; also accepted for first-school PLATFORM_TENANT_LIFECYCLE only: idempotency key of the one authorized operation.
+  @BuiltValueField(wireName: r'idempotency_key')
+  String? get idempotencyKey;
+
+  /// Required for PLATFORM_RELEASE_CONTROL; also accepted for first-school PLATFORM_TENANT_LIFECYCLE only: evidence digest of the one authorized operation.
+  @BuiltValueField(wireName: r'evidence_digest')
+  String? get evidenceDigest;
+
   WebCeremonyElevateDto._();
 
-  factory WebCeremonyElevateDto([
-    void updates(WebCeremonyElevateDtoBuilder b),
-  ]) = _$WebCeremonyElevateDto;
+  factory WebCeremonyElevateDto(
+      [void updates(WebCeremonyElevateDtoBuilder b)]) = _$WebCeremonyElevateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyElevateDtoBuilder b) => b;
@@ -52,7 +67,7 @@ class _$WebCeremonyElevateDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyElevateDto,
-    _$WebCeremonyElevateDto,
+    _$WebCeremonyElevateDto
   ];
 
   @override
@@ -63,6 +78,13 @@ class _$WebCeremonyElevateDtoSerializer
     WebCeremonyElevateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    if (object.boundOperation != null) {
+      yield r'bound_operation';
+      yield serializers.serialize(
+        object.boundOperation,
+        specifiedType: const FullType(WebCeremonyElevateDtoBoundOperationEnum),
+      );
+    }
     yield r'purpose';
     yield serializers.serialize(
       object.purpose,
@@ -83,6 +105,20 @@ class _$WebCeremonyElevateDtoSerializer
       object.code,
       specifiedType: const FullType(String),
     );
+    if (object.idempotencyKey != null) {
+      yield r'idempotency_key';
+      yield serializers.serialize(
+        object.idempotencyKey,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.evidenceDigest != null) {
+      yield r'evidence_digest';
+      yield serializers.serialize(
+        object.evidenceDigest,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -91,11 +127,9 @@ class _$WebCeremonyElevateDtoSerializer
     WebCeremonyElevateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -110,6 +144,14 @@ class _$WebCeremonyElevateDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'bound_operation':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(WebCeremonyElevateDtoBoundOperationEnum),
+          ) as WebCeremonyElevateDtoBoundOperationEnum;
+          result.boundOperation = valueDes;
+          break;
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
@@ -137,6 +179,20 @@ class _$WebCeremonyElevateDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.code = valueDes;
+          break;
+        case r'idempotency_key':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.idempotencyKey = valueDes;
+          break;
+        case r'evidence_digest':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.evidenceDigest = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -167,6 +223,70 @@ class _$WebCeremonyElevateDtoSerializer
   }
 }
 
+class WebCeremonyElevateDtoBoundOperationEnum extends EnumClass {
+  /// Exact operation approved by this pre-profile elevation request.
+  @BuiltValueEnumConst(
+      wireName: r'control-plane:release-authority.admit-artifact')
+  static const WebCeremonyElevateDtoBoundOperationEnum
+      controlPlaneColonReleaseAuthorityPeriodAdmitArtifact =
+      _$webCeremonyElevateDtoBoundOperationEnum_controlPlaneColonReleaseAuthorityPeriodAdmitArtifact;
+
+  /// Exact operation approved by this pre-profile elevation request.
+  @BuiltValueEnumConst(
+      wireName: r'control-plane:release-authority.admit-profile')
+  static const WebCeremonyElevateDtoBoundOperationEnum
+      controlPlaneColonReleaseAuthorityPeriodAdmitProfile =
+      _$webCeremonyElevateDtoBoundOperationEnum_controlPlaneColonReleaseAuthorityPeriodAdmitProfile;
+
+  /// Exact operation approved by this pre-profile elevation request.
+  @BuiltValueEnumConst(wireName: r'control-plane:release-authority.transition')
+  static const WebCeremonyElevateDtoBoundOperationEnum
+      controlPlaneColonReleaseAuthorityPeriodTransition =
+      _$webCeremonyElevateDtoBoundOperationEnum_controlPlaneColonReleaseAuthorityPeriodTransition;
+
+  /// Exact operation approved by this pre-profile elevation request.
+  @BuiltValueEnumConst(wireName: r'control-plane:release-authority.recover')
+  static const WebCeremonyElevateDtoBoundOperationEnum
+      controlPlaneColonReleaseAuthorityPeriodRecover =
+      _$webCeremonyElevateDtoBoundOperationEnum_controlPlaneColonReleaseAuthorityPeriodRecover;
+
+  /// Exact operation approved by this pre-profile elevation request.
+  @BuiltValueEnumConst(wireName: r'control-plane:release-authority.lookup')
+  static const WebCeremonyElevateDtoBoundOperationEnum
+      controlPlaneColonReleaseAuthorityPeriodLookup =
+      _$webCeremonyElevateDtoBoundOperationEnum_controlPlaneColonReleaseAuthorityPeriodLookup;
+
+  /// Exact operation approved by this pre-profile elevation request.
+  @BuiltValueEnumConst(wireName: r'control-plane:platform.tenant.provision')
+  static const WebCeremonyElevateDtoBoundOperationEnum
+      controlPlaneColonPlatformPeriodTenantPeriodProvision =
+      _$webCeremonyElevateDtoBoundOperationEnum_controlPlaneColonPlatformPeriodTenantPeriodProvision;
+
+  /// Exact operation approved by this pre-profile elevation request.
+  @BuiltValueEnumConst(
+      wireName: r'control-plane:release-authority.change-cohort')
+  static const WebCeremonyElevateDtoBoundOperationEnum
+      controlPlaneColonReleaseAuthorityPeriodChangeCohort =
+      _$webCeremonyElevateDtoBoundOperationEnum_controlPlaneColonReleaseAuthorityPeriodChangeCohort;
+
+  /// Exact operation approved by this pre-profile elevation request.
+  @BuiltValueEnumConst(
+      wireName: r'identity.platform_administrator.invitation_issue')
+  static const WebCeremonyElevateDtoBoundOperationEnum
+      identityPeriodPlatformAdministratorPeriodInvitationIssue =
+      _$webCeremonyElevateDtoBoundOperationEnum_identityPeriodPlatformAdministratorPeriodInvitationIssue;
+
+  static Serializer<WebCeremonyElevateDtoBoundOperationEnum> get serializer =>
+      _$webCeremonyElevateDtoBoundOperationEnumSerializer;
+
+  const WebCeremonyElevateDtoBoundOperationEnum._(String name) : super(name);
+
+  static BuiltSet<WebCeremonyElevateDtoBoundOperationEnum> get values =>
+      _$webCeremonyElevateDtoBoundOperationEnumValues;
+  static WebCeremonyElevateDtoBoundOperationEnum valueOf(String name) =>
+      _$webCeremonyElevateDtoBoundOperationEnumValueOf(name);
+}
+
 class WebCeremonyElevateDtoPurposeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'ROLE_GRANT')
   static const WebCeremonyElevateDtoPurposeEnum ROLE_GRANT =
@@ -183,6 +303,9 @@ class WebCeremonyElevateDtoPurposeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'PLATFORM_TENANT_LIFECYCLE')
   static const WebCeremonyElevateDtoPurposeEnum PLATFORM_TENANT_LIFECYCLE =
       _$webCeremonyElevateDtoPurposeEnum_PLATFORM_TENANT_LIFECYCLE;
+  @BuiltValueEnumConst(wireName: r'PLATFORM_RELEASE_CONTROL')
+  static const WebCeremonyElevateDtoPurposeEnum PLATFORM_RELEASE_CONTROL =
+      _$webCeremonyElevateDtoPurposeEnum_PLATFORM_RELEASE_CONTROL;
 
   static Serializer<WebCeremonyElevateDtoPurposeEnum> get serializer =>
       _$webCeremonyElevateDtoPurposeEnumSerializer;

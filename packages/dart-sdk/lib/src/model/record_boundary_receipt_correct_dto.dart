@@ -16,10 +16,8 @@ part 'record_boundary_receipt_correct_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryReceiptCorrectDto
     implements
-        Built<
-          RecordBoundaryReceiptCorrectDto,
-          RecordBoundaryReceiptCorrectDtoBuilder
-        > {
+        Built<RecordBoundaryReceiptCorrectDto,
+            RecordBoundaryReceiptCorrectDtoBuilder> {
   /// Client intent; a replay returns the same correction
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -29,9 +27,9 @@ abstract class RecordBoundaryReceiptCorrectDto
 
   RecordBoundaryReceiptCorrectDto._();
 
-  factory RecordBoundaryReceiptCorrectDto([
-    void updates(RecordBoundaryReceiptCorrectDtoBuilder b),
-  ]) = _$RecordBoundaryReceiptCorrectDto;
+  factory RecordBoundaryReceiptCorrectDto(
+          [void updates(RecordBoundaryReceiptCorrectDtoBuilder b)]) =
+      _$RecordBoundaryReceiptCorrectDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryReceiptCorrectDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$RecordBoundaryReceiptCorrectDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryReceiptCorrectDto,
-    _$RecordBoundaryReceiptCorrectDto,
+    _$RecordBoundaryReceiptCorrectDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$RecordBoundaryReceiptCorrectDtoSerializer
     RecordBoundaryReceiptCorrectDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

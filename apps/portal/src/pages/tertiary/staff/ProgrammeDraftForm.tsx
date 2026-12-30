@@ -70,7 +70,7 @@ export function ProgrammeDraftForm({ organizationId, online, onAuthored }: Props
   const dateProps = { type: 'date', slotProps: { inputLabel: { shrink: true } } };
 
   return (
-    <Box component="form" noValidate onSubmit={submit} aria-label="Programme draft version">
+    <Box component="form" noValidate onSubmit={(ev) => { void submit(ev); }} aria-label="Programme draft version">
       <Stack spacing={2}>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
           <TextField id="programme-key" label="Programme key" value={v.programme_key} onChange={set('programme_key')}

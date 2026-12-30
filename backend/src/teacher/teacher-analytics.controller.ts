@@ -71,20 +71,6 @@ export class TeacherAnalyticsController {
     return this.teacherService.getAssignmentStats(actorId, tenantId);
   }
 
-  @Get('parents')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  @ApiOperation({ summary: 'List all parents across teacher classes' })
-  @ApiResponse({ status: 200, description: 'List of parents' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getAllParents(@Request() req: RoleScopedRequest) {
-    const tenantId = requireTenantId(req.tenantId);
-    return this.teacherService.getAllParents(
-      requireActorId(req.user?.sub),
-      tenantId,
-      teacherCallerFromRequest(req),
-    );
-  }
-
   @Post('parents/by-ids')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Get parents by a list of IDs' })

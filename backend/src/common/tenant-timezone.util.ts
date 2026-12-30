@@ -269,6 +269,17 @@ export async function resolveTenantLocalDate(
   at: Date = new Date(),
 ): Promise<string> {
   const tz = await resolveTenantTimezone(prisma, tenantId);
+  return tenantCalendarDate(tz, at);
+}
+
+/**
+ * The calendar date (`YYYY-MM-DD`) that `at` falls on in an already-resolved
+ * IANA zone. Sync, so a caller that holds the school's zone needs no database
+ * read. The one place the school-calendar day is derived from an instant;
+ * callers pass the school's zone, never the server's (BP-GLOBAL-AC-006).
+ * `en-CA` formats as `YYYY-MM-DD`.
+ */
+export function tenantCalendarDate(tz: string, at: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(at);
 }
 

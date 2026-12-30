@@ -16,10 +16,8 @@ part 'lms_assignment_model_withdraw_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentModelWithdrawDto
     implements
-        Built<
-          LmsAssignmentModelWithdrawDto,
-          LmsAssignmentModelWithdrawDtoBuilder
-        > {
+        Built<LmsAssignmentModelWithdrawDto,
+            LmsAssignmentModelWithdrawDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -28,9 +26,9 @@ abstract class LmsAssignmentModelWithdrawDto
 
   LmsAssignmentModelWithdrawDto._();
 
-  factory LmsAssignmentModelWithdrawDto([
-    void updates(LmsAssignmentModelWithdrawDtoBuilder b),
-  ]) = _$LmsAssignmentModelWithdrawDto;
+  factory LmsAssignmentModelWithdrawDto(
+          [void updates(LmsAssignmentModelWithdrawDtoBuilder b)]) =
+      _$LmsAssignmentModelWithdrawDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentModelWithdrawDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$LmsAssignmentModelWithdrawDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentModelWithdrawDto,
-    _$LmsAssignmentModelWithdrawDto,
+    _$LmsAssignmentModelWithdrawDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$LmsAssignmentModelWithdrawDtoSerializer
     LmsAssignmentModelWithdrawDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

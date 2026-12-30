@@ -654,6 +654,7 @@ describe('useRoleNavigation', () => {
       accessibleRoutes = ['/student'];
 
       const { result } = renderHook(() => useRoleNavigation());
+      expect(result.current.navigationItems.length).toBeGreaterThan(0);
       for (const item of result.current.navigationItems) {
         expect(item.label).toBeTruthy();
         expect(item.href).toBeTruthy();

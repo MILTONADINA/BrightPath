@@ -28,7 +28,7 @@ import { EMERGENCY_CANCEL_COPY, STATE_LABELS } from './emergencyTheme';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function parseRecipients(raw: string): string[] {
+function parseRecipients(raw: string): string[] {
   return Array.from(new Set(raw.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)));
 }
 

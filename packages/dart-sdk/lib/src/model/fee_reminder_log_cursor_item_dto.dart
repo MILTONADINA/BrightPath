@@ -41,9 +41,9 @@ abstract class FeeReminderLogCursorItemDto
 
   FeeReminderLogCursorItemDto._();
 
-  factory FeeReminderLogCursorItemDto([
-    void updates(FeeReminderLogCursorItemDtoBuilder b),
-  ]) = _$FeeReminderLogCursorItemDto;
+  factory FeeReminderLogCursorItemDto(
+          [void updates(FeeReminderLogCursorItemDtoBuilder b)]) =
+      _$FeeReminderLogCursorItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FeeReminderLogCursorItemDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$FeeReminderLogCursorItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     FeeReminderLogCursorItemDto,
-    _$FeeReminderLogCursorItemDto,
+    _$FeeReminderLogCursorItemDto
   ];
 
   @override
@@ -115,11 +115,9 @@ class _$FeeReminderLogCursorItemDtoSerializer
     FeeReminderLogCursorItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,4 +1,5 @@
 /** Screen-state classification of counseling API failures. */
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 export type CounselingFailure = 'denied' | 'offline' | 'conflict' | 'invalid' | 'error';
 
@@ -27,4 +28,20 @@ export function classifyCounselingError(error: unknown): ClassifiedCounselingErr
   if (status === 409) return { kind: 'conflict', code };
   if (status === 400 || status === 422) return { kind: 'invalid', code };
   return { kind: 'error', code };
+}
+
+/** INV-VERIFY-191: what a failed save says when the server may have applied it. */
+export const COUNSELING_UNCONFIRMED_TEXT =
+  'We could not confirm whether this was saved. Try again: the retry sends the same request and cannot record it twice.';
+
+/**
+ * The text for a failed WRITE whose screen would otherwise say `otherwise`
+ * ("could not be saved. Nothing was changed"). No answer, a 408 or a 5xx
+ * without a release refusal code may have been applied, so it is reported as
+ * unconfirmed; the screens keep the intent for that retry.
+ */
+export function counselingSaveText(error: unknown, otherwise: string): string {
+  const { kind, code } = classifyCounselingError(error);
+  if (code !== null && /^RELEASE[._]/.test(code)) return otherwise;
+  return (kind === 'error' || kind === 'offline') && isSaveOutcomeUnknown(error) ? COUNSELING_UNCONFIRMED_TEXT : otherwise;
 }

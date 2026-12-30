@@ -18,10 +18,8 @@ part 'record_boundary_calendar_term_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryCalendarTermDto
     implements
-        Built<
-          RecordBoundaryCalendarTermDto,
-          RecordBoundaryCalendarTermDtoBuilder
-        > {
+        Built<RecordBoundaryCalendarTermDto,
+            RecordBoundaryCalendarTermDtoBuilder> {
   @BuiltValueField(wireName: r'term_no')
   num get termNo;
 
@@ -38,9 +36,9 @@ abstract class RecordBoundaryCalendarTermDto
 
   RecordBoundaryCalendarTermDto._();
 
-  factory RecordBoundaryCalendarTermDto([
-    void updates(RecordBoundaryCalendarTermDtoBuilder b),
-  ]) = _$RecordBoundaryCalendarTermDto;
+  factory RecordBoundaryCalendarTermDto(
+          [void updates(RecordBoundaryCalendarTermDtoBuilder b)]) =
+      _$RecordBoundaryCalendarTermDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryCalendarTermDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$RecordBoundaryCalendarTermDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryCalendarTermDto,
-    _$RecordBoundaryCalendarTermDto,
+    _$RecordBoundaryCalendarTermDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$RecordBoundaryCalendarTermDtoSerializer
     RecordBoundaryCalendarTermDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -18,10 +18,8 @@ part 'attendance_session_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class AttendanceSessionPageMetaDto
     implements
-        Built<
-          AttendanceSessionPageMetaDto,
-          AttendanceSessionPageMetaDtoBuilder
-        > {
+        Built<AttendanceSessionPageMetaDto,
+            AttendanceSessionPageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'total')
   num get total;
 
@@ -36,9 +34,9 @@ abstract class AttendanceSessionPageMetaDto
 
   AttendanceSessionPageMetaDto._();
 
-  factory AttendanceSessionPageMetaDto([
-    void updates(AttendanceSessionPageMetaDtoBuilder b),
-  ]) = _$AttendanceSessionPageMetaDto;
+  factory AttendanceSessionPageMetaDto(
+          [void updates(AttendanceSessionPageMetaDtoBuilder b)]) =
+      _$AttendanceSessionPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AttendanceSessionPageMetaDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AttendanceSessionPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     AttendanceSessionPageMetaDto,
-    _$AttendanceSessionPageMetaDto,
+    _$AttendanceSessionPageMetaDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$AttendanceSessionPageMetaDtoSerializer
     AttendanceSessionPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

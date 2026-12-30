@@ -27,9 +27,13 @@ const invoicesState = {
   refetch: vi.fn(),
 };
 const mockDeleteInvoice = vi.fn();
+const useInvoicesFilters: unknown[] = [];
 
 vi.mock('@/hooks/useFees', () => ({
-  useInvoices: () => ({ ...invoicesState, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
+  useInvoices: (filters: unknown) => {
+    useInvoicesFilters.push(filters);
+    return { ...invoicesState, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false };
+  },
   useDeleteInvoice: () => ({ data: null, isLoading: true, error: null, mutate: mockDeleteInvoice, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -96,11 +100,23 @@ describe('InvoicesTab', () => {
     invoicesState.loadMoreError = null;
   });
 
-  it('renders InvoicesTab without crashing', () => {
+  it('requests all statuses and shows Loading... rather than the empty state while invoices load', () => {
     invoicesState.data = null;
     invoicesState.isLoading = true;
-    const { container } = wrap(<InvoicesTab />);
-    expect(container).toBeTruthy();
+    useInvoicesFilters.length = 0;
+    const { getByText, queryByText } = wrap(<InvoicesTab />);
+    expect(getByText('Loading...')).toBeInTheDocument();
+    expect(queryByText('No Invoices')).toBeNull();
+    expect(useInvoicesFilters[0]).toEqual({ status: undefined });
+  });
+
+  it('shows the No Invoices empty state once loading finishes with no rows', () => {
+    invoicesState.data = [];
+    invoicesState.isLoading = false;
+    const { getByText, queryByText } = wrap(<InvoicesTab />);
+    expect(getByText('No Invoices')).toBeInTheDocument();
+    expect(getByText('Create your first invoice for a student')).toBeInTheDocument();
+    expect(queryByText('Loading...')).toBeNull();
   });
 
   it('passes the paid_amount remainder, not the face value, to ManualPaymentDialog', () => {

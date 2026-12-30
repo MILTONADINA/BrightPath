@@ -31,9 +31,9 @@ abstract class ActivityEventListPageDto
 
   ActivityEventListPageDto._();
 
-  factory ActivityEventListPageDto([
-    void updates(ActivityEventListPageDtoBuilder b),
-  ]) = _$ActivityEventListPageDto;
+  factory ActivityEventListPageDto(
+          [void updates(ActivityEventListPageDtoBuilder b)]) =
+      _$ActivityEventListPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivityEventListPageDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$ActivityEventListPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivityEventListPageDto,
-    _$ActivityEventListPageDto,
+    _$ActivityEventListPageDto
   ];
 
   @override
@@ -74,9 +74,8 @@ class _$ActivityEventListPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ActivityEventListItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ActivityEventListItemDto)]),
     );
   }
 
@@ -86,11 +85,9 @@ class _$ActivityEventListPageDtoSerializer
     ActivityEventListPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +120,8 @@ class _$ActivityEventListPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ActivityEventListItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ActivityEventListItemDto)]),
           ) as BuiltList<ActivityEventListItemDto>;
           result.data.replace(valueDes);
           break;

@@ -18,6 +18,7 @@ import {
   ClinicalEffectCardinality,
   ZERO_OR_ONE,
 } from '../clinical-effects/clinical-effect.contract';
+import { ClinicalObligationView } from './dto/clinical-billing-response.dto';
 
 type ObligationRequest = Request & RoleScopedRequest;
 
@@ -43,7 +44,11 @@ export class ClinicalBillingController {
     status: 409,
     description: 'Item or payer not approved, or intent conflict',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: ClinicalObligationView,
+    description: 'Created',
+  })
   create(
     @Body() dto: CreateClinicalObligationDto,
     @Req() req: ObligationRequest,

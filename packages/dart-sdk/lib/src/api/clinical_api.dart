@@ -39,7 +39,7 @@ class ClinicalApi {
   /// Returns a [Future] containing a [Response] with a [ClinicalControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ClinicalControllerCreate201Response>>
-  clinicalControllerCreate({
+      clinicalControllerCreate({
     required String idempotencyKey,
     required ClinicalCreateEncounterDto clinicalCreateEncounterDto,
     CancelToken? cancelToken,
@@ -58,7 +58,11 @@ class ClinicalApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -70,13 +74,14 @@ class ClinicalApi {
 
     try {
       const _type = FullType(ClinicalCreateEncounterDto);
-      _bodyData = _serializers.serialize(
-        clinicalCreateEncounterDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(clinicalCreateEncounterDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -100,9 +105,8 @@ class ClinicalApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ClinicalControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(ClinicalControllerCreate201Response),
             ) as ClinicalControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -144,7 +148,7 @@ class ClinicalApi {
   /// Returns a [Future] containing a [Response] with a [ClinicalControllerListEncounters200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ClinicalControllerListEncounters200Response>>
-  clinicalControllerListEncounters({
+      clinicalControllerListEncounters({
     required String learnerId,
     String? purpose,
     String? cursor,
@@ -159,10 +163,16 @@ class ClinicalApi {
     final _path = r'/api/v1/clinical/encounters';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -170,29 +180,17 @@ class ClinicalApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'learner_id': encodeQueryParameter(
-        _serializers,
-        learnerId,
-        const FullType(String),
-      ),
+      r'learner_id':
+          encodeQueryParameter(_serializers, learnerId, const FullType(String)),
       if (purpose != null)
-        r'purpose': encodeQueryParameter(
-          _serializers,
-          purpose,
-          const FullType(String),
-        ),
+        r'purpose':
+            encodeQueryParameter(_serializers, purpose, const FullType(String)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -212,9 +210,8 @@ class ClinicalApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ClinicalControllerListEncounters200Response,
-              ),
+              specifiedType:
+                  const FullType(ClinicalControllerListEncounters200Response),
             ) as ClinicalControllerListEncounters200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -256,7 +253,7 @@ class ClinicalApi {
   /// Returns a [Future] containing a [Response] with a [ClinicalControllerListMedicationOrders200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ClinicalControllerListMedicationOrders200Response>>
-  clinicalControllerListMedicationOrders({
+      clinicalControllerListMedicationOrders({
     required String learnerId,
     String? purpose,
     String? cursor,
@@ -271,10 +268,16 @@ class ClinicalApi {
     final _path = r'/api/v1/clinical/medication-orders';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -282,29 +285,17 @@ class ClinicalApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'learner_id': encodeQueryParameter(
-        _serializers,
-        learnerId,
-        const FullType(String),
-      ),
+      r'learner_id':
+          encodeQueryParameter(_serializers, learnerId, const FullType(String)),
       if (purpose != null)
-        r'purpose': encodeQueryParameter(
-          _serializers,
-          purpose,
-          const FullType(String),
-        ),
+        r'purpose':
+            encodeQueryParameter(_serializers, purpose, const FullType(String)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -325,8 +316,7 @@ class ClinicalApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ClinicalControllerListMedicationOrders200Response,
-              ),
+                  ClinicalControllerListMedicationOrders200Response),
             ) as ClinicalControllerListMedicationOrders200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -366,7 +356,7 @@ class ClinicalApi {
   /// Returns a [Future] containing a [Response] with a [ClinicalDetailControllerReadEncounter200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ClinicalDetailControllerReadEncounter200Response>>
-  clinicalDetailControllerReadEncounter({
+      clinicalDetailControllerReadEncounter({
     required String id,
     String? purpose,
     CancelToken? cancelToken,
@@ -377,17 +367,21 @@ class ClinicalApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/clinical/encounters/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -396,11 +390,8 @@ class ClinicalApi {
 
     final _queryParameters = <String, dynamic>{
       if (purpose != null)
-        r'purpose': encodeQueryParameter(
-          _serializers,
-          purpose,
-          const FullType(String),
-        ),
+        r'purpose':
+            encodeQueryParameter(_serializers, purpose, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -421,8 +412,7 @@ class ClinicalApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ClinicalDetailControllerReadEncounter200Response,
-              ),
+                  ClinicalDetailControllerReadEncounter200Response),
             ) as ClinicalDetailControllerReadEncounter200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -462,7 +452,7 @@ class ClinicalApi {
   /// Returns a [Future] containing a [Response] with a [ClinicalDetailControllerReadMedicationOrder200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ClinicalDetailControllerReadMedicationOrder200Response>>
-  clinicalDetailControllerReadMedicationOrder({
+      clinicalDetailControllerReadMedicationOrder({
     required String id,
     String? purpose,
     CancelToken? cancelToken,
@@ -473,17 +463,21 @@ class ClinicalApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/clinical/medication-orders/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -492,11 +486,8 @@ class ClinicalApi {
 
     final _queryParameters = <String, dynamic>{
       if (purpose != null)
-        r'purpose': encodeQueryParameter(
-          _serializers,
-          purpose,
-          const FullType(String),
-        ),
+        r'purpose':
+            encodeQueryParameter(_serializers, purpose, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -517,8 +508,7 @@ class ClinicalApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ClinicalDetailControllerReadMedicationOrder200Response,
-              ),
+                  ClinicalDetailControllerReadMedicationOrder200Response),
             ) as ClinicalDetailControllerReadMedicationOrder200Response;
     } catch (error, stackTrace) {
       throw DioException(

@@ -18,10 +18,8 @@ part 'durable_process_read_boundary_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessReadBoundaryDto
     implements
-        Built<
-          DurableProcessReadBoundaryDto,
-          DurableProcessReadBoundaryDtoBuilder
-        > {
+        Built<DurableProcessReadBoundaryDto,
+            DurableProcessReadBoundaryDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   DurableProcessReadBoundaryDtoKindEnum get kind;
   // enum kindEnum {  CAPABILITY_EXPIRY,  CHUNK,  };
@@ -34,9 +32,9 @@ abstract class DurableProcessReadBoundaryDto
 
   DurableProcessReadBoundaryDto._();
 
-  factory DurableProcessReadBoundaryDto([
-    void updates(DurableProcessReadBoundaryDtoBuilder b),
-  ]) = _$DurableProcessReadBoundaryDto;
+  factory DurableProcessReadBoundaryDto(
+          [void updates(DurableProcessReadBoundaryDtoBuilder b)]) =
+      _$DurableProcessReadBoundaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessReadBoundaryDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$DurableProcessReadBoundaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessReadBoundaryDto,
-    _$DurableProcessReadBoundaryDto,
+    _$DurableProcessReadBoundaryDto
   ];
 
   @override
@@ -89,11 +87,9 @@ class _$DurableProcessReadBoundaryDtoSerializer
     DurableProcessReadBoundaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -111,9 +107,8 @@ class _$DurableProcessReadBoundaryDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessReadBoundaryDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(DurableProcessReadBoundaryDtoKindEnum),
           ) as DurableProcessReadBoundaryDtoKindEnum;
           result.kind = valueDes;
           break;

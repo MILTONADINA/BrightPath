@@ -12,6 +12,8 @@
  * also configuration. Key material is referenced by variable NAME only; this
  * module never logs or echoes a value, and errors name variables only.
  */
+import { WEB_CEREMONY_BOUNDS } from '../auth/web-ceremonies/ceremony-bounds.config';
+
 export interface CeremonyConfig {
   recoveryLinkTtlSeconds: number;
   setupLinkTtlSeconds: number;
@@ -50,9 +52,21 @@ export const CEREMONY_CONFIG_VARIABLES = [
 
 export const CEREMONY_HASH_KEY_VARIABLE = 'AUTH_CEREMONY_HASH_KEY';
 
-function int(env: Env, name: string, bad: string[]): number {
+/**
+ * SEC-105: outer ceilings for the per-source and platform-wide counts of one
+ * window. Provisional until an owner approves calibrated values; they refuse,
+ * never clamp. Local to the native reader: the BFF has no such setting.
+ */
+const MAX_SOURCE_LIMIT = 10_000;
+const MAX_GLOBAL_LIMIT = 100_000;
+
+function int(env: Env, name: string, bad: string[], max?: number): number {
   const raw = env[name];
-  if (raw === undefined || !POSITIVE_INT.test(raw)) {
+  if (
+    raw === undefined ||
+    !POSITIVE_INT.test(raw) ||
+    (max !== undefined && Number(raw) > max)
+  ) {
     bad.push(name);
     return 0;
   }
@@ -75,17 +89,36 @@ export function loadCeremonyConfig(env: Env): CeremonyConfigResult {
   const config: CeremonyConfig = {
     recoveryLinkTtlSeconds: int(env, 'AUTH_RECOVERY_LINK_TTL_SECONDS', bad),
     setupLinkTtlSeconds: int(env, 'AUTH_SETUP_LINK_TTL_SECONDS', bad),
-    issuanceLimit: int(env, 'AUTH_CEREMONY_ISSUANCE_LIMIT', bad),
-    issuanceWindowSeconds: int(env, 'AUTH_CEREMONY_ISSUANCE_WINDOW_SECONDS', bad),
-    claimAttempts: int(env, 'AUTH_CEREMONY_CLAIM_ATTEMPTS', bad),
-    verificationLimit: int(env, 'AUTH_CEREMONY_VERIFICATION_LIMIT', bad),
+    issuanceLimit: int(
+      env,
+      'AUTH_CEREMONY_ISSUANCE_LIMIT',
+      bad,
+      WEB_CEREMONY_BOUNDS.ceremonyIssueLimit?.max,
+    ),
+    issuanceWindowSeconds: int(
+      env,
+      'AUTH_CEREMONY_ISSUANCE_WINDOW_SECONDS',
+      bad,
+    ),
+    claimAttempts: int(
+      env,
+      'AUTH_CEREMONY_CLAIM_ATTEMPTS',
+      bad,
+      WEB_CEREMONY_BOUNDS.ceremonyClaimAttempts?.max,
+    ),
+    verificationLimit: int(
+      env,
+      'AUTH_CEREMONY_VERIFICATION_LIMIT',
+      bad,
+      WEB_CEREMONY_BOUNDS.verificationLimit?.max,
+    ),
     verificationWindowSeconds: int(
       env,
       'AUTH_CEREMONY_VERIFICATION_WINDOW_SECONDS',
       bad,
     ),
-    sourceLimit: int(env, 'AUTH_CEREMONY_SOURCE_LIMIT', bad),
-    globalLimit: int(env, 'AUTH_CEREMONY_GLOBAL_LIMIT', bad),
+    sourceLimit: int(env, 'AUTH_CEREMONY_SOURCE_LIMIT', bad, MAX_SOURCE_LIMIT),
+    globalLimit: int(env, 'AUTH_CEREMONY_GLOBAL_LIMIT', bad, MAX_GLOBAL_LIMIT),
     hashKey: key(env, bad),
   };
   if (bad.length > 0) return { ok: false, invalid: bad };

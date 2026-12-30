@@ -2,9 +2,9 @@ import { validateJsonSchema } from './json-schema-subset';
 
 describe('json schema subset edges', () => {
   it('reports an unresolvable ref, const, enum, string, number and array bounds', () => {
-    expect(() =>
-      validateJsonSchema({ $ref: '#/$defs/missing' }, 1),
-    ).toThrow('unresolvable $ref');
+    expect(() => validateJsonSchema({ $ref: '#/$defs/missing' }, 1)).toThrow(
+      'unresolvable $ref',
+    );
 
     const violations = validateJsonSchema(
       {

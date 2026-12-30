@@ -111,10 +111,15 @@ export class RecordBoundariesReportCardIssueReadService {
       return {
         // A list presents metadata and lineage only; the document is read per issue.
         items: page.map((row) => ({
-          ...toReportCardIssueView(row, nextOf.get(row.id) ?? null, deliveries.get(row.id) ?? []),
+          ...toReportCardIssueView(
+            row,
+            nextOf.get(row.id) ?? null,
+            deliveries.get(row.id) ?? [],
+          ),
           document: null,
         })),
-        next_cursor: rows.length > limit ? (page[page.length - 1]?.id ?? null) : null,
+        next_cursor:
+          rows.length > limit ? (page[page.length - 1]?.id ?? null) : null,
       };
     });
   }

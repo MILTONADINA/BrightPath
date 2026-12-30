@@ -2,7 +2,7 @@ import 'package:brightpath/core/offline/sync_attention_state.dart';
 import 'package:brightpath/core/offline/sync_dio_failure_helper.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/features/offline_attention/offline_attention_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'attention_test_helpers.dart';

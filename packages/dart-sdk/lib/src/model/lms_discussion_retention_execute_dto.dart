@@ -15,19 +15,17 @@ part 'lms_discussion_retention_execute_dto.g.dart';
 @BuiltValue()
 abstract class LmsDiscussionRetentionExecuteDto
     implements
-        Built<
-          LmsDiscussionRetentionExecuteDto,
-          LmsDiscussionRetentionExecuteDtoBuilder
-        > {
+        Built<LmsDiscussionRetentionExecuteDto,
+            LmsDiscussionRetentionExecuteDtoBuilder> {
   /// Durable intent id; a repeat returns the recorded result.
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   LmsDiscussionRetentionExecuteDto._();
 
-  factory LmsDiscussionRetentionExecuteDto([
-    void updates(LmsDiscussionRetentionExecuteDtoBuilder b),
-  ]) = _$LmsDiscussionRetentionExecuteDto;
+  factory LmsDiscussionRetentionExecuteDto(
+          [void updates(LmsDiscussionRetentionExecuteDtoBuilder b)]) =
+      _$LmsDiscussionRetentionExecuteDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionRetentionExecuteDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$LmsDiscussionRetentionExecuteDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionRetentionExecuteDto,
-    _$LmsDiscussionRetentionExecuteDto,
+    _$LmsDiscussionRetentionExecuteDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$LmsDiscussionRetentionExecuteDtoSerializer
     LmsDiscussionRetentionExecuteDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

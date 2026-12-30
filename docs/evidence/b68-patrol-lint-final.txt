@@ -1,0 +1,8 @@
+$ pnpm exec eslint src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts --max-warnings=0 && printf "B68_ESLINT_PASS: two review specs, zero warnings\n"
+cwd: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend
+/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts
+  94:8  error  Replace `fn:·(tx:·Prisma.TransactionClient)·=>·Promise<unknown>):·Promise<unknown>·=>⏎·······` with `⏎········fn:·(tx:·Prisma.TransactionClient)·=>·Promise<unknown>,⏎······):·Promise<unknown>·=>`  prettier/prettier
+
+✖ 1 problem (1 error, 0 warnings)
+  1 error and 0 warnings potentially fixable with the `--fix` option.
+exit_code: 1

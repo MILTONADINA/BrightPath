@@ -66,11 +66,6 @@ const metricsProps = {
 describe('OwnerOverviewCard', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<OwnerOverviewCard {...overviewProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Organization Overview title', () => {
     wrap(<OwnerOverviewCard {...overviewProps} />);
     expect(screen.getByText('Organization Overview')).toBeTruthy();
@@ -129,11 +124,6 @@ describe('OwnerOverviewCard', () => {
 
 describe('NetworkMetricsCard', () => {
   beforeEach(() => { vi.clearAllMocks(); });
-
-  it('renders without crashing', () => {
-    const { container } = wrap(<NetworkMetricsCard {...metricsProps} />);
-    expect(container).toBeTruthy();
-  });
 
   it('shows Network-Wide Metrics title', () => {
     wrap(<NetworkMetricsCard {...metricsProps} />);

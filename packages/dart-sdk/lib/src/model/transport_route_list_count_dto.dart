@@ -22,9 +22,9 @@ abstract class TransportRouteListCountDto
 
   TransportRouteListCountDto._();
 
-  factory TransportRouteListCountDto([
-    void updates(TransportRouteListCountDtoBuilder b),
-  ]) = _$TransportRouteListCountDto;
+  factory TransportRouteListCountDto(
+          [void updates(TransportRouteListCountDtoBuilder b)]) =
+      _$TransportRouteListCountDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportRouteListCountDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$TransportRouteListCountDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportRouteListCountDto,
-    _$TransportRouteListCountDto,
+    _$TransportRouteListCountDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$TransportRouteListCountDtoSerializer
     TransportRouteListCountDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

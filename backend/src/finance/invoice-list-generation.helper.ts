@@ -3,6 +3,10 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { invoiceOrganizationSql } from './finance-organization-scope.helper';
 import { invoiceRelationPoisonExistsSql } from './finance-relation-integrity-preflight.helper';
 import { invoiceListRelationIntegrityFailure } from './invoice-list-relation-identity.helper';
+import {
+  invoiceNetAllocationSql,
+  invoiceLedgerStatusSql,
+} from './invoice-ledger-projection.helper';
 
 type QueryClient = Pick<Prisma.TransactionClient, '$queryRaw'>;
 
@@ -30,7 +34,7 @@ export async function invoiceListGeneration(
   const relationFilter = Prisma.sql`
     ${args.studentId ? Prisma.sql`AND integrity_base_invoice.student_id::text = ${args.studentId}` : Prisma.empty}
     ${args.allowedStudentIds ? Prisma.sql`AND integrity_base_invoice.student_id IN (${uuidListSql(args.allowedStudentIds)})` : Prisma.empty}
-    ${args.status ? Prisma.sql`AND integrity_base_invoice.status IN (${listSql(args.status)})` : Prisma.empty}
+    ${args.status ? Prisma.sql`AND (integrity_base_invoice.status IN (${listSql(args.status)}) OR ${invoiceLedgerStatusSql(Prisma.sql`integrity_base_invoice`)} IN (${listSql(args.status)}))` : Prisma.empty}
     ${args.termId ? Prisma.sql`AND integrity_base_invoice.term_id = ${args.termId}::uuid` : Prisma.empty}
     ${args.issueDate?.gte ? Prisma.sql`AND integrity_base_invoice.issue_date >= ${args.issueDate.gte}` : Prisma.empty}
     ${args.issueDate?.lte ? Prisma.sql`AND integrity_base_invoice.issue_date <= ${args.issueDate.lte}` : Prisma.empty}
@@ -44,6 +48,7 @@ export async function invoiceListGeneration(
         i.academic_year_id, i.term_id, i.issue_date::text, i.due_date::text,
         i.subtotal::text, i.discount_amount::text, i.total_amount::text,
         i.amount_paid::text, i.balance::text, i.status, i.notes,
+        (${invoiceNetAllocationSql(Prisma.sql`i`)})::text,
         i.created_by, i.created_at::text, i.updated_at::text,
         i.organization_id, i.issued_date::text, i.currency, i.deleted_at::text,
         list_student.id, list_student.first_name, list_student.last_name,
@@ -89,7 +94,7 @@ export async function invoiceListGeneration(
       ${invoiceOrganizationSql(args.actorScope, args.tenantId)}
       ${args.studentId ? Prisma.sql`AND i.student_id::text = ${args.studentId}` : Prisma.empty}
       ${args.allowedStudentIds ? Prisma.sql`AND i.student_id IN (${uuidListSql(args.allowedStudentIds)})` : Prisma.empty}
-      ${args.status ? Prisma.sql`AND i.status IN (${listSql(args.status)})` : Prisma.empty}
+      ${args.status ? Prisma.sql`AND ${invoiceLedgerStatusSql(Prisma.sql`i`)} IN (${listSql(args.status)})` : Prisma.empty}
       ${args.termId ? Prisma.sql`AND i.term_id = ${args.termId}::uuid` : Prisma.empty}
       ${args.issueDate?.gte ? Prisma.sql`AND i.issue_date >= ${args.issueDate.gte}` : Prisma.empty}
       ${args.issueDate?.lte ? Prisma.sql`AND i.issue_date <= ${args.issueDate.lte}` : Prisma.empty}

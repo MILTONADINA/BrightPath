@@ -1,8 +1,11 @@
+import type { AuditLogWithFactTx } from '../audit/integrity/audit-legacy-with-fact.helper';
 import { ConflictException, HttpException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { canonicalSemanticDigest } from './contracts/semantic-digest.helper';
+import { appendAuditFact } from '../audit/integrity/audit-fact-writer.helper';
+import { userMutationFact } from '../audit/integrity/user-mutation-fact.helper';
 
 /** Exact two-place decimal money string; never a float (FR-009). */
 export const FINANCE_EXACT_MONEY_PATTERN = /^(0|[1-9]\d{0,12})\.\d{2}$/;
@@ -92,7 +95,13 @@ export function indeterminateOutcome(
   effectId: string | null,
   next: FinanceIndeterminateOutcome['next'] = 'RETRY_SAME_INTENT',
 ): FinanceIndeterminateOutcome {
-  return { state: 'indeterminate', committed: false, intent_id: intentId, effect_id: effectId, next };
+  return {
+    state: 'indeterminate',
+    committed: false,
+    intent_id: intentId,
+    effect_id: effectId,
+    next,
+  };
 }
 
 /**
@@ -102,7 +111,11 @@ export function indeterminateOutcome(
  * IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST. Never a second effect.
  */
 export function replayIntent<T>(
-  stored: { semantic_digest: string | null; state?: string | null; effect_id?: string | null },
+  stored: {
+    semantic_digest: string | null;
+    state?: string | null;
+    effect_id?: string | null;
+  },
   requestDigest: string,
   args: {
     intentId: string;
@@ -115,7 +128,11 @@ export function replayIntent<T>(
   if (stored.state === undefined) return args.present();
   const outcome = classifyIntentOutcome(stored.state, args);
   if (outcome === 'INDETERMINATE') {
-    return indeterminateOutcome(args.intentId, stored.effect_id ?? null, 'RECONCILE');
+    return indeterminateOutcome(
+      args.intentId,
+      stored.effect_id ?? null,
+      'RECONCILE',
+    );
   }
   return args.present();
 }
@@ -139,11 +156,17 @@ export async function runWithUnknownOutcome<T>(
   } catch (error) {
     if (error instanceof HttpException) throw error;
     onUnknown?.(error);
-    return indeterminateOutcome(intentId, effectId, effectId ? 'RECONCILE' : 'RETRY_SAME_INTENT');
+    return indeterminateOutcome(
+      intentId,
+      effectId,
+      effectId ? 'RECONCILE' : 'RETRY_SAME_INTENT',
+    );
   }
 }
 
-export function isIndeterminateOutcome(value: unknown): value is FinanceIndeterminateOutcome {
+export function isIndeterminateOutcome(
+  value: unknown,
+): value is FinanceIndeterminateOutcome {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -152,8 +175,21 @@ export function isIndeterminateOutcome(value: unknown): value is FinanceIndeterm
   );
 }
 
-/** Separation of duties: the deciding actor is never the requesting actor. */
-export function assertDistinctActor(requestedBy: string, actorId: string) {
+/**
+ * Separation of duties: the deciding actor is never the requesting actor. The
+ * requester column is nullable, so an unrecorded requester cannot be proven
+ * distinct and the decision is refused (fail closed).
+ */
+export function assertDistinctActor(
+  requestedBy: string | null | undefined,
+  actorId: string,
+) {
+  if (!requestedBy) {
+    throw new DomainException(
+      ErrorCode.FINANCE_SEPARATION_OF_DUTIES,
+      'The requester of this adjustment is not recorded and cannot be decided',
+    );
+  }
   if (requestedBy === actorId) {
     throw new DomainException(
       ErrorCode.FINANCE_SEPARATION_OF_DUTIES,
@@ -189,19 +225,24 @@ export function assertWithinHeadroom(
 
 /**
  * Audit fact written on the effect's own transaction (FR-004). It carries
- * opaque identifiers only: no amount, reason or personal data.
+ * opaque identifiers only: no amount, reason or personal data. Beside the
+ * legacy row it appends the chained MUTATION fact for `operation` in the same
+ * transaction (feature 15 FR-002/FR-003), so a failed fact fails the effect.
  */
-export function writeAdjustmentAudit(
-  tx: Prisma.TransactionClient,
+export async function writeAdjustmentAudit(
+  tx: AuditLogWithFactTx,
   fact: {
     tenantId: string;
+    organizationId: string;
     actorId: string;
     resourceType: 'FinanceWaiver' | 'FinancePaymentDispute';
     resourceId: string;
     action: string;
+    operation: string;
+    intentId: string;
   },
 ) {
-  return tx.audit_logs.create({
+  const row = await tx.audit_logs.create({
     data: {
       tenant_id: fact.tenantId,
       user_id: fact.actorId,
@@ -211,4 +252,16 @@ export function writeAdjustmentAudit(
       status: 'success',
     },
   });
+  await appendAuditFact(
+    tx,
+    userMutationFact({
+      tenantId: fact.tenantId,
+      organizationId: fact.organizationId,
+      operation: fact.operation,
+      actorId: fact.actorId,
+      intentId: fact.intentId,
+      targetRef: `${fact.resourceType}:${fact.resourceId}`,
+    }),
+  );
+  return row;
 }

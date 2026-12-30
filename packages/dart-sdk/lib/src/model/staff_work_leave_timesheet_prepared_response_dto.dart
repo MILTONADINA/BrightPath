@@ -20,10 +20,8 @@ part 'staff_work_leave_timesheet_prepared_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveTimesheetPreparedResponseDto
     implements
-        Built<
-          StaffWorkLeaveTimesheetPreparedResponseDto,
-          StaffWorkLeaveTimesheetPreparedResponseDtoBuilder
-        > {
+        Built<StaffWorkLeaveTimesheetPreparedResponseDto,
+            StaffWorkLeaveTimesheetPreparedResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -40,9 +38,9 @@ abstract class StaffWorkLeaveTimesheetPreparedResponseDto
 
   StaffWorkLeaveTimesheetPreparedResponseDto._();
 
-  factory StaffWorkLeaveTimesheetPreparedResponseDto([
-    void updates(StaffWorkLeaveTimesheetPreparedResponseDtoBuilder b),
-  ]) = _$StaffWorkLeaveTimesheetPreparedResponseDto;
+  factory StaffWorkLeaveTimesheetPreparedResponseDto(
+          [void updates(StaffWorkLeaveTimesheetPreparedResponseDtoBuilder b)]) =
+      _$StaffWorkLeaveTimesheetPreparedResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveTimesheetPreparedResponseDtoBuilder b) =>
@@ -50,7 +48,8 @@ abstract class StaffWorkLeaveTimesheetPreparedResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<StaffWorkLeaveTimesheetPreparedResponseDto>
-  get serializer => _$StaffWorkLeaveTimesheetPreparedResponseDtoSerializer();
+      get serializer =>
+          _$StaffWorkLeaveTimesheetPreparedResponseDtoSerializer();
 }
 
 class _$StaffWorkLeaveTimesheetPreparedResponseDtoSerializer
@@ -58,7 +57,7 @@ class _$StaffWorkLeaveTimesheetPreparedResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveTimesheetPreparedResponseDto,
-    _$StaffWorkLeaveTimesheetPreparedResponseDto,
+    _$StaffWorkLeaveTimesheetPreparedResponseDto
   ];
 
   @override
@@ -90,9 +89,8 @@ class _$StaffWorkLeaveTimesheetPreparedResponseDtoSerializer
       yield r'entries';
       yield serializers.serialize(
         object.entries,
-        specifiedType: const FullType(BuiltList, [
-          FullType(StaffWorkLeaveTimesheetEntryDto),
-        ]),
+        specifiedType: const FullType(
+            BuiltList, [FullType(StaffWorkLeaveTimesheetEntryDto)]),
       );
     }
   }
@@ -103,11 +101,9 @@ class _$StaffWorkLeaveTimesheetPreparedResponseDtoSerializer
     StaffWorkLeaveTimesheetPreparedResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -146,9 +142,8 @@ class _$StaffWorkLeaveTimesheetPreparedResponseDtoSerializer
         case r'entries':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffWorkLeaveTimesheetEntryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(StaffWorkLeaveTimesheetEntryDto)]),
           ) as BuiltList<StaffWorkLeaveTimesheetEntryDto>;
           result.entries.replace(valueDes);
           break;

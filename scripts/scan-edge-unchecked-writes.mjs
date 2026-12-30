@@ -26,12 +26,12 @@
  * cannot distinguish delegation from discard produces noise, and a gate that
  * cries wolf gets weakened — which is the failure this file is meant to prevent.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { execSync } from 'node:child_process';
-import {
-  compareScalarDebt,
-  updateShrinkOnlyRatchet,
-} from './shrink-only-ratchet.mjs';
+import { runGuardRemovalSelftest } from './revert-proof-fixture.mjs';
+import { compareScalarDebt, updateShrinkOnlyRatchet } from './shrink-only-ratchet.mjs';
 
 const BASELINE = 'scripts/.edge-unchecked-writes-baseline';
 const update = process.argv.includes('--update');
@@ -631,64 +631,174 @@ export function scanEdgeSources(files = listEdgeSources()) {
   return files.flatMap((file) => scanFile(file, readFileSync(file, 'utf8')));
 }
 
+/**
+ * In-gate mutation proof (INV-VERIFY-001, gate [86]). Each case is written as a
+ * real TypeScript file into a fresh temp directory, read back and scanned
+ * through the same `scanFile` the gate uses. Every hostile shape MUST yield an
+ * UNCHECKED row; every correctly checked shape MUST yield its exact verdict and
+ * nothing UNCHECKED; non-Supabase look-alikes MUST yield no write row at all.
+ * A misclassification in either direction fails the run.
+ */
+const SELFTEST_CASES = [
+  // ── hostile: supabase-js resolves { error }, so each of these loses a failure.
+  ['bare awaited insert', 'UNCHECKED',
+    "await supabase.from('payments').insert(row);"],
+  ['bare awaited update', 'UNCHECKED',
+    "await supabase.from('payments').update({ status: 'paid' }).eq('id', id);"],
+  ['bare awaited upsert', 'UNCHECKED',
+    "await supabase.from('entitlements').upsert(row, { onConflict: 'id' });"],
+  ['bare awaited delete', 'UNCHECKED',
+    "await supabase.from('sessions').delete().eq('user_id', userId);"],
+  ['bare awaited rpc', 'UNCHECKED',
+    "await supabase.rpc('settle_payment', { p_id: id });"],
+  ['non-awaited write expression', 'UNCHECKED',
+    "supabase.from('audit_log').insert(row);"],
+  ['destructured data without error', 'UNCHECKED',
+    "const { data } = await supabase.from('payments').insert(row).select('id');\n  return data;"],
+  ['destructured error never inspected', 'UNCHECKED',
+    "const { data, error } = await supabase.from('payments').update(patch).eq('id', id);\n  console.log(data);"],
+  ['error inspected only inside a comment', 'UNCHECKED',
+    "const { error } = await supabase.rpc('grant_entitlement', args);\n  // if (error) throw error;"],
+  ['awaited result bound and discarded', 'UNCHECKED',
+    "const result = await supabase.from('payments').insert(row);\n  console.log('done');"],
+  ['projected .error assigned but never inspected', 'UNCHECKED',
+    "const failure = (await supabase.from('payments').insert(row)).error;\n  console.log('done');"],
+  ['builder that is never awaited', 'UNCHECKED',
+    "const pending = supabase.from('payments').update(patch).eq('id', id);\n  console.log('queued');"],
+  ['writes discarded through Promise.all', 'UNCHECKED',
+    "await Promise.all(rows.map((r) => supabase.from('payments').insert(r)));"],
+  ['write through a hoisted table handle', 'UNCHECKED',
+    "const payments = supabase.from('payments');\n  await payments.insert(row);"],
+  // ── accepted: positive evidence that the failure is observed.
+  ['destructured error drives control flow', 'CHECKED',
+    "const { error } = await supabase.from('payments').insert(row);\n  if (error) throw error;"],
+  ['renamed destructured error is returned', 'CHECKED',
+    "const { error: insertError } = await supabase.from('payments').upsert(row);\n  if (insertError) return new Response('fail', { status: 500 });"],
+  ['bound result has .error inspected', 'CHECKED',
+    "const res = await supabase.rpc('settle_payment', args);\n  if (res.error) throw res.error;"],
+  ['projected .error in an if', 'CHECKED',
+    "if ((await supabase.from('sessions').delete().eq('id', id)).error) throw new Error('x');"],
+  ['result handed to a policy function', 'CHECKED',
+    "assertWriteSucceeded(await supabase.from('payments').update(patch).eq('id', id));"],
+  ['write returned to the caller', 'RETURNED',
+    "return supabase.from('payments').insert(row);"],
+  ['builder resolved at a later checked await', 'BUILDER',
+    "const pending = supabase.from('payments').update(patch).eq('id', id);\n  const { error } = await pending;\n  if (error) throw error;"],
+  ['concise arrow port projects .error', 'PORT',
+    "const write = async (r) => (await supabase.from('payments').insert(r)).error;\n  return write;"],
+  // ── not a Supabase write at all.
+  ['Map/Set methods of the same name', null,
+    "cache.delete(key);\n  seen.insert?.(key);\n  list.update?.(0);"],
+  ['write spelled only in strings and comments', null,
+    "const doc = \"await supabase.from('p').insert(row)\";\n  /* await supabase.rpc('x') */\n  return doc;"],
+];
+
+export function runSelftest() {
+  const dir = mkdtempSync(join(tmpdir(), 'bp-edge-unchecked-writes-'));
+  const failures = [];
+  try {
+    SELFTEST_CASES.forEach(([name, expected, body], index) => {
+      const path = join(dir, `case-${index + 1}.ts`);
+      writeFileSync(
+        path,
+        `export async function handler(supabase: any, row: any, rows: any[], id: string, ` +
+          `userId: string, patch: any, args: any, cache: any, seen: any, list: any, key: string) {\n` +
+          `  ${body}\n}\n`,
+      );
+      const rows = scanFile(`supabase/functions/selftest-fixture/case-${index + 1}.ts`, readFileSync(path, 'utf8'));
+      const verdicts = rows.map((row) => row.verdict);
+      const ok =
+        expected === null
+          ? verdicts.length === 0
+          : expected === 'UNCHECKED'
+            ? verdicts.includes('UNCHECKED')
+            : verdicts.length > 0 && verdicts.every((verdict) => verdict === expected);
+      if (!ok) {
+        failures.push(
+          `case ${index + 1} (${name}): expected ${expected ?? 'no write rows'}, got [${verdicts.join(', ')}]`,
+        );
+      }
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  return failures;
+}
+
 function main() {
-const files = listEdgeSources();
+  if (process.argv.includes('--selftest')) {
+    const failures = runSelftest();
+    if (failures.length > 0) {
+      console.error('FAIL: INV-CONC-003 edge unchecked-write detector selftest misclassified:');
+      for (const failure of failures) console.error(`  ${failure}`);
+      process.exit(1);
+    }
+    console.log(`PASS: INV-CONC-003 edge unchecked-write detector selftest (${SELFTEST_CASES.length} cases)`);
+    process.exitCode = runGuardRemovalSelftest(
+      new URL('./scan-edge-unchecked-writes.test.mjs', import.meta.url),
+      'G6.2 unchecked-write enforcement removal fails the verdict assertion and restores'
+    );
+    return;
+  }
+  const files = listEdgeSources();
 
-const rows = scanEdgeSources(files);
+  const rows = scanEdgeSources(files);
 
-// Non-vacuity (INV-VERIFY-011): a scan that matched nothing is not a pass.
-if (files.length < 180 || rows.length < 100) {
-  console.error(
-    `INV-CONC-003 scan is vacuous: ${files.length} files, ${rows.length} write sites. ` +
-      'Expected >=180 files and >=100 sites. The glob or the pattern has stopped matching.',
+  // Non-vacuity (INV-VERIFY-011): a scan that matched nothing is not a pass.
+  if (files.length < 180 || rows.length < 100) {
+    console.error(
+      `INV-CONC-003 scan is vacuous: ${files.length} files, ${rows.length} write sites. ` +
+        'Expected >=180 files and >=100 sites. The glob or the pattern has stopped matching.'
+    );
+    process.exit(2);
+  }
+
+  const unchecked = rows.filter((r) => r.verdict === 'UNCHECKED');
+  const tally = (v) => rows.filter((r) => r.verdict === v).length;
+  console.log(
+    `INV-CONC-003: ${files.length} files, ${rows.length} write sites — ` +
+      `checked=${tally('CHECKED')} port=${tally('PORT')} builder=${tally('BUILDER')} ` +
+      `returned=${tally('RETURNED')} UNCHECKED=${unchecked.length}`
   );
-  process.exit(2);
-}
+  for (const r of unchecked) console.log(`  ${r.file}:${r.line}  .${r.verb}()  — ${r.why}`);
 
-const unchecked = rows.filter((r) => r.verdict === 'UNCHECKED');
-const tally = (v) => rows.filter((r) => r.verdict === v).length;
-console.log(
-  `INV-CONC-003: ${files.length} files, ${rows.length} write sites — ` +
-    `checked=${tally('CHECKED')} port=${tally('PORT')} builder=${tally('BUILDER')} ` +
-    `returned=${tally('RETURNED')} UNCHECKED=${unchecked.length}`,
-);
-for (const r of unchecked) console.log(`  ${r.file}:${r.line}  .${r.verb}()  — ${r.why}`);
+  if (update) {
+    const transition = updateShrinkOnlyRatchet({
+      baselinePath: BASELINE,
+      current: unchecked.length,
+      parseBaseline: parseScalarBaseline,
+      compare: compareScalarDebt,
+      serialize: (current, _baseline, original) => {
+        const comments = original.split('\n').filter((line) => line.trim().startsWith('#'));
+        return [`${current}`, ...comments].join('\n') + '\n';
+      },
+      label: 'unchecked Edge write baseline',
+    });
+    console.log(
+      `baseline ${transition.changed ? 'tightened' : 'unchanged'} at ${unchecked.length}`
+    );
+    process.exit(0);
+  }
 
-if (update) {
-  const transition = updateShrinkOnlyRatchet({
-    baselinePath: BASELINE,
-    current: unchecked.length,
-    parseBaseline: parseScalarBaseline,
-    compare: compareScalarDebt,
-    serialize: (current, _baseline, original) => {
-      const comments = original.split('\n').filter((line) => line.trim().startsWith('#'));
-      return [`${current}`, ...comments].join('\n') + '\n';
-    },
-    label: 'unchecked Edge write baseline',
-  });
-  console.log(`baseline ${transition.changed ? 'tightened' : 'unchanged'} at ${unchecked.length}`);
-  process.exit(0);
-}
-
-let baseline;
-try {
-  baseline = parseScalarBaseline(readFileSync(BASELINE, 'utf8'));
-} catch (error) {
-  console.error(`missing or unreadable baseline at ${BASELINE}: ${error.message}`);
-  process.exit(2);
-}
-if (unchecked.length > baseline) {
-  console.error(`FAIL: unchecked edge writes ${unchecked.length} > baseline ${baseline}`);
-  process.exit(1);
-}
-if (unchecked.length < baseline) {
-  console.error(
-    `unchecked edge writes dropped ${baseline} -> ${unchecked.length}. ` +
-      'Tighten it: node scripts/scan-edge-unchecked-writes.mjs --update',
-  );
-  process.exit(1);
-}
-console.log(`OK: ${unchecked.length} unchecked (baseline ${baseline})`);
+  let baseline;
+  try {
+    baseline = parseScalarBaseline(readFileSync(BASELINE, 'utf8'));
+  } catch (error) {
+    console.error(`missing or unreadable baseline at ${BASELINE}: ${error.message}`);
+    process.exit(2);
+  }
+  if (unchecked.length > baseline) {
+    console.error(`FAIL: unchecked edge writes ${unchecked.length} > baseline ${baseline}`);
+    process.exit(1);
+  }
+  if (unchecked.length < baseline) {
+    console.error(
+      `unchecked edge writes dropped ${baseline} -> ${unchecked.length}. ` +
+        'Tighten it: node scripts/scan-edge-unchecked-writes.mjs --update'
+    );
+    process.exit(1);
+  }
+  console.log(`OK: ${unchecked.length} unchecked (baseline ${baseline})`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();

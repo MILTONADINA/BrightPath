@@ -31,7 +31,7 @@ export interface TenantLifecycleDialogProps {
   onCancel: () => void;
 }
 
-export function lifecycleDialogComplete(
+function lifecycleDialogComplete(
   transition: TenantLifecycleTransition,
   values: LifecycleDialogValues
 ): boolean {

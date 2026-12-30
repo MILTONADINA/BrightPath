@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Feature 33 (FR-008, FR-009) copy. Mirrors SECURITY_OPS_COPY in
 /// backend/src/common/graph-security-operations-policy-helper.ts.

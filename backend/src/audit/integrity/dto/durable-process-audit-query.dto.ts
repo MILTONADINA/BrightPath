@@ -40,17 +40,24 @@ export class DurableProcessAuditEventsQueryDto {
   @IsUUID()
   organization_id?: string;
 
-  @ApiPropertyOptional({ description: 'Earliest occurred_at (inclusive), ISO 8601' })
+  @ApiPropertyOptional({
+    description: 'Earliest occurred_at (inclusive), ISO 8601',
+  })
   @IsOptional()
   @IsDateString()
   from?: string;
 
-  @ApiPropertyOptional({ description: 'Latest occurred_at (exclusive), ISO 8601' })
+  @ApiPropertyOptional({
+    description: 'Latest occurred_at (exclusive), ISO 8601',
+  })
   @IsOptional()
   @IsDateString()
   to?: string;
 
-  @ApiPropertyOptional({ description: 'Catalogue operation id', maxLength: 128 })
+  @ApiPropertyOptional({
+    description: 'Catalogue operation id',
+    maxLength: 128,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(128)
@@ -63,7 +70,8 @@ export class DurableProcessAuditEventsQueryDto {
   principal_id?: string;
 
   @ApiPropertyOptional({
-    description: 'Opaque cursor returned as meta.next_cursor by the previous page',
+    description:
+      'Opaque cursor returned as meta.next_cursor by the previous page',
   })
   @IsOptional()
   @IsString()
@@ -87,7 +95,10 @@ export class DurableProcessAuditEventsQueryDto {
 
 /** GET /platform/audit/integrity (feature 15 `IntegrityQueryDto {range}`). */
 export class DurableProcessAuditIntegrityQueryDto {
-  @ApiProperty({ description: 'Tenant whose chain is verified', format: 'uuid' })
+  @ApiProperty({
+    description: 'Tenant whose chain is verified',
+    format: 'uuid',
+  })
   @IsUUID()
   tenant_id!: string;
 
@@ -118,7 +129,8 @@ export class DurableProcessAuditIntegrityQueryDto {
   checkpoint_sequence?: string;
 
   @ApiPropertyOptional({
-    description: 'Chain hash recorded at checkpoint_sequence (64 lowercase hex)',
+    description:
+      'Chain hash recorded at checkpoint_sequence (64 lowercase hex)',
   })
   @IsOptional()
   @IsString()

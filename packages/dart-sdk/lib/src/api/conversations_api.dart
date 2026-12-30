@@ -40,7 +40,7 @@ class ConversationsApi {
   /// Returns a [Future] containing a [Response] with a [ConversationMessageVersionsControllerListVersions200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ConversationMessageVersionsControllerListVersions200Response>>
-  conversationMessageVersionsControllerListVersions({
+      conversationMessageVersionsControllerListVersions({
     required String messageId,
     num? limit = 50,
     num? beforeVersion,
@@ -53,21 +53,22 @@ class ConversationsApi {
   }) async {
     final _path = r'/api/v1/conversations/messages/{messageId}/versions'
         .replaceAll(
-          '{'
-          r'messageId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            messageId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'messageId' '}',
+            encodeQueryParameter(
+                    _serializers, messageId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -76,17 +77,11 @@ class ConversationsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (beforeVersion != null)
         r'before_version': encodeQueryParameter(
-          _serializers,
-          beforeVersion,
-          const FullType(num),
-        ),
+            _serializers, beforeVersion, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -107,8 +102,7 @@ class ConversationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ConversationMessageVersionsControllerListVersions200Response,
-              ),
+                  ConversationMessageVersionsControllerListVersions200Response),
             ) as ConversationMessageVersionsControllerListVersions200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -121,8 +115,7 @@ class ConversationsApi {
     }
 
     return Response<
-      ConversationMessageVersionsControllerListVersions200Response
-    >(
+        ConversationMessageVersionsControllerListVersions200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -160,17 +153,21 @@ class ConversationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/conversations/{id}/participants'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -182,13 +179,14 @@ class ConversationsApi {
 
     try {
       const _type = FullType(AddParticipantsDto);
-      _bodyData = _serializers.serialize(
-        addParticipantsDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(addParticipantsDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -234,31 +232,25 @@ class ConversationsApi {
   }) async {
     final _path = r'/api/v1/conversations/{id}/participants/{userId}'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'userId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            userId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'userId' '}',
+            encodeQueryParameter(_serializers, userId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -302,10 +294,16 @@ class ConversationsApi {
     final _path = r'/api/v1/conversations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -317,13 +315,14 @@ class ConversationsApi {
 
     try {
       const _type = FullType(CreateConversationDto);
-      _bodyData = _serializers.serialize(
-        createConversationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createConversationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -366,21 +365,21 @@ class ConversationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/conversations/messages/{messageId}'.replaceAll(
-      '{'
-      r'messageId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        messageId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'messageId' '}',
+        encodeQueryParameter(_serializers, messageId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -424,21 +423,21 @@ class ConversationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/conversations/messages/{messageId}'.replaceAll(
-      '{'
-      r'messageId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        messageId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'messageId' '}',
+        encodeQueryParameter(_serializers, messageId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -450,13 +449,14 @@ class ConversationsApi {
 
     try {
       const _type = FullType(EditConversationMessageDto);
-      _bodyData = _serializers.serialize(
-        editConversationMessageDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(editConversationMessageDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -503,17 +503,21 @@ class ConversationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/conversations/{id}/messages'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -522,17 +526,11 @@ class ConversationsApi {
 
     final _queryParameters = <String, dynamic>{
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -571,17 +569,21 @@ class ConversationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/conversations/{id}/read'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -625,17 +627,21 @@ class ConversationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/conversations/{id}/messages'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -647,13 +653,14 @@ class ConversationsApi {
 
     try {
       const _type = FullType(SendConversationMessageDto);
-      _bodyData = _serializers.serialize(
-        sendConversationMessageDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(sendConversationMessageDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -696,10 +703,16 @@ class ConversationsApi {
     final _path = r'/api/v1/conversations/available-teachers';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -742,21 +755,22 @@ class ConversationsApi {
   }) async {
     final _path = r'/api/v1/conversations/parent-teacher/{conversationId}/close'
         .replaceAll(
-          '{'
-          r'conversationId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            conversationId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'conversationId' '}',
+            encodeQueryParameter(
+                    _serializers, conversationId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -798,10 +812,16 @@ class ConversationsApi {
     final _path = r'/api/v1/conversations/parent-teacher';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -844,21 +864,22 @@ class ConversationsApi {
   }) async {
     final _path = r'/api/v1/conversations/parent-teacher/{conversationId}/read'
         .replaceAll(
-          '{'
-          r'conversationId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            conversationId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'conversationId' '}',
+            encodeQueryParameter(
+                    _serializers, conversationId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -890,7 +911,7 @@ class ConversationsApi {
   /// Returns a [Future] containing a [Response] with a [NotificationControllerGetUnreadCount200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<NotificationControllerGetUnreadCount200Response>>
-  conversationsParentTeacherControllerUnreadCount({
+      conversationsParentTeacherControllerUnreadCount({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -901,10 +922,16 @@ class ConversationsApi {
     final _path = r'/api/v1/conversations/parent-teacher/unread-count';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -928,8 +955,7 @@ class ConversationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                NotificationControllerGetUnreadCount200Response,
-              ),
+                  NotificationControllerGetUnreadCount200Response),
             ) as NotificationControllerGetUnreadCount200Response;
     } catch (error, stackTrace) {
       throw DioException(

@@ -21,7 +21,7 @@ typedef MessageOfflineEnqueue = Future<void> Function({
   required String content,
   required String clientMessageId,
   required String contentType,
-  String? attachmentUrl,
+  String? attachmentFileId,
   String? replyToId,
 });
 
@@ -74,9 +74,6 @@ List<Message> queuedMessagesForConversation({
         contentType: data['contentType'] is String
             ? data['contentType'] as String
             : 'text',
-        attachmentUrl: data['attachmentUrl'] is String
-            ? data['attachmentUrl'] as String
-            : null,
         replyToId:
             data['replyToId'] is String ? data['replyToId'] as String : null,
         createdAt: DateTime.fromMillisecondsSinceEpoch(operation.timestamp),
@@ -134,7 +131,7 @@ MessageOfflineEnqueue buildMessageOfflineEnqueue(
     required String content,
     required String clientMessageId,
     required String contentType,
-    String? attachmentUrl,
+    String? attachmentFileId,
     String? replyToId,
   }) async {
     await queue.enqueue(
@@ -151,7 +148,7 @@ MessageOfflineEnqueue buildMessageOfflineEnqueue(
             'content': content,
             'clientMessageId': clientMessageId,
             'contentType': contentType,
-            if (attachmentUrl != null) 'attachmentUrl': attachmentUrl,
+            if (attachmentFileId != null) 'attachmentFileId': attachmentFileId,
             if (replyToId != null) 'replyToId': replyToId,
           },
         ),

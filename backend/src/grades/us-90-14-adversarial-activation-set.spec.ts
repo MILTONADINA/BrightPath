@@ -13,6 +13,7 @@ import {
   issuanceFixture,
   pem,
   second,
+  storedArtifactBytes,
 } from './transcript-issuance-fixture.spec-helper';
 import { TranscriptActivationEvidenceController } from './transcript-activation-evidence.controller';
 import { TranscriptActivationEvidenceService } from './transcript-activation-evidence.service';
@@ -455,9 +456,10 @@ describe('US-90.14 signing, rotation, revocation and supersession', () => {
         issuer_id: ISSUER,
         key_version: keyVersion,
         algorithm: 'ed25519',
-        document_base64: Buffer.from(original.artifact_bytes).toString(
-          'base64',
-        ),
+        document_base64: storedArtifactBytes(
+          env.issuances,
+          original.id,
+        ).toString('base64'),
         signature_base64: original.signature,
       });
     await expect(claim(1)).resolves.toMatchObject({

@@ -17,10 +17,8 @@ part 'platform_subscription_invoice_update_dto.g.dart';
 @BuiltValue()
 abstract class PlatformSubscriptionInvoiceUpdateDto
     implements
-        Built<
-          PlatformSubscriptionInvoiceUpdateDto,
-          PlatformSubscriptionInvoiceUpdateDtoBuilder
-        > {
+        Built<PlatformSubscriptionInvoiceUpdateDto,
+            PlatformSubscriptionInvoiceUpdateDtoBuilder> {
   /// Operator-owned state only. Paid is derived from a recorded payment; overdue is derived from the tenant-local due day.
   @BuiltValueField(wireName: r'status')
   PlatformSubscriptionInvoiceUpdateDtoStatusEnum? get status;
@@ -32,9 +30,9 @@ abstract class PlatformSubscriptionInvoiceUpdateDto
 
   PlatformSubscriptionInvoiceUpdateDto._();
 
-  factory PlatformSubscriptionInvoiceUpdateDto([
-    void updates(PlatformSubscriptionInvoiceUpdateDtoBuilder b),
-  ]) = _$PlatformSubscriptionInvoiceUpdateDto;
+  factory PlatformSubscriptionInvoiceUpdateDto(
+          [void updates(PlatformSubscriptionInvoiceUpdateDtoBuilder b)]) =
+      _$PlatformSubscriptionInvoiceUpdateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformSubscriptionInvoiceUpdateDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$PlatformSubscriptionInvoiceUpdateDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformSubscriptionInvoiceUpdateDto,
-    _$PlatformSubscriptionInvoiceUpdateDto,
+    _$PlatformSubscriptionInvoiceUpdateDto
   ];
 
   @override
@@ -64,9 +62,8 @@ class _$PlatformSubscriptionInvoiceUpdateDtoSerializer
       yield r'status';
       yield serializers.serialize(
         object.status,
-        specifiedType: const FullType(
-          PlatformSubscriptionInvoiceUpdateDtoStatusEnum,
-        ),
+        specifiedType:
+            const FullType(PlatformSubscriptionInvoiceUpdateDtoStatusEnum),
       );
     }
     if (object.dueDate != null) {
@@ -84,11 +81,9 @@ class _$PlatformSubscriptionInvoiceUpdateDtoSerializer
     PlatformSubscriptionInvoiceUpdateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -106,9 +101,8 @@ class _$PlatformSubscriptionInvoiceUpdateDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlatformSubscriptionInvoiceUpdateDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(PlatformSubscriptionInvoiceUpdateDtoStatusEnum),
           ) as PlatformSubscriptionInvoiceUpdateDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -160,10 +154,11 @@ class PlatformSubscriptionInvoiceUpdateDtoStatusEnum extends EnumClass {
       _$platformSubscriptionInvoiceUpdateDtoStatusEnum_cancelled;
 
   static Serializer<PlatformSubscriptionInvoiceUpdateDtoStatusEnum>
-  get serializer => _$platformSubscriptionInvoiceUpdateDtoStatusEnumSerializer;
+      get serializer =>
+          _$platformSubscriptionInvoiceUpdateDtoStatusEnumSerializer;
 
   const PlatformSubscriptionInvoiceUpdateDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PlatformSubscriptionInvoiceUpdateDtoStatusEnum> get values =>
       _$platformSubscriptionInvoiceUpdateDtoStatusEnumValues;

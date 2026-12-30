@@ -81,7 +81,9 @@ export async function evaluateCandidates(
       candidate_application_ids: [],
     };
   }
-  const ids = (await source.candidatesFor(tenantId, organizationId, applicationId))
+  const ids = (
+    await source.candidatesFor(tenantId, organizationId, applicationId)
+  )
     .filter((id) => id !== applicationId)
     .slice(0, MAX_CANDIDATES);
   return {

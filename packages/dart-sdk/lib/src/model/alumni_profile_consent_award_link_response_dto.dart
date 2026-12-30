@@ -19,10 +19,8 @@ part 'alumni_profile_consent_award_link_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentAwardLinkResponseDto
     implements
-        Built<
-          AlumniProfileConsentAwardLinkResponseDto,
-          AlumniProfileConsentAwardLinkResponseDtoBuilder
-        > {
+        Built<AlumniProfileConsentAwardLinkResponseDto,
+            AlumniProfileConsentAwardLinkResponseDtoBuilder> {
   @BuiltValueField(wireName: r'award_ref')
   String get awardRef;
 
@@ -41,9 +39,9 @@ abstract class AlumniProfileConsentAwardLinkResponseDto
 
   AlumniProfileConsentAwardLinkResponseDto._();
 
-  factory AlumniProfileConsentAwardLinkResponseDto([
-    void updates(AlumniProfileConsentAwardLinkResponseDtoBuilder b),
-  ]) = _$AlumniProfileConsentAwardLinkResponseDto;
+  factory AlumniProfileConsentAwardLinkResponseDto(
+          [void updates(AlumniProfileConsentAwardLinkResponseDtoBuilder b)]) =
+      _$AlumniProfileConsentAwardLinkResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentAwardLinkResponseDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$AlumniProfileConsentAwardLinkResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentAwardLinkResponseDto,
-    _$AlumniProfileConsentAwardLinkResponseDto,
+    _$AlumniProfileConsentAwardLinkResponseDto
   ];
 
   @override
@@ -102,11 +100,9 @@ class _$AlumniProfileConsentAwardLinkResponseDtoSerializer
     AlumniProfileConsentAwardLinkResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

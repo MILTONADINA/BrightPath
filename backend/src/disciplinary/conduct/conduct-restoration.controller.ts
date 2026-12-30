@@ -34,6 +34,10 @@ import {
   CONDUCT_MUTATION_THROTTLE,
   CONDUCT_READ_THROTTLE,
 } from './conduct-throttle';
+import {
+  ConductRestorationRecordView,
+  ConductRestorationStatusView,
+} from '../dto/conduct-response.dto';
 
 /**
  * FR-013 / US-60.6: records a restoration after an overturned appeal decision
@@ -56,7 +60,11 @@ export class ConductRestorationController {
     summary: 'Record the restoration of an overturned appeal decision',
   })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Restoration recorded or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: ConductRestorationRecordView,
+    description: 'Restoration recorded or replayed',
+  })
   @ApiResponse({ status: 404, description: 'Appeal not found' })
   @ApiResponse({
     status: 409,
@@ -81,7 +89,11 @@ export class ConductRestorationController {
   @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'Read the decision and restoration state' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Decision and restoration state' })
+  @ApiResponse({
+    status: 200,
+    type: ConductRestorationStatusView,
+    description: 'Decision and restoration state',
+  })
   @ApiResponse({ status: 404, description: 'Appeal not found' })
   restorationStatus(
     @Param('id', ParseUUIDPipe) id: string,

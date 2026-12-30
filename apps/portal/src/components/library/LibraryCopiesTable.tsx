@@ -15,7 +15,7 @@ import {
   copyStatusLabel,
   type LibraryCopy,
 } from '@/lib/api/library/copies-licences';
-import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX } from './LibraryViewStates.helpers';
 
 function StatusIcon({ status }: { status: string }) {
   if (status === 'available') return <CheckCircleOutlineIcon fontSize="small" aria-hidden="true" />;

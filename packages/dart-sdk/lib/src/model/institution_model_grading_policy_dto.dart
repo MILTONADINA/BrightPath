@@ -15,19 +15,17 @@ part 'institution_model_grading_policy_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelGradingPolicyDto
     implements
-        Built<
-          InstitutionModelGradingPolicyDto,
-          InstitutionModelGradingPolicyDtoBuilder
-        > {
+        Built<InstitutionModelGradingPolicyDto,
+            InstitutionModelGradingPolicyDtoBuilder> {
   /// Reference to the selected grading scheme version.
   @BuiltValueField(wireName: r'grading_scheme_ref')
   String? get gradingSchemeRef;
 
   InstitutionModelGradingPolicyDto._();
 
-  factory InstitutionModelGradingPolicyDto([
-    void updates(InstitutionModelGradingPolicyDtoBuilder b),
-  ]) = _$InstitutionModelGradingPolicyDto;
+  factory InstitutionModelGradingPolicyDto(
+          [void updates(InstitutionModelGradingPolicyDtoBuilder b)]) =
+      _$InstitutionModelGradingPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelGradingPolicyDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$InstitutionModelGradingPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelGradingPolicyDto,
-    _$InstitutionModelGradingPolicyDto,
+    _$InstitutionModelGradingPolicyDto
   ];
 
   @override
@@ -68,11 +66,9 @@ class _$InstitutionModelGradingPolicyDtoSerializer
     InstitutionModelGradingPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

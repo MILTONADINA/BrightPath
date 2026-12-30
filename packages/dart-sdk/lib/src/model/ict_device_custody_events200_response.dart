@@ -20,10 +20,8 @@ part 'ict_device_custody_events200_response.g.dart';
 @BuiltValue()
 abstract class IctDeviceCustodyEvents200Response
     implements
-        Built<
-          IctDeviceCustodyEvents200Response,
-          IctDeviceCustodyEvents200ResponseBuilder
-        > {
+        Built<IctDeviceCustodyEvents200Response,
+            IctDeviceCustodyEvents200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class IctDeviceCustodyEvents200Response
 
   IctDeviceCustodyEvents200Response._();
 
-  factory IctDeviceCustodyEvents200Response([
-    void updates(IctDeviceCustodyEvents200ResponseBuilder b),
-  ]) = _$IctDeviceCustodyEvents200Response;
+  factory IctDeviceCustodyEvents200Response(
+          [void updates(IctDeviceCustodyEvents200ResponseBuilder b)]) =
+      _$IctDeviceCustodyEvents200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctDeviceCustodyEvents200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$IctDeviceCustodyEvents200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IctDeviceCustodyEvents200Response,
-    _$IctDeviceCustodyEvents200Response,
+    _$IctDeviceCustodyEvents200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$IctDeviceCustodyEvents200ResponseSerializer
     IctDeviceCustodyEvents200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

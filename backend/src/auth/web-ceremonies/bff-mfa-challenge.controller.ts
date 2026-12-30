@@ -26,6 +26,7 @@ import { BffRoute } from '../bff-route-mode.decorator';
 import { BFF_SESSION_SECURITY } from '../bff-web-session.swagger';
 import { SupabaseGuard } from '../supabase.guard';
 import { resolveCeremonyContext } from './ceremony-context.helper';
+import { writeMfaHandleCookie } from './mfa-handle-rotation.helper';
 import {
   WebCeremonyMfaChallengeDto,
   WebCeremonyMfaChallengeResultDto,
@@ -94,7 +95,11 @@ export class BffMfaChallengeController {
     const runtime = this.live();
     const ctx = await resolveCeremonyContext(runtime.context, req);
     await runtime.mfa.challenge(ctx, dto.factor_ref, dto.code);
+    const csrfToken = writeMfaHandleCookie(ctx, runtime.policy, res);
     res.set(BFF_PRIVATE_HEADERS);
-    return { status: 'VERIFIED' };
+    return {
+      status: 'VERIFIED',
+      ...(csrfToken === null ? {} : { csrfToken }),
+    };
   }
 }

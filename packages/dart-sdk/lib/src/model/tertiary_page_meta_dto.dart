@@ -44,7 +44,7 @@ class _$TertiaryPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryPageMetaDto,
-    _$TertiaryPageMetaDto,
+    _$TertiaryPageMetaDto
   ];
 
   @override
@@ -80,11 +80,9 @@ class _$TertiaryPageMetaDtoSerializer
     TertiaryPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -77,22 +77,36 @@ describe('LanguagesTabContent', () => {
     expect(container.textContent).not.toContain('Enable the languages this platform offers');
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('lists every language with its native name, badges only the default and locks its switch', () => {
+    const onSave = vi.fn();
+    wrap(
       <LanguagesTabContent
         languages={sampleLanguages}
         defaultLanguage="en"
         onDefaultLanguageChange={vi.fn()}
         onToggleLanguage={vi.fn()}
-        onSave={vi.fn()}
+        onSave={onSave}
         isSaving={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByText('Supported Languages')).toBeInTheDocument();
+    expect(screen.getByText('Kiswahili')).toBeInTheDocument();
+    expect(screen.getByText('Français')).toBeInTheDocument();
+    expect(screen.getAllByText('Default')).toHaveLength(1);
+    const switches = screen.getAllByTestId('switch');
+    expect(switches).toHaveLength(3);
+    expect(switches[0]).toBeDisabled();
+    expect(switches[1]).not.toBeDisabled();
+    // Only enabled languages are offered as the default.
+    const options = screen.getAllByRole('option').map((o) => o.getAttribute('value'));
+    expect(options).toEqual(['en', 'sw']);
+    expect(screen.getByRole('combobox')).toHaveValue('en');
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 
-  it('renders with empty languages list', () => {
-    const { container } = wrap(
+  it('renders no language rows, options or default badge for an empty list', () => {
+    wrap(
       <LanguagesTabContent
         languages={[]}
         defaultLanguage="en"
@@ -102,11 +116,15 @@ describe('LanguagesTabContent', () => {
         isSaving={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    expect(screen.queryByTestId('switch')).not.toBeInTheDocument();
+    expect(screen.queryByText('Default')).not.toBeInTheDocument();
+    // Header row only.
+    expect(screen.getAllByTestId('tablerow')).toHaveLength(1);
   });
 
-  it('renders with isSaving true', () => {
-    const { container } = wrap(
+  it('disables Save and shows a spinner while saving, and badges the chosen default', () => {
+    wrap(
       <LanguagesTabContent
         languages={sampleLanguages}
         defaultLanguage="sw"
@@ -116,6 +134,11 @@ describe('LanguagesTabContent', () => {
         isSaving={true}
       />
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByRole('button', { name: /save changes/i })).toBeDisabled();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toHaveValue('sw');
+    const switches = screen.getAllByTestId('switch');
+    expect(switches[1]).toBeDisabled();
+    expect(switches[0]).not.toBeDisabled();
   });
 });

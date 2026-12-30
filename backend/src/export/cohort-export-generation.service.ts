@@ -12,6 +12,7 @@ import {
   COHORT_EXPORT_POLICY,
   COHORT_EXPORT_SOURCES,
   CohortTooLargeError,
+  isCustodyBound,
   type CohortExportArtifactStore,
   type CohortExportGrantTable,
   type CohortExportPolicy,
@@ -25,6 +26,7 @@ import {
 } from './cohort-export-snapshot.helper';
 import {
   addSeconds,
+  boundCohortRowCount,
   currentlyHoldsCapability,
   failExportJob,
   finalizeGeneration,
@@ -68,7 +70,7 @@ export class CohortExportGenerationService {
     const purpose = job.purpose as CohortExportPurpose;
     const source = this.sources.find((s) => s.purpose === purpose);
     const policy = this.policy.forPurpose(purpose);
-    if (!source || !policy)
+    if (!source || !policy || !isCustodyBound(job))
       return failExportJob(this.prisma, job, 'PURPOSE_DISABLED');
     const authorized = await currentlyHoldsCapability(
       this.prisma,
@@ -166,7 +168,7 @@ export class CohortExportGenerationService {
       processFailed: false,
       sourceChanged: !check.ok,
       rowCap: job.row_limit,
-      cohortRowCount: job.cohort_row_count ?? members.length,
+      cohortRowCount: await boundCohortRowCount(this.prisma, job),
       renderedRowCount: rendered.row_count,
       artifactDigest:
         rendered.bytes.length <= job.byte_limit ? rendered.digest : null,

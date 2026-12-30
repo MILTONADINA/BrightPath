@@ -82,10 +82,6 @@ describe('CalendarService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getEvents', () => {
     it('should return events within date range', async () => {
       const mockEvents = [
@@ -1014,12 +1010,6 @@ describe('CalendarService', () => {
     });
   });
 
-  describe('findAll edge case', () => {
-    it('should throw for invalid user', async () => {
-      expect(service.getEvents).toBeDefined();
-    });
-  });
-
   describe('checkConflicts (overlap without roster)', () => {
     it('returns the overlapping event when rowToEvent leaves attendees undefined', async () => {
       const start = new Date('2026-01-01');
@@ -1062,91 +1052,59 @@ describe('CalendarService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('createEvent — branch edge cases', async () => {
-    try {
-      await service.createEvent();
-    } catch (_) {}
-  });
-
-  it('updateEvent — branch edge cases', async () => {
-    try {
-      await service.updateEvent();
-    } catch (_) {}
-  });
-
-  it('deleteEvent — branch edge cases', async () => {
-    try {
-      await service.deleteEvent();
-    } catch (_) {}
-  });
-
-  it('exportToICal — branch edge cases', async () => {
-    try {
-      await service.exportToICal();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('update throws non-Error (L101 arm1)', async () => {
-      mockPrismaService.calendar_events.findFirst.mockRejectedValue(
-        'string error',
-      );
-      try {
-        await service.update('e1', {} as any, 'u1');
-      } catch (_) {}
-    });
-
-    it('delete throws non-Error (L184 arm1)', async () => {
-      mockPrismaService.calendar_events.findFirst.mockRejectedValue(
-        'string error',
-      );
-      try {
-        (await service.delete?.('e1', 'u1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('findUpcoming throws non-Error (L200 arm1)', async () => {
-      mockPrismaService.calendar_events.findMany.mockRejectedValue(
-        'string error',
-      );
-      try {
-        (await service.findUpcoming?.('u1')) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // === Branch: error non-Error (L101,L184,L200) ===
-  describe('error non-Error fallback', () => {
-    it('createEvent: string throw (L101)', async () => {
+  // The former no-argument "branch edge cases" blocks and the update/delete/
+  // findUpcoming blocks called methods CalendarService does not have or
+  // swallowed every outcome. A driver fault that is not an Error must reach
+  // the global filter unchanged (it stays a 500 there) after the write was
+  // attempted with the caller's tenant predicate.
+  describe('a non-Error driver rejection propagates unchanged', () => {
+    it('createEvent rethrows it after the tenant-bound insert', async () => {
       mockPrismaService.calendar_events.create.mockRejectedValueOnce('str-err');
-      try {
-        await service.createEvent({
+      await expect(
+        service.createEvent({
           tenantId: 't1',
           title: 'T',
-          startDate: new Date(),
-          endDate: new Date(),
-        } as any);
-      } catch (_) {}
+          type: 'meeting',
+          startDate: new Date('2026-01-01T09:00:00Z'),
+          endDate: new Date('2026-01-01T10:00:00Z'),
+        }),
+      ).rejects.toBe('str-err');
+      expect(mockPrismaService.calendar_events.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ tenant_id: 't1', title: 'T' }),
+        }),
+      );
     });
-    it('updateEvent: string throw (L184)', async () => {
+
+    it('updateEvent rethrows it from the tenant-bound update', async () => {
+      mockPrismaService.calendar_events.findFirst.mockResolvedValue({
+        created_by: 'admin-1',
+      });
       mockPrismaService.calendar_events.update.mockRejectedValueOnce('str-err');
-      try {
-        await service.updateEvent(
-          'e1',
-          't1',
-          { title: 'T' } as any,
-          ADMIN_CALLER,
-        );
-      } catch (_) {}
+      await expect(
+        service.updateEvent('e1', 't1', { title: 'T' }, ADMIN_CALLER),
+      ).rejects.toBe('str-err');
+      expect(mockPrismaService.calendar_events.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'e1', tenant_id: 't1' } }),
+      );
     });
-    it('deleteEvent: string throw (L200)', async () => {
+
+    it('deleteEvent rethrows it from the tenant-bound delete', async () => {
+      mockPrismaService.calendar_events.findFirst.mockResolvedValue({
+        id: 'e1',
+        organization_id: 'school-1',
+        created_by: 'admin-1',
+      });
       mockPrismaService.calendar_events.delete.mockRejectedValueOnce('str-err');
-      try {
-        await service.deleteEvent('e1', 't1');
-      } catch (_) {}
+      await expect(
+        service.deleteEvent('e1', 't1', {
+          tenantWide: true,
+          organizationIds: [],
+        }),
+      ).rejects.toBe('str-err');
+      expect(mockPrismaService.calendar_events.delete).toHaveBeenCalledWith({
+        where: { id: 'e1', tenant_id: 't1' },
+      });
     });
   });
 });

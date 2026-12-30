@@ -22,9 +22,9 @@ abstract class LogEquipmentMaintenanceDto
 
   LogEquipmentMaintenanceDto._();
 
-  factory LogEquipmentMaintenanceDto([
-    void updates(LogEquipmentMaintenanceDtoBuilder b),
-  ]) = _$LogEquipmentMaintenanceDto;
+  factory LogEquipmentMaintenanceDto(
+          [void updates(LogEquipmentMaintenanceDtoBuilder b)]) =
+      _$LogEquipmentMaintenanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LogEquipmentMaintenanceDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$LogEquipmentMaintenanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     LogEquipmentMaintenanceDto,
-    _$LogEquipmentMaintenanceDto,
+    _$LogEquipmentMaintenanceDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$LogEquipmentMaintenanceDtoSerializer
     LogEquipmentMaintenanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

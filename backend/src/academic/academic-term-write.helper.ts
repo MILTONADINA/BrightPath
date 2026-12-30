@@ -4,10 +4,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { refuseDerivedRow } from '../common/academic-derived-row.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  academicCalendarDay,
-  optionalAcademicCalendarDay,
+  academicCalendarDate,
+  optionalAcademicCalendarDate,
 } from './academic-calendar-day.helper';
 import {
   AcademicTransaction,
@@ -44,6 +45,7 @@ async function rejectOverlap(
     where: {
       academic_year_id: yearId,
       tenant_id: tenantId,
+      retired_at: null,
       ...(excludeId ? { id: { not: excludeId } } : {}),
       AND: [{ start_date: { lte: end } }, { end_date: { gte: start } }],
     },
@@ -62,8 +64,8 @@ export function createTermSafely(
   // INV-TIME-008: validate and store the calendar day written, not a shifted one.
   const data = {
     ...input,
-    start_date: optionalAcademicCalendarDay(input.start_date, 'start_date'),
-    end_date: optionalAcademicCalendarDay(input.end_date, 'end_date'),
+    start_date: optionalAcademicCalendarDate(input.start_date, 'start_date'),
+    end_date: optionalAcademicCalendarDate(input.end_date, 'end_date'),
   };
   return runAcademicSerialized(prisma, async (tx) => {
     await lockAcademicParent(
@@ -100,10 +102,13 @@ export async function updateTermSafely(
   const data: Prisma.termsUpdateInput = {
     ...input,
     ...(input.start_date && {
-      start_date: academicCalendarDay(input.start_date as string, 'start_date'),
+      start_date: academicCalendarDate(
+        input.start_date as string,
+        'start_date',
+      ),
     }),
     ...(input.end_date && {
-      end_date: academicCalendarDay(input.end_date as string, 'end_date'),
+      end_date: academicCalendarDate(input.end_date as string, 'end_date'),
     }),
   };
   const snapshot = await prisma.terms.findFirst({
@@ -124,6 +129,7 @@ export async function updateTermSafely(
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new NotFoundException('Term not found');
+    refuseDerivedRow(existing.source_calendar_organization_id);
     const year = await tx.academic_years.findFirst({
       where: { id: existing.academic_year_id, tenant_id: tenantId },
     });

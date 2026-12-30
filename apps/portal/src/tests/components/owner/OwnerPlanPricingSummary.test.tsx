@@ -64,11 +64,6 @@ const defaultProps = {
 describe('OwnerPlanPricingSummary', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<OwnerPlanPricingSummary {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Live Pricing title', () => {
     wrap(<OwnerPlanPricingSummary {...defaultProps} />);
     expect(screen.getByText('Live Pricing')).toBeTruthy();

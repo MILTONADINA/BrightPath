@@ -23,6 +23,10 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from './supabase.guard';
+import {
+  RequiresSecurityKeysCapability,
+  SecurityKeysCapabilityGuard,
+} from './security-keys-capability.guard';
 import type { AuthenticatedRequest } from './authenticated-request.interface';
 import { SecurityKeyVersionsService } from './security-key-versions.service';
 import { SecurityKeyRotationService } from './security-key-rotation.service';
@@ -62,7 +66,9 @@ export class SecurityKeysSupplyChainController {
 
   @Get('keys')
   @Throttle(OPERATOR_KEY_THROTTLE)
-  @ApiOperation({ summary: 'Key versions by purpose with state and fingerprint prefix' })
+  @ApiOperation({
+    summary: 'Key versions by purpose with state and fingerprint prefix',
+  })
   @ApiOkResponse({ type: SecurityKeysKeyVersionPageDto })
   listKeys(
     @Request() req: AuthenticatedRequest,
@@ -72,10 +78,14 @@ export class SecurityKeysSupplyChainController {
   }
 
   @Post('keys/rotate')
+  @UseGuards(SecurityKeysCapabilityGuard)
+  @RequiresSecurityKeysCapability('security.keys.rotate.request')
   @HttpCode(201)
   @Throttle(OPERATOR_KEY_THROTTLE)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Request a key rotation (PENDING_APPROVAL; two-person)' })
+  @ApiOperation({
+    summary: 'Request a key rotation (PENDING_APPROVAL; two-person)',
+  })
   @ApiOkResponse({ type: SecurityKeysRotationDto })
   @ApiConflictResponse({ description: 'SECURITY.KEY_VERSION.UNAVAILABLE' })
   requestRotation(
@@ -88,13 +98,18 @@ export class SecurityKeysSupplyChainController {
   }
 
   @Post('keys/rotations/:id/approve')
+  @UseGuards(SecurityKeysCapabilityGuard)
+  @RequiresSecurityKeysCapability('security.keys.rotate.approve')
   @HttpCode(200)
   @Throttle(OPERATOR_KEY_THROTTLE)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Second-person approval that applies a pending rotation' })
+  @ApiOperation({
+    summary: 'Second-person approval that applies a pending rotation',
+  })
   @ApiOkResponse({ type: SecurityKeysRotationDto })
   @ApiConflictResponse({
-    description: 'SECURITY.ROTATION.EXPIRED or SECURITY.KEY_VERSION.UNAVAILABLE',
+    description:
+      'SECURITY.ROTATION.EXPIRED or SECURITY.KEY_VERSION.UNAVAILABLE',
   })
   approveRotation(
     @Request() req: AuthenticatedRequest,
@@ -108,7 +123,9 @@ export class SecurityKeysSupplyChainController {
 
   @Get('release-evidence')
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Latest scanner, provenance, SBOM and deployment evidence' })
+  @ApiOperation({
+    summary: 'Latest scanner, provenance, SBOM and deployment evidence',
+  })
   @ApiOkResponse({ type: SecurityKeysReleaseEvidenceDto })
   @ApiServiceUnavailableResponse({ description: 'SECURITY.EVIDENCE.MISSING' })
   releaseEvidence(

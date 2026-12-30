@@ -23,6 +23,7 @@ import { requireActorId } from '../common/require-actor-id';
 import { NO_STAFF_ORGANIZATION_SCOPE } from './staff-organization-scope.helper';
 import { EmploymentFindingService } from './employment-finding.service';
 import { CreateEmploymentFindingDto } from './dto/employment-finding.dto';
+import { EmploymentFindingView } from './dto/employment-case-response.dto';
 
 /**
  * feature-16 FR-009: record a finding. Only the admin role within the resolved school
@@ -49,7 +50,11 @@ export class EmploymentFindingController {
     status: 422,
     description: 'Finding officer conflicted or correction lineage not found',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: EmploymentFindingView,
+    description: 'Created',
+  })
   record(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CreateEmploymentFindingDto,

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { ExamsSessionsService } from './exams-sessions.service';
 import { ExamsSeatingService } from './exams-seating.service';
 import { ExamsReportsService } from './exams-reports.service';
@@ -26,71 +27,96 @@ export class ExamsService {
   createSession(dto: CreateExamSessionDto, tenantId: string, userId: string) {
     return this.sessions.createSession(dto, tenantId, userId);
   }
-  findAllSessions(tenantId: string, academicYearId?: string) {
-    return this.sessions.findAllSessions(tenantId, academicYearId);
+  findAllSessions(
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    academicYearId?: string,
+  ) {
+    return this.sessions.findAllSessions(tenantId, scope, academicYearId);
   }
-  findOneSession(id: string, tenantId: string) {
-    return this.sessions.findOneSession(id, tenantId);
+  findOneSession(id: string, tenantId: string, scope: ActorOrganizationScope) {
+    return this.sessions.findOneSession(id, tenantId, scope);
   }
   updateSession(
     id: string,
     tenantId: string,
+    scope: ActorOrganizationScope,
     data: Prisma.exam_sessionsUncheckedUpdateInput,
   ) {
-    return this.sessions.updateSession(id, tenantId, data);
+    return this.sessions.updateSession(id, tenantId, scope, data);
   }
-  createTimetableEntry(dto: CreateExamTimetableEntryDto, tenantId: string) {
-    return this.sessions.createTimetableEntry(dto, tenantId);
+  createTimetableEntry(
+    dto: CreateExamTimetableEntryDto,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+  ) {
+    return this.sessions.createTimetableEntry(dto, tenantId, scope);
   }
-  getTimetable(sessionId: string, tenantId: string, learnerOnly = false) {
-    return this.sessions.getTimetable(sessionId, tenantId, learnerOnly);
+  getTimetable(
+    sessionId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    learnerOnly = false,
+  ) {
+    return this.sessions.getTimetable(sessionId, tenantId, scope, learnerOnly);
   }
-  getStatistics(examSessionId: string, tenantId: string) {
-    return this.sessions.getStatistics(examSessionId, tenantId);
+  getStatistics(
+    examSessionId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+  ) {
+    return this.sessions.getStatistics(examSessionId, tenantId, scope);
   }
-  assignInvigilator(data: {
-    exam_timetable_entry_id: string;
-    staff_id: string;
-    room: string;
-    role?: string;
-    notes?: string;
-    tenant_id: string;
-  }) {
-    return this.sessions.assignInvigilator(data);
+  assignInvigilator(
+    data: Parameters<ExamsSessionsService['assignInvigilator']>[0],
+    scope: ActorOrganizationScope,
+  ) {
+    return this.sessions.assignInvigilator(data, scope);
   }
-  getInvigilatorAssignments(entryId: string, tenantId: string) {
-    return this.sessions.getInvigilatorAssignments(entryId, tenantId);
+  getInvigilatorAssignments(
+    entryId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+  ) {
+    return this.sessions.getInvigilatorAssignments(entryId, tenantId, scope);
   }
-  getStaffSchedule(staffId: string, examSessionId: string, tenantId: string) {
-    return this.sessions.getStaffSchedule(staffId, examSessionId, tenantId);
+  getStaffSchedule(
+    staffId: string,
+    examSessionId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+  ) {
+    return this.sessions.getStaffSchedule(
+      staffId,
+      examSessionId,
+      tenantId,
+      scope,
+    );
   }
 
   // ---- SEATING ----
-  getSeating(entryId: string, tenantId: string) {
-    return this.seating.getSeating(entryId, tenantId);
+  getSeating(entryId: string, tenantId: string, scope: ActorOrganizationScope) {
+    return this.seating.getSeating(entryId, tenantId, scope);
   }
-  generateSeating(input: {
-    exam_timetable_entry_id: string;
-    student_ids: string[];
-    rooms: Array<{
-      name: string;
-      capacity: number;
-      rows: number;
-      columns: number;
-    }>;
-  }) {
-    return this.seating.generateSeating(input);
+  generateSeating(
+    input: Parameters<ExamsSeatingService['generateSeating']>[0],
+    tenantId: string,
+    scope: ActorOrganizationScope,
+  ) {
+    return this.seating.generateSeating(input, tenantId, scope);
   }
   getStudentSeating(
     studentId: string,
     examSessionId: string | undefined,
     tenantId: string,
+    scope: ActorOrganizationScope,
     learnerOnly = false,
   ) {
     return this.seating.getStudentSeating(
       studentId,
       examSessionId,
       tenantId,
+      scope,
       learnerOnly,
     );
   }
@@ -99,26 +125,32 @@ export class ExamsService {
   getTerms(tenantId: string) {
     return this.reports.getTerms(tenantId);
   }
-  getClasses(tenantId: string) {
-    return this.reports.getClasses(tenantId);
+  getClasses(tenantId: string, scope: ActorOrganizationScope) {
+    return this.reports.getClasses(tenantId, scope);
   }
   getSubjects(tenantId: string) {
     return this.reports.getSubjects(tenantId);
   }
-  getClassSections(tenantId: string) {
-    return this.reports.getClassSections(tenantId);
+  getClassSections(tenantId: string, scope: ActorOrganizationScope) {
+    return this.reports.getClassSections(tenantId, scope);
   }
-  getGradeCompleteness(tenantId: string, termId: string) {
-    return this.completeness.getGradeCompleteness(tenantId, termId);
+  getGradeCompleteness(
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    termId: string,
+  ) {
+    return this.completeness.getGradeCompleteness(tenantId, scope, termId);
   }
   getMissingGrades(
     tenantId: string,
+    scope: ActorOrganizationScope,
     assessmentId: string,
     subjectId: string,
     classSectionId: string,
   ) {
     return this.completeness.getMissingGrades(
       tenantId,
+      scope,
       assessmentId,
       subjectId,
       classSectionId,
@@ -126,12 +158,14 @@ export class ExamsService {
   }
   getExamReportStats(
     tenantId: string,
+    scope: ActorOrganizationScope,
     termId: string,
     classId?: string,
     subjectId?: string,
   ) {
     return this.reports.getExamReportStats(
       tenantId,
+      scope,
       termId,
       classId,
       subjectId,
@@ -139,10 +173,17 @@ export class ExamsService {
   }
   generatePdfReport(
     tenantId: string,
+    scope: ActorOrganizationScope,
     termId: string,
     classId?: string,
     courseId?: string,
   ) {
-    return this.reports.generatePdfReport(tenantId, termId, classId, courseId);
+    return this.reports.generatePdfReport(
+      tenantId,
+      scope,
+      termId,
+      classId,
+      courseId,
+    );
   }
 }

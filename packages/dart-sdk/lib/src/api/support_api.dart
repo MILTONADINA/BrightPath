@@ -37,9 +37,9 @@ class SupportApi {
   /// Returns a [Future] containing a [Response] with a [SupportHandoffsControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SupportHandoffsControllerCreate201Response>>
-  supportHandoffsControllerCreate({
+      supportHandoffsControllerCreate({
     required UxJourneysCreateSupportHandoffDto
-    uxJourneysCreateSupportHandoffDto,
+        uxJourneysCreateSupportHandoffDto,
     String? idempotencyKey,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -57,7 +57,11 @@ class SupportApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -69,13 +73,14 @@ class SupportApi {
 
     try {
       const _type = FullType(UxJourneysCreateSupportHandoffDto);
-      _bodyData = _serializers.serialize(
-        uxJourneysCreateSupportHandoffDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(uxJourneysCreateSupportHandoffDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -99,9 +104,8 @@ class SupportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SupportHandoffsControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(SupportHandoffsControllerCreate201Response),
             ) as SupportHandoffsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -143,7 +147,7 @@ class SupportApi {
   /// Returns a [Future] containing a [Response] with a [SupportHandoffsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SupportHandoffsControllerList200Response>>
-  supportHandoffsControllerList({
+      supportHandoffsControllerList({
     required String organizationId,
     String? state,
     num? limit = 25,
@@ -158,10 +162,16 @@ class SupportApi {
     final _path = r'/api/v1/support/handoffs';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -170,28 +180,16 @@ class SupportApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (state != null)
-        r'state': encodeQueryParameter(
-          _serializers,
-          state,
-          const FullType(String),
-        ),
+        r'state':
+            encodeQueryParameter(_serializers, state, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -211,9 +209,8 @@ class SupportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SupportHandoffsControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(SupportHandoffsControllerList200Response),
             ) as SupportHandoffsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -254,10 +251,10 @@ class SupportApi {
   /// Returns a [Future] containing a [Response] with a [SupportHandoffsControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SupportHandoffsControllerCreate201Response>>
-  supportHandoffsControllerReconcile({
+      supportHandoffsControllerReconcile({
     required String id,
     required UxJourneysReconcileSupportHandoffDto
-    uxJourneysReconcileSupportHandoffDto,
+        uxJourneysReconcileSupportHandoffDto,
     String? idempotencyKey,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -267,11 +264,9 @@ class SupportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/support/handoffs/{id}/reconcile'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -280,7 +275,11 @@ class SupportApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -292,13 +291,14 @@ class SupportApi {
 
     try {
       const _type = FullType(UxJourneysReconcileSupportHandoffDto);
-      _bodyData = _serializers.serialize(
-        uxJourneysReconcileSupportHandoffDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(uxJourneysReconcileSupportHandoffDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -322,9 +322,8 @@ class SupportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SupportHandoffsControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(SupportHandoffsControllerCreate201Response),
             ) as SupportHandoffsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(

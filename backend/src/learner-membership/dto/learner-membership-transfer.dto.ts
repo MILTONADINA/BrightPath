@@ -31,7 +31,10 @@ const REF = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/;
 const FIELD_KEY = /^[a-z][a-z0-9_]{0,63}$/;
 
 export const LEARNER_MEMBERSHIP_TRANSFER_DIRECTIONS = ['out', 'in'] as const;
-export const LEARNER_MEMBERSHIP_TRANSFER_DECISIONS = ['approve', 'refuse'] as const;
+export const LEARNER_MEMBERSHIP_TRANSFER_DECISIONS = [
+  'approve',
+  'refuse',
+] as const;
 /**
  * Handover-side stages, each its own saga state: `effective` (effective
  * handover), `source_closed` (source closure; for a transfer-out this closes
@@ -44,7 +47,8 @@ export const LEARNER_MEMBERSHIP_HANDOVER_STEPS = [
   'destination_enrolled',
   'destination_failed',
 ] as const;
-export type LearnerMembershipHandoverStep = (typeof LEARNER_MEMBERSHIP_HANDOVER_STEPS)[number];
+export type LearnerMembershipHandoverStep =
+  (typeof LEARNER_MEMBERSHIP_HANDOVER_STEPS)[number];
 
 /** Why a saga is compensated (closed vocabulary; no free text reaches audit). */
 export const LEARNER_MEMBERSHIP_COMPENSATION_REASONS = [
@@ -70,16 +74,28 @@ export const LEARNER_MEMBERSHIP_TRANSFER_STATES = [
 ] as const;
 
 export class LearnerMembershipTransferOpenDto {
-  @ApiProperty({ enum: LEARNER_MEMBERSHIP_TRANSFER_DIRECTIONS, description: 'out: this leaf is the source; in: this leaf is the destination' })
+  @ApiProperty({
+    enum: LEARNER_MEMBERSHIP_TRANSFER_DIRECTIONS,
+    description:
+      'out: this leaf is the source; in: this leaf is the destination',
+  })
   @IsIn(LEARNER_MEMBERSHIP_TRANSFER_DIRECTIONS)
   direction!: (typeof LEARNER_MEMBERSHIP_TRANSFER_DIRECTIONS)[number];
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Local learner (transfer-out only)' })
-  @ValidateIf((dto: LearnerMembershipTransferOpenDto) => dto.direction === 'out')
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Local learner (transfer-out only)',
+  })
+  @ValidateIf(
+    (dto: LearnerMembershipTransferOpenDto) => dto.direction === 'out',
+  )
   @IsUUID()
   learner_id?: string;
 
-  @ApiProperty({ description: 'Opaque reference to the external counterpart institution', maxLength: 200 })
+  @ApiProperty({
+    description: 'Opaque reference to the external counterpart institution',
+    maxLength: 200,
+  })
   @IsString()
   @Matches(REF)
   counterpart_ref!: string;
@@ -94,7 +110,10 @@ export class LearnerMembershipTransferDecisionDto {
   @IsIn(LEARNER_MEMBERSHIP_TRANSFER_DECISIONS)
   decision!: (typeof LEARNER_MEMBERSHIP_TRANSFER_DECISIONS)[number];
 
-  @ApiProperty({ description: 'Opaque reference to the decision evidence or authority', maxLength: 200 })
+  @ApiProperty({
+    description: 'Opaque reference to the decision evidence or authority',
+    maxLength: 200,
+  })
   @IsString()
   @Matches(REF)
   evidence_ref!: string;
@@ -109,7 +128,11 @@ export class LearnerMembershipTransferHandoverDto {
   @IsIn(LEARNER_MEMBERSHIP_HANDOVER_STEPS)
   step!: LearnerMembershipHandoverStep;
 
-  @ApiProperty({ description: 'Opaque reference to the handover or counterpart confirmation evidence', maxLength: 200 })
+  @ApiProperty({
+    description:
+      'Opaque reference to the handover or counterpart confirmation evidence',
+    maxLength: 200,
+  })
   @IsString()
   @Matches(REF)
   evidence_ref!: string;
@@ -121,7 +144,11 @@ export class LearnerMembershipTransferHandoverDto {
 
 /** The minimum external record admitted for staging; nothing else is accepted. */
 export class LearnerMembershipTransferPacketDto {
-  @ApiProperty({ minLength: 1, maxLength: 300, description: 'Full name in any script, single field' })
+  @ApiProperty({
+    minLength: 1,
+    maxLength: 300,
+    description: 'Full name in any script, single field',
+  })
   @IsString()
   @Length(1, 300)
   full_name!: string;
@@ -131,14 +158,20 @@ export class LearnerMembershipTransferPacketDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   date_of_birth!: string;
 
-  @ApiProperty({ description: 'The source institution reference for this learner', maxLength: 200 })
+  @ApiProperty({
+    description: 'The source institution reference for this learner',
+    maxLength: 200,
+  })
   @IsString()
   @Matches(REF)
   external_learner_ref!: string;
 }
 
 export class LearnerMembershipTransferAdmitDto {
-  @ApiProperty({ description: 'Opaque reference to the (untrusted) source of the packet', maxLength: 200 })
+  @ApiProperty({
+    description: 'Opaque reference to the (untrusted) source of the packet',
+    maxLength: 200,
+  })
   @IsString()
   @Matches(REF)
   source_ref!: string;
@@ -154,7 +187,13 @@ export class LearnerMembershipTransferAdmitDto {
 }
 
 export class LearnerMembershipTransferExportDto {
-  @ApiProperty({ type: [String], minItems: 1, maxItems: 20, description: 'Packet field keys; each must be in the approved minimum packet' })
+  @ApiProperty({
+    type: [String],
+    minItems: 1,
+    maxItems: 20,
+    description:
+      'Packet field keys; each must be in the approved minimum packet',
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(20)
@@ -163,21 +202,32 @@ export class LearnerMembershipTransferExportDto {
   @Matches(FIELD_KEY, { each: true })
   fields!: string[];
 
-  @ApiProperty({ description: 'Reference to the recipient/destination confirmation', maxLength: 200 })
+  @ApiProperty({
+    description: 'Reference to the recipient/destination confirmation',
+    maxLength: 200,
+  })
   @IsString()
   @Matches(REF)
   recipient_confirmation_ref!: string;
 
-  @ApiProperty({ description: 'Reference to the recorded consent or lawful basis', maxLength: 200 })
+  @ApiProperty({
+    description: 'Reference to the recorded consent or lawful basis',
+    maxLength: 200,
+  })
   @IsString()
   @Matches(REF)
   basis_ref!: string;
 
-  @ApiProperty({ description: 'Expiry of the packet (ISO 8601 date-time, in the future)' })
+  @ApiProperty({
+    description: 'Expiry of the packet (ISO 8601 date-time, in the future)',
+  })
   @IsDateString({ strict: true })
   expires_at!: string;
 
-  @ApiProperty({ description: 'The issuer confirmed the irreversible-download warning', enum: [true] })
+  @ApiProperty({
+    description: 'The issuer confirmed the irreversible-download warning',
+    enum: [true],
+  })
   @IsBoolean()
   @Equals(true)
   irreversible_download_acknowledged!: boolean;
@@ -192,7 +242,10 @@ export class LearnerMembershipTransferCompensationDto {
   @IsIn(LEARNER_MEMBERSHIP_COMPENSATION_REASONS)
   reason_class!: (typeof LEARNER_MEMBERSHIP_COMPENSATION_REASONS)[number];
 
-  @ApiProperty({ description: 'Opaque reference to the compensation evidence', maxLength: 200 })
+  @ApiProperty({
+    description: 'Opaque reference to the compensation evidence',
+    maxLength: 200,
+  })
   @IsString()
   @Matches(REF)
   evidence_ref!: string;
@@ -240,19 +293,39 @@ export class LearnerMembershipTransferSagaDto {
   @ApiProperty({ enum: LEARNER_MEMBERSHIP_TRANSFER_STATES })
   state!: string;
 
-  @ApiProperty({ description: 'True only in state completed; never for a pending, refused or failed saga' })
+  @ApiProperty({
+    description:
+      'True only in state completed; never for a pending, refused or failed saga',
+  })
   completed!: boolean;
 
-  @ApiProperty({ type: String, enum: LEARNER_MEMBERSHIP_TRANSFER_STAGES, nullable: true, description: 'The refused or failed stage, if any' })
+  @ApiProperty({
+    type: String,
+    enum: LEARNER_MEMBERSHIP_TRANSFER_STAGES,
+    nullable: true,
+    description: 'The refused or failed stage, if any',
+  })
   failed_stage!: string | null;
 
-  @ApiProperty({ enum: LEARNER_MEMBERSHIP_TRANSFER_STAGES, isArray: true, description: 'Stages that may be recorded next' })
+  @ApiProperty({
+    enum: LEARNER_MEMBERSHIP_TRANSFER_STAGES,
+    isArray: true,
+    description: 'Stages that may be recorded next',
+  })
   next_stages!: string[];
 
-  @ApiProperty({ enum: ['none'], description: 'This feature never grants destination learner access' })
+  @ApiProperty({
+    enum: ['none'],
+    description: 'This feature never grants destination learner access',
+  })
   destination_access!: 'none';
 
-  @ApiProperty({ format: 'uuid', nullable: true, type: String, description: 'Local learner (transfer-out only)' })
+  @ApiProperty({
+    format: 'uuid',
+    nullable: true,
+    type: String,
+    description: 'Local learner (transfer-out only)',
+  })
   learner_id!: string | null;
 
   @ApiProperty({ maxLength: 200 })
@@ -283,7 +356,10 @@ export class LearnerMembershipTransferDetailDto extends LearnerMembershipTransfe
   @ApiProperty({ type: [LearnerMembershipTransferStageDto], maxItems: 100 })
   stages!: LearnerMembershipTransferStageDto[];
 
-  @ApiProperty({ description: 'False when the saga has more than 100 stage rows (never expected)' })
+  @ApiProperty({
+    description:
+      'False when the saga has more than 100 stage rows (never expected)',
+  })
   stages_complete!: boolean;
 }
 
@@ -306,7 +382,8 @@ export class LearnerMembershipTransferAdmitResultDto extends LearnerMembershipTr
     type: String,
     enum: ['staged', 'conflict'],
     nullable: true,
-    description: 'conflict: a possible duplicate of a local learner opened a reconciliation case (never a merge)',
+    description:
+      'conflict: a possible duplicate of a local learner opened a reconciliation case (never a merge)',
   })
   reconciliation_state!: string | null;
 }
@@ -319,7 +396,8 @@ export class LearnerMembershipHandoverPacketDto {
     type: 'object',
     additionalProperties: { type: 'string', nullable: true },
     nullable: true,
-    description: 'Packet values, returned once on first issue; null on a replay',
+    description:
+      'Packet values, returned once on first issue; null on a replay',
   })
   values!: Record<string, string | null> | null;
 
@@ -328,7 +406,10 @@ export class LearnerMembershipHandoverPacketDto {
 }
 
 export class LearnerMembershipHandoverDeliveryDto {
-  @ApiProperty({ enum: ['not_dispatched', 'dispatched'], description: 'Sandbox adapter: always not_dispatched' })
+  @ApiProperty({
+    enum: ['not_dispatched', 'dispatched'],
+    description: 'Sandbox adapter: always not_dispatched',
+  })
   status!: string;
 
   @ApiProperty({ nullable: true, type: String })

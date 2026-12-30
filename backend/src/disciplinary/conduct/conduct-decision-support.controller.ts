@@ -23,6 +23,7 @@ import { RolesGuard } from '../../auth/roles.guard';
 import { Roles } from '../../auth/roles.decorator';
 import { DISCIPLINE_READ_ROLES } from '../disciplinary-access';
 import { CreateDecisionSupportDto } from '../dto/conduct-decision-support.dto';
+import { ConductDecisionSupportProposalView } from '../dto/conduct-response.dto';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
 import { ConductDecisionSupportService } from './conduct-decision-support.service';
@@ -51,12 +52,14 @@ export class ConductDecisionSupportController {
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: ConductDecisionSupportProposalView,
     description: 'Proposal built; nothing persisted',
   })
   @ApiResponse({ status: 404, description: 'Incident not found' })
   @ApiResponse({
     status: 422,
-    description: 'Proposal refused (unexplained, unnamed or label source)',
+    description:
+      'Proposal refused (unexplained, unnamed, label or protected source)',
   })
   propose(
     @Param('id', ParseUUIDPipe) id: string,

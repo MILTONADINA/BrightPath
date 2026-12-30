@@ -5,6 +5,7 @@ import { ExecuteRetentionPlanDto } from '../dto/conduct-retention.dto';
 import { ConductGateError } from './conduct-errors';
 import { runConductGate } from './conduct-intake.helper';
 import { CopyOutcome } from './conduct-retention.policy';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 export const RETENTION_RUN_REUSED_MESSAGE =
   'intent_id was already used for another request';
@@ -119,7 +120,7 @@ export async function persistRetentionRun(
           partial,
         },
       });
-      await tx.audit_logs.create({
+      await writeAuditWithFact(tx, {
         data: {
           tenant_id: tenantId,
           user_id: actorId,

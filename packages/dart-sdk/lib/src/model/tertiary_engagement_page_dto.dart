@@ -39,9 +39,9 @@ abstract class TertiaryEngagementPageDto
 
   TertiaryEngagementPageDto._();
 
-  factory TertiaryEngagementPageDto([
-    void updates(TertiaryEngagementPageDtoBuilder b),
-  ]) = _$TertiaryEngagementPageDto;
+  factory TertiaryEngagementPageDto(
+          [void updates(TertiaryEngagementPageDtoBuilder b)]) =
+      _$TertiaryEngagementPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryEngagementPageDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$TertiaryEngagementPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryEngagementPageDto,
-    _$TertiaryEngagementPageDto,
+    _$TertiaryEngagementPageDto
   ];
 
   @override
@@ -75,9 +75,8 @@ class _$TertiaryEngagementPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryEngagementItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TertiaryEngagementItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -97,11 +96,9 @@ class _$TertiaryEngagementPageDtoSerializer
     TertiaryEngagementPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,9 +123,8 @@ class _$TertiaryEngagementPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryEngagementItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryEngagementItemDto)]),
           ) as BuiltList<TertiaryEngagementItemDto>;
           result.data.replace(valueDes);
           break;

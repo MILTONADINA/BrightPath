@@ -1,51 +1,45 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, fireEvent } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,
-  TabsContent: ({ children, ...props }: any) => <div data-testid="tabscontent" {...props}>{children}</div>,
-  TabsList: ({ children, ...props }: any) => <div data-testid="tabslist" {...props}>{children}</div>,
-  TabsTrigger: ({ children, ...props }: any) => <div data-testid="tabstrigger" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/mfa/MFASetup', () => ({
-  MFASetup: ({ children, ...props }: any) => <div data-testid="mfasetup" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/security/AuditLogViewer', () => ({
-  AuditLogViewer: ({ children, ...props }: any) => <div data-testid="auditlogviewer" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/security/SecurityEventsList', () => ({
-  SecurityEventsList: ({ children, ...props }: any) => <div data-testid="securityeventslist" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/security/ActiveSessionsList', () => ({
-  ActiveSessionsList: ({ children, ...props }: any) => <div data-testid="activesessionslist" {...props}>{children}</div>
-}));
+// Each panel is a separately tested component; here they are identifiable stubs
+// so the test proves which panel the dashboard shows for each tab.
+vi.mock('@/components/mfa/MFASetup', () => ({ MFASetup: () => <p>panel: MFA setup</p> }));
+vi.mock('@/components/security/ActiveSessionsList', () => ({ ActiveSessionsList: () => <p>panel: active sessions</p> }));
+vi.mock('@/components/security/SecurityEventsList', () => ({ SecurityEventsList: () => <p>panel: security events</p> }));
+vi.mock('@/components/security/AuditLogViewer', () => ({ AuditLogViewer: () => <p>panel: audit log</p> }));
 
 import SecurityDashboard from '@/pages/SecurityDashboard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const PANELS = ['panel: MFA setup', 'panel: active sessions', 'panel: security events', 'panel: audit log'];
 
-describe('SecurityDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SecurityDashboard />);
-    expect(container).toBeTruthy();
+function expectOnlyPanel(visible: string) {
+  for (const p of PANELS) {
+    if (p === visible) expect(screen.getByText(p)).toBeInTheDocument();
+    else expect(screen.queryByText(p)).toBeNull();
+  }
+}
+
+describe('SecurityDashboard page', () => {
+  it('shows the "Security Dashboard" heading and four named tabs with MFA selected by default', () => {
+    render(<SecurityDashboard />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Security Dashboard' })).toBeInTheDocument();
+    expect(screen.getByText('Manage authentication, monitor activity, and review security events')).toBeInTheDocument();
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((t) => t.textContent)).toEqual(['MFA', 'Sessions', 'Events', 'Audit']);
+    expect(screen.getByRole('tab', { name: 'MFA' })).toHaveAttribute('aria-selected', 'true');
+    expectOnlyPanel('panel: MFA setup');
+  });
+
+  it.each([
+    ['Sessions', 'panel: active sessions'],
+    ['Events', 'panel: security events'],
+    ['Audit', 'panel: audit log'],
+    ['MFA', 'panel: MFA setup'],
+  ])('selecting the %s tab shows only its panel', (tab, panel) => {
+    render(<SecurityDashboard />);
+    if (tab === 'MFA') fireEvent.click(screen.getByRole('tab', { name: 'Audit' }));
+    fireEvent.click(screen.getByRole('tab', { name: tab }));
+    expect(screen.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+    expectOnlyPanel(panel);
   });
 });

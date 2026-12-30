@@ -29,10 +29,8 @@ part 'alumni_outcomes_activate_metric_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesActivateMetricDto
     implements
-        Built<
-          AlumniOutcomesActivateMetricDto,
-          AlumniOutcomesActivateMetricDtoBuilder
-        > {
+        Built<AlumniOutcomesActivateMetricDto,
+            AlumniOutcomesActivateMetricDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -81,9 +79,9 @@ abstract class AlumniOutcomesActivateMetricDto
 
   AlumniOutcomesActivateMetricDto._();
 
-  factory AlumniOutcomesActivateMetricDto([
-    void updates(AlumniOutcomesActivateMetricDtoBuilder b),
-  ]) = _$AlumniOutcomesActivateMetricDto;
+  factory AlumniOutcomesActivateMetricDto(
+          [void updates(AlumniOutcomesActivateMetricDtoBuilder b)]) =
+      _$AlumniOutcomesActivateMetricDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesActivateMetricDtoBuilder b) => b;
@@ -98,7 +96,7 @@ class _$AlumniOutcomesActivateMetricDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesActivateMetricDto,
-    _$AlumniOutcomesActivateMetricDto,
+    _$AlumniOutcomesActivateMetricDto
   ];
 
   @override
@@ -216,11 +214,9 @@ class _$AlumniOutcomesActivateMetricDtoSerializer
     AlumniOutcomesActivateMetricDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

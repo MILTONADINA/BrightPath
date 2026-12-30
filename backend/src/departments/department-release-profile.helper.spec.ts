@@ -61,7 +61,10 @@ describe('department release profile helper (Feature 13 FR-003)', () => {
   });
 
   it('registers the controller in a restricted runtime only once an operation is ENABLED', () => {
-    const enabled = { ...DEPARTMENT_RELEASE_PROFILE, 'department.list': 'ENABLED' as const };
+    const enabled = {
+      ...DEPARTMENT_RELEASE_PROFILE,
+      'department.list': 'ENABLED' as const,
+    };
     expect(departmentsControllerRegistered(PRODUCTION, enabled)).toBe(true);
   });
 
@@ -71,8 +74,15 @@ describe('department release profile helper (Feature 13 FR-003)', () => {
       expect(departmentOperationAdmitted(id, TEST)).toBe(true);
     }
     expect(departmentOperationAdmitted(undefined, PRODUCTION)).toBe(false);
-    const enabled = { ...DEPARTMENT_RELEASE_PROFILE, 'department.read': 'ENABLED' as const };
-    expect(departmentOperationAdmitted('department.read', PRODUCTION, enabled)).toBe(true);
-    expect(departmentOperationAdmitted('department.delete', PRODUCTION, enabled)).toBe(false);
+    const enabled = {
+      ...DEPARTMENT_RELEASE_PROFILE,
+      'department.read': 'ENABLED' as const,
+    };
+    expect(
+      departmentOperationAdmitted('department.read', PRODUCTION, enabled),
+    ).toBe(true);
+    expect(
+      departmentOperationAdmitted('department.delete', PRODUCTION, enabled),
+    ).toBe(false);
   });
 });

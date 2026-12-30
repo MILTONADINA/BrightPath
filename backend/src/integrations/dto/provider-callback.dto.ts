@@ -74,7 +74,10 @@ export class ApiProviderObservabilityReconcileDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, description: 'Receipt version the operator reviewed' })
+  @ApiProperty({
+    maximum: 2147483647,
+    description: 'Receipt version the operator reviewed',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -82,7 +85,7 @@ export class ApiProviderObservabilityReconcileDto {
   base_version!: number;
 
   @ApiProperty({ enum: PROVIDER_CALLBACK_RECONCILE_OUTCOMES })
-  @IsIn(PROVIDER_CALLBACK_RECONCILE_OUTCOMES as unknown as string[])
+  @IsIn(PROVIDER_CALLBACK_RECONCILE_OUTCOMES)
   outcome!: ProviderCallbackReconcileOutcome;
 
   @ApiProperty({ minLength: 3, maxLength: 500 })

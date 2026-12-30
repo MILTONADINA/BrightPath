@@ -14,7 +14,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import type { TranscriptDeliveryRecord, TranscriptSelection } from '@/lib/api/transcript-issuance';
 import { useIntentId, useRecordTranscriptDelivery } from '@/hooks/useTranscriptIssuance';
-import { classifyTranscriptError } from './transcript-errors';
+import { classifyTranscriptSaveError } from './transcript-errors';
 import { TranscriptStateAlert } from './TranscriptQueueStates';
 
 interface Props {
@@ -71,7 +71,7 @@ export function TranscriptDeliveryDialog({ open, requestId, selection, disabled,
             InputLabelProps={{ shrink: true }}
             required
           />
-          {mutation.isError && <TranscriptStateAlert error={classifyTranscriptError(mutation.error)} />}
+          {mutation.isError && <TranscriptStateAlert error={classifyTranscriptSaveError(mutation.error)} />}
         </Stack>
       </DialogContent>
       <DialogActions>

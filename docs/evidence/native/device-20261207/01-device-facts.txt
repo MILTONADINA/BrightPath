@@ -1,0 +1,95 @@
+COMMAND: adb -s DRGGAM2872506159 get-state && adb -s DRGGAM2872506159 shell 'for p in ro.product.model ro.build.version.release ro.build.version.sdk ro.product.cpu.abi ro.board.platform ro.hardware ro.hardware.keystore ro.hardware.gatekeeper ro.boot.verifiedbootstate ro.boot.flash.locked ro.boot.vbmeta.device_state ro.boot.strongbox; do printf "%s=" "$p"; getprop "$p"; done; toybox head -n 1 /proc/meminfo; nproc; toybox head -n 100 /proc/cpuinfo; df -k /data; pm list features | toybox grep -E "strongbox|hardware_keystore|device_id_attestation"; pm list packages school.brightpath.brightpath' && adb -s DRGGAM2872506159 reverse --list
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+device
+ro.product.model=Nokia 6.1 Plus
+ro.build.version.release=10
+ro.build.version.sdk=29
+ro.product.cpu.abi=arm64-v8a
+ro.board.platform=sdm660
+ro.hardware=qcom
+ro.hardware.keystore=
+ro.hardware.gatekeeper=
+ro.boot.verifiedbootstate=orange
+ro.boot.flash.locked=0
+ro.boot.vbmeta.device_state=
+ro.boot.strongbox=
+MemTotal:        5870700 kB
+8
+Processor	: AArch64 Processor rev 2 (aarch64)
+processor	: 0
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x801
+CPU revision	: 4
+
+processor	: 1
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x801
+CPU revision	: 4
+
+processor	: 2
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x801
+CPU revision	: 4
+
+processor	: 3
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x801
+CPU revision	: 4
+
+processor	: 4
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x800
+CPU revision	: 2
+
+processor	: 5
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x800
+CPU revision	: 2
+
+processor	: 6
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x800
+CPU revision	: 2
+
+processor	: 7
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x800
+CPU revision	: 2
+
+Hardware	: Qualcomm Technologies, Inc SDM636
+Filesystem            1K-blocks    Used Available Use% Mounted on
+/dev/block/mmcblk0p85  52625944 6257816  46220672  12% /data
+feature:android.software.device_id_attestation
+EXIT_CODE: 0

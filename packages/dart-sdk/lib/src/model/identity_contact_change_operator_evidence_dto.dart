@@ -15,19 +15,17 @@ part 'identity_contact_change_operator_evidence_dto.g.dart';
 @BuiltValue()
 abstract class IdentityContactChangeOperatorEvidenceDto
     implements
-        Built<
-          IdentityContactChangeOperatorEvidenceDto,
-          IdentityContactChangeOperatorEvidenceDtoBuilder
-        > {
+        Built<IdentityContactChangeOperatorEvidenceDto,
+            IdentityContactChangeOperatorEvidenceDtoBuilder> {
   /// Opaque reference of the call-back to the number in the signed agreement (LB-06-F08)
   @BuiltValueField(wireName: r'callback_ref')
   String get callbackRef;
 
   IdentityContactChangeOperatorEvidenceDto._();
 
-  factory IdentityContactChangeOperatorEvidenceDto([
-    void updates(IdentityContactChangeOperatorEvidenceDtoBuilder b),
-  ]) = _$IdentityContactChangeOperatorEvidenceDto;
+  factory IdentityContactChangeOperatorEvidenceDto(
+          [void updates(IdentityContactChangeOperatorEvidenceDtoBuilder b)]) =
+      _$IdentityContactChangeOperatorEvidenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityContactChangeOperatorEvidenceDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$IdentityContactChangeOperatorEvidenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityContactChangeOperatorEvidenceDto,
-    _$IdentityContactChangeOperatorEvidenceDto,
+    _$IdentityContactChangeOperatorEvidenceDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$IdentityContactChangeOperatorEvidenceDtoSerializer
     IdentityContactChangeOperatorEvidenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

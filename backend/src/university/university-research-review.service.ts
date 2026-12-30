@@ -10,7 +10,6 @@ import {
   evaluatePanelDecision,
   feedbackForAudience,
   type FeedbackAudience,
-  type PanelDecision,
 } from './research-review.helper';
 import type { CreateResearchReviewDto } from './dto/university-research-review.dto';
 import {
@@ -22,6 +21,7 @@ import {
   reviewView,
   type ResearchReviewView,
 } from './university-research-review.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -85,7 +85,7 @@ export class UniversityResearchReviewService {
       : null;
 
     const verdict = evaluatePanelDecision({
-      decision: dto.decision as PanelDecision,
+      decision: dto.decision,
       projectId: project.id,
       examinedVersion: dto.examined_version,
       currentVersion: project.proposalVersion,
@@ -123,7 +123,7 @@ export class UniversityResearchReviewService {
             intent_digest: digest,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: userId,

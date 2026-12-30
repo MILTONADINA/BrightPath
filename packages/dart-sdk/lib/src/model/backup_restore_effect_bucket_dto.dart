@@ -17,10 +17,8 @@ part 'backup_restore_effect_bucket_dto.g.dart';
 @BuiltValue()
 abstract class BackupRestoreEffectBucketDto
     implements
-        Built<
-          BackupRestoreEffectBucketDto,
-          BackupRestoreEffectBucketDtoBuilder
-        > {
+        Built<BackupRestoreEffectBucketDto,
+            BackupRestoreEffectBucketDtoBuilder> {
   @BuiltValueField(wireName: r'count')
   num get count;
 
@@ -30,9 +28,9 @@ abstract class BackupRestoreEffectBucketDto
 
   BackupRestoreEffectBucketDto._();
 
-  factory BackupRestoreEffectBucketDto([
-    void updates(BackupRestoreEffectBucketDtoBuilder b),
-  ]) = _$BackupRestoreEffectBucketDto;
+  factory BackupRestoreEffectBucketDto(
+          [void updates(BackupRestoreEffectBucketDtoBuilder b)]) =
+      _$BackupRestoreEffectBucketDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BackupRestoreEffectBucketDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$BackupRestoreEffectBucketDtoSerializer
   @override
   final Iterable<Type> types = const [
     BackupRestoreEffectBucketDto,
-    _$BackupRestoreEffectBucketDto,
+    _$BackupRestoreEffectBucketDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$BackupRestoreEffectBucketDtoSerializer
     BackupRestoreEffectBucketDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

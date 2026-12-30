@@ -14,7 +14,7 @@ import {
   evaluateFullPlatformCoverage,
   familyUnmappedOutcomes,
 } from '../common/graph-full-platform-coverage-policy-helper';
-import { FULL_PLATFORM_REGISTER_FAMILIES } from '../common/full-platform-coverage-register.fixture';
+import { FULL_PLATFORM_REGISTER_FAMILIES } from '../common/full-platform-coverage-register';
 import { scanCoverageResponseClaims } from '../common/full-platform-coverage-claims.scan';
 import type {
   FullPlatformCoverageCensusQueryDto,

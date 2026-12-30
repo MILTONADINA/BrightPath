@@ -17,10 +17,8 @@ part 'tertiary_registration_evaluate_versions_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRegistrationEvaluateVersionsDto
     implements
-        Built<
-          TertiaryRegistrationEvaluateVersionsDto,
-          TertiaryRegistrationEvaluateVersionsDtoBuilder
-        > {
+        Built<TertiaryRegistrationEvaluateVersionsDto,
+            TertiaryRegistrationEvaluateVersionsDtoBuilder> {
   @BuiltValueField(wireName: r'catalogue')
   num get catalogue;
 
@@ -32,9 +30,9 @@ abstract class TertiaryRegistrationEvaluateVersionsDto
 
   TertiaryRegistrationEvaluateVersionsDto._();
 
-  factory TertiaryRegistrationEvaluateVersionsDto([
-    void updates(TertiaryRegistrationEvaluateVersionsDtoBuilder b),
-  ]) = _$TertiaryRegistrationEvaluateVersionsDto;
+  factory TertiaryRegistrationEvaluateVersionsDto(
+          [void updates(TertiaryRegistrationEvaluateVersionsDtoBuilder b)]) =
+      _$TertiaryRegistrationEvaluateVersionsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRegistrationEvaluateVersionsDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$TertiaryRegistrationEvaluateVersionsDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationEvaluateVersionsDto,
-    _$TertiaryRegistrationEvaluateVersionsDto,
+    _$TertiaryRegistrationEvaluateVersionsDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$TertiaryRegistrationEvaluateVersionsDtoSerializer
     TertiaryRegistrationEvaluateVersionsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

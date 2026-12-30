@@ -7,7 +7,9 @@ import {
 
 describe('security operations dto transforms', () => {
   it('parses a cursor limit and nested typed references', () => {
-    expect(plainToInstance(SecurityOpsCursorQueryDto, { limit: '25' }).limit).toBe(25);
+    expect(
+      plainToInstance(SecurityOpsCursorQueryDto, { limit: '25' }).limit,
+    ).toBe(25);
     const evidence = plainToInstance(SecurityOpsIncidentEvidenceDto, {
       typed_references: [{ kind: 'note', reference: 'desk-1' }],
       reason: 'first version',

@@ -6,8 +6,9 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { EmploymentReportBody, nonresponseSentence } from '@/pages/alumni/outcomes/EmploymentReportBody';
-import { hiddenText } from '@/pages/alumni/outcomes/CountTable';
+import { EmploymentReportBody } from '@/pages/alumni/outcomes/EmploymentReportBody';
+import { nonresponseSentence } from '@/pages/alumni/outcomes/EmploymentReportBody.helpers';
+import { hiddenText } from '@/pages/alumni/outcomes/CountTable.helpers';
 import { employmentFixture, renderWithProviders } from './outcome-test-utils';
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ getCurrentOrganizationId: () => null, hasAnyRole: () => false }) }));

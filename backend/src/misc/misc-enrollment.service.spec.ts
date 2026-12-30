@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { MiscEnrollmentHistoryService } from './misc-enrollment-history.service';
 import { MiscBatchOperationsService } from './misc-batch-operations.service';
+import { MiscBatchOperationsController } from './misc-batch-operations.controller';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('MiscEnrollmentHistoryService', () => {
@@ -236,13 +238,17 @@ describe('MiscEnrollmentHistoryService', () => {
 
 describe('MiscBatchOperationsService', () => {
   let service: MiscBatchOperationsService;
+  const scope: ActorOrganizationScope = {
+    tenantWide: false,
+    organizationIds: ['school-a'],
+  };
   const prisma = {
     profiles: { findUnique: jest.fn() },
     batch_operations: {
       findMany: jest.fn(),
       create: jest.fn(),
       findFirst: jest.fn(),
-      update: jest.fn(),
+      updateMany: jest.fn(),
     },
   };
 
@@ -259,22 +265,27 @@ describe('MiscBatchOperationsService', () => {
   });
 
   it('throws Forbidden when the caller has no tenant', async () => {
-    prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
-    await expect(service.list('u1', {})).rejects.toThrow(ForbiddenException);
+    // SEC-012: tenant validation now belongs to the request boundary.
+    const controller = new MiscBatchOperationsController(service);
+    expect(() =>
+      controller.list({}, { user: { sub: 'u1' }, organizationScope: scope }),
+    ).toThrow(ForbiddenException);
+    expect(prisma.batch_operations.findMany).not.toHaveBeenCalled();
   });
 
   it('list scopes by tenant and applies type + status filters', async () => {
     prisma.batch_operations.findMany.mockResolvedValue([]);
 
-    await service.list('u1', {
+    await service.list('t1', scope, {
       type: 'enrollment',
       status: 'pending',
-    } as never);
+    });
 
     expect(prisma.batch_operations.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           tenant_id: 't1',
+          organization_id: { in: ['school-a'] },
           operation_type: 'enrollment',
           status: 'pending',
         },
@@ -285,16 +296,20 @@ describe('MiscBatchOperationsService', () => {
   it('list omits optional filters when not supplied', async () => {
     prisma.batch_operations.findMany.mockResolvedValue([]);
 
-    await service.list('u1', {} as never);
+    await service.list('t1', scope, {});
 
     expect(prisma.batch_operations.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tenant_id: 't1' } }),
+      expect.objectContaining({
+        where: { tenant_id: 't1', organization_id: { in: ['school-a'] } },
+      }),
     );
   });
 
   it('cancel 404s when not found', async () => {
     prisma.batch_operations.findFirst.mockResolvedValueOnce(null);
-    await expect(service.cancel('u1', 'b1')).rejects.toThrow(NotFoundException);
+    await expect(service.cancel('t1', scope, 'b1')).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('cancel rejects completed operations', async () => {
@@ -302,7 +317,7 @@ describe('MiscBatchOperationsService', () => {
       id: 'b1',
       status: 'completed',
     });
-    await expect(service.cancel('u1', 'b1')).rejects.toThrow(
+    await expect(service.cancel('t1', scope, 'b1')).rejects.toThrow(
       BadRequestException,
     );
   });
@@ -312,15 +327,21 @@ describe('MiscBatchOperationsService', () => {
       id: 'b1',
       status: 'pending',
     });
-    prisma.batch_operations.update.mockResolvedValue({
+    prisma.batch_operations.updateMany.mockResolvedValue({ count: 1 });
+    prisma.batch_operations.findFirst.mockResolvedValueOnce({
       id: 'b1',
       status: 'cancelled',
     });
-    const res = await service.cancel('u1', 'b1');
+    const res = await service.cancel('t1', scope, 'b1');
     expect(res).toEqual({ id: 'b1', status: 'cancelled' });
-    expect(prisma.batch_operations.update).toHaveBeenCalledWith(
+    expect(prisma.batch_operations.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'b1' },
+        where: {
+          id: 'b1',
+          tenant_id: 't1',
+          organization_id: { in: ['school-a'] },
+          status: { in: ['pending', 'processing'] },
+        },
         data: expect.objectContaining({ status: 'cancelled' }),
       }),
     );

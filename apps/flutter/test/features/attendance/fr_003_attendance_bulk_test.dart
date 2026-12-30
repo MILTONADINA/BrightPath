@@ -1,7 +1,7 @@
 // Row FR-003 (BP-ATTENDANCE-BULK-001): bulk marking is only available if
 // separately approved; no approved source exists, so the native app offers no
 // mark-all control and never reports "All present" while anyone is unmarked.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/attendance/screens/attendance_header.dart';
 import 'package:brightpath/features/attendance/screens/attendance_models.dart';

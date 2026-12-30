@@ -38,10 +38,6 @@ export interface FeatureFlag {
   updated_at: string;
 }
 
-function isMissingPrimaryFeatureFlagRoute(error: unknown): boolean {
-  return (error as { response?: { status?: number } })?.response?.status === 404;
-}
-
 class FeatureFlagsService {
   private cache: Map<string, { value: boolean; expiresAt: number }> = new Map();
   private cacheTTL = 60000; // 60 seconds
@@ -52,8 +48,28 @@ class FeatureFlagsService {
    */
   async isEnabled(key: FeatureFlagKey): Promise<boolean> {
     // Env var override takes precedence (for emergency rollback)
-    const envKey = `VITE_FF_${key.toUpperCase().replace(/-/g, "_")}`;
-    const envValue = import.meta.env[envKey];
+    // Project the closed flag vocabulary: a computed import.meta.env lookup
+    // causes Vite to serialize every public-prefixed builder input (SEC-072).
+    const envOverrides: Record<FeatureFlagKey, string | boolean | undefined> = {
+      per_schema_isolation: import.meta.env.VITE_FF_PER_SCHEMA_ISOLATION,
+      entitlements_v1: import.meta.env.VITE_FF_ENTITLEMENTS_V1,
+      otp_signup: import.meta.env.VITE_FF_OTP_SIGNUP,
+      platform_console: import.meta.env.VITE_FF_PLATFORM_CONSOLE,
+      networks_flow: import.meta.env.VITE_FF_NETWORKS_FLOW,
+      payments_skeleton: import.meta.env.VITE_FF_PAYMENTS_SKELETON,
+      consents_enforcement: import.meta.env.VITE_FF_CONSENTS_ENFORCEMENT,
+      payments_webhooks: import.meta.env.VITE_FF_PAYMENTS_WEBHOOKS,
+      offline_packs: import.meta.env.VITE_FF_OFFLINE_PACKS,
+      analytics_kpis: import.meta.env.VITE_FF_ANALYTICS_KPIS,
+      multilingual_packs: import.meta.env.VITE_FF_MULTILINGUAL_PACKS,
+      "realtime-messaging": import.meta.env.VITE_FF_REALTIME_MESSAGING,
+      "advanced-analytics": import.meta.env.VITE_FF_ADVANCED_ANALYTICS,
+      "bulk-sms": import.meta.env.VITE_FF_BULK_SMS,
+      "mobile-money-payments": import.meta.env.VITE_FF_MOBILE_MONEY_PAYMENTS,
+      "parent-portal": import.meta.env.VITE_FF_PARENT_PORTAL,
+      "cohort-exports": import.meta.env.VITE_FF_COHORT_EXPORTS,
+    };
+    const envValue = envOverrides[key];
     if (envValue !== undefined) {
       return envValue === "true" || envValue === true;
     }
@@ -89,51 +105,21 @@ class FeatureFlagsService {
    * Uses the SG-10 /feature-flags endpoint which returns tenant-aware results.
    */
   async getAll(): Promise<FeatureFlag[]> {
-    try {
-      const { data } = await backendApi.get<Array<{
-        key: string;
-        name: string;
-        description: string | null;
-        default_enabled: boolean;
-        enabled: boolean;
-        has_override: boolean;
-      }>>("/feature-flags");
+    const { data } = await backendApi.get<Array<{
+      key: string;
+      name: string;
+      description: string | null;
+      default_enabled: boolean;
+      enabled: boolean;
+      has_override: boolean;
+    }>>("/feature-flags");
 
-      return (data || []).map((flag) => ({
-        key: flag.key,
-        value: flag.enabled,
-        description: flag.description || undefined,
-        updated_at: new Date().toISOString(),
-      }));
-    } catch (error) {
-      // The legacy endpoint is a compatibility bridge only. An outage,
-      // authorization failure, or timeout on the canonical route must remain an
-      // error; trying another route and returning [] would turn it into a fake
-      // empty inventory (INV-TRUTH-001).
-      if (!isMissingPrimaryFeatureFlagRoute(error)) throw error;
-
-      try {
-        const { data } = await backendApi.get<Array<{
-          name: string;
-          is_enabled: boolean;
-          conditions: Record<string, unknown> | null;
-          description: string | null;
-          updated_at: string | null;
-        }>>("/platform/feature-flags");
-
-        return (data || []).map((flag) => ({
-          key: flag.name,
-          value: flag.is_enabled ?? false,
-          conditions: flag.conditions || undefined,
-          description: flag.description || undefined,
-          updated_at: flag.updated_at || new Date().toISOString(),
-        }));
-      } catch (legacyError) {
-        const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Error fetching feature flags from legacy endpoint:", legacyError);
-        throw legacyError;
-      }
-    }
+    return (data || []).map((flag) => ({
+      key: flag.key,
+      value: flag.enabled,
+      description: flag.description || undefined,
+      updated_at: new Date().toISOString(),
+    }));
   }
 
   /**

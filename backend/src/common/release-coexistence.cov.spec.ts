@@ -1,4 +1,7 @@
-import { selectRecovery, type RecoveryCandidate } from './release-coexistence.helper';
+import {
+  selectRecovery,
+  type RecoveryCandidate,
+} from './release-coexistence.helper';
 
 const D = (c: string) => 'sha256:' + c.repeat(64);
 const cand = (digest: string, day: number): RecoveryCandidate => ({

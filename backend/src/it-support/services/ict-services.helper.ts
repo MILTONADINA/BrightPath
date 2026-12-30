@@ -2,7 +2,10 @@ import type { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { PrismaService } from '../../prisma/prisma.service';
-import { ictCapabilityDenied, type IctAdminScope } from './ict-admin-capability.guard';
+import {
+  ictCapabilityDenied,
+  type IctAdminScope,
+} from './ict-admin-capability.guard';
 import type {
   IctSeparateAuthority,
   IctServiceApprovedReferenceDto,
@@ -110,7 +113,11 @@ export async function requireOwnerInLeaf(
   ownerId: string,
 ): Promise<void> {
   const owner = await prisma.profiles.findFirst({
-    where: { id: ownerId, tenant_id: tenantId, organization_id: organizationId },
+    where: {
+      id: ownerId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
     select: { id: true },
   });
   if (!owner) throw ictNotFound();
@@ -194,5 +201,5 @@ export function ictServiceUpdateData(
     version: { increment: 1 },
     updated_by: actorId,
     updated_at: new Date(),
-  } as Prisma.ict_service_recordsUncheckedUpdateManyInput;
+  };
 }

@@ -94,9 +94,14 @@ const wrap = (ui: React.ReactElement) =>
   );
 
 describe('ClassReportCard', () => {
-  it('renders ClassReportCard without crashing', () => {
-    const { container } = wrap(<ClassReportCard />);
-    expect(container).toBeTruthy();
+  it('without a school scope shows the report card with no export and shows no selector error or loading state', () => {
+    const { getByText, queryByText } = wrap(<ClassReportCard />);
+    expect(getByText('Class Performance Report')).toBeInTheDocument();
+    expect(getByText('Class Section')).toBeInTheDocument();
+    expect(getByText('Academic Year / Term')).toBeInTheDocument();
+    expect(queryByText('Export Report')).not.toBeInTheDocument();
+    expect(queryByText('Class sections unavailable')).not.toBeInTheDocument();
+    expect(queryByText('Loading report selectors…')).not.toBeInTheDocument();
   });
 
   it('does not fabricate an inverted score range for an empty class', () => {

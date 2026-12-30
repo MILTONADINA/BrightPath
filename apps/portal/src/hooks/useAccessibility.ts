@@ -2,16 +2,17 @@
  * Accessibility Hook - with authorization
  */
 
-import { useState, useEffect, useMemo } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import * as analyticsApi from "@/lib/api/analytics";
-import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/hooks/useToast";
-import { requirePermission } from "@/lib/authorization/checkPermissions";
-import { logAuditEvent } from "@/lib/audit/auditLogger";
-import { applyAccessibilityPreferences } from "@/lib/accessibility/preference-effects";
+import { useState, useEffect, useMemo } from 'react';
+import { browserStore } from '@/lib/auth/durable-auth-storage';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import * as analyticsApi from '@/lib/api/analytics';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/useToast';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { applyAccessibilityPreferences } from '@/lib/accessibility/preference-effects';
 
-export type { AccessibilityPreferences } from "@/lib/api/analytics";
+export type { AccessibilityPreferences } from '@/lib/api/analytics';
 
 /**
  * Full preference set the UI toggles. The four DTO-backed booleans
@@ -27,7 +28,12 @@ export interface UiAccessibilityPreferences extends analyticsApi.AccessibilityPr
 }
 
 const DEFAULT_PREFERENCES: UiAccessibilityPreferences = {
-  large_text: false, high_contrast: false, focus_indicators: true, keyboard_navigation: true, screen_reader_optimized: false, reduce_motion: false,
+  large_text: false,
+  high_contrast: false,
+  focus_indicators: true,
+  keyboard_navigation: true,
+  screen_reader_optimized: false,
+  reduce_motion: false,
 };
 
 export function useAccessibility() {
@@ -36,21 +42,39 @@ export function useAccessibility() {
   const queryClient = useQueryClient();
 
   const [localPrefs, setLocalPrefs] = useState<Partial<UiAccessibilityPreferences>>(() => {
-    if (typeof window === "undefined") return {};
-    const stored = localStorage.getItem("accessibility-preferences");
-    if (stored) { try { return JSON.parse(stored); } catch { return {}; } }
+    if (typeof window === 'undefined') return {};
+    const stored = browserStore.getItem('accessibilityPreferences');
+    if (stored) {
+      try {
+        return JSON.parse(stored);
+      } catch {
+        return {};
+      }
+    }
     return {};
   });
 
-  const { data: dbPreferences, isLoading, error } = useQuery({
-    queryKey: ["accessibility-preferences", profile?.id],
-    queryFn: async () => { if (!profile?.id) return null; return analyticsApi.fetchAccessibilityPreferences(); },
+  const {
+    data: dbPreferences,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ['accessibility-preferences', profile?.id],
+    queryFn: async () => {
+      if (!profile?.id) return null;
+      return analyticsApi.fetchAccessibilityPreferences();
+    },
     enabled: !!profile?.id,
   });
 
-  const preferences: UiAccessibilityPreferences = useMemo(() => ({
-    ...DEFAULT_PREFERENCES, ...dbPreferences, ...localPrefs,
-  }), [dbPreferences, localPrefs]);
+  const preferences: UiAccessibilityPreferences = useMemo(
+    () => ({
+      ...DEFAULT_PREFERENCES,
+      ...dbPreferences,
+      ...localPrefs,
+    }),
+    [dbPreferences, localPrefs]
+  );
 
   // Apply the preferences, don't just record them. `high-contrast` and
   // `reduced-motion` have rules in index.css; `large-text` and
@@ -59,7 +83,7 @@ export function useAccessibility() {
   // preference-effects.ts installs the rules that make them real
   // (INV-TRUTH-003).
   useEffect(() => {
-    if (typeof document === "undefined") return;
+    if (typeof document === 'undefined') return;
     applyAccessibilityPreferences(
       {
         high_contrast: preferences.high_contrast,
@@ -67,18 +91,18 @@ export function useAccessibility() {
         focus_indicators: preferences.focus_indicators,
         reduce_motion: preferences.reduce_motion,
       },
-      document,
+      document
     );
   }, [preferences]);
 
   const updateMutation = useMutation({
     mutationFn: async (updates: Partial<UiAccessibilityPreferences>) => {
       const newPrefs = { ...preferences, ...updates };
-      localStorage.setItem("accessibility-preferences", JSON.stringify(newPrefs));
+      browserStore.setItem('accessibilityPreferences', JSON.stringify(newPrefs));
       setLocalPrefs(newPrefs);
 
       if (profile?.id && profile?.tenant_id) {
-        await requirePermission(profile.id, "update", "accessibility_preferences");
+        await requirePermission(profile.id, 'update', 'accessibility_preferences');
         // Send ONLY the four DTO-whitelisted booleans. user/tenant are derived
         // server-side from the JWT; focus_indicators/keyboard_navigation are
         // local-only and would trip forbidNonWhitelisted (→ 400).
@@ -89,12 +113,32 @@ export function useAccessibility() {
           screen_reader_optimized: newPrefs.screen_reader_optimized,
         };
         await analyticsApi.upsertAccessibilityPreferences(serverPayload);
-        await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "accessibility_preferences.updated", entityType: "accessibility_preferences", details: { updates: Object.keys(updates) } });
+        await logAuditEvent({
+          userId: profile.id,
+          tenantId: profile.tenant_id,
+          action: 'accessibility_preferences.updated',
+          entityType: 'accessibility_preferences',
+          details: { updates: Object.keys(updates) },
+        });
       }
     },
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["accessibility-preferences"] }); },
-    onError: (error: unknown) => { toast({ title: "Failed to update preferences", description: error instanceof Error ? error.message : String(error), variant: "destructive" }); },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['accessibility-preferences'] });
+    },
+    onError: (error: unknown) => {
+      toast({
+        title: 'Failed to update preferences',
+        description: error instanceof Error ? error.message : String(error),
+        variant: 'destructive',
+      });
+    },
   });
 
-  return { preferences, isLoading, error, updatePreference: updateMutation.mutate, isUpdating: updateMutation.isPending };
+  return {
+    preferences,
+    isLoading,
+    error,
+    updatePreference: updateMutation.mutate,
+    isUpdating: updateMutation.isPending,
+  };
 }

@@ -20,10 +20,8 @@ part 'finance_ledger_credit_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerCreditControllerList200Response
     implements
-        Built<
-          FinanceLedgerCreditControllerList200Response,
-          FinanceLedgerCreditControllerList200ResponseBuilder
-        > {
+        Built<FinanceLedgerCreditControllerList200Response,
+            FinanceLedgerCreditControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class FinanceLedgerCreditControllerList200Response
 
   FinanceLedgerCreditControllerList200Response._();
 
-  factory FinanceLedgerCreditControllerList200Response([
-    void updates(FinanceLedgerCreditControllerList200ResponseBuilder b),
-  ]) = _$FinanceLedgerCreditControllerList200Response;
+  factory FinanceLedgerCreditControllerList200Response(
+          [void updates(
+              FinanceLedgerCreditControllerList200ResponseBuilder b)]) =
+      _$FinanceLedgerCreditControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceLedgerCreditControllerList200ResponseBuilder b,
-  ) => b;
+          FinanceLedgerCreditControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceLedgerCreditControllerList200Response>
-  get serializer => _$FinanceLedgerCreditControllerList200ResponseSerializer();
+      get serializer =>
+          _$FinanceLedgerCreditControllerList200ResponseSerializer();
 }
 
 class _$FinanceLedgerCreditControllerList200ResponseSerializer
@@ -58,7 +58,7 @@ class _$FinanceLedgerCreditControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerCreditControllerList200Response,
-    _$FinanceLedgerCreditControllerList200Response,
+    _$FinanceLedgerCreditControllerList200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$FinanceLedgerCreditControllerList200ResponseSerializer
     FinanceLedgerCreditControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

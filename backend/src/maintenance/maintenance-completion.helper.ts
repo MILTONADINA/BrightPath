@@ -21,6 +21,7 @@ import {
   requireWorkOrderSchool,
   schoolLocalInstant,
 } from './maintenance-asset-binding.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /**
  * FR-006: a PATCH may not set a work order to completed. Completion is only the
@@ -171,7 +172,7 @@ export async function completeWorkOrderAtomic(
         message: 'The work order changed; reload it and retry.',
       });
     }
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: tenantId,
         school_id: organizationId,

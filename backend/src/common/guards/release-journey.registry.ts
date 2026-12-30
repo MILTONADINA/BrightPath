@@ -22,9 +22,10 @@ export const ATTENDANCE_RELEASE_JOURNEY: ReleaseJourneyProfile = Object.freeze({
   offlineEnabled: false,
 });
 
-const NAMED_RELEASE_JOURNEYS: Readonly<Record<string, ReleaseJourneyProfile>> = {
-  [JOURNEY_ATTENDANCE_001]: ATTENDANCE_RELEASE_JOURNEY,
-};
+const NAMED_RELEASE_JOURNEYS: Readonly<Record<string, ReleaseJourneyProfile>> =
+  {
+    [JOURNEY_ATTENDANCE_001]: ATTENDANCE_RELEASE_JOURNEY,
+  };
 
 export interface ReleaseJourneyAdmission {
   readonly admitted: boolean;
@@ -34,10 +35,17 @@ export interface ReleaseJourneyAdmission {
 }
 
 /** Anything other than the named attendance journey is denied. */
-export function releaseJourneyAdmission(journeyId: string): ReleaseJourneyAdmission {
+export function releaseJourneyAdmission(
+  journeyId: string,
+): ReleaseJourneyAdmission {
   const named = NAMED_RELEASE_JOURNEYS[journeyId];
   if (!named) {
-    return { admitted: false, onlineOnly: true, offlineEnabled: false, profile: null };
+    return {
+      admitted: false,
+      onlineOnly: true,
+      offlineEnabled: false,
+      profile: null,
+    };
   }
   return {
     admitted: true,

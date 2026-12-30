@@ -7,12 +7,14 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateConductAllegationDto } from '../dto/conduct-allegation.dto';
 import { buildIntakeProvenance } from './conduct-intake-provenance.policy';
+import { findIntakeLearnerInActorSchool } from './conduct-intake-scope.helper';
 import { triageIntake } from './conduct-intake-triage.policy';
 import {
   intakeRequestDigest,
   localDateInZone,
   runConductGate,
 } from './conduct-intake.helper';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 export const INTENT_REUSED_MESSAGE =
   'intent_id was already used for another request';
@@ -68,10 +70,14 @@ export class ConductIntakeService {
     dto: CreateConductAllegationDto,
   ): Promise<AllegationIntakeResult> {
     // The school leaf is derived from the student row, never from the client.
-    const student = await this.prisma.students.findFirst({
-      where: { id: dto.student_id, tenant_id: tenantId, deleted_at: null },
-      select: { id: true, organization_id: true },
-    });
+    // AZ-037: the learner must be in a school where the caller holds a
+    // discipline role; another school's learner is the same 404.
+    const student = await findIntakeLearnerInActorSchool(
+      this.prisma,
+      tenantId,
+      actorId,
+      dto.student_id,
+    );
     if (!student) throw new NotFoundException('Student not found');
 
     const digest = intakeRequestDigest({ ...dto, actor_id: actorId });
@@ -133,7 +139,7 @@ export class ConductIntakeService {
             created_by: actorId,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

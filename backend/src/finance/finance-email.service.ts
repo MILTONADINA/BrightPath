@@ -1,7 +1,6 @@
 import {
   ConflictException,
   Injectable,
-  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -15,6 +14,7 @@ import {
   fixedMoneyFromMinorUnits,
   minorUnitsFromMoney,
 } from './exact-decimal.helper';
+import { financeForbidden } from './finance-refusal';
 
 /**
  * Receipt and subscription-invoice email. Feature 56 FR-006: a live SMTP
@@ -46,7 +46,7 @@ export class FinanceEmailService {
     actorScope?: ActorOrganizationScope,
   ): Promise<{ sent: boolean; message?: string }> {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const pay = await readFinanceCohortSnapshot(
       this.prisma,
       {
@@ -105,7 +105,7 @@ export class FinanceEmailService {
     targetTenantId?: string,
   ): Promise<{ sent: boolean; message?: string }> {
     const t = targetTenantId ?? (await this.tenant(userId));
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const inv = await this.prisma.subscription_invoices.findFirst({
       where: { id: invoiceId, tenant_id: t },
       select: {

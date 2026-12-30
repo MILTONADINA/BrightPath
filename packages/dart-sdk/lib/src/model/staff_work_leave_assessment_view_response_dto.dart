@@ -25,10 +25,8 @@ part 'staff_work_leave_assessment_view_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveAssessmentViewResponseDto
     implements
-        Built<
-          StaffWorkLeaveAssessmentViewResponseDto,
-          StaffWorkLeaveAssessmentViewResponseDtoBuilder
-        > {
+        Built<StaffWorkLeaveAssessmentViewResponseDto,
+            StaffWorkLeaveAssessmentViewResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -52,9 +50,9 @@ abstract class StaffWorkLeaveAssessmentViewResponseDto
 
   StaffWorkLeaveAssessmentViewResponseDto._();
 
-  factory StaffWorkLeaveAssessmentViewResponseDto([
-    void updates(StaffWorkLeaveAssessmentViewResponseDtoBuilder b),
-  ]) = _$StaffWorkLeaveAssessmentViewResponseDto;
+  factory StaffWorkLeaveAssessmentViewResponseDto(
+          [void updates(StaffWorkLeaveAssessmentViewResponseDtoBuilder b)]) =
+      _$StaffWorkLeaveAssessmentViewResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveAssessmentViewResponseDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$StaffWorkLeaveAssessmentViewResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveAssessmentViewResponseDto,
-    _$StaffWorkLeaveAssessmentViewResponseDto,
+    _$StaffWorkLeaveAssessmentViewResponseDto
   ];
 
   @override
@@ -103,23 +101,20 @@ class _$StaffWorkLeaveAssessmentViewResponseDtoSerializer
     yield r'versions';
     yield serializers.serialize(
       object.versions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(StaffWorkLeaveAssessmentVersionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(StaffWorkLeaveAssessmentVersionDto)]),
     );
     yield r'responses';
     yield serializers.serialize(
       object.responses,
-      specifiedType: const FullType(BuiltList, [
-        FullType(StaffWorkLeaveAssessmentReplySummaryDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(StaffWorkLeaveAssessmentReplySummaryDto)]),
     );
     yield r'appeals';
     yield serializers.serialize(
       object.appeals,
-      specifiedType: const FullType(BuiltList, [
-        FullType(StaffWorkLeaveAssessmentAppealSummaryDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(StaffWorkLeaveAssessmentAppealSummaryDto)]),
     );
   }
 
@@ -129,11 +124,9 @@ class _$StaffWorkLeaveAssessmentViewResponseDtoSerializer
     StaffWorkLeaveAssessmentViewResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -179,27 +172,24 @@ class _$StaffWorkLeaveAssessmentViewResponseDtoSerializer
         case r'versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffWorkLeaveAssessmentVersionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(StaffWorkLeaveAssessmentVersionDto)]),
           ) as BuiltList<StaffWorkLeaveAssessmentVersionDto>;
           result.versions.replace(valueDes);
           break;
         case r'responses':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffWorkLeaveAssessmentReplySummaryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(StaffWorkLeaveAssessmentReplySummaryDto)]),
           ) as BuiltList<StaffWorkLeaveAssessmentReplySummaryDto>;
           result.responses.replace(valueDes);
           break;
         case r'appeals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffWorkLeaveAssessmentAppealSummaryDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(StaffWorkLeaveAssessmentAppealSummaryDto)]),
           ) as BuiltList<StaffWorkLeaveAssessmentAppealSummaryDto>;
           result.appeals.replace(valueDes);
           break;

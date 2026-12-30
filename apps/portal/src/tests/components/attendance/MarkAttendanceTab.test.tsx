@@ -51,9 +51,13 @@ describe('MarkAttendanceTab', () => {
     tenant.timezone = 'Africa/Nairobi';
   });
 
-  it('renders MarkAttendanceTab without crashing', () => {
-    const { container } = wrap(<MarkAttendanceTab />);
-    expect(container).toBeTruthy();
+  it('shows the Mark Attendance form and a loading message while class sections load', () => {
+    const { getByText, queryByText } = wrap(<MarkAttendanceTab />);
+    expect(getByText('Mark Attendance')).toBeInTheDocument();
+    expect(getByText('Class *')).toBeInTheDocument();
+    expect(getByText('Date *')).toBeInTheDocument();
+    expect(getByText('Loading classes…')).toBeInTheDocument();
+    expect(queryByText(/No classes found/)).toBeNull();
   });
 
   it('seeds the attendance @db.Date from the tenant day', () => {

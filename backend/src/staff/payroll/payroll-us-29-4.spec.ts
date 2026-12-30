@@ -47,7 +47,8 @@ describe('US-29.4: payslips and bank exports are scoped durable documents, never
 
   beforeEach(async () => {
     f = await createPayrollFixture();
-    runId = (await f.controller.createRun(f.req(PREPARER), createRunDto())).runId;
+    runId = (await f.controller.createRun(f.req(PREPARER), createRunDto()))
+      .runId;
     await f.controller.calculate(f.req(PREPARER), runId);
   });
 
@@ -70,12 +71,18 @@ describe('US-29.4: payslips and bank exports are scoped durable documents, never
     it('FR-023: the approved snapshot issues one sealed payslip per employee; a replay issues nothing new', async () => {
       await approve();
       const first = await issue();
-      expect(first).toMatchObject({ runId, issued: 2, notice: PAYROLL_PAYSLIP_NOTICE });
+      expect(first).toMatchObject({
+        runId,
+        issued: 2,
+        notice: PAYROLL_PAYSLIP_NOTICE,
+      });
       const rows = f.db.__tables.payroll_payslips;
       expect(rows).toHaveLength(2);
       for (const row of rows) {
         expect(String(row.sealed_document)).toMatch(/^enc:v1:/);
-        expect(String(row.sealed_document)).not.toContain('emp-1');
+        expect(String(row.sealed_document)).not.toContain(
+          'e1111111-1111-4111-8111-111111111111',
+        );
         expect(row.tenant_id).toBe('tenant-a');
         expect(typeof row.organization_id).toBe('string');
       }
@@ -90,13 +97,16 @@ describe('US-29.4: payslips and bank exports are scoped durable documents, never
     it('FR-009: the employee concerned reads their payslip; an unrelated employee gets the same 404 as a missing one', async () => {
       await approve();
       const issued = await issue();
-      const own = issued.payslips.find((p) => p.employeeId === 'emp-1');
-      if (!own) throw new Error('no payslip for emp-1');
+      const own = issued.payslips.find(
+        (p) => p.employeeId === 'e1111111-1111-4111-8111-111111111111',
+      );
+      if (!own)
+        throw new Error('no payslip for e1111111-1111-4111-8111-111111111111');
 
       const mine = await f.documents.read(f.req(EMP1_USER), own.payslipId);
       expect(mine).toMatchObject({
         payslipId: own.payslipId,
-        employeeId: 'emp-1',
+        employeeId: 'e1111111-1111-4111-8111-111111111111',
         currency: 'ZAR',
         contentDigest: own.contentDigest,
         notice: PAYROLL_PAYSLIP_NOTICE,
@@ -106,18 +116,27 @@ describe('US-29.4: payslips and bank exports are scoped durable documents, never
       const fields = Object.fromEntries(
         Object.entries(mine).filter(([key]) => key !== 'notice'),
       );
-      expect(JSON.stringify(fields)).not.toMatch(/\b(paid|settled|initiated)\b/i);
+      expect(JSON.stringify(fields)).not.toMatch(
+        /\b(paid|settled|initiated)\b/i,
+      );
 
       const sibling = {
         ...f.req(EMP1_USER),
-        organizationScope: { tenantWide: false, organizationIds: [OTHER_SCHOOL] },
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: [OTHER_SCHOOL],
+        },
       } as RoleScopedRequest;
       for (const probe of [
         () => f.documents.read(f.req(EMP2_USER), own.payslipId),
         () => f.documents.read(f.req(UNRELATED_USER), own.payslipId),
         () => f.documents.read(f.req(EMP1_USER, 'tenant-b'), own.payslipId),
         () => f.documents.read(sibling, own.payslipId),
-        () => f.documents.read(f.req(EMP1_USER), '00000000-0000-4000-8000-000000000000'),
+        () =>
+          f.documents.read(
+            f.req(EMP1_USER),
+            '00000000-0000-4000-8000-000000000000',
+          ),
       ]) {
         await expect(probe()).rejects.toBeInstanceOf(NotFoundException);
       }
@@ -128,10 +147,15 @@ describe('US-29.4: payslips and bank exports are scoped durable documents, never
       await issue();
       const mine = await f.documents.listMine(f.req(EMP1_USER), {});
       expect(mine.items).toHaveLength(1);
-      expect(mine.items[0]).toMatchObject({ runId, employeeId: 'emp-1' });
+      expect(mine.items[0]).toMatchObject({
+        runId,
+        employeeId: 'e1111111-1111-4111-8111-111111111111',
+      });
       expect(mine.nextCursor).toBeNull();
       expect(JSON.stringify(mine)).not.toContain('1000.00');
-      expect((await f.documents.listMine(f.req(UNRELATED_USER), {})).items).toEqual([]);
+      expect(
+        (await f.documents.listMine(f.req(UNRELATED_USER), {})).items,
+      ).toEqual([]);
       expect(
         (await f.documents.listMine(f.req(EMP1_USER, 'tenant-b'), {})).items,
       ).toEqual([]);
@@ -140,15 +164,20 @@ describe('US-29.4: payslips and bank exports are scoped durable documents, never
     it('FR-009: once the approval is no longer current the payslip is neither readable nor listed', async () => {
       await approve();
       const issued = await issue();
-      const own = issued.payslips.find((p) => p.employeeId === 'emp-1');
-      if (!own) throw new Error('no payslip for emp-1');
+      const own = issued.payslips.find(
+        (p) => p.employeeId === 'e1111111-1111-4111-8111-111111111111',
+      );
+      if (!own)
+        throw new Error('no payslip for e1111111-1111-4111-8111-111111111111');
       const members = createRunDto().members;
       members[0].base.amount = '1100.00';
       await f.controller.sourceChange(f.req(PREPARER), runId, { members });
       await expect(
         f.documents.read(f.req(EMP1_USER), own.payslipId),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect((await f.documents.listMine(f.req(EMP1_USER), {})).items).toEqual([]);
+      expect((await f.documents.listMine(f.req(EMP1_USER), {})).items).toEqual(
+        [],
+      );
     });
   });
 
@@ -191,9 +220,14 @@ describe('US-29.4: payslips and bank exports are scoped durable documents, never
       await approve();
       const created = await generate();
       const audits = f.db.__tables.audit_logs.length;
-      const file = await f.bankExports.retrieve(f.req(APPROVER), runId, created.exportId, {
-        purpose: PURPOSE,
-      });
+      const file = await f.bankExports.retrieve(
+        f.req(APPROVER),
+        runId,
+        created.exportId,
+        {
+          purpose: PURPOSE,
+        },
+      );
       expect(file).toMatchObject({
         exportId: created.exportId,
         contentDigest: created.contentDigest,
@@ -202,7 +236,9 @@ describe('US-29.4: payslips and bank exports are scoped durable documents, never
       });
       expect(typeof file.bytes).toBe('string');
       expect(f.db.__tables.audit_logs.length).toBe(audits + 1);
-      expect(JSON.stringify(f.db.__tables.audit_logs)).not.toContain('payee-acct');
+      expect(JSON.stringify(f.db.__tables.audit_logs)).not.toContain(
+        'payee-acct',
+      );
 
       const wrongPurpose = await refusal(() =>
         f.bankExports.retrieve(f.req(APPROVER), runId, created.exportId, {
@@ -211,14 +247,24 @@ describe('US-29.4: payslips and bank exports are scoped durable documents, never
       );
       expect(wrongPurpose).toBeInstanceOf(ForbiddenException);
       await expect(
-        f.bankExports.retrieve(f.req(APPROVER), runId, '00000000-0000-4000-8000-000000000000', {
-          purpose: PURPOSE,
-        }),
+        f.bankExports.retrieve(
+          f.req(APPROVER),
+          runId,
+          '00000000-0000-4000-8000-000000000000',
+          {
+            purpose: PURPOSE,
+          },
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
       await expect(
-        f.bankExports.retrieve(f.req(APPROVER, 'tenant-b'), runId, created.exportId, {
-          purpose: PURPOSE,
-        }),
+        f.bankExports.retrieve(
+          f.req(APPROVER, 'tenant-b'),
+          runId,
+          created.exportId,
+          {
+            purpose: PURPOSE,
+          },
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -251,7 +297,8 @@ describe('US-29.4: payslips and bank exports are scoped durable documents, never
         ).rejects.toBeInstanceOf(ForbiddenException);
         expect(f.db.__tables.payroll_exports).toHaveLength(1);
       } finally {
-        if (saved !== undefined) process.env.PAYROLL_EXPORT_ADMISSION_REF = saved;
+        if (saved !== undefined)
+          process.env.PAYROLL_EXPORT_ADMISSION_REF = saved;
       }
     });
   });

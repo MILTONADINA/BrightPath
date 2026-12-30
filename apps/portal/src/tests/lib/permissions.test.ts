@@ -119,10 +119,11 @@ describe('hasPermission', () => {
   it('platform_admin has manage_tenants permission', () => {
     // platform_admin should have broad permissions
     const perms = getRolePermissions('platform_admin');
-    if (perms.length > 0) {
-      const firstPerm = perms[0] as Permission;
-      expect(hasPermission('platform_admin', firstPerm)).toBe(true);
-    }
+    expect(perms.length).toBeGreaterThan(0);
+    const firstPerm = perms[0] as Permission;
+    expect(hasPermission('platform_admin', firstPerm)).toBe(true);
+    expect(perms).toContain('manage_tenants');
+    expect(hasPermission('platform_admin', 'manage_tenants')).toBe(true);
   });
 
   it('student does not have manage_students permission', () => {
@@ -138,10 +139,9 @@ describe('hasAnyPermission', () => {
   it('returns true if any role has the permission', () => {
     // Get a permission from principal
     const principalPerms = getRolePermissions('principal');
-    if (principalPerms.length > 0) {
-      const perm = principalPerms[0] as Permission;
-      expect(hasAnyPermission(['student', 'principal'], perm)).toBe(true);
-    }
+    expect(principalPerms.length).toBeGreaterThan(0);
+    const perm = principalPerms[0] as Permission;
+    expect(hasAnyPermission(['student', 'principal'], perm)).toBe(true);
   });
 
   it('returns false if no role has the permission', () => {
@@ -154,10 +154,9 @@ describe('hasAnyPermission', () => {
 
   it('handles a single-role array', () => {
     const perms = getRolePermissions('teacher');
-    if (perms.length > 0) {
-      const perm = perms[0] as Permission;
-      expect(hasAnyPermission(['teacher'], perm)).toBe(true);
-    }
+    expect(perms.length).toBeGreaterThan(0);
+    const perm = perms[0] as Permission;
+    expect(hasAnyPermission(['teacher'], perm)).toBe(true);
   });
 });
 

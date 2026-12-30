@@ -9,7 +9,7 @@ import 'package:brightpath/features/offline_attention/intent_status_resolver.dar
 import 'package:brightpath/features/offline_attention/offline_attention_provider.dart';
 import 'package:brightpath/features/offline_attention/side_state_host_screen.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

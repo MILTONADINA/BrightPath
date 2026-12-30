@@ -10,7 +10,7 @@ import {
   type StoryPublication,
   type StoryPublishInput,
 } from '@/lib/api/alumni-success-stories';
-import { TARGET_SX, formatDate } from '../mentorship/mentorship-ui';
+import { TARGET_SX, formatDate } from '../mentorship/mentorship-ui.helpers';
 import type { StoryError } from './story-errors';
 import {
   AUDIENCE_LABEL,
@@ -111,7 +111,7 @@ export default function StoryPreviewPublish({ editor, settings, disabled, onPubl
       <IntentFeedback
         status={intent.status}
         error={intent.error}
-        onCheckStatus={async () => handle(await intent.checkStatus())}
+        onCheckStatus={() => { void intent.checkStatus().then(handle); }}
       />
       <Button
         variant="contained"

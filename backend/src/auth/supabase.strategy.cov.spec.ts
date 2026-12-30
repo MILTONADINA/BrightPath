@@ -15,10 +15,13 @@ describe('SupabaseStrategy bearer header gate', () => {
 
   it('rejects a string payload that is not the request bearer', async () => {
     await expect(
-      strategy().validate({ headers: { authorization: 'Bearer other' } } as never, 'token-a'),
+      strategy().validate(
+        { headers: { authorization: 'Bearer other' } } as never,
+        'token-a',
+      ),
     ).rejects.toThrow(UnauthorizedException);
-    await expect(strategy().validate({ headers: {} } as never, 'token-a')).rejects.toThrow(
-      'Bearer authorization header required',
-    );
+    await expect(
+      strategy().validate({ headers: {} } as never, 'token-a'),
+    ).rejects.toThrow('Bearer authorization header required');
   });
 });

@@ -108,12 +108,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StaffDashboard', () => {
-  it('renders without crashing (loading state)', () => {
+  it('shows only a progress indicator, with no staff or department content, while loading', () => {
     staffState.staff = null;
     staffState.departments = null;
     staffState.loading = true;
-    const { container } = wrap(<StaffDashboard />);
-    expect(container).toBeTruthy();
+    wrap(<StaffDashboard />);
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+    expect(screen.queryByText('Teachers')).toBeNull();
+    expect(screen.queryByText('Mathematics')).toBeNull();
   });
 
   // Regression: the staff row carries the name on the NESTED profiles relation

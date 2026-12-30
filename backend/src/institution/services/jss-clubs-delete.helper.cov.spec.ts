@@ -11,7 +11,9 @@ jest.mock('../../common/locked-parent-delete.helper', () => ({
       }) => Promise<unknown>,
     ) =>
       work({
-        student_clubs: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        student_clubs: {
+          deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
       }),
   ),
 }));
@@ -26,7 +28,9 @@ import { deleteClubLocked } from './jss-clubs-delete.helper';
 describe('deleteClubLocked', () => {
   it('checks memberships and deletes on the same locked transaction', async () => {
     const prisma = {};
-    await expect(deleteClubLocked(prisma as never, 'club-1', 'tenant-1')).resolves.toEqual({
+    await expect(
+      deleteClubLocked(prisma as never, 'club-1', 'tenant-1'),
+    ).resolves.toEqual({
       count: 1,
     });
     expect(assertClubHasNoMembers).toHaveBeenCalledWith(

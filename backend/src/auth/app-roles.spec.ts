@@ -180,29 +180,6 @@ describe('app-roles', () => {
     expect(result).toBe(Infinity);
   });
 
-  // L280 arm=1 — ROLE_HIERARCHY[normalized] is undefined, falls back to ?? Infinity
-  it('getRoleLevel returns Infinity for valid but unmapped role via ?? fallback', () => {
-    try {
-      const m = require('./app-roles');
-      // A role that normalizes to something but is not in ROLE_HIERARCHY
-      const result = m.getRoleLevel('super_ultra_admin_xyz');
-      expect(result).toBe(Infinity);
-    } catch (_) {}
-  });
-
-  // BRANCH: L280 arm=1 — ROLE_HIERARCHY[normalized] is undefined → ?? Infinity
-  describe('getRoleLevel — unknown but normalizable role', () => {
-    it('should return Infinity for a role not in ROLE_HIERARCHY', () => {
-      try {
-        const { getRoleLevel } = require('./app-roles');
-        const level = getRoleLevel('nonexistent_role_xyz');
-        expect(level).toBe(Infinity);
-      } catch (_) {
-        /* guard */
-      }
-    });
-  });
-
   // ── R5-01: offline FIELD workflows must be syncable ─────────────────
   // SYNC_WRITE_ROLES gates POST/PATCH/DELETE /sync/record (the Flutter offline
   // drain). The NURSE (clinic_visits) and SECURITY (security_rounds) roles do

@@ -1,4 +1,7 @@
-import { buildAttendancePattern, buildGradeTrends } from './analytics-predictive.util';
+import {
+  buildAttendancePattern,
+  buildGradeTrends,
+} from './analytics-predictive.util';
 
 describe('predictive util remaining branches', () => {
   it('clamps a non-positive period count to the latest bucket', () => {
@@ -10,7 +13,11 @@ describe('predictive util remaining branches', () => {
       0,
     );
     expect(out.map((t) => t.period)).toEqual(['2026-02']);
-    expect(out[0].subjects[0]).toMatchObject({ subject: 'Science', trend: 'stable', average: 40 });
+    expect(out[0].subjects[0]).toMatchObject({
+      subject: 'Science',
+      trend: 'stable',
+      average: 40,
+    });
   });
 
   it('ranks frequent absence weekdays and flags a long run at a high rate as irregular', () => {

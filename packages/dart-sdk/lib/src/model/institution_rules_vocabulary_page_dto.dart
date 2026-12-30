@@ -18,10 +18,8 @@ part 'institution_rules_vocabulary_page_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesVocabularyPageDto
     implements
-        Built<
-          InstitutionRulesVocabularyPageDto,
-          InstitutionRulesVocabularyPageDtoBuilder
-        > {
+        Built<InstitutionRulesVocabularyPageDto,
+            InstitutionRulesVocabularyPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<InstitutionRulesVocabularyVersionResponseDto> get items;
 
@@ -30,9 +28,9 @@ abstract class InstitutionRulesVocabularyPageDto
 
   InstitutionRulesVocabularyPageDto._();
 
-  factory InstitutionRulesVocabularyPageDto([
-    void updates(InstitutionRulesVocabularyPageDtoBuilder b),
-  ]) = _$InstitutionRulesVocabularyPageDto;
+  factory InstitutionRulesVocabularyPageDto(
+          [void updates(InstitutionRulesVocabularyPageDtoBuilder b)]) =
+      _$InstitutionRulesVocabularyPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesVocabularyPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$InstitutionRulesVocabularyPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesVocabularyPageDto,
-    _$InstitutionRulesVocabularyPageDto,
+    _$InstitutionRulesVocabularyPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$InstitutionRulesVocabularyPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InstitutionRulesVocabularyVersionResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(InstitutionRulesVocabularyVersionResponseDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$InstitutionRulesVocabularyPageDtoSerializer
     InstitutionRulesVocabularyPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$InstitutionRulesVocabularyPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionRulesVocabularyVersionResponseDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(InstitutionRulesVocabularyVersionResponseDto)]),
           ) as BuiltList<InstitutionRulesVocabularyVersionResponseDto>;
           result.items.replace(valueDes);
           break;

@@ -104,7 +104,11 @@ export class IntegrationsCountryConfigService {
       const decisions = (byProvider.get(g.provider) ?? []).filter(
         (d) => d.country === countryCode,
       );
-      const view = projectProvider(decisions, now, this.releaseAuthorityEnforced);
+      const view = projectProvider(
+        decisions,
+        now,
+        this.releaseAuthorityEnforced,
+      );
       return {
         provider: g.provider,
         name: g.name,

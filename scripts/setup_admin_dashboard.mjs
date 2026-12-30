@@ -45,7 +45,7 @@ async function setupDashboard() {
   if (!profile?.tenant_id) {
     console.log('⚠️ No Tenant linked. Running initialize_tenant_for_signup RPC...');
     
-    const { data: rpcData, error: rpcError } = await supabase.rpc('initialize_tenant_for_signup', {
+    const { error: rpcError } = await supabase.rpc('initialize_tenant_for_signup', {
         p_user_id: user.id,
         p_school_name: 'BrightPath Automation Academy',
         p_country_code: 'KE',

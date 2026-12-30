@@ -23,10 +23,8 @@ part 'alumni_outcomes_create_chapter_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesCreateChapterDto
     implements
-        Built<
-          AlumniOutcomesCreateChapterDto,
-          AlumniOutcomesCreateChapterDtoBuilder
-        > {
+        Built<AlumniOutcomesCreateChapterDto,
+            AlumniOutcomesCreateChapterDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -59,9 +57,9 @@ abstract class AlumniOutcomesCreateChapterDto
 
   AlumniOutcomesCreateChapterDto._();
 
-  factory AlumniOutcomesCreateChapterDto([
-    void updates(AlumniOutcomesCreateChapterDtoBuilder b),
-  ]) = _$AlumniOutcomesCreateChapterDto;
+  factory AlumniOutcomesCreateChapterDto(
+          [void updates(AlumniOutcomesCreateChapterDtoBuilder b)]) =
+      _$AlumniOutcomesCreateChapterDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesCreateChapterDtoBuilder b) => b;
@@ -76,7 +74,7 @@ class _$AlumniOutcomesCreateChapterDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesCreateChapterDto,
-    _$AlumniOutcomesCreateChapterDto,
+    _$AlumniOutcomesCreateChapterDto
   ];
 
   @override
@@ -105,9 +103,8 @@ class _$AlumniOutcomesCreateChapterDtoSerializer
     yield r'region_level';
     yield serializers.serialize(
       object.regionLevel,
-      specifiedType: const FullType(
-        AlumniOutcomesCreateChapterDtoRegionLevelEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniOutcomesCreateChapterDtoRegionLevelEnum),
     );
     yield r'region_code';
     yield serializers.serialize(
@@ -137,11 +134,9 @@ class _$AlumniOutcomesCreateChapterDtoSerializer
     AlumniOutcomesCreateChapterDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -180,9 +175,8 @@ class _$AlumniOutcomesCreateChapterDtoSerializer
         case r'region_level':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOutcomesCreateChapterDtoRegionLevelEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniOutcomesCreateChapterDtoRegionLevelEnum),
           ) as AlumniOutcomesCreateChapterDtoRegionLevelEnum;
           result.regionLevel = valueDes;
           break;
@@ -252,10 +246,11 @@ class AlumniOutcomesCreateChapterDtoRegionLevelEnum extends EnumClass {
       _$alumniOutcomesCreateChapterDtoRegionLevelEnum_REGION;
 
   static Serializer<AlumniOutcomesCreateChapterDtoRegionLevelEnum>
-  get serializer => _$alumniOutcomesCreateChapterDtoRegionLevelEnumSerializer;
+      get serializer =>
+          _$alumniOutcomesCreateChapterDtoRegionLevelEnumSerializer;
 
   const AlumniOutcomesCreateChapterDtoRegionLevelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniOutcomesCreateChapterDtoRegionLevelEnum> get values =>
       _$alumniOutcomesCreateChapterDtoRegionLevelEnumValues;

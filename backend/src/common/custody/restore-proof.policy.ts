@@ -87,16 +87,27 @@ export interface RestoreProof {
   defects: RestoreDefect[];
 }
 
-function probeDefects(probes: readonly RestoreProbe[], none: RestoreDefect): RestoreDefect[] {
+function probeDefects(
+  probes: readonly RestoreProbe[],
+  none: RestoreDefect,
+): RestoreDefect[] {
   const out: RestoreDefect[] = [];
   if (probes.length === 0) return [none];
-  if (probes.some((p) => !p.catalogueOperationId?.trim() || !p.authorizedPrincipal)) {
+  if (
+    probes.some(
+      (p) => !p.catalogueOperationId?.trim() || !p.authorizedPrincipal,
+    )
+  ) {
     out.push('UNAUTHORIZED_PROBE');
   }
   if (probes.some((p) => p.bypassCredential)) out.push('BYPASS_PROBE');
   if (probes.some((p) => !p.succeeded)) out.push('PROBE_FAILED');
   // At least one probe must be an authorized, non-bypass success.
-  if (!probes.some((p) => p.authorizedPrincipal && !p.bypassCredential && p.succeeded)) {
+  if (
+    !probes.some(
+      (p) => p.authorizedPrincipal && !p.bypassCredential && p.succeeded,
+    )
+  ) {
     if (!out.includes(none)) out.push(none);
   }
   return out;
@@ -106,7 +117,9 @@ function countDefects(counts: readonly RestoreBoundedCount[]): RestoreDefect[] {
   if (counts.length === 0) return ['NO_BOUNDED_COUNT'];
   const out = new Set<RestoreDefect>();
   for (const c of counts) {
-    const ints = [c.expected, c.observed, c.bound].every((n) => Number.isInteger(n) && n >= 0);
+    const ints = [c.expected, c.observed, c.bound].every(
+      (n) => Number.isInteger(n) && n >= 0,
+    );
     if (!ints || c.bound < 1 || c.observed > c.bound || c.expected > c.bound) {
       out.add('COUNT_UNBOUNDED');
     } else if (c.observed !== c.expected) {
@@ -129,8 +142,10 @@ export function evaluateRestoreProof(
   expected: { artifactDigest: string; backupId: string },
 ): RestoreProof {
   const defects: RestoreDefect[] = [];
-  if (!DIGEST.test(receipt.artifactDigest)) defects.push('ARTIFACT_DIGEST_INVALID');
-  else if (receipt.artifactDigest !== expected.artifactDigest) defects.push('ARTIFACT_MISMATCH');
+  if (!DIGEST.test(receipt.artifactDigest))
+    defects.push('ARTIFACT_DIGEST_INVALID');
+  else if (receipt.artifactDigest !== expected.artifactDigest)
+    defects.push('ARTIFACT_MISMATCH');
 
   if (!receipt.restoredBackupId) defects.push('BACKUP_ID_UNKNOWN');
   else if (
@@ -148,8 +163,10 @@ export function evaluateRestoreProof(
   }
   defects.push(...countDefects(receipt.counts));
 
-  if (!digestMatches(receipt.digests.schema)) defects.push('SCHEMA_DIGEST_MISMATCH');
-  if (!digestMatches(receipt.digests.openapi)) defects.push('OPENAPI_DIGEST_MISMATCH');
+  if (!digestMatches(receipt.digests.schema))
+    defects.push('SCHEMA_DIGEST_MISMATCH');
+  if (!digestMatches(receipt.digests.openapi))
+    defects.push('OPENAPI_DIGEST_MISMATCH');
   if (!digestMatches(receipt.digests.typescriptProjection)) {
     defects.push('TYPESCRIPT_PROJECTION_DIGEST_MISMATCH');
   }
@@ -170,5 +187,9 @@ export function evaluateRestoreProof(
  * proof. A failing (or provider-job-only) drill yields an unverified receipt.
  */
 export function restoreReleaseReceipt(proof: RestoreProof): ReleaseReceipt {
-  return { kind: 'RESTORE', artifactDigest: proof.artifactDigest, verified: proof.passed };
+  return {
+    kind: 'RESTORE',
+    artifactDigest: proof.artifactDigest,
+    verified: proof.passed,
+  };
 }

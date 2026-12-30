@@ -1,6 +1,6 @@
 // Feature 40 FR-002 (BP-UX-ACCESSIBILITY-001): reduced motion, 48 dp
 // targets and a visible focus ring on native screens.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'semantic_status_tokens.dart';
 

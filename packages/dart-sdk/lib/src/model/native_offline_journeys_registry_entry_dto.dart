@@ -24,10 +24,8 @@ part 'native_offline_journeys_registry_entry_dto.g.dart';
 @BuiltValue()
 abstract class NativeOfflineJourneysRegistryEntryDto
     implements
-        Built<
-          NativeOfflineJourneysRegistryEntryDto,
-          NativeOfflineJourneysRegistryEntryDtoBuilder
-        > {
+        Built<NativeOfflineJourneysRegistryEntryDto,
+            NativeOfflineJourneysRegistryEntryDtoBuilder> {
   @BuiltValueField(wireName: r'code')
   String get code;
 
@@ -53,7 +51,7 @@ abstract class NativeOfflineJourneysRegistryEntryDto
 
   @BuiltValueField(wireName: r'client_transition')
   NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum
-  get clientTransition;
+      get clientTransition;
   // enum clientTransitionEnum {  show_field_errors,  sign_in_again,  access_removed,  not_available_for_school,  update_app,  provider_wait_and_check_status,  review_conflict,  retry_later,  check_result,  unavailable,  };
 
   @BuiltValueField(wireName: r'disclosure')
@@ -62,9 +60,9 @@ abstract class NativeOfflineJourneysRegistryEntryDto
 
   NativeOfflineJourneysRegistryEntryDto._();
 
-  factory NativeOfflineJourneysRegistryEntryDto([
-    void updates(NativeOfflineJourneysRegistryEntryDtoBuilder b),
-  ]) = _$NativeOfflineJourneysRegistryEntryDto;
+  factory NativeOfflineJourneysRegistryEntryDto(
+          [void updates(NativeOfflineJourneysRegistryEntryDtoBuilder b)]) =
+      _$NativeOfflineJourneysRegistryEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(NativeOfflineJourneysRegistryEntryDtoBuilder b) => b;
@@ -79,7 +77,7 @@ class _$NativeOfflineJourneysRegistryEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     NativeOfflineJourneysRegistryEntryDto,
-    _$NativeOfflineJourneysRegistryEntryDto,
+    _$NativeOfflineJourneysRegistryEntryDto
   ];
 
   @override
@@ -118,30 +116,26 @@ class _$NativeOfflineJourneysRegistryEntryDtoSerializer
     yield r'retryability';
     yield serializers.serialize(
       object.retryability,
-      specifiedType: const FullType(
-        NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum,
-      ),
+      specifiedType:
+          const FullType(NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum),
     );
     yield r'reconciliation';
     yield serializers.serialize(
       object.reconciliation,
       specifiedType: const FullType(
-        NativeOfflineJourneysRegistryEntryDtoReconciliationEnum,
-      ),
+          NativeOfflineJourneysRegistryEntryDtoReconciliationEnum),
     );
     yield r'client_transition';
     yield serializers.serialize(
       object.clientTransition,
       specifiedType: const FullType(
-        NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum,
-      ),
+          NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum),
     );
     yield r'disclosure';
     yield serializers.serialize(
       object.disclosure,
-      specifiedType: const FullType(
-        NativeOfflineJourneysRegistryEntryDtoDisclosureEnum,
-      ),
+      specifiedType:
+          const FullType(NativeOfflineJourneysRegistryEntryDtoDisclosureEnum),
     );
   }
 
@@ -151,11 +145,9 @@ class _$NativeOfflineJourneysRegistryEntryDtoSerializer
     NativeOfflineJourneysRegistryEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -209,8 +201,7 @@ class _$NativeOfflineJourneysRegistryEntryDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum,
-            ),
+                NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum),
           ) as NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum;
           result.retryability = valueDes;
           break;
@@ -218,8 +209,7 @@ class _$NativeOfflineJourneysRegistryEntryDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              NativeOfflineJourneysRegistryEntryDtoReconciliationEnum,
-            ),
+                NativeOfflineJourneysRegistryEntryDtoReconciliationEnum),
           ) as NativeOfflineJourneysRegistryEntryDtoReconciliationEnum;
           result.reconciliation = valueDes;
           break;
@@ -227,8 +217,7 @@ class _$NativeOfflineJourneysRegistryEntryDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum,
-            ),
+                NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum),
           ) as NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum;
           result.clientTransition = valueDes;
           break;
@@ -236,8 +225,7 @@ class _$NativeOfflineJourneysRegistryEntryDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              NativeOfflineJourneysRegistryEntryDtoDisclosureEnum,
-            ),
+                NativeOfflineJourneysRegistryEntryDtoDisclosureEnum),
           ) as NativeOfflineJourneysRegistryEntryDtoDisclosureEnum;
           result.disclosure = valueDes;
           break;
@@ -276,33 +264,34 @@ class NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum extends EnumClass {
       _$nativeOfflineJourneysRegistryEntryDtoRetryabilityEnum_never;
   @BuiltValueEnumConst(wireName: r'after_user_action')
   static const NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum
-  afterUserAction =
+      afterUserAction =
       _$nativeOfflineJourneysRegistryEntryDtoRetryabilityEnum_afterUserAction;
   @BuiltValueEnumConst(wireName: r'after_retry_after')
   static const NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum
-  afterRetryAfter =
+      afterRetryAfter =
       _$nativeOfflineJourneysRegistryEntryDtoRetryabilityEnum_afterRetryAfter;
   @BuiltValueEnumConst(wireName: r'with_backoff')
   static const NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum
-  withBackoff =
+      withBackoff =
       _$nativeOfflineJourneysRegistryEntryDtoRetryabilityEnum_withBackoff;
   @BuiltValueEnumConst(wireName: r'reconcile_first')
   static const NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum
-  reconcileFirst =
+      reconcileFirst =
       _$nativeOfflineJourneysRegistryEntryDtoRetryabilityEnum_reconcileFirst;
 
   static Serializer<NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum>
-  get serializer =>
-      _$nativeOfflineJourneysRegistryEntryDtoRetryabilityEnumSerializer;
+      get serializer =>
+          _$nativeOfflineJourneysRegistryEntryDtoRetryabilityEnumSerializer;
 
   const NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum>
-  get values => _$nativeOfflineJourneysRegistryEntryDtoRetryabilityEnumValues;
+      get values =>
+          _$nativeOfflineJourneysRegistryEntryDtoRetryabilityEnumValues;
   static NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum valueOf(
-    String name,
-  ) => _$nativeOfflineJourneysRegistryEntryDtoRetryabilityEnumValueOf(name);
+          String name) =>
+      _$nativeOfflineJourneysRegistryEntryDtoRetryabilityEnumValueOf(name);
 }
 
 class NativeOfflineJourneysRegistryEntryDtoReconciliationEnum
@@ -312,112 +301,113 @@ class NativeOfflineJourneysRegistryEntryDtoReconciliationEnum
       _$nativeOfflineJourneysRegistryEntryDtoReconciliationEnum_none;
   @BuiltValueEnumConst(wireName: r'replay_same_intent')
   static const NativeOfflineJourneysRegistryEntryDtoReconciliationEnum
-  replaySameIntent =
+      replaySameIntent =
       _$nativeOfflineJourneysRegistryEntryDtoReconciliationEnum_replaySameIntent;
   @BuiltValueEnumConst(wireName: r'read_status_by_intent')
   static const NativeOfflineJourneysRegistryEntryDtoReconciliationEnum
-  readStatusByIntent =
+      readStatusByIntent =
       _$nativeOfflineJourneysRegistryEntryDtoReconciliationEnum_readStatusByIntent;
   @BuiltValueEnumConst(wireName: r'resolve_conflict')
   static const NativeOfflineJourneysRegistryEntryDtoReconciliationEnum
-  resolveConflict =
+      resolveConflict =
       _$nativeOfflineJourneysRegistryEntryDtoReconciliationEnum_resolveConflict;
 
   static Serializer<NativeOfflineJourneysRegistryEntryDtoReconciliationEnum>
-  get serializer =>
-      _$nativeOfflineJourneysRegistryEntryDtoReconciliationEnumSerializer;
+      get serializer =>
+          _$nativeOfflineJourneysRegistryEntryDtoReconciliationEnumSerializer;
 
   const NativeOfflineJourneysRegistryEntryDtoReconciliationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<NativeOfflineJourneysRegistryEntryDtoReconciliationEnum>
-  get values => _$nativeOfflineJourneysRegistryEntryDtoReconciliationEnumValues;
+      get values =>
+          _$nativeOfflineJourneysRegistryEntryDtoReconciliationEnumValues;
   static NativeOfflineJourneysRegistryEntryDtoReconciliationEnum valueOf(
-    String name,
-  ) => _$nativeOfflineJourneysRegistryEntryDtoReconciliationEnumValueOf(name);
+          String name) =>
+      _$nativeOfflineJourneysRegistryEntryDtoReconciliationEnumValueOf(name);
 }
 
 class NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'show_field_errors')
   static const NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum
-  showFieldErrors =
+      showFieldErrors =
       _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnum_showFieldErrors;
   @BuiltValueEnumConst(wireName: r'sign_in_again')
   static const NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum
-  signInAgain =
+      signInAgain =
       _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnum_signInAgain;
   @BuiltValueEnumConst(wireName: r'access_removed')
   static const NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum
-  accessRemoved =
+      accessRemoved =
       _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnum_accessRemoved;
   @BuiltValueEnumConst(wireName: r'not_available_for_school')
   static const NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum
-  notAvailableForSchool =
+      notAvailableForSchool =
       _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnum_notAvailableForSchool;
   @BuiltValueEnumConst(wireName: r'update_app')
   static const NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum
-  updateApp =
+      updateApp =
       _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnum_updateApp;
   @BuiltValueEnumConst(wireName: r'provider_wait_and_check_status')
   static const NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum
-  providerWaitAndCheckStatus =
+      providerWaitAndCheckStatus =
       _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnum_providerWaitAndCheckStatus;
   @BuiltValueEnumConst(wireName: r'review_conflict')
   static const NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum
-  reviewConflict =
+      reviewConflict =
       _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnum_reviewConflict;
   @BuiltValueEnumConst(wireName: r'retry_later')
   static const NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum
-  retryLater =
+      retryLater =
       _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnum_retryLater;
   @BuiltValueEnumConst(wireName: r'check_result')
   static const NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum
-  checkResult =
+      checkResult =
       _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnum_checkResult;
   @BuiltValueEnumConst(wireName: r'unavailable')
   static const NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum
-  unavailable =
+      unavailable =
       _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnum_unavailable;
 
   static Serializer<NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum>
-  get serializer =>
-      _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnumSerializer;
+      get serializer =>
+          _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnumSerializer;
 
   const NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum>
-  get values =>
-      _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnumValues;
+      get values =>
+          _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnumValues;
   static NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum valueOf(
-    String name,
-  ) => _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnumValueOf(name);
+          String name) =>
+      _$nativeOfflineJourneysRegistryEntryDtoClientTransitionEnumValueOf(name);
 }
 
 class NativeOfflineJourneysRegistryEntryDtoDisclosureEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'safe_fields_only')
   static const NativeOfflineJourneysRegistryEntryDtoDisclosureEnum
-  safeFieldsOnly =
+      safeFieldsOnly =
       _$nativeOfflineJourneysRegistryEntryDtoDisclosureEnum_safeFieldsOnly;
   @BuiltValueEnumConst(wireName: r'non_disclosing')
   static const NativeOfflineJourneysRegistryEntryDtoDisclosureEnum
-  nonDisclosing =
+      nonDisclosing =
       _$nativeOfflineJourneysRegistryEntryDtoDisclosureEnum_nonDisclosing;
   @BuiltValueEnumConst(wireName: r'opaque')
   static const NativeOfflineJourneysRegistryEntryDtoDisclosureEnum opaque =
       _$nativeOfflineJourneysRegistryEntryDtoDisclosureEnum_opaque;
 
   static Serializer<NativeOfflineJourneysRegistryEntryDtoDisclosureEnum>
-  get serializer =>
-      _$nativeOfflineJourneysRegistryEntryDtoDisclosureEnumSerializer;
+      get serializer =>
+          _$nativeOfflineJourneysRegistryEntryDtoDisclosureEnumSerializer;
 
   const NativeOfflineJourneysRegistryEntryDtoDisclosureEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<NativeOfflineJourneysRegistryEntryDtoDisclosureEnum>
-  get values => _$nativeOfflineJourneysRegistryEntryDtoDisclosureEnumValues;
+      get values => _$nativeOfflineJourneysRegistryEntryDtoDisclosureEnumValues;
   static NativeOfflineJourneysRegistryEntryDtoDisclosureEnum valueOf(
-    String name,
-  ) => _$nativeOfflineJourneysRegistryEntryDtoDisclosureEnumValueOf(name);
+          String name) =>
+      _$nativeOfflineJourneysRegistryEntryDtoDisclosureEnumValueOf(name);
 }

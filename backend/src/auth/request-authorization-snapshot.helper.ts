@@ -1,4 +1,9 @@
 import type { PrismaService } from '../prisma/prisma.service';
+import { DISABLED_PROFILE_STATUSES } from './account-access-status';
+import {
+  withoutPlatformLabels,
+  withoutUnprovenPlatformLabels,
+} from './platform-operator-authority.helper';
 import { principalHoldsMfaRequiredRole } from './role-grants/role-grant.resolver';
 import {
   type Assurance,
@@ -17,10 +22,15 @@ import {
 } from '../auth-ceremonies/authorization-snapshot.service';
 import { verifyRequestBearer } from './supabase-token-verification.helper';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
-import { isSessionRevoked } from './session-tracking.helper';
-import { loadSessionElevation, type SessionElevation } from './mfa-session-proof.helper';
+import * as sessionTracking from './session-tracking.helper';
+import {
+  loadSessionAssurance,
+  type SessionElevation,
+} from './mfa-session-proof.helper';
 import { isTenantRowInactive } from './tenant-active.guard';
 import { unverifiable } from '../common/guards/subscription-tenant-resolver';
+import * as leaf from './leaf-school-resolution.helper';
+import { assertProductionProviderSessionLiveBeforeScope } from './web-credentials/provider-session-liveness.helper';
 
 /**
  * FR-014 (INV-TENANCY-001, ADR-006, INV-AUTHZ-022) — the ONE immutable
@@ -50,12 +60,7 @@ import { unverifiable } from '../common/guards/subscription-tenant-resolver';
  * refused rather than rebuilt.
  */
 
-/** Profile statuses that end API access (R4-06, mirrored from the strategy). */
-export const DISABLED_PROFILE_STATUSES: readonly string[] = Object.freeze([
-  'suspended',
-  'archived',
-  'disabled',
-]);
+export { DISABLED_PROFILE_STATUSES };
 
 export interface SnapshotRoleRow {
   readonly role: string;
@@ -95,7 +100,10 @@ export interface RequestAuthorizationSnapshot extends AuthorizationSnapshot {
     /** Same rule as assertTenantActive: missing row, is_active=false or terminal status. */
     readonly inactive: boolean;
   } | null;
-  /** Live user_roles rows in the principal tenant; never token labels. */
+  /**
+   * Live user_roles rows in the principal tenant; never token labels, and no
+   * platform label the principal has not earned (INV-AUTHZ-350).
+   */
   readonly roleRows: readonly SnapshotRoleRow[];
   readonly mfa: {
     readonly requireMfa: boolean;
@@ -103,6 +111,8 @@ export interface RequestAuthorizationSnapshot extends AuthorizationSnapshot {
     readonly factor: SnapshotMfaFactor | null;
     /** The CURRENT provider session holds a live provider-owned elevation (aal2). */
     readonly sessionProven: boolean;
+    /** SEC-005 / F5: the provider holds at least one VERIFIED factor for the principal. */
+    readonly hasVerifiedFactor: boolean;
     /** OWNER-IDENTITY-001: a current platform-operator or school-administrator role grant. */
     readonly grantRequiresMfa?: boolean;
   };
@@ -112,29 +122,39 @@ export interface RequestAuthorizationSnapshot extends AuthorizationSnapshot {
 export interface SnapshotPrincipal {
   subjectId: string;
   sessionId: string | null;
-  iat?: number;
+  iat?: number; // FR-016: the session's authentication time (min iat, amr)
 }
 
 export class SnapshotUnavailableError extends Error {
-  constructor(readonly reason: 'read_failed' | 'subject_mismatch' | 'incomplete') {
+  constructor(
+    readonly reason: 'read_failed' | 'subject_mismatch' | 'incomplete',
+  ) {
     super(`authorization snapshot unavailable: ${reason}`);
   }
 }
 
 type SnapshotPrisma = Pick<
   PrismaService,
-  | 'profiles'
   | 'tenants'
   | 'user_roles'
-  | 'organizations'
   | 'tenant_security_settings'
   | 'user_sessions'
   | 'public_users'
   | '$queryRaw'
->;
+  | 'access_grants'
+  | 'access_grant_revocations'
+  | 'platform_grant_revocations'
+  | 'profiles'
+> &
+  leaf.LeafSchoolPrisma;
 
 type PrincipalRequest = {
-  user?: { sub?: string; userId?: string; sessionId?: string | null; iat?: number };
+  user?: {
+    sub?: string;
+    userId?: string;
+    sessionId?: string | null;
+    iat?: number;
+  };
   headers?: Record<string, unknown>;
 };
 
@@ -149,7 +169,7 @@ export function isRequestSnapshot(
 
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
-    for (const key of Reflect.ownKeys(value as object)) {
+    for (const key of Reflect.ownKeys(value)) {
       deepFreeze((value as Record<PropertyKey, unknown>)[key]);
     }
     Object.freeze(value);
@@ -162,7 +182,10 @@ function deepFreeze<T>(value: T): T {
  * with only a token) on the principal object as a non-enumerable, non-JSON
  * property, so the request that later adopts this principal reuses it.
  */
-export function carrySnapshot(principal: object, snapshot: RequestAuthorizationSnapshot): void {
+export function carrySnapshot(
+  principal: object,
+  snapshot: RequestAuthorizationSnapshot,
+): void {
   Object.defineProperty(principal, CARRIED, {
     value: snapshot,
     enumerable: false,
@@ -175,7 +198,9 @@ export function carrySnapshot(principal: object, snapshot: RequestAuthorizationS
  * The snapshot carried on a principal (BFF token-only validation), for the
  * browser-safe session projection (assurance / mfaRequired). Read-only.
  */
-export function carriedSnapshotOf(principal: unknown): RequestAuthorizationSnapshot | undefined {
+export function carriedSnapshotOf(
+  principal: unknown,
+): RequestAuthorizationSnapshot | undefined {
   return carried(principal);
 }
 
@@ -189,6 +214,12 @@ export async function buildRequestAuthorizationSnapshot(
   prisma: SnapshotPrisma,
   principal: SnapshotPrincipal,
 ): Promise<RequestAuthorizationSnapshot> {
+  // SEC-059: global guards reach this builder before Passport's pre-scope check.
+  await assertProductionProviderSessionLiveBeforeScope(
+    prisma,
+    principal.subjectId,
+    principal.sessionId,
+  );
   try {
     const subjectId = principal.subjectId;
     const profile = await prisma.profiles.findUnique({
@@ -202,11 +233,22 @@ export async function buildRequestAuthorizationSnapshot(
       },
     });
     const tenantId = profile?.tenant_id ?? null;
-    const [tenantRow, roles, settings, elevation, sessionRevoked, grantRequiresMfa] = await Promise.all([
+    const [
+      tenantRow,
+      roles,
+      settings,
+      assuranceRead,
+      sessionRevoked,
+      grantRequiresMfa,
+    ] = await Promise.all([
       tenantId
         ? prisma.tenants.findUnique({
             where: { id: tenantId },
-            select: { status: true, is_active: true, subscription_status: true },
+            select: {
+              status: true,
+              is_active: true,
+              subscription_status: true,
+            },
           })
         : Promise.resolve(null),
       prisma.user_roles.findMany({
@@ -223,8 +265,8 @@ export async function buildRequestAuthorizationSnapshot(
             select: { require_mfa: true },
           })
         : Promise.resolve(null),
-      loadSessionElevation(prisma, subjectId, principal.sessionId),
-      isSessionRevoked(
+      loadSessionAssurance(prisma, subjectId, principal.sessionId),
+      sessionTracking.isSessionRevoked(
         prisma as PrismaService,
         subjectId,
         principal.sessionId,
@@ -233,15 +275,27 @@ export async function buildRequestAuthorizationSnapshot(
       ),
       principalHoldsMfaRequiredRole(prisma as never, tenantId, subjectId),
     ]);
-    const roleRows = roles.map((r) => ({
+    const storedRows = roles.map((r) => ({
       role: r.role,
       organization_id: r.organization_id ?? null,
     }));
+    // INV-AUTHZ-350: a platform label counts only for a tenant-less principal
+    // with a live operator grant. Every later guard reads the filtered rows.
+    const roleRows =
+      tenantId === null
+        ? await withoutUnprovenPlatformLabels(prisma, subjectId, storedRows)
+        : withoutPlatformLabels(storedRows);
+    // Narrowing only: a dropped label keeps its second-factor requirement.
+    const droppedPlatformLabel = roleRows.length < storedRows.length;
     // A revoked session never carries assurance, whatever its elevation row says.
+    const { elevation, hasVerifiedFactor: providerHoldsFactor } = assuranceRead;
     const sessionProven = elevation !== null && !sessionRevoked;
-    const leafSchoolId = await resolveLeafSchool(
+    // SEC-005 / F5: proof implies a verified factor, whatever the read says.
+    const hasVerifiedFactor = sessionProven || providerHoldsFactor;
+    const { leafSchoolId, schoolGrants } = await leaf.resolveLeafSchool(
       prisma,
       tenantId,
+      subjectId,
       profile?.organization_id ?? null,
       roleRows,
     );
@@ -249,7 +303,8 @@ export async function buildRequestAuthorizationSnapshot(
     // SCALE-1 (INV-SCALE-001): `user` and `revoked` derive from the SAME
     // public_users row, so this build reads it once. The memo lives only in
     // this build call (one request); nothing survives to the next request.
-    let subjectRow: Promise<Parameters<typeof snapshotUserFromRow>[0]> | undefined;
+    let subjectRow:
+      Promise<Parameters<typeof snapshotUserFromRow>[0]> | undefined;
     const readSubjectRow = () =>
       (subjectRow ??= prisma.public_users.findFirst({
         where: { id: subjectId },
@@ -257,14 +312,20 @@ export async function buildRequestAuthorizationSnapshot(
       }) as never);
     const sources: AuthorizationSources = {
       user: async (id) =>
-        id === subjectId ? snapshotUserFromRow(await readSubjectRow()) : service.user(id),
+        id === subjectId
+          ? snapshotUserFromRow(await readSubjectRow())
+          : service.user(id),
       // One tenants read serves both core and guard state; a public_users
       // tenant that differs from the profile tenant resolves to no tenant.
       tenant: (id) =>
-        Promise.resolve(id === tenantId && tenantRow ? tenantStateFromRow(tenantRow) : null),
+        Promise.resolve(
+          id === tenantId && tenantRow ? tenantStateFromRow(tenantRow) : null,
+        ),
       grants: () => service.grants(),
       revoked: async (id) =>
-        id === subjectId ? snapshotRevokedFromRow(await readSubjectRow()) : service.revoked(id),
+        id === subjectId
+          ? snapshotRevokedFromRow(await readSubjectRow())
+          : service.revoked(id),
     };
     const assurance: Assurance = sessionProven ? 'aal2' : 'aal1';
     const core = await buildAuthorizationSnapshot(sources, {
@@ -282,7 +343,9 @@ export async function buildRequestAuthorizationSnapshot(
         tenantId,
         organizationId: profile?.organization_id ?? null,
         mustChangePassword: profile?.must_change_password === true,
-        updatedAtMs: profile?.updated_at ? new Date(profile.updated_at).getTime() : null,
+        updatedAtMs: profile?.updated_at
+          ? new Date(profile.updated_at).getTime()
+          : null,
       },
       principalTenantId: tenantId,
       tenantState: tenantId
@@ -296,13 +359,15 @@ export async function buildRequestAuthorizationSnapshot(
       roleRows,
       mfa: {
         requireMfa: settings?.require_mfa === true,
-        factor: sessionProven ? elevationFactor(elevation as SessionElevation) : null,
+        factor: sessionProven ? elevationFactor(elevation) : null,
         sessionProven,
-        grantRequiresMfa,
+        hasVerifiedFactor,
+        grantRequiresMfa: grantRequiresMfa || droppedPlatformLabel,
       },
       sessionRevoked,
     };
-    return deepFreeze(snapshot);
+    // INV-SCALE-001: the leaf's grant read stays with THIS request's snapshot.
+    return leaf.rememberSchoolGrants(deepFreeze(snapshot), schoolGrants);
   } catch (error) {
     if (error instanceof SnapshotUnavailableError) throw error;
     throw new SnapshotUnavailableError('read_failed');
@@ -318,33 +383,6 @@ function elevationFactor(elevation: SessionElevation): SnapshotMfaFactor {
 }
 
 /**
- * ADR-006: the server selects the leaf school only when the principal's live
- * school-scoped rows name exactly one organization, that organization is an
- * active non-group organization of the same tenant, and the profile (when it
- * names one) agrees. Anything else is null, and null is never a wildcard.
- */
-async function resolveLeafSchool(
-  prisma: SnapshotPrisma,
-  tenantId: string | null,
-  profileOrganizationId: string | null,
-  roleRows: readonly SnapshotRoleRow[],
-): Promise<string | null> {
-  if (!tenantId) return null;
-  const named = [
-    ...new Set(roleRows.map((r) => r.organization_id).filter((id): id is string => !!id)),
-  ];
-  if (named.length !== 1) return null;
-  const candidate = named[0];
-  if (profileOrganizationId && profileOrganizationId !== candidate) return null;
-  const org = await prisma.organizations.findFirst({
-    where: { id: candidate, tenant_id: tenantId },
-    select: { id: true, type: true, is_active: true },
-  });
-  if (!org || org.is_active === false || org.type === 'group') return null;
-  return org.id;
-}
-
-/**
  * The authenticated subject of this request, or null when the request carries
  * no credential at all (SupabaseGuard then fails closed). A present but
  * unverifiable bearer throws 401 — skipping it would fail open.
@@ -356,7 +394,12 @@ export async function resolveSnapshotPrincipal(
   const fromUser = (): SnapshotPrincipal | null => {
     const subjectId = user?.sub ?? user?.userId;
     return subjectId
-      ? { subjectId, sessionId: user?.sessionId ?? null, iat: user?.iat }
+      ? {
+          subjectId,
+          sessionId: user?.sessionId ?? null,
+          // FR-016: the upstream principal keeps the verified amr claims.
+          iat: sessionTracking.sessionAuthenticatedAtSeconds(user ?? {}),
+        }
       : null;
   };
   // Only the BFF intake of THIS request can establish a cookie principal.
@@ -375,7 +418,7 @@ export async function resolveSnapshotPrincipal(
   return {
     subjectId: sub,
     sessionId: typeof sid === 'string' && sid.length > 0 ? sid : null,
-    iat: typeof payload.iat === 'number' ? payload.iat : undefined,
+    iat: sessionTracking.sessionAuthenticatedAtSeconds(payload),
   };
 }
 
@@ -391,7 +434,7 @@ export async function requestAuthorizationSnapshot(
   request: object,
   principal?: SnapshotPrincipal,
 ): Promise<RequestAuthorizationSnapshot | null> {
-  const subject = principal ?? (await resolveSnapshotPrincipal(request as PrincipalRequest));
+  const subject = principal ?? (await resolveSnapshotPrincipal(request));
   if (!subject) return null;
   const existing = readSnapshot(request);
   if (existing) return checked(existing, subject.subjectId);
@@ -413,8 +456,10 @@ function checked(
   snapshot: AuthorizationSnapshot,
   subjectId: string,
 ): RequestAuthorizationSnapshot {
-  if (!isRequestSnapshot(snapshot)) throw new SnapshotUnavailableError('incomplete');
-  if (snapshot.subjectId !== subjectId) throw new SnapshotUnavailableError('subject_mismatch');
+  if (!isRequestSnapshot(snapshot))
+    throw new SnapshotUnavailableError('incomplete');
+  if (snapshot.subjectId !== subjectId)
+    throw new SnapshotUnavailableError('subject_mismatch');
   return snapshot;
 }
 
@@ -430,15 +475,19 @@ export function adoptCarriedSnapshot(request: {
   if (existing) return isRequestSnapshot(existing) ? existing : undefined;
   const snapshot = carried(request.user);
   const user = request.user as { sub?: string; userId?: string } | undefined;
-  if (!snapshot || snapshot.subjectId !== (user?.sub ?? user?.userId)) return undefined;
+  if (!snapshot || snapshot.subjectId !== (user?.sub ?? user?.userId))
+    return undefined;
   attachSnapshot(request, snapshot);
   return snapshot;
 }
 
 /** The snapshot a later guard must find; missing or partial fails closed. */
-export function requireRequestSnapshot(request: object): RequestAuthorizationSnapshot {
+export function requireRequestSnapshot(
+  request: object,
+): RequestAuthorizationSnapshot {
   const snapshot = readSnapshot(request);
-  if (!isRequestSnapshot(snapshot)) throw new SnapshotUnavailableError('incomplete');
+  if (!isRequestSnapshot(snapshot))
+    throw new SnapshotUnavailableError('incomplete');
   return snapshot;
 }
 
@@ -451,7 +500,10 @@ export function principalLivenessFailure(
   snapshot: RequestAuthorizationSnapshot,
 ): 'disabled' | 'session_revoked' | 'tenant_inactive' | null {
   const status = snapshot.profile.status;
-  if (typeof status === 'string' && DISABLED_PROFILE_STATUSES.includes(status)) {
+  if (
+    typeof status === 'string' &&
+    DISABLED_PROFILE_STATUSES.includes(status)
+  ) {
     return 'disabled';
   }
   if (snapshot.tenantState?.inactive) return 'tenant_inactive';

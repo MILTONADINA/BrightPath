@@ -22,9 +22,9 @@ abstract class AssetStockItemClassDto
 
   AssetStockItemClassDto._();
 
-  factory AssetStockItemClassDto([
-    void updates(AssetStockItemClassDtoBuilder b),
-  ]) = _$AssetStockItemClassDto;
+  factory AssetStockItemClassDto(
+          [void updates(AssetStockItemClassDtoBuilder b)]) =
+      _$AssetStockItemClassDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockItemClassDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$AssetStockItemClassDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockItemClassDto,
-    _$AssetStockItemClassDto,
+    _$AssetStockItemClassDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$AssetStockItemClassDtoSerializer
     AssetStockItemClassDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -19,10 +19,8 @@ part 'domain_persistence_school_calendar_version_view.g.dart';
 @BuiltValue()
 abstract class DomainPersistenceSchoolCalendarVersionView
     implements
-        Built<
-          DomainPersistenceSchoolCalendarVersionView,
-          DomainPersistenceSchoolCalendarVersionViewBuilder
-        > {
+        Built<DomainPersistenceSchoolCalendarVersionView,
+            DomainPersistenceSchoolCalendarVersionViewBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -38,9 +36,9 @@ abstract class DomainPersistenceSchoolCalendarVersionView
 
   DomainPersistenceSchoolCalendarVersionView._();
 
-  factory DomainPersistenceSchoolCalendarVersionView([
-    void updates(DomainPersistenceSchoolCalendarVersionViewBuilder b),
-  ]) = _$DomainPersistenceSchoolCalendarVersionView;
+  factory DomainPersistenceSchoolCalendarVersionView(
+          [void updates(DomainPersistenceSchoolCalendarVersionViewBuilder b)]) =
+      _$DomainPersistenceSchoolCalendarVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DomainPersistenceSchoolCalendarVersionViewBuilder b) =>
@@ -48,7 +46,8 @@ abstract class DomainPersistenceSchoolCalendarVersionView
 
   @BuiltValueSerializer(custom: true)
   static Serializer<DomainPersistenceSchoolCalendarVersionView>
-  get serializer => _$DomainPersistenceSchoolCalendarVersionViewSerializer();
+      get serializer =>
+          _$DomainPersistenceSchoolCalendarVersionViewSerializer();
 }
 
 class _$DomainPersistenceSchoolCalendarVersionViewSerializer
@@ -56,7 +55,7 @@ class _$DomainPersistenceSchoolCalendarVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     DomainPersistenceSchoolCalendarVersionView,
-    _$DomainPersistenceSchoolCalendarVersionView,
+    _$DomainPersistenceSchoolCalendarVersionView
   ];
 
   @override
@@ -99,11 +98,9 @@ class _$DomainPersistenceSchoolCalendarVersionViewSerializer
     DomainPersistenceSchoolCalendarVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

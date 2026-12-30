@@ -20,10 +20,8 @@ part 'transcript_disclosure_controller_record_grant201_response.g.dart';
 @BuiltValue()
 abstract class TranscriptDisclosureControllerRecordGrant201Response
     implements
-        Built<
-          TranscriptDisclosureControllerRecordGrant201Response,
-          TranscriptDisclosureControllerRecordGrant201ResponseBuilder
-        > {
+        Built<TranscriptDisclosureControllerRecordGrant201Response,
+            TranscriptDisclosureControllerRecordGrant201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TranscriptDisclosureControllerRecordGrant201Response
 
   TranscriptDisclosureControllerRecordGrant201Response._();
 
-  factory TranscriptDisclosureControllerRecordGrant201Response([
-    void updates(TranscriptDisclosureControllerRecordGrant201ResponseBuilder b),
-  ]) = _$TranscriptDisclosureControllerRecordGrant201Response;
+  factory TranscriptDisclosureControllerRecordGrant201Response(
+          [void updates(
+              TranscriptDisclosureControllerRecordGrant201ResponseBuilder b)]) =
+      _$TranscriptDisclosureControllerRecordGrant201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptDisclosureControllerRecordGrant201ResponseBuilder b,
-  ) => b;
+          TranscriptDisclosureControllerRecordGrant201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptDisclosureControllerRecordGrant201Response>
-  get serializer =>
-      _$TranscriptDisclosureControllerRecordGrant201ResponseSerializer();
+      get serializer =>
+          _$TranscriptDisclosureControllerRecordGrant201ResponseSerializer();
 }
 
 class _$TranscriptDisclosureControllerRecordGrant201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TranscriptDisclosureControllerRecordGrant201Response
-        > {
+            TranscriptDisclosureControllerRecordGrant201Response> {
   @override
   final Iterable<Type> types = const [
     TranscriptDisclosureControllerRecordGrant201Response,
-    _$TranscriptDisclosureControllerRecordGrant201Response,
+    _$TranscriptDisclosureControllerRecordGrant201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TranscriptDisclosureControllerRecordGrant201ResponseSerializer
     TranscriptDisclosureControllerRecordGrant201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

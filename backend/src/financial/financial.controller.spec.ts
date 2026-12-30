@@ -1,4 +1,8 @@
-import { ForbiddenException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinancialController } from './financial.controller';
 import { FinancialFeeStructuresController } from './financial-fee-structures.controller';
@@ -7,6 +11,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { MobileMoneyEntitlementGuard } from '../finance/mobile-money-entitlement.guard';
+import { FinancialMpesaPromptAdmissionGuard } from './financial-mpesa-prompt-admission.guard';
 import { LegacySettlementDelegationService } from '../finance/legacy-settlement-delegation.service';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 
@@ -53,6 +58,8 @@ describe('FinancialController', () => {
       .useValue({ canActivate: jest.fn().mockReturnValue(true) })
       .overrideGuard(MobileMoneyEntitlementGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(FinancialMpesaPromptAdmissionGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<FinancialController>(FinancialController);
@@ -75,17 +82,26 @@ describe('FinancialController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   const SCHOOL_SCOPE = {
     tenantWide: false,
     organizationIds: ['school-1'],
   };
+  const PROMPT_ADMISSION = {
+    tenantId: 't1',
+    invoiceId: 'inv-1',
+    decisionId: 'prompt-decision',
+    context: {
+      organizationId: 'school-1',
+      accountRef: '174379',
+      environment: 'SANDBOX' as const,
+      country: 'KE',
+      currency: 'KES',
+    },
+  };
   const req: any = {
     user: { sub: 'u1', tenant_id: 't1' },
     organizationScope: SCHOOL_SCOPE,
+    mpesaPromptAdmission: PROMPT_ADMISSION,
   };
 
   describe('createFeeStructure', () => {
@@ -149,6 +165,17 @@ describe('FinancialController', () => {
   });
 
   describe('initiateMpesaPayment', () => {
+    it('refuses a missing server-side admission before reaching the service', () => {
+      mockFinancialService.initiateMpesaPayment = jest.fn();
+      expect(() =>
+        controller.initiateMpesaPayment(
+          { ...req, mpesaPromptAdmission: undefined },
+          { invoice_id: 'inv-1', phone_number: '254712345678', amount: 100 },
+        ),
+      ).toThrow('This exact provider operation is not admitted');
+      expect(mockFinancialService.initiateMpesaPayment).not.toHaveBeenCalled();
+    });
+
     it('gates the legacy M-Pesa initiation route', () => {
       const guards =
         (Reflect.getMetadata(
@@ -178,6 +205,7 @@ describe('FinancialController', () => {
         user: { sub: 'parent-1', tenant_id: 't1' },
         userRoles: ['parent', 'nurse'],
         authorizedRoles: ['parent'],
+        mpesaPromptAdmission: PROMPT_ADMISSION,
       } as any;
 
       await controller.initiateMpesaPayment(mixedRoleParent, {
@@ -191,6 +219,7 @@ describe('FinancialController', () => {
         'parent-1',
         expect.any(Object),
         ['parent'],
+        PROMPT_ADMISSION,
       );
     });
 
@@ -200,6 +229,7 @@ describe('FinancialController', () => {
         user: { sub: 'bursar-1', tenant_id: 't1' },
         userRoles: ['parent', 'bursar'],
         authorizedRoles: ['parent', 'bursar'],
+        mpesaPromptAdmission: PROMPT_ADMISSION,
       } as any;
 
       await controller.initiateMpesaPayment(bursar, {
@@ -213,6 +243,7 @@ describe('FinancialController', () => {
         'bursar-1',
         expect.any(Object),
         ['parent', 'bursar'],
+        PROMPT_ADMISSION,
       );
     });
   });
@@ -506,6 +537,7 @@ describe('FinancialController', () => {
         'u1',
         expect.any(Object),
         expect.any(Array),
+        PROMPT_ADMISSION,
       );
     });
   });
@@ -552,212 +584,222 @@ describe('FinancialController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // A request with no user, or with an empty tenant/actor, must be refused
+  // before any service (and so any service_role Prisma query) runs.
+  async function expectRefusedWithoutServiceCall(
+    invoke: () => unknown,
+    refusal: new (...args: never[]) => Error = ForbiddenException,
+  ): Promise<void> {
+    await expect((async () => invoke())()).rejects.toThrow(refusal);
+    for (const fn of [
+      ...Object.values(mockFinancialService),
+      ...Object.values(mockSettlements),
+    ]) {
+      expect(fn).not.toHaveBeenCalled();
+    }
+  }
+
   it('createFeeStructure — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.createFeeStructure({} as any, {} as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.createFeeStructure({} as any, {} as any),
+      NotFoundException,
+    );
   });
 
   it('findAllFeeStructures — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findAllFeeStructures({} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.findAllFeeStructures({} as any),
+      NotFoundException,
+    );
   });
 
   it('updateFeeStructure — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateFeeStructure(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          'param1',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.updateFeeStructure(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        'param1',
+        {} as any,
+      ),
+    );
   });
 
   it('deleteFeeStructure — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteFeeStructure(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          'param1',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.deleteFeeStructure(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        'param1',
+      ),
+    );
   });
 
   it('getFeeStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getFeeStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getFeeStats({
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('recordPayment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusedWithoutServiceCall(
+      () =>
         controller.recordPayment(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           {} as any,
         ),
-      );
-    } catch (_) {}
+      UnauthorizedException,
+    );
   });
 
   it('findAllPayments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAllPayments(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAllPayments(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        undefined as any,
+      ),
+    );
   });
 
   it('getReceipt — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getReceipt(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          'param1',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getReceipt(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        'param1',
+      ),
+    );
   });
 
   it('initiateMpesaPayment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.initiateMpesaPayment(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.initiateMpesaPayment(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        {} as any,
+      ),
+    );
   });
 
   it('checkMpesaStatus — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.checkMpesaStatus(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          'param1',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.checkMpesaStatus(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        'param1',
+      ),
+    );
   });
 
   // ========== NULL INPUT BRANCH COVERAGE ==========
 
   it('createFeeStructure null req', async () => {
-    try {
-      await controller.createFeeStructure({} as any, {} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.createFeeStructure({} as any, {} as any),
+      NotFoundException,
+    );
   });
   it('createFeeStructure user empty', async () => {
-    try {
-      await controller.createFeeStructure({ user: {} } as any, {} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.createFeeStructure({ user: {} } as any, {} as any),
+      NotFoundException,
+    );
   });
   it('findAllFeeStructures null req', async () => {
-    try {
-      await controller.findAllFeeStructures({} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.findAllFeeStructures({} as any),
+      NotFoundException,
+    );
   });
   it('findAllFeeStructures user empty', async () => {
-    try {
-      await controller.findAllFeeStructures({ user: {} } as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.findAllFeeStructures({ user: {} } as any),
+      NotFoundException,
+    );
   });
   it('updateFeeStructure null req', async () => {
-    try {
-      await controller.updateFeeStructure({} as any, 'id1', {} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.updateFeeStructure({} as any, 'id1', {} as any),
+      TypeError,
+    );
   });
   it('updateFeeStructure user empty', async () => {
-    try {
-      await controller.updateFeeStructure(
-        { user: {} } as any,
-        'id1',
-        {} as any,
-      );
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.updateFeeStructure({ user: {} } as any, 'id1', {} as any),
+    );
   });
   it('deleteFeeStructure null req', async () => {
-    try {
-      await controller.deleteFeeStructure({} as any, 'id1');
-    } catch {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.deleteFeeStructure({} as any, 'id1'),
+      TypeError,
+    );
   });
   it('deleteFeeStructure user empty', async () => {
-    try {
-      await controller.deleteFeeStructure({ user: {} } as any, 'id1');
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.deleteFeeStructure({ user: {} } as any, 'id1'),
+    );
   });
   it('getFeeStats null req', async () => {
-    try {
-      await controller.getFeeStats({} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.getFeeStats({} as any),
+      TypeError,
+    );
   });
   it('getFeeStats user empty', async () => {
-    try {
-      await controller.getFeeStats({ user: {} } as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getFeeStats({ user: {} } as any),
+    );
   });
   it('findAllPayments null req', async () => {
-    try {
-      await controller.findAllPayments({} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.findAllPayments({} as any),
+      TypeError,
+    );
   });
   it('findAllPayments user empty', async () => {
-    try {
-      await controller.findAllPayments({ user: {} } as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAllPayments({ user: {} } as any),
+    );
   });
   it('recordPayment null req', async () => {
-    try {
-      await controller.recordPayment({} as any, {} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.recordPayment({} as any, {} as any),
+      UnauthorizedException,
+    );
   });
   it('recordPayment user empty', async () => {
-    try {
-      await controller.recordPayment({ user: {} } as any, {} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.recordPayment({ user: {} } as any, {} as any),
+      UnauthorizedException,
+    );
   });
   it('initiateMpesaPayment null req', async () => {
-    try {
-      await controller.initiateMpesaPayment({} as any, {} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.initiateMpesaPayment({} as any, {} as any),
+      TypeError,
+    );
   });
   it('initiateMpesaPayment user empty', async () => {
-    try {
-      await controller.initiateMpesaPayment({ user: {} } as any, {} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.initiateMpesaPayment({ user: {} } as any, {} as any),
+    );
   });
   it('checkMpesaStatus null req', async () => {
-    try {
-      await controller.checkMpesaStatus({} as any, 'id1');
-    } catch {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.checkMpesaStatus({} as any, 'id1'),
+      TypeError,
+    );
   });
   it('checkMpesaStatus user empty', async () => {
-    try {
-      await controller.checkMpesaStatus({ user: {} } as any, 'id1');
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.checkMpesaStatus({ user: {} } as any, 'id1'),
+    );
   });
   it('getReceipt null req', async () => {
-    try {
-      await controller.getReceipt({} as any, 'id1');
-    } catch {}
+    await expectRefusedWithoutServiceCall(
+      () => controller.getReceipt({} as any, 'id1'),
+      TypeError,
+    );
   });
   it('getReceipt user empty', async () => {
-    try {
-      await controller.getReceipt({ user: {} } as any, 'id1');
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getReceipt({ user: {} } as any, 'id1'),
+    );
   });
 });

@@ -1,3 +1,4 @@
+import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
@@ -81,9 +82,13 @@ ProviderContainer _container(
   AppDatabase db,
   ApiClient api, {
   bool admin = false,
+  required bool online,
 }) {
   final container = ProviderContainer(
     overrides: [
+      // Connectivity is stated by the test, never read from the platform plugin
+      // (which does not exist in a unit test and failed the suite under load).
+      isOnlineProvider.overrideWithValue(online),
       apiClientProvider.overrideWithValue(api),
       appDatabaseProvider.overrideWithValue(db),
       classesDaoProvider.overrideWithValue(db.classesDao),
@@ -102,11 +107,16 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
-    final online = _container(db, _ClassApi(offline: false), admin: true);
+    final online = _container(
+      db,
+      _ClassApi(offline: false),
+      admin: true,
+      online: true,
+    );
     final attendance = await online.read(attendanceClassesProvider.future);
     expect(attendance.single.name, 'Grade 5');
 
-    final offline = _container(db, _ClassApi(offline: true));
+    final offline = _container(db, _ClassApi(offline: true), online: false);
     final grades = await offline.read(gradeClassesProvider.future);
 
     // Grade writes require an exact assessment/subject/section authorization

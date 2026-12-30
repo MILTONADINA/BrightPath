@@ -9,6 +9,7 @@ import { CoursesTable } from "@/components/courses/CoursesTable";
 import { CourseMaterialsTable } from "@/components/courses/CourseMaterialsTable";
 import { CreateCourseDialog } from "@/components/courses/CreateCourseDialog";
 import { UploadMaterialDialog } from "@/components/courses/UploadMaterialDialog";
+import { portalFileUploadsInBuild } from "@/lib/files/portal-upload-gate";
 import { useAuth } from "@/contexts/AuthContext";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import Box from "@mui/material/Box";
@@ -20,7 +21,9 @@ const CoursesManagement = () => {
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
 
   const canManageCourses = hasRole("admin") || hasRole("principal") || hasRole("hod");
-  const canUploadMaterials = hasRole("teacher") || hasRole("admin") || hasRole("principal") || hasRole("hod");
+  // G4.5: no upload control or dialog in a release build (OWNER-FILE-001).
+  const canUploadMaterials = portalFileUploadsInBuild() &&
+    (hasRole("teacher") || hasRole("admin") || hasRole("principal") || hasRole("hod"));
 
   return (
     <ErrorBoundary>
@@ -91,10 +94,12 @@ const CoursesManagement = () => {
           onOpenChange={setIsCreateDialogOpen}
         />
 
-        <UploadMaterialDialog
-          open={isUploadDialogOpen}
-          onOpenChange={setIsUploadDialogOpen}
-        />
+        {canUploadMaterials && (
+          <UploadMaterialDialog
+            open={isUploadDialogOpen}
+            onOpenChange={setIsUploadDialogOpen}
+          />
+        )}
         </Box>
       </DashboardLayout>
     </ErrorBoundary>

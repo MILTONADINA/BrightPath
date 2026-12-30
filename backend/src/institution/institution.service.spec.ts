@@ -69,10 +69,6 @@ describe('PrePrimaryService', () => {
     mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('findAll scopes to tenant via profile lookup', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.activity_assessments.findMany.mockResolvedValue([]);
@@ -230,7 +226,9 @@ describe('PrePrimaryService', () => {
       status: 'in_progress',
     } as any);
     expect(mockPrisma.child_milestone_progress.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'existing-1' } }),
+      expect.objectContaining({
+        where: { id: 'existing-1', tenant_id: 'tenant-1' },
+      }),
     );
     expect(mockPrisma.child_milestone_progress.create).not.toHaveBeenCalled();
   });
@@ -299,7 +297,9 @@ it('BP-BLUEPRINT-0495-001 BP-BLUEPRINT-0495-AC-001: Changing institution type en
   ).resolves.toMatchObject({ allowed: true });
 
   const page = await s.taxonomy.list(F62.actor, leaf, { limit: 100 });
-  expect(page.items.map((i: { version_no: number }) => i.version_no).sort()).toEqual([1, 2, 3]);
+  expect(
+    page.items.map((i: { version_no: number }) => i.version_no).sort(),
+  ).toEqual([1, 2, 3]);
   // The creation-intent replay lookup is tenant-level by design (no leaf
   // exists before the first write; organization-institutions.service.ts
   // findPrior). It is still pinned to the tenant and the CREATE operation;

@@ -13,7 +13,8 @@ vi.mock('@/lib/backend-api', () => ({
 }));
 
 import { RecordAwardDecisionDialog } from './RecordAwardDecisionDialog';
-import { AwardDecisionHistory, latestDecisionId } from './AwardDecisionHistory';
+import { AwardDecisionHistory } from './AwardDecisionHistory';
+import { latestDecisionId } from './AwardDecisionHistory.helpers';
 import type { CompetencyAwardDecision } from '../competency-attempts/competency-contract';
 import {
   ORG,

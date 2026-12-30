@@ -19,10 +19,8 @@ part 'lms_analytics_support_cue_queue_page_dto.g.dart';
 @BuiltValue()
 abstract class LmsAnalyticsSupportCueQueuePageDto
     implements
-        Built<
-          LmsAnalyticsSupportCueQueuePageDto,
-          LmsAnalyticsSupportCueQueuePageDtoBuilder
-        > {
+        Built<LmsAnalyticsSupportCueQueuePageDto,
+            LmsAnalyticsSupportCueQueuePageDtoBuilder> {
   @BuiltValueField(wireName: r'rows')
   BuiltList<LmsAnalyticsSupportCueQueueRowDto> get rows;
 
@@ -34,9 +32,9 @@ abstract class LmsAnalyticsSupportCueQueuePageDto
 
   LmsAnalyticsSupportCueQueuePageDto._();
 
-  factory LmsAnalyticsSupportCueQueuePageDto([
-    void updates(LmsAnalyticsSupportCueQueuePageDtoBuilder b),
-  ]) = _$LmsAnalyticsSupportCueQueuePageDto;
+  factory LmsAnalyticsSupportCueQueuePageDto(
+          [void updates(LmsAnalyticsSupportCueQueuePageDtoBuilder b)]) =
+      _$LmsAnalyticsSupportCueQueuePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAnalyticsSupportCueQueuePageDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$LmsAnalyticsSupportCueQueuePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAnalyticsSupportCueQueuePageDto,
-    _$LmsAnalyticsSupportCueQueuePageDto,
+    _$LmsAnalyticsSupportCueQueuePageDto
   ];
 
   @override
@@ -65,9 +63,8 @@ class _$LmsAnalyticsSupportCueQueuePageDtoSerializer
     yield r'rows';
     yield serializers.serialize(
       object.rows,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsAnalyticsSupportCueQueueRowDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LmsAnalyticsSupportCueQueueRowDto)]),
     );
     yield r'nextCursor';
     yield object.nextCursor == null
@@ -89,11 +86,9 @@ class _$LmsAnalyticsSupportCueQueuePageDtoSerializer
     LmsAnalyticsSupportCueQueuePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -111,9 +106,8 @@ class _$LmsAnalyticsSupportCueQueuePageDtoSerializer
         case r'rows':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsAnalyticsSupportCueQueueRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsAnalyticsSupportCueQueueRowDto)]),
           ) as BuiltList<LmsAnalyticsSupportCueQueueRowDto>;
           result.rows.replace(valueDes);
           break;

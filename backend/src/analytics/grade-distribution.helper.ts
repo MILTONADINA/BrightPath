@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   calculateLetterGrade,
-  loadGradeRanges,
+  loadGradeRangesByOrganization,
 } from '../grades/grades-scale.helper';
 import {
   AnalyticsAccessContext,
@@ -48,6 +48,8 @@ interface RawBucket {
   letter: string | null;
   /** `@db.Decimal` serialises to a STRING; Number() at the use site. */
   pct_bucket: string | number | null;
+  /** The grade row's school leaf (null = tenant-wide or unassigned). */
+  organization_id: string | null;
   count: number;
 }
 
@@ -67,8 +69,7 @@ export async function computeGradeDistribution(
     ? analyticsOrganizationSql(context.organizationScope, 's.organization_id')
     : Prisma.empty;
 
-  const [rows, ranges] = await Promise.all([
-    prisma.$queryRaw<RawBucket[]>(Prisma.sql`
+  const rows = await prisma.$queryRaw<RawBucket[]>(Prisma.sql`
       SELECT CASE
                WHEN btrim(coalesce(letter_grade, '')) <> ''
                  THEN upper(btrim(letter_grade))
@@ -78,16 +79,22 @@ export async function computeGradeDistribution(
                WHEN btrim(coalesce(letter_grade, '')) <> '' THEN NULL
                ELSE coalesce(percentage, 0)
              END AS pct_bucket,
+             g.organization_id AS organization_id,
              COUNT(*)::int AS count
       FROM grades g
       JOIN students s ON s.id = g.student_id AND s.tenant_id = g.tenant_id
       WHERE g.tenant_id = ${tenantId}::uuid AND g.deleted_at IS NULL
         ${subjectFilter} ${classFilter}
         ${organizationFilter}
-      GROUP BY 1, 2
-    `),
-    loadGradeRanges(prisma, tenantId),
-  ]);
+      GROUP BY 1, 2, 3
+    `);
+  // Each grade is banded by ITS OWN school's scale (ADR-006,
+  // CTO-GRADE-SCALE-SCOPE-001): one scale per distinct school on the chart.
+  const ranges = await loadGradeRangesByOrganization(
+    prisma,
+    tenantId,
+    rows.map((row) => row.organization_id ?? null),
+  );
 
   const totals = new Map<string, number>();
   for (const row of rows) {
@@ -97,7 +104,11 @@ export async function computeGradeDistribution(
     // split between them, neither matching GRADE_ORDER. Same convention as
     // grades-scale.helper's own `(letter ?? grade ?? '').trim().toUpperCase()`.
     const grade = (
-      row.letter ?? calculateLetterGrade(Number(row.pct_bucket ?? 0), ranges)
+      row.letter ??
+      calculateLetterGrade(
+        Number(row.pct_bucket ?? 0),
+        ranges.get(row.organization_id ?? null) ?? null,
+      )
     )
       .trim()
       .toUpperCase();

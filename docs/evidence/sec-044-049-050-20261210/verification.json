@@ -1,0 +1,179 @@
+{
+  "status": "local-implementation-verified",
+  "base": "514f7971bc",
+  "scope": "Current-session local diagnostics only; not canonical verification, code convergence or release approval.",
+  "self_check_scope": "Own task diff against supplied base, per CTO answer 2; unrelated committed base additions excluded.",
+  "findings": {
+    "SEC-044": "FIXED-NOW",
+    "SEC-049": "FIXED-NOW",
+    "SEC-050": "NOT-REPRODUCED; keep both school-admin HTTP/SQL regressions; no product repair claimed"
+  },
+  "full_suites": "NOT RUN (orchestrator)",
+  "source_hashes": {
+    "backend/openapi.json": "sha256:b6cc2101810a8986522a3069a96e5f645e069e85efd01733e3ccc2374034234e",
+    "backend/src/common/guards/school-scoped-resource.guards.spec.ts": "sha256:8d7010ed54a6d935ca4301aedaedabc576b680ef65d0fa8e859aeba91207359b",
+    "backend/src/common/guards/school-scoped-resource.guards.ts": "sha256:b7c74d8810ff4a9c3e9e52747cef502005535b92244ff109931bd2a32ca0ecbd",
+    "backend/src/common/testing/security-route-principal.spec-helper.ts": "sha256:94268192eb4c092c150b7ce5f26cdbd842840e63d74280e0cebfea7a769ffffe",
+    "backend/src/files/usage/files-attach.helper.ts": "sha256:acb4d404878e34c94b7050ef99cc10fbc4363128041c664993f64a8deb4a939c",
+    "backend/src/files/usage/files-attach.service.ts": "sha256:d7c39ad9121a4fdd7afc417ed9e01a10085a90a2b56c6b6937d3b6dbced63dc9",
+    "backend/src/files/usage/fr-006-file-attach.spec.ts": "sha256:dbf987c70cbc9b79a7da0abc793a31ac7245c7482bc5f5796cccd245053823ae",
+    "backend/src/search/malformed-input.SEC-049.spec.ts": "sha256:7bc4daac7e6da0c5cb74d4f30486593d60104d4580c251465ef79f7b1bcd369d",
+    "backend/src/search/search-query.dto.ts": "sha256:f6256dcb9a9bcef70d52e89a171c63fbbad64045c2d94a35b342de77f45fdd28",
+    "backend/src/search/search-school-scope.INV-AUTHZ-054.spec.ts": "sha256:143548b05186e8a0de411ef6320997c452e8ee033c99181170b00c1c4f69b923",
+    "backend/src/search/search.controller.spec.ts": "sha256:29f0332fefd56973d66b458f8213f038769479dccd58bcfb14ac9eb3fc3f2425",
+    "backend/src/search/search.controller.ts": "sha256:8e68eaa54a08fa47d1ba57c62ba772284f7f9f5bcd437583d1bdcce65d5e694b",
+    "backend/src/settings/admission-number.SEC-050.pglite-runner.mjs": "sha256:415d4779868109340ea318b9e2b5843ce51272be6f517574d4dd5cfab1c0e6cc",
+    "backend/src/settings/admission-number.SEC-050.repo-contract.test.ts": "sha256:01b634f2b6f61f7b0c99774bb4e0e4de39d637e6d370c7c9b5214e5ff7753e34",
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md": "sha256:657e6b6bc06b6d3889dd9ded1fc4f1a84b43144233afc9203f5ee5671c9a061d",
+    "docs/product/PRODUCT_SPEC.md": "sha256:3249f44f31d28ce257abddfd578e2a65bf8c9af571f786e19ad36091dd6be7c5",
+    "packages/dart-sdk/lib/src/api/search_api.dart": "sha256:fe9ed2d83af2c00818d07c7feef5e1edef82d5b452a4bd5b7f33a17762c62eeb",
+    "scripts/ci-local-gates.sh": "sha256:ced262d151501dc7edd4d423b8fa320dca05af2adee2c2f9caea00aa86389217",
+    "scripts/openapi-breaking-exceptions.json": "sha256:64d55702fbfe17386d369e65b17dba1d8d6675265b4c946346df586868536ad9"
+  },
+  "checks": [
+    {
+      "command": "node scripts/check-spec-traceability.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "output_excerpt": "spec traceability: 461 clauses, 107 gates, 446 mechanical, 13 PROCESS, 0 UNENFORCED, 459 falsifiable / 0 not, 459 justified\nPASS"
+    },
+    {
+      "command": "node scripts/check-tenancy-invariants.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "output_excerpt": "tenancy invariants: 529 findings (TENANCY-001=522, TENANCY-002=7); 207 current / 207 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9315 tenant-scoped calls scanned"
+    },
+    {
+      "command": "node scripts/check-behavioural-proofs.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "output_excerpt": "PASS"
+    },
+    {
+      "command": "node scripts/check-ratchet-maintenance-policy.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "output_excerpt": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    },
+    {
+      "command": "node scripts/check-gate-floors.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "output_excerpt": "PASS: all 107 gates parsed and 462 active gate sources scanned (370 JS, 42 Python, 21 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    {
+      "command": "node --test scripts/r122-verification-wiring.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "output_excerpt": "\u2139 tests 48\n\u2139 pass 48\n\u2139 fail 0"
+    },
+    {
+      "command": "node scripts/check-openapi-breaking.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "output_excerpt": "PASS: openapi backward compatible (1407 released paths, 1740 operations, 875 reviewed exception(s))"
+    },
+    {
+      "command": "node scripts/check-openapi-response-schemas.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "output_excerpt": "PASS: 3197 operations / 3148 success responses; 1360 schema omissions (exact baseline sealed)"
+    },
+    {
+      "command": "node scripts/shared-ts-projection.mjs --check",
+      "cwd": ".",
+      "exit_code": 0,
+      "output_excerpt": "PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json"
+    }
+  ],
+  "recorded_session_logs": [
+    {
+      "kind": "mutation",
+      "name": "SEC-044 reauthorization removed",
+      "log": "docs/evidence/sec-044-049-050-20261210/sec044-mutation-current.log",
+      "exit_code": 1,
+      "output_excerpt": "npm notice run backend@0.0.1 npx\nnpm notice run 'jest' --runTestsByPath src/files/usage/fr-006-file-attach.spec.ts --maxWorkers=2 --testNamePattern=SEC-044\nFAIL src/files/usage/fr-006-file-attach.spec.ts\n    Received promise resolved instead of rejected\n    Received promise resolved instead of rejected\n    Received promise resolved instead of rejected\n    Received promise resolved instead of rejected\nTest Suites: 1 failed, 1 total\nTests:       4 failed, 19 skipped, 23 total"
+    },
+    {
+      "kind": "mutation",
+      "name": "SEC-049 DTO and pre-query path guards removed",
+      "log": "docs/evidence/sec-044-049-050-20261210/sec049-mutation-current.log",
+      "exit_code": 1,
+      "output_excerpt": "npm notice run backend@0.0.1 npx\nnpm notice run 'jest' --runTestsByPath src/search/malformed-input.SEC-049.spec.ts --maxWorkers=2\nFAIL src/search/malformed-input.SEC-049.spec.ts\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 200 \"OK\"\n    expected 400 \"Bad Request\", got 500 \"Internal Server Error\"\n    expected 400 \"Bad Request\", got 500 \"Internal Server Error\"\n    expected 400 \"Bad Request\", got 500 \"Internal Server Error\"\n    expected 400 \"Bad Request\", got 500 \"Internal Server Error\"\nTest Suites: 1 failed, 1 total\nTests:       45 failed, 2 passed, 47 total"
+    },
+    {
+      "kind": "mutation",
+      "name": "SEC-050 counter sensitivity only",
+      "log": "docs/evidence/sec-044-049-050-20261210/sec050-sensitivity-current.log",
+      "exit_code": 1,
+      "output_excerpt": "npm notice run backend@0.0.1 npx\nnpm notice run 'jest' -c jest.repo-contract.config.js --runTestsByPath src/settings/admission-number.SEC-050.repo-contract.test.ts --maxWorkers=2\nFAIL src/settings/admission-number.SEC-050.repo-contract.test.ts (7.537 s)\n    Expected: \"0002\"\n    Received: \"0001\"\n    Expected: \"ADM-00042/26\"\n    Received: \"ADM-00041/26\"\nTest Suites: 1 failed, 1 total\nTests:       2 failed, 2 total"
+    },
+    {
+      "kind": "pass",
+      "name": "Related 33-suite module/consumer regression battery",
+      "log": "docs/evidence/sec-044-049-050-20261210/scoped-regressions-current.log",
+      "exit_code": 0,
+      "output_excerpt": "npm notice run backend@0.0.1 npx\nnpm notice run 'jest' --runTestsByPath src/common/guards/school-scoped-resource.guards.spec.ts src/common/guards/school-scoped-resource.wiring.spec.ts src/common/student-list-teacher-scope.spec.ts src/counseling/FR-007.legacy-doors.spec.ts src/enrollments/enrollments-controller-scope.spec.ts src/enrollments/enrollments-query-validation.spec.ts src/enrollments/enrollments.controller.spec.ts src/exams/exams-controller-cross-school.spec.ts src/exams/exams.controller.spec.ts src/files/usage/dto/files-use-read.dto.cov.spec.ts src/files/usage/files-cleanup.controller.delegation.spec.ts src/files/usage/files-usage.controller.cov.spec.ts src/files/usage/fr-006-file-attach.spec.ts src/files/usage/fr-008-file-cleanup.spec.ts src/files/usage/fr-010-file-read.spec.ts src/files/usage/us-15-4-files-separate-authorities.spec.ts src/search/indexers/student.indexer.spec.ts src/search/malformed-input.SEC-049.spec.ts src/search/search-indexing.service.spec.ts src/search/search-request-identity.controllers.spec.ts src/search/search-school-scope.INV-AUTHZ-054.spec.ts src/search/search.controller.spec.ts src/search/search.service.spec.ts src/settings/admission-number.helper.spec.ts src/settings/settings.controller.spec.ts src/settings/settings.service.spec.ts src/students/students-lifecycle.controller.spec.ts src/students/students-pages.controller.spec.ts src/students/students-profile.controller.spec.ts src/students/students-route-order.spec.ts src/students/students-transcript.controller.spec.ts src/students/students.controller.spec.ts src/sync/sync-student-delete-scope.FR-001.spec.ts --maxWorkers=2\nTest Suites: 33 passed, 33 total\nTests:       995 passed, 995 total"
+    },
+    {
+      "kind": "pass",
+      "name": "Legacy Dart complete freshness/analyzer check",
+      "log": "docs/evidence/sec-044-049-050-20261210/legacy-dart-check-current.log",
+      "exit_code": 0,
+      "output_excerpt": "Normalized 1346 nested BuiltValue assignments across 5182 generated model types and 12 invalid JsonObject scalar defaults\nPASS: legacy Dart SDK runtime surface has 192 APIs, 5194 models, and 5397 generated sources for 3197 OpenAPI operations"
+    },
+    {
+      "kind": "pass",
+      "name": "Mobile Dart write and check",
+      "log": "docs/evidence/sec-044-049-050-20261210/mobile-dart-current.log",
+      "exit_code": 0,
+      "output_excerpt": "npm notice run brightpath@1.0.0 npx\nnpm notice run 'openapi-generator-cli' generate -i /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T//brightpath-mobile-sdk.4J1c0t/mobile-openapi.json -o /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T//brightpath-mobile-sdk.4J1c0t/generated -c scripts/mobile-dart-sdk/generator-config.json\nGenerated mobile Dart SDK at packages/dart-sdk/mobile (OpenAPI Generator 7.20.0 + build_runner)\nnpm notice run brightpath@1.0.0 npx\nnpm notice run 'openapi-generator-cli' generate -i /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T//brightpath-mobile-sdk.V7nr48/mobile-openapi.json -o /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T//brightpath-mobile-sdk.V7nr48/generated -c scripts/mobile-dart-sdk/generator-config.json\nPASS: mobile Dart SDK matches backend/openapi.json (OpenAPI Generator 7.20.0 + build_runner)"
+    },
+    {
+      "kind": "pass",
+      "name": "Backend build typecheck",
+      "log": "docs/evidence/sec-044-049-050-20261210/typecheck-current.log",
+      "exit_code": 0,
+      "output_excerpt": "npm notice run backend@0.0.1 npx\nnpm notice run 'tsc' -p tsconfig.build.json --noEmit"
+    },
+    {
+      "kind": "pass",
+      "name": "OpenAPI isolated build/export freshness",
+      "log": "docs/evidence/sec-044-049-050-20261210/openapi-freshness-current.log",
+      "exit_code": 0,
+      "output_excerpt": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    }
+  ],
+  "additional_session_results": [
+    {
+      "command": "npx jest --runTestsByPath src/files/usage/fr-006-file-attach.spec.ts src/search/malformed-input.SEC-049.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "Tests:       70 passed, 70 total"
+    },
+    {
+      "command": "npx jest -c jest.repo-contract.config.js --runTestsByPath src/settings/admission-number.SEC-050.repo-contract.test.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "Tests:       2 passed, 2 total"
+    },
+    {
+      "command": "npx prettier --write src/common/guards/school-scoped-resource.guards.spec.ts src/common/guards/school-scoped-resource.guards.ts src/common/testing/security-route-principal.spec-helper.ts src/files/usage/files-attach.helper.ts src/files/usage/files-attach.service.ts src/files/usage/fr-006-file-attach.spec.ts src/search/malformed-input.SEC-049.spec.ts src/search/search-query.dto.ts src/search/search-school-scope.INV-AUTHZ-054.spec.ts src/search/search.controller.spec.ts src/search/search.controller.ts src/settings/admission-number.SEC-050.repo-contract.test.ts && NODE_OPTIONS=--max-old-space-size=8192 npx eslint src/common/guards/school-scoped-resource.guards.spec.ts src/common/guards/school-scoped-resource.guards.ts src/common/testing/security-route-principal.spec-helper.ts src/files/usage/files-attach.helper.ts src/files/usage/files-attach.service.ts src/files/usage/fr-006-file-attach.spec.ts src/search/malformed-input.SEC-049.spec.ts src/search/search-query.dto.ts src/search/search-school-scope.INV-AUTHZ-054.spec.ts src/search/search.controller.spec.ts src/search/search.controller.ts src/settings/admission-number.SEC-050.repo-contract.test.ts",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "BACKEND_CHANGED_LINT_EXIT=0"
+    },
+    {
+      "command": "npx prettier --write src/settings/admission-number.SEC-050.pglite-runner.mjs && npx eslint --config scripts/eslint-hosted-bootstrap.config.mjs src/settings/admission-number.SEC-050.pglite-runner.mjs",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "PGLITE_RUNNER_LINT_EXIT=0"
+    },
+    {
+      "command": "gitleaks detect --log-opts=\"origin/dev..HEAD\" --redact --no-banner",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "GITLEAKS_HISTORY_EXIT=0"
+    }
+  ]
+}

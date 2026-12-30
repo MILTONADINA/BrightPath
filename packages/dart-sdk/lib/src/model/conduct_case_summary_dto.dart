@@ -45,9 +45,8 @@ abstract class ConductCaseSummaryDto
 
   ConductCaseSummaryDto._();
 
-  factory ConductCaseSummaryDto([
-    void updates(ConductCaseSummaryDtoBuilder b),
-  ]) = _$ConductCaseSummaryDto;
+  factory ConductCaseSummaryDto(
+      [void updates(ConductCaseSummaryDtoBuilder b)]) = _$ConductCaseSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductCaseSummaryDtoBuilder b) => b;
@@ -62,7 +61,7 @@ class _$ConductCaseSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConductCaseSummaryDto,
-    _$ConductCaseSummaryDto,
+    _$ConductCaseSummaryDto
   ];
 
   @override
@@ -100,16 +99,14 @@ class _$ConductCaseSummaryDtoSerializer
     yield r'granted_partitions';
     yield serializers.serialize(
       object.grantedPartitions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConductCaseSummaryDtoGrantedPartitionsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ConductCaseSummaryDtoGrantedPartitionsEnum)]),
     );
     yield r'withheld_partitions';
     yield serializers.serialize(
       object.withheldPartitions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConductCaseSummaryDtoWithheldPartitionsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ConductCaseSummaryDtoWithheldPartitionsEnum)]),
     );
   }
 
@@ -119,11 +116,9 @@ class _$ConductCaseSummaryDtoSerializer
     ConductCaseSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -171,18 +166,16 @@ class _$ConductCaseSummaryDtoSerializer
         case r'granted_partitions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductCaseSummaryDtoGrantedPartitionsEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(ConductCaseSummaryDtoGrantedPartitionsEnum)]),
           ) as BuiltList<ConductCaseSummaryDtoGrantedPartitionsEnum>;
           result.grantedPartitions.replace(valueDes);
           break;
         case r'withheld_partitions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductCaseSummaryDtoWithheldPartitionsEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(ConductCaseSummaryDtoWithheldPartitionsEnum)]),
           ) as BuiltList<ConductCaseSummaryDtoWithheldPartitionsEnum>;
           result.withheldPartitions.replace(valueDes);
           break;
@@ -236,7 +229,7 @@ class ConductCaseSummaryDtoGrantedPartitionsEnum extends EnumClass {
       _$conductCaseSummaryDtoGrantedPartitionsEnum_outcome;
 
   static Serializer<ConductCaseSummaryDtoGrantedPartitionsEnum>
-  get serializer => _$conductCaseSummaryDtoGrantedPartitionsEnumSerializer;
+      get serializer => _$conductCaseSummaryDtoGrantedPartitionsEnumSerializer;
 
   const ConductCaseSummaryDtoGrantedPartitionsEnum._(String name) : super(name);
 
@@ -267,10 +260,10 @@ class ConductCaseSummaryDtoWithheldPartitionsEnum extends EnumClass {
       _$conductCaseSummaryDtoWithheldPartitionsEnum_outcome;
 
   static Serializer<ConductCaseSummaryDtoWithheldPartitionsEnum>
-  get serializer => _$conductCaseSummaryDtoWithheldPartitionsEnumSerializer;
+      get serializer => _$conductCaseSummaryDtoWithheldPartitionsEnumSerializer;
 
   const ConductCaseSummaryDtoWithheldPartitionsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ConductCaseSummaryDtoWithheldPartitionsEnum> get values =>
       _$conductCaseSummaryDtoWithheldPartitionsEnumValues;

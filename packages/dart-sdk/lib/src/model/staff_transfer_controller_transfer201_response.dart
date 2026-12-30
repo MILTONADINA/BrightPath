@@ -20,10 +20,8 @@ part 'staff_transfer_controller_transfer201_response.g.dart';
 @BuiltValue()
 abstract class StaffTransferControllerTransfer201Response
     implements
-        Built<
-          StaffTransferControllerTransfer201Response,
-          StaffTransferControllerTransfer201ResponseBuilder
-        > {
+        Built<StaffTransferControllerTransfer201Response,
+            StaffTransferControllerTransfer201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class StaffTransferControllerTransfer201Response
 
   StaffTransferControllerTransfer201Response._();
 
-  factory StaffTransferControllerTransfer201Response([
-    void updates(StaffTransferControllerTransfer201ResponseBuilder b),
-  ]) = _$StaffTransferControllerTransfer201Response;
+  factory StaffTransferControllerTransfer201Response(
+          [void updates(StaffTransferControllerTransfer201ResponseBuilder b)]) =
+      _$StaffTransferControllerTransfer201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffTransferControllerTransfer201ResponseBuilder b) =>
@@ -48,7 +46,8 @@ abstract class StaffTransferControllerTransfer201Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<StaffTransferControllerTransfer201Response>
-  get serializer => _$StaffTransferControllerTransfer201ResponseSerializer();
+      get serializer =>
+          _$StaffTransferControllerTransfer201ResponseSerializer();
 }
 
 class _$StaffTransferControllerTransfer201ResponseSerializer
@@ -56,7 +55,7 @@ class _$StaffTransferControllerTransfer201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     StaffTransferControllerTransfer201Response,
-    _$StaffTransferControllerTransfer201Response,
+    _$StaffTransferControllerTransfer201Response
   ];
 
   @override
@@ -99,11 +98,9 @@ class _$StaffTransferControllerTransfer201ResponseSerializer
     StaffTransferControllerTransfer201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,9 +125,8 @@ class _$StaffTransferControllerTransfer201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleStaffTransferResponseDto,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleStaffTransferResponseDto),
           ) as TenancyLifecycleStaffTransferResponseDto;
           result.data.replace(valueDes);
           break;

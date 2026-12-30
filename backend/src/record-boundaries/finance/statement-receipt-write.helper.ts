@@ -24,7 +24,8 @@ import type {
   RecordBoundaryReceiptResponseDto,
 } from './dto/statement-receipt.dto';
 
-export const RECEIPTS_MIGRATION = '20261110124521_31_record_boundary_records.sql';
+export const RECEIPTS_MIGRATION =
+  '20261110124521_31_record_boundary_records.sql';
 
 export const RECEIPT_SELECT = {
   id: true,
@@ -45,9 +46,14 @@ export const RECEIPT_SELECT = {
   issued_at: true,
 } as const;
 
-export type ReceiptRow = Prisma.statement_receiptsGetPayload<{ select: typeof RECEIPT_SELECT }>;
+export type ReceiptRow = Prisma.statement_receiptsGetPayload<{
+  select: typeof RECEIPT_SELECT;
+}>;
 
-export async function supersededBy(tx: RecordBoundaryDb, row: ReceiptRow): Promise<string | null> {
+export async function supersededBy(
+  tx: RecordBoundaryDb,
+  row: ReceiptRow,
+): Promise<string | null> {
   const next = await tx.statement_receipts.findFirst({
     where: {
       tenant_id: row.tenant_id,
@@ -92,7 +98,8 @@ export async function scopedReceipt(
     where: { ...where, tenant_id: tenantId },
     select: RECEIPT_SELECT,
   });
-  if (!row || !scopeNamesLeaf(scope, row.organization_id)) throw recordNotFound();
+  if (!row || !scopeNamesLeaf(scope, row.organization_id))
+    throw recordNotFound();
   return row;
 }
 
@@ -134,7 +141,13 @@ export async function issueReceipt(
   const digest = recordIntentDigest(OPS.STATEMENT_RECEIPT_ISSUE, dto);
   const replayed = await replay(tx, tenantId, scope, dto.intent_id, digest);
   if (replayed) return replayed;
-  const settlement = await lockAuthenticatedSettlement(tx, tenantId, dto.payment_id, scope, evidence);
+  const settlement = await lockAuthenticatedSettlement(
+    tx,
+    tenantId,
+    dto.payment_id,
+    scope,
+    evidence,
+  );
   const original = await tx.statement_receipts.findFirst({
     where: {
       tenant_id: tenantId,
@@ -145,10 +158,23 @@ export async function issueReceipt(
     select: RECEIPT_SELECT,
   });
   if (original) {
-    if (original.source_version === settlement.sourceVersion) return receiptView(tx, original);
-    throw notCurrent('This settlement already has a receipt. Issue a correction instead.');
+    if (original.source_version === settlement.sourceVersion)
+      return receiptView(tx, original);
+    throw notCurrent(
+      'This settlement already has a receipt. Issue a correction instead.',
+    );
   }
-  return createVersion(tx, actorId, tenantId, settlement, dto.intent_id, digest, 1, null, null);
+  return createVersion(
+    tx,
+    actorId,
+    tenantId,
+    settlement,
+    dto.intent_id,
+    digest,
+    1,
+    null,
+    null,
+  );
 }
 
 /** Correct: a linked new version of the latest receipt; the prior version is never changed. */
@@ -161,14 +187,24 @@ export async function correctReceipt(
   dto: RecordBoundaryReceiptCorrectDto,
   evidence: SettlementEvidenceReader,
 ): Promise<RecordBoundaryReceiptResponseDto> {
-  const digest = recordIntentDigest(OPS.STATEMENT_RECEIPT_CORRECT, dto, { receiptId });
+  const digest = recordIntentDigest(OPS.STATEMENT_RECEIPT_CORRECT, dto, {
+    receiptId,
+  });
   const replayed = await replay(tx, tenantId, scope, dto.intent_id, digest);
   if (replayed) return replayed;
   const base = await scopedReceipt(tx, tenantId, scope, { id: receiptId });
   if (await supersededBy(tx, base)) {
-    throw notCurrent('A newer version of this receipt exists. Correct the latest version.');
+    throw notCurrent(
+      'A newer version of this receipt exists. Correct the latest version.',
+    );
   }
-  const settlement = await lockAuthenticatedSettlement(tx, tenantId, base.payment_id, scope, evidence);
+  const settlement = await lockAuthenticatedSettlement(
+    tx,
+    tenantId,
+    base.payment_id,
+    scope,
+    evidence,
+  );
   if (settlement.sourceVersion === base.source_version) {
     throw new DomainException(
       ErrorCode.STATEMENT_RECEIPT_NO_CHANGE,
@@ -176,8 +212,15 @@ export async function correctReceipt(
     );
   }
   return createVersion(
-    tx, actorId, tenantId, settlement, dto.intent_id, digest,
-    base.version_no + 1, base.id, dto.reason,
+    tx,
+    actorId,
+    tenantId,
+    settlement,
+    dto.intent_id,
+    digest,
+    base.version_no + 1,
+    base.id,
+    dto.reason,
   );
 }
 
@@ -192,7 +235,11 @@ async function createVersion(
   supersedesId: string | null,
   reason: string | null,
 ): Promise<RecordBoundaryReceiptResponseDto> {
-  const { content, digest } = receiptContent(settlement, versionNo, supersedesId);
+  const { content, digest } = receiptContent(
+    settlement,
+    versionNo,
+    supersedesId,
+  );
   let row: ReceiptRow;
   try {
     row = await tx.statement_receipts.create({
@@ -217,7 +264,9 @@ async function createVersion(
     });
   } catch (error) {
     if (isUniqueViolation(error)) {
-      throw notCurrent('Another receipt version was issued at the same time. Reload it.');
+      throw notCurrent(
+        'Another receipt version was issued at the same time. Reload it.',
+      );
     }
     throw error;
   }
@@ -225,7 +274,9 @@ async function createVersion(
     tenantId,
     organizationId: settlement.organizationId,
     actorId,
-    action: supersedesId ? 'STATEMENT_RECEIPT_CORRECT' : 'STATEMENT_RECEIPT_ISSUE',
+    action: supersedesId
+      ? 'STATEMENT_RECEIPT_CORRECT'
+      : 'STATEMENT_RECEIPT_ISSUE',
     resourceType: 'StatementReceipt',
     resourceId: row.id,
     changes: {

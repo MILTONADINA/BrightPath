@@ -1,0 +1,389 @@
+{
+  "source": "/Users/milto/Library/Application Support/BrightPath/tools/workers/tasks/rows-20261127/OPEN-FINDINGS.md",
+  "lines": "5-48",
+  "tree": "6417831f0f",
+  "note": "Line 16 starts '- (resolved' (not '- **') and is not an entry; 43 entries numbered by file line; entries with parts are split into one object per part. No suites were run; FIXED rows are by reading the code and its test on this tree.",
+  "entries": [
+    {
+      "line": 5,
+      "title": "FR-013 BFF ceremony values were code constants",
+      "state": "FIXED",
+      "evidence": "backend/src/auth/web-ceremonies/ceremony-limits.config.ts:1-30 (BFF values read from BFF_RECOVERY_LINK_SECONDS and the identity ceremony env names; absent value yields null and the stores fail closed; 'Nothing is defaulted'); commits dbd59de3b3 and 9b3dab1ec6 are in the history of that file. Proof: backend/src/auth-ceremonies/fr-013-ceremony-values-row.spec.ts:264-265, title starts 'BP-IDENTITY-RECOVERY-001 FR-013: the auth-ceremonies and BFF web-ceremony recovery and setup paths apply exactly the configured link lifetimes ... with no code default'. Not run here (no suites allowed); seen by reading."
+    },
+    {
+      "line": 6,
+      "title": "FR-005 implementation_refs not bound to row's own change",
+      "state": "FIXED",
+      "evidence": "Commit 1183ef7097 'fix(verify): 12 FR-005 binds implementation_refs to the row's own D3/D4 change' is in the history of backend/src/common/graph-department-acceptance-rows-fr003-006.spec.ts. Title at :438 now says 'a named commit must change a D3/D4 write path the task catalogue declares for the row's requirement, be a non-merge commit in HEAD's history' and contains no NOT_PROVEN (grep of NOT_PROVEN in the file returned nothing). Proofs: that spec :434-:660 and backend/src/common/graph-department-acceptance-fr005.repo-contract.test.ts (host-only, real task catalogue). Not run here."
+    },
+    {
+      "line": 7,
+      "title": "FR-003 family controllers still registered in release artifact",
+      "state": "FIXED",
+      "evidence": "backend/src/common/department-family-release.helper.ts exists (familyInBuild, familyControllersInBuild, FamilyRouteInBuild); docs/evidence/rowclose-10-13-profile-disabled-20261128.md states the LB-09 ids are needed only to admit, not to make absent. Proof: backend/src/release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts:109 (describe 'admitted release routes survive the family absence') with :200 expect(dropped).toContain('DepartmentsController'). Not run here."
+    },
+    {
+      "line": 8,
+      "title": "FR-029 three surviving mutations not identified",
+      "state": "FIXED",
+      "evidence": "Commit fa35505140 'fix(sync): FR-029 portal online-only purge and signed-profile offline refusal (feature 57 FR-029)' is on this tree (merged by 303ffe12e9). The phrase 'three helper mutations' no longer occurs in backend/src or apps/portal/src (grep empty; only docs/evidence/rows-rows-c-mixed-20261127.md keeps it). Proofs: apps/portal/src/tests/features/feature-57/FR-029.portal-offline-purge.test.ts (no NOT_PROVEN in it) and backend/src/offline/offline-fr029-unlisted-preload-refusal.spec.ts:67. Not run here."
+    },
+    {
+      "line": 9,
+      "title": "About 464 uncoded ForbiddenException sites answer FORBIDDEN",
+      "state": "BUILD",
+      "evidence": "Still open: 806 'new ForbiddenException(' sites in non-test backend/src (grep count); largest dirs finance 75, communication 51, auth 47, attendance 40, institution/services 35. The RolesGuard half is fixed (commit 4e0a7a1389).",
+      "next": "Job (repeat per module, largest first: backend/src/finance, then communication, auth, attendance, institution/services). Files: the ForbiddenException throw sites in that module plus the module's existing error-code registry (use the OPERATION.NOT_PERMITTED registered code and mechanism from the RolesGuard fix, commit 4e0a7a1389). Behaviour: every 403 thrown there carries a registered code; allow/deny outcomes unchanged. Requirement: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:3792 'INV-AUTHZ-048 \u2014 A role refusal MUST carry the registered capability-refusal code, never an unregistered fallback' (covers RolesGuard only; extend the clause under the PLATFORM_INVARIANTS_SPEC rule that every gate needs a clause). Test first: a per-module spec that scans the module's non-test source and fails while any 'new ForbiddenException(' lacks a registered code argument, then convert. Must not change: guard allow/deny results, response status, existing error codes, the Semgrep baseline (ratchet only tightens). First step: re-measure the uncoded count (the 464 figure was not reproducible by the plain grep here)."
+    },
+    {
+      "line": 10,
+      "title": "Gate 17 PostgreSQL proofs exceed 10 s under load",
+      "state": "MACHINE",
+      "next": "Run on a quiet machine (load below 20, no other job): bash scripts/ci-local-gates.sh and read section '[17] All migration semantic regression suites.' (scripts/ci-local-gates.sh:887); the script accepts only --graph-proof-only (scripts/ci-local-gates.sh:32), so a single section cannot be selected there. Record the two installment-settlement test durations. If either exceeds 10 s on a quiet machine it becomes a product/test BUILD item; if not, close."
+    },
+    {
+      "line": 11,
+      "title": "Gates 60 and 76 not re-verified on dev tip",
+      "state": "MACHINE",
+      "next": "Run bash scripts/ci-local-gates.sh on a quiet machine at this tree and read sections '[60] Migrations rebuild the schema from empty and match Prisma (INV-DATA-001).' (scripts/ci-local-gates.sh:2089) and '[76] Client builds with server-secret canaries leak no canary (INV-SEC-066).' (scripts/ci-local-gates.sh:2482). Needs the shared Supabase lock /private/tmp/bp-supabase-stack.lock if section 60 starts the stack."
+    },
+    {
+      "line": 12,
+      "title": "Gate section 41 hangs locally in engineering graph step",
+      "state": "BUILD",
+      "evidence": "Not reproduced here (no gate runs allowed). The lock named in the entry is read by scripts/masterpiece/engineering_graph_runtime.py, graph_execution.py and four test_graph_*.py (grep 'execution.lock').",
+      "next": "Job: find what the step waits on. Files: scripts/masterpiece/engineering_graph_runtime.py and scripts/masterpiece/graph_execution.py (execution.lock acquisition), and the gate 41 step in scripts/ci-local-gates.sh. Behaviour: lock acquisition has a bounded wait that fails closed with a message naming the holder pid; no hang over 15 min. Requirement: AGENTS.md:163 'Code convergence is the stopping condition in docs/architecture/MASTERPIECE_WORKFLOW.md: Tier A deterministic gates' (a gate that hangs cannot complete) and the entry's own 'GATES: ALL PASS needs one complete run'. Test first: a scripts/masterpiece/test_engineering_graph_runtime.py case that holds the lock in a child and asserts the second caller returns non-zero within a short bound. Must not change: lock semantics for a free lock, receipts, any floor or baseline. Pair with row 44 (quiet-machine run)."
+    },
+    {
+      "line": 13,
+      "part": "a",
+      "title": "finance-corrections-read returns COMPLETE with next_cursor set",
+      "state": "BUILD",
+      "evidence": "Still present: backend/src/finance-adjustments/finance-corrections-read.service.ts:80 'completeness: 'COMPLETE',' beside :79 'next_cursor: page.length > limit ? ... : null'.",
+      "next": "Files: backend/src/finance-adjustments/finance-corrections-read.service.ts (list, lines 60-81) and its DTO completeness type. Behaviour: completeness is 'COMPLETE' only when next_cursor is null, else 'INCOMPLETE' (or the DTO's existing partial value). Requirement: the entry (same family as gate [5a], a derived completeness claim) and the feature 18 FR-002 row; prove with the 18 FR-002 title. Test first: add a case beside backend/src/finance-adjustments/rows/FR-002 (or the existing 18 FR-002 spec) that returns limit+1 rows and expects completeness not COMPLETE; it fails now. Must not change: keyset order, tenant/school predicates, take limit+1, response field names."
+    },
+    {
+      "line": 13,
+      "part": "b",
+      "title": "Other list services named for the same hard-coded value",
+      "state": "STALE",
+      "evidence": "backend/src/finance-collection/ledger/ledger-allocation.helper.ts:144-145 'next_cursor: hasMore ? ... : null, complete: !hasMore'; backend/src/learner-membership/progression-read.service.ts:59-60 and :154-155 derive complete from the row count; backend/src/identity/identity-account.service.ts:164 'complete: true' follows resolveCompleteIdentityContextRows (line 158, which refuses when incomplete), so true is derived, not a literal on a paged list."
+    },
+    {
+      "line": 14,
+      "title": "Exit-fence live-grant count has no real-database proof",
+      "state": "BUILD",
+      "evidence": "countUnrevokedLiveGrants is at backend/src/auth/principal-exit-fence.helper.ts:125 and used at :239; the only mention in a spec helper is backend/src/auth/principal-capabilities.issue.spec-helper.ts:112 (a double). No spec under backend/src/auth uses PGlite for it (grep for pglite in the exit-fence/capabilities files empty).",
+      "next": "Files: new backend/src/auth/principal-exit-fence.count.pglite.spec.ts, modelled on backend/src/identity/identity-invitation-accept-user-mirror.pglite.spec.ts (in-process, needs no Supabase lock). Behaviour: build the schema from supabase/migrations, insert grants live/revoked/expired/other-tenant, call countUnrevokedLiveGrants with a real transaction client and assert the exact count. Requirement: AGENTS.md rule 8 'Backend Prisma uses service_role and bypasses RLS, so RLS can never repair an unscoped backend query' (raw SQL scope must be proven against a real schema) and the entry itself. Test first: the spec itself; confirm it fails against a deliberately wrong column in the helper (mutation), then passes. Must not change: helper SQL, existing migrations."
+    },
+    {
+      "line": 15,
+      "part": "a",
+      "title": "Playwright session files copied into evidence artifacts",
+      "state": "BUILD",
+      "evidence": "apps/portal/e2e/session-state.ts:24 writes session files to join(testInfo.project.outputDir, '.auth', spec, principal.json), inside the outputDir that the runner copies whole; apps/portal/e2e/harness.check.ts:280 asserts that exact path. The copying runner itself is not in the repository or in tools/*.sh|py|mjs (grep empty).",
+      "next": "Files: apps/portal/e2e/session-state.ts (line 24) and the assertion in apps/portal/e2e/harness.check.ts:280. Behaviour: session files are written outside any directory the runner copies into evidence (for example a mkdtemp dir under os.tmpdir keyed by run id), removed at teardown, and never inside outputDir. Requirement: AGENTS.md 'never read, print, or commit secrets'; the entry's own rule. Test first: update harness.check.ts so it fails while the path is under outputDir, then change session-state.ts. Must not change: login flow, principals, storageState semantics."
+    },
+    {
+      "line": 15,
+      "part": "b",
+      "title": "Delete forty stored expired session files in evidence",
+      "state": "OWNER_ACT",
+      "next": "Owner says the word to delete ~/Projects/BrightPath-runtime/evidence/listA-20261123/artifacts-*/.auth/ (directories exist: artifacts-000412 etc.); an agent may not delete without it (the entry: 'Deleting the existing copies waits for the owner's word'). Act: one owner message authorising that exact deletion."
+    },
+    {
+      "line": 17,
+      "title": "Disk cleanup must skip clone running supervisors",
+      "state": "FIXED",
+      "evidence": "/Users/milto/Projects/BrightPath-runtime/tools/disk/free-space.sh:9 reads 'bash \"$D/prune-clones-v2.sh\" \"$D/clones-merged-older-than-1-day.tsv\" MERGED PUSHED' (backup free-space.sh.bak-20261127-prunev2 beside it). The runner outage itself was marked fixed in the entry. No test exists for this out-of-repo script; this is a read of the file, not a run."
+    },
+    {
+      "line": 18,
+      "title": "Portal still calls six legacy counselling routes",
+      "state": "BUILD",
+      "evidence": "apps/portal/src/lib/api/counseling.ts:69,75,79,89,97,106,113,124,131,147 still call /counseling/sessions, /counseling/students/:id/history, /counseling/statistics; pages apps/portal/src/pages/counselor/CounselingSessions.tsx, CounselorDashboard.tsx, StudentWelfare.tsx, CounselingDashboard.tsx, apps/portal/src/pages/counseling/CounselingDashboard.tsx and apps/portal/src/pages/student/CounselingWelfarePage.tsx import the hooks; apps/portal/src/routes/release-profile-routes.ts:66 marks only '/student/counseling' ABSENT.",
+      "next": "Files: apps/portal/src/routes/release-profile-routes.ts (mark the counselor and counseling routes ABSENT), the navigation entries that point to them, and the hooks apps/portal/src/hooks/useCounseling.ts / useStudentServices.ts callers; remove or gate the calls so no request is sent under FIRST_SCHOOL_PORTAL_V1. Requirement: features/feature-10-counseling.md:187 (legacy /counseling/sessions, /counseling/welfare-records, /counseling/statistics 'MUST be absent from a release artifact unless re-specified') and features/feature-41-ux-journeys.md:95 (FR-010). Test first: a route-table test beside apps/portal/src/hooks/useCapabilities/tertiary-route-access.test.ts that asserts these paths are ABSENT and that no counselling API function is reachable from a rendered release route. Must not change: dev/test builds keep the screens (release-profile-routes.ts header rule); backend routes."
+    },
+    {
+      "line": 19,
+      "part": "a",
+      "title": "ADR-012 Android secure-storage options not passed",
+      "state": "BUILD",
+      "evidence": "grep AndroidOptions in apps/flutter/lib returns nothing; StrongBox appears only as a doc comment at apps/flutter/lib/core/auth/native_key_hardware.dart:17.",
+      "next": "Files: apps/flutter/lib/core/auth/secure_supabase_local_storage.dart (plugin construction) plus the secure-storage wrapper it uses. Behaviour: pass explicit AndroidOptions (Keystore-held AES key, StrongBox requested, TEE fallback, no user-authentication binding). Requirement: docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md section 3 (the entry cites it). Test first: a unit test in apps/flutter/test/core/auth/ asserting the options object passed to the plugin; fails now. Must not change: legacy migration path, iOS options, session key names. A device run on S23 / software-only emulator is a separate row 24b item."
+    },
+    {
+      "line": 19,
+      "part": "b",
+      "title": "Portal screen for keyHardwareNotAdmitted refusal missing",
+      "state": "BUILD",
+      "evidence": "keyHardwareNotAdmitted exists only in Flutter (apps/flutter/lib/core/auth/native_session_sdk_bridge.dart:79,165; auth_actions.dart:57); grep in apps/portal/src empty.",
+      "next": "Files: apps/portal/src/pages/ (new refusal screen) and its route in apps/portal/src/routes. Behaviour: a user routed away from native by the O4 rule lands on a screen that explains the portal/PWA path. Requirement: ADR-012-NATIVE-SESSION-CUSTODY.md:582 O4 'Block the native profile on that device and route the user to the portal/PWA'. Test first: a vitest render test of the screen and its route. Must not change: portal auth flow, MUI-only styling rule (AGENTS.md rule 1)."
+    },
+    {
+      "line": 19,
+      "part": "c",
+      "title": "O10 re-bind of never-sent intents not built",
+      "state": "BUILD",
+      "evidence": "ADR-012-NATIVE-SESSION-CUSTODY.md:583-584 table row O10 'Yes for same principal and scope, never across principals. Needs a new clause first, because NATIVE-SESSION-AC-003 forbids stale-generation authority.' docs/architecture/ADR/ADR-012-AMENDMENT-A1-DRAFT.md:391-392 records o10_delivered=false.",
+      "next": "Step 1 (docs-only job): write the new clause in the ADR/feature 26 text that permits same-principal, same-scope re-bind after a NestJS re-check, citing the owner decision O10 (decided 2026-11-20). Step 2 (BUILD, after step 1 merges): re-bind in the Drift queue. Test first: device-tier D2/D6 legs (ADR-012 line 541, 545) as unit tests with a fake clock. Must not change: NATIVE-SESSION-AC-003 for cross-principal; no arbitrary HTTP mutation queue (AGENTS.md rule 6)."
+    },
+    {
+      "line": 20,
+      "title": "Invited teacher cannot reach the teacher view",
+      "state": "STALE",
+      "evidence": "Commit 977a2c2d3f (on this tree) 'grant-only staff get a current school': GET /auth/roles now answers grant_schools (backend/src/auth/dto/current-user-roles-response.dto.ts:22, backend/src/auth/auth.controller.ts:95-110) and the portal routes grant-only principals to a grant home by granted operation, not by role label: apps/portal/src/tests/pages/grantOnlyLanding.test.tsx:96 'a grant-only principal lands on the grant home route, not /setup-required' and :123 'admits the bound route of a granted operation and makes it the home route'. AGENTS.md rule 9 says role labels never create authority. Whether the grant home equals a full teacher view was not checked in a browser here."
+    },
+    {
+      "line": 21,
+      "title": "webSessionMfa sends prefixed intent id to unrouted path",
+      "state": "STALE",
+      "evidence": "apps/portal/src/lib/web-session/bff-session-http.ts:86-88 newIntentId() returns crypto.randomUUID() (no 'intent:' prefix); backend routes exist: backend/src/auth-ceremonies/mfa-ceremony.controller.ts:68 @Controller('auth/mfa') with Post enroll :77, replace :113, remove :130; DTOs match intent_id (backend/src/auth-ceremonies/dto/auth-ceremonies-mfa.dto.ts:26)."
+    },
+    {
+      "line": 22,
+      "title": "Refreshed replay not checked against sending principal",
+      "state": "FIXED",
+      "evidence": "apps/portal/src/lib/auth/sent-as-principal.ts:7,18-19 stamps config._sentAsUserId = currentSessionHolderId() on first send; the transport refuses a _retry whose stamp differs. Proofs: apps/portal/src/tests/lib/api/terminal-unauthorized-live-client.verify.test.ts:222,258,272 (stamp present, null stamp allowed on cold start) and apps/portal/src/tests/auth/bff-session-revocation-during-sign-in.verify.test.ts:126 title 'kept (decided at the transport): ... the transport refuses the replay'. Not run here."
+    },
+    {
+      "line": 23,
+      "title": "useAcceptInvitationSubmit.ts has no importer",
+      "state": "FIXED",
+      "evidence": "Commit 40fdb6917b 'chore(portal): delete the unimported useAcceptInvitationSubmit hook' is on this tree; apps/portal/src/pages/accept-invitation/ now holds only AcceptInvitation.US-96.3.test.tsx and invitationToken.ts; grep for useAcceptInvitationSubmit in apps/portal/src returns nothing."
+    },
+    {
+      "line": 24,
+      "part": "a",
+      "title": "ADR-012 O4: software-only phone with existing session entry",
+      "state": "BUILD",
+      "evidence": "apps/flutter/lib/core/auth/native_session_bootstrap.dart has no purge path (grep 'purge' returns nothing there); apps/flutter/lib/core/auth/legacy_session_migrations.dart:89 'final adopt = await admitsAdoption?.call() ?? true;' still adopts a legacy plaintext session when no gate or an unknown level arrives; the table-level admission test is apps/flutter/test/core/auth/adr_012_d4_key_hardware_test.dart:125.",
+      "next": "Files: native_session_bootstrap.dart, native_key_hardware.dart, secure_supabase_local_storage.dart, legacy_session_migrations.dart. Behaviour (CTO decision in the entry, 2026-11-27): in the foreground a definitive software level purges the stored entry and refuses; unknown neither restores nor purges; headless WorkManager engine unchanged; legacy plaintext session deleted, not adopted, when level is unknown. Requirement: ADR-012-NATIVE-SESSION-CUSTODY.md:582 (O4 row). Test first: extend adr_012_d4_key_hardware_test.dart with a failing 'existing entry on software level is purged' and 'unknown does not purge'. Must not change: hardware-level admission, iOS behaviour. Merge with row 35 (same migrate function)."
+    },
+    {
+      "line": 24,
+      "part": "b",
+      "title": "O4 purge proof on software-only emulator",
+      "state": "MACHINE",
+      "next": "After 24a merges, run the D4 device case on the software-only emulator per docs/evidence/native/adr-012-real-device-runbook.md (integration_test apps/flutter/integration_test/adr012_device_custody_test.dart); record result under docs/evidence/native/. Needs the emulator (physical/virtual device run, no code)."
+    },
+    {
+      "line": 25,
+      "title": "Staging release gate is report-only",
+      "state": "DECIDE",
+      "next": "Question: does staging run the release gate enforcing? Searched: docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md:417-437 (section 2a staging boot policy: a development/test runtime admits requirements of a manifest verified against the staging policy; a release-restricted runtime offered it refuses readiness) and :1096-1100 RELEASE-AUTH-AC-013; features/feature-60* and docs/release/*.md and docs/product/release-profiles/*.md (grep 'report-only' found nothing); BLUEPRINT.md not relevant. The documents give the mechanism, not the choice. Candidates: (1) keep report-only on staging, prove server halves only in a separate release-restricted runtime (cost: 13 journeys stay NOT_PROVEN longer, no new risk); (2) boot staging under the section 2a staging boot policy so the gate enforces (cost: signing key and manifest custody on staging, release-authority code the CTO owns); (3) a second staging stack built release-restricted (cost: another stack and its data, most faithful). Restrictive: (1) is the least change; (2)/(3) are stricter proof. Not answered here."
+    },
+    {
+      "line": 26,
+      "title": "Attendance-policy draft writes no audit fact",
+      "state": "DECIDE",
+      "next": "Question: is creating a draft attendance-policy version a mutation that needs a required audit fact? Evidence: backend/src/attendance/attendance-policy.service.ts:46-100 createDraft writes attendance_policy_versions with no audit call, while publish records through recordWorkflowTransition (attendance-policy-transition.helper.ts:65). Searched: features/feature-31-record-boundaries.md:105 (FR-011 'publish or supersede ... as one version') and :282 ('Audit events (atomic). Version publish/supersede, commit, correction, ...' no draft); features/feature-01-academic-publication.md:627 and feature-02:438 ('Every protected mutation writes a required, redacted audit fact atomically with the effect (BP-AUDIT-WRITE-001)') which are other features; BLUEPRINT.md (attendance policy at :1595, :3843, no audit sentence); docs/product (no match). Candidates: (a) audit draft create too (cost: one audit row per draft, extra write in the same transaction; restrictive/safest); (b) audit only publish/supersede as feature 31 :282 lists (cost: BP-AUDIT-SEARCH-001 journey for a draft is dropped or re-scoped); (c) audit draft only when it carries a changed configuration (cost: more logic). Restrictive: (a). Not answered here."
+    },
+    {
+      "line": 27,
+      "title": "exam_officer role label may open tertiary graduation screens",
+      "state": "BUILD",
+      "evidence": "features/feature-41-ux-journeys.md:95 FR-010: tertiary/TVET prototype screens 'MUST stay unavailable at every authoritative boundary (UI, API, jobs) and MUST NOT be enabled by navigation or by a generic role label'. The sentence has no exception for a named label, so the question is answered: unavailable under V1 whatever the label. apps/portal/src/hooks/useCapabilities/roles-academic.ts:29 still lists exam_officer; roles-extended.ts:146 university_bursar.",
+      "next": "Same job as row 38 (do not run twice): remove the exam_officer and university_bursar ownership of /tertiary/graduation from the route-capability tables and mark the tertiary routes ABSENT."
+    },
+    {
+      "line": 28,
+      "title": "Grade correction and withdrawal journeys timed out under load",
+      "state": "MACHINE",
+      "next": "Re-run journeys BP-GRADE-CORRECT-001 and BP-GRADE-WITHDRAW-001 on a quiet host against the staging stack (portal Playwright, --workers=2); the journey definitions are referenced in docs/evidence/staging-journeys-20261127-run5b.md and docs/evidence/rows-rows-c-mixed-20261127.md. No code change expected."
+    },
+    {
+      "line": 29,
+      "part": "a",
+      "title": "verify-hod and reject admitted by role labels",
+      "state": "FIXED",
+      "evidence": "backend/src/hod/hod-grade-verify-capability.helper.ts:11-17,22 makes BP-GRADE-APPROVE-001 the one authority and says headship or delegation only narrows the department; routes grades-verification.controller.ts:49 (verify-hod) and :92 (reject) use it. Proofs: backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts:215 'headship without the capability is refused and nothing is written', :231 delegation without capability refused, :316 'LB-07-ACADEMIC FR-014: the person who entered a grade may not verify it, whatever they hold'. Not run here."
+    },
+    {
+      "line": 29,
+      "part": "b",
+      "title": "Who verifies grades under V1 when HOD lacks capability",
+      "state": "DECIDE",
+      "next": "Question: which role approves grades under FIRST_SCHOOL_PORTAL_V1 given only school_administrator holds BP-GRADE-APPROVE-001 (backend/src/auth/role-grants/first-school-role.catalogue.ts:201)? Searched: docs/product/owner-decisions/LB-07-SCHOOL-POLICY.md:18-23 ('The review stages a grade passes through before it is official, who approves, and whether a teacher may approve their own grades') and :7 'Status | OPEN; needs LB-04 first'; docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md:46 ('Exam officer / head of department | If the school's policy names one | Grade moderation or approval per LB-07'); features/feature-01-academic-publication.md:173,209 (FR-008, FR-014: separation of duties, submitter may not approve own). No document names the approver. Candidates: (1) school_administrator only (cost: HOD screen cannot verify, an administrator does all approvals; restrictive); (2) grant BP-GRADE-APPROVE-001 to a school-named HOD/exam-officer role when the school's policy names one (cost: catalogue change, per-school policy data, needs LB-07 answer); (3) a configured two-stage moderation then approval (cost: most design). Restrictive: (1), already the state. Not answered here."
+    },
+    {
+      "line": 30,
+      "title": "Dart generated-source digest coverage unclear",
+      "state": "BUILD",
+      "evidence": "Could not reproduce '802 of 4,404': packages/dart-sdk/tool/contract_surface.mjs:166 and :273 hash every path from walkDartSources; this tree holds 5390 .dart files under packages/dart-sdk/lib and packages/dart-sdk/mobile/lib (find count). The gate number [84] is now 'Backend jest suites that read repository files run on the host' (scripts/ci-local-gates.sh:2428), so the digest gate was renumbered.",
+      "next": "Files: packages/dart-sdk/tool/contract_surface.mjs and contract_surface.test.mjs. Behaviour: the tool states how many generated sources the digest covers and fails when a generated .dart file under lib/ or mobile/lib is outside it (or lists the exclusions with a reason). Requirement: AGENTS.md rule 4 'Replace it only through the canonical, pinned generation scripts, then review the whole diff and run freshness/conformance checks'. Test first: in contract_surface.test.mjs add a temp-dir case with one extra uncovered generated file that must fail. Must not change: generator inputs, hashes of covered files, any floor."
+    },
+    {
+      "line": 31,
+      "title": "CI runner image runs as root",
+      "state": "MACHINE",
+      "evidence": "docs/evidence/gate-81-runner-exception-20261127.md:1,12,20,47 (time-boxed exception, non-root runner ships as a separate change; expiry 2026-12-18 per the entry).",
+      "next": "Run on the CI VM (not a worker): read the base image runner uid on the bp-ci context, build the non-root runner (Dockerfile ends with USER runner, gate-81 evidence file step 1) and re-pin the GE verification images. Exact commands are in docs/evidence/gate-81-runner-exception-20261127.md steps; workers may not run docker. Deadline 2026-12-18."
+    },
+    {
+      "line": 32,
+      "title": "Dart contract routing suite first test timeout",
+      "state": "BUILD",
+      "evidence": "packages/dart-sdk/test/generated_contract_routing_test.dart exists; grep for Timeout in packages/dart-sdk/test and packages/dart-sdk/mobile/test returns nothing; it runs in scripts/ci-local-gates.sh:1355 via dart test \"$SDK_CONTRACT_SUITE\".",
+      "next": "File: packages/dart-sdk/test/generated_contract_routing_test.dart. Behaviour: give the first (slow) test an explicit timeout: const Timeout(Duration(seconds: 90)) on that test or the file via @Timeout. Requirement: gate at scripts/ci-local-gates.sh:1361 'generated Dart SDK contract routing suite ... floor 5' must not flake. Test first: none new (config change); verify the suite still passes with the same count (floor 5 unchanged). Must not change: assertions, the floor."
+    },
+    {
+      "line": 33,
+      "part": "a",
+      "title": "Communications FR-016 undecided",
+      "state": "STALE",
+      "evidence": "features/feature-09-communication-moderation.md:667 (and :697): 'the appropriate version is tested as: the most recent message version that the upheld appeal outcome names, projected through the current audience and purpose rules (FR-009); a version the outcome does not name ... is not restored'. Specs: backend/src/communication/fr-016-report-rows.spec.ts and message-report.row-proof-w15-feature-09.spec.ts exist. The question is answered in the spec."
+    },
+    {
+      "line": 33,
+      "part": "b",
+      "title": "POST /communication/dispatches not built (FR-023)",
+      "state": "BUILD",
+      "evidence": "backend/src/communication/outbox/comm-dispatch-state.controller.ts:33 is @Controller('communication/dispatches') with a read; features/feature-09-communication-moderation.md:399 says 'a conversation dispatch, POST /communication/dispatches {message_ref}, is not built'. Messaging is absent from release 1 (feature-09 O-09-1 line 391), so admission is not needed for V1.",
+      "next": "Files: backend/src/communication/outbox/ (new controller method + service helper, controller under 150 lines, service under 200), DTO, outbox row carrying message_id. Behaviour: accept {message_ref}, write the outbox row with its message id in the same transaction as audit, so the restriction gate in backend/src/communication/outbox/fr-023-gate-recheck.spec.ts is reached without a hand-set message_id. Requirement: features/feature-09-communication-moderation.md:98 (FR-023 'Message and audience acceptance, with its audit and outbox rows, MUST commit d...'). Test first: remove the hand-set outbox message_id from fr-023-gate-recheck.spec.ts so it fails, then build; then retitle it from NOT_PROVEN. Must not change: Idempotency rules (backend/AGENTS.md), release admission (stays absent)."
+    },
+    {
+      "line": 33,
+      "part": "c",
+      "title": "Flutter and projections move attachmentUrl to attachmentFileId",
+      "state": "BUILD",
+      "evidence": "Still present in apps/flutter/lib/features/messaging/providers/conversation_messages_send.dart:7,14,30 and message_models.dart, message_mappers.dart, message_replay_dispatch.dart (attachmentUrl); backend/openapi.json:244537 already carries attachment_file_ids.",
+      "next": "Files: apps/flutter/lib/features/messaging/** (send path, models, mappers, offline queue, replay dispatch), then regenerate packages/shared and packages/dart-sdk only through the pinned scripts. Behaviour: send takes attachment file ids from the reserve/transfer/confirm flow. Requirement: AGENTS.md rule 3 (bytes only to the exact short-lived Storage capability issued by NestJS, then confirm). Test first: Flutter widget/provider test that fails while a URL is sent. Must not change: generated files by hand (AGENTS.md rule 4). Messaging stays disabled on native until done."
+    },
+    {
+      "line": 33,
+      "part": "d",
+      "title": "FR-022 and FR-024 have sentences with no requirement id",
+      "state": "STALE",
+      "evidence": "features/feature-09-communication-moderation.md:398 'FR-022..FR-025 REQUIREMENT IDS (DECIDED, delegated CTO decision ... Decided value: cite an existing registered id only where its acceptance text covers the whole row; no new id is created'; Applied: none; FR-022 and FR-024 'stay NOT_PROVEN'. Decided; nothing left to build."
+    },
+    {
+      "line": 34,
+      "title": "Root prettier cannot load prettier-plugin-tailwindcss",
+      "state": "BUILD",
+      "evidence": ".prettierrc.json:13 lists plugins ['prettier-plugin-tailwindcss']; pnpm-lock.yaml has 0 mentions; node -e require.resolve('prettier-plugin-tailwindcss') fails (Node v26.12.0 error); node_modules holds prettier, eslint-config-prettier, eslint-plugin-prettier only.",
+      "next": "Files: .prettierrc.json and package.json devDependencies (or remove the plugin line). AGENTS.md rule 1 says no new Tailwind code, so the plugin has no purpose: remove it from .prettierrc.json:13 rather than adding a dependency, unless a portal file still needs class sorting. Test first: run npx prettier --check on one portal .tsx and one .md; fails now. Must not change: formatting of existing files beyond what the check reports (no repo-wide reformat)."
+    },
+    {
+      "line": 35,
+      "title": "migrateLegacyPlaintextSession adopts when no gate passed",
+      "state": "BUILD",
+      "evidence": "apps/flutter/lib/core/auth/legacy_session_migrations.dart:85 'Future<bool> Function()? admitsAdoption,' and :89 'final adopt = await admitsAdoption?.call() ?? true;'; only caller apps/flutter/lib/core/auth/secure_supabase_local_storage.dart:198 passes it.",
+      "next": "Files: legacy_session_migrations.dart (make admitsAdoption required, or default to false: '?? false'), secure_supabase_local_storage.dart:198. Behaviour: no gate means no adoption. Add a source proof that the adapter is never constructed without a gate. Test first: apps/flutter/test/core/auth/ case calling migrateLegacyPlaintextSession without a gate expecting no adoption; fails now. Requirement: ADR-012-NATIVE-SESSION-CUSTODY.md:582 O4 and the entry's O4 CTO decision (plaintext deleted not adopted when unknown). Must not change: gated paths. Same edit region as 24a."
+    },
+    {
+      "line": 36,
+      "title": "check-ratchet-maintenance-policy fails on clean dev",
+      "state": "MACHINE",
+      "evidence": "Run here: node scripts/check-ratchet-maintenance-policy.mjs did not finish within 170 s (exit 124) on this loaded host, so no pass or fail line exists. The script is invoked from scripts/ci-local-gates.sh, .github/workflows/gate-integrity.yml and scripts/check-tenancy-invariants.mjs; analyzer timeout work is in commits 0061377402 and 26ee5e6b73 (2026-11-21).",
+      "next": "Run on a quiet machine: node scripts/check-ratchet-maintenance-policy.mjs and read the unregistered scripts/*.py paths it prints; if 7 remain, register them in the policy (a job under INV-VERIFY-038) with hostile-CLI proofs. Rows 44 and 47 share the cause (python analyzer time on scripts/masterpiece/control_plane.py)."
+    },
+    {
+      "line": 37,
+      "title": "Write O8 store-consoles evidence and record confirmation",
+      "state": "BUILD",
+      "evidence": "docs/evidence/native/adr-012-o8-store-consoles-20261127.md does not exist (ls); source ~/Projects/BrightPath-runtime/evidence/native/o8-store-consoles-20261127/ holds NOTES.txt plus two screenshots. docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:586 O8 row and :597 'the confirmation itself is still to be recorded as an activation step'.",
+      "next": "Docs-only job (docs/**). Create docs/evidence/native/adr-012-o8-store-consoles-20261127.md from NOTES.txt: no screenshots, no account ids; record owner confirmation 2026-11-27 21:35 CST. In ADR-012-NATIVE-SESSION-CUSTODY.md edit only the O8 recorded-decisions text at :597; do NOT change the status line. Test first: the repo doc checks for docs (grep that the file exists and ADR status line is byte-identical before and after). Must not change: ADR status, any screenshot copied."
+    },
+    {
+      "line": 38,
+      "title": "Tertiary screens must stay unavailable under V1",
+      "state": "BUILD",
+      "evidence": "apps/portal/src/routes/release-profile-routes.ts has no 'tertiary' entry (grep empty; only :66 '/student/counseling': 'ABSENT'); apps/portal/src/hooks/useCapabilities/tertiary-route-access.test.ts:24 asserts 'the tertiary registrar label keeps the tertiary screens it already had', which contradicts FR-010 under V1; roles-academic.ts:29 (exam_officer), roles-extended.ts:146 (university_bursar), roles-tertiary.ts own /tertiary/graduation.",
+      "next": "Files: apps/portal/src/routes/release-profile-routes.ts (mark /tertiary/graduation, /tertiary/catalogue, /tertiary/offerings/publish and every other tertiary/TVET route ABSENT in release builds), apps/portal/src/hooks/useCapabilities/roles-tertiary.ts, roles-academic.ts, roles-extended.ts, navigation entries. Requirement: features/feature-41-ux-journeys.md:95 FR-010 'tertiary/TVET prototype screens MUST stay unavailable at every authoritative boundary (UI, API, jobs) and MUST NOT be enabled by navigation or by a generic role label'. Test first: change tertiary-route-access.test.ts :24 to assert the registrar no longer owns them under the release profile (fails now), plus a route-table test that every /tertiary path is ABSENT. Must not change: dev/test builds keep the screens; backend authorization; the first test's school-admin assertion. Also check the API and jobs boundaries named in FR-010 (backend operations for tertiary routes absent from the release artifact)."
+    },
+    {
+      "line": 39,
+      "title": "Staging cannot prove server half of profile refusals",
+      "state": "DECIDE",
+      "next": "Same question as row 25: which stack records the 13 journeys that need a release-restricted runtime. Searched: ADR-007-SIGNED-RELEASE-AUTHORITY.md:417-437 and :1096-1100; docs/release/*.md; features/feature-60*. The release gate only logs outside the release artifact (NODE_ENV=development), per the entry. Candidates: (1) a release-restricted second stack (cost: stack, data and keys; most faithful); (2) staging booted under the section 2a staging boot policy (cost: key custody, CTO-owned release-authority code); (3) record the 13 journeys NOT_PROVEN for V1 and prove them on the first production-like environment (cost: weaker pre-release evidence). Restrictive: (3) is least change; (1) is strictest proof. Decide together with row 25. Not answered here."
+    },
+    {
+      "line": 40,
+      "title": "Cleanup redirects to /auth when sign-in starts during sign-out",
+      "state": "DECIDE",
+      "next": "Question: when a sign-in starts while a sign-out is cleaning up on a non-ceremony page, should the cleanup still redirect to /auth? Searched: features/feature-42-*.md (FR-013 :107 is about refresh, not sign-out), docs/architecture/ADR/ADR-005-WEB-SESSION-BFF.md (AC-003 :83-86), docs/architecture/specs (grep 'sign-in during sign-out', 'sign-out' + 'sign-in' empty), BLUEPRINT.md and docs/product (same grep empty). Candidates: (1) always redirect to /auth after sign-out cleanup (current; cost: a fast sign-in is interrupted once; restrictive, no stale session); (2) suppress the redirect when a sign-in is in flight (cost: race with purge, needs generation counter); (3) cancel the sign-in and finish sign-out first (cost: user retypes). Restrictive: (1). Not answered here."
+    },
+    {
+      "line": 41,
+      "part": "a",
+      "title": "Local gates CI job fails at flutter-action step",
+      "state": "BUILD",
+      "evidence": ".github/workflows/code-quality-gates.yml:55-59 uses subosito/flutter-action with channel: 'stable' and flutter-version-file apps/flutter/.fvmrc (3.44.2); added by commit d4ce98585b on 2026-07-31 (job named at :18 'Local gates (mirror of scripts/ci-local-gates.sh)', which carries the name since 2026-07-26). I cannot see the CI run log from here, so 'red since' is the first commit that introduced the step, not a measured date.",
+      "next": "File: .github/workflows/code-quality-gates.yml lines 55-59. Behaviour: on an ARM64 Linux runner use the runner image's Flutter (when `flutter --version` already reports 3.44.2) or a git-ref install of tag 3.44.2, only falling back to flutter-action on x64. Requirement: AGENTS.md Development Commands 'bash scripts/ci-local-gates.sh # Local CI mirror'. Test first: scripts/workflow-guard tests (.github/workflows/workflow-guard-tests.yml) must still pass; add a case if the guard pins action usage. Must not change: pinned action SHAs (INV-SEC-084), required-check names (branch-protection-check.yml:104)."
+    },
+    {
+      "line": 41,
+      "part": "b",
+      "title": "Prove Local gates mirror job runs on ARM runner",
+      "state": "MACHINE",
+      "next": "After 41a merges, open a PR to dev and read the 'Local gates (mirror of scripts/ci-local-gates.sh)' job on the local ARM64 runners; the first step to pass is the Flutter install. Needs the CI VM runners; no code."
+    },
+    {
+      "line": 42,
+      "title": "ESLint ran out of memory in quick-checks on CI VM",
+      "state": "MACHINE",
+      "evidence": ".github/workflows/ci-simple.yml:46-47 'ESLint Check (zero warnings, fail closed)' runs pnpm --filter @brightpath/portal --fail-if-no-match exec eslint . --max-warnings=0 with no NODE_OPTIONS; ci-comprehensive.yml sets heap flags only on other steps (:96, :191). Entry is conditional ('If it repeats').",
+      "next": "Re-run PR #815's quick-checks on a quiet CI VM; if it fails again with heap limit, add NODE_OPTIONS: --max-old-space-size=4096 to that step in .github/workflows/ci-simple.yml:46 (precedent ci-comprehensive.yml:96, 8192). No code until it repeats."
+    },
+    {
+      "line": 43,
+      "title": "Page navigation during session refresh signs the user out",
+      "state": "DECIDE",
+      "next": "Question: may the server accept the immediately previous rotated handle once, for a few seconds, when the rotation answer was not delivered? Searched: features/feature-42-*.md:107 FR-013 ('Concurrent refresh, replay, theft, provider outage and lost response MUST produce one current chain or an explicit revocation or reconciliation with no two live successors') which allows reconciliation or revocation; ADR-005-WEB-SESSION-BFF.md:83-86 AUTH-WEB-AC-003 ('old rotated handles ... and interrupted rotation cannot authenticate or resurrect a session') which forbids an old handle from authenticating; BLUEPRINT.md and docs/product (no leeway text); backend/src/auth/bff-session*.ts (no leeway/grace code, grep empty). Candidates: (1) keep strict revoke-on-replay and reduce client exposure only (complete refresh before navigation: keep the request alive, block unload during refresh) (cost: some slow-network users still sign out; restrictive, no spec change); (2) one-shot server leeway for the previous handle bound to the same client fingerprint and seconds (cost: amend AC-003 and FR-013 first, a bounded replay window); (3) make the new cookie acknowledgement explicit: server keeps the old handle valid until the new one is first presented (cost: two live handles for one chain briefly, conflicts with 'no two live successors'). Restrictive: (1). Not answered here."
+    },
+    {
+      "line": 44,
+      "title": "Run gate sections 41, 48, 21, 32 alone on quiet machine",
+      "state": "MACHINE",
+      "next": "On a quiet machine (load below 20) run bash scripts/ci-local-gates.sh once to completion (the script accepts only --graph-proof-only, scripts/ci-local-gates.sh:32, so sections cannot be selected by argument); read sections [41], [48], [21], [32]. Heavy section 41/48 time is in scripts/masterpiece/test_control_plane.py. Needs the Supabase lock for any section that starts the stack."
+    },
+    {
+      "line": 45,
+      "title": "Gate 89 FR-020 evidence asserts on a mocked guard",
+      "state": "BUILD",
+      "evidence": "backend/src/staff/employment-appeal-reviewer-scope.FR-020.spec.ts:10-12 jest.mock('./employment-case-role.guard', ...) replaces requireCurrentCaseRole; it is the only FR-020 spec with a mocked guard (grep). The genuine one named in the entry is employment-case-role.service.spec.ts:346.",
+      "next": "File: backend/src/staff/employment-appeal-reviewer-scope.FR-020.spec.ts. Behaviour: either drive the real requireCurrentCaseRole against a fake tx (as employment-case-role.service.spec.ts:346 does) or retitle the spec so it does not claim admission evidence. Requirement: features/feature-16 FR-020 (reviewer must hold appeal_reviewer on every linked complaint) cited in the spec header :2-5. Test first: a mutation: remove the appeal_reviewer check in employment-case-effect.helper.ts and show the new spec fails. Must not change: assertions about which complaints are checked (do not delete any). Optional follow-up: a gate refusing allow-assertions on a mocked guard module (needs a PLATFORM_INVARIANTS_SPEC clause)."
+    },
+    {
+      "line": 46,
+      "part": "a",
+      "title": "Gate 53 needs separate @ApiQuery production floor",
+      "state": "BUILD",
+      "evidence": "scripts/scan-query-contract-drift.mjs:100-117 FLOORS holds controllerFiles 400, routes 1500, queryHandlers 250 and openApiQueryParams 700; the comment at :120 says the former decorator-only count apiQueryNames: 90 was replaced by a combined key count. No separate production floor for the @ApiQuery reader (grep apiQueryNames in FLOORS).",
+      "next": "File: scripts/scan-query-contract-drift.mjs (FLOORS) and its --selftest. Behaviour: add apiQueryDecoratorKeys floor set at the measured production value (86 per the entry; re-measure first and never set below measured). Requirement: INV-VERIFY-011 non-vacuity floors (comment :100). Test first: selftest case where the reader drops to zero decorator keys while the shared total stays above its floor must fail. Must not change: existing floors (ratchet only tightens)."
+    },
+    {
+      "line": 46,
+      "part": "b",
+      "title": "Export purpose and recipient_id query keys unbound",
+      "state": "BUILD",
+      "evidence": "scripts/scan-query-contract-drift.mjs:41 and :1066 print UNBOUND findings 'documented but no @Query binding; not ratcheted'. Export controllers: backend/src/export/api-cohort-export.controller.ts.",
+      "next": "Files: backend/src/export/api-cohort-export.controller.ts and a new query DTO under backend/src/export/dto/ with class-validator whitelist for purpose and recipient_id; then ratchet the UNBOUND tier in the scanner (make it fail on new UNBOUND). Requirement: backend/AGENTS.md DTO validation rules. Test first: DTO spec that rejects unknown and malformed purpose/recipient_id (fails now). Must not change: export authorization, the export response shapes, refusal behaviour at api-cohort-export.controller.ts:47."
+    },
+    {
+      "line": 47,
+      "title": "Gate 57 python analyzer times out on control_plane.py",
+      "state": "BUILD",
+      "evidence": "scripts/masterpiece/control_plane.py has 27120 lines (wc -l). scripts/check-ratchet-maintenance-policy.mjs:401 PYTHON_ANALYZER_TIMEOUT_MS = 120000 with one retry (:431-433) and 'pythonAnalyzerDown' flagging every later file '<python-analyzer-failed>' (:428,:430). Not run to completion here (timed out at 170 s).",
+      "next": "File: scripts/check-ratchet-maintenance-policy.mjs (and its Python analyzer). Behaviour: the analyzer finishes control_plane.py in bounded time (parse once with ast, no per-line work, or size-scaled timeout) and a timeout on one file is reported as that file's failure, not a flag on every later file. Requirement: AGENTS.md 'Never lower a floor, threshold, baseline or ratchet' and INV-VERIFY-038 (the script header). Test first: a script test with a large generated .py that must finish inside the bound and a case where the first file times out but the second is still analysed. Must not change: registry entries, the fail-closed result for a genuine timeout."
+    },
+    {
+      "line": 48,
+      "title": "Production service imports a build-excluded fixture file",
+      "state": "BUILD",
+      "evidence": "backend/src/platform/full-platform-coverage.service.ts:17 and backend/src/common/family-route-admission.helper.ts:33 import FULL_PLATFORM_REGISTER_FAMILIES from backend/src/common/full-platform-coverage-register.fixture.ts; backend/tsconfig.build.json excludes '**/*fixture.ts'.",
+      "next": "Files: move the register data out of full-platform-coverage-register.fixture.ts into a non-fixture source file (for example backend/src/common/full-platform-coverage-register.ts) and re-point both imports; keep the .fixture.ts as a re-export only if a spec needs it. Behaviour: no non-test source imports a file matched by backend/tsconfig.build.json excludes. Requirement: the entry's own finding ('excluded files can ship', gate [71] from batch 21 verifier) and backend/tsconfig.build.json. Test first: a repo-contract test that scans non-test imports against the tsconfig.build.json exclude patterns; fails now on these two imports. Must not change: the register contents (docs/product register rows), service 200-line cap, any floor."
+    }
+  ],
+  "counts": {
+    "FIXED": 8,
+    "BUILD": 25,
+    "MACHINE": 9,
+    "STALE": 5,
+    "OWNER_ACT": 1,
+    "DECIDE": 6
+  },
+  "entry_count": 43,
+  "object_count": 54
+}

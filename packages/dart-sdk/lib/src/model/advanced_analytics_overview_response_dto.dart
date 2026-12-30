@@ -21,10 +21,8 @@ part 'advanced_analytics_overview_response_dto.g.dart';
 @BuiltValue()
 abstract class AdvancedAnalyticsOverviewResponseDto
     implements
-        Built<
-          AdvancedAnalyticsOverviewResponseDto,
-          AdvancedAnalyticsOverviewResponseDtoBuilder
-        > {
+        Built<AdvancedAnalyticsOverviewResponseDto,
+            AdvancedAnalyticsOverviewResponseDtoBuilder> {
   @BuiltValueField(wireName: r'scope')
   AdvancedOverviewScopeDto get scope;
 
@@ -36,9 +34,9 @@ abstract class AdvancedAnalyticsOverviewResponseDto
 
   AdvancedAnalyticsOverviewResponseDto._();
 
-  factory AdvancedAnalyticsOverviewResponseDto([
-    void updates(AdvancedAnalyticsOverviewResponseDtoBuilder b),
-  ]) = _$AdvancedAnalyticsOverviewResponseDto;
+  factory AdvancedAnalyticsOverviewResponseDto(
+          [void updates(AdvancedAnalyticsOverviewResponseDtoBuilder b)]) =
+      _$AdvancedAnalyticsOverviewResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdvancedAnalyticsOverviewResponseDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AdvancedAnalyticsOverviewResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdvancedAnalyticsOverviewResponseDto,
-    _$AdvancedAnalyticsOverviewResponseDto,
+    _$AdvancedAnalyticsOverviewResponseDto
   ];
 
   @override
@@ -77,9 +75,8 @@ class _$AdvancedAnalyticsOverviewResponseDtoSerializer
     yield r'studentRankings';
     yield serializers.serialize(
       object.studentRankings,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AdvancedStudentRankingDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AdvancedStudentRankingDto)]),
     );
   }
 
@@ -89,11 +86,9 @@ class _$AdvancedAnalyticsOverviewResponseDtoSerializer
     AdvancedAnalyticsOverviewResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,9 +120,8 @@ class _$AdvancedAnalyticsOverviewResponseDtoSerializer
         case r'studentRankings':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AdvancedStudentRankingDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AdvancedStudentRankingDto)]),
           ) as BuiltList<AdvancedStudentRankingDto>;
           result.studentRankings.replace(valueDes);
           break;

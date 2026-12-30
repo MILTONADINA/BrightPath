@@ -165,7 +165,7 @@ export async function getClassAttendance(classId: string, startDate: string, end
 export interface AttendanceTrendPoint {
   date: string;
   displayDate: string;
-  attendanceRate: number;
+  attendanceRate: number | null;
   present: number;
   absent: number;
 }

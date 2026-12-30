@@ -77,9 +77,12 @@ describe('NotificationPreferencesPage', () => {
     hook.refetch.mockClear();
   });
 
-  it('renders the loading state without crashing', () => {
-    const { container } = wrap(<NotificationPreferencesPage />);
-    expect(container).toBeTruthy();
+  it('shows only a progress indicator, no header or switches, while preferences load', () => {
+    const { getByRole, queryByTestId, queryAllByTestId } = wrap(<NotificationPreferencesPage />);
+    expect(getByRole('progressbar')).toBeInTheDocument();
+    expect(queryByTestId('pageheader')).toBeNull();
+    expect(queryAllByTestId('switch')).toHaveLength(0);
+    expect(queryByTestId('preferences-load-error')).toBeNull();
   });
 
   it('renders all categories when full preferences are returned', () => {

@@ -8,7 +8,7 @@ import 'package:brightpath/features/grades/screens/grade_entry_screen.dart';
 import 'package:brightpath/features/grades/widgets/student_grade_row.dart';
 import 'package:brightpath/features/grades/widgets/student_grade_row_parts.dart';
 import 'package:brightpath/shared/utils/localized_decimal.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,4 +1,9 @@
-import { Agent, request as httpsRequest } from 'node:https';
+import type { EventEmitter } from 'node:events';
+import {
+  Agent,
+  request as httpsRequest,
+  type RequestOptions,
+} from 'node:https';
 import { isRedirectStatus } from '../common/graph-provider-webhook-delivery-policy-helper';
 import {
   pinnedLookup,
@@ -25,6 +30,20 @@ export class ProviderEgressRefusedError extends Error {
 /** Bounded provider status body; a gateway status reply is a small JSON. */
 const MAX_PROVIDER_BODY_BYTES = 1024 * 1024;
 
+/** The slice of a response/request the guard uses; lets a test double implement it without a cast. */
+export interface EgressResponseLike extends EventEmitter {
+  statusCode?: number;
+  resume(): void;
+}
+export interface EgressRequestLike extends EventEmitter {
+  end(): void;
+  destroy(error?: Error): void;
+}
+export type EgressTransport = (
+  options: RequestOptions,
+  onResponse: (res: EgressResponseLike) => void,
+) => EgressRequestLike;
+
 export type VettedProviderEgress = { url: URL; agent: Agent };
 
 /** Resolve and vet a tenant egress URL; returns an agent pinned to it. */
@@ -42,15 +61,78 @@ export async function vetProviderEgress(
   };
 }
 
-/** One pinned HTTPS GET; a 3xx answer is refused, never followed. */
+export class ProviderEgressTimeoutError extends Error {
+  constructor() {
+    super('Provider request timed out');
+    this.name = 'ProviderEgressTimeoutError';
+  }
+}
+
+type ProviderEgressInit = {
+  headers: Record<string, string>;
+  timeoutMs?: number;
+  deadlineMs?: number;
+  /** Body ceiling; defaults to the small provider-status bound. */
+  maxBytes?: number;
+};
+
+/**
+ * INV-SEC-120: one absolute budget includes DNS and the entire buffered body.
+ * Enforce it at the shared entry so an idle timeout cannot bypass the budget.
+ */
 export async function providerEgressGet(
   rawUrl: string,
-  init: { headers: Record<string, string>; timeoutMs: number },
+  init: ProviderEgressInit,
   resolver: WebhookResolver = systemWebhookResolver,
+  transport: EgressTransport = httpsRequest,
+): Promise<Response> {
+  const timeoutMs = init.timeoutMs ?? 10000;
+  let request: EgressRequestLike | undefined;
+  let expired = false;
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(
+      () => {
+        expired = true;
+        const error = new ProviderEgressTimeoutError();
+        reject(error);
+        request?.destroy(error);
+      },
+      Math.min(init.deadlineMs ?? timeoutMs, timeoutMs),
+    );
+    timer.unref();
+  });
+  try {
+    return await Promise.race([
+      bufferedProviderEgressGet(
+        rawUrl,
+        { ...init, timeoutMs },
+        resolver,
+        (options, onResponse) => {
+          // A late DNS answer must never open a socket after expiry.
+          if (expired) throw new ProviderEgressTimeoutError();
+          request = transport(options, onResponse);
+          return request;
+        },
+      ),
+      deadline,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** One pinned HTTPS GET; a 3xx answer is refused, never followed. */
+async function bufferedProviderEgressGet(
+  rawUrl: string,
+  init: ProviderEgressInit & { timeoutMs: number },
+  resolver: WebhookResolver,
+  transport: EgressTransport,
 ): Promise<Response> {
   const { url, agent } = await vetProviderEgress(rawUrl, resolver);
+  const maxBytes = init.maxBytes ?? MAX_PROVIDER_BODY_BYTES;
   return new Promise<Response>((resolve, reject) => {
-    const req = httpsRequest(
+    const req = transport(
       {
         method: 'GET',
         protocol: 'https:',
@@ -63,21 +145,22 @@ export async function providerEgressGet(
         timeout: init.timeoutMs,
       },
       (res) => {
+        res.on('error', reject);
         const status = res.statusCode ?? 0;
         if (isRedirectStatus(status) || status < 200 || status > 599) {
-          res.resume();
-          reject(
-            new ProviderEgressRefusedError(
-              isRedirectStatus(status) ? 'redirect' : 'status',
-            ),
+          const error = new ProviderEgressRefusedError(
+            isRedirectStatus(status) ? 'redirect' : 'status',
           );
+          // Refusal settles the outer deadline; draining could otherwise live forever.
+          req.destroy(error);
+          reject(error);
           return;
         }
         const chunks: Buffer[] = [];
         let size = 0;
         res.on('data', (chunk: Buffer) => {
           size += chunk.length;
-          if (size > MAX_PROVIDER_BODY_BYTES) {
+          if (size > maxBytes) {
             req.destroy(new Error('Provider response exceeds the size limit'));
             return;
           }
@@ -88,7 +171,6 @@ export async function providerEgressGet(
           const nullBody = status === 204 || status === 205;
           resolve(new Response(nullBody ? null : text, { status }));
         });
-        res.on('error', reject);
       },
     );
     req.on('timeout', () =>

@@ -20,10 +20,8 @@ part 'record_boundaries_attendance_exports_controller_generate201_response.g.dar
 @BuiltValue()
 abstract class RecordBoundariesAttendanceExportsControllerGenerate201Response
     implements
-        Built<
-          RecordBoundariesAttendanceExportsControllerGenerate201Response,
-          RecordBoundariesAttendanceExportsControllerGenerate201ResponseBuilder
-        > {
+        Built<RecordBoundariesAttendanceExportsControllerGenerate201Response,
+            RecordBoundariesAttendanceExportsControllerGenerate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class RecordBoundariesAttendanceExportsControllerGenerate201Response
 
   RecordBoundariesAttendanceExportsControllerGenerate201Response._();
 
-  factory RecordBoundariesAttendanceExportsControllerGenerate201Response([
-    void updates(
-      RecordBoundariesAttendanceExportsControllerGenerate201ResponseBuilder b,
-    ),
-  ]) = _$RecordBoundariesAttendanceExportsControllerGenerate201Response;
+  factory RecordBoundariesAttendanceExportsControllerGenerate201Response(
+          [void updates(
+              RecordBoundariesAttendanceExportsControllerGenerate201ResponseBuilder
+                  b)]) =
+      _$RecordBoundariesAttendanceExportsControllerGenerate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecordBoundariesAttendanceExportsControllerGenerate201ResponseBuilder b,
-  ) => b;
+          RecordBoundariesAttendanceExportsControllerGenerate201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    RecordBoundariesAttendanceExportsControllerGenerate201Response
-  >
-  get serializer =>
-      _$RecordBoundariesAttendanceExportsControllerGenerate201ResponseSerializer();
+          RecordBoundariesAttendanceExportsControllerGenerate201Response>
+      get serializer =>
+          _$RecordBoundariesAttendanceExportsControllerGenerate201ResponseSerializer();
 }
 
 class _$RecordBoundariesAttendanceExportsControllerGenerate201ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecordBoundariesAttendanceExportsControllerGenerate201Response
-        > {
+            RecordBoundariesAttendanceExportsControllerGenerate201Response> {
   @override
   final Iterable<Type> types = const [
     RecordBoundariesAttendanceExportsControllerGenerate201Response,
-    _$RecordBoundariesAttendanceExportsControllerGenerate201Response,
+    _$RecordBoundariesAttendanceExportsControllerGenerate201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$RecordBoundariesAttendanceExportsControllerGenerate201ResponseSerializer
     RecordBoundariesAttendanceExportsControllerGenerate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$RecordBoundariesAttendanceExportsControllerGenerate201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RecordBoundariesAttendanceExportsControllerGenerate201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

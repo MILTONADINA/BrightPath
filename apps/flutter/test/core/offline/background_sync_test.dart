@@ -10,11 +10,11 @@ import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
 import 'package:brightpath/core/offline/background_sync.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
-import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 import 'package:brightpath/core/offline/sync_replay_actions.dart';
 import 'package:drift/native.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 /// A queued offline file-upload op, exactly as
 /// `FileUploadService._queueForLater` enqueues it.
@@ -251,7 +251,7 @@ void main() {
   test('runQueueFlush returns 0 and posts nothing for an empty queue',
       () async {
     final api = _RecordingApi();
-    final queue = SyncQueueManager(storage: FakeSecureStorage());
+    final queue = isolatedSyncQueue(storage: FakeSecureStorage());
 
     final processed = await runQueueFlush(api: api, queue: queue);
 
@@ -259,29 +259,36 @@ void main() {
     expect(api.posts, isEmpty);
   });
 
-  test('runQueueFlush drains a persisted clinic create canonically', () async {
+  test('runQueueFlush drains a persisted chat message canonically', () async {
     final storage = FakeSecureStorage();
-    // Seed a pending clinic-visit op, then persist it.
-    final seed = SyncQueueManager(storage: storage);
+    // Seed a pending chat-message op, then persist it.
+    final seed = isolatedSyncQueue(storage: storage);
     await seed.init();
     await seed.enqueue(
-      SyncFieldPayloads.clinicVisitOp(
-        visitId: 'v1',
-        studentId: 's1',
-        complaint: 'fever',
+      SyncOperation(
+        id: 'msg-1',
+        type: SyncOperationType.create,
+        table: 'messages',
+        entityId: 'conversation-1',
         tenantId: 'tenant-1',
+        userId: '',
+        data: const {
+          'conversationId': 'conversation-1',
+          'content': 'Ran out of chalk',
+          'clientMessageId': 'msg-1',
+        },
       ),
     );
 
     // A fresh manager reading the same storage — exactly what the background
     // isolate constructs.
     final api = _RecordingApi();
-    final queue = SyncQueueManager(storage: storage);
+    final queue = isolatedSyncQueue(storage: storage);
 
     final processed = await runQueueFlush(api: api, queue: queue);
 
+    expect(api.posts, ['/messages']);
     expect(processed, 1);
-    expect(api.posts, ['/clinic-visits']);
   });
 
   // R6-02 + R4-44: the background isolate replays a queued `file_uploads` op via
@@ -293,12 +300,12 @@ void main() {
       'runQueueFlush dead-letters a file_uploads op with an evicted source — '
       'no crash, no generic POST, no silent drop', () async {
     final storage = FakeSecureStorage();
-    final seed = SyncQueueManager(storage: storage);
+    final seed = isolatedSyncQueue(storage: storage);
     await seed.init();
     await seed.enqueue(_uploadOp());
 
     final api = _RecordingApi();
-    final queue = SyncQueueManager(storage: storage);
+    final queue = isolatedSyncQueue(storage: storage);
 
     final processed = await runQueueFlush(api: api, queue: queue);
 
@@ -328,12 +335,12 @@ void main() {
       'runQueueFlush replays a queued messages op via POST /messages — '
       'no null-crash, no generic /sync/record POST', () async {
     final storage = FakeSecureStorage();
-    final seed = SyncQueueManager(storage: storage);
+    final seed = isolatedSyncQueue(storage: storage);
     await seed.init();
     await seed.enqueue(_messageOp());
 
     final api = _RecordingApi();
-    final queue = SyncQueueManager(storage: storage);
+    final queue = isolatedSyncQueue(storage: storage);
 
     final processed = await runQueueFlush(api: api, queue: queue);
 
@@ -350,11 +357,11 @@ void main() {
 
   test('background flush replays an offline conversation create', () async {
     final storage = FakeSecureStorage();
-    final seed = SyncQueueManager(storage: storage);
+    final seed = isolatedSyncQueue(storage: storage);
     await seed.init();
     await seed.enqueue(_conversationOp());
     final api = _RecordingApi();
-    final queue = SyncQueueManager(storage: storage);
+    final queue = isolatedSyncQueue(storage: storage);
 
     final processed = await runQueueFlush(api: api, queue: queue);
 
@@ -365,11 +372,11 @@ void main() {
 
   test('background flush replays an offline security incident', () async {
     final storage = FakeSecureStorage();
-    final seed = SyncQueueManager(storage: storage);
+    final seed = isolatedSyncQueue(storage: storage);
     await seed.init();
     await seed.enqueue(_incidentOp());
     final api = _RecordingApi();
-    final queue = SyncQueueManager(storage: storage);
+    final queue = isolatedSyncQueue(storage: storage);
 
     final processed = await runQueueFlush(api: api, queue: queue);
 
@@ -380,12 +387,12 @@ void main() {
 
   test('runQueueFlush honours an explicitly supplied uploadReplay', () async {
     final storage = FakeSecureStorage();
-    final seed = SyncQueueManager(storage: storage);
+    final seed = isolatedSyncQueue(storage: storage);
     await seed.init();
     await seed.enqueue(_uploadOp());
 
     final api = _RecordingApi();
-    final queue = SyncQueueManager(storage: storage);
+    final queue = isolatedSyncQueue(storage: storage);
 
     final replayed = <SyncOperation>[];
     final processed = await runQueueFlush(

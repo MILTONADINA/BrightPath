@@ -9,6 +9,7 @@ import {
   STAGING_BUCKET,
 } from './file-object-store.port';
 import { verifyStagedObject } from './file-byte-verification.helper';
+import { assertUploadPurpose } from './upload-content-policy.helper';
 import { assertFileLifecycleAuthority } from './file-lifecycle-authority.helper';
 import type { FileLifecycleScope } from './file-lifecycle.types';
 import {
@@ -77,6 +78,7 @@ export class FileQuarantineConfirmService {
       reservationInvalid();
     }
 
+    assertUploadPurpose(intent.category, intent.mime_type, intent.size_bytes);
     const object = await this.store.readObject(STAGING_BUCKET, intent.path);
     const result = verifyStagedObject(object, {
       sizeBytes: intent.size_bytes,

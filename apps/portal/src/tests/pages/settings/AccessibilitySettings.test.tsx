@@ -53,11 +53,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AccessibilitySettings (settings page)', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AccessibilitySettings />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders accessibility settings cards', () => {
     const { container } = wrap(<AccessibilitySettings />);
     expect(container.querySelectorAll('[data-testid="card"]').length).toBeGreaterThan(0);

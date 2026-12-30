@@ -86,11 +86,6 @@ describe('K12BoardingTab', () => {
     boardingState.exeatsError = null;
   });
 
-  it('renders K12BoardingTab without crashing', () => {
-    const { container } = wrap(<K12BoardingTab />);
-    expect(container).toBeTruthy();
-  });
-
   it('uses the server occupied count and gender restriction', () => {
     wrap(<K12BoardingTab />);
     expect(screen.getByText('Nile House')).toBeTruthy();

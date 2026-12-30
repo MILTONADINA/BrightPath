@@ -16,7 +16,14 @@ import {
   apiAuthorityBffCorsBinding,
 } from './common/api-authority-cors-policy.helper';
 import { LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES } from './integrations/lms-video-webhook.helper';
+import {
+  COMM_PROVIDER_CALLBACK_PATH,
+  commProviderCallbackRawParser,
+} from './communication/provider-callback/comm-provider-callback-raw-parser.helper';
+import { providerCallbackRawParser } from './common/provider-callback-raw-parser.helper';
 import { SENSITIVE_NO_STORE_CACHE_CONTROL } from './common/interceptors/response.interceptor';
+import { answerUnregisteredRoutesAsDisabled } from './release-catalogue/adr007-unregistered-route.helper';
+import { machineRouteIntake } from './common/machine-route-intake.helper';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -150,12 +157,21 @@ export function configureApp(
   // API versioning — all endpoints prefixed with /api/v1
   app.setGlobalPrefix('api/v1');
 
+  // O-53-4: in a release-restricted runtime a path no mounted handler matches
+  // (build-absent or never existing) answers 404 RELEASE.OPERATION.DISABLED.
+  answerUnregisteredRoutesAsDisabled(app);
+
+  // Classify before a parser can reject; this grants no execution authority.
+  app.use(machineRouteIntake(app));
   // Body parsing
   // Feature 55 FR-002: provider callbacks are verified over their exact raw
   // bytes, so this prefix (and only this prefix) keeps the body as a Buffer.
   // Mounted before express.json so the JSON parser never re-serialises it.
   // Operator routes under .../callbacks/receipts keep ordinary JSON parsing.
-  const rawCallbackBody = express.raw({ type: () => true, limit: '64kb' });
+  const rawCallbackBody = providerCallbackRawParser('64kb');
+  // SEC-057: only the provider attendance receiver is raw, not neighbouring
+  // user-session integrations. The adapter authenticates before JSON/DTO work.
+  app.use('/api/v1/integrations/:provider/attendance', rawCallbackBody);
   app.use(
     '/api/v1/integrations/callbacks',
     (
@@ -168,15 +184,17 @@ export function configureApp(
         : rawCallbackBody(req, res, next),
   );
   // FR-023: provider callbacks are verified over their exact raw bytes.
-  app.use(
-    '/api/v1/payments/providers',
-    express.raw({ type: () => true, limit: '64kb' }),
-  );
+  app.use('/api/v1/payments/providers', providerCallbackRawParser('64kb'));
+  // Feature 09 FR-013 / feature 55 FR-002: the communication status callback is
+  // verified over its exact raw bytes before anything parses them, so a
+  // malformed body never meets the JSON parser ahead of the signature check;
+  // no Content-Encoding is decoded and a parser failure gets the same refusal.
+  app.use(COMM_PROVIDER_CALLBACK_PATH, commProviderCallbackRawParser());
   // Feature 72 FR-003: the video provider webhook must see the exact signed
   // bytes, so its path gets a capped raw parser before the global JSON parser.
   app.use(
     '/api/v1/integrations/video/webhooks',
-    express.raw({ type: () => true, limit: LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES }),
+    providerCallbackRawParser(LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES),
   );
   // Body parsing. The per-route cap (feature 79 FR-015, O-79-6: 1 MB default,
   // larger caps justified per route) parses JSON/urlencoded bodies first and

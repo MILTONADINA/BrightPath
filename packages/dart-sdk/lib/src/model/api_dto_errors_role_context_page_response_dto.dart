@@ -19,10 +19,8 @@ part 'api_dto_errors_role_context_page_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsRoleContextPageResponseDto
     implements
-        Built<
-          ApiDtoErrorsRoleContextPageResponseDto,
-          ApiDtoErrorsRoleContextPageResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsRoleContextPageResponseDto,
+            ApiDtoErrorsRoleContextPageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<ApiDtoErrorsRoleContextResponseDto> get items;
 
@@ -34,9 +32,9 @@ abstract class ApiDtoErrorsRoleContextPageResponseDto
 
   ApiDtoErrorsRoleContextPageResponseDto._();
 
-  factory ApiDtoErrorsRoleContextPageResponseDto([
-    void updates(ApiDtoErrorsRoleContextPageResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsRoleContextPageResponseDto;
+  factory ApiDtoErrorsRoleContextPageResponseDto(
+          [void updates(ApiDtoErrorsRoleContextPageResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsRoleContextPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsRoleContextPageResponseDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$ApiDtoErrorsRoleContextPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsRoleContextPageResponseDto,
-    _$ApiDtoErrorsRoleContextPageResponseDto,
+    _$ApiDtoErrorsRoleContextPageResponseDto
   ];
 
   @override
@@ -65,9 +63,8 @@ class _$ApiDtoErrorsRoleContextPageResponseDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ApiDtoErrorsRoleContextResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ApiDtoErrorsRoleContextResponseDto)]),
     );
     yield r'hasMore';
     yield serializers.serialize(
@@ -89,11 +86,9 @@ class _$ApiDtoErrorsRoleContextPageResponseDtoSerializer
     ApiDtoErrorsRoleContextPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -111,9 +106,8 @@ class _$ApiDtoErrorsRoleContextPageResponseDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ApiDtoErrorsRoleContextResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ApiDtoErrorsRoleContextResponseDto)]),
           ) as BuiltList<ApiDtoErrorsRoleContextResponseDto>;
           result.items.replace(valueDes);
           break;

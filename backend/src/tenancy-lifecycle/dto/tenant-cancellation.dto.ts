@@ -19,11 +19,18 @@ const INTENT_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
  * request names the version the operator reviewed and never supplies periods.
  */
 export class TenancyLifecycleCancelServiceDto {
-  @ApiProperty({ format: 'uuid', description: 'The tenant subscription being cancelled' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'The tenant subscription being cancelled',
+  })
   @IsUUID()
   subscription_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Approved cancellation policy version reviewed' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Approved cancellation policy version reviewed',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -60,7 +67,10 @@ export class TenancyLifecycleCancellationResponseDto {
   @ApiProperty({ format: 'date-time' }) appeal_ends_at!: Date;
   @ApiProperty({ format: 'date-time' }) effective_at!: Date;
   @ApiProperty({ format: 'date-time' }) reactivation_eligible_until!: Date;
-  @ApiProperty({ type: [String], description: 'Retained path classes under the policy' })
+  @ApiProperty({
+    type: [String],
+    description: 'Retained path classes under the policy',
+  })
   retained_paths!: string[];
   @ApiProperty({ enum: ['pending', 'stopped', 'indeterminate'] })
   billing_stop_state!: string;

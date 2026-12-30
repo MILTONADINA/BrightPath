@@ -27,9 +27,9 @@ abstract class IctSupportTicketPageDto
 
   IctSupportTicketPageDto._();
 
-  factory IctSupportTicketPageDto([
-    void updates(IctSupportTicketPageDtoBuilder b),
-  ]) = _$IctSupportTicketPageDto;
+  factory IctSupportTicketPageDto(
+          [void updates(IctSupportTicketPageDtoBuilder b)]) =
+      _$IctSupportTicketPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctSupportTicketPageDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$IctSupportTicketPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctSupportTicketPageDto,
-    _$IctSupportTicketPageDto,
+    _$IctSupportTicketPageDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$IctSupportTicketPageDtoSerializer
     IctSupportTicketPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -95,9 +93,8 @@ class _$IctSupportTicketPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IctSupportTicketDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(IctSupportTicketDto)]),
           ) as BuiltList<IctSupportTicketDto>;
           result.data.replace(valueDes);
           break;

@@ -81,9 +81,9 @@ abstract class AwardRuleVersionResponseDto
 
   AwardRuleVersionResponseDto._();
 
-  factory AwardRuleVersionResponseDto([
-    void updates(AwardRuleVersionResponseDtoBuilder b),
-  ]) = _$AwardRuleVersionResponseDto;
+  factory AwardRuleVersionResponseDto(
+          [void updates(AwardRuleVersionResponseDtoBuilder b)]) =
+      _$AwardRuleVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AwardRuleVersionResponseDtoBuilder b) => b;
@@ -98,7 +98,7 @@ class _$AwardRuleVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AwardRuleVersionResponseDto,
-    _$AwardRuleVersionResponseDto,
+    _$AwardRuleVersionResponseDto
   ];
 
   @override
@@ -187,11 +187,9 @@ class _$AwardRuleVersionResponseDtoSerializer
     AwardRuleVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -244,18 +242,16 @@ class _$AwardRuleVersionResponseDtoSerializer
         case r'eligibility':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AwardRuleVersionResponseDtoEligibilityEnum,
-            ),
+            specifiedType:
+                const FullType(AwardRuleVersionResponseDtoEligibilityEnum),
           ) as AwardRuleVersionResponseDtoEligibilityEnum;
           result.eligibility = valueDes;
           break;
         case r'exclusions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AwardRuleVersionResponseDtoExclusionsEnum,
-            ),
+            specifiedType:
+                const FullType(AwardRuleVersionResponseDtoExclusionsEnum),
           ) as AwardRuleVersionResponseDtoExclusionsEnum;
           result.exclusions = valueDes;
           break;
@@ -269,36 +265,32 @@ class _$AwardRuleVersionResponseDtoSerializer
         case r'correction':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AwardRuleVersionResponseDtoCorrectionEnum,
-            ),
+            specifiedType:
+                const FullType(AwardRuleVersionResponseDtoCorrectionEnum),
           ) as AwardRuleVersionResponseDtoCorrectionEnum;
           result.correction = valueDes;
           break;
         case r'consent':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AwardRuleVersionResponseDtoConsentEnum,
-            ),
+            specifiedType:
+                const FullType(AwardRuleVersionResponseDtoConsentEnum),
           ) as AwardRuleVersionResponseDtoConsentEnum;
           result.consent = valueDes;
           break;
         case r'audience':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AwardRuleVersionResponseDtoAudienceEnum,
-            ),
+            specifiedType:
+                const FullType(AwardRuleVersionResponseDtoAudienceEnum),
           ) as AwardRuleVersionResponseDtoAudienceEnum;
           result.audience = valueDes;
           break;
         case r'publication':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AwardRuleVersionResponseDtoPublicationEnum,
-            ),
+            specifiedType:
+                const FullType(AwardRuleVersionResponseDtoPublicationEnum),
           ) as AwardRuleVersionResponseDtoPublicationEnum;
           result.publication = valueDes;
           break;
@@ -348,11 +340,11 @@ class _$AwardRuleVersionResponseDtoSerializer
 class AwardRuleVersionResponseDtoEligibilityEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'approved_award_decision')
   static const AwardRuleVersionResponseDtoEligibilityEnum
-  approvedAwardDecision =
+      approvedAwardDecision =
       _$awardRuleVersionResponseDtoEligibilityEnum_approvedAwardDecision;
 
   static Serializer<AwardRuleVersionResponseDtoEligibilityEnum>
-  get serializer => _$awardRuleVersionResponseDtoEligibilityEnumSerializer;
+      get serializer => _$awardRuleVersionResponseDtoEligibilityEnumSerializer;
 
   const AwardRuleVersionResponseDtoEligibilityEnum._(String name) : super(name);
 
@@ -448,7 +440,7 @@ class AwardRuleVersionResponseDtoPublicationEnum extends EnumClass {
       _$awardRuleVersionResponseDtoPublicationEnum_onApprovedDecision;
 
   static Serializer<AwardRuleVersionResponseDtoPublicationEnum>
-  get serializer => _$awardRuleVersionResponseDtoPublicationEnumSerializer;
+      get serializer => _$awardRuleVersionResponseDtoPublicationEnumSerializer;
 
   const AwardRuleVersionResponseDtoPublicationEnum._(String name) : super(name);
 

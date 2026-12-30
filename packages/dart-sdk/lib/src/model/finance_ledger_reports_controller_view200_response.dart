@@ -20,10 +20,8 @@ part 'finance_ledger_reports_controller_view200_response.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerReportsControllerView200Response
     implements
-        Built<
-          FinanceLedgerReportsControllerView200Response,
-          FinanceLedgerReportsControllerView200ResponseBuilder
-        > {
+        Built<FinanceLedgerReportsControllerView200Response,
+            FinanceLedgerReportsControllerView200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class FinanceLedgerReportsControllerView200Response
 
   FinanceLedgerReportsControllerView200Response._();
 
-  factory FinanceLedgerReportsControllerView200Response([
-    void updates(FinanceLedgerReportsControllerView200ResponseBuilder b),
-  ]) = _$FinanceLedgerReportsControllerView200Response;
+  factory FinanceLedgerReportsControllerView200Response(
+          [void updates(
+              FinanceLedgerReportsControllerView200ResponseBuilder b)]) =
+      _$FinanceLedgerReportsControllerView200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceLedgerReportsControllerView200ResponseBuilder b,
-  ) => b;
+          FinanceLedgerReportsControllerView200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceLedgerReportsControllerView200Response>
-  get serializer => _$FinanceLedgerReportsControllerView200ResponseSerializer();
+      get serializer =>
+          _$FinanceLedgerReportsControllerView200ResponseSerializer();
 }
 
 class _$FinanceLedgerReportsControllerView200ResponseSerializer
@@ -58,7 +58,7 @@ class _$FinanceLedgerReportsControllerView200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerReportsControllerView200Response,
-    _$FinanceLedgerReportsControllerView200Response,
+    _$FinanceLedgerReportsControllerView200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$FinanceLedgerReportsControllerView200ResponseSerializer
     FinanceLedgerReportsControllerView200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -79,11 +79,6 @@ describe('TenantManagement', () => {
     mockTenantsRefetch.mockReset();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<TenantManagement />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the heading', () => {
     wrap(<TenantManagement />);
     expect(screen.getByText('Tenant Management')).toBeTruthy();

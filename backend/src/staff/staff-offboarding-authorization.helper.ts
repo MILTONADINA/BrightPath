@@ -45,7 +45,9 @@ export async function authorizeStaffExit(
           by: ['role', 'organization_id'],
           where: { user_id: targetUserId, tenant_id: tenantId },
         })
-      : Promise.resolve([] as Array<{ role: string; organization_id: string | null }>),
+      : Promise.resolve(
+          [] as Array<{ role: string; organization_id: string | null }>,
+        ),
   ]);
   const scope = scopeFromRoleRows(actorRoleRows);
 

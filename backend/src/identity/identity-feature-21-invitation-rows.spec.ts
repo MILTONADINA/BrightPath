@@ -1,4 +1,7 @@
+import { lockingTx } from '../auth/role-grants/platform-account-lock.spec-helper';
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
+import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { issueIdentityInvitation } from './identity-invitation-issue.helper';
 import { acceptIdentityInvitation } from './identity-invitation-accept.helper';
@@ -66,6 +69,8 @@ const INVITEE_EMAIL = INVITEE;
 function mirrorTables(tenantId: string | null, email = INVITEE_EMAIL) {
   const publicUsers = table([], [['id'], ['email']]);
   return {
+    // AUTH-004: the provider-confirmed address read in the accept transaction.
+    $queryRaw: confirmedEmailQuery(INVITEE_EMAIL),
     profiles: table(
       [
         {
@@ -117,6 +122,7 @@ function harness() {
       }),
       updateMany: jest.fn((_args: Args) => Promise.resolve({ count: 1 })),
     },
+    ...auditFactsTableFake(),
     audit_logs: {
       create: jest.fn((args: Args) => {
         const type = String(args.data?.resource_type ?? '');
@@ -129,6 +135,7 @@ function harness() {
     access_grants: store.access_grants,
     access_grant_revocations: store.access_grant_revocations,
     access_grant_events: store.access_grant_events,
+    access_duty_conflicts: store.access_duty_conflicts,
     organizations: store.organizations,
     // INV-AUTHZ-044: acceptance re-reads the tenant lifecycle inside the
     // transaction; this harness's tenant is live and unrestricted.
@@ -153,7 +160,7 @@ function harness() {
       count: jest.fn().mockResolvedValue(0),
     },
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) =>
-      Promise.resolve(fn(tx)),
+      Promise.resolve(fn(lockingTx(tx))),
     ),
   };
   return { store, tx, prisma, created, refusals };
@@ -479,6 +486,8 @@ describe('BP-INVITATION-ACCEPT-001 FR-026 every observable refusal is indistingu
           session,
           { effective_to: new Date(NOW.getTime() - HOUR) },
         ];
+      case 'unconfirmed_contact':
+        return [pending(), session, {}];
       case 'unknown_token':
         return [null, session, {}];
     }
@@ -489,6 +498,9 @@ describe('BP-INVITATION-ACCEPT-001 FR-026 every observable refusal is indistingu
     for (const reason of INVITATION_REFUSAL_REASONS) {
       const h = harness();
       const [row, s, grant] = scenario(reason);
+      // AUTH-004: the provider holds no confirmed address for the subject.
+      if (reason === 'unconfirmed_contact')
+        h.tx.$queryRaw.mockResolvedValue([]);
       answers.set(reason, await accept(h, row, s, grant));
       if (reason === 'unknown_token') {
         expect(h.refusals).toEqual([]);
@@ -513,6 +525,8 @@ describe('BP-INVITATION-ACCEPT-001 FR-026 every observable refusal is indistingu
       for (let i = 0; i < 100; i += 1) {
         const h = harness();
         const [row, s, grant] = scenario(reason);
+        if (reason === 'unconfirmed_contact')
+          h.tx.$queryRaw.mockResolvedValue([]);
         const started = performance.now();
         await accept(h, row, s, grant, FLOOR_MS);
         samples.push(performance.now() - started);

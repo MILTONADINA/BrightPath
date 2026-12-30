@@ -1,13 +1,11 @@
 import {
   Body,
   Controller,
-  Get,
   HttpCode,
   HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
-  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -38,6 +36,11 @@ import { TertiaryCeremonyAttendanceService } from './tertiary-ceremony-attendanc
 import { TertiaryCeremonyCancellationService } from './tertiary-ceremony-cancellation.service';
 import { TertiaryCeremonyRegistrationService } from './tertiary-ceremony-registration.service';
 import { TertiaryCeremonyService } from './tertiary-ceremony.service';
+import {
+  TertiaryCeremonyAttendanceView,
+  TertiaryCeremonyRegistrationView,
+  TertiaryCeremonyVersionView,
+} from './dto/tertiary-graduation-response.dto';
 
 /** Ceremony versions, idempotent registration and versioned attendance. */
 @ApiTags('Tertiary')
@@ -63,6 +66,7 @@ export class TertiaryCeremonyController {
       'Publish a ceremony version (a changed version cancels the old reservations)',
   })
   @ApiCreatedResponse({
+    type: TertiaryCeremonyVersionView,
     description: 'Ceremony version published (or replayed)',
   })
   publish(
@@ -79,7 +83,10 @@ export class TertiaryCeremonyController {
   @ApiOperation({
     summary: 'Register an awarded participant (idempotent; one reservation)',
   })
-  @ApiCreatedResponse({ description: 'Reservation recorded (or replayed)' })
+  @ApiCreatedResponse({
+    type: TertiaryCeremonyRegistrationView,
+    description: 'Reservation recorded (or replayed)',
+  })
   @ApiResponse({ status: 403, description: 'TERTIARY.AUDIENCE.MISMATCH' })
   @ApiResponse({
     status: 409,
@@ -102,6 +109,7 @@ export class TertiaryCeremonyController {
       'Cancel a reservation; the registration and its history are retained',
   })
   @ApiOkResponse({
+    type: TertiaryCeremonyRegistrationView,
     description: 'Reservation cancelled (or already cancelled)',
   })
   cancel(
@@ -127,6 +135,7 @@ export class TertiaryCeremonyController {
       'Record versioned attendance from check-in evidence (corrections append)',
   })
   @ApiCreatedResponse({
+    type: TertiaryCeremonyAttendanceView,
     description: 'Attendance recorded (or the identical decision replayed)',
   })
   record(

@@ -208,8 +208,10 @@ export async function migrateMedicalEncryptionEnvelopes(
         if (rows.length === 0) return;
         for (const row of rows) {
           const encrypted = encryptMedicalRecord(row, encryption);
+          // The sweep reads every tenant by design; each write is pinned to
+          // the tenant of the row it read (INV-TENANCY-001).
           await prisma.student_medical_records.update({
-            where: { id: row.id },
+            where: { id: row.id, tenant_id: row.tenant_id },
             data: protectedStorage(encrypted),
           });
         }

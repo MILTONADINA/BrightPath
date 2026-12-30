@@ -39,9 +39,9 @@ abstract class PrivacyIncidentGrantDto
 
   PrivacyIncidentGrantDto._();
 
-  factory PrivacyIncidentGrantDto([
-    void updates(PrivacyIncidentGrantDtoBuilder b),
-  ]) = _$PrivacyIncidentGrantDto;
+  factory PrivacyIncidentGrantDto(
+          [void updates(PrivacyIncidentGrantDtoBuilder b)]) =
+      _$PrivacyIncidentGrantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyIncidentGrantDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$PrivacyIncidentGrantDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyIncidentGrantDto,
-    _$PrivacyIncidentGrantDto,
+    _$PrivacyIncidentGrantDto
   ];
 
   @override
@@ -80,9 +80,8 @@ class _$PrivacyIncidentGrantDtoSerializer
     yield r'purposes';
     yield serializers.serialize(
       object.purposes,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrivacyIncidentGrantDtoPurposesEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PrivacyIncidentGrantDtoPurposesEnum)]),
     );
     yield r'expires_at';
     yield serializers.serialize(
@@ -102,11 +101,9 @@ class _$PrivacyIncidentGrantDtoSerializer
     PrivacyIncidentGrantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -138,9 +135,8 @@ class _$PrivacyIncidentGrantDtoSerializer
         case r'purposes':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyIncidentGrantDtoPurposesEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrivacyIncidentGrantDtoPurposesEnum)]),
           ) as BuiltList<PrivacyIncidentGrantDtoPurposesEnum>;
           result.purposes.replace(valueDes);
           break;

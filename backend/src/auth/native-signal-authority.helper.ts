@@ -123,7 +123,12 @@ export function localPresenceClaim(
   sources: readonly (Record<string, unknown> | undefined)[],
 ): LocalPresenceResult | null {
   for (const source of sources) {
-    for (const key of ['local_presence', 'biometric', 'biometrics', 'local_auth']) {
+    for (const key of [
+      'local_presence',
+      'biometric',
+      'biometrics',
+      'local_auth',
+    ]) {
       const raw = source?.[key];
       const value =
         typeof raw === 'string'
@@ -131,7 +136,10 @@ export function localPresenceClaim(
           : raw === true
             ? 'SUCCESS'
             : null;
-      if (value && (LOCAL_PRESENCE_RESULTS as readonly string[]).includes(value)) {
+      if (
+        value &&
+        (LOCAL_PRESENCE_RESULTS as readonly string[]).includes(value)
+      ) {
         return value as LocalPresenceResult;
       }
     }
@@ -150,7 +158,12 @@ export function nativeSignalsFromClaims(
     jailbroken: flag('jailbroken'),
     emulator: flag('emulator'),
     certificateChainValid: flag('certificate_chain_valid'),
-    storeMetadataPresent: flag('store', 'app_store', 'play_store', 'distribution'),
+    storeMetadataPresent: flag(
+      'store',
+      'app_store',
+      'play_store',
+      'distribution',
+    ),
     updateRolledBack: flag('update_rolled_back'),
   };
 }

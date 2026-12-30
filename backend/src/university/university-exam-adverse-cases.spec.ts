@@ -9,7 +9,7 @@ import { projectOperational } from './university-exam-accommodation.helper';
  * FR-022 / US-87.13 adverse cases that have a source in this repository. Each
  * case asserts the exact refusal or recovery for a concurrent or boundary
  * condition, driven through the pure rules the services call (the venue race case lives in university-exam-schedule-version.service.spec.ts, driven through publishVersion). Cases whose source
- * does not exist here are listed as gaps in PR-NOTES.md, not asserted.
+ * does not exist here are listed as gaps in docs/history/PR-NOTES.md, not asserted.
  */
 describe('FR-022 adverse cases with an in-repo source', () => {
   const OPENS = new Date('2026-11-01T00:00:00.000Z');

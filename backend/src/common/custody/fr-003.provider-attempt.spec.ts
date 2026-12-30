@@ -33,13 +33,15 @@ const request: ProviderAttemptRequest = {
   actorId: null,
 };
 
-function harness(opts: {
-  halted?: boolean | 'THROW';
-  reserveFails?: unknown;
-  provider?: 'ACCEPTED' | 'REJECTED' | 'THROW';
-  outcomeWrite?: 'OK' | 'THROW' | 'CAS_LOST';
-  haltFails?: boolean;
-} = {}) {
+function harness(
+  opts: {
+    halted?: boolean | 'THROW';
+    reserveFails?: unknown;
+    provider?: 'ACCEPTED' | 'REJECTED' | 'THROW';
+    outcomeWrite?: 'OK' | 'THROW' | 'CAS_LOST';
+    haltFails?: boolean;
+  } = {},
+) {
   const log: string[] = [];
   const attempts = new Map<string, ProviderAttemptStatus>();
   const halts = new Set<string>();
@@ -53,8 +55,13 @@ function harness(opts: {
     },
     recordOutcome: async (_r, a, expected, next) => {
       log.push(`record:${next}`);
-      if (outcomeWrite === 'THROW') throw new AuditFactUnavailableException('AUDIT_WRITE', 'ProviderAttempt');
-      if (outcomeWrite === 'CAS_LOST' || attempts.get(a.attemptId) !== expected) return false;
+      if (outcomeWrite === 'THROW')
+        throw new AuditFactUnavailableException(
+          'AUDIT_WRITE',
+          'ProviderAttempt',
+        );
+      if (outcomeWrite === 'CAS_LOST' || attempts.get(a.attemptId) !== expected)
+        return false;
       attempts.set(a.attemptId, next);
       return true;
     },
@@ -74,7 +81,10 @@ function harness(opts: {
     initiate: async () => {
       log.push('initiate');
       if (opts.provider === 'THROW') throw new Error('timeout');
-      return { outcome: opts.provider ?? 'ACCEPTED', providerReference: 'sandbox-ref-1' };
+      return {
+        outcome: opts.provider ?? 'ACCEPTED',
+        providerReference: 'sandbox-ref-1',
+      };
     },
   };
   return {
@@ -91,7 +101,9 @@ function harness(opts: {
 describe('FR-003 durable pre-attempt fact', () => {
   it('records the reservation before the provider request and the outcome after it', async () => {
     const h = harness();
-    await expect(runIrreversibleProviderAttempt(h.deps, request)).resolves.toEqual({
+    await expect(
+      runIrreversibleProviderAttempt(h.deps, request),
+    ).resolves.toEqual({
       kind: 'RECORDED',
       attemptId: 'att-1',
       status: 'ACCEPTED',
@@ -100,23 +112,39 @@ describe('FR-003 durable pre-attempt fact', () => {
   });
 
   it('never calls the provider when the reservation cannot be retained', async () => {
-    const h = harness({ reserveFails: new AuditFactUnavailableException('AUDIT_WRITE', 'ProviderAttempt') });
-    const err = await runIrreversibleProviderAttempt(h.deps, request).catch((e: unknown) => e);
+    const h = harness({
+      reserveFails: new AuditFactUnavailableException(
+        'AUDIT_WRITE',
+        'ProviderAttempt',
+      ),
+    });
+    const err = await runIrreversibleProviderAttempt(h.deps, request).catch(
+      (e: unknown) => e,
+    );
     expect(err).toMatchObject({ code: ErrorCode.PROVIDER_ATTEMPT_UNRECORDED });
     expect(isProvenNoEffect(err)).toBe(true);
     expect(h.log).toEqual(['reserve']);
   });
 
   it('does not claim proven no-effect when the reservation commit was indeterminate', async () => {
-    const h = harness({ reserveFails: new AuditFactUnavailableException('COMMIT', 'ProviderAttempt') });
-    const err = await runIrreversibleProviderAttempt(h.deps, request).catch((e: unknown) => e);
+    const h = harness({
+      reserveFails: new AuditFactUnavailableException(
+        'COMMIT',
+        'ProviderAttempt',
+      ),
+    });
+    const err = await runIrreversibleProviderAttempt(h.deps, request).catch(
+      (e: unknown) => e,
+    );
     expect(isProvenNoEffect(err)).toBe(false);
     expect(h.log).not.toContain('initiate');
   });
 
   it('a lost provider response is INDETERMINATE, never relabeled REJECTED', async () => {
     const h = harness({ provider: 'THROW' });
-    await expect(runIrreversibleProviderAttempt(h.deps, request)).resolves.toMatchObject({
+    await expect(
+      runIrreversibleProviderAttempt(h.deps, request),
+    ).resolves.toMatchObject({
       kind: 'RECORDED',
       status: 'INDETERMINATE',
     });
@@ -127,26 +155,44 @@ describe('FR-003 audit failure after initiation', () => {
   it('keeps the attempt as-is, stops new effects, and reconciliation records the outcome', async () => {
     const h = harness({ outcomeWrite: 'THROW' });
     const result = await runIrreversibleProviderAttempt(h.deps, request);
-    expect(result).toEqual({ kind: 'PENDING_RECONCILIATION', attemptId: 'att-1', halt: 'RECORDED' });
+    expect(result).toEqual({
+      kind: 'PENDING_RECONCILIATION',
+      attemptId: 'att-1',
+      halt: 'RECORDED',
+    });
     // Not undone, not relabeled.
     expect(h.attempts.get('att-1')).toBe('RESERVED');
-    expect(AFTER_INITIATION_AUDIT_FAILURE).toMatchObject({ undoExternalEffect: false, relabelAttempt: false });
+    expect(AFTER_INITIATION_AUDIT_FAILURE).toMatchObject({
+      undoExternalEffect: false,
+      relabelAttempt: false,
+    });
 
     // New effects for that capability stop.
-    const next = await runIrreversibleProviderAttempt(h.deps, { ...request, effectId: 'eff-2' }).catch((e: unknown) => e);
+    const next = await runIrreversibleProviderAttempt(h.deps, {
+      ...request,
+      effectId: 'eff-2',
+    }).catch((e: unknown) => e);
     expect(next).toMatchObject({ code: ErrorCode.PROVIDER_EFFECTS_STOPPED });
     expect(h.log.filter((l) => l === 'initiate')).toHaveLength(1);
 
     // Least-privileged reconciliation still records the eventual outcome.
     h.restoreAuditPath();
-    const rec = await reconcileAttempt(h.deps.store, request, { attemptId: 'att-1', generation: 0 }, 'RESERVED', 'ACCEPTED');
+    const rec = await reconcileAttempt(
+      h.deps.store,
+      request,
+      { attemptId: 'att-1', generation: 0 },
+      'RESERVED',
+      'ACCEPTED',
+    );
     expect(rec).toEqual({ action: 'RECORD', next: 'ACCEPTED', recorded: true });
     expect(h.attempts.get('att-1')).toBe('ACCEPTED');
   });
 
   it('resolves (never throws) even when the halt itself cannot be persisted', async () => {
     const h = harness({ outcomeWrite: 'THROW', haltFails: true });
-    await expect(runIrreversibleProviderAttempt(h.deps, request)).resolves.toMatchObject({
+    await expect(
+      runIrreversibleProviderAttempt(h.deps, request),
+    ).resolves.toMatchObject({
       kind: 'PENDING_RECONCILIATION',
       halt: 'FAILED',
     });
@@ -154,24 +200,33 @@ describe('FR-003 audit failure after initiation', () => {
 
   it('a lost CAS to a concurrent reconciler does not halt the capability', async () => {
     const h = harness({ outcomeWrite: 'CAS_LOST' });
-    await expect(runIrreversibleProviderAttempt(h.deps, request)).resolves.toMatchObject({
+    await expect(
+      runIrreversibleProviderAttempt(h.deps, request),
+    ).resolves.toMatchObject({
       kind: 'PENDING_RECONCILIATION',
       halt: 'NOT_REQUIRED',
     });
     expect(h.halts.size).toBe(0);
   });
 
-  it.each<[boolean | 'THROW']>([[true], ['THROW']])('a halted or unknown halt state denies (%s)', async (halted) => {
-    const h = harness({ halted });
-    await expect(runIrreversibleProviderAttempt(h.deps, request)).rejects.toMatchObject({
-      code: ErrorCode.PROVIDER_EFFECTS_STOPPED,
-    });
-    expect(h.log).toEqual([]);
-  });
+  it.each<[boolean | 'THROW']>([[true], ['THROW']])(
+    'a halted or unknown halt state denies (%s)',
+    async (halted) => {
+      const h = harness({ halted });
+      await expect(
+        runIrreversibleProviderAttempt(h.deps, request),
+      ).rejects.toMatchObject({
+        code: ErrorCode.PROVIDER_EFFECTS_STOPPED,
+      });
+      expect(h.log).toEqual([]);
+    },
+  );
 });
 
 describe('FR-003 reconciliation policy', () => {
-  it.each<[ProviderAttemptStatus, Parameters<typeof decideReconciliation>[1], string]>([
+  it.each<
+    [ProviderAttemptStatus, Parameters<typeof decideReconciliation>[1], string]
+  >([
     ['RESERVED', 'ACCEPTED', 'RECORD'],
     ['INDETERMINATE', 'REJECTED', 'RECORD'],
     ['RESERVED', 'NOT_FOUND', 'NO_CHANGE'],
@@ -192,17 +247,31 @@ describe('FR-003 reconciliation policy', () => {
 
 describe('FR-003 Prisma-backed attempt store', () => {
   function fakePrisma(updateCount: number) {
-    const committed = { attempts: [] as Record<string, unknown>[], audit: [] as Record<string, unknown>[], wheres: [] as Record<string, unknown>[] };
+    const committed = {
+      attempts: [] as Record<string, unknown>[],
+      audit: [] as Record<string, unknown>[],
+      wheres: [] as Record<string, unknown>[],
+    };
     const prisma = {
       $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
-        const staged = { attempts: [] as Record<string, unknown>[], audit: [] as Record<string, unknown>[] };
+        const staged = {
+          attempts: [] as Record<string, unknown>[],
+          audit: [] as Record<string, unknown>[],
+        };
         const tx = {
           custody_provider_attempts: {
             create: async ({ data }: { data: Record<string, unknown> }) => {
               staged.attempts.push(data);
-              return { id: '55555555-5555-4555-8555-555555555555', generation: 0 };
+              return {
+                id: '55555555-5555-4555-8555-555555555555',
+                generation: 0,
+              };
             },
-            updateMany: async ({ where }: { where: Record<string, unknown> }) => {
+            updateMany: async ({
+              where,
+            }: {
+              where: Record<string, unknown>;
+            }) => {
               committed.wheres.push(where);
               return { count: updateCount };
             },
@@ -220,7 +289,10 @@ describe('FR-003 Prisma-backed attempt store', () => {
         return result;
       },
     };
-    return { prisma: prisma as unknown as Pick<PrismaClient, '$transaction'>, committed };
+    return {
+      prisma: prisma as unknown as Pick<PrismaClient, '$transaction'>,
+      committed,
+    };
   }
 
   it('reserve writes the scoped attempt row and its audit fact in one transaction', async () => {
@@ -230,15 +302,28 @@ describe('FR-003 Prisma-backed attempt store', () => {
       attemptId: '55555555-5555-4555-8555-555555555555',
       generation: 0,
     });
-    expect(db.committed.attempts[0]).toMatchObject({ tenant_id: TENANT, school_id: SCHOOL, status: 'RESERVED' });
-    expect(db.committed.audit[0]).toMatchObject({ tenant_id: TENANT, school_id: SCHOOL, resource_type: 'ProviderAttempt' });
+    expect(db.committed.attempts[0]).toMatchObject({
+      tenant_id: TENANT,
+      school_id: SCHOOL,
+      status: 'RESERVED',
+    });
+    expect(db.committed.audit[0]).toMatchObject({
+      tenant_id: TENANT,
+      school_id: SCHOOL,
+      resource_type: 'ProviderAttempt',
+    });
   });
 
   it('recordOutcome compares tenant, school, generation and status; a lost CAS audits nothing', async () => {
     const db = fakePrisma(0);
     const store = prismaProviderAttemptStore(db.prisma);
-    const attempt = { attemptId: '55555555-5555-4555-8555-555555555555', generation: 3 };
-    await expect(store.recordOutcome(request, attempt, 'RESERVED', 'ACCEPTED', 'ref')).resolves.toBe(false);
+    const attempt = {
+      attemptId: '55555555-5555-4555-8555-555555555555',
+      generation: 3,
+    };
+    await expect(
+      store.recordOutcome(request, attempt, 'RESERVED', 'ACCEPTED', 'ref'),
+    ).resolves.toBe(false);
     expect(db.committed.wheres[0]).toEqual({
       id: attempt.attemptId,
       tenant_id: TENANT,

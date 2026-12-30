@@ -183,8 +183,8 @@ export class TeacherService {
   ) {
     return this.parents.getClassParents(classId, userId, tenantId, caller);
   }
-  getAllParents(userId: string, tenantId: string, caller?: TeacherCaller) {
-    return this.parents.getAllParents(userId, tenantId, caller);
+  getAllParents(...args: Parameters<TeacherParentsService['getAllParents']>) {
+    return this.parents.getAllParents(...args);
   }
   getParentsByIds(
     ids: string[],

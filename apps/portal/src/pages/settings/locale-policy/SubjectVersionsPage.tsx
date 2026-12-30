@@ -6,6 +6,7 @@
  * Online-only (FR-006).
  */
 import { useState, type FormEvent } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import { visuallyHidden } from '@mui/utils';
@@ -27,12 +28,17 @@ import {
   archiveSubject,
   createSubject,
   fetchLocalePolicyView,
-  fetchSubjects,
   localePolicyErrorKind,
   newLocalePolicyIntentId,
   type LocalePolicySubject,
 } from '@/lib/api/locale-policy';
-import { EmptyState, FailureState, LoadingState, OfflineBanner, useOnline } from './LocalePolicyScreenState';
+import { EmptyState, FailureState, LoadingState, OfflineBanner, UnconfirmedSubject } from './LocalePolicyScreenState';
+import { SubjectSupersedeAction } from './LocaleTransitionActions';
+import { writeOutcomeUnknown } from './degradedRules';
+import { ARCHIVE_REFUSED, CREATE_REFUSED } from './subjectRefusals';
+import { useSubjectReads } from './useSubjectReads';
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const STATUS_LABEL: Record<LocalePolicySubject['status'], string> = {
   active: 'Active',
@@ -43,19 +49,19 @@ const STATUS_LABEL: Record<LocalePolicySubject['status'], string> = {
 export default function SubjectVersionsPage() {
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId();
-  const online = useOnline();
   const queryClient = useQueryClient();
   const [includeHistory, setIncludeHistory] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   // Intent per subject being archived; a retry of the same action reuses it.
   const [intents, setIntents] = useState<Record<string, string>>({});
 
-  const subjects = useQuery({
-    queryKey: ['locale-subjects', organizationId, includeHistory],
-    enabled: Boolean(organizationId) && online,
-    queryFn: () => fetchSubjects(organizationId as string, includeHistory),
-    retry: false,
-  });
+  const reads = useSubjectReads(organizationId, includeHistory);
+  const { online, listCurrent, list: subjects, inForce } = reads;
+
+  const reread = () => {
+    void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
+    void queryClient.invalidateQueries({ queryKey: ['locale-subjects-in-force', organizationId] });
+  };
 
   const archive = useMutation({
     mutationFn: (subject: LocalePolicySubject) => {
@@ -70,14 +76,18 @@ export default function SubjectVersionsPage() {
         return next;
       });
       setMessage('Subject archived. Existing grades and assignments still show it.');
-      void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
+      reread();
     },
-    onError: (error) =>
-      setMessage(
-        localePolicyErrorKind(error) === 'conflict'
-          ? 'This subject changed since you opened it. Reload and try again.'
-          : 'The subject was not archived. Try again.',
-      ),
+    onError: (error) => {
+      if (writeOutcomeUnknown(error)) {
+        reread();
+        setMessage(
+          'We could not confirm whether the subject was archived. Press Archive again to check. Nothing is archived twice.',
+        );
+        return;
+      }
+      setMessage(ARCHIVE_REFUSED[localePolicyErrorKind(error)]);
+    },
   });
 
   const view = useQuery({
@@ -87,33 +97,39 @@ export default function SubjectVersionsPage() {
     retry: false,
   });
   const available = (view.data?.variants ?? []).filter((v) => v.availability === 'available');
-  const [form, setForm] = useState({ code: '', name: '', curriculum: '', variantId: '' });
+  const [form, setForm] = useState({ code: '', name: '', curriculum: '', variantId: '', effectiveFrom: '' });
   const [formError, setFormError] = useState<string | null>(null);
+  // A lost response is indeterminate, not a failure: the same intent is retried.
+  const [createUnconfirmed, setCreateUnconfirmed] = useState(false);
   // One intent per open form: a retry after a lost response reuses it.
   const [createIntent, setCreateIntent] = useState(newLocalePolicyIntentId);
   const create = useMutation({
     mutationFn: createSubject,
     onSuccess: (row) => {
       setCreateIntent(newLocalePolicyIntentId());
-      setForm((prev) => ({ ...prev, code: '', name: '' }));
       setMessage(`Subject ${row.code} created as version ${row.version_no}.`);
-      void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
+      reread();
     },
-    onError: (error) =>
-      setFormError(
-        localePolicyErrorKind(error) === 'conflict'
-          ? 'A subject with this code or name already exists at this school.'
-          : 'The subject was not created. Check the values and try again.',
-      ),
+    onError: (error) => {
+      if (writeOutcomeUnknown(error)) {
+        reread();
+        setCreateUnconfirmed(true);
+        return;
+      }
+      setFormError(CREATE_REFUSED[localePolicyErrorKind(error)]);
+    },
   });
+  const markSaved = useUnsavedDraft(form, create.isPending || createUnconfirmed);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
-    if (!organizationId || !online) return;
+    setCreateUnconfirmed(false);
+    if (!organizationId || !listCurrent) return;
     if (!form.code.trim() || !form.name.trim() || !form.curriculum.trim()) {
       return setFormError('Enter the code, name and curriculum version.');
     }
     if (!form.variantId) return setFormError('Choose the variant your school has adopted.');
+    if (!DATE_PATTERN.test(form.effectiveFrom)) return setFormError('Enter the effective date as YYYY-MM-DD.');
     create.mutate({
       intent_id: createIntent,
       organization_id: organizationId,
@@ -121,28 +137,65 @@ export default function SubjectVersionsPage() {
       name: form.name.trim(),
       curriculum_version: form.curriculum.trim(),
       schema_variant_id: form.variantId,
-    });
+      effective_from: form.effectiveFrom,
+    }, { onSuccess: () => markSaved(form) });
   };
 
-  const rows = subjects.data?.data ?? [];
+  const rows = reads.page?.data ?? [];
   return (
     <Box component="main" aria-labelledby="subjects-title" sx={{ p: { xs: 2, md: 3 } }}>
       <Typography id="subjects-title" variant="h4" component="h1" gutterBottom>
         Subjects
       </Typography>
       <OfflineBanner online={online} />
+      {createUnconfirmed && <UnconfirmedSubject listCurrent={listCurrent} />}
       <FormControlLabel
         control={<Switch checked={includeHistory} onChange={(e) => setIncludeHistory(e.target.checked)} />}
+        // Offline a new filter has no rows to show, and would drop an open draft.
+        disabled={!online}
         label="Show history"
       />
+      {/* Until a new read answers, the rows stay (an open draft survives) and are labelled. */}
+      {!listCurrent && rows.length > 0 && (
+        <Typography variant="body2" role="status" sx={{ mt: 1 }}>
+          You are seeing the list as it was last loaded. It may be out of date.
+        </Typography>
+      )}
+      {reads.onDate && (
+        <Typography variant="body2" role="status" sx={{ mt: 1 }}>
+          Subjects in force on {reads.onDate} (school date): {reads.inForceCount}
+          {reads.inForceComplete ? '' : ' (first 100 are marked)'}.
+        </Typography>
+      )}
+      {reads.checking && rows.length > 0 && (
+        <Typography variant="body2" role="status" sx={{ mt: 1 }}>
+          Checking which subjects are in force today…
+        </Typography>
+      )}
+      {/* One alert when both reads fail: the list's own says it. */}
+      {reads.failed && !subjects.isError && (
+        <Box sx={{ my: 1 }}>
+          <FailureState error={inForce.error} />
+          <Button size="small" onClick={() => void inForce.refetch()}>
+            Check in force again
+          </Button>
+        </Box>
+      )}
       {message && (
         <Alert severity="info" role="status" sx={{ my: 2 }} onClose={() => setMessage(null)}>
           {message}
         </Alert>
       )}
       {subjects.isLoading && <LoadingState label="Loading subjects" />}
-      {subjects.isError && <FailureState error={subjects.error} />}
-      {subjects.isSuccess && rows.length === 0 && <EmptyState>No subjects yet.</EmptyState>}
+      {subjects.isError && (
+        <>
+          <FailureState error={subjects.error} />
+          <Button size="small" onClick={() => void subjects.refetch()}>
+            Reload the list
+          </Button>
+        </>
+      )}
+      {listCurrent && !subjects.isFetching && rows.length === 0 && <EmptyState>No subjects yet.</EmptyState>}
       {rows.length > 0 && (
         <Table aria-label="Subjects" size="small">
           <TableHead>
@@ -150,7 +203,9 @@ export default function SubjectVersionsPage() {
               <TableCell scope="col">Code</TableCell>
               <TableCell scope="col">Name</TableCell>
               <TableCell scope="col">Curriculum version</TableCell>
+              <TableCell scope="col">Effective from</TableCell>
               <TableCell scope="col">Status</TableCell>
+              <TableCell scope="col">In force today</TableCell>
               <TableCell scope="col">
                 <Box component="span" sx={visuallyHidden}>
                   Actions
@@ -164,13 +219,18 @@ export default function SubjectVersionsPage() {
                 <TableCell>{s.code}</TableCell>
                 <TableCell sx={{ overflowWrap: 'anywhere' }}>{s.name}</TableCell>
                 <TableCell>{s.curriculum_version}</TableCell>
+                <TableCell>{s.effective_from}</TableCell>
                 <TableCell>{STATUS_LABEL[s.status]}</TableCell>
+                <TableCell>{reads.inForceCell(s.id)}</TableCell>
                 <TableCell>
+                  {s.status === 'active' && organizationId && <SubjectSupersedeAction row={s}
+                    organizationId={organizationId} online={listCurrent} variants={available} onUnknown={reread}
+                    onConfirmed={(row) => { setMessage(`Subject ${s.code} superseded: version ${row.version_no} is saved.`); reread(); }} />}
                   {s.status === 'active' && (
                     <Button
                       size="small"
                       onClick={() => archive.mutate(s)}
-                      disabled={!online || archive.isPending}
+                      disabled={!listCurrent || archive.isPending}
                       aria-label={`Archive ${s.name}`}
                     >
                       Archive
@@ -182,7 +242,7 @@ export default function SubjectVersionsPage() {
           </TableBody>
         </Table>
       )}
-      {subjects.data && !subjects.data.meta.complete && (
+      {reads.page && !reads.page.meta.complete && (
         <Typography variant="body2" role="status" sx={{ mt: 1 }}>
           Showing the first 25 subjects.
         </Typography>
@@ -199,6 +259,12 @@ export default function SubjectVersionsPage() {
               label="Curriculum version"
               value={form.curriculum}
               onChange={(e) => setForm({ ...form, curriculum: e.target.value })}
+            />
+            <TextField
+              label="Effective from (YYYY-MM-DD)"
+              value={form.effectiveFrom}
+              onChange={(e) => setForm({ ...form, effectiveFrom: e.target.value })}
+              inputProps={{ inputMode: 'numeric' }}
             />
             <TextField
               select
@@ -218,7 +284,7 @@ export default function SubjectVersionsPage() {
                 {formError}
               </Alert>
             )}
-            <Button type="submit" variant="contained" disabled={!online || create.isPending}>
+            <Button type="submit" variant="contained" disabled={!listCurrent || create.isPending}>
               {create.isPending ? 'Saving…' : 'Create subject'}
             </Button>
           </Stack>

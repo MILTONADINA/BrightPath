@@ -1,3 +1,5 @@
+import { browserStore } from './durable-auth-storage';
+
 export interface SecurityAuditPayload {
   event_type: string;
   user_id?: string;
@@ -13,15 +15,8 @@ interface QueuedSecurityAudit {
 
 const STORAGE_KEY = 'brightpath_security_audit_queue_v1';
 
-function auditStorage(): Storage {
-  if (typeof window === 'undefined' || !window.localStorage) {
-    throw new Error('Durable security-audit storage is unavailable');
-  }
-  return window.localStorage;
-}
-
 function readQueue(): QueuedSecurityAudit[] {
-  const raw = auditStorage().getItem(STORAGE_KEY);
+  const raw = browserStore.auditQueue().getItem();
   if (!raw) return [];
   const parsed = JSON.parse(raw) as unknown;
   if (!Array.isArray(parsed)) throw new Error('Security-audit queue is corrupt');
@@ -29,9 +24,9 @@ function readQueue(): QueuedSecurityAudit[] {
 }
 
 function writeQueue(entries: QueuedSecurityAudit[]): void {
-  const storage = auditStorage();
-  if (entries.length === 0) storage.removeItem(STORAGE_KEY);
-  else storage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  const storage = browserStore.auditQueue();
+  if (entries.length === 0) storage.removeItem();
+  else storage.setItem(JSON.stringify(entries));
 }
 
 /** Persist an authenticated event before allowing a failed delivery to vanish. */

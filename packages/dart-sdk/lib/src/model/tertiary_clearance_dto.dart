@@ -62,7 +62,7 @@ class _$TertiaryClearanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryClearanceDto,
-    _$TertiaryClearanceDto,
+    _$TertiaryClearanceDto
   ];
 
   @override
@@ -113,11 +113,9 @@ class _$TertiaryClearanceDtoSerializer
     TertiaryClearanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -24,7 +24,8 @@ import {
   useScheduleAlumniEngagement,
 } from '@/hooks/queries/useAlumniContributions';
 import type { ContributionItem, EngagementScheduleInput } from '@/lib/api/alumni-contributions';
-import { ContributionDetailStatus, ContributionDialogShell, TARGET_SX } from './ContributionDialogShell';
+import { ContributionDetailStatus, ContributionDialogShell } from './ContributionDialogShell';
+import { TARGET_SX } from './ContributionDialogShell.helpers';
 import { ContributionDialogFeedback } from './ContributionDialogFeedback';
 import { ContributionStateChip } from './ContributionStateChip';
 import { useContributionConflictView } from './useContributionConflictView';
@@ -36,7 +37,7 @@ type ScheduleBody = Omit<EngagementScheduleInput, 'intent_id'>;
 export const LOCAL_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
 
 /** The entered device-local date-time as an ISO-8601 instant, or null if invalid. */
-export function toScheduledInstant(value: string): string | null {
+function toScheduledInstant(value: string): string | null {
   if (!LOCAL_DATETIME.test(value)) return null;
   const instant = new Date(value);
   return Number.isNaN(instant.getTime()) ? null : instant.toISOString();

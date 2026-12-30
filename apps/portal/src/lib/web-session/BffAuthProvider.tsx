@@ -27,7 +27,7 @@ import { purgeLegacyProviderSession } from "./local-private-state";
 import { useBffSessionState } from "./use-bff-session";
 
 /** Minimal identity object for `useAuth().user`; carries no token or metadata. */
-export function bffUserOf(principal: BffPrincipal): User {
+function bffUserOf(principal: BffPrincipal): User {
   return {
     id: principal.userId,
     aud: "authenticated",
@@ -118,6 +118,7 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
     if (!disabled) {
       const outcome = await client.logout();
       if (outcome === "unconfirmed") throw new Error(BFF_COPY.signOutUnconfirmed);
+      if (outcome === "release-unavailable") throw new Error(BFF_COPY.signOutReleaseUnavailable);
     }
     queryClient.clear();
     void navigate("/", { replace: true });

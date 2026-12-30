@@ -4,7 +4,9 @@ import { TenantIsolationAuditSearchQueryDto } from './tenant-isolation-audit-sea
 
 describe('TenantIsolationAuditSearchQueryDto', () => {
   it('coerces a query-string limit', async () => {
-    const dto = plainToInstance(TenantIsolationAuditSearchQueryDto, { limit: '10' });
+    const dto = plainToInstance(TenantIsolationAuditSearchQueryDto, {
+      limit: '10',
+    });
     expect(dto.limit).toBe(10);
     expect(await validate(dto)).toEqual([]);
   });

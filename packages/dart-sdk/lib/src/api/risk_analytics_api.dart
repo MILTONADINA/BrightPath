@@ -45,21 +45,21 @@ class RiskAnalyticsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/analytics/risk/calculate/{studentId}'.replaceAll(
-      '{'
-      r'studentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'studentId' '}',
+        encodeQueryParameter(_serializers, studentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -103,10 +103,16 @@ class RiskAnalyticsApi {
     final _path = r'/api/v1/analytics/risk/calculate-bulk';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -118,13 +124,14 @@ class RiskAnalyticsApi {
 
     try {
       const _type = FullType(BulkRiskScoreDto);
-      _bodyData = _serializers.serialize(
-        bulkRiskScoreDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(bulkRiskScoreDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -161,7 +168,7 @@ class RiskAnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [AnalyticsRiskControllerListAlerts200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AnalyticsRiskControllerListAlerts200Response>>
-  analyticsRiskControllerListAlerts({
+      analyticsRiskControllerListAlerts({
     int? limit = 100,
     String? after,
     String? status,
@@ -176,10 +183,16 @@ class RiskAnalyticsApi {
     final _path = r'/api/v1/analytics/risk/alerts';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -188,29 +201,17 @@ class RiskAnalyticsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
       if (state != null)
-        r'state': encodeQueryParameter(
-          _serializers,
-          state,
-          const FullType(String),
-        ),
+        r'state':
+            encodeQueryParameter(_serializers, state, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -230,9 +231,8 @@ class RiskAnalyticsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AnalyticsRiskControllerListAlerts200Response,
-              ),
+              specifiedType:
+                  const FullType(AnalyticsRiskControllerListAlerts200Response),
             ) as AnalyticsRiskControllerListAlerts200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -281,21 +281,21 @@ class RiskAnalyticsApi {
   }) async {
     final _path = r'/api/v1/analytics/risk/alerts/{alertId}/acknowledge'
         .replaceAll(
-          '{'
-          r'alertId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            alertId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'alertId' '}',
+            encodeQueryParameter(_serializers, alertId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -339,21 +339,21 @@ class RiskAnalyticsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/analytics/risk/alerts/{alertId}/dismiss'.replaceAll(
-      '{'
-      r'alertId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        alertId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'alertId' '}',
+        encodeQueryParameter(_serializers, alertId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -368,7 +368,10 @@ class RiskAnalyticsApi {
       _bodyData = _serializers.serialize(dismissAlertDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -413,21 +416,21 @@ class RiskAnalyticsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/analytics/risk/alerts/{alertId}/resolve'.replaceAll(
-      '{'
-      r'alertId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        alertId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'alertId' '}',
+        encodeQueryParameter(_serializers, alertId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -442,7 +445,10 @@ class RiskAnalyticsApi {
       _bodyData = _serializers.serialize(resolveAlertDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

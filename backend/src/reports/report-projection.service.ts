@@ -94,12 +94,22 @@ export class ReportProjectionService {
       const allowed = new Set(organizationIds);
       const schools = (await definition.aggregateSource(this.prisma, scope))
         .filter((row) => allowed.has(row.organization_id))
-        .map((row) => ({ source_organization_id: row.organization_id, row_count: row.row_count }))
-        .sort((a, b) => (a.source_organization_id < b.source_organization_id ? -1 : 1));
+        .map((row) => ({
+          source_organization_id: row.organization_id,
+          row_count: row.row_count,
+        }))
+        .sort((a, b) =>
+          a.source_organization_id < b.source_organization_id ? -1 : 1,
+        );
       const rowCount = schools.reduce((sum, s) => sum + s.row_count, 0);
       return {
         ...header,
-        consistency: labelReport({ ...LIVE_FACTS, rowCount, cappedAt: null, asOf }),
+        consistency: labelReport({
+          ...LIVE_FACTS,
+          rowCount,
+          cappedAt: null,
+          asOf,
+        }),
         result: { shape: 'MINIMUM_AGGREGATE' as const, schools },
         meta: { consistency: 'LIVE_KEYSET' as const, complete_cohort: false },
       };
@@ -110,11 +120,19 @@ export class ReportProjectionService {
       principalId: caller.principalId,
       tenantId: caller.tenantId,
       // Scope is part of the binding: removing a school invalidates cursors.
-      queryDigest: canonicalDigest({ projection, version: version.version, organizationIds }),
+      queryDigest: canonicalDigest({
+        projection,
+        version: version.version,
+        organizationIds,
+      }),
       consistency: 'LIVE_KEYSET',
     };
     const seekId = decodeBoundCursor(query.cursor, binding, now);
-    const rows = await definition.readSource(this.prisma, { ...scope, take: limit + 1, seekId });
+    const rows = await definition.readSource(this.prisma, {
+      ...scope,
+      take: limit + 1,
+      seekId,
+    });
     const page = toBoundPage(rows, limit, binding, now + LIVE_CURSOR_TTL_MS);
     return {
       ...header,
@@ -124,7 +142,10 @@ export class ReportProjectionService {
         cappedAt: page.meta.hasMore ? limit : null,
         asOf,
       }),
-      result: { shape: 'NETWORK_PAGE' as const, rows: attributePageRows(page.data, authority) },
+      result: {
+        shape: 'NETWORK_PAGE' as const,
+        rows: attributePageRows(page.data, authority),
+      },
       meta: page.meta,
     };
   }

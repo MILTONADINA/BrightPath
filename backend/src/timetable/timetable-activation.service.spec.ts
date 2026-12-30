@@ -32,10 +32,6 @@ describe('TimetableActivationService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // R17-04-sib: exactly one timetables row per tenant may be is_active=true.
   it('activates the target and returns the activated row', async () => {
     mockPrismaService.$executeRaw.mockResolvedValue(2);

@@ -27,9 +27,9 @@ abstract class AuditSearchResponseDto
 
   AuditSearchResponseDto._();
 
-  factory AuditSearchResponseDto([
-    void updates(AuditSearchResponseDtoBuilder b),
-  ]) = _$AuditSearchResponseDto;
+  factory AuditSearchResponseDto(
+          [void updates(AuditSearchResponseDtoBuilder b)]) =
+      _$AuditSearchResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuditSearchResponseDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$AuditSearchResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuditSearchResponseDto,
-    _$AuditSearchResponseDto,
+    _$AuditSearchResponseDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$AuditSearchResponseDtoSerializer
     AuditSearchResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -95,9 +93,8 @@ class _$AuditSearchResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AuditSearchItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(AuditSearchItemDto)]),
           ) as BuiltList<AuditSearchItemDto>;
           result.data.replace(valueDes);
           break;

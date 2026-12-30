@@ -24,9 +24,19 @@ export interface SnapshotWorld {
   requireMfa?: boolean;
   /** Rows of `auth_mfa_elevations` returned by the raw elevation read. */
   elevations?: unknown[];
-  sessions?: Array<{ session_token: string; is_active: boolean; ended_at: Date | null }>;
+  /** The provider holds a VERIFIED second factor for the principal (auth.mfa_factors read). */
+  verifiedFactor?: boolean;
+  sessions?: Array<{
+    session_token: string;
+    is_active: boolean;
+    ended_at: Date | null;
+  }>;
   /** Live user_roles rows of the principal. */
-  roles?: Array<{ role: string; tenant_id: string | null; organization_id: string | null }>;
+  roles?: Array<{
+    role: string;
+    tenant_id: string | null;
+    organization_id: string | null;
+  }>;
 }
 
 export function requestSnapshotReads(world: SnapshotWorld = {}) {
@@ -56,22 +66,54 @@ export function requestSnapshotReads(world: SnapshotWorld = {}) {
       findFirst: jest.fn().mockResolvedValue(tenant),
     },
     // OWNER-IDENTITY-001: role grants read for the MFA population; none by default.
-    access_grants: { findMany: jest.fn(async () => []) },
-    access_grant_revocations: { findMany: jest.fn(async () => []) },
+    access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
+    access_grant_revocations: { findMany: jest.fn(() => Promise.resolve([])) },
     tenant_security_settings: {
-      findUnique: jest.fn().mockResolvedValue({ require_mfa: world.requireMfa === true }),
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ require_mfa: world.requireMfa === true }),
     },
-    user_sessions: { findMany: jest.fn().mockResolvedValue(world.sessions ?? []) },
+    user_sessions: {
+      findMany: jest.fn().mockResolvedValue(world.sessions ?? []),
+    },
     organizations: {
-      findFirst: jest.fn(async (args: { where?: { id?: string } }) =>
-        args?.where?.id ? { id: args.where.id, type: 'school', is_active: true } : null,
+      findFirst: jest.fn((args: { where?: { id?: string } }) =>
+        Promise.resolve(
+          args?.where?.id
+            ? { id: args.where.id, type: 'school', is_active: true }
+            : null,
+        ),
+      ),
+      // The grant-store leaf read (activeLeafSchools): every named id is an
+      // active leaf school, as findFirst above answers.
+      findMany: jest.fn((args: { where?: { id?: { in?: string[] } } }) =>
+        Promise.resolve(
+          (args?.where?.id?.in ?? []).map((id) => ({
+            id,
+            type: 'school',
+            is_active: true,
+            archived_at: null,
+          })),
+        ),
       ),
     },
     public_users: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({ status: 'active', deleted_at: null, tenant_id: tenantId }),
+      findFirst: jest.fn().mockResolvedValue({
+        status: 'active',
+        deleted_at: null,
+        tenant_id: tenantId,
+      }),
     },
-    $queryRaw: jest.fn().mockResolvedValue(world.elevations ?? []),
+    // ONE raw read answers the provider-owned elevation AND (SEC-005 / F5)
+    // whether the provider holds a verified factor (loadSessionAssurance).
+    $queryRaw: jest.fn(() => {
+      const elevation = (world.elevations?.[0] ?? {}) as Record<
+        string,
+        unknown
+      >;
+      return Promise.resolve([
+        { ...elevation, has_verified_factor: world.verifiedFactor === true },
+      ]);
+    }),
   };
 }

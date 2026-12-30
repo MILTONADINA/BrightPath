@@ -326,9 +326,9 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
     );
     // The preflight never infers an entity: no entityType fails closed even
     // for the role that holds the specialist clinic grant.
-    expect(
-      evaluatePermissionCheck(['nurse'], { action: 'create' }),
-    ).toBe(false);
+    expect(evaluatePermissionCheck(['nurse'], { action: 'create' })).toBe(
+      false,
+    );
     expect(
       evaluateJourneyAdmission({
         journeyId: 'J-CLINIC-VISIT',

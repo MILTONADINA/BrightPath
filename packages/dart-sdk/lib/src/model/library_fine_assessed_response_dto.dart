@@ -32,10 +32,8 @@ part 'library_fine_assessed_response_dto.g.dart';
 @BuiltValue()
 abstract class LibraryFineAssessedResponseDto
     implements
-        Built<
-          LibraryFineAssessedResponseDto,
-          LibraryFineAssessedResponseDtoBuilder
-        > {
+        Built<LibraryFineAssessedResponseDto,
+            LibraryFineAssessedResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -87,9 +85,9 @@ abstract class LibraryFineAssessedResponseDto
 
   LibraryFineAssessedResponseDto._();
 
-  factory LibraryFineAssessedResponseDto([
-    void updates(LibraryFineAssessedResponseDtoBuilder b),
-  ]) = _$LibraryFineAssessedResponseDto;
+  factory LibraryFineAssessedResponseDto(
+          [void updates(LibraryFineAssessedResponseDtoBuilder b)]) =
+      _$LibraryFineAssessedResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryFineAssessedResponseDtoBuilder b) => b;
@@ -104,7 +102,7 @@ class _$LibraryFineAssessedResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryFineAssessedResponseDto,
-    _$LibraryFineAssessedResponseDto,
+    _$LibraryFineAssessedResponseDto
   ];
 
   @override
@@ -219,11 +217,9 @@ class _$LibraryFineAssessedResponseDtoSerializer
     LibraryFineAssessedResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

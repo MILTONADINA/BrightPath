@@ -55,9 +55,9 @@ abstract class RecordBoundaryCohortViewDto
 
   RecordBoundaryCohortViewDto._();
 
-  factory RecordBoundaryCohortViewDto([
-    void updates(RecordBoundaryCohortViewDtoBuilder b),
-  ]) = _$RecordBoundaryCohortViewDto;
+  factory RecordBoundaryCohortViewDto(
+          [void updates(RecordBoundaryCohortViewDtoBuilder b)]) =
+      _$RecordBoundaryCohortViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryCohortViewDtoBuilder b) => b;
@@ -72,7 +72,7 @@ class _$RecordBoundaryCohortViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryCohortViewDto,
-    _$RecordBoundaryCohortViewDto,
+    _$RecordBoundaryCohortViewDto
   ];
 
   @override
@@ -136,11 +136,9 @@ class _$RecordBoundaryCohortViewDtoSerializer
     RecordBoundaryCohortViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -207,9 +205,8 @@ class _$RecordBoundaryCohortViewDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundaryCohortViewDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundaryCohortViewDtoStatusEnum),
           ) as RecordBoundaryCohortViewDtoStatusEnum;
           result.status = valueDes;
           break;

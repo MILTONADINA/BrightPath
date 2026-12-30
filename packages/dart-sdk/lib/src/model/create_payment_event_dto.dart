@@ -50,9 +50,8 @@ abstract class CreatePaymentEventDto
 
   CreatePaymentEventDto._();
 
-  factory CreatePaymentEventDto([
-    void updates(CreatePaymentEventDtoBuilder b),
-  ]) = _$CreatePaymentEventDto;
+  factory CreatePaymentEventDto(
+      [void updates(CreatePaymentEventDtoBuilder b)]) = _$CreatePaymentEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreatePaymentEventDtoBuilder b) => b;
@@ -67,7 +66,7 @@ class _$CreatePaymentEventDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreatePaymentEventDto,
-    _$CreatePaymentEventDto,
+    _$CreatePaymentEventDto
   ];
 
   @override
@@ -125,11 +124,9 @@ class _$CreatePaymentEventDtoSerializer
     CreatePaymentEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

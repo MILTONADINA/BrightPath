@@ -23,25 +23,18 @@ import {
   type IdentityProviderAdapter,
 } from './identity-provider.adapter';
 import type { CeremonyRequestContext } from './recovery.service';
-
-export interface LinkCompletion {
-  token: string;
-  new_password: string;
-  intent_id: string;
-}
-
-export const LINK_COMPLETED = Object.freeze({
-  status: 'completed' as const,
-  reauthentication_required: true,
-});
-
-/** One generic refusal for unknown, expired, used, swapped or exhausted links. */
-export function ceremonyRefused(): DomainException {
-  return new DomainException(
-    ErrorCode.AUTH_CEREMONY_REFUSED,
-    'This link cannot be used. Request a new one.',
-  );
-}
+import { setRecoveryPassword } from './recovery-provider-timeout.helper';
+import {
+  ceremonyRefused,
+  replayRecoveryClaim,
+  LINK_COMPLETED,
+  type LinkCompletion,
+} from './recovery-completion-outcomes.helper';
+export {
+  ceremonyRefused,
+  LINK_COMPLETED,
+  type LinkCompletion,
+} from './recovery-completion-outcomes.helper';
 
 /**
  * FR-003 / FR-015 completion half. Order: exact-intent replay → bounded
@@ -58,7 +51,8 @@ export class RecoveryCompletionService {
     private readonly prisma: PrismaService,
     private readonly budgets: AuthAbuseBudgetService,
     private readonly store: AuthCeremonyStore,
-    @Inject(CEREMONY_CONFIG) private readonly configResult: CeremonyConfigResult,
+    @Inject(CEREMONY_CONFIG)
+    private readonly configResult: CeremonyConfigResult,
     @Inject(IDENTITY_PROVIDER_ADAPTER)
     private readonly provider: IdentityProviderAdapter,
   ) {}
@@ -69,82 +63,124 @@ export class RecoveryCompletionService {
     ctx: CeremonyRequestContext,
   ): Promise<typeof LINK_COMPLETED> {
     const config = requireCeremonyConfig(this.configResult);
-    const tokenHash = keyedHash(config.hashKey, `ceremony:${purpose}`, input.token);
+    const tokenHash = keyedHash(
+      config.hashKey,
+      `ceremony:${purpose}`,
+      input.token,
+    );
     // FR-013: verifications per artifact per window, plus the coarse source ceiling.
     const w = config.verificationWindowSeconds;
     const allowed = await this.budgets.charge(config, [
-      { scope: `${purpose}:verify-token`, subject: tokenHash, limit: config.verificationLimit, windowSeconds: w },
-      { scope: `${purpose}:verify-source`, subject: ctx.source, limit: config.sourceLimit, windowSeconds: w },
+      {
+        scope: `${purpose}:verify-token`,
+        subject: tokenHash,
+        limit: config.verificationLimit,
+        windowSeconds: w,
+      },
+      {
+        scope: `${purpose}:verify-source`,
+        subject: ctx.source,
+        limit: config.sourceLimit,
+        windowSeconds: w,
+      },
     ]);
     if (!allowed) throw ceremonyBudgetExhausted();
 
     const existing = await this.store.find(tokenHash, purpose);
-    if (existing?.claim_intent_id) return this.replay(existing, input);
+    if (
+      existing?.claim_intent_id &&
+      !(existing.outcome === 'pending' && existing.lease_expired)
+    )
+      return replayRecoveryClaim(
+        this.store,
+        existing,
+        input,
+        (row, startedAt) => this.applyProvider(row, input, startedAt),
+      );
 
+    const reservationStartedAt = performance.now();
     const row = await this.store.attempt({
       tokenHash,
       purpose,
       origin: ctx.origin,
       attemptLimit: config.claimAttempts,
+      intentId: input.intent_id,
     });
     if (!row) throw ceremonyRefused();
-    if (!(await this.store.claim(row.id, input.intent_id))) {
-      throw new DomainException(
-        ErrorCode.AUTH_CEREMONY_CONFLICT,
-        'Another completion of this link is in progress.',
-      );
-    }
-    return this.applyProvider(row, input);
-  }
-
-  /** Same intent replays the exact operation; any other intent is refused. */
-  private async replay(
-    row: CeremonyRow,
-    input: LinkCompletion,
-  ): Promise<typeof LINK_COMPLETED> {
-    if (row.claim_intent_id !== input.intent_id) throw ceremonyRefused();
-    if (row.outcome === 'completed') return LINK_COMPLETED;
-    if (row.outcome === 'indeterminate' || row.outcome === 'pending') {
-      return this.applyProvider(row, input);
-    }
-    throw ceremonyRefused();
+    return this.applyProvider(row, input, reservationStartedAt);
   }
 
   private async applyProvider(
     row: CeremonyRow,
     input: LinkCompletion,
+    reservationStartedAt: number,
   ): Promise<typeof LINK_COMPLETED> {
-    const outcome = await this.provider.setPassword(
+    const outcome = await setRecoveryPassword(
+      this.provider,
       row.subject_user_id,
       input.new_password,
+      reservationStartedAt,
     );
     if (outcome.kind === 'rejected') {
-      await this.store.release(row.id, input.intent_id);
-      await this.store.event({ ceremonyId: row.id, subjectUserId: row.subject_user_id, kind: 'link.policy_rejected' });
+      if (
+        (await this.store.release(
+          row.id,
+          input.intent_id,
+          row.attempt_count,
+        )) === 'SUPERSEDED'
+      )
+        throw ceremonyRefused();
+      await this.store.event({
+        ceremonyId: row.id,
+        subjectUserId: row.subject_user_id,
+        kind: 'link.policy_rejected',
+      });
       throw new DomainException(
         ErrorCode.AUTH_CEREMONY_REFUSED,
         'The new password does not meet the password policy.',
       );
     }
     if (outcome.kind === 'unavailable') {
-      await this.store.settle(row.id, input.intent_id, 'indeterminate');
+      await this.store.settle(
+        row.id,
+        input.intent_id,
+        'indeterminate',
+        this.prisma,
+        row.attempt_count,
+      );
       throw ceremonyUnavailable();
     }
     await this.prisma.$transaction(async (tx) => {
-      if (!(await this.store.settle(row.id, input.intent_id, 'completed', tx))) {
+      if (
+        !(await this.store.settle(
+          row.id,
+          input.intent_id,
+          'completed',
+          tx,
+          row.attempt_count,
+        ))
+      ) {
         throw ceremonyRefused();
       }
       await tx.$queryRaw(
         Prisma.sql`SELECT public.bff_revoke_all(${row.subject_user_id}::uuid) AS epoch`,
       );
       await this.store.event(
-        { ceremonyId: row.id, subjectUserId: row.subject_user_id, kind: 'link.completed' },
+        {
+          ceremonyId: row.id,
+          subjectUserId: row.subject_user_id,
+          kind: 'link.completed',
+        },
         tx,
       );
     });
     const revoked = await this.provider.revokeAllSessions(row.subject_user_id);
     if (revoked.kind !== 'ok') {
-      await this.store.event({ ceremonyId: row.id, subjectUserId: row.subject_user_id, kind: 'link.provider_revocation_pending' });
+      await this.store.event({
+        ceremonyId: row.id,
+        subjectUserId: row.subject_user_id,
+        kind: 'link.provider_revocation_pending',
+      });
     }
     return LINK_COMPLETED;
   }

@@ -27,12 +27,8 @@ describe('FinanceDashboardService', () => {
           .fn()
           .mockResolvedValue({ timezone: 'UTC', currency: 'KES' }),
       },
-      $queryRaw: jest.fn().mockResolvedValue([
-        {
-          poisoned_invoice_relation: false,
-          poisoned_payment_relation: false,
-        },
-      ]),
+      // No poisoned relations and no ledger allocations in these fixtures.
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
     prisma.$transaction = jest.fn((operation: (tx: unknown) => unknown) =>
       operation(prisma),
@@ -157,11 +153,16 @@ describe('FinanceDashboardService', () => {
 
   it('getUserOrganization returns the scoped school_id', async () => {
     prisma.profiles.findFirst.mockResolvedValueOnce({ school_id: 'org-1' });
-    const res = await service.getUserOrganization(U, 'target-1');
+    const res = await service.getUserOrganization(U, 'target-1', {
+      tenantWide: false,
+      organizationIds: ['org-1'],
+    });
     expect(res).toEqual({ organizationId: 'org-1' });
     expect(prisma.profiles.findFirst.mock.calls.at(-1)[0].where).toEqual({
       id: 'target-1',
       tenant_id: T,
+      school_id: { in: ['org-1'] },
+      OR: [{ organization_id: null }, { organization_id: { in: ['org-1'] } }],
     });
   });
 

@@ -58,9 +58,9 @@ abstract class AssetStockModelHandoverDto
 
   AssetStockModelHandoverDto._();
 
-  factory AssetStockModelHandoverDto([
-    void updates(AssetStockModelHandoverDtoBuilder b),
-  ]) = _$AssetStockModelHandoverDto;
+  factory AssetStockModelHandoverDto(
+          [void updates(AssetStockModelHandoverDtoBuilder b)]) =
+      _$AssetStockModelHandoverDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelHandoverDtoBuilder b) => b;
@@ -75,7 +75,7 @@ class _$AssetStockModelHandoverDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelHandoverDto,
-    _$AssetStockModelHandoverDto,
+    _$AssetStockModelHandoverDto
   ];
 
   @override
@@ -119,18 +119,16 @@ class _$AssetStockModelHandoverDtoSerializer
     yield r'legs';
     yield serializers.serialize(
       object.legs,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetStockModelCustodyEventDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetStockModelCustodyEventDto)]),
     );
     yield r'outcome';
     yield object.outcome == null
         ? null
         : serializers.serialize(
             object.outcome,
-            specifiedType: const FullType.nullable(
-              AssetStockModelOutcomeRecordDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AssetStockModelOutcomeRecordDto),
           );
     yield r'created_at';
     yield serializers.serialize(
@@ -145,11 +143,9 @@ class _$AssetStockModelHandoverDtoSerializer
     AssetStockModelHandoverDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -209,18 +205,16 @@ class _$AssetStockModelHandoverDtoSerializer
         case r'legs':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetStockModelCustodyEventDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetStockModelCustodyEventDto)]),
           ) as BuiltList<AssetStockModelCustodyEventDto>;
           result.legs.replace(valueDes);
           break;
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AssetStockModelOutcomeRecordDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AssetStockModelOutcomeRecordDto),
           ) as AssetStockModelOutcomeRecordDto?;
           if (valueDes == null) continue;
           result.outcome.replace(valueDes);

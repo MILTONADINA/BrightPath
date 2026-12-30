@@ -19,7 +19,7 @@ export interface AccommodationStatePort {
 
 /**
  * The default port. No accommodation source table exists in the repository (a spec
- * gap recorded in PR-NOTES.md), so no accommodation state can be evaluated. It
+ * gap recorded in docs/history/PR-NOTES.md), so no accommodation state can be evaluated. It
  * fails closed: nothing expires until a reviewed source is bound to the token.
  */
 export class UnevaluatedAccommodationState implements AccommodationStatePort {

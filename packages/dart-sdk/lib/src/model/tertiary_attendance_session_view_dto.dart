@@ -26,10 +26,8 @@ part 'tertiary_attendance_session_view_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceSessionViewDto
     implements
-        Built<
-          TertiaryAttendanceSessionViewDto,
-          TertiaryAttendanceSessionViewDtoBuilder
-        > {
+        Built<TertiaryAttendanceSessionViewDto,
+            TertiaryAttendanceSessionViewDtoBuilder> {
   @BuiltValueField(wireName: r'session_id')
   String get sessionId;
 
@@ -70,9 +68,9 @@ abstract class TertiaryAttendanceSessionViewDto
 
   TertiaryAttendanceSessionViewDto._();
 
-  factory TertiaryAttendanceSessionViewDto([
-    void updates(TertiaryAttendanceSessionViewDtoBuilder b),
-  ]) = _$TertiaryAttendanceSessionViewDto;
+  factory TertiaryAttendanceSessionViewDto(
+          [void updates(TertiaryAttendanceSessionViewDtoBuilder b)]) =
+      _$TertiaryAttendanceSessionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceSessionViewDtoBuilder b) => b;
@@ -87,7 +85,7 @@ class _$TertiaryAttendanceSessionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceSessionViewDto,
-    _$TertiaryAttendanceSessionViewDto,
+    _$TertiaryAttendanceSessionViewDto
   ];
 
   @override
@@ -168,11 +166,9 @@ class _$TertiaryAttendanceSessionViewDtoSerializer
     TertiaryAttendanceSessionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

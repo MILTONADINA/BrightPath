@@ -4,7 +4,9 @@ import {
   type CatalogueEntry,
   type CompiledBinding,
 } from '../common/release-operation-catalogue.helper';
+import { authenticationClassFindings } from '../common/release-operation-authentication-class.helper';
 import { admittedReleaseEntries } from './adr007-release-exclusion.helper';
+import { isReadonlyArray } from '../common/readonly-array.helper';
 
 /** Observations must come from the built artifact, not the development inventory. */
 export interface ReleaseBuildObservation {
@@ -66,6 +68,11 @@ export function verifyReleaseBuild(
     })),
     artifactMembers,
   ).findings.map((f) => `${f.defect}:${f.subject}:${f.detail ?? ''}`);
+  findings.push(
+    ...authenticationClassFindings(entries).map(
+      (f) => `${f.defect}:${f.subject}:`,
+    ),
+  );
   findings.push(...membershipFindings);
   findings.push(
     ...validateCatalogue(
@@ -80,6 +87,7 @@ export function verifyReleaseBuild(
   const byId = new Map<string, CatalogueEntry>();
   const allowedScopes = [
     'CONTROL_PLANE',
+    'PUBLICATION',
     'PRE_PRINCIPAL',
     'TENANT',
     'TENANT_SCHOOL',
@@ -108,7 +116,7 @@ export function verifyReleaseBuild(
     if (!['NONE', 'INTENT_ID'].includes(entry.idempotency))
       findings.push(`INVALID_IDEMPOTENCY:${id}`);
     if (
-      !Array.isArray(entry.effect_time_revalidation) ||
+      !isReadonlyArray(entry.effect_time_revalidation) ||
       entry.effect_time_revalidation.some(
         (value) =>
           !['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE', 'PROVIDER_GATE'].includes(

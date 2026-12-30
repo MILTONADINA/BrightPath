@@ -138,7 +138,7 @@ export class TvetTradesService {
         );
     }
     const updated = await this.prisma.trade_departments.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         ...(data.name && { name: data.name.trim() }),
         ...(data.code && { code: data.code.toUpperCase().trim() }),

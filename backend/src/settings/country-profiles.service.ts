@@ -22,7 +22,10 @@ import {
   assertCountryProfileOperationReleased,
   COUNTRY_PROFILE_RELEASE_OPERATIONS as RELEASE_OPS,
 } from './country-profiles-release.helper';
-import { validateContact, validateName } from './country-profiles-locale.helper';
+import {
+  validateContact,
+  validateName,
+} from './country-profiles-locale.helper';
 import type {
   CountryProfilePageQueryDto,
   CountryProfileSelectDto,
@@ -54,7 +57,9 @@ export class CountryProfilesService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  private principal(caller: CountryProfileCaller): Promise<CountryProfilePrincipal> {
+  private principal(
+    caller: CountryProfileCaller,
+  ): Promise<CountryProfilePrincipal> {
     return resolveCountryProfilePrincipal(
       this.prisma,
       caller.tenantId,
@@ -72,7 +77,9 @@ export class CountryProfilesService {
   /** GET /settings/country-profiles/:code/versions/:version */
   async getVersion(actorId: string, code: string, version: number) {
     const operator = await isCatalogueOperator(this.prisma, actorId);
-    return toVersion(await findCatalogueVersion(this.prisma, code, version, operator));
+    return toVersion(
+      await findCatalogueVersion(this.prisma, code, version, operator),
+    );
   }
 
   /** GET /settings/country-profile — caller's tenant AND school. */
@@ -156,7 +163,12 @@ export class CountryProfilesService {
       'settings.labels.manage',
     );
     const loaded = await loadSelectedRuleSet(this.prisma, principal);
-    return updateLabelSet(this.prisma, principal, loaded.ruleSet.label_sets, dto);
+    return updateLabelSet(
+      this.prisma,
+      principal,
+      loaded.ruleSet.label_sets,
+      dto,
+    );
   }
 
   /** PUT /platform/country-profiles/:code — platform operator only. */
@@ -165,7 +177,10 @@ export class CountryProfilesService {
     code: string,
     dto: CountryProfileUpsertDto,
   ) {
-    assertCountryProfileOperationReleased(this.logger, RELEASE_OPS.CATALOGUE_PUBLISH);
+    assertCountryProfileOperationReleased(
+      this.logger,
+      RELEASE_OPS.CATALOGUE_PUBLISH,
+    );
     if (!(await isCatalogueOperator(this.prisma, actorId))) {
       this.logger.warn(
         'country_profile.capability.denied operation=platform.country_profile.publish scope_class=platform',

@@ -4,7 +4,6 @@
  * Keeps dynamic/computed styles with a comment.
  */
 const fs = require('fs');
-const path = require('path');
 const { execSync } = require('child_process');
 
 const lines = execSync(
@@ -18,7 +17,6 @@ let converted = 0, keptDynamic = 0, keptNonMui = 0;
 const fileChanges = {};
 
 for (const line of lines) {
-  const [fileLine, ...rest] = line.split(':');
   const fileMatch = line.match(/^([^:]+):(\d+):/);
   if (!fileMatch) continue;
   const [, file, lineNumStr] = fileMatch;

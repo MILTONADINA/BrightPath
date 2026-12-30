@@ -45,6 +45,9 @@ const TEST_TENANT_ID = 'tenant-files-test-001';
 const TEST_USER_ID = 'user-files-test-001';
 const RESERVED_PATH = `${TEST_TENANT_ID}/avatar/2026/valid-file.jpg`;
 const MOCK_SIGNED_URL = 'https://storage.supabase.co/object/upload/sign/mock';
+// INV-STORAGE-031: confirm verifies actual bytes against the reservation, not
+// just the provider's image/jpeg label. Keep every size tied to these bytes.
+const JPEG_BYTES = Uint8Array.from([0xff, 0xd8, 0xff, 0x00, 0x01, 0x02, 0x03]);
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -94,14 +97,14 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       // Feature 73 FR-008: confirmation hashes the stored bytes.
       download: jest
         .fn()
-        .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+        .mockResolvedValue({ data: new Blob([JPEG_BYTES]), error: null }),
       list: jest.fn().mockResolvedValue({
         // Real stored metadata (content-type + size) — confirmUpload re-validates
         // the ACTUAL object against the category allow-list, not the client claim.
         data: [
           {
             name: 'mock.jpg',
-            metadata: { mimetype: 'image/jpeg', size: 1024 },
+            metadata: { mimetype: 'image/jpeg', size: JPEG_BYTES.length },
           },
         ],
         error: null,
@@ -140,6 +143,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
             entity_type: data.entity_type ?? null,
             entity_id: data.entity_id ?? null,
             uploaded_by: data.uploaded_by ?? null,
+            lifecycle_state: data.lifecycle_state,
             deleted_at: null,
             created_at: new Date(),
           }),
@@ -155,6 +159,8 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
             id: INTENT_ID,
             file_name: 'mock.jpg',
             category: FileCategory.AVATAR,
+            mime_type: 'image/jpeg',
+            size_bytes: BigInt(JPEG_BYTES.length),
             path: RESERVED_PATH,
             organization_id: null,
           }),
@@ -249,7 +255,10 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
     });
     mockSupabaseStorage.list.mockResolvedValue({
       data: [
-        { name: 'mock.jpg', metadata: { mimetype: 'image/jpeg', size: 1024 } },
+        {
+          name: 'mock.jpg',
+          metadata: { mimetype: 'image/jpeg', size: JPEG_BYTES.length },
+        },
       ],
       error: null,
     });
@@ -555,7 +564,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         data: [
           {
             name: 'valid-file.jpg',
-            metadata: { mimetype: 'image/jpeg', size: 1024 },
+            metadata: { mimetype: 'image/jpeg', size: JPEG_BYTES.length },
           },
         ],
         error: null,
@@ -576,6 +585,8 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       expect(res.body.data).toHaveProperty('category', FileCategory.AVATAR);
       expect(res.body.data).toHaveProperty('tenantId', TEST_TENANT_ID);
       expect(res.body.data).toHaveProperty('uploadedBy', TEST_USER_ID);
+      expect(res.body.data).toHaveProperty('lifecycleState', 'QUARANTINED');
+      expect(res.body.data.signedUrl).toBeUndefined();
     });
 
     it('returns 400 when confirm body is missing required fields', async () => {

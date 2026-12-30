@@ -19,10 +19,8 @@ part 'transport_route_page_response_dto.g.dart';
 @BuiltValue()
 abstract class TransportRoutePageResponseDto
     implements
-        Built<
-          TransportRoutePageResponseDto,
-          TransportRoutePageResponseDtoBuilder
-        > {
+        Built<TransportRoutePageResponseDto,
+            TransportRoutePageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<TransportRouteListItemDto> get data;
 
@@ -31,9 +29,9 @@ abstract class TransportRoutePageResponseDto
 
   TransportRoutePageResponseDto._();
 
-  factory TransportRoutePageResponseDto([
-    void updates(TransportRoutePageResponseDtoBuilder b),
-  ]) = _$TransportRoutePageResponseDto;
+  factory TransportRoutePageResponseDto(
+          [void updates(TransportRoutePageResponseDtoBuilder b)]) =
+      _$TransportRoutePageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportRoutePageResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$TransportRoutePageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportRoutePageResponseDto,
-    _$TransportRoutePageResponseDto,
+    _$TransportRoutePageResponseDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$TransportRoutePageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TransportRouteListItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TransportRouteListItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$TransportRoutePageResponseDtoSerializer
     TransportRoutePageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$TransportRoutePageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TransportRouteListItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TransportRouteListItemDto)]),
           ) as BuiltList<TransportRouteListItemDto>;
           result.data.replace(valueDes);
           break;

@@ -1,7 +1,10 @@
+import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertAttendanceRecordUpdatable } from './attendance-record-authz.helper';
+import { captureGrantStore } from './attendance-capture-grant.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * R120-1 / INV-VERIFY-013 — a fix addresses the CLASS, not the instance.
@@ -18,15 +21,20 @@ import { assertAttendanceRecordUpdatable } from './attendance-record-authz.helpe
  * one into the other.
  */
 describe('assertAttendanceRecordUpdatable — tenant-calendar day guard', () => {
-  const prisma = {
-    attendance_records: { findFirst: jest.fn() },
-    tenants: { findUnique: jest.fn() },
-    classes: { findFirst: jest.fn() },
-    user_roles: { findMany: jest.fn() },
-    staff: { findFirst: jest.fn() },
-    class_sections: { findMany: jest.fn() },
-    class_subjects: { findFirst: jest.fn() },
-  };
+  const prisma = staffedAt(
+    {
+      // FR-002: the caller holds the capture grant in the register's school.
+      ...captureGrantStore([{ organizationId: 'org-1' }]),
+      attendance_records: { findFirst: jest.fn() },
+      tenants: { findUnique: jest.fn() },
+      classes: { findFirst: jest.fn() },
+      user_roles: { findMany: jest.fn() },
+      staff: { findFirst: jest.fn() },
+      class_sections: { findMany: jest.fn() },
+      class_subjects: { findFirst: jest.fn() },
+    },
+    'org-1',
+  );
   const svc = prisma as unknown as PrismaService;
 
   beforeEach(() => {
@@ -46,6 +54,8 @@ describe('assertAttendanceRecordUpdatable — tenant-calendar day guard', () => 
     prisma.user_roles.findMany.mockResolvedValue([
       { role: 'admin', organization_id: null },
     ]);
+    // ...and teaches the class (a privileged row no longer bypasses this).
+    prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
   });
 
   afterEach(() => {
@@ -79,10 +89,28 @@ describe('assertAttendanceRecordUpdatable — tenant-calendar day guard', () => 
   });
 
   it('still enforces mutability, and skips the day bound when no date is sent', async () => {
+    // A stored day after the school's today: a bound applied to any day would
+    // refuse this call.
+    prisma.attendance_records.findFirst.mockResolvedValue({
+      id: 'rec-1',
+      class_id: 'class-1',
+      organization_id: 'org-1',
+      date: new Date('2026-04-01T00:00:00.000Z'),
+    });
     await expect(update()).resolves.toBeUndefined();
-    expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
+    // Two calendar reads, both by the assignment check: the assignment end
+    // (Feature 31 FR-002) and the employment end dates (FR-001). A day bound
+    // would be a third.
+    expect(prisma.tenants.findUnique).toHaveBeenCalledTimes(2);
+    expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
+      where: { id: 'tenant-1' },
+      select: { timezone: true },
+    });
 
+    // F-5: a missing register answers the no-grant refusal (403), not 404.
     prisma.attendance_records.findFirst.mockResolvedValueOnce(null);
-    await expect(update('2026-03-21')).rejects.toBeInstanceOf(DomainException);
+    await expect(update('2026-03-21')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 });

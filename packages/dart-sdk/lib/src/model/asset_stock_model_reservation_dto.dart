@@ -23,10 +23,8 @@ part 'asset_stock_model_reservation_dto.g.dart';
 @BuiltValue()
 abstract class AssetStockModelReservationDto
     implements
-        Built<
-          AssetStockModelReservationDto,
-          AssetStockModelReservationDtoBuilder
-        > {
+        Built<AssetStockModelReservationDto,
+            AssetStockModelReservationDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -54,9 +52,9 @@ abstract class AssetStockModelReservationDto
 
   AssetStockModelReservationDto._();
 
-  factory AssetStockModelReservationDto([
-    void updates(AssetStockModelReservationDtoBuilder b),
-  ]) = _$AssetStockModelReservationDto;
+  factory AssetStockModelReservationDto(
+          [void updates(AssetStockModelReservationDtoBuilder b)]) =
+      _$AssetStockModelReservationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelReservationDtoBuilder b) => b;
@@ -71,7 +69,7 @@ class _$AssetStockModelReservationDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelReservationDto,
-    _$AssetStockModelReservationDto,
+    _$AssetStockModelReservationDto
   ];
 
   @override
@@ -132,11 +130,9 @@ class _$AssetStockModelReservationDtoSerializer
     AssetStockModelReservationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -175,9 +171,8 @@ class _$AssetStockModelReservationDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetStockModelReservationDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(AssetStockModelReservationDtoStateEnum),
           ) as AssetStockModelReservationDtoStateEnum;
           result.state = valueDes;
           break;

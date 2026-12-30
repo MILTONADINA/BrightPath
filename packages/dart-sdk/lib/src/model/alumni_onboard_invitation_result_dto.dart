@@ -18,10 +18,8 @@ part 'alumni_onboard_invitation_result_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOnboardInvitationResultDto
     implements
-        Built<
-          AlumniOnboardInvitationResultDto,
-          AlumniOnboardInvitationResultDtoBuilder
-        > {
+        Built<AlumniOnboardInvitationResultDto,
+            AlumniOnboardInvitationResultDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -34,9 +32,9 @@ abstract class AlumniOnboardInvitationResultDto
 
   AlumniOnboardInvitationResultDto._();
 
-  factory AlumniOnboardInvitationResultDto([
-    void updates(AlumniOnboardInvitationResultDtoBuilder b),
-  ]) = _$AlumniOnboardInvitationResultDto;
+  factory AlumniOnboardInvitationResultDto(
+          [void updates(AlumniOnboardInvitationResultDtoBuilder b)]) =
+      _$AlumniOnboardInvitationResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOnboardInvitationResultDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$AlumniOnboardInvitationResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOnboardInvitationResultDto,
-    _$AlumniOnboardInvitationResultDto,
+    _$AlumniOnboardInvitationResultDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$AlumniOnboardInvitationResultDtoSerializer
     AlumniOnboardInvitationResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -114,9 +110,8 @@ class _$AlumniOnboardInvitationResultDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOnboardInvitationResultDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniOnboardInvitationResultDtoStateEnum),
           ) as AlumniOnboardInvitationResultDtoStateEnum;
           result.state = valueDes;
           break;

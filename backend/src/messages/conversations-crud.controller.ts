@@ -34,9 +34,11 @@ import {
   EditConversationMessageDto,
 } from './dto/conversation-crud.dto';
 import { requireTenantId } from '../common/require-tenant-id';
-interface AuthenticatedRequest {
-  user: { sub: string; tenant_id?: string };
-}
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { messageReplayView } from './message-replay-view.helper';
+import * as Docs from './conversations-crud.controller.swagger';
+import * as routes from './conversations-crud.controller.routes';
+import type { AuthenticatedRequest } from './conversations-crud.controller.routes';
 @ApiTags('Conversations')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -50,6 +52,7 @@ export class ConversationsCrudController {
   // ── Message-scoped routes first so 'messages' isn't matched as a :id param ──
 
   @Patch('messages/:messageId')
+  @ReplayedThrough(messageReplayView)
   @ApiOperation({ summary: 'Edit a message as a new version (sender only)' })
   @ApiParam({ name: 'messageId', format: 'uuid' })
   editMessage(
@@ -66,7 +69,7 @@ export class ConversationsCrudController {
   }
 
   @Delete('messages/:messageId')
-  @ApiOperation({ summary: 'Retract a message from permitted views (sender only)' })
+  @ApiOperation(Docs.RETRACT_MESSAGE_OPERATION)
   @ApiParam({ name: 'messageId', format: 'uuid' })
   deleteMessage(
     @Param('messageId', ParseUUIDPipe) messageId: string,
@@ -107,17 +110,11 @@ export class ConversationsCrudController {
     @Query('before') before: string | undefined,
     @Request() req: AuthenticatedRequest,
   ): Promise<MessageResponseDto[]> {
-    const parsed = limit ? parseInt(limit, 10) : 50;
-    return this.crud.listMessages(
-      id,
-      req.user.sub,
-      requireTenantId(req.user.tenant_id),
-      Number.isFinite(parsed) && parsed > 0 ? parsed : 50,
-      before,
-    );
+    return routes.listMessages(this.crud, id, limit, before, req);
   }
 
   @Post(':id/messages')
+  @ReplayedThrough(messageReplayView)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Send a message to a conversation' })
   @ApiParam({ name: 'id', format: 'uuid' })

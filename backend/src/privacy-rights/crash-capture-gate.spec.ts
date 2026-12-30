@@ -82,14 +82,23 @@ describe('CrashCaptureGate', () => {
     expect(p.subjectId).toBe(U1);
     expect(p.requestId).toBe(U2);
     const q = gate(m).g.toPending(new Error('x'), undefined, 'not-uuid');
-    expect(q).toMatchObject({ payloadFieldNames: [], subjectId: null, requestId: null });
+    expect(q).toMatchObject({
+      payloadFieldNames: [],
+      subjectId: null,
+      requestId: null,
+    });
   });
 
   it('hold bounds the queue and drops the oldest first', () => {
     const m = load();
     const { g } = gate(m);
     for (let i = 0; i < m.MAX_PENDING_CRASHES + 5; i++) {
-      g.hold({ exception: i, payloadFieldNames: [], subjectId: null, requestId: null });
+      g.hold({
+        exception: i,
+        payloadFieldNames: [],
+        subjectId: null,
+        requestId: null,
+      });
     }
     expect(g.pendingCount).toBe(m.MAX_PENDING_CRASHES);
     expect(g.takeReplay()[0].exception).toBe(5);
@@ -159,7 +168,18 @@ describe('CrashCaptureGate', () => {
   it('crashDiagnosticFromSentryEvent rebuilds the diagnostic view', () => {
     const m = load();
     const d = m.crashDiagnosticFromSentryEvent({
-      exception: { values: [{ type: 'TypeError', stacktrace: { frames: [{ filename: 'a.js', function: 'f', lineno: 1, colno: 2 }] } }] },
+      exception: {
+        values: [
+          {
+            type: 'TypeError',
+            stacktrace: {
+              frames: [
+                { filename: 'a.js', function: 'f', lineno: 1, colno: 2 },
+              ],
+            },
+          },
+        ],
+      },
       transaction: '/x',
       release: 'abcdef1',
       user: { id: U1 },
@@ -172,7 +192,11 @@ describe('CrashCaptureGate', () => {
     });
     expect(d.frames).toHaveLength(1);
     expect(m.crashDiagnosticFromSentryEvent({})).toMatchObject({
-      exceptionClass: 'Error', frames: [], routeTemplate: null, releaseSha: null, opaqueIds: {},
+      exceptionClass: 'Error',
+      frames: [],
+      routeTemplate: null,
+      releaseSha: null,
+      opaqueIds: {},
     });
   });
 

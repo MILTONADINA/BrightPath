@@ -37,8 +37,16 @@ describe('CommModerationCaseListService', () => {
     const grants = {} as never;
     const service = new CommModerationCaseListService(prisma, grants);
     const query = { limit: 5 } as never;
-    await expect(service.list('t1', 'u1', query)).resolves.toEqual({ data: [] });
-    expect(listModerationCases).toHaveBeenCalledWith(prisma, grants, 't1', 'u1', query);
+    await expect(service.list('t1', 'u1', query)).resolves.toEqual({
+      data: [],
+    });
+    expect(listModerationCases).toHaveBeenCalledWith(
+      prisma,
+      grants,
+      't1',
+      'u1',
+      query,
+    );
   });
 });
 
@@ -47,7 +55,13 @@ describe('recheckRemedy edge outcomes', () => {
 
   it('an unknown remedy kind is not in the case', async () => {
     await expect(
-      recheckRemedy({} as never, 't1', found, { kind: 'mystery', target_ref: 'x' } as never, new Date()),
+      recheckRemedy(
+        {} as never,
+        't1',
+        found,
+        { kind: 'mystery', target_ref: 'x' } as never,
+        new Date(),
+      ),
     ).resolves.toBe('not_restored_not_in_case');
   });
 
@@ -55,29 +69,60 @@ describe('recheckRemedy edge outcomes', () => {
     const findFirst = jest
       .fn()
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ purpose: 'other', person_ref: 'p', state: 'established' });
+      .mockResolvedValueOnce({
+        purpose: 'other',
+        person_ref: 'p',
+        state: 'established',
+      });
     const tx = { comm_recipient_relationships: { findFirst } };
-    const remedy = { kind: 'recipient_relationship', target_ref: 'l1', purpose: 'guardian_messaging' } as never;
-    await expect(recheckRemedy(tx as never, 't1', found, remedy, new Date())).resolves.toBe('not_restored_not_in_case');
-    await expect(recheckRemedy(tx as never, 't1', found, remedy, new Date())).resolves.toBe('not_restored_not_in_case');
-    expect(findFirst.mock.calls[0][0].where).toEqual({ id: 'l1', tenant_id: 't1' });
+    const remedy = {
+      kind: 'recipient_relationship',
+      target_ref: 'l1',
+      purpose: 'guardian_messaging',
+    } as never;
+    await expect(
+      recheckRemedy(tx as never, 't1', found, remedy, new Date()),
+    ).resolves.toBe('not_restored_not_in_case');
+    await expect(
+      recheckRemedy(tx as never, 't1', found, remedy, new Date()),
+    ).resolves.toBe('not_restored_not_in_case');
+    expect(findFirst.mock.calls[0][0].where).toEqual({
+      id: 'l1',
+      tenant_id: 't1',
+    });
   });
 });
 
 describe('findRestrictedMessageIds bounds', () => {
   it('reports every id restricted and incomplete when the id list exceeds the cap', async () => {
-    const ids = Array.from({ length: RESTRICTION_ENFORCE_CAP + 1 }, (_, i) => `m${i}`);
+    const ids = Array.from(
+      { length: RESTRICTION_ENFORCE_CAP + 1 },
+      (_, i) => `m${i}`,
+    );
     const findMany = jest.fn();
-    const out = await findRestrictedMessageIds({ comm_moderation_restrictions: { findMany } } as never, 't1', ids, new Date());
+    const out = await findRestrictedMessageIds(
+      { comm_moderation_restrictions: { findMany } } as never,
+      't1',
+      ids,
+      new Date(),
+    );
     expect(out.complete).toBe(false);
     expect(out.restricted.size).toBe(ids.length);
     expect(findMany).not.toHaveBeenCalled();
   });
 
   it('reports incomplete when the restriction lookup overflows the cap', async () => {
-    const rows = Array.from({ length: RESTRICTION_ENFORCE_CAP + 1 }, (_, i) => ({ report_id: 'r', step_id: `s${i}`, message_id: 'm1' }));
+    const rows = Array.from(
+      { length: RESTRICTION_ENFORCE_CAP + 1 },
+      (_, i) => ({ report_id: 'r', step_id: `s${i}`, message_id: 'm1' }),
+    );
     const findMany = jest.fn().mockResolvedValue(rows);
-    const out = await findRestrictedMessageIds({ comm_moderation_restrictions: { findMany } } as never, 't1', ['m1', 'm2'], new Date());
+    const out = await findRestrictedMessageIds(
+      { comm_moderation_restrictions: { findMany } } as never,
+      't1',
+      ['m1', 'm2'],
+      new Date(),
+    );
     expect(out.complete).toBe(false);
     expect([...out.restricted].sort()).toEqual(['m1', 'm2']);
     expect(findMany.mock.calls[0][0].where.tenant_id).toBe('t1');

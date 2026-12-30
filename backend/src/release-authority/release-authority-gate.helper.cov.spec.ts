@@ -15,9 +15,24 @@ describe('usesRawResponse', () => {
     function raw() {}
     function plain() {}
     function next() {}
-    Reflect.defineMetadata('__routeArguments__', { '1:0': {} }, controller, 'raw');
-    Reflect.defineMetadata('__routeArguments__', { '3:0': {} }, controller, 'plain');
-    Reflect.defineMetadata('__routeArguments__', { '2:0': {} }, controller, 'next');
+    Reflect.defineMetadata(
+      '__routeArguments__',
+      { '1:0': {} },
+      controller,
+      'raw',
+    );
+    Reflect.defineMetadata(
+      '__routeArguments__',
+      { '3:0': {} },
+      controller,
+      'plain',
+    );
+    Reflect.defineMetadata(
+      '__routeArguments__',
+      { '2:0': {} },
+      controller,
+      'next',
+    );
     expect(usesRawResponse(controller, raw)).toBe(true);
     expect(usesRawResponse(controller, next)).toBe(true);
     expect(usesRawResponse(controller, plain)).toBe(false);
@@ -33,7 +48,11 @@ describe('deploymentTargetFromEnvironment', () => {
         VERCEL_PROJECT_ID: 'prj_1',
         VERCEL_ENV: 'production',
       }),
-    ).toEqual({ kind: 'VERCEL', project_id: 'prj_1', environment: 'production' });
+    ).toEqual({
+      kind: 'VERCEL',
+      project_id: 'prj_1',
+      environment: 'production',
+    });
   });
   it('yields null for a malformed or missing Vercel identity', () => {
     expect(
@@ -53,7 +72,11 @@ describe('deploymentTargetFromEnvironment', () => {
         BRIGHTPATH_SELF_HOSTED_INSTANCE_ID: 'inst-1',
         BRIGHTPATH_RELEASE_ENVIRONMENT: 'staging',
       }),
-    ).toEqual({ kind: 'SELF_HOSTED', instance_id: 'inst-1', environment: 'staging' });
+    ).toEqual({
+      kind: 'SELF_HOSTED',
+      instance_id: 'inst-1',
+      environment: 'staging',
+    });
     expect(
       deploymentTargetFromEnvironment({
         BRIGHTPATH_SELF_HOSTED_INSTANCE_ID: 'inst-1',

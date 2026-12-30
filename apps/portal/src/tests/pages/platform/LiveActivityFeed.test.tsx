@@ -60,11 +60,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('LiveActivityFeed', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<LiveActivityFeed />);
-    expect(container).toBeTruthy();
-  });
-
   it('labels category counts as the newest 100-event window', () => {
     wrap(<LiveActivityFeed />);
     expect(screen.getByText('Events loaded (100 maximum)')).toBeInTheDocument();

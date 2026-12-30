@@ -20,10 +20,8 @@ part 'health_admin_controller_check_performance200_response.g.dart';
 @BuiltValue()
 abstract class HealthAdminControllerCheckPerformance200Response
     implements
-        Built<
-          HealthAdminControllerCheckPerformance200Response,
-          HealthAdminControllerCheckPerformance200ResponseBuilder
-        > {
+        Built<HealthAdminControllerCheckPerformance200Response,
+            HealthAdminControllerCheckPerformance200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class HealthAdminControllerCheckPerformance200Response
 
   HealthAdminControllerCheckPerformance200Response._();
 
-  factory HealthAdminControllerCheckPerformance200Response([
-    void updates(HealthAdminControllerCheckPerformance200ResponseBuilder b),
-  ]) = _$HealthAdminControllerCheckPerformance200Response;
+  factory HealthAdminControllerCheckPerformance200Response(
+          [void updates(
+              HealthAdminControllerCheckPerformance200ResponseBuilder b)]) =
+      _$HealthAdminControllerCheckPerformance200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    HealthAdminControllerCheckPerformance200ResponseBuilder b,
-  ) => b;
+          HealthAdminControllerCheckPerformance200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<HealthAdminControllerCheckPerformance200Response>
-  get serializer =>
-      _$HealthAdminControllerCheckPerformance200ResponseSerializer();
+      get serializer =>
+          _$HealthAdminControllerCheckPerformance200ResponseSerializer();
 }
 
 class _$HealthAdminControllerCheckPerformance200ResponseSerializer
@@ -59,7 +58,7 @@ class _$HealthAdminControllerCheckPerformance200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     HealthAdminControllerCheckPerformance200Response,
-    _$HealthAdminControllerCheckPerformance200Response,
+    _$HealthAdminControllerCheckPerformance200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$HealthAdminControllerCheckPerformance200ResponseSerializer
     HealthAdminControllerCheckPerformance200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$HealthAdminControllerCheckPerformance200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiDtoErrorsQueryPerformanceResponseDto,
-            ),
+            specifiedType:
+                const FullType(ApiDtoErrorsQueryPerformanceResponseDto),
           ) as ApiDtoErrorsQueryPerformanceResponseDto;
           result.data.replace(valueDes);
           break;

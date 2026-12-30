@@ -27,10 +27,8 @@ part 'institution_model_source_claim_record_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelSourceClaimRecordDto
     implements
-        Built<
-          InstitutionModelSourceClaimRecordDto,
-          InstitutionModelSourceClaimRecordDtoBuilder
-        > {
+        Built<InstitutionModelSourceClaimRecordDto,
+            InstitutionModelSourceClaimRecordDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -71,9 +69,9 @@ abstract class InstitutionModelSourceClaimRecordDto
 
   InstitutionModelSourceClaimRecordDto._();
 
-  factory InstitutionModelSourceClaimRecordDto([
-    void updates(InstitutionModelSourceClaimRecordDtoBuilder b),
-  ]) = _$InstitutionModelSourceClaimRecordDto;
+  factory InstitutionModelSourceClaimRecordDto(
+          [void updates(InstitutionModelSourceClaimRecordDtoBuilder b)]) =
+      _$InstitutionModelSourceClaimRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelSourceClaimRecordDtoBuilder b) => b;
@@ -88,7 +86,7 @@ class _$InstitutionModelSourceClaimRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelSourceClaimRecordDto,
-    _$InstitutionModelSourceClaimRecordDto,
+    _$InstitutionModelSourceClaimRecordDto
   ];
 
   @override
@@ -122,9 +120,8 @@ class _$InstitutionModelSourceClaimRecordDtoSerializer
     yield r'source_class';
     yield serializers.serialize(
       object.sourceClass,
-      specifiedType: const FullType(
-        InstitutionModelSourceClaimRecordDtoSourceClassEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelSourceClaimRecordDtoSourceClassEnum),
     );
     yield r'source_trace';
     yield serializers.serialize(
@@ -137,8 +134,7 @@ class _$InstitutionModelSourceClaimRecordDtoSerializer
         : serializers.serialize(
             object.requestedStatus,
             specifiedType: const FullType.nullable(
-              InstitutionModelSourceClaimRecordDtoRequestedStatusEnum,
-            ),
+                InstitutionModelSourceClaimRecordDtoRequestedStatusEnum),
           );
     yield r'matrix_evidence_ref';
     yield object.matrixEvidenceRef == null
@@ -175,11 +171,9 @@ class _$InstitutionModelSourceClaimRecordDtoSerializer
     InstitutionModelSourceClaimRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -226,8 +220,7 @@ class _$InstitutionModelSourceClaimRecordDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelSourceClaimRecordDtoSourceClassEnum,
-            ),
+                InstitutionModelSourceClaimRecordDtoSourceClassEnum),
           ) as InstitutionModelSourceClaimRecordDtoSourceClassEnum;
           result.sourceClass = valueDes;
           break;
@@ -242,8 +235,7 @@ class _$InstitutionModelSourceClaimRecordDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              InstitutionModelSourceClaimRecordDtoRequestedStatusEnum,
-            ),
+                InstitutionModelSourceClaimRecordDtoRequestedStatusEnum),
           ) as InstitutionModelSourceClaimRecordDtoRequestedStatusEnum?;
           if (valueDes == null) continue;
           result.requestedStatus = valueDes;
@@ -328,39 +320,41 @@ class InstitutionModelSourceClaimRecordDtoSourceClassEnum extends EnumClass {
       _$institutionModelSourceClaimRecordDtoSourceClassEnum_example;
 
   static Serializer<InstitutionModelSourceClaimRecordDtoSourceClassEnum>
-  get serializer =>
-      _$institutionModelSourceClaimRecordDtoSourceClassEnumSerializer;
+      get serializer =>
+          _$institutionModelSourceClaimRecordDtoSourceClassEnumSerializer;
 
   const InstitutionModelSourceClaimRecordDtoSourceClassEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelSourceClaimRecordDtoSourceClassEnum>
-  get values => _$institutionModelSourceClaimRecordDtoSourceClassEnumValues;
+      get values => _$institutionModelSourceClaimRecordDtoSourceClassEnumValues;
   static InstitutionModelSourceClaimRecordDtoSourceClassEnum valueOf(
-    String name,
-  ) => _$institutionModelSourceClaimRecordDtoSourceClassEnumValueOf(name);
+          String name) =>
+      _$institutionModelSourceClaimRecordDtoSourceClassEnumValueOf(name);
 }
 
 class InstitutionModelSourceClaimRecordDtoRequestedStatusEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'implemented')
   static const InstitutionModelSourceClaimRecordDtoRequestedStatusEnum
-  implemented =
+      implemented =
       _$institutionModelSourceClaimRecordDtoRequestedStatusEnum_implemented;
   @BuiltValueEnumConst(wireName: r'approved')
   static const InstitutionModelSourceClaimRecordDtoRequestedStatusEnum
-  approved = _$institutionModelSourceClaimRecordDtoRequestedStatusEnum_approved;
+      approved =
+      _$institutionModelSourceClaimRecordDtoRequestedStatusEnum_approved;
 
   static Serializer<InstitutionModelSourceClaimRecordDtoRequestedStatusEnum>
-  get serializer =>
-      _$institutionModelSourceClaimRecordDtoRequestedStatusEnumSerializer;
+      get serializer =>
+          _$institutionModelSourceClaimRecordDtoRequestedStatusEnumSerializer;
 
   const InstitutionModelSourceClaimRecordDtoRequestedStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelSourceClaimRecordDtoRequestedStatusEnum>
-  get values => _$institutionModelSourceClaimRecordDtoRequestedStatusEnumValues;
+      get values =>
+          _$institutionModelSourceClaimRecordDtoRequestedStatusEnumValues;
   static InstitutionModelSourceClaimRecordDtoRequestedStatusEnum valueOf(
-    String name,
-  ) => _$institutionModelSourceClaimRecordDtoRequestedStatusEnumValueOf(name);
+          String name) =>
+      _$institutionModelSourceClaimRecordDtoRequestedStatusEnumValueOf(name);
 }

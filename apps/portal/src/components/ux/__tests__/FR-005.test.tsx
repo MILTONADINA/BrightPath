@@ -36,6 +36,7 @@ describe('BPA-UX-ACCESSIBILITY D3 FR-005', () => {
   });
 
   it('each missing facet blocks on its own', () => {
+    expect(UX_COMPLETION_FACETS.length).toBeGreaterThan(0);
     for (const f of UX_COMPLETION_FACETS) {
       const v = releaseGateVerdict(J, [wireflow, ...facets.filter((r) => r.facet !== f)]);
       expect(v.missing).toEqual([f]);

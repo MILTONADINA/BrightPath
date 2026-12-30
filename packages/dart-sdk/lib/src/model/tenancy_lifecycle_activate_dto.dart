@@ -39,9 +39,9 @@ abstract class TenancyLifecycleActivateDto
 
   TenancyLifecycleActivateDto._();
 
-  factory TenancyLifecycleActivateDto([
-    void updates(TenancyLifecycleActivateDtoBuilder b),
-  ]) = _$TenancyLifecycleActivateDto;
+  factory TenancyLifecycleActivateDto(
+          [void updates(TenancyLifecycleActivateDtoBuilder b)]) =
+      _$TenancyLifecycleActivateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleActivateDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$TenancyLifecycleActivateDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleActivateDto,
-    _$TenancyLifecycleActivateDto,
+    _$TenancyLifecycleActivateDto
   ];
 
   @override
@@ -102,11 +102,9 @@ class _$TenancyLifecycleActivateDtoSerializer
     TenancyLifecycleActivateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -8,7 +8,9 @@ describe('InstitutionModule', () => {
       apply: jest.fn(() => ({ forRoutes })),
     };
     new InstitutionModule().configure(consumer as never);
-    expect(consumer.apply).toHaveBeenCalledWith(InstitutionLevelAdmissionMiddleware);
+    expect(consumer.apply).toHaveBeenCalledWith(
+      InstitutionLevelAdmissionMiddleware,
+    );
     expect(forRoutes).toHaveBeenCalled();
     expect(forRoutes.mock.calls[0].length).toBeGreaterThan(0);
   });

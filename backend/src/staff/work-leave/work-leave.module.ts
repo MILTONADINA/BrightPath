@@ -3,7 +3,10 @@ import {
   DENY_ALL_WORK_LEAVE_GRANTS,
   WORK_LEAVE_GRANTS,
 } from '../../common/capabilities/work-and-leave.capabilities';
-import { UNCONFIGURED_WORK_LEAVE_PORTS, WORK_LEAVE_PORTS } from './work-leave-ports';
+import {
+  UNCONFIGURED_WORK_LEAVE_PORTS,
+  WORK_LEAVE_PORTS,
+} from './work-leave-ports';
 import { WorkLeaveDepsProvider } from './work-leave-deps.provider';
 import { WorkLeaveTermsController } from './work-leave-terms.controller';
 import { WorkLeaveTimeController } from './work-leave-time.controller';

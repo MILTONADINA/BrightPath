@@ -18,7 +18,8 @@ import {
   useAlumniContribution,
 } from '@/hooks/queries/useAlumniContributions';
 import type { ContributionAcceptInput, ContributionItem } from '@/lib/api/alumni-contributions';
-import { ContributionDetailStatus, ContributionDialogShell, TARGET_SX } from './ContributionDialogShell';
+import { ContributionDetailStatus, ContributionDialogShell } from './ContributionDialogShell';
+import { TARGET_SX } from './ContributionDialogShell.helpers';
 import { ContributionDialogFeedback } from './ContributionDialogFeedback';
 import { latestAcceptanceVersion, useContributionConflictView } from './useContributionConflictView';
 import { useContributionSubmit } from './useContributionSubmit';

@@ -4,9 +4,16 @@ import type { PrismaService } from '../prisma/prisma.service';
 
 describe('inventory organization resolution', () => {
   it('requires a school when the caller holds several leaves', async () => {
-    await expect(resolveInventoryOrganizationId({} as PrismaService, {
-      tenantId: 't', scope: { tenantWide: false, organizationIds: ['a', 'b'] },
-    }, undefined)).rejects.toBeInstanceOf(UnprocessableEntityException);
+    await expect(
+      resolveInventoryOrganizationId(
+        {} as PrismaService,
+        {
+          tenantId: 't',
+          scope: { tenantWide: false, organizationIds: ['a', 'b'] },
+        },
+        undefined,
+      ),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
 
   it('returns the only active leaf when the caller is tenant-wide', async () => {
@@ -18,8 +25,11 @@ describe('inventory organization resolution', () => {
         ]),
       },
     };
-    await expect(resolveInventoryOrganizationId(prisma as unknown as PrismaService, {
-      tenantId: 't', scope: { tenantWide: true, organizationIds: [] },
-    })).resolves.toBe('leaf');
+    await expect(
+      resolveInventoryOrganizationId(prisma as unknown as PrismaService, {
+        tenantId: 't',
+        scope: { tenantWide: true, organizationIds: [] },
+      }),
+    ).resolves.toBe('leaf');
   });
 });

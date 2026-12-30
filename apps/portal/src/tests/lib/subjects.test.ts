@@ -154,15 +154,17 @@ describe('getOptionGroups', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('fetches option groups', async () => {
-    mockGet.mockResolvedValue({ data: [SAMPLE_GROUP] });
+    mockGet.mockResolvedValue({ data: { data: [SAMPLE_GROUP], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } } });
     const result = await getOptionGroups();
     expect(result).toEqual([SAMPLE_GROUP]);
-    expect(mockGet).toHaveBeenCalledWith('/academic/subjects/option-groups');
+    expect(mockGet).toHaveBeenCalledWith('/academic/subjects/option-groups', {
+      params: { limit: 100 },
+    });
   });
 
-  it('returns empty array when null', async () => {
+  it('errors (not []) when the body is not a page', async () => {
     mockGet.mockResolvedValue({ data: null });
-    expect(await getOptionGroups()).toEqual([]);
+    await expect(getOptionGroups()).rejects.toThrow('malformed list page');
   });
 });
 

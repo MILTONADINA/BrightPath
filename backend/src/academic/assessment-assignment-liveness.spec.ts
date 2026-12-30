@@ -5,6 +5,8 @@ import type {
   ChangeAssessmentDto,
   DefineAssessmentDto,
 } from './dto/academic-structure.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * PR #562 finding 2 (FR-004, US-02.2). A live assignment must be an ACTIVE class section whose
@@ -194,7 +196,9 @@ const versionOne: Row = {
 function makeTx() {
   const creates = {
     definition: jest.fn(async ({ data }: { data: Row }) => ({ ...data })),
-    actors: jest.fn(async ({ data }: { data: Row[] }) => ({ count: data.length })),
+    actors: jest.fn(async ({ data }: { data: Row[] }) => ({
+      count: data.length,
+    })),
     version: jest.fn(async ({ data }: { data: Row }) => ({
       id: `version-${String(data.version)}`,
       version: data.version,
@@ -206,60 +210,64 @@ function makeTx() {
       assessment_date: data.assessment_date,
     })),
   };
-  const tx = {
-    $queryRaw: jest.fn(async () => [{ id: ORG }]),
-    terms: {
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          terms.find((r) => matches(r, where)) ?? null,
-      ),
+  const tx = staffedAt(
+    {
+      $queryRaw: jest.fn(async () => [{ id: ORG }]),
+      terms: {
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            terms.find((r) => matches(r, where)) ?? null,
+        ),
+      },
+      classes: {
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            classes.find((r) => matches(r, where)) ?? null,
+        ),
+      },
+      class_subjects: {
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            classSubjects.find((r) => matches(r, where)) ?? null,
+        ),
+        // FR-002: responsible actors are proved live with the same predicate.
+        findMany: jest.fn(async ({ where }: { where: Row }) =>
+          classSubjects
+            .filter((r) => matches(r, where))
+            .map((r) => ({ teacher_id: r.teacher_id })),
+        ),
+      },
+      assessment_definition_version_actors: {
+        createMany: creates.actors,
+        findMany: jest.fn(async () => []),
+      },
+      assessment_policy_versions: {
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            [currentPolicy].find((r) => matches(r, where)) ?? null,
+        ),
+      },
+      assessment_definitions: {
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            [definitionIdentity].find((r) => matches(r, where)) ?? null,
+        ),
+        findMany: jest.fn(async () => []),
+        create: creates.definition,
+      },
+      assessment_definition_versions: {
+        findFirst: jest.fn(async () => versionOne),
+        create: creates.version,
+      },
+      academic_effect_intents: {
+        findUnique: jest.fn(async () => null),
+        create: jest.fn(async () => ({})),
+      },
+      ...auditFactsFake(),
+      audit_logs: { create: jest.fn(async () => ({})) },
     },
-    classes: {
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          classes.find((r) => matches(r, where)) ?? null,
-      ),
-    },
-    class_subjects: {
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          classSubjects.find((r) => matches(r, where)) ?? null,
-      ),
-      // FR-002: responsible actors are proved live with the same predicate.
-      findMany: jest.fn(async ({ where }: { where: Row }) =>
-        classSubjects
-          .filter((r) => matches(r, where))
-          .map((r) => ({ teacher_id: r.teacher_id })),
-      ),
-    },
-    assessment_definition_version_actors: {
-      createMany: creates.actors,
-      findMany: jest.fn(async () => []),
-    },
-    assessment_policy_versions: {
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          [currentPolicy].find((r) => matches(r, where)) ?? null,
-      ),
-    },
-    assessment_definitions: {
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          [definitionIdentity].find((r) => matches(r, where)) ?? null,
-      ),
-      findMany: jest.fn(async () => []),
-      create: creates.definition,
-    },
-    assessment_definition_versions: {
-      findFirst: jest.fn(async () => versionOne),
-      create: creates.version,
-    },
-    academic_effect_intents: {
-      findUnique: jest.fn(async () => null),
-      create: jest.fn(async () => ({})),
-    },
-    audit_logs: { create: jest.fn(async () => ({})) },
-  };
+    ORG,
+  );
   return { tx, creates };
 }
 
@@ -267,6 +275,7 @@ function serviceWith(tx: ReturnType<typeof makeTx>['tx']) {
   const prisma = {
     $transaction: (fn: (t: unknown) => Promise<unknown>) => fn(tx),
   };
+  staffedAt(prisma, ORG);
   return new AssessmentDefinitionBindingService(prisma as never);
 }
 
@@ -344,10 +353,19 @@ describe('PR #562 finding 2: assignment liveness is checked against the section 
       TENANT,
       'live-active-define',
     );
-    expect(created).toMatchObject({ version: 1, responsible_actor_ids: [ACTOR] });
+    expect(created).toMatchObject({
+      version: 1,
+      responsible_actor_ids: [ACTOR],
+    });
     expect(creates.version).toHaveBeenCalledTimes(1);
     expect(creates.actors).toHaveBeenCalledWith({
-      data: [expect.objectContaining({ actor_id: ACTOR, tenant_id: TENANT, organization_id: ORG })],
+      data: [
+        expect.objectContaining({
+          actor_id: ACTOR,
+          tenant_id: TENANT,
+          organization_id: ORG,
+        }),
+      ],
     });
   });
 

@@ -26,10 +26,8 @@ part 'supersede_recruitment_requisition_dto.g.dart';
 @BuiltValue()
 abstract class SupersedeRecruitmentRequisitionDto
     implements
-        Built<
-          SupersedeRecruitmentRequisitionDto,
-          SupersedeRecruitmentRequisitionDtoBuilder
-        > {
+        Built<SupersedeRecruitmentRequisitionDto,
+            SupersedeRecruitmentRequisitionDtoBuilder> {
   @BuiltValueField(wireName: r'purpose')
   String? get purpose;
 
@@ -67,9 +65,9 @@ abstract class SupersedeRecruitmentRequisitionDto
 
   SupersedeRecruitmentRequisitionDto._();
 
-  factory SupersedeRecruitmentRequisitionDto([
-    void updates(SupersedeRecruitmentRequisitionDtoBuilder b),
-  ]) = _$SupersedeRecruitmentRequisitionDto;
+  factory SupersedeRecruitmentRequisitionDto(
+          [void updates(SupersedeRecruitmentRequisitionDtoBuilder b)]) =
+      _$SupersedeRecruitmentRequisitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SupersedeRecruitmentRequisitionDtoBuilder b) => b;
@@ -84,7 +82,7 @@ class _$SupersedeRecruitmentRequisitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     SupersedeRecruitmentRequisitionDto,
-    _$SupersedeRecruitmentRequisitionDto,
+    _$SupersedeRecruitmentRequisitionDto
   ];
 
   @override
@@ -178,11 +176,9 @@ class _$SupersedeRecruitmentRequisitionDtoSerializer
     SupersedeRecruitmentRequisitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

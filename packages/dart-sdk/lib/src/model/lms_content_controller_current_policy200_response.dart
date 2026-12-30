@@ -20,10 +20,8 @@ part 'lms_content_controller_current_policy200_response.g.dart';
 @BuiltValue()
 abstract class LmsContentControllerCurrentPolicy200Response
     implements
-        Built<
-          LmsContentControllerCurrentPolicy200Response,
-          LmsContentControllerCurrentPolicy200ResponseBuilder
-        > {
+        Built<LmsContentControllerCurrentPolicy200Response,
+            LmsContentControllerCurrentPolicy200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LmsContentControllerCurrentPolicy200Response
 
   LmsContentControllerCurrentPolicy200Response._();
 
-  factory LmsContentControllerCurrentPolicy200Response([
-    void updates(LmsContentControllerCurrentPolicy200ResponseBuilder b),
-  ]) = _$LmsContentControllerCurrentPolicy200Response;
+  factory LmsContentControllerCurrentPolicy200Response(
+          [void updates(
+              LmsContentControllerCurrentPolicy200ResponseBuilder b)]) =
+      _$LmsContentControllerCurrentPolicy200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsContentControllerCurrentPolicy200ResponseBuilder b,
-  ) => b;
+          LmsContentControllerCurrentPolicy200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsContentControllerCurrentPolicy200Response>
-  get serializer => _$LmsContentControllerCurrentPolicy200ResponseSerializer();
+      get serializer =>
+          _$LmsContentControllerCurrentPolicy200ResponseSerializer();
 }
 
 class _$LmsContentControllerCurrentPolicy200ResponseSerializer
@@ -58,7 +58,7 @@ class _$LmsContentControllerCurrentPolicy200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsContentControllerCurrentPolicy200Response,
-    _$LmsContentControllerCurrentPolicy200Response,
+    _$LmsContentControllerCurrentPolicy200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LmsContentControllerCurrentPolicy200ResponseSerializer
     LmsContentControllerCurrentPolicy200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

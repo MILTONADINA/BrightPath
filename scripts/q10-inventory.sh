@@ -20,5 +20,4 @@ find apps/portal/src \( -name "*.ts" -o -name "*.tsx" \) ! -name "*.test.*" ! -n
 
 echo
 echo "=== FLUTTER LIB (limit 200) ==="
-find apps/flutter/lib -name "*.dart" ! -name "*.g.dart" ! -name "*.freezed.dart" ! -path "apps/flutter/lib/l10n/app_localizations*" \
-  -exec wc -l {} \; 2>/dev/null | awk '$1 > 200' | sort -rn
+python3 scripts/code-quality-subgates.py flutter-god-files

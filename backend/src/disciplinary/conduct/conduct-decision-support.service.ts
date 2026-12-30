@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateDecisionSupportDto } from '../dto/conduct-decision-support.dto';
 import { buildDecisionSupportProposal } from './conduct-no-automation.policy';
+import { DecisionSupportBiasEvaluation } from './conduct-decision-support-bias.helper';
 import { runConductGate } from './conduct-intake.helper';
 import { loadIncidentInActorSchool } from './conduct-case-scope.helper';
 import { DISCIPLINE_READ_ROLES } from '../disciplinary-access';
@@ -14,6 +15,7 @@ export interface DecisionSupportResult {
   sourceFields: readonly string[];
   recommendedEffect: string | null;
   visibleTo: 'entitled_reviewers';
+  biasEvaluation: DecisionSupportBiasEvaluation;
 }
 
 /**

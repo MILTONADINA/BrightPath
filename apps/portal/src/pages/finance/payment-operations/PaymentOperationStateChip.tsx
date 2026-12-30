@@ -20,7 +20,7 @@ interface StatePresentation {
  * Feature 75 state chips. Each state carries a TEXT label and an icon, so the
  * state never depends on colour alone (WCAG 2.2 AA, spec Screen Requirements).
  */
-export const STATE_PRESENTATION: Readonly<Record<PaymentOperationState, StatePresentation>> = {
+const STATE_PRESENTATION: Readonly<Record<PaymentOperationState, StatePresentation>> = {
   REQUESTED: { label: "Requested", color: "default", icon: <ScheduleIcon /> },
   AWAITING_PROVIDER: { label: "Awaiting provider", color: "info", icon: <HourglassTopIcon /> },
   SUCCEEDED: { label: "Succeeded", color: "success", icon: <CheckCircleOutlineIcon /> },

@@ -102,10 +102,6 @@ describe('RefundsWorkflowService', () => {
     mockTx.credit_notes.create.mockResolvedValue({ id: 'credit-note-1' });
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ====================================================================
   // approve
   // ====================================================================

@@ -148,7 +148,7 @@ export async function approveStockCorrection(
     }
     if (
       await tx.stock_corrections.findFirst({
-        where: { variance_id: variance.id },
+        where: { tenant_id: ctx.tenantId, variance_id: variance.id },
       })
     ) {
       throw new ConflictException('This variance is already corrected');
@@ -187,7 +187,12 @@ export async function approveStockCorrection(
       },
     });
     // FR-009: refresh the current_quantity projection from the ledger.
-    await refreshStockProjection(tx, ctx.tenantId, item.organization_id, item.id);
+    await refreshStockProjection(
+      tx,
+      ctx.tenantId,
+      item.organization_id,
+      item.id,
+    );
     const correction = await tx.stock_corrections.create({
       data: {
         tenant_id: ctx.tenantId,

@@ -43,7 +43,7 @@ class _$PasskeyAlgorithmDtoSerializer
   @override
   final Iterable<Type> types = const [
     PasskeyAlgorithmDto,
-    _$PasskeyAlgorithmDto,
+    _$PasskeyAlgorithmDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$PasskeyAlgorithmDtoSerializer
     PasskeyAlgorithmDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -46,7 +46,7 @@ class PlatformSubscriptionsApi {
   /// Returns a [Future] containing a [Response] with a [SaasOperatorQueueControllerCollectionIntents200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SaasOperatorQueueControllerCollectionIntents200Response>>
-  saasOperatorQueueControllerCollectionIntents({
+      saasOperatorQueueControllerCollectionIntents({
     num? limit = 25,
     String? after,
     String? status,
@@ -60,10 +60,16 @@ class PlatformSubscriptionsApi {
     final _path = r'/api/v1/platform/subscriptions/collection-intents';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -72,23 +78,14 @@ class PlatformSubscriptionsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -109,8 +106,7 @@ class PlatformSubscriptionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SaasOperatorQueueControllerCollectionIntents200Response,
-              ),
+                  SaasOperatorQueueControllerCollectionIntents200Response),
             ) as SaasOperatorQueueControllerCollectionIntents200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -150,9 +146,9 @@ class PlatformSubscriptionsApi {
   /// Returns a [Future] containing a [Response] with a [SaasOperatorQueueControllerReactivationEligibility200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<SaasOperatorQueueControllerReactivationEligibility200Response>
-  >
-  saasOperatorQueueControllerReactivationEligibility({
+          Response<
+              SaasOperatorQueueControllerReactivationEligibility200Response>>
+      saasOperatorQueueControllerReactivationEligibility({
     required String id,
     String? newTermsRef,
     CancelToken? cancelToken,
@@ -165,21 +161,21 @@ class PlatformSubscriptionsApi {
     final _path =
         r'/api/v1/platform/subscriptions/{id}/reactivation-eligibility'
             .replaceAll(
-              '{'
-              r'id'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                id,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -189,10 +185,7 @@ class PlatformSubscriptionsApi {
     final _queryParameters = <String, dynamic>{
       if (newTermsRef != null)
         r'new_terms_ref': encodeQueryParameter(
-          _serializers,
-          newTermsRef,
-          const FullType(String),
-        ),
+            _serializers, newTermsRef, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -205,7 +198,7 @@ class PlatformSubscriptionsApi {
     );
 
     SaasOperatorQueueControllerReactivationEligibility200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -214,8 +207,7 @@ class PlatformSubscriptionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SaasOperatorQueueControllerReactivationEligibility200Response,
-              ),
+                  SaasOperatorQueueControllerReactivationEligibility200Response),
             ) as SaasOperatorQueueControllerReactivationEligibility200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -228,8 +220,7 @@ class PlatformSubscriptionsApi {
     }
 
     return Response<
-      SaasOperatorQueueControllerReactivationEligibility200Response
-    >(
+        SaasOperatorQueueControllerReactivationEligibility200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -258,7 +249,7 @@ class PlatformSubscriptionsApi {
   /// Returns a [Future] containing a [Response] with a [SaasOperatorQueueControllerRenewalsDue200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SaasOperatorQueueControllerRenewalsDue200Response>>
-  saasOperatorQueueControllerRenewalsDue({
+      saasOperatorQueueControllerRenewalsDue({
     num? limit = 25,
     String? after,
     String? dueBefore,
@@ -272,10 +263,16 @@ class PlatformSubscriptionsApi {
     final _path = r'/api/v1/platform/subscriptions/renewals-due';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -284,23 +281,14 @@ class PlatformSubscriptionsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (dueBefore != null)
         r'due_before': encodeQueryParameter(
-          _serializers,
-          dueBefore,
-          const FullType(String),
-        ),
+            _serializers, dueBefore, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -321,8 +309,7 @@ class PlatformSubscriptionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SaasOperatorQueueControllerRenewalsDue200Response,
-              ),
+                  SaasOperatorQueueControllerRenewalsDue200Response),
             ) as SaasOperatorQueueControllerRenewalsDue200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -363,7 +350,7 @@ class PlatformSubscriptionsApi {
   /// Returns a [Future] containing a [Response] with a [SaasRenewalPlatformControllerListTerms200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SaasRenewalPlatformControllerListTerms200Response>>
-  saasRenewalPlatformControllerListTerms({
+      saasRenewalPlatformControllerListTerms({
     required String id,
     num? limit = 25,
     num? after,
@@ -375,17 +362,21 @@ class PlatformSubscriptionsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/subscriptions/{id}/terms'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -394,17 +385,11 @@ class PlatformSubscriptionsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(num),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -425,8 +410,7 @@ class PlatformSubscriptionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SaasRenewalPlatformControllerListTerms200Response,
-              ),
+                  SaasRenewalPlatformControllerListTerms200Response),
             ) as SaasRenewalPlatformControllerListTerms200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -467,7 +451,7 @@ class PlatformSubscriptionsApi {
   /// Returns a [Future] containing a [Response] with a [SaasRenewalPlatformControllerReconcile201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SaasRenewalPlatformControllerReconcile201Response>>
-  saasRenewalPlatformControllerReconcile({
+      saasRenewalPlatformControllerReconcile({
     required String id,
     required String intentId,
     required SaasLifecycleReconcileDto saasLifecycleReconcileDto,
@@ -478,33 +462,29 @@ class PlatformSubscriptionsApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/platform/subscriptions/{id}/collection-intents/{intentId}/reconciliation'
-        .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'intentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            intentId,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/platform/subscriptions/{id}/collection-intents/{intentId}/reconciliation'
+            .replaceAll(
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString())
+            .replaceAll(
+                '{' r'intentId' '}',
+                encodeQueryParameter(
+                        _serializers, intentId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -516,13 +496,14 @@ class PlatformSubscriptionsApi {
 
     try {
       const _type = FullType(SaasLifecycleReconcileDto);
-      _bodyData = _serializers.serialize(
-        saasLifecycleReconcileDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(saasLifecycleReconcileDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -547,8 +528,7 @@ class PlatformSubscriptionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SaasRenewalPlatformControllerReconcile201Response,
-              ),
+                  SaasRenewalPlatformControllerReconcile201Response),
             ) as SaasRenewalPlatformControllerReconcile201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -588,7 +568,7 @@ class PlatformSubscriptionsApi {
   /// Returns a [Future] containing a [Response] with a [SaasRenewalPlatformControllerRenew201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SaasRenewalPlatformControllerRenew201Response>>
-  saasRenewalPlatformControllerRenew({
+      saasRenewalPlatformControllerRenew({
     required String id,
     required SaasLifecycleRenewalDto saasLifecycleRenewalDto,
     CancelToken? cancelToken,
@@ -599,17 +579,21 @@ class PlatformSubscriptionsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/subscriptions/{id}/renewals'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -621,13 +605,14 @@ class PlatformSubscriptionsApi {
 
     try {
       const _type = FullType(SaasLifecycleRenewalDto);
-      _bodyData = _serializers.serialize(
-        saasLifecycleRenewalDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(saasLifecycleRenewalDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -651,9 +636,8 @@ class PlatformSubscriptionsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SaasRenewalPlatformControllerRenew201Response,
-              ),
+              specifiedType:
+                  const FullType(SaasRenewalPlatformControllerRenew201Response),
             ) as SaasRenewalPlatformControllerRenew201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -693,7 +677,7 @@ class PlatformSubscriptionsApi {
   /// Returns a [Future] containing a [Response] with a [SaasStandingPlatformControllerEnterPastDue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SaasStandingPlatformControllerEnterPastDue201Response>>
-  saasStandingPlatformControllerClearPastDue({
+      saasStandingPlatformControllerClearPastDue({
     required String id,
     required SaasLifecyclePastDueDto saasLifecyclePastDueDto,
     CancelToken? cancelToken,
@@ -705,21 +689,21 @@ class PlatformSubscriptionsApi {
   }) async {
     final _path = r'/api/v1/platform/subscriptions/{id}/past-due/clear'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -731,13 +715,14 @@ class PlatformSubscriptionsApi {
 
     try {
       const _type = FullType(SaasLifecyclePastDueDto);
-      _bodyData = _serializers.serialize(
-        saasLifecyclePastDueDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(saasLifecyclePastDueDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -762,8 +747,7 @@ class PlatformSubscriptionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SaasStandingPlatformControllerEnterPastDue201Response,
-              ),
+                  SaasStandingPlatformControllerEnterPastDue201Response),
             ) as SaasStandingPlatformControllerEnterPastDue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -803,7 +787,7 @@ class PlatformSubscriptionsApi {
   /// Returns a [Future] containing a [Response] with a [SaasStandingPlatformControllerEnterPastDue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SaasStandingPlatformControllerEnterPastDue201Response>>
-  saasStandingPlatformControllerEnterPastDue({
+      saasStandingPlatformControllerEnterPastDue({
     required String id,
     required SaasLifecyclePastDueDto saasLifecyclePastDueDto,
     CancelToken? cancelToken,
@@ -814,17 +798,21 @@ class PlatformSubscriptionsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/subscriptions/{id}/past-due'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -836,13 +824,14 @@ class PlatformSubscriptionsApi {
 
     try {
       const _type = FullType(SaasLifecyclePastDueDto);
-      _bodyData = _serializers.serialize(
-        saasLifecyclePastDueDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(saasLifecyclePastDueDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -867,8 +856,7 @@ class PlatformSubscriptionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SaasStandingPlatformControllerEnterPastDue201Response,
-              ),
+                  SaasStandingPlatformControllerEnterPastDue201Response),
             ) as SaasStandingPlatformControllerEnterPastDue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -908,7 +896,7 @@ class PlatformSubscriptionsApi {
   /// Returns a [Future] containing a [Response] with a [SaasStandingPlatformControllerReactivate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SaasStandingPlatformControllerReactivate201Response>>
-  saasStandingPlatformControllerReactivate({
+      saasStandingPlatformControllerReactivate({
     required String id,
     required SaasLifecycleReactivationDto saasLifecycleReactivationDto,
     CancelToken? cancelToken,
@@ -920,21 +908,21 @@ class PlatformSubscriptionsApi {
   }) async {
     final _path = r'/api/v1/platform/subscriptions/{id}/reactivation'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -946,13 +934,14 @@ class PlatformSubscriptionsApi {
 
     try {
       const _type = FullType(SaasLifecycleReactivationDto);
-      _bodyData = _serializers.serialize(
-        saasLifecycleReactivationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(saasLifecycleReactivationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -977,8 +966,7 @@ class PlatformSubscriptionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SaasStandingPlatformControllerReactivate201Response,
-              ),
+                  SaasStandingPlatformControllerReactivate201Response),
             ) as SaasStandingPlatformControllerReactivate201Response;
     } catch (error, stackTrace) {
       throw DioException(

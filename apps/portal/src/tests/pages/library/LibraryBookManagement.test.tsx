@@ -91,11 +91,6 @@ const wrap = (ui: React.ReactElement) => render(
 describe('LibraryBookManagement', () => {
   beforeEach(() => mutateSpy.mockClear());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<LibraryBookManagement />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the category Select with all valid options and defaults to "textbook"', () => {
     const { getAllByTestId, getByTestId } = wrap(<LibraryBookManagement />);
     // Category is now a Select (not a free-text Input) defaulting to a valid value.

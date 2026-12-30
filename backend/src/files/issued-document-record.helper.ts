@@ -3,16 +3,34 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { FileLifecycleScope } from './file-lifecycle.types';
-import { assertIssuanceTransition, IssuanceState, issuanceAgeSeconds, isIssuanceStuck } from './issued-document.types';
+import {
+  assertIssuanceTransition,
+  IssuanceState,
+  issuanceAgeSeconds,
+  isIssuanceStuck,
+} from './issued-document.types';
 
-export type IssuanceClient = Pick<Prisma.TransactionClient, 'issued_documents' | 'audit_logs'>;
+export type IssuanceClient = Pick<
+  Prisma.TransactionClient,
+  'issued_documents' | 'audit_logs'
+>;
 export type IssuedDocumentRow = Awaited<
   ReturnType<Prisma.TransactionClient['issued_documents']['findFirstOrThrow']>
 >;
-type Scope = Pick<FileLifecycleScope, 'tenantId' | 'organizationId' | 'actorId'>;
+type Scope = Pick<
+  FileLifecycleScope,
+  'tenantId' | 'organizationId' | 'actorId'
+>;
 
-export function scopedDocumentWhere(scope: Scope, id: string): Prisma.issued_documentsWhereInput {
-  return { id, tenant_id: scope.tenantId, organization_id: scope.organizationId };
+export function scopedDocumentWhere(
+  scope: Scope,
+  id: string,
+): Prisma.issued_documentsWhereInput {
+  return {
+    id,
+    tenant_id: scope.tenantId,
+    organization_id: scope.organizationId,
+  };
 }
 
 export async function findScopedDocument(
@@ -20,8 +38,14 @@ export async function findScopedDocument(
   scope: Scope,
   id: string,
 ): Promise<IssuedDocumentRow> {
-  const row = await client.issued_documents.findFirst({ where: scopedDocumentWhere(scope, id) });
-  if (!row) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Document not found');
+  const row = await client.issued_documents.findFirst({
+    where: scopedDocumentWhere(scope, id),
+  });
+  if (!row)
+    throw new DomainException(
+      ErrorCode.RESOURCE_NOT_FOUND,
+      'Document not found',
+    );
   return row;
 }
 
@@ -75,7 +99,10 @@ export interface IssuedDocumentView {
   issuedAt: string | null;
 }
 
-export function toIssuedDocumentView(row: IssuedDocumentRow, now: Date = new Date()): IssuedDocumentView {
+export function toIssuedDocumentView(
+  row: IssuedDocumentRow,
+  now: Date = new Date(),
+): IssuedDocumentView {
   return {
     id: row.id,
     purpose: row.purpose,

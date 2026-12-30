@@ -41,11 +41,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('HelpCenter', () => {
-  it('renders HelpCenter without crashing', () => {
-    const { container } = wrap(<HelpCenter />);
-    expect(container).toBeTruthy();
-  });
-
   it('labels unavailable articles as summaries without clickable affordances', () => {
     const { container } = wrap(<HelpCenter />);
     expect(screen.getAllByText('Summary only')).toHaveLength(7);

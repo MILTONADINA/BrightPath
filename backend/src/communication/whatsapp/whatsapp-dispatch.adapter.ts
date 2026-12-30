@@ -33,7 +33,7 @@ export function whatsAppDispatchDisabledError(): ServiceUnavailableException {
 
 /** The only adapter wired in production until a provider is approved. */
 export class DisabledWhatsAppDispatchAdapter implements WhatsAppDispatchAdapter {
-  async dispatch(_request: WhatsAppDispatchRequest): Promise<never> {
-    throw whatsAppDispatchDisabledError();
+  dispatch(_request: WhatsAppDispatchRequest): Promise<never> {
+    return Promise.reject(whatsAppDispatchDisabledError());
   }
 }

@@ -27,7 +27,6 @@ const report = {
   status: 'pending',
 };
 
-let totalWeight = 0;
 let weightedScore = 0;
 
 // Category weights (must sum to 100)
@@ -184,7 +183,6 @@ try {
 techFoundation.score = Math.min(techFoundation.score, 40);
 report.categories.technicalFoundation = techFoundation;
 weightedScore += (techFoundation.score / 40) * techFoundation.weight;
-totalWeight += techFoundation.weight;
 
 console.log(`   ✅ Technical Foundation: ${techFoundation.score}/40 (${((techFoundation.score/40)*100).toFixed(1)}%)\n`);
 
@@ -295,7 +293,6 @@ security.score += 5;
 security.score = Math.min(security.score, 40);
 report.categories.security = security;
 weightedScore += (security.score / 40) * security.weight;
-totalWeight += security.weight;
 
 console.log(`   ✅ Security: ${security.score}/40 (${((security.score/40)*100).toFixed(1)}%)\n`);
 
@@ -439,7 +436,6 @@ try {
 performance.score = Math.min(performance.score, 30);
 report.categories.performance = performance;
 weightedScore += (performance.score / 30) * performance.weight;
-totalWeight += performance.weight;
 
 console.log(`   ✅ Performance: ${performance.score}/30 (${((performance.score/30)*100).toFixed(1)}%)\n`);
 
@@ -531,7 +527,7 @@ try {
     infrastructure.checks.cicd = { status: 'warning', message: 'CI/CD not configured' };
     infrastructure.score += 2;
   }
-} catch (error) {
+} catch {
   infrastructure.checks.cicd = { status: 'warning', message: 'CI/CD check failed' };
   infrastructure.score += 2;
 }
@@ -564,7 +560,6 @@ try {
 infrastructure.score = Math.min(infrastructure.score, 30);
 report.categories.infrastructure = infrastructure;
 weightedScore += (infrastructure.score / 30) * infrastructure.weight;
-totalWeight += infrastructure.weight;
 
 console.log(`   ✅ Infrastructure: ${infrastructure.score}/30 (${((infrastructure.score/30)*100).toFixed(1)}%)\n`);
 
@@ -643,7 +638,6 @@ try {
 operations.score = Math.min(operations.score, 20);
 report.categories.operations = operations;
 weightedScore += (operations.score / 20) * operations.weight;
-totalWeight += operations.weight;
 
 console.log(`   ✅ Operations: ${operations.score}/20 (${((operations.score/20)*100).toFixed(1)}%)\n`);
 
@@ -751,7 +745,6 @@ try {
 documentation.score = Math.min(documentation.score, 20);
 report.categories.documentation = documentation;
 weightedScore += (documentation.score / 20) * documentation.weight;
-totalWeight += documentation.weight;
 
 console.log(`   ✅ Documentation: ${documentation.score}/20 (${((documentation.score/20)*100).toFixed(1)}%)\n`);
 
@@ -820,14 +813,13 @@ try {
     compliance.checks.legalChecklist = { status: 'pass', message: 'Legal review checklist present' };
     compliance.score += 3; // Full points for comprehensive legal checklist
   }
-} catch (error) {
+} catch {
   // Optional, don't fail if missing
 }
 
 compliance.score = Math.min(compliance.score, 10);
 report.categories.compliance = compliance;
 weightedScore += (compliance.score / 10) * compliance.weight;
-totalWeight += compliance.weight;
 
 console.log(`   ✅ Compliance: ${compliance.score}/10 (${((compliance.score/10)*100).toFixed(1)}%)\n`);
 
@@ -895,7 +887,6 @@ try {
 userExperience.score = Math.min(userExperience.score, 10);
 report.categories.userExperience = userExperience;
 weightedScore += (userExperience.score / 10) * userExperience.weight;
-totalWeight += userExperience.weight;
 
 console.log(`   ✅ User Experience: ${userExperience.score}/10 (${((userExperience.score/10)*100).toFixed(1)}%)\n`);
 

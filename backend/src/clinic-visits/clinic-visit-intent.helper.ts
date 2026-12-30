@@ -180,7 +180,7 @@ export async function findReplayedVisit(
   visitId: string,
 ) {
   const row = await prisma.clinic_visits.findFirst({
-    where: { id: visitId, tenant_id: tenantId },
+    where: { id: visitId, tenant_id: tenantId, restricted_at: null },
   });
   if (!row) throw new NotFoundException('Clinic visit not found');
   return row;
@@ -215,15 +215,21 @@ export async function softDeleteClinicVisitWithIntent(
   intent: ClinicVisitIntent,
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    await tx.clinic_visits.updateMany({
+    const removed = await tx.clinic_visits.updateMany({
       where: {
         id: visitId,
         tenant_id: tenantId,
         organization_id: intent.organizationId,
         deleted_at: null,
+        restricted_at: null,
       },
       data: { deleted_at: new Date() },
     });
+    // The visit was deleted, moved or erasure-restricted after the live
+    // lookup: answer exactly like an absent visit and write no ledger row.
+    if (removed.count === 0) {
+      throw new NotFoundException(`Clinic visit ${visitId} not found`);
+    }
     await tx.clinic_visit_intents.create({
       data: clinicVisitIntentData(intent, visitId),
     });

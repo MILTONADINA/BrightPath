@@ -6,7 +6,10 @@ const INTENT = '00000000-0000-4000-8000-0000000000b1';
 
 describe('integrations webhooks service gaps', () => {
   function service(prisma: Record<string, unknown>) {
-    return new IntegrationsWebhooksService(prisma as never, { encrypt: (v: string) => v } as never);
+    return new IntegrationsWebhooksService(
+      prisma as never,
+      { encrypt: (v: string) => v } as never,
+    );
   }
 
   it('answers not found when the school is not operational', async () => {
@@ -58,7 +61,9 @@ describe('integrations webhooks service gaps', () => {
       webhook_event_types: {
         findMany: jest.fn().mockResolvedValue([{ event_type: 'fee.posted' }]),
       },
-      $transaction: jest.fn(async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
+      $transaction: jest.fn(async (fn: (t: typeof tx) => Promise<unknown>) =>
+        fn(tx),
+      ),
     };
     const svc = service(prisma);
     const view = await svc.update('t1', 'actor-1', 'sub-1', {

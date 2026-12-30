@@ -6,7 +6,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
   requestActorId,
@@ -15,6 +15,7 @@ import {
 } from '../common/request-identity';
 import { TIMETABLE_CAPABILITY } from '../common/capabilities/timetable.capabilities';
 import { TimetableVersionWithdrawDto } from './dto/timetable-version.dto';
+import { TimetableWithdrawalViewDto } from './dto/timetable-version-transition-response.dto';
 import { RequireTimetableCapability } from './timetable-capability.guard';
 import {
   TimetableMutationThrottle,
@@ -38,7 +39,11 @@ export class TimetableVersionWithdrawController {
     summary:
       'Withdraw the current published version at an effective time with notice (idempotent by intent_id)',
   })
-  @ApiOkResponse({ description: 'The withdrawal fact; the draft is retained' })
+  // POST without @HttpCode: Nest sends 201, so 201 is what is documented.
+  @ApiCreatedResponse({
+    type: TimetableWithdrawalViewDto,
+    description: 'The withdrawal fact; the draft is retained',
+  })
   @ApiResponse({
     status: 409,
     description: 'TIMETABLE.NOT_PUBLISHED or TIMETABLE.VERSION_CONFLICT',

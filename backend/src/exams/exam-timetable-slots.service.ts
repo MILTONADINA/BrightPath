@@ -1,10 +1,7 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   CreateExamSlotDto,
   ListExamSlotsQueryDto,
@@ -12,9 +9,13 @@ import {
 } from './dto/exam-timetable-slots.dto';
 import { createExamSlotOnce } from './exam-slot-create.helper';
 import * as slotTime from './exam-slot-time-guard';
+import * as slotScope from './exam-slot-scope.helper';
+import * as slotRefs from './exam-slot-refs.helper';
+import { requireExamFilters } from './exams-filter-scope.helper';
 
-/** TERM-scoped exam slots; tenant from JWT, soft deletes. course_id carries a
- * LIVE FK to `courses(id)`, so FK checks + list enrichment must use courses. */
+/** TERM-scoped exam slots; tenant from JWT, school from the caller's role
+ * scope (SEC-009), soft deletes. course_id carries a LIVE FK to
+ * `courses(id)`, so FK checks + list enrichment must use courses. */
 @Injectable()
 export class ExamTimetableSlotsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -35,20 +36,21 @@ export class ExamTimetableSlotsService {
     return new Date(`1970-01-01T${full}Z`);
   }
 
-  private loadCourse(tenantId: string, courseId: string) {
-    return this.prisma.courses.findFirst({
-      where: { id: courseId, tenant_id: tenantId },
-      select: { id: true },
-    });
-  }
-
-  async list(userId: string, query: ListExamSlotsQueryDto) {
+  async list(
+    userId: string,
+    query: ListExamSlotsQueryDto,
+    scope: ActorOrganizationScope,
+  ) {
     const tenantId = await this.resolveTenant(userId);
+    await requireExamFilters(this.prisma, tenantId, scope, {
+      termId: query.term_id,
+    });
     const rows = await this.prisma.exam_timetable_slots.findMany({
       where: {
         tenant_id: tenantId,
         deleted_at: null,
         ...(query.term_id ? { term_id: query.term_id } : {}),
+        ...slotScope.examSlotScopeWhere(scope),
       },
       orderBy: [{ exam_date: 'asc' }, { start_time: 'asc' }],
       take: 100,
@@ -75,76 +77,79 @@ export class ExamTimetableSlotsService {
     }));
   }
 
-  async create(userId: string, dto: CreateExamSlotDto) {
+  async create(
+    userId: string,
+    dto: CreateExamSlotDto,
+    scope: ActorOrganizationScope,
+    namedOrganizationIds: readonly string[],
+  ) {
     const tenantId = await this.resolveTenant(userId);
-    const term = await this.prisma.terms.findFirst({
-      where: { id: dto.term_id, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!term) {
-      throw new NotFoundException('Term not found for this tenant');
-    }
-    if (!(await this.loadCourse(tenantId, dto.course_id))) {
-      throw new NotFoundException('Course not found for this tenant');
-    }
+    const organizationId = await slotScope.resolveSlotOrganizationId(
+      this.prisma,
+      tenantId,
+      scope,
+      namedOrganizationIds,
+    );
+    await slotRefs.assertSlotTerm(this.prisma, tenantId, dto.term_id);
+    await slotRefs.assertSlotCourse(this.prisma, tenantId, dto.course_id);
     if (dto.invigilator_id) {
-      const invigilator = await this.prisma.staff.findFirst({
-        where: { id: dto.invigilator_id, tenant_id: tenantId },
-        select: { id: true },
-      });
-      if (!invigilator) {
-        throw new NotFoundException('Invigilator not found');
-      }
+      await slotScope.requireSlotInvigilator(
+        this.prisma,
+        dto.invigilator_id,
+        tenantId,
+        organizationId,
+        scope,
+      );
     }
 
     const examDate = new Date(dto.exam_date);
     const startTime = ExamTimetableSlotsService.toTime(dto.start_time);
     const endTime = ExamTimetableSlotsService.toTime(dto.end_time);
     slotTime.assertSlotTimes(startTime, endTime);
-    const venue = dto.venue?.trim() ?? null;
 
     // Idempotency: dedup a byte-identical re-submit on the full natural key.
     return createExamSlotOnce(this.prisma, {
       tenantId,
+      organizationId,
       termId: dto.term_id,
       courseId: dto.course_id,
       examDate,
       startTime,
       endTime,
-      venue,
+      venue: dto.venue?.trim() ?? null,
       invigilatorId: dto.invigilator_id ?? null,
     });
   }
 
-  async update(userId: string, slotId: string, dto: UpdateExamSlotDto) {
+  async update(
+    userId: string,
+    slotId: string,
+    dto: UpdateExamSlotDto,
+    scope: ActorOrganizationScope,
+  ) {
     const tenantId = await this.resolveTenant(userId);
-    // Tenant-scope the slot before mutating (guards IDOR); pull stored times so
-    // a partial PATCH can be merged + re-validated against the create invariant.
-    const existing = await this.prisma.exam_timetable_slots.findFirst({
-      where: { id: slotId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true, start_time: true, end_time: true },
-    });
-    if (!existing) {
-      throw new NotFoundException('Exam slot not found for this tenant');
-    }
+    // Tenant+school-scope the slot before mutating (guards IDOR); pull stored
+    // times so a partial PATCH can be merged + re-validated.
+    const existing = await slotScope.requireScopedExamSlot(
+      this.prisma,
+      slotId,
+      tenantId,
+      scope,
+    );
     if (dto.term_id) {
-      const term = await this.prisma.terms.findFirst({
-        where: { id: dto.term_id, tenant_id: tenantId },
-        select: { id: true },
-      });
-      if (!term) throw new NotFoundException('Term not found for this tenant');
+      await slotRefs.assertSlotTerm(this.prisma, tenantId, dto.term_id);
     }
-    if (dto.course_id && !(await this.loadCourse(tenantId, dto.course_id))) {
-      throw new NotFoundException('Course not found for this tenant');
+    if (dto.course_id) {
+      await slotRefs.assertSlotCourse(this.prisma, tenantId, dto.course_id);
     }
     if (dto.invigilator_id) {
-      const invigilator = await this.prisma.staff.findFirst({
-        where: { id: dto.invigilator_id, tenant_id: tenantId },
-        select: { id: true },
-      });
-      if (!invigilator) {
-        throw new NotFoundException('Invigilator not found');
-      }
+      await slotScope.requireSlotInvigilator(
+        this.prisma,
+        dto.invigilator_id,
+        tenantId,
+        existing.organization_id,
+        scope,
+      );
     }
 
     const toTime = ExamTimetableSlotsService.toTime;
@@ -162,25 +167,32 @@ export class ExamTimetableSlotsService {
     // Re-run the create-path time invariant over the MERGED times.
     slotTime.assertSlotTimesForUpdate(existing, dto, toTime);
     return this.prisma.exam_timetable_slots.update({
-      where: { id: slotId },
+      where: this.scopedSlotWhere(slotId, tenantId, scope),
       data,
     });
   }
 
-  async remove(userId: string, slotId: string) {
+  async remove(userId: string, slotId: string, scope: ActorOrganizationScope) {
     const tenantId = await this.resolveTenant(userId);
-    const existing = await this.prisma.exam_timetable_slots.findFirst({
-      where: { id: slotId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!existing) {
-      throw new NotFoundException('Exam slot not found for this tenant');
-    }
-
+    await slotScope.requireScopedExamSlot(this.prisma, slotId, tenantId, scope);
     await this.prisma.exam_timetable_slots.update({
-      where: { id: slotId },
+      where: this.scopedSlotWhere(slotId, tenantId, scope),
       data: { deleted_at: new Date() },
     });
     return { success: true };
+  }
+
+  /** The write repeats the read's tenant + school predicate. */
+  private scopedSlotWhere(
+    id: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+  ): Prisma.exam_timetable_slotsWhereUniqueInput {
+    return {
+      id,
+      tenant_id: tenantId,
+      deleted_at: null,
+      AND: [slotScope.examSlotScopeWhere(scope)],
+    };
   }
 }

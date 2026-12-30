@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every Dart file under lib and asserts none reads or writes a second access or refresh token store.
 // FR-022 (BP-NATIVE-PROVIDER-CUSTODY-001): native credentials have one
 // protected authority — one native session authority owns provider credential
 // custody through one platform-backed secure adapter, exposes credentials only
@@ -181,7 +182,8 @@ void main() {
     );
     final retiredKeyName = RegExp(r'legacy(Access|Refresh)TokenKey');
     final offenders = <String>[];
-    for (final entity in Directory('lib').listSync(recursive: true)) {
+    final productionSources = Directory('lib').listSync(recursive: true);
+    for (final entity in productionSources) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final path = entity.path.replaceAll(r'\', '/');
       final source = entity.readAsStringSync();

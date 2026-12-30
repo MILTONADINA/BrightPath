@@ -26,15 +26,6 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('MobileTableWrapper', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <MobileTableWrapper>
-        <table><tbody><tr><td>Data</td></tr></tbody></table>
-      </MobileTableWrapper>
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders children', () => {
     wrap(
       <MobileTableWrapper>
@@ -62,13 +53,15 @@ describe('MobileTableWrapper', () => {
     expect(screen.queryByText('Student list')).toBeNull();
   });
 
-  it('accepts className prop on inner box', () => {
+  it('applies className to the inner scroll box that holds the children', () => {
     const { container } = wrap(
       <MobileTableWrapper className="my-wrapper">
         <div>content</div>
       </MobileTableWrapper>
     );
-    expect(container).toBeTruthy();
+    const inner = container.querySelector('.my-wrapper');
+    expect(inner).toContainElement(screen.getByText('content'));
+    expect(inner).toHaveStyle({ overflowX: 'auto' });
   });
 
   it('renders table structure correctly', () => {

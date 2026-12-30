@@ -49,24 +49,20 @@ export default function GeographicMapView() {
     // Count by country
     const countryDistribution = activeTenants.reduce((acc: Record<string, number>, t) => {
       const code = t.country_code?.trim().toUpperCase() || UNKNOWN_COUNTRY_CODE;
-      acc[code] = (acc[code] || 0) + 1;
-      return acc;
+      return { ...acc, [code]: (acc[code] || 0) + 1 };
     }, {} as Record<string, number>);
 
     // Count by region
     const regionDistribution = Object.entries(countryDistribution).reduce((acc: Record<string, number>, [code, count]) => {
-      const region = code === UNKNOWN_COUNTRY_CODE
-        ? "Unknown"
-        : (COUNTRY_DATA[code]?.region || "Other");
-      acc[region] = (acc[region] || 0) + count;
-      return acc;
+      const region =
+        code === UNKNOWN_COUNTRY_CODE ? 'Unknown' : COUNTRY_DATA[code]?.region || 'Other';
+      return { ...acc, [region]: (acc[region] || 0) + count };
     }, {} as Record<string, number>);
 
     // Count by level
     const levelDistribution = activeTenants.reduce((acc: Record<string, number>, t) => {
-      const level = t.type?.trim() || t.institution_level?.trim() || "unknown";
-      acc[level] = (acc[level] || 0) + 1;
-      return acc;
+      const level = t.type?.trim() || t.institution_level?.trim() || 'unknown';
+      return { ...acc, [level]: (acc[level] || 0) + 1 };
     }, {} as Record<string, number>);
 
     // Format for charts

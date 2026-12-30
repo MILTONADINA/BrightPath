@@ -65,9 +65,14 @@ beforeEach(() => {
 });
 
 describe('FeeStructuresPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<FeeStructuresPage />);
-    expect(container).toBeTruthy();
+  it('with a successful empty read shows the four stat tiles, "0 structures" and the empty message', () => {
+    const { getByText, queryByTestId } = wrap(<FeeStructuresPage />);
+    for (const label of ['Total Invoiced', 'Collected', 'Outstanding', 'Collection Rate']) {
+      expect(getByText(label)).toBeTruthy();
+    }
+    expect(getByText('0 structures')).toBeTruthy();
+    expect(getByText('No fee structures')).toBeTruthy();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it.each(['structuresError', 'statsError'] as const)('renders an error instead of fee zeroes when %s is set', (read) => {

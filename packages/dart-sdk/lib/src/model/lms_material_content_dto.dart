@@ -59,9 +59,8 @@ abstract class LmsMaterialContentDto
 
   LmsMaterialContentDto._();
 
-  factory LmsMaterialContentDto([
-    void updates(LmsMaterialContentDtoBuilder b),
-  ]) = _$LmsMaterialContentDto;
+  factory LmsMaterialContentDto(
+      [void updates(LmsMaterialContentDtoBuilder b)]) = _$LmsMaterialContentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsMaterialContentDtoBuilder b) => b;
@@ -76,7 +75,7 @@ class _$LmsMaterialContentDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsMaterialContentDto,
-    _$LmsMaterialContentDto,
+    _$LmsMaterialContentDto
   ];
 
   @override
@@ -136,9 +135,8 @@ class _$LmsMaterialContentDtoSerializer
     yield r'external_resource_state';
     yield serializers.serialize(
       object.externalResourceState,
-      specifiedType: const FullType(
-        LmsMaterialContentDtoExternalResourceStateEnum,
-      ),
+      specifiedType:
+          const FullType(LmsMaterialContentDtoExternalResourceStateEnum),
     );
     yield r'alternative_url';
     yield object.alternativeUrl == null
@@ -155,11 +153,9 @@ class _$LmsMaterialContentDtoSerializer
     LmsMaterialContentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -236,9 +232,8 @@ class _$LmsMaterialContentDtoSerializer
         case r'external_resource_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsMaterialContentDtoExternalResourceStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsMaterialContentDtoExternalResourceStateEnum),
           ) as LmsMaterialContentDtoExternalResourceStateEnum;
           result.externalResourceState = valueDes;
           break;
@@ -310,10 +305,11 @@ class LmsMaterialContentDtoExternalResourceStateEnum extends EnumClass {
       _$lmsMaterialContentDtoExternalResourceStateEnum_none;
 
   static Serializer<LmsMaterialContentDtoExternalResourceStateEnum>
-  get serializer => _$lmsMaterialContentDtoExternalResourceStateEnumSerializer;
+      get serializer =>
+          _$lmsMaterialContentDtoExternalResourceStateEnumSerializer;
 
   const LmsMaterialContentDtoExternalResourceStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsMaterialContentDtoExternalResourceStateEnum> get values =>
       _$lmsMaterialContentDtoExternalResourceStateEnumValues;

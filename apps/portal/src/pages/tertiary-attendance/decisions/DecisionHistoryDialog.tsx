@@ -25,7 +25,7 @@ import { PanelEmpty, PanelError, PanelSkeleton } from './TertiaryPanelStates';
 
 const HISTORY_PAGE_SIZE = 25;
 
-export function formatTertiaryDate(value: string | null): string {
+function formatTertiaryDate(value: string | null): string {
   if (!value) return '—';
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();

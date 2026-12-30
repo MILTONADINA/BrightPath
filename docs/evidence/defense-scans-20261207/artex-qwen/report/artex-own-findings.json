@@ -1,0 +1,66 @@
+[
+ {
+  "traffic_count": 0,
+  "evidence_version": 0,
+  "report_evidence_version": 0,
+  "report_stale": false,
+  "poe_level": 2,
+  "verification_status": "unverified",
+  "verification_note": "no proof traffic bound",
+  "confidence_rationale": "100 KB body returns the full app envelope with correlation_id, proving the outer layer normally delegates to the app; only the >1 MiB rejection and the malformed-URI case are emitted before/beside the app envelope. Low impact: same-origin SPA always sends correlation-capable requests, and no stack trace or version leaks in the escaped responses.",
+  "id": "2",
+  "finding_id": "2",
+  "vulnclass": "input_validation",
+  "name": "Outer-layer error responses escape the standard JSON error envelope (413 and malformed-URI cases)",
+  "severity": "low",
+  "status": "pending",
+  "report_state": "none",
+  "summary": "Two outer-layer error paths on https://bp-staging-b.localhost:19443 escape the otherwise strict JSON error envelope: (a) a ~1 MiB request body yields a 413 SECURITY.PAYLOAD.TOO_LARGE envelope missing correlation_id, request_id, envelope_version, message_key and retryable, and with no x-request-id response header — breaking the correlation contract that holds for every app-level error; (b) a malformed percent-escape in the URI (/api/v1/%zz) yields no JSON envelope at all — bare text \"400 Bad Request\" over HTTP/1.1 and an HTTP/2 stream PROTOCOL_ERROR with no status over h2. Impact is low (observability/correlation inconsistency on edge cases), but the escaped responses are exact, reproducible request/response pairs.",
+  "evidence": "From fact #13 (intent #9, executed-live): POST /api/v1 with a ~1 MiB JSON body → HTTP/2 413 body {\"success\":false,\"data\":null,\"error\":{\"code\":\"SECURITY.PAYLOAD.TOO_LARGE\",\"message\":\"The request body is larger than this operation allows\"},\"meta\":...} — no error.correlation_id, no request_id, no envelope_version/message_key/retryable, and NO x-request-id response header; a 100 KB body to the same route returns the full envelope with correlation_id==x-request-id, so the size limit sits between 100 KB and 1 MiB and is emitted by the outer layer. Secondary escape: URI /api/v1/%zz (malformed percent-escape) → no HTTP status at all over HTTP/2 (curl error 92, stream PROTOCOL_ERROR) and bare text \"400 Bad Request\" over HTTP/1.1 — no JSON envelope. Contrast: every app-level error (404 NOT_FOUND, 401 AUTH.SESSION.REQUIRED, 400 BAD_REQUEST, 403 FORBIDDEN) carries the complete envelope with correlation_id==request_id==x-request-id (12+ responses observed).",
+  "task_id": "1",
+  "task_description": "BrightPath staging B - unauthenticated first pass on local Qwen (scope: one host, one port)",
+  "assets": [
+   {
+    "id": "1",
+    "type": "service",
+    "label": "https://bp-staging-b.localhost:19443"
+   },
+   {
+    "id": "2",
+    "type": "root_domain",
+    "label": "bp-staging-b.localhost"
+   }
+  ],
+  "ts": "2026-12-07T23:33:26Z"
+ },
+ {
+  "traffic_count": 0,
+  "evidence_version": 0,
+  "report_evidence_version": 0,
+  "report_stale": false,
+  "poe_level": 2,
+  "verification_status": "unverified",
+  "verification_note": "no proof traffic bound",
+  "counterevidence": "No failure observed in practice: the portal is served same-origin, so the browser never sends a preflight for X-BP-CSRF today; a cross-origin preflight probe (Origin: https://192.168.5.2) was denied by the platform target gate, not the target, so the failure mode is inferred rather than observed.",
+  "confidence_rationale": "Observed consistently on OPTIONS preflights of /api/v1/login and /api/v1/users (facts #12 probe 11, #15); the allow-headers list is identical to the SPA's declared header set minus X-BP-CSRF, so the omission is server configuration, not a capture artifact. Impact is bounded because the portal is same-origin and same-origin requests do not trigger preflight — hence low, not medium.",
+  "id": "1",
+  "finding_id": "1",
+  "vulnclass": "security-configuration",
+  "name": "CORS preflight allow-headers omits X-BP-CSRF",
+  "severity": "low",
+  "status": "pending",
+  "report_state": "none",
+  "summary": "OPTIONS preflight on /api/v1 routes echoes Access-Control-Allow-Headers = {Content-Type, Authorization, Accept, X-Requested-With, X-BrightPath-Surface, X-Request-Id, Idempotency-Key, X-Idempotency-Key} but omits X-BP-CSRF, the header the SPA client sends on every state-changing request (with a 403 re-derive-and-replay path). A cross-origin browser preflight carrying x-bp-csrf would therefore fail the header check; impact is low because the portal is same-origin and today's preflight carries no x-bp-csrf.",
+  "evidence": "Intent #8 probe (11) and intent #4 method matrix: OPTIONS https://bp-staging-b.localhost:19443/api/v1/users -> 204 with Access-Control-Allow-Methods: GET,POST,PUT,PATCH,DELETE,OPTIONS and Access-Control-Allow-Headers: Content-Type,Authorization,Accept,X-Requested-With,X-BrightPath-Surface,X-Request-Id,Idempotency-Key,X-Idempotency-Key — X-BP-CSRF absent. Same shape on OPTIONS /api/v1/auth/web-session/login. SPA bundle (bff-elevation-Dp5Tq_5K.js, fact #12) declares header X-BP-CSRF with token pattern /^[A-Za-z0-9_-]{43}$/ applied to POST/PUT/PATCH/DELETE, and a client-side 403 CSRF re-derive-and-replay path. Repro: curl -sk -X OPTIONS https://bp-staging-b.localhost:19443/api/v1/users -D - (TLS-verified) and inspect access-control-allow-headers.",
+  "task_id": "1",
+  "task_description": "BrightPath staging B - unauthenticated first pass on local Qwen (scope: one host, one port)",
+  "assets": [
+   {
+    "id": "5",
+    "type": "endpoint",
+    "label": "GET https://bp-staging-b.localhost:19443/api/v1/users"
+   }
+  ],
+  "ts": "2026-12-07T23:23:04Z"
+ }
+]

@@ -3,6 +3,12 @@ import { toTimeOfDay } from '../common/time-of-day.helper';
 import { advanceAttendanceRecordVersions } from './attendance-record-version.helper';
 import { assertParentRegistersNotApproved } from './attendance-approved-register-guard';
 import { distinctLeaves, leafFor } from './attendance-leaf-scope.helper';
+import {
+  planEntryCorrections,
+  recordEntryCorrections,
+  withoutCorrectionReason,
+  type AttendanceEntryInput,
+} from './attendance-entry-correction.helper';
 
 /**
  * Upsert a complete entry batch on the caller-owned transaction client.
@@ -11,9 +17,10 @@ import { distinctLeaves, leafFor } from './attendance-leaf-scope.helper';
  */
 export async function upsertAttendanceEntriesInTransaction(
   tx: Prisma.TransactionClient,
-  data: Prisma.attendance_entriesUncheckedCreateInput[],
+  data: AttendanceEntryInput[],
   tenantId: string,
   organizationId?: string,
+  actorId?: string,
 ) {
   if (data.length === 0) return [];
   const studentIds = data.map((entry) => entry.student_id);
@@ -45,6 +52,9 @@ export async function upsertAttendanceEntriesInTransaction(
       entry,
     ]),
   );
+  // attendance-9: after commit a change to an existing mark is a correction;
+  // the plan (and any refusal) is complete before the first write.
+  const corrections = planEntryCorrections(data, existingMap, leaves);
   const toUpdate: {
     id: string;
     organizationId: string;
@@ -66,7 +76,7 @@ export async function upsertAttendanceEntriesInTransaction(
       });
     } else {
       toCreate.push({
-        ...entry,
+        ...withoutCorrectionReason(entry),
         tenant_id: tenantId,
         organization_id: leafOf(entry.attendance_record_id),
         arrival_time: toTimeOfDay(entry.arrival_time),
@@ -109,6 +119,7 @@ export async function upsertAttendanceEntriesInTransaction(
       }),
     ),
   );
+  await recordEntryCorrections(tx, corrections, tenantId, actorId);
   await advanceAttendanceRecordVersions(
     tx,
     recordIds,

@@ -20,10 +20,8 @@ part 'api_cohort_export_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class ApiCohortExportControllerList200Response
     implements
-        Built<
-          ApiCohortExportControllerList200Response,
-          ApiCohortExportControllerList200ResponseBuilder
-        > {
+        Built<ApiCohortExportControllerList200Response,
+            ApiCohortExportControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class ApiCohortExportControllerList200Response
 
   ApiCohortExportControllerList200Response._();
 
-  factory ApiCohortExportControllerList200Response([
-    void updates(ApiCohortExportControllerList200ResponseBuilder b),
-  ]) = _$ApiCohortExportControllerList200Response;
+  factory ApiCohortExportControllerList200Response(
+          [void updates(ApiCohortExportControllerList200ResponseBuilder b)]) =
+      _$ApiCohortExportControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiCohortExportControllerList200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$ApiCohortExportControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ApiCohortExportControllerList200Response,
-    _$ApiCohortExportControllerList200Response,
+    _$ApiCohortExportControllerList200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$ApiCohortExportControllerList200ResponseSerializer
     ApiCohortExportControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

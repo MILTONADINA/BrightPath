@@ -29,9 +29,9 @@ abstract class PublishRecognitionAwardDto
 
   PublishRecognitionAwardDto._();
 
-  factory PublishRecognitionAwardDto([
-    void updates(PublishRecognitionAwardDtoBuilder b),
-  ]) = _$PublishRecognitionAwardDto;
+  factory PublishRecognitionAwardDto(
+          [void updates(PublishRecognitionAwardDtoBuilder b)]) =
+      _$PublishRecognitionAwardDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PublishRecognitionAwardDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$PublishRecognitionAwardDtoSerializer
   @override
   final Iterable<Type> types = const [
     PublishRecognitionAwardDto,
-    _$PublishRecognitionAwardDto,
+    _$PublishRecognitionAwardDto
   ];
 
   @override
@@ -80,11 +80,9 @@ class _$PublishRecognitionAwardDtoSerializer
     PublishRecognitionAwardDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

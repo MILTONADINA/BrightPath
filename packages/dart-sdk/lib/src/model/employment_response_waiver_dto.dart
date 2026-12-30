@@ -42,9 +42,9 @@ abstract class EmploymentResponseWaiverDto
 
   EmploymentResponseWaiverDto._();
 
-  factory EmploymentResponseWaiverDto([
-    void updates(EmploymentResponseWaiverDtoBuilder b),
-  ]) = _$EmploymentResponseWaiverDto;
+  factory EmploymentResponseWaiverDto(
+          [void updates(EmploymentResponseWaiverDtoBuilder b)]) =
+      _$EmploymentResponseWaiverDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentResponseWaiverDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$EmploymentResponseWaiverDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentResponseWaiverDto,
-    _$EmploymentResponseWaiverDto,
+    _$EmploymentResponseWaiverDto
   ];
 
   @override
@@ -107,11 +107,9 @@ class _$EmploymentResponseWaiverDtoSerializer
     EmploymentResponseWaiverDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

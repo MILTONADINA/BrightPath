@@ -20,10 +20,8 @@ part 'alumni_event_thanks_controller_compose201_response.g.dart';
 @BuiltValue()
 abstract class AlumniEventThanksControllerCompose201Response
     implements
-        Built<
-          AlumniEventThanksControllerCompose201Response,
-          AlumniEventThanksControllerCompose201ResponseBuilder
-        > {
+        Built<AlumniEventThanksControllerCompose201Response,
+            AlumniEventThanksControllerCompose201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class AlumniEventThanksControllerCompose201Response
 
   AlumniEventThanksControllerCompose201Response._();
 
-  factory AlumniEventThanksControllerCompose201Response([
-    void updates(AlumniEventThanksControllerCompose201ResponseBuilder b),
-  ]) = _$AlumniEventThanksControllerCompose201Response;
+  factory AlumniEventThanksControllerCompose201Response(
+          [void updates(
+              AlumniEventThanksControllerCompose201ResponseBuilder b)]) =
+      _$AlumniEventThanksControllerCompose201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniEventThanksControllerCompose201ResponseBuilder b,
-  ) => b;
+          AlumniEventThanksControllerCompose201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniEventThanksControllerCompose201Response>
-  get serializer => _$AlumniEventThanksControllerCompose201ResponseSerializer();
+      get serializer =>
+          _$AlumniEventThanksControllerCompose201ResponseSerializer();
 }
 
 class _$AlumniEventThanksControllerCompose201ResponseSerializer
@@ -58,7 +58,7 @@ class _$AlumniEventThanksControllerCompose201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventThanksControllerCompose201Response,
-    _$AlumniEventThanksControllerCompose201Response,
+    _$AlumniEventThanksControllerCompose201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$AlumniEventThanksControllerCompose201ResponseSerializer
     AlumniEventThanksControllerCompose201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

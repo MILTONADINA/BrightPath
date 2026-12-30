@@ -24,10 +24,8 @@ part 'transcript_fee_obligation_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptFeeObligationResponseDto
     implements
-        Built<
-          TranscriptFeeObligationResponseDto,
-          TranscriptFeeObligationResponseDtoBuilder
-        > {
+        Built<TranscriptFeeObligationResponseDto,
+            TranscriptFeeObligationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -61,9 +59,9 @@ abstract class TranscriptFeeObligationResponseDto
 
   TranscriptFeeObligationResponseDto._();
 
-  factory TranscriptFeeObligationResponseDto([
-    void updates(TranscriptFeeObligationResponseDtoBuilder b),
-  ]) = _$TranscriptFeeObligationResponseDto;
+  factory TranscriptFeeObligationResponseDto(
+          [void updates(TranscriptFeeObligationResponseDtoBuilder b)]) =
+      _$TranscriptFeeObligationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptFeeObligationResponseDtoBuilder b) => b;
@@ -78,7 +76,7 @@ class _$TranscriptFeeObligationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptFeeObligationResponseDto,
-    _$TranscriptFeeObligationResponseDto,
+    _$TranscriptFeeObligationResponseDto
   ];
 
   @override
@@ -147,11 +145,9 @@ class _$TranscriptFeeObligationResponseDtoSerializer
     TranscriptFeeObligationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'employment_case_workspace_controller_evidence200_response.g.dart';
 @BuiltValue()
 abstract class EmploymentCaseWorkspaceControllerEvidence200Response
     implements
-        Built<
-          EmploymentCaseWorkspaceControllerEvidence200Response,
-          EmploymentCaseWorkspaceControllerEvidence200ResponseBuilder
-        > {
+        Built<EmploymentCaseWorkspaceControllerEvidence200Response,
+            EmploymentCaseWorkspaceControllerEvidence200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class EmploymentCaseWorkspaceControllerEvidence200Response
 
   EmploymentCaseWorkspaceControllerEvidence200Response._();
 
-  factory EmploymentCaseWorkspaceControllerEvidence200Response([
-    void updates(EmploymentCaseWorkspaceControllerEvidence200ResponseBuilder b),
-  ]) = _$EmploymentCaseWorkspaceControllerEvidence200Response;
+  factory EmploymentCaseWorkspaceControllerEvidence200Response(
+          [void updates(
+              EmploymentCaseWorkspaceControllerEvidence200ResponseBuilder b)]) =
+      _$EmploymentCaseWorkspaceControllerEvidence200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentCaseWorkspaceControllerEvidence200ResponseBuilder b,
-  ) => b;
+          EmploymentCaseWorkspaceControllerEvidence200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentCaseWorkspaceControllerEvidence200Response>
-  get serializer =>
-      _$EmploymentCaseWorkspaceControllerEvidence200ResponseSerializer();
+      get serializer =>
+          _$EmploymentCaseWorkspaceControllerEvidence200ResponseSerializer();
 }
 
 class _$EmploymentCaseWorkspaceControllerEvidence200ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentCaseWorkspaceControllerEvidence200Response
-        > {
+            EmploymentCaseWorkspaceControllerEvidence200Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentCaseWorkspaceControllerEvidence200Response,
-    _$EmploymentCaseWorkspaceControllerEvidence200Response,
+    _$EmploymentCaseWorkspaceControllerEvidence200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$EmploymentCaseWorkspaceControllerEvidence200ResponseSerializer
     EmploymentCaseWorkspaceControllerEvidence200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

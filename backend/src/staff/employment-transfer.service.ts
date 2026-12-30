@@ -6,7 +6,10 @@ import { ErrorCode } from '../common/errors/error-codes';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { loadScopedStaff, type Tx } from './employment-appeal.helper';
 import { deciderAuthorityCurrent } from './employment-decision-gates.helper';
-import { employmentRecordNotFound, intentConflict } from './employment-decision.rules';
+import {
+  employmentRecordNotFound,
+  intentConflict,
+} from './employment-decision.rules';
 import { toIsoDate } from './employment-transition.rules';
 import {
   assertDistinctSchools,
@@ -18,7 +21,9 @@ import {
 } from './employment-transfer.rules';
 import { EmploymentTransferRecordDto } from './dto/employment-transfer.dto';
 
-const SERIALIZABLE = { isolationLevel: Prisma.TransactionIsolationLevel.Serializable };
+const SERIALIZABLE = {
+  isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+};
 const CAPABILITY = 'employment.transfer.record';
 
 /**
@@ -41,11 +46,22 @@ export class EmploymentTransferService {
   ) {
     try {
       return await this.prisma.$transaction(
-        (tx) => this.recordInTransaction(tx, staffId, tenantId, scope, dto, actorUserId),
+        (tx) =>
+          this.recordInTransaction(
+            tx,
+            staffId,
+            tenantId,
+            scope,
+            dto,
+            actorUserId,
+          ),
         SERIALIZABLE,
       );
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
         throw new DomainException(
           ErrorCode.EMPLOYMENT_INTENT_CONFLICT,
           'This transfer intent was already recorded',
@@ -70,7 +86,11 @@ export class EmploymentTransferService {
     assertDistinctSchools(source, destination);
 
     const replay = await tx.employment_transfers.findFirst({
-      where: { tenant_id: tenantId, organization_id: source, intent_id: dto.intent_id },
+      where: {
+        tenant_id: tenantId,
+        organization_id: source,
+        intent_id: dto.intent_id,
+      },
     });
     if (replay) {
       const same =
@@ -107,7 +127,13 @@ export class EmploymentTransferService {
 
     assertTransferGatesSatisfied(
       missingTransferGates({
-        sourceAuthorityCurrent: await deciderAuthorityCurrent(tx, tenantId, source, actorUserId, CAPABILITY),
+        sourceAuthorityCurrent: await deciderAuthorityCurrent(
+          tx,
+          tenantId,
+          source,
+          actorUserId,
+          CAPABILITY,
+        ),
         destinationAuthorityCurrent: await deciderAuthorityCurrent(
           tx,
           tenantId,
@@ -124,7 +150,11 @@ export class EmploymentTransferService {
 
     // Prior history stays attributable: the latest earlier transfer is linked, never edited.
     const prior = await tx.employment_transfers.findFirst({
-      where: { tenant_id: tenantId, organization_id: source, staff_id: staff.id },
+      where: {
+        tenant_id: tenantId,
+        organization_id: source,
+        staff_id: staff.id,
+      },
       orderBy: [{ created_at: 'desc' }],
       select: { id: true },
     });

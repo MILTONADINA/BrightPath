@@ -13,13 +13,16 @@ import 'package:brightpath_api/src/api/ai_api.dart';
 import 'package:brightpath_api/src/api/api_replay_api.dart';
 import 'package:brightpath_api/src/api/academic_api.dart';
 import 'package:brightpath_api/src/api/academic_enrollment_api.dart';
+import 'package:brightpath_api/src/api/academic_programmes_api.dart';
 import 'package:brightpath_api/src/api/academic_publication_api.dart';
 import 'package:brightpath_api/src/api/academic_structure_api.dart';
 import 'package:brightpath_api/src/api/academic_timetable_api.dart';
 import 'package:brightpath_api/src/api/academic_versions_api.dart';
 import 'package:brightpath_api/src/api/access_administration_api.dart';
 import 'package:brightpath_api/src/api/access_grants_api.dart';
+import 'package:brightpath_api/src/api/access_named_approvers_api.dart';
 import 'package:brightpath_api/src/api/access_role_grants_api.dart';
+import 'package:brightpath_api/src/api/access_school_capability_grants_api.dart';
 import 'package:brightpath_api/src/api/activities_api.dart';
 import 'package:brightpath_api/src/api/admin_api.dart';
 import 'package:brightpath_api/src/api/admin_db_browser_api.dart';
@@ -76,6 +79,7 @@ import 'package:brightpath_api/src/api/disciplinary_api.dart';
 import 'package:brightpath_api/src/api/documents_api.dart';
 import 'package:brightpath_api/src/api/enrollments_api.dart';
 import 'package:brightpath_api/src/api/enrolment_api.dart';
+import 'package:brightpath_api/src/api/enrolment_batches_api.dart';
 import 'package:brightpath_api/src/api/entitlements_api.dart';
 import 'package:brightpath_api/src/api/events_api.dart';
 import 'package:brightpath_api/src/api/exams_api.dart';
@@ -120,6 +124,7 @@ import 'package:brightpath_api/src/api/lms_video_api.dart';
 import 'package:brightpath_api/src/api/lms_video_recording_api.dart';
 import 'package:brightpath_api/src/api/lab_api.dart';
 import 'package:brightpath_api/src/api/learner_membership_api.dart';
+import 'package:brightpath_api/src/api/learner_records_api.dart';
 import 'package:brightpath_api/src/api/library_api.dart';
 import 'package:brightpath_api/src/api/locale_policy_api.dart';
 import 'package:brightpath_api/src/api/logs_api.dart';
@@ -212,16 +217,13 @@ class BrightpathApi {
     Serializers? serializers,
     String? basePathOverride,
     List<Interceptor>? interceptors,
-  }) : this.serializers = serializers ?? standardSerializers,
-       this.dio =
-           dio ??
-           Dio(
-             BaseOptions(
-               baseUrl: basePathOverride ?? basePath,
-               connectTimeout: const Duration(milliseconds: 5000),
-               receiveTimeout: const Duration(milliseconds: 3000),
-             ),
-           ) {
+  })  : this.serializers = serializers ?? standardSerializers,
+        this.dio = dio ??
+            Dio(BaseOptions(
+              baseUrl: basePathOverride ?? basePath,
+              connectTimeout: const Duration(milliseconds: 5000),
+              receiveTimeout: const Duration(milliseconds: 3000),
+            )) {
     if (interceptors == null) {
       this.dio.interceptors.addAll([
         OAuthInterceptor(),
@@ -236,36 +238,36 @@ class BrightpathApi {
 
   void setOAuthToken(String name, String token) {
     if (this.dio.interceptors.any((i) => i is OAuthInterceptor)) {
-      (this.dio.interceptors.firstWhere(
-        (i) => i is OAuthInterceptor,
-      ) as OAuthInterceptor).tokens[name] = token;
+      (this.dio.interceptors.firstWhere((i) => i is OAuthInterceptor)
+              as OAuthInterceptor)
+          .tokens[name] = token;
     }
   }
 
   void setBearerAuth(String name, String token) {
     if (this.dio.interceptors.any((i) => i is BearerAuthInterceptor)) {
-      (this.dio.interceptors.firstWhere(
-        (i) => i is BearerAuthInterceptor,
-      ) as BearerAuthInterceptor).tokens[name] = token;
+      (this.dio.interceptors.firstWhere((i) => i is BearerAuthInterceptor)
+              as BearerAuthInterceptor)
+          .tokens[name] = token;
     }
   }
 
   void setBasicAuth(String name, String username, String password) {
     if (this.dio.interceptors.any((i) => i is BasicAuthInterceptor)) {
-      (this.dio.interceptors.firstWhere(
-        (i) => i is BasicAuthInterceptor,
-      ) as BasicAuthInterceptor).authInfo[name] = BasicAuthInfo(
-        username,
-        password,
-      );
+      (this.dio.interceptors.firstWhere((i) => i is BasicAuthInterceptor)
+              as BasicAuthInterceptor)
+          .authInfo[name] = BasicAuthInfo(username, password);
     }
   }
 
   void setApiKey(String name, String apiKey) {
     if (this.dio.interceptors.any((i) => i is ApiKeyAuthInterceptor)) {
-      (this.dio.interceptors.firstWhere(
-        (element) => element is ApiKeyAuthInterceptor,
-      ) as ApiKeyAuthInterceptor).apiKeys[name] = apiKey;
+      (this
+                  .dio
+                  .interceptors
+                  .firstWhere((element) => element is ApiKeyAuthInterceptor)
+              as ApiKeyAuthInterceptor)
+          .apiKeys[name] = apiKey;
     }
   }
 
@@ -291,6 +293,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   AcademicEnrollmentApi getAcademicEnrollmentApi() {
     return AcademicEnrollmentApi(dio, serializers);
+  }
+
+  /// Get AcademicProgrammesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AcademicProgrammesApi getAcademicProgrammesApi() {
+    return AcademicProgrammesApi(dio, serializers);
   }
 
   /// Get AcademicPublicationApi instance, base route and serializer can be overridden by a given but be careful,
@@ -329,10 +337,22 @@ class BrightpathApi {
     return AccessGrantsApi(dio, serializers);
   }
 
+  /// Get AccessNamedApproversApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AccessNamedApproversApi getAccessNamedApproversApi() {
+    return AccessNamedApproversApi(dio, serializers);
+  }
+
   /// Get AccessRoleGrantsApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   AccessRoleGrantsApi getAccessRoleGrantsApi() {
     return AccessRoleGrantsApi(dio, serializers);
+  }
+
+  /// Get AccessSchoolCapabilityGrantsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AccessSchoolCapabilityGrantsApi getAccessSchoolCapabilityGrantsApi() {
+    return AccessSchoolCapabilityGrantsApi(dio, serializers);
   }
 
   /// Get ActivitiesApi instance, base route and serializer can be overridden by a given but be careful,
@@ -671,6 +691,12 @@ class BrightpathApi {
     return EnrolmentApi(dio, serializers);
   }
 
+  /// Get EnrolmentBatchesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  EnrolmentBatchesApi getEnrolmentBatchesApi() {
+    return EnrolmentBatchesApi(dio, serializers);
+  }
+
   /// Get EntitlementsApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   EntitlementsApi getEntitlementsApi() {
@@ -933,6 +959,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   LearnerMembershipApi getLearnerMembershipApi() {
     return LearnerMembershipApi(dio, serializers);
+  }
+
+  /// Get LearnerRecordsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  LearnerRecordsApi getLearnerRecordsApi() {
+    return LearnerRecordsApi(dio, serializers);
   }
 
   /// Get LibraryApi instance, base route and serializer can be overridden by a given but be careful,
@@ -1388,7 +1420,7 @@ class BrightpathApi {
   /// Get UniversityProfessionalRegistrationPreparationApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   UniversityProfessionalRegistrationPreparationApi
-  getUniversityProfessionalRegistrationPreparationApi() {
+      getUniversityProfessionalRegistrationPreparationApi() {
     return UniversityProfessionalRegistrationPreparationApi(dio, serializers);
   }
 

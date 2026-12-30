@@ -16,15 +16,82 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'publication.policy.current.read':
+    'GET /api/v1/academic-publication/policy/current',
+  'identity.self.roles.read': 'GET /api/v1/auth/roles',
+  'identity.self.password_status.read': 'GET /api/v1/users/me/password-status',
+  'identity.self.profile.read': 'GET /api/v1/users/me/profile',
+  'identity.self.capabilities.read': 'GET /api/v1/me/capabilities',
+  'platform.tenant.restrict':
+    'POST /api/v1/platform/tenants/:tenantId/restrictions',
+  'platform.tenant.restriction_lift':
+    'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
+  'operations.signal.journey.read': 'GET /api/v1/ops/signals/:journey',
+  'platform.tenant.subscription_activate':
+    'POST /api/v1/platform/tenants/:tenantId/subscriptions',
+  'platform.tenant.activation_offers_read':
+    'GET /api/v1/platform/tenants/:tenantId/activation-offers',
+  // Amendment 6: exact scheduler trigger bindings; no neighbouring route inherits admission.
+  'scheduler.jobs.drain': 'GET /api/v1/internal/jobs/drain',
+  'scheduler.payments.cleanup': 'GET /api/v1/internal/cron/payment-cleanup',
+  'scheduler.subscriptions.lifecycle':
+    'GET /api/v1/internal/cron/subscription-lifecycle',
+  'scheduler.events.retention':
+    'GET /api/v1/internal/cron/event-feed-retention',
+  'scheduler.communication.outbox': 'GET /api/v1/internal/cron/comm-outbox',
+  'scheduler.principals.exit_fence':
+    'GET /api/v1/internal/cron/principal-exit-fence',
+  'scheduler.exports.generate':
+    'GET /api/v1/internal/cron/cohort-export-generate',
+  'scheduler.communication.evidence_expiry':
+    'GET /api/v1/internal/cron/comm-evidence-expiry',
+  'scheduler.audit.integrity': 'GET /api/v1/internal/cron/audit-integrity',
+  'scheduler.attendance.notice_dispatch':
+    'GET /api/v1/internal/cron/tertiary-notice-dispatch',
+  // SEC-090/092: immutable binding for the tenant-only, identifier-free read.
+  'security.lockouts.read': 'GET /api/v1/security/lockouts',
+  'communication.dispatch.accept': 'POST /api/v1/communication/dispatches',
+  'enrolment.existing_batch.validate': 'POST /api/v1/enrolment-batches',
+  'enrolment.existing_batch.commit':
+    'POST /api/v1/enrolment-batches/:batchId/commit',
+  'enrolment.existing_batch.read': 'GET /api/v1/enrolment-batches/:batchId',
+  'enrolment.existing_batch.items':
+    'GET /api/v1/enrolment-batches/:batchId/items',
+  'enrolment.existing_batch.cancel':
+    'POST /api/v1/enrolment-batches/:batchId/cancel',
   'meta.health.liveness': 'GET /api/v1/health',
   'meta.health.readiness': 'GET /api/v1/health/detailed',
   'meta.version_policy.check': 'GET /api/v1/app/version-check',
   'public.lead.contact_submit': 'POST /api/v1/contact',
   'auth.bff.web_session_login': 'POST /api/v1/auth/web-session/login',
+  'auth.bff.setup_complete': 'POST /api/v1/auth/web-session/setup/complete',
+  'identity.platform_administrator.invitation_issue':
+    'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
   'auth.bff.web_session_status': 'GET /api/v1/auth/web-session/status',
+  'auth.bff.web_session_mfa_factors':
+    'GET /api/v1/auth/web-session/mfa/factors',
+  'auth.bff.web_session_mfa_enroll': 'POST /api/v1/auth/web-session/mfa/enroll',
+  'auth.bff.web_session_mfa_replace':
+    'POST /api/v1/auth/web-session/mfa/replace',
   'auth.bff.web_session_refresh': 'POST /api/v1/auth/web-session/refresh',
   'auth.bff.web_session_logout': 'POST /api/v1/auth/web-session/logout',
   'auth.oauth.provider_callback': 'POST /api/v1/auth/oauth/callback',
+  'release.authority.admit_artifact':
+    'POST /api/v1/release-authority/manifests/admit-artifact',
+  'release.authority.admit_profile':
+    'POST /api/v1/release-authority/manifests/admit-profile',
+  'release.authority.transition':
+    'POST /api/v1/release-authority/manifests/transitions',
+  'release.authority.recover':
+    'POST /api/v1/release-authority/manifests/recover',
+  'release.authority.lookup': 'GET /api/v1/release-authority/intents/:intentId',
+  'release.authority.change_cohort':
+    'POST /api/v1/release-authority/cohorts/changes',
+  'platform.tenant.provision': 'POST /api/v1/platform/tenants/provision',
+  'auth.bff.web_session_elevate': 'POST /api/v1/auth/web-session/elevate',
+  'auth.bff.web_session_mfa_challenge':
+    'POST /api/v1/auth/web-session/mfa/challenge',
+  'auth.bff.web_session_mfa_verify': 'POST /api/v1/auth/web-session/mfa/verify',
   'release.control.admit_manifest': 'POST /api/v1/release-control/admissions',
   'release.control.activate_manifest':
     'POST /api/v1/release-control/activations',
@@ -62,8 +129,16 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/finance/plan-agreements/:id/renegotiate',
   'finance.plan_agreement.missed':
     'POST /api/v1/finance/plan-agreements/:id/missed-installment',
+  'finance.plan_referral.create':
+    'POST /api/v1/finance/plan-agreements/:id/referrals',
+  'finance.plan_referral.revoke':
+    'POST /api/v1/finance/plan-referrals/:id/revoke',
+  'finance.plan_referral.read': 'GET /api/v1/finance/plan-referrals/:id',
   'aid.policy.publish': 'POST /api/v1/aid/policies',
   'aid.application.submit': 'POST /api/v1/aid/applications',
+  'aid.award.sponsor_link': 'POST /api/v1/aid/decisions/:id/sponsorships',
+  'aid.award.sponsor_link_revoke': 'POST /api/v1/aid/sponsorships/:id/revoke',
+  'aid.credit.sponsor_read': 'GET /api/v1/aid/sponsor-credits',
   'aid.decision.record': 'POST /api/v1/aid/decisions',
   'aid.credit.apply': 'POST /api/v1/aid/credits',
   'aid.appeal.submit': 'POST /api/v1/aid/appeals',
@@ -88,6 +163,7 @@ const PINNED: Record<string, string> = {
   'finance.provider.reconcile': 'POST /api/v1/payments/intents/:id/reconcile',
   'finance.reversal.record': 'POST /api/v1/finance/reversals',
   'finance.reversal.decide': 'POST /api/v1/finance/reversals/:id/decision',
+  'finance.reversal.list': 'GET /api/v1/finance/reversals',
   'finance.dispute.open': 'POST /api/v1/finance/disputes',
   'finance.dispute.resolve': 'POST /api/v1/finance/disputes/:id/resolution',
   'finance.refund.request': 'POST /api/v1/finance/refunds',
@@ -108,10 +184,41 @@ const PINNED: Record<string, string> = {
   // Invitations and role grants (FIRST_SCHOOL_PORTAL_V1 rows 10, 12, 13, 14).
   'identity.invitation.issue': 'POST /api/v1/identity/invitations',
   'identity.invitation.revoke': 'POST /api/v1/identity/invitations/:id/revoke',
+  'identity.invitation.reissue':
+    'POST /api/v1/identity/invitations/:id/reissue',
+  'identity.recovery_link.issue':
+    'POST /api/v1/identity/users/:userId/recovery-link',
   'access.role_grant.issue': 'POST /api/v1/access/role-grants',
   'access.role_grant.revoke': 'POST /api/v1/access/role-grants/:id/revocations',
+  // The two mounted draft routes of the staff permission authority sources
+  // (feature 30 FR-062), listed and not enabled.
+  'profile.locale.evidence_submit':
+    'POST /api/v1/profile/locales/:locale/evidence-submissions',
+  'release.manifest.draft': 'POST /api/v1/control/manifest-drafts',
+  // Feature 30 approver naming, listed and on no release list.
+  'progression.policy.version.draft':
+    'POST /api/v1/progression/policy-versions',
+  'progression.policy.version.approve':
+    'POST /api/v1/progression/policy-versions/:id/approve',
+  'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
+  'progression.policy.version.read':
+    'GET /api/v1/progression/policy-versions/:id',
+  'access.named_approver.read':
+    'GET /api/v1/access/schools/:organizationId/approvers',
+  'access.named_approver.issue':
+    'POST /api/v1/access/schools/:organizationId/approvers',
+  'access.named_approver.withdraw':
+    'POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals',
+  // Feature 30 FR-086 school capability grants, listed and on no release list.
+  'access.school_capability.issue':
+    'POST /api/v1/access/schools/:organizationId/capabilities',
+  'access.school_capability.withdraw':
+    'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
   // Academic setup and enrolment (FIRST_SCHOOL_PORTAL_V1 rows 15-19, 21, 22).
+  'learner.onboard.create':
+    'POST /api/v1/schools/:organizationId/learner-onboarding',
   'academic.calendar.draft': 'POST /api/v1/academic/calendars',
+  'academic.year.create': 'POST /api/v1/academic/calendar-years',
   'academic.calendar.publish': 'POST /api/v1/academic/calendars/:id/publish',
   'academic.level_structure.create': 'POST /api/v1/academic/level-structures',
   'academic.level_structure.supersede':
@@ -121,6 +228,10 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic/subject-versions/:id/supersede',
   'academic.subject.archive':
     'POST /api/v1/academic/subject-versions/:id/archive',
+  // BP-GLOBAL-AC-006 school-date reads (read only, effect NONE).
+  'academic.level_structure.in_force':
+    'GET /api/v1/academic/level-structures/in-force',
+  'academic.subject.in_force': 'GET /api/v1/academic/subject-versions/in-force',
   'academic.cohort.publish': 'POST /api/v1/academic/cohorts',
   'academic.cohort.supersede':
     'POST /api/v1/academic/cohorts/:cohortKey/supersede',
@@ -129,6 +240,16 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic/assignments/:assignmentKey/supersede',
   'academic.assignment.end':
     'POST /api/v1/academic/assignments/:assignmentKey/end',
+  // The read of who may be assigned, under the assignment requirement.
+  // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'timetable.assignable_teacher.list':
+    'GET /api/v1/timetables/assign-teacher/candidates',
+  'enrolment.prerequisite-policy.draft':
+    'POST /api/v1/enrolment-prerequisite-policies',
+  'enrolment.prerequisite-policy.publish':
+    'POST /api/v1/enrolment-prerequisite-policies/:id/publish',
+  'enrolment.prerequisite.authorize': 'POST /api/v1/enrolment-prerequisites',
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
   // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 23, 24, 26, 27).
@@ -138,6 +259,14 @@ const PINNED: Record<string, string> = {
   'attendance.session.commit':
     'POST /api/v1/attendance/configured-sessions/:id/commits',
   'attendance.mark.correct': 'POST /api/v1/attendance/commits/:id/corrections',
+  'attendance.policy.list': 'GET /api/v1/attendance/policies',
+  'attendance.policy.current': 'GET /api/v1/attendance/policies/current',
+  'attendance.commit.read':
+    'GET /api/v1/attendance/configured-sessions/:id/commit',
+  'attendance.session.list': 'GET /api/v1/attendance/configured-sessions',
+  'attendance.session.read': 'GET /api/v1/attendance/configured-sessions/:id',
+  'attendance.session.roster':
+    'GET /api/v1/attendance/configured-sessions/:id/roster',
   // Grades (FIRST_SCHOOL_PORTAL_V1 rows 29, 31, 34, 35).
   'academic.assessment_definition.define': 'POST /api/v1/academic/assessments',
   'academic.assessment_definition.change':
@@ -148,8 +277,124 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic-publication/grades/:versionId/corrections',
   'publication.grade.withdraw':
     'POST /api/v1/academic-publication/grades/:versionId/withdrawal',
+  'publication.grade.draft.save':
+    'PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId',
+  'publication.grade.decide':
+    'POST /api/v1/academic-publication/grades/:versionId/decision',
+  'publication.grade.publish':
+    'POST /api/v1/academic-publication/grades/:versionId/publication',
+  // Versioned timetable (G2.1 slice B; release-catalogue-timetable-versions.spec.ts
+  // reads each binding from its controller).
+  'timetable.draft.create': 'POST /api/v1/timetables/drafts',
+  'timetable.draft.read': 'GET /api/v1/timetables/drafts/:id',
+  'timetable.version.list': 'GET /api/v1/timetables/versions',
+  'timetable.version.exceptions_read':
+    'GET /api/v1/timetables/versions/:id/exceptions',
+  'timetable.draft.publish': 'POST /api/v1/timetables/drafts/:id/publish',
+  'timetable.version.deliveries_read':
+    'GET /api/v1/timetables/versions/:id/deliveries',
+  'timetable.version.current_read': 'GET /api/v1/timetables/current',
+  'timetable.version.student_projection_read':
+    'GET /api/v1/timetables/student/:studentId/projection',
+  'timetable.version.withdraw': 'POST /api/v1/timetables/versions/:id/withdraw',
+  'timetable.policy.create': 'POST /api/v1/timetables/policies',
+  'timetable.policy.current_read': 'GET /api/v1/timetables/policies/current',
+  'timetable.version.exception_record':
+    'POST /api/v1/timetables/versions/:id/exceptions',
+  'timetable.utilization.read': 'GET /api/v1/timetables/utilization',
+  // asset.alert.list adds one immutable read binding; it is not release admission.
+  'asset.alert.list': 'GET /api/v1/assets/stores/alerts',
+  // FR-012 adds one immutable effect binding; it is not release admission.
+  'asset.stock.lot.quarantine_expired':
+    'POST /api/v1/assets/stores/lots/quarantine-expired',
+  // The grant-only teacher's by-id assessment read adds one immutable binding;
+  // it is not release admission.
+  'assessments.assessment.read': 'GET /api/v1/assessments/:id',
+  // Feature 30 FR-052: the operator's named-tenant claims read; listed only.
+  'profile.claims.tenant_read': 'GET /api/v1/profile/claims/tenants/:tenantId',
+  // Wave a1: governed school records (feature 62) and learner records (feature 03).
+  'staffing.department_membership.version.draft':
+    'POST /api/v1/staffing/schools/:organizationId/department-memberships/versions',
+  'staffing.department_membership.version.publish':
+    'POST /api/v1/staffing/schools/:organizationId/department-memberships/versions/:versionId/publication',
+  'staffing.department_membership.version.list':
+    'GET /api/v1/staffing/schools/:organizationId/department-memberships/versions',
+  'staffing.subject_assignment.version.draft':
+    'POST /api/v1/staffing/schools/:organizationId/subject-assignments/versions',
+  'staffing.subject_assignment.version.publish':
+    'POST /api/v1/staffing/schools/:organizationId/subject-assignments/versions/:versionId/publication',
+  'staffing.subject_assignment.version.list':
+    'GET /api/v1/staffing/schools/:organizationId/subject-assignments/versions',
+  'institution.milestone_definition.version.draft':
+    'POST /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions',
+  'institution.milestone_definition.version.publish':
+    'POST /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions/:versionId/publication',
+  'institution.milestone_definition.version.list':
+    'GET /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions',
+  'learner.achievement_record.version.draft':
+    'POST /api/v1/learner-records/student-achievement/versions',
+  'learner.certificate_record.version.draft':
+    'POST /api/v1/learner-records/student-certificate/versions',
+  'learner.team_membership_record.version.draft':
+    'POST /api/v1/learner-records/sports-team-membership/versions',
+  'learner.record.version.publish':
+    'POST /api/v1/learner-records/:family/versions/:versionId/publication',
+  'learner.record.version.list': 'GET /api/v1/learner-records/:family/versions',
+  // Wiring wave a2: eight immutable bindings, all disabled.
+  'university.programme.draft': 'POST /api/v1/university/programmes/drafts',
+  'university.programme.publish':
+    'POST /api/v1/university/programmes/drafts/:draftId/publish',
+  'university.programme.draft_list': 'GET /api/v1/university/programmes/drafts',
+  'university.programme.list': 'GET /api/v1/university/programmes',
+  'analytics.participation_definition.draft':
+    'POST /api/v1/analytics/participation/definition-drafts',
+  'analytics.participation_definition.publish':
+    'POST /api/v1/analytics/participation/definition-drafts/:draftId/publication',
+  'analytics.participation_definition.draft_list':
+    'GET /api/v1/analytics/participation/definition-drafts',
+  'analytics.participation_definition.version_list':
+    'GET /api/v1/analytics/participation/definition-versions',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
+  // Wave c1: sixteen governed TVET and alumni bindings, none admitted.
+  'tvet.assessor_qualification_request.create':
+    'POST /api/v1/tvet/assessor-qualification-requests',
+  'tvet.assessor_qualification_request.list':
+    'GET /api/v1/tvet/assessor-qualification-requests',
+  'tvet.assessor_qualification_request.review':
+    'POST /api/v1/tvet/assessor-qualification-requests/:requestId/review',
+  'tvet.placement_record_request.create':
+    'POST /api/v1/tvet/placement-record-requests',
+  'tvet.placement_record_request.list':
+    'GET /api/v1/tvet/placement-record-requests',
+  'tvet.placement_record_request.review':
+    'POST /api/v1/tvet/placement-record-requests/:requestId/review',
+  'alumni.directory_disclosure_policy.draft':
+    'POST /api/v1/alumni/directory-disclosure-policies',
+  'alumni.directory_disclosure_policy.publish':
+    'POST /api/v1/alumni/directory-disclosure-policies/:id/publish',
+  'alumni.directory_disclosure_policy.list':
+    'GET /api/v1/alumni/directory-disclosure-policies',
+  'alumni.cost_owner_approval.request':
+    'POST /api/v1/alumni/cost-owner-approvals',
+  'alumni.cost_owner_approval.revoke':
+    'POST /api/v1/alumni/cost-owner-approvals/revocations',
+  'alumni.cost_owner_approval.approve':
+    'POST /api/v1/alumni/cost-owner-approvals/:id/approve',
+  'alumni.cost_owner_approval.list': 'GET /api/v1/alumni/cost-owner-approvals',
+  'alumni.wire_prerequisite.list':
+    'GET /api/v1/alumni/international/wire-prerequisites',
+  'alumni.wire_prerequisite.draft':
+    'POST /api/v1/alumni/international/wire-prerequisites',
+  'alumni.wire_prerequisite.publish':
+    'POST /api/v1/alumni/international/wire-prerequisites/:id/publish',
+  // Hire an existing member (BM-070, PENDING REGISTRATION): listed, not admitted.
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'employment.existing_member.candidates.read':
+    'GET /api/v1/schools/:organizationId/staff-candidates',
+  'employment.existing_member.hire':
+    'POST /api/v1/schools/:organizationId/staff-records',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

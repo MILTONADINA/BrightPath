@@ -32,17 +32,27 @@ export class JobRetentionPurgeService {
 
   async purge(now: Date = new Date()): Promise<RetentionPurgeResult> {
     const queues = await this.prisma.job_queue.findMany({
-      where: { status: { in: ['completed', 'failed', 'blocked', 'cancelled'] } },
+      where: {
+        status: { in: ['completed', 'failed', 'blocked', 'cancelled'] },
+      },
       distinct: ['queue'],
       select: { queue: true },
       take: JobRetentionPurgeService.MAX_QUEUES,
     });
-    const result: RetentionPurgeResult = { purged: {}, refused: [], fenced: false };
+    const result: RetentionPurgeResult = {
+      purged: {},
+      refused: [],
+      fenced: false,
+    };
     for (const { queue } of queues) {
       const rule = await this.prisma.job_retention_policies.findFirst({
         where: { queue, effective_at: { lte: now } },
         orderBy: { version: 'desc' },
-        select: { version: true, completed_retention_days: true, terminal_retention_days: true },
+        select: {
+          version: true,
+          completed_retention_days: true,
+          terminal_retention_days: true,
+        },
       });
       if (!rule) {
         result.refused.push(queue);
@@ -54,10 +64,14 @@ export class JobRetentionPurgeService {
         break;
       }
       result.purged[queue] = deleted;
-      this.logger.log(`metric=job_purged_total queue=${queue} count=${deleted} policy_version=${rule.version}`);
+      this.logger.log(
+        `metric=job_purged_total queue=${queue} count=${deleted} policy_version=${rule.version}`,
+      );
     }
     if (result.refused.length) {
-      this.logger.warn(`Retention purge refused (no versioned policy): ${result.refused.join(',')}`);
+      this.logger.warn(
+        `Retention purge refused (no versioned policy): ${result.refused.join(',')}`,
+      );
     }
     return result;
   }

@@ -28,7 +28,12 @@ describe('deleteRoleContextWithContinuity success path', () => {
   const prisma = {
     $transaction: jest.fn((fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
   };
-  const where = { id: 'rc1', tenant_id: 't1', role: 'owner', organization_id: null };
+  const where = {
+    id: 'rc1',
+    tenant_id: 't1',
+    role: 'owner',
+    organization_id: null,
+  };
 
   beforeEach(() => jest.clearAllMocks());
 
@@ -39,12 +44,22 @@ describe('deleteRoleContextWithContinuity success path', () => {
     (principalOfRoleRow as jest.Mock).mockResolvedValue('p9');
 
     await expect(
-      deleteRoleContextWithContinuity(prisma as never, 't1', 'rc1', { role: 'owner', organizationId: null }),
+      deleteRoleContextWithContinuity(prisma as never, 't1', 'rc1', {
+        role: 'owner',
+        organizationId: null,
+      }),
     ).resolves.toEqual({ success: true });
 
-    expect(assertOwnerRemainsAfterRoleRemoval).toHaveBeenCalledWith(tx, 't1', 'rc1');
+    expect(assertOwnerRemainsAfterRoleRemoval).toHaveBeenCalledWith(
+      tx,
+      't1',
+      'rc1',
+    );
     expect(tx.user_roles.deleteMany).toHaveBeenCalledWith({ where });
-    expect(endTenantAssuranceInTransaction).toHaveBeenCalledWith(tx, { userId: 'u9', tenantId: 't1' });
+    expect(endTenantAssuranceInTransaction).toHaveBeenCalledWith(tx, {
+      userId: 'u9',
+      tenantId: 't1',
+    });
     expect(bumpPrincipalAuthority).toHaveBeenCalledWith(tx, {
       tenantId: 't1',
       principalId: 'p9',
@@ -59,7 +74,10 @@ describe('deleteRoleContextWithContinuity success path', () => {
     tx.user_roles.deleteMany.mockResolvedValue({ count: 1 });
     (principalOfRoleRow as jest.Mock).mockResolvedValue(null);
 
-    await deleteRoleContextWithContinuity(prisma as never, 't1', 'rc1', { role: 'teacher', organizationId: null });
+    await deleteRoleContextWithContinuity(prisma as never, 't1', 'rc1', {
+      role: 'teacher',
+      organizationId: null,
+    });
 
     expect(assertOwnerRemainsAfterRoleRemoval).not.toHaveBeenCalled();
     expect(endTenantAssuranceInTransaction).not.toHaveBeenCalled();

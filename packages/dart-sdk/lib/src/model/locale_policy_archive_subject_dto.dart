@@ -13,24 +13,27 @@ part 'locale_policy_archive_subject_dto.g.dart';
 /// Properties:
 /// * [intentId]
 /// * [baseVersionNo]
+/// * [effectiveTo] - First school-calendar day the version is no longer in force. Defaults to the school date of this request; must be after the version effective_from.
 @BuiltValue()
 abstract class LocalePolicyArchiveSubjectDto
     implements
-        Built<
-          LocalePolicyArchiveSubjectDto,
-          LocalePolicyArchiveSubjectDtoBuilder
-        > {
+        Built<LocalePolicyArchiveSubjectDto,
+            LocalePolicyArchiveSubjectDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   @BuiltValueField(wireName: r'base_version_no')
   num get baseVersionNo;
 
+  /// First school-calendar day the version is no longer in force. Defaults to the school date of this request; must be after the version effective_from.
+  @BuiltValueField(wireName: r'effective_to')
+  String? get effectiveTo;
+
   LocalePolicyArchiveSubjectDto._();
 
-  factory LocalePolicyArchiveSubjectDto([
-    void updates(LocalePolicyArchiveSubjectDtoBuilder b),
-  ]) = _$LocalePolicyArchiveSubjectDto;
+  factory LocalePolicyArchiveSubjectDto(
+          [void updates(LocalePolicyArchiveSubjectDtoBuilder b)]) =
+      _$LocalePolicyArchiveSubjectDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicyArchiveSubjectDtoBuilder b) => b;
@@ -45,7 +48,7 @@ class _$LocalePolicyArchiveSubjectDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyArchiveSubjectDto,
-    _$LocalePolicyArchiveSubjectDto,
+    _$LocalePolicyArchiveSubjectDto
   ];
 
   @override
@@ -66,6 +69,13 @@ class _$LocalePolicyArchiveSubjectDtoSerializer
       object.baseVersionNo,
       specifiedType: const FullType(num),
     );
+    if (object.effectiveTo != null) {
+      yield r'effective_to';
+      yield serializers.serialize(
+        object.effectiveTo,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -74,11 +84,9 @@ class _$LocalePolicyArchiveSubjectDtoSerializer
     LocalePolicyArchiveSubjectDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -106,6 +114,13 @@ class _$LocalePolicyArchiveSubjectDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.baseVersionNo = valueDes;
+          break;
+        case r'effective_to':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.effectiveTo = valueDes;
           break;
         default:
           unhandled.add(key);

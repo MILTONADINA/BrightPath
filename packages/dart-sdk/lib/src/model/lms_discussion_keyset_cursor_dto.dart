@@ -16,10 +16,8 @@ part 'lms_discussion_keyset_cursor_dto.g.dart';
 @BuiltValue()
 abstract class LmsDiscussionKeysetCursorDto
     implements
-        Built<
-          LmsDiscussionKeysetCursorDto,
-          LmsDiscussionKeysetCursorDtoBuilder
-        > {
+        Built<LmsDiscussionKeysetCursorDto,
+            LmsDiscussionKeysetCursorDtoBuilder> {
   @BuiltValueField(wireName: r'after_created_at')
   DateTime get afterCreatedAt;
 
@@ -28,9 +26,9 @@ abstract class LmsDiscussionKeysetCursorDto
 
   LmsDiscussionKeysetCursorDto._();
 
-  factory LmsDiscussionKeysetCursorDto([
-    void updates(LmsDiscussionKeysetCursorDtoBuilder b),
-  ]) = _$LmsDiscussionKeysetCursorDto;
+  factory LmsDiscussionKeysetCursorDto(
+          [void updates(LmsDiscussionKeysetCursorDtoBuilder b)]) =
+      _$LmsDiscussionKeysetCursorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionKeysetCursorDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$LmsDiscussionKeysetCursorDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionKeysetCursorDto,
-    _$LmsDiscussionKeysetCursorDto,
+    _$LmsDiscussionKeysetCursorDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$LmsDiscussionKeysetCursorDtoSerializer
     LmsDiscussionKeysetCursorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -21,6 +21,7 @@ import {
   requiredDayOf,
   toPeriodVersion,
 } from './university-academic-period.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 export interface AcademicPeriodWriteResult {
   status: 'applied' | 'replayed';
@@ -149,7 +150,7 @@ export class UniversityAcademicPeriodService {
         actor_id: context.userId,
       },
     });
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: tenantId,
         user_id: context.userId,

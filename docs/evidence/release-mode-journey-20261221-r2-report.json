@@ -1,0 +1,941 @@
+{
+  "rows_finished": 1,
+  "historical_seeded_rows_finished": 47,
+  "round_1_rows_finished": 1,
+  "denominator": 55,
+  "verdict": "PARTIAL",
+  "state_totals": {
+    "FINISHED": 1,
+    "BLOCKED": 49,
+    "NOT RUN": 4,
+    "FAILED": 1
+  },
+  "rows": [
+    {
+      "row": 1,
+      "operation": "BP-TENANT-PROVISION-001",
+      "state": "FINISHED",
+      "reason": "Shipped from-zero provision/replay journey: two independently elevated POST /platform/tenants/provision responses were 201 with identical tenant and school ids; only documented operator bootstrap was exempted."
+    },
+    {
+      "row": 2,
+      "operation": "BP-TENANT-RESTRICT-001",
+      "state": "BLOCKED",
+      "reason": "S1b: operator restriction required fresh PLATFORM_TENANT_LIFECYCLE elevation; POST /auth/web-session/elevate returned 503 RELEASE_AUTHORITY_UNAVAILABLE. Restriction itself was not sent."
+    },
+    {
+      "row": 3,
+      "operation": "BP-SAAS-ACTIVATE-001",
+      "state": "BLOCKED",
+      "reason": "S2: no approved commercial offer existed (commercial_offers=0). Supporting GET activation-offers returned 403 AUTH.ELEVATION.REQUIRED, and the subsequent elevation attempt returned 503. No offer or subscription was fabricated; activation was not sent."
+    },
+    {
+      "row": 4,
+      "operation": "BP-PRINCIPAL-BIND-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 5,
+      "operation": "BP-IDENTITY-PASSWORD-001",
+      "state": "NOT RUN",
+      "reason": "Operator and invitee BFF password logins returned 200, but the complete teacher password-sign-in browser journey was not declared; no teacher principal was created."
+    },
+    {
+      "row": 6,
+      "operation": "BP-IDENTITY-RECOVERY-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 7,
+      "operation": "BP-SESSION-CREATE-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 8,
+      "operation": "BP-SESSION-REFRESH-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 9,
+      "operation": "BP-SESSION-REVOKE-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 10,
+      "operation": "BP-INVITATION-ISSUE-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 11,
+      "operation": "BP-INVITATION-ACCEPT-001",
+      "state": "BLOCKED",
+      "reason": "S1: invitation issue returned 201, setup/complete returned 200, and fresh login returned 200; the shared onboarding journey still failed its required status readback with 503. Accepted setup alone is not a finished acceptance journey."
+    },
+    {
+      "row": 12,
+      "operation": "BP-INVITATION-REVOKE-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 13,
+      "operation": "BP-GRANT-ISSUE-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 14,
+      "operation": "BP-GRANT-REVOKE-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 15,
+      "operation": "BP-ACADEMIC-CALENDAR-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 16,
+      "operation": "BP-ACADEMIC-LEVEL-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 17,
+      "operation": "BP-ACADEMIC-SUBJECT-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 18,
+      "operation": "BP-ACADEMIC-COHORT-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 19,
+      "operation": "BP-ACADEMIC-ASSIGNMENT-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 20,
+      "operation": "BP-ASSESSMENT-POLICY-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 21,
+      "operation": "BP-ENROLMENT-CREATE-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 22,
+      "operation": "BP-PROGRESSION-WITHDRAW-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 23,
+      "operation": "BP-ATTENDANCE-POLICY-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 24,
+      "operation": "BP-ATTENDANCE-SESSION-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S3 legacy roster placement was not reached; both enrolment stores remained empty."
+    },
+    {
+      "row": 25,
+      "operation": "BP-ATTENDANCE-CAPTURE-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S3 legacy roster placement was not reached; both enrolment stores remained empty."
+    },
+    {
+      "row": 26,
+      "operation": "BP-ATTENDANCE-COMMIT-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S3 legacy roster placement was not reached; both enrolment stores remained empty."
+    },
+    {
+      "row": 27,
+      "operation": "BP-ATTENDANCE-CORRECT-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S3 legacy roster placement was not reached; both enrolment stores remained empty."
+    },
+    {
+      "row": 28,
+      "operation": "BP-ATTENDANCE-PROJECTION-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S3 legacy roster placement was not reached; both enrolment stores remained empty."
+    },
+    {
+      "row": 29,
+      "operation": "BP-ASSESSMENT-DEFINE-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 30,
+      "operation": "BP-GRADE-DRAFT-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S4 publication-policy seed/signing was not reached and no policy was signed."
+    },
+    {
+      "row": 31,
+      "operation": "BP-GRADE-SUBMIT-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S4 publication-policy seed/signing was not reached and no policy was signed."
+    },
+    {
+      "row": 32,
+      "operation": "BP-GRADE-APPROVE-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S4 publication-policy seed/signing was not reached and no policy was signed."
+    },
+    {
+      "row": 33,
+      "operation": "BP-GRADE-PUBLISH-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S4 publication-policy seed/signing was not reached and no policy was signed."
+    },
+    {
+      "row": 34,
+      "operation": "BP-GRADE-CORRECT-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S4 publication-policy seed/signing was not reached and no policy was signed."
+    },
+    {
+      "row": 35,
+      "operation": "BP-GRADE-WITHDRAW-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S4 publication-policy seed/signing was not reached and no policy was signed."
+    },
+    {
+      "row": 36,
+      "operation": "BP-FEE-ITEM-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 37,
+      "operation": "BP-INVOICE-ISSUE-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 38,
+      "operation": "BP-FIN-MANUAL-SETTLEMENT-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 39,
+      "operation": "BP-PAYMENT-ALLOCATE-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 40,
+      "operation": "BP-FIN-CORRECTION-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 41,
+      "operation": "BP-STATEMENT-VIEW-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 42,
+      "operation": "BP-FIN-VIEW-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 43,
+      "operation": "BP-REPORT-VIEW-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 44,
+      "operation": "BP-AUDIT-WRITE-001",
+      "state": "NOT RUN",
+      "reason": "No row-wide atomic-audit journey ran. Successful provisioning/control writes do not prove every protected mutation writes its required audit facts."
+    },
+    {
+      "row": 45,
+      "operation": "BP-AUDIT-SEARCH-001",
+      "state": "NOT RUN",
+      "reason": "The independent operator probe of the portal legacy GET /audit-logs returned 404 RELEASE.OPERATION.DISABLED. The canonical list-A GET /audit/search was not attempted before custody ended; school audit search was blocked by S1. Do not count the legacy denial as failure of the canonical operation."
+    },
+    {
+      "row": 46,
+      "operation": "BP-OPS-SIGNAL-001",
+      "state": "BLOCKED",
+      "reason": "S6: E2E_OPS_SIGNAL_JOURNEY did not name an approved operations-signal inventory; the shipped collection gate did not declare the journey. No inventory was fabricated."
+    },
+    {
+      "row": 47,
+      "operation": "BP-PAYMENT-REVERSAL-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 48,
+      "operation": "BP-FEE-POLICY-DRAFT-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 49,
+      "operation": "BP-FEE-POLICY-PUBLISH-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 50,
+      "operation": "BP-LEARNER-ONBOARD-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 51,
+      "operation": "BP-LEARNER-ONBOARD-BATCH-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 52,
+      "operation": "BP-IDENTITY-MFA-001",
+      "state": "BLOCKED",
+      "reason": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 53,
+      "operation": "BP-SESSION-ELEVATE-001",
+      "state": "FAILED",
+      "reason": "Existing operator cookie/CSRF, verified provider factor and prior successful elevations existed; the fresh PLATFORM_TENANT_LIFECYCLE elevation request itself returned 503 RELEASE_AUTHORITY_UNAVAILABLE. Earlier successful control-bound elevations are not full browser-journey credit.",
+      "status": 503,
+      "code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "route": "POST /api/v1/auth/web-session/elevate"
+    },
+    {
+      "row": 54,
+      "operation": "BP-CRASH-EVENT-001",
+      "state": "NOT RUN",
+      "reason": "No scrubbed crash-event journey ran; no deliberate crash was injected."
+    },
+    {
+      "row": 55,
+      "operation": "BP-ENROLMENT-BATCH-001",
+      "state": "BLOCKED",
+      "reason": "S5: shipped list-a-learners.spec.ts collection emitted NOT_PROVEN because the portal has no enrolment-batch client/screen; S1 also prevented school-session setup."
+    }
+  ],
+  "rows_blocked": [
+    {
+      "row": 2,
+      "operation": "BP-TENANT-RESTRICT-001",
+      "first_refused_or_missing_step": "S1b: operator restriction required fresh PLATFORM_TENANT_LIFECYCLE elevation; POST /auth/web-session/elevate returned 503 RELEASE_AUTHORITY_UNAVAILABLE. Restriction itself was not sent."
+    },
+    {
+      "row": 3,
+      "operation": "BP-SAAS-ACTIVATE-001",
+      "first_refused_or_missing_step": "S2: no approved commercial offer existed (commercial_offers=0). Supporting GET activation-offers returned 403 AUTH.ELEVATION.REQUIRED, and the subsequent elevation attempt returned 503. No offer or subscription was fabricated; activation was not sent."
+    },
+    {
+      "row": 4,
+      "operation": "BP-PRINCIPAL-BIND-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 6,
+      "operation": "BP-IDENTITY-RECOVERY-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 7,
+      "operation": "BP-SESSION-CREATE-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 8,
+      "operation": "BP-SESSION-REFRESH-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 9,
+      "operation": "BP-SESSION-REVOKE-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 10,
+      "operation": "BP-INVITATION-ISSUE-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 11,
+      "operation": "BP-INVITATION-ACCEPT-001",
+      "first_refused_or_missing_step": "S1: invitation issue returned 201, setup/complete returned 200, and fresh login returned 200; the shared onboarding journey still failed its required status readback with 503. Accepted setup alone is not a finished acceptance journey."
+    },
+    {
+      "row": 12,
+      "operation": "BP-INVITATION-REVOKE-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 13,
+      "operation": "BP-GRANT-ISSUE-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 14,
+      "operation": "BP-GRANT-REVOKE-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 15,
+      "operation": "BP-ACADEMIC-CALENDAR-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 16,
+      "operation": "BP-ACADEMIC-LEVEL-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 17,
+      "operation": "BP-ACADEMIC-SUBJECT-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 18,
+      "operation": "BP-ACADEMIC-COHORT-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 19,
+      "operation": "BP-ACADEMIC-ASSIGNMENT-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 20,
+      "operation": "BP-ASSESSMENT-POLICY-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 21,
+      "operation": "BP-ENROLMENT-CREATE-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 22,
+      "operation": "BP-PROGRESSION-WITHDRAW-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 23,
+      "operation": "BP-ATTENDANCE-POLICY-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 24,
+      "operation": "BP-ATTENDANCE-SESSION-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S3 legacy roster placement was not reached; both enrolment stores remained empty."
+    },
+    {
+      "row": 25,
+      "operation": "BP-ATTENDANCE-CAPTURE-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S3 legacy roster placement was not reached; both enrolment stores remained empty."
+    },
+    {
+      "row": 26,
+      "operation": "BP-ATTENDANCE-COMMIT-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S3 legacy roster placement was not reached; both enrolment stores remained empty."
+    },
+    {
+      "row": 27,
+      "operation": "BP-ATTENDANCE-CORRECT-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S3 legacy roster placement was not reached; both enrolment stores remained empty."
+    },
+    {
+      "row": 28,
+      "operation": "BP-ATTENDANCE-PROJECTION-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S3 legacy roster placement was not reached; both enrolment stores remained empty."
+    },
+    {
+      "row": 29,
+      "operation": "BP-ASSESSMENT-DEFINE-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 30,
+      "operation": "BP-GRADE-DRAFT-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S4 publication-policy seed/signing was not reached and no policy was signed."
+    },
+    {
+      "row": 31,
+      "operation": "BP-GRADE-SUBMIT-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S4 publication-policy seed/signing was not reached and no policy was signed."
+    },
+    {
+      "row": 32,
+      "operation": "BP-GRADE-APPROVE-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S4 publication-policy seed/signing was not reached and no policy was signed."
+    },
+    {
+      "row": 33,
+      "operation": "BP-GRADE-PUBLISH-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S4 publication-policy seed/signing was not reached and no policy was signed."
+    },
+    {
+      "row": 34,
+      "operation": "BP-GRADE-CORRECT-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S4 publication-policy seed/signing was not reached and no policy was signed."
+    },
+    {
+      "row": 35,
+      "operation": "BP-GRADE-WITHDRAW-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed. S4 publication-policy seed/signing was not reached and no policy was signed."
+    },
+    {
+      "row": 36,
+      "operation": "BP-FEE-ITEM-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 37,
+      "operation": "BP-INVOICE-ISSUE-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 38,
+      "operation": "BP-FIN-MANUAL-SETTLEMENT-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 39,
+      "operation": "BP-PAYMENT-ALLOCATE-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 40,
+      "operation": "BP-FIN-CORRECTION-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 41,
+      "operation": "BP-STATEMENT-VIEW-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 42,
+      "operation": "BP-FIN-VIEW-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 43,
+      "operation": "BP-REPORT-VIEW-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 46,
+      "operation": "BP-OPS-SIGNAL-001",
+      "first_refused_or_missing_step": "S6: E2E_OPS_SIGNAL_JOURNEY did not name an approved operations-signal inventory; the shipped collection gate did not declare the journey. No inventory was fabricated."
+    },
+    {
+      "row": 47,
+      "operation": "BP-PAYMENT-REVERSAL-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 48,
+      "operation": "BP-FEE-POLICY-DRAFT-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 49,
+      "operation": "BP-FEE-POLICY-PUBLISH-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 50,
+      "operation": "BP-LEARNER-ONBOARD-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 51,
+      "operation": "BP-LEARNER-ONBOARD-BATCH-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 52,
+      "operation": "BP-IDENTITY-MFA-001",
+      "first_refused_or_missing_step": "S1: administrator setup returned 200 and created a live school grant, but its required GET /auth/web-session/status readback returned 503 RELEASE_AUTHORITY_UNAVAILABLE (EXECUTION_IDENTITY_UNRESOLVED). No verified school-session journey or dependent domain setup completed."
+    },
+    {
+      "row": 55,
+      "operation": "BP-ENROLMENT-BATCH-001",
+      "first_refused_or_missing_step": "S5: shipped list-a-learners.spec.ts collection emitted NOT_PROVEN because the portal has no enrolment-batch client/screen; S1 also prevented school-session setup."
+    }
+  ],
+  "rows_failed": [
+    {
+      "row": 53,
+      "operation": "BP-SESSION-ELEVATE-001",
+      "status": 503,
+      "code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "route": "POST /api/v1/auth/web-session/elevate"
+    }
+  ],
+  "rows_not_run": [
+    {
+      "row": 5,
+      "operation": "BP-IDENTITY-PASSWORD-001",
+      "why": "Operator and invitee BFF password logins returned 200, but the complete teacher password-sign-in browser journey was not declared; no teacher principal was created."
+    },
+    {
+      "row": 44,
+      "operation": "BP-AUDIT-WRITE-001",
+      "why": "No row-wide atomic-audit journey ran. Successful provisioning/control writes do not prove every protected mutation writes its required audit facts."
+    },
+    {
+      "row": 45,
+      "operation": "BP-AUDIT-SEARCH-001",
+      "why": "The independent operator probe of the portal legacy GET /audit-logs returned 404 RELEASE.OPERATION.DISABLED. The canonical list-A GET /audit/search was not attempted before custody ended; school audit search was blocked by S1. Do not count the legacy denial as failure of the canonical operation."
+    },
+    {
+      "row": 54,
+      "operation": "BP-CRASH-EVENT-001",
+      "why": "No scrubbed crash-event journey ran; no deliberate crash was injected."
+    }
+  ],
+  "refused_requests": [
+    {
+      "method": "GET",
+      "route": "/api/v1/auth/web-session/status",
+      "status": 503,
+      "code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "sender": "onboarding",
+      "count": 1
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/auth/web-session/elevate",
+      "status": 503,
+      "code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "sender": "restriction",
+      "count": 1
+    },
+    {
+      "method": "GET",
+      "route": "/api/v1/audit-logs",
+      "status": 404,
+      "code": "RELEASE.OPERATION.DISABLED",
+      "sender": "operator-audit-search",
+      "count": 1
+    }
+  ],
+  "blocked_setup_steps": [
+    {
+      "id": "S1",
+      "level": "OBSERVED",
+      "source": "deploy/selfhost/seed/first-school-onboarding.mjs:60-65",
+      "route": "GET /api/v1/auth/web-session/status",
+      "status": 503,
+      "code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "outcome": "Setup accepted and school grant exists, but the required same-tenant administrator session readback failed. No smoke or school domain journey followed."
+    },
+    {
+      "id": "S1b",
+      "level": "OBSERVED",
+      "route": "POST /api/v1/auth/web-session/elevate",
+      "sender": "restriction",
+      "status": 503,
+      "code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "outcome": "No fresh tenant-lifecycle elevation, so restriction was not sent."
+    },
+    {
+      "id": "S2",
+      "level": "EMPTY_DB_AND_SUPPORTING_READ",
+      "source": "deploy/selfhost/seed/synthetic-seed.sql:110-132; apps/portal/e2e/list-a-platform.spec.ts:58-77",
+      "route": "GET /api/v1/platform/tenants/:tenantId/activation-offers",
+      "status": 403,
+      "code": "AUTH.ELEVATION.REQUIRED",
+      "outcome": "No commercial offer exists. Forbidden synthetic SQL offer was not installed. Activation operation not attempted."
+    },
+    {
+      "id": "S3",
+      "level": "NOT_REACHED",
+      "source": "apps/portal/e2e/roles/admin.spec.ts:20-24; deploy/selfhost/seed/synthetic-seed.sql:293",
+      "table": "student_enrollments versus enrolment_memberships",
+      "outcome": "No learner/cohort journey reached. Both stores are empty; no old-store placement executed."
+    },
+    {
+      "id": "S4",
+      "level": "NOT_REACHED",
+      "source": "deploy/selfhost/seed/e2e-principals.mjs:879-898",
+      "table": "academic_publication_policies",
+      "outcome": "No publication policy exists; the synthetic seed/signing step did not run."
+    },
+    {
+      "id": "S5",
+      "level": "COLLECTION_FINDING",
+      "source": "apps/portal/e2e/list-a-learners.spec.ts",
+      "route": "POST /enrolment-batches",
+      "outcome": "NOT_PROVEN emission says the portal has no client/screen; no browser test can drive row 55."
+    },
+    {
+      "id": "S6",
+      "level": "COLLECTION_FINDING",
+      "source": "apps/portal/e2e/list-a-operator.spec.ts:20-22,31-51",
+      "outcome": "E2E_OPS_SIGNAL_JOURNEY not supplied; no approved inventory fabricated."
+    },
+    {
+      "id": "S7",
+      "level": "OBSERVED_LEGACY_CALLER",
+      "source": "apps/portal/src/lib/api/auditEvidence.ts:174; backend/release-catalogue-unmapped.baseline:347",
+      "route": "GET /api/v1/audit-logs",
+      "status": 404,
+      "code": "RELEASE.OPERATION.DISABLED",
+      "outcome": "Legacy supporting read denied. Canonical list-A GET /audit/search not run; no row-45 failure assigned to this different binding."
+    }
+  ],
+  "bootstrap_steps_used": [
+    "Repository generate-secrets.sh into this fresh scratch directory; session keys and local TLS material generated by the reviewed runbook recipe. No previously existing secret/env/private-key file was opened by the agent.",
+    "Original memory-only v4 practice publication-school signer, network none, own named container, measured candidate-image root and allowlist; no owner key/signature, no stand-in activation SQL.",
+    "Fresh named database volume. Started db/auth/rest/storage so provider schemas existed, then all 734 repository migrations; no seed.sh, synthetic-seed.sql or e2e-principals SQL.",
+    "Canonical custodian-run preparation program and custodian-stack createOperator: confirmed synthetic provider account, password sign-in, provider-generated TOTP enrol/challenge/verify, protected hosted operator/release-owner grant and factor bootstrap, identical repeat refusal with unchanged read-only counts, BFF sign-in. All credentials remained in the private pipe/process memory.",
+    "Production backend recreated; original publicationDriver and practiceFromZero exports used with project-scoped transport. Publication admission/transitions/readbacks, provision/replay, original signer SCHOOL signing, cohort change and STAGED transition/readbacks.",
+    "Enabled platform administrator invitation, setup/complete with the corrected random password, fresh administrator BFF sign-in. Status readback returned 503. Independent operator activation-choice/restriction-elevation and legacy audit probes continued before custody ended."
+  ],
+  "commands": [
+    {
+      "command": "pwd && git status --short && git branch --show-current && git log -3 --oneline && git rev-parse HEAD",
+      "last_line": "1aba00af4c42a631c9f2fe4f8e8c32bdb1397bf1",
+      "exit_code": 0
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && CI=true timeout 300 nice -n 10 pnpm install --frozen-lockfile --prefer-offline && node --version",
+      "last_line": "v26.14.0",
+      "exit_code": 0,
+      "install_line": "Done in 44.8s"
+    },
+    {
+      "command": "node --test deploy/selfhost/tests/practice-password.test.mjs",
+      "phase": "initial test wiring mistake, corrected before red/green proof",
+      "last_line": "  'test failed'",
+      "error_line": "Error: Cannot find module '../../../backend/src/auth/password-policy.ts'",
+      "exit_code": 1
+    },
+    {
+      "command": "node --test deploy/selfhost/tests/practice-password.test.mjs",
+      "phase": "before driver fix, expected failure",
+      "last_line": "  }",
+      "summary_line": "\u2139 fail 2",
+      "other_failure": "AssertionError [ERR_ASSERTION]: backend password policy refused password candidate",
+      "exit_code": 1,
+      "assertion_line": "AssertionError [ERR_ASSERTION]: policy classes must not depend on random luck"
+    },
+    {
+      "command": "node --check deploy/selfhost/practice/custodian-stack.mjs && node --check deploy/selfhost/practice/rehearsal.mjs && node --check deploy/selfhost/tests/practice-password.test.mjs && node --test deploy/selfhost/tests/practice-password.test.mjs",
+      "phase": "after driver fix",
+      "last_line": "\u2139 duration_ms 270.335833",
+      "summary_line": "\u2139 pass 2",
+      "exit_code": 0
+    },
+    {
+      "command": "node --test deploy/selfhost/tests/custodian-run.test.mjs deploy/selfhost/tests/publication-driver.test.mjs deploy/selfhost/tests/practice-school.test.mjs deploy/selfhost/tests/first-school-handoff.test.mjs deploy/selfhost/tests/practice-runbook-commands.test.mjs",
+      "last_line": "\u2139 duration_ms 1042.875375",
+      "summary_line": "\u2139 pass 49",
+      "exit_code": 0
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 docker image inspect rmj-1221-ljp6ws:candidate --format 'RMJ_IMAGE id={{.Id}} revision={{index .Config.Labels \"org.opencontainers.image.revision\"}}' && nice -n 10 docker image inspect rmj-1221-ljp6ws:provider-edge --format 'RMJ_EDGE_IMAGE id={{.Id}}' && date '+%Y-%m-%d %H:%M:%S %Z'",
+      "last_line": "2026-12-21 22:59:05 CST",
+      "exit_code": 0
+    },
+    {
+      "command": "mktemp -d \"$TMPDIR/rmj-1221-r2-XXXXXX\"",
+      "last_line": "/var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T//rmj-1221-r2-0Z1pPi",
+      "exit_code": 0
+    },
+    {
+      "command": "mv /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T//rmj-1221-r2-0Z1pPi /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi && printf 'RMJ_RUN=/Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi\\n'",
+      "last_line": "RMJ_RUN=/Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi",
+      "exit_code": 0
+    },
+    {
+      "command": "bash deploy/selfhost/generate-secrets.sh /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/provider.private",
+      "last_line": "no default in backend/src, set it yourself (owner value, unset refuses the operation):BP_API_REPLAY_RETENTION_MS TRANSCRIPT_RETENTION_MS TRANSCRIPT_RETRIEVAL_TTL_MS",
+      "exit_code": 0
+    },
+    {
+      "command": "node /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/materialize.mjs",
+      "last_line": "RMJ_MATERIALIZED project=rmj-1221-r2-0z1ppi fresh_db_volume=rmj-1221-r2-0z1ppi_db-data NODE_ENV=production secrets=not-printed",
+      "exit_code": 0
+    },
+    {
+      "command": "node /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/configure-proxy.mjs",
+      "last_line": "RMJ_PROXY_MATERIALIZED origin=https://bp-job.localhost:8080 private_material=not-printed TLS=verified",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 docker run -d --no-healthcheck --name rmj-1221-r2-0z1ppi-practice-signer --label com.docker.compose.project=rmj-1221-r2-0z1ppi --rm --network none --user root -v \"$PWD/deploy/selfhost/practice:/gen:ro\" -v /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi:/out -v \"$PWD/backend/scripts:/scripts:ro\" rmj-1221-ljp6ws:candidate node /gen/gen-practice-release-root.mjs --backend /app/dist --out /out/root --instance rmj-1221-r2-0z1ppi --environment practice-rmj-1221-r2-0z1ppi --boot-policy v4 --serve true --socket-dir /tmp/practice-signer --profile-contract-set publication-school --artifact-root /app/dist --response-proof-script /scripts/pre-principal-response-proof.mjs",
+      "last_line": "787b099d39ee4ef33f99da44653770985767d2af25087537f912662279aa8c49",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 docker logs rmj-1221-r2-0z1ppi-practice-signer",
+      "last_line": "PRACTICE_ROOT_SIGNER_READY private_material=memory_only socket_mode=0600",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 docker run --rm --name rmj-1221-r2-0z1ppi-allowlist --label com.docker.compose.project=rmj-1221-r2-0z1ppi --no-healthcheck --network none --user root -v \"$PWD/backend/scripts:/scripts:ro\" -v /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi:/out rmj-1221-ljp6ws:candidate node -e \"const v=require('/scripts/hosted-release-root.cjs').buildAllowlist('/app'); require('fs').writeFileSync('/out/build-allowlist.json',JSON.stringify(v),{mode:0o444}); console.log('RMJ_ALLOWLIST entries='+v.length);\"",
+      "last_line": "RMJ_ALLOWLIST entries=100",
+      "exit_code": 0
+    },
+    {
+      "command": "node /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/configure-authority.mjs",
+      "last_line": "RMJ_AUTHORITY_OVERLAY whole_public_root=true measured_allowlist_entries=100",
+      "exit_code": 0
+    },
+    {
+      "command": "mkdir /private/tmp/bp-supabase-stack.lock && printf 'RMJ_STACK_LOCK acquired\\n'",
+      "last_line": "RMJ_STACK_LOCK acquired",
+      "exit_code": 0
+    },
+    {
+      "command": "BP_DB_CONTAINER=rmj-1221-r2-0z1ppi-db-1 nice -n 10 bash deploy/selfhost/migrate.sh > /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/migrations.log 2>&1",
+      "last_line": "RMJ_MIGRATIONS exit_code=1",
+      "log_last_line": "2026-12-22T05:01:25Z failed: 20260904220000_emergency_supabase_boundary_containment.sql (applied 211 before it)",
+      "exit_code": 1,
+      "note": "Shell wrapper emitted exit-code line; migration log contains missing Storage contract error."
+    },
+    {
+      "command": "bash /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/compose.sh down --volumes --timeout 30 && bash /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/compose.sh up -d --wait --wait-timeout 180 --no-build db auth rest storage",
+      "last_line": "RMJ_RETRY_EMPTY_DATABASE application_tables=0",
+      "exit_code": 0,
+      "note": "Read-only empty-table query followed the up command in the same terminal call."
+    },
+    {
+      "command": "BP_DB_CONTAINER=rmj-1221-r2-0z1ppi-db-1 nice -n 10 bash deploy/selfhost/migrate.sh > /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/migrations-retry.log 2>&1",
+      "last_line": "RMJ_MIGRATIONS_RETRY exit_code=0",
+      "log_last_line": "2026-12-22T05:02:38Z applied 734 migration(s) from /Users/milton/Projects/BrightPath-runtime/work/w-ops-release-journey-1221/deploy/selfhost/../../supabase/migrations",
+      "exit_code": 0
+    },
+    {
+      "command": "bash /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/compose.sh up -d --wait --wait-timeout 180 --no-build api-gw backend provider-edge caddy",
+      "last_line": " Container rmj-1221-r2-0z1ppi-db-1 Healthy ",
+      "exit_code": 0,
+      "note": "Following verified-TLS probe returned RMJ_PROXY_JWKS status=200; the subsequent guessed-schema read failed and wrote nothing."
+    },
+    {
+      "command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/journeys.mjs",
+      "last_line": "RMJ_CUSTODY_END operator_inputs=discarded school_inputs=discarded",
+      "exit_code": 1
+    },
+    {
+      "command": "env -i PATH=\"$PATH\" HOME=\"$HOME\" TMPDIR=/Users/milton/.hermes/cache/scratch CI=true APP_URL=https://bp-job.localhost:8080 E2E_LIST_A_JOURNEYS=true BP_SEED_CREDENTIALS=/Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/no-bootstrap-capture BP_E2E_FIXTURES=/Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/no-domain-seed nice -n 10 pnpm --filter @brightpath/portal exec playwright test --config /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/playwright.config.mjs --workers=2",
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: playwright test --config /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/playwright.config.mjs --workers=2",
+      "error_line": "Error: No tests found",
+      "exit_code": 1
+    },
+    {
+      "command": "node /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/inspect-logs.mjs",
+      "last_line": "RMJ_LOG_SCAN exit_code=0",
+      "reason_line": "RMJ_BACKEND_REASON release_authority_denied_total{reason=EXECUTION_IDENTITY_UNRESOLVED}",
+      "exit_code": 0
+    },
+    {
+      "command": "node scripts/security-inventories.mjs --check && node scripts/check-backend-jest-mount-scope.mjs",
+      "last_line": "PASS: 7002 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "inventory_line": "security inventories: current",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 node scripts/check-tenancy-invariants.mjs --selftest && nice -n 10 node scripts/check-tenancy-invariants.mjs",
+      "last_line": "tenancy invariants: 529 findings (TENANCY-001=522, TENANCY-002=7); 207 current / 207 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9271 tenant-scoped calls scanned",
+      "selftest_line": "selftest OK: 38 probe and ratchet cases hold",
+      "exit_code": 0
+    },
+    {
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "last_line": "\u2139 duration_ms 156.105667",
+      "summary_line": "\u2139 pass 15",
+      "exit_code": 0,
+      "note": "This checks scripts/ registration, not the pending selfhost gate [71] registration."
+    },
+    {
+      "command": "pnpm exec eslint deploy/selfhost/practice/custodian-stack.mjs deploy/selfhost/practice/rehearsal.mjs deploy/selfhost/tests/practice-password.test.mjs --max-warnings=0 && printf 'RMJ_CHANGED_FILE_LINT pass files=3\\n'",
+      "last_line": "RMJ_CHANGED_FILE_LINT pass files=3",
+      "exit_code": 0
+    },
+    {
+      "command": "bash /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/compose.sh down --volumes --timeout 30; nice -n 10 docker stop --time 30 rmj-1221-r2-0z1ppi-practice-signer; rmdir /private/tmp/bp-supabase-stack.lock; rm -f /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/provider.private /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/session.private /Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi/certs/leaf.key",
+      "last_line": "RMJ_TEARDOWN project=rmj-1221-r2-0z1ppi compose_exit=0 signer_exit=0 lock_release=0",
+      "exit_code": 0,
+      "note": "Actual terminal call separately captured compose/signer/lock exit codes and asserted 0:0:0."
+    },
+    {
+      "command": "nice -n 10 docker ps -a --filter label=com.docker.compose.project=rmj-1221-r2-0z1ppi --format '{{.ID}}'; nice -n 10 docker network ls --filter label=com.docker.compose.project=rmj-1221-r2-0z1ppi --format '{{.ID}}'; nice -n 10 docker volume ls --filter label=com.docker.compose.project=rmj-1221-r2-0z1ppi --format '{{.Name}}'",
+      "last_line": "RMJ_TEARDOWN_VERIFIED containers=0 networks=0 volumes=0",
+      "exit_code": 0,
+      "note": "Actual terminal call captured each output and required their concatenation to be empty before printing the line."
+    }
+  ],
+  "teardown_line": "RMJ_TEARDOWN project=rmj-1221-r2-0z1ppi compose_exit=0 signer_exit=0 lock_release=0",
+  "teardown_verified_line": "RMJ_TEARDOWN_VERIFIED containers=0 networks=0 volumes=0",
+  "commits": [
+    {
+      "role": "runtime_source",
+      "id": "1e0d2dc6957d6e3f135b6f129f9caef3ca42e541"
+    },
+    {
+      "role": "round_2_launch_head",
+      "id": "1aba00af4c42a631c9f2fe4f8e8c32bdb1397bf1"
+    }
+  ],
+  "evidence_commit_lookup": "git log -1 --format=%H -- docs/evidence/release-mode-journey-20261221-r2.md",
+  "image": "sha256:c358211f9219f5733d163692fc56cdccfefb26d87678e6bb1dcf1fcf4386201f",
+  "provider_edge_image": "sha256:ca4ee3b06ac8882e3e1279730cd8ef1ba26e1d18296acab84eabba1d91847d61",
+  "project": "rmj-1221-r2-0z1ppi",
+  "run_directory": "/Users/milton/.hermes/cache/scratch/rmj-1221-r2-0Z1pPi",
+  "raw_playwright_report": "docs/evidence/release-mode-journey-20261221-r2-playwright.json",
+  "raw_http_ledger": "docs/evidence/release-mode-journey-20261221-r2-http.log",
+  "transport_source": "docs/evidence/release-mode-journey-20261221-r2-transport.mjs",
+  "new_selfhost_test": {
+    "path": "deploy/selfhost/tests/practice-password.test.mjs",
+    "tests": 2,
+    "gate_71_registration": "OUT_OF_LANE_PENDING_CTO"
+  },
+  "unrun": [
+    "All twelve browser journey files collected but declared zero tests; no browser test body ran.",
+    "First-school smoke and all dependent school domain journeys after the live status readback refusal.",
+    "Canonical GET /audit/search and complete atomic-audit/crash journeys.",
+    "Live reproduction of legacy roster-store, publication-policy UX, teacher navigation and approved operations-signal journey.",
+    "Whole backend/portal suites, full preflight, production changes, hosted services and owner signing."
+  ],
+  "limitations": [
+    "No 47-versus-1 like-for-like regression claim: historical journeys used seeded state.",
+    "Accepted setup is not counted as a finished full invitation journey because the required status readback failed.",
+    "The status 503 is a supporting release-TCB refusal, not an invented second failure for session creation or invitation setup.",
+    "The five source-read blockers were not all reached live. Source-only and collection-only findings are labelled.",
+    "No browser credential capture was created after the in-memory custodian closure ended. Existing accepted principal/grant absence is not inferred from missing browser fixtures.",
+    "Two diagnostic read-only SQL probes used incorrect schema/column names; both failed without writes and were corrected."
+  ]
+}

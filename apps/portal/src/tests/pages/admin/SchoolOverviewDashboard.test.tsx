@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,8 +13,16 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const stats = vi.hoisted(() => ({
+  state: {
+    data: null as { totalStudents: number; totalStaff: number; totalClasses: number; pendingInvites: number } | null,
+    isLoading: true,
+    error: null as Error | null,
+  },
+}));
+
 vi.mock('@/hooks/useSchoolStats', () => ({
-  useSchoolStats: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSchoolStats: () => stats.state,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -40,8 +48,31 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SchoolOverviewDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SchoolOverviewDashboard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    stats.state = { data: null, isLoading: true, error: null };
+  });
+
+  it('shows only a progress indicator while stats load', () => {
+    const { getByRole, queryByTestId } = wrap(<SchoolOverviewDashboard />);
+    expect(getByRole('progressbar')).toBeInTheDocument();
+    expect(queryByTestId('pageheader')).toBeNull();
+  });
+
+  it('shows each school statistic and the combined headcount once loaded', () => {
+    stats.state = { data: { totalStudents: 1250, totalStaff: 80, totalClasses: 36, pendingInvites: 4 }, isLoading: false, error: null };
+    const { getByText, getByTestId } = wrap(<SchoolOverviewDashboard />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'School Overview');
+    expect(getByText((1250).toLocaleString())).toBeInTheDocument();
+    expect(getByText('80')).toBeInTheDocument();
+    expect(getByText('36')).toBeInTheDocument();
+    expect(getByText('4')).toBeInTheDocument();
+    expect(getByText('1330')).toBeInTheDocument();
+  });
+
+  it('shows the error state instead of zero statistics when stats fail or are missing', () => {
+    stats.state = { data: null, isLoading: false, error: new Error('offline') };
+    const { getByTestId, queryByText } = wrap(<SchoolOverviewDashboard />);
+    expect(getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load');
+    expect(queryByText('Total Students')).toBeNull();
   });
 });

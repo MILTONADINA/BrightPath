@@ -83,13 +83,6 @@ describe('EventCalendar', () => {
     });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      React.createElement(EventCalendar, { selectedDate: undefined, onSelectDate: mockOnSelectDate })
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders the calendar component', () => {
     wrap(React.createElement(EventCalendar, { selectedDate: undefined, onSelectDate: mockOnSelectDate }));
     expect(screen.getByTestId('calendar')).toBeInTheDocument();

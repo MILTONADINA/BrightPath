@@ -1,6 +1,5 @@
 import { Controller, HttpCode, Param, Post, Req, Res } from '@nestjs/common';
 import {
-  ApiBody,
   ApiConsumes,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -18,6 +17,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
 import { ProviderCallbackService } from './provider-callback.service';
+import { ProviderReceiver } from '../common/machine-route.helper';
 import {
   ApiProviderObservabilityCallbackAckDto,
   ApiProviderObservabilityCallbackParamDto,
@@ -36,6 +36,7 @@ import {
  */
 @ApiTags('Provider callbacks')
 @Controller('integrations/callbacks')
+@ProviderReceiver()
 export class ProviderCallbackController {
   constructor(
     private readonly callbacks: ProviderCallbackService,
@@ -50,11 +51,13 @@ export class ProviderCallbackController {
   @SkipThrottle()
   @ApiOperation({
     summary: 'Receive a provider callback (provider-authenticated, raw body)',
+    // No requestBody is published: the handler binds no @Body (INV-SEC-008);
+    // it reads the raw request bytes, which this description states.
     description:
-      'Verifies the provider signature over the raw bytes, records a durable receipt and only then acknowledges. Disabled unless the operation is admitted.',
+      'Consumes the raw request bytes (application/json as sent by the provider; never parsed or validated before the signature check). ' +
+      'Verifies the provider signature over those raw bytes, records a durable receipt and only then acknowledges. Disabled unless the operation is admitted.',
   })
   @ApiConsumes('application/json')
-  @ApiBody({ schema: { type: 'string', format: 'binary' } })
   @ApiOkResponse({ type: ApiProviderObservabilityCallbackAckDto })
   @ApiUnauthorizedResponse({
     description: 'PROVIDER.CALLBACK.REJECTED (non-revealing)',

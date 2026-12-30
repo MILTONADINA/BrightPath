@@ -18,10 +18,8 @@ part 'full_platform_coverage_counts_dto.g.dart';
 @BuiltValue()
 abstract class FullPlatformCoverageCountsDto
     implements
-        Built<
-          FullPlatformCoverageCountsDto,
-          FullPlatformCoverageCountsDtoBuilder
-        > {
+        Built<FullPlatformCoverageCountsDto,
+            FullPlatformCoverageCountsDtoBuilder> {
   @BuiltValueField(wireName: r'unmapped_required_outcome')
   num get unmappedRequiredOutcome;
 
@@ -36,9 +34,9 @@ abstract class FullPlatformCoverageCountsDto
 
   FullPlatformCoverageCountsDto._();
 
-  factory FullPlatformCoverageCountsDto([
-    void updates(FullPlatformCoverageCountsDtoBuilder b),
-  ]) = _$FullPlatformCoverageCountsDto;
+  factory FullPlatformCoverageCountsDto(
+          [void updates(FullPlatformCoverageCountsDtoBuilder b)]) =
+      _$FullPlatformCoverageCountsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FullPlatformCoverageCountsDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$FullPlatformCoverageCountsDtoSerializer
   @override
   final Iterable<Type> types = const [
     FullPlatformCoverageCountsDto,
-    _$FullPlatformCoverageCountsDto,
+    _$FullPlatformCoverageCountsDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$FullPlatformCoverageCountsDtoSerializer
     FullPlatformCoverageCountsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

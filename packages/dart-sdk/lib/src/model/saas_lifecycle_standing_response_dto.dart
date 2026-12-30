@@ -16,19 +16,17 @@ part 'saas_lifecycle_standing_response_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleStandingResponseDto
     implements
-        Built<
-          SaasLifecycleStandingResponseDto,
-          SaasLifecycleStandingResponseDtoBuilder
-        > {
+        Built<SaasLifecycleStandingResponseDto,
+            SaasLifecycleStandingResponseDtoBuilder> {
   /// Null when the tenant has no subscription (no invented plan)
   @BuiltValueField(wireName: r'subscription')
   SaasLifecycleStandingDto? get subscription;
 
   SaasLifecycleStandingResponseDto._();
 
-  factory SaasLifecycleStandingResponseDto([
-    void updates(SaasLifecycleStandingResponseDtoBuilder b),
-  ]) = _$SaasLifecycleStandingResponseDto;
+  factory SaasLifecycleStandingResponseDto(
+          [void updates(SaasLifecycleStandingResponseDtoBuilder b)]) =
+      _$SaasLifecycleStandingResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleStandingResponseDtoBuilder b) => b;
@@ -43,7 +41,7 @@ class _$SaasLifecycleStandingResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleStandingResponseDto,
-    _$SaasLifecycleStandingResponseDto,
+    _$SaasLifecycleStandingResponseDto
   ];
 
   @override
@@ -69,11 +67,9 @@ class _$SaasLifecycleStandingResponseDtoSerializer
     SaasLifecycleStandingResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

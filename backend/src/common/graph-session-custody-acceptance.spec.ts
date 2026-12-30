@@ -34,10 +34,21 @@ describe('BPA-SESSION-CUSTODY D5 acceptance', () => {
       acceptedThreatModelIds: ['TM-1'],
       acceptedAdrIds: ['ADR-X'],
     };
-    for (const drop of ['landedClauseIds', 'acceptedThreatModelIds', 'acceptedAdrIds'] as const) {
+    for (const drop of [
+      'landedClauseIds',
+      'acceptedThreatModelIds',
+      'acceptedAdrIds',
+    ] as const) {
       const registry = { ...pieces, [drop]: [] };
       const t = verifyCustodyTrace(
-        [{ source: 'receipt:r1', design, status: 'ACCEPTED', evidenceIds: ['TM-1', 'ADR-X'] }],
+        [
+          {
+            source: 'receipt:r1',
+            design,
+            status: 'ACCEPTED',
+            evidenceIds: ['TM-1', 'ADR-X'],
+          },
+        ],
         registry,
       );
       expect(t.ok).toBe(false);
@@ -58,16 +69,35 @@ describe('BPA-SESSION-CUSTODY D5 acceptance', () => {
       profileId: 'FIRST_SCHOOL_PORTAL_V1',
       custodyAccepted: mixed.custodyAccepted,
       nativeReleaseEnabled: false,
-      operations: [{ operationId: 'session.current', channels: ['BFF_SESSION'], enabled: true }],
+      operations: [
+        {
+          operationId: 'session.current',
+          channels: ['BFF_SESSION'],
+          enabled: true,
+        },
+      ],
       rows: [{ id: 'sdk:native', kind: 'sdk', native: true, enabled: true }],
     });
     expect(channels.violations).toEqual([
-      { subject: 'sdk:native', reason: 'native_row_enabled_before_custody_accepted' },
+      {
+        subject: 'sdk:native',
+        reason: 'native_row_enabled_before_custody_accepted',
+      },
     ]);
     // Single authority holds whatever is proposed.
     const stores = evaluateCredentialAuthority([
-      { surface: 'native', kind: 'platform_secure_adapter', location: 'a', holdsProviderCredential: true },
-      { surface: 'native', kind: 'queued_mutation_body', location: 'b', holdsProviderCredential: true },
+      {
+        surface: 'native',
+        kind: 'platform_secure_adapter',
+        location: 'a',
+        holdsProviderCredential: true,
+      },
+      {
+        surface: 'native',
+        kind: 'queued_mutation_body',
+        location: 'b',
+        holdsProviderCredential: true,
+      },
     ]);
     expect(stores.ok).toBe(false);
     expect(stores.authorityCount.native).toBe(1);
@@ -91,10 +121,24 @@ describe('BPA-SESSION-CUSTODY D5 acceptance', () => {
         required_provider_features: ['refresh_reuse_window'],
       },
     };
-    const effective = readEffectiveSecurityParameters({ BFF_IDLE_TIMEOUT_SECONDS: '3600' });
+    const effective = readEffectiveSecurityParameters({
+      BFF_IDLE_TIMEOUT_SECONDS: '3600',
+    });
     // Mixed version: the same environment passes v1 and fails v2.
-    expect(compareWithApprovedProfile({ effective, profile: v1, providerEvidence: [], now: NOW }).ok).toBe(true);
-    const against2 = compareWithApprovedProfile({ effective, profile: v2, providerEvidence: [], now: NOW });
+    expect(
+      compareWithApprovedProfile({
+        effective,
+        profile: v1,
+        providerEvidence: [],
+        now: NOW,
+      }).ok,
+    ).toBe(true);
+    const against2 = compareWithApprovedProfile({
+      effective,
+      profile: v2,
+      providerEvidence: [],
+      now: NOW,
+    });
     expect(against2).toMatchObject({
       ok: false,
       profileVersion: 2,
@@ -103,7 +147,10 @@ describe('BPA-SESSION-CUSTODY D5 acceptance', () => {
     });
     // Adverse: a stored profile with an extension key never parses.
     expect(
-      parseSecurityProfileParameters({ ...v1.parameters, notes: 'example values' }).ok,
+      parseSecurityProfileParameters({
+        ...v1.parameters,
+        notes: 'example values',
+      }).ok,
     ).toBe(false);
     // Adverse: a receipt older than evidence_max_age_seconds backs no activation.
     expect(
@@ -125,21 +172,33 @@ describe('BPA-SESSION-CUSTODY D5 acceptance', () => {
       tableRlsEnabled: true,
       canaries: [canary],
       facts: [
-        { column: 'password_hash', present: true, nonNullCount: 2, privileges: [] },
-        { column: 'two_factor_secret', present: false, nonNullCount: null, privileges: [] },
+        {
+          column: 'password_hash',
+          present: true,
+          nonNullCount: 2,
+          privileges: [],
+        },
+        {
+          column: 'two_factor_secret',
+          present: false,
+          nonNullCount: null,
+          privileges: [],
+        },
       ],
     });
     expect(JSON.stringify(receipt)).not.toContain(canary);
-    expect(() => assertReceiptHasNoSecret({ ...receipt, debug: canary }, [canary])).toThrow(
-      ReceiptSecretRefusedError,
-    );
+    expect(() =>
+      assertReceiptHasNoSecret({ ...receipt, debug: canary }, [canary]),
+    ).toThrow(ReceiptSecretRefusedError);
     // Restore without re-applied quarantine is not a green rehearsal.
     const partial = evaluateRetirementRehearsal(
-      REHEARSAL_STEPS.filter((s) => s !== 'quarantine_reapplied').map((step) => ({
-        step,
-        completed_at: NOW.toISOString(),
-        artifact_digest: `sha256:${'c'.repeat(64)}`,
-      })),
+      REHEARSAL_STEPS.filter((s) => s !== 'quarantine_reapplied').map(
+        (step) => ({
+          step,
+          completed_at: NOW.toISOString(),
+          artifact_digest: `sha256:${'c'.repeat(64)}`,
+        }),
+      ),
     );
     expect(partial.ok).toBe(false);
     expect(
@@ -152,7 +211,10 @@ describe('BPA-SESSION-CUSTODY D5 acceptance', () => {
       }).blockers,
     ).toEqual(['rehearsal_not_green']);
     // Column removal from the generated Prisma contract.
-    const schema = readFileSync(join(__dirname, '..', '..', 'prisma', 'schema.prisma'), 'utf8');
+    const schema = readFileSync(
+      join(__dirname, '..', '..', 'prisma', 'schema.prisma'),
+      'utf8',
+    );
     const fields = prismaModelFields(schema, 'public_users');
     expect(fields).not.toContain('password_hash');
     expect(fields).not.toContain('two_factor_secret');

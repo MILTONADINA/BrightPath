@@ -98,10 +98,7 @@ export class AlumniContributionReadController {
     description:
       'No such record in the caller tenant and schools (existence in another scope is not disclosed)',
   })
-  get(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: RoleScopedRequest,
-  ) {
+  get(@Param('id', ParseUUIDPipe) id: string, @Req() req: RoleScopedRequest) {
     return getContribution(
       { prisma: this.prisma, ports: UNCONFIGURED_ACCEPTANCE_PORTS },
       {

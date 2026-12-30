@@ -53,7 +53,7 @@ class _$LmsUnlockingGraphDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsUnlockingGraphDto,
-    _$LmsUnlockingGraphDto,
+    _$LmsUnlockingGraphDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$LmsUnlockingGraphDtoSerializer
     LmsUnlockingGraphDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -135,9 +133,8 @@ class _$LmsUnlockingGraphDtoSerializer
         case r'edges':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsUnlockingEdgeDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LmsUnlockingEdgeDto)]),
           ) as BuiltList<LmsUnlockingEdgeDto>;
           result.edges.replace(valueDes);
           break;

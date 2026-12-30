@@ -63,9 +63,9 @@ abstract class RecordModeCustodyProfileDto
 
   RecordModeCustodyProfileDto._();
 
-  factory RecordModeCustodyProfileDto([
-    void updates(RecordModeCustodyProfileDtoBuilder b),
-  ]) = _$RecordModeCustodyProfileDto;
+  factory RecordModeCustodyProfileDto(
+          [void updates(RecordModeCustodyProfileDtoBuilder b)]) =
+      _$RecordModeCustodyProfileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordModeCustodyProfileDtoBuilder b) => b;
@@ -80,7 +80,7 @@ class _$RecordModeCustodyProfileDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordModeCustodyProfileDto,
-    _$RecordModeCustodyProfileDto,
+    _$RecordModeCustodyProfileDto
   ];
 
   @override
@@ -144,11 +144,9 @@ class _$RecordModeCustodyProfileDtoSerializer
     RecordModeCustodyProfileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -166,9 +164,8 @@ class _$RecordModeCustodyProfileDtoSerializer
         case r'exam_mode':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordModeCustodyProfileDtoExamModeEnum,
-            ),
+            specifiedType:
+                const FullType(RecordModeCustodyProfileDtoExamModeEnum),
           ) as RecordModeCustodyProfileDtoExamModeEnum;
           result.examMode = valueDes;
           break;

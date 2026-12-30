@@ -177,9 +177,22 @@ describe('FeeRemindersPage', () => {
     wire.rulesActiveTotal = 0;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<FeeRemindersPage />);
-    expect(container).toBeTruthy();
+  it('shows only the loading state, with no reminder facts, while reminder data loads', () => {
+    wire.isLoading = true;
+    const { getByTestId, queryByRole, queryByTestId, queryByText } = wrap(<FeeRemindersPage />);
+    expect(getByTestId('loading-state')).toBeInTheDocument();
+    expect(queryByRole('heading', { name: 'Fee Reminders' })).toBeNull();
+    expect(queryByTestId('FeesSummaryStats')).toBeNull();
+    expect(queryByText('No reminder rules yet. Create one to get started.')).toBeNull();
+  });
+
+  it('shows the Fee Reminders heading and the empty-rules prompt when no rules exist', () => {
+    wire.rules = [];
+    const { getByRole, getByText, queryByTestId } = wrap(<FeeRemindersPage />);
+    expect(getByRole('heading', { level: 1, name: 'Fee Reminders' })).toBeInTheDocument();
+    expect(getByText('No reminder rules yet. Create one to get started.')).toBeInTheDocument();
+    expect(queryByTestId('loading-state')).toBeNull();
+    expect(queryByTestId('error-state')).toBeNull();
   });
 
   it('renders tabs', () => {

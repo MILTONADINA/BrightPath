@@ -3,7 +3,8 @@
  * Shared inputs for forms elsewhere: FullNameField, ContactPhoneField and
  * AddressLinesField replace any hard-coded national dial list or pattern.
  */
-export { AddressLinesField, joinAddressLines, type AddressValue } from './AddressLinesField';
+export { AddressLinesField, type AddressValue } from './AddressLinesField';
+export { joinAddressLines } from './AddressLinesField.helpers';
 export { ContactPhoneField, type ContactPhoneValue } from './ContactPhoneField';
 export { CountryProfileCard } from './CountryProfileCard';
 export { FullNameField, type FullNameValue } from './FullNameField';

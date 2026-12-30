@@ -71,9 +71,9 @@ abstract class UpsertEmailSettingsDto
 
   UpsertEmailSettingsDto._();
 
-  factory UpsertEmailSettingsDto([
-    void updates(UpsertEmailSettingsDtoBuilder b),
-  ]) = _$UpsertEmailSettingsDto;
+  factory UpsertEmailSettingsDto(
+          [void updates(UpsertEmailSettingsDtoBuilder b)]) =
+      _$UpsertEmailSettingsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpsertEmailSettingsDtoBuilder b) => b;
@@ -88,7 +88,7 @@ class _$UpsertEmailSettingsDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpsertEmailSettingsDto,
-    _$UpsertEmailSettingsDto,
+    _$UpsertEmailSettingsDto
   ];
 
   @override
@@ -182,11 +182,9 @@ class _$UpsertEmailSettingsDtoSerializer
     UpsertEmailSettingsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

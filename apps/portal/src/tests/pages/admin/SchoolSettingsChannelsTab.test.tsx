@@ -39,11 +39,6 @@ describe('SchoolSettingsChannelsTab', () => {
     handleSaveCommunication: vi.fn(),
   };
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SchoolSettingsChannelsTab {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Communication Channels title', () => {
     const { getByText } = wrap(<SchoolSettingsChannelsTab {...defaultProps} />);
     expect(getByText('Communication Channels')).toBeTruthy();

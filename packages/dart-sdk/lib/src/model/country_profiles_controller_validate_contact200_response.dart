@@ -20,10 +20,8 @@ part 'country_profiles_controller_validate_contact200_response.g.dart';
 @BuiltValue()
 abstract class CountryProfilesControllerValidateContact200Response
     implements
-        Built<
-          CountryProfilesControllerValidateContact200Response,
-          CountryProfilesControllerValidateContact200ResponseBuilder
-        > {
+        Built<CountryProfilesControllerValidateContact200Response,
+            CountryProfilesControllerValidateContact200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class CountryProfilesControllerValidateContact200Response
 
   CountryProfilesControllerValidateContact200Response._();
 
-  factory CountryProfilesControllerValidateContact200Response([
-    void updates(CountryProfilesControllerValidateContact200ResponseBuilder b),
-  ]) = _$CountryProfilesControllerValidateContact200Response;
+  factory CountryProfilesControllerValidateContact200Response(
+          [void updates(
+              CountryProfilesControllerValidateContact200ResponseBuilder b)]) =
+      _$CountryProfilesControllerValidateContact200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CountryProfilesControllerValidateContact200ResponseBuilder b,
-  ) => b;
+          CountryProfilesControllerValidateContact200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CountryProfilesControllerValidateContact200Response>
-  get serializer =>
-      _$CountryProfilesControllerValidateContact200ResponseSerializer();
+      get serializer =>
+          _$CountryProfilesControllerValidateContact200ResponseSerializer();
 }
 
 class _$CountryProfilesControllerValidateContact200ResponseSerializer
     implements
         PrimitiveSerializer<
-          CountryProfilesControllerValidateContact200Response
-        > {
+            CountryProfilesControllerValidateContact200Response> {
   @override
   final Iterable<Type> types = const [
     CountryProfilesControllerValidateContact200Response,
-    _$CountryProfilesControllerValidateContact200Response,
+    _$CountryProfilesControllerValidateContact200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$CountryProfilesControllerValidateContact200ResponseSerializer
     CountryProfilesControllerValidateContact200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

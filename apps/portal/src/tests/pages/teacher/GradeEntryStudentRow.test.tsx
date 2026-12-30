@@ -27,18 +27,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GradeEntryStudentRow', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <GradeEntryStudentRow
-        entry={makeEntry()}
-        maxMarks={100}
-        onScoreChange={vi.fn()}
-        onRemarksChange={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders student name', () => {
     const { getByText } = wrap(
       <GradeEntryStudentRow

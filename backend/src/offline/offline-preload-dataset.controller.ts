@@ -10,6 +10,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { OfflinePreloadDatasetService } from './offline-preload-dataset.service';
 import { PreloadDatasetParamsDto } from './dto/preload-dataset-params.dto';
+import { PreloadDatasetPolicyView } from './dto/offline-preload-dataset-response.dto';
 import type { PreloadDatasetPolicy } from './offline-preload.types';
 
 /**
@@ -43,7 +44,11 @@ export class OfflinePreloadDatasetController {
     summary:
       'Dataset identity, schema version and expiry policy (no tenant data)',
   })
-  @ApiResponse({ status: 200, description: 'Dataset policy (FR-001)' })
+  @ApiResponse({
+    status: 200,
+    type: PreloadDatasetPolicyView,
+    description: 'Dataset policy (FR-001)',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
     status: 404,

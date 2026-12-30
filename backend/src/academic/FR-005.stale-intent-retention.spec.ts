@@ -15,6 +15,7 @@ import { AcademicStructureRefusalException } from './academic-structure.helper';
 import { assertGradeCommitPreconditions } from './assessment-grade-commit-precondition.helper';
 import type { AssessmentDefinitionVersionDto } from './dto/academic-structure.dto';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -54,53 +55,58 @@ function gradeTx(opts: {
   version?: number;
   boundPolicy?: string;
 }) {
-  return {
-    $queryRaw: jest
-      .fn()
-      .mockResolvedValue(opts.locked === false ? [] : [{ id: SCHOOL }]),
-    assessment_definitions: {
-      findFirst: jest.fn().mockResolvedValue(
-        opts.identity === false
-          ? null
-          : {
-              id: DEF,
-              organization_id: SCHOOL,
-              period_id: 'p',
-              subject_id: 's',
-              cohort_id: 'c',
-              component_key: 'test',
-            },
-      ),
-    },
-    terms: { findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'y' }) },
-    class_subjects: {
-      findFirst: jest
+  return staffedAt(
+    {
+      $queryRaw: jest
         .fn()
-        .mockResolvedValue(opts.live === false ? null : { id: 'cs' }),
-    },
-    assessment_definition_versions: {
-      findFirst: jest.fn().mockResolvedValue({
-        id: 'ver',
-        version: opts.version ?? 1,
-        supersedes_version: null,
-        policy_version_id: opts.boundPolicy ?? POLICY_V1,
-        max_score: new Prisma.Decimal('20'),
-        unit: 'marks',
-        weight: new Prisma.Decimal('30'),
-        assessment_date: new Date('2026-03-01T00:00:00Z'),
-      }),
-    },
-    assessment_definition_version_actors: {
-      findMany: jest.fn().mockResolvedValue([]),
-    },
-    assessment_policy_versions: {
-      findFirst: jest
-        .fn()
-        .mockImplementation(({ where }: { where: { id?: string } }) =>
-          Promise.resolve(policyRow(where.id ?? POLICY_V1)),
+        .mockResolvedValue(opts.locked === false ? [] : [{ id: SCHOOL }]),
+      assessment_definitions: {
+        findFirst: jest.fn().mockResolvedValue(
+          opts.identity === false
+            ? null
+            : {
+                id: DEF,
+                organization_id: SCHOOL,
+                period_id: 'p',
+                subject_id: 's',
+                cohort_id: 'c',
+                component_key: 'test',
+              },
         ),
+      },
+      terms: {
+        findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'y' }),
+      },
+      class_subjects: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(opts.live === false ? null : { id: 'cs' }),
+      },
+      assessment_definition_versions: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'ver',
+          version: opts.version ?? 1,
+          supersedes_version: null,
+          policy_version_id: opts.boundPolicy ?? POLICY_V1,
+          max_score: new Prisma.Decimal('20'),
+          unit: 'marks',
+          weight: new Prisma.Decimal('30'),
+          assessment_date: new Date('2026-03-01T00:00:00Z'),
+        }),
+      },
+      assessment_definition_version_actors: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      assessment_policy_versions: {
+        findFirst: jest
+          .fn()
+          .mockImplementation(({ where }: { where: { id?: string } }) =>
+            Promise.resolve(policyRow(where.id ?? POLICY_V1)),
+          ),
+      },
     },
-  };
+    SCHOOL,
+  );
 }
 
 const input = {
@@ -124,9 +130,9 @@ describe('FR-005: stale inputs retain authored intent and the current version', 
     expect(authored.effect_digest).toBe(
       effectDigest('ASSESSMENT_CHANGE', DEF, body),
     );
-    expect(semanticDigest('ASSESSMENT_CHANGE', DEF, { ...body, intent_id: ACTOR })).not.toBe(
-      authored.effect_digest,
-    );
+    expect(
+      semanticDigest('ASSESSMENT_CHANGE', DEF, { ...body, intent_id: ACTOR }),
+    ).not.toBe(authored.effect_digest);
   });
 
   it('FR-005: a stale base becomes a 409 retained-intent refusal with the current definition version', async () => {
@@ -137,7 +143,9 @@ describe('FR-005: stale inputs retain authored intent and the current version', 
       { definition },
     );
     await expect(attempt).rejects.toBeInstanceOf(AcademicStaleRefusalException);
-    const error = (await attempt.catch((e: unknown) => e)) as AcademicStaleRefusalException;
+    const error = (await attempt.catch(
+      (e: unknown) => e,
+    )) as AcademicStaleRefusalException;
     expect(error.getStatus()).toBe(409);
     expect(error.provenNoEffect).toBe(true);
     expect(error.getResponse()).toMatchObject({
@@ -183,7 +191,11 @@ describe('FR-005: stale inputs retain authored intent and the current version', 
     const host = {
       switchToHttp: () => ({
         getResponse: () => ({ status }),
-        getRequest: () => ({ url: '/api/v1/academic/assessments/x', method: 'PUT', headers: {} }),
+        getRequest: () => ({
+          url: '/api/v1/academic/assessments/x',
+          method: 'PUT',
+          headers: {},
+        }),
       }),
     };
     new HttpExceptionFilter().catch(
@@ -209,9 +221,17 @@ describe('FR-005: grade-commit precondition (definition, policy, assignment)', (
     expect(result.policy.id).toBe(POLICY_V1);
     expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
     const where = tx.assessment_definitions.findFirst.mock.calls[0][0].where;
-    expect(where).toEqual({ id: DEF, tenant_id: TENANT, organization_id: SCHOOL });
-    const vWhere = tx.assessment_definition_versions.findFirst.mock.calls[0][0].where;
-    expect(vWhere).toMatchObject({ tenant_id: TENANT, organization_id: SCHOOL });
+    expect(where).toEqual({
+      id: DEF,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+    });
+    const vWhere =
+      tx.assessment_definition_versions.findFirst.mock.calls[0][0].where;
+    expect(vWhere).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+    });
   });
 
   it('FR-005: no live assignment refuses NO_ASSIGNMENT before any version is read', async () => {
@@ -224,9 +244,10 @@ describe('FR-005: grade-commit precondition (definition, policy, assignment)', (
 
   it('FR-005: a newer definition version refuses STALE_BASE_VERSION with the current version', async () => {
     const tx = gradeTx({ version: 2 });
-    const error = (await assertGradeCommitPreconditions(tx as never, input).catch(
-      (e: unknown) => e,
-    )) as AcademicStaleRefusalException;
+    const error = (await assertGradeCommitPreconditions(
+      tx as never,
+      input,
+    ).catch((e: unknown) => e)) as AcademicStaleRefusalException;
     expect(error.refusal).toBe('STALE_BASE_VERSION');
     expect(error.currentVersion).toMatchObject({
       kind: 'ASSESSMENT_DEFINITION_VERSION',
@@ -237,9 +258,10 @@ describe('FR-005: grade-commit precondition (definition, policy, assignment)', (
 
   it('FR-005: a different bound policy refuses POLICY_STALE with the bound version', async () => {
     const tx = gradeTx({ boundPolicy: POLICY_V2 });
-    const error = (await assertGradeCommitPreconditions(tx as never, input).catch(
-      (e: unknown) => e,
-    )) as AcademicStaleRefusalException;
+    const error = (await assertGradeCommitPreconditions(
+      tx as never,
+      input,
+    ).catch((e: unknown) => e)) as AcademicStaleRefusalException;
     expect(error.refusal).toBe('POLICY_STALE');
     expect(error.currentVersion).toMatchObject({
       kind: 'ASSESSMENT_POLICY_VERSION',
@@ -248,10 +270,14 @@ describe('FR-005: grade-commit precondition (definition, policy, assignment)', (
   });
 
   it('FR-005: a foreign or unknown school or definition answers the identical not-found body', async () => {
-    for (const tx of [gradeTx({ locked: false }), gradeTx({ identity: false })]) {
-      const error = await assertGradeCommitPreconditions(tx as never, input).catch(
-        (e: unknown) => e,
-      );
+    for (const tx of [
+      gradeTx({ locked: false }),
+      gradeTx({ identity: false }),
+    ]) {
+      const error = await assertGradeCommitPreconditions(
+        tx as never,
+        input,
+      ).catch((e: unknown) => e);
       expect(error).toBeInstanceOf(NotFoundException);
       expect((error as NotFoundException).getResponse()).toEqual(
         new NotFoundException('Academic record not found').getResponse(),

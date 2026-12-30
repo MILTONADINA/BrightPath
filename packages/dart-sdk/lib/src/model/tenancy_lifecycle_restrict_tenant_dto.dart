@@ -19,10 +19,8 @@ part 'tenancy_lifecycle_restrict_tenant_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleRestrictTenantDto
     implements
-        Built<
-          TenancyLifecycleRestrictTenantDto,
-          TenancyLifecycleRestrictTenantDtoBuilder
-        > {
+        Built<TenancyLifecycleRestrictTenantDto,
+            TenancyLifecycleRestrictTenantDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   TenancyLifecycleRestrictTenantDtoKindEnum get kind;
   // enum kindEnum {  restrict,  suspend,  };
@@ -40,9 +38,9 @@ abstract class TenancyLifecycleRestrictTenantDto
 
   TenancyLifecycleRestrictTenantDto._();
 
-  factory TenancyLifecycleRestrictTenantDto([
-    void updates(TenancyLifecycleRestrictTenantDtoBuilder b),
-  ]) = _$TenancyLifecycleRestrictTenantDto;
+  factory TenancyLifecycleRestrictTenantDto(
+          [void updates(TenancyLifecycleRestrictTenantDtoBuilder b)]) =
+      _$TenancyLifecycleRestrictTenantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleRestrictTenantDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$TenancyLifecycleRestrictTenantDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleRestrictTenantDto,
-    _$TenancyLifecycleRestrictTenantDto,
+    _$TenancyLifecycleRestrictTenantDto
   ];
 
   @override
@@ -96,11 +94,9 @@ class _$TenancyLifecycleRestrictTenantDtoSerializer
     TenancyLifecycleRestrictTenantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +114,8 @@ class _$TenancyLifecycleRestrictTenantDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleRestrictTenantDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleRestrictTenantDtoKindEnum),
           ) as TenancyLifecycleRestrictTenantDtoKindEnum;
           result.kind = valueDes;
           break;

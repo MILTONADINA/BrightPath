@@ -10,9 +10,7 @@ import type {
 
 /** A scripted fault for the next call of one adapter method. */
 export type SandboxVideoFault =
-  | 'timeout_after_create'
-  | 'timeout_before_create'
-  | 'error';
+  'timeout_after_create' | 'timeout_before_create' | 'error';
 
 /**
  * The only video adapter in release 1: a deterministic in-process test double.
@@ -42,7 +40,8 @@ export class SandboxVideoProviderAdapter implements VideoProviderAdapter {
 
   createRoom(request: VideoRoomRequest): Promise<ProviderCallOutcome> {
     const fault = this.faults.create.shift();
-    if (fault === 'timeout_before_create') return Promise.resolve({ kind: 'timeout' });
+    if (fault === 'timeout_before_create')
+      return Promise.resolve({ kind: 'timeout' });
     if (fault === 'error') return Promise.resolve({ kind: 'error' });
     let ref = this.rooms.get(request.correlationKey);
     if (!ref) {
@@ -51,11 +50,15 @@ export class SandboxVideoProviderAdapter implements VideoProviderAdapter {
       this.createEffects += 1;
     }
     // The room exists but the response is lost.
-    if (fault === 'timeout_after_create') return Promise.resolve({ kind: 'timeout' });
+    if (fault === 'timeout_after_create')
+      return Promise.resolve({ kind: 'timeout' });
     return Promise.resolve({ kind: 'created', providerSessionRef: ref });
   }
 
-  findRoom(_accountRef: string, correlationKey: string): Promise<ProviderCallOutcome> {
+  findRoom(
+    _accountRef: string,
+    correlationKey: string,
+  ): Promise<ProviderCallOutcome> {
     const fault = this.faults.find.shift();
     if (fault === 'error') return Promise.resolve({ kind: 'error' });
     if (fault) return Promise.resolve({ kind: 'timeout' });
@@ -65,7 +68,9 @@ export class SandboxVideoProviderAdapter implements VideoProviderAdapter {
     );
   }
 
-  issueParticipantHandoff(request: VideoHandoffRequest): Promise<VideoHandoffOutcome> {
+  issueParticipantHandoff(
+    request: VideoHandoffRequest,
+  ): Promise<VideoHandoffOutcome> {
     const fault = this.faults.handoff.shift();
     if (fault === 'error') return Promise.resolve({ kind: 'error' });
     if (fault) return Promise.resolve({ kind: 'timeout' });

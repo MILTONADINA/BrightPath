@@ -35,7 +35,7 @@ export class TvetEquipmentService {
     });
     if (!existing) throw new NotFoundException('TVET equipment not found');
     return this.prisma.tvet_equipment.update({
-      where: { id: equipmentId },
+      where: { id: equipmentId, tenant_id: tenantId },
       data: { status: dto.status, updated_at: new Date() },
     });
   }

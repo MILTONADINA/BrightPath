@@ -18,10 +18,8 @@ part 'file_issuance_document_list_response_dto.g.dart';
 @BuiltValue()
 abstract class FileIssuanceDocumentListResponseDto
     implements
-        Built<
-          FileIssuanceDocumentListResponseDto,
-          FileIssuanceDocumentListResponseDtoBuilder
-        > {
+        Built<FileIssuanceDocumentListResponseDto,
+            FileIssuanceDocumentListResponseDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<FileIssuanceDocumentResponseDto> get items;
 
@@ -30,9 +28,9 @@ abstract class FileIssuanceDocumentListResponseDto
 
   FileIssuanceDocumentListResponseDto._();
 
-  factory FileIssuanceDocumentListResponseDto([
-    void updates(FileIssuanceDocumentListResponseDtoBuilder b),
-  ]) = _$FileIssuanceDocumentListResponseDto;
+  factory FileIssuanceDocumentListResponseDto(
+          [void updates(FileIssuanceDocumentListResponseDtoBuilder b)]) =
+      _$FileIssuanceDocumentListResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FileIssuanceDocumentListResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$FileIssuanceDocumentListResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FileIssuanceDocumentListResponseDto,
-    _$FileIssuanceDocumentListResponseDto,
+    _$FileIssuanceDocumentListResponseDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$FileIssuanceDocumentListResponseDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FileIssuanceDocumentResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(FileIssuanceDocumentResponseDto)]),
     );
     yield r'nextCursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$FileIssuanceDocumentListResponseDtoSerializer
     FileIssuanceDocumentListResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$FileIssuanceDocumentListResponseDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FileIssuanceDocumentResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FileIssuanceDocumentResponseDto)]),
           ) as BuiltList<FileIssuanceDocumentResponseDto>;
           result.items.replace(valueDes);
           break;

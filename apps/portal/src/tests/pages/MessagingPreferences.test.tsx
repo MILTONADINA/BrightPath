@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -25,8 +25,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MessagingPreferences', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<MessagingPreferences />);
-    expect(container).toBeTruthy();
+  it('shows the Notification Preferences heading above the opt-in settings panel', () => {
+    wrap(<MessagingPreferences />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Notification Preferences' })).toBeInTheDocument();
+    expect(screen.getByText('Control how you receive messages and notifications')).toBeInTheDocument();
+    expect(screen.getByTestId('messageoptinsettings')).toBeInTheDocument();
   });
 });

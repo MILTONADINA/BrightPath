@@ -1,4 +1,7 @@
-import { enqueuePurposeMessage } from './alumni-consent-dispatch.helper';
+import {
+  ALUMNI_DISPATCH_BATCH_MAX,
+  enqueuePurposeMessage,
+} from './alumni-consent-dispatch.helper';
 import { resolveDispatchPrincipal } from './alumni-dispatch-worker-claim.helper';
 
 /**
@@ -55,7 +58,7 @@ const input = (alumni_ids: string[]) => ({
 });
 
 describe('enqueuePurposeMessage bounded reads', () => {
-  it('takes alumni_ids.length for recipients and recipients.length for consents, results unchanged', async () => {
+  it('takes alumni_ids.length for recipients and a guarded batch maximum for consents, results unchanged', async () => {
     // A3 is requested but unknown, so recipients.length (2) < alumni_ids.length (3).
     const { deps, alumniFindMany, consentFindMany } = enqueueDeps(
       [A1, A2],
@@ -73,7 +76,7 @@ describe('enqueuePurposeMessage bounded reads', () => {
       orderBy: unknown;
     };
     expect(consentArgs.where.alumni_id.in).toEqual([A1, A2]);
-    expect(consentArgs.take).toBe(2);
+    expect(consentArgs.take).toBe(ALUMNI_DISPATCH_BATCH_MAX + 1);
     expect(consentArgs.distinct).toEqual(['alumni_id']);
     expect(consentArgs.orderBy).toEqual([{ alumni_id: 'asc' }, { id: 'asc' }]);
     expect(out).toEqual({
@@ -95,11 +98,13 @@ describe('enqueuePurposeMessage bounded reads', () => {
       NOW,
     );
     expect((alumniFindMany.mock.calls[0][0] as Args).take).toBe(3);
-    expect((consentFindMany.mock.calls[0][0] as Args).take).toBe(3);
+    expect((consentFindMany.mock.calls[0][0] as Args).take).toBe(
+      ALUMNI_DISPATCH_BATCH_MAX + 1,
+    );
     expect(out).toEqual({ enqueued: 3, queued: 3, dropped_consent_missing: 0 });
   });
 
-  it('empty alumni_ids: recipient read takes 0 and the consent read is bounded to 0 (nothing enqueued)', async () => {
+  it('empty alumni_ids: recipient read takes 0 and the consent read matches no recipient (nothing enqueued)', async () => {
     const { deps, alumniFindMany, consentFindMany } = enqueueDeps([], []);
     const out = await enqueuePurposeMessage(
       deps,
@@ -108,7 +113,12 @@ describe('enqueuePurposeMessage bounded reads', () => {
       NOW,
     );
     expect((alumniFindMany.mock.calls[0][0] as Args).take).toBe(0);
-    expect((consentFindMany.mock.calls[0][0] as Args).take).toBe(0);
+    expect((consentFindMany.mock.calls[0][0] as Args).take).toBe(
+      ALUMNI_DISPATCH_BATCH_MAX + 1,
+    );
+    expect(
+      (consentFindMany.mock.calls[0][0] as Args).where.alumni_id.in,
+    ).toEqual([]);
     expect(out).toEqual({ enqueued: 0, queued: 0, dropped_consent_missing: 0 });
   });
 });

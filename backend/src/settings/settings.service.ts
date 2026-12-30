@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { SettingsAiService } from './settings-ai.service';
 import { SettingsCommsService } from './settings-comms.service';
 import type { SettingsAuditLogsQuery } from './audit-logs-read.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 @Injectable()
 export class SettingsService {
@@ -51,11 +52,19 @@ export class SettingsService {
   findAllTenants() {
     return this.aiService.findAllTenants();
   }
-  findSecurityAuditLogs(tenantId: string, limit?: number) {
-    return this.aiService.findSecurityAuditLogs(tenantId, limit);
+  findSecurityAuditLogs(
+    tenantId: string,
+    limit?: number,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.aiService.findSecurityAuditLogs(tenantId, limit, scope);
   }
-  findAuditLogs(tenantId: string, query?: SettingsAuditLogsQuery) {
-    return this.aiService.findAuditLogs(tenantId, query);
+  findAuditLogs(
+    tenantId: string,
+    query?: SettingsAuditLogsQuery,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.aiService.findAuditLogs(tenantId, query, scope);
   }
   findAcademicYears(tenantId: string) {
     return this.aiService.findAcademicYears(tenantId);

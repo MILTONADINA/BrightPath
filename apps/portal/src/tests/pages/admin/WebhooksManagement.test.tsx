@@ -88,9 +88,11 @@ beforeEach(() => {
 });
 
 describe('WebhooksManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<WebhooksManagement />);
-    expect(container).toBeTruthy();
+  it('shows the empty endpoint manager with Add Webhook when the read succeeds with no endpoints', () => {
+    const { getByText, queryByTestId } = wrap(<WebhooksManagement />);
+    expect(getByText('No webhook endpoints configured')).toBeTruthy();
+    expect(getByText('Add Webhook')).toBeTruthy();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   // Regression for R27-04: when useWebhooks surfaces an error (the feature is

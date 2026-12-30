@@ -54,9 +54,9 @@ abstract class SecurityKeysKeyVersionDto
 
   SecurityKeysKeyVersionDto._();
 
-  factory SecurityKeysKeyVersionDto([
-    void updates(SecurityKeysKeyVersionDtoBuilder b),
-  ]) = _$SecurityKeysKeyVersionDto;
+  factory SecurityKeysKeyVersionDto(
+          [void updates(SecurityKeysKeyVersionDtoBuilder b)]) =
+      _$SecurityKeysKeyVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityKeysKeyVersionDtoBuilder b) => b;
@@ -71,7 +71,7 @@ class _$SecurityKeysKeyVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityKeysKeyVersionDto,
-    _$SecurityKeysKeyVersionDto,
+    _$SecurityKeysKeyVersionDto
   ];
 
   @override
@@ -134,11 +134,9 @@ class _$SecurityKeysKeyVersionDtoSerializer
     SecurityKeysKeyVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

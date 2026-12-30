@@ -31,9 +31,9 @@ abstract class LmsForumTopicCreateDto
 
   LmsForumTopicCreateDto._();
 
-  factory LmsForumTopicCreateDto([
-    void updates(LmsForumTopicCreateDtoBuilder b),
-  ]) = _$LmsForumTopicCreateDto;
+  factory LmsForumTopicCreateDto(
+          [void updates(LmsForumTopicCreateDtoBuilder b)]) =
+      _$LmsForumTopicCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsForumTopicCreateDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$LmsForumTopicCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsForumTopicCreateDto,
-    _$LmsForumTopicCreateDto,
+    _$LmsForumTopicCreateDto
   ];
 
   @override
@@ -67,10 +67,8 @@ class _$LmsForumTopicCreateDtoSerializer
     yield r'body';
     yield serializers.serialize(
       object.body,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -85,11 +83,9 @@ class _$LmsForumTopicCreateDtoSerializer
     LmsForumTopicCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -114,10 +110,8 @@ class _$LmsForumTopicCreateDtoSerializer
         case r'body':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.body.replace(valueDes);
           break;

@@ -18,10 +18,8 @@ part 'finance_ledger_reconciliation_dto.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerReconciliationDto
     implements
-        Built<
-          FinanceLedgerReconciliationDto,
-          FinanceLedgerReconciliationDtoBuilder
-        > {
+        Built<FinanceLedgerReconciliationDto,
+            FinanceLedgerReconciliationDtoBuilder> {
   @BuiltValueField(wireName: r'currencies')
   BuiltList<FinanceLedgerCurrencyTotalsDto> get currencies;
 
@@ -31,9 +29,9 @@ abstract class FinanceLedgerReconciliationDto
 
   FinanceLedgerReconciliationDto._();
 
-  factory FinanceLedgerReconciliationDto([
-    void updates(FinanceLedgerReconciliationDtoBuilder b),
-  ]) = _$FinanceLedgerReconciliationDto;
+  factory FinanceLedgerReconciliationDto(
+          [void updates(FinanceLedgerReconciliationDtoBuilder b)]) =
+      _$FinanceLedgerReconciliationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerReconciliationDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$FinanceLedgerReconciliationDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerReconciliationDto,
-    _$FinanceLedgerReconciliationDto,
+    _$FinanceLedgerReconciliationDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$FinanceLedgerReconciliationDtoSerializer
     yield r'currencies';
     yield serializers.serialize(
       object.currencies,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceLedgerCurrencyTotalsDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(FinanceLedgerCurrencyTotalsDto)]),
     );
     yield r'complete';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$FinanceLedgerReconciliationDtoSerializer
     FinanceLedgerReconciliationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$FinanceLedgerReconciliationDtoSerializer
         case r'currencies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceLedgerCurrencyTotalsDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinanceLedgerCurrencyTotalsDto)]),
           ) as BuiltList<FinanceLedgerCurrencyTotalsDto>;
           result.currencies.replace(valueDes);
           break;

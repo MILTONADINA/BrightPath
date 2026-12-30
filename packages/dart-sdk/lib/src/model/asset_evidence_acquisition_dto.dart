@@ -69,9 +69,9 @@ abstract class AssetEvidenceAcquisitionDto
 
   AssetEvidenceAcquisitionDto._();
 
-  factory AssetEvidenceAcquisitionDto([
-    void updates(AssetEvidenceAcquisitionDtoBuilder b),
-  ]) = _$AssetEvidenceAcquisitionDto;
+  factory AssetEvidenceAcquisitionDto(
+          [void updates(AssetEvidenceAcquisitionDtoBuilder b)]) =
+      _$AssetEvidenceAcquisitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetEvidenceAcquisitionDtoBuilder b) => b;
@@ -86,7 +86,7 @@ class _$AssetEvidenceAcquisitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetEvidenceAcquisitionDto,
-    _$AssetEvidenceAcquisitionDto,
+    _$AssetEvidenceAcquisitionDto
   ];
 
   @override
@@ -177,11 +177,9 @@ class _$AssetEvidenceAcquisitionDtoSerializer
     AssetEvidenceAcquisitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -267,9 +265,8 @@ class _$AssetEvidenceAcquisitionDtoSerializer
         case r'source':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetEvidenceAcquisitionDtoSource_Enum,
-            ),
+            specifiedType:
+                const FullType(AssetEvidenceAcquisitionDtoSource_Enum),
           ) as AssetEvidenceAcquisitionDtoSource_Enum;
           result.source_ = valueDes;
           break;

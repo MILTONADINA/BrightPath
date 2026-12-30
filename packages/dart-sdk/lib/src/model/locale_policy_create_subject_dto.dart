@@ -15,15 +15,14 @@ part 'locale_policy_create_subject_dto.g.dart';
 /// * [name] - Any script; never truncated
 /// * [curriculumVersion] - The school's own curriculum version label
 /// * [schemaVariantId] - Explicitly selected, admitted curriculum variant
+/// * [effectiveFrom] - ISO date in the school calendar (BP-GLOBAL-AC-006)
 /// * [organizationId] - Target school (ADR-006 leaf); checked against your scope
 /// * [code] - Unique per school after normalisation
 @BuiltValue()
 abstract class LocalePolicyCreateSubjectDto
     implements
-        Built<
-          LocalePolicyCreateSubjectDto,
-          LocalePolicyCreateSubjectDtoBuilder
-        > {
+        Built<LocalePolicyCreateSubjectDto,
+            LocalePolicyCreateSubjectDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -39,6 +38,10 @@ abstract class LocalePolicyCreateSubjectDto
   @BuiltValueField(wireName: r'schema_variant_id')
   String get schemaVariantId;
 
+  /// ISO date in the school calendar (BP-GLOBAL-AC-006)
+  @BuiltValueField(wireName: r'effective_from')
+  String get effectiveFrom;
+
   /// Target school (ADR-006 leaf); checked against your scope
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -49,9 +52,9 @@ abstract class LocalePolicyCreateSubjectDto
 
   LocalePolicyCreateSubjectDto._();
 
-  factory LocalePolicyCreateSubjectDto([
-    void updates(LocalePolicyCreateSubjectDtoBuilder b),
-  ]) = _$LocalePolicyCreateSubjectDto;
+  factory LocalePolicyCreateSubjectDto(
+          [void updates(LocalePolicyCreateSubjectDtoBuilder b)]) =
+      _$LocalePolicyCreateSubjectDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicyCreateSubjectDtoBuilder b) => b;
@@ -66,7 +69,7 @@ class _$LocalePolicyCreateSubjectDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyCreateSubjectDto,
-    _$LocalePolicyCreateSubjectDto,
+    _$LocalePolicyCreateSubjectDto
   ];
 
   @override
@@ -97,6 +100,11 @@ class _$LocalePolicyCreateSubjectDtoSerializer
       object.schemaVariantId,
       specifiedType: const FullType(String),
     );
+    yield r'effective_from';
+    yield serializers.serialize(
+      object.effectiveFrom,
+      specifiedType: const FullType(String),
+    );
     yield r'organization_id';
     yield serializers.serialize(
       object.organizationId,
@@ -115,11 +123,9 @@ class _$LocalePolicyCreateSubjectDtoSerializer
     LocalePolicyCreateSubjectDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -161,6 +167,13 @@ class _$LocalePolicyCreateSubjectDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.schemaVariantId = valueDes;
+          break;
+        case r'effective_from':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.effectiveFrom = valueDes;
           break;
         case r'organization_id':
           final valueDes = serializers.deserialize(

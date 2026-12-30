@@ -15,6 +15,7 @@ import type {
   RegistrationFeePlan,
   RegistrationFeeRefusal,
 } from './university-registration-fee-policy';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /**
  * FR-007 / FR-008 / US-88.5 (BP-BLUEPRINT-0507-001) registration commit outcomes.
@@ -319,7 +320,7 @@ export async function writeRegistrationCommit(
       data: { current_enrollment: (heldBy.get(offeringId) ?? 0) + 1 },
     });
   }
-  await tx.audit_logs.create({
+  await writeAuditWithFact(tx, {
     data: {
       tenant_id: leaf.tenant_id,
       user_id: context.userId,

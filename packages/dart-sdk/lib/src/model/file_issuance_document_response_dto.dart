@@ -23,10 +23,8 @@ part 'file_issuance_document_response_dto.g.dart';
 @BuiltValue()
 abstract class FileIssuanceDocumentResponseDto
     implements
-        Built<
-          FileIssuanceDocumentResponseDto,
-          FileIssuanceDocumentResponseDtoBuilder
-        > {
+        Built<FileIssuanceDocumentResponseDto,
+            FileIssuanceDocumentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -55,9 +53,9 @@ abstract class FileIssuanceDocumentResponseDto
 
   FileIssuanceDocumentResponseDto._();
 
-  factory FileIssuanceDocumentResponseDto([
-    void updates(FileIssuanceDocumentResponseDtoBuilder b),
-  ]) = _$FileIssuanceDocumentResponseDto;
+  factory FileIssuanceDocumentResponseDto(
+          [void updates(FileIssuanceDocumentResponseDtoBuilder b)]) =
+      _$FileIssuanceDocumentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FileIssuanceDocumentResponseDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$FileIssuanceDocumentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FileIssuanceDocumentResponseDto,
-    _$FileIssuanceDocumentResponseDto,
+    _$FileIssuanceDocumentResponseDto
   ];
 
   @override
@@ -135,11 +133,9 @@ class _$FileIssuanceDocumentResponseDtoSerializer
     FileIssuanceDocumentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -171,9 +167,8 @@ class _$FileIssuanceDocumentResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FileIssuanceDocumentResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(FileIssuanceDocumentResponseDtoStateEnum),
           ) as FileIssuanceDocumentResponseDtoStateEnum;
           result.state = valueDes;
           break;

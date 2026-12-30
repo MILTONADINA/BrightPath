@@ -57,7 +57,7 @@ class _$CreateSmsTemplateDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateSmsTemplateDto,
-    _$CreateSmsTemplateDto,
+    _$CreateSmsTemplateDto
   ];
 
   @override
@@ -107,11 +107,9 @@ class _$CreateSmsTemplateDtoSerializer
     CreateSmsTemplateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

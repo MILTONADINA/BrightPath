@@ -17,10 +17,8 @@ part 'employment_relationships_exit_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentRelationshipsExitDto
     implements
-        Built<
-          EmploymentRelationshipsExitDto,
-          EmploymentRelationshipsExitDtoBuilder
-        > {
+        Built<EmploymentRelationshipsExitDto,
+            EmploymentRelationshipsExitDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -33,9 +31,9 @@ abstract class EmploymentRelationshipsExitDto
 
   EmploymentRelationshipsExitDto._();
 
-  factory EmploymentRelationshipsExitDto([
-    void updates(EmploymentRelationshipsExitDtoBuilder b),
-  ]) = _$EmploymentRelationshipsExitDto;
+  factory EmploymentRelationshipsExitDto(
+          [void updates(EmploymentRelationshipsExitDtoBuilder b)]) =
+      _$EmploymentRelationshipsExitDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentRelationshipsExitDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$EmploymentRelationshipsExitDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsExitDto,
-    _$EmploymentRelationshipsExitDto,
+    _$EmploymentRelationshipsExitDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$EmploymentRelationshipsExitDtoSerializer
     EmploymentRelationshipsExitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

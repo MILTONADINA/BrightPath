@@ -23,6 +23,10 @@ import {
   OwnershipRequestDto,
 } from './dto/asset-ownership.dto';
 import { ASSET_ADMIN_ROLES } from './assets-policy.roles';
+import {
+  AssetOwnershipRequestResultDto,
+  AssetOwnershipTransactionResultDto,
+} from './dto/asset-custody-ownership-response.dto';
 
 /** FR-008: legal ownership transfer requests and their independent approval. */
 @ApiTags('Assets')
@@ -38,7 +42,11 @@ export class AssetOwnershipController {
     summary:
       'Request a legal ownership change (separate from custody handover)',
   })
-  @ApiResponse({ status: 201, description: 'Ownership request recorded' })
+  @ApiResponse({
+    status: 201,
+    type: AssetOwnershipRequestResultDto,
+    description: 'Ownership request recorded',
+  })
   request(
     @Request() req: { user: { sub: string } },
     @Body() dto: OwnershipRequestDto,
@@ -53,7 +61,11 @@ export class AssetOwnershipController {
       'Independently approve an ownership request (approver must differ from the requester)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Ownership transaction approved' })
+  @ApiResponse({
+    status: 201,
+    type: AssetOwnershipTransactionResultDto,
+    description: 'Ownership transaction approved',
+  })
   @ApiResponse({
     status: 403,
     description: 'ASSET.OWNERSHIP.SEPARATION_OF_DUTIES',

@@ -8,7 +8,10 @@ import {
   readManifestCourseDrafts,
   readManifestProgrammeDrafts,
 } from './university-catalogue-reads.helper';
-import type { CatalogueManifestItemDto } from './dto/tertiary-catalogue-publication.dto';
+import {
+  CatalogueManifestKind,
+  type CatalogueManifestItemDto,
+} from './dto/tertiary-catalogue-publication.dto';
 
 /**
  * Roles that may publish a catalogue closure. Drafting (registrar) is a separate
@@ -58,9 +61,11 @@ export async function loadManifestDrafts(
   items: CatalogueManifestItemDto[],
   userId: string,
 ): Promise<{ found: Set<string>; authoredByPublisher: boolean }> {
-  const courseKeys = items.filter((i) => i.kind === 'course').map((i) => i.id);
+  const courseKeys = items
+    .filter((i) => i.kind === CatalogueManifestKind.COURSE)
+    .map((i) => i.id);
   const programmeKeys = items
-    .filter((i) => i.kind === 'programme')
+    .filter((i) => i.kind === CatalogueManifestKind.PROGRAMME)
     .map((i) => i.id);
   const [courses, programmes] = await Promise.all([
     courseKeys.length ? readManifestCourseDrafts(tx, leaf, courseKeys) : [],

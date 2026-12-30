@@ -1,12 +1,24 @@
 import { scopePredicateDefects } from './scope-predicate.policy';
 
 describe('scopePredicateDefects coverage gaps', () => {
-  const contract = { operationId: 'op.test', tenantField: 'tenant_id', schoolField: null, resourceField: null };
-  const op = (where: Record<string, unknown>) => ({ kind: 'READ' as const, where });
+  const contract = {
+    operationId: 'op.test',
+    tenantField: 'tenant_id',
+    schoolField: null,
+    resourceField: null,
+  };
+  const op = (where: Record<string, unknown>) => ({
+    kind: 'READ' as const,
+    where,
+  });
 
   it('flags a blank expected tenant instead of trusting the caller', () => {
     expect(
-      scopePredicateDefects(contract, { tenantId: ' ', schoolId: null, resourceId: null }, op({ tenant_id: 't1' })),
+      scopePredicateDefects(
+        contract,
+        { tenantId: ' ', schoolId: null, resourceId: null },
+        op({ tenant_id: 't1' }),
+      ),
     ).toEqual([{ dimension: 'TENANT', reason: 'EXPECTED_SCOPE_MISSING' }]);
   });
 

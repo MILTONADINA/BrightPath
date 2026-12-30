@@ -58,9 +58,20 @@ beforeEach(() => {
 });
 
 describe('AutomationWorkflowsTab', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AutomationWorkflowsTab />);
-    expect(container).toBeTruthy();
+  it('shows "No automation workflows" when the list loads empty, with Create Workflow available', () => {
+    hookState.workflows = [];
+    const { getByText, getByRole, queryByText } = wrap(<AutomationWorkflowsTab />);
+    expect(getByText('Automation Workflows')).toBeInTheDocument();
+    expect(getByText('No automation workflows')).toBeInTheDocument();
+    expect(getByRole('button', { name: /Create Workflow/ })).toBeInTheDocument();
+    expect(queryByText('Failed to load automation workflows')).toBeNull();
+  });
+
+  it('shows "Loading workflows..." while the list loads', () => {
+    hookState.isLoading = true;
+    const { getByText, queryByText } = wrap(<AutomationWorkflowsTab />);
+    expect(getByText('Loading workflows...')).toBeInTheDocument();
+    expect(queryByText('No automation workflows')).toBeNull();
   });
 
   it('reads is_enabled (not is_active) to show the Active badge', () => {

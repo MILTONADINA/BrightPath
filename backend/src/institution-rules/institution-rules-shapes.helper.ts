@@ -71,8 +71,15 @@ export const CURRICULUM_ELEMENTS = [
   'attachment',
 ] as const;
 
-export function ruleInvalid(message: string, details?: Record<string, unknown>): never {
-  throw new DomainException(ErrorCode.INSTITUTION_RULE_INVALID, message, details);
+export function ruleInvalid(
+  message: string,
+  details?: Record<string, unknown>,
+): never {
+  throw new DomainException(
+    ErrorCode.INSTITUTION_RULE_INVALID,
+    message,
+    details,
+  );
 }
 
 /** Exact decimal from a string; a malformed number is invalid, never 0. */
@@ -100,8 +107,14 @@ export function assertVocabulary(
   if (competencies.length === 0 || resultTerms.length === 0) {
     ruleInvalid('A vocabulary version needs competencies and result terms');
   }
-  assertUnique(competencies.map((c) => c.code), 'competencies.code');
-  assertUnique(resultTerms.map((t) => t.term), 'result_terms.term');
+  assertUnique(
+    competencies.map((c) => c.code),
+    'competencies.code',
+  );
+  assertUnique(
+    resultTerms.map((t) => t.term),
+    'result_terms.term',
+  );
 }
 
 /** Reads a stored vocabulary JSON array back into its closed shape. */
@@ -143,9 +156,12 @@ function assertComponent(
     component.minimum_score !== undefined ||
     component.maximum_score !== undefined;
   if (byTerm === byScore) {
-    ruleInvalid('Each component uses either satisfying_terms or a score range', {
-      evidence: component.evidence,
-    });
+    ruleInvalid(
+      'Each component uses either satisfying_terms or a score range',
+      {
+        evidence: component.evidence,
+      },
+    );
   }
   if (byTerm) {
     const list = component.satisfying_terms;
@@ -154,9 +170,12 @@ function assertComponent(
       list.length === 0 ||
       list.some((term) => !terms.has(term))
     ) {
-      ruleInvalid('satisfying_terms must come from the bound vocabulary version', {
-        evidence: component.evidence,
-      });
+      ruleInvalid(
+        'satisfying_terms must come from the bound vocabulary version',
+        {
+          evidence: component.evidence,
+        },
+      );
     }
     return;
   }
@@ -190,7 +209,11 @@ export function assertCompositionRule(
   const typed = rule as unknown as CompositionRule;
   const terms = new Set(vocabularyTerms.map((t) => t.term));
   const evidence = typed.components.map((c) => c.evidence);
-  if (evidence.some((e) => !(COMPOSITION_EVIDENCE as readonly string[]).includes(e))) {
+  if (
+    evidence.some(
+      (e) => !(COMPOSITION_EVIDENCE as readonly string[]).includes(e),
+    )
+  ) {
     ruleInvalid('Unknown composition evidence kind');
   }
   assertUnique(evidence, 'components.evidence');

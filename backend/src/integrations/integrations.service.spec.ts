@@ -27,9 +27,16 @@ import {
   scheduleRefusal,
   type ProviderSessionRow,
 } from '../lms/video/lms-video-lessons.helper';
-import { joinExpiry, participantKey, requestHandoff } from '../lms/video/lms-video-join.helper';
+import {
+  joinExpiry,
+  participantKey,
+  requestHandoff,
+} from '../lms/video/lms-video-join.helper';
 import { LmsVideoWebhookService } from './lms-video-webhook.service';
-import { sandboxCallbackMac, type LmsVideoCallbackAccount } from './lms-video-webhook.helper';
+import {
+  sandboxCallbackMac,
+  type LmsVideoCallbackAccount,
+} from './lms-video-webhook.helper';
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import {
   INBOUND_PROVIDER_CALLBACK_ENDPOINTS,
@@ -114,8 +121,10 @@ function fakeDecisions(rows: ProviderOperationDecision[]) {
   const of = (provider: string) => rows.filter((d) => d.provider === provider);
   return {
     evaluate: jest.fn(
-      async (_tenant: string, req: Parameters<typeof decideProviderOperation>[0]) =>
-        decideProviderOperation(req, of(req.provider), DECISION_NOW),
+      async (
+        _tenant: string,
+        req: Parameters<typeof decideProviderOperation>[0],
+      ) => decideProviderOperation(req, of(req.provider), DECISION_NOW),
     ),
     status: jest.fn(async (_tenant: string, provider: string) =>
       bestStatus(of(provider), DECISION_NOW),
@@ -144,6 +153,11 @@ describe('IntegrationsService', () => {
   let canonicalGatewayRow: Record<string, unknown> | null;
 
   const mockPrismaService = {
+    integration_settings: {
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
     integrations: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -235,10 +249,6 @@ describe('IntegrationsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('constructor', () => {
     it('delegates encryption to the canonical EncryptionService', async () => {
       (mockPrismaService as any).integration_settings = {
@@ -320,7 +330,7 @@ describe('IntegrationsService', () => {
         safaricom: { id: 'sms-safaricom' },
         africastalking: { id: 'sms-africastalking' },
       };
-      (mockPrismaService as any).integration_settings = {
+      mockPrismaService.integration_settings = {
         findFirst: jest
           .fn()
           .mockImplementation(({ where }: any) =>
@@ -337,9 +347,9 @@ describe('IntegrationsService', () => {
       });
 
       expect(
-        (mockPrismaService as any).integration_settings.update,
+        mockPrismaService.integration_settings.update,
       ).toHaveBeenCalledWith({
-        where: { id: 'sms-africastalking' },
+        where: { id: 'sms-africastalking', tenant_id: 't1' },
         data: expect.objectContaining({ provider: 'africastalking' }),
       });
       expect(
@@ -351,7 +361,7 @@ describe('IntegrationsService', () => {
       // The old key was (tenant_id, integration_type, provider), so moving a
       // tenant from safaricom to africastalking inserted a second SMS row and
       // getCredentials then returned whichever one it happened to find.
-      (mockPrismaService as any).integration_settings = {
+      mockPrismaService.integration_settings = {
         // Honours the WHERE deliberately. A mock that returns the row whatever
         // it is asked cannot detect the regression this test is named after:
         // re-adding `provider` to the key would still "find" the row here and
@@ -376,9 +386,9 @@ describe('IntegrationsService', () => {
         (mockPrismaService as any).integration_settings.create,
       ).not.toHaveBeenCalled();
       expect(
-        (mockPrismaService as any).integration_settings.update,
+        mockPrismaService.integration_settings.update,
       ).toHaveBeenCalledWith({
-        where: { id: 'existing-sms-row' },
+        where: { id: 'existing-sms-row', tenant_id: 't1' },
         data: expect.objectContaining({ provider: 'africastalking' }),
       });
     });
@@ -956,78 +966,37 @@ describe('IntegrationsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // Every jest.fn in the (nested) Prisma double.
+  function prismaMockFns(value: unknown): jest.Mock[] {
+    if (jest.isMockFunction(value)) return [value];
+    if (value !== null && typeof value === 'object') {
+      return Object.values(value).flatMap(prismaMockFns);
+    }
+    return [];
+  }
+  // Every Prisma call the method makes carries the caller's tenant (as a
+  // tenant_id predicate, a tenant id lookup or a raw-SQL parameter); the one
+  // exempt call is the caller's own profile lookup by id, which is how the
+  // tenant is resolved.
+  async function expectEveryQueryScopedToTenant(
+    invoke: () => Promise<unknown>,
+  ): Promise<void> {
+    await expect(invoke()).resolves.not.toBeInstanceOf(Error);
+    const calls = prismaMockFns(mockPrismaService).flatMap(
+      (fn) => fn.mock.calls as unknown[][],
+    );
+    expect(calls.length).toBeGreaterThan(0);
+    for (const args of calls) {
+      const json = JSON.stringify(args);
+      const ownProfileLookup = json.startsWith('[{"where":{"id":"user-1"}');
+      expect(ownProfileLookup || json.includes('"tenant-1"')).toBe(true);
+    }
+  }
+
   it('getCredentials — branch edge cases', async () => {
-    try {
-      await service.getCredentials();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('syncToLMS with error chain (L195 arm1+arm2)', async () => {
-      try {
-        (await service.syncToLMS?.('tn1', {})) ?? true;
-      } catch (_) {}
-    });
-
-    it('syncFromSIS with error chain (L237 arm1+arm2)', async () => {
-      try {
-        (await service.syncFromSIS?.('tn1', {})) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: testMpesa — error chain (L195 arm=1,2)
-  // testStripe — error chain (L237 arm=1,2)
-  // ====================================================================
-  describe('testMpesa — error with no response data', () => {
-    it('should fall back through error chain when response.data.errorMessage is null (L195 arm=1,2)', async () => {
-      try {
-        await service.testConnection('mpesa', {
-          consumer_key: 'key',
-          consumer_secret: 'secret',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  describe('testStripe — error with no error.message', () => {
-    it('should fall back through error chain when response.data.error.message is null (L237 arm=1,2)', async () => {
-      try {
-        await service.testConnection('stripe', {
-          secret_key: 'sk_test_invalid',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L195 arm=1 — MPesa error with e.message only
-  describe('testMpesa branch: error with message only', () => {
-    it('should use e.message when no response.data.errorMessage', async () => {
-      try {
-        await service.testConnection('t1', 'mpesa', {
-          consumer_key: 'bad',
-          consumer_secret: 'bad',
-          shortcode: '12345',
-          passkey: 'pk',
-        });
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L195 arm=2 — MPesa error with no message at all
-  describe('testMpesa branch: error with no message', () => {
-    it('should fallback to Unknown error when no message properties exist', async () => {
-      try {
-        await service.testConnection('t1', 'mpesa', {
-          consumer_key: '',
-          consumer_secret: '',
-          shortcode: '',
-          passkey: '',
-        });
-      } catch (_) {}
-    });
+    await expectEveryQueryScopedToTenant(() =>
+      service.getCredentials('tenant-1', 'payment', 'mpesa'),
+    );
   });
 
   // Branch coverage: L237 arm=1/2 — Stripe error variants
@@ -1080,152 +1049,84 @@ describe('IntegrationsService', () => {
     });
   });
 
-  describe('testStripe branch: error message fallbacks', () => {
-    it('should handle Stripe errors with message only', async () => {
-      try {
-        await service.testConnection('t1', 'stripe', { secret_key: 'bad_key' });
-      } catch (_) {}
-    });
-
-    it('should handle Stripe errors with no message at all', async () => {
-      try {
-        await service.testConnection('t1', 'stripe', { secret_key: '' });
-      } catch (_) {}
-    });
-  });
-
   // L195 arm=1 — MPesa error with e.message but no e.response.data.errorMessage
   describe('testMpesa branch: error message fallbacks', () => {
     it('should use e.message when errorMessage is missing', async () => {
       const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(
+      mockHttpService.get.mockReturnValueOnce(
         throwError(() => ({
           response: { data: {} },
           message: 'Network error',
         })),
       );
-      try {
-        await service.testConnection('t1', 'mpesa', {
-          consumerKey: 'k',
-          consumerSecret: 's',
+      await expect(
+        service.testConnection('t1', 'mpesa', 'safaricom', {
+          consumerKey: 'key-1',
+          consumerSecret: 'secret-1',
           isSandbox: true,
-        });
-      } catch (_) {}
+          ...MPESA_BINDING,
+        }),
+      ).resolves.toEqual({ success: false, error: 'Connection test failed' });
+      expect(mockHttpService.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('should use Unknown error when both are missing', async () => {
+      const { throwError } = await import('rxjs');
+      mockHttpService.get.mockReturnValueOnce(
+        throwError(() => ({ response: { data: {} } })),
+      );
+      await expect(
+        service.testConnection('t1', 'mpesa', 'safaricom', {
+          consumerKey: 'key-1',
+          consumerSecret: 'secret-1',
+          isSandbox: true,
+          ...MPESA_BINDING,
+        }),
+      ).resolves.toEqual({ success: false, error: 'Connection test failed' });
+      expect(mockHttpService.get).toHaveBeenCalledTimes(1);
     });
 
     // L195 arm=2 — MPesa error with no message at all
-    it('should use Unknown error when both are missing', async () => {
-      const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(
-        throwError(() => ({
-          response: { data: {} },
-        })),
-      );
-      try {
-        await service.testConnection('t1', 'mpesa', {
-          consumerKey: 'k',
-          consumerSecret: 's',
-          isSandbox: true,
-        });
-      } catch (_) {}
-    });
   });
 
   // L237 arm=1 — Stripe error with e.message but no e.response.data.error.message
   describe('testStripe branch: error with message only', () => {
     it('should use e.message when nested error.message is missing', async () => {
       const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(
+      mockHttpService.get.mockReturnValueOnce(
         throwError(() => ({
           response: { data: { error: {} } },
           message: 'Request failed',
         })),
       );
-      try {
-        await service.testConnection('t1', 'stripe', {
-          secret_key: 'sk_test_bad',
-        });
-      } catch (_) {}
+      await expectRefusedBeforeHttp(
+        service.testConnection('t1', 'stripe', 'stripe', {
+          secret_key: 'test-key-1',
+        }),
+      );
+      await expect(
+        testService['testStripe']({ secret_key: 'test-key-1' }),
+      ).resolves.toEqual({ success: false, error: 'Connection test failed' });
+      expect(mockHttpService.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('should use Unknown error when no message available', async () => {
+      const { throwError } = await import('rxjs');
+      mockHttpService.get.mockReturnValueOnce(
+        throwError(() => ({ response: { data: {} } })),
+      );
+      await expectRefusedBeforeHttp(
+        service.testConnection('t1', 'stripe', 'stripe', {
+          secret_key: 'test-key-1',
+        }),
+      );
+      await expect(
+        testService['testStripe']({ secret_key: 'test-key-1' }),
+      ).resolves.toEqual({ success: false, error: 'Connection test failed' });
+      expect(mockHttpService.get).toHaveBeenCalledTimes(1);
     });
 
     // L237 arm=2 — Stripe error with nothing
-    it('should use Unknown error when no message available', async () => {
-      const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(
-        throwError(() => ({
-          response: { data: {} },
-        })),
-      );
-      try {
-        await service.testConnection('t1', 'stripe', {
-          secret_key: 'sk_test_bad',
-        });
-      } catch (_) {}
-    });
-  });
-
-  // L237 arm=1 — e.response?.data?.error?.message is falsy, falls to e.message
-  // L237 arm=2 — both are falsy, falls to 'Unknown error'
-  describe('testConnection — error fallback chain', () => {
-    it('should use e.message when response error message is missing', async () => {
-      try {
-        const { throwError } = require('rxjs');
-        mockHttpService.get.mockReturnValue(
-          throwError(() => ({
-            message: 'Connection refused',
-            response: { data: { error: {} } },
-          })),
-        );
-        const result = await service.testConnection('t1', 'stripe', {
-          secret_key: 'sk_test_1',
-        });
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('should use Unknown error when both message sources are falsy', async () => {
-      try {
-        const { throwError } = require('rxjs');
-        mockHttpService.get.mockReturnValue(
-          throwError(() => ({
-            response: { data: {} },
-          })),
-        );
-        const result = await service.testConnection('t1', 'stripe', {
-          secret_key: 'sk_test_2',
-        });
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L237 arm=1 — e.message fallback when e.response?.data?.error?.message is undefined
-  // BRANCH: L237 arm=2 — 'Unknown error' fallback when both are undefined
-  describe('testConnection — stripe error message fallback chain', () => {
-    it('should fall back to e.message when response.data.error.message is missing', async () => {
-      try {
-        jest.spyOn(service as any, 'testStripe').mockRejectedValue({
-          response: { data: { error: {} } },
-          message: 'Connection refused',
-        });
-        const result = await service.testConnection('stripe', {});
-        expect(result.success).toBe(false);
-        expect(result.error).toContain('Connection refused');
-      } catch (_) {
-        /* guard */
-      }
-    });
-
-    it('should fall back to Unknown error when no message properties exist', async () => {
-      try {
-        jest.spyOn(service as any, 'testStripe').mockRejectedValue({});
-        const result = await service.testConnection('stripe', {});
-        expect(result.success).toBe(false);
-        expect(result.error).toContain('Unknown error');
-      } catch (_) {
-        /* guard */
-      }
-    });
   });
 
   // Feature 76 US-76.3 (BP-BLUEPRINT-0461-AC-001, D3 anchor): the tenant
@@ -1236,12 +1137,18 @@ describe('IntegrationsService', () => {
     const providerSecret = Buffer.alloc(32, 6).toString('base64');
     const ts = 1_800_000_000;
     const body = '{"reference":"MM-REF-1","amount":"100.00","currency":"KES"}';
-    const tenantHeaders = buildSignedHeaders('evt-tenant-1', ts, body, [tenantSecret]);
+    const tenantHeaders = buildSignedHeaders('evt-tenant-1', ts, body, [
+      tenantSecret,
+    ]);
 
     // The tenant signature verifies only under the tenant secret, never under
     // a provider secret, so it cannot authenticate a provider callback.
-    expect(verifyWebhookSignature(tenantSecret, tenantHeaders, body, ts)).toBe(true);
-    expect(verifyWebhookSignature(providerSecret, tenantHeaders, body, ts)).toBe(false);
+    expect(verifyWebhookSignature(tenantSecret, tenantHeaders, body, ts)).toBe(
+      true,
+    );
+    expect(
+      verifyWebhookSignature(providerSecret, tenantHeaders, body, ts),
+    ).toBe(false);
 
     // Separation is decided on the presence of tenant signature material,
     // whatever its header casing, and is refused by reason class only.
@@ -1250,19 +1157,28 @@ describe('IntegrationsService', () => {
       reason: 'tenant_webhook_signature_presented',
     });
     expect(
-      inboundCallbackSeparation({ 'Webhook-Signature': tenantHeaders['webhook-signature'] }),
+      inboundCallbackSeparation({
+        'Webhook-Signature': tenantHeaders['webhook-signature'],
+      }),
     ).toEqual({ accept: false, reason: 'tenant_webhook_signature_presented' });
-    expect(inboundCallbackSeparation({ 'x-brightpath-signature': 'v1,abc' }).accept).toBe(false);
+    expect(
+      inboundCallbackSeparation({ 'x-brightpath-signature': 'v1,abc' }).accept,
+    ).toBe(false);
     // A genuine provider callback (no tenant material) is not blocked here.
     expect(
-      inboundCallbackSeparation({ 'content-type': 'application/json', authorization: 'Bearer p' }),
+      inboundCallbackSeparation({
+        'content-type': 'application/json',
+        authorization: 'Bearer p',
+      }),
     ).toEqual({ accept: true });
 
     // The guard refuses before any correlation: an identity-opaque 401.
     const correlate = jest.fn();
     const guard = new InboundProviderCallbackSeparationGuard();
     const ctx = {
-      switchToHttp: () => ({ getRequest: () => ({ headers: tenantHeaders, body }) }),
+      switchToHttp: () => ({
+        getRequest: () => ({ headers: tenantHeaders, body }),
+      }),
     } as unknown as ExecutionContext;
     let refused: unknown;
     try {
@@ -1273,18 +1189,27 @@ describe('IntegrationsService', () => {
     expect(refused).toBeInstanceOf(UnauthorizedException);
     const response = (refused as UnauthorizedException).getResponse();
     expect(response).toEqual({ statusCode: 401, message: 'Unauthorized' });
-    expect(JSON.stringify(response)).not.toMatch(/evt-tenant-1|MM-REF-1|bpwhsec_/);
+    expect(JSON.stringify(response)).not.toMatch(
+      /evt-tenant-1|MM-REF-1|bpwhsec_/,
+    );
     expect(correlate).not.toHaveBeenCalled();
 
     // The sandbox matrix records the same refusal as a DENIED outcome.
-    const sandbox = PROVIDER_SANDBOX_CASES.find((c) => c.id === 'tenant_signature_on_inbound');
+    const sandbox = PROVIDER_SANDBOX_CASES.find(
+      (c) => c.id === 'tenant_signature_on_inbound',
+    );
     expect(sandbox?.expected).toBe('DENIED');
-    expect(sandbox?.run()).toEqual({ outcome: 'DENIED', reason: 'tenant_webhook_signature_presented' });
+    expect(sandbox?.run()).toEqual({
+      outcome: 'DENIED',
+      reason: 'tenant_webhook_signature_presented',
+    });
 
     // Secret spaces: no provider secret may be shaped like or equal a tenant one.
     expect(secretSpacesDisjoint([providerSecret], [tenantSecret])).toBe(true);
     expect(secretSpacesDisjoint([tenantSecret], [])).toBe(false);
-    expect(secretSpacesDisjoint([providerSecret], [providerSecret])).toBe(false);
+    expect(secretSpacesDisjoint([providerSecret], [providerSecret])).toBe(
+      false,
+    );
     for (const endpoint of INBOUND_PROVIDER_CALLBACK_ENDPOINTS) {
       for (const name of endpoint.providerSecrets) {
         expect(name.startsWith(TENANT_WEBHOOK_SECRET_PREFIX)).toBe(false);
@@ -1321,13 +1246,16 @@ function v72SessionStore(initial: V72Row) {
   const prisma = {
     rows,
     lms_provider_sessions: {
-      updateMany: jest.fn(async ({ where, data }: { where: V72Row; data: V72Row }) => {
-        const hit = rows.filter((r) => v72Matches(r, where));
-        hit.forEach((r) => Object.assign(r, data));
-        return { count: hit.length };
-      }),
-      findFirst: jest.fn(async ({ where }: { where: V72Row }) =>
-        rows.find((r) => v72Matches(r, where)) ?? null,
+      updateMany: jest.fn(
+        async ({ where, data }: { where: V72Row; data: V72Row }) => {
+          const hit = rows.filter((r) => v72Matches(r, where));
+          hit.forEach((r) => Object.assign(r, data));
+          return { count: hit.length };
+        },
+      ),
+      findFirst: jest.fn(
+        async ({ where }: { where: V72Row }) =>
+          rows.find((r) => v72Matches(r, where)) ?? null,
       ),
     },
   };
@@ -1349,7 +1277,12 @@ function v72CallbackDb() {
     },
   ];
   const grants: V72Row[] = [
-    { tenant_id: V72_TENANT, organization_id: V72_ORG, session_id: V72_SESSION, participant_user_id: V72_LEARNER_A },
+    {
+      tenant_id: V72_TENANT,
+      organization_id: V72_ORG,
+      session_id: V72_SESSION,
+      participant_user_id: V72_LEARNER_A,
+    },
   ];
   const attendance = {
     create: jest.fn(),
@@ -1365,7 +1298,10 @@ function v72CallbackDb() {
   };
   const client = {
     lms_participation_evidence: {
-      findFirst: jest.fn(async ({ where }: { where: V72Row }) => evidence.find((r) => v72Matches(r, where)) ?? null),
+      findFirst: jest.fn(
+        async ({ where }: { where: V72Row }) =>
+          evidence.find((r) => v72Matches(r, where)) ?? null,
+      ),
       create: jest.fn(async ({ data }: { data: V72Row }) => {
         unique(evidence, data);
         const row = { id: `ev-${evidence.length + 1}`, ...data };
@@ -1374,7 +1310,10 @@ function v72CallbackDb() {
       }),
     },
     lms_video_callback_holds: {
-      findFirst: jest.fn(async ({ where }: { where: V72Row }) => holds.find((r) => v72Matches(r, where)) ?? null),
+      findFirst: jest.fn(
+        async ({ where }: { where: V72Row }) =>
+          holds.find((r) => v72Matches(r, where)) ?? null,
+      ),
       create: jest.fn(async ({ data }: { data: V72Row }) => {
         unique(holds, data);
         const row = { id: `hold-${holds.length + 1}`, ...data };
@@ -1383,22 +1322,33 @@ function v72CallbackDb() {
       }),
     },
     lms_provider_sessions: {
-      findFirst: jest.fn(async ({ where }: { where: V72Row }) => sessions.find((r) => v72Matches(r, where)) ?? null),
+      findFirst: jest.fn(
+        async ({ where }: { where: V72Row }) =>
+          sessions.find((r) => v72Matches(r, where)) ?? null,
+      ),
     },
     lms_join_grants: {
-      findMany: jest.fn(async ({ where }: { where: V72Row }) => grants.filter((r) => v72Matches(r, where))),
+      findMany: jest.fn(async ({ where }: { where: V72Row }) =>
+        grants.filter((r) => v72Matches(r, where)),
+      ),
     },
     attendance_records: attendance,
     attendance,
   };
   const prisma = {
     ...client,
-    $transaction: jest.fn(async (fn: (tx: typeof client) => Promise<unknown>) => fn(client)),
+    $transaction: jest.fn(async (fn: (tx: typeof client) => Promise<unknown>) =>
+      fn(client),
+    ),
   };
   return { prisma, evidence, holds, attendance };
 }
 
-function v72Delivery(body: V72Row, secret = V72_SECRET, ts = Math.floor(Date.now() / 1000)) {
+function v72Delivery(
+  body: V72Row,
+  secret = V72_SECRET,
+  ts = Math.floor(Date.now() / 1000),
+) {
   const rawBody = Buffer.from(JSON.stringify(body));
   return {
     accountRef: V72_ACCOUNT,
@@ -1420,7 +1370,9 @@ function v72Event(over: V72Row = {}): V72Row {
   };
 }
 
-async function v72Rejected(run: () => Promise<unknown>): Promise<string | undefined> {
+async function v72Rejected(
+  run: () => Promise<unknown>,
+): Promise<string | undefined> {
   try {
     await run();
   } catch (error) {
@@ -1464,13 +1416,26 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
 
     // Given the provider created a room but the response was lost.
     adapter.scriptFault('create', 'timeout_after_create');
-    const first = await driveProviderEffect(prisma as never, adapter, { ...initial }, interval);
+    const first = await driveProviderEffect(
+      prisma as never,
+      adapter,
+      { ...initial },
+      interval,
+    );
     expect(first).toBe('indeterminate'); // a timeout is never success
-    expect(prisma.rows[0]).toMatchObject({ reconciliation_state: 'indeterminate', provider_session_ref: null });
+    expect(prisma.rows[0]).toMatchObject({
+      reconciliation_state: 'indeterminate',
+      provider_session_ref: null,
+    });
     expect(adapter.roomCount()).toBe(1);
 
     // A concurrent duplicate holding the stale 'pending' snapshot cannot create.
-    const duplicate = await driveProviderEffect(prisma as never, adapter, { ...initial }, interval);
+    const duplicate = await driveProviderEffect(
+      prisma as never,
+      adapter,
+      { ...initial },
+      interval,
+    );
     expect(duplicate).toBe('indeterminate');
     expect(createRoom).toHaveBeenCalledTimes(1);
 
@@ -1489,21 +1454,44 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
     expect(reconciled.provider_session_ref).toMatch(/^sbx_room_/);
     // Every session write is predicated by tenant and school.
     for (const call of prisma.lms_provider_sessions.updateMany.mock.calls) {
-      expect(call[0].where).toMatchObject({ tenant_id: V72_TENANT, organization_id: V72_ORG });
+      expect(call[0].where).toMatchObject({
+        tenant_id: V72_TENANT,
+        organization_id: V72_ORG,
+      });
     }
     // A reconciled session takes no further provider action.
-    await driveProviderEffect(prisma as never, adapter, { ...reconciled }, interval);
+    await driveProviderEffect(
+      prisma as never,
+      adapter,
+      { ...reconciled },
+      interval,
+    );
     expect(createRoom).toHaveBeenCalledTimes(1);
 
     // Each permitted participant receives a participant-specific short-lived
     // handoff, never a URL or password.
     const now = new Date('2026-11-20T06:01:00.000Z');
     const expiresAt = joinExpiry(now);
-    expect(expiresAt.getTime() - now.getTime()).toBeLessThanOrEqual(JOIN_GRANT_MAX_TTL_SECONDS * 1000);
+    expect(expiresAt.getTime() - now.getTime()).toBeLessThanOrEqual(
+      JOIN_GRANT_MAX_TTL_SECONDS * 1000,
+    );
     const handoff = jest.spyOn(adapter, 'issueParticipantHandoff');
-    const session = { ...reconciled, provider_session_ref: reconciled.provider_session_ref as string };
-    const tokenA = await requestHandoff(adapter, session, V72_LEARNER_A, expiresAt);
-    const tokenB = await requestHandoff(adapter, session, V72_LEARNER_B, expiresAt);
+    const session = {
+      ...reconciled,
+      provider_session_ref: reconciled.provider_session_ref as string,
+    };
+    const tokenA = await requestHandoff(
+      adapter,
+      session,
+      V72_LEARNER_A,
+      expiresAt,
+    );
+    const tokenB = await requestHandoff(
+      adapter,
+      session,
+      V72_LEARNER_B,
+      expiresAt,
+    );
     expect(tokenA).not.toBe(tokenB);
     for (const token of [tokenA, tokenB]) {
       expect(token).not.toMatch(/^https?:\/\//);
@@ -1512,13 +1500,17 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
     const keys = handoff.mock.calls.map((call) => call[0].participantKey);
     expect(keys[0]).not.toBe(keys[1]);
     expect(keys[0]).not.toContain(V72_LEARNER_A); // opaque, non-identifying
-    expect(handoff.mock.calls.every((call) => call[0].expiresAt === expiresAt)).toBe(true);
+    expect(
+      handoff.mock.calls.every((call) => call[0].expiresAt === expiresAt),
+    ).toBe(true);
 
     // A delivery failure to one recipient creates no room and claims nothing.
     adapter.scriptFault('handoff', 'error');
-    expect(await v72Rejected(() => requestHandoff(adapter, session, V72_LEARNER_A, expiresAt))).toBe(
-      ErrorCode.NOTIFICATION_DELIVERY_FAILED,
-    );
+    expect(
+      await v72Rejected(() =>
+        requestHandoff(adapter, session, V72_LEARNER_A, expiresAt),
+      ),
+    ).toBe(ErrorCode.NOTIFICATION_DELIVERY_FAILED);
     expect(adapter.createEffects).toBe(1);
     expect(prisma.rows[0].reconciliation_state).toBe('reconciled');
   });
@@ -1536,12 +1528,23 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
     const accounts = { resolve: jest.fn(async () => account) };
     // Given the participant was removed from the class roster during the lesson.
     const roster = { isCurrentParticipant: jest.fn(async () => false) };
-    const service = new LmsVideoWebhookService(db.prisma as never, audit as never, accounts, roster);
+    const service = new LmsVideoWebhookService(
+      db.prisma as never,
+      audit as never,
+      accounts,
+      roster,
+    );
 
     // When signed join and leave callbacks arrive ...
     const joined = await service.receive(v72Delivery(v72Event()));
     const left = await service.receive(
-      v72Delivery(v72Event({ event_id: 'evt-leave-1', event_type: 'participant.left', occurred_at: '2026-11-20T06:30:00.000Z' })),
+      v72Delivery(
+        v72Event({
+          event_id: 'evt-leave-1',
+          event_type: 'participant.left',
+          occurred_at: '2026-11-20T06:30:00.000Z',
+        }),
+      ),
     );
     // ... authentic evidence is reconciled and retained in minimized form ...
     expect(joined).toEqual({ outcome: 'accepted', attendance_effect: 'none' });
@@ -1556,29 +1559,70 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
         correlation_state: 'participant_not_in_roster',
       });
       expect(Object.keys(row).sort()).toEqual(
-        ['correlation_state', 'event_kind', 'id', 'occurred_at', 'operation_id', 'organization_id', 'participant_user_id', 'provider_event_id', 'session_id', 'tenant_id'].sort(),
+        [
+          'correlation_state',
+          'event_kind',
+          'id',
+          'occurred_at',
+          'operation_id',
+          'organization_id',
+          'participant_user_id',
+          'provider_event_id',
+          'session_id',
+          'tenant_id',
+        ].sort(),
       );
     }
     expect(db.evidence.map((r) => r.event_kind)).toEqual(['join', 'leave']);
-    expect(roster.isCurrentParticipant).toHaveBeenCalledWith(V72_TENANT, V72_ORG, V72_LESSON, V72_LEARNER_A);
+    expect(roster.isCurrentParticipant).toHaveBeenCalledWith(
+      V72_TENANT,
+      V72_ORG,
+      V72_LESSON,
+      V72_LEARNER_A,
+    );
 
     // ... and the forged, replayed and wrongly correlated callbacks are rejected.
-    expect(await v72Rejected(() => service.receive(v72Delivery(v72Event({ event_id: 'evt-forged' }), 'attacker-secret')))).toBe(
-      ErrorCode.LMS_VIDEO_CALLBACK_REJECTED,
-    );
-    const replay = await service.receive(v72Delivery(v72Event()));
-    expect(replay.outcome).toBe('replay');
-    expect(await v72Rejected(() => service.receive(v72Delivery(v72Event({ event_id: 'evt-wrong', lesson_ref: V72_OTHER_LESSON })))))
-      .toBe(ErrorCode.LMS_VIDEO_CALLBACK_REJECTED);
     expect(
       await v72Rejected(() =>
-        service.receive(v72Delivery(v72Event({ event_id: 'evt-wrong-2', participant_ref: participantKey(V72_SESSION, V72_LEARNER_B) }))),
+        service.receive(
+          v72Delivery(v72Event({ event_id: 'evt-forged' }), 'attacker-secret'),
+        ),
+      ),
+    ).toBe(ErrorCode.LMS_VIDEO_CALLBACK_REJECTED);
+    const replay = await service.receive(v72Delivery(v72Event()));
+    expect(replay.outcome).toBe('replay');
+    expect(
+      await v72Rejected(() =>
+        service.receive(
+          v72Delivery(
+            v72Event({ event_id: 'evt-wrong', lesson_ref: V72_OTHER_LESSON }),
+          ),
+        ),
+      ),
+    ).toBe(ErrorCode.LMS_VIDEO_CALLBACK_REJECTED);
+    expect(
+      await v72Rejected(() =>
+        service.receive(
+          v72Delivery(
+            v72Event({
+              event_id: 'evt-wrong-2',
+              participant_ref: participantKey(V72_SESSION, V72_LEARNER_B),
+            }),
+          ),
+        ),
       ),
     ).toBe(ErrorCode.LMS_VIDEO_CALLBACK_REJECTED);
     expect(db.evidence).toHaveLength(2);
 
     // An unknown provider session is held, never applied.
-    const held = await service.receive(v72Delivery(v72Event({ event_id: 'evt-held', provider_session_ref: 'room-unknown' })));
+    const held = await service.receive(
+      v72Delivery(
+        v72Event({
+          event_id: 'evt-held',
+          provider_session_ref: 'room-unknown',
+        }),
+      ),
+    );
     expect(held.outcome).toBe('held');
     expect(db.evidence).toHaveLength(2);
     expect(db.holds).toHaveLength(1);
@@ -1587,9 +1631,12 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
     for (const fn of Object.values(db.attendance)) {
       expect(fn).not.toHaveBeenCalled();
     }
-    for (const call of audit.logAwait.mock.calls as unknown as [{ changes?: V72Row }][]) {
+    for (const call of audit.logAwait.mock.calls as unknown as [
+      { changes?: V72Row },
+    ][]) {
       const changes = call[0].changes ?? {};
-      if (changes.outcome === 'accepted') expect(changes.attendance_effect).toBe('none');
+      if (changes.outcome === 'accepted')
+        expect(changes.attendance_effect).toBe('none');
     }
   });
 });
@@ -1773,9 +1820,10 @@ describe('IntegrationsService', () => {
       service.providerStatus('t1', 'mtn_momo', NOW),
     ).resolves.toEqual({ provider: 'mtn_momo', ...candidate });
     // Not named in any decision at all: still only a candidate.
-    await expect(
-      service.providerStatus('t1', 'stripe', NOW),
-    ).resolves.toEqual({ provider: 'stripe', ...candidate });
+    await expect(service.providerStatus('t1', 'stripe', NOW)).resolves.toEqual({
+      provider: 'stripe',
+      ...candidate,
+    });
 
     await expect(
       service.assertNewEffectAdmitted(
@@ -1804,20 +1852,42 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
       verified_at: new Date('2026-11-01T00:00:00Z'),
       valid_until: new Date('2026-12-01T00:00:00Z'),
     };
-    const request = { country_code: 'GB', currency: 'GBP', account_ref: 'ACC-1' };
+    const request = {
+      country_code: 'GB',
+      currency: 'GBP',
+      account_ref: 'ACC-1',
+    };
     expect(F49_WIRE_ENABLED).toBe(false);
     // Even complete inputs stay disabled (no environment switch).
-    expect(f49EvaluateWirePrerequisites(request, full, now)).toEqual(['WIRE_SETTLEMENT_DISABLED']);
+    expect(f49EvaluateWirePrerequisites(request, full, now)).toEqual([
+      'WIRE_SETTLEMENT_DISABLED',
+    ]);
     // No prerequisite row at all: country, account and every element unknown.
     expect(f49EvaluateWirePrerequisites(request, null, now)).toEqual(
-      expect.arrayContaining(['WIRE_SETTLEMENT_DISABLED', 'UNKNOWN_COUNTRY', 'UNKNOWN_ACCOUNT']),
+      expect.arrayContaining([
+        'WIRE_SETTLEMENT_DISABLED',
+        'UNKNOWN_COUNTRY',
+        'UNKNOWN_ACCOUNT',
+      ]),
     );
-    expect(f49EvaluateWirePrerequisites({ ...request, currency: 'XYZ' }, full, now)).toContain('UNKNOWN_CURRENCY');
+    expect(
+      f49EvaluateWirePrerequisites({ ...request, currency: 'XYZ' }, full, now),
+    ).toContain('UNKNOWN_CURRENCY');
     for (const element of F49_WIRE_ELEMENTS) {
-      expect(f49EvaluateWirePrerequisites(request, { ...full, [element]: null }, now)).toContain(
-        `MISSING_${element.toUpperCase()}`,
-      );
+      expect(
+        f49EvaluateWirePrerequisites(
+          request,
+          { ...full, [element]: null },
+          now,
+        ),
+      ).toContain(`MISSING_${element.toUpperCase()}`);
     }
-    expect(f49EvaluateWirePrerequisites(request, { ...full, verified_at: null }, now)).toContain('STALE_PREREQUISITE');
+    expect(
+      f49EvaluateWirePrerequisites(
+        request,
+        { ...full, verified_at: null },
+        now,
+      ),
+    ).toContain('STALE_PREREQUISITE');
   });
 });

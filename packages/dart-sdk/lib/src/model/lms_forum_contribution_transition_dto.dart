@@ -17,10 +17,8 @@ part 'lms_forum_contribution_transition_dto.g.dart';
 @BuiltValue()
 abstract class LmsForumContributionTransitionDto
     implements
-        Built<
-          LmsForumContributionTransitionDto,
-          LmsForumContributionTransitionDtoBuilder
-        > {
+        Built<LmsForumContributionTransitionDto,
+            LmsForumContributionTransitionDtoBuilder> {
   /// state_version the caller last read
   @BuiltValueField(wireName: r'base_version')
   num get baseVersion;
@@ -33,9 +31,9 @@ abstract class LmsForumContributionTransitionDto
 
   LmsForumContributionTransitionDto._();
 
-  factory LmsForumContributionTransitionDto([
-    void updates(LmsForumContributionTransitionDtoBuilder b),
-  ]) = _$LmsForumContributionTransitionDto;
+  factory LmsForumContributionTransitionDto(
+          [void updates(LmsForumContributionTransitionDtoBuilder b)]) =
+      _$LmsForumContributionTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsForumContributionTransitionDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$LmsForumContributionTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsForumContributionTransitionDto,
-    _$LmsForumContributionTransitionDto,
+    _$LmsForumContributionTransitionDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$LmsForumContributionTransitionDtoSerializer
     LmsForumContributionTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

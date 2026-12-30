@@ -20,10 +20,8 @@ part 'comm_emergency_controller_confirm200_response.g.dart';
 @BuiltValue()
 abstract class CommEmergencyControllerConfirm200Response
     implements
-        Built<
-          CommEmergencyControllerConfirm200Response,
-          CommEmergencyControllerConfirm200ResponseBuilder
-        > {
+        Built<CommEmergencyControllerConfirm200Response,
+            CommEmergencyControllerConfirm200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class CommEmergencyControllerConfirm200Response
 
   CommEmergencyControllerConfirm200Response._();
 
-  factory CommEmergencyControllerConfirm200Response([
-    void updates(CommEmergencyControllerConfirm200ResponseBuilder b),
-  ]) = _$CommEmergencyControllerConfirm200Response;
+  factory CommEmergencyControllerConfirm200Response(
+          [void updates(CommEmergencyControllerConfirm200ResponseBuilder b)]) =
+      _$CommEmergencyControllerConfirm200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommEmergencyControllerConfirm200ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$CommEmergencyControllerConfirm200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CommEmergencyControllerConfirm200Response,
-    _$CommEmergencyControllerConfirm200Response,
+    _$CommEmergencyControllerConfirm200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$CommEmergencyControllerConfirm200ResponseSerializer
     CommEmergencyControllerConfirm200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

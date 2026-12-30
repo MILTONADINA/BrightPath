@@ -44,9 +44,9 @@ abstract class TrackOnboardingEventDto
 
   TrackOnboardingEventDto._();
 
-  factory TrackOnboardingEventDto([
-    void updates(TrackOnboardingEventDtoBuilder b),
-  ]) = _$TrackOnboardingEventDto;
+  factory TrackOnboardingEventDto(
+          [void updates(TrackOnboardingEventDtoBuilder b)]) =
+      _$TrackOnboardingEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TrackOnboardingEventDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$TrackOnboardingEventDtoSerializer
   @override
   final Iterable<Type> types = const [
     TrackOnboardingEventDto,
-    _$TrackOnboardingEventDto,
+    _$TrackOnboardingEventDto
   ];
 
   @override
@@ -113,11 +113,9 @@ class _$TrackOnboardingEventDtoSerializer
     TrackOnboardingEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

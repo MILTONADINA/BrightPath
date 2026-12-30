@@ -36,7 +36,10 @@ export class LmsVideoParticipationService {
     lessonId: string,
     query: LmsVideoParticipationQueryDto,
   ): Promise<LmsVideoParticipationPageDto> {
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+    };
     const lesson = await this.prisma.lms_lessons.findFirst({
       where: { id: lessonId, ...scope },
       select: { id: true },
@@ -75,6 +78,8 @@ export class LmsVideoParticipationService {
           });
     const page = rows.slice(0, limit);
     const last = page[page.length - 1];
+    // The audit counts the rows this page releases, not the lesson's total.
+    const releasedOnPage = page.length;
 
     // Presence times are PII: the access row must persist before release.
     await this.audit.logAwait({
@@ -84,7 +89,7 @@ export class LmsVideoParticipationService {
       resourceType: 'LmsParticipationEvidence',
       resourceId: lesson.id,
       schoolId: actor.organizationId,
-      changes: { count: page.length },
+      changes: { count: releasedOnPage },
     });
 
     return {
@@ -94,9 +99,12 @@ export class LmsVideoParticipationService {
         event_kind: row.event_kind === 'join' ? 'join' : 'leave',
         occurred_at: row.occurred_at.toISOString(),
         correlation_state:
-          row.correlation_state === 'accepted' ? 'accepted' : 'participant_not_in_roster',
+          row.correlation_state === 'accepted'
+            ? 'accepted'
+            : 'participant_not_in_roster',
       })),
-      next_cursor: rows.length > limit && last ? encodeParticipationCursor(last) : null,
+      next_cursor:
+        rows.length > limit && last ? encodeParticipationCursor(last) : null,
       attendance_effect: attendanceEffectOfParticipation(),
     };
   }

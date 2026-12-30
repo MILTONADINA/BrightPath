@@ -20,10 +20,8 @@ part 'recruitment_policies_controller_create_draft201_response.g.dart';
 @BuiltValue()
 abstract class RecruitmentPoliciesControllerCreateDraft201Response
     implements
-        Built<
-          RecruitmentPoliciesControllerCreateDraft201Response,
-          RecruitmentPoliciesControllerCreateDraft201ResponseBuilder
-        > {
+        Built<RecruitmentPoliciesControllerCreateDraft201Response,
+            RecruitmentPoliciesControllerCreateDraft201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class RecruitmentPoliciesControllerCreateDraft201Response
 
   RecruitmentPoliciesControllerCreateDraft201Response._();
 
-  factory RecruitmentPoliciesControllerCreateDraft201Response([
-    void updates(RecruitmentPoliciesControllerCreateDraft201ResponseBuilder b),
-  ]) = _$RecruitmentPoliciesControllerCreateDraft201Response;
+  factory RecruitmentPoliciesControllerCreateDraft201Response(
+          [void updates(
+              RecruitmentPoliciesControllerCreateDraft201ResponseBuilder b)]) =
+      _$RecruitmentPoliciesControllerCreateDraft201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecruitmentPoliciesControllerCreateDraft201ResponseBuilder b,
-  ) => b;
+          RecruitmentPoliciesControllerCreateDraft201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecruitmentPoliciesControllerCreateDraft201Response>
-  get serializer =>
-      _$RecruitmentPoliciesControllerCreateDraft201ResponseSerializer();
+      get serializer =>
+          _$RecruitmentPoliciesControllerCreateDraft201ResponseSerializer();
 }
 
 class _$RecruitmentPoliciesControllerCreateDraft201ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecruitmentPoliciesControllerCreateDraft201Response
-        > {
+            RecruitmentPoliciesControllerCreateDraft201Response> {
   @override
   final Iterable<Type> types = const [
     RecruitmentPoliciesControllerCreateDraft201Response,
-    _$RecruitmentPoliciesControllerCreateDraft201Response,
+    _$RecruitmentPoliciesControllerCreateDraft201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$RecruitmentPoliciesControllerCreateDraft201ResponseSerializer
     RecruitmentPoliciesControllerCreateDraft201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

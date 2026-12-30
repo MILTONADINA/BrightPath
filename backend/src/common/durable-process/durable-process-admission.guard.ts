@@ -21,11 +21,14 @@ import {
 export const DURABLE_PROCESS_OPERATION_KEY = 'durableProcessOperation';
 
 /** Marks a handler as one profile-gated feature 15 operation (FR-018). */
-export const DurableProcessOperation = (operation: DurableProcessGatedOperation) =>
-  SetMetadata(DURABLE_PROCESS_OPERATION_KEY, operation);
+export const DurableProcessOperation = (
+  operation: DurableProcessGatedOperation,
+) => SetMetadata(DURABLE_PROCESS_OPERATION_KEY, operation);
 
 /** The single registered disabled-operation response; carries the id only. */
-export function durableProcessOperationDisabled(operation: string | null): DomainException {
+export function durableProcessOperationDisabled(
+  operation: string | null,
+): DomainException {
   return new DomainException(
     ErrorCode.RELEASE_OPERATION_DISABLED,
     'This operation is not enabled in the active release profile.',
@@ -58,10 +61,17 @@ export class DurableProcessAdmissionGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
     if (!operation) {
-      this.logger.warn('Durable-process route without an operation gate refused');
+      this.logger.warn(
+        'Durable-process route without an operation gate refused',
+      );
       throw durableProcessOperationDisabled(null);
     }
-    if (!isDurableProcessOperationAdmitted(operation, this.profile ?? DURABLE_PROCESS_COMPILED_PROFILE)) {
+    if (
+      !isDurableProcessOperationAdmitted(
+        operation,
+        this.profile ?? DURABLE_PROCESS_COMPILED_PROFILE,
+      )
+    ) {
       throw durableProcessOperationDisabled(operation);
     }
     return true;

@@ -119,6 +119,7 @@ export class MessagesConversationsService {
             this.storage,
             attachments,
             tenantId,
+            message['id'] as string,
           ),
       clientMessageId: attachments?.['clientMessageId'] as string | null,
       replyToId: (message['reply_to_id'] as string) || null,

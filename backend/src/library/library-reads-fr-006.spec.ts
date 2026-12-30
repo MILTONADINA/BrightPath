@@ -36,16 +36,47 @@ interface ReadRoute {
 }
 
 const READS: ReadRoute[] = [
-  { path: `/library/copies/${ID}/custody`, handler: 'copyCustody', anyOf: ['library.copy.write'] },
-  { path: '/library/losses', handler: 'losses', anyOf: ['library.loss.record', 'library.loss.review'] },
-  { path: `/library/losses/${ID}`, handler: 'loss', anyOf: ['library.loss.record', 'library.loss.review'] },
-  { path: '/library/reservations/allocations', handler: 'allocations', anyOf: ['library.reserve'] },
-  { path: `/library/loans?copy_id=${ID}&open=true`, handler: 'deskLoans', anyOf: ['library.loan.commit', 'library.return.record'] },
-  { path: '/library/fines/obligations', handler: 'fineObligations', anyOf: ['library.fine.assess', 'library.fine.decide-appeal'] },
-  { path: '/library/fine-appeals', handler: 'fineAppeals', anyOf: ['library.fine.assess', 'library.fine.decide-appeal'] },
+  {
+    path: `/library/copies/${ID}/custody`,
+    handler: 'copyCustody',
+    anyOf: ['library.copy.write'],
+  },
+  {
+    path: '/library/losses',
+    handler: 'losses',
+    anyOf: ['library.loss.record', 'library.loss.review'],
+  },
+  {
+    path: `/library/losses/${ID}`,
+    handler: 'loss',
+    anyOf: ['library.loss.record', 'library.loss.review'],
+  },
+  {
+    path: '/library/reservations/allocations',
+    handler: 'allocations',
+    anyOf: ['library.reserve'],
+  },
+  {
+    path: `/library/loans?copy_id=${ID}&open=true`,
+    handler: 'deskLoans',
+    anyOf: ['library.loan.commit', 'library.return.record'],
+  },
+  {
+    path: '/library/fines/obligations',
+    handler: 'fineObligations',
+    anyOf: ['library.fine.assess', 'library.fine.decide-appeal'],
+  },
+  {
+    path: '/library/fine-appeals',
+    handler: 'fineAppeals',
+    anyOf: ['library.fine.assess', 'library.fine.decide-appeal'],
+  },
 ];
 
-const PAGE = { data: [], meta: { total: 0, limit: 25, hasMore: false, nextCursor: null } };
+const PAGE = {
+  data: [],
+  meta: { total: 0, limit: 25, hasMore: false, nextCursor: null },
+};
 
 async function buildApp(released: boolean, granted: () => LibraryCapability[]) {
   const service: Record<string, jest.Mock> = {};
@@ -63,41 +94,60 @@ async function buildApp(released: boolean, granted: () => LibraryCapability[]) {
     .overrideGuard(SupabaseGuard)
     .useValue({
       canActivate(context: ExecutionContext) {
-        context.switchToHttp().getRequest().user = { sub: ACTOR, tenant_id: TENANT };
+        context.switchToHttp().getRequest().user = {
+          sub: ACTOR,
+          tenant_id: TENANT,
+        };
         return true;
       },
     })
     .overrideGuard(RolesGuard)
     .useValue({ canActivate: () => true });
   if (released) {
-    builder = builder.overrideGuard(LibraryReleaseGuard).useValue({ canActivate: () => true });
+    builder = builder
+      .overrideGuard(LibraryReleaseGuard)
+      .useValue({ canActivate: () => true });
   }
-  const app: INestApplication = (await builder.compile()).createNestApplication();
+  const app: INestApplication = (
+    await builder.compile()
+  ).createNestApplication();
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
   );
   await app.init();
   return { app, service };
 }
 
 describe('FR-006 library read routes: release gate and capability', () => {
-  it.each(READS)('FR-006 $path is 404 LIBRARY_NOT_RELEASED while no row is released', async (route) => {
-    const { app, service } = await buildApp(false, () => [...route.anyOf]);
-    const res = await request(app.getHttpServer()).get(route.path);
-    expect(res.status).toBe(404);
-    expect(res.body.code).toBe('LIBRARY_NOT_RELEASED');
-    expect(service[route.handler]).not.toHaveBeenCalled();
-    await app.close();
-  });
+  it.each(READS)(
+    'FR-006 $path is 404 LIBRARY_NOT_RELEASED while no row is released',
+    async (route) => {
+      const { app, service } = await buildApp(false, () => [...route.anyOf]);
+      const res = await request(app.getHttpServer()).get(route.path);
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe('LIBRARY_NOT_RELEASED');
+      expect(service[route.handler]).not.toHaveBeenCalled();
+      await app.close();
+    },
+  );
 
-  it.each(READS)('FR-006 $path is 403 LIBRARY_CAPABILITY_REQUIRED with no grant, whatever the role', async (route) => {
-    const { app, service } = await buildApp(true, () => ['library.catalogue.write']);
-    const res = await request(app.getHttpServer()).get(route.path);
-    expect(res.status).toBe(403);
-    expect(res.body.code).toBe('LIBRARY_CAPABILITY_REQUIRED');
-    expect(service[route.handler]).not.toHaveBeenCalled();
-    await app.close();
-  });
+  it.each(READS)(
+    'FR-006 $path is 403 LIBRARY_CAPABILITY_REQUIRED with no grant, whatever the role',
+    async (route) => {
+      const { app, service } = await buildApp(true, () => [
+        'library.catalogue.write',
+      ]);
+      const res = await request(app.getHttpServer()).get(route.path);
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe('LIBRARY_CAPABILITY_REQUIRED');
+      expect(service[route.handler]).not.toHaveBeenCalled();
+      await app.close();
+    },
+  );
 
   it.each(READS.flatMap((r) => r.anyOf.map((cap) => ({ ...r, cap }))))(
     'FR-006 $path is admitted by $cap and takes tenant and actor from the session',
@@ -112,7 +162,10 @@ describe('FR-006 library read routes: release gate and capability', () => {
   );
 
   it('FR-006 a page limit outside 1..100 or an unknown filter is 400 before the service', async () => {
-    const { app, service } = await buildApp(true, () => ['library.loss.record', 'library.fine.assess']);
+    const { app, service } = await buildApp(true, () => [
+      'library.loss.record',
+      'library.fine.assess',
+    ]);
     for (const path of [
       '/library/losses?limit=101',
       '/library/losses?limit=0',
@@ -130,9 +183,16 @@ describe('FR-006 library read routes: release gate and capability', () => {
   });
 
   it('FR-006 the desk loan filter parses open=true into a boolean', async () => {
-    const { app, service } = await buildApp(true, () => ['library.return.record']);
-    await request(app.getHttpServer()).get(`/library/loans?copy_id=${ID}&open=true`);
-    expect(service.deskLoans.mock.calls[0][0]).toMatchObject({ copy_id: ID, open: true });
+    const { app, service } = await buildApp(true, () => [
+      'library.return.record',
+    ]);
+    await request(app.getHttpServer()).get(
+      `/library/loans?copy_id=${ID}&open=true`,
+    );
+    expect(service.deskLoans.mock.calls[0][0]).toMatchObject({
+      copy_id: ID,
+      open: true,
+    });
     await app.close();
   });
 });
@@ -141,7 +201,9 @@ describe('FR-006 library read routes: release gate and capability', () => {
 function prismaFor(extra: Record<string, unknown>) {
   return {
     user_roles: {
-      findMany: jest.fn().mockResolvedValue([{ role: 'librarian', organization_id: SCHOOL }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'librarian', organization_id: SCHOOL }]),
     },
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: SCHOOL }) },
     ...extra,
@@ -218,9 +280,13 @@ describe('FR-006 library read routes: tenant and school predicates, 404 and page
       library_loss_facts: losses,
     });
     const svc = new LibraryReadsService(prisma);
-    await expect(svc.copyCustody(ID, {}, TENANT, ACTOR)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(svc.copyCustody(ID, {}, TENANT, ACTOR)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
     expect(custody.findMany).not.toHaveBeenCalled();
-    await expect(svc.loss(ID, TENANT, ACTOR)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(svc.loss(ID, TENANT, ACTOR)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
     expect(losses.findMany.mock.calls[0][0].where).toMatchObject({
       tenant_id: TENANT,
       organization_id: SCHOOL,
@@ -230,11 +296,15 @@ describe('FR-006 library read routes: tenant and school predicates, 404 and page
 
   it('FR-006 pages default to 25 and never read more than 100 (+1 look-ahead)', async () => {
     const reservations = page();
-    const svc = new LibraryReadsService(prismaFor({ library_reservations: reservations }));
+    const svc = new LibraryReadsService(
+      prismaFor({ library_reservations: reservations }),
+    );
     await svc.allocations({}, TENANT, ACTOR);
     await svc.allocations({ limit: 100 }, TENANT, ACTOR);
     await svc.allocations({ limit: 100000 }, TENANT, ACTOR);
-    expect(reservations.findMany.mock.calls.map(([a]) => a.take)).toEqual([26, 101, 101]);
+    expect(reservations.findMany.mock.calls.map(([a]) => a.take)).toEqual([
+      26, 101, 101,
+    ]);
   });
 
   it('FR-006 an obligation shows its exact amount, currency, policy version and remaining headroom, never a sum', async () => {
@@ -249,16 +319,26 @@ describe('FR-006 library read routes: tenant and school predicates, 404 and page
         currency: 'KES',
         policy_version_id: 'pv-1',
         created_at: new Date('2026-11-01T00:00:00Z'),
-        library_fine_policy_versions: { version: 3, max_amount_per_source: new Prisma.Decimal('50.00') },
+        library_fine_policy_versions: {
+          version: 3,
+          max_amount_per_source: new Prisma.Decimal('50.00'),
+        },
         library_fines: { status: 'pending' },
       },
     ]);
     obligations.count.mockResolvedValue(1);
     const groupBy = jest.fn().mockResolvedValue([
-      { source_kind: 'loan', source_id: 'loan-1', _sum: { amount: new Prisma.Decimal('12.50') } },
+      {
+        source_kind: 'loan',
+        source_id: 'loan-1',
+        _sum: { amount: new Prisma.Decimal('12.50') },
+      },
     ]);
     const svc = new LibraryReadsService(
-      prismaFor({ library_fine_obligations: obligations, library_fines: { groupBy } }),
+      prismaFor({
+        library_fine_obligations: obligations,
+        library_fines: { groupBy },
+      }),
     );
     const out = await svc.fineObligations({}, TENANT, ACTOR);
     expect(out.data).toEqual([
@@ -300,7 +380,9 @@ describe('FR-006 library read routes: tenant and school predicates, 404 and page
         },
       },
     ]);
-    const svc = new LibraryReadsService(prismaFor({ library_fine_appeals: appeals }));
+    const svc = new LibraryReadsService(
+      prismaFor({ library_fine_appeals: appeals }),
+    );
     const out = await svc.fineAppeals({}, TENANT, ACTOR);
     expect(out.data[0]).toMatchObject({
       disputed_amount: '12.50',

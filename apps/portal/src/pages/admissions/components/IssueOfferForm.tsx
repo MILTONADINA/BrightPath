@@ -16,7 +16,8 @@ import {
   type AdmissionsApplicationReadModel,
   type IssueOfferBody,
 } from '@/lib/api/admissions-api';
-import { MutationOutcome, admissionsTargetSx } from './AdmissionsStatus';
+import { MutationOutcome } from './AdmissionsStatus';
+import { admissionsTargetSx } from './AdmissionsStatus.helpers';
 import { useAdmissionsIntent } from './useAdmissionsIntent';
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'device timezone';
@@ -100,7 +101,7 @@ export function IssueOfferForm({
           onChange={(e) => setExpiresLocal(e.target.value)}
         />
         <Box>
-          <Button variant="contained" onClick={submit} disabled={intent.busy} sx={admissionsTargetSx}>
+          <Button variant="contained" onClick={() => { void submit(); }} disabled={intent.busy} sx={admissionsTargetSx}>
             {intent.busy ? 'Saving…' : app.current_offer ? 'Supersede offer' : 'Issue offer'}
           </Button>
         </Box>

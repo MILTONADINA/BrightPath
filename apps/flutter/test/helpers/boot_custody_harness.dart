@@ -10,7 +10,10 @@ import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/api/native_session_refresh.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/auth/native_custody_activation.dart';
+import 'package:brightpath/core/auth/native_logout_port.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
+import 'package:brightpath/core/auth/native_session_generation.dart';
+import 'package:brightpath/core/auth/native_unbound_session.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -124,9 +127,28 @@ NativeSessionAuthority t2Authority(
   return authority;
 }
 
+/// The generation [refreshOnlyEntry] carries, as a real ceremony stamps one.
+const t2Generation = 'gen-t2';
+
+/// The bind record a successful bind leaves beside the entry (draft A2): a
+/// cold start keeps only a credential whose generation has one.
+void seedBindRecord(FakeSecureStorage storage) => storage.seed(
+      revocationCapabilityKey('t2-provider-session'),
+      bindRecordValue(
+        sessionId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        capability: 't2-capability',
+        generation: t2Generation,
+      ),
+    );
+
 /// The at-rest representation a real sign-in leaves: refresh-only, no reusable
-/// access token (ADR-012 3).
-String refreshOnlyEntry(String refreshToken) => toRefreshOnlyRepresentation(
+/// access token (ADR-012 3), stamped with [t2Generation].
+String refreshOnlyEntry(String refreshToken) => withSessionGeneration(
+      _refreshOnly(refreshToken),
+      t2Generation,
+    );
+
+String _refreshOnly(String refreshToken) => toRefreshOnlyRepresentation(
       jsonEncode(
         Session(
           accessToken: 'at-spent-REUSABLE',

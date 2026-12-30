@@ -21,12 +21,9 @@ import ReplayIcon from '@mui/icons-material/Replay';
 import SyncProblemIcon from '@mui/icons-material/SyncProblem';
 import WifiOffIcon from '@mui/icons-material/WifiOff';
 import type { LibraryFailure } from '@/lib/api/library/library-request';
+import { LIBRARY_TARGET_SX } from './LibraryViewStates.helpers';
 
 /** UX_SPEC section 7: every action target is at least 48 x 48 CSS px. */
-export const LIBRARY_TARGET_SX = { minHeight: 48, minWidth: 48 } as const;
-
-/** Long and non-Latin names wrap instead of being cut off (BP-GLOBAL-AC-009). */
-export const LIBRARY_WRAP_SX = { overflowWrap: 'anywhere', wordBreak: 'normal' } as const;
 
 export function LibraryOfflineBanner() {
   return (
@@ -219,3 +216,7 @@ export function LibraryFailureMessage(props: {
       );
   }
 }
+
+// The library pages (outside this change's lane) still import the target style from
+// here; new code imports it from ./LibraryViewStates.helpers.
+export { LIBRARY_TARGET_SX } from "./LibraryViewStates.helpers";

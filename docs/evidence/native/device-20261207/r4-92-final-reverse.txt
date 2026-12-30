@@ -1,0 +1,5 @@
+COMMAND: adb -s DRGGAM2872506159 reverse --list
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+
+RESULT: r4-92-final-reverse exit_code=0
+CLEANUP: adb reverse mappings absent.

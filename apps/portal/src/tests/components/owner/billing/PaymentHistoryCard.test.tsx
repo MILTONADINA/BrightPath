@@ -80,11 +80,6 @@ const mockPayments: Array<Payment & { currency: string }> = [
 ];
 
 describe('PaymentHistoryCard', () => {
-  it('renders without crashing with empty payments', () => {
-    const { container } = wrap(<PaymentHistoryCard payments={[]} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows empty state when no payments', () => {
     const { getByText } = wrap(<PaymentHistoryCard payments={[]} />);
     expect(getByText('No payments found')).toBeTruthy();

@@ -72,7 +72,8 @@ export function attendanceUnit(
   registration: LearnerRegistration,
   scheduled: readonly ScheduledItem[],
 ): UnitResolution {
-  if (!policy || !policy.approved) return pending('policy_missing_or_unapproved');
+  if (!policy || !policy.approved)
+    return pending('policy_missing_or_unapproved');
   const rule = policy.rules[registration.unitKey];
   if (!rule) return pending('rule_missing');
   if (!(ATTENDANCE_UNITS as readonly string[]).includes(rule.unit)) {

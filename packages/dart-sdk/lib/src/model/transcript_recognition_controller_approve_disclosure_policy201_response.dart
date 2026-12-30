@@ -20,10 +20,8 @@ part 'transcript_recognition_controller_approve_disclosure_policy201_response.g.
 @BuiltValue()
 abstract class TranscriptRecognitionControllerApproveDisclosurePolicy201Response
     implements
-        Built<
-          TranscriptRecognitionControllerApproveDisclosurePolicy201Response,
-          TranscriptRecognitionControllerApproveDisclosurePolicy201ResponseBuilder
-        > {
+        Built<TranscriptRecognitionControllerApproveDisclosurePolicy201Response,
+            TranscriptRecognitionControllerApproveDisclosurePolicy201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,35 +36,33 @@ abstract class TranscriptRecognitionControllerApproveDisclosurePolicy201Response
 
   TranscriptRecognitionControllerApproveDisclosurePolicy201Response._();
 
-  factory TranscriptRecognitionControllerApproveDisclosurePolicy201Response([
-    void updates(
-      TranscriptRecognitionControllerApproveDisclosurePolicy201ResponseBuilder
-      b,
-    ),
-  ]) = _$TranscriptRecognitionControllerApproveDisclosurePolicy201Response;
+  factory TranscriptRecognitionControllerApproveDisclosurePolicy201Response(
+          [void updates(
+              TranscriptRecognitionControllerApproveDisclosurePolicy201ResponseBuilder
+                  b)]) =
+      _$TranscriptRecognitionControllerApproveDisclosurePolicy201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptRecognitionControllerApproveDisclosurePolicy201ResponseBuilder b,
-  ) => b;
+          TranscriptRecognitionControllerApproveDisclosurePolicy201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TranscriptRecognitionControllerApproveDisclosurePolicy201Response
-  >
-  get serializer =>
-      _$TranscriptRecognitionControllerApproveDisclosurePolicy201ResponseSerializer();
+          TranscriptRecognitionControllerApproveDisclosurePolicy201Response>
+      get serializer =>
+          _$TranscriptRecognitionControllerApproveDisclosurePolicy201ResponseSerializer();
 }
 
 class _$TranscriptRecognitionControllerApproveDisclosurePolicy201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TranscriptRecognitionControllerApproveDisclosurePolicy201Response
-        > {
+            TranscriptRecognitionControllerApproveDisclosurePolicy201Response> {
   @override
   final Iterable<Type> types = const [
     TranscriptRecognitionControllerApproveDisclosurePolicy201Response,
-    _$TranscriptRecognitionControllerApproveDisclosurePolicy201Response,
+    _$TranscriptRecognitionControllerApproveDisclosurePolicy201Response
   ];
 
   @override
@@ -110,11 +106,9 @@ class _$TranscriptRecognitionControllerApproveDisclosurePolicy201ResponseSeriali
     TranscriptRecognitionControllerApproveDisclosurePolicy201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +117,7 @@ class _$TranscriptRecognitionControllerApproveDisclosurePolicy201ResponseSeriali
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TranscriptRecognitionControllerApproveDisclosurePolicy201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -140,9 +134,8 @@ class _$TranscriptRecognitionControllerApproveDisclosurePolicy201ResponseSeriali
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptDisclosurePolicyResponseDto,
-            ),
+            specifiedType:
+                const FullType(TranscriptDisclosurePolicyResponseDto),
           ) as TranscriptDisclosurePolicyResponseDto;
           result.data.replace(valueDes);
           break;

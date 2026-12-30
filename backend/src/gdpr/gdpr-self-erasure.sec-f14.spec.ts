@@ -38,6 +38,8 @@ function recordingPrisma(studentRows: Array<{ organization_id: string }>) {
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     user_roles: { findFirst: jest.fn().mockResolvedValue({ id: 'r1' }) },
     profiles: { findFirst: jest.fn().mockResolvedValue({ id: 'u1' }) },
+    // C1: the erasure locks the named case row before it checks the case.
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
   const prisma: any = new Proxy(models, {
     get(target, model: string) {

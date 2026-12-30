@@ -1,5 +1,8 @@
 import 'reflect-metadata';
-import { THROTTLER_LIMIT, THROTTLER_TTL } from '@nestjs/throttler/dist/throttler.constants';
+import {
+  THROTTLER_LIMIT,
+  THROTTLER_TTL,
+} from '@nestjs/throttler/dist/throttler.constants';
 import { AuditSearchSnapshotController } from '../audit/audit-search-snapshot.controller';
 import { ReportProjectionController } from '../reports/report-projection.controller';
 import {
@@ -54,7 +57,9 @@ describe('FR-001 FR-011 dedicated read throttle', () => {
     expect(Object.values(HANDLERS).length).toBeGreaterThan(0);
     for (const handler of Object.values(HANDLERS)) {
       for (const tier of TIERS) {
-        expect(Reflect.getMetadata(`THROTTLER:SKIP${tier}`, handler)).not.toBe(true);
+        expect(Reflect.getMetadata(`THROTTLER:SKIP${tier}`, handler)).not.toBe(
+          true,
+        );
       }
     }
   });

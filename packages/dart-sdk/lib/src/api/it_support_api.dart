@@ -54,15 +54,9 @@ class ITSupportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/it-support/devices/{deviceId}'.replaceAll(
-      '{'
-      r'deviceId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        deviceId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'deviceId' '}',
+        encodeQueryParameter(_serializers, deviceId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
       headers: <String, dynamic>{
@@ -73,7 +67,11 @@ class ITSupportApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -85,13 +83,14 @@ class ITSupportApi {
 
     try {
       const _type = FullType(IctDeviceCustodyCorrectionDto);
-      _bodyData = _serializers.serialize(
-        ictDeviceCustodyCorrectionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(ictDeviceCustodyCorrectionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -168,21 +167,21 @@ class ITSupportApi {
   }) async {
     final _path = r'/api/v1/it-support/devices/{deviceId}/custody-events'
         .replaceAll(
-          '{'
-          r'deviceId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            deviceId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'deviceId' '}',
+            encodeQueryParameter(_serializers, deviceId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -191,17 +190,11 @@ class ITSupportApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -273,10 +266,16 @@ class ITSupportApi {
     final _path = r'/api/v1/it-support/devices';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -285,17 +284,11 @@ class ITSupportApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -379,7 +372,11 @@ class ITSupportApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -391,13 +388,14 @@ class ITSupportApi {
 
     try {
       const _type = FullType(IctDeviceRegisterDto);
-      _bodyData = _serializers.serialize(
-        ictDeviceRegisterDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(ictDeviceRegisterDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

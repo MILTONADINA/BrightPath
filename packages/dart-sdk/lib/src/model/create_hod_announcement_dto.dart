@@ -34,9 +34,9 @@ abstract class CreateHodAnnouncementDto
 
   CreateHodAnnouncementDto._();
 
-  factory CreateHodAnnouncementDto([
-    void updates(CreateHodAnnouncementDtoBuilder b),
-  ]) = _$CreateHodAnnouncementDto;
+  factory CreateHodAnnouncementDto(
+          [void updates(CreateHodAnnouncementDtoBuilder b)]) =
+      _$CreateHodAnnouncementDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateHodAnnouncementDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$CreateHodAnnouncementDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateHodAnnouncementDto,
-    _$CreateHodAnnouncementDto,
+    _$CreateHodAnnouncementDto
   ];
 
   @override
@@ -85,11 +85,9 @@ class _$CreateHodAnnouncementDtoSerializer
     CreateHodAnnouncementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -121,9 +119,8 @@ class _$CreateHodAnnouncementDtoSerializer
         case r'target_audience':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateHodAnnouncementDtoTargetAudienceEnum,
-            ),
+            specifiedType:
+                const FullType(CreateHodAnnouncementDtoTargetAudienceEnum),
           ) as CreateHodAnnouncementDtoTargetAudienceEnum;
           result.targetAudience = valueDes;
           break;
@@ -173,7 +170,7 @@ class CreateHodAnnouncementDtoTargetAudienceEnum extends EnumClass {
       _$createHodAnnouncementDtoTargetAudienceEnum_students;
 
   static Serializer<CreateHodAnnouncementDtoTargetAudienceEnum>
-  get serializer => _$createHodAnnouncementDtoTargetAudienceEnumSerializer;
+      get serializer => _$createHodAnnouncementDtoTargetAudienceEnumSerializer;
 
   const CreateHodAnnouncementDtoTargetAudienceEnum._(String name) : super(name);
 

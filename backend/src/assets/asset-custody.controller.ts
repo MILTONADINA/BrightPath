@@ -11,6 +11,7 @@ import { Roles } from '../auth/roles.decorator';
 import { AssetCustodyService } from './asset-custody.service';
 import { CustodyHandoverDto } from './dto/asset-custody.dto';
 import { ASSET_ADMIN_ROLES } from './assets-policy.roles';
+import { AssetCustodyHandoverResultDto } from './dto/asset-custody-ownership-response.dto';
 
 /** FR-007: custody handover (distinct from ownership transfer, FR-008). */
 @ApiTags('Assets')
@@ -26,7 +27,11 @@ export class AssetCustodyController {
     summary:
       'Hand asset custody from a source school leaf to a destination leaf (release and receipt legs); legal ownership unchanged',
   })
-  @ApiResponse({ status: 201, description: 'Handover recorded' })
+  @ApiResponse({
+    status: 201,
+    type: AssetCustodyHandoverResultDto,
+    description: 'Handover recorded',
+  })
   @ApiResponse({
     status: 409,
     description: 'ASSET.CUSTODY.STALE or intent conflict',

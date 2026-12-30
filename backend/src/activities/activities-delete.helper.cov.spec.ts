@@ -8,8 +8,8 @@ describe('deleteActivityLocked', () => {
         fn({ $queryRaw: jest.fn().mockResolvedValue([]) }),
       ),
     };
-    await expect(deleteActivityLocked(prisma as never, 'activity-1', 'tenant-1')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      deleteActivityLocked(prisma as never, 'activity-1', 'tenant-1'),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

@@ -49,9 +49,18 @@ export async function createForumTopic(
   forumId: string,
   dto: LmsForumTopicCreateDto,
 ) {
-  const { forum, organizationId, roles } = await loadActiveForum(prisma, actor, forumId);
+  const { forum, organizationId, roles } = await loadActiveForum(
+    prisma,
+    actor,
+    forumId,
+  );
   const body = parseRichText(dto.body);
-  const digest = forumEffectDigest({ op: 'topic.create', forum_id: forumId, title: dto.title, body });
+  const digest = forumEffectDigest({
+    op: 'topic.create',
+    forum_id: forumId,
+    title: dto.title,
+    body,
+  });
   const where = {
     tenant_id: actor.tenantId,
     organization_id: organizationId,
@@ -88,7 +97,10 @@ export async function createForumTopic(
           title: dto.title,
           body: body as unknown as Prisma.InputJsonValue,
           author_id: actor.actorId,
-          audience_relationship_version: audienceRelationshipVersion(roles, forum),
+          audience_relationship_version: audienceRelationshipVersion(
+            roles,
+            forum,
+          ),
         },
       });
       await tx.lms_topic_counters.create({

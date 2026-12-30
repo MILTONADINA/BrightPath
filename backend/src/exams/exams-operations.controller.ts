@@ -21,9 +21,8 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ExamsService } from './exams.service';
-import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   AssignInvigilatorDto,
@@ -31,6 +30,7 @@ import {
   ExamReportStatsQueryDto,
 } from './dto/exams.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { requestRoleScope } from '../common/request-identity';
 import { ApiAssessmentReadUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('Exams')
@@ -48,9 +48,15 @@ export class ExamsOperationsController {
   @Roles(UserRole.ADMIN, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Assign an invigilator to an exam' })
   @ApiResponse({ status: 201, description: 'Invigilator assigned' })
-  assignInvigilator(@Body() dto: AssignInvigilatorDto, @Req() req: Request) {
+  assignInvigilator(
+    @Body() dto: AssignInvigilatorDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.examsService.assignInvigilator({ ...dto, tenant_id: tenantId });
+    return this.examsService.assignInvigilator(
+      { ...dto, tenant_id: tenantId },
+      requestRoleScope(req),
+    );
   }
 
   @Get('timetable/:id/invigilators')
@@ -66,11 +72,12 @@ export class ExamsOperationsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   getInvigilatorAssignments(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     return this.examsService.getInvigilatorAssignments(
       id,
       requireTenantId(req.user?.tenant_id),
+      requestRoleScope(req),
     );
   }
 
@@ -82,12 +89,13 @@ export class ExamsOperationsController {
     @Param('staffId', ParseUUIDPipe) staffId: string,
     @Query('exam_session_id', new ParseUUIDPipe({ optional: true }))
     examSessionId: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     return this.examsService.getStaffSchedule(
       staffId,
       examSessionId,
       requireTenantId(req.user?.tenant_id),
+      requestRoleScope(req),
     );
   }
 
@@ -104,11 +112,12 @@ export class ExamsOperationsController {
   )
   @ApiOperation({ summary: 'Get exam report statistics' })
   getExamReportStats(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query() query: ExamReportStatsQueryDto,
   ) {
     return this.examsService.getExamReportStats(
       requireTenantId(req.user?.tenant_id),
+      requestRoleScope(req),
       query.term_id,
       query.class_id,
       query.subject_id,
@@ -122,9 +131,13 @@ export class ExamsOperationsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Generate a PDF exam report' })
   @ApiResponse({ status: 200, description: 'PDF report generated' })
-  generatePdfReport(@Req() req: Request, @Body() dto: GeneratePdfReportDto) {
+  generatePdfReport(
+    @Req() req: RoleScopedRequest,
+    @Body() dto: GeneratePdfReportDto,
+  ) {
     return this.examsService.generatePdfReport(
       requireTenantId(req.user?.tenant_id),
+      requestRoleScope(req),
       dto.term_id,
       dto.class_id,
       dto.course_id,

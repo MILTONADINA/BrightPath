@@ -104,7 +104,10 @@ function build(
           Promise.resolve({ id: 'r-1', ...data }),
         ),
     },
-    employment_decisions: { findFirst: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
+    employment_decisions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma: any = {

@@ -106,7 +106,8 @@ export interface BoardingErrorOutcome {
   code: string | null;
 }
 
-const DENIED_CODES = new Set(['FORBIDDEN', 'NOT_FOUND', 'UNAUTHORIZED']);
+// OPERATION.NOT_PERMITTED: the registered RolesGuard role refusal (BP-ERROR-CONTRACT-001).
+const DENIED_CODES = new Set(['FORBIDDEN', 'OPERATION.NOT_PERMITTED', 'NOT_FOUND', 'UNAUTHORIZED']);
 const UNAVAILABLE_CODES = new Set([
   'RELEASE_AUTHORITY_UNAVAILABLE',
   'RELEASE.AUTHORITY.UNAVAILABLE',

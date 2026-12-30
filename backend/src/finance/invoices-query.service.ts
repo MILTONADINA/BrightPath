@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import type { InvoiceStatsScope } from './invoice-stats.helper';
@@ -17,6 +17,7 @@ import { findRecentInvoices } from './invoice-recent-read.helper';
 import { assertInvoicePaymentRelationIdentity } from './invoice-relation-identity.helper';
 import { findInvoiceListPage } from './invoice-list-page.helper';
 import { Prisma } from '@prisma/client';
+import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
 import {
   assertFinanceCohortRelationIntegrity,
   readFinanceCohortSnapshot,
@@ -53,7 +54,7 @@ export class InvoicesQueryService {
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) {
-      return null;
+      throw new NotFoundException('Invoice not found');
     }
     const tenantId = user.tenant_id;
     const invoice = await readFinanceCohortSnapshot(
@@ -65,8 +66,8 @@ export class InvoicesQueryService {
         invoiceFilter: Prisma.sql`AND integrity_base_invoice.id = ${id}::uuid`,
         paymentFilter: Prisma.sql`AND integrity_base_payment.invoice_id = ${id}::uuid`,
       },
-      (tx) =>
-        tx.invoices.findFirst({
+      async (tx) => {
+        const row = await tx.invoices.findFirst({
           where: {
             id,
             tenant_id: tenantId,
@@ -91,9 +92,15 @@ export class InvoicesQueryService {
               where: paymentOrganizationWhere(actorScope, tenantId),
             },
           },
-        }),
+        });
+        if (!row) return null;
+        return (
+          await projectInvoiceLedgerMoney(tx, tenantId, [row], actorScope)
+        )[0];
+      },
     );
-    if (invoice) assertInvoicePaymentRelationIdentity(invoice);
+    if (!invoice) throw new NotFoundException('Invoice not found');
+    assertInvoicePaymentRelationIdentity(invoice);
     return invoice;
   }
 
@@ -143,31 +150,36 @@ export class InvoicesQueryService {
             )})
           `,
         });
-        return readCompleteSet(
-          "this student's outstanding invoices for payment matching",
-          (take, cursorId) =>
-            tx.invoices.findMany({
-              where: {
-                tenant_id: tenantId,
-                student_id: studentId,
-                deleted_at: null,
-                status: { in: OUTSTANDING_INVOICE_STATUSES },
-                ...invoiceOrganizationWhere(actorScope, tenantId),
-              },
-              take,
-              ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
-              include: {
-                students: {
-                  select: {
-                    first_name: true,
-                    last_name: true,
-                    admission_number: true,
+        return projectInvoiceLedgerMoney(
+          tx,
+          tenantId,
+          await readCompleteSet(
+            "this student's outstanding invoices for payment matching",
+            (take, cursorId) =>
+              tx.invoices.findMany({
+                where: {
+                  tenant_id: tenantId,
+                  student_id: studentId,
+                  deleted_at: null,
+                  status: { in: OUTSTANDING_INVOICE_STATUSES },
+                  ...invoiceOrganizationWhere(actorScope, tenantId),
+                },
+                take,
+                ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+                include: {
+                  students: {
+                    select: {
+                      first_name: true,
+                      last_name: true,
+                      admission_number: true,
+                    },
                   },
                 },
-              },
-              orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
-            }),
-          { pageSize: 100, ceiling: 5_000 },
+                orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
+              }),
+            { pageSize: 100, ceiling: 5_000 },
+          ),
+          actorScope,
         );
       },
       {

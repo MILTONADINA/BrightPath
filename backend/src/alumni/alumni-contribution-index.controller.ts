@@ -24,6 +24,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ContributionIndexQueryDto } from './dto/alumni-contribution-index.dto';
+import { AlumniContributionFamilyIndexPageDto } from './dto/alumni-contribution-response.dto';
 import { listContributionFamilies } from './alumni-contribution-projection.helper';
 
 @ApiTags('Alumni')
@@ -43,6 +44,7 @@ export class AlumniContributionIndexController {
       'List an alumnus contribution families with separate authoritative instants (US-44.1, FR-007)',
   })
   @ApiOkResponse({
+    type: AlumniContributionFamilyIndexPageDto,
     description:
       'The alumnus contribution families with separate instants; no amount, tax or receipt field',
   })

@@ -22,10 +22,8 @@ part 'provider_data_exchange_receipt_view_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeReceiptViewDto
     implements
-        Built<
-          ProviderDataExchangeReceiptViewDto,
-          ProviderDataExchangeReceiptViewDtoBuilder
-        > {
+        Built<ProviderDataExchangeReceiptViewDto,
+            ProviderDataExchangeReceiptViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -47,9 +45,9 @@ abstract class ProviderDataExchangeReceiptViewDto
 
   ProviderDataExchangeReceiptViewDto._();
 
-  factory ProviderDataExchangeReceiptViewDto([
-    void updates(ProviderDataExchangeReceiptViewDtoBuilder b),
-  ]) = _$ProviderDataExchangeReceiptViewDto;
+  factory ProviderDataExchangeReceiptViewDto(
+          [void updates(ProviderDataExchangeReceiptViewDtoBuilder b)]) =
+      _$ProviderDataExchangeReceiptViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeReceiptViewDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$ProviderDataExchangeReceiptViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeReceiptViewDto,
-    _$ProviderDataExchangeReceiptViewDto,
+    _$ProviderDataExchangeReceiptViewDto
   ];
 
   @override
@@ -95,9 +93,8 @@ class _$ProviderDataExchangeReceiptViewDtoSerializer
     yield r'corrections';
     yield serializers.serialize(
       object.corrections,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ProviderDataExchangeCorrectionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ProviderDataExchangeCorrectionDto)]),
     );
     yield r'received_at';
     yield serializers.serialize(
@@ -117,11 +114,9 @@ class _$ProviderDataExchangeReceiptViewDtoSerializer
     ProviderDataExchangeReceiptViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -146,9 +141,8 @@ class _$ProviderDataExchangeReceiptViewDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderDataExchangeReceiptViewDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(ProviderDataExchangeReceiptViewDtoKindEnum),
           ) as ProviderDataExchangeReceiptViewDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -163,9 +157,8 @@ class _$ProviderDataExchangeReceiptViewDtoSerializer
         case r'corrections':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProviderDataExchangeCorrectionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ProviderDataExchangeCorrectionDto)]),
           ) as BuiltList<ProviderDataExchangeCorrectionDto>;
           result.corrections.replace(valueDes);
           break;
@@ -224,7 +217,7 @@ class ProviderDataExchangeReceiptViewDtoKindEnum extends EnumClass {
       _$providerDataExchangeReceiptViewDtoKindEnum_correctionRequired;
 
   static Serializer<ProviderDataExchangeReceiptViewDtoKindEnum>
-  get serializer => _$providerDataExchangeReceiptViewDtoKindEnumSerializer;
+      get serializer => _$providerDataExchangeReceiptViewDtoKindEnumSerializer;
 
   const ProviderDataExchangeReceiptViewDtoKindEnum._(String name) : super(name);
 

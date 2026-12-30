@@ -53,9 +53,9 @@ abstract class AttendanceReportResponseDto
 
   AttendanceReportResponseDto._();
 
-  factory AttendanceReportResponseDto([
-    void updates(AttendanceReportResponseDtoBuilder b),
-  ]) = _$AttendanceReportResponseDto;
+  factory AttendanceReportResponseDto(
+          [void updates(AttendanceReportResponseDtoBuilder b)]) =
+      _$AttendanceReportResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AttendanceReportResponseDtoBuilder b) => b;
@@ -70,7 +70,7 @@ class _$AttendanceReportResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AttendanceReportResponseDto,
-    _$AttendanceReportResponseDto,
+    _$AttendanceReportResponseDto
   ];
 
   @override
@@ -114,17 +114,14 @@ class _$AttendanceReportResponseDtoSerializer
     yield r'studentStats';
     yield serializers.serialize(
       object.studentStats,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AttendanceStudentStatDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AttendanceStudentStatDto)]),
     );
     yield r'profileMap';
     yield serializers.serialize(
       object.profileMap,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(String),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(String)]),
     );
   }
 
@@ -134,11 +131,9 @@ class _$AttendanceReportResponseDtoSerializer
     AttendanceReportResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -198,19 +193,16 @@ class _$AttendanceReportResponseDtoSerializer
         case r'studentStats':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AttendanceStudentStatDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(AttendanceStudentStatDto)]),
           ) as BuiltList<AttendanceStudentStatDto>;
           result.studentStats.replace(valueDes);
           break;
         case r'profileMap':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(String),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(String)]),
           ) as BuiltMap<String, String>;
           result.profileMap.replace(valueDes);
           break;

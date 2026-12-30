@@ -71,9 +71,11 @@ describe('DepartmentsManager', () => {
     departmentPageHook.mockReturnValue(emptyPage());
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<DepartmentsManager />);
-    expect(container).toBeTruthy();
+  it('requests the first department page and shows the no-departments empty state when it is empty', () => {
+    wrap(<DepartmentsManager />);
+    expect(departmentPageHook).toHaveBeenCalledWith(1);
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'Departments');
+    expect(screen.getByText('No departments')).toBeInTheDocument();
   });
 
   it('requests a later server page for a 101-department register', () => {

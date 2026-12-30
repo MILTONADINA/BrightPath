@@ -41,10 +41,6 @@ describe('PrincipalHodController', () => {
     reason: 'audit tool',
   };
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('resolves the tenant from the JWT and delegates to the service', async () => {
     const organizationScope = {
       tenantWide: false,

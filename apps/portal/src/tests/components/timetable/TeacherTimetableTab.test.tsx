@@ -17,8 +17,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
+const timetableArgs = vi.hoisted(() => [] as unknown[][]);
 vi.mock('@/hooks/useTimetable', () => ({
-  useTeacherTimetable: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useTeacherTimetable: (...args: unknown[]) => { timetableArgs.push(args); return { data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }; },
   DAYS_OF_WEEK: vi.fn()
 }));
 
@@ -42,6 +43,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 import { TeacherTimetableTab } from '@/components/timetable/TeacherTimetableTab';
+import { fetchTeachersList } from '@/lib/api/settings';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -49,8 +51,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TeacherTimetableTab', () => {
-  it('renders TeacherTimetableTab without crashing', () => {
-    const { container } = wrap(<TeacherTimetableTab />);
-    expect(container).toBeTruthy();
+  it('for an admin, loads the teacher list and the signed-in teacher timetable and shows the loading schedule', () => {
+    const { getByText, queryByText } = wrap(<TeacherTimetableTab />);
+    expect(getByText('Teacher Schedule')).toBeTruthy();
+    expect(getByText('Select Teacher')).toBeTruthy();
+    expect(timetableArgs[0]).toEqual(['u1']);
+    expect(fetchTeachersList).toHaveBeenCalledTimes(1);
+    expect(getByText('Loading schedule...')).toBeTruthy();
+    expect(queryByText('No teaching schedule assigned yet.')).toBeNull();
   });
 });

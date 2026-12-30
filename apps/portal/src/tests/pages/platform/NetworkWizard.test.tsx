@@ -34,9 +34,20 @@ describe('NetworkWizard', () => {
     mockNavigate.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<NetworkWizard />);
-    expect(container).toBeTruthy();
+  it('starts on the Network Information step with USD prefilled and rejects a too-short name without creating a network', async () => {
+    const { createNetwork } = await import('@/lib/api/platform');
+    vi.mocked(createNetwork).mockClear();
+    const { getByRole, getByText, findByText, getByPlaceholderText } = wrap(<NetworkWizard />);
+    expect(getByRole('heading', { level: 1, name: 'Create Network' })).toBeInTheDocument();
+    expect(getByText('Network Information')).toBeInTheDocument();
+    expect(getByPlaceholderText('USD')).toHaveValue('USD');
+
+    fireEvent.change(getByPlaceholderText('My School Network'), { target: { value: 'A' } });
+    fireEvent.click(getByRole('button', { name: 'Continue' }));
+
+    expect(await findByText('Name must be at least 2 characters')).toBeInTheDocument();
+    expect(createNetwork).not.toHaveBeenCalled();
+    expect(getByText('Network Information')).toBeInTheDocument();
   });
 
   // Regression for R8-18: the success path called a mis-destructured useState

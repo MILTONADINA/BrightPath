@@ -78,6 +78,7 @@ describe('data-health', () => {
     it('maps missing check id to count -1 and status "warning"', async () => {
       mockGet.mockResolvedValue({ data: [] });
       const results = await runHealthChecks('tenant1');
+      expect(results.length).toBeGreaterThan(0);
       for (const result of results) {
         expect(result.count).toBe(-1);
         expect(result.status).toBe('warning');
@@ -96,6 +97,7 @@ describe('data-health', () => {
     it('every result has a query function', async () => {
       mockGet.mockResolvedValue({ data: [] });
       const results = await runHealthChecks('tenant1');
+      expect(results.length).toBeGreaterThan(0);
       for (const result of results) {
         expect(typeof result.query).toBe('function');
       }
@@ -124,6 +126,7 @@ describe('data-health', () => {
     it('each check has title and description', async () => {
       mockGet.mockResolvedValue({ data: [] });
       const results = await runHealthChecks('tenant1');
+      expect(results.length).toBeGreaterThan(0);
       for (const result of results) {
         expect(typeof result.title).toBe('string');
         expect(typeof result.description).toBe('string');

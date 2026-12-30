@@ -5,20 +5,21 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { GradesService } from './grades.service';
 import type { StudentGradesPageQuery } from './grades-student-pagination.helper';
 import type { GradeReadCaller } from './grades-read-authorization.helper';
+import type { StudentGradesDetailedQueryDto } from './dto/student-grades-detailed-query.dto';
 
-/** Keep the bridge-compatible query extraction out of the controller surface. */
+/** Map the validated query DTO onto the service call, off the controller surface. */
 export function getDetailedStudentGrades(
   service: Pick<GradesService, 'findByStudent'>,
   studentId: string,
+  query: StudentGradesDetailedQueryDto,
   req: RoleScopedRequest,
 ) {
-  const query = req.query ?? {};
-  const termId = query.termId as string | undefined;
   const learnerOnly = query.learnerOnly === 'true';
-  const page = query.page ? Number(query.page) : undefined;
-  const limit = query.limit ? Number(query.limit) : undefined;
   const tenantId = requireTenantId(req.user.tenant_id);
-  const pagination: StudentGradesPageQuery = { page, limit };
+  const pagination: StudentGradesPageQuery = {
+    page: query.page,
+    limit: query.limit,
+  };
   const roles = req.authorizedRoles ?? req.userRoles;
 
   if (!roles?.length) {
@@ -31,7 +32,7 @@ export function getDetailedStudentGrades(
   return service.findByStudent(
     studentId,
     tenantId,
-    termId,
+    query.termId,
     learnerOnly,
     pagination,
     caller,

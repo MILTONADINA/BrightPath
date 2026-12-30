@@ -50,9 +50,9 @@ abstract class MessageReportResponseDto
 
   MessageReportResponseDto._();
 
-  factory MessageReportResponseDto([
-    void updates(MessageReportResponseDtoBuilder b),
-  ]) = _$MessageReportResponseDto;
+  factory MessageReportResponseDto(
+          [void updates(MessageReportResponseDtoBuilder b)]) =
+      _$MessageReportResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MessageReportResponseDtoBuilder b) => b;
@@ -67,7 +67,7 @@ class _$MessageReportResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     MessageReportResponseDto,
-    _$MessageReportResponseDto,
+    _$MessageReportResponseDto
   ];
 
   @override
@@ -121,11 +121,9 @@ class _$MessageReportResponseDtoSerializer
     MessageReportResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -171,9 +169,8 @@ class _$MessageReportResponseDtoSerializer
         case r'reason_code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              MessageReportResponseDtoReasonCodeEnum,
-            ),
+            specifiedType:
+                const FullType(MessageReportResponseDtoReasonCodeEnum),
           ) as MessageReportResponseDtoReasonCodeEnum;
           result.reasonCode = valueDes;
           break;

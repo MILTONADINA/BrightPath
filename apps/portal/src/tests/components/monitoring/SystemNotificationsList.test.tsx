@@ -74,9 +74,10 @@ describe('SystemNotificationsList', () => {
     };
   });
 
-  it('renders SystemNotificationsList without crashing', () => {
-    const { container } = wrap(<SystemNotificationsList />);
-    expect(container).toBeTruthy();
+  it('shows only the loading message while notifications load', () => {
+    wrap(<SystemNotificationsList />);
+    expect(screen.getByText('Loading notifications...')).toBeTruthy();
+    expect(screen.queryByText('No notifications')).toBeNull();
   });
 
   // R16-09 regression: empty-state must render when notifications is

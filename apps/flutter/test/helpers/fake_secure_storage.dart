@@ -46,6 +46,17 @@ class FakeSecureStorage extends Fake implements FlutterSecureStorage {
   }
 
   @override
+  Future<Map<String, String>> readAll({
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async =>
+      Map<String, String>.of(_data);
+
+  @override
   Future<void> delete({
     required String key,
     AppleOptions? iOptions,

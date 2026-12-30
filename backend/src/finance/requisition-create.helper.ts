@@ -72,7 +72,7 @@ export function createRequisitionSerialized(
         [tenantId, dto.client_request_id],
         async (tx: Prisma.TransactionClient) => {
           const prior = await tx.idempotency_keys.findUnique({
-            where: { key },
+            where: { key, tenant_id: tenantId },
           });
           if (prior) {
             const record = replayRecord(prior.response);

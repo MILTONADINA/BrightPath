@@ -25,6 +25,7 @@ import { PayrollLogInterceptor } from './payroll/payroll-log.interceptor';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollStepUpGuard } from './payroll/payroll-step-up';
 import { PayrollLimited } from './payroll/payroll-principal-limit';
+import { StaffPayrollCorrectionResponseDto } from './dto/staff-payroll-command-response.dto';
 
 /**
  * Linked correction versions and headroom (FR-007, FR-008, US-29.6). Kept
@@ -44,7 +45,11 @@ export class PayrollCorrectionController {
     summary:
       'Append a linked correction version and report exact remaining payable headroom (FR-007, FR-008)',
   })
-  @ApiResponse({ status: 201, description: 'Version appended or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: StaffPayrollCorrectionResponseDto,
+    description: 'Version appended or replayed',
+  })
   @ApiResponse({ status: 403, description: 'Caller is not the preparer' })
   @ApiResponse({ status: 409, description: 'Run has no current approval' })
   @ApiResponse({
@@ -67,7 +72,12 @@ export class PayrollCorrectionController {
     summary:
       'Approve a pending correction; the approver must hold payroll.approve and not be its preparer (FR-007)',
   })
-  @ApiResponse({ status: 200, description: 'Correction approved or replayed' })
+  // POST without @HttpCode: Nest sends 201, so 201 is what is documented.
+  @ApiResponse({
+    status: 201,
+    type: StaffPayrollCorrectionResponseDto,
+    description: 'Correction approved or replayed',
+  })
   @ApiResponse({
     status: 403,
     description: 'Self-approval or missing capability',

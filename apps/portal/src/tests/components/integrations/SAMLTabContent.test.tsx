@@ -62,11 +62,6 @@ const defaultFormData = {
 };
 
 describe('SAMLTabContent', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SAMLTabContent formData={defaultFormData} onChange={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the info alert', () => {
     wrap(<SAMLTabContent formData={defaultFormData} onChange={vi.fn()} />);
     expect(screen.getAllByTestId('alert').length).toBeGreaterThan(0);

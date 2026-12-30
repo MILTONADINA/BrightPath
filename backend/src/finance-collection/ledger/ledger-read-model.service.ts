@@ -49,7 +49,9 @@ export class FinanceLedgerReadModelService {
     scope: ActorOrganizationScope,
   ): Promise<FinanceLedgerReceiptDto> {
     return this.prisma.$transaction(async (tx) =>
-      toReceipt(await loadLedgerSettlement(tx, { tenantId, settlementId, scope })),
+      toReceipt(
+        await loadLedgerSettlement(tx, { tenantId, settlementId, scope }),
+      ),
     );
   }
 

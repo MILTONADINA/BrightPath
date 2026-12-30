@@ -214,7 +214,10 @@ describe('US-41.6 tokens and theme never share credentials or storage', () => {
 
   it('token names and values carry no credential vocabulary', () => {
     const credential = /token|session|cookie|secret|password|credential|bearer|refresh|jwt/i;
-    for (const entry of semanticTokenManifest()) {
+    const manifest = semanticTokenManifest();
+    // The loop below proves nothing over an empty manifest: pin one entry per role.
+    expect(manifest.map((entry) => entry.name)).toEqual(SEMANTIC_COLOR_ROLES.map((role) => `color.${role}`));
+    for (const entry of manifest) {
       expect(entry.category).toBe('color');
       expect(`${entry.name} ${Object.values(entry.values).join(' ')}`).not.toMatch(credential);
     }
@@ -236,6 +239,9 @@ describe('US-41.6 tokens and theme never share credentials or storage', () => {
   it('token modules import only sibling token modules', () => {
     const files = sources(TOKENS_DIR);
     expect(files.map(([f]) => f)).toContain('semantic.ts');
+    // Without this the loop passes over a parser that sees no imports.
+    const index = files.find(([f]) => f === 'index.ts')![1];
+    expect(importSpecifiers(index)).toEqual(expect.arrayContaining(['./colors', './typography', './spacing', './semantic']));
     for (const [file, source] of files) {
       for (const spec of importSpecifiers(source)) {
         expect(spec, `${file} imports ${spec}`).toMatch(/^\.\/[a-z-]+$/);
@@ -246,7 +252,14 @@ describe('US-41.6 tokens and theme never share credentials or storage', () => {
 
   it('theme modules import no storage, auth, session or credential module', () => {
     const forbidden = /(auth|session|storage|credential|token-store|supabase|cookie|secure)/i;
-    for (const [file, source] of sources(THEME_DIR)) {
+    const files = sources(THEME_DIR);
+    // Without these the loop passes over an empty directory or a parser that sees no imports.
+    expect(files.map(([f]) => f).sort()).toEqual(['components.ts', 'index.ts', 'palette.ts', 'typography.ts']);
+    const index = files.find(([f]) => f === 'index.ts')![1];
+    expect(importSpecifiers(index)).toEqual(
+      expect.arrayContaining(['@mui/material/styles', '@brightpath/shared/tokens', './palette', './typography', './components']),
+    );
+    for (const [file, source] of files) {
       for (const spec of importSpecifiers(source)) {
         if (spec === '@brightpath/shared/tokens') continue;
         expect(spec, `${file} imports ${spec}`).not.toMatch(forbidden);

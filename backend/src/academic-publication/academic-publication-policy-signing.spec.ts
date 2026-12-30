@@ -101,6 +101,39 @@ it('BP-ASSESSMENT-POLICY-001 draft then sign enables only that school and audits
   });
 });
 
+// Feature 15 FR-002/FR-003: each policy effect also appends one chained fact
+// in its own transaction; a failed fact write rolls the effect back.
+it('BP-ASSESSMENT-POLICY-001 draft and sign each append one chained MUTATION fact', async () => {
+  const { db, service } = setup();
+  const row = await service.draft(actor, values);
+  await service.sign(actor, row.id);
+  expect(
+    db.rows('audit_facts').map((r) => [r.catalogue_operation_id, r.target_ref]),
+  ).toEqual([
+    ['academic.policy.draft', `academic_publication_policies:${row.id}`],
+    ['academic.policy.sign', `academic_publication_policies:${row.id}`],
+  ]);
+  expect(db.rows('audit_facts')[1]).toMatchObject({
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+    fact_class: 'MUTATION',
+    principal_id: actor.actorId,
+    decision: 'ALLOWED',
+  });
+});
+
+it('BP-ASSESSMENT-POLICY-001 a failed chained fact write rolls the draft back', async () => {
+  const { db, service } = setup();
+  db.$executeRaw = () =>
+    Promise.reject(new Error('injected audit chain failure'));
+  await expect(service.draft(actor, values)).rejects.toMatchObject({
+    code: 'AUDIT.WRITE.FAILED',
+  });
+  expect(db.rows('academic_publication_policies')).toEqual([]);
+  expect(db.rows('audit_logs')).toEqual([]);
+  expect(db.rows('audit_facts')).toEqual([]);
+});
+
 it('BP-ASSESSMENT-POLICY-001 re-sign and superseded signing conflict; newer signed version supersedes prior', async () => {
   const { db, service } = setup();
   const first = await service.draft(actor, values);

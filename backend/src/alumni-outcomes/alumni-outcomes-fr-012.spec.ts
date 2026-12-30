@@ -13,22 +13,35 @@ import {
   AlumniOutcomesActivationGuard,
 } from './alumni-outcomes-activation.guard';
 
-function context(metadata: unknown): { ctx: ExecutionContext; reflector: Reflector } {
+function context(metadata: unknown): {
+  ctx: ExecutionContext;
+  reflector: Reflector;
+} {
   const reflector = new Reflector();
   jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(metadata);
   const ctx = {
     getHandler: () => undefined,
     getClass: () => undefined,
-    switchToHttp: () => ({ getRequest: () => ({ authorizedRoles: ['admin'] }) }),
+    switchToHttp: () => ({
+      getRequest: () => ({ authorizedRoles: ['admin'] }),
+    }),
   } as unknown as ExecutionContext;
   return { ctx, reflector };
 }
 
 describe('FR-012 completion follows evidence; routes stay denied', () => {
   it('populated screens and a donation prototype leave completion unsupported', () => {
-    const r = evaluateCompletionClaim({ basis: ['POPULATED_SCREENS', 'DONATION_PROTOTYPE'] });
+    const r = evaluateCompletionClaim({
+      basis: ['POPULATED_SCREENS', 'DONATION_PROTOTYPE'],
+    });
     expect(r.status).toBe('UNSUPPORTED');
-    expect(r.missing).toEqual(['CONSENT', 'PRIVACY', 'MONEY', 'RELEASE', 'APPEARANCE_IS_NOT_EVIDENCE']);
+    expect(r.missing).toEqual([
+      'CONSENT',
+      'PRIVACY',
+      'MONEY',
+      'RELEASE',
+      'APPEARANCE_IS_NOT_EVIDENCE',
+    ]);
   });
 
   it('only all four evidence refs support completion', () => {

@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { HealthController } from './health.controller';
+import {
+  CRON_AUTHENTICATION_HEALTH,
+  HealthController,
+} from './health.controller';
+import { cronAuthenticationHealth } from './cron-authentication-health.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -28,6 +32,10 @@ describe('HealthController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [HealthController],
       providers: [
+        {
+          provide: CRON_AUTHENTICATION_HEALTH,
+          useValue: cronAuthenticationHealth,
+        },
         { provide: PrismaService, useValue: mockPrisma },
         { provide: CacheService, useValue: mockCache },
       ],
@@ -41,10 +49,6 @@ describe('HealthController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   it('exempts exactly the tenant-data-free liveness/readiness methods', () => {

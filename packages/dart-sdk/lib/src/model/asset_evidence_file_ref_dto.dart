@@ -21,9 +21,9 @@ abstract class AssetEvidenceFileRefDto
 
   AssetEvidenceFileRefDto._();
 
-  factory AssetEvidenceFileRefDto([
-    void updates(AssetEvidenceFileRefDtoBuilder b),
-  ]) = _$AssetEvidenceFileRefDto;
+  factory AssetEvidenceFileRefDto(
+          [void updates(AssetEvidenceFileRefDtoBuilder b)]) =
+      _$AssetEvidenceFileRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetEvidenceFileRefDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$AssetEvidenceFileRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetEvidenceFileRefDto,
-    _$AssetEvidenceFileRefDto,
+    _$AssetEvidenceFileRefDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$AssetEvidenceFileRefDtoSerializer
     AssetEvidenceFileRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

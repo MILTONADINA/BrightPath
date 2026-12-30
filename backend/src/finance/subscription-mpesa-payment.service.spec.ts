@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.service';
 import * as reservationModule from './subscription-collection-reservation.helper';
 import * as provider from './subscription-mpesa-provider.helper';
+import { NoAdmittedMpesaSubscriptionCallback } from './subscription-mpesa-callback-admission.helper';
 
 const TENANT = '22222222-2222-4222-8222-222222222222';
 const INVOICE = '11111111-1111-4111-8111-111111111111';
@@ -28,7 +29,11 @@ describe('SubscriptionMpesaPaymentService', () => {
     subscription_payments: { updateMany, findFirst },
     $transaction: jest.fn((work: (client: typeof tx) => unknown) => work(tx)),
   } as unknown as PrismaService;
-  const service = new SubscriptionMpesaPaymentService(prisma);
+  // The dispatch path below runs only once a NestJS callback contract is
+  // admitted; the default (none) is proven in the describe block at the end.
+  const service = new SubscriptionMpesaPaymentService(prisma, {
+    admitsCallback: () => true,
+  });
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -41,7 +46,7 @@ describe('SubscriptionMpesaPaymentService', () => {
       MPESA_ENVIRONMENT: 'sandbox',
       MPESA_WEBHOOK_SECRET: 'webhook-secret-0123456789-abcdefghij',
       MPESA_CALLBACK_URL:
-        'https://project.supabase.co/functions/v1/mpesa-webhook?s=webhook-secret-0123456789-abcdefghij',
+        'https://callback.example.test/mpesa/subscription?s=webhook-secret-0123456789-abcdefghij',
     });
     updateMany.mockResolvedValue({ count: 1 });
     jest
@@ -244,5 +249,93 @@ describe('SubscriptionMpesaPaymentService', () => {
     expect(
       reservationModule.reserveSubscriptionCollectionInTransaction,
     ).not.toHaveBeenCalled();
+  });
+});
+
+describe('SubscriptionMpesaPaymentService with no admitted NestJS callback contract (O-55-6)', () => {
+  const originalEnv = { ...process.env };
+  const originalFetch = global.fetch;
+  const transaction = jest.fn();
+  const updateMany = jest.fn();
+  const prisma = {
+    subscription_payments: { updateMany, create: jest.fn() },
+    $transaction: transaction,
+  } as unknown as PrismaService;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.restoreAllMocks();
+  });
+
+  afterAll(() => {
+    process.env = originalEnv;
+    global.fetch = originalFetch;
+  });
+
+  async function expectRefusedBeforeAnyEffect(
+    service: SubscriptionMpesaPaymentService,
+  ) {
+    // The provider client is faked at its HTTP edge: Daraja is fetch().
+    const daraja = jest.fn();
+    global.fetch = daraja;
+    const reserve = jest.spyOn(
+      reservationModule,
+      'reserveSubscriptionCollectionInTransaction',
+    );
+    await expect(
+      service.initiate(TENANT, INVOICE, '0712345678'),
+    ).rejects.toMatchObject({
+      status: 503,
+      response: expect.objectContaining({ code: 'PROVIDER_NOT_CONFIGURED' }),
+    });
+    expect(daraja).not.toHaveBeenCalled();
+    expect(transaction).not.toHaveBeenCalled();
+    expect(reserve).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
+  }
+
+  it('refuses initiation with PROVIDER_NOT_CONFIGURED even when every credential and a valid callback URL are set', async () => {
+    Object.assign(process.env, {
+      MPESA_CONSUMER_KEY: 'key',
+      MPESA_CONSUMER_SECRET: 'secret',
+      MPESA_PASSKEY: 'passkey',
+      MPESA_SHORTCODE: '174379',
+      MPESA_ENVIRONMENT: 'sandbox',
+      MPESA_WEBHOOK_SECRET: 'webhook-secret-0123456789-abcdefghij',
+      MPESA_CALLBACK_URL:
+        'https://callback.example.test/mpesa/subscription?s=webhook-secret-0123456789-abcdefghij',
+    });
+    await expectRefusedBeforeAnyEffect(
+      new SubscriptionMpesaPaymentService(prisma),
+    );
+  });
+
+  it('refuses the same way with the legacy Edge webhook URL configured', async () => {
+    Object.assign(process.env, {
+      MPESA_CONSUMER_KEY: 'key',
+      MPESA_CONSUMER_SECRET: 'secret',
+      MPESA_PASSKEY: 'passkey',
+      MPESA_SHORTCODE: '174379',
+      MPESA_ENVIRONMENT: 'sandbox',
+      MPESA_WEBHOOK_SECRET: 'webhook-secret-0123456789-abcdefghij',
+      MPESA_CALLBACK_URL:
+        'https://project.supabase.co/functions/v1/mpesa-webhook?s=webhook-secret-0123456789-abcdefghij',
+    });
+    await expectRefusedBeforeAnyEffect(
+      new SubscriptionMpesaPaymentService(prisma),
+    );
+  });
+
+  it('refuses the same way with MPESA_CALLBACK_URL unset', async () => {
+    delete process.env.MPESA_CALLBACK_URL;
+    await expectRefusedBeforeAnyEffect(
+      new SubscriptionMpesaPaymentService(prisma),
+    );
+  });
+
+  it('the default admission port admits no callback', () => {
+    expect(new NoAdmittedMpesaSubscriptionCallback().admitsCallback()).toBe(
+      false,
+    );
   });
 });

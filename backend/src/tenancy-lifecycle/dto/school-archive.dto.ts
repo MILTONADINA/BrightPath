@@ -20,7 +20,10 @@ export class TenancyLifecycleArchiveSchoolDto {
 
 /** The one append-only archive fact (response). Nothing is deleted. */
 export class TenancyLifecycleSchoolArchiveResponseDto {
-  @ApiProperty({ format: 'uuid', description: 'Server effect id of the archive' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Server effect id of the archive',
+  })
   id!: string;
 
   @ApiProperty({ format: 'uuid' })

@@ -86,14 +86,21 @@ const mockPayments: Array<Payment & { currency: string }> = [
 ];
 
 describe('PaymentMethodStats', () => {
-  it('renders without crashing with no payments', () => {
-    const { container } = wrap(<PaymentMethodStats />);
-    expect(container).toBeTruthy();
+  it('with the payments prop omitted shows the empty message and draws no chart', () => {
+    const { getByText, queryByTestId } = wrap(<PaymentMethodStats />);
+    expect(getByText('No payment data available')).toBeTruthy();
+    expect(queryByTestId('piechart')).toBeNull();
   });
 
-  it('renders with empty payments array', () => {
-    const { container } = wrap(<PaymentMethodStats payments={[]} />);
-    expect(container).toBeTruthy();
+  it('sums two payments of the same method into one breakdown row', () => {
+    const sameMethod: Array<Payment & { currency: string }> = [
+      mockPayments[0],
+      { ...mockPayments[0], id: 'pay3', amount: '2500.00' },
+    ];
+    const { getAllByText, container, queryByText } = wrap(<PaymentMethodStats payments={sameMethod} />);
+    expect(getAllByText('mpesa')).toHaveLength(1);
+    expect(container.textContent).toMatch(/R 12\s500(?!\d)/);
+    expect(queryByText('bank transfer')).toBeNull();
   });
 
   it('shows Payment Methods card title', () => {

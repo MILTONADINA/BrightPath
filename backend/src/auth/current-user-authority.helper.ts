@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { PrismaService } from '../prisma/prisma.service';
-import { currentSchoolRoleGrants } from './role-grants/current-school-role-grants.helper';
-import { grantSchools } from './role-grants/school-capability-grants.helper';
+import { withoutUnprovenPlatformLabels } from './platform-operator-authority.helper';
+import { currentSchoolGrantRead } from './role-grants/current-school-role-grants.helper';
 
 export interface CurrentUserAuthorityRow {
   role: string;
@@ -92,8 +92,11 @@ export interface CurrentUserAuthorityReadOptions {
 /**
  * ADR-006 / BP-ACCOUNT-MULTITENANT-001: the distinct leaf schools at which
  * THIS user holds a current school role grant in the session tenant, read
- * through the one shared grant predicate (currentSchoolRoleGrants). No
+ * through the one shared grant predicate (currentSchoolGrantRead). No
  * session tenant answers none; a store failure propagates (INV-TRUTH-001).
+ * The list is a SET claim (the portal takes a one-element list as THE
+ * current school), so a read that hit its row cap (revocations are filtered
+ * after the cap) is not this user's complete set and lists none.
  */
 async function currentGrantSchools(
   prisma: PrismaService,
@@ -102,7 +105,9 @@ async function currentGrantSchools(
   options: CurrentUserAuthorityReadOptions,
 ): Promise<string[]> {
   if (!tenantId || options.readGrants === false) return [];
-  return grantSchools(await currentSchoolRoleGrants(prisma, tenantId, userId));
+  const read = await currentSchoolGrantRead(prisma, tenantId, userId);
+  if (!read.complete) return [];
+  return [...new Set(read.rows.map((r) => r.organizationId))].sort();
 }
 
 export async function readCurrentUserAuthority(
@@ -169,7 +174,13 @@ export async function readCurrentUserAuthority(
       ), '[]'::jsonb) AS family_rows
   `;
   const snapshot: CurrentUserAuthoritySnapshot = {
-    roleRows: result[0]?.role_rows ?? [],
+    // INV-AUTHZ-350: the portal is told only the authority the server honours,
+    // so revoking a grant also changes the authority version.
+    roleRows: await withoutUnprovenPlatformLabels(
+      prisma,
+      userId,
+      result[0]?.role_rows ?? [],
+    ),
     profileRows: result[0]?.profile_rows ?? [],
     familyRows: result[0]?.family_rows ?? [],
   };

@@ -166,8 +166,8 @@ export class TvetAssessmentsService {
         // uncertified (never a claim from the legacy label).
         status: claim.certification
           ? claim.status
-          : legacyPlaceholderStatus(latestAssessment?.overall_result) ??
-            claim.status,
+          : (legacyPlaceholderStatus(latestAssessment?.overall_result) ??
+            claim.status),
         certification: claim.certification,
         latestAssessment,
         attemptCount: _count.competency_assessments,

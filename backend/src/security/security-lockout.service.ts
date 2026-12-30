@@ -181,7 +181,9 @@ export class SecurityLockoutService {
   }
 
   private async terminateAllSessions(userId: string) {
-    return revokeAllUserSessions(this.prisma, userId);
+    return revokeAllUserSessions(this.prisma, userId, {
+      custodyActor: 'SERVER_POLICY',
+    });
   }
 
   private async logSecurityEvent(

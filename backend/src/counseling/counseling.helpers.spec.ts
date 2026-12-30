@@ -1,5 +1,17 @@
 import { NotFoundException } from '@nestjs/common';
+import { AuditService } from '../audit/audit.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { asPrisma } from '../common/testing/in-memory-where';
+import { PrismaService } from '../prisma/prisma.service';
+import { CounselingActor } from './counseling-actor';
+import { CounselingCapabilityService } from './counseling-capability.service';
+import { completeRequest } from './counseling-disclosure.helper';
+import { CounselingDisclosureService } from './counseling-disclosure.service';
+import {
+  DecideDisclosureDto,
+  RequestDisclosureDto,
+} from './dto/disclosure.dto';
 import {
   toDateOnly,
   toTime,
@@ -281,5 +293,214 @@ describe('counseling.helpers', () => {
       const r = await composeSession(prisma, sessionRow());
       expect(r.student).toEqual(student);
     });
+  });
+});
+
+describe('counseling server primitives', () => {
+  const TENANT = '10000000-0000-4000-8000-00000000d341';
+  const SCHOOL = '20000000-0000-4000-8000-00000000d341';
+  const CASE_ID = '60000000-0000-4000-8000-00000000d341';
+  const COUNSELLOR = '30000000-0000-4000-8000-00000000d3c4';
+  const AUTHORIZER = '30000000-0000-4000-8000-00000000d3d4';
+  const RECIPIENT = '30000000-0000-4000-8000-00000000d3e4';
+  const BASIS = 'VITAL_INTEREST';
+
+  type Row = Record<string, unknown>;
+  const as = (actorId: string): CounselingActor => ({
+    tenantId: TENANT,
+    actorId,
+  });
+
+  /** Case K, its active policy version and the disclosure table, in memory. */
+  function disclosureWorld() {
+    const grants: Record<string, string[]> = {
+      [COUNSELLOR]: ['counseling.disclose.request'],
+      [AUTHORIZER]: ['counseling.disclose.authorize'],
+      [RECIPIENT]: ['counseling.disclose.receive'],
+    };
+    const disclosures: Row[] = [];
+    const matches = (row: Row, where: Row) =>
+      Object.entries(where).every(([key, value]) =>
+        value && typeof value === 'object' && 'in' in value
+          ? (value as { in: unknown[] }).in.includes(row[key])
+          : row[key] === value,
+      );
+    const tx = {
+      counseling_cases: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: CASE_ID, organization_id: SCHOOL }),
+      },
+      counseling_case_assignments: {
+        findFirst: jest.fn(({ where }: { where: Row }) =>
+          Promise.resolve(
+            where.professional_principal_id === COUNSELLOR
+              ? { id: 'assignment-c' }
+              : null,
+          ),
+        ),
+      },
+      counseling_policy_versions: {
+        findFirst: jest.fn().mockResolvedValue({
+          version: 3,
+          lawful_bases: [BASIS],
+          separation_of_duty_required: true,
+        }),
+      },
+      counseling_disclosures: {
+        findFirst: jest.fn(({ where }: { where: Row }) =>
+          Promise.resolve(
+            disclosures.find((row) => matches(row, where)) ?? null,
+          ),
+        ),
+        findMany: jest.fn(({ where }: { where: Row }) =>
+          Promise.resolve(disclosures.filter((row) => matches(row, where))),
+        ),
+        create: jest.fn(({ data }: { data: Row }) => {
+          const row = {
+            id: `disclosure-${disclosures.length + 1}`,
+            state: 'PENDING',
+            decision_intent_id: null,
+            decision_digest: null,
+            decided_at: null,
+            created_at: new Date('2026-11-12T10:00:00.000Z'),
+            ...data,
+          };
+          disclosures.push(row);
+          return Promise.resolve(row);
+        }),
+        updateMany: jest.fn(({ where, data }: { where: Row; data: Row }) => {
+          const hit = disclosures.filter((row) => matches(row, where));
+          hit.forEach((row) => Object.assign(row, data));
+          return Promise.resolve({ count: hit.length });
+        }),
+      },
+    };
+    const prisma = { ...tx, $transaction: jest.fn((cb) => cb(tx)) };
+    const audit = {
+      log: jest.fn(),
+      logAwait: jest.fn().mockResolvedValue(undefined),
+    };
+    const capability = {
+      has: jest.fn(
+        (_tenant: string, _school: string, actor: string, id: string) =>
+          Promise.resolve((grants[actor] ?? []).includes(id)),
+      ),
+      organizationsWith: jest.fn((_tenant: string, actor: string, id: string) =>
+        Promise.resolve((grants[actor] ?? []).includes(id) ? [SCHOOL] : []),
+      ),
+    } as unknown as CounselingCapabilityService;
+    const service = new CounselingDisclosureService(
+      prisma as unknown as PrismaService,
+      audit as unknown as AuditService,
+      capability,
+    );
+    return { service, disclosures, tx, audit };
+  }
+
+  const request = (over: Partial<RequestDisclosureDto> = {}) =>
+    ({
+      reason: 'Learner safety concern raised by the district nurse',
+      recipient: 'District child protection officer',
+      recipient_principal_id: RECIPIENT,
+      lawful_basis_code: BASIS,
+      fields: ['status', 'support_plan_summary'],
+      urgency: 'ROUTINE',
+      intent_id: '90000000-0000-4000-8000-00000000d341',
+      ...over,
+    }) as RequestDisclosureDto;
+
+  async function codeOf(run: Promise<unknown>): Promise<string> {
+    const err = await run.then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(DomainException);
+    return (err as DomainException).code;
+  }
+
+  it('BP-COUNSEL-DISCLOSE-AC-001: An emergency label alone cannot release a complete case', async () => {
+    const w = disclosureWorld();
+    const emergency = request({
+      urgency: 'EMERGENCY',
+      lawful_basis_code: undefined,
+      fields: ['complete_case'],
+    });
+
+    // The element check refuses the label as a stand-in for a basis.
+    expect(() => completeRequest(emergency)).toThrow(DomainException);
+    // A disclosure labelled emergency with no lawful basis releases nothing.
+    expect(
+      await codeOf(
+        w.service.requestDisclosure(as(COUNSELLOR), CASE_ID, emergency),
+      ),
+    ).toBe(ErrorCode.COUNSELING_DISCLOSURE_INCOMPLETE);
+    // Nor does the label offered as the basis itself.
+    expect(
+      await codeOf(
+        w.service.requestDisclosure(
+          as(COUNSELLOR),
+          CASE_ID,
+          request({ urgency: 'EMERGENCY', lawful_basis_code: 'EMERGENCY' }),
+        ),
+      ),
+    ).toBe(ErrorCode.COUNSELING_LAWFUL_BASIS_UNLISTED);
+    expect(w.disclosures).toHaveLength(0);
+    expect(w.tx.counseling_disclosures.create).not.toHaveBeenCalled();
+
+    // A second request states reason, recipient, basis and exact fields.
+    const before = await w.service.listReceived(as(RECIPIENT), { limit: 25 });
+    const requested = await w.service.requestDisclosure(
+      as(COUNSELLOR),
+      CASE_ID,
+      request(),
+    );
+    expect(requested).toEqual({ id: 'disclosure-1', state: 'PENDING' });
+    expect(w.disclosures[0]).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      case_id: CASE_ID,
+      reason: 'Learner safety concern raised by the district nurse',
+      recipient: 'District child protection officer',
+      lawful_basis_code: BASIS,
+      fields: ['status', 'support_plan_summary'],
+      policy_version: 3,
+      requested_by: COUNSELLOR,
+    });
+
+    // The authorizer rejects it: recorded, immutable, and the case stays private.
+    const decided = await w.service.decideDisclosure(
+      as(AUTHORIZER),
+      CASE_ID,
+      requested.id,
+      {
+        decision: 'REJECT',
+        policy_reason_code: 'MINIMUM_NOT_MET',
+        intent_id: '90000000-0000-4000-8000-00000000d342',
+      } as DecideDisclosureDto,
+    );
+    expect(decided.state).toBe('REJECTED');
+    expect(w.disclosures[0]).toMatchObject({
+      state: 'REJECTED',
+      decided_by: AUTHORIZER,
+      requested_by: COUNSELLOR,
+      decision_reason_code: 'MINIMUM_NOT_MET',
+    });
+    const after = await w.service.listReceived(as(RECIPIENT), { limit: 25 });
+    expect(after).toEqual(before);
+    expect(after.items).toHaveLength(0);
+    expect(
+      await codeOf(
+        w.service.decideDisclosure(as(AUTHORIZER), CASE_ID, requested.id, {
+          decision: 'APPROVE',
+          policy_reason_code: 'MINIMUM_MET',
+          intent_id: '90000000-0000-4000-8000-00000000d343',
+        } as DecideDisclosureDto),
+      ),
+    ).toBe(ErrorCode.COUNSELING_DISCLOSURE_ALREADY_DECIDED);
+    expect(w.disclosures[0].state).toBe('REJECTED');
+    expect(
+      (await w.service.listReceived(as(RECIPIENT), { limit: 25 })).items,
+    ).toHaveLength(0);
   });
 });

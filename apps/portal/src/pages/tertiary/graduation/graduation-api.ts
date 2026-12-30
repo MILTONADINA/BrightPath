@@ -195,5 +195,10 @@ export function graduationErrorCode(error: unknown): string | null {
 /** A forbidden grant or an out-of-scope school renders the denied state. */
 export function isGraduationDenied(error: unknown): boolean {
   const code = graduationErrorCode(error);
-  return code === "FORBIDDEN" || code === "TERTIARY.RESOURCE.NOT_FOUND";
+  // OPERATION.NOT_PERMITTED: the registered RolesGuard role refusal.
+  return (
+    code === "FORBIDDEN" ||
+    code === "OPERATION.NOT_PERMITTED" ||
+    code === "TERTIARY.RESOURCE.NOT_FOUND"
+  );
 }

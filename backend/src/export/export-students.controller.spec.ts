@@ -32,6 +32,7 @@ import {
   issuanceFixture,
   pem,
   second,
+  storedArtifactBytes,
 } from '../grades/transcript-issuance-fixture.spec-helper';
 import { ExportLifecycleGuard } from './export-lifecycle-guard';
 
@@ -47,6 +48,11 @@ jest.mock('../grades/transcript-activation-gate.helper', () => ({
   ...jest.requireActual('../grades/transcript-activation-gate.helper'),
   assertTranscriptActivationEvidenced: jest.fn().mockResolvedValue(undefined),
 }));
+
+const exportQuery = {
+  purpose: 'register.audit',
+  recipient_id: '0b8f3f4e-8a65-4d6f-9b1e-3c2d1a0f9e11',
+};
 
 describe('ExportStudentsController', () => {
   let controller: ExportStudentsController;
@@ -166,7 +172,7 @@ describe('ExportStudentsController', () => {
       error: null,
     });
 
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
 
     expect(exportService.exportStudents).toHaveBeenCalledWith(
       [
@@ -185,7 +191,9 @@ describe('ExportStudentsController', () => {
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv');
     expect(res.setHeader).toHaveBeenCalledWith(
       'Content-Disposition',
-      expect.stringMatching(/^attachment; filename="students-\d+\.csv"; filename\*=UTF-8''students-\d+\.csv$/),
+      expect.stringMatching(
+        /^attachment; filename="students-\d+\.csv"; filename\*=UTF-8''students-\d+\.csv$/,
+      ),
     );
     expect(res.send).toHaveBeenCalled();
   });
@@ -221,7 +229,7 @@ describe('ExportStudentsController', () => {
       error: null,
     });
 
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
 
     expect(exportService.exportStudents).toHaveBeenCalledWith(
       [
@@ -240,9 +248,9 @@ describe('ExportStudentsController', () => {
       data: null,
       error: { message: 'rls violation' },
     });
-    await expect(controller.exportStudents('csv', req(), res)).rejects.toThrow(
-      InternalServerErrorException,
-    );
+    await expect(
+      controller.exportStudents('csv', req(), res, exportQuery),
+    ).rejects.toThrow(InternalServerErrorException);
     // The raw supabase message must never reach the client response.
     expect(res.status).not.toHaveBeenCalled();
     expect(res.json).not.toHaveBeenCalled();
@@ -257,7 +265,7 @@ describe('ExportStudentsController', () => {
       .spyOn((controller as any).logger, 'error')
       .mockImplementation(() => undefined);
     await expect(
-      controller.exportStudents('csv', req(), res),
+      controller.exportStudents('csv', req(), res, exportQuery),
     ).rejects.toBeInstanceOf(InternalServerErrorException);
     expect(logSpy).toHaveBeenCalledWith(
       expect.stringContaining('rls violation'),
@@ -266,7 +274,7 @@ describe('ExportStudentsController', () => {
 
   it('selects an explicit student column allowlist (no SELECT *)', async () => {
     chain.range.mockResolvedValue({ data: [], error: null });
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
     const selectArg = chain.select.mock.calls[0][0] as string;
     expect(selectArg).not.toContain('*');
     expect(selectArg).toContain('admission_number');
@@ -282,6 +290,7 @@ describe('ExportStudentsController', () => {
         'csv',
         authenticatedRequestFixture({ user: { sub: 'u1' } }),
         res,
+        exportQuery,
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(chain.eq).not.toHaveBeenCalled();
@@ -309,7 +318,7 @@ describe('ExportStudentsController', () => {
       ],
       error: null,
     });
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
     const flat = exportService.exportStudents.mock.calls[0][0];
     expect(flat[0].first_name).toBe('7');
     expect(flat[0].last_name).toBe('false');
@@ -337,7 +346,7 @@ describe('ExportStudentsController', () => {
       ],
       error: null,
     });
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
     const flat = exportService.exportStudents.mock.calls[0][0][0];
     expect(flat.first_name).toBe('Grace');
     expect(flat.last_name).toBe('Hopper');
@@ -357,7 +366,7 @@ describe('ExportStudentsController', () => {
       ],
       error: null,
     });
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
     const flat = exportService.exportStudents.mock.calls[0][0][0];
     expect(flat.grade_level).toBe('N/A');
     expect(flat.enrollment_date).toBeNull();
@@ -374,13 +383,13 @@ describe('ExportStudentsController', () => {
       ],
       error: null,
     });
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
     expect(exportService.exportStudents).toHaveBeenCalled();
   });
 
   it('handles null data gracefully', async () => {
     chain.range.mockResolvedValue({ data: null, error: null });
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
     expect(exportService.exportStudents).toHaveBeenCalledWith(
       [],
       'csv',
@@ -408,7 +417,7 @@ describe('ExportStudentsController', () => {
       .mockResolvedValueOnce({ data: firstPage, error: null })
       .mockResolvedValueOnce({ data: secondPage, error: null });
 
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
 
     expect(chain.order).toHaveBeenCalledWith('id', { ascending: true });
     expect(chain.range).toHaveBeenNthCalledWith(1, 0, EXPORT_PAGE_SIZE - 1);
@@ -433,9 +442,9 @@ describe('ExportStudentsController', () => {
       })
       .mockResolvedValueOnce({ data: null, error: { message: 'timeout' } });
 
-    await expect(controller.exportStudents('csv', req(), res)).rejects.toThrow(
-      InternalServerErrorException,
-    );
+    await expect(
+      controller.exportStudents('csv', req(), res, exportQuery),
+    ).rejects.toThrow(InternalServerErrorException);
     expect(exportService.exportStudents).not.toHaveBeenCalled();
   });
 
@@ -456,7 +465,7 @@ describe('ExportStudentsController', () => {
       organizationScope: { tenantWide: false, organizationIds: ['org-a'] },
       exportLifecycle: grant('org-a'),
     } as any;
-    await controller.exportStudents('csv', scoped, res);
+    await controller.exportStudents('csv', scoped, res, exportQuery);
     expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
     expect(chain.eq).toHaveBeenCalledWith('organization_id', 'org-a');
     const leafCall = chain.eq.mock.calls.findIndex(
@@ -472,7 +481,9 @@ describe('ExportStudentsController', () => {
       user: { sub: 'u1', tenant_id: 'tenant-1' },
       organizationScope: { tenantWide: false, organizationIds: [] },
     } as any;
-    await expect(controller.exportStudents('csv', none, res)).rejects.toMatchObject({
+    await expect(
+      controller.exportStudents('csv', none, res, exportQuery),
+    ).rejects.toMatchObject({
       code: 'EXPORT.CAPABILITY.REQUIRED',
     });
     await expect(
@@ -483,6 +494,7 @@ describe('ExportStudentsController', () => {
           exportLifecycle: { ...grant(), dataset: 'staff' },
         } as any,
         res,
+        exportQuery,
       ),
     ).rejects.toMatchObject({ code: 'EXPORT.CAPABILITY.REQUIRED' });
     expect(chain.range).not.toHaveBeenCalled();
@@ -491,7 +503,7 @@ describe('ExportStudentsController', () => {
 
   it('FR-006: even a tenant-wide caller is confined to the one school of its grant', async () => {
     chain.range.mockResolvedValue({ data: [], error: null });
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
     expect(chain.in).not.toHaveBeenCalled();
     expect(chain.eq).toHaveBeenCalledWith('organization_id', 'org-a');
   });
@@ -532,8 +544,12 @@ describe('ExportStudentsController', () => {
 
   it('BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction', async () => {
     const env = await issuanceFixture();
-    const original = await env.issueController.issue(REQUEST, issueDto(), env.as(HOLDER));
-    const originalBytes = Buffer.from(original.artifact_bytes);
+    const original = await env.issueController.issue(
+      REQUEST,
+      issueDto(),
+      env.as(HOLDER),
+    );
+    const originalBytes = storedArtifactBytes(env.issuances, original.id);
 
     await env.keys.register(TRANSCRIPT_TENANT, PREPARER, {
       intent_id: randomUUID(),
@@ -548,7 +564,11 @@ describe('ExportStudentsController', () => {
       version_no: 2,
       content_address: CORRECTED_ADDRESS,
     });
-    const corrected = await env.issueController.issue(REQUEST, issueDto(), env.as(HOLDER));
+    const corrected = await env.issueController.issue(
+      REQUEST,
+      issueDto(),
+      env.as(HOLDER),
+    );
     expect(corrected.supersedes).toBe(original.id);
 
     // Retrieval of the ORIGINAL issuance returns its exact bytes, not the correction.
@@ -564,7 +584,9 @@ describe('ExportStudentsController', () => {
     );
     const retrieved = await readStream(file);
     expect(retrieved.equals(originalBytes)).toBe(true);
-    expect(retrieved.equals(Buffer.from(corrected.artifact_bytes))).toBe(false);
+    expect(
+      retrieved.equals(storedArtifactBytes(env.issuances, corrected.id)),
+    ).toBe(false);
 
     // Those bytes verify against the historical key version, now superseded.
     await expect(
@@ -575,7 +597,11 @@ describe('ExportStudentsController', () => {
         document_base64: retrieved.toString('base64'),
         signature_base64: original.signature,
       }),
-    ).resolves.toMatchObject({ verified: true, key_version: 1, key_state: 'superseded' });
+    ).resolves.toMatchObject({
+      verified: true,
+      key_version: 1,
+      key_state: 'superseded',
+    });
 
     const record = await env.records.record(original.id, env.as(HOLDER));
     expect(record).toMatchObject({ superseded_by: corrected.id });

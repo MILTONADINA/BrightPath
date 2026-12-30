@@ -49,10 +49,16 @@ class CalendarApi {
     final _path = r'/api/v1/calendar/events';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -64,13 +70,14 @@ class CalendarApi {
 
     try {
       const _type = FullType(CreateCalendarEventDto);
-      _bodyData = _serializers.serialize(
-        createCalendarEventDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createCalendarEventDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -113,17 +120,21 @@ class CalendarApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/calendar/events/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -167,17 +178,21 @@ class CalendarApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/calendar/events/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -189,13 +204,14 @@ class CalendarApi {
 
     try {
       const _type = FullType(UpdateCalendarEventDto);
-      _bodyData = _serializers.serialize(
-        updateCalendarEventDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateCalendarEventDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -238,17 +254,21 @@ class CalendarApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/calendar/events/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -296,10 +316,16 @@ class CalendarApi {
     final _path = r'/api/v1/calendar/events';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -309,22 +335,13 @@ class CalendarApi {
     final _queryParameters = <String, dynamic>{
       if (startDate != null)
         r'startDate': encodeQueryParameter(
-          _serializers,
-          startDate,
-          const FullType(String),
-        ),
+            _serializers, startDate, const FullType(String)),
       if (endDate != null)
-        r'endDate': encodeQueryParameter(
-          _serializers,
-          endDate,
-          const FullType(String),
-        ),
+        r'endDate':
+            encodeQueryParameter(_serializers, endDate, const FullType(String)),
       if (type != null)
-        r'type': encodeQueryParameter(
-          _serializers,
-          type,
-          const FullType(String),
-        ),
+        r'type':
+            encodeQueryParameter(_serializers, type, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -365,10 +382,16 @@ class CalendarApi {
     final _path = r'/api/v1/calendar/events/upcoming';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -377,11 +400,8 @@ class CalendarApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -420,10 +440,16 @@ class CalendarApi {
     final _path = r'/api/v1/calendar/settings';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -467,10 +493,16 @@ class CalendarApi {
     final _path = r'/api/v1/calendar/settings';
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -482,13 +514,14 @@ class CalendarApi {
 
     try {
       const _type = FullType(UpdateCalendarSettingsDto);
-      _bodyData = _serializers.serialize(
-        updateCalendarSettingsDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateCalendarSettingsDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -533,10 +566,16 @@ class CalendarApi {
     final _path = r'/api/v1/calendar/conflicts/check';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -548,13 +587,14 @@ class CalendarApi {
 
     try {
       const _type = FullType(CheckConflictsDto);
-      _bodyData = _serializers.serialize(
-        checkConflictsDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(checkConflictsDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -599,10 +639,16 @@ class CalendarApi {
     final _path = r'/api/v1/calendar/academic-year';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -614,13 +660,14 @@ class CalendarApi {
 
     try {
       const _type = FullType(CreateAcademicYearCalendarDto);
-      _bodyData = _serializers.serialize(
-        createAcademicYearCalendarDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createAcademicYearCalendarDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -667,10 +714,16 @@ class CalendarApi {
     final _path = r'/api/v1/calendar/export/ical';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -678,16 +731,10 @@ class CalendarApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'startDate': encodeQueryParameter(
-        _serializers,
-        startDate,
-        const FullType(String),
-      ),
-      r'endDate': encodeQueryParameter(
-        _serializers,
-        endDate,
-        const FullType(String),
-      ),
+      r'startDate':
+          encodeQueryParameter(_serializers, startDate, const FullType(String)),
+      r'endDate':
+          encodeQueryParameter(_serializers, endDate, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -728,21 +775,21 @@ class CalendarApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/calendar/events/{eventId}/attendees'.replaceAll(
-      '{'
-      r'eventId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        eventId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'eventId' '}',
+        encodeQueryParameter(_serializers, eventId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -754,13 +801,14 @@ class CalendarApi {
 
     try {
       const _type = FullType(AddEventAttendeesDto);
-      _bodyData = _serializers.serialize(
-        addEventAttendeesDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(addEventAttendeesDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -807,21 +855,21 @@ class CalendarApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/calendar/events/{eventId}/attendees'.replaceAll(
-      '{'
-      r'eventId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        eventId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'eventId' '}',
+        encodeQueryParameter(_serializers, eventId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -831,16 +879,10 @@ class CalendarApi {
     final _queryParameters = <String, dynamic>{
       if (page != null)
         r'page': encodeQueryParameter(
-          _serializers,
-          page,
-          const FullType(JsonObject),
-        ),
+            _serializers, page, const FullType(JsonObject)),
       if (limit != null)
         r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(JsonObject),
-        ),
+            _serializers, limit, const FullType(JsonObject)),
     };
 
     final _response = await _dio.request<Object>(

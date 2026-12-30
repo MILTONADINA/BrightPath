@@ -38,7 +38,10 @@ export class LibraryFineReadsController {
 
   @Get('fines/obligations')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @RequireAnyLibraryCapability('library.fine.assess', 'library.fine.decide-appeal')
+  @RequireAnyLibraryCapability(
+    'library.fine.assess',
+    'library.fine.decide-appeal',
+  )
   @ApiOperation({ summary: 'Fine obligations with remaining headroom' })
   @ApiOkResponse({ type: LibraryFineObligationPageDto })
   obligations(@Query() query: LibraryCursorListQueryDto, @Req() req: Request) {
@@ -47,7 +50,10 @@ export class LibraryFineReadsController {
 
   @Get('fine-appeals')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @RequireAnyLibraryCapability('library.fine.assess', 'library.fine.decide-appeal')
+  @RequireAnyLibraryCapability(
+    'library.fine.assess',
+    'library.fine.decide-appeal',
+  )
   @ApiOperation({ summary: 'Fine appeals with the appeal-window end' })
   @ApiOkResponse({ type: LibraryFineAppealPageDto })
   appeals(@Query() query: LibraryFineAppealListQueryDto, @Req() req: Request) {

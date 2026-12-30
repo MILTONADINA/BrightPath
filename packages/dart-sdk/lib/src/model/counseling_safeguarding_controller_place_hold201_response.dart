@@ -20,10 +20,8 @@ part 'counseling_safeguarding_controller_place_hold201_response.g.dart';
 @BuiltValue()
 abstract class CounselingSafeguardingControllerPlaceHold201Response
     implements
-        Built<
-          CounselingSafeguardingControllerPlaceHold201Response,
-          CounselingSafeguardingControllerPlaceHold201ResponseBuilder
-        > {
+        Built<CounselingSafeguardingControllerPlaceHold201Response,
+            CounselingSafeguardingControllerPlaceHold201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class CounselingSafeguardingControllerPlaceHold201Response
 
   CounselingSafeguardingControllerPlaceHold201Response._();
 
-  factory CounselingSafeguardingControllerPlaceHold201Response([
-    void updates(CounselingSafeguardingControllerPlaceHold201ResponseBuilder b),
-  ]) = _$CounselingSafeguardingControllerPlaceHold201Response;
+  factory CounselingSafeguardingControllerPlaceHold201Response(
+          [void updates(
+              CounselingSafeguardingControllerPlaceHold201ResponseBuilder b)]) =
+      _$CounselingSafeguardingControllerPlaceHold201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CounselingSafeguardingControllerPlaceHold201ResponseBuilder b,
-  ) => b;
+          CounselingSafeguardingControllerPlaceHold201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CounselingSafeguardingControllerPlaceHold201Response>
-  get serializer =>
-      _$CounselingSafeguardingControllerPlaceHold201ResponseSerializer();
+      get serializer =>
+          _$CounselingSafeguardingControllerPlaceHold201ResponseSerializer();
 }
 
 class _$CounselingSafeguardingControllerPlaceHold201ResponseSerializer
     implements
         PrimitiveSerializer<
-          CounselingSafeguardingControllerPlaceHold201Response
-        > {
+            CounselingSafeguardingControllerPlaceHold201Response> {
   @override
   final Iterable<Type> types = const [
     CounselingSafeguardingControllerPlaceHold201Response,
-    _$CounselingSafeguardingControllerPlaceHold201Response,
+    _$CounselingSafeguardingControllerPlaceHold201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$CounselingSafeguardingControllerPlaceHold201ResponseSerializer
     CounselingSafeguardingControllerPlaceHold201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

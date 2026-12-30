@@ -21,10 +21,8 @@ part 'create_practical_assessment_dto.g.dart';
 @BuiltValue()
 abstract class CreatePracticalAssessmentDto
     implements
-        Built<
-          CreatePracticalAssessmentDto,
-          CreatePracticalAssessmentDtoBuilder
-        > {
+        Built<CreatePracticalAssessmentDto,
+            CreatePracticalAssessmentDtoBuilder> {
   /// Assessment name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -51,9 +49,9 @@ abstract class CreatePracticalAssessmentDto
 
   CreatePracticalAssessmentDto._();
 
-  factory CreatePracticalAssessmentDto([
-    void updates(CreatePracticalAssessmentDtoBuilder b),
-  ]) = _$CreatePracticalAssessmentDto;
+  factory CreatePracticalAssessmentDto(
+          [void updates(CreatePracticalAssessmentDtoBuilder b)]) =
+      _$CreatePracticalAssessmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreatePracticalAssessmentDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$CreatePracticalAssessmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreatePracticalAssessmentDto,
-    _$CreatePracticalAssessmentDto,
+    _$CreatePracticalAssessmentDto
   ];
 
   @override
@@ -125,11 +123,9 @@ class _$CreatePracticalAssessmentDtoSerializer
     CreatePracticalAssessmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

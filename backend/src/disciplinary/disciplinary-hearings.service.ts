@@ -20,7 +20,11 @@ import {
 } from './disciplinary-sanction-update.helper';
 import { createScopedSanction } from './disciplinary-sanction-create.helper';
 import { assertPresiderInTenant } from './disciplinary-presider.guard';
-import { findHearingPage } from './disciplinary-page.helper';
+import {
+  hearingPageWithWitnessGate,
+  withholdHearingWitnesses,
+  withholdSanctionPage,
+} from './disciplinary-witness-disclosure.helper';
 import { DISCIPLINE_MANAGE_ROLES as MANAGE } from './disciplinary-access';
 import {
   CreateHearingDto,
@@ -101,7 +105,7 @@ export class DisciplinaryHearingsService {
       };
       where.decision = 'pending';
     }
-    return findHearingPage(this.prisma, where, filters?.page, filters?.limit);
+    return hearingPageWithWitnessGate(this.prisma, actor, where, filters);
   }
 
   async updateHearing(
@@ -136,9 +140,10 @@ export class DisciplinaryHearingsService {
         'disciplinary_hearing',
         id,
       );
-      return tx.disciplinary_hearings.findFirst({
+      const row = await tx.disciplinary_hearings.findFirst({
         where: { id, tenant_id: actor.tenantId },
       });
+      return row && (await withholdHearingWitnesses(tx, actor, [row]))[0];
     });
   }
 
@@ -160,11 +165,12 @@ export class DisciplinaryHearingsService {
     return createScopedSanction(this.prisma, actor, dto, approval);
   }
 
-  findSanctions(
+  async findSanctions(
     actor: DisciplineActor,
     filters?: Parameters<typeof findScopedSanctions>[2],
   ) {
-    return findScopedSanctions(this.prisma, actor, filters);
+    const page = await findScopedSanctions(this.prisma, actor, filters);
+    return withholdSanctionPage(this.prisma, actor, page);
   }
 
   updateSanction(id: string, actor: DisciplineActor, dto: UpdateSanctionDto) {

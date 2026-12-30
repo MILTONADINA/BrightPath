@@ -17,7 +17,9 @@ describe('FR-002 receipts record exact accepted and refused quantities', () => {
       refused: d('0'),
       excessPolicy: 'REFUSE',
     });
-    expect(lines).toEqual([{ kind: 'ACCEPTED', quantity: d('4'), reason: null }]);
+    expect(lines).toEqual([
+      { kind: 'ACCEPTED', quantity: d('4'), reason: null },
+    ]);
   });
 
   it('records refused quantities with a reason', () => {
@@ -71,13 +73,17 @@ describe('FR-002 receipts record exact accepted and refused quantities', () => {
   });
 
   it('returns the same receipt for a duplicate delivery note', () => {
-    expect(resolveDuplicateDelivery({ id: 'r1', request_digest: 'x' }, 'x')).toEqual({
+    expect(
+      resolveDuplicateDelivery({ id: 'r1', request_digest: 'x' }, 'x'),
+    ).toEqual({
       replayOf: 'r1',
     });
   });
 
   it('refuses the same delivery reference with a different quantity, naming the first receipt', () => {
-    expect(() => resolveDuplicateDelivery({ id: 'r1', request_digest: 'x' }, 'y')).toThrow(
+    expect(() =>
+      resolveDuplicateDelivery({ id: 'r1', request_digest: 'x' }, 'y'),
+    ).toThrow(
       expect.objectContaining({ code: ErrorCode.ASSET_RECEIPT_CONFLICT }),
     );
   });

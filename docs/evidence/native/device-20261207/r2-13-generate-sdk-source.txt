@@ -1,0 +1,21 @@
+COMMAND: FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/dart --packages=.dart_tool/package_config.json /Users/milto/.pub-cache/hosted/pub.dev/build_runner-2.16.2/bin/build_runner.dart build
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/packages/dart-sdk
+OWNED_PID: 44264
+../../runtime/bin/snapshot_utils.cc: 269: error: Failed to resolve symbol 'kDartIsolateSnapshotData'
+
+version=3.12.2 (stable) (Tue Jun 9 01:11:39 2026 -0700) on "macos_arm64"
+pid=52029, thread=259, isolate_group=(nil)(0x0), isolate=(nil)(0x0)
+os=macos, arch=arm64, comp=no, sim=no
+isolate_instructions=0, vm_instructions=0
+fp=16ba54a90, sp=16ba54a70, pc=1045d1564
+  pc 0x00000001045d1564 fp 0x000000016ba54a90 Dart_IsolateRunnableLatencyMetric+0x1f42d0
+  pc 0x00000001043d67f8 fp 0x000000016ba54ab0 Dart_SetEmbedderInformationCallback+0x3c28
+  pc 0x00000001043d270c fp 0x000000016ba55320 /Users/milto/development/flutter-3.44.2/bin/cache/dart-sdk/bin/dartaotruntime+0x2a70c
+  pc 0x00000001043d1ed4 fp 0x000000016ba553a0 /Users/milto/development/flutter-3.44.2/bin/cache/dart-sdk/bin/dartaotruntime+0x29ed4
+  pc 0x00000001043d22dc fp 0x000000016ba553e0 /Users/milto/development/flutter-3.44.2/bin/cache/dart-sdk/bin/dartaotruntime+0x2a2dc
+  pc 0x00000001043d3688 fp 0x000000016ba55940 Dart_SetEmbedderInformationCallback+0xab8
+  pc 0x00000001043d2be4 fp 0x000000016ba55960 Dart_SetEmbedderInformationCallback+0x14
+  pc 0x000000019a578d7c fp 0x000000016ba55fe0 start+0x19fc
+-- End of DumpStackTrace
+
+RESULT: r2-13-generate-sdk-source exit_code=250 timed_out=false

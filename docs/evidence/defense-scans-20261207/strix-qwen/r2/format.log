@@ -1,0 +1,6 @@
+npm notice run backend@0.0.1 npx
+npm notice run 'prettier' --write src/auth/roles-guard-registered-code.spec.ts src/common/guards/release-pregate-shared-nat.spec.ts src/common/guards/release-pregate-throttler.cov.spec.ts src/common/errors/error-contract-unregistered.baseline.json
+src/auth/roles-guard-registered-code.spec.ts 94ms (unchanged)
+src/common/guards/release-pregate-shared-nat.spec.ts 14ms (unchanged)
+src/common/guards/release-pregate-throttler.cov.spec.ts 12ms (unchanged)
+src/common/errors/error-contract-unregistered.baseline.json 24ms (unchanged)

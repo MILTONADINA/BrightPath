@@ -17,10 +17,8 @@ part 'record_boundaries_attendance_period_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesAttendancePeriodDto
     implements
-        Built<
-          RecordBoundariesAttendancePeriodDto,
-          RecordBoundariesAttendancePeriodDtoBuilder
-        > {
+        Built<RecordBoundariesAttendancePeriodDto,
+            RecordBoundariesAttendancePeriodDtoBuilder> {
   @BuiltValueField(wireName: r'from')
   Date? get from;
 
@@ -29,9 +27,9 @@ abstract class RecordBoundariesAttendancePeriodDto
 
   RecordBoundariesAttendancePeriodDto._();
 
-  factory RecordBoundariesAttendancePeriodDto([
-    void updates(RecordBoundariesAttendancePeriodDtoBuilder b),
-  ]) = _$RecordBoundariesAttendancePeriodDto;
+  factory RecordBoundariesAttendancePeriodDto(
+          [void updates(RecordBoundariesAttendancePeriodDtoBuilder b)]) =
+      _$RecordBoundariesAttendancePeriodDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesAttendancePeriodDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$RecordBoundariesAttendancePeriodDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesAttendancePeriodDto,
-    _$RecordBoundariesAttendancePeriodDto,
+    _$RecordBoundariesAttendancePeriodDto
   ];
 
   @override
@@ -79,11 +77,9 @@ class _$RecordBoundariesAttendancePeriodDtoSerializer
     RecordBoundariesAttendancePeriodDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

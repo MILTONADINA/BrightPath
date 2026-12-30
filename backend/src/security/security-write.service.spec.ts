@@ -284,7 +284,10 @@ describe('SecurityWriteService', () => {
         resolved: true,
         resolved_by: 'u-1',
       });
-      const result = await service.resolveAuditEvent('u-1', 'e-1');
+      const result = await service.resolveAuditEvent('u-1', 'e-1', {
+        tenantWide: true,
+        organizationIds: [],
+      });
       expect(prisma.security_audit_events.updateMany).toHaveBeenCalledWith({
         where: {
           id: 'e-1',
@@ -304,7 +307,10 @@ describe('SecurityWriteService', () => {
       withTenant();
       prisma.security_audit_events.findFirst.mockResolvedValue(null);
       await expect(
-        service.resolveAuditEvent('u-1', 'e-1'),
+        service.resolveAuditEvent('u-1', 'e-1', {
+          tenantWide: true,
+          organizationIds: [],
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 

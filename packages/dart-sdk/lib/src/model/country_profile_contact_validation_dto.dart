@@ -22,10 +22,8 @@ part 'country_profile_contact_validation_dto.g.dart';
 @BuiltValue()
 abstract class CountryProfileContactValidationDto
     implements
-        Built<
-          CountryProfileContactValidationDto,
-          CountryProfileContactValidationDtoBuilder
-        > {
+        Built<CountryProfileContactValidationDto,
+            CountryProfileContactValidationDtoBuilder> {
   @BuiltValueField(wireName: r'valid')
   bool get valid;
 
@@ -48,9 +46,9 @@ abstract class CountryProfileContactValidationDto
 
   CountryProfileContactValidationDto._();
 
-  factory CountryProfileContactValidationDto([
-    void updates(CountryProfileContactValidationDtoBuilder b),
-  ]) = _$CountryProfileContactValidationDto;
+  factory CountryProfileContactValidationDto(
+          [void updates(CountryProfileContactValidationDtoBuilder b)]) =
+      _$CountryProfileContactValidationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CountryProfileContactValidationDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$CountryProfileContactValidationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CountryProfileContactValidationDto,
-    _$CountryProfileContactValidationDto,
+    _$CountryProfileContactValidationDto
   ];
 
   @override
@@ -98,9 +96,8 @@ class _$CountryProfileContactValidationDtoSerializer
     yield r'reasons';
     yield serializers.serialize(
       object.reasons,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CountryProfileReasonDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CountryProfileReasonDto)]),
     );
     yield r'profile_country_code';
     yield serializers.serialize(
@@ -120,11 +117,9 @@ class _$CountryProfileContactValidationDtoSerializer
     CountryProfileContactValidationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -165,9 +160,8 @@ class _$CountryProfileContactValidationDtoSerializer
         case r'reasons':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CountryProfileReasonDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CountryProfileReasonDto)]),
           ) as BuiltList<CountryProfileReasonDto>;
           result.reasons.replace(valueDes);
           break;

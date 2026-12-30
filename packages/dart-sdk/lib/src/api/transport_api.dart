@@ -87,9 +87,9 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportAssignmentsControllerAssignDriverToVehicle201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<TransportAssignmentsControllerAssignDriverToVehicle201Response>
-  >
-  transportAssignmentsControllerAssignDriverToVehicle({
+          Response<
+              TransportAssignmentsControllerAssignDriverToVehicle201Response>>
+      transportAssignmentsControllerAssignDriverToVehicle({
     required String driverId,
     required AssignDriverToVehicleDto assignDriverToVehicleDto,
     CancelToken? cancelToken,
@@ -101,21 +101,21 @@ class TransportApi {
   }) async {
     final _path = r'/api/v1/transport/drivers/{driverId}/assign-vehicle'
         .replaceAll(
-          '{'
-          r'driverId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            driverId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'driverId' '}',
+            encodeQueryParameter(_serializers, driverId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -127,13 +127,14 @@ class TransportApi {
 
     try {
       const _type = FullType(AssignDriverToVehicleDto);
-      _bodyData = _serializers.serialize(
-        assignDriverToVehicleDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(assignDriverToVehicleDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -150,7 +151,7 @@ class TransportApi {
     );
 
     TransportAssignmentsControllerAssignDriverToVehicle201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -159,8 +160,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportAssignmentsControllerAssignDriverToVehicle201Response,
-              ),
+                  TransportAssignmentsControllerAssignDriverToVehicle201Response),
             ) as TransportAssignmentsControllerAssignDriverToVehicle201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -173,8 +173,7 @@ class TransportApi {
     }
 
     return Response<
-      TransportAssignmentsControllerAssignDriverToVehicle201Response
-    >(
+        TransportAssignmentsControllerAssignDriverToVehicle201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -201,9 +200,9 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportAssignmentsControllerAssignDriverToVehicle201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<TransportAssignmentsControllerAssignDriverToVehicle201Response>
-  >
-  transportAssignmentsControllerEndDriverAssignment({
+          Response<
+              TransportAssignmentsControllerAssignDriverToVehicle201Response>>
+      transportAssignmentsControllerEndDriverAssignment({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -213,17 +212,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/driver-assignments/{id}/end'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -239,7 +242,7 @@ class TransportApi {
     );
 
     TransportAssignmentsControllerAssignDriverToVehicle201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -248,8 +251,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportAssignmentsControllerAssignDriverToVehicle201Response,
-              ),
+                  TransportAssignmentsControllerAssignDriverToVehicle201Response),
             ) as TransportAssignmentsControllerAssignDriverToVehicle201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -262,8 +264,7 @@ class TransportApi {
     }
 
     return Response<
-      TransportAssignmentsControllerAssignDriverToVehicle201Response
-    >(
+        TransportAssignmentsControllerAssignDriverToVehicle201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -291,7 +292,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportAssignmentsControllerEscalateIncident201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportAssignmentsControllerEscalateIncident201Response>>
-  transportAssignmentsControllerEscalateIncident({
+      transportAssignmentsControllerEscalateIncident({
     required String id,
     required EscalateIncidentDto escalateIncidentDto,
     CancelToken? cancelToken,
@@ -302,17 +303,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/incidents/{id}/escalations'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -324,13 +329,14 @@ class TransportApi {
 
     try {
       const _type = FullType(EscalateIncidentDto);
-      _bodyData = _serializers.serialize(
-        escalateIncidentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(escalateIncidentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -355,8 +361,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportAssignmentsControllerEscalateIncident201Response,
-              ),
+                  TransportAssignmentsControllerEscalateIncident201Response),
             ) as TransportAssignmentsControllerEscalateIncident201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -396,7 +401,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportAssignmentsControllerListIncidents200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportAssignmentsControllerListIncidents200Response>>
-  transportAssignmentsControllerListIncidents({
+      transportAssignmentsControllerListIncidents({
     int? limit = 25,
     String? after,
     CancelToken? cancelToken,
@@ -409,10 +414,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/incidents';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -421,17 +432,11 @@ class TransportApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -452,8 +457,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportAssignmentsControllerListIncidents200Response,
-              ),
+                  TransportAssignmentsControllerListIncidents200Response),
             ) as TransportAssignmentsControllerListIncidents200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -492,7 +496,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportAssignmentsControllerRecordIncident201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportAssignmentsControllerRecordIncident201Response>>
-  transportAssignmentsControllerRecordIncident({
+      transportAssignmentsControllerRecordIncident({
     required RecordIncidentDto recordIncidentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -504,10 +508,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/incidents';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -519,13 +529,14 @@ class TransportApi {
 
     try {
       const _type = FullType(RecordIncidentDto);
-      _bodyData = _serializers.serialize(
-        recordIncidentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(recordIncidentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -550,8 +561,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportAssignmentsControllerRecordIncident201Response,
-              ),
+                  TransportAssignmentsControllerRecordIncident201Response),
             ) as TransportAssignmentsControllerRecordIncident201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -590,7 +600,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportControllerDeleteVehicle200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportControllerDeleteVehicle200Response>>
-  transportControllerDeleteVehicle({
+      transportControllerDeleteVehicle({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -600,17 +610,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/vehicles/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -633,9 +647,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportControllerDeleteVehicle200Response,
-              ),
+              specifiedType:
+                  const FullType(TransportControllerDeleteVehicle200Response),
             ) as TransportControllerDeleteVehicle200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -678,7 +691,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportControllerFindAllVehicles200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportControllerFindAllVehicles200Response>>
-  transportControllerFindAllVehicles({
+      transportControllerFindAllVehicles({
     int? page = 1,
     int? limit = 100,
     String? status,
@@ -694,10 +707,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/vehicles';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -708,29 +727,17 @@ class TransportApi {
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
       if (serviceDue != null)
         r'serviceDue': encodeQueryParameter(
-          _serializers,
-          serviceDue,
-          const FullType(bool),
-        ),
+            _serializers, serviceDue, const FullType(bool)),
     };
 
     final _response = await _dio.request<Object>(
@@ -750,9 +757,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportControllerFindAllVehicles200Response,
-              ),
+              specifiedType:
+                  const FullType(TransportControllerFindAllVehicles200Response),
             ) as TransportControllerFindAllVehicles200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -791,7 +797,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportControllerFindVehicle200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportControllerFindVehicle200Response>>
-  transportControllerFindVehicle({
+      transportControllerFindVehicle({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -801,17 +807,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/vehicles/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -834,9 +844,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportControllerFindVehicle200Response,
-              ),
+              specifiedType:
+                  const FullType(TransportControllerFindVehicle200Response),
             ) as TransportControllerFindVehicle200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -876,7 +885,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportCreationControllerCreateVehicle201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportCreationControllerCreateVehicle201Response>>
-  transportControllerUpdateVehicle({
+      transportControllerUpdateVehicle({
     required String id,
     required UpdateVehicleDto updateVehicleDto,
     CancelToken? cancelToken,
@@ -887,17 +896,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/vehicles/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -909,13 +922,14 @@ class TransportApi {
 
     try {
       const _type = FullType(UpdateVehicleDto);
-      _bodyData = _serializers.serialize(
-        updateVehicleDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateVehicleDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -940,8 +954,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportCreationControllerCreateVehicle201Response,
-              ),
+                  TransportCreationControllerCreateVehicle201Response),
             ) as TransportCreationControllerCreateVehicle201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -980,7 +993,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportCreationControllerCreateRoute201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportCreationControllerCreateRoute201Response>>
-  transportCreationControllerCreateRoute({
+      transportCreationControllerCreateRoute({
     required CreateRouteDto createRouteDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -992,10 +1005,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/routes';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1010,7 +1029,10 @@ class TransportApi {
       _bodyData = _serializers.serialize(createRouteDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1035,8 +1057,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportCreationControllerCreateRoute201Response,
-              ),
+                  TransportCreationControllerCreateRoute201Response),
             ) as TransportCreationControllerCreateRoute201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1075,7 +1096,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportCreationControllerCreateVehicle201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportCreationControllerCreateVehicle201Response>>
-  transportCreationControllerCreateVehicle({
+      transportCreationControllerCreateVehicle({
     required CreateVehicleDto createVehicleDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1087,10 +1108,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/vehicles';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1102,13 +1129,14 @@ class TransportApi {
 
     try {
       const _type = FullType(CreateVehicleDto);
-      _bodyData = _serializers.serialize(
-        createVehicleDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createVehicleDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1133,8 +1161,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportCreationControllerCreateVehicle201Response,
-              ),
+                  TransportCreationControllerCreateVehicle201Response),
             ) as TransportCreationControllerCreateVehicle201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1173,7 +1200,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportDriversControllerCreateDriver201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportDriversControllerCreateDriver201Response>>
-  transportDriversControllerCreateDriver({
+      transportDriversControllerCreateDriver({
     required CreateDriverDto createDriverDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1185,10 +1212,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/drivers';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1203,7 +1236,10 @@ class TransportApi {
       _bodyData = _serializers.serialize(createDriverDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1228,8 +1264,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportDriversControllerCreateDriver201Response,
-              ),
+                  TransportDriversControllerCreateDriver201Response),
             ) as TransportDriversControllerCreateDriver201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1268,7 +1303,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportControllerDeleteVehicle200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportControllerDeleteVehicle200Response>>
-  transportDriversControllerDeleteDriver({
+      transportDriversControllerDeleteDriver({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1278,17 +1313,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/drivers/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1311,9 +1350,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportControllerDeleteVehicle200Response,
-              ),
+              specifiedType:
+                  const FullType(TransportControllerDeleteVehicle200Response),
             ) as TransportControllerDeleteVehicle200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1355,7 +1393,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportDriversControllerFindAllDrivers200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportDriversControllerFindAllDrivers200Response>>
-  transportDriversControllerFindAllDrivers({
+      transportDriversControllerFindAllDrivers({
     int? page = 1,
     int? limit = 50,
     String? status,
@@ -1370,10 +1408,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/drivers';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1384,23 +1428,14 @@ class TransportApi {
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1421,8 +1456,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportDriversControllerFindAllDrivers200Response,
-              ),
+                  TransportDriversControllerFindAllDrivers200Response),
             ) as TransportDriversControllerFindAllDrivers200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1461,7 +1495,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportDriversControllerFindDriver200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportDriversControllerFindDriver200Response>>
-  transportDriversControllerFindDriver({
+      transportDriversControllerFindDriver({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1471,17 +1505,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/drivers/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1505,8 +1543,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportDriversControllerFindDriver200Response,
-              ),
+                  TransportDriversControllerFindDriver200Response),
             ) as TransportDriversControllerFindDriver200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1546,7 +1583,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportDriversControllerCreateDriver201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportDriversControllerCreateDriver201Response>>
-  transportDriversControllerUpdateDriver({
+      transportDriversControllerUpdateDriver({
     required String id,
     required UpdateDriverDto updateDriverDto,
     CancelToken? cancelToken,
@@ -1557,17 +1594,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/drivers/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1582,7 +1623,10 @@ class TransportApi {
       _bodyData = _serializers.serialize(updateDriverDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1607,8 +1651,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportDriversControllerCreateDriver201Response,
-              ),
+                  TransportDriversControllerCreateDriver201Response),
             ) as TransportDriversControllerCreateDriver201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1647,7 +1690,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportFuelControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportFuelControllerCreate201Response>>
-  transportFuelControllerCreate({
+      transportFuelControllerCreate({
     required CreateFuelLogDto createFuelLogDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1659,10 +1702,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/fuel-logs';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1674,13 +1723,14 @@ class TransportApi {
 
     try {
       const _type = FullType(CreateFuelLogDto);
-      _bodyData = _serializers.serialize(
-        createFuelLogDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createFuelLogDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1704,9 +1754,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportFuelControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(TransportFuelControllerCreate201Response),
             ) as TransportFuelControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1746,7 +1795,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportFuelControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportFuelControllerList200Response>>
-  transportFuelControllerList({
+      transportFuelControllerList({
     int? limit = 20,
     int? page = 1,
     CancelToken? cancelToken,
@@ -1759,10 +1808,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/fuel-logs';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1771,11 +1826,8 @@ class TransportApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
     };
@@ -1797,9 +1849,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportFuelControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(TransportFuelControllerList200Response),
             ) as TransportFuelControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1837,7 +1888,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportOfficerStatsControllerOfficerStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportOfficerStatsControllerOfficerStats200Response>>
-  transportOfficerStatsControllerOfficerStats({
+      transportOfficerStatsControllerOfficerStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1848,10 +1899,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/officer-stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1875,8 +1932,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportOfficerStatsControllerOfficerStats200Response,
-              ),
+                  TransportOfficerStatsControllerOfficerStats200Response),
             ) as TransportOfficerStatsControllerOfficerStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1916,7 +1972,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportRouteStopsControllerAddRouteStop201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportRouteStopsControllerAddRouteStop201Response>>
-  transportRouteStopsControllerAddRouteStop({
+      transportRouteStopsControllerAddRouteStop({
     required String routeId,
     required CreateRouteStopDto createRouteStopDto,
     CancelToken? cancelToken,
@@ -1927,21 +1983,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/routes/{routeId}/stops'.replaceAll(
-      '{'
-      r'routeId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        routeId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'routeId' '}',
+        encodeQueryParameter(_serializers, routeId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1953,13 +2009,14 @@ class TransportApi {
 
     try {
       const _type = FullType(CreateRouteStopDto);
-      _bodyData = _serializers.serialize(
-        createRouteStopDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createRouteStopDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1984,8 +2041,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportRouteStopsControllerAddRouteStop201Response,
-              ),
+                  TransportRouteStopsControllerAddRouteStop201Response),
             ) as TransportRouteStopsControllerAddRouteStop201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2024,7 +2080,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportControllerDeleteVehicle200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportControllerDeleteVehicle200Response>>
-  transportRouteStopsControllerDeleteRouteStop({
+      transportRouteStopsControllerDeleteRouteStop({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2034,17 +2090,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/stops/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2067,9 +2127,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportControllerDeleteVehicle200Response,
-              ),
+              specifiedType:
+                  const FullType(TransportControllerDeleteVehicle200Response),
             ) as TransportControllerDeleteVehicle200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2110,7 +2169,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportRouteStopsControllerListRouteVersions200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportRouteStopsControllerListRouteVersions200Response>>
-  transportRouteStopsControllerListRouteVersions({
+      transportRouteStopsControllerListRouteVersions({
     required String routeId,
     int? limit = 25,
     int? beforeVersion,
@@ -2122,21 +2181,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/routes/{routeId}/versions'.replaceAll(
-      '{'
-      r'routeId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        routeId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'routeId' '}',
+        encodeQueryParameter(_serializers, routeId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2145,17 +2204,11 @@ class TransportApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (beforeVersion != null)
         r'before_version': encodeQueryParameter(
-          _serializers,
-          beforeVersion,
-          const FullType(int),
-        ),
+            _serializers, beforeVersion, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2176,8 +2229,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportRouteStopsControllerListRouteVersions200Response,
-              ),
+                  TransportRouteStopsControllerListRouteVersions200Response),
             ) as TransportRouteStopsControllerListRouteVersions200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2217,7 +2269,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportRouteStopsControllerPublishRoute201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportRouteStopsControllerPublishRoute201Response>>
-  transportRouteStopsControllerPublishRoute({
+      transportRouteStopsControllerPublishRoute({
     required String routeId,
     required PublishRouteDto publishRouteDto,
     CancelToken? cancelToken,
@@ -2228,21 +2280,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/routes/{routeId}/publish'.replaceAll(
-      '{'
-      r'routeId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        routeId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'routeId' '}',
+        encodeQueryParameter(_serializers, routeId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2257,7 +2309,10 @@ class TransportApi {
       _bodyData = _serializers.serialize(publishRouteDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2282,8 +2337,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportRouteStopsControllerPublishRoute201Response,
-              ),
+                  TransportRouteStopsControllerPublishRoute201Response),
             ) as TransportRouteStopsControllerPublishRoute201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2323,7 +2377,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportRouteStopsControllerReorderStops200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportRouteStopsControllerReorderStops200Response>>
-  transportRouteStopsControllerReorderStops({
+      transportRouteStopsControllerReorderStops({
     required String routeId,
     required ReorderStopsDto reorderStopsDto,
     CancelToken? cancelToken,
@@ -2335,21 +2389,21 @@ class TransportApi {
   }) async {
     final _path = r'/api/v1/transport/routes/{routeId}/stops/reorder'
         .replaceAll(
-          '{'
-          r'routeId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            routeId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'routeId' '}',
+            encodeQueryParameter(_serializers, routeId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2364,7 +2418,10 @@ class TransportApi {
       _bodyData = _serializers.serialize(reorderStopsDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2389,8 +2446,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportRouteStopsControllerReorderStops200Response,
-              ),
+                  TransportRouteStopsControllerReorderStops200Response),
             ) as TransportRouteStopsControllerReorderStops200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2430,7 +2486,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportRouteStopsControllerAddRouteStop201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportRouteStopsControllerAddRouteStop201Response>>
-  transportRouteStopsControllerUpdateRouteStop({
+      transportRouteStopsControllerUpdateRouteStop({
     required String id,
     required UpdateRouteStopDto updateRouteStopDto,
     CancelToken? cancelToken,
@@ -2441,17 +2497,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/stops/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2463,13 +2523,14 @@ class TransportApi {
 
     try {
       const _type = FullType(UpdateRouteStopDto);
-      _bodyData = _serializers.serialize(
-        updateRouteStopDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateRouteStopDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2494,8 +2555,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportRouteStopsControllerAddRouteStop201Response,
-              ),
+                  TransportRouteStopsControllerAddRouteStop201Response),
             ) as TransportRouteStopsControllerAddRouteStop201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2534,7 +2594,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportControllerDeleteVehicle200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportControllerDeleteVehicle200Response>>
-  transportRoutesControllerDeleteRoute({
+      transportRoutesControllerDeleteRoute({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2544,17 +2604,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/routes/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2577,9 +2641,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportControllerDeleteVehicle200Response,
-              ),
+              specifiedType:
+                  const FullType(TransportControllerDeleteVehicle200Response),
             ) as TransportControllerDeleteVehicle200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2622,7 +2685,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportRoutesControllerFindAllRoutes200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportRoutesControllerFindAllRoutes200Response>>
-  transportRoutesControllerFindAllRoutes({
+      transportRoutesControllerFindAllRoutes({
     int? limit = 25,
     String? after,
     String? vehicleRegistration,
@@ -2638,10 +2701,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/routes';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2650,35 +2719,20 @@ class TransportApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (vehicleRegistration != null)
         r'vehicleRegistration': encodeQueryParameter(
-          _serializers,
-          vehicleRegistration,
-          const FullType(String),
-        ),
+            _serializers, vehicleRegistration, const FullType(String)),
       if (active != null)
-        r'active': encodeQueryParameter(
-          _serializers,
-          active,
-          const FullType(bool),
-        ),
+        r'active':
+            encodeQueryParameter(_serializers, active, const FullType(bool)),
       if (organizationId != null)
         r'organizationId': encodeQueryParameter(
-          _serializers,
-          organizationId,
-          const FullType(String),
-        ),
+            _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2699,8 +2753,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportRoutesControllerFindAllRoutes200Response,
-              ),
+                  TransportRoutesControllerFindAllRoutes200Response),
             ) as TransportRoutesControllerFindAllRoutes200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2739,7 +2792,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportRoutesControllerFindRoute200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportRoutesControllerFindRoute200Response>>
-  transportRoutesControllerFindRoute({
+      transportRoutesControllerFindRoute({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2749,17 +2802,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/routes/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2782,9 +2839,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportRoutesControllerFindRoute200Response,
-              ),
+              specifiedType:
+                  const FullType(TransportRoutesControllerFindRoute200Response),
             ) as TransportRoutesControllerFindRoute200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2824,7 +2880,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportCreationControllerCreateRoute201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportCreationControllerCreateRoute201Response>>
-  transportRoutesControllerUpdateRoute({
+      transportRoutesControllerUpdateRoute({
     required String id,
     required UpdateRouteDto updateRouteDto,
     CancelToken? cancelToken,
@@ -2835,17 +2891,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/routes/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2860,7 +2920,10 @@ class TransportApi {
       _bodyData = _serializers.serialize(updateRouteDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2885,8 +2948,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportCreationControllerCreateRoute201Response,
-              ),
+                  TransportCreationControllerCreateRoute201Response),
             ) as TransportCreationControllerCreateRoute201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2925,9 +2987,9 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportStudentAssignmentsControllerAssignStudent201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<TransportStudentAssignmentsControllerAssignStudent201Response>
-  >
-  transportStudentAssignmentsControllerAssignStudent({
+          Response<
+              TransportStudentAssignmentsControllerAssignStudent201Response>>
+      transportStudentAssignmentsControllerAssignStudent({
     required AssignStudentDto assignStudentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2939,10 +3001,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/assignments';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2954,13 +3022,14 @@ class TransportApi {
 
     try {
       const _type = FullType(AssignStudentDto);
-      _bodyData = _serializers.serialize(
-        assignStudentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(assignStudentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2977,7 +3046,7 @@ class TransportApi {
     );
 
     TransportStudentAssignmentsControllerAssignStudent201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -2986,8 +3055,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportStudentAssignmentsControllerAssignStudent201Response,
-              ),
+                  TransportStudentAssignmentsControllerAssignStudent201Response),
             ) as TransportStudentAssignmentsControllerAssignStudent201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3000,8 +3068,7 @@ class TransportApi {
     }
 
     return Response<
-      TransportStudentAssignmentsControllerAssignStudent201Response
-    >(
+        TransportStudentAssignmentsControllerAssignStudent201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -3028,9 +3095,9 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportStudentAssignmentsControllerEndTripAssignment200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<TransportStudentAssignmentsControllerEndTripAssignment200Response>
-  >
-  transportStudentAssignmentsControllerEndTripAssignment({
+          Response<
+              TransportStudentAssignmentsControllerEndTripAssignment200Response>>
+      transportStudentAssignmentsControllerEndTripAssignment({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3040,17 +3107,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/trip-assignments/{id}/end'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3066,7 +3137,7 @@ class TransportApi {
     );
 
     TransportStudentAssignmentsControllerEndTripAssignment200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -3075,8 +3146,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportStudentAssignmentsControllerEndTripAssignment200Response,
-              ),
+                  TransportStudentAssignmentsControllerEndTripAssignment200Response),
             ) as TransportStudentAssignmentsControllerEndTripAssignment200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3089,8 +3159,7 @@ class TransportApi {
     }
 
     return Response<
-      TransportStudentAssignmentsControllerEndTripAssignment200Response
-    >(
+        TransportStudentAssignmentsControllerEndTripAssignment200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -3121,9 +3190,9 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportStudentAssignmentsControllerFindAssignments200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<TransportStudentAssignmentsControllerFindAssignments200Response>
-  >
-  transportStudentAssignmentsControllerFindAssignments({
+          Response<
+              TransportStudentAssignmentsControllerFindAssignments200Response>>
+      transportStudentAssignmentsControllerFindAssignments({
     String? routeId,
     String? studentId,
     String? active,
@@ -3139,10 +3208,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/assignments';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3151,31 +3226,19 @@ class TransportApi {
 
     final _queryParameters = <String, dynamic>{
       if (routeId != null)
-        r'routeId': encodeQueryParameter(
-          _serializers,
-          routeId,
-          const FullType(String),
-        ),
+        r'routeId':
+            encodeQueryParameter(_serializers, routeId, const FullType(String)),
       if (studentId != null)
         r'studentId': encodeQueryParameter(
-          _serializers,
-          studentId,
-          const FullType(String),
-        ),
+            _serializers, studentId, const FullType(String)),
       if (active != null)
-        r'active': encodeQueryParameter(
-          _serializers,
-          active,
-          const FullType(String),
-        ),
+        r'active':
+            encodeQueryParameter(_serializers, active, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3188,7 +3251,7 @@ class TransportApi {
     );
 
     TransportStudentAssignmentsControllerFindAssignments200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -3197,8 +3260,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportStudentAssignmentsControllerFindAssignments200Response,
-              ),
+                  TransportStudentAssignmentsControllerFindAssignments200Response),
             ) as TransportStudentAssignmentsControllerFindAssignments200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3211,8 +3273,7 @@ class TransportApi {
     }
 
     return Response<
-      TransportStudentAssignmentsControllerFindAssignments200Response
-    >(
+        TransportStudentAssignmentsControllerFindAssignments200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -3238,7 +3299,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportStudentAssignmentsControllerGetStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportStudentAssignmentsControllerGetStats200Response>>
-  transportStudentAssignmentsControllerGetStats({
+      transportStudentAssignmentsControllerGetStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3249,10 +3310,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3276,8 +3343,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportStudentAssignmentsControllerGetStats200Response,
-              ),
+                  TransportStudentAssignmentsControllerGetStats200Response),
             ) as TransportStudentAssignmentsControllerGetStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3316,11 +3382,9 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportStudentAssignmentsControllerRemoveStudentAssignment200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      TransportStudentAssignmentsControllerRemoveStudentAssignment200Response
-    >
-  >
-  transportStudentAssignmentsControllerRemoveStudentAssignment({
+          Response<
+              TransportStudentAssignmentsControllerRemoveStudentAssignment200Response>>
+      transportStudentAssignmentsControllerRemoveStudentAssignment({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3330,17 +3394,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/assignments/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3356,7 +3424,7 @@ class TransportApi {
     );
 
     TransportStudentAssignmentsControllerRemoveStudentAssignment200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -3365,8 +3433,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportStudentAssignmentsControllerRemoveStudentAssignment200Response,
-              ),
+                  TransportStudentAssignmentsControllerRemoveStudentAssignment200Response),
             ) as TransportStudentAssignmentsControllerRemoveStudentAssignment200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3379,8 +3446,7 @@ class TransportApi {
     }
 
     return Response<
-      TransportStudentAssignmentsControllerRemoveStudentAssignment200Response
-    >(
+        TransportStudentAssignmentsControllerRemoveStudentAssignment200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -3408,7 +3474,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportTripsControllerAlight201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportTripsControllerAlight201Response>>
-  transportTripsControllerAlight({
+      transportTripsControllerAlight({
     required String tripId,
     required RecordAlightingDto recordAlightingDto,
     CancelToken? cancelToken,
@@ -3419,21 +3485,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/trips/{tripId}/alightings'.replaceAll(
-      '{'
-      r'tripId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        tripId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'tripId' '}',
+        encodeQueryParameter(_serializers, tripId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3445,13 +3511,14 @@ class TransportApi {
 
     try {
       const _type = FullType(RecordAlightingDto);
-      _bodyData = _serializers.serialize(
-        recordAlightingDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(recordAlightingDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3475,9 +3542,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerAlight201Response,
-              ),
+              specifiedType:
+                  const FullType(TransportTripsControllerAlight201Response),
             ) as TransportTripsControllerAlight201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3517,7 +3583,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportTripsControllerBoard201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportTripsControllerBoard201Response>>
-  transportTripsControllerBoard({
+      transportTripsControllerBoard({
     required String tripId,
     required RecordBoardingDto recordBoardingDto,
     CancelToken? cancelToken,
@@ -3528,21 +3594,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/trips/{tripId}/boardings'.replaceAll(
-      '{'
-      r'tripId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        tripId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'tripId' '}',
+        encodeQueryParameter(_serializers, tripId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3554,13 +3620,14 @@ class TransportApi {
 
     try {
       const _type = FullType(RecordBoardingDto);
-      _bodyData = _serializers.serialize(
-        recordBoardingDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(recordBoardingDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3584,9 +3651,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerBoard201Response,
-              ),
+              specifiedType:
+                  const FullType(TransportTripsControllerBoard201Response),
             ) as TransportTripsControllerBoard201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3625,7 +3691,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportTripsControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportTripsControllerCreate201Response>>
-  transportTripsControllerCreate({
+      transportTripsControllerCreate({
     required CreateTripDto createTripDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3637,10 +3703,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/trips';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3655,7 +3727,10 @@ class TransportApi {
       _bodyData = _serializers.serialize(createTripDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3679,9 +3754,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(TransportTripsControllerCreate201Response),
             ) as TransportTripsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3721,7 +3795,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportTripsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportTripsControllerList200Response>>
-  transportTripsControllerList({
+      transportTripsControllerList({
     int? limit = 20,
     int? page = 1,
     CancelToken? cancelToken,
@@ -3734,10 +3808,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/trips';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3746,11 +3826,8 @@ class TransportApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
     };
@@ -3772,9 +3849,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(TransportTripsControllerList200Response),
             ) as TransportTripsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3813,7 +3889,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportTripsControllerManifest200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportTripsControllerManifest200Response>>
-  transportTripsControllerManifest({
+      transportTripsControllerManifest({
     required String tripId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3823,21 +3899,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/trips/{tripId}/manifest'.replaceAll(
-      '{'
-      r'tripId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        tripId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'tripId' '}',
+        encodeQueryParameter(_serializers, tripId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3860,9 +3936,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerManifest200Response,
-              ),
+              specifiedType:
+                  const FullType(TransportTripsControllerManifest200Response),
             ) as TransportTripsControllerManifest200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3903,7 +3978,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportTripsControllerResolveHandover201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportTripsControllerResolveHandover201Response>>
-  transportTripsControllerResolveHandover({
+      transportTripsControllerResolveHandover({
     required String tripId,
     required String eventId,
     required ResolveHandoverDto resolveHandoverDto,
@@ -3917,31 +3992,27 @@ class TransportApi {
     final _path =
         r'/api/v1/transport/trips/{tripId}/handovers/{eventId}/resolutions'
             .replaceAll(
-              '{'
-              r'tripId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                tripId,
-                const FullType(String),
-              ).toString(),
-            )
+                '{' r'tripId' '}',
+                encodeQueryParameter(
+                        _serializers, tripId, const FullType(String))
+                    .toString())
             .replaceAll(
-              '{'
-              r'eventId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                eventId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'eventId' '}',
+                encodeQueryParameter(
+                        _serializers, eventId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3953,13 +4024,14 @@ class TransportApi {
 
     try {
       const _type = FullType(ResolveHandoverDto);
-      _bodyData = _serializers.serialize(
-        resolveHandoverDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(resolveHandoverDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3984,8 +4056,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportTripsControllerResolveHandover201Response,
-              ),
+                  TransportTripsControllerResolveHandover201Response),
             ) as TransportTripsControllerResolveHandover201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4025,7 +4096,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportTripsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportTripsControllerList200Response>>
-  transportTripsControllerToday({
+      transportTripsControllerToday({
     int? limit = 100,
     int? page = 1,
     CancelToken? cancelToken,
@@ -4038,10 +4109,16 @@ class TransportApi {
     final _path = r'/api/v1/transport/trips/today';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4050,11 +4127,8 @@ class TransportApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
     };
@@ -4076,9 +4150,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(TransportTripsControllerList200Response),
             ) as TransportTripsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4118,7 +4191,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportTripsControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportTripsControllerCreate201Response>>
-  transportTripsControllerUpdate({
+      transportTripsControllerUpdate({
     required String id,
     required UpdateTripDto updateTripDto,
     CancelToken? cancelToken,
@@ -4129,17 +4202,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/trips/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4154,7 +4231,10 @@ class TransportApi {
       _bodyData = _serializers.serialize(updateTripDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4178,9 +4258,8 @@ class TransportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(TransportTripsControllerCreate201Response),
             ) as TransportTripsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4219,7 +4298,7 @@ class TransportApi {
   /// Returns a [Future] containing a [Response] with a [TransportVehicleRecordsControllerRecords200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransportVehicleRecordsControllerRecords200Response>>
-  transportVehicleRecordsControllerRecords({
+      transportVehicleRecordsControllerRecords({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4229,17 +4308,21 @@ class TransportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transport/vehicles/{id}/records'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4263,8 +4346,7 @@ class TransportApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TransportVehicleRecordsControllerRecords200Response,
-              ),
+                  TransportVehicleRecordsControllerRecords200Response),
             ) as TransportVehicleRecordsControllerRecords200Response;
     } catch (error, stackTrace) {
       throw DioException(

@@ -31,7 +31,6 @@ for (const file of data) {
     if (!line) continue;
 
     // Check if this is at the exact column position
-    const beforeChar = col > 0 ? line[col - 1] : '';
     const actualName = line.substring(col, col + name.length);
 
     if (actualName !== name) continue;

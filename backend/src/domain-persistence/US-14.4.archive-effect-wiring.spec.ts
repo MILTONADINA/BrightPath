@@ -28,6 +28,7 @@ import { SyncDeleteAuthzService } from '../sync/sync-delete-authz.service';
 import { SyncUpsertService } from '../sync/sync-upsert.service';
 import { ARCHIVE_ALLOWED_FROM } from '../common/graph-domain-persistence-policy-helper';
 import {
+  admitTenantJob,
   admitTenantSession,
   jobEffectRequest,
 } from './tenant-archive-admission.helper';
@@ -73,7 +74,9 @@ async function codeOf(p: Promise<unknown>): Promise<string | undefined> {
     await p;
     return undefined;
   } catch (error) {
-    return error instanceof DomainException ? error.code : `OTHER:${(error as Error).message}`;
+    return error instanceof DomainException
+      ? error.code
+      : `OTHER:${(error as Error).message}`;
   }
 }
 
@@ -89,9 +92,12 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
   describe('session: SupabaseGuard tenant-scoped principal admission', () => {
     function guardFor(latest: unknown) {
       const reflector = { getAllAndOverride: jest.fn().mockReturnValue(false) };
-      const guard = new SupabaseGuard(reflector as unknown as Reflector, {
-        tenant_lifecycle_transitions: lifecycle(latest),
-      } as never);
+      const guard = new SupabaseGuard(
+        reflector as unknown as Reflector,
+        {
+          tenant_lifecycle_transitions: lifecycle(latest),
+        } as never,
+      );
       const passportProto = Object.getPrototypeOf(Object.getPrototypeOf(guard));
       Object.defineProperty(passportProto, 'canActivate', {
         value: jest.fn().mockResolvedValue(true),
@@ -105,7 +111,11 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
         getHandler: () => undefined,
         getClass: () => class {},
         switchToHttp: () => ({
-          getRequest: () => ({ method, headers: {}, user: { sub: 'u-1', tenant_id: TENANT } }),
+          getRequest: () => ({
+            method,
+            headers: {},
+            user: { sub: 'u-1', tenant_id: TENANT },
+          }),
         }),
       }) as unknown as ExecutionContext;
 
@@ -116,27 +126,50 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
 
     it('reads (audit and recovery state included) never go through the gate', async () => {
       const store = { tenant_lifecycle_transitions: lifecycle(archived) };
-      await admitTenantSession(store as never, { method: 'GET', user: { tenant_id: TENANT } });
-      expect(store.tenant_lifecycle_transitions.findFirst).not.toHaveBeenCalled();
+      await admitTenantSession(store as never, {
+        method: 'GET',
+        user: { tenant_id: TENANT },
+      });
+      expect(
+        store.tenant_lifecycle_transitions.findFirst,
+      ).not.toHaveBeenCalled();
     });
 
     it('fails closed when no lifecycle store is available', async () => {
-      expect(await codeOf(admitTenantSession(undefined, { method: 'POST', user: { tenant_id: TENANT } }))).toBe(
-        ARCHIVED_CODE,
-      );
+      expect(
+        await codeOf(
+          admitTenantSession(undefined, {
+            method: 'POST',
+            user: { tenant_id: TENANT },
+          }),
+        ),
+      ).toBe(ARCHIVED_CODE);
     });
   });
 
   describe('job: JobDrainService claim -> gate -> handler', () => {
-    async function drainWith(latest: unknown, job: Record<string, unknown> = {}) {
+    async function drainWith(
+      latest: unknown,
+      job: Record<string, unknown> = {},
+    ) {
       const update = jest.fn().mockResolvedValue({});
       const report = { process: jest.fn().mockResolvedValue({}) };
       const row = {
-        id: 'job-1', queue: 'report', name: 'generate-report', payload: {},
-        attempts: 0, max_attempts: 3, tenant_id: TENANT,
-        organization_id: null, actor_user_id: null, effect_id: 'effect-1',
-        schedule_run_id: null, lease_token: 'lease-1',
-        lease_expires_at: new Date(Date.now() + HOUR), ...job,
+        id: 'job-1',
+        queue: 'report',
+        // INV-SEC-113: a catalogued kind with a payload bound to the row's tenant.
+        name: 'generate-report-card',
+        payload: { studentId: TENANT, termId: TENANT, tenantId: TENANT },
+        attempts: 0,
+        max_attempts: 3,
+        tenant_id: TENANT,
+        organization_id: null,
+        actor_user_id: null,
+        effect_id: 'effect-1',
+        schedule_run_id: null,
+        lease_token: 'lease-1',
+        lease_expires_at: new Date(Date.now() + HOUR),
+        ...job,
       };
       // The lease claim (SELECT due ... FOR UPDATE SKIP LOCKED, then UPDATE
       // ... RETURNING) hands out the row once; the lease-fence check holds.
@@ -144,16 +177,23 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
       const queryRaw = jest.fn((query: { strings: readonly string[] }) => {
         const sql = query.strings.join(' ');
         if (sql.includes('SKIP LOCKED')) {
-          return Promise.resolve(claimed ? [] : [{ id: row.id, tenant_id: row.tenant_id }]);
+          return Promise.resolve(
+            claimed ? [] : [{ id: row.id, tenant_id: row.tenant_id }],
+          );
         }
         if (sql.includes('RETURNING id, queue')) {
           claimed = true;
           return Promise.resolve([row]);
         }
-        if (sql.includes('lease_token =')) return Promise.resolve([{ id: row.id }]);
+        if (sql.includes('lease_token ='))
+          return Promise.resolve([{ id: row.id }]);
         return Promise.resolve([]);
       });
-      const tx = { $queryRaw: queryRaw, $executeRaw: jest.fn().mockResolvedValue(1), job_queue: { update } };
+      const tx = {
+        $queryRaw: queryRaw,
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        job_queue: { update },
+      };
       const prisma = {
         tenant_lifecycle_transitions: lifecycle(latest),
         $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
@@ -164,7 +204,9 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
         // the archive gate is the only refusal under test.
         tenants: { findFirst: jest.fn().mockResolvedValue({ id: TENANT }) },
         tenant_subscription: {
-          findUnique: jest.fn().mockResolvedValue({ status: 'active', current_period_end: null }),
+          findUnique: jest
+            .fn()
+            .mockResolvedValue({ status: 'active', current_period_end: null }),
         },
       };
       const generations = {
@@ -176,7 +218,10 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
         providers: [
           JobDrainService,
           { provide: PrismaService, useValue: prisma },
-          { provide: JobReaperService, useValue: { reclaimOrphaned: jest.fn().mockResolvedValue(0) } },
+          {
+            provide: JobReaperService,
+            useValue: { reclaimOrphaned: jest.fn().mockResolvedValue(0) },
+          },
           { provide: EmailProcessor, useValue: { process: jest.fn() } },
           { provide: SmsProcessor, useValue: { process: jest.fn() } },
           { provide: ReportProcessor, useValue: report },
@@ -201,31 +246,46 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
       if (!admitted) {
         // Refused before the handler and kept for retry, so restore resumes it.
         expect(update).toHaveBeenCalledWith(
-          expect.objectContaining({ data: expect.objectContaining({ status: 'pending' }) }),
+          expect.objectContaining({
+            data: expect.objectContaining({ status: 'pending' }),
+          }),
         );
         expect(tenantArchiveBlockedEffectsSnapshot().job).toBe(1);
       }
     });
 
+    // No `reconcile.*` job kind is registered yet, so INV-SEC-113 refuses one
+    // at the drain before any gate; the archive allowance is proved on the
+    // drain's archive admission itself.
+    const reconcileJob = (initiatedAt: Date) => ({
+      name: 'reconcile.report-delivery',
+      tenant_id: TENANT,
+      payload: { reconcile_initiated_at: initiatedAt.toISOString() },
+    });
+    const archivedStore = () => ({
+      tenant_lifecycle_transitions: lifecycle(archived),
+    });
+
     it('a reconcile job for an effect initiated before the archive still runs', async () => {
-      const { report } = await drainWith(archived, {
-        name: 'reconcile.report-delivery',
-        payload: { reconcile_initiated_at: BEFORE_ARCHIVE.toISOString() },
-      });
-      expect(report.process).toHaveBeenCalledTimes(1);
+      await expect(
+        admitTenantJob(archivedStore(), reconcileJob(BEFORE_ARCHIVE)),
+      ).resolves.toBeUndefined();
     });
 
     it('a reconcile job for an effect initiated after the archive is a new effect', async () => {
-      const { report } = await drainWith(archived, {
-        name: 'reconcile.report-delivery',
-        payload: { reconcile_initiated_at: AFTER_ARCHIVE.toISOString() },
-      });
-      expect(report.process).not.toHaveBeenCalled();
+      expect(
+        await codeOf(
+          admitTenantJob(archivedStore(), reconcileJob(AFTER_ARCHIVE)),
+        ),
+      ).toBe(ARCHIVED_CODE);
     });
 
     it('a reconcile marker on an ordinary job name is ignored', () => {
       expect(
-        jobEffectRequest('job', { name: 'send-email', payload: { reconcile_initiated_at: BEFORE_ARCHIVE.toISOString() } }),
+        jobEffectRequest('job', {
+          name: 'send-email',
+          payload: { reconcile_initiated_at: BEFORE_ARCHIVE.toISOString() },
+        }),
       ).toEqual({ kind: 'job' });
     });
   });
@@ -247,8 +307,13 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
       const outcome = dispatchExternalDeliveryOnce(
         prisma as never,
         {
-          id: 'job-2', queue: 'email', name: 'send-email', payload: {}, tenant_id: TENANT,
-          lease_token: 'lease-2', ...job,
+          id: 'job-2',
+          queue: 'email',
+          name: 'send-email',
+          payload: {},
+          tenant_id: TENANT,
+          lease_token: 'lease-2',
+          ...job,
         },
         dispatch,
         jest.fn(),
@@ -278,35 +343,91 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
   describe('local_client: offline sync push/replay and delete', () => {
     it.each(PHASES)('push %s', async (_label, latest, admitted) => {
       const prisma = { tenant_lifecycle_transitions: lifecycle(latest) };
-      const service = new SyncUpsertService(prisma as never, { log: jest.fn() } as never);
+      const service = new SyncUpsertService(
+        prisma as never,
+        { log: jest.fn() } as never,
+      );
       // students is read-only for sync: an admitted push reaches that 400.
-      const code = await codeOf(service.upsert('students', {}, 'u-1', TENANT, ['admin']));
+      const code = await codeOf(
+        service.upsert('students', {}, 'u-1', TENANT, ['admin']),
+      );
       expect(code === ARCHIVED_CODE).toBe(!admitted);
     });
 
     it.each(PHASES)('delete %s', async (_label, latest, admitted) => {
+      // assertSyncStudentDeletable (the DELETE /students/:id record check)
+      // reads the actor's own role rows and then a live student in those
+      // schools: the fake holds the school admin's row and that student.
+      const SCHOOL = '00000000-0000-4000-8000-0000000000b1';
       const prisma = {
         tenant_lifecycle_transitions: lifecycle(latest),
-        students: { findFirst: jest.fn().mockResolvedValue({ id: 's-1' }) },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ role: 'admin', organization_id: SCHOOL }]),
+        },
+        students: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 's-1', organization_id: SCHOOL }),
+        },
       };
       const service = new SyncDeleteAuthzService(prisma as never);
-      const code = await codeOf(service.assertCanDelete('students', 's-1', TENANT, 'u-1', ['admin']));
+      const code = await codeOf(
+        service.assertCanDelete('students', 's-1', TENANT, 'u-1', ['admin']),
+      );
       expect(code).toBe(admitted ? undefined : ARCHIVED_CODE);
       expect(prisma.students.findFirst).toHaveBeenCalledTimes(admitted ? 1 : 0);
+      expect(prisma.user_roles.findMany).toHaveBeenCalledTimes(
+        admitted ? 1 : 0,
+      );
+      if (admitted) {
+        // The real check ran: the actor's own rows, then a live student in
+        // the tenant and in the actor's school.
+        expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { user_id: 'u-1', tenant_id: TENANT },
+          }),
+        );
+        expect(prisma.students.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: expect.objectContaining({
+              id: 's-1',
+              tenant_id: TENANT,
+              deleted_at: null,
+            }),
+          }),
+        );
+      }
     });
 
     it('a local client never gets the reconcile allowance', async () => {
       const prisma = { tenant_lifecycle_transitions: lifecycle(archived) };
-      const service = new SyncUpsertService(prisma as never, { log: jest.fn() } as never);
-      expect(await codeOf(service.upsert('students', {}, 'u-1', TENANT, ['admin']))).toBe(ARCHIVED_CODE);
+      const service = new SyncUpsertService(
+        prisma as never,
+        { log: jest.fn() } as never,
+      );
+      expect(
+        await codeOf(service.upsert('students', {}, 'u-1', TENANT, ['admin'])),
+      ).toBe(ARCHIVED_CODE);
     });
   });
 
   it('denials are counted by kind only', async () => {
     const prisma = { tenant_lifecycle_transitions: lifecycle(archived) };
-    await codeOf(new SyncUpsertService(prisma as never, { log: jest.fn() } as never).upsert('students', {}, 'u', TENANT, []));
+    await codeOf(
+      new SyncUpsertService(
+        prisma as never,
+        { log: jest.fn() } as never,
+      ).upsert('students', {}, 'u', TENANT, []),
+    );
     const snapshot = tenantArchiveBlockedEffectsSnapshot();
-    expect(Object.keys(snapshot).sort()).toEqual(['job', 'local_client', 'provider', 'session']);
+    expect(Object.keys(snapshot).sort()).toEqual([
+      'job',
+      'local_client',
+      'provider',
+      'session',
+    ]);
     expect(snapshot.local_client).toBe(1);
     expect(JSON.stringify(snapshot)).not.toContain(TENANT);
   });

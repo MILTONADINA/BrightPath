@@ -1,15 +1,11 @@
 /**
- * Rate limiting utility using secure storage
- * Prevents abuse of API endpoints and operations
+ * Client-side rate limiting courtesy (sliding window). The backend throttles
+ * for real; the records are plain in-memory counts and timestamps
+ * (rate-limit-store.ts), never persisted or "encrypted" (gate [75]).
  */
 
-import { secureStorage } from './secure-storage';
+import { readSlidingWindow, removeRateLimitRecord, writeRateLimitRecord } from './rate-limit-store';
 import { getConfig } from './config';
-
-interface RateLimitRecord {
-  requests: number[];
-  lastReset: number;
-}
 
 export class RateLimiter {
   private keyPrefix: string;
@@ -36,18 +32,11 @@ export class RateLimiter {
     const now = Date.now();
 
     // Get existing record
-    const record = await secureStorage.getItem<RateLimitRecord>(key);
+    const record = readSlidingWindow(key);
 
     // If no record or window expired, allow and create new record
     if (!record || now - record.lastReset > this.windowMs) {
-      await secureStorage.setItem(
-        key,
-        {
-          requests: [now],
-          lastReset: now,
-        },
-        this.windowMs / 60000 // Convert to minutes for TTL
-      );
+      writeRateLimitRecord(key, { requests: [now], lastReset: now }, this.windowMs);
 
       return {
         allowed: true,
@@ -73,14 +62,7 @@ export class RateLimiter {
 
     // Add new request
     validRequests.push(now);
-    await secureStorage.setItem(
-      key,
-      {
-        requests: validRequests,
-        lastReset: record.lastReset,
-      },
-      this.windowMs / 60000
-    );
+    writeRateLimitRecord(key, { requests: validRequests, lastReset: record.lastReset }, this.windowMs);
 
     return {
       allowed: true,
@@ -91,13 +73,13 @@ export class RateLimiter {
 
   async reset(identifier: string): Promise<void> {
     const key = `${this.keyPrefix}_${identifier}`;
-    await secureStorage.removeItem(key);
+    removeRateLimitRecord(key);
   }
 
   async getRemainingAttempts(identifier: string): Promise<number> {
     const key = `${this.keyPrefix}_${identifier}`;
     const now = Date.now();
-    const record = await secureStorage.getItem<RateLimitRecord>(key);
+    const record = readSlidingWindow(key);
 
     if (!record || now - record.lastReset > this.windowMs) {
       return this.maxRequests;

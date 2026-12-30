@@ -165,7 +165,10 @@ export class PlacementCaseListQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Keyset cursor: the last case id of the previous page' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Keyset cursor: the last case id of the previous page',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -187,13 +190,16 @@ export class PlacementCaseRouteResponseDto {
 export class PlacementCaseResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) placement_id!: string;
-  @ApiProperty({ enum: PLACEMENT_CASE_OPEN_KINDS }) kind!: PlacementCaseOpenKind;
+  @ApiProperty({ enum: PLACEMENT_CASE_OPEN_KINDS })
+  kind!: PlacementCaseOpenKind;
   @ApiProperty({ enum: PLACEMENT_CASE_STATES }) state!: PlacementCaseState;
   @ApiProperty() case_version!: number;
   @ApiProperty({ format: 'uuid' }) owner_id!: string;
   @ApiProperty() placement_base_version!: number;
   @ApiProperty() placement_status_at_open!: string;
-  @ApiProperty({ description: 'True when opening this case suspended the placement' })
+  @ApiProperty({
+    description: 'True when opening this case suspended the placement',
+  })
   suspended_placement!: boolean;
   @ApiProperty({ format: 'uuid', nullable: true, type: String })
   subject_id!: string | null;

@@ -12,13 +12,21 @@ describe('US-22.2 record an authorized repeat transition', () => {
     const { learnerId, membershipId } = world.addLearner();
     const repeat = world.decisionDto(learnerId, { kind: 'repeat' });
     const promote = world.decisionDto(learnerId, { kind: 'promote' });
-    const effective = await world.decisions.record(world.ids.tenant, world.ids.decider, promote);
-    await expect(world.decisions.record(world.ids.tenant, world.ids.decider, repeat)).rejects.toMatchObject({
+    const effective = await world.decisions.record(
+      world.ids.tenant,
+      world.ids.decider,
+      promote,
+    );
+    await expect(
+      world.decisions.record(world.ids.tenant, world.ids.decider, repeat),
+    ).rejects.toMatchObject({
       code: ErrorCode.PROGRESSION_TRANSITION_CONFLICT,
     });
     expect(effective.status).toBe('effective');
     expect(world.activeMemberships(learnerId)).toHaveLength(1);
-    expect(world.memberships(learnerId).find((m) => m.id === membershipId)).toMatchObject({
+    expect(
+      world.memberships(learnerId).find((m) => m.id === membershipId),
+    ).toMatchObject({
       status: 'closed',
       period_id: world.ids.periodNow,
     });
@@ -32,16 +40,25 @@ describe('US-22.2 record an authorized repeat transition', () => {
       world.ids.decider,
       world.decisionDto(learnerId, { kind: 'repeat' }),
     );
-    const before = world.prisma.rows('progression_decisions').map((d) => ({ ...d }));
-    await world.corrections.correct(world.ids.tenant, world.ids.reviewer, repeat.id, {
-      kind: 'appeal_outcome',
-      outcome: 'upheld',
-      reason: 'Appeal reviewed; repeat upheld',
-      intent_id: randomUUID(),
-    });
+    const before = world.prisma
+      .rows('progression_decisions')
+      .map((d) => ({ ...d }));
+    await world.corrections.correct(
+      world.ids.tenant,
+      world.ids.reviewer,
+      repeat.id,
+      {
+        kind: 'appeal_outcome',
+        outcome: 'upheld',
+        reason: 'Appeal reviewed; repeat upheld',
+        intent_id: randomUUID(),
+      },
+    );
     expect(world.prisma.rows('progression_decisions')).toEqual(before);
     expect(world.activeMemberships(learnerId)).toHaveLength(1);
-    expect(world.activeMemberships(learnerId)[0]).toMatchObject({ prior_membership_id: membershipId });
+    expect(world.activeMemberships(learnerId)[0]).toMatchObject({
+      prior_membership_id: membershipId,
+    });
   });
 
   it('a repeat binds the policy version in force; the decision under a newer version keeps the old one', async () => {
@@ -63,7 +80,14 @@ describe('US-22.2 record an authorized repeat transition', () => {
       rule_ref: 'school-policy/progression/v2',
       required_evidence: ['final_results'],
     });
-    const history = await world.reads.history(world.ids.tenant, world.ids.decider, learnerId, {});
-    expect(history.decisions.find((d) => d.id === repeat.id)?.policy_version_id).toBe(world.policy.id);
+    const history = await world.reads.history(
+      world.ids.tenant,
+      world.ids.decider,
+      learnerId,
+      {},
+    );
+    expect(
+      history.decisions.find((d) => d.id === repeat.id)?.policy_version_id,
+    ).toBe(world.policy.id);
   });
 });

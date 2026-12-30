@@ -44,11 +44,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DataImportPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<DataImportPage />);
-    expect(container).toBeTruthy();
-  });
-
   // INV-TRUTH-003: DataImportStep renders its "Skip for Now" button only when a
   // skip handler is supplied. The standalone admin page has nothing to skip, so
   // it must not hand the step a no-op handler: that rendered an operable button

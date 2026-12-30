@@ -93,7 +93,8 @@ export function evaluateQuietHours(
   policy: QuietHoursPolicy | null,
   now: Date,
 ): QuietHoursDecision {
-  if (!policy) return { kind: 'suppress', reason: QUIET_HOURS_POLICY_NOT_SIGNED };
+  if (!policy)
+    return { kind: 'suppress', reason: QUIET_HOURS_POLICY_NOT_SIGNED };
   if (!isValidTimeZone(policy.timezone)) {
     return { kind: 'suppress', reason: QUIET_HOURS_POLICY_INVALID };
   }

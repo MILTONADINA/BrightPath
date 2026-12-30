@@ -1,0 +1,611 @@
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { UserRole } from '../auth/roles.decorator';
+import {
+  TIMETABLE_CAPABILITY,
+  TIMETABLE_CAPABILITY_GRANTS_DENY_ALL,
+} from './capabilities/timetable.capabilities';
+import { TimetableCapabilityGuard } from '../timetable/timetable-capability.guard';
+import { TimetableVersionDraftController } from '../timetable/timetable-version-draft.controller';
+import { TimetableVersionPublishController } from '../timetable/timetable-version-publish.controller';
+import { ACTOR, ORG, TENANT } from '../timetable/timetable-version.spec-helper';
+
+/**
+ * Separation-of-duty census (PREFLIGHT G1.6), runtime form. Every release
+ * catalogue entry is classified exactly once below:
+ *   - TWO_ACTOR_ENTRIES: the entry's duty-separation text names two distinct
+ *     actors; each row lists the existing spec files that prove the rule.
+ *   - SINGLE_ACTOR_ENTRIES: the text names no second actor that must differ.
+ *   - FINDINGS: an open duty rule or capability separation that does not prove
+ *     distinct principals. Printed, not failed on, so the exact gap stays visible.
+ * The text is read from each entry's `duty_separation` at runtime. No source
+ * file is read (INV-VERIFY-024).
+ */
+
+interface TwoActorRow {
+  readonly id: string;
+  readonly proofs: readonly string[];
+}
+
+interface FindingRow {
+  readonly id: string;
+  readonly note: string;
+}
+
+const FR_011 = 'src/finance-adjustments/rows/FR-011.spec.ts';
+const PROGRAMME_PROOF =
+  'src/institution-rules/academic-programme.wiring.spec.ts';
+const PARTICIPATION_PROOF =
+  'src/analytics/participation-definition.wiring.spec.ts';
+const REVERSAL_PROOF =
+  'src/finance-collection/ledger/ledger-reversal.fr-028.spec.ts';
+const REVERSAL_BRANCHES =
+  'src/finance-collection/ledger/ledger-reversal.service.branches.spec.ts';
+const WAIVER_PROOF = 'src/finance-collection/finance-waiver.fr-020.spec.ts';
+const CREDIT_PROOF =
+  'src/finance-collection/ledger/ledger-credit.fr-018.spec.ts';
+const DISPUTE_PROOF = 'src/finance-collection/finance-dispute.fr-024.spec.ts';
+const REFUND_PROOF =
+  'src/finance-adjustments/fr-029-ledger-refund.service.spec.ts';
+const APPEAL_PROOF = 'src/finance-adjustments/rows/FR-014.spec.ts';
+const AID_INTAKE_PROOF =
+  'src/finance-adjustments/aid-intake.service.cov.spec.ts';
+const AID_APPLICANT_PROOF =
+  'src/finance-adjustments/aid-awards.service.cov.spec.ts';
+const AID_REVIEWER_PROOF = 'src/finance-adjustments/rows/FR-017.spec.ts';
+const POLICY_PROOF =
+  'src/finance-adjustments/finance-policies.service.cov.spec.ts';
+const PLAN_PROOF =
+  'src/finance-adjustments/finance-plan-agreements.service.spec.ts';
+const F18_6_PROOF = 'src/finance-adjustments/f18-row-proofs-us18.6.spec.ts';
+const FEE_PUBLISH = 'src/finance/fee-policy-publish.service.spec.ts';
+const GRADE_APPROVAL_PROOF =
+  'src/academic-publication/fr-008.grade-approval.spec.ts';
+const GRADE_PUBLICATION_PROOFS = [
+  'src/academic-publication/fr-009.grade-publication.spec.ts',
+  'src/academic-publication/fr-014.separation-of-duties.spec.ts',
+] as const;
+const ROLE_GRANT_PROOFS = [
+  'src/auth/role-grants/capped-grant-read-none-decisions.spec.ts',
+  'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
+] as const;
+const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
+const CAPABILITY_PROOF =
+  'src/school-capability-grants/school-capability-grants.repo-contract.test.ts';
+
+/**
+ * Feature 89's author/publisher restriction is policy-dependent, not approved:
+ * "the editor may be barred from publishing their own draft if the policy says
+ * so" (features/feature-89-tertiary-timetable.md:165). The school's timetable
+ * policy is an LB-07 school value, and `timetable_policy_versions` has no field
+ * that could carry the bar (G1.6 decision record, 2026-12-18).
+ */
+const TIMETABLE_PRINCIPAL_GAP =
+  'CAPABILITY_SEPARATION_ONLY; NOT_PROVEN distinct-principal separation: no approved timetable policy requires distinct author/requester and publisher/approver principals; no authoritative request/approve scenario rejects the same principal holding both capabilities';
+
+/**
+ * Timetable entries whose duty text names no second actor: three reads and the
+ * withdrawal. Feature 89 places the only principal restriction between the
+ * draft editor and the publisher (feature-89:165); withdrawal is a "separate
+ * capability and effect; cannot publish" (feature-89:167). Decided by the
+ * documents in docs/evidence/g1-6-decisions-20261218.md.
+ */
+const TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS = [
+  'timetable.draft.read',
+  'timetable.version.exceptions_read',
+  'timetable.version.student_projection_read',
+  'timetable.version.withdraw',
+] as const;
+
+/**
+ * Wave c1: the drafter, the person concerned and the school-named approver are
+ * held apart; each row lists the specs that refuse the same person.
+ */
+const QUALIFICATION_PROOFS = [
+  'src/tvet/competency/tvet-assessor-qualification.spec.ts',
+  'src/tvet/tvet.module.approvers.spec.ts',
+] as const;
+const PLACEMENT_RECORD_PROOFS = [
+  'src/tvet/tvet-placement-record.spec.ts',
+  'src/tvet/tvet.module.approvers.spec.ts',
+] as const;
+const DISCLOSURE_PROOF =
+  'src/alumni/governed-policies/directory-disclosure.spec.ts';
+const COST_APPROVAL_PROOF =
+  'src/alumni/governed-policies/cost-approval.spec.ts';
+const ALUMNI_APPROVERS_PROOF = 'src/alumni/alumni.module.approvers.spec.ts';
+const WIRE_PREREQUISITE_PROOF =
+  'src/alumni-outcomes/alumni-wire-prerequisites.spec.ts';
+const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  {
+    id: 'tvet.assessor_qualification_request.create',
+    proofs: [QUALIFICATION_PROOFS[0]],
+  },
+  {
+    id: 'tvet.assessor_qualification_request.review',
+    proofs: QUALIFICATION_PROOFS,
+  },
+  {
+    id: 'tvet.placement_record_request.create',
+    proofs: [PLACEMENT_RECORD_PROOFS[0]],
+  },
+  {
+    id: 'tvet.placement_record_request.review',
+    proofs: PLACEMENT_RECORD_PROOFS,
+  },
+  {
+    id: 'alumni.directory_disclosure_policy.draft',
+    proofs: [DISCLOSURE_PROOF],
+  },
+  {
+    id: 'alumni.directory_disclosure_policy.publish',
+    proofs: [DISCLOSURE_PROOF, ALUMNI_APPROVERS_PROOF],
+  },
+  { id: 'alumni.cost_owner_approval.request', proofs: [COST_APPROVAL_PROOF] },
+  {
+    id: 'alumni.cost_owner_approval.approve',
+    proofs: [COST_APPROVAL_PROOF, ALUMNI_APPROVERS_PROOF],
+  },
+  { id: 'alumni.wire_prerequisite.draft', proofs: [WIRE_PREREQUISITE_PROOF] },
+  {
+    id: 'alumni.wire_prerequisite.publish',
+    proofs: [
+      WIRE_PREREQUISITE_PROOF,
+      'src/alumni-outcomes/alumni-outcomes.module.approvers.spec.ts',
+    ],
+  },
+];
+
+/** Entries whose duty-separation text names two distinct actors, with proofs. */
+const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  {
+    id: 'identity.platform_administrator.invitation_issue',
+    proofs: [
+      'src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts',
+    ],
+  },
+  { id: 'finance.settlement.record_manual', proofs: [FR_011, REVERSAL_PROOF] },
+  { id: 'finance.correction.prepare', proofs: [FR_011] },
+  { id: 'finance.correction.approve', proofs: [FR_011] },
+  { id: 'finance.approval_policy.prepare', proofs: [POLICY_PROOF] },
+  { id: 'finance.approval_policy.approve', proofs: [POLICY_PROOF] },
+  {
+    id: 'aid.policy.publish',
+    proofs: [AID_INTAKE_PROOF, AID_APPLICANT_PROOF, AID_REVIEWER_PROOF],
+  },
+  { id: 'finance.plan_agreement.propose', proofs: [PLAN_PROOF] },
+  { id: 'finance.plan_agreement.accept', proofs: [PLAN_PROOF] },
+  { id: 'finance.plan_agreement.renegotiate', proofs: [F18_6_PROOF] },
+  { id: 'finance.plan_referral.create', proofs: [F18_6_PROOF] },
+  {
+    id: 'aid.application.submit',
+    proofs: [AID_APPLICANT_PROOF, AID_REVIEWER_PROOF],
+  },
+  {
+    id: 'aid.decision.record',
+    proofs: [AID_APPLICANT_PROOF, AID_REVIEWER_PROOF],
+  },
+  { id: 'aid.appeal.submit', proofs: [APPEAL_PROOF] },
+  { id: 'aid.appeal.decide', proofs: [APPEAL_PROOF] },
+  { id: 'finance.fee_item.create', proofs: [FEE_PUBLISH] },
+  { id: 'finance.fee_policy_draft.create', proofs: [FEE_PUBLISH] },
+  { id: 'finance.fee_policy_draft.revise', proofs: [FEE_PUBLISH] },
+  { id: 'finance.fee_policy.publish', proofs: [FEE_PUBLISH] },
+  { id: 'finance.credit.request', proofs: [CREDIT_PROOF] },
+  { id: 'finance.credit.decide', proofs: [CREDIT_PROOF] },
+  { id: 'finance.waiver.request', proofs: [WAIVER_PROOF] },
+  { id: 'finance.waiver.decide', proofs: [WAIVER_PROOF] },
+  {
+    id: 'finance.reversal.record',
+    proofs: [REVERSAL_PROOF, REVERSAL_BRANCHES],
+  },
+  {
+    id: 'finance.reversal.decide',
+    proofs: [REVERSAL_PROOF, REVERSAL_BRANCHES],
+  },
+  { id: 'finance.dispute.open', proofs: [DISPUTE_PROOF] },
+  { id: 'finance.dispute.resolve', proofs: [DISPUTE_PROOF] },
+  { id: 'finance.refund.request', proofs: [REFUND_PROOF] },
+  // Rows 32, 33: the preparer of a grade can neither decide nor publish it
+  // (GRADE.APPROVAL.SELF_FORBIDDEN in each proof).
+  { id: 'publication.grade.decide', proofs: [GRADE_APPROVAL_PROOF] },
+  { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
+  { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
+  // Operator drafts (feature 30 FR-063): these rows are the first actor's half,
+  // as finance.correction.prepare is; the drafter never admits or approves.
+  {
+    id: 'profile.locale.evidence_submit',
+    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
+  },
+  {
+    id: 'release.manifest.draft',
+    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
+  },
+  // Wiring wave a2: the drafter or placer never approves their own record.
+  { id: 'university.programme.draft', proofs: [PROGRAMME_PROOF] },
+  { id: 'university.programme.publish', proofs: [PROGRAMME_PROOF] },
+  {
+    id: 'analytics.participation_definition.draft',
+    proofs: [PARTICIPATION_PROOF],
+  },
+  {
+    id: 'analytics.participation_definition.publish',
+    proofs: [PARTICIPATION_PROOF],
+  },
+  ...WAVE_C1_TWO_ACTOR_ENTRIES,
+  // Feature 30 FR-021: nobody names, or withdraws, their own nomination
+  // (APPROVER_SELF_NAMING in the proof, for both).
+  { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
+  { id: 'access.named_approver.withdraw', proofs: [APPROVER_PROOF] },
+  {
+    id: 'progression.policy.version.approve',
+    proofs: ['src/learner-membership/progression-policies.http.spec.ts'],
+  },
+  // Wave a1: the drafter never publishes their own version (SR-003, FR-013).
+  {
+    id: 'staffing.department_membership.version.publish',
+    proofs: ['src/departments/school-records/department-membership.spec.ts'],
+  },
+  {
+    id: 'staffing.subject_assignment.version.publish',
+    proofs: ['src/hod/subject-assignments/subject-assignment.spec.ts'],
+  },
+  {
+    id: 'institution.milestone_definition.version.publish',
+    proofs: [
+      'src/institution/services/milestone-definitions/milestone-definition.spec.ts',
+    ],
+  },
+  {
+    id: 'learner.record.version.publish',
+    proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
+  },
+  // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
+  { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
+  { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
+];
+
+/** Open rules and policy-dependent principal separation. Printed, not failed. */
+const FINDINGS: readonly FindingRow[] = [
+  {
+    id: 'release.control.admit_manifest',
+    note: 'FINDING manifest signers are not compared with the admitting operator: admit (src/release-control/release-control.service.ts:53) passes actorUserId only into the receipt (:74), and checkSignatures (src/common/release-manifest-validation.helper.ts:296) never receives it; the root clause is enforced at src/common/release-manifest-validation.helper.ts:211',
+  },
+  {
+    id: 'finance.collection_policy.prepare',
+    note: 'FINDING no catalogued operation approves a collection policy; the rule names an approver that does not exist (src/finance-adjustments/finance-policies.controller.ts:73 is the only collection-policy route)',
+  },
+  { id: 'timetable.draft.create', note: TIMETABLE_PRINCIPAL_GAP },
+  { id: 'timetable.draft.publish', note: TIMETABLE_PRINCIPAL_GAP },
+  { id: 'timetable.version.exception_record', note: TIMETABLE_PRINCIPAL_GAP },
+];
+
+/** Entries whose duty-separation text does not name two distinct actors. */
+const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Wave c1 reads and the cost revocation: the text names no second person.
+  'tvet.assessor_qualification_request.list',
+  'tvet.placement_record_request.list',
+  'alumni.directory_disclosure_policy.list',
+  'alumni.cost_owner_approval.list',
+  'alumni.cost_owner_approval.revoke',
+  'alumni.wire_prerequisite.list',
+  // Amendment 6: these ten exact machine triggers involve no human requesting actor.
+  'scheduler.jobs.drain',
+  'scheduler.payments.cleanup',
+  'scheduler.subscriptions.lifecycle',
+  'scheduler.events.retention',
+  'scheduler.communication.outbox',
+  'scheduler.principals.exit_fence',
+  'scheduler.exports.generate',
+  'scheduler.communication.evidence_expiry',
+  'scheduler.audit.integrity',
+  'scheduler.attendance.notice_dispatch',
+  // SEC-090/092: read-only lockout disclosure; no second mutation actor.
+  'security.lockouts.read',
+  // Grant-only teacher by-id assessment read: read-only; no second actor.
+  'assessments.assessment.read',
+  'meta.health.liveness',
+  'meta.health.readiness',
+  'meta.version_policy.check',
+  'public.lead.contact_submit',
+  'auth.bff.web_session_login',
+  // A5 setup accepts only the invitation's own claim subject; not maker/checker.
+  'auth.bff.setup_complete',
+  'auth.bff.web_session_status',
+  // BP-SESSION-CREATE-001: feature-42-web-native-credentials.md:100,174-179
+  // and FIRST_SCHOOL_PORTAL_V1.md:94 bind live authority to the own session;
+  // these two shell prerequisites only read it, with no second actor.
+  'identity.self.roles.read',
+  'identity.self.password_status.read',
+  'identity.self.profile.read',
+  'identity.self.capabilities.read',
+  'auth.bff.web_session_refresh',
+  'auth.bff.web_session_logout',
+  // Amendment 4 OD-RUNTIME-4: purpose-bound prerequisites and platform
+  // accountability do not prescribe distinct requesting/signing principals.
+  'auth.bff.web_session_elevate',
+  'auth.bff.web_session_mfa_challenge',
+  'auth.bff.web_session_mfa_verify',
+  // SEC-127: self-service factor custody; no distinct second principal.
+  'auth.bff.web_session_mfa_factors',
+  'auth.bff.web_session_mfa_enroll',
+  'auth.bff.web_session_mfa_replace',
+  'platform.tenant.provision',
+  // First-school activation: one saas.activate platform operator with AAL2 step-up;
+  // offer authoring/approval are separate operations, no second principal here.
+  'platform.tenant.activation_offers_read',
+  'platform.tenant.subscription_activate',
+  // Feature 30 FR-052: a read; it writes nothing and names no second actor.
+  'profile.claims.tenant_read',
+  // BP-TENANT-RESTRICT-001: feature-36-tenancy-lifecycle.md:99,199,228-229
+  // and FIRST_SCHOOL_PORTAL_V1.md:89 name separate operator transitions,
+  // not separate principals. The lift's distinct grant is not a second actor.
+  'platform.tenant.restrict',
+  'platform.tenant.restriction_lift',
+  // BP-OPS-SIGNAL-001: feature-08-cohort-profiles.md:74,154,185-186 and
+  // FIRST_SCHOOL_PORTAL_V1.md:133: redacted read, not inventory approval
+  // or the manifest author/approver separation at feature-08:157.
+  'operations.signal.journey.read',
+  'release.authority.admit_artifact',
+  'release.authority.admit_profile',
+  'release.authority.change_cohort',
+  'release.authority.transition',
+  'release.authority.recover',
+  'release.authority.lookup',
+  'auth.oauth.provider_callback',
+  'communication.dispatch.accept',
+  'release.control.activate_manifest',
+  'release.control.rollback_manifest',
+  'release.control.emergency_disable',
+  'release.control.list_receipts',
+  'sync.reconciliation.conflict_read',
+  'finance.settlement.get',
+  'finance.correction.list',
+  'finance.reversal.list',
+  'finance.correction.get',
+  'finance.report.view',
+  'finance.export.generate',
+  'finance.export.retrieve',
+  'finance.export.revoke',
+  'finance.plan_agreement.missed',
+  'finance.plan_referral.revoke',
+  'finance.plan_referral.read',
+  'aid.credit.apply',
+  'aid.award.sponsor_link',
+  'aid.award.sponsor_link_revoke',
+  'aid.credit.sponsor_read',
+  'finance.fee_item.supersede',
+  'finance.obligation.batch.create',
+  'finance.obligation.batch.resume',
+  'finance.settlement.allocate',
+  'finance.provider.initiate',
+  'finance.provider.reconcile',
+  'finance.due_policy.record',
+  'finance.provider.callback',
+  'publication.grade.published.read',
+  'publication.grade.history.read',
+  'publication.grade.draft.cohort.read',
+  // BP-ASSESSMENT-POLICY-001: feature-02-academic-structure.md:18,149,153
+  // names the school administrator's policy reads; :485-488 separates policy
+  // publication from grade effects, not from a second read actor. This current
+  // signed-policy read has no approval/signing effect or distinct-principal duty.
+  'publication.policy.current.read',
+  'enrolment.batch.options.read',
+  'identity.invitation.issue',
+  'identity.invitation.revoke',
+  'identity.invitation.reissue',
+  'identity.recovery_link.issue',
+  'access.role_grant.revoke',
+  // The school's own list of its named approvers; a read, no second actor.
+  'access.named_approver.read',
+  'academic.calendar.draft',
+  'academic.year.create',
+  'academic.calendar.publish',
+  'academic.level_structure.create',
+  'academic.level_structure.supersede',
+  'academic.level_structure.in_force',
+  'academic.subject.create',
+  'academic.subject.supersede',
+  'academic.subject.archive',
+  'academic.subject.in_force',
+  // BP-LEARNER-ONBOARD-001 names one school administrator, no second actor.
+  'learner.onboard.create',
+  'academic.cohort.publish',
+  'academic.cohort.supersede',
+  'academic.assignment.assign',
+  'academic.assignment.supersede',
+  'academic.assignment.end',
+  // The read of who may be assigned; a read, no second actor.
+  // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'timetable.assignable_teacher.list',
+  'enrolment.prerequisite-policy.draft',
+  'enrolment.prerequisite-policy.publish',
+  'enrolment.prerequisite.authorize',
+  'enrolment.membership.create',
+  'enrolment.existing_batch.validate',
+  'enrolment.existing_batch.commit',
+  'enrolment.existing_batch.read',
+  'enrolment.existing_batch.items',
+  'enrolment.existing_batch.cancel',
+  'progression.enrolment.withdraw',
+  'attendance.policy.draft',
+  'attendance.policy.publish',
+  'attendance.session.open',
+  'attendance.session.commit',
+  'attendance.mark.correct',
+  'attendance.policy.list',
+  'attendance.policy.current',
+  'attendance.commit.read',
+  'attendance.session.list',
+  'attendance.session.read',
+  'attendance.session.roster',
+  'academic.assessment_definition.define',
+  'academic.assessment_definition.change',
+  'publication.grade.submit',
+  'publication.grade.correct',
+  'publication.grade.withdraw',
+  'publication.grade.draft.save',
+  'legacy.sync.table_push',
+  'legacy.sync.record_create',
+  'legacy.sync.record_update',
+  'legacy.sync.record_delete',
+  'legacy.sync.offline_pack',
+  'timetable.version.list',
+  'timetable.version.deliveries_read',
+  'timetable.version.current_read',
+  'timetable.policy.create',
+  'timetable.policy.current_read',
+  'timetable.utilization.read',
+  ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
+  // A policy draft takes effect only on another person's approval; two reads.
+  'progression.policy.version.draft',
+  'progression.policy.versions.list',
+  'progression.policy.version.read',
+  // Wiring wave a2: read-only lists, no second actor.
+  'university.programme.draft_list',
+  'university.programme.list',
+  'analytics.participation_definition.draft_list',
+  'analytics.participation_definition.version_list',
+  // asset.alert.list is an advisory-only read, with no second-actor duty.
+  'asset.alert.list',
+  // FR-012 quarantines one expired lot; it names no approving second actor.
+  'asset.stock.lot.quarantine_expired',
+  // Wave a1: one actor drafts or reads.
+  'staffing.department_membership.version.draft',
+  'staffing.department_membership.version.list',
+  'staffing.subject_assignment.version.draft',
+  'staffing.subject_assignment.version.list',
+  'institution.milestone_definition.version.draft',
+  'institution.milestone_definition.version.list',
+  'learner.achievement_record.version.draft',
+  'learner.certificate_record.version.draft',
+  'learner.team_membership_record.version.draft',
+  'learner.record.version.list',
+  // A hire grants nothing and names no second actor (feature 17 D17-HIRE-005).
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'employment.existing_member.candidates.read',
+  'employment.existing_member.hire',
+];
+
+describe('PREFLIGHT G1.6 separation-of-duty census', () => {
+  const dutyById = new Map(
+    RELEASE_CATALOGUE_ENTRIES.map((e) => [
+      e.catalogue_operation_id,
+      e.duty_separation,
+    ]),
+  );
+  const classified = [
+    ...TWO_ACTOR_ENTRIES.map((row) => row.id),
+    ...FINDINGS.map((row) => row.id),
+    ...SINGLE_ACTOR_ENTRIES,
+  ];
+
+  it('classifies every catalogue entry exactly once', () => {
+    const catalogueIds = RELEASE_CATALOGUE_ENTRIES.map(
+      (e) => e.catalogue_operation_id,
+    );
+    expect(new Set(classified).size).toBe(classified.length);
+    expect([...classified].sort()).toEqual([...catalogueIds].sort());
+  });
+
+  it('gives every classified entry a duty-separation text on the entry', () => {
+    const withoutText = classified.filter(
+      (id) => (dutyById.get(id) ?? '').length === 0,
+    );
+    expect(withoutText).toEqual([]);
+  });
+
+  it('gives every two-actor entry at least one proving test path', () => {
+    const provenWithoutProof = TWO_ACTOR_ENTRIES.filter(
+      (row) => row.proofs.length === 0,
+    ).map((row) => row.id);
+    expect(provenWithoutProof).toEqual([]);
+  });
+
+  it('NOT_PROVEN timetable capability separation is not distinct-principal separation', () => {
+    const request = {
+      user: { sub: ACTOR, tenant_id: TENANT },
+      authorizedRoleRows: [
+        { role: UserRole.DEPUTY_ACADEMICS, organization_id: ORG },
+        { role: UserRole.PRINCIPAL, organization_id: ORG },
+      ],
+    };
+    const guard = new TimetableCapabilityGuard(new Reflector(), {
+      ...TIMETABLE_CAPABILITY_GRANTS_DENY_ALL,
+      [TIMETABLE_CAPABILITY.DRAFT]: [UserRole.DEPUTY_ACADEMICS],
+      [TIMETABLE_CAPABILITY.PUBLISH]: [UserRole.PRINCIPAL],
+    });
+    const draft = guard.canActivate(
+      new ExecutionContextHost(
+        [request],
+        TimetableVersionDraftController,
+        TimetableVersionDraftController.prototype.create,
+      ),
+    );
+    const publish = guard.canActivate(
+      new ExecutionContextHost(
+        [request],
+        TimetableVersionPublishController,
+        TimetableVersionPublishController.prototype.publish,
+      ),
+    );
+    expect(draft).toBe(true);
+    expect(publish).toBe(true);
+    process.stdout.write(
+      `SOD PROBE: principal=${request.user.sub} draft=${draft} publish=${publish}; distinct-principal denial absent\n`,
+    );
+    expect(
+      TWO_ACTOR_ENTRIES.filter((row) => row.id.startsWith('timetable.')),
+    ).toEqual([]);
+    const unproved = FINDINGS.filter((row) => row.id.startsWith('timetable.'));
+    expect(unproved.map((row) => row.id).sort()).toEqual(
+      [
+        'timetable.draft.create',
+        'timetable.draft.publish',
+        'timetable.version.exception_record',
+      ].sort(),
+    );
+    for (const row of unproved) {
+      expect(row.note).toContain('CAPABILITY_SEPARATION_ONLY');
+      expect(row.note).toContain('NOT_PROVEN');
+      expect(row.note).toContain(
+        'no approved timetable policy requires distinct author/requester and publisher/approver principals; no authoritative request/approve scenario rejects the same principal holding both capabilities',
+      );
+    }
+  });
+
+  it('keeps a timetable entry single-actor only while its duty text names no second actor', () => {
+    const texts = TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS.map((id) => [
+      id,
+      dutyById.get(id) ?? '',
+    ]);
+    // A read is read-only; withdrawal only refuses to publish. A text that
+    // starts to name a second actor (approver, reviewer, distinct) reopens it.
+    expect(
+      texts.filter(
+        ([, text]) =>
+          !(text.startsWith('read-only') || text.includes('cannot publish')) ||
+          /approv|review|distinct|differ|same principal/i.test(text),
+      ),
+    ).toEqual([]);
+    expect(
+      FINDINGS.filter((row) =>
+        (TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS as readonly string[]).includes(
+          row.id,
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it('prints the open findings without failing on them', () => {
+    process.stdout.write(
+      `G1.6 separation-of-duty FINDINGS (${FINDINGS.length}):\n${FINDINGS.map(
+        (row) => `  ${row.id}: ${row.note}`,
+      ).join('\n')}\n`,
+    );
+    expect(FINDINGS.filter((row) => row.note.length === 0)).toEqual([]);
+  });
+});

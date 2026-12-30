@@ -30,9 +30,9 @@ abstract class RecruitmentOfferPageDto
 
   RecruitmentOfferPageDto._();
 
-  factory RecruitmentOfferPageDto([
-    void updates(RecruitmentOfferPageDtoBuilder b),
-  ]) = _$RecruitmentOfferPageDto;
+  factory RecruitmentOfferPageDto(
+          [void updates(RecruitmentOfferPageDtoBuilder b)]) =
+      _$RecruitmentOfferPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentOfferPageDtoBuilder b) => b;
@@ -47,7 +47,7 @@ class _$RecruitmentOfferPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentOfferPageDto,
-    _$RecruitmentOfferPageDto,
+    _$RecruitmentOfferPageDto
   ];
 
   @override
@@ -61,9 +61,8 @@ class _$RecruitmentOfferPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecruitmentOfferViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(RecruitmentOfferViewDto)]),
     );
     yield r'has_more';
     yield serializers.serialize(
@@ -85,11 +84,9 @@ class _$RecruitmentOfferPageDtoSerializer
     RecruitmentOfferPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +104,8 @@ class _$RecruitmentOfferPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecruitmentOfferViewDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(RecruitmentOfferViewDto)]),
           ) as BuiltList<RecruitmentOfferViewDto>;
           result.data.replace(valueDes);
           break;

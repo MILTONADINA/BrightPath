@@ -1,7 +1,11 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { STATE_ROW_ID } from './release-control.helper';
-import { profileFactFrom, readActiveProfileSnapshot, type ActiveProfileSnapshot } from './release-profile-facts.helper';
+import {
+  profileFactFrom,
+  readActiveProfileSnapshot,
+  type ActiveProfileSnapshot,
+} from './release-profile-facts.helper';
 
 const snapshot: ActiveProfileSnapshot = {
   manifest_id: 'm1',
@@ -25,16 +29,31 @@ describe('profileFactFrom', () => {
     expect(profileFactFrom(snapshot, 't1', 'OP-2', false, now)).toBe(false);
   });
   it('treats the window as [from, to)', () => {
-    expect(profileFactFrom(snapshot, 't1', 'OP-1', false, snapshot.effective_from)).toBe(true);
-    expect(profileFactFrom(snapshot, 't1', 'OP-1', false, new Date('2025-12-31T23:59:59Z'))).toBe(false);
-    expect(profileFactFrom(snapshot, 't1', 'OP-1', false, snapshot.effective_to)).toBe(false);
+    expect(
+      profileFactFrom(snapshot, 't1', 'OP-1', false, snapshot.effective_from),
+    ).toBe(true);
+    expect(
+      profileFactFrom(
+        snapshot,
+        't1',
+        'OP-1',
+        false,
+        new Date('2025-12-31T23:59:59Z'),
+      ),
+    ).toBe(false);
+    expect(
+      profileFactFrom(snapshot, 't1', 'OP-1', false, snapshot.effective_to),
+    ).toBe(false);
   });
 });
 
 describe('readActiveProfileSnapshot', () => {
   const state = { findUnique: jest.fn() };
   const manifests = { findUnique: jest.fn() };
-  const db = { release_control_state: state, release_profile_manifests: manifests } as never;
+  const db = {
+    release_control_state: state,
+    release_profile_manifests: manifests,
+  } as never;
   beforeEach(() => jest.resetAllMocks());
 
   it('returns null with no active manifest', async () => {
@@ -49,8 +68,13 @@ describe('readActiveProfileSnapshot', () => {
     state.findUnique.mockResolvedValue({ active_manifest_id: 'm1' });
     manifests.findUnique.mockResolvedValue(snapshot);
     await expect(readActiveProfileSnapshot(db)).resolves.toBe(snapshot);
-    expect(state.findUnique).toHaveBeenCalledWith({ where: { id: STATE_ROW_ID }, select: { active_manifest_id: true } });
-    expect(manifests.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { manifest_id: 'm1' } }));
+    expect(state.findUnique).toHaveBeenCalledWith({
+      where: { id: STATE_ROW_ID },
+      select: { active_manifest_id: true },
+    });
+    expect(manifests.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { manifest_id: 'm1' } }),
+    );
   });
 
   it('returns null when the manifest row vanished', async () => {
@@ -64,6 +88,8 @@ describe('readActiveProfileSnapshot', () => {
     await expect(readActiveProfileSnapshot(db)).rejects.toMatchObject({
       code: ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE,
     });
-    await expect(readActiveProfileSnapshot(db)).rejects.toBeInstanceOf(DomainException);
+    await expect(readActiveProfileSnapshot(db)).rejects.toBeInstanceOf(
+      DomainException,
+    );
   });
 });

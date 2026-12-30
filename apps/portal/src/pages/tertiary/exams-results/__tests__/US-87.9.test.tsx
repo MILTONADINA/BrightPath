@@ -10,7 +10,7 @@ const get = vi.fn();
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: (...a: unknown[]) => get(...a), post: vi.fn() } }));
 
 import CustodyPage from '../CustodyPage';
-import { incidentStatusLabel } from '../CustodyIntegrityTab';
+import { incidentStatusLabel } from '../CustodyIntegrityTab.helpers';
 import { toTertiaryExamError } from '@/lib/api/tertiary-exams-results';
 
 describe('US-87.9 custody and integrity', () => {

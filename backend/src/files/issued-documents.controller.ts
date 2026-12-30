@@ -1,12 +1,33 @@
-import { Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { FileIssuanceSchoolScopeDto } from './dto/api-file-issuance.dto';
-import { FileIssuanceDocumentRequestDto, FileIssuanceDocumentResponseDto } from './dto/issued-document.dto';
+import {
+  FileIssuanceDocumentRequestDto,
+  FileIssuanceDocumentResponseDto,
+} from './dto/issued-document.dto';
 import { FileIssuanceOperation } from './file-issuance-admission.guard';
 import { resolveFileLifecycleScope } from './api-file-issuance.helper';
 import { IssuedDocumentRequestService } from './issued-document-request.service';
@@ -38,10 +59,19 @@ export class IssuedDocumentsController {
   @Post()
   @FileIssuanceOperation('document.request')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Request an issue and freeze its complete source set' })
+  @ApiOperation({
+    summary: 'Request an issue and freeze its complete source set',
+  })
   @ApiOkResponse({ type: FileIssuanceDocumentResponseDto })
-  async request(@Body() dto: FileIssuanceDocumentRequestDto, @Req() req: Request): Promise<IssuedDocumentView> {
-    const scope = await resolveFileLifecycleScope(this.prisma, req, dto.organization_id);
+  async request(
+    @Body() dto: FileIssuanceDocumentRequestDto,
+    @Req() req: Request,
+  ): Promise<IssuedDocumentView> {
+    const scope = await resolveFileLifecycleScope(
+      this.prisma,
+      req,
+      dto.organization_id,
+    );
     return this.requests.request(scope, {
       intentId: dto.intent_id,
       purpose: dto.purpose,
@@ -54,14 +84,20 @@ export class IssuedDocumentsController {
   @Post(':id/generate')
   @FileIssuanceOperation('document.generate')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Generate and verify the frozen generation (retry-safe)' })
+  @ApiOperation({
+    summary: 'Generate and verify the frozen generation (retry-safe)',
+  })
   @ApiOkResponse({ type: FileIssuanceDocumentResponseDto })
   async generate(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: FileIssuanceSchoolScopeDto,
     @Req() req: Request,
   ): Promise<IssuedDocumentView> {
-    const scope = await resolveFileLifecycleScope(this.prisma, req, dto.organization_id);
+    const scope = await resolveFileLifecycleScope(
+      this.prisma,
+      req,
+      dto.organization_id,
+    );
     return this.generation.generate(scope, id);
   }
 
@@ -75,7 +111,11 @@ export class IssuedDocumentsController {
     @Body() dto: FileIssuanceSchoolScopeDto,
     @Req() req: Request,
   ): Promise<IssuedDocumentView> {
-    const scope = await resolveFileLifecycleScope(this.prisma, req, dto.organization_id);
+    const scope = await resolveFileLifecycleScope(
+      this.prisma,
+      req,
+      dto.organization_id,
+    );
     return this.issuance.issue(scope, id);
   }
 }

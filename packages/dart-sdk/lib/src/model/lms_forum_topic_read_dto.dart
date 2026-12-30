@@ -101,7 +101,7 @@ class _$LmsForumTopicReadDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsForumTopicReadDto,
-    _$LmsForumTopicReadDto,
+    _$LmsForumTopicReadDto
   ];
 
   @override
@@ -150,10 +150,8 @@ class _$LmsForumTopicReadDtoSerializer
     yield r'body';
     yield serializers.serialize(
       object.body,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'body_html';
     yield serializers.serialize(
@@ -183,9 +181,8 @@ class _$LmsForumTopicReadDtoSerializer
     yield r'replies';
     yield serializers.serialize(
       object.replies,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsForumReplyReadDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LmsForumReplyReadDto)]),
     );
     yield r'next_reply_cursor';
     yield object.nextReplyCursor == null
@@ -202,11 +199,9 @@ class _$LmsForumTopicReadDtoSerializer
     LmsForumTopicReadDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -273,10 +268,8 @@ class _$LmsForumTopicReadDtoSerializer
         case r'body':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.body.replace(valueDes);
           break;
@@ -318,9 +311,8 @@ class _$LmsForumTopicReadDtoSerializer
         case r'replies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsForumReplyReadDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LmsForumReplyReadDto)]),
           ) as BuiltList<LmsForumReplyReadDto>;
           result.replies.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'counseling_policy_controller_create_draft201_response.g.dart';
 @BuiltValue()
 abstract class CounselingPolicyControllerCreateDraft201Response
     implements
-        Built<
-          CounselingPolicyControllerCreateDraft201Response,
-          CounselingPolicyControllerCreateDraft201ResponseBuilder
-        > {
+        Built<CounselingPolicyControllerCreateDraft201Response,
+            CounselingPolicyControllerCreateDraft201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class CounselingPolicyControllerCreateDraft201Response
 
   CounselingPolicyControllerCreateDraft201Response._();
 
-  factory CounselingPolicyControllerCreateDraft201Response([
-    void updates(CounselingPolicyControllerCreateDraft201ResponseBuilder b),
-  ]) = _$CounselingPolicyControllerCreateDraft201Response;
+  factory CounselingPolicyControllerCreateDraft201Response(
+          [void updates(
+              CounselingPolicyControllerCreateDraft201ResponseBuilder b)]) =
+      _$CounselingPolicyControllerCreateDraft201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CounselingPolicyControllerCreateDraft201ResponseBuilder b,
-  ) => b;
+          CounselingPolicyControllerCreateDraft201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CounselingPolicyControllerCreateDraft201Response>
-  get serializer =>
-      _$CounselingPolicyControllerCreateDraft201ResponseSerializer();
+      get serializer =>
+          _$CounselingPolicyControllerCreateDraft201ResponseSerializer();
 }
 
 class _$CounselingPolicyControllerCreateDraft201ResponseSerializer
@@ -59,7 +58,7 @@ class _$CounselingPolicyControllerCreateDraft201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CounselingPolicyControllerCreateDraft201Response,
-    _$CounselingPolicyControllerCreateDraft201Response,
+    _$CounselingPolicyControllerCreateDraft201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$CounselingPolicyControllerCreateDraft201ResponseSerializer
     CounselingPolicyControllerCreateDraft201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

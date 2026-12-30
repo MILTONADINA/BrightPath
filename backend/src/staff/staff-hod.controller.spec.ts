@@ -43,10 +43,6 @@ describe('StaffHodController', () => {
     organizationScope,
   } as never;
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('listAssignments', () => {
     it('resolves tenant from JWT and forwards departmentId', async () => {
       mockHodService.listAssignments.mockResolvedValue([{ id: 'a1' }]);

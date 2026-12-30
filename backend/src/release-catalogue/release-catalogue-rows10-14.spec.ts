@@ -97,10 +97,12 @@ const registry = buildExecutionRegistry(RELEASE_CATALOGUE_ENTRIES, CONTROLLERS);
 
 describe('FIRST_SCHOOL_PORTAL_V1 rows 10-14 release-catalogue entries', () => {
   it.each(ROWS)(
-    'row $row $requirement has exactly one typed entry, $id',
+    'row $row $requirement has exactly one tenant/school typed entry, $id',
     ({ requirement, id, binding }) => {
       const forRow = RELEASE_CATALOGUE_ENTRIES.filter(
-        (e) => e.requirement_id === requirement,
+        (e) =>
+          e.requirement_id === requirement &&
+          e.scope_kind === 'TENANT_SCHOOL_RESOURCE',
       );
       expect(forRow.map((e) => e.catalogue_operation_id)).toEqual([id]);
       const entry = forRow[0];
@@ -145,12 +147,12 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 10-14 release-catalogue entries', () => {
     ]);
   });
 
-  it('row 11 BP-INVITATION-ACCEPT-001 is not catalogued and the registry declares nothing for it', () => {
+  it('row 11 is setup-complete only; separate invitation accept remains unlisted and undeclared', () => {
     expect(
       RELEASE_CATALOGUE_ENTRIES.filter(
         (e) => e.requirement_id === 'BP-INVITATION-ACCEPT-001',
-      ),
-    ).toEqual([]);
+      ).map((e) => e.binding),
+    ).toEqual(['POST /api/v1/auth/web-session/setup/complete']);
     const accept = 'POST /api/v1/identity/invitations/accept';
     expect(
       handlerBindings(IdentityInvitationsController, invitations.accept),

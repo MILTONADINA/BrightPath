@@ -2,6 +2,21 @@ import { UserRole } from './roles.decorator';
 import type { RoleScopedRequest } from './roles.guard';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ForbiddenException } from '@nestjs/common';
+import { bffSessionIdOf } from './bff-session-authenticator';
+
+/** Native-only credential contract; browsers must use the session-bound variant. */
+export function assertNativeElevationRequest(req: RoleScopedRequest): void {
+  if (
+    bffSessionIdOf(req.user) ||
+    req.headers?.cookie ||
+    req.headers?.origin ||
+    req.headers?.['sec-fetch-site']
+  )
+    throw new ForbiddenException(
+      'Use the browser session support-elevation contract',
+    );
+}
 
 /**
  * Principal-derived inputs of the impersonation routes. Nothing here reads the

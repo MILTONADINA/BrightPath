@@ -43,7 +43,11 @@ function completion(id: string, requestId: string, extra: object = {}) {
   };
 }
 
-function fakeDb(asset: object | null, requests: object[], completions: object[]) {
+function fakeDb(
+  asset: object | null,
+  requests: object[],
+  completions: object[],
+) {
   return {
     assets: { findFirst: jest.fn().mockResolvedValue(asset) },
     maintenance_requests: { findMany: jest.fn().mockResolvedValue(requests) },

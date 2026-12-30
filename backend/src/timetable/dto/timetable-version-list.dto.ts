@@ -120,6 +120,12 @@ export class TimetableVersionListItemDto {
 }
 
 export class TimetableVersionListPageDto {
+  @ApiProperty({
+    enum: ['LIVE_KEYSET'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
+  })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [TimetableVersionListItemDto] })
   data!: TimetableVersionListItemDto[];
 
@@ -160,6 +166,12 @@ export class TimetableVersionExceptionListItemDto {
 }
 
 export class TimetableVersionExceptionListPageDto {
+  @ApiProperty({
+    enum: ['LIVE_KEYSET'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
+  })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [TimetableVersionExceptionListItemDto] })
   data!: TimetableVersionExceptionListItemDto[];
 

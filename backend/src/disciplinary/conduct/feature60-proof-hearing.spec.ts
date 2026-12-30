@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import {
   ConflictException,
   NotFoundException,
@@ -344,6 +345,7 @@ describe('feature 60 FR-011 per-allegation findings', () => {
           return opts.policy;
         }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn(async () => ({})) },
     };
     prisma.$transaction = jest.fn(async (fn: (c: unknown) => unknown) =>
@@ -903,6 +905,7 @@ describe('feature 60 FR-013 appeals', () => {
               },
         ),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn(async () => ({})) },
     };
     prisma.$transaction = jest.fn(async (fn: (c: unknown) => unknown) =>
@@ -1039,6 +1042,7 @@ describe('feature 60 FR-013 appeals', () => {
           return { id: 'd1', outcome: a.data.outcome };
         }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn(async () => ({})) },
     };
     prisma.$transaction = jest.fn(async (fn: (c: unknown) => unknown) =>

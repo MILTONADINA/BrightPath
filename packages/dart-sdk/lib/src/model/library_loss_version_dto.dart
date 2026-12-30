@@ -71,9 +71,8 @@ abstract class LibraryLossVersionDto
 
   LibraryLossVersionDto._();
 
-  factory LibraryLossVersionDto([
-    void updates(LibraryLossVersionDtoBuilder b),
-  ]) = _$LibraryLossVersionDto;
+  factory LibraryLossVersionDto(
+      [void updates(LibraryLossVersionDtoBuilder b)]) = _$LibraryLossVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryLossVersionDtoBuilder b) => b;
@@ -88,7 +87,7 @@ class _$LibraryLossVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryLossVersionDto,
-    _$LibraryLossVersionDto,
+    _$LibraryLossVersionDto
   ];
 
   @override
@@ -182,11 +181,9 @@ class _$LibraryLossVersionDtoSerializer
     LibraryLossVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

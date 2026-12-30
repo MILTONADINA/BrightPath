@@ -80,10 +80,10 @@ describe('timetable-generator', () => {
       const slots = generateDefaultSlots('08:00', '10:00', 40, 10);
 
       const mondaySlots = slots.filter(s => s.dayOfWeek === 1);
-      if (mondaySlots.length >= 2) {
-        // Gap between first end and second start should be break duration
-        expect(mondaySlots[1].startTime > mondaySlots[0].endTime).toBe(true);
-      }
+      expect(mondaySlots.length).toBeGreaterThanOrEqual(2);
+      // 08:00-08:40, then a 10 minute break, then 08:50
+      expect(mondaySlots[0].endTime).toBe('08:40');
+      expect(mondaySlots[1].startTime).toBe('08:50');
     });
 
     it('should generate same number of slots per day', () => {
@@ -349,15 +349,9 @@ describe('timetable-generator', () => {
       const result = await generateTimetableLegacy(config);
 
       // Should be sorted by day, then time
-      for (let i = 1; i < result.length; i++) {
-        const prev = result[i - 1];
-        const curr = result[i];
-        if (prev.dayOfWeek === curr.dayOfWeek) {
-          expect(prev.startTime <= curr.startTime).toBe(true);
-        } else {
-          expect(prev.dayOfWeek < curr.dayOfWeek).toBe(true);
-        }
-      }
+      const keys = result.map((r) => `${r.dayOfWeek}|${r.startTime}`);
+      expect(keys.length).toBe(2);
+      expect(keys).toEqual([...keys].sort());
     });
   });
 

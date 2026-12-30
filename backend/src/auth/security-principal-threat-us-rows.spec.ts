@@ -90,7 +90,7 @@ describe('feature 82 user-story row proofs', () => {
       await expect(
         guard.canActivate(adminContext(SCHOOL_A)),
       ).rejects.toMatchObject({
-        status: 403,
+        status: 404,
       });
       // NestJS predicates the live tenant explicitly on the role read.
       expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
@@ -118,6 +118,7 @@ describe('feature 82 user-story row proofs', () => {
     const oldSecret = process.env.SUPABASE_JWT_SECRET;
     const oldUrl = process.env.SUPABASE_URL;
     process.env.SUPABASE_JWT_SECRET = secret;
+    process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
     process.env.SUPABASE_URL = 'https://brightpath-test.supabase.co';
     const token = jwt.sign(
       {
@@ -184,6 +185,9 @@ describe('feature 82 user-story row proofs', () => {
     } as unknown as PrismaService);
     const ctx = (sessionId: string) =>
       ({
+        // Nest always names the controller and handler; the guard routes on both.
+        getClass: () => ({ name: 'ReauthProbeController' }),
+        getHandler: () => ({ name: 'probe' }),
         switchToHttp: () => ({
           getRequest: () => ({
             headers: { 'x-local-biometric': 'success' },
@@ -228,7 +232,7 @@ describe('feature 82 user-story row proofs', () => {
     await expect(
       otherSchool.guard.canActivate(adminContext(SCHOOL_A)),
     ).rejects.toMatchObject({
-      status: 403,
+      status: 404,
     });
     // Each call re-reads durable role rows (no cross-request cache).
     expect(revoked.prisma.user_roles.findMany).toHaveBeenCalled();
@@ -333,6 +337,7 @@ describe('feature 82 user-story row proofs', () => {
 
   it('BP-NATIVE-LOCAL-AUTH-001 US-82.6 local presence, device risk, certificate and store metadata on a provider token manufacture no role, factor, elevation or availability', async () => {
     process.env.SUPABASE_JWT_SECRET = 'f82-test';
+    process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
     process.env.SUPABASE_URL = 'https://test-project.supabase.co';
     const prisma = {
       $executeRaw: jest.fn().mockResolvedValue(1),

@@ -20,10 +20,8 @@ part 'recruitment_offer_reads_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class RecruitmentOfferReadsControllerList200Response
     implements
-        Built<
-          RecruitmentOfferReadsControllerList200Response,
-          RecruitmentOfferReadsControllerList200ResponseBuilder
-        > {
+        Built<RecruitmentOfferReadsControllerList200Response,
+            RecruitmentOfferReadsControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class RecruitmentOfferReadsControllerList200Response
 
   RecruitmentOfferReadsControllerList200Response._();
 
-  factory RecruitmentOfferReadsControllerList200Response([
-    void updates(RecruitmentOfferReadsControllerList200ResponseBuilder b),
-  ]) = _$RecruitmentOfferReadsControllerList200Response;
+  factory RecruitmentOfferReadsControllerList200Response(
+          [void updates(
+              RecruitmentOfferReadsControllerList200ResponseBuilder b)]) =
+      _$RecruitmentOfferReadsControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecruitmentOfferReadsControllerList200ResponseBuilder b,
-  ) => b;
+          RecruitmentOfferReadsControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecruitmentOfferReadsControllerList200Response>
-  get serializer =>
-      _$RecruitmentOfferReadsControllerList200ResponseSerializer();
+      get serializer =>
+          _$RecruitmentOfferReadsControllerList200ResponseSerializer();
 }
 
 class _$RecruitmentOfferReadsControllerList200ResponseSerializer
@@ -59,7 +58,7 @@ class _$RecruitmentOfferReadsControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentOfferReadsControllerList200Response,
-    _$RecruitmentOfferReadsControllerList200Response,
+    _$RecruitmentOfferReadsControllerList200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$RecruitmentOfferReadsControllerList200ResponseSerializer
     RecruitmentOfferReadsControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -78,6 +79,7 @@ describe('FR-026 / FR-019 / US-21.3 generic invitation refusal', () => {
 
   it('an audit failure does not change the outward refusal', async () => {
     const w = {
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn().mockRejectedValue(new Error('db down')) },
     };
     await expect(

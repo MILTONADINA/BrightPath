@@ -20,10 +20,8 @@ part 'academic_terms_controller_find_all_terms200_response.g.dart';
 @BuiltValue()
 abstract class AcademicTermsControllerFindAllTerms200Response
     implements
-        Built<
-          AcademicTermsControllerFindAllTerms200Response,
-          AcademicTermsControllerFindAllTerms200ResponseBuilder
-        > {
+        Built<AcademicTermsControllerFindAllTerms200Response,
+            AcademicTermsControllerFindAllTerms200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AcademicTermsControllerFindAllTerms200Response
 
   AcademicTermsControllerFindAllTerms200Response._();
 
-  factory AcademicTermsControllerFindAllTerms200Response([
-    void updates(AcademicTermsControllerFindAllTerms200ResponseBuilder b),
-  ]) = _$AcademicTermsControllerFindAllTerms200Response;
+  factory AcademicTermsControllerFindAllTerms200Response(
+          [void updates(
+              AcademicTermsControllerFindAllTerms200ResponseBuilder b)]) =
+      _$AcademicTermsControllerFindAllTerms200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicTermsControllerFindAllTerms200ResponseBuilder b,
-  ) => b;
+          AcademicTermsControllerFindAllTerms200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicTermsControllerFindAllTerms200Response>
-  get serializer =>
-      _$AcademicTermsControllerFindAllTerms200ResponseSerializer();
+      get serializer =>
+          _$AcademicTermsControllerFindAllTerms200ResponseSerializer();
 }
 
 class _$AcademicTermsControllerFindAllTerms200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AcademicTermsControllerFindAllTerms200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AcademicTermsControllerFindAllTerms200Response,
-    _$AcademicTermsControllerFindAllTerms200Response,
+    _$AcademicTermsControllerFindAllTerms200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AcademicTermsControllerFindAllTerms200ResponseSerializer
     AcademicTermsControllerFindAllTerms200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

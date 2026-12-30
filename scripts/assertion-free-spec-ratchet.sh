@@ -81,7 +81,13 @@ MIN_SPEC_FILES=800
 # route retirements and assertion sweeps, e.g. 826ff60bd9, e093b87fd3,
 # 385a8727ca, eac791429c), and the detector selftest still catches every
 # planted shape. Re-derive the same way; never set it above the live count.
-MIN_BLOCKS=2300
+# 2026-12-18: 2100 at feature/b80-cloud7-repair-real-tests-p1 (48 changed spec
+# files, 284 -> 0 blocks, zero files gained a block; selftest PASS).
+# 2026-12-22: 175 at feature/b85-integration-20261222 6224309197 (owner decision, 11:14 CST:
+# this floor 2075 -> 150 and nothing else; the baseline stays 175 and may only shrink). The
+# detector is byte-identical to dev 4469c7f68e; planted-block and blindness proofs are in
+# docs/evidence/b85-assertion-free-floor-20261222.md.
+MIN_BLOCKS=150
 COUNT=$(python3 "$DETECTOR" backend/src "$MIN_SPEC_FILES" "$MIN_BLOCKS") || exit 1
 
 case "$COUNT" in

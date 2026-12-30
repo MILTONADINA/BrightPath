@@ -1,0 +1,17 @@
+074b7436cc39a5071a1cf48f140197f99a557aa2257306be54b31c3a945cb488  backend/src/auth/bff-error-catalogue.SEC-028.http.spec.ts
+827532a6d0e36d3ad5f8041dd140f462ea5a77f27721fe315accb285e7e3a242  backend/src/auth/bff-error-reachability.SEC-028.spec.ts
+08fbd77a590540066e9da5d7ed46943cb73d286769e55e82b956e57ad4c8d9cb  backend/src/auth/bff-error-reachability.spec-helper.ts
+ee0624f0a76fb893e4040eedef7b817e4a450f7d8ba38add87876da4e48b3f69  backend/src/common/errors/error-contract-auth-sibling-rows.ts
+91181ed22c6b31349a22b8c4ebf1de71434ecfcec273d40a30f770dbb175e1c0  backend/src/common/errors/error-contract-auth-siblings.SEC-028.spec.ts
+3d5e9399adde815f4bdf2929a4abe88fae9d6f47cd9ea96e750ddb60497add84  backend/src/common/errors/error-contract-structured-details.ts
+33f81c8836628535c1d8c3a65edfdb6eb6b49fccdf50da8ccf35ab7e61409f58  backend/src/common/errors/error-contract-structured-details.SEC-028.spec.ts
+577734a5344ecf4191c857a3cd7a4eadfeedaa6030ea01461f6c42c406752dae  backend/src/common/errors/error-contract-v1-detail-sweep.spec.ts
+5ffc9b770870b7253b2342a02f4bf138ff0d07690b80ec45137ef5e20fc9253b  backend/src/common/errors/error-contract-v1-reachable.spec.ts
+879d3e9bb573fd5cee0e8df1713cb3f8d577456e9425cc7676b116729c056dba  backend/src/common/errors/error-contract-v1-rows.ts
+12a161a7ce37af9608942c2ef389eec275084eb750a97672cd835d1ea7166fc9  backend/src/common/errors/error-contract.redaction.ts
+9928129e4be989b45b02cedf5a9a8deb149f3190735457f3be7cbee5dbf94edc  backend/src/common/errors/error-contract.registry.ts
+cc49527a5d36e17ed31848f01afcb10a9f0591b3f9e44e4cb3fc156f432726ad  backend/src/common/guards/app-throttler.guard.ts
+1232293f8f88ad85fcabccd0ab76e18e7314b28b8b0f966b4ac553f7659c3768  backend/src/common/guards/rate-limit-retry.SEC-029.http.spec.ts
+ba2f3333b3d9f3534f251848bfe63792a2b323ad501d5fb15f648c4d9478139c  backend/src/common/guards/release-pregate-throttler.guard.ts
+73ce0321d6ec95089112af0947e899b04e7d5cc41e924ec0d177412e4201c946  backend/src/common/tenant-isolation-throttle.ts
+07b299aba39119b8d73ecc3a4c8048cfc9e7934551d7c8bbe4d419fe1601821b  docs/evidence/SEC-028-registry-sweep.ts

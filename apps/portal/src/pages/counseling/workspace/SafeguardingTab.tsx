@@ -14,7 +14,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { classifyCounselingError, newIntentId, type SafeguardingHold } from '@/lib/api/counseling-cases';
+import { classifyCounselingError, newIntentId, type SafeguardingHold, counselingSaveText } from '@/lib/api/counseling-cases';
 import {
   usePlaceSafeguardingHold,
   useReleaseSafeguardingHold,
@@ -25,10 +25,8 @@ import {
   CounselingQueryState,
   CounselingStatusChip,
   CursorPagerControls,
-  TOUCH_TARGET,
-  useCursorPager,
-  useOnlineStatus,
 } from '../CounselingStates';
+import { TOUCH_TARGET, useCursorPager, useOnlineStatus } from '../counseling-states.shared';
 
 const PURPOSE_PATTERN = /^[a-z][a-z0-9_]{0,79}$/;
 const REF_MAX = 120;
@@ -161,7 +159,7 @@ export default function SafeguardingTab({ caseId }: { caseId: string }) {
                   ? 'A legal hold is active. The evidence cannot be released and nothing was changed.'
                   : releaseFailure.kind === 'denied'
                     ? 'You cannot release safeguarding holds.'
-                    : 'The hold could not be released. Nothing was changed.'}
+                    : counselingSaveText(release.error, 'The hold could not be released. Nothing was changed.')}
               </Alert>
             ) : null}
             <Stack direction="row" spacing={1}>
@@ -207,7 +205,7 @@ export default function SafeguardingTab({ caseId }: { caseId: string }) {
             <Alert severity="error" role="alert">
               {placeFailure.kind === 'denied'
                 ? 'You cannot place safeguarding holds on this case.'
-                : 'The hold could not be placed. Nothing was changed.'}
+                : counselingSaveText(place.error, 'The hold could not be placed. Nothing was changed.')}
             </Alert>
           ) : null}
           <Button type="submit" variant="contained" disabled={!placeReady} sx={{ ...TOUCH_TARGET, alignSelf: 'flex-start' }}>

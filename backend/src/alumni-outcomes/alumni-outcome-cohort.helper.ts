@@ -67,7 +67,11 @@ export async function countEmployed(
   for (const chunk of chunkIds(grantedIds)) {
     const rows = await prisma.alumni_employment.groupBy({
       by: ['alumni_id'],
-      where: { tenant_id: ctx.tenantId, alumni_id: { in: chunk }, is_current: true },
+      where: {
+        tenant_id: ctx.tenantId,
+        alumni_id: { in: chunk },
+        is_current: true,
+      },
     });
     employed += rows.length;
   }

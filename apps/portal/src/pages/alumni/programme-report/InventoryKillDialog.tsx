@@ -14,8 +14,9 @@ import {
 } from '@mui/material';
 import { killEventInventory, type EventInventoryKill } from '@/lib/api/alumni-programme-report';
 import { useMentorshipIntent } from '../mentorship/useMentorshipIntent';
-import { TARGET_SX } from '../mentorship/mentorship-ui';
-import { REPORT_ERROR_TEXT, type ReportError } from './programme-report-ui';
+import { TARGET_SX } from '../mentorship/mentorship-ui.helpers';
+import type { ReportError } from './programme-report-ui';
+import { REPORT_ERROR_TEXT } from './programme-report-ui.helpers';
 
 export interface InventoryKillDialogProps {
   open: boolean;

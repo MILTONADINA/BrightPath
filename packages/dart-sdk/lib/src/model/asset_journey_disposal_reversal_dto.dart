@@ -20,10 +20,8 @@ part 'asset_journey_disposal_reversal_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyDisposalReversalDto
     implements
-        Built<
-          AssetJourneyDisposalReversalDto,
-          AssetJourneyDisposalReversalDtoBuilder
-        > {
+        Built<AssetJourneyDisposalReversalDto,
+            AssetJourneyDisposalReversalDtoBuilder> {
   /// School-leaf organization id
   @BuiltValueField(wireName: r'organizationId')
   String get organizationId;
@@ -46,9 +44,9 @@ abstract class AssetJourneyDisposalReversalDto
 
   AssetJourneyDisposalReversalDto._();
 
-  factory AssetJourneyDisposalReversalDto([
-    void updates(AssetJourneyDisposalReversalDtoBuilder b),
-  ]) = _$AssetJourneyDisposalReversalDto;
+  factory AssetJourneyDisposalReversalDto(
+          [void updates(AssetJourneyDisposalReversalDtoBuilder b)]) =
+      _$AssetJourneyDisposalReversalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyDisposalReversalDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$AssetJourneyDisposalReversalDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyDisposalReversalDto,
-    _$AssetJourneyDisposalReversalDto,
+    _$AssetJourneyDisposalReversalDto
   ];
 
   @override
@@ -114,11 +112,9 @@ class _$AssetJourneyDisposalReversalDtoSerializer
     AssetJourneyDisposalReversalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

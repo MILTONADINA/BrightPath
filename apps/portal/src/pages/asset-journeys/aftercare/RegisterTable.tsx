@@ -11,17 +11,8 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
-import type { RegisterRow, RegisterState } from '@/lib/api/asset-journeys-aftercare';
-
-export const REGISTER_STATE_CHIP: Record<
-  RegisterState,
-  { label: string; color: 'success' | 'error' | 'warning' | 'default' }
-> = {
-  ACTIVE: { label: 'In register', color: 'success' },
-  DISPOSED: { label: 'Disposed — not available', color: 'default' },
-  MISSING: { label: 'Missing', color: 'error' },
-  OUT_OF_SERVICE: { label: 'Out of service', color: 'warning' },
-};
+import type { RegisterRow } from '@/lib/api/asset-journeys-aftercare';
+import { REGISTER_STATE_CHIP } from './RegisterTable.helpers';
 
 const FIELD_LABEL: Record<string, string> = {
   purchase_date: 'acquisition date',

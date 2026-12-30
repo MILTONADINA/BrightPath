@@ -1,6 +1,5 @@
 import {
   Injectable,
-  ForbiddenException,
   Logger,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -21,6 +20,8 @@ import {
   assertFinanceCohortRelationIntegrity,
   readFinanceCohortSnapshot,
 } from './finance-relation-integrity-preflight.helper';
+import { financeForbidden } from './finance-refusal';
+import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
 
 /**
  * Invoice operations: PDF data assembly, CSV export rows, and bulk generation
@@ -59,8 +60,8 @@ export class FinanceInvoiceOpsService {
         actorScope,
         invoiceFilter: Prisma.sql`AND integrity_base_invoice.id = ${invoiceId}::uuid`,
       },
-      (tx) =>
-        tx.invoices.findFirst({
+      async (tx) => {
+        const row = await tx.invoices.findFirst({
           where: {
             id: invoiceId,
             tenant_id: t,
@@ -79,7 +80,11 @@ export class FinanceInvoiceOpsService {
               },
             },
           },
-        }),
+        });
+        return row
+          ? (await projectInvoiceLedgerMoney(tx, t, [row], actorScope))[0]
+          : null;
+      },
     );
   }
 
@@ -110,7 +115,12 @@ export class FinanceInvoiceOpsService {
             ${issue?.lte ? Prisma.sql`AND integrity_base_invoice.issue_date <= ${issue.lte}` : Prisma.empty}
           `,
         });
-        return loadCompleteInvoiceExport(tx, where);
+        return projectInvoiceLedgerMoney(
+          tx,
+          t,
+          await loadCompleteInvoiceExport(tx, where),
+          actorScope,
+        );
       },
       {
         isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
@@ -155,7 +165,7 @@ export class FinanceInvoiceOpsService {
     authorizedRoleRows?: readonly ActorRoleRow[],
   ) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     return bulkGenerateInvoices({
       prisma: this.prisma,
       invoices: this.invoices,

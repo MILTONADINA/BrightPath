@@ -10,7 +10,11 @@ import {
 } from '../common/graph-domain-persistence-policy-helper';
 import { applyActiveTransition } from './enrollment-status-guard';
 import { auditStatus } from './enrollment-status-audit.helper';
-import type { EnrolmentExitCtx, StoredEndEvent, StoredExit } from './enrolment-exit-scope.helper';
+import type {
+  EnrolmentExitCtx,
+  StoredEndEvent,
+  StoredExit,
+} from './enrolment-exit-scope.helper';
 import type { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
 
 export interface EnrolmentExitWrite {
@@ -120,7 +124,11 @@ async function closeMembership(
   } else if (kind === 'bed') {
     await tx.bed_allocations.updateMany({
       where: { ...learner, id, status: 'occupied' },
-      data: { status: 'vacated', deallocation_date: w.effectiveDay, updated_at: w.now },
+      data: {
+        status: 'vacated',
+        deallocation_date: w.effectiveDay,
+        updated_at: w.now,
+      },
     });
   } else {
     await tx.transport_assignments.updateMany({
@@ -177,6 +185,13 @@ export async function writeEnrolmentExit(
       })),
     });
   }
-  await auditStatus(audit, tx, w.ctx.tenantId, w.ctx.enrolmentId, 'withdrawn', w.ctx.actorId);
+  await auditStatus(
+    audit,
+    tx,
+    w.ctx.tenantId,
+    w.ctx.enrolmentId,
+    'withdrawn',
+    w.ctx.actorId,
+  );
   return { exit, events };
 }

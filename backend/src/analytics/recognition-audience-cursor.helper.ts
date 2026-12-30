@@ -47,12 +47,15 @@ export function decodeAudienceCursor(
   studentId: string,
 ): string | null {
   if (!after) return null;
-  let parsed: Partial<AudienceCursorPayload>;
+  let decoded: unknown;
   try {
-    parsed = JSON.parse(Buffer.from(after, 'base64url').toString('utf8'));
+    decoded = JSON.parse(Buffer.from(after, 'base64url').toString('utf8'));
   } catch {
     throw new BadRequestException(INVALID_CURSOR);
   }
+  // A JSON null or scalar is not a cursor: read it as an empty payload (400).
+  const parsed: Partial<AudienceCursorPayload> =
+    typeof decoded === 'object' && decoded !== null ? decoded : {};
   if (
     parsed.v !== 1 ||
     typeof parsed.a !== 'string' ||

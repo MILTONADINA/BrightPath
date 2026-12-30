@@ -20,6 +20,7 @@ import {
   catalogueOperationIdForRoute,
   type ReleaseAuthorityAdmission,
 } from '../release-authority/release-authority-gate.helper';
+import { manifestAdmitsRoute } from '../release-authority/runtime-operation-admission.helper';
 import { immutableSet } from '../identity/identity-requirement-gate';
 import {
   findFinanceAdjustmentsOperation,
@@ -42,12 +43,12 @@ export function adr007AdmittedFinanceOperation(
 ): FinanceAdjustmentsOperation | undefined {
   const declared = id ? findFinanceAdjustmentsOperation(id) : undefined;
   if (!declared) return undefined;
+  // INV-AUTHZ-190: the single runtime admission term.
+  if (!manifestAdmitsRoute(request)) return undefined;
   const routeId = catalogueOperationIdForRoute(
     request.method,
     request.route?.path,
   );
-  const decision = request[RELEASE_AUTHORITY_ADMISSION];
-  if (routeId === null || decision?.operation_id !== routeId) return undefined;
   if (routeId !== `backend:${declared.method} /api/v1${declared.path}`)
     return undefined;
   return findFinanceAdjustmentsOperation(declared.id, {

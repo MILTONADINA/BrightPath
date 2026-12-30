@@ -19,7 +19,8 @@ export type SecurityContentSignal =
 export type SecurityContentSignalKey = keyof typeof SECURITY_CONTENT_SIGNALS;
 
 /** Runbook that documents every feature 79 signal (one `## Signals` table). */
-export const SECURITY_CONTENT_RUNBOOK = 'docs/runbooks/security-content-headers.md';
+export const SECURITY_CONTENT_RUNBOOK =
+  'docs/runbooks/security-content-headers.md';
 
 /**
  * The runbook names this role as owner until a named security owner is

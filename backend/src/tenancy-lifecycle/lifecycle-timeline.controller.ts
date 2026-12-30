@@ -21,27 +21,50 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
-import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+import {
+  ownPathTenant,
+  TenancyLifecycleAuthority,
+} from './tenancy-lifecycle-authority.port';
 import { LifecycleTimelineService } from './lifecycle-timeline.service';
+import { ownerTimelinePage } from './lifecycle-timeline-owner-view.helper';
 
 export class TenancyLifecycleTimelineQueryDto {
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100)
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({ description: 'Opaque keyset cursor from next_cursor' })
-  @IsOptional() @IsString() @MaxLength(512)
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
   cursor?: string;
 }
 
 export class TenancyLifecycleTimelineEntryDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ enum: ['restriction', 'suspension', 'cancellation', 'subscription_terms', 'trial'] })
+  @ApiProperty({
+    enum: [
+      'restriction',
+      'suspension',
+      'cancellation',
+      'subscription_terms',
+      'trial',
+    ],
+  })
   source!: string;
   @ApiProperty({ format: 'uuid' }) subject_id!: string;
   @ApiProperty() transition!: string;
@@ -56,13 +79,14 @@ export class TenancyLifecycleTimelineEntryDto {
 export class TenancyLifecycleTimelinePageDto {
   @ApiProperty({ type: [TenancyLifecycleTimelineEntryDto] })
   items!: TenancyLifecycleTimelineEntryDto[];
-  @ApiPropertyOptional({ nullable: true, type: String }) next_cursor!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) next_cursor!:
+    string | null;
 }
 
 /**
- * US-36.3 operator read (feature 36): the tenant lifecycle timeline. Read-only
- * control-plane facts, grant-checked with `tenant.lifecycle.read` (deny by
- * default under OWNER-GRANT-001); no school content.
+ * US-36.3 read (feature 36): the tenant lifecycle timeline of the caller's own
+ * tenant (feature 30 FR-050). Read-only lifecycle facts, checked with
+ * `tenant.lifecycle.read` against the recorded owner; no school content.
  */
 @ApiTags('Tenancy Lifecycle')
 @ApiBearerAuth('supabase-jwt')
@@ -70,8 +94,7 @@ export class TenancyLifecycleTimelinePageDto {
 @ApiForbiddenResponse({ description: 'LIFECYCLE.OPERATION.NOT_GRANTED' })
 @ApiNotFoundResponse({ description: 'Tenant not found' })
 @Controller('platform/tenants/:tenantId/lifecycle')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(UserRole.PLATFORM_ADMIN)
+@UseGuards(SupabaseGuard)
 export class LifecycleTimelineController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,
@@ -87,7 +110,15 @@ export class LifecycleTimelineController {
     @Query() query: TenancyLifecycleTimelineQueryDto,
     @Req() req: Request,
   ) {
-    await this.authority.assertGranted(requestGrantPrincipalId(req), 'tenant.lifecycle.read');
-    return this.timeline.page(tenantId, query.limit ?? 25, query.cursor);
+    const actor = requestGrantPrincipalId(req);
+    const own = ownPathTenant(req, tenantId, 'tenant.lifecycle.read');
+    await this.authority.assertGranted(
+      actor,
+      'tenant.lifecycle.read',
+      req,
+      own,
+    );
+    const page = await this.timeline.page(own, query.limit ?? 25, query.cursor);
+    return ownerTimelinePage(page, actor);
   }
 }

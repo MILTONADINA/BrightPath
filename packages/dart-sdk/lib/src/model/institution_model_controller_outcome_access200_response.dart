@@ -20,10 +20,8 @@ part 'institution_model_controller_outcome_access200_response.g.dart';
 @BuiltValue()
 abstract class InstitutionModelControllerOutcomeAccess200Response
     implements
-        Built<
-          InstitutionModelControllerOutcomeAccess200Response,
-          InstitutionModelControllerOutcomeAccess200ResponseBuilder
-        > {
+        Built<InstitutionModelControllerOutcomeAccess200Response,
+            InstitutionModelControllerOutcomeAccess200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class InstitutionModelControllerOutcomeAccess200Response
 
   InstitutionModelControllerOutcomeAccess200Response._();
 
-  factory InstitutionModelControllerOutcomeAccess200Response([
-    void updates(InstitutionModelControllerOutcomeAccess200ResponseBuilder b),
-  ]) = _$InstitutionModelControllerOutcomeAccess200Response;
+  factory InstitutionModelControllerOutcomeAccess200Response(
+          [void updates(
+              InstitutionModelControllerOutcomeAccess200ResponseBuilder b)]) =
+      _$InstitutionModelControllerOutcomeAccess200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InstitutionModelControllerOutcomeAccess200ResponseBuilder b,
-  ) => b;
+          InstitutionModelControllerOutcomeAccess200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InstitutionModelControllerOutcomeAccess200Response>
-  get serializer =>
-      _$InstitutionModelControllerOutcomeAccess200ResponseSerializer();
+      get serializer =>
+          _$InstitutionModelControllerOutcomeAccess200ResponseSerializer();
 }
 
 class _$InstitutionModelControllerOutcomeAccess200ResponseSerializer
     implements
         PrimitiveSerializer<
-          InstitutionModelControllerOutcomeAccess200Response
-        > {
+            InstitutionModelControllerOutcomeAccess200Response> {
   @override
   final Iterable<Type> types = const [
     InstitutionModelControllerOutcomeAccess200Response,
-    _$InstitutionModelControllerOutcomeAccess200Response,
+    _$InstitutionModelControllerOutcomeAccess200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$InstitutionModelControllerOutcomeAccess200ResponseSerializer
     InstitutionModelControllerOutcomeAccess200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

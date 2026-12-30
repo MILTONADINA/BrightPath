@@ -74,9 +74,13 @@ describe('CounselingWelfarePage', () => {
     h.welfareResult.error = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<CounselingWelfarePage />);
-    expect(container).toBeTruthy();
+  it('shows both empty states and zero counts when sessions and welfare load empty', () => {
+    const { getByText, queryByTestId } = wrap(<CounselingWelfarePage />);
+    expect(getByText('No counseling sessions')).toBeTruthy();
+    expect(getByText('No welfare records')).toBeTruthy();
+    expect(getByText('0 sessions')).toBeTruthy();
+    expect(getByText('0 records')).toBeTruthy();
+    expect(queryByTestId('error-state')).toBeNull();
   });
 
   it('renders a retryable error instead of zero sessions when sessions fail', () => {

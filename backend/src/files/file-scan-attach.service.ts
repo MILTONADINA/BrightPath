@@ -2,7 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { FILE_OBJECT_STORE, FileObjectStorePort } from './file-object-store.port';
+import {
+  FILE_OBJECT_STORE,
+  FileObjectStorePort,
+} from './file-object-store.port';
 import { FILE_SCANNER, FileScannerPort } from './file-scanner.port';
 import { assertFileLifecycleAuthority } from './file-lifecycle-authority.helper';
 import type { FileLifecycleScope } from './file-lifecycle.types';
@@ -11,7 +14,10 @@ import {
   findScopedFile,
   scopedFileWhere,
 } from './file-lifecycle-record.helper';
-import { FileLifecycleView, toFileLifecycleView } from './file-lifecycle-view.helper';
+import {
+  FileLifecycleView,
+  toFileLifecycleView,
+} from './file-lifecycle-view.helper';
 import { readVerifiedPromotedBytes } from './file-promoted-bytes.helper';
 
 export interface FileAttachTarget {
@@ -32,20 +38,37 @@ export class FileScanAttachService {
     @Inject(FILE_SCANNER) private readonly scanner: FileScannerPort,
   ) {}
 
-  async scan(scope: FileLifecycleScope, fileId: string): Promise<FileLifecycleView> {
+  async scan(
+    scope: FileLifecycleScope,
+    fileId: string,
+  ): Promise<FileLifecycleView> {
     await assertFileLifecycleAuthority(this.prisma, scope, 'file.scan');
     const row = await findScopedFile(this.prisma, scope, fileId);
-    if (row.lifecycle_state === 'USABLE' || row.lifecycle_state === 'REJECTED') {
+    if (
+      row.lifecycle_state === 'USABLE' ||
+      row.lifecycle_state === 'REJECTED'
+    ) {
       return toFileLifecycleView(row);
     }
     if (row.lifecycle_state !== 'SCAN_PENDING') {
-      throw new DomainException(ErrorCode.FILE_QUARANTINED, 'The file is not ready for scanning.');
+      throw new DomainException(
+        ErrorCode.FILE_QUARANTINED,
+        'The file is not ready for scanning.',
+      );
     }
-    const bytes = await readVerifiedPromotedBytes(this.prisma, this.store, scope, row);
+    const bytes = await readVerifiedPromotedBytes(
+      this.prisma,
+      this.store,
+      scope,
+      row,
+    );
     const verdict = await this.scanner.scan(bytes, row.mime_type);
     if (verdict === 'UNAVAILABLE') {
       // A scanner outage never defaults to usable.
-      throw new DomainException(ErrorCode.FILE_QUARANTINED, 'The file is still being checked.');
+      throw new DomainException(
+        ErrorCode.FILE_QUARANTINED,
+        'The file is still being checked.',
+      );
     }
     await compareAndSetFileState(
       this.prisma,
@@ -59,7 +82,9 @@ export class FileScanAttachService {
         scanned_at: new Date(),
       },
     );
-    return toFileLifecycleView(await findScopedFile(this.prisma, scope, row.id));
+    return toFileLifecycleView(
+      await findScopedFile(this.prisma, scope, row.id),
+    );
   }
 
   async attach(
@@ -76,10 +101,16 @@ export class FileScanAttachService {
       ) {
         return toFileLifecycleView(row);
       }
-      throw new DomainException(ErrorCode.FILE_STATE_INVALID, 'The file is already attached.');
+      throw new DomainException(
+        ErrorCode.FILE_STATE_INVALID,
+        'The file is already attached.',
+      );
     }
     if (row.lifecycle_state !== 'USABLE') {
-      throw new DomainException(ErrorCode.FILE_QUARANTINED, 'Only a usable file can be attached.');
+      throw new DomainException(
+        ErrorCode.FILE_QUARANTINED,
+        'Only a usable file can be attached.',
+      );
     }
     // Re-prove the exact promoted bytes at the attachment boundary.
     await readVerifiedPromotedBytes(this.prisma, this.store, scope, row);
@@ -98,8 +129,13 @@ export class FileScanAttachService {
       },
     });
     if (result.count !== 1) {
-      throw new DomainException(ErrorCode.FILE_STATE_INVALID, 'The file changed during attachment.');
+      throw new DomainException(
+        ErrorCode.FILE_STATE_INVALID,
+        'The file changed during attachment.',
+      );
     }
-    return toFileLifecycleView(await findScopedFile(this.prisma, scope, row.id));
+    return toFileLifecycleView(
+      await findScopedFile(this.prisma, scope, row.id),
+    );
   }
 }

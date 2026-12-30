@@ -20,10 +20,8 @@ part 'lms_discussion_moderation_summary_dto.g.dart';
 @BuiltValue()
 abstract class LmsDiscussionModerationSummaryDto
     implements
-        Built<
-          LmsDiscussionModerationSummaryDto,
-          LmsDiscussionModerationSummaryDtoBuilder
-        > {
+        Built<LmsDiscussionModerationSummaryDto,
+            LmsDiscussionModerationSummaryDtoBuilder> {
   /// The decision an appeal names.
   @BuiltValueField(wireName: r'transition_id')
   String get transitionId;
@@ -45,9 +43,9 @@ abstract class LmsDiscussionModerationSummaryDto
 
   LmsDiscussionModerationSummaryDto._();
 
-  factory LmsDiscussionModerationSummaryDto([
-    void updates(LmsDiscussionModerationSummaryDtoBuilder b),
-  ]) = _$LmsDiscussionModerationSummaryDto;
+  factory LmsDiscussionModerationSummaryDto(
+          [void updates(LmsDiscussionModerationSummaryDtoBuilder b)]) =
+      _$LmsDiscussionModerationSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionModerationSummaryDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$LmsDiscussionModerationSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionModerationSummaryDto,
-    _$LmsDiscussionModerationSummaryDto,
+    _$LmsDiscussionModerationSummaryDto
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$LmsDiscussionModerationSummaryDtoSerializer
     yield r'operation';
     yield serializers.serialize(
       object.operation,
-      specifiedType: const FullType(
-        LmsDiscussionModerationSummaryDtoOperationEnum,
-      ),
+      specifiedType:
+          const FullType(LmsDiscussionModerationSummaryDtoOperationEnum),
     );
     yield r'state';
     yield serializers.serialize(
@@ -108,11 +105,9 @@ class _$LmsDiscussionModerationSummaryDtoSerializer
     LmsDiscussionModerationSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,18 +132,16 @@ class _$LmsDiscussionModerationSummaryDtoSerializer
         case r'operation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsDiscussionModerationSummaryDtoOperationEnum,
-            ),
+            specifiedType:
+                const FullType(LmsDiscussionModerationSummaryDtoOperationEnum),
           ) as LmsDiscussionModerationSummaryDtoOperationEnum;
           result.operation = valueDes;
           break;
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsDiscussionModerationSummaryDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsDiscussionModerationSummaryDtoStateEnum),
           ) as LmsDiscussionModerationSummaryDtoStateEnum;
           result.state = valueDes;
           break;
@@ -204,10 +197,11 @@ class LmsDiscussionModerationSummaryDtoOperationEnum extends EnumClass {
       _$lmsDiscussionModerationSummaryDtoOperationEnum_block;
 
   static Serializer<LmsDiscussionModerationSummaryDtoOperationEnum>
-  get serializer => _$lmsDiscussionModerationSummaryDtoOperationEnumSerializer;
+      get serializer =>
+          _$lmsDiscussionModerationSummaryDtoOperationEnumSerializer;
 
   const LmsDiscussionModerationSummaryDtoOperationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsDiscussionModerationSummaryDtoOperationEnum> get values =>
       _$lmsDiscussionModerationSummaryDtoOperationEnumValues;
@@ -224,7 +218,7 @@ class LmsDiscussionModerationSummaryDtoStateEnum extends EnumClass {
       _$lmsDiscussionModerationSummaryDtoStateEnum_appealed;
 
   static Serializer<LmsDiscussionModerationSummaryDtoStateEnum>
-  get serializer => _$lmsDiscussionModerationSummaryDtoStateEnumSerializer;
+      get serializer => _$lmsDiscussionModerationSummaryDtoStateEnumSerializer;
 
   const LmsDiscussionModerationSummaryDtoStateEnum._(String name) : super(name);
 

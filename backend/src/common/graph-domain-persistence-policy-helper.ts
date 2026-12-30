@@ -76,7 +76,8 @@ export function classifyTableScope(facts: TableScopeFacts): TableScopeVerdict {
     if (!SYSTEM_IDENTITY_EMAIL_TABLES.includes(facts.table)) {
       return { ok: false, reason: 'UNKNOWN_SCOPE_CLASS' };
     }
-    if (facts.hasTenantId) return { ok: false, reason: 'CLOSED_CLASS_WITH_TENANT_ID' };
+    if (facts.hasTenantId)
+      return { ok: false, reason: 'CLOSED_CLASS_WITH_TENANT_ID' };
   }
   if (declared !== null && !SCOPE_CLASSES.includes(declared as ScopeClass)) {
     return { ok: false, reason: 'UNKNOWN_SCOPE_CLASS' };
@@ -88,7 +89,8 @@ export function classifyTableScope(facts: TableScopeFacts): TableScopeVerdict {
     ) {
       return { ok: false, reason: 'MISSING_TENANT_WITHOUT_CLOSED_CLASS' };
     }
-    if (!facts.owner) return { ok: false, reason: 'CLOSED_CLASS_WITHOUT_OWNER' };
+    if (!facts.owner)
+      return { ok: false, reason: 'CLOSED_CLASS_WITHOUT_OWNER' };
     return { ok: true, scopeClass: declared as ScopeClass };
   }
   if (declared === 'PLATFORM_CATALOGUE') {
@@ -96,7 +98,8 @@ export function classifyTableScope(facts: TableScopeFacts): TableScopeVerdict {
     return { ok: false, reason: 'CLOSED_CLASS_WITH_TENANT_ID' };
   }
   if (CLOSED_CATALOGUE_CLASSES.includes(declared as ScopeClass)) {
-    if (!facts.owner) return { ok: false, reason: 'CLOSED_CLASS_WITHOUT_OWNER' };
+    if (!facts.owner)
+      return { ok: false, reason: 'CLOSED_CLASS_WITHOUT_OWNER' };
     return { ok: true, scopeClass: declared as ScopeClass };
   }
   if (declared === 'RESOURCE') return { ok: true, scopeClass: 'RESOURCE' };
@@ -303,15 +306,18 @@ export type JsonExtensionReason =
   | 'MIGRATION_CASES_MISSING';
 
 /** FR-008: amounts, authority, status and queried relationships are typed columns. */
-export function reviewJsonExtension(
-  facts: JsonExtensionFacts,
-): { ok: boolean; reasons: JsonExtensionReason[]; forbiddenKeys: string[] } {
+export function reviewJsonExtension(facts: JsonExtensionFacts): {
+  ok: boolean;
+  reasons: JsonExtensionReason[];
+  forbiddenKeys: string[];
+} {
   const forbiddenKeys = facts.keys.filter((key) =>
     JSON_FORBIDDEN_KEY_PATTERNS.some((pattern) => pattern.test(key)),
   );
   const reasons: JsonExtensionReason[] = [];
   if (forbiddenKeys.length > 0) reasons.push('FORBIDDEN_KEY');
-  if ((facts.queriedKeys ?? []).length > 0) reasons.push('QUERIED_RELATIONSHIP');
+  if ((facts.queriedKeys ?? []).length > 0)
+    reasons.push('QUERIED_RELATIONSHIP');
   if (facts.schemaVersion === null || facts.schemaVersion < 1) {
     reasons.push('UNVERSIONED');
   }
@@ -339,7 +345,10 @@ export function parseExactMoney(input: {
   if (typeof input.amount !== 'string' || !DECIMAL_STRING.test(input.amount)) {
     throw new Error('amount must be a decimal string');
   }
-  if (typeof input.currency !== 'string' || !CURRENCY_CODE.test(input.currency)) {
+  if (
+    typeof input.currency !== 'string' ||
+    !CURRENCY_CODE.test(input.currency)
+  ) {
     throw new Error('currency must be an ISO 4217 code');
   }
   return { amount: input.amount, currency: input.currency };
@@ -347,14 +356,18 @@ export function parseExactMoney(input: {
 
 function toScaled(amount: string, scale: number): bigint {
   const negative = amount.startsWith('-');
-  const [whole, fraction = ''] = (negative ? amount.slice(1) : amount).split('.');
+  const [whole, fraction = ''] = (negative ? amount.slice(1) : amount).split(
+    '.',
+  );
   const scaled = BigInt(whole + fraction.padEnd(scale, '0'));
   return negative ? -scaled : scaled;
 }
 
 function fromScaled(value: bigint, scale: number): string {
   const negative = value < 0n;
-  const digits = (negative ? -value : value).toString().padStart(scale + 1, '0');
+  const digits = (negative ? -value : value)
+    .toString()
+    .padStart(scale + 1, '0');
   const whole = digits.slice(0, digits.length - scale);
   const fraction = scale > 0 ? digits.slice(digits.length - scale) : '';
   const text = fraction ? `${whole}.${fraction}` : whole;
@@ -398,7 +411,10 @@ const OFFSET_INSTANT =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
 /** FR-005: a stored civil date is returned unchanged whatever the device offset. */
-export function readCivilDate(stored: string, _deviceOffsetMinutes: number): string {
+export function readCivilDate(
+  stored: string,
+  _deviceOffsetMinutes: number,
+): string {
   if (!CIVIL_DATE.test(stored)) throw new Error('not a civil date');
   return stored;
 }
@@ -461,7 +477,10 @@ export function reconcileOnReconnect<TIntent>(
   queuedIntent: TIntent,
 ): { authority: CachedAuthority; intent: TIntent; revalidate: true } {
   return {
-    authority: { roles: [...server.roles], settlementState: server.settlementState },
+    authority: {
+      roles: [...server.roles],
+      settlementState: server.settlementState,
+    },
     intent: queuedIntent,
     revalidate: true,
   };
@@ -525,7 +544,10 @@ export const ARCHIVE_ALLOWED_FROM: readonly TenantLifecycleState[] = [];
 
 export type LifecycleEdgeVerdict =
   | { allowed: true }
-  | { allowed: false; reason: 'FORBIDDEN_EDGE' | 'NOT_ARCHIVED' | 'UNDECIDED_EDGE' };
+  | {
+      allowed: false;
+      reason: 'FORBIDDEN_EDGE' | 'NOT_ARCHIVED' | 'UNDECIDED_EDGE';
+    };
 
 /** FR-011: each edge is explicit; ACTIVE -> ARCHIVED is forbidden. */
 export function evaluateArchiveEdge(
@@ -544,7 +566,9 @@ export function evaluateArchiveEdge(
 export function evaluateRestoreEdge(
   current: TenantLifecycleState | null,
   archivedFrom: TenantLifecycleState | null,
-): { allowed: true; to: TenantLifecycleState } | { allowed: false; reason: 'NOT_ARCHIVED' } {
+):
+  | { allowed: true; to: TenantLifecycleState }
+  | { allowed: false; reason: 'NOT_ARCHIVED' } {
   if (current !== 'ARCHIVED' || archivedFrom === null) {
     return { allowed: false, reason: 'NOT_ARCHIVED' };
   }
@@ -621,7 +645,9 @@ export const PROVISIONING_FORBIDDEN_INPUT_KEYS: readonly string[] = [
   'curriculum',
 ];
 
-export function findPrivilegeInjection(body: Record<string, unknown>): string[] {
+export function findPrivilegeInjection(
+  body: Record<string, unknown>,
+): string[] {
   return PROVISIONING_FORBIDDEN_INPUT_KEYS.filter((key) => key in body);
 }
 
@@ -738,9 +764,14 @@ export function evaluateReleaseLabel(
 
 /** FR-009: device or distribution signals never manufacture server authority. */
 export function authorityFromClientSignal(_signal: {
-  kind: 'certificate' | 'local_presence' | 'device_risk' | 'distribution_metadata';
+  kind:
+    'certificate' | 'local_presence' | 'device_risk' | 'distribution_metadata';
   valid: boolean;
-}): { grantsAuthority: false; grantsTelemetry: false; grantsAvailability: false } {
+}): {
+  grantsAuthority: false;
+  grantsTelemetry: false;
+  grantsAvailability: false;
+} {
   return {
     grantsAuthority: false,
     grantsTelemetry: false,

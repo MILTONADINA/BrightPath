@@ -9,8 +9,30 @@ import {
   resolveMessageOrganization,
   type MessageVersionRow,
 } from './message-version-snapshot.helper';
+import { mayAccessGroupMessage } from '../conversation-group-window.helper';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 
 type Tx = Prisma.TransactionClient;
+
+/** FR-029 rule 3: a removed member retracts nothing from the remaining ones. */
+async function assertStillInGroup(
+  tx: Tx,
+  input: MessageRetractInput,
+): Promise<void> {
+  const allowed = await mayAccessGroupMessage(
+    tx,
+    input.tenantId,
+    input.actorId,
+    input.messageId,
+  );
+  if (!allowed) {
+    throw new DomainException(
+      ErrorCode.OPERATION_NOT_PERMITTED,
+      'You are not a participant of this conversation',
+    );
+  }
+}
 
 export interface MessageRetractInput {
   messageId: string;
@@ -43,7 +65,9 @@ export async function hasActiveEvidenceHold(
     where: {
       tenant_id: tenantId,
       AND: [
-        { OR: [{ organization_id: organizationId }, { organization_id: null }] },
+        {
+          OR: [{ organization_id: organizationId }, { organization_id: null }],
+        },
         {
           OR: [
             { target_type: 'conversation_message', target_id: messageId },
@@ -80,8 +104,13 @@ export async function retractMessage(
     prisma.$transaction(
       async (tx) => {
         const now = new Date();
-        const message = await loadVersionedMessage(tx, input.messageId, input.tenantId);
+        const message = await loadVersionedMessage(
+          tx,
+          input.messageId,
+          input.tenantId,
+        );
         assertMessageSender(message.sender_id, input.actorId);
+        await assertStillInGroup(tx, input);
         const organizationId = await resolveMessageOrganization(
           tx,
           input.tenantId,
@@ -95,7 +124,11 @@ export async function retractMessage(
           message.conversation_id,
           now,
         );
-        const latest = await ensureOriginalMessageVersion(tx, message, organizationId);
+        const latest = await ensureOriginalMessageVersion(
+          tx,
+          message,
+          organizationId,
+        );
         if (latest.kind === 'RETRACTION') {
           return { version: latest, evidenceHeld, replayed: true };
         }
@@ -109,7 +142,7 @@ export async function retractMessage(
             kind: 'RETRACTION',
             content: null,
             content_digest: messageContentDigest('RETRACTION', null),
-            attachments: (latest.attachments ?? []) as Prisma.InputJsonValue,
+            attachments: latest.attachments ?? [],
             audience_user_ids: latest.audience_user_ids,
             editor_id: input.actorId,
             intent_id: input.intentId ?? null,
@@ -117,7 +150,11 @@ export async function retractMessage(
           },
         });
         await tx.conversation_messages.updateMany({
-          where: { id: message.id, tenant_id: input.tenantId, sender_id: input.actorId },
+          where: {
+            id: message.id,
+            tenant_id: input.tenantId,
+            sender_id: input.actorId,
+          },
           data: { is_deleted: true, updated_at: now },
         });
         await tx.audit_logs.create({

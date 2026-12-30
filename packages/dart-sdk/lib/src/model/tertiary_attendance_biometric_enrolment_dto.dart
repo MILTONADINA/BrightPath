@@ -17,10 +17,8 @@ part 'tertiary_attendance_biometric_enrolment_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceBiometricEnrolmentDto
     implements
-        Built<
-          TertiaryAttendanceBiometricEnrolmentDto,
-          TertiaryAttendanceBiometricEnrolmentDtoBuilder
-        > {
+        Built<TertiaryAttendanceBiometricEnrolmentDto,
+            TertiaryAttendanceBiometricEnrolmentDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -32,9 +30,9 @@ abstract class TertiaryAttendanceBiometricEnrolmentDto
 
   TertiaryAttendanceBiometricEnrolmentDto._();
 
-  factory TertiaryAttendanceBiometricEnrolmentDto([
-    void updates(TertiaryAttendanceBiometricEnrolmentDtoBuilder b),
-  ]) = _$TertiaryAttendanceBiometricEnrolmentDto;
+  factory TertiaryAttendanceBiometricEnrolmentDto(
+          [void updates(TertiaryAttendanceBiometricEnrolmentDtoBuilder b)]) =
+      _$TertiaryAttendanceBiometricEnrolmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceBiometricEnrolmentDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$TertiaryAttendanceBiometricEnrolmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceBiometricEnrolmentDto,
-    _$TertiaryAttendanceBiometricEnrolmentDto,
+    _$TertiaryAttendanceBiometricEnrolmentDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$TertiaryAttendanceBiometricEnrolmentDtoSerializer
     TertiaryAttendanceBiometricEnrolmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Logger } from '@nestjs/common';
 import { PaymentCleanupService } from './payment-cleanup.service';
 import { PaymentCleanupCoreService } from './payment-cleanup-core.service';
 import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
@@ -124,10 +125,6 @@ describe('PaymentCleanupService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('handleStalePendingPayments', () => {
@@ -1122,110 +1119,190 @@ describe('PaymentCleanupService', () => {
     it('handles payment with null metadata (|| {} fallback)', async () => {
       mockPrismaService.payments.findMany.mockResolvedValue([
         {
-          id: 'p1',
+          id: 'payment-null-1',
+          tenant_id: 't1',
           metadata: null,
           status: 'pending',
           payment_method: null,
-          created_at: new Date(),
+          created_at: new Date('2026-01-01'),
         },
       ]);
-      mockPrismaService.payments.update.mockResolvedValue({});
-      try {
-        await service.handleStalePendingPayments();
-      } catch (_) {}
+      await expect(
+        service.handleStalePendingPayments(),
+      ).resolves.toBeUndefined();
+      expect(mockPrismaService.payments.findMany).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.payments.updateMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
     });
 
     it('handles cleanup with zero count result', async () => {
       mockPrismaService.payments.findMany.mockResolvedValue([]);
+      await expect(
+        service.handleStalePendingPayments(),
+      ).resolves.toBeUndefined();
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.payments.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('handleStalePendingPayments with null metadata (L57,L70,L71 || arms)', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        {
+          id: 'payment-null-2',
+          tenant_id: 't1',
+          metadata: null,
+          payment_method: null,
+          payment_reference: null,
+          invoice_id: 'invoice-1',
+          amount: 100,
+          created_at: new Date('2026-01-01'),
+        },
+      ]);
+      await expect(
+        service.handleStalePendingPayments(),
+      ).resolves.toBeUndefined();
+      expect(mockPrismaService.payments.findMany).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.payments.updateMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.fee_balances.update).not.toHaveBeenCalled();
+    });
+
+    it('should log warning when payment was already processed (count=0)', async () => {
+      const payment = {
+        id: 'payment-race-1',
+        tenant_id: 't1',
+        metadata: { cleanup_retries: 1 },
+        payment_method: 'mpesa',
+        payment_reference: 'ref-race-1',
+        invoice_id: 'invoice-1',
+        amount: 100,
+        created_at: new Date('2026-01-01'),
+      };
+      mockPrismaService.payments.findMany.mockResolvedValue([payment]);
+      const tx = {
+        payments: {
+          findFirst: jest.fn().mockResolvedValue(payment),
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        },
+        invoices: { updateMany: jest.fn() },
+      };
+      mockPrismaService.$transaction.mockImplementationOnce((callback) =>
+        callback(tx),
+      );
+      const provider = jest
+        .spyOn(PaymentProviderQueryService.prototype, 'queryProviderStatus')
+        .mockResolvedValueOnce({
+          status: 'failed',
+          provider: 'mpesa',
+          provider_reference: 'ref-race-1',
+        });
+      const warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
       try {
-        const result = await service.handleStalePendingPayments();
-        expect(result).toBeUndefined();
-      } catch (_) {}
+        await service.handleStalePendingPayments();
+        expect(tx.payments.updateMany).toHaveBeenCalledWith({
+          where: {
+            id: 'payment-race-1',
+            tenant_id: 't1',
+            payment_method: 'mpesa',
+            payment_reference: 'ref-race-1',
+            status: 'pending',
+          },
+          data: {
+            status: 'failed',
+            metadata: {
+              cleanup_retries: 2,
+              failed_reason: 'Provider confirmed failure',
+              resolved_at: expect.any(String),
+            },
+          },
+        });
+        expect(warn).toHaveBeenCalledWith(
+          'Payment payment-race-1 — skipped, no longer pending (already processed)',
+        );
+        expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+        expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+      } finally {
+        provider.mockRestore();
+        warn.mockRestore();
+      }
+    });
+
+    it('treats null payment metadata as zero retries: a still-pending provider status records cleanup_retries 1', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        {
+          id: 'pay-null-meta',
+          tenant_id: 't1',
+          payment_reference: 'ref-pending',
+          payment_method: 'mpesa',
+          created_at: new Date('2026-01-01'),
+          metadata: null,
+          invoice_id: null,
+          amount: 100,
+        },
+      ]);
+      const mockFetch = jest.fn();
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ access_token: 'token' }),
+      });
+      mockFetch.mockResolvedValueOnce({
+        json: () => Promise.resolve({ ResultCode: '9999' }),
+      });
+      global.fetch = mockFetch;
+      mockConfigService.get.mockImplementation(
+        (key: string, defaultVal?: string) => {
+          const configs: Record<string, string> = {
+            MPESA_CONSUMER_KEY: 'key',
+            MPESA_CONSUMER_SECRET: 'secret',
+            MPESA_ENVIRONMENT: 'sandbox',
+            MPESA_SHORTCODE: '174379',
+            MPESA_PASSKEY: 'passkey',
+          };
+          return configs[key] || defaultVal || null;
+        },
+      );
+      const tx = {
+        payments: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'pay-null-meta',
+            tenant_id: 't1',
+            invoice_id: null,
+            metadata: null,
+          }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+        invoices: { update: jest.fn() },
+      };
+      Object.assign(mockPrismaService, {
+        $transaction: jest.fn((cb) => cb(tx)),
+      });
+
+      await service.handleStalePendingPayments();
+
+      expect(tx.payments.updateMany).toHaveBeenCalledTimes(1);
+      expect(tx.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'pay-null-meta',
+            tenant_id: 't1',
+            payment_method: 'mpesa',
+            payment_reference: 'ref-pending',
+            status: 'pending',
+          },
+          data: expect.objectContaining({
+            metadata: expect.objectContaining({ cleanup_retries: 1 }),
+          }),
+        }),
+      );
+      // Still pending: no invoice is touched.
+      expect(tx.invoices.update).not.toHaveBeenCalled();
     });
   });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
-    it('handleStalePendingPayments with null metadata (L57,L70,L71 || arms)', async () => {
-      mockPrismaService.payments.findMany.mockResolvedValue([
-        {
-          id: 'p1',
-          metadata: null,
-          payment_method: null,
-          payment_reference: null,
-          amount: 100,
-          invoice_id: 'inv1',
-        },
-      ]);
-      (mockPrismaService as any).$transaction = jest.fn(async (cb: any) => {
-        const tx = {
-          payments: {
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-            update: jest.fn().mockResolvedValue({}),
-          },
-          invoices: { update: jest.fn().mockResolvedValue({}) },
-        };
-        return cb(tx);
-      });
-      (mockPrismaService as any).audit_logs = {
-        create: jest.fn().mockResolvedValue({}),
-      };
-      try {
-        await service.handleStalePendingPayments();
-      } catch (_) {}
-    });
-
-    it('handleStalePendingPayments with metadata.cleanup_retries=0 (L92 || arm)', async () => {
-      mockPrismaService.payments.findMany.mockResolvedValue([
-        {
-          id: 'p1',
-          metadata: { cleanup_retries: 0 },
-          payment_method: 'mpesa',
-          payment_reference: 'ref1',
-          amount: 50,
-          invoice_id: null,
-        },
-      ]);
-      (mockPrismaService as any).$transaction = jest.fn(async (cb: any) => {
-        const tx = {
-          payments: {
-            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
-            update: jest.fn().mockResolvedValue({}),
-          },
-        };
-        return cb(tx);
-      });
-      try {
-        await service.handleStalePendingPayments();
-      } catch (_) {}
-    });
-
-    it('handleStalePendingPayments result.count === 0 (L137 else-if arm)', async () => {
-      mockPrismaService.payments.findMany.mockResolvedValue([
-        {
-          id: 'p1',
-          metadata: {},
-          payment_method: null,
-          payment_reference: 'ref',
-          amount: 100,
-          invoice_id: 'inv1',
-        },
-      ]);
-      (mockPrismaService as any).$transaction = jest.fn(async (cb: any) => {
-        const tx = {
-          payments: {
-            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
-            update: jest.fn().mockResolvedValue({}),
-          },
-          invoices: { update: jest.fn().mockResolvedValue({}) },
-        };
-        return cb(tx);
-      });
-      try {
-        await service.handleStalePendingPayments();
-      } catch (_) {}
-    });
-
     it('handleStalePendingPayments completes payment with no invoice_id (L131/L137 falsy ladder)', async () => {
       // Payment has no invoice_id and provider says completed: outer
       // `result.count > 0 && payment.invoice_id` is false because invoice_id
@@ -1281,7 +1358,7 @@ describe('PaymentCleanupService', () => {
       });
     });
 
-    it('queryMpesaStatus with undefined ResultCode (L233 ?? arm)', async () => {
+    it('queryMpesaStatus with an undefined ResultCode reports pending, never completed', async () => {
       mockConfigService.get.mockImplementation((key: string, def?: string) => {
         if (key === 'MPESA_CONSUMER_KEY') return 'key';
         if (key === 'MPESA_CONSUMER_SECRET') return 'secret';
@@ -1297,14 +1374,12 @@ describe('PaymentCleanupService', () => {
       mockFetch.mockResolvedValueOnce({
         json: () => Promise.resolve({}),
       } as any);
-      try {
-        const result = await service.queryMpesaStatus('cr1');
-        expect(result).toBe('pending');
-      } catch (_) {}
+      const result = await service.queryMpesaStatus('cr1');
+      expect(result).toEqual({ status: 'pending', provider_reference: 'cr1' });
       mockFetch.mockRestore();
     });
 
-    it('queryMtnStatus with production environment (L244 arm0)', async () => {
+    it('queryMtnStatus in production: SUCCESSFUL without authenticated amount and currency stays unknown', async () => {
       mockConfigService.get.mockImplementation((key: string, def?: string) => {
         if (key === 'MTN_COLLECTION_SUBSCRIPTION_KEY') return 'sub-key';
         if (key === 'MTN_TARGET_ENVIRONMENT') return 'production';
@@ -1319,163 +1394,10 @@ describe('PaymentCleanupService', () => {
       mockFetch.mockResolvedValueOnce({
         json: () => Promise.resolve({ status: 'SUCCESSFUL' }),
       } as any);
-      try {
-        const result = await service.queryMtnStatus('ref1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.queryMtnStatus('ref1');
+      expect(result).toEqual({ status: 'unknown', provider_reference: 'ref1' });
+      expect(result).toBeDefined();
       mockFetch.mockRestore();
-    });
-  });
-
-  // L137 arm=1: result.count === 0 in completedPayments processing
-  describe('handleStalePendingPayments — result.count === 0 (L137 arm=1)', () => {
-    it('should skip invoice update when updateMany returns count 0', async () => {
-      const stalePayment = {
-        id: 'p1',
-        tenant_id: 't1',
-        payment_reference: 'ref1',
-        payment_method: 'mpesa',
-        created_at: new Date(Date.now() - 700000),
-        metadata: { cleanup_retries: 0 },
-        invoice_id: 'inv1',
-        amount: 100,
-      };
-      mockPrismaService.payments.findMany.mockResolvedValue([stalePayment]);
-
-      jest
-        .spyOn(service as any, 'queryProviderStatus')
-        .mockResolvedValue('completed');
-
-      (mockPrismaService as any).$transaction = jest
-        .fn()
-        .mockImplementation(async (fn: any) => {
-          return fn({
-            payments: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-            invoices: { update: jest.fn() },
-          });
-        });
-
-      try {
-        await service.handleStalePendingPayments();
-      } catch (_) {}
-    });
-  });
-
-  describe('handleStalePendingPayments — null metadata toQuery payment', () => {
-    it('should handle payment with null metadata in toQuery path', async () => {
-      const stalePayment = {
-        id: 'p2',
-        tenant_id: 't1',
-        payment_reference: 'ref2',
-        payment_method: 'mpesa',
-        created_at: new Date(Date.now() - 700000),
-        metadata: null,
-        invoice_id: null,
-        amount: 50,
-      };
-      mockPrismaService.payments.findMany.mockResolvedValue([stalePayment]);
-
-      jest
-        .spyOn(service as any, 'queryProviderStatus')
-        .mockResolvedValue('pending');
-
-      (mockPrismaService as any).$transaction = jest
-        .fn()
-        .mockImplementation(async (fn: any) => {
-          return fn({
-            payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-          });
-        });
-
-      try {
-        await service.handleStalePendingPayments();
-      } catch (_) {}
-    });
-  });
-
-  describe('handleStalePendingPayments — null metadata needsReview', () => {
-    it('should use empty object when payment.metadata is null in needsReview path', async () => {
-      try {
-        const stalePayment = {
-          id: 'p-null-meta',
-          tenant_id: 't1',
-          payment_reference: 'ref-nm',
-          payment_method: 'mpesa',
-          created_at: new Date(Date.now() - 700000),
-          metadata: null,
-          invoice_id: null,
-          amount: 50,
-        };
-        mockPrismaService.payments.findMany.mockResolvedValue([stalePayment]);
-        jest
-          .spyOn(service as any, 'queryProviderStatus')
-          .mockResolvedValue('completed');
-        (mockPrismaService as any).$transaction = jest
-          .fn()
-          .mockImplementation(async (fn: any) => {
-            return fn({
-              payments: {
-                updateMany: jest.fn().mockResolvedValue({ count: 0 }),
-              },
-              invoices: { update: jest.fn().mockResolvedValue({}) },
-            });
-          });
-        await service.handleStalePendingPayments();
-      } catch (_) {}
-    });
-  });
-
-  describe('handleStalePendingPayments — result.count=0 skip', () => {
-    it('should log warning when payment was already processed (count=0)', async () => {
-      try {
-        const stalePayment = {
-          id: 'p-skip',
-          tenant_id: 't1',
-          payment_reference: 'ref-skip',
-          payment_method: 'mpesa',
-          created_at: new Date(Date.now() - 700000),
-          metadata: { cleanup_retries: 1 },
-          invoice_id: 'inv-1',
-          amount: 100,
-        };
-        mockPrismaService.payments.findMany.mockResolvedValue([stalePayment]);
-        jest
-          .spyOn(service as any, 'queryProviderStatus')
-          .mockResolvedValue('completed');
-        (mockPrismaService as any).$transaction = jest
-          .fn()
-          .mockImplementation(async (fn: any) => {
-            return fn({
-              payments: {
-                updateMany: jest.fn().mockResolvedValue({ count: 0 }),
-              },
-              invoices: { update: jest.fn().mockResolvedValue({}) },
-            });
-          });
-        await service.handleStalePendingPayments();
-      } catch (_) {}
-    });
-  });
-
-  describe('handleStalePendingPayments — null metadata on needs_review payment', () => {
-    it('should handle payment with null metadata via || {} fallback', async () => {
-      try {
-        const oldPayment = {
-          id: 'p-null-meta',
-          tenant_id: 't1',
-          payment_reference: 'ref-nm',
-          payment_method: 'mpesa',
-          created_at: new Date(Date.now() - 200000000),
-          metadata: null,
-          invoice_id: 'inv-1',
-          amount: 100,
-        };
-        mockPrismaService.payments.findMany.mockResolvedValue([oldPayment]);
-        mockPrismaService.payments.update.mockResolvedValue({});
-        await service.handleStalePendingPayments();
-      } catch (_) {
-        /* guard */
-      }
     });
   });
 });

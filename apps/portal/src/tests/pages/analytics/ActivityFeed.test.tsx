@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const feed = vi.hoisted(() => ({ isLoading: false, error: null as Error | null }));
 vi.mock('@/hooks/useActivityFeed', () => ({
-  useRecentActivities: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useRecentActivities: () => ({ data: [], isLoading: feed.isLoading, error: feed.error, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   getActivityIcon: vi.fn(),
   getActivityColor: vi.fn()
 }));
@@ -47,8 +48,31 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ActivityFeed', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ActivityFeed />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    feed.isLoading = false;
+    feed.error = null;
+  });
+
+  it('shows the Activity Feed header, zero counters and the No recent activity empty state', () => {
+    wrap(<ActivityFeed />);
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'Activity Feed');
+    expect(screen.getByText('Total Activities').closest('[data-testid="card"]')).toHaveTextContent(/^Total Activities0$/);
+    expect(screen.getByText('Latest 0 actions')).toBeInTheDocument();
+    expect(screen.getByText('No recent activity')).toBeInTheDocument();
+    expect(screen.queryByTestId('errorstate')).toBeNull();
+  });
+
+  it('shows only a spinner while activities load', () => {
+    feed.isLoading = true;
+    wrap(<ActivityFeed />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('No recent activity')).toBeNull();
+  });
+
+  it('shows the ErrorState, not an empty feed, when the activity read fails', () => {
+    feed.error = new Error('feed down');
+    wrap(<ActivityFeed />);
+    expect(screen.getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load');
+    expect(screen.queryByText('No recent activity')).toBeNull();
   });
 });

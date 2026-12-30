@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 import sys
 
 
@@ -36,6 +37,9 @@ DESTINATION_SECOND = {
 class Analyzer(ast.NodeVisitor):
     def __init__(self, source: str) -> None:
         self.source = source
+        # ast.get_source_segment re-splits the whole file on every call, which made
+        # a 27k-line file quadratic and tripped the policy's analyzer timeout.
+        self.lines = re.findall(r"[^\r\n]*(?:\r\n|\n|\r)|[^\r\n]+", source)
         self.aliases: dict[str, str] = {
             "open": "builtins.open",
             "Path": "pathlib.Path",
@@ -47,7 +51,19 @@ class Analyzer(ast.NodeVisitor):
     def segment(self, node: ast.AST | None) -> str:
         if node is None:
             return "<unknown>"
-        return ast.get_source_segment(self.source, node) or "<unknown>"
+        return self.source_segment(node) or "<unknown>"
+
+    def source_segment(self, node: ast.AST) -> str | None:
+        try:
+            first, last = node.lineno - 1, node.end_lineno - 1
+            start, end = node.col_offset, node.end_col_offset
+        except AttributeError:
+            return None
+        if first == last:
+            return self.lines[first].encode()[start:end].decode()
+        head = self.lines[first].encode()[start:].decode()
+        tail = self.lines[last].encode()[:end].decode()
+        return "".join([head, *self.lines[first + 1 : last], tail])
 
     def canonical(self, node: ast.AST) -> str:
         if isinstance(node, ast.Name):

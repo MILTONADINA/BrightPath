@@ -1,3 +1,4 @@
+import { withGradingSystemsFindMany } from '../../grades/grading-systems-findmany.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ReportCardsService } from './report-cards.service';
 import { ReportCardsPdfService } from './report-cards-pdf.service';
@@ -91,7 +92,9 @@ function buildPrisma(enrollments: Enrollment[]) {
       findMany: jest.fn().mockResolvedValue([]),
     },
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-    grading_systems: { findFirst: jest.fn().mockResolvedValue(null) },
+    grading_systems: withGradingSystemsFindMany({
+      findFirst: jest.fn().mockResolvedValue(null),
+    }),
   };
 }
 

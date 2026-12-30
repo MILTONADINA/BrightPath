@@ -52,10 +52,6 @@ describe('AttendanceWriteController', () => {
     },
   };
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('createRecord', () => {
     it('should delegate to service with sub and dto', async () => {
       mockAttendanceService.createRecord.mockResolvedValue({ id: 'r1' });

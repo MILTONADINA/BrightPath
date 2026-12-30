@@ -22,8 +22,7 @@ jest.mock('./grades-assessment-write-lock.helper', () => ({
   ),
   // FR-006: write paths read the locked exact maximum through this export.
   lockAssessmentsForGradeWrites: jest.fn(
-    async () =>
-      new Map<string, { exact: unknown; legacy: number }>(),
+    async () => new Map<string, { exact: unknown; legacy: number }>(),
   ),
 }));
 
@@ -103,6 +102,10 @@ function makeDb(seed: Seed) {
   const model = (name: string) => ({
     findFirst: async (args: { where?: Where } = {}) =>
       pick(name, args.where)[0] ?? null,
+    findMany: async (args: { where?: Where; take?: number } = {}) => {
+      const hits = pick(name, args.where);
+      return args.take === undefined ? hits : hits.slice(0, args.take);
+    },
     update: async (args: { where: Where; data: Row }) => {
       const hit = pick(name, args.where)[0];
       if (!hit) {
@@ -292,6 +295,30 @@ describe('grade-upsert-one.helper.ts controls for INV-TENANCY-023 and INV-DATA-0
     expect(row.points).toBe(4);
   });
 
+  it('INV-TENANCY-001: the existing-row update is predicated on the write tenant', async () => {
+    const row = grade({ id: 'g-scope', marks_obtained: 40 });
+    const db = makeDb({ grades: [row] });
+    const updateWheres: Where[] = [];
+    const tx = new Proxy(db.tx as object, {
+      get: (target, prop) => {
+        const delegate = Reflect.get(target, prop) as {
+          update: (args: { where: Where; data: Row }) => Promise<Row>;
+        };
+        if (prop !== 'grades') return delegate;
+        return {
+          ...delegate,
+          update: (args: { where: Where; data: Row }) => {
+            updateWheres.push(args.where);
+            return delegate.update(args);
+          },
+        };
+      },
+    }) as Prisma.TransactionClient;
+    await upsertOneGrade(tx, dto({ marks_obtained: 70 }), 'u1', 100);
+    expect(row.marks_obtained).toBe(70);
+    expect(updateWheres).toEqual([{ id: 'g-scope', tenant_id: T1 }]);
+  });
+
   it('control: a tombstone of another tenant is not restored by this tenant write', async () => {
     const foreign = grade({
       id: 'g-t2',
@@ -302,5 +329,44 @@ describe('grade-upsert-one.helper.ts controls for INV-TENANCY-023 and INV-DATA-0
     await upsertOneGrade(db.tx, dto({ marks_obtained: 90 }), 'u1', 100);
     expect(foreign.deleted_at).not.toBeNull();
     expect(db.tables.grades).toHaveLength(2);
+  });
+});
+
+describe('grade-upsert-one.helper.ts ADR-006 / CTO-GRADE-SCALE-SCOPE-001: a write is lettered by its own school scale', () => {
+  it('letters a write for school org-b with org-b scale, not the sibling org-a scale', async () => {
+    const db = makeDb({
+      grading_systems: [
+        {
+          id: 'gs-a',
+          tenant_id: T1,
+          organization_id: 'org-a',
+          is_active: true,
+          is_default: true,
+          grade_ranges: [
+            { letter: 'A', minScore: 80 },
+            { letter: 'C', minScore: 0 },
+          ],
+        },
+        {
+          id: 'gs-b',
+          tenant_id: T1,
+          organization_id: 'org-b',
+          is_active: true,
+          is_default: true,
+          grade_ranges: [
+            { letter: 'A', minScore: 90 },
+            { letter: 'B', minScore: 0 },
+          ],
+        },
+      ],
+    });
+    const { grade } = await upsertOneGrade(
+      db.tx,
+      dto({ marks_obtained: 85 }),
+      'u1',
+      100,
+      'org-b',
+    );
+    expect(grade.letter_grade).toBe('B');
   });
 });

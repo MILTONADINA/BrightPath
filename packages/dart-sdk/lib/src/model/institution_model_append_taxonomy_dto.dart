@@ -19,10 +19,8 @@ part 'institution_model_append_taxonomy_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelAppendTaxonomyDto
     implements
-        Built<
-          InstitutionModelAppendTaxonomyDto,
-          InstitutionModelAppendTaxonomyDtoBuilder
-        > {
+        Built<InstitutionModelAppendTaxonomyDto,
+            InstitutionModelAppendTaxonomyDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -39,9 +37,9 @@ abstract class InstitutionModelAppendTaxonomyDto
 
   InstitutionModelAppendTaxonomyDto._();
 
-  factory InstitutionModelAppendTaxonomyDto([
-    void updates(InstitutionModelAppendTaxonomyDtoBuilder b),
-  ]) = _$InstitutionModelAppendTaxonomyDto;
+  factory InstitutionModelAppendTaxonomyDto(
+          [void updates(InstitutionModelAppendTaxonomyDtoBuilder b)]) =
+      _$InstitutionModelAppendTaxonomyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelAppendTaxonomyDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$InstitutionModelAppendTaxonomyDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelAppendTaxonomyDto,
-    _$InstitutionModelAppendTaxonomyDto,
+    _$InstitutionModelAppendTaxonomyDto
   ];
 
   @override
@@ -80,9 +78,8 @@ class _$InstitutionModelAppendTaxonomyDtoSerializer
     yield r'institution_type';
     yield serializers.serialize(
       object.institutionType,
-      specifiedType: const FullType(
-        InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum),
     );
     if (object.localLabel != null) {
       yield r'local_label';
@@ -99,11 +96,9 @@ class _$InstitutionModelAppendTaxonomyDtoSerializer
     InstitutionModelAppendTaxonomyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,8 +131,7 @@ class _$InstitutionModelAppendTaxonomyDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum,
-            ),
+                InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum),
           ) as InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum;
           result.institutionType = valueDes;
           break;
@@ -181,7 +175,7 @@ class _$InstitutionModelAppendTaxonomyDtoSerializer
 class InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'PRE_PRIMARY')
   static const InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum
-  PRE_PRIMARY =
+      PRE_PRIMARY =
       _$institutionModelAppendTaxonomyDtoInstitutionTypeEnum_PRE_PRIMARY;
   @BuiltValueEnumConst(wireName: r'PRIMARY')
   static const InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum PRIMARY =
@@ -194,7 +188,7 @@ class InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum extends EnumClass {
       _$institutionModelAppendTaxonomyDtoInstitutionTypeEnum_COLLEGE;
   @BuiltValueEnumConst(wireName: r'POLYTECHNIC')
   static const InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum
-  POLYTECHNIC =
+      POLYTECHNIC =
       _$institutionModelAppendTaxonomyDtoInstitutionTypeEnum_POLYTECHNIC;
   @BuiltValueEnumConst(wireName: r'TVET')
   static const InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum TVET =
@@ -204,15 +198,16 @@ class InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum extends EnumClass {
       _$institutionModelAppendTaxonomyDtoInstitutionTypeEnum_UNIVERSITY;
 
   static Serializer<InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum>
-  get serializer =>
-      _$institutionModelAppendTaxonomyDtoInstitutionTypeEnumSerializer;
+      get serializer =>
+          _$institutionModelAppendTaxonomyDtoInstitutionTypeEnumSerializer;
 
   const InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum>
-  get values => _$institutionModelAppendTaxonomyDtoInstitutionTypeEnumValues;
+      get values =>
+          _$institutionModelAppendTaxonomyDtoInstitutionTypeEnumValues;
   static InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum valueOf(
-    String name,
-  ) => _$institutionModelAppendTaxonomyDtoInstitutionTypeEnumValueOf(name);
+          String name) =>
+      _$institutionModelAppendTaxonomyDtoInstitutionTypeEnumValueOf(name);
 }

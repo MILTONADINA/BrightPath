@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -34,6 +35,7 @@ describe('FR-003 versioned case facts wired through the service and route', () =
 
   const tx = {
     conduct_case_facts: { findFirst: jest.fn(), create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
   const prisma = {
@@ -46,6 +48,7 @@ describe('FR-003 versioned case facts wired through the service and route', () =
     behavior_incidents: { findFirst: jest.fn(), update: jest.fn() },
     students: { findFirst: jest.fn() },
     conduct_case_facts: { findFirst: jest.fn(), findMany: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: tx.audit_logs,
     $transaction: jest.fn(),
   };

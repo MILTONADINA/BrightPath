@@ -20,10 +20,8 @@ part 'payroll_documents_controller_issue201_response.g.dart';
 @BuiltValue()
 abstract class PayrollDocumentsControllerIssue201Response
     implements
-        Built<
-          PayrollDocumentsControllerIssue201Response,
-          PayrollDocumentsControllerIssue201ResponseBuilder
-        > {
+        Built<PayrollDocumentsControllerIssue201Response,
+            PayrollDocumentsControllerIssue201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class PayrollDocumentsControllerIssue201Response
 
   PayrollDocumentsControllerIssue201Response._();
 
-  factory PayrollDocumentsControllerIssue201Response([
-    void updates(PayrollDocumentsControllerIssue201ResponseBuilder b),
-  ]) = _$PayrollDocumentsControllerIssue201Response;
+  factory PayrollDocumentsControllerIssue201Response(
+          [void updates(PayrollDocumentsControllerIssue201ResponseBuilder b)]) =
+      _$PayrollDocumentsControllerIssue201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollDocumentsControllerIssue201ResponseBuilder b) =>
@@ -48,7 +46,8 @@ abstract class PayrollDocumentsControllerIssue201Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PayrollDocumentsControllerIssue201Response>
-  get serializer => _$PayrollDocumentsControllerIssue201ResponseSerializer();
+      get serializer =>
+          _$PayrollDocumentsControllerIssue201ResponseSerializer();
 }
 
 class _$PayrollDocumentsControllerIssue201ResponseSerializer
@@ -56,7 +55,7 @@ class _$PayrollDocumentsControllerIssue201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PayrollDocumentsControllerIssue201Response,
-    _$PayrollDocumentsControllerIssue201Response,
+    _$PayrollDocumentsControllerIssue201Response
   ];
 
   @override
@@ -99,11 +98,9 @@ class _$PayrollDocumentsControllerIssue201ResponseSerializer
     PayrollDocumentsControllerIssue201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

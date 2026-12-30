@@ -29,30 +29,50 @@ function run(req: DeviceClaimRequest) {
     switchToHttp: () => ({ getRequest: () => req }),
   } as never;
   return lastValueFrom(
-    new DeviceClaimStripInterceptor().intercept(ctx, { handle: () => of('ok') }),
+    new DeviceClaimStripInterceptor().intercept(ctx, {
+      handle: () => of('ok'),
+    }),
   );
 }
 
 describe('US-81.2 device-risk signals are untrusted inputs', () => {
-  it.each([{ rooted: true }, { rooted: false }, { debug: true }, { isJailbroken: 'true' }])(
+  it.each([
+    { rooted: true },
+    { rooted: false },
+    { debug: true },
+    { isJailbroken: 'true' },
+  ])(
     'US-81.2 a request carrying %p validates and authorizes exactly like the same request without it',
     async (claim) => {
-      const withClaim: DeviceClaimRequest = { body: { ...incidentBody(), ...claim }, headers: {} };
+      const withClaim: DeviceClaimRequest = {
+        body: { ...incidentBody(), ...claim },
+        headers: {},
+      };
       await run(withClaim);
       const without: DeviceClaimRequest = { body: incidentBody(), headers: {} };
       await run(without);
       expect(withClaim.body).toEqual(without.body);
       await expect(
-        pipe.transform(withClaim.body, { type: 'body', metatype: CreateIncidentDto }),
+        pipe.transform(withClaim.body, {
+          type: 'body',
+          metatype: CreateIncidentDto,
+        }),
       ).resolves.toBeInstanceOf(CreateIncidentDto);
       expect(withClaim.deviceRiskVerdict).toEqual(without.deviceRiskVerdict);
-      expect(withClaim.deviceRiskVerdict).toMatchObject({ authorityEffect: 'NONE', deny: false, recoveryAvailable: true });
+      expect(withClaim.deviceRiskVerdict).toMatchObject({
+        authorityEffect: 'NONE',
+        deny: false,
+        recoveryAvailable: true,
+      });
     },
   );
 
   it('US-81.2 without the strip the same claim would be a blanket 400 (mutation witness)', async () => {
     await expect(
-      pipe.transform({ ...incidentBody(), rooted: true }, { type: 'body', metatype: CreateIncidentDto }),
+      pipe.transform(
+        { ...incidentBody(), rooted: true },
+        { type: 'body', metatype: CreateIncidentDto },
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 

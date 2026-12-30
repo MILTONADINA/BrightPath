@@ -22,6 +22,8 @@ import {
   PROFILE_MANIFEST_SCHEMA_DIGEST,
 } from './manifest-admission.helper';
 import type { ProductionBuildIdentityProbe } from './production-boot-policy.loader';
+import { installedBootRuntimePins as bootRuntimePins } from './installed-boot-runtime-pins.helper';
+import { measureRuntimeBuild } from './runtime-build-measurement.helper';
 import {
   canonicalJson,
   sha256Digest,
@@ -38,6 +40,12 @@ export const TCB_MODULES: Readonly<
   Record<ReleaseAuthorityTcbComponent, readonly string[]>
 > = {
   MANIFEST_VERIFIER: [
+    'installed-boot-policy.helper',
+    'boot-policy-v2.helper',
+    'boot-policy-v3.helper',
+    'boot-policy-v4.helper',
+    'installed-boot-runtime-pins.helper',
+    'scheduled-control-plane.catalogue',
     'boot-policy-verifier.helper',
     'manifest-admission.helper',
     'manifest-admission.helper-shape',
@@ -45,18 +53,33 @@ export const TCB_MODULES: Readonly<
     'boot-installation-receipt.helper',
     'boot-installation-signer.helper',
     'owner-receipt.helper',
+    // The closed PRE_PRINCIPAL list the verifier refuses baselines against.
+    '../common/release-pre-principal-ids',
+    'pre-principal-response-evidence.helper',
+    'profile-evidence-admission.helper',
+    'profile-contract-set.helper',
   ],
   BOOT_POLICY_KEY_CLOCK_READER: [
+    'boot-runtime-inputs.helper',
+    'release-control-acceptance.helper',
     'production-boot-policy.loader',
     'boot-installation-inputs.helper',
     'production-boot-probe.helper',
+    'practice-release-stack.helper',
   ],
   ARTIFACT_CATALOGUE_IDENTITY_PROBE: [
+    'runtime-build-measurement.helper',
     'build-artifact-identity.helper',
     'artifact-build-observation.helper',
   ],
   ADMISSION_ACTIVATION_CAS_ENGINE: [
+    'boot-baseline-install.helper',
     'release-authority-admission.service',
+    // Split out of the admission service (same code, same component): it must stay measured.
+    'release-authority-admission-run.helper',
+    // INV-SEC-263: the typed admission refusals the run helper value-imports are
+    // part of the same engine, so they are measured too (never allowlisted).
+    'release-authority-admission-failure.helper',
     'release-authority-store.service',
     'release-authority-transition.helper',
     'release-authority-boot-installation.service',
@@ -64,14 +87,109 @@ export const TCB_MODULES: Readonly<
   FENCE_READER_OPERATION_GATE: [
     'release-authority-gate.service',
     'release-authority-gate.helper',
+    'release-authority-response-ownership.helper',
     'release-authority-fence.helper',
     'release-authority-fence.interceptor',
     'release-authority-trust.helper',
     'profile-selector.helper',
+    'scheduled-control-plane-admission.helper',
+    'scheduled-run-context.helper',
+    'scheduled-control-plane.service',
+    'scheduled-run-receipt.helper',
+    // SEC-109: emergency disable is shared policy, so measure its implementation.
+    '../release-control/release-disable-state.service',
+    // Amendment 6's decision inputs and refusal/credential helpers are part of
+    // the signed measurement, not new entries in the unmeasured-code ratchet.
+    '../common/errors/domain.exception',
+    '../common/errors/error-codes',
+    '../common/cron-authentication-health.helper',
+    '../common/scalar-text.helper',
+    '../release-catalogue/release-catalogue-binding.helper',
+    '../release-catalogue/release-catalogue.entries',
+    // Amendment 4 §§6–7: the authenticated prerequisite decision and its
+    // value-import closure are measured, never added to the unmeasured ratchet.
+    '../auth-ceremonies/authorization-snapshot.helper',
+    '../auth-ceremonies/authorization-snapshot.service',
+    '../auth-ceremonies/capability-decision.helper',
+    // INV-AUTHZ-195: snapshot admission depends on this import-free status list.
+    // Measure its bytes; adding unmeasured debt cannot substitute for a receipt.
+    '../auth/account-access-status',
+    '../auth/auth-hook-secret.guard',
+    '../auth/bff-http-policy.helper',
+    '../auth/bff-intake.gate',
+    '../auth/bff-request-intake.guard',
+    '../auth/bff-route-mode.decorator',
+    '../auth/bff-session-authenticator',
+    '../auth/bff-web-session.token',
+    '../auth/jwks-validation-flag.helper',
+    '../auth/leaf-school-resolution.helper',
+    '../auth/mfa-session-proof.helper',
+    '../auth/native-custody-session-end.helper',
+    // INV-AUTHZ-350: decides which platform labels count, so it is measured,
+    // with the role names and normalisation it decides by.
+    '../auth/app-roles',
+    '../auth/platform-operator-authority.helper',
+    '../auth/request-authorization-snapshot.helper',
+    '../auth/role-grants/current-school-role-grants.helper',
+    '../auth/role-grants/first-school-role.catalogue',
+    '../auth/role-grants/live-grant-pages.helper',
+    '../auth/role-grants/role-grant.resolver',
+    '../auth/role-grants/school-capability-grants.helper',
+    '../auth/session-tracking.helper',
+    '../auth/supabase-jwks.helper',
+    '../auth/supabase-token-verification.helper',
+    '../auth/tenant-active.guard',
+    '../auth/web-ceremonies/ceremony-catalogue',
+    '../auth/web-ceremonies/ceremony-context.helper',
+    '../auth/web-ceremonies/ceremony-errors.helper',
+    '../auth/web-ceremonies/mfa-binding.store',
+    '../auth/web-ceremonies/web-ceremonies.token',
+    '../auth/web-credentials/bff-revocation.helper',
+    '../auth/web-credentials/credential-channel',
+    '../auth/web-credentials/provider-session-liveness.helper',
+    '../auth/web-credentials/session-elevation.policy',
+    '../common/errors/error-contract-approver-rows',
+    '../common/errors/error-contract-auth-sibling-rows',
+    '../common/errors/error-contract-structured-details',
+    '../common/errors/error-contract-v1-rows',
+    '../common/errors/error-contract-wave-a1-rows',
+    '../common/errors/error-contract-wave-a2-rows',
+    '../common/errors/error-contract-wave-c1-rows',
+    '../common/errors/error-contract.redaction',
+    '../common/errors/error-contract.registry',
+    '../common/filters/error-envelope.helper',
+    '../common/graph-surface-contracts-policy-helper',
+    '../common/guards/credential-channel.decorator',
+    '../common/guards/credential-channel.guard',
+    '../common/guards/cron-secret.guard',
+    '../common/guards/preprincipal-unavailable.helper',
+    '../common/guards/service-role-bearer.guard',
+    '../common/guards/subscription-tenant-resolver',
+    '../common/machine-refusal.helper',
+    '../common/machine-route.helper',
+    '../common/pending-schema.helper',
+    '../common/pg-error.util',
+    '../common/readonly-array.helper',
+    '../common/request-identity',
+    '../common/require-actor-id',
+    '../common/require-tenant-id',
+    '../common/run-anchored-pattern.helper',
+    '../common/surface-credential-paths.helper',
+    '../domain-persistence/domain-persistence-identity.helper',
+    '../domain-persistence/tenant-provisioning-elevation.helper',
+    '../domain-persistence/tenant-provisioning-operator.helper',
+    'control-plane-boot-admission.helper',
+    'control-plane-execution.helper',
+    'control-plane-pending-elevation.helper',
+    'control-plane-prerequisite-admission.helper',
+    'control-plane-prerequisite-binding.helper',
+    'release-authority-http-completion.helper',
+    'release-control-runtime-admission.helper',
   ],
   CONTROL_PLANE_AUDIT_WRITER: [
     'release-authority-admission-write.helper',
     'release-authority-store-transition.helper',
+    '../cohort-profiles/control-plane-audit.helper',
   ],
   DISABLE_ONLY_RECOVERY_PATH: ['release-authority-widening.helper'],
   LIVENESS_READINESS_PROBES: ['../common/health.controller'],
@@ -88,6 +206,7 @@ export const BUILD_CATALOGUE_PATH = resolve(
 export interface ProductionProbeOptions {
   cataloguePath?: string;
   moduleDir?: string;
+  artifactRoot?: string;
 }
 
 export async function createProductionBootProbe(
@@ -143,6 +262,13 @@ export async function createProductionBootProbe(
           ok: false,
           findings: ['PRODUCTION_BOOT_OBSERVATION_UNAVAILABLE'],
         };
+      const observed_build =
+        bootRuntimePins(policy) && observation.build_provenance_digest
+          ? measureRuntimeBuild(
+              options.artifactRoot ?? resolve(moduleDir, '..'),
+              observation.build_provenance_digest,
+            )
+          : undefined;
       const manifest = readAdmittedArtifactManifest(
         env.BRIGHTPATH_PRODUCTION_ARTIFACT_MANIFEST_FILE,
         {
@@ -150,10 +276,16 @@ export async function createProductionBootProbe(
           catalogue_digest: catalogue.digest,
           target: observation.target,
           build_provenance_digest: observation.build_provenance_digest,
+          observed_build,
         },
       );
       if (!manifest.ok) return manifest;
-      return { ok: true, catalogue, artifact_manifest_digest: manifest.digest };
+      return {
+        ok: true,
+        catalogue,
+        artifact_manifest_digest: manifest.digest,
+        observed_build,
+      };
     },
   };
 }

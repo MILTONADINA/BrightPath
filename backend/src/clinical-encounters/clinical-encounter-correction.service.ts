@@ -55,7 +55,12 @@ export class ClinicalEncounterCorrectionService {
     dto: CorrectClinicalEncounterDto,
   ) {
     const existing = await this.prisma.clinic_visits.findFirst({
-      where: { id: encounterId, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id: encounterId,
+        tenant_id: tenantId,
+        deleted_at: null,
+        restricted_at: null,
+      },
     });
     // Unknown id, another tenant and another school answer the same body.
     if (
@@ -134,6 +139,7 @@ export class ClinicalEncounterCorrectionService {
           student_id: existing.student_id,
           version_no: dto.base_version,
           deleted_at: null,
+          restricted_at: null,
         },
         data: {
           ...buildClinicVisitUpdateData(dto),

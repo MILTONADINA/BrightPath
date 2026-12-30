@@ -20,10 +20,8 @@ part 'support_grant_controller_read_plan200_response.g.dart';
 @BuiltValue()
 abstract class SupportGrantControllerReadPlan200Response
     implements
-        Built<
-          SupportGrantControllerReadPlan200Response,
-          SupportGrantControllerReadPlan200ResponseBuilder
-        > {
+        Built<SupportGrantControllerReadPlan200Response,
+            SupportGrantControllerReadPlan200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class SupportGrantControllerReadPlan200Response
 
   SupportGrantControllerReadPlan200Response._();
 
-  factory SupportGrantControllerReadPlan200Response([
-    void updates(SupportGrantControllerReadPlan200ResponseBuilder b),
-  ]) = _$SupportGrantControllerReadPlan200Response;
+  factory SupportGrantControllerReadPlan200Response(
+          [void updates(SupportGrantControllerReadPlan200ResponseBuilder b)]) =
+      _$SupportGrantControllerReadPlan200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SupportGrantControllerReadPlan200ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$SupportGrantControllerReadPlan200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SupportGrantControllerReadPlan200Response,
-    _$SupportGrantControllerReadPlan200Response,
+    _$SupportGrantControllerReadPlan200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$SupportGrantControllerReadPlan200ResponseSerializer
     SupportGrantControllerReadPlan200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

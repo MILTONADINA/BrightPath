@@ -15,19 +15,17 @@ part 'identity_contact_change_prove_old_dto.g.dart';
 @BuiltValue()
 abstract class IdentityContactChangeProveOldDto
     implements
-        Built<
-          IdentityContactChangeProveOldDto,
-          IdentityContactChangeProveOldDtoBuilder
-        > {
+        Built<IdentityContactChangeProveOldDto,
+            IdentityContactChangeProveOldDtoBuilder> {
   /// Six-digit single-use code
   @BuiltValueField(wireName: r'code')
   String get code;
 
   IdentityContactChangeProveOldDto._();
 
-  factory IdentityContactChangeProveOldDto([
-    void updates(IdentityContactChangeProveOldDtoBuilder b),
-  ]) = _$IdentityContactChangeProveOldDto;
+  factory IdentityContactChangeProveOldDto(
+          [void updates(IdentityContactChangeProveOldDtoBuilder b)]) =
+      _$IdentityContactChangeProveOldDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityContactChangeProveOldDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$IdentityContactChangeProveOldDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityContactChangeProveOldDto,
-    _$IdentityContactChangeProveOldDto,
+    _$IdentityContactChangeProveOldDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$IdentityContactChangeProveOldDtoSerializer
     IdentityContactChangeProveOldDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

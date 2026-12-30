@@ -16,10 +16,8 @@ part 'tenancy_lifecycle_request_domain_claim_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleRequestDomainClaimDto
     implements
-        Built<
-          TenancyLifecycleRequestDomainClaimDto,
-          TenancyLifecycleRequestDomainClaimDtoBuilder
-        > {
+        Built<TenancyLifecycleRequestDomainClaimDto,
+            TenancyLifecycleRequestDomainClaimDtoBuilder> {
   @BuiltValueField(wireName: r'domain')
   String get domain;
 
@@ -29,9 +27,9 @@ abstract class TenancyLifecycleRequestDomainClaimDto
 
   TenancyLifecycleRequestDomainClaimDto._();
 
-  factory TenancyLifecycleRequestDomainClaimDto([
-    void updates(TenancyLifecycleRequestDomainClaimDtoBuilder b),
-  ]) = _$TenancyLifecycleRequestDomainClaimDto;
+  factory TenancyLifecycleRequestDomainClaimDto(
+          [void updates(TenancyLifecycleRequestDomainClaimDtoBuilder b)]) =
+      _$TenancyLifecycleRequestDomainClaimDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleRequestDomainClaimDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$TenancyLifecycleRequestDomainClaimDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleRequestDomainClaimDto,
-    _$TenancyLifecycleRequestDomainClaimDto,
+    _$TenancyLifecycleRequestDomainClaimDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$TenancyLifecycleRequestDomainClaimDtoSerializer
     TenancyLifecycleRequestDomainClaimDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

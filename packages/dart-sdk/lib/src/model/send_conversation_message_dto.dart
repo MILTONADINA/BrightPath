@@ -16,7 +16,8 @@ part 'send_conversation_message_dto.g.dart';
 /// * [clientMessageId] - Stable client-generated identity reused for every retry of this logical send
 /// * [content]
 /// * [messageType]
-/// * [attachmentUrl] - URL of an attached file
+/// * [attachmentUrl] - Deprecated and refused (feature-09 FR-025): a URL is never attachment identity; send attachment_file_id instead.
+/// * [attachmentFileId] - Id of a USABLE chat attachment the sender uploaded through the file lifecycle in the same tenant and school (BP-FILE-ATTACH-001).
 @BuiltValue()
 abstract class SendConversationMessageDto
     implements
@@ -36,15 +37,20 @@ abstract class SendConversationMessageDto
   SendConversationMessageDtoMessageTypeEnum? get messageType;
   // enum messageTypeEnum {  text,  image,  file,  };
 
-  /// URL of an attached file
+  /// Deprecated and refused (feature-09 FR-025): a URL is never attachment identity; send attachment_file_id instead.
+  @Deprecated('attachmentUrl has been deprecated')
   @BuiltValueField(wireName: r'attachment_url')
   String? get attachmentUrl;
 
+  /// Id of a USABLE chat attachment the sender uploaded through the file lifecycle in the same tenant and school (BP-FILE-ATTACH-001).
+  @BuiltValueField(wireName: r'attachment_file_id')
+  String? get attachmentFileId;
+
   SendConversationMessageDto._();
 
-  factory SendConversationMessageDto([
-    void updates(SendConversationMessageDtoBuilder b),
-  ]) = _$SendConversationMessageDto;
+  factory SendConversationMessageDto(
+          [void updates(SendConversationMessageDtoBuilder b)]) =
+      _$SendConversationMessageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SendConversationMessageDtoBuilder b) => b;
@@ -59,7 +65,7 @@ class _$SendConversationMessageDtoSerializer
   @override
   final Iterable<Type> types = const [
     SendConversationMessageDto,
-    _$SendConversationMessageDto,
+    _$SendConversationMessageDto
   ];
 
   @override
@@ -91,15 +97,21 @@ class _$SendConversationMessageDtoSerializer
       yield r'message_type';
       yield serializers.serialize(
         object.messageType,
-        specifiedType: const FullType(
-          SendConversationMessageDtoMessageTypeEnum,
-        ),
+        specifiedType:
+            const FullType(SendConversationMessageDtoMessageTypeEnum),
       );
     }
     if (object.attachmentUrl != null) {
       yield r'attachment_url';
       yield serializers.serialize(
         object.attachmentUrl,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.attachmentFileId != null) {
+      yield r'attachment_file_id';
+      yield serializers.serialize(
+        object.attachmentFileId,
         specifiedType: const FullType(String),
       );
     }
@@ -111,11 +123,9 @@ class _$SendConversationMessageDtoSerializer
     SendConversationMessageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -154,9 +164,8 @@ class _$SendConversationMessageDtoSerializer
         case r'message_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SendConversationMessageDtoMessageTypeEnum,
-            ),
+            specifiedType:
+                const FullType(SendConversationMessageDtoMessageTypeEnum),
           ) as SendConversationMessageDtoMessageTypeEnum;
           result.messageType = valueDes;
           break;
@@ -166,6 +175,13 @@ class _$SendConversationMessageDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.attachmentUrl = valueDes;
+          break;
+        case r'attachment_file_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.attachmentFileId = valueDes;
           break;
         default:
           unhandled.add(key);

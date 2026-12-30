@@ -17,10 +17,8 @@ part 'timetable_version_create_draft_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionCreateDraftDto
     implements
-        Built<
-          TimetableVersionCreateDraftDto,
-          TimetableVersionCreateDraftDtoBuilder
-        > {
+        Built<TimetableVersionCreateDraftDto,
+            TimetableVersionCreateDraftDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -33,9 +31,9 @@ abstract class TimetableVersionCreateDraftDto
 
   TimetableVersionCreateDraftDto._();
 
-  factory TimetableVersionCreateDraftDto([
-    void updates(TimetableVersionCreateDraftDtoBuilder b),
-  ]) = _$TimetableVersionCreateDraftDto;
+  factory TimetableVersionCreateDraftDto(
+          [void updates(TimetableVersionCreateDraftDtoBuilder b)]) =
+      _$TimetableVersionCreateDraftDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionCreateDraftDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$TimetableVersionCreateDraftDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionCreateDraftDto,
-    _$TimetableVersionCreateDraftDto,
+    _$TimetableVersionCreateDraftDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$TimetableVersionCreateDraftDtoSerializer
     TimetableVersionCreateDraftDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

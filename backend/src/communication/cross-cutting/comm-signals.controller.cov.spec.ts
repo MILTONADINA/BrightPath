@@ -10,6 +10,9 @@ describe('CommSignalsController', () => {
     const prisma = { name: 'prisma' };
     const controller = new CommSignalsController(prisma as never);
     await expect(controller.read()).resolves.toEqual([{ signal: 'age' }]);
-    expect(measureCommOutboxSignals).toHaveBeenCalledWith(prisma, expect.any(Date));
+    expect(measureCommOutboxSignals).toHaveBeenCalledWith(
+      prisma,
+      expect.any(Date),
+    );
   });
 });

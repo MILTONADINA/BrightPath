@@ -1,0 +1,4 @@
+$ pnpm exec eslint src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts --max-warnings=0 && printf "B68_ESLINT_PASS: two review specs, zero warnings\n"
+cwd: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend
+B68_ESLINT_PASS: two review specs, zero warnings
+exit_code: 0

@@ -1,67 +1,73 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+interface Subj { id: string; code: string; name: string; description?: string; category?: string; is_active: boolean }
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const state = vi.hoisted(() => ({
+  query: { data: undefined as Subj[] | undefined, isLoading: false, error: null as Error | null },
+  remove: vi.fn(),
+}));
 
 vi.mock('@/hooks/useSubjectCatalog', () => ({
-  useSubjects: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useDeleteSubject: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useOptionGroups: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  useSubjects: () => state.query,
+  useOptionGroups: () => ({ data: [] }),
+  useDeleteSubject: () => ({ mutate: state.remove, isPending: false }),
 }));
 
 import SubjectCatalogManager from '@/pages/curriculum/SubjectCatalogManager';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const stat = (t: string) => screen.getAllByText(t)[0].parentElement?.nextElementSibling?.textContent;
 
 describe('SubjectCatalogManager', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SubjectCatalogManager />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    state.query = { data: [], isLoading: false, error: null };
+    state.remove.mockReset();
+  });
+
+  it('shows a progress indicator while subjects load', () => {
+    state.query = { data: undefined, isLoading: true, error: null };
+    render(<SubjectCatalogManager />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  it('shows the failure title when the subjects read fails', () => {
+    state.query = { data: undefined, isLoading: false, error: new Error('down') };
+    render(<SubjectCatalogManager />);
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.queryByText('Total Subjects')).toBeNull();
+  });
+
+  it('shows "No subjects" with zero totals for an empty catalogue', () => {
+    render(<SubjectCatalogManager />);
+    expect(screen.getByText('No subjects')).toBeInTheDocument();
+    expect(stat('Total Subjects')).toBe('0');
+  });
+
+  it('counts active, core and elective subjects and lists each row', () => {
+    state.query = {
+      data: [
+        { id: 's1', code: 'MAT', name: 'Mathematics', category: 'core', is_active: true },
+        { id: 's2', code: 'MUS', name: 'Music', description: 'Choir and theory', category: 'elective', is_active: false },
+        { id: 's3', code: 'ENG', name: 'English', category: 'core', is_active: true },
+      ],
+      isLoading: false,
+      error: null,
+    };
+    render(<SubjectCatalogManager />);
+    expect(stat('Total Subjects')).toBe('3');
+    expect(stat('Active')).toBe('2');
+    expect(stat('Core')).toBe('2');
+    expect(stat('Electives')).toBe('1');
+    const music = screen.getByRole('row', { name: /Music/ });
+    expect(within(music).getByText('MUS')).toBeInTheDocument();
+    expect(within(music).getByText('Choir and theory')).toBeInTheDocument();
+    expect(within(music).getByText('No')).toBeInTheDocument();
+  });
+
+  it('deletes the clicked subject by id', () => {
+    state.query = { data: [{ id: 's7', code: 'BIO', name: 'Biology', is_active: true }], isLoading: false, error: null };
+    render(<SubjectCatalogManager />);
+    fireEvent.click(within(screen.getByRole('row', { name: /Biology/ })).getByRole('button'));
+    expect(state.remove).toHaveBeenCalledWith('s7');
   });
 });

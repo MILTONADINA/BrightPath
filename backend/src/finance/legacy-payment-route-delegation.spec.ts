@@ -49,6 +49,7 @@ const settlement = {
 
 function build() {
   const prisma = {
+    authority_generations: { findMany: jest.fn(async () => []) },
     access_grants: {
       findMany: jest.fn(async () => [
         { id: 'grant-1', organization_id: LEAF, role: 'finance_preparer' },
@@ -113,9 +114,16 @@ describe('FR-028 R1 POST /finance/payments delegates to the ledger', () => {
       legacyWriter as never,
       delegation,
     );
+    const authoritySnapshot = {
+      tenantId: TENANT,
+      principalId: ACTOR,
+      tenantGeneration: 3n,
+      principalGeneration: 4n,
+    };
+    const admittedCaller = { ...caller, authoritySnapshot };
 
     await expect(
-      controller.createPayment(caller, cashPayment()),
+      controller.createPayment(admittedCaller, cashPayment()),
     ).resolves.toEqual(settlement);
 
     expect(settlements.record).toHaveBeenCalledWith(
@@ -124,6 +132,7 @@ describe('FR-028 R1 POST /finance/payments delegates to the ledger', () => {
         organizationId: LEAF,
         actorId: ACTOR,
         operationId: 'finance.settlement.record_manual',
+        authoritySnapshot,
       },
       expect.objectContaining({
         kind: 'cash',
@@ -133,6 +142,7 @@ describe('FR-028 R1 POST /finance/payments delegates to the ledger', () => {
         custody_holder_id: ACTOR,
         custody_evidence_ref: 'legacy:POST /finance/payments:RCP-1',
       }),
+      'actor_user_id',
     );
     expect(legacyWriter.create).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();
@@ -164,6 +174,7 @@ describe('FR-028 R1 POST /financial/payments delegates to the ledger', () => {
         student_id: STUDENT,
         custody_evidence_ref: 'legacy:POST /financial/payments:RCP-1',
       }),
+      'actor_user_id',
     );
     expect(prisma.payments.create).not.toHaveBeenCalled();
     expect(prisma.payments.update).not.toHaveBeenCalled();

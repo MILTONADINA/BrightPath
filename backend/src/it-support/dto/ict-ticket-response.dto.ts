@@ -32,7 +32,8 @@ export class IctSupportTicketDto {
   @ApiProperty({ format: 'uuid' }) requested_by!: string;
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   assigned_to!: string | null;
-  @ApiProperty({ type: String, nullable: true }) resolution_note!: string | null;
+  @ApiProperty({ type: String, nullable: true }) resolution_note!:
+    string | null;
   @ApiProperty({
     enum: ICT_RESOLUTION_EVIDENCE_CLASSES,
     enumName: 'IctResolutionEvidenceClass',
@@ -73,12 +74,14 @@ export class IctSupportCursorMetaDto {
 
 export class IctSupportTicketPageDto {
   @ApiProperty({ type: [IctSupportTicketDto] }) data!: IctSupportTicketDto[];
-  @ApiProperty({ type: IctSupportCursorMetaDto }) meta!: IctSupportCursorMetaDto;
+  @ApiProperty({ type: IctSupportCursorMetaDto })
+  meta!: IctSupportCursorMetaDto;
 }
 
 /** Informational notice: `ICT.CONTENT.REDACTED`, returned with 201/200. */
 export class IctSupportContentNoticeDto {
-  @ApiProperty({ enum: ['ICT.CONTENT.REDACTED'] }) code!: 'ICT.CONTENT.REDACTED';
+  @ApiProperty({ enum: ['ICT.CONTENT.REDACTED'] })
+  code!: 'ICT.CONTENT.REDACTED';
   @ApiProperty({
     type: [String],
     description:
@@ -93,7 +96,8 @@ export class IctSupportTicketMutationDto {
   @ApiProperty({ type: [IctSupportContentNoticeDto] })
   notices!: IctSupportContentNoticeDto[];
   @ApiProperty({
-    description: 'True when this response replays the first outcome of the same intent',
+    description:
+      'True when this response replays the first outcome of the same intent',
   })
   replayed!: boolean;
 }

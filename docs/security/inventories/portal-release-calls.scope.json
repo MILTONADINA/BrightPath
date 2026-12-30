@@ -1,0 +1,1186 @@
+{
+  "profile": "FIRST_SCHOOL_PORTAL_V1",
+  "basis": "Analyst mapping of proposed list A journeys to current route-table components, not an activation manifest. All backend calls in mapped screens are checked, including disabled actions in mixed legacy pages. Other modules (guardian/student, messaging, timetable, file/export, providers, HR) are not list A roots; if imported from a mapped screen they remain in the graph.",
+  "screenless_requirements": {
+    "BP-CRASH-EVENT-001": "List A row 54: scrubbed backend crash reports only; browser diagnostics are explicitly absent, so there is no portal screen.",
+    "BP-AUDIT-WRITE-001": "List A row 44 is a server-side mutation prerequisite, no standalone portal screen.",
+    "BP-OPS-SIGNAL-001": "List A row 46 is redacted operational telemetry, not a school-content screen."
+  },
+  "screens": [
+    {
+      "route": "/teacher/home",
+      "symbol": "TeacherHome",
+      "file": "apps/portal/src/routes/teacher.routes.tsx",
+      "requirements": [
+        "BP-REPORT-VIEW-001"
+      ],
+      "reason": "Staff landing/report overview for the enabled actor cohort (profile section 2). Include mixed module calls rather than assuming the dashboard is safe."
+    },
+    {
+      "route": "/teacher/dashboard",
+      "symbol": "TeacherHome",
+      "file": "apps/portal/src/routes/teacher.routes.tsx",
+      "requirements": [
+        "BP-REPORT-VIEW-001"
+      ],
+      "reason": "Staff landing/report overview for the enabled actor cohort (profile section 2). Include mixed module calls rather than assuming the dashboard is safe."
+    },
+    {
+      "route": "/principal/dashboard",
+      "symbol": "PrincipalDashboard",
+      "file": "apps/portal/src/routes/principal.routes.tsx",
+      "requirements": [
+        "BP-REPORT-VIEW-001"
+      ],
+      "reason": "Staff landing/report overview for the enabled actor cohort (profile section 2). Include mixed module calls rather than assuming the dashboard is safe."
+    },
+    {
+      "route": "/admin/dashboard",
+      "symbol": "AdminDashboard",
+      "file": "apps/portal/src/routes/admin.routes.tsx",
+      "requirements": [
+        "BP-REPORT-VIEW-001"
+      ],
+      "reason": "Staff landing/report overview for the enabled actor cohort (profile section 2). Include mixed module calls rather than assuming the dashboard is safe."
+    },
+    {
+      "route": "/finance/dashboard",
+      "symbol": "FinanceDashboard",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-REPORT-VIEW-001"
+      ],
+      "reason": "Staff landing/report overview for the enabled actor cohort (profile section 2). Include mixed module calls rather than assuming the dashboard is safe."
+    },
+    {
+      "route": "/platform-admin",
+      "symbol": "PlatformAdminDashboard",
+      "file": "apps/portal/src/routes/platform.routes.tsx",
+      "requirements": [
+        "BP-REPORT-VIEW-001"
+      ],
+      "reason": "Staff landing/report overview for the enabled actor cohort (profile section 2). Include mixed module calls rather than assuming the dashboard is safe."
+    },
+    {
+      "route": "/platform-admin/dashboard",
+      "symbol": "PlatformAdminDashboard",
+      "file": "apps/portal/src/routes/platform.routes.tsx",
+      "requirements": [
+        "BP-REPORT-VIEW-001"
+      ],
+      "reason": "Staff landing/report overview for the enabled actor cohort (profile section 2). Include mixed module calls rather than assuming the dashboard is safe."
+    },
+    {
+      "route": "/dashboard",
+      "symbol": "DashboardPage",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-REPORT-VIEW-001"
+      ],
+      "reason": "Staff landing/report overview for the enabled actor cohort (profile section 2). Include mixed module calls rather than assuming the dashboard is safe."
+    },
+    {
+      "route": "(shared PublicPageLayout)",
+      "symbol": "PublicPageLayout",
+      "file": "apps/portal/src/routes/index.tsx",
+      "requirements": [
+        "BP-SESSION-CREATE-001"
+      ],
+      "reason": "Public/protected route wrapper: includes onboarding and command navigation dependencies shared by enabled pages.",
+      "shell": true
+    },
+    {
+      "route": "(shared ProtectedPageLayout)",
+      "symbol": "ProtectedPageLayout",
+      "file": "apps/portal/src/routes/index.tsx",
+      "requirements": [
+        "BP-SESSION-CREATE-001"
+      ],
+      "reason": "Public/protected route wrapper: includes onboarding and command navigation dependencies shared by enabled pages.",
+      "shell": true
+    },
+    {
+      "route": "(shared protected boundary)",
+      "symbol": "ProtectedRoute",
+      "file": "apps/portal/src/components/ProtectedRoute.tsx",
+      "requirements": [
+        "BP-SESSION-CREATE-001"
+      ],
+      "reason": "Root protected route boundary from routes/index.tsx, common to enabled staff screens.",
+      "shell": true
+    },
+    {
+      "route": "/accept",
+      "symbol": "AcceptInvitation",
+      "file": "apps/portal/src/routes/public.routes.tsx",
+      "requirements": [
+        "BP-INVITATION-ACCEPT-001"
+      ],
+      "reason": "List A row 11: invitation link and compatibility route aliases in the route-table map."
+    },
+    {
+      "route": "/accept-invitation",
+      "symbol": "AcceptInvitation",
+      "file": "apps/portal/src/routes/public.routes.tsx",
+      "requirements": [
+        "BP-INVITATION-ACCEPT-001"
+      ],
+      "reason": "List A row 11: invitation link and compatibility route aliases in the route-table map."
+    },
+    {
+      "route": "/accept-invitation/:token",
+      "symbol": "AcceptInvitation",
+      "file": "apps/portal/src/routes/public.routes.tsx",
+      "requirements": [
+        "BP-INVITATION-ACCEPT-001"
+      ],
+      "reason": "List A row 11: invitation link and compatibility route aliases in the route-table map."
+    },
+    {
+      "route": "(shared application shell)",
+      "symbol": "default",
+      "file": "apps/portal/src/App.tsx",
+      "requirements": [
+        "BP-SESSION-CREATE-001",
+        "BP-SESSION-REFRESH-001",
+        "BP-SESSION-REVOKE-001"
+      ],
+      "reason": "ADR-005 profile section 4: application providers and mounted hosts affect every enabled screen; router children are enumerated separately.",
+      "shell": true
+    },
+    {
+      "route": "(shared protected layout)",
+      "symbol": "RoleBasedLayout",
+      "file": "apps/portal/src/routes/route-helpers.ts",
+      "requirements": [
+        "BP-SESSION-CREATE-001"
+      ],
+      "reason": "Protected staff screens use the common role layout and navigation; include its backend calls even when not in a page body.",
+      "shell": true
+    },
+    {
+      "route": "/auth",
+      "symbol": "Auth",
+      "file": "apps/portal/src/routes/public.routes.tsx",
+      "requirements": [
+        "BP-IDENTITY-PASSWORD-001",
+        "BP-IDENTITY-RECOVERY-001",
+        "BP-PRINCIPAL-BIND-001",
+        "BP-SESSION-CREATE-001"
+      ],
+      "reason": "List A rows 4-8: BFF authentication, recovery and initial setup."
+    },
+    {
+      "route": "/reset-password",
+      "symbol": "ResetPassword",
+      "file": "apps/portal/src/routes/public.routes.tsx",
+      "requirements": [
+        "BP-IDENTITY-PASSWORD-001",
+        "BP-IDENTITY-RECOVERY-001",
+        "BP-PRINCIPAL-BIND-001",
+        "BP-SESSION-CREATE-001"
+      ],
+      "reason": "List A rows 4-8: BFF authentication, recovery and initial setup."
+    },
+    {
+      "route": "/auth/recovery",
+      "symbol": "ResetPassword",
+      "file": "apps/portal/src/routes/public.routes.tsx",
+      "requirements": [
+        "BP-IDENTITY-PASSWORD-001",
+        "BP-IDENTITY-RECOVERY-001",
+        "BP-PRINCIPAL-BIND-001",
+        "BP-SESSION-CREATE-001"
+      ],
+      "reason": "List A rows 4-8: BFF authentication, recovery and initial setup."
+    },
+    {
+      "route": "/auth/setup",
+      "symbol": "SetupAccount",
+      "file": "apps/portal/src/routes/public.routes.tsx",
+      "requirements": [
+        "BP-IDENTITY-PASSWORD-001",
+        "BP-IDENTITY-RECOVERY-001",
+        "BP-PRINCIPAL-BIND-001",
+        "BP-SESSION-CREATE-001"
+      ],
+      "reason": "List A rows 4-8: BFF authentication, recovery and initial setup."
+    },
+    {
+      "route": "/auth/mfa",
+      "symbol": "MfaCeremonyPage",
+      "file": "apps/portal/src/routes/public.routes.tsx",
+      "requirements": [
+        "BP-IDENTITY-MFA-001",
+        "BP-SESSION-ELEVATE-001"
+      ],
+      "reason": "List A rows 52-53: mandatory MFA and fresh step-up."
+    },
+    {
+      "route": "/identity/invitations",
+      "symbol": "IdentityInvitationsPage",
+      "file": "apps/portal/src/routes/identity.routes.tsx",
+      "requirements": [
+        "BP-INVITATION-ISSUE-001",
+        "BP-INVITATION-REVOKE-001"
+      ],
+      "reason": "List A rows 10 and 12: staff invitation issue/revoke, not guardian self-access."
+    },
+    {
+      "route": "/identity/accept",
+      "symbol": "IdentityAcceptInvitationPage",
+      "file": "apps/portal/src/routes/identity.routes.tsx",
+      "requirements": [
+        "BP-INVITATION-ACCEPT-001"
+      ],
+      "reason": "List A row 11: pre-principal invitation acceptance."
+    },
+    {
+      "route": "/admin/role-grants",
+      "symbol": "RoleGrantsPage",
+      "file": "apps/portal/src/routes/admin.routes.tsx",
+      "requirements": [
+        "BP-GRANT-ISSUE-001",
+        "BP-GRANT-REVOKE-001",
+        "BP-SESSION-REVOKE-001"
+      ],
+      "reason": "List A rows 9,13,14: administrator staff grant management and staff exit."
+    },
+    {
+      "route": "/admin/users-roles",
+      "symbol": "UsersRoles",
+      "file": "apps/portal/src/routes/admin.routes.tsx",
+      "requirements": [
+        "BP-GRANT-ISSUE-001",
+        "BP-GRANT-REVOKE-001",
+        "BP-SESSION-REVOKE-001"
+      ],
+      "reason": "List A rows 9,13,14: administrator staff grant management and staff exit."
+    },
+    {
+      "route": "/principal/access/grants",
+      "symbol": "AccessGrants",
+      "file": "apps/portal/src/routes/principal.routes.tsx",
+      "requirements": [
+        "BP-GRANT-ISSUE-001",
+        "BP-GRANT-REVOKE-001",
+        "BP-SESSION-REVOKE-001"
+      ],
+      "reason": "List A rows 9,13,14: principal grant and exit views, including supporting reads."
+    },
+    {
+      "route": "/principal/access/exits/:exitId",
+      "symbol": "ExitChecklist",
+      "file": "apps/portal/src/routes/principal.routes.tsx",
+      "requirements": [
+        "BP-GRANT-ISSUE-001",
+        "BP-GRANT-REVOKE-001",
+        "BP-SESSION-REVOKE-001"
+      ],
+      "reason": "List A rows 9,13,14: principal grant and exit views, including supporting reads."
+    },
+    {
+      "route": "/settings/sessions",
+      "symbol": "SessionManagement",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-SESSION-REVOKE-001"
+      ],
+      "reason": "List A row 9: current account session listing and revocation."
+    },
+    {
+      "route": "/security/sessions",
+      "symbol": "SessionManagementDashboard",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-SESSION-REVOKE-001"
+      ],
+      "reason": "List A row 9: current account session listing and revocation."
+    },
+    {
+      "route": "/platform-admin/tenants",
+      "symbol": "Tenants",
+      "file": "apps/portal/src/routes/platform.routes.tsx",
+      "requirements": [
+        "BP-TENANT-PROVISION-001",
+        "BP-TENANT-RESTRICT-001",
+        "BP-SAAS-ACTIVATE-001"
+      ],
+      "reason": "List A rows 1-3: operator first-school provisioning, containment and activation; include mixed-action existing screens without assuming every action is enabled."
+    },
+    {
+      "route": "/platform-admin/tenants/provisioning",
+      "symbol": "TenantProvisioningStatus",
+      "file": "apps/portal/src/routes/platform.routes.tsx",
+      "requirements": [
+        "BP-TENANT-PROVISION-001",
+        "BP-TENANT-RESTRICT-001",
+        "BP-SAAS-ACTIVATE-001"
+      ],
+      "reason": "List A rows 1-3: operator first-school provisioning, containment and activation; include mixed-action existing screens without assuming every action is enabled."
+    },
+    {
+      "route": "/platform-admin/tenants/:id/restriction",
+      "symbol": "PlatformTenantRestriction",
+      "file": "apps/portal/src/routes/platform.routes.tsx",
+      "requirements": [
+        "BP-TENANT-PROVISION-001",
+        "BP-TENANT-RESTRICT-001",
+        "BP-SAAS-ACTIVATE-001"
+      ],
+      "reason": "List A rows 1-3: operator first-school provisioning, containment and activation; include mixed-action existing screens without assuming every action is enabled."
+    },
+    {
+      "route": "/platform-admin/tenants/:id/lifecycle",
+      "symbol": "PlatformTenantLifecycle",
+      "file": "apps/portal/src/routes/platform.routes.tsx",
+      "requirements": [
+        "BP-TENANT-PROVISION-001",
+        "BP-TENANT-RESTRICT-001",
+        "BP-SAAS-ACTIVATE-001"
+      ],
+      "reason": "List A rows 1-3: operator first-school provisioning, containment and activation; include mixed-action existing screens without assuming every action is enabled."
+    },
+    {
+      "route": "/platform-admin/subscriptions",
+      "symbol": "Subscriptions",
+      "file": "apps/portal/src/routes/platform.routes.tsx",
+      "requirements": [
+        "BP-TENANT-PROVISION-001",
+        "BP-TENANT-RESTRICT-001",
+        "BP-SAAS-ACTIVATE-001"
+      ],
+      "reason": "List A rows 1-3: operator first-school provisioning, containment and activation; include mixed-action existing screens without assuming every action is enabled."
+    },
+    {
+      "route": "/platform-admin/platform-grants",
+      "symbol": "PlatformGrantsPage",
+      "file": "apps/portal/src/routes/platform.routes.tsx",
+      "requirements": [
+        "BP-GRANT-ISSUE-001",
+        "BP-GRANT-REVOKE-001"
+      ],
+      "reason": "List A rows 13-14: platform-scoped operator grants, as the route table documents."
+    },
+    {
+      "route": "/academic/calendar",
+      "symbol": "AcademicCalendarManager",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ACADEMIC-CALENDAR-001",
+        "BP-ACADEMIC-LEVEL-001",
+        "BP-ACADEMIC-COHORT-001"
+      ],
+      "reason": "List A rows 15-18: shared academic structure configuration; inspect legacy and versioned entry points."
+    },
+    {
+      "route": "/academic/grade-levels",
+      "symbol": "GradeLevelsManager",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ACADEMIC-CALENDAR-001",
+        "BP-ACADEMIC-LEVEL-001",
+        "BP-ACADEMIC-COHORT-001"
+      ],
+      "reason": "List A rows 15-18: shared academic structure configuration; inspect legacy and versioned entry points."
+    },
+    {
+      "route": "/academic/data",
+      "symbol": "AcademicDataManager",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ACADEMIC-CALENDAR-001",
+        "BP-ACADEMIC-LEVEL-001",
+        "BP-ACADEMIC-COHORT-001"
+      ],
+      "reason": "List A rows 15-18: shared academic structure configuration; inspect legacy and versioned entry points."
+    },
+    {
+      "route": "/classes",
+      "symbol": "ClassesManagement",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ACADEMIC-CALENDAR-001",
+        "BP-ACADEMIC-LEVEL-001",
+        "BP-ACADEMIC-COHORT-001"
+      ],
+      "reason": "List A rows 15-18: shared academic structure configuration; inspect legacy and versioned entry points."
+    },
+    {
+      "route": "/admin/academic-structure",
+      "symbol": "AcademicStructure",
+      "file": "apps/portal/src/routes/admin.routes.tsx",
+      "requirements": [
+        "BP-ACADEMIC-CALENDAR-001",
+        "BP-ACADEMIC-LEVEL-001",
+        "BP-ACADEMIC-SUBJECT-001",
+        "BP-ACADEMIC-COHORT-001"
+      ],
+      "reason": "List A rows 15-18: school academic setup and existing aliases."
+    },
+    {
+      "route": "/admin/academic-years",
+      "symbol": "AcademicYearManagement",
+      "file": "apps/portal/src/routes/admin.routes.tsx",
+      "requirements": [
+        "BP-ACADEMIC-CALENDAR-001",
+        "BP-ACADEMIC-LEVEL-001",
+        "BP-ACADEMIC-SUBJECT-001",
+        "BP-ACADEMIC-COHORT-001"
+      ],
+      "reason": "List A rows 15-18: school academic setup and existing aliases."
+    },
+    {
+      "route": "/admin/grade-levels",
+      "symbol": "GradeLevelManagement",
+      "file": "apps/portal/src/routes/admin.routes.tsx",
+      "requirements": [
+        "BP-ACADEMIC-CALENDAR-001",
+        "BP-ACADEMIC-LEVEL-001",
+        "BP-ACADEMIC-SUBJECT-001",
+        "BP-ACADEMIC-COHORT-001"
+      ],
+      "reason": "List A rows 15-18: school academic setup and existing aliases."
+    },
+    {
+      "route": "/admin/classes",
+      "symbol": "ClassesManagement",
+      "file": "apps/portal/src/routes/admin.routes.tsx",
+      "requirements": [
+        "BP-ACADEMIC-CALENDAR-001",
+        "BP-ACADEMIC-LEVEL-001",
+        "BP-ACADEMIC-SUBJECT-001",
+        "BP-ACADEMIC-COHORT-001"
+      ],
+      "reason": "List A rows 15-18: school academic setup and existing aliases."
+    },
+    {
+      "route": "/admin/subjects",
+      "symbol": "SubjectCatalog",
+      "file": "apps/portal/src/routes/admin.routes.tsx",
+      "requirements": [
+        "BP-ACADEMIC-CALENDAR-001",
+        "BP-ACADEMIC-LEVEL-001",
+        "BP-ACADEMIC-SUBJECT-001",
+        "BP-ACADEMIC-COHORT-001"
+      ],
+      "reason": "List A rows 15-18: school academic setup and existing aliases."
+    },
+    {
+      "route": "/admin/school-settings",
+      "symbol": "SchoolSettings",
+      "file": "apps/portal/src/routes/admin.routes.tsx",
+      "requirements": [
+        "BP-ACADEMIC-CALENDAR-001",
+        "BP-ACADEMIC-LEVEL-001",
+        "BP-ACADEMIC-SUBJECT-001",
+        "BP-ACADEMIC-COHORT-001"
+      ],
+      "reason": "List A rows 15-18: school academic setup and existing aliases."
+    },
+    {
+      "route": "/curriculum/subjects",
+      "symbol": "SubjectCatalogManager",
+      "file": "apps/portal/src/routes/shared.routes.operations.tsx",
+      "requirements": [
+        "BP-ACADEMIC-SUBJECT-001"
+      ],
+      "reason": "List A row 17: subject definitions shared route."
+    },
+    {
+      "route": "/academic/calendar-versions",
+      "symbol": "CalendarVersionsPage",
+      "file": "apps/portal/src/routes/academic-versions.routes.tsx",
+      "requirements": [
+        "BP-ACADEMIC-CALENDAR-001",
+        "BP-ACADEMIC-COHORT-001",
+        "BP-ACADEMIC-ASSIGNMENT-001"
+      ],
+      "reason": "List A rows 15,18,19 explicitly named by the versioned route module."
+    },
+    {
+      "route": "/academic/cohort-versions",
+      "symbol": "CohortVersionsPage",
+      "file": "apps/portal/src/routes/academic-versions.routes.tsx",
+      "requirements": [
+        "BP-ACADEMIC-CALENDAR-001",
+        "BP-ACADEMIC-COHORT-001",
+        "BP-ACADEMIC-ASSIGNMENT-001"
+      ],
+      "reason": "List A rows 15,18,19 explicitly named by the versioned route module."
+    },
+    {
+      "route": "/academic/staff-assignments",
+      "symbol": "StaffAssignmentsPage",
+      "file": "apps/portal/src/routes/academic-versions.routes.tsx",
+      "requirements": [
+        "BP-ACADEMIC-CALENDAR-001",
+        "BP-ACADEMIC-COHORT-001",
+        "BP-ACADEMIC-ASSIGNMENT-001"
+      ],
+      "reason": "List A rows 15,18,19 explicitly named by the versioned route module."
+    },
+    {
+      "route": "/students",
+      "symbol": "Students",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-LEARNER-ONBOARD-001",
+        "BP-LEARNER-ONBOARD-BATCH-001",
+        "BP-ENROLMENT-BATCH-001"
+      ],
+      "reason": "List A rows 50,51,55: learner-only and already-onboarded enrolment batches, no file upload assumed."
+    },
+    {
+      "route": "/students/onboard",
+      "symbol": "LearnerOnboardPage",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-LEARNER-ONBOARD-001",
+        "BP-LEARNER-ONBOARD-BATCH-001",
+        "BP-ENROLMENT-BATCH-001"
+      ],
+      "reason": "List A rows 50,51,55: learner-only and already-onboarded enrolment batches, no file upload assumed."
+    },
+    {
+      "route": "/students/roster-batch",
+      "symbol": "RosterBatchRoutePage",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-LEARNER-ONBOARD-001",
+        "BP-LEARNER-ONBOARD-BATCH-001",
+        "BP-ENROLMENT-BATCH-001"
+      ],
+      "reason": "List A rows 50,51,55: learner-only and already-onboarded enrolment batches, no file upload assumed."
+    },
+    {
+      "route": "/academic/enrollments/:classId?",
+      "symbol": "EnrollmentsManager",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ENROLMENT-CREATE-001",
+        "BP-PROGRESSION-WITHDRAW-001"
+      ],
+      "reason": "List A rows 21-22: enrolment and learner departure."
+    },
+    {
+      "route": "/academic/enrollments/:enrolmentId/withdraw",
+      "symbol": "WithdrawLearnerPage",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ENROLMENT-CREATE-001",
+        "BP-PROGRESSION-WITHDRAW-001"
+      ],
+      "reason": "List A rows 21-22: enrolment and learner departure."
+    },
+    {
+      "route": "/admin/enrollment",
+      "symbol": "Enrollment",
+      "file": "apps/portal/src/routes/admin.routes.tsx",
+      "requirements": [
+        "BP-ENROLMENT-CREATE-001"
+      ],
+      "reason": "List A row 21: existing enrolment management entry points."
+    },
+    {
+      "route": "/admin/enrollments",
+      "symbol": "EnrollmentManager",
+      "file": "apps/portal/src/routes/admin.routes.tsx",
+      "requirements": [
+        "BP-ENROLMENT-CREATE-001"
+      ],
+      "reason": "List A row 21: existing enrolment management entry points."
+    },
+    {
+      "route": "/attendance/policy",
+      "symbol": "AttendancePolicyAdmin",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ATTENDANCE-POLICY-001",
+        "BP-ATTENDANCE-SESSION-001",
+        "BP-ATTENDANCE-CAPTURE-001",
+        "BP-ATTENDANCE-COMMIT-001",
+        "BP-ATTENDANCE-CORRECT-001",
+        "BP-ATTENDANCE-PROJECTION-001"
+      ],
+      "reason": "List A rows 23-28 and profile section 4 interim portal attendance: configured and legacy staff entry points, including aliases."
+    },
+    {
+      "route": "/attendance/configured/mark",
+      "symbol": "ConfiguredSessionMark",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ATTENDANCE-POLICY-001",
+        "BP-ATTENDANCE-SESSION-001",
+        "BP-ATTENDANCE-CAPTURE-001",
+        "BP-ATTENDANCE-COMMIT-001",
+        "BP-ATTENDANCE-CORRECT-001",
+        "BP-ATTENDANCE-PROJECTION-001"
+      ],
+      "reason": "List A rows 23-28 and profile section 4 interim portal attendance: configured and legacy staff entry points, including aliases."
+    },
+    {
+      "route": "/teacher/attendance/configured",
+      "symbol": "ConfiguredSessionMark",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ATTENDANCE-POLICY-001",
+        "BP-ATTENDANCE-SESSION-001",
+        "BP-ATTENDANCE-CAPTURE-001",
+        "BP-ATTENDANCE-COMMIT-001",
+        "BP-ATTENDANCE-CORRECT-001",
+        "BP-ATTENDANCE-PROJECTION-001"
+      ],
+      "reason": "List A rows 23-28 and profile section 4 interim portal attendance: configured and legacy staff entry points, including aliases."
+    },
+    {
+      "route": "/attendance/tracker",
+      "symbol": "AttendanceTracker",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ATTENDANCE-POLICY-001",
+        "BP-ATTENDANCE-SESSION-001",
+        "BP-ATTENDANCE-CAPTURE-001",
+        "BP-ATTENDANCE-COMMIT-001",
+        "BP-ATTENDANCE-CORRECT-001",
+        "BP-ATTENDANCE-PROJECTION-001"
+      ],
+      "reason": "List A rows 23-28 and profile section 4 interim portal attendance: configured and legacy staff entry points, including aliases."
+    },
+    {
+      "route": "/attendance/mark/:classId",
+      "symbol": "MarkAttendance",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ATTENDANCE-POLICY-001",
+        "BP-ATTENDANCE-SESSION-001",
+        "BP-ATTENDANCE-CAPTURE-001",
+        "BP-ATTENDANCE-COMMIT-001",
+        "BP-ATTENDANCE-CORRECT-001",
+        "BP-ATTENDANCE-PROJECTION-001"
+      ],
+      "reason": "List A rows 23-28 and profile section 4 interim portal attendance: configured and legacy staff entry points, including aliases."
+    },
+    {
+      "route": "/attendance/session/:id",
+      "symbol": "AttendanceSessionDetail",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ATTENDANCE-POLICY-001",
+        "BP-ATTENDANCE-SESSION-001",
+        "BP-ATTENDANCE-CAPTURE-001",
+        "BP-ATTENDANCE-COMMIT-001",
+        "BP-ATTENDANCE-CORRECT-001",
+        "BP-ATTENDANCE-PROJECTION-001"
+      ],
+      "reason": "List A rows 23-28 and profile section 4 interim portal attendance: configured and legacy staff entry points, including aliases."
+    },
+    {
+      "route": "/attendance/stats",
+      "symbol": "AttendanceStatsDashboard",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ATTENDANCE-POLICY-001",
+        "BP-ATTENDANCE-SESSION-001",
+        "BP-ATTENDANCE-CAPTURE-001",
+        "BP-ATTENDANCE-COMMIT-001",
+        "BP-ATTENDANCE-CORRECT-001",
+        "BP-ATTENDANCE-PROJECTION-001"
+      ],
+      "reason": "List A rows 23-28 and profile section 4 interim portal attendance: configured and legacy staff entry points, including aliases."
+    },
+    {
+      "route": "/teacher/attendance",
+      "symbol": "TeacherAttendance",
+      "file": "apps/portal/src/routes/teacher.routes.tsx",
+      "requirements": [
+        "BP-ATTENDANCE-SESSION-001",
+        "BP-ATTENDANCE-CAPTURE-001",
+        "BP-ATTENDANCE-COMMIT-001",
+        "BP-ATTENDANCE-PROJECTION-001"
+      ],
+      "reason": "List A rows 24-28: teacher attendance screen."
+    },
+    {
+      "route": "/academic/assessment-policies",
+      "symbol": "AssessmentPolicyManager",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ASSESSMENT-POLICY-001",
+        "BP-ASSESSMENT-DEFINE-001",
+        "BP-GRADE-DRAFT-001",
+        "BP-GRADE-SUBMIT-001",
+        "BP-GRADE-APPROVE-001",
+        "BP-GRADE-PUBLISH-001",
+        "BP-GRADE-CORRECT-001",
+        "BP-GRADE-WITHDRAW-001"
+      ],
+      "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied."
+    },
+    {
+      "route": "/academic/assessment-definitions",
+      "symbol": "AssessmentDefinitionsPage",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ASSESSMENT-POLICY-001",
+        "BP-ASSESSMENT-DEFINE-001",
+        "BP-GRADE-DRAFT-001",
+        "BP-GRADE-SUBMIT-001",
+        "BP-GRADE-APPROVE-001",
+        "BP-GRADE-PUBLISH-001",
+        "BP-GRADE-CORRECT-001",
+        "BP-GRADE-WITHDRAW-001"
+      ],
+      "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied."
+    },
+    {
+      "route": "/grades/class-entry",
+      "symbol": "ClassGradeEntry",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ASSESSMENT-POLICY-001",
+        "BP-ASSESSMENT-DEFINE-001",
+        "BP-GRADE-DRAFT-001",
+        "BP-GRADE-SUBMIT-001",
+        "BP-GRADE-APPROVE-001",
+        "BP-GRADE-PUBLISH-001",
+        "BP-GRADE-CORRECT-001",
+        "BP-GRADE-WITHDRAW-001"
+      ],
+      "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied."
+    },
+    {
+      "route": "/grades/manager",
+      "symbol": "GradesManager",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ASSESSMENT-POLICY-001",
+        "BP-ASSESSMENT-DEFINE-001",
+        "BP-GRADE-DRAFT-001",
+        "BP-GRADE-SUBMIT-001",
+        "BP-GRADE-APPROVE-001",
+        "BP-GRADE-PUBLISH-001",
+        "BP-GRADE-CORRECT-001",
+        "BP-GRADE-WITHDRAW-001"
+      ],
+      "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied."
+    },
+    {
+      "route": "/grades/assessment/:id",
+      "symbol": "AssessmentDetail",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ASSESSMENT-POLICY-001",
+        "BP-ASSESSMENT-DEFINE-001",
+        "BP-GRADE-DRAFT-001",
+        "BP-GRADE-SUBMIT-001",
+        "BP-GRADE-APPROVE-001",
+        "BP-GRADE-PUBLISH-001",
+        "BP-GRADE-CORRECT-001",
+        "BP-GRADE-WITHDRAW-001"
+      ],
+      "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied."
+    },
+    {
+      "route": "/grading/verification",
+      "symbol": "GradeVerificationPage",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ASSESSMENT-POLICY-001",
+        "BP-ASSESSMENT-DEFINE-001",
+        "BP-GRADE-DRAFT-001",
+        "BP-GRADE-SUBMIT-001",
+        "BP-GRADE-APPROVE-001",
+        "BP-GRADE-PUBLISH-001",
+        "BP-GRADE-CORRECT-001",
+        "BP-GRADE-WITHDRAW-001"
+      ],
+      "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied."
+    },
+    {
+      "route": "/grading/scale",
+      "symbol": "GradeScaleSnapshotPage",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-ASSESSMENT-POLICY-001",
+        "BP-ASSESSMENT-DEFINE-001",
+        "BP-GRADE-DRAFT-001",
+        "BP-GRADE-SUBMIT-001",
+        "BP-GRADE-APPROVE-001",
+        "BP-GRADE-PUBLISH-001",
+        "BP-GRADE-CORRECT-001",
+        "BP-GRADE-WITHDRAW-001"
+      ],
+      "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied."
+    },
+    {
+      "route": "/teacher/assessments",
+      "symbol": "TeacherAssessments",
+      "file": "apps/portal/src/routes/teacher.routes.tsx",
+      "requirements": [
+        "BP-ASSESSMENT-DEFINE-001",
+        "BP-GRADE-DRAFT-001",
+        "BP-GRADE-SUBMIT-001"
+      ],
+      "reason": "List A rows 29-31: teacher assessment/draft/submission."
+    },
+    {
+      "route": "/teacher/grade-entry",
+      "symbol": "GradeEntry",
+      "file": "apps/portal/src/routes/teacher.routes.tsx",
+      "requirements": [
+        "BP-ASSESSMENT-DEFINE-001",
+        "BP-GRADE-DRAFT-001",
+        "BP-GRADE-SUBMIT-001"
+      ],
+      "reason": "List A rows 29-31: teacher assessment/draft/submission."
+    },
+    {
+      "route": "/teacher/grade-entry/:assessmentId",
+      "symbol": "GradeEntryDetail",
+      "file": "apps/portal/src/routes/teacher.routes.tsx",
+      "requirements": [
+        "BP-ASSESSMENT-DEFINE-001",
+        "BP-GRADE-DRAFT-001",
+        "BP-GRADE-SUBMIT-001"
+      ],
+      "reason": "List A rows 29-31: teacher assessment/draft/submission."
+    },
+    {
+      "route": "/principal/grade-release",
+      "symbol": "GradeRelease",
+      "file": "apps/portal/src/routes/principal.routes.tsx",
+      "requirements": [
+        "BP-GRADE-APPROVE-001",
+        "BP-GRADE-PUBLISH-001",
+        "BP-GRADE-CORRECT-001",
+        "BP-GRADE-WITHDRAW-001"
+      ],
+      "reason": "List A rows 32-35: principal staff-grade publication."
+    },
+    {
+      "route": "/finance/collection/fee-items",
+      "symbol": "FeeItemsPage",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/finance/collection/fee-drafts",
+      "symbol": "FeeDraftsPage",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/finance/collection/issue",
+      "symbol": "ObligationIssuePage",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/finance/collection/settlements/:settlementId",
+      "symbol": "SettlementAllocationPage",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/finance/collection/reversals",
+      "symbol": "ReversalsPage",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/finance/adjustments/settlements/new",
+      "symbol": "RecordSettlementPage",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/finance/adjustments/corrections",
+      "symbol": "CorrectionsPage",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/finance/adjustments/corrections/approvals",
+      "symbol": "CorrectionApprovalsPage",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/finance/adjustments/reports",
+      "symbol": "LedgerReportsPage",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/finance/invoices",
+      "symbol": "InvoicesPage",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/finance/payments-receipts",
+      "symbol": "PaymentsReceipts",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/finance/payments",
+      "symbol": "PaymentsReceipts",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/finance/reports",
+      "symbol": "FinanceReports",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/finance/student-summary",
+      "symbol": "StudentFinancialSummary",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/invoice/:id",
+      "symbol": "InvoiceDetail",
+      "file": "apps/portal/src/routes/finance.routes.tsx",
+      "requirements": [
+        "BP-FEE-ITEM-001",
+        "BP-INVOICE-ISSUE-001",
+        "BP-FIN-MANUAL-SETTLEMENT-001",
+        "BP-PAYMENT-ALLOCATE-001",
+        "BP-FIN-CORRECTION-001",
+        "BP-STATEMENT-VIEW-001",
+        "BP-FIN-VIEW-001",
+        "BP-PAYMENT-REVERSAL-001",
+        "BP-FEE-POLICY-DRAFT-001",
+        "BP-FEE-POLICY-PUBLISH-001"
+      ],
+      "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants."
+    },
+    {
+      "route": "/reports",
+      "symbol": "Reports",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "requirements": [
+        "BP-REPORT-VIEW-001"
+      ],
+      "reason": "List A row 43: bounded staff report view; an export encountered here is not admitted."
+    },
+    {
+      "route": "/principal/reports",
+      "symbol": "PrincipalReports",
+      "file": "apps/portal/src/routes/principal.routes.tsx",
+      "requirements": [
+        "BP-REPORT-VIEW-001"
+      ],
+      "reason": "List A row 43: principal report and bounded projection entry points."
+    },
+    {
+      "route": "/principal/reports/projections/:projection",
+      "symbol": "ReportProjectionView",
+      "file": "apps/portal/src/routes/principal.routes.tsx",
+      "requirements": [
+        "BP-REPORT-VIEW-001"
+      ],
+      "reason": "List A row 43: principal report and bounded projection entry points."
+    },
+    {
+      "route": "/admin/audit-search",
+      "symbol": "AuditSearch",
+      "file": "apps/portal/src/routes/admin.routes.tsx",
+      "requirements": [
+        "BP-AUDIT-SEARCH-001"
+      ],
+      "reason": "List A row 45: scoped school-administrator audit search and existing log viewer."
+    },
+    {
+      "route": "/admin/audit-logs",
+      "symbol": "AuditLogViewer",
+      "file": "apps/portal/src/routes/admin.routes.tsx",
+      "requirements": [
+        "BP-AUDIT-SEARCH-001"
+      ],
+      "reason": "List A row 45: scoped school-administrator audit search and existing log viewer."
+    },
+    {
+      "route": "/platform-admin/audit-logs/control-plane",
+      "symbol": "OperatorControlPlaneAuditSearch",
+      "file": "apps/portal/src/routes/platform.routes.tsx",
+      "requirements": [
+        "BP-AUDIT-SEARCH-001"
+      ],
+      "reason": "List A row 45: operator control-plane audit search only."
+    }
+  ]
+}

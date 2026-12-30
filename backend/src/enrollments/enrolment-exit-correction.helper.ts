@@ -55,7 +55,10 @@ export interface PlannedExitCorrection {
  */
 export function planEnrolmentExitCorrection(
   prior: PriorExitFacts,
-  input: Pick<EnrolmentExitCorrectionDto, 'effective_at' | 'reason_code' | 'reason_text'>,
+  input: Pick<
+    EnrolmentExitCorrectionDto,
+    'effective_at' | 'reason_code' | 'reason_text'
+  >,
 ): { prior: Readonly<PriorExitFacts>; correction: PlannedExitCorrection } {
   const effectiveAt = input.effective_at ?? null;
   const reasonCode = input.reason_code ?? null;

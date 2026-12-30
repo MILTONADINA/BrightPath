@@ -17,6 +17,7 @@ part 'update_user_account_dto.g.dart';
 /// * [phone] - Phone number
 /// * [tenantId] - Ignored — tenant enforced from JWT
 /// * [roles] - Complete desired role list for the user
+/// * [shownRoles] - Roles the screen showed before the edit; only changes from it are written
 /// * [organizationId] - Organization whose profile role set is being replaced
 @BuiltValue()
 abstract class UpdateUserAccountDto
@@ -41,6 +42,10 @@ abstract class UpdateUserAccountDto
   @BuiltValueField(wireName: r'roles')
   BuiltList<String> get roles;
 
+  /// Roles the screen showed before the edit; only changes from it are written
+  @BuiltValueField(wireName: r'shown_roles')
+  BuiltList<String> get shownRoles;
+
   /// Organization whose profile role set is being replaced
   @BuiltValueField(wireName: r'organization_id')
   String? get organizationId;
@@ -63,7 +68,7 @@ class _$UpdateUserAccountDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateUserAccountDto,
-    _$UpdateUserAccountDto,
+    _$UpdateUserAccountDto
   ];
 
   @override
@@ -107,6 +112,11 @@ class _$UpdateUserAccountDtoSerializer
       object.roles,
       specifiedType: const FullType(BuiltList, [FullType(String)]),
     );
+    yield r'shown_roles';
+    yield serializers.serialize(
+      object.shownRoles,
+      specifiedType: const FullType(BuiltList, [FullType(String)]),
+    );
     if (object.organizationId != null) {
       yield r'organization_id';
       yield serializers.serialize(
@@ -122,11 +132,9 @@ class _$UpdateUserAccountDtoSerializer
     UpdateUserAccountDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -175,6 +183,13 @@ class _$UpdateUserAccountDtoSerializer
             specifiedType: const FullType(BuiltList, [FullType(String)]),
           ) as BuiltList<String>;
           result.roles.replace(valueDes);
+          break;
+        case r'shown_roles':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.shownRoles.replace(valueDes);
           break;
         case r'organization_id':
           final valueDes = serializers.deserialize(

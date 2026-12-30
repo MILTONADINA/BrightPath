@@ -59,7 +59,10 @@ export class CreateAssessmentDto {
   @MaxLength(255)
   name!: string;
 
-  @ApiPropertyOptional({ description: 'Assessment description', maxLength: 2000 })
+  @ApiPropertyOptional({
+    description: 'Assessment description',
+    maxLength: 2000,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
@@ -114,7 +117,7 @@ export class CreateAssessmentDto {
 
   @ApiPropertyOptional({ description: 'Weight of assessment in final grade' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(100)
   weight?: number;

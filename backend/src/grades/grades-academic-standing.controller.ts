@@ -23,6 +23,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { LearnerGradeChannelClosedGuard } from './learner-grade-channel.guard';
 import { isLearnerOnly } from './grades-learner-visibility.helper';
 
 const READ_ROLES = [
@@ -54,8 +55,11 @@ const WRITE_ROLES = [
 export class GradesAcademicStandingController {
   constructor(private readonly service: GradesAcademicStandingService) {}
 
+  // GPA is derived from grades: FR-014 shows no learner/guardian a grade in the
+  // first profile, so the F-1 guard refuses a learner-only session first.
   @Get('me/gpa')
   @Roles(UserRole.STUDENT)
+  @UseGuards(LearnerGradeChannelClosedGuard)
   @ApiOperation({ summary: "The authenticated student's stored GPA records" })
   myGpaRecords(@Req() req: AuthenticatedRequest) {
     return this.service.myGpaRecords(req.user.sub);
@@ -63,7 +67,7 @@ export class GradesAcademicStandingController {
 
   @Get('students/:studentId/gpa')
   @Roles(...READ_ROLES)
-  @UseGuards(ParentChildGuard)
+  @UseGuards(LearnerGradeChannelClosedGuard, ParentChildGuard)
   @ApiOperation({ summary: "A student's stored program GPA records" })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   gpaRecords(
@@ -79,7 +83,7 @@ export class GradesAcademicStandingController {
 
   @Get('students/:studentId/gpa/current')
   @Roles(...READ_ROLES)
-  @UseGuards(ParentChildGuard)
+  @UseGuards(LearnerGradeChannelClosedGuard, ParentChildGuard)
   @ApiOperation({ summary: "A student's current (active-program) GPA" })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   currentGpa(
@@ -107,7 +111,7 @@ export class GradesAcademicStandingController {
 
   @Get('students/:studentId/performance')
   @Roles(...READ_ROLES)
-  @UseGuards(ParentChildGuard)
+  @UseGuards(LearnerGradeChannelClosedGuard, ParentChildGuard)
   @ApiOperation({ summary: 'Per-term academic performance summary' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   performance(

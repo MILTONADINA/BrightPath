@@ -11,8 +11,14 @@ import { Request, Response } from 'express';
 import { DomainException } from '../errors/domain.exception';
 import { SentryService } from '../monitoring/sentry.service';
 import { mapPrismaError } from './prisma-error.mapper';
-import { poolSaturationException, poolSaturationOutcome } from './pool-saturation.helper';
-import { poolRetryAfterSeconds, resolvePoolConfig } from '../../prisma/pool-config.helper';
+import {
+  poolSaturationException,
+  poolSaturationOutcome,
+} from './pool-saturation.helper';
+import {
+  poolRetryAfterSeconds,
+  resolvePoolConfig,
+} from '../../prisma/pool-config.helper';
 import { correlationIdFor } from '../errors/error-contract.redaction';
 import {
   errorContractFields,
@@ -27,7 +33,10 @@ import {
   withoutSubmittedValues,
 } from '../ux/ux-error-recovery.helper';
 import { fallbackCodeForStatus } from './side-state-code.helper';
+import { logRefusal } from './refusal-log.helper';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
+import { requestMachineClass } from '../machine-route.helper';
+import { answerMachineRefusal } from '../machine-refusal.helper';
 import {
   resolveApiReplayException,
   withholdResendInstruction,
@@ -58,6 +67,20 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
+    if (
+      requestMachineClass(request) &&
+      raw instanceof HttpException &&
+      raw.getStatus() < 500 &&
+      raw.getStatus() !== 409 &&
+      raw.getStatus() !== 429
+    ) {
+      // Status class only; no credentials, payload, path or private identifiers.
+      const correlationId = answerMachineRefusal(response);
+      this.logger.warn(
+        `machine_request_refused correlation_id=${correlationId}`,
+      );
+      return;
+    }
     // BPB-API-REPLAY FR-010: a declared replay route never answers a possible
     // effect with a generic gateway failure or a resend instruction.
     // SCALE-5 (INV-SCALE-004): a saturated pool sheds with 503 + Retry-After
@@ -66,8 +89,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const exception = saturation
       ? poolSaturationException(saturation)
       : resolveApiReplayException(raw, request);
-    if (saturation === 'shed' && typeof response.setHeader === 'function' && !response.headersSent) {
-      response.setHeader('Retry-After', String(poolRetryAfterSeconds(resolvePoolConfig())));
+    if (
+      saturation === 'shed' &&
+      typeof response.setHeader === 'function' &&
+      !response.headersSent
+    ) {
+      response.setHeader(
+        'Retry-After',
+        String(poolRetryAfterSeconds(resolvePoolConfig())),
+      );
     }
     withholdResendInstruction(exception, response);
     // Never copy query parameters into logs, monitoring, or the client-facing
@@ -210,6 +240,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       details = null;
     }
 
+    // AE-U2: guard-stage refusals never reach an interceptor; log them here.
+    logRefusal(this.logger, request, status, code);
+
     // Forward 5xx (unexpected) errors to Sentry for alerting.
     // `status` is narrowed to an HttpStatus enum value by the assignments
     // above; the numeric threshold is intentional and ESLint would
@@ -243,7 +276,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
     // failures always point at the fields; the entered input stays client-side.
     let hints: { user_key: string; next_action: string } | null =
       code === 'VALIDATION.FAILED'
-        ? { user_key: 'errors.validation.failed', next_action: 'CORRECT_FIELDS' }
+        ? {
+            user_key: 'errors.validation.failed',
+            next_action: 'CORRECT_FIELDS',
+          }
         : envelopeHints(code);
 
     // Feature 40 FR-009: on a pre-auth credential ceremony, an unknown

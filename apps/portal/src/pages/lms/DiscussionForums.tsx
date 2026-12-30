@@ -19,7 +19,8 @@ import Box from '@mui/material/Box';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { DiscussionOfflineBanner } from '@/components/lms/discussion/DiscussionOfflineBanner';
 import { LmsOfflineBanner } from '@/components/lms-offline/LmsOfflineBanner';
-import { ForumList, coursesOf, useLoadedForums } from '@/components/lms/topics/ForumList';
+import { ForumList } from '@/components/lms/topics/ForumList';
+import { coursesOf, useLoadedForums } from '@/components/lms/topics/ForumList.helpers';
 import { ModuleAccessSection } from '@/components/lms/unlocking/ModuleAccessSection';
 import { useAuth } from '@/contexts/AuthContext';
 

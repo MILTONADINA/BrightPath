@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -19,6 +15,7 @@ import {
   planManualReversal,
   type ReversalPlan,
 } from './payment-reversal-core.helper';
+import { financeForbidden } from './finance-refusal';
 
 export interface DecidePaymentReversalArgs {
   tenantId: string;
@@ -48,7 +45,7 @@ export async function decidePaymentReversal(
     if (!reversal) throw new NotFoundException('Payment reversal not found');
 
     if (reversal.requested_by === args.deciderId) {
-      throw new ForbiddenException(
+      throw financeForbidden(
         'The decider of a payment reversal must differ from its preparer',
       );
     }

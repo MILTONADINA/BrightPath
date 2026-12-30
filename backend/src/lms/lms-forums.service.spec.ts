@@ -324,7 +324,11 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
       ),
     ).toBe('LMS.MODERATION.STALE_VERSION');
     await expect(
-      blocks.block(actorOf(moderator), learner, transition({ topic_id: topic })),
+      blocks.block(
+        actorOf(moderator),
+        learner,
+        transition({ topic_id: topic }),
+      ),
     ).resolves.toMatchObject({ operation: 'block', object_id: learner });
     expect(await codeOf(legacyPost(learner, topic))).toBe(
       'LMS.DISCUSSION.PARTICIPANT_BLOCKED',
@@ -340,9 +344,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
     const dto = (over: Record<string, unknown> = {}) =>
       transition({ body: 'fixed text', ...over });
     expect(
-      await codeOf(
-        corrections.correct(actorOf(peer), posted.object_id, dto()),
-      ),
+      await codeOf(corrections.correct(actorOf(peer), posted.object_id, dto())),
     ).toBe('LMS.DISCUSSION.NOT_AUTHOR');
     expect(
       await codeOf(
@@ -401,15 +403,19 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
         ),
       ),
     ).toBe('LMS.MODERATION.STALE_VERSION');
-    const result = await safeguarding.escalate(actorOf(moderator), reply, dto());
+    const result = await safeguarding.escalate(
+      actorOf(moderator),
+      reply,
+      dto(),
+    );
     expect(Object.keys(result).sort()).toEqual(['case_id', 'transition_id']);
     expect(JSON.stringify(db.tables.lms_discussion_transitions)).not.toContain(
       'disclosure detail',
     );
     port.audience.delete(peer);
-    expect(await codeOf(safeguarding.escalate(actorOf(peer), reply, dto()))).toBe(
-      'LMS.DISCUSSION.AUDIENCE_DENIED',
-    );
+    expect(
+      await codeOf(safeguarding.escalate(actorOf(peer), reply, dto())),
+    ).toBe('LMS.DISCUSSION.AUDIENCE_DENIED');
   });
 
   it('BP-BLUEPRINT-0661-LOCK-AC-001: Lock a thread and race a reply', async () => {
@@ -423,7 +429,11 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
       'LMS.DISCUSSION.THREAD_LOCKED',
     );
     expect(port.posts.has(before.object_id)).toBe(true);
-    await locks.reopen(actorOf(moderator), topic, transition({ base_version: 2 }));
+    await locks.reopen(
+      actorOf(moderator),
+      topic,
+      transition({ base_version: 2 }),
+    );
     await expect(legacyPost(learner, topic)).resolves.toMatchObject({
       operation: 'reply',
     });

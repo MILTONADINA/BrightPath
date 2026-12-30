@@ -108,6 +108,17 @@ abstract class SchoolScopedResourceGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<ScopedRequest>();
+    // Guards precede parameter pipes: reject malformed path IDs before any
+    // school lookup OR delegation to the parent/self relationship guard.
+    for (const name of this.params) {
+      const value = req.params?.[name];
+      if (
+        value !== undefined &&
+        (typeof value !== 'string' || !UUID.test(value))
+      ) {
+        throw new BadRequestException(`${name} must be a UUID`);
+      }
+    }
     if (this.skip(req)) return true;
     const id =
       this.params

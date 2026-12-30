@@ -65,9 +65,9 @@ abstract class LinkGuardianToStudentDto
 
   LinkGuardianToStudentDto._();
 
-  factory LinkGuardianToStudentDto([
-    void updates(LinkGuardianToStudentDtoBuilder b),
-  ]) = _$LinkGuardianToStudentDto;
+  factory LinkGuardianToStudentDto(
+          [void updates(LinkGuardianToStudentDtoBuilder b)]) =
+      _$LinkGuardianToStudentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LinkGuardianToStudentDtoBuilder b) => b
@@ -85,7 +85,7 @@ class _$LinkGuardianToStudentDtoSerializer
   @override
   final Iterable<Type> types = const [
     LinkGuardianToStudentDto,
-    _$LinkGuardianToStudentDto,
+    _$LinkGuardianToStudentDto
   ];
 
   @override
@@ -143,9 +143,8 @@ class _$LinkGuardianToStudentDtoSerializer
       yield r'custody_rights';
       yield serializers.serialize(
         object.custodyRights,
-        specifiedType: const FullType(
-          LinkGuardianToStudentDtoCustodyRightsEnum,
-        ),
+        specifiedType:
+            const FullType(LinkGuardianToStudentDtoCustodyRightsEnum),
       );
     }
     if (object.notes != null) {
@@ -163,11 +162,9 @@ class _$LinkGuardianToStudentDtoSerializer
     LinkGuardianToStudentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -206,9 +203,8 @@ class _$LinkGuardianToStudentDtoSerializer
         case r'relationship':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LinkGuardianToStudentDtoRelationshipEnum,
-            ),
+            specifiedType:
+                const FullType(LinkGuardianToStudentDtoRelationshipEnum),
           ) as LinkGuardianToStudentDtoRelationshipEnum;
           result.relationship = valueDes;
           break;
@@ -236,9 +232,8 @@ class _$LinkGuardianToStudentDtoSerializer
         case r'custody_rights':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LinkGuardianToStudentDtoCustodyRightsEnum,
-            ),
+            specifiedType:
+                const FullType(LinkGuardianToStudentDtoCustodyRightsEnum),
           ) as LinkGuardianToStudentDtoCustodyRightsEnum;
           result.custodyRights = valueDes;
           break;

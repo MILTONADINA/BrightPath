@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { UnauthorizedException } from '@nestjs/common';
 import jwt from 'jsonwebtoken';
 import { generateKeyPairSync } from 'node:crypto';
 import { SupabaseStrategy } from './supabase.strategy';
@@ -39,9 +40,11 @@ describe('SupabaseStrategy', () => {
     },
     organizations: { findFirst: jest.fn().mockResolvedValue(null) },
     public_users: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({ status: 'active', deleted_at: null, tenant_id: 'tenant-1' }),
+      findFirst: jest.fn().mockResolvedValue({
+        status: 'active',
+        deleted_at: null,
+        tenant_id: 'tenant-1',
+      }),
     },
     user_sessions: {
       findMany: jest.fn().mockResolvedValue([]),
@@ -54,6 +57,8 @@ describe('SupabaseStrategy', () => {
 
   beforeEach(async () => {
     process.env.SUPABASE_JWT_SECRET = 'test-secret';
+    // F4: the legacy HS256 secret is admitted only by this explicit opt-in.
+    process.env.AUTH_JWKS_VALIDATION = 'dual';
     // SEC-5: SUPABASE_URL is now a hard boot requirement (issuer validation).
     process.env.SUPABASE_URL = 'https://test-project.supabase.co';
 
@@ -76,10 +81,6 @@ describe('SupabaseStrategy', () => {
     mockPrisma.user_sessions.updateMany.mockResolvedValue({ count: 0 });
     mockPrisma.user_sessions.findFirst.mockResolvedValue(null);
     mockPrisma.$queryRaw.mockResolvedValue([]);
-  });
-
-  it('should be defined', () => {
-    expect(strategy).toBeDefined();
   });
 
   it('REGRESSION: refuses a caller whose tenant has been decommissioned', async () => {
@@ -114,66 +115,31 @@ describe('SupabaseStrategy', () => {
     expect(result.tenant_id).toBe('tenant-1');
   });
 
-  it('executes ordinary requests as the active impersonation target', async () => {
-    const sessionId = '123e4567-e89b-42d3-a456-426614174000';
-    mockPrisma.$queryRaw.mockImplementation(async (strings: unknown) =>
-      (strings as string[]).join('?').includes('FROM user_roles')
-        ? // INV-SEC-059: the support actor still holds a covering admin row.
-          [{ role: 'admin', tenant_id: 'target-tenant', organization_id: null }]
-        : [
-            {
-              target_user_id: 'target-123',
-              tenant_id: 'target-tenant',
-              email: 'target@example.test',
-              status: 'active',
-              target_organization_id: null,
-              // Feature 82 FR-011: an active elevation always carries an expiry.
-              expires_at: new Date(Date.now() + 30 * 60_000),
-            },
-          ],
-    );
-
-    const result = await strategy.validate(
-      {
-        headers: { 'x-impersonation-token': `impersonation_${sessionId}` },
-        method: 'GET',
-        originalUrl: '/api/v1/students',
-      } as any,
-      {
-        sub: 'support-actor',
-        email: 'support@example.test',
-        role: 'authenticated',
-      },
-    );
-
-    expect(result).toMatchObject({
-      sub: 'target-123',
-      userId: 'target-123',
-      email: 'target@example.test',
-      tenant_id: 'target-tenant',
-      actorSub: 'support-actor',
-      impersonationSessionId: sessionId,
-    });
-  });
-
-  it('keeps impersonation lifecycle routes on the original actor', async () => {
-    const result = await strategy.validate(
-      {
-        headers: {
-          'x-impersonation-token':
-            'impersonation_123e4567-e89b-42d3-a456-426614174000',
+  // INV-AUTHZ-351: support access is absent from release 1.
+  it.each([
+    '/api/v1/students',
+    // The management path used to run as the original actor; it is refused too.
+    '/api/v1/auth/impersonation/logs',
+  ])('refuses an impersonation token presented to %s', async (originalUrl) => {
+    await expect(
+      strategy.validate(
+        {
+          headers: {
+            'x-impersonation-token':
+              'impersonation_123e4567-e89b-42d3-a456-426614174000',
+          },
+          method: 'GET',
+          originalUrl,
         },
-        originalUrl: '/api/v1/auth/impersonation/logs',
-      } as any,
-      {
-        sub: 'support-actor',
-        email: 'support@example.test',
-        role: 'authenticated',
-      },
-    );
-
-    expect(result.sub).toBe('support-actor');
-    expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
+        {
+          sub: 'support-actor',
+          email: 'support@example.test',
+          role: 'authenticated',
+        },
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+    for (const [query] of mockPrisma.$queryRaw.mock.calls)
+      expect(JSON.stringify(query)).not.toContain('impersonation_logs');
   });
 
   it('centrally registers a direct-Supabase client session on first API use', async () => {
@@ -545,16 +511,36 @@ describe('SupabaseStrategy', () => {
 
   it('supports JWKS-only verification when SUPABASE_JWT_SECRET is not set', () => {
     delete process.env.SUPABASE_JWT_SECRET;
-    expect(new SupabaseStrategy(mockPrisma as never)).toBeDefined();
-    process.env.SUPABASE_JWT_SECRET = 'test-secret'; // restore
+    try {
+      // Construction must not require the legacy HS256 secret.
+      expect(() => new SupabaseStrategy(mockPrisma as never)).not.toThrow();
+    } finally {
+      process.env.SUPABASE_JWT_SECRET = 'test-secret'; // restore
+    }
   });
 
   // Branch coverage: L67 arm=1 — lockTime is falsy
   describe('validate branch: no lock time', () => {
     it('should handle undefined lockTime in account lock check', async () => {
-      try {
-        await strategy.validate({ sub: 'u1', email: 'test@test.com' } as any);
-      } catch (_) {}
+      // A locked profile with no lock timestamp counts as locked "just now":
+      // access is refused and no auto-unlock write is attempted.
+      mockPrisma.profiles.findUnique.mockResolvedValueOnce({
+        tenant_id: 'tenant-1',
+        status: 'locked',
+        updated_at: null,
+      });
+      await expect(
+        strategy.validate({
+          sub: 'user-123',
+          email: 'test@test.com',
+          role: 'authenticated',
+        }),
+      ).rejects.toThrow(
+        new UnauthorizedException(
+          'Account is locked due to too many failed login attempts. Please try again later or contact your administrator.',
+        ),
+      );
+      expect(mockPrisma.profiles.updateMany).not.toHaveBeenCalled();
     });
   });
 
@@ -644,10 +630,16 @@ describe('SupabaseStrategy', () => {
     let published = [jwk(before, 'key-2026-a')];
     const fetchMock = jest
       .spyOn(globalThis, 'fetch')
-      .mockImplementation(async () => new Response(JSON.stringify({ keys: published })));
+      .mockImplementation(
+        async () => new Response(JSON.stringify({ keys: published })),
+      );
     let clock = Date.UTC(2026, 10, 12, 9, 0, 0);
     const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => clock);
-    const sign = (key: unknown, kid: string | undefined, algorithm: 'ES256' | 'HS256') =>
+    const sign = (
+      key: unknown,
+      kid: string | undefined,
+      algorithm: 'ES256' | 'HS256',
+    ) =>
       jwt.sign(
         { sub: 'user-0428', role: 'authenticated', session_id: 'sess-0428' },
         key as string,
@@ -664,7 +656,9 @@ describe('SupabaseStrategy', () => {
       expect(jwksValidationMode()).toBe('enforce');
       // Enforce mode holds no shared secret, even when one is configured.
       expect(admittedLegacyHs256Secret(INVENTED_SECRET)).toBeUndefined();
-      const enforced = new SupabaseStrategy(mockPrisma as unknown as PrismaService);
+      const enforced = new SupabaseStrategy(
+        mockPrisma as unknown as PrismaService,
+      );
 
       // An HS256 token minted with the invented secret is refused, and the
       // refusal never echoes the secret.
@@ -679,7 +673,9 @@ describe('SupabaseStrategy', () => {
       // A token signed by the provider's current signing key validates
       // through the published JWKS.
       await expect(
-        enforced.validateProviderAccessToken(sign(before.privateKey, 'key-2026-a', 'ES256')),
+        enforced.validateProviderAccessToken(
+          sign(before.privateKey, 'key-2026-a', 'ES256'),
+        ),
       ).resolves.toMatchObject({ sub: 'user-0428', tenant_id: 'tenant-1' });
       expect(fetchMock).toHaveBeenCalledWith(
         `${issuer}/.well-known/jwks.json`,
@@ -690,13 +686,17 @@ describe('SupabaseStrategy', () => {
       published = [jwk(after, 'key-2026-b')];
       clock += JWKS_REFRESH_INTERVAL_MS + 1_000;
       await expect(
-        enforced.validateProviderAccessToken(sign(after.privateKey, 'key-2026-b', 'ES256')),
+        enforced.validateProviderAccessToken(
+          sign(after.privateKey, 'key-2026-b', 'ES256'),
+        ),
       ).resolves.toMatchObject({ sub: 'user-0428' });
       expect(fetchMock).toHaveBeenCalledTimes(2);
 
       // The withdrawn key no longer validates once the provider retired it.
       await expect(
-        enforced.validateProviderAccessToken(sign(before.privateKey, 'key-2026-a', 'ES256')),
+        enforced.validateProviderAccessToken(
+          sign(before.privateKey, 'key-2026-a', 'ES256'),
+        ),
       ).rejects.toThrow();
     } finally {
       fetchMock.mockRestore();

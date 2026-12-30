@@ -19,8 +19,6 @@ export const emptyDetails = (): LearnerOnboardDetails => ({
   first_name: '',
   middle_name: '',
   last_name: '',
-  date_of_birth: '',
-  gender: 'prefer_not_to_say',
   cohort_version_id: '',
   effective_from: deviceToday(),
 });
@@ -29,7 +27,6 @@ export function learnerOnboardDetailsComplete(details: LearnerOnboardDetails): b
   return (
     details.learner_number.trim() !== '' &&
     (details.first_name.trim() !== '' || details.last_name.trim() !== '') &&
-    details.date_of_birth !== '' &&
     details.cohort_version_id !== '' &&
     details.effective_from !== ''
   );

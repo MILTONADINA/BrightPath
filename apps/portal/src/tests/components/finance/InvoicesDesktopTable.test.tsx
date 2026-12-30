@@ -74,13 +74,6 @@ const sampleInvoice = {
 };
 
 describe('InvoicesDesktopTable', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <InvoicesDesktopTable invoices={[]} onDelete={vi.fn()} onView={vi.fn()} onDownload={vi.fn()} onMpesaPayment={vi.fn()} onStripePayment={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows empty state when no invoices', () => {
     wrap(
       <InvoicesDesktopTable invoices={[]} onDelete={vi.fn()} onView={vi.fn()} onDownload={vi.fn()} onMpesaPayment={vi.fn()} onStripePayment={vi.fn()} />

@@ -1,4 +1,6 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { refuseDerivedRow } from '../common/academic-derived-row.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AcademicTransaction,
@@ -187,6 +189,11 @@ export function deleteTermSafely(
 ) {
   return runAcademicSerialized(prisma, async (tx) => {
     await lockAcademicParent(tx, 'terms', id, tenantId);
+    const term = await tx.terms.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { source_calendar_organization_id: true },
+    });
+    refuseDerivedRow(term?.source_calendar_organization_id);
     await assertNoLiveCascadeChildren(
       tx,
       'terms',
@@ -230,9 +237,19 @@ export function deleteGradeLevelSafely(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  scopeWhere: Prisma.grade_levelsWhereInput = {},
 ) {
   return runAcademicSerialized(prisma, async (tx) => {
     await lockAcademicParent(tx, 'grade_levels', id, tenantId);
+    const where = { ...scopeWhere, id, tenant_id: tenantId };
+    const level = await tx.grade_levels.findFirst({
+      where,
+      select: { source_record: true },
+    });
+    if (!level) {
+      throw new NotFoundException('Grade level not found');
+    }
+    refuseDerivedRow(level.source_record);
     await assertNoLiveCascadeChildren(
       tx,
       'grade_levels',
@@ -241,7 +258,7 @@ export function deleteGradeLevelSafely(
       tenantId,
       'grade level',
     );
-    return tx.grade_levels.deleteMany({ where: { id, tenant_id: tenantId } });
+    return tx.grade_levels.deleteMany({ where });
   });
 }
 

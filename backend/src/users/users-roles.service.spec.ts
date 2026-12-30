@@ -29,10 +29,6 @@ describe('UsersRolesService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // =========================================================================
   // getUserRoles
   // =========================================================================

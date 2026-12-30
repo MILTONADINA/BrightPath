@@ -25,6 +25,7 @@ import { CreateDelegationDto } from './dto/create-delegation.dto';
 import { VerifyGradesDto } from './dto/verify-grades.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { gradeVerifierPrincipalId } from './hod-grade-verify-capability.helper';
 
 @ApiTags('HOD')
 @ApiBearerAuth('supabase-jwt')
@@ -107,7 +108,10 @@ export class HodDelegationsController {
     @Req() req: RoleScopedRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.hodService.findPendingGrades(id, tenantId, this.caller(req));
+    // The queue is read with the verifier's own grant: never while impersonating.
+    const userId = gradeVerifierPrincipalId(req);
+    const caller = { ...this.caller(req), userId };
+    return this.hodService.findPendingGrades(id, tenantId, caller);
   }
 
   @Post('grades/verify')
@@ -115,7 +119,7 @@ export class HodDelegationsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   verifyGrades(@Body() dto: VerifyGradesDto, @Req() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const verifierId = requireActorId(req.user?.sub);
+    const verifierId = gradeVerifierPrincipalId(req);
     return req.authorizedRoleRows === undefined
       ? this.hodService.verifyGrades(
           dto.gradeIds,

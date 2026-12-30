@@ -20,10 +20,8 @@ part 'academic_assignment_version_controller_publish201_response.g.dart';
 @BuiltValue()
 abstract class AcademicAssignmentVersionControllerPublish201Response
     implements
-        Built<
-          AcademicAssignmentVersionControllerPublish201Response,
-          AcademicAssignmentVersionControllerPublish201ResponseBuilder
-        > {
+        Built<AcademicAssignmentVersionControllerPublish201Response,
+            AcademicAssignmentVersionControllerPublish201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AcademicAssignmentVersionControllerPublish201Response
 
   AcademicAssignmentVersionControllerPublish201Response._();
 
-  factory AcademicAssignmentVersionControllerPublish201Response([
-    void updates(
-      AcademicAssignmentVersionControllerPublish201ResponseBuilder b,
-    ),
-  ]) = _$AcademicAssignmentVersionControllerPublish201Response;
+  factory AcademicAssignmentVersionControllerPublish201Response(
+      [void updates(
+          AcademicAssignmentVersionControllerPublish201ResponseBuilder
+              b)]) = _$AcademicAssignmentVersionControllerPublish201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicAssignmentVersionControllerPublish201ResponseBuilder b,
-  ) => b;
+          AcademicAssignmentVersionControllerPublish201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicAssignmentVersionControllerPublish201Response>
-  get serializer =>
-      _$AcademicAssignmentVersionControllerPublish201ResponseSerializer();
+      get serializer =>
+          _$AcademicAssignmentVersionControllerPublish201ResponseSerializer();
 }
 
 class _$AcademicAssignmentVersionControllerPublish201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicAssignmentVersionControllerPublish201Response
-        > {
+            AcademicAssignmentVersionControllerPublish201Response> {
   @override
   final Iterable<Type> types = const [
     AcademicAssignmentVersionControllerPublish201Response,
-    _$AcademicAssignmentVersionControllerPublish201Response,
+    _$AcademicAssignmentVersionControllerPublish201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AcademicAssignmentVersionControllerPublish201ResponseSerializer
     AcademicAssignmentVersionControllerPublish201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AcademicAssignmentVersionControllerPublish201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AcademicAssignmentVersionControllerPublish201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -56,7 +56,7 @@ class _$AssessmentPreviewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssessmentPreviewDto,
-    _$AssessmentPreviewDto,
+    _$AssessmentPreviewDto
   ];
 
   @override
@@ -104,11 +104,9 @@ class _$AssessmentPreviewDtoSerializer
     AssessmentPreviewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,9 +154,8 @@ class _$AssessmentPreviewDtoSerializer
         case r'rounding_policy':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssessmentPreviewDtoRoundingPolicyEnum,
-            ),
+            specifiedType:
+                const FullType(AssessmentPreviewDtoRoundingPolicyEnum),
           ) as AssessmentPreviewDtoRoundingPolicyEnum;
           result.roundingPolicy = valueDes;
           break;

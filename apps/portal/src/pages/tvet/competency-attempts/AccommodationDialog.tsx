@@ -222,7 +222,7 @@ export function AccommodationDialog({
       <DialogActions>
         <Button onClick={close}>{recorded ? 'Close' : 'Cancel'}</Button>
         {!recorded && (
-          <Button variant="contained" onClick={submit} disabled={!online || mutation.isPending || !activeRule}>
+          <Button variant="contained" onClick={() => { void submit(); }} disabled={!online || mutation.isPending || !activeRule}>
             {mutation.isPending ? 'Saving…' : refusal?.kind === 'error' ? 'Retry' : 'Record'}
           </Button>
         )}

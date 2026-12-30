@@ -127,7 +127,8 @@ export function planReceiptLines(input: {
     lines.push({ kind: 'ACCEPTED', quantity: accepted, reason: null });
   }
   if (excess.gt(0)) {
-    const kind = input.excessPolicy === 'ACCEPT_EXCESS' ? 'ACCEPTED_EXCESS' : 'REFUSED';
+    const kind =
+      input.excessPolicy === 'ACCEPT_EXCESS' ? 'ACCEPTED_EXCESS' : 'REFUSED';
     if (kind === 'ACCEPTED_EXCESS' && !input.excessReason) {
       throw new DomainException(
         ErrorCode.VALIDATION_FIELD_REQUIRED,
@@ -148,6 +149,23 @@ export function assertUnitMatches(expected: string, given: string): void {
     throw new DomainException(
       ErrorCode.ASSET_UNIT_MISMATCH,
       'The delivered unit differs from the committed unit.',
+    );
+  }
+}
+
+/**
+ * API_DESIGN_SPEC:38: the key is bound to actor/scope. A recorded delivery note
+ * is replayed or compared only for the actor who recorded it; another actor
+ * gets the intent conflict, which names no receipt and no quantity.
+ */
+export function assertDuplicateNoteActor(
+  existing: { recorded_by: string } | null,
+  actorId: string,
+): void {
+  if (existing && existing.recorded_by !== actorId) {
+    throw new DomainException(
+      ErrorCode.ASSET_INTENT_CONFLICT,
+      'This intent id was already used with a different request.',
     );
   }
 }

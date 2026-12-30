@@ -15,10 +15,7 @@ export const INVITATION_REVOKE_AUDIT_KEYS = [
 ] as const;
 
 export type InvitationRevokeAuditOutcome =
-  | 'revoked'
-  | 'noop_expired'
-  | 'noop_not_pending'
-  | 'refused';
+  'revoked' | 'noop_expired' | 'noop_not_pending' | 'refused';
 
 export interface InvitationRevokeAuditEntry {
   tenantId: string;

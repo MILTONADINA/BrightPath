@@ -17,10 +17,8 @@ part 'workflow_unapproved_element_dto.g.dart';
 @BuiltValue()
 abstract class WorkflowUnapprovedElementDto
     implements
-        Built<
-          WorkflowUnapprovedElementDto,
-          WorkflowUnapprovedElementDtoBuilder
-        > {
+        Built<WorkflowUnapprovedElementDto,
+            WorkflowUnapprovedElementDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   WorkflowUnapprovedElementDtoKindEnum get kind;
   // enum kindEnum {  actor,  threshold,  provider,  sanction,  schedule,  };
@@ -30,9 +28,9 @@ abstract class WorkflowUnapprovedElementDto
 
   WorkflowUnapprovedElementDto._();
 
-  factory WorkflowUnapprovedElementDto([
-    void updates(WorkflowUnapprovedElementDtoBuilder b),
-  ]) = _$WorkflowUnapprovedElementDto;
+  factory WorkflowUnapprovedElementDto(
+          [void updates(WorkflowUnapprovedElementDtoBuilder b)]) =
+      _$WorkflowUnapprovedElementDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkflowUnapprovedElementDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$WorkflowUnapprovedElementDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkflowUnapprovedElementDto,
-    _$WorkflowUnapprovedElementDto,
+    _$WorkflowUnapprovedElementDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$WorkflowUnapprovedElementDtoSerializer
     WorkflowUnapprovedElementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

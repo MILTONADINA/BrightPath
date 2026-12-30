@@ -17,7 +17,10 @@ const OTHER_USER = 'a7777777-7777-4777-8777-777777777777';
 const COMPLAINT = '66666666-6666-4666-8666-666666666666';
 const INVESTIGATION = '77777777-7777-4777-8777-777777777777';
 const INTENT = '88888888-8888-4888-8888-888888888888';
-const SCOPE: ActorOrganizationScope = { tenantWide: false, organizationIds: [ORG] };
+const SCOPE: ActorOrganizationScope = {
+  tenantWide: false,
+  organizationIds: [ORG],
+};
 
 const STAFF_BY_USER: Record<string, string> = {
   [INVESTIGATOR_USER]: INVESTIGATOR,
@@ -55,11 +58,13 @@ function build(opts: { complainant?: string; completion?: unknown } = {}) {
     employment_decisions: { findFirst: jest.fn().mockResolvedValue(null) },
     employment_investigation_completions: {
       findFirst: jest.fn().mockResolvedValue(opts.completion ?? null),
-      create: jest
-        .fn()
-        .mockImplementation(({ data }) =>
-          Promise.resolve({ id: 'completion-1', completed_at: new Date(), ...data }),
-        ),
+      create: jest.fn().mockImplementation(({ data }) =>
+        Promise.resolve({
+          id: 'completion-1',
+          completed_at: new Date(),
+          ...data,
+        }),
+      ),
     },
     employment_complaints: {
       findFirst: jest.fn().mockResolvedValue({
@@ -86,7 +91,9 @@ function build(opts: { complainant?: string; completion?: unknown } = {}) {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest
         .fn()
-        .mockImplementation(({ data }) => Promise.resolve({ id: 'finding-1', ...data })),
+        .mockImplementation(({ data }) =>
+          Promise.resolve({ id: 'finding-1', ...data }),
+        ),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
@@ -101,7 +108,9 @@ function build(opts: { complainant?: string; completion?: unknown } = {}) {
 }
 
 const completeDto = () =>
-  Object.assign(new CompleteEmploymentInvestigationDto(), { intent_id: INTENT });
+  Object.assign(new CompleteEmploymentInvestigationDto(), {
+    intent_id: INTENT,
+  });
 
 describe('US-16.2 complete an investigation; no finding exists until a finding officer records one', () => {
   it('completes the investigation in one audited transaction and creates no finding', async () => {
@@ -122,7 +131,11 @@ describe('US-16.2 complete an investigation; no finding exists until a finding o
       accommodation_count: 0,
     });
     expect(tx.employment_investigations.findFirst).toHaveBeenCalledWith({
-      where: { id: INVESTIGATION, tenant_id: TENANT, organization_id: { in: [ORG] } },
+      where: {
+        id: INVESTIGATION,
+        tenant_id: TENANT,
+        organization_id: { in: [ORG] },
+      },
     });
     expect(tx.audit_logs.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -142,21 +155,41 @@ describe('US-16.2 complete an investigation; no finding exists until a finding o
   });
 
   it('replays the same intent without a second completion or audit row', async () => {
-    const stored = { id: 'completion-1', investigation_id: INVESTIGATION, status: 'completed' };
+    const stored = {
+      id: 'completion-1',
+      investigation_id: INVESTIGATION,
+      status: 'completed',
+    };
     const { tx, completions } = build({ completion: stored });
     await expect(
-      completions.complete(INVESTIGATION, TENANT, SCOPE, completeDto(), INVESTIGATOR_USER),
+      completions.complete(
+        INVESTIGATION,
+        TENANT,
+        SCOPE,
+        completeDto(),
+        INVESTIGATOR_USER,
+      ),
     ).resolves.toBe(stored);
-    expect(tx.employment_investigation_completions.create).not.toHaveBeenCalled();
+    expect(
+      tx.employment_investigation_completions.create,
+    ).not.toHaveBeenCalled();
     expect(tx.audit_logs.create).not.toHaveBeenCalled();
   });
 
   it('refuses a conflicted investigator at effect time and writes nothing', async () => {
     const { tx, completions } = build({ complainant: INVESTIGATOR });
     await expect(
-      completions.complete(INVESTIGATION, TENANT, SCOPE, completeDto(), INVESTIGATOR_USER),
+      completions.complete(
+        INVESTIGATION,
+        TENANT,
+        SCOPE,
+        completeDto(),
+        INVESTIGATOR_USER,
+      ),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
-    expect(tx.employment_investigation_completions.create).not.toHaveBeenCalled();
+    expect(
+      tx.employment_investigation_completions.create,
+    ).not.toHaveBeenCalled();
     expect(tx.audit_logs.create).not.toHaveBeenCalled();
   });
 
@@ -169,12 +202,20 @@ describe('US-16.2 complete an investigation; no finding exists until a finding o
       expect(error).toBeInstanceOf(HttpException);
       expect((error as HttpException).getStatus()).toBe(404);
     }
-    expect(tx.employment_investigation_completions.create).not.toHaveBeenCalled();
+    expect(
+      tx.employment_investigation_completions.create,
+    ).not.toHaveBeenCalled();
   });
 
   it('records a finding only through the separate act of a finding officer', async () => {
     const { tx, completions, findings } = build();
-    await completions.complete(INVESTIGATION, TENANT, SCOPE, completeDto(), INVESTIGATOR_USER);
+    await completions.complete(
+      INVESTIGATION,
+      TENANT,
+      SCOPE,
+      completeDto(),
+      INVESTIGATOR_USER,
+    );
     expect(tx.employment_findings.create).not.toHaveBeenCalled();
 
     const findingDto = Object.assign(new CreateEmploymentFindingDto(), {

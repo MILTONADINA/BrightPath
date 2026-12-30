@@ -71,11 +71,6 @@ const mockProps = {
 };
 
 describe('ActiveTestView', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ActiveTestView {...mockProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the topic', () => {
     const { getByText } = wrap(<ActiveTestView {...mockProps} />);
     expect(getByText('Mathematics Practice')).toBeTruthy();

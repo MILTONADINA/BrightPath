@@ -129,11 +129,6 @@ describe('ConversationsPage', () => {
     readState.recipients.error = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ConversationsPage />);
-    expect(container).toBeTruthy();
-  });
-
   it('reads the role collection instead of the role-less profile payload', () => {
     const { getByText } = wrap(<ConversationsPage />);
     expect(getByText('Communicate with parents')).toBeInTheDocument();

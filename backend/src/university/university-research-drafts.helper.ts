@@ -3,6 +3,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ResearchProjectInScope } from './university-research-project-scope.helper';
+import { currentDataGrantWhere } from './research-data-grant-lifetime.helper';
 import {
   quarantineStateOf,
   type DraftObject,
@@ -95,7 +96,7 @@ export async function activeGrantsFor(
       organization_id: project.organizationId,
       project_id: project.id,
       holder_user_id: holderUserId,
-      active: true,
+      ...currentDataGrantWhere(new Date()),
     },
     select: { purpose: true },
     take: 10,

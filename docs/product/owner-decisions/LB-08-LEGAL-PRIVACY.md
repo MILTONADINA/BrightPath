@@ -48,6 +48,8 @@ signals. No guardian data and no learner or guardian logins in the first release
 | Sentry, only if [LB-26](LB-26-TELEMETRY.md) enables it | Scrubbed backend error reports | Depends on the Sentry project region |
 | GitHub | Source code and CI. The nightly backup uploads an **unencrypted** gzipped `pg_dump` as an Actions artifact kept 30 days (`.github/workflows/backup-database.yml`) | With real data, GitHub would hold personal data; encrypt the dump or move backups to a covered provider before go-live |
 
+**Correction, 2026-11-30 (documents only; the decision above is not rewritten).** The GitHub row above is out of date against the code. `.github/workflows/backup-database.yml` encrypts the dump with age to the public key in `vars.BACKUP_AGE_RECIPIENT` and fails the job rather than upload plaintext (step "Encrypt backup (age, public-key) and remove the plaintext"), and uploads it with `retention-days: 7`, not 30. The 30 days in `deploy/selfhost/backup/pg-dump-hourly.sh` (`BP_REMOTE_KEEP_DAYS`) is the self-host offsite retention, a different job. Whether the job succeeds is a separate open fact (`OWNER-OPS-001`).
+
 **Present in code, kept off in the first release.** Anthropic (AI drafting on
 school content, `backend/src/ai/`), Africa's Talking (SMS), Firebase Cloud
 Messaging (push), Stripe, M-Pesa, MTN MoMo and Airtel Money (payments), PostHog

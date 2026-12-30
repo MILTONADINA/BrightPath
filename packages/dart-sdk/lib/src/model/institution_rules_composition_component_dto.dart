@@ -19,10 +19,8 @@ part 'institution_rules_composition_component_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesCompositionComponentDto
     implements
-        Built<
-          InstitutionRulesCompositionComponentDto,
-          InstitutionRulesCompositionComponentDtoBuilder
-        > {
+        Built<InstitutionRulesCompositionComponentDto,
+            InstitutionRulesCompositionComponentDtoBuilder> {
   @BuiltValueField(wireName: r'evidence')
   InstitutionRulesCompositionComponentDtoEvidenceEnum get evidence;
   // enum evidenceEnum {  theory,  practical,  };
@@ -40,9 +38,9 @@ abstract class InstitutionRulesCompositionComponentDto
 
   InstitutionRulesCompositionComponentDto._();
 
-  factory InstitutionRulesCompositionComponentDto([
-    void updates(InstitutionRulesCompositionComponentDtoBuilder b),
-  ]) = _$InstitutionRulesCompositionComponentDto;
+  factory InstitutionRulesCompositionComponentDto(
+          [void updates(InstitutionRulesCompositionComponentDtoBuilder b)]) =
+      _$InstitutionRulesCompositionComponentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesCompositionComponentDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$InstitutionRulesCompositionComponentDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesCompositionComponentDto,
-    _$InstitutionRulesCompositionComponentDto,
+    _$InstitutionRulesCompositionComponentDto
   ];
 
   @override
@@ -71,9 +69,8 @@ class _$InstitutionRulesCompositionComponentDtoSerializer
     yield r'evidence';
     yield serializers.serialize(
       object.evidence,
-      specifiedType: const FullType(
-        InstitutionRulesCompositionComponentDtoEvidenceEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionRulesCompositionComponentDtoEvidenceEnum),
     );
     if (object.satisfyingTerms != null) {
       yield r'satisfying_terms';
@@ -104,11 +101,9 @@ class _$InstitutionRulesCompositionComponentDtoSerializer
     InstitutionRulesCompositionComponentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,8 +122,7 @@ class _$InstitutionRulesCompositionComponentDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionRulesCompositionComponentDtoEvidenceEnum,
-            ),
+                InstitutionRulesCompositionComponentDtoEvidenceEnum),
           ) as InstitutionRulesCompositionComponentDtoEvidenceEnum;
           result.evidence = valueDes;
           break;
@@ -191,15 +185,15 @@ class InstitutionRulesCompositionComponentDtoEvidenceEnum extends EnumClass {
       _$institutionRulesCompositionComponentDtoEvidenceEnum_practical;
 
   static Serializer<InstitutionRulesCompositionComponentDtoEvidenceEnum>
-  get serializer =>
-      _$institutionRulesCompositionComponentDtoEvidenceEnumSerializer;
+      get serializer =>
+          _$institutionRulesCompositionComponentDtoEvidenceEnumSerializer;
 
   const InstitutionRulesCompositionComponentDtoEvidenceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionRulesCompositionComponentDtoEvidenceEnum>
-  get values => _$institutionRulesCompositionComponentDtoEvidenceEnumValues;
+      get values => _$institutionRulesCompositionComponentDtoEvidenceEnumValues;
   static InstitutionRulesCompositionComponentDtoEvidenceEnum valueOf(
-    String name,
-  ) => _$institutionRulesCompositionComponentDtoEvidenceEnumValueOf(name);
+          String name) =>
+      _$institutionRulesCompositionComponentDtoEvidenceEnumValueOf(name);
 }

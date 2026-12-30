@@ -72,7 +72,9 @@ describe('LmsForumsController', () => {
   };
 
   it('OP-DEDUP-FORUMS no longer binds the legacy POST /lms/forums create (feature 68 owns it)', () => {
-    expect((controller as unknown as Record<string, unknown>).createForum).toBeUndefined();
+    expect(
+      (controller as unknown as Record<string, unknown>).createForum,
+    ).toBeUndefined();
   });
 
   it('routes createPost through the reply bridge with the capability-scoped actor', async () => {
@@ -168,7 +170,11 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
   const post = (actorId: string, parentId: string, intentId = uuid()) =>
     forums.createPost(
       FORUM,
-      { content: 'joined reply', parent_post_id: parentId, intent_id: intentId },
+      {
+        content: 'joined reply',
+        parent_post_id: parentId,
+        intent_id: intentId,
+      },
       reqOf(actorId),
     );
   const transition = <T extends Record<string, unknown>>(

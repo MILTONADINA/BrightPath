@@ -17,7 +17,10 @@ export class LibraryCustodyTransitionDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) copy_id!: string;
   @ApiProperty() version!: number;
-  @ApiProperty({ description: 'registered, on_loan, returned, lost, damaged, restored, retired' })
+  @ApiProperty({
+    description:
+      'registered, on_loan, returned, lost, damaged, restored, retired',
+  })
   event!: string;
   @ApiProperty() condition!: string;
   @ApiProperty({ format: 'uuid' }) recorded_by!: string;
@@ -27,7 +30,8 @@ export class LibraryCustodyTransitionDto {
 export class LibraryCustodyPageDto {
   @ApiProperty({ type: [LibraryCustodyTransitionDto] })
   data!: LibraryCustodyTransitionDto[];
-  @ApiProperty({ type: LibraryCursorPageMetaDto }) meta!: LibraryCursorPageMetaDto;
+  @ApiProperty({ type: LibraryCursorPageMetaDto })
+  meta!: LibraryCursorPageMetaDto;
 }
 
 export class LibraryLossVersionDto {
@@ -55,13 +59,17 @@ export class LibraryLossRecordDto {
   @ApiProperty({ enum: ['lost', 'damaged'] }) current_kind!: string;
   @ApiProperty({ enum: ['pending_review', 'confirmed', 'dismissed'] })
   review_state!: string;
-  @ApiProperty({ description: 'Every appended version, oldest first', type: [LibraryLossVersionDto] })
+  @ApiProperty({
+    description: 'Every appended version, oldest first',
+    type: [LibraryLossVersionDto],
+  })
   versions!: LibraryLossVersionDto[];
 }
 
 export class LibraryLossPageDto {
   @ApiProperty({ type: [LibraryLossRecordDto] }) data!: LibraryLossRecordDto[];
-  @ApiProperty({ type: LibraryCursorPageMetaDto }) meta!: LibraryCursorPageMetaDto;
+  @ApiProperty({ type: LibraryCursorPageMetaDto })
+  meta!: LibraryCursorPageMetaDto;
 }
 
 export class LibraryFineObligationReadDto {
@@ -69,7 +77,10 @@ export class LibraryFineObligationReadDto {
   @ApiProperty({ format: 'uuid' }) fine_id!: string;
   @ApiProperty({ enum: ['loan', 'loss'] }) source_kind!: string;
   @ApiProperty({ format: 'uuid' }) source_id!: string;
-  @ApiProperty({ pattern: EXACT_MONEY_PATTERN, description: 'Exact decimal string' })
+  @ApiProperty({
+    pattern: EXACT_MONEY_PATTERN,
+    description: 'Exact decimal string',
+  })
   amount!: string;
   @ApiProperty({ minLength: 3, maxLength: 3 }) currency!: string;
   @ApiProperty({ format: 'uuid' }) policy_version_id!: string;
@@ -77,7 +88,8 @@ export class LibraryFineObligationReadDto {
   @ApiProperty({ type: String, nullable: true }) fine_status!: string | null;
   @ApiProperty({
     pattern: EXACT_MONEY_PATTERN,
-    description: 'Policy cap per source minus every unreleased fine on the same source, in this currency',
+    description:
+      'Policy cap per source minus every unreleased fine on the same source, in this currency',
   })
   remaining_headroom!: string;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
@@ -86,7 +98,8 @@ export class LibraryFineObligationReadDto {
 export class LibraryFineObligationPageDto {
   @ApiProperty({ type: [LibraryFineObligationReadDto] })
   data!: LibraryFineObligationReadDto[];
-  @ApiProperty({ type: LibraryCursorPageMetaDto }) meta!: LibraryCursorPageMetaDto;
+  @ApiProperty({ type: LibraryCursorPageMetaDto })
+  meta!: LibraryCursorPageMetaDto;
 }
 
 export class LibraryFineAppealReadDto {
@@ -109,7 +122,8 @@ export class LibraryFineAppealReadDto {
     type: String,
     format: 'date',
     nullable: true,
-    description: 'Assessment date plus the bound policy appeal window; null when the fine has no bound policy',
+    description:
+      'Assessment date plus the bound policy appeal window; null when the fine has no bound policy',
   })
   appeal_window_ends_on!: string | null;
   @ApiProperty({ type: Number, nullable: true }) policy_version!: number | null;
@@ -119,15 +133,20 @@ export class LibraryFineAppealReadDto {
 export class LibraryFineAppealPageDto {
   @ApiProperty({ type: [LibraryFineAppealReadDto] })
   data!: LibraryFineAppealReadDto[];
-  @ApiProperty({ type: LibraryCursorPageMetaDto }) meta!: LibraryCursorPageMetaDto;
+  @ApiProperty({ type: LibraryCursorPageMetaDto })
+  meta!: LibraryCursorPageMetaDto;
 }
 
 export class LibraryAllocationReadDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) copy_id!: string | null;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) licence_id!: string | null;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) student_id!: string | null;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) staff_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) copy_id!:
+    string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) licence_id!:
+    string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) student_id!:
+    string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) staff_id!:
+    string | null;
   @ApiProperty({ type: String, nullable: true }) status!: string | null;
   @ApiProperty({ format: 'date-time' }) expiry_date!: string;
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
@@ -136,14 +155,18 @@ export class LibraryAllocationReadDto {
 }
 
 export class LibraryAllocationPageDto {
-  @ApiProperty({ type: [LibraryAllocationReadDto] }) data!: LibraryAllocationReadDto[];
-  @ApiProperty({ type: LibraryCursorPageMetaDto }) meta!: LibraryCursorPageMetaDto;
+  @ApiProperty({ type: [LibraryAllocationReadDto] })
+  data!: LibraryAllocationReadDto[];
+  @ApiProperty({ type: LibraryCursorPageMetaDto })
+  meta!: LibraryCursorPageMetaDto;
 }
 
 export class LibraryDeskLoanDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) copy_id!: string | null;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) book_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) copy_id!:
+    string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) book_id!:
+    string | null;
   @ApiProperty({ format: 'uuid' }) borrower_id!: string;
   @ApiProperty({ enum: ['student', 'staff'] }) borrower_type!: string;
   @ApiProperty({ format: 'date' }) borrowed_date!: string;
@@ -155,5 +178,6 @@ export class LibraryDeskLoanDto {
 
 export class LibraryDeskLoanPageDto {
   @ApiProperty({ type: [LibraryDeskLoanDto] }) data!: LibraryDeskLoanDto[];
-  @ApiProperty({ type: LibraryCursorPageMetaDto }) meta!: LibraryCursorPageMetaDto;
+  @ApiProperty({ type: LibraryCursorPageMetaDto })
+  meta!: LibraryCursorPageMetaDto;
 }

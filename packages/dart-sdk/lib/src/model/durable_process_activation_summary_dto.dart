@@ -21,10 +21,8 @@ part 'durable_process_activation_summary_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessActivationSummaryDto
     implements
-        Built<
-          DurableProcessActivationSummaryDto,
-          DurableProcessActivationSummaryDtoBuilder
-        > {
+        Built<DurableProcessActivationSummaryDto,
+            DurableProcessActivationSummaryDtoBuilder> {
   @BuiltValueField(wireName: r'manifest_digest')
   String get manifestDigest;
 
@@ -41,7 +39,7 @@ abstract class DurableProcessActivationSummaryDto
 
   @BuiltValueField(wireName: r'allowed_next_states')
   BuiltList<DurableProcessActivationSummaryDtoAllowedNextStatesEnum>
-  get allowedNextStates;
+      get allowedNextStates;
   // enum allowedNextStatesEnum {  DISABLED,  STAGED,  ENABLED,  SUSPENDED,  REVOKED,  EXPIRED,  SUPERSEDED,  };
 
   @BuiltValueField(wireName: r'updated_at')
@@ -49,9 +47,9 @@ abstract class DurableProcessActivationSummaryDto
 
   DurableProcessActivationSummaryDto._();
 
-  factory DurableProcessActivationSummaryDto([
-    void updates(DurableProcessActivationSummaryDtoBuilder b),
-  ]) = _$DurableProcessActivationSummaryDto;
+  factory DurableProcessActivationSummaryDto(
+          [void updates(DurableProcessActivationSummaryDtoBuilder b)]) =
+      _$DurableProcessActivationSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessActivationSummaryDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$DurableProcessActivationSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessActivationSummaryDto,
-    _$DurableProcessActivationSummaryDto,
+    _$DurableProcessActivationSummaryDto
   ];
 
   @override
@@ -85,9 +83,8 @@ class _$DurableProcessActivationSummaryDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        DurableProcessActivationSummaryDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(DurableProcessActivationSummaryDtoStateEnum),
     );
     yield r'manifest_sequence';
     yield serializers.serialize(
@@ -102,9 +99,8 @@ class _$DurableProcessActivationSummaryDtoSerializer
     yield r'allowed_next_states';
     yield serializers.serialize(
       object.allowedNextStates,
-      specifiedType: const FullType(BuiltList, [
-        FullType(DurableProcessActivationSummaryDtoAllowedNextStatesEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(DurableProcessActivationSummaryDtoAllowedNextStatesEnum)]),
     );
     yield r'updated_at';
     yield serializers.serialize(
@@ -119,11 +115,9 @@ class _$DurableProcessActivationSummaryDtoSerializer
     DurableProcessActivationSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -148,9 +142,8 @@ class _$DurableProcessActivationSummaryDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessActivationSummaryDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(DurableProcessActivationSummaryDtoStateEnum),
           ) as DurableProcessActivationSummaryDtoStateEnum;
           result.state = valueDes;
           break;
@@ -169,17 +162,13 @@ class _$DurableProcessActivationSummaryDtoSerializer
           result.receiptId = valueDes;
           break;
         case r'allowed_next_states':
-          final valueDes =
-              serializers.deserialize(
-                value,
-                specifiedType: const FullType(BuiltList, [
-                  FullType(
-                    DurableProcessActivationSummaryDtoAllowedNextStatesEnum,
-                  ),
-                ]),
-              ) as BuiltList<
-                DurableProcessActivationSummaryDtoAllowedNextStatesEnum
-              >;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(DurableProcessActivationSummaryDtoAllowedNextStatesEnum)
+            ]),
+          ) as BuiltList<
+              DurableProcessActivationSummaryDtoAllowedNextStatesEnum>;
           result.allowedNextStates.replace(valueDes);
           break;
         case r'updated_at':
@@ -242,10 +231,10 @@ class DurableProcessActivationSummaryDtoStateEnum extends EnumClass {
       _$durableProcessActivationSummaryDtoStateEnum_SUPERSEDED;
 
   static Serializer<DurableProcessActivationSummaryDtoStateEnum>
-  get serializer => _$durableProcessActivationSummaryDtoStateEnumSerializer;
+      get serializer => _$durableProcessActivationSummaryDtoStateEnumSerializer;
 
   const DurableProcessActivationSummaryDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DurableProcessActivationSummaryDtoStateEnum> get values =>
       _$durableProcessActivationSummaryDtoStateEnumValues;
@@ -257,7 +246,8 @@ class DurableProcessActivationSummaryDtoAllowedNextStatesEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'DISABLED')
   static const DurableProcessActivationSummaryDtoAllowedNextStatesEnum
-  DISABLED = _$durableProcessActivationSummaryDtoAllowedNextStatesEnum_DISABLED;
+      DISABLED =
+      _$durableProcessActivationSummaryDtoAllowedNextStatesEnum_DISABLED;
   @BuiltValueEnumConst(wireName: r'STAGED')
   static const DurableProcessActivationSummaryDtoAllowedNextStatesEnum STAGED =
       _$durableProcessActivationSummaryDtoAllowedNextStatesEnum_STAGED;
@@ -266,7 +256,7 @@ class DurableProcessActivationSummaryDtoAllowedNextStatesEnum
       _$durableProcessActivationSummaryDtoAllowedNextStatesEnum_ENABLED;
   @BuiltValueEnumConst(wireName: r'SUSPENDED')
   static const DurableProcessActivationSummaryDtoAllowedNextStatesEnum
-  SUSPENDED =
+      SUSPENDED =
       _$durableProcessActivationSummaryDtoAllowedNextStatesEnum_SUSPENDED;
   @BuiltValueEnumConst(wireName: r'REVOKED')
   static const DurableProcessActivationSummaryDtoAllowedNextStatesEnum REVOKED =
@@ -276,19 +266,20 @@ class DurableProcessActivationSummaryDtoAllowedNextStatesEnum
       _$durableProcessActivationSummaryDtoAllowedNextStatesEnum_EXPIRED;
   @BuiltValueEnumConst(wireName: r'SUPERSEDED')
   static const DurableProcessActivationSummaryDtoAllowedNextStatesEnum
-  SUPERSEDED =
+      SUPERSEDED =
       _$durableProcessActivationSummaryDtoAllowedNextStatesEnum_SUPERSEDED;
 
   static Serializer<DurableProcessActivationSummaryDtoAllowedNextStatesEnum>
-  get serializer =>
-      _$durableProcessActivationSummaryDtoAllowedNextStatesEnumSerializer;
+      get serializer =>
+          _$durableProcessActivationSummaryDtoAllowedNextStatesEnumSerializer;
 
   const DurableProcessActivationSummaryDtoAllowedNextStatesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DurableProcessActivationSummaryDtoAllowedNextStatesEnum>
-  get values => _$durableProcessActivationSummaryDtoAllowedNextStatesEnumValues;
+      get values =>
+          _$durableProcessActivationSummaryDtoAllowedNextStatesEnumValues;
   static DurableProcessActivationSummaryDtoAllowedNextStatesEnum valueOf(
-    String name,
-  ) => _$durableProcessActivationSummaryDtoAllowedNextStatesEnumValueOf(name);
+          String name) =>
+      _$durableProcessActivationSummaryDtoAllowedNextStatesEnumValueOf(name);
 }

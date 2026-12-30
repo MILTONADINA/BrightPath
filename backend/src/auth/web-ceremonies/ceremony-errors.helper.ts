@@ -19,7 +19,10 @@ export const ceremonyDisabled = () =>
 
 /** 400: unknown, expired, used, exhausted or wrong-purpose link. */
 export const ceremonyLinkInvalid = () =>
-  new DomainException(ErrorCode.AUTH_CEREMONY_LINK_INVALID, LINK_INVALID_MESSAGE);
+  new DomainException(
+    ErrorCode.AUTH_CEREMONY_LINK_INVALID,
+    LINK_INVALID_MESSAGE,
+  );
 
 /** 401: substituted state/verifier/redirect, concurrent or expired attempt. */
 export const ceremonyAttemptInvalid = () =>

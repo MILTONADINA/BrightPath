@@ -1,5 +1,8 @@
+// INV-VERIFY-024-CLASS: Enumerates every feature-09 DTO file and asserts each mutation-shaped DTO class carries intent_id.
 import { readdirSync, readFileSync } from 'fs';
 import { join, resolve } from 'path';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
 import {
   evaluateQuietHours,
   isValidTimeZone,
@@ -46,7 +49,10 @@ function read(relative: string): string {
 function classes(source: string): Map<string, string> {
   const pattern = /(export )?class (\w+)(?: extends (\w+))?/g;
   const marks = [...source.matchAll(pattern)];
-  const own = new Map<string, { body: string; parent?: string; exported: boolean }>();
+  const own = new Map<
+    string,
+    { body: string; parent?: string; exported: boolean }
+  >();
   marks.forEach((m, i) => {
     const end = i + 1 < marks.length ? marks[i + 1].index : source.length;
     own.set(m[2], {
@@ -135,11 +141,35 @@ describe('FR-026', () => {
       expect(carriesIntent(body!)).toBe(true);
     });
 
+    it.each(NAMED_MUTATION_DTOS)(
+      'behaviour: %s %s refuses a body without a well-formed intent_id',
+      (file, name) => {
+        // Load the real DTO class the requirement row names.
+        const loaded: Record<string, unknown> = jest.requireActual(
+          join(DTO_DIR, file),
+        );
+        const Dto = loaded[name];
+        expect(typeof Dto).toBe('function');
+        if (typeof Dto !== 'function') return;
+        const missing = validateSync(plainToInstance(Dto, {})).map(
+          (e) => e.property,
+        );
+        expect(missing).toContain('intent_id');
+        const malformed = validateSync(
+          plainToInstance(Dto, { intent_id: 'not-a-uuid' }),
+        ).map((e) => e.property);
+        expect(malformed).toContain('intent_id');
+      },
+    );
+
     it('every mutation-shaped DTO class in a feature-09 DTO file carries intent_id', () => {
       const missing: string[] = [];
       for (const file of readdirSync(DTO_DIR)) {
-        if (!file.endsWith('.dto.ts') || LEGACY_PROTOTYPE_DTO_FILES.has(file)) continue;
-        for (const [name, body] of classes(readFileSync(join(DTO_DIR, file), 'utf8'))) {
+        if (!file.endsWith('.dto.ts') || LEGACY_PROTOTYPE_DTO_FILES.has(file))
+          continue;
+        for (const [name, body] of classes(
+          readFileSync(join(DTO_DIR, file), 'utf8'),
+        )) {
           if (READ_SHAPE.test(name) || !MUTATION_SHAPE.test(name)) continue;
           if (PROVIDER_ORIGINATED.has(name)) continue;
           if (!carriesIntent(body)) missing.push(`${file}:${name}`);
@@ -187,7 +217,8 @@ describe('FR-026', () => {
   });
 
   describe('AC-007 previews go through communication-preview-minimisation.helper.ts', () => {
-    const HELPER = /from '(\.\.\/)*(\.\/)?communication-preview-minimisation\.helper'/;
+    const HELPER =
+      /from '(\.\.\/)*(\.\/)?communication-preview-minimisation\.helper'/;
     const PREVIEW_SURFACES = [
       'outbox/comm-outbox.service.ts',
       'sms/sms.service.ts',
@@ -195,11 +226,14 @@ describe('FR-026', () => {
       'communication-preview-check.service.ts',
     ];
 
-    it.each(PREVIEW_SURFACES)('%s imports the helper and refuses sensitive categories', (file) => {
-      const source = read(file);
-      expect(source).toMatch(HELPER);
-      expect(source).toMatch(/findSensitivePreviewCategories\(/);
-    });
+    it.each(PREVIEW_SURFACES)(
+      '%s imports the helper and refuses sensitive categories',
+      (file) => {
+        const source = read(file);
+        expect(source).toMatch(HELPER);
+        expect(source).toMatch(/findSensitivePreviewCategories\(/);
+      },
+    );
 
     /** A provider call site whose body was minimised upstream names that upstream. */
     const UPSTREAM: Record<string, string> = {
@@ -214,7 +248,12 @@ describe('FR-026', () => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const full = join(dir, entry.name);
         if (entry.isDirectory()) walk(full, out);
-        else if (entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts') && !entry.name.includes('spec-helper')) out.push(full);
+        else if (
+          entry.name.endsWith('.ts') &&
+          !entry.name.endsWith('.spec.ts') &&
+          !entry.name.includes('spec-helper')
+        )
+          out.push(full);
       }
       return out;
     }
@@ -227,7 +266,8 @@ describe('FR-026', () => {
         const relative = full.slice(COMM_DIR.length + 1);
         if (HELPER.test(source)) continue;
         const upstream = UPSTREAM[relative];
-        if (!upstream || !HELPER.test(read(upstream))) unaccounted.push(relative);
+        if (!upstream || !HELPER.test(read(upstream)))
+          unaccounted.push(relative);
       }
       expect(unaccounted).toEqual([]);
     });
@@ -253,7 +293,9 @@ describe('FR-026', () => {
     });
 
     it('dispatches the same instant for a school whose zone is outside the window', () => {
-      expect(evaluateQuietHours(nightly('UTC'), now)).toEqual({ kind: 'dispatch' });
+      expect(evaluateQuietHours(nightly('UTC'), now)).toEqual({
+        kind: 'dispatch',
+      });
     });
 
     it('suppresses with no signed policy and never defaults a window or zone', () => {
@@ -279,7 +321,13 @@ describe('FR-026', () => {
     it("dispatches under the school's explicitly signed value 'none'", () => {
       expect(
         evaluateQuietHours(
-          { version: 1, window_kind: 'none', start_minute: null, end_minute: null, timezone: 'Africa/Lagos' },
+          {
+            version: 1,
+            window_kind: 'none',
+            start_minute: null,
+            end_minute: null,
+            timezone: 'Africa/Lagos',
+          },
           now,
         ),
       ).toEqual({ kind: 'dispatch' });
@@ -322,14 +370,18 @@ describe('FR-026', () => {
     });
 
     it('parses provider reports with the currency first or last', () => {
-      expect(parseProviderCost('KES 0.8000')).toMatchObject({ currency: 'KES' });
+      expect(parseProviderCost('KES 0.8000')).toMatchObject({
+        currency: 'KES',
+      });
       expect(parseProviderCost('0.80 NGN')?.minor.toString()).toBe('80');
     });
 
     it('never adds or compares across currencies', () => {
       const kes = toExactMinorUnits('1.00', 'KES')!;
       const ngn = toExactMinorUnits('1.00', 'NGN')!;
-      expect(() => addExactCost(kes, ngn)).toThrow('COMM_COST_CURRENCY_MISMATCH');
+      expect(() => addExactCost(kes, ngn)).toThrow(
+        'COMM_COST_CURRENCY_MISMATCH',
+      );
       expect(addExactCost(kes, kes).minor.toString()).toBe('200');
       expect(costFitsBudget(kes, ngn)).toBe(false);
       expect(costFitsBudget(kes, toExactMinorUnits('2.00', 'KES'))).toBe(true);
@@ -352,10 +404,25 @@ describe('FR-026', () => {
   describe('AC-011 signals carry owner, threshold and runbook', () => {
     it('declares the four provisional signals with their thresholds', () => {
       const byId = new Map(COMM_SIGNAL_CATALOGUE.map((s) => [s.id, s]));
-      expect(byId.get('COMM-SIG-INDETERMINATE-PAID')).toMatchObject({ threshold: 3600, unit: 'seconds', severity: 'page' });
-      expect(byId.get('COMM-SIG-INDETERMINATE-UNPAID')).toMatchObject({ threshold: 86400, unit: 'seconds', severity: 'page' });
-      expect(byId.get('COMM-SIG-OUTBOX-AGE')).toMatchObject({ threshold: 600, unit: 'seconds', severity: 'ticket' });
-      expect(byId.get('COMM-SIG-UNTRIAGED-REPORTS')).toMatchObject({ threshold: 2, unit: 'school_days' });
+      expect(byId.get('COMM-SIG-INDETERMINATE-PAID')).toMatchObject({
+        threshold: 3600,
+        unit: 'seconds',
+        severity: 'page',
+      });
+      expect(byId.get('COMM-SIG-INDETERMINATE-UNPAID')).toMatchObject({
+        threshold: 86400,
+        unit: 'seconds',
+        severity: 'page',
+      });
+      expect(byId.get('COMM-SIG-OUTBOX-AGE')).toMatchObject({
+        threshold: 600,
+        unit: 'seconds',
+        severity: 'ticket',
+      });
+      expect(byId.get('COMM-SIG-UNTRIAGED-REPORTS')).toMatchObject({
+        threshold: 2,
+        unit: 'school_days',
+      });
     });
 
     it('reads an unmeasured signal as unknown, never ok', () => {
@@ -363,7 +430,9 @@ describe('FR-026', () => {
       const byId = new Map(readings.map((r) => [r.id, r]));
       expect(byId.get('COMM-SIG-OUTBOX-AGE')?.status).toBe('firing');
       expect(byId.get('COMM-SIG-INDETERMINATE-PAID')?.status).toBe('unknown');
-      expect(evaluateCommSignals({ 'COMM-SIG-OUTBOX-AGE': 599 })[2].status).toBe('ok');
+      expect(
+        evaluateCommSignals({ 'COMM-SIG-OUTBOX-AGE': 599 })[2].status,
+      ).toBe('ok');
     });
   });
 });

@@ -19,10 +19,8 @@ part 'provider_data_exchange_record_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeRecordDto
     implements
-        Built<
-          ProviderDataExchangeRecordDto,
-          ProviderDataExchangeRecordDtoBuilder
-        > {
+        Built<ProviderDataExchangeRecordDto,
+            ProviderDataExchangeRecordDtoBuilder> {
   /// BrightPath identifier of the record subject
   @BuiltValueField(wireName: r'internal_id')
   String get internalId;
@@ -37,9 +35,9 @@ abstract class ProviderDataExchangeRecordDto
 
   ProviderDataExchangeRecordDto._();
 
-  factory ProviderDataExchangeRecordDto([
-    void updates(ProviderDataExchangeRecordDtoBuilder b),
-  ]) = _$ProviderDataExchangeRecordDto;
+  factory ProviderDataExchangeRecordDto(
+          [void updates(ProviderDataExchangeRecordDtoBuilder b)]) =
+      _$ProviderDataExchangeRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeRecordDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$ProviderDataExchangeRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeRecordDto,
-    _$ProviderDataExchangeRecordDto,
+    _$ProviderDataExchangeRecordDto
   ];
 
   @override
@@ -78,10 +76,8 @@ class _$ProviderDataExchangeRecordDtoSerializer
     yield r'values';
     yield serializers.serialize(
       object.values,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
   }
 
@@ -91,11 +87,9 @@ class _$ProviderDataExchangeRecordDtoSerializer
     ProviderDataExchangeRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,10 +121,8 @@ class _$ProviderDataExchangeRecordDtoSerializer
         case r'values':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.values.replace(valueDes);
           break;

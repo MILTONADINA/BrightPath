@@ -12,8 +12,6 @@ import {
   Injectable,
   ValidationPipe,
 } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Test, TestingModule } from '@nestjs/testing';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -34,9 +32,7 @@ import {
   OFFLINE_RECOVERY_ROUTES,
   admittedOfflineRecoveryRoutes,
 } from '../offline/offline-recovery-routes.helper';
-import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
-import * as admission from './sync-offline-admission.helper';
 import { SyncController } from './sync.controller';
 import { SyncUpsertService } from './sync-upsert.service';
 
@@ -48,6 +44,7 @@ import { SyncHelperService } from './sync-helper.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+import { captureGrantStore } from '../attendance/attendance-capture-grant.spec-helper';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const CLASS_ID = '22222222-2222-4222-8222-222222222222';
@@ -94,24 +91,35 @@ describe('generated sync client contract', () => {
   let tx: Record<string, any>;
 
   beforeAll(async () => {
+    // FR-002: the caller holds the BP-ATTENDANCE-CAPTURE-001 teacher grant in
+    // the class's school and is its homeroom teacher (a role label alone no
+    // longer admits a capture).
     const prisma = withOperationDefaults({
-      // FR-011 archive gate: no lifecycle transition => tenant not archived.
-      tenant_lifecycle_transitions: {
-        findFirst: jest.fn().mockResolvedValue(null),
-      },
-      attendance_records: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({
-          id: RECORD_ID,
-          updated_at: new Date('2026-08-15T10:00:00.000Z'),
-        }),
-      },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: CLASS_ID,
-          class_teacher_id: null,
-          organization_id: 'organization-1',
-        }),
+      ...captureGrantStore([
+        { principal: 'user-1', organizationId: 'organization-1' },
+      ]),
+      ...{
+        // FR-011 archive gate: no lifecycle transition => tenant not archived.
+        tenant_lifecycle_transitions: {
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        attendance_records: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({
+            id: RECORD_ID,
+            updated_at: new Date('2026-08-15T10:00:00.000Z'),
+          }),
+        },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: CLASS_ID,
+            class_teacher_id: 'staff-user-1',
+            organization_id: 'organization-1',
+          }),
+        },
+        staff: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'staff-user-1' }),
+        },
       },
     });
     tx = prisma as unknown as Record<string, any>;
@@ -199,7 +207,9 @@ describe('generated sync client contract', () => {
     // The generic table envelope publishes no body; the legacy, profile-denied
     // record routes keep their table union (no clinic_visits) until Flutter
     // migrates.
-    expect(document.paths['/api/v1/sync/{table}'].post?.requestBody).toBeUndefined();
+    expect(
+      document.paths['/api/v1/sync/{table}'].post?.requestBody,
+    ).toBeUndefined();
     for (const operation of [
       document.paths['/api/v1/sync/record/{table}'].post,
       document.paths['/api/v1/sync/record/{table}/{id}'].patch,
@@ -264,8 +274,12 @@ describe('generated sync client contract', () => {
       .send(BODY);
 
     expect(response.status).toBe(404);
-    expect(JSON.stringify(response.body)).toContain('RELEASE.OPERATION.DISABLED');
-    expect(JSON.stringify(response.body)).not.toContain('SYNC.ENVELOPE.REFUSED');
+    expect(JSON.stringify(response.body)).toContain(
+      'RELEASE.OPERATION.DISABLED',
+    );
+    expect(JSON.stringify(response.body)).not.toContain(
+      'SYNC.ENVELOPE.REFUSED',
+    );
     expect(tx.attendance_records.create).not.toHaveBeenCalled();
   });
 });
@@ -405,7 +419,9 @@ describe('feature 28 generated operation projection', () => {
             user_roles: {
               findMany: jest
                 .fn()
-                .mockResolvedValue([{ role: 'admin', organization_id: 'org-ug' }]),
+                .mockResolvedValue([
+                  { role: 'admin', organization_id: 'org-ug' },
+                ]),
             },
             schools: {
               findMany: jest
@@ -542,7 +558,12 @@ describe('feature 25 native offline journeys anchors', () => {
     }
     expect(
       f25Policy.classifyClientAnswer(
-        { status: 200, contentType: 'text/html', body: '<html/>', byteLength: 7 },
+        {
+          status: 200,
+          contentType: 'text/html',
+          body: '<html/>',
+          byteLength: 7,
+        },
         1024,
       ).kind,
     ).toBe('non_json');

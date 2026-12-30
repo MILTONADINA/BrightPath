@@ -3,17 +3,17 @@
 // Tests for SyncService lifecycle and SyncState.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 import 'sync_service_test_helpers.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 void main() {
   group('SyncService lifecycle', () {
     test('stopPeriodicSync does not throw when never started', () {
       final api = RecordingApiClient();
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       final service = SyncService(api: api, queue: queue);
 
       expect(() => service.stopPeriodicSync(), returnsNormally);
@@ -21,7 +21,7 @@ void main() {
 
     test('dispose is safe after manual stopPeriodicSync', () {
       final api = RecordingApiClient();
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       final service = SyncService(api: api, queue: queue);
       // Do NOT call startPeriodicSync (it uses platform channels in tests)
       // Verify dispose is safe when nothing was started

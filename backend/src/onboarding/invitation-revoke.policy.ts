@@ -16,17 +16,12 @@ import { assertCanGrantRole } from './invitation-role-ceiling';
  * administrators).
  */
 export type InvitationClass =
-  | 'staff'
-  | 'administrator'
-  | 'operator'
-  | 'guardian'
-  | 'student';
+  'staff' | 'administrator' | 'operator' | 'guardian' | 'student';
 
 /** FIRST_SCHOOL_PORTAL_V1: staff-only; administrator invitations by operator. */
-export const ENABLED_INVITATION_CLASSES: ReadonlySet<InvitationClass> = new Set([
-  'staff',
-  'administrator',
-]);
+export const ENABLED_INVITATION_CLASSES: ReadonlySet<InvitationClass> = new Set(
+  ['staff', 'administrator'],
+);
 
 const OPERATOR_ROLES = new Set<string>([
   APP_ROLES.PLATFORM_ADMIN,
@@ -83,7 +78,9 @@ export function assertMayRevokeInvitation(
   }
   // Staff invitation: school administrator within their delegation ceiling.
   // The operator holds no school-content capability.
-  const schoolRoles = normalized.filter((r) => SCHOOL_REVOKER_ROLES.includes(r));
+  const schoolRoles = normalized.filter((r) =>
+    SCHOOL_REVOKER_ROLES.includes(r),
+  );
   if (schoolRoles.length === 0) throw notRevocable();
   try {
     assertCanGrantRole(schoolRoles, invitedRole);

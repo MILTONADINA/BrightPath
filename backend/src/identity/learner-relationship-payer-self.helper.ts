@@ -4,10 +4,7 @@ import {
   identityRelationshipsEnabled,
   resolvePrincipalParties,
 } from './learner-relationship-live-set.helper';
-import {
-  PAYER_ITEMS_MAX,
-  resolvePayerObligationItems,
-} from './learner-relationship-payer-items.helper';
+import { resolvePayerObligationItems } from './learner-relationship-payer-items.helper';
 import { scopedOrganizationIds } from './learner-relationship-self-view.helper';
 import type { RelationshipActorContext } from './learner-relationship-write.helper';
 import type {
@@ -74,12 +71,13 @@ export async function readPayerSelfObligations(
     env,
   );
   if (!view) throw operationDisabled();
-  // One verdict per obligation read; a full page means more may follow.
+  // One verdict per obligation of the page; `more` is read from the probe row
+  // past it, so a list of exactly 100 is complete.
   const verdictIds = [
     ...view.items.map((i) => i.invoice_id),
     ...view.refusals.map((r) => r.invoice_id),
   ].sort();
-  const more = verdictIds.length >= PAYER_ITEMS_MAX;
+  const more = view.more === true;
   return {
     items: view.items.map((i) => ({
       invoice_id: i.invoice_id,

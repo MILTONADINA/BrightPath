@@ -20,10 +20,8 @@ part 'analytics_controller_get_insights200_response.g.dart';
 @BuiltValue()
 abstract class AnalyticsControllerGetInsights200Response
     implements
-        Built<
-          AnalyticsControllerGetInsights200Response,
-          AnalyticsControllerGetInsights200ResponseBuilder
-        > {
+        Built<AnalyticsControllerGetInsights200Response,
+            AnalyticsControllerGetInsights200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class AnalyticsControllerGetInsights200Response
 
   AnalyticsControllerGetInsights200Response._();
 
-  factory AnalyticsControllerGetInsights200Response([
-    void updates(AnalyticsControllerGetInsights200ResponseBuilder b),
-  ]) = _$AnalyticsControllerGetInsights200Response;
+  factory AnalyticsControllerGetInsights200Response(
+          [void updates(AnalyticsControllerGetInsights200ResponseBuilder b)]) =
+      _$AnalyticsControllerGetInsights200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AnalyticsControllerGetInsights200ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$AnalyticsControllerGetInsights200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AnalyticsControllerGetInsights200Response,
-    _$AnalyticsControllerGetInsights200Response,
+    _$AnalyticsControllerGetInsights200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$AnalyticsControllerGetInsights200ResponseSerializer
     AnalyticsControllerGetInsights200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -37,9 +37,9 @@ abstract class CatalogueManifestItemDto
 
   CatalogueManifestItemDto._();
 
-  factory CatalogueManifestItemDto([
-    void updates(CatalogueManifestItemDtoBuilder b),
-  ]) = _$CatalogueManifestItemDto;
+  factory CatalogueManifestItemDto(
+          [void updates(CatalogueManifestItemDtoBuilder b)]) =
+      _$CatalogueManifestItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CatalogueManifestItemDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$CatalogueManifestItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     CatalogueManifestItemDto,
-    _$CatalogueManifestItemDto,
+    _$CatalogueManifestItemDto
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$CatalogueManifestItemDtoSerializer
     CatalogueManifestItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

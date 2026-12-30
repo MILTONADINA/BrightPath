@@ -27,9 +27,9 @@ abstract class AuthCeremoniesMfaResultDto
 
   AuthCeremoniesMfaResultDto._();
 
-  factory AuthCeremoniesMfaResultDto([
-    void updates(AuthCeremoniesMfaResultDtoBuilder b),
-  ]) = _$AuthCeremoniesMfaResultDto;
+  factory AuthCeremoniesMfaResultDto(
+          [void updates(AuthCeremoniesMfaResultDtoBuilder b)]) =
+      _$AuthCeremoniesMfaResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesMfaResultDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$AuthCeremoniesMfaResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesMfaResultDto,
-    _$AuthCeremoniesMfaResultDto,
+    _$AuthCeremoniesMfaResultDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$AuthCeremoniesMfaResultDtoSerializer
     AuthCeremoniesMfaResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -36,6 +36,7 @@ import {
   PrivacyRightsExportManifestDto,
 } from './dto/privacy-rights-export.dto';
 import { attachmentDisposition } from '../common/security-content/context-encoders.helper';
+import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
 
 /**
  * Feature 83 FR-015 / US-83.8: access and portability export. The export is
@@ -91,7 +92,8 @@ export class RightsCaseExportController {
   @ApiResponse({ status: 201, type: PrivacyRightsExportCapabilityDto })
   @ApiResponse({
     status: 404,
-    description: 'RIGHTS.SUBJECT.UNRESOLVED or RIGHTS.EXPORT.CAPABILITY_INVALID',
+    description:
+      'RIGHTS.SUBJECT.UNRESOLVED or RIGHTS.EXPORT.CAPABILITY_INVALID',
   })
   @ApiResponse({
     status: 409,
@@ -107,6 +109,7 @@ export class RightsCaseExportController {
   }
 
   @Post('rights-exports/redeem')
+  @ReleaseOperationDisabled('privacy.rights_export.redeem')
   @HttpCode(200)
   @SkipIdempotency()
   @Header('Cache-Control', 'private, no-store')
@@ -123,7 +126,8 @@ export class RightsCaseExportController {
   })
   @ApiResponse({
     status: 404,
-    description: 'RIGHTS.EXPORT.CAPABILITY_INVALID (used, expired, wrong requester)',
+    description:
+      'RIGHTS.EXPORT.CAPABILITY_INVALID (used, expired, wrong requester)',
   })
   @ApiResponse({ status: 409, description: 'RIGHTS.EXPORT.DISABLED' })
   async redeem(
@@ -134,7 +138,9 @@ export class RightsCaseExportController {
     const out = await this.delivery.redeem(privacyActor(user, req), dto);
     return new StreamableFile(out.bytes, {
       type: out.contentType,
-      disposition: attachmentDisposition(`rights-export-${out.digest.slice(0, 16)}.json`),
+      disposition: attachmentDisposition(
+        `rights-export-${out.digest.slice(0, 16)}.json`,
+      ),
     });
   }
 }

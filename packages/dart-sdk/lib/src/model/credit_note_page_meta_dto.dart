@@ -36,9 +36,8 @@ abstract class CreditNotePageMetaDto
 
   CreditNotePageMetaDto._();
 
-  factory CreditNotePageMetaDto([
-    void updates(CreditNotePageMetaDtoBuilder b),
-  ]) = _$CreditNotePageMetaDto;
+  factory CreditNotePageMetaDto(
+      [void updates(CreditNotePageMetaDtoBuilder b)]) = _$CreditNotePageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreditNotePageMetaDtoBuilder b) => b;
@@ -53,7 +52,7 @@ class _$CreditNotePageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreditNotePageMetaDto,
-    _$CreditNotePageMetaDto,
+    _$CreditNotePageMetaDto
   ];
 
   @override
@@ -99,11 +98,9 @@ class _$CreditNotePageMetaDtoSerializer
     CreditNotePageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

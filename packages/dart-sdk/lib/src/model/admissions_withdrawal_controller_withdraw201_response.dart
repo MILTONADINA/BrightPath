@@ -20,10 +20,8 @@ part 'admissions_withdrawal_controller_withdraw201_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsWithdrawalControllerWithdraw201Response
     implements
-        Built<
-          AdmissionsWithdrawalControllerWithdraw201Response,
-          AdmissionsWithdrawalControllerWithdraw201ResponseBuilder
-        > {
+        Built<AdmissionsWithdrawalControllerWithdraw201Response,
+            AdmissionsWithdrawalControllerWithdraw201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AdmissionsWithdrawalControllerWithdraw201Response
 
   AdmissionsWithdrawalControllerWithdraw201Response._();
 
-  factory AdmissionsWithdrawalControllerWithdraw201Response([
-    void updates(AdmissionsWithdrawalControllerWithdraw201ResponseBuilder b),
-  ]) = _$AdmissionsWithdrawalControllerWithdraw201Response;
+  factory AdmissionsWithdrawalControllerWithdraw201Response(
+          [void updates(
+              AdmissionsWithdrawalControllerWithdraw201ResponseBuilder b)]) =
+      _$AdmissionsWithdrawalControllerWithdraw201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsWithdrawalControllerWithdraw201ResponseBuilder b,
-  ) => b;
+          AdmissionsWithdrawalControllerWithdraw201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsWithdrawalControllerWithdraw201Response>
-  get serializer =>
-      _$AdmissionsWithdrawalControllerWithdraw201ResponseSerializer();
+      get serializer =>
+          _$AdmissionsWithdrawalControllerWithdraw201ResponseSerializer();
 }
 
 class _$AdmissionsWithdrawalControllerWithdraw201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AdmissionsWithdrawalControllerWithdraw201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsWithdrawalControllerWithdraw201Response,
-    _$AdmissionsWithdrawalControllerWithdraw201Response,
+    _$AdmissionsWithdrawalControllerWithdraw201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AdmissionsWithdrawalControllerWithdraw201ResponseSerializer
     AdmissionsWithdrawalControllerWithdraw201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,0 +1,131 @@
+COMMAND: python3 docs/evidence/native/device-20261207/r6-device-facts.py
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 5075
+QUERY: adb -s DRGGAM2872506159 get-state
+device
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell getprop ro.product.model
+Nokia 6.1 Plus
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell getprop ro.build.version.release
+10
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell getprop ro.build.version.sdk
+29
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell getprop ro.product.cpu.abi
+arm64-v8a
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell getprop ro.board.platform
+sdm660
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell getprop ro.hardware
+qcom
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell getprop ro.hardware.keystore
+(empty)
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell getprop ro.hardware.gatekeeper
+(empty)
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell getprop ro.boot.strongbox
+(empty)
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell free -k
+total        used        free      shared     buffers
+Mem:          5870700     5645856      224844        6332       73220
+-/+ buffers/cache:        5572636      298064
+Swap:         1572860      258400     1314460
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell nproc
+6
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell cat /proc/cpuinfo
+Processor	: AArch64 Processor rev 4 (aarch64)
+processor	: 0
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x801
+CPU revision	: 4
+
+processor	: 1
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x801
+CPU revision	: 4
+
+processor	: 2
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x801
+CPU revision	: 4
+
+processor	: 3
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x801
+CPU revision	: 4
+
+processor	: 4
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x800
+CPU revision	: 2
+
+processor	: 5
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x800
+CPU revision	: 2
+
+processor	: 6
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x800
+CPU revision	: 2
+
+processor	: 7
+BogoMIPS	: 38.40
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32
+CPU implementer	: 0x51
+CPU architecture: 8
+CPU variant	: 0xa
+CPU part	: 0x800
+CPU revision	: 2
+
+Hardware	: Qualcomm Technologies, Inc SDM636
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell df -k /data
+Filesystem            1K-blocks    Used Available Use% Mounted on
+/dev/block/mmcblk0p85  52625944 6883768  45594720  14% /data
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell pm has-feature android.hardware.strongbox_keystore
+false
+QUERY_EXIT_CODE: 1
+QUERY: adb -s DRGGAM2872506159 shell pm has-feature android.hardware.hardware_keystore
+false
+QUERY_EXIT_CODE: 1
+DEVICE_FACTS_CAPTURE: complete
+
+RESULT: r6-05-device-facts exit_code=0 timed_out=false

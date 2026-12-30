@@ -21,9 +21,8 @@ part 'university_professional_registration_controller_bind_evidence200_response.
 abstract class UniversityProfessionalRegistrationControllerBindEvidence200Response
     implements
         Built<
-          UniversityProfessionalRegistrationControllerBindEvidence200Response,
-          UniversityProfessionalRegistrationControllerBindEvidence200ResponseBuilder
-        > {
+            UniversityProfessionalRegistrationControllerBindEvidence200Response,
+            UniversityProfessionalRegistrationControllerBindEvidence200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class UniversityProfessionalRegistrationControllerBindEvidence200Respon
 
   UniversityProfessionalRegistrationControllerBindEvidence200Response._();
 
-  factory UniversityProfessionalRegistrationControllerBindEvidence200Response([
-    void updates(
-      UniversityProfessionalRegistrationControllerBindEvidence200ResponseBuilder
-      b,
-    ),
-  ]) = _$UniversityProfessionalRegistrationControllerBindEvidence200Response;
+  factory UniversityProfessionalRegistrationControllerBindEvidence200Response(
+          [void updates(
+              UniversityProfessionalRegistrationControllerBindEvidence200ResponseBuilder
+                  b)]) =
+      _$UniversityProfessionalRegistrationControllerBindEvidence200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityProfessionalRegistrationControllerBindEvidence200ResponseBuilder
-    b,
-  ) => b;
+          UniversityProfessionalRegistrationControllerBindEvidence200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityProfessionalRegistrationControllerBindEvidence200Response
-  >
-  get serializer =>
-      _$UniversityProfessionalRegistrationControllerBindEvidence200ResponseSerializer();
+          UniversityProfessionalRegistrationControllerBindEvidence200Response>
+      get serializer =>
+          _$UniversityProfessionalRegistrationControllerBindEvidence200ResponseSerializer();
 }
 
 class _$UniversityProfessionalRegistrationControllerBindEvidence200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityProfessionalRegistrationControllerBindEvidence200Response
-        > {
+            UniversityProfessionalRegistrationControllerBindEvidence200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityProfessionalRegistrationControllerBindEvidence200Response,
-    _$UniversityProfessionalRegistrationControllerBindEvidence200Response,
+    _$UniversityProfessionalRegistrationControllerBindEvidence200Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$UniversityProfessionalRegistrationControllerBindEvidence200ResponseSeria
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     UniversityProfessionalRegistrationControllerBindEvidence200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$UniversityProfessionalRegistrationControllerBindEvidence200ResponseSeria
   Object serialize(
     Serializers serializers,
     UniversityProfessionalRegistrationControllerBindEvidence200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$UniversityProfessionalRegistrationControllerBindEvidence200ResponseSeria
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityProfessionalRegistrationControllerBindEvidence200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -143,9 +137,8 @@ class _$UniversityProfessionalRegistrationControllerBindEvidence200ResponseSeria
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelRegistrationBindingDto,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelRegistrationBindingDto),
           ) as InstitutionModelRegistrationBindingDto;
           result.data.replace(valueDes);
           break;
@@ -173,7 +166,7 @@ class _$UniversityProfessionalRegistrationControllerBindEvidence200ResponseSeria
 
   @override
   UniversityProfessionalRegistrationControllerBindEvidence200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

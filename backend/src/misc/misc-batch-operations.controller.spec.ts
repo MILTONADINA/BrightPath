@@ -9,7 +9,11 @@ import { RolesGuard } from '../auth/roles.guard';
 describe('MiscBatchOperationsController', () => {
   let controller: MiscBatchOperationsController;
   const service = { list: jest.fn(), cancel: jest.fn() };
-  const user = { sub: 'u1' };
+  const scope = { tenantWide: false, organizationIds: ['school-1'] };
+  const req = {
+    user: { sub: 'u1', tenant_id: '11111111-1111-4111-8111-111111111111' },
+    organizationScope: scope,
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -29,14 +33,18 @@ describe('MiscBatchOperationsController', () => {
   it('list delegates with the caller sub and query', () => {
     service.list.mockReturnValue([]);
     const q: any = { status: 'pending' };
-    expect(controller.list(q, user)).toEqual([]);
-    expect(service.list).toHaveBeenCalledWith('u1', q);
+    expect(controller.list(q, req)).toEqual([]);
+    expect(service.list).toHaveBeenCalledWith(req.user.tenant_id, scope, q);
   });
 
   it('cancel delegates with the operation id', () => {
     service.cancel.mockReturnValue({ success: true });
-    expect(controller.cancel('b1', user)).toEqual({ success: true });
-    expect(service.cancel).toHaveBeenCalledWith('u1', 'b1');
+    expect(controller.cancel('b1', req)).toEqual({ success: true });
+    expect(service.cancel).toHaveBeenCalledWith(
+      req.user.tenant_id,
+      scope,
+      'b1',
+    );
   });
 
   it('publishes history and cancellation, never the workerless create contract', () => {

@@ -14,9 +14,14 @@ import {
   type CaseworkExcuseOutcome,
 } from '@/lib/api/tertiary-attendance-casework-api';
 import {
-  CaseworkEmpty, CaseworkError, CaseworkSkeleton, LiveRegion, StatusLabel,
-  useCaseworkAction, useCaseworkIntent, type StatusTone,
+  CaseworkEmpty,
+  CaseworkError,
+  CaseworkSkeleton,
+  LiveRegion,
+  StatusLabel,
+  type StatusTone,
 } from './CaseworkStates';
+import { useCaseworkAction, useCaseworkIntent } from './CaseworkStates.helpers';
 import { t } from './casework-messages';
 
 const OUTCOME_TONE: Record<string, StatusTone> = { APPROVED: 'ok', REJECTED: 'denied', REQUESTED: 'pending' };
@@ -108,7 +113,7 @@ function DecideExcuseForm({ outcome, onDecided }: { outcome: CaseworkExcuseOutco
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-label={t('excuse.decide')}>
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-label={t('excuse.decide')}>
       <Stack spacing={1.5}>
         <RadioGroup row value={decision} aria-label="Decision"
           onChange={(e) => { intent.renew(); setDecision(e.target.value as 'APPROVED' | 'REJECTED'); }}>

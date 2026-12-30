@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
@@ -74,10 +73,10 @@ export class OpsSignalsService {
                 outcome_values: dto.outcome_values,
                 fields: dto.fields.map((f) => ({
                   ...f,
-                })) as Prisma.InputJsonArray,
+                })),
                 labels: dto.labels.map((l) => ({
                   ...l,
-                })) as Prisma.InputJsonArray,
+                })),
                 retention_class: dto.retention_class,
                 retention_days: dto.retention_days,
                 alert_owner: dto.alert_owner,

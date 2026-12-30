@@ -80,21 +80,6 @@ const baseRule = {
 };
 
 describe('ReminderRuleDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(
-      <ReminderRuleDialog
-        open={false}
-        onOpenChange={vi.fn()}
-        newRule={baseRule}
-        onRuleChange={vi.fn()}
-        onSubmit={vi.fn()}
-        isPending={false}
-        templates={[]}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('does not render dialog content when closed', () => {
     wrap(
       <ReminderRuleDialog

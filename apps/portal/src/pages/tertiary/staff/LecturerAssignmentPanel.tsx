@@ -63,7 +63,7 @@ export function LecturerAssignmentPanel({ organizationId, online, onChanged }: P
 
   return (
     <Stack spacing={3}>
-      <Box component="form" noValidate onSubmit={submitAssign} aria-label="Assign lecturer">
+      <Box component="form" noValidate onSubmit={(ev) => { void submitAssign(ev); }} aria-label="Assign lecturer">
         <Stack spacing={2}>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
             <TextField
@@ -115,7 +115,7 @@ export function LecturerAssignmentPanel({ organizationId, online, onChanged }: P
         </Stack>
       </Box>
 
-      <Box component="form" noValidate onSubmit={submitEnd} aria-label="End lecturer assignment">
+      <Box component="form" noValidate onSubmit={(ev) => { void submitEnd(ev); }} aria-label="End lecturer assignment">
         <Stack spacing={2}>
           <TextField
             id="end-assignment-id"

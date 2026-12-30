@@ -20,10 +20,8 @@ part 'alumni_outcomes_regulator_correction_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesRegulatorCorrectionDto
     implements
-        Built<
-          AlumniOutcomesRegulatorCorrectionDto,
-          AlumniOutcomesRegulatorCorrectionDtoBuilder
-        > {
+        Built<AlumniOutcomesRegulatorCorrectionDto,
+            AlumniOutcomesRegulatorCorrectionDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -45,9 +43,9 @@ abstract class AlumniOutcomesRegulatorCorrectionDto
 
   AlumniOutcomesRegulatorCorrectionDto._();
 
-  factory AlumniOutcomesRegulatorCorrectionDto([
-    void updates(AlumniOutcomesRegulatorCorrectionDtoBuilder b),
-  ]) = _$AlumniOutcomesRegulatorCorrectionDto;
+  factory AlumniOutcomesRegulatorCorrectionDto(
+          [void updates(AlumniOutcomesRegulatorCorrectionDtoBuilder b)]) =
+      _$AlumniOutcomesRegulatorCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesRegulatorCorrectionDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$AlumniOutcomesRegulatorCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesRegulatorCorrectionDto,
-    _$AlumniOutcomesRegulatorCorrectionDto,
+    _$AlumniOutcomesRegulatorCorrectionDto
   ];
 
   @override
@@ -86,9 +84,8 @@ class _$AlumniOutcomesRegulatorCorrectionDtoSerializer
     yield r'reason_code';
     yield serializers.serialize(
       object.reasonCode,
-      specifiedType: const FullType(
-        AlumniOutcomesRegulatorCorrectionDtoReasonCodeEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniOutcomesRegulatorCorrectionDtoReasonCodeEnum),
     );
     yield r'receipt_ref';
     yield serializers.serialize(
@@ -108,11 +105,9 @@ class _$AlumniOutcomesRegulatorCorrectionDtoSerializer
     AlumniOutcomesRegulatorCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -145,8 +140,7 @@ class _$AlumniOutcomesRegulatorCorrectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniOutcomesRegulatorCorrectionDtoReasonCodeEnum,
-            ),
+                AlumniOutcomesRegulatorCorrectionDtoReasonCodeEnum),
           ) as AlumniOutcomesRegulatorCorrectionDtoReasonCodeEnum;
           result.reasonCode = valueDes;
           break;
@@ -199,27 +193,27 @@ class AlumniOutcomesRegulatorCorrectionDtoReasonCodeEnum extends EnumClass {
       _$alumniOutcomesRegulatorCorrectionDtoReasonCodeEnum_DATA_ERROR;
   @BuiltValueEnumConst(wireName: r'REGULATOR_REQUEST')
   static const AlumniOutcomesRegulatorCorrectionDtoReasonCodeEnum
-  REGULATOR_REQUEST =
+      REGULATOR_REQUEST =
       _$alumniOutcomesRegulatorCorrectionDtoReasonCodeEnum_REGULATOR_REQUEST;
   @BuiltValueEnumConst(wireName: r'CONSENT_WITHDRAWN')
   static const AlumniOutcomesRegulatorCorrectionDtoReasonCodeEnum
-  CONSENT_WITHDRAWN =
+      CONSENT_WITHDRAWN =
       _$alumniOutcomesRegulatorCorrectionDtoReasonCodeEnum_CONSENT_WITHDRAWN;
   @BuiltValueEnumConst(wireName: r'SCHEMA_CORRECTION')
   static const AlumniOutcomesRegulatorCorrectionDtoReasonCodeEnum
-  SCHEMA_CORRECTION =
+      SCHEMA_CORRECTION =
       _$alumniOutcomesRegulatorCorrectionDtoReasonCodeEnum_SCHEMA_CORRECTION;
 
   static Serializer<AlumniOutcomesRegulatorCorrectionDtoReasonCodeEnum>
-  get serializer =>
-      _$alumniOutcomesRegulatorCorrectionDtoReasonCodeEnumSerializer;
+      get serializer =>
+          _$alumniOutcomesRegulatorCorrectionDtoReasonCodeEnumSerializer;
 
   const AlumniOutcomesRegulatorCorrectionDtoReasonCodeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniOutcomesRegulatorCorrectionDtoReasonCodeEnum>
-  get values => _$alumniOutcomesRegulatorCorrectionDtoReasonCodeEnumValues;
+      get values => _$alumniOutcomesRegulatorCorrectionDtoReasonCodeEnumValues;
   static AlumniOutcomesRegulatorCorrectionDtoReasonCodeEnum valueOf(
-    String name,
-  ) => _$alumniOutcomesRegulatorCorrectionDtoReasonCodeEnumValueOf(name);
+          String name) =>
+      _$alumniOutcomesRegulatorCorrectionDtoReasonCodeEnumValueOf(name);
 }

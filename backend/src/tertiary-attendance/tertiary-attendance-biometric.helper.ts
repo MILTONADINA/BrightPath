@@ -53,24 +53,56 @@ export interface BiometricMatchOutcome {
   reason: string | null;
 }
 
-const TEMPLATE_KEYS = ['template', 'rawTemplate', 'biometricTemplate', 'embedding'];
+const TEMPLATE_KEYS = [
+  'template',
+  'rawTemplate',
+  'biometricTemplate',
+  'embedding',
+];
 
-export function evaluateBiometricMatch(m: BiometricMatch): BiometricMatchOutcome {
+export function evaluateBiometricMatch(
+  m: BiometricMatch,
+): BiometricMatchOutcome {
   const leaksTemplate = TEMPLATE_KEYS.some(
     (k) => m.payload !== undefined && k in m.payload,
   );
   if (leaksTemplate) {
-    return { commitsAttendance: false, retainEvidence: false, reject: true, reason: 'raw_template_in_payload' };
+    return {
+      commitsAttendance: false,
+      retainEvidence: false,
+      reject: true,
+      reason: 'raw_template_in_payload',
+    };
   }
   if (!m.enrolmentActive) {
-    return { commitsAttendance: false, retainEvidence: true, reject: true, reason: 'enrolment_revoked' };
+    return {
+      commitsAttendance: false,
+      retainEvidence: true,
+      reject: true,
+      reason: 'enrolment_revoked',
+    };
   }
   if (!m.sessionActive) {
-    return { commitsAttendance: false, retainEvidence: true, reject: true, reason: 'session_inactive' };
+    return {
+      commitsAttendance: false,
+      retainEvidence: true,
+      reject: true,
+      reason: 'session_inactive',
+    };
   }
   if (!m.scopeCurrent) {
-    return { commitsAttendance: false, retainEvidence: true, reject: true, reason: 'scope_revoked' };
+    return {
+      commitsAttendance: false,
+      retainEvidence: true,
+      reject: true,
+      reason: 'scope_revoked',
+    };
   }
   // A valid match is evidence for review, never a decision.
-  return { commitsAttendance: false, retainEvidence: m.matched, reject: false, reason: null };
+  return {
+    commitsAttendance: false,
+    retainEvidence: m.matched,
+    reject: false,
+    reason: null,
+  };
 }

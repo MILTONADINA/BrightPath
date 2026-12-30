@@ -17,7 +17,8 @@ import {
   type AcceptanceRecord,
   type WorkOrderRecord,
 } from '@/lib/api/asset-journeys-aftercare';
-import { MutationOutcome, useStableIntent } from './AftercareStates';
+import { MutationOutcome } from './AftercareStates';
+import { useStableIntent } from './AftercareStates.helpers';
 
 export function MaintenanceAcceptanceForm({
   organizationId,

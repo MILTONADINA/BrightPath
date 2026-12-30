@@ -41,6 +41,7 @@ import {
   InvitationRevokeGate,
 } from './identity-invitation-gates.guard';
 import { IdentityInvitationsService } from './identity-invitations.service';
+import { OneTimeLinkResponse } from './one-time-link-response.decorator';
 import { RelationshipReleaseGate } from './learner-relationships-release.guard';
 import { authorizeGuardianInvitationIssue } from './identity-guardian-invitation-gate.helper';
 import { invitationIssuerContext } from './identity-invitation-issuer-context.helper';
@@ -48,6 +49,7 @@ import {
   IdentityInvitationAcceptDto,
   IdentityInvitationIssueDto,
   IdentityInvitationIssuedDto,
+  IdentityInvitationIssuedWithLinkDto,
   IdentityInvitationRevokeDto,
   IdentityInvitationAcceptedDto,
 } from './dto/identity-invitation.dto';
@@ -82,11 +84,12 @@ export class IdentityInvitationsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
+  @OneTimeLinkResponse() // INV-SEC-218: one-time link; no-store, never idempotency-cached.
   @SkipRoles() // Authority is the role grant, checked by SchoolCapabilityGuard.
   @SchoolCapability('BP-INVITATION-ISSUE-001')
   @UseGuards(InvitationIssueGate, SchoolCapabilityGuard, RecentReauthGuard)
   @ApiOperation({ summary: 'Issue one hashed, scope-bound pending invitation' })
-  @ApiCreatedResponse({ type: IdentityInvitationIssuedDto })
+  @ApiCreatedResponse({ type: IdentityInvitationIssuedWithLinkDto })
   issue(
     @Body() body: IdentityInvitationIssueDto,
     @Req() req: RoleScopedRequest,

@@ -1,0 +1,3 @@
+$ env -i PATH="$PATH" HOME="$HOME" TMPDIR="$TMPDIR" pnpm --filter backend exec eslint src/common/security-content/artex-body-cap-envelope.http.spec.ts --max-warnings=0
+
+lint_exit_code=0

@@ -21,9 +21,9 @@ abstract class LmsVideoLessonsJoinDto
 
   LmsVideoLessonsJoinDto._();
 
-  factory LmsVideoLessonsJoinDto([
-    void updates(LmsVideoLessonsJoinDtoBuilder b),
-  ]) = _$LmsVideoLessonsJoinDto;
+  factory LmsVideoLessonsJoinDto(
+          [void updates(LmsVideoLessonsJoinDtoBuilder b)]) =
+      _$LmsVideoLessonsJoinDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoLessonsJoinDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$LmsVideoLessonsJoinDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoLessonsJoinDto,
-    _$LmsVideoLessonsJoinDto,
+    _$LmsVideoLessonsJoinDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$LmsVideoLessonsJoinDtoSerializer
     LmsVideoLessonsJoinDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

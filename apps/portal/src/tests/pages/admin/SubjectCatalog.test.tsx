@@ -92,9 +92,15 @@ describe('SubjectCatalog', () => {
     subjectReads.optionGroups = { data: [], error: null, refetch: vi.fn() };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SubjectCatalog />);
-    expect(container).toBeTruthy();
+  it('shows the Subject Catalog with zero-count tabs and the "No subjects created yet" state for an empty catalog', () => {
+    wrap(<SubjectCatalog />);
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'Subject Catalog');
+    expect(screen.getByText('All Subjects (0)')).toBeInTheDocument();
+    expect(screen.getByText('Core (0)')).toBeInTheDocument();
+    expect(screen.getByText('Electives (0)')).toBeInTheDocument();
+    expect(screen.getByText('Categories (0)')).toBeInTheDocument();
+    expect(screen.getByText('No subjects created yet')).toBeInTheDocument();
+    expect(screen.queryByTestId('subject-error')).toBeNull();
   });
 
   it.each(['subjects', 'optionGroups'] as const)('renders and retries a %s rejection before zero-count tabs', (key) => {

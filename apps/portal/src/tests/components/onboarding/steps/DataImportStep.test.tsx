@@ -91,6 +91,7 @@ vi.mock('@/components/onboarding/steps/imports/CourseUnitsImport', () => ({
 }));
 
 import { DataImportStep } from '@/components/onboarding/steps/DataImportStep';
+import { downloadBlob } from '@/lib/utils/download';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -106,11 +107,6 @@ const defaultProps = {
 
 describe('DataImportStep', () => {
   beforeEach(() => { vi.clearAllMocks(); });
-
-  it('renders without crashing', () => {
-    const { container } = wrap(<DataImportStep {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
 
   it('shows Bulk Data Import title', () => {
     wrap(<DataImportStep {...defaultProps} />);
@@ -197,10 +193,19 @@ describe('DataImportStep', () => {
     expect(onNext).toHaveBeenCalled();
   });
 
-  it('calls downloadBlob when Download All Templates is clicked', () => {
+  it('downloads all five CSV templates by name when Download All Templates is clicked', () => {
+    vi.mocked(downloadBlob).mockClear();
     wrap(<DataImportStep {...defaultProps} />);
     fireEvent.click(screen.getByText(/Download All Templates/));
-    // downloadBlob is mocked, component won't crash
-    expect(document.body).toBeTruthy();
+    expect(vi.mocked(downloadBlob).mock.calls.map((c) => c[1])).toEqual([
+      'students_template.csv',
+      'staff_template.csv',
+      'courses_template.csv',
+      'classes_template.csv',
+      'course_units_template.csv',
+    ]);
+    for (const [blob] of vi.mocked(downloadBlob).mock.calls) {
+      expect(blob).toBeInstanceOf(Blob);
+    }
   });
 });

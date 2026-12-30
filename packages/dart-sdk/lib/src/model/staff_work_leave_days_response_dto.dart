@@ -18,10 +18,8 @@ part 'staff_work_leave_days_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveDaysResponseDto
     implements
-        Built<
-          StaffWorkLeaveDaysResponseDto,
-          StaffWorkLeaveDaysResponseDtoBuilder
-        > {
+        Built<StaffWorkLeaveDaysResponseDto,
+            StaffWorkLeaveDaysResponseDtoBuilder> {
   @BuiltValueField(wireName: r'staff_id')
   String get staffId;
 
@@ -30,9 +28,9 @@ abstract class StaffWorkLeaveDaysResponseDto
 
   StaffWorkLeaveDaysResponseDto._();
 
-  factory StaffWorkLeaveDaysResponseDto([
-    void updates(StaffWorkLeaveDaysResponseDtoBuilder b),
-  ]) = _$StaffWorkLeaveDaysResponseDto;
+  factory StaffWorkLeaveDaysResponseDto(
+          [void updates(StaffWorkLeaveDaysResponseDtoBuilder b)]) =
+      _$StaffWorkLeaveDaysResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveDaysResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$StaffWorkLeaveDaysResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveDaysResponseDto,
-    _$StaffWorkLeaveDaysResponseDto,
+    _$StaffWorkLeaveDaysResponseDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$StaffWorkLeaveDaysResponseDtoSerializer
     yield r'days';
     yield serializers.serialize(
       object.days,
-      specifiedType: const FullType(BuiltList, [
-        FullType(StaffWorkLeaveDayDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(StaffWorkLeaveDayDto)]),
     );
   }
 
@@ -78,11 +75,9 @@ class _$StaffWorkLeaveDaysResponseDtoSerializer
     StaffWorkLeaveDaysResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +102,8 @@ class _$StaffWorkLeaveDaysResponseDtoSerializer
         case r'days':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffWorkLeaveDayDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(StaffWorkLeaveDayDto)]),
           ) as BuiltList<StaffWorkLeaveDayDto>;
           result.days.replace(valueDes);
           break;

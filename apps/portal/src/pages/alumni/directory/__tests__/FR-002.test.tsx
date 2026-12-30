@@ -13,7 +13,7 @@ vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => h.online.valu
 
 import { directoryQuery, requestDirectoryExport, type AlumniDirectoryFilters } from '@/lib/api/alumni-directory';
 import { classifyDirectoryError } from '@/pages/alumni/directory/directory-errors';
-import { visibleFieldRows } from '@/pages/alumni/directory/directory-ui';
+import { visibleFieldRows } from '@/pages/alumni/directory/directory-ui.helpers';
 import { PROFILE_A, count, entry, httpError, page, rejectWith, renderDirectory, routeGets } from './directory-fixtures';
 
 beforeEach(() => {

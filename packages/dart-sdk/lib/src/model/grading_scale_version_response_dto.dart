@@ -22,10 +22,8 @@ part 'grading_scale_version_response_dto.g.dart';
 @BuiltValue()
 abstract class GradingScaleVersionResponseDto
     implements
-        Built<
-          GradingScaleVersionResponseDto,
-          GradingScaleVersionResponseDtoBuilder
-        > {
+        Built<GradingScaleVersionResponseDto,
+            GradingScaleVersionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -49,9 +47,9 @@ abstract class GradingScaleVersionResponseDto
 
   GradingScaleVersionResponseDto._();
 
-  factory GradingScaleVersionResponseDto([
-    void updates(GradingScaleVersionResponseDtoBuilder b),
-  ]) = _$GradingScaleVersionResponseDto;
+  factory GradingScaleVersionResponseDto(
+          [void updates(GradingScaleVersionResponseDtoBuilder b)]) =
+      _$GradingScaleVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GradingScaleVersionResponseDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$GradingScaleVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     GradingScaleVersionResponseDto,
-    _$GradingScaleVersionResponseDto,
+    _$GradingScaleVersionResponseDto
   ];
 
   @override
@@ -120,11 +118,9 @@ class _$GradingScaleVersionResponseDtoSerializer
     GradingScaleVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

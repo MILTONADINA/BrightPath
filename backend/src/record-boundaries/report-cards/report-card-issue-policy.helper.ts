@@ -74,7 +74,8 @@ export const REPORT_CARD_TEMPLATE = Object.freeze({
   required_fields: REQUIRED_FIELDS,
 });
 
-export type ReportCardField = (typeof REPORT_CARD_TEMPLATE.approved_fields)[number];
+export type ReportCardField =
+  (typeof REPORT_CARD_TEMPLATE.approved_fields)[number];
 
 /** Locales the server template renders. A locale is a candidate, not a default. */
 export const REPORT_CARD_LOCALES = ['en'] as const;
@@ -88,7 +89,9 @@ const UNAPPROVED_FIELD = /(rank|gpa|position|points|class_average|percentile)/;
  * The fields the document renders: the required set plus any approved optional
  * field. Any rank/GPA-shaped or unknown field fails the issue (typed 422).
  */
-export function resolveReportCardFields(requested?: string[]): ReportCardField[] {
+export function resolveReportCardFields(
+  requested?: string[],
+): ReportCardField[] {
   const approved: readonly string[] = REPORT_CARD_TEMPLATE.approved_fields;
   for (const field of requested ?? []) {
     if (UNAPPROVED_FIELD.test(field) || !approved.includes(field)) {

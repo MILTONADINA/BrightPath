@@ -20,10 +20,8 @@ part 'tvet_placement_outcome_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class TvetPlacementOutcomeControllerList200Response
     implements
-        Built<
-          TvetPlacementOutcomeControllerList200Response,
-          TvetPlacementOutcomeControllerList200ResponseBuilder
-        > {
+        Built<TvetPlacementOutcomeControllerList200Response,
+            TvetPlacementOutcomeControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TvetPlacementOutcomeControllerList200Response
 
   TvetPlacementOutcomeControllerList200Response._();
 
-  factory TvetPlacementOutcomeControllerList200Response([
-    void updates(TvetPlacementOutcomeControllerList200ResponseBuilder b),
-  ]) = _$TvetPlacementOutcomeControllerList200Response;
+  factory TvetPlacementOutcomeControllerList200Response(
+          [void updates(
+              TvetPlacementOutcomeControllerList200ResponseBuilder b)]) =
+      _$TvetPlacementOutcomeControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementOutcomeControllerList200ResponseBuilder b,
-  ) => b;
+          TvetPlacementOutcomeControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementOutcomeControllerList200Response>
-  get serializer => _$TvetPlacementOutcomeControllerList200ResponseSerializer();
+      get serializer =>
+          _$TvetPlacementOutcomeControllerList200ResponseSerializer();
 }
 
 class _$TvetPlacementOutcomeControllerList200ResponseSerializer
@@ -58,7 +58,7 @@ class _$TvetPlacementOutcomeControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementOutcomeControllerList200Response,
-    _$TvetPlacementOutcomeControllerList200Response,
+    _$TvetPlacementOutcomeControllerList200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TvetPlacementOutcomeControllerList200ResponseSerializer
     TvetPlacementOutcomeControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,4 +1,8 @@
+import { HttpException } from '@nestjs/common';
 import { DomainException, ErrorCode } from '../common/errors';
+import { REFUSED_ALUMNI_POLICY_PORTS } from './governed-policies/governed-policy.ports';
+import { AlumniQuietHoursService } from './governed-policies/quiet-hours.service';
+import { costApprovalInForce } from './governed-policies/cost-approval-read.helper';
 import {
   ALUMNI_PAID_CHANNELS,
   type AlumniCommunicationChannel,
@@ -33,29 +37,6 @@ export interface AlumniDispatchJob {
 
 export const ALUMNI_DISPATCH_BATCH_MAX = 100;
 
-async function costApprovalCurrent(
-  deps: AlumniJcDeps,
-  tenantId: string,
-  organizationId: string,
-  purpose: AlumniCommunicationPurpose,
-  channel: AlumniCommunicationChannel,
-  now: Date,
-): Promise<boolean> {
-  const approval = await deps.prisma.alumni_cost_owner_approvals.findFirst({
-    where: {
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      purpose,
-      channel,
-      revoked_at: null,
-      approved_at: { lte: now },
-      OR: [{ expires_at: null }, { expires_at: { gt: now } }],
-    },
-    select: { id: true },
-  });
-  return approval !== null;
-}
-
 async function recordDrop(
   deps: AlumniJcDeps,
   job: AlumniDispatchJob,
@@ -88,6 +69,55 @@ async function recordDrop(
   });
 }
 
+/**
+ * The school's published version in force at send time (current()); null when
+ * none is published or it expired, 'unreadable' when the read is not admitted.
+ */
+async function dispatchQuietHours(
+  deps: AlumniJcDeps,
+  job: AlumniDispatchJob,
+  now: Date,
+) {
+  const policies = new AlumniQuietHoursService({
+    prisma: deps.prisma,
+    audit: deps.audit,
+    ports: deps.policyPorts ?? REFUSED_ALUMNI_POLICY_PORTS,
+  });
+  try {
+    const view = await policies.current(
+      {
+        tenantId: job.tenantId,
+        organizationId: job.organizationId,
+        userId: job.approverUserId,
+      },
+      now,
+    );
+    return {
+      timezone: view.timezone,
+      start_minute: view.startMinute,
+      end_minute: view.endMinute,
+    };
+  } catch (error) {
+    const code = refusalCode(error);
+    if (
+      code === 'ALUMNI_QUIET_HOURS_NOT_PUBLISHED' ||
+      code === 'ALUMNI_QUIET_HOURS_EXPIRED'
+    )
+      return null;
+    if (code === `${ErrorCode.RELEASE_OPERATION_DISABLED}`)
+      return 'unreadable' as const;
+    throw error;
+  }
+}
+
+function refusalCode(error: unknown): string | undefined {
+  if (!(error instanceof HttpException)) return undefined;
+  const body = error.getResponse();
+  return typeof body === 'object' && 'code' in body
+    ? String(body.code)
+    : undefined;
+}
+
 export async function runAlumniDispatchBatch(
   deps: AlumniJcDeps,
   job: AlumniDispatchJob,
@@ -104,10 +134,11 @@ export async function runAlumniDispatchBatch(
     orderBy: [{ enqueued_at: 'asc' }, { id: 'asc' }],
     take: Math.min(Math.max(limit, 1), ALUMNI_DISPATCH_BATCH_MAX),
   });
-  const quiet = await deps.prisma.alumni_quiet_hours_policies.findFirst({
-    where: { ...scope, effective_from: { lte: now } },
-    orderBy: { effective_from: 'desc' },
-  });
+  // An authorized emergency does not depend on quiet hours, so a batch of
+  // only emergencies never asks for them.
+  const quiet = rows.some((row) => row.purpose !== 'EMERGENCY')
+    ? await dispatchQuietHours(deps, job, now)
+    : null;
   const summary = { sent: 0, dropped: 0, indeterminate: 0, skipped: 0 };
   for (const row of rows) {
     const purpose = row.purpose as AlumniCommunicationPurpose;
@@ -154,17 +185,10 @@ export async function runAlumniDispatchBatch(
         sent_in_period: sentInPeriod,
         content_approved: newsletter?.status === 'APPROVED',
         emergency_authorized: row.emergency_authorized_by !== null,
-        quiet_hours: quiet
-          ? {
-              timezone: quiet.timezone,
-              start_minute: quiet.start_minute,
-              end_minute: quiet.end_minute,
-            }
-          : null,
-        cost_approval_current: await costApprovalCurrent(
-          deps,
-          job.tenantId,
-          job.organizationId,
+        quiet_hours: quiet === 'unreadable' ? null : quiet,
+        cost_approval_current: await costApprovalInForce(
+          deps.prisma,
+          scope,
           purpose,
           channel,
           now,
@@ -177,6 +201,14 @@ export async function runAlumniDispatchBatch(
       now,
     );
     if (!verdict.send) {
+      // Unreadable is not "none published": the message stays queued.
+      if (
+        quiet === 'unreadable' &&
+        verdict.reason === 'quiet_hours_not_configured'
+      ) {
+        summary.skipped += 1;
+        continue;
+      }
       if (await recordDrop(deps, job, row.id, verdict.reason, now))
         summary.dropped += 1;
       else summary.skipped += 1;
@@ -276,10 +308,9 @@ export async function enqueuePurposeMessage(
   }
   if (
     ALUMNI_PAID_CHANNELS.includes(input.channel) &&
-    !(await costApprovalCurrent(
-      deps,
-      actor.tenantId,
-      org,
+    !(await costApprovalInForce(
+      deps.prisma,
+      { tenant_id: actor.tenantId, organization_id: org },
       input.purpose,
       input.channel,
       now,
@@ -291,14 +322,18 @@ export async function enqueuePurposeMessage(
     );
   }
   const scope = { tenant_id: actor.tenantId, organization_id: org };
+  // id is unique, so a read bounded by the requested ids (capped above at
+  // ALUMNI_DISPATCH_BATCH_MAX) returns every in-scope recipient: the tallies
+  // below cover the whole request, never a prefix of it.
+  const alumniIds = input.alumni_ids;
   const recipients = await deps.prisma.alumni.findMany({
     where: {
-      id: { in: input.alumni_ids },
+      id: { in: alumniIds },
       tenant_id: actor.tenantId,
       students: { is: { organization_id: org } },
     },
     select: { id: true },
-    take: input.alumni_ids.length, // id is unique; the batch size is capped above
+    take: alumniIds.length,
   });
   const consents = await deps.prisma.alumni_purpose_consents.findMany({
     where: {
@@ -309,12 +344,19 @@ export async function enqueuePurposeMessage(
       withdrawn_at: null,
     },
     select: { id: true, alumni_id: true },
-    // One consent per recipient is all the dispatch needs, so the read is
-    // bounded by the (capped) recipient list rather than by consent history.
+    // One active consent per recipient (partial unique index) is all the
+    // dispatch needs, so a complete read never exceeds the batch maximum.
     distinct: ['alumni_id'],
     orderBy: [{ alumni_id: 'asc' }, { id: 'asc' }],
-    take: recipients.length,
+    take: ALUMNI_DISPATCH_BATCH_MAX + 1,
   });
+  if (consents.length >= ALUMNI_DISPATCH_BATCH_MAX + 1) {
+    throw new DomainException(
+      ErrorCode.ALUMNI_AGGREGATE_INCOMPLETE,
+      'Recipient consents could not be read completely',
+    );
+  }
+  const consentedCount = consents.length;
   const byAlumnus = new Map(consents.map((c) => [c.alumni_id, c.id]));
   return deps.prisma.$transaction(async (tx) => {
     const created = await tx.alumni_newsletter_dispatches.createMany({
@@ -348,9 +390,8 @@ export async function enqueuePurposeMessage(
     );
     return {
       enqueued: created.count,
-      queued: recipients.filter((r) => byAlumnus.has(r.id)).length,
-      dropped_consent_missing: recipients.filter((r) => !byAlumnus.has(r.id))
-        .length,
+      queued: consentedCount,
+      dropped_consent_missing: recipients.length - consentedCount,
     };
   });
 }

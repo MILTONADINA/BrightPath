@@ -82,9 +82,16 @@ describe('SecurityDashboard', () => {
     expect(queryByText('No visitors currently on-site')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SecurityDashboard />);
-    expect(container).toBeTruthy();
+  it('shows the four security KPIs from useSecurityStats and the empty-record states', () => {
+    const { getByText } = wrap(<SecurityDashboard />);
+    const valueOf = (label: string) => getByText(label).closest('[data-testid="card"]')?.textContent;
+    expect(valueOf("Today's Check-ins")).toContain('5');
+    expect(valueOf('Currently On-site')).toContain('2');
+    expect(valueOf('Pending Passes')).toContain('1');
+    expect(valueOf('Incidents Today')).toContain('0');
+    expect(getByText('No visitors currently on-site')).toBeTruthy();
+    expect(getByText('No pending gate passes')).toBeTruthy();
+    expect(getByText('No incidents reported')).toBeTruthy();
   });
 
   it('renders the dashboard heading', () => {

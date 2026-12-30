@@ -23,7 +23,10 @@ export interface AuditRow {
 
 type Where = Record<string, unknown>;
 
-function matches(row: Record<string, unknown>, where: Where | undefined): boolean {
+function matches(
+  row: Record<string, unknown>,
+  where: Where | undefined,
+): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, cond]) => {
     if (cond === undefined) return true;
@@ -43,25 +46,52 @@ function matches(row: Record<string, unknown>, where: Where | undefined): boolea
 }
 
 const order = (a: AuditRow, b: AuditRow) =>
-  b.created_at.getTime() - a.created_at.getTime() || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+  b.created_at.getTime() - a.created_at.getTime() ||
+  (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
 
 function project(row: AuditRow) {
   const out: Record<string, unknown> = {};
-  for (const key of Object.keys(AUDIT_SEARCH_SELECT)) out[key] = row[key as keyof AuditRow];
+  for (const key of Object.keys(AUDIT_SEARCH_SELECT))
+    out[key] = row[key as keyof AuditRow];
   return out;
 }
 
-export function inMemoryAuditPrisma(rows: AuditRow[]) {
+export function inMemoryAuditPrisma(
+  rows: AuditRow[],
+  schools: readonly {
+    id: string;
+    tenant_id: string;
+    organization_id: string;
+  }[] = [],
+) {
   const snapshots: Record<string, unknown>[] = [];
   const written: Record<string, unknown>[] = [];
   const prisma = {
     audit_logs: {
       count: ({ where }: { where?: Where }) =>
-        Promise.resolve(rows.filter((r) => matches(r as never, where)).length),
-      findMany: (args: { where?: Where; take: number; cursor?: { id: string } }) => {
-        const sorted = rows.filter((r) => matches(r as never, args.where)).sort(order);
-        const start = args.cursor ? sorted.findIndex((r) => r.id === args.cursor!.id) : 0;
-        return Promise.resolve(start < 0 ? [] : sorted.slice(start, start + args.take).map(project));
+        Promise.resolve(rows.filter((r) => matches({ ...r }, where)).length),
+      findMany: (args: {
+        where?: Where;
+        take: number;
+        cursor?: { id: string };
+        skip?: number;
+      }) => {
+        const sorted = rows
+          .filter((r) => matches({ ...r }, args.where))
+          .sort(order);
+        const start = args.cursor
+          ? sorted.findIndex((r) => r.id === args.cursor!.id)
+          : 0;
+        return Promise.resolve(
+          start < 0
+            ? []
+            : sorted
+                .slice(
+                  start + (args.skip ?? 0),
+                  start + (args.skip ?? 0) + args.take,
+                )
+                .map(project),
+        );
       },
       create: ({ data }: { data: Record<string, unknown> }) => {
         written.push(data);
@@ -69,25 +99,68 @@ export function inMemoryAuditPrisma(rows: AuditRow[]) {
       },
     },
     audit_search_snapshots: {
-      findUnique: ({ where }: { where: { principal_id_intent_id: { principal_id: string; intent_id: string } } }) =>
+      // The compound unique plus any extra unique-where filter (tenant_id),
+      // exactly as Prisma applies it: a row of another scope is invisible.
+      findUnique: ({
+        where: { principal_id_intent_id: key, ...rest },
+      }: {
+        where: {
+          principal_id_intent_id: { principal_id: string; intent_id: string };
+        } & Where;
+      }) =>
         Promise.resolve(
           snapshots.find(
             (s) =>
-              s.principal_id === where.principal_id_intent_id.principal_id &&
-              s.intent_id === where.principal_id_intent_id.intent_id,
+              s.principal_id === key.principal_id &&
+              s.intent_id === key.intent_id &&
+              matches(s, rest),
           ) ?? null,
         ),
       findFirst: ({ where }: { where: Where }) =>
         Promise.resolve(snapshots.find((s) => matches(s, where)) ?? null),
       create: ({ data }: { data: Record<string, unknown> }) => {
+        // @@unique([principal_id, intent_id]) (schema.prisma) is global.
+        if (
+          snapshots.some(
+            (s) =>
+              s.principal_id === data.principal_id &&
+              s.intent_id === data.intent_id,
+          )
+        ) {
+          return Promise.reject(
+            Object.assign(new Error('Unique constraint failed'), {
+              code: 'P2002',
+            }),
+          );
+        }
         const row = { id: `snap-${snapshots.length + 1}`, ...data };
         snapshots.push(row);
         return Promise.resolve(row);
       },
     },
     schools: {
+      findMany: ({
+        where,
+        take,
+      }: {
+        where: { tenant_id: string; organization_id: { in: string[] } };
+        take: number;
+      }) =>
+        Promise.resolve(
+          schools
+            .filter(
+              (school) =>
+                school.tenant_id === where.tenant_id &&
+                where.organization_id.in.includes(school.organization_id),
+            )
+            .slice(0, take)
+            .map(({ id }) => ({ id })),
+        ),
       findFirst: ({ where }: { where: { id: string; tenant_id: string } }) =>
-        Promise.resolve({ id: where.id, organization_id: `org-of-${where.id}` }),
+        Promise.resolve({
+          id: where.id,
+          organization_id: `org-of-${where.id}`,
+        }),
     },
   } as unknown as PrismaService;
   return { prisma, snapshots, written };

@@ -37,9 +37,9 @@ abstract class LogEntitlementDenialDto
 
   LogEntitlementDenialDto._();
 
-  factory LogEntitlementDenialDto([
-    void updates(LogEntitlementDenialDtoBuilder b),
-  ]) = _$LogEntitlementDenialDto;
+  factory LogEntitlementDenialDto(
+          [void updates(LogEntitlementDenialDtoBuilder b)]) =
+      _$LogEntitlementDenialDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LogEntitlementDenialDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$LogEntitlementDenialDtoSerializer
   @override
   final Iterable<Type> types = const [
     LogEntitlementDenialDto,
-    _$LogEntitlementDenialDto,
+    _$LogEntitlementDenialDto
   ];
 
   @override
@@ -97,11 +97,9 @@ class _$LogEntitlementDenialDtoSerializer
     LogEntitlementDenialDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

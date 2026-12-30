@@ -16,10 +16,8 @@ part 'bulk_import_job_error_response_dto.g.dart';
 @BuiltValue()
 abstract class BulkImportJobErrorResponseDto
     implements
-        Built<
-          BulkImportJobErrorResponseDto,
-          BulkImportJobErrorResponseDtoBuilder
-        > {
+        Built<BulkImportJobErrorResponseDto,
+            BulkImportJobErrorResponseDtoBuilder> {
   @BuiltValueField(wireName: r'row')
   num get row;
 
@@ -28,9 +26,9 @@ abstract class BulkImportJobErrorResponseDto
 
   BulkImportJobErrorResponseDto._();
 
-  factory BulkImportJobErrorResponseDto([
-    void updates(BulkImportJobErrorResponseDtoBuilder b),
-  ]) = _$BulkImportJobErrorResponseDto;
+  factory BulkImportJobErrorResponseDto(
+          [void updates(BulkImportJobErrorResponseDtoBuilder b)]) =
+      _$BulkImportJobErrorResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkImportJobErrorResponseDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$BulkImportJobErrorResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkImportJobErrorResponseDto,
-    _$BulkImportJobErrorResponseDto,
+    _$BulkImportJobErrorResponseDto
   ];
 
   @override
@@ -57,7 +55,10 @@ class _$BulkImportJobErrorResponseDtoSerializer
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'row';
-    yield serializers.serialize(object.row, specifiedType: const FullType(num));
+    yield serializers.serialize(
+      object.row,
+      specifiedType: const FullType(num),
+    );
     yield r'message';
     yield serializers.serialize(
       object.message,
@@ -71,11 +72,9 @@ class _$BulkImportJobErrorResponseDtoSerializer
     BulkImportJobErrorResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

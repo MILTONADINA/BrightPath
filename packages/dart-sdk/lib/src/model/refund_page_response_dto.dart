@@ -27,9 +27,8 @@ abstract class RefundPageResponseDto
 
   RefundPageResponseDto._();
 
-  factory RefundPageResponseDto([
-    void updates(RefundPageResponseDtoBuilder b),
-  ]) = _$RefundPageResponseDto;
+  factory RefundPageResponseDto(
+      [void updates(RefundPageResponseDtoBuilder b)]) = _$RefundPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RefundPageResponseDtoBuilder b) => b;
@@ -44,7 +43,7 @@ class _$RefundPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     RefundPageResponseDto,
-    _$RefundPageResponseDto,
+    _$RefundPageResponseDto
   ];
 
   @override
@@ -73,11 +72,9 @@ class _$RefundPageResponseDtoSerializer
     RefundPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -95,9 +92,8 @@ class _$RefundPageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RefundPageItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(RefundPageItemDto)]),
           ) as BuiltList<RefundPageItemDto>;
           result.data.replace(valueDes);
           break;

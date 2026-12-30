@@ -15,19 +15,18 @@ part 'api_dto_errors_database_connectivity_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsDatabaseConnectivityResponseDto
     implements
-        Built<
-          ApiDtoErrorsDatabaseConnectivityResponseDto,
-          ApiDtoErrorsDatabaseConnectivityResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsDatabaseConnectivityResponseDto,
+            ApiDtoErrorsDatabaseConnectivityResponseDtoBuilder> {
   /// Whether SELECT 1 succeeded
   @BuiltValueField(wireName: r'connected')
   bool get connected;
 
   ApiDtoErrorsDatabaseConnectivityResponseDto._();
 
-  factory ApiDtoErrorsDatabaseConnectivityResponseDto([
-    void updates(ApiDtoErrorsDatabaseConnectivityResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsDatabaseConnectivityResponseDto;
+  factory ApiDtoErrorsDatabaseConnectivityResponseDto(
+          [void updates(
+              ApiDtoErrorsDatabaseConnectivityResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsDatabaseConnectivityResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsDatabaseConnectivityResponseDtoBuilder b) =>
@@ -35,7 +34,8 @@ abstract class ApiDtoErrorsDatabaseConnectivityResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ApiDtoErrorsDatabaseConnectivityResponseDto>
-  get serializer => _$ApiDtoErrorsDatabaseConnectivityResponseDtoSerializer();
+      get serializer =>
+          _$ApiDtoErrorsDatabaseConnectivityResponseDtoSerializer();
 }
 
 class _$ApiDtoErrorsDatabaseConnectivityResponseDtoSerializer
@@ -44,7 +44,7 @@ class _$ApiDtoErrorsDatabaseConnectivityResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsDatabaseConnectivityResponseDto,
-    _$ApiDtoErrorsDatabaseConnectivityResponseDto,
+    _$ApiDtoErrorsDatabaseConnectivityResponseDto
   ];
 
   @override
@@ -68,11 +68,9 @@ class _$ApiDtoErrorsDatabaseConnectivityResponseDtoSerializer
     ApiDtoErrorsDatabaseConnectivityResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

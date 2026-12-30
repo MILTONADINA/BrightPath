@@ -3,6 +3,7 @@
  * Clients discriminate by the registered error `code` first and fall back to HTTP status.
  * Copy is plain language: what happened and what to do next, no internal ids.
  */
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 export type TranscriptErrorKind =
   | 'denied'
   | 'conflict'
@@ -11,6 +12,7 @@ export type TranscriptErrorKind =
   | 'expired'
   | 'offline'
   | 'invalid'
+  | 'unconfirmed'
   | 'error';
 
 export interface TranscriptErrorInfo {
@@ -63,6 +65,8 @@ const KIND_COPY: Record<TranscriptErrorKind, string> = {
   expired: 'The retrieval window for this transcript has closed.',
   offline: 'You are offline. Transcript issuance and delivery need a connection.',
   invalid: 'Some details were not accepted. Check them and try again.',
+  unconfirmed:
+    'We could not confirm whether this was saved. Try again: the retry sends the same request and cannot apply it twice.',
   error: 'Something went wrong. Try again.',
 };
 
@@ -94,4 +98,16 @@ export function classifyTranscriptError(error: unknown): TranscriptErrorInfo {
   const code = codeOf(err);
   const kind = kindOf(code, status, err);
   return { kind, status, code, message: (code && COPY[code]) || KIND_COPY[kind] };
+}
+
+/**
+ * Classify a failed WRITE (INV-VERIFY-191). A registered code keeps its copy;
+ * otherwise no answer, a 408 or a 5xx (including an uncoded 503, which a read
+ * shows as "not configured") may have been applied, so it is `unconfirmed`
+ * and the dialog's retry reuses its intent.
+ */
+export function classifyTranscriptSaveError(error: unknown): TranscriptErrorInfo {
+  const info = classifyTranscriptError(error);
+  if ((info.code && COPY[info.code]) || !isSaveOutcomeUnknown(error)) return info;
+  return { ...info, kind: 'unconfirmed', message: KIND_COPY.unconfirmed };
 }

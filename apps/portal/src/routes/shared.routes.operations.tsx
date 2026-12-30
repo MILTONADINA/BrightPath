@@ -1,6 +1,7 @@
 import { RouteObject } from "react-router-dom";
 import { rbacRoute } from "./route-helpers";
 import { identityRoutes } from "./identity.routes";
+import { routesInBuild } from "./release-profile-routes";
 import {
   ActivitiesDashboard, MediaPublicationReviewPage, UsageTrackingPage, ActivityFeed,
   CalendarEventsManager,
@@ -59,9 +60,11 @@ export const sharedRoutesOperations: RouteObject[] = [
   // Reports
   rbacRoute("/reports/templates", ReportTemplatesManager),
 
-  // Alumni
-  rbacRoute("/alumni/donations", AlumniDonations),
-  rbacRoute("/alumni", AlumniManager),
+  // Alumni: outside FIRST_SCHOOL_PORTAL_V1, absent from a release build (features 44-50).
+  ...routesInBuild([
+    rbacRoute("/alumni/donations", AlumniDonations),
+    rbacRoute("/alumni", AlumniManager),
+  ]),
 
   // Staff
   rbacRoute("/staff/leave", StaffLeaveManagement),

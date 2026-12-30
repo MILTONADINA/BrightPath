@@ -36,9 +36,9 @@ abstract class CreateSecurityRoundDto
 
   CreateSecurityRoundDto._();
 
-  factory CreateSecurityRoundDto([
-    void updates(CreateSecurityRoundDtoBuilder b),
-  ]) = _$CreateSecurityRoundDto;
+  factory CreateSecurityRoundDto(
+          [void updates(CreateSecurityRoundDtoBuilder b)]) =
+      _$CreateSecurityRoundDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateSecurityRoundDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$CreateSecurityRoundDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateSecurityRoundDto,
-    _$CreateSecurityRoundDto,
+    _$CreateSecurityRoundDto
   ];
 
   @override
@@ -96,11 +96,9 @@ class _$CreateSecurityRoundDtoSerializer
     CreateSecurityRoundDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

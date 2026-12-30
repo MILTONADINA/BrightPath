@@ -24,7 +24,8 @@ import {
   type AnnouncementVersion,
   type VersionsError,
 } from "./versionsApi";
-import { AudienceSummary, VersionsErrorAlert, formatTime } from "./versionsShared";
+import { AudienceSummary, VersionsErrorAlert } from "./versionsShared";
+import { formatTime } from "./versionsShared.helpers";
 
 type Action = "correct" | "withdraw" | "republish";
 
@@ -107,7 +108,7 @@ export function AnnouncementHistoryDialog({ open, announcementId, onClose }: Pro
       void history.refetch();
     },
     onError: (err) => {
-      const parsed = versionsError(err);
+      const parsed = versionsError(err, true);
       setError(parsed);
       if (parsed.code && (STALE_BASE_CODES.has(parsed.code) || parsed.code.endsWith("INTENT.CONFLICT"))) {
         intents.current = {};

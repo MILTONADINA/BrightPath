@@ -15,7 +15,12 @@ import { AlumniContributionsController } from './alumni-contributions.controller
 import { AlumniService } from './alumni.service';
 import { AlumniStatsService } from './alumni-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA } from '@nestjs/common/constants';
+import { AlumniListQueryDto } from './dto/alumni-list-query.dto';
+import { AlumniContributionReadQueryDto } from './dto/alumni-contribution-read.dto';
+import { ConvertToAlumniDto, CreateContributionDto } from './dto/alumni.dto';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { AlumniRecordsService } from './alumni-records.service';
@@ -100,28 +105,19 @@ describe('AlumniController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
-  it('should have GET methods', () => {
-    expect(controller.findAllAlumni).toBeDefined();
-    expect(controller.findAlumni).toBeDefined();
-    expect(controller.getStats).toBeDefined();
-  });
-
-  it('should have POST methods', () => {
-    expect(controller.createAlumni).toBeDefined();
-    expect(controller.convertToAlumni).toBeDefined();
-    expect(controller.addContribution).toBeDefined();
-  });
-
-  it('should have PATCH methods', () => {
-    expect(controller.updateAlumni).toBeDefined();
-  });
-
-  it('should have DELETE methods', () => {
-    expect(controller.deleteAlumni).toBeDefined();
+  it('routes each alumni handler under its HTTP verb', () => {
+    const verb = (handler: object) =>
+      Reflect.getMetadata(METHOD_METADATA, handler);
+    const a = AlumniController.prototype;
+    const c = AlumniContributionsController.prototype;
+    expect(verb(a.findAllAlumni)).toBe(RequestMethod.GET);
+    expect(verb(a.findAlumni)).toBe(RequestMethod.GET);
+    expect(verb(c.getStats)).toBe(RequestMethod.GET);
+    expect(verb(a.createAlumni)).toBe(RequestMethod.POST);
+    expect(verb(a.convertToAlumni)).toBe(RequestMethod.POST);
+    expect(verb(c.addContribution)).toBe(RequestMethod.POST);
+    expect(verb(a.updateAlumni)).toBe(RequestMethod.PATCH);
+    expect(verb(a.deleteAlumni)).toBe(RequestMethod.DELETE);
   });
 
   const ALUMNUS = '11111111-1111-4111-8111-111111111111';
@@ -145,10 +141,12 @@ describe('AlumniController', () => {
       } catch (error) {
         thrown = error;
       }
-      expect((thrown as { getResponse(): { code: string } }).getResponse().code).toBe(
-        'RELEASE.OPERATION.DISABLED',
+      expect(
+        (thrown as { getResponse(): { code: string } }).getResponse().code,
+      ).toBe('RELEASE.OPERATION.DISABLED');
+      Object.values(mockAlumniService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
-      Object.values(mockAlumniService).forEach((fn) => expect(fn).not.toHaveBeenCalled());
     });
   });
 
@@ -226,13 +224,15 @@ describe('AlumniController', () => {
     it('FR-002 answers RELEASE.OPERATION.DISABLED and converts nobody', () => {
       let thrown: unknown;
       try {
-        controller.convertToAlumni('student-1', { graduationYear: 2024 } as any);
+        controller.convertToAlumni('student-1', {
+          graduationYear: 2024,
+        } as any);
       } catch (error) {
         thrown = error;
       }
-      expect((thrown as { getResponse(): { code: string } }).getResponse().code).toBe(
-        'RELEASE.OPERATION.DISABLED',
-      );
+      expect(
+        (thrown as { getResponse(): { code: string } }).getResponse().code,
+      ).toBe('RELEASE.OPERATION.DISABLED');
       expect(mockAlumniService.convertToAlumni).not.toHaveBeenCalled();
     });
   });
@@ -281,7 +281,8 @@ describe('AlumniController', () => {
         alumni_id: ALUMNUS,
         family: 'finance',
       });
-      const args = mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
+      const args =
+        mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
       expect(args.where).toMatchObject({
         tenant_id: 'tenant-1',
         alumni_id: ALUMNUS,
@@ -292,7 +293,8 @@ describe('AlumniController', () => {
 
     it('should handle no date filters', async () => {
       await controller.findContributions(scopedReq(), { limit: 25 });
-      const args = mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
+      const args =
+        mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
       expect(args.where.tenant_id).toBe('tenant-1');
       expect(args.where).not.toHaveProperty('alumni_contribution_instants');
       expect(mockAlumniService.findContributions).not.toHaveBeenCalled();
@@ -359,7 +361,8 @@ describe('AlumniController', () => {
       from: '2024-01-01',
       to: '2024-12-31',
     });
-    const args = mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
+    const args =
+      mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
     expect(args.where.alumni_contribution_instants.some).toMatchObject({
       tenant_id: 'tenant-1',
       local_value: { gte: '2024-01-01', lt: '2025-01-01' },
@@ -374,57 +377,95 @@ describe('AlumniController', () => {
     );
   });
 
-  it('findAllAlumni null', async () => {
-    try {
-      await controller.findAllAlumni({} as any);
-    } catch {}
-  });
-  it('findAlumni null', async () => {
-    try {
-      await controller.findAlumni('id1', {} as any);
-    } catch {}
-  });
-  it('updateAlumni null', async () => {
-    try {
-      await controller.updateAlumni('id1', {} as any, {} as any);
-    } catch {}
-  });
-  it('deleteAlumni null', async () => {
-    try {
-      await controller.deleteAlumni('id1', {} as any);
-    } catch {}
-  });
-  it('convertToAlumni null', async () => {
-    try {
-      await controller.convertToAlumni('id1', {} as any, {} as any);
-    } catch {}
-  });
-  it('addContribution null', async () => {
-    try {
-      await controller.addContribution('id1', {} as any, {} as any);
-    } catch {}
-  });
-  it('findContributions null', async () => {
-    try {
-      await controller.findContributions({} as any);
-    } catch {}
-  });
-  it('getStats null', async () => {
-    try {
-      await controller.getStats({} as any);
-    } catch {}
+  // ========== MISSING / FALSY IDENTITY ==========
+  // Each tenant-scoped alumni handler refuses with 403 "Tenant context
+  // required" before any service or contribution-index read.
+  describe('missing or falsy identity is refused before any read or write', () => {
+    const ID = '11111111-1111-4111-8111-111111111111';
+    const absent = (): RoleScopedRequest => {
+      const req: RoleScopedRequest = { user: { sub: '' } };
+      Reflect.deleteProperty(req, 'user');
+      return req;
+    };
+    const falsy = (): RoleScopedRequest => ({
+      user: { sub: '', tenant_id: '' },
+    });
+    const handlers: Array<[string, (req: RoleScopedRequest) => unknown]> = [
+      [
+        'findAllAlumni',
+        (r) => controller.findAllAlumni(r, new AlumniListQueryDto()),
+      ],
+      ['findAlumni', (r) => controller.findAlumni(ID, r)],
+      [
+        'updateAlumni',
+        (r) => controller.updateAlumni(ID, new UpdateAlumniDto(), r),
+      ],
+      ['deleteAlumni', (r) => controller.deleteAlumni(ID, r)],
+      [
+        'addContribution',
+        (r) =>
+          contributions.addContribution(ID, new CreateContributionDto(), r),
+      ],
+      [
+        'findContributions',
+        (r) =>
+          contributions.findContributions(
+            r,
+            new AlumniContributionReadQueryDto(),
+          ),
+      ],
+      ['getStats', (r) => contributions.getStats(r)],
+    ];
+    for (const [name, call] of handlers) {
+      for (const [label, req] of [
+        ['user absent', absent],
+        ['falsy tenant/sub', falsy],
+      ] as const) {
+        it(`${name} — ${label} → ForbiddenException(Tenant context required)`, async () => {
+          let thrown: unknown;
+          try {
+            await call(req());
+          } catch (e) {
+            thrown = e;
+          }
+          expect(thrown).toBeInstanceOf(ForbiddenException);
+          expect(thrown instanceof Error ? thrown.message : '').toBe(
+            'Tenant context required',
+          );
+          for (const [fn, mock] of Object.entries(mockAlumniService)) {
+            expect([fn, mock.mock.calls.length]).toEqual([fn, 0]);
+          }
+          expect(
+            mockPrisma.alumni_contribution_families.findMany,
+          ).not.toHaveBeenCalled();
+        });
+      }
+    }
+
+    it('convertToAlumni is a disabled operation, refused before any write', () => {
+      expect(() =>
+        controller.convertToAlumni(ID, new ConvertToAlumniDto()),
+      ).toThrow('This operation is not available.');
+      expect(mockAlumniService.convertToAlumni).not.toHaveBeenCalled();
+    });
   });
 });
 
 describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
   it('BP-BLUEPRINT-0728-AC-001 a suppressed geography projection cannot create chapter membership or claim chapter implementation', async () => {
-    const projection = f49ProjectGeography('REGION', null, [{ region_code: 'KE-30', count: 6 }]);
+    const projection = f49ProjectGeography('REGION', null, [
+      { region_code: 'KE-30', count: 6 },
+    ]);
     expect(projection.total).toBeNull();
     expect(projection.person_markers).toEqual([]);
 
     const tx = {
       alumni_chapters: {
-        create: jest.fn().mockImplementation(({ data }) => ({ id: 'ch-1', approval_ref: null, ...data })),
+        create: jest.fn().mockImplementation(({ data }) => ({
+          id: 'ch-1',
+          approval_ref: null,
+          ...data,
+        })),
       },
       audit_logs: { create: jest.fn() },
     };
@@ -432,24 +473,39 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
       alumni_chapters: { findFirst: jest.fn().mockResolvedValue(null) },
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
-    const chapter = await new F49ChaptersService(prisma as never).create(F49_CTX, {
-      organization_id: 'o-1',
-      intent_id: 'i-ch',
-      name: 'Nairobi chapter',
-      region_level: 'REGION',
-      region_code: 'KE-30',
-      international: false,
-      purpose_grant_ref: 'PG-1',
-      cohort_grant_ref: 'CG-1',
+    const chapter = await new F49ChaptersService(prisma as never).create(
+      F49_CTX,
+      {
+        organization_id: 'o-1',
+        intent_id: 'i-ch',
+        name: 'Nairobi chapter',
+        region_level: 'REGION',
+        region_code: 'KE-30',
+        international: false,
+        purpose_grant_ref: 'PG-1',
+        cohort_grant_ref: 'CG-1',
+      },
+    );
+    expect(chapter).toMatchObject({
+      implementation: 'NOT_ACTIVE',
+      inferred_members: 0,
+      wire_authority: false,
     });
-    expect(chapter).toMatchObject({ implementation: 'NOT_ACTIVE', inferred_members: 0, wire_authority: false });
     // The chapter write carries no member list derived from the projection.
     const data = tx.alumni_chapters.create.mock.calls[0][0].data;
-    expect(data).toMatchObject({ tenant_id: 't-1', organization_id: 'o-1', state: 'PENDING_APPROVAL' });
+    expect(data).toMatchObject({
+      tenant_id: 't-1',
+      organization_id: 'o-1',
+      state: 'PENDING_APPROVAL',
+    });
     expect(Object.keys(data).some((k) => /member/i.test(k))).toBe(false);
     // Even an approved chapter makes no implementation claim.
-    expect(f49ChapterImplementationClaim({ state: 'APPROVED', approval_ref: 'A-1' })).toBe('APPROVED_NO_IMPLEMENTATION_CLAIM');
-    expect(f49ChapterImplementationClaim({ state: 'APPROVED', approval_ref: null })).toBe('NOT_ACTIVE');
+    expect(
+      f49ChapterImplementationClaim({ state: 'APPROVED', approval_ref: 'A-1' }),
+    ).toBe('APPROVED_NO_IMPLEMENTATION_CLAIM');
+    expect(
+      f49ChapterImplementationClaim({ state: 'APPROVED', approval_ref: null }),
+    ).toBe('NOT_ACTIVE');
   });
 });
 
@@ -689,12 +745,22 @@ describe('graph-alumni-directory-mentorship D3 contract', () => {
     expect(handlers.some((h) => /story|stories|publish/i.test(h))).toBe(false);
 
     // Publication is its own catalogue operation behind the release guard.
-    expect(Reflect.getMetadata(PATH_METADATA, AlumniSuccessStoriesController)).toBe('alumni/success-stories');
-    expect(Reflect.getMetadata(GUARDS_METADATA, AlumniSuccessStoriesController)).toContain(AlumniDmOperationGuard);
     expect(
-      Reflect.getMetadata(ALUMNI_DM_OPERATION_KEY, AlumniSuccessStoriesController.prototype.publish),
+      Reflect.getMetadata(PATH_METADATA, AlumniSuccessStoriesController),
+    ).toBe('alumni/success-stories');
+    expect(
+      Reflect.getMetadata(GUARDS_METADATA, AlumniSuccessStoriesController),
+    ).toContain(AlumniDmOperationGuard);
+    expect(
+      Reflect.getMetadata(
+        ALUMNI_DM_OPERATION_KEY,
+        AlumniSuccessStoriesController.prototype.publish,
+      ),
     ).toBe('ALUMNI_STORY_PUBLISH');
-    const guard = new AlumniDmOperationGuard(new Reflector(), DEFAULT_ALUMNI_DM_ENABLED_OPERATIONS);
+    const guard = new AlumniDmOperationGuard(
+      new Reflector(),
+      DEFAULT_ALUMNI_DM_ENABLED_OPERATIONS,
+    );
     const ctx = {
       getHandler: () => AlumniSuccessStoriesController.prototype.publish,
       getClass: () => AlumniSuccessStoriesController,
@@ -712,22 +778,37 @@ describe('graph-alumni-directory-mentorship D3 contract', () => {
       fields: ['NAME', 'HEADLINE'],
       expires_at: '2027-01-01T00:00:00.000Z',
     };
-    expect(await validate(plainToInstance(AlumniStoryPublishDto, body), strict)).toHaveLength(0);
-    for (const extra of [{ mentorship_consent: true }, { mentorship_relationship_id: 'rel-1' }]) {
-      const errors = await validate(plainToInstance(AlumniStoryPublishDto, { ...body, ...extra }), strict);
+    expect(
+      await validate(plainToInstance(AlumniStoryPublishDto, body), strict),
+    ).toHaveLength(0);
+    for (const extra of [
+      { mentorship_consent: true },
+      { mentorship_relationship_id: 'rel-1' },
+    ]) {
+      const errors = await validate(
+        plainToInstance(AlumniStoryPublishDto, { ...body, ...extra }),
+        strict,
+      );
       expect(errors.map((e) => e.property)).toEqual(Object.keys(extra));
     }
     const { expires_at: _e, ...noExpiry } = body;
-    expect(await validate(plainToInstance(AlumniStoryPublishDto, noExpiry), strict)).not.toHaveLength(0);
+    expect(
+      await validate(plainToInstance(AlumniStoryPublishDto, noExpiry), strict),
+    ).not.toHaveLength(0);
 
     // Mentorship consent alone never authorizes publication.
     const at = new Date('2026-11-10T00:00:00Z');
     expect(
       evaluateStoryPublication(
         {
-          claimVerified: false, subjectAuthority: false, mentorshipConsent: true,
-          approvedFields: [], requestedFields: ['NAME'], audience: 'PUBLIC',
-          expiresAt: new Date('2027-01-01T00:00:00Z'), withdrawn: false,
+          claimVerified: false,
+          subjectAuthority: false,
+          mentorshipConsent: true,
+          approvedFields: [],
+          requestedFields: ['NAME'],
+          audience: 'PUBLIC',
+          expiresAt: new Date('2027-01-01T00:00:00Z'),
+          withdrawn: false,
         },
         at,
       ),

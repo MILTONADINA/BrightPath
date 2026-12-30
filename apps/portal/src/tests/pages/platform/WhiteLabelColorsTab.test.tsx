@@ -41,13 +41,6 @@ const mockConfig = {
 };
 
 describe('WhiteLabelColorsTab', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <WhiteLabelColorsTab config={mockConfig} onChange={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders Color Scheme heading', () => {
     const { getByText } = wrap(
       <WhiteLabelColorsTab config={mockConfig} onChange={vi.fn()} />

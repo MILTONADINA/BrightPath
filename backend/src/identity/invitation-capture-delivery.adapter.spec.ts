@@ -46,7 +46,10 @@ describe('INV-AUTHZ-044 invitation capture', () => {
   it('INV-AUTHZ-044 invitation capture: restricted disabled refuses delivery', async () => {
     const binding = invitationDeliveryBinding({ NODE_ENV: 'production' });
     expect(await binding.deliver(args)).toBe('failed');
-    expect(Object.keys(binding)).toEqual(['deliver']);
+    // INV-SEC-219: the restricted binding is the marked in-app port and
+    // nothing else (no capture-file or mail member).
+    expect(Object.keys(binding).sort()).toEqual(['deliver', 'inApp']);
+    expect(binding.inApp).toBe(true);
   });
 
   it.each(['development', 'test'])(

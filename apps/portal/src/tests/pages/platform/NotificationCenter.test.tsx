@@ -1,72 +1,166 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { subHours } from 'date-fns';
+import type { Notification, PlatformNotifications } from '@/hooks/usePlatformNotifications';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const state = vi.hoisted(() => ({
+  data: undefined as PlatformNotifications | undefined,
+  isLoading: false,
+  error: null as Error | null,
+}));
 
 vi.mock('@/hooks/usePlatformNotifications', () => ({
-  usePlatformNotifications: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  usePlatformNotifications: () => ({ data: state.data, isLoading: state.isLoading, error: state.error }),
 }));
 
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
-  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
-  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
-  SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>
-}));
+vi.mock('recharts', () => {
+  const none = () => null;
+  return {
+    ResponsiveContainer: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+    LineChart: none,
+    Line: none,
+    XAxis: none,
+    YAxis: none,
+    CartesianGrid: none,
+    Tooltip: none,
+    Legend: none,
+  };
+});
 
 vi.mock('@/components/DashboardLayout', () => ({
-  DashboardLayout: ({ children, ...props }: any) => <div data-testid="dashboardlayout" {...props}>{children}</div>
+  DashboardLayout: ({ children }: { children: ReactNode }) => <div data-testid="layout">{children}</div>,
 }));
 
 import NotificationCenter from '@/pages/platform/NotificationCenter';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const sentAt = subHours(new Date(), 2).toISOString();
+const feeEmail: Notification = {
+  id: 'n1',
+  type: 'email',
+  subject: 'Fee statement',
+  recipient: 'parent@example.org',
+  tenant_name: 'Nairobi Academy',
+  status: 'opened',
+  sent_at: sentAt,
+};
+const failedSms: Notification = {
+  id: 'n2',
+  type: 'sms',
+  subject: 'Absence alert',
+  recipient: '+254700000000',
+  status: 'failed',
+  sent_at: sentAt,
+  error_message: 'Invalid number',
+};
+
+const available: PlatformNotifications = {
+  available: true,
+  notifications: [feeEmail, failedSms],
+  dailyStats: [],
+  totalSent: 8,
+  delivered: 6,
+  opened: 3,
+  failed: 2,
+};
+
+function stat(title: string) {
+  const el = screen.getByRole('heading', { name: title }).closest('.MuiPaper-root');
+  if (!(el instanceof HTMLElement)) throw new Error(`no card for ${title}`);
+  return el;
+}
+
+async function choose(comboboxIndex: number, option: string) {
+  fireEvent.mouseDown(screen.getAllByRole('combobox')[comboboxIndex]);
+  fireEvent.click(await screen.findByRole('option', { name: option }));
+}
+
+beforeEach(() => {
+  state.data = available;
+  state.isLoading = false;
+  state.error = null;
+});
 
 describe('NotificationCenter', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<NotificationCenter />);
-    expect(container).toBeTruthy();
+  it('shows only a progress indicator while loading', () => {
+    state.isLoading = true;
+    state.data = undefined;
+    render(<NotificationCenter />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Notification Center' })).toBeNull();
+  });
+
+  it('shows the load-failure state when the read fails', () => {
+    state.error = new Error('notifications read failed');
+    state.data = undefined;
+    render(<NotificationCenter />);
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.queryByText('Total Sent')).toBeNull();
+  });
+
+  it('shows "Telemetry unavailable" with the reason, and no fabricated stats, when analytics are unavailable', () => {
+    state.data = {
+      ...available,
+      available: false,
+      unavailableReason: 'Delivery analytics are unavailable until provider outcomes are stored.',
+    };
+    render(<NotificationCenter />);
+    expect(screen.getByRole('heading', { name: 'Notification Delivery Analytics' })).toBeInTheDocument();
+    expect(screen.getByText('Telemetry unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Delivery analytics are unavailable until provider outcomes are stored.')).toBeInTheDocument();
+    expect(screen.queryByText('Total Sent')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('shows the delivery totals and the open rate', () => {
+    render(<NotificationCenter />);
+    expect(within(stat('Total Sent')).getByText('8')).toBeInTheDocument();
+    expect(within(stat('Delivered')).getByText('6')).toBeInTheDocument();
+    expect(within(stat('Opened')).getByText('3')).toBeInTheDocument();
+    expect(within(stat('Opened')).getByText('37.5% open rate')).toBeInTheDocument();
+    expect(within(stat('Failed')).getByText('2')).toBeInTheDocument();
+  });
+
+  it('shows the empty message when no notifications were sent', () => {
+    state.data = { ...available, notifications: [], totalSent: 0, delivered: 0, opened: 0, failed: 0 };
+    render(<NotificationCenter />);
+    expect(screen.getByText('No notifications sent yet')).toBeInTheDocument();
+    expect(within(stat('Opened')).getByText('0% open rate')).toBeInTheDocument();
+  });
+
+  it('lists each notification with subject, recipient, tenant, status and failure reason', () => {
+    render(<NotificationCenter />);
+    const emailRow = screen.getByText('Fee statement').closest('tr');
+    const smsRow = screen.getByText('Absence alert').closest('tr');
+    if (!emailRow || !smsRow) throw new Error('missing rows');
+    expect(within(emailRow).getByText('parent@example.org')).toBeInTheDocument();
+    expect(within(emailRow).getByText('Nairobi Academy')).toBeInTheDocument();
+    expect(within(emailRow).getByText('Opened')).toBeInTheDocument();
+    expect(within(emailRow).getByText('about 2 hours ago')).toBeInTheDocument();
+    expect(within(smsRow).getByText('-')).toBeInTheDocument();
+    expect(within(smsRow).getByText('Failed')).toBeInTheDocument();
+    expect(within(smsRow).getByText('Invalid number')).toBeInTheDocument();
+  });
+
+  it('filters rows by search text on subject or recipient', () => {
+    render(<NotificationCenter />);
+    fireEvent.change(screen.getByPlaceholderText('Search...'), { target: { value: '+2547' } });
+    expect(screen.getByText('Absence alert')).toBeInTheDocument();
+    expect(screen.queryByText('Fee statement')).toBeNull();
+    fireEvent.change(screen.getByPlaceholderText('Search...'), { target: { value: 'fee' } });
+    expect(screen.getByText('Fee statement')).toBeInTheDocument();
+    expect(screen.queryByText('Absence alert')).toBeNull();
+  });
+
+  it('filters rows by type and by status', async () => {
+    render(<NotificationCenter />);
+    await choose(0, 'SMS');
+    expect(screen.getByText('Absence alert')).toBeInTheDocument();
+    expect(screen.queryByText('Fee statement')).toBeNull();
+
+    await choose(0, 'All Types');
+    await choose(1, 'Opened');
+    expect(screen.getByText('Fee statement')).toBeInTheDocument();
+    expect(screen.queryByText('Absence alert')).toBeNull();
   });
 });

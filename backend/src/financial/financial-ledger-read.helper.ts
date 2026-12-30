@@ -1,7 +1,8 @@
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { assertScopedUuidPaginationAnchor } from '../common/scoped-pagination-anchor.helper';
-import { invoiceStatusFilter } from '../finance/invoice-status-filter.util';
+import { readLedgerInvoiceListPage } from '../finance/invoice-ledger-list-page.helper';
+import { projectInvoiceLedgerMoney } from '../finance/invoice-ledger-projection.helper';
 import {
   invoiceOrganizationWhere,
   paymentOrganizationWhere,
@@ -82,7 +83,6 @@ export async function readLegacyInvoicePage(
         deleted_at: null,
         ...invoiceOrganizationWhere(actorScope, tenantId),
         ...(studentId ? { student_id: studentId } : {}),
-        ...(status ? { status: invoiceStatusFilter(status) } : {}),
         ...(!studentId && childIds ? { student_id: { in: childIds } } : {}),
       };
       await assertScopedUuidPaginationAnchor(
@@ -102,9 +102,20 @@ export async function readLegacyInvoicePage(
         actorScope,
       });
       assertSameReportGeneration(cursor, generation);
+      const ledgerPage = status
+        ? await readLedgerInvoiceListPage(
+            tx,
+            tenantId,
+            { studentId, status },
+            limit,
+            cursor?.id,
+            actorScope,
+            childIds ?? undefined,
+          )
+        : undefined;
       const [rows, total] = await Promise.all([
         tx.invoices.findMany({
-          where,
+          where: ledgerPage ? { ...where, id: { in: ledgerPage.ids } } : where,
           ...(cursor ? { cursor: { id: cursor.id }, skip: 0 } : {}),
           take: limit + 1,
           orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
@@ -113,10 +124,15 @@ export async function readLegacyInvoicePage(
             invoiceItems: { where: { tenant_id: tenantId } },
           },
         }),
-        tx.invoices.count({ where }),
+        ledgerPage ? ledgerPage.total : tx.invoices.count({ where }),
       ]);
-      const page = toGenerationBoundPage(rows, limit, total, generation);
-      return { ...page, data: withRecomputedBalances(page.data) };
+      const projected = await projectInvoiceLedgerMoney(
+        tx,
+        tenantId,
+        withRecomputedBalances(rows),
+        actorScope,
+      );
+      return toGenerationBoundPage(projected, limit, total, generation);
     },
     {
       isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
@@ -163,7 +179,16 @@ export async function readLegacyInvoiceById(
       if (childIds && invoice && !childIds.includes(invoice.student_id)) {
         return null;
       }
-      return invoice ? withRecomputedBalance(invoice) : null;
+      return invoice
+        ? (
+            await projectInvoiceLedgerMoney(
+              tx,
+              tenantId,
+              [withRecomputedBalance(invoice)],
+              actorScope,
+            )
+          )[0]
+        : null;
     },
     {
       isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,

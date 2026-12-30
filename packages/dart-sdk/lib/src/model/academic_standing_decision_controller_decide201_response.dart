@@ -20,10 +20,8 @@ part 'academic_standing_decision_controller_decide201_response.g.dart';
 @BuiltValue()
 abstract class AcademicStandingDecisionControllerDecide201Response
     implements
-        Built<
-          AcademicStandingDecisionControllerDecide201Response,
-          AcademicStandingDecisionControllerDecide201ResponseBuilder
-        > {
+        Built<AcademicStandingDecisionControllerDecide201Response,
+            AcademicStandingDecisionControllerDecide201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AcademicStandingDecisionControllerDecide201Response
 
   AcademicStandingDecisionControllerDecide201Response._();
 
-  factory AcademicStandingDecisionControllerDecide201Response([
-    void updates(AcademicStandingDecisionControllerDecide201ResponseBuilder b),
-  ]) = _$AcademicStandingDecisionControllerDecide201Response;
+  factory AcademicStandingDecisionControllerDecide201Response(
+          [void updates(
+              AcademicStandingDecisionControllerDecide201ResponseBuilder b)]) =
+      _$AcademicStandingDecisionControllerDecide201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicStandingDecisionControllerDecide201ResponseBuilder b,
-  ) => b;
+          AcademicStandingDecisionControllerDecide201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicStandingDecisionControllerDecide201Response>
-  get serializer =>
-      _$AcademicStandingDecisionControllerDecide201ResponseSerializer();
+      get serializer =>
+          _$AcademicStandingDecisionControllerDecide201ResponseSerializer();
 }
 
 class _$AcademicStandingDecisionControllerDecide201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicStandingDecisionControllerDecide201Response
-        > {
+            AcademicStandingDecisionControllerDecide201Response> {
   @override
   final Iterable<Type> types = const [
     AcademicStandingDecisionControllerDecide201Response,
-    _$AcademicStandingDecisionControllerDecide201Response,
+    _$AcademicStandingDecisionControllerDecide201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AcademicStandingDecisionControllerDecide201ResponseSerializer
     AcademicStandingDecisionControllerDecide201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

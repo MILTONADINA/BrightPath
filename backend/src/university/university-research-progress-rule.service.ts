@@ -9,6 +9,7 @@ import {
   researchSchoolWhere,
 } from './university-research-progress.helper';
 import type { CreateProgressRuleDto } from './dto/university-research-progress.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -71,7 +72,7 @@ export class UniversityResearchProgressRuleService {
             created_by: userId,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: userId,

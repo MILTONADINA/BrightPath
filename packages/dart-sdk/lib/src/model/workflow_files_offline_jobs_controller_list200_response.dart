@@ -20,10 +20,8 @@ part 'workflow_files_offline_jobs_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class WorkflowFilesOfflineJobsControllerList200Response
     implements
-        Built<
-          WorkflowFilesOfflineJobsControllerList200Response,
-          WorkflowFilesOfflineJobsControllerList200ResponseBuilder
-        > {
+        Built<WorkflowFilesOfflineJobsControllerList200Response,
+            WorkflowFilesOfflineJobsControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class WorkflowFilesOfflineJobsControllerList200Response
 
   WorkflowFilesOfflineJobsControllerList200Response._();
 
-  factory WorkflowFilesOfflineJobsControllerList200Response([
-    void updates(WorkflowFilesOfflineJobsControllerList200ResponseBuilder b),
-  ]) = _$WorkflowFilesOfflineJobsControllerList200Response;
+  factory WorkflowFilesOfflineJobsControllerList200Response(
+          [void updates(
+              WorkflowFilesOfflineJobsControllerList200ResponseBuilder b)]) =
+      _$WorkflowFilesOfflineJobsControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkflowFilesOfflineJobsControllerList200ResponseBuilder b,
-  ) => b;
+          WorkflowFilesOfflineJobsControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkflowFilesOfflineJobsControllerList200Response>
-  get serializer =>
-      _$WorkflowFilesOfflineJobsControllerList200ResponseSerializer();
+      get serializer =>
+          _$WorkflowFilesOfflineJobsControllerList200ResponseSerializer();
 }
 
 class _$WorkflowFilesOfflineJobsControllerList200ResponseSerializer
@@ -59,7 +58,7 @@ class _$WorkflowFilesOfflineJobsControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkflowFilesOfflineJobsControllerList200Response,
-    _$WorkflowFilesOfflineJobsControllerList200Response,
+    _$WorkflowFilesOfflineJobsControllerList200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$WorkflowFilesOfflineJobsControllerList200ResponseSerializer
     WorkflowFilesOfflineJobsControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

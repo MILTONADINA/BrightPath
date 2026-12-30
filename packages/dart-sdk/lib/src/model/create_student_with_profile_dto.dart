@@ -13,8 +13,6 @@ part 'create_student_with_profile_dto.g.dart';
 ///
 /// Properties:
 /// * [pFullName] - Full name; a single name is valid
-/// * [pEmail]
-/// * [pPhone]
 /// * [pDateOfBirth]
 /// * [pGender]
 /// * [pAdmissionNumber]
@@ -32,12 +30,6 @@ abstract class CreateStudentWithProfileDto
   /// Full name; a single name is valid
   @BuiltValueField(wireName: r'p_full_name')
   String get pFullName;
-
-  @BuiltValueField(wireName: r'p_email')
-  String get pEmail;
-
-  @BuiltValueField(wireName: r'p_phone')
-  String get pPhone;
 
   @BuiltValueField(wireName: r'p_date_of_birth')
   String? get pDateOfBirth;
@@ -73,9 +65,9 @@ abstract class CreateStudentWithProfileDto
 
   CreateStudentWithProfileDto._();
 
-  factory CreateStudentWithProfileDto([
-    void updates(CreateStudentWithProfileDtoBuilder b),
-  ]) = _$CreateStudentWithProfileDto;
+  factory CreateStudentWithProfileDto(
+          [void updates(CreateStudentWithProfileDtoBuilder b)]) =
+      _$CreateStudentWithProfileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateStudentWithProfileDtoBuilder b) => b;
@@ -90,7 +82,7 @@ class _$CreateStudentWithProfileDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateStudentWithProfileDto,
-    _$CreateStudentWithProfileDto,
+    _$CreateStudentWithProfileDto
   ];
 
   @override
@@ -104,16 +96,6 @@ class _$CreateStudentWithProfileDtoSerializer
     yield r'p_full_name';
     yield serializers.serialize(
       object.pFullName,
-      specifiedType: const FullType(String),
-    );
-    yield r'p_email';
-    yield serializers.serialize(
-      object.pEmail,
-      specifiedType: const FullType(String),
-    );
-    yield r'p_phone';
-    yield serializers.serialize(
-      object.pPhone,
       specifiedType: const FullType(String),
     );
     if (object.pDateOfBirth != null) {
@@ -180,11 +162,9 @@ class _$CreateStudentWithProfileDtoSerializer
     CreateStudentWithProfileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -206,20 +186,6 @@ class _$CreateStudentWithProfileDtoSerializer
           ) as String;
           result.pFullName = valueDes;
           break;
-        case r'p_email':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.pEmail = valueDes;
-          break;
-        case r'p_phone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.pPhone = valueDes;
-          break;
         case r'p_date_of_birth':
           final valueDes = serializers.deserialize(
             value,
@@ -231,9 +197,8 @@ class _$CreateStudentWithProfileDtoSerializer
         case r'p_gender':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateStudentWithProfileDtoPGenderEnum,
-            ),
+            specifiedType:
+                const FullType(CreateStudentWithProfileDtoPGenderEnum),
           ) as CreateStudentWithProfileDtoPGenderEnum;
           result.pGender = valueDes;
           break;

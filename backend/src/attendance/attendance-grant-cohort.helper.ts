@@ -40,9 +40,19 @@ export async function resolveGrantedAttendanceCohort(
   if (!cohort) throw new ForbiddenException(ATTENDANCE_CLASS_SCOPE_UNRESOLVED);
   const organizationId = cohort.organization_id;
   const here = grantsAt(grants, organizationId);
-  if (here.length === 0) throw new ForbiddenException(ATTENDANCE_SCHOOL_SCOPE_DENIED);
+  if (here.length === 0)
+    throw new ForbiddenException(ATTENDANCE_SCHOOL_SCOPE_DENIED);
   if (here.some((g) => g.role !== 'teacher')) return organizationId;
-  if (await teacherAssignedToCohort(prisma, actorId, tenantId, organizationId, cohortId, cohort.class_teacher_id)) {
+  if (
+    await teacherAssignedToCohort(
+      prisma,
+      actorId,
+      tenantId,
+      organizationId,
+      cohortId,
+      cohort.class_teacher_id,
+    )
+  ) {
     return organizationId;
   }
   throw new ForbiddenException(ATTENDANCE_COHORT_NOT_ASSIGNED);
@@ -67,14 +77,76 @@ async function teacherAssignedToCohort(
   if (staff && homeroomStaffId === staff.id) return true;
   if (staff) {
     const section = await prisma.class_sections.findFirst({
-      where: { class_id: cohortId, tenant_id: tenantId, class_teacher_id: staff.id },
+      where: {
+        class_id: cohortId,
+        tenant_id: tenantId,
+        class_teacher_id: staff.id,
+      },
       select: { id: true },
     });
     if (section) return true;
   }
-  const assignments = await loadEffectiveTeachingAssignments(prisma, tenantId, actorId, {
-    tenantWide: false,
-    organizationIds: [organizationId],
-  });
+  const assignments = await loadEffectiveTeachingAssignments(
+    prisma,
+    tenantId,
+    actorId,
+    {
+      tenantWide: false,
+      organizationIds: [organizationId],
+    },
+  );
   return assignments.some((a) => a.parentClassId === cohortId);
+}
+
+/**
+ * The set form of teacherAssignedToCohort: every class id in the granted
+ * schools' reach that the teacher is assigned to now (homeroom of the class or
+ * of a section, or a live teaching assignment), resolved once per request. The
+ * caller still predicates tenant and school on the classes it reads.
+ */
+export async function loadTeacherAssignedCohortIds(
+  prisma: PrismaService,
+  actorId: string,
+  tenantId: string,
+  organizationIds: readonly string[],
+): Promise<string[]> {
+  const staff = await prisma.staff.findFirst({
+    where: {
+      tenant_id: tenantId,
+      deleted_at: null,
+      OR: [{ user_id: actorId }, { profile_id: actorId }],
+    },
+    select: { id: true },
+  });
+  const homerooms = staff
+    ? await prisma.classes.findMany({
+        // prisma-scan-allow-unbounded: the caller's complete own homeroom set
+        // is an authorization boundary; a page could drop a class.
+        where: {
+          tenant_id: tenantId,
+          organization_id: { in: [...organizationIds] },
+          class_teacher_id: staff.id,
+        },
+        select: { id: true },
+      })
+    : [];
+  const sections = staff
+    ? await prisma.class_sections.findMany({
+        // prisma-scan-allow-unbounded: same boundary, for section homerooms.
+        where: { tenant_id: tenantId, class_teacher_id: staff.id },
+        select: { class_id: true },
+      })
+    : [];
+  const assignments = await loadEffectiveTeachingAssignments(
+    prisma,
+    tenantId,
+    actorId,
+    { tenantWide: false, organizationIds: [...organizationIds] },
+  );
+  const ids = [
+    ...homerooms.map((row) => row.id),
+    ...sections.map((row) => row.class_id),
+    ...assignments.map((row) => row.parentClassId),
+  ];
+  return [...new Set(ids.filter((id): id is string => !!id))];
 }

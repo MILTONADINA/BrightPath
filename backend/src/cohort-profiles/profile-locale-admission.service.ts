@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
@@ -92,7 +91,7 @@ export class ProfileLocaleAdmissionService {
                 journey_coverage: dto.journeys.map((j) => ({
                   journey: j.journey,
                   evidence_ref: j.evidence_ref ?? null,
-                })) as Prisma.InputJsonArray,
+                })),
                 translation_key_version: dto.translation_key_version,
                 review_kind: dto.review_kind!,
                 review_ref: dto.review_ref!,

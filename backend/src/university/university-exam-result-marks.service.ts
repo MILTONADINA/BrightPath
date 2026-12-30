@@ -32,10 +32,12 @@ export class UniversityExamResultMarksService {
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
     if (replay) return replay;
-    const policy = await this.prisma.university_exam_grading_policies.findFirst({
-      where: { tenant_id: tenantId },
-      orderBy: { policy_version: 'desc' },
-    });
+    const policy = await this.prisma.university_exam_grading_policies.findFirst(
+      {
+        where: { tenant_id: tenantId },
+        orderBy: { policy_version: 'desc' },
+      },
+    );
     assertPolicyConfigured(policy);
     const registration =
       await this.prisma.university_exam_registrations.findFirst({
@@ -43,7 +45,9 @@ export class UniversityExamResultMarksService {
         select: { id: true, status: true },
       });
     if (!registration) {
-      throw new NotFoundException('Exam registration not found for this tenant');
+      throw new NotFoundException(
+        'Exam registration not found for this tenant',
+      );
     }
     if (registration.status !== 'approved') {
       throw new DomainException(
@@ -53,7 +57,12 @@ export class UniversityExamResultMarksService {
     }
     const mark = normaliseMark(dto.mark);
     return this.prisma.$transaction(async (tx) => {
-      const key = await this.scriptKeyFor(tx, tenantId, dto.registration_id, userId);
+      const key = await this.scriptKeyFor(
+        tx,
+        tenantId,
+        dto.registration_id,
+        userId,
+      );
       const latest = await tx.university_exam_mark_entries.findFirst({
         where: { tenant_id: tenantId, registration_id: dto.registration_id },
         orderBy: { mark_version: 'desc' },

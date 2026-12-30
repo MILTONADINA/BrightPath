@@ -85,11 +85,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CommunicationTemplateForm', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CommunicationTemplateForm />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the card title', () => {
     const { getByText } = wrap(<CommunicationTemplateForm />);
     expect(getByText('Create Communication Template')).toBeTruthy();

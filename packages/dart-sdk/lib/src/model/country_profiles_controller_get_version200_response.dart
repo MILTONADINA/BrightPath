@@ -20,10 +20,8 @@ part 'country_profiles_controller_get_version200_response.g.dart';
 @BuiltValue()
 abstract class CountryProfilesControllerGetVersion200Response
     implements
-        Built<
-          CountryProfilesControllerGetVersion200Response,
-          CountryProfilesControllerGetVersion200ResponseBuilder
-        > {
+        Built<CountryProfilesControllerGetVersion200Response,
+            CountryProfilesControllerGetVersion200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class CountryProfilesControllerGetVersion200Response
 
   CountryProfilesControllerGetVersion200Response._();
 
-  factory CountryProfilesControllerGetVersion200Response([
-    void updates(CountryProfilesControllerGetVersion200ResponseBuilder b),
-  ]) = _$CountryProfilesControllerGetVersion200Response;
+  factory CountryProfilesControllerGetVersion200Response(
+          [void updates(
+              CountryProfilesControllerGetVersion200ResponseBuilder b)]) =
+      _$CountryProfilesControllerGetVersion200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CountryProfilesControllerGetVersion200ResponseBuilder b,
-  ) => b;
+          CountryProfilesControllerGetVersion200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CountryProfilesControllerGetVersion200Response>
-  get serializer =>
-      _$CountryProfilesControllerGetVersion200ResponseSerializer();
+      get serializer =>
+          _$CountryProfilesControllerGetVersion200ResponseSerializer();
 }
 
 class _$CountryProfilesControllerGetVersion200ResponseSerializer
@@ -59,7 +58,7 @@ class _$CountryProfilesControllerGetVersion200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CountryProfilesControllerGetVersion200Response,
-    _$CountryProfilesControllerGetVersion200Response,
+    _$CountryProfilesControllerGetVersion200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$CountryProfilesControllerGetVersion200ResponseSerializer
     CountryProfilesControllerGetVersion200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

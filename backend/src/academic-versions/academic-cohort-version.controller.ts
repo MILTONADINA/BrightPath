@@ -36,6 +36,7 @@ import {
   RecordBoundaryCohortSupersedeDto,
   RecordBoundaryCohortViewDto,
 } from './dto/record-boundary-cohort.dto';
+import { ApiCohortPageOk } from './academic-versions-docs.helper';
 
 const WRITE_CONFLICTS =
   'ACADEMIC_VERSION_STALE, ACADEMIC_VERSION_INTENT_REUSED, ACADEMIC_PERIOD_NOT_PUBLISHED or ACADEMIC_INSTITUTION_MODEL_UNAVAILABLE';
@@ -113,7 +114,7 @@ export class AcademicCohortVersionController {
   @ApiOperation({
     summary: 'Current cohorts of this school (max 100 per page)',
   })
-  @ApiOkResponse({ description: 'Cursor page of published cohort versions' })
+  @ApiCohortPageOk()
   list(
     @Req() req: SchoolCapabilityRequest,
     @Query() query: RecordBoundaryCohortListQueryDto,

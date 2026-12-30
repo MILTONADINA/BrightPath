@@ -5,16 +5,15 @@
  */
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
-import WarningIcon from "@mui/icons-material/Warning";
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import WarningIcon from '@mui/icons-material/Warning';
 import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
 import { validateEnv } from '@/lib/env';
 import { checkBackendHealth } from '@/lib/api/backend-api-client';
-import { Box } from "@mui/material";
+import { Box } from '@mui/material';
 import { openSafeUrl } from '@/lib/safe-url';
-
-const DISMISS_STORAGE_KEY = 'envBannerDismissed';
+import { browserStore } from '@/lib/auth/durable-auth-storage';
 
 export function EnvironmentSetupBanner() {
   const [show, setShow] = useState(false);
@@ -30,7 +29,7 @@ export function EnvironmentSetupBanner() {
     }
 
     // Check if user dismissed the banner
-    const wasDismissed = localStorage.getItem(DISMISS_STORAGE_KEY) === 'true';
+    const wasDismissed = browserStore.getItem('environmentSetupDismissed') === 'true';
     if (wasDismissed) {
       setDismissed(true);
       setChecking(false);
@@ -67,7 +66,7 @@ export function EnvironmentSetupBanner() {
 
   const handleDismiss = () => {
     setDismissed(true);
-    localStorage.setItem(DISMISS_STORAGE_KEY, 'true');
+    browserStore.setItem('environmentSetupDismissed', 'true');
   };
 
   if (!show || dismissed || checking) {
@@ -75,12 +74,16 @@ export function EnvironmentSetupBanner() {
   }
 
   return (
-    <Alert variant="destructive" sx={{ borderRadius: 0, borderLeft: 0, borderRight: 0, borderTop: 0 }}>
+    <Alert
+      variant="destructive"
+      sx={{ borderRadius: 0, borderLeft: 0, borderRight: 0, borderTop: 0 }}
+    >
       <WarningIcon sx={{ height: 16, width: 16 }} />
       <AlertTitle>Development Mode - Backend Not Connected</AlertTitle>
       <AlertDescription sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <p>
-          Supabase credentials are not configured. The app is running in offline demo mode with limited functionality.
+          Supabase credentials are not configured. The app is running in offline demo mode with
+          limited functionality.
         </p>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1.5 }}>
           <Button
@@ -91,18 +94,10 @@ export function EnvironmentSetupBanner() {
             <OpenInNewIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
             Get Supabase Credentials
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => openSafeUrl('/env.example.txt')}
-          >
+          <Button variant="outline" size="sm" onClick={() => openSafeUrl('/env.example.txt')}>
             View Setup Guide
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleDismiss}
-          >
+          <Button variant="ghost" size="sm" onClick={handleDismiss}>
             Dismiss
           </Button>
         </Box>
@@ -110,4 +105,3 @@ export function EnvironmentSetupBanner() {
     </Alert>
   );
 }
-

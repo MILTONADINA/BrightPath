@@ -27,9 +27,9 @@ abstract class PublishEnrolmentPolicyDto
 
   PublishEnrolmentPolicyDto._();
 
-  factory PublishEnrolmentPolicyDto([
-    void updates(PublishEnrolmentPolicyDtoBuilder b),
-  ]) = _$PublishEnrolmentPolicyDto;
+  factory PublishEnrolmentPolicyDto(
+          [void updates(PublishEnrolmentPolicyDtoBuilder b)]) =
+      _$PublishEnrolmentPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PublishEnrolmentPolicyDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$PublishEnrolmentPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     PublishEnrolmentPolicyDto,
-    _$PublishEnrolmentPolicyDto,
+    _$PublishEnrolmentPolicyDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$PublishEnrolmentPolicyDtoSerializer
     PublishEnrolmentPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

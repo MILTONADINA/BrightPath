@@ -23,10 +23,8 @@ part 'timetable_version_exception_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionExceptionDto
     implements
-        Built<
-          TimetableVersionExceptionDto,
-          TimetableVersionExceptionDtoBuilder
-        > {
+        Built<TimetableVersionExceptionDto,
+            TimetableVersionExceptionDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -56,9 +54,9 @@ abstract class TimetableVersionExceptionDto
 
   TimetableVersionExceptionDto._();
 
-  factory TimetableVersionExceptionDto([
-    void updates(TimetableVersionExceptionDtoBuilder b),
-  ]) = _$TimetableVersionExceptionDto;
+  factory TimetableVersionExceptionDto(
+          [void updates(TimetableVersionExceptionDtoBuilder b)]) =
+      _$TimetableVersionExceptionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionExceptionDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$TimetableVersionExceptionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionExceptionDto,
-    _$TimetableVersionExceptionDto,
+    _$TimetableVersionExceptionDto
   ];
 
   @override
@@ -132,11 +130,9 @@ class _$TimetableVersionExceptionDtoSerializer
     TimetableVersionExceptionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -416,6 +416,50 @@ describe('FR-002', () => {
     return new Map(verdicts.map((v) => [v.requirement_id, v]));
   };
 
+  it('BP-BLUEPRINT-0171-001 FR-002: every row is classified EVIDENCED, APPLICABILITY_PENDING or REJECTED, each missing evidence category is named, and a row with any pending item is never admitted to a release profile', () => {
+    const byReq = run();
+
+    // Exactly one verdict per row, from the closed set.
+    expect([...byReq.keys()].sort()).toEqual(Object.values(REQ).sort());
+    for (const v of byReq.values()) {
+      expect(DEPARTMENT_ACCEPTANCE_VERDICTS).toContain(v.verdict);
+    }
+    expect(byReq.get(REQ.complete)).toMatchObject({
+      verdict: 'EVIDENCED',
+      reasons: [],
+    });
+    expect(byReq.get(REQ.pending)).toMatchObject({
+      verdict: 'APPLICABILITY_PENDING',
+      reasons: [{ code: 'MISSING_APPLICABILITY', subject: 'BP_GLOBAL_AC_002' }],
+    });
+    expect(byReq.get(REQ.rejected)).toMatchObject({
+      verdict: 'REJECTED',
+      reasons: [
+        { code: 'NOT_APPLICABLE_WITHOUT_RECEIPT', subject: 'BP_GLOBAL_AC_011' },
+      ],
+    });
+
+    // Each missing category is listed by its name, in the verdict and report.
+    const category = byReq.get(REQ.category)!;
+    const missing = DROPPED.map(
+      (c) => DEPARTMENT_ADVERSE_CATEGORY_LABELS[c],
+    ).sort();
+    expect(category.verdict).toBe('APPLICABILITY_PENDING');
+    expect(category.reasons).toEqual(
+      missing.map((subject) => ({ code: 'MISSING_ADVERSE_CATEGORY', subject })),
+    );
+    const report = renderDepartmentAcceptanceReport([category]);
+    for (const name of missing) expect(report).toContain(`\`${name}\``);
+
+    // Admission: only the EVIDENCED targeted row passes; any pending or
+    // rejected targeted row blocks.
+    expect(departmentAcceptanceExitCode([byReq.get(REQ.complete)!])).toBe(0);
+    for (const req of [REQ.pending, REQ.rejected, REQ.category]) {
+      expect(departmentAcceptanceExitCode([byReq.get(req)!])).toBe(1);
+    }
+    expect(departmentAcceptanceExitCode([...byReq.values()])).toBe(1);
+  });
+
   it('classifies every row with exactly one verdict out of EVIDENCED, APPLICABILITY_PENDING and REJECTED', () => {
     const byReq = run();
 

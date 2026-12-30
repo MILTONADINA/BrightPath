@@ -17,10 +17,8 @@ part 'alumni_outcomes_metric_kill_switch_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesMetricKillSwitchDto
     implements
-        Built<
-          AlumniOutcomesMetricKillSwitchDto,
-          AlumniOutcomesMetricKillSwitchDtoBuilder
-        > {
+        Built<AlumniOutcomesMetricKillSwitchDto,
+            AlumniOutcomesMetricKillSwitchDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -32,9 +30,9 @@ abstract class AlumniOutcomesMetricKillSwitchDto
 
   AlumniOutcomesMetricKillSwitchDto._();
 
-  factory AlumniOutcomesMetricKillSwitchDto([
-    void updates(AlumniOutcomesMetricKillSwitchDtoBuilder b),
-  ]) = _$AlumniOutcomesMetricKillSwitchDto;
+  factory AlumniOutcomesMetricKillSwitchDto(
+          [void updates(AlumniOutcomesMetricKillSwitchDtoBuilder b)]) =
+      _$AlumniOutcomesMetricKillSwitchDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesMetricKillSwitchDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$AlumniOutcomesMetricKillSwitchDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesMetricKillSwitchDto,
-    _$AlumniOutcomesMetricKillSwitchDto,
+    _$AlumniOutcomesMetricKillSwitchDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$AlumniOutcomesMetricKillSwitchDtoSerializer
     AlumniOutcomesMetricKillSwitchDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

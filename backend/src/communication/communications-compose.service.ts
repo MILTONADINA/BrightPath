@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 import { SupabaseService } from '../supabase/supabase.service';
 import { EmailService } from './email/email.service';
 import { CreateDraftDto } from './dto/communications.dto';
@@ -75,7 +76,7 @@ export class CommunicationsComposeService {
       tenant_id: tenantId,
       type: dto.type,
       subject: dto.subject ?? '',
-      body: dto.body,
+      body: sanitizeStoredRichContent(dto.body),
       sender_id: senderId || null,
       status: 'draft',
     };

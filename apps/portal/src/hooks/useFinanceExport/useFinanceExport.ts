@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { downloadCsv, downloadSpreadsheet } from '@/lib/exports/portal-export';
 import { useQuery } from '@tanstack/react-query';
 import { downloadDayLabel } from "@/lib/utils/download";
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchInvoicesForExport, fetchPaymentsForExport } from '@/lib/api/financial';
 import { toast } from 'sonner';
-import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
+import { buildCsv } from '@/lib/csv/serializeCsv';
 import { buildFinanceWorkbook } from './buildFinanceWorkbook';
 import { INVOICE_STATUS } from '@/lib/constants/finance';
 import { formatDbDate } from '@/lib/db-calendar-date';
@@ -17,12 +18,6 @@ const COLLECTIBLE_INVOICE_STATUSES = new Set<string>([
   INVOICE_STATUS.PAID,
   INVOICE_STATUS.OVERDUE,
 ]);
-
-function encodeCsvCell(value: unknown): string {
-  const safeValue = neutralizeSpreadsheetValue(value);
-  const text = safeValue === null || safeValue === undefined ? '' : String(safeValue);
-  return `"${text.replace(/"/g, '""')}"`;
-}
 
 export function useFinanceExport() {
   const { profile } = useAuth();
@@ -143,17 +138,7 @@ export function useFinanceExport() {
           paymentData,
         });
         const buffer = await workbook.xlsx.writeBuffer();
-        const blob = new Blob([buffer], {
-          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `${filename}.xlsx`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+        downloadSpreadsheet(buffer, `${filename}.xlsx`);
         toast.success('Financial report exported successfully');
       } else {
         const csvRows: unknown[][] = [
@@ -215,15 +200,9 @@ export function useFinanceExport() {
             row['Paid At'],
           ]),
         ];
-        const csvContent = csvRows.map((row) => row.map(encodeCsvCell).join(',')).join('\n');
+        const csvContent = buildCsv(csvRows, { quote: 'always', lineEnding: '\n' });
 
-        const blob = new Blob([csvContent], {
-          type: 'text/csv;charset=utf-8;',
-        });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = `${filename}.csv`;
-        link.click();
+        downloadCsv(csvContent, `${filename}.csv`);
         toast.success('Financial report exported successfully');
       }
 

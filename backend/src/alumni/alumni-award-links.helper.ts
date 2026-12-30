@@ -63,7 +63,7 @@ export async function linkAward(
       },
     });
     if (
-      assertSameIntent(replay as unknown as Record<string, unknown> | null, {
+      assertSameIntent(replay, {
         alumni_id: ctx.alumniId,
         award_ref: input.award_ref,
         award_version: input.award_version,

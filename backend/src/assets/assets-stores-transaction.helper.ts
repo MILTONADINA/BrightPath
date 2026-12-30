@@ -12,6 +12,7 @@ import {
 import { assertWithdrawalFits } from './asset-stock-movement.helper';
 import { refreshStockProjection } from './asset-stock-reconciliation.helper';
 import { withNegativeAttemptSignal } from './asset-stock-signals.helper';
+import { assertNotIssuingExpiredStock } from './asset-stock-expiry.helper';
 
 export interface StoreTransactionInput {
   /** Stable client operation id (FR-010); one movement per (tenant, intent). */
@@ -82,6 +83,11 @@ async function appendLegacyMovement(
     await withNegativeAttemptSignal('asset.stores.transaction', item.id, () =>
       assertWithdrawalFits(tx, tenantId, item, 'ON_HAND', signed),
     );
+    await assertNotIssuingExpiredStock(tx, tenantId, item, {
+      type,
+      bucket: 'ON_HAND',
+      quantity: signed,
+    });
   }
   const movement = await tx.stock_movements.create({
     data: {

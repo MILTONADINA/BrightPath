@@ -21,10 +21,8 @@ part 'alumni_profile_consent_field_grant_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentFieldGrantResponseDto
     implements
-        Built<
-          AlumniProfileConsentFieldGrantResponseDto,
-          AlumniProfileConsentFieldGrantResponseDtoBuilder
-        > {
+        Built<AlumniProfileConsentFieldGrantResponseDto,
+            AlumniProfileConsentFieldGrantResponseDtoBuilder> {
   @BuiltValueField(wireName: r'state')
   AlumniProfileConsentFieldGrantResponseDtoStateEnum get state;
   // enum stateEnum {  NONE,  GRANTED,  WITHDRAWN,  EXPIRED,  };
@@ -50,9 +48,9 @@ abstract class AlumniProfileConsentFieldGrantResponseDto
 
   AlumniProfileConsentFieldGrantResponseDto._();
 
-  factory AlumniProfileConsentFieldGrantResponseDto([
-    void updates(AlumniProfileConsentFieldGrantResponseDtoBuilder b),
-  ]) = _$AlumniProfileConsentFieldGrantResponseDto;
+  factory AlumniProfileConsentFieldGrantResponseDto(
+          [void updates(AlumniProfileConsentFieldGrantResponseDtoBuilder b)]) =
+      _$AlumniProfileConsentFieldGrantResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentFieldGrantResponseDtoBuilder b) =>
@@ -68,7 +66,7 @@ class _$AlumniProfileConsentFieldGrantResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentFieldGrantResponseDto,
-    _$AlumniProfileConsentFieldGrantResponseDto,
+    _$AlumniProfileConsentFieldGrantResponseDto
   ];
 
   @override
@@ -82,9 +80,8 @@ class _$AlumniProfileConsentFieldGrantResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        AlumniProfileConsentFieldGrantResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniProfileConsentFieldGrantResponseDtoStateEnum),
     );
     yield r'version';
     yield serializers.serialize(
@@ -97,8 +94,7 @@ class _$AlumniProfileConsentFieldGrantResponseDtoSerializer
         : serializers.serialize(
             object.audience,
             specifiedType: const FullType.nullable(
-              AlumniProfileConsentFieldGrantResponseDtoAudienceEnum,
-            ),
+                AlumniProfileConsentFieldGrantResponseDtoAudienceEnum),
           );
     yield r'window_end';
     yield object.windowEnd == null
@@ -110,16 +106,14 @@ class _$AlumniProfileConsentFieldGrantResponseDtoSerializer
     yield r'field';
     yield serializers.serialize(
       object.field,
-      specifiedType: const FullType(
-        AlumniProfileConsentFieldGrantResponseDtoFieldEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniProfileConsentFieldGrantResponseDtoFieldEnum),
     );
     yield r'purpose';
     yield serializers.serialize(
       object.purpose,
-      specifiedType: const FullType(
-        AlumniProfileConsentFieldGrantResponseDtoPurposeEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniProfileConsentFieldGrantResponseDtoPurposeEnum),
     );
   }
 
@@ -129,11 +123,9 @@ class _$AlumniProfileConsentFieldGrantResponseDtoSerializer
     AlumniProfileConsentFieldGrantResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -152,8 +144,7 @@ class _$AlumniProfileConsentFieldGrantResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniProfileConsentFieldGrantResponseDtoStateEnum,
-            ),
+                AlumniProfileConsentFieldGrantResponseDtoStateEnum),
           ) as AlumniProfileConsentFieldGrantResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -168,8 +159,7 @@ class _$AlumniProfileConsentFieldGrantResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              AlumniProfileConsentFieldGrantResponseDtoAudienceEnum,
-            ),
+                AlumniProfileConsentFieldGrantResponseDtoAudienceEnum),
           ) as AlumniProfileConsentFieldGrantResponseDtoAudienceEnum?;
           if (valueDes == null) continue;
           result.audience = valueDes;
@@ -186,8 +176,7 @@ class _$AlumniProfileConsentFieldGrantResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniProfileConsentFieldGrantResponseDtoFieldEnum,
-            ),
+                AlumniProfileConsentFieldGrantResponseDtoFieldEnum),
           ) as AlumniProfileConsentFieldGrantResponseDtoFieldEnum;
           result.field = valueDes;
           break;
@@ -195,8 +184,7 @@ class _$AlumniProfileConsentFieldGrantResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniProfileConsentFieldGrantResponseDtoPurposeEnum,
-            ),
+                AlumniProfileConsentFieldGrantResponseDtoPurposeEnum),
           ) as AlumniProfileConsentFieldGrantResponseDtoPurposeEnum;
           result.purpose = valueDes;
           break;
@@ -244,40 +232,41 @@ class AlumniProfileConsentFieldGrantResponseDtoStateEnum extends EnumClass {
       _$alumniProfileConsentFieldGrantResponseDtoStateEnum_EXPIRED;
 
   static Serializer<AlumniProfileConsentFieldGrantResponseDtoStateEnum>
-  get serializer =>
-      _$alumniProfileConsentFieldGrantResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$alumniProfileConsentFieldGrantResponseDtoStateEnumSerializer;
 
   const AlumniProfileConsentFieldGrantResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniProfileConsentFieldGrantResponseDtoStateEnum>
-  get values => _$alumniProfileConsentFieldGrantResponseDtoStateEnumValues;
+      get values => _$alumniProfileConsentFieldGrantResponseDtoStateEnumValues;
   static AlumniProfileConsentFieldGrantResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$alumniProfileConsentFieldGrantResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$alumniProfileConsentFieldGrantResponseDtoStateEnumValueOf(name);
 }
 
 class AlumniProfileConsentFieldGrantResponseDtoAudienceEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'SAME_SCHOOL_ALUMNI')
   static const AlumniProfileConsentFieldGrantResponseDtoAudienceEnum
-  SAME_SCHOOL_ALUMNI =
+      SAME_SCHOOL_ALUMNI =
       _$alumniProfileConsentFieldGrantResponseDtoAudienceEnum_SAME_SCHOOL_ALUMNI;
   @BuiltValueEnumConst(wireName: r'STAFF')
   static const AlumniProfileConsentFieldGrantResponseDtoAudienceEnum STAFF =
       _$alumniProfileConsentFieldGrantResponseDtoAudienceEnum_STAFF;
 
   static Serializer<AlumniProfileConsentFieldGrantResponseDtoAudienceEnum>
-  get serializer =>
-      _$alumniProfileConsentFieldGrantResponseDtoAudienceEnumSerializer;
+      get serializer =>
+          _$alumniProfileConsentFieldGrantResponseDtoAudienceEnumSerializer;
 
   const AlumniProfileConsentFieldGrantResponseDtoAudienceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniProfileConsentFieldGrantResponseDtoAudienceEnum>
-  get values => _$alumniProfileConsentFieldGrantResponseDtoAudienceEnumValues;
+      get values =>
+          _$alumniProfileConsentFieldGrantResponseDtoAudienceEnumValues;
   static AlumniProfileConsentFieldGrantResponseDtoAudienceEnum valueOf(
-    String name,
-  ) => _$alumniProfileConsentFieldGrantResponseDtoAudienceEnumValueOf(name);
+          String name) =>
+      _$alumniProfileConsentFieldGrantResponseDtoAudienceEnumValueOf(name);
 }
 
 class AlumniProfileConsentFieldGrantResponseDtoFieldEnum extends EnumClass {
@@ -301,7 +290,7 @@ class AlumniProfileConsentFieldGrantResponseDtoFieldEnum extends EnumClass {
       _$alumniProfileConsentFieldGrantResponseDtoFieldEnum_CONTACT;
   @BuiltValueEnumConst(wireName: r'EXTERNAL_LINK')
   static const AlumniProfileConsentFieldGrantResponseDtoFieldEnum
-  EXTERNAL_LINK =
+      EXTERNAL_LINK =
       _$alumniProfileConsentFieldGrantResponseDtoFieldEnum_EXTERNAL_LINK;
   @BuiltValueEnumConst(wireName: r'BIOGRAPHY')
   static const AlumniProfileConsentFieldGrantResponseDtoFieldEnum BIOGRAPHY =
@@ -311,17 +300,17 @@ class AlumniProfileConsentFieldGrantResponseDtoFieldEnum extends EnumClass {
       _$alumniProfileConsentFieldGrantResponseDtoFieldEnum_ACHIEVEMENTS;
 
   static Serializer<AlumniProfileConsentFieldGrantResponseDtoFieldEnum>
-  get serializer =>
-      _$alumniProfileConsentFieldGrantResponseDtoFieldEnumSerializer;
+      get serializer =>
+          _$alumniProfileConsentFieldGrantResponseDtoFieldEnumSerializer;
 
   const AlumniProfileConsentFieldGrantResponseDtoFieldEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniProfileConsentFieldGrantResponseDtoFieldEnum>
-  get values => _$alumniProfileConsentFieldGrantResponseDtoFieldEnumValues;
+      get values => _$alumniProfileConsentFieldGrantResponseDtoFieldEnumValues;
   static AlumniProfileConsentFieldGrantResponseDtoFieldEnum valueOf(
-    String name,
-  ) => _$alumniProfileConsentFieldGrantResponseDtoFieldEnumValueOf(name);
+          String name) =>
+      _$alumniProfileConsentFieldGrantResponseDtoFieldEnumValueOf(name);
 }
 
 class AlumniProfileConsentFieldGrantResponseDtoPurposeEnum extends EnumClass {
@@ -333,26 +322,27 @@ class AlumniProfileConsentFieldGrantResponseDtoPurposeEnum extends EnumClass {
       _$alumniProfileConsentFieldGrantResponseDtoPurposeEnum_MENTORSHIP;
   @BuiltValueEnumConst(wireName: r'RECRUITMENT')
   static const AlumniProfileConsentFieldGrantResponseDtoPurposeEnum
-  RECRUITMENT =
+      RECRUITMENT =
       _$alumniProfileConsentFieldGrantResponseDtoPurposeEnum_RECRUITMENT;
   @BuiltValueEnumConst(wireName: r'RESEARCH')
   static const AlumniProfileConsentFieldGrantResponseDtoPurposeEnum RESEARCH =
       _$alumniProfileConsentFieldGrantResponseDtoPurposeEnum_RESEARCH;
   @BuiltValueEnumConst(wireName: r'FUNDRAISING')
   static const AlumniProfileConsentFieldGrantResponseDtoPurposeEnum
-  FUNDRAISING =
+      FUNDRAISING =
       _$alumniProfileConsentFieldGrantResponseDtoPurposeEnum_FUNDRAISING;
 
   static Serializer<AlumniProfileConsentFieldGrantResponseDtoPurposeEnum>
-  get serializer =>
-      _$alumniProfileConsentFieldGrantResponseDtoPurposeEnumSerializer;
+      get serializer =>
+          _$alumniProfileConsentFieldGrantResponseDtoPurposeEnumSerializer;
 
   const AlumniProfileConsentFieldGrantResponseDtoPurposeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniProfileConsentFieldGrantResponseDtoPurposeEnum>
-  get values => _$alumniProfileConsentFieldGrantResponseDtoPurposeEnumValues;
+      get values =>
+          _$alumniProfileConsentFieldGrantResponseDtoPurposeEnumValues;
   static AlumniProfileConsentFieldGrantResponseDtoPurposeEnum valueOf(
-    String name,
-  ) => _$alumniProfileConsentFieldGrantResponseDtoPurposeEnumValueOf(name);
+          String name) =>
+      _$alumniProfileConsentFieldGrantResponseDtoPurposeEnumValueOf(name);
 }

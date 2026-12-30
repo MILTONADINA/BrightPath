@@ -12,6 +12,8 @@ import type {
 export function toLearnerBatchSummary(
   batch: LearnerBatchRow,
 ): Feature96LearnerBatchSummaryDto {
+  if (!batch.academic_year_id)
+    throw new Error('Learner batch has no academic year');
   return {
     batch_id: batch.id,
     intent_id: batch.intent_id,
@@ -96,6 +98,7 @@ export async function findLearnerBatchItemPage(
       enrollment_id: r.enrollment_id,
       superseding_outcome: latest.get(r.item_index) ?? null,
     })),
+    pagination: 'LIVE_KEYSET' as const,
     meta: {
       limit,
       hasMore,

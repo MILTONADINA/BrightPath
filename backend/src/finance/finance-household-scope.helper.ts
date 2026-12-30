@@ -1,10 +1,11 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { CreatedAtCursor } from '../common/keyset-pagination.helper';
 import { usageCounterNumber } from './usage-counter-value.helper';
+import { financeForbidden } from './finance-refusal';
 
 export interface HouseholdRow {
   id: string;
@@ -22,7 +23,7 @@ function requireScope(
   scope: ActorOrganizationScope | undefined,
 ): ActorOrganizationScope {
   if (!scope || (!scope.tenantWide && scope.organizationIds.length === 0)) {
-    throw new ForbiddenException('Household organization scope is required');
+    throw financeForbidden('Household organization scope is required');
   }
   return scope;
 }
@@ -64,14 +65,17 @@ function visibleHouseholdSql(scope: ActorOrganizationScope): Prisma.Sql {
 function householdCursorSql(
   tenantId: string,
   cursor: CreatedAtCursor | null,
+  visible: Prisma.Sql,
 ): Prisma.Sql {
   if (!cursor) return Prisma.empty;
+  // API-PAGE-AC-002: the inner `h` shadows the page's `h`, so the cursor
+  // household must pass the same visibility predicate as a listed one.
   const boundary = Prisma.sql`(
-    SELECT COALESCE(cursor_household.created_at, '-infinity'::timestamptz),
-           cursor_household.id
-    FROM households cursor_household
-    WHERE cursor_household.id = ${cursor.id}::uuid
-      AND cursor_household.tenant_id = ${tenantId}::uuid
+    SELECT COALESCE(h.created_at, '-infinity'::timestamptz), h.id
+    FROM households h
+    WHERE h.id = ${cursor.id}::uuid
+      AND h.tenant_id = ${tenantId}::uuid
+      ${visible}
   )`;
   return cursor.inclusive
     ? Prisma.sql`AND (COALESCE(h.created_at, '-infinity'::timestamptz), h.id) <= ${boundary}`
@@ -95,7 +99,7 @@ export async function listHouseholdsForScope(
       FROM households h
       WHERE h.tenant_id = ${tenantId}::uuid
         ${organizationPredicate}
-        ${householdCursorSql(tenantId, cursor)}
+        ${householdCursorSql(tenantId, cursor, organizationPredicate)}
       ORDER BY h.created_at DESC NULLS LAST, h.id DESC
       LIMIT ${limit + 1}
     `),
@@ -152,7 +156,7 @@ export async function assertHouseholdCovered(
         !scopeCoversOrganization(scope, row.organization_id),
     )
   ) {
-    throw new ForbiddenException(
+    throw financeForbidden(
       'Finance authority is required for every household school',
     );
   }
@@ -164,7 +168,7 @@ export function assertCanCreateHousehold(
 ): void {
   const scope = requireScope(scopeInput);
   if (!scope.tenantWide) {
-    throw new ForbiddenException(
+    throw financeForbidden(
       'Tenant-wide authority is required to create an unlinked household',
     );
   }

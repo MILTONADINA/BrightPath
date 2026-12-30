@@ -48,9 +48,9 @@ abstract class CreateContractOverrideDto
 
   CreateContractOverrideDto._();
 
-  factory CreateContractOverrideDto([
-    void updates(CreateContractOverrideDtoBuilder b),
-  ]) = _$CreateContractOverrideDto;
+  factory CreateContractOverrideDto(
+          [void updates(CreateContractOverrideDtoBuilder b)]) =
+      _$CreateContractOverrideDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateContractOverrideDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$CreateContractOverrideDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateContractOverrideDto,
-    _$CreateContractOverrideDto,
+    _$CreateContractOverrideDto
   ];
 
   @override
@@ -120,11 +120,9 @@ class _$CreateContractOverrideDtoSerializer
     CreateContractOverrideDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

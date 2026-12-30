@@ -166,8 +166,9 @@ describe('UsersNotificationPreferencesService', () => {
     expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps legacy no-tenant upserts and all channel columns explicit', async () => {
-    mockPrisma.notification_preferences.upsert.mockResolvedValue({
+  it('scopes a no-tenant upsert to tenant-less rows and keeps all channel columns explicit', async () => {
+    mockPrisma.notification_preferences.findFirst.mockResolvedValue(null);
+    mockPrisma.notification_preferences.create.mockResolvedValue({
       id: 'legacy-prefs',
     });
 
@@ -177,19 +178,79 @@ describe('UsersNotificationPreferencesService', () => {
       whatsapp_enabled: true,
     });
 
-    expect(mockPrisma.notification_preferences.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { user_id: 'user-legacy' },
-        create: expect.objectContaining({
-          user_id: 'user-legacy',
-          tenant_id: null,
-          whatsapp_enabled: true,
-        }),
-        update: expect.objectContaining({
-          whatsapp_enabled: true,
-        }),
+    expect(mockPrisma.notification_preferences.upsert).not.toHaveBeenCalled();
+    expect(mockPrisma.notification_preferences.findFirst).toHaveBeenCalledWith({
+      where: {
+        user_id: 'user-legacy',
+        OR: [{ tenant_id: null }, { tenant_id: null }],
+      },
+    });
+    expect(mockPrisma.notification_preferences.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        user_id: 'user-legacy',
+        tenant_id: null,
+        email_enabled: false,
+        sms_enabled: true,
+        whatsapp_enabled: true,
+      }),
+    });
+  });
+
+  it('updates a tenant-less row for a tenant-less session with the null-tenant predicate', async () => {
+    mockPrisma.notification_preferences.findFirst.mockResolvedValue({
+      id: 'legacy-prefs',
+      tenant_id: null,
+    });
+    mockPrisma.notification_preferences.update.mockResolvedValue({
+      id: 'legacy-prefs',
+    });
+
+    await service.upsert('user-legacy', { whatsapp_enabled: true });
+
+    expect(mockPrisma.notification_preferences.update).toHaveBeenCalledWith({
+      where: { id: 'legacy-prefs', user_id: 'user-legacy', tenant_id: null },
+      data: expect.objectContaining({ whatsapp_enabled: true }),
+    });
+    expect(
+      mockPrisma.notification_preferences.updateMany,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('CROSS-TENANT: a tenant-less session never writes a tenant-bound row', async () => {
+    // The tenant-bound row is invisible to the scoped lookup, so the create
+    // hits the user_id unique index and is refused without touching it.
+    mockPrisma.notification_preferences.findFirst.mockResolvedValue(null);
+    mockPrisma.notification_preferences.create.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('unique', {
+        code: 'P2002',
+        clientVersion: 'test',
       }),
     );
+
+    await expect(
+      service.upsert('user-1', { email_enabled: false }),
+    ).rejects.toThrow('Notification preferences are out of scope');
+    expect(mockPrisma.notification_preferences.upsert).not.toHaveBeenCalled();
+    expect(mockPrisma.notification_preferences.update).not.toHaveBeenCalled();
+  });
+
+  it('CROSS-TENANT: a tenant-less session reads only tenant-less preferences', async () => {
+    mockPrisma.notification_preferences.findFirst.mockResolvedValue(null);
+    mockPrisma.profiles.findFirst.mockResolvedValue(null);
+
+    await service.getForUser('user-1');
+
+    expect(mockPrisma.notification_preferences.findFirst).toHaveBeenCalledWith({
+      where: { user_id: 'user-1', tenant_id: null },
+    });
+    expect(mockPrisma.profiles.findFirst).toHaveBeenCalledWith({
+      where: { id: 'user-1', tenant_id: null },
+      select: { consents: true },
+    });
+    expect(
+      mockPrisma.notification_preferences.findUnique,
+    ).not.toHaveBeenCalled();
+    expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
   });
 
   it('updates preferences already owned by the requested tenant', async () => {

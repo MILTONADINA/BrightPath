@@ -1,7 +1,13 @@
-import { Body, Controller, Headers, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import {
-  ApiBearerAuth, ApiConflictResponse, ApiCreatedResponse, ApiForbiddenResponse, ApiTags, ApiUnauthorizedResponse,
-} from '@nestjs/swagger';
+  Body,
+  Controller,
+  Headers,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -11,21 +17,31 @@ import {
   TertiaryAttendanceOperation,
 } from './tertiary-attendance-admission.service';
 import {
-  EVIDENCE_CARD_ADMIN_ROLES, EVIDENCE_LEARNER_ROLES, EVIDENCE_LECTURER_ROLES, EvidenceMutationDocs,
-  evidenceActor, PER_READER_THROTTLE, PER_SESSION_THROTTLE, TertiaryAttendanceCardRevokeOperation,
+  EVIDENCE_CARD_ADMIN_ROLES,
+  EVIDENCE_LEARNER_ROLES,
+  EVIDENCE_LECTURER_ROLES,
+  evidenceActor,
+  PER_READER_THROTTLE,
+  PER_SESSION_THROTTLE,
+  TertiaryAttendanceCardRevokeOperation,
 } from './tertiary-attendance-evidence-flow.helper';
 import { TertiaryAttendanceEvidenceService } from './tertiary-attendance-evidence.service';
+import * as docs from './tertiary-attendance-evidence.controller.docs';
 import {
-  TertiaryAttendanceQrChallengeIssueDto, TertiaryAttendanceQrChallengeViewDto,
-  TertiaryAttendanceQrResponseSubmitDto, TertiaryAttendanceQrResponseViewDto,
+  TertiaryAttendanceQrChallengeIssueDto,
+  TertiaryAttendanceQrChallengeViewDto,
+  TertiaryAttendanceQrResponseSubmitDto,
+  TertiaryAttendanceQrResponseViewDto,
 } from './dto/evidence-qr.dto';
 import {
-  TertiaryAttendanceNfcBatchSubmitDto, TertiaryAttendanceNfcBatchViewDto,
-  TertiaryAttendanceNfcCardRevocationDto, TertiaryAttendanceNfcCardRevocationViewDto,
+  TertiaryAttendanceNfcBatchSubmitDto,
+  TertiaryAttendanceNfcBatchViewDto,
+  TertiaryAttendanceNfcCardRevocationDto,
+  TertiaryAttendanceNfcCardRevocationViewDto,
 } from './dto/evidence-nfc.dto';
 import {
-  TertiaryAttendanceBiometricDeniedDto, TertiaryAttendanceBiometricEnrolmentDto,
-  TertiaryAttendanceBiometricEnrolmentViewDto, TertiaryAttendanceBiometricMatchDto,
+  TertiaryAttendanceBiometricEnrolmentDto,
+  TertiaryAttendanceBiometricMatchDto,
   TertiaryAttendanceBiometricMatchViewDto,
 } from './dto/evidence-biometric.dto';
 
@@ -34,10 +50,7 @@ import {
  * auth -> role entry -> admission (before the ValidationPipe, so a disabled
  * operation answers one denial before any DTO check or domain read).
  */
-@ApiTags('Tertiary Attendance')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'TERTIARY_ATTENDANCE_DISABLED or TERTIARY_ATTENDANCE_METHOD_NOT_APPROVED (admission)' })
+@docs.EvidenceControllerDocs()
 @Controller('tertiary/attendance')
 @UseGuards(SupabaseGuard, RolesGuard, TertiaryAttendanceAdmissionGuard)
 export class TertiaryAttendanceEvidenceController {
@@ -47,9 +60,7 @@ export class TertiaryAttendanceEvidenceController {
   @Roles(...EVIDENCE_LECTURER_ROLES)
   @TertiaryAttendanceOperation('tertiary.attendance.qr.issue', 'qr')
   @Throttle(PER_SESSION_THROTTLE)
-  @EvidenceMutationDocs('Issue a short-lived, session- and offering-bound QR challenge (FR-011)')
-  @ApiCreatedResponse({ type: TertiaryAttendanceQrChallengeViewDto })
-  @ApiConflictResponse({ description: 'TERTIARY_ATTENDANCE_QR_REJECTED: issuer_unauthorised or session_inactive' })
+  @docs.ApiQrChallengeIssueCreated()
   issueQrChallenge(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -62,8 +73,7 @@ export class TertiaryAttendanceEvidenceController {
   @Post('sessions/:id/qr-responses')
   @Roles(...EVIDENCE_LEARNER_ROLES)
   @TertiaryAttendanceOperation('tertiary.attendance.qr.respond', 'qr')
-  @EvidenceMutationDocs('Submit a one-use QR response; becomes reviewed evidence at most, never presence (FR-011)')
-  @ApiCreatedResponse({ type: TertiaryAttendanceQrResponseViewDto })
+  @docs.ApiQrResponseSubmitCreated()
   submitQrResponse(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -77,8 +87,7 @@ export class TertiaryAttendanceEvidenceController {
   @Roles(...EVIDENCE_LECTURER_ROLES)
   @TertiaryAttendanceOperation('tertiary.attendance.nfc.batch', 'nfc')
   @Throttle(PER_READER_THROTTLE)
-  @EvidenceMutationDocs('Submit an attested NFC reader batch; ordered by device sequence, commits no mark (FR-012)')
-  @ApiCreatedResponse({ type: TertiaryAttendanceNfcBatchViewDto })
+  @docs.ApiNfcBatchSubmitCreated()
   submitNfcBatch(
     @Req() req: RoleScopedRequest,
     @Body() dto: TertiaryAttendanceNfcBatchSubmitDto,
@@ -90,8 +99,7 @@ export class TertiaryAttendanceEvidenceController {
   @Post('nfc/cards/:id/revocations')
   @Roles(...EVIDENCE_CARD_ADMIN_ROLES)
   @TertiaryAttendanceCardRevokeOperation()
-  @EvidenceMutationDocs('Revoke a lost or shared NFC card immediately; prior evidence retained (FR-012)')
-  @ApiCreatedResponse({ type: TertiaryAttendanceNfcCardRevocationViewDto })
+  @docs.ApiNfcCardRevokeCreated()
   revokeNfcCard(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -103,10 +111,11 @@ export class TertiaryAttendanceEvidenceController {
 
   @Post('biometrics/enrolments')
   @Roles(...EVIDENCE_CARD_ADMIN_ROLES)
-  @TertiaryAttendanceOperation('tertiary.attendance.biometric.manage', 'biometric')
-  @EvidenceMutationDocs('Biometric enrolment: disabled until every FR-009 prerequisite is approved')
-  @ApiCreatedResponse({ type: TertiaryAttendanceBiometricEnrolmentViewDto, description: 'Never returned while disabled' })
-  @ApiForbiddenResponse({ type: TertiaryAttendanceBiometricDeniedDto, description: 'TERTIARY_ATTENDANCE_BIOMETRIC_PREREQUISITE_MISSING' })
+  @TertiaryAttendanceOperation(
+    'tertiary.attendance.biometric.manage',
+    'biometric',
+  )
+  @docs.ApiBiometricEnrolCreated()
   enrolBiometric(
     @Req() req: RoleScopedRequest,
     @Body() dto: TertiaryAttendanceBiometricEnrolmentDto,
@@ -117,10 +126,11 @@ export class TertiaryAttendanceEvidenceController {
 
   @Post('biometrics/matches')
   @Roles(...EVIDENCE_LECTURER_ROLES)
-  @TertiaryAttendanceOperation('tertiary.attendance.biometric.manage', 'biometric')
-  @EvidenceMutationDocs('Biometric match: disabled; a match is separate evidence and never commits attendance (FR-009)')
-  @ApiCreatedResponse({ type: TertiaryAttendanceBiometricMatchViewDto, description: 'Never returned while disabled' })
-  @ApiForbiddenResponse({ type: TertiaryAttendanceBiometricDeniedDto, description: 'TERTIARY_ATTENDANCE_BIOMETRIC_PREREQUISITE_MISSING' })
+  @TertiaryAttendanceOperation(
+    'tertiary.attendance.biometric.manage',
+    'biometric',
+  )
+  @docs.ApiBiometricMatchCreated()
   matchBiometric(
     @Req() req: RoleScopedRequest,
     @Body() dto: TertiaryAttendanceBiometricMatchDto,

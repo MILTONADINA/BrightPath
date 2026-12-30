@@ -64,9 +64,7 @@ export function careerScopeWhere(
 export function careerStudentScopeWhere(
   scope: ActorOrganizationScope,
 ): Prisma.studentsWhereInput {
-  return requiredOrganizationRecordScopeWhere(
-    scope,
-  ) as Prisma.studentsWhereInput;
+  return requiredOrganizationRecordScopeWhere(scope);
 }
 
 /** Raw-SQL school predicate for career_assessments aliased `ca`. */

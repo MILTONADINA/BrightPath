@@ -27,7 +27,10 @@ const OPAQUE_REF = /^[A-Za-z0-9._:-]+$/;
  * pipe refuses any other property (forbidNonWhitelisted).
  */
 export class UxJourneysCreateSupportHandoffDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency)',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -48,7 +51,8 @@ export class UxJourneysCreateSupportHandoffDto {
   @ApiProperty({
     maxLength: 200,
     pattern: OPAQUE_REF.source,
-    description: 'Reference to the minimum identity record (e.g. paper form id)',
+    description:
+      'Reference to the minimum identity record (e.g. paper form id)',
   })
   @IsString()
   @MaxLength(200)
@@ -57,7 +61,11 @@ export class UxJourneysCreateSupportHandoffDto {
 }
 
 export class UxJourneysReconcileSupportHandoffDto {
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the caller last read (CAS)' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Version the caller last read (CAS)',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -90,7 +98,10 @@ export class UxJourneysSupportHandoffListQueryDto {
   )
   limit?: number = 25;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Last id of the previous page' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Last id of the previous page',
+  })
   @IsOptional()
   @IsUUID()
   after?: string;

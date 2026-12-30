@@ -36,10 +36,16 @@ describe('offline boundary journey gaps', () => {
   });
 
   it('treats a signature query parameter as a private signed url', () => {
-    expect(isSignedPrivateUrl('https://cdn.example/a?token=idem-test-1')).toBe(true);
+    expect(isSignedPrivateUrl('https://cdn.example/a?token=idem-test-1')).toBe(
+      true,
+    );
     expect(isSignedPrivateUrl('https://cdn.example/plain')).toBe(false);
     expect(isSignedPrivateUrl('https://cdn.example/a?name=plain')).toBe(false);
-    expect(isSignedPrivateUrl('https://cdn.example/storage/v1/object/sign/bucket/file')).toBe(true);
+    expect(
+      isSignedPrivateUrl(
+        'https://cdn.example/storage/v1/object/sign/bucket/file',
+      ),
+    ).toBe(true);
   });
 
   it('reports every missing declaration, duplicate id and shared or signed resource', () => {

@@ -17,10 +17,8 @@ part 'create_employment_restoration_dto.g.dart';
 @BuiltValue()
 abstract class CreateEmploymentRestorationDto
     implements
-        Built<
-          CreateEmploymentRestorationDto,
-          CreateEmploymentRestorationDtoBuilder
-        > {
+        Built<CreateEmploymentRestorationDto,
+            CreateEmploymentRestorationDtoBuilder> {
   /// Client-generated intent id; a replay returns the same restoration
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -32,9 +30,9 @@ abstract class CreateEmploymentRestorationDto
 
   CreateEmploymentRestorationDto._();
 
-  factory CreateEmploymentRestorationDto([
-    void updates(CreateEmploymentRestorationDtoBuilder b),
-  ]) = _$CreateEmploymentRestorationDto;
+  factory CreateEmploymentRestorationDto(
+          [void updates(CreateEmploymentRestorationDtoBuilder b)]) =
+      _$CreateEmploymentRestorationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEmploymentRestorationDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$CreateEmploymentRestorationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateEmploymentRestorationDto,
-    _$CreateEmploymentRestorationDto,
+    _$CreateEmploymentRestorationDto
   ];
 
   @override
@@ -68,9 +66,8 @@ class _$CreateEmploymentRestorationDtoSerializer
     yield r'remedies';
     yield serializers.serialize(
       object.remedies,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CreateEmploymentRestorationDtoRemediesEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(CreateEmploymentRestorationDtoRemediesEnum)]),
     );
   }
 
@@ -80,11 +77,9 @@ class _$CreateEmploymentRestorationDtoSerializer
     CreateEmploymentRestorationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -109,9 +104,8 @@ class _$CreateEmploymentRestorationDtoSerializer
         case r'remedies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CreateEmploymentRestorationDtoRemediesEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(CreateEmploymentRestorationDtoRemediesEnum)]),
           ) as BuiltList<CreateEmploymentRestorationDtoRemediesEnum>;
           result.remedies.replace(valueDes);
           break;
@@ -159,7 +153,7 @@ class CreateEmploymentRestorationDtoRemediesEnum extends EnumClass {
       _$createEmploymentRestorationDtoRemediesEnum_payroll;
 
   static Serializer<CreateEmploymentRestorationDtoRemediesEnum>
-  get serializer => _$createEmploymentRestorationDtoRemediesEnumSerializer;
+      get serializer => _$createEmploymentRestorationDtoRemediesEnumSerializer;
 
   const CreateEmploymentRestorationDtoRemediesEnum._(String name) : super(name);
 

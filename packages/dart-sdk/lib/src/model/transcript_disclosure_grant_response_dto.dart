@@ -23,10 +23,8 @@ part 'transcript_disclosure_grant_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptDisclosureGrantResponseDto
     implements
-        Built<
-          TranscriptDisclosureGrantResponseDto,
-          TranscriptDisclosureGrantResponseDtoBuilder
-        > {
+        Built<TranscriptDisclosureGrantResponseDto,
+            TranscriptDisclosureGrantResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -54,9 +52,9 @@ abstract class TranscriptDisclosureGrantResponseDto
 
   TranscriptDisclosureGrantResponseDto._();
 
-  factory TranscriptDisclosureGrantResponseDto([
-    void updates(TranscriptDisclosureGrantResponseDtoBuilder b),
-  ]) = _$TranscriptDisclosureGrantResponseDto;
+  factory TranscriptDisclosureGrantResponseDto(
+          [void updates(TranscriptDisclosureGrantResponseDtoBuilder b)]) =
+      _$TranscriptDisclosureGrantResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptDisclosureGrantResponseDtoBuilder b) => b;
@@ -71,7 +69,7 @@ class _$TranscriptDisclosureGrantResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptDisclosureGrantResponseDto,
-    _$TranscriptDisclosureGrantResponseDto,
+    _$TranscriptDisclosureGrantResponseDto
   ];
 
   @override
@@ -110,9 +108,8 @@ class _$TranscriptDisclosureGrantResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        TranscriptDisclosureGrantResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TranscriptDisclosureGrantResponseDtoStatusEnum),
     );
     yield r'granted_by';
     yield serializers.serialize(
@@ -132,11 +129,9 @@ class _$TranscriptDisclosureGrantResponseDtoSerializer
     TranscriptDisclosureGrantResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -189,9 +184,8 @@ class _$TranscriptDisclosureGrantResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptDisclosureGrantResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TranscriptDisclosureGrantResponseDtoStatusEnum),
           ) as TranscriptDisclosureGrantResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -247,10 +241,11 @@ class TranscriptDisclosureGrantResponseDtoStatusEnum extends EnumClass {
       _$transcriptDisclosureGrantResponseDtoStatusEnum_withdrawn;
 
   static Serializer<TranscriptDisclosureGrantResponseDtoStatusEnum>
-  get serializer => _$transcriptDisclosureGrantResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$transcriptDisclosureGrantResponseDtoStatusEnumSerializer;
 
   const TranscriptDisclosureGrantResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptDisclosureGrantResponseDtoStatusEnum> get values =>
       _$transcriptDisclosureGrantResponseDtoStatusEnumValues;

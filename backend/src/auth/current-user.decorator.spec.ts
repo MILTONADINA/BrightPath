@@ -18,8 +18,15 @@ describe('CurrentUser decorator', () => {
   });
 
   it('should create a parameter decorator', () => {
-    const decorator = CurrentUser();
-    expect(decorator).toBeDefined();
+    // Applying it registers exactly one custom route-argument factory.
+    class Probe {
+      handler(@CurrentUser() _user: unknown) {}
+    }
+    const args = Reflect.getMetadata(ROUTE_ARGS_METADATA, Probe, 'handler');
+    expect(Object.keys(args)).toHaveLength(1);
+    expect(args[Object.keys(args)[0]]).toEqual(
+      expect.objectContaining({ index: 0, factory: expect.any(Function) }),
+    );
   });
 
   it('should extract user from HTTP request (lines 9-10)', () => {

@@ -6,7 +6,11 @@ import { RolesGuard } from '../auth/roles.guard';
 import { LmsCapabilityGuard } from './lms-capability.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { lastValueFrom, of } from 'rxjs';
-import type { CallHandler, ExecutionContext, NestInterceptor } from '@nestjs/common';
+import type {
+  CallHandler,
+  ExecutionContext,
+  NestInterceptor,
+} from '@nestjs/common';
 import { INTERCEPTORS_METADATA } from '@nestjs/common/constants';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -168,13 +172,22 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
 // ---------------------------------------------------------------------------
 
 function v72RouteContract(handler: unknown): NestInterceptor | undefined {
-  const interceptors: unknown[] = Reflect.getMetadata(INTERCEPTORS_METADATA, handler as object) ?? [];
-  return interceptors.find((i): i is LmsVideoContractInterceptor => i instanceof LmsVideoContractInterceptor);
+  const interceptors: unknown[] =
+    Reflect.getMetadata(INTERCEPTORS_METADATA, handler as object) ?? [];
+  return interceptors.find(
+    (i): i is LmsVideoContractInterceptor =>
+      i instanceof LmsVideoContractInterceptor,
+  );
 }
 
 function v72SchemaModel(name: string): string[] {
-  const schema = fs.readFileSync(path.resolve(__dirname, '../../prisma/schema.prisma'), 'utf8');
-  const block = new RegExp(`^model ${name} \\{([\\s\\S]*?)^\\}`, 'm').exec(schema);
+  const schema = fs.readFileSync(
+    path.resolve(__dirname, '../../prisma/schema.prisma'),
+    'utf8',
+  );
+  const block = new RegExp(`^model ${name} \\{([\\s\\S]*?)^\\}`, 'm').exec(
+    schema,
+  );
   expect(block).not.toBeNull();
   return (block as RegExpExecArray)[1]
     .split('\n')
@@ -185,8 +198,12 @@ function v72SchemaModel(name: string): string[] {
 describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
   it('BP-BLUEPRINT-0667-AC-001: Serialize course or timetable records containing join secrets or raw recording URLs', async () => {
     // Both course-material list routes serialize through the contract.
-    const listRoute = v72RouteContract(LmsReadsController.prototype.listMaterials);
-    const detailedRoute = v72RouteContract(LmsController.prototype.getMaterialsDetailed);
+    const listRoute = v72RouteContract(
+      LmsReadsController.prototype.listMaterials,
+    );
+    const detailedRoute = v72RouteContract(
+      LmsController.prototype.getMaterialsDetailed,
+    );
     expect(listRoute).toBeDefined();
     expect(detailedRoute).toBeDefined();
 
@@ -201,28 +218,51 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
         meeting_password: 'hunter2',
       },
     ];
-    const service = { listMaterials: jest.fn().mockResolvedValue(leaked), studentProgress: jest.fn() };
+    const service = {
+      listMaterials: jest.fn().mockResolvedValue(leaked),
+      studentProgress: jest.fn(),
+    };
     const controller = new LmsReadsController(service as never);
-    const returned = await controller.listMaterials({ user: { sub: 'u1' }, userRoles: ['teacher'] } as never);
+    const returned = await controller.listMaterials({
+      user: { sub: 'u1' },
+      userRoles: ['teacher'],
+    } as never);
     expect(returned).toBe(leaked); // the handler only delegates; the route serializer guards it
 
     // ... when the route serializer runs, validation rejects it ...
     const run = (route: NestInterceptor | undefined, body: unknown) =>
       lastValueFrom(
-        (route ?? new LmsVideoContractInterceptor('course_material')).intercept({} as ExecutionContext, {
-          handle: () => of(body),
-        } as CallHandler),
+        (route ?? new LmsVideoContractInterceptor('course_material')).intercept(
+          {} as ExecutionContext,
+          {
+            handle: () => of(body),
+          } as CallHandler,
+        ),
       );
     const error = await run(listRoute, returned).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(DomainException);
-    expect((error as DomainException).code).toBe(ErrorCode.LMS_VIDEO_CONTRACT_SECRET_REJECTED);
+    expect((error as DomainException).code).toBe(
+      ErrorCode.LMS_VIDEO_CONTRACT_SECRET_REJECTED,
+    );
     expect(
-      ((error as DomainException).details as { violations: { path: string }[] }).violations.map((v) => v.path).sort(),
+      (
+        (error as DomainException).details as { violations: { path: string }[] }
+      ).violations
+        .map((v) => v.path)
+        .sort(),
     ).toEqual(['$[0].file_url', '$[0].meeting_password'].sort());
-    expect(JSON.stringify((error as DomainException).details)).not.toMatch(/hunter2|abc123/);
+    expect(JSON.stringify((error as DomainException).details)).not.toMatch(
+      /hunter2|abc123/,
+    );
 
     // ... in favour of opaque provider identities, which pass.
-    const opaque = [{ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', title: 'Live lesson', video_lesson_ref: 'lesson_5f2c9a0e1b7d' }];
+    const opaque = [
+      {
+        id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        title: 'Live lesson',
+        video_lesson_ref: 'lesson_5f2c9a0e1b7d',
+      },
+    ];
     await expect(run(listRoute, opaque)).resolves.toBe(opaque);
 
     // The lesson view that course and timetable surfaces read carries no
@@ -244,20 +284,41 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
     );
     await expect(run(detailedRoute, view)).resolves.toBe(view);
     expect(Object.keys(view)).not.toEqual(
-      expect.arrayContaining(['provider_session_ref', 'provider_account_ref', 'idempotency_key']),
+      expect.arrayContaining([
+        'provider_session_ref',
+        'provider_account_ref',
+        'idempotency_key',
+      ]),
     );
 
     // Provider identities live only in the integration partition: no course,
     // timetable or lesson table has a provider identity or secret column.
-    const providerColumns = new Set([...FORBIDDEN_PROVIDER_KEYS, 'provider_session_ref', 'provider_account_ref', 'capability_hash']);
-    for (const model of ['course_materials', 'timetable_entries', 'timetables', 'lms_lessons']) {
+    const providerColumns = new Set([
+      ...FORBIDDEN_PROVIDER_KEYS,
+      'provider_session_ref',
+      'provider_account_ref',
+      'capability_hash',
+    ]);
+    for (const model of [
+      'course_materials',
+      'timetable_entries',
+      'timetables',
+      'lms_lessons',
+    ]) {
       for (const field of v72SchemaModel(model)) {
         expect(providerColumns.has(field)).toBe(false);
       }
     }
     expect(v72SchemaModel('lms_provider_sessions')).toEqual(
-      expect.arrayContaining(['provider_session_ref', 'provider_account_ref', 'tenant_id', 'organization_id']),
+      expect.arrayContaining([
+        'provider_session_ref',
+        'provider_account_ref',
+        'tenant_id',
+        'organization_id',
+      ]),
     );
-    expect(v72SchemaModel('lms_join_grants')).toEqual(expect.arrayContaining(['capability_hash']));
+    expect(v72SchemaModel('lms_join_grants')).toEqual(
+      expect.arrayContaining(['capability_hash']),
+    );
   });
 });

@@ -74,10 +74,12 @@ afterAll(() => {
 
 describe('LibraryDashboard', () => {
   it('INV-TRUTH-001: distinguishes a statistics outage from an empty library', () => { libraryState.error = new Error('offline'); const { getByTestId, queryByText } = wrap(<LibraryDashboard />); expect(getByTestId('errorstate')).toBeTruthy(); expect(queryByText('Total Books')).toBeNull(); libraryState.error = null; });
-  it('renders without crashing', () => {
+  it('shows the no-active-borrowings empty state and a zero active count when nothing is on loan', () => {
     libraryState.borrowings = [];
-    const { container } = wrap(<LibraryDashboard />);
-    expect(container).toBeTruthy();
+    const { getByText, queryByTestId } = wrap(<LibraryDashboard />);
+    expect(getByText('No active borrowings')).toBeTruthy();
+    expect(getByText('0 active')).toBeTruthy();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   // Regression: backend GET /library/borrowings returns borrowed_date/returned_date

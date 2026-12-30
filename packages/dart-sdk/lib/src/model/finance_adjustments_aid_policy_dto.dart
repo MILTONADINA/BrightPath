@@ -26,10 +26,8 @@ part 'finance_adjustments_aid_policy_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsAidPolicyDto
     implements
-        Built<
-          FinanceAdjustmentsAidPolicyDto,
-          FinanceAdjustmentsAidPolicyDtoBuilder
-        > {
+        Built<FinanceAdjustmentsAidPolicyDto,
+            FinanceAdjustmentsAidPolicyDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -70,9 +68,9 @@ abstract class FinanceAdjustmentsAidPolicyDto
 
   FinanceAdjustmentsAidPolicyDto._();
 
-  factory FinanceAdjustmentsAidPolicyDto([
-    void updates(FinanceAdjustmentsAidPolicyDtoBuilder b),
-  ]) = _$FinanceAdjustmentsAidPolicyDto;
+  factory FinanceAdjustmentsAidPolicyDto(
+          [void updates(FinanceAdjustmentsAidPolicyDtoBuilder b)]) =
+      _$FinanceAdjustmentsAidPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsAidPolicyDtoBuilder b) => b;
@@ -87,7 +85,7 @@ class _$FinanceAdjustmentsAidPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsAidPolicyDto,
-    _$FinanceAdjustmentsAidPolicyDto,
+    _$FinanceAdjustmentsAidPolicyDto
   ];
 
   @override
@@ -163,11 +161,9 @@ class _$FinanceAdjustmentsAidPolicyDtoSerializer
     FinanceAdjustmentsAidPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -234,9 +230,8 @@ class _$FinanceAdjustmentsAidPolicyDtoSerializer
         case r'currency':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsAidPolicyDtoCurrencyEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsAidPolicyDtoCurrencyEnum),
           ) as FinanceAdjustmentsAidPolicyDtoCurrencyEnum;
           result.currency = valueDes;
           break;
@@ -428,7 +423,7 @@ class FinanceAdjustmentsAidPolicyDtoCurrencyEnum extends EnumClass {
       _$financeAdjustmentsAidPolicyDtoCurrencyEnum_ZWG;
 
   static Serializer<FinanceAdjustmentsAidPolicyDtoCurrencyEnum>
-  get serializer => _$financeAdjustmentsAidPolicyDtoCurrencyEnumSerializer;
+      get serializer => _$financeAdjustmentsAidPolicyDtoCurrencyEnumSerializer;
 
   const FinanceAdjustmentsAidPolicyDtoCurrencyEnum._(String name) : super(name);
 

@@ -23,10 +23,8 @@ part 'create_communication_template_dto.g.dart';
 @BuiltValue()
 abstract class CreateCommunicationTemplateDto
     implements
-        Built<
-          CreateCommunicationTemplateDto,
-          CreateCommunicationTemplateDtoBuilder
-        > {
+        Built<CreateCommunicationTemplateDto,
+            CreateCommunicationTemplateDtoBuilder> {
   @BuiltValueField(wireName: r'template_name')
   String get templateName;
 
@@ -53,9 +51,9 @@ abstract class CreateCommunicationTemplateDto
 
   CreateCommunicationTemplateDto._();
 
-  factory CreateCommunicationTemplateDto([
-    void updates(CreateCommunicationTemplateDtoBuilder b),
-  ]) = _$CreateCommunicationTemplateDto;
+  factory CreateCommunicationTemplateDto(
+          [void updates(CreateCommunicationTemplateDtoBuilder b)]) =
+      _$CreateCommunicationTemplateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateCommunicationTemplateDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$CreateCommunicationTemplateDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateCommunicationTemplateDto,
-    _$CreateCommunicationTemplateDto,
+    _$CreateCommunicationTemplateDto
   ];
 
   @override
@@ -137,11 +135,9 @@ class _$CreateCommunicationTemplateDtoSerializer
     CreateCommunicationTemplateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

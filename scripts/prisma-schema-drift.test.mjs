@@ -1,10 +1,11 @@
 // Unit spec for scripts/lib/prisma-schema-drift.mjs (INV-DATA-001, gate [59]).
 // No Docker: every case diffs two inline Prisma schemas. Each mutation must surface
 // as FORWARD drift, because the allow-list and the replay gate depend on it.
+import { mkdtempSync } from './test-temp-root.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

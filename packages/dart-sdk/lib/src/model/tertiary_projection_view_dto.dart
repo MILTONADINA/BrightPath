@@ -49,9 +49,9 @@ abstract class TertiaryProjectionViewDto
 
   TertiaryProjectionViewDto._();
 
-  factory TertiaryProjectionViewDto([
-    void updates(TertiaryProjectionViewDtoBuilder b),
-  ]) = _$TertiaryProjectionViewDto;
+  factory TertiaryProjectionViewDto(
+          [void updates(TertiaryProjectionViewDtoBuilder b)]) =
+      _$TertiaryProjectionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryProjectionViewDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$TertiaryProjectionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryProjectionViewDto,
-    _$TertiaryProjectionViewDto,
+    _$TertiaryProjectionViewDto
   ];
 
   @override
@@ -90,10 +90,8 @@ class _$TertiaryProjectionViewDtoSerializer
     yield r'status_counts';
     yield serializers.serialize(
       object.statusCounts,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(int),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(int)]),
     );
     yield r'denominator';
     yield serializers.serialize(
@@ -115,9 +113,8 @@ class _$TertiaryProjectionViewDtoSerializer
         ? null
         : serializers.serialize(
             object.signal,
-            specifiedType: const FullType.nullable(
-              TertiaryProjectionViewDtoSignalEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(TertiaryProjectionViewDtoSignalEnum),
           );
   }
 
@@ -127,11 +124,9 @@ class _$TertiaryProjectionViewDtoSerializer
     TertiaryProjectionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -163,10 +158,8 @@ class _$TertiaryProjectionViewDtoSerializer
         case r'status_counts':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(int),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(int)]),
           ) as BuiltMap<String, int>;
           result.statusCounts.replace(valueDes);
           break;
@@ -194,9 +187,8 @@ class _$TertiaryProjectionViewDtoSerializer
         case r'signal':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              TertiaryProjectionViewDtoSignalEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(TertiaryProjectionViewDtoSignalEnum),
           ) as TertiaryProjectionViewDtoSignalEnum?;
           if (valueDes == null) continue;
           result.signal = valueDes;

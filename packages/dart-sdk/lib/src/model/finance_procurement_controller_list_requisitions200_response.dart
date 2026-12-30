@@ -20,10 +20,8 @@ part 'finance_procurement_controller_list_requisitions200_response.g.dart';
 @BuiltValue()
 abstract class FinanceProcurementControllerListRequisitions200Response
     implements
-        Built<
-          FinanceProcurementControllerListRequisitions200Response,
-          FinanceProcurementControllerListRequisitions200ResponseBuilder
-        > {
+        Built<FinanceProcurementControllerListRequisitions200Response,
+            FinanceProcurementControllerListRequisitions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class FinanceProcurementControllerListRequisitions200Response
 
   FinanceProcurementControllerListRequisitions200Response._();
 
-  factory FinanceProcurementControllerListRequisitions200Response([
-    void updates(
-      FinanceProcurementControllerListRequisitions200ResponseBuilder b,
-    ),
-  ]) = _$FinanceProcurementControllerListRequisitions200Response;
+  factory FinanceProcurementControllerListRequisitions200Response(
+      [void updates(
+          FinanceProcurementControllerListRequisitions200ResponseBuilder
+              b)]) = _$FinanceProcurementControllerListRequisitions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceProcurementControllerListRequisitions200ResponseBuilder b,
-  ) => b;
+          FinanceProcurementControllerListRequisitions200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceProcurementControllerListRequisitions200Response>
-  get serializer =>
-      _$FinanceProcurementControllerListRequisitions200ResponseSerializer();
+      get serializer =>
+          _$FinanceProcurementControllerListRequisitions200ResponseSerializer();
 }
 
 class _$FinanceProcurementControllerListRequisitions200ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinanceProcurementControllerListRequisitions200Response
-        > {
+            FinanceProcurementControllerListRequisitions200Response> {
   @override
   final Iterable<Type> types = const [
     FinanceProcurementControllerListRequisitions200Response,
-    _$FinanceProcurementControllerListRequisitions200Response,
+    _$FinanceProcurementControllerListRequisitions200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$FinanceProcurementControllerListRequisitions200ResponseSerializer
     FinanceProcurementControllerListRequisitions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$FinanceProcurementControllerListRequisitions200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required FinanceProcurementControllerListRequisitions200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -6,6 +6,8 @@ import {
   isValidMpesaCharge,
 } from '../finance/finance-gateway-invoice.helper';
 import { Prisma } from '@prisma/client';
+import { resolvePaymentAuthorizedRoles } from '../finance/payments-roles.util';
+import { financeForbidden } from '../finance/finance-refusal';
 
 export interface ValidatedMpesaCharge {
   /** Student id derived from the tenant-scoped invoice (never the client body). */
@@ -28,7 +30,8 @@ export interface ValidatedMpesaCharge {
  *     drives invoices.amount_paid above total, and zero/negative amounts). 400 on bad.
  *  4. A parent/student caller must be linked to the invoice's student (the derived
  *     student_id, NOT a client-supplied one) — blocks a parent paying against
- *     another family's child. Staff roles pass through. 403 on miss.
+ *     another family's child. Only staff roles effective in the invoice's school
+ *     and authorized by this route may bypass that family check. 403 on miss.
  *
  * Returns the student_id derived from the validated invoice so the persisted
  * payments row is anchored to real, tenant-owned data.
@@ -51,6 +54,27 @@ export async function validateMpesaCharge(
     throw new NotFoundException('Invoice not found');
   }
 
+  // Re-resolve the live role/school pairs: a route-authorized bursar at school A
+  // has no staff authority over an invoice at school B (ADR-006).
+  const roles = await resolvePaymentAuthorizedRoles(
+    prisma,
+    userId,
+    tenantId,
+    userRoles,
+    ctx.organizationId,
+  );
+  if (roles.length === 0) {
+    throw financeForbidden('Payment authorization context is missing');
+  }
+
+  await validateParentChildAccess(
+    prisma,
+    userId,
+    ctx.studentId,
+    roles,
+    tenantId,
+  );
+
   if (ctx.currency !== 'kes') {
     throw new BadRequestException('M-Pesa only supports KES invoices');
   }
@@ -60,16 +84,6 @@ export async function validateMpesaCharge(
       'Payment amount must be positive and not exceed the invoice balance',
     );
   }
-
-  // Parent/student callers may only pay against their own child's invoice.
-  // Staff roles (level < 80) are allowed through by validateParentChildAccess.
-  await validateParentChildAccess(
-    prisma,
-    userId,
-    ctx.studentId,
-    userRoles,
-    tenantId,
-  );
 
   return {
     studentId: ctx.studentId,

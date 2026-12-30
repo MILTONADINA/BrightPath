@@ -78,9 +78,12 @@ describe('SubscriptionSettings', () => {
     entitlementState.refetch.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SubscriptionSettings />);
-    expect(container).toBeTruthy();
+  it('shows the verified no-subscription and no-features states when entitlements are known and empty', () => {
+    const { getByText, queryByTestId } = wrap(<SubscriptionSettings />);
+    expect(getByText('Current Plan')).toBeInTheDocument();
+    expect(getByText('No Active Subscription')).toBeInTheDocument();
+    expect(getByText('No features available. Subscribe to a plan to access features.')).toBeInTheDocument();
+    expect(queryByTestId('error-state')).toBeNull();
   });
 
   it('renders an unavailable state instead of a no-plan decision on outage', () => {

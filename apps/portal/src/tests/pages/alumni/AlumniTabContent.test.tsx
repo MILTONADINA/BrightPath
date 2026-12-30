@@ -56,9 +56,10 @@ const sampleEvent: EventRecord = {
 describe('AlumniDirectory', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('renders without crashing with empty list', () => {
+  it('shows the "No alumni yet" empty state and no consent buttons for an empty list', () => {
     render(<AlumniDirectory alumni={[]} />, { wrapper: Wrapper });
-    expect(document.body).toBeTruthy();
+    expect(screen.getByText(/No alumni yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Consent and visibility for/ })).toBeNull();
   });
 
   it('FR-007 keeps unpublished employment, location and award copies out of the directory', () => {
@@ -107,9 +108,10 @@ describe('DonationsTable', () => {
 });
 
 describe('AlumniEvents', () => {
-  it('renders without crashing with empty list', () => {
+  it('renders no event cards or operations entry points, and reads nothing, for an empty list', () => {
     render(<AlumniEvents events={[]} />, { wrapper: Wrapper });
-    expect(document.body).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Event operations' })).toBeNull();
+    expect(alumniTransport.get).not.toHaveBeenCalled();
   });
 
   it('renders event cards', () => {

@@ -97,9 +97,16 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('LicenseContractManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<LicenseContractManagement />);
-    expect(container).toBeTruthy();
+  it('shows the honest empty state, zero counts and a dash total when no contracts are stored', () => {
+    contractState.data = [];
+    wrap(<LicenseContractManagement />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Contracts & Licenses' })).toBeTruthy();
+    expect(screen.getByText('No contracts yet')).toBeTruthy();
+    expect(screen.queryByTestId('table')).toBeNull();
+    const totalCard = screen.getByText('Total Value').closest<HTMLElement>('[data-testid="card"]');
+    expect(totalCard?.textContent).toBe('Total Value—');
+    const countCard = screen.getByText('Total Contracts').closest<HTMLElement>('[data-testid="card"]');
+    expect(countCard?.textContent).toBe('Total Contracts0');
   });
 
   it('formats rows in their own currency and refuses a cross-currency total', () => {

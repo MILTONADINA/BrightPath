@@ -20,10 +20,8 @@ part 'asset_stock_model_ledger_controller_reservations200_response.g.dart';
 @BuiltValue()
 abstract class AssetStockModelLedgerControllerReservations200Response
     implements
-        Built<
-          AssetStockModelLedgerControllerReservations200Response,
-          AssetStockModelLedgerControllerReservations200ResponseBuilder
-        > {
+        Built<AssetStockModelLedgerControllerReservations200Response,
+            AssetStockModelLedgerControllerReservations200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AssetStockModelLedgerControllerReservations200Response
 
   AssetStockModelLedgerControllerReservations200Response._();
 
-  factory AssetStockModelLedgerControllerReservations200Response([
-    void updates(
-      AssetStockModelLedgerControllerReservations200ResponseBuilder b,
-    ),
-  ]) = _$AssetStockModelLedgerControllerReservations200Response;
+  factory AssetStockModelLedgerControllerReservations200Response(
+      [void updates(
+          AssetStockModelLedgerControllerReservations200ResponseBuilder
+              b)]) = _$AssetStockModelLedgerControllerReservations200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetStockModelLedgerControllerReservations200ResponseBuilder b,
-  ) => b;
+          AssetStockModelLedgerControllerReservations200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetStockModelLedgerControllerReservations200Response>
-  get serializer =>
-      _$AssetStockModelLedgerControllerReservations200ResponseSerializer();
+      get serializer =>
+          _$AssetStockModelLedgerControllerReservations200ResponseSerializer();
 }
 
 class _$AssetStockModelLedgerControllerReservations200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AssetStockModelLedgerControllerReservations200Response
-        > {
+            AssetStockModelLedgerControllerReservations200Response> {
   @override
   final Iterable<Type> types = const [
     AssetStockModelLedgerControllerReservations200Response,
-    _$AssetStockModelLedgerControllerReservations200Response,
+    _$AssetStockModelLedgerControllerReservations200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AssetStockModelLedgerControllerReservations200ResponseSerializer
     AssetStockModelLedgerControllerReservations200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AssetStockModelLedgerControllerReservations200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AssetStockModelLedgerControllerReservations200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

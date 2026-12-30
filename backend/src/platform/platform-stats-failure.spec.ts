@@ -94,7 +94,9 @@ describe('platform approximate-count HTTP contract', () => {
       }),
     );
     expect(response.body).not.toHaveProperty('totalUsers');
-    expect(JSON.stringify(response.body)).not.toContain('TAGGED_PLATFORM_USER_COUNT_FAILURE');
+    expect(JSON.stringify(response.body)).not.toContain(
+      'TAGGED_PLATFORM_USER_COUNT_FAILURE',
+    );
   });
 
   it.each([

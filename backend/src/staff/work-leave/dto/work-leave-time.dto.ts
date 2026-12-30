@@ -36,23 +36,36 @@ class WorkLeaveObservationBaseDto {
 
 /** FR-005: manual entry records who, source note and time uncertainty. */
 export class WorkLeaveManualObservationDto extends WorkLeaveObservationBaseDto {
-  @ApiProperty({ example: '2026-03-02T07:45:00Z', description: 'Instant the entry asserts' })
+  @ApiProperty({
+    example: '2026-03-02T07:45:00Z',
+    description: 'Instant the entry asserts',
+  })
   @IsISO8601({ strict: true })
   observed_at!: string;
 
-  @ApiProperty({ minimum: 0, maximum: 86400, description: 'Uncertainty of observed_at in seconds' })
+  @ApiProperty({
+    minimum: 0,
+    maximum: 86400,
+    description: 'Uncertainty of observed_at in seconds',
+  })
   @IsInt()
   @Min(0)
   @Max(86400)
   uncertainty_seconds!: number;
 
-  @ApiProperty({ maxLength: 300, description: 'Source of the manual entry (e.g. paper register)' })
+  @ApiProperty({
+    maxLength: 300,
+    description: 'Source of the manual entry (e.g. paper register)',
+  })
   @IsString()
   @MinLength(1)
   @MaxLength(300)
   entry_reason!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Observation this entry corrects' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Observation this entry corrects',
+  })
   @IsOptional()
   @IsUUID()
   corrects_id?: string;
@@ -72,7 +85,9 @@ export class WorkLeaveQrObservationDto extends WorkLeaveObservationBaseDto {
   @MaxLength(200)
   qr_nonce!: string;
 
-  @ApiProperty({ description: 'Device clock reading; recorded as skew, never trusted' })
+  @ApiProperty({
+    description: 'Device clock reading; recorded as skew, never trusted',
+  })
   @IsISO8601({ strict: true })
   device_time!: string;
 }
@@ -112,7 +127,10 @@ export class WorkLeaveDayQueryDto {
   @Matches(DAY)
   from!: string;
 
-  @ApiProperty({ example: '2026-03-31', description: 'At most 31 days after from' })
+  @ApiProperty({
+    example: '2026-03-31',
+    description: 'At most 31 days after from',
+  })
   @Matches(DAY)
   to!: string;
 }

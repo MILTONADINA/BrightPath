@@ -14,9 +14,7 @@ import type {
   VerifyPasskeyRegistrationDto,
 } from './dto/passkey.dto';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
-import {
-  purposeDigest,
-} from '../common/purpose-keys.helper';
+import { purposeDigest } from '../common/purpose-keys.helper';
 
 export function registrationResponse(
   input: VerifyPasskeyRegistrationDto,
@@ -75,7 +73,6 @@ export function sensitiveIdentifierDigest(
     throw new Error('Passkey identifier key is unavailable');
   }
 }
-
 
 export function base64UrlBytes(value: string): Uint8Array_ {
   return isoBase64URL.toBuffer(value);

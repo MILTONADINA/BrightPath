@@ -1,10 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  Logger,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -25,9 +19,14 @@ import {
   reserveInvoicePaymentAttempt,
 } from '../finance/pending-payment-idempotency.helper';
 import { FinanceGatewaySettingsService } from '../finance/finance-gateway-settings.service';
-import { isGatewayReady } from '../finance/finance-gateway-settings.util';
+import {
+  type FinancialMpesaAdmission,
+  resolveMpesaDispatchGateway,
+} from './financial-mpesa-dispatch-admission.helper';
 import { resolveSchoolFeeMerchantBinding as bindMerchant } from '../finance/merchant-initiation-binding.guard';
 import { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
+import { darajaWholeKesAmount } from './financial-mpesa-amount.helper';
+import { requireAdmittedMpesaCallbackUrl } from './financial-mpesa-callback-admission.helper';
 
 @Injectable()
 export class FinancialMpesaService {
@@ -48,31 +47,18 @@ export class FinancialMpesaService {
     userId: string,
     data: InitiateMpesaPaymentDto,
     userRoles: string[] = [],
+    admission?: FinancialMpesaAdmission,
   ) {
+    // Admission first: no admitted callback contract means no gateway read, no
+    // row and no Daraja call (feature 55 FR-001); there is no fallback host.
+    const callbackUrl = requireAdmittedMpesaCallbackUrl(this.mpesaCallbackUrl);
     const phoneNumber = data.phone_number;
     const requestedAmount = new Prisma.Decimal(data.amount);
     const accountReference = 'BrightPath';
     const transactionDesc = 'Fee Payment';
     const invoiceId = data.invoice_id;
 
-    // Daraja STK Push only accepts whole-unit amounts; reject non-integers
-    // (rounding would push a different value than we persist).
-    if (!requestedAmount.isInteger()) {
-      throw new BadRequestException(
-        `M-Pesa amount must be a whole number. Received: ${requestedAmount.toString()}`,
-      );
-    }
-    if (
-      !requestedAmount.greaterThan(0) ||
-      requestedAmount.greaterThan(10_000_000)
-    ) {
-      throw new BadRequestException(
-        'M-Pesa amount must be between 1 and 10000000 whole KES',
-      );
-    }
-    // justified: Daraja's provider-native amount is a bounded whole-KES safe
-    // integer only after the exact Decimal transport value passes this guard.
-    const darajaWholeKes = requestedAmount.toNumber(); // justified: exact bounded whole-KES provider unit.
+    const darajaWholeKes = darajaWholeKesAmount(requestedAmount);
 
     // Anchor the charge to a tenant-scoped invoice BEFORE the STK push (require
     // invoice_id, cap at balance, enforce parent ownership, derive student_id).
@@ -87,18 +73,17 @@ export class FinancialMpesaService {
 
     // INV-TENANCY-006: every M-Pesa alias resolves the same tenant-owned,
     // encrypted payment_gateway_settings row used by /finance/gateways.
-    const gateway = await this.gateways.getForTenant(tenantId, 'mpesa');
-    if (!gateway || !gateway.is_enabled || !isGatewayReady('mpesa', gateway)) {
-      // FAIL-CLOSED: no STK push occurred, so do NOT insert a payments row.
-      this.logger.error(
-        'M-Pesa credentials not configured — refusing to record a payment',
-      );
-      throw new ServiceUnavailableException({
-        code: 'MPESA_NOT_CONFIGURED',
-        message:
-          'M-Pesa is not configured for this tenant. Configure the canonical payment gateway before charging.',
-      });
-    }
+    const gateway = await resolveMpesaDispatchGateway(
+      this.prisma,
+      this.gateways,
+      {
+        tenantId,
+        userId,
+        invoiceId,
+        organizationId,
+        admission,
+      },
+    );
 
     // R78 idempotency (after the fail-closed gate, before any STK push):
     // re-point a double-tap/replay at the in-flight prompt (helper doc).
@@ -112,7 +97,12 @@ export class FinancialMpesaService {
       : null;
     if (inFlight) return inFlight;
     // FR-014: bind to the school leaf's single verified merchant before any effect.
-    const merchant = await bindMerchant(this.prisma, { tenantId, organizationId: organizationId ?? null, gateway: 'mpesa', config: gateway });
+    const merchant = await bindMerchant(this.prisma, {
+      tenantId,
+      organizationId: organizationId ?? null,
+      gateway: 'mpesa',
+      config: gateway,
+    });
 
     const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
       tenantId,
@@ -156,7 +146,7 @@ export class FinancialMpesaService {
         consumerSecret: gateway.consumer_secret as string,
         passkey: gateway.passkey as string,
         shortcode: gateway.business_shortcode as string,
-        callbackUrl: this.mpesaCallbackUrl || `${baseUrl}/callback`,
+        callbackUrl,
         amount: darajaWholeKes,
         phoneNumber,
         accountReference,

@@ -54,7 +54,10 @@ export function fileNotFound(): DomainException {
 
 /** One existence-hiding answer for every "you cannot use this record" case. */
 export function recordNotFound(): DomainException {
-  return new DomainException(ErrorCode.FILE_RECORD_NOT_FOUND, 'Record not found');
+  return new DomainException(
+    ErrorCode.FILE_RECORD_NOT_FOUND,
+    'Record not found',
+  );
 }
 
 /**
@@ -94,9 +97,19 @@ export async function loadScopedFileObject(
 export async function lockFileObjectState(
   tx: Prisma.TransactionClient,
   object: Pick<ScopedFileObject, 'id' | 'tenant_id' | 'organization_id'>,
-): Promise<{ state: string; checksum: string; server_path: string; legal_hold: boolean } | null> {
+): Promise<{
+  state: string;
+  checksum: string;
+  server_path: string;
+  legal_hold: boolean;
+} | null> {
   const rows = await tx.$queryRaw<
-    Array<{ state: string; checksum: string; server_path: string; legal_hold: boolean }>
+    Array<{
+      state: string;
+      checksum: string;
+      server_path: string;
+      legal_hold: boolean;
+    }>
   >`SELECT state, checksum, server_path, legal_hold
       FROM public.file_objects
      WHERE id = ${object.id}::uuid

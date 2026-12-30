@@ -3,7 +3,7 @@ import 'package:brightpath/core/offline/error_preserves_work.dart';
 import 'package:brightpath/features/clinic/screens/clinic_visit_save_service.dart';
 import 'package:brightpath/features/clinic/screens/clinic_visit_server_errors.dart';
 import 'package:brightpath/features/clinic/screens/clinic_visit_text_field.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// FR-008 (staff clinic-visit form): a validation error keeps every entered

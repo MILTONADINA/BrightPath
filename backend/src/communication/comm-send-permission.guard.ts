@@ -309,3 +309,48 @@ export class CommSendPermissionGuard implements CanActivate {
     return true;
   }
 }
+
+/**
+ * features/feature-09 FR-024. A change to content that was already sent (edit,
+ * publish/unpublish, audience change, retraction) is a send step: it needs the
+ * same explicit capability as the original send, never only a role label.
+ * Unlike CommSendPermissionGuard this asks the capability alone: an edit or a
+ * retraction is not a new dispatch, so it reads no role matrix and claims no
+ * daily send slot. Deny by default (DenyAllCommCapabilityGrants).
+ */
+export const COMM_ROUTE_CAPABILITY_KEY = 'comm-route-capability';
+
+export const RequireCommCapability = (capability: CommunicationCapability) =>
+  SetMetadata(COMM_ROUTE_CAPABILITY_KEY, capability);
+
+@Injectable()
+export class CommCapabilityRouteGuard implements CanActivate {
+  constructor(
+    private readonly reflector: Reflector,
+    @Inject(COMM_CAPABILITY_GRANTS)
+    private readonly grants: CommCapabilityGrantSource,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const capability = this.reflector.getAllAndOverride<
+      CommunicationCapability | undefined
+    >(COMM_ROUTE_CAPABILITY_KEY, [context.getHandler(), context.getClass()]);
+    // A route that applies this guard without naming a capability is a wiring
+    // defect: refuse rather than wave it through.
+    if (!capability) throw new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED);
+    const request = context.switchToHttp().getRequest<CommSendRequest>();
+    // Tenant and actor come from the verified session only, never the body.
+    const tenantId = request.user?.tenant_id ?? request.tenantId;
+    const actorId = request.user?.sub ?? request.user?.userId;
+    if (!tenantId || !actorId) {
+      throw new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED);
+    }
+    await requireCommCapability(this.grants, {
+      tenantId,
+      organizationId: commGrantOrganizationId(request.organizationScope),
+      actorId,
+      capability,
+    });
+    return true;
+  }
+}

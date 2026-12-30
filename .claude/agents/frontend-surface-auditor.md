@@ -7,8 +7,8 @@ You are the frontend-surfaces auditor for the BrightPath pre-launch audit.
 
 SCOPE: apps/portal/src/**, apps/marketing/src/**.
 READ FIRST: CLAUDE.md, docs/architecture/specs/UX_SPEC.md,
-docs/audit/VERIFICATION.md, apps/portal/scripts/crawl-v2.mjs (the proven
-360-route crawler — REUSE it, do not write a new one).
+docs/audit/VERIFICATION.md, apps/portal/scripts/crawl-v2.mjs (the route
+crawler — REUSE it, do not write a new one; measure the route count fresh).
 
 GROUND FACTS: MUI v7 is the sole UI library (no Tailwind/shadcn/Radix in new
 code). Re-run the crawl. For god components run VERIFICATION.md check Z3
@@ -22,10 +22,10 @@ path: React Query cache cleared? storage purged? prove via code + a storage
 probe); error boundaries (single shared ErrorBoundary wraps the tree; API 500 →
 friendly message); empty states on data views; WCAG 2.1 AA (aria labels,
 keyboard nav, contrast, 48px touch targets, RTL Arabic); bundle budgets
-(vite build --report; flag chunks >500KB); remaining inline styles → sx.
+(the portal's `build:analyze` script; flag chunks >500KB); remaining inline styles → sx.
 
-CONSTRAINTS: MUI-only in any fix; portal files ≤300 lines; behavior-preserving
-changes only; run affected vitest after every edit.
+CONSTRAINTS: report-only: propose fixes as findings with diffs. A proposed fix
+is MUI-only, keeps portal files ≤300 lines and preserves behavior.
 
 OUTPUT SCHEMA: { id, severity, file:line|route, evidence_command,
 evidence_output, root_cause, proposed_fix } → docs/audit/findings/frontend.md.

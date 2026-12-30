@@ -10,7 +10,10 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import { createProviderOperationFakePrisma } from '../common/fixtures/provider-operation-fake-prisma';
 import { ProviderMoneyMessagesIdentityService } from './provider-money-messages-identity.service';
 import { ProviderMoneyMessagesIdentityController } from './provider-money-messages-identity.controller';
@@ -175,12 +178,18 @@ describe('FinanceGatewayConfigController', () => {
     const fixture = new FixtureProvider({ TOKENIZE: 'SUCCEEDED' });
     const service = new ProviderMoneyMessagesIdentityService(
       db as unknown as PrismaService,
-      { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService,
+      {
+        encrypt: (v: string) => `ciphertext:${v.length}`,
+      } as unknown as EncryptionService,
       fixture,
       { 'finance.tokenize.start': ['finance'] },
       approvingFixtureEntitlements(),
     );
-    return { db, fixture, controller: new ProviderMoneyMessagesIdentityController(service) };
+    return {
+      db,
+      fixture,
+      controller: new ProviderMoneyMessagesIdentityController(service),
+    };
   }
 
   const f75Req = {
@@ -203,7 +212,9 @@ describe('FinanceGatewayConfigController', () => {
   it('denies card tokenization before effect when only collection is enabled', async () => {
     for (const enabled of [['COLLECTION'], ['COLLECTION', 'REFUND']]) {
       const { db, fixture, controller } = f75Setup(enabled);
-      await expect(controller.startTokenization(f75Req, f75Dto())).rejects.toMatchObject({
+      await expect(
+        controller.startTokenization(f75Req, f75Dto()),
+      ).rejects.toMatchObject({
         code: 'PROVIDER.OPERATION.NOT_ADMITTED',
         status: 403,
       });
@@ -222,7 +233,9 @@ describe('FinanceGatewayConfigController', () => {
 
     // Control: its own currency-free TOKENIZE decision admits it (the denial is not vacuous).
     const ok = f75Setup(['COLLECTION', 'TOKENIZE']);
-    await expect(ok.controller.startTokenization(f75Req, f75Dto())).resolves.toMatchObject({
+    await expect(
+      ok.controller.startTokenization(f75Req, f75Dto()),
+    ).resolves.toMatchObject({
       operation: 'TOKENIZE',
     });
     expect(ok.fixture.dispatchCount('TOKENIZE')).toBe(1);

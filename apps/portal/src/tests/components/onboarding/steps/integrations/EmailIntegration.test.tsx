@@ -106,13 +106,6 @@ describe('EmailIntegration', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <EmailIntegration onComplete={vi.fn()} correlationId="test-corr" />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders the card component', () => {
     wrap(<EmailIntegration onComplete={vi.fn()} correlationId="test-corr" />);
     expect(screen.getByTestId('card')).toBeTruthy();

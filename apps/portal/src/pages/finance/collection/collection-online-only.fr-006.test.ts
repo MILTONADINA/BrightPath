@@ -1,3 +1,5 @@
+// INV-VERIFY-024-TOPOLOGY: Entry point main.tsx wiring registers no service worker, only unregisters old ones.
+// INV-VERIFY-024-CLASS: Walks every public asset and asserts none installs a fetch handler, writes Cache Storage or names a collection path.
 /**
  * FR-006 / FR-013 (BP-GLOBAL-AC-005): finance collection is online-only. The
  * portal queues, caches and replays nothing for it; while offline nothing is
@@ -33,16 +35,20 @@ const answered = (status: number) =>
   Object.assign(new Error(`HTTP ${status}`), { response: { status, data: { code: 'X' }, headers: {} } });
 
 let online = true;
-let onlineSpy: ReturnType<typeof vi.spyOn>;
+
 
 beforeEach(() => {
   online = true;
-  onlineSpy = vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online);
+  vi.stubGlobal('navigator', {
+    get onLine() {
+      return online;
+    },
+  });
   Object.values(http).forEach((fn) => fn.mockReset().mockResolvedValue({ data: {} }));
 });
 
 afterEach(() => {
-  onlineSpy.mockRestore();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 

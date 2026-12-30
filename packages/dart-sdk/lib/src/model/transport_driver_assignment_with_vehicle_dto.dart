@@ -27,10 +27,8 @@ part 'transport_driver_assignment_with_vehicle_dto.g.dart';
 @BuiltValue()
 abstract class TransportDriverAssignmentWithVehicleDto
     implements
-        Built<
-          TransportDriverAssignmentWithVehicleDto,
-          TransportDriverAssignmentWithVehicleDtoBuilder
-        > {
+        Built<TransportDriverAssignmentWithVehicleDto,
+            TransportDriverAssignmentWithVehicleDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -69,9 +67,9 @@ abstract class TransportDriverAssignmentWithVehicleDto
 
   TransportDriverAssignmentWithVehicleDto._();
 
-  factory TransportDriverAssignmentWithVehicleDto([
-    void updates(TransportDriverAssignmentWithVehicleDtoBuilder b),
-  ]) = _$TransportDriverAssignmentWithVehicleDto;
+  factory TransportDriverAssignmentWithVehicleDto(
+          [void updates(TransportDriverAssignmentWithVehicleDtoBuilder b)]) =
+      _$TransportDriverAssignmentWithVehicleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportDriverAssignmentWithVehicleDtoBuilder b) => b;
@@ -86,7 +84,7 @@ class _$TransportDriverAssignmentWithVehicleDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportDriverAssignmentWithVehicleDto,
-    _$TransportDriverAssignmentWithVehicleDto,
+    _$TransportDriverAssignmentWithVehicleDto
   ];
 
   @override
@@ -173,11 +171,9 @@ class _$TransportDriverAssignmentWithVehicleDtoSerializer
     TransportDriverAssignmentWithVehicleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -90,10 +90,14 @@ describe('StudentFinancialSummary', () => {
     paymentsState.error = null;
   });
 
-  it('renders without crashing', () => {
-    summaryState.data = [];
-    const { container } = wrap(<StudentFinancialSummary />);
-    expect(container).toBeTruthy();
+  it('before a student ID is entered, prompts for one and shows no ledger, credits or alert', () => {
+    const { getByTestId, getByRole, queryByText, queryByTestId, queryByRole } = wrap(<StudentFinancialSummary />);
+    expect(getByTestId('input')).toHaveValue('');
+    expect(getByTestId('input')).toHaveAttribute('placeholder', 'Enter student ID to view financials...');
+    expect(getByRole('heading', { level: 3, name: 'Enter Student ID' })).toBeInTheDocument();
+    expect(queryByText('Total Invoiced')).toBeNull();
+    expect(queryByTestId('credit-notes-card')).toBeNull();
+    expect(queryByRole('alert')).toBeNull();
   });
 
   it.each([

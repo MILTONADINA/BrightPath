@@ -238,7 +238,9 @@ export async function currentOwnContactChange(
   });
   if (!row) return null;
   const current = await expireIfDue(prisma, row, now);
-  return OPEN_CONTACT_CHANGE_STATES.includes(current.state as ContactChangeState)
+  return OPEN_CONTACT_CHANGE_STATES.includes(
+    current.state as ContactChangeState,
+  )
     ? contactChangeView(current)
     : null;
 }

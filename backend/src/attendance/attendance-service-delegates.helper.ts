@@ -33,7 +33,7 @@ export class AttendanceServiceDelegates {
     userId?: string,
     roles?: string[],
   ) {
-    await this.bulkSvc.assertEntryRefsInTenant([data], tenantId);
+    await this.bulkSvc.assertEntryRefsInTenant([data], tenantId, userId);
     return this.recordsSvc.upsertEntry(data, tenantId, userId, roles);
   }
 

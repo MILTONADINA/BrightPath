@@ -19,10 +19,8 @@ part 'saas_lifecycle_standing_notice_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleStandingNoticeDto
     implements
-        Built<
-          SaasLifecycleStandingNoticeDto,
-          SaasLifecycleStandingNoticeDtoBuilder
-        > {
+        Built<SaasLifecycleStandingNoticeDto,
+            SaasLifecycleStandingNoticeDtoBuilder> {
   @BuiltValueField(wireName: r'code')
   SaasLifecycleStandingNoticeDtoCodeEnum get code;
   // enum codeEnum {  MINIMUM_RIGHTS_RETAINED,  CANCELLATION_EFFECTIVE,  PAYMENT_BEING_CONFIRMED,  };
@@ -39,9 +37,9 @@ abstract class SaasLifecycleStandingNoticeDto
 
   SaasLifecycleStandingNoticeDto._();
 
-  factory SaasLifecycleStandingNoticeDto([
-    void updates(SaasLifecycleStandingNoticeDtoBuilder b),
-  ]) = _$SaasLifecycleStandingNoticeDto;
+  factory SaasLifecycleStandingNoticeDto(
+          [void updates(SaasLifecycleStandingNoticeDtoBuilder b)]) =
+      _$SaasLifecycleStandingNoticeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleStandingNoticeDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$SaasLifecycleStandingNoticeDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleStandingNoticeDto,
-    _$SaasLifecycleStandingNoticeDto,
+    _$SaasLifecycleStandingNoticeDto
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$SaasLifecycleStandingNoticeDtoSerializer
     SaasLifecycleStandingNoticeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -121,9 +117,8 @@ class _$SaasLifecycleStandingNoticeDtoSerializer
         case r'code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SaasLifecycleStandingNoticeDtoCodeEnum,
-            ),
+            specifiedType:
+                const FullType(SaasLifecycleStandingNoticeDtoCodeEnum),
           ) as SaasLifecycleStandingNoticeDtoCodeEnum;
           result.code = valueDes;
           break;

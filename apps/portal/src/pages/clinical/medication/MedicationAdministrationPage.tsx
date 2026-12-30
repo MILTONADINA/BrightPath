@@ -43,11 +43,8 @@ import {
   ClinicalReadFailure,
   ClinicalRefusalBanner,
 } from '@/lib/clinical/ClinicalStateViews';
-import AdministrationChecks, {
-  allChecksConfirmed,
-  requiredCheckCodes,
-  toCheckResults,
-} from './AdministrationChecks';
+import AdministrationChecks from './AdministrationChecks';
+import { allChecksConfirmed, requiredCheckCodes, toCheckResults } from './AdministrationChecks.helpers';
 import type { RecordAdministrationInput } from '@/lib/clinical/clinical-types';
 
 export default function MedicationAdministrationPage() {

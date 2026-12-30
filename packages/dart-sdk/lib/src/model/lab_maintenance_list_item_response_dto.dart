@@ -29,10 +29,8 @@ part 'lab_maintenance_list_item_response_dto.g.dart';
 @BuiltValue()
 abstract class LabMaintenanceListItemResponseDto
     implements
-        Built<
-          LabMaintenanceListItemResponseDto,
-          LabMaintenanceListItemResponseDtoBuilder
-        > {
+        Built<LabMaintenanceListItemResponseDto,
+            LabMaintenanceListItemResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -78,9 +76,9 @@ abstract class LabMaintenanceListItemResponseDto
 
   LabMaintenanceListItemResponseDto._();
 
-  factory LabMaintenanceListItemResponseDto([
-    void updates(LabMaintenanceListItemResponseDtoBuilder b),
-  ]) = _$LabMaintenanceListItemResponseDto;
+  factory LabMaintenanceListItemResponseDto(
+          [void updates(LabMaintenanceListItemResponseDtoBuilder b)]) =
+      _$LabMaintenanceListItemResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LabMaintenanceListItemResponseDtoBuilder b) => b;
@@ -95,7 +93,7 @@ class _$LabMaintenanceListItemResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LabMaintenanceListItemResponseDto,
-    _$LabMaintenanceListItemResponseDto,
+    _$LabMaintenanceListItemResponseDto
   ];
 
   @override
@@ -196,11 +194,9 @@ class _$LabMaintenanceListItemResponseDtoSerializer
     LabMaintenanceListItemResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -315,9 +311,8 @@ class _$LabMaintenanceListItemResponseDtoSerializer
         case r'lab_equipment':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LabMaintenanceEquipmentSummaryResponseDto,
-            ),
+            specifiedType:
+                const FullType(LabMaintenanceEquipmentSummaryResponseDto),
           ) as LabMaintenanceEquipmentSummaryResponseDto;
           result.labEquipment.replace(valueDes);
           break;

@@ -23,10 +23,8 @@ part 'cohort_profiles_locale_checks_dto.g.dart';
 @BuiltValue()
 abstract class CohortProfilesLocaleChecksDto
     implements
-        Built<
-          CohortProfilesLocaleChecksDto,
-          CohortProfilesLocaleChecksDtoBuilder
-        > {
+        Built<CohortProfilesLocaleChecksDto,
+            CohortProfilesLocaleChecksDtoBuilder> {
   @BuiltValueField(wireName: r'rtl')
   CohortProfilesLocaleChecksDtoRtlEnum? get rtl;
   // enum rtlEnum {  PASS,  FAIL,  };
@@ -62,9 +60,9 @@ abstract class CohortProfilesLocaleChecksDto
 
   CohortProfilesLocaleChecksDto._();
 
-  factory CohortProfilesLocaleChecksDto([
-    void updates(CohortProfilesLocaleChecksDtoBuilder b),
-  ]) = _$CohortProfilesLocaleChecksDto;
+  factory CohortProfilesLocaleChecksDto(
+          [void updates(CohortProfilesLocaleChecksDtoBuilder b)]) =
+      _$CohortProfilesLocaleChecksDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesLocaleChecksDtoBuilder b) => b;
@@ -79,7 +77,7 @@ class _$CohortProfilesLocaleChecksDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesLocaleChecksDto,
-    _$CohortProfilesLocaleChecksDto,
+    _$CohortProfilesLocaleChecksDto
   ];
 
   @override
@@ -101,63 +99,56 @@ class _$CohortProfilesLocaleChecksDtoSerializer
       yield r'script_glyph';
       yield serializers.serialize(
         object.scriptGlyph,
-        specifiedType: const FullType(
-          CohortProfilesLocaleChecksDtoScriptGlyphEnum,
-        ),
+        specifiedType:
+            const FullType(CohortProfilesLocaleChecksDtoScriptGlyphEnum),
       );
     }
     if (object.longName != null) {
       yield r'long_name';
       yield serializers.serialize(
         object.longName,
-        specifiedType: const FullType(
-          CohortProfilesLocaleChecksDtoLongNameEnum,
-        ),
+        specifiedType:
+            const FullType(CohortProfilesLocaleChecksDtoLongNameEnum),
       );
     }
     if (object.textScale != null) {
       yield r'text_scale';
       yield serializers.serialize(
         object.textScale,
-        specifiedType: const FullType(
-          CohortProfilesLocaleChecksDtoTextScaleEnum,
-        ),
+        specifiedType:
+            const FullType(CohortProfilesLocaleChecksDtoTextScaleEnum),
       );
     }
     if (object.keyboard != null) {
       yield r'keyboard';
       yield serializers.serialize(
         object.keyboard,
-        specifiedType: const FullType(
-          CohortProfilesLocaleChecksDtoKeyboardEnum,
-        ),
+        specifiedType:
+            const FullType(CohortProfilesLocaleChecksDtoKeyboardEnum),
       );
     }
     if (object.switchAccess != null) {
       yield r'switch_access';
       yield serializers.serialize(
         object.switchAccess,
-        specifiedType: const FullType(
-          CohortProfilesLocaleChecksDtoSwitchAccessEnum,
-        ),
+        specifiedType:
+            const FullType(CohortProfilesLocaleChecksDtoSwitchAccessEnum),
       );
     }
     if (object.screenReader != null) {
       yield r'screen_reader';
       yield serializers.serialize(
         object.screenReader,
-        specifiedType: const FullType(
-          CohortProfilesLocaleChecksDtoScreenReaderEnum,
-        ),
+        specifiedType:
+            const FullType(CohortProfilesLocaleChecksDtoScreenReaderEnum),
       );
     }
     if (object.target48dp != null) {
       yield r'target_48dp';
       yield serializers.serialize(
         object.target48dp,
-        specifiedType: const FullType(
-          CohortProfilesLocaleChecksDtoTarget48dpEnum,
-        ),
+        specifiedType:
+            const FullType(CohortProfilesLocaleChecksDtoTarget48dpEnum),
       );
     }
   }
@@ -168,11 +159,9 @@ class _$CohortProfilesLocaleChecksDtoSerializer
     CohortProfilesLocaleChecksDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -197,63 +186,56 @@ class _$CohortProfilesLocaleChecksDtoSerializer
         case r'script_glyph':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleChecksDtoScriptGlyphEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesLocaleChecksDtoScriptGlyphEnum),
           ) as CohortProfilesLocaleChecksDtoScriptGlyphEnum;
           result.scriptGlyph = valueDes;
           break;
         case r'long_name':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleChecksDtoLongNameEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesLocaleChecksDtoLongNameEnum),
           ) as CohortProfilesLocaleChecksDtoLongNameEnum;
           result.longName = valueDes;
           break;
         case r'text_scale':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleChecksDtoTextScaleEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesLocaleChecksDtoTextScaleEnum),
           ) as CohortProfilesLocaleChecksDtoTextScaleEnum;
           result.textScale = valueDes;
           break;
         case r'keyboard':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleChecksDtoKeyboardEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesLocaleChecksDtoKeyboardEnum),
           ) as CohortProfilesLocaleChecksDtoKeyboardEnum;
           result.keyboard = valueDes;
           break;
         case r'switch_access':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleChecksDtoSwitchAccessEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesLocaleChecksDtoSwitchAccessEnum),
           ) as CohortProfilesLocaleChecksDtoSwitchAccessEnum;
           result.switchAccess = valueDes;
           break;
         case r'screen_reader':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleChecksDtoScreenReaderEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesLocaleChecksDtoScreenReaderEnum),
           ) as CohortProfilesLocaleChecksDtoScreenReaderEnum;
           result.screenReader = valueDes;
           break;
         case r'target_48dp':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleChecksDtoTarget48dpEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesLocaleChecksDtoTarget48dpEnum),
           ) as CohortProfilesLocaleChecksDtoTarget48dpEnum;
           result.target48dp = valueDes;
           break;
@@ -314,10 +296,11 @@ class CohortProfilesLocaleChecksDtoScriptGlyphEnum extends EnumClass {
       _$cohortProfilesLocaleChecksDtoScriptGlyphEnum_FAIL;
 
   static Serializer<CohortProfilesLocaleChecksDtoScriptGlyphEnum>
-  get serializer => _$cohortProfilesLocaleChecksDtoScriptGlyphEnumSerializer;
+      get serializer =>
+          _$cohortProfilesLocaleChecksDtoScriptGlyphEnumSerializer;
 
   const CohortProfilesLocaleChecksDtoScriptGlyphEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CohortProfilesLocaleChecksDtoScriptGlyphEnum> get values =>
       _$cohortProfilesLocaleChecksDtoScriptGlyphEnumValues;
@@ -353,7 +336,7 @@ class CohortProfilesLocaleChecksDtoTextScaleEnum extends EnumClass {
       _$cohortProfilesLocaleChecksDtoTextScaleEnum_FAIL;
 
   static Serializer<CohortProfilesLocaleChecksDtoTextScaleEnum>
-  get serializer => _$cohortProfilesLocaleChecksDtoTextScaleEnumSerializer;
+      get serializer => _$cohortProfilesLocaleChecksDtoTextScaleEnumSerializer;
 
   const CohortProfilesLocaleChecksDtoTextScaleEnum._(String name) : super(name);
 
@@ -391,10 +374,11 @@ class CohortProfilesLocaleChecksDtoSwitchAccessEnum extends EnumClass {
       _$cohortProfilesLocaleChecksDtoSwitchAccessEnum_FAIL;
 
   static Serializer<CohortProfilesLocaleChecksDtoSwitchAccessEnum>
-  get serializer => _$cohortProfilesLocaleChecksDtoSwitchAccessEnumSerializer;
+      get serializer =>
+          _$cohortProfilesLocaleChecksDtoSwitchAccessEnumSerializer;
 
   const CohortProfilesLocaleChecksDtoSwitchAccessEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CohortProfilesLocaleChecksDtoSwitchAccessEnum> get values =>
       _$cohortProfilesLocaleChecksDtoSwitchAccessEnumValues;
@@ -411,10 +395,11 @@ class CohortProfilesLocaleChecksDtoScreenReaderEnum extends EnumClass {
       _$cohortProfilesLocaleChecksDtoScreenReaderEnum_FAIL;
 
   static Serializer<CohortProfilesLocaleChecksDtoScreenReaderEnum>
-  get serializer => _$cohortProfilesLocaleChecksDtoScreenReaderEnumSerializer;
+      get serializer =>
+          _$cohortProfilesLocaleChecksDtoScreenReaderEnumSerializer;
 
   const CohortProfilesLocaleChecksDtoScreenReaderEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CohortProfilesLocaleChecksDtoScreenReaderEnum> get values =>
       _$cohortProfilesLocaleChecksDtoScreenReaderEnumValues;
@@ -434,10 +419,10 @@ class CohortProfilesLocaleChecksDtoTarget48dpEnum extends EnumClass {
       _$cohortProfilesLocaleChecksDtoTarget48dpEnum_FAIL;
 
   static Serializer<CohortProfilesLocaleChecksDtoTarget48dpEnum>
-  get serializer => _$cohortProfilesLocaleChecksDtoTarget48dpEnumSerializer;
+      get serializer => _$cohortProfilesLocaleChecksDtoTarget48dpEnumSerializer;
 
   const CohortProfilesLocaleChecksDtoTarget48dpEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CohortProfilesLocaleChecksDtoTarget48dpEnum> get values =>
       _$cohortProfilesLocaleChecksDtoTarget48dpEnumValues;

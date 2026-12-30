@@ -20,9 +20,9 @@ abstract class WebCeremonyAcceptedDto
 
   WebCeremonyAcceptedDto._();
 
-  factory WebCeremonyAcceptedDto([
-    void updates(WebCeremonyAcceptedDtoBuilder b),
-  ]) = _$WebCeremonyAcceptedDto;
+  factory WebCeremonyAcceptedDto(
+          [void updates(WebCeremonyAcceptedDtoBuilder b)]) =
+      _$WebCeremonyAcceptedDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyAcceptedDtoBuilder b) => b;
@@ -37,7 +37,7 @@ class _$WebCeremonyAcceptedDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyAcceptedDto,
-    _$WebCeremonyAcceptedDto,
+    _$WebCeremonyAcceptedDto
   ];
 
   @override
@@ -61,11 +61,9 @@ class _$WebCeremonyAcceptedDtoSerializer
     WebCeremonyAcceptedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

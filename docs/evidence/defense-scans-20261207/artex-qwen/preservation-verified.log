@@ -1,0 +1,34 @@
+$ env -i PATH="$PATH" HOME="$HOME" TMPDIR="$TMPDIR" NODE_ENV=test NODE_PATH="$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules" pnpm --filter backend exec jest --runTestsByPath src/common/security-content/fr-015-body-cap.spec.ts src/common/filters/error-envelope.helper.spec.ts --maxWorkers=3 --no-cache --colors=false
+PASS src/common/security-content/fr-015-body-cap.spec.ts
+[Nest] 29405  - 12/07/2026, 6:46:44 PM    WARN [BodyCap] {"event":"input.payload_too_large"}
+[Nest] 29405  - 12/07/2026, 6:46:44 PM    WARN [BodyCap] {"event":"input.payload_too_large"}
+[Nest] 29406  - 12/07/2026, 6:46:44 PM   ERROR [HttpExceptionFilter] Unexpected error: provider failed with [REDACTED] on record 0f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b
+[Nest] 29406  - 12/07/2026, 6:46:44 PM   ERROR [HttpExceptionFilter] Error: provider failed with [REDACTED] on record 0f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/backend/src/common/filters/error-envelope.helper.spec.ts:40:7)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12)
+POST /api/v1/sync/attendance_records
+PASS src/common/filters/error-envelope.helper.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       11 passed, 11 total
+Snapshots:   0 total
+Time:        1.307 s
+Ran all test suites within paths "src/common/security-content/fr-015-body-cap.spec.ts", "src/common/filters/error-envelope.helper.spec.ts".
+[Nest] 29406  - 12/07/2026, 6:46:44 PM    WARN [ErrorContract] registry_unknown_code code=NOT.REGISTERED status=418 correlation_id=corr-1234
+preservation_exit_code=0

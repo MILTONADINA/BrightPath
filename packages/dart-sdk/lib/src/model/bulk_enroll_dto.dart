@@ -49,9 +49,8 @@ class _$BulkEnrollDtoSerializer implements PrimitiveSerializer<BulkEnrollDto> {
     yield r'enrollments';
     yield serializers.serialize(
       object.enrollments,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BulkEnrollmentItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(BulkEnrollmentItemDto)]),
     );
   }
 
@@ -61,11 +60,9 @@ class _$BulkEnrollDtoSerializer implements PrimitiveSerializer<BulkEnrollDto> {
     BulkEnrollDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -83,9 +80,8 @@ class _$BulkEnrollDtoSerializer implements PrimitiveSerializer<BulkEnrollDto> {
         case r'enrollments':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BulkEnrollmentItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(BulkEnrollmentItemDto)]),
           ) as BuiltList<BulkEnrollmentItemDto>;
           result.enrollments.replace(valueDes);
           break;

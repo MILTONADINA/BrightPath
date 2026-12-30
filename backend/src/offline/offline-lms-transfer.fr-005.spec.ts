@@ -210,9 +210,7 @@ describe('FR-005 / FR-012: transfer gate on pack download', () => {
   it('refuses beyond the single-request envelope without approved resumability', async () => {
     const profile = { ...OPEN_PROFILE, singleRequestEnvelopeBytes: 1_000 };
     expect(
-      await refusal(
-        gate(undefined, profile).download(actor, PACK, dto(true)),
-      ),
+      await refusal(gate(undefined, profile).download(actor, PACK, dto(true))),
     ).toBe(ErrorCode.LMS_OFFLINE_TRANSFER_LIMIT_EXCEEDED);
     expect(tx.$executeRaw).not.toHaveBeenCalled();
   });

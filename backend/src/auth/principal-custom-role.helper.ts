@@ -35,16 +35,27 @@ export function composeCustomRole(
   delegable: DelegableSet,
 ): ComposedCustomRole {
   if (components.length === 0) {
-    refuse(ErrorCode.VALIDATION_FIELD_REQUIRED, 'A custom role needs at least one component');
+    refuse(
+      ErrorCode.VALIDATION_FIELD_REQUIRED,
+      'A custom role needs at least one component',
+    );
   }
   const allowed = new Set(delegableOperationIds(delegable));
-  const forbidden = uniqueSorted(components.flatMap((c) => c.forbidden_purposes));
+  const forbidden = uniqueSorted(
+    components.flatMap((c) => c.forbidden_purposes),
+  );
   for (const component of components) {
     if (component.operations.length === 0) {
-      refuse(ErrorCode.VALIDATION_FIELD_REQUIRED, 'Each component needs an operation');
+      refuse(
+        ErrorCode.VALIDATION_FIELD_REQUIRED,
+        'Each component needs an operation',
+      );
     }
     if (!component.operations.every((o) => allowed.has(o))) {
-      refuse(ErrorCode.ACCESS_OPERATION_NOT_DELEGABLE, 'An operation is not yours to delegate');
+      refuse(
+        ErrorCode.ACCESS_OPERATION_NOT_DELEGABLE,
+        'An operation is not yours to delegate',
+      );
     }
   }
   const composed = components.map((c) => ({
@@ -56,7 +67,10 @@ export function composeCustomRole(
   for (const [index, c] of composed.entries()) {
     if (components[index].purposes.length > 0 && c.purposes.length === 0) {
       // Every allowed purpose was forbidden elsewhere: the component grants nothing.
-      refuse(ErrorCode.VALIDATION_FIELD_INVALID, 'A component allows only forbidden purposes');
+      refuse(
+        ErrorCode.VALIDATION_FIELD_INVALID,
+        'A component allows only forbidden purposes',
+      );
     }
   }
   return {

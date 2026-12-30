@@ -48,9 +48,9 @@ abstract class CreateEmploymentFindingDto
 
   CreateEmploymentFindingDto._();
 
-  factory CreateEmploymentFindingDto([
-    void updates(CreateEmploymentFindingDtoBuilder b),
-  ]) = _$CreateEmploymentFindingDto;
+  factory CreateEmploymentFindingDto(
+          [void updates(CreateEmploymentFindingDtoBuilder b)]) =
+      _$CreateEmploymentFindingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEmploymentFindingDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$CreateEmploymentFindingDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateEmploymentFindingDto,
-    _$CreateEmploymentFindingDto,
+    _$CreateEmploymentFindingDto
   ];
 
   @override
@@ -118,11 +118,9 @@ class _$CreateEmploymentFindingDtoSerializer
     CreateEmploymentFindingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -147,9 +145,8 @@ class _$CreateEmploymentFindingDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateEmploymentFindingDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(CreateEmploymentFindingDtoOutcomeEnum),
           ) as CreateEmploymentFindingDtoOutcomeEnum;
           result.outcome = valueDes;
           break;

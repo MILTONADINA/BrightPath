@@ -127,7 +127,8 @@ export function eligibilityDecisionAdmissible(input: {
   | { ok: true }
   | {
       ok: false;
-      refusal: 'policy_missing' | 'pending_evidence' | 'stale' | 'reason_required';
+      refusal:
+        'policy_missing' | 'pending_evidence' | 'stale' | 'reason_required';
     } {
   if (!input.rule) return { ok: false, refusal: 'policy_missing' };
   if (input.reason.trim().length === 0) {
@@ -196,7 +197,10 @@ export function noticeAdmitted(
     locale: string;
     carriesSensitivePercentage: boolean;
   },
-  audience: { guardianRelationshipCurrent: boolean; preferenceCurrent: boolean },
+  audience: {
+    guardianRelationshipCurrent: boolean;
+    preferenceCurrent: boolean;
+  },
   policy: TertiaryNoticePolicy | null,
 ): { ok: true } | { ok: false; denial: NoticeDenial } {
   if (!policy) return { ok: false, denial: 'policy_missing' };
@@ -288,7 +292,9 @@ export function lateStateFor(
   }
   return {
     state:
-      arrivalMinutesAfterStart > policy.graceIntervalMinutes ? 'LATE' : 'ON_TIME',
+      arrivalMinutesAfterStart > policy.graceIntervalMinutes
+        ? 'LATE'
+        : 'ON_TIME',
     minutes: arrivalMinutesAfterStart,
     meaning: policy.lateStateMeaning,
   };
@@ -329,19 +335,39 @@ export function engagementPublishable(
       humanReview: boolean;
     } {
   if (!model || !model.approved) {
-    return { publish: false, suppression: 'model_not_approved', humanReview: false };
+    return {
+      publish: false,
+      suppression: 'model_not_approved',
+      humanReview: false,
+    };
   }
   if (model.purposeWithdrawn) {
-    return { publish: false, suppression: 'purpose_withdrawn', humanReview: true };
+    return {
+      publish: false,
+      suppression: 'purpose_withdrawn',
+      humanReview: true,
+    };
   }
   if (!model.biasEvidenceValid) {
-    return { publish: false, suppression: 'bias_evidence_invalid', humanReview: true };
+    return {
+      publish: false,
+      suppression: 'bias_evidence_invalid',
+      humanReview: true,
+    };
   }
   if (!cohort.sourceComplete) {
-    return { publish: false, suppression: 'source_incomplete', humanReview: true };
+    return {
+      publish: false,
+      suppression: 'source_incomplete',
+      humanReview: true,
+    };
   }
   if (cohort.size < model.minimumCohort) {
-    return { publish: false, suppression: 'below_minimum_cohort', humanReview: true };
+    return {
+      publish: false,
+      suppression: 'below_minimum_cohort',
+      humanReview: true,
+    };
   }
   return { publish: true };
 }
@@ -376,7 +402,12 @@ export function exceptionAdmissible(
   exception: TertiaryExceptionFacts,
   approver: { userId: string; holdsExceptionCapability: boolean },
   now: Date,
-  scope?: { learnerId: string; examRef: string; examVersion: number; ruleVersionId: string },
+  scope?: {
+    learnerId: string;
+    examRef: string;
+    examVersion: number;
+    ruleVersionId: string;
+  },
 ): { ok: true } | { ok: false; refusal: ExceptionRefusal } {
   if (!approver.holdsExceptionCapability) {
     return { ok: false, refusal: 'capability_missing' };
@@ -556,9 +587,13 @@ export function boundaryCasesComplete(
         (c) =>
           c.caseName === name &&
           c.passed &&
-          [c.expectedResult, c.safeSignal, c.containment, c.recovery, c.evidenceRef].every(
-            (field) => field.trim().length > 0,
-          ),
+          [
+            c.expectedResult,
+            c.safeSignal,
+            c.containment,
+            c.recovery,
+            c.evidenceRef,
+          ].every((field) => field.trim().length > 0),
       ),
   );
   return { operation, complete: missing.length === 0, missing };

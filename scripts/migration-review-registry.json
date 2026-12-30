@@ -1,0 +1,117 @@
+{
+  "version": 2,
+  "note": "INV-TENANCY-030 / feature 14 FR-015 review registry for scripts/check-migration-review.mjs (formerly scripts/migration-history-classification.json). entries: STATE classifications. dynamicBlocks: REVIEWED_DYNAMIC_BLOCK entries {kind, file, sha256 of the file bytes, why (60+ chars: what the block creates, why it cannot be static, what it may do), reviewer}; a DYNAMIC_DDL finding is accepted only while the file name AND content hash match an entry and baseline reviewedDynamicBlocks pins the list (node scripts/check-migration-review.mjs --print-reviewed-dynamic-blocks-pin); any edit to the file reopens it. The checker names a table history when its name matches a history pattern (historyClassOf). A pattern-matching table created by a reviewed migration is treated as mutable STATE only when it is listed here AND scripts/migration-review-baseline.json historyClassification pins this list by count and sha256 (node scripts/check-migration-review.mjs --print-history-classification-pin). Each entry is {table, class: STATE, spec: <features/ file and :line or FR-id>, why: 40+ chars on what the table holds and what legitimately mutates it}. A malformed or unpinned registry classifies nothing. An entry fails as stale when its table is absent from the replay, matches no history pattern, is history by declaration, is not created by a reviewed migration, or is already append-only or superseding. A table the specification calls immutable, durable history or a receipt of record does not belong here. Reviewed against the specifications in docs/evidence/gate73-part4-history-state-20261126.md.",
+  "entries": [
+    {
+      "table": "audit_chain_heads",
+      "class": "STATE",
+      "spec": "features/feature-78-security-audit.md:44 FR-004",
+      "why": "One head pointer per audit chain scope (last_sequence, last_hash); every audit append updates it under a row lock (backend/src/audit/audit-chain.helper.ts:74). The chained audit facts are the history, the head is not."
+    },
+    {
+      "table": "audit_exceptional_grants",
+      "class": "STATE",
+      "spec": "features/feature-78-security-audit.md:172",
+      "why": "An exceptional audit-access grant with expires_at and revoked_at; approval and revocation update the row (backend/src/audit/audit-access-grant.service.ts:120, :151) and each transition writes an audit disclosure receipt."
+    },
+    {
+      "table": "audit_integrity_leases",
+      "class": "STATE",
+      "spec": "features/feature-78-security-audit.md:221",
+      "why": "A single-holder lease (holder, expires_at) for the scheduled audit integrity pass; acquired by INSERT ... ON CONFLICT DO UPDATE and released by UPDATE (backend/src/audit/audit-integrity-pass.helper.ts:109, :120)."
+    },
+    {
+      "table": "audit_search_snapshots",
+      "class": "STATE",
+      "spec": "features/feature-37-tenant-isolation.md:185",
+      "why": "An opaque, expiring search handle bound to principal, tenant and leaf school; the spec requires expiry to be enforced, so expired handles must be purgeable. It is a working handle over audit data, not an audit fact."
+    },
+    {
+      "table": "auth_mfa_code_receipts",
+      "class": "STATE",
+      "spec": "features/feature-05-auth-ceremonies.md:157 FR-015",
+      "why": "A one-use MFA code replay window (no codes or factor secrets); expired rows are deleted by design (backend/src/auth/web-ceremonies/mfa-replay-receipt.helper.ts:18). 'receipt' matches the financial pattern by name only."
+    },
+    {
+      "table": "finance_payment_disputes",
+      "class": "STATE",
+      "spec": "features/feature-19-finance-collection.md:146 FR-024",
+      "why": "Versioned dispute state (status, version) resolved by compare-and-set update (backend/src/finance-collection/finance-dispute.service.ts:140); the append-only history of the dispute is finance_payment_dispute_events."
+    },
+    {
+      "table": "grade_current_projections",
+      "class": "STATE",
+      "spec": "features/feature-01-academic-publication.md:187 FR-010",
+      "why": "The current-value projection of a grade, upserted on publication and correction and fenced through catch-up (backend/src/academic-publication/grade-projection.helper.ts:29); grade_versions is the immutable history."
+    },
+    {
+      "table": "lms_topic_view_marks",
+      "class": "STATE",
+      "spec": "features/feature-68-lms-forum-model.md:51 FR-002",
+      "why": "A per-viewer view-dedupe marker for bounded forum telemetry; last_counted_at is refreshed by INSERT ... ON CONFLICT DO UPDATE (backend/src/lms/lms-forum-topic-read.helper.ts:52). 'mark' matches the academic pattern by name only."
+    },
+    {
+      "table": "lms_video_callback_holds",
+      "class": "STATE",
+      "spec": "features/feature-72-lms-video-provider.md:70 FR-003",
+      "why": "A holding queue for authenticated video callbacks whose session is not reconciled yet; each hold settles from held to applied or rejected with settled_at (backend/src/lms/video-participation/lms-video-callback-store.helper.ts:193)."
+    },
+    {
+      "table": "payment_methods_tokens",
+      "class": "STATE",
+      "spec": "features/feature-75-provider-money-messages-identity.md:198",
+      "why": "A payer's tokenized payment-method reference (encrypted provider_token, masked last4), not a money movement; a token is reference data that needs revocation and rotation, so it is mutable state, not financial history."
+    },
+    {
+      "table": "provider_callback_accounts",
+      "class": "STATE",
+      "spec": "features/feature-55-api-provider-observability.md:59 FR-001",
+      "why": "Callback routing configuration per provider operation and account (environment, key_refs, enabled); FR-001 requires key rotation and disable/recovery, which change these rows. It records no callback event."
+    },
+    {
+      "table": "webhook_deliveries",
+      "class": "STATE",
+      "spec": "features/feature-76-provider-webhook-delivery.md:220",
+      "why": "Lease and attempt state of one logical delivery (attempt, lease_owner, lease_expires_at, status); the worker updates it on every attempt and the FR-008 retention rule purges it (backend/src/queues/webhook-retention.service.ts:60)."
+    },
+    {
+      "table": "webhook_event_types",
+      "class": "STATE",
+      "spec": "features/feature-76-provider-webhook-delivery.md:217",
+      "why": "A control-plane catalogue of subscribable event types with their approved data-class decision; it is reviewed configuration whose approval can change, not a record of delivered provider events."
+    },
+    {
+      "table": "webhook_retention_policies",
+      "class": "STATE",
+      "spec": "features/feature-76-provider-webhook-delivery.md:66 FR-008",
+      "why": "Versioned retention configuration (outbox and history days, decision_ref, approved_at set on approval) that FR-008 makes explicit; the retention job reads it. It holds policy values, not provider history."
+    },
+    {
+      "table": "webhook_signing_keys",
+      "class": "STATE",
+      "spec": "features/feature-76-provider-webhook-delivery.md:218",
+      "why": "Encrypted signing-key material with a lifecycle (state, valid_until); rotation and revocation update it (backend/src/integrations/integrations-webhooks-keys.service.ts:137, :141) and the tenant purge blanks the secret (backend/src/queues/webhook-retention.service.ts:30)."
+    },
+    {
+      "table": "webhook_subscriptions",
+      "class": "STATE",
+      "spec": "features/feature-76-provider-webhook-delivery.md:215",
+      "why": "A tenant's webhook subscription configuration with a version for compare-and-set edits; key binding, enable/disable and revocation update it (backend/src/integrations/integrations-webhooks.service.ts:97, integrations-webhooks-mutations.helper.ts:63, :119)."
+    },
+    {
+      "table": "webhook_verification_challenges",
+      "class": "STATE",
+      "spec": "features/feature-76-provider-webhook-delivery.md:216",
+      "why": "A single-use, expiring verification challenge stored as a digest; consumption sets consumed_at (backend/src/integrations/integrations-webhooks-keys.service.ts:79) and the tenant purge deletes them (backend/src/queues/webhook-retention.service.ts:29)."
+    }
+  ],
+  "dynamicBlocks": [
+    {
+      "kind": "REVIEWED_DYNAMIC_BLOCK",
+      "file": "20261110124440_40_ux_evidence_records.sql",
+      "sha256": "773b7845ecb3a61e9f4c186e489509a1bb27769e3f4f2efc9d9519440994296b",
+      "why": "Creates the cluster-wide role bp_release_evidence_writer (NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS) only when it is absent: CREATE ROLE has no IF NOT EXISTS form and a role outlives a database reset on the same cluster, so a static CREATE ROLE would fail on re-apply. Across the whole chain the role holds only USAGE on schema public and column INSERT on journey_id, kind, artifact_digest, device, locale and result of ux_evidence_records (RLS enabled and forced; one PERMISSIVE FOR INSERT policy WITH CHECK true; append-only triggers): no SELECT, UPDATE, DELETE or TRUNCATE, no sequence or function privilege beyond PostgreSQL PUBLIC defaults, no role membership, no owned object; it cannot log in (docs/evidence/gate73-part6-precision-20261127.md section 5).",
+      "reviewer": "CTO decision 2026-11-27 (gate 73 part 6, decision 5) under owner delegation; privilege facts verified by the gate 73 part 6 job with a whole-chain PGlite replay"
+    }
+  ]
+}

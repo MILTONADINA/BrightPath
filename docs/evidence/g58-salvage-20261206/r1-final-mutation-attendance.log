@@ -1,0 +1,526 @@
+
+ RUN  v4.1.12 /Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal
+
+G58_MUTATION_APPLIED attendance /src/pages/attendance/ConfiguredSessionMark.tsx
+ × src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > reopening waits for discard; Stay keeps marks and Leave opens the replacement 12465ms
+   → Unable to find role="dialog" and name "Leave this page?"
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"MuiBox-root css-1i43dhb"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiBox-root css-1wjrecb"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiBox-root css-11ykbvv"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiBox-root css-1xhmi63"[39m
+          [36m>[39m
+            [36m<h1[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h3 css-1udbnbs-MuiTypography-root"[39m
+            [36m>[39m
+              [0mMark attendance[0m
+            [36m</h1>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-zbxkan-MuiTypography-root"[39m
+            [36m>[39m
+              [0mOpen the configured session, mark every learner, then commit once.[0m
+            [36m</p>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation1 MuiCard-root css-1j74uew-MuiPaper-root-MuiCard-root"[39m
+        [33mstyle[39m=[32m"--Paper-shadow: 0px 2px 1px -1px rgba(0,0,0,0.2),0px 1px 1px 0px rgba(0,0,0,0.14),0px 1px 3px 0px rgba(0,0,0,0.12);"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiCardContent-root css-1lt5qva-MuiCardContent-root"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1a9ytni-MuiStack-root"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-vzphw3-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiFormLabel-filled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined css-hvjq6j-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"true"[39m
+                [33mfor[39m=[32m":r1:"[39m
+                [33mid[39m=[32m":r1:-label"[39m
+              [36m>[39m
+                [0mClass[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl MuiInputBase-sizeSmall MuiSelect-root css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33maria-expanded[39m=[32m"false"[39m
+                  [33maria-haspopup[39m=[32m"listbox"[39m
+                  [33maria-labelledby[39m=[32m":r1:-label :r1:"[39m
+                  [33mclass[39m=[32m"MuiSelect-select MuiSelect-outlined MuiInputBase-input MuiOutlinedInput-input MuiInputBase-inputSizeSmall css-trm6af-MuiNativeSelect-root-MuiSelect-select-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r1:"[39m
+                  [33mrole[39m=[32m"combobox"[39m
+                  [33mtabindex[39m=[32m"0"[39m
+                [36m>[39m
+                  [0mGrade 4 Blue[0m
+                [36m</div>[39m
+                [36m<input[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiSelect-nativeInput css-j0riat-MuiSelect-nativeInput"[39m
+                  [33mtabindex[39m=[32m"-1"[39m
+                  [33mvalue[39m=[32m"33333333-3333-4333-8333-333333333333"[39m
+                [36m/>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"MuiSvgIcon-root MuiSvgIcon-fontSizeMedium MuiSelect-icon MuiSelect-iconOutlined css-1rfqz7c-MuiSvgIcon-root-MuiNativeSelect-root-MuiSelect-icon"[39m
+                  [33mdata-testid[39m=[32m"ArrowDropDownIcon"[39m
+                  [33mfocusable[39m=[32m"false"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M7 10l5 5 5-5z"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<fieldset[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+                [36m>[39m
+                  [36m<legend[39m
+                    [33mclass[39m=[32m"css-ex8a5f-MuiNotchedOutlined-root"[39m
+                  [36m>[39m
+                    [36m<span>[39m
+                      [0mClass[0m
+                    [36m</span>[39m
+                  [36m</legend>[39m
+                [36m</fieldset>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiFormLabel-filled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined css-hvjq6j-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"true"[39m
+                [33mfor[39m=[32m":r3:"[39m
+                [33mid[39m=[32m":r3:-label"[39m
+              [36m>[39m
+                [0mDate[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl MuiInputBase-sizeSmall css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input MuiInputBase-inputSizeSmall css-1pzfmz2-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r3:"[39m
+                  [33mtype[39m=[32m"date"[39m
+                  [33mvalue[39m=[32m"2026-11-10"[39m
+                [36m/>[39m
+                [36m<fieldset[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m...
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"MuiBox-root css-1i43dhb"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiBox-root css-1wjrecb"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiBox-root css-11ykbvv"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiBox-root css-1xhmi63"[39m
+          [36m>[39m
+            [36m<h1[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h3 css-1udbnbs-MuiTypography-root"[39m
+            [36m>[39m
+              [0mMark attendance[0m
+            [36m</h1>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-zbxkan-MuiTypography-root"[39m
+            [36m>[39m
+              [0mOpen the configured session, mark every learner, then commit once.[0m
+            [36m</p>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation1 MuiCard-root css-1j74uew-MuiPaper-root-MuiCard-root"[39m
+        [33mstyle[39m=[32m"--Paper-shadow: 0px 2px 1px -1px rgba(0,0,0,0.2),0px 1px 1px 0px rgba(0,0,0,0.14),0px 1px 3px 0px rgba(0,0,0,0.12);"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiCardContent-root css-1lt5qva-MuiCardContent-root"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1a9ytni-MuiStack-root"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-vzphw3-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiFormLabel-filled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined css-hvjq6j-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"true"[39m
+                [33mfor[39m=[32m":r1:"[39m
+                [33mid[39m=[32m":r1:-label"[39m
+              [36m>[39m
+                [0mClass[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl MuiInputBase-sizeSmall MuiSelect-root css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33maria-expanded[39m=[32m"false"[39m
+                  [33maria-haspopup[39m=[32m"listbox"[39m
+                  [33maria-labelledby[39m=[32m":r1:-label :r1:"[39m
+                  [33mclass[39m=[32m"MuiSelect-select MuiSelect-outlined MuiInputBase-input MuiOutlinedInput-input MuiInputBase-inputSizeSmall css-trm6af-MuiNativeSelect-root-MuiSelect-select-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r1:"[39m
+                  [33mrole[39m=[32m"combobox"[39m
+                  [33mtabindex[39m=[32m"0"[39m
+                [36m>[39m
+                  [0mGrade 4 Blue[0m
+                [36m</div>[39m
+                [36m<input[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiSelect-nativeInput css-j0riat-MuiSelect-nativeInput"[39m
+                  [33mtabindex[39m=[32m"-1"[39m
+                  [33mvalue[39m=[32m"33333333-3333-4333-8333-333333333333"[39m
+                [36m/>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"MuiSvgIcon-root MuiSvgIcon-fontSizeMedium MuiSelect-icon MuiSelect-iconOutlined css-1rfqz7c-MuiSvgIcon-root-MuiNativeSelect-root-MuiSelect-icon"[39m
+                  [33mdata-testid[39m=[32m"ArrowDropDownIcon"[39m
+                  [33mfocusable[39m=[32m"false"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M7 10l5 5 5-5z"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<fieldset[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+                [36m>[39m
+                  [36m<legend[39m
+                    [33mclass[39m=[32m"css-ex8a5f-MuiNotchedOutlined-root"[39m
+                  [36m>[39m
+                    [36m<span>[39m
+                      [0mClass[0m
+                    [36m</span>[39m
+                  [36m</legend>[39m
+                [36m</fieldset>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiFormLabel-filled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined css-hvjq6j-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"true"[39m
+                [33mfor[39m=[32m":r3:"[39m
+                [33mid[39m=[32m":r3:-label"[39m
+              [36m>[39m
+                [0mDate[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl MuiInputBase-sizeSmall css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input MuiInputBase-inputSizeSmall css-1pzfmz2-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r3:"[39m
+                  [33mtype[39m=[32m"date"[39m
+                  [33mvalue[39m=[32m"2026-11-10"[39m
+                [36m/>[39m
+                [36m<fieldset[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m...
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > keeps navigation guarded during roster reconciliation with local marks 3598ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > keeps local marks guarded when reconciliation reports a committed session without a receipt 5130ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > warns on in-app navigation with unsaved marks, and Stay keeps them 2101ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > Leave discards the marks and navigates away 1985ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > a refused commit keeps every mark and shows the refusal; leaving still warns 6512ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > a committed session does not warn when leaving 3783ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > reopening waits for discard; Stay keeps marks and Leave opens the replacement
+TestingLibraryElementError: Unable to find role="dialog" and name "Leave this page?"
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"MuiBox-root css-1i43dhb"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiBox-root css-1wjrecb"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiBox-root css-11ykbvv"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiBox-root css-1xhmi63"[39m
+          [36m>[39m
+            [36m<h1[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h3 css-1udbnbs-MuiTypography-root"[39m
+            [36m>[39m
+              [0mMark attendance[0m
+            [36m</h1>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-zbxkan-MuiTypography-root"[39m
+            [36m>[39m
+              [0mOpen the configured session, mark every learner, then commit once.[0m
+            [36m</p>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation1 MuiCard-root css-1j74uew-MuiPaper-root-MuiCard-root"[39m
+        [33mstyle[39m=[32m"--Paper-shadow: 0px 2px 1px -1px rgba(0,0,0,0.2),0px 1px 1px 0px rgba(0,0,0,0.14),0px 1px 3px 0px rgba(0,0,0,0.12);"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiCardContent-root css-1lt5qva-MuiCardContent-root"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1a9ytni-MuiStack-root"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-vzphw3-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiFormLabel-filled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined css-hvjq6j-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"true"[39m
+                [33mfor[39m=[32m":r1:"[39m
+                [33mid[39m=[32m":r1:-label"[39m
+              [36m>[39m
+                [0mClass[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl MuiInputBase-sizeSmall MuiSelect-root css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33maria-expanded[39m=[32m"false"[39m
+                  [33maria-haspopup[39m=[32m"listbox"[39m
+                  [33maria-labelledby[39m=[32m":r1:-label :r1:"[39m
+                  [33mclass[39m=[32m"MuiSelect-select MuiSelect-outlined MuiInputBase-input MuiOutlinedInput-input MuiInputBase-inputSizeSmall css-trm6af-MuiNativeSelect-root-MuiSelect-select-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r1:"[39m
+                  [33mrole[39m=[32m"combobox"[39m
+                  [33mtabindex[39m=[32m"0"[39m
+                [36m>[39m
+                  [0mGrade 4 Blue[0m
+                [36m</div>[39m
+                [36m<input[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiSelect-nativeInput css-j0riat-MuiSelect-nativeInput"[39m
+                  [33mtabindex[39m=[32m"-1"[39m
+                  [33mvalue[39m=[32m"33333333-3333-4333-8333-333333333333"[39m
+                [36m/>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"MuiSvgIcon-root MuiSvgIcon-fontSizeMedium MuiSelect-icon MuiSelect-iconOutlined css-1rfqz7c-MuiSvgIcon-root-MuiNativeSelect-root-MuiSelect-icon"[39m
+                  [33mdata-testid[39m=[32m"ArrowDropDownIcon"[39m
+                  [33mfocusable[39m=[32m"false"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M7 10l5 5 5-5z"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<fieldset[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+                [36m>[39m
+                  [36m<legend[39m
+                    [33mclass[39m=[32m"css-ex8a5f-MuiNotchedOutlined-root"[39m
+                  [36m>[39m
+                    [36m<span>[39m
+                      [0mClass[0m
+                    [36m</span>[39m
+                  [36m</legend>[39m
+                [36m</fieldset>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiFormLabel-filled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined css-hvjq6j-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"true"[39m
+                [33mfor[39m=[32m":r3:"[39m
+                [33mid[39m=[32m":r3:-label"[39m
+              [36m>[39m
+                [0mDate[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl MuiInputBase-sizeSmall css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input MuiInputBase-inputSizeSmall css-1pzfmz2-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r3:"[39m
+                  [33mtype[39m=[32m"date"[39m
+                  [33mvalue[39m=[32m"2026-11-10"[39m
+                [36m/>[39m
+                [36m<fieldset[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m...
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"MuiBox-root css-1i43dhb"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiBox-root css-1wjrecb"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiBox-root css-11ykbvv"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiBox-root css-1xhmi63"[39m
+          [36m>[39m
+            [36m<h1[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h3 css-1udbnbs-MuiTypography-root"[39m
+            [36m>[39m
+              [0mMark attendance[0m
+            [36m</h1>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-zbxkan-MuiTypography-root"[39m
+            [36m>[39m
+              [0mOpen the configured session, mark every learner, then commit once.[0m
+            [36m</p>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation1 MuiCard-root css-1j74uew-MuiPaper-root-MuiCard-root"[39m
+        [33mstyle[39m=[32m"--Paper-shadow: 0px 2px 1px -1px rgba(0,0,0,0.2),0px 1px 1px 0px rgba(0,0,0,0.14),0px 1px 3px 0px rgba(0,0,0,0.12);"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiCardContent-root css-1lt5qva-MuiCardContent-root"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1a9ytni-MuiStack-root"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-vzphw3-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiFormLabel-filled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined css-hvjq6j-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"true"[39m
+                [33mfor[39m=[32m":r1:"[39m
+                [33mid[39m=[32m":r1:-label"[39m
+              [36m>[39m
+                [0mClass[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl MuiInputBase-sizeSmall MuiSelect-root css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33maria-expanded[39m=[32m"false"[39m
+                  [33maria-haspopup[39m=[32m"listbox"[39m
+                  [33maria-labelledby[39m=[32m":r1:-label :r1:"[39m
+                  [33mclass[39m=[32m"MuiSelect-select MuiSelect-outlined MuiInputBase-input MuiOutlinedInput-input MuiInputBase-inputSizeSmall css-trm6af-MuiNativeSelect-root-MuiSelect-select-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r1:"[39m
+                  [33mrole[39m=[32m"combobox"[39m
+                  [33mtabindex[39m=[32m"0"[39m
+                [36m>[39m
+                  [0mGrade 4 Blue[0m
+                [36m</div>[39m
+                [36m<input[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiSelect-nativeInput css-j0riat-MuiSelect-nativeInput"[39m
+                  [33mtabindex[39m=[32m"-1"[39m
+                  [33mvalue[39m=[32m"33333333-3333-4333-8333-333333333333"[39m
+                [36m/>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"MuiSvgIcon-root MuiSvgIcon-fontSizeMedium MuiSelect-icon MuiSelect-iconOutlined css-1rfqz7c-MuiSvgIcon-root-MuiNativeSelect-root-MuiSelect-icon"[39m
+                  [33mdata-testid[39m=[32m"ArrowDropDownIcon"[39m
+                  [33mfocusable[39m=[32m"false"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M7 10l5 5 5-5z"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<fieldset[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+                [36m>[39m
+                  [36m<legend[39m
+                    [33mclass[39m=[32m"css-ex8a5f-MuiNotchedOutlined-root"[39m
+                  [36m>[39m
+                    [36m<span>[39m
+                      [0mClass[0m
+                    [36m</span>[39m
+                  [36m</legend>[39m
+                [36m</fieldset>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiFormLabel-filled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined css-hvjq6j-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"true"[39m
+                [33mfor[39m=[32m":r3:"[39m
+                [33mid[39m=[32m":r3:-label"[39m
+              [36m>[39m
+                [0mDate[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl MuiInputBase-sizeSmall css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input MuiInputBase-inputSizeSmall css-1pzfmz2-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r3:"[39m
+                  [33mtype[39m=[32m"date"[39m
+                  [33mvalue[39m=[32m"2026-11-10"[39m
+                [36m/>[39m
+                [36m<fieldset[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m...
+ ❯ waitForWrapper ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ findByRole ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx:112:25
+    110|     fireEvent.click(await screen.findByRole('option', { name: 'afterno…
+    111|     fireEvent.click(screen.getByRole('button', { name: 'Open session' …
+    112|     expect(await screen.findByRole('dialog', { name: 'Leave this page?…
+       |                         ^
+    113|     expect(api.openConfiguredSession).toHaveBeenCalledTimes(1);
+    114|     fireEvent.click(screen.getByRole('button', { name: 'Stay on this p…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  03:24:10
+   Duration  75.63s (transform 11.36s, setup 2.26s, import 30.32s, tests 35.60s, environment 5.40s)
+
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: vitest run src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx --config vitest.g58-mutation.config.ts --maxWorkers=1 --reporter=verbose

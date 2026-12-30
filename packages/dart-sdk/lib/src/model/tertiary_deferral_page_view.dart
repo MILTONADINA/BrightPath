@@ -32,9 +32,9 @@ abstract class TertiaryDeferralPageView
 
   TertiaryDeferralPageView._();
 
-  factory TertiaryDeferralPageView([
-    void updates(TertiaryDeferralPageViewBuilder b),
-  ]) = _$TertiaryDeferralPageView;
+  factory TertiaryDeferralPageView(
+          [void updates(TertiaryDeferralPageViewBuilder b)]) =
+      _$TertiaryDeferralPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryDeferralPageViewBuilder b) => b;
@@ -49,7 +49,7 @@ class _$TertiaryDeferralPageViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryDeferralPageView,
-    _$TertiaryDeferralPageView,
+    _$TertiaryDeferralPageView
   ];
 
   @override
@@ -63,9 +63,8 @@ class _$TertiaryDeferralPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryDeferralItemView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TertiaryDeferralItemView)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -87,11 +86,9 @@ class _$TertiaryDeferralPageViewSerializer
     TertiaryDeferralPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -109,9 +106,8 @@ class _$TertiaryDeferralPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryDeferralItemView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(TertiaryDeferralItemView)]),
           ) as BuiltList<TertiaryDeferralItemView>;
           result.data.replace(valueDes);
           break;

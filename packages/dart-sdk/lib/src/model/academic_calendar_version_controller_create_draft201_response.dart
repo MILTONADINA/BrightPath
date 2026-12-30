@@ -20,10 +20,8 @@ part 'academic_calendar_version_controller_create_draft201_response.g.dart';
 @BuiltValue()
 abstract class AcademicCalendarVersionControllerCreateDraft201Response
     implements
-        Built<
-          AcademicCalendarVersionControllerCreateDraft201Response,
-          AcademicCalendarVersionControllerCreateDraft201ResponseBuilder
-        > {
+        Built<AcademicCalendarVersionControllerCreateDraft201Response,
+            AcademicCalendarVersionControllerCreateDraft201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AcademicCalendarVersionControllerCreateDraft201Response
 
   AcademicCalendarVersionControllerCreateDraft201Response._();
 
-  factory AcademicCalendarVersionControllerCreateDraft201Response([
-    void updates(
-      AcademicCalendarVersionControllerCreateDraft201ResponseBuilder b,
-    ),
-  ]) = _$AcademicCalendarVersionControllerCreateDraft201Response;
+  factory AcademicCalendarVersionControllerCreateDraft201Response(
+      [void updates(
+          AcademicCalendarVersionControllerCreateDraft201ResponseBuilder
+              b)]) = _$AcademicCalendarVersionControllerCreateDraft201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicCalendarVersionControllerCreateDraft201ResponseBuilder b,
-  ) => b;
+          AcademicCalendarVersionControllerCreateDraft201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicCalendarVersionControllerCreateDraft201Response>
-  get serializer =>
-      _$AcademicCalendarVersionControllerCreateDraft201ResponseSerializer();
+      get serializer =>
+          _$AcademicCalendarVersionControllerCreateDraft201ResponseSerializer();
 }
 
 class _$AcademicCalendarVersionControllerCreateDraft201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicCalendarVersionControllerCreateDraft201Response
-        > {
+            AcademicCalendarVersionControllerCreateDraft201Response> {
   @override
   final Iterable<Type> types = const [
     AcademicCalendarVersionControllerCreateDraft201Response,
-    _$AcademicCalendarVersionControllerCreateDraft201Response,
+    _$AcademicCalendarVersionControllerCreateDraft201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AcademicCalendarVersionControllerCreateDraft201ResponseSerializer
     AcademicCalendarVersionControllerCreateDraft201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AcademicCalendarVersionControllerCreateDraft201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AcademicCalendarVersionControllerCreateDraft201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

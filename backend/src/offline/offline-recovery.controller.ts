@@ -73,7 +73,9 @@ export class OfflineRecoveryController {
   @Get('admissions')
   @SkipRoles()
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Operator read of admitted offline-recovery tuples' })
+  @ApiOperation({
+    summary: 'Operator read of admitted offline-recovery tuples',
+  })
   @ApiOkResponse({ type: OfflineRecoveryAdmissionPageDto })
   @ApiForbiddenResponse({ description: 'Audit/ops capability required' })
   admissions(

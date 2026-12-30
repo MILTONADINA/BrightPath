@@ -27,9 +27,9 @@ abstract class CreateProgressCheckInDto
 
   CreateProgressCheckInDto._();
 
-  factory CreateProgressCheckInDto([
-    void updates(CreateProgressCheckInDtoBuilder b),
-  ]) = _$CreateProgressCheckInDto;
+  factory CreateProgressCheckInDto(
+          [void updates(CreateProgressCheckInDtoBuilder b)]) =
+      _$CreateProgressCheckInDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateProgressCheckInDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$CreateProgressCheckInDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateProgressCheckInDto,
-    _$CreateProgressCheckInDto,
+    _$CreateProgressCheckInDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$CreateProgressCheckInDtoSerializer
     CreateProgressCheckInDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

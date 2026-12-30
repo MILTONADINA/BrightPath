@@ -1,59 +1,87 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+type Snapshot = { snapshot_date: string; active_students: number; active_staff: number; storage_used_mb: number };
+type ChartPoint = { month: string; students: number; staff: number; storage: number };
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('lucide-react', async (importOriginal) => {
-  const mod = await importOriginal() as Record<string, unknown>;
-  const mocked: Record<string, unknown> = {};
-  for (const [key, val] of Object.entries(mod)) {
-    if (typeof val === 'function' && /^[A-Z]/.test(key)) {
-      mocked[key] = (props: any) => <svg data-testid={'icon-' + key.toLowerCase()} {...props} />;
-    } else {
-      mocked[key] = val;
-    }
-  }
-  return mocked;
-});
-
-vi.mock('recharts', () => ({ ResponsiveContainer: ({ children }: any) => <div>{children}</div>, BarChart: ({ children }: any) => <div>{children}</div>, Bar: () => null, XAxis: () => null, YAxis: () => null, CartesianGrid: () => null, Tooltip: () => null, Legend: () => null, LineChart: ({ children }: any) => <div>{children}</div>, Line: () => null, PieChart: ({ children }: any) => <div>{children}</div>, Pie: () => null, Cell: () => null, AreaChart: ({ children }: any) => <div>{children}</div>, Area: () => null, RadarChart: ({ children }: any) => <div>{children}</div>, Radar: () => null, PolarGrid: () => null, PolarAngleAxis: () => null, PolarRadiusAxis: () => null, ComposedChart: ({ children }: any) => <div>{children}</div>, Scatter: () => null }));
-
-vi.mock('@/lib/chart-colors', () => ({
-  getChartColor: vi.fn()
+const st = vi.hoisted(() => ({
+  fetchUsageHistory: vi.fn(),
+  chartData: [] as ChartPoint[][],
 }));
 
-vi.mock('@/lib/api/owner', () => ({
-  fetchUsageHistory: vi.fn()
-}));
+vi.mock('@/lib/api/owner', () => ({ fetchUsageHistory: st.fetchUsageHistory }));
 
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
+// Recharts cannot lay out in jsdom (zero-size container), so capture what the chart is given.
+vi.mock('recharts', () => ({
+  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  LineChart: ({ data, children }: { data: ChartPoint[]; children: React.ReactNode }) => {
+    st.chartData.push(data);
+    return <figure aria-label="Usage trends chart">{children}</figure>;
+  },
+  Line: ({ name, dataKey, yAxisId }: { name: string; dataKey: string; yAxisId: string }) => (
+    <span data-series={dataKey} data-axis={yAxisId}>{name}</span>
+  ),
+  XAxis: () => null,
+  YAxis: () => null,
+  CartesianGrid: () => null,
+  Tooltip: () => null,
+  Legend: () => null,
 }));
 
 import { UsageHistoryChart } from '@/components/owner/usage/UsageHistoryChart';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const history: Snapshot[] = [
+  { snapshot_date: '2026-07-01', active_students: 410, active_staff: 32, storage_used_mb: 1536 },
+  { snapshot_date: '2026-08-01', active_students: 0, active_staff: 0, storage_used_mb: 0 },
+];
+
+function renderIt(organizationId = 'org-7') {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <UsageHistoryChart organizationId={organizationId} />
+    </QueryClientProvider>,
+  );
+}
+
+const lastData = () => st.chartData[st.chartData.length - 1];
+
+beforeEach(() => {
+  st.fetchUsageHistory.mockReset().mockResolvedValue(history);
+  st.chartData = [];
+});
 
 describe('UsageHistoryChart', () => {
-  it('renders UsageHistoryChart without crashing', () => {
-    const { container } = wrap(<UsageHistoryChart organizationId="id1" />);
-    expect(container).toBeTruthy();
+  it('fetches usage history for the given organization', async () => {
+    renderIt();
+    await waitFor(() => expect(st.fetchUsageHistory).toHaveBeenCalledWith('org-7'));
   });
+
+  it('does not fetch without an organization id', () => {
+    renderIt('');
+    expect(st.fetchUsageHistory).not.toHaveBeenCalled();
+  });
+
+  it('shows the title but no chart while loading', () => {
+    st.fetchUsageHistory.mockReturnValue(new Promise<Snapshot[]>(() => undefined));
+    renderIt();
+    expect(screen.getByText('Usage Trends')).toBeInTheDocument();
+    expect(screen.queryByRole('figure', { name: 'Usage trends chart' })).toBeNull();
+  });
+
+  it('plots students and staff on the left axis and storage in GB on the right, one point per month', async () => {
+    renderIt();
+    await waitFor(() => expect(lastData()).toHaveLength(2));
+    expect(lastData()).toEqual([
+      { month: 'Jul', students: 410, staff: 32, storage: 1.5 },
+      { month: 'Aug', students: 0, staff: 0, storage: 0 },
+    ]);
+    expect(screen.getByText('Students')).toHaveAttribute('data-axis', 'left');
+    expect(screen.getByText('Staff')).toHaveAttribute('data-axis', 'left');
+    expect(screen.getByText('Storage (GB)')).toHaveAttribute('data-axis', 'right');
+    expect(screen.getByText('Storage (GB)')).toHaveAttribute('data-series', 'storage');
+  });
+
 });

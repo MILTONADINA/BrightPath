@@ -16,10 +16,8 @@ part 'alumni_event_ops_feedback_answer_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventOpsFeedbackAnswerDto
     implements
-        Built<
-          AlumniEventOpsFeedbackAnswerDto,
-          AlumniEventOpsFeedbackAnswerDtoBuilder
-        > {
+        Built<AlumniEventOpsFeedbackAnswerDto,
+            AlumniEventOpsFeedbackAnswerDtoBuilder> {
   @BuiltValueField(wireName: r'question_ref')
   String get questionRef;
 
@@ -28,9 +26,9 @@ abstract class AlumniEventOpsFeedbackAnswerDto
 
   AlumniEventOpsFeedbackAnswerDto._();
 
-  factory AlumniEventOpsFeedbackAnswerDto([
-    void updates(AlumniEventOpsFeedbackAnswerDtoBuilder b),
-  ]) = _$AlumniEventOpsFeedbackAnswerDto;
+  factory AlumniEventOpsFeedbackAnswerDto(
+          [void updates(AlumniEventOpsFeedbackAnswerDtoBuilder b)]) =
+      _$AlumniEventOpsFeedbackAnswerDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventOpsFeedbackAnswerDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$AlumniEventOpsFeedbackAnswerDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventOpsFeedbackAnswerDto,
-    _$AlumniEventOpsFeedbackAnswerDto,
+    _$AlumniEventOpsFeedbackAnswerDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$AlumniEventOpsFeedbackAnswerDtoSerializer
     AlumniEventOpsFeedbackAnswerDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

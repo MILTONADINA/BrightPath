@@ -20,10 +20,8 @@ part 'lms_assignment_model_file_policy_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentModelFilePolicyDto
     implements
-        Built<
-          LmsAssignmentModelFilePolicyDto,
-          LmsAssignmentModelFilePolicyDtoBuilder
-        > {
+        Built<LmsAssignmentModelFilePolicyDto,
+            LmsAssignmentModelFilePolicyDtoBuilder> {
   @BuiltValueField(wireName: r'allowed_categories')
   BuiltList<String>? get allowedCategories;
 
@@ -42,9 +40,9 @@ abstract class LmsAssignmentModelFilePolicyDto
 
   LmsAssignmentModelFilePolicyDto._();
 
-  factory LmsAssignmentModelFilePolicyDto([
-    void updates(LmsAssignmentModelFilePolicyDtoBuilder b),
-  ]) = _$LmsAssignmentModelFilePolicyDto;
+  factory LmsAssignmentModelFilePolicyDto(
+          [void updates(LmsAssignmentModelFilePolicyDtoBuilder b)]) =
+      _$LmsAssignmentModelFilePolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentModelFilePolicyDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$LmsAssignmentModelFilePolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentModelFilePolicyDto,
-    _$LmsAssignmentModelFilePolicyDto,
+    _$LmsAssignmentModelFilePolicyDto
   ];
 
   @override
@@ -102,9 +100,8 @@ class _$LmsAssignmentModelFilePolicyDtoSerializer
       yield r'transfer_mode';
       yield serializers.serialize(
         object.transferMode,
-        specifiedType: const FullType(
-          LmsAssignmentModelFilePolicyDtoTransferModeEnum,
-        ),
+        specifiedType:
+            const FullType(LmsAssignmentModelFilePolicyDtoTransferModeEnum),
       );
     }
   }
@@ -115,11 +112,9 @@ class _$LmsAssignmentModelFilePolicyDtoSerializer
     LmsAssignmentModelFilePolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -165,9 +160,8 @@ class _$LmsAssignmentModelFilePolicyDtoSerializer
         case r'transfer_mode':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsAssignmentModelFilePolicyDtoTransferModeEnum,
-            ),
+            specifiedType:
+                const FullType(LmsAssignmentModelFilePolicyDtoTransferModeEnum),
           ) as LmsAssignmentModelFilePolicyDtoTransferModeEnum;
           result.transferMode = valueDes;
           break;
@@ -206,10 +200,11 @@ class LmsAssignmentModelFilePolicyDtoTransferModeEnum extends EnumClass {
       _$lmsAssignmentModelFilePolicyDtoTransferModeEnum_reservedUpload;
 
   static Serializer<LmsAssignmentModelFilePolicyDtoTransferModeEnum>
-  get serializer => _$lmsAssignmentModelFilePolicyDtoTransferModeEnumSerializer;
+      get serializer =>
+          _$lmsAssignmentModelFilePolicyDtoTransferModeEnumSerializer;
 
   const LmsAssignmentModelFilePolicyDtoTransferModeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsAssignmentModelFilePolicyDtoTransferModeEnum> get values =>
       _$lmsAssignmentModelFilePolicyDtoTransferModeEnumValues;

@@ -6,7 +6,7 @@
 // principal's data is never shown.
 import 'package:brightpath/features/attendance/screens/attendance_capture_custody.dart';
 import 'package:brightpath/features/attendance/screens/attendance_roster_conflict.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _a = '11111111-1111-4111-8111-111111111111';

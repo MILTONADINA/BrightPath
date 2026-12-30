@@ -43,9 +43,9 @@ abstract class BackupRestoreResultDto
 
   BackupRestoreResultDto._();
 
-  factory BackupRestoreResultDto([
-    void updates(BackupRestoreResultDtoBuilder b),
-  ]) = _$BackupRestoreResultDto;
+  factory BackupRestoreResultDto(
+          [void updates(BackupRestoreResultDtoBuilder b)]) =
+      _$BackupRestoreResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BackupRestoreResultDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$BackupRestoreResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     BackupRestoreResultDto,
-    _$BackupRestoreResultDto,
+    _$BackupRestoreResultDto
   ];
 
   @override
@@ -94,9 +94,8 @@ class _$BackupRestoreResultDtoSerializer
     yield r'notUndone';
     yield serializers.serialize(
       object.notUndone,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BackupRestoreNotUndoneItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(BackupRestoreNotUndoneItemDto)]),
     );
     yield r'reconciliation';
     yield serializers.serialize(
@@ -111,11 +110,9 @@ class _$BackupRestoreResultDtoSerializer
     BackupRestoreResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -161,9 +158,8 @@ class _$BackupRestoreResultDtoSerializer
         case r'notUndone':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BackupRestoreNotUndoneItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(BackupRestoreNotUndoneItemDto)]),
           ) as BuiltList<BackupRestoreNotUndoneItemDto>;
           result.notUndone.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'alumni_event_check_in_controller_correct200_response.g.dart';
 @BuiltValue()
 abstract class AlumniEventCheckInControllerCorrect200Response
     implements
-        Built<
-          AlumniEventCheckInControllerCorrect200Response,
-          AlumniEventCheckInControllerCorrect200ResponseBuilder
-        > {
+        Built<AlumniEventCheckInControllerCorrect200Response,
+            AlumniEventCheckInControllerCorrect200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AlumniEventCheckInControllerCorrect200Response
 
   AlumniEventCheckInControllerCorrect200Response._();
 
-  factory AlumniEventCheckInControllerCorrect200Response([
-    void updates(AlumniEventCheckInControllerCorrect200ResponseBuilder b),
-  ]) = _$AlumniEventCheckInControllerCorrect200Response;
+  factory AlumniEventCheckInControllerCorrect200Response(
+          [void updates(
+              AlumniEventCheckInControllerCorrect200ResponseBuilder b)]) =
+      _$AlumniEventCheckInControllerCorrect200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniEventCheckInControllerCorrect200ResponseBuilder b,
-  ) => b;
+          AlumniEventCheckInControllerCorrect200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniEventCheckInControllerCorrect200Response>
-  get serializer =>
-      _$AlumniEventCheckInControllerCorrect200ResponseSerializer();
+      get serializer =>
+          _$AlumniEventCheckInControllerCorrect200ResponseSerializer();
 }
 
 class _$AlumniEventCheckInControllerCorrect200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AlumniEventCheckInControllerCorrect200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventCheckInControllerCorrect200Response,
-    _$AlumniEventCheckInControllerCorrect200Response,
+    _$AlumniEventCheckInControllerCorrect200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AlumniEventCheckInControllerCorrect200ResponseSerializer
     AlumniEventCheckInControllerCorrect200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

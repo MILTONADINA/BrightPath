@@ -32,10 +32,6 @@ describe('ConversationsParentTeacherController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('forwards the caller sub to listParentTeacher', async () => {
     service.listParentTeacher.mockResolvedValue([]);
     const req = { user: { sub: 'u-1', tenant_id: 't-1' } };

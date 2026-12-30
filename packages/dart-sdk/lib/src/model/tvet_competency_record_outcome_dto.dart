@@ -22,10 +22,8 @@ part 'tvet_competency_record_outcome_dto.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyRecordOutcomeDto
     implements
-        Built<
-          TvetCompetencyRecordOutcomeDto,
-          TvetCompetencyRecordOutcomeDtoBuilder
-        > {
+        Built<TvetCompetencyRecordOutcomeDto,
+            TvetCompetencyRecordOutcomeDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -51,9 +49,9 @@ abstract class TvetCompetencyRecordOutcomeDto
 
   TvetCompetencyRecordOutcomeDto._();
 
-  factory TvetCompetencyRecordOutcomeDto([
-    void updates(TvetCompetencyRecordOutcomeDtoBuilder b),
-  ]) = _$TvetCompetencyRecordOutcomeDto;
+  factory TvetCompetencyRecordOutcomeDto(
+          [void updates(TvetCompetencyRecordOutcomeDtoBuilder b)]) =
+      _$TvetCompetencyRecordOutcomeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyRecordOutcomeDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$TvetCompetencyRecordOutcomeDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyRecordOutcomeDto,
-    _$TvetCompetencyRecordOutcomeDto,
+    _$TvetCompetencyRecordOutcomeDto
   ];
 
   @override
@@ -124,11 +122,9 @@ class _$TvetCompetencyRecordOutcomeDtoSerializer
     TvetCompetencyRecordOutcomeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

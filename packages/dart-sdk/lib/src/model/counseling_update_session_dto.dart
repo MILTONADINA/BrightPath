@@ -102,9 +102,9 @@ abstract class CounselingUpdateSessionDto
 
   CounselingUpdateSessionDto._();
 
-  factory CounselingUpdateSessionDto([
-    void updates(CounselingUpdateSessionDtoBuilder b),
-  ]) = _$CounselingUpdateSessionDto;
+  factory CounselingUpdateSessionDto(
+          [void updates(CounselingUpdateSessionDtoBuilder b)]) =
+      _$CounselingUpdateSessionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CounselingUpdateSessionDtoBuilder b) => b;
@@ -119,7 +119,7 @@ class _$CounselingUpdateSessionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CounselingUpdateSessionDto,
-    _$CounselingUpdateSessionDto,
+    _$CounselingUpdateSessionDto
   ];
 
   @override
@@ -257,11 +257,9 @@ class _$CounselingUpdateSessionDtoSerializer
     CounselingUpdateSessionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

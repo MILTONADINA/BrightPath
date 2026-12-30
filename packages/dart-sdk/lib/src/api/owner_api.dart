@@ -50,7 +50,7 @@ class OwnerApi {
   /// Returns a [Future] containing a [Response] with a [OwnerAnalyticsControllerGetAggregatedReport200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OwnerAnalyticsControllerGetAggregatedReport200Response>>
-  ownerAnalyticsControllerGetAggregatedReport({
+      ownerAnalyticsControllerGetAggregatedReport({
     required String start,
     required String end,
     CancelToken? cancelToken,
@@ -63,10 +63,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/analytics/aggregated-report';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -74,11 +80,8 @@ class OwnerApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'start': encodeQueryParameter(
-        _serializers,
-        start,
-        const FullType(String),
-      ),
+      r'start':
+          encodeQueryParameter(_serializers, start, const FullType(String)),
       r'end': encodeQueryParameter(_serializers, end, const FullType(String)),
     };
 
@@ -100,8 +103,7 @@ class OwnerApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OwnerAnalyticsControllerGetAggregatedReport200Response,
-              ),
+                  OwnerAnalyticsControllerGetAggregatedReport200Response),
             ) as OwnerAnalyticsControllerGetAggregatedReport200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -153,10 +155,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/analytics/school-comparison';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -164,11 +172,8 @@ class OwnerApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'start': encodeQueryParameter(
-        _serializers,
-        start,
-        const FullType(String),
-      ),
+      r'start':
+          encodeQueryParameter(_serializers, start, const FullType(String)),
       r'end': encodeQueryParameter(_serializers, end, const FullType(String)),
     };
 
@@ -208,10 +213,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/shared-resources';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -255,10 +266,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/principal-transfer-requests';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -270,13 +287,14 @@ class OwnerApi {
 
     try {
       const _type = FullType(PrincipalTransferRequestDto);
-      _bodyData = _serializers.serialize(
-        principalTransferRequestDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(principalTransferRequestDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -321,10 +339,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/billing/generate-invoice';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -336,13 +360,14 @@ class OwnerApi {
 
     try {
       const _type = FullType(GenerateInvoiceDto);
-      _bodyData = _serializers.serialize(
-        generateInvoiceDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(generateInvoiceDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -387,10 +412,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/billing/overage-invoice';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -402,13 +433,14 @@ class OwnerApi {
 
     try {
       const _type = FullType(OverageInvoiceDto);
-      _bodyData = _serializers.serialize(
-        overageInvoiceDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(overageInvoiceDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -452,21 +484,21 @@ class OwnerApi {
   }) async {
     final _path = r'/api/v1/owner/schools/{schoolId}/eligible-principals'
         .replaceAll(
-          '{'
-          r'schoolId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            schoolId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'schoolId' '}',
+            encodeQueryParameter(_serializers, schoolId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -508,10 +540,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/usage/metrics';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -545,7 +583,7 @@ class OwnerApi {
   /// Returns a [Future] containing a [Response] with a [OwnerBillingControllerListPlanInstances200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OwnerBillingControllerListPlanInstances200Response>>
-  ownerBillingControllerListPlanInstances({
+      ownerBillingControllerListPlanInstances({
     required String status,
     required String limit,
     CancelToken? cancelToken,
@@ -558,10 +596,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/plan-instances';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -569,16 +613,10 @@ class OwnerApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'status': encodeQueryParameter(
-        _serializers,
-        status,
-        const FullType(String),
-      ),
-      r'limit': encodeQueryParameter(
-        _serializers,
-        limit,
-        const FullType(String),
-      ),
+      r'status':
+          encodeQueryParameter(_serializers, status, const FullType(String)),
+      r'limit':
+          encodeQueryParameter(_serializers, limit, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -599,8 +637,7 @@ class OwnerApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OwnerBillingControllerListPlanInstances200Response,
-              ),
+                  OwnerBillingControllerListPlanInstances200Response),
             ) as OwnerBillingControllerListPlanInstances200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -648,10 +685,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/principal-transfer-requests';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -693,17 +736,21 @@ class OwnerApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/owner/organizations/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -745,10 +792,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/organizations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -782,7 +835,7 @@ class OwnerApi {
   /// Returns a [Future] containing a [Response] with a [OwnerControllerGetAggregatedMetrics200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OwnerControllerGetAggregatedMetrics200Response>>
-  ownerControllerGetAggregatedMetrics({
+      ownerControllerGetAggregatedMetrics({
     required String start,
     required String end,
     CancelToken? cancelToken,
@@ -795,10 +848,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/network/metrics';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -806,11 +865,8 @@ class OwnerApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'start': encodeQueryParameter(
-        _serializers,
-        start,
-        const FullType(String),
-      ),
+      r'start':
+          encodeQueryParameter(_serializers, start, const FullType(String)),
       r'end': encodeQueryParameter(_serializers, end, const FullType(String)),
     };
 
@@ -832,8 +888,7 @@ class OwnerApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OwnerControllerGetAggregatedMetrics200Response,
-              ),
+                  OwnerControllerGetAggregatedMetrics200Response),
             ) as OwnerControllerGetAggregatedMetrics200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -871,7 +926,7 @@ class OwnerApi {
   /// Returns a [Future] containing a [Response] with a [OwnerControllerGetNetworkStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OwnerControllerGetNetworkStats200Response>>
-  ownerControllerGetNetworkStats({
+      ownerControllerGetNetworkStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -882,10 +937,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/network/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -908,9 +969,8 @@ class OwnerApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                OwnerControllerGetNetworkStats200Response,
-              ),
+              specifiedType:
+                  const FullType(OwnerControllerGetNetworkStats200Response),
             ) as OwnerControllerGetNetworkStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -958,10 +1018,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/network/subscription';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1003,10 +1069,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/context';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1050,17 +1122,21 @@ class OwnerApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/owner/organizations/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1072,13 +1148,14 @@ class OwnerApi {
 
     try {
       const _type = FullType(UpdateOrganizationDto);
-      _bodyData = _serializers.serialize(
-        updateOrganizationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateOrganizationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1125,10 +1202,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/directory-pages/organizations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1137,17 +1220,11 @@ class OwnerApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1191,21 +1268,21 @@ class OwnerApi {
   }) async {
     final _path = r'/api/v1/owner/directory-pages/organizations/{id}/schools'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1214,17 +1291,11 @@ class OwnerApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1256,7 +1327,7 @@ class OwnerApi {
   /// Returns a [Future] containing a [Response] with a [OwnerOrganizationSchoolsControllerCreateSchool201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OwnerOrganizationSchoolsControllerCreateSchool201Response>>
-  ownerOrganizationSchoolsControllerCreateSchool({
+      ownerOrganizationSchoolsControllerCreateSchool({
     required String id,
     required String idempotencyKey,
     required CreateSchoolDto createSchoolDto,
@@ -1268,11 +1339,9 @@ class OwnerApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/owner/organizations/{id}/schools'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1281,7 +1350,11 @@ class OwnerApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1296,7 +1369,10 @@ class OwnerApi {
       _bodyData = _serializers.serialize(createSchoolDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1321,8 +1397,7 @@ class OwnerApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OwnerOrganizationSchoolsControllerCreateSchool201Response,
-              ),
+                  OwnerOrganizationSchoolsControllerCreateSchool201Response),
             ) as OwnerOrganizationSchoolsControllerCreateSchool201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1361,11 +1436,9 @@ class OwnerApi {
   /// Returns a [Future] containing a [Response] with a [OwnerOrganizationSchoolsControllerFindOrganizationSchools200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      OwnerOrganizationSchoolsControllerFindOrganizationSchools200Response
-    >
-  >
-  ownerOrganizationSchoolsControllerFindOrganizationSchools({
+          Response<
+              OwnerOrganizationSchoolsControllerFindOrganizationSchools200Response>>
+      ownerOrganizationSchoolsControllerFindOrganizationSchools({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1375,17 +1448,21 @@ class OwnerApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/owner/organizations/{id}/schools'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1401,7 +1478,7 @@ class OwnerApi {
     );
 
     OwnerOrganizationSchoolsControllerFindOrganizationSchools200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1410,8 +1487,7 @@ class OwnerApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OwnerOrganizationSchoolsControllerFindOrganizationSchools200Response,
-              ),
+                  OwnerOrganizationSchoolsControllerFindOrganizationSchools200Response),
             ) as OwnerOrganizationSchoolsControllerFindOrganizationSchools200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1424,8 +1500,7 @@ class OwnerApi {
     }
 
     return Response<
-      OwnerOrganizationSchoolsControllerFindOrganizationSchools200Response
-    >(
+        OwnerOrganizationSchoolsControllerFindOrganizationSchools200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1454,11 +1529,9 @@ class OwnerApi {
   /// Returns a [Future] containing a [Response] with a [OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response
-    >
-  >
-  ownerOrganizationSchoolsControllerFindSchoolProvisioning({
+          Response<
+              OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response>>
+      ownerOrganizationSchoolsControllerFindSchoolProvisioning({
     required String id,
     required String operationKey,
     required CreateSchoolDto createSchoolDto,
@@ -1469,33 +1542,29 @@ class OwnerApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/owner/organizations/{id}/schools/provisioning/{operationKey}/reconcile'
-        .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'operationKey'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            operationKey,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/owner/organizations/{id}/schools/provisioning/{operationKey}/reconcile'
+            .replaceAll(
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString())
+            .replaceAll(
+                '{' r'operationKey' '}',
+                encodeQueryParameter(
+                        _serializers, operationKey, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1510,7 +1579,10 @@ class OwnerApi {
       _bodyData = _serializers.serialize(createSchoolDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1527,7 +1599,7 @@ class OwnerApi {
     );
 
     OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1536,8 +1608,7 @@ class OwnerApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response,
-              ),
+                  OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response),
             ) as OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1550,8 +1621,7 @@ class OwnerApi {
     }
 
     return Response<
-      OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response
-    >(
+        OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1578,11 +1648,9 @@ class OwnerApi {
   /// Returns a [Future] containing a [Response] with a [OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response
-    >
-  >
-  ownerOrganizationSchoolsControllerGetAvailablePrincipals({
+          Response<
+              OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response>>
+      ownerOrganizationSchoolsControllerGetAvailablePrincipals({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1593,21 +1661,21 @@ class OwnerApi {
   }) async {
     final _path = r'/api/v1/owner/organizations/{id}/available-principals'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1623,7 +1691,7 @@ class OwnerApi {
     );
 
     OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1632,8 +1700,7 @@ class OwnerApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response,
-              ),
+                  OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response),
             ) as OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1646,8 +1713,7 @@ class OwnerApi {
     }
 
     return Response<
-      OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response
-    >(
+        OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1685,17 +1751,21 @@ class OwnerApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/owner/schools/{id}/assign-principal'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1707,13 +1777,14 @@ class OwnerApi {
 
     try {
       const _type = FullType(AssignPrincipalDto);
-      _bodyData = _serializers.serialize(
-        assignPrincipalDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(assignPrincipalDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1758,10 +1829,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/institutions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1773,13 +1850,14 @@ class OwnerApi {
 
     try {
       const _type = FullType(CreateInstitutionDto);
-      _bodyData = _serializers.serialize(
-        createInstitutionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createInstitutionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1822,17 +1900,21 @@ class OwnerApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/owner/schools/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1874,17 +1956,21 @@ class OwnerApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/owner/schools/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1928,10 +2014,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/schools';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1939,11 +2031,8 @@ class OwnerApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'search': encodeQueryParameter(
-        _serializers,
-        search,
-        const FullType(String),
-      ),
+      r'search':
+          encodeQueryParameter(_serializers, search, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1982,10 +2071,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/dashboard/metrics';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2031,10 +2126,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/dashboard/schools';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2043,17 +2144,11 @@ class OwnerApi {
 
     final _queryParameters = <String, dynamic>{
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
       if (organizationId != null)
         r'organizationId': encodeQueryParameter(
-          _serializers,
-          organizationId,
-          const FullType(String),
-        ),
+            _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2092,10 +2187,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/institutions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2137,10 +2238,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/schools/with-principals';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2184,17 +2291,21 @@ class OwnerApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/owner/schools/{id}/invite-principal'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2206,13 +2317,14 @@ class OwnerApi {
 
     try {
       const _type = FullType(InvitePrincipalDto);
-      _bodyData = _serializers.serialize(
-        invitePrincipalDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(invitePrincipalDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2257,17 +2369,21 @@ class OwnerApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/owner/schools/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2282,7 +2398,10 @@ class OwnerApi {
       _bodyData = _serializers.serialize(updateSchoolDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2325,10 +2444,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/usage/latest';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2370,10 +2495,16 @@ class OwnerApi {
     final _path = r'/api/v1/owner/plan-code';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },

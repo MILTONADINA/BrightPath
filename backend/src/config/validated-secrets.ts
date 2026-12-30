@@ -62,7 +62,9 @@ export function validatedSecret(name: ServerSecretName): string {
 /** Configured secret values for log redaction only; never serialised. */
 export function configuredSecretValues(): string[] {
   const values = captured ? Object.values(captured) : [];
-  return values.filter((v): v is string => typeof v === 'string' && v.length >= 8);
+  return values.filter(
+    (v): v is string => typeof v === 'string' && v.length >= 8,
+  );
 }
 
 /** Test seam: forget the captured values. */

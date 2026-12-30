@@ -4,13 +4,13 @@
 # No secrets are copied or baked in; configuration arrives via the environment
 # at `docker run` time (DATABASE_URL, CRON_SECRET, etc.).
 #
-# Base image pinned to an exact patch tag: node 24.22.1, upstream release 2026-10-20 (nodejs.org release index),
-# at least 2 weeks before the pin. The tag has linux/arm64 and linux/amd64 manifests (docker manifest inspect).
-# Bump deliberately.
+# SEC-125: pin the current Node 24 Alpine index consistently. Alpine 3.25
+# carries busybox 1.38.0-r9 and OpenSSL 3.5.10-r0 fixes; runtime strips
+# bundled package managers. See docs/evidence/sec125-runtime-npm-20261215.md.
 
 # Install the full dependency tree once. `prisma/` and `prisma.config.ts` are
 # copied before `npm ci` so the postinstall `prisma generate` finds the schema.
-FROM node:24.22.1-alpine AS deps
+FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
@@ -27,14 +27,14 @@ RUN npx prisma generate
 RUN NODE_OPTIONS=--max-old-space-size=8192 npm run build
 
 # Production-only tree; its postinstall regenerates the Prisma client for it.
-FROM node:24.22.1-alpine AS prod-deps
+FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 RUN npm ci --omit=dev
 
-FROM node:24.22.1-alpine AS runtime
+FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS runtime
 WORKDIR /app
 # Runtime heap below the compose mem_limit (3g): the default ~1.5 GB heap OOMs at boot
 # on the full schema's Prisma client. docker-compose.yml relies on this value.
@@ -49,9 +49,18 @@ COPY --chown=node:node package.json ./
 # (dist/release-authority -> /app/operation-catalogue.json). Root-owned and not writable by `node`, because the
 # probe refuses a catalogue the running process could rewrite.
 COPY operation-catalogue.json ./
+# ADR-007 Amendment 4: ship the owner's public receipt/signature when present.
+# The tracked README keeps an unsigned build possible; no placeholder receipt
+# is generated. Missing/invalid receipt leaves release control refusing.
+COPY --from=build /app/release-control-acceptance ./release-control-acceptance
 # Winston's file transports write logs/ under the working directory in production
 # (src/common/logger/winston.config.ts). Pre-create it so the unprivileged user can.
 RUN mkdir -p /app/logs && chown node:node /app/logs
+
+# SEC-125: last filesystem-changing instruction; no later install or copy.
+RUN rm -r /usr/local/lib/node_modules/npm \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/pnpm /usr/local/bin/pnpx \
+    && for path in /usr/local/lib/node_modules/corepack /usr/local/lib/node_modules/yarn /usr/local/lib/node_modules/pnpm /opt/yarn*; do if [ -e "$path" ]; then rm -r "$path"; fi; done
 
 # Run as the image's unprivileged `node` user (uid 1000), never root.
 USER node

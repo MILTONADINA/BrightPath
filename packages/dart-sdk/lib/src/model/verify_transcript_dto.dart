@@ -59,7 +59,7 @@ class _$VerifyTranscriptDtoSerializer
   @override
   final Iterable<Type> types = const [
     VerifyTranscriptDto,
-    _$VerifyTranscriptDto,
+    _$VerifyTranscriptDto
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$VerifyTranscriptDtoSerializer
     VerifyTranscriptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

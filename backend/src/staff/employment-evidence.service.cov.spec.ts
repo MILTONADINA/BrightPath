@@ -16,19 +16,26 @@ const dto = {
 
 function harness(investigation: Record<string, unknown> | null) {
   const tx: Record<string, { findFirst: jest.Mock; create?: jest.Mock }> = {
-    employment_investigations: { findFirst: jest.fn().mockResolvedValue(investigation) },
+    employment_investigations: {
+      findFirst: jest.fn().mockResolvedValue(investigation),
+    },
     staff: {
-      findFirst: jest.fn(async ({ where }: { where: { id?: string; user_id?: string } }) => {
-        if (where.id) return { id: 'staff-1', organization_id: ORG };
-        if (where.user_id === ACTOR) return { id: 'inv-staff' };
-        return null;
-      }),
+      findFirst: jest.fn(
+        async ({ where }: { where: { id?: string; user_id?: string } }) => {
+          if (where.id) return { id: 'staff-1', organization_id: ORG };
+          if (where.user_id === ACTOR) return { id: 'inv-staff' };
+          return null;
+        },
+      ),
     },
     employment_evidence_items: {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn(async ({ data }) => ({ id: 'item-1', ...data })),
     },
-    audit_logs: { findFirst: jest.fn(), create: jest.fn().mockResolvedValue({}) },
+    audit_logs: {
+      findFirst: jest.fn(),
+      create: jest.fn().mockResolvedValue({}),
+    },
   };
   const prisma: any = {
     $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
@@ -78,41 +85,49 @@ describe('EmploymentEvidenceService.record', () => {
     };
     const same = harness(investigation);
     same.tx.employment_evidence_items.findFirst.mockResolvedValue(stored);
-    await expect(same.service.record(INV, TENANT, SCOPE, dto, ACTOR)).resolves.toBe(stored);
+    await expect(
+      same.service.record(INV, TENANT, SCOPE, dto, ACTOR),
+    ).resolves.toBe(stored);
 
     const other = harness(investigation);
     other.tx.employment_evidence_items.findFirst.mockResolvedValue({
       ...stored,
       provenance_ref: 'other',
     });
-    await expect(other.service.record(INV, TENANT, SCOPE, dto, ACTOR)).rejects.toThrow(
-      'different item',
-    );
+    await expect(
+      other.service.record(INV, TENANT, SCOPE, dto, ACTOR),
+    ).rejects.toThrow('different item');
   });
 
   it('hides a missing or out-of-scope investigation and a non-investigator', async () => {
-    await expect(harness(null).service.record(INV, TENANT, SCOPE, dto, ACTOR)).rejects.toThrow(
-      'Investigation not found',
-    );
+    await expect(
+      harness(null).service.record(INV, TENANT, SCOPE, dto, ACTOR),
+    ).rejects.toThrow('Investigation not found');
     const outside = harness(investigation);
-    outside.tx.staff.findFirst.mockImplementation(async ({ where }: { where: { id?: string } }) =>
-      where.id ? null : { id: 'inv-staff' },
+    outside.tx.staff.findFirst.mockImplementation(
+      async ({ where }: { where: { id?: string } }) =>
+        where.id ? null : { id: 'inv-staff' },
     );
-    await expect(outside.service.record(INV, TENANT, SCOPE, dto, ACTOR)).rejects.toThrow(
-      'Investigation not found',
-    );
+    await expect(
+      outside.service.record(INV, TENANT, SCOPE, dto, ACTOR),
+    ).rejects.toThrow('Investigation not found');
     const stranger = harness(investigation);
-    stranger.tx.staff.findFirst.mockImplementation(async ({ where }: { where: { id?: string } }) =>
-      where.id ? { id: 'staff-1', organization_id: ORG } : { id: 'someone-else' },
+    stranger.tx.staff.findFirst.mockImplementation(
+      async ({ where }: { where: { id?: string } }) =>
+        where.id
+          ? { id: 'staff-1', organization_id: ORG }
+          : { id: 'someone-else' },
     );
-    await expect(stranger.service.record(INV, TENANT, SCOPE, dto, ACTOR)).rejects.toThrow(
-      'assigned investigator',
-    );
+    await expect(
+      stranger.service.record(INV, TENANT, SCOPE, dto, ACTOR),
+    ).rejects.toThrow('assigned investigator');
   });
 
   it('checks the complaint case role and maps a unique violation', async () => {
     const linked = harness({ ...investigation, complaint_id: 'case-1' });
-    await expect(linked.service.record(INV, TENANT, SCOPE, dto, ACTOR)).rejects.toBeTruthy();
+    await expect(
+      linked.service.record(INV, TENANT, SCOPE, dto, ACTOR),
+    ).rejects.toBeTruthy();
 
     const { service, prisma } = harness(investigation);
     prisma.$transaction.mockRejectedValueOnce(
@@ -121,10 +136,12 @@ describe('EmploymentEvidenceService.record', () => {
         clientVersion: 'test',
       }),
     );
-    await expect(service.record(INV, TENANT, SCOPE, dto, ACTOR)).rejects.toThrow(
-      'already recorded',
-    );
+    await expect(
+      service.record(INV, TENANT, SCOPE, dto, ACTOR),
+    ).rejects.toThrow('already recorded');
     prisma.$transaction.mockRejectedValueOnce(new Error('db down'));
-    await expect(service.record(INV, TENANT, SCOPE, dto, ACTOR)).rejects.toThrow('db down');
+    await expect(
+      service.record(INV, TENANT, SCOPE, dto, ACTOR),
+    ).rejects.toThrow('db down');
   });
 });

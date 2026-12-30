@@ -28,10 +28,8 @@ part 'provider_data_exchange_export_snapshot_view_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeExportSnapshotViewDto
     implements
-        Built<
-          ProviderDataExchangeExportSnapshotViewDto,
-          ProviderDataExchangeExportSnapshotViewDtoBuilder
-        > {
+        Built<ProviderDataExchangeExportSnapshotViewDto,
+            ProviderDataExchangeExportSnapshotViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -76,9 +74,9 @@ abstract class ProviderDataExchangeExportSnapshotViewDto
 
   ProviderDataExchangeExportSnapshotViewDto._();
 
-  factory ProviderDataExchangeExportSnapshotViewDto([
-    void updates(ProviderDataExchangeExportSnapshotViewDtoBuilder b),
-  ]) = _$ProviderDataExchangeExportSnapshotViewDto;
+  factory ProviderDataExchangeExportSnapshotViewDto(
+          [void updates(ProviderDataExchangeExportSnapshotViewDtoBuilder b)]) =
+      _$ProviderDataExchangeExportSnapshotViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeExportSnapshotViewDtoBuilder b) =>
@@ -94,7 +92,7 @@ class _$ProviderDataExchangeExportSnapshotViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeExportSnapshotViewDto,
-    _$ProviderDataExchangeExportSnapshotViewDto,
+    _$ProviderDataExchangeExportSnapshotViewDto
   ];
 
   @override
@@ -118,9 +116,8 @@ class _$ProviderDataExchangeExportSnapshotViewDtoSerializer
     yield r'dataset';
     yield serializers.serialize(
       object.dataset,
-      specifiedType: const FullType(
-        ProviderDataExchangeExportSnapshotViewDtoDatasetEnum,
-      ),
+      specifiedType:
+          const FullType(ProviderDataExchangeExportSnapshotViewDtoDatasetEnum),
     );
     yield r'purpose';
     yield serializers.serialize(
@@ -184,11 +181,9 @@ class _$ProviderDataExchangeExportSnapshotViewDtoSerializer
     ProviderDataExchangeExportSnapshotViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -221,8 +216,7 @@ class _$ProviderDataExchangeExportSnapshotViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ProviderDataExchangeExportSnapshotViewDtoDatasetEnum,
-            ),
+                ProviderDataExchangeExportSnapshotViewDtoDatasetEnum),
           ) as ProviderDataExchangeExportSnapshotViewDtoDatasetEnum;
           result.dataset = valueDes;
           break;
@@ -336,15 +330,16 @@ class ProviderDataExchangeExportSnapshotViewDtoDatasetEnum extends EnumClass {
       _$providerDataExchangeExportSnapshotViewDtoDatasetEnum_staff;
 
   static Serializer<ProviderDataExchangeExportSnapshotViewDtoDatasetEnum>
-  get serializer =>
-      _$providerDataExchangeExportSnapshotViewDtoDatasetEnumSerializer;
+      get serializer =>
+          _$providerDataExchangeExportSnapshotViewDtoDatasetEnumSerializer;
 
   const ProviderDataExchangeExportSnapshotViewDtoDatasetEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderDataExchangeExportSnapshotViewDtoDatasetEnum>
-  get values => _$providerDataExchangeExportSnapshotViewDtoDatasetEnumValues;
+      get values =>
+          _$providerDataExchangeExportSnapshotViewDtoDatasetEnumValues;
   static ProviderDataExchangeExportSnapshotViewDtoDatasetEnum valueOf(
-    String name,
-  ) => _$providerDataExchangeExportSnapshotViewDtoDatasetEnumValueOf(name);
+          String name) =>
+      _$providerDataExchangeExportSnapshotViewDtoDatasetEnumValueOf(name);
 }

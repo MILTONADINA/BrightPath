@@ -25,16 +25,16 @@ import {
   withdrawMedia,
   type EnabledActivityOperations,
 } from './activitiesApi';
-import { OnlineOnlyNotice, StateChip, useSingleFlightIntent } from './ActivityPanelStates';
+import { OnlineOnlyNotice, StateChip } from './ActivityPanelStates';
+import { useSingleFlightIntent } from './ActivityPanelStates.helpers';
 import {
   PublicationWithdrawDialog,
   PublishBlockAlert,
-  publishBlockFor,
   ReviewFactsView,
-  useReviewFacts,
   type PublishBlock,
   type ReviewFactsLoader,
 } from './publicationReview';
+import { publishBlockFor, useReviewFacts } from './publicationReview.helpers';
 
 type MediaState = 'NOT_PUBLISHED' | 'PUBLISHED' | 'WITHDRAWN';
 

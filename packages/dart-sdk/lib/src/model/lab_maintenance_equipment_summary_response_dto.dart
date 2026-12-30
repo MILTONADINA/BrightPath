@@ -16,10 +16,8 @@ part 'lab_maintenance_equipment_summary_response_dto.g.dart';
 @BuiltValue()
 abstract class LabMaintenanceEquipmentSummaryResponseDto
     implements
-        Built<
-          LabMaintenanceEquipmentSummaryResponseDto,
-          LabMaintenanceEquipmentSummaryResponseDtoBuilder
-        > {
+        Built<LabMaintenanceEquipmentSummaryResponseDto,
+            LabMaintenanceEquipmentSummaryResponseDtoBuilder> {
   @BuiltValueField(wireName: r'name')
   String get name;
 
@@ -28,9 +26,9 @@ abstract class LabMaintenanceEquipmentSummaryResponseDto
 
   LabMaintenanceEquipmentSummaryResponseDto._();
 
-  factory LabMaintenanceEquipmentSummaryResponseDto([
-    void updates(LabMaintenanceEquipmentSummaryResponseDtoBuilder b),
-  ]) = _$LabMaintenanceEquipmentSummaryResponseDto;
+  factory LabMaintenanceEquipmentSummaryResponseDto(
+          [void updates(LabMaintenanceEquipmentSummaryResponseDtoBuilder b)]) =
+      _$LabMaintenanceEquipmentSummaryResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LabMaintenanceEquipmentSummaryResponseDtoBuilder b) =>
@@ -46,7 +44,7 @@ class _$LabMaintenanceEquipmentSummaryResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LabMaintenanceEquipmentSummaryResponseDto,
-    _$LabMaintenanceEquipmentSummaryResponseDto,
+    _$LabMaintenanceEquipmentSummaryResponseDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$LabMaintenanceEquipmentSummaryResponseDtoSerializer
     LabMaintenanceEquipmentSummaryResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

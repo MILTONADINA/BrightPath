@@ -20,10 +20,8 @@ part 'tertiary_registration_fee_obligation_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRegistrationFeeObligationDto
     implements
-        Built<
-          TertiaryRegistrationFeeObligationDto,
-          TertiaryRegistrationFeeObligationDtoBuilder
-        > {
+        Built<TertiaryRegistrationFeeObligationDto,
+            TertiaryRegistrationFeeObligationDtoBuilder> {
   @BuiltValueField(wireName: r'obligation_id')
   String get obligationId;
 
@@ -44,9 +42,9 @@ abstract class TertiaryRegistrationFeeObligationDto
 
   TertiaryRegistrationFeeObligationDto._();
 
-  factory TertiaryRegistrationFeeObligationDto([
-    void updates(TertiaryRegistrationFeeObligationDtoBuilder b),
-  ]) = _$TertiaryRegistrationFeeObligationDto;
+  factory TertiaryRegistrationFeeObligationDto(
+          [void updates(TertiaryRegistrationFeeObligationDtoBuilder b)]) =
+      _$TertiaryRegistrationFeeObligationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRegistrationFeeObligationDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$TertiaryRegistrationFeeObligationDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationFeeObligationDto,
-    _$TertiaryRegistrationFeeObligationDto,
+    _$TertiaryRegistrationFeeObligationDto
   ];
 
   @override
@@ -95,9 +93,8 @@ class _$TertiaryRegistrationFeeObligationDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        TertiaryRegistrationFeeObligationDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryRegistrationFeeObligationDtoStatusEnum),
     );
   }
 
@@ -107,11 +104,9 @@ class _$TertiaryRegistrationFeeObligationDtoSerializer
     TertiaryRegistrationFeeObligationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -157,9 +152,8 @@ class _$TertiaryRegistrationFeeObligationDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryRegistrationFeeObligationDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryRegistrationFeeObligationDtoStatusEnum),
           ) as TertiaryRegistrationFeeObligationDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -198,10 +192,11 @@ class TertiaryRegistrationFeeObligationDtoStatusEnum extends EnumClass {
       _$tertiaryRegistrationFeeObligationDtoStatusEnum_conditional;
 
   static Serializer<TertiaryRegistrationFeeObligationDtoStatusEnum>
-  get serializer => _$tertiaryRegistrationFeeObligationDtoStatusEnumSerializer;
+      get serializer =>
+          _$tertiaryRegistrationFeeObligationDtoStatusEnumSerializer;
 
   const TertiaryRegistrationFeeObligationDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryRegistrationFeeObligationDtoStatusEnum> get values =>
       _$tertiaryRegistrationFeeObligationDtoStatusEnumValues;

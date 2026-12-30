@@ -38,9 +38,8 @@ abstract class TransferEnrollmentDto
 
   TransferEnrollmentDto._();
 
-  factory TransferEnrollmentDto([
-    void updates(TransferEnrollmentDtoBuilder b),
-  ]) = _$TransferEnrollmentDto;
+  factory TransferEnrollmentDto(
+      [void updates(TransferEnrollmentDtoBuilder b)]) = _$TransferEnrollmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransferEnrollmentDtoBuilder b) => b;
@@ -55,7 +54,7 @@ class _$TransferEnrollmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransferEnrollmentDto,
-    _$TransferEnrollmentDto,
+    _$TransferEnrollmentDto
   ];
 
   @override
@@ -101,11 +100,9 @@ class _$TransferEnrollmentDtoSerializer
     TransferEnrollmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

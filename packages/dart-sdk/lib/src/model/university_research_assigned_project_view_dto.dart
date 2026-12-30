@@ -24,10 +24,8 @@ part 'university_research_assigned_project_view_dto.g.dart';
 @BuiltValue()
 abstract class UniversityResearchAssignedProjectViewDto
     implements
-        Built<
-          UniversityResearchAssignedProjectViewDto,
-          UniversityResearchAssignedProjectViewDtoBuilder
-        > {
+        Built<UniversityResearchAssignedProjectViewDto,
+            UniversityResearchAssignedProjectViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -45,7 +43,7 @@ abstract class UniversityResearchAssignedProjectViewDto
 
   @BuiltValueField(wireName: r'relationship_role')
   UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum
-  get relationshipRole;
+      get relationshipRole;
   // enum relationshipRoleEnum {  supervisor,  co_supervisor,  };
 
   @BuiltValueField(wireName: r'proposal_date')
@@ -56,9 +54,9 @@ abstract class UniversityResearchAssignedProjectViewDto
 
   UniversityResearchAssignedProjectViewDto._();
 
-  factory UniversityResearchAssignedProjectViewDto([
-    void updates(UniversityResearchAssignedProjectViewDtoBuilder b),
-  ]) = _$UniversityResearchAssignedProjectViewDto;
+  factory UniversityResearchAssignedProjectViewDto(
+          [void updates(UniversityResearchAssignedProjectViewDtoBuilder b)]) =
+      _$UniversityResearchAssignedProjectViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchAssignedProjectViewDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$UniversityResearchAssignedProjectViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchAssignedProjectViewDto,
-    _$UniversityResearchAssignedProjectViewDto,
+    _$UniversityResearchAssignedProjectViewDto
   ];
 
   @override
@@ -115,8 +113,7 @@ class _$UniversityResearchAssignedProjectViewDtoSerializer
     yield serializers.serialize(
       object.relationshipRole,
       specifiedType: const FullType(
-        UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum,
-      ),
+          UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum),
     );
     yield r'proposal_date';
     yield object.proposalDate == null
@@ -140,11 +137,9 @@ class _$UniversityResearchAssignedProjectViewDtoSerializer
     UniversityResearchAssignedProjectViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -199,8 +194,7 @@ class _$UniversityResearchAssignedProjectViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum,
-            ),
+                UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum),
           ) as UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum;
           result.relationshipRole = valueDes;
           break;
@@ -253,29 +247,27 @@ class UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'supervisor')
   static const UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum
-  supervisor =
+      supervisor =
       _$universityResearchAssignedProjectViewDtoRelationshipRoleEnum_supervisor;
   @BuiltValueEnumConst(wireName: r'co_supervisor')
   static const UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum
-  coSupervisor =
+      coSupervisor =
       _$universityResearchAssignedProjectViewDtoRelationshipRoleEnum_coSupervisor;
 
   static Serializer<
-    UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum
-  >
-  get serializer =>
-      _$universityResearchAssignedProjectViewDtoRelationshipRoleEnumSerializer;
+          UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum>
+      get serializer =>
+          _$universityResearchAssignedProjectViewDtoRelationshipRoleEnumSerializer;
 
   const UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum>
-  get values =>
-      _$universityResearchAssignedProjectViewDtoRelationshipRoleEnumValues;
+      get values =>
+          _$universityResearchAssignedProjectViewDtoRelationshipRoleEnumValues;
   static UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum valueOf(
-    String name,
-  ) => _$universityResearchAssignedProjectViewDtoRelationshipRoleEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$universityResearchAssignedProjectViewDtoRelationshipRoleEnumValueOf(
+          name);
 }

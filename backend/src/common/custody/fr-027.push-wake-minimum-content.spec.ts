@@ -21,34 +21,54 @@ describe('FR-027 push is a minimum-content wake hint', () => {
 
   it('carries only kind, category and notificationId for an enabled class', () => {
     const hint = buildWakeHint('grade', 'h1', grades);
-    expect(hint).toEqual({ kind: 'wake', category: 'grade', notificationId: 'h1' });
-    expect(isMinimumContent(hint as unknown as Record<string, unknown>)).toBe(true);
+    expect(hint).toEqual({
+      kind: 'wake',
+      category: 'grade',
+      notificationId: 'h1',
+    });
+    expect(isMinimumContent(hint as unknown as Record<string, unknown>)).toBe(
+      true,
+    );
   });
 
   it('minimumWakeData carries no content and blanks an unknown class', () => {
-    expect(minimumWakeData('fee', 'n1')).toEqual({ kind: 'wake', category: 'fee', notificationId: 'n1' });
+    expect(minimumWakeData('fee', 'n1')).toEqual({
+      kind: 'wake',
+      category: 'fee',
+      notificationId: 'n1',
+    });
     expect(minimumWakeData('Fees for Ama', 'n1').category).toBe('');
     expect(isMinimumContent(minimumWakeData(undefined, 'n1'))).toBe(true);
   });
 
   it('flags title, body, tenantId or learner content as non-minimum', () => {
-    expect(isMinimumContent({ kind: 'wake', title: 'Grade posted' })).toBe(false);
+    expect(isMinimumContent({ kind: 'wake', title: 'Grade posted' })).toBe(
+      false,
+    );
     expect(isMinimumContent({ kind: 'wake', body: 'x' })).toBe(false);
     expect(isMinimumContent({ kind: 'wake', tenantId: 't1' })).toBe(false);
     expect(isMinimumContent({ kind: 'wake', studentName: 'A' })).toBe(false);
   });
-
 });
 
 describe('FR-028 device binding scope', () => {
-  const binding = { principalId: 'p1', tenantId: 't1', environment: 'staging', unbound: false };
+  const binding = {
+    principalId: 'p1',
+    tenantId: 't1',
+    environment: 'staging',
+    unbound: false,
+  };
   const target = { principalId: 'p1', tenantId: 't1', environment: 'staging' };
 
   it('wakes only the exact principal, tenant and environment', () => {
     expect(bindingMayWake(binding, target)).toBe(true);
     expect(bindingMayWake(binding, { ...target, tenantId: 't2' })).toBe(false);
-    expect(bindingMayWake(binding, { ...target, environment: 'prod' })).toBe(false);
-    expect(bindingMayWake(binding, { ...target, principalId: 'p2' })).toBe(false);
+    expect(bindingMayWake(binding, { ...target, environment: 'prod' })).toBe(
+      false,
+    );
+    expect(bindingMayWake(binding, { ...target, principalId: 'p2' })).toBe(
+      false,
+    );
   });
 
   it('never wakes an unbound (logged-out or invalid-token) binding', () => {

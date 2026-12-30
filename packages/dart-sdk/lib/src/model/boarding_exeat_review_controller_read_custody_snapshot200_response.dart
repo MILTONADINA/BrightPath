@@ -20,10 +20,8 @@ part 'boarding_exeat_review_controller_read_custody_snapshot200_response.g.dart'
 @BuiltValue()
 abstract class BoardingExeatReviewControllerReadCustodySnapshot200Response
     implements
-        Built<
-          BoardingExeatReviewControllerReadCustodySnapshot200Response,
-          BoardingExeatReviewControllerReadCustodySnapshot200ResponseBuilder
-        > {
+        Built<BoardingExeatReviewControllerReadCustodySnapshot200Response,
+            BoardingExeatReviewControllerReadCustodySnapshot200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class BoardingExeatReviewControllerReadCustodySnapshot200Response
 
   BoardingExeatReviewControllerReadCustodySnapshot200Response._();
 
-  factory BoardingExeatReviewControllerReadCustodySnapshot200Response([
-    void updates(
-      BoardingExeatReviewControllerReadCustodySnapshot200ResponseBuilder b,
-    ),
-  ]) = _$BoardingExeatReviewControllerReadCustodySnapshot200Response;
+  factory BoardingExeatReviewControllerReadCustodySnapshot200Response(
+          [void updates(
+              BoardingExeatReviewControllerReadCustodySnapshot200ResponseBuilder
+                  b)]) =
+      _$BoardingExeatReviewControllerReadCustodySnapshot200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    BoardingExeatReviewControllerReadCustodySnapshot200ResponseBuilder b,
-  ) => b;
+          BoardingExeatReviewControllerReadCustodySnapshot200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<BoardingExeatReviewControllerReadCustodySnapshot200Response>
-  get serializer =>
-      _$BoardingExeatReviewControllerReadCustodySnapshot200ResponseSerializer();
+      get serializer =>
+          _$BoardingExeatReviewControllerReadCustodySnapshot200ResponseSerializer();
 }
 
 class _$BoardingExeatReviewControllerReadCustodySnapshot200ResponseSerializer
     implements
         PrimitiveSerializer<
-          BoardingExeatReviewControllerReadCustodySnapshot200Response
-        > {
+            BoardingExeatReviewControllerReadCustodySnapshot200Response> {
   @override
   final Iterable<Type> types = const [
     BoardingExeatReviewControllerReadCustodySnapshot200Response,
-    _$BoardingExeatReviewControllerReadCustodySnapshot200Response,
+    _$BoardingExeatReviewControllerReadCustodySnapshot200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$BoardingExeatReviewControllerReadCustodySnapshot200ResponseSerializer
     BoardingExeatReviewControllerReadCustodySnapshot200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$BoardingExeatReviewControllerReadCustodySnapshot200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required BoardingExeatReviewControllerReadCustodySnapshot200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

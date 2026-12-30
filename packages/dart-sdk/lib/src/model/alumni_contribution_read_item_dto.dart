@@ -23,10 +23,8 @@ part 'alumni_contribution_read_item_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionReadItemDto
     implements
-        Built<
-          AlumniContributionReadItemDto,
-          AlumniContributionReadItemDtoBuilder
-        > {
+        Built<AlumniContributionReadItemDto,
+            AlumniContributionReadItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -54,9 +52,9 @@ abstract class AlumniContributionReadItemDto
 
   AlumniContributionReadItemDto._();
 
-  factory AlumniContributionReadItemDto([
-    void updates(AlumniContributionReadItemDtoBuilder b),
-  ]) = _$AlumniContributionReadItemDto;
+  factory AlumniContributionReadItemDto(
+          [void updates(AlumniContributionReadItemDtoBuilder b)]) =
+      _$AlumniContributionReadItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionReadItemDtoBuilder b) => b;
@@ -71,7 +69,7 @@ class _$AlumniContributionReadItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionReadItemDto,
-    _$AlumniContributionReadItemDto,
+    _$AlumniContributionReadItemDto
   ];
 
   @override
@@ -129,11 +127,9 @@ class _$AlumniContributionReadItemDtoSerializer
     AlumniContributionReadItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -158,18 +154,16 @@ class _$AlumniContributionReadItemDtoSerializer
         case r'family':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniContributionReadItemDtoFamilyEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniContributionReadItemDtoFamilyEnum),
           ) as AlumniContributionReadItemDtoFamilyEnum;
           result.family = valueDes;
           break;
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniContributionReadItemDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniContributionReadItemDtoStateEnum),
           ) as AlumniContributionReadItemDtoStateEnum;
           result.state = valueDes;
           break;

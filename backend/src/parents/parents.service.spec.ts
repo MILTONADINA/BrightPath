@@ -41,7 +41,9 @@ describe('ParentsService', () => {
     },
     notification_preferences: {
       findFirst: jest.fn(),
-      upsert: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
     },
   };
 
@@ -74,10 +76,6 @@ describe('ParentsService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('getParentChildren', () => {
@@ -793,6 +791,11 @@ describe('ParentsService', () => {
 
       expect(result).not.toBeNull();
       expect((result as any).email_enabled).toBe(true);
+      expect(
+        mockPrismaService.notification_preferences.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { user_id: 'user-1', tenant_id: 'tenant-1' },
+      });
     });
 
     it('should throw NotFoundException when user not in tenant', async () => {
@@ -805,9 +808,12 @@ describe('ParentsService', () => {
   });
 
   describe('updateNotificationPreferences', () => {
-    it('should upsert notification preferences', async () => {
+    it('should create tenant-bound notification preferences', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'user-1' });
-      mockPrismaService.notification_preferences.upsert.mockResolvedValue({
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notification_preferences.create.mockResolvedValue({
         user_id: 'user-1',
         push_enabled: false,
       });
@@ -822,17 +828,22 @@ describe('ParentsService', () => {
 
       expect(result.push_enabled).toBe(false);
       expect(
-        mockPrismaService.notification_preferences.upsert,
-      ).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { user_id: 'user-1' },
-          update: expect.objectContaining({ push_enabled: false }),
-          create: expect.objectContaining({
-            user_id: 'user-1',
-            push_enabled: false,
-          }),
+        mockPrismaService.notification_preferences.findFirst,
+      ).toHaveBeenCalledWith({
+        where: {
+          user_id: 'user-1',
+          OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
+        },
+      });
+      expect(
+        mockPrismaService.notification_preferences.create,
+      ).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          user_id: 'user-1',
+          tenant_id: 'tenant-1',
+          push_enabled: false,
         }),
-      );
+      });
     });
 
     it('should throw NotFoundException when user not in tenant', async () => {
@@ -910,103 +921,191 @@ describe('ParentsService', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('getParentLinkedStudents — branch edge cases', async () => {
-    try {
-      await service.getParentLinkedStudents();
-    } catch (_) {}
+    // The service_role query carries the caller's tenant, guardian and school
+    // predicates explicitly (Prisma would silently drop an undefined one).
+    mockPrismaService.student_guardians.findMany.mockResolvedValue([]);
+    await expect(
+      service.getParentLinkedStudents('tenant-1', 'parent-1', ['org-a']),
+    ).resolves.toEqual([]);
+    expect(mockPrismaService.student_guardians.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          guardians: { user_id: 'parent-1', tenant_id: 'tenant-1' },
+          tenant_id: 'tenant-1',
+          students: expect.objectContaining({
+            deleted_at: null,
+            organization_id: { in: ['org-a'] },
+          }),
+        }),
+      }),
+    );
   });
 
   it('getParentChildrenActive — branch edge cases', async () => {
-    try {
-      await service.getParentChildrenActive();
-    } catch (_) {}
+    // The service_role query carries the caller's tenant, guardian and school
+    // predicates explicitly (Prisma would silently drop an undefined one).
+    mockPrismaService.student_guardians.findMany.mockResolvedValue([]);
+    await expect(
+      service.getParentChildrenActive('tenant-1', 'parent-1', ['org-a']),
+    ).resolves.toEqual([]);
+    const [arg] = mockPrismaService.student_guardians.findMany.mock.calls[0];
+    expect(arg.where.guardians).toEqual({
+      user_id: 'parent-1',
+      tenant_id: 'tenant-1',
+    });
+    expect(arg.where.tenant_id).toBe('tenant-1');
+    expect(arg.where.students.organization_id).toEqual({ in: ['org-a'] });
+    expect(arg.where.students.student_enrollments.some).toEqual(
+      expect.objectContaining({ tenant_id: 'tenant-1', deleted_at: null }),
+    );
   });
 
   it('respondToConsent — branch edge cases', async () => {
-    try {
-      await service.respondToConsent();
-    } catch (_) {}
+    // The service_role query carries the caller's tenant, guardian and school
+    // predicates explicitly (Prisma would silently drop an undefined one).
+    mockPrismaService.parental_consents.updateMany.mockResolvedValue({
+      count: 1,
+    });
+    mockPrismaService.parental_consents.findFirst.mockResolvedValue({
+      id: 'consent-1',
+      granted: false,
+    });
+    await expect(
+      service.respondToConsent('tenant-1', 'consent-1', 'denied', ['org-a']),
+    ).resolves.toEqual({ id: 'consent-1', granted: false });
+    const where = {
+      id: 'consent-1',
+      tenant_id: 'tenant-1',
+      students: { organization_id: { in: ['org-a'] } },
+    };
+    expect(mockPrismaService.parental_consents.updateMany).toHaveBeenCalledWith(
+      { where, data: { granted: false, granted_at: null } },
+    );
+    expect(mockPrismaService.parental_consents.findFirst).toHaveBeenCalledWith({
+      where,
+    });
   });
 
   it('grantConsent — branch edge cases', async () => {
-    try {
-      await service.grantConsent();
-    } catch (_) {}
+    // Refusal path: a student with no in-tenant guardian link to this parent
+    // is refused (404) before any consent row is written.
+    mockPrismaService.guardians.findFirst.mockResolvedValue(null);
+    await expect(
+      service.grantConsent('tenant-1', 'parent-1', 'student-9', 'photo', true, [
+        'org-a',
+      ]),
+    ).rejects.toThrow(NotFoundException);
+    expect(mockPrismaService.guardians.findFirst).toHaveBeenCalledWith({
+      where: {
+        user_id: 'parent-1',
+        tenant_id: 'tenant-1',
+        student_guardians: {
+          some: {
+            student_id: 'student-9',
+            tenant_id: 'tenant-1',
+            students: { organization_id: { in: ['org-a'] } },
+          },
+        },
+      },
+      select: { id: true },
+    });
+    expect(
+      mockPrismaService.parental_consents.updateMany,
+    ).not.toHaveBeenCalled();
+    expect(mockPrismaService.parental_consents.create).not.toHaveBeenCalled();
   });
 
   it('getStudentClassInfo — branch edge cases', async () => {
-    try {
-      await service.getStudentClassInfo();
-    } catch (_) {}
+    // The service_role query carries the caller's tenant, guardian and school
+    // predicates explicitly (Prisma would silently drop an undefined one).
+    mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
+    await expect(
+      service.getStudentClassInfo('tenant-1', 'student-1'),
+    ).resolves.toBeNull();
+    expect(
+      mockPrismaService.student_enrollments.findFirst,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          student_id: 'student-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        }),
+      }),
+    );
+    expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
   });
 
   it('getSchoolPrincipal — branch edge cases', async () => {
-    try {
-      await service.getSchoolPrincipal();
-    } catch (_) {}
+    // The service_role query carries the caller's tenant, guardian and school
+    // predicates explicitly (Prisma would silently drop an undefined one).
+    mockPrismaService.staff.findFirst.mockResolvedValue(null);
+    await expect(
+      service.getSchoolPrincipal('tenant-1', 'org-1'),
+    ).resolves.toBeNull();
+    expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          organization_id: 'org-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        }),
+      }),
+    );
   });
 
   // ===== BRANCH: null student first/last name, null staff profiles, null subject name, consent granted=false =====
   describe('parents service — null field ?? fallbacks', () => {
+    it('getStudentTimetable handles null staff profile and null subject name — current class-info projection', async () => {
+      // The old declaration called a non-existent facade method; class info
+      // owns the observable teacher/subject projection in the current API.
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        class_section_id: 'cs1',
+        class_sections: { name: 'G1', class_teacher_id: 't1' },
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        id: 't1',
+        profiles: null,
+      });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        { teacher_id: 't1', subject_id: 'sub1', subjects: { name: null } },
+      ]);
+      mockPrismaService.staff.findMany.mockResolvedValue([
+        { id: 't1', profiles: null },
+      ]);
+
+      await expect(service.getStudentClassInfo('tn1', 's1')).resolves.toEqual({
+        className: 'G1',
+        classTeacher: { id: 't1', name: '', email: '' },
+        subjectTeachers: [{ id: 't1', name: '', email: '', subject: '' }],
+      });
+    });
+
+    it('getPreferences handles null push_enabled — current notification-preferences API', async () => {
+      // Preserve the old fixture's null value without inventing defaults on
+      // read or calling the removed declaration's non-existent method.
+      const preferences = { user_id: 'u1', push_enabled: null };
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        preferences,
+      );
+
+      await expect(
+        service.getNotificationPreferences('tn1', 'u1'),
+      ).resolves.toEqual(preferences);
+      expect(
+        mockPrismaService.notification_preferences.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { user_id: 'u1', tenant_id: 'tn1' },
+      });
+    });
+
     it('getLinkedStudents handles null first_name and last_name', async () => {
       mockPrismaService.student_guardians.findMany.mockResolvedValue([
         { student_id: 's1', students: { first_name: null, last_name: null } },
       ]);
-      try {
-        const result = await service.getParentLinkedStudents('g1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('updateConsent handles granted=false (ternary arm)', async () => {
-      mockPrismaService.parental_consents.findFirst.mockResolvedValue({
-        id: 'pc1',
-      });
-      mockPrismaService.parental_consents.update.mockResolvedValue({});
-      try {
-        await service.updateConsent('g1', 's1', 'data_sharing', false);
-      } catch (_) {}
-    });
-
-    it('getStudentTimetable handles null staff profile and null subject name', async () => {
-      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
-        class_section_id: 'cs1',
-      });
-      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        {
-          day_of_week: 1,
-          start_time: '08:00',
-          end_time: '09:00',
-          subjects: { name: null },
-          staff: { profiles: null },
-        },
-      ]);
-      try {
-        const result = await service.getStudentTimetable('s1', 'tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('getStudentTeachers handles staff=null (if staff branch)', async () => {
-      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
-        class_section_id: 'cs1',
-      });
-      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        { staff_id: null, staff: null, subjects: null },
-      ]);
-      try {
-        const result = await service.getStudentTeachers('s1', 'tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('getPreferences handles null push_enabled', async () => {
-      (mockPrismaService as any).notification_preferences = {
-        findUnique: jest.fn().mockResolvedValue({ push_enabled: null }),
-      };
-      try {
-        const result = await service.getPreferences('u1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.getParentLinkedStudents('g1');
+      expect(result).toBeDefined();
     });
   });
 
@@ -1117,25 +1216,26 @@ describe('ParentsService', () => {
 
     it('updateNotificationPreferences uses ?? fallback when prefs are undefined (L302)', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
-      (mockPrismaService.notification_preferences as any).upsert = jest
-        .fn()
-        .mockResolvedValue({ id: 'np1' });
+      // An earlier test in this block replaces the delegate; restore a full one.
+      mockPrismaService.notification_preferences = {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'np1' }),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+      };
       await service.updateNotificationPreferences('tn1', 'u1', {});
       expect(
-        mockPrismaService.notification_preferences.upsert,
-      ).toHaveBeenCalled();
-    });
-  });
-
-  // === Branch: null student names (L81) ===
-  describe('null student name fallback', () => {
-    it('getLinkedStudents with null names (L81)', async () => {
-      mockPrismaService.student_guardians.findMany.mockResolvedValueOnce([
-        { student_id: 's1', students: { first_name: null, last_name: null } },
-      ]);
-      try {
-        await service.getParentLinkedStudents('u1', 't1');
-      } catch (_) {}
+        mockPrismaService.notification_preferences.create,
+      ).toHaveBeenCalledWith({
+        data: {
+          user_id: 'u1',
+          tenant_id: 'tn1',
+          email_enabled: true,
+          sms_enabled: true,
+          push_enabled: true,
+          whatsapp_enabled: false,
+        },
+      });
     });
   });
 
@@ -1157,10 +1257,8 @@ describe('ParentsService', () => {
         },
       ]);
 
-      try {
-        const result = await service.getParentLinkedStudents('u1', 'tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.getParentLinkedStudents('u1', 'tn1');
+      expect(result).toBeDefined();
     });
   });
 
@@ -1179,10 +1277,8 @@ describe('ParentsService', () => {
           },
         },
       ]);
-      try {
-        const result = await service.getParentChildrenActive('t1', 'g1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.getParentChildrenActive('t1', 'g1');
+      expect(result).toBeDefined();
     });
   });
 });

@@ -27,8 +27,9 @@ import {
   scheduleEvent,
   type ActivityEventRow,
 } from './activitiesApi';
-import { useSingleFlightIntent } from './ActivityPanelStates';
+import { useSingleFlightIntent } from './ActivityPanelStates.helpers';
 import type { EventConflict } from './EventConflictDialog';
+import { draftFromEvent } from './EventFormDialog.helpers';
 
 export interface EventDraft {
   starts_at: string;
@@ -47,25 +48,9 @@ interface Props {
   onConflict: (conflict: Omit<EventConflict, 'saved'>) => void;
 }
 
-function toLocalInput(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const value = new Date(iso);
-  if (Number.isNaN(value.getTime())) return '';
-  const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
-}
-
 function toIso(local: string): string {
   const value = new Date(local);
   return Number.isNaN(value.getTime()) ? '' : value.toISOString();
-}
-
-export function draftFromEvent(event: ActivityEventRow | null): EventDraft {
-  return {
-    starts_at: toLocalInput(event?.starts_at),
-    ends_at: toLocalInput(event?.ends_at),
-    location: event?.location ?? '',
-  };
 }
 
 export default function EventFormDialog(props: Props) {

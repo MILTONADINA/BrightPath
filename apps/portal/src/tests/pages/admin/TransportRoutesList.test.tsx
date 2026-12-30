@@ -90,11 +90,6 @@ const defaultProps = {
 };
 
 describe('TransportRoutesList', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TransportRoutesList {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows stats cards', () => {
     const { getByText } = wrap(<TransportRoutesList {...defaultProps} />);
     expect(getByText('Total Routes')).toBeTruthy();

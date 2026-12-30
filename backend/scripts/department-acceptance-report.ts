@@ -14,16 +14,22 @@
  *     [--rows <rows.json>] [--evidence <evidence.json>] \
  *     [--mode=report-only|blocking] [--page=<n>]
  *
- * --rows holds DepartmentAtomicRow[] and --evidence holds EvidenceItem[] as
- * JSON; relative paths resolve against the repository root. With no --rows the
+ * --rows holds DepartmentAtomicRowInput[] and --evidence holds EvidenceItem[]
+ * as JSON; relative paths resolve against the repository root. Each row names
+ * the exact commits of its D3/D4 change (`implementation_refs`); the
+ * implementation authors are read from those commits with git, never from the
+ * file (FR-005). With no --rows the
  * row set is empty and the "nothing to check" message is printed. The register
  * is always docs/product/PRODUCT_REQUIREMENT_REGISTER.csv.
  *
- * Pure Node: no database, no network, no environment variables, no secrets.
+ * Node plus a read-only `git show`: no database, no network, no environment
+ * variables, no secrets.
  * All logic lives in src/common/graph-department-acceptance-report-runner.ts.
  */
+import { execFileSync } from 'child_process';
 import { readFileSync } from 'fs';
 import { isAbsolute, resolve } from 'path';
+import { gitCommitIdentitySource } from '../src/common/graph-department-acceptance-identity.helper';
 import { runDepartmentAcceptanceCli } from '../src/common/graph-department-acceptance-report-runner';
 
 const REPO_ROOT = resolve(__dirname, '..', '..');
@@ -31,6 +37,13 @@ const REPO_ROOT = resolve(__dirname, '..', '..');
 const readText = (path: string): string =>
   readFileSync(isAbsolute(path) ? path : resolve(REPO_ROOT, path), 'utf8');
 
-const result = runDepartmentAcceptanceCli(process.argv.slice(2), readText);
+const runGit = (args: readonly string[]): string =>
+  execFileSync('git', [...args], { cwd: REPO_ROOT, encoding: 'utf8' });
+
+const result = runDepartmentAcceptanceCli(
+  process.argv.slice(2),
+  readText,
+  gitCommitIdentitySource(runGit),
+);
 process.stdout.write(`${result.stdout}\n`);
 process.exitCode = result.exitCode;

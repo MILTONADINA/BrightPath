@@ -16,6 +16,7 @@ import { validate } from 'class-validator';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
+import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
 
 const caller: BoundAuditSearchCaller = {
   principalId: 'admin-a',
@@ -47,6 +48,16 @@ const codeOf = (e: unknown) =>
   e instanceof DomainException ? e.code : String(e);
 
 describe('US-37.3 pagination tells the truth about completeness', () => {
+  const savedRoot = process.env.ENCRYPTION_KEY;
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = 'audit-pagination-test-root-0123456789abcdef';
+    resetPurposeKeysForTest();
+  });
+  afterAll(() => {
+    if (savedRoot === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = savedRoot;
+    resetPurposeKeysForTest();
+  });
   it('US-37.3: a snapshot traversal returns exactly its cohort even when rows are inserted between pages', async () => {
     const rows = Array.from({ length: 5 }, () =>
       auditRow({ created_at: new Date(Date.UTC(2026, 0, 1)) }),
@@ -155,6 +166,31 @@ describe('US-37.3 pagination tells the truth about completeness', () => {
     ).rejects.toMatchObject({
       response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
     });
+  });
+
+  it('INV-TENANCY-001: the prior-intent lookup is scoped to the caller tenant and a cross-scope reuse is the typed intent conflict', async () => {
+    const { service, snapshots, setScope, prisma } = setup([auditRow({})]);
+    const intent = '66666666-6666-4666-8666-666666666666';
+    await service.createSnapshot(caller, { intent_id: intent });
+    const findUnique = jest.spyOn(prisma.audit_search_snapshots, 'findUnique');
+    // The same principal now resolves to another tenant: the prior row of
+    // tenant t-1 must stay invisible, and the global unique key is mapped to
+    // the intent-reuse conflict rather than a raw P2002.
+    setScope({ tenantId: 't-2', operator: false, schoolIds: ['school-a'] });
+    await expect(
+      service.createSnapshot(caller, { intent_id: intent }),
+    ).rejects.toMatchObject({
+      response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+    });
+    expect(findUnique).toHaveBeenCalledWith({
+      where: {
+        principal_id_intent_id: { principal_id: 'admin-a', intent_id: intent },
+        tenant_id: 't-2',
+      },
+    });
+    expect(await findUnique.mock.results[0].value).toBeNull();
+    expect(snapshots).toHaveLength(1);
+    expect(snapshots[0].tenant_id).toBe('t-1');
   });
 
   it('US-37.3: a live traversal is duplicate-free but is not accepted as a complete cohort', async () => {

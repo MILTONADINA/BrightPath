@@ -5,7 +5,9 @@ import { WorkflowJobsScheduleListQueryDto } from './workflow-files-offline-jobs.
 
 describe('schedule list query', () => {
   it('coerces limit', () => {
-    const dto = plainToInstance(WorkflowJobsScheduleListQueryDto, { limit: '7' });
+    const dto = plainToInstance(WorkflowJobsScheduleListQueryDto, {
+      limit: '7',
+    });
     expect(dto.limit).toBe(7);
     expect(validateSync(dto)).toHaveLength(0);
   });

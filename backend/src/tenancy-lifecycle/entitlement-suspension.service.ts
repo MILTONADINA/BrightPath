@@ -10,7 +10,10 @@ import {
   lifecycleRequestDigest,
   replayOrRefuse,
 } from './tenancy-lifecycle-intent.helper';
-import { lockTenantRow, recordedEffectiveAt } from './tenant-restriction.helper';
+import {
+  lockTenantRow,
+  recordedEffectiveAt,
+} from './tenant-restriction.helper';
 import {
   readSuspension,
   readTenantSubscription,
@@ -18,6 +21,7 @@ import {
   resolveMappedOperations,
   type EntitlementSuspensionRow,
 } from './entitlement-suspension.helper';
+import { liftSuspensionInTx } from './entitlement-suspension-lift.helper';
 
 /**
  * BP-SAAS-SUSPEND-001 (feature 36 FR-010): suspend and lift of the dependent
@@ -53,18 +57,30 @@ export class EntitlementSuspensionService {
       const replay = replayOrRefuse(
         await tx.entitlement_suspension_events.findUnique({
           where: {
-            tenant_id_intent_id: { tenant_id: tenantId, intent_id: dto.intent_id },
+            tenant_id_intent_id: {
+              tenant_id: tenantId,
+              intent_id: dto.intent_id,
+            },
           },
         }),
         digest,
       );
       if (replay) {
-        return readSuspension(tx, tenantId, replay.subscription_id, replay.suspension_id);
+        return readSuspension(
+          tx,
+          tenantId,
+          replay.subscription_id,
+          replay.suspension_id,
+        );
       }
       await readTenantSubscription(tx, tenantId, subscriptionId);
 
       const current = await tx.entitlement_suspensions.findFirst({
-        where: { tenant_id: tenantId, subscription_id: subscriptionId, state: 'in_force' },
+        where: {
+          tenant_id: tenantId,
+          subscription_id: subscriptionId,
+          state: 'in_force',
+        },
       });
       if (current) {
         throw new DomainException(
@@ -73,7 +89,11 @@ export class EntitlementSuspensionService {
           { suspension_id: current.id, state: current.state },
         );
       }
-      const operations = await resolveMappedOperations(tx, dto.map_version, keys);
+      const operations = await resolveMappedOperations(
+        tx,
+        dto.map_version,
+        keys,
+      );
       const effectiveAt = recordedEffectiveAt(dto.effective_at, now);
       const row = await tx.entitlement_suspensions.create({
         data: {
@@ -124,52 +144,32 @@ export class EntitlementSuspensionService {
       const replay = replayOrRefuse(
         await tx.entitlement_suspension_events.findUnique({
           where: {
-            tenant_id_intent_id: { tenant_id: tenantId, intent_id: dto.intent_id },
+            tenant_id_intent_id: {
+              tenant_id: tenantId,
+              intent_id: dto.intent_id,
+            },
           },
         }),
         digest,
       );
       if (replay) {
-        return readSuspension(tx, tenantId, replay.subscription_id, replay.suspension_id);
+        return readSuspension(
+          tx,
+          tenantId,
+          replay.subscription_id,
+          replay.suspension_id,
+        );
       }
-      const current = await readSuspension(tx, tenantId, subscriptionId, suspensionId);
-      // Concurrent lift loser (or an already closed window) sees the recorded state.
-      if (current.state !== 'in_force') return current;
-      const liftAt = recordedEffectiveAt(dto.effective_at, now);
-      // A lift at or before the effective time cancels the suspension outright.
-      const state =
-        liftAt.getTime() <= current.effective_at.getTime() ? 'cancelled' : 'lifted';
-      const won = await tx.entitlement_suspensions.updateMany({
-        where: {
-          id: suspensionId,
-          tenant_id: tenantId,
-          subscription_id: subscriptionId,
-          state: 'in_force',
-          version: current.version,
-        },
-        data: {
-          state,
-          lift_effective_at: liftAt,
-          lift_reason: dto.reason,
-          lifted_by: actorUserId,
-          version: { increment: 1 },
-        },
-      });
-      if (won.count !== 1) {
-        return readSuspension(tx, tenantId, subscriptionId, suspensionId);
-      }
-      await recordSuspensionTransition(tx, {
+      return liftSuspensionInTx(
+        tx,
         tenantId,
         subscriptionId,
         suspensionId,
         actorUserId,
-        transition: 'lift',
-        effectiveAt: liftAt,
-        reason: dto.reason,
-        intentId: dto.intent_id,
+        dto,
         digest,
-      });
-      return readSuspension(tx, tenantId, subscriptionId, suspensionId);
+        now,
+      );
     });
   }
 }

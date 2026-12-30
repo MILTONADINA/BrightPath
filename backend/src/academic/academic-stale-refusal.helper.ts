@@ -25,7 +25,8 @@ import type {
  * - Foreign or unknown ids never reach here: they answer the identical not-found body first.
  */
 
-export type StaleRefusal = 'STALE_BASE_VERSION' | 'POLICY_STALE' | 'NO_ASSIGNMENT';
+export type StaleRefusal =
+  'STALE_BASE_VERSION' | 'POLICY_STALE' | 'NO_ASSIGNMENT';
 
 export interface AuthoredIntent {
   operation: string;
@@ -36,8 +37,14 @@ export interface AuthoredIntent {
 }
 
 export type CurrentAuthorizedVersion =
-  | { kind: 'ASSESSMENT_DEFINITION_VERSION'; value: AssessmentDefinitionVersionDto }
-  | { kind: 'ASSESSMENT_POLICY_VERSION'; value: AssessmentPolicyVersionDto | null }
+  | {
+      kind: 'ASSESSMENT_DEFINITION_VERSION';
+      value: AssessmentDefinitionVersionDto;
+    }
+  | {
+      kind: 'ASSESSMENT_POLICY_VERSION';
+      value: AssessmentPolicyVersionDto | null;
+    }
   | { kind: 'ASSIGNMENT'; value: { live: boolean } };
 
 /** Echo of the refused request: semantic fields and digest. Never persisted. */
@@ -50,7 +57,8 @@ export function authoredIntentOf(
     string,
     unknown
   >;
-  const intentId = typeof fields.intent_id === 'string' ? fields.intent_id : null;
+  const intentId =
+    typeof fields.intent_id === 'string' ? fields.intent_id : null;
   return {
     operation,
     target_id: targetId,

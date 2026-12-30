@@ -3,8 +3,18 @@ version: '3.8'
 # Local development stack. Every port binds to 127.0.0.1 and no credential has a default (SEC-F7/F17):
 # set REDIS_PASSWORD, MEILISEARCH_MASTER_KEY and GRAFANA_ADMIN_PASSWORD in the shell or a mode-600 .env.
 
+# Promtail reads container logs as json-file files, never through the Docker socket
+# (INV-SEC-087, BP-IAC-C002). These log-opts put the container and compose service
+# names into every log line so monitoring/promtail-local-config.yaml can label them.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    tag: "{{.Name}}"
+    labels: "com.docker.compose.project,com.docker.compose.service"
+
 services:
   backend:
+    logging: *default-logging
     build:
       context: .
       dockerfile: Dockerfile
@@ -23,6 +33,7 @@ services:
     restart: unless-stopped
 
   redis:
+    logging: *default-logging
     image: redis:7-alpine
     container_name: brightpath-redis
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?set REDIS_PASSWORD}
@@ -34,6 +45,7 @@ services:
       - brightpath
 
   meilisearch:
+    logging: *default-logging
     image: getmeili/meilisearch:v1.5
     container_name: brightpath-meilisearch
     environment:
@@ -47,6 +59,7 @@ services:
       - brightpath
 
   loki:
+    logging: *default-logging
     image: grafana/loki:2.9.0
     container_name: brightpath-loki
     ports:
@@ -59,11 +72,12 @@ services:
     restart: unless-stopped
 
   promtail:
+    logging: *default-logging
     image: grafana/promtail:2.9.0
     container_name: brightpath-promtail
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./infra/promtail-config.yml:/etc/promtail/config.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - ./monitoring/promtail-local-config.yaml:/etc/promtail/config.yml:ro
     command: -config.file=/etc/promtail/config.yml
     depends_on:
       - loki
@@ -72,6 +86,7 @@ services:
     restart: unless-stopped
 
   grafana:
+    logging: *default-logging
     image: grafana/grafana:latest
     container_name: brightpath-grafana
     ports:

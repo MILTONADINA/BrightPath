@@ -42,9 +42,10 @@ describe('TermsSections', () => {
     expect(screen.getByText('Item 3')).toBeTruthy();
   });
 
-  it('IntroductionSection renders without crashing', () => {
-    const { container } = wrap(<IntroductionSection />);
-    expect(container).toBeTruthy();
+  it('IntroductionSection states the binding agreement and the acceptance-by-use rule', () => {
+    wrap(<IntroductionSection />);
+    expect(screen.getByText(/constitute a legally binding agreement/)).toBeInTheDocument();
+    expect(screen.getByText(/By accessing or using the Service, you agree to be bound by these Terms/)).toBeInTheDocument();
   });
 
   it('ServiceDescriptionSection renders section heading', () => {

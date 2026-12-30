@@ -26,10 +26,8 @@ part 'provider_data_exchange_submission_summary_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeSubmissionSummaryDto
     implements
-        Built<
-          ProviderDataExchangeSubmissionSummaryDto,
-          ProviderDataExchangeSubmissionSummaryDtoBuilder
-        > {
+        Built<ProviderDataExchangeSubmissionSummaryDto,
+            ProviderDataExchangeSubmissionSummaryDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -66,9 +64,9 @@ abstract class ProviderDataExchangeSubmissionSummaryDto
 
   ProviderDataExchangeSubmissionSummaryDto._();
 
-  factory ProviderDataExchangeSubmissionSummaryDto([
-    void updates(ProviderDataExchangeSubmissionSummaryDtoBuilder b),
-  ]) = _$ProviderDataExchangeSubmissionSummaryDto;
+  factory ProviderDataExchangeSubmissionSummaryDto(
+          [void updates(ProviderDataExchangeSubmissionSummaryDtoBuilder b)]) =
+      _$ProviderDataExchangeSubmissionSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeSubmissionSummaryDtoBuilder b) => b;
@@ -83,7 +81,7 @@ class _$ProviderDataExchangeSubmissionSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeSubmissionSummaryDto,
-    _$ProviderDataExchangeSubmissionSummaryDto,
+    _$ProviderDataExchangeSubmissionSummaryDto
   ];
 
   @override
@@ -117,9 +115,8 @@ class _$ProviderDataExchangeSubmissionSummaryDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        ProviderDataExchangeSubmissionSummaryDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(ProviderDataExchangeSubmissionSummaryDtoStatusEnum),
     );
     yield r'refusal_code';
     yield object.refusalCode == null
@@ -163,11 +160,9 @@ class _$ProviderDataExchangeSubmissionSummaryDtoSerializer
     ProviderDataExchangeSubmissionSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -214,8 +209,7 @@ class _$ProviderDataExchangeSubmissionSummaryDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ProviderDataExchangeSubmissionSummaryDtoStatusEnum,
-            ),
+                ProviderDataExchangeSubmissionSummaryDtoStatusEnum),
           ) as ProviderDataExchangeSubmissionSummaryDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -304,19 +298,19 @@ class ProviderDataExchangeSubmissionSummaryDtoStatusEnum extends EnumClass {
       _$providerDataExchangeSubmissionSummaryDtoStatusEnum_sent;
   @BuiltValueEnumConst(wireName: r'indeterminate')
   static const ProviderDataExchangeSubmissionSummaryDtoStatusEnum
-  indeterminate =
+      indeterminate =
       _$providerDataExchangeSubmissionSummaryDtoStatusEnum_indeterminate;
 
   static Serializer<ProviderDataExchangeSubmissionSummaryDtoStatusEnum>
-  get serializer =>
-      _$providerDataExchangeSubmissionSummaryDtoStatusEnumSerializer;
+      get serializer =>
+          _$providerDataExchangeSubmissionSummaryDtoStatusEnumSerializer;
 
   const ProviderDataExchangeSubmissionSummaryDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderDataExchangeSubmissionSummaryDtoStatusEnum>
-  get values => _$providerDataExchangeSubmissionSummaryDtoStatusEnumValues;
+      get values => _$providerDataExchangeSubmissionSummaryDtoStatusEnumValues;
   static ProviderDataExchangeSubmissionSummaryDtoStatusEnum valueOf(
-    String name,
-  ) => _$providerDataExchangeSubmissionSummaryDtoStatusEnumValueOf(name);
+          String name) =>
+      _$providerDataExchangeSubmissionSummaryDtoStatusEnumValueOf(name);
 }

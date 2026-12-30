@@ -32,7 +32,10 @@ export class InstitutionModelAppointmentRecordDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency).' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency).',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -77,7 +80,10 @@ export class InstitutionModelAppointmentRecordDto {
 }
 
 export class InstitutionModelAppointmentEndDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency).' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency).',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -102,7 +108,10 @@ export class InstitutionModelAppointmentListQueryDto {
   @IsUUID()
   staff_id?: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Keyset cursor (last id).' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Keyset cursor (last id).',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;

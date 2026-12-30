@@ -61,7 +61,7 @@ class _$LibraryLossRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryLossRecordDto,
-    _$LibraryLossRecordDto,
+    _$LibraryLossRecordDto
   ];
 
   @override
@@ -100,9 +100,8 @@ class _$LibraryLossRecordDtoSerializer
     yield r'versions';
     yield serializers.serialize(
       object.versions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LibraryLossVersionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LibraryLossVersionDto)]),
     );
   }
 
@@ -112,11 +111,9 @@ class _$LibraryLossRecordDtoSerializer
     LibraryLossRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -169,9 +166,8 @@ class _$LibraryLossRecordDtoSerializer
         case r'versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LibraryLossVersionDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LibraryLossVersionDto)]),
           ) as BuiltList<LibraryLossVersionDto>;
           result.versions.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'ict_integration_changes_controller_propose201_response.g.dart';
 @BuiltValue()
 abstract class IctIntegrationChangesControllerPropose201Response
     implements
-        Built<
-          IctIntegrationChangesControllerPropose201Response,
-          IctIntegrationChangesControllerPropose201ResponseBuilder
-        > {
+        Built<IctIntegrationChangesControllerPropose201Response,
+            IctIntegrationChangesControllerPropose201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class IctIntegrationChangesControllerPropose201Response
 
   IctIntegrationChangesControllerPropose201Response._();
 
-  factory IctIntegrationChangesControllerPropose201Response([
-    void updates(IctIntegrationChangesControllerPropose201ResponseBuilder b),
-  ]) = _$IctIntegrationChangesControllerPropose201Response;
+  factory IctIntegrationChangesControllerPropose201Response(
+          [void updates(
+              IctIntegrationChangesControllerPropose201ResponseBuilder b)]) =
+      _$IctIntegrationChangesControllerPropose201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IctIntegrationChangesControllerPropose201ResponseBuilder b,
-  ) => b;
+          IctIntegrationChangesControllerPropose201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<IctIntegrationChangesControllerPropose201Response>
-  get serializer =>
-      _$IctIntegrationChangesControllerPropose201ResponseSerializer();
+      get serializer =>
+          _$IctIntegrationChangesControllerPropose201ResponseSerializer();
 }
 
 class _$IctIntegrationChangesControllerPropose201ResponseSerializer
@@ -59,7 +58,7 @@ class _$IctIntegrationChangesControllerPropose201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IctIntegrationChangesControllerPropose201Response,
-    _$IctIntegrationChangesControllerPropose201Response,
+    _$IctIntegrationChangesControllerPropose201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$IctIntegrationChangesControllerPropose201ResponseSerializer
     IctIntegrationChangesControllerPropose201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -34,7 +34,8 @@ import {
   type TertiaryReportKind,
 } from '@/lib/api/tertiary-exams-results';
 import { ConnectedOnlyNotice, useTertiaryExamOnline } from '@/lib/tertiary-exams-cache';
-import { asExamError, ExamEmptyState, ExamErrorAlert, ExamLoadingSkeleton } from './ExamScreenStates';
+import { ExamEmptyState, ExamErrorAlert, ExamLoadingSkeleton } from './ExamScreenStates';
+import { asExamError } from './ExamScreenStates.helpers';
 import {
   columnLabel,
   formatReportCell,

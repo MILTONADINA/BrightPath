@@ -20,10 +20,8 @@ part 'school_move_controller_topology200_response.g.dart';
 @BuiltValue()
 abstract class SchoolMoveControllerTopology200Response
     implements
-        Built<
-          SchoolMoveControllerTopology200Response,
-          SchoolMoveControllerTopology200ResponseBuilder
-        > {
+        Built<SchoolMoveControllerTopology200Response,
+            SchoolMoveControllerTopology200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class SchoolMoveControllerTopology200Response
 
   SchoolMoveControllerTopology200Response._();
 
-  factory SchoolMoveControllerTopology200Response([
-    void updates(SchoolMoveControllerTopology200ResponseBuilder b),
-  ]) = _$SchoolMoveControllerTopology200Response;
+  factory SchoolMoveControllerTopology200Response(
+          [void updates(SchoolMoveControllerTopology200ResponseBuilder b)]) =
+      _$SchoolMoveControllerTopology200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SchoolMoveControllerTopology200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$SchoolMoveControllerTopology200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SchoolMoveControllerTopology200Response,
-    _$SchoolMoveControllerTopology200Response,
+    _$SchoolMoveControllerTopology200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$SchoolMoveControllerTopology200ResponseSerializer
     SchoolMoveControllerTopology200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +123,8 @@ class _$SchoolMoveControllerTopology200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleSchoolTopologyPageDto,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleSchoolTopologyPageDto),
           ) as TenancyLifecycleSchoolTopologyPageDto;
           result.data.replace(valueDes);
           break;

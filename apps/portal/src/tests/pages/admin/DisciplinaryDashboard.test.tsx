@@ -94,9 +94,13 @@ beforeEach(() => {
 });
 
 describe('DisciplinaryDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<DisciplinaryDashboard />);
-    expect(container).toBeTruthy();
+  it('shows the Disciplinary Dashboard with "No incidents/hearings/sanctions" empty states when all reads succeed empty', () => {
+    const { getByTestId, getByText, queryByTestId } = wrap(<DisciplinaryDashboard />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Disciplinary Dashboard');
+    expect(getByText('✓ No incidents')).toBeInTheDocument();
+    expect(getByText('No hearings')).toBeInTheDocument();
+    expect(getByText('No sanctions')).toBeInTheDocument();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it('renders the incident Category from the backend `incident_type` column', () => {

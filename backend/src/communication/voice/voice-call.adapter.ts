@@ -59,11 +59,11 @@ export function voiceRecordingDisabledError(): ServiceUnavailableException {
 
 /** The only adapter wired until a voice provider is approved. */
 export class DisabledVoiceCallAdapter implements VoiceCallAdapter {
-  async placeCall(_request: VoiceCallRequest): Promise<never> {
-    throw voiceChannelDisabledError();
+  placeCall(_request: VoiceCallRequest): Promise<never> {
+    return Promise.reject(voiceChannelDisabledError());
   }
 
-  async startRecording(_request: VoiceRecordingRequest): Promise<never> {
-    throw voiceRecordingDisabledError();
+  startRecording(_request: VoiceRecordingRequest): Promise<never> {
+    return Promise.reject(voiceRecordingDisabledError());
   }
 }

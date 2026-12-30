@@ -217,13 +217,11 @@ owner-gated rather than inventing approval or silently narrowing the goal.
 
 ## The self-improving loop
 
-The primary work scheduler is the dependency graph described in
-[`ENGINEERING_GRAPH.md`](ENGINEERING_GRAPH.md). The cycle below repairs a
-selected node and its affected class; repeating the cycle alone is not a
-delivery plan. Graph selection must preserve phase gates, semantic approval,
+Work selection follows the CTO roadmap and mission board (outside the repository). The cycle below repairs a
+selected unit of work and its affected class; repeating the cycle alone is not a
+delivery plan. Selection must preserve phase gates, semantic approval,
 source-bound evidence, authority, retained failed attempts and downstream
-invalidation. The bounded local executor does not replace canonical product,
-Blueprint-review or sweep qualification. Missing integration remains explicit.
+invalidation. Missing integration remains explicit.
 
 "Self-improving" means durable repository learning, not an unsupported claim
 that a model changed its weights or will remember another session.
@@ -342,7 +340,10 @@ Tier A: CODE-CONVERGED (deterministic, repo-local)
 - A4 Flutter analyze and tests: zero errors and zero failures.
 - A5 Backend mutation score, diff-scoped over an allowlisted module set recorded
   in the receipt. Thresholds ratchet up only, from the first measured run; report
-  Stryker high and low at 80 and 60. PENDING-GATE.
+  Stryker high and low at 80 and 60. Gate `[94]` (`scripts/check-mutation-score.mjs`,
+  allowlist `backend/mutation-allowlist.json`, per-file baseline
+  `backend/.mutation-score-baseline.json`); the canonical backend receipt records the
+  allowlist hash and the per-file scores in its `mutation` field.
 - A6 Semgrep invariant ratchet: count at most `.semgrep-baseline`, down only. A
   rule edit keeps every fingerprint in `scripts/semgrep-invariants-baseline.json`
   unless its clause changes in the same commit.
@@ -350,12 +351,19 @@ Tier A: CODE-CONVERGED (deterministic, repo-local)
   ratcheted UNENFORCED baseline, which may only shrink.
 - A8 OpenAPI and Dart SDK freshness: zero drift.
 - A9 Wire-contract round trip: zero `@db.Decimal` or `@db.Date` fields whose
-  serialized type differs from `backend/openapi.json`. PENDING-GATE.
+  serialized type differs from `backend/openapi.json`. PENDING-GATE: gate `[93]`
+  enforces a shrink-only known-mismatch list and unmapped list, zero NEW
+  mismatches and coverage floors that only rise; the row stays PENDING-GATE until
+  both lists in `scripts/wire-contract-baseline.json` are empty.
 - A10 Ledger integrity, as in the stopping condition above. PENDING-GATE.
 - A11 God-file and bounded-query guards: zero violations.
 - A12 Migrations rebuild the schema from empty and match Prisma.
 - A13 Skip ratchet: skipped tests may not rise, and every skip carries a ledger
-  identifier. PENDING-GATE.
+  identifier. PENDING-GATE: gate `[92]` (`scripts/check-skip-ratchet.mjs`) now
+  fails any rise, any `.only` and any new unmarked skip, but 48 existing skips
+  still carry no `skip-ledger: <id>` marker (baseline debt in
+  `scripts/.skip-ratchet-baseline.json`, which may only shrink); the row is
+  met when that debt is zero.
 
 Tier B: RELEASE-READY (target environment and human evidence)
 

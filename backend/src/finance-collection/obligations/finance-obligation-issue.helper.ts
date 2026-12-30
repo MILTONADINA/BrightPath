@@ -4,7 +4,10 @@ import { lockFinanceTenantWriter } from '../../finance/finance-exact-relation-gu
 import { TERMINAL_CREDIT_STATUSES } from '../../finance/invoice-status';
 import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import { writeFinanceCollectionAudit } from '../fee-policy/finance-collection-audit.helper';
-import { linesTotal, type PublishedVersion } from './finance-obligation-capture.helper';
+import {
+  linesTotal,
+  type PublishedVersion,
+} from './finance-obligation-capture.helper';
 import type { FinanceObligationRefusalReason } from './finance-obligation-batch.dto';
 
 type Tx = Prisma.TransactionClient;
@@ -188,7 +191,9 @@ async function claim(
     data: { ...data, updated_at: new Date() },
   });
   if (claimed.count !== 1) {
-    throw new ConflictException('This obligation item was decided concurrently');
+    throw new ConflictException(
+      'This obligation item was decided concurrently',
+    );
   }
 }
 

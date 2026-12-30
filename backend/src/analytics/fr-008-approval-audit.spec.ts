@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { RecognitionDefinitionPrismaStore } from './recognition-definition-prisma.store';
 
 /**
@@ -18,6 +19,7 @@ describe('FR-008 definition approval audit commits atomically', () => {
       recognition_definitions: {
         updateMany: jest.fn().mockResolvedValue({ count: updatedCount }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
     const prisma = {
@@ -25,6 +27,7 @@ describe('FR-008 definition approval audit commits atomically', () => {
         fn(tx),
       ),
       recognition_definitions: { updateMany: jest.fn() },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn() },
     };
     return { prisma, tx };

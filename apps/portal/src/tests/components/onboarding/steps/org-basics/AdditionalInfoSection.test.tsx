@@ -65,11 +65,6 @@ describe('AdditionalInfoSection', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<TestWrapper />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Additional Information heading', () => {
     wrap(<TestWrapper />);
     expect(screen.getByText('Additional Information')).toBeTruthy();

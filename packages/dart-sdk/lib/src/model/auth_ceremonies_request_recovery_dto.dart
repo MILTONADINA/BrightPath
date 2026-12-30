@@ -15,19 +15,17 @@ part 'auth_ceremonies_request_recovery_dto.g.dart';
 @BuiltValue()
 abstract class AuthCeremoniesRequestRecoveryDto
     implements
-        Built<
-          AuthCeremoniesRequestRecoveryDto,
-          AuthCeremoniesRequestRecoveryDtoBuilder
-        > {
+        Built<AuthCeremoniesRequestRecoveryDto,
+            AuthCeremoniesRequestRecoveryDtoBuilder> {
   /// Mailbox to receive the link
   @BuiltValueField(wireName: r'email')
   String get email;
 
   AuthCeremoniesRequestRecoveryDto._();
 
-  factory AuthCeremoniesRequestRecoveryDto([
-    void updates(AuthCeremoniesRequestRecoveryDtoBuilder b),
-  ]) = _$AuthCeremoniesRequestRecoveryDto;
+  factory AuthCeremoniesRequestRecoveryDto(
+          [void updates(AuthCeremoniesRequestRecoveryDtoBuilder b)]) =
+      _$AuthCeremoniesRequestRecoveryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesRequestRecoveryDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$AuthCeremoniesRequestRecoveryDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesRequestRecoveryDto,
-    _$AuthCeremoniesRequestRecoveryDto,
+    _$AuthCeremoniesRequestRecoveryDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$AuthCeremoniesRequestRecoveryDtoSerializer
     AuthCeremoniesRequestRecoveryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

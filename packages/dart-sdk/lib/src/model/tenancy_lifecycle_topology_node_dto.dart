@@ -18,10 +18,8 @@ part 'tenancy_lifecycle_topology_node_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleTopologyNodeDto
     implements
-        Built<
-          TenancyLifecycleTopologyNodeDto,
-          TenancyLifecycleTopologyNodeDtoBuilder
-        > {
+        Built<TenancyLifecycleTopologyNodeDto,
+            TenancyLifecycleTopologyNodeDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -37,9 +35,9 @@ abstract class TenancyLifecycleTopologyNodeDto
 
   TenancyLifecycleTopologyNodeDto._();
 
-  factory TenancyLifecycleTopologyNodeDto([
-    void updates(TenancyLifecycleTopologyNodeDtoBuilder b),
-  ]) = _$TenancyLifecycleTopologyNodeDto;
+  factory TenancyLifecycleTopologyNodeDto(
+          [void updates(TenancyLifecycleTopologyNodeDtoBuilder b)]) =
+      _$TenancyLifecycleTopologyNodeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleTopologyNodeDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$TenancyLifecycleTopologyNodeDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleTopologyNodeDto,
-    _$TenancyLifecycleTopologyNodeDto,
+    _$TenancyLifecycleTopologyNodeDto
   ];
 
   @override
@@ -95,11 +93,9 @@ class _$TenancyLifecycleTopologyNodeDtoSerializer
     TenancyLifecycleTopologyNodeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

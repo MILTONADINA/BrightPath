@@ -62,10 +62,6 @@ describe('FilesCronController', () => {
     controller = module.get(FilesCronController);
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('reports the cleanup result verbatim', async () => {
     const purged = result({
       reconciled: 1,

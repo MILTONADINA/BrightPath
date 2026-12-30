@@ -292,6 +292,10 @@ describe('TvetLogbookService', () => {
         select: { status: true },
       });
       expect(mockPrismaService.attachment_logbooks.update).toHaveBeenCalled();
+      // INV-TENANCY-001: the write itself is predicated on the caller tenant.
+      expect(
+        mockPrismaService.attachment_logbooks.update.mock.calls[0][0].where,
+      ).toEqual({ id: 'lb-1', tenant_id: 'tenant-a' });
     });
 
     it("rejects a student editing a classmate's entry (403)", async () => {

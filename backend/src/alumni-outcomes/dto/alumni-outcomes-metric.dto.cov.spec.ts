@@ -12,7 +12,9 @@ const UUID = '11111111-1111-4111-8111-111111111111';
 
 describe('alumni metric dtos', () => {
   it('accepts a scope query and a partial activation body', async () => {
-    const scope = plainToInstance(AlumniOutcomesScopeQueryDto, { organization_id: UUID });
+    const scope = plainToInstance(AlumniOutcomesScopeQueryDto, {
+      organization_id: UUID,
+    });
     expect(await validate(scope)).toHaveLength(0);
     const activate = plainToInstance(AlumniOutcomesActivateMetricDto, {
       organization_id: UUID,

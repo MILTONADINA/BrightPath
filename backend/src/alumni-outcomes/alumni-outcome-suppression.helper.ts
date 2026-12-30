@@ -36,20 +36,35 @@ export function suppressPartition(
   const min = effectiveThreshold(threshold);
   const out: DisclosedCell[] = cells.map((c) =>
     c.count < min
-      ? { key: c.key, count: null, suppressed: true, reason: 'BELOW_MIN_COHORT' }
+      ? {
+          key: c.key,
+          count: null,
+          suppressed: true,
+          reason: 'BELOW_MIN_COHORT',
+        }
       : { key: c.key, count: c.count, suppressed: false, reason: null },
   );
   // Complementary suppression: the withheld cells together must not be
   // derivable as a small number (total minus disclosed cells), so keep
   // withholding the smallest disclosed cell until their sum reaches the floor.
-  let withheld = cells.reduce((s, c, i) => (out[i].suppressed ? s + c.count : s), 0);
+  let withheld = cells.reduce(
+    (s, c, i) => (out[i].suppressed ? s + c.count : s),
+    0,
+  );
   while (out.some((c) => c.suppressed) && withheld < min) {
     const next = out
       .map((cell, index) => ({ cell, index, count: cells[index].count }))
       .filter(({ cell }) => !cell.suppressed)
-      .sort((a, b) => a.count - b.count || (a.cell.key < b.cell.key ? -1 : 1))[0];
+      .sort(
+        (a, b) => a.count - b.count || (a.cell.key < b.cell.key ? -1 : 1),
+      )[0];
     if (!next) break;
-    out[next.index] = { key: next.cell.key, count: null, suppressed: true, reason: 'COMPLEMENTARY' };
+    out[next.index] = {
+      key: next.cell.key,
+      count: null,
+      suppressed: true,
+      reason: 'COMPLEMENTARY',
+    };
     withheld += next.count;
   }
   return out;

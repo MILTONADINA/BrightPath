@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TermsService } from './terms.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { expectNoPrismaCall } from './prisma-untouched.spec-helper';
 
 describe('TermsService', () => {
   let service: TermsService;
@@ -44,10 +45,6 @@ describe('TermsService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('create', () => {
@@ -589,11 +586,48 @@ describe('TermsService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  const noTenant = {
+    name: 'ForbiddenException',
+    message: 'Tenant context required',
+  };
 
-  it('update — branch edge cases', async () => {
-    try {
-      await service.update();
-    } catch (_) {}
+  it('update with no arguments rejects the missing patch before any lookup or write', async () => {
+    jest.clearAllMocks();
+    await expect(
+      Reflect.apply(service.update, service, []),
+    ).rejects.toMatchObject(noTenant);
+    expect(mockPrismaService.terms.findFirst).not.toHaveBeenCalled();
+    expect(mockPrismaService.terms.update).not.toHaveBeenCalled();
+    expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    expectNoPrismaCall(mockPrismaService);
   });
+
+  // INV-TENANCY-001: Prisma drops `tenant_id: undefined` from a filter, so a
+  // call without a tenant would read and rewrite another tenant's term.
+  it.each<[string, object]>([
+    ['a plain patch', { name: 'Renamed' }],
+    ['a dated patch', { start_date: '2026-01-05' }],
+    ['a make-current patch', { is_current: true }],
+  ])('update with no tenant id refuses %s before any query', async (_n, p) => {
+    jest.clearAllMocks();
+    mockPrismaService.terms.findFirst.mockResolvedValue({ id: 'foreign' });
+
+    await expect(
+      Reflect.apply(service.update, service, ['term-1', undefined, p]),
+    ).rejects.toMatchObject(noTenant);
+    expectNoPrismaCall(mockPrismaService);
+  });
+
+  it.each(['findOne', 'remove'] as const)(
+    '%s with no tenant id refuses before any query',
+    async (method) => {
+      jest.clearAllMocks();
+      mockPrismaService.terms.findFirst.mockResolvedValue({ id: 'foreign' });
+
+      await expect(
+        Reflect.apply(service[method], service, ['term-1']),
+      ).rejects.toMatchObject(noTenant);
+      expectNoPrismaCall(mockPrismaService);
+    },
+  );
 });

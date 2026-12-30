@@ -7,6 +7,7 @@
  * The screen never claims data was removed.
  */
 import { useState, type FormEvent } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -37,6 +38,8 @@ export default function DeletionPlanViewer({ tenantId }: DeletionPlanViewerProps
   const [plan, setPlan] = useState<DeletionPlan | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const markReasonSaved = useUnsavedDraft(reason, busy);
+  const markLookupSaved = useUnsavedDraft(planIdInput, busy);
 
   const reasonOk = reason.trim().length >= 3 && reason.trim().length <= 500;
 
@@ -57,6 +60,7 @@ export default function DeletionPlanViewer({ tenantId }: DeletionPlanViewerProps
       );
       setPlan(created);
       setReason('');
+      markReasonSaved('');
       setIntentId(newIntentId());
     } catch (err) {
       // Reason and intent kept: a retry replays the same dry run.
@@ -79,6 +83,7 @@ export default function DeletionPlanViewer({ tenantId }: DeletionPlanViewerProps
         `/platform/tenants/${tenantId}/deletion-plans/${planIdInput}`,
       );
       setPlan(response.data);
+      markLookupSaved(planIdInput);
     } catch (err) {
       setError(mutationErrorMessage(err));
     } finally {
@@ -99,7 +104,7 @@ export default function DeletionPlanViewer({ tenantId }: DeletionPlanViewerProps
         </Typography>
         {!online && <Alert severity="warning" role="status">{OFFLINE_COPY}</Alert>}
         {error && <Alert severity="error" role="alert">{error}</Alert>}
-        <Box component="form" onSubmit={createDryRun} noValidate sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <Box component="form" onSubmit={(event) => { void createDryRun(event); }} noValidate sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
           <TextField
             id="deletion-plan-reason"
             label="Reason for the dry run"
@@ -132,7 +137,7 @@ export default function DeletionPlanViewer({ tenantId }: DeletionPlanViewerProps
             disabled={busy}
             sx={{ flex: '1 1 320px' }}
           />
-          <Button variant="text" onClick={openExisting} disabled={!UUID_PATTERN.test(planIdInput) || busy || !online} sx={{ mt: 1 }}>
+          <Button variant="text" onClick={() => { void openExisting(); }} disabled={!UUID_PATTERN.test(planIdInput) || busy || !online} sx={{ mt: 1 }}>
             Open plan
           </Button>
         </Box>

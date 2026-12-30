@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -25,8 +25,27 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MobileLayout', () => {
-  it('renders MobileLayout without crashing', () => {
-    const { container } = wrap(<MobileLayout><span>content</span></MobileLayout>);
-    expect(container).toBeTruthy();
+  const setWidth = (width: number) => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width });
+  };
+
+  it('renders children in main and shows bottom navigation only below 768px, following resizes', () => {
+    setWidth(1024);
+    wrap(<MobileLayout><span>content</span></MobileLayout>);
+    expect(screen.getByRole('main')).toHaveTextContent('content');
+    expect(screen.queryByTestId('BottomNavigation')).toBeNull();
+
+    act(() => { setWidth(375); window.dispatchEvent(new Event('resize')); });
+    expect(screen.getByTestId('BottomNavigation')).toBeInTheDocument();
+
+    act(() => { setWidth(800); window.dispatchEvent(new Event('resize')); });
+    expect(screen.queryByTestId('BottomNavigation')).toBeNull();
+  });
+
+  it('never shows bottom navigation on mobile when showBottomNav is false', () => {
+    setWidth(375);
+    wrap(<MobileLayout showBottomNav={false}><span>content</span></MobileLayout>);
+    expect(screen.getByRole('main')).toHaveTextContent('content');
+    expect(screen.queryByTestId('BottomNavigation')).toBeNull();
   });
 });

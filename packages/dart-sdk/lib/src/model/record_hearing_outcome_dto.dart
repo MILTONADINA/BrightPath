@@ -31,9 +31,9 @@ abstract class RecordHearingOutcomeDto
 
   RecordHearingOutcomeDto._();
 
-  factory RecordHearingOutcomeDto([
-    void updates(RecordHearingOutcomeDtoBuilder b),
-  ]) = _$RecordHearingOutcomeDto;
+  factory RecordHearingOutcomeDto(
+          [void updates(RecordHearingOutcomeDtoBuilder b)]) =
+      _$RecordHearingOutcomeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordHearingOutcomeDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$RecordHearingOutcomeDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordHearingOutcomeDto,
-    _$RecordHearingOutcomeDto,
+    _$RecordHearingOutcomeDto
   ];
 
   @override
@@ -84,11 +84,9 @@ class _$RecordHearingOutcomeDtoSerializer
     RecordHearingOutcomeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

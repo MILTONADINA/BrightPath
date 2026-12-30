@@ -19,10 +19,8 @@ part 'lab_maintenance_page_response_dto.g.dart';
 @BuiltValue()
 abstract class LabMaintenancePageResponseDto
     implements
-        Built<
-          LabMaintenancePageResponseDto,
-          LabMaintenancePageResponseDtoBuilder
-        > {
+        Built<LabMaintenancePageResponseDto,
+            LabMaintenancePageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<LabMaintenanceListItemResponseDto> get data;
 
@@ -31,9 +29,9 @@ abstract class LabMaintenancePageResponseDto
 
   LabMaintenancePageResponseDto._();
 
-  factory LabMaintenancePageResponseDto([
-    void updates(LabMaintenancePageResponseDtoBuilder b),
-  ]) = _$LabMaintenancePageResponseDto;
+  factory LabMaintenancePageResponseDto(
+          [void updates(LabMaintenancePageResponseDtoBuilder b)]) =
+      _$LabMaintenancePageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LabMaintenancePageResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$LabMaintenancePageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LabMaintenancePageResponseDto,
-    _$LabMaintenancePageResponseDto,
+    _$LabMaintenancePageResponseDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$LabMaintenancePageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LabMaintenanceListItemResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LabMaintenanceListItemResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$LabMaintenancePageResponseDtoSerializer
     LabMaintenancePageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$LabMaintenancePageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LabMaintenanceListItemResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LabMaintenanceListItemResponseDto)]),
           ) as BuiltList<LabMaintenanceListItemResponseDto>;
           result.data.replace(valueDes);
           break;

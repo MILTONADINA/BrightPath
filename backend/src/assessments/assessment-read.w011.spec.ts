@@ -5,6 +5,7 @@ import {
   findReadableGrades,
   getReadableStatistics,
 } from './assessment-read.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const assessment = (id: string) => ({
   id,
@@ -41,35 +42,38 @@ const teachingAssignment = () => ({
 });
 
 function prismaMock() {
-  return {
-    assessments: {
-      findFirst: jest.fn(),
-      findMany: jest.fn(),
-      count: jest.fn(),
+  return staffedAt(
+    {
+      assessments: {
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+        count: jest.fn(),
+      },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'admin', organization_id: null },
+          { role: 'teacher', organization_id: null },
+          { role: 'class_teacher', organization_id: null },
+          { role: 'hod', organization_id: null },
+        ]),
+      },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+      },
+      grades: { findMany: jest.fn(), count: jest.fn() },
+      class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
+      hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      departments: { findMany: jest.fn().mockResolvedValue([]) },
+      trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
+      subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+      $queryRaw: jest.fn(),
     },
-    user_roles: {
-      findMany: jest.fn().mockResolvedValue([
-        { role: 'admin', organization_id: null },
-        { role: 'teacher', organization_id: null },
-        { role: 'class_teacher', organization_id: null },
-        { role: 'hod', organization_id: null },
-      ]),
-    },
-    classes: {
-      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
-    },
-    grades: { findMany: jest.fn(), count: jest.fn() },
-    class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
-    tenants: {
-      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
-    },
-    hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
-    staff: { findFirst: jest.fn().mockResolvedValue(null) },
-    departments: { findMany: jest.fn().mockResolvedValue([]) },
-    trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
-    subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-    $queryRaw: jest.fn(),
-  } as any;
+    'school-1',
+  ) as any;
 }
 
 describe('W011 assessment read policy', () => {
@@ -80,6 +84,7 @@ describe('W011 assessment read policy', () => {
         class_section_id: 'section-science',
         subject_id: 'subject-science',
         class_sections: {
+          classes: { organization_id: 'school-1' },
           id: 'section-science',
           class_id: 'class-science',
         },
@@ -186,7 +191,14 @@ describe('W011 assessment read policy', () => {
     const prisma = prismaMock();
     prisma.assessments.findFirst.mockResolvedValue(assessment('a1'));
     prisma.$queryRaw.mockResolvedValue([
-      { count: 0n, average: null, highest: null, lowest: null, passed: 0n },
+      {
+        count: 0n,
+        average: null,
+        highest: null,
+        lowest: null,
+        passed: 0n,
+        passing_marks: 50,
+      },
     ]);
     const result = await getReadableStatistics(prisma, 'a1', 'tenant-1', {
       userId: 'admin-1',
@@ -201,6 +213,8 @@ describe('W011 assessment read policy', () => {
       passRate: 0,
       highest: 0,
       lowest: 0,
+      passThreshold: 50,
+      passThresholdConfigured: true,
     });
   });
 

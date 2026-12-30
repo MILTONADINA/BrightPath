@@ -33,8 +33,14 @@ import { LmsVideoParticipationService } from './lms-video-participation.service'
     LmsVideoParticipationService,
     LmsVideoCallbackAccountThrottlerGuard,
     LmsVideoCapabilityGuard,
-    { provide: LMS_VIDEO_CALLBACK_ACCOUNTS, useClass: NoCustodyLmsVideoCallbackAccounts },
-    { provide: LMS_VIDEO_LESSON_ROSTER, useClass: ClassAudienceLmsVideoLessonRoster },
+    {
+      provide: LMS_VIDEO_CALLBACK_ACCOUNTS,
+      useClass: NoCustodyLmsVideoCallbackAccounts,
+    },
+    {
+      provide: LMS_VIDEO_LESSON_ROSTER,
+      useClass: ClassAudienceLmsVideoLessonRoster,
+    },
   ],
   exports: [LmsVideoWebhookService],
 })

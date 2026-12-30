@@ -15,7 +15,11 @@ export async function recipientOrganizationIds(
 ): Promise<string[]> {
   const [roleRows, linked] = await Promise.all([
     prisma.user_roles.findMany({
-      where: { tenant_id: tenantId, user_id: userId, organization_id: { not: null } },
+      where: {
+        tenant_id: tenantId,
+        user_id: userId,
+        organization_id: { not: null },
+      },
       select: { organization_id: true },
       distinct: ['organization_id'],
       take: 100,

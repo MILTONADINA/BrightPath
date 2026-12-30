@@ -1,10 +1,8 @@
-import type { Prisma } from '@prisma/client';
+import type { AuditLogTx } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /** Legacy finance mutations whose audit fact is written in-transaction (FR-004). */
 export type FinanceLegacyAuditResource =
-  | 'Invoice'
-  | 'CreditNoteApplication'
-  | 'FeeStructure';
+  'Invoice' | 'CreditNoteApplication' | 'FeeStructure';
 
 export type FinanceLegacyAuditAction =
   | 'finance.invoice.bulk_issued'
@@ -21,7 +19,7 @@ export type FinanceLegacyAuditAction =
  * effect back; it is never swallowed.
  */
 export function writeFinanceLegacyAudit(
-  tx: Prisma.TransactionClient,
+  tx: AuditLogTx,
   fact: {
     tenantId: string;
     actorId: string | null | undefined;

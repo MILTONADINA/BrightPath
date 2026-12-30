@@ -27,6 +27,8 @@ import {
   UniversityResearchSupervisionCapacityViewDto,
 } from './dto/university-research-supervision-read.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 
 /**
  * UniversityResearchSupervisionReadController - FR-018 / FR-022 / US-77.2.
@@ -45,6 +47,7 @@ export class UniversityResearchSupervisionReadController {
 
   @Get('supervision/assigned')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Research projects the caller supervises (effective assignments), keyset paged',
@@ -61,6 +64,7 @@ export class UniversityResearchSupervisionReadController {
 
   @Get(':id/supervision-capacity')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Supervisor capacity gauge under the current versioned programme rule',
@@ -78,10 +82,6 @@ export class UniversityResearchSupervisionReadController {
     @Query() query: UniversityResearchSupervisionCapacityQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.capacity(
-      universityAuthorizationContext(req),
-      id,
-      query,
-    );
+    return this.service.capacity(researchAuthorityContext(req), id, query);
   }
 }

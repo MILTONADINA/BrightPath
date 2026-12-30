@@ -84,10 +84,6 @@ describe('SubscriptionGuard', () => {
     reflector = module.get<Reflector>(Reflector);
   });
 
-  it('should be defined', () => {
-    expect(guard).toBeDefined();
-  });
-
   describe('when @Public() is set', () => {
     it('should allow access', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
@@ -472,6 +468,7 @@ describe('SubscriptionGuard', () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
       jest.mocked(jwt.decode).mockReturnValue({
         header: { alg: 'HS256' },
         payload: {},
@@ -522,6 +519,7 @@ describe('SubscriptionGuard', () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
       jest.mocked(jwt.decode).mockReturnValue({
         header: { alg: 'HS256' },
         payload: {},
@@ -559,6 +557,7 @@ describe('SubscriptionGuard', () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
       jest.mocked(jwt.decode).mockReturnValue({
         header: { alg: 'HS256' },
         payload: {},
@@ -589,6 +588,7 @@ describe('SubscriptionGuard', () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
       jest.mocked(jwt.decode).mockReturnValue({
         header: { alg: 'HS256' },
         payload: {},
@@ -615,27 +615,6 @@ describe('SubscriptionGuard', () => {
   });
 
   describe('memory cache eviction', () => {
-    it('should evict oldest entry when cache exceeds 10000', async () => {
-      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
-      redis.isAvailable.mockReturnValue(false);
-      redis.get.mockResolvedValue(null);
-
-      // Fill many entries to test eviction logic
-      for (let i = 0; i < 3; i++) {
-        prisma.tenant_subscription.findUnique.mockResolvedValue({
-          status: 'active',
-          current_period_end: new Date(Date.now() + 86400000),
-        });
-        const ctx = mockExecutionContext({
-          user: { tenant_id: `tenant-${i}` },
-        });
-        await guard.canActivate(ctx);
-      }
-
-      // Should not throw — memory cache should handle gracefully
-      expect(guard).toBeDefined();
-    });
-
     it('actually evicts the first key when memoryCache exceeds 10_000 entries', () => {
       const memoryCache = (guard as any).memoryCache as Map<string, unknown>;
       memoryCache.clear();
@@ -731,15 +710,10 @@ describe('SubscriptionGuard', () => {
     });
   });
 
-  // Branch coverage: L236 arm=1 — firstKey is undefined (cache empty)
-  describe('evictCache branch: empty cache', () => {
-    it('should handle empty cache when evicting', () => {
-      // Cache is empty in test — just ensure no crash
-      try {
-        guard.clearCache?.();
-      } catch (_) {}
-    });
-  });
+  // The former 'empty cache when evicting' block called a clearCache the
+  // guard does not have; eviction runs only right after a set, so the cache
+  // is never empty there. Eviction itself is proven by 'actually evicts the
+  // first key when memoryCache exceeds 10_000 entries'.
 
   // L236 arm=1 — memoryCache over 10000 entries triggers eviction (firstKey defined)
   describe('setCache — eviction when cache exceeds 10000', () => {

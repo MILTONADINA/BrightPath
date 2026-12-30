@@ -49,9 +49,9 @@ abstract class AlumniJcPurposeConsentDto
 
   AlumniJcPurposeConsentDto._();
 
-  factory AlumniJcPurposeConsentDto([
-    void updates(AlumniJcPurposeConsentDtoBuilder b),
-  ]) = _$AlumniJcPurposeConsentDto;
+  factory AlumniJcPurposeConsentDto(
+          [void updates(AlumniJcPurposeConsentDtoBuilder b)]) =
+      _$AlumniJcPurposeConsentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJcPurposeConsentDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$AlumniJcPurposeConsentDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJcPurposeConsentDto,
-    _$AlumniJcPurposeConsentDto,
+    _$AlumniJcPurposeConsentDto
   ];
 
   @override
@@ -127,11 +127,9 @@ class _$AlumniJcPurposeConsentDtoSerializer
     AlumniJcPurposeConsentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

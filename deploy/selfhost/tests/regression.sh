@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Regression checks for the self-hosted stack (review round 2 of PR #363).
-#   tests/regression.sh [binding|hardening|portal|all|<test_function_name>]
+#   tests/regression.sh [binding|hardening|portal|network|all|<test_function_name>]
 #
 # Needs bash, git, openssl, python3 and docker. Caddy runs in the pinned image with --network none,
 # except the portal set, which runs Caddy and a stub upstream on a throwaway --internal Docker network
@@ -13,7 +13,7 @@ TESTS_DIR="$(cd "$(dirname "$0")" && pwd)"
 SELFHOST_DIR="$(cd "$TESTS_DIR/.." && pwd)"
 REPO_ROOT="$(cd "$SELFHOST_DIR/../.." && pwd)"
 EXAMPLE_ENV="$SELFHOST_DIR/.env.example"
-CADDY_IMAGE="caddy:2.10.2-alpine"
+CADDY_IMAGE="caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d"
 REAL_OPENSSL="$(command -v openssl)"
 SELECTION="${1:-all}"
 
@@ -24,11 +24,28 @@ WORK="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/bp-selfhost-regression.XXXXXX
 cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
-BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
-HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_reaches_db_without_a_host_name test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter test_backend_required_env_provisioned test_data013_restore_creates_only_missing_roles test_data013_restore_refuses_odd_role_name test_data013_restore_refuses_odd_attributes"
-PORTAL_TESTS="test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only test_sec_f12_gotrue_rate_limit_keyed test_sec_f12_auth_requires_client_ip"
+BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned test_sec062_provider_prefix_case test_provider_public_surface"
+NETWORK_TESTS="test_network_posture"
+HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_p7_fixtures_idempotent test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_reaches_db_without_a_host_name test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_backup_drill_ignores_foreign_containers test_backup_drill_signal_removes_own_containers test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter test_backend_required_env_provisioned test_data013_restore_creates_only_missing_roles test_data013_restore_refuses_odd_role_name test_data013_restore_refuses_odd_attributes"
+PORTAL_TESTS="test_portal_csp_rollout_contract test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only test_sec_f12_gotrue_rate_limit_keyed test_sec_f12_auth_requires_client_ip"
 
 # ---- helpers -------------------------------------------------------------
+
+test_sec062_provider_prefix_case() {
+  # Extend the gate [71] Caddy regression harness without starting Docker.
+  node --test --test-concurrency=3 "$REPO_ROOT/scripts/selfhost-proxy-case.test.mjs"
+}
+
+test_provider_public_surface() {
+  # SEC-088/058/060/063: isolated real provider; both public Caddy tables.
+  (cd "$REPO_ROOT" && node --test --test-concurrency=1 scripts/selfhost-proxy-surface.test.mjs)
+}
+
+test_network_posture() {
+  # Render every checked-in selfhost model with all optional profiles, without
+  # interpolation, env_file reads or starting containers. Includes hostile fixtures.
+  python3 -B "$REPO_ROOT/scripts/security-build-posture.py" --network --selftest
+}
 
 caddy_adapt() { # $1 = Caddyfile path; adapted JSON on stdout
   docker run --rm --network none --platform linux/arm64 \
@@ -253,13 +270,14 @@ test_b5_images_pinned() {
   python3 - "$WORK/compose.json" <<'PY'
 import json, re, sys
 svc = json.load(open(sys.argv[1]))["services"]
-exact = re.compile(r":v?\d+(\.\d+)+(-[a-z]+)?$")
+exact = re.compile(r":v?\d+(\.\d+)+(-[a-z]+)?@sha256:[0-9a-f]{64}$")
 for name, s in sorted(svc.items()):
     if "build" in s:  # built from backend/, no registry tag to pin
         continue
     assert exact.search(s["image"]), f"{name}: floating or missing tag: {s['image']}"
-assert svc["caddy"]["image"] == "caddy:2.10.2-alpine", svc["caddy"]["image"]
+assert svc["caddy"]["image"] == "caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d", svc["caddy"]["image"]
 PY
+  node --test --test-concurrency=3 "$TESTS_DIR/image-pins.test.mjs" >/dev/null
 }
 
 # ---- hardening: L1-L4 ----------------------------------------------------
@@ -595,6 +613,12 @@ test_crontab_example_contract() {
 test_synthetic_seed_contract() {
   # Seed contract and secret handling: passwords stay on stdin, never on argv or in output (seed.sh).
   node --test "$TESTS_DIR/synthetic-seed.test.mjs" >/dev/null
+}
+
+test_p7_fixtures_idempotent() {
+  # P7 journey fixtures (seed/e2e-principals-p7.sql) in a disposable in-process PGlite: tenant/school scope, no grant
+  # written, and a second run changes nothing. No container or staging stack is touched.
+  node --test "$TESTS_DIR/seed/e2e-principals-p7-seed.test.mjs" >/dev/null
 }
 
 test_envoy_query_apikey_linear() {
@@ -933,11 +957,11 @@ test_nightly_crontab_example() {
   local f="$SELFHOST_DIR/backup/crontab.nightly.example" line
   line="$(grep -E '^[0-9*].*nightly-backup\.sh' "$f")"
   [ "$(printf '%s\n' "$line" | grep -c .)" = 1 ]
-  printf '%s\n' "$line" | grep -q 'flock -n'
-  printf '%s\n' "$line" | grep -qF -- ". \"\$BP_ENV\""
-  printf '%s\n' "$line" | grep -qF -- ">>\"\$BP_LOG/nightly-backup.log\" 2>&1"
+  grep -q 'flock -n' <<<"$line"
+  grep -qF -- ". \"\$BP_ENV\"" <<<"$line"
+  grep -qF -- ">>\"\$BP_LOG/nightly-backup.log\" 2>&1" <<<"$line"
   # The key path and any secret come from the env file, never from a line in the crontab.
-  if grep -v '^#' "$f" | grep -q 'BP_BACKUP_KEY_FILE='; then
+  if grep -q 'BP_BACKUP_KEY_FILE=' < <(grep -v '^#' "$f"); then
     echo "crontab sets BP_BACKUP_KEY_FILE inline" >&2
     return 1
   fi
@@ -968,9 +992,15 @@ test_backup_reaches_db_without_a_host_name() {
   fi
 }
 
+# This run's own id: the drill names its containers with it, so the leftover check below never sees another
+# job's bp-backup-drill-* container on a shared host.
+DRILL_RUN_ID="reg-$$-$RANDOM"
+drill_leftovers() { docker ps -aq --filter "name=bp-backup-drill-$DRILL_RUN_ID-"; }
+
 drill_env() { # clean environment for backup-drill.sh; the wrapper docker in $WORK/drill-bin comes first
   env -i PATH="$WORK/drill-bin:$(dirname "$(command -v docker)"):/usr/bin:/bin:/usr/sbin:/sbin" \
     HOME="$WORK" TMPDIR="$WORK" BP_DRILL_IMAGE="$PG_TEST_IMAGE" BP_DB_ADMIN=postgres \
+    BP_DRILL_RUN_ID="$DRILL_RUN_ID" \
     STUB_REAL_DOCKER="$(command -v docker)" STUB_TAMPER="${STUB_TAMPER:-0}" \
     bash "$SELFHOST_DIR/backup-drill.sh" < /dev/null
 }
@@ -1003,7 +1033,7 @@ test_backup_drill_round_trip() {
   grep -qE '^drill_grades +120 +120 +ok$' "$WORK/drill-pass.out"
   grep -qE '^drill_empty +0 +0 +ok$' "$WORK/drill-pass.out"
   # Both containers were removed on exit.
-  [ -z "$(docker ps -aq --filter name=bp-backup-drill-)" ]
+  [ -z "$(drill_leftovers)" ]
 }
 
 test_backup_drill_detects_row_mismatch() {
@@ -1014,7 +1044,53 @@ test_backup_drill_detects_row_mismatch() {
   fi
   grep -q 'MISMATCH' "$WORK/drill-tamper.out"
   grep -q 'backup drill FAIL' "$WORK/drill-tamper.out"
-  [ -z "$(docker ps -aq --filter name=bp-backup-drill-)" ]
+  [ -z "$(drill_leftovers)" ]
+}
+
+test_backup_drill_ignores_foreign_containers() {
+  # Another job's bp-backup-drill-* container must neither fail this run's leftover check nor be removed by
+  # the drill. Fake docker: one foreign container exists; `ps` answers like docker (regex substring on name).
+  local bin="$WORK/drill-foreign-bin" id="reg-foreign-$$"
+  mkdir -p "$bin"
+  cat > "$bin/docker" <<'SH'
+#!/usr/bin/env bash
+case "$1" in
+  ps) pat="${4#name=}"
+      case "bp-backup-drill-other-src" in *"$pat"*) echo foreign0001 ;; esac ;;
+  *) exit 0 ;;
+esac
+SH
+  chmod +x "$bin/docker"
+  [ -n "$(PATH="$bin:$PATH" docker ps -aq --filter name=bp-backup-drill-)" ] # the old unscoped filter sees it
+  [ -z "$(PATH="$bin:$PATH" DRILL_RUN_ID="$id" drill_leftovers)" ]            # the run-scoped filter does not
+}
+
+test_backup_drill_signal_removes_own_containers() {
+  # A TERM while the drill waits on its source database must still remove that run's containers, by id.
+  local bin="$WORK/drill-signal-bin" log="$WORK/drill-signal.log" pid i
+  mkdir -p "$bin"
+  : > "$log"
+  cat > "$bin/docker" <<'SH'
+#!/usr/bin/env bash
+echo "$*" >> "$STUB_LOG"
+case "$1" in
+  run) echo fakecid0001 ;;
+  info) exit 0 ;;
+  exec) exit 1 ;;
+  ps|rm) exit 0 ;;
+esac
+SH
+  chmod +x "$bin/docker"
+  env -i PATH="$bin:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$WORK" TMPDIR="$WORK" STUB_LOG="$log" \
+    BP_DRILL_RUN_ID="reg-signal-$$" BP_DB_ADMIN=postgres \
+    bash "$SELFHOST_DIR/backup-drill.sh" < /dev/null > "$WORK/drill-signal.out" 2>&1 &
+  pid=$!
+  for i in $(seq 1 50); do grep -q '^exec ' "$log" && break; sleep 0.2; done
+  grep -q "^run -d --name bp-backup-drill-reg-signal-$$-src " "$log"
+  kill -TERM "$pid"
+  wait "$pid" && { echo "drill exited 0 after TERM" >&2; return 1; }
+  grep -q '^rm -f fakecid0001$' "$log"
+  grep -q "^ps -aq --filter name=bp-backup-drill-reg-signal-$$-\$" "$log"
 }
 
 # ---- portal static host: same origin as /api (ADR-005) ---------------------
@@ -1041,15 +1117,18 @@ portal_probe_start() { # sets PORTAL_CID, STUB_CID, PORTAL_NET; returns non-zero
 :8000 {
 	respond "GOTRUE-STUB {path} limiter-key=[{header.X-BP-Client-IP}]" 200
 }
+:8081 {
+	respond "GOTRUE-STUB {path} limiter-key=[{header.X-BP-Client-IP}]" 200
+}
 CADDY
-  PORTAL_NET="bp-selfhost-portal-$(openssl rand -hex 4)"
+  PORTAL_NET="bp-job-selfhost-portal-$(openssl rand -hex 4)"
   docker network create --internal "$PORTAL_NET" >/dev/null || return 1
-  STUB_CID="$(docker run -d --network "$PORTAL_NET" --network-alias backend --network-alias api-gw \
+  STUB_CID="$(docker run -d --name "$PORTAL_NET-stub" --network "$PORTAL_NET" --network-alias backend --network-alias api-gw --network-alias provider-edge \
     --platform linux/arm64 -v "$stub/Caddyfile:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE")" || return 1
-  PORTAL_CID="$(docker run -d --network "$PORTAL_NET" --platform linux/arm64 \
+  PORTAL_CID="$(docker run -d --name "$PORTAL_NET-caddy" --network "$PORTAL_NET" --platform linux/arm64 \
     -v "$SELFHOST_DIR/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$dist:/srv/portal:ro" "$CADDY_IMAGE")" || return 1
   for _ in $(seq 1 30); do
-    if docker exec "$PORTAL_CID" wget -qO- -T 2 http://127.0.0.1:8080/api/v1/health 2>/dev/null | grep -q 'API-STUB'; then
+    if grep -q 'API-STUB' < <(docker exec "$PORTAL_CID" wget -qO- -T 2 http://127.0.0.1:8080/api/v1/health 2>/dev/null); then
       return 0
     fi
     sleep 1
@@ -1070,10 +1149,14 @@ portal_get() { # $1 = request path, $2 = result name, then optional extra "Name:
   local path="$1" name="$2" h
   shift 2
   local args=()
+  # SEC-060: password grants are POST-only; a legitimate limiter probe uses POST.
+  if [ "${PORTAL_POST:-0}" = 1 ]; then args+=(--post-data=''); fi
   for h in "$@"; do args+=(--header "$h"); done
   docker exec "$PORTAL_CID" wget -q -S -O - -T 5 ${args[@]+"${args[@]}"} "http://127.0.0.1:8080$path" \
     > "$WORK/$name.body" 2> "$WORK/$name.headers"
 }
+
+portal_post() { PORTAL_POST=1 portal_get "$@"; }
 
 portal_header() { # $1 = result name, $2 = header name; prints the value with CR stripped
   awk -v h="$2" '{
@@ -1108,6 +1191,11 @@ assert re.search(r"root \* /srv/portal", open(sys.argv[2]).read()), "Caddyfile d
 PY2
 }
 
+test_portal_csp_rollout_contract() {
+  # Requires a real production build; this is not the marker-only routing fixture below.
+  node --test "$REPO_ROOT/apps/portal/e2e/selfhost-headers-contract.check.mjs"
+}
+
 test_portal_csp_same_origin_only() {
   trap portal_probe_stop EXIT
   portal_probe_start || { echo "portal probe did not become ready" >&2; return 1; }
@@ -1116,6 +1204,14 @@ test_portal_csp_same_origin_only() {
   local r csp
   for r in csp-index csp-fallback; do
     csp="$(portal_header "$r" Content-Security-Policy)"
+    local target
+    target="$(portal_header "$r" Content-Security-Policy-Report-Only)"
+    node --input-type=module - "$csp" "$target" "$REPO_ROOT" "$(portal_header "$r" Cross-Origin-Embedder-Policy)" <<'JS'
+import { pathToFileURL } from 'node:url';
+const { policyErrors } = await import(pathToFileURL(`${process.argv[4]}/scripts/selfhost-portal-policy.mjs`));
+const errors = policyErrors({ 'content-security-policy': process.argv[2], 'content-security-policy-report-only': process.argv[3], 'cross-origin-embedder-policy': process.argv[5] });
+if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
+JS
     case "$csp" in
       *"connect-src 'self';"*) ;;
       *) echo "CSP on $r lacks connect-src 'self': '$csp'" >&2; return 1 ;;
@@ -1125,13 +1221,13 @@ test_portal_csp_same_origin_only() {
       *) echo "CSP on $r lacks a self-only script-src: '$csp'" >&2; return 1 ;;
     esac
     case "$csp" in
-      *posthog*|*stripe*|*sentry*|*unsafe-eval*|*"*.supabase.co"*)
+      *posthog*|*stripe*|*sentry*|*unsafe-eval*|*fonts.googleapis.com*|*fonts.gstatic.com*|*"*.supabase.co"*)
         echo "CSP on $r admits a host or keyword v1 forbids: '$csp'" >&2; return 1 ;;
     esac
     case "$csp" in *"frame-ancestors 'none'"*) ;; *) echo "CSP on $r lacks frame-ancestors 'none'" >&2; return 1 ;; esac
     local d
     for d in "default-src 'self'" "object-src 'none'" "base-uri 'self'" "form-action 'self'" "frame-src 'none'" \
-             "img-src 'self' data: blob:" "font-src 'self' https://fonts.gstatic.com data:" "script-src-attr 'none'"; do
+             "img-src 'self' data: blob:" "font-src 'self' data:" "script-src-attr 'none'"; do
       case "$csp" in *"$d"*) ;; *) echo "CSP on $r lacks \"$d\": '$csp'" >&2; return 1 ;; esac
     done
     local pp
@@ -1169,8 +1265,12 @@ test_portal_api_routes_to_backend() {
   fi
   portal_get /api api-bare
   grep -q 'API-STUB /api' "$WORK/api-bare.body"
-  portal_get /auth/v1/health auth 'CF-Connecting-IP: 203.0.113.9'
-  grep -q 'GOTRUE-STUB /auth/v1/health' "$WORK/auth.body"
+  portal_get /auth/v1/.well-known/jwks.json auth 'CF-Connecting-IP: 203.0.113.9'
+  grep -q 'GOTRUE-STUB /auth/v1/.well-known/jwks.json' "$WORK/auth.body"
+  if portal_get /auth/v1/health auth-health 'CF-Connecting-IP: 203.0.113.9'; then
+    echo "unused provider health route was proxied" >&2; return 1
+  fi
+  grep -q 'HTTP/1.1 404' "$WORK/auth-health.headers"
 }
 
 test_portal_headers_present() {
@@ -1178,6 +1278,8 @@ test_portal_headers_present() {
   portal_probe_start || { echo "portal probe did not become ready" >&2; return 1; }
   portal_get / hdr-index
   portal_get /api/v1/health hdr-api
+  expect_portal_header hdr-index Cross-Origin-Embedder-Policy credentialless
+  expect_portal_header hdr-api Cross-Origin-Embedder-Policy ""
   for r in hdr-index hdr-api; do
     expect_portal_header "$r" X-Frame-Options DENY
     expect_portal_header "$r" X-Content-Type-Options nosniff
@@ -1225,22 +1327,22 @@ test_sec_f12_auth_requires_client_ip() {
   trap portal_probe_stop EXIT
   portal_probe_start || { echo "portal probe did not become ready" >&2; return 1; }
   # The password grant with no client address: refused at Caddy, GoTrue never sees it.
-  if portal_get '/auth/v1/token?grant_type=password' f12-nocf; then
+  if portal_post '/auth/v1/token?grant_type=password' f12-nocf; then
     echo "password grant without CF-Connecting-IP was proxied" >&2; return 1
   fi
   grep -q 'HTTP/1.1 403' "$WORK/f12-nocf.headers"
   if grep -q 'GOTRUE-STUB' "$WORK/f12-nocf.body"; then echo "request reached GoTrue" >&2; return 1; fi
   # An empty or non-IP CF-Connecting-IP is refused the same way.
-  if portal_get '/auth/v1/token?grant_type=password' f12-junk 'CF-Connecting-IP: not-an-ip'; then
+  if portal_post '/auth/v1/token?grant_type=password' f12-junk 'CF-Connecting-IP: not-an-ip'; then
     echo "non-IP CF-Connecting-IP was proxied" >&2; return 1
   fi
   grep -q 'HTTP/1.1 403' "$WORK/f12-junk.headers"
   # A client-chosen limiter key is overwritten with the Cloudflare client address.
-  portal_get '/auth/v1/token?grant_type=password' f12-spoof 'CF-Connecting-IP: 203.0.113.7' 'X-BP-Client-IP: 198.51.100.1'
+  portal_post '/auth/v1/token?grant_type=password' f12-spoof 'CF-Connecting-IP: 203.0.113.7' 'X-BP-Client-IP: 198.51.100.1'
   grep -q 'GOTRUE-STUB /auth/v1/token limiter-key=\[203.0.113.7\]' "$WORK/f12-spoof.body" || { cat "$WORK/f12-spoof.body" >&2; return 1; }
   # Storage keeps its own (capability-scoped) access path and is not affected.
-  portal_get /storage/v1/object/x f12-storage
-  grep -q 'GOTRUE-STUB /storage/v1/object/x' "$WORK/f12-storage.body"
+  portal_get '/storage/v1/object/sign/private/x?token=test-token-1' f12-storage
+  grep -q 'GOTRUE-STUB /storage/v1/object/sign/private/x' "$WORK/f12-storage.body"
 }
 
 # ---- DEC-SETTINGS: staging keys the GoTrue limiter on the peer address (no Cloudflare edge) ----
@@ -1249,8 +1351,8 @@ test_dec_settings_staging_gotrue_limiter() {
   python3 - "$SELFHOST_DIR/staging/Caddyfile.staging" <<'PY2'
 import re, sys
 staging = open(sys.argv[1]).read()
-sup = re.search(r"handle @supabase \{(.*?)\n\t\}", staging, re.S)
-assert sup, "no @supabase handler in staging"
+sup = re.search(r"handle @auth_write \{(.*?)\n\t\}", staging, re.S)
+assert sup, "no @auth_write handler in staging"
 body = sup.group(1)
 assert re.search(r"header_up X-BP-Client-IP \{remote_host\}", body), "staging does not key the limiter on the peer address"
 assert "{header.X-BP-Client-IP}" not in body and "{header.CF-Connecting-IP}" not in body, "staging limiter key comes from a client-controlled header"
@@ -1280,7 +1382,8 @@ case "$SELECTION" in
   binding) TO_RUN="$BINDING_TESTS" ;;
   hardening) TO_RUN="$HARDENING_TESTS" ;;
   portal) TO_RUN="$PORTAL_TESTS" ;;
-  all) TO_RUN="$BINDING_TESTS $HARDENING_TESTS $PORTAL_TESTS" ;;
+  network) TO_RUN="$NETWORK_TESTS" ;;
+  all) TO_RUN="$BINDING_TESTS $HARDENING_TESTS $PORTAL_TESTS $NETWORK_TESTS" ;;
   *) TO_RUN="$SELECTION" ;;
 esac
 

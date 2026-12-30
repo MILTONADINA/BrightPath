@@ -74,11 +74,6 @@ describe('TimetableViewer', () => {
     mockSlots.mockReturnValue({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<TimetableViewer />);
-    expect(container).toBeTruthy();
-  });
-
   it('coerces a raw ISO @db.Time value to HH:mm in the class tab time column', () => {
     mockSlots.mockReturnValue({
       data: [{

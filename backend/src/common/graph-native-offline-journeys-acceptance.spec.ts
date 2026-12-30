@@ -37,7 +37,11 @@ const INTENT = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 
 type Body = { error: Record<string, unknown> };
 
-function respond(exception: unknown): { status: number; body: Body; raw: string } {
+function respond(exception: unknown): {
+  status: number;
+  body: Body;
+  raw: string;
+} {
   const json = jest.fn();
   const response = { status: jest.fn(() => ({ json })), setHeader: jest.fn() };
   const request = {
@@ -88,23 +92,33 @@ function fixture() {
       updated_at: new Date('2026-11-10T00:00:00.000Z'),
     },
   ];
-  const matches = (where: Record<string, unknown>) => (r: Record<string, unknown>) =>
-    Object.entries(where).every(([k, v]) => r[k] === v);
+  const matches =
+    (where: Record<string, unknown>) => (r: Record<string, unknown>) =>
+      Object.entries(where).every(([k, v]) => r[k] === v);
   const prisma = {
     organizations: {
-      findFirst: jest.fn(({ where }: { where: { tenant_id: string; id: string } }) =>
-        Promise.resolve(
-          [TENANT_A + SCHOOL_A1, TENANT_A + SCHOOL_A2].includes(
-            where.tenant_id + where.id,
-          )
-            ? { id: where.id }
-            : null,
-        ),
+      findFirst: jest.fn(
+        ({ where }: { where: { tenant_id: string; id: string } }) =>
+          Promise.resolve(
+            [TENANT_A + SCHOOL_A1, TENANT_A + SCHOOL_A2].includes(
+              where.tenant_id + where.id,
+            )
+              ? { id: where.id }
+              : null,
+          ),
       ),
     },
     user_roles: {
       findFirst: jest.fn(
-        ({ where }: { where: { user_id: string; tenant_id: string; OR: Array<{ organization_id: string | null }> } }) =>
+        ({
+          where,
+        }: {
+          where: {
+            user_id: string;
+            tenant_id: string;
+            OR: Array<{ organization_id: string | null }>;
+          };
+        }) =>
           Promise.resolve(
             where.user_id === TEACHER &&
               where.tenant_id === TENANT_A &&
@@ -141,10 +155,16 @@ describe('feature 25 acceptance (D5, server half)', () => {
     // Non-enumeration: an out-of-scope id and a missing id are identical.
     const helper = fixture();
     const outOfScope = await helper
-      .readStatus({ tenantId: TENANT_A, organizationId: SCHOOL_A1, userId: FORBIDDEN }, INTENT)
+      .readStatus(
+        { tenantId: TENANT_A, organizationId: SCHOOL_A1, userId: FORBIDDEN },
+        INTENT,
+      )
       .catch((e: unknown) => respond(e));
     const otherTenant = await helper
-      .readStatus({ tenantId: TENANT_B, organizationId: SCHOOL_A1, userId: TEACHER }, INTENT)
+      .readStatus(
+        { tenantId: TENANT_B, organizationId: SCHOOL_A1, userId: TEACHER },
+        INTENT,
+      )
       .catch((e: unknown) => respond(e));
     const missing = await helper
       .readStatus(
@@ -187,12 +207,19 @@ describe('feature 25 acceptance (D5, server half)', () => {
     const r = respond(
       new BadRequestException({
         message: 'Validation failed',
-        errors: [{ field: 'status', constraints: { isIn: 'status must be one of present, absent' } }],
+        errors: [
+          {
+            field: 'status',
+            constraints: { isIn: 'status must be one of present, absent' },
+          },
+        ],
       }),
     );
     expect(r.body.error.client_transition).toBe('show_field_errors');
     expect(r.body.error.details).toEqual({ fields: ['status'] });
-    expect(preAuthFailureMessageKey(true)).toBe(preAuthFailureMessageKey(false));
+    expect(preAuthFailureMessageKey(true)).toBe(
+      preAuthFailureMessageKey(false),
+    );
   });
 
   it('acceptance: BP-BLUEPRINT-0388-AC-001: Trigger an internal exception containing a provider token and private record identifier', () => {
@@ -207,7 +234,9 @@ describe('feature 25 acceptance (D5, server half)', () => {
   });
 
   it('acceptance: BP-BLUEPRINT-0389-AC-001: Trigger validation, authentication, forbidden/non-disclosing lookup, conflict', async () => {
-    (NATIVE_OFFLINE_ADMITTED_OPERATIONS as Set<string>).add('attendance.commit');
+    (NATIVE_OFFLINE_ADMITTED_OPERATIONS as Set<string>).add(
+      'attendance.commit',
+    );
     const helper = fixture();
     const conflict = await helper
       .registerIntent(
@@ -222,7 +251,9 @@ describe('feature 25 acceptance (D5, server half)', () => {
       .catch((e: unknown) => e);
     expect(conflict).toBeInstanceOf(ConflictException);
     const cases = [
-      respond(new BadRequestException({ message: 'Validation failed', errors: [] })),
+      respond(
+        new BadRequestException({ message: 'Validation failed', errors: [] }),
+      ),
       respond(new DomainException(ErrorCode.AUTH_SESSION_EXPIRED, 'x')),
       respond(new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'x')),
       respond(new DomainException(ErrorCode.SYNC_CONFLICT, 'x')),
@@ -238,6 +269,8 @@ describe('feature 25 acceptance (D5, server half)', () => {
       '429:SYNC.QUEUE_FULL',
       '503:PROVIDER.SERVICE.DEGRADED',
     ]);
-    expect(new Set(cases.map((r) => r.body.error.code)).size).toBe(cases.length);
+    expect(new Set(cases.map((r) => r.body.error.code)).size).toBe(
+      cases.length,
+    );
   });
 });

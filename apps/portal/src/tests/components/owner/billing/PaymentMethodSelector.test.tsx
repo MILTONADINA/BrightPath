@@ -13,8 +13,20 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
+const cardSx = vi.hoisted(() => ({ calls: [] as Array<Record<string, unknown>> }));
+
 vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, onClick, ...props }: any) => <div data-testid="card" onClick={onClick} {...props}>{children}</div>,
+  Card: ({ children, onClick, sx, ...props }: {
+    children: React.ReactNode;
+    onClick: () => void;
+    sx: Record<string, unknown>;
+    role?: string;
+    tabIndex?: number;
+    onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+  }) => {
+    cardSx.calls.push(sx);
+    return <div data-testid="card" onClick={onClick} {...props}>{children}</div>;
+  },
   CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
 }));
 
@@ -26,9 +38,16 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PaymentMethodSelector', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<PaymentMethodSelector onSelect={vi.fn()} />);
-    expect(container).toBeTruthy();
+  it('exposes each method as a keyboard-focusable button that selects on Enter and Space', () => {
+    const onSelect = vi.fn();
+    const { getAllByRole } = wrap(<PaymentMethodSelector onSelect={onSelect} />);
+    const buttons = getAllByRole('button');
+    expect(buttons).toHaveLength(6);
+    buttons.forEach((b) => expect(b).toHaveAttribute('tabindex', '0'));
+    fireEvent.keyDown(buttons[1], { key: 'Enter' });
+    fireEvent.keyDown(buttons[5], { key: ' ' });
+    fireEvent.keyDown(buttons[3], { key: 'a' });
+    expect(onSelect.mock.calls).toEqual([['airtel_money'], ['cash']]);
   });
 
   it('renders all 6 payment method cards', () => {
@@ -75,9 +94,14 @@ describe('PaymentMethodSelector', () => {
     expect(onSelect).toHaveBeenCalledWith('mpesa');
   });
 
-  it('renders with selectedMethod prop', () => {
-    const { container } = wrap(<PaymentMethodSelector onSelect={vi.fn()} selectedMethod="mpesa" />);
-    expect(container).toBeTruthy();
+  it('outlines only the card of the selectedMethod', () => {
+    cardSx.calls = [];
+    wrap(<PaymentMethodSelector onSelect={vi.fn()} selectedMethod="mtn_momo" />);
+    expect(cardSx.calls.map((sx) => sx.outline)).toEqual([
+      'none', 'none', '2px solid', 'none', 'none', 'none',
+    ]);
+    expect(cardSx.calls[2].borderColor).toBe('primary.main');
+    expect(cardSx.calls[0].borderColor).toBeUndefined();
   });
 
   it('shows payment method descriptions', () => {

@@ -48,7 +48,7 @@ export async function writeIctTicketAudit(
       action: input.action,
       resource_type: ICT_TICKET_AUDIT_RESOURCE,
       resource_id: input.ticketId,
-      changes: { ...input.facts } as unknown as Prisma.InputJsonValue,
+      changes: { ...input.facts },
       status: 'success',
     },
   });

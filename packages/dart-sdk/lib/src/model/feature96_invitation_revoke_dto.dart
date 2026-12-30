@@ -18,10 +18,8 @@ part 'feature96_invitation_revoke_dto.g.dart';
 @BuiltValue()
 abstract class Feature96InvitationRevokeDto
     implements
-        Built<
-          Feature96InvitationRevokeDto,
-          Feature96InvitationRevokeDtoBuilder
-        > {
+        Built<Feature96InvitationRevokeDto,
+            Feature96InvitationRevokeDtoBuilder> {
   /// Client intent id; revoke is idempotent by it
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -36,9 +34,9 @@ abstract class Feature96InvitationRevokeDto
 
   Feature96InvitationRevokeDto._();
 
-  factory Feature96InvitationRevokeDto([
-    void updates(Feature96InvitationRevokeDtoBuilder b),
-  ]) = _$Feature96InvitationRevokeDto;
+  factory Feature96InvitationRevokeDto(
+          [void updates(Feature96InvitationRevokeDtoBuilder b)]) =
+      _$Feature96InvitationRevokeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96InvitationRevokeDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$Feature96InvitationRevokeDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96InvitationRevokeDto,
-    _$Feature96InvitationRevokeDto,
+    _$Feature96InvitationRevokeDto
   ];
 
   @override
@@ -77,9 +75,8 @@ class _$Feature96InvitationRevokeDtoSerializer
     yield r'reason_class';
     yield serializers.serialize(
       object.reasonClass,
-      specifiedType: const FullType(
-        Feature96InvitationRevokeDtoReasonClassEnum,
-      ),
+      specifiedType:
+          const FullType(Feature96InvitationRevokeDtoReasonClassEnum),
     );
   }
 
@@ -89,11 +86,9 @@ class _$Feature96InvitationRevokeDtoSerializer
     Feature96InvitationRevokeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,9 +120,8 @@ class _$Feature96InvitationRevokeDtoSerializer
         case r'reason_class':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              Feature96InvitationRevokeDtoReasonClassEnum,
-            ),
+            specifiedType:
+                const FullType(Feature96InvitationRevokeDtoReasonClassEnum),
           ) as Feature96InvitationRevokeDtoReasonClassEnum;
           result.reasonClass = valueDes;
           break;
@@ -178,10 +172,10 @@ class Feature96InvitationRevokeDtoReasonClassEnum extends EnumClass {
       _$feature96InvitationRevokeDtoReasonClassEnum_suspectedCompromise;
 
   static Serializer<Feature96InvitationRevokeDtoReasonClassEnum>
-  get serializer => _$feature96InvitationRevokeDtoReasonClassEnumSerializer;
+      get serializer => _$feature96InvitationRevokeDtoReasonClassEnumSerializer;
 
   const Feature96InvitationRevokeDtoReasonClassEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<Feature96InvitationRevokeDtoReasonClassEnum> get values =>
       _$feature96InvitationRevokeDtoReasonClassEnumValues;

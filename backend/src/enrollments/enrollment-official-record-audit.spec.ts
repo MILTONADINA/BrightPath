@@ -1,4 +1,5 @@
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
+import { openPeriodReads } from '../enrolment-create/enrolment-period.spec-helper';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 
@@ -31,6 +32,13 @@ jest.mock('../common/tenant-timezone.util', () => ({
 }));
 jest.mock('./enrollment-promotion-fk-guard', () => ({
   assertPromotionTargetInTenant: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('./enrollment-promotion-source.helper', () => ({
+  ...jest.requireActual('./enrollment-promotion-source.helper'),
+  resolvePromotionSource: jest.fn().mockResolvedValue({
+    sourceYearId: 'year-2026-audit',
+    organizationId: 'school-audit',
+  }),
 }));
 jest.mock('./enrollment-bulk-fk-guard', () => ({
   ...jest.requireActual('./enrollment-bulk-fk-guard'),
@@ -159,7 +167,30 @@ function makeDb(source: Row[]) {
     ),
     update: jest.fn(async () => ({})),
   };
-  const prisma: Record<string, unknown> = { student_enrollments: se };
+  // PROFILE-R2 3b: the promotion gate reads the policy, each learner's status
+  // and the target school; these fixtures keep the audit assertions in scope.
+  const prisma: Record<string, unknown> = {
+    ...openPeriodReads(),
+    student_enrollments: se,
+    students: {
+      findMany: jest.fn(
+        async ({ where }: { where: { id: { in: string[] } } }) =>
+          where.id.in.map((id) => ({ id, current_status: 'active' })),
+      ),
+    },
+    enrolment_prerequisite_policy_versions: {
+      findFirst: jest.fn(async () => ({
+        id: 'policy-v1-audit',
+        configuration: { prerequisite_kinds: ['admission_decision'] },
+      })),
+    },
+    class_sections: {
+      findFirst: jest.fn(async () => ({
+        id: TO_SECTION,
+        classes: { organization_id: 'school-audit' },
+      })),
+    },
+  };
   prisma.$transaction = jest.fn((work: (tx: unknown) => unknown) =>
     work(prisma),
   );

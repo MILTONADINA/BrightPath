@@ -37,9 +37,9 @@ abstract class OfflineBoundariesJourneyDto
 
   OfflineBoundariesJourneyDto._();
 
-  factory OfflineBoundariesJourneyDto([
-    void updates(OfflineBoundariesJourneyDtoBuilder b),
-  ]) = _$OfflineBoundariesJourneyDto;
+  factory OfflineBoundariesJourneyDto(
+          [void updates(OfflineBoundariesJourneyDtoBuilder b)]) =
+      _$OfflineBoundariesJourneyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OfflineBoundariesJourneyDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$OfflineBoundariesJourneyDtoSerializer
   @override
   final Iterable<Type> types = const [
     OfflineBoundariesJourneyDto,
-    _$OfflineBoundariesJourneyDto,
+    _$OfflineBoundariesJourneyDto
   ];
 
   @override
@@ -98,11 +98,9 @@ class _$OfflineBoundariesJourneyDtoSerializer
     OfflineBoundariesJourneyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

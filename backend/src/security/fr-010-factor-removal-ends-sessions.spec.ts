@@ -52,7 +52,11 @@ const sqlOf = (mock: jest.Mock) =>
 describe('FR-010 / US-42.4 factor removal ends elevations and every session in the same transaction', () => {
   it('2FA disable ends the principal’s elevations, device sessions and BFF sessions in one transaction', async () => {
     const { prisma, tx } = fakePrisma();
-    const service = new Security2faService(prisma as never, {} as never, {} as never);
+    const service = new Security2faService(
+      prisma as never,
+      {} as never,
+      {} as never,
+    );
     await expect(service.disable(USER)).resolves.toEqual({ success: true });
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(tx.user_mfa.updateMany).toHaveBeenCalledWith(

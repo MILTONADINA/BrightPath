@@ -19,10 +19,8 @@ part 'alumni_story_subject_authority_dto.g.dart';
 @BuiltValue()
 abstract class AlumniStorySubjectAuthorityDto
     implements
-        Built<
-          AlumniStorySubjectAuthorityDto,
-          AlumniStorySubjectAuthorityDtoBuilder
-        > {
+        Built<AlumniStorySubjectAuthorityDto,
+            AlumniStorySubjectAuthorityDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -36,14 +34,14 @@ abstract class AlumniStorySubjectAuthorityDto
 
   @BuiltValueField(wireName: r'approved_fields')
   BuiltList<AlumniStorySubjectAuthorityDtoApprovedFieldsEnum>
-  get approvedFields;
+      get approvedFields;
   // enum approvedFieldsEnum {  NAME,  GRADUATION_YEAR,  PROGRAMME,  HEADLINE,  BODY,  };
 
   AlumniStorySubjectAuthorityDto._();
 
-  factory AlumniStorySubjectAuthorityDto([
-    void updates(AlumniStorySubjectAuthorityDtoBuilder b),
-  ]) = _$AlumniStorySubjectAuthorityDto;
+  factory AlumniStorySubjectAuthorityDto(
+          [void updates(AlumniStorySubjectAuthorityDtoBuilder b)]) =
+      _$AlumniStorySubjectAuthorityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniStorySubjectAuthorityDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$AlumniStorySubjectAuthorityDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniStorySubjectAuthorityDto,
-    _$AlumniStorySubjectAuthorityDto,
+    _$AlumniStorySubjectAuthorityDto
   ];
 
   @override
@@ -87,9 +85,8 @@ class _$AlumniStorySubjectAuthorityDtoSerializer
     yield r'approved_fields';
     yield serializers.serialize(
       object.approvedFields,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniStorySubjectAuthorityDtoApprovedFieldsEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(AlumniStorySubjectAuthorityDtoApprovedFieldsEnum)]),
     );
   }
 
@@ -99,11 +96,9 @@ class _$AlumniStorySubjectAuthorityDtoSerializer
     AlumniStorySubjectAuthorityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,9 +123,8 @@ class _$AlumniStorySubjectAuthorityDtoSerializer
         case r'basis':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniStorySubjectAuthorityDtoBasisEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniStorySubjectAuthorityDtoBasisEnum),
           ) as AlumniStorySubjectAuthorityDtoBasisEnum;
           result.basis = valueDes;
           break;
@@ -144,9 +138,8 @@ class _$AlumniStorySubjectAuthorityDtoSerializer
         case r'approved_fields':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniStorySubjectAuthorityDtoApprovedFieldsEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(AlumniStorySubjectAuthorityDtoApprovedFieldsEnum)]),
           ) as BuiltList<AlumniStorySubjectAuthorityDtoApprovedFieldsEnum>;
           result.approvedFields.replace(valueDes);
           break;
@@ -204,7 +197,7 @@ class AlumniStorySubjectAuthorityDtoApprovedFieldsEnum extends EnumClass {
       _$alumniStorySubjectAuthorityDtoApprovedFieldsEnum_NAME;
   @BuiltValueEnumConst(wireName: r'GRADUATION_YEAR')
   static const AlumniStorySubjectAuthorityDtoApprovedFieldsEnum
-  GRADUATION_YEAR =
+      GRADUATION_YEAR =
       _$alumniStorySubjectAuthorityDtoApprovedFieldsEnum_GRADUATION_YEAR;
   @BuiltValueEnumConst(wireName: r'PROGRAMME')
   static const AlumniStorySubjectAuthorityDtoApprovedFieldsEnum PROGRAMME =
@@ -217,15 +210,15 @@ class AlumniStorySubjectAuthorityDtoApprovedFieldsEnum extends EnumClass {
       _$alumniStorySubjectAuthorityDtoApprovedFieldsEnum_BODY;
 
   static Serializer<AlumniStorySubjectAuthorityDtoApprovedFieldsEnum>
-  get serializer =>
-      _$alumniStorySubjectAuthorityDtoApprovedFieldsEnumSerializer;
+      get serializer =>
+          _$alumniStorySubjectAuthorityDtoApprovedFieldsEnumSerializer;
 
   const AlumniStorySubjectAuthorityDtoApprovedFieldsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniStorySubjectAuthorityDtoApprovedFieldsEnum>
-  get values => _$alumniStorySubjectAuthorityDtoApprovedFieldsEnumValues;
+      get values => _$alumniStorySubjectAuthorityDtoApprovedFieldsEnumValues;
   static AlumniStorySubjectAuthorityDtoApprovedFieldsEnum valueOf(
-    String name,
-  ) => _$alumniStorySubjectAuthorityDtoApprovedFieldsEnumValueOf(name);
+          String name) =>
+      _$alumniStorySubjectAuthorityDtoApprovedFieldsEnumValueOf(name);
 }

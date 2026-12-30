@@ -15,7 +15,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import ExactLiteralConfirm from '../ExactLiteralConfirm';
-import { DENIED_COPY, OFFLINE_COPY, isDenied, isOnline, literalMatches } from '../lifecycle-screen-shared';
+import { DENIED_COPY, OFFLINE_COPY, isDenied, isOnline, literalMatches, saveFailureMessage } from '../lifecycle-screen-shared';
 import { organizationRefusalMessage, postLifecycleMutation, useActionIntents } from './organization-screen-shared';
 
 export interface DomainClaim {
@@ -65,7 +65,7 @@ export default function DomainClaimPanel({ tenantId }: { tenantId: string }) {
       setRemoveText('');
     } catch (err) {
       if (isDenied(err)) setDenied(true);
-      else setError(organizationRefusalMessage(err));
+      else setError(saveFailureMessage(err, organizationRefusalMessage));
     } finally {
       setBusy(null);
     }

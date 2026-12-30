@@ -43,9 +43,9 @@ abstract class RecordConflictCheckDto
 
   RecordConflictCheckDto._();
 
-  factory RecordConflictCheckDto([
-    void updates(RecordConflictCheckDtoBuilder b),
-  ]) = _$RecordConflictCheckDto;
+  factory RecordConflictCheckDto(
+          [void updates(RecordConflictCheckDtoBuilder b)]) =
+      _$RecordConflictCheckDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordConflictCheckDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$RecordConflictCheckDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordConflictCheckDto,
-    _$RecordConflictCheckDto,
+    _$RecordConflictCheckDto
   ];
 
   @override
@@ -104,11 +104,9 @@ class _$RecordConflictCheckDtoSerializer
     RecordConflictCheckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

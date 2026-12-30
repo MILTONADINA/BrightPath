@@ -10,6 +10,7 @@ import {
   loadPasswordLoginBudgetConfig,
   PasswordLoginBudget,
 } from './password-login-budget.helper';
+import { scalarText } from '../common/scalar-text.helper';
 
 /** O-05-3 planning values, supplied as env in tests (never code defaults). */
 export const PASSWORD_BUDGET_ENV: Record<string, string> = {
@@ -31,14 +32,20 @@ export function sharedBudgetTable() {
   const seen: unknown[][] = [];
   let failing = false;
   const db = {
-    $queryRaw: async (sql: { values?: unknown[] }) => {
-      if (failing) throw new Error('connection reset');
+    // Give-back twin of AuthAbuseBudgetService.release (count floored, row kept).
+    $executeRaw: (sql: { values?: unknown[] }) => {
+      const k = String((sql.values ?? [])[0]);
+      rows.set(k, Math.max(0, (rows.get(k) ?? 0) - 1));
+      return Promise.resolve(1);
+    },
+    $queryRaw: (sql: { values?: unknown[] }) => {
+      if (failing) return Promise.reject(new Error('connection reset'));
       const values = sql.values ?? [];
       seen.push(values);
       const k = String(values[0]);
       const n = (rows.get(k) ?? 0) + 1;
       rows.set(k, n);
-      return [{ count: n }];
+      return Promise.resolve([{ count: n }]);
     },
   };
   return {
@@ -60,10 +67,30 @@ export type Subject = 'valid' | 'unknown' | 'disabled' | 'credential-less';
 export class SandboxPasswordProvider {
   calls: Array<{ email: string; password: string }> = [];
   outage = false;
-  readonly accounts = new Map<string, { id: string; password: string | null; disabled: boolean }>([
-    ['staff@school.example', { id: STAFF_ID, password: 'correct horse', disabled: false }],
-    ['disabled@school.example', { id: '20000000-0000-4000-8000-000000000002', password: 'x', disabled: true }],
-    ['nocred@school.example', { id: '20000000-0000-4000-8000-000000000003', password: null, disabled: false }],
+  readonly accounts = new Map<
+    string,
+    { id: string; password: string | null; disabled: boolean }
+  >([
+    [
+      'staff@school.example',
+      { id: STAFF_ID, password: 'correct horse', disabled: false },
+    ],
+    [
+      'disabled@school.example',
+      {
+        id: '20000000-0000-4000-8000-000000000002',
+        password: 'x',
+        disabled: true,
+      },
+    ],
+    [
+      'nocred@school.example',
+      {
+        id: '20000000-0000-4000-8000-000000000003',
+        password: null,
+        disabled: false,
+      },
+    ],
   ]);
 
   setPassword(email: string, password: string) {
@@ -71,19 +98,24 @@ export class SandboxPasswordProvider {
     if (a) a.password = password;
   }
 
-  async password(email: string, password: string) {
+  password(email: string, password: string) {
     this.calls.push({ email, password });
     if (this.outage) {
-      throw new ServiceUnavailableException('Identity provider is unavailable');
+      return Promise.reject(
+        new ServiceUnavailableException('Identity provider is unavailable'),
+      );
     }
     const a = this.accounts.get(email);
     if (!a || a.disabled || a.password === null || a.password !== password) {
-      throw new UnauthorizedException('Authentication failed');
+      return Promise.reject(new UnauthorizedException('Authentication failed'));
     }
-    return { accessToken: `access:${a.id}`, refreshToken: `refresh:${a.id}` };
+    return Promise.resolve({
+      accessToken: `access:${a.id}`,
+      refreshToken: `refresh:${a.id}`,
+    });
   }
-  async refresh(): Promise<never> {
-    throw new UnauthorizedException('Authentication failed');
+  refresh(): Promise<never> {
+    return Promise.reject(new UnauthorizedException('Authentication failed'));
   }
 }
 
@@ -93,7 +125,12 @@ export interface Harness {
   lifecycle: BffSessionLifecycle;
   writes: unknown[];
   /** Guard-then-lifecycle, as BffWebSessionController.login composes them. */
-  signIn(email: string, password: string, source: string, instance?: 0 | 1): Promise<unknown>;
+  signIn(
+    email: string,
+    password: string,
+    source: string,
+    instance?: 0 | 1,
+  ): Promise<unknown>;
 }
 
 export function passwordLoginHarness(
@@ -103,42 +140,49 @@ export function passwordLoginHarness(
   const budgetTable = sharedBudgetTable();
   const writes: unknown[] = [];
   const db = {
-    $queryRaw: async (sql: { values?: unknown[] }) => {
-      const email = String(sql.values?.[0] ?? '').toLowerCase();
+    $queryRaw: (sql: { values?: unknown[] }) => {
+      const email = scalarText(sql.values?.[0]).toLowerCase();
       const a = provider.accounts.get(email);
-      return a ? [{ id: a.id }] : [];
+      return Promise.resolve(a ? [{ id: a.id }] : []);
     },
   };
   const store = {
-    beginLogin: async (userId: string) => {
+    beginLogin: (userId: string) => {
       writes.push({ op: 'beginLogin', userId });
-      return 'attempt';
+      return Promise.resolve('attempt');
     },
-    create: async (_a: unknown, binding: unknown, credentials: unknown) => {
+    probeAvailable: () => Promise.resolve(),
+    create: (_a: unknown, binding: unknown, credentials: unknown) => {
       writes.push({ op: 'create', binding, credentials });
-      return { handle: 'opaque-handle', binding };
+      return Promise.resolve({ handle: 'opaque-handle', binding });
     },
-    load: async () => {
-      throw new UnauthorizedException();
+    load: () => {
+      return Promise.reject(new UnauthorizedException());
     },
-    claimRefresh: async () => {
-      throw new UnauthorizedException();
+    claimRefresh: () => {
+      return Promise.reject(new UnauthorizedException());
     },
-    finishRefresh: async () => {
-      throw new UnauthorizedException();
+    finishRefresh: () => {
+      return Promise.reject(new UnauthorizedException());
     },
-    failRefresh: async () => true,
-    revoke: async () => true,
+    failRefresh: () => Promise.resolve(true),
+    revoke: () => Promise.resolve(true),
   };
   const strategy = {
-    validateProviderAccessToken: async (token: string) => ({
-      userId: token.slice('access:'.length),
-      sub: token.slice('access:'.length),
-      tenant_id: TENANT_ID,
-    }),
+    validateProviderAccessToken: (token: string) =>
+      Promise.resolve({
+        userId: token.slice('access:'.length),
+        sub: token.slice('access:'.length),
+        tenant_id: TENANT_ID,
+      }),
   };
   const authenticator = {
-    authenticate: async () => ({ userId: STAFF_ID, tenant_id: TENANT_ID, role: 'teacher' }),
+    authenticate: () =>
+      Promise.resolve({
+        userId: STAFF_ID,
+        tenant_id: TENANT_ID,
+        role: 'teacher',
+      }),
   };
   const lifecycle = new BffSessionLifecycle(
     db as never,
@@ -146,7 +190,12 @@ export function passwordLoginHarness(
     provider,
     strategy as never,
     authenticator as never,
-    { idleMs: 600000, absoluteMs: 3600000, loginAttemptMs: 30000, refreshAttemptMs: 10000 },
+    {
+      idleMs: 600000,
+      absoluteMs: 3600000,
+      loginAttemptMs: 30000,
+      refreshAttemptMs: 10000,
+    },
     () => 0,
     // The INV-SEC-082 refusal floor has its own spec; these budget cases send
     // many sequential refusals and assert outcomes, not latency.
@@ -170,12 +219,17 @@ export function passwordLoginHarness(
 }
 
 /** Captures the HTTP-visible shape of a thrown Nest/Domain exception. */
-export async function outcome(p: Promise<unknown>): Promise<{ status: number; body: unknown }> {
+export async function outcome(
+  p: Promise<unknown>,
+): Promise<{ status: number; body: unknown }> {
   try {
     await p;
     return { status: 200, body: null };
   } catch (e) {
     const err = e as { getStatus?: () => number; getResponse?: () => unknown };
-    return { status: err.getStatus?.() ?? 500, body: err.getResponse?.() ?? null };
+    return {
+      status: err.getStatus?.() ?? 500,
+      body: err.getResponse?.() ?? null,
+    };
   }
 }

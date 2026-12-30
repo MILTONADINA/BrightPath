@@ -12,7 +12,10 @@ const ok = {
 
 describe('feature-phone presence coverage gaps', () => {
   it('admits a fully bound check-in as evidence that still creates no presence', () => {
-    expect(featurePhonePresence(ok)).toEqual({ admitted: true, createsPresence: false });
+    expect(featurePhonePresence(ok)).toEqual({
+      admitted: true,
+      createsPresence: false,
+    });
   });
 
   it.each([

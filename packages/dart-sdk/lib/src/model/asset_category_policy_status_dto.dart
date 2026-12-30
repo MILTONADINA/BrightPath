@@ -21,10 +21,8 @@ part 'asset_category_policy_status_dto.g.dart';
 @BuiltValue()
 abstract class AssetCategoryPolicyStatusDto
     implements
-        Built<
-          AssetCategoryPolicyStatusDto,
-          AssetCategoryPolicyStatusDtoBuilder
-        > {
+        Built<AssetCategoryPolicyStatusDto,
+            AssetCategoryPolicyStatusDtoBuilder> {
   @BuiltValueField(wireName: r'category_id')
   String get categoryId;
 
@@ -47,9 +45,9 @@ abstract class AssetCategoryPolicyStatusDto
 
   AssetCategoryPolicyStatusDto._();
 
-  factory AssetCategoryPolicyStatusDto([
-    void updates(AssetCategoryPolicyStatusDtoBuilder b),
-  ]) = _$AssetCategoryPolicyStatusDto;
+  factory AssetCategoryPolicyStatusDto(
+          [void updates(AssetCategoryPolicyStatusDtoBuilder b)]) =
+      _$AssetCategoryPolicyStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetCategoryPolicyStatusDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$AssetCategoryPolicyStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetCategoryPolicyStatusDto,
-    _$AssetCategoryPolicyStatusDto,
+    _$AssetCategoryPolicyStatusDto
   ];
 
   @override
@@ -115,11 +113,9 @@ class _$AssetCategoryPolicyStatusDtoSerializer
     AssetCategoryPolicyStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

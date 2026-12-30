@@ -47,9 +47,9 @@ abstract class RecordIntegrityIncidentDto
 
   RecordIntegrityIncidentDto._();
 
-  factory RecordIntegrityIncidentDto([
-    void updates(RecordIntegrityIncidentDtoBuilder b),
-  ]) = _$RecordIntegrityIncidentDto;
+  factory RecordIntegrityIncidentDto(
+          [void updates(RecordIntegrityIncidentDtoBuilder b)]) =
+      _$RecordIntegrityIncidentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordIntegrityIncidentDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$RecordIntegrityIncidentDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordIntegrityIncidentDto,
-    _$RecordIntegrityIncidentDto,
+    _$RecordIntegrityIncidentDto
   ];
 
   @override
@@ -115,11 +115,9 @@ class _$RecordIntegrityIncidentDtoSerializer
     RecordIntegrityIncidentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,9 +149,8 @@ class _$RecordIntegrityIncidentDtoSerializer
         case r'incident_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordIntegrityIncidentDtoIncidentKindEnum,
-            ),
+            specifiedType:
+                const FullType(RecordIntegrityIncidentDtoIncidentKindEnum),
           ) as RecordIntegrityIncidentDtoIncidentKindEnum;
           result.incidentKind = valueDes;
           break;
@@ -226,11 +223,11 @@ class RecordIntegrityIncidentDtoIncidentKindEnum extends EnumClass {
   /// Substitution kinds are recorded as denied, never applied
   @BuiltValueEnumConst(wireName: r'exam_version_substitution')
   static const RecordIntegrityIncidentDtoIncidentKindEnum
-  examVersionSubstitution =
+      examVersionSubstitution =
       _$recordIntegrityIncidentDtoIncidentKindEnum_examVersionSubstitution;
 
   static Serializer<RecordIntegrityIncidentDtoIncidentKindEnum>
-  get serializer => _$recordIntegrityIncidentDtoIncidentKindEnumSerializer;
+      get serializer => _$recordIntegrityIncidentDtoIncidentKindEnumSerializer;
 
   const RecordIntegrityIncidentDtoIncidentKindEnum._(String name) : super(name);
 

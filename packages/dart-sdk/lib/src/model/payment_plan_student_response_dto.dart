@@ -17,10 +17,8 @@ part 'payment_plan_student_response_dto.g.dart';
 @BuiltValue()
 abstract class PaymentPlanStudentResponseDto
     implements
-        Built<
-          PaymentPlanStudentResponseDto,
-          PaymentPlanStudentResponseDtoBuilder
-        > {
+        Built<PaymentPlanStudentResponseDto,
+            PaymentPlanStudentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'first_name')
   String get firstName;
 
@@ -32,9 +30,9 @@ abstract class PaymentPlanStudentResponseDto
 
   PaymentPlanStudentResponseDto._();
 
-  factory PaymentPlanStudentResponseDto([
-    void updates(PaymentPlanStudentResponseDtoBuilder b),
-  ]) = _$PaymentPlanStudentResponseDto;
+  factory PaymentPlanStudentResponseDto(
+          [void updates(PaymentPlanStudentResponseDtoBuilder b)]) =
+      _$PaymentPlanStudentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaymentPlanStudentResponseDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$PaymentPlanStudentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaymentPlanStudentResponseDto,
-    _$PaymentPlanStudentResponseDto,
+    _$PaymentPlanStudentResponseDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$PaymentPlanStudentResponseDtoSerializer
     PaymentPlanStudentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

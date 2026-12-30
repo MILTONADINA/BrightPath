@@ -20,10 +20,8 @@ part 'tertiary_attendance_capture_signal_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceCaptureSignalDto
     implements
-        Built<
-          TertiaryAttendanceCaptureSignalDto,
-          TertiaryAttendanceCaptureSignalDtoBuilder
-        > {
+        Built<TertiaryAttendanceCaptureSignalDto,
+            TertiaryAttendanceCaptureSignalDtoBuilder> {
   /// ADR-006 leaf school of the session
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -47,9 +45,9 @@ abstract class TertiaryAttendanceCaptureSignalDto
 
   TertiaryAttendanceCaptureSignalDto._();
 
-  factory TertiaryAttendanceCaptureSignalDto([
-    void updates(TertiaryAttendanceCaptureSignalDtoBuilder b),
-  ]) = _$TertiaryAttendanceCaptureSignalDto;
+  factory TertiaryAttendanceCaptureSignalDto(
+          [void updates(TertiaryAttendanceCaptureSignalDtoBuilder b)]) =
+      _$TertiaryAttendanceCaptureSignalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceCaptureSignalDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$TertiaryAttendanceCaptureSignalDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceCaptureSignalDto,
-    _$TertiaryAttendanceCaptureSignalDto,
+    _$TertiaryAttendanceCaptureSignalDto
   ];
 
   @override
@@ -83,9 +81,8 @@ class _$TertiaryAttendanceCaptureSignalDtoSerializer
     yield r'method';
     yield serializers.serialize(
       object.method,
-      specifiedType: const FullType(
-        TertiaryAttendanceCaptureSignalDtoMethodEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryAttendanceCaptureSignalDtoMethodEnum),
     );
     yield r'learner_id';
     yield serializers.serialize(
@@ -110,11 +107,9 @@ class _$TertiaryAttendanceCaptureSignalDtoSerializer
     TertiaryAttendanceCaptureSignalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -139,9 +134,8 @@ class _$TertiaryAttendanceCaptureSignalDtoSerializer
         case r'method':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryAttendanceCaptureSignalDtoMethodEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryAttendanceCaptureSignalDtoMethodEnum),
           ) as TertiaryAttendanceCaptureSignalDtoMethodEnum;
           result.method = valueDes;
           break;
@@ -217,10 +211,11 @@ class TertiaryAttendanceCaptureSignalDtoMethodEnum extends EnumClass {
       _$tertiaryAttendanceCaptureSignalDtoMethodEnum_biometric;
 
   static Serializer<TertiaryAttendanceCaptureSignalDtoMethodEnum>
-  get serializer => _$tertiaryAttendanceCaptureSignalDtoMethodEnumSerializer;
+      get serializer =>
+          _$tertiaryAttendanceCaptureSignalDtoMethodEnumSerializer;
 
   const TertiaryAttendanceCaptureSignalDtoMethodEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryAttendanceCaptureSignalDtoMethodEnum> get values =>
       _$tertiaryAttendanceCaptureSignalDtoMethodEnumValues;

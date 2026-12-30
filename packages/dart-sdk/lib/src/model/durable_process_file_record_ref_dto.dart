@@ -16,10 +16,8 @@ part 'durable_process_file_record_ref_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessFileRecordRefDto
     implements
-        Built<
-          DurableProcessFileRecordRefDto,
-          DurableProcessFileRecordRefDtoBuilder
-        > {
+        Built<DurableProcessFileRecordRefDto,
+            DurableProcessFileRecordRefDtoBuilder> {
   /// Registered business record type (server-side resolver required). Never a URL or path.
   @BuiltValueField(wireName: r'type')
   String get type;
@@ -30,9 +28,9 @@ abstract class DurableProcessFileRecordRefDto
 
   DurableProcessFileRecordRefDto._();
 
-  factory DurableProcessFileRecordRefDto([
-    void updates(DurableProcessFileRecordRefDtoBuilder b),
-  ]) = _$DurableProcessFileRecordRefDto;
+  factory DurableProcessFileRecordRefDto(
+          [void updates(DurableProcessFileRecordRefDtoBuilder b)]) =
+      _$DurableProcessFileRecordRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessFileRecordRefDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$DurableProcessFileRecordRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessFileRecordRefDto,
-    _$DurableProcessFileRecordRefDto,
+    _$DurableProcessFileRecordRefDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$DurableProcessFileRecordRefDtoSerializer
     DurableProcessFileRecordRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

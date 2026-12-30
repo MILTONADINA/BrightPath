@@ -46,10 +46,10 @@ export interface AppealSectionProps {
   onReload: () => void;
 }
 
-export const appealsKey = (id: string) => [...placementDetailKeys.all(id), 'appeals'] as const;
+const appealsKey = (id: string) => [...placementDetailKeys.all(id), 'appeals'] as const;
 const APPEAL_PAGE = 25;
 
-export function openAppealBlockReason(state: PlacementResultProjectionState | undefined, latest: PlacementResultVersion | null): string | null {
+function openAppealBlockReason(state: PlacementResultProjectionState | undefined, latest: PlacementResultVersion | null): string | null {
   if (!latest || state === 'none' || state === 'outcome_unpublished') return 'Only a published result can be appealed.';
   if (state === 'appeal_pending') return 'An appeal is already pending for this result.';
   return null;

@@ -56,9 +56,9 @@ abstract class TestEmailConnectionDto
 
   TestEmailConnectionDto._();
 
-  factory TestEmailConnectionDto([
-    void updates(TestEmailConnectionDtoBuilder b),
-  ]) = _$TestEmailConnectionDto;
+  factory TestEmailConnectionDto(
+          [void updates(TestEmailConnectionDtoBuilder b)]) =
+      _$TestEmailConnectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TestEmailConnectionDtoBuilder b) => b;
@@ -73,7 +73,7 @@ class _$TestEmailConnectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TestEmailConnectionDto,
-    _$TestEmailConnectionDto,
+    _$TestEmailConnectionDto
   ];
 
   @override
@@ -148,11 +148,9 @@ class _$TestEmailConnectionDtoSerializer
     TestEmailConnectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

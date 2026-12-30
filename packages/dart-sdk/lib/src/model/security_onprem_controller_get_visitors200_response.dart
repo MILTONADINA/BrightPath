@@ -21,10 +21,8 @@ part 'security_onprem_controller_get_visitors200_response.g.dart';
 @BuiltValue()
 abstract class SecurityOnpremControllerGetVisitors200Response
     implements
-        Built<
-          SecurityOnpremControllerGetVisitors200Response,
-          SecurityOnpremControllerGetVisitors200ResponseBuilder
-        > {
+        Built<SecurityOnpremControllerGetVisitors200Response,
+            SecurityOnpremControllerGetVisitors200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,19 +37,20 @@ abstract class SecurityOnpremControllerGetVisitors200Response
 
   SecurityOnpremControllerGetVisitors200Response._();
 
-  factory SecurityOnpremControllerGetVisitors200Response([
-    void updates(SecurityOnpremControllerGetVisitors200ResponseBuilder b),
-  ]) = _$SecurityOnpremControllerGetVisitors200Response;
+  factory SecurityOnpremControllerGetVisitors200Response(
+          [void updates(
+              SecurityOnpremControllerGetVisitors200ResponseBuilder b)]) =
+      _$SecurityOnpremControllerGetVisitors200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityOnpremControllerGetVisitors200ResponseBuilder b,
-  ) => b;
+          SecurityOnpremControllerGetVisitors200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityOnpremControllerGetVisitors200Response>
-  get serializer =>
-      _$SecurityOnpremControllerGetVisitors200ResponseSerializer();
+      get serializer =>
+          _$SecurityOnpremControllerGetVisitors200ResponseSerializer();
 }
 
 class _$SecurityOnpremControllerGetVisitors200ResponseSerializer
@@ -60,7 +59,7 @@ class _$SecurityOnpremControllerGetVisitors200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SecurityOnpremControllerGetVisitors200Response,
-    _$SecurityOnpremControllerGetVisitors200Response,
+    _$SecurityOnpremControllerGetVisitors200Response
   ];
 
   @override
@@ -79,9 +78,8 @@ class _$SecurityOnpremControllerGetVisitors200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SecurityOpsLegacyVisitorLogDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(SecurityOpsLegacyVisitorLogDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -105,11 +103,9 @@ class _$SecurityOnpremControllerGetVisitors200ResponseSerializer
     SecurityOnpremControllerGetVisitors200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$SecurityOnpremControllerGetVisitors200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SecurityOpsLegacyVisitorLogDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SecurityOpsLegacyVisitorLogDto)]),
           ) as BuiltList<SecurityOpsLegacyVisitorLogDto>;
           result.data.replace(valueDes);
           break;

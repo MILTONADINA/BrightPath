@@ -19,6 +19,7 @@ import {
   quorumFindings,
 } from './manifest-admission.helper';
 import { isArtifactManifestBody } from './manifest-admission.helper-shape';
+import { artifactBuildFindings } from './artifact-build-observation.helper';
 import {
   canonicalJson,
   hasDuplicateJsonKeys,
@@ -26,7 +27,11 @@ import {
   isPlainObject,
   sha256Digest,
 } from './release-authority-canonical.helper';
-import type { BootPolicy, DeploymentTarget } from './release-authority.types';
+import type {
+  ArtifactBuildObservation,
+  BootPolicy,
+  DeploymentTarget,
+} from './release-authority.types';
 
 export const OPERATION_CATALOGUE_SCHEMA = 'brightpath.operation-catalogue.v1';
 
@@ -39,7 +44,12 @@ export interface BuildCatalogue {
 
 /** What an installed boot source learns about the running build. */
 export type BuildIdentity =
-  | { ok: true; catalogue: BuildCatalogue; artifact_manifest_digest: string }
+  | {
+      ok: true;
+      catalogue: BuildCatalogue;
+      artifact_manifest_digest: string;
+      observed_build?: ArtifactBuildObservation;
+    }
   | Refusal;
 
 /** A probe measurement that refused with typed findings (not a generic fault). */
@@ -89,6 +99,7 @@ export interface ArtifactManifestContext {
   catalogue_digest: string;
   target: DeploymentTarget | null;
   build_provenance_digest: string | null;
+  observed_build?: ArtifactBuildObservation;
 }
 
 /**
@@ -120,6 +131,8 @@ export function readAdmittedArtifactManifest(
   // An unobserved (null) provenance never equals the body's string digest.
   if (body.provenance_digest !== ctx.build_provenance_digest)
     f.push('BOOT_ARTIFACT_MANIFEST_PROVENANCE_MISMATCH');
+  if (ctx.observed_build)
+    f.push(...artifactBuildFindings(body, ctx.observed_build));
   const quorum = quorumFindings(
     'ADMIT_ARTIFACT',
     ARTIFACT_MANIFEST_SCHEMA,
@@ -162,7 +175,10 @@ export function readProtectedFile(
  * is set, which still refuses a deployment file left 0644/0666 and accepts only
  * a deliberately read-only (no write bit) one.
  */
-export function isWritable(file: string, uid: number | undefined = process.getuid?.()): boolean {
+export function isWritable(
+  file: string,
+  uid: number | undefined = process.getuid?.(),
+): boolean {
   if (uid === 0) {
     try {
       return (statSync(file).mode & 0o222) !== 0;

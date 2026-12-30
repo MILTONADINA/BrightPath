@@ -20,10 +20,8 @@ part 'admissions_lead_history_controller_history200_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsLeadHistoryControllerHistory200Response
     implements
-        Built<
-          AdmissionsLeadHistoryControllerHistory200Response,
-          AdmissionsLeadHistoryControllerHistory200ResponseBuilder
-        > {
+        Built<AdmissionsLeadHistoryControllerHistory200Response,
+            AdmissionsLeadHistoryControllerHistory200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AdmissionsLeadHistoryControllerHistory200Response
 
   AdmissionsLeadHistoryControllerHistory200Response._();
 
-  factory AdmissionsLeadHistoryControllerHistory200Response([
-    void updates(AdmissionsLeadHistoryControllerHistory200ResponseBuilder b),
-  ]) = _$AdmissionsLeadHistoryControllerHistory200Response;
+  factory AdmissionsLeadHistoryControllerHistory200Response(
+          [void updates(
+              AdmissionsLeadHistoryControllerHistory200ResponseBuilder b)]) =
+      _$AdmissionsLeadHistoryControllerHistory200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsLeadHistoryControllerHistory200ResponseBuilder b,
-  ) => b;
+          AdmissionsLeadHistoryControllerHistory200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsLeadHistoryControllerHistory200Response>
-  get serializer =>
-      _$AdmissionsLeadHistoryControllerHistory200ResponseSerializer();
+      get serializer =>
+          _$AdmissionsLeadHistoryControllerHistory200ResponseSerializer();
 }
 
 class _$AdmissionsLeadHistoryControllerHistory200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AdmissionsLeadHistoryControllerHistory200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsLeadHistoryControllerHistory200Response,
-    _$AdmissionsLeadHistoryControllerHistory200Response,
+    _$AdmissionsLeadHistoryControllerHistory200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AdmissionsLeadHistoryControllerHistory200ResponseSerializer
     AdmissionsLeadHistoryControllerHistory200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,0 +1,341 @@
+{
+  "verdict": "DONE",
+  "commits": "See final handoff: one commit on the assigned branch; this evidence file is included in that commit.",
+  "files": [
+    "apps/portal/src/tests/routes/FR-003.departments-release-absent.test.tsx",
+    "docs/evidence/portal-enabled-screens-round2-20261222.json"
+  ],
+  "tests": [
+    {
+      "file": "apps/portal/src/components/navigation/capability-projection/BP-RELEASE-AC-001.FR-005.feature-24-navigation.test.ts",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/components/navigation/capability-projection/BP-RELEASE-AC-001.FR-005.feature-24-navigation.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  3 passed (3)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/components/navigation/capability-projection/BP-RELEASE-AC-001.FR-005.feature-24-navigation.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  3 passed (3)"
+      }
+    },
+    {
+      "file": "apps/portal/src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.grantRouting.test.ts",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.grantRouting.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  30 passed (30)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.grantRouting.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  30 passed (30)"
+      }
+    },
+    {
+      "file": "apps/portal/src/components/navigation/capability-projection/FR-009.capabilityNavigation.test.tsx",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/components/navigation/capability-projection/FR-009.capabilityNavigation.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  12 passed (12)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/components/navigation/capability-projection/FR-009.capabilityNavigation.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  12 passed (12)"
+      }
+    },
+    {
+      "file": "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  7 passed (7)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  7 passed (7)"
+      }
+    },
+    {
+      "file": "apps/portal/src/components/navigation/capability-projection/US-41.5.navigationProjection.test.tsx",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/components/navigation/capability-projection/US-41.5.navigationProjection.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  5 passed (5)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/components/navigation/capability-projection/US-41.5.navigationProjection.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  5 passed (5)"
+      }
+    },
+    {
+      "file": "apps/portal/src/pages/admin/role-grants/grant-navigation.test.tsx",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/pages/admin/role-grants/grant-navigation.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  5 passed (5)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/pages/admin/role-grants/grant-navigation.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  5 passed (5)"
+      }
+    },
+    {
+      "file": "apps/portal/src/release/enabled-screens-capabilities.test.ts",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/release/enabled-screens-capabilities.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  3 passed (3)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/release/enabled-screens-capabilities.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  3 passed (3)"
+      }
+    },
+    {
+      "file": "apps/portal/src/release/enabled-screens.test.ts",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/release/enabled-screens.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  3 passed (3)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/release/enabled-screens.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  3 passed (3)"
+      }
+    },
+    {
+      "file": "apps/portal/src/tests/lib/e2e-admin-principal-landing.test.ts",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/lib/e2e-admin-principal-landing.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  10 passed (10)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/lib/e2e-admin-principal-landing.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  10 passed (10)"
+      }
+    },
+    {
+      "file": "apps/portal/src/tests/release/FR-003.department-family-navigation-hook.test.ts",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/release/FR-003.department-family-navigation-hook.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  1 passed (1)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/release/FR-003.department-family-navigation-hook.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  1 passed (1)"
+      }
+    },
+    {
+      "file": "apps/portal/src/tests/release/release-navigation.G5.5.test.ts",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/release/release-navigation.G5.5.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  5 passed (5)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/release/release-navigation.G5.5.test.ts --maxWorkers=3",
+        "evidence_log_line": "      Tests  5 passed (5)"
+      }
+    },
+    {
+      "file": "apps/portal/src/tests/release/release-route-table.G5.5.test.tsx",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/release/release-route-table.G5.5.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  4 passed (4)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/release/release-route-table.G5.5.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  4 passed (4)"
+      }
+    },
+    {
+      "file": "apps/portal/src/tests/routes/FR-003.departments-release-absent.test.tsx",
+      "before": {
+        "result": "FAIL",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/routes/FR-003.departments-release-absent.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  2 failed | 4 passed (6)",
+        "failing_assertions": [
+          "AssertionError: expected false to be true // Object.is equality",
+          "AssertionError: expected [ {} ] to deeply equal [ { path: '/staff' }, {} ]"
+        ]
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "restored run",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/routes/FR-003.departments-release-absent.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  6 passed (6)"
+      }
+    },
+    {
+      "file": "apps/portal/src/tests/routes/alumni-release-absent.test.tsx",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/routes/alumni-release-absent.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  5 passed (5)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/routes/alumni-release-absent.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  5 passed (5)"
+      }
+    },
+    {
+      "file": "apps/portal/src/tests/routes/parent-release-absent.test.tsx",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/routes/parent-release-absent.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  5 passed (5)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/routes/parent-release-absent.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  5 passed (5)"
+      }
+    },
+    {
+      "file": "apps/portal/src/tests/routes/student-release-absent.test.tsx",
+      "before": {
+        "result": "PASS",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/routes/student-release-absent.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  5 passed (5)"
+      },
+      "after": {
+        "result": "PASS",
+        "execution": "unchanged; initial passing run retained, not repeated",
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/routes/student-release-absent.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  5 passed (5)"
+      }
+    }
+  ],
+  "break_and_restore": {
+    "mutation": "Temporary /staff early return true in portalRouteInBuild, then removed; production code has no final diff.",
+    "expected_failure": {
+      "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/routes/FR-003.departments-release-absent.test.tsx --maxWorkers=3",
+      "evidence_log_line": "      Tests  3 failed | 3 passed (6)"
+    },
+    "rewritten_assertion_failure": {
+      "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/routes/FR-003.departments-release-absent.test.tsx --maxWorkers=3",
+      "evidence_log_line": "AssertionError: expected true to be false // Object.is equality"
+    },
+    "restored": {
+      "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/routes/FR-003.departments-release-absent.test.tsx --maxWorkers=3",
+      "evidence_log_line": "      Tests  6 passed (6)"
+    }
+  },
+  "rewritten_expectations": [
+    {
+      "file": "apps/portal/src/tests/routes/FR-003.departments-release-absent.test.tsx",
+      "old": "/staff admitted in production",
+      "new": "/staff refused in production, staging and empty mode; kept in development/test",
+      "why_obsolete": "Unlisted screen cannot pass the canonical enabled-screen ceiling."
+    },
+    {
+      "file": "apps/portal/src/tests/routes/FR-003.departments-release-absent.test.tsx",
+      "old": "toString admitted in production",
+      "new": "toString refused in production",
+      "why_obsolete": "An inherited object property is not a listed screen."
+    },
+    {
+      "file": "apps/portal/src/tests/routes/FR-003.departments-release-absent.test.tsx",
+      "old": "legacy ENABLED override opens /departments",
+      "new": "legacy ENABLED override still refuses /departments",
+      "why_obsolete": "Legacy profile overrides cannot admit an unlisted screen."
+    },
+    {
+      "file": "apps/portal/src/tests/routes/FR-003.departments-release-absent.test.tsx",
+      "old": "routesInBuild retains /staff alongside pathless infrastructure",
+      "new": "routesInBuild removes /staff and /departments; retains listed /students, public /auth and infrastructure",
+      "why_obsolete": "Filtering is default closed, not ABSENT-only."
+    },
+    {
+      "file": "apps/portal/src/tests/routes/FR-003.departments-release-absent.test.tsx",
+      "old": "production sharedRoutes candidate table contains /staff",
+      "new": "release-filtered candidate table refuses /staff and retains /students",
+      "why_obsolete": "A candidate mount does not establish router reachability; assert the release ceiling."
+    }
+  ],
+  "code_fixes": [],
+  "checks": [
+    {
+      "check": "portal package typecheck",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal run typecheck",
+      "evidence_log_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0)"
+    },
+    {
+      "check": "changed portal file eslint",
+      "evidence_command": "pnpm exec eslint src/tests/routes/FR-003.departments-release-absent.test.tsx --no-warn-ignored --max-warnings=0",
+      "evidence_log_line": "{'output': '', 'exit_code': 0, 'error': None}"
+    },
+    {
+      "check": "backend mount-scope",
+      "evidence_command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "evidence_log_line": "PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "check": "script registration",
+      "evidence_command": "node --test scripts/script-tests-registered.test.mjs",
+      "evidence_log_line": "\u2139 pass 15"
+    }
+  ],
+  "follow_ups": [
+    "Orchestrator owns browser validation of apps/portal/e2e/multi-role-dashboard.spec.ts; this task explicitly prohibits browser runs."
+  ],
+  "unrun": [
+    {
+      "file": "apps/portal/e2e/multi-role-dashboard.spec.ts",
+      "reason": "Direct importer discovered by git grep; browser runs explicitly prohibited by task."
+    },
+    {
+      "file": "apps/portal/e2e/full-commercial-platform.spec.ts",
+      "reason": "grep hit is comments only, not an import; browser runs prohibited."
+    },
+    {
+      "file": "apps/portal/e2e/full-lms.spec.ts",
+      "reason": "grep hit is documentation only, not an import; browser runs prohibited."
+    },
+    {
+      "file": "backend/src/release-artifact/FR-003.release-artifact-absence.repo-contract.test.ts",
+      "reason": "grep hit is a source-file path string, not a module import; no backend change."
+    }
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "Legacy FR-003 expectations describe an ABSENT-only gate.",
+      "instance_fix": "Default-closed assertions; no list entries added.",
+      "tool_cause": "apps/portal/src/tests/routes/FR-003.departments-release-absent.test.tsx:37 (obsolete unaffected-path comment and assertions)",
+      "class_check": "Unlisted screen, inherited key and override refusals alongside listed/public and dev/test positive controls.",
+      "proof": {
+        "evidence_command": "pnpm --filter @brightpath/portal run test src/tests/routes/FR-003.departments-release-absent.test.tsx --maxWorkers=3",
+        "evidence_log_line": "      Tests  3 failed | 3 passed (6)"
+      }
+    }
+  ]
+}

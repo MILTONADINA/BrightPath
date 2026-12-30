@@ -62,9 +62,9 @@ abstract class TransportStatsResponseDto
 
   TransportStatsResponseDto._();
 
-  factory TransportStatsResponseDto([
-    void updates(TransportStatsResponseDtoBuilder b),
-  ]) = _$TransportStatsResponseDto;
+  factory TransportStatsResponseDto(
+          [void updates(TransportStatsResponseDtoBuilder b)]) =
+      _$TransportStatsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportStatsResponseDtoBuilder b) => b;
@@ -79,7 +79,7 @@ class _$TransportStatsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportStatsResponseDto,
-    _$TransportStatsResponseDto,
+    _$TransportStatsResponseDto
   ];
 
   @override
@@ -155,11 +155,9 @@ class _$TransportStatsResponseDtoSerializer
     TransportStatsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

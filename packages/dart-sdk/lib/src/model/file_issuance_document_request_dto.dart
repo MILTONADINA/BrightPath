@@ -20,10 +20,8 @@ part 'file_issuance_document_request_dto.g.dart';
 @BuiltValue()
 abstract class FileIssuanceDocumentRequestDto
     implements
-        Built<
-          FileIssuanceDocumentRequestDto,
-          FileIssuanceDocumentRequestDtoBuilder
-        > {
+        Built<FileIssuanceDocumentRequestDto,
+            FileIssuanceDocumentRequestDtoBuilder> {
   /// Operational school leaf
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -48,9 +46,9 @@ abstract class FileIssuanceDocumentRequestDto
 
   FileIssuanceDocumentRequestDto._();
 
-  factory FileIssuanceDocumentRequestDto([
-    void updates(FileIssuanceDocumentRequestDtoBuilder b),
-  ]) = _$FileIssuanceDocumentRequestDto;
+  factory FileIssuanceDocumentRequestDto(
+          [void updates(FileIssuanceDocumentRequestDtoBuilder b)]) =
+      _$FileIssuanceDocumentRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FileIssuanceDocumentRequestDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$FileIssuanceDocumentRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     FileIssuanceDocumentRequestDto,
-    _$FileIssuanceDocumentRequestDto,
+    _$FileIssuanceDocumentRequestDto
   ];
 
   @override
@@ -116,11 +114,9 @@ class _$FileIssuanceDocumentRequestDtoSerializer
     FileIssuanceDocumentRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

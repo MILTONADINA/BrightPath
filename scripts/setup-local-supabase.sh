@@ -187,9 +187,6 @@ VITE_APP_ENV=development
 VITE_APP_NAME=BrightPath
 VITE_ENABLE_PWA=true
 VITE_API_BASE_URL=http://localhost:8080
-
-# Storage Encryption (generate a secure key for production)
-VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS1mb3ItbG9jYWwtZGV2LTEyMzQ1Njc4OTA=
 EOF
     printf "${GREEN}\xE2\x9C\x93 Created .env.local file${NC}\n"
     echo ""

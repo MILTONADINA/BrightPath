@@ -85,7 +85,8 @@ def source_inventory():
     if not os.path.exists(os.path.join(ROOT, ".git")):
         return None
     result = subprocess.run(
-        ["git", "-C", ROOT, "ls-files", "-z", "--cached", "--others",
+        ["git", "-C", ROOT, "--git-dir", os.path.join(ROOT, ".git"),
+         "--work-tree", ROOT, "ls-files", "-z", "--cached", "--others",
          "--exclude-standard"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
     )
@@ -174,9 +175,10 @@ def write_manifest(reach):
         json.dump(sorted(reach), output, indent=0)
 
 
-def check_manifest(reach):
+def check_manifest(reach, manifest=None):
+    manifest = MANIFEST if manifest is None else manifest
     try:
-        with open(MANIFEST, encoding="utf-8") as source:
+        with open(manifest, encoding="utf-8") as source:
             recorded = json.load(source)
     except (OSError, json.JSONDecodeError) as error:
         raise RuntimeError(f"reachable manifest cannot be read: {error}") from error

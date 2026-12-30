@@ -20,7 +20,7 @@ import {
 } from '@/lib/api/library/losses';
 import { formatLibraryInstant } from '@/lib/api/library/library-request';
 import type { LossSelection } from './LossReviewPanel';
-import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX } from './LibraryViewStates.helpers';
 
 function StateIcon({ state }: { state: LossRecordState }) {
   if (state === 'pending_review') return <HourglassEmptyIcon fontSize="small" aria-hidden="true" />;

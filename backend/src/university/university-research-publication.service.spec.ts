@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
@@ -36,6 +37,7 @@ describe('FR-017 publication provenance (UniversityResearchPublicationService)',
 
   const mockTx = {
     research_publication_records: { create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 
@@ -176,6 +178,8 @@ describe('FR-017 publication provenance (UniversityResearchPublicationService)',
   it('FR-017 the publication is independent of academic status: only the record and its audit row are written', async () => {
     await service.createPublication(CONTEXT, PROJECT, dto());
     expect(Object.keys(mockTx).sort()).toEqual([
+      '$executeRaw',
+      'audit_facts',
       'audit_logs',
       'research_publication_records',
     ]);

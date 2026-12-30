@@ -32,6 +32,7 @@ import {
   replayOrConflict,
   runObligationGate,
 } from './conduct-outcome-obligation.helper';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 /**
  * FR-007 / US-60.5: links a separate support obligation (a counseling record)
@@ -148,7 +149,7 @@ export class ConductOutcomeObligationService {
           },
           select: OBLIGATION_SELECT,
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

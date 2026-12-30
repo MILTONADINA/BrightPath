@@ -175,9 +175,7 @@ describe('US-04.7 Accept a purpose-specific public lead and convert it without i
         submission({ channel: 'SMS', contact_value: '+254700000001' }),
       ].map((body) => failure(h.intake.submit(body))),
     );
-    expect(
-      new Set(refusals.map((e) => `${e.code}|${e.message}`)),
-    ).toEqual(
+    expect(new Set(refusals.map((e) => `${e.code}|${e.message}`))).toEqual(
       new Set([
         `${ErrorCode.ADMISSIONS_LEAD_NOT_ACCEPTED}|The submission could not be accepted.`,
       ]),
@@ -240,7 +238,9 @@ describe('US-04.7 Accept a purpose-specific public lead and convert it without i
       rateAllowed: (id) => !id.startsWith('admissions-lead:school:'),
     });
     const throttled = await failure(burst.intake.submit(submission()));
-    expect(throttled.code).toBe(ErrorCode.ADMISSIONS_LEAD_ABUSE_BUDGET_EXCEEDED);
+    expect(throttled.code).toBe(
+      ErrorCode.ADMISSIONS_LEAD_ABUSE_BUDGET_EXCEEDED,
+    );
     expect(burst.tables.admission_leads).toHaveLength(0);
     const spent = await leadHarness({
       rateAllowed: (id) => !id.startsWith('admissions-lead:contact:'),
@@ -345,8 +345,13 @@ describe('US-04.7 Accept a purpose-specific public lead and convert it without i
       'ADMISSION_LEAD_CONVERTED',
     ]);
     expect(Object.keys(first).sort()).toEqual(
-      ['application_id', 'application_state', 'created_at', 'id', 'lead_id']
-        .sort(),
+      [
+        'application_id',
+        'application_state',
+        'created_at',
+        'id',
+        'lead_id',
+      ].sort(),
     );
   });
 

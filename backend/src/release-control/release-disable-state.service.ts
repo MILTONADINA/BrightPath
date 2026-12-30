@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { STATE_ROW_ID } from './release-control.helper';
+/** Singleton control-plane row, shared with the release-control writers. */
+export const STATE_ROW_ID = 1;
 
 /**
  * Feature 39 (FR-015 edge case): the emergency-disable state.

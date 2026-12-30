@@ -44,9 +44,9 @@ abstract class CreateRubricCriterionDto
 
   CreateRubricCriterionDto._();
 
-  factory CreateRubricCriterionDto([
-    void updates(CreateRubricCriterionDtoBuilder b),
-  ]) = _$CreateRubricCriterionDto;
+  factory CreateRubricCriterionDto(
+          [void updates(CreateRubricCriterionDtoBuilder b)]) =
+      _$CreateRubricCriterionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateRubricCriterionDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$CreateRubricCriterionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateRubricCriterionDto,
-    _$CreateRubricCriterionDto,
+    _$CreateRubricCriterionDto
   ];
 
   @override
@@ -97,9 +97,8 @@ class _$CreateRubricCriterionDtoSerializer
     yield r'levels';
     yield serializers.serialize(
       object.levels,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CreateRubricLevelDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CreateRubricLevelDto)]),
     );
   }
 
@@ -109,11 +108,9 @@ class _$CreateRubricCriterionDtoSerializer
     CreateRubricCriterionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -159,9 +156,8 @@ class _$CreateRubricCriterionDtoSerializer
         case r'levels':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CreateRubricLevelDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CreateRubricLevelDto)]),
           ) as BuiltList<CreateRubricLevelDto>;
           result.levels.replace(valueDes);
           break;

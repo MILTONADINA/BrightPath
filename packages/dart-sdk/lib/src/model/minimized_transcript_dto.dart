@@ -30,9 +30,9 @@ abstract class MinimizedTranscriptDto
 
   MinimizedTranscriptDto._();
 
-  factory MinimizedTranscriptDto([
-    void updates(MinimizedTranscriptDtoBuilder b),
-  ]) = _$MinimizedTranscriptDto;
+  factory MinimizedTranscriptDto(
+          [void updates(MinimizedTranscriptDtoBuilder b)]) =
+      _$MinimizedTranscriptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MinimizedTranscriptDtoBuilder b) => b;
@@ -47,7 +47,7 @@ class _$MinimizedTranscriptDtoSerializer
   @override
   final Iterable<Type> types = const [
     MinimizedTranscriptDto,
-    _$MinimizedTranscriptDto,
+    _$MinimizedTranscriptDto
   ];
 
   @override
@@ -81,11 +81,9 @@ class _$MinimizedTranscriptDtoSerializer
     MinimizedTranscriptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

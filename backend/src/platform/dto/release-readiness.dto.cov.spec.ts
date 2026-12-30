@@ -16,6 +16,8 @@ describe('release health identity thunk', () => {
     const dto = plainToInstance(SurfaceContractsSystemHealthResponseDto, {
       release: { version: '1' },
     });
-    expect(dto.release).toBeInstanceOf(SurfaceContractsReleaseHealthIdentityDto);
+    expect(dto.release).toBeInstanceOf(
+      SurfaceContractsReleaseHealthIdentityDto,
+    );
   });
 });

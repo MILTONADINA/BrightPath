@@ -20,7 +20,8 @@ export const FILE_ISSUANCE_CAPABILITIES = [
   'document.read',
 ] as const;
 
-export type FileIssuanceCapability = (typeof FILE_ISSUANCE_CAPABILITIES)[number];
+export type FileIssuanceCapability =
+  (typeof FILE_ISSUANCE_CAPABILITIES)[number];
 
 /** Role -> capabilities. Empty until OWNER-GRANT-001 is decided. */
 export const FILE_ISSUANCE_GRANTS: Readonly<
@@ -37,7 +38,9 @@ export const FILE_ISSUANCE_ADMITTED_OPERATIONS: ReadonlySet<FileIssuanceCapabili
 export function rolesHoldFileIssuanceCapability(
   roles: readonly string[],
   capability: FileIssuanceCapability,
-  grants: Readonly<Record<string, readonly FileIssuanceCapability[]>> = FILE_ISSUANCE_GRANTS,
+  grants: Readonly<
+    Record<string, readonly FileIssuanceCapability[]>
+  > = FILE_ISSUANCE_GRANTS,
 ): boolean {
   return roles.some(
     (role) =>

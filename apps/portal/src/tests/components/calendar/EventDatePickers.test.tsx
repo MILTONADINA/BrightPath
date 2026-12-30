@@ -55,11 +55,6 @@ describe('EventDatePickers', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap();
-    expect(container).toBeTruthy();
-  });
-
   it('renders Start Date label', () => {
     wrap();
     expect(screen.getByText('Start Date')).toBeInTheDocument();

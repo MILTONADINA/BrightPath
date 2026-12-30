@@ -19,10 +19,8 @@ part 'subscription_invoice_cursor_page_dto.g.dart';
 @BuiltValue()
 abstract class SubscriptionInvoiceCursorPageDto
     implements
-        Built<
-          SubscriptionInvoiceCursorPageDto,
-          SubscriptionInvoiceCursorPageDtoBuilder
-        > {
+        Built<SubscriptionInvoiceCursorPageDto,
+            SubscriptionInvoiceCursorPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<SubscriptionInvoiceCursorItemDto> get data;
 
@@ -31,9 +29,9 @@ abstract class SubscriptionInvoiceCursorPageDto
 
   SubscriptionInvoiceCursorPageDto._();
 
-  factory SubscriptionInvoiceCursorPageDto([
-    void updates(SubscriptionInvoiceCursorPageDtoBuilder b),
-  ]) = _$SubscriptionInvoiceCursorPageDto;
+  factory SubscriptionInvoiceCursorPageDto(
+          [void updates(SubscriptionInvoiceCursorPageDtoBuilder b)]) =
+      _$SubscriptionInvoiceCursorPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SubscriptionInvoiceCursorPageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$SubscriptionInvoiceCursorPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     SubscriptionInvoiceCursorPageDto,
-    _$SubscriptionInvoiceCursorPageDto,
+    _$SubscriptionInvoiceCursorPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$SubscriptionInvoiceCursorPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SubscriptionInvoiceCursorItemDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(SubscriptionInvoiceCursorItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$SubscriptionInvoiceCursorPageDtoSerializer
     SubscriptionInvoiceCursorPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$SubscriptionInvoiceCursorPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SubscriptionInvoiceCursorItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SubscriptionInvoiceCursorItemDto)]),
           ) as BuiltList<SubscriptionInvoiceCursorItemDto>;
           result.data.replace(valueDes);
           break;

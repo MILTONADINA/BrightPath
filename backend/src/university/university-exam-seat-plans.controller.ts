@@ -28,6 +28,12 @@ import {
   PublishExamSeatPlanDto,
 } from './dto/university-exam-seat-plan.dto';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import {
+  UniversityExamSeatPlanDetailView,
+  UniversityExamSeatPlanProposalView,
+  UniversityExamSeatPlanPublicationView,
+  UniversityExamSeatPlanView,
+} from './dto/university-exam-schedule-response.dto';
 
 /** FR-015 seat and invigilator plans for a timetable slot. */
 @ApiTags('University')
@@ -45,7 +51,11 @@ export class UniversityExamSeatPlansController {
     summary:
       'Propose a deterministic seat and invigilator plan (not yet authoritative)',
   })
-  @ApiResponse({ status: 201, description: 'Plan proposed' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamSeatPlanProposalView,
+    description: 'Plan proposed',
+  })
   @ApiResponse({ status: 409, description: 'Capacity, pool or state conflict' })
   proposePlan(
     @Param('id', ParseUUIDPipe) id: string,
@@ -58,7 +68,11 @@ export class UniversityExamSeatPlansController {
   @Get(':id/seat-plans')
   @Roles(...EXAM_ADMIN_ROLES)
   @ApiOperation({ summary: 'List seat plan versions for a slot (max 100)' })
-  @ApiResponse({ status: 200, description: 'Plans returned' })
+  @ApiResponse({
+    status: 200,
+    type: [UniversityExamSeatPlanView],
+    description: 'Plans returned',
+  })
   listPlans(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
@@ -69,7 +83,11 @@ export class UniversityExamSeatPlansController {
   @Get(':id/seat-plans/:planId')
   @Roles(...EXAM_ADMIN_ROLES)
   @ApiOperation({ summary: 'Read one seat plan with its items (max 100)' })
-  @ApiResponse({ status: 200, description: 'Plan returned' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityExamSeatPlanDetailView,
+    description: 'Plan returned',
+  })
   getPlan(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('planId', ParseUUIDPipe) planId: string,
@@ -86,7 +104,11 @@ export class UniversityExamSeatPlansController {
     summary:
       'Publish a proposed plan atomically; supersedes the prior published plan',
   })
-  @ApiResponse({ status: 200, description: 'Plan published' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityExamSeatPlanPublicationView,
+    description: 'Plan published',
+  })
   @ApiResponse({
     status: 409,
     description: 'Inputs changed or conflicting seats',

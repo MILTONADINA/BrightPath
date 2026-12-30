@@ -35,10 +35,6 @@ describe('OwnerNetworkService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getNetworkStats', () => {
     it('should return correct stats structure', async () => {
       mockPrisma.schools.count.mockResolvedValue(5);

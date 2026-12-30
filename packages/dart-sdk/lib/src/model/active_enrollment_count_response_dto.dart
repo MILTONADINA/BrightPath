@@ -15,19 +15,17 @@ part 'active_enrollment_count_response_dto.g.dart';
 @BuiltValue()
 abstract class ActiveEnrollmentCountResponseDto
     implements
-        Built<
-          ActiveEnrollmentCountResponseDto,
-          ActiveEnrollmentCountResponseDtoBuilder
-        > {
+        Built<ActiveEnrollmentCountResponseDto,
+            ActiveEnrollmentCountResponseDtoBuilder> {
   /// Enrolled (enrolled|active)
   @BuiltValueField(wireName: r'count')
   int get count;
 
   ActiveEnrollmentCountResponseDto._();
 
-  factory ActiveEnrollmentCountResponseDto([
-    void updates(ActiveEnrollmentCountResponseDtoBuilder b),
-  ]) = _$ActiveEnrollmentCountResponseDto;
+  factory ActiveEnrollmentCountResponseDto(
+          [void updates(ActiveEnrollmentCountResponseDtoBuilder b)]) =
+      _$ActiveEnrollmentCountResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActiveEnrollmentCountResponseDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$ActiveEnrollmentCountResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActiveEnrollmentCountResponseDto,
-    _$ActiveEnrollmentCountResponseDto,
+    _$ActiveEnrollmentCountResponseDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$ActiveEnrollmentCountResponseDtoSerializer
     ActiveEnrollmentCountResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -42,9 +42,9 @@ abstract class PayrollReconciliationDto
 
   PayrollReconciliationDto._();
 
-  factory PayrollReconciliationDto([
-    void updates(PayrollReconciliationDtoBuilder b),
-  ]) = _$PayrollReconciliationDto;
+  factory PayrollReconciliationDto(
+          [void updates(PayrollReconciliationDtoBuilder b)]) =
+      _$PayrollReconciliationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollReconciliationDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$PayrollReconciliationDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollReconciliationDto,
-    _$PayrollReconciliationDto,
+    _$PayrollReconciliationDto
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$PayrollReconciliationDtoSerializer
     PayrollReconciliationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

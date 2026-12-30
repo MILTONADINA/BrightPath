@@ -20,10 +20,8 @@ part 'asset_evidence_controller_acquisitions200_response.g.dart';
 @BuiltValue()
 abstract class AssetEvidenceControllerAcquisitions200Response
     implements
-        Built<
-          AssetEvidenceControllerAcquisitions200Response,
-          AssetEvidenceControllerAcquisitions200ResponseBuilder
-        > {
+        Built<AssetEvidenceControllerAcquisitions200Response,
+            AssetEvidenceControllerAcquisitions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AssetEvidenceControllerAcquisitions200Response
 
   AssetEvidenceControllerAcquisitions200Response._();
 
-  factory AssetEvidenceControllerAcquisitions200Response([
-    void updates(AssetEvidenceControllerAcquisitions200ResponseBuilder b),
-  ]) = _$AssetEvidenceControllerAcquisitions200Response;
+  factory AssetEvidenceControllerAcquisitions200Response(
+          [void updates(
+              AssetEvidenceControllerAcquisitions200ResponseBuilder b)]) =
+      _$AssetEvidenceControllerAcquisitions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetEvidenceControllerAcquisitions200ResponseBuilder b,
-  ) => b;
+          AssetEvidenceControllerAcquisitions200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetEvidenceControllerAcquisitions200Response>
-  get serializer =>
-      _$AssetEvidenceControllerAcquisitions200ResponseSerializer();
+      get serializer =>
+          _$AssetEvidenceControllerAcquisitions200ResponseSerializer();
 }
 
 class _$AssetEvidenceControllerAcquisitions200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AssetEvidenceControllerAcquisitions200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssetEvidenceControllerAcquisitions200Response,
-    _$AssetEvidenceControllerAcquisitions200Response,
+    _$AssetEvidenceControllerAcquisitions200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AssetEvidenceControllerAcquisitions200ResponseSerializer
     AssetEvidenceControllerAcquisitions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

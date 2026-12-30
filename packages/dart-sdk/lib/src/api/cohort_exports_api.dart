@@ -9,7 +9,6 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'dart:typed_data';
-
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/api_cohort_export_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/api_cohort_export_controller_request201_response.dart';
@@ -42,7 +41,7 @@ class CohortExportsApi {
   /// Returns a [Future] containing a [Response] with a [ApiCohortExportControllerRequest201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiCohortExportControllerRequest201Response>>
-  apiCohortExportControllerGet({
+      apiCohortExportControllerGet({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -52,17 +51,21 @@ class CohortExportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/exports/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -85,9 +88,8 @@ class CohortExportsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiCohortExportControllerRequest201Response,
-              ),
+              specifiedType:
+                  const FullType(ApiCohortExportControllerRequest201Response),
             ) as ApiCohortExportControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -127,7 +129,7 @@ class CohortExportsApi {
   /// Returns a [Future] containing a [Response] with a [ApiCohortExportControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiCohortExportControllerList200Response>>
-  apiCohortExportControllerList({
+      apiCohortExportControllerList({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -140,10 +142,16 @@ class CohortExportsApi {
     final _path = r'/api/v1/exports';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -152,17 +160,11 @@ class CohortExportsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -182,9 +184,8 @@ class CohortExportsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiCohortExportControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(ApiCohortExportControllerList200Response),
             ) as ApiCohortExportControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -224,7 +225,7 @@ class CohortExportsApi {
   /// Returns a [Future] containing a [Response] with a [ApiCohortExportControllerRequest201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiCohortExportControllerRequest201Response>>
-  apiCohortExportControllerRequest({
+      apiCohortExportControllerRequest({
     required String idempotencyKey,
     required CohortExportRequestDto cohortExportRequestDto,
     CancelToken? cancelToken,
@@ -243,7 +244,11 @@ class CohortExportsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -255,13 +260,14 @@ class CohortExportsApi {
 
     try {
       const _type = FullType(CohortExportRequestDto);
-      _bodyData = _serializers.serialize(
-        cohortExportRequestDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(cohortExportRequestDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -285,9 +291,8 @@ class CohortExportsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiCohortExportControllerRequest201Response,
-              ),
+              specifiedType:
+                  const FullType(ApiCohortExportControllerRequest201Response),
             ) as ApiCohortExportControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -328,7 +333,7 @@ class CohortExportsApi {
   /// Returns a [Future] containing a [Response] with a [ApiCohortExportControllerRetrieve201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiCohortExportControllerRetrieve201Response>>
-  apiCohortExportControllerRetrieve({
+      apiCohortExportControllerRetrieve({
     required String id,
     required String idempotencyKey,
     required CohortExportRetrievalRequestDto cohortExportRetrievalRequestDto,
@@ -340,11 +345,9 @@ class CohortExportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/exports/{id}/retrievals'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -353,7 +356,11 @@ class CohortExportsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -365,13 +372,14 @@ class CohortExportsApi {
 
     try {
       const _type = FullType(CohortExportRetrievalRequestDto);
-      _bodyData = _serializers.serialize(
-        cohortExportRetrievalRequestDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(cohortExportRetrievalRequestDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -395,9 +403,8 @@ class CohortExportsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiCohortExportControllerRetrieve201Response,
-              ),
+              specifiedType:
+                  const FullType(ApiCohortExportControllerRetrieve201Response),
             ) as ApiCohortExportControllerRetrieve201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -438,7 +445,7 @@ class CohortExportsApi {
   /// Returns a [Future] containing a [Response] with a [ApiCohortExportControllerRequest201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiCohortExportControllerRequest201Response>>
-  apiCohortExportLifecycleControllerCancel({
+      apiCohortExportLifecycleControllerCancel({
     required String id,
     required String idempotencyKey,
     required CohortExportIntentDto cohortExportIntentDto,
@@ -450,11 +457,9 @@ class CohortExportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/exports/{id}/cancel'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -463,7 +468,11 @@ class CohortExportsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -475,13 +484,14 @@ class CohortExportsApi {
 
     try {
       const _type = FullType(CohortExportIntentDto);
-      _bodyData = _serializers.serialize(
-        cohortExportIntentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(cohortExportIntentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -505,9 +515,8 @@ class CohortExportsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiCohortExportControllerRequest201Response,
-              ),
+              specifiedType:
+                  const FullType(ApiCohortExportControllerRequest201Response),
             ) as ApiCohortExportControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -559,18 +568,22 @@ class CohortExportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/exports/{id}/content'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
       responseType: ResponseType.bytes,
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -579,16 +592,10 @@ class CohortExportsApi {
 
     final _queryParameters = <String, dynamic>{
       r'retrieval_id': encodeQueryParameter(
-        _serializers,
-        retrievalId,
-        const FullType(String),
-      ),
+          _serializers, retrievalId, const FullType(String)),
       if (chunk != null)
-        r'chunk': encodeQueryParameter(
-          _serializers,
-          chunk,
-          const FullType(num),
-        ),
+        r'chunk':
+            encodeQueryParameter(_serializers, chunk, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -644,11 +651,11 @@ class CohortExportsApi {
   /// Returns a [Future] containing a [Response] with a [ApiCohortExportLifecycleControllerPhysicalIssue200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiCohortExportLifecycleControllerPhysicalIssue200Response>>
-  apiCohortExportLifecycleControllerPhysicalIssue({
+      apiCohortExportLifecycleControllerPhysicalIssue({
     required String id,
     required String idempotencyKey,
     required CohortExportPhysicalIssueRequestDto
-    cohortExportPhysicalIssueRequestDto,
+        cohortExportPhysicalIssueRequestDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -657,11 +664,9 @@ class CohortExportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/exports/{id}/physical-issues'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -670,7 +675,11 @@ class CohortExportsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -682,13 +691,14 @@ class CohortExportsApi {
 
     try {
       const _type = FullType(CohortExportPhysicalIssueRequestDto);
-      _bodyData = _serializers.serialize(
-        cohortExportPhysicalIssueRequestDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(cohortExportPhysicalIssueRequestDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -713,8 +723,7 @@ class CohortExportsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ApiCohortExportLifecycleControllerPhysicalIssue200Response,
-              ),
+                  ApiCohortExportLifecycleControllerPhysicalIssue200Response),
             ) as ApiCohortExportLifecycleControllerPhysicalIssue200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -755,7 +764,7 @@ class CohortExportsApi {
   /// Returns a [Future] containing a [Response] with a [ApiCohortExportControllerRequest201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiCohortExportControllerRequest201Response>>
-  apiCohortExportLifecycleControllerRevoke({
+      apiCohortExportLifecycleControllerRevoke({
     required String id,
     required String idempotencyKey,
     required CohortExportIntentDto cohortExportIntentDto,
@@ -767,11 +776,9 @@ class CohortExportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/exports/{id}/revoke'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -780,7 +787,11 @@ class CohortExportsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -792,13 +803,14 @@ class CohortExportsApi {
 
     try {
       const _type = FullType(CohortExportIntentDto);
-      _bodyData = _serializers.serialize(
-        cohortExportIntentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(cohortExportIntentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -822,9 +834,8 @@ class CohortExportsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiCohortExportControllerRequest201Response,
-              ),
+              specifiedType:
+                  const FullType(ApiCohortExportControllerRequest201Response),
             ) as ApiCohortExportControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(

@@ -17,6 +17,7 @@ from .test_blueprint_reconciliation import BlueprintFixture
 class BlueprintReviewMatrixTests(unittest.TestCase):
     def setUp(self) -> None:
         self.base = Path(tempfile.mkdtemp(prefix="blueprint-review-matrix-"))
+        self.addCleanup(shutil.rmtree, self.base)
         self.fixture = BlueprintFixture(self.base)
         validation = blueprint.validate_repository(self.fixture.root, mode="structure")
         self.manifest_payload = self.fixture.manifest_path.read_bytes()
@@ -35,9 +36,6 @@ class BlueprintReviewMatrixTests(unittest.TestCase):
         self.run_nonce = "e" * 32
         self.source_head = "a" * 40
         self.source_fingerprint = "b" * 64
-
-    def tearDown(self) -> None:
-        shutil.rmtree(self.base)
 
     def nonce(self, index: int) -> str:
         return f"{index + 1:032x}"

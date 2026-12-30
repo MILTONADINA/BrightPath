@@ -3,13 +3,14 @@
  * form appears only for a source the server returned to this user.
  */
 import { useState, type FormEvent } from 'react';
+import { useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import type { SettlementRecord } from '@/lib/api/financial/finance-adjustments/types';
 import { LoadingState, ValueList } from './AdjustmentsStatus';
 import { TextInput } from './FormFields';
-import { formatMoney, UUID_V4 } from './money-format-helper';
+import { formatLedgerMoney, UUID_V4 } from './money-format-helper';
 
 export function CorrectionSourceStep(props: {
   source: SettlementRecord | null;
@@ -19,6 +20,7 @@ export function CorrectionSourceStep(props: {
 }) {
   const [id, setId] = useState('');
   const [error, setError] = useState<string | undefined>();
+  useUnsavedInputGuard(props.loading || (id.trim() !== '' && props.source?.id !== id.trim().toLowerCase()), id);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -59,8 +61,8 @@ export function CorrectionSourceStep(props: {
             ['Method', props.source.kind],
             ['Reference', `${props.source.reference_namespace}: ${props.source.reference}`],
             ['Date received', props.source.captured_on],
-            ['Amount received', formatMoney(props.source.money)],
-            ['Payer ID', props.source.payer_ref],
+            ['Amount received', formatLedgerMoney(props.source.money)],
+            ['Payer', props.source.payer_text ?? props.source.payer_ref],
             ['Learner ID', props.source.student_id],
           ]}
         />

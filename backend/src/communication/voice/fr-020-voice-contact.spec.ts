@@ -198,7 +198,10 @@ describe('FR-020 BP-COMMS-VOICE-CONTACT-AC-001 voice contact boundary', () => {
     });
     expect(
       await codeOf(
-        b.service.requestCall(actor, { ...intent, organizationId: OTHER_SCHOOL }),
+        b.service.requestCall(actor, {
+          ...intent,
+          organizationId: OTHER_SCHOOL,
+        }),
       ),
     ).toMatchObject({ code: VOICE_RELATIONSHIP_NOT_CURRENT });
     expect(scoped.students.findFirst).not.toHaveBeenCalled();
@@ -215,7 +218,10 @@ describe('FR-020 BP-COMMS-VOICE-CONTACT-AC-001 voice contact boundary', () => {
     expect(result).toEqual({ providerCallId: 'call-1' });
     expect(JSON.stringify(result)).not.toContain(PHONE);
     expect(adapter.placeCall).toHaveBeenCalledWith(
-      expect.objectContaining({ dialTarget: PHONE, purpose: 'emergency_contact' }),
+      expect.objectContaining({
+        dialTarget: PHONE,
+        purpose: 'emergency_contact',
+      }),
     );
   });
 
@@ -229,7 +235,10 @@ describe('FR-020 BP-COMMS-VOICE-CONTACT-AC-001 voice contact boundary', () => {
     });
     expect(
       await codeOf(
-        service.requestRecording(actor, { ...intent, providerCallId: 'call-1' }),
+        service.requestRecording(actor, {
+          ...intent,
+          providerCallId: 'call-1',
+        }),
       ),
     ).toMatchObject({ code: VOICE_RECORDING_DISABLED });
     expect(adapter.startRecording).not.toHaveBeenCalled();
@@ -246,7 +255,10 @@ describe('FR-020 BP-COMMS-VOICE-CONTACT-AC-001 voice contact boundary', () => {
     });
     expect(
       await codeOf(
-        service.requestRecording(actor, { ...intent, providerCallId: 'call-1' }),
+        service.requestRecording(actor, {
+          ...intent,
+          providerCallId: 'call-1',
+        }),
       ),
     ).toMatchObject({ code: VOICE_CAPABILITY_NOT_GRANTED });
     expect(grants.isGranted).toHaveBeenCalledWith(
@@ -257,7 +269,10 @@ describe('FR-020 BP-COMMS-VOICE-CONTACT-AC-001 voice contact boundary', () => {
 
   it.each([
     ['a purpose outside the relationship catalogue', 'fee_collection_calls'],
-    ['a catalogue purpose the profile does not admit for calling', 'payer_notices'],
+    [
+      'a catalogue purpose the profile does not admit for calling',
+      'payer_notices',
+    ],
   ])('enabling calling does not permit %s', async (_label, purpose) => {
     const prisma = prismaMock({ relationship: true });
     const grants = grantsFor(VOICE_CALL_CAPABILITY);
@@ -287,7 +302,9 @@ describe('FR-020 BP-COMMS-VOICE-CONTACT-AC-001 voice contact boundary', () => {
     ).toMatchObject({ code: VOICE_CHANNEL_DISABLED });
     const throwingGrants = build({
       profile: callOnlyProfile,
-      grants: { isGranted: () => Promise.reject(new Error('grant store down')) },
+      grants: {
+        isGranted: () => Promise.reject(new Error('grant store down')),
+      },
       prisma,
     });
     expect(

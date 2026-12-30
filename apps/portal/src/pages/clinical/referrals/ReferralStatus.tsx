@@ -14,7 +14,7 @@ import type {
 } from '@/hooks/clinical/useClinicalReferrals';
 import { StateChip, type StateTone } from '../emergency/ClinicalActionNotices';
 
-export const REFERRAL_STATUS_MESSAGES = {
+const REFERRAL_STATUS_MESSAGES = {
   dispatchPending: 'Dispatch pending',
   dispatchUnconfirmed: 'Dispatch unconfirmed',
   dispatchSent: 'Sent, not confirmed',
@@ -35,7 +35,7 @@ export const REFERRAL_STATUS_MESSAGES = {
 
 const M = REFERRAL_STATUS_MESSAGES;
 
-export function dispatchChip(state: ReferralDispatchState): { label: string; tone: StateTone } {
+function dispatchChip(state: ReferralDispatchState): { label: string; tone: StateTone } {
   switch (state) {
     case 'pending':
       return { label: M.dispatchPending, tone: 'waiting' };
@@ -49,7 +49,7 @@ export function dispatchChip(state: ReferralDispatchState): { label: string; ton
   }
 }
 
-export function followUpChip(state: ReferralFollowUpState): { label: string; tone: StateTone } {
+function followUpChip(state: ReferralFollowUpState): { label: string; tone: StateTone } {
   if (state === 'open') return { label: M.followUpPending, tone: 'waiting' };
   if (state === 'closed') return { label: M.followUpClosed, tone: 'done' };
   return { label: M.followUpUnknown, tone: 'unknown' };

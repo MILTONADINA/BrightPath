@@ -3,7 +3,7 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:brightpath_api/src/model/fee_policy_version_response_dto.dart';
+import 'package:brightpath_api/src/model/fee_policy_version_read_response_dto.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/fee_policy_page_meta_response_dto.dart';
 import 'package:built_value/built_value.dart';
@@ -21,16 +21,16 @@ abstract class FeePolicyPageResponseDto
     implements
         Built<FeePolicyPageResponseDto, FeePolicyPageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
-  BuiltList<FeePolicyVersionResponseDto> get data;
+  BuiltList<FeePolicyVersionReadResponseDto> get data;
 
   @BuiltValueField(wireName: r'meta')
   FeePolicyPageMetaResponseDto get meta;
 
   FeePolicyPageResponseDto._();
 
-  factory FeePolicyPageResponseDto([
-    void updates(FeePolicyPageResponseDtoBuilder b),
-  ]) = _$FeePolicyPageResponseDto;
+  factory FeePolicyPageResponseDto(
+          [void updates(FeePolicyPageResponseDtoBuilder b)]) =
+      _$FeePolicyPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FeePolicyPageResponseDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$FeePolicyPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FeePolicyPageResponseDto,
-    _$FeePolicyPageResponseDto,
+    _$FeePolicyPageResponseDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$FeePolicyPageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FeePolicyVersionResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(FeePolicyVersionReadResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$FeePolicyPageResponseDtoSerializer
     FeePolicyPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,10 +95,9 @@ class _$FeePolicyPageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FeePolicyVersionResponseDto),
-            ]),
-          ) as BuiltList<FeePolicyVersionResponseDto>;
+            specifiedType: const FullType(
+                BuiltList, [FullType(FeePolicyVersionReadResponseDto)]),
+          ) as BuiltList<FeePolicyVersionReadResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':

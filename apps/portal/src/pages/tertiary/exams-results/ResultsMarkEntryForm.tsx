@@ -9,7 +9,7 @@ import {
   type TertiaryExamApiError,
   type TertiaryExamMarkEntry,
 } from '@/lib/api/tertiary-exams-results';
-import { asExamError, useExamIntent } from './ExamScreenStates';
+import { asExamError, useExamIntent } from './ExamScreenStates.helpers';
 import { isUuid, isValidMark } from './results-state';
 
 interface Props {
@@ -55,7 +55,7 @@ export function ResultsMarkEntryForm({ onEntered, onAddressed, onError }: Props)
 
   return (
     <Stack spacing={2}>
-      <Box component="form" onSubmit={submit} aria-label="Enter a mark">
+      <Box component="form" onSubmit={(event) => { void submit(event); }} aria-label="Enter a mark">
         <Typography variant="subtitle1" component="h3" gutterBottom>
           Enter a mark
         </Typography>

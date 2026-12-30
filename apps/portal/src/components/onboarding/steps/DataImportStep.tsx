@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createCsvBlob } from '@/lib/exports/portal-export';
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DownloadIcon from "@mui/icons-material/Download";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -18,6 +19,7 @@ import { CourseImport } from "./imports/CourseImport";
 import { ClassesImport } from "./imports/ClassesImport";
 import { CourseUnitsImport } from "./imports/CourseUnitsImport";
 import { downloadBlob } from "@/lib/utils/download";
+import { serializeCsvTemplate, buildCsv, parseCsvRows } from '@/lib/csv/serializeCsv';
 import { Box } from "@mui/material";
 
 export function DataImportStep({
@@ -55,7 +57,7 @@ export function DataImportStep({
     ];
 
     templates.forEach(({ name, data }) => {
-      const blob = new Blob([data], { type: "text/csv" });
+      const blob = createCsvBlob(buildCsv(parseCsvRows(data)));
       downloadBlob(blob, name);
     });
   };
@@ -183,35 +185,40 @@ export function DataImportStep({
 }
 
 function generateStudentTemplate(): string {
-  return `full_name,email,phone,date_of_birth,gender,admission_number,admission_date,guardian_name,guardian_phone,guardian_email,guardian_relationship,medical_info
+  const template = `full_name,email,phone,date_of_birth,gender,admission_number,admission_date,guardian_name,guardian_phone,guardian_email,guardian_relationship,medical_info
 John Doe,john.doe@example.com,+254700000001,2005-03-15,male,STD001,2024-01-10,Jane Doe,+254700000002,jane.doe@example.com,mother,No known allergies
 Mary Smith,mary.smith@example.com,+254700000003,2006-07-22,female,STD002,2024-01-10,Robert Smith,+254700000004,robert.smith@example.com,father,Asthmatic`;
+  return serializeCsvTemplate(template);
 }
 
 function generateStaffTemplate(): string {
-  return `full_name,email,phone,date_of_birth,gender,role,department,subject_specialization,hire_date,employment_type
+  const template = `full_name,email,phone,date_of_birth,gender,role,department,subject_specialization,hire_date,employment_type
 Alice Johnson,alice.j@example.com,+254700000005,1985-05-12,female,teacher,Mathematics,Mathematics,2020-08-01,full_time
 Bob Wilson,bob.w@example.com,+254700000006,1978-11-30,male,teacher,Science,Physics,2018-01-15,full_time`;
+  return serializeCsvTemplate(template);
 }
 
 function generateCourseTemplate(): string {
-  return `code,name,program,department,credits,description
+  const template = `code,name,program,department,credits,description
 MATH101,Introduction to Algebra,Form 1,Mathematics,4,Basic algebraic concepts and operations
 PHYS101,Physics Fundamentals,Form 1,Science,4,Introduction to physics principles and laws
 ENG101,English Language,Form 1,Languages,4,Grammar and composition fundamentals`;
+  return serializeCsvTemplate(template);
 }
 
 function generateClassesTemplate(): string {
-  return `name,program,capacity,academic_year
+  const template = `name,program,capacity,academic_year
 Form 1A,Form 1,40,2024
 Form 2B,Form 2,38,2024
 Form 3C,Form 3,35,2024`;
+  return serializeCsvTemplate(template);
 }
 
 function generateCourseUnitsTemplate(): string {
-  return `course_code,unit_code,unit_name,credits,order_number,description
+  const template = `course_code,unit_code,unit_name,credits,order_number,description
 MATH101,UNIT1,Introduction to Algebra,2,1,Basic algebraic concepts and operations
 MATH101,UNIT2,Linear Equations,2,2,Solving linear equations and systems
 PHYS101,UNIT1,Mechanics Fundamentals,3,1,Newton's laws and motion
-PHYS101,UNIT2,Energy and Work,2,2,Work, energy, and power concepts`;
+PHYS101,UNIT2,Energy and Work,2,2,"Work, energy, and power concepts"`;
+  return serializeCsvTemplate(template);
 }

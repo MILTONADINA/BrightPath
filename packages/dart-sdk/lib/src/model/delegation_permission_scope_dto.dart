@@ -16,19 +16,17 @@ part 'delegation_permission_scope_dto.g.dart';
 @BuiltValue()
 abstract class DelegationPermissionScopeDto
     implements
-        Built<
-          DelegationPermissionScopeDto,
-          DelegationPermissionScopeDtoBuilder
-        > {
+        Built<DelegationPermissionScopeDto,
+            DelegationPermissionScopeDtoBuilder> {
   @BuiltValueField(wireName: r'permission')
   DelegationPermissionScopeDtoPermissionEnum get permission;
   // enum permissionEnum {  verify_grades,  };
 
   DelegationPermissionScopeDto._();
 
-  factory DelegationPermissionScopeDto([
-    void updates(DelegationPermissionScopeDtoBuilder b),
-  ]) = _$DelegationPermissionScopeDto;
+  factory DelegationPermissionScopeDto(
+          [void updates(DelegationPermissionScopeDtoBuilder b)]) =
+      _$DelegationPermissionScopeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DelegationPermissionScopeDtoBuilder b) => b;
@@ -43,7 +41,7 @@ class _$DelegationPermissionScopeDtoSerializer
   @override
   final Iterable<Type> types = const [
     DelegationPermissionScopeDto,
-    _$DelegationPermissionScopeDto,
+    _$DelegationPermissionScopeDto
   ];
 
   @override
@@ -67,11 +65,9 @@ class _$DelegationPermissionScopeDtoSerializer
     DelegationPermissionScopeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -89,9 +85,8 @@ class _$DelegationPermissionScopeDtoSerializer
         case r'permission':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DelegationPermissionScopeDtoPermissionEnum,
-            ),
+            specifiedType:
+                const FullType(DelegationPermissionScopeDtoPermissionEnum),
           ) as DelegationPermissionScopeDtoPermissionEnum;
           result.permission = valueDes;
           break;
@@ -130,7 +125,7 @@ class DelegationPermissionScopeDtoPermissionEnum extends EnumClass {
       _$delegationPermissionScopeDtoPermissionEnum_verifyGrades;
 
   static Serializer<DelegationPermissionScopeDtoPermissionEnum>
-  get serializer => _$delegationPermissionScopeDtoPermissionEnumSerializer;
+      get serializer => _$delegationPermissionScopeDtoPermissionEnumSerializer;
 
   const DelegationPermissionScopeDtoPermissionEnum._(String name) : super(name);
 

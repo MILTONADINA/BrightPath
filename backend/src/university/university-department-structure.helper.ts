@@ -101,7 +101,11 @@ export async function assertDepartmentStructure(
         'The faculty version is not in this school',
         'cross_school_parent',
       );
-    const current = await currentPublishedFacultyVersion(tx, scope, faculty.stable_id);
+    const current = await currentPublishedFacultyVersion(
+      tx,
+      scope,
+      faculty.stable_id,
+    );
     if (current?.id !== faculty.id)
       throw structureRefusal(
         'The faculty version is not the current published version',
@@ -129,7 +133,11 @@ export async function assertDepartmentStructure(
     );
   if (parent.stable_id === request.departmentStableId)
     throw structureRefusal('A department cannot be its own parent', 'cycle');
-  const current = await currentPublishedDepartmentVersion(tx, scope, parent.stable_id);
+  const current = await currentPublishedDepartmentVersion(
+    tx,
+    scope,
+    parent.stable_id,
+  );
   if (current?.id !== parent.id)
     throw structureRefusal(
       'The parent department version is not the current published version',

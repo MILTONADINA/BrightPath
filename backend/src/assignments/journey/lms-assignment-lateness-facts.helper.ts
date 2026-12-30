@@ -8,6 +8,7 @@ import type {
   LmsAssignmentJourneyLatenessFactDto,
   LmsAssignmentJourneyLatenessFactPageDto,
 } from '../dto/lms-assignment-journey-lateness-facts.dto';
+import { callerCursorArgs } from '../../common/keyset-pagination.helper';
 
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 100;
@@ -28,14 +29,27 @@ export class LmsAssignmentLatenessFacts {
     attemptId: string,
     query: LmsAssignmentJourneyPageQueryDto,
   ): Promise<LmsAssignmentJourneyLatenessFactPageDto> {
-    const { scope, attempt } = await resolveScopedAttempt(this.prisma, tenantId, attemptId);
-    await assertJourneyStaffAuthority(this.prisma, scope, actorId, LMS_JOURNEY_CAPABILITY.LATENESS_REVIEW);
+    const { scope, attempt } = await resolveScopedAttempt(
+      this.prisma,
+      tenantId,
+      attemptId,
+    );
+    await assertJourneyStaffAuthority(
+      this.prisma,
+      scope,
+      actorId,
+      LMS_JOURNEY_CAPABILITY.LATENESS_REVIEW,
+    );
     const take = Math.min(query.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
     const rows = await this.prisma.assignment_lateness_facts.findMany({
-      where: { tenant_id: tenantId, organization_id: scope.organizationId, attempt_id: attempt.id },
+      where: {
+        tenant_id: tenantId,
+        organization_id: scope.organizationId,
+        attempt_id: attempt.id,
+      },
       orderBy: [{ fact_version: 'desc' }, { id: 'asc' }],
       take: take + 1,
-      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      ...callerCursorArgs(query.cursor),
       select: {
         id: true,
         fact_version: true,
@@ -54,7 +68,11 @@ export class LmsAssignmentLatenessFacts {
     const versionIds = [...new Set(page.map((row) => row.version_id))];
     const versions = versionIds.length
       ? await this.prisma.assignment_versions.findMany({
-          where: { tenant_id: tenantId, organization_id: scope.organizationId, id: { in: versionIds } },
+          where: {
+            tenant_id: tenantId,
+            organization_id: scope.organizationId,
+            id: { in: versionIds },
+          },
           select: { id: true, version_no: true },
           take: MAX_LIMIT,
         })
@@ -74,7 +92,8 @@ export class LmsAssignmentLatenessFacts {
         reasonCode: row.reason_code ?? null,
         recordedAt: row.created_at.toISOString(),
       })),
-      nextCursor: rows.length > take ? (page[page.length - 1]?.id ?? null) : null,
+      nextCursor:
+        rows.length > take ? (page[page.length - 1]?.id ?? null) : null,
     };
   }
 }

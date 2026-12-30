@@ -35,8 +35,7 @@ export const HIGH_RISK_CHANNELS: readonly ObservationSource[] = [
 ];
 
 export type Verdict<C extends string = string> =
-  | { ok: true }
-  | { ok: false; code: C };
+  { ok: true } | { ok: false; code: C };
 
 const OK = { ok: true } as const;
 const no = <C extends string>(code: C) => ({ ok: false as const, code });
@@ -123,7 +122,8 @@ export function captureAdmission(
   setting: CaptureSetting | null,
 ): Verdict<'WORK_LEAVE.CAPTURE.NOT_ADMITTED'> {
   if (channel === 'MANUAL') return OK;
-  if (!setting || !setting.enabled) return no('WORK_LEAVE.CAPTURE.NOT_ADMITTED');
+  if (!setting || !setting.enabled)
+    return no('WORK_LEAVE.CAPTURE.NOT_ADMITTED');
   if (
     HIGH_RISK_CHANNELS.includes(channel) &&
     (!setting.impact_assessment_id || !setting.accessible_alternative_id)
@@ -134,10 +134,7 @@ export function captureAdmission(
 }
 
 export type CaptureTrust =
-  | 'TRUSTED'
-  | 'UNTRUSTED_REPLAY'
-  | 'UNTRUSTED_DEVICE'
-  | 'UNTRUSTED_PERSON';
+  'TRUSTED' | 'UNTRUSTED_REPLAY' | 'UNTRUSTED_DEVICE' | 'UNTRUSTED_PERSON';
 
 /** FR-006: a copied/replayed QR, wrong device or wrong person is never trusted. */
 export function verifyQrCapture(input: {
@@ -239,7 +236,8 @@ export function leaveDecisionAllowed(input: {
   // null = the conflict check could not be answered: fail closed.
   if (input.conflicted !== false) return no('WORK_LEAVE.CONFLICT_OF_INTEREST');
   const { outcome, approvedDays, requestedDays } = input;
-  if (outcome === 'REJECTED') return approvedDays.isZero() ? OK : no('WORK_LEAVE.DECISION.INVALID');
+  if (outcome === 'REJECTED')
+    return approvedDays.isZero() ? OK : no('WORK_LEAVE.DECISION.INVALID');
   if (outcome === 'APPROVED' && !approvedDays.equals(requestedDays)) {
     return no('WORK_LEAVE.DECISION.INVALID');
   }
@@ -285,7 +283,11 @@ export function projectLeaveRequest<
     days: String(row.days),
   };
   if (viewer === 'MANAGER' || viewer === 'PAYROLL') return base;
-  return { ...base, leave_type_code: row.leave_type_code, reason: row.reason ?? null };
+  return {
+    ...base,
+    leave_type_code: row.leave_type_code,
+    reason: row.reason ?? null,
+  };
 }
 
 // ---------------------------------------------------------------- FR-013/014
@@ -347,7 +349,10 @@ export function payrollAdmission(input: {
   | 'WORK_LEAVE.VERSION.CONFLICT'
 > {
   if (input.cohortFrozen !== true) return no('WORK_LEAVE.COHORT.NOT_FROZEN');
-  if (input.sourceState !== 'APPROVED' && input.sourceState !== 'PARTLY_APPROVED') {
+  if (
+    input.sourceState !== 'APPROVED' &&
+    input.sourceState !== 'PARTLY_APPROVED'
+  ) {
     return no('WORK_LEAVE.SOURCE.NOT_APPROVED');
   }
   if (!input.sourceIsCurrentVersion) return no('WORK_LEAVE.VERSION.CONFLICT');

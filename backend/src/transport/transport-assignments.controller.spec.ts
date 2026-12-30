@@ -48,8 +48,6 @@ describe('TransportAssignmentsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => expect(controller).toBeDefined());
-
   describe('assignDriverToVehicle', () => {
     it('should call service with driverId, vehicleId, and tenantId', () => {
       const data = { vehicleId: 'v1' } as any;

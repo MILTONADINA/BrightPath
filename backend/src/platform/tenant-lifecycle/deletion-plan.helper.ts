@@ -66,7 +66,12 @@ export function computePlanItems(
       data_class: dataClass,
       store,
       planned_action: planned,
-      outcome: planned === 'purge' ? 'not_started' : planned === 'retain_legal_hold' ? 'held' : 'retained',
+      outcome:
+        planned === 'purge'
+          ? 'not_started'
+          : planned === 'retain_legal_hold'
+            ? 'held'
+            : 'retained',
       hold_ref: holdRef,
       irreversible_omission: omission,
     });
@@ -83,7 +88,12 @@ export function computePlanItems(
   }
   for (const store of DELETION_STORES) {
     if (!covered.has(store)) {
-      decide('*', store, 'retain_no_policy', policy ? 'Store not covered by the counsel policy' : null);
+      decide(
+        '*',
+        store,
+        'retain_no_policy',
+        policy ? 'Store not covered by the counsel policy' : null,
+      );
     }
   }
   if (items.length > DELETION_PLAN_MAX_ITEMS) {
@@ -96,19 +106,31 @@ export function computePlanItems(
 }
 
 export function deletionPlanNotFound(): DomainException {
-  return new DomainException(ErrorCode.TENANT_DELETION_PLAN_NOT_FOUND, 'Deletion plan not found');
+  return new DomainException(
+    ErrorCode.TENANT_DELETION_PLAN_NOT_FOUND,
+    'Deletion plan not found',
+  );
 }
 
 export function deletionPolicyRequired(message: string): DomainException {
-  return new DomainException(ErrorCode.TENANT_DELETION_POLICY_REQUIRED, message);
+  return new DomainException(
+    ErrorCode.TENANT_DELETION_POLICY_REQUIRED,
+    message,
+  );
 }
 
 export function deletionExecutionDisabled(): DomainException {
-  return new DomainException(ErrorCode.RELEASE_OPERATION_DISABLED, 'This operation is not enabled');
+  return new DomainException(
+    ErrorCode.RELEASE_OPERATION_DISABLED,
+    'This operation is not enabled',
+  );
 }
 
 const PLAN_INCLUDE = {
-  items: { orderBy: [{ store: 'asc' }, { data_class: 'asc' }], take: DELETION_PLAN_MAX_ITEMS },
+  items: {
+    orderBy: [{ store: 'asc' }, { data_class: 'asc' }],
+    take: DELETION_PLAN_MAX_ITEMS,
+  },
 } satisfies Prisma.tenant_deletion_plansInclude;
 
 export type DeletionPlanWithItems = Prisma.tenant_deletion_plansGetPayload<{
@@ -128,7 +150,9 @@ export async function readOwnPlan(
   return plan;
 }
 
-export function projectPlan(plan: DeletionPlanWithItems): TenancyLifecycleDeletionPlanResponseDto {
+export function projectPlan(
+  plan: DeletionPlanWithItems,
+): TenancyLifecycleDeletionPlanResponseDto {
   return {
     id: plan.id,
     tenant_id: plan.tenant_id,

@@ -9,6 +9,8 @@ export interface NavItem {
   href: string;
   icon: SvgIconComponent;
   badge?: string | number;
+  /** Explicit atomic operation for entries independent of a legacy role home. */
+  operationId?: string;
   children?: NavItem[];
 }
 

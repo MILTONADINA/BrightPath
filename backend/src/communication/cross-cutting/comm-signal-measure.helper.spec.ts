@@ -12,8 +12,10 @@ function prismaWith(ages: Array<unknown>) {
   }
   return { $queryRaw };
 }
-const byId = (readings: Awaited<ReturnType<typeof measureCommOutboxSignals>>, id: string) =>
-  readings.find((r) => r.id === id)!;
+const byId = (
+  readings: Awaited<ReturnType<typeof measureCommOutboxSignals>>,
+  id: string,
+) => readings.find((r) => r.id === id)!;
 
 describe('measureCommOutboxSignals', () => {
   it('measures outbox and indeterminate ages and fires only past each threshold', async () => {
@@ -25,7 +27,10 @@ describe('measureCommOutboxSignals', () => {
     const out = await measureCommOutboxSignals(prisma as never, NOW);
     expect(byId(out, 'COMM-SIG-OUTBOX-AGE').status).toBe('firing');
     expect(byId(out, 'COMM-SIG-INDETERMINATE-PAID').status).toBe('ok');
-    expect(byId(out, 'COMM-SIG-INDETERMINATE-UNPAID')).toMatchObject({ status: 'ok', value: 12 });
+    expect(byId(out, 'COMM-SIG-INDETERMINATE-UNPAID')).toMatchObject({
+      status: 'ok',
+      value: 12,
+    });
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(3);
   });
 
@@ -42,7 +47,10 @@ describe('measureCommOutboxSignals', () => {
   });
 
   it('keeps the untriaged-report signal unknown because no calendar source is admitted', async () => {
-    const out = await measureCommOutboxSignals(prismaWith([0, 0, 0]) as never, NOW);
+    const out = await measureCommOutboxSignals(
+      prismaWith([0, 0, 0]) as never,
+      NOW,
+    );
     expect(byId(out, 'COMM-SIG-UNTRIAGED-REPORTS')).toMatchObject({
       status: 'unknown',
       value: null,
@@ -52,7 +60,9 @@ describe('measureCommOutboxSignals', () => {
   it('binds the clock and only the paid channel list in the queries', async () => {
     const prisma = prismaWith([0, 0, 0]);
     await measureCommOutboxSignals(prisma as never, NOW);
-    const sqls = prisma.$queryRaw.mock.calls.map((c) => c[0] as { values: unknown[]; sql: string });
+    const sqls = prisma.$queryRaw.mock.calls.map(
+      (c) => c[0] as { values: unknown[]; sql: string },
+    );
     expect(sqls[0].values).toContain(NOW);
     expect(sqls[1].values).toContain('sms');
     expect(sqls[2].sql).toContain('NOT IN');

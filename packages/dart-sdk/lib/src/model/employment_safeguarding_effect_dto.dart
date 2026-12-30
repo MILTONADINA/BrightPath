@@ -17,10 +17,8 @@ part 'employment_safeguarding_effect_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentSafeguardingEffectDto
     implements
-        Built<
-          EmploymentSafeguardingEffectDto,
-          EmploymentSafeguardingEffectDtoBuilder
-        > {
+        Built<EmploymentSafeguardingEffectDto,
+            EmploymentSafeguardingEffectDtoBuilder> {
   @BuiltValueField(wireName: r'externalAuthorityContacted')
   bool get externalAuthorityContacted;
 
@@ -32,9 +30,9 @@ abstract class EmploymentSafeguardingEffectDto
 
   EmploymentSafeguardingEffectDto._();
 
-  factory EmploymentSafeguardingEffectDto([
-    void updates(EmploymentSafeguardingEffectDtoBuilder b),
-  ]) = _$EmploymentSafeguardingEffectDto;
+  factory EmploymentSafeguardingEffectDto(
+          [void updates(EmploymentSafeguardingEffectDtoBuilder b)]) =
+      _$EmploymentSafeguardingEffectDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentSafeguardingEffectDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$EmploymentSafeguardingEffectDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentSafeguardingEffectDto,
-    _$EmploymentSafeguardingEffectDto,
+    _$EmploymentSafeguardingEffectDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$EmploymentSafeguardingEffectDtoSerializer
     EmploymentSafeguardingEffectDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

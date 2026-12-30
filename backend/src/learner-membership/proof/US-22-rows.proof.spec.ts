@@ -311,31 +311,33 @@ describe('feature 22 story rows through the real services', () => {
         intent_id: randomUUID(),
       },
     );
-    const step = (name: 'approve' | 'effective' | 'destination_failed') => ({
+    const step = (name: 'effective' | 'destination_failed') => ({
       evidence_ref: `e/${name}`,
       intent_id: randomUUID(),
-      ...(name === 'approve'
-        ? { decision: 'approve' as const }
-        : { step: name }),
+      step: name,
     });
     await failing.sagas.decide(
       failing.ids.tenant,
       failing.ids.decider,
       failingSaga,
       'destination_decision',
-      step('approve') as never,
+      {
+        decision: 'approve',
+        evidence_ref: 'e/approve',
+        intent_id: randomUUID(),
+      },
     );
     await failing.sagas.handover(
       failing.ids.tenant,
       failing.ids.decider,
       failingSaga,
-      step('effective') as never,
+      step('effective'),
     );
     const failed = await failing.sagas.handover(
       failing.ids.tenant,
       failing.ids.decider,
       failingSaga,
-      step('destination_failed') as never,
+      step('destination_failed'),
     );
     expect(failed).toMatchObject({
       state: 'destination_failed',
@@ -350,13 +352,14 @@ describe('feature 22 story rows through the real services', () => {
       approvedFields: ['full_name', 'date_of_birth'],
     });
     const { learnerId } = world.addLearner(['Akosua', 'Frimpong']);
+    const sensitive = {
+      outstanding_balance: 913377.55,
+      conduct_notes: 'secret conduct note [handover-conduct-canary]',
+      medical_notes: 'secret clinical note [handover-clinical-canary]',
+    };
     Object.assign(
       world.prisma.rows('students').find((s) => s.id === learnerId) ?? {},
-      {
-        outstanding_balance: 900,
-        conduct_notes: 'secret conduct note',
-        medical_notes: 'secret clinical note',
-      },
+      sensitive,
     );
     const sagaId = await acceptedTransferOut(world, learnerId);
     // Requesting an unapproved field is refused and nothing is issued.
@@ -383,7 +386,22 @@ describe('feature 22 story rows through the real services', () => {
       'date_of_birth',
       'full_name',
     ]);
-    expect(JSON.stringify(issued)).not.toMatch(/secret|900/);
+    // Inspect every key and value, including nested metadata and identifiers.
+    // A decimal money canary cannot occur inside a random UUID as "900" can.
+    const assertNoSensitiveData = (value: unknown): void => {
+      if (value !== null && typeof value === 'object') {
+        for (const [key, nested] of Object.entries(value)) {
+          assertNoSensitiveData(key);
+          assertNoSensitiveData(nested);
+        }
+        return;
+      }
+      expect(String(value)).not.toContain('secret');
+      for (const forbidden of Object.values(sensitive)) {
+        expect(String(value)).not.toContain(String(forbidden));
+      }
+    };
+    assertNoSensitiveData(issued);
     expect(world.prisma.rows('handover_packets')[0]).toMatchObject({
       recipient_confirmation_ref: 'confirmation/recipient/1',
       irreversible_download_acknowledged: true,

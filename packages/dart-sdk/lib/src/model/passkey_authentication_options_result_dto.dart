@@ -17,10 +17,8 @@ part 'passkey_authentication_options_result_dto.g.dart';
 @BuiltValue()
 abstract class PasskeyAuthenticationOptionsResultDto
     implements
-        Built<
-          PasskeyAuthenticationOptionsResultDto,
-          PasskeyAuthenticationOptionsResultDtoBuilder
-        > {
+        Built<PasskeyAuthenticationOptionsResultDto,
+            PasskeyAuthenticationOptionsResultDtoBuilder> {
   @BuiltValueField(wireName: r'ceremonyId')
   String get ceremonyId;
 
@@ -29,9 +27,9 @@ abstract class PasskeyAuthenticationOptionsResultDto
 
   PasskeyAuthenticationOptionsResultDto._();
 
-  factory PasskeyAuthenticationOptionsResultDto([
-    void updates(PasskeyAuthenticationOptionsResultDtoBuilder b),
-  ]) = _$PasskeyAuthenticationOptionsResultDto;
+  factory PasskeyAuthenticationOptionsResultDto(
+          [void updates(PasskeyAuthenticationOptionsResultDtoBuilder b)]) =
+      _$PasskeyAuthenticationOptionsResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PasskeyAuthenticationOptionsResultDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$PasskeyAuthenticationOptionsResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     PasskeyAuthenticationOptionsResultDto,
-    _$PasskeyAuthenticationOptionsResultDto,
+    _$PasskeyAuthenticationOptionsResultDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$PasskeyAuthenticationOptionsResultDtoSerializer
     PasskeyAuthenticationOptionsResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -104,9 +100,8 @@ class _$PasskeyAuthenticationOptionsResultDtoSerializer
         case r'options':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PasskeyAuthenticationRequestOptionsDto,
-            ),
+            specifiedType:
+                const FullType(PasskeyAuthenticationRequestOptionsDto),
           ) as PasskeyAuthenticationRequestOptionsDto;
           result.options.replace(valueDes);
           break;

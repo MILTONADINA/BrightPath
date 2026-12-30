@@ -47,7 +47,14 @@ export class EmploymentCaseRoleService {
     actorUserId: string,
   ) {
     return this.run((tx) =>
-      this.assignInTransaction(tx, complaintId, tenantId, scope, dto, actorUserId),
+      this.assignInTransaction(
+        tx,
+        complaintId,
+        tenantId,
+        scope,
+        dto,
+        actorUserId,
+      ),
     );
   }
 
@@ -72,7 +79,10 @@ export class EmploymentCaseRoleService {
       tenantId,
       organizationId: complaint.organization_id,
     };
-    const where = { tenant_id: tenantId, organization_id: complaint.organization_id };
+    const where = {
+      tenant_id: tenantId,
+      organization_id: complaint.organization_id,
+    };
 
     const replay = await tx.employment_case_roles.findFirst({
       where: { ...where, intent_id: dto.intent_id },
@@ -101,8 +111,16 @@ export class EmploymentCaseRoleService {
     if (dto.principal_id === actorUserId) conflictedActor('self_assignment');
 
     // The assigner must not be a party to the case either (named party or subject).
-    const assignerFacts = await loadCaseConflictFacts(tx, caseScope, complaint, actorUserId);
-    const assignerConflict = caseRoleConflict(dto.role, { ...assignerFacts, isDecider: false });
+    const assignerFacts = await loadCaseConflictFacts(
+      tx,
+      caseScope,
+      complaint,
+      actorUserId,
+    );
+    const assignerConflict = caseRoleConflict(dto.role, {
+      ...assignerFacts,
+      isDecider: false,
+    });
     if (assignerConflict) conflictedActor(assignerConflict);
 
     const assignee = await tx.staff.findFirst({
@@ -125,7 +143,12 @@ export class EmploymentCaseRoleService {
       select: { id: true },
     });
     if (held) conflictedActor('holds_other_role');
-    const facts = await loadCaseConflictFacts(tx, caseScope, complaint, dto.principal_id);
+    const facts = await loadCaseConflictFacts(
+      tx,
+      caseScope,
+      complaint,
+      dto.principal_id,
+    );
     const reason = caseRoleConflict(dto.role, facts);
     if (reason) conflictedActor(reason);
 

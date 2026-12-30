@@ -17,6 +17,8 @@ import { AssetJourneyReportsController } from './journeys/asj-reports.controller
 import { AssetJourneyAdmissionGuard } from './journeys/asj-admission.guard';
 import { AssetJourneyAcquisitionService } from './journeys/asj-acquisition.service';
 import { AssetJourneyAdvisoriesService } from './journeys/asj-advisories.service';
+import { AssetJourneyAlertsController } from './journeys/asj-alerts.controller';
+import { AssetJourneyAlertsService } from './journeys/asj-alerts.service';
 import {
   AssetJourneyAdvisoriesCronController,
   AssetJourneyAdvisoriesJob,
@@ -65,6 +67,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     // assets/handovers, assets/disposals, assets/reports/*, assets/stores/
     // advisories); register them before the dynamic /assets/:id handlers.
     AssetJourneyAcquisitionController,
+    // FR-016: GET /assets/stores/alerts (advisory, admission-gated).
+    AssetJourneyAlertsController,
     AssetJourneyCustodyController,
     AssetJourneyMaintenanceController,
     AssetJourneyDisposalController,
@@ -114,6 +118,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetJourneyAdmissionGuard,
     AssetJourneyAcquisitionService,
     AssetJourneyAdvisoriesService,
+    AssetJourneyAlertsService,
     AssetJourneyAdvisoriesJob,
     AssetLegacyPatchGuard,
     AssetJourneyClassActivationService,

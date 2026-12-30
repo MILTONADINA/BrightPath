@@ -81,7 +81,10 @@ export async function enqueueChannelJobs(
   const out = new Map<string, ChannelEnqueueOutcome>();
   if (n.channels.includes('email')) {
     if (!contacts.email) {
-      out.set('email', { ok: false, reason: new Error(`No email on file for user ${n.userId}`) });
+      out.set('email', {
+        ok: false,
+        reason: new Error(`No email on file for user ${n.userId}`),
+      });
     } else {
       await queue.sendEmail(
         {
@@ -98,7 +101,10 @@ export async function enqueueChannelJobs(
   }
   if (n.channels.includes('sms')) {
     if (!contacts.phone) {
-      out.set('sms', { ok: false, reason: new Error(`No phone on file for user ${n.userId}`) });
+      out.set('sms', {
+        ok: false,
+        reason: new Error(`No phone on file for user ${n.userId}`),
+      });
     } else {
       await queue.sendSMS(
         {

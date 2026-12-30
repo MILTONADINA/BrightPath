@@ -31,9 +31,9 @@ abstract class UpdateSupportTicketDto
 
   UpdateSupportTicketDto._();
 
-  factory UpdateSupportTicketDto([
-    void updates(UpdateSupportTicketDtoBuilder b),
-  ]) = _$UpdateSupportTicketDto;
+  factory UpdateSupportTicketDto(
+          [void updates(UpdateSupportTicketDtoBuilder b)]) =
+      _$UpdateSupportTicketDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateSupportTicketDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$UpdateSupportTicketDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateSupportTicketDto,
-    _$UpdateSupportTicketDto,
+    _$UpdateSupportTicketDto
   ];
 
   @override
@@ -88,11 +88,9 @@ class _$UpdateSupportTicketDtoSerializer
     UpdateSupportTicketDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

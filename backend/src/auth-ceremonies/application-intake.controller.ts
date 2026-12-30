@@ -27,7 +27,10 @@ import { requireActorId } from '../common/require-actor-id';
 import { findProtectedField } from './application-intake-policy.helper';
 import { ApplicationIntakeService } from './application-intake.service';
 import { AuthorizationSnapshotService } from './authorization-snapshot.service';
-import { CeremonyOperation, CeremonyReleaseGuard } from './ceremony-release.guard';
+import {
+  CeremonyOperation,
+  CeremonyReleaseGuard,
+} from './ceremony-release.guard';
 import {
   AuthCeremoniesApplicationReceivedDto,
   AuthCeremoniesSubmitApplicationDto,
@@ -70,7 +73,9 @@ export class ApplicationIntakeController {
   @HttpCode(202)
   @ApiOperation({ summary: 'Submit one minimum-data application (disabled)' })
   @ApiAcceptedResponse({ type: AuthCeremoniesApplicationReceivedDto })
-  @ApiUnprocessableEntityResponse({ description: 'APPLICATION.FIELD.PROTECTED' })
+  @ApiUnprocessableEntityResponse({
+    description: 'APPLICATION.FIELD.PROTECTED',
+  })
   async submit(
     @Req() req: AuthenticatedRequest,
     @Body() body: AuthCeremoniesSubmitApplicationDto,

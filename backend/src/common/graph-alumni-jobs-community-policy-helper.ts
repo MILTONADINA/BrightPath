@@ -36,7 +36,10 @@ export const FORBIDDEN_CLAIM_KEYS = [
 ] as const;
 
 /** US-47.1: a posting never carries a direct-contact list to alumni. */
-export const UNSOLICITED_CONTACT_KEYS = ['recipient_ids', 'contact_alumni'] as const;
+export const UNSOLICITED_CONTACT_KEYS = [
+  'recipient_ids',
+  'contact_alumni',
+] as const;
 
 export function findForbiddenKeys(
   body: unknown,
@@ -80,7 +83,10 @@ export type VisibilityRefusal =
   | 'wrong_scope'
   | 'wrong_audience';
 
-export function audienceMatches(rule: AudienceRule, viewer: ViewerAudience): boolean {
+export function audienceMatches(
+  rule: AudienceRule,
+  viewer: ViewerAudience,
+): boolean {
   const byYear =
     viewer.graduation_year !== null &&
     rule.graduation_years.includes(viewer.graduation_year);
@@ -97,7 +103,8 @@ export function postingVisibility(
 ): { visible: true } | { visible: false; reason: VisibilityRefusal } {
   if (posting.organization_id !== viewer.organization_id)
     return { visible: false, reason: 'wrong_scope' };
-  if (!posting.poster_verified) return { visible: false, reason: 'poster_unverified' };
+  if (!posting.poster_verified)
+    return { visible: false, reason: 'poster_unverified' };
   if (posting.moderation_state !== 'APPROVED')
     return { visible: false, reason: 'not_moderated' };
   if (posting.expires_at.getTime() <= now.getTime())
@@ -110,11 +117,18 @@ export function postingVisibility(
 }
 
 /** Spec Data Ownership: a poster cannot moderate their own posting. */
-export function canModerate(posterUserId: string, moderatorUserId: string): boolean {
+export function canModerate(
+  posterUserId: string,
+  moderatorUserId: string,
+): boolean {
   return posterUserId !== moderatorUserId;
 }
 
-export const MODERATION_DECISIONS = ['APPROVED', 'REJECTED', 'WITHDRAWN'] as const;
+export const MODERATION_DECISIONS = [
+  'APPROVED',
+  'REJECTED',
+  'WITHDRAWN',
+] as const;
 export type ModerationDecision = (typeof MODERATION_DECISIONS)[number];
 
 // ------------------------------------------------------------------- FR-003
@@ -148,7 +162,9 @@ function hostMatches(host: string, entry: string): boolean {
 export function destinationShape(
   raw: string,
   policy: DestinationHostPolicy | null,
-): { ok: true; value: DestinationShape } | { ok: false; reason: DestinationRefusal } {
+):
+  | { ok: true; value: DestinationShape }
+  | { ok: false; reason: DestinationRefusal } {
   let url: URL;
   try {
     url = new URL(raw);
@@ -156,7 +172,8 @@ export function destinationShape(
     return { ok: false, reason: 'malformed' };
   }
   if (url.protocol !== 'https:') return { ok: false, reason: 'not_https' };
-  if (url.username || url.password) return { ok: false, reason: 'credentials_in_url' };
+  if (url.username || url.password)
+    return { ok: false, reason: 'credentials_in_url' };
   // LB-07: host allow/deny lists are school policy; none configured means refuse.
   if (!policy) return { ok: false, reason: 'policy_not_configured' };
   const host = url.hostname.toLowerCase();
@@ -165,7 +182,10 @@ export function destinationShape(
   if (!policy.allow_hosts.some((a) => hostMatches(host, a)))
     return { ok: false, reason: 'host_not_allowed' };
   url.hash = '';
-  return { ok: true, value: { normalized_url: url.toString(), scheme: 'https', host } };
+  return {
+    ok: true,
+    value: { normalized_url: url.toString(), scheme: 'https', host },
+  };
 }
 
 /** FR-003 / US-47.2: reviewed hand-off notice (versioned text, spec microcopy). */
@@ -258,37 +278,53 @@ export function dispatchVerdict(
   facts: DispatchFacts,
   now: Date,
 ): { send: true } | { send: false; reason: DispatchDropReason } {
-  if (facts.urgent && (facts.purpose !== 'EMERGENCY' || !facts.emergency_authorized))
+  if (
+    facts.urgent &&
+    (facts.purpose !== 'EMERGENCY' || !facts.emergency_authorized)
+  )
     return { send: false, reason: 'urgent_without_emergency' };
   if (facts.purpose === 'EMERGENCY' && !facts.emergency_authorized)
     return { send: false, reason: 'urgent_without_emergency' };
   if (!facts.consent) return { send: false, reason: 'consent_missing' };
-  if (facts.consent.purpose !== facts.purpose || facts.consent.channel !== facts.channel)
+  if (
+    facts.consent.purpose !== facts.purpose ||
+    facts.consent.channel !== facts.channel
+  )
     return { send: false, reason: 'purpose_mismatch' };
-  if (facts.consent.withdrawn_at) return { send: false, reason: 'consent_withdrawn' };
+  if (facts.consent.withdrawn_at)
+    return { send: false, reason: 'consent_withdrawn' };
   if (facts.sent_in_period >= facts.consent.max_per_period)
     return { send: false, reason: 'frequency_cap' };
   if (facts.purpose === 'NEWSLETTER' && !facts.content_approved)
     return { send: false, reason: 'content_not_approved' };
   if (facts.purpose !== 'EMERGENCY') {
-    if (!facts.quiet_hours) return { send: false, reason: 'quiet_hours_not_configured' };
-    if (inQuietHours(facts.quiet_hours, now)) return { send: false, reason: 'quiet_hours' };
+    if (!facts.quiet_hours)
+      return { send: false, reason: 'quiet_hours_not_configured' };
+    if (inQuietHours(facts.quiet_hours, now))
+      return { send: false, reason: 'quiet_hours' };
   }
-  if (ALUMNI_PAID_CHANNELS.includes(facts.channel) && !facts.cost_approval_current)
+  if (
+    ALUMNI_PAID_CHANNELS.includes(facts.channel) &&
+    !facts.cost_approval_current
+  )
     return { send: false, reason: 'cost_approval_missing' };
-  if (!facts.provider_approved) return { send: false, reason: 'provider_not_approved' };
+  if (!facts.provider_approved)
+    return { send: false, reason: 'provider_not_approved' };
   return { send: true };
 }
 
 /** Start of the current frequency period in UTC (caps count server commits). */
 export function periodStart(period: AlumniFrequencyPeriod, now: Date): Date {
-  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const d = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  );
   if (period === 'WEEK') {
     const dow = (d.getUTCDay() + 6) % 7;
     d.setUTCDate(d.getUTCDate() - dow);
     return d;
   }
-  if (period === 'MONTH') return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+  if (period === 'MONTH')
+    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
   const q = Math.floor(d.getUTCMonth() / 3) * 3;
   return new Date(Date.UTC(d.getUTCFullYear(), q, 1));
 }
@@ -312,7 +348,8 @@ export function communitySpaceAvailable(
   flagEnabled: boolean,
 ): boolean {
   if (!flagEnabled || !binding) return false;
-  if (!binding.moderated_service_accepted || !binding.moderation_staffed) return false;
+  if (!binding.moderated_service_accepted || !binding.moderation_staffed)
+    return false;
   if (space === 'gallery') return binding.media_grants_bound;
   return true;
 }
@@ -336,14 +373,17 @@ export type CommunityLinkMissing =
 
 const blank = (v: string | null | undefined) => !v || v.trim().length === 0;
 
-export function communityLinkMissing(input: CommunityLinkInput): CommunityLinkMissing[] {
+export function communityLinkMissing(
+  input: CommunityLinkInput,
+): CommunityLinkMissing[] {
   const missing: CommunityLinkMissing[] = [];
   if (blank(input.owner_principal_id)) missing.push('owner');
   if (blank(input.privacy_notice_ref)) missing.push('privacy_notice');
   if (blank(input.moderation_notice_ref)) missing.push('moderation_notice');
   if (blank(input.exit_path)) missing.push('exit_path');
   try {
-    if (new URL(input.url ?? '').protocol !== 'https:') missing.push('url_not_https');
+    if (new URL(input.url ?? '').protocol !== 'https:')
+      missing.push('url_not_https');
   } catch {
     missing.push('url_not_https');
   }

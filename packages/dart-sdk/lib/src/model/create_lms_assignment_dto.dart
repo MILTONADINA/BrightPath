@@ -83,9 +83,9 @@ abstract class CreateLmsAssignmentDto
 
   CreateLmsAssignmentDto._();
 
-  factory CreateLmsAssignmentDto([
-    void updates(CreateLmsAssignmentDtoBuilder b),
-  ]) = _$CreateLmsAssignmentDto;
+  factory CreateLmsAssignmentDto(
+          [void updates(CreateLmsAssignmentDtoBuilder b)]) =
+      _$CreateLmsAssignmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateLmsAssignmentDtoBuilder b) => b;
@@ -100,7 +100,7 @@ class _$CreateLmsAssignmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateLmsAssignmentDto,
-    _$CreateLmsAssignmentDto,
+    _$CreateLmsAssignmentDto
   ];
 
   @override
@@ -167,9 +167,8 @@ class _$CreateLmsAssignmentDtoSerializer
       yield r'submission_format';
       yield serializers.serialize(
         object.submissionFormat,
-        specifiedType: const FullType(
-          CreateLmsAssignmentDtoSubmissionFormatEnum,
-        ),
+        specifiedType:
+            const FullType(CreateLmsAssignmentDtoSubmissionFormatEnum),
       );
     }
     if (object.dueDate != null) {
@@ -215,11 +214,9 @@ class _$CreateLmsAssignmentDtoSerializer
     CreateLmsAssignmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -293,9 +290,8 @@ class _$CreateLmsAssignmentDtoSerializer
         case r'submission_format':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateLmsAssignmentDtoSubmissionFormatEnum,
-            ),
+            specifiedType:
+                const FullType(CreateLmsAssignmentDtoSubmissionFormatEnum),
           ) as CreateLmsAssignmentDtoSubmissionFormatEnum;
           result.submissionFormat = valueDes;
           break;
@@ -378,7 +374,7 @@ class CreateLmsAssignmentDtoSubmissionFormatEnum extends EnumClass {
       _$createLmsAssignmentDtoSubmissionFormatEnum_onlineQuiz;
 
   static Serializer<CreateLmsAssignmentDtoSubmissionFormatEnum>
-  get serializer => _$createLmsAssignmentDtoSubmissionFormatEnumSerializer;
+      get serializer => _$createLmsAssignmentDtoSubmissionFormatEnumSerializer;
 
   const CreateLmsAssignmentDtoSubmissionFormatEnum._(String name) : super(name);
 

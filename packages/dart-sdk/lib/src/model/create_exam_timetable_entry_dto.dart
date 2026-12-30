@@ -52,9 +52,9 @@ abstract class CreateExamTimetableEntryDto
 
   CreateExamTimetableEntryDto._();
 
-  factory CreateExamTimetableEntryDto([
-    void updates(CreateExamTimetableEntryDtoBuilder b),
-  ]) = _$CreateExamTimetableEntryDto;
+  factory CreateExamTimetableEntryDto(
+          [void updates(CreateExamTimetableEntryDtoBuilder b)]) =
+      _$CreateExamTimetableEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateExamTimetableEntryDtoBuilder b) => b;
@@ -69,7 +69,7 @@ class _$CreateExamTimetableEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateExamTimetableEntryDto,
-    _$CreateExamTimetableEntryDto,
+    _$CreateExamTimetableEntryDto
   ];
 
   @override
@@ -125,11 +125,9 @@ class _$CreateExamTimetableEntryDtoSerializer
     CreateExamTimetableEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -165,11 +165,6 @@ describe('RecipientsTab', () => {
       );
   });
 
-  it('renders RecipientsTab without crashing', () => {
-    const { container } = wrap(<RecipientsTab />);
-    expect(container).toBeTruthy();
-  });
-
   it('loads and maps every authoritative recipient directory', async () => {
     wrap(<RecipientsTab />);
     expect(await screen.findByText('Student Tagged')).toBeTruthy();

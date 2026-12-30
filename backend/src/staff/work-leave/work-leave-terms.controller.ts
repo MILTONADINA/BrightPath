@@ -45,6 +45,7 @@ import {
   WorkLeaveVersionPageQueryDto,
 } from './dto/work-leave-terms.dto';
 import * as WLRes from './dto/work-leave-route-response.dto';
+import * as Docs from './work-leave-terms.controller.swagger';
 
 /**
  * Employment relationships, term versions and work schedules (FR-001..FR-003).
@@ -54,9 +55,9 @@ import * as WLRes from './dto/work-leave-route-response.dto';
  */
 @ApiTags('Staff Work and Leave')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Capability not granted' })
-@ApiNotFoundResponse({ description: 'Not found in caller scope' })
+@ApiUnauthorizedResponse(Docs.CONTROLLER_UNAUTHORIZED)
+@ApiForbiddenResponse(Docs.CONTROLLER_FORBIDDEN)
+@ApiNotFoundResponse(Docs.CONTROLLER_NOT_FOUND)
 @Controller('staff')
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles()
@@ -65,9 +66,9 @@ export class WorkLeaveTermsController {
 
   @Post(':id/employment-relationships')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Record an employment relationship with contract evidence (FR-002)' })
-  @ApiConflictResponse({ description: 'Overlapping relationship' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiOperation(Docs.RECORD_RELATIONSHIP_OPERATION)
+  @ApiConflictResponse(Docs.RECORD_RELATIONSHIP_CONFLICT)
+  @ApiResponse(Docs.RECORD_RELATIONSHIP_RESPONSE_201)
   recordRelationship(
     @Param('id', ParseUUIDPipe) staffId: string,
     @Body() body: WorkLeaveRecordRelationshipDto,
@@ -78,9 +79,9 @@ export class WorkLeaveTermsController {
 
   @Post(':id/employment-terms')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Append an effective term version under CAS expected_version (FR-001)' })
-  @ApiConflictResponse({ description: 'Stale base version or overlapping effective date' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiOperation(Docs.CHANGE_TERMS_OPERATION)
+  @ApiConflictResponse(Docs.CHANGE_TERMS_CONFLICT)
+  @ApiResponse(Docs.CHANGE_TERMS_RESPONSE_201)
   changeTerms(
     @Param('id', ParseUUIDPipe) staffId: string,
     @Body() body: WorkLeaveChangeTermsDto,
@@ -90,8 +91,8 @@ export class WorkLeaveTermsController {
   }
 
   @Get(':id/employment-terms')
-  @ApiOperation({ summary: 'Read term version history (keyset, <= 100)' })
-  @ApiOkResponse({ description: 'Term versions', type: WLRes.StaffWorkLeaveTermsPageResponseDto })
+  @ApiOperation(Docs.LIST_TERMS_OPERATION)
+  @ApiOkResponse(Docs.LIST_TERMS_OK)
   listTerms(
     @Param('id', ParseUUIDPipe) staffId: string,
     @Query() query: WorkLeaveVersionPageQueryDto,
@@ -102,30 +103,36 @@ export class WorkLeaveTermsController {
 
   @Post(':id/employment-terms/:version/notice-acknowledgements')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Bind employee notice or acceptance to the exact version (FR-001)' })
-  @ApiCreatedResponse({ description: 'The recorded acknowledgement', type: WLRes.StaffWorkLeaveNoticeAcknowledgementResponseDto })
+  @ApiOperation(Docs.ACKNOWLEDGE_OPERATION)
+  @ApiCreatedResponse(Docs.ACKNOWLEDGE_CREATED)
   acknowledge(
     @Param('id', ParseUUIDPipe) staffId: string,
     @Param('version', ParseIntPipe) version: number,
     @Body() body: WorkLeaveNoticeAcknowledgementDto,
     @Req() req: Request,
   ): Promise<WLRes.StaffWorkLeaveNoticeAcknowledgementResponseDto> {
-    return acknowledgeNotice(this.ctx.deps, actorOf(req), staffId, version, body);
+    return acknowledgeNotice(
+      this.ctx.deps,
+      actorOf(req),
+      staffId,
+      version,
+      body,
+    );
   }
 
   @Post('schedules')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Draft a work schedule version; planned work only (FR-003)' })
-  @ApiConflictResponse({ description: 'Stale base version or overlapping effective date' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiOperation(Docs.DRAFT_SCHEDULE_OPERATION)
+  @ApiConflictResponse(Docs.DRAFT_SCHEDULE_CONFLICT)
+  @ApiResponse(Docs.DRAFT_SCHEDULE_RESPONSE_201)
   draftSchedule(@Body() body: WorkLeaveDraftScheduleDto, @Req() req: Request) {
     return draftSchedule(this.ctx.deps, actorOf(req), body);
   }
 
   @Post('schedules/:id/publish')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Publish a schedule version; the prior one stays effective for its dates' })
-  @ApiOkResponse({ description: 'The published schedule version', type: WLRes.StaffWorkLeaveScheduleVersionResponseDto })
+  @ApiOperation(Docs.PUBLISH_SCHEDULE_OPERATION)
+  @ApiOkResponse(Docs.PUBLISH_SCHEDULE_OK)
   publishSchedule(
     @Param('id', ParseUUIDPipe) scheduleId: string,
     @Body() body: WorkLeaveIntentDto,

@@ -33,6 +33,14 @@ export function receiptSchoolWhere(scope: ActorOrganizationScope): {
     : { organization_id: { in: scope.organizationIds } };
 }
 
+/** The receipt or its open reconciliation changed under the operator (compare-and-set lost, or the database guard refused). */
+export function receiptChanged(): DomainException {
+  return new DomainException(
+    ErrorCode.PROVIDER_CALLBACK_RECEIPT_STALE,
+    'Receipt changed; reload and retry',
+  );
+}
+
 export function receiptNotFound(): DomainException {
   return new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Receipt not found');
 }

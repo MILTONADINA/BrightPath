@@ -92,7 +92,6 @@ const LIST_A_LABEL_GATED_ALLOWLIST = [
   'academic/academic-structure.controller.ts',
   'communication/sms/sms-budget.controller.ts',
   'enrollments/enrollments-batch-withdraw.controller.ts',
-  'enrolment-create/enrolment-policy.controller.ts',
   'entitlements/entitlements-subscription.controller.ts',
   'grades/grades-revision.controller.ts',
   'identity/identity-account.controller.ts',
@@ -220,6 +219,74 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
     const gated = files
       .filter((f) => f.rel.endsWith('.controller.ts'))
       .filter((f) => {
+        if (f.rel === 'finance/finance-students.controller.ts') {
+          // Mixed controller: only the statement handlers declare list A.
+          // Check both groups, rather than exempting the controller unchecked.
+          const { FinanceStudentsController } =
+            require('../../finance/finance-students.controller') as typeof import('../../finance/finance-students.controller');
+          const { FinanceStudentStatementGuard } =
+            require('../../finance/finance-student-statement.guard') as typeof import('../../finance/finance-student-statement.guard');
+          const { RolesGuard } =
+            require('../roles.guard') as typeof import('../roles.guard');
+          const { SchoolCapabilityGuard } =
+            require('./school-capability.guard') as typeof import('./school-capability.guard');
+          expect(
+            Reflect.getMetadata('__guards__', FinanceStudentsController),
+          ).not.toContain(RolesGuard);
+          expect(FinanceStudentStatementGuard.prototype).toBeInstanceOf(
+            SchoolCapabilityGuard,
+          );
+          for (const route of ['listForStatements', 'statement'] as const) {
+            const handler = FinanceStudentsController.prototype[route];
+            expect(Reflect.getMetadata('__guards__', handler)).toEqual([
+              FinanceStudentStatementGuard,
+            ]);
+            expect(Reflect.getMetadata('roles', handler)).toBeUndefined();
+            expect(
+              Reflect.getMetadata('schoolGrantCapability', handler),
+            ).toEqual(['BP-STATEMENT-VIEW-001']);
+          }
+          for (const route of [
+            'listBasic',
+            'search',
+            'invoiceTenant',
+            'invoiceStudentProfile',
+          ] as const) {
+            const handler = FinanceStudentsController.prototype[route];
+            expect(Reflect.getMetadata('__guards__', handler)).toEqual([
+              RolesGuard,
+            ]);
+            expect(Reflect.getMetadata('roles', handler)).toEqual([
+              'admin',
+              'finance',
+              'bursar',
+            ]);
+            expect(
+              Reflect.getMetadata('schoolGrantCapability', handler),
+            ).toBeUndefined();
+          }
+          return false;
+        }
+        if (f.rel === 'identity/identity-invitation-reissue.controller.ts') {
+          const { IdentityInvitationReissueController } =
+            require('../../identity/identity-invitation-reissue.controller') as typeof import('../../identity/identity-invitation-reissue.controller');
+          const { SchoolCapabilityGuard } =
+            require('./school-capability.guard') as typeof import('./school-capability.guard');
+          const { SKIP_ROLES_KEY } =
+            require('../skip-roles.decorator') as typeof import('../skip-roles.decorator');
+          const handler = IdentityInvitationReissueController.prototype.reissue;
+          // RolesGuard still enforces principal liveness, but labels grant no
+          // authority: the route explicitly skips them and requires a grant.
+          expect(Reflect.getMetadata(SKIP_ROLES_KEY, handler)).toBe(true);
+          expect(Reflect.getMetadata('roles', handler)).toBeUndefined();
+          expect(Reflect.getMetadata('__guards__', handler)).toContain(
+            SchoolCapabilityGuard,
+          );
+          expect(Reflect.getMetadata('schoolGrantCapability', handler)).toEqual(
+            ['BP-INVITATION-REISSUE-001'],
+          );
+          return false;
+        }
         if (f.rel === 'students/students.controller.ts') {
           // The learner list read keeps its label path and ADDS the
           // roster-batch grant holder's read-back (INV-AUTHZ-046). Only the
@@ -254,6 +321,42 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
               Reflect.getMetadata('__guards__', controller.prototype[handler]),
             ).not.toContain(StudentsListReadGuard);
           }
+          return false;
+        }
+        if (
+          f.rel === 'record-boundaries/finance/statement-cohort.controller.ts'
+        ) {
+          // Row 41 (BP-STATEMENT-VIEW-001; OWNER_DECISIONS_2026-10-07.md:699, role names are labels): the
+          // statement page is grant-only. The export keeps RolesGuard with an
+          // empty role list, so it still refuses every caller.
+          const { RecordBoundaryStatementCohortController } =
+            require('../../record-boundaries/finance/statement-cohort.controller') as typeof import('../../record-boundaries/finance/statement-cohort.controller');
+          const { RolesGuard } =
+            require('../roles.guard') as typeof import('../roles.guard');
+          const { SchoolCapabilityGuard } =
+            require('./school-capability.guard') as typeof import('./school-capability.guard');
+          const controller = RecordBoundaryStatementCohortController;
+          expect(Reflect.getMetadata('__guards__', controller)).not.toContain(
+            RolesGuard,
+          );
+          expect(
+            Reflect.getMetadata('__guards__', controller.prototype.page),
+          ).toEqual([SchoolCapabilityGuard]);
+          expect(
+            Reflect.getMetadata('roles', controller.prototype.page),
+          ).toBeUndefined();
+          expect(
+            Reflect.getMetadata(
+              'schoolGrantCapability',
+              controller.prototype.page,
+            ),
+          ).toEqual(['BP-STATEMENT-VIEW-001']);
+          expect(
+            Reflect.getMetadata('__guards__', controller.prototype.export),
+          ).toEqual([RolesGuard]);
+          expect(
+            Reflect.getMetadata('roles', controller.prototype.export),
+          ).toEqual([]);
           return false;
         }
         if (f.rel !== 'enrollments/enrolment-exit.controller.ts') return true;

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,27 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const feed = vi.hoisted(() => ({
+  limits: [] as number[],
+  refetch: vi.fn(),
+  state: {
+    data: null as null | Array<{ id: string; created_at: string; metadata?: { description?: string }; profiles?: { full_name?: string } }>,
+    isLoading: true,
+    error: null as Error | null,
+  },
+}));
+
 vi.mock('@/hooks/useActivityFeed', () => ({
-  useActivities: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useActivities: (limit: number) => {
+    feed.limits.push(limit);
+    return { ...feed.state, refetch: feed.refetch };
+  },
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => (
+    <div data-testid="errorstate">{title}<button onClick={retry}>Retry</button></div>
+  ),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -45,8 +64,47 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('RecentActivityCard', () => {
-  it('renders RecentActivityCard without crashing', () => {
-    const { container } = wrap(<RecentActivityCard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    feed.limits.length = 0;
+    feed.refetch.mockReset();
+    feed.state = { data: null, isLoading: true, error: null };
+  });
+
+  it('requests the 10 latest activities and shows skeleton rows while loading', () => {
+    const { getAllByTestId, queryByText } = wrap(<RecentActivityCard />);
+    expect(feed.limits[0]).toBe(10);
+    expect(getAllByTestId('skeleton')).toHaveLength(5);
+    expect(queryByText('No recent activity')).toBeNull();
+  });
+
+  it('shows the no-activity message for an empty feed', () => {
+    feed.state = { data: [], isLoading: false, error: null };
+    const { getByText } = wrap(<RecentActivityCard />);
+    expect(getByText('No recent activity')).toBeInTheDocument();
+  });
+
+  it('lists each activity with its description and actor, falling back to Activity/System', () => {
+    feed.state = {
+      isLoading: false,
+      error: null,
+      data: [
+        { id: 'a1', created_at: new Date().toISOString(), metadata: { description: 'Fee payment recorded' }, profiles: { full_name: 'Grace Bursar' } },
+        { id: 'a2', created_at: new Date().toISOString() },
+      ],
+    };
+    const { getByText } = wrap(<RecentActivityCard />);
+    expect(getByText('Fee payment recorded')).toBeInTheDocument();
+    expect(getByText(/Grace Bursar/)).toBeInTheDocument();
+    expect(getByText('Activity')).toBeInTheDocument();
+    expect(getByText(/System/)).toBeInTheDocument();
+  });
+
+  it('shows a retryable error instead of an empty feed when the read fails', () => {
+    feed.state = { data: null, isLoading: false, error: new Error('offline') };
+    const { getByTestId, getByText, queryByText } = wrap(<RecentActivityCard />);
+    expect(getByTestId('errorstate')).toHaveTextContent('Recent activity unavailable');
+    expect(queryByText('No recent activity')).toBeNull();
+    fireEvent.click(getByText('Retry'));
+    expect(feed.refetch).toHaveBeenCalledTimes(1);
   });
 });

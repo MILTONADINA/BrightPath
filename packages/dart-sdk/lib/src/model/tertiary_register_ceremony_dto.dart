@@ -37,9 +37,9 @@ abstract class TertiaryRegisterCeremonyDto
 
   TertiaryRegisterCeremonyDto._();
 
-  factory TertiaryRegisterCeremonyDto([
-    void updates(TertiaryRegisterCeremonyDtoBuilder b),
-  ]) = _$TertiaryRegisterCeremonyDto;
+  factory TertiaryRegisterCeremonyDto(
+          [void updates(TertiaryRegisterCeremonyDtoBuilder b)]) =
+      _$TertiaryRegisterCeremonyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRegisterCeremonyDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$TertiaryRegisterCeremonyDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRegisterCeremonyDto,
-    _$TertiaryRegisterCeremonyDto,
+    _$TertiaryRegisterCeremonyDto
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$TertiaryRegisterCeremonyDtoSerializer
     TertiaryRegisterCeremonyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

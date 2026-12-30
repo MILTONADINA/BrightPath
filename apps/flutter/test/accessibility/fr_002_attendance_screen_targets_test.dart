@@ -10,7 +10,7 @@ import 'package:brightpath/features/attendance/screens/attendance_header.dart';
 import 'package:brightpath/features/attendance/screens/attendance_models.dart';
 import 'package:brightpath/features/attendance/screens/attendance_save_bar.dart';
 import 'package:brightpath/features/attendance/screens/attendance_student_row.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'native_a11y_harness.dart';

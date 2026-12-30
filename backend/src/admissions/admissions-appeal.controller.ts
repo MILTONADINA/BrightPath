@@ -28,6 +28,7 @@ import {
 import { AdmissionsIdempotencyKeyGuard } from './admissions-idempotency-key.guard';
 import { AdmissionsAppealService } from './admissions-appeal.service';
 import { FileAppealDto, ResolveAppealDto } from './dto/appeal.dto';
+import { AdmissionsAppealView } from './dto/admissions-command-response.dto';
 
 /**
  * BP-APPLICATION-APPEAL-001 routes (FR-011). The release guard denies both while
@@ -55,7 +56,11 @@ export class AdmissionsAppealController {
     summary: 'File an appeal against one admission decision (no state change)',
   })
   @ApiParam({ name: 'id', description: 'Decision id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Appeal filed as PENDING' })
+  @ApiResponse({
+    status: 201,
+    type: AdmissionsAppealView,
+    description: 'Appeal filed as PENDING',
+  })
   @ApiResponse({
     status: 404,
     description:
@@ -85,7 +90,11 @@ export class AdmissionsAppealController {
       'Resolve a pending appeal by an independent reviewer (original decision unchanged)',
   })
   @ApiParam({ name: 'id', description: 'Appeal id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Appeal resolved' })
+  @ApiResponse({
+    status: 201,
+    type: AdmissionsAppealView,
+    description: 'Appeal resolved',
+  })
   @ApiResponse({
     status: 403,
     description: 'ADMISSIONS.APPEAL.REVIEWER_CONFLICTED',

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
@@ -67,6 +68,7 @@ describe('FR-002/FR-013 asset policy versions and approval declarations', () => 
       aggregate: jest.fn(),
       create: jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

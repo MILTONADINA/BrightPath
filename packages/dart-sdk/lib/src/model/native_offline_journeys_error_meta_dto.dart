@@ -17,10 +17,8 @@ part 'native_offline_journeys_error_meta_dto.g.dart';
 @BuiltValue()
 abstract class NativeOfflineJourneysErrorMetaDto
     implements
-        Built<
-          NativeOfflineJourneysErrorMetaDto,
-          NativeOfflineJourneysErrorMetaDtoBuilder
-        > {
+        Built<NativeOfflineJourneysErrorMetaDto,
+            NativeOfflineJourneysErrorMetaDtoBuilder> {
   @BuiltValueField(wireName: r'timestamp')
   String get timestamp;
 
@@ -32,9 +30,9 @@ abstract class NativeOfflineJourneysErrorMetaDto
 
   NativeOfflineJourneysErrorMetaDto._();
 
-  factory NativeOfflineJourneysErrorMetaDto([
-    void updates(NativeOfflineJourneysErrorMetaDtoBuilder b),
-  ]) = _$NativeOfflineJourneysErrorMetaDto;
+  factory NativeOfflineJourneysErrorMetaDto(
+          [void updates(NativeOfflineJourneysErrorMetaDtoBuilder b)]) =
+      _$NativeOfflineJourneysErrorMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(NativeOfflineJourneysErrorMetaDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$NativeOfflineJourneysErrorMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     NativeOfflineJourneysErrorMetaDto,
-    _$NativeOfflineJourneysErrorMetaDto,
+    _$NativeOfflineJourneysErrorMetaDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$NativeOfflineJourneysErrorMetaDtoSerializer
     NativeOfflineJourneysErrorMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

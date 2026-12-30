@@ -1,7 +1,8 @@
 /**
  * BP-LEARNER-ONBOARD-001 flow: validate (no effect), then commit under one
- * intent id. A lost answer keeps the intent so the retry replays; a definitive
- * answer or changed details rotate it. A commit is offered only for the exact
+ * intent id. A lost answer, a 408 or any 5xx leaves the outcome unknown (the
+ * server may have saved it), so it keeps the intent and the retry replays; a
+ * definitive answer or changed details rotate it. A commit is offered only for the exact
  * details the last validation passed. Nothing is queued offline.
  */
 import { useRef, useState } from 'react';
@@ -30,8 +31,6 @@ export function detailsKey(details: LearnerOnboardDetails): string {
     details.first_name.trim(),
     (details.middle_name ?? '').trim(),
     details.last_name.trim(),
-    details.date_of_birth,
-    details.gender,
     details.cohort_version_id,
     details.effective_from,
   ]);
@@ -46,6 +45,11 @@ function clean(details: LearnerOnboardDetails): LearnerOnboardDetails {
     last_name: details.last_name.trim(),
     ...(middle ? { middle_name: middle } : { middle_name: undefined }),
   };
+}
+
+/** No answer, a timeout or a server fault: the save may or may not have happened. */
+function outcomeUnknown(status: number | null): boolean {
+  return status === null || status === 408 || status >= 500;
 }
 
 export function useLearnerOnboard(organizationId: string | null) {
@@ -69,7 +73,7 @@ export function useLearnerOnboard(organizationId: string | null) {
       setState(mode === 'validate' ? { kind: 'validated', result, key } : { kind: 'committed', result });
     } catch (error) {
       const { code, status } = learnerOnboardErrorCode(error);
-      if (status === null) {
+      if (outcomeUnknown(status)) {
         setState({ kind: 'indeterminate', mode });
         return;
       }

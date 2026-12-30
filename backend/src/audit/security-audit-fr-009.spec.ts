@@ -19,7 +19,9 @@ const grantingEverything: SecurityAuditCapabilitySource = { holds: () => true };
 function prismaMock() {
   return {
     audit_exceptional_grants: { findFirst: jest.fn().mockResolvedValue(null) },
-    audit_disclosure_receipts: { create: jest.fn().mockResolvedValue({ id: 'r' }) },
+    audit_disclosure_receipts: {
+      create: jest.fn().mockResolvedValue({ id: 'r' }),
+    },
     audit_logs: { findMany: jest.fn(), count: jest.fn() },
   };
 }
@@ -45,13 +47,20 @@ function body(err: unknown) {
 describe('FR-009 unauthorized support disclosure is denied identity-opaquely', () => {
   it('denies the support read path and the export path with the same opaque error', async () => {
     const prisma = prismaMock();
-    const reflector = { getAllAndOverride: () => ({ route: 'GET /settings/audit-logs', scope: 'tenant' }) };
+    const reflector = {
+      getAllAndOverride: () => ({
+        route: 'GET /settings/audit-logs',
+        scope: 'tenant',
+      }),
+    };
     const guard = new AuditDisclosureGuard(
       reflector as unknown as Reflector,
       prisma as unknown as PrismaService,
       grantingEverything,
     );
-    const readErr = await guard.canActivate(context(supportReq)).catch((e: unknown) => e);
+    const readErr = await guard
+      .canActivate(context(supportReq))
+      .catch((e: unknown) => e);
     const exportErr = await resolveSecurityAuditActor(
       prisma as unknown as PrismaService,
       grantingEverything,
@@ -66,7 +75,9 @@ describe('FR-009 unauthorized support disclosure is denied identity-opaquely', (
     for (const err of [readErr, exportErr]) {
       expect((err as HttpException).getStatus()).toBe(403);
       expect(body(err)).toBe(body(readErr));
-      expect(body(err)).not.toMatch(/11111111|ops-1|count|total|audit_logs|invoice/);
+      expect(body(err)).not.toMatch(
+        /11111111|ops-1|count|total|audit_logs|invoice/,
+      );
     }
     expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
     expect(prisma.audit_logs.count).not.toHaveBeenCalled();
@@ -85,6 +96,9 @@ describe('FR-009 unauthorized support disclosure is denied identity-opaquely', (
         route: 'POST /audit-logs/exports',
       },
     ).catch((e: unknown) => e);
-    expect((err as HttpException).getResponse()).toMatchObject({ code: 'AUDIT.EXPORT.NOT_AUTHORIZED', details: null });
+    expect((err as HttpException).getResponse()).toMatchObject({
+      code: 'AUDIT.EXPORT.NOT_AUTHORIZED',
+      details: null,
+    });
   });
 });

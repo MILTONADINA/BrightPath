@@ -30,10 +30,8 @@ part 'record_boundary_receipt_response_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryReceiptResponseDto
     implements
-        Built<
-          RecordBoundaryReceiptResponseDto,
-          RecordBoundaryReceiptResponseDtoBuilder
-        > {
+        Built<RecordBoundaryReceiptResponseDto,
+            RecordBoundaryReceiptResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -80,9 +78,9 @@ abstract class RecordBoundaryReceiptResponseDto
 
   RecordBoundaryReceiptResponseDto._();
 
-  factory RecordBoundaryReceiptResponseDto([
-    void updates(RecordBoundaryReceiptResponseDtoBuilder b),
-  ]) = _$RecordBoundaryReceiptResponseDto;
+  factory RecordBoundaryReceiptResponseDto(
+          [void updates(RecordBoundaryReceiptResponseDtoBuilder b)]) =
+      _$RecordBoundaryReceiptResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryReceiptResponseDtoBuilder b) => b;
@@ -97,7 +95,7 @@ class _$RecordBoundaryReceiptResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryReceiptResponseDto,
-    _$RecordBoundaryReceiptResponseDto,
+    _$RecordBoundaryReceiptResponseDto
   ];
 
   @override
@@ -165,10 +163,8 @@ class _$RecordBoundaryReceiptResponseDtoSerializer
     yield r'content';
     yield serializers.serialize(
       object.content,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'correction_reason';
     yield object.correctionReason == null
@@ -195,11 +191,9 @@ class _$RecordBoundaryReceiptResponseDtoSerializer
     RecordBoundaryReceiptResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -289,10 +283,8 @@ class _$RecordBoundaryReceiptResponseDtoSerializer
         case r'content':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.content.replace(valueDes);
           break;

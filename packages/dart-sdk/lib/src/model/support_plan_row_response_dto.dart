@@ -45,9 +45,9 @@ abstract class SupportPlanRowResponseDto
 
   SupportPlanRowResponseDto._();
 
-  factory SupportPlanRowResponseDto([
-    void updates(SupportPlanRowResponseDtoBuilder b),
-  ]) = _$SupportPlanRowResponseDto;
+  factory SupportPlanRowResponseDto(
+          [void updates(SupportPlanRowResponseDtoBuilder b)]) =
+      _$SupportPlanRowResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SupportPlanRowResponseDtoBuilder b) => b;
@@ -62,7 +62,7 @@ class _$SupportPlanRowResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     SupportPlanRowResponseDto,
-    _$SupportPlanRowResponseDto,
+    _$SupportPlanRowResponseDto
   ];
 
   @override
@@ -116,11 +116,9 @@ class _$SupportPlanRowResponseDtoSerializer
     SupportPlanRowResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

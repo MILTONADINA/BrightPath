@@ -21,9 +21,9 @@ abstract class RevokeEthicsApprovalDto
 
   RevokeEthicsApprovalDto._();
 
-  factory RevokeEthicsApprovalDto([
-    void updates(RevokeEthicsApprovalDtoBuilder b),
-  ]) = _$RevokeEthicsApprovalDto;
+  factory RevokeEthicsApprovalDto(
+          [void updates(RevokeEthicsApprovalDtoBuilder b)]) =
+      _$RevokeEthicsApprovalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RevokeEthicsApprovalDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$RevokeEthicsApprovalDtoSerializer
   @override
   final Iterable<Type> types = const [
     RevokeEthicsApprovalDto,
-    _$RevokeEthicsApprovalDto,
+    _$RevokeEthicsApprovalDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$RevokeEthicsApprovalDtoSerializer
     RevokeEthicsApprovalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -53,7 +53,11 @@ export class EmploymentRelationshipsLinkageService {
     actorId: string,
   ) {
     const replay = await tx.hr_linkages.findFirst({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id, ...requiredOrganizationRecordScopeWhere(scope) },
+      where: {
+        tenant_id: tenantId,
+        intent_id: dto.intent_id,
+        ...requiredOrganizationRecordScopeWhere(scope),
+      },
     });
     if (replay) {
       return replayOrRefuse(
@@ -63,9 +67,11 @@ export class EmploymentRelationshipsLinkageService {
           replay.right_ref === dto.right_ref,
       );
     }
-    if (!scopeCoversOrganization(scope, dto.organization_id)) throw employmentNotFound();
+    if (!scopeCoversOrganization(scope, dto.organization_id))
+      throw employmentNotFound();
     // A tenant-scope link (person-account spanning leaves) needs tenant-wide authority.
-    if (dto.scope_kind === 'TENANT' && !scope.tenantWide) throw employmentNotFound();
+    if (dto.scope_kind === 'TENANT' && !scope.tenantWide)
+      throw employmentNotFound();
 
     const decision = decideLinkage({
       proofRef: dto.proof_ref,
@@ -149,7 +155,11 @@ export class EmploymentRelationshipsLinkageService {
             select: { id: true },
           })
         : await tx.hr_employments.findFirst({
-            where: { id: dto.right_ref, tenant_id: tenantId, organization_id: dto.organization_id },
+            where: {
+              id: dto.right_ref,
+              tenant_id: tenantId,
+              organization_id: dto.organization_id,
+            },
             select: { id: true },
           });
     if (!right) throw employmentNotFound();

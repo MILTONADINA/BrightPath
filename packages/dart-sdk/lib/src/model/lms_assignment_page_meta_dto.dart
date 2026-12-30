@@ -29,9 +29,9 @@ abstract class LmsAssignmentPageMetaDto
 
   LmsAssignmentPageMetaDto._();
 
-  factory LmsAssignmentPageMetaDto([
-    void updates(LmsAssignmentPageMetaDtoBuilder b),
-  ]) = _$LmsAssignmentPageMetaDto;
+  factory LmsAssignmentPageMetaDto(
+          [void updates(LmsAssignmentPageMetaDtoBuilder b)]) =
+      _$LmsAssignmentPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentPageMetaDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$LmsAssignmentPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentPageMetaDto,
-    _$LmsAssignmentPageMetaDto,
+    _$LmsAssignmentPageMetaDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$LmsAssignmentPageMetaDtoSerializer
     LmsAssignmentPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -88,7 +88,7 @@ class _$CompleteWorkOrderDtoSerializer
   @override
   final Iterable<Type> types = const [
     CompleteWorkOrderDto,
-    _$CompleteWorkOrderDto,
+    _$CompleteWorkOrderDto
   ];
 
   @override
@@ -130,9 +130,8 @@ class _$CompleteWorkOrderDtoSerializer
       yield r'findingsDetail';
       yield serializers.serialize(
         object.findingsDetail,
-        specifiedType: const FullType.nullable(
-          MaintenanceCompletionFindingsDto,
-        ),
+        specifiedType:
+            const FullType.nullable(MaintenanceCompletionFindingsDto),
       );
     }
     yield r'cost';
@@ -168,11 +167,9 @@ class _$CompleteWorkOrderDtoSerializer
     CompleteWorkOrderDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -225,9 +222,8 @@ class _$CompleteWorkOrderDtoSerializer
         case r'findingsDetail':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              MaintenanceCompletionFindingsDto,
-            ),
+            specifiedType:
+                const FullType.nullable(MaintenanceCompletionFindingsDto),
           ) as MaintenanceCompletionFindingsDto?;
           if (valueDes == null) continue;
           result.findingsDetail.replace(valueDes);

@@ -21,10 +21,8 @@ part 'document_access_log_response_dto.g.dart';
 @BuiltValue()
 abstract class DocumentAccessLogResponseDto
     implements
-        Built<
-          DocumentAccessLogResponseDto,
-          DocumentAccessLogResponseDtoBuilder
-        > {
+        Built<DocumentAccessLogResponseDto,
+            DocumentAccessLogResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -46,9 +44,9 @@ abstract class DocumentAccessLogResponseDto
 
   DocumentAccessLogResponseDto._();
 
-  factory DocumentAccessLogResponseDto([
-    void updates(DocumentAccessLogResponseDtoBuilder b),
-  ]) = _$DocumentAccessLogResponseDto;
+  factory DocumentAccessLogResponseDto(
+          [void updates(DocumentAccessLogResponseDtoBuilder b)]) =
+      _$DocumentAccessLogResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DocumentAccessLogResponseDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$DocumentAccessLogResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     DocumentAccessLogResponseDto,
-    _$DocumentAccessLogResponseDto,
+    _$DocumentAccessLogResponseDto
   ];
 
   @override
@@ -114,11 +112,9 @@ class _$DocumentAccessLogResponseDtoSerializer
     DocumentAccessLogResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -157,9 +153,8 @@ class _$DocumentAccessLogResponseDtoSerializer
         case r'action':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DocumentAccessLogResponseDtoActionEnum,
-            ),
+            specifiedType:
+                const FullType(DocumentAccessLogResponseDtoActionEnum),
           ) as DocumentAccessLogResponseDtoActionEnum;
           result.action = valueDes;
           break;

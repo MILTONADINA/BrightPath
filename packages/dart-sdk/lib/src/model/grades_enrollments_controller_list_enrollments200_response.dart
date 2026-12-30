@@ -20,10 +20,8 @@ part 'grades_enrollments_controller_list_enrollments200_response.g.dart';
 @BuiltValue()
 abstract class GradesEnrollmentsControllerListEnrollments200Response
     implements
-        Built<
-          GradesEnrollmentsControllerListEnrollments200Response,
-          GradesEnrollmentsControllerListEnrollments200ResponseBuilder
-        > {
+        Built<GradesEnrollmentsControllerListEnrollments200Response,
+            GradesEnrollmentsControllerListEnrollments200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class GradesEnrollmentsControllerListEnrollments200Response
 
   GradesEnrollmentsControllerListEnrollments200Response._();
 
-  factory GradesEnrollmentsControllerListEnrollments200Response([
-    void updates(
-      GradesEnrollmentsControllerListEnrollments200ResponseBuilder b,
-    ),
-  ]) = _$GradesEnrollmentsControllerListEnrollments200Response;
+  factory GradesEnrollmentsControllerListEnrollments200Response(
+      [void updates(
+          GradesEnrollmentsControllerListEnrollments200ResponseBuilder
+              b)]) = _$GradesEnrollmentsControllerListEnrollments200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    GradesEnrollmentsControllerListEnrollments200ResponseBuilder b,
-  ) => b;
+          GradesEnrollmentsControllerListEnrollments200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<GradesEnrollmentsControllerListEnrollments200Response>
-  get serializer =>
-      _$GradesEnrollmentsControllerListEnrollments200ResponseSerializer();
+      get serializer =>
+          _$GradesEnrollmentsControllerListEnrollments200ResponseSerializer();
 }
 
 class _$GradesEnrollmentsControllerListEnrollments200ResponseSerializer
     implements
         PrimitiveSerializer<
-          GradesEnrollmentsControllerListEnrollments200Response
-        > {
+            GradesEnrollmentsControllerListEnrollments200Response> {
   @override
   final Iterable<Type> types = const [
     GradesEnrollmentsControllerListEnrollments200Response,
-    _$GradesEnrollmentsControllerListEnrollments200Response,
+    _$GradesEnrollmentsControllerListEnrollments200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$GradesEnrollmentsControllerListEnrollments200ResponseSerializer
     GradesEnrollmentsControllerListEnrollments200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$GradesEnrollmentsControllerListEnrollments200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required GradesEnrollmentsControllerListEnrollments200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

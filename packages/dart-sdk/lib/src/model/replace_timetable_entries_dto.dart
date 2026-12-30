@@ -24,9 +24,9 @@ abstract class ReplaceTimetableEntriesDto
 
   ReplaceTimetableEntriesDto._();
 
-  factory ReplaceTimetableEntriesDto([
-    void updates(ReplaceTimetableEntriesDtoBuilder b),
-  ]) = _$ReplaceTimetableEntriesDto;
+  factory ReplaceTimetableEntriesDto(
+          [void updates(ReplaceTimetableEntriesDtoBuilder b)]) =
+      _$ReplaceTimetableEntriesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReplaceTimetableEntriesDtoBuilder b) => b;
@@ -41,7 +41,7 @@ class _$ReplaceTimetableEntriesDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReplaceTimetableEntriesDto,
-    _$ReplaceTimetableEntriesDto,
+    _$ReplaceTimetableEntriesDto
   ];
 
   @override
@@ -55,9 +55,8 @@ class _$ReplaceTimetableEntriesDtoSerializer
     yield r'entries';
     yield serializers.serialize(
       object.entries,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ReplaceTimetableEntryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ReplaceTimetableEntryDto)]),
     );
   }
 
@@ -67,11 +66,9 @@ class _$ReplaceTimetableEntriesDtoSerializer
     ReplaceTimetableEntriesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -89,9 +86,8 @@ class _$ReplaceTimetableEntriesDtoSerializer
         case r'entries':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ReplaceTimetableEntryDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ReplaceTimetableEntryDto)]),
           ) as BuiltList<ReplaceTimetableEntryDto>;
           result.entries.replace(valueDes);
           break;

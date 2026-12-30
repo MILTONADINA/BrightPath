@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_client.dart';
+import 'push_provider_admission.dart';
 
 /// Unregister the FCM device token from the backend on LOGOUT.
 ///
@@ -14,7 +15,11 @@ import '../api/api_client.dart';
 /// Supabase sign-out clears the bearer, or the DELETE would 401. Best-effort:
 /// never block logout. Also deletes the FCM token so the next user gets a fresh
 /// one rather than inheriting A's.
+///
+/// ADR-012 D1: without an admitted push provider no token was ever issued, and
+/// touching FirebaseMessaging would start Firebase Installations, so it is inert.
 Future<void> unregisterPushToken(Ref ref) async {
+  if (!PushProviderGate.admitted) return;
   try {
     final token = await FirebaseMessaging.instance.getToken();
     if (token != null) {

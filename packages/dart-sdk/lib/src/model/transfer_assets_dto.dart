@@ -50,9 +50,8 @@ class _$TransferAssetsDtoSerializer
     yield r'transfers';
     yield serializers.serialize(
       object.transfers,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetTransferItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetTransferItemDto)]),
     );
   }
 
@@ -62,11 +61,9 @@ class _$TransferAssetsDtoSerializer
     TransferAssetsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -84,9 +81,8 @@ class _$TransferAssetsDtoSerializer
         case r'transfers':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetTransferItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(AssetTransferItemDto)]),
           ) as BuiltList<AssetTransferItemDto>;
           result.transfers.replace(valueDes);
           break;

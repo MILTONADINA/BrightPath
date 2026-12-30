@@ -39,9 +39,9 @@ abstract class TransitionInvigilatorDto
 
   TransitionInvigilatorDto._();
 
-  factory TransitionInvigilatorDto([
-    void updates(TransitionInvigilatorDtoBuilder b),
-  ]) = _$TransitionInvigilatorDto;
+  factory TransitionInvigilatorDto(
+          [void updates(TransitionInvigilatorDtoBuilder b)]) =
+      _$TransitionInvigilatorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransitionInvigilatorDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$TransitionInvigilatorDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransitionInvigilatorDto,
-    _$TransitionInvigilatorDto,
+    _$TransitionInvigilatorDto
   ];
 
   @override
@@ -95,11 +95,9 @@ class _$TransitionInvigilatorDtoSerializer
     TransitionInvigilatorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

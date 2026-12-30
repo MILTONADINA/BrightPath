@@ -1,0 +1,6 @@
+COMMAND: git rev-parse HEAD; git branch --show-current; git diff --name-only; git diff --cached --name-only
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+ef62a9afbd7b842efc0a5d99f43826f7a5bb8cbf
+docs/device-android-nokia-20261207
+warning: unable to find all commit-graph files
+RESULT: r4-00-source exit_code=0

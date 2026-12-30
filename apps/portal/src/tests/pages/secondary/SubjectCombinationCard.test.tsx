@@ -37,21 +37,20 @@ const combo = {
 };
 
 describe('SubjectCombinationCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SubjectCombinationCard combo={combo} getStreamColor={getStreamColor} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders combo name and code', () => {
     const { container } = wrap(<SubjectCombinationCard combo={combo} getStreamColor={getStreamColor} />);
     expect(container.textContent).toContain('Pure Sciences');
     expect(container.textContent).toContain('SCI-1');
   });
 
-  it('renders with no optional fields', () => {
+  it('omits subject sections and shows 0 students when optional fields are absent', () => {
     const minimalCombo = { name: 'Arts', code: 'ART-1', stream: 'arts' };
-    const { container } = wrap(<SubjectCombinationCard combo={minimalCombo} getStreamColor={getStreamColor} />);
-    expect(container).toBeTruthy();
+    const { container, queryByText } = wrap(<SubjectCombinationCard combo={minimalCombo} getStreamColor={getStreamColor} />);
+    expect(container.textContent).toContain('Arts');
+    expect(container.textContent).toContain('0 students');
+    expect(queryByText('Compulsory Subjects')).toBeNull();
+    expect(queryByText('Elective Subjects')).toBeNull();
+    expect(getStreamColor).toHaveBeenLastCalledWith('arts');
   });
 
   it('renders student count', () => {

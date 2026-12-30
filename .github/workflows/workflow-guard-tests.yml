@@ -13,6 +13,7 @@ on:
       - 'scripts/backend-unit-env-hermetic.test.mjs'
       - 'scripts/workflow-exit-capture.test.mjs'
       - 'scripts/workflow-node-pin.test.mjs'
+      - 'scripts/ops/runner/**'
       - 'scripts/stdin-read-encoding.test.mjs'
       - 'scripts/branch-governance-maintenance.mjs'
       - 'scripts/branch-governance-maintenance.test.mjs'
@@ -53,6 +54,22 @@ on:
       - 'apps/portal/vercel.json'
       - 'backend/vercel.json'
       - 'package.json'
+      - 'scripts/check-provider-key-custody.mjs'
+      - 'scripts/check-public-secret-prefix.mjs'
+      - 'backend/src/common/provider-key-census.helper.ts'
+      - 'docs/security/PROVIDER_KEY_CUSTODY_INVENTORY.md'
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
+      - 'deploy/selfhost/**'
+      - '.github/**'
+      - '.env.example'
+      - '.env.payment.example'
+      - '.env.vercel.example'
+      - 'apps/portal/.env.example'
+      - 'load-tests/.env.example'
+      - '**/*.sh'
+      - '**/*compose*.y*ml'
+      - 'monitoring/**'
   pull_request:
     paths:
       - '.github/workflows/**'
@@ -64,6 +81,7 @@ on:
       - 'scripts/backend-unit-env-hermetic.test.mjs'
       - 'scripts/workflow-exit-capture.test.mjs'
       - 'scripts/workflow-node-pin.test.mjs'
+      - 'scripts/ops/runner/**'
       - 'scripts/stdin-read-encoding.test.mjs'
       - 'scripts/branch-governance-maintenance.mjs'
       - 'scripts/branch-governance-maintenance.test.mjs'
@@ -104,6 +122,22 @@ on:
       - 'apps/portal/vercel.json'
       - 'backend/vercel.json'
       - 'package.json'
+      - 'scripts/check-provider-key-custody.mjs'
+      - 'scripts/check-public-secret-prefix.mjs'
+      - 'backend/src/common/provider-key-census.helper.ts'
+      - 'docs/security/PROVIDER_KEY_CUSTODY_INVENTORY.md'
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
+      - 'deploy/selfhost/**'
+      - '.github/**'
+      - '.env.example'
+      - '.env.payment.example'
+      - '.env.vercel.example'
+      - 'apps/portal/.env.example'
+      - 'load-tests/.env.example'
+      - '**/*.sh'
+      - '**/*compose*.y*ml'
+      - 'monitoring/**'
   workflow_dispatch:
 
 permissions:
@@ -134,6 +168,13 @@ jobs:
         working-directory: backend
         run: npm ci --workspaces=false --include-workspace-root=false --ignore-scripts --no-audit --no-fund
 
+      # The custody proofs spawn semgrep too, not just the ratchet regression.
+      - name: Install semgrep before custody and ratchet proofs
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep==1.190.0
+          echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
+
       - name: Deploy and smoke workflow contracts
         run: python3 scripts/test-deploy-smoke-workflows.py
 
@@ -145,6 +186,15 @@ jobs:
 
       - name: Schema type freshness contract
         run: python3 scripts/test-schema-validation-guards.py
+
+      - name: Install pinned gitleaks
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/bin" gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: Verification command and trigger contracts
         run: python3 scripts/test-verification-workflow-guards.py
@@ -180,38 +230,37 @@ jobs:
           run_proof scripts/workflow-concurrency-policy.test.mjs 13
           run_proof scripts/backend-unit-env-hermetic.test.mjs 18
           run_proof scripts/workflow-exit-capture.test.mjs 33
-          run_proof scripts/workflow-node-pin.test.mjs 15
+          run_proof scripts/workflow-node-pin.test.mjs 17
           run_proof scripts/stdin-read-encoding.test.mjs 5
           # INV-VERIFY-062: every scripts/**/*.test.mjs must be executed by a registered gate with
           # a floor equal to its real count; scripts/script-tests-registered.test.mjs enforces it.
           run_proof scripts/branch-governance-maintenance.test.mjs 25
-          run_proof scripts/check-governance-bootstrap-source.test.mjs 29
-          run_proof scripts/privileged-runner-rule.test.mjs 42
+          run_proof scripts/check-governance-bootstrap-source.test.mjs 34
+          run_proof scripts/privileged-runner-rule.test.mjs 54
           run_proof scripts/check-portal-coverage-surface.test.mjs 3
           run_proof scripts/verify-vercel-deployment.test.mjs 13
           run_proof scripts/owner-pending-migrations-runbook.test.mjs 2
-          run_proof scripts/script-tests-registered.test.mjs 10
+          run_proof scripts/script-tests-registered.test.mjs 15
           run_proof scripts/gitleaks-database-uri-rule.test.mjs 3
-          run_proof scripts/masterpiece/dashboard/server.test.mjs 27
           run_proof scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs 5
           run_proof scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs 3
-          run_proof scripts/check-masterpiece-lifecycle.test.mjs 28
+          run_proof scripts/check-masterpiece-lifecycle.test.mjs 34
           run_proof scripts/cto-readiness-error-tracking.test.mjs 2
           run_proof scripts/release-evidence/record-ux-evidence.test.mjs 7
           run_proof scripts/session-custody-channel-policy.test.mjs 9
           run_proof scripts/session-custody-store-scan.test.mjs 10
           run_proof scripts/verify-session-custody-claims.test.mjs 9
+          run_proof scripts/adr007-contract.test.mjs 6
+          run_proof scripts/adr007-release-build.test.mjs 12
+          run_proof scripts/check-migration-review.system-email.test.mjs 5
+          run_proof scripts/egress-census.test.mjs 6
+          run_proof scripts/ci/setup-flutter.test.mjs 9
+          run_proof scripts/ci/runner-toolchain-readiness.test.mjs 3
+          run_proof scripts/security-inventories.test.mjs 21
+          run_proof scripts/workflow-guards-dependency-scope.test.mjs 3
+          run_proof scripts/check-provider-key-custody.test.mjs 7
           exit "$status"
 
-      - name: Install semgrep for the ratchet regression tests
-        # INV-SEC-077 follow-up: once backend deps installed, this job reached the
-        # semgrep regression for the first time and failed with "semgrep not installed
-        # under CI". Same version as the security.yml sast-semgrep image; a venv because
-        # the self-hosted runner image ships no pipx.
-        run: |
-          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
-          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep==1.172.0
-          echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
       - name: Semgrep ratchet regression tests
         run: |
           semgrep --version

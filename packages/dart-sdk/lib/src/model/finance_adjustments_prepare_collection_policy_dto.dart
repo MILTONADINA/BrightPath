@@ -22,10 +22,8 @@ part 'finance_adjustments_prepare_collection_policy_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsPrepareCollectionPolicyDto
     implements
-        Built<
-          FinanceAdjustmentsPrepareCollectionPolicyDto,
-          FinanceAdjustmentsPrepareCollectionPolicyDtoBuilder
-        > {
+        Built<FinanceAdjustmentsPrepareCollectionPolicyDto,
+            FinanceAdjustmentsPrepareCollectionPolicyDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -50,18 +48,20 @@ abstract class FinanceAdjustmentsPrepareCollectionPolicyDto
 
   FinanceAdjustmentsPrepareCollectionPolicyDto._();
 
-  factory FinanceAdjustmentsPrepareCollectionPolicyDto([
-    void updates(FinanceAdjustmentsPrepareCollectionPolicyDtoBuilder b),
-  ]) = _$FinanceAdjustmentsPrepareCollectionPolicyDto;
+  factory FinanceAdjustmentsPrepareCollectionPolicyDto(
+          [void updates(
+              FinanceAdjustmentsPrepareCollectionPolicyDtoBuilder b)]) =
+      _$FinanceAdjustmentsPrepareCollectionPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceAdjustmentsPrepareCollectionPolicyDtoBuilder b,
-  ) => b;
+          FinanceAdjustmentsPrepareCollectionPolicyDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceAdjustmentsPrepareCollectionPolicyDto>
-  get serializer => _$FinanceAdjustmentsPrepareCollectionPolicyDtoSerializer();
+      get serializer =>
+          _$FinanceAdjustmentsPrepareCollectionPolicyDtoSerializer();
 }
 
 class _$FinanceAdjustmentsPrepareCollectionPolicyDtoSerializer
@@ -70,7 +70,7 @@ class _$FinanceAdjustmentsPrepareCollectionPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsPrepareCollectionPolicyDto,
-    _$FinanceAdjustmentsPrepareCollectionPolicyDto,
+    _$FinanceAdjustmentsPrepareCollectionPolicyDto
   ];
 
   @override
@@ -90,8 +90,7 @@ class _$FinanceAdjustmentsPrepareCollectionPolicyDtoSerializer
     yield serializers.serialize(
       object.actionKind,
       specifiedType: const FullType(
-        FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum,
-      ),
+          FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum),
     );
     yield r'basis_ref';
     yield serializers.serialize(
@@ -126,11 +125,9 @@ class _$FinanceAdjustmentsPrepareCollectionPolicyDtoSerializer
     FinanceAdjustmentsPrepareCollectionPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,8 +153,7 @@ class _$FinanceAdjustmentsPrepareCollectionPolicyDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum,
-            ),
+                FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum),
           ) as FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum;
           result.actionKind = valueDes;
           break;
@@ -229,38 +225,37 @@ class FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'reminder')
   static const FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum
-  reminder =
+      reminder =
       _$financeAdjustmentsPrepareCollectionPolicyDtoActionKindEnum_reminder;
   @BuiltValueEnumConst(wireName: r'penalty')
   static const FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum
-  penalty =
+      penalty =
       _$financeAdjustmentsPrepareCollectionPolicyDtoActionKindEnum_penalty;
   @BuiltValueEnumConst(wireName: r'collection')
   static const FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum
-  collection =
+      collection =
       _$financeAdjustmentsPrepareCollectionPolicyDtoActionKindEnum_collection;
   @BuiltValueEnumConst(wireName: r'write_off')
   static const FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum
-  writeOff =
+      writeOff =
       _$financeAdjustmentsPrepareCollectionPolicyDtoActionKindEnum_writeOff;
   @BuiltValueEnumConst(wireName: r'automatic_allocation')
   static const FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum
-  automaticAllocation =
+      automaticAllocation =
       _$financeAdjustmentsPrepareCollectionPolicyDtoActionKindEnum_automaticAllocation;
 
   static Serializer<FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum>
-  get serializer =>
-      _$financeAdjustmentsPrepareCollectionPolicyDtoActionKindEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsPrepareCollectionPolicyDtoActionKindEnumSerializer;
 
   const FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum>
-  get values =>
-      _$financeAdjustmentsPrepareCollectionPolicyDtoActionKindEnumValues;
+      get values =>
+          _$financeAdjustmentsPrepareCollectionPolicyDtoActionKindEnumValues;
   static FinanceAdjustmentsPrepareCollectionPolicyDtoActionKindEnum valueOf(
-    String name,
-  ) =>
+          String name) =>
       _$financeAdjustmentsPrepareCollectionPolicyDtoActionKindEnumValueOf(name);
 }

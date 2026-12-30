@@ -6,6 +6,8 @@
 library;
 
 import 'package:dio/dio.dart';
+import 'attendance_configured_session.dart' show unwrapConfiguredData;
+import 'attendance_session_options.dart';
 
 /// GET through the authenticated transport; returns the decoded body.
 typedef ConfiguredGet = Future<Object?> Function(
@@ -106,6 +108,7 @@ Future<ConfiguredAttendanceRoster> loadConfiguredAttendanceRoster({
   required String classId,
   required String sessionDate,
   required String openIntentId,
+  String? configuredSessionId,
 }) async {
   final Object? policy;
   try {
@@ -120,23 +123,24 @@ Future<ConfiguredAttendanceRoster> loadConfiguredAttendanceRoster({
     }
     rethrow;
   }
-  final config = policy is Map ? policy['configuration'] : null;
-  final sessions = config is Map ? config['sessions'] : null;
+  final unwrapped = unwrapConfiguredData(policy);
+  final config = unwrapped is Map ? unwrapped['configuration'] : null;
+  final sessions = attendanceSessionOptions(policy);
   final statuses = config is Map ? config['statuses'] : null;
-  if (sessions is! List || sessions.length != 1) {
-    // Several sessions a day need an explicit choice this screen does not offer.
+  final selected = configuredSessionId ??
+      (sessions.length == 1 ? sessions.single.id : null);
+  if (selected == null || !sessions.any((s) => s.id == selected)) {
     throw const ConfiguredRosterRefusal(
       'ATTENDANCE_SESSION_CHOICE_REQUIRED',
-      'Your school has more than one attendance session a day. Mark this '
-          'register from the web portal for the session you are taking.',
+      'Choose a currently configured attendance session before marking. '
+          'If the policy changed, reopen the register and choose again.',
     );
   }
-  final configuredSessionId = (sessions.single as Map)['id'] as String;
   final opened = await post('/attendance/configured-sessions', {
     'intent_id': openIntentId,
     'cohort_id': classId,
     'session_date': sessionDate,
-    'configured_session_id': configuredSessionId,
+    'configured_session_id': selected,
   });
   final session = ConfiguredAttendanceSession.fromJson(
     opened as Map<dynamic, dynamic>,

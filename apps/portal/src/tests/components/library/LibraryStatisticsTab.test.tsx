@@ -48,11 +48,6 @@ describe('LibraryStatisticsTab', () => {
     });
   });
 
-  it('renders LibraryStatisticsTab without crashing', () => {
-    const { container } = wrap(<LibraryStatisticsTab />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders an empty collection utilization as unmeasured, not 0%', async () => {
     wrap(<LibraryStatisticsTab />);
     expect(await screen.findByText('—')).toBeTruthy();

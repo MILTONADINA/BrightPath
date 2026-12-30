@@ -59,5 +59,40 @@
       "generic_title": "Échec du paiement",
       "generic_description": "Nous n'avons pas pu traiter votre paiement. Veuillez réessayer ou contacter l'assistance si le problème persiste."
     }
+  },
+  "payer_view": {
+    "title": "Votre paiement",
+    "loading": "Chargement de votre paiement",
+    "amount_label": "Montant des frais",
+    "status_label": "État du paiement",
+    "status": {
+      "reconciliation_pending": {
+        "label": "Rapprochement en attente",
+        "guidance": "Nous vérifions ce paiement. Cela peut prendre quelques minutes. Ne payez pas à nouveau."
+      },
+      "reserved": {
+        "label": "En attente du prestataire",
+        "guidance": "Ce paiement a été lancé et attend le prestataire. Ne payez pas à nouveau."
+      },
+      "settled": {
+        "label": "Réglé",
+        "guidance": "Ce paiement est enregistré dans le registre de l'école."
+      },
+      "failed": {
+        "label": "Non abouti",
+        "guidance": "Le prestataire indique que ce paiement n'a pas abouti. Demandez au secrétariat de l'école avant de payer à nouveau."
+      },
+      "unknown": {
+        "label": "État indisponible",
+        "guidance": "Nous ne pouvons pas afficher cet état pour le moment. Ne payez pas à nouveau ; demandez au secrétariat de l'école."
+      }
+    },
+    "alternatives_title": "Autres façons d'obtenir de l'aide",
+    "alternative_office": "Demandez au secrétariat de l'école quelles autres façons de payer existent.",
+    "alternative_help": "Demandez de l'aide à une personne du secrétariat. Vous n'avez pas besoin de lire cet écran pour être aidé.",
+    "check_again": "Vérifier à nouveau",
+    "finish": "Terminer et effacer cet écran",
+    "cleared_title": "Cet écran est effacé",
+    "cleared_body": "Rien de votre paiement n'est conservé sur cet appareil."
   }
 }

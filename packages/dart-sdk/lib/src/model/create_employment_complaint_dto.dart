@@ -18,10 +18,8 @@ part 'create_employment_complaint_dto.g.dart';
 @BuiltValue()
 abstract class CreateEmploymentComplaintDto
     implements
-        Built<
-          CreateEmploymentComplaintDto,
-          CreateEmploymentComplaintDtoBuilder
-        > {
+        Built<CreateEmploymentComplaintDto,
+            CreateEmploymentComplaintDtoBuilder> {
   /// Client-generated intake intent id; a replay returns the same case
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -36,9 +34,9 @@ abstract class CreateEmploymentComplaintDto
 
   CreateEmploymentComplaintDto._();
 
-  factory CreateEmploymentComplaintDto([
-    void updates(CreateEmploymentComplaintDtoBuilder b),
-  ]) = _$CreateEmploymentComplaintDto;
+  factory CreateEmploymentComplaintDto(
+          [void updates(CreateEmploymentComplaintDtoBuilder b)]) =
+      _$CreateEmploymentComplaintDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEmploymentComplaintDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$CreateEmploymentComplaintDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateEmploymentComplaintDto,
-    _$CreateEmploymentComplaintDto,
+    _$CreateEmploymentComplaintDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$CreateEmploymentComplaintDtoSerializer
     CreateEmploymentComplaintDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -116,9 +112,8 @@ class _$CreateEmploymentComplaintDtoSerializer
         case r'category':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateEmploymentComplaintDtoCategoryEnum,
-            ),
+            specifiedType:
+                const FullType(CreateEmploymentComplaintDtoCategoryEnum),
           ) as CreateEmploymentComplaintDtoCategoryEnum;
           result.category = valueDes;
           break;

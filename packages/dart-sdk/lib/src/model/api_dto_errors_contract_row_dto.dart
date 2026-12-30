@@ -47,9 +47,9 @@ abstract class ApiDtoErrorsContractRowDto
 
   ApiDtoErrorsContractRowDto._();
 
-  factory ApiDtoErrorsContractRowDto([
-    void updates(ApiDtoErrorsContractRowDtoBuilder b),
-  ]) = _$ApiDtoErrorsContractRowDto;
+  factory ApiDtoErrorsContractRowDto(
+          [void updates(ApiDtoErrorsContractRowDtoBuilder b)]) =
+      _$ApiDtoErrorsContractRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsContractRowDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$ApiDtoErrorsContractRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsContractRowDto,
-    _$ApiDtoErrorsContractRowDto,
+    _$ApiDtoErrorsContractRowDto
   ];
 
   @override
@@ -98,9 +98,8 @@ class _$ApiDtoErrorsContractRowDtoSerializer
     yield r'violations';
     yield serializers.serialize(
       object.violations,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ApiDtoErrorsContractRowDtoViolationsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ApiDtoErrorsContractRowDtoViolationsEnum)]),
     );
     yield r'projects_response';
     yield serializers.serialize(
@@ -115,11 +114,9 @@ class _$ApiDtoErrorsContractRowDtoSerializer
     ApiDtoErrorsContractRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -165,9 +162,8 @@ class _$ApiDtoErrorsContractRowDtoSerializer
         case r'violations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ApiDtoErrorsContractRowDtoViolationsEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(ApiDtoErrorsContractRowDtoViolationsEnum)]),
           ) as BuiltList<ApiDtoErrorsContractRowDtoViolationsEnum>;
           result.violations.replace(valueDes);
           break;
@@ -213,15 +209,15 @@ class ApiDtoErrorsContractRowDtoViolationsEnum extends EnumClass {
       _$apiDtoErrorsContractRowDtoViolationsEnum_REQUEST_DTO_MISSING;
   @BuiltValueEnumConst(wireName: r'RESPONSE_SCHEMA_MISSING')
   static const ApiDtoErrorsContractRowDtoViolationsEnum
-  RESPONSE_SCHEMA_MISSING =
+      RESPONSE_SCHEMA_MISSING =
       _$apiDtoErrorsContractRowDtoViolationsEnum_RESPONSE_SCHEMA_MISSING;
   @BuiltValueEnumConst(wireName: r'AUTHORITY_DENYLIST_MISSING')
   static const ApiDtoErrorsContractRowDtoViolationsEnum
-  AUTHORITY_DENYLIST_MISSING =
+      AUTHORITY_DENYLIST_MISSING =
       _$apiDtoErrorsContractRowDtoViolationsEnum_AUTHORITY_DENYLIST_MISSING;
   @BuiltValueEnumConst(wireName: r'AUTHORITY_DENYLIST_STALE')
   static const ApiDtoErrorsContractRowDtoViolationsEnum
-  AUTHORITY_DENYLIST_STALE =
+      AUTHORITY_DENYLIST_STALE =
       _$apiDtoErrorsContractRowDtoViolationsEnum_AUTHORITY_DENYLIST_STALE;
   @BuiltValueEnumConst(wireName: r'RESPONSE_NOT_PROJECTED')
   static const ApiDtoErrorsContractRowDtoViolationsEnum RESPONSE_NOT_PROJECTED =

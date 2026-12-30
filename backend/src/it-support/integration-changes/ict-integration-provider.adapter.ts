@@ -24,8 +24,7 @@ export interface IctIntegrationApplyInput {
 }
 
 export type IctIntegrationApplyOutcome =
-  | { outcome: 'APPLIED'; providerReceiptRef: string }
-  | { outcome: 'DISABLED' };
+  { outcome: 'APPLIED'; providerReceiptRef: string } | { outcome: 'DISABLED' };
 
 export interface IctIntegrationProviderAdapter {
   applyConfiguration(
@@ -35,9 +34,7 @@ export interface IctIntegrationProviderAdapter {
 
 /** Production binding: refuses every effect, calls nothing. */
 @Injectable()
-export class DisabledIctIntegrationProviderAdapter
-  implements IctIntegrationProviderAdapter
-{
+export class DisabledIctIntegrationProviderAdapter implements IctIntegrationProviderAdapter {
   applyConfiguration(): Promise<IctIntegrationApplyOutcome> {
     return Promise.resolve({ outcome: 'DISABLED' });
   }
@@ -47,9 +44,7 @@ export class DisabledIctIntegrationProviderAdapter
  * Sandbox implementation for behaviour tests only. It is never bound by a
  * module, performs no network call and records the opaque inputs it received.
  */
-export class SandboxIctIntegrationProviderAdapter
-  implements IctIntegrationProviderAdapter
-{
+export class SandboxIctIntegrationProviderAdapter implements IctIntegrationProviderAdapter {
   readonly received: IctIntegrationApplyInput[] = [];
 
   applyConfiguration(

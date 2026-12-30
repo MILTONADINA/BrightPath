@@ -1,0 +1,649 @@
+{
+  "verdict": "PARTIAL",
+  "finding": "SEC-119",
+  "base": "245c7936b4c22cea05536e4fb602a42c5539185f",
+  "summary": "296 tests passed and 3 sibling-school setup cases failed across 47 spec files, each run once. All five requested sibling fixtures/specs are repaired. The custody proof now reuses seeded staff and creates a sibling organization plus its school profile in one transaction; that final setup repair has a passing PostgreSQL constraint probe, but the custody Jest file was not rerun because this brief permits one run per file. No full-proof PASS or canonical closure is claimed.",
+  "commits": [],
+  "commit_binding": "Committed together with the fixtures; the final handoff supplies the one commit hash.",
+  "files": [
+    "backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts",
+    "backend/src/finance-adjustments/rows/row-fixtures.ts",
+    "backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts",
+    "backend/src/finance-collection/ledger/manual-settlement-ledger.fr-022.spec.ts",
+    "backend/src/finance/legacy-payment-route-delegation.spec.ts",
+    "backend/src/tenancy-lifecycle/testing/pg-effect-fence.fixture.ts",
+    "docs/evidence/sec-119-r3-diagnostics-20261222.mjs",
+    "docs/evidence/sec-119-sibling-profile-probe-20261222.sql",
+    "docs/evidence/sec-119-custody-holder-r3-20261222.json"
+  ],
+  "claims": [
+    {
+      "kind": "fact",
+      "claim": "Every importing/changed spec was executed once; 46 specs passed, one failed, with 296 passing and 3 failing test cases.",
+      "evidence_command": "nice -n 10 node docs/evidence/sec-119-r3-diagnostics-20261222.mjs /Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt",
+      "evidence_log_line": "SEC119_R3_TEST_TOTALS specs=47 passed_specs=46 failed_specs=1 passed_tests=296 failed_tests=3 runs_each=1"
+    },
+    {
+      "kind": "fact",
+      "claim": "Only fixture/spec backend files changed; no production amount logic or application behavior was edited.",
+      "evidence_command": "nice -n 10 node docs/evidence/sec-119-r3-diagnostics-20261222.mjs /Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt",
+      "evidence_log_line": "SEC119_R3_SCOPE backend_fixture_and_spec_files=6 product_sources_changed=0 outside_lane=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "All original matcher receivers and arguments remain present, with only additional delegation arguments/assertions.",
+      "evidence_command": "nice -n 10 node docs/evidence/sec-119-r3-diagnostics-20261222.mjs /Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt",
+      "evidence_log_line": "SEC119_R3_ASSERTIONS preserved=109 removed=0"
+    },
+    {
+      "kind": "fail",
+      "claim": "The custody PostgreSQL spec did not pass: sibling-school fixture creation lacked the required school profile.",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules SEC119_POSTGRES_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof DATABASE_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof DIRECT_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof MIGRATIONS_DIR=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/supabase/migrations nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Database error. Code: `23514`. Message: `non-group organization must have exactly one school profile`"
+    },
+    {
+      "kind": "pass",
+      "claim": "The repaired sibling organization plus school profile can commit under immediate PostgreSQL constraints. This is a fixture probe, not a passing rerun of the custody spec.",
+      "evidence_command": "nice -n 10 docker exec -i bp-job-sec119-pg psql -v ON_ERROR_STOP=1 -U brightpath_sec119 -d bp_job_sec119_proof < docs/evidence/sec-119-sibling-profile-probe-20261222.sql",
+      "evidence_log_line": " SEC119_SIBLING_PROFILE_PROBE organization_and_school_commit=true constraints=immediate"
+    },
+    {
+      "kind": "fact",
+      "claim": "The owned PostgreSQL 17 container replayed the complete repository migration chain.",
+      "evidence_command": "nice -n 10 node docs/evidence/sec-119-r3-diagnostics-20261222.mjs /Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt",
+      "evidence_log_line": "SEC119_R3_DATABASE image=postgres:17-alpine migrations=734 server_version_num=170012 loopback_port=50328"
+    }
+  ],
+  "discovery_command": "git grep -l -E 'row-fixtures|pg-effect-fence.fixture|manual-settlement-ledger.fr-022.spec|legacy-payment-route-delegation.spec|ledger-headroom.postgres.integration.spec|aid-fixtures|correction-fixtures|referral-fixtures|sponsor-credit-fixtures' -- 'backend/**/*.spec.ts' 'backend/**/*.test.ts'",
+  "discovery_note": "Includes direct fixture imports, the four row-fixture helper importers, the three changed standalone specs, and the ledger-exact-money sibling mentioned by the source-reference search.",
+  "tests": [
+    {
+      "path": "backend/src/attendance/attendance-audit-chain.postgres.integration.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules BP_PG_FENCES_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_pg_fences_119 PG_POOL_MAX=1 DATABASE_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_pg_fences_119 DIRECT_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_pg_fences_119 MIGRATIONS_DIR=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/supabase/migrations nice -n 10 pnpm --filter backend exec jest src/attendance/attendance-audit-chain.postgres.integration.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       2 passed, 2 total",
+      "last_line": "Ran all test suites within paths \"src/attendance/attendance-audit-chain.postgres.integration.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-00.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/aid-awards.attack.W2-09a.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/aid-awards.attack.W2-09a.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       16 passed, 16 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/aid-awards.attack.W2-09a.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-01.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/f18-row-proofs-us18.4.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/f18-row-proofs-us18.4.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       4 passed, 4 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/f18-row-proofs-us18.4.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-02.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/f18-row-proofs-us18.6.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/f18-row-proofs-us18.6.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       13 passed, 13 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/f18-row-proofs-us18.6.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-03.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/f18-row-proofs-us18.7.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/f18-row-proofs-us18.7.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       14 passed, 14 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/f18-row-proofs-us18.7.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-04.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/finance-adjustments.row-proof-w15-feature-18.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/finance-adjustments.row-proof-w15-feature-18.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       3 passed, 3 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/finance-adjustments.row-proof-w15-feature-18.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-05.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/finance-corrections.separation-of-duty.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/finance-corrections.separation-of-duty.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       2 passed, 2 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/finance-corrections.separation-of-duty.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-06.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts",
+      "runs": 1,
+      "result": "FAIL",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules SEC119_POSTGRES_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof DATABASE_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof DIRECT_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof MIGRATIONS_DIR=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/supabase/migrations nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       3 failed, 16 passed, 19 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-07.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-001.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-001.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       4 passed, 4 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-001.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-08.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-002.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-002.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       8 passed, 8 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-002.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-09.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-003.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-003.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       3 passed, 3 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-003.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-10.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-004.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-004.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       2 passed, 2 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-004.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-11.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-005.profile-admission.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-005.profile-admission.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       8 passed, 8 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-005.profile-admission.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-12.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-005.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-005.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       4 passed, 4 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-005.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-13.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-011.inv-truth-004.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-011.inv-truth-004.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       4 passed, 4 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-011.inv-truth-004.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-14.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-011.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-011.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       4 passed, 4 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-011.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-15.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-012.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-012.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       2 passed, 2 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-012.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-16.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-014.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-014.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       2 passed, 2 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-014.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-17.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-015.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-015.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       3 passed, 3 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-015.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-18.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-016.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-016.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       3 passed, 3 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-016.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-19.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-017.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-017.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       3 passed, 3 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-017.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-20.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-018.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-018.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       3 passed, 3 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-018.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-21.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-019.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-019.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       14 passed, 14 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-019.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-22.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-020.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-020.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       3 passed, 3 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-020.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-23.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-021.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-021.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       4 passed, 4 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-021.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-24.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-022.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-022.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       3 passed, 3 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-022.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-25.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-024.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-024.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       2 passed, 2 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-024.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-26.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-025.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-025.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       13 passed, 13 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-025.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-27.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/FR-026.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-026.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       4 passed, 4 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/FR-026.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-28.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/US-18.1.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/US-18.1.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       4 passed, 4 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/US-18.1.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-29.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/US-18.2.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/US-18.2.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       6 passed, 6 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/US-18.2.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-30.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/US-18.3.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/US-18.3.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       2 passed, 2 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/US-18.3.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-31.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/US-18.4.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/US-18.4.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       2 passed, 2 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/US-18.4.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-32.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/US-18.5.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/US-18.5.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       1 passed, 1 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/US-18.5.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-33.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/US-18.6.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/US-18.6.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       4 passed, 4 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/US-18.6.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-34.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/US-18.7.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/US-18.7.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       2 passed, 2 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/US-18.7.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-35.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/aid-award-sponsorship-revocation.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/aid-award-sponsorship-revocation.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       7 passed, 7 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/aid-award-sponsorship-revocation.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-36.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/aid-award-sponsorship.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/aid-award-sponsorship.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       16 passed, 16 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/aid-award-sponsorship.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-37.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/feature-18-fr-002-endpoint-inputs.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/feature-18-fr-002-endpoint-inputs.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       1 passed, 1 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/feature-18-fr-002-endpoint-inputs.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-38.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/referral-recipient-capability.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/referral-recipient-capability.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       13 passed, 13 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/referral-recipient-capability.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-39.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/requirement-proofs-b.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/requirement-proofs-b.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       19 passed, 19 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/requirement-proofs-b.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-40.log"
+    },
+    {
+      "path": "backend/src/finance-adjustments/rows/requirement-proofs.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/requirement-proofs.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       17 passed, 17 total",
+      "last_line": "Ran all test suites within paths \"src/finance-adjustments/rows/requirement-proofs.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-41.log"
+    },
+    {
+      "path": "backend/src/finance-collection/ledger/ledger-exact-money.g44.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-collection/ledger/ledger-exact-money.g44.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       2 passed, 2 total",
+      "last_line": "Ran all test suites within paths \"src/finance-collection/ledger/ledger-exact-money.g44.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-42.log"
+    },
+    {
+      "path": "backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules R124_WRITER_POSTGRES_URL=postgresql://brightpath_sec119@127.0.0.1:50328/brightpath_r124_lock_sec119 DATABASE_URL=postgresql://brightpath_sec119@127.0.0.1:50328/brightpath_r124_lock_sec119 DIRECT_URL=postgresql://brightpath_sec119@127.0.0.1:50328/brightpath_r124_lock_sec119 MIGRATIONS_DIR=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/supabase/migrations nice -n 10 pnpm --filter backend exec jest src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       12 passed, 12 total",
+      "last_line": "Ran all test suites within paths \"src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-43.log"
+    },
+    {
+      "path": "backend/src/finance-collection/ledger/manual-settlement-ledger.fr-022.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance-collection/ledger/manual-settlement-ledger.fr-022.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       8 passed, 8 total",
+      "last_line": "Ran all test suites within paths \"src/finance-collection/ledger/manual-settlement-ledger.fr-022.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-44.log"
+    },
+    {
+      "path": "backend/src/finance/legacy-payment-route-delegation.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 10 pnpm --filter backend exec jest src/finance/legacy-payment-route-delegation.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       2 passed, 2 total",
+      "last_line": "Ran all test suites within paths \"src/finance/legacy-payment-route-delegation.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-45.log"
+    },
+    {
+      "path": "backend/src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts",
+      "runs": 1,
+      "result": "PASS",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules BP_PG_FENCES_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_pg_fences_119 PG_POOL_MAX=1 DATABASE_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_pg_fences_119 DIRECT_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_pg_fences_119 MIGRATIONS_DIR=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/supabase/migrations nice -n 10 pnpm --filter backend exec jest src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       12 passed, 12 total",
+      "last_line": "Ran all test suites within paths \"src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts\".",
+      "log_path": "/Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/spec-46.log"
+    }
+  ],
+  "real_database_proof": {
+    "path": "backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts",
+    "runs": 1,
+    "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules SEC119_POSTGRES_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof DATABASE_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof DIRECT_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof MIGRATIONS_DIR=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/supabase/migrations nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+    "evidence_log_line": "Tests:       3 failed, 16 passed, 19 total",
+    "error_line": "Database error. Code: `23514`. Message: `non-group organization must have exactly one school profile`",
+    "last_lines": [
+      "A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.",
+      "Test Suites: 1 failed, 1 total",
+      "Tests:       3 failed, 16 passed, 19 total",
+      "Snapshots:   0 total",
+      "Time:        4.039 s",
+      "Ran all test suites within paths \"src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts\".",
+      "undefined",
+      "/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/backend:",
+      "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts --maxWorkers=2 --runTestsByPath --colors=false"
+    ],
+    "final_fixture_change": "After the failed one-time run, wrap sibling organization creation and its required schools profile in the same Prisma transaction. The original refusal and persistence assertions remain.",
+    "rerun": "UNRUN by the explicit once-per-file rule; a new authorized verification run is required."
+  },
+  "stack": {
+    "container": "bp-job-sec119-pg",
+    "image": "postgres:17-alpine",
+    "loopback_port": "50328",
+    "server_version_num": "170012",
+    "migration_files": 734,
+    "databases": [
+      "bp_job_sec119_proof",
+      "bp_job_pg_fences_119",
+      "brightpath_r124_lock_sec119"
+    ],
+    "bootstrap": "supabase/migrations/tests/fixtures/r124_finance_postgres_writer_bootstrap.sql",
+    "migration_chain": "All supabase/migrations/*.sql in filename order; same bootstrap and image as scripts/run-r124-finance-postgres-regression.sh.",
+    "credentials": "Synthetic local trust-auth database; no provider credentials or environment files used by the explicit test commands."
+  },
+  "stack_removed": {
+    "evidence_command": "nice -n 10 docker ps -a --filter name=bp-job-sec119",
+    "evidence_log_line": "CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES",
+    "cleanup_command": "nice -n 10 docker rm --force --volumes bp-job-sec119-pg",
+    "verification_command": "python3 /Users/milton/.hermes/cache/scratch/sec119-r3.zZkORt/run.py cleanup",
+    "verification_line": "SEC119_STACK_REMOVED docker_ps_a_filter_name_bp_job_sec119=empty"
+  },
+  "checks": [
+    {
+      "evidence_command": "CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline",
+      "evidence_log_line": "Lockfile is up to date, resolution step is skipped"
+    },
+    {
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 pnpm --filter backend exec eslint src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts src/finance-adjustments/rows/row-fixtures.ts src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts src/finance-collection/ledger/manual-settlement-ledger.fr-022.spec.ts src/finance/legacy-payment-route-delegation.spec.ts src/tenancy-lifecycle/testing/pg-effect-fence.fixture.ts --max-warnings=0",
+      "evidence_log_line": "SEC119_R3_FINAL_ESLINT_PASS changed_backend_files=6 warnings=0"
+    },
+    {
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 pnpm --filter backend exec tsc --noEmit --incremental false",
+      "evidence_log_line": "SEC119_R3_FINAL_TSC_EXIT=0"
+    },
+    {
+      "evidence_command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node scripts/check-tenancy-invariants.mjs --selftest",
+      "evidence_log_line": "selftest OK: 38 probe and ratchet cases hold"
+    },
+    {
+      "evidence_command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node scripts/check-tenancy-invariants.mjs",
+      "evidence_log_line": "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9283 tenant-scoped calls scanned"
+    },
+    {
+      "evidence_command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node scripts/check-backend-jest-mount-scope.mjs",
+      "evidence_log_line": "PASS: 7058 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "evidence_command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/script-tests-registered.test.mjs",
+      "evidence_log_line": "\u2139 pass 15"
+    },
+    {
+      "evidence_command": "nice -n 10 node scripts/security-inventories.mjs --check",
+      "evidence_log_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write",
+      "result": "ACKNOWLEDGED OUT-OF-LANE; orchestrator owns regeneration per brief"
+    }
+  ],
+  "gate_registrations_needed": [
+    {
+      "path": "scripts/run-r124-finance-postgres-regression.sh",
+      "needed": [
+        "Add the literal src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts as a required input.",
+        "Create a dedicated bp_job_sec119_* database from the freshly replayed whole-chain writer template inside the existing owned container; do not reuse the brightpath_r124_lock_* database because the custody proof refuses that name.",
+        "Run the spec in its own Jest invocation with SEC119_POSTGRES_URL and DATABASE_URL explicitly equal to its loopback URL, plus DIRECT_URL if used by the runner.",
+        "Parse the real Jest summary and require exit zero, all tests passed, no omissions, and a floor of 19. Include a PASS summary and selftest rejection of short/nonpassing/missing summaries."
+      ]
+    },
+    {
+      "path": "scripts/r122-verification-wiring.test.mjs",
+      "needed": [
+        "Assert literal required-file registration, same-container whole-chain template creation, explicit equal SEC119_POSTGRES_URL/DATABASE_URL wiring, the single-spec invocation and floor 19.",
+        "Assert fail-closed floor/selftest behavior and no skip/ambient-database fallback."
+      ]
+    }
+  ],
+  "follow_ups": [
+    {
+      "path": "backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts",
+      "needed": "Authorize a fresh owned-database run of the corrected custody proof; the mandated one-time run is red, so full persistence proof remains incomplete.",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules SEC119_POSTGRES_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof DATABASE_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof DIRECT_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof MIGRATIONS_DIR=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/supabase/migrations nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "Tests:       3 failed, 16 passed, 19 total"
+    },
+    {
+      "path": "docs/security/inventories/crypto-inventory.json",
+      "needed": "Orchestrator performs the already-acknowledged canonical regeneration before preflight; no inventory files edited here.",
+      "evidence_command": "nice -n 10 node scripts/security-inventories.mjs --check",
+      "evidence_log_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write"
+    },
+    {
+      "path": "backend/src/prisma/prisma.service.ts",
+      "needed": "Investigate the observed integration-test worker teardown warning if it persists in the next authorized proof run; root cause was not established and no production teardown code was changed.",
+      "evidence_command": "DOTENV_CONFIG_PATH=/dev/null TMPDIR=/Users/milton/.hermes/cache/scratch NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/node_modules/.pnpm/tslib@2.8.1/node_modules SEC119_POSTGRES_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof DATABASE_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof DIRECT_URL=postgresql://brightpath_sec119@127.0.0.1:50328/bp_job_sec119_proof MIGRATIONS_DIR=/Users/milton/Projects/BrightPath-runtime/work/w-bld-sec-119-1221/supabase/migrations nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts --maxWorkers=2 --runTestsByPath --colors=false",
+      "evidence_log_line": "A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them."
+    }
+  ],
+  "unrun": [
+    {
+      "command": "Rerun the corrected finance-settlement-custody-holder.postgres.integration.spec.ts",
+      "reason": "The brief explicitly says run each test once; the single invocation already ran and failed in sibling-school setup. No second Jest invocation was made."
+    },
+    {
+      "command": "Whole-module/base comparison coverage runs",
+      "reason": "Task-specific scope requires single spec files only, once each; no full-module reruns or canonical coverage claims."
+    },
+    {
+      "command": "PGlite whole-chain write probe",
+      "reason": "Not run; the authorized PostgreSQL 17 whole-chain stack exercised the fixture writes directly instead. No PGlite result is claimed."
+    },
+    {
+      "command": "node scripts/canonical-backend-verification.mjs run",
+      "reason": "Whole backend suite is prohibited for this worker."
+    },
+    {
+      "command": "bash scripts/ci-local-gates.sh",
+      "reason": "Full gates prohibited; only named checks ran."
+    },
+    {
+      "command": "bash scripts/run-r124-finance-postgres-regression.sh",
+      "reason": "The brief allows exactly one assigned container and named specs; the canonical runner starts additional suites/containers. Its image/bootstrap/whole migration chain were used, not its broader workflow."
+    }
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "Sibling fixtures lacked current staff after the transaction-local custody validation.",
+      "instance_fix": "Seed current same-tenant/school staff; canonical PostgreSQL bodies carry the distinct staff id, and legacy delegation expectations include actor_user_id.",
+      "tool_cause": "backend/src/finance-adjustments/finance-settlement-custody-holder.helper.ts:23 requires the staff delegate inside the transaction.",
+      "class_check": "Discover direct and helper-mediated fixture importers with git grep and execute every spec separately once; preserve existing assertions.",
+      "proof": "SEC119_R3_TEST_TOTALS specs=47 passed_specs=46 failed_specs=1 passed_tests=296 failed_tests=3 runs_each=1"
+    },
+    {
+      "anomaly": "The formerly unrun custody proof created an organization without its mandatory school profile.",
+      "instance_fix": "Create both records in one transaction, preserving the sibling-school refusal assertion.",
+      "tool_cause": "backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts:131 (one-time failing run).",
+      "class_check": "Existing whole-chain database constraint is the earliest refusal; retained SQL probe forces all constraints immediate.",
+      "proof": "Database error. Code: `23514`. Message: `non-group organization must have exactly one school profile`; SEC119_SIBLING_PROFILE_PROBE organization_and_school_commit=true constraints=immediate. Full corrected Jest proof is unrun."
+    },
+    {
+      "anomaly": "Shell TMPDIR differed from the supplied scratch-directory context.",
+      "instance_fix": "Remove the empty initial directory and explicitly use /Users/milton/.hermes/cache/scratch for subsequent scratch/runtime writes.",
+      "tool_cause": "Terminal environment TMPDIR expanded to the macOS per-user temporary directory.",
+      "class_check": "The local orchestration script sets TMPDIR explicitly in each child environment and retains exact log paths.",
+      "proof": "All test evidence commands record TMPDIR=/Users/milton/.hermes/cache/scratch."
+    }
+  ],
+  "claim_limits": "Fixture-only implementation work and diagnostic single-spec evidence, not canonical code convergence, release approval, deployment, or live finding closure. The corrected custody proof still needs a passing complete run."
+}

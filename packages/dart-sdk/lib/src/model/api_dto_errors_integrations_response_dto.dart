@@ -18,10 +18,8 @@ part 'api_dto_errors_integrations_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsIntegrationsResponseDto
     implements
-        Built<
-          ApiDtoErrorsIntegrationsResponseDto,
-          ApiDtoErrorsIntegrationsResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsIntegrationsResponseDto,
+            ApiDtoErrorsIntegrationsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'integrations')
   BuiltList<ApiDtoErrorsIntegrationStatusDto> get integrations;
 
@@ -30,9 +28,9 @@ abstract class ApiDtoErrorsIntegrationsResponseDto
 
   ApiDtoErrorsIntegrationsResponseDto._();
 
-  factory ApiDtoErrorsIntegrationsResponseDto([
-    void updates(ApiDtoErrorsIntegrationsResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsIntegrationsResponseDto;
+  factory ApiDtoErrorsIntegrationsResponseDto(
+          [void updates(ApiDtoErrorsIntegrationsResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsIntegrationsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsIntegrationsResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$ApiDtoErrorsIntegrationsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsIntegrationsResponseDto,
-    _$ApiDtoErrorsIntegrationsResponseDto,
+    _$ApiDtoErrorsIntegrationsResponseDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$ApiDtoErrorsIntegrationsResponseDtoSerializer
     yield r'integrations';
     yield serializers.serialize(
       object.integrations,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ApiDtoErrorsIntegrationStatusDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ApiDtoErrorsIntegrationStatusDto)]),
     );
     yield r'sandboxCount';
     yield serializers.serialize(
@@ -78,11 +75,9 @@ class _$ApiDtoErrorsIntegrationsResponseDtoSerializer
     ApiDtoErrorsIntegrationsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -100,9 +95,8 @@ class _$ApiDtoErrorsIntegrationsResponseDtoSerializer
         case r'integrations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ApiDtoErrorsIntegrationStatusDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ApiDtoErrorsIntegrationStatusDto)]),
           ) as BuiltList<ApiDtoErrorsIntegrationStatusDto>;
           result.integrations.replace(valueDes);
           break;

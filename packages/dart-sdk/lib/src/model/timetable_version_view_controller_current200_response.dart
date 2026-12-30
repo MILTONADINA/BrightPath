@@ -20,10 +20,8 @@ part 'timetable_version_view_controller_current200_response.g.dart';
 @BuiltValue()
 abstract class TimetableVersionViewControllerCurrent200Response
     implements
-        Built<
-          TimetableVersionViewControllerCurrent200Response,
-          TimetableVersionViewControllerCurrent200ResponseBuilder
-        > {
+        Built<TimetableVersionViewControllerCurrent200Response,
+            TimetableVersionViewControllerCurrent200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TimetableVersionViewControllerCurrent200Response
 
   TimetableVersionViewControllerCurrent200Response._();
 
-  factory TimetableVersionViewControllerCurrent200Response([
-    void updates(TimetableVersionViewControllerCurrent200ResponseBuilder b),
-  ]) = _$TimetableVersionViewControllerCurrent200Response;
+  factory TimetableVersionViewControllerCurrent200Response(
+          [void updates(
+              TimetableVersionViewControllerCurrent200ResponseBuilder b)]) =
+      _$TimetableVersionViewControllerCurrent200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TimetableVersionViewControllerCurrent200ResponseBuilder b,
-  ) => b;
+          TimetableVersionViewControllerCurrent200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TimetableVersionViewControllerCurrent200Response>
-  get serializer =>
-      _$TimetableVersionViewControllerCurrent200ResponseSerializer();
+      get serializer =>
+          _$TimetableVersionViewControllerCurrent200ResponseSerializer();
 }
 
 class _$TimetableVersionViewControllerCurrent200ResponseSerializer
@@ -59,7 +58,7 @@ class _$TimetableVersionViewControllerCurrent200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionViewControllerCurrent200Response,
-    _$TimetableVersionViewControllerCurrent200Response,
+    _$TimetableVersionViewControllerCurrent200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TimetableVersionViewControllerCurrent200ResponseSerializer
     TimetableVersionViewControllerCurrent200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

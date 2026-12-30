@@ -66,7 +66,10 @@ export class ClinicalDetailEncounterVersionDto {
 
 /** EncounterDto v1 plus the learner and the attributable version history. */
 export class ClinicalDetailEncounterDto extends ClinicalEncounterDto {
-  @ApiProperty({ format: 'uuid', description: 'The exact learner (student) id' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'The exact learner (student) id',
+  })
   student_id!: string;
 
   @ApiProperty({
@@ -96,7 +99,10 @@ export class ClinicalDetailMedicationOrderDto {
   @ApiProperty({ format: 'uuid', description: 'This order version row' })
   id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Identity shared by every version' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Identity shared by every version',
+  })
   order_group_id!: string;
 
   @ApiProperty({ format: 'uuid', description: 'The exact learner' })

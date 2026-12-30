@@ -35,7 +35,8 @@ export const ACADEMIC_ASSESSMENT_THROTTLE_TIERS = [
   'long',
 ] as const;
 
-export const ASSESSMENT_POLICY_WRITE_BUCKET = 'academic-assessment-policy-write';
+export const ASSESSMENT_POLICY_WRITE_BUCKET =
+  'academic-assessment-policy-write';
 export const ASSESSMENT_PREVIEW_BUCKET = 'academic-assessment-preview';
 
 /** Counter key of one actor in one named bucket on one shared tier. Same hash form as the guard default. */
@@ -94,7 +95,9 @@ export const PublishAssessmentPolicyApi = () =>
 /** POST /academic/assessment-policies/:id/supersede: same bucket, unchanged Swagger contract. */
 export const SupersedeAssessmentPolicyApi = () =>
   applyDecorators(
-    ApiConflictResponse({ description: 'STALE_BASE_VERSION (nothing written)' }),
+    ApiConflictResponse({
+      description: 'STALE_BASE_VERSION (nothing written)',
+    }),
     ApiCreatedResponse({ type: AssessmentPolicyVersionDto }),
     ApiOperation({
       summary:

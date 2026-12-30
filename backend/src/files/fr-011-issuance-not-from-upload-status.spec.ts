@@ -21,6 +21,7 @@ import {
   SUBJECT,
 } from './issued-document.spec-helper';
 import { sha256Hex } from './file-byte-verification.helper';
+import { findScopedDocument } from './issued-document-record.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
 const INTENT = '99999999-9999-4999-8999-999999999971';
@@ -164,16 +165,74 @@ describe('FR-011 no upload, quarantine or scan status establishes issuance or is
   });
 
   it('BP-BLUEPRINT-0405-001 FR-011 issuance code never reads file_records (static check)', () => {
-    for (const file of [
-      'issued-document-request.service.ts',
-      'issued-document-generation.service.ts',
-      'issued-document-issue.service.ts',
-      'issued-document-read.service.ts',
-      'issued-document-record.helper.ts',
+    for (const source of [
+      readFileSync(
+        join(__dirname, 'issued-document-request.service.ts'),
+        'utf8',
+      ),
+      readFileSync(
+        join(__dirname, 'issued-document-generation.service.ts'),
+        'utf8',
+      ),
+      readFileSync(join(__dirname, 'issued-document-issue.service.ts'), 'utf8'),
+      readFileSync(join(__dirname, 'issued-document-read.service.ts'), 'utf8'),
+      readFileSync(join(__dirname, 'issued-document-record.helper.ts'), 'utf8'),
     ]) {
-      expect(readFileSync(join(__dirname, file), 'utf8')).not.toMatch(
-        /file_records|lifecycle_state|scan_result/,
-      );
+      expect(source).not.toMatch(/file_records|lifecycle_state|scan_result/);
     }
+  });
+
+  it('BP-BLUEPRINT-0405-001 FR-011 behaviour: request, generate, issue and read never touch the upload table', async () => {
+    const uploadId = await usableUploadLookingLikeAReport();
+    const touched = new Set<string>();
+    const record = <T extends object>(target: T): T =>
+      new Proxy(target, {
+        get(t, key, receiver) {
+          const value: unknown = Reflect.get(t, key, receiver);
+          if (typeof key !== 'string') return value;
+          touched.add(key);
+          if (key === '$transaction' && typeof value === 'function') {
+            return (arg: unknown) =>
+              typeof arg === 'function'
+                ? value.call(t, (tx: object) => arg(record(tx)))
+                : value.call(t, arg);
+          }
+          return value;
+        },
+      });
+    const db = record(p);
+    const { id } = await new IssuedDocumentRequestService(db, [
+      producer,
+    ]).request(scope(), {
+      intentId: INTENT,
+      purpose: 'report_card',
+      subjectId: SUBJECT,
+      locale: 'en-KE',
+    });
+    await new IssuedDocumentGenerationService(db, store, [producer]).generate(
+      scope(),
+      id,
+    );
+    const keyring = new FakeKeyring();
+    await expect(
+      new IssuedDocumentIssueService(db, store, keyring).issue(scope(), id),
+    ).resolves.toMatchObject({
+      state: 'ISSUED',
+    });
+    const reader = new IssuedDocumentReadService(db, store, keyring);
+    expect((await reader.list(scope(), {})).items).toHaveLength(1);
+    await expect(reader.readArtifact(scope(), id)).resolves.toMatchObject({
+      verified: true,
+    });
+    await expect(findScopedDocument(db, scope(), id)).resolves.toMatchObject({
+      id,
+    });
+    await expect(
+      findScopedDocument(db, scope(), uploadId),
+    ).rejects.toMatchObject({
+      code: 'RESOURCE.NOT_FOUND',
+    });
+    expect(touched.has('issued_documents')).toBe(true);
+    expect(touched.has('file_records')).toBe(false);
   });
 });

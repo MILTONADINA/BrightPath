@@ -9,9 +9,18 @@ import {
   parseBaseline,
   type ContractBaseline,
 } from './contract-findings.helper';
-import { formatFinding, runDomainPersistenceContract } from './contract-gate.helper';
-import { publicTableName, replayMigrationColumns } from './migration-replay.helper';
-import { parseFieldList, parsePrismaModels } from './prisma-schema-parser.helper';
+import {
+  formatFinding,
+  runDomainPersistenceContract,
+} from './contract-gate.helper';
+import {
+  publicTableName,
+  replayMigrationColumns,
+} from './migration-replay.helper';
+import {
+  parseFieldList,
+  parsePrismaModels,
+} from './prisma-schema-parser.helper';
 
 const CONFORMING_SCHEMA = `
 model fixture_lessons {
@@ -85,7 +94,10 @@ describe('US-14.1 persistence-contract gate', () => {
   });
 
   it('rejects an unsupported field, an unscoped table and a JSON status, each with a named reason', () => {
-    const findings = run(VIOLATING_SCHEMA, [...ENTITY.fields, 'illustrative_room']);
+    const findings = run(VIOLATING_SCHEMA, [
+      ...ENTITY.fields,
+      'illustrative_room',
+    ]);
     expect(findings.map(fingerprint)).toEqual([
       'FR-001|fixture_lessons.illustrative_room|NOT_IN_DTO_OPENAPI',
       'FR-001|fixture_lessons.illustrative_room|NOT_IN_ORDERED_MIGRATION',
@@ -109,12 +121,19 @@ describe('US-14.1 persistence-contract gate', () => {
 
   it('ratchets debt: recorded findings pass, a new finding fails, a fixed entry goes stale', () => {
     const findings = run(VIOLATING_SCHEMA);
-    const seeded: ContractBaseline = { version: 1, seeded: true, entries: findings.map(fingerprint) };
+    const seeded: ContractBaseline = {
+      version: 1,
+      seeded: true,
+      entries: findings.map(fingerprint),
+    };
     expect(compareWithBaseline(findings, seeded)).toEqual(
       expect.objectContaining({ ok: true, added: [], stale: [] }),
     );
 
-    const withNew = run(VIOLATING_SCHEMA, [...ENTITY.fields, 'illustrative_room']);
+    const withNew = run(VIOLATING_SCHEMA, [
+      ...ENTITY.fields,
+      'illustrative_room',
+    ]);
     const grown = compareWithBaseline(withNew, seeded);
     expect(grown.ok).toBe(false);
     expect(grown.added.map((f) => f.reason)).toEqual([
@@ -130,21 +149,39 @@ describe('US-14.1 persistence-contract gate', () => {
 
   it('fails while the baseline is unseeded, and seeds once', () => {
     const findings = run(VIOLATING_SCHEMA);
-    const unseeded: ContractBaseline = { version: 1, seeded: false, entries: [] };
+    const unseeded: ContractBaseline = {
+      version: 1,
+      seeded: false,
+      entries: [],
+    };
     expect(compareWithBaseline([], unseeded).ok).toBe(false);
     const first = nextBaseline(findings, unseeded);
     expect(first).toEqual({
       allowed: true,
-      baseline: { version: 1, seeded: true, entries: findings.map(fingerprint).sort() },
+      baseline: {
+        version: 1,
+        seeded: true,
+        entries: findings.map(fingerprint).sort(),
+      },
     });
   });
 
   it('refuses to grow a seeded baseline but lets it shrink', () => {
     const findings = run(VIOLATING_SCHEMA);
-    const seeded: ContractBaseline = { version: 1, seeded: true, entries: findings.map(fingerprint) };
-    const grown = nextBaseline(run(VIOLATING_SCHEMA, [...ENTITY.fields, 'illustrative_room']), seeded);
+    const seeded: ContractBaseline = {
+      version: 1,
+      seeded: true,
+      entries: findings.map(fingerprint),
+    };
+    const grown = nextBaseline(
+      run(VIOLATING_SCHEMA, [...ENTITY.fields, 'illustrative_room']),
+      seeded,
+    );
     expect(grown).toEqual(
-      expect.objectContaining({ allowed: false, reason: 'BASELINE_WOULD_GROW' }),
+      expect.objectContaining({
+        allowed: false,
+        reason: 'BASELINE_WOULD_GROW',
+      }),
     );
     expect(nextBaseline([], seeded)).toEqual({
       allowed: true,
@@ -154,10 +191,18 @@ describe('US-14.1 persistence-contract gate', () => {
 
   it('rejects a malformed baseline file', () => {
     expect(() => parseBaseline(null)).toThrow('malformed');
-    expect(() => parseBaseline({ version: 2, seeded: true, entries: [] })).toThrow('malformed');
-    expect(() => parseBaseline({ version: 1, seeded: 'yes', entries: [] })).toThrow('malformed');
-    expect(() => parseBaseline({ version: 1, seeded: true, entries: [1] })).toThrow('malformed');
-    expect(parseBaseline({ version: 1, seeded: false, entries: ['a'] })).toEqual({
+    expect(() =>
+      parseBaseline({ version: 2, seeded: true, entries: [] }),
+    ).toThrow('malformed');
+    expect(() =>
+      parseBaseline({ version: 1, seeded: 'yes', entries: [] }),
+    ).toThrow('malformed');
+    expect(() =>
+      parseBaseline({ version: 1, seeded: true, entries: [1] }),
+    ).toThrow('malformed');
+    expect(
+      parseBaseline({ version: 1, seeded: false, entries: ['a'] }),
+    ).toEqual({
       version: 1,
       seeded: false,
       entries: ['a'],
@@ -185,9 +230,27 @@ enum fixture_kind {
   @@schema("public")
 }`);
     expect(model.columns).toEqual([
-      { field: 'id', column: 'id', type: 'String', optional: false, list: false },
-      { field: 'tags', column: 'tags', type: 'String', optional: false, list: true },
-      { field: 'kind', column: 'kind', type: 'fixture_kind', optional: true, list: false },
+      {
+        field: 'id',
+        column: 'id',
+        type: 'String',
+        optional: false,
+        list: false,
+      },
+      {
+        field: 'tags',
+        column: 'tags',
+        type: 'String',
+        optional: false,
+        list: true,
+      },
+      {
+        field: 'kind',
+        column: 'kind',
+        type: 'fixture_kind',
+        optional: true,
+        list: false,
+      },
     ]);
     expect(model.indexNames).toEqual(['idx_fixture_kind']);
     expect(model.uniques).toEqual([['id']]);
@@ -195,8 +258,14 @@ enum fixture_kind {
 
   it('replays renames and drops across ordered migrations', () => {
     const columns = replayMigrationColumns([
-      { name: '20990103_c.sql', text: 'DROP TABLE IF EXISTS public.fixture_old CASCADE;' },
-      { name: '20990101_a.sql', text: 'CREATE TABLE fixture_a (id uuid, old_name text);' },
+      {
+        name: '20990103_c.sql',
+        text: 'DROP TABLE IF EXISTS public.fixture_old CASCADE;',
+      },
+      {
+        name: '20990101_a.sql',
+        text: 'CREATE TABLE fixture_a (id uuid, old_name text);',
+      },
       {
         name: '20990102_b.sql',
         text: `ALTER TABLE public.fixture_a RENAME COLUMN old_name TO new_name;

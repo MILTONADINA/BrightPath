@@ -28,10 +28,8 @@ part 'academic_standing_decision_response_dto.g.dart';
 @BuiltValue()
 abstract class AcademicStandingDecisionResponseDto
     implements
-        Built<
-          AcademicStandingDecisionResponseDto,
-          AcademicStandingDecisionResponseDtoBuilder
-        > {
+        Built<AcademicStandingDecisionResponseDto,
+            AcademicStandingDecisionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -74,9 +72,9 @@ abstract class AcademicStandingDecisionResponseDto
 
   AcademicStandingDecisionResponseDto._();
 
-  factory AcademicStandingDecisionResponseDto([
-    void updates(AcademicStandingDecisionResponseDtoBuilder b),
-  ]) = _$AcademicStandingDecisionResponseDto;
+  factory AcademicStandingDecisionResponseDto(
+          [void updates(AcademicStandingDecisionResponseDtoBuilder b)]) =
+      _$AcademicStandingDecisionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicStandingDecisionResponseDtoBuilder b) => b;
@@ -91,7 +89,7 @@ class _$AcademicStandingDecisionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicStandingDecisionResponseDto,
-    _$AcademicStandingDecisionResponseDto,
+    _$AcademicStandingDecisionResponseDto
   ];
 
   @override
@@ -135,9 +133,8 @@ class _$AcademicStandingDecisionResponseDtoSerializer
     yield r'standing_code';
     yield serializers.serialize(
       object.standingCode,
-      specifiedType: const FullType(
-        AcademicStandingDecisionResponseDtoStandingCodeEnum,
-      ),
+      specifiedType:
+          const FullType(AcademicStandingDecisionResponseDtoStandingCodeEnum),
     );
     yield r'programme_rule_ref';
     yield serializers.serialize(
@@ -177,11 +174,9 @@ class _$AcademicStandingDecisionResponseDtoSerializer
     AcademicStandingDecisionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -242,8 +237,7 @@ class _$AcademicStandingDecisionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AcademicStandingDecisionResponseDtoStandingCodeEnum,
-            ),
+                AcademicStandingDecisionResponseDtoStandingCodeEnum),
           ) as AcademicStandingDecisionResponseDtoStandingCodeEnum;
           result.standingCode = valueDes;
           break;
@@ -321,7 +315,7 @@ class _$AcademicStandingDecisionResponseDtoSerializer
 class AcademicStandingDecisionResponseDtoStandingCodeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'good_standing')
   static const AcademicStandingDecisionResponseDtoStandingCodeEnum
-  goodStanding =
+      goodStanding =
       _$academicStandingDecisionResponseDtoStandingCodeEnum_goodStanding;
   @BuiltValueEnumConst(wireName: r'reduced_load')
   static const AcademicStandingDecisionResponseDtoStandingCodeEnum reducedLoad =
@@ -331,23 +325,23 @@ class AcademicStandingDecisionResponseDtoStandingCodeEnum extends EnumClass {
       _$academicStandingDecisionResponseDtoStandingCodeEnum_probation;
   @BuiltValueEnumConst(wireName: r'support_action')
   static const AcademicStandingDecisionResponseDtoStandingCodeEnum
-  supportAction =
+      supportAction =
       _$academicStandingDecisionResponseDtoStandingCodeEnum_supportAction;
   @BuiltValueEnumConst(wireName: r'discontinuation')
   static const AcademicStandingDecisionResponseDtoStandingCodeEnum
-  discontinuation =
+      discontinuation =
       _$academicStandingDecisionResponseDtoStandingCodeEnum_discontinuation;
 
   static Serializer<AcademicStandingDecisionResponseDtoStandingCodeEnum>
-  get serializer =>
-      _$academicStandingDecisionResponseDtoStandingCodeEnumSerializer;
+      get serializer =>
+          _$academicStandingDecisionResponseDtoStandingCodeEnumSerializer;
 
   const AcademicStandingDecisionResponseDtoStandingCodeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AcademicStandingDecisionResponseDtoStandingCodeEnum>
-  get values => _$academicStandingDecisionResponseDtoStandingCodeEnumValues;
+      get values => _$academicStandingDecisionResponseDtoStandingCodeEnumValues;
   static AcademicStandingDecisionResponseDtoStandingCodeEnum valueOf(
-    String name,
-  ) => _$academicStandingDecisionResponseDtoStandingCodeEnumValueOf(name);
+          String name) =>
+      _$academicStandingDecisionResponseDtoStandingCodeEnumValueOf(name);
 }

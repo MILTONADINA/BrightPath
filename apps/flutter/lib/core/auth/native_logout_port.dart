@@ -46,4 +46,7 @@ class UnbuiltNativeLogoutPort implements NativeLogoutPort {
 /// The HTTP adapter stores the backend session id and capability together here,
 /// indexed by provider session id. Deleted only after acknowledgement.
 String revocationCapabilityKey(String sessionId) =>
-    'native_revocation_capability.$sessionId';
+    '$revocationCapabilityKeyPrefix$sessionId';
+
+/// Every revocation-capability entry starts with this prefix.
+const revocationCapabilityKeyPrefix = 'native_revocation_capability.';

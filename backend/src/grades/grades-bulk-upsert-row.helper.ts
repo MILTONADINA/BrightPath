@@ -9,21 +9,48 @@ import {
 import { exactPercentage } from './grades-max-exact.helper';
 
 /**
- * The grade scale of each tenant in a bulk batch, loaded once per tenant
- * rather than once per row.
+ * The grade scale of each (tenant, school) pair in a bulk batch, loaded once per
+ * pair rather than once per row (ADR-006, CTO-GRADE-SCALE-SCOPE-001). A row is
+ * lettered by its own class's school; `organizationBySection` maps each class
+ * section to that school leaf (null when unresolvable = tenant-wide only).
  */
 export async function loadBatchGradeRanges(
   prisma: PrismaService,
   dtos: CreateGradeDto[],
-): Promise<Map<string, GradeRange[] | null>> {
-  const tenantIds = [...new Set(dtos.map((dto) => dto.tenant_id))];
+  organizationBySection: Map<string, string | null>,
+): Promise<(dto: CreateGradeDto) => GradeRange[] | null> {
+  const pairs = new Map<
+    string,
+    { tenantId: string; organizationId: string | null }
+  >();
+  for (const dto of dtos) {
+    const organizationId = organizationBySection.get(dto.class_id) ?? null;
+    pairs.set(batchScaleKey(dto.tenant_id, organizationId), {
+      tenantId: dto.tenant_id,
+      organizationId,
+    });
+  }
   const entries = await Promise.all(
-    tenantIds.map(
-      async (tenantId) =>
-        [tenantId, await loadGradeRanges(prisma, tenantId)] as const,
+    [...pairs].map(
+      async ([key, { tenantId, organizationId }]) =>
+        [key, await loadGradeRanges(prisma, tenantId, organizationId)] as const,
     ),
   );
-  return new Map(entries);
+  const scales = new Map(entries);
+  return (dto) =>
+    scales.get(
+      batchScaleKey(
+        dto.tenant_id,
+        organizationBySection.get(dto.class_id) ?? null,
+      ),
+    ) ?? null;
+}
+
+function batchScaleKey(
+  tenantId: string,
+  organizationId: string | null,
+): string {
+  return `${tenantId}|${organizationId ?? ''}`;
 }
 
 /**

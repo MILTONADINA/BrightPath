@@ -112,9 +112,10 @@ export class LocalePolicyLevelStructureDto {
   @ApiProperty() version_no!: number;
   @ApiProperty({ enum: ['current', 'superseded'] }) status!: string;
   @ApiProperty() effective_from!: string;
-  @ApiPropertyOptional({ type: String, nullable: true }) effective_to!: string | null;
-  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true }) prior_version_id!:
+  @ApiPropertyOptional({ type: String, nullable: true }) effective_to!:
     string | null;
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
+  prior_version_id!: string | null;
   @ApiProperty({ type: [LocalePolicyLevelDto] })
   levels!: LocalePolicyLevelDto[];
 }
@@ -124,4 +125,19 @@ export class LocalePolicyLevelStructurePageDto {
   data!: LocalePolicyLevelStructureDto[];
   @ApiProperty({ type: LocalePolicyPageMetaDto })
   meta!: LocalePolicyPageMetaDto;
+}
+
+/** GET /academic/level-structures/in-force: the version in force on the school's date. */
+export class LocalePolicyLevelStructureInForceDto {
+  @ApiProperty({
+    example: '2027-01-02',
+    description: 'The school-calendar date the version was decided on',
+  })
+  on_date!: string;
+  @ApiPropertyOptional({
+    type: LocalePolicyLevelStructureDto,
+    nullable: true,
+    description: 'Null when no version is in force on that date',
+  })
+  version!: LocalePolicyLevelStructureDto | null;
 }

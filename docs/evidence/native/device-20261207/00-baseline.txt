@@ -1,0 +1,9 @@
+COMMAND: git status --short && git branch --show-current && git rev-parse HEAD && git ls-files apps/flutter/lib/core/database/app_database.g.dart && python3 -c "import os; paths=['apps/flutter/.dart_tool','apps/flutter/build','apps/flutter/android/local.properties']; [(print(p, 'symlink='+str(os.path.islink(p)), 'realpath='+os.path.realpath(p))) for p in paths]"
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+warning: unable to find all commit-graph files
+docs/device-android-nokia-20261207
+744c0648c6eae4f773729a9765290713aed15eec
+apps/flutter/.dart_tool symlink=False realpath=/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter/.dart_tool
+apps/flutter/build symlink=False realpath=/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter/build
+apps/flutter/android/local.properties symlink=False realpath=/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter/android/local.properties
+EXIT_CODE: 0

@@ -18,6 +18,7 @@ vi.mock('@/lib/monitoring/errorReporting', () => ({
 
 import { databaseHealthMonitor } from '@/lib/monitoring/databaseHealth';
 import { backendApi } from '@/lib/api/backendApi';
+import { prodConsole } from '@/lib/production-logger';
 
 const mockGet = vi.mocked(backendApi.get);
 
@@ -140,21 +141,36 @@ describe('databaseHealthMonitor.getHealthSummary', () => {
 
 // ------------------------------------------------------------------ startMonitoring / stopMonitoring
 describe('databaseHealthMonitor start/stop', () => {
-  it('startMonitoring does not throw', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('startMonitoring checks /health/database at once and then on every interval', async () => {
     mockGet.mockResolvedValue({ data: healthyStatus });
     expect(() => databaseHealthMonitor.startMonitoring(60000)).not.toThrow();
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    expect(mockGet).toHaveBeenCalledWith('/health/database');
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(mockGet).toHaveBeenCalledTimes(2);
   });
 
-  it('startMonitoring warns if already monitoring', () => {
+  it('startMonitoring warns if already monitoring and does not start a second schedule', async () => {
     mockGet.mockResolvedValue({ data: healthyStatus });
     databaseHealthMonitor.startMonitoring(60000);
-     
-    (databaseHealthMonitor as any).isMonitoring = true;
     databaseHealthMonitor.startMonitoring(60000);
-    // No error thrown
+    expect(vi.mocked(prodConsole.warn)).toHaveBeenCalledWith('Database health monitoring already started');
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(mockGet).toHaveBeenCalledTimes(2);
   });
 
-  it('stopMonitoring does not throw', () => {
+  it('stopMonitoring stops further checks and allows a fresh start', async () => {
+    mockGet.mockResolvedValue({ data: healthyStatus });
+    databaseHealthMonitor.startMonitoring(60000);
     expect(() => databaseHealthMonitor.stopMonitoring()).not.toThrow();
+    await vi.advanceTimersByTimeAsync(180000);
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    databaseHealthMonitor.startMonitoring(60000);
+    expect(mockGet).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(prodConsole.warn)).not.toHaveBeenCalledWith('Database health monitoring already started');
   });
 });

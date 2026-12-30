@@ -28,9 +28,8 @@ abstract class LmsForumTransitionDto
 
   LmsForumTransitionDto._();
 
-  factory LmsForumTransitionDto([
-    void updates(LmsForumTransitionDtoBuilder b),
-  ]) = _$LmsForumTransitionDto;
+  factory LmsForumTransitionDto(
+      [void updates(LmsForumTransitionDtoBuilder b)]) = _$LmsForumTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsForumTransitionDtoBuilder b) => b;
@@ -45,7 +44,7 @@ class _$LmsForumTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsForumTransitionDto,
-    _$LmsForumTransitionDto,
+    _$LmsForumTransitionDto
   ];
 
   @override
@@ -79,11 +78,9 @@ class _$LmsForumTransitionDtoSerializer
     LmsForumTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

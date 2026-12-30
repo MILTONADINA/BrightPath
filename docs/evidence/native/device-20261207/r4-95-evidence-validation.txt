@@ -1,0 +1,13 @@
+COMMAND: python3 docs/evidence/native/device-20261207/r4-validate.py
+EVIDENCE: 22 leg records checked; all NOT RUN; zero device-leg PASS claims.
+EVIDENCE: ADR-012 D1-D7, ADR-011 device 9-15 and G5.4/G5.6/G5.7 closing rules match current source.
+EXECUTION: canonical SDK generation exit=250; app generation/build/install/device tests NOT RUN.
+BLOCKER: ../../runtime/bin/snapshot_utils.cc: 269: error: Failed to resolve symbol 'kDartIsolateSnapshotData'
+CLEANUP: phone connected; BrightPath package absent; adb reverse mappings absent.
+EVIDENCE: 10 interrupted-run command records retain matching raw outputs; not counted as fresh tests.
+SCOPE: only docs/evidence paths changed; tracked Flutter/SDK/OpenAPI unchanged from product base.
+SOURCE_SHA256: docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md 27859e197162e55cdae331ebe08a783965521fa0c8cd6e6019743f166580414e
+SOURCE_SHA256: docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md 303fa6ba2faba9ee1180334d8e270c4c8e343584cb8e4c3a25cbd374bf4271fe
+SOURCE_SHA256: docs/evidence/preflight-v1-rows-20261130.json 58d213e64cd706b422cca7876bb46e156969f5e69c478a502a67581f1e69426c
+VALIDATION: evidence consistency PASS; not a Flutter or on-device test PASS.
+EXIT_CODE: 0

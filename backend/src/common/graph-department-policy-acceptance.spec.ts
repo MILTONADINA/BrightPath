@@ -223,7 +223,6 @@ describe('department policy acceptance', () => {
       try {
         let controllers: unknown[] = [];
         jest.isolateModules(() => {
-          // eslint-disable-next-line @typescript-eslint/no-require-imports
           const mod = require('../departments/departments.module');
           controllers =
             Reflect.getMetadata('controllers', mod.DepartmentsModule) ?? [];

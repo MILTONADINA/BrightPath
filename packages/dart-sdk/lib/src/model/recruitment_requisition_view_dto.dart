@@ -32,10 +32,8 @@ part 'recruitment_requisition_view_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentRequisitionViewDto
     implements
-        Built<
-          RecruitmentRequisitionViewDto,
-          RecruitmentRequisitionViewDtoBuilder
-        > {
+        Built<RecruitmentRequisitionViewDto,
+            RecruitmentRequisitionViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -101,9 +99,9 @@ abstract class RecruitmentRequisitionViewDto
 
   RecruitmentRequisitionViewDto._();
 
-  factory RecruitmentRequisitionViewDto([
-    void updates(RecruitmentRequisitionViewDtoBuilder b),
-  ]) = _$RecruitmentRequisitionViewDto;
+  factory RecruitmentRequisitionViewDto(
+          [void updates(RecruitmentRequisitionViewDtoBuilder b)]) =
+      _$RecruitmentRequisitionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentRequisitionViewDtoBuilder b) => b;
@@ -118,7 +116,7 @@ class _$RecruitmentRequisitionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentRequisitionViewDto,
-    _$RecruitmentRequisitionViewDto,
+    _$RecruitmentRequisitionViewDto
   ];
 
   @override
@@ -246,11 +244,9 @@ class _$RecruitmentRequisitionViewDtoSerializer
     RecruitmentRequisitionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -296,9 +292,8 @@ class _$RecruitmentRequisitionViewDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentRequisitionViewDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(RecruitmentRequisitionViewDtoStatusEnum),
           ) as RecruitmentRequisitionViewDtoStatusEnum;
           result.status = valueDes;
           break;

@@ -100,11 +100,6 @@ const defaultProps = {
 };
 
 describe('CreateAssignmentForm', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CreateAssignmentForm {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Assignment Details card title', () => {
     const { getByText } = wrap(<CreateAssignmentForm {...defaultProps} />);
     expect(getByText('Assignment Details')).toBeTruthy();

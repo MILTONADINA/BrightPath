@@ -69,9 +69,25 @@ beforeEach(() => {
 });
 
 describe('FeeCollectionCard', () => {
-  it('renders FeeCollectionCard without crashing', () => {
-    const { container } = wrap(<FeeCollectionCard />);
-    expect(container).toBeTruthy();
+  it('shows the titled 62.5% collection rate for loaded data', () => {
+    const { getByText } = wrap(<FeeCollectionCard />);
+    expect(getByText('Fee Collection Analysis')).toBeTruthy();
+    expect(getByText('62.5%')).toBeTruthy();
+  });
+
+  it('shows a skeleton and no figures while loading', () => {
+    wire.isLoading = true;
+    wire.data = undefined;
+    const { getByTestId, queryByText } = wrap(<FeeCollectionCard />);
+    expect(getByTestId('skeleton')).toBeTruthy();
+    expect(queryByText('62.5%')).toBeNull();
+  });
+
+  it('shows the no-data state when the server returns no collection', () => {
+    wire.data = null;
+    const { getByText } = wrap(<FeeCollectionCard />);
+    expect(getByText('No collection data available')).toBeTruthy();
+    expect(getByText('Start generating invoices to see collection analytics.')).toBeTruthy();
   });
   /**
    * The server NAMES the unit: finance-analytics.service returns

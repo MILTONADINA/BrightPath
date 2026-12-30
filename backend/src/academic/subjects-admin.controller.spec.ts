@@ -62,6 +62,8 @@ describe('SubjectsAdminController', () => {
 
   const mockPrisma = {
     subjects: {
+      // No sourced row: a typed subject stays editable (BM-085).
+      findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({ id: 's2', name: 'Science' }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -114,10 +116,6 @@ describe('SubjectsAdminController', () => {
       countValues = sqlValuesOf(q);
       return Promise.resolve(countRows);
     });
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   it('create should include tenant_id from request', async () => {

@@ -48,9 +48,9 @@ abstract class WorkLeaveDraftScheduleDto
 
   WorkLeaveDraftScheduleDto._();
 
-  factory WorkLeaveDraftScheduleDto([
-    void updates(WorkLeaveDraftScheduleDtoBuilder b),
-  ]) = _$WorkLeaveDraftScheduleDto;
+  factory WorkLeaveDraftScheduleDto(
+          [void updates(WorkLeaveDraftScheduleDtoBuilder b)]) =
+      _$WorkLeaveDraftScheduleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveDraftScheduleDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$WorkLeaveDraftScheduleDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveDraftScheduleDto,
-    _$WorkLeaveDraftScheduleDto,
+    _$WorkLeaveDraftScheduleDto
   ];
 
   @override
@@ -121,11 +121,9 @@ class _$WorkLeaveDraftScheduleDtoSerializer
     WorkLeaveDraftScheduleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -185,9 +183,8 @@ class _$WorkLeaveDraftScheduleDtoSerializer
         case r'shifts':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(WorkLeaveShiftDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(WorkLeaveShiftDto)]),
           ) as BuiltList<WorkLeaveShiftDto>;
           result.shifts.replace(valueDes);
           break;

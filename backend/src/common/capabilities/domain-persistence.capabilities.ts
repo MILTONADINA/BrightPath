@@ -52,8 +52,8 @@ export function rolesForDomainPersistenceCapability(
   capability: string,
 ): readonly AppRole[] {
   return (
-    (DOMAIN_PERSISTENCE_CAPABILITY_GRANTS as Record<string, readonly AppRole[]>)[
-      capability
-    ] ?? []
+    (
+      DOMAIN_PERSISTENCE_CAPABILITY_GRANTS as Record<string, readonly AppRole[]>
+    )[capability] ?? []
   );
 }

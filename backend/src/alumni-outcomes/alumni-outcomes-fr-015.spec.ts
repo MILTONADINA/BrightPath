@@ -22,7 +22,9 @@ describe('FR-015 denial, propagation, indeterminate money and restore', () => {
       try {
         denyWithoutPresence(reason);
       } catch (e) {
-        return JSON.stringify((e as { getResponse: () => unknown }).getResponse());
+        return JSON.stringify(
+          (e as { getResponse: () => unknown }).getResponse(),
+        );
       }
       return '';
     };
@@ -43,18 +45,25 @@ describe('FR-015 denial, propagation, indeterminate money and restore', () => {
   it('an INDETERMINATE operation is reconciled, never charged again', () => {
     expect(nextSettlementStep(null)).toBe('CREATE');
     expect(
-      nextSettlementStep({ state: 'INDETERMINATE', operation_id: 'op', reconciliation_ref: 'r' }),
+      nextSettlementStep({
+        state: 'INDETERMINATE',
+        operation_id: 'op',
+        reconciliation_ref: 'r',
+      }),
     ).toBe('RECONCILE_ORIGINAL');
-    expect(nextSettlementStep({ state: 'CONFLICT', retained_operation_id: 'op' })).toBe(
-      'RETURN_EXISTING',
-    );
+    expect(
+      nextSettlementStep({ state: 'CONFLICT', retained_operation_id: 'op' }),
+    ).toBe('RETURN_EXISTING');
   });
 
   it('an event capacity race answers an explicit CONFLICT, not a BadRequest', () => {
     const e = alumniEventCapacityConflict();
     expect(e.code).toBe(ErrorCode.ALUMNI_EVENT_CAPACITY_CONFLICT);
     expect(e.getStatus()).toBe(409);
-    expect(e.details).toMatchObject({ state: 'CONFLICT', attendance_recorded: false });
+    expect(e.details).toMatchObject({
+      state: 'CONFLICT',
+      attendance_recorded: false,
+    });
   });
 
   it('restore drops revoked grants and claims no unsynced bytes', () => {

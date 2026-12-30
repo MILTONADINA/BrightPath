@@ -20,10 +20,8 @@ part 'learner_batch_supersede_controller_supersede201_response.g.dart';
 @BuiltValue()
 abstract class LearnerBatchSupersedeControllerSupersede201Response
     implements
-        Built<
-          LearnerBatchSupersedeControllerSupersede201Response,
-          LearnerBatchSupersedeControllerSupersede201ResponseBuilder
-        > {
+        Built<LearnerBatchSupersedeControllerSupersede201Response,
+            LearnerBatchSupersedeControllerSupersede201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class LearnerBatchSupersedeControllerSupersede201Response
 
   LearnerBatchSupersedeControllerSupersede201Response._();
 
-  factory LearnerBatchSupersedeControllerSupersede201Response([
-    void updates(LearnerBatchSupersedeControllerSupersede201ResponseBuilder b),
-  ]) = _$LearnerBatchSupersedeControllerSupersede201Response;
+  factory LearnerBatchSupersedeControllerSupersede201Response(
+          [void updates(
+              LearnerBatchSupersedeControllerSupersede201ResponseBuilder b)]) =
+      _$LearnerBatchSupersedeControllerSupersede201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LearnerBatchSupersedeControllerSupersede201ResponseBuilder b,
-  ) => b;
+          LearnerBatchSupersedeControllerSupersede201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LearnerBatchSupersedeControllerSupersede201Response>
-  get serializer =>
-      _$LearnerBatchSupersedeControllerSupersede201ResponseSerializer();
+      get serializer =>
+          _$LearnerBatchSupersedeControllerSupersede201ResponseSerializer();
 }
 
 class _$LearnerBatchSupersedeControllerSupersede201ResponseSerializer
     implements
         PrimitiveSerializer<
-          LearnerBatchSupersedeControllerSupersede201Response
-        > {
+            LearnerBatchSupersedeControllerSupersede201Response> {
   @override
   final Iterable<Type> types = const [
     LearnerBatchSupersedeControllerSupersede201Response,
-    _$LearnerBatchSupersedeControllerSupersede201Response,
+    _$LearnerBatchSupersedeControllerSupersede201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$LearnerBatchSupersedeControllerSupersede201ResponseSerializer
     LearnerBatchSupersedeControllerSupersede201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

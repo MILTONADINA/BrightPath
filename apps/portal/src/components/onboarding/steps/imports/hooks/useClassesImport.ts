@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { createCsvBlob } from '@/lib/exports/portal-export';
 
 import {
   getClassImportContext,
@@ -8,6 +9,7 @@ import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import { downloadWorkbook } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
+import { buildCsv } from '@/lib/csv/serializeCsv';
 import { prodConsole } from "@/lib/production-logger";
 import { validateRow, parseCSV, parseExcel } from "./classesImportParsers";
 import { importClassRow } from "./classesImportRunner";
@@ -69,8 +71,8 @@ export function useClassesImport(correlationId: string, onComplete: () => void) 
 
         await downloadWorkbook(workbook, "classes_template.xlsx");
       } else {
-        const csv = data.map((row) => row.join(",")).join("\n");
-        const blob = new Blob([csv], { type: "text/csv" });
+        const csv = buildCsv(data, { lineEnding: '\n' });
+        const blob = createCsvBlob(csv);
         downloadBlob(blob, "classes_template.csv");
       }
     } catch (error: unknown) {

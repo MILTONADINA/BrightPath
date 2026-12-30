@@ -22,12 +22,13 @@ import { useProfileEvidenceCells } from "@/hooks/cohort-profiles/useProfileEvide
 import {
   OnlineOnlyNotice,
   ProfileEvidenceGate,
-  profileLine,
 } from "./ProfileEvidenceGate";
-import { APPROVAL_STATUS_LABEL, EvidenceStatusChip } from "./EvidenceStatusChip";
+import { profileLine } from "./ProfileEvidenceGate.helpers";
+import { EvidenceStatusChip } from "./EvidenceStatusChip";
+import { APPROVAL_STATUS_LABEL } from "./EvidenceStatusChip.helpers";
 import { EvidenceCellTable, type EvidenceRow } from "./EvidenceCellTable";
 
-export const TELEMETRY_INVENTORIES = [
+const TELEMETRY_INVENTORIES = [
   {
     subject: "OPERATIONS",
     label: "Operational telemetry",

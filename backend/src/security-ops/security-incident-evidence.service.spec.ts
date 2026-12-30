@@ -15,7 +15,8 @@ const FORMER = '66666666-6666-4666-8666-666666666666';
 const CURRENT = '88888888-8888-4888-8888-888888888888';
 const REVIEWER = '99999999-9999-4999-8999-999999999999';
 const INCIDENT = '77777777-7777-4777-8777-777777777777';
-const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const uuid = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 const t0 = new Date('2026-05-01T09:00:00Z');
 const t1 = new Date('2026-05-02T09:00:00Z');
@@ -52,20 +53,28 @@ const report = {
 describe('SecurityIncidentEvidenceService', () => {
   it('FR-004: records an allegation with no inference and no external effect', async () => {
     const { db, evidence } = setup();
-    const fetchSpy = jest.spyOn(globalThis, 'fetch' as never).mockImplementation((() => {
-      throw new Error('outbound call from security-ops');
-    }) as never);
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch' as never)
+      .mockImplementation((() => {
+        throw new Error('outbound call from security-ops');
+      }) as never);
     try {
       const summary = await evidence.record(actorOf(REPORTER), report, t0);
       expect(summary.external_reports).toEqual([]);
       expect(summary).not.toHaveProperty('risk_score');
-      expect(db.rows('security_incidents')[0].description).toBe('[restricted evidence]');
+      expect(db.rows('security_incidents')[0].description).toBe(
+        '[restricted evidence]',
+      );
       expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
       fetchSpy.mockRestore();
     }
     await expect(
-      evidence.record(actorOf(REPORTER), { ...report, id: uuid(5), risk_score: 9 } as never, t0),
+      evidence.record(
+        actorOf(REPORTER),
+        { ...report, id: uuid(5), risk_score: 9 } as never,
+        t0,
+      ),
     ).rejects.toMatchObject({ code: 'SECURITY.INCIDENT.INFERENCE_FORBIDDEN' });
   });
 
@@ -73,31 +82,91 @@ describe('SecurityIncidentEvidenceService', () => {
     const { evidence, actors } = setup();
     await evidence.record(actorOf(REPORTER), report, t0);
     const review = actorOf(REVIEWER);
-    await actors.change(review, INCIDENT, { intent_id: uuid(1), principal_id: FORMER, role: 'handler', action: 'add' }, t0);
-    await expect(evidence.readEvidence(actorOf(FORMER), INCIDENT, t0)).resolves.toMatchObject({ reader_role: 'handler' });
-    await actors.change(review, INCIDENT, { intent_id: uuid(2), principal_id: FORMER, role: 'handler', action: 'end' }, t1);
-    await actors.change(review, INCIDENT, { intent_id: uuid(3), principal_id: CURRENT, role: 'handler', action: 'add' }, t1);
-    await expect(evidence.readEvidence(actorOf(FORMER), INCIDENT, t2)).rejects.toMatchObject({ code: 'SECURITY.INCIDENT.ACCESS_ENDED' });
-    await expect(evidence.readEvidence(actorOf(CURRENT), INCIDENT, t2)).resolves.toMatchObject({ reader_role: 'handler' });
-    await expect(evidence.readEvidence(review, INCIDENT, t2)).rejects.toMatchObject({ code: 'SECURITY.RECORD.NOT_FOUND' });
-    await expect(evidence.readEvidence(actorOf(REPORTER, SCHOOL_B), INCIDENT, t2)).rejects.toMatchObject({ code: 'SECURITY.RECORD.NOT_FOUND' });
+    await actors.change(
+      review,
+      INCIDENT,
+      {
+        intent_id: uuid(1),
+        principal_id: FORMER,
+        role: 'handler',
+        action: 'add',
+      },
+      t0,
+    );
+    await expect(
+      evidence.readEvidence(actorOf(FORMER), INCIDENT, t0),
+    ).resolves.toMatchObject({ reader_role: 'handler' });
+    await actors.change(
+      review,
+      INCIDENT,
+      {
+        intent_id: uuid(2),
+        principal_id: FORMER,
+        role: 'handler',
+        action: 'end',
+      },
+      t1,
+    );
+    await actors.change(
+      review,
+      INCIDENT,
+      {
+        intent_id: uuid(3),
+        principal_id: CURRENT,
+        role: 'handler',
+        action: 'add',
+      },
+      t1,
+    );
+    await expect(
+      evidence.readEvidence(actorOf(FORMER), INCIDENT, t2),
+    ).rejects.toMatchObject({ code: 'SECURITY.INCIDENT.ACCESS_ENDED' });
+    await expect(
+      evidence.readEvidence(actorOf(CURRENT), INCIDENT, t2),
+    ).resolves.toMatchObject({ reader_role: 'handler' });
+    await expect(
+      evidence.readEvidence(review, INCIDENT, t2),
+    ).rejects.toMatchObject({ code: 'SECURITY.RECORD.NOT_FOUND' });
+    await expect(
+      evidence.readEvidence(actorOf(REPORTER, SCHOOL_B), INCIDENT, t2),
+    ).rejects.toMatchObject({ code: 'SECURITY.RECORD.NOT_FOUND' });
   });
 
   it('FR-006: appends corrections as versions and ends all reads at retention expiry', async () => {
     const { db, evidence } = setup(1);
     await evidence.record(actorOf(REPORTER), report, t0);
-    const appended = await evidence.appendEvidence(actorOf(REPORTER), INCIDENT, { intent_id: uuid(4), description: 'Corrected account', reason: 'clarified' }, t0);
+    const appended = await evidence.appendEvidence(
+      actorOf(REPORTER),
+      INCIDENT,
+      {
+        intent_id: uuid(4),
+        description: 'Corrected account',
+        reason: 'clarified',
+      },
+      t0,
+    );
     expect(appended.version).toBe(2);
     const read = await evidence.readEvidence(actorOf(REPORTER), INCIDENT, t0);
-    expect(read.versions.map((v) => v.description)).toEqual(['Alleged item seen at the gate', 'Corrected account']);
-    await expect(evidence.readEvidence(actorOf(REPORTER), INCIDENT, t2)).rejects.toMatchObject({ code: 'SECURITY.INCIDENT.ACCESS_ENDED' });
+    expect(read.versions.map((v) => v.description)).toEqual([
+      'Alleged item seen at the gate',
+      'Corrected account',
+    ]);
+    await expect(
+      evidence.readEvidence(actorOf(REPORTER), INCIDENT, t2),
+    ).rejects.toMatchObject({ code: 'SECURITY.INCIDENT.ACCESS_ENDED' });
     db.rows('security_incidents')[0].legal_hold = true;
-    await expect(evidence.readEvidence(actorOf(REPORTER), INCIDENT, t2)).resolves.toBeDefined();
+    await expect(
+      evidence.readEvidence(actorOf(REPORTER), INCIDENT, t2),
+    ).resolves.toBeDefined();
   });
 
   it('FR-006: collects no incident evidence without a retention policy row', async () => {
     const db = new SecurityOpsFakeDb();
-    const evidence = new SecurityIncidentEvidenceService(db as unknown as PrismaService);
-    await expect(evidence.record(actorOf(REPORTER), report, t0)).rejects.toMatchObject({ code: 'SECURITY.RETENTION.UNCONFIGURED' });
+    const evidence = new SecurityIncidentEvidenceService(
+      db as unknown as PrismaService,
+    );
+    await expect(
+      evidence.record(actorOf(REPORTER), report, t0),
+    ).rejects.toMatchObject({ code: 'SECURITY.RETENTION.UNCONFIGURED' });
   });
 });

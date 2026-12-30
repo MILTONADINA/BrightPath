@@ -27,10 +27,8 @@ part 'owner_aggregated_report_response_dto.g.dart';
 @BuiltValue()
 abstract class OwnerAggregatedReportResponseDto
     implements
-        Built<
-          OwnerAggregatedReportResponseDto,
-          OwnerAggregatedReportResponseDtoBuilder
-        > {
+        Built<OwnerAggregatedReportResponseDto,
+            OwnerAggregatedReportResponseDtoBuilder> {
   @BuiltValueField(wireName: r'total_schools')
   num get totalSchools;
 
@@ -66,9 +64,9 @@ abstract class OwnerAggregatedReportResponseDto
 
   OwnerAggregatedReportResponseDto._();
 
-  factory OwnerAggregatedReportResponseDto([
-    void updates(OwnerAggregatedReportResponseDtoBuilder b),
-  ]) = _$OwnerAggregatedReportResponseDto;
+  factory OwnerAggregatedReportResponseDto(
+          [void updates(OwnerAggregatedReportResponseDtoBuilder b)]) =
+      _$OwnerAggregatedReportResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OwnerAggregatedReportResponseDtoBuilder b) => b;
@@ -83,7 +81,7 @@ class _$OwnerAggregatedReportResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     OwnerAggregatedReportResponseDto,
-    _$OwnerAggregatedReportResponseDto,
+    _$OwnerAggregatedReportResponseDto
   ];
 
   @override
@@ -137,16 +135,14 @@ class _$OwnerAggregatedReportResponseDtoSerializer
     yield r'enrollment_trend';
     yield serializers.serialize(
       object.enrollmentTrend,
-      specifiedType: const FullType(BuiltList, [
-        FullType(OwnerEnrollmentTrendResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(OwnerEnrollmentTrendResponseDto)]),
     );
     yield r'revenue_trend';
     yield serializers.serialize(
       object.revenueTrend,
-      specifiedType: const FullType(BuiltList, [
-        FullType(OwnerRevenueTrendResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(OwnerRevenueTrendResponseDto)]),
     );
   }
 
@@ -156,11 +152,9 @@ class _$OwnerAggregatedReportResponseDtoSerializer
     OwnerAggregatedReportResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -234,18 +228,16 @@ class _$OwnerAggregatedReportResponseDtoSerializer
         case r'enrollment_trend':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(OwnerEnrollmentTrendResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(OwnerEnrollmentTrendResponseDto)]),
           ) as BuiltList<OwnerEnrollmentTrendResponseDto>;
           result.enrollmentTrend.replace(valueDes);
           break;
         case r'revenue_trend':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(OwnerRevenueTrendResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(OwnerRevenueTrendResponseDto)]),
           ) as BuiltList<OwnerRevenueTrendResponseDto>;
           result.revenueTrend.replace(valueDes);
           break;

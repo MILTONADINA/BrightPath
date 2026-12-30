@@ -1818,6 +1818,7 @@ model comm_recipient_relationships {
   updated_at     DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "comm_recipient_relationships_intent_key")
+  @@unique([id, tenant_id], map: "comm_recipient_relationships_id_tenant_key")
   @@index([tenant_id, learner_ref, person_ref, purpose], map: "comm_recipient_relationships_lookup_idx")
   @@schema("public")
 }
@@ -1912,7 +1913,8 @@ model comm_outbox {
   channel                   String    @db.Text
   purpose                   String    @db.Text
   recipient_relationship_id String    @db.Uuid
-  body                      String    @db.Text
+  /// Legacy raw SMS only; reference dispatch rows require NULL (migration 20261209100300).
+  body                      String?   @db.Text
   reserved_segments         Int
   budget_version            Int
   state                     String    @default("queued") @db.Text
@@ -1935,12 +1937,97 @@ model comm_outbox {
   status_resolved_at        DateTime? @db.Timestamptz(6)
   cost_minor                Decimal?  @db.Decimal(20, 0)
   cost_currency             String?   @db.Char(3)
-  /// FR-010: conversation message this row delivers (nullable; not filled by enqueue yet).
+  /// FR-010: conversation message this row delivers (nullable; set by the conversation dispatch).
   message_id                String?   @db.Uuid
+  /// FR-023: recipient operation this row's outcome is written back to (migration 20261209100100).
+  recipient_operation_id    String?   @db.Uuid
 
   @@unique([tenant_id, batch_intent_id, recipient_relationship_id], map: "comm_outbox_batch_recipient_key")
   @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "comm_outbox_school_idx")
   @@index([tenant_id, organization_id, batch_intent_id, created_at], map: "comm_outbox_dispatch_idx")
+  @@schema("public")
+}
+
+/// Accepted conversation message (migration 20261209100100, FR-023). Committed with its
+/// audience, audit and outbox rows before any dispatch; a replay of the intent returns it.
+model comm_messages {
+  id                   String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String                       @db.Uuid
+  organization_id      String                       @db.Uuid
+  sender_principal_id  String                       @db.Uuid
+  purpose              String                       @db.Text
+  version              Int                          @default(1)
+  body_sanitized       String                       @db.Text
+  state                String                       @default("accepted") @db.Text
+  intent_id            String                       @db.Uuid
+  request_digest       String                       @db.Text
+  conversation_id      String?                      @db.Uuid
+  audience_ref         String?                      @db.Uuid
+  locale               String?                      @db.Text
+  created_at           DateTime                     @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime                     @default(now()) @db.Timestamptz(6)
+  recipient_operations comm_recipient_operations[]
+
+  @@unique([tenant_id, organization_id, sender_principal_id, intent_id], map: "comm_messages_intent_key")
+  @@unique([tenant_id, intent_id], map: "comm_messages_tenant_intent_key")
+  @@unique([id, tenant_id, organization_id], map: "comm_messages_scope_key")
+  @@schema("public")
+}
+
+/// FR-023: immutable backend-held audience definition, without a public writer.
+model comm_dispatch_audiences {
+  id                  String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String @db.Uuid
+  organization_id     String @db.Uuid
+  sender_principal_id String @db.Uuid
+  conversation_id     String @db.Uuid
+  purpose             String @db.Text
+  locale              String @db.Text
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, organization_id], map: "comm_dispatch_audiences_scope_key")
+  @@index([tenant_id, organization_id, sender_principal_id], map: "comm_dispatch_audiences_school_idx")
+  @@schema("public")
+}
+
+/// FR-023: stored relationships are revalidated; requests cannot supply members.
+model comm_dispatch_audience_members {
+  tenant_id                 String @db.Uuid
+  organization_id           String @db.Uuid
+  audience_id               String @db.Uuid
+  recipient_relationship_id String @db.Uuid
+
+  @@id([audience_id, recipient_relationship_id])
+  @@index([tenant_id, organization_id, audience_id], map: "comm_dispatch_audience_members_school_idx")
+  @@schema("public")
+}
+
+/// One recipient and channel of one accepted message (migration 20261209100100, FR-023).
+model comm_recipient_operations {
+  id                        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String        @db.Uuid
+  organization_id           String        @db.Uuid
+  message_id                String        @db.Uuid
+  recipient_principal_id    String        @db.Uuid
+  recipient_relationship_id String        @db.Uuid
+  channel                   String        @db.Text
+  state                     String        @default("queued") @db.Text
+  suppression_reason        String?       @db.Text
+  provider                  String?       @db.Text
+  account_ref               String?       @db.Text
+  provider_reference        String?       @db.Text
+  cost_minor                Decimal?      @db.Decimal(20, 0)
+  currency                  String?       @db.Char(3)
+  attempt                   Int           @default(0)
+  generation                Int           @default(0)
+  lease_expires_at          DateTime?     @db.Timestamptz(6)
+  created_at                DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime      @default(now()) @db.Timestamptz(6)
+  message                   comm_messages @relation(fields: [message_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([message_id, recipient_principal_id, channel], map: "comm_recipient_operations_recipient_key")
+  @@unique([id, tenant_id, organization_id, message_id], map: "comm_recipient_operations_scope_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "comm_recipient_operations_school_idx")
   @@schema("public")
 }
 
@@ -2267,6 +2354,7 @@ model conversations {
   tenants                   tenants                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([tenant_id], map: "idx_conversations_tenant")
+  @@unique([id, tenant_id], map: "conversations_id_tenant_key")
   @@schema("public")
 }
 
@@ -3404,7 +3492,9 @@ model grade_levels {
   name                   String                   @db.VarChar(100)
   code                   String                   @db.VarChar(20)
   level                  Int
-  education_level        String                   @db.VarChar(50)
+  /// NULL on a row written from a level structure, which states none (BM-085).
+  education_level        String?                  @db.VarChar(50)
+  source_record          String?                  @db.VarChar(40)
   is_active              Boolean                  @default(true)
   created_at             DateTime                 @default(now()) @db.Timestamptz(6)
   updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
@@ -5729,18 +5819,23 @@ model research_draft_objects {
 }
 
 model research_data_grants {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String   @db.Uuid
-  organization_id String   @db.Uuid
-  project_id      String   @db.Uuid
-  holder_user_id  String   @db.Uuid
-  purpose         String   @db.VarChar(30)
-  active          Boolean  @default(true)
-  granted_by      String   @db.Uuid
-  granted_at      DateTime @default(now()) @db.Timestamptz(6)
-  intent_id       String   @db.Uuid
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  project_id       String    @db.Uuid
+  holder_user_id   String    @db.Uuid
+  purpose          String    @db.VarChar(30)
+  active           Boolean   @default(true)
+  granted_by       String    @db.Uuid
+  granted_at       DateTime  @default(now()) @db.Timestamptz(6)
+  intent_id        String    @db.Uuid
+  valid_to         DateTime? @db.Timestamptz(6)
+  revoked_at       DateTime? @db.Timestamptz(6)
+  revoked_by       String?   @db.Uuid
+  revoke_intent_id String?   @db.Uuid
 
   @@unique([tenant_id, intent_id], map: "research_data_grants_intent_key")
+  @@unique([tenant_id, revoke_intent_id], map: "research_data_grants_revoke_intent_key", where: raw("(revoke_intent_id IS NOT NULL)"))
   @@schema("public")
 }
 
@@ -6192,7 +6287,7 @@ model staff {
   emergency_contact_name                                      String?                            @db.VarChar(255)
   emergency_contact_phone                                     String?                            @db.VarChar(20)
   emergency_contact_relationship                              String?                            @db.VarChar(100)
-  hire_date                                                   DateTime                           @db.Date
+  hire_date                                                   DateTime?                          @db.Date
   probation_end_date                                          DateTime?                          @db.Date
   employment_status                                           String                             @default("probation") @db.VarChar(50)
   contract_end_date                                           DateTime?                          @db.Date
@@ -6437,6 +6532,8 @@ model student_clubs {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model student_course_enrollments {
+  /// STRUCT-TERM-001: the academic-period version the enrolment was made under
+  academic_period_version_id String? @db.Uuid
   id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String     @db.Uuid
   student_id      String     @db.Uuid
@@ -6669,7 +6766,7 @@ model students {
   national_id                  String?                        @db.VarChar(100)
   photo_url                    String?
   current_status               String                         @default("active") @db.VarChar(50)
-  enrollment_date              DateTime                       @db.Date
+  enrollment_date              DateTime?                      @db.Date
   graduation_date              DateTime?                      @db.Date
   withdrawal_date              DateTime?                      @db.Date
   withdrawal_reason            String?
@@ -6733,6 +6830,7 @@ model students {
   immunization_records         immunization_records[]
   student_program_enrollments  student_program_enrollments[]
   student_subject_combinations student_subject_combinations[]
+  student_pathway_selections   student_pathway_selections[]
   organizations                organizations                  @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   profiles                     profiles?                      @relation(fields: [profile_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   risk_alerts                  risk_alerts[]
@@ -6840,8 +6938,13 @@ model subjects {
 
   assessment_definitions assessment_definitions[]
 
+  /// Set only on rows written from a published subject version (BM-085).
+  source_subject_key     String? @db.Uuid
+  source_organization_id String? @db.Uuid
+
   @@unique([tenant_id, code])
   @@unique([id, tenant_id], map: "subjects_id_tenant_key")
+  @@unique([tenant_id, source_subject_key], map: "subjects_source_subject_key", where: raw("(source_subject_key IS NOT NULL)"))
   @@index([created_at(sort: Desc)], map: "idx_subjects_created_at")
   @@index([tenant_id], map: "idx_subjects_tenant")
   @@index([tenant_id, department_id], map: "idx_subjects_tenant_department")
@@ -7108,6 +7211,7 @@ model tenants {
   subject_combinations                   subject_combinations[]
   subjects                               subjects[]
   system_settings                        system_settings[]
+  tenant_owner_records                   tenant_owner_records[]
   tenant_settings                        tenant_settings[]
   tenant_subscription                    tenant_subscription?
   terms                                  terms[]
@@ -7129,6 +7233,7 @@ model tenants {
   user_roles                             user_roles[]
   user_sessions                          user_sessions[]
   native_session_revocations             native_session_revocations[]
+  native_session_custody_events           native_session_custody_events[]
   bff_sessions                           bff_sessions[]
   users                                  public_users[]
   whatsapp_settings                      whatsapp_settings[]
@@ -7205,6 +7310,7 @@ model tenants {
   rights_access_exports                             rights_access_exports[]
   rights_export_capabilities                        rights_export_capabilities[]
   subscription_policies                  subscription_policies[]
+  access_write_fences access_write_fences[]
 
   @@index([country_preset_id], map: "idx_tenants_country_preset_id")
   @@index([created_at(sort: Desc)], map: "idx_tenants_created_at")
@@ -7238,6 +7344,11 @@ model terms {
   timetables           timetables[]
 
   assessment_definitions assessment_definitions[]
+
+  /// Set only on rows written from a published calendar version (BM-085).
+  source_calendar_organization_id String? @db.Uuid
+  /// Set when a later calendar version dropped this number (BM-230).
+  retired_at DateTime? @db.Timestamptz(6)
 
   @@unique([academic_year_id, number])
   @@unique([id, tenant_id], map: "terms_id_tenant_key")
@@ -7657,6 +7768,7 @@ model student_pathway_selections {
   approved_at        DateTime? @db.Timestamptz(6)
   status             String    @default("pending")
   created_at         DateTime  @default(now()) @db.Timestamptz(6)
+  students           students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([tenant_id], map: "idx_student_pathway_selections_tenant")
   @@index([student_id], map: "idx_student_pathway_selections_student")
@@ -8208,6 +8320,10 @@ model bff_login_attempts {
 }
 
 model bff_sessions {
+  consumed_refresh_hashes String[] @default([])
+  consumed_refresh_count Int @default(0)
+  authority_tenant_generation    BigInt?
+  authority_principal_generation BigInt?
   id                  String @id @db.Uuid
   user_id             String @db.Uuid
   scope               String
@@ -8295,6 +8411,34 @@ model native_session_revocations {
   user_sessions       user_sessions @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([tenant_id, user_id], map: "native_session_revocations_tenant_idx")
+  @@schema("public")
+}
+
+model native_session_custody_events {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String   @db.Uuid
+  user_id     String?  @db.Uuid
+  session_id  String?  @db.Uuid
+  event       String
+  outcome     String
+  actor_class String
+  occurred_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  tenants     tenants  @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([tenant_id, session_id, occurred_at], map: "native_session_custody_events_tenant_idx")
+  @@schema("public")
+}
+
+model native_session_custody_unscoped_events {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id     String?  @db.Uuid
+  session_id  String?  @db.Uuid
+  event       String
+  outcome     String
+  actor_class String
+  occurred_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@index([session_id, occurred_at], map: "native_session_custody_unscoped_events_session_idx")
   @@schema("public")
 }
 
@@ -8499,6 +8643,8 @@ model security_audit_events {
   updated_at                                     DateTime?   @default(now()) @db.Timestamptz(6)
   /// Feature 78 FR-011: client-asserted unless a server-side producer wrote it.
   assertion_class                                String      @default("CLIENT_ASSERTED")
+  provisioning_cleanup_claim                     String?     @db.Uuid
+  provisioning_identity_attached                 Boolean     @default(false)
   users_security_audit_events_resolved_byTousers auth_users? @relation("security_audit_events_resolved_byTousers", fields: [resolved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                                        tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users_security_audit_events_user_idTousers     auth_users? @relation("security_audit_events_user_idTousers", fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
@@ -9034,6 +9180,11 @@ model clinic_visits {
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
   updated_at      DateTime  @default(now()) @db.Timestamptz(6)
   consent_policy_version_id String? @db.Uuid
+  /// Erasure restriction (20261128103000): set when an erasure keeps a visit
+  /// whose guarded history cannot be deleted. A restricted visit is withheld
+  /// from every ordinary read and frozen by trigger.
+  restricted_at      DateTime? @db.Timestamptz(6)
+  restriction_reason String?   @db.Text
 
   clinic_visit_intents clinic_visit_intents[]
 
@@ -9917,6 +10068,93 @@ model subject_catalog {
   @@schema("public")
 }
 
+/// STRUCT-SUBJ-001: append-only draft of a school's core designation. Managed by
+/// supabase/migrations (RLS deny-direct, append-only trigger).
+model subject_catalogue_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  subject_code    String   @db.VarChar(50)
+  is_core         Boolean
+  base_version    Int
+  reason          String   @db.VarChar(500)
+  drafted_by      String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "subject_catalogue_drafts_intent_key")
+  @@unique([id, tenant_id, organization_id, subject_code, is_core, drafted_by], map: "subject_catalogue_drafts_content_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc), id(sort: Desc)], map: "subject_catalogue_drafts_page_idx")
+  @@schema("public")
+}
+
+/// STRUCT-SUBJ-002: append-only publication by a second, school-named person.
+model subject_catalogue_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  subject_code    String   @db.VarChar(50)
+  is_core         Boolean
+  version_no      Int
+  draft_id        String   @unique(map: "subject_catalogue_versions_draft_key") @db.Uuid
+  drafted_by      String   @db.Uuid
+  published_by    String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  published_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, subject_code, version_no], map: "subject_catalogue_versions_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "subject_catalogue_versions_intent_key")
+  @@schema("public")
+}
+
+/// STRUCT-PROG-001: append-only draft of an academic_programs record.
+model academic_programme_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  programme_id    String   @db.Uuid
+  department_id   String   @db.Uuid
+  code            String   @db.VarChar(50)
+  name            String   @db.VarChar(255)
+  program_type    String   @db.VarChar(100)
+  duration_years  Decimal  @db.Decimal(3, 1)
+  total_credits   Int
+  description     String?  @db.VarChar(4000)
+  requirements    String?  @db.VarChar(4000)
+  is_offered      Boolean
+  effective_from  DateTime @db.Timestamptz(6)
+  base_version    Int
+  reason          String   @db.VarChar(500)
+  drafted_by      String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  intent_digest   String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "academic_programme_drafts_intent_key")
+  @@unique([id, tenant_id, organization_id, programme_id, drafted_by, effective_from], map: "academic_programme_drafts_content_key")
+  @@index([tenant_id, organization_id, id], map: "academic_programme_drafts_page_idx")
+  @@schema("public")
+}
+
+/// STRUCT-PROG-002: append-only publication by a second, school-named person.
+model academic_programme_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  programme_id    String   @db.Uuid
+  version_no      Int
+  draft_id        String   @unique(map: "academic_programme_versions_draft_key") @db.Uuid
+  drafted_by      String   @db.Uuid
+  published_by    String   @db.Uuid
+  effective_from  DateTime @db.Timestamptz(6)
+  intent_id       String   @db.VarChar(128)
+  published_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, programme_id, version_no], map: "academic_programme_versions_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "academic_programme_versions_intent_key")
+  @@schema("public")
+}
+
 model student_subject_enrollments {
   id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id    String    @db.Uuid
@@ -10060,20 +10298,22 @@ model practice_test_results {
 }
 
 model exam_timetable_slots {
-  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id      String    @db.Uuid
-  term_id        String?   @db.Uuid
-  course_id      String?   @db.Uuid
-  exam_date      DateTime? @db.Date
-  start_time     DateTime? @db.Time(6)
-  end_time       DateTime? @db.Time(6)
-  venue          String?
-  invigilator_id String?   @db.Uuid
-  deleted_at     DateTime? @db.Timestamptz(6)
-  created_at     DateTime  @default(now()) @db.Timestamptz(6)
-  updated_at     DateTime  @default(now()) @db.Timestamptz(6)
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  term_id         String?   @db.Uuid
+  course_id       String?   @db.Uuid
+  exam_date       DateTime? @db.Date
+  start_time      DateTime? @db.Time(6)
+  end_time        DateTime? @db.Time(6)
+  venue           String?
+  invigilator_id  String?   @db.Uuid
+  deleted_at      DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id])
+  @@index([tenant_id, organization_id], map: "idx_exam_timetable_slots_tenant_organization")
   @@schema("public")
 }
 
@@ -10692,6 +10932,48 @@ model participation_indicator_definitions {
   @@schema("public")
 }
 
+/// Feature 63 FR-001: immutable institution-supplied drafts; no implicit approval.
+model participation_definition_drafts {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  intent_id           String    @db.Uuid
+  created_by          String    @db.Uuid
+  code                String
+  inputs              String[]
+  window_days         Int
+  formula_ref         String
+  permitted_use       String
+  effective_from      DateTime  @db.Timestamptz(6)
+  effective_to        DateTime? @db.Timestamptz(6)
+  base_definition_id  String?   @db.Uuid
+  reason              String
+  evidence_ref        String
+  evidence_provenance String
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, organization_id], map: "participation_definition_drafts_scope")
+  @@unique([tenant_id, organization_id, intent_id], map: "participation_definition_drafts_intent")
+  @@schema("public")
+}
+
+/// Feature 63 FR-001: append-only approval evidence for one new definition.
+model participation_definition_publications {
+  id                  String   @id @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  intent_id           String   @db.Uuid
+  created_by          String   @db.Uuid
+  approved_by         String   @db.Uuid
+  approved_at         DateTime @db.Timestamptz(6)
+  reason              String
+  evidence_ref        String
+  evidence_provenance String
+
+  @@unique([tenant_id, organization_id, intent_id], map: "participation_definition_publications_intent")
+  @@schema("public")
+}
+
 /// FR-003: human-reviewed contest against an indicator value. Mirrors migrations 20261110085400 and 20261110092502.
 model participation_contests {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -10766,7 +11048,36 @@ model batch_operations {
   completed_at      DateTime? @db.Timestamptz(6)
   created_at        DateTime? @default(now()) @db.Timestamptz(6)
   updated_at        DateTime? @default(now()) @db.Timestamptz(6)
+  // Required leaf school (ADR-006); unresolved legacy runs are archived.
+  organization_id   String    @db.Uuid
 
+  @@index([tenant_id, organization_id], map: "batch_operations_tenant_org_idx")
+  @@schema("public")
+}
+
+// Store-only mappings: no backend operation reads the archived source payloads.
+// The migration retains every original column, including nullable leaf and JSON.
+// Only archive identity, tenant custody and metadata are projected here; a future
+// tenant-wide operation needs its own reviewed payload/validation contract.
+model batch_operations_unscoped_legacy {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String?  @db.Uuid
+  archived_at     DateTime @default(now()) @db.Timestamptz(6)
+  archive_reason  String
+
+  @@index([tenant_id], map: "batch_operations_unscoped_legacy_tenant_idx")
+  @@schema("public")
+}
+
+model exam_timetable_slots_unscoped_legacy {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String?  @db.Uuid
+  archived_at     DateTime @default(now()) @db.Timestamptz(6)
+  archive_reason  String
+
+  @@index([tenant_id], map: "exam_timetable_slots_unscoped_legacy_tenant_idx")
   @@schema("public")
 }
 
@@ -10915,6 +11226,7 @@ model academic_calendar_versions {
   intent_id         String?   @db.Uuid
   intent_digest     String?
   publish_intent_id String?   @db.Uuid
+  legacy_terms_written Boolean?
 
   @@unique([tenant_id, organization_id, id], map: "academic_calendar_versions_scope_key")
   @@unique([tenant_id, organization_id, academic_year_id, version_no], map: "academic_calendar_version_no_key")
@@ -11019,6 +11331,21 @@ model enrolment_prerequisite_records {
   request_digest            String?   @db.VarChar(64)
 
   @@unique([tenant_id, organization_id, id], map: "enrolment_prereq_record_scope_key")
+  @@schema("public")
+}
+
+model learner_onboard_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  learner_id      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Text
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "learner_onboard_intents_tenant_intent_key")
+  @@index([tenant_id, organization_id, created_at], map: "learner_onboard_intents_tenant_org_idx")
   @@schema("public")
 }
 
@@ -12447,6 +12774,22 @@ model control_plane_audit_facts {
   @@schema("public")
 }
 
+/// ADR-007 Amendment 4 sections 6-7 pending prerequisite elevation (20261213163000). Backend-only CONTROL_PLANE
+/// state keyed by the tenant-less BFF session; accessed through raw SQL in control-plane-pending-elevation.helper.ts.
+model control_plane_pending_elevations {
+  session_id      String    @id @db.Uuid
+  user_id         String    @db.Uuid
+  operation       String
+  purpose         String
+  idempotency_key String
+  evidence_digest String
+  factor_ref      String    @db.Uuid
+  expires_at      DateTime  @db.Timestamptz(6)
+  completed_at    DateTime? @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
 // Feature 11 country profiles (catalogue, selection, label sets).
 // Migration: supabase/migrations/20261110124514_11_country_profiles.sql
 // Relations to tenants/organizations are enforced by SQL FKs only (no back-relation
@@ -12919,7 +13262,8 @@ model ledger_settlements {
   reference_namespace    String   @db.VarChar(20)
   reference              String   @db.VarChar(64)
   student_id             String   @db.Uuid
-  payer_ref              String   @db.Uuid
+  payer_ref              String?  @db.Uuid
+  payer_text             String?  @db.VarChar(120)
   captured_on            DateTime @db.Date
   amount_minor           BigInt
   currency               String   @db.Char(3)
@@ -12930,9 +13274,11 @@ model ledger_settlements {
   intent_id              String   @db.Uuid
   request_digest         String   @db.Char(64)
   created_at             DateTime @default(now()) @db.Timestamptz(6)
+  corrections            ledger_corrections[]
 
   @@unique([tenant_id, kind, reference], map: "ledger_settlements_reference_key")
   @@unique([tenant_id, intent_id], map: "ledger_settlements_intent_key")
+  @@unique([id, tenant_id, organization_id], map: "ledger_settlements_scope_key")
   @@index([tenant_id, organization_id, created_at], map: "idx_ledger_settlements_scope_created")
   @@index([tenant_id, organization_id, payer_ref], map: "idx_ledger_settlements_payer")
   @@schema("public")
@@ -12981,17 +13327,20 @@ model ledger_corrections {
   reason              String                       @db.VarChar(500)
   evidence_ref        String                       @db.VarChar(200)
   destination_ref     String?                      @db.VarChar(200)
-  payer_ref           String                       @db.Uuid
+  payer_ref           String?                      @db.Uuid
+  payer_text          String?                      @db.VarChar(120)
   student_id          String                       @db.Uuid
   prepared_by         String                       @db.Uuid
   intent_id           String                       @db.Uuid
   request_digest      String                       @db.Char(64)
   created_at          DateTime                     @default(now()) @db.Timestamptz(6)
   decision            ledger_correction_decisions?
+  source              ledger_settlements           @relation(fields: [source_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction, map: "ledger_corrections_source_fkey")
 
   @@unique([tenant_id, intent_id], map: "ledger_corrections_intent_key")
   @@index([tenant_id, organization_id, source_id], map: "idx_ledger_corrections_source")
   @@index([tenant_id, organization_id, payer_ref, currency], map: "idx_ledger_corrections_payer")
+  @@index([tenant_id, organization_id, student_id, currency], map: "idx_ledger_corrections_learner")
   @@schema("public")
 }
 
@@ -13074,7 +13423,8 @@ model finance_plan_agreements {
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
   student_id      String   @db.Uuid
-  payer_ref       String   @db.Uuid
+  payer_ref       String?  @db.Uuid
+  payer_text      String?  @db.VarChar(120)
   currency        String   @db.Char(3)
   total_minor     BigInt
   installments    Json
@@ -13100,6 +13450,46 @@ model finance_plan_events {
 
   @@unique([tenant_id, intent_id], map: "finance_plan_events_intent_key")
   @@index([tenant_id, organization_id, agreement_id, created_at], map: "idx_finance_plan_events_agreement")
+  @@schema("public")
+}
+
+/// FR-026: one support or aid referral made from a payment-plan case. Append-only.
+/// Holds no payer, family, balance or plan-term column; the recipient reads an allowlist.
+model finance_plan_referrals {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  agreement_id         String   @db.Uuid
+  purpose              String   @db.VarChar(10)
+  recipient_id         String   @db.Uuid
+  authority_capability String   @db.VarChar(60)
+  authorised_by        String   @db.Uuid
+  intent_id            String   @db.Uuid
+  request_digest       String   @db.Char(64)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+  revocations          finance_plan_referral_revocations[]
+
+  @@unique([tenant_id, intent_id], map: "finance_plan_referrals_intent_key")
+  @@unique([id, tenant_id, organization_id], map: "finance_plan_referrals_scope_key")
+  @@index([tenant_id, organization_id, agreement_id, created_at], map: "idx_finance_plan_referrals_agreement")
+  @@index([tenant_id, organization_id, recipient_id], map: "idx_finance_plan_referrals_recipient")
+  @@schema("public")
+}
+
+/// FR-026: the appended revocation of one referral (at most one per referral).
+model finance_plan_referral_revocations {
+  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                 @db.Uuid
+  organization_id String                 @db.Uuid
+  referral_id     String                 @unique @db.Uuid
+  revoked_by      String                 @db.Uuid
+  intent_id       String                 @db.Uuid
+  request_digest  String                 @db.Char(64)
+  created_at      DateTime               @default(now()) @db.Timestamptz(6)
+  referral        finance_plan_referrals @relation(fields: [referral_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "finance_plan_referral_revocations_intent_key")
+  @@index([tenant_id, organization_id, referral_id], map: "idx_finance_plan_referral_revocations_referral")
   @@schema("public")
 }
 
@@ -13188,10 +13578,54 @@ model aid_decisions {
   application     aid_applications @relation(fields: [application_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   policy          aid_policies     @relation(fields: [policy_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction)
   appeals         aid_appeals[]
+  credits         aid_credits[]
+  sponsorships    aid_award_sponsorships[]
 
   @@unique([tenant_id, intent_id], map: "aid_decisions_intent_key")
   @@index([tenant_id, organization_id, policy_id], map: "idx_aid_decisions_policy")
   @@unique([id, tenant_id, organization_id], map: "aid_decisions_scope_key")
+  @@schema("public")
+}
+
+/// FR-016: one aid award funded by one sponsor relationship (a Feature 21
+/// learner_relationships row, no Prisma relation so Feature 21 is untouched).
+/// Append-only; an award with no row here is shown to no sponsor.
+model aid_award_sponsorships {
+  id                      String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String        @db.Uuid
+  organization_id         String        @db.Uuid
+  award_id                String        @db.Uuid
+  sponsor_relationship_id String        @db.Uuid
+  created_by              String        @db.Uuid
+  intent_id               String        @db.Uuid
+  request_digest          String        @db.Char(64)
+  created_at              DateTime      @default(now()) @db.Timestamptz(6)
+  award                   aid_decisions @relation(fields: [award_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction)
+  revocations             aid_award_sponsorship_revocations[]
+
+  @@unique([id, tenant_id, organization_id], map: "aid_award_sponsorships_scope_key")
+  @@unique([award_id, sponsor_relationship_id], map: "aid_award_sponsorships_pair_key")
+  @@unique([tenant_id, intent_id], map: "aid_award_sponsorships_intent_key")
+  @@index([tenant_id, organization_id, sponsor_relationship_id], map: "idx_aid_award_sponsorships_relationship")
+  @@index([tenant_id, organization_id, award_id], map: "idx_aid_award_sponsorships_award")
+  @@schema("public")
+}
+
+/// FR-016: the appended revocation of one sponsor link (at most one per link),
+/// shaped like finance_plan_referral_revocations. The link row is never changed.
+model aid_award_sponsorship_revocations {
+  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                 @db.Uuid
+  organization_id String                 @db.Uuid
+  sponsorship_id  String                 @unique @db.Uuid
+  revoked_by      String                 @db.Uuid
+  intent_id       String                 @db.Uuid
+  request_digest  String                 @db.Char(64)
+  created_at      DateTime               @default(now()) @db.Timestamptz(6)
+  sponsorship     aid_award_sponsorships @relation(fields: [sponsorship_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "aid_award_sponsorship_revocations_intent_key")
+  @@index([tenant_id, organization_id, sponsorship_id], map: "idx_aid_award_sponsorship_revocations_link")
   @@schema("public")
 }
 
@@ -13207,6 +13641,7 @@ model aid_credits {
   intent_id       String   @db.Uuid
   request_digest  String   @db.Char(64)
   created_at      DateTime @default(now()) @db.Timestamptz(6)
+  decision        aid_decisions @relation(fields: [decision_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction)
 
   @@unique([tenant_id, intent_id], map: "aid_credits_intent_key")
   @@index([tenant_id, organization_id, decision_id], map: "idx_aid_credits_decision")
@@ -13483,6 +13918,71 @@ model institution_schema_variants {
   @@schema("public")
 }
 
+/// Append-only draft of a schema variant version (J126). Control-plane class.
+model institution_schema_variant_drafts {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind                  String
+  code                  String   @db.VarChar(50)
+  name                  String   @db.VarChar(255)
+  version               String   @db.VarChar(50)
+  institution_types     String[]
+  availability          String
+  supersedes_variant_id String?  @db.Uuid
+  effective_from        DateTime @db.Timestamptz(6)
+  reason                String   @db.VarChar(500)
+  drafted_by            String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, drafted_by], map: "institution_schema_variant_drafts_author_key")
+  @@schema("public")
+}
+
+/// Who published which draft, from when, and what it replaced. Append-only.
+model institution_schema_variant_publications {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  variant_id            String   @unique(map: "institution_schema_variant_publications_variant_key") @db.Uuid
+  draft_id              String   @unique(map: "institution_schema_variant_publications_draft_key") @db.Uuid
+  kind                  String
+  code                  String   @db.VarChar(50)
+  supersedes_variant_id String?  @unique(map: "institution_schema_variant_publications_supersedes_key") @db.Uuid
+  effective_from        DateTime @db.Timestamptz(6)
+  decision_ref          String   @db.VarChar(200)
+  drafted_by            String   @db.Uuid
+  published_by          String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// ZERO_OR_ONE store of the jurisdiction writes (LC-007): one tenant per row.
+model locale_policy_jurisdiction_intents {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String   @db.Uuid
+  actor_id      String   @db.Uuid
+  operation     String
+  intent_id     String   @db.VarChar(128)
+  effect_digest String   @db.VarChar(64)
+  record_id     String   @db.Uuid
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, actor_id, operation, intent_id], map: "locale_policy_jurisdiction_intents_key")
+  @@schema("public")
+}
+
+/// ZERO_OR_ONE store of the platform-wide lifecycle writes (schema variants).
+model locale_policy_control_intents {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actor_id      String   @db.Uuid
+  operation     String
+  intent_id     String   @db.VarChar(128)
+  effect_digest String   @db.VarChar(64)
+  record_id     String   @db.Uuid
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([actor_id, operation, intent_id], map: "locale_policy_control_intents_key")
+  @@schema("public")
+}
+
 model academic_level_structures {
   id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id         String           @db.Uuid
@@ -13535,11 +14035,63 @@ model academic_subject_versions {
   status             String
   version_no         Int
   prior_version_id   String?  @db.Uuid
+  effective_from     DateTime @db.Date
+  effective_to       DateTime? @db.Date
   created_by         String   @db.Uuid
   created_at         DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, subject_key, version_no], map: "academic_subject_versions_version_key")
   @@index([tenant_id, organization_id, status], map: "idx_academic_subject_versions_scope")
+  @@schema("public")
+}
+
+/// Append-only draft of a legal hold (J128). School data.
+model privacy_legal_hold_drafts {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  subject_ref        String    @db.Uuid
+  ground             String    @db.VarChar(200)
+  authority          String    @db.VarChar(200)
+  expires_at         DateTime? @db.Timestamptz(6)
+  supersedes_hold_id String?   @db.Uuid
+  reason             String    @db.VarChar(500)
+  drafted_by         String    @db.Uuid
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id, drafted_by], map: "privacy_legal_hold_drafts_author_key")
+  @@schema("public")
+}
+
+/// Which draft a hold came from and who drafted and placed it. Append-only.
+model privacy_legal_hold_publications {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  hold_id         String   @unique(map: "privacy_legal_hold_publications_hold_key") @db.Uuid
+  draft_id        String   @unique(map: "privacy_legal_hold_publications_draft_key") @db.Uuid
+  drafted_by      String   @db.Uuid
+  published_by    String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id], map: "idx_privacy_legal_hold_publications_scope")
+  @@schema("public")
+}
+
+/// The recorded step that released a hold. Append-only.
+model privacy_legal_hold_lifts {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  hold_id             String   @unique(map: "privacy_legal_hold_lifts_hold_key") @db.Uuid
+  placed_by           String   @db.Uuid
+  lifted_by           String   @db.Uuid
+  reason              String   @db.VarChar(500)
+  evidence_ref        String   @db.VarChar(200)
+  replaced_by_hold_id String?  @db.Uuid
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id], map: "idx_privacy_legal_hold_lifts_scope")
   @@schema("public")
 }
 
@@ -13555,6 +14107,41 @@ model jurisdiction_profiles {
   created_at                 DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, matrix_version], map: "jurisdiction_profiles_tenant_matrix_key")
+  @@unique([tenant_id, id], map: "jurisdiction_profiles_tenant_scope_key")
+  @@schema("public")
+}
+
+/// Append-only draft of a jurisdiction profile (J127). Control-plane, per tenant.
+model jurisdiction_profile_drafts {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String   @db.Uuid
+  country_code               String   @db.VarChar(2)
+  matrix_version             String   @db.VarChar(50)
+  rights_deadline_policy_ref String   @db.VarChar(200)
+  retention_policy_ref       String   @db.VarChar(200)
+  supersedes_profile_id      String?  @db.Uuid
+  effective_from             DateTime @db.Timestamptz(6)
+  reason                     String   @db.VarChar(500)
+  drafted_by                 String   @db.Uuid
+  created_at                 DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, id, drafted_by], map: "jurisdiction_profile_drafts_author_key")
+  @@schema("public")
+}
+
+/// Who published which draft, from when, and what it replaced. Append-only.
+model jurisdiction_profile_publications {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  profile_id            String   @unique(map: "jurisdiction_profile_publications_profile_key") @db.Uuid
+  draft_id              String   @unique(map: "jurisdiction_profile_publications_draft_key") @db.Uuid
+  supersedes_profile_id String?  @unique(map: "jurisdiction_profile_publications_supersedes_key") @db.Uuid
+  effective_from        DateTime @db.Timestamptz(6)
+  decision_ref          String   @db.VarChar(200)
+  drafted_by            String   @db.Uuid
+  published_by          String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
   @@schema("public")
 }
 
@@ -13663,6 +14250,7 @@ model privacy_legal_holds {
   created_by      String    @db.Uuid
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, organization_id, id, created_by], map: "privacy_legal_holds_placer_key")
   @@index([tenant_id, organization_id, subject_ref], map: "idx_privacy_legal_holds_subject")
   @@schema("public")
 }
@@ -14411,6 +14999,8 @@ model commercial_offers {
   approved_at        DateTime? @db.Timestamptz(6)
   valid_from         DateTime  @db.Timestamptz(6)
   valid_to           DateTime  @db.Timestamptz(6)
+  /// BP-SAAS-ACTIVATE-001 (20261129120300): entitlement end copied to tenant_subscription.current_period_end; NULL is refused.
+  entitlement_ends_at DateTime? @db.Timestamptz(6)
   intent_id          String    @unique(map: "commercial_offers_intent_key") @db.VarChar(128)
   request_digest     String    @db.VarChar(64)
   created_at         DateTime  @default(now()) @db.Timestamptz(6)
@@ -14740,6 +15330,19 @@ model tenant_slug_claims {
   updated_at   DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
 
   @@index([tenant_id, created_at(sort: Desc)], map: "tenant_slug_claims_tenant_idx")
+  @@schema("public")
+}
+
+model tenant_owner_records {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  owner_person_id String    @db.Uuid
+  source          String
+  recorded_at     DateTime  @default(now()) @db.Timestamptz(6)
+  ended_at        DateTime? @db.Timestamptz(6)
+  tenants         tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([tenant_id], map: "idx_tenant_owner_records_tenant")
   @@schema("public")
 }
 
@@ -17285,6 +17888,41 @@ model tertiary_registration_aggregates {
   @@schema("public")
 }
 
+/// Feature 89 FR-020: the append-only course enrolment the database starts for a
+/// new reserved seat. Managed by supabase/migrations (RLS deny-direct).
+model tertiary_course_enrolments {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  student_id      String   @db.Uuid
+  offering_id     String   @db.Uuid
+  reservation_id  String   @db.Uuid
+  aggregate_id    String?  @db.Uuid
+  transition_id   String?  @db.Uuid
+  enrolled_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([reservation_id], map: "tertiary_course_enrolments_reservation_key")
+  @@unique([id, tenant_id, organization_id], map: "tertiary_course_enrolments_scope_key")
+  @@index([tenant_id, organization_id, student_id, offering_id], map: "idx_tertiary_course_enrolments_learner")
+  @@schema("public")
+}
+
+/// Feature 89 FR-020: the one end fact of a course enrolment.
+model tertiary_course_enrolment_ends {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  enrolment_id    String   @db.Uuid
+  transition_id   String   @db.Uuid
+  reason          String
+  ended_by        String   @db.Uuid
+  ended_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([enrolment_id], map: "tertiary_course_enrolment_ends_enrolment_key")
+  @@index([tenant_id, organization_id, enrolment_id], map: "idx_tertiary_course_enrolment_ends_scope")
+  @@schema("public")
+}
+
 /// FR-007 / BP-BLUEPRINT-0507-001: per-course reserved seat of an aggregate.
 model tertiary_course_reservations {
   id                                  String                                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -17387,6 +18025,8 @@ model tertiary_programme_versions {
   tenant_id       String        @db.Uuid
   organization_id String        @db.Uuid
   programme_key   String        @db.VarChar(64)
+  /// STRUCT-PROG-005: the academic_programs record; NULL on earlier versions.
+  academic_program_id String?   @db.Uuid
   version         Int
   components      String[]      @default([])
   rule_provenance String[]      @default([])
@@ -18251,6 +18891,8 @@ model transcript_issuances {
   issued_by              String   @db.Uuid
   issued_at              DateTime @db.Timestamptz(6)
   retrieval_expires_at   DateTime @db.Timestamptz(6)
+  /// sha256 of the sorted unique requested_fields: the replay binding. Null on rows issued before it.
+  requested_fields_digest String?
 
   @@unique([tenant_id, intent_id], map: "transcript_issuances_intent_unique")
   @@unique([tenant_id, request_id, issuance_no], map: "transcript_issuances_request_no_unique")
@@ -18516,6 +19158,12 @@ model competency_rule_versions {
   approved_by     String?   @db.Uuid
   approved_at     DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  certification_rule_version_id String? @db.Uuid
+  author_id                     String?   @db.Uuid
+  effective_from                DateTime? @db.Timestamptz(6)
+  effective_until               DateTime? @db.Timestamptz(6)
+  publication_digest            String?   @db.VarChar(64)
+  supersedes                    String?   @db.Uuid
 
   @@unique([tenant_id, organization_id, rule_key, version_no], map: "competency_rule_versions_key")
   @@index([tenant_id, organization_id, program_id], map: "idx_competency_rule_versions_program")
@@ -18669,8 +19317,22 @@ model competency_outcome_invalidations {
   reason          String
   invalidated_by  String   @db.Uuid
   created_at      DateTime @default(now()) @db.Timestamptz(6)
+  request_digest  String   @db.VarChar(64)
 
   @@unique([tenant_id, outcome_id], map: "competency_outcome_invalidations_outcome")
+  @@unique([tenant_id, organization_id, id], map: "competency_outcome_invalidations_scope_key")
+  @@schema("public")
+}
+
+model competency_invalidation_reviews {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  invalidation_id String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, invalidation_id, id], map: "competency_invalidation_reviews_page")
   @@schema("public")
 }
 
@@ -20221,6 +20883,11 @@ model identity_invitations {
   consumed_at             DateTime? @db.Timestamptz(6)
   consumed_by_subject     String?   @db.Uuid
   accept_intent_id        String?   @db.Uuid
+  setup_claim_subject_id  String?   @db.Uuid
+  setup_claimed_at        DateTime? @db.Timestamptz(6)
+  reissued_from           String?   @db.Uuid
+  setup_predecessor       identity_invitations? @relation("invitation_setup_lineage", fields: [reissued_from], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  setup_successors        identity_invitations[] @relation("invitation_setup_lineage")
   revoked_at              DateTime? @db.Timestamptz(6)
   revoked_by              String?   @db.Uuid
   revoke_intent_id        String?   @db.Uuid
@@ -20229,6 +20896,7 @@ model identity_invitations {
   updated_at              DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, issued_by, issue_intent_id], map: "identity_invitations_issue_intent_key")
+  @@unique([tenant_id, revoke_intent_id], map: "identity_invitations_revoke_intent_key", where: raw("(revoke_intent_id IS NOT NULL)"))
   @@index([tenant_id, issued_by, created_at], map: "identity_invitations_issuer_idx")
   @@index([tenant_id, organization_id, state, expires_at], map: "identity_invitations_leaf_pending_idx")
   @@schema("public")
@@ -20275,13 +20943,36 @@ model progression_policy_versions {
   programme_type    String
   status            String
   effective_from    DateTime @db.Date
+  effective_to      DateTime? @db.Date
   rule_ref          String
+  notice_ref        String?
+  appeal_ref        String?
   required_evidence Json     @default("[]")
   approved_by       String?  @db.Uuid
+  drafted_by        String?  @db.Uuid
   created_at        DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id], map: "progression_policy_versions_scope_key")
   @@unique([tenant_id, organization_id, version], map: "progression_policy_versions_version_key")
+  @@schema("public")
+}
+
+/// Durable progression policy producer intents; no client access.
+model progression_policy_intents {
+  id              String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  actor_id        String @db.Uuid
+  intent_id       String @db.Uuid
+  operation       String
+  request_digest  String
+  version_id      String @db.Uuid
+  /// The version's interval end when the intent answered; a supersession moves it.
+  answered_effective_to DateTime? @db.Date
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "progression_policy_intents_scope_intent_key")
+  @@index([tenant_id, organization_id, version_id], map: "progression_policy_intents_version_idx")
   @@schema("public")
 }
 
@@ -20838,14 +21529,15 @@ model mfa_factor_bindings {
   provider_factor_id      String
   status                  String
   factor_version          Int       @default(0)
-  enrolment_session_id    String    @db.Uuid
-  enrolment_generation    Int
-  enrolment_handle_digest String
+  enrolment_session_id    String?   @db.Uuid
+  enrolment_generation    Int?
+  enrolment_handle_digest String?
   enrolment_tenant_id     String?   @db.Uuid
   replaces_binding_id     String?   @db.Uuid
   enrol_intent_id         String?   @db.Uuid
   last_verified_step      BigInt?
-  pending_expires_at      DateTime  @db.Timestamptz(6)
+  pending_expires_at      DateTime? @db.Timestamptz(6)
+  provenance              String    @default("BROWSER_ENROLMENT")
   created_at              DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
   activated_at            DateTime? @db.Timestamptz(6)
   ended_at                DateTime? @db.Timestamptz(6)
@@ -20873,6 +21565,11 @@ model session_elevations {
   expires_at         DateTime  @db.Timestamptz(6)
   revoked_at         DateTime? @db.Timestamptz(6)
   created_at         DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  /// ADR-007 Amendment 4 ruling R1: the one control operation a PLATFORM_RELEASE_CONTROL
+  /// step-up authorizes (required for that purpose only, immutable) and its single use.
+  bound_idempotency_key String?
+  bound_evidence_digest String?
+  consumed_at           DateTime? @db.Timestamptz(6)
 
   @@index([tenant_id, user_id], map: "idx_session_elevations_principal_active", where: raw("(revoked_at IS NULL)"))
   @@schema("public")
@@ -21022,7 +21719,7 @@ model payroll_cohort_members {
   input_ordinal           Int
   employment_version_id   String   @db.Text
   compensation_version_id String   @db.Text
-  payee_account_id        String   @db.Uuid
+  payee_account_id        String?  @db.Uuid
   inputs_digest           String   @db.Text
   user_id                 String?  @db.Text
   created_at              DateTime @default(now()) @db.Timestamptz(6)
@@ -21355,6 +22052,21 @@ model access_grants {
   @@schema("public")
 }
 
+/// FEATURE-30 FR-019 (migration 20261223215300): one row per school and per person that
+/// every grant writer and every removal writes, so a concurrent write aborts the removal.
+/// It carries no authority and no history. subject_kind has a database check constraint,
+/// and row level security denies every direct client role.
+model access_write_fences {
+  tenant_id    String  @db.Uuid
+  subject_kind String  @db.VarChar(8)
+  subject_id   String  @db.Uuid
+  writes       BigInt  @default(1)
+  tenants      tenants @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([tenant_id, subject_kind, subject_id])
+  @@schema("public")
+}
+
 /// OWNER-GRANT-001: a revoke is a new append-only fact, one per grant; the grant row is never rewritten.
 model access_grant_revocations {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -21409,6 +22121,15 @@ model platform_grant_revocations {
 
   @@unique([grant_id], map: "platform_grant_revocations_grant_key")
   @@unique([intent_id], map: "platform_grant_revocations_intent_key")
+  @@schema("public")
+}
+
+/// Feature 30 FR-056: control plane, append-only; the highest row is the mark.
+model platform_operator_roster_marks {
+  sequence    BigInt   @id
+  digest      String   @db.VarChar(64)
+  recorded_at DateTime @default(now()) @db.Timestamptz(6)
+
   @@schema("public")
 }
 
@@ -23464,6 +24185,65 @@ model alumni_journey_evidence {
   @@schema("public")
 }
 
+model alumni_evidence_submissions {
+  id                       String   @db.Uuid
+  tenant_id                String   @db.Uuid
+  organization_id          String   @db.Uuid
+  family                   String   @db.VarChar(20)
+  subject_key              String   @db.VarChar(200)
+  receipt_digest           String   @db.VarChar(64)
+  policy_version_ref       String   @db.VarChar(200)
+  supersedes_submission_id String?  @db.Uuid
+  snapshot_at              DateTime @db.Timestamptz(6)
+  expires_at               DateTime @db.Timestamptz(6)
+  reason                   String   @db.VarChar(500)
+  submitted_by             String   @db.Uuid
+  created_at               DateTime @default(now()) @db.Timestamptz(6)
+  /// WIRE_PREREQUISITE drafts only: the values a person entered (FR-018).
+  payload                  Json?
+  country_code              String?   @db.Char(2)
+  currency                 String?  @db.Char(3)
+  verified_at               DateTime? @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, id], map: "alumni_evidence_submissions_pkey")
+  @@unique([tenant_id, organization_id, id, submitted_by], map: "alumni_evidence_submissions_author_key")
+  @@schema("public")
+}
+
+model alumni_evidence_publications {
+  id                        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String   @db.Uuid
+  organization_id           String   @db.Uuid
+  submission_id             String   @db.Uuid
+  family                    String   @db.VarChar(20)
+  subject_key               String   @db.VarChar(200)
+  version                   Int
+  supersedes_publication_id String?  @db.Uuid
+  state                     String   @db.VarChar(20)
+  numerator                 Int?
+  denominator               Int?
+  nonresponse_count         Int?
+  level                     String?   @db.VarChar(20)
+  filter_key                String?   @db.VarChar(100)
+  region_codes              String[]
+  region_counts             Int[]
+  journey                   String?   @db.VarChar(100)
+  surface                   String?   @db.VarChar(100)
+  mode                      String?   @db.VarChar(40)
+  admitted_in_profile       String?   @db.VarChar(100)
+  cache_max_age_seconds     Int?
+  policy_version_ref        String   @db.VarChar(200)
+  snapshot_at               DateTime @db.Timestamptz(6)
+  expires_at                DateTime @db.Timestamptz(6)
+  submitted_by              String   @db.Uuid
+  published_by              String   @db.Uuid
+  created_at                DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, subject_key, version], map: "alumni_evidence_publications_version_key")
+  @@unique([tenant_id, organization_id, submission_id], map: "alumni_evidence_publications_once_key")
+  @@schema("public")
+}
+
 model alumni_wire_prerequisites {
   id                          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                   String    @db.Uuid
@@ -23762,6 +24542,8 @@ model export_jobs {
   retain_until           DateTime?                    @db.Timestamptz(6)
   state_changed_at       DateTime                     @default(now()) @db.Timestamptz(6)
   created_at             DateTime                     @default(now()) @db.Timestamptz(6)
+  data_classes           String[]                     @default([])
+  key_custody_ref        String?
   export_recipients      export_recipients[]
   export_retrievals      export_retrievals[]
   export_snapshot_members export_snapshot_members[]
@@ -27814,7 +28596,10 @@ model learner_batches {
   id                      String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id               String                @db.Uuid
   organization_id         String                @db.Uuid
-  academic_year_id        String                @db.Uuid
+  academic_year_id        String?               @db.Uuid
+  operation               String                @default("learner-onboard") @db.VarChar(32)
+  cohort_version_id       String?               @db.Uuid
+  effective_from          DateTime?             @db.Date
   created_by              String                @db.Uuid
   intent_id               String                @db.Uuid
   idempotency_key         String                @db.Char(64)
@@ -27855,9 +28640,10 @@ model learner_batch_items {
   learner_number     String          @db.VarChar(100)
   first_name         String          @db.VarChar(100)
   last_name          String          @db.VarChar(100)
-  grade_level_id     String          @db.Uuid
-  class_section_id   String          @db.Uuid
+  grade_level_id     String?         @db.Uuid
+  class_section_id   String?         @db.Uuid
   requested_status   String          @db.VarChar(32)
+  prerequisite_record_id String?     @db.Uuid
   date_of_birth      DateTime?       @db.Date
   gender             String?         @db.VarChar(20)
   duplicate_of_index Int?
@@ -27876,6 +28662,7 @@ model learner_batch_items {
 
   @@id([tenant_id, batch_id, item_index])
   @@index([tenant_id, batch_id, outcome, item_index], map: "idx_learner_batch_items_outcome")
+  @@index([tenant_id, organization_id, batch_id, outcome, item_index], map: "idx_learner_batch_items_school_outcome")
   @@schema("public")
 }
 
@@ -29236,5 +30023,419 @@ model webhook_deliveries_legacy {
 
   @@index([endpoint_id], map: "idx_webhook_deliveries_legacy_endpoint")
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
+  @@schema("public")
+}
+
+/// Feature 30 FR-062: control plane, append-only; who drafted what a platform
+/// approval takes.
+model platform_operator_drafts {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind           String
+  content_digest String   @db.VarChar(64)
+  content        String
+  drafted_by     String   @db.Uuid
+  intent_id      String   @unique(map: "platform_operator_drafts_intent_key") @db.VarChar(128)
+  request_digest String   @db.VarChar(64)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([kind, content_digest, drafted_by], map: "idx_platform_operator_drafts_content")
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE; append-only SQL publication functions own all writes.
+model platform_price_list_versions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version      Int      @unique
+  effective_at DateTime @unique @db.Timestamptz(6)
+  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by String
+  tax          Json?
+  payload      Json
+
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE; country-to-region mapping is published, never edited.
+model platform_region_map_versions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version      Int      @unique
+  effective_at DateTime @unique @db.Timestamptz(6)
+  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by String
+  tax          Json?
+  payload      Json
+
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE; trial activation remains owned by BP-SAAS-TRIAL-001.
+model platform_trial_term_versions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version      Int      @unique
+  effective_at DateTime @unique @db.Timestamptz(6)
+  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by String
+  tax          Json?
+  payload      Json
+
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE; publication facts are appended in the same transaction.
+model platform_pricing_publications {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind         String
+  version_id   String   @db.Uuid
+  version      Int
+  published_by String
+  recorded_at  DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([kind, version_id])
+  @@schema("public")
+}
+
+/// Tenant/school commercial history; SQL owns FKs, scope and immutability.
+model platform_accepted_quotes {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  school_id        String   @db.Uuid
+  period_starts_at DateTime @db.Timestamptz(6)
+  period_ends_at   DateTime @db.Timestamptz(6)
+  accepted_by      String
+  accepted_at      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  quote            Json
+
+  @@unique([tenant_id, school_id, period_starts_at])
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE (FR-031): a draft is not a version; SQL owns it.
+model platform_price_drafts {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind         String
+  effective_at DateTime @db.Timestamptz(6)
+  payload      Json
+  drafted_by   String   @db.Uuid
+  intent_id    String   @unique @db.VarChar(128)
+  drafted_at   DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([id, drafted_by])
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE (FR-032): the approval fact of one draft.
+model platform_price_approvals {
+  draft_id    String   @id @db.Uuid
+  drafted_by  String   @db.Uuid
+  approved_by String   @db.Uuid
+  intent_id   String   @unique @db.VarChar(128)
+  kind        String
+  version_id  String   @db.Uuid
+  approved_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([kind, version_id])
+  @@schema("public")
+}
+
+/// Tenant/school offer priced from approved versions (FR-034); SQL owns FKs.
+model platform_school_offers {
+  offer_id               String   @id @db.Uuid
+  tenant_id              String   @db.Uuid
+  school_id              String   @db.Uuid
+  price_list_version_id  String   @db.Uuid
+  region_map_version_id  String   @db.Uuid
+  trial_terms_version_id String   @db.Uuid
+  active_students        BigInt
+  amount_minor           Decimal  @db.Decimal
+  currency               String   @db.VarChar(3)
+  request                Json
+  drafted_by             String   @db.Uuid
+  intent_id              String   @unique @db.VarChar(128)
+  drafted_at             DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@index([tenant_id, school_id], map: "idx_platform_school_offers_scope")
+  @@schema("public")
+}
+
+/// Tenant scoped approval fact of a school offer (FR-034).
+model platform_school_offer_approvals {
+  offer_id    String   @id @db.Uuid
+  tenant_id   String   @db.Uuid
+  approved_by String   @db.Uuid
+  intent_id   String   @unique @db.VarChar(128)
+  approved_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@index([tenant_id], map: "idx_platform_school_offer_approvals_tenant")
+  @@schema("public")
+}
+
+/// J160/J162 immutable creator requests; not effective until independent review.
+model tvet_producer_submissions {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  author_id       String   @db.Uuid
+  payload         Json
+  request_digest  String   @db.VarChar(64)
+  action                       String?
+  attachment_id                String?  @db.Uuid
+  base_version                 Int?
+  certification_rule_version_id String? @db.Uuid
+  expected_rule_version_id     String?  @db.Uuid
+  effective_from               DateTime? @db.Timestamptz(6)
+  effective_until              DateTime? @db.Timestamptz(6)
+  external                     Boolean?
+  outcome_id                   String?  @db.Uuid
+  partner_id                   String?  @db.Uuid
+  programme_id                 String?  @db.Uuid
+  qualification_id             String?  @db.Uuid
+  rule_key                     String?
+  rule_version_id              String?  @db.Uuid
+  staff_id                     String?  @db.Uuid
+  unit_key                     String?
+  withdrawn                    Boolean?
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id])
+  @@index([tenant_id, organization_id, family, id], map: "tvet_producer_submissions_scope_page")
+  @@schema("public")
+}
+
+/// One immutable approval or rejection; publication/invalidation is atomic with approval.
+model competency_assessor_qualification_withdrawals {
+  id               String   @id @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  qualification_id String   @db.Uuid
+  effective_from   DateTime @db.Timestamptz(6)
+  withdrawn_by     String   @db.Uuid
+  reason           String
+  evidence_ref     String
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, qualification_id])
+  @@schema("public")
+}
+
+model tvet_placement_record_versions {
+  id              String    @id @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  attachment_id   String    @db.Uuid
+  partner_id      String    @db.Uuid
+  version_no      Int
+  withdrawn       Boolean
+  effective_from  DateTime  @db.Timestamptz(6)
+  effective_until DateTime? @db.Timestamptz(6)
+  published_by    String    @db.Uuid
+  reason          String
+  evidence_ref    String
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, attachment_id, version_no])
+  @@index([tenant_id, partner_id], map: "tvet_placement_record_versions_partner")
+  @@schema("public")
+}
+
+model tvet_producer_reviews {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  submission_id   String   @db.Uuid
+  reviewer_id     String   @db.Uuid
+  decision        String
+  reason          String
+  evidence_ref    String
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, submission_id])
+  @@schema("public")
+}
+
+/// Append-only governed alumni policy proposals, publication and subject choices.
+model alumni_governed_policy_receipts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  stream          String
+  version_no      Int
+  operation       String
+  actor_id        String   @db.Uuid
+  subject_id      String   @db.Uuid
+  target_id       String?  @db.Uuid
+  supersedes_id   String?  @db.Uuid
+  reason          String
+  evidence_ref    String
+  provenance      String
+  timezone         String?
+  start_minute     Int?
+  end_minute       Int?
+  effective_from   DateTime? @db.Timestamptz(6)
+  effective_until  DateTime? @db.Timestamptz(6)
+  min_cohort       Int?
+  mode             String?
+  purpose          String?
+  channel          String?
+  audience         String?
+  budget_reference String?
+  expires_at       DateTime? @db.Timestamptz(6)
+  amount_minor     BigInt?
+  currency         String?   @db.Char(3)
+  event_id         String?   @db.Uuid
+  participant_id   String?   @db.Uuid
+  proposal_id      String?   @db.Uuid
+  request_id       String?   @db.Uuid
+  intent_id       String
+  intent_digest   String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, stream, version_no], map: "alumni_policy_stream_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "alumni_policy_intent")
+  @@unique([id, tenant_id, organization_id, stream], map: "alumni_policy_receipt_scope")
+  @@schema("public")
+}
+
+model learner_achievement_details {
+  version_id        String                  @id @db.Uuid
+  tenant_id         String                  @db.Uuid
+  organization_id   String                  @db.Uuid
+  achievement_type  String                  @db.VarChar(100)
+  title             String                  @db.VarChar(255)
+  description       String?                 @db.VarChar(2000)
+  achievement_date  DateTime                @db.Date
+  academic_year_id  String?                 @db.Uuid
+  term_id           String?                 @db.Uuid
+  award_name        String?                 @db.VarChar(255)
+  competition_level String?                 @db.VarChar(50)
+  finishing_position String?                 @db.VarChar(50)
+  version_row       learner_record_versions @relation(fields: [version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@schema("public")
+}
+
+/// Feature 03 FR-015: content of a school certificate version.
+model learner_certificate_details {
+  version_id         String                  @id @db.Uuid
+  tenant_id          String                  @db.Uuid
+  organization_id    String                  @db.Uuid
+  certificate_type   String                  @db.VarChar(100)
+  title              String                  @db.VarChar(255)
+  description        String?                 @db.VarChar(2000)
+  valid_until        DateTime?               @db.Date
+  certificate_number String?                 @db.VarChar(100)
+  version_row        learner_record_versions @relation(fields: [version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@schema("public")
+}
+
+/// Feature 03 FR-013: publication of one version by a named second person.
+model learner_record_publications {
+  id              String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                  @db.Uuid
+  organization_id String                  @db.Uuid
+  version_id      String                  @unique(map: "learner_record_publications_version_key") @db.Uuid
+  published_by    String                  @db.Uuid
+  published_at    DateTime                @default(now()) @db.Timestamptz(6)
+  intent_id       String                  @db.Uuid
+  intent_digest   String
+  version_row     learner_record_versions @relation(fields: [version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "learner_record_publications_intent_key")
+  @@schema("public")
+}
+
+/// Feature 03 FR-011: immutable versions of a learner record (append-only).
+model learner_record_versions {
+  id              String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                       @db.Uuid
+  organization_id String                       @db.Uuid
+  family          String
+  record_id       String                       @db.Uuid
+  student_id      String                       @db.Uuid
+  record_version  Int
+  action          String
+  reason          String?                      @db.VarChar(500)
+  drafted_by      String                       @db.Uuid
+  drafted_at      DateTime                     @default(now()) @db.Timestamptz(6)
+  intent_id       String                       @db.Uuid
+  intent_digest   String
+  publication     learner_record_publications?
+  achievement     learner_achievement_details?
+  certificate     learner_certificate_details?
+  membership      learner_team_membership_details?
+
+  @@unique([tenant_id, record_id, record_version], map: "learner_record_versions_number_key")
+  @@unique([tenant_id, intent_id], map: "learner_record_versions_intent_key")
+  @@index([tenant_id, organization_id, family, student_id], map: "idx_learner_record_versions_learner")
+  @@schema("public")
+}
+
+/// Feature 03 FR-016: content of a sports team membership version.
+model learner_team_membership_details {
+  version_id      String                  @id @db.Uuid
+  tenant_id       String                  @db.Uuid
+  organization_id String                  @db.Uuid
+  team_id         String                  @db.Uuid
+  position        String?                 @db.VarChar(100)
+  jersey_number   Int?
+  joined_date     DateTime?               @db.Date
+  version_row     learner_record_versions @relation(fields: [version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@schema("public")
+}
+
+/// feature-62 SR-001: the immutable publication fact of one version.
+model school_record_publications {
+  version_id      String                 @id @db.Uuid
+  tenant_id       String                 @db.Uuid
+  organization_id String                 @db.Uuid
+  published_by    String                 @db.Uuid
+  published_at    DateTime               @default(now()) @db.Timestamptz(6)
+  intent_id       String                 @db.Uuid
+  version         school_record_versions @relation(fields: [tenant_id, organization_id, version_id], references: [tenant_id, organization_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "school_record_publications_intent_key")
+  @@unique([tenant_id, organization_id, version_id], map: "school_record_publications_scope_key")
+  @@schema("public")
+}
+
+/// feature-62 SR-001: immutable version of a governed school record.
+model school_record_versions {
+  id              String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                      @db.Uuid
+  organization_id String                      @db.Uuid
+  family          String                      @db.VarChar(40)
+  record_key      String                      @db.VarChar(200)
+  version_no      Int
+  // Typed fields of the families (a CHECK per family says which are required).
+  staff_id             String?  @db.Uuid
+  department_id        String?  @db.Uuid
+  subject_id           String?  @db.Uuid
+  class_id             String?  @db.Uuid
+  academic_year_id     String?  @db.Uuid
+  is_primary           Boolean?
+  role_in_dept         String?  @db.VarChar(100)
+  domain               String?  @db.VarChar(100)
+  milestone_name       String?  @db.VarChar(255)
+  description          String?
+  age_range_months_min Int?
+  age_range_months_max Int?
+  indicators           String[]
+  sort_order           Int?
+  subject_user_id String?                     @db.Uuid
+  ends            Boolean                     @default(false)
+  effective_from  DateTime                    @db.Timestamptz(6)
+  reason          String
+  drafted_by      String                      @db.Uuid
+  drafted_at      DateTime                    @default(now()) @db.Timestamptz(6)
+  intent_id       String                      @db.Uuid
+  intent_digest   String                      @db.VarChar(64)
+  publication     school_record_publications?
+
+  @@unique([tenant_id, intent_id], map: "school_record_versions_intent_key")
+  @@unique([tenant_id, organization_id, family, record_key, version_no], map: "school_record_versions_series_key")
+  @@unique([tenant_id, organization_id, id], map: "school_record_versions_scope_key")
   @@schema("public")
 }

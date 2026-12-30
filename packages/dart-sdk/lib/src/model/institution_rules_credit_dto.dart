@@ -30,9 +30,9 @@ abstract class InstitutionRulesCreditDto
 
   InstitutionRulesCreditDto._();
 
-  factory InstitutionRulesCreditDto([
-    void updates(InstitutionRulesCreditDtoBuilder b),
-  ]) = _$InstitutionRulesCreditDto;
+  factory InstitutionRulesCreditDto(
+          [void updates(InstitutionRulesCreditDtoBuilder b)]) =
+      _$InstitutionRulesCreditDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesCreditDtoBuilder b) => b;
@@ -47,7 +47,7 @@ class _$InstitutionRulesCreditDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesCreditDto,
-    _$InstitutionRulesCreditDto,
+    _$InstitutionRulesCreditDto
   ];
 
   @override
@@ -87,11 +87,9 @@ class _$InstitutionRulesCreditDtoSerializer
     InstitutionRulesCreditDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

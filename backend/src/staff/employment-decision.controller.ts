@@ -45,7 +45,10 @@ import {
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
-@ApiResponse({ status: 409, description: 'Intent id reuse or case state conflict' })
+@ApiResponse({
+  status: 409,
+  description: 'Intent id reuse or case state conflict',
+})
 @Controller('staff')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class EmploymentDecisionController {
@@ -58,7 +61,10 @@ export class EmploymentDecisionController {
       'Commit a human-chosen high-impact decision once every gate is met; ends no employment',
   })
   @ApiCreatedResponse({ type: EmploymentDecisionCommitResultDto })
-  @ApiResponse({ status: 400, description: 'Matter missing or not matching the decision kind' })
+  @ApiResponse({
+    status: 400,
+    description: 'Matter missing or not matching the decision kind',
+  })
   @ApiNotFoundResponse({ description: 'Staff member not in scope' })
   @ApiResponse({
     status: 422,
@@ -82,11 +88,14 @@ export class EmploymentDecisionController {
   @Post(':id/employment-responses')
   @SkipRoles()
   @ApiOperation({
-    summary: "Record the subject employee's own response or accommodation request",
+    summary:
+      "Record the subject employee's own response or accommodation request",
   })
   @ApiCreatedResponse({ type: EmploymentResponseRecordDto })
   @ApiResponse({ status: 400, description: 'Name exactly one matter' })
-  @ApiNotFoundResponse({ description: 'Not the subject, or the matter is not found' })
+  @ApiNotFoundResponse({
+    description: 'Not the subject, or the matter is not found',
+  })
   respond(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: EmploymentResponseSubmitDto,
@@ -103,7 +112,8 @@ export class EmploymentDecisionController {
   @Post(':id/employment-response-waivers')
   @Roles(...rolesFor('employment.response.waive'))
   @ApiOperation({
-    summary: 'Record a response waiver where the published policy defines a waiver step',
+    summary:
+      'Record a response waiver where the published policy defines a waiver step',
   })
   @ApiCreatedResponse({ type: EmploymentResponseWaiverRecordDto })
   @ApiResponse({ status: 400, description: 'Name exactly one matter' })

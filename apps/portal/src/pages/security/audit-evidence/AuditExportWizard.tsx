@@ -24,7 +24,8 @@ import {
 } from './audit-export-form';
 import { AuditExportResult } from './AuditExportResult';
 import { AuditExportStepBody } from './AuditExportSteps';
-import { AuditErrorView, isTerminalAuditError } from './AuditStateViews';
+import { AuditErrorView } from './AuditStateViews';
+import { isTerminalAuditError } from './AuditStateViews.helpers';
 import { useAuditRequest } from './useAuditRequest';
 
 const E = AUDIT_EVIDENCE_COPY.exports;

@@ -2,10 +2,17 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { FILE_OBJECT_STORE, FileObjectStorePort, PROMOTED_BUCKET } from './file-object-store.port';
+import {
+  FILE_OBJECT_STORE,
+  FileObjectStorePort,
+  PROMOTED_BUCKET,
+} from './file-object-store.port';
 import { assertFileLifecycleAuthority } from './file-lifecycle-authority.helper';
 import type { FileLifecycleScope } from './file-lifecycle.types';
-import { findScopedFile, LifecycleFileRow } from './file-lifecycle-record.helper';
+import {
+  findScopedFile,
+  LifecycleFileRow,
+} from './file-lifecycle-record.helper';
 import {
   FileLifecycleView,
   hasPromotedIntegrity,
@@ -27,11 +34,17 @@ export interface PromotedContent {
 export function resolvePromotedReadTarget(
   row: Pick<
     LifecycleFileRow,
-    'lifecycle_state' | 'promoted_object_ref' | 'promoted_digest' | 'verified_digest'
+    | 'lifecycle_state'
+    | 'promoted_object_ref'
+    | 'promoted_digest'
+    | 'verified_digest'
   >,
 ): { bucket: string; path: string } | undefined {
   if (row.lifecycle_state !== 'USABLE') return undefined;
-  if (!hasPromotedIntegrity(row as LifecycleFileRow) || !row.promoted_object_ref) {
+  if (
+    !hasPromotedIntegrity(row as LifecycleFileRow) ||
+    !row.promoted_object_ref
+  ) {
     return undefined;
   }
   return { bucket: PROMOTED_BUCKET, path: row.promoted_object_ref };
@@ -51,19 +64,35 @@ export class FilePromotedReadService {
     @Inject(FILE_OBJECT_STORE) private readonly store: FileObjectStorePort,
   ) {}
 
-  async readContent(scope: FileLifecycleScope, fileId: string): Promise<PromotedContent> {
+  async readContent(
+    scope: FileLifecycleScope,
+    fileId: string,
+  ): Promise<PromotedContent> {
     await assertFileLifecycleAuthority(this.prisma, scope, 'file.read');
     const row = await findScopedFile(this.prisma, scope, fileId);
     if (!resolvePromotedReadTarget(row)) {
-      throw new DomainException(ErrorCode.FILE_QUARANTINED, 'The file is not available to read.');
+      throw new DomainException(
+        ErrorCode.FILE_QUARANTINED,
+        'The file is not available to read.',
+      );
     }
-    const bytes = await readVerifiedPromotedBytes(this.prisma, this.store, scope, row);
+    const bytes = await readVerifiedPromotedBytes(
+      this.prisma,
+      this.store,
+      scope,
+      row,
+    );
     return { bytes, mimeType: row.mime_type, fileName: row.file_name };
   }
 
   /** State and age by reference id: no bytes, path, URL or digest. */
-  async describe(scope: FileLifecycleScope, fileId: string): Promise<FileLifecycleView> {
+  async describe(
+    scope: FileLifecycleScope,
+    fileId: string,
+  ): Promise<FileLifecycleView> {
     await assertFileLifecycleAuthority(this.prisma, scope, 'file.read');
-    return toFileLifecycleView(await findScopedFile(this.prisma, scope, fileId));
+    return toFileLifecycleView(
+      await findScopedFile(this.prisma, scope, fileId),
+    );
   }
 }

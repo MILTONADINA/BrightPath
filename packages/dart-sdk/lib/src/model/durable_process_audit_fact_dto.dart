@@ -88,9 +88,9 @@ abstract class DurableProcessAuditFactDto
 
   DurableProcessAuditFactDto._();
 
-  factory DurableProcessAuditFactDto([
-    void updates(DurableProcessAuditFactDtoBuilder b),
-  ]) = _$DurableProcessAuditFactDto;
+  factory DurableProcessAuditFactDto(
+          [void updates(DurableProcessAuditFactDtoBuilder b)]) =
+      _$DurableProcessAuditFactDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessAuditFactDtoBuilder b) => b;
@@ -105,7 +105,7 @@ class _$DurableProcessAuditFactDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessAuditFactDto,
-    _$DurableProcessAuditFactDto,
+    _$DurableProcessAuditFactDto
   ];
 
   @override
@@ -223,11 +223,9 @@ class _$DurableProcessAuditFactDtoSerializer
     DurableProcessAuditFactDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -318,9 +316,8 @@ class _$DurableProcessAuditFactDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessAuditFactDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(DurableProcessAuditFactDtoDecisionEnum),
           ) as DurableProcessAuditFactDtoDecisionEnum;
           result.decision = valueDes;
           break;

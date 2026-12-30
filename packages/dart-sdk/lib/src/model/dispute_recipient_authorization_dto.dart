@@ -16,10 +16,8 @@ part 'dispute_recipient_authorization_dto.g.dart';
 @BuiltValue()
 abstract class DisputeRecipientAuthorizationDto
     implements
-        Built<
-          DisputeRecipientAuthorizationDto,
-          DisputeRecipientAuthorizationDtoBuilder
-        > {
+        Built<DisputeRecipientAuthorizationDto,
+            DisputeRecipientAuthorizationDtoBuilder> {
   /// Client-generated idempotency key for this dispute
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -30,9 +28,9 @@ abstract class DisputeRecipientAuthorizationDto
 
   DisputeRecipientAuthorizationDto._();
 
-  factory DisputeRecipientAuthorizationDto([
-    void updates(DisputeRecipientAuthorizationDtoBuilder b),
-  ]) = _$DisputeRecipientAuthorizationDto;
+  factory DisputeRecipientAuthorizationDto(
+          [void updates(DisputeRecipientAuthorizationDtoBuilder b)]) =
+      _$DisputeRecipientAuthorizationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DisputeRecipientAuthorizationDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$DisputeRecipientAuthorizationDtoSerializer
   @override
   final Iterable<Type> types = const [
     DisputeRecipientAuthorizationDto,
-    _$DisputeRecipientAuthorizationDto,
+    _$DisputeRecipientAuthorizationDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$DisputeRecipientAuthorizationDtoSerializer
     DisputeRecipientAuthorizationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

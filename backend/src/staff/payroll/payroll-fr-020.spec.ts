@@ -34,7 +34,11 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
     runId = run.runId;
     await f.controller.calculate(f.req(PREPARER), runId);
     await f.controller.approve(f.req(APPROVER), runId);
-    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INITIATE_BODY,
+    );
     await f.controller.acceptBatch(
       f.req(APPROVER),
       runId,
@@ -45,13 +49,16 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
   afterEach(() => f.restoreEnv());
 
   it('FR-020: a return opens the employee-safe recovery and the returned wage is not repaid', async () => {
-    const emp1 = `${runId}:emp-1`;
+    const emp1 = `${runId}:e1111111-1111-4111-8111-111111111111`;
     // Before the return no recovery is triggered.
     expect(
       (await f.controller.paymentSummary(f.req(APPROVER), runId)).instructions,
     ).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ employeeId: 'emp-1', state: 'ACCEPTED' }),
+        expect.objectContaining({
+          employeeId: 'e1111111-1111-4111-8111-111111111111',
+          state: 'ACCEPTED',
+        }),
       ]),
     );
 
@@ -68,7 +75,7 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
     });
     expect(returned.recovery).toEqual({
       action: 'EMPLOYEE_SAFE_RECOVERY',
-      employeeId: 'emp-1',
+      employeeId: 'e1111111-1111-4111-8111-111111111111',
       instructionId: emp1,
     });
 
@@ -88,7 +95,11 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
 
     // No blind re-instruction: the returned employee's instruction is not reissued.
     expect(
-      await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY),
+      await f.controller.createInstructions(
+        f.req(APPROVER),
+        runId,
+        INITIATE_BODY,
+      ),
     ).toEqual({
       created: 0,
       instructions: 2,
@@ -96,8 +107,9 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
   });
 
   it('FR-020: a refused, unsigned return triggers no recovery and leaves the accepted instruction in place', async () => {
-    const emp2 = `${runId}:emp-2`;
-    await expect(f.returns.recordReturn(f.req(APPROVER), runId, {
+    const emp2 = `${runId}:e2222222-2222-4222-8222-222222222222`;
+    await expect(
+      f.returns.recordReturn(f.req(APPROVER), runId, {
         returnId: 'ret-x',
         instructionId: emp2,
         evidenceRef: 'bank-return-x',
@@ -109,7 +121,10 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
       (await f.controller.paymentSummary(f.req(APPROVER), runId)).instructions,
     ).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ employeeId: 'emp-2', state: 'ACCEPTED' }),
+        expect.objectContaining({
+          employeeId: 'e2222222-2222-4222-8222-222222222222',
+          state: 'ACCEPTED',
+        }),
       ]),
     );
   });

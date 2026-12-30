@@ -78,11 +78,9 @@ class _$SendSmsDtoSerializer implements PrimitiveSerializer<SendSmsDto> {
     SendSmsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -100,9 +98,8 @@ class _$SendSmsDtoSerializer implements PrimitiveSerializer<SendSmsDto> {
         case r'recipients':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SmsRecipientDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(SmsRecipientDto)]),
           ) as BuiltList<SmsRecipientDto>;
           result.recipients.replace(valueDes);
           break;

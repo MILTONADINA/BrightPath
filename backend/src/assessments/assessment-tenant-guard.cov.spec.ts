@@ -4,7 +4,9 @@ describe('assertAssessmentRefsInTenant', () => {
   it('checks the term against the caller tenant', async () => {
     const prisma = {
       subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'sub-1' }) },
-      class_sections: { findFirst: jest.fn().mockResolvedValue({ id: 'sec-1' }) },
+      class_sections: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'sec-1' }),
+      },
       terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term-1' }) },
       courses: { findFirst: jest.fn().mockResolvedValue({ id: 'course-1' }) },
     };

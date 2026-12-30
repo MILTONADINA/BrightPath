@@ -14,6 +14,7 @@ part 'finance_adjustments_report_response_dto.g.dart';
 /// FinanceAdjustmentsReportResponseDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): every page reads the cohort fixed by as_of
 /// * [asOf]
 /// * [sourceVersion]
 /// * [cohortDigest]
@@ -26,10 +27,13 @@ part 'finance_adjustments_report_response_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsReportResponseDto
     implements
-        Built<
-          FinanceAdjustmentsReportResponseDto,
-          FinanceAdjustmentsReportResponseDtoBuilder
-        > {
+        Built<FinanceAdjustmentsReportResponseDto,
+            FinanceAdjustmentsReportResponseDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): every page reads the cohort fixed by as_of
+  @BuiltValueField(wireName: r'pagination')
+  FinanceAdjustmentsReportResponseDtoPaginationEnum get pagination;
+  // enum paginationEnum {  SNAPSHOT,  };
+
   @BuiltValueField(wireName: r'as_of')
   String get asOf;
 
@@ -62,9 +66,9 @@ abstract class FinanceAdjustmentsReportResponseDto
 
   FinanceAdjustmentsReportResponseDto._();
 
-  factory FinanceAdjustmentsReportResponseDto([
-    void updates(FinanceAdjustmentsReportResponseDtoBuilder b),
-  ]) = _$FinanceAdjustmentsReportResponseDto;
+  factory FinanceAdjustmentsReportResponseDto(
+          [void updates(FinanceAdjustmentsReportResponseDtoBuilder b)]) =
+      _$FinanceAdjustmentsReportResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsReportResponseDtoBuilder b) => b;
@@ -79,7 +83,7 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsReportResponseDto,
-    _$FinanceAdjustmentsReportResponseDto,
+    _$FinanceAdjustmentsReportResponseDto
   ];
 
   @override
@@ -90,6 +94,12 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
     FinanceAdjustmentsReportResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(FinanceAdjustmentsReportResponseDtoPaginationEnum),
+    );
     yield r'as_of';
     yield serializers.serialize(
       object.asOf,
@@ -113,9 +123,8 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
     yield r'currency_groups';
     yield serializers.serialize(
       object.currencyGroups,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceAdjustmentsCurrencyGroupDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(FinanceAdjustmentsCurrencyGroupDto)]),
     );
     yield r'untracked_states';
     yield serializers.serialize(
@@ -125,9 +134,8 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
     yield r'rows';
     yield serializers.serialize(
       object.rows,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceAdjustmentsReportRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(FinanceAdjustmentsReportRowDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -139,9 +147,8 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
     yield r'completeness';
     yield serializers.serialize(
       object.completeness,
-      specifiedType: const FullType(
-        FinanceAdjustmentsReportResponseDtoCompletenessEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsReportResponseDtoCompletenessEnum),
     );
   }
 
@@ -151,11 +158,9 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
     FinanceAdjustmentsReportResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -170,6 +175,14 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                FinanceAdjustmentsReportResponseDtoPaginationEnum),
+          ) as FinanceAdjustmentsReportResponseDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'as_of':
           final valueDes = serializers.deserialize(
             value,
@@ -201,9 +214,8 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
         case r'currency_groups':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceAdjustmentsCurrencyGroupDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinanceAdjustmentsCurrencyGroupDto)]),
           ) as BuiltList<FinanceAdjustmentsCurrencyGroupDto>;
           result.currencyGroups.replace(valueDes);
           break;
@@ -217,9 +229,8 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
         case r'rows':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceAdjustmentsReportRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinanceAdjustmentsReportRowDto)]),
           ) as BuiltList<FinanceAdjustmentsReportRowDto>;
           result.rows.replace(valueDes);
           break;
@@ -235,8 +246,7 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceAdjustmentsReportResponseDtoCompletenessEnum,
-            ),
+                FinanceAdjustmentsReportResponseDtoCompletenessEnum),
           ) as FinanceAdjustmentsReportResponseDtoCompletenessEnum;
           result.completeness = valueDes;
           break;
@@ -269,6 +279,26 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
   }
 }
 
+class FinanceAdjustmentsReportResponseDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): every page reads the cohort fixed by as_of
+  @BuiltValueEnumConst(wireName: r'SNAPSHOT')
+  static const FinanceAdjustmentsReportResponseDtoPaginationEnum SNAPSHOT =
+      _$financeAdjustmentsReportResponseDtoPaginationEnum_SNAPSHOT;
+
+  static Serializer<FinanceAdjustmentsReportResponseDtoPaginationEnum>
+      get serializer =>
+          _$financeAdjustmentsReportResponseDtoPaginationEnumSerializer;
+
+  const FinanceAdjustmentsReportResponseDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<FinanceAdjustmentsReportResponseDtoPaginationEnum>
+      get values => _$financeAdjustmentsReportResponseDtoPaginationEnumValues;
+  static FinanceAdjustmentsReportResponseDtoPaginationEnum valueOf(
+          String name) =>
+      _$financeAdjustmentsReportResponseDtoPaginationEnumValueOf(name);
+}
+
 class FinanceAdjustmentsReportResponseDtoCompletenessEnum extends EnumClass {
   /// Totals completeness; paging never truncates a total
   @BuiltValueEnumConst(wireName: r'COMPLETE')
@@ -276,15 +306,15 @@ class FinanceAdjustmentsReportResponseDtoCompletenessEnum extends EnumClass {
       _$financeAdjustmentsReportResponseDtoCompletenessEnum_COMPLETE;
 
   static Serializer<FinanceAdjustmentsReportResponseDtoCompletenessEnum>
-  get serializer =>
-      _$financeAdjustmentsReportResponseDtoCompletenessEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsReportResponseDtoCompletenessEnumSerializer;
 
   const FinanceAdjustmentsReportResponseDtoCompletenessEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsReportResponseDtoCompletenessEnum>
-  get values => _$financeAdjustmentsReportResponseDtoCompletenessEnumValues;
+      get values => _$financeAdjustmentsReportResponseDtoCompletenessEnumValues;
   static FinanceAdjustmentsReportResponseDtoCompletenessEnum valueOf(
-    String name,
-  ) => _$financeAdjustmentsReportResponseDtoCompletenessEnumValueOf(name);
+          String name) =>
+      _$financeAdjustmentsReportResponseDtoCompletenessEnumValueOf(name);
 }

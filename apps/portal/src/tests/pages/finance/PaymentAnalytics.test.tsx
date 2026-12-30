@@ -50,11 +50,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PaymentAnalytics', () => {
-  it('renders without crashing while loading', () => {
+  it('shows only the labelled payment-analytics spinner while loading', () => {
     state.analytics = { data: null, isLoading: true, error: null };
     state.tenant = { formatCurrency: (n: number) => String(n), error: null };
-    const { container } = wrap(<PaymentAnalytics />);
-    expect(container).toBeTruthy();
+    const { getByRole, queryByTestId } = wrap(<PaymentAnalytics />);
+    expect(getByRole('progressbar', { name: 'Loading payment analytics' })).toBeInTheDocument();
+    expect(queryByTestId('errorstate')).toBeNull();
+    expect(queryByTestId('pageheader')).toBeNull();
   });
 
   it('shows ErrorState when the payment-analytics fetch errors', () => {

@@ -9,6 +9,7 @@ import { PlatformIntegrationHealthService } from './platform-integration-health.
 import { PlatformPublicSettingsService } from './platform-public-settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { expectRefusal, fixture } from '../auth/refusal-proof.spec-helper';
 
 describe('PlatformController', () => {
   const organizationScope = {
@@ -93,10 +94,6 @@ describe('PlatformController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   describe('getStripeSettings', () => {
@@ -293,31 +290,65 @@ describe('PlatformController', () => {
 
   // ========== BRANCH COVERAGE ==========
   it('getPolicies — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getPolicies({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      {
+        mockPlatformService,
+        mockSettingsJson,
+        mockIntegrationHealth,
+        mockWebhookTest,
+        mockPublicSettings,
+      },
+      () => controller.getPolicies(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
   it('getPolicies — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPolicies({ user: { sub: '', tenant_id: '' } } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      {
+        mockPlatformService,
+        mockSettingsJson,
+        mockIntegrationHealth,
+        mockWebhookTest,
+        mockPublicSettings,
+      },
+      () =>
+        controller.getPolicies(fixture({ user: { sub: '', tenant_id: '' } })),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
   it('createPolicy — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createPolicy({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusal(
+      {
+        mockPlatformService,
+        mockSettingsJson,
+        mockIntegrationHealth,
+        mockWebhookTest,
+        mockPublicSettings,
+      },
+      () => controller.createPolicy(fixture({}), fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
   it('createPolicy — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      {
+        mockPlatformService,
+        mockSettingsJson,
+        mockIntegrationHealth,
+        mockWebhookTest,
+        mockPublicSettings,
+      },
+      () =>
         controller.createPolicy(
-          {} as any,
-          { user: { sub: '', tenant_id: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   describe('platform settings (durable key/value JSON)', () => {

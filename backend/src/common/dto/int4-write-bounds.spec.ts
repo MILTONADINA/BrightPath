@@ -243,7 +243,10 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
   const reject = (errors: ValidationError[]) =>
     new BadRequestException({
       message: 'Validation failed',
-      errors: errors.map((e) => ({ field: e.property, constraints: e.constraints })),
+      errors: errors.map((e) => ({
+        field: e.property,
+        constraints: e.constraints,
+      })),
     });
   const envelope = (exception: unknown) => {
     const json = jest.fn();
@@ -251,17 +254,27 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     const host: any = {
       switchToHttp: () => ({
         getResponse: () => response,
-        getRequest: () => ({ url: '/api/v1/x', path: '/api/v1/x', method: 'POST', headers: {} }),
+        getRequest: () => ({
+          url: '/api/v1/x',
+          path: '/api/v1/x',
+          method: 'POST',
+          headers: {},
+        }),
       }),
     };
     new HttpExceptionFilter().catch(exception, host);
-    return { status: response.status.mock.calls[0][0], body: json.mock.calls[0][0] };
+    return {
+      status: response.status.mock.calls[0][0],
+      body: json.mock.calls[0][0],
+    };
   };
 
   it('BP-UX-FORM-INPUT-AC-001: autofill cannot select role, consent, payer link or destructive confirmation', async () => {
     const overflow = 2_147_483_648;
     for (const [label, Dto, field] of INT4_WRITERS) {
-      const errors = await validate(plainToInstance(Dto, { [field]: overflow }));
+      const errors = await validate(
+        plainToInstance(Dto, { [field]: overflow }),
+      );
       const { status, body } = envelope(reject(errors));
       // The rejection names the field the person must change...
       expect({ label, status }).toEqual({ label, status: 400 });
@@ -277,7 +290,14 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
 
     // A missing value is named as required, not as malformed.
     const missing = envelope(
-      reject([{ property: 'consent_confirmed', constraints: { isDefined: 'consent_confirmed should not be null or undefined' } } as ValidationError]),
+      reject([
+        {
+          property: 'consent_confirmed',
+          constraints: {
+            isDefined: 'consent_confirmed should not be null or undefined',
+          },
+        } as ValidationError,
+      ]),
     );
     expect(missing.body.error.fields).toEqual([
       { path: 'consent_confirmed', code: ErrorCode.VALIDATION_FIELD_REQUIRED },
@@ -287,10 +307,34 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     // autocomplete="off" and required rules must be textual, not colour-only.
     expect(
       auditFormInputs([
-        { name: 'role', kind: 'role', autocomplete: undefined, label: 'Role (required)', required: true },
-        { name: 'consent', kind: 'consent', autocomplete: 'on', label: 'Consent', required: true },
-        { name: 'payer', kind: 'payer_link', autocomplete: 'off', label: 'Payer (required)', required: true },
-        { name: 'confirm', kind: 'destructive_confirmation', autocomplete: 'off', label: 'Type DELETE (required)', required: true },
+        {
+          name: 'role',
+          kind: 'role',
+          autocomplete: undefined,
+          label: 'Role (required)',
+          required: true,
+        },
+        {
+          name: 'consent',
+          kind: 'consent',
+          autocomplete: 'on',
+          label: 'Consent',
+          required: true,
+        },
+        {
+          name: 'payer',
+          kind: 'payer_link',
+          autocomplete: 'off',
+          label: 'Payer (required)',
+          required: true,
+        },
+        {
+          name: 'confirm',
+          kind: 'destructive_confirmation',
+          autocomplete: 'off',
+          label: 'Type DELETE (required)',
+          required: true,
+        },
       ]),
     ).toEqual([
       { field: 'role', rule: 'autofill_on_protected_field' },

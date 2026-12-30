@@ -102,9 +102,18 @@ export class BatchPromoteDto {
   @IsUUID('4')
   toGradeLevelId!: string;
 
-  @ApiProperty({ description: 'Academic year ID' })
+  @ApiProperty({ description: 'Academic year ID (the TARGET year)' })
   @IsUUID('4')
   academicYearId!: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Academic year the promoted enrollments are read from. When omitted it is the target year's immediate predecessor by start date in the same tenant; if that is not unique the batch is refused (400, code ENROLLMENT.PROMOTION.SOURCE_YEAR_REQUIRED) and nothing is written.",
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  sourceAcademicYearId?: string;
 }
 
 export class UpdateEnrollmentDto {

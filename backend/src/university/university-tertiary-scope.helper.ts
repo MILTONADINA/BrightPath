@@ -55,6 +55,8 @@ export interface TertiaryLeafScope {
   readonly organizationId: string;
   readonly actorId: string;
   readonly operation: TertiaryOperation;
+  readonly secondFactorVerified?: boolean;
+  readonly impersonated?: boolean;
 }
 
 /** Feature 62 scale: a group tenant holds at most 50 leaves. */
@@ -92,7 +94,10 @@ export async function resolveTertiaryLeafIds(
   operation: TertiaryOperation,
 ): Promise<string[]> {
   const { tenantId, organizationScope } = context;
-  if (!organizationScope.tenantWide && !organizationScope.organizationIds.length)
+  if (
+    !organizationScope.tenantWide &&
+    !organizationScope.organizationIds.length
+  )
     return [];
   const where: Prisma.organizationsWhereInput = {
     ...operationalSchoolWhere(tenantId),
@@ -141,6 +146,8 @@ export async function requireTertiaryLeaf(
     organizationId,
     actorId: context.userId,
     operation,
+    secondFactorVerified: context.secondFactorVerified,
+    impersonated: context.impersonated,
   });
 }
 

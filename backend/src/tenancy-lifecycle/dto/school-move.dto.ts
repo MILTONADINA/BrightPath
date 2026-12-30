@@ -59,7 +59,10 @@ export class TenancyLifecycleSchoolMoveResponseDto {
 
 /** Keyset page over the caller's own tenant topology (bounded, <= 100). */
 export class TenancyLifecycleSchoolTopologyQueryDto {
-  @ApiPropertyOptional({ format: 'uuid', description: 'Return nodes after this id' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Return nodes after this id',
+  })
   @IsOptional()
   @IsUUID()
   after?: string;
@@ -76,7 +79,8 @@ export class TenancyLifecycleSchoolTopologyQueryDto {
 export class TenancyLifecycleTopologyNodeDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty() name!: string;
-  @ApiProperty({ description: "Organization type ('group' for a group root)" }) type!: string;
+  @ApiProperty({ description: "Organization type ('group' for a group root)" })
+  type!: string;
   @ApiProperty({ format: 'uuid', nullable: true, type: String })
   parent_organization_id!: string | null;
 }

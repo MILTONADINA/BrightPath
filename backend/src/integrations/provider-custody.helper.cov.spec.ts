@@ -30,7 +30,9 @@ describe('provider custody token store gaps', () => {
   it('bumps token_version when a settings row already exists', async () => {
     const prisma: any = {
       integration_settings: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'row-1', token_version: 2 }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'row-1', token_version: 2 }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn(),
       },
@@ -51,7 +53,10 @@ describe('provider custody token store gaps', () => {
     expect(prisma.integration_settings.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'row-1', tenant_id: 't1', token_version: 2 },
-        data: expect.objectContaining({ token_version: 3, oauth_status: 'CONNECTED' }),
+        data: expect.objectContaining({
+          token_version: 3,
+          oauth_status: 'CONNECTED',
+        }),
       }),
     );
     expect(prisma.integration_settings.create).not.toHaveBeenCalled();
@@ -60,7 +65,9 @@ describe('provider custody token store gaps', () => {
   it('refuses a concurrent token_version change', async () => {
     const prisma: any = {
       integration_settings: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'row-1', token_version: 2 }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'row-1', token_version: 2 }),
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
     };

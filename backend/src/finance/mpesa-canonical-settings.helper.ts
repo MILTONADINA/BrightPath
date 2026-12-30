@@ -143,7 +143,11 @@ export async function upsertCanonicalMpesaIntegration(
   let saved: GatewayRow;
   if (existing) {
     const updated = await prisma.payment_gateway_settings.updateMany({
-      where: { id: existing.id, updated_at: existing.updated_at ?? null },
+      where: {
+        id: existing.id,
+        tenant_id: tenantId,
+        updated_at: existing.updated_at ?? null,
+      },
       data,
     });
     if (updated.count !== 1) {

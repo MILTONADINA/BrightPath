@@ -94,10 +94,6 @@ describe('SecondaryService', () => {
     });
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('getFormStreams scopes to tenant via class_sections', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.staff.findMany.mockResolvedValue([
@@ -628,7 +624,7 @@ describe('SecondaryService', () => {
 
       expect(result.is_active).toBe(false);
       expect(mockPrisma.prefect_board.update).toHaveBeenCalledWith({
-        where: { id: 'pb-1' },
+        where: { id: 'pb-1', tenant_id: tenantId },
         data: expect.objectContaining({
           is_active: false,
           end_date: expect.any(Date),
@@ -836,7 +832,7 @@ describe('SecondaryService', () => {
 
       expect(result.status).toBe('accepted');
       expect(mockPrisma.university_applications.update).toHaveBeenCalledWith({
-        where: { id: 'ua-1' },
+        where: { id: 'ua-1', tenant_id: 'tenant-1' },
         data: { status: 'accepted', notes: 'Congratulations!' },
       });
     });
@@ -1224,15 +1220,31 @@ describe('SecondaryService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('createSubjectCombination — branch edge cases', async () => {
-    try {
-      await service.createSubjectCombination();
-    } catch (_) {}
+  it('createSubjectCombination without a caller tenant is refused (Tenant not found)', async () => {
+    const error = await Promise.resolve()
+      .then(() => service.createSubjectCombination())
+      .then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(error).toMatchObject({ message: 'Tenant not found' });
+    expect(mockPrisma.profiles.findUnique.mock.calls).toEqual([
+      [{ where: { id: undefined } }],
+    ]);
   });
 
-  it('appointPrefect — branch edge cases', async () => {
-    try {
-      await service.appointPrefect();
-    } catch (_) {}
+  it('appointPrefect without a caller tenant is refused (Tenant not found)', async () => {
+    const error = await Promise.resolve()
+      .then(() => service.appointPrefect())
+      .then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(error).toMatchObject({ message: 'Tenant not found' });
+    expect(mockPrisma.profiles.findUnique.mock.calls).toEqual([
+      [{ where: { id: undefined } }],
+    ]);
   });
 });

@@ -3,6 +3,10 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveAssetCapability } from './asset-capability.helper';
 import {
+  checkDisposalRestore,
+  type DisposedVerifyMismatch,
+} from './asset-disposal-restore-check.helper';
+import {
   compareProjection,
   RECONCILE_MAX_ITEMS,
   RECONCILE_PAGE_SIZE,
@@ -23,6 +27,8 @@ export interface StockReconciliationResult {
   seconds: number;
   /** False when the run stopped at RECONCILE_MAX_ITEMS before finishing. */
   complete: boolean;
+  /** FR-012: completed disposals the current asset row contradicts. */
+  disposed_verify?: DisposedVerifyMismatch[];
 }
 
 interface Tally {
@@ -69,17 +75,25 @@ export class AssetStockReconciliationService {
       userId,
       'asset.stock.projection.reconcile',
     );
-    return this.run(async (tally) => {
-      const scopes = await readTenantScopes(
-        this.prisma,
-        ctx.tenantId,
-        ctx.scope.tenantWide ? null : ctx.scope.organizationIds,
-      );
+    const orgIds = ctx.scope.tenantWide ? null : ctx.scope.organizationIds;
+    const result = await this.run(async (tally) => {
+      const scopes = await readTenantScopes(this.prisma, ctx.tenantId, orgIds);
       for (const scope of scopes) {
         if (!(await this.reconcileScope(scope, tally))) return false;
       }
       return scopes.length < RECONCILE_PAGE_SIZE;
     });
+    // Read-only: a resurrected disposed asset is flagged, never made available.
+    const restore = await checkDisposalRestore(
+      this.prisma,
+      ctx.tenantId,
+      orgIds,
+    );
+    return {
+      ...result,
+      complete: result.complete && restore.complete,
+      disposed_verify: restore.mismatches,
+    };
   }
 
   private async run(

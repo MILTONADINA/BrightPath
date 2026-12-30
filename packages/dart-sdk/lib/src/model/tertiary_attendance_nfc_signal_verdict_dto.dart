@@ -20,10 +20,8 @@ part 'tertiary_attendance_nfc_signal_verdict_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceNfcSignalVerdictDto
     implements
-        Built<
-          TertiaryAttendanceNfcSignalVerdictDto,
-          TertiaryAttendanceNfcSignalVerdictDtoBuilder
-        > {
+        Built<TertiaryAttendanceNfcSignalVerdictDto,
+            TertiaryAttendanceNfcSignalVerdictDtoBuilder> {
   @BuiltValueField(wireName: r'sequence')
   num get sequence;
 
@@ -44,9 +42,9 @@ abstract class TertiaryAttendanceNfcSignalVerdictDto
 
   TertiaryAttendanceNfcSignalVerdictDto._();
 
-  factory TertiaryAttendanceNfcSignalVerdictDto([
-    void updates(TertiaryAttendanceNfcSignalVerdictDtoBuilder b),
-  ]) = _$TertiaryAttendanceNfcSignalVerdictDto;
+  factory TertiaryAttendanceNfcSignalVerdictDto(
+          [void updates(TertiaryAttendanceNfcSignalVerdictDtoBuilder b)]) =
+      _$TertiaryAttendanceNfcSignalVerdictDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceNfcSignalVerdictDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$TertiaryAttendanceNfcSignalVerdictDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceNfcSignalVerdictDto,
-    _$TertiaryAttendanceNfcSignalVerdictDto,
+    _$TertiaryAttendanceNfcSignalVerdictDto
   ];
 
   @override
@@ -80,9 +78,8 @@ class _$TertiaryAttendanceNfcSignalVerdictDtoSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        TertiaryAttendanceNfcSignalVerdictDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryAttendanceNfcSignalVerdictDtoOutcomeEnum),
     );
     yield r'reason';
     yield object.reason == null
@@ -109,11 +106,9 @@ class _$TertiaryAttendanceNfcSignalVerdictDtoSerializer
     TertiaryAttendanceNfcSignalVerdictDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -139,8 +134,7 @@ class _$TertiaryAttendanceNfcSignalVerdictDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryAttendanceNfcSignalVerdictDtoOutcomeEnum,
-            ),
+                TertiaryAttendanceNfcSignalVerdictDtoOutcomeEnum),
           ) as TertiaryAttendanceNfcSignalVerdictDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -207,15 +201,15 @@ class TertiaryAttendanceNfcSignalVerdictDtoOutcomeEnum extends EnumClass {
       _$tertiaryAttendanceNfcSignalVerdictDtoOutcomeEnum_rejected;
 
   static Serializer<TertiaryAttendanceNfcSignalVerdictDtoOutcomeEnum>
-  get serializer =>
-      _$tertiaryAttendanceNfcSignalVerdictDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$tertiaryAttendanceNfcSignalVerdictDtoOutcomeEnumSerializer;
 
   const TertiaryAttendanceNfcSignalVerdictDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryAttendanceNfcSignalVerdictDtoOutcomeEnum>
-  get values => _$tertiaryAttendanceNfcSignalVerdictDtoOutcomeEnumValues;
+      get values => _$tertiaryAttendanceNfcSignalVerdictDtoOutcomeEnumValues;
   static TertiaryAttendanceNfcSignalVerdictDtoOutcomeEnum valueOf(
-    String name,
-  ) => _$tertiaryAttendanceNfcSignalVerdictDtoOutcomeEnumValueOf(name);
+          String name) =>
+      _$tertiaryAttendanceNfcSignalVerdictDtoOutcomeEnumValueOf(name);
 }

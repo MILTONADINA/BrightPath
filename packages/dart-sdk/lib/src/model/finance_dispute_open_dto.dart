@@ -44,9 +44,8 @@ abstract class FinanceDisputeOpenDto
 
   FinanceDisputeOpenDto._();
 
-  factory FinanceDisputeOpenDto([
-    void updates(FinanceDisputeOpenDtoBuilder b),
-  ]) = _$FinanceDisputeOpenDto;
+  factory FinanceDisputeOpenDto(
+      [void updates(FinanceDisputeOpenDtoBuilder b)]) = _$FinanceDisputeOpenDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceDisputeOpenDtoBuilder b) => b;
@@ -61,7 +60,7 @@ class _$FinanceDisputeOpenDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceDisputeOpenDto,
-    _$FinanceDisputeOpenDto,
+    _$FinanceDisputeOpenDto
   ];
 
   @override
@@ -112,11 +111,9 @@ class _$FinanceDisputeOpenDtoSerializer
     FinanceDisputeOpenDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

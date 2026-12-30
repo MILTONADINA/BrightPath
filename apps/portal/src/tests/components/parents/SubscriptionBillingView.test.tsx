@@ -65,11 +65,6 @@ describe('SubscriptionBillingView', () => {
     fetchInvoiceRows.mockReset().mockResolvedValue([]);
   });
 
-  it('renders SubscriptionBillingView without crashing', () => {
-    const { container } = wrap(<SubscriptionBillingView />);
-    expect(container).toBeTruthy();
-  });
-
   it('fetches invoices WITHOUT the non-whitelisted tenant_id query param', async () => {
     wrap(<SubscriptionBillingView />);
     await waitFor(() =>

@@ -28,10 +28,8 @@ part 'academic_standing_appeal_event_response_dto.g.dart';
 @BuiltValue()
 abstract class AcademicStandingAppealEventResponseDto
     implements
-        Built<
-          AcademicStandingAppealEventResponseDto,
-          AcademicStandingAppealEventResponseDtoBuilder
-        > {
+        Built<AcademicStandingAppealEventResponseDto,
+            AcademicStandingAppealEventResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -76,9 +74,9 @@ abstract class AcademicStandingAppealEventResponseDto
 
   AcademicStandingAppealEventResponseDto._();
 
-  factory AcademicStandingAppealEventResponseDto([
-    void updates(AcademicStandingAppealEventResponseDtoBuilder b),
-  ]) = _$AcademicStandingAppealEventResponseDto;
+  factory AcademicStandingAppealEventResponseDto(
+          [void updates(AcademicStandingAppealEventResponseDtoBuilder b)]) =
+      _$AcademicStandingAppealEventResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicStandingAppealEventResponseDtoBuilder b) => b;
@@ -93,7 +91,7 @@ class _$AcademicStandingAppealEventResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicStandingAppealEventResponseDto,
-    _$AcademicStandingAppealEventResponseDto,
+    _$AcademicStandingAppealEventResponseDto
   ];
 
   @override
@@ -132,9 +130,8 @@ class _$AcademicStandingAppealEventResponseDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        AcademicStandingAppealEventResponseDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(AcademicStandingAppealEventResponseDtoKindEnum),
     );
     yield r'appeal_id';
     yield object.appealId == null
@@ -161,8 +158,7 @@ class _$AcademicStandingAppealEventResponseDtoSerializer
         : serializers.serialize(
             object.outcome,
             specifiedType: const FullType.nullable(
-              AcademicStandingAppealEventResponseDtoOutcomeEnum,
-            ),
+                AcademicStandingAppealEventResponseDtoOutcomeEnum),
           );
     yield r'reason';
     yield object.reason == null
@@ -189,11 +185,9 @@ class _$AcademicStandingAppealEventResponseDtoSerializer
     AcademicStandingAppealEventResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -246,9 +240,8 @@ class _$AcademicStandingAppealEventResponseDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AcademicStandingAppealEventResponseDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(AcademicStandingAppealEventResponseDtoKindEnum),
           ) as AcademicStandingAppealEventResponseDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -279,8 +272,7 @@ class _$AcademicStandingAppealEventResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              AcademicStandingAppealEventResponseDtoOutcomeEnum,
-            ),
+                AcademicStandingAppealEventResponseDtoOutcomeEnum),
           ) as AcademicStandingAppealEventResponseDtoOutcomeEnum?;
           if (valueDes == null) continue;
           result.outcome = valueDes;
@@ -345,10 +337,11 @@ class AcademicStandingAppealEventResponseDtoKindEnum extends EnumClass {
       _$academicStandingAppealEventResponseDtoKindEnum_outcome;
 
   static Serializer<AcademicStandingAppealEventResponseDtoKindEnum>
-  get serializer => _$academicStandingAppealEventResponseDtoKindEnumSerializer;
+      get serializer =>
+          _$academicStandingAppealEventResponseDtoKindEnumSerializer;
 
   const AcademicStandingAppealEventResponseDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AcademicStandingAppealEventResponseDtoKindEnum> get values =>
       _$academicStandingAppealEventResponseDtoKindEnumValues;
@@ -365,15 +358,15 @@ class AcademicStandingAppealEventResponseDtoOutcomeEnum extends EnumClass {
       _$academicStandingAppealEventResponseDtoOutcomeEnum_overturned;
 
   static Serializer<AcademicStandingAppealEventResponseDtoOutcomeEnum>
-  get serializer =>
-      _$academicStandingAppealEventResponseDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$academicStandingAppealEventResponseDtoOutcomeEnumSerializer;
 
   const AcademicStandingAppealEventResponseDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AcademicStandingAppealEventResponseDtoOutcomeEnum>
-  get values => _$academicStandingAppealEventResponseDtoOutcomeEnumValues;
+      get values => _$academicStandingAppealEventResponseDtoOutcomeEnumValues;
   static AcademicStandingAppealEventResponseDtoOutcomeEnum valueOf(
-    String name,
-  ) => _$academicStandingAppealEventResponseDtoOutcomeEnumValueOf(name);
+          String name) =>
+      _$academicStandingAppealEventResponseDtoOutcomeEnumValueOf(name);
 }

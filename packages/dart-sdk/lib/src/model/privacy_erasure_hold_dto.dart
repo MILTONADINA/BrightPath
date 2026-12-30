@@ -27,9 +27,8 @@ abstract class PrivacyErasureHoldDto
 
   PrivacyErasureHoldDto._();
 
-  factory PrivacyErasureHoldDto([
-    void updates(PrivacyErasureHoldDtoBuilder b),
-  ]) = _$PrivacyErasureHoldDto;
+  factory PrivacyErasureHoldDto(
+      [void updates(PrivacyErasureHoldDtoBuilder b)]) = _$PrivacyErasureHoldDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyErasureHoldDtoBuilder b) => b;
@@ -44,7 +43,7 @@ class _$PrivacyErasureHoldDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyErasureHoldDto,
-    _$PrivacyErasureHoldDto,
+    _$PrivacyErasureHoldDto
   ];
 
   @override
@@ -73,11 +72,9 @@ class _$PrivacyErasureHoldDtoSerializer
     PrivacyErasureHoldDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

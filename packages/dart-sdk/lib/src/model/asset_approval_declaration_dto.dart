@@ -52,9 +52,9 @@ abstract class AssetApprovalDeclarationDto
 
   AssetApprovalDeclarationDto._();
 
-  factory AssetApprovalDeclarationDto([
-    void updates(AssetApprovalDeclarationDtoBuilder b),
-  ]) = _$AssetApprovalDeclarationDto;
+  factory AssetApprovalDeclarationDto(
+          [void updates(AssetApprovalDeclarationDtoBuilder b)]) =
+      _$AssetApprovalDeclarationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetApprovalDeclarationDtoBuilder b) => b;
@@ -69,7 +69,7 @@ class _$AssetApprovalDeclarationDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetApprovalDeclarationDto,
-    _$AssetApprovalDeclarationDto,
+    _$AssetApprovalDeclarationDto
   ];
 
   @override
@@ -128,11 +128,9 @@ class _$AssetApprovalDeclarationDtoSerializer
     AssetApprovalDeclarationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

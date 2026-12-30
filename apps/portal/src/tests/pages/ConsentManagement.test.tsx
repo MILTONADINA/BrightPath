@@ -47,9 +47,16 @@ const wrap = (ui: React.ReactElement) => render(
 describe('ConsentManagement', () => {
   beforeEach(() => { vi.clearAllMocks(); qc.clear(); consent.hasConsent.mockResolvedValue(false); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ConsentManagement />);
-    expect(container).toBeTruthy();
+  it('reads consent for each of the four channels for the signed-in user and lists them', async () => {
+    wrap(<ConsentManagement />);
+    expect(await screen.findAllByTestId('switch')).toHaveLength(4);
+    for (const channel of ['in_app', 'email', 'sms', 'whatsapp']) {
+      expect(consent.hasConsent).toHaveBeenCalledWith('u1', channel);
+    }
+    for (const label of ['In-App Notifications', 'Email', 'SMS', 'WhatsApp']) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+    expect(screen.queryByRole('button', { name: 'Retry consents' })).toBeNull();
   });
 
   it('does not expose false editable consent defaults when the read fails and supports retry', async () => {

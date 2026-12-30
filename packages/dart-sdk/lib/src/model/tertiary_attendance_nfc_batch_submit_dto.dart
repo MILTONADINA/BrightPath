@@ -22,10 +22,8 @@ part 'tertiary_attendance_nfc_batch_submit_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceNfcBatchSubmitDto
     implements
-        Built<
-          TertiaryAttendanceNfcBatchSubmitDto,
-          TertiaryAttendanceNfcBatchSubmitDtoBuilder
-        > {
+        Built<TertiaryAttendanceNfcBatchSubmitDto,
+            TertiaryAttendanceNfcBatchSubmitDtoBuilder> {
   /// Client intent; a replay returns the same batch
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -49,9 +47,9 @@ abstract class TertiaryAttendanceNfcBatchSubmitDto
 
   TertiaryAttendanceNfcBatchSubmitDto._();
 
-  factory TertiaryAttendanceNfcBatchSubmitDto([
-    void updates(TertiaryAttendanceNfcBatchSubmitDtoBuilder b),
-  ]) = _$TertiaryAttendanceNfcBatchSubmitDto;
+  factory TertiaryAttendanceNfcBatchSubmitDto(
+          [void updates(TertiaryAttendanceNfcBatchSubmitDtoBuilder b)]) =
+      _$TertiaryAttendanceNfcBatchSubmitDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceNfcBatchSubmitDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$TertiaryAttendanceNfcBatchSubmitDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceNfcBatchSubmitDto,
-    _$TertiaryAttendanceNfcBatchSubmitDto,
+    _$TertiaryAttendanceNfcBatchSubmitDto
   ];
 
   @override
@@ -105,9 +103,8 @@ class _$TertiaryAttendanceNfcBatchSubmitDtoSerializer
     yield r'signals';
     yield serializers.serialize(
       object.signals,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryAttendanceNfcSignalDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TertiaryAttendanceNfcSignalDto)]),
     );
   }
 
@@ -117,11 +114,9 @@ class _$TertiaryAttendanceNfcBatchSubmitDtoSerializer
     TertiaryAttendanceNfcBatchSubmitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -174,9 +169,8 @@ class _$TertiaryAttendanceNfcBatchSubmitDtoSerializer
         case r'signals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryAttendanceNfcSignalDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryAttendanceNfcSignalDto)]),
           ) as BuiltList<TertiaryAttendanceNfcSignalDto>;
           result.signals.replace(valueDes);
           break;

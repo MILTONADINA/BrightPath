@@ -41,7 +41,7 @@ class AuthRolesApi {
   /// Returns a [Future] containing a [Response] with a [RolesContextsControllerCreateRoleContext201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RolesContextsControllerCreateRoleContext201Response>>
-  rolesContextsControllerCreateRoleContext({
+      rolesContextsControllerCreateRoleContext({
     required CreateRoleContextDto createRoleContextDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -53,10 +53,16 @@ class AuthRolesApi {
     final _path = r'/api/v1/auth/roles/contexts';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -68,13 +74,14 @@ class AuthRolesApi {
 
     try {
       const _type = FullType(CreateRoleContextDto);
-      _bodyData = _serializers.serialize(
-        createRoleContextDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createRoleContextDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -99,8 +106,7 @@ class AuthRolesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RolesContextsControllerCreateRoleContext201Response,
-              ),
+                  RolesContextsControllerCreateRoleContext201Response),
             ) as RolesContextsControllerCreateRoleContext201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -139,7 +145,7 @@ class AuthRolesApi {
   /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsSuccessResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiDtoErrorsSuccessResponseDto>>
-  rolesContextsControllerDeleteRoleContext({
+      rolesContextsControllerDeleteRoleContext({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -149,17 +155,21 @@ class AuthRolesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/auth/roles/contexts/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -222,7 +232,7 @@ class AuthRolesApi {
   /// Returns a [Future] containing a [Response] with a [RolesContextsControllerGetAllContexts200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RolesContextsControllerGetAllContexts200Response>>
-  rolesContextsControllerGetAllContexts({
+      rolesContextsControllerGetAllContexts({
     String? cursor,
     JsonObject? take,
     CancelToken? cancelToken,
@@ -235,10 +245,16 @@ class AuthRolesApi {
     final _path = r'/api/v1/auth/roles/contexts';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -247,17 +263,11 @@ class AuthRolesApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (take != null)
         r'take': encodeQueryParameter(
-          _serializers,
-          take,
-          const FullType(JsonObject),
-        ),
+            _serializers, take, const FullType(JsonObject)),
     };
 
     final _response = await _dio.request<Object>(
@@ -278,8 +288,7 @@ class AuthRolesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RolesContextsControllerGetAllContexts200Response,
-              ),
+                  RolesContextsControllerGetAllContexts200Response),
             ) as RolesContextsControllerGetAllContexts200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -319,7 +328,7 @@ class AuthRolesApi {
   /// Returns a [Future] containing a [Response] with a [RolesContextsControllerCreateRoleContext201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RolesContextsControllerCreateRoleContext201Response>>
-  rolesContextsControllerUpdateRoleContext({
+      rolesContextsControllerUpdateRoleContext({
     required String id,
     required UpdateRoleContextDto updateRoleContextDto,
     CancelToken? cancelToken,
@@ -330,17 +339,21 @@ class AuthRolesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/auth/roles/contexts/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -352,13 +365,14 @@ class AuthRolesApi {
 
     try {
       const _type = FullType(UpdateRoleContextDto);
-      _bodyData = _serializers.serialize(
-        updateRoleContextDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateRoleContextDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -383,8 +397,7 @@ class AuthRolesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RolesContextsControllerCreateRoleContext201Response,
-              ),
+                  RolesContextsControllerCreateRoleContext201Response),
             ) as RolesContextsControllerCreateRoleContext201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -423,7 +436,7 @@ class AuthRolesApi {
   /// Returns a [Future] containing a [Response] with a [RolesControllerGetEffectiveRoles200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RolesControllerGetEffectiveRoles200Response>>
-  rolesControllerGetEffectiveRoles({
+      rolesControllerGetEffectiveRoles({
     required String userId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -433,21 +446,21 @@ class AuthRolesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/auth/roles/{userId}/effective'.replaceAll(
-      '{'
-      r'userId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        userId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'userId' '}',
+        encodeQueryParameter(_serializers, userId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -470,9 +483,8 @@ class AuthRolesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RolesControllerGetEffectiveRoles200Response,
-              ),
+              specifiedType:
+                  const FullType(RolesControllerGetEffectiveRoles200Response),
             ) as RolesControllerGetEffectiveRoles200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -511,7 +523,7 @@ class AuthRolesApi {
   /// Returns a [Future] containing a [Response] with a [RolesControllerGetEffectiveRoles200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RolesControllerGetEffectiveRoles200Response>>
-  rolesControllerGetUserRoleContexts({
+      rolesControllerGetUserRoleContexts({
     required String userId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -521,21 +533,21 @@ class AuthRolesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/auth/roles/{userId}/contexts'.replaceAll(
-      '{'
-      r'userId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        userId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'userId' '}',
+        encodeQueryParameter(_serializers, userId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -558,9 +570,8 @@ class AuthRolesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RolesControllerGetEffectiveRoles200Response,
-              ),
+              specifiedType:
+                  const FullType(RolesControllerGetEffectiveRoles200Response),
             ) as RolesControllerGetEffectiveRoles200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -599,7 +610,7 @@ class AuthRolesApi {
   /// Returns a [Future] containing a [Response] with a [RolesPermissionsControllerCheckPermission201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RolesPermissionsControllerCheckPermission201Response>>
-  rolesPermissionsControllerCheckPermission({
+      rolesPermissionsControllerCheckPermission({
     required CheckRolePermissionDto checkRolePermissionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -611,10 +622,16 @@ class AuthRolesApi {
     final _path = r'/api/v1/auth/roles/permissions/check';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -626,13 +643,14 @@ class AuthRolesApi {
 
     try {
       const _type = FullType(CheckRolePermissionDto);
-      _bodyData = _serializers.serialize(
-        checkRolePermissionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(checkRolePermissionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -657,8 +675,7 @@ class AuthRolesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RolesPermissionsControllerCheckPermission201Response,
-              ),
+                  RolesPermissionsControllerCheckPermission201Response),
             ) as RolesPermissionsControllerCheckPermission201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -697,7 +714,7 @@ class AuthRolesApi {
   /// Returns a [Future] containing a [Response] with a [RolesPermissionsControllerGetIdentityByUsername200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RolesPermissionsControllerGetIdentityByUsername200Response>>
-  rolesPermissionsControllerGetIdentity({
+      rolesPermissionsControllerGetIdentity({
     required String userId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -707,21 +724,21 @@ class AuthRolesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/auth/roles/identity/{userId}'.replaceAll(
-      '{'
-      r'userId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        userId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'userId' '}',
+        encodeQueryParameter(_serializers, userId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -745,8 +762,7 @@ class AuthRolesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RolesPermissionsControllerGetIdentityByUsername200Response,
-              ),
+                  RolesPermissionsControllerGetIdentityByUsername200Response),
             ) as RolesPermissionsControllerGetIdentityByUsername200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -785,7 +801,7 @@ class AuthRolesApi {
   /// Returns a [Future] containing a [Response] with a [RolesPermissionsControllerGetIdentityByUsername200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RolesPermissionsControllerGetIdentityByUsername200Response>>
-  rolesPermissionsControllerGetIdentityByUsername({
+      rolesPermissionsControllerGetIdentityByUsername({
     required String username,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -797,10 +813,16 @@ class AuthRolesApi {
     final _path = r'/api/v1/auth/roles/identity/by-username';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -808,11 +830,8 @@ class AuthRolesApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'username': encodeQueryParameter(
-        _serializers,
-        username,
-        const FullType(String),
-      ),
+      r'username':
+          encodeQueryParameter(_serializers, username, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -833,8 +852,7 @@ class AuthRolesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RolesPermissionsControllerGetIdentityByUsername200Response,
-              ),
+                  RolesPermissionsControllerGetIdentityByUsername200Response),
             ) as RolesPermissionsControllerGetIdentityByUsername200Response;
     } catch (error, stackTrace) {
       throw DioException(

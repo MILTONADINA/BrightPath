@@ -73,8 +73,10 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('MyClasses', () => {
   it('INV-TRUTH-001: distinguishes a classes outage from no assigned classes', () => { truthError = new Error('offline'); const { getByTestId, queryByText } = wrap(<MyClasses />); expect(getByTestId('read-error')).toBeTruthy(); expect(queryByText(/No classes assigned/)).toBeNull(); truthError = null; });
-  it('renders without crashing', () => {
-    const { container } = wrap(<MyClasses />);
-    expect(container).toBeTruthy();
+  it('shows the "No classes assigned" empty state (not an error) when the teacher has no classes', () => {
+    const { getByText, getByTestId, queryByTestId } = wrap(<MyClasses />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'My Classes');
+    expect(getByText(/No classes assigned\. Classes will appear here once you are assigned to teach them\./)).toBeInTheDocument();
+    expect(queryByTestId('read-error')).toBeNull();
   });
 });

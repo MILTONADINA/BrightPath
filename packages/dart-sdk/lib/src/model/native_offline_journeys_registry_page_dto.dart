@@ -19,10 +19,8 @@ part 'native_offline_journeys_registry_page_dto.g.dart';
 @BuiltValue()
 abstract class NativeOfflineJourneysRegistryPageDto
     implements
-        Built<
-          NativeOfflineJourneysRegistryPageDto,
-          NativeOfflineJourneysRegistryPageDtoBuilder
-        > {
+        Built<NativeOfflineJourneysRegistryPageDto,
+            NativeOfflineJourneysRegistryPageDtoBuilder> {
   @BuiltValueField(wireName: r'envelope_version')
   num get envelopeVersion;
 
@@ -34,9 +32,9 @@ abstract class NativeOfflineJourneysRegistryPageDto
 
   NativeOfflineJourneysRegistryPageDto._();
 
-  factory NativeOfflineJourneysRegistryPageDto([
-    void updates(NativeOfflineJourneysRegistryPageDtoBuilder b),
-  ]) = _$NativeOfflineJourneysRegistryPageDto;
+  factory NativeOfflineJourneysRegistryPageDto(
+          [void updates(NativeOfflineJourneysRegistryPageDtoBuilder b)]) =
+      _$NativeOfflineJourneysRegistryPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(NativeOfflineJourneysRegistryPageDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$NativeOfflineJourneysRegistryPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     NativeOfflineJourneysRegistryPageDto,
-    _$NativeOfflineJourneysRegistryPageDto,
+    _$NativeOfflineJourneysRegistryPageDto
   ];
 
   @override
@@ -70,9 +68,8 @@ class _$NativeOfflineJourneysRegistryPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(NativeOfflineJourneysRegistryEntryDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(NativeOfflineJourneysRegistryEntryDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -89,11 +86,9 @@ class _$NativeOfflineJourneysRegistryPageDtoSerializer
     NativeOfflineJourneysRegistryPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +113,8 @@ class _$NativeOfflineJourneysRegistryPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(NativeOfflineJourneysRegistryEntryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(NativeOfflineJourneysRegistryEntryDto)]),
           ) as BuiltList<NativeOfflineJourneysRegistryEntryDto>;
           result.items.replace(valueDes);
           break;

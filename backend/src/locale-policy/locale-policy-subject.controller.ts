@@ -35,6 +35,7 @@ import {
   LocalePolicyWrite,
 } from './locale-policy-route.decorators';
 import { LocalePolicySubjectService } from './locale-policy-subject.service';
+import { ProjectedResponse } from '../common/validation/response-projection';
 
 /**
  * BP-ACADEMIC-SUBJECT-001 routes (US-24.2, FR-013), relative to /api/v1. The
@@ -130,7 +131,7 @@ export class LocalePolicySubjectController {
 
   @Get(':id')
   @LocalePolicyRead('LOCALE_SUBJECT_READ', 'Read one subject version')
-  @ApiOkResponse({ type: LocalePolicySubjectDto })
+  @ProjectedResponse(LocalePolicySubjectDto)
   get(
     @Request() req: LocalePolicyRequest,
     @Param('id', ParseUUIDPipe) id: string,

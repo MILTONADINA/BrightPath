@@ -49,10 +49,16 @@ class GDPRApi {
     final _path = r'/api/v1/gdpr/consents';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -64,13 +70,14 @@ class GDPRApi {
 
     try {
       const _type = FullType(CreateConsentDto);
-      _bodyData = _serializers.serialize(
-        createConsentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createConsentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -113,21 +120,21 @@ class GDPRApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/gdpr/consents/{userId}'.replaceAll(
-      '{'
-      r'userId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        userId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'userId' '}',
+        encodeQueryParameter(_serializers, userId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -171,10 +178,16 @@ class GDPRApi {
     final _path = r'/api/v1/gdpr/data-erasure';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -186,13 +199,14 @@ class GDPRApi {
 
     try {
       const _type = FullType(RequestDataErasureDto);
-      _bodyData = _serializers.serialize(
-        requestDataErasureDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(requestDataErasureDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -237,10 +251,16 @@ class GDPRApi {
     final _path = r'/api/v1/gdpr/data-export';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -252,13 +272,14 @@ class GDPRApi {
 
     try {
       const _type = FullType(RequestDataExportDto);
-      _bodyData = _serializers.serialize(
-        requestDataExportDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(requestDataExportDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -303,21 +324,21 @@ class GDPRApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/gdpr/consents/{consentId}'.replaceAll(
-      '{'
-      r'consentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        consentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'consentId' '}',
+        encodeQueryParameter(_serializers, consentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -329,13 +350,14 @@ class GDPRApi {
 
     try {
       const _type = FullType(UpdateConsentDto);
-      _bodyData = _serializers.serialize(
-        updateConsentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateConsentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -380,10 +402,16 @@ class GDPRApi {
     final _path = r'/api/v1/gdpr/me/data-erasure';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -395,13 +423,14 @@ class GDPRApi {
 
     try {
       const _type = FullType(SelfDataErasureDto);
-      _bodyData = _serializers.serialize(
-        selfDataErasureDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(selfDataErasureDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -446,10 +475,16 @@ class GDPRApi {
     final _path = r'/api/v1/gdpr/me/data-export';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -461,13 +496,14 @@ class GDPRApi {
 
     try {
       const _type = FullType(SelfDataExportDto);
-      _bodyData = _serializers.serialize(
-        selfDataExportDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(selfDataExportDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

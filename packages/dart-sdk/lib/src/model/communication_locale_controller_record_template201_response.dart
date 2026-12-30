@@ -20,10 +20,8 @@ part 'communication_locale_controller_record_template201_response.g.dart';
 @BuiltValue()
 abstract class CommunicationLocaleControllerRecordTemplate201Response
     implements
-        Built<
-          CommunicationLocaleControllerRecordTemplate201Response,
-          CommunicationLocaleControllerRecordTemplate201ResponseBuilder
-        > {
+        Built<CommunicationLocaleControllerRecordTemplate201Response,
+            CommunicationLocaleControllerRecordTemplate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class CommunicationLocaleControllerRecordTemplate201Response
 
   CommunicationLocaleControllerRecordTemplate201Response._();
 
-  factory CommunicationLocaleControllerRecordTemplate201Response([
-    void updates(
-      CommunicationLocaleControllerRecordTemplate201ResponseBuilder b,
-    ),
-  ]) = _$CommunicationLocaleControllerRecordTemplate201Response;
+  factory CommunicationLocaleControllerRecordTemplate201Response(
+      [void updates(
+          CommunicationLocaleControllerRecordTemplate201ResponseBuilder
+              b)]) = _$CommunicationLocaleControllerRecordTemplate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CommunicationLocaleControllerRecordTemplate201ResponseBuilder b,
-  ) => b;
+          CommunicationLocaleControllerRecordTemplate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CommunicationLocaleControllerRecordTemplate201Response>
-  get serializer =>
-      _$CommunicationLocaleControllerRecordTemplate201ResponseSerializer();
+      get serializer =>
+          _$CommunicationLocaleControllerRecordTemplate201ResponseSerializer();
 }
 
 class _$CommunicationLocaleControllerRecordTemplate201ResponseSerializer
     implements
         PrimitiveSerializer<
-          CommunicationLocaleControllerRecordTemplate201Response
-        > {
+            CommunicationLocaleControllerRecordTemplate201Response> {
   @override
   final Iterable<Type> types = const [
     CommunicationLocaleControllerRecordTemplate201Response,
-    _$CommunicationLocaleControllerRecordTemplate201Response,
+    _$CommunicationLocaleControllerRecordTemplate201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$CommunicationLocaleControllerRecordTemplate201ResponseSerializer
     CommunicationLocaleControllerRecordTemplate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$CommunicationLocaleControllerRecordTemplate201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required CommunicationLocaleControllerRecordTemplate201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

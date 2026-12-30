@@ -1,61 +1,64 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/hooks/useSharedResources', () => ({
-  useSharedResources: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const h = vi.hoisted(() => ({
+  state: { resources: [] as unknown[], isLoading: false, error: null as Error | null },
 }));
 
+vi.mock('@/hooks/useSharedResources', () => ({ useSharedResources: () => h.state }));
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title, message }: { title: string; message: string }) => <div role="alert">{title}: {message}</div>,
 }));
-
 vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
+  PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
 
 import SharedResourcesDashboard from '@/pages/resources/SharedResourcesDashboard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('SharedResourcesDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SharedResourcesDashboard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    h.state = { resources: [], isLoading: false, error: null };
+  });
+
+  it('shows only a progress indicator while resources load', () => {
+    h.state = { resources: [], isLoading: true, error: null };
+    render(<SharedResourcesDashboard />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Shared Resources' })).toBeNull();
+  });
+
+  it('shows the error state instead of zero resources when the read fails', () => {
+    h.state = { resources: [], isLoading: false, error: new Error('offline') };
+    render(<SharedResourcesDashboard />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load: Please try again or contact support.');
+    expect(screen.queryByText('No resources')).toBeNull();
+  });
+
+  it('shows the "No resources" empty state with zero totals', () => {
+    render(<SharedResourcesDashboard />);
+    expect(screen.getByRole('heading', { name: 'Shared Resources' })).toBeInTheDocument();
+    expect(screen.getByText('No resources')).toBeInTheDocument();
+    expect(screen.getByText('0 resources')).toBeInTheDocument();
+  });
+
+  it('lists resources with totals for published items and summed downloads, and never invents a rating', () => {
+    h.state = {
+      resources: [
+        { id: 'r1', title: 'Algebra notes', resource_type: 'course_material', description: 'Form 2', is_published: true, download_count: 1200, created_at: '2026-03-01T10:00:00Z' },
+        { id: 'r2', title: 'Fire policy', resource_type: 'policy', is_published: false, download_count: 30, created_at: '2026-04-01T10:00:00Z' },
+      ],
+      isLoading: false,
+      error: null,
+    };
+    render(<SharedResourcesDashboard />);
+    expect(screen.getByText('2 resources')).toBeInTheDocument();
+    expect(screen.getByText((1230).toLocaleString())).toBeInTheDocument();
+    expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    const row = screen.getByText('Algebra notes').closest('tr') as HTMLElement;
+    expect(row).toHaveTextContent('course_material');
+    expect(row).toHaveTextContent('Form 2');
+    expect(row).toHaveTextContent('1200');
+    expect(screen.getByText('Fire policy').closest('tr')).toHaveTextContent('-');
+    expect(screen.queryByText('No resources')).toBeNull();
   });
 });

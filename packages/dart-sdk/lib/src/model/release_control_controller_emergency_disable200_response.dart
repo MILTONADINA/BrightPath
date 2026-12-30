@@ -20,10 +20,8 @@ part 'release_control_controller_emergency_disable200_response.g.dart';
 @BuiltValue()
 abstract class ReleaseControlControllerEmergencyDisable200Response
     implements
-        Built<
-          ReleaseControlControllerEmergencyDisable200Response,
-          ReleaseControlControllerEmergencyDisable200ResponseBuilder
-        > {
+        Built<ReleaseControlControllerEmergencyDisable200Response,
+            ReleaseControlControllerEmergencyDisable200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ReleaseControlControllerEmergencyDisable200Response
 
   ReleaseControlControllerEmergencyDisable200Response._();
 
-  factory ReleaseControlControllerEmergencyDisable200Response([
-    void updates(ReleaseControlControllerEmergencyDisable200ResponseBuilder b),
-  ]) = _$ReleaseControlControllerEmergencyDisable200Response;
+  factory ReleaseControlControllerEmergencyDisable200Response(
+          [void updates(
+              ReleaseControlControllerEmergencyDisable200ResponseBuilder b)]) =
+      _$ReleaseControlControllerEmergencyDisable200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ReleaseControlControllerEmergencyDisable200ResponseBuilder b,
-  ) => b;
+          ReleaseControlControllerEmergencyDisable200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ReleaseControlControllerEmergencyDisable200Response>
-  get serializer =>
-      _$ReleaseControlControllerEmergencyDisable200ResponseSerializer();
+      get serializer =>
+          _$ReleaseControlControllerEmergencyDisable200ResponseSerializer();
 }
 
 class _$ReleaseControlControllerEmergencyDisable200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ReleaseControlControllerEmergencyDisable200Response
-        > {
+            ReleaseControlControllerEmergencyDisable200Response> {
   @override
   final Iterable<Type> types = const [
     ReleaseControlControllerEmergencyDisable200Response,
-    _$ReleaseControlControllerEmergencyDisable200Response,
+    _$ReleaseControlControllerEmergencyDisable200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$ReleaseControlControllerEmergencyDisable200ResponseSerializer
     ReleaseControlControllerEmergencyDisable200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

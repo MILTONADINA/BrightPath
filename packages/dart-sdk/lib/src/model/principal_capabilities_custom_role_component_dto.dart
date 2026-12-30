@@ -18,10 +18,8 @@ part 'principal_capabilities_custom_role_component_dto.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesCustomRoleComponentDto
     implements
-        Built<
-          PrincipalCapabilitiesCustomRoleComponentDto,
-          PrincipalCapabilitiesCustomRoleComponentDtoBuilder
-        > {
+        Built<PrincipalCapabilitiesCustomRoleComponentDto,
+            PrincipalCapabilitiesCustomRoleComponentDtoBuilder> {
   @BuiltValueField(wireName: r'operations')
   BuiltList<String> get operations;
 
@@ -33,9 +31,10 @@ abstract class PrincipalCapabilitiesCustomRoleComponentDto
 
   PrincipalCapabilitiesCustomRoleComponentDto._();
 
-  factory PrincipalCapabilitiesCustomRoleComponentDto([
-    void updates(PrincipalCapabilitiesCustomRoleComponentDtoBuilder b),
-  ]) = _$PrincipalCapabilitiesCustomRoleComponentDto;
+  factory PrincipalCapabilitiesCustomRoleComponentDto(
+          [void updates(
+              PrincipalCapabilitiesCustomRoleComponentDtoBuilder b)]) =
+      _$PrincipalCapabilitiesCustomRoleComponentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalCapabilitiesCustomRoleComponentDtoBuilder b) =>
@@ -43,7 +42,8 @@ abstract class PrincipalCapabilitiesCustomRoleComponentDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PrincipalCapabilitiesCustomRoleComponentDto>
-  get serializer => _$PrincipalCapabilitiesCustomRoleComponentDtoSerializer();
+      get serializer =>
+          _$PrincipalCapabilitiesCustomRoleComponentDtoSerializer();
 }
 
 class _$PrincipalCapabilitiesCustomRoleComponentDtoSerializer
@@ -52,7 +52,7 @@ class _$PrincipalCapabilitiesCustomRoleComponentDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesCustomRoleComponentDto,
-    _$PrincipalCapabilitiesCustomRoleComponentDto,
+    _$PrincipalCapabilitiesCustomRoleComponentDto
   ];
 
   @override
@@ -86,11 +86,9 @@ class _$PrincipalCapabilitiesCustomRoleComponentDtoSerializer
     PrincipalCapabilitiesCustomRoleComponentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -19,8 +19,8 @@ import {
   DeniedState,
   LoadingState,
   OfflineBanner,
-  TOUCH_TARGET,
 } from '@/components/communication-safety/SafetyStates';
+import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates.helpers';
 import { EmergencyIncidentPanel } from './EmergencyIncidentPanel';
 import { EmergencyStepForm } from './EmergencyStepForm';
 import { EMERGENCY_BAND } from './emergencyTheme';

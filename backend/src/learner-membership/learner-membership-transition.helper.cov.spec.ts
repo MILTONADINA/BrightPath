@@ -16,6 +16,7 @@ const scope = {
 describe('membership transition gaps', () => {
   it('treats a non-array evidence list as empty', async () => {
     const tx = {
+      $executeRaw: jest.fn().mockResolvedValue(0),
       progression_policy_versions: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'p1',
@@ -42,7 +43,9 @@ describe('membership transition gaps', () => {
     await expect(
       assertSourceMembershipActive(tx as never, scope, 'learner-1', 'mem-1'),
     ).rejects.toMatchObject({ code: ErrorCode.PROGRESSION_RESOURCE_NOT_FOUND });
-    await expect(loadActiveMembership(tx as never, scope, 'learner-1')).rejects.toMatchObject({
+    await expect(
+      loadActiveMembership(tx as never, scope, 'learner-1'),
+    ).rejects.toMatchObject({
       code: ErrorCode.PROGRESSION_MEMBERSHIP_NOT_ACTIVE,
     });
   });

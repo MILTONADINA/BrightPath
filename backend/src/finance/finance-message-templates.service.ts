@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateMessageTemplateDto,
@@ -15,6 +11,8 @@ import {
   emptyCursorPage,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
+import { financeForbidden } from './finance-refusal';
 
 type Row = {
   id: string;
@@ -84,7 +82,7 @@ export class FinanceMessageTemplatesService {
 
   async create(userId: string, dto: CreateMessageTemplateDto) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const row = await this.prisma.message_templates.create({
       data: {
         tenant_id: t,
@@ -92,7 +90,7 @@ export class FinanceMessageTemplatesService {
         category: dto.category ?? dto.type,
         channel: [dto.type],
         subject: dto.subject ?? null,
-        body: dto.body,
+        body: sanitizeStoredRichContent(dto.body), // feature-09 FR-025
         variables: dto.variables ?? [],
         is_default: dto.is_default ?? false,
       },
@@ -102,13 +100,13 @@ export class FinanceMessageTemplatesService {
 
   async update(userId: string, id: string, dto: UpdateMessageTemplateDto) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const data: Record<string, unknown> = { updated_at: new Date() };
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.type !== undefined) data.channel = [dto.type];
     if (dto.category !== undefined) data.category = dto.category;
     if (dto.subject !== undefined) data.subject = dto.subject;
-    if (dto.body !== undefined) data.body = dto.body;
+    if (dto.body !== undefined) data.body = sanitizeStoredRichContent(dto.body);
     if (dto.variables !== undefined) data.variables = dto.variables;
     if (dto.is_default !== undefined) data.is_default = dto.is_default;
     const { count } = await this.prisma.message_templates.updateMany({
@@ -124,7 +122,7 @@ export class FinanceMessageTemplatesService {
 
   async remove(userId: string, id: string) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const { count } = await this.prisma.message_templates.deleteMany({
       where: { id, tenant_id: t },
     });

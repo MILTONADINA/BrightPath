@@ -1,12 +1,19 @@
 import { Prisma } from '@prisma/client';
-import { readAssetRegister, readCustodyHistory } from './asset-register-read.helper';
+import {
+  readAssetRegister,
+  readCustodyHistory,
+} from './asset-register-read.helper';
 
 const ctx = { tenantId: 't1', leafIds: ['s1', 's2'] } as never;
 const T0 = new Date('2026-01-01T00:00:00.000Z');
 
 function fakeDb() {
   return {
-    assets: { findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0), findFirst: jest.fn() },
+    assets: {
+      findMany: jest.fn().mockResolvedValue([]),
+      count: jest.fn().mockResolvedValue(0),
+      findFirst: jest.fn(),
+    },
     asset_ownership_transactions: { findMany: jest.fn().mockResolvedValue([]) },
     asset_custody_events: { findMany: jest.fn().mockResolvedValue([]) },
   };
@@ -34,16 +41,28 @@ describe('readAssetRegister', () => {
     const db = fakeDb();
     db.assets.findMany.mockResolvedValue([
       asset('a1'),
-      asset('a2', { status: null, purchase_price: null, purchase_currency: null, legal_owner_organization_id: null }),
+      asset('a2', {
+        status: null,
+        purchase_price: null,
+        purchase_currency: null,
+        legal_owner_organization_id: null,
+      }),
     ]);
     db.assets.count.mockResolvedValue(2);
-    db.asset_ownership_transactions.findMany.mockResolvedValue([{ asset_id: 'a1', to_organization_id: 's2' }]);
+    db.asset_ownership_transactions.findMany.mockResolvedValue([
+      { asset_id: 'a1', to_organization_id: 's2' },
+    ]);
     const out = await readAssetRegister(db as never, ctx, {});
-    expect(db.asset_ownership_transactions.findMany.mock.calls[0][0].where).toEqual({
+    expect(
+      db.asset_ownership_transactions.findMany.mock.calls[0][0].where,
+    ).toEqual({
       tenant_id: 't1',
       asset_id: { in: ['a1', 'a2'] },
     });
-    expect(db.assets.findMany.mock.calls[0][0].where).toEqual({ tenant_id: 't1', organization_id: { in: ['s1', 's2'] } });
+    expect(db.assets.findMany.mock.calls[0][0].where).toEqual({
+      tenant_id: 't1',
+      organization_id: { in: ['s1', 's2'] },
+    });
     expect(out.items[0]).toMatchObject({
       legal_owner_organization_id: 's2',
       state: 'IN_USE',
@@ -61,7 +80,9 @@ describe('readAssetRegister', () => {
 
   it('refuses a school outside the caller leaves before reading', async () => {
     const db = fakeDb();
-    await expect(readAssetRegister(db as never, ctx, { organizationId: 's9' } as never)).rejects.toMatchObject({
+    await expect(
+      readAssetRegister(db as never, ctx, { organizationId: 's9' } as never),
+    ).rejects.toMatchObject({
       code: 'ASSET.REGISTER.NOT_FOUND',
     });
     expect(db.assets.findMany).not.toHaveBeenCalled();
@@ -81,15 +102,25 @@ describe('readCustodyHistory', () => {
 
   it('pages events by version and resumes after the cursor version', async () => {
     const db = fakeDb();
-    db.assets.findFirst.mockResolvedValue({ id: 'a1', legal_owner_organization_id: 's1' });
+    db.assets.findFirst.mockResolvedValue({
+      id: 'a1',
+      legal_owner_organization_id: 's1',
+    });
     db.asset_custody_events.findMany.mockResolvedValue([event(1), event(2)]);
-    const first = await readCustodyHistory(db as never, ctx, 'a1', { limit: 1 });
-    expect(first.items).toEqual([expect.objectContaining({ id: 'e1', created_at: T0.toISOString() })]);
+    const first = await readCustodyHistory(db as never, ctx, 'a1', {
+      limit: 1,
+    });
+    expect(first.items).toEqual([
+      expect.objectContaining({ id: 'e1', created_at: T0.toISOString() }),
+    ]);
     expect(first.legal_owner_organization_id).toBe('s1');
     expect(first.next_cursor).not.toBeNull();
 
     db.asset_custody_events.findMany.mockResolvedValue([event(2)]);
-    const second = await readCustodyHistory(db as never, ctx, 'a1', { limit: 1, cursor: first.next_cursor as string });
+    const second = await readCustodyHistory(db as never, ctx, 'a1', {
+      limit: 1,
+      cursor: first.next_cursor as string,
+    });
     expect(db.asset_custody_events.findMany.mock.calls[1][0].where).toEqual({
       tenant_id: 't1',
       asset_id: 'a1',
@@ -101,7 +132,9 @@ describe('readCustodyHistory', () => {
   it('answers not-found for an asset outside the caller leaves', async () => {
     const db = fakeDb();
     db.assets.findFirst.mockResolvedValue(null);
-    await expect(readCustodyHistory(db as never, ctx, 'ax', {})).rejects.toMatchObject({
+    await expect(
+      readCustodyHistory(db as never, ctx, 'ax', {}),
+    ).rejects.toMatchObject({
       code: 'ASSET.REGISTER.NOT_FOUND',
     });
     expect(db.asset_custody_events.findMany).not.toHaveBeenCalled();

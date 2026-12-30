@@ -73,18 +73,29 @@ describe('dropExplicitSmsOptOuts consent lookup failures', () => {
   const fail = (m: string) => () => Promise.reject(new Error(m));
   const ok = (rows: unknown[]) => () => Promise.resolve(rows);
   it.each([
-    ['the ledger fails', fail('consent ledger unavailable'), ok([{ user_id: 'user-1' }])],
+    [
+      'the ledger fails',
+      fail('consent ledger unavailable'),
+      ok([{ user_id: 'user-1' }]),
+    ],
     ['the channel lookup fails', ok([]), fail('message opt-ins unavailable')],
-    ['both lookups fail', fail('consent ledger unavailable'), fail('message opt-ins unavailable')],
-  ])('refuses an emergency-marked broadcast when %s (FR-003)', async (_label, ledger, channel) => {
-    const sources = { ledger: ledger(), channel: channel() };
-    // The refusal happens before any lookup, so neither source is ever awaited.
-    sources.ledger.catch(() => undefined);
-    sources.channel.catch(() => undefined);
-    const prisma = prismaWith(sources);
+    [
+      'both lookups fail',
+      fail('consent ledger unavailable'),
+      fail('message opt-ins unavailable'),
+    ],
+  ])(
+    'refuses an emergency-marked broadcast when %s (FR-003)',
+    async (_label, ledger, channel) => {
+      const sources = { ledger: ledger(), channel: channel() };
+      // The refusal happens before any lookup, so neither source is ever awaited.
+      sources.ledger.catch(() => undefined);
+      sources.channel.catch(() => undefined);
+      const prisma = prismaWith(sources);
 
-    await expect(
-      dropExplicitSmsOptOuts(prisma, 'tenant-1', recipients, 'emergency'),
-    ).rejects.toThrow('SMS_EMERGENCY_INTENT_NOT_ADMITTED');
-  });
+      await expect(
+        dropExplicitSmsOptOuts(prisma, 'tenant-1', recipients, 'emergency'),
+      ).rejects.toThrow('SMS_EMERGENCY_INTENT_NOT_ADMITTED');
+    },
+  );
 });

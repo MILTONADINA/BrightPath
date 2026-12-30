@@ -20,10 +20,8 @@ part 'timetable_version_policy_controller_current200_response.g.dart';
 @BuiltValue()
 abstract class TimetableVersionPolicyControllerCurrent200Response
     implements
-        Built<
-          TimetableVersionPolicyControllerCurrent200Response,
-          TimetableVersionPolicyControllerCurrent200ResponseBuilder
-        > {
+        Built<TimetableVersionPolicyControllerCurrent200Response,
+            TimetableVersionPolicyControllerCurrent200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TimetableVersionPolicyControllerCurrent200Response
 
   TimetableVersionPolicyControllerCurrent200Response._();
 
-  factory TimetableVersionPolicyControllerCurrent200Response([
-    void updates(TimetableVersionPolicyControllerCurrent200ResponseBuilder b),
-  ]) = _$TimetableVersionPolicyControllerCurrent200Response;
+  factory TimetableVersionPolicyControllerCurrent200Response(
+          [void updates(
+              TimetableVersionPolicyControllerCurrent200ResponseBuilder b)]) =
+      _$TimetableVersionPolicyControllerCurrent200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TimetableVersionPolicyControllerCurrent200ResponseBuilder b,
-  ) => b;
+          TimetableVersionPolicyControllerCurrent200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TimetableVersionPolicyControllerCurrent200Response>
-  get serializer =>
-      _$TimetableVersionPolicyControllerCurrent200ResponseSerializer();
+      get serializer =>
+          _$TimetableVersionPolicyControllerCurrent200ResponseSerializer();
 }
 
 class _$TimetableVersionPolicyControllerCurrent200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TimetableVersionPolicyControllerCurrent200Response
-        > {
+            TimetableVersionPolicyControllerCurrent200Response> {
   @override
   final Iterable<Type> types = const [
     TimetableVersionPolicyControllerCurrent200Response,
-    _$TimetableVersionPolicyControllerCurrent200Response,
+    _$TimetableVersionPolicyControllerCurrent200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$TimetableVersionPolicyControllerCurrent200ResponseSerializer
     TimetableVersionPolicyControllerCurrent200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

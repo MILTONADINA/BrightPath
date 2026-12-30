@@ -5,6 +5,7 @@
  * its code is shown. Approval never publishes.
  */
 import { useState } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
@@ -33,6 +34,8 @@ export function ApprovalDecisionForm({ item, onRecorded }: ApprovalDecisionFormP
   const [busy, setBusy] = useState<ApprovalDecision | null>(null);
   const [error, setError] = useState<GradeReviewError | null>(null);
   const duties = separationOfDuties(item, 'APPROVAL');
+  const draft = { conflict, reason };
+  const markSaved = useUnsavedDraft(draft, busy !== null);
 
   const reasonOk = reason.trim().length > 0 && reason.length <= REASON_MAX;
   const enabled = !busy && !duties.blocked && conflict === 'NONE' && reasonOk;
@@ -47,6 +50,7 @@ export function ApprovalDecisionForm({ item, onRecorded }: ApprovalDecisionFormP
         reason,
         conflict_declared: false,
       });
+      markSaved(draft);
       onRecorded();
     } catch (e: unknown) {
       setError(toGradeReviewError(e));

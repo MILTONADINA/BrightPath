@@ -20,10 +20,8 @@ part 'work_leave_time_controller_manual201_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveTimeControllerManual201Response
     implements
-        Built<
-          WorkLeaveTimeControllerManual201Response,
-          WorkLeaveTimeControllerManual201ResponseBuilder
-        > {
+        Built<WorkLeaveTimeControllerManual201Response,
+            WorkLeaveTimeControllerManual201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class WorkLeaveTimeControllerManual201Response
 
   WorkLeaveTimeControllerManual201Response._();
 
-  factory WorkLeaveTimeControllerManual201Response([
-    void updates(WorkLeaveTimeControllerManual201ResponseBuilder b),
-  ]) = _$WorkLeaveTimeControllerManual201Response;
+  factory WorkLeaveTimeControllerManual201Response(
+          [void updates(WorkLeaveTimeControllerManual201ResponseBuilder b)]) =
+      _$WorkLeaveTimeControllerManual201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveTimeControllerManual201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$WorkLeaveTimeControllerManual201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveTimeControllerManual201Response,
-    _$WorkLeaveTimeControllerManual201Response,
+    _$WorkLeaveTimeControllerManual201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$WorkLeaveTimeControllerManual201ResponseSerializer
     WorkLeaveTimeControllerManual201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +123,8 @@ class _$WorkLeaveTimeControllerManual201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffWorkLeaveTimeObservationResponseDto,
-            ),
+            specifiedType:
+                const FullType(StaffWorkLeaveTimeObservationResponseDto),
           ) as StaffWorkLeaveTimeObservationResponseDto;
           result.data.replace(valueDes);
           break;

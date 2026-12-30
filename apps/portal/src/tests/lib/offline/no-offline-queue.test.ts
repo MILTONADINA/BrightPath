@@ -11,10 +11,7 @@ vi.mock('sonner', () => ({
 import { useAttendanceConflicts } from '@/hooks/useAttendanceConflicts';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { flushClientSessionData } from '@/contexts/auth-helpers';
-import {
-  LEGACY_OFFLINE_DB_NAMES,
-  purgeLegacyOfflineQueueData,
-} from '@/lib/offline/offline-purge';
+import { LEGACY_OFFLINE_DB_NAMES, purgeLegacyOfflineQueueData } from '@/lib/offline/offline-purge';
 import type { AttendanceDraft } from '@/pages/attendance-marking-guard';
 
 /**
@@ -70,7 +67,8 @@ const REMOVED_MODULE_SUFFIXES = [
   'offline/ConflictResolutionDialog',
 ];
 
-const IMPORT_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bvi\.mock\s*\(\s*|\bimport\s+)['"]([^'"]+)['"]/g;
+const IMPORT_SPECIFIER =
+  /(?:\bfrom\s*|\bimport\s*\(\s*|\bvi\.mock\s*\(\s*|\bimport\s+)['"]([^'"]+)['"]/g;
 
 function productionSourceFiles(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -103,7 +101,6 @@ describe('no generic offline mutation queue (LB-18)', () => {
     }
     expect(offenders).toEqual([]);
   });
-
 });
 
 /**
@@ -150,17 +147,23 @@ describe('a failed mutation is reported and never queued (LB-18, INV-CONC-015/01
   it('a save that fails with a lost connection shows an error and writes nothing to storage', async () => {
     vi.mocked(toast.error).mockClear();
     const persistence = spyPersistence();
-    const createAttendanceSession = vi.fn().mockRejectedValue(new Error('Network Error: fetch failed'));
+    const createAttendanceSession = vi
+      .fn()
+      .mockRejectedValue(new Error('Network Error: fetch failed'));
     const bulkUpsertAttendance = vi.fn();
     const { result } = renderHook(() =>
-      useAttendanceConflicts(buildOptions({ isOnline: true, createAttendanceSession, bulkUpsertAttendance })),
+      useAttendanceConflicts(
+        buildOptions({ isOnline: true, createAttendanceSession, bulkUpsertAttendance })
+      )
     );
 
     await act(async () => {
       await result.current.handleSave();
     });
 
-    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/not saved: the connection was lost/i));
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringMatching(/not saved: the connection was lost/i)
+    );
     expect(toast.success).not.toHaveBeenCalled();
     expect(persistence.setItem).not.toHaveBeenCalled();
     expect(persistence.idbOpen).not.toHaveBeenCalled();
@@ -171,7 +174,7 @@ describe('a failed mutation is reported and never queued (LB-18, INV-CONC-015/01
     const persistence = spyPersistence();
     const createAttendanceSession = vi.fn();
     const { result } = renderHook(() =>
-      useAttendanceConflicts(buildOptions({ isOnline: false, createAttendanceSession })),
+      useAttendanceConflicts(buildOptions({ isOnline: false, createAttendanceSession }))
     );
 
     await act(async () => {
@@ -192,13 +195,16 @@ describe('a failed mutation is reported and never queued (LB-18, INV-CONC-015/01
     const createAttendanceSession = vi.fn().mockRejectedValue(new Error('fetch failed'));
     const bulkUpsertAttendance = vi.fn();
     const { result } = renderHook(() =>
-      useAttendanceConflicts(buildOptions({ isOnline: false, createAttendanceSession, bulkUpsertAttendance })),
+      useAttendanceConflicts(
+        buildOptions({ isOnline: false, createAttendanceSession, bulkUpsertAttendance })
+      )
     );
     const { result: status } = renderHook(() => useOnlineStatus());
     await act(async () => {
       await result.current.handleSave();
     });
-    const callsBefore = createAttendanceSession.mock.calls.length + bulkUpsertAttendance.mock.calls.length;
+    const callsBefore =
+      createAttendanceSession.mock.calls.length + bulkUpsertAttendance.mock.calls.length;
 
     await act(async () => {
       window.dispatchEvent(new Event('online'));
@@ -207,7 +213,9 @@ describe('a failed mutation is reported and never queued (LB-18, INV-CONC-015/01
     });
 
     expect(status.current).toBe(true);
-    expect(createAttendanceSession.mock.calls.length + bulkUpsertAttendance.mock.calls.length).toBe(callsBefore);
+    expect(createAttendanceSession.mock.calls.length + bulkUpsertAttendance.mock.calls.length).toBe(
+      callsBefore
+    );
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(persistence.setItem).not.toHaveBeenCalled();
     expect(persistence.idbOpen).not.toHaveBeenCalled();
@@ -239,9 +247,14 @@ describe('stored legacy queues are purged on logout (LB-18)', () => {
 /**
  * INV-STORAGE-009: the portal persists no business data in IndexedDB and ships
  * no service worker (FIRST_SCHOOL_PORTAL_V1 section 6). The only permitted
- * IndexedDB reference is the legacy purge, which may delete databases only.
+ * IndexedDB reference is the single browser-store owner's delete-only purge.
  */
 const PURGE_FILE = path.join(SRC, 'lib/offline/offline-purge.ts');
+const PURGE_OWNER_FILES = [
+  PURGE_FILE,
+  path.join(SRC, 'lib/auth/durable-auth-storage.ts'),
+  path.join(SRC, 'lib/auth/browser-store-database-purge.ts'),
+];
 const IDB_SURFACE =
   /\bindexedDB\b|\bIDB(?:Database|ObjectStore|Factory|Transaction|Request|KeyRange|Cursor)\b|\bcreateObjectStore\b|from\s*['"](?:idb|localforage|dexie)['"]/;
 const IDB_WRITE_OPERATION =
@@ -249,18 +262,20 @@ const IDB_WRITE_OPERATION =
 const UNSAFE_CAST = /as\s+unknown\s+as\b/;
 
 describe('no IndexedDB business data and no service-worker plugin (INV-STORAGE-009)', () => {
-  it('no non-test portal module touches IndexedDB except the legacy purge module', () => {
+  it('no non-test portal module touches IndexedDB except the delete-only browser-store owner', () => {
     const offenders: string[] = [];
     for (const file of productionSourceFiles(SRC)) {
-      if (file === PURGE_FILE) continue;
+      if (PURGE_OWNER_FILES.includes(file)) continue;
       if (IDB_SURFACE.test(readFileSync(file, 'utf8'))) offenders.push(path.relative(SRC, file));
     }
     expect(offenders).toEqual([]);
   });
 
   it('the legacy purge module only deletes databases; it never opens, creates or writes one', () => {
-    const purgeSource = readFileSync(PURGE_FILE, 'utf8');
-    expect(purgeSource.match(IDB_WRITE_OPERATION)).toBeNull();
+    for (const file of PURGE_OWNER_FILES) {
+      const purgeSource = readFileSync(file, 'utf8');
+      expect(purgeSource.match(IDB_WRITE_OPERATION)).toBeNull();
+    }
   });
 
   it('running the legacy purge only deletes databases and never opens one (behavioural)', async () => {
@@ -285,7 +300,8 @@ describe('no IndexedDB business data and no service-worker plugin (INV-STORAGE-0
   });
 
   it('positive control: the IndexedDB and write-operation patterns detect a real write', () => {
-    const sample = "const r = indexedDB.open('BrightPathOfflineDB'); r.result.createObjectStore('students');";
+    const sample =
+      "const r = indexedDB.open('BrightPathOfflineDB'); r.result.createObjectStore('students');";
     expect(IDB_SURFACE.test(sample)).toBe(true);
     expect(IDB_WRITE_OPERATION.test(sample)).toBe(true);
   });
@@ -298,8 +314,10 @@ describe('no IndexedDB business data and no service-worker plugin (INV-STORAGE-0
   });
 
   it('the offline purge test uses no `as unknown as` cast (PR #445 review)', () => {
-    const purgeTest = readFileSync(path.join(SRC, 'tests/lib/offline/offline-purge.test.ts'), 'utf8');
+    const purgeTest = readFileSync(
+      path.join(SRC, 'tests/lib/offline/offline-purge.test.ts'),
+      'utf8'
+    );
     expect(purgeTest.match(UNSAFE_CAST)).toBeNull();
   });
 });
-

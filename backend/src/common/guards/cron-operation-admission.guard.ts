@@ -9,6 +9,11 @@ import { Reflector } from '@nestjs/core';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { isReleaseRestrictedRuntime } from './release-admission.guard';
+import {
+  scheduledJobForContext,
+  scheduledOperationDisabled,
+  scheduledRequestAdmitted,
+} from '../../release-authority/scheduled-control-plane-admission.helper';
 
 /**
  * FR-006 (feature 95): every cron/HTTP trigger names a catalogued operation and
@@ -47,11 +52,16 @@ export function isCronOperationAdmitted(
   operation: string | undefined,
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): boolean {
-  if (!operation || !(CRON_OPERATIONS as readonly string[]).includes(operation)) {
+  if (
+    !operation ||
+    !(CRON_OPERATIONS as readonly string[]).includes(operation)
+  ) {
     return false;
   }
   if (!isReleaseRestrictedRuntime(env)) return true;
-  return (RESTRICTED_PROFILE_CRON_OPERATIONS as readonly string[]).includes(operation);
+  return (RESTRICTED_PROFILE_CRON_OPERATIONS as readonly string[]).includes(
+    operation,
+  );
 }
 
 @Injectable()
@@ -61,12 +71,20 @@ export class CronOperationAdmissionGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
+    if (scheduledRequestAdmitted(context)) return true;
+    if (
+      scheduledJobForContext(context) &&
+      isReleaseRestrictedRuntime(process.env)
+    )
+      return scheduledOperationDisabled();
     const operation = this.reflector.getAllAndOverride<string | undefined>(
       CRON_OPERATION_KEY,
       [context.getHandler(), context.getClass()],
     );
     if (isCronOperationAdmitted(operation)) return true;
-    this.logger.warn(`Cron operation denied by profile: ${operation ?? 'undeclared'}`);
+    this.logger.warn(
+      `Cron operation denied by profile: ${operation ?? 'undeclared'}`,
+    );
     throw new DomainException(
       ErrorCode.RELEASE_OPERATION_DISABLED,
       'This operation is not enabled in the active release profile.',

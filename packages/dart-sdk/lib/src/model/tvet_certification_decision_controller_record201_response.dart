@@ -20,10 +20,8 @@ part 'tvet_certification_decision_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class TvetCertificationDecisionControllerRecord201Response
     implements
-        Built<
-          TvetCertificationDecisionControllerRecord201Response,
-          TvetCertificationDecisionControllerRecord201ResponseBuilder
-        > {
+        Built<TvetCertificationDecisionControllerRecord201Response,
+            TvetCertificationDecisionControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TvetCertificationDecisionControllerRecord201Response
 
   TvetCertificationDecisionControllerRecord201Response._();
 
-  factory TvetCertificationDecisionControllerRecord201Response([
-    void updates(TvetCertificationDecisionControllerRecord201ResponseBuilder b),
-  ]) = _$TvetCertificationDecisionControllerRecord201Response;
+  factory TvetCertificationDecisionControllerRecord201Response(
+          [void updates(
+              TvetCertificationDecisionControllerRecord201ResponseBuilder b)]) =
+      _$TvetCertificationDecisionControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetCertificationDecisionControllerRecord201ResponseBuilder b,
-  ) => b;
+          TvetCertificationDecisionControllerRecord201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetCertificationDecisionControllerRecord201Response>
-  get serializer =>
-      _$TvetCertificationDecisionControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$TvetCertificationDecisionControllerRecord201ResponseSerializer();
 }
 
 class _$TvetCertificationDecisionControllerRecord201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetCertificationDecisionControllerRecord201Response
-        > {
+            TvetCertificationDecisionControllerRecord201Response> {
   @override
   final Iterable<Type> types = const [
     TvetCertificationDecisionControllerRecord201Response,
-    _$TvetCertificationDecisionControllerRecord201Response,
+    _$TvetCertificationDecisionControllerRecord201Response
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$TvetCertificationDecisionControllerRecord201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        InstitutionRulesCertificationDecisionResponseDto,
-      ),
+      specifiedType:
+          const FullType(InstitutionRulesCertificationDecisionResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -107,11 +104,9 @@ class _$TvetCertificationDecisionControllerRecord201ResponseSerializer
     TvetCertificationDecisionControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,8 +132,7 @@ class _$TvetCertificationDecisionControllerRecord201ResponseSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionRulesCertificationDecisionResponseDto,
-            ),
+                InstitutionRulesCertificationDecisionResponseDto),
           ) as InstitutionRulesCertificationDecisionResponseDto;
           result.data.replace(valueDes);
           break;

@@ -92,7 +92,9 @@ export function assertSameIntentDigest(stored: string, digest: string): void {
   }
 }
 
-export function notPublishable(reasons: LmsQuizPublishReason[]): DomainException {
+export function notPublishable(
+  reasons: LmsQuizPublishReason[],
+): DomainException {
   return new DomainException(
     ErrorCode.LMS_QUIZ_NOT_PUBLISHABLE,
     'The quiz cannot be published.',
@@ -114,7 +116,10 @@ export function attemptRefused(refusal: LmsAttemptRefusal): Error {
 }
 
 export function attemptExpired(): DomainException {
-  return new DomainException(ErrorCode.LMS_ATTEMPT_EXPIRED, 'The attempt deadline has passed.');
+  return new DomainException(
+    ErrorCode.LMS_ATTEMPT_EXPIRED,
+    'The attempt deadline has passed.',
+  );
 }
 
 export function attemptAlreadyFinal(status: string): DomainException {
@@ -134,7 +139,9 @@ export function sequenceGap(expectedSequence: number): DomainException {
 }
 
 export function answerTooLarge(response: unknown): boolean {
-  return Buffer.byteLength(JSON.stringify(response), 'utf8') > LMS_ANSWER_MAX_BYTES;
+  return (
+    Buffer.byteLength(JSON.stringify(response), 'utf8') > LMS_ANSWER_MAX_BYTES
+  );
 }
 
 /** Audit fact on the same transaction as the effect (BP-AUDIT-ATOMICITY-001). Ids only. */
@@ -196,7 +203,9 @@ export function parseQuestionSnapshot(
   });
 }
 
-export function toPublicationDto(row: LmsPublicationRow): LmsQuizJourneyPublicationDto {
+export function toPublicationDto(
+  row: LmsPublicationRow,
+): LmsQuizJourneyPublicationDto {
   return {
     id: row.id,
     quiz_id: row.quiz_id,

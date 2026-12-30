@@ -21,8 +21,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('Terms', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Terms />);
-    expect(container).toBeTruthy();
+  it('shows the Terms of Service heading, its effective/updated dates and a link back home', () => {
+    const { getByRole, getByText } = wrap(<Terms />);
+    expect(getByRole('heading', { level: 1, name: 'Terms of Service' })).toBeInTheDocument();
+    expect(getByText('Effective date: 1 April 2026 | Last updated: 1 April 2026')).toBeInTheDocument();
+    expect(getByRole('link', { name: 'Back to Home' })).toHaveAttribute('href', '/');
   });
 });

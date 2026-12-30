@@ -20,10 +20,12 @@ import { Box } from "@mui/material";
 import { prodConsole } from "@/lib/production-logger";
 import { ConsentToggles } from './ConsentToggles';
 import { ErasureDialog } from './ErasureDialog';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 export function ConsentManager() {
     const [consents, setConsents] = useState<Consent[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadState, setLoadState] = useState<'ok' | 'no-user' | 'error'>('ok');
     const [dataExportRequested, setDataExportRequested] = useState(false);
     const [erasureDialogOpen, setErasureDialogOpen] = useState(false);
     const [erasureReason, setErasureReason] = useState('');
@@ -31,16 +33,23 @@ export function ConsentManager() {
     const { toast } = useToast();
 
     const loadConsents = useCallback(async () => {
+        setLoading(true);
         try {
             const user = await getCurrentUserForConsent();
-            if (!user) return;
+            if (!user) {
+                setLoadState('no-user');
+                return;
+            }
 
             const data = await loadUserConsents(user.id);
             setConsents(data);
+            setLoadState('ok');
         } catch (error) {
             prodConsole.error('Failed to load consents:', error);
+            setLoadState('error');
+        } finally {
+            setLoading(false);
         }
-        setLoading(false);
     }, []);
 
     useEffect(() => {
@@ -142,6 +151,14 @@ export function ConsentManager() {
 
     if (loading) {
         return <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Loading consents...</Box>;
+    }
+
+    if (loadState === 'no-user') {
+        return <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Sign in to manage your consent preferences.</Box>;
+    }
+
+    if (loadState === 'error') {
+        return <ErrorState title="Consent preferences unavailable" retry={() => { void loadConsents(); }} />;
     }
 
     return (

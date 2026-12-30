@@ -20,10 +20,8 @@ part 'invitation_reissue_controller_reissue200_response.g.dart';
 @BuiltValue()
 abstract class InvitationReissueControllerReissue200Response
     implements
-        Built<
-          InvitationReissueControllerReissue200Response,
-          InvitationReissueControllerReissue200ResponseBuilder
-        > {
+        Built<InvitationReissueControllerReissue200Response,
+            InvitationReissueControllerReissue200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class InvitationReissueControllerReissue200Response
 
   InvitationReissueControllerReissue200Response._();
 
-  factory InvitationReissueControllerReissue200Response([
-    void updates(InvitationReissueControllerReissue200ResponseBuilder b),
-  ]) = _$InvitationReissueControllerReissue200Response;
+  factory InvitationReissueControllerReissue200Response(
+          [void updates(
+              InvitationReissueControllerReissue200ResponseBuilder b)]) =
+      _$InvitationReissueControllerReissue200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InvitationReissueControllerReissue200ResponseBuilder b,
-  ) => b;
+          InvitationReissueControllerReissue200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InvitationReissueControllerReissue200Response>
-  get serializer => _$InvitationReissueControllerReissue200ResponseSerializer();
+      get serializer =>
+          _$InvitationReissueControllerReissue200ResponseSerializer();
 }
 
 class _$InvitationReissueControllerReissue200ResponseSerializer
@@ -58,7 +58,7 @@ class _$InvitationReissueControllerReissue200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     InvitationReissueControllerReissue200Response,
-    _$InvitationReissueControllerReissue200Response,
+    _$InvitationReissueControllerReissue200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$InvitationReissueControllerReissue200ResponseSerializer
     InvitationReissueControllerReissue200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +128,8 @@ class _$InvitationReissueControllerReissue200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              Feature96InvitationReissueResponseDto,
-            ),
+            specifiedType:
+                const FullType(Feature96InvitationReissueResponseDto),
           ) as Feature96InvitationReissueResponseDto;
           result.data.replace(valueDes);
           break;

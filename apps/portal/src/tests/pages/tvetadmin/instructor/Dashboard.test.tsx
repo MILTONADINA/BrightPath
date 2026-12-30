@@ -80,11 +80,6 @@ describe('InstructorDashboard', () => {
     readState.traineesError = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<InstructorDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Instructor Dashboard heading', () => {
     const { getByText } = wrap(<InstructorDashboard />);
     expect(getByText('Instructor Dashboard')).toBeTruthy();

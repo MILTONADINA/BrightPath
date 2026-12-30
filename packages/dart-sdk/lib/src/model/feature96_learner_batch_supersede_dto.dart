@@ -19,10 +19,8 @@ part 'feature96_learner_batch_supersede_dto.g.dart';
 @BuiltValue()
 abstract class Feature96LearnerBatchSupersedeDto
     implements
-        Built<
-          Feature96LearnerBatchSupersedeDto,
-          Feature96LearnerBatchSupersedeDtoBuilder
-        > {
+        Built<Feature96LearnerBatchSupersedeDto,
+            Feature96LearnerBatchSupersedeDtoBuilder> {
   /// Intent id of this supersession
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -41,9 +39,9 @@ abstract class Feature96LearnerBatchSupersedeDto
 
   Feature96LearnerBatchSupersedeDto._();
 
-  factory Feature96LearnerBatchSupersedeDto([
-    void updates(Feature96LearnerBatchSupersedeDtoBuilder b),
-  ]) = _$Feature96LearnerBatchSupersedeDto;
+  factory Feature96LearnerBatchSupersedeDto(
+          [void updates(Feature96LearnerBatchSupersedeDtoBuilder b)]) =
+      _$Feature96LearnerBatchSupersedeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96LearnerBatchSupersedeDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$Feature96LearnerBatchSupersedeDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96LearnerBatchSupersedeDto,
-    _$Feature96LearnerBatchSupersedeDto,
+    _$Feature96LearnerBatchSupersedeDto
   ];
 
   @override
@@ -82,16 +80,14 @@ class _$Feature96LearnerBatchSupersedeDtoSerializer
     yield r'reason_class';
     yield serializers.serialize(
       object.reasonClass,
-      specifiedType: const FullType(
-        Feature96LearnerBatchSupersedeDtoReasonClassEnum,
-      ),
+      specifiedType:
+          const FullType(Feature96LearnerBatchSupersedeDtoReasonClassEnum),
     );
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        Feature96LearnerBatchSupersedeDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(Feature96LearnerBatchSupersedeDtoOutcomeEnum),
     );
   }
 
@@ -101,11 +97,9 @@ class _$Feature96LearnerBatchSupersedeDtoSerializer
     Feature96LearnerBatchSupersedeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +124,8 @@ class _$Feature96LearnerBatchSupersedeDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              Feature96LearnerBatchSupersedeDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(Feature96LearnerBatchSupersedeDtoKindEnum),
           ) as Feature96LearnerBatchSupersedeDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -140,17 +133,15 @@ class _$Feature96LearnerBatchSupersedeDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              Feature96LearnerBatchSupersedeDtoReasonClassEnum,
-            ),
+                Feature96LearnerBatchSupersedeDtoReasonClassEnum),
           ) as Feature96LearnerBatchSupersedeDtoReasonClassEnum;
           result.reasonClass = valueDes;
           break;
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              Feature96LearnerBatchSupersedeDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(Feature96LearnerBatchSupersedeDtoOutcomeEnum),
           ) as Feature96LearnerBatchSupersedeDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -217,24 +208,24 @@ class Feature96LearnerBatchSupersedeDtoReasonClassEnum extends EnumClass {
       _$feature96LearnerBatchSupersedeDtoReasonClassEnum_dataEntryError;
   @BuiltValueEnumConst(wireName: r'policy_exception')
   static const Feature96LearnerBatchSupersedeDtoReasonClassEnum
-  policyException =
+      policyException =
       _$feature96LearnerBatchSupersedeDtoReasonClassEnum_policyException;
   @BuiltValueEnumConst(wireName: r'appeal_decision')
   static const Feature96LearnerBatchSupersedeDtoReasonClassEnum appealDecision =
       _$feature96LearnerBatchSupersedeDtoReasonClassEnum_appealDecision;
 
   static Serializer<Feature96LearnerBatchSupersedeDtoReasonClassEnum>
-  get serializer =>
-      _$feature96LearnerBatchSupersedeDtoReasonClassEnumSerializer;
+      get serializer =>
+          _$feature96LearnerBatchSupersedeDtoReasonClassEnumSerializer;
 
   const Feature96LearnerBatchSupersedeDtoReasonClassEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<Feature96LearnerBatchSupersedeDtoReasonClassEnum>
-  get values => _$feature96LearnerBatchSupersedeDtoReasonClassEnumValues;
+      get values => _$feature96LearnerBatchSupersedeDtoReasonClassEnumValues;
   static Feature96LearnerBatchSupersedeDtoReasonClassEnum valueOf(
-    String name,
-  ) => _$feature96LearnerBatchSupersedeDtoReasonClassEnumValueOf(name);
+          String name) =>
+      _$feature96LearnerBatchSupersedeDtoReasonClassEnumValueOf(name);
 }
 
 class Feature96LearnerBatchSupersedeDtoOutcomeEnum extends EnumClass {
@@ -243,17 +234,18 @@ class Feature96LearnerBatchSupersedeDtoOutcomeEnum extends EnumClass {
       _$feature96LearnerBatchSupersedeDtoOutcomeEnum_withdrawn;
   @BuiltValueEnumConst(wireName: r'resubmission_required')
   static const Feature96LearnerBatchSupersedeDtoOutcomeEnum
-  resubmissionRequired =
+      resubmissionRequired =
       _$feature96LearnerBatchSupersedeDtoOutcomeEnum_resubmissionRequired;
   @BuiltValueEnumConst(wireName: r'upheld')
   static const Feature96LearnerBatchSupersedeDtoOutcomeEnum upheld =
       _$feature96LearnerBatchSupersedeDtoOutcomeEnum_upheld;
 
   static Serializer<Feature96LearnerBatchSupersedeDtoOutcomeEnum>
-  get serializer => _$feature96LearnerBatchSupersedeDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$feature96LearnerBatchSupersedeDtoOutcomeEnumSerializer;
 
   const Feature96LearnerBatchSupersedeDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<Feature96LearnerBatchSupersedeDtoOutcomeEnum> get values =>
       _$feature96LearnerBatchSupersedeDtoOutcomeEnumValues;

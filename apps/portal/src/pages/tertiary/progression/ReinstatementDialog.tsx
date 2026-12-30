@@ -20,24 +20,10 @@ import {
 import { DecisionDialogShell } from './DecisionDialogShell';
 import { RecordedConsequences } from './DeferralConsequenceViews';
 import { useDecisionWrite } from './useDecisionWrite';
-import { formatInstant } from './ProgressionStates';
+import { formatInstant } from './ProgressionStates.helpers';
+import { parsePrerequisites } from './ReinstatementDialog.helpers';
 
 const MAX_PREREQUISITES = 50;
-
-/** One prerequisite per line; blank lines and repeats dropped. */
-export function parsePrerequisites(text: string): string[] {
-  return [...new Set(text.split('\n').map((line) => line.trim()).filter(Boolean))];
-}
-
-/** Only the current, approved deferral can be reinstated. */
-export function canReinstate(row: DeferralItem): boolean {
-  return (
-    row.kind === 'DEFERRAL' &&
-    row.outcome === 'APPROVED' &&
-    row.state === 'DEFERRED' &&
-    row.superseded_by_id === null
-  );
-}
 
 interface Props {
   organizationId: string;

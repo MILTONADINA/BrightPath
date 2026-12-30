@@ -64,7 +64,7 @@ describe('FR-011 BP-LIBRARY-CATALOGUE-AC-001 title edit is bibliographic only', 
     );
     expect(prisma.library_books.update).toHaveBeenCalledTimes(1);
     const { where, data } = prisma.library_books.update.mock.calls[0][0];
-    expect(where).toEqual({ id: 'title-1' });
+    expect(where).toEqual({ id: 'title-1', tenant_id: 'tenant-1' });
     expect(data).not.toHaveProperty('total_copies');
     expect(data).not.toHaveProperty('available_copies');
     expect(data).not.toHaveProperty('tenant_id');

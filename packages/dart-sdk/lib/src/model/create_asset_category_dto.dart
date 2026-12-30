@@ -63,9 +63,9 @@ abstract class CreateAssetCategoryDto
 
   CreateAssetCategoryDto._();
 
-  factory CreateAssetCategoryDto([
-    void updates(CreateAssetCategoryDtoBuilder b),
-  ]) = _$CreateAssetCategoryDto;
+  factory CreateAssetCategoryDto(
+          [void updates(CreateAssetCategoryDtoBuilder b)]) =
+      _$CreateAssetCategoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAssetCategoryDtoBuilder b) => b;
@@ -80,7 +80,7 @@ class _$CreateAssetCategoryDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateAssetCategoryDto,
-    _$CreateAssetCategoryDto,
+    _$CreateAssetCategoryDto
   ];
 
   @override
@@ -160,11 +160,9 @@ class _$CreateAssetCategoryDtoSerializer
     CreateAssetCategoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -196,9 +194,8 @@ class _$CreateAssetCategoryDtoSerializer
         case r'asset_class_code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateAssetCategoryDtoAssetClassCodeEnum,
-            ),
+            specifiedType:
+                const FullType(CreateAssetCategoryDtoAssetClassCodeEnum),
           ) as CreateAssetCategoryDtoAssetClassCodeEnum;
           result.assetClassCode = valueDes;
           break;

@@ -27,7 +27,10 @@ export class RedirectAllowlistService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async entriesFor(surface: RedirectSurface, now: Date): Promise<RedirectAllowlistEntry[]> {
+  async entriesFor(
+    surface: RedirectSurface,
+    now: Date,
+  ): Promise<RedirectAllowlistEntry[]> {
     const rows = await this.prisma.redirect_allowlist.findMany({
       where: {
         surface,
@@ -53,10 +56,17 @@ export class RedirectAllowlistService {
     surface: RedirectSurface,
     now: Date,
   ): Promise<string> {
-    const decision = matchRedirectTarget(target, surface, await this.entriesFor(surface, now));
+    const decision = matchRedirectTarget(
+      target,
+      surface,
+      await this.entriesFor(surface, now),
+    );
     if (decision.allowed) return decision.url;
     this.logger.warn(
-      JSON.stringify({ event: SECURITY_CONTENT_SIGNALS.redirectRefused, reason: decision.reason }),
+      JSON.stringify({
+        event: SECURITY_CONTENT_SIGNALS.redirectRefused,
+        reason: decision.reason,
+      }),
     );
     throw new DomainException(
       ErrorCode.SECURITY_REDIRECT_NOT_ALLOWED,

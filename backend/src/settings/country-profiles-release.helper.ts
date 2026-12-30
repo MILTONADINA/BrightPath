@@ -78,17 +78,16 @@ export type ActiveReleaseProfileSource = () => ActiveReleaseProfileSnapshot;
  * real store). It is frozen and has no environment switch.
  */
 export const RELEASE_PROFILE_SOURCE_NOT_CONFIGURED: ActiveReleaseProfileSource =
-  Object.freeze(
-    (): ActiveReleaseProfileSnapshot =>
-      Object.freeze({
-        envelope: null,
-        artifact: null,
-        controlPlane: Object.freeze({
-          status: 'UNKNOWN' as const,
-          anti_rollback_high_water_mark: null,
-        }),
-        verifier: VERIFIER_NOT_CONFIGURED,
+  Object.freeze((): ActiveReleaseProfileSnapshot =>
+    Object.freeze({
+      envelope: null,
+      artifact: null,
+      controlPlane: Object.freeze({
+        status: 'UNKNOWN' as const,
+        anti_rollback_high_water_mark: null,
       }),
+      verifier: VERIFIER_NOT_CONFIGURED,
+    }),
   );
 
 export type CountryProfileReleaseRefusal =

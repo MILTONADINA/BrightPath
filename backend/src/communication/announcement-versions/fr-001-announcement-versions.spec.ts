@@ -4,18 +4,23 @@
  * BP-ANNOUNCEMENT-AC-001 and the release-admission denial of FR-018.
  */
 const mockGate = { admitted: false, capable: false };
-jest.mock('../../common/capabilities/durable-process-release-comms.capabilities', () => {
-  const actual = jest.requireActual(
-    '../../common/capabilities/durable-process-release-comms.capabilities',
-  );
-  return {
-    ...actual,
-    authorizeDurableCommsOperation: (capability: string, roles: string[]) => {
-      if (!mockGate.admitted) actual.assertDurableCommsOperationAdmitted(capability);
-      if (!mockGate.capable) actual.assertDurableProcessCapability(capability, roles);
-    },
-  };
-});
+jest.mock(
+  '../../common/capabilities/durable-process-release-comms.capabilities',
+  () => {
+    const actual = jest.requireActual(
+      '../../common/capabilities/durable-process-release-comms.capabilities',
+    );
+    return {
+      ...actual,
+      authorizeDurableCommsOperation: (capability: string, roles: string[]) => {
+        if (!mockGate.admitted)
+          actual.assertDurableCommsOperationAdmitted(capability);
+        if (!mockGate.capable)
+          actual.assertDurableProcessCapability(capability, roles);
+      },
+    };
+  },
+);
 
 import { AnnouncementVersionsService } from './announcement-versions.service';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -34,7 +39,9 @@ const actor = {
 function makeAnnouncementPrisma() {
   const versions: Record<string, unknown>[] = [];
   const prisma = {
-    profiles: { findFirst: jest.fn().mockResolvedValue({ organization_id: ORG }) },
+    profiles: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: ORG }),
+    },
     organizations: { findMany: jest.fn().mockResolvedValue([{ id: ORG }]) },
     classes: { findFirst: jest.fn().mockResolvedValue(null) },
     announcements: {
@@ -46,9 +53,13 @@ function makeAnnouncementPrisma() {
         const match = versions.filter(
           (v) =>
             (!where.intent_id || v.intent_id === where.intent_id) &&
-            (!where.announcement_id || v.announcement_id === where.announcement_id),
+            (!where.announcement_id ||
+              v.announcement_id === where.announcement_id),
         );
-        if (orderBy) match.sort((a, b) => (b.version_no as number) - (a.version_no as number));
+        if (orderBy)
+          match.sort(
+            (a, b) => (b.version_no as number) - (a.version_no as number),
+          );
         return Promise.resolve(match[0] ?? null);
       }),
       findMany: jest.fn().mockResolvedValue([]),
@@ -70,7 +81,9 @@ function makeAnnouncementPrisma() {
     $transaction: jest.fn(),
     versions,
   };
-  prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
+  prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
+    fn(prisma),
+  );
   return prisma;
 }
 
@@ -95,7 +108,10 @@ describe('FR-001 announcement versions', () => {
     mockGate.admitted = false;
     const prisma = makeAnnouncementPrisma();
     await expect(
-      new AnnouncementVersionsService(prisma as never).publish(publishDto(), actor),
+      new AnnouncementVersionsService(prisma as never).publish(
+        publishDto(),
+        actor,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
     expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -105,14 +121,24 @@ describe('FR-001 announcement versions', () => {
     mockGate.capable = false;
     const prisma = makeAnnouncementPrisma();
     await expect(
-      new AnnouncementVersionsService(prisma as never).publish(publishDto(), actor),
+      new AnnouncementVersionsService(prisma as never).publish(
+        publishDto(),
+        actor,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
   });
 
   it('publishes version 1 with the projection and an audit row in one transaction', async () => {
     const prisma = makeAnnouncementPrisma();
-    const result = await new AnnouncementVersionsService(prisma as never).publish(publishDto(), actor);
-    expect(result).toMatchObject({ version: 1, kind: 'PUBLISH', replayed: false, author_id: AUTHOR });
+    const result = await new AnnouncementVersionsService(
+      prisma as never,
+    ).publish(publishDto(), actor);
+    expect(result).toMatchObject({
+      version: 1,
+      kind: 'PUBLISH',
+      replayed: false,
+      author_id: AUTHOR,
+    });
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.announcements.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -125,7 +151,10 @@ describe('FR-001 announcement versions', () => {
       }),
     );
     expect(prisma.audit_logs.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ action: 'announcement.publish', school_id: ORG }),
+      data: expect.objectContaining({
+        action: 'announcement.publish',
+        school_id: ORG,
+      }),
     });
   });
 
@@ -143,7 +172,9 @@ describe('FR-001 announcement versions', () => {
     const prisma = makeAnnouncementPrisma();
     const service = new AnnouncementVersionsService(prisma as never);
     await service.publish(publishDto(), actor);
-    await expect(service.publish(publishDto({ content: 'Changed' }), actor)).rejects.toMatchObject({
+    await expect(
+      service.publish(publishDto({ content: 'Changed' }), actor),
+    ).rejects.toMatchObject({
       code: ErrorCode.ANNOUNCEMENT_INTENT_CONFLICT,
     });
   });
@@ -164,22 +195,38 @@ describe('FR-001 announcement versions', () => {
     await service.publish(publishDto(), actor);
     const correction = await service.correct(
       ANN,
-      { content: 'Sports day moved to Saturday.', base_version: 1, intent_id: '00000000-0000-4000-8000-000000000d02' } as never,
+      {
+        content: 'Sports day moved to Saturday.',
+        base_version: 1,
+        intent_id: '00000000-0000-4000-8000-000000000d02',
+      } as never,
       actor,
     );
-    expect(correction).toMatchObject({ version: 2, kind: 'CORRECTION', audience_ref: 'parents' });
+    expect(correction).toMatchObject({
+      version: 2,
+      kind: 'CORRECTION',
+      audience_ref: 'parents',
+    });
     const withdrawn = await service.withdraw(
       ANN,
-      { base_version: 2, intent_id: '00000000-0000-4000-8000-000000000d03' } as never,
+      {
+        base_version: 2,
+        intent_id: '00000000-0000-4000-8000-000000000d03',
+      } as never,
       actor,
     );
     expect(withdrawn).toMatchObject({ version: 3, kind: 'WITHDRAWAL' });
     expect(prisma.announcements.updateMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ is_published: false }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({ is_published: false }),
+      }),
     );
     const republished = await service.republish(
       ANN,
-      { base_version: 3, intent_id: '00000000-0000-4000-8000-000000000d04' } as never,
+      {
+        base_version: 3,
+        intent_id: '00000000-0000-4000-8000-000000000d04',
+      } as never,
       actor,
     );
     expect(republished).toMatchObject({ version: 4, kind: 'REPUBLISH' });
@@ -194,10 +241,16 @@ describe('FR-001 announcement versions', () => {
     await expect(
       service.correct(
         ANN,
-        { content: 'x', base_version: 5, intent_id: '00000000-0000-4000-8000-000000000d05' } as never,
+        {
+          content: 'x',
+          base_version: 5,
+          intent_id: '00000000-0000-4000-8000-000000000d05',
+        } as never,
         actor,
       ),
-    ).rejects.toMatchObject({ code: ErrorCode.ANNOUNCEMENT_VERSION_STALE_BASE });
+    ).rejects.toMatchObject({
+      code: ErrorCode.ANNOUNCEMENT_VERSION_STALE_BASE,
+    });
     expect(prisma.versions).toHaveLength(1);
   });
 
@@ -205,12 +258,34 @@ describe('FR-001 announcement versions', () => {
     const prisma = makeAnnouncementPrisma();
     const service = new AnnouncementVersionsService(prisma as never);
     await service.publish(publishDto(), actor);
-    await service.withdraw(ANN, { base_version: 1, intent_id: '00000000-0000-4000-8000-000000000d06' } as never, actor);
+    await service.withdraw(
+      ANN,
+      {
+        base_version: 1,
+        intent_id: '00000000-0000-4000-8000-000000000d06',
+      } as never,
+      actor,
+    );
     await expect(
-      service.correct(ANN, { content: 'x', base_version: 2, intent_id: '00000000-0000-4000-8000-000000000d07' } as never, actor),
+      service.correct(
+        ANN,
+        {
+          content: 'x',
+          base_version: 2,
+          intent_id: '00000000-0000-4000-8000-000000000d07',
+        } as never,
+        actor,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.ANNOUNCEMENT_STATE_CONFLICT });
     await expect(
-      service.withdraw(ANN, { base_version: 2, intent_id: '00000000-0000-4000-8000-000000000d08' } as never, actor),
+      service.withdraw(
+        ANN,
+        {
+          base_version: 2,
+          intent_id: '00000000-0000-4000-8000-000000000d08',
+        } as never,
+        actor,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.ANNOUNCEMENT_STATE_CONFLICT });
   });
 
@@ -219,7 +294,14 @@ describe('FR-001 announcement versions', () => {
     const service = new AnnouncementVersionsService(prisma as never);
     await service.publish(publishDto(), actor);
     await expect(
-      service.republish(ANN, { base_version: 1, intent_id: '00000000-0000-4000-8000-000000000d09' } as never, actor),
+      service.republish(
+        ANN,
+        {
+          base_version: 1,
+          intent_id: '00000000-0000-4000-8000-000000000d09',
+        } as never,
+        actor,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.ANNOUNCEMENT_STATE_CONFLICT });
   });
 });

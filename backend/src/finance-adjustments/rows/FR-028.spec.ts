@@ -534,7 +534,10 @@ function editDispositionPrisma() {
         ]),
     },
     ledger_corrections: {
-      findMany: jest.fn().mockResolvedValue([]),
+      aggregate: jest.fn().mockResolvedValue({
+        _count: { _all: 0 },
+        _sum: { amount_minor: null },
+      }),
       findFirst: jest.fn().mockResolvedValue(null),
     },
     collection_settlements: { findFirst: jest.fn().mockResolvedValue(null) },

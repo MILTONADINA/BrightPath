@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Screen size breakpoints aligned with BrightPath UX_SPEC.md
 /// Mobile  : < 600px  — phone layout with bottom navigation

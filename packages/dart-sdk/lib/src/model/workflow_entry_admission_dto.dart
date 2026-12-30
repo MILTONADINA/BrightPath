@@ -31,9 +31,9 @@ abstract class WorkflowEntryAdmissionDto
 
   WorkflowEntryAdmissionDto._();
 
-  factory WorkflowEntryAdmissionDto([
-    void updates(WorkflowEntryAdmissionDtoBuilder b),
-  ]) = _$WorkflowEntryAdmissionDto;
+  factory WorkflowEntryAdmissionDto(
+          [void updates(WorkflowEntryAdmissionDtoBuilder b)]) =
+      _$WorkflowEntryAdmissionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkflowEntryAdmissionDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$WorkflowEntryAdmissionDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkflowEntryAdmissionDto,
-    _$WorkflowEntryAdmissionDto,
+    _$WorkflowEntryAdmissionDto
   ];
 
   @override
@@ -84,11 +84,9 @@ class _$WorkflowEntryAdmissionDtoSerializer
     WorkflowEntryAdmissionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

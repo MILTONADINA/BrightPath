@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import type { OnboardingOtpActor } from './onboarding-otp-ownership.helper';
 import type { OnboardingListQueryDto } from './dto/list-query.dto';
+import type { SessionScope } from './onboarding-state-page.helper';
 import { assertInviterCanGrant } from './invitation-role-ceiling';
 import { ONBOARDING_INVITATION_AUTHORIZING_ROLES } from './inviter-authorizing-roles';
 import { deriveInvitationUsername } from './invitation-username';
@@ -32,7 +33,8 @@ export class OnboardingService {
     private readonly configService: ConfigService,
     private readonly otpService: OnboardingOtpService,
     private readonly redirects: RedirectAllowlistService,
-    @Optional() private readonly setupLinks?: OnboardingInvitationSetupLinkIssuer,
+    @Optional()
+    private readonly setupLinks?: OnboardingInvitationSetupLinkIssuer,
   ) {}
 
   async createInvitation(
@@ -187,11 +189,11 @@ export class OnboardingService {
     return this.otpService.verifyOtp(verificationId, code, identifier, actor);
   }
 
-  getIncompleteState(userId: string) {
-    return this.otpService.getIncompleteState(userId);
+  getIncompleteState(scope: SessionScope) {
+    return this.otpService.getIncompleteState(scope);
   }
 
-  getOnboardingState(userId: string, query?: OnboardingListQueryDto) {
-    return this.otpService.getOnboardingState(userId, query);
+  getOnboardingState(scope: SessionScope, query?: OnboardingListQueryDto) {
+    return this.otpService.getOnboardingState(scope, query);
   }
 }

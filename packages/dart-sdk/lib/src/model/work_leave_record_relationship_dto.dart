@@ -20,16 +20,14 @@ part 'work_leave_record_relationship_dto.g.dart';
 @BuiltValue()
 abstract class WorkLeaveRecordRelationshipDto
     implements
-        Built<
-          WorkLeaveRecordRelationshipDto,
-          WorkLeaveRecordRelationshipDtoBuilder
-        > {
+        Built<WorkLeaveRecordRelationshipDto,
+            WorkLeaveRecordRelationshipDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   @BuiltValueField(wireName: r'contract_evidence_kind')
   WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum
-  get contractEvidenceKind;
+      get contractEvidenceKind;
   // enum contractEvidenceKindEnum {  CONTRACT_REFERENCE,  PAPER_RECORD,  };
 
   /// Typed reference; files are disabled (OWNER-FILE-001)
@@ -44,9 +42,9 @@ abstract class WorkLeaveRecordRelationshipDto
 
   WorkLeaveRecordRelationshipDto._();
 
-  factory WorkLeaveRecordRelationshipDto([
-    void updates(WorkLeaveRecordRelationshipDtoBuilder b),
-  ]) = _$WorkLeaveRecordRelationshipDto;
+  factory WorkLeaveRecordRelationshipDto(
+          [void updates(WorkLeaveRecordRelationshipDtoBuilder b)]) =
+      _$WorkLeaveRecordRelationshipDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveRecordRelationshipDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$WorkLeaveRecordRelationshipDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveRecordRelationshipDto,
-    _$WorkLeaveRecordRelationshipDto,
+    _$WorkLeaveRecordRelationshipDto
   ];
 
   @override
@@ -81,8 +79,7 @@ class _$WorkLeaveRecordRelationshipDtoSerializer
     yield serializers.serialize(
       object.contractEvidenceKind,
       specifiedType: const FullType(
-        WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum,
-      ),
+          WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum),
     );
     yield r'contract_evidence_ref';
     yield serializers.serialize(
@@ -109,11 +106,9 @@ class _$WorkLeaveRecordRelationshipDtoSerializer
     WorkLeaveRecordRelationshipDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -139,8 +134,7 @@ class _$WorkLeaveRecordRelationshipDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum,
-            ),
+                WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum),
           ) as WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum;
           result.contractEvidenceKind = valueDes;
           break;
@@ -197,23 +191,24 @@ class _$WorkLeaveRecordRelationshipDtoSerializer
 class WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'CONTRACT_REFERENCE')
   static const WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum
-  CONTRACT_REFERENCE =
+      CONTRACT_REFERENCE =
       _$workLeaveRecordRelationshipDtoContractEvidenceKindEnum_CONTRACT_REFERENCE;
   @BuiltValueEnumConst(wireName: r'PAPER_RECORD')
   static const WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum
-  PAPER_RECORD =
+      PAPER_RECORD =
       _$workLeaveRecordRelationshipDtoContractEvidenceKindEnum_PAPER_RECORD;
 
   static Serializer<WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum>
-  get serializer =>
-      _$workLeaveRecordRelationshipDtoContractEvidenceKindEnumSerializer;
+      get serializer =>
+          _$workLeaveRecordRelationshipDtoContractEvidenceKindEnumSerializer;
 
   const WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum>
-  get values => _$workLeaveRecordRelationshipDtoContractEvidenceKindEnumValues;
+      get values =>
+          _$workLeaveRecordRelationshipDtoContractEvidenceKindEnumValues;
   static WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum valueOf(
-    String name,
-  ) => _$workLeaveRecordRelationshipDtoContractEvidenceKindEnumValueOf(name);
+          String name) =>
+      _$workLeaveRecordRelationshipDtoContractEvidenceKindEnumValueOf(name);
 }

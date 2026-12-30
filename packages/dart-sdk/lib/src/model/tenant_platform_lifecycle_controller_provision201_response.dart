@@ -20,10 +20,8 @@ part 'tenant_platform_lifecycle_controller_provision201_response.g.dart';
 @BuiltValue()
 abstract class TenantPlatformLifecycleControllerProvision201Response
     implements
-        Built<
-          TenantPlatformLifecycleControllerProvision201Response,
-          TenantPlatformLifecycleControllerProvision201ResponseBuilder
-        > {
+        Built<TenantPlatformLifecycleControllerProvision201Response,
+            TenantPlatformLifecycleControllerProvision201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TenantPlatformLifecycleControllerProvision201Response
 
   TenantPlatformLifecycleControllerProvision201Response._();
 
-  factory TenantPlatformLifecycleControllerProvision201Response([
-    void updates(
-      TenantPlatformLifecycleControllerProvision201ResponseBuilder b,
-    ),
-  ]) = _$TenantPlatformLifecycleControllerProvision201Response;
+  factory TenantPlatformLifecycleControllerProvision201Response(
+      [void updates(
+          TenantPlatformLifecycleControllerProvision201ResponseBuilder
+              b)]) = _$TenantPlatformLifecycleControllerProvision201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TenantPlatformLifecycleControllerProvision201ResponseBuilder b,
-  ) => b;
+          TenantPlatformLifecycleControllerProvision201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TenantPlatformLifecycleControllerProvision201Response>
-  get serializer =>
-      _$TenantPlatformLifecycleControllerProvision201ResponseSerializer();
+      get serializer =>
+          _$TenantPlatformLifecycleControllerProvision201ResponseSerializer();
 }
 
 class _$TenantPlatformLifecycleControllerProvision201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TenantPlatformLifecycleControllerProvision201Response
-        > {
+            TenantPlatformLifecycleControllerProvision201Response> {
   @override
   final Iterable<Type> types = const [
     TenantPlatformLifecycleControllerProvision201Response,
-    _$TenantPlatformLifecycleControllerProvision201Response,
+    _$TenantPlatformLifecycleControllerProvision201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TenantPlatformLifecycleControllerProvision201ResponseSerializer
     TenantPlatformLifecycleControllerProvision201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TenantPlatformLifecycleControllerProvision201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TenantPlatformLifecycleControllerProvision201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

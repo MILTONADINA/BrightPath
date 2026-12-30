@@ -15,6 +15,7 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_mobile_api/src/api_util.dart';
 import 'package:brightpath_mobile_api/src/model/attendance_commit_read_controller_committed200_response.dart';
+import 'package:brightpath_mobile_api/src/model/attendance_configured_commit_controller_commit201_response.dart';
 import 'package:brightpath_mobile_api/src/model/commit_configured_session_dto.dart';
 
 class AttendanceApi {
@@ -31,6 +32,7 @@ class AttendanceApi {
   /// * [id]
   /// * [limit]
   /// * [after] - Exclusive cursor: last learner_id of the previous page
+  /// * [includeHistory] - When true each mark also lists every version (1 = the commit mark, n = correction n)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -45,6 +47,7 @@ class AttendanceApi {
     required String id,
     num? limit = 50,
     String? after,
+    bool? includeHistory = false,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -81,6 +84,9 @@ class AttendanceApi {
       if (after != null)
         r'after':
             encodeQueryParameter(_serializers, after, const FullType(String)),
+      if (includeHistory != null)
+        r'include_history': encodeQueryParameter(
+            _serializers, includeHistory, const FullType(bool)),
     };
 
     final _response = await _dio.request<Object>(
@@ -138,9 +144,10 @@ class AttendanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AttendanceConfiguredCommitControllerCommit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> attendanceConfiguredCommitControllerCommit({
+  Future<Response<AttendanceConfiguredCommitControllerCommit201Response>>
+      attendanceConfiguredCommitControllerCommit({
     required String id,
     required CommitConfiguredSessionDto commitConfiguredSessionDto,
     CancelToken? cancelToken,
@@ -200,6 +207,36 @@ class AttendanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AttendanceConfiguredCommitControllerCommit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AttendanceConfiguredCommitControllerCommit201Response),
+            ) as AttendanceConfiguredCommitControllerCommit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AttendanceConfiguredCommitControllerCommit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

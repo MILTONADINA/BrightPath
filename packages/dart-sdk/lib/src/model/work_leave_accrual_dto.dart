@@ -48,7 +48,7 @@ class _$WorkLeaveAccrualDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveAccrualDto,
-    _$WorkLeaveAccrualDto,
+    _$WorkLeaveAccrualDto
   ];
 
   @override
@@ -87,11 +87,9 @@ class _$WorkLeaveAccrualDtoSerializer
     WorkLeaveAccrualDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

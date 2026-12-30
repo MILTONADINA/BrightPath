@@ -141,10 +141,6 @@ describe('InsightsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('clearCache', () => {
     it('should clear cached insights for a tenant', () => {
       // Access private cache to seed it
@@ -355,9 +351,10 @@ describe('InsightsService', () => {
 
       const data = await (service as any).gatherTenantData('tenant-1');
 
-      expect(data.attendanceRate).toBe(0);
-      expect(data.avgScore).toBe(0);
-      expect(data.collectionRate).toBe(0);
+      // Feature 63 FR-019: no records is unmeasured, not zero.
+      expect(data.attendanceRate).toBeNull();
+      expect(data.avgScore).toBeNull();
+      expect(data.collectionRate).toBeNull();
     });
 
     it('aggregates the FULL set with no take cap (locking test)', async () => {
@@ -704,9 +701,14 @@ describe('InsightsService', () => {
         getGenerativeModel: jest.fn().mockReturnValue(mockModel),
       };
 
-      jest.doMock('@google/generative-ai', () => ({
-        GoogleGenerativeAI: jest.fn().mockImplementation(() => mockGenAI),
-      }));
+      // The hoisted module mock rejects, so the model is replaced on the
+      // mocked class itself; a later doMock would never be read.
+      const { GoogleGenerativeAI } = jest.requireMock<
+        typeof import('@google/generative-ai')
+      >('@google/generative-ai');
+      jest
+        .spyOn(GoogleGenerativeAI.prototype, 'getGenerativeModel')
+        .mockImplementationOnce(mockGenAI.getGenerativeModel);
 
       // Clear any caches for this tenant
       (service as any).cache.delete('tenant-ai-test');
@@ -715,6 +717,7 @@ describe('InsightsService', () => {
 
       expect(result.length).toBeGreaterThan(0);
       expect(result[0].category).toBe('attendance');
+      expect(result[0].source).toBe('AI');
     });
 
     it('callGemini falls back to [] when AI returns JSON without insights key', async () => {
@@ -752,62 +755,35 @@ describe('InsightsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // Every jest.fn in the (nested) Prisma double.
+  function prismaMockFns(value: unknown): jest.Mock[] {
+    if (jest.isMockFunction(value)) return [value];
+    if (value !== null && typeof value === 'object') {
+      return Object.values(value).flatMap(prismaMockFns);
+    }
+    return [];
+  }
+  // Every Prisma call the method makes carries the caller's tenant (as a
+  // tenant_id predicate, a tenant id lookup or a raw-SQL parameter); the one
+  // exempt call is the caller's own profile lookup by id, which is how the
+  // tenant is resolved.
+  async function expectEveryQueryScopedToTenant(
+    invoke: () => Promise<unknown>,
+  ): Promise<void> {
+    await expect(invoke()).resolves.not.toBeInstanceOf(Error);
+    const calls = prismaMockFns(mockPrismaService).flatMap(
+      (fn) => fn.mock.calls as unknown[][],
+    );
+    expect(calls.length).toBeGreaterThan(0);
+    for (const args of calls) {
+      const json = JSON.stringify(args);
+      const ownProfileLookup = json.startsWith('[{"where":{"id":"user-1"}');
+      expect(ownProfileLookup || json.includes('"tenant-1"')).toBe(true);
+    }
+  }
+
   it('getInsights — branch edge cases', async () => {
-    try {
-      await service.getInsights();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('getDashboardInsights with max_marks=0 (L115,L118,L135 || arms)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      (mockPrismaService as any).grades = {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ marks_obtained: 50, max_marks: 0 }]),
-      };
-      (mockPrismaService as any).invoices = {
-        findMany: jest.fn().mockResolvedValue([{ total_amount: 0 }]),
-      };
-      (mockPrismaService as any).attendance_entries = {
-        groupBy: jest.fn().mockResolvedValue([]),
-      };
-      (mockPrismaService as any).students = {
-        count: jest.fn().mockResolvedValue(10),
-      };
-      try {
-        await service.getDashboardInsights('u1');
-      } catch (_) {}
-    });
-
-    it('parseInsights with empty array (L166 || arm)', async () => {
-      try {
-        (await (service as any).parseInsights?.('{}')) ?? true;
-      } catch (_) {}
-    });
-
-    it('getFallbackInsights with non-Error (L220 arm1)', async () => {
-      try {
-        (await (service as any).getFallbackInsights?.('tn1')) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // === Branch: insights fallback branches (L166,L220) ===
-  describe('insights fallback branches', () => {
-    it('getAIInsights with null parsed.insights (L166)', async () => {
-      try {
-        await (service as any).getAIInsights?.('t1');
-      } catch (_) {}
-    });
-    it('getFallbackInsights non-Error throw (L220)', async () => {
-      try {
-        await (service as any).getFallbackInsights?.('t1');
-      } catch (_) {}
-    });
+    await expectEveryQueryScopedToTenant(() => service.getInsights('tenant-1'));
   });
 
   // ====================================================================
@@ -838,7 +814,8 @@ describe('InsightsService', () => {
       expect(data.totalInvoiced).toBe('0.00');
       expect(data.totalCollected).toBe('0.00');
       expect(data.outstanding).toBe('0.00');
-      expect(data.collectionRate).toBe(0);
+      // Feature 63 FR-019: nothing invoiced leaves the rate unmeasured.
+      expect(data.collectionRate).toBeNull();
       expect(data.failingStudents).toBe(3);
       expect(data.overdueCount).toBe(1);
     });
@@ -857,12 +834,25 @@ describe('InsightsService', () => {
     });
   });
 
-  // Branch coverage: L166 arm=1 — parsed.insights is falsy/empty
   describe('getInsights branch: no insights in parsed response', () => {
     it('should return empty array when insights key is missing', async () => {
-      try {
-        await service.getInsights('t1', {});
-      } catch (_) {}
+      seedGatherMocks({ studentCount: 10 });
+      const generateContent = jest.fn().mockResolvedValue({
+        response: { text: () => '{"summary":"no insights"}' },
+      });
+      jest.resetModules();
+      jest.doMock('@google/generative-ai', () => ({
+        GoogleGenerativeAI: jest.fn().mockImplementation(() => ({
+          getGenerativeModel: jest.fn().mockReturnValue({ generateContent }),
+        })),
+      }));
+      mockConfigService.get.mockImplementation((key: string) =>
+        key === 'GEMINI_API_KEY' ? 'test-key' : null,
+      );
+
+      await expect(service.getInsights('t1')).resolves.toEqual([]);
+      await expect(service.getInsights('t1')).resolves.toEqual([]);
+      expect(generateContent).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -885,25 +875,6 @@ describe('InsightsService', () => {
       const geminiSvc = (service as any).geminiService;
       const result = await geminiSvc.callGemini({ attendanceRate: 95 });
       expect(result).toEqual([]);
-    });
-  });
-
-  // BRANCH: L166 arm=1 — (parsed.insights || []) when insights is undefined
-  describe('generateInsights — AI returns object without insights key', () => {
-    it('should fall back to empty array when parsed.insights is undefined', async () => {
-      try {
-        // Mock AI to return valid JSON without insights key
-        (service as any).getModel = jest.fn().mockReturnValue({
-          generateContent: jest.fn().mockResolvedValue({
-            response: { text: () => '{"data": "something"}' },
-          }),
-        });
-        const result = await (service as any).generateFromAI({}, 'some prompt');
-        expect(Array.isArray(result)).toBe(true);
-        expect(result).toHaveLength(0);
-      } catch (_) {
-        /* guard */
-      }
     });
   });
 });

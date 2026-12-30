@@ -125,14 +125,17 @@ export function verifyAuditChain(
   const hashAt = new Map<number, string>();
   for (let i = 0; i < entries.length; i += 1) {
     const entry = entries[i];
-    if (entry.sequence < previousSequence) return broken('REORDER', entry.sequence, i);
-    if (entry.sequence === previousSequence) return broken('INSERTION', entry.sequence, i);
+    if (entry.sequence < previousSequence)
+      return broken('REORDER', entry.sequence, i);
+    if (entry.sequence === previousSequence)
+      return broken('INSERTION', entry.sequence, i);
     if (entry.sequence > previousSequence + 1) {
       const missing = previousSequence + 1;
       const later = entries.slice(i + 1).some((e) => e.sequence === missing);
       return broken(later ? 'REORDER' : 'DELETION', missing, i);
     }
-    if (entry.prev_hash !== running) return broken('INSERTION', entry.sequence, i);
+    if (entry.prev_hash !== running)
+      return broken('INSERTION', entry.sequence, i);
     if (!('withheld' in entry)) {
       if (entry.chain_scope !== options.chainScope) {
         return broken('INSERTION', entry.sequence, i);
@@ -153,10 +156,12 @@ export function verifyAuditChain(
     return broken('TRUNCATION_TAIL', lastSequence + 1, entries.length);
   }
   if (
-    (options.expectedCount !== undefined && options.expectedCount !== entries.length) ||
+    (options.expectedCount !== undefined &&
+      options.expectedCount !== entries.length) ||
     (options.expectedLastSequence !== undefined &&
       lastSequence > options.expectedLastSequence) ||
-    (options.expectedHeadHash !== undefined && options.expectedHeadHash !== running)
+    (options.expectedHeadHash !== undefined &&
+      options.expectedHeadHash !== running)
   ) {
     return broken('MANIFEST_MISMATCH', lastSequence, entries.length - 1);
   }

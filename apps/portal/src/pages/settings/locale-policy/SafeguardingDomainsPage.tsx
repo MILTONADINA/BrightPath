@@ -9,7 +9,8 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { EmptyState, OfflineBanner, useOnline } from './LocalePolicyScreenState';
+import { EmptyState, OfflineBanner } from './LocalePolicyScreenState';
+import { useOnline } from './LocalePolicyScreenState.helpers';
 
 /** BP-SPAN-0548 domains; each is a separate view with its own authority. */
 const SAFEGUARDING_DOMAINS: ReadonlyArray<{ key: string; title: string }> = [

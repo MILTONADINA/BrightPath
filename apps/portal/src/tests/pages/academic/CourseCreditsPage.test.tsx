@@ -76,9 +76,10 @@ describe('CourseCreditsPage', () => {
     courseCreditMocks.transcripts = [];
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<CourseCreditsPage />);
-    expect(container).toBeTruthy();
+  it('shows the GPA and transcript empty states when the student has no records', () => {
+    const { getAllByTestId } = wrap(<CourseCreditsPage />);
+    const titles = getAllByTestId('emptystate').map((node) => node.getAttribute('title'));
+    expect(titles).toEqual(expect.arrayContaining(['No GPA records', 'No transcripts']));
   });
 
   it('renders an API-shaped transcript request without inventing money fields', () => {

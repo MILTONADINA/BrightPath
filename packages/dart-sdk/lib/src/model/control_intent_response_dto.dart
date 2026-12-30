@@ -36,13 +36,13 @@ abstract class ControlIntentResponseDto
   /// Audit to_state of the intent: an activation state, or ADMITTED for an admission intent.
   @BuiltValueField(wireName: r'state')
   ControlIntentResponseDtoStateEnum get state;
-  // enum stateEnum {  DISABLED,  STAGED,  ENABLED,  SUSPENDED,  REVOKED,  EXPIRED,  SUPERSEDED,  ADMITTED,  };
+  // enum stateEnum {  DISABLED,  STAGED,  ENABLED,  SUSPENDED,  REVOKED,  EXPIRED,  SUPERSEDED,  ADMITTED,  COHORT_CHANGED,  };
 
   ControlIntentResponseDto._();
 
-  factory ControlIntentResponseDto([
-    void updates(ControlIntentResponseDtoBuilder b),
-  ]) = _$ControlIntentResponseDto;
+  factory ControlIntentResponseDto(
+          [void updates(ControlIntentResponseDtoBuilder b)]) =
+      _$ControlIntentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ControlIntentResponseDtoBuilder b) => b;
@@ -57,7 +57,7 @@ class _$ControlIntentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ControlIntentResponseDto,
-    _$ControlIntentResponseDto,
+    _$ControlIntentResponseDto
   ];
 
   @override
@@ -96,11 +96,9 @@ class _$ControlIntentResponseDtoSerializer
     ControlIntentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -229,6 +227,11 @@ class ControlIntentResponseDtoStateEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'ADMITTED')
   static const ControlIntentResponseDtoStateEnum ADMITTED =
       _$controlIntentResponseDtoStateEnum_ADMITTED;
+
+  /// Audit to_state of the intent: an activation state, or ADMITTED for an admission intent.
+  @BuiltValueEnumConst(wireName: r'COHORT_CHANGED')
+  static const ControlIntentResponseDtoStateEnum COHORT_CHANGED =
+      _$controlIntentResponseDtoStateEnum_COHORT_CHANGED;
 
   static Serializer<ControlIntentResponseDtoStateEnum> get serializer =>
       _$controlIntentResponseDtoStateEnumSerializer;

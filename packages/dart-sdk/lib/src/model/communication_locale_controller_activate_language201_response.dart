@@ -20,10 +20,8 @@ part 'communication_locale_controller_activate_language201_response.g.dart';
 @BuiltValue()
 abstract class CommunicationLocaleControllerActivateLanguage201Response
     implements
-        Built<
-          CommunicationLocaleControllerActivateLanguage201Response,
-          CommunicationLocaleControllerActivateLanguage201ResponseBuilder
-        > {
+        Built<CommunicationLocaleControllerActivateLanguage201Response,
+            CommunicationLocaleControllerActivateLanguage201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class CommunicationLocaleControllerActivateLanguage201Response
 
   CommunicationLocaleControllerActivateLanguage201Response._();
 
-  factory CommunicationLocaleControllerActivateLanguage201Response([
-    void updates(
-      CommunicationLocaleControllerActivateLanguage201ResponseBuilder b,
-    ),
-  ]) = _$CommunicationLocaleControllerActivateLanguage201Response;
+  factory CommunicationLocaleControllerActivateLanguage201Response(
+      [void updates(
+          CommunicationLocaleControllerActivateLanguage201ResponseBuilder
+              b)]) = _$CommunicationLocaleControllerActivateLanguage201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CommunicationLocaleControllerActivateLanguage201ResponseBuilder b,
-  ) => b;
+          CommunicationLocaleControllerActivateLanguage201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CommunicationLocaleControllerActivateLanguage201Response>
-  get serializer =>
-      _$CommunicationLocaleControllerActivateLanguage201ResponseSerializer();
+      get serializer =>
+          _$CommunicationLocaleControllerActivateLanguage201ResponseSerializer();
 }
 
 class _$CommunicationLocaleControllerActivateLanguage201ResponseSerializer
     implements
         PrimitiveSerializer<
-          CommunicationLocaleControllerActivateLanguage201Response
-        > {
+            CommunicationLocaleControllerActivateLanguage201Response> {
   @override
   final Iterable<Type> types = const [
     CommunicationLocaleControllerActivateLanguage201Response,
-    _$CommunicationLocaleControllerActivateLanguage201Response,
+    _$CommunicationLocaleControllerActivateLanguage201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$CommunicationLocaleControllerActivateLanguage201ResponseSerializer
     CommunicationLocaleControllerActivateLanguage201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$CommunicationLocaleControllerActivateLanguage201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required CommunicationLocaleControllerActivateLanguage201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

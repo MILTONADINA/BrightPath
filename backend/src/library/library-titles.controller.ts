@@ -28,9 +28,9 @@ import { RequireLibraryCapability } from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CreateLibraryTitleDto,
-  UpdateLibraryTitleDto,
   LibraryTitleDetailDto,
   LibraryTitleRecordDto,
+  UpdateLibraryTitleDto,
 } from './dto/library-title.dto';
 import type { library_titles } from '@prisma/client';
 import type { LibraryTitleAvailability } from './library-title-availability.helper';
@@ -40,6 +40,7 @@ import { resolveActorCapabilityOrganizationId } from '../common/organization-ten
 import { requireTenantId } from '../common/require-tenant-id';
 import { LibraryCursorListQueryDto } from './dto/library-cursor-list.dto';
 import { requireActorId } from '../common/require-actor-id';
+import { LibraryTitlePageView } from './dto/library-write-response.dto';
 
 /**
  * US-23.1 / BP-LIBRARY-CATALOGUE-001. Title routes sit behind the same release
@@ -63,7 +64,11 @@ export class LibraryTitlesController {
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @RequireLibraryCapability('library.catalogue.write')
   @ApiOperation({ summary: 'Create a bibliographic title (no copies created)' })
-  @ApiResponse({ status: 201, description: 'Title created' })
+  @ApiResponse({
+    status: 201,
+    type: LibraryTitleRecordDto,
+    description: 'Title created',
+  })
   async createTitle(@Body() data: CreateLibraryTitleDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const actorId = requireActorId(req.user?.sub);
@@ -85,7 +90,11 @@ export class LibraryTitlesController {
   @Get()
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({ summary: 'List bibliographic titles (cursor page, max 100)' })
-  @ApiResponse({ status: 200, description: 'A page of titles with its cursor' })
+  @ApiResponse({
+    status: 200,
+    type: LibraryTitlePageView,
+    description: 'A page of titles with its cursor',
+  })
   listTitles(@Query() query: LibraryCursorListQueryDto, @Req() req: Request) {
     return this.titles.listTitles(
       requireTenantId(req.user?.tenant_id),

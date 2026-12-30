@@ -16,6 +16,7 @@ export function SecurityEventsList() {
     switch (severity) {
       case "critical":
         return <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
+      case "high":
       case "warning":
         return <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
       default:
@@ -27,6 +28,7 @@ export function SecurityEventsList() {
     switch (severity) {
       case "critical":
         return <Badge variant="destructive">Critical</Badge>;
+      case "high":
       case "warning":
         return <Badge sx={{ bgcolor: 'warning.main', color: 'warning.contrastText' }}>Warning</Badge>;
       default:

@@ -144,13 +144,20 @@ describe('BP-BLUEPRINT-0395-001 FR-003 bounded, escaped search', () => {
   it('BP-BLUEPRINT-0395-001 FR-003: page size is clamped to 100 at the cohort list and at the search engine call', async () => {
     expect(clampPageSize(10_000)).toBe(100);
     const { svc, searchFn } = search();
-    await svc.searchStudents(T, 'ann', { limit: 5000 });
+    await svc.searchStudents(T, actor.scope, 'ann', { limit: 5000 });
     expect(searchFn.mock.calls[0][1].limit).toBe(100);
+    expect(searchFn.mock.calls[0][1].filter).toBe(
+      `tenant_id = "${T}" AND organization_id IN ["${A}"]`,
+    );
   });
 
   it('BP-BLUEPRINT-0395-001 FR-003: an injected tenant value is quoted and escaped so it cannot break out of the tenant filter', async () => {
     const { svc, searchFn } = search();
-    await svc.searchStudents('x" OR tenant_id != "', 'ann');
+    await svc.searchStudents(
+      'x" OR tenant_id != "',
+      { tenantWide: true, organizationIds: [] },
+      'ann',
+    );
     const filter: string = searchFn.mock.calls[0][1].filter;
     expect(filter).toBe('tenant_id = "x\\" OR tenant_id != \\""');
   });
@@ -158,7 +165,7 @@ describe('BP-BLUEPRINT-0395-001 FR-003 bounded, escaped search', () => {
   it('BP-BLUEPRINT-0395-001 FR-003: a status outside the allow-list is refused before any search call', async () => {
     const { svc, searchFn } = search();
     await expect(
-      svc.searchStudents(T, 'ann', { status: 'active" OR 1=1' }),
+      svc.searchStudents(T, actor.scope, 'ann', { status: 'active" OR 1=1' }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(searchFn).not.toHaveBeenCalled();
   });

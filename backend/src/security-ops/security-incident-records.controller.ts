@@ -27,6 +27,11 @@ import {
   SecurityOpsIncidentActorDto,
   SecurityOpsIncidentEvidenceDto,
 } from './dto/security-operations.dto';
+import {
+  SecurityIncidentActorChangeView,
+  SecurityIncidentEvidenceAppendView,
+  SecurityIncidentEvidenceReadView,
+} from './dto/security-operations-response.dto';
 
 /**
  * Restricted incident evidence (US-33.3). The route capability only admits
@@ -46,10 +51,20 @@ export class SecurityIncidentRecordsController {
   ) {}
 
   @Get(':id')
-  @RequireSecurityCapability('security.incident.record', 'security.incident.review')
+  @RequireSecurityCapability(
+    'security.incident.record',
+    'security.incident.review',
+  )
   @ApiOperation({ summary: 'Incident evidence for a current incident actor' })
-  @ApiResponse({ status: 200, description: 'Evidence versions (audited read)' })
-  @ApiResponse({ status: 404, description: 'Not found, not an actor, or access ended' })
+  @ApiResponse({
+    status: 200,
+    type: SecurityIncidentEvidenceReadView,
+    description: 'Evidence versions (audited read)',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Not found, not an actor, or access ended',
+  })
   async read(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: ExpressRequest,
@@ -58,12 +73,23 @@ export class SecurityIncidentRecordsController {
   }
 
   @Post(':id/evidence-versions')
-  @RequireSecurityCapability('security.incident.record', 'security.incident.review')
+  @RequireSecurityCapability(
+    'security.incident.record',
+    'security.incident.review',
+  )
   @ApiOperation({
-    summary: 'Append an evidence version (a correction never erases the original)',
+    summary:
+      'Append an evidence version (a correction never erases the original)',
   })
-  @ApiResponse({ status: 201, description: 'Version appended or replayed' })
-  @ApiResponse({ status: 404, description: 'Not found, not an actor, or access ended' })
+  @ApiResponse({
+    status: 201,
+    type: SecurityIncidentEvidenceAppendView,
+    description: 'Version appended or replayed',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Not found, not an actor, or access ended',
+  })
   async append(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SecurityOpsIncidentEvidenceDto,
@@ -79,8 +105,15 @@ export class SecurityIncidentRecordsController {
   @Post(':id/actors')
   @RequireSecurityCapability('security.incident.review')
   @ApiOperation({ summary: 'Add or end an incident actor in the same school' })
-  @ApiResponse({ status: 201, description: 'Actor window changed or replayed' })
-  @ApiResponse({ status: 404, description: 'Incident or principal not in your school' })
+  @ApiResponse({
+    status: 201,
+    type: SecurityIncidentActorChangeView,
+    description: 'Actor window changed or replayed',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Incident or principal not in your school',
+  })
   async changeActor(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SecurityOpsIncidentActorDto,

@@ -1,0 +1,309 @@
+EVIDENCE_COMMAND: cwd=backend; npx jest --runTestsByPath src/auth/bff-error-catalogue.SEC-028.http.spec.ts src/auth/bff-error-reachability.SEC-028.spec.ts src/auth/bff-http-policy.helper.spec.ts src/auth/bff-web-session.http.spec.ts src/common/guards/rate-limit-retry.SEC-029.http.spec.ts src/common/guards/app-throttler.guard.spec.ts src/common/guards/release-pregate-throttler.guard.spec.ts src/common/errors/error-contract-rows.spec.ts src/common/errors/error-contract-v1-reachable.spec.ts src/common/errors/error-contract-v1-detail-sweep.spec.ts src/common/errors/error-contract-structured-details.SEC-028.spec.ts src/common/errors/error-contract-auth-siblings.SEC-028.spec.ts src/common/filters/http-exception.filter.spec.ts src/common/filters/error-envelope.helper.spec.ts src/common/errors/error-contract.redaction.cov.spec.ts src/common/interceptors/client-version.interceptor.spec.ts src/auth/roles-guard-registered-code.spec.ts src/common/guards/release-pregate-shared-nat.spec.ts src/common/guards/release-pregate-throttler.cov.spec.ts src/common/errors/error-contract-unregistered.ratchet.spec.ts src/common/errors/index.spec.ts src/common/filters/prisma-error.mapper.spec.ts src/common/filters/scale-pool-saturation.spec.ts src/auth/roles.guard.spec.ts src/common/guards/app-throttler-shared-nat.spec.ts src/auth/bff-request-intake.http.spec.ts src/auth/bff-web-session.runtime.spec.ts src/auth/roles-guard-cross-tenant-resource-target.spec.ts src/auth/roles-guard-organization-scope.spec.ts --maxWorkers=3 --json --outputFile=/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/docs/evidence/defense-scans-20261207/strix-qwen/r2/focused-final.json
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [ReleasePreGateThrottlerGuard] release_pregate_config_invalid{keys=RELEASE_PREGATE_LIMIT} using documented defaults
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [RolesGuard] Cross-tenant resource target denied: principal=69d0799e32fc
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [RolesGuard] {"event":"authz_denied","route":"unknown","reason":"ROLE_INSUFFICIENT","request_id":"unknown"}
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [RolesGuard] Tenant context mismatch: principal=69d0799e32fc, source=header
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [RolesGuard] Tenant context mismatch: principal=69d0799e32fc, source=body
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [RolesGuard] Organization scope mismatch: principal=f7e742afab57, requested=1, denial=NO_LIVE_GRANT
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [RolesGuard] Tenant context mismatch: principal=f7e742afab57, source=query
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [RolesGuard] Organization scope mismatch: principal=c6c289e49e9c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [RolesGuard] Organization scope mismatch: principal=c6c289e49e9c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [RolesGuard] Organization scope mismatch: principal=c6c289e49e9c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [RolesGuard] Organization scope mismatch: principal=c6c289e49e9c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [RolesGuard] Organization scope mismatch: principal=c6c289e49e9c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [RolesGuard] Organization scope mismatch: principal=c6c289e49e9c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [RolesGuard] Organization scope mismatch: principal=c6c289e49e9c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 7756  - 12/07/2026, 10:47:31 PM    WARN [RolesGuard] {"event":"authz_denied","route":"unknown","reason":"ROLE_INSUFFICIENT","request_id":"unknown"}
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [ErrorContract] registry_unknown_code code=STUDENT.NOT_FOUND status=404 correlation_id=b1da9e4f-cd78-40d3-99f8-33d410084e18
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [ErrorContract] registry_unknown_code code=QUOTA.EXCEEDED status=403 correlation_id=55acaa33-d471-4795-bbb5-f28639b302e3
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [ErrorContract] registry_unknown_code code=MFA_REQUIRED status=403 correlation_id=3562fe88-a3de-461a-9b1b-99a534b9ea38
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [HttpExceptionFilter] Multer rejected an upload (LIMIT_FILE_SIZE) on GET /api/test
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [HttpExceptionFilter] Multer rejected an upload (LIMIT_FILE_COUNT) on GET /api/test
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [HttpExceptionFilter] Multer rejected an upload (LIMIT_FILE_SIZE) on GET /api/test
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [HttpExceptionFilter] Prisma error mapped to 409 on GET /api/test: P2002
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [ErrorContract] registry_unknown_code code=CONFLICT status=409 correlation_id=97b2ea85-1517-4935-898f-f7838df968e7
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [HttpExceptionFilter] Prisma error mapped to 400 on GET /api/test: P2023
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [ErrorContract] registry_unknown_code code=UNKNOWN_ERROR status=418 correlation_id=425215ad-0e34-4069-9c5f-f94aca1295cb
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [ErrorContract] registry_unknown_code code=UNPROCESSABLE_ENTITY status=422 correlation_id=bbf7418c-f5eb-4c66-82fb-3f09908b1910
+[Nest] 7754  - 12/07/2026, 10:47:32 PM    WARN [ErrorContract] registry_unknown_code code=EXCHANGE.CONNECTION.NOT_ADMITTED status=409 correlation_id=8d465364-ca97-4acb-90da-98ea3b2a7661
+[Nest] 7754  - 12/07/2026, 10:47:32 PM    WARN [ErrorContract] registry_unknown_code code=EXCHANGE.SCHEMA.VERSION_EXPIRED status=422 correlation_id=94876539-56cd-4fc6-a345-623cc0b43ef9
+[Nest] 7754  - 12/07/2026, 10:47:32 PM    WARN [ErrorContract] registry_unknown_code code=EXCHANGE.IDENTITY.AMBIGUOUS status=409 correlation_id=c977f6f4-a645-4372-be72-8fe19875997a
+[Nest] 7754  - 12/07/2026, 10:47:32 PM    WARN [ErrorContract] registry_unknown_code code=EXCHANGE.IDENTIFIER_MAPPING.NOT_EFFECTIVE status=422 correlation_id=74003476-18cb-4a80-8c7a-cec6866ac344
+[Nest] 7754  - 12/07/2026, 10:47:32 PM    WARN [ErrorContract] registry_unknown_code code=EXCHANGE.IDENTITY.MAPPING_REQUIRED status=422 correlation_id=1f222d18-a669-4eee-b49e-00c769877edd
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [ErrorContract] registry_unknown_code code=AUTH.AUTHORITY.REVOKED status=403 correlation_id=ad9d0bf9-de85-420d-890e-a279cb81140f
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [ErrorContract] registry_unknown_code code=RECORD.VERSION.CONFLICT status=409 correlation_id=4afa3ec6-29af-4d6f-83a7-c904ebf3a633
+[Nest] 7754  - 12/07/2026, 10:47:32 PM    WARN [ErrorContract] registry_unknown_code code=NOT.REGISTERED status=418 correlation_id=corr-1234
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [ClientVersionInterceptor] client support policy absent: report-only, no refusal
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [ClientVersionInterceptor] client support policy digest_mismatch: report-only, no refusal
+[Nest] 7756  - 12/07/2026, 10:47:32 PM    WARN [ClientVersionInterceptor] client support policy absent: report-only, no refusal
+
+npm notice run backend@0.0.1 npx
+npm notice run 'jest' --runTestsByPath src/auth/bff-error-catalogue.SEC-028.http.spec.ts src/auth/bff-error-reachability.SEC-028.spec.ts src/auth/bff-http-policy.helper.spec.ts src/auth/bff-web-session.http.spec.ts src/common/guards/rate-limit-retry.SEC-029.http.spec.ts src/common/guards/app-throttler.guard.spec.ts src/common/guards/release-pregate-throttler.guard.spec.ts src/common/errors/error-contract-rows.spec.ts src/common/errors/error-contract-v1-reachable.spec.ts src/common/errors/error-contract-v1-detail-sweep.spec.ts src/common/errors/error-contract-structured-details.SEC-028.spec.ts src/common/errors/error-contract-auth-siblings.SEC-028.spec.ts src/common/filters/http-exception.filter.spec.ts src/common/filters/error-envelope.helper.spec.ts src/common/errors/error-contract.redaction.cov.spec.ts src/common/interceptors/client-version.interceptor.spec.ts src/auth/roles-guard-registered-code.spec.ts src/common/guards/release-pregate-shared-nat.spec.ts src/common/guards/release-pregate-throttler.cov.spec.ts src/common/errors/error-contract-unregistered.ratchet.spec.ts src/common/errors/index.spec.ts src/common/filters/prisma-error.mapper.spec.ts src/common/filters/scale-pool-saturation.spec.ts src/auth/roles.guard.spec.ts src/common/guards/app-throttler-shared-nat.spec.ts src/auth/bff-request-intake.http.spec.ts src/auth/bff-web-session.runtime.spec.ts src/auth/roles-guard-cross-tenant-resource-target.spec.ts src/auth/roles-guard-organization-scope.spec.ts --maxWorkers=3 --json --outputFile=/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/docs/evidence/defense-scans-20261207/strix-qwen/r2/focused-final.json
+[Nest] 7754  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Unexpected error: boom
+[Nest] 7754  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Error: boom
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend/src/common/filters/scale-pool-saturation.spec.ts:130:21)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12)
+GET /api/v1/attendance/sessions
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Unexpected error: boom [REDACTED] for eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee
+    at Object.<anonymous> (/srv/app.ts:1:1)
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Error: boom [REDACTED] for eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee
+    at Object.<anonymous> (/srv/app.ts:1:1)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend/src/common/errors/error-contract-rows.spec.ts:192:7)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12)
+POST /api/v1/sync/attendance_records
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Unexpected error: Something unexpected happened
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Error: Something unexpected happened
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend/src/common/filters/http-exception.filter.spec.ts:301:25)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12)
+GET /api/test
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Unexpected error:
+Invalid `prisma.assets.findMany()` invocation:
+
+{
+  where: { tenant_id: "secret-tenant-uuid" }
+}
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Error:
+Invalid `prisma.assets.findMany()` invocation:
+
+{
+  where: { tenant_id: "secret-tenant-uuid" }
+}
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend/src/common/filters/http-exception.filter.spec.ts:322:25)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12)
+GET /api/test
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Unexpected error: crash
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Error: crash
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend/src/common/filters/http-exception.filter.spec.ts:461:25)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12)
+GET /api/test
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Unexpected error: crash
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Error: crash
+    at /Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend/src/common/filters/http-exception.filter.spec.ts:475:35
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:1824:9)
+    at Object.throwingMatcher [as toThrow] (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2235:93)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend/src/common/filters/http-exception.filter.spec.ts:476:13)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12)
+GET /api/test
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Unexpected error: crash
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Error: crash
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend/src/common/filters/http-exception.filter.spec.ts:482:20)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12)
+GET /api/test
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Unexpected error: crash
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Error: crash
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend/src/common/filters/http-exception.filter.spec.ts:496:20)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12)
+GET /api/test
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Unexpected error: Sensitive DB error details
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Error: Sensitive DB error details
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend/src/common/filters/http-exception.filter.spec.ts:527:25)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12)
+GET /api/test
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Unexpected error: boom at /var/task/dist/main.js:1:1
+[Nest] 7756  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Error: boom at /var/task/dist/main.js:1:1
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend/src/common/filters/http-exception.filter.spec.ts:731:17)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12)
+GET /api/v1/x
+[Nest] 7754  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Unexpected error: provider failed with [REDACTED] on record 0f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b
+[Nest] 7754  - 12/07/2026, 10:47:32 PM   ERROR [HttpExceptionFilter] Error: provider failed with [REDACTED] on record 0f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend/src/common/filters/error-envelope.helper.spec.ts:40:7)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12)
+POST /api/v1/sync/attendance_records
+
+Test Suites: 29 passed, 29 total
+Tests:       443 passed, 443 total
+Snapshots:   0 total
+Time:        7.917 s, estimated 18 s
+Ran all test suites within paths "src/auth/bff-error-catalogue.SEC-028.http.spec.ts", "src/auth/bff-error-reachability.SEC-028.spec.ts", "src/auth/bff-http-policy.helper.spec.ts", "src/auth/bff-web-session.http.spec.ts", "src/common/guards/rate-limit-retry.SEC-029.http.spec.ts", "src/common/guards/app-throttler.guard.spec.ts", "src/common/guards/release-pregate-throttler.guard.spec.ts", "src/common/errors/error-contract-rows.spec.ts", "src/common/errors/error-contract-v1-reachable.spec.ts", "src/common/errors/error-contract-v1-detail-sweep.spec.ts", "src/common/errors/error-contract-structured-details.SEC-028.spec.ts", "src/common/errors/error-contract-auth-siblings.SEC-028.spec.ts", "src/common/filters/http-exception.filter.spec.ts", "src/common/filters/error-envelope.helper.spec.ts", "src/common/errors/error-contract.redaction.cov.spec.ts", "src/common/interceptors/client-version.interceptor.spec.ts", "src/auth/roles-guard-registered-code.spec.ts", "src/common/guards/release-pregate-shared-nat.spec.ts", "src/common/guards/release-pregate-throttler.cov.spec.ts", "src/common/errors/error-contract-unregistered.ratchet.spec.ts", "src/common/errors/index.spec.ts", "src/common/filters/prisma-error.mapper.spec.ts", "src/common/filters/scale-pool-saturation.spec.ts", "src/auth/roles.guard.spec.ts", "src/common/guards/app-throttler-shared-nat.spec.ts", "src/auth/bff-request-intake.http.spec.ts", "src/auth/bff-web-session.runtime.spec.ts", "src/auth/roles-guard-cross-tenant-resource-target.spec.ts", "src/auth/roles-guard-organization-scope.spec.ts".
+Test results written to: ../docs/evidence/defense-scans-20261207/strix-qwen/r2/focused-final.json
+
+R2_FOCUSED_FINAL: exit=0; suites_passed=29; suites_failed=0; tests_passed=443; tests_failed=0; tests_pending=0; runtime_error_suites=0

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies AppModule APP_GUARD registration order for the channel guard, a module wiring table.
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import type { ExecutionContext } from '@nestjs/common';
@@ -40,6 +41,21 @@ function appGuardOrder(): string[] {
 }
 
 describe('FR-004 credential-channel guard is registered after the authentication stage', () => {
+  it('binds the registered CredentialChannelGuard to the web-credentials module, not the same-named surface guard', () => {
+    // Two classes are named CredentialChannelGuard; the name-order check alone
+    // cannot tell which one AppModule registers at this position.
+    const source = readFileSync(
+      join(__dirname, '..', '..', 'app.module.ts'),
+      'utf8',
+    );
+    expect(source).toContain(
+      "import { CredentialChannelGuard } from './auth/web-credentials/credential-channel.guard';",
+    );
+    expect(source).toContain(
+      "import { CredentialChannelGuard as SurfaceCredentialChannelGuard } from './common/guards/credential-channel.guard';",
+    );
+  });
+
   it('is a global APP_GUARD directly after BffIntakeGate and before every policy guard', () => {
     const order = appGuardOrder();
     const channel = order.indexOf('CredentialChannelGuard');

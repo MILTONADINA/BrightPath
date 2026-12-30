@@ -20,10 +20,8 @@ part 'native_session_controller_bind200_response.g.dart';
 @BuiltValue()
 abstract class NativeSessionControllerBind200Response
     implements
-        Built<
-          NativeSessionControllerBind200Response,
-          NativeSessionControllerBind200ResponseBuilder
-        > {
+        Built<NativeSessionControllerBind200Response,
+            NativeSessionControllerBind200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class NativeSessionControllerBind200Response
 
   NativeSessionControllerBind200Response._();
 
-  factory NativeSessionControllerBind200Response([
-    void updates(NativeSessionControllerBind200ResponseBuilder b),
-  ]) = _$NativeSessionControllerBind200Response;
+  factory NativeSessionControllerBind200Response(
+          [void updates(NativeSessionControllerBind200ResponseBuilder b)]) =
+      _$NativeSessionControllerBind200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(NativeSessionControllerBind200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$NativeSessionControllerBind200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     NativeSessionControllerBind200Response,
-    _$NativeSessionControllerBind200Response,
+    _$NativeSessionControllerBind200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$NativeSessionControllerBind200ResponseSerializer
     NativeSessionControllerBind200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

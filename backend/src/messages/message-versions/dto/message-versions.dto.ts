@@ -23,7 +23,11 @@ export class DurableProcessEditMessageDto {
   @MaxLength(10000)
   body!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the edit was based on' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Version the edit was based on',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -43,7 +47,11 @@ export class DurableProcessRetractMessageDto {
 }
 
 export class DurableProcessMessageHistoryQueryDto {
-  @ApiPropertyOptional({ maximum: 2147483647, minimum: 1, description: 'Return versions below this number' })
+  @ApiPropertyOptional({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Return versions below this number',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -73,10 +81,15 @@ export class DurableProcessMessageVersionDto {
   @ApiPropertyOptional({ nullable: true, type: String })
   content!: string | null;
 
-  @ApiProperty({ description: 'Number of accepted attachment identities retained' })
+  @ApiProperty({
+    description: 'Number of accepted attachment identities retained',
+  })
   attachments_retained!: number;
 
-  @ApiProperty({ description: 'Audience size of this version (never larger than the original)' })
+  @ApiProperty({
+    description:
+      'Audience size of this version (never larger than the original)',
+  })
   audience_size!: number;
 
   @ApiProperty({ format: 'uuid' })
@@ -102,7 +115,9 @@ export class DurableProcessMessageRetractionDto {
   @ApiProperty({ description: 'Prior versions are retained as evidence' })
   evidence_preserved!: boolean;
 
-  @ApiProperty({ description: 'An active safeguarding/legal hold covers this message' })
+  @ApiProperty({
+    description: 'An active safeguarding/legal hold covers this message',
+  })
   evidence_held!: boolean;
 
   @ApiProperty({

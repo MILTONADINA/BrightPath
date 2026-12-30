@@ -18,14 +18,11 @@ import { lookupDirectoryProfile, type AlumniDirectoryEntry } from '@/lib/api/alu
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { classifyDirectoryError, isDirectoryAbort, type DirectoryError } from './directory-errors';
 import {
-  DIRECTORY_TARGET_SX,
-  DIRECTORY_TEXT,
   DirectoryErrorNotice,
   DirectoryNotice,
   DirectoryPrivacyNote,
-  entryTitle,
-  visibleFieldRows,
 } from './directory-ui';
+import { DIRECTORY_TARGET_SX, DIRECTORY_TEXT, entryTitle, visibleFieldRows } from './directory-ui.helpers';
 
 type LookupState =
   | { status: 'loading' }

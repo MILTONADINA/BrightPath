@@ -11,6 +11,13 @@ import {
 import { requireOfferAsTerms } from './offer-verdict.helper';
 import { lockTenantRow } from './tenant-restriction.helper';
 import {
+  activatePendingSubscription,
+  replayWithSubscription,
+  requireEntitlementEnd,
+  setTenantSubscriptionFromTerms,
+  subscriptionFact,
+} from './subscription-entitlement.helper';
+import {
   lifecycleRequestDigest,
   replayOrRefuse,
   writeLifecycleAudit,
@@ -29,6 +36,10 @@ export type CollectionCallback = {
  * conclusive collection evidence. Indeterminate evidence records the terms as
  * pending_evidence (one effect_id) so a late callback reconciles exactly that
  * row; a replay, a wrong merchant or a wrong tenant never creates a second one.
+ *
+ * OWNER_DECISIONS_2026-10-07.md:2541 (J-G1): accepted (active) terms create or
+ * set the tenant_subscription row SubscriptionGuard reads, with the offer's
+ * entitlement end, in the same transaction as the terms and the audit fact.
  */
 @Injectable()
 export class SubscriptionActivationService {
@@ -57,11 +68,15 @@ export class SubscriptionActivationService {
         }),
         digest,
       );
-      if (replay) return replay;
+      if (replay) return replayWithSubscription(tx, tenantId, replay);
 
       const offer = await requireOfferAsTerms(tx, tenantId, dto, now);
+      const endsAt = requireEntitlementEnd(offer, now);
       const current = await tx.tenant_subscription_terms.findFirst({
-        where: { tenant_id: tenantId, state: { in: ['active', 'pending_evidence'] } },
+        where: {
+          tenant_id: tenantId,
+          state: { in: ['active', 'pending_evidence'] },
+        },
         select: { id: true, state: true },
       });
       if (current) {
@@ -108,15 +123,27 @@ export class SubscriptionActivationService {
           activated_at: state === 'active' ? now : null,
         },
       });
+      const sub =
+        state === 'active'
+          ? await setTenantSubscriptionFromTerms(tx, tenantId, endsAt, now)
+          : null;
       await writeLifecycleAudit(tx, {
         tenantId,
         actorUserId,
-        action: state === 'active' ? 'SAAS_ACTIVATE' : 'SAAS_ACTIVATE_PENDING_EVIDENCE',
+        action:
+          state === 'active'
+            ? 'SAAS_ACTIVATE'
+            : 'SAAS_ACTIVATE_PENDING_EVIDENCE',
         resourceType: 'tenant_subscription_terms',
         resourceId: terms.id,
-        changes: { offer_id: offer.id, offer_version: offer.version, state },
+        changes: {
+          offer_id: offer.id,
+          offer_version: offer.version,
+          state,
+          subscription: subscriptionFact(sub),
+        },
       });
-      return terms;
+      return { ...terms, subscription: sub?.view ?? null };
     });
   }
 
@@ -133,22 +160,38 @@ export class SubscriptionActivationService {
     const next = cb.outcome === 'conclusive_paid' ? 'active' : 'refused';
     return this.prisma.$transaction(async (tx) => {
       const row = await tx.tenant_subscription_terms.findFirst({
-        where: { tenant_id: cb.tenant_id, effect_id: cb.effect_id, state: 'pending_evidence' },
-        select: { id: true },
+        where: {
+          tenant_id: cb.tenant_id,
+          effect_id: cb.effect_id,
+          state: 'pending_evidence',
+        },
+        select: { id: true, offer_id: true },
       });
       if (!row) return 'ignored' as const;
+      await lockTenantRow(tx, cb.tenant_id);
       const won = await tx.tenant_subscription_terms.updateMany({
-        where: { id: row.id, tenant_id: cb.tenant_id, state: 'pending_evidence' },
+        where: {
+          id: row.id,
+          tenant_id: cb.tenant_id,
+          state: 'pending_evidence',
+        },
         data: { state: next, activated_at: next === 'active' ? now : null },
       });
       if (won.count !== 1) return 'ignored' as const;
+      const sub =
+        next === 'active'
+          ? await activatePendingSubscription(tx, cb.tenant_id, row, now)
+          : null;
       await writeLifecycleAudit(tx, {
         tenantId: cb.tenant_id,
         actorUserId: null,
-        action: next === 'active' ? 'SAAS_ACTIVATE_RECONCILED' : 'SAAS_ACTIVATE_REFUSED',
+        action:
+          next === 'active'
+            ? 'SAAS_ACTIVATE_RECONCILED'
+            : 'SAAS_ACTIVATE_REFUSED',
         resourceType: 'tenant_subscription_terms',
         resourceId: row.id,
-        changes: { state: next },
+        changes: { state: next, subscription: subscriptionFact(sub) },
       });
       return next === 'active' ? ('activated' as const) : ('refused' as const);
     });

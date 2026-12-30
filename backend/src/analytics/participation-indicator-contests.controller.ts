@@ -52,7 +52,8 @@ export class ParticipationIndicatorContestsController {
   @HttpCode(HttpStatus.CREATED)
   @RequiresCapability('analytics.participation.contest.raise')
   @ApiOperation({
-    summary: 'Contest an indicator value (spec path, human-reviewed, idempotent)',
+    summary:
+      'Contest an indicator value (spec path, human-reviewed, idempotent)',
   })
   @ApiParam({ name: 'valueId', format: 'uuid' })
   @ApiCreatedResponse({

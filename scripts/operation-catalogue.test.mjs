@@ -5,9 +5,10 @@
 // or when the catalogue lists an operation that no longer exists. Fixture
 // assertions prove the diff and fail-closed scanner behaviour in temp roots.
 
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -125,6 +126,17 @@ test('generator output is byte-identical across two runs', () => {
     assert.equal(run.status, 0, run.stderr);
   }
   assert.equal(readFileSync(outs[0], 'utf8'), readFileSync(outs[1], 'utf8'));
+});
+
+test('an unknown flag or a bare --out is refused before anything is written', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bp-opcat-args-'));
+  const out = join(dir, 'never.json');
+  for (const args of [['--help', '--out', out], ['--chek', '--out', out], ['--out']]) {
+    const run = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+    assert.equal(run.status, 2, `${args.join(' ')}: ${run.stdout}`);
+    assert.match(run.stderr, /usage: generate-operation-catalogue\.mjs/);
+  }
+  assert.throws(() => readFileSync(out, 'utf8'), /ENOENT/);
 });
 
 test('fixture: a route in source that the catalogue lacks is reported missing', () => {

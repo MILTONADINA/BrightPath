@@ -8,21 +8,24 @@ describe('US-85.1 secondary effects stay off unless separately enabled', () => {
     ),
   );
 
-  it.each(combos)('attendance on: exposure equals own flag %j', ({ b, e, w, g }) => {
-    const r = attendanceActivation({
-      courseAttendance: true,
-      biometric: b,
-      examEligibilityBar: e,
-      warnings: w,
-      guardianDisclosure: g,
-    });
-    expect(r.exposed).toEqual({
-      biometric: b,
-      examEligibilityBar: e,
-      warnings: w,
-      guardianDisclosure: g,
-    });
-  });
+  it.each(combos)(
+    'attendance on: exposure equals own flag %j',
+    ({ b, e, w, g }) => {
+      const r = attendanceActivation({
+        courseAttendance: true,
+        biometric: b,
+        examEligibilityBar: e,
+        warnings: w,
+        guardianDisclosure: g,
+      });
+      expect(r.exposed).toEqual({
+        biometric: b,
+        examEligibilityBar: e,
+        warnings: w,
+        guardianDisclosure: g,
+      });
+    },
+  );
 
   it.each(combos)('attendance off: nothing exposed %j', ({ b, e, w, g }) => {
     const r = attendanceActivation({

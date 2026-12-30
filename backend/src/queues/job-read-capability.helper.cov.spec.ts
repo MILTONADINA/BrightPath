@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { APP_ROLES } from '../auth/app-roles';
+import { liveOperatorReads } from '../auth/live-operator.spec-helper';
 import { JOBS_CAPABILITIES } from '../common/capabilities/workflow-files-offline-jobs.capabilities';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 import {
@@ -19,7 +20,12 @@ describe('job read capability', () => {
 
   it('denies a missing tenant or user before looking up rows', async () => {
     await expect(
-      resolveJobsCapabilityScope({} as never, JOBS_CAPABILITIES.QUEUE_STATUS_READ, '', 'u1'),
+      resolveJobsCapabilityScope(
+        {} as never,
+        JOBS_CAPABILITIES.QUEUE_STATUS_READ,
+        '',
+        'u1',
+      ),
     ).rejects.toBeInstanceOf(JobReadCapabilityDenied);
     expect(resolve).not.toHaveBeenCalled();
   });
@@ -29,21 +35,38 @@ describe('job read capability', () => {
     resolve.mockResolvedValueOnce(scope);
     const prisma = { user_roles: {} } as never;
     await expect(
-      resolveJobsCapabilityScope(prisma, JOBS_CAPABILITIES.QUEUE_STATUS_READ, 't1', 'u1'),
+      resolveJobsCapabilityScope(
+        prisma,
+        JOBS_CAPABILITIES.QUEUE_STATUS_READ,
+        't1',
+        'u1',
+      ),
     ).resolves.toEqual(scope);
     expect(resolve).toHaveBeenCalledWith(
-      prisma, 't1', 'u1',
+      prisma,
+      't1',
+      'u1',
       expect.arrayContaining([APP_ROLES.PLATFORM_ADMIN]),
     );
 
     resolve.mockRejectedValueOnce(new ForbiddenException('no'));
     await expect(
-      resolveJobsCapabilityScope(prisma, JOBS_CAPABILITIES.QUEUE_STATUS_READ, 't1', 'u1'),
+      resolveJobsCapabilityScope(
+        prisma,
+        JOBS_CAPABILITIES.QUEUE_STATUS_READ,
+        't1',
+        'u1',
+      ),
     ).rejects.toBeInstanceOf(JobReadCapabilityDenied);
 
     resolve.mockRejectedValueOnce(new Error('db down'));
     await expect(
-      resolveJobsCapabilityScope(prisma, JOBS_CAPABILITIES.QUEUE_STATUS_READ, 't1', 'u1'),
+      resolveJobsCapabilityScope(
+        prisma,
+        JOBS_CAPABILITIES.QUEUE_STATUS_READ,
+        't1',
+        'u1',
+      ),
     ).rejects.toThrow('db down');
   });
 
@@ -52,16 +75,48 @@ describe('job read capability', () => {
       { role: 'teacher', organization_id: null },
       { role: APP_ROLES.PLATFORM_ADMIN, organization_id: null },
     ]);
-    const prisma = { user_roles: { findMany } } as never;
-    expect(await holdsGlobalJobsCapability(prisma, JOBS_CAPABILITIES.REPORT_RESULT_READ, 'u1')).toBe(false);
+    // INV-AUTHZ-350: u1 is a live platform operator.
+    const prisma = {
+      ...liveOperatorReads('u1'),
+      user_roles: { findMany },
+    } as never;
+    expect(
+      await holdsGlobalJobsCapability(
+        prisma,
+        JOBS_CAPABILITIES.REPORT_RESULT_READ,
+        'u1',
+      ),
+    ).toBe(false);
     expect(findMany).not.toHaveBeenCalled();
-    expect(await holdsGlobalJobsCapability(prisma, JOBS_CAPABILITIES.SCHEDULE_READ, '')).toBe(false);
+    expect(
+      await holdsGlobalJobsCapability(
+        prisma,
+        JOBS_CAPABILITIES.SCHEDULE_READ,
+        '',
+      ),
+    ).toBe(false);
 
-    expect(await holdsGlobalJobsCapability(prisma, JOBS_CAPABILITIES.SCHEDULE_READ, 'u1')).toBe(true);
-    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { user_id: 'u1', tenant_id: null, organization_id: null },
-    }));
-    findMany.mockResolvedValueOnce([{ role: 'teacher', organization_id: null }]);
-    expect(await holdsGlobalJobsCapability(prisma, JOBS_CAPABILITIES.SCHEDULE_READ, 'u1')).toBe(false);
+    expect(
+      await holdsGlobalJobsCapability(
+        prisma,
+        JOBS_CAPABILITIES.SCHEDULE_READ,
+        'u1',
+      ),
+    ).toBe(true);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { user_id: 'u1', tenant_id: null, organization_id: null },
+      }),
+    );
+    findMany.mockResolvedValueOnce([
+      { role: 'teacher', organization_id: null },
+    ]);
+    expect(
+      await holdsGlobalJobsCapability(
+        prisma,
+        JOBS_CAPABILITIES.SCHEDULE_READ,
+        'u1',
+      ),
+    ).toBe(false);
   });
 });

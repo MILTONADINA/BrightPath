@@ -26,14 +26,16 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('RadioGroup', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <RadioGroup>
+  it('renders a radiogroup whose labelled radios start unchecked without a value', () => {
+    wrap(
+      <RadioGroup aria-label="Choice">
         <RadioGroupItem value="a" label="Option A" />
         <RadioGroupItem value="b" label="Option B" />
       </RadioGroup>
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByRole('radiogroup', { name: 'Choice' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Option A' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Option B' })).not.toBeChecked();
   });
 
   it('renders radio items', () => {
@@ -71,19 +73,20 @@ describe('RadioGroup', () => {
     expect((radios[0] as HTMLInputElement).checked).toBe(true);
   });
 
-  it('renders with defaultValue', () => {
-    const { container } = wrap(
+  it('checks the defaultValue item when uncontrolled', () => {
+    wrap(
       <RadioGroup defaultValue="b">
         <RadioGroupItem value="a" label="A" />
         <RadioGroupItem value="b" label="B" />
       </RadioGroup>
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'B' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'A' })).not.toBeChecked();
   });
 
-  it('accepts className prop', () => {
-    const { container } = wrap(<RadioGroup className="my-group"><RadioGroupItem value="a" /></RadioGroup>);
-    expect(container).toBeTruthy();
+  it('applies className to the radiogroup element', () => {
+    wrap(<RadioGroup className="my-group"><RadioGroupItem value="a" /></RadioGroup>);
+    expect(screen.getByRole('radiogroup')).toHaveClass('my-group');
   });
 });
 

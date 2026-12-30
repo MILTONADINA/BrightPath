@@ -11,7 +11,10 @@ import {
  * approved session policy; the reason is mandatory; prior versions are kept.
  */
 export class TertiaryAttendanceSessionCorrectionDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent bound to the Idempotency-Key' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent bound to the Idempotency-Key',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -37,7 +40,8 @@ export class TertiaryAttendanceSessionVersionDto {
   @ApiProperty({ format: 'uuid' }) session_id!: string;
   @ApiProperty() version!: number;
   @ApiProperty({ enum: SESSION_STATES }) state!: SessionState;
-  @ApiProperty({ nullable: true, type: Number }) supersedes_version!: number | null;
+  @ApiProperty({ nullable: true, type: Number }) supersedes_version!:
+    number | null;
   @ApiProperty({ format: 'uuid' }) changed_by!: string;
   @ApiProperty({ nullable: true, type: String }) reason!: string | null;
   @ApiProperty({ format: 'date-time' }) changed_at!: string;

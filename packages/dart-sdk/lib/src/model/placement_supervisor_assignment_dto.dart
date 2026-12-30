@@ -21,10 +21,8 @@ part 'placement_supervisor_assignment_dto.g.dart';
 @BuiltValue()
 abstract class PlacementSupervisorAssignmentDto
     implements
-        Built<
-          PlacementSupervisorAssignmentDto,
-          PlacementSupervisorAssignmentDtoBuilder
-        > {
+        Built<PlacementSupervisorAssignmentDto,
+            PlacementSupervisorAssignmentDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -50,9 +48,9 @@ abstract class PlacementSupervisorAssignmentDto
 
   PlacementSupervisorAssignmentDto._();
 
-  factory PlacementSupervisorAssignmentDto([
-    void updates(PlacementSupervisorAssignmentDtoBuilder b),
-  ]) = _$PlacementSupervisorAssignmentDto;
+  factory PlacementSupervisorAssignmentDto(
+          [void updates(PlacementSupervisorAssignmentDtoBuilder b)]) =
+      _$PlacementSupervisorAssignmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlacementSupervisorAssignmentDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$PlacementSupervisorAssignmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementSupervisorAssignmentDto,
-    _$PlacementSupervisorAssignmentDto,
+    _$PlacementSupervisorAssignmentDto
   ];
 
   @override
@@ -122,11 +120,9 @@ class _$PlacementSupervisorAssignmentDtoSerializer
     PlacementSupervisorAssignmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,9 +147,8 @@ class _$PlacementSupervisorAssignmentDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlacementSupervisorAssignmentDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(PlacementSupervisorAssignmentDtoKindEnum),
           ) as PlacementSupervisorAssignmentDtoKindEnum;
           result.kind = valueDes;
           break;

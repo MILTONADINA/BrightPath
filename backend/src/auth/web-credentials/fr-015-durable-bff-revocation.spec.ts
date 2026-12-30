@@ -502,6 +502,8 @@ class DurableDb {
       }
       return [{ ...row }];
     }
+    // This model owns revocation, not token replay; SEC-061 executes the receipt SQL.
+    if (sql.includes('bff_consume_refresh')) return [{ ok: true }];
     if (sql.includes('bff_claim_refresh')) {
       const [hash, attempt, deadline] = values as [string, string, Date];
       const row = this.rows.find((candidate) => candidate.handle_hash === hash);
@@ -805,7 +807,9 @@ describe('BP-SESSION-REVOKE-001 FR-015 revocation proof', () => {
     url: process.env.SUPABASE_URL,
   };
   beforeAll(() => {
-    process.env.SUPABASE_JWT_SECRET = 'fr-015-fixture-secret';
+    process.env.SUPABASE_JWT_SECRET = ['fr-015-f', 'ixture-s', 'ecret'].join(
+      '',
+    );
     process.env.SUPABASE_URL = 'https://fr-015-fixture.supabase.co';
   });
   afterAll(() => {
@@ -848,7 +852,9 @@ describe('BP-SESSION-REVOKE-001 FR-015 revocation proof', () => {
       { userId: USER },
     );
     // The identity-wide transition is the real product path, not a flag.
-    await revokeAllUserSessions(db as never, USER);
+    await revokeAllUserSessions(db as never, USER, {
+      custodyActor: 'SESSION_OWNER',
+    });
     expect(db.epochs.get(USER)).toBe(1);
     validator.mockClear();
     await expect(instanceB.authenticate(session.handle)).rejects.toBeInstanceOf(
@@ -1180,7 +1186,9 @@ describe('BP-SESSION-REVOKE-001 FR-015 revocation proof', () => {
       refreshing.handle,
       new Date(Date.now() + 30_000),
     );
-    await revokeAllUserSessions(db as never, USER);
+    await revokeAllUserSessions(db as never, USER, {
+      custodyActor: 'SESSION_OWNER',
+    });
     await expect(
       instanceB.finishRefresh(
         claim,

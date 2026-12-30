@@ -3,8 +3,15 @@ import {
   type ActorOrganizationScope,
 } from '../../common/organization-scope.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
-import { recordNotFound, type RecordBoundaryDb } from '../record-boundary-common.helper';
+import {
+  recordNotFound,
+  type RecordBoundaryDb,
+} from '../record-boundary-common.helper';
 import type { ProjectionScope } from './attendance-projection-source.helper';
+import {
+  liveAssignmentOnly,
+  type AssignmentReaderClient,
+} from '../../teacher/teaching-assignee.helper';
 
 /**
  * Who may see which attendance projection (FR-015). A learner sees only their
@@ -16,8 +23,14 @@ import type { ProjectionScope } from './attendance-projection-source.helper';
 
 type AccessReader = Pick<
   PrismaService,
-  'students' | 'student_guardians' | 'classes' | 'staff' | 'class_sections' | 'class_subjects'
->;
+  | 'students'
+  | 'student_guardians'
+  | 'classes'
+  | 'staff'
+  | 'class_sections'
+  | 'class_subjects'
+> &
+  AssignmentReaderClient;
 
 /** The learner's school when the caller IS the learner or a linked guardian. */
 export async function resolveOwnLearner(
@@ -37,7 +50,10 @@ export async function resolveOwnLearner(
     where: {
       tenant_id: tenantId,
       student_id: studentId,
-      students: { tenant_id: tenantId, organization_id: learner.organization_id },
+      students: {
+        tenant_id: tenantId,
+        organization_id: learner.organization_id,
+      },
       guardians: { tenant_id: tenantId, user_id: actorId },
     },
     select: { id: true },
@@ -61,27 +77,42 @@ export async function resolveAssignedCohort(
 ): Promise<{ scope: ProjectionScope; cohort: { id: string; name: string } }> {
   const cohort = await prisma.classes.findFirst({
     where: { id: cohortId, tenant_id: tenantId },
-    select: { id: true, name: true, organization_id: true, class_teacher_id: true },
+    select: {
+      id: true,
+      name: true,
+      organization_id: true,
+      class_teacher_id: true,
+    },
   });
   if (!cohort || !scopeCoversOrganization(roleScope, cohort.organization_id)) {
     throw recordNotFound();
   }
   const scope = { tenantId, organizationId: cohort.organization_id };
   const staff = await prisma.staff.findFirst({
-    where: { tenant_id: tenantId, organization_id: cohort.organization_id, user_id: actorId, deleted_at: null },
+    where: {
+      tenant_id: tenantId,
+      organization_id: cohort.organization_id,
+      user_id: actorId,
+      deleted_at: null,
+    },
     select: { id: true },
   });
   const assigned =
     (staff !== null && cohort.class_teacher_id === staff.id) ||
     (staff !== null &&
       (await prisma.class_sections.findFirst({
-        where: { tenant_id: tenantId, class_id: cohortId, class_teacher_id: staff.id },
+        where: {
+          tenant_id: tenantId,
+          class_id: cohortId,
+          class_teacher_id: staff.id,
+        },
         select: { id: true },
       })) !== null) ||
     (await prisma.class_subjects.findFirst({
       where: {
         tenant_id: tenantId,
         teacher_id: actorId,
+        ...(await liveAssignmentOnly(prisma, tenantId, actorId)),
         class_sections: { tenant_id: tenantId, class_id: cohortId },
       },
       select: { id: true },
@@ -106,7 +137,9 @@ export function learnerCohortPage(
       class_sections: {
         some: {
           tenant_id: scope.tenantId,
-          student_enrollments: { some: { tenant_id: scope.tenantId, student_id: studentId } },
+          student_enrollments: {
+            some: { tenant_id: scope.tenantId, student_id: studentId },
+          },
         },
       },
     },
@@ -128,7 +161,10 @@ export async function cohortLearnerPage(
     where: {
       tenant_id: scope.tenantId,
       class_sections: { tenant_id: scope.tenantId, class_id: cohortId },
-      students: { tenant_id: scope.tenantId, organization_id: scope.organizationId },
+      students: {
+        tenant_id: scope.tenantId,
+        organization_id: scope.organizationId,
+      },
       ...(cursor ? { student_id: { gt: cursor } } : {}),
     },
     select: { student_id: true },

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every alumni source file and asserts none asserts tax treatment or a receipt flag.
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, resolve } from 'path';
 

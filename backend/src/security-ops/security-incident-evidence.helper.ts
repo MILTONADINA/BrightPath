@@ -101,7 +101,7 @@ export async function findIncidentInSchool(
     },
   });
   if (!row) throw securityRecordNotFound();
-  return row as IncidentRow;
+  return row;
 }
 
 /**
@@ -124,7 +124,12 @@ export async function authorizeEvidenceRead(
     take: INCIDENT_ACTOR_READ_CAP,
   });
   const policy = incident.retention_class
-    ? await latestRetentionPolicy(prisma, actor, 'incident_evidence', incident.retention_class)
+    ? await latestRetentionPolicy(
+        prisma,
+        actor,
+        'incident_evidence',
+        incident.retention_class,
+      )
     : null;
   const verdict = evaluateIncidentEvidenceAccess({
     principalId: actor.userId,

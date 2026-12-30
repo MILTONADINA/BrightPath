@@ -61,11 +61,6 @@ describe('SignupSchoolFields', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap();
-    expect(container).toBeTruthy();
-  });
-
   it('renders school name label', () => {
     wrap();
     expect(screen.getByText(/school name/i)).toBeInTheDocument();

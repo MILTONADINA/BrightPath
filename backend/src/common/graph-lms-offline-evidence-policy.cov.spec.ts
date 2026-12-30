@@ -49,16 +49,23 @@ describe('LMS offline journey measurement coverage gaps', () => {
   it('fails when the profile names no cohort and no evidence exists for the journey', () => {
     const r = run({ cohort: null, evidence: [] });
     expect(r).toMatchObject({ verified: false });
-    expect((r as { failures: string[] }).failures).toEqual(['cohort_undeclared', 'no_evidence']);
+    expect((r as { failures: string[] }).failures).toEqual([
+      'cohort_undeclared',
+      'no_evidence',
+    ]);
   });
 
   it('fails a record taken against stale thresholds and reports the breach', () => {
-    const r = run({ evidence: [evidence({ thresholdsVersion: 'old', bytes: 5000 })] }) as {
+    const r = run({
+      evidence: [evidence({ thresholdsVersion: 'old', bytes: 5000 })],
+    }) as {
       failures: string[];
       breachSignal: boolean;
       degradationRef: string;
     };
-    expect(r.failures).toEqual(expect.arrayContaining(['thresholds_version_mismatch', 'budget_breach']));
+    expect(r.failures).toEqual(
+      expect.arrayContaining(['thresholds_version_mismatch', 'budget_breach']),
+    );
     expect(r.breachSignal).toBe(true);
     expect(r.degradationRef).toBe('degrade.key');
   });

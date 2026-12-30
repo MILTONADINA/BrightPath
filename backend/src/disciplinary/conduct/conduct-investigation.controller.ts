@@ -27,6 +27,7 @@ import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
 import { ConductInvestigationService } from './conduct-investigation.service';
 import { CONDUCT_MUTATION_THROTTLE } from './conduct-throttle';
+import { ConductCommandReceiptView } from '../dto/conduct-response.dto';
 
 /**
  * FR-009 / FR-020: assigns an investigator to a conduct case. Tenant-scoped; the
@@ -48,6 +49,7 @@ export class ConductInvestigationController {
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: ConductCommandReceiptView,
     description: 'Investigator assigned or replayed',
   })
   @ApiResponse({ status: 404, description: 'Case or person not found' })

@@ -14,7 +14,8 @@ export interface MarketingClaimInput {
   cohort_size?: number | null;
   denominator?: number | null;
   nonresponse_count?: number | null;
-  nonresponse_treatment?: 'SEPARATE' | 'AS_UNEMPLOYED' | 'AS_EMPLOYED' | 'EXCLUDED';
+  nonresponse_treatment?:
+    'SEPARATE' | 'AS_UNEMPLOYED' | 'AS_EMPLOYED' | 'EXCLUDED';
   includes_profile_data?: boolean;
   /** OWNER-OUTCOME-001: no value, efficacy or adoption claim in V1. */
   profile_allows_outcome_claims?: boolean;
@@ -53,10 +54,14 @@ export function marketingClaimRejections(
     // The approved denominator is the whole cohort, nonrespondents included.
     reasons.push('DENOMINATOR_MISSING');
   }
-  if (claim.nonresponse_treatment !== 'SEPARATE' || claim.nonresponse_count == null) {
+  if (
+    claim.nonresponse_treatment !== 'SEPARATE' ||
+    claim.nonresponse_count == null
+  ) {
     reasons.push('NONRESPONSE_NOT_SEPARATE');
   }
-  if (claim.includes_profile_data !== false) reasons.push('IDENTIFIABLE_PROFILE_DATA');
+  if (claim.includes_profile_data !== false)
+    reasons.push('IDENTIFIABLE_PROFILE_DATA');
   return reasons;
 }
 

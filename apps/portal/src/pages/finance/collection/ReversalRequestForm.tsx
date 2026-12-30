@@ -8,19 +8,23 @@
  * applied. Nothing is reversed until a different approver applies it.
  */
 import { useState, type FormEvent } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { requestReversal, type ReversalRecord } from './collection-reversal-api';
-import { CollectionFailureNotice, MoneyText, TARGET_SX } from './CollectionStates';
+import { CollectionCommitNotices, CollectionFailureNotice, MoneyText } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import {
   emptyReversalFields,
   reversalFieldError,
   toReversalInput,
   type ReversalFields as Fields,
 } from './reversal-form';
+import { SettlementPicker } from './SettlementPicker';
+import { UnwindLinePicker } from './UnwindLinePicker';
 import { useCollectionAction } from './use-collection-action';
 
 const GRID = { display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } } as const;
@@ -35,6 +39,7 @@ export function ReversalRequestForm({
   const [fields, setFields] = useState<Fields>(() => emptyReversalFields(initialSettlementId));
   const [error, setError] = useState<string | null>(null);
   const action = useCollectionAction((intentId) => requestReversal(intentId, toReversalInput(fields)));
+  const markSaved = useUnsavedDraft(fields, action.phase === 'running' || action.failure?.kind === 'indeterminate');
 
   const set = (key: keyof Fields) => (value: string) => {
     // Changed input is a different request: drop any kept intent.
@@ -42,13 +47,24 @@ export function ReversalRequestForm({
     setFields((prev) => ({ ...prev, [key]: key === 'currency' ? value.toUpperCase() : value }));
   };
 
+  /** A fee line belongs to one payment, so it is dropped when the payment changes. */
+  const chooseSettlement = (settlementId: string) => {
+    set('settlementId')(settlementId);
+    setFields((prev) => ({ ...prev, unwindObligation: '', unwindAmount: '' }));
+  };
+
+  /** Runs the request; the parent hears about it only from the server's 2xx. Retry uses the same path. */
+  const persist = async () => {
+    const record = await action.execute();
+    if (record) { markSaved(fields); onRequested(record); }
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const message = reversalFieldError(fields);
     setError(message);
     if (message) return;
-    const record = await action.execute();
-    if (record) onRequested(record);
+    await persist();
   };
 
   const field = (key: keyof Fields, label: string, extra: Record<string, unknown> = {}) => (
@@ -73,16 +89,17 @@ export function ReversalRequestForm({
       {action.failure && (
         <CollectionFailureNotice
           failure={action.failure}
-          onRetry={action.failure.kind === 'indeterminate' ? () => void action.execute() : undefined}
+          onRetry={action.failure.kind === 'indeterminate' ? () => void persist() : undefined}
           retryLabel="Check again"
         />
       )}
+      <CollectionCommitNotices running={action.phase === 'running'} />
       <Box sx={GRID}>
-        {field('settlementId', 'Settlement ID', { required: true, inputProps: { maxLength: 36 } })}
+        <SettlementPicker value={fields.settlementId} onChange={chooseSettlement} />
         {field('amount', 'Amount to reverse', { required: true, inputProps: { inputMode: 'decimal', maxLength: 16 } })}
         {field('currency', 'Currency', { required: true, inputProps: { maxLength: 3 }, helperText: 'Same as the payment' })}
         {field('reason', 'Reason', { required: true, multiline: true, inputProps: { maxLength: 500 } })}
-        {field('unwindObligation', 'Fee to unwind (optional)', { inputProps: { maxLength: 36 }, helperText: 'Only when the amount is more than the unapplied value' })}
+        <UnwindLinePicker settlementId={fields.settlementId} value={fields.unwindObligation} onChange={set('unwindObligation')} />
         {field('unwindAmount', 'Amount to unwind', { inputProps: { inputMode: 'decimal', maxLength: 16 } })}
       </Box>
       {error && (

@@ -62,11 +62,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('NotificationCenter', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<NotificationCenter />);
-    expect(container).toBeTruthy();
-  });
-
   it('does not subtract a global unread aggregate from one capped page', () => {
     wrap(<NotificationCenter />);
     expect(screen.getByText('Notifications loaded (100 maximum)')).toBeInTheDocument();

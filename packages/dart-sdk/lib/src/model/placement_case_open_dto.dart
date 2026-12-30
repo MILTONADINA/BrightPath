@@ -67,7 +67,7 @@ class _$PlacementCaseOpenDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementCaseOpenDto,
-    _$PlacementCaseOpenDto,
+    _$PlacementCaseOpenDto
   ];
 
   @override
@@ -125,11 +125,9 @@ class _$PlacementCaseOpenDtoSerializer
     PlacementCaseOpenDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

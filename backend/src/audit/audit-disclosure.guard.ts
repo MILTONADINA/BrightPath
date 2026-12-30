@@ -57,10 +57,11 @@ export class AuditDisclosureGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const options = this.reflector.getAllAndOverride<AuditDisclosureRouteOptions>(
-      AUDIT_DISCLOSURE_ROUTE_KEY,
-      [context.getHandler(), context.getClass()],
-    );
+    const options =
+      this.reflector.getAllAndOverride<AuditDisclosureRouteOptions>(
+        AUDIT_DISCLOSURE_ROUTE_KEY,
+        [context.getHandler(), context.getClass()],
+      );
     if (!options) throw auditDisclosureDenied();
     const req = context.switchToHttp().getRequest<AuditRequestLike>();
     const principal = auditPrincipalFromRequest(req);
@@ -68,13 +69,24 @@ export class AuditDisclosureGuard implements CanActivate {
       if (
         principal.impersonating ||
         !principal.userId ||
-        !this.capabilities.holds(principal.roles, SECURITY_AUDIT_CAPABILITIES.PLATFORM_READ)
+        !this.capabilities.holds(
+          principal.roles,
+          SECURITY_AUDIT_CAPABILITIES.PLATFORM_READ,
+        )
       ) {
-        await recordPlatformReadDenial(this.prisma, { req, actorId: principal.userId, route: options.route });
+        await recordPlatformReadDenial(this.prisma, {
+          req,
+          actorId: principal.userId,
+          route: options.route,
+        });
         throw auditDisclosureDenied();
       }
       // FR-010: the platform read's receipt is written before the handler reads.
-      await writePlatformReadReceipt(this.prisma, { req, actorId: principal.userId, route: options.route });
+      await writePlatformReadReceipt(this.prisma, {
+        req,
+        actorId: principal.userId,
+        route: options.route,
+      });
       return true;
     }
     await authorizeAuditDisclosure(this.prisma, this.capabilities, {

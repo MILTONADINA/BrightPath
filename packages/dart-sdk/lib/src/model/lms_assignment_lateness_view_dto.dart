@@ -22,10 +22,8 @@ part 'lms_assignment_lateness_view_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentLatenessViewDto
     implements
-        Built<
-          LmsAssignmentLatenessViewDto,
-          LmsAssignmentLatenessViewDtoBuilder
-        > {
+        Built<LmsAssignmentLatenessViewDto,
+            LmsAssignmentLatenessViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -52,9 +50,9 @@ abstract class LmsAssignmentLatenessViewDto
 
   LmsAssignmentLatenessViewDto._();
 
-  factory LmsAssignmentLatenessViewDto([
-    void updates(LmsAssignmentLatenessViewDtoBuilder b),
-  ]) = _$LmsAssignmentLatenessViewDto;
+  factory LmsAssignmentLatenessViewDto(
+          [void updates(LmsAssignmentLatenessViewDtoBuilder b)]) =
+      _$LmsAssignmentLatenessViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentLatenessViewDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$LmsAssignmentLatenessViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentLatenessViewDto,
-    _$LmsAssignmentLatenessViewDto,
+    _$LmsAssignmentLatenessViewDto
   ];
 
   @override
@@ -128,11 +126,9 @@ class _$LmsAssignmentLatenessViewDtoSerializer
     LmsAssignmentLatenessViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

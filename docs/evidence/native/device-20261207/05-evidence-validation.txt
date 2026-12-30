@@ -1,0 +1,5 @@
+COMMAND: functions.execute_code evidence/schema/source-rule consistency assertions
+EVIDENCE VALIDATION: 22 leg records match the report; all are NOT RUN with no test exit code.
+COMMAND LOG VALIDATION: 5 retained commands match their raw output headers and exit codes.
+No device test or build result is claimed.
+EXIT_CODE: 0

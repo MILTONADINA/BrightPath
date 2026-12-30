@@ -24,10 +24,8 @@ part 'backup_restore_reconciliation_dto.g.dart';
 @BuiltValue()
 abstract class BackupRestoreReconciliationDto
     implements
-        Built<
-          BackupRestoreReconciliationDto,
-          BackupRestoreReconciliationDtoBuilder
-        > {
+        Built<BackupRestoreReconciliationDto,
+            BackupRestoreReconciliationDtoBuilder> {
   /// Snapshot instant (the backup exportedAt); null when unparseable
   @BuiltValueField(wireName: r'snapshotAt')
   DateTime? get snapshotAt;
@@ -38,7 +36,7 @@ abstract class BackupRestoreReconciliationDto
 
   @BuiltValueField(wireName: r'incompleteReasons')
   BuiltList<BackupRestoreReconciliationDtoIncompleteReasonsEnum>
-  get incompleteReasons;
+      get incompleteReasons;
   // enum incompleteReasonsEnum {  invalid_snapshot_instant,  ledger_unavailable,  ledger_truncated,  snapshot_before_ledger_retention,  provider_lookup_failed,  };
 
   /// Keyed effects committed after the snapshot instant
@@ -64,9 +62,9 @@ abstract class BackupRestoreReconciliationDto
 
   BackupRestoreReconciliationDto._();
 
-  factory BackupRestoreReconciliationDto([
-    void updates(BackupRestoreReconciliationDtoBuilder b),
-  ]) = _$BackupRestoreReconciliationDto;
+  factory BackupRestoreReconciliationDto(
+          [void updates(BackupRestoreReconciliationDtoBuilder b)]) =
+      _$BackupRestoreReconciliationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BackupRestoreReconciliationDtoBuilder b) => b;
@@ -81,7 +79,7 @@ class _$BackupRestoreReconciliationDtoSerializer
   @override
   final Iterable<Type> types = const [
     BackupRestoreReconciliationDto,
-    _$BackupRestoreReconciliationDto,
+    _$BackupRestoreReconciliationDto
   ];
 
   @override
@@ -107,9 +105,8 @@ class _$BackupRestoreReconciliationDtoSerializer
     yield r'incompleteReasons';
     yield serializers.serialize(
       object.incompleteReasons,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BackupRestoreReconciliationDtoIncompleteReasonsEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(BackupRestoreReconciliationDtoIncompleteReasonsEnum)]),
     );
     yield r'committedAfterSnapshot';
     yield serializers.serialize(
@@ -144,11 +141,9 @@ class _$BackupRestoreReconciliationDtoSerializer
     BackupRestoreReconciliationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -182,7 +177,7 @@ class _$BackupRestoreReconciliationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(BackupRestoreReconciliationDtoIncompleteReasonsEnum),
+              FullType(BackupRestoreReconciliationDtoIncompleteReasonsEnum)
             ]),
           ) as BuiltList<BackupRestoreReconciliationDtoIncompleteReasonsEnum>;
           result.incompleteReasons.replace(valueDes);
@@ -218,9 +213,8 @@ class _$BackupRestoreReconciliationDtoSerializer
         case r'reissued':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              BackupRestoreReconciliationDtoReissuedEnum,
-            ),
+            specifiedType:
+                const FullType(BackupRestoreReconciliationDtoReissuedEnum),
           ) as BackupRestoreReconciliationDtoReissuedEnum;
           result.reissued = valueDes;
           break;
@@ -256,37 +250,37 @@ class _$BackupRestoreReconciliationDtoSerializer
 class BackupRestoreReconciliationDtoIncompleteReasonsEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'invalid_snapshot_instant')
   static const BackupRestoreReconciliationDtoIncompleteReasonsEnum
-  invalidSnapshotInstant =
+      invalidSnapshotInstant =
       _$backupRestoreReconciliationDtoIncompleteReasonsEnum_invalidSnapshotInstant;
   @BuiltValueEnumConst(wireName: r'ledger_unavailable')
   static const BackupRestoreReconciliationDtoIncompleteReasonsEnum
-  ledgerUnavailable =
+      ledgerUnavailable =
       _$backupRestoreReconciliationDtoIncompleteReasonsEnum_ledgerUnavailable;
   @BuiltValueEnumConst(wireName: r'ledger_truncated')
   static const BackupRestoreReconciliationDtoIncompleteReasonsEnum
-  ledgerTruncated =
+      ledgerTruncated =
       _$backupRestoreReconciliationDtoIncompleteReasonsEnum_ledgerTruncated;
   @BuiltValueEnumConst(wireName: r'snapshot_before_ledger_retention')
   static const BackupRestoreReconciliationDtoIncompleteReasonsEnum
-  snapshotBeforeLedgerRetention =
+      snapshotBeforeLedgerRetention =
       _$backupRestoreReconciliationDtoIncompleteReasonsEnum_snapshotBeforeLedgerRetention;
   @BuiltValueEnumConst(wireName: r'provider_lookup_failed')
   static const BackupRestoreReconciliationDtoIncompleteReasonsEnum
-  providerLookupFailed =
+      providerLookupFailed =
       _$backupRestoreReconciliationDtoIncompleteReasonsEnum_providerLookupFailed;
 
   static Serializer<BackupRestoreReconciliationDtoIncompleteReasonsEnum>
-  get serializer =>
-      _$backupRestoreReconciliationDtoIncompleteReasonsEnumSerializer;
+      get serializer =>
+          _$backupRestoreReconciliationDtoIncompleteReasonsEnumSerializer;
 
   const BackupRestoreReconciliationDtoIncompleteReasonsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<BackupRestoreReconciliationDtoIncompleteReasonsEnum>
-  get values => _$backupRestoreReconciliationDtoIncompleteReasonsEnumValues;
+      get values => _$backupRestoreReconciliationDtoIncompleteReasonsEnumValues;
   static BackupRestoreReconciliationDtoIncompleteReasonsEnum valueOf(
-    String name,
-  ) => _$backupRestoreReconciliationDtoIncompleteReasonsEnumValueOf(name);
+          String name) =>
+      _$backupRestoreReconciliationDtoIncompleteReasonsEnumValueOf(name);
 }
 
 class BackupRestoreReconciliationDtoReissuedEnum extends EnumClass {
@@ -296,7 +290,7 @@ class BackupRestoreReconciliationDtoReissuedEnum extends EnumClass {
       _$backupRestoreReconciliationDtoReissuedEnum_n0;
 
   static Serializer<BackupRestoreReconciliationDtoReissuedEnum>
-  get serializer => _$backupRestoreReconciliationDtoReissuedEnumSerializer;
+      get serializer => _$backupRestoreReconciliationDtoReissuedEnumSerializer;
 
   const BackupRestoreReconciliationDtoReissuedEnum._(String name) : super(name);
 

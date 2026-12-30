@@ -7,6 +7,7 @@ import {
   subjectRow,
   VARIANT,
   withSchoolAndVariant,
+  pinToday,
 } from './locale-policy-fixtures.spec-helper';
 import { LocalePolicyRefusalException } from './locale-policy-request';
 import { LocalePolicySubjectService } from './locale-policy-subject.service';
@@ -16,6 +17,8 @@ import { LocalePolicySubjectService } from './locale-policy-subject.service';
  * Two subjects with the same code in one school are refused; archiving a subject
  * with grades keeps references readable; a sibling school is independent.
  */
+pinToday();
+
 describe('US-24.2 school-scoped, versioned subjects', () => {
   it('[BP-ACADEMIC-SUBJECT-001 US-24.2] the same code twice in one school is refused', async () => {
     const db = mockPrisma();
@@ -32,6 +35,7 @@ describe('US-24.2 school-scoped, versioned subjects', () => {
         name: 'Maths',
         curriculum_version: '2027',
         schema_variant_id: VARIANT,
+        effective_from: '2027-01-01',
       })
       .catch((e: unknown) => e);
     expect((error as LocalePolicyRefusalException).refusal).toBe(
@@ -76,6 +80,7 @@ describe('US-24.2 school-scoped, versioned subjects', () => {
         name: 'Biology',
         curriculum_version: '2027',
         schema_variant_id: VARIANT,
+        effective_from: '2027-01-01',
       })
       .catch((e: unknown) => e);
     expect((error as LocalePolicyRefusalException).refusal).toBe(

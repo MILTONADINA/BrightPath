@@ -1,3 +1,4 @@
+import { withGradingSystemsFindMany } from './grading-systems-findmany.spec-helper';
 import {
   ConflictException,
   NotFoundException,
@@ -160,11 +161,11 @@ function setup(opts: Opts = {}) {
           versionRow(opts.scale === undefined ? SCALE : opts.scale),
         ),
     },
-    grading_systems: {
+    grading_systems: withGradingSystemsFindMany({
       findFirst: jest
         .fn()
         .mockResolvedValue({ grade_ranges: LEGACY_GRADE_RANGES }),
-    },
+    }),
     gpa_projections: {
       findFirst: jest.fn().mockImplementation(({ orderBy }) => {
         if (orderBy) return Promise.resolve(latest);

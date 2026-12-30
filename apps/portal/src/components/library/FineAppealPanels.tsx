@@ -19,8 +19,9 @@ import { useLibraryIntent } from '@/hooks/useLibraryIntent';
 import { useDecideLibraryFineAppeal, useFileLibraryFineAppeal } from '@/hooks/useLibraryFinesAppeals';
 import { fineRefusalText, type LibraryFineAppeal } from '@/lib/api/library/fines-appeals';
 import { classifyLibraryError } from '@/lib/api/library/library-request';
-import { isReference } from './DeskBorrowerFields';
-import { LIBRARY_TARGET_SX, LibraryFailureMessage, LibraryNote, LibraryOutcome } from './LibraryViewStates';
+import { isReference } from './DeskBorrowerFields.helpers';
+import { LibraryFailureMessage, LibraryNote, LibraryOutcome } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX } from './LibraryViewStates.helpers';
 
 export function FileAppealPanel(props: { fineId: string | null; onAppeal: (appeal: LibraryFineAppeal) => void }) {
   const online = useOnlineStatus();

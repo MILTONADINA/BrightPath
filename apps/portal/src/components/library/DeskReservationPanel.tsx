@@ -18,10 +18,12 @@ import { useCancelLibraryReservation, useReserveLibraryAllocation } from '@/hook
 import type { LibraryCopy, LibraryLicence } from '@/lib/api/library/copies-licences';
 import type { LibraryBorrowerInput, LibraryReservation } from '@/lib/api/library/circulation-desk';
 import { classifyLibraryError, formatLibraryInstant } from '@/lib/api/library/library-request';
-import { DeskBorrowerFields, EMPTY_BORROWER, isReference } from './DeskBorrowerFields';
+import { DeskBorrowerFields } from './DeskBorrowerFields';
+import { EMPTY_BORROWER, isReference } from './DeskBorrowerFields.helpers';
 import { DESK_CONFLICT_TEXT } from './DeskCheckoutPanel';
 import { DeskActiveReservations } from './DeskActiveReservations';
-import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX, LibraryFailureMessage, LibraryOutcome } from './LibraryViewStates';
+import { LibraryFailureMessage, LibraryOutcome } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX } from './LibraryViewStates.helpers';
 
 interface MadeReservation extends LibraryReservation {
   label: string;

@@ -13,7 +13,8 @@ const DIGIT_RUN = /(?:\d[ -]?){12,19}/g;
  * A canonical UUID (8-4-4-4-12, 32 hex digits) is never a 12-19 digit PAN,
  * but an all-digit UUID (fixture or opaque id) would otherwise read as one.
  */
-const UUID_TOKEN = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+const UUID_TOKEN =
+  /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 
 /** Luhn check over a digits-only string. */
 export function passesLuhn(digits: string): boolean {
@@ -77,7 +78,7 @@ export const FORBIDDEN_CARD_FIELDS: readonly string[] = [
 
 export function hasForbiddenCardField(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false;
-  return Object.keys(value as Record<string, unknown>).some((k) =>
+  return Object.keys(value).some((k) =>
     FORBIDDEN_CARD_FIELDS.includes(k.toLowerCase().replace(/[^a-z0-9_]/g, '')),
   );
 }

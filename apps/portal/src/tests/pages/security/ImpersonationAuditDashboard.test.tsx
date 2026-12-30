@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -18,6 +18,7 @@ const auditState = vi.hoisted(() => ({
   stats: undefined as Record<string, number> | undefined,
   limit: undefined as number | undefined,
   canAudit: true,
+  endMutate: vi.fn(),
 }));
 vi.mock('@/hooks/useImpersonationAudit', () => ({
   useImpersonationAudit: (filters: { limit: number }) => {
@@ -25,7 +26,7 @@ vi.mock('@/hooks/useImpersonationAudit', () => ({
     return { data: auditState.logs, isLoading: false, error: null, canAudit: auditState.canAudit, refetch: vi.fn() };
   },
   useImpersonationStats: () => ({ data: auditState.stats, isLoading: false, error: null }),
-  useEndImpersonation: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useEndImpersonation: () => ({ data: [], isLoading: false, error: null, mutate: auditState.endMutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -74,9 +75,32 @@ beforeEach(() => {
 });
 
 describe('ImpersonationAuditDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ImpersonationAuditDashboard />);
-    expect(container).toBeTruthy();
+  it('lists an active session with its actors, reason and Active badge, and ends it by id on End', () => {
+    auditState.endMutate.mockReset();
+    wrap(<ImpersonationAuditDashboard />);
+    expect(screen.getByText('Impersonation Logs')).toBeInTheDocument();
+    const row = screen.getByText('Admin').closest<HTMLElement>('[data-testid="tablerow"]');
+    expect(row).not.toBeNull();
+    expect(within(row!).getByText('User')).toBeInTheDocument();
+    expect(within(row!).getByText('Support')).toBeInTheDocument();
+    expect(within(row!).getByText('Active')).toBeInTheDocument();
+    expect(auditState.endMutate).not.toHaveBeenCalled();
+    fireEvent.click(within(row!).getByText('End'));
+    expect(auditState.endMutate).toHaveBeenCalledExactlyOnceWith('i1');
+  });
+
+  it('shows Ended and no End action for a finished session', () => {
+    auditState.logs = [{ id: 'i2', impersonator_name: 'Admin', target_user_name: 'User', reason: 'Support', started_at: '2026-01-01T00:00:00.000Z', ended_at: '2026-01-01T00:10:00.000Z' }];
+    wrap(<ImpersonationAuditDashboard />);
+    expect(screen.getByText('Ended')).toBeInTheDocument();
+    expect(screen.queryByText('End')).toBeNull();
+  });
+
+  it('shows the empty state when no sessions are returned', () => {
+    auditState.logs = [];
+    wrap(<ImpersonationAuditDashboard />);
+    expect(screen.getByText('No impersonation logs')).toBeInTheDocument();
+    expect(screen.getByText('Complete history: 0 sessions, newest first')).toBeInTheDocument();
   });
 
   it('never substitutes the capped log page for unavailable 30-day stats', () => {

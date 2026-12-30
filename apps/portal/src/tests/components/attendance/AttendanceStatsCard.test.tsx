@@ -1,44 +1,59 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/progress', () => ({
-  Progress: ({ children, ...props }: any) => <div data-testid="progress" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import { AttendanceStatsCard } from '@/components/attendance/AttendanceStatsCard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+type Counts = { total: number; present: number; absent: number; late: number; excused: number };
+
+function renderIt(c: Counts) {
+  return render(
+    <AttendanceStatsCard
+      totalSessions={c.total}
+      presentCount={c.present}
+      absentCount={c.absent}
+      lateCount={c.late}
+      excusedCount={c.excused}
+    />,
+  );
+}
+
+function tileValue(label: string): HTMLElement {
+  const value = screen.getByText(label, { selector: 'p' }).nextElementSibling;
+  if (!(value instanceof HTMLElement)) throw new Error(`no value for ${label}`);
+  return value;
+}
 
 describe('AttendanceStatsCard', () => {
-  it('renders AttendanceStatsCard without crashing', () => {
-    const { container } = wrap(<AttendanceStatsCard totalSessions={undefined as any} presentCount={undefined as any} absentCount={undefined as any} lateCount={undefined as any} excusedCount={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows the attendance rate as present over total, with the matching progress value and sentence', () => {
+    renderIt({ total: 40, present: 30, absent: 6, late: 3, excused: 1 });
+    expect(screen.getByText('Attendance Overview')).toBeInTheDocument();
+    expect(screen.getByText('75.0%')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '75');
+    expect(screen.getByText('30 out of 40 sessions attended')).toBeInTheDocument();
+  });
+
+  it('shows each status count in its own labelled tile', () => {
+    renderIt({ total: 40, present: 30, absent: 6, late: 3, excused: 1 });
+    expect(tileValue('Present')).toHaveTextContent(/^30$/);
+    expect(tileValue('Absent')).toHaveTextContent(/^6$/);
+    expect(tileValue('Late')).toHaveTextContent(/^3$/);
+    expect(tileValue('Excused')).toHaveTextContent(/^1$/);
+  });
+
+  it('labels a rate of 90% or more as Excellent Attendance', () => {
+    renderIt({ total: 10, present: 9, absent: 1, late: 0, excused: 0 });
+    expect(screen.getByText('90.0%')).toBeInTheDocument();
+    expect(screen.getByText('Excellent Attendance')).toBeInTheDocument();
+  });
+
+  it('labels a rate from 75% up to 90% as Good Attendance', () => {
+    renderIt({ total: 100, present: 89, absent: 11, late: 0, excused: 0 });
+    expect(screen.getByText('Good Attendance')).toBeInTheDocument();
+    expect(screen.queryByText('Excellent Attendance')).toBeNull();
+  });
+
+  it('raises an Attendance Alert below 75%', () => {
+    renderIt({ total: 100, present: 74, absent: 26, late: 0, excused: 0 });
+    expect(screen.getByText('74.0%')).toBeInTheDocument();
+    expect(screen.getByText('Attendance Alert')).toBeInTheDocument();
   });
 });

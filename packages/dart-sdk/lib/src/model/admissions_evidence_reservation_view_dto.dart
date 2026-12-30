@@ -18,10 +18,8 @@ part 'admissions_evidence_reservation_view_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsEvidenceReservationViewDto
     implements
-        Built<
-          AdmissionsEvidenceReservationViewDto,
-          AdmissionsEvidenceReservationViewDtoBuilder
-        > {
+        Built<AdmissionsEvidenceReservationViewDto,
+            AdmissionsEvidenceReservationViewDtoBuilder> {
   @BuiltValueField(wireName: r'item')
   AdmissionsEvidenceItemViewDto get item;
 
@@ -31,9 +29,9 @@ abstract class AdmissionsEvidenceReservationViewDto
 
   AdmissionsEvidenceReservationViewDto._();
 
-  factory AdmissionsEvidenceReservationViewDto([
-    void updates(AdmissionsEvidenceReservationViewDtoBuilder b),
-  ]) = _$AdmissionsEvidenceReservationViewDto;
+  factory AdmissionsEvidenceReservationViewDto(
+          [void updates(AdmissionsEvidenceReservationViewDtoBuilder b)]) =
+      _$AdmissionsEvidenceReservationViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsEvidenceReservationViewDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$AdmissionsEvidenceReservationViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsEvidenceReservationViewDto,
-    _$AdmissionsEvidenceReservationViewDto,
+    _$AdmissionsEvidenceReservationViewDto
   ];
 
   @override
@@ -69,9 +67,8 @@ class _$AdmissionsEvidenceReservationViewDtoSerializer
         ? null
         : serializers.serialize(
             object.upload,
-            specifiedType: const FullType.nullable(
-              AdmissionsEvidenceUploadCapabilityDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AdmissionsEvidenceUploadCapabilityDto),
           );
   }
 
@@ -81,11 +78,9 @@ class _$AdmissionsEvidenceReservationViewDtoSerializer
     AdmissionsEvidenceReservationViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -110,9 +105,8 @@ class _$AdmissionsEvidenceReservationViewDtoSerializer
         case r'upload':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AdmissionsEvidenceUploadCapabilityDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AdmissionsEvidenceUploadCapabilityDto),
           ) as AdmissionsEvidenceUploadCapabilityDto?;
           if (valueDes == null) continue;
           result.upload.replace(valueDes);

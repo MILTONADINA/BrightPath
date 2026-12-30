@@ -7,6 +7,7 @@ import type {
   LearnerBatchOptionsDto,
   LearnerBatchOptionsQueryDto,
 } from './dto/learner-batch-options.dto';
+import { callerCursorArgs } from '../../common/keyset-pagination.helper';
 
 const OPTION_LIMIT = 100;
 
@@ -52,9 +53,7 @@ export async function readLearnerBatchOptions(
             }
           : {}),
       },
-      ...(query.sections_after
-        ? { cursor: { id: query.sections_after }, skip: 1 }
-        : {}),
+      ...callerCursorArgs(query.sections_after),
       select: {
         id: true,
         name: true,
@@ -67,6 +66,7 @@ export async function readLearnerBatchOptions(
     }),
   ]);
   return {
+    pagination: 'LIVE_KEYSET' as const,
     academic_years_truncated: years.length > OPTION_LIMIT,
     class_sections_next_cursor:
       sections.length > OPTION_LIMIT ? sections[OPTION_LIMIT - 1].id : null,

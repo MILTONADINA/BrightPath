@@ -58,27 +58,44 @@ describe('FR-002 / FR-003 / US-86.2 advisory notices follow current audience and
   it('FR-003 enrolment never implies a guardian: guardian and unauthenticated sensitive deliveries deny', async () => {
     grant(prisma, 'tertiary.attendance.notice.issue');
     approvedRule(prisma, { NOTICE: NOTICE_RULE });
-    const projection = await computeTertiaryProjection(asPrisma(prisma), actor(), LEARNER, COHORT);
+    const projection = await computeTertiaryProjection(
+      asPrisma(prisma),
+      actor(),
+      LEARNER,
+      COHORT,
+    );
     prisma.attendance_notices.create.mockResolvedValue({ id: 'notice-1' });
     prisma.attendance_notices.findFirst
       .mockResolvedValueOnce(null) // intent replay
-      .mockResolvedValue({ id: 'notice-1', learner_id: LEARNER, wording_key: 'attendance.advisory', locale: 'en', state: 'ISSUED', corrects_id: null });
+      .mockResolvedValue({
+        id: 'notice-1',
+        learner_id: LEARNER,
+        wording_key: 'attendance.advisory',
+        locale: 'en',
+        state: 'ISSUED',
+        corrects_id: null,
+      });
     await service.issue(actor(), issueDto(projection.projectionVersion));
-    const rows = prisma.attendance_notice_deliveries.createMany.mock.calls[0][0].data as Array<{
-      audience: string; channel: string; state: string; denial_code: string | null;
+    const rows = prisma.attendance_notice_deliveries.createMany.mock.calls[0][0]
+      .data as Array<{
+      audience: string;
+      channel: string;
+      state: string;
+      denial_code: string | null;
     }>;
     expect(rows).toHaveLength(4);
     expect(rows.every((r) => r.state === 'DENIED')).toBe(true);
-    expect(rows.filter((r) => r.audience === 'GUARDIAN').map((r) => r.denial_code)).toEqual([
-      'guardian_relationship_absent',
-      'guardian_relationship_absent',
-    ]);
+    expect(
+      rows.filter((r) => r.audience === 'GUARDIAN').map((r) => r.denial_code),
+    ).toEqual(['guardian_relationship_absent', 'guardian_relationship_absent']);
   });
 
   it('US-86.2 a stale projection version refuses the notice', async () => {
     grant(prisma, 'tertiary.attendance.notice.issue');
     approvedRule(prisma, { NOTICE: NOTICE_RULE });
-    await expect(service.issue(actor(), issueDto('old-version'))).rejects.toMatchObject({
+    await expect(
+      service.issue(actor(), issueDto('old-version')),
+    ).rejects.toMatchObject({
       code: 'TERTIARY_ATTENDANCE.BASE.STALE',
     });
   });
@@ -98,7 +115,12 @@ describe('FR-002 / FR-003 / US-86.2 advisory notices follow current audience and
     const denied = await revalidatePendingDeliveries(
       asPrisma(prisma),
       actor(),
-      { id: 'notice-1', wordingKey: 'attendance.advisory', locale: 'en', carriesSensitivePercentage: false },
+      {
+        id: 'notice-1',
+        wordingKey: 'attendance.advisory',
+        locale: 'en',
+        carriesSensitivePercentage: false,
+      },
       policy,
       new Date(),
     );
@@ -106,7 +128,10 @@ describe('FR-002 / FR-003 / US-86.2 advisory notices follow current audience and
     expect(prisma.attendance_notice_deliveries.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ id: 'd-1', state: 'PENDING' }),
-        data: expect.objectContaining({ state: 'DENIED', denial_code: 'guardian_relationship_absent' }),
+        data: expect.objectContaining({
+          state: 'DENIED',
+          denial_code: 'guardian_relationship_absent',
+        }),
       }),
     );
   });
@@ -115,12 +140,24 @@ describe('FR-002 / FR-003 / US-86.2 advisory notices follow current audience and
     grant(prisma, 'tertiary.attendance.notice.issue');
     prisma.attendance_notices.findFirst
       .mockResolvedValueOnce({ state: 'ISSUED', withdrawal_reason: null })
-      .mockResolvedValue({ id: 'notice-1', learner_id: LEARNER, wording_key: 'k', locale: 'en', state: 'WITHDRAWN', corrects_id: null });
-    const view = await service.withdraw(actor(), 'notice-1', { intent_id: INTENT, reason: 'excuse approved' });
+      .mockResolvedValue({
+        id: 'notice-1',
+        learner_id: LEARNER,
+        wording_key: 'k',
+        locale: 'en',
+        state: 'WITHDRAWN',
+        corrects_id: null,
+      });
+    const view = await service.withdraw(actor(), 'notice-1', {
+      intent_id: INTENT,
+      reason: 'excuse approved',
+    });
     expect(prisma.attendance_notice_deliveries.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: { state: 'WITHDRAWN' } }),
     );
-    expect(prisma.attendance_eligibility_decisions.create).not.toHaveBeenCalled();
+    expect(
+      prisma.attendance_eligibility_decisions.create,
+    ).not.toHaveBeenCalled();
     expect(view.is_academic_decision).toBe(false);
   });
 });

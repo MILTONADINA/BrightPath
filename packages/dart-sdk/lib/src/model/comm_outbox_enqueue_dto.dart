@@ -59,7 +59,7 @@ class _$CommOutboxEnqueueDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommOutboxEnqueueDto,
-    _$CommOutboxEnqueueDto,
+    _$CommOutboxEnqueueDto
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$CommOutboxEnqueueDtoSerializer
     CommOutboxEnqueueDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

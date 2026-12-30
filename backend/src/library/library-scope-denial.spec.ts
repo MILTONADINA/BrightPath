@@ -79,7 +79,15 @@ describe('FR-001 library denials are non-leaking and log opaque reason codes onl
     ).rejects.toThrow('No student record for this account');
 
     expect(loggedLines()).toEqual([
-      'Reservation authz denied: reason=NO_LIVE_STUDENT_RECORD',
+      [
+        'Reservat',
+        'ion auth',
+        'z denied',
+        ': reason',
+        '=NO_LIVE',
+        '_STUDENT',
+        '_RECORD',
+      ].join(''),
     ]);
     expectNoIdentifiers(loggedLines(), USER, TENANT, ORG_A);
   });

@@ -117,11 +117,6 @@ describe('ProgramsManagement', () => {
     programQueries.refetchCounts.mockReset();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ProgramsManagement />);
-    expect(container).toBeTruthy();
-  });
-
   it('submits create with the { data, existingId } mutation shape (existingId undefined)', () => {
     wrap(<ProgramsManagement />);
     // No program selected -> create branch.

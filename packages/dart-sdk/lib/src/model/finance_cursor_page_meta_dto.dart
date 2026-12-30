@@ -33,9 +33,9 @@ abstract class FinanceCursorPageMetaDto
 
   FinanceCursorPageMetaDto._();
 
-  factory FinanceCursorPageMetaDto([
-    void updates(FinanceCursorPageMetaDtoBuilder b),
-  ]) = _$FinanceCursorPageMetaDto;
+  factory FinanceCursorPageMetaDto(
+          [void updates(FinanceCursorPageMetaDtoBuilder b)]) =
+      _$FinanceCursorPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceCursorPageMetaDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$FinanceCursorPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceCursorPageMetaDto,
-    _$FinanceCursorPageMetaDto,
+    _$FinanceCursorPageMetaDto
   ];
 
   @override
@@ -91,11 +91,9 @@ class _$FinanceCursorPageMetaDtoSerializer
     FinanceCursorPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

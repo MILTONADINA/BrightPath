@@ -43,6 +43,7 @@ describe('US-93.1 distinct atomic operations (BP-BLUEPRINT-0487-AC-001)', () => 
   });
 
   it('never admits a prototype operation, even when listed exactly', () => {
+    expect(PROTOTYPE_OPERATIONS.length).toBeGreaterThan(0);
     for (const prototype of PROTOTYPE_OPERATIONS) {
       expect(isOperationAdmitted([prototype], prototype)).toBe(false);
     }

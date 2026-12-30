@@ -27,10 +27,28 @@ export class LmsAssignmentLatenessReviewService {
    * FR-012: a typed outcome appends a new fact version and keeps the original. APPLY_POLICY
    * needs an approved effective-dated policy, which does not exist yet, so it is refused.
    */
-  async review(tenantId: string, actorId: string, attemptId: string, dto: LmsAssignmentJourneyLatenessReviewDto) {
-    const { scope } = await resolveScopedAttempt(this.prisma, tenantId, attemptId);
-    await assertJourneyStaffAuthority(this.prisma, scope, actorId, LMS_JOURNEY_CAPABILITY.LATENESS_REVIEW);
-    const where = { tenant_id: tenantId, organization_id: scope.organizationId, attempt_id: attemptId };
+  async review(
+    tenantId: string,
+    actorId: string,
+    attemptId: string,
+    dto: LmsAssignmentJourneyLatenessReviewDto,
+  ) {
+    const { scope } = await resolveScopedAttempt(
+      this.prisma,
+      tenantId,
+      attemptId,
+    );
+    await assertJourneyStaffAuthority(
+      this.prisma,
+      scope,
+      actorId,
+      LMS_JOURNEY_CAPABILITY.LATENESS_REVIEW,
+    );
+    const where = {
+      tenant_id: tenantId,
+      organization_id: scope.organizationId,
+      attempt_id: attemptId,
+    };
     const latest = await this.prisma.assignment_lateness_facts.findFirst({
       where,
       orderBy: { fact_version: 'desc' },
@@ -43,11 +61,23 @@ export class LmsAssignmentLatenessReviewService {
       latest.reason_code === dto.reasonCode &&
       latest.decided_by === actorId;
     if (isReplay) return { replayed: true, body: factBody(latest) };
-    if (latest.fact_version !== dto.factVersion || latest.review_state !== 'OPEN') {
-      throw new DomainException(ErrorCode.LMS_ASSIGNMENT_REVIEW_NOT_OPEN, 'This lateness fact is not open for review.');
+    if (
+      latest.fact_version !== dto.factVersion ||
+      latest.review_state !== 'OPEN'
+    ) {
+      throw new DomainException(
+        ErrorCode.LMS_ASSIGNMENT_REVIEW_NOT_OPEN,
+        'This lateness fact is not open for review.',
+      );
     }
-    if (dto.outcome === 'APPLY_POLICY' && !resolveEffectiveAssessmentPolicy(scope, new Date())) {
-      throw new DomainException(ErrorCode.LMS_ASSIGNMENT_POLICY_REQUIRED, 'No approved assessment policy is in force.');
+    if (
+      dto.outcome === 'APPLY_POLICY' &&
+      !resolveEffectiveAssessmentPolicy(scope, new Date())
+    ) {
+      throw new DomainException(
+        ErrorCode.LMS_ASSIGNMENT_POLICY_REQUIRED,
+        'No approved assessment policy is in force.',
+      );
     }
     try {
       const row = await this.prisma.$transaction(async (tx) => {
@@ -80,7 +110,10 @@ export class LmsAssignmentLatenessReviewService {
       return { replayed: false, body: factBody(row) };
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
-      throw new DomainException(ErrorCode.LMS_ASSIGNMENT_REVIEW_NOT_OPEN, 'A concurrent review won; reload.');
+      throw new DomainException(
+        ErrorCode.LMS_ASSIGNMENT_REVIEW_NOT_OPEN,
+        'A concurrent review won; reload.',
+      );
     }
   }
 }

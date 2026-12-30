@@ -1,39 +1,76 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactElement } from 'react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+interface Metric { metric_type: string; unit: string; value: number; recorded_at: string }
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/hooks/useSystemHealth', () => ({
-  useSystemHealth: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const mocks = vi.hoisted(() => ({
+  isPlatformAdmin: true,
+  health: { metrics: undefined as Metric[] | undefined, isLoading: false, error: null as Error | null },
+  healthArgs: [] as Array<string | undefined>,
 }));
 
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ hasRole: (r: string) => r === 'platform_admin' && mocks.isPlatformAdmin }),
+}));
+vi.mock('@/hooks/useSystemHealth', () => ({
+  useSystemHealth: (tenantId?: string) => {
+    mocks.healthArgs.push(tenantId);
+    return mocks.health;
+  },
 }));
 
 import { SystemHealthDashboard } from '@/components/monitoring/SystemHealthDashboard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: ReactElement) =>
+  render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 describe('SystemHealthDashboard', () => {
-  it('renders SystemHealthDashboard without crashing', () => {
-    const { container } = wrap(<SystemHealthDashboard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    mocks.isPlatformAdmin = true;
+    mocks.health = { metrics: [], isLoading: false, error: null };
+    mocks.healthArgs = [];
+  });
+
+  it('refuses non-platform-admins without reading health metrics', () => {
+    mocks.isPlatformAdmin = false;
+    wrap(<SystemHealthDashboard />);
+    expect(screen.getByText('Platform access required')).toBeInTheDocument();
+    expect(mocks.healthArgs).toEqual([]);
+  });
+
+  it('shows the loading text while metrics load, for the given tenant', () => {
+    mocks.health = { metrics: undefined, isLoading: true, error: null };
+    wrap(<SystemHealthDashboard tenantId="t9" />);
+    expect(screen.getByText('Loading system health metrics...')).toBeInTheDocument();
+    expect(mocks.healthArgs[0]).toBe('t9');
+  });
+
+  it('shows the unavailable error when the metrics read fails', () => {
+    mocks.health = { metrics: undefined, isLoading: false, error: new Error('down') };
+    wrap(<SystemHealthDashboard />);
+    expect(screen.getByText('System health unavailable')).toBeInTheDocument();
+  });
+
+  it('shows the no-snapshot message for an empty metric list', () => {
+    wrap(<SystemHealthDashboard />);
+    expect(screen.getByText('No platform health snapshot is available.')).toBeInTheDocument();
+  });
+
+  it('uses the latest database metric and the table count', () => {
+    mocks.health = {
+      metrics: [
+        { metric_type: 'database', unit: 'disconnected', value: 0, recorded_at: '2026-03-01T08:00:00Z' },
+        { metric_type: 'database', unit: 'connected', value: 1, recorded_at: '2026-03-01T09:00:00Z' },
+        { metric_type: 'table_count', unit: 'tables', value: 1234, recorded_at: '2026-03-01T09:00:00Z' },
+      ],
+      isLoading: false,
+      error: null,
+    };
+    wrap(<SystemHealthDashboard />);
+    expect(screen.getByText('Connected')).toBeInTheDocument();
+    expect(screen.queryByText('Disconnected')).toBeNull();
+    expect(screen.getByText((1234).toLocaleString())).toBeInTheDocument();
   });
 });

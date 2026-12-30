@@ -7,6 +7,10 @@
 import { randomUUID } from 'node:crypto';
 import type { ErrorRegistryEntry } from './error-contract.registry';
 import {
+  redactClientSupportDetails,
+  redactValidationIssues,
+} from './error-contract-structured-details';
+import {
   RunAnchoredPattern,
   charClass,
   wordBoundary,
@@ -77,6 +81,11 @@ const CALLER_SCOPED_DETAIL_KEYS: ReadonlySet<string> = new Set([
   'server_id',
   'server_updated_at',
   'server_record',
+  // FR-021: the same record as the versioned conflict result names it, and the
+  // retained conflict's own id, which the resolution route takes.
+  'server_version',
+  // Feature 57 FR-032: the stored conflict the caller may read and resolve.
+  'conflict_id',
   // FR-009: the caller's own intent identity (catalogue operation, intent and
   // effect ids) an indeterminate outcome is reconciled by (apiReplayIndeterminate).
   'reconciliation_identity',
@@ -85,6 +94,22 @@ const CALLER_SCOPED_DETAIL_KEYS: ReadonlySet<string> = new Set([
   // cohort it already loaded (use-grade-submission.ts).
   'learner_id',
 ]);
+
+/**
+ * The only refusals that keep a school id (feature 30 FR-027): the caller's own
+ * acting school, server-resolved, which the "invite and name an approver" prompt
+ * is raised for, under the one key that screen reads (features 47, 48, 49). The
+ * id passes only when it is exactly a uuid; no other code, and no other key, ever
+ * carries one.
+ */
+const INVITE_PROMPT_SCHOOL_KEY: ReadonlyMap<string, string> = new Map([
+  ['ALUMNI.POLICY.NAMED_APPROVER_REQUIRED', 'organizationId'],
+  ['ALUMNI.POLICY.SELF_APPROVAL', 'organizationId'],
+  ['ALUMNI.EVIDENCE.NAMED_APPROVER_REQUIRED', 'school_id'],
+  ['ALUMNI.EVIDENCE.SELF_APPROVAL_REFUSED', 'school_id'],
+]);
+const SCHOOL_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Keep only the allowlisted detail keys of [entry]. Unregistered codes keep
@@ -100,7 +125,26 @@ export function redactDetails(
   for (const key of entry.details) {
     if (!(key in details)) continue;
     const raw = details[key];
-    if (CALLER_SCOPED_DETAIL_KEYS.has(key)) {
+    if (key === 'fields' && entry.code.startsWith('VALIDATION.')) {
+      const safe = redactValidationIssues(raw, redactSafeMessage);
+      if (safe !== undefined) out[key] = safe;
+      continue;
+    }
+    if (key === 'safe_details') {
+      const safe = redactClientSupportDetails(
+        entry.code,
+        raw,
+        redactSafeMessage,
+      );
+      if (safe !== undefined) out[key] = safe;
+      continue;
+    }
+    if (
+      CALLER_SCOPED_DETAIL_KEYS.has(key) ||
+      (INVITE_PROMPT_SCHOOL_KEY.get(entry.code) === key &&
+        typeof raw === 'string' &&
+        SCHOOL_ID.test(raw))
+    ) {
       out[key] = raw;
       continue;
     }

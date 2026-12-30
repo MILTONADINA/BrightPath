@@ -30,6 +30,10 @@ import {
   SecurityOpsVisitorEntryCreateDto,
   SecurityOpsVisitorExitDto,
 } from './dto/security-operations.dto';
+import {
+  SecurityVisitorEntryPage,
+  SecurityVisitorEntryView,
+} from './dto/security-operations-response.dto';
 
 /**
  * Purpose-limited visitor register (US-33.1). Gated by
@@ -54,9 +58,19 @@ export class SecurityOperationsController {
     summary:
       'Register a purpose-limited visitor entry (records the staff procedure; grants no access)',
   })
-  @ApiResponse({ status: 201, description: 'Entry recorded or replayed' })
-  @ApiResponse({ status: 409, description: 'Procedure unconfigured or intent reused' })
-  @ApiResponse({ status: 422, description: 'Identity does not match the procedure' })
+  @ApiResponse({
+    status: 201,
+    type: SecurityVisitorEntryView,
+    description: 'Entry recorded or replayed',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Procedure unconfigured or intent reused',
+  })
+  @ApiResponse({
+    status: 422,
+    description: 'Identity does not match the procedure',
+  })
   async register(
     @Body() dto: SecurityOpsVisitorEntryCreateDto,
     @Request() req: ExpressRequest,
@@ -68,7 +82,11 @@ export class SecurityOperationsController {
   @HttpCode(200)
   @RequireSecurityCapability('security.visitor.record')
   @ApiOperation({ summary: 'Record a visitor departure (idempotent)' })
-  @ApiResponse({ status: 200, description: 'Departure recorded or already recorded' })
+  @ApiResponse({
+    status: 200,
+    type: SecurityVisitorEntryView,
+    description: 'Departure recorded or already recorded',
+  })
   @ApiResponse({ status: 404, description: 'Not found in your school' })
   async exit(
     @Param('id', ParseUUIDPipe) id: string,
@@ -83,7 +101,11 @@ export class SecurityOperationsController {
   @ApiOperation({
     summary: 'Append a reasoned correction (the original entry is kept)',
   })
-  @ApiResponse({ status: 201, description: 'Correction appended or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: SecurityVisitorEntryView,
+    description: 'Correction appended or replayed',
+  })
   @ApiResponse({ status: 404, description: 'Not found in your school' })
   async correct(
     @Param('id', ParseUUIDPipe) id: string,
@@ -96,7 +118,11 @@ export class SecurityOperationsController {
   @Get()
   @RequireSecurityCapability('security.visitor.record')
   @ApiOperation({ summary: "List visitor entries for the caller's school" })
-  @ApiResponse({ status: 200, description: 'Keyset page (at most 100)' })
+  @ApiResponse({
+    status: 200,
+    type: SecurityVisitorEntryPage,
+    description: 'Keyset page (at most 100)',
+  })
   async list(
     @Query() query: SecurityOpsCursorQueryDto,
     @Request() req: ExpressRequest,

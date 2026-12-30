@@ -16,18 +16,16 @@ part 'feature96_learner_batch_item_dto.g.dart';
 /// * [learnerNumber] - School learner number (unique key per school)
 /// * [firstName]
 /// * [lastName]
-/// * [gradeLevelId] - Cohort: grade level id
-/// * [classSectionId] - Cohort: class section id
+/// * [gradeLevelId] - Legacy placement metadata; not used for learner-only onboarding
+/// * [classSectionId] - Legacy placement metadata; not used for learner-only onboarding
 /// * [status]
 /// * [dateOfBirth] - Only used when a new learner record must be created
 /// * [gender] - Only used when a new learner record must be created
 @BuiltValue()
 abstract class Feature96LearnerBatchItemDto
     implements
-        Built<
-          Feature96LearnerBatchItemDto,
-          Feature96LearnerBatchItemDtoBuilder
-        > {
+        Built<Feature96LearnerBatchItemDto,
+            Feature96LearnerBatchItemDtoBuilder> {
   /// School learner number (unique key per school)
   @BuiltValueField(wireName: r'learner_number')
   String get learnerNumber;
@@ -38,13 +36,13 @@ abstract class Feature96LearnerBatchItemDto
   @BuiltValueField(wireName: r'last_name')
   String get lastName;
 
-  /// Cohort: grade level id
+  /// Legacy placement metadata; not used for learner-only onboarding
   @BuiltValueField(wireName: r'grade_level_id')
-  String get gradeLevelId;
+  String? get gradeLevelId;
 
-  /// Cohort: class section id
+  /// Legacy placement metadata; not used for learner-only onboarding
   @BuiltValueField(wireName: r'class_section_id')
-  String get classSectionId;
+  String? get classSectionId;
 
   @BuiltValueField(wireName: r'status')
   Feature96LearnerBatchItemDtoStatusEnum get status;
@@ -60,9 +58,9 @@ abstract class Feature96LearnerBatchItemDto
 
   Feature96LearnerBatchItemDto._();
 
-  factory Feature96LearnerBatchItemDto([
-    void updates(Feature96LearnerBatchItemDtoBuilder b),
-  ]) = _$Feature96LearnerBatchItemDto;
+  factory Feature96LearnerBatchItemDto(
+          [void updates(Feature96LearnerBatchItemDtoBuilder b)]) =
+      _$Feature96LearnerBatchItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96LearnerBatchItemDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$Feature96LearnerBatchItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96LearnerBatchItemDto,
-    _$Feature96LearnerBatchItemDto,
+    _$Feature96LearnerBatchItemDto
   ];
 
   @override
@@ -103,16 +101,20 @@ class _$Feature96LearnerBatchItemDtoSerializer
       object.lastName,
       specifiedType: const FullType(String),
     );
-    yield r'grade_level_id';
-    yield serializers.serialize(
-      object.gradeLevelId,
-      specifiedType: const FullType(String),
-    );
-    yield r'class_section_id';
-    yield serializers.serialize(
-      object.classSectionId,
-      specifiedType: const FullType(String),
-    );
+    if (object.gradeLevelId != null) {
+      yield r'grade_level_id';
+      yield serializers.serialize(
+        object.gradeLevelId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.classSectionId != null) {
+      yield r'class_section_id';
+      yield serializers.serialize(
+        object.classSectionId,
+        specifiedType: const FullType(String),
+      );
+    }
     yield r'status';
     yield serializers.serialize(
       object.status,
@@ -140,11 +142,9 @@ class _$Feature96LearnerBatchItemDtoSerializer
     Feature96LearnerBatchItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -197,9 +197,8 @@ class _$Feature96LearnerBatchItemDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              Feature96LearnerBatchItemDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(Feature96LearnerBatchItemDtoStatusEnum),
           ) as Feature96LearnerBatchItemDtoStatusEnum;
           result.status = valueDes;
           break;

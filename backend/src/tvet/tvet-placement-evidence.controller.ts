@@ -122,7 +122,10 @@ export class TvetPlacementEvidenceController {
   @Roles(...ATTACHMENT_MANAGE_ROLES)
   @Contract.ApiTvetPlacementEvidenceCreated()
   @ApiBody({ type: RecordPlacementEvidenceDto })
-  recordEvidence(@Body() dto: RecordPlacementEvidenceDto, @Req() req: Request): Promise<TvetRes.TvetPlacementEvidenceVersionResponseDto> {
+  recordEvidence(
+    @Body() dto: RecordPlacementEvidenceDto,
+    @Req() req: Request,
+  ): Promise<TvetRes.TvetPlacementEvidenceVersionResponseDto> {
     return this.evidence.recordEvidence(
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),

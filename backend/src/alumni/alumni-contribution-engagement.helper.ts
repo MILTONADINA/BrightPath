@@ -77,9 +77,9 @@ export interface EngagementPorts extends Pick<
 
 /** Deny by default: no aggregate, relationship or calendar provider in this build. */
 export const UNCONFIGURED_ENGAGEMENT_PORTS: EngagementPorts = {
-  engagementAggregate: async () => null,
-  relationshipFacts: async () => null,
-  schoolCalendar: async () => null,
+  engagementAggregate: () => Promise.resolve(null),
+  relationshipFacts: () => Promise.resolve(null),
+  schoolCalendar: () => Promise.resolve(null),
 };
 
 export interface ContributionRouteContext {

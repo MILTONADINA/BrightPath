@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { computeObligationHeadroom } from '../finance-collection/ledger/ledger-headroom.helper';
 import { minorUnitsFromMoney } from './exact-decimal.helper';
 import { isProviderPayableInvoiceStatus } from './provider-invoice-payability';
 import type {
@@ -31,7 +32,9 @@ import type {
  * converted across currencies (INV-MONEY-002, INV-MONEY-004, FR-013).
  */
 
-export const PAYOUT_ENTITLEMENT_RESERVER = Symbol('PAYOUT_ENTITLEMENT_RESERVER');
+export const PAYOUT_ENTITLEMENT_RESERVER = Symbol(
+  'PAYOUT_ENTITLEMENT_RESERVER',
+);
 
 /** Typed reasons an entitlement reservation denies before effect. */
 export type EntitlementDenialReason =
@@ -70,7 +73,10 @@ export interface PayoutEntitlementReserver {
 /** Production default: no payout entitlement source is approved (deny). */
 export class UnresolvedPayoutEntitlementReserver implements PayoutEntitlementReserver {
   reserve(): Promise<PayoutEntitlementVerdict> {
-    return Promise.resolve({ outcome: 'deny', reason: 'payout_entitlement_unresolved' });
+    return Promise.resolve({
+      outcome: 'deny',
+      reason: 'payout_entitlement_unresolved',
+    });
   }
 }
 
@@ -81,7 +87,8 @@ export type ReservationVerdict =
 
 /** Bounded read of competing holds; reaching the cap fails closed. */
 const HELD_READ_LIMIT = 100;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** Tenant finance serialization boundary shared with every finance writer. */
 export async function lockTenantFinance(
@@ -123,7 +130,13 @@ export async function reserveEntitlementBeforeDispatch(
   if (intent.operation === 'PAYOUT') {
     const verdict = await payout.reserve(tx, intent);
     if (verdict.outcome === 'deny') return verdict;
-    return hold(tx, intent, effect, 'PAYOUT_ENTITLEMENT', verdict.entitlementRef);
+    return hold(
+      tx,
+      intent,
+      effect,
+      'PAYOUT_ENTITLEMENT',
+      verdict.entitlementRef,
+    );
   }
   const invoiceId = invoiceRefOf(intent.obligation_ref);
   if (invoiceId === null) {
@@ -140,7 +153,12 @@ export async function reserveEntitlementBeforeDispatch(
       organization_id: intent.organization_id,
       deleted_at: null,
     },
-    select: { total_amount: true, amount_paid: true, currency: true, status: true },
+    select: {
+      total_amount: true,
+      amount_paid: true,
+      currency: true,
+      status: true,
+    },
   });
   if (!invoice) {
     return intent.operation === 'PROMPT'
@@ -163,16 +181,30 @@ async function invoiceHeadroomDenial(
     status: string | null;
   },
 ): Promise<EntitlementDenialReason | null> {
-  if (!isProviderPayableInvoiceStatus(invoice.status)) return 'obligation_not_payable';
+  if (!isProviderPayableInvoiceStatus(invoice.status))
+    return 'obligation_not_payable';
   // Never assume a currency and never convert: exact ISO match only.
-  const invoiceCurrency = invoice.currency ? invoice.currency.trim().toUpperCase() : null;
+  const invoiceCurrency = invoice.currency
+    ? invoice.currency.trim().toUpperCase()
+    : null;
   if (invoiceCurrency === null || invoiceCurrency !== intent.currency) {
     return 'obligation_currency_mismatch';
   }
-  const total = minorUnitsFromMoney(invoice.total_amount);
-  const paid = minorUnitsFromMoney(invoice.amount_paid ?? new Prisma.Decimal(0));
-  if (total === null || paid === null) return 'obligation_amount_unreadable';
-  const outstanding = total > paid ? total - paid : 0n;
+  // B65-C3: the one shared obligation headroom (paid, ledger allocations,
+  // credits, waivers AND committed aid), computed under the tenant finance lock
+  // taken by reserveEntitlementBeforeDispatch.
+  const shared = await computeObligationHeadroom(tx, {
+    tenantId: intent.tenant_id,
+    organizationId: intent.organization_id,
+    obligationId: invoiceId,
+    total: invoice.total_amount,
+    amountPaid: invoice.amount_paid,
+  });
+  const floored = shared.headroom.lt(0)
+    ? new Prisma.Decimal(0)
+    : shared.headroom;
+  const outstanding = minorUnitsFromMoney(floored);
+  if (outstanding === null) return 'obligation_amount_unreadable';
 
   const held = await tx.provider_operation_reservations.findMany({
     where: {
@@ -191,7 +223,8 @@ async function invoiceHeadroomDenial(
   for (const row of held) reserved += BigInt(row.amount_minor);
   const headroom = outstanding - reserved;
   const amount = intent.amount_minor ?? 0n;
-  if (amount <= 0n || amount > headroom) return 'obligation_headroom_insufficient';
+  if (amount <= 0n || amount > headroom)
+    return 'obligation_headroom_insufficient';
   return null;
 }
 
@@ -238,7 +271,11 @@ export async function releaseReservation(
       intent_ref: intent.id,
       state: 'HELD',
     },
-    data: { state: 'RELEASED', released_at: new Date(), updated_at: new Date() },
+    data: {
+      state: 'RELEASED',
+      released_at: new Date(),
+      updated_at: new Date(),
+    },
   });
 }
 
@@ -260,7 +297,9 @@ function invoiceRefOf(ref: string | null): string | null {
  * production binding therefore answers `unresolved` (deny, fail closed) until
  * an approved source is bound to `MANDATE_ENTITLEMENT_CHECKER`.
  */
-export const MANDATE_ENTITLEMENT_CHECKER = Symbol('MANDATE_ENTITLEMENT_CHECKER');
+export const MANDATE_ENTITLEMENT_CHECKER = Symbol(
+  'MANDATE_ENTITLEMENT_CHECKER',
+);
 
 export type MandateEntitlementStatus =
   | { readonly status: 'current' }
@@ -293,7 +332,9 @@ export function mandateEntitlementDenial(
 }
 
 /** The typed entitlement denial maps to the existing OPERATION_NOT_ADMITTED (403). */
-export function entitlementDenialException(reason: EntitlementDenialReason): DomainException {
+export function entitlementDenialException(
+  reason: EntitlementDenialReason,
+): DomainException {
   return new DomainException(
     ErrorCode.PROVIDER_OPERATION_NOT_ADMITTED,
     'This provider operation has no current reserved entitlement',

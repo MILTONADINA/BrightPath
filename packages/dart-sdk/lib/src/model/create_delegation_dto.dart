@@ -58,7 +58,7 @@ class _$CreateDelegationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateDelegationDto,
-    _$CreateDelegationDto,
+    _$CreateDelegationDto
   ];
 
   @override
@@ -108,11 +108,9 @@ class _$CreateDelegationDtoSerializer
     CreateDelegationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

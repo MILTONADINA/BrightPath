@@ -5,6 +5,7 @@
  */
 import type { ExportRecord, ExportSnapshot } from '@/lib/api/financial/finance-adjustments/types';
 import type { StatusTone } from './components/AdjustmentsStatus';
+import { canSaveFile, downloadJSON } from '@/lib/exports/portal-export';
 
 export type ExportViewState = 'ready' | 'expired' | 'revoked' | 'unknown';
 
@@ -30,19 +31,7 @@ export const EXPORT_STATE_VIEW: Readonly<Record<ExportViewState, { tone: StatusT
 
 /** Save the snapshot as a JSON file. Returns false when the browser cannot. */
 export function saveSnapshotFile(snapshot: ExportSnapshot): boolean {
-  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return false;
-  const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  try {
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `finance-export-${snapshot.id}.json`;
-    anchor.rel = 'noopener';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  if (!canSaveFile()) return false;
+  downloadJSON(snapshot, `finance-export-${snapshot.id}.json`);
   return true;
 }

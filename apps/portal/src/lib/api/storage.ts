@@ -34,34 +34,30 @@ export async function deleteFile(_bucket: string, _path: string): Promise<void> 
   return;
 }
 
-export async function downloadFile(bucket: string, path: string): Promise<Blob> {
+export type StorageReference =
+  | { reservationId: string; sharedResourceId?: never; fileIndex?: never }
+  | { sharedResourceId: string; fileIndex?: number; reservationId?: never };
+
+export async function downloadFile(reference: StorageReference): Promise<Blob> {
   const { data } = await backendApi.get<Blob>('/storage/download', {
-    params: { bucket, path },
+    params: reference,
     responseType: 'blob',
   });
   return data;
 }
 
-export async function listFiles(
-  bucket: string,
-  path: string
-): Promise<Array<{ name: string; id: string }>> {
-  const { data } = await backendApi.get<Array<{ name: string; id: string }>>(
-    '/storage/list',
-    { params: { bucket, path } }
-  );
-  return data;
-}
+// J070: there is no storage listing (feature 26 FR-012, feature 54): a client
+// names a server record, never a bucket path.
 
 export async function createSignedUrl(
-  bucket: string,
-  path: string,
-  expiresIn = 3600
+  reference: StorageReference,
+  expiresIn = 300,
+  purpose: 'download' | 'view' = 'download'
 ): Promise<string> {
   const { data } = await backendApi.post<{ signedUrl: string }>('/storage/signed-url', {
-    bucket,
-    path,
+    ...reference,
     expiresIn,
+    purpose,
   });
   return data.signedUrl;
 }

@@ -58,9 +58,9 @@ abstract class SaasLifecycleTermViewDto
 
   SaasLifecycleTermViewDto._();
 
-  factory SaasLifecycleTermViewDto([
-    void updates(SaasLifecycleTermViewDtoBuilder b),
-  ]) = _$SaasLifecycleTermViewDto;
+  factory SaasLifecycleTermViewDto(
+          [void updates(SaasLifecycleTermViewDtoBuilder b)]) =
+      _$SaasLifecycleTermViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleTermViewDtoBuilder b) => b;
@@ -75,7 +75,7 @@ class _$SaasLifecycleTermViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleTermViewDto,
-    _$SaasLifecycleTermViewDto,
+    _$SaasLifecycleTermViewDto
   ];
 
   @override
@@ -144,11 +144,9 @@ class _$SaasLifecycleTermViewDtoSerializer
     SaasLifecycleTermViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

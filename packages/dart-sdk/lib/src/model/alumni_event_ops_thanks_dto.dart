@@ -41,9 +41,9 @@ abstract class AlumniEventOpsThanksDto
 
   AlumniEventOpsThanksDto._();
 
-  factory AlumniEventOpsThanksDto([
-    void updates(AlumniEventOpsThanksDtoBuilder b),
-  ]) = _$AlumniEventOpsThanksDto;
+  factory AlumniEventOpsThanksDto(
+          [void updates(AlumniEventOpsThanksDtoBuilder b)]) =
+      _$AlumniEventOpsThanksDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventOpsThanksDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$AlumniEventOpsThanksDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventOpsThanksDto,
-    _$AlumniEventOpsThanksDto,
+    _$AlumniEventOpsThanksDto
   ];
 
   @override
@@ -104,11 +104,9 @@ class _$AlumniEventOpsThanksDtoSerializer
     AlumniEventOpsThanksDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

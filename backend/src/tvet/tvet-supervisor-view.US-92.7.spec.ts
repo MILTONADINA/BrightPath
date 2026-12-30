@@ -48,7 +48,10 @@ const att = (over: Record<string, unknown>) => ({
   ...over,
 });
 
-const ctx = (userId: string, roles = ['teacher']): AttachmentOwnershipContext => ({
+const ctx = (
+  userId: string,
+  roles = ['teacher'],
+): AttachmentOwnershipContext => ({
   userId,
   userRoles: roles,
   tenantId: TENANT,
@@ -79,14 +82,23 @@ describe('US-92.7 exact-version authorized attestation count', () => {
   });
 
   it('does not count an attestation on another entry version', () => {
-    const counts = countEntryAttestations(entry, [att({ entry_version: 1 })], assignments);
+    const counts = countEntryAttestations(
+      entry,
+      [att({ entry_version: 1 })],
+      assignments,
+    );
     expect(counts.counted_supervisor_attestations).toBe(0);
   });
 
   it('does not trust a snapshot naming another signer assignment', () => {
     const counts = countEntryAttestations(
       entry,
-      [att({ signer_id: OLD_SUP, signer_authority_snapshot: { assignment_id: 'asg-new' } })],
+      [
+        att({
+          signer_id: OLD_SUP,
+          signer_authority_snapshot: { assignment_id: 'asg-new' },
+        }),
+      ],
       assignments,
     );
     expect(counts.counted_supervisor_attestations).toBe(0);
@@ -96,7 +108,13 @@ describe('US-92.7 exact-version authorized attestation count', () => {
   it('a learner attestation is never a supervisor count', () => {
     const counts = countEntryAttestations(
       entry,
-      [att({ kind: 'learner', signer_id: 'learner-1', signer_authority_snapshot: {} })],
+      [
+        att({
+          kind: 'learner',
+          signer_id: 'learner-1',
+          signer_authority_snapshot: {},
+        }),
+      ],
       assignments,
     );
     expect(counts.learner_attested).toBe(true);
@@ -158,7 +176,9 @@ function viewPrisma() {
 describe('US-92.7 purpose-scoped supervisor view', () => {
   it('returns only current versions, counts and evidence metadata for the current supervisor', async () => {
     const prisma = viewPrisma();
-    const svc = new TvetSupervisorViewService(prisma as unknown as PrismaService);
+    const svc = new TvetSupervisorViewService(
+      prisma as unknown as PrismaService,
+    );
     const view = await svc.view(PLACEMENT, ctx(NEW_SUP), { limit: 100 });
 
     expect(view.placement.assignment_id).toBe('asg-new');
@@ -184,15 +204,21 @@ describe('US-92.7 purpose-scoped supervisor view', () => {
   });
 
   it('refuses the replaced supervisor', async () => {
-    const svc = new TvetSupervisorViewService(viewPrisma() as unknown as PrismaService);
-    const err = await svc.view(PLACEMENT, ctx(OLD_SUP), {}).catch((e: unknown) => e);
+    const svc = new TvetSupervisorViewService(
+      viewPrisma() as unknown as PrismaService,
+    );
+    const err = await svc
+      .view(PLACEMENT, ctx(OLD_SUP), {})
+      .catch((e: unknown) => e);
     expect(codeOf(err)).toBe('PLACEMENT.SUPERVISOR.NOT_CURRENT');
   });
 
   it('answers the generic not-found for another school', async () => {
     const prisma = viewPrisma();
     prisma.industry_attachments.findFirst.mockResolvedValueOnce(null);
-    const svc = new TvetSupervisorViewService(prisma as unknown as PrismaService);
+    const svc = new TvetSupervisorViewService(
+      prisma as unknown as PrismaService,
+    );
     await expect(svc.view(PLACEMENT, ctx(NEW_SUP), {})).rejects.toBeInstanceOf(
       NotFoundException,
     );
@@ -200,7 +226,10 @@ describe('US-92.7 purpose-scoped supervisor view', () => {
 });
 
 describe('US-92.7 duplicate, out-of-order and truthful loss state', () => {
-  const syncPrisma = (stored: Record<string, unknown> | null, lastSeq: bigint | null) => ({
+  const syncPrisma = (
+    stored: Record<string, unknown> | null,
+    lastSeq: bigint | null,
+  ) => ({
     industry_attachments: {
       findFirst: jest.fn().mockResolvedValue({
         id: PLACEMENT,
@@ -211,18 +240,25 @@ describe('US-92.7 duplicate, out-of-order and truthful loss state', () => {
     },
     students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }) },
     attachment_logbooks: {
-      findFirst: jest.fn().mockResolvedValue({ entry_version: 1, superseding_entries: [] }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ entry_version: 1, superseding_entries: [] }),
     },
     placement_log_sync_records: {
       findFirst: jest
         .fn()
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce(stored)
-        .mockResolvedValueOnce(lastSeq === null ? null : { device_seq: lastSeq }),
+        .mockResolvedValueOnce(
+          lastSeq === null ? null : { device_seq: lastSeq },
+        ),
       groupBy: jest.fn().mockResolvedValue([
         {
           device_id: 'device-lost',
-          _max: { device_seq: BigInt(3), server_received_at: new Date('2026-11-04T00:00:00.000Z') },
+          _max: {
+            device_seq: BigInt(3),
+            server_received_at: new Date('2026-11-04T00:00:00.000Z'),
+          },
           _count: { _all: 3 },
         },
       ]),
@@ -252,14 +288,18 @@ describe('US-92.7 duplicate, out-of-order and truthful loss state', () => {
       { content_digest: 'f'.repeat(64), logbook_id: 'log-1', entry_version: 1 },
       null,
     );
-    const err = await svc(prisma).sync(PLACEMENT, learner, body).catch((e: unknown) => e);
+    const err = await svc(prisma)
+      .sync(PLACEMENT, learner, body)
+      .catch((e: unknown) => e);
     expect(codeOf(err)).toBe('PLACEMENT.SYNC.DIVERGENT');
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('an out-of-order device sequence is an explicit conflict', async () => {
     const prisma = syncPrisma(null, BigInt(3));
-    const err = await svc(prisma).sync(PLACEMENT, learner, body).catch((e: unknown) => e);
+    const err = await svc(prisma)
+      .sync(PLACEMENT, learner, body)
+      .catch((e: unknown) => e);
     expect(codeOf(err)).toBe('PLACEMENT.SYNC.OUT_OF_ORDER');
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -275,7 +315,8 @@ describe('US-92.7 duplicate, out-of-order and truthful loss state', () => {
         last_server_received_at: '2026-11-04T00:00:00.000Z',
       },
     ]);
-    const where = prisma.placement_log_sync_records.groupBy.mock.calls[0][0].where;
+    const where =
+      prisma.placement_log_sync_records.groupBy.mock.calls[0][0].where;
     expect(where).toMatchObject({
       tenant_id: TENANT,
       organization_id: ORG,

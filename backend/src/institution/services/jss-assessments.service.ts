@@ -1,9 +1,9 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { ActorRoleRow } from '../../common/organization-scope.helper';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
-import { resolveJssScoreTenant, assertJssScoreWithinBounds } from './jss-tenant-guard'; // prettier-ignore
+import { resolveJssCallerTenant, resolveJssScoreTenant, assertJssScoreWithinBounds } from './jss-tenant-guard'; // prettier-ignore
 import { createAssessmentSerialized } from './jss-assessment-create.helper';
 import { learnerReadScopeWhere } from './institution-learner-scope.helper';
 import {
@@ -26,13 +26,10 @@ export class JssAssessmentsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAllAssessments(userId: string, subject?: string) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    const tenantId = await resolveJssCallerTenant(this.prisma, userId);
 
     const where: Prisma.jss_practical_assessmentsWhereInput = {
-      tenant_id: profile.tenant_id,
+      tenant_id: tenantId,
     };
     if (subject && subject !== 'All Subjects') where.subject = subject;
 
@@ -45,30 +42,19 @@ export class JssAssessmentsService {
   }
 
   async createAssessment(userId: string, data: CreatePracticalAssessmentDto) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    const tenantId = await resolveJssCallerTenant(this.prisma, userId);
 
     // INV-CONC-001 + INV-TIME-003: the dedup read, the day resolution and the
     // write live in one database-serialized unit (see the helper's contract).
-    return createAssessmentSerialized(
-      this.prisma,
-      profile.tenant_id,
-      userId,
-      data,
-    );
+    return createAssessmentSerialized(this.prisma, tenantId, userId, data);
   }
 
   async getScores(userId: string, assessmentId?: string, studentId?: string) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    const tenantId = await resolveJssCallerTenant(this.prisma, userId);
 
     // SEC-F8-SIB: one reachable learner, or only the caller's schools.
     const where: Prisma.jss_practical_scoresWhereInput =
-      await learnerReadScopeWhere(this.prisma, profile.tenant_id, userId, studentId); // prettier-ignore
+      await learnerReadScopeWhere(this.prisma, tenantId, userId, studentId); // prettier-ignore
     if (assessmentId) where.assessment_id = assessmentId;
     if (studentId) where.student_id = studentId;
 
@@ -94,22 +80,16 @@ export class JssAssessmentsService {
   }
 
   async findAllCareerActivities(userId: string, _category?: string) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    const tenantId = await resolveJssCallerTenant(this.prisma, userId);
 
     return this.prisma.career_exploration_activities.findMany({
-      where: { tenant_id: profile.tenant_id },
+      where: { tenant_id: tenantId },
       take: 100,
     });
   }
 
   async createCareerActivity(userId: string, data: CreateCareerActivityDto) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    const tenantId = await resolveJssCallerTenant(this.prisma, userId);
 
     // INV-TIME-001/002: career_exploration_activities.date is @db.Date on the
     // CORRECT model (schema.prisma `model career_exploration_activities`;
@@ -119,11 +99,11 @@ export class JssAssessmentsService {
     // calendar day, exactly as the sibling assessment write does.
     const activityDay =
       data.activity_date ??
-      (await resolveTenantLocalDate(this.prisma, profile.tenant_id));
+      (await resolveTenantLocalDate(this.prisma, tenantId));
 
     return this.prisma.career_exploration_activities.create({
       data: {
-        tenant_id: profile.tenant_id,
+        tenant_id: tenantId,
         title: data.name,
         // activity_type is its own field; the portal's category → career_cluster.
         activity_type: data.activity_type ?? 'general',
@@ -142,14 +122,11 @@ export class JssAssessmentsService {
     studentId?: string,
     authorizedRoleRows?: ActorRoleRow[],
   ) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    const tenantId = await resolveJssCallerTenant(this.prisma, userId);
 
     return fetchCareerInterests(
       this.prisma,
-      profile.tenant_id,
+      tenantId,
       userId,
       studentId,
       authorizedRoleRows,
@@ -161,14 +138,11 @@ export class JssAssessmentsService {
     data: RecordCareerInterestDto,
     authorizedRoleRows?: ActorRoleRow[],
   ) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    const tenantId = await resolveJssCallerTenant(this.prisma, userId);
 
     return saveCareerInterest(
       this.prisma,
-      profile.tenant_id,
+      tenantId,
       userId,
       data,
       authorizedRoleRows,

@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { assertMaterializationWithinLimit } from '../../common/materialization-limit.helper';
 import {
   assertHearingBinding,
   type HearingPartyRole,
@@ -73,6 +74,11 @@ export async function assertHearingReceiptsBind(
       skip: rows.length,
       take: RECEIPT_PAGE_SIZE,
     });
+    assertMaterializationWithinLimit(
+      rows.length,
+      page.length,
+      'conduct hearing receipt read',
+    );
     rows.push(...page);
     if (page.length < RECEIPT_PAGE_SIZE) break;
   }

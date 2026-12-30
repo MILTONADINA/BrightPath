@@ -4,6 +4,7 @@
  */
 
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { principalScopeReset } from '../principal-scope';
 
 export interface UIState {
     sidebarOpen: boolean;
@@ -25,6 +26,12 @@ const initialState: UIState = {
 const uiSlice = createSlice({
     name: 'ui',
     initialState,
+    extraReducers: (builder) => {
+        // FR-015: UI notifications belong to the principal that produced them.
+        builder.addCase(principalScopeReset, (state) => {
+            state.notifications = [];
+        });
+    },
     reducers: {
         toggleSidebar: (state) => {
             state.sidebarOpen = !state.sidebarOpen;

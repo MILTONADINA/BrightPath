@@ -20,10 +20,8 @@ part 'platform_controller_get_platform_revenue200_response.g.dart';
 @BuiltValue()
 abstract class PlatformControllerGetPlatformRevenue200Response
     implements
-        Built<
-          PlatformControllerGetPlatformRevenue200Response,
-          PlatformControllerGetPlatformRevenue200ResponseBuilder
-        > {
+        Built<PlatformControllerGetPlatformRevenue200Response,
+            PlatformControllerGetPlatformRevenue200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class PlatformControllerGetPlatformRevenue200Response
 
   PlatformControllerGetPlatformRevenue200Response._();
 
-  factory PlatformControllerGetPlatformRevenue200Response([
-    void updates(PlatformControllerGetPlatformRevenue200ResponseBuilder b),
-  ]) = _$PlatformControllerGetPlatformRevenue200Response;
+  factory PlatformControllerGetPlatformRevenue200Response(
+          [void updates(
+              PlatformControllerGetPlatformRevenue200ResponseBuilder b)]) =
+      _$PlatformControllerGetPlatformRevenue200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformControllerGetPlatformRevenue200ResponseBuilder b,
-  ) => b;
+          PlatformControllerGetPlatformRevenue200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformControllerGetPlatformRevenue200Response>
-  get serializer =>
-      _$PlatformControllerGetPlatformRevenue200ResponseSerializer();
+      get serializer =>
+          _$PlatformControllerGetPlatformRevenue200ResponseSerializer();
 }
 
 class _$PlatformControllerGetPlatformRevenue200ResponseSerializer
@@ -59,7 +58,7 @@ class _$PlatformControllerGetPlatformRevenue200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PlatformControllerGetPlatformRevenue200Response,
-    _$PlatformControllerGetPlatformRevenue200Response,
+    _$PlatformControllerGetPlatformRevenue200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$PlatformControllerGetPlatformRevenue200ResponseSerializer
     PlatformControllerGetPlatformRevenue200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

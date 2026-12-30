@@ -32,10 +32,8 @@ part 'institution_rules_curriculum_version_response_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesCurriculumVersionResponseDto
     implements
-        Built<
-          InstitutionRulesCurriculumVersionResponseDto,
-          InstitutionRulesCurriculumVersionResponseDtoBuilder
-        > {
+        Built<InstitutionRulesCurriculumVersionResponseDto,
+            InstitutionRulesCurriculumVersionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -78,18 +76,20 @@ abstract class InstitutionRulesCurriculumVersionResponseDto
 
   InstitutionRulesCurriculumVersionResponseDto._();
 
-  factory InstitutionRulesCurriculumVersionResponseDto([
-    void updates(InstitutionRulesCurriculumVersionResponseDtoBuilder b),
-  ]) = _$InstitutionRulesCurriculumVersionResponseDto;
+  factory InstitutionRulesCurriculumVersionResponseDto(
+          [void updates(
+              InstitutionRulesCurriculumVersionResponseDtoBuilder b)]) =
+      _$InstitutionRulesCurriculumVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InstitutionRulesCurriculumVersionResponseDtoBuilder b,
-  ) => b;
+          InstitutionRulesCurriculumVersionResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InstitutionRulesCurriculumVersionResponseDto>
-  get serializer => _$InstitutionRulesCurriculumVersionResponseDtoSerializer();
+      get serializer =>
+          _$InstitutionRulesCurriculumVersionResponseDtoSerializer();
 }
 
 class _$InstitutionRulesCurriculumVersionResponseDtoSerializer
@@ -98,7 +98,7 @@ class _$InstitutionRulesCurriculumVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesCurriculumVersionResponseDto,
-    _$InstitutionRulesCurriculumVersionResponseDto,
+    _$InstitutionRulesCurriculumVersionResponseDto
   ];
 
   @override
@@ -184,11 +184,9 @@ class _$InstitutionRulesCurriculumVersionResponseDtoSerializer
     InstitutionRulesCurriculumVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

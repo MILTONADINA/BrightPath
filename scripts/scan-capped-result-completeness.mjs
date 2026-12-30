@@ -763,19 +763,6 @@ function tsBindingNames(name, output = []) {
   return output;
 }
 
-function tsBindingEntries(name, owner, output = []) {
-  if (ts.isIdentifier(name)) {
-    output.push({ name: name.text, bindingDeclaration: owner });
-    return output;
-  }
-  for (const element of name.elements) {
-    if (!ts.isOmittedExpression(element)) {
-      tsBindingEntries(element.name, element, output);
-    }
-  }
-  return output;
-}
-
 function isTsFunctionLike(node) {
   return (
     ts.isFunctionDeclaration(node) ||
@@ -815,18 +802,6 @@ function collectTsScopes(sourceFile) {
   }
   ts.forEachChild(sourceFile, visit);
   return scopes;
-}
-
-function tsExpressionIdentifiers(node, output = new Set()) {
-  if (!node) return output;
-  if (ts.isIdentifier(node)) output.add(node.text);
-  // TypeScript's forEachChild stops when a callback returns a truthy value.
-  // Use a block callback so the Set returned by the recursive call cannot
-  // accidentally turn this full-tree walk into a first-child walk.
-  ts.forEachChild(node, (child) => {
-    tsExpressionIdentifiers(child, output);
-  });
-  return output;
 }
 
 function tsIdentifierIsValueReference(identifier) {
@@ -1760,22 +1735,6 @@ function tsHasExplicitMarker(node, provenance, relevantOrigins) {
     current = current.parent;
   }
   return false;
-}
-
-function tsContainsAbrupt(node) {
-  let abrupt = false;
-  function visit(current) {
-    if (
-      ts.isThrowStatement(current) || ts.isReturnStatement(current) ||
-      ts.isContinueStatement(current) || ts.isBreakStatement(current)
-    ) {
-      abrupt = true;
-      return;
-    }
-    ts.forEachChild(current, visit);
-  }
-  visit(node);
-  return abrupt;
 }
 
 function tsOriginIdentity(origin) {
@@ -2853,12 +2812,10 @@ function tsPagerExitPredicate(expression, pageName, cap, provenance, origin) {
     condition.operator === ts.SyntaxKind.ExclamationToken
   ) {
     const binding = tsDirectLengthBinding(condition.operand, provenance);
-    return Boolean(
-      binding?.name === pageName &&
+    return binding?.name === pageName &&
       binding.origins.some((candidate) =>
         tsOriginIdentity(candidate) === tsOriginIdentity(origin)
-      )
-    ) ? "empty" : "";
+      ) ? "empty" : "";
   }
   if (!ts.isBinaryExpression(condition)) return "";
   const binding = tsDirectLengthBinding(condition.left, provenance);
@@ -2878,115 +2835,6 @@ function tsPagerExitPredicate(expression, pageName, cap, provenance, origin) {
     (condition.operatorToken.kind === ts.SyntaxKind.EqualsEqualsToken ||
       condition.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken)
   ) ? "empty" : "";
-}
-
-function tsPaginationBindings(origin) {
-  const bindings = [];
-  const seen = new Set();
-  const addExpression = (expression, mode) => {
-    for (const identifier of tsExpressionIdentifierNodes(expression)) {
-      const bindingDeclaration = tsLexicalBinding(identifier);
-      const key = `${identifier.text}:${bindingDeclaration?.pos ?? ""}:${mode}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      bindings.push({
-        name: identifier.text,
-        mode,
-        bindingDeclaration,
-      });
-    }
-  };
-  const paginationMode = (name) => name === "page"
-    ? "page"
-    : name === "skip" || name === "offset" || name === "from"
-      ? "offset"
-      : ["after", "cursor", "gt", "gte"].includes(name)
-        ? "keyset"
-        : "";
-  function visitSpread(expression) {
-    const node = unwrapTs(expression);
-    if (ts.isConditionalExpression(node)) {
-      visitSpread(node.whenTrue);
-      visitSpread(node.whenFalse);
-      return;
-    }
-    if (
-      ts.isBinaryExpression(node) &&
-      [
-        ts.SyntaxKind.AmpersandAmpersandToken,
-        ts.SyntaxKind.BarBarToken,
-        ts.SyntaxKind.QuestionQuestionToken,
-      ].includes(node.operatorToken.kind)
-    ) {
-      visitSpread(node.left);
-      visitSpread(node.right);
-      return;
-    }
-    if (
-      ts.isCallExpression(node) &&
-      /^(?:createdat)?cursorargs$/i.test(
-        tsCallMemberName(node.expression) || node.expression.getText(),
-      )
-    ) {
-      for (const argument of node.arguments) addExpression(argument, "keyset");
-      return;
-    }
-    const resolved = tsConstObjectExpression(node);
-    if (resolved) visitOptions(resolved.node, false);
-  }
-  function visitOptions(options, allowContainers = true) {
-    for (const property of options.properties) {
-      if (ts.isSpreadAssignment(property)) {
-        visitSpread(property.expression);
-        continue;
-      }
-      const name = toSnake(tsResolvedPropertyName(property.name));
-      const value = tsPropertyValue(property);
-      if (!name || !value) continue;
-      const mode = paginationMode(name);
-      if (mode) {
-        addExpression(value, mode);
-        continue;
-      }
-      if (allowContainers && REQUEST_CAP_CONTAINERS.has(name)) {
-        const nested = tsConstObjectExpression(value);
-        if (nested) visitOptions(nested.node, false);
-      }
-    }
-  }
-  const root = unwrapTs(origin.bindingNode ?? origin.node);
-  if (!root) return bindings;
-  function visit(node) {
-    if (node !== root && isTsFunctionLike(node)) return;
-    if (ts.isCallExpression(node)) {
-      const member = tsCallMemberName(node.expression);
-      if (member === "range" && node.arguments[0]) {
-        addExpression(node.arguments[0], "offset");
-      } else if (
-        (member === "gt" || member === "gte") &&
-        tsStaticString(node.arguments[0]) === "id" &&
-        node.arguments[1]
-      ) {
-        addExpression(node.arguments[1], "keyset");
-      }
-      if (
-        /^(?:createdat)?cursorargs$/i.test(
-          member || node.expression.getText(),
-        )
-      ) {
-        for (const argument of node.arguments) addExpression(argument, "keyset");
-      }
-      if (node === origin.node || member === "findmany") {
-        for (const argument of node.arguments) {
-          const options = tsConstObjectExpression(argument);
-          if (options) visitOptions(options.node);
-        }
-      }
-    }
-    ts.forEachChild(node, visit);
-  }
-  visit(root);
-  return bindings;
 }
 
 const TS_PAGINATION_FIELDS = new Set([
@@ -3338,7 +3186,7 @@ function tsPagerLastRowReference(expression, pageName, pageBinding) {
     tsPagerLastRowId(property.initializer, pageName, pageBinding);
 }
 
-function tsStaticOrderExpression(expression, seen = new Set()) {
+function tsStaticOrderExpression(expression) {
   const node = unwrapTs(expression);
   if (ts.isObjectLiteralExpression(node) || ts.isArrayLiteralExpression(node)) {
     return node;
@@ -4766,8 +4614,8 @@ function tokenizeDart(source) {
     }
     const tokenLine = line;
     const start = index;
-    const rawPrefix = (char === "r" || char === "R") && /['\"]/.test(source[index + 1]);
-    if (/['\"]/.test(char) || rawPrefix) {
+    const rawPrefix = (char === "r" || char === "R") && /['"]/.test(source[index + 1]);
+    if (/['"]/.test(char) || rawPrefix) {
       if (rawPrefix) index += 1;
       const quote = source[index];
       const triple = source.slice(index, index + 3) === quote.repeat(3);

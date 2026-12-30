@@ -7,7 +7,10 @@ import {
   fineSourceKey,
   readFineHeadroomBySource,
 } from './library-fine-obligation.helper';
-import { libraryPageCursor, libraryPageLimit } from './library-list-pages.helper';
+import {
+  libraryPageCursor,
+  libraryPageLimit,
+} from './library-list-pages.helper';
 import type { LibraryReadScope } from './library-custody-reads.helper';
 
 const DAY_MS = 86_400_000;
@@ -15,7 +18,9 @@ const ORDER = [{ created_at: 'desc' as const }, { id: 'desc' as const }];
 
 function dateOnly(value: Date | string | null | undefined): string | null {
   if (!value) return null;
-  return typeof value === 'string' ? value.slice(0, 10) : value.toISOString().slice(0, 10);
+  return typeof value === 'string'
+    ? value.slice(0, 10)
+    : value.toISOString().slice(0, 10);
 }
 
 /**

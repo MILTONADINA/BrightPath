@@ -1,13 +1,21 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_generated/l10n/app_localizations.dart';
+import 'l10n/sync/sync_l10n.dart';
 import 'i18n/locale_activation_gate.dart';
 import 'core/auth/auth_service.dart';
 import 'core/debug/sync_debug_overlay.dart';
 import 'core/notifications/push_notification_service.dart';
 import 'core/notifications/push_event_feed_wake.dart';
+import 'core/offline/intent/intent_providers.dart'
+    show intentDispatcherProvider;
+import 'core/offline/intent/intent_session_dispatcher.dart'
+    show wakeTypedIntentDrain;
 import 'core/offline/sync_status_banner.dart';
 import 'core/performance/performance_monitor.dart';
 import 'core/router/app_router.dart';
@@ -37,12 +45,15 @@ class BrightPathApp extends ConsumerWidget {
       isAuthenticated: () =>
           ref.read(authProvider).status == AuthStatus.authenticated,
     );
-    configurePushEventFeedWake(
-      () => ref.read(durableEventFeedProvider)?.wake(),
-    );
+    configurePushEventFeedWake(() {
+      ref.read(durableEventFeedProvider)?.wake();
+      // ADR-012 F7: push receipt and deep-link taps drain typed intents under
+      // the foreground fences (same generation and partition as the drain).
+      wakeTypedIntentDrain(() => ref.read(intentDispatcherProvider)).ignore();
+    });
 
-    // Wrap the app with the performance HUD in debug/profile mode.
-    // In release mode PerformanceHud is a transparent passthrough.
+    // Wrap the app with the performance HUD in debug builds only.
+    // In profile and release builds PerformanceHud is a transparent passthrough.
     return MaterialApp.router(
       title: 'BrightPath',
       theme: BrightPathTheme.light,
@@ -50,11 +61,14 @@ class BrightPathApp extends ConsumerWidget {
       highContrastTheme: BrightPathTheme.highContrast,
       highContrastDarkTheme: BrightPathTheme.highContrast,
       themeMode: ThemeMode.system,
+      // routerProvider supplies standalone Material pages for go_router 17,
+      // whose automatic app-type detection still uses Flutter's legacy type.
       routerConfig: router,
       debugShowCheckedModeBanner: false,
       // ── Localization ─────────────────────────────────────────────────────
       localizationsDelegates: const [
         AppLocalizations.delegate,
+        SyncLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
@@ -69,7 +83,7 @@ class BrightPathApp extends ConsumerWidget {
       // Layer order (innermost → outermost):
       //   UpdateGate → blocks navigation until update check passes.
       //   SyncStatusBanner → shown when operations permanently fail
-      //   PerformanceHud → debug-only overlay; transparent passthrough in release.
+      //   PerformanceHud → debug-only overlay; passthrough in profile/release.
       //   SyncDebugOverlay → debug-only
       builder: (context, child) {
         final gated = UpdateGate(child: child ?? const SizedBox.shrink());

@@ -46,9 +46,9 @@ abstract class CreateBulkImportJobDto
 
   CreateBulkImportJobDto._();
 
-  factory CreateBulkImportJobDto([
-    void updates(CreateBulkImportJobDtoBuilder b),
-  ]) = _$CreateBulkImportJobDto;
+  factory CreateBulkImportJobDto(
+          [void updates(CreateBulkImportJobDtoBuilder b)]) =
+      _$CreateBulkImportJobDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateBulkImportJobDtoBuilder b) => b;
@@ -63,7 +63,7 @@ class _$CreateBulkImportJobDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateBulkImportJobDto,
-    _$CreateBulkImportJobDto,
+    _$CreateBulkImportJobDto
   ];
 
   @override
@@ -83,7 +83,7 @@ class _$CreateBulkImportJobDtoSerializer
     yield serializers.serialize(
       object.rows,
       specifiedType: const FullType(BuiltList, [
-        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
       ]),
     );
     yield r'organizationId';
@@ -95,10 +95,8 @@ class _$CreateBulkImportJobDtoSerializer
       yield r'mapping';
       yield serializers.serialize(
         object.mapping,
-        specifiedType: const FullType(BuiltMap, [
-          FullType(String),
-          FullType(String),
-        ]),
+        specifiedType:
+            const FullType(BuiltMap, [FullType(String), FullType(String)]),
       );
     }
     yield r'idempotencyKey';
@@ -121,11 +119,9 @@ class _$CreateBulkImportJobDtoSerializer
     CreateBulkImportJobDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,10 +147,8 @@ class _$CreateBulkImportJobDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(BuiltMap, [
-                FullType(String),
-                FullType.nullable(JsonObject),
-              ]),
+              FullType(
+                  BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
             ]),
           ) as BuiltList<BuiltMap<String, JsonObject?>>;
           result.rows.replace(valueDes);
@@ -169,10 +163,8 @@ class _$CreateBulkImportJobDtoSerializer
         case r'mapping':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(String),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(String)]),
           ) as BuiltMap<String, String>;
           result.mapping.replace(valueDes);
           break;

@@ -44,7 +44,11 @@ export class ReleaseCatalogueGateService {
   isCompiledTypedOperation(context: ExecutionContext): boolean {
     const binding = this.bindingOf(context);
     const entry = binding === null ? undefined : this.index.get(binding);
-    return entry !== undefined && entry.operation_class !== 'GENERIC_SYNC';
+    return (
+      entry !== undefined &&
+      entry.deny_only !== true &&
+      entry.operation_class !== 'GENERIC_SYNC'
+    );
   }
 
   async evaluate(

@@ -12,30 +12,31 @@ part 'native_session_custody_storage_transfer_error_code.g.dart';
 class NativeSessionCustodyStorageTransferErrorCode extends EnumClass {
   @BuiltValueEnumConst(wireName: r'STORAGE.TRANSFER.LEGACY_UPLOAD_DISABLED')
   static const NativeSessionCustodyStorageTransferErrorCode
-  sTORAGEPeriodTRANSFERPeriodLEGACYUPLOADDISABLED =
+      sTORAGEPeriodTRANSFERPeriodLEGACYUPLOADDISABLED =
       _$sTORAGEPeriodTRANSFERPeriodLEGACYUPLOADDISABLED;
   @BuiltValueEnumConst(wireName: r'STORAGE.TRANSFER.CLIENT_PATH_REFUSED')
   static const NativeSessionCustodyStorageTransferErrorCode
-  sTORAGEPeriodTRANSFERPeriodCLIENTPATHREFUSED =
+      sTORAGEPeriodTRANSFERPeriodCLIENTPATHREFUSED =
       _$sTORAGEPeriodTRANSFERPeriodCLIENTPATHREFUSED;
   @BuiltValueEnumConst(wireName: r'STORAGE.TRANSFER.RESERVATION_NOT_FOUND')
   static const NativeSessionCustodyStorageTransferErrorCode
-  sTORAGEPeriodTRANSFERPeriodRESERVATIONNOTFOUND =
+      sTORAGEPeriodTRANSFERPeriodRESERVATIONNOTFOUND =
       _$sTORAGEPeriodTRANSFERPeriodRESERVATIONNOTFOUND;
   @BuiltValueEnumConst(wireName: r'STORAGE.TRANSFER.AUTHORITY_URL_REFUSED')
   static const NativeSessionCustodyStorageTransferErrorCode
-  sTORAGEPeriodTRANSFERPeriodAUTHORITYURLREFUSED =
+      sTORAGEPeriodTRANSFERPeriodAUTHORITYURLREFUSED =
       _$sTORAGEPeriodTRANSFERPeriodAUTHORITYURLREFUSED;
   @BuiltValueEnumConst(wireName: r'STORAGE.PROXY.BOUNDARY_DENIED')
   static const NativeSessionCustodyStorageTransferErrorCode
-  sTORAGEPeriodPROXYPeriodBOUNDARYDENIED =
+      sTORAGEPeriodPROXYPeriodBOUNDARYDENIED =
       _$sTORAGEPeriodPROXYPeriodBOUNDARYDENIED;
 
   static Serializer<NativeSessionCustodyStorageTransferErrorCode>
-  get serializer => _$nativeSessionCustodyStorageTransferErrorCodeSerializer;
+      get serializer =>
+          _$nativeSessionCustodyStorageTransferErrorCodeSerializer;
 
   const NativeSessionCustodyStorageTransferErrorCode._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<NativeSessionCustodyStorageTransferErrorCode> get values =>
       _$values;

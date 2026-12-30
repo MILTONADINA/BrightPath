@@ -25,10 +25,8 @@ part 'institution_rules_certification_decision_response_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesCertificationDecisionResponseDto
     implements
-        Built<
-          InstitutionRulesCertificationDecisionResponseDto,
-          InstitutionRulesCertificationDecisionResponseDtoBuilder
-        > {
+        Built<InstitutionRulesCertificationDecisionResponseDto,
+            InstitutionRulesCertificationDecisionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'assessment_id')
   String get assessmentId;
 
@@ -65,19 +63,20 @@ abstract class InstitutionRulesCertificationDecisionResponseDto
 
   InstitutionRulesCertificationDecisionResponseDto._();
 
-  factory InstitutionRulesCertificationDecisionResponseDto([
-    void updates(InstitutionRulesCertificationDecisionResponseDtoBuilder b),
-  ]) = _$InstitutionRulesCertificationDecisionResponseDto;
+  factory InstitutionRulesCertificationDecisionResponseDto(
+          [void updates(
+              InstitutionRulesCertificationDecisionResponseDtoBuilder b)]) =
+      _$InstitutionRulesCertificationDecisionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InstitutionRulesCertificationDecisionResponseDtoBuilder b,
-  ) => b;
+          InstitutionRulesCertificationDecisionResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InstitutionRulesCertificationDecisionResponseDto>
-  get serializer =>
-      _$InstitutionRulesCertificationDecisionResponseDtoSerializer();
+      get serializer =>
+          _$InstitutionRulesCertificationDecisionResponseDtoSerializer();
 }
 
 class _$InstitutionRulesCertificationDecisionResponseDtoSerializer
@@ -86,7 +85,7 @@ class _$InstitutionRulesCertificationDecisionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesCertificationDecisionResponseDto,
-    _$InstitutionRulesCertificationDecisionResponseDto,
+    _$InstitutionRulesCertificationDecisionResponseDto
   ];
 
   @override
@@ -126,8 +125,7 @@ class _$InstitutionRulesCertificationDecisionResponseDtoSerializer
     yield serializers.serialize(
       object.outcome,
       specifiedType: const FullType(
-        InstitutionRulesCertificationDecisionResponseDtoOutcomeEnum,
-      ),
+          InstitutionRulesCertificationDecisionResponseDtoOutcomeEnum),
     );
     yield r'result_term';
     yield object.resultTerm == null
@@ -159,11 +157,9 @@ class _$InstitutionRulesCertificationDecisionResponseDtoSerializer
     InstitutionRulesCertificationDecisionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -217,8 +213,7 @@ class _$InstitutionRulesCertificationDecisionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionRulesCertificationDecisionResponseDtoOutcomeEnum,
-            ),
+                InstitutionRulesCertificationDecisionResponseDtoOutcomeEnum),
           ) as InstitutionRulesCertificationDecisionResponseDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -284,31 +279,30 @@ class InstitutionRulesCertificationDecisionResponseDtoOutcomeEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'awarded')
   static const InstitutionRulesCertificationDecisionResponseDtoOutcomeEnum
-  awarded =
+      awarded =
       _$institutionRulesCertificationDecisionResponseDtoOutcomeEnum_awarded;
   @BuiltValueEnumConst(wireName: r'not_awarded')
   static const InstitutionRulesCertificationDecisionResponseDtoOutcomeEnum
-  notAwarded =
+      notAwarded =
       _$institutionRulesCertificationDecisionResponseDtoOutcomeEnum_notAwarded;
   @BuiltValueEnumConst(wireName: r'evidence_missing')
   static const InstitutionRulesCertificationDecisionResponseDtoOutcomeEnum
-  evidenceMissing =
+      evidenceMissing =
       _$institutionRulesCertificationDecisionResponseDtoOutcomeEnum_evidenceMissing;
 
   static Serializer<InstitutionRulesCertificationDecisionResponseDtoOutcomeEnum>
-  get serializer =>
-      _$institutionRulesCertificationDecisionResponseDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$institutionRulesCertificationDecisionResponseDtoOutcomeEnumSerializer;
 
   const InstitutionRulesCertificationDecisionResponseDtoOutcomeEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<InstitutionRulesCertificationDecisionResponseDtoOutcomeEnum>
-  get values =>
-      _$institutionRulesCertificationDecisionResponseDtoOutcomeEnumValues;
+      get values =>
+          _$institutionRulesCertificationDecisionResponseDtoOutcomeEnumValues;
   static InstitutionRulesCertificationDecisionResponseDtoOutcomeEnum valueOf(
-    String name,
-  ) => _$institutionRulesCertificationDecisionResponseDtoOutcomeEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$institutionRulesCertificationDecisionResponseDtoOutcomeEnumValueOf(
+          name);
 }

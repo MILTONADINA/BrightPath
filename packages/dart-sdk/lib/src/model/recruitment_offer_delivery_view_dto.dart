@@ -20,10 +20,8 @@ part 'recruitment_offer_delivery_view_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentOfferDeliveryViewDto
     implements
-        Built<
-          RecruitmentOfferDeliveryViewDto,
-          RecruitmentOfferDeliveryViewDtoBuilder
-        > {
+        Built<RecruitmentOfferDeliveryViewDto,
+            RecruitmentOfferDeliveryViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -43,9 +41,9 @@ abstract class RecruitmentOfferDeliveryViewDto
 
   RecruitmentOfferDeliveryViewDto._();
 
-  factory RecruitmentOfferDeliveryViewDto([
-    void updates(RecruitmentOfferDeliveryViewDtoBuilder b),
-  ]) = _$RecruitmentOfferDeliveryViewDto;
+  factory RecruitmentOfferDeliveryViewDto(
+          [void updates(RecruitmentOfferDeliveryViewDtoBuilder b)]) =
+      _$RecruitmentOfferDeliveryViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentOfferDeliveryViewDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$RecruitmentOfferDeliveryViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentOfferDeliveryViewDto,
-    _$RecruitmentOfferDeliveryViewDto,
+    _$RecruitmentOfferDeliveryViewDto
   ];
 
   @override
@@ -106,11 +104,9 @@ class _$RecruitmentOfferDeliveryViewDtoSerializer
     RecruitmentOfferDeliveryViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,9 +138,8 @@ class _$RecruitmentOfferDeliveryViewDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentOfferDeliveryViewDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(RecruitmentOfferDeliveryViewDtoStateEnum),
           ) as RecruitmentOfferDeliveryViewDtoStateEnum;
           result.state = valueDes;
           break;

@@ -73,14 +73,9 @@ describe('LoadingSkeletons', () => {
     expect(skeletons.length).toBeGreaterThanOrEqual(5);
   });
 
-  it('TableSkeleton renders custom rows and columns', () => {
-    const { container } = wrap(<TableSkeleton rows={2} columns={3} />);
-    expect(container).toBeTruthy();
-  });
-
-  it('DashboardSkeleton renders without crashing', () => {
-    const { container } = wrap(<DashboardSkeleton />);
-    expect(container).toBeTruthy();
+  it('TableSkeleton renders one header bar plus rows x columns cell skeletons', () => {
+    wrap(<TableSkeleton rows={2} columns={3} />);
+    expect(screen.getAllByTestId('skeleton')).toHaveLength(1 + 2 * 3);
   });
 
   it('DashboardSkeleton renders stat cards', () => {
@@ -102,21 +97,11 @@ describe('LoadingSkeletons', () => {
     expect(skeletons.length).toBeGreaterThanOrEqual(10);
   });
 
-  it('GradeCardSkeleton renders without crashing', () => {
-    const { container } = wrap(<GradeCardSkeleton />);
-    expect(container).toBeTruthy();
-  });
-
   it('GradeCardSkeleton renders 5 grade rows', () => {
     wrap(<GradeCardSkeleton />);
     const skeletons = screen.getAllByTestId('skeleton');
     // header + 5 rows × 2 (subject + mark) = 11
     expect(skeletons.length).toBeGreaterThanOrEqual(10);
-  });
-
-  it('AttendanceCalendarSkeleton renders without crashing', () => {
-    const { container } = wrap(<AttendanceCalendarSkeleton />);
-    expect(container).toBeTruthy();
   });
 
   it('AttendanceCalendarSkeleton renders 35 day slots', () => {
@@ -126,20 +111,10 @@ describe('LoadingSkeletons', () => {
     expect(skeletons.length).toBeGreaterThanOrEqual(35);
   });
 
-  it('InvoiceSkeleton renders without crashing', () => {
-    const { container } = wrap(<InvoiceSkeleton />);
-    expect(container).toBeTruthy();
-  });
-
   it('InvoiceSkeleton renders skeleton elements', () => {
     wrap(<InvoiceSkeleton />);
     const skeletons = screen.getAllByTestId('skeleton');
     expect(skeletons.length).toBeGreaterThanOrEqual(5);
-  });
-
-  it('PageSkeleton renders without crashing', () => {
-    const { container } = wrap(<PageSkeleton />);
-    expect(container).toBeTruthy();
   });
 
   it('PageSkeleton renders header and content skeletons', () => {

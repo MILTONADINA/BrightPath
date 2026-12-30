@@ -20,19 +20,22 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
 import { AuditService } from '../audit/audit.service';
-import { toValidDate } from '../common/date-query.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
-import {
-  COUNSELING_ROLES,
-  auditCounseling,
-} from '../counseling/counseling.access';
+import { auditCounseling } from '../counseling/counseling.access';
+import { CounselingProfileGuard } from '../counseling/counseling-profile.guard';
+import { CounselingCapabilityGuard } from '../counseling/counseling-capability.guard';
+import { COUNSELING_CAPABILITY as CAP } from '../counseling/counseling-capability.service';
+import { CounselingLegacyRoute } from '../counseling/counseling-legacy-route.decorator';
 import { DISCIPLINE_MANAGE_ROLES } from './disciplinary-access';
-import { resolveStatsDateRange } from './disciplinary-counseling-request.helper';
+import {
+  counselingCallerOf,
+  resolveStatsDateRange,
+  sessionListFilters,
+} from './disciplinary-counseling-request.helper';
 import {
   CreateCounselingSessionDto,
   UpdateCounselingSessionDto,
@@ -48,54 +51,53 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('disciplinary')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class DisciplinaryCounselingController {
   constructor(
     private readonly disciplinaryService: DisciplinaryService,
     private readonly auditService: AuditService,
   ) {}
 
-  // ========== COUNSELING ==========
   @Post('counseling')
-  @Roles(...COUNSELING_ROLES)
+  @UseGuards(CounselingProfileGuard, CounselingCapabilityGuard)
+  @CounselingLegacyRoute('counseling.sessions', CAP.SESSION_WRITE)
   @Throttle(MUTATION)
   @ApiOperation({ summary: 'Create a counseling session' })
   @ApiResponse({ status: 201, description: 'Counseling session created' })
   createCounselingSession(
     @Body() data: CreateCounselingSessionDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    const actor = disciplineActorOf(req);
+    const caller = counselingCallerOf(req);
     auditCounseling(this.auditService, req, 'CREATE', 'create');
-    return this.disciplinaryService.createCounselingSession(actor, data);
+    return this.disciplinaryService.createCounselingSession(caller, data);
   }
 
   @Get('counseling')
-  @Roles(...COUNSELING_ROLES)
+  @UseGuards(CounselingProfileGuard, CounselingCapabilityGuard)
+  @CounselingLegacyRoute('counseling.sessions', CAP.SESSION_READ)
   @Throttle(READ)
   @ApiOperation({ summary: 'List counseling sessions' })
   @ApiResponse({ status: 200, description: 'Up to 100 sessions' })
   findCounselingSessions(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query('studentId') studentId?: string,
     @Query('counselorId') counselorId?: string,
     @Query('type') type?: string,
     @Query('fromDate') fromDate?: string,
     @Query('toDate') toDate?: string,
   ) {
-    const actor = disciplineActorOf(req);
+    const caller = counselingCallerOf(req);
     auditCounseling(this.auditService, req, 'READ', 'list');
-    return this.disciplinaryService.findCounselingSessions(actor, {
-      studentId,
-      counselorId,
-      type,
-      fromDate: toValidDate(fromDate, 'fromDate'),
-      toDate: toValidDate(toDate, 'toDate'),
-    });
+    return this.disciplinaryService.findCounselingSessions(
+      caller,
+      sessionListFilters({ studentId, counselorId, type, fromDate, toDate }),
+    );
   }
 
   @Patch('counseling/:id')
-  @Roles(...COUNSELING_ROLES)
+  @UseGuards(CounselingProfileGuard, CounselingCapabilityGuard)
+  @CounselingLegacyRoute('counseling.sessions', CAP.SESSION_WRITE)
   @Throttle(MUTATION)
   @ApiOperation({ summary: 'Update a counseling session' })
   @ApiResponse({ status: 200, description: 'Counseling session updated' })
@@ -103,37 +105,38 @@ export class DisciplinaryCounselingController {
   updateCounselingSession(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateCounselingSessionDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    const actor = disciplineActorOf(req);
+    const caller = counselingCallerOf(req);
     auditCounseling(this.auditService, req, 'UPDATE', 'update', id);
-    return this.disciplinaryService.updateCounselingSession(id, actor, data);
+    return this.disciplinaryService.updateCounselingSession(id, caller, data);
   }
 
-  // ========== SUMMARIES & STATS ==========
   @Get('students/:studentId/summary')
-  @Roles(...COUNSELING_ROLES)
+  @UseGuards(CounselingProfileGuard, CounselingCapabilityGuard)
+  @CounselingLegacyRoute('counseling.queries', CAP.SESSION_READ)
   @Throttle(READ)
   @ApiOperation({ summary: 'Get student behavior summary' })
   @ApiParam({ name: 'studentId', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Student behavior summary' })
   getStudentBehaviorSummary(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     return this.disciplinaryService.getStudentBehaviorSummary(
       studentId,
-      disciplineActorOf(req),
+      counselingCallerOf(req),
     );
   }
 
   @Get('stats')
+  @UseGuards(RolesGuard)
   @Roles(...DISCIPLINE_MANAGE_ROLES)
   @Throttle(READ)
   @ApiOperation({ summary: 'Get disciplinary statistics' })
   @ApiResponse({ status: 200, description: 'Disciplinary statistics' })
   getStats(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query('fromDate') fromDate?: string,
     @Query('toDate') toDate?: string,
   ) {

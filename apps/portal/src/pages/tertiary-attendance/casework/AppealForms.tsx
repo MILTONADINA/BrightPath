@@ -15,8 +15,10 @@ import {
   type CaseworkAppealView,
 } from '@/lib/api/tertiary-attendance-casework-api';
 import {
-  CaseworkError, StatusLabel, isUuid, useCaseworkAction, useCaseworkIntent,
+  CaseworkError,
+  StatusLabel,
 } from './CaseworkStates';
+import { isUuid, useCaseworkAction, useCaseworkIntent } from './CaseworkStates.helpers';
 import { t } from './casework-messages';
 
 const TARGET_LABEL: Record<CaseworkAppealTarget, string> = {
@@ -64,7 +66,7 @@ export function FileAppealForm({ onDone }: { onDone: (a: CaseworkAppealView) => 
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-label={t('appeal.file')}>
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-label={t('appeal.file')}>
       <Stack spacing={1.5}>
         <TextField select label="What is being appealed" required value={kind}
           onChange={(e) => { intent.renew(); setKind(e.target.value as CaseworkAppealTarget); }}>
@@ -103,7 +105,7 @@ export function DecideAppealForm({ appeal, onDone }: { appeal?: CaseworkAppealVi
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-label={t('appeal.decide')}>
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-label={t('appeal.decide')}>
       <Stack spacing={1.5}>
         <TextField label="Appeal reference" required value={appealId} onChange={(e) => { intent.renew(); setAppealId(e.target.value); }} />
         <TextField label="Current appeal outcome version (0 if none yet)" required type="number" inputProps={{ min: 0 }}

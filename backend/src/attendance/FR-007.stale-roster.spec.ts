@@ -13,12 +13,13 @@ import { AttendanceConfiguredCommitService } from './attendance-configured-commi
 import { AttendanceMarkService } from './attendance-mark.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { NotificationService } from '../notifications/notification.service';
+import * as absenceAlert from './attendance-absence-alert.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 import { isAttendanceBulkMarkingApproved } from './attendance-bulk-policy.helper';
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('./attendance-grant-cohort.helper', () => ({
   ...jest.requireActual('./attendance-grant-cohort.helper'),
@@ -98,6 +99,9 @@ describe('FR-007 stale roster submissions never overwrite a commit', () => {
     ...guardianSinks,
   };
   const tx = {
+    schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    ...auditFactsFake(),
     attendance_session_marks: { updateMany: jest.fn() },
     attendance_commits: { create: jest.fn() },
     attendance_commit_marks: { createMany: jest.fn() },
@@ -112,9 +116,7 @@ describe('FR-007 stale roster submissions never overwrite a commit', () => {
     prisma.$transaction.mockImplementation(
       async (fn: (client: typeof tx) => unknown) => fn(tx),
     );
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
     prisma.attendance_sessions.findFirst.mockResolvedValue(sessionRow());
     prisma.attendance_commits.findFirst.mockResolvedValue(null);
     prisma.attendance_policy_versions.findFirst.mockResolvedValue({
@@ -144,7 +146,13 @@ describe('FR-007 stale roster submissions never overwrite a commit', () => {
   });
 
   it("refuses teacher B's submission after teacher A committed, leaving A's commit untouched", async () => {
-    await service.commit(TEACHER_A, TENANT, [], SESSION, dtoFor(INTENT_A, MARKS_A));
+    await service.commit(
+      TEACHER_A,
+      TENANT,
+      [],
+      SESSION,
+      dtoFor(INTENT_A, MARKS_A),
+    );
     jest.clearAllMocks();
     prisma.$transaction.mockImplementation(
       async (fn: (client: typeof tx) => unknown) => fn(tx),
@@ -192,7 +200,13 @@ describe('FR-007 stale roster submissions never overwrite a commit', () => {
   });
 
   it('commits ABSENT marks without creating any guardian message', async () => {
-    await service.commit(TEACHER_A, TENANT, [], SESSION, dtoFor(INTENT_A, MARKS_A));
+    await service.commit(
+      TEACHER_A,
+      TENANT,
+      [],
+      SESSION,
+      dtoFor(INTENT_A, MARKS_A),
+    );
 
     for (const sink of Object.values(guardianSinks)) {
       expect(sink.create).not.toHaveBeenCalled();
@@ -209,18 +223,18 @@ describe('FR-007 bulk present is absent in FIRST_SCHOOL_PORTAL_V1 (C11)', () => 
     attendance_entries: { upsert: jest.fn() },
     $transaction: jest.fn(),
   };
-  const notify = { notifyAbsence: jest.fn() };
   const audit = { log: jest.fn() };
   let service: AttendanceMarkService;
+  let alerts: jest.SpyInstance;
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    alerts = jest.spyOn(absenceAlert, 'enqueueAbsenceAlerts');
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AttendanceMarkService,
         { provide: PrismaService, useValue: prisma },
         { provide: AuditService, useValue: audit },
-        { provide: NotificationService, useValue: notify },
       ],
     }).compile();
     service = module.get(AttendanceMarkService);
@@ -254,7 +268,7 @@ describe('FR-007 bulk present is absent in FIRST_SCHOOL_PORTAL_V1 (C11)', () => 
     expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
     expect(prisma.classes.findFirst).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(notify.notifyAbsence).not.toHaveBeenCalled();
+    expect(alerts).not.toHaveBeenCalled();
     expect(audit.log).not.toHaveBeenCalled();
   });
 });

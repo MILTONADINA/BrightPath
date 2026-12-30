@@ -6,6 +6,8 @@ import type {
   tenant_label_sets,
 } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
+import { withoutUnprovenPlatformLabels } from '../auth/platform-operator-authority.helper';
+import type { RoleGrantClient } from '../auth/role-grants/role-grant.resolver';
 import { DomainException, ErrorCode } from '../common/errors';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import {
@@ -14,8 +16,17 @@ import {
   type CountryProfileRoleRow,
 } from '../common/capabilities/country-profiles.capabilities';
 import { validateCountryProfileVersion } from '../common/country-profiles/profile-proposal.validator';
-import { parseLocaleRuleSet, validateLabelSet, type LocaleRuleSet } from './country-profiles-locale.helper';
-import { COUNTRY_PROFILE_STATUSES, type CountryProfileUpsertDto, type CountryProfileUpdateLabelSetDto, type CountryProfileSelectDto } from './dto/country-profiles.dto';
+import {
+  parseLocaleRuleSet,
+  validateLabelSet,
+  type LocaleRuleSet,
+} from './country-profiles-locale.helper';
+import {
+  COUNTRY_PROFILE_STATUSES,
+  type CountryProfileUpsertDto,
+  type CountryProfileUpdateLabelSetDto,
+  type CountryProfileSelectDto,
+} from './dto/country-profiles.dto';
 
 /**
  * Feature 11 persistence helpers (FR-004, FR-005, FR-006, FR-009, FR-010).
@@ -27,7 +38,8 @@ import { COUNTRY_PROFILE_STATUSES, type CountryProfileUpsertDto, type CountryPro
  */
 
 const logger = new Logger('CountryProfiles');
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface CountryProfilePrincipal {
   readonly tenantId: string;
@@ -59,17 +71,33 @@ export async function resolveCountryProfilePrincipal(
     distinct: ['role', 'organization_id'],
   });
   const tenantWide = roleRows.some((row) => row.organization_id === null);
-  const scoped = [...new Set(roleRows.map((row) => row.organization_id).filter((id): id is string => !!id))];
+  const scoped = [
+    ...new Set(
+      roleRows
+        .map((row) => row.organization_id)
+        .filter((id): id is string => !!id),
+    ),
+  ];
   let organizationId: string | null = null;
-  if (typeof requestedOrganizationId === 'string' && requestedOrganizationId !== '') {
+  if (
+    typeof requestedOrganizationId === 'string' &&
+    requestedOrganizationId !== ''
+  ) {
     if (!UUID_RE.test(requestedOrganizationId)) {
-      throw new DomainException(ErrorCode.COUNTRY_PROFILE_SCOPE_REQUIRED, 'Choose a valid school.');
+      throw new DomainException(
+        ErrorCode.COUNTRY_PROFILE_SCOPE_REQUIRED,
+        'Choose a valid school.',
+      );
     }
-    if (tenantWide || scoped.includes(requestedOrganizationId)) organizationId = requestedOrganizationId;
+    if (tenantWide || scoped.includes(requestedOrganizationId))
+      organizationId = requestedOrganizationId;
   } else if (!tenantWide && scoped.length === 1) {
     organizationId = scoped[0];
   } else if (roleRows.length > 0) {
-    throw new DomainException(ErrorCode.COUNTRY_PROFILE_SCOPE_REQUIRED, 'Choose the school this applies to.');
+    throw new DomainException(
+      ErrorCode.COUNTRY_PROFILE_SCOPE_REQUIRED,
+      'Choose the school this applies to.',
+    );
   }
   if (organizationId) {
     const school = await prisma.organizations.findFirst({
@@ -79,7 +107,10 @@ export async function resolveCountryProfilePrincipal(
     if (school) return { tenantId, actorId, organizationId, roleRows };
   }
   logger.warn('country_profile.scope.denied scope_class=school');
-  throw new DomainException(ErrorCode.COUNTRY_PROFILE_SCOPE_NOT_FOUND, 'Not found.');
+  throw new DomainException(
+    ErrorCode.COUNTRY_PROFILE_SCOPE_NOT_FOUND,
+    'Not found.',
+  );
 }
 
 /** Capability check at the leaf; deny-by-default (OWNER-GRANT-001 undecided). */
@@ -94,22 +125,33 @@ export function assertCountryProfileCapability(
     organizationId: principal.organizationId,
   });
   if (!allowed) {
-    logger.warn(`country_profile.capability.denied operation=${operation} scope_class=school`);
-    throw new DomainException(ErrorCode.COUNTRY_PROFILE_CAPABILITY_REQUIRED, 'You do not have permission to do this.');
+    logger.warn(
+      `country_profile.capability.denied operation=${operation} scope_class=school`,
+    );
+    throw new DomainException(
+      ErrorCode.COUNTRY_PROFILE_CAPABILITY_REQUIRED,
+      'You do not have permission to do this.',
+    );
   }
 }
 
 /** Platform operator = holder of the catalogue capability on a global row. */
 export async function isCatalogueOperator(
-  prisma: Pick<PrismaService, 'user_roles'>,
+  prisma: Pick<PrismaService, 'user_roles'> & RoleGrantClient,
   actorId: string,
 ): Promise<boolean> {
-  const globalRows = await prisma.user_roles.findMany({
+  const storedRows = await prisma.user_roles.findMany({
     // prisma-scan-allow-unbounded: complete global role set for one decision.
     where: { user_id: actorId, tenant_id: null, organization_id: null },
     select: { role: true, organization_id: true },
     distinct: ['role'],
   });
+  // INV-AUTHZ-350: the platform label needs a live operator grant.
+  const globalRows = await withoutUnprovenPlatformLabels(
+    prisma,
+    actorId,
+    storedRows,
+  );
   return holdsCountryProfileCapability({
     capability: COUNTRY_PROFILE_CAPABILITIES.CATALOGUE_PUBLISH,
     roleRows: globalRows,
@@ -145,20 +187,35 @@ export function toVersion(row: CatalogueRow) {
 }
 
 export function encodeCatalogueCursor(code: string, version: number): string {
-  return Buffer.from(JSON.stringify([code, version]), 'utf8').toString('base64url');
+  return Buffer.from(JSON.stringify([code, version]), 'utf8').toString(
+    'base64url',
+  );
 }
 
-export function decodeCatalogueCursor(cursor: string | undefined): [string, number] | null {
+export function decodeCatalogueCursor(
+  cursor: string | undefined,
+): [string, number] | null {
   if (!cursor) return null;
   try {
-    const parsed: unknown = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
-    if (Array.isArray(parsed) && parsed.length === 2 && typeof parsed[0] === 'string' && /^[A-Z]{2}$/.test(parsed[0]) && Number.isInteger(parsed[1])) {
+    const parsed: unknown = JSON.parse(
+      Buffer.from(cursor, 'base64url').toString('utf8'),
+    );
+    if (
+      Array.isArray(parsed) &&
+      parsed.length === 2 &&
+      typeof parsed[0] === 'string' &&
+      /^[A-Z]{2}$/.test(parsed[0]) &&
+      Number.isInteger(parsed[1])
+    ) {
       return [parsed[0], parsed[1] as number];
     }
   } catch {
     // fall through: a malformed cursor is a client error, not page one
   }
-  throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'The page cursor is not valid.');
+  throw new DomainException(
+    ErrorCode.VALIDATION_FIELD_INVALID,
+    'The page cursor is not valid.',
+  );
 }
 
 /** Keyset page over (country_code, version); EVIDENCED only unless operator. */
@@ -174,7 +231,12 @@ export async function listCatalogue(
       ...(operator ? {} : { status: 'EVIDENCED' }),
       ...(query.country_code ? { country_code: query.country_code } : {}),
       ...(cursor
-        ? { OR: [{ country_code: { gt: cursor[0] } }, { country_code: cursor[0], version: { gt: cursor[1] } }] }
+        ? {
+            OR: [
+              { country_code: { gt: cursor[0] } },
+              { country_code: cursor[0], version: { gt: cursor[1] } },
+            ],
+          }
         : {}),
     },
     orderBy: [{ country_code: 'asc' }, { version: 'asc' }],
@@ -184,7 +246,10 @@ export async function listCatalogue(
   const last = page[page.length - 1];
   return {
     items: page.map(toSummary),
-    next_cursor: rows.length > limit && last ? encodeCatalogueCursor(last.country_code, last.version) : null,
+    next_cursor:
+      rows.length > limit && last
+        ? encodeCatalogueCursor(last.country_code, last.version)
+        : null,
   };
 }
 
@@ -199,7 +264,10 @@ export async function findCatalogueVersion(
     where: { country_code_version: { country_code: code, version } },
   });
   if (!row || (!operator && row.status === 'PROPOSAL')) {
-    throw new DomainException(ErrorCode.COUNTRY_PROFILE_NOT_FOUND, 'Country profile not found.');
+    throw new DomainException(
+      ErrorCode.COUNTRY_PROFILE_NOT_FOUND,
+      'Country profile not found.',
+    );
   }
   return row;
 }
@@ -218,7 +286,10 @@ export function toSelection(row: SelectionRow) {
   };
 }
 
-type SelectionReader = Pick<Prisma.TransactionClient, 'tenant_country_profile_selections'>;
+type SelectionReader = Pick<
+  Prisma.TransactionClient,
+  'tenant_country_profile_selections'
+>;
 
 export function findCurrentSelection(
   db: SelectionReader,
@@ -226,32 +297,64 @@ export function findCurrentSelection(
   organizationId: string,
 ): Promise<SelectionRow | null> {
   return db.tenant_country_profile_selections.findFirst({
-    where: { tenant_id: tenantId, organization_id: organizationId, effective_from: { lte: new Date() } },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      effective_from: { lte: new Date() },
+    },
     orderBy: { effective_from: 'desc' },
   });
 }
 
 /** Rules of the caller's selected, still-EVIDENCED profile version (fail closed). */
 export async function loadSelectedRuleSet(
-  prisma: Pick<PrismaService, 'tenant_country_profile_selections' | 'country_profile_versions'>,
+  prisma: Pick<
+    PrismaService,
+    'tenant_country_profile_selections' | 'country_profile_versions'
+  >,
   principal: CountryProfilePrincipal,
 ): Promise<{ ruleSet: LocaleRuleSet; country_code: string; version: number }> {
-  const selection = await findCurrentSelection(prisma, principal.tenantId, principal.organizationId);
+  const selection = await findCurrentSelection(
+    prisma,
+    principal.tenantId,
+    principal.organizationId,
+  );
   if (!selection) {
-    throw new DomainException(ErrorCode.COUNTRY_PROFILE_NOT_SELECTED, 'No country profile selected.');
+    throw new DomainException(
+      ErrorCode.COUNTRY_PROFILE_NOT_SELECTED,
+      'No country profile selected.',
+    );
   }
   const profile = await prisma.country_profile_versions.findUnique({
-    where: { country_code_version: { country_code: selection.country_code, version: selection.version } },
+    where: {
+      country_code_version: {
+        country_code: selection.country_code,
+        version: selection.version,
+      },
+    },
   });
   if (!profile || profile.status !== 'EVIDENCED') {
-    throw new DomainException(ErrorCode.COUNTRY_PROFILE_NOT_EVIDENCED, 'The selected country profile is no longer current. Select a current version.');
+    throw new DomainException(
+      ErrorCode.COUNTRY_PROFILE_NOT_EVIDENCED,
+      'The selected country profile is no longer current. Select a current version.',
+    );
   }
   const parsed = parseLocaleRuleSet(profile.rules);
   if (!parsed.ruleSet) {
-    logger.error(`country_profile.ruleset.invalid profile=${profile.country_code}:${profile.version}`);
-    throw new DomainException(ErrorCode.COUNTRY_PROFILE_RULESET_INVALID, 'This country profile cannot validate right now.', { reasons: parsed.reasons });
+    logger.error(
+      `country_profile.ruleset.invalid profile=${profile.country_code}:${profile.version}`,
+    );
+    throw new DomainException(
+      ErrorCode.COUNTRY_PROFILE_RULESET_INVALID,
+      'This country profile cannot validate right now.',
+      { reasons: parsed.reasons },
+    );
   }
-  return { ruleSet: parsed.ruleSet, country_code: profile.country_code, version: profile.version };
+  return {
+    ruleSet: parsed.ruleSet,
+    country_code: profile.country_code,
+    version: profile.version,
+  };
 }
 
 /**
@@ -265,57 +368,88 @@ export function selectCountryProfile(
   dto: CountryProfileSelectDto,
 ) {
   const { tenantId, organizationId, actorId } = principal;
-  return withNaturalKeyLock(prisma, 'country_profile_selection', [tenantId, organizationId], async (tx) => {
-    const replay = await tx.tenant_country_profile_selections.findFirst({
-      where: { tenant_id: tenantId, organization_id: organizationId, intent_id: dto.intent_id },
-    });
-    if (replay) {
-      if (replay.country_code !== dto.country_code || replay.version !== dto.version) {
-        throw new DomainException(ErrorCode.COUNTRY_PROFILE_INTENT_CONFLICT, 'This request id was already used for a different selection.');
+  return withNaturalKeyLock(
+    prisma,
+    'country_profile_selection',
+    [tenantId, organizationId],
+    async (tx) => {
+      const replay = await tx.tenant_country_profile_selections.findFirst({
+        where: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          intent_id: dto.intent_id,
+        },
+      });
+      if (replay) {
+        if (
+          replay.country_code !== dto.country_code ||
+          replay.version !== dto.version
+        ) {
+          throw new DomainException(
+            ErrorCode.COUNTRY_PROFILE_INTENT_CONFLICT,
+            'This request id was already used for a different selection.',
+          );
+        }
+        return toSelection(replay);
       }
-      return toSelection(replay);
-    }
-    const profile = await tx.country_profile_versions.findUnique({
-      where: { country_code_version: { country_code: dto.country_code, version: dto.version } },
-    });
-    if (!profile || profile.status === 'PROPOSAL') {
-      throw new DomainException(ErrorCode.COUNTRY_PROFILE_NOT_FOUND, 'Country profile not found.');
-    }
-    if (profile.status !== 'EVIDENCED') {
-      throw new DomainException(ErrorCode.COUNTRY_PROFILE_NOT_EVIDENCED, 'Only an evidenced country profile can be selected.');
-    }
-    const current = await findCurrentSelection(tx, tenantId, organizationId);
-    if ((current?.id ?? null) !== (dto.base_version ?? null)) {
-      throw new DomainException(ErrorCode.COUNTRY_PROFILE_STALE_BASE, 'Someone changed this; review.');
-    }
-    const created = await tx.tenant_country_profile_selections.create({
-      data: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        country_code: dto.country_code,
-        version: dto.version,
-        selected_by: actorId,
-        intent_id: dto.intent_id,
-      },
-    });
-    await tx.audit_logs.create({
-      data: {
-        tenant_id: tenantId,
-        user_id: actorId,
-        school_id: organizationId,
-        action: 'country_profile.selected',
-        resource_type: 'tenant_country_profile_selection',
-        resource_id: created.id,
-        status: 'success',
-        changes: {
+      const profile = await tx.country_profile_versions.findUnique({
+        where: {
+          country_code_version: {
+            country_code: dto.country_code,
+            version: dto.version,
+          },
+        },
+      });
+      if (!profile || profile.status === 'PROPOSAL') {
+        throw new DomainException(
+          ErrorCode.COUNTRY_PROFILE_NOT_FOUND,
+          'Country profile not found.',
+        );
+      }
+      if (profile.status !== 'EVIDENCED') {
+        throw new DomainException(
+          ErrorCode.COUNTRY_PROFILE_NOT_EVIDENCED,
+          'Only an evidenced country profile can be selected.',
+        );
+      }
+      const current = await findCurrentSelection(tx, tenantId, organizationId);
+      if ((current?.id ?? null) !== (dto.base_version ?? null)) {
+        throw new DomainException(
+          ErrorCode.COUNTRY_PROFILE_STALE_BASE,
+          'Someone changed this; review.',
+        );
+      }
+      const created = await tx.tenant_country_profile_selections.create({
+        data: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
           country_code: dto.country_code,
           version: dto.version,
-          previous: current ? { country_code: current.country_code, version: current.version } : null,
+          selected_by: actorId,
+          intent_id: dto.intent_id,
         },
-      },
-    });
-    return toSelection(created);
-  });
+      });
+      await tx.audit_logs.create({
+        data: {
+          tenant_id: tenantId,
+          user_id: actorId,
+          school_id: organizationId,
+          action: 'country_profile.selected',
+          resource_type: 'tenant_country_profile_selection',
+          resource_id: created.id,
+          status: 'success',
+          changes: {
+            country_code: dto.country_code,
+            version: dto.version,
+            previous: current
+              ? { country_code: current.country_code, version: current.version }
+              : null,
+          },
+        },
+      });
+      return toSelection(created);
+    },
+  );
 }
 
 type LabelRow = tenant_label_sets;
@@ -346,52 +480,84 @@ export function updateLabelSet(
 ) {
   const reasons = validateLabelSet(dto, offered);
   if (reasons.length > 0) {
-    throw new DomainException(ErrorCode.LOCALE_LABEL_SET_INVALID, 'Say why this information is needed. If there is no reason, leave it out.', { reasons });
+    throw new DomainException(
+      ErrorCode.LOCALE_LABEL_SET_INVALID,
+      'Say why this information is needed. If there is no reason, leave it out.',
+      { reasons },
+    );
   }
   const { tenantId, organizationId, actorId } = principal;
-  return withNaturalKeyLock(prisma, 'tenant_label_set', [tenantId, organizationId, dto.label_set], async (tx) => {
-    const replay = await tx.tenant_label_sets.findFirst({
-      where: { tenant_id: tenantId, organization_id: organizationId, intent_id: dto.intent_id },
-    });
-    if (replay) {
-      if (replay.label_set !== dto.label_set || stableJson(replay.values) !== stableJson(dto.values) || replay.purpose_ref !== dto.purpose_ref) {
-        throw new DomainException(ErrorCode.COUNTRY_PROFILE_INTENT_CONFLICT, 'This request id was already used for a different change.');
+  return withNaturalKeyLock(
+    prisma,
+    'tenant_label_set',
+    [tenantId, organizationId, dto.label_set],
+    async (tx) => {
+      const replay = await tx.tenant_label_sets.findFirst({
+        where: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          intent_id: dto.intent_id,
+        },
+      });
+      if (replay) {
+        if (
+          replay.label_set !== dto.label_set ||
+          stableJson(replay.values) !== stableJson(dto.values) ||
+          replay.purpose_ref !== dto.purpose_ref
+        ) {
+          throw new DomainException(
+            ErrorCode.COUNTRY_PROFILE_INTENT_CONFLICT,
+            'This request id was already used for a different change.',
+          );
+        }
+        return toLabelSet(replay);
       }
-      return toLabelSet(replay);
-    }
-    const current = await tx.tenant_label_sets.findFirst({
-      where: { tenant_id: tenantId, organization_id: organizationId, label_set: dto.label_set },
-      orderBy: { version: 'desc' },
-    });
-    if ((current?.version ?? null) !== (dto.base_version ?? null)) {
-      throw new DomainException(ErrorCode.LOCALE_LABEL_SET_STALE_BASE, 'Someone changed this; review.');
-    }
-    const created = await tx.tenant_label_sets.create({
-      data: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        label_set: dto.label_set,
-        values: dto.values,
-        purpose_ref: dto.purpose_ref,
-        version: (current?.version ?? 0) + 1,
-        intent_id: dto.intent_id,
-        updated_by: actorId,
-      },
-    });
-    await tx.audit_logs.create({
-      data: {
-        tenant_id: tenantId,
-        user_id: actorId,
-        school_id: organizationId,
-        action: 'locale.label_set.updated',
-        resource_type: 'tenant_label_set',
-        resource_id: created.id,
-        status: 'success',
-        changes: { label_set: dto.label_set, version: created.version, purpose_ref: dto.purpose_ref, value_count: dto.values.length },
-      },
-    });
-    return toLabelSet(created);
-  });
+      const current = await tx.tenant_label_sets.findFirst({
+        where: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          label_set: dto.label_set,
+        },
+        orderBy: { version: 'desc' },
+      });
+      if ((current?.version ?? null) !== (dto.base_version ?? null)) {
+        throw new DomainException(
+          ErrorCode.LOCALE_LABEL_SET_STALE_BASE,
+          'Someone changed this; review.',
+        );
+      }
+      const created = await tx.tenant_label_sets.create({
+        data: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          label_set: dto.label_set,
+          values: dto.values,
+          purpose_ref: dto.purpose_ref,
+          version: (current?.version ?? 0) + 1,
+          intent_id: dto.intent_id,
+          updated_by: actorId,
+        },
+      });
+      await tx.audit_logs.create({
+        data: {
+          tenant_id: tenantId,
+          user_id: actorId,
+          school_id: organizationId,
+          action: 'locale.label_set.updated',
+          resource_type: 'tenant_label_set',
+          resource_id: created.id,
+          status: 'success',
+          changes: {
+            label_set: dto.label_set,
+            version: created.version,
+            purpose_ref: dto.purpose_ref,
+            value_count: dto.values.length,
+          },
+        },
+      });
+      return toLabelSet(created);
+    },
+  );
 }
 
 /** Deterministic JSON for content comparison (key order independent). */
@@ -407,10 +573,17 @@ export function stableJson(value: unknown): string {
 }
 
 /** Refusals checked before any write; ENABLED is never a catalogue status. */
-export function catalogueUpsertRefusals(code: string, dto: CountryProfileUpsertDto): string[] {
+export function catalogueUpsertRefusals(
+  code: string,
+  dto: CountryProfileUpsertDto,
+): string[] {
   const reasons: string[] = [];
   if (!(COUNTRY_PROFILE_STATUSES as readonly string[]).includes(dto.status)) {
-    reasons.push(dto.status === 'ENABLED' ? 'STATUS_ENABLED_IS_NOT_A_CATALOGUE_STATE' : 'STATUS_UNKNOWN');
+    reasons.push(
+      dto.status === 'ENABLED'
+        ? 'STATUS_ENABLED_IS_NOT_A_CATALOGUE_STATE'
+        : 'STATUS_UNKNOWN',
+    );
   }
   if (dto.status !== 'PROPOSAL' && !hasAnyEvidenceRef(dto.evidence_refs)) {
     reasons.push('EVIDENCE_REFS_REQUIRED');
@@ -422,8 +595,11 @@ export function catalogueUpsertRefusals(code: string, dto: CountryProfileUpsertD
 }
 
 function hasAnyEvidenceRef(refs: unknown): boolean {
-  if (refs === null || typeof refs !== 'object' || Array.isArray(refs)) return false;
-  return Object.values(refs).some((list) => Array.isArray(list) && list.length > 0);
+  if (refs === null || typeof refs !== 'object' || Array.isArray(refs))
+    return false;
+  return Object.values(refs).some(
+    (list) => Array.isArray(list) && list.length > 0,
+  );
 }
 
 /**
@@ -432,7 +608,7 @@ function hasAnyEvidenceRef(refs: unknown): boolean {
  * a record. `rules` stays the single stored jsonb extension.
  */
 export function toValidatorRecord(code: string, dto: CountryProfileUpsertDto) {
-  const rules = (dto.rules ?? {}) as Record<string, unknown>;
+  const rules = dto.rules ?? {};
   const labelSets = rules.label_sets;
   return {
     country_code: code,
@@ -472,19 +648,32 @@ function catalogueContent(code: string, dto: CountryProfileUpsertDto) {
 }
 
 const CONTENT_KEYS = [
-  'institution_types', 'locales', 'scripts', 'direction', 'timezone_policy',
-  'calendar_policy', 'rules', 'currencies', 'device_envelope_ref', 'evidence_refs',
+  'institution_types',
+  'locales',
+  'scripts',
+  'direction',
+  'timezone_policy',
+  'calendar_policy',
+  'rules',
+  'currencies',
+  'device_envelope_ref',
+  'evidence_refs',
 ] as const;
 
 function contentDigest(source: Record<string, unknown>): string {
-  return stableJson(Object.fromEntries(CONTENT_KEYS.map((key) => [key, source[key] ?? null])));
+  return stableJson(
+    Object.fromEntries(CONTENT_KEYS.map((key) => [key, source[key] ?? null])),
+  );
 }
 
 /** True when the request restates the stored content exactly (retire only). */
-export function sameContent(row: CatalogueRow, code: string, dto: CountryProfileUpsertDto): boolean {
+export function sameContent(
+  row: CatalogueRow,
+  code: string,
+  dto: CountryProfileUpsertDto,
+): boolean {
   return (
-    contentDigest(toVersion(row) as unknown as Record<string, unknown>) ===
-    contentDigest(catalogueContent(code, dto) as unknown as Record<string, unknown>)
+    contentDigest(toVersion(row)) === contentDigest(catalogueContent(code, dto))
   );
 }
 
@@ -502,50 +691,105 @@ export function upsertCatalogueVersion(
 ) {
   const reasons = catalogueUpsertRefusals(code, dto);
   if (reasons.length > 0) {
-    throw new DomainException(ErrorCode.COUNTRY_PROFILE_INVALID, 'This country profile version is not complete.', { reasons });
+    throw new DomainException(
+      ErrorCode.COUNTRY_PROFILE_INVALID,
+      'This country profile version is not complete.',
+      { reasons },
+    );
   }
-  return withNaturalKeyLock(prisma, 'country_profile_version', [code, dto.version], async (tx) => {
-    const key = { country_code_version: { country_code: code, version: dto.version } };
-    const replay = await tx.country_profile_catalogue_events.findUnique({ where: { intent_id: dto.intent_id } });
-    if (replay) {
-      const row = await tx.country_profile_versions.findUnique({ where: key });
-      if (replay.country_code !== code || replay.version !== dto.version || replay.to_status !== dto.status || !row) {
-        throw new DomainException(ErrorCode.COUNTRY_PROFILE_INTENT_CONFLICT, 'This request id was already used for a different change.');
-      }
-      return toVersion(row);
-    }
-    const existing = await tx.country_profile_versions.findUnique({ where: key });
-    const now = new Date();
-    let row: CatalogueRow;
-    if (!existing) {
-      if (dto.status === 'RETIRED') {
-        throw new DomainException(ErrorCode.COUNTRY_PROFILE_INVALID, 'A new version cannot start retired.', { reasons: ['STATUS_RETIRED_ON_CREATE'] });
-      }
-      row = await tx.country_profile_versions.create({
-        data: { ...catalogueContent(code, dto), status: dto.status, created_by_operator: actorId, evidenced_at: dto.status === 'EVIDENCED' ? now : null },
+  return withNaturalKeyLock(
+    prisma,
+    'country_profile_version',
+    [code, dto.version],
+    async (tx) => {
+      const key = {
+        country_code_version: { country_code: code, version: dto.version },
+      };
+      const replay = await tx.country_profile_catalogue_events.findUnique({
+        where: { intent_id: dto.intent_id },
       });
-    } else if (existing.status === 'PROPOSAL') {
-      row = await tx.country_profile_versions.update({
+      if (replay) {
+        const row = await tx.country_profile_versions.findUnique({
+          where: key,
+        });
+        if (
+          replay.country_code !== code ||
+          replay.version !== dto.version ||
+          replay.to_status !== dto.status ||
+          !row
+        ) {
+          throw new DomainException(
+            ErrorCode.COUNTRY_PROFILE_INTENT_CONFLICT,
+            'This request id was already used for a different change.',
+          );
+        }
+        return toVersion(row);
+      }
+      const existing = await tx.country_profile_versions.findUnique({
         where: key,
-        data: { ...catalogueContent(code, dto), status: dto.status, updated_at: now, evidenced_at: dto.status === 'EVIDENCED' ? now : null, retired_at: dto.status === 'RETIRED' ? now : null },
       });
-    } else if (existing.status === 'EVIDENCED' && dto.status === 'RETIRED' && sameContent(existing, code, dto)) {
-      row = await tx.country_profile_versions.update({ where: key, data: { status: 'RETIRED', retired_at: now, updated_at: now } });
-    } else {
-      throw new DomainException(ErrorCode.COUNTRY_PROFILE_IMMUTABLE, 'This version is fixed. Publish a new version instead.');
-    }
-    await tx.country_profile_catalogue_events.create({
-      data: {
-        country_code: code,
-        version: dto.version,
-        event: dto.status === 'EVIDENCED' ? 'country_profile.version.published' : dto.status === 'RETIRED' ? 'country_profile.version.retired' : 'country_profile.version.proposed',
-        from_status: existing?.status ?? null,
-        to_status: dto.status,
-        actor_user_id: actorId,
-        intent_id: dto.intent_id,
-        evidence_refs: dto.evidence_refs as Prisma.InputJsonValue,
-      },
-    });
-    return toVersion(row);
-  });
+      const now = new Date();
+      let row: CatalogueRow;
+      if (!existing) {
+        if (dto.status === 'RETIRED') {
+          throw new DomainException(
+            ErrorCode.COUNTRY_PROFILE_INVALID,
+            'A new version cannot start retired.',
+            { reasons: ['STATUS_RETIRED_ON_CREATE'] },
+          );
+        }
+        row = await tx.country_profile_versions.create({
+          data: {
+            ...catalogueContent(code, dto),
+            status: dto.status,
+            created_by_operator: actorId,
+            evidenced_at: dto.status === 'EVIDENCED' ? now : null,
+          },
+        });
+      } else if (existing.status === 'PROPOSAL') {
+        row = await tx.country_profile_versions.update({
+          where: key,
+          data: {
+            ...catalogueContent(code, dto),
+            status: dto.status,
+            updated_at: now,
+            evidenced_at: dto.status === 'EVIDENCED' ? now : null,
+            retired_at: dto.status === 'RETIRED' ? now : null,
+          },
+        });
+      } else if (
+        existing.status === 'EVIDENCED' &&
+        dto.status === 'RETIRED' &&
+        sameContent(existing, code, dto)
+      ) {
+        row = await tx.country_profile_versions.update({
+          where: key,
+          data: { status: 'RETIRED', retired_at: now, updated_at: now },
+        });
+      } else {
+        throw new DomainException(
+          ErrorCode.COUNTRY_PROFILE_IMMUTABLE,
+          'This version is fixed. Publish a new version instead.',
+        );
+      }
+      await tx.country_profile_catalogue_events.create({
+        data: {
+          country_code: code,
+          version: dto.version,
+          event:
+            dto.status === 'EVIDENCED'
+              ? 'country_profile.version.published'
+              : dto.status === 'RETIRED'
+                ? 'country_profile.version.retired'
+                : 'country_profile.version.proposed',
+          from_status: existing?.status ?? null,
+          to_status: dto.status,
+          actor_user_id: actorId,
+          intent_id: dto.intent_id,
+          evidence_refs: dto.evidence_refs,
+        },
+      });
+      return toVersion(row);
+    },
+  );
 }

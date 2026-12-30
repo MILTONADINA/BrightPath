@@ -20,6 +20,8 @@ import {
   toCustodyView,
   toPolicyChain,
 } from './conduct-evidence-custody.helper';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
+import { assertEvidenceNotSealed } from './conduct-retention-seal.helper';
 
 export interface CustodyReadView {
   evidence_id: string;
@@ -98,7 +100,7 @@ export class ConductEvidenceChainService {
             created_at: now,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,
@@ -138,6 +140,12 @@ export class ConductEvidenceChainService {
       tenantId,
       scope,
       evidenceId,
+    );
+    await assertEvidenceNotSealed(
+      this.prisma,
+      tenantId,
+      item.organization_id,
+      item.id,
     );
     const chain = await loadChain(this.prisma, tenantId, item.id);
     const status = chainStatus(chain);

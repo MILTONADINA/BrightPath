@@ -38,17 +38,17 @@ export interface UnitVocabularyBinding {
 }
 
 /** Reads the binding off any unit row; anything but a non-empty string is "not bound". */
-export function unitVocabularyVersionId(unit: object): string | null {
+function unitVocabularyVersionId(unit: object): string | null {
   const value = (unit as UnitVocabularyBinding).accreditor_vocabulary_version_id;
   return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
-export function vocabularyVersionsQueryKey(organizationId: string | null) {
+function vocabularyVersionsQueryKey(organizationId: string | null) {
   return ['authority-rules', 'vocabulary-versions', organizationId] as const;
 }
 
 /** Loads this school's vocabulary versions (one page, server-bounded <= 100). */
-export function useVocabularyVersions(organizationId: string | null) {
+function useVocabularyVersions(organizationId: string | null) {
   return useQuery({
     queryKey: vocabularyVersionsQueryKey(organizationId),
     queryFn: () => fetchVocabularyVersions({ organizationId: organizationId as string }),
@@ -56,7 +56,7 @@ export function useVocabularyVersions(organizationId: string | null) {
   });
 }
 
-export function versionLabel(v: VocabularyVersion): string {
+function versionLabel(v: VocabularyVersion): string {
   return `${v.accreditor_name} - version ${v.version_no}`;
 }
 

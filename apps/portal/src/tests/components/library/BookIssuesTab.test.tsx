@@ -65,9 +65,17 @@ describe('BookIssuesTab', () => {
     fetchLibraryTransactions.mockResolvedValue([]);
   });
 
-  it('renders BookIssuesTab without crashing', () => {
-    const { container } = wrap(<BookIssuesTab />);
-    expect(container).toBeTruthy();
+  it('shows "No book transactions found" for an empty transaction list', async () => {
+    wrap(<BookIssuesTab />);
+    expect(await screen.findByText('No book transactions found')).toBeInTheDocument();
+    expect(fetchLibraryTransactions).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the read error message instead of an empty list when transactions fail to load', async () => {
+    fetchLibraryTransactions.mockRejectedValueOnce(new Error('library unavailable'));
+    wrap(<BookIssuesTab />);
+    expect(await screen.findByText('library unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No book transactions found')).toBeNull();
   });
 
   it('renders the backend-projected borrower identity instead of a UUID stand-in', async () => {

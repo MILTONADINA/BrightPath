@@ -31,7 +31,7 @@ import {
   useIssueTranscript,
   useOfficialTranscriptReadiness,
 } from '@/hooks/useTranscriptIssuance';
-import { classifyTranscriptError } from './transcript-errors';
+import { classifyTranscriptError, classifyTranscriptSaveError } from './transcript-errors';
 import { TranscriptStateAlert } from './TranscriptQueueStates';
 import { IssuanceSourcePreview } from './IssuanceSourcePreview';
 
@@ -129,7 +129,7 @@ export function IssueTranscriptDialog({ open, requestId, disabled, onClose, onIs
             </FormGroup>
             {mutation.isError && (
               <TranscriptStateAlert
-                error={classifyTranscriptError(mutation.error)}
+                error={classifyTranscriptSaveError(mutation.error)}
                 onRetry={() => {
                   mutation.reset();
                   void readiness.refetch();

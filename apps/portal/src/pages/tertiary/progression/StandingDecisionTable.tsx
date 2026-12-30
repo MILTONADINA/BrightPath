@@ -33,9 +33,8 @@ import {
   LoadingRows,
   RetryError,
   StatusChip,
-  formatDay,
-  formatInstant,
 } from './ProgressionStates';
+import { formatDay, formatInstant } from './ProgressionStates.helpers';
 import { StandingDecisionDialog, type StandingMode } from './StandingDecisionDialog';
 
 interface WriteTarget {

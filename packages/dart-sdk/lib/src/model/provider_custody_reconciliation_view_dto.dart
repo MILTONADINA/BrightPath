@@ -18,10 +18,8 @@ part 'provider_custody_reconciliation_view_dto.g.dart';
 @BuiltValue()
 abstract class ProviderCustodyReconciliationViewDto
     implements
-        Built<
-          ProviderCustodyReconciliationViewDto,
-          ProviderCustodyReconciliationViewDtoBuilder
-        > {
+        Built<ProviderCustodyReconciliationViewDto,
+            ProviderCustodyReconciliationViewDtoBuilder> {
   @BuiltValueField(wireName: r'provider')
   String get provider;
 
@@ -30,9 +28,9 @@ abstract class ProviderCustodyReconciliationViewDto
 
   ProviderCustodyReconciliationViewDto._();
 
-  factory ProviderCustodyReconciliationViewDto([
-    void updates(ProviderCustodyReconciliationViewDtoBuilder b),
-  ]) = _$ProviderCustodyReconciliationViewDto;
+  factory ProviderCustodyReconciliationViewDto(
+          [void updates(ProviderCustodyReconciliationViewDtoBuilder b)]) =
+      _$ProviderCustodyReconciliationViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderCustodyReconciliationViewDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$ProviderCustodyReconciliationViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCustodyReconciliationViewDto,
-    _$ProviderCustodyReconciliationViewDto,
+    _$ProviderCustodyReconciliationViewDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$ProviderCustodyReconciliationViewDtoSerializer
     yield r'capabilities';
     yield serializers.serialize(
       object.capabilities,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ProviderCustodyCapabilityStatusDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ProviderCustodyCapabilityStatusDto)]),
     );
   }
 
@@ -78,11 +75,9 @@ class _$ProviderCustodyReconciliationViewDtoSerializer
     ProviderCustodyReconciliationViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +102,8 @@ class _$ProviderCustodyReconciliationViewDtoSerializer
         case r'capabilities':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProviderCustodyCapabilityStatusDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ProviderCustodyCapabilityStatusDto)]),
           ) as BuiltList<ProviderCustodyCapabilityStatusDto>;
           result.capabilities.replace(valueDes);
           break;

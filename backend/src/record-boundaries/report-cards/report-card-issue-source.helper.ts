@@ -113,7 +113,8 @@ export async function loadReportCardSources(
     orderBy: { id: 'asc' },
     take: REPORT_CARD_SOURCE_MAX + 1,
   });
-  if (rows.length === 0) throw notPublished('No published grades for this report card');
+  if (rows.length === 0)
+    throw notPublished('No published grades for this report card');
   if (rows.length > REPORT_CARD_SOURCE_MAX) {
     throw new DomainException(
       ErrorCode.REPORT_CARD_ISSUE_RENDER_INCOMPLETE,
@@ -121,7 +122,8 @@ export async function loadReportCardSources(
     );
   }
   for (const row of rows) {
-    if (row.assessments.organization_id !== scope.organizationId) throw recordNotFound();
+    if (row.assessments.organization_id !== scope.organizationId)
+      throw recordNotFound();
     if (!row.assessments.is_published || row.assessments.deleted_at) {
       throw notPublished('A source assessment is not published');
     }
@@ -133,7 +135,8 @@ export async function loadReportCardSources(
       status: 'PENDING',
     },
   });
-  if (pending > 0) throw notPublished('A source grade has a pending correction');
+  if (pending > 0)
+    throw notPublished('A source grade has a pending correction');
 
   const policy = await db.grading_systems.findFirst({
     where: {
@@ -142,7 +145,12 @@ export async function loadReportCardSources(
       is_active: true,
       is_default: true,
     },
-    select: { id: true, system_type: true, grade_ranges: true, updated_at: true },
+    select: {
+      id: true,
+      system_type: true,
+      grade_ranges: true,
+      updated_at: true,
+    },
   });
   if (!policy) throw notPublished('No active grading policy for this school');
 

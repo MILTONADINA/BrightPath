@@ -1,4 +1,15 @@
-import { Body, Controller, HttpCode, HttpStatus, Inject, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -24,15 +35,19 @@ import {
   ALUMNI_OEC_GRANT_RESOLVER,
   type AlumniOecGrantResolver,
 } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
-import { ALUMNI_EVENT_OPS_PORTS, type AlumniEventOpsPorts } from './alumni-event-ops.ports';
+import {
+  ALUMNI_EVENT_OPS_PORTS,
+  type AlumniEventOpsPorts,
+} from './alumni-event-ops.ports';
 import {
   AlumniEventOpsInvitationDispatchResponseDto,
   dispatchEventInvitations,
 } from './alumni-event-invitation-dispatch.helper';
+import { rejectClientAudienceQuery } from './alumni-event-publication.helper';
 import {
-  rejectClientAudienceQuery,
-} from './alumni-event-publication.helper';
-import { AlumniOecFlagGate, AlumniOecReleaseGuard } from './alumni-oec-release.guard';
+  AlumniOecFlagGate,
+  AlumniOecReleaseGuard,
+} from './alumni-oec-release.guard';
 import { resolveStaffActor } from './alumni-onboarding-events-contribution.helper';
 import {
   AlumniEventOpsDispatchDto,
@@ -60,10 +75,19 @@ const IDEMPOTENCY_HEADER = {
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'ALUMNI.CAPABILITY.MISSING' })
-@ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED, unknown version or out of scope' })
-@ApiBadRequestResponse({ description: 'Unknown field such as audience or an all-alumni filter' })
-@ApiConflictResponse({ description: 'ALUMNI.VERSION.STALE, ALUMNI.INTENT.REUSED or idempotency key reuse' })
-@ApiUnprocessableEntityResponse({ description: 'ALUMNI.PROVIDER.UNADMITTED or ALUMNI.EVENT.PUBLICATION_INVALID' })
+@ApiNotFoundResponse({
+  description: 'RELEASE.OPERATION.DISABLED, unknown version or out of scope',
+})
+@ApiBadRequestResponse({
+  description: 'Unknown field such as audience or an all-alumni filter',
+})
+@ApiConflictResponse({
+  description:
+    'ALUMNI.VERSION.STALE, ALUMNI.INTENT.REUSED or idempotency key reuse',
+})
+@ApiUnprocessableEntityResponse({
+  description: 'ALUMNI.PROVIDER.UNADMITTED or ALUMNI.EVENT.PUBLICATION_INVALID',
+})
 @ApiTooManyRequestsResponse({ description: 'Rate limited' })
 @Controller('alumni/events')
 @UseGuards(SupabaseGuard, RolesGuard, AlumniOecReleaseGuard)
@@ -73,7 +97,8 @@ export class AlumniEventPublicationController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    @Inject(ALUMNI_OEC_GRANT_RESOLVER) private readonly grants: AlumniOecGrantResolver,
+    @Inject(ALUMNI_OEC_GRANT_RESOLVER)
+    private readonly grants: AlumniOecGrantResolver,
     @Inject(ALUMNI_EVENT_OPS_PORTS) private readonly ports: AlumniEventOpsPorts,
   ) {}
 
@@ -85,8 +110,14 @@ export class AlumniEventPublicationController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiHeader(IDEMPOTENCY_HEADER)
-  @ApiOperation({ summary: 'Dispatch one bounded batch of queued invitations with a per-recipient consent re-check' })
-  @ApiOkResponse({ type: AlumniEventOpsInvitationDispatchResponseDto, description: 'Counts only; never a recipient identifier' })
+  @ApiOperation({
+    summary:
+      'Dispatch one bounded batch of queued invitations with a per-recipient consent re-check',
+  })
+  @ApiOkResponse({
+    type: AlumniEventOpsInvitationDispatchResponseDto,
+    description: 'Counts only; never a recipient identifier',
+  })
   async dispatch(
     @Param() params: AlumniEventOpsEventParamDto,
     @Body() body: AlumniEventOpsDispatchDto,
@@ -94,7 +125,17 @@ export class AlumniEventPublicationController {
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventOpsInvitationDispatchResponseDto> {
     rejectClientAudienceQuery(query);
-    const actor = await resolveStaffActor(req, body.organization_id, this.grants);
-    return dispatchEventInvitations(this.deps, this.ports, actor, params.id, body);
+    const actor = await resolveStaffActor(
+      req,
+      body.organization_id,
+      this.grants,
+    );
+    return dispatchEventInvitations(
+      this.deps,
+      this.ports,
+      actor,
+      params.id,
+      body,
+    );
   }
 }

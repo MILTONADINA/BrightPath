@@ -19,11 +19,25 @@ describe('FR-005 a policy-specific device-risk response records its own authorit
     });
   });
 
-  it.each(['policyId', 'policyVersion', 'falsePositivePath', 'recovery', 'responseRef'] as const)(
+  it.each([
+    'policyId',
+    'policyVersion',
+    'falsePositivePath',
+    'recovery',
+    'responseRef',
+  ] as const)(
     'FR-005 a policy without %s cannot change any outcome',
     (field) => {
-      const v = evaluateDeviceSignal({ rooted: true }, { ...policy, [field]: '' });
-      expect(v).toMatchObject({ response: null, policyRefusal: 'policy_incomplete', deny: false, recoveryAvailable: true });
+      const v = evaluateDeviceSignal(
+        { rooted: true },
+        { ...policy, [field]: '' },
+      );
+      expect(v).toMatchObject({
+        response: null,
+        policyRefusal: 'policy_incomplete',
+        deny: false,
+        recoveryAvailable: true,
+      });
     },
   );
 

@@ -43,9 +43,9 @@ abstract class FinanceWaiverRequestDto
 
   FinanceWaiverRequestDto._();
 
-  factory FinanceWaiverRequestDto([
-    void updates(FinanceWaiverRequestDtoBuilder b),
-  ]) = _$FinanceWaiverRequestDto;
+  factory FinanceWaiverRequestDto(
+          [void updates(FinanceWaiverRequestDtoBuilder b)]) =
+      _$FinanceWaiverRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceWaiverRequestDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$FinanceWaiverRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceWaiverRequestDto,
-    _$FinanceWaiverRequestDto,
+    _$FinanceWaiverRequestDto
   ];
 
   @override
@@ -109,11 +109,9 @@ class _$FinanceWaiverRequestDtoSerializer
     FinanceWaiverRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

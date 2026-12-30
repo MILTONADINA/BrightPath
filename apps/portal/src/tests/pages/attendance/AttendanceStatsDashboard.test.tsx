@@ -1,51 +1,76 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+interface Stats {
+  present: number;
+  absent: number;
+  late: number;
+  excused: number;
+  total: number;
+  attendanceRate: number | null;
+}
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const state = vi.hoisted(() => ({
+  hasRole: true,
+  query: { data: undefined as Stats | undefined, isLoading: false, error: null as Error | null },
+}));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/hooks/useSchoolWideAttendanceAccess', () => ({
+  useHasSchoolWideAttendanceRole: () => state.hasRole,
+}));
 
 vi.mock('@/hooks/useAttendanceStats', () => ({
-  useSchoolAttendanceStats: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/progress', () => ({
-  Progress: ({ children, ...props }: any) => <div data-testid="progress" {...props}>{children}</div>
+  useSchoolAttendanceStats: () => state.query,
 }));
 
 import AttendanceStatsDashboard from '@/pages/attendance/AttendanceStatsDashboard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('AttendanceStatsDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AttendanceStatsDashboard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    state.hasRole = true;
+    state.query = { data: undefined, isLoading: false, error: null };
+  });
+
+  it('shows the leadership-only notice instead of figures for a non-leadership role', () => {
+    state.hasRole = false;
+    render(<AttendanceStatsDashboard />);
+    expect(screen.getByRole('status')).toHaveTextContent('School-wide attendance figures are for school leadership only.');
+    expect(screen.queryByRole('list', { name: 'School attendance totals' })).not.toBeInTheDocument();
+  });
+
+  it('shows a labelled loading indicator while stats load', () => {
+    state.query = { data: undefined, isLoading: true, error: null };
+    render(<AttendanceStatsDashboard />);
+    expect(screen.getByRole('progressbar', { name: 'Loading attendance statistics' })).toBeInTheDocument();
+  });
+
+  it('shows the failure title when the stats query errors', () => {
+    state.query = { data: undefined, isLoading: false, error: new Error('boom') };
+    render(<AttendanceStatsDashboard />);
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+  });
+
+  it('renders each count tile and the formatted attendance rate', () => {
+    state.query = {
+      data: { present: 80, absent: 10, late: 6, excused: 4, total: 100, attendanceRate: 86.25 },
+      isLoading: false,
+      error: null,
+    };
+    render(<AttendanceStatsDashboard />);
+    const tiles = within(screen.getByRole('list', { name: 'School attendance totals' })).getAllByRole('listitem');
+    expect(tiles.map((t) => t.textContent)).toEqual(['Total Records100', 'Present80', 'Absent10', 'Late6', 'Excused4']);
+    expect(screen.getByText('86.3%')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Attendance rate 86.3 percent' })).toBeInTheDocument();
+  });
+
+  it('shows "No data" rather than 0% when no entries are marked', () => {
+    state.query = {
+      data: { present: 0, absent: 0, late: 0, excused: 0, total: 0, attendanceRate: null },
+      isLoading: false,
+      error: null,
+    };
+    render(<AttendanceStatsDashboard />);
+    expect(screen.getByText('No data')).toBeInTheDocument();
+    expect(screen.queryByText('0.0%')).not.toBeInTheDocument();
   });
 });

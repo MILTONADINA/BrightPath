@@ -41,9 +41,13 @@ export function collectionActionPermitted(
 ): boolean {
   if (!COLLECTION_ACTIVATION_AVAILABLE) return false;
   if (!policy || !policy.approved) return false;
-  return [policy.basis_ref, policy.notice_ref, policy.hardship_ref, policy.dispute_ref, policy.cost_ref].every(
-    (v) => typeof v === 'string' && v.length > 0,
-  );
+  return [
+    policy.basis_ref,
+    policy.notice_ref,
+    policy.hardship_ref,
+    policy.dispute_ref,
+    policy.cost_ref,
+  ].every((v) => typeof v === 'string' && v.length > 0);
 }
 
 /**
@@ -51,7 +55,9 @@ export function collectionActionPermitted(
  * decision. The function signature deliberately accepts the payment state and
  * ignores it, so a caller cannot obtain a denial from it.
  */
-export function educationAccessAffectedByPaymentState(_paymentState: string): false {
+export function educationAccessAffectedByPaymentState(
+  _paymentState: string,
+): false {
   return false;
 }
 
@@ -64,7 +70,8 @@ export interface AccountingExportContract {
 }
 
 /** No contract is admitted; tax is never computed by BrightPath. */
-export const ACCOUNTING_EXPORT_CONTRACTS: readonly AccountingExportContract[] = Object.freeze([]);
+export const ACCOUNTING_EXPORT_CONTRACTS: readonly AccountingExportContract[] =
+  Object.freeze([]);
 
 export function accountingExportAdmissible(
   contracts: readonly AccountingExportContract[] = ACCOUNTING_EXPORT_CONTRACTS,

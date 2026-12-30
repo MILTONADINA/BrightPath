@@ -23,14 +23,15 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SecurityOnpremService } from './security-onprem.service';
 import { SecuritySettingsService } from './security-settings.service';
-import {
-  ListGatePassesDto,
-  ListIncidentsDto,
-} from './dto/security-onprem.dto';
+import { ListGatePassesDto, ListIncidentsDto } from './dto/security-onprem.dto';
 import { SecuritySettingsResponseDto } from './dto/security-settings-response.dto';
 import { securityOrganizationScope } from './security-tenantwide-authority.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { FamilyRouteInBuild } from '../common/department-family-release.helper';
+
+/** Feature 13 FR-003: security-family prototype handlers (feature 33). */
+const SecurityFamilyRoute = () => FamilyRouteInBuild('BP-DEPT-SECURITY-001');
 
 const sub = (req: Request) =>
   requireActorId((req.user as { sub?: string })?.sub);
@@ -50,6 +51,7 @@ export class SecurityOnpremController {
     private readonly settings: SecuritySettingsService,
   ) {}
 
+  @SecurityFamilyRoute()
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
   @ApiOperation({ summary: 'Security dashboard aggregate stats' })
@@ -59,6 +61,7 @@ export class SecurityOnpremController {
   }
   // GET visitors and visitors/current live on SecurityVisitorsController behind
   // the feature-33 `security.visitor.record` capability (FR-007).
+  @SecurityFamilyRoute()
   @Get('gate-passes')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
   @ApiOperation({ summary: 'List gate passes' })
@@ -69,6 +72,7 @@ export class SecurityOnpremController {
       securityOrganizationScope(req),
     );
   }
+  @SecurityFamilyRoute()
   @Get('incidents')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
   @ApiOperation({ summary: 'List security incidents' })

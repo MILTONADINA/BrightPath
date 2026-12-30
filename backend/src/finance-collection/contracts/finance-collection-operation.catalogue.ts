@@ -120,102 +120,277 @@ function op(
 }
 
 /** US-19.7 provider callbacks (FR-023): no session; replay-safe by provider event id. */
-const CALLBACK_CONTRACT: FinanceOperationContract = Object.freeze<FinanceOperationContract>({
-  catalogueOperationId: 'finance.provider.callback',
-  requirementId: 'BP-PAYMENT-CALLBACK-001',
-  method: 'POST',
-  path: '/payments/providers/:operationId/callbacks',
-  cardinality: {
-    kind: 'EFFECT_GRAPH',
-    nodes: [
-      { effect: 'one accepted evidence record', per: 'provider account and provider event id', bound: 'one per authenticated provider event' },
-      { effect: 'one settlement of the original reserved intent', per: 'effect_id', bound: 'one per reservation' },
-    ],
-  },
-  binding: Object.freeze({
-    intent: 'PROVIDER_EVENT_ID',
-    idempotencyHeader: 'NOT_APPLICABLE',
-    actor: 'NONE_PROVIDER_AUTHENTICATED',
-    scope: 'PROVIDER_ADMISSION',
-    resource: 'admitted provider operation (path id) and its merchant account',
-    digest: 'sha256 of the exact signed callback bytes',
-  }),
-  unknownOutcome: 'INDETERMINATE',
-  status: 'IMPLEMENTED',
-});
+const CALLBACK_CONTRACT: FinanceOperationContract =
+  Object.freeze<FinanceOperationContract>({
+    catalogueOperationId: 'finance.provider.callback',
+    requirementId: 'BP-PAYMENT-CALLBACK-001',
+    method: 'POST',
+    path: '/payments/providers/:operationId/callbacks',
+    cardinality: {
+      kind: 'EFFECT_GRAPH',
+      nodes: [
+        {
+          effect: 'one accepted evidence record',
+          per: 'provider account and provider event id',
+          bound: 'one per authenticated provider event',
+        },
+        {
+          effect: 'one settlement of the original reserved intent',
+          per: 'effect_id',
+          bound: 'one per reservation',
+        },
+      ],
+    },
+    binding: Object.freeze({
+      intent: 'PROVIDER_EVENT_ID',
+      idempotencyHeader: 'NOT_APPLICABLE',
+      actor: 'NONE_PROVIDER_AUTHENTICATED',
+      scope: 'PROVIDER_ADMISSION',
+      resource:
+        'admitted provider operation (path id) and its merchant account',
+      digest: 'sha256 of the exact signed callback bytes',
+    }),
+    unknownOutcome: 'INDETERMINATE',
+    status: 'IMPLEMENTED',
+  });
 
 export const FINANCE_COLLECTION_OPERATION_CATALOGUE: readonly FinanceOperationContract[] =
   Object.freeze([
     // US-19.1 fee items (FR-014)
-    op('finance.fee_item.create', 'BP-FEE-ITEM-001', 'POST', '/finance/fee-items',
-      zeroOrOne('one fee item version'), 'school and academic period (body ids, re-checked in scope)', 'IMPLEMENTED'),
-    op('finance.fee_item.supersede', 'BP-FEE-ITEM-001', 'POST', '/finance/fee-items/:id/supersede',
-      zeroOrOne('one superseding fee item version (compare-and-set on expected_version)'), 'fee item (path id)', 'IMPLEMENTED'),
+    op(
+      'finance.fee_item.create',
+      'BP-FEE-ITEM-001',
+      'POST',
+      '/finance/fee-items',
+      zeroOrOne('one fee item version'),
+      'school and academic period (body ids, re-checked in scope)',
+      'IMPLEMENTED',
+    ),
+    op(
+      'finance.fee_item.supersede',
+      'BP-FEE-ITEM-001',
+      'POST',
+      '/finance/fee-items/:id/supersede',
+      zeroOrOne(
+        'one superseding fee item version (compare-and-set on expected_version)',
+      ),
+      'fee item (path id)',
+      'IMPLEMENTED',
+    ),
     // US-19.1 / US-19.2 fee-policy drafts and publication (FR-015, FR-016)
-    op('finance.fee_policy_draft.create', 'BP-FEE-POLICY-DRAFT-001', 'POST', '/finance/fee-policy-drafts',
-      zeroOrOne('one draft at version 1'), 'school (server scope)', 'SPECIFIED'),
-    op('finance.fee_policy_draft.revise', 'BP-FEE-POLICY-DRAFT-001', 'PATCH', '/finance/fee-policy-drafts/:id',
-      zeroOrOne('one new draft version (compare-and-set on expected_version)'), 'draft (path id)', 'SPECIFIED'),
-    op('finance.fee_policy.publish', 'BP-FEE-POLICY-PUBLISH-001', 'POST', '/finance/fee-policy-drafts/:id/publish',
-      zeroOrOne('one frozen policy version; a concurrent publish returns the frozen version'), 'draft (path id)', 'SPECIFIED'),
+    op(
+      'finance.fee_policy_draft.create',
+      'BP-FEE-POLICY-DRAFT-001',
+      'POST',
+      '/finance/fee-policy-drafts',
+      zeroOrOne('one draft at version 1'),
+      'school (server scope)',
+      'SPECIFIED',
+    ),
+    op(
+      'finance.fee_policy_draft.revise',
+      'BP-FEE-POLICY-DRAFT-001',
+      'PATCH',
+      '/finance/fee-policy-drafts/:id',
+      zeroOrOne('one new draft version (compare-and-set on expected_version)'),
+      'draft (path id)',
+      'SPECIFIED',
+    ),
+    op(
+      'finance.fee_policy.publish',
+      'BP-FEE-POLICY-PUBLISH-001',
+      'POST',
+      '/finance/fee-policy-drafts/:id/publish',
+      zeroOrOne(
+        'one frozen policy version; a concurrent publish returns the frozen version',
+      ),
+      'draft (path id)',
+      'SPECIFIED',
+    ),
     // US-19.3 obligation cohorts (FR-019)
-    op('finance.obligation.batch.create', 'BP-INVOICE-ISSUE-001', 'POST', '/finance/obligation-batches',
+    op(
+      'finance.obligation.batch.create',
+      'BP-INVOICE-ISSUE-001',
+      'POST',
+      '/finance/obligation-batches',
       {
         kind: 'EFFECT_GRAPH',
         nodes: [
-          { effect: 'one batch with its frozen cohort and fee version', per: 'intent_id', bound: 'one per intent' },
-          { effect: 'one obligation (invoice) or one recorded refusal', per: 'frozen cohort member', bound: 'the cohort captured at batch start' },
+          {
+            effect: 'one batch with its frozen cohort and fee version',
+            per: 'intent_id',
+            bound: 'one per intent',
+          },
+          {
+            effect: 'one obligation (invoice) or one recorded refusal',
+            per: 'frozen cohort member',
+            bound: 'the cohort captured at batch start',
+          },
         ],
       },
-      'published fee version (body id)', 'IMPLEMENTED'),
-    op('finance.obligation.batch.resume', 'BP-INVOICE-ISSUE-001', 'POST', '/finance/obligation-batches/:id/resume',
+      'published fee version (body id)',
+      'IMPLEMENTED',
+    ),
+    op(
+      'finance.obligation.batch.resume',
+      'BP-INVOICE-ISSUE-001',
+      'POST',
+      '/finance/obligation-batches/:id/resume',
       {
         kind: 'EFFECT_GRAPH',
         nodes: [
-          { effect: 'the remaining obligations of the original batch graph only', per: 'frozen cohort member', bound: 'members of the original batch without an outcome' },
+          {
+            effect:
+              'the remaining obligations of the original batch graph only',
+            per: 'frozen cohort member',
+            bound: 'members of the original batch without an outcome',
+          },
         ],
       },
-      'batch (path id)', 'IMPLEMENTED',
-      'the original batch digest; resume adds no new batch effect'),
+      'batch (path id)',
+      'IMPLEMENTED',
+      'the original batch digest; resume adds no new batch effect',
+    ),
     // US-19.4 allocation (FR-022)
-    op('finance.settlement.allocate', 'BP-PAYMENT-ALLOCATE-001', 'POST', '/finance/settlements/:id/allocations',
-      zeroOrOne('one allocation set under an atomic headroom compare'), 'settlement (path id)', 'IMPLEMENTED'),
+    op(
+      'finance.settlement.allocate',
+      'BP-PAYMENT-ALLOCATE-001',
+      'POST',
+      '/finance/settlements/:id/allocations',
+      zeroOrOne('one allocation set under an atomic headroom compare'),
+      'settlement (path id)',
+      'IMPLEMENTED',
+    ),
     // US-19.5 credits and waivers (FR-018, FR-020)
-    op('finance.credit.request', 'BP-INVOICE-CREDIT-001', 'POST', '/finance/credits',
-      zeroOrOne('one requested credit'), 'obligation (body id)', 'IMPLEMENTED'),
-    op('finance.credit.decide', 'BP-INVOICE-CREDIT-001', 'POST', '/finance/credits/:id/decision',
-      zeroOrOne('one decision on the credit (distinct actor)'), 'credit (path id)', 'IMPLEMENTED'),
-    op('finance.waiver.request', 'BP-INVOICE-WAIVER-001', 'POST', '/finance/waivers',
-      zeroOrOne('one requested waiver'), 'obligation (body id)', 'IMPLEMENTED'),
-    op('finance.waiver.decide', 'BP-INVOICE-WAIVER-001', 'POST', '/finance/waivers/:id/decision',
-      zeroOrOne('one decision on the waiver (distinct actor)'), 'waiver (path id)', 'IMPLEMENTED'),
+    op(
+      'finance.credit.request',
+      'BP-INVOICE-CREDIT-001',
+      'POST',
+      '/finance/credits',
+      zeroOrOne('one requested credit'),
+      'obligation (body id)',
+      'IMPLEMENTED',
+    ),
+    op(
+      'finance.credit.decide',
+      'BP-INVOICE-CREDIT-001',
+      'POST',
+      '/finance/credits/:id/decision',
+      zeroOrOne('one decision on the credit (distinct actor)'),
+      'credit (path id)',
+      'IMPLEMENTED',
+    ),
+    op(
+      'finance.waiver.request',
+      'BP-INVOICE-WAIVER-001',
+      'POST',
+      '/finance/waivers',
+      zeroOrOne('one requested waiver'),
+      'obligation (body id)',
+      'IMPLEMENTED',
+    ),
+    op(
+      'finance.waiver.decide',
+      'BP-INVOICE-WAIVER-001',
+      'POST',
+      '/finance/waivers/:id/decision',
+      zeroOrOne('one decision on the waiver (distinct actor)'),
+      'waiver (path id)',
+      'IMPLEMENTED',
+    ),
     // US-19.6 provider initiation (FR-025)
-    op('finance.provider.initiate', 'BP-PAYMENT-INITIATE-001', 'POST', '/payments/intents',
+    op(
+      'finance.provider.initiate',
+      'BP-PAYMENT-INITIATE-001',
+      'POST',
+      '/payments/intents',
       {
         kind: 'EFFECT_GRAPH',
         nodes: [
-          { effect: 'one reservation of obligation headroom with one server effect_id', per: 'intent_id', bound: 'one per intent' },
-          { effect: 'one provider charge request', per: 'effect_id', bound: 'one per reservation; a lost response stays indeterminate' },
+          {
+            effect:
+              'one reservation of obligation headroom with one server effect_id',
+            per: 'intent_id',
+            bound: 'one per intent',
+          },
+          {
+            effect: 'one provider charge request',
+            per: 'effect_id',
+            bound: 'one per reservation; a lost response stays indeterminate',
+          },
         ],
       },
-      'obligation (body id) against one admitted provider operation/account', 'IMPLEMENTED'),
+      'obligation (body id) against one admitted provider operation/account',
+      'IMPLEMENTED',
+    ),
     // US-19.8 reconciliation (FR-026): reads authoritative status, never starts a charge
-    op('finance.provider.reconcile', 'BP-PAYMENT-RECONCILE-001', 'POST', '/payments/intents/:id/reconcile',
-      zeroOrOne('one state transition of the existing intent from authoritative status'), 'provider intent (path id)', 'IMPLEMENTED'),
+    op(
+      'finance.provider.reconcile',
+      'BP-PAYMENT-RECONCILE-001',
+      'POST',
+      '/payments/intents/:id/reconcile',
+      zeroOrOne(
+        'one state transition of the existing intent from authoritative status',
+      ),
+      'provider intent (path id)',
+      'IMPLEMENTED',
+    ),
     // US-19.9 reversals and disputes (FR-024, FR-028)
-    op('finance.reversal.record', 'BP-PAYMENT-REVERSAL-001', 'POST', '/finance/reversals',
-      zeroOrOne('one requested reversal'), 'settlement (body id)', 'IMPLEMENTED'),
-    op('finance.reversal.decide', 'BP-PAYMENT-REVERSAL-001', 'POST', '/finance/reversals/:id/decision',
-      zeroOrOne('one decision on the reversal (distinct actor)'), 'reversal (path id)', 'IMPLEMENTED'),
-    op('finance.dispute.open', 'BP-PAYMENT-DISPUTE-001', 'POST', '/finance/disputes',
-      zeroOrOne('one open dispute'), 'payment (body id)', 'IMPLEMENTED'),
-    op('finance.dispute.resolve', 'BP-PAYMENT-DISPUTE-001', 'POST', '/finance/disputes/:id/resolution',
-      zeroOrOne('one resolution of the dispute'), 'dispute (path id)', 'IMPLEMENTED'),
-    op('finance.refund.request', 'BP-PAYMENT-REFUND-001', 'POST', '/finance/refunds',
-      zeroOrOne('one requested refund under a headroom compare-and-set'), 'settlement (body id)', 'SPECIFIED'),
+    op(
+      'finance.reversal.record',
+      'BP-PAYMENT-REVERSAL-001',
+      'POST',
+      '/finance/reversals',
+      zeroOrOne('one requested reversal'),
+      'settlement (body id)',
+      'IMPLEMENTED',
+    ),
+    op(
+      'finance.reversal.decide',
+      'BP-PAYMENT-REVERSAL-001',
+      'POST',
+      '/finance/reversals/:id/decision',
+      zeroOrOne('one decision on the reversal (distinct actor)'),
+      'reversal (path id)',
+      'IMPLEMENTED',
+    ),
+    op(
+      'finance.dispute.open',
+      'BP-PAYMENT-DISPUTE-001',
+      'POST',
+      '/finance/disputes',
+      zeroOrOne('one open dispute'),
+      'payment (body id)',
+      'IMPLEMENTED',
+    ),
+    op(
+      'finance.dispute.resolve',
+      'BP-PAYMENT-DISPUTE-001',
+      'POST',
+      '/finance/disputes/:id/resolution',
+      zeroOrOne('one resolution of the dispute'),
+      'dispute (path id)',
+      'IMPLEMENTED',
+    ),
+    op(
+      'finance.refund.request',
+      'BP-PAYMENT-REFUND-001',
+      'POST',
+      '/finance/refunds',
+      zeroOrOne('one requested refund under a headroom compare-and-set'),
+      'settlement (body id)',
+      'SPECIFIED',
+    ),
     // US-19.10 due policy (FR-017)
-    op('finance.due_policy.record', 'BP-FINANCE-DUE-POLICY-001', 'POST', '/finance/due-policies',
-      zeroOrOne('one due-policy version (compare-and-set)'), 'school (body id, re-checked in scope)', 'IMPLEMENTED'),
+    op(
+      'finance.due_policy.record',
+      'BP-FINANCE-DUE-POLICY-001',
+      'POST',
+      '/finance/due-policies',
+      zeroOrOne('one due-policy version (compare-and-set)'),
+      'school (body id, re-checked in scope)',
+      'IMPLEMENTED',
+    ),
     CALLBACK_CONTRACT,
   ]);
 
@@ -234,14 +409,25 @@ export function financeRouteKey(method: string, path: string): string {
 }
 
 const BY_ROUTE: ReadonlyMap<string, FinanceOperationContract> = new Map(
-  FINANCE_COLLECTION_OPERATION_CATALOGUE.map((c) => [financeRouteKey(c.method, c.path), c]),
+  FINANCE_COLLECTION_OPERATION_CATALOGUE.map((c) => [
+    financeRouteKey(c.method, c.path),
+    c,
+  ]),
 );
 
 const BY_ID: ReadonlyMap<string, FinanceOperationContract> = new Map(
-  FINANCE_COLLECTION_OPERATION_CATALOGUE.map((c) => [c.catalogueOperationId, c]),
+  FINANCE_COLLECTION_OPERATION_CATALOGUE.map((c) => [
+    c.catalogueOperationId,
+    c,
+  ]),
 );
 
-export const FINANCE_MUTATION_METHODS: readonly string[] = ['POST', 'PATCH', 'PUT', 'DELETE'];
+export const FINANCE_MUTATION_METHODS: readonly string[] = [
+  'POST',
+  'PATCH',
+  'PUT',
+  'DELETE',
+];
 
 export function isFinanceMutationMethod(method: string): boolean {
   return FINANCE_MUTATION_METHODS.includes(method.toUpperCase());
@@ -261,7 +447,9 @@ export function requireFinanceOperationContract(
 ): FinanceOperationContract {
   const found = BY_ID.get(catalogueOperationId);
   if (!found) {
-    throw new Error(`Undeclared feature-19 catalogue operation: ${catalogueOperationId}`);
+    throw new Error(
+      `Undeclared feature-19 catalogue operation: ${catalogueOperationId}`,
+    );
   }
   return found;
 }

@@ -6,7 +6,7 @@ import {
   type AlumniJobStaffRow,
   type CreateAlumniJobInput,
 } from '@/lib/api/alumni-jobs';
-import { classifyAlumniJobsError, type AlumniJobsError } from './jobs-errors';
+import { classifyAlumniJobsSaveError, type AlumniJobsError } from './jobs-errors';
 import { JobsErrorAlert, JobsStateView, JOBS_TARGET_SX } from './JobsStateView';
 import { useJobsIntent } from './useJobsIntent';
 
@@ -40,7 +40,7 @@ interface Fields {
 
 const EMPTY: Fields = { title: '', company: '', description: '', destination: '', years: '', expires: '' };
 
-export function parseGraduationYears(text: string): number[] | null {
+function parseGraduationYears(text: string): number[] | null {
   const parts = text.split(/[\s,]+/).filter(Boolean);
   if (parts.length === 0 || parts.length > 20) return null;
   const years = parts.map((part) => (/^\d{4}$/.test(part) ? Number(part) : NaN));
@@ -124,7 +124,7 @@ export function DraftPostingForm({ organizationId, online, onCreated, onAbsent }
       setTouched(false);
       onCreated(row, audience);
     } catch (caught) {
-      const classified = classifyAlumniJobsError(caught);
+      const classified = classifyAlumniJobsSaveError(caught);
       setError(classified);
       if (classified.kind === 'absent') onAbsent?.();
     } finally {
@@ -136,7 +136,7 @@ export function DraftPostingForm({ organizationId, online, onCreated, onAbsent }
   const disabled = !organizationId || !online;
 
   return (
-    <Box component="form" noValidate onSubmit={submit} aria-labelledby="alumni-job-draft-heading">
+    <Box component="form" noValidate onSubmit={(event) => { void submit(event); }} aria-labelledby="alumni-job-draft-heading">
       <Typography id="alumni-job-draft-heading" variant="h6" component="h2" gutterBottom>
         Draft a job posting
       </Typography>

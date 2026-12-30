@@ -1,0 +1,7 @@
+COMMAND: adb -s DRGGAM2872506159 install -r /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter/build/app/outputs/flutter-apk/app-profile.apk
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 428
+Performing Streamed Install
+Success
+
+RESULT: r6-82-profile-install exit_code=0 timed_out=false

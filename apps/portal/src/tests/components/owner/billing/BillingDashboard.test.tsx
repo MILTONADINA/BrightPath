@@ -83,9 +83,17 @@ describe('BillingDashboard', () => {
     completeHook.value = { invoices: [], isLoading: false, error: null, retry: vi.fn() };
   });
 
-  it('renders BillingDashboard without crashing', () => {
-    const { container } = wrap(<BillingDashboard />);
-    expect(container).toBeTruthy();
+  it('with no billing totals and no invoices shows an em dash per amount, 0 overdue and no notifications', () => {
+    wrap(<BillingDashboard />);
+    const valueOf = (label: string) => screen.getByText(label).nextElementSibling;
+    expect(valueOf('Total Revenue')).toHaveTextContent(/^—$/);
+    expect(valueOf('This Month')).toHaveTextContent(/^—$/);
+    expect(valueOf('Pending Amount')).toHaveTextContent(/^—$/);
+    expect(valueOf('Overdue Invoices')).toHaveTextContent(/^0$/);
+    expect(screen.getByTestId('BillingNotifications')).toHaveTextContent(/^$/);
+    expect(screen.getByTestId('InvoiceStatusTracker')).toHaveTextContent(/^$/);
+    expect(screen.getByTestId('QuickActionsCard')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('keeps the dashboard loading until both authoritative reads complete', () => {

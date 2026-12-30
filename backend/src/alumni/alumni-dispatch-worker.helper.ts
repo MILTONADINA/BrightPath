@@ -1,8 +1,16 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  ALUMNI_DISPATCH_POLICY_PORTS,
+  type AlumniPolicyPorts,
+  REFUSED_ALUMNI_POLICY_PORTS,
+} from './governed-policies/governed-policy.ports';
 import { randomUUID } from 'node:crypto';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { ALUMNI_DISPATCH_BATCH_MAX, runAlumniDispatchBatch } from './alumni-consent-dispatch.helper';
+import {
+  ALUMNI_DISPATCH_BATCH_MAX,
+  runAlumniDispatchBatch,
+} from './alumni-consent-dispatch.helper';
 import {
   ALUMNI_JOBS_COMMUNITY_PORTS,
   type AlumniJcDeps,
@@ -89,11 +97,20 @@ export class AlumniDispatchWorker {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    @Inject(ALUMNI_JOBS_COMMUNITY_PORTS) private readonly ports: AlumniJobsCommunityPorts,
+    @Inject(ALUMNI_JOBS_COMMUNITY_PORTS)
+    private readonly ports: AlumniJobsCommunityPorts,
+    @Optional()
+    @Inject(ALUMNI_DISPATCH_POLICY_PORTS)
+    private readonly policyPorts: AlumniPolicyPorts = REFUSED_ALUMNI_POLICY_PORTS,
   ) {}
 
   private get deps(): AlumniJcDeps {
-    return { prisma: this.prisma, audit: this.audit, ports: boundedDispatchPorts(this.ports) };
+    return {
+      prisma: this.prisma,
+      audit: this.audit,
+      policyPorts: this.policyPorts,
+      ports: boundedDispatchPorts(this.ports),
+    };
   }
 
   /** One worker pass. `clock` is injectable so tests pin send-time checks. */
@@ -103,7 +120,8 @@ export class AlumniDispatchWorker {
   ): Promise<AlumniDispatchRunSummary> {
     const summary = emptySummary();
     const started = clock().getTime();
-    const deadline = opts.budgetMs && opts.budgetMs > 0 ? started + opts.budgetMs : 0;
+    const deadline =
+      opts.budgetMs && opts.budgetMs > 0 ? started + opts.budgetMs : 0;
     const scopes = await listQueuedDispatchScopes(this.prisma, opts.maxScopes);
     for (const scope of scopes) {
       if (deadline !== 0 && clock().getTime() >= deadline) break;
@@ -114,7 +132,13 @@ export class AlumniDispatchWorker {
         summary.failed += 1;
         const message = error instanceof Error ? error.message : String(error);
         // Opaque tenant id only (LB-26); no recipient, consent or payload.
-        this.logger.warn(JSON.stringify({ signal: 'alumni_dispatch_scope_failed', tenantId: scope.tenantId, message }));
+        this.logger.warn(
+          JSON.stringify({
+            signal: 'alumni_dispatch_scope_failed',
+            tenantId: scope.tenantId,
+            message,
+          }),
+        );
       }
     }
     return summary;
@@ -127,18 +151,28 @@ export class AlumniDispatchWorker {
     deadline: number,
     summary: AlumniDispatchRunSummary,
   ): Promise<void> {
-    if (!(await this.ports.flagEnabled(scope.tenantId, 'alumni.comms.enabled'))) {
+    if (
+      !(await this.ports.flagEnabled(scope.tenantId, 'alumni.comms.enabled'))
+    ) {
       summary.disabled += 1;
       return;
     }
     const holderId = randomUUID();
-    const maxBatches = Math.max(1, opts.maxBatchesPerScope ?? DEFAULT_BATCHES_PER_SCOPE);
+    const maxBatches = Math.max(
+      1,
+      opts.maxBatchesPerScope ?? DEFAULT_BATCHES_PER_SCOPE,
+    );
     let held = false;
     try {
       for (let batch = 0; batch < maxBatches; batch += 1) {
         if (deadline !== 0 && clock().getTime() >= deadline) return;
         // Renewed per batch so a long scope never outlives its lease.
-        held = await acquireDispatchLease(this.prisma, scope, holderId, clock());
+        held = await acquireDispatchLease(
+          this.prisma,
+          scope,
+          holderId,
+          clock(),
+        );
         if (!held) {
           summary.lease_busy += 1;
           return;
@@ -147,12 +181,21 @@ export class AlumniDispatchWorker {
         if (principal.kind === 'empty') return;
         if (principal.kind === 'unattributable') {
           summary.unattributable += 1;
-          this.logger.warn(JSON.stringify({ signal: 'alumni_dispatch_unattributable', tenantId: scope.tenantId }));
+          this.logger.warn(
+            JSON.stringify({
+              signal: 'alumni_dispatch_unattributable',
+              tenantId: scope.tenantId,
+            }),
+          );
           return;
         }
         const result = await runAlumniDispatchBatch(
           this.deps,
-          { tenantId: scope.tenantId, organizationId: scope.organizationId, approverUserId: principal.approverUserId },
+          {
+            tenantId: scope.tenantId,
+            organizationId: scope.organizationId,
+            approverUserId: principal.approverUserId,
+          },
           clock(),
           Math.min(principal.count, ALUMNI_DISPATCH_BATCH_MAX),
         );
@@ -165,7 +208,8 @@ export class AlumniDispatchWorker {
         if (result.sent + result.dropped + result.indeterminate === 0) return;
       }
     } finally {
-      if (held) await releaseDispatchLease(this.prisma, scope, holderId, clock());
+      if (held)
+        await releaseDispatchLease(this.prisma, scope, holderId, clock());
     }
   }
 }

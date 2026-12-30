@@ -21,10 +21,13 @@ const mockAssignments = [
   { id: 'a1', subjects: { name: 'Mathematics' }, classes: { name: 'Grade 5A', room_number: 'R-101' } },
   { id: 'a2', subjects: { name: 'English' }, classes: { name: 'Grade 6B', room_number: null } },
 ];
-const assignmentRead = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+const assignmentRead = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn(), staffIds: [] as string[] }));
 
 vi.mock('@/hooks/queries/useStaff', () => ({
-  useStaffAssignments: (staffId: string) => ({ data: staffId ? mockAssignments : [], isLoading: false, error: assignmentRead.error, refetch: assignmentRead.refetch })
+  useStaffAssignments: (staffId: string) => {
+    assignmentRead.staffIds.push(staffId);
+    return { data: staffId ? mockAssignments : [], isLoading: false, error: assignmentRead.error, refetch: assignmentRead.refetch };
+  }
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -74,12 +77,25 @@ const wrap = (ui: React.ReactElement) => render(
 beforeEach(() => {
   assignmentRead.error = null;
   assignmentRead.refetch.mockReset();
+  assignmentRead.staffIds = [];
 });
 
 describe('StaffAssignmentsPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<StaffAssignmentsPage />);
-    expect(container).toBeTruthy();
+  it('before a staff id is entered shows the Enter Staff ID prompt and no assignment rows', () => {
+    const { getByText, getByPlaceholderText, queryByText } = wrap(<StaffAssignmentsPage />);
+    expect(getByText('Enter Staff ID')).toBeTruthy();
+    expect(getByPlaceholderText('Enter staff ID to view assignments...')).toBeTruthy();
+    expect(queryByText('Mathematics')).toBeNull();
+    expect(queryByText('No assignments found')).toBeNull();
+    expect(assignmentRead.staffIds).toEqual(expect.arrayContaining(['']));
+    expect(assignmentRead.staffIds.every((id) => id === '')).toBe(true);
+  });
+
+  it('typing a staff id reads that staff member\'s assignments and removes the prompt', () => {
+    const { getByTestId, queryByText } = wrap(<StaffAssignmentsPage />);
+    fireEvent.change(getByTestId('input'), { target: { value: 'staff-9' } });
+    expect(assignmentRead.staffIds[assignmentRead.staffIds.length - 1]).toBe('staff-9');
+    expect(queryByText('Enter Staff ID')).toBeNull();
   });
 
   // Regression: resolves nested subjects.name / classes.name / classes.room_number

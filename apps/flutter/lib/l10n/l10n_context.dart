@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'app_localizations.dart';
+import 'app_localizations_generated/l10n/app_localizations.dart';
 
 /// Short, null-safe access to the generated ARB localizations.
 ///

@@ -16,10 +16,8 @@ part 'durable_process_reacquire_file_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessReacquireFileDto
     implements
-        Built<
-          DurableProcessReacquireFileDto,
-          DurableProcessReacquireFileDtoBuilder
-        > {
+        Built<DurableProcessReacquireFileDto,
+            DurableProcessReacquireFileDtoBuilder> {
   /// Byte offset the client has durably acknowledged
   @BuiltValueField(wireName: r'offset')
   num get offset;
@@ -30,9 +28,9 @@ abstract class DurableProcessReacquireFileDto
 
   DurableProcessReacquireFileDto._();
 
-  factory DurableProcessReacquireFileDto([
-    void updates(DurableProcessReacquireFileDtoBuilder b),
-  ]) = _$DurableProcessReacquireFileDto;
+  factory DurableProcessReacquireFileDto(
+          [void updates(DurableProcessReacquireFileDtoBuilder b)]) =
+      _$DurableProcessReacquireFileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessReacquireFileDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$DurableProcessReacquireFileDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessReacquireFileDto,
-    _$DurableProcessReacquireFileDto,
+    _$DurableProcessReacquireFileDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$DurableProcessReacquireFileDtoSerializer
     DurableProcessReacquireFileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -33,9 +33,9 @@ abstract class WorkLeaveEmergencyRecordDto
 
   WorkLeaveEmergencyRecordDto._();
 
-  factory WorkLeaveEmergencyRecordDto([
-    void updates(WorkLeaveEmergencyRecordDtoBuilder b),
-  ]) = _$WorkLeaveEmergencyRecordDto;
+  factory WorkLeaveEmergencyRecordDto(
+          [void updates(WorkLeaveEmergencyRecordDtoBuilder b)]) =
+      _$WorkLeaveEmergencyRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveEmergencyRecordDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$WorkLeaveEmergencyRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveEmergencyRecordDto,
-    _$WorkLeaveEmergencyRecordDto,
+    _$WorkLeaveEmergencyRecordDto
   ];
 
   @override
@@ -89,11 +89,9 @@ class _$WorkLeaveEmergencyRecordDtoSerializer
     WorkLeaveEmergencyRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

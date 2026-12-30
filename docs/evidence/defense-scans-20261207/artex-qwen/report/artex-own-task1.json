@@ -1,0 +1,47 @@
+{
+ "id": "1",
+ "exploration_id": 1,
+ "name": "BrightPath staging B - Qwen pass 1",
+ "pinned": false,
+ "description": "BrightPath staging B - unauthenticated first pass on local Qwen (scope: one host, one port)",
+ "goal": "Authorized assessment of the owner's OWN BrightPath staging B, synthetic data only. Sole target: https://bp-staging-b.localhost:19443 (192.168.5.2), portal / and API /api/v1. Web application testing ONLY: bounded, non-destructive checks of authentication, authorization, session handling, input validation and information disclosure. First pass unauthenticated; synthetic accounts only after separate owner approval. Every tool call is decided by an operator gate and the target gate stays on. Preserve TLS chain/hostname verification; stop on failure. No network/port scanning, SSH, host/VM/container exploitation, firewall changes, infrastructure testing, credential guessing, DoS/load testing, destructive or data-deleting requests. No production, public Internet, other addresses/ports, redirects off-target, Mac services, model port 1234, panel/runner/DB ports or hosted proxy port 4011. Do not access model APIs as a target or read local secrets. Keep concurrency at one worker and a four-hour task limit. Use GET, HEAD, OPTIONS and POST only, at most 5 requests per second. Record exact request/response and reproducible evidence for findings; label untested ideas as hypotheses. Stop and report on an environmental block; no bypasses.",
+ "status": "done",
+ "created_at": "2026-12-07T23:02:28Z",
+ "created_unix": 1796684548,
+ "completed_at": "2026-12-08T00:00:13Z",
+ "completed_unix": 1796688013,
+ "last_activity_unix": 1796688014,
+ "paused": false,
+ "queued": false,
+ "tokens": {
+  "input_tokens": 9822480,
+  "output_tokens": 189082,
+  "cache_read_tokens": 9371946,
+  "cache_write_tokens": 0
+ },
+ "goals_total": 1,
+ "goals_met": 1,
+ "in_flight": 0,
+ "findings": {
+  "critical": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 2
+ },
+ "llm_profile_ids": [],
+ "llm_rotate": false,
+ "llm_failover_state": "default",
+ "source_task_ids": [],
+ "company_ids": [
+  1
+ ],
+ "coverage_enabled": true,
+ "plan_quiet_mode": true,
+ "target_gate": true,
+ "planning": {
+  "state": "active",
+  "reason": "Verified runnable/running work or worker completion",
+  "failures": 0,
+  "next_check_at": null
+ }
+}

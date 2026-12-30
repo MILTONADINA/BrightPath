@@ -35,9 +35,9 @@ abstract class CohortProfilesClaimCellDto
 
   CohortProfilesClaimCellDto._();
 
-  factory CohortProfilesClaimCellDto([
-    void updates(CohortProfilesClaimCellDtoBuilder b),
-  ]) = _$CohortProfilesClaimCellDto;
+  factory CohortProfilesClaimCellDto(
+          [void updates(CohortProfilesClaimCellDtoBuilder b)]) =
+      _$CohortProfilesClaimCellDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesClaimCellDtoBuilder b) => b;
@@ -52,7 +52,7 @@ class _$CohortProfilesClaimCellDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesClaimCellDto,
-    _$CohortProfilesClaimCellDto,
+    _$CohortProfilesClaimCellDto
   ];
 
   @override
@@ -91,11 +91,9 @@ class _$CohortProfilesClaimCellDtoSerializer
     CohortProfilesClaimCellDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

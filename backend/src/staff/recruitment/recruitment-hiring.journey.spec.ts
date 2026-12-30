@@ -452,19 +452,15 @@ async function hireToOffer(world: World) {
   });
   expect(requisition.status).toBe('published');
 
-  const application = await world.applications.submit(
-    manager,
-    requisition.id,
-    {
-      intent_id: intent(),
-      fields: {
-        full_name: 'Amina Otieno',
-        contact_email: 'amina.otieno@example.test',
-        qualifications: 'B.Ed (Primary)',
-        availability: 'January 2027',
-      },
+  const application = await world.applications.submit(manager, requisition.id, {
+    intent_id: intent(),
+    fields: {
+      full_name: 'Amina Otieno',
+      contact_email: 'amina.otieno@example.test',
+      qualifications: 'B.Ed (Primary)',
+      availability: 'January 2027',
     },
-  );
+  });
 
   const scorecards: Array<{ id: string }> = [];
   for (const interviewer of [INTERVIEWER_1, INTERVIEWER_2]) {
@@ -626,7 +622,10 @@ describe('BPA-RECRUITMENT hiring journey (features/feature-32-recruitment.md US-
       channel: 'email',
       accepted: false,
     });
-    expect(failed.delivery).toMatchObject({ state: 'failed', receipt_id: null });
+    expect(failed.delivery).toMatchObject({
+      state: 'failed',
+      receipt_id: null,
+    });
     expect(failed.offer).toMatchObject({
       state: 'accepted',
       terms_digest: offer.terms_digest,

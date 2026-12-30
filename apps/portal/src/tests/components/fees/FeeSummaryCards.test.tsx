@@ -43,11 +43,6 @@ const defaultSummary = {
 };
 
 describe('FeeSummaryCards', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<FeeSummaryCards summary={defaultSummary} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Total Invoiced label', () => {
     wrap(<FeeSummaryCards summary={defaultSummary} />);
     expect(screen.getByText('Total Invoiced')).toBeInTheDocument();

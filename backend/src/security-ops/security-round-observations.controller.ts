@@ -27,6 +27,11 @@ import {
   SecurityOpsCursorQueryDto,
   SecurityOpsRoundObservationDto,
 } from './dto/security-operations.dto';
+import {
+  SecurityRoundAssignmentPage,
+  SecurityRoundObservationRecordView,
+  SecurityRoundView,
+} from './dto/security-operations-response.dto';
 
 /**
  * Assigned guard rounds (US-33.2). `security.round.record` opens ONLY the
@@ -47,7 +52,11 @@ export class SecurityRoundObservationsController {
   @Get('round-assignments')
   @RequireSecurityCapability('security.round.record')
   @ApiOperation({ summary: "The caller's own round assignments" })
-  @ApiResponse({ status: 200, description: 'Keyset page (at most 100)' })
+  @ApiResponse({
+    status: 200,
+    type: SecurityRoundAssignmentPage,
+    description: 'Keyset page (at most 100)',
+  })
   async listOwn(
     @Query() query: SecurityOpsCursorQueryDto,
     @Request() req: ExpressRequest,
@@ -63,8 +72,15 @@ export class SecurityRoundObservationsController {
   @ApiOperation({
     summary: 'An assigned round with its server-computed completion state',
   })
-  @ApiResponse({ status: 200, description: 'Round view (own observations only)' })
-  @ApiResponse({ status: 404, description: 'Not assigned to you in your school' })
+  @ApiResponse({
+    status: 200,
+    type: SecurityRoundView,
+    description: 'Round view (own observations only)',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Not assigned to you in your school',
+  })
   async get(
     @Param('roundId', ParseUUIDPipe) roundId: string,
     @Request() req: ExpressRequest,
@@ -78,7 +94,11 @@ export class SecurityRoundObservationsController {
     summary:
       'Record one checkpoint observation with capture provenance (security_round_observation.record)',
   })
-  @ApiResponse({ status: 201, description: 'Recorded, or the duplicate reconciled' })
+  @ApiResponse({
+    status: 201,
+    type: SecurityRoundObservationRecordView,
+    description: 'Recorded, or the duplicate reconciled',
+  })
   @ApiResponse({ status: 400, description: 'SYNC.ROUND_TIME_AHEAD' })
   @ApiResponse({ status: 403, description: 'SECURITY.ROUND.NOT_ASSIGNED' })
   async record(
@@ -86,6 +106,10 @@ export class SecurityRoundObservationsController {
     @Body() dto: SecurityOpsRoundObservationDto,
     @Request() req: ExpressRequest,
   ) {
-    return this.rounds.record(await this.actors.resolve(req.user), roundId, dto);
+    return this.rounds.record(
+      await this.actors.resolve(req.user),
+      roundId,
+      dto,
+    );
   }
 }

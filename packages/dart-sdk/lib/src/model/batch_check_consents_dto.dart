@@ -27,9 +27,8 @@ abstract class BatchCheckConsentsDto
 
   BatchCheckConsentsDto._();
 
-  factory BatchCheckConsentsDto([
-    void updates(BatchCheckConsentsDtoBuilder b),
-  ]) = _$BatchCheckConsentsDto;
+  factory BatchCheckConsentsDto(
+      [void updates(BatchCheckConsentsDtoBuilder b)]) = _$BatchCheckConsentsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BatchCheckConsentsDtoBuilder b) => b;
@@ -44,7 +43,7 @@ class _$BatchCheckConsentsDtoSerializer
   @override
   final Iterable<Type> types = const [
     BatchCheckConsentsDto,
-    _$BatchCheckConsentsDto,
+    _$BatchCheckConsentsDto
   ];
 
   @override
@@ -73,11 +72,9 @@ class _$BatchCheckConsentsDtoSerializer
     BatchCheckConsentsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

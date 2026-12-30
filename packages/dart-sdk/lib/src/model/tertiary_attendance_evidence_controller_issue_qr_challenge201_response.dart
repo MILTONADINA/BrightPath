@@ -20,10 +20,8 @@ part 'tertiary_attendance_evidence_controller_issue_qr_challenge201_response.g.d
 @BuiltValue()
 abstract class TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response
     implements
-        Built<
-          TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response,
-          TertiaryAttendanceEvidenceControllerIssueQrChallenge201ResponseBuilder
-        > {
+        Built<TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response,
+            TertiaryAttendanceEvidenceControllerIssueQrChallenge201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response
 
   TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response._();
 
-  factory TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response([
-    void updates(
-      TertiaryAttendanceEvidenceControllerIssueQrChallenge201ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response;
+  factory TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response(
+          [void updates(
+              TertiaryAttendanceEvidenceControllerIssueQrChallenge201ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceEvidenceControllerIssueQrChallenge201ResponseBuilder b,
-  ) => b;
+          TertiaryAttendanceEvidenceControllerIssueQrChallenge201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response
-  >
-  get serializer =>
-      _$TertiaryAttendanceEvidenceControllerIssueQrChallenge201ResponseSerializer();
+          TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response>
+      get serializer =>
+          _$TertiaryAttendanceEvidenceControllerIssueQrChallenge201ResponseSerializer();
 }
 
 class _$TertiaryAttendanceEvidenceControllerIssueQrChallenge201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response
-        > {
+            TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response,
-    _$TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response,
+    _$TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TertiaryAttendanceEvidenceControllerIssueQrChallenge201ResponseSerialize
     TertiaryAttendanceEvidenceControllerIssueQrChallenge201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TertiaryAttendanceEvidenceControllerIssueQrChallenge201ResponseSerialize
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendanceEvidenceControllerIssueQrChallenge201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

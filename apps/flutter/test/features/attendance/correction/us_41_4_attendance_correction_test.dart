@@ -8,7 +8,7 @@ import 'package:brightpath/features/attendance/correction/attendance_committed_m
 import 'package:brightpath/features/attendance/correction/attendance_correction_submitter.dart';
 import 'package:brightpath/features/attendance/correction/committed_attendance_mark.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'attendance_correction_harness.dart';

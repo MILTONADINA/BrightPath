@@ -7,6 +7,7 @@ import { AcademicEnrollmentCreateController } from '../academic/academic-enrollm
 import { AcademicPublicationPolicyController } from '../academic-publication/academic-publication-policy.controller';
 import { AcademicAssignmentVersionController } from '../academic-versions/academic-assignment-version.controller';
 import { AcademicCalendarVersionController } from '../academic-versions/academic-calendar-version.controller';
+import { AcademicYearCreateController } from '../academic-versions/academic-year-create.controller';
 import { AcademicCohortVersionController } from '../academic-versions/academic-cohort-version.controller';
 import { EnrolmentCreateController } from '../enrolment-create/enrolment-create.controller';
 import { EnrolmentPolicyController } from '../enrolment-create/enrolment-policy.controller';
@@ -33,13 +34,15 @@ import {
 /**
  * FIRST_SCHOOL_PORTAL_V1 rows 15-22 (P2 piece P1, CTO decisions OPEN-1 and
  * corrected OPEN-2). Each entry maps to exactly one row; a row has one entry
- * per route that is part of its atomic effect (rows 15-19), or one entry
- * (rows 21, 22). Every binding is the compiled route of the handler that
+ * per route that is part of its atomic effect (rows 15-19 and, under the
+ * delegated decision of 2026-12-11, row 21: prerequisite then membership;
+ * delegated, NOT owner-signed), or one entry (row 22). The row 21
+ * prerequisite-policy writes stay out: they are role-label gated. Every binding is the compiled route of the handler that
  * performs that part of the effect, and the installed execution registry
  * resolves the handler to `executionOperationId(binding)` at SCHOOL scope.
- * Row 20 is NOT_MAPPED: two separate, complete implementations write two
- * policy stores, so no entry names it and the registry declares none of
- * their handlers.
+ * Row 20 writes are NOT_MAPPED: two separate, complete implementations write
+ * two policy stores, and the registry declares none of their write handlers.
+ * Its effect-free current publication-policy read is separately catalogued.
  */
 
 const calendar = AcademicCalendarVersionController.prototype;
@@ -67,6 +70,15 @@ const ASSIGNMENT = 'BP-ACADEMIC-ASSIGNMENT-001';
 
 /** Every mapped route of rows 15-22, in catalogue order. */
 const ENTRIES = [
+  {
+    row: 15,
+    requirement: CALENDAR,
+    id: 'academic.year.create',
+    binding: 'POST /api/v1/academic/calendar-years',
+    controller: AcademicYearCreateController,
+    handler: AcademicYearCreateController.prototype.create,
+    dependencies: [],
+  },
   {
     row: 15,
     requirement: CALENDAR,
@@ -178,6 +190,33 @@ const ENTRIES = [
   {
     row: 21,
     requirement: 'BP-ENROLMENT-CREATE-001',
+    id: 'enrolment.prerequisite-policy.draft',
+    binding: 'POST /api/v1/enrolment-prerequisite-policies',
+    controller: EnrolmentPolicyController,
+    handler: prerequisitePolicies.draft,
+    dependencies: [],
+  },
+  {
+    row: 21,
+    requirement: 'BP-ENROLMENT-CREATE-001',
+    id: 'enrolment.prerequisite-policy.publish',
+    binding: 'POST /api/v1/enrolment-prerequisite-policies/:id/publish',
+    controller: EnrolmentPolicyController,
+    handler: prerequisitePolicies.publish,
+    dependencies: [],
+  },
+  {
+    row: 21,
+    requirement: 'BP-ENROLMENT-CREATE-001',
+    id: 'enrolment.prerequisite.authorize',
+    binding: 'POST /api/v1/enrolment-prerequisites',
+    controller: EnrolmentPrerequisiteController,
+    handler: prerequisites.authorize,
+    dependencies: [],
+  },
+  {
+    row: 21,
+    requirement: 'BP-ENROLMENT-CREATE-001',
     id: 'enrolment.membership.create',
     binding: 'POST /api/v1/enrolment-memberships',
     controller: EnrolmentCreateController,
@@ -235,18 +274,6 @@ const UNCATALOGUED = [
     handler: timetableTeacher.assignTeacher,
   },
   {
-    controller: EnrolmentPrerequisiteController,
-    handler: prerequisites.authorize,
-  },
-  {
-    controller: EnrolmentPolicyController,
-    handler: prerequisitePolicies.draft,
-  },
-  {
-    controller: EnrolmentPolicyController,
-    handler: prerequisitePolicies.publish,
-  },
-  {
     controller: AcademicEnrollmentCreateController,
     handler: legacyCreate.create,
   },
@@ -257,6 +284,10 @@ const UNCATALOGUED = [
 const CONTROLLERS: readonly DiscoveredController[] = [
   ...ENTRIES,
   ...ROW_20.handlers,
+  {
+    controller: AcademicPublicationPolicyController,
+    handler: publicationPolicies.current,
+  },
   ...UNCATALOGUED,
 ].map((h) => ({ metatype: h.controller, handlers: [h.handler] }));
 
@@ -287,13 +318,30 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
     (requirement) => {
       expect(
         RELEASE_CATALOGUE_ENTRIES.filter(
-          (e) => e.requirement_id === requirement,
+          (e) => e.requirement_id === requirement && e.effect_class !== 'NONE',
         ).map((e) => e.catalogue_operation_id),
       ).toEqual(
         ENTRIES.filter((e) => e.requirement === requirement).map((e) => e.id),
       );
     },
   );
+
+  it('BP-GLOBAL-AC-006 rows 16 and 17 each have exactly one read-only school-date entry, with no effect', () => {
+    const reads = RELEASE_CATALOGUE_ENTRIES.filter(
+      (e) =>
+        e.effect_class === 'NONE' &&
+        e.requirement_id.startsWith('BP-ACADEMIC-'),
+    );
+    expect(
+      reads
+        .filter((e) => e.catalogue_operation_id.endsWith('.in_force'))
+        .map((e) => [e.catalogue_operation_id, e.requirement_id, e.idempotency])
+        .sort(),
+    ).toEqual([
+      ['academic.level_structure.in_force', 'BP-ACADEMIC-LEVEL-001', 'NONE'],
+      ['academic.subject.in_force', 'BP-ACADEMIC-SUBJECT-001', 'NONE'],
+    ]);
+  });
 
   it.each(ENTRIES)(
     'row $row $id is a TENANT_SCHOOL_RESOURCE business entry bound to $binding',
@@ -307,7 +355,11 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
       expect(entry.requirement_id).toBe(requirement);
       expect(entry.operation_class).toBe('BUSINESS_HTTP');
       expect(entry.artifact_member).toBe(BACKEND_ARTIFACT_MEMBER);
-      expect(entry.scope_kind).toBe('TENANT_SCHOOL_RESOURCE');
+      expect(entry.scope_kind).toBe(
+        id === 'academic.year.create'
+          ? 'TENANT_SCHOOL'
+          : 'TENANT_SCHOOL_RESOURCE',
+      );
       expect(entry.effect_class).toBe('ZERO_OR_ONE');
       expect(entry.idempotency).toBe('INTENT_ID');
       expect(entry.dependencies).toEqual(dependencies);
@@ -344,10 +396,11 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
     },
   );
 
-  it('row 20 BP-ASSESSMENT-POLICY-001 is not catalogued and the registry declares none of its write handlers', () => {
+  it('row 20 BP-ASSESSMENT-POLICY-001 writes stay uncatalogued and the registry declares none of its write handlers', () => {
     expect(
       RELEASE_CATALOGUE_ENTRIES.filter(
-        (e) => e.requirement_id === ROW_20.requirement,
+        (e) =>
+          e.requirement_id === ROW_20.requirement && e.effect_class !== 'NONE',
       ),
     ).toEqual([]);
     for (const { controller, handler } of ROW_20.handlers) {
@@ -358,6 +411,67 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
       );
       expect(registry.definitions.has(handler)).toBe(false);
     }
+  });
+
+  it('row 20 lists only the effect-free own-school current policy read', () => {
+    const entries = RELEASE_CATALOGUE_ENTRIES.filter(
+      (entry) => entry.requirement_id === ROW_20.requirement,
+    );
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      catalogue_operation_id: 'publication.policy.current.read',
+      binding: 'GET /api/v1/academic-publication/policy/current',
+      scope_kind: 'TENANT_SCHOOL',
+      authentication_class: 'USER',
+      effect_class: 'NONE',
+      idempotency: 'NONE',
+      dependencies: [],
+      acceptance_ids: ['BP-ASSESSMENT-POLICY-AC-001'],
+    });
+    expect(validateCatalogueEntry(entries[0])).toEqual([]);
+    expect(entries[0].gates).toEqual([
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ]);
+    expect(
+      handlerBindings(
+        AcademicPublicationPolicyController,
+        publicationPolicies.current,
+      ),
+    ).toEqual([entries[0].binding]);
+    expect(registry.definitions.get(publicationPolicies.current)).toMatchObject(
+      {
+        operation_id: executionOperationId(entries[0].binding),
+        scope_kind: 'SCHOOL',
+        authentication: 'USER',
+      },
+    );
+  });
+
+  it('BP-ACADEMIC-ASSIGNMENT-001 the read of who may be assigned is one effect-free entry', () => {
+    const entries = RELEASE_CATALOGUE_ENTRIES.filter(
+      (entry) =>
+        entry.catalogue_operation_id === 'timetable.assignable_teacher.list',
+    );
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      binding: 'GET /api/v1/timetables/assign-teacher/candidates',
+      requirement_id: ASSIGNMENT,
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      effect_class: 'NONE',
+      idempotency: 'NONE',
+      dependencies: [],
+    });
+    expect(validateCatalogueEntry(entries[0])).toEqual([]);
+    expect(
+      handlerBindings(
+        TimetableTeacherAssignmentController,
+        timetableTeacher.assignableTeachers,
+      ),
+    ).toEqual([entries[0].binding]);
   });
 
   it('OPEN-2: no two entries share a route, and sibling and legacy writes stay undeclared', () => {

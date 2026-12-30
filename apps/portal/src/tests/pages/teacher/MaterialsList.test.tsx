@@ -67,20 +67,6 @@ describe('getFileIcon', () => {
 });
 
 describe('MaterialsListCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <MaterialsListCard
-        materials={[makeMaterial()]}
-        searchQuery=""
-        courseFilter="all"
-        onDownload={vi.fn()}
-        onDelete={vi.fn()}
-        onOpenUpload={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders My Materials heading', () => {
     const { getByText } = wrap(
       <MaterialsListCard

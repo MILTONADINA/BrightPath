@@ -21,10 +21,8 @@ part 'transcript_issuer_key_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuerKeyControllerList200Response
     implements
-        Built<
-          TranscriptIssuerKeyControllerList200Response,
-          TranscriptIssuerKeyControllerList200ResponseBuilder
-        > {
+        Built<TranscriptIssuerKeyControllerList200Response,
+            TranscriptIssuerKeyControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,18 +37,20 @@ abstract class TranscriptIssuerKeyControllerList200Response
 
   TranscriptIssuerKeyControllerList200Response._();
 
-  factory TranscriptIssuerKeyControllerList200Response([
-    void updates(TranscriptIssuerKeyControllerList200ResponseBuilder b),
-  ]) = _$TranscriptIssuerKeyControllerList200Response;
+  factory TranscriptIssuerKeyControllerList200Response(
+          [void updates(
+              TranscriptIssuerKeyControllerList200ResponseBuilder b)]) =
+      _$TranscriptIssuerKeyControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptIssuerKeyControllerList200ResponseBuilder b,
-  ) => b;
+          TranscriptIssuerKeyControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptIssuerKeyControllerList200Response>
-  get serializer => _$TranscriptIssuerKeyControllerList200ResponseSerializer();
+      get serializer =>
+          _$TranscriptIssuerKeyControllerList200ResponseSerializer();
 }
 
 class _$TranscriptIssuerKeyControllerList200ResponseSerializer
@@ -59,7 +59,7 @@ class _$TranscriptIssuerKeyControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptIssuerKeyControllerList200Response,
-    _$TranscriptIssuerKeyControllerList200Response,
+    _$TranscriptIssuerKeyControllerList200Response
   ];
 
   @override
@@ -78,9 +78,8 @@ class _$TranscriptIssuerKeyControllerList200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TranscriptIssuerKeyVersionResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TranscriptIssuerKeyVersionResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -104,11 +103,9 @@ class _$TranscriptIssuerKeyControllerList200ResponseSerializer
     TranscriptIssuerKeyControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +130,8 @@ class _$TranscriptIssuerKeyControllerList200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TranscriptIssuerKeyVersionResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TranscriptIssuerKeyVersionResponseDto)]),
           ) as BuiltList<TranscriptIssuerKeyVersionResponseDto>;
           result.data.replace(valueDes);
           break;

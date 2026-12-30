@@ -17,10 +17,8 @@ part 'academic_publication_attendance_bulk_mark_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationAttendanceBulkMarkDto
     implements
-        Built<
-          AcademicPublicationAttendanceBulkMarkDto,
-          AcademicPublicationAttendanceBulkMarkDtoBuilder
-        > {
+        Built<AcademicPublicationAttendanceBulkMarkDto,
+            AcademicPublicationAttendanceBulkMarkDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -34,9 +32,9 @@ abstract class AcademicPublicationAttendanceBulkMarkDto
 
   AcademicPublicationAttendanceBulkMarkDto._();
 
-  factory AcademicPublicationAttendanceBulkMarkDto([
-    void updates(AcademicPublicationAttendanceBulkMarkDtoBuilder b),
-  ]) = _$AcademicPublicationAttendanceBulkMarkDto;
+  factory AcademicPublicationAttendanceBulkMarkDto(
+          [void updates(AcademicPublicationAttendanceBulkMarkDtoBuilder b)]) =
+      _$AcademicPublicationAttendanceBulkMarkDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationAttendanceBulkMarkDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$AcademicPublicationAttendanceBulkMarkDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationAttendanceBulkMarkDto,
-    _$AcademicPublicationAttendanceBulkMarkDto,
+    _$AcademicPublicationAttendanceBulkMarkDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$AcademicPublicationAttendanceBulkMarkDtoSerializer
     AcademicPublicationAttendanceBulkMarkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

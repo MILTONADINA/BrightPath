@@ -19,10 +19,8 @@ part 'finance_generation_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class FinanceGenerationPageMetaDto
     implements
-        Built<
-          FinanceGenerationPageMetaDto,
-          FinanceGenerationPageMetaDtoBuilder
-        > {
+        Built<FinanceGenerationPageMetaDto,
+            FinanceGenerationPageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'total')
   num get total;
 
@@ -40,9 +38,9 @@ abstract class FinanceGenerationPageMetaDto
 
   FinanceGenerationPageMetaDto._();
 
-  factory FinanceGenerationPageMetaDto([
-    void updates(FinanceGenerationPageMetaDtoBuilder b),
-  ]) = _$FinanceGenerationPageMetaDto;
+  factory FinanceGenerationPageMetaDto(
+          [void updates(FinanceGenerationPageMetaDtoBuilder b)]) =
+      _$FinanceGenerationPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceGenerationPageMetaDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$FinanceGenerationPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceGenerationPageMetaDto,
-    _$FinanceGenerationPageMetaDto,
+    _$FinanceGenerationPageMetaDto
   ];
 
   @override
@@ -103,11 +101,9 @@ class _$FinanceGenerationPageMetaDtoSerializer
     FinanceGenerationPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -35,10 +35,12 @@ const wrap = (ui: React.ReactElement) => {
 };
 
 describe('AnalyticsStats', () => {
-  it('renders without crashing', () => {
+  it('reads dashboard stats once and labels every missing figure instead of inventing zeros', async () => {
     getDashboardStatsMock.mockResolvedValue({});
-    const { container } = wrap(<AnalyticsStats />);
-    expect(container).toBeTruthy();
+    const { findByText, getByText } = wrap(<AnalyticsStats />);
+    expect(await findByText('Revenue unavailable')).toBeTruthy();
+    expect(getByText('Not available')).toBeTruthy();
+    expect(getDashboardStatsMock).toHaveBeenCalledTimes(1);
   });
 
   it('shows Not available, never 0%, when attendanceRate is withheld (INV-TENANCY-020)', async () => {

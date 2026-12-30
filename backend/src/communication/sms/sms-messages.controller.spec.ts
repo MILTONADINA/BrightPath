@@ -34,10 +34,6 @@ describe('SmsMessagesController', () => {
     controller = module.get<SmsMessagesController>(SmsMessagesController);
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates messages() with sub + query', async () => {
     const query: SmsMessagesQueryDto = { status: 'sent', limit: 50 };
     await controller.messages(query, req);

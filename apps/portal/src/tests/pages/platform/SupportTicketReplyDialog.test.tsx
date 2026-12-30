@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -93,18 +93,51 @@ describe('SupportTicketReplyDialog', () => {
     expect(getByTestId('dialog')).toBeTruthy();
   });
 
-  it('renders with isSending true', () => {
-    const { container } = wrap(
+  it('disables Send Reply and shows progress while isSending is true', () => {
+    const onSendReply = vi.fn();
+    const { getByRole } = wrap(
       <SupportTicketReplyDialog
         open={true}
         onOpenChange={vi.fn()}
         ticket={sampleTicket}
         replyMessage="Sending..."
         onReplyMessageChange={vi.fn()}
-        onSendReply={vi.fn()}
+        onSendReply={onSendReply}
         isSending={true}
       />
     );
-    expect(container).toBeTruthy();
+    const send = getByRole('button', { name: /send reply/i });
+    expect(send).toBeDisabled();
+    expect(getByRole('progressbar')).toBeTruthy();
+    fireEvent.click(send);
+    expect(onSendReply).not.toHaveBeenCalled();
+  });
+
+  it('shows the ticket thread, fills a quick-response template and sends the reply', () => {
+    const onSendReply = vi.fn();
+    const onReplyMessageChange = vi.fn();
+    const { getByRole, getByText } = wrap(
+      <SupportTicketReplyDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        ticket={sampleTicket}
+        replyMessage="Here is my reply"
+        onReplyMessageChange={onReplyMessageChange}
+        onSendReply={onSendReply}
+        isSending={false}
+      />
+    );
+    expect(getByText('Cannot login')).toBeTruthy();
+    expect(getByText('I cannot log into my account.')).toBeTruthy();
+    expect(getByText('Support Team')).toBeTruthy();
+    expect(getByText('We are looking into this.')).toBeTruthy();
+
+    fireEvent.click(getByRole('button', { name: 'Template 3' }));
+    expect(onReplyMessageChange).toHaveBeenCalledWith(
+      'This has been resolved. Please let us know if you experience any further issues.',
+    );
+
+    fireEvent.click(getByRole('button', { name: /send reply/i }));
+    expect(onSendReply).toHaveBeenCalledTimes(1);
   });
 });

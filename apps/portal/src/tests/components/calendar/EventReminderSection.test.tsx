@@ -82,16 +82,6 @@ const baseFormData: EventFormData = {
 };
 
 describe('EventReminderSection', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <EventReminderSection
-        formData={baseFormData}
-        onFormDataChange={vi.fn()}
-      />,
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders Reminder Settings heading', () => {
     const { getByText } = wrap(
       <EventReminderSection

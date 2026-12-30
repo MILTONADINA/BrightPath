@@ -53,6 +53,7 @@ import {
   PAYROLL_ENV,
   PREPARER,
   TENANT,
+  seedPayrollStaff,
 } from './payroll-test-fixture';
 
 const MINUTE = 60 * 1000;
@@ -81,6 +82,8 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
   beforeEach(async () => {
     for (const [k, v] of Object.entries(PAYROLL_ENV)) process.env[k] = v;
     reauthAt = fresh();
+    const db = memoryPayrollPrisma();
+    seedPayrollStaff(db);
     const module = await Test.createTestingModule({
       imports: [
         ThrottlerModule.forRoot({
@@ -96,7 +99,7 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         PayrollPayeeVault,
         { provide: EncryptionService, useFactory: () => testEncryption() },
-        { provide: PrismaService, useValue: memoryPayrollPrisma() },
+        { provide: PrismaService, useValue: db },
         PayrollIdempotencyKeyGuard,
         PayrollSandboxStore,
         PayrollProfileService,
@@ -148,7 +151,9 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
       organizationScope: scope,
       stepUpAt: fresh(),
     };
-    const run = await app.get(PayrollRunService).createRun(preparer, createRunDto());
+    const run = await app
+      .get(PayrollRunService)
+      .createRun(preparer, createRunDto());
     runId = run.runId;
     await app.get(PayrollRunService).calculate(preparer, runId);
   });
@@ -176,9 +181,9 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
     const res = await approve();
     expect(res.status).toBe(401);
     expect(res.body).toMatchObject({ code: 'payroll.step_up_required' });
-    expect((await app.get(PayrollSandboxStore).find(readScope, runId))?.approvals).toEqual(
-      [],
-    );
+    expect(
+      (await app.get(PayrollSandboxStore).find(readScope, runId))?.approvals,
+    ).toEqual([]);
   });
 
   it('FR-032: a re-auth older than 15 minutes is refused, and a fresh one approves', async () => {
@@ -198,9 +203,9 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
     const stale = await initiate();
     expect(stale.status).toBe(401);
     expect(stale.body).toMatchObject({ code: 'payroll.step_up_required' });
-    expect((await app.get(PayrollSandboxStore).find(readScope, runId))?.ledgers).toEqual(
-      [],
-    );
+    expect(
+      (await app.get(PayrollSandboxStore).find(readScope, runId))?.ledgers,
+    ).toEqual([]);
     reauthAt = fresh();
     expect((await initiate()).status).toBe(201);
 
@@ -210,7 +215,8 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
       organizationScope: scope,
       stepUpAt: ago(30),
     };
-    await expect(app.get(PayrollExportService).generateBankFile(staleActor, runId),
+    await expect(
+      app.get(PayrollExportService).generateBankFile(staleActor, runId),
     ).rejects.toThrow(ForbiddenException);
   });
 
@@ -296,13 +302,18 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
     expect((await approve()).status).toBe(201);
     const keyless = await generate(null);
     expect(keyless.status).toBe(400);
-    expect(keyless.body).toMatchObject({ code: 'PAYROLL.IDEMPOTENCY_KEY.REQUIRED' });
+    expect(keyless.body).toMatchObject({
+      code: 'PAYROLL.IDEMPOTENCY_KEY.REQUIRED',
+    });
     reauthAt = ago(20);
     expect((await generate()).status).toBe(401);
     reauthAt = fresh();
     const created = await generate();
     expect(created.status).toBe(201);
-    expect(created.body).toMatchObject({ fileRef: null, notice: 'Export is not payment' });
+    expect(created.body).toMatchObject({
+      fileRef: null,
+      notice: 'Export is not payment',
+    });
     const run = await app.get(PayrollSandboxStore).find(readScope, runId);
     expect(run?.ledgers).toEqual([]);
     expect(run?.status).not.toBe('PAID');
@@ -336,7 +347,8 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
       const refused = await generate();
       expect(refused.status).toBe(403);
       expect(
-        (await app.get(PayrollSandboxStore).find(readScope, runId))?.exports ?? [],
+        (await app.get(PayrollSandboxStore).find(readScope, runId))?.exports ??
+          [],
       ).toEqual([]);
     } finally {
       if (saved !== undefined) process.env.PAYROLL_EXPORT_ADMISSION_REF = saved;
@@ -345,9 +357,15 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
 
   it('FR-032: both export routes carry the export limit and the step-up guard', () => {
     for (const name of ['generate', 'retrieve'] as const) {
-      const handler = Reflect.get(PayrollExportController.prototype, name) as object;
-      expect(Reflect.getMetadata('payroll:principal-limit', handler)).toBe('export');
-      const guards = (Reflect.getMetadata('__guards__', handler) ?? []) as unknown[];
+      const handler = Reflect.get(
+        PayrollExportController.prototype,
+        name,
+      ) as object;
+      expect(Reflect.getMetadata('payroll:principal-limit', handler)).toBe(
+        'export',
+      );
+      const guards = (Reflect.getMetadata('__guards__', handler) ??
+        []) as unknown[];
       expect(guards).toContain(PayrollStepUpGuard);
     }
   });

@@ -46,8 +46,14 @@ describe('roll call helper edges', () => {
       base_version: 1,
       intent_id: 'idem-test-1',
       entries: [
-        { learner_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2', status: 'PRESENT' },
-        { learner_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1', status: 'UNMARKED' },
+        {
+          learner_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+          status: 'PRESENT',
+        },
+        {
+          learner_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1',
+          status: 'UNMARKED',
+        },
       ],
     };
     const result = await submitRollCall(

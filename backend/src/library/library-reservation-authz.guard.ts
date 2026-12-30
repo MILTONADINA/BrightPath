@@ -120,7 +120,7 @@ export async function resolveReservationCaller(
     // FAIL CLOSED: a student/parent-tier caller owns nothing we can verify, so
     // there is no reservation they can prove ownership of. Previously this
     // silently promoted them to the privileged branch.
-    logger.warn('Reservation authz denied: reason=NO_LIVE_STUDENT_RECORD');
+    logger.warn(`Reservation authz denied: reason=${'NO_LIVE_STUDENT_RECORD'}`);
     throw new ForbiddenException('No student record for this account');
   }
 

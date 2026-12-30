@@ -383,17 +383,28 @@ describe('counseling disclosure (features/feature-10-counseling.md FR-003)', () 
 
   it('retries the request after a unique violation commits the same intent', async () => {
     const h = harness();
-    const unique = new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'test' });
-    h.prisma.$transaction.mockRejectedValueOnce(unique).mockImplementation((cb: (tx: unknown) => unknown) => cb(h.tx));
-    const dto = await h.service.requestDisclosure(requester, CASE_ID, complete());
+    const unique = new Prisma.PrismaClientKnownRequestError('unique', {
+      code: 'P2002',
+      clientVersion: 'test',
+    });
+    h.prisma.$transaction
+      .mockRejectedValueOnce(unique)
+      .mockImplementation((cb: (tx: unknown) => unknown) => cb(h.tx));
+    const dto = await h.service.requestDisclosure(
+      requester,
+      CASE_ID,
+      complete(),
+    );
     expect(dto).toEqual({ id: DISCLOSURE_ID, state: 'PENDING' });
     expect(h.prisma.$transaction).toHaveBeenCalledTimes(2);
   });
 
   it('refuses a stored request whose digest or case does not match', async () => {
-    const h = harness({ disclosure: { request_digest: 'other', case_id: 'other-case' } });
-    expect(await codeOf(h.service.requestDisclosure(requester, CASE_ID, complete()))).toBe(
-      ErrorCode.COUNSELING_INTENT_CONFLICT,
-    );
+    const h = harness({
+      disclosure: { request_digest: 'other', case_id: 'other-case' },
+    });
+    expect(
+      await codeOf(h.service.requestDisclosure(requester, CASE_ID, complete())),
+    ).toBe(ErrorCode.COUNSELING_INTENT_CONFLICT);
   });
 });

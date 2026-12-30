@@ -20,10 +20,8 @@ part 'tvet_placement_result_controller_history200_response.g.dart';
 @BuiltValue()
 abstract class TvetPlacementResultControllerHistory200Response
     implements
-        Built<
-          TvetPlacementResultControllerHistory200Response,
-          TvetPlacementResultControllerHistory200ResponseBuilder
-        > {
+        Built<TvetPlacementResultControllerHistory200Response,
+            TvetPlacementResultControllerHistory200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TvetPlacementResultControllerHistory200Response
 
   TvetPlacementResultControllerHistory200Response._();
 
-  factory TvetPlacementResultControllerHistory200Response([
-    void updates(TvetPlacementResultControllerHistory200ResponseBuilder b),
-  ]) = _$TvetPlacementResultControllerHistory200Response;
+  factory TvetPlacementResultControllerHistory200Response(
+          [void updates(
+              TvetPlacementResultControllerHistory200ResponseBuilder b)]) =
+      _$TvetPlacementResultControllerHistory200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementResultControllerHistory200ResponseBuilder b,
-  ) => b;
+          TvetPlacementResultControllerHistory200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementResultControllerHistory200Response>
-  get serializer =>
-      _$TvetPlacementResultControllerHistory200ResponseSerializer();
+      get serializer =>
+          _$TvetPlacementResultControllerHistory200ResponseSerializer();
 }
 
 class _$TvetPlacementResultControllerHistory200ResponseSerializer
@@ -59,7 +58,7 @@ class _$TvetPlacementResultControllerHistory200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementResultControllerHistory200Response,
-    _$TvetPlacementResultControllerHistory200Response,
+    _$TvetPlacementResultControllerHistory200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TvetPlacementResultControllerHistory200ResponseSerializer
     TvetPlacementResultControllerHistory200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

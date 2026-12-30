@@ -22,10 +22,8 @@ part 'tertiary_clearance_restriction_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryClearanceRestrictionDto
     implements
-        Built<
-          TertiaryClearanceRestrictionDto,
-          TertiaryClearanceRestrictionDtoBuilder
-        > {
+        Built<TertiaryClearanceRestrictionDto,
+            TertiaryClearanceRestrictionDtoBuilder> {
   /// School (organization) leaf
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -55,9 +53,9 @@ abstract class TertiaryClearanceRestrictionDto
 
   TertiaryClearanceRestrictionDto._();
 
-  factory TertiaryClearanceRestrictionDto([
-    void updates(TertiaryClearanceRestrictionDtoBuilder b),
-  ]) = _$TertiaryClearanceRestrictionDto;
+  factory TertiaryClearanceRestrictionDto(
+          [void updates(TertiaryClearanceRestrictionDtoBuilder b)]) =
+      _$TertiaryClearanceRestrictionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryClearanceRestrictionDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$TertiaryClearanceRestrictionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryClearanceRestrictionDto,
-    _$TertiaryClearanceRestrictionDto,
+    _$TertiaryClearanceRestrictionDto
   ];
 
   @override
@@ -128,11 +126,9 @@ class _$TertiaryClearanceRestrictionDtoSerializer
     TertiaryClearanceRestrictionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -171,9 +167,8 @@ class _$TertiaryClearanceRestrictionDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryClearanceRestrictionDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryClearanceRestrictionDtoKindEnum),
           ) as TertiaryClearanceRestrictionDtoKindEnum;
           result.kind = valueDes;
           break;

@@ -33,9 +33,9 @@ abstract class VerifyReceiptStatusDto
 
   VerifyReceiptStatusDto._();
 
-  factory VerifyReceiptStatusDto([
-    void updates(VerifyReceiptStatusDtoBuilder b),
-  ]) = _$VerifyReceiptStatusDto;
+  factory VerifyReceiptStatusDto(
+          [void updates(VerifyReceiptStatusDtoBuilder b)]) =
+      _$VerifyReceiptStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(VerifyReceiptStatusDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$VerifyReceiptStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     VerifyReceiptStatusDto,
-    _$VerifyReceiptStatusDto,
+    _$VerifyReceiptStatusDto
   ];
 
   @override
@@ -88,11 +88,9 @@ class _$VerifyReceiptStatusDtoSerializer
     VerifyReceiptStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -16,10 +16,8 @@ part 'durable_process_read_residual_exposure_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessReadResidualExposureDto
     implements
-        Built<
-          DurableProcessReadResidualExposureDto,
-          DurableProcessReadResidualExposureDtoBuilder
-        > {
+        Built<DurableProcessReadResidualExposureDto,
+            DurableProcessReadResidualExposureDtoBuilder> {
   /// Bytes already delivered, buffered or in flight before revocation takes effect cannot be recalled.
   @BuiltValueField(wireName: r'non_recallable')
   bool get nonRecallable;
@@ -29,9 +27,9 @@ abstract class DurableProcessReadResidualExposureDto
 
   DurableProcessReadResidualExposureDto._();
 
-  factory DurableProcessReadResidualExposureDto([
-    void updates(DurableProcessReadResidualExposureDtoBuilder b),
-  ]) = _$DurableProcessReadResidualExposureDto;
+  factory DurableProcessReadResidualExposureDto(
+          [void updates(DurableProcessReadResidualExposureDtoBuilder b)]) =
+      _$DurableProcessReadResidualExposureDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessReadResidualExposureDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$DurableProcessReadResidualExposureDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessReadResidualExposureDto,
-    _$DurableProcessReadResidualExposureDto,
+    _$DurableProcessReadResidualExposureDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$DurableProcessReadResidualExposureDtoSerializer
     DurableProcessReadResidualExposureDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

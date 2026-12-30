@@ -16,7 +16,11 @@ describe('offline job gate order', () => {
         entitlementOpen: true,
         providerAdmitted: true,
       }),
-    ).toEqual({ open: false, gate: 'profile', reasonClass: 'operation_not_admitted' });
+    ).toEqual({
+      open: false,
+      gate: 'profile',
+      reasonClass: 'operation_not_admitted',
+    });
   });
 
   it('names a lapsed entitlement after authority is current', () => {
@@ -27,7 +31,11 @@ describe('offline job gate order', () => {
         entitlementOpen: false,
         providerAdmitted: true,
       }),
-    ).toEqual({ open: false, gate: 'entitlement', reasonClass: 'entitlement_lapsed' });
+    ).toEqual({
+      open: false,
+      gate: 'entitlement',
+      reasonClass: 'entitlement_lapsed',
+    });
   });
 });
 
@@ -42,12 +50,22 @@ describe('offline job policy remaining branches', () => {
         entitlementOpen: true,
         providerAdmitted: false,
       }),
-    ).toEqual({ open: false, gate: 'provider', reasonClass: 'provider_not_admitted' });
+    ).toEqual({
+      open: false,
+      gate: 'provider',
+      reasonClass: 'provider_not_admitted',
+    });
   });
 
   it('stops selecting once the work bound is reached', () => {
-    const candidates = ['a', 'b', 'c', 'd'].map((id) => ({ id, tenant_id: null }));
-    expect(allocateFairShare(candidates, 2, 100).map((c) => c.id)).toEqual(['a', 'b']);
+    const candidates = ['a', 'b', 'c', 'd'].map((id) => ({
+      id,
+      tenant_id: null,
+    }));
+    expect(allocateFairShare(candidates, 2, 100).map((c) => c.id)).toEqual([
+      'a',
+      'b',
+    ]);
   });
 
   it('is not starved when nothing waits and starved past the bound', () => {

@@ -1,41 +1,29 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-}));
-
-vi.mock('@/components/ui/switch', () => ({
-  Switch: ({ ...props }: any) => <input type="checkbox" data-testid="switch" {...props} />,
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <label data-testid="label" {...props}>{children}</label>,
-}));
+import { render, screen, fireEvent } from '@testing-library/react';
 
 import { AISettingsFeatureToggles } from '@/pages/settings/AISettingsFeatureToggles';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const LABELS = [
+  'Summaries & Digests',
+  'Templates & Rewrites',
+  'Anomaly Detection & Risk Radar',
+  'Mark Sheet OCR',
+  'Text-to-Speech & Speech-to-Text',
+  'Flashcards, Cloze Tests, Study Planner',
+  'Student Privacy Mode',
+];
 
 describe('AISettingsFeatureToggles', () => {
-  it('renders without crashing with null settings', () => {
-    const { container } = wrap(
-      <AISettingsFeatureToggles settings={null} onToggle={vi.fn()} isSaving={false} />
-    );
-    expect(container).toBeTruthy();
+  it('defaults every feature and privacy switch to ON when settings are not loaded', () => {
+    render(<AISettingsFeatureToggles settings={null} onToggle={vi.fn()} isSaving={false} />);
+    expect(screen.getByText('AI Features')).toBeInTheDocument();
+    expect(screen.getByText('Privacy & Safety')).toBeInTheDocument();
+    for (const label of LABELS) {
+      expect(screen.getByLabelText(label)).toBeChecked();
+    }
   });
 
-  it('renders with settings populated', () => {
+  it('reflects each stored setting on its labelled switch', () => {
     const settings = {
       summaries_enabled: true,
       templates_enabled: false,
@@ -43,25 +31,30 @@ describe('AISettingsFeatureToggles', () => {
       ocr_enabled: false,
       speech_enabled: true,
       study_aids_enabled: false,
-      student_privacy_mode: true,
+      student_privacy_mode: false,
     };
-    const { container } = wrap(
-      <AISettingsFeatureToggles settings={settings} onToggle={vi.fn()} isSaving={false} />
-    );
-    expect(container).toBeTruthy();
+    render(<AISettingsFeatureToggles settings={settings} onToggle={vi.fn()} isSaving={false} />);
+    expect(screen.getByLabelText('Summaries & Digests')).toBeChecked();
+    expect(screen.getByLabelText('Templates & Rewrites')).not.toBeChecked();
+    expect(screen.getByLabelText('Mark Sheet OCR')).not.toBeChecked();
+    expect(screen.getByLabelText('Text-to-Speech & Speech-to-Text')).toBeChecked();
+    expect(screen.getByLabelText('Flashcards, Cloze Tests, Study Planner')).not.toBeChecked();
+    expect(screen.getByLabelText('Student Privacy Mode')).not.toBeChecked();
   });
 
-  it('renders disabled switches when isSaving is true', () => {
-    const { container } = wrap(
-      <AISettingsFeatureToggles settings={null} onToggle={vi.fn()} isSaving={true} />
-    );
-    expect(container).toBeTruthy();
+  it('calls onToggle with the settings key and the new value', () => {
+    const onToggle = vi.fn();
+    render(<AISettingsFeatureToggles settings={{ ocr_enabled: false }} onToggle={onToggle} isSaving={false} />);
+    fireEvent.click(screen.getByLabelText('Mark Sheet OCR'));
+    expect(onToggle).toHaveBeenCalledWith('ocr_enabled', true);
+    fireEvent.click(screen.getByLabelText('Student Privacy Mode'));
+    expect(onToggle).toHaveBeenCalledWith('student_privacy_mode', false);
   });
 
-  it('renders all feature toggle sections', () => {
-    const { container } = wrap(
-      <AISettingsFeatureToggles settings={null} onToggle={vi.fn()} isSaving={false} />
-    );
-    expect(container.querySelectorAll('[data-testid="switch"]').length).toBeGreaterThan(0);
+  it('disables every switch while saving', () => {
+    render(<AISettingsFeatureToggles settings={null} onToggle={vi.fn()} isSaving={true} />);
+    for (const label of LABELS) {
+      expect(screen.getByLabelText(label)).toBeDisabled();
+    }
   });
 });

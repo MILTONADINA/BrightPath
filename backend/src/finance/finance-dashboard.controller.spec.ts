@@ -83,6 +83,7 @@ describe('FinanceDashboardController', () => {
     expect(dashboard.getUserOrganization).toHaveBeenCalledWith(
       'u-1',
       'target-1',
+      organizationScope,
     );
     await controller.paymentPlansDetailed(req, { limit: 20, after: 'older' });
     expect(payments.findDetailedPaymentPlans).toHaveBeenCalledWith(

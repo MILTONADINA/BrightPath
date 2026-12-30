@@ -46,11 +46,6 @@ describe('SchoolSettingsLocalizationTab', () => {
     handleSaveLocalization: vi.fn(),
   };
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SchoolSettingsLocalizationTab {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Localization title', () => {
     const { getByText } = wrap(<SchoolSettingsLocalizationTab {...defaultProps} />);
     expect(getByText('Localization')).toBeTruthy();

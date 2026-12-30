@@ -11,7 +11,7 @@ type AuditEventRow = {
 
 const { mockUseSecurityAuditLogs } = vi.hoisted(() => ({
   mockUseSecurityAuditLogs: vi.fn(() => ({
-    data: [] as AuditEventRow[], isLoading: false, error: null, refetch: vi.fn(),
+    data: [] as AuditEventRow[], isLoading: false, error: null as Error | null, refetch: vi.fn(),
   })),
 }));
 
@@ -91,9 +91,23 @@ describe('SecurityAuditLog', () => {
     });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SecurityAuditLog />);
-    expect(container).toBeTruthy();
+  it('when the audit read fails shows the load-failure state instead of zero counters', () => {
+    mockUseSecurityAuditLogs.mockReturnValue({
+      data: [], isLoading: false, error: new Error('audit read failed'), refetch: vi.fn(),
+    });
+    const view = wrap(<SecurityAuditLog />);
+    expect(view.getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load');
+    expect(view.getByTestId('errorstate')).toHaveAttribute('message', 'Please try again or contact support.');
+    expect(view.queryByText('Critical Events')).toBeNull();
+  });
+
+  it('while loading shows a progress indicator and no counters', () => {
+    mockUseSecurityAuditLogs.mockReturnValue({
+      data: [], isLoading: true, error: null, refetch: vi.fn(),
+    });
+    const view = wrap(<SecurityAuditLog />);
+    expect(view.getByRole('progressbar')).toBeInTheDocument();
+    expect(view.queryByText('Critical Events')).toBeNull();
   });
 
   it('requests the complete audit log rather than a 100-row view', () => {

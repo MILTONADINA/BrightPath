@@ -12,7 +12,10 @@ import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import { createProviderOperationFakePrisma } from '../common/fixtures/provider-operation-fake-prisma';
 import { ProviderMoneyMessagesIdentityService } from './provider-money-messages-identity.service';
 import { ProviderMoneyMessagesIdentityController } from './provider-money-messages-identity.controller';
@@ -186,12 +189,18 @@ describe('FinanceSubscriptionsController', () => {
     const fixture = new FixtureProvider({ MANDATE: 'SUCCEEDED' });
     const service = new ProviderMoneyMessagesIdentityService(
       db as unknown as PrismaService,
-      { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService,
+      {
+        encrypt: (v: string) => `ciphertext:${v.length}`,
+      } as unknown as EncryptionService,
       fixture,
       { 'finance.mandate.create': ['finance'] },
       approvingFixtureEntitlements(),
     );
-    return { db, fixture, controller: new ProviderMoneyMessagesIdentityController(service) };
+    return {
+      db,
+      fixture,
+      controller: new ProviderMoneyMessagesIdentityController(service),
+    };
   }
 
   const f75Req = (tenantId = f75T): RoleScopedRequest =>
@@ -202,7 +211,9 @@ describe('FinanceSubscriptionsController', () => {
       organizationScope: { tenantWide: true, organizationIds: [] },
     }) as unknown as RoleScopedRequest;
 
-  const f75Dto = (over: Partial<ProviderMandateCreateDto> = {}): ProviderMandateCreateDto => ({
+  const f75Dto = (
+    over: Partial<ProviderMandateCreateDto> = {},
+  ): ProviderMandateCreateDto => ({
     intent_id: f75Uuid(),
     organization_id: f75S,
     provider: 'fixture',
@@ -218,7 +229,9 @@ describe('FinanceSubscriptionsController', () => {
   it('rejects a recurring mandate request for a wrong provider, account, scope or stale authority', async () => {
     // Control: the exact request on its own MANDATE decision is admitted.
     const ok = f75Setup('MANDATE');
-    await expect(ok.controller.createMandate(f75Req(), f75Dto())).resolves.toMatchObject({
+    await expect(
+      ok.controller.createMandate(f75Req(), f75Dto()),
+    ).resolves.toMatchObject({
       operation: 'MANDATE',
     });
     expect(ok.fixture.dispatchCount('MANDATE')).toBe(1);
@@ -233,21 +246,65 @@ describe('FinanceSubscriptionsController', () => {
       code: string;
       status: number;
     }> = [
-      { label: 'wrong provider', dto: { provider: 'other-psp' }, code: 'PROVIDER.ACCOUNT.MISMATCH', status: 403 },
-      { label: 'wrong account', dto: { account_ref: 'acct-9' }, code: 'PROVIDER.ACCOUNT.MISMATCH', status: 403 },
-      { label: 'other school', dto: { organization_id: f75OtherS }, code: 'PROVIDER.OPERATION.NOT_ADMITTED', status: 403 },
-      { label: 'other tenant', tenantId: f75OtherT, code: 'PROVIDER.OPERATION.NOT_ADMITTED', status: 403 },
-      { label: 'collection-only', decisionOp: 'COLLECTION', code: 'PROVIDER.OPERATION.NOT_ADMITTED', status: 403 },
-      { label: 'expired authority', decision: { valid_to: past }, code: 'PROVIDER.AUTHORITY.STALE', status: 409 },
-      { label: 'revoked authority', decision: { revoked_at: past }, code: 'PROVIDER.AUTHORITY.STALE', status: 409 },
+      {
+        label: 'wrong provider',
+        dto: { provider: 'other-psp' },
+        code: 'PROVIDER.ACCOUNT.MISMATCH',
+        status: 403,
+      },
+      {
+        label: 'wrong account',
+        dto: { account_ref: 'acct-9' },
+        code: 'PROVIDER.ACCOUNT.MISMATCH',
+        status: 403,
+      },
+      {
+        label: 'other school',
+        dto: { organization_id: f75OtherS },
+        code: 'PROVIDER.OPERATION.NOT_ADMITTED',
+        status: 403,
+      },
+      {
+        label: 'other tenant',
+        tenantId: f75OtherT,
+        code: 'PROVIDER.OPERATION.NOT_ADMITTED',
+        status: 403,
+      },
+      {
+        label: 'collection-only',
+        decisionOp: 'COLLECTION',
+        code: 'PROVIDER.OPERATION.NOT_ADMITTED',
+        status: 403,
+      },
+      {
+        label: 'expired authority',
+        decision: { valid_to: past },
+        code: 'PROVIDER.AUTHORITY.STALE',
+        status: 409,
+      },
+      {
+        label: 'revoked authority',
+        decision: { revoked_at: past },
+        code: 'PROVIDER.AUTHORITY.STALE',
+        status: 409,
+      },
     ];
     for (const c of cases) {
-      const { db, fixture, controller } = f75Setup(c.decisionOp ?? 'MANDATE', c.decision);
+      const { db, fixture, controller } = f75Setup(
+        c.decisionOp ?? 'MANDATE',
+        c.decision,
+      );
       await expect(
         controller.createMandate(f75Req(c.tenantId), f75Dto(c.dto)),
       ).rejects.toMatchObject({ code: c.code, status: c.status });
-      expect({ label: c.label, calls: fixture.calls.length }).toEqual({ label: c.label, calls: 0 });
-      expect({ label: c.label, intents: db.operation_intents.rows.length }).toEqual({
+      expect({ label: c.label, calls: fixture.calls.length }).toEqual({
+        label: c.label,
+        calls: 0,
+      });
+      expect({
+        label: c.label,
+        intents: db.operation_intents.rows.length,
+      }).toEqual({
         label: c.label,
         intents: 0,
       });

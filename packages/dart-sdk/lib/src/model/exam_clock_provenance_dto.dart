@@ -42,9 +42,9 @@ abstract class ExamClockProvenanceDto
 
   ExamClockProvenanceDto._();
 
-  factory ExamClockProvenanceDto([
-    void updates(ExamClockProvenanceDtoBuilder b),
-  ]) = _$ExamClockProvenanceDto;
+  factory ExamClockProvenanceDto(
+          [void updates(ExamClockProvenanceDtoBuilder b)]) =
+      _$ExamClockProvenanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ExamClockProvenanceDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$ExamClockProvenanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     ExamClockProvenanceDto,
-    _$ExamClockProvenanceDto,
+    _$ExamClockProvenanceDto
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$ExamClockProvenanceDtoSerializer
     ExamClockProvenanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -153,9 +151,8 @@ class _$ExamClockProvenanceDtoSerializer
         case r'clock_source':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ExamClockProvenanceDtoClockSourceEnum,
-            ),
+            specifiedType:
+                const FullType(ExamClockProvenanceDtoClockSourceEnum),
           ) as ExamClockProvenanceDtoClockSourceEnum;
           result.clockSource = valueDes;
           break;

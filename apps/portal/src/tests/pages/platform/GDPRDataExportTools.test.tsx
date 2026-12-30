@@ -105,9 +105,25 @@ describe('GDPRDataExportTools', () => {
     gdprState.requests = [];
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<GDPRDataExportTools />);
-    expect(container).toBeTruthy();
+  it('shows an em dash average and zero counts when there are no requests', () => {
+    wrap(<GDPRDataExportTools />);
+    expect(screen.getByRole('heading', { level: 1, name: /GDPR & Data Privacy/ })).toBeInTheDocument();
+    expect(screen.getByTestId('avg-fulfilment')).toHaveTextContent('—');
+    const counts = screen.getAllByTestId('cardcontent').slice(0, 3).map((el) => el.textContent);
+    expect(counts).toEqual(['0', '0', '0']);
+    expect(gdprState.mutate).not.toHaveBeenCalled();
+  });
+
+  it('derives total, pending, completed and average fulfilment days from the request rows', () => {
+    gdprState.requests = [
+      { id: 'r1', type: 'export', tenant_id: 't1', tenant_name: 'T1', requester_email: 'a@x.test', status: 'completed', created_at: '2026-08-01T00:00:00Z', completed_at: '2026-08-04T00:00:00Z' },
+      { id: 'r2', type: 'export', tenant_id: 't1', tenant_name: 'T1', requester_email: 'b@x.test', status: 'completed', created_at: '2026-08-01T00:00:00Z', completed_at: '2026-08-02T00:00:00Z' },
+      { id: 'r3', type: 'access', tenant_id: 't2', tenant_name: 'T2', requester_email: 'c@x.test', status: 'pending', created_at: '2026-08-05T00:00:00Z' },
+    ];
+    wrap(<GDPRDataExportTools />);
+    const counts = screen.getAllByTestId('cardcontent').slice(0, 3).map((el) => el.textContent);
+    expect(counts).toEqual(['3', '1', '2']);
+    expect(screen.getByTestId('avg-fulfilment')).toHaveTextContent('2.0 days');
   });
 
   it('connects approve, reject, and complete actions to the status mutation', () => {

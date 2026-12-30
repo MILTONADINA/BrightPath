@@ -24,10 +24,8 @@ part 'placement_case_route_response_dto.g.dart';
 @BuiltValue()
 abstract class PlacementCaseRouteResponseDto
     implements
-        Built<
-          PlacementCaseRouteResponseDto,
-          PlacementCaseRouteResponseDtoBuilder
-        > {
+        Built<PlacementCaseRouteResponseDto,
+            PlacementCaseRouteResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -58,9 +56,9 @@ abstract class PlacementCaseRouteResponseDto
 
   PlacementCaseRouteResponseDto._();
 
-  factory PlacementCaseRouteResponseDto([
-    void updates(PlacementCaseRouteResponseDtoBuilder b),
-  ]) = _$PlacementCaseRouteResponseDto;
+  factory PlacementCaseRouteResponseDto(
+          [void updates(PlacementCaseRouteResponseDtoBuilder b)]) =
+      _$PlacementCaseRouteResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlacementCaseRouteResponseDtoBuilder b) => b;
@@ -75,7 +73,7 @@ class _$PlacementCaseRouteResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementCaseRouteResponseDto,
-    _$PlacementCaseRouteResponseDto,
+    _$PlacementCaseRouteResponseDto
   ];
 
   @override
@@ -141,11 +139,9 @@ class _$PlacementCaseRouteResponseDtoSerializer
     PlacementCaseRouteResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -177,9 +173,8 @@ class _$PlacementCaseRouteResponseDtoSerializer
         case r'route':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlacementCaseRouteResponseDtoRouteEnum,
-            ),
+            specifiedType:
+                const FullType(PlacementCaseRouteResponseDtoRouteEnum),
           ) as PlacementCaseRouteResponseDtoRouteEnum;
           result.route = valueDes;
           break;

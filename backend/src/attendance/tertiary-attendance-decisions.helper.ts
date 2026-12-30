@@ -15,6 +15,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { attendanceSchoolScope } from './attendance-configured-session-read.helper';
 import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
 import { canonicalJson, isUniqueViolation } from './attendance-intent.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 /**
  * Shared plumbing of feature 86 (tertiary attendance decisions): actor and
@@ -202,7 +203,10 @@ export async function auditTertiary(
 export function tertiaryPage<T extends { id: string }>(
   probed: T[],
   limit: number,
-): { data: T[]; meta: { limit: number; hasMore: boolean; nextCursor: string | null } } {
+): {
+  data: T[];
+  meta: { limit: number; hasMore: boolean; nextCursor: string | null };
+} {
   const hasMore = probed.length > limit;
   const data = hasMore ? probed.slice(0, limit) : probed;
   return {
@@ -219,7 +223,7 @@ export function tertiaryPage<T extends { id: string }>(
 export function tertiaryCursorArgs(limit: number, cursor?: string) {
   return {
     take: limit + 1,
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    ...callerCursorArgs(cursor),
     orderBy: [{ created_at: 'desc' as const }, { id: 'desc' as const }],
   };
 }

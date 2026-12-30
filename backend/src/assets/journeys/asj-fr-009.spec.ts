@@ -6,7 +6,9 @@ jest.mock('./asj-admission.guard', () => {
   const actual = jest.requireActual('./asj-admission.guard');
   return {
     ...actual,
-    isAssetJourneyOperationAdmitted: jest.fn((op: string) => actual.isAssetJourneyOperationAdmitted(op)),
+    isAssetJourneyOperationAdmitted: jest.fn((op: string) =>
+      actual.isAssetJourneyOperationAdmitted(op),
+    ),
   };
 });
 import {
@@ -25,7 +27,12 @@ import {
 } from './asj-advisories.job';
 import { advisoryFor } from './asj-acquisition.helper';
 import { AssetJourneyAdvisoriesService } from './asj-advisories.service';
-import { SCHOOL, TENANT, makeFakePrisma, writesTo } from './asj-test-fixtures.spec-helper';
+import {
+  SCHOOL,
+  TENANT,
+  makeFakePrisma,
+  writesTo,
+} from './asj-test-fixtures.spec-helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 
 const item = (qty: string, min: string | null) => ({
@@ -39,21 +46,30 @@ const item = (qty: string, min: string | null) => ({
 
 describe('FR-009 a threshold crossing creates only an advisory', () => {
   it('creates an advisory at or below the threshold', () => {
-    expect(advisoryFor(item('3', '5'))).toMatchObject({ itemId: 'item-1', unit: 'box' });
+    expect(advisoryFor(item('3', '5'))).toMatchObject({
+      itemId: 'item-1',
+      unit: 'box',
+    });
     expect(advisoryFor(item('6', '5'))).toBeNull();
     expect(advisoryFor(item('0', null))).toBeNull();
   });
 
   it('keys the advisory by the source projection version so re-runs reconcile', () => {
-    expect(advisoryFor(item('3', '5'))?.sourceVersion).toBe(advisoryFor(item('3', '5'))?.sourceVersion);
-    expect(advisoryFor(item('2', '5'))?.sourceVersion).not.toBe(advisoryFor(item('3', '5'))?.sourceVersion);
+    expect(advisoryFor(item('3', '5'))?.sourceVersion).toBe(
+      advisoryFor(item('3', '5'))?.sourceVersion,
+    );
+    expect(advisoryFor(item('2', '5'))?.sourceVersion).not.toBe(
+      advisoryFor(item('3', '5'))?.sourceVersion,
+    );
   });
 
   it('the job writes advisories only, skipping duplicates, and never orders or pays', async () => {
     const prisma = makeFakePrisma();
     prisma.$queryRaw.mockResolvedValue([item('1', '5')]);
     prisma.stock_advisories.createMany.mockResolvedValue({ count: 1 });
-    const service = new AssetJourneyAdvisoriesService(prisma as unknown as PrismaService);
+    const service = new AssetJourneyAdvisoriesService(
+      prisma as unknown as PrismaService,
+    );
     const out = await service.evaluateThresholds(TENANT, SCHOOL);
     expect(out).toEqual({ created: 1, nextCursor: null });
     expect(prisma.stock_advisories.createMany).toHaveBeenCalledWith(
@@ -65,7 +81,9 @@ describe('FR-009 a threshold crossing creates only an advisory', () => {
   });
 
   it('exposes no ordering method', () => {
-    const methods = Object.getOwnPropertyNames(AssetJourneyAdvisoriesService.prototype);
+    const methods = Object.getOwnPropertyNames(
+      AssetJourneyAdvisoriesService.prototype,
+    );
     expect(methods.filter((m) => /order|purchase|pay/i.test(m))).toEqual([]);
   });
 });
@@ -76,8 +94,16 @@ const admitted = isAssetJourneyOperationAdmitted as jest.Mock;
 
 function jobWith(evaluate: jest.Mock) {
   const prisma = makeFakePrisma();
-  const advisories = { evaluateThresholds: evaluate } as unknown as AssetJourneyAdvisoriesService;
-  return { prisma, job: new AssetJourneyAdvisoriesJob(prisma as unknown as PrismaService, advisories) };
+  const advisories = {
+    evaluateThresholds: evaluate,
+  } as unknown as AssetJourneyAdvisoriesService;
+  return {
+    prisma,
+    job: new AssetJourneyAdvisoriesJob(
+      prisma as unknown as PrismaService,
+      advisories,
+    ),
+  };
 }
 
 describe('FR-009 threshold-evaluation job', () => {
@@ -91,29 +117,47 @@ describe('FR-009 threshold-evaluation job', () => {
     admitted.mockReturnValue(false);
     const evaluate = jest.fn();
     const { prisma, job } = jobWith(evaluate);
-    await expect(job.run()).resolves.toEqual({ admitted: false, scopes: 0, created: 0, truncated: false });
+    await expect(job.run()).resolves.toEqual({
+      admitted: false,
+      scopes: 0,
+      created: 0,
+      truncated: false,
+    });
     expect(admitted).toHaveBeenCalledWith(ASSET_ADVISORY_EVALUATE_OPERATION);
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
     expect(evaluate).not.toHaveBeenCalled();
   });
 
   it('the cron route is behind CRON_SECRET and the asset-journey admission guard', () => {
-    const guards = Reflect.getMetadata(GUARDS_METADATA, AssetJourneyAdvisoriesCronController);
+    const guards = Reflect.getMetadata(
+      GUARDS_METADATA,
+      AssetJourneyAdvisoriesCronController,
+    );
     expect(guards).toEqual([CronSecretGuard, AssetJourneyAdmissionGuard]);
     expect(
-      Reflect.getMetadata(ASSET_JOURNEY_OPERATION_KEY, AssetJourneyAdvisoriesCronController.prototype.run),
+      Reflect.getMetadata(
+        ASSET_JOURNEY_OPERATION_KEY,
+        AssetJourneyAdvisoriesCronController.prototype.run,
+      ),
     ).toBe(ASSET_ADVISORY_EVALUATE_OPERATION);
   });
 
   it('evaluates each tenant+school leaf with both explicit ids', async () => {
     admitted.mockReturnValue(true);
-    const evaluate = jest.fn().mockResolvedValue({ created: 1, nextCursor: null });
+    const evaluate = jest
+      .fn()
+      .mockResolvedValue({ created: 1, nextCursor: null });
     const { prisma, job } = jobWith(evaluate);
     prisma.$queryRaw.mockResolvedValueOnce([
       { tenant_id: TENANT, organization_id: SCHOOL },
       { tenant_id: TENANT_B, organization_id: SCHOOL_B },
     ]);
-    await expect(job.run()).resolves.toEqual({ admitted: true, scopes: 2, created: 2, truncated: false });
+    await expect(job.run()).resolves.toEqual({
+      admitted: true,
+      scopes: 2,
+      created: 2,
+      truncated: false,
+    });
     expect(evaluate.mock.calls).toEqual([
       [TENANT, SCHOOL, null],
       [TENANT_B, SCHOOL_B, null],
@@ -123,12 +167,16 @@ describe('FR-009 threshold-evaluation job', () => {
     expect(sql).toContain('o.tenant_id = s.tenant_id');
     expect(sql).toContain('s.organization_id IS NOT NULL');
     // Prisma.Sql#sql renders `?` placeholders; #text is the Postgres `$n` form.
-    expect((prisma.$queryRaw.mock.calls[0][0] as Prisma.Sql).text).toMatch(/LIMIT \$\d+/);
+    expect((prisma.$queryRaw.mock.calls[0][0] as Prisma.Sql).text).toMatch(
+      /LIMIT \$\d+/,
+    );
   });
 
   it('pages scopes by keyset (tenant_id, organization_id)', async () => {
     admitted.mockReturnValue(true);
-    const evaluate = jest.fn().mockResolvedValue({ created: 0, nextCursor: null });
+    const evaluate = jest
+      .fn()
+      .mockResolvedValue({ created: 0, nextCursor: null });
     const { prisma, job } = jobWith(evaluate);
     const full = Array.from({ length: ADVISORY_JOB_SCOPE_PAGE }, (_, i) => ({
       tenant_id: TENANT,
@@ -138,12 +186,16 @@ describe('FR-009 threshold-evaluation job', () => {
     const out = await job.run();
     expect(out.scopes).toBe(ADVISORY_JOB_SCOPE_PAGE);
     const second = prisma.$queryRaw.mock.calls[1][0] as Prisma.Sql;
-    expect(second.values).toEqual(expect.arrayContaining([TENANT, full.at(-1)?.organization_id]));
+    expect(second.values).toEqual(
+      expect.arrayContaining([TENANT, full.at(-1)?.organization_id]),
+    );
   });
 
   it('resumes a leaf from the item cursor and bounds passes per leaf', async () => {
     admitted.mockReturnValue(true);
-    const evaluate = jest.fn().mockResolvedValue({ created: 0, nextCursor: 'item-x' });
+    const evaluate = jest
+      .fn()
+      .mockResolvedValue({ created: 0, nextCursor: 'item-x' });
     const { job } = jobWith(evaluate);
     await job.evaluateScope({ tenant_id: TENANT, organization_id: SCHOOL });
     expect(evaluate).toHaveBeenCalledTimes(ADVISORY_JOB_MAX_PASSES_PER_SCOPE);
@@ -163,35 +215,64 @@ describe('FR-009 threshold-evaluation job', () => {
       { tenant_id: TENANT, organization_id: SCHOOL },
       { tenant_id: TENANT_B, organization_id: SCHOOL_B },
     ]);
-    await expect(job.run()).resolves.toEqual({ admitted: true, scopes: 1, created: 1, truncated: true });
+    await expect(job.run()).resolves.toEqual({
+      admitted: true,
+      scopes: 1,
+      created: 1,
+      truncated: true,
+    });
   });
 
   it('a rerun over the same source version creates nothing and never orders or pays', async () => {
     admitted.mockReturnValue(true);
     const prisma = makeFakePrisma();
-    const service = new AssetJourneyAdvisoriesService(prisma as unknown as PrismaService);
-    const job = new AssetJourneyAdvisoriesJob(prisma as unknown as PrismaService, service);
+    const service = new AssetJourneyAdvisoriesService(
+      prisma as unknown as PrismaService,
+    );
+    const job = new AssetJourneyAdvisoriesJob(
+      prisma as unknown as PrismaService,
+      service,
+    );
     const scopes = [{ tenant_id: TENANT, organization_id: SCHOOL }];
     prisma.$queryRaw
       .mockResolvedValueOnce(scopes)
       .mockResolvedValueOnce([item('1', '5')])
       .mockResolvedValueOnce(scopes)
       .mockResolvedValueOnce([item('1', '5')]);
-    prisma.stock_advisories.createMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+    prisma.stock_advisories.createMany
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
     expect((await job.run()).created).toBe(1);
     expect((await job.run()).created).toBe(0);
     const [first, second] = prisma.stock_advisories.createMany.mock.calls.map(
-      (c: [{ data: Array<{ source_version: string; tenant_id: string; organization_id: string }> }]) => c[0].data[0],
+      (
+        c: [
+          {
+            data: Array<{
+              source_version: string;
+              tenant_id: string;
+              organization_id: string;
+            }>;
+          },
+        ],
+      ) => c[0].data[0],
     );
     expect(second.source_version).toBe(first.source_version);
     expect(first).toMatchObject({ tenant_id: TENANT, organization_id: SCHOOL });
-    for (const model of ['purchase_orders', 'purchase_commitments', 'purchase_requisitions', 'assets'] as const) {
+    for (const model of [
+      'purchase_orders',
+      'purchase_commitments',
+      'purchase_requisitions',
+      'assets',
+    ] as const) {
       expect(writesTo(prisma, model)).toBe(0);
     }
   });
 
   it('the job exposes no ordering, purchasing or payment method', () => {
-    const methods = Object.getOwnPropertyNames(AssetJourneyAdvisoriesJob.prototype);
+    const methods = Object.getOwnPropertyNames(
+      AssetJourneyAdvisoriesJob.prototype,
+    );
     expect(methods.filter((m) => /order|purchase|pay/i.test(m))).toEqual([]);
   });
 });

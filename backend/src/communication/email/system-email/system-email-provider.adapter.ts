@@ -7,21 +7,20 @@
  * message back through the effect boundary this adapter is already behind.
  *
  * Deliberately narrow (ESE "Abuse, storage and operations"):
- *  - reachable only in an explicit development/test runtime whose sink is
- *    configured; a release-restricted runtime leaves smtpSinkConfig() null, so
- *    a deployment can never initiate a system message from here;
- *  - no live key, no new provider and no new credential;
+ *  - SMTP is development/test only; production requires the exact Resend
+ *    transport's signed admission, re-read immediately before initiation;
+ *  - credentials are resolved by configuration name, never logged;
  *  - the reserved effect id is the provider idempotency key and becomes the
  *    Message-ID, so one effect has exactly one message identity;
  *  - every failure rejects, so the boundary keeps the effect INDETERMINATE;
  *  - no recipient, subject or body is logged here.
  *
- * Sandbox Resend (OWNER-PROVIDER-001 Option A): when EMAIL_TRANSPORT=resend
- * explicitly selects it in the same development/test runtime, the message goes
+ * Resend (OWNER-PROVIDER-001 Option A): when EMAIL_TRANSPORT=resend
+ * explicitly selects the admitted transport, the message goes
  * to Resend over HTTP instead (email-resend-transport.helper.ts). Selection
  * never falls back to the sink, and a missing key rejects before any call.
  */
-import { isExplicitDevelopmentOrTest } from '../../../common/runtime-environment';
+import { isReleaseRestrictedRuntime } from '../../../common/guards/release-admission.guard';
 import {
   deliverToSmtpSink,
   smtpSinkConfig,
@@ -35,6 +34,7 @@ import {
   type ResendTransportConfig,
 } from '../email-resend-transport.helper';
 import type { EmailSendOutcome } from '../email-retry.util';
+import { DefinitiveSystemEmailFailure } from './system-email-failure.helper';
 import type {
   SystemEmailEnvelope,
   SystemEmailProvider,
@@ -75,6 +75,7 @@ export class SystemEmailSinkProvider implements SystemEmailProvider {
     > = () => process.env,
     private readonly transport: SystemEmailSinkTransport = deliverToSmtpSink,
     private readonly resend: SystemEmailResendTransport = sendViaResend,
+    private readonly productionAdmission?: () => Promise<boolean>,
   ) {}
 
   async initiate(
@@ -85,7 +86,11 @@ export class SystemEmailSinkProvider implements SystemEmailProvider {
     if (typeof idempotencyKey !== 'string' || !UUID.test(idempotencyKey))
       throw new Error(SYSTEM_EMAIL_PROVIDER_KEY_INVALID);
     const env = this.env();
-    if (!isExplicitDevelopmentOrTest(env.NODE_ENV))
+    const restricted = isReleaseRestrictedRuntime(env);
+    const productionAdmitted = restricted
+      ? (await this.productionAdmission?.()) === true
+      : false;
+    if (restricted && !productionAdmitted)
       throw new Error(SYSTEM_EMAIL_PROVIDER_UNAVAILABLE);
     const message = {
       to: envelope.to,
@@ -96,10 +101,12 @@ export class SystemEmailSinkProvider implements SystemEmailProvider {
     };
     let delivered: { messageId?: string };
     if (isResendTransportSelected(env)) {
-      const resend = resendTransportConfig(env);
+      const resend = resendTransportConfig(env, productionAdmitted);
       if (!resend) throw new Error(SYSTEM_EMAIL_PROVIDER_UNAVAILABLE);
       const outcome = await this.resend(resend, message, idempotencyKey);
       // A closed outcome code only: never provider text, recipient or key.
+      if (!outcome.success && outcome.error === 'EMAIL_DELIVERY_FAILED')
+        throw new DefinitiveSystemEmailFailure();
       if (!outcome.success)
         throw new Error(outcome.error ?? SYSTEM_EMAIL_PROVIDER_REFUSED);
       delivered = { messageId: outcome.messageId };

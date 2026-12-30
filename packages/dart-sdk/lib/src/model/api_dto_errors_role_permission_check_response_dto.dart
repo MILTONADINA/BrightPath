@@ -16,10 +16,8 @@ part 'api_dto_errors_role_permission_check_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsRolePermissionCheckResponseDto
     implements
-        Built<
-          ApiDtoErrorsRolePermissionCheckResponseDto,
-          ApiDtoErrorsRolePermissionCheckResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsRolePermissionCheckResponseDto,
+            ApiDtoErrorsRolePermissionCheckResponseDtoBuilder> {
   /// Whether the target user holds the permission
   @BuiltValueField(wireName: r'allowed')
   bool get allowed;
@@ -30,9 +28,9 @@ abstract class ApiDtoErrorsRolePermissionCheckResponseDto
 
   ApiDtoErrorsRolePermissionCheckResponseDto._();
 
-  factory ApiDtoErrorsRolePermissionCheckResponseDto([
-    void updates(ApiDtoErrorsRolePermissionCheckResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsRolePermissionCheckResponseDto;
+  factory ApiDtoErrorsRolePermissionCheckResponseDto(
+          [void updates(ApiDtoErrorsRolePermissionCheckResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsRolePermissionCheckResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsRolePermissionCheckResponseDtoBuilder b) =>
@@ -40,7 +38,8 @@ abstract class ApiDtoErrorsRolePermissionCheckResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ApiDtoErrorsRolePermissionCheckResponseDto>
-  get serializer => _$ApiDtoErrorsRolePermissionCheckResponseDtoSerializer();
+      get serializer =>
+          _$ApiDtoErrorsRolePermissionCheckResponseDtoSerializer();
 }
 
 class _$ApiDtoErrorsRolePermissionCheckResponseDtoSerializer
@@ -48,7 +47,7 @@ class _$ApiDtoErrorsRolePermissionCheckResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsRolePermissionCheckResponseDto,
-    _$ApiDtoErrorsRolePermissionCheckResponseDto,
+    _$ApiDtoErrorsRolePermissionCheckResponseDto
   ];
 
   @override
@@ -79,11 +78,9 @@ class _$ApiDtoErrorsRolePermissionCheckResponseDtoSerializer
     ApiDtoErrorsRolePermissionCheckResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

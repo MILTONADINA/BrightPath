@@ -25,7 +25,7 @@ export interface SecurityOpsPageProps {
   children: ReactNode;
 }
 
-export function securityOpsBackendReachable(errors: unknown[]): boolean {
+function securityOpsBackendReachable(errors: unknown[]): boolean {
   return !errors.some((e) => e && classifySecurityOpsFailure(e) === 'unreachable');
 }
 

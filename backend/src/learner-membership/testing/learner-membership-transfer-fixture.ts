@@ -8,15 +8,30 @@ const stage = (decision: 'approve' | 'refuse' = 'approve') => ({
 });
 
 /** Opens a transfer-out and walks it to destination_accepted. */
-export async function acceptedTransferOut(world: LearnerMembershipWorld, learnerId: string) {
+export async function acceptedTransferOut(
+  world: LearnerMembershipWorld,
+  learnerId: string,
+) {
   const saga = await world.sagas.open(world.ids.tenant, world.ids.decider, {
     direction: 'out',
     learner_id: learnerId,
     counterpart_ref: 'external/destination-school',
     intent_id: randomUUID(),
   });
-  await world.sagas.decide(world.ids.tenant, world.ids.decider, saga.id, 'source_decision', stage());
-  await world.sagas.decide(world.ids.tenant, world.ids.decider, saga.id, 'destination_decision', stage());
+  await world.sagas.decide(
+    world.ids.tenant,
+    world.ids.decider,
+    saga.id,
+    'source_decision',
+    stage(),
+  );
+  await world.sagas.decide(
+    world.ids.tenant,
+    world.ids.decider,
+    saga.id,
+    'destination_decision',
+    stage(),
+  );
   return saga.id;
 }
 
@@ -27,7 +42,13 @@ export async function sourceApprovedTransferIn(world: LearnerMembershipWorld) {
     counterpart_ref: 'external/source-school',
     intent_id: randomUUID(),
   });
-  await world.sagas.decide(world.ids.tenant, world.ids.decider, saga.id, 'source_decision', stage());
+  await world.sagas.decide(
+    world.ids.tenant,
+    world.ids.decider,
+    saga.id,
+    'source_decision',
+    stage(),
+  );
   return saga.id;
 }
 
@@ -44,18 +65,52 @@ export const exportBody = (fields: string[]) => ({
 
 /** One handover-side step body (effective, source_closed, destination_enrolled, destination_failed). */
 export const handoverStep = (
-  step: 'effective' | 'source_closed' | 'destination_enrolled' | 'destination_failed',
-) => ({ step, evidence_ref: `handover/${randomUUID()}`, intent_id: randomUUID() });
+  step:
+    | 'effective'
+    | 'source_closed'
+    | 'destination_enrolled'
+    | 'destination_failed',
+) => ({
+  step,
+  evidence_ref: `handover/${randomUUID()}`,
+  intent_id: randomUUID(),
+});
 
 /** Walks an accepted transfer-out through packet issue, effective handover and source closure. */
-export async function sourceClosedTransferOut(world: LearnerMembershipWorld, learnerId: string) {
+export async function sourceClosedTransferOut(
+  world: LearnerMembershipWorld,
+  learnerId: string,
+) {
   const sagaId = await acceptedTransferOut(world, learnerId);
-  await world.handovers.issue(world.ids.tenant, world.ids.decider, sagaId, exportBody(['full_name']));
-  await world.sagas.handover(world.ids.tenant, world.ids.decider, sagaId, handoverStep('effective'));
-  await world.sagas.handover(world.ids.tenant, world.ids.decider, sagaId, handoverStep('source_closed'));
+  await world.handovers.issue(
+    world.ids.tenant,
+    world.ids.decider,
+    sagaId,
+    exportBody(['full_name']),
+  );
+  await world.sagas.handover(
+    world.ids.tenant,
+    world.ids.decider,
+    sagaId,
+    handoverStep('effective'),
+  );
+  await world.sagas.handover(
+    world.ids.tenant,
+    world.ids.decider,
+    sagaId,
+    handoverStep('source_closed'),
+  );
   return sagaId;
 }
 
 export const compensationBody = (
-  reason_class: 'destination_failed' | 'authority_revoked' | 'consent_revoked' | 'cancelled' = 'destination_failed',
-) => ({ reason_class, evidence_ref: `compensation/${randomUUID()}`, intent_id: randomUUID() });
+  reason_class:
+    | 'destination_failed'
+    | 'authority_revoked'
+    | 'consent_revoked'
+    | 'cancelled' = 'destination_failed',
+) => ({
+  reason_class,
+  evidence_ref: `compensation/${randomUUID()}`,
+  intent_id: randomUUID(),
+});

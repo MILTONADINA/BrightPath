@@ -43,13 +43,6 @@ const mockConflicts = [
 ];
 
 describe('ConflictCompareTab', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <ConflictCompareTab conflicts={[]} getStatusIcon={mockGetStatusIcon} getStatusBadge={mockGetStatusBadge} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows empty state when no conflicts', () => {
     const { getByText } = wrap(
       <ConflictCompareTab conflicts={[]} getStatusIcon={mockGetStatusIcon} getStatusBadge={mockGetStatusBadge} />

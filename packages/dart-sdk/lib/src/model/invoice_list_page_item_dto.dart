@@ -125,9 +125,9 @@ abstract class InvoiceListPageItemDto
 
   InvoiceListPageItemDto._();
 
-  factory InvoiceListPageItemDto([
-    void updates(InvoiceListPageItemDtoBuilder b),
-  ]) = _$InvoiceListPageItemDto;
+  factory InvoiceListPageItemDto(
+          [void updates(InvoiceListPageItemDtoBuilder b)]) =
+      _$InvoiceListPageItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InvoiceListPageItemDtoBuilder b) => b;
@@ -142,7 +142,7 @@ class _$InvoiceListPageItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     InvoiceListPageItemDto,
-    _$InvoiceListPageItemDto,
+    _$InvoiceListPageItemDto
   ];
 
   @override
@@ -301,9 +301,8 @@ class _$InvoiceListPageItemDtoSerializer
     yield r'invoiceItems';
     yield serializers.serialize(
       object.invoiceItems,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InvoiceListItemResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(InvoiceListItemResponseDto)]),
     );
   }
 
@@ -313,11 +312,9 @@ class _$InvoiceListPageItemDtoSerializer
     InvoiceListPageItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -520,9 +517,8 @@ class _$InvoiceListPageItemDtoSerializer
         case r'invoiceItems':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InvoiceListItemResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(InvoiceListItemResponseDto)]),
           ) as BuiltList<InvoiceListItemResponseDto>;
           result.invoiceItems.replace(valueDes);
           break;

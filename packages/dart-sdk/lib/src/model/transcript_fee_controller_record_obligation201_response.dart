@@ -20,10 +20,8 @@ part 'transcript_fee_controller_record_obligation201_response.g.dart';
 @BuiltValue()
 abstract class TranscriptFeeControllerRecordObligation201Response
     implements
-        Built<
-          TranscriptFeeControllerRecordObligation201Response,
-          TranscriptFeeControllerRecordObligation201ResponseBuilder
-        > {
+        Built<TranscriptFeeControllerRecordObligation201Response,
+            TranscriptFeeControllerRecordObligation201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TranscriptFeeControllerRecordObligation201Response
 
   TranscriptFeeControllerRecordObligation201Response._();
 
-  factory TranscriptFeeControllerRecordObligation201Response([
-    void updates(TranscriptFeeControllerRecordObligation201ResponseBuilder b),
-  ]) = _$TranscriptFeeControllerRecordObligation201Response;
+  factory TranscriptFeeControllerRecordObligation201Response(
+          [void updates(
+              TranscriptFeeControllerRecordObligation201ResponseBuilder b)]) =
+      _$TranscriptFeeControllerRecordObligation201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptFeeControllerRecordObligation201ResponseBuilder b,
-  ) => b;
+          TranscriptFeeControllerRecordObligation201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptFeeControllerRecordObligation201Response>
-  get serializer =>
-      _$TranscriptFeeControllerRecordObligation201ResponseSerializer();
+      get serializer =>
+          _$TranscriptFeeControllerRecordObligation201ResponseSerializer();
 }
 
 class _$TranscriptFeeControllerRecordObligation201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TranscriptFeeControllerRecordObligation201Response
-        > {
+            TranscriptFeeControllerRecordObligation201Response> {
   @override
   final Iterable<Type> types = const [
     TranscriptFeeControllerRecordObligation201Response,
-    _$TranscriptFeeControllerRecordObligation201Response,
+    _$TranscriptFeeControllerRecordObligation201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$TranscriptFeeControllerRecordObligation201ResponseSerializer
     TranscriptFeeControllerRecordObligation201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

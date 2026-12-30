@@ -1,5 +1,5 @@
 {
-  "note": "FR-007 / FR-015 fixtures for scripts/check-migration-review.mjs --selftest. Each case is a migration directory reviewed in full; the value is the exact set of table:REASON findings it must yield.",
+  "note": "FR-007 / FR-015 fixtures for scripts/check-migration-review.mjs --selftest. Each case is a migration directory reviewed in full; the value is the exact set of table:REASON findings it must yield. A case directory may hold history-classification.json {registry, pin}: the STATE registry and the baseline pin it is evaluated with.",
   "cases": {
     "good": [],
     "no-rls": ["fixture_no_rls:RLS_DISABLED"],
@@ -19,6 +19,47 @@
     ],
     "dynamic-ddl": ["*:DYNAMIC_DDL", "fixture_dynamic:POLICY_MISSING", "fixture_dynamic:RLS_DISABLED"],
     "later-fix": [],
-    "disabled-later": ["fixture_disabled:POLICY_MISSING", "fixture_disabled:RLS_DISABLED"]
+    "disabled-later": ["fixture_disabled:POLICY_MISSING", "fixture_disabled:RLS_DISABLED", "fixture_disabled:RLS_WEAKENED"],
+    "weakened-sealed": [],
+    "weakened-open": ["fixture_open:RLS_WEAKENED"],
+    "history-state-registered": [],
+    "history-state-unpinned": [
+      "fixture_payment_holds:HISTORY_NOT_APPEND_ONLY",
+      "fixture_webhook_subscriptions:HISTORY_NOT_APPEND_ONLY"
+    ],
+    "history-state-unregistered": ["fixture_payment_holds:HISTORY_NOT_APPEND_ONLY"],
+    "history-declared-none": ["fixture_notes:HISTORY_NOT_APPEND_ONLY"],
+    "rename-to-scope": [],
+    "dynamic-allowed": ["fixture_data_guarded:INDEX_MISSING"],
+    "table-forms": [
+      "fixture_ctas:POLICY_MISSING", "fixture_ctas:RLS_DISABLED", "fixture_ctas:SCOPE_INVALID",
+      "fixture_part:POLICY_MISSING", "fixture_part:RLS_DISABLED",
+      "fixture_typed:POLICY_MISSING", "fixture_typed:RLS_DISABLED", "fixture_typed:SCOPE_INVALID",
+      "fixture_ctas_with:POLICY_MISSING", "fixture_ctas_with:RLS_DISABLED", "fixture_ctas_with:SCOPE_INVALID",
+      "fixture_ctas_using:POLICY_MISSING", "fixture_ctas_using:RLS_DISABLED", "fixture_ctas_using:SCOPE_INVALID",
+      "fixture_select_into:POLICY_MISSING", "fixture_select_into:RLS_DISABLED", "fixture_select_into:SCOPE_INVALID"
+    ],
+    "history-trigger-disabled": [
+      "fixture_audit_events:HISTORY_NOT_APPEND_ONLY",
+      "fixture_grade_entries:HISTORY_NOT_APPEND_ONLY",
+      "fixture_invoices:HISTORY_NOT_APPEND_ONLY"
+    ],
+    "history-truncate-guard": [
+      "fixture_ledger_entries:HISTORY_NOT_APPEND_ONLY",
+      "fixture_mark_entries:HISTORY_NOT_APPEND_ONLY",
+      "fixture_payment_receipts:HISTORY_NOT_APPEND_ONLY",
+      "fixture_score_entries:HISTORY_NOT_APPEND_ONLY"
+    ],
+    "rename-away-from-scope": ["fixture_dropped_scope:SCOPE_INVALID", "fixture_renamed_away:SCOPE_INVALID"],
+    "identity-class": [
+      "fixture_identity_grant:IDENTITY_CLASS_EXPOSED",
+      "fixture_identity_policy:IDENTITY_CLASS_EXPOSED",
+      "fixture_identity_rls_off:IDENTITY_CLASS_EXPOSED",
+      "fixture_identity_rls_off:RLS_DISABLED",
+      "fixture_identity_tenant:SCOPE_INVALID",
+      "fixture_identity_undeclared:SCOPE_INVALID",
+      "fixture_identity_unlisted:SCOPE_INVALID",
+      "fixture_identity_unrevoked:IDENTITY_CLASS_EXPOSED"
+    ]
   }
 }

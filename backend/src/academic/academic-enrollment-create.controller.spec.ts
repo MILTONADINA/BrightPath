@@ -29,10 +29,6 @@ describe('AcademicEnrollmentCreateController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('create delegates to the service with the JWT sub and dto', async () => {
     const row = { id: 'eh-1', student_id: 's-1', class_id: 'c-1' };
     mockService.create.mockResolvedValue(row);

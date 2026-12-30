@@ -25,11 +25,6 @@ const wrap = (ui: React.ReactElement) => render(
 const sampleStats = { average: 78, grade: 'B+', totalGrades: 12 };
 
 describe('GradesSummaryCards', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<GradesSummaryCards overallStats={sampleStats} subjectCount={4} />);
-    expect(container).toBeTruthy();
-  });
-
   it('displays overall average', () => {
     const { getByText } = wrap(<GradesSummaryCards overallStats={sampleStats} subjectCount={4} />);
     expect(getByText('78%')).toBeTruthy();

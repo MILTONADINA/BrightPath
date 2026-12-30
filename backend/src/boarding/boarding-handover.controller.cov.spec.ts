@@ -12,7 +12,6 @@ jest.mock('./boarding-handover.helper', () => ({
 
 import { createRecipientAuthorization } from './boarding-recipient-authorization.helper';
 import { disputeRecipientAuthorization } from './boarding-recipient-dispute.helper';
-import { recordHandover } from './boarding-handover.helper';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const ACTOR = '55555555-5555-4555-8555-555555555555';

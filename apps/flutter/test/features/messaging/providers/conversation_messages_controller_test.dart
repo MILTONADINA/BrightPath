@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_owner_scope.dart';
 import 'package:brightpath/features/messaging/data/message_history_cache.dart';
 import 'package:brightpath/features/messaging/data/message_history_metadata.dart';
@@ -13,6 +12,7 @@ import 'package:brightpath/features/messaging/repositories/messages_repository.d
 
 import '../../../helpers/async_wait.dart';
 import '../../../helpers/fake_secure_storage.dart';
+import '../../../helpers/isolated_sync_queue.dart';
 
 /// Records every offline-enqueue call so the controller's offline branch can be
 /// asserted without a real SyncQueueManager.
@@ -26,7 +26,7 @@ class _RecordingOfflineEnqueue {
         required String content,
         required String clientMessageId,
         required String contentType,
-        String? attachmentUrl,
+        String? attachmentFileId,
         String? replyToId,
       }) async {
         calls.add({
@@ -34,7 +34,7 @@ class _RecordingOfflineEnqueue {
           'content': content,
           'clientMessageId': clientMessageId,
           'contentType': contentType,
-          'attachmentUrl': attachmentUrl,
+          'attachmentFileId': attachmentFileId,
           'replyToId': replyToId,
           'ownerUserId': owner.userId,
           'ownerTenantId': owner.tenantId,
@@ -75,7 +75,7 @@ class _FakeMessagesRepository implements MessagesRepository {
     required String content,
     required String clientMessageId,
     String contentType,
-    String? attachmentUrl,
+    String? attachmentFileId,
     String? replyToId,
   })? onSendMessage;
 
@@ -123,7 +123,7 @@ class _FakeMessagesRepository implements MessagesRepository {
     required String content,
     required String clientMessageId,
     String contentType = 'text',
-    String? attachmentUrl,
+    String? attachmentFileId,
     String? replyToId,
   }) {
     sendCalls.add(
@@ -142,7 +142,7 @@ class _FakeMessagesRepository implements MessagesRepository {
       content: content,
       clientMessageId: clientMessageId,
       contentType: contentType,
-      attachmentUrl: attachmentUrl,
+      attachmentFileId: attachmentFileId,
       replyToId: replyToId,
     );
   }
@@ -1259,7 +1259,7 @@ void main() {
         required String content,
         required String clientMessageId,
         String contentType = 'text',
-        String? attachmentUrl,
+        String? attachmentFileId,
         String? replyToId,
       }) async {
         capturedClientId = clientMessageId;
@@ -1285,7 +1285,7 @@ void main() {
     });
 
     test('durable outbox exists before the online POST can complete', () async {
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       final response = Completer<Message>();
       repo.onSendMessage = ({
@@ -1293,7 +1293,7 @@ void main() {
         required String content,
         required String clientMessageId,
         String contentType = 'text',
-        String? attachmentUrl,
+        String? attachmentFileId,
         String? replyToId,
       }) =>
           response.future;
@@ -1388,7 +1388,7 @@ void main() {
         required String content,
         required String clientMessageId,
         String contentType = 'text',
-        String? attachmentUrl,
+        String? attachmentFileId,
         String? replyToId,
       }) =>
           Future.error(_connectivityError());
@@ -1418,7 +1418,7 @@ void main() {
         required String content,
         required String clientMessageId,
         String contentType = 'text',
-        String? attachmentUrl,
+        String? attachmentFileId,
         String? replyToId,
       }) =>
           Future.error(StateError('network down'));
@@ -1434,7 +1434,7 @@ void main() {
 
     test('offline fallback keeps the owner captured before the network await',
         () async {
-      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final queue = isolatedSyncQueue(storage: FakeSecureStorage());
       await queue.init();
       var liveUserId = 'user-a';
       var liveTenantId = 'tenant-a';
@@ -1444,7 +1444,7 @@ void main() {
         required String content,
         required String clientMessageId,
         String contentType = 'text',
-        String? attachmentUrl,
+        String? attachmentFileId,
         String? replyToId,
       }) =>
           response.future;
@@ -1497,7 +1497,7 @@ void main() {
         required String content,
         required String clientMessageId,
         String contentType = 'text',
-        String? attachmentUrl,
+        String? attachmentFileId,
         String? replyToId,
       }) =>
           Future.error(_connectivityError());
@@ -1505,7 +1505,7 @@ void main() {
       // The send completes WITHOUT throwing — the message is queued, not lost.
       await ctrl.sendMessage(
         'hello offline',
-        attachmentUrl: 'https://cdn/img.png',
+        attachmentFileId: 'file-img-1',
         replyToId: 'parent-1',
       );
 
@@ -1520,7 +1520,7 @@ void main() {
       expect(op['conversationId'], 'conv-1');
       expect(op['content'], 'hello offline');
       expect(op['contentType'], 'text');
-      expect(op['attachmentUrl'], 'https://cdn/img.png');
+      expect(op['attachmentFileId'], 'file-img-1');
       expect(op['replyToId'], 'parent-1');
       expect(op['clientMessageId'], isNotNull);
       // clientMessageId on the queued op matches the kept optimistic message.
@@ -1548,7 +1548,7 @@ void main() {
           required String content,
           required String clientMessageId,
           String contentType = 'text',
-          String? attachmentUrl,
+          String? attachmentFileId,
           String? replyToId,
         }) =>
             Future.error(_httpError(statusCode));
@@ -1578,7 +1578,7 @@ void main() {
         required String content,
         required String clientMessageId,
         required String contentType,
-        String? attachmentUrl,
+        String? attachmentFileId,
         String? replyToId,
       }) async =>
           throw StateError('queue full');
@@ -1599,7 +1599,7 @@ void main() {
         required String content,
         required String clientMessageId,
         String contentType = 'text',
-        String? attachmentUrl,
+        String? attachmentFileId,
         String? replyToId,
       }) =>
           Future.error(_connectivityError());
@@ -1634,7 +1634,7 @@ void main() {
         required String content,
         required String clientMessageId,
         String contentType = 'text',
-        String? attachmentUrl,
+        String? attachmentFileId,
         String? replyToId,
       }) =>
           Future.error(_httpError(403));
@@ -1669,7 +1669,7 @@ void main() {
         required String content,
         required String clientMessageId,
         String contentType = 'text',
-        String? attachmentUrl,
+        String? attachmentFileId,
         String? replyToId,
       }) =>
           Future.error(_connectivityError());
@@ -1720,7 +1720,7 @@ void main() {
         required String content,
         required String clientMessageId,
         String contentType = 'text',
-        String? attachmentUrl,
+        String? attachmentFileId,
         String? replyToId,
       }) async {
         await pendingDone;
@@ -1749,7 +1749,7 @@ void main() {
         required String content,
         required String clientMessageId,
         String contentType = 'text',
-        String? attachmentUrl,
+        String? attachmentFileId,
         String? replyToId,
       }) async =>
           _makeMessage('server-1', clientMessageId: clientMessageId);
@@ -1770,7 +1770,7 @@ void main() {
         required String content,
         required String clientMessageId,
         String contentType = 'text',
-        String? attachmentUrl,
+        String? attachmentFileId,
         String? replyToId,
       }) async =>
           _makeMessage('s1', clientMessageId: clientMessageId);

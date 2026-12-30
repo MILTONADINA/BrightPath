@@ -1,3 +1,7 @@
+import {
+  pinClock,
+  restoreClock,
+} from '../common/testing/fixed-clock.spec-helper';
 import { ProviderDecisionsService } from '../integrations/provider-decisions.service';
 import type { DecisionRow } from '../integrations/provider-decisions.helper';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -22,7 +26,9 @@ import { createSmsDispatchContext } from '../communication/sms/sms-dispatch-gove
 
 const TENANT = '33333333-3333-4333-8333-333333333333';
 const PAST = new Date('2026-01-01T00:00:00Z');
-const LATER = new Date('2027-11-10T12:00:00Z');
+// The gate reads the real clock by default: pin it and derive LATER from it.
+const NOW = new Date('2026-12-01T00:00:00Z');
+const LATER = new Date(NOW.getTime() + 365 * 86_400_000);
 
 function evidence(kind: string, validTo: Date = LATER) {
   return {
@@ -101,6 +107,9 @@ const sendCtx = createSmsDispatchContext({
 });
 
 describe('FR-016 a defective provider contract blocks only that provider operation', () => {
+  beforeAll(() => pinClock(NOW));
+  afterAll(restoreClock);
+
   it('an expired callback contract blocks merchant A while merchant B stays available', async () => {
     const { payments } = gatesFor([
       mpesaRow({

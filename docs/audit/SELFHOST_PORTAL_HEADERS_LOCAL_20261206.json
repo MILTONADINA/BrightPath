@@ -1,0 +1,126 @@
+{
+  "scope": "Authorized loopback HTTP fixture only; not deployed capture, a report-only release window, signed FR-011 evidence or step-6 promotion approval.",
+  "command": "pnpm --filter @brightpath/portal exec playwright test --config playwright.selfhost.config.ts --workers=2",
+  "source_report": "apps/portal/test-results/selfhost-headers-report.json",
+  "input_sha256": {
+    "apps/portal/dist/index.html": "sha256:f665111276c1d57ec812717cf42e58456a70b1ffbeee85f30589466db7d26c7e",
+    "apps/portal/dist/shell.css": "sha256:2bb5f902361a231a56b40d37ba742134a95776dbdd1416c815460ba37b990ce1",
+    "deploy/selfhost/Caddyfile": "sha256:b38d37343f3c4bf91a826460bfdaa4eff00175148734e2a4b65e9a506a752dc2",
+    "deploy/selfhost/staging/Caddyfile.staging": "sha256:246f8fadc8c39b730e9d1d6102e2f1ce12d91ceaf74dc898820986b50365336f",
+    "apps/portal/e2e/selfhost-header-fixture.mjs": "sha256:e835ac2d29d08d546df7f0ff2627c1bef4a8c854ba69e319d0bcbe0cd44397e3",
+    "apps/portal/e2e/selfhost-headers.spec.ts": "sha256:5cd1acf123e969018fc052cf0415730d35eccb9b9f906b52376a487110e368f1",
+    "apps/portal/src/tests/security/fixtures/selfhost-styles.tsx": "sha256:3f9a816550663fc0a81ac5bf692c6fe81725c2d0eaa561eba046ed131517c969",
+    "apps/portal/e2e/fixtures/selfhost-styles/vite.config.ts": "sha256:97739581d832680a185c8583052df9ec0362ec09228e53a445915ea71aa92dcf",
+    "scripts/selfhost-portal-policy.mjs": "sha256:6d34e84892476a0f8a7d4502d61954107f39bc4f711955db6d002164ad3a79e1"
+  },
+  "run_stats": {
+    "startTime": "2026-12-07T04:24:28.913Z",
+    "duration": 8212.317000000001,
+    "expected": 12,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "observed_response_attachments": [
+    {
+      "suite": [
+        "selfhost-headers.spec.ts",
+        "deploy/selfhost/Caddyfile"
+      ],
+      "test": "T01 observed step-5 response retains both policies",
+      "status": "passed",
+      "name": "observed-step5-headers.json",
+      "observed": {
+        "fixture": "loopback-only, not deployed",
+        "host": "deploy/selfhost/Caddyfile",
+        "status": 200,
+        "headers": {
+          "cross-origin-embedder-policy": "credentialless",
+          "content-security-policy-report-only": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-security-policy": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests",
+          "permissions-policy": "geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY",
+          "content-type": "text/html",
+          "cache-control": "no-cache",
+          "date": "Mon, 07 Dec 2026 04:24:30 GMT",
+          "connection": "keep-alive",
+          "keep-alive": "timeout=5",
+          "transfer-encoding": "chunked"
+        }
+      }
+    },
+    {
+      "suite": [
+        "selfhost-headers.spec.ts",
+        "deploy/selfhost/Caddyfile"
+      ],
+      "test": "T01 enforced-target loading shell remains styled before JavaScript",
+      "status": "passed",
+      "name": "observed-target-headers.json",
+      "observed": {
+        "cache-control": "no-cache",
+        "connection": "keep-alive",
+        "content-type": "text/html",
+        "date": "Mon, 07 Dec 2026 04:24:30 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "content-security-policy": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        "cross-origin-embedder-policy": "credentialless",
+        "permissions-policy": "geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY"
+      }
+    },
+    {
+      "suite": [
+        "selfhost-headers.spec.ts",
+        "deploy/selfhost/staging/Caddyfile.staging"
+      ],
+      "test": "T01 observed step-5 response retains both policies",
+      "status": "passed",
+      "name": "observed-step5-headers.json",
+      "observed": {
+        "fixture": "loopback-only, not deployed",
+        "host": "deploy/selfhost/staging/Caddyfile.staging",
+        "status": 200,
+        "headers": {
+          "cross-origin-embedder-policy": "credentialless",
+          "content-security-policy-report-only": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-security-policy": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests",
+          "permissions-policy": "geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY",
+          "content-type": "text/html",
+          "cache-control": "no-cache",
+          "date": "Mon, 07 Dec 2026 04:24:33 GMT",
+          "connection": "keep-alive",
+          "keep-alive": "timeout=5",
+          "transfer-encoding": "chunked"
+        }
+      }
+    },
+    {
+      "suite": [
+        "selfhost-headers.spec.ts",
+        "deploy/selfhost/staging/Caddyfile.staging"
+      ],
+      "test": "T01 enforced-target loading shell remains styled before JavaScript",
+      "status": "passed",
+      "name": "observed-target-headers.json",
+      "observed": {
+        "cache-control": "no-cache",
+        "connection": "keep-alive",
+        "content-type": "text/html",
+        "date": "Mon, 07 Dec 2026 04:24:33 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "content-security-policy": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        "cross-origin-embedder-policy": "credentialless",
+        "permissions-policy": "geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY"
+      }
+    }
+  ]
+}

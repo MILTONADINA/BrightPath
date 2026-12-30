@@ -95,7 +95,7 @@ export class WelfareRecordsService {
     await this.ensureExists(tenantId, id);
     const resolved = dto.status === WelfareStatus.RESOLVED;
     const row = await this.prisma.welfare_records.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         status: dto.status,
         resolved_at: resolved ? new Date() : null,

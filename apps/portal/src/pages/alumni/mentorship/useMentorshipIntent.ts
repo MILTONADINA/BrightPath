@@ -13,6 +13,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { newMentorshipIntentId } from '@/lib/api/alumni-mentorship';
 import { classifyMentorshipError, type MentorshipError } from './mentorship-errors';
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 export type IntentStatus = 'idle' | 'submitting' | 'checking' | 'done' | 'error';
 
@@ -54,7 +55,9 @@ export function useMentorshipIntent<TIn, TOut>(
         lastInput.current = null;
         return { result: out, error: null };
       } catch (e) {
-        const classified = classifyMentorshipError(e);
+        const raw = classifyMentorshipError(e);
+        // INV-VERIFY-191: an uncoded 408/5xx is as unconfirmed as no answer.
+        const classified = raw.kind === 'unknown' && isSaveOutcomeUnknown(e) ? { ...raw, kind: 'network' as const } : raw;
         setError(classified);
         if (classified.kind === 'network') {
           // Unconfirmed: keep the id and the input for an identical replay.

@@ -39,6 +39,19 @@ export function optionalAcademicCalendarDay<
   return value == null ? value : academicCalendarDay(value, label);
 }
 
+/**
+ * Optional bound as a UTC-midnight Date, for Prisma `@db.Date` writes. Prisma
+ * rejects a date-only string for a DateTime field (PrismaClientValidationError,
+ * "Expected ISO-8601 DateTime"), so the day string is never the write value.
+ */
+export function optionalAcademicCalendarDate<
+  T extends Date | string | null | undefined,
+>(value: T, label: string): Exclude<T, string> | Date {
+  return value == null
+    ? (value as Exclude<T, string>)
+    : academicCalendarDate(value, label);
+}
+
 /** The calendar day as a UTC-midnight Date, for Prisma `@db.Date` writes. */
 export function academicCalendarDate(
   value: Date | string,

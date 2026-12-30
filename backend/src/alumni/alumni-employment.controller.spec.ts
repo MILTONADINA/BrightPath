@@ -44,8 +44,6 @@ describe('AlumniEmploymentController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => expect(controller).toBeDefined());
-
   describe('addEmployment', () => {
     it('should add employment record with alumni_id', async () => {
       mockAlumniService.addEmployment.mockResolvedValue({ id: 'e1' });
@@ -132,7 +130,14 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
     };
     const report = f49BuildEmploymentReport(
       cohort,
-      { employmentGranted: 35, employed: 20, industries: [{ key: 'tech', count: 3 }, { key: 'health', count: 17 }] },
+      {
+        employmentGranted: 35,
+        employed: 20,
+        industries: [
+          { key: 'tech', count: 3 },
+          { key: 'health', count: 17 },
+        ],
+      },
       {},
     );
     // The approved denominator is the frozen cohort, not the respondents.
@@ -145,11 +150,20 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
     expect(report.nonresponse_is_unemployment).toBe(false);
     expect(report.categories.some((c) => c.key === 'UNEMPLOYED')).toBe(false);
     // A small identifying cell is withheld together with its complement.
-    expect(report.industries.every((c) => c.suppressed && c.count === null)).toBe(true);
+    expect(
+      report.industries.every((c) => c.suppressed && c.count === null),
+    ).toBe(true);
     // No salary aggregate exists to disclose.
-    expect(report.salary).toEqual({ state: 'NOT_MEASURED', reason: 'NO_APPROVED_SALARY_COLLECTION' });
+    expect(report.salary).toEqual({
+      state: 'NOT_MEASURED',
+      reason: 'NO_APPROVED_SALARY_COLLECTION',
+    });
     expect(() =>
-      f49BuildEmploymentReport(cohort, { employmentGranted: 60, employed: 55, industries: [] }, {}),
+      f49BuildEmploymentReport(
+        cohort,
+        { employmentGranted: 60, employed: 55, industries: [] },
+        {},
+      ),
     ).toThrow();
   });
 });

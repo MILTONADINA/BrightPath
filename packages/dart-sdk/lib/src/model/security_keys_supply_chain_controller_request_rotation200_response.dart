@@ -20,10 +20,8 @@ part 'security_keys_supply_chain_controller_request_rotation200_response.g.dart'
 @BuiltValue()
 abstract class SecurityKeysSupplyChainControllerRequestRotation200Response
     implements
-        Built<
-          SecurityKeysSupplyChainControllerRequestRotation200Response,
-          SecurityKeysSupplyChainControllerRequestRotation200ResponseBuilder
-        > {
+        Built<SecurityKeysSupplyChainControllerRequestRotation200Response,
+            SecurityKeysSupplyChainControllerRequestRotation200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class SecurityKeysSupplyChainControllerRequestRotation200Response
 
   SecurityKeysSupplyChainControllerRequestRotation200Response._();
 
-  factory SecurityKeysSupplyChainControllerRequestRotation200Response([
-    void updates(
-      SecurityKeysSupplyChainControllerRequestRotation200ResponseBuilder b,
-    ),
-  ]) = _$SecurityKeysSupplyChainControllerRequestRotation200Response;
+  factory SecurityKeysSupplyChainControllerRequestRotation200Response(
+          [void updates(
+              SecurityKeysSupplyChainControllerRequestRotation200ResponseBuilder
+                  b)]) =
+      _$SecurityKeysSupplyChainControllerRequestRotation200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityKeysSupplyChainControllerRequestRotation200ResponseBuilder b,
-  ) => b;
+          SecurityKeysSupplyChainControllerRequestRotation200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityKeysSupplyChainControllerRequestRotation200Response>
-  get serializer =>
-      _$SecurityKeysSupplyChainControllerRequestRotation200ResponseSerializer();
+      get serializer =>
+          _$SecurityKeysSupplyChainControllerRequestRotation200ResponseSerializer();
 }
 
 class _$SecurityKeysSupplyChainControllerRequestRotation200ResponseSerializer
     implements
         PrimitiveSerializer<
-          SecurityKeysSupplyChainControllerRequestRotation200Response
-        > {
+            SecurityKeysSupplyChainControllerRequestRotation200Response> {
   @override
   final Iterable<Type> types = const [
     SecurityKeysSupplyChainControllerRequestRotation200Response,
-    _$SecurityKeysSupplyChainControllerRequestRotation200Response,
+    _$SecurityKeysSupplyChainControllerRequestRotation200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$SecurityKeysSupplyChainControllerRequestRotation200ResponseSerializer
     SecurityKeysSupplyChainControllerRequestRotation200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$SecurityKeysSupplyChainControllerRequestRotation200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required SecurityKeysSupplyChainControllerRequestRotation200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

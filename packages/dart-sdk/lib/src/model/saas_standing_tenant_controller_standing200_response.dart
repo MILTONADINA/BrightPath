@@ -20,10 +20,8 @@ part 'saas_standing_tenant_controller_standing200_response.g.dart';
 @BuiltValue()
 abstract class SaasStandingTenantControllerStanding200Response
     implements
-        Built<
-          SaasStandingTenantControllerStanding200Response,
-          SaasStandingTenantControllerStanding200ResponseBuilder
-        > {
+        Built<SaasStandingTenantControllerStanding200Response,
+            SaasStandingTenantControllerStanding200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class SaasStandingTenantControllerStanding200Response
 
   SaasStandingTenantControllerStanding200Response._();
 
-  factory SaasStandingTenantControllerStanding200Response([
-    void updates(SaasStandingTenantControllerStanding200ResponseBuilder b),
-  ]) = _$SaasStandingTenantControllerStanding200Response;
+  factory SaasStandingTenantControllerStanding200Response(
+          [void updates(
+              SaasStandingTenantControllerStanding200ResponseBuilder b)]) =
+      _$SaasStandingTenantControllerStanding200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SaasStandingTenantControllerStanding200ResponseBuilder b,
-  ) => b;
+          SaasStandingTenantControllerStanding200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SaasStandingTenantControllerStanding200Response>
-  get serializer =>
-      _$SaasStandingTenantControllerStanding200ResponseSerializer();
+      get serializer =>
+          _$SaasStandingTenantControllerStanding200ResponseSerializer();
 }
 
 class _$SaasStandingTenantControllerStanding200ResponseSerializer
@@ -59,7 +58,7 @@ class _$SaasStandingTenantControllerStanding200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SaasStandingTenantControllerStanding200Response,
-    _$SaasStandingTenantControllerStanding200Response,
+    _$SaasStandingTenantControllerStanding200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$SaasStandingTenantControllerStanding200ResponseSerializer
     SaasStandingTenantControllerStanding200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

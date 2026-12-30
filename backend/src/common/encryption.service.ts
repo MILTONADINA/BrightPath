@@ -45,7 +45,9 @@ export class EncryptionService {
       throw new Error('ENCRYPTION_KEY must be at least 32 characters');
     }
     if (keyring && keyring.purpose !== 'FIELD_ENCRYPTION')
-      throw new Error('EncryptionService requires the FIELD_ENCRYPTION keyring');
+      throw new Error(
+        'EncryptionService requires the FIELD_ENCRYPTION keyring',
+      );
     this.keyring = keyring ?? buildFieldEncryptionKeyring(envKey);
     this.legacy = deriveLegacyFieldKeys(envKey);
   }

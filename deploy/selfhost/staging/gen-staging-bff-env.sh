@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Generates the local BFF activation config for the staging backend: deploy/selfhost/staging/bff.env (mode 600,
 # git-ignored). It holds one key version (handle and encryption keys, 32 random bytes each, base64url), the
-# idle and absolute lifetimes, as backend/src/auth/bff-config.helper.ts requires, and the ceremony switch.
+# idle and absolute lifetimes, as backend/src/auth/bff-config.helper.ts requires, the subject-reference key
+# (backend/src/auth/bff-subject-reference.helper.ts) and the ceremony switch.
 # Values go only to the file; nothing is printed except the path. Refuses to overwrite unless
 # BP_STAGING_FORCE=1 (a rotated key ends every existing session).
 set -euo pipefail
@@ -31,16 +32,22 @@ tmp="$OUT.tmp"
   echo "BFF_ENCRYPTION_KEY_S1=$(key)"
   echo "BFF_IDLE_TIMEOUT_SECONDS=1800"
   echo "BFF_ABSOLUTE_TIMEOUT_SECONDS=28800"
+  # ADR-007 §7 subject-reference key (backend/src/auth/bff-subject-reference.helper.ts, BFF_SUBJECT_REFERENCE_ENV):
+  # the HMAC key of the opaque per-account reference that sign-in and refresh answer. A new 32-byte secret per
+  # generation, never printed, never a session key. Missing or shorter than 32 bytes, the backend refuses every
+  # sign-in and refresh (503), so the staging portal cannot sign in without it. Regenerating it changes every
+  # reference, so each portal wipes its local data once.
+  echo "BFF_SUBJECT_REFERENCE_KEY=$(key)"
   # SYSTEM IDENTITY EMAIL — LOCAL STAGING TEST VALUES ONLY.
   # These are not owner-approved production limits and must never be copied to a
   # deployment: the sender, origin and ceilings are the local Mailpit catcher
   # (docker-compose.staging.yml) and the local Caddy portal origin
   # (https://bp-staging.localhost:18443). The backend reads every value here
   # (system-email-config.helper.ts); a missing or invalid one denies all system
-  # initiation instead of sending unbudgeted. SYSTEM_EMAIL_ENABLED is the kill
-  # switch: set it to false to deny the next send without restarting. The
-  # fingerprint key is a new 32-byte secret per generation, never printed.
-  echo "SYSTEM_EMAIL_ENABLED=true"
+  # initiation instead of sending unbudgeted. SYSTEM_EMAIL_ENABLED, the kill
+  # switch, is set by docker-compose.staging.yml, not here: docker-compose.yml
+  # passes it value-less (INV-VERIFY-095), which would override an env_file
+  # value. The fingerprint key is a new 32-byte secret per generation, never printed.
   echo "SYSTEM_EMAIL_NAMESPACE=bp-staging"
   echo "SYSTEM_EMAIL_PROVIDER_ACCOUNT=local-mailpit"
   echo "SYSTEM_EMAIL_SENDER=noreply@bp-staging.localhost"
@@ -59,7 +66,11 @@ tmp="$OUT.tmp"
   # AUTH-CEREMONY-LIFETIMES (feature 05 FR-013, feature 21 FR-025): the reviewed release-1 values,
   # never defaults in code (backend/src/identity/identity-ceremony.config.ts refuses when one is
   # missing, so the invitation routes answer 503 IDENTITY.CONFIG.UNAVAILABLE without them). The setup
-  # link never outlives the invitation it completes: both are 72 h.
+  # link never outlives the invitation it completes: both are 72 h. The BFF web-ceremony reader
+  # (backend/src/auth/web-ceremonies/ceremony-limits.config.ts) also requires the recovery-link
+  # lifetime; without it password recovery refuses. tests/ceremony-settings.test.mjs checks that this
+  # file carries every name that reader's WEB_CEREMONY_ENV map lists.
+  echo "BFF_RECOVERY_LINK_SECONDS=1800"
   echo "BFF_INVITATION_EXPIRY_SECONDS=259200"
   echo "BFF_SETUP_LINK_SECONDS=259200"
   echo "BFF_CEREMONY_ISSUE_LIMIT=3"

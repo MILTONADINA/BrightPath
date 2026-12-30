@@ -4,9 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/transcript_term_year_not_applicable.dart';
-
 import 'dart:core';
-
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 import 'package:one_of/one_of.dart';
@@ -17,18 +15,16 @@ part 'transcript_minimized_term_response_dto_year.g.dart';
 @BuiltValue()
 abstract class TranscriptMinimizedTermResponseDtoYear
     implements
-        Built<
-          TranscriptMinimizedTermResponseDtoYear,
-          TranscriptMinimizedTermResponseDtoYearBuilder
-        > {
+        Built<TranscriptMinimizedTermResponseDtoYear,
+            TranscriptMinimizedTermResponseDtoYearBuilder> {
   /// One Of [TranscriptTermYearNotApplicable], [int]
   OneOf get oneOf;
 
   TranscriptMinimizedTermResponseDtoYear._();
 
-  factory TranscriptMinimizedTermResponseDtoYear([
-    void updates(TranscriptMinimizedTermResponseDtoYearBuilder b),
-  ]) = _$TranscriptMinimizedTermResponseDtoYear;
+  factory TranscriptMinimizedTermResponseDtoYear(
+          [void updates(TranscriptMinimizedTermResponseDtoYearBuilder b)]) =
+      _$TranscriptMinimizedTermResponseDtoYear;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptMinimizedTermResponseDtoYearBuilder b) => b;
@@ -43,7 +39,7 @@ class _$TranscriptMinimizedTermResponseDtoYearSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptMinimizedTermResponseDtoYear,
-    _$TranscriptMinimizedTermResponseDtoYear,
+    _$TranscriptMinimizedTermResponseDtoYear
   ];
 
   @override
@@ -62,10 +58,8 @@ class _$TranscriptMinimizedTermResponseDtoYearSerializer
     FullType specifiedType = FullType.unspecified,
   }) {
     final oneOf = object.oneOf;
-    return serializers.serialize(
-      oneOf.value,
-      specifiedType: FullType(oneOf.valueType),
-    )!;
+    return serializers.serialize(oneOf.value,
+        specifiedType: FullType(oneOf.valueType))!;
   }
 
   @override
@@ -81,10 +75,8 @@ class _$TranscriptMinimizedTermResponseDtoYearSerializer
       FullType(TranscriptTermYearNotApplicable),
     ]);
     oneOfDataSrc = serialized;
-    result.oneOf = serializers.deserialize(
-      oneOfDataSrc,
-      specifiedType: targetType,
-    ) as OneOf;
+    result.oneOf = serializers.deserialize(oneOfDataSrc,
+        specifiedType: targetType) as OneOf;
     return result.build();
   }
 }

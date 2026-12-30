@@ -27,6 +27,10 @@ import 'package:brightpath_api/src/model/progression_decisions_controller_histor
 import 'package:brightpath_api/src/model/progression_decisions_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/progression_decisions_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/progression_decisions_controller_reenter201_response.dart';
+import 'package:brightpath_api/src/model/progression_policies_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/progression_policies_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/progression_policy_approval_dto.dart';
+import 'package:brightpath_api/src/model/progression_policy_draft_dto.dart';
 import 'package:brightpath_api/src/model/transfers_controller_admit201_response.dart';
 import 'package:brightpath_api/src/model/transfers_controller_export201_response.dart';
 import 'package:brightpath_api/src/model/transfers_controller_get200_response.dart';
@@ -56,7 +60,7 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [ProgressionBatchesControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProgressionBatchesControllerCreate201Response>>
-  progressionBatchesControllerCreate({
+      progressionBatchesControllerCreate({
     required String idempotencyKey,
     required LearnerMembershipBatchDto learnerMembershipBatchDto,
     CancelToken? cancelToken,
@@ -75,7 +79,11 @@ class LearnerMembershipApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -87,13 +95,14 @@ class LearnerMembershipApi {
 
     try {
       const _type = FullType(LearnerMembershipBatchDto);
-      _bodyData = _serializers.serialize(
-        learnerMembershipBatchDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(learnerMembershipBatchDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -117,9 +126,8 @@ class LearnerMembershipApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ProgressionBatchesControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(ProgressionBatchesControllerCreate201Response),
             ) as ProgressionBatchesControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -158,7 +166,7 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [ProgressionBatchesControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProgressionBatchesControllerCreate201Response>>
-  progressionBatchesControllerGet({
+      progressionBatchesControllerGet({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -168,17 +176,21 @@ class LearnerMembershipApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/progression/batches/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -201,9 +213,8 @@ class LearnerMembershipApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ProgressionBatchesControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(ProgressionBatchesControllerCreate201Response),
             ) as ProgressionBatchesControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -243,7 +254,7 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [ProgressionBatchesControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProgressionBatchesControllerList200Response>>
-  progressionBatchesControllerList({
+      progressionBatchesControllerList({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -256,10 +267,16 @@ class LearnerMembershipApi {
     final _path = r'/api/v1/progression/batches';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -268,17 +285,11 @@ class LearnerMembershipApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -298,9 +309,8 @@ class LearnerMembershipApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ProgressionBatchesControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(ProgressionBatchesControllerList200Response),
             ) as ProgressionBatchesControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -341,7 +351,7 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [ProgressionBatchesControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProgressionBatchesControllerCreate201Response>>
-  progressionBatchesControllerResume({
+      progressionBatchesControllerResume({
     required String id,
     required String idempotencyKey,
     required LearnerMembershipResumeDto learnerMembershipResumeDto,
@@ -353,11 +363,9 @@ class LearnerMembershipApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/progression/batches/{id}/resume'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -366,7 +374,11 @@ class LearnerMembershipApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -378,13 +390,14 @@ class LearnerMembershipApi {
 
     try {
       const _type = FullType(LearnerMembershipResumeDto);
-      _bodyData = _serializers.serialize(
-        learnerMembershipResumeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(learnerMembershipResumeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -408,9 +421,8 @@ class LearnerMembershipApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ProgressionBatchesControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(ProgressionBatchesControllerCreate201Response),
             ) as ProgressionBatchesControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -451,7 +463,7 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [ProgressionDecisionsControllerCorrect201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProgressionDecisionsControllerCorrect201Response>>
-  progressionDecisionsControllerCorrect({
+      progressionDecisionsControllerCorrect({
     required String id,
     required String idempotencyKey,
     required LearnerMembershipCorrectionDto learnerMembershipCorrectionDto,
@@ -463,11 +475,9 @@ class LearnerMembershipApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/progression/decisions/{id}/corrections'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -476,7 +486,11 @@ class LearnerMembershipApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -488,13 +502,14 @@ class LearnerMembershipApi {
 
     try {
       const _type = FullType(LearnerMembershipCorrectionDto);
-      _bodyData = _serializers.serialize(
-        learnerMembershipCorrectionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(learnerMembershipCorrectionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -519,8 +534,7 @@ class LearnerMembershipApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProgressionDecisionsControllerCorrect201Response,
-              ),
+                  ProgressionDecisionsControllerCorrect201Response),
             ) as ProgressionDecisionsControllerCorrect201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -561,7 +575,7 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [ProgressionDecisionsControllerHistory200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProgressionDecisionsControllerHistory200Response>>
-  progressionDecisionsControllerHistory({
+      progressionDecisionsControllerHistory({
     required String learnerId,
     num? limit = 25,
     String? cursor,
@@ -574,21 +588,22 @@ class LearnerMembershipApi {
   }) async {
     final _path = r'/api/v1/progression/learners/{learnerId}/history'
         .replaceAll(
-          '{'
-          r'learnerId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            learnerId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'learnerId' '}',
+            encodeQueryParameter(
+                    _serializers, learnerId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -597,17 +612,11 @@ class LearnerMembershipApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -628,8 +637,7 @@ class LearnerMembershipApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProgressionDecisionsControllerHistory200Response,
-              ),
+                  ProgressionDecisionsControllerHistory200Response),
             ) as ProgressionDecisionsControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -671,7 +679,7 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [ProgressionDecisionsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProgressionDecisionsControllerList200Response>>
-  progressionDecisionsControllerList({
+      progressionDecisionsControllerList({
     num? limit = 25,
     String? cursor,
     String? kind,
@@ -686,10 +694,16 @@ class LearnerMembershipApi {
     final _path = r'/api/v1/progression/decisions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -698,29 +712,17 @@ class LearnerMembershipApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (kind != null)
-        r'kind': encodeQueryParameter(
-          _serializers,
-          kind,
-          const FullType(String),
-        ),
+        r'kind':
+            encodeQueryParameter(_serializers, kind, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -740,9 +742,8 @@ class LearnerMembershipApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ProgressionDecisionsControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(ProgressionDecisionsControllerList200Response),
             ) as ProgressionDecisionsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -782,7 +783,7 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [ProgressionDecisionsControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProgressionDecisionsControllerRecord201Response>>
-  progressionDecisionsControllerRecord({
+      progressionDecisionsControllerRecord({
     required String idempotencyKey,
     required LearnerMembershipDecisionDto learnerMembershipDecisionDto,
     CancelToken? cancelToken,
@@ -801,7 +802,11 @@ class LearnerMembershipApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -813,13 +818,14 @@ class LearnerMembershipApi {
 
     try {
       const _type = FullType(LearnerMembershipDecisionDto);
-      _bodyData = _serializers.serialize(
-        learnerMembershipDecisionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(learnerMembershipDecisionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -844,8 +850,7 @@ class LearnerMembershipApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProgressionDecisionsControllerRecord201Response,
-              ),
+                  ProgressionDecisionsControllerRecord201Response),
             ) as ProgressionDecisionsControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -885,7 +890,7 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [ProgressionDecisionsControllerReenter201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProgressionDecisionsControllerReenter201Response>>
-  progressionDecisionsControllerReenter({
+      progressionDecisionsControllerReenter({
     required String idempotencyKey,
     required LearnerMembershipReentryDto learnerMembershipReentryDto,
     CancelToken? cancelToken,
@@ -904,7 +909,11 @@ class LearnerMembershipApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -916,13 +925,14 @@ class LearnerMembershipApi {
 
     try {
       const _type = FullType(LearnerMembershipReentryDto);
-      _bodyData = _serializers.serialize(
-        learnerMembershipReentryDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(learnerMembershipReentryDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -947,8 +957,7 @@ class LearnerMembershipApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProgressionDecisionsControllerReenter201Response,
-              ),
+                  ProgressionDecisionsControllerReenter201Response),
             ) as ProgressionDecisionsControllerReenter201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -961,6 +970,409 @@ class LearnerMembershipApi {
     }
 
     return Response<ProgressionDecisionsControllerReenter201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Approve a drafted progression policy version
+  /// Only a person the school named as an approver for progression.policy, never the drafter: APPROVER_NOT_NAMED_YET, APPROVER_NOT_NAMED, APPROVER_OWN_WORK or APPROVER_WORK_AUTHOR_UNKNOWN (403). No role or administrator grants it.
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [idempotencyKey] - Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.
+  /// * [progressionPolicyApprovalDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ProgressionPoliciesControllerDraft201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ProgressionPoliciesControllerDraft201Response>>
+      progressionPoliciesControllerApprove({
+    required String id,
+    required String idempotencyKey,
+    required ProgressionPolicyApprovalDto progressionPolicyApprovalDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/progression/policy-versions/{id}/approve'
+        .replaceAll(
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(ProgressionPolicyApprovalDto);
+      _bodyData = _serializers.serialize(progressionPolicyApprovalDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ProgressionPoliciesControllerDraft201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(ProgressionPoliciesControllerDraft201Response),
+            ) as ProgressionPoliciesControllerDraft201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProgressionPoliciesControllerDraft201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Draft a progression policy version for the school
+  /// Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant. The server records the caller as the drafter; tenant and school come from the session. A replay of intent_id answers the stored result.
+  ///
+  /// Parameters:
+  /// * [idempotencyKey] - Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.
+  /// * [progressionPolicyDraftDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ProgressionPoliciesControllerDraft201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ProgressionPoliciesControllerDraft201Response>>
+      progressionPoliciesControllerDraft({
+    required String idempotencyKey,
+    required ProgressionPolicyDraftDto progressionPolicyDraftDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/progression/policy-versions';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(ProgressionPolicyDraftDto);
+      _bodyData = _serializers.serialize(progressionPolicyDraftDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ProgressionPoliciesControllerDraft201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(ProgressionPoliciesControllerDraft201Response),
+            ) as ProgressionPoliciesControllerDraft201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProgressionPoliciesControllerDraft201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List the school progression policy versions
+  /// Ascending version order, at most 100 a page. Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant.
+  ///
+  /// Parameters:
+  /// * [limit]
+  /// * [cursor] - next_cursor of the previous page
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ProgressionPoliciesControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ProgressionPoliciesControllerList200Response>>
+      progressionPoliciesControllerList({
+    num? limit = 50,
+    num? cursor,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/progression/policy-versions';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(num)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ProgressionPoliciesControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(ProgressionPoliciesControllerList200Response),
+            ) as ProgressionPoliciesControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProgressionPoliciesControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Read one progression policy version of the school
+  /// Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant. A version outside the school reads as not found.
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ProgressionPoliciesControllerDraft201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ProgressionPoliciesControllerDraft201Response>>
+      progressionPoliciesControllerRead({
+    required String id,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/progression/policy-versions/{id}'.replaceAll(
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ProgressionPoliciesControllerDraft201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(ProgressionPoliciesControllerDraft201Response),
+            ) as ProgressionPoliciesControllerDraft201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProgressionPoliciesControllerDraft201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -989,11 +1401,11 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [TransfersControllerAdmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransfersControllerAdmit201Response>>
-  transfersControllerAdmit({
+      transfersControllerAdmit({
     required String id,
     required String idempotencyKey,
     required LearnerMembershipTransferAdmitDto
-    learnerMembershipTransferAdmitDto,
+        learnerMembershipTransferAdmitDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1002,11 +1414,9 @@ class LearnerMembershipApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transfers/{id}/admit'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1015,7 +1425,11 @@ class LearnerMembershipApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1027,13 +1441,14 @@ class LearnerMembershipApi {
 
     try {
       const _type = FullType(LearnerMembershipTransferAdmitDto);
-      _bodyData = _serializers.serialize(
-        learnerMembershipTransferAdmitDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(learnerMembershipTransferAdmitDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1057,9 +1472,8 @@ class LearnerMembershipApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransfersControllerAdmit201Response,
-              ),
+              specifiedType:
+                  const FullType(TransfersControllerAdmit201Response),
             ) as TransfersControllerAdmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1100,11 +1514,11 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [TransfersControllerOpen201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransfersControllerOpen201Response>>
-  transfersControllerCompensate({
+      transfersControllerCompensate({
     required String id,
     required String idempotencyKey,
     required LearnerMembershipTransferCompensationDto
-    learnerMembershipTransferCompensationDto,
+        learnerMembershipTransferCompensationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1113,11 +1527,9 @@ class LearnerMembershipApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transfers/{id}/compensations'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1126,7 +1538,11 @@ class LearnerMembershipApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1139,12 +1555,14 @@ class LearnerMembershipApi {
     try {
       const _type = FullType(LearnerMembershipTransferCompensationDto);
       _bodyData = _serializers.serialize(
-        learnerMembershipTransferCompensationDto,
-        specifiedType: _type,
-      );
+          learnerMembershipTransferCompensationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1209,11 +1627,11 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [TransfersControllerOpen201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransfersControllerOpen201Response>>
-  transfersControllerDestinationDecision({
+      transfersControllerDestinationDecision({
     required String id,
     required String idempotencyKey,
     required LearnerMembershipTransferDecisionDto
-    learnerMembershipTransferDecisionDto,
+        learnerMembershipTransferDecisionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1222,11 +1640,9 @@ class LearnerMembershipApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transfers/{id}/destination-decision'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1235,7 +1651,11 @@ class LearnerMembershipApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1247,13 +1667,14 @@ class LearnerMembershipApi {
 
     try {
       const _type = FullType(LearnerMembershipTransferDecisionDto);
-      _bodyData = _serializers.serialize(
-        learnerMembershipTransferDecisionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(learnerMembershipTransferDecisionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1318,11 +1739,11 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [TransfersControllerExport201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransfersControllerExport201Response>>
-  transfersControllerExport({
+      transfersControllerExport({
     required String id,
     required String idempotencyKey,
     required LearnerMembershipTransferExportDto
-    learnerMembershipTransferExportDto,
+        learnerMembershipTransferExportDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1331,11 +1752,9 @@ class LearnerMembershipApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transfers/{id}/export'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1344,7 +1763,11 @@ class LearnerMembershipApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1356,13 +1779,14 @@ class LearnerMembershipApi {
 
     try {
       const _type = FullType(LearnerMembershipTransferExportDto);
-      _bodyData = _serializers.serialize(
-        learnerMembershipTransferExportDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(learnerMembershipTransferExportDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1386,9 +1810,8 @@ class LearnerMembershipApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TransfersControllerExport201Response,
-              ),
+              specifiedType:
+                  const FullType(TransfersControllerExport201Response),
             ) as TransfersControllerExport201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1436,17 +1859,21 @@ class LearnerMembershipApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transfers/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1510,11 +1937,11 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [TransfersControllerOpen201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransfersControllerOpen201Response>>
-  transfersControllerHandover({
+      transfersControllerHandover({
     required String id,
     required String idempotencyKey,
     required LearnerMembershipTransferHandoverDto
-    learnerMembershipTransferHandoverDto,
+        learnerMembershipTransferHandoverDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1523,11 +1950,9 @@ class LearnerMembershipApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transfers/{id}/handover'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1536,7 +1961,11 @@ class LearnerMembershipApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1548,13 +1977,14 @@ class LearnerMembershipApi {
 
     try {
       const _type = FullType(LearnerMembershipTransferHandoverDto);
-      _bodyData = _serializers.serialize(
-        learnerMembershipTransferHandoverDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(learnerMembershipTransferHandoverDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1634,10 +2064,16 @@ class LearnerMembershipApi {
     final _path = r'/api/v1/transfers';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1646,29 +2082,17 @@ class LearnerMembershipApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (state != null)
-        r'state': encodeQueryParameter(
-          _serializers,
-          state,
-          const FullType(String),
-        ),
+        r'state':
+            encodeQueryParameter(_serializers, state, const FullType(String)),
       if (direction != null)
         r'direction': encodeQueryParameter(
-          _serializers,
-          direction,
-          const FullType(String),
-        ),
+            _serializers, direction, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1746,7 +2170,11 @@ class LearnerMembershipApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1758,13 +2186,14 @@ class LearnerMembershipApi {
 
     try {
       const _type = FullType(LearnerMembershipTransferOpenDto);
-      _bodyData = _serializers.serialize(
-        learnerMembershipTransferOpenDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(learnerMembershipTransferOpenDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1829,11 +2258,11 @@ class LearnerMembershipApi {
   /// Returns a [Future] containing a [Response] with a [TransfersControllerOpen201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TransfersControllerOpen201Response>>
-  transfersControllerSourceDecision({
+      transfersControllerSourceDecision({
     required String id,
     required String idempotencyKey,
     required LearnerMembershipTransferDecisionDto
-    learnerMembershipTransferDecisionDto,
+        learnerMembershipTransferDecisionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1842,11 +2271,9 @@ class LearnerMembershipApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/transfers/{id}/source-decision'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1855,7 +2282,11 @@ class LearnerMembershipApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1867,13 +2298,14 @@ class LearnerMembershipApi {
 
     try {
       const _type = FullType(LearnerMembershipTransferDecisionDto);
-      _bodyData = _serializers.serialize(
-        learnerMembershipTransferDecisionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(learnerMembershipTransferDecisionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

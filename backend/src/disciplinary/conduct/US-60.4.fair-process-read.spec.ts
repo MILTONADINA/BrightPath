@@ -19,7 +19,11 @@ const NOW = new Date('2026-11-12T08:00:00Z');
 
 type Receipt = [kind: string, role: string | null, deliveredOn?: string];
 
-function build(receipts: Receipt[], allegations: string[] = [], decided: string[] = []) {
+function build(
+  receipts: Receipt[],
+  allegations: string[] = [],
+  decided: string[] = [],
+) {
   const rows = receipts.map(([kind, role, on], i) => ({
     id: `00000000-0000-4000-8000-0000000002${String(i).padStart(2, '0')}`,
     receipt_kind: kind,
@@ -30,7 +34,9 @@ function build(receipts: Receipt[], allegations: string[] = [], decided: string[
   }));
   const prisma = {
     user_roles: {
-      findMany: jest.fn().mockResolvedValue([{ role: UserRole.ADMIN, organization_id: SCHOOL }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: UserRole.ADMIN, organization_id: SCHOOL }]),
     },
     disciplinary_hearings: {
       findFirst: jest.fn().mockResolvedValue({
@@ -54,12 +60,17 @@ function build(receipts: Receipt[], allegations: string[] = [], decided: string[
     },
     conduct_hearing_receipts: {
       findMany: jest.fn().mockResolvedValue(rows),
-      findFirst: jest.fn().mockImplementation(({ where }) =>
-        Promise.resolve(
-          rows.find((r) => r.receipt_kind === where.receipt_kind && r.party_role === where.party_role) ??
-            null,
+      findFirst: jest
+        .fn()
+        .mockImplementation(({ where }) =>
+          Promise.resolve(
+            rows.find(
+              (r) =>
+                r.receipt_kind === where.receipt_kind &&
+                r.party_role === where.party_role,
+            ) ?? null,
+          ),
         ),
-      ),
     },
     conduct_allegations: {
       count: jest.fn().mockResolvedValue(allegations.length),
@@ -68,12 +79,22 @@ function build(receipts: Receipt[], allegations: string[] = [], decided: string[
     },
     conduct_hearing_allegation_decisions: {
       count: jest.fn().mockResolvedValue(decided.length),
-      findMany: jest.fn().mockResolvedValue(decided.map((allegation_id) => ({ allegation_id }))),
+      findMany: jest
+        .fn()
+        .mockResolvedValue(decided.map((allegation_id) => ({ allegation_id }))),
     },
-    behavior_incidents: { findFirst: jest.fn().mockResolvedValue({ student_id: 'stu' }) },
-    students: { findFirst: jest.fn().mockResolvedValue({ organization_id: SCHOOL }) },
-    conduct_policy_versions: { findFirst: jest.fn().mockResolvedValue({ jurisdiction: 'KE' }) },
-    conduct_protective_measures: { findFirst: jest.fn().mockResolvedValue(null) },
+    behavior_incidents: {
+      findFirst: jest.fn().mockResolvedValue({ student_id: 'stu' }),
+    },
+    students: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: SCHOOL }),
+    },
+    conduct_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue({ jurisdiction: 'KE' }),
+    },
+    conduct_protective_measures: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
   };
   return new ConductFairProcessReadService(prisma as unknown as PrismaService);
 }
@@ -84,7 +105,12 @@ const LEARNER: Receipt = ['participant_present', 'learner'];
 
 describe('US-60.4 fair hearing and reasoned findings', () => {
   it('an absent learner whose absence is not recorded is not a waiver', async () => {
-    const status = await build([NOTICE, ADVOCATE]).readFairProcess(TENANT, PRINCIPAL, HEARING, NOW);
+    const status = await build([NOTICE, ADVOCATE]).readFairProcess(
+      TENANT,
+      PRINCIPAL,
+      HEARING,
+      NOW,
+    );
     expect(status.finalize_allowed).toBe(false);
     expect(status.finalize_refusal_code).toBe('NOTICE_MISSING');
   });
@@ -98,7 +124,12 @@ describe('US-60.4 fair hearing and reasoned findings', () => {
       NOW,
     );
     expect(status.finalize_allowed).toBe(true);
-    const noAdvocate = await build([NOTICE, absent]).readFairProcess(TENANT, PRINCIPAL, HEARING, NOW);
+    const noAdvocate = await build([NOTICE, absent]).readFairProcess(
+      TENANT,
+      PRINCIPAL,
+      HEARING,
+      NOW,
+    );
     expect(noAdvocate.finalize_refusal_code).toBe('ADVOCATE_UNAVAILABLE');
   });
 
@@ -115,20 +146,21 @@ describe('US-60.4 fair hearing and reasoned findings', () => {
 
   it('a missing accommodation keeps Finalize off', async () => {
     const required: Receipt = ['accommodation_required', null];
-    const status = await build([NOTICE, LEARNER, ADVOCATE, required]).readFairProcess(
-      TENANT,
-      PRINCIPAL,
-      HEARING,
-      NOW,
-    );
+    const status = await build([
+      NOTICE,
+      LEARNER,
+      ADVOCATE,
+      required,
+    ]).readFairProcess(TENANT, PRINCIPAL, HEARING, NOW);
     expect(status.finalize_refusal_code).toBe('ACCOMMODATION_MISSING');
     const provided: Receipt = ['accommodation_provided', null];
-    const ok = await build([NOTICE, LEARNER, ADVOCATE, required, provided]).readFairProcess(
-      TENANT,
-      PRINCIPAL,
-      HEARING,
-      NOW,
-    );
+    const ok = await build([
+      NOTICE,
+      LEARNER,
+      ADVOCATE,
+      required,
+      provided,
+    ]).readFairProcess(TENANT, PRINCIPAL, HEARING, NOW);
     expect(ok.finalize_allowed).toBe(true);
   });
 

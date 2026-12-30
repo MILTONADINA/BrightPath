@@ -31,9 +31,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PrincipalReports', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<PrincipalReports />);
-    expect(container).toBeTruthy();
+  it('shows the Reports & Insights heading and both report shortcuts as keyboard-focusable', () => {
+    const { getByRole, getByLabelText } = wrap(<PrincipalReports />);
+    expect(getByRole('heading', { level: 1, name: 'Reports & Insights' })).toBeTruthy();
+    expect(getByLabelText('Open academic performance reports')).toHaveAttribute('tabindex', '0');
+    expect(getByLabelText('Open attendance reports and insights')).toHaveAttribute('tabindex', '0');
   });
 
   it('does not render a dead "Export Report" button', () => {

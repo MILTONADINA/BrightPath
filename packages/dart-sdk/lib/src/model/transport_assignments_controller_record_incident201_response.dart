@@ -20,10 +20,8 @@ part 'transport_assignments_controller_record_incident201_response.g.dart';
 @BuiltValue()
 abstract class TransportAssignmentsControllerRecordIncident201Response
     implements
-        Built<
-          TransportAssignmentsControllerRecordIncident201Response,
-          TransportAssignmentsControllerRecordIncident201ResponseBuilder
-        > {
+        Built<TransportAssignmentsControllerRecordIncident201Response,
+            TransportAssignmentsControllerRecordIncident201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TransportAssignmentsControllerRecordIncident201Response
 
   TransportAssignmentsControllerRecordIncident201Response._();
 
-  factory TransportAssignmentsControllerRecordIncident201Response([
-    void updates(
-      TransportAssignmentsControllerRecordIncident201ResponseBuilder b,
-    ),
-  ]) = _$TransportAssignmentsControllerRecordIncident201Response;
+  factory TransportAssignmentsControllerRecordIncident201Response(
+      [void updates(
+          TransportAssignmentsControllerRecordIncident201ResponseBuilder
+              b)]) = _$TransportAssignmentsControllerRecordIncident201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TransportAssignmentsControllerRecordIncident201ResponseBuilder b,
-  ) => b;
+          TransportAssignmentsControllerRecordIncident201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TransportAssignmentsControllerRecordIncident201Response>
-  get serializer =>
-      _$TransportAssignmentsControllerRecordIncident201ResponseSerializer();
+      get serializer =>
+          _$TransportAssignmentsControllerRecordIncident201ResponseSerializer();
 }
 
 class _$TransportAssignmentsControllerRecordIncident201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TransportAssignmentsControllerRecordIncident201Response
-        > {
+            TransportAssignmentsControllerRecordIncident201Response> {
   @override
   final Iterable<Type> types = const [
     TransportAssignmentsControllerRecordIncident201Response,
-    _$TransportAssignmentsControllerRecordIncident201Response,
+    _$TransportAssignmentsControllerRecordIncident201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TransportAssignmentsControllerRecordIncident201ResponseSerializer
     TransportAssignmentsControllerRecordIncident201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TransportAssignmentsControllerRecordIncident201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TransportAssignmentsControllerRecordIncident201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

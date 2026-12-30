@@ -24,10 +24,8 @@ part 'verify_passkey_authentication_dto.g.dart';
 @BuiltValue()
 abstract class VerifyPasskeyAuthenticationDto
     implements
-        Built<
-          VerifyPasskeyAuthenticationDto,
-          VerifyPasskeyAuthenticationDtoBuilder
-        > {
+        Built<VerifyPasskeyAuthenticationDto,
+            VerifyPasskeyAuthenticationDtoBuilder> {
   @BuiltValueField(wireName: r'ceremonyId')
   String get ceremonyId;
 
@@ -53,7 +51,7 @@ abstract class VerifyPasskeyAuthenticationDto
 
   @BuiltValueField(wireName: r'authenticatorAttachment')
   VerifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum?
-  get authenticatorAttachment;
+      get authenticatorAttachment;
   // enum authenticatorAttachmentEnum {  platform,  cross-platform,  };
 
   @BuiltValueField(wireName: r'clientExtensionResults')
@@ -61,9 +59,9 @@ abstract class VerifyPasskeyAuthenticationDto
 
   VerifyPasskeyAuthenticationDto._();
 
-  factory VerifyPasskeyAuthenticationDto([
-    void updates(VerifyPasskeyAuthenticationDtoBuilder b),
-  ]) = _$VerifyPasskeyAuthenticationDto;
+  factory VerifyPasskeyAuthenticationDto(
+          [void updates(VerifyPasskeyAuthenticationDtoBuilder b)]) =
+      _$VerifyPasskeyAuthenticationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(VerifyPasskeyAuthenticationDtoBuilder b) => b;
@@ -78,7 +76,7 @@ class _$VerifyPasskeyAuthenticationDtoSerializer
   @override
   final Iterable<Type> types = const [
     VerifyPasskeyAuthenticationDto,
-    _$VerifyPasskeyAuthenticationDto,
+    _$VerifyPasskeyAuthenticationDto
   ];
 
   @override
@@ -126,8 +124,7 @@ class _$VerifyPasskeyAuthenticationDtoSerializer
       yield serializers.serialize(
         object.authenticatorAttachment,
         specifiedType: const FullType(
-          VerifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum,
-        ),
+            VerifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum),
       );
     }
     if (object.clientExtensionResults != null) {
@@ -145,11 +142,9 @@ class _$VerifyPasskeyAuthenticationDtoSerializer
     VerifyPasskeyAuthenticationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -210,8 +205,7 @@ class _$VerifyPasskeyAuthenticationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              VerifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum,
-            ),
+                VerifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum),
           ) as VerifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum;
           result.authenticatorAttachment = valueDes;
           break;
@@ -255,24 +249,24 @@ class VerifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'platform')
   static const VerifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum
-  platform =
+      platform =
       _$verifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum_platform;
   @BuiltValueEnumConst(wireName: r'cross-platform')
   static const VerifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum
-  crossPlatform =
+      crossPlatform =
       _$verifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum_crossPlatform;
 
   static Serializer<VerifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum>
-  get serializer =>
-      _$verifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnumSerializer;
+      get serializer =>
+          _$verifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnumSerializer;
 
   const VerifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<VerifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum>
-  get values =>
-      _$verifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnumValues;
+      get values =>
+          _$verifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnumValues;
   static VerifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnum valueOf(
-    String name,
-  ) => _$verifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnumValueOf(name);
+          String name) =>
+      _$verifyPasskeyAuthenticationDtoAuthenticatorAttachmentEnumValueOf(name);
 }

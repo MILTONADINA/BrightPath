@@ -33,9 +33,9 @@ abstract class LmsVideoLessonsPageMetaDto
 
   LmsVideoLessonsPageMetaDto._();
 
-  factory LmsVideoLessonsPageMetaDto([
-    void updates(LmsVideoLessonsPageMetaDtoBuilder b),
-  ]) = _$LmsVideoLessonsPageMetaDto;
+  factory LmsVideoLessonsPageMetaDto(
+          [void updates(LmsVideoLessonsPageMetaDtoBuilder b)]) =
+      _$LmsVideoLessonsPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoLessonsPageMetaDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$LmsVideoLessonsPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoLessonsPageMetaDto,
-    _$LmsVideoLessonsPageMetaDto,
+    _$LmsVideoLessonsPageMetaDto
   ];
 
   @override
@@ -91,11 +91,9 @@ class _$LmsVideoLessonsPageMetaDtoSerializer
     LmsVideoLessonsPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

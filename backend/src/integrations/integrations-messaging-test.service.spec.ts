@@ -242,6 +242,53 @@ describe('IntegrationsMessagingTestService', () => {
       expect(result.error).toBe('Connection failed: invalid SMTP host');
     });
 
+    describe('SMTP port allow-list (CTO ruling: 25, 465, 587, 2525)', () => {
+      const PUBLIC_IP = '93.184.216.34';
+      const creds = (smtpPort: string | number) => ({
+        smtpHost: PUBLIC_IP,
+        smtpPort,
+        smtpUsername: 'user@test.com',
+        smtpPassword: 'pw',
+      });
+
+      it.each([25, 465, 587, 2525])('dials allowed port %i', async (port) => {
+        createTransportMock.mockReturnValue({
+          verify: jest.fn().mockResolvedValue(true),
+        });
+        const result = await service.testEmail(creds(port));
+        expect(result.success).toBe(true);
+        expect(createTransportMock.mock.calls[0][0]).toMatchObject({
+          host: PUBLIC_IP,
+          port,
+          secure: port === 465,
+        });
+      });
+
+      it.each([
+        [6379, 'Redis'],
+        [22, 'SSH'],
+        [5432, 'Postgres'],
+        [1, 'one'],
+        [65536, 'out of range'],
+        ['587abc', 'trailing junk'],
+        ['0x24b', 'hex spelling of 587'],
+        ['587.5', 'fractional'],
+        ['-25', 'negative'],
+      ])(
+        'refuses port %s (%s) before any DNS lookup or socket',
+        async (port, _label) => {
+          const lookupSpy = jest.spyOn(dns, 'lookup');
+          const result = await service.testEmail(creds(port));
+          expect(result).toEqual({
+            success: false,
+            error: 'Connection failed: SMTP port not allowed',
+          });
+          expect(createTransportMock).not.toHaveBeenCalled();
+          expect(lookupSpy).not.toHaveBeenCalled();
+        },
+      );
+    });
+
     it('allows a public host and surfaces a generic failure when verify rejects', async () => {
       jest
         .spyOn(dns, 'lookup')
@@ -298,7 +345,7 @@ describe('IntegrationsMessagingTestService', () => {
       expect(result.message).toBe('SMTP Connection Verified');
     });
 
-    it('treats an unresolvable host as not-blocked and lets the transport fail generically', async () => {
+    it('refuses an unresolvable host before any transport exists (SEC-042)', async () => {
       jest.spyOn(dns, 'lookup').mockRejectedValue(new Error('ENOTFOUND'));
       createTransportMock.mockReturnValue({
         verify: jest.fn().mockRejectedValue(new Error('getaddrinfo ENOTFOUND')),
@@ -311,9 +358,8 @@ describe('IntegrationsMessagingTestService', () => {
       });
 
       expect(result.success).toBe(false);
-      expect(result.error).toBe(
-        'Connection failed: unable to reach SMTP server',
-      );
+      expect(result.error).toBe('Connection failed: invalid SMTP host');
+      expect(createTransportMock).not.toHaveBeenCalled();
     });
   });
 
@@ -425,6 +471,18 @@ describe('IntegrationsMessagingTestService', () => {
       expect(result.message).toBe('WhatsApp Connection Verified');
     });
 
+    it('encodes a hostile phoneNumberId so the host and path cannot change', async () => {
+      mockHttpService.get.mockReturnValue(of({ data: { id: 'x' } }));
+      const hostile = '1/../../v1.0/me?access_token=x#@evil.example/..';
+      await service.testWhatsapp({ accessToken: 't', phoneNumberId: hostile });
+      const sent = new URL(mockHttpService.get.mock.calls[0][0]);
+      expect(sent.origin).toBe('https://graph.facebook.com');
+      expect(sent.search).toBe('');
+      expect(sent.hash).toBe('');
+      expect(sent.pathname.split('/')).toHaveLength(3);
+      expect(sent.pathname.startsWith('/v17.0/')).toBe(true);
+    });
+
     it('returns validation failure when id mismatches', async () => {
       mockHttpService.get.mockReturnValue(of({ data: { id: 'other' } }));
       const result = await service.testWhatsapp({
@@ -530,23 +588,37 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
       cache_signature_ref: null,
     };
     for (const claim of F49_RELEASE_CLAIMS) {
-      expect(f49EvaluateReleaseClaim(claim, []).reasons).toContain('NO_ADMITTED_JOURNEY');
+      expect(f49EvaluateReleaseClaim(claim, []).reasons).toContain(
+        'NO_ADMITTED_JOURNEY',
+      );
       expect(f49EvaluateReleaseClaim(claim, [portal]).supported).toBe(false);
     }
     // A portal journey is not the native surface a mobile-ready claim needs.
     expect(f49EvaluateReleaseClaim('MOBILE_READY', [portal]).reasons).toEqual(
-      expect.arrayContaining(['O_49_3_NO_NATIVE_OR_PWA_JOURNEY', 'NO_ADMITTED_JOURNEY']),
+      expect.arrayContaining([
+        'O_49_3_NO_NATIVE_OR_PWA_JOURNEY',
+        'NO_ADMITTED_JOURNEY',
+      ]),
     );
     // A provider claim needs provider evidence AND an approved provider (none in release 1).
-    for (const claim of ['SMS_REMINDER', 'WHATSAPP_LINK', 'MPESA_DONATION'] as const) {
+    for (const claim of [
+      'SMS_REMINDER',
+      'WHATSAPP_LINK',
+      'MPESA_DONATION',
+    ] as const) {
       const decision = f49EvaluateReleaseClaim(claim, [portal]);
       expect(decision.reasons).toEqual(
-        expect.arrayContaining(['OWNER_PROVIDER_001_NO_PROVIDER', 'PROVIDER_EVIDENCE_MISSING:EVENT_REGISTRATION']),
+        expect.arrayContaining([
+          'OWNER_PROVIDER_001_NO_PROVIDER',
+          'PROVIDER_EVIDENCE_MISSING:EVENT_REGISTRATION',
+        ]),
       );
     }
     // A successful messaging test is not provider evidence for a journey.
     expect(
-      f49EvaluateReleaseClaim('SMS_REMINDER', [{ ...portal, provider_evidence_refs: ['sandbox-test-ok'] }]).supported,
+      f49EvaluateReleaseClaim('SMS_REMINDER', [
+        { ...portal, provider_evidence_refs: ['sandbox-test-ok'] },
+      ]).supported,
     ).toBe(false);
   });
 });

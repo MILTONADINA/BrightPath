@@ -32,9 +32,9 @@ abstract class LibraryFineObligationDto
 
   LibraryFineObligationDto._();
 
-  factory LibraryFineObligationDto([
-    void updates(LibraryFineObligationDtoBuilder b),
-  ]) = _$LibraryFineObligationDto;
+  factory LibraryFineObligationDto(
+          [void updates(LibraryFineObligationDtoBuilder b)]) =
+      _$LibraryFineObligationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryFineObligationDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$LibraryFineObligationDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryFineObligationDto,
-    _$LibraryFineObligationDto,
+    _$LibraryFineObligationDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$LibraryFineObligationDtoSerializer
     LibraryFineObligationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -41,9 +41,9 @@ abstract class CreateExamComponentDto
 
   CreateExamComponentDto._();
 
-  factory CreateExamComponentDto([
-    void updates(CreateExamComponentDtoBuilder b),
-  ]) = _$CreateExamComponentDto;
+  factory CreateExamComponentDto(
+          [void updates(CreateExamComponentDtoBuilder b)]) =
+      _$CreateExamComponentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateExamComponentDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$CreateExamComponentDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateExamComponentDto,
-    _$CreateExamComponentDto,
+    _$CreateExamComponentDto
   ];
 
   @override
@@ -102,11 +102,9 @@ class _$CreateExamComponentDtoSerializer
     CreateExamComponentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

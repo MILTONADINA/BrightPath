@@ -6,7 +6,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
   requestActorId,
@@ -15,6 +15,7 @@ import {
 } from '../common/request-identity';
 import { TIMETABLE_CAPABILITY } from '../common/capabilities/timetable.capabilities';
 import { TimetableVersionExceptionDto } from './dto/timetable-version.dto';
+import { TimetableExceptionViewDto } from './dto/timetable-version-transition-response.dto';
 import { RequireTimetableCapability } from './timetable-capability.guard';
 import {
   TimetableMutationThrottle,
@@ -35,7 +36,11 @@ export class TimetableVersionExceptionController {
     summary:
       'Record a reasoned clash exception on a draft (idempotent by intent_id)',
   })
-  @ApiOkResponse({ description: 'The recorded exception' })
+  // POST without @HttpCode: Nest sends 201, so 201 is what is documented.
+  @ApiCreatedResponse({
+    type: TimetableExceptionViewDto,
+    description: 'The recorded exception',
+  })
   @ApiResponse({
     status: 409,
     description:

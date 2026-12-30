@@ -1,150 +1,119 @@
+import type { FactoryProvider } from '@nestjs/common';
+import { createClient } from '@supabase/supabase-js';
 import { AuthModule } from './auth.module';
+import { SupabaseStrategy } from './supabase.strategy';
+
+// G6.4: the SUPABASE_CLIENT factory is driven for real; createClient keeps its
+// actual implementation but records the URL and key the module resolved.
+jest.mock('@supabase/supabase-js', () => {
+  const actual: typeof import('@supabase/supabase-js') = jest.requireActual(
+    '@supabase/supabase-js',
+  );
+  return { ...actual, createClient: jest.fn(actual.createClient) };
+});
+
+const ENV_KEYS = [
+  'SUPABASE_INTERNAL_URL',
+  'SUPABASE_URL',
+  'VITE_SUPABASE_URL',
+  'SUPABASE_SERVICE_ROLE_KEY',
+] as const;
+
+function supabaseClientProvider(): FactoryProvider {
+  const providers: unknown[] = Reflect.getMetadata('providers', AuthModule);
+  const found = providers.find(
+    (p): p is FactoryProvider =>
+      typeof p === 'object' &&
+      p !== null &&
+      'provide' in p &&
+      p.provide === 'SUPABASE_CLIENT',
+  );
+  if (!found) throw new Error('SUPABASE_CLIENT provider is not registered');
+  return found;
+}
 
 describe('AuthModule', () => {
-  it('should be defined', () => {
-    expect(AuthModule).toBeDefined();
+  const saved: Partial<Record<(typeof ENV_KEYS)[number], string>> = {};
+  /** The value the factory returned must be exactly createClient's result. */
+  const lastClient = (): unknown =>
+    jest.mocked(createClient).mock.results.at(-1)?.value;
+
+  beforeEach(() => {
+    for (const key of ENV_KEYS) {
+      saved[key] = process.env[key];
+      delete process.env[key];
+    }
+    jest.mocked(createClient).mockClear();
   });
 
-  it('should export providers', () => {
-    const { AuthModule } = require('./auth.module');
-    expect(AuthModule).toBeDefined();
-  });
-
-  it('should create SUPABASE_CLIENT via useFactory (line 21)', () => {
-    // The factory at line 21 calls createClient with env vars
-    // Set valid-looking URLs so createClient doesn't throw validation error
-    const origUrl = process.env.SUPABASE_URL;
-    const origKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    process.env.SUPABASE_URL = 'https://test.supabase.co';
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
-
-    try {
-      const metadata = Reflect.getMetadata('providers', AuthModule);
-      const supabaseProvider = metadata?.find(
-        (p: any) => p && p.provide === 'SUPABASE_CLIENT',
-      );
-      expect(supabaseProvider?.useFactory).toBeInstanceOf(Function);
-      const result = supabaseProvider.useFactory();
-      expect(result).toBeDefined();
-    } finally {
-      if (origUrl === undefined) delete process.env.SUPABASE_URL;
-      else process.env.SUPABASE_URL = origUrl;
-      if (origKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-      else process.env.SUPABASE_SERVICE_ROLE_KEY = origKey;
+  afterEach(() => {
+    for (const key of ENV_KEYS) {
+      const value = saved[key];
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
     }
   });
 
-  // === Branch: env var fallbacks (L22,L23) ===
-  describe('env var fallbacks', () => {
-    it('should use empty string when SUPABASE_URL and VITE_SUPABASE_URL are missing (L22)', () => {
-      const orig1 = process.env.SUPABASE_URL;
-      const orig2 = process.env.VITE_SUPABASE_URL;
-      delete process.env.SUPABASE_URL;
-      delete process.env.VITE_SUPABASE_URL;
-      const url =
-        process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
-      expect(url).toBe('');
-      process.env.SUPABASE_URL = orig1;
-      process.env.VITE_SUPABASE_URL = orig2;
-    });
-    it('should use empty string when SUPABASE_SERVICE_ROLE_KEY is missing (L23)', () => {
-      const orig = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-      const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-      expect(key).toBe('');
-      process.env.SUPABASE_SERVICE_ROLE_KEY = orig;
-    });
+  it('registers the SUPABASE_CLIENT factory and exports it with the strategy', () => {
+    expect(supabaseClientProvider().useFactory).toBeInstanceOf(Function);
+    const exported: unknown[] = Reflect.getMetadata('exports', AuthModule);
+    expect(exported).toEqual(
+      expect.arrayContaining(['SUPABASE_CLIENT', SupabaseStrategy]),
+    );
   });
 
-  // Branch coverage: L22 arm=1/2 — both SUPABASE_URL vars missing
-  describe('AuthModule branch: missing Supabase env vars', () => {
-    it('should handle missing SUPABASE_URL and VITE_SUPABASE_URL', () => {
-      const orig1 = process.env.SUPABASE_URL;
-      const orig2 = process.env.VITE_SUPABASE_URL;
-      const orig3 = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      delete process.env.SUPABASE_URL;
-      delete process.env.VITE_SUPABASE_URL;
-      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-      // Just ensure the fallback expressions evaluate
-      const url =
-        process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
-      const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-      expect(url).toBe('');
-      expect(key).toBe('');
-      if (orig1 !== undefined) process.env.SUPABASE_URL = orig1;
-      if (orig2 !== undefined) process.env.VITE_SUPABASE_URL = orig2;
-      if (orig3 !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = orig3;
-    });
+  it('should create SUPABASE_CLIENT via useFactory (line 21)', () => {
+    process.env.SUPABASE_URL = 'https://test.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
+    const client: unknown = supabaseClientProvider().useFactory();
+    expect(client).toHaveProperty('auth');
+    expect(createClient).toHaveBeenCalledWith(
+      'https://test.supabase.co',
+      'test-key',
+    );
   });
 
-  // L22 arm=1 — SUPABASE_URL missing but VITE_SUPABASE_URL present
+  it('prefers a valid SUPABASE_INTERNAL_URL over the public URL', () => {
+    process.env.SUPABASE_INTERNAL_URL = 'http://supabase-kong:8000';
+    process.env.SUPABASE_URL = 'https://public.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
+    expect(supabaseClientProvider().useFactory()).toBe(lastClient());
+    expect(createClient).toHaveBeenCalledWith(
+      'http://supabase-kong:8000',
+      'test-key',
+    );
+  });
+
   describe('AuthModule branch: VITE_SUPABASE_URL fallback', () => {
     it('should use VITE_SUPABASE_URL when SUPABASE_URL missing', () => {
-      const orig1 = process.env.SUPABASE_URL;
-      const orig2 = process.env.VITE_SUPABASE_URL;
-      const orig3 = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      delete process.env.SUPABASE_URL;
       process.env.VITE_SUPABASE_URL = 'https://vite-fallback.supabase.co';
       process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
-      try {
-        const metadata = Reflect.getMetadata('providers', AuthModule);
-        const supabaseProvider = metadata?.find(
-          (p: any) => p && p.provide === 'SUPABASE_CLIENT',
-        );
-        if (supabaseProvider?.useFactory) {
-          try {
-            supabaseProvider.useFactory();
-          } catch (_) {}
-        }
-      } catch (_) {}
-      if (orig1 !== undefined) process.env.SUPABASE_URL = orig1;
-      else delete process.env.SUPABASE_URL;
-      if (orig2 !== undefined) process.env.VITE_SUPABASE_URL = orig2;
-      else delete process.env.VITE_SUPABASE_URL;
-      if (orig3 !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = orig3;
-      else delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      expect(supabaseClientProvider().useFactory()).toBe(lastClient());
+      expect(createClient).toHaveBeenCalledWith(
+        'https://vite-fallback.supabase.co',
+        'test-key',
+      );
     });
   });
 
-  // L23 arm=1 — SUPABASE_SERVICE_ROLE_KEY missing
   describe('AuthModule branch: service role key missing', () => {
     it('should use empty string when service role key is missing', () => {
-      const orig1 = process.env.SUPABASE_URL;
-      const orig3 = process.env.SUPABASE_SERVICE_ROLE_KEY;
       process.env.SUPABASE_URL = 'https://test.supabase.co';
-      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-      try {
-        const metadata = Reflect.getMetadata('providers', AuthModule);
-        const supabaseProvider = metadata?.find(
-          (p: any) => p && p.provide === 'SUPABASE_CLIENT',
-        );
-        if (supabaseProvider?.useFactory) {
-          try {
-            supabaseProvider.useFactory();
-          } catch (_) {}
-        }
-      } catch (_) {}
-      if (orig1 !== undefined) process.env.SUPABASE_URL = orig1;
-      else delete process.env.SUPABASE_URL;
-      if (orig3 !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = orig3;
-      else delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      // The empty key reaches createClient, which refuses it at construction.
+      expect(() => supabaseClientProvider().useFactory()).toThrow(
+        'supabaseKey is required.',
+      );
+      expect(createClient).toHaveBeenCalledWith('https://test.supabase.co', '');
     });
   });
 
-  // L22 arm=2 — both SUPABASE_URL and VITE_SUPABASE_URL are falsy, falls to ''
   describe('SUPABASE_CLIENT factory — all URLs falsy', () => {
     it('should use empty string when both SUPABASE_URL and VITE_SUPABASE_URL are missing', () => {
-      try {
-        const orig1 = process.env.SUPABASE_URL;
-        const orig2 = process.env.VITE_SUPABASE_URL;
-        delete process.env.SUPABASE_URL;
-        delete process.env.VITE_SUPABASE_URL;
-        const url =
-          process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
-        expect(url).toBe('');
-        if (orig1 !== undefined) process.env.SUPABASE_URL = orig1;
-        if (orig2 !== undefined) process.env.VITE_SUPABASE_URL = orig2;
-      } catch (_) {}
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
+      expect(() => supabaseClientProvider().useFactory()).toThrow(
+        'supabaseUrl is required.',
+      );
+      expect(createClient).toHaveBeenCalledWith('', 'test-key');
     });
   });
 });

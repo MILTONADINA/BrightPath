@@ -18,7 +18,8 @@ import { OfferingPublishForm } from './OfferingPublishForm';
 import { SectionPlacementPanel } from './SectionPlacementPanel';
 import { DeniedState, FormSkeleton, NeedsConnectionNotice, StaffSection } from './StaffStates';
 import { OFFERING_STAFF_ROLES } from './staff-roles';
-import { WorkloadProjectionPanel, workloadQueryKey } from './WorkloadProjectionPanel';
+import { WorkloadProjectionPanel } from './WorkloadProjectionPanel';
+import { workloadQueryKey } from './WorkloadProjectionPanel.helpers';
 
 export default function OfferingPublicationPage() {
   const { isLoading, hasAnyRole, getCurrentOrganizationId } = useAuth();

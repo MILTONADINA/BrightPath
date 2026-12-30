@@ -19,7 +19,8 @@
  * text names no learner, school, category or amount.
  */
 export const PUSH_WAKE_HINT_TITLE = 'BrightPath';
-export const PUSH_WAKE_HINT_BODY = 'You have a new update. Open the app to view it.';
+export const PUSH_WAKE_HINT_BODY =
+  'You have a new update. Open the app to view it.';
 
 export interface PushWakeHintSource {
   /** Opaque record id; the only field taken from the notification. */

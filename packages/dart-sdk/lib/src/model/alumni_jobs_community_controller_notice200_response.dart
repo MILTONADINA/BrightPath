@@ -20,10 +20,8 @@ part 'alumni_jobs_community_controller_notice200_response.g.dart';
 @BuiltValue()
 abstract class AlumniJobsCommunityControllerNotice200Response
     implements
-        Built<
-          AlumniJobsCommunityControllerNotice200Response,
-          AlumniJobsCommunityControllerNotice200ResponseBuilder
-        > {
+        Built<AlumniJobsCommunityControllerNotice200Response,
+            AlumniJobsCommunityControllerNotice200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AlumniJobsCommunityControllerNotice200Response
 
   AlumniJobsCommunityControllerNotice200Response._();
 
-  factory AlumniJobsCommunityControllerNotice200Response([
-    void updates(AlumniJobsCommunityControllerNotice200ResponseBuilder b),
-  ]) = _$AlumniJobsCommunityControllerNotice200Response;
+  factory AlumniJobsCommunityControllerNotice200Response(
+          [void updates(
+              AlumniJobsCommunityControllerNotice200ResponseBuilder b)]) =
+      _$AlumniJobsCommunityControllerNotice200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniJobsCommunityControllerNotice200ResponseBuilder b,
-  ) => b;
+          AlumniJobsCommunityControllerNotice200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniJobsCommunityControllerNotice200Response>
-  get serializer =>
-      _$AlumniJobsCommunityControllerNotice200ResponseSerializer();
+      get serializer =>
+          _$AlumniJobsCommunityControllerNotice200ResponseSerializer();
 }
 
 class _$AlumniJobsCommunityControllerNotice200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AlumniJobsCommunityControllerNotice200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJobsCommunityControllerNotice200Response,
-    _$AlumniJobsCommunityControllerNotice200Response,
+    _$AlumniJobsCommunityControllerNotice200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AlumniJobsCommunityControllerNotice200ResponseSerializer
     AlumniJobsCommunityControllerNotice200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -172,6 +172,11 @@ describe('current gradebook student visibility', () => {
         ]),
         terms: { findMany: jest.fn().mockResolvedValue([{ id: 'term-1' }]) },
         grades: { groupBy: reportPeerGroupBy },
+        students: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'student-1', organization_id: 'org-1' }),
+        },
       } as any,
       {
         loadGradeRanges: jest.fn().mockResolvedValue([]),
@@ -209,7 +214,13 @@ describe('current gradebook student visibility', () => {
         groupBy: standingGroupBy,
         aggregate: jest.fn().mockResolvedValue({ _avg: { percentage: 80 } }),
       },
-      grading_systems: { findFirst: jest.fn().mockResolvedValue(null) },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1' }),
+      },
+      grading_systems: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
     } as any);
     await standing.performance('user-1', 'student-1');
     const peerQuery = standingGroupBy.mock.calls.find(

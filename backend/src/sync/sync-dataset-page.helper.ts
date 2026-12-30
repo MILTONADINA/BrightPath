@@ -36,7 +36,11 @@ export function collectionWhere(
 ): Record<string, unknown> {
   switch (collection) {
     case 'students':
-      return { tenant_id: s.tenantId, organization_id: s.schoolId, deleted_at: null };
+      return {
+        tenant_id: s.tenantId,
+        organization_id: s.schoolId,
+        deleted_at: null,
+      };
     case 'classes':
       return { tenant_id: s.tenantId, organization_id: s.schoolId };
     case 'subjects':
@@ -44,7 +48,11 @@ export function collectionWhere(
     case 'attendance':
       return {
         tenant_id: s.tenantId,
-        students: { tenant_id: s.tenantId, organization_id: s.schoolId, deleted_at: null },
+        students: {
+          tenant_id: s.tenantId,
+          organization_id: s.schoolId,
+          deleted_at: null,
+        },
         attendance_records: {
           tenant_id: s.tenantId,
           date: { gte: s.attendanceSince },
@@ -56,7 +64,11 @@ export function collectionWhere(
         tenant_id: s.tenantId,
         OR: [
           { sender_id: s.principalId },
-          { message_recipients: { some: { recipient_id: s.principalId, deleted_at: null } } },
+          {
+            message_recipients: {
+              some: { recipient_id: s.principalId, deleted_at: null },
+            },
+          },
         ],
       };
   }
@@ -64,19 +76,48 @@ export function collectionWhere(
 
 const SELECTS = {
   students: {
-    id: true, organization_id: true, admission_number: true, first_name: true,
-    last_name: true, current_status: true, photo_url: true, updated_at: true,
+    id: true,
+    organization_id: true,
+    admission_number: true,
+    first_name: true,
+    last_name: true,
+    current_status: true,
+    photo_url: true,
+    updated_at: true,
   },
   classes: {
-    id: true, name: true, code: true, grade_level_id: true, academic_year_id: true,
-    class_teacher_id: true, is_active: true, updated_at: true,
+    id: true,
+    name: true,
+    code: true,
+    grade_level_id: true,
+    academic_year_id: true,
+    class_teacher_id: true,
+    is_active: true,
+    updated_at: true,
   },
-  subjects: { id: true, name: true, code: true, category: true, is_active: true, updated_at: true },
+  subjects: {
+    id: true,
+    name: true,
+    code: true,
+    category: true,
+    is_active: true,
+    updated_at: true,
+  },
   attendance: {
-    id: true, student_id: true, status: true, updated_at: true,
+    id: true,
+    student_id: true,
+    status: true,
+    updated_at: true,
     attendance_records: { select: { class_id: true, date: true } },
   },
-  messages: { id: true, sender_id: true, subject: true, body: true, sent_at: true, created_at: true },
+  messages: {
+    id: true,
+    sender_id: true,
+    subject: true,
+    body: true,
+    sent_at: true,
+    created_at: true,
+  },
 } as const;
 
 type Delegate = {
@@ -114,8 +155,13 @@ export async function loadCollectionPage(
   };
 }
 
-function flattenAttendance(e: Record<string, unknown>): Record<string, unknown> {
-  const parent = e.attendance_records as { class_id: string | null; date: Date };
+function flattenAttendance(
+  e: Record<string, unknown>,
+): Record<string, unknown> {
+  const parent = e.attendance_records as {
+    class_id: string | null;
+    date: Date;
+  };
   return {
     id: e.id,
     student_id: e.student_id,
@@ -147,7 +193,11 @@ export async function readSourceState(
         _count: { _all: true },
         _max: { updated_at: true },
       });
-      return [c, agg._count._all, agg._max.updated_at?.toISOString() ?? null] as const;
+      return [
+        c,
+        agg._count._all,
+        agg._max.updated_at?.toISOString() ?? null,
+      ] as const;
     }),
   );
   const counts = Object.fromEntries(parts.map(([c, n]) => [c, n])) as Record<

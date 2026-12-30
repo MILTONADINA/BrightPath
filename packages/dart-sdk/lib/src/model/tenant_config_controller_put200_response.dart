@@ -20,10 +20,8 @@ part 'tenant_config_controller_put200_response.g.dart';
 @BuiltValue()
 abstract class TenantConfigControllerPut200Response
     implements
-        Built<
-          TenantConfigControllerPut200Response,
-          TenantConfigControllerPut200ResponseBuilder
-        > {
+        Built<TenantConfigControllerPut200Response,
+            TenantConfigControllerPut200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class TenantConfigControllerPut200Response
 
   TenantConfigControllerPut200Response._();
 
-  factory TenantConfigControllerPut200Response([
-    void updates(TenantConfigControllerPut200ResponseBuilder b),
-  ]) = _$TenantConfigControllerPut200Response;
+  factory TenantConfigControllerPut200Response(
+          [void updates(TenantConfigControllerPut200ResponseBuilder b)]) =
+      _$TenantConfigControllerPut200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenantConfigControllerPut200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$TenantConfigControllerPut200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TenantConfigControllerPut200Response,
-    _$TenantConfigControllerPut200Response,
+    _$TenantConfigControllerPut200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$TenantConfigControllerPut200ResponseSerializer
     TenantConfigControllerPut200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +123,8 @@ class _$TenantConfigControllerPut200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DomainPersistenceTenantConfigVersionView,
-            ),
+            specifiedType:
+                const FullType(DomainPersistenceTenantConfigVersionView),
           ) as DomainPersistenceTenantConfigVersionView;
           result.data.replace(valueDes);
           break;

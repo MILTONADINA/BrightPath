@@ -23,10 +23,8 @@ part 'api_dto_errors_role_context_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsRoleContextResponseDto
     implements
-        Built<
-          ApiDtoErrorsRoleContextResponseDto,
-          ApiDtoErrorsRoleContextResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsRoleContextResponseDto,
+            ApiDtoErrorsRoleContextResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -57,9 +55,9 @@ abstract class ApiDtoErrorsRoleContextResponseDto
 
   ApiDtoErrorsRoleContextResponseDto._();
 
-  factory ApiDtoErrorsRoleContextResponseDto([
-    void updates(ApiDtoErrorsRoleContextResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsRoleContextResponseDto;
+  factory ApiDtoErrorsRoleContextResponseDto(
+          [void updates(ApiDtoErrorsRoleContextResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsRoleContextResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsRoleContextResponseDtoBuilder b) => b;
@@ -74,7 +72,7 @@ class _$ApiDtoErrorsRoleContextResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsRoleContextResponseDto,
-    _$ApiDtoErrorsRoleContextResponseDto,
+    _$ApiDtoErrorsRoleContextResponseDto
   ];
 
   @override
@@ -150,11 +148,9 @@ class _$ApiDtoErrorsRoleContextResponseDtoSerializer
     ApiDtoErrorsRoleContextResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

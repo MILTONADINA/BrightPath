@@ -60,9 +60,9 @@ abstract class DashboardStatsResponseDto
 
   DashboardStatsResponseDto._();
 
-  factory DashboardStatsResponseDto([
-    void updates(DashboardStatsResponseDtoBuilder b),
-  ]) = _$DashboardStatsResponseDto;
+  factory DashboardStatsResponseDto(
+          [void updates(DashboardStatsResponseDtoBuilder b)]) =
+      _$DashboardStatsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DashboardStatsResponseDtoBuilder b) => b;
@@ -77,7 +77,7 @@ class _$DashboardStatsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     DashboardStatsResponseDto,
-    _$DashboardStatsResponseDto,
+    _$DashboardStatsResponseDto
   ];
 
   @override
@@ -154,11 +154,9 @@ class _$DashboardStatsResponseDtoSerializer
     DashboardStatsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

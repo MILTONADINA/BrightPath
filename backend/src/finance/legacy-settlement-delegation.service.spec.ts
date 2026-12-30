@@ -52,6 +52,7 @@ function build(options: BuildOptions = {}) {
     { id: 'grant-1', organization_id: LEAF, role: 'finance_preparer' },
   ];
   const prisma = {
+    authority_generations: { findMany: jest.fn(async () => []) },
     access_grants: { findMany: jest.fn(async () => grants) },
     access_grant_revocations: { findMany: jest.fn(async () => []) },
     organizations: {
@@ -116,6 +117,34 @@ function recordedDto(
 describe('LegacySettlementDelegationService', () => {
   afterEach(() => jest.useRealTimers());
 
+  it('stamps the legacy alias admission before delegation to the fenced money effect', async () => {
+    const { settlements, svc } = build();
+    await svc.recordCreatePayment(caller, cashPayment());
+    expect(settlements.record.mock.calls[0][0]).toMatchObject({
+      authoritySnapshot: {
+        tenantId: TENANT,
+        principalId: ACTOR,
+        tenantGeneration: 0n,
+        principalGeneration: 0n,
+      },
+    });
+  });
+
+  it('preserves an earlier global authority admission instead of replacing it with a later read', async () => {
+    const { settlements, svc } = build();
+    const authoritySnapshot = {
+      tenantId: TENANT,
+      principalId: ACTOR,
+      tenantGeneration: 3n,
+      principalGeneration: 4n,
+    };
+    const admittedCaller = { ...caller, authoritySnapshot };
+    await svc.recordCreatePayment(admittedCaller, cashPayment());
+    expect(settlements.record.mock.calls[0][0]).toMatchObject({
+      authoritySnapshot,
+    });
+  });
+
   it('records a cash receipt in the caller leaf without writing a payment', async () => {
     const { prisma, settlements, svc } = build();
 
@@ -127,6 +156,12 @@ describe('LegacySettlementDelegationService', () => {
         organizationId: LEAF,
         actorId: ACTOR,
         operationId: 'finance.settlement.record_manual',
+        authoritySnapshot: {
+          tenantId: TENANT,
+          principalId: ACTOR,
+          tenantGeneration: 0n,
+          principalGeneration: 0n,
+        },
       },
       expect.objectContaining({
         kind: 'cash',
@@ -140,6 +175,7 @@ describe('LegacySettlementDelegationService', () => {
         custody_holder_id: ACTOR,
         custody_evidence_ref: 'legacy:POST /finance/payments:RCP-1',
       }),
+      'actor_user_id',
     );
     expect(prisma.payments.create).not.toHaveBeenCalled();
     expect(prisma.payments.update).not.toHaveBeenCalled();
@@ -375,6 +411,42 @@ describe('LegacySettlementDelegationService', () => {
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
   });
+
+  it.each(['cash', 'bank_transfer'])(
+    'SEC-121 case-equivalent %s references hand off the same intent and exact money',
+    async (paymentMethod) => {
+      const { settlements, svc } = build();
+      for (const reference of ['Rcp-Case-1', 'rcp-case-1', 'RCP-CASE-1']) {
+        await svc.recordCreatePayment(
+          caller,
+          cashPayment({
+            receipt_number: reference,
+            payment_method: paymentMethod,
+          }),
+        );
+        await svc.recordFinancialPayment(caller, {
+          student_id: STUDENT,
+          amount: '1500.00',
+          payment_method: paymentMethod,
+          payment_date: '2026-11-10',
+          transaction_reference: reference,
+        });
+      }
+      const canonical = recordedDto(settlements);
+      for (let index = 0; index < 6; index += 1) {
+        expect(recordedDto(settlements, index)).toMatchObject({
+          intent_id: canonical.intent_id,
+          reference: 'RCP-CASE-1',
+          amount: '1500.00',
+          currency: 'KES',
+          custody_evidence_ref:
+            index % 2 === 0
+              ? 'legacy:POST /finance/payments:RCP-CASE-1'
+              : 'legacy:POST /financial/payments:RCP-CASE-1',
+        });
+      }
+    },
+  );
 
   it('defaults an undated financial payment to the tenant calendar day', async () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-11-25T21:30:00.000Z'));

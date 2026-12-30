@@ -1,0 +1,24 @@
+COMMAND: python3 docs/evidence/native/device-20261207/r6-store-inspect.py
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 46959
+QUERY: adb -s DRGGAM2872506159 shell 'run-as school.brightpath.brightpath /system/bin/sh -c '"'"'test -f app_flutter/brightpath.sqlite'"'"''
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 shell run-as school.brightpath.brightpath stat -c %s app_flutter/brightpath.sqlite
+176128
+QUERY_EXIT_CODE: 0
+QUERY: adb -s DRGGAM2872506159 exec-out run-as school.brightpath.brightpath cat app_flutter/brightpath.sqlite
+QUERY_EXIT_CODE: 0
+STORE_FILE: app_flutter/brightpath.sqlite bytes=176128 sqlite_header=false
+QUERY: sqlite3 -readonly /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter/build/r6-store-inspection-v3/brightpath.sqlite 'SELECT count(*) FROM sqlite_master;'
+(empty stdout)
+Parse error in 3rd command line argument: file is not a database (26)
+QUERY_EXIT_CODE: 1
+QUERY: adb -s DRGGAM2872506159 shell 'run-as school.brightpath.brightpath /system/bin/sh -c '"'"'test -f app_flutter/brightpath.sqlite-wal'"'"''
+QUERY_EXIT_CODE: 1
+STORE_FILE: app_flutter/brightpath.sqlite-wal NOT INSPECTED (absent)
+QUERY: adb -s DRGGAM2872506159 shell 'run-as school.brightpath.brightpath /system/bin/sh -c '"'"'test -f app_flutter/brightpath.sqlite-shm'"'"''
+QUERY_EXIT_CODE: 1
+STORE_FILE: app_flutter/brightpath.sqlite-shm NOT INSPECTED (absent)
+STORE_INSPECTION: inspected=1 unavailable=2; debug subset only, not ADR-011 device 9 closure
+
+RESULT: r6-76f-debug-store exit_code=0 timed_out=false

@@ -18,10 +18,13 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
+import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
+import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { OFFLINE_COPY, isDenied } from '../lifecycle-screen-shared';
 import DeletionPlanViewer from './DeletionPlanViewer';
 import EntitlementSuspensionDialog, { type SuspensionMode } from './EntitlementSuspensionDialog';
-import LifecycleTimelineList, { timelineQueryKey } from './LifecycleTimelineList';
+import LifecycleTimelineList from './LifecycleTimelineList';
+import { timelineQueryKey } from './LifecycleTimelineList.helpers';
 import SubscriptionActivationDialog from './SubscriptionActivationDialog';
 import TenantCancellationDialog from './TenantCancellationDialog';
 import TrialStartDialog from './TrialStartDialog';
@@ -42,6 +45,7 @@ export default function PlatformTenantLifecyclePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const validId = UUID_PATTERN.test(tenantId);
+  const mayRestrict = useIsOperationAdmitted(NAV_OPERATION_BINDINGS['/platform-admin/tenants/:id/restriction']);
 
   const tenant = useQuery({
     queryKey: ['platform', 'tenant', tenantId],
@@ -112,9 +116,11 @@ export default function PlatformTenantLifecyclePage() {
             <Button variant="outlined" color="warning" disabled={actionsDisabled} onClick={() => setDialog({ kind: 'cancel' })}>
               Cancel service
             </Button>
-            <Button component={RouterLink} to={`/platform-admin/tenants/${tenantId}/restriction`} variant="text">
-              Restrict or lift restriction
-            </Button>
+            {mayRestrict && (
+              <Button component={RouterLink} to={`/platform-admin/tenants/${tenantId}/restriction`} variant="text">
+                Restrict or lift restriction
+              </Button>
+            )}
           </Stack>
         </Paper>
       )}

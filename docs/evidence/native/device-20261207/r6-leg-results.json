@@ -1,0 +1,601 @@
+{
+  "status": "partial",
+  "observed_head": "914aaf734293da2f971747509cf1919c72cf6dba",
+  "original_product_base": "744c0648c6eae4f773729a9765290713aed15eec",
+  "serial": "DRGGAM2872506159",
+  "legs": [
+    {
+      "id": "ADR-012 D1",
+      "closing_rule": "After login, refresh, restart, background sync, process kill and logout, dump Keychain/Keystore, preferences, the Drift file, logcat/oslog and a crash report. Fail on any JWT-shaped string, a refresh token in a second place, or anything left after logout. One exemption only: the exact non-authorizing placeholder of section 3 (`refreshOnlyAccessPlaceholder`: header `alg: none`, payload `exp: 0`, empty signature) inside the designated entry. The same placeholder anywhere else, or any other JWT-shaped string in that entry, still fails (`NATIVE-SESSION-AC-001`, `BP-NATIVE-PROVIDER-CUSTODY-AC-001`, FR-022/023).",
+      "source": "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:540",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": true,
+      "allowed_subset": "Allowed app-local custody phases after successful generation (now satisfied); full independent/root and crash-report coverage is not available within these limits.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [
+        {
+          "label": "r6-30-d1-d1-login",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d1-login --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-30-d1-d1-login.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        },
+        {
+          "label": "r6-30-d1-d1-restart",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d1-restart --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-30-d1-d1-restart.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        },
+        {
+          "label": "r6-30-d1-d1-logout",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d1-logout --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-30-d1-d1-logout.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        },
+        {
+          "label": "r6-31-d1-package-log-scan",
+          "command": "python3 docs/evidence/native/device-20261207/r6-package-log-scan.py",
+          "exit_code": 1,
+          "timed_out": false,
+          "status": "FAIL",
+          "raw_output": "r6-31-d1-package-log-scan.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        }
+      ],
+      "act_needed": "Record Android PIDs during each custody phase and collect PID-filtered package logcat and package-only crash evidence; supply separately authorized independent extraction coverage on a dedicated lab target. The attempted UID-only filter is unsupported here; never fall back to global logs or probe root on this owner phone.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "ADR-012 D2",
+      "closing_rule": "Locked-device background sync, screen-lock removal and re-add, OS upgrade, app upgrade, kill between rotate and persist. Fail on plaintext fallback, crash loop, authenticated continuation without a valid key, deletion of queued intents, or (with O10) a queued intent not delivered after the same principal signs in again. Without O10, an undeliverable intent fails unless the profile's RPO counts it.",
+      "source": "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:541",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": true,
+      "allowed_subset": "Only process-death/retention and unchanged-key verification subsets would be allowed after successful generation (now satisfied). Locked-device, lock-change and OS-upgrade closing coverage cannot be completed now.",
+      "status": "FAIL",
+      "full_closing_rule_satisfied": false,
+      "executions": [
+        {
+          "label": "r6-70-d2-d2-rotate-kill",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d2-rotate-kill --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 79,
+          "timed_out": false,
+          "status": "FAIL",
+          "raw_output": "r6-70-d2-d2-rotate-kill.txt",
+          "note": "EXPECTED PROCESS DEATH: kill-window marker printed and raw exit is 79. This intentional non-zero run is not an exit-0 PASS or an assertion failure; recovery is separate."
+        },
+        {
+          "label": "r6-70-d2-d2-after-kill",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d2-after-kill --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-70-d2-d2-after-kill.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        },
+        {
+          "label": "r6-70-d2-d2-verify",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d2-verify --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-70-d2-d2-verify.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        }
+      ],
+      "act_needed": "Owner separately approves dedicated-phone reboot/first-unlock/background sync, screen-lock removal/re-add and OS upgrade; supply an app-upgrade pair. Complete O10 delivery with NestJS recheck or obtain the competent explicit RPO disposition allowed by the rule. Do not call retained quarantined work delivery.",
+      "finding": "The synthetic retained intent was not delivered after the same principal signed in again; no profile RPO disposition was supplied. Other unexercised ceremonies remain NOT RUN.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "ADR-012 D3",
+      "closing_rule": "iOS encrypted backup restored to a new device, Android device transfer, uninstall and reinstall. Fail if a session or database key survives or an earlier principal resumes.",
+      "source": "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:542",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": true,
+      "allowed_subset": "A fresh-build uninstall/reinstall subset is allowed after successful generation (now satisfied); backup/transfer needs additional hardware and owner acts.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [
+        {
+          "label": "r6-75-d3-seed",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d1-login --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-75-d3-seed.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        },
+        {
+          "label": "r6-75-d3-uninstall",
+          "command": "adb -s DRGGAM2872506159 uninstall school.brightpath.brightpath",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-75-d3-uninstall.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        },
+        {
+          "label": "r6-75-d3-reinstall",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d3-after-reinstall --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-75-d3-reinstall.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        }
+      ],
+      "act_needed": "Supply a second Android and owner-approved real device transfer; supply an iPhone pair and owner-approved encrypted backup/restore. The package-only uninstall/reinstall subset does not close those transfers.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "ADR-012 D4",
+      "closing_rule": "Low-end Android with and without secure hardware. Fail if a software-only device persists a refresh token against the owner decision. Report StrongBox or TEE.",
+      "source": "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:543",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": true,
+      "allowed_subset": "The real per-key KeyInfo/O4 phase is allowed after successful generation (now satisfied). A single hardware tier cannot close the with-and-without-secure-hardware rule.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [
+        {
+          "label": "r6-21-d4",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --concurrency=1 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d4 --dart-define=BP_ADR012_SDK=29 --dart-define=BP_ADR012_STRONGBOX=0 --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-21-d4.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        }
+      ],
+      "act_needed": "Supply a second representative physical software-only low-end Android. Obtain an actual StrongBox/TEE classification with a suitable reviewed probe/API tier; the real API-29 result secure_hardware_unspecified must not be relabelled TEE. No emulator or fixed-probe substitute.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "ADR-012 D5",
+      "closing_rule": "Rooted device: show the refresh token is extractable, then revoke server-side. Fail if the token still works after one refresh attempt.",
+      "source": "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:544",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": true,
+      "allowed_subset": "Same-UID synthetic extraction is an allowed subset after successful generation (now satisfied). Full rooted-device extraction is prohibited; the existing runner has no live revoke-then-refresh leg.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [
+        {
+          "label": "r6-60-d5-d1-login",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d1-login --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-60-d5-d1-login.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        },
+        {
+          "label": "r6-60-d5-d5-extract",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d5-extract --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-60-d5-d5-extract.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        }
+      ],
+      "act_needed": "Supply an already-rooted dedicated lab phone under separate authorization (never root this owner phone), plus a reviewed live local-provider server-side revoke/one-refresh driver and synthetic credential injection that never prints credentials. Same-UID synthetic extraction is not server revocation.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "ADR-012 D6",
+      "closing_rule": "User A offline with queued work; user B signs in. Fail if B sees or sends anything of A's, if A's work is deleted, or (with O10) if A's work is not delivered after A signs in again with the same scope. Without O10, fail unless the profile's RPO counts A's undeliverable work.",
+      "source": "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:545",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": true,
+      "allowed_subset": "The synthetic A\u2192B\u2192A retention/isolation phases are allowed after successful generation (now satisfied); they do not prove the complete O10 delivery rule.",
+      "status": "FAIL",
+      "full_closing_rule_satisfied": false,
+      "executions": [
+        {
+          "label": "r6-50-d6-d6-a-offline",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d6-a-offline --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-50-d6-d6-a-offline.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        },
+        {
+          "label": "r6-50-d6-d6-b-signin",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d6-b-signin --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-50-d6-d6-b-signin.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        },
+        {
+          "label": "r6-50-d6-d6-a-again",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d6-a-again --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-50-d6-d6-a-again.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        }
+      ],
+      "act_needed": "Supply production O10 same-principal/scope rebind with NestJS recheck and delivery evidence, or the competent explicit RPO disposition the rule allows. Synthetic A/B isolation and retained A rows alone are not delivery.",
+      "finding": "The synthetic retained intent was not delivered after the same principal signed in again; no profile RPO disposition was supplied. Other unexercised ceremonies remain NOT RUN.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "ADR-012 D7",
+      "closing_rule": "Dedicated test phone behind an intercepting proxy whose CA is a user CA (Android) or a full-trust profile (iOS); sign-in, refresh, sync, logout. Fail on Android if any NestJS or Supabase request succeeds through the proxy, or if the TLS failure signs the user out. On iOS the interception is expected and is recorded as the T8 residual. Fail on either platform if a credential reaches a host other than the NestJS or Supabase origin.",
+      "source": "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:546",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": false,
+      "allowed_subset": "Not allowed: needs installing a user CA and an intercepting-proxy ceremony; also has a separate iOS leg.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [],
+      "act_needed": "Owner approves and installs the interception user CA on a dedicated Android phone and approves the proxy ceremony; also supply an iPhone with an owner-approved full-trust profile. No CA or other app may be installed by this job.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "ADR-011 device 9",
+      "closing_rule": "Pull the app container (debug-signed for inspection, then a release build) and show that the three database files have no `SQLite format 3` header and that `sqlite3` cannot read them.",
+      "source": "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md:373",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": true,
+      "allowed_subset": "Debug inspection is package-scoped but needs an installed build; the required release build/install is outside the debug/profile-only allowance.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [
+        {
+          "label": "r6-76-debug-store",
+          "command": "python3 /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/docs/evidence/native/device-20261207/r6-store-inspect.py",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "FAIL",
+          "raw_output": "r6-76-debug-store.txt",
+          "note": "Rejected capture: exec-out returned cat error text as 66-byte sidecars. Exit 0 did not establish file existence; use the size-checked corrected probe instead."
+        },
+        {
+          "label": "r6-76a-reject-sidecar-capture",
+          "command": "python3 -c 'from pathlib import Path; root=Path(\"apps/flutter/build/r6-store-inspection\"); files=[root/\"brightpath.sqlite-wal\",root/\"brightpath.sqlite-shm\"]; [(print(\"CAPTURE_BYTES:\",p.name,repr(p.read_bytes()))) for p in files]; assert all(b\"No such file or directory\" in p.read_bytes() for p in files); print(\"REJECTED_STORE_CAPTURE: both 66-byte sidecars are cat error messages, not database files; the original inspected=3 claim is invalid.\")'",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-76a-reject-sidecar-capture.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        },
+        {
+          "label": "r6-76b-debug-store",
+          "command": "python3 docs/evidence/native/device-20261207/r6-store-inspect.py",
+          "exit_code": 1,
+          "timed_out": false,
+          "status": "FAIL",
+          "raw_output": "r6-76b-debug-store.txt",
+          "note": "Rejected absence inference: invoking test directly under run-as failed with Permission denied. The final probe invokes the shell builtin and checks stderr plus remote size."
+        },
+        {
+          "label": "r6-76f-debug-store",
+          "command": "python3 docs/evidence/native/device-20261207/r6-store-inspect.py",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-76f-debug-store.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        }
+      ],
+      "act_needed": "Capture main/WAL/SHM while all three exist, without reading keys; separately authorize a signed release artifact/install and the corresponding inspection on a dedicated target. Missing sidecars and debug-only evidence do not close the full rule.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "ADR-011 device 10",
+      "closing_rule": "iOS: the three files report `isExcludedFromBackup = true` after open, after a WAL checkpoint and after a restart; an encrypted device backup restored to a second device has no database and no key, and the app takes the key-loss or first-install path.",
+      "source": "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md:376",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": false,
+      "allowed_subset": "iOS-only; not runnable on this Android phone.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [],
+      "act_needed": "Supply two physical iPhones and owner-approved encrypted backup/restore plus backup-exclusion file-attribute observations after open/checkpoint/restart.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "ADR-011 device 11",
+      "closing_rule": "Android: `adb backup` and a cloud backup contain neither the database nor the key file; device-to-device transfer (API 31+) does not carry them.",
+      "source": "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md:380",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": false,
+      "allowed_subset": "Not allowed now: adb backup requires a phone confirmation; cloud backup/transfer are not authorized, and this phone is API 29 rather than the specified API 31+ transfer tier.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [],
+      "act_needed": "Owner approves package-only adb backup confirmation and cloud-backup ceremonies, and supplies API-31+ Android hardware plus a second device for actual transfer. No account/backup settings changes are authorized here.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "ADR-011 device 12",
+      "closing_rule": "Reboot, then a background sync before first unlock: the open is deferred, nothing is purged; after unlock the sync completes.",
+      "source": "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md:382",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": false,
+      "allowed_subset": "Not allowed now: reboot and first-unlock ceremony requires owner interaction beyond USB prompts.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [],
+      "act_needed": "Owner separately approves a dedicated-phone reboot and first unlock, with background sync observations both before and after unlock. This is beyond USB-debugging prompts.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "ADR-011 device 13",
+      "closing_rule": "Screen-lock removal or change on Android: behaviour is the key-loss path with the indeterminate notice, never a crash or a plaintext fallback.",
+      "source": "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md:384",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": false,
+      "allowed_subset": "Prohibited on the owner phone under this assignment.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [],
+      "act_needed": "Owner separately approves screen-lock removal/change on a dedicated phone without personal data; record the indeterminate key-loss notice and no crash/plaintext fallback.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "ADR-011 device 14",
+      "closing_rule": "The obtained Keystore security level (StrongBox or TEE) on each test device.",
+      "source": "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md:386",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": true,
+      "allowed_subset": "The D4 app-level probe is allowed after successful generation (now satisfied); properties alone cannot establish the obtained key\u2019s security level.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [
+        {
+          "label": "r6-21-d4",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/adr012_device_custody_test.dart -d DRGGAM2872506159 --concurrency=1 --reporter=expanded --no-uninstall --dart-define=BP_ADR012_PHASE=d4 --dart-define=BP_ADR012_SDK=29 --dart-define=BP_ADR012_STRONGBOX=0 --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-21-d4.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        }
+      ],
+      "act_needed": "Supply a physical Android/API tier or separately reviewed probe that actually distinguishes the obtained key as StrongBox or TEE. API 29 currently reports secure_hardware_unspecified; properties do not supply the missing classification.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "ADR-011 device 15",
+      "closing_rule": "The performance metrics above, with the plaintext baseline.",
+      "source": "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md:388",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": true,
+      "allowed_subset": "Profile-mode supplementary measurements would be allowed after successful generation (now satisfied); full rule requires release/plaintext-baseline artifacts and profile evidence.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [
+        {
+          "label": "r6-80-build-profile",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter build apk --profile --target-platform=android-arm64 --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-80-build-profile.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        },
+        {
+          "label": "r6-84-profile-measurements",
+          "command": "python3 /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/docs/evidence/native/device-20261207/r6-profile-measure.py",
+          "exit_code": 1,
+          "timed_out": false,
+          "status": "FAIL",
+          "raw_output": "r6-84-profile-measurements.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        },
+        {
+          "label": "r6-85-profile-launch-retry",
+          "command": "adb -s DRGGAM2872506159 shell am start -W -n school.brightpath.brightpath/.MainActivity",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "NOT RUN",
+          "raw_output": "r6-85-profile-launch-retry.txt",
+          "note": "Activity Manager returned Status ok with LaunchState UNKNOWN (-1), WaitTime 82148 and no TotalTime. This does not establish cold-start/usable-screen timing."
+        },
+        {
+          "label": "r6-85-profile-status",
+          "command": "adb -s DRGGAM2872506159 shell cat /proc/10852/status",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-85-profile-status.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        },
+        {
+          "label": "r6-86-profile-final-status",
+          "command": "adb -s DRGGAM2872506159 shell cat /proc/10852/status",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-86-profile-final-status.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        },
+        {
+          "label": "r6-86-profile-final-meminfo",
+          "command": "adb -s DRGGAM2872506159 shell dumpsys meminfo 10852",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "PASS",
+          "raw_output": "r6-86-profile-final-meminfo.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        }
+      ],
+      "act_needed": "Supply approved workflow/thresholds and a same-device plaintext baseline; separately authorize the required release artifact. Measure all seven ADR metrics over at least 10 runs with median/p95, separating StrongBox/TEE where available. Supplementary profile Activity-launch timing is not usable-roster time.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "Flow attendance_flow_test.dart",
+      "closing_rule": "Attendance and both Grade 5A/Grade 6B class labels render, Today header renders; marked class has Done; empty list remains renderable; tapping Grade 5A reaches attendance-mark-placeholder. The command must exit 0 and all file assertions must pass; this is a harness smoke rule, not a server-backed business-journey closing rule.",
+      "source": "apps/flutter/integration_test/attendance_flow_test.dart:94-149",
+      "can_run_full_rule_with_current_permissions_and_hardware": true,
+      "can_run_permitted_subset_now": true,
+      "allowed_subset": "Allowed on-device smoke harness after successful generation (now satisfied); fake providers/transport do not prove real server effects.",
+      "status": "FAIL",
+      "full_closing_rule_satisfied": false,
+      "executions": [
+        {
+          "label": "r6-40-attendance-flow",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/attendance_flow_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 124,
+          "timed_out": true,
+          "status": "FAIL",
+          "raw_output": "r6-40-attendance-flow.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        }
+      ],
+      "act_needed": "Rerun this exact unmodified on-device smoke file in an available build window; the recorded command exceeded the 600-second leg bound before executing tests. Do not infer a root cause from the timeout. Supply a real API-backed journey driver separately.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "Flow grade_entry_flow_test.dart",
+      "closing_rule": "Enter Grades, back icon and Select a class and assessment to begin render; back reaches Grades; direct fake notifier.saveGrades returns true and records exactly one attempt. The command must exit 0 and all file assertions must pass; this is a harness smoke rule, not a server-backed business-journey closing rule.",
+      "source": "apps/flutter/integration_test/grade_entry_flow_test.dart:94-133",
+      "can_run_full_rule_with_current_permissions_and_hardware": true,
+      "can_run_permitted_subset_now": true,
+      "allowed_subset": "Allowed on-device smoke harness after successful generation (now satisfied); fake providers/transport do not prove real server effects.",
+      "status": "FAIL",
+      "full_closing_rule_satisfied": false,
+      "executions": [
+        {
+          "label": "r6-41-grade_entry-flow",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/grade_entry_flow_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 124,
+          "timed_out": true,
+          "status": "FAIL",
+          "raw_output": "r6-41-grade_entry-flow.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        }
+      ],
+      "act_needed": "Rerun this exact unmodified on-device smoke file in an available build window; the recorded command exceeded the 600-second leg bound before executing tests. Do not infer a root cause from the timeout. Supply a real API-backed journey driver separately.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "Flow offline_sync_flow_test.dart",
+      "closing_rule": "Enqueued operation is pending with expected entity/status; new manager with the same fake storage retains it; allowlisted legacy sync processes both rows and records POST /sync/record/attendance; unallowlisted generic write sends nothing; duplicate entity/type leaves one pending row. The command must exit 0 and all file assertions must pass; this is a harness smoke rule, not a server-backed business-journey closing rule.",
+      "source": "apps/flutter/integration_test/offline_sync_flow_test.dart:94-191",
+      "can_run_full_rule_with_current_permissions_and_hardware": true,
+      "can_run_permitted_subset_now": true,
+      "allowed_subset": "Allowed on-device smoke harness after successful generation (now satisfied); fake providers/transport do not prove real server effects.",
+      "status": "FAIL",
+      "full_closing_rule_satisfied": false,
+      "executions": [
+        {
+          "label": "r6-42-offline_sync-flow",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/offline_sync_flow_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 124,
+          "timed_out": true,
+          "status": "FAIL",
+          "raw_output": "r6-42-offline_sync-flow.txt",
+          "note": "Permitted subset/capture only; not full closing-rule approval."
+        }
+      ],
+      "act_needed": "Rerun this exact unmodified on-device smoke file in an available build window; the recorded command exceeded the 600-second leg bound before executing tests. Do not infer a root cause from the timeout. Supply a real API-backed journey driver separately.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "G5.4",
+      "closing_rule": "Obtain the school attendance policy, then measure the 50-learner portal commit on the device (Q:61) and add the version-history list endpoint proof.",
+      "source": "docs/evidence/preflight-v1-rows-20261130.json:656",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": false,
+      "allowed_subset": "Not fully: portal measurements cannot be replaced by native fake-provider flows; no attended phone taps are allowed.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [],
+      "act_needed": "Supply the school attendance policy and representative portal workflow, retain version-history endpoint proof, and obtain owner approval for attended real-phone 50-learner portal commit measurements with defined thresholds and network. Native fake smoke tests do not replace the portal rule.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "G5.6",
+      "closing_rule": "A person runs screen reader (VoiceOver/TalkBack), 200% scaling/reflow, RTL, reduced-motion and keyboard passes on a real device for every enabled screen after the owner enumerates them (G5.1); record per screen.",
+      "source": "docs/evidence/preflight-v1-rows-20261130.json:691",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": false,
+      "allowed_subset": "Not allowed: attended assistive-input passes need interactions/settings beyond USB prompts.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [],
+      "act_needed": "Owner enumerates enabled screens and approves attended TalkBack, 200% scaling/reflow, RTL, reduced-motion and keyboard/assistive-input ceremonies on real hardware. These taps/settings changes are prohibited in this job.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "G5.7",
+      "closing_rule": "The owner approves thresholds, then a person runs the critical journeys (sign-in, 50-learner attendance) on the owner Android device and network with `lighthouse` or Chrome tracing and records device/OS/browser/network and the measured values.",
+      "source": "docs/evidence/preflight-v1-rows-20261130.json:707",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": false,
+      "allowed_subset": "Not fully: portal measurements cannot be replaced by native fake-provider flows; no attended phone taps are allowed.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [],
+      "act_needed": "Owner approves thresholds and attended real sign-in/50-learner portal journeys on representative hardware/adverse network, using Lighthouse or Chrome tracing with device/OS/browser/network/values recorded. Provide a defined adverse-network profile; USB reverse is not an adverse mobile network.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "Native TLS lab",
+      "closing_rule": "For invalid-chain, wrong-host and expired-certificate endpoints, the real platform transport rejects each with typed unavailable/tlsUntrusted and mayMarkSynced=false; pinning stays disabled. Missing endpoints are skipped, never a passing TLS matrix.",
+      "source": "apps/flutter/integration_test/native_transport_trust_test.dart:19-55",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": true,
+      "allowed_subset": "Logic subsets would be allowed after successful generation (now satisfied); complete target/lab evidence is not available under the current phone restrictions.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [
+        {
+          "label": "r6-77-native-tls",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/native_transport_trust_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "NOT RUN",
+          "raw_output": "r6-77-native-tls.txt",
+          "note": "Logic subset ran; absent lab inputs are existing skipped cases, not a full matrix PASS."
+        }
+      ],
+      "act_needed": "Provide three authorized local HTTPS lab endpoints with actual invalid-chain/wrong-host/expired faults, reachable using platform trust without a certificate override. Missing-endpoint skips never pass the TLS matrix.",
+      "not_executed_commands": []
+    },
+    {
+      "id": "Native target/security matrix",
+      "closing_rule": "Biometric results preserve password and grant no server authority; integrity notices grant/deny no access or telemetry permission; actual lab root and wrong-signing/channel observations grant nothing; TLS failure never marks data synced or cache authoritative. Missing lab observations do not prove those cases.",
+      "source": "apps/flutter/integration_test/native_target_artifact_matrix_test.dart:25-74",
+      "can_run_full_rule_with_current_permissions_and_hardware": false,
+      "can_run_permitted_subset_now": true,
+      "allowed_subset": "Logic subsets would be allowed after successful generation (now satisfied); complete target/lab evidence is not available under the current phone restrictions.",
+      "status": "NOT RUN",
+      "full_closing_rule_satisfied": false,
+      "executions": [
+        {
+          "label": "r6-78-native-target",
+          "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/native_target_artifact_matrix_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1",
+          "exit_code": 0,
+          "timed_out": false,
+          "status": "NOT RUN",
+          "raw_output": "r6-78-native-target.txt",
+          "note": "Logic subset ran; absent lab inputs are existing skipped cases, not a full matrix PASS."
+        }
+      ],
+      "act_needed": "Supply actual separately authorized lab root/store/signing observations; never root this owner phone or invent BP_LAB_* defines. Logic-only assertions do not establish those observations.",
+      "not_executed_commands": []
+    }
+  ],
+  "command_index": "r6-commands.jsonl",
+  "performance_file": "r6-profile-observations.json",
+  "note": "PASS is scoped explicitly; no full ADR, native release, adverse-network or roadmap closure is claimed."
+}

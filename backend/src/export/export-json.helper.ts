@@ -11,6 +11,11 @@ export interface ExportJsonResult {
 
 const ROLE_LOOKUP_CHUNK = 500;
 
+/** The page error as thrown: a PostgrestError is already an Error. */
+function asThrowable(error: { message: string }): Error {
+  return error instanceof Error ? error : new Error(error.message);
+}
+
 function asString(value: unknown, fallback = ''): string {
   if (value === null || value === undefined) return fallback;
   if (typeof value === 'string') return value;
@@ -30,10 +35,11 @@ export async function loadStudentExportJson(
   organizationId: string,
 ): Promise<ExportJsonResult> {
   const result = await fetchPagesWithCompleteness<Record<string, unknown>>(
-    (from, to) => client
-    .from('students')
-    .select(
-      `
+    (from, to) =>
+      client
+        .from('students')
+        .select(
+          `
         admission_number,
         first_name,
         last_name,
@@ -47,14 +53,14 @@ export async function loadStudentExportJson(
           grade_levels:grade_levels!student_enrollments_grade_level_id_fkey(name)
         )
       `,
-    )
-    .eq('tenant_id', tenantId)
-    .eq('organization_id', organizationId)
-    .is('deleted_at', null)
-    .order('id', { ascending: true })
-    .range(from, to),
+        )
+        .eq('tenant_id', tenantId)
+        .eq('organization_id', organizationId)
+        .is('deleted_at', null)
+        .order('id', { ascending: true })
+        .range(from, to),
   );
-  if (result.error) throw result.error;
+  if (result.error) throw asThrowable(result.error);
 
   const rows = (result.data || []).map((s: Record<string, unknown>) => {
     const profiles = s.profiles as Record<string, unknown> | undefined;
@@ -89,24 +95,25 @@ export async function loadStaffExportJson(
   organizationId: string,
 ): Promise<ExportJsonResult> {
   const result = await fetchPagesWithCompleteness<Record<string, unknown>>(
-    (from, to) => client
-    .from('staff')
-    .select(
-      `
+    (from, to) =>
+      client
+        .from('staff')
+        .select(
+          `
         staff_number,
         hire_date,
         user_id,
         organization_id,
         profiles:profiles!staff_profile_id_fkey(full_name, email, phone)
       `,
-    )
-    .eq('tenant_id', tenantId)
-    .eq('organization_id', organizationId)
-    .is('deleted_at', null)
-    .order('id', { ascending: true })
-    .range(from, to),
+        )
+        .eq('tenant_id', tenantId)
+        .eq('organization_id', organizationId)
+        .is('deleted_at', null)
+        .order('id', { ascending: true })
+        .range(from, to),
   );
-  if (result.error) throw result.error;
+  if (result.error) throw asThrowable(result.error);
 
   const staffRows = result.data || [];
   const userIds = staffRows

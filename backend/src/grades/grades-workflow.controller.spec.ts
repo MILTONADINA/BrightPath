@@ -13,6 +13,7 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { DomainException } from '../common/errors/domain.exception';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES } from '../auth/app-roles';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 describe('GradesWorkflowController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -59,6 +60,7 @@ describe('GradesWorkflowController', () => {
     class_subjects: { findFirst: jest.fn() },
     subject_assignments: { findFirst: jest.fn() },
   };
+  staffedAt(mockPrisma, 'org-1', 'school-a');
 
   beforeEach(async () => {
     mockPrisma.students.findFirst.mockResolvedValue({
@@ -80,6 +82,7 @@ describe('GradesWorkflowController', () => {
         {
           provide: GradesOwnershipService,
           useValue: {
+            assertCanPublish: jest.fn(),
             assertCanMutate: jest.fn(),
             assertCanMutateMany: jest.fn(),
           },
@@ -124,8 +127,6 @@ describe('GradesWorkflowController', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
-
-  it('should be defined', () => expect(controller).toBeDefined());
 
   it('publish should call service', async () => {
     mockGradesService.publish.mockReturnValue({ published: true });

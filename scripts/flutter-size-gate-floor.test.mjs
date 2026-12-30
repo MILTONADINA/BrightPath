@@ -17,9 +17,10 @@
  * about the presence of a floor is itself unfalsifiable if the floor is
  * unreachable.
  */
+import { mkdtempSync } from './test-temp-root.mjs';
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';

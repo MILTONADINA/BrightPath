@@ -1,4 +1,6 @@
-import axios from 'axios';
+import { providerAxios } from '../common/provider-http-deadline.helper';
+
+const STRIPE_REQUEST_TIMEOUT_MS = 15000;
 
 const INTENT_STATUSES = new Set([
   'canceled',
@@ -142,7 +144,7 @@ export async function createStripeSubscriptionIntent(
   });
   let data: unknown;
   try {
-    const response = await axios.post(
+    const response = await providerAxios.post(
       'https://api.stripe.com/v1/payment_intents',
       body.toString(),
       {
@@ -151,7 +153,7 @@ export async function createStripeSubscriptionIntent(
           'Content-Type': 'application/x-www-form-urlencoded',
           'Idempotency-Key': idempotencyKey,
         },
-        timeout: 15000,
+        timeout: STRIPE_REQUEST_TIMEOUT_MS,
       },
     );
     data = response.data;
@@ -174,11 +176,11 @@ export async function recoverStripeSubscriptionIntent(
 ): Promise<StripeSubscriptionIntent> {
   let data: unknown;
   try {
-    const response = await axios.get(
+    const response = await providerAxios.get(
       `https://api.stripe.com/v1/payment_intents/${encodeURIComponent(paymentIntentId)}`,
       {
         headers: { Authorization: `Bearer ${terms.secretKey}` },
-        timeout: 15000,
+        timeout: STRIPE_REQUEST_TIMEOUT_MS,
       },
     );
     data = response.data;

@@ -122,7 +122,12 @@ async function retireUnscopedHodRole(
   }
   if (removed.count > 0) {
     // FR-003: the retired HOD role stops authorizing at the next request.
-    await bumpPrincipalAuthority(tx, { tenantId, principalId: userId, reason: 'ASSIGNMENT', actorUserId: null });
+    await bumpPrincipalAuthority(tx, {
+      tenantId,
+      principalId: userId,
+      reason: 'ASSIGNMENT',
+      actorUserId: null,
+    });
   }
 }
 

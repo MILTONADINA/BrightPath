@@ -37,9 +37,9 @@ abstract class UpdateLocalePreferenceDto
 
   UpdateLocalePreferenceDto._();
 
-  factory UpdateLocalePreferenceDto([
-    void updates(UpdateLocalePreferenceDtoBuilder b),
-  ]) = _$UpdateLocalePreferenceDto;
+  factory UpdateLocalePreferenceDto(
+          [void updates(UpdateLocalePreferenceDtoBuilder b)]) =
+      _$UpdateLocalePreferenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateLocalePreferenceDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$UpdateLocalePreferenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateLocalePreferenceDto,
-    _$UpdateLocalePreferenceDto,
+    _$UpdateLocalePreferenceDto
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$UpdateLocalePreferenceDtoSerializer
     UpdateLocalePreferenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

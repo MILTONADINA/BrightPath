@@ -18,6 +18,7 @@ import { configureLeavePolicy } from './boarding-leave-policy-publish.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { BoardingLeavePolicyVersionView } from './dto/boarding-custody-response.dto';
 
 /**
  * A school publishes its leave policy version. There is no default; until one
@@ -36,7 +37,11 @@ export class BoardingLeavePolicyController {
     summary:
       'Publish a new leave policy version for a school (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, description: 'Leave policy version recorded' })
+  @ApiResponse({
+    status: 201,
+    type: BoardingLeavePolicyVersionView,
+    description: 'Leave policy version recorded',
+  })
   @ApiConflictResponse({ description: 'INTENT_CONFLICT' })
   publishLeavePolicy(
     @Body() data: ConfigureLeavePolicyDto,

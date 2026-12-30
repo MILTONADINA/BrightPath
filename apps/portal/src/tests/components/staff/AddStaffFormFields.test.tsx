@@ -74,11 +74,6 @@ function Wrapper({ departments = [], isDepartmentsLoading = false }: { departmen
 }
 
 describe('AddStaffFormFields', () => {
-  it('renders without crashing', () => {
-    const { container } = render(<Wrapper />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Full Name label', () => {
     render(<Wrapper />);
     expect(screen.getByText('Full Name')).toBeTruthy();

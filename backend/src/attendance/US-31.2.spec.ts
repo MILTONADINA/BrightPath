@@ -12,6 +12,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
 import { OpenConfiguredSessionDto } from './dto/attendance-configured-session.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('./attendance-grant-cohort.helper', () => ({
   ...jest.requireActual('./attendance-grant-cohort.helper'),
@@ -32,7 +33,6 @@ const EFFECT = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const LEARNER_A = '88888888-8888-4888-8888-888888888888';
 const LEARNER_B = '99999999-9999-4999-8999-999999999999';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Q = { where?: any; data?: any };
 
 interface SessionRow {
@@ -50,9 +50,14 @@ interface SessionRow {
 
 describe('US-31.2 configured, distinct and complete before commit', () => {
   const sessions: SessionRow[] = [];
-  const marks: { session_id: string; learner_id: string; status: string }[] = [];
+  const marks: { session_id: string; learner_id: string; status: string }[] =
+    [];
   const commits: Record<string, unknown>[] = [];
-  const commitMarks: { commit_id: string; learner_id: string; status: string }[] = [];
+  const commitMarks: {
+    commit_id: string;
+    learner_id: string;
+    status: string;
+  }[] = [];
 
   const pick = <T extends object>(list: T[], where: Record<string, unknown>) =>
     list.filter((row) =>
@@ -86,10 +91,15 @@ describe('US-31.2 configured, distinct and complete before commit', () => {
       ]),
     },
     attendance_sessions: {
-      findFirst: jest.fn(async ({ where }: Q) => pick(sessions, where)[0] ?? null),
-      findFirstOrThrow: jest.fn(async ({ where }: Q) => pick(sessions, where)[0]),
+      findFirst: jest.fn(
+        async ({ where }: Q) => pick(sessions, where)[0] ?? null,
+      ),
+      findFirstOrThrow: jest.fn(
+        async ({ where }: Q) => pick(sessions, where)[0],
+      ),
       create: jest.fn(async ({ data }: Q) => {
-        const id = data.configured_session_id === 'morning' ? SESSION_AM : SESSION_PM;
+        const id =
+          data.configured_session_id === 'morning' ? SESSION_AM : SESSION_PM;
         sessions.push({
           id,
           organization_id: data.organization_id,
@@ -118,7 +128,9 @@ describe('US-31.2 configured, distinct and complete before commit', () => {
       }),
     },
     attendance_commits: {
-      findFirst: jest.fn(async ({ where }: Q) => pick(commits, where)[0] ?? null),
+      findFirst: jest.fn(
+        async ({ where }: Q) => pick(commits, where)[0] ?? null,
+      ),
       create: jest.fn(async ({ data }: Q) => {
         const row = {
           ...data,
@@ -140,6 +152,9 @@ describe('US-31.2 configured, distinct and complete before commit', () => {
       }),
     },
     $transaction: jest.fn(),
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    ...auditFactsFake(),
+    schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
   };
 
   let open: AttendanceConfiguredSessionService;
@@ -162,9 +177,7 @@ describe('US-31.2 configured, distinct and complete before commit', () => {
     prisma.$transaction.mockImplementation(
       async (fn: (tx: typeof prisma) => unknown) => fn(prisma),
     );
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AttendanceConfiguredSessionService,
@@ -178,8 +191,18 @@ describe('US-31.2 configured, distinct and complete before commit', () => {
 
   it('opens two distinct sessions, commits one complete aggregate once and turns a stale roster into a typed conflict', async () => {
     // 1. Two configured sessions on one cohort and day stay distinct.
-    const am = await open.open(TEACHER, TENANT, [], openDto(OPEN_AM, 'morning'));
-    const pm = await open.open(TEACHER, TENANT, [], openDto(OPEN_PM, 'afternoon'));
+    const am = await open.open(
+      TEACHER,
+      TENANT,
+      [],
+      openDto(OPEN_AM, 'morning'),
+    );
+    const pm = await open.open(
+      TEACHER,
+      TENANT,
+      [],
+      openDto(OPEN_PM, 'afternoon'),
+    );
     expect(am.id).not.toBe(pm.id);
 
     // 2. Every learner starts UNMARKED in both sessions.

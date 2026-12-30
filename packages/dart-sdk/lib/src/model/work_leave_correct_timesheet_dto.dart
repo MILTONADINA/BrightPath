@@ -20,10 +20,8 @@ part 'work_leave_correct_timesheet_dto.g.dart';
 @BuiltValue()
 abstract class WorkLeaveCorrectTimesheetDto
     implements
-        Built<
-          WorkLeaveCorrectTimesheetDto,
-          WorkLeaveCorrectTimesheetDtoBuilder
-        > {
+        Built<WorkLeaveCorrectTimesheetDto,
+            WorkLeaveCorrectTimesheetDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -38,9 +36,9 @@ abstract class WorkLeaveCorrectTimesheetDto
 
   WorkLeaveCorrectTimesheetDto._();
 
-  factory WorkLeaveCorrectTimesheetDto([
-    void updates(WorkLeaveCorrectTimesheetDtoBuilder b),
-  ]) = _$WorkLeaveCorrectTimesheetDto;
+  factory WorkLeaveCorrectTimesheetDto(
+          [void updates(WorkLeaveCorrectTimesheetDtoBuilder b)]) =
+      _$WorkLeaveCorrectTimesheetDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveCorrectTimesheetDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$WorkLeaveCorrectTimesheetDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveCorrectTimesheetDto,
-    _$WorkLeaveCorrectTimesheetDto,
+    _$WorkLeaveCorrectTimesheetDto
   ];
 
   @override
@@ -84,9 +82,8 @@ class _$WorkLeaveCorrectTimesheetDtoSerializer
     yield r'entries';
     yield serializers.serialize(
       object.entries,
-      specifiedType: const FullType(BuiltList, [
-        FullType(WorkLeaveTimesheetEntryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(WorkLeaveTimesheetEntryDto)]),
     );
   }
 
@@ -96,11 +93,9 @@ class _$WorkLeaveCorrectTimesheetDtoSerializer
     WorkLeaveCorrectTimesheetDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -139,9 +134,8 @@ class _$WorkLeaveCorrectTimesheetDtoSerializer
         case r'entries':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(WorkLeaveTimesheetEntryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(WorkLeaveTimesheetEntryDto)]),
           ) as BuiltList<WorkLeaveTimesheetEntryDto>;
           result.entries.replace(valueDes);
           break;

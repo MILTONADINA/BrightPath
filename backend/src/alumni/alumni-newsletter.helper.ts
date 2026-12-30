@@ -31,16 +31,29 @@ export async function composeNewsletter(
   const org = body.organization_id;
   await requireCapability(deps, actor, org, 'alumni.newsletter.compose');
   if (body.items.length === 0) {
-    throw new DomainException(ErrorCode.ALUMNI_NEWSLETTER_CONTENT_EMPTY, 'A newsletter needs content');
+    throw new DomainException(
+      ErrorCode.ALUMNI_NEWSLETTER_CONTENT_EMPTY,
+      'A newsletter needs content',
+    );
   }
-  const digest = alumniIntentDigest('alumni.newsletter.compose', actor, null, body);
+  const digest = alumniIntentDigest(
+    'alumni.newsletter.compose',
+    actor,
+    null,
+    body,
+  );
   const prior = replayOrRefuse(
     await deps.prisma.alumni_newsletters.findFirst({
-      where: { tenant_id: actor.tenantId, organization_id: org, intent_id: body.intent_id },
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: org,
+        intent_id: body.intent_id,
+      },
     }),
     digest,
   );
-  if (prior) return { id: prior.id, status: prior.status, version: prior.version };
+  if (prior)
+    return { id: prior.id, status: prior.status, version: prior.version };
   return deps.prisma.$transaction(async (tx) => {
     const newsletter = await tx.alumni_newsletters.create({
       data: {
@@ -73,7 +86,11 @@ export async function composeNewsletter(
       },
       { tx },
     );
-    return { id: newsletter.id, status: newsletter.status, version: newsletter.version };
+    return {
+      id: newsletter.id,
+      status: newsletter.status,
+      version: newsletter.version,
+    };
   });
 }
 
@@ -89,14 +106,30 @@ export async function approveNewsletter(
     where: { id: newsletterId, tenant_id: actor.tenantId },
   });
   if (!newsletter) {
-    throw new DomainException(ErrorCode.ALUMNI_NEWSLETTER_NOT_FOUND, 'Newsletter not found');
+    throw new DomainException(
+      ErrorCode.ALUMNI_NEWSLETTER_NOT_FOUND,
+      'Newsletter not found',
+    );
   }
   const org = newsletter.organization_id;
   await requireCapability(deps, actor, org, 'alumni.newsletter.approve');
-  const digest = alumniIntentDigest('alumni.newsletter.approve', actor, newsletterId, body);
+  const digest = alumniIntentDigest(
+    'alumni.newsletter.approve',
+    actor,
+    newsletterId,
+    body,
+  );
   if (newsletter.approve_intent_id === body.intent_id) {
-    replayOrRefuse({ intent_digest: newsletter.approve_intent_digest ?? '' }, digest);
-    return { id: newsletter.id, status: newsletter.status, version: newsletter.version, queued: null };
+    replayOrRefuse(
+      { intent_digest: newsletter.approve_intent_digest ?? '' },
+      digest,
+    );
+    return {
+      id: newsletter.id,
+      status: newsletter.status,
+      version: newsletter.version,
+      queued: null,
+    };
   }
   return deps.prisma.$transaction(async (tx) => {
     const updated = await tx.alumni_newsletters.updateMany({
@@ -118,7 +151,10 @@ export async function approveNewsletter(
       },
     });
     if (updated.count !== 1) {
-      throw new DomainException(ErrorCode.ALUMNI_NEWSLETTER_VERSION_CONFLICT, 'Newsletter changed since it was read');
+      throw new DomainException(
+        ErrorCode.ALUMNI_NEWSLETTER_VERSION_CONFLICT,
+        'Newsletter changed since it was read',
+      );
     }
     let queued = 0;
     let cursor: string | undefined;
@@ -167,6 +203,11 @@ export async function approveNewsletter(
       },
       { tx },
     );
-    return { id: newsletterId, status: 'APPROVED', version: body.expected_version + 1, queued };
+    return {
+      id: newsletterId,
+      status: 'APPROVED',
+      version: body.expected_version + 1,
+      queued,
+    };
   });
 }

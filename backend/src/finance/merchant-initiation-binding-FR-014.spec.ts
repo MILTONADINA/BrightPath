@@ -72,10 +72,22 @@ function makeDb(opts: {
     },
     merchant_bindings: {
       findMany: jest.fn(async () =>
-        candidates.map((c) => ({ id: c.id, merchant_account_ref: c.merchant_account_ref })),
+        candidates.map((c) => ({
+          id: c.id,
+          merchant_account_ref: c.merchant_account_ref,
+        })),
       ),
-      findFirst: jest.fn(async ({ where }: { where: { id: string; organization_id: string } }) =>
-        row && row.id === where.id && row.organization_id === where.organization_id ? row : null,
+      findFirst: jest.fn(
+        async ({
+          where,
+        }: {
+          where: { id: string; organization_id: string };
+        }) =>
+          row &&
+          row.id === where.id &&
+          row.organization_id === where.organization_id
+            ? row
+            : null,
       ),
     },
   };
@@ -95,7 +107,12 @@ describe('FR-014 merchant-bound school-fee payment initiation', () => {
     await expectDenied(
       resolveSchoolFeeMerchantBinding(
         db as never,
-        { tenantId: TENANT, organizationId: GROUP, gateway: 'mpesa', config: mpesaConfig },
+        {
+          tenantId: TENANT,
+          organizationId: GROUP,
+          gateway: 'mpesa',
+          config: mpesaConfig,
+        },
         AT,
       ),
     );
@@ -106,7 +123,12 @@ describe('FR-014 merchant-bound school-fee payment initiation', () => {
     await expectDenied(
       resolveSchoolFeeMerchantBinding(
         db as never,
-        { tenantId: TENANT, organizationId: null, gateway: 'mpesa', config: mpesaConfig },
+        {
+          tenantId: TENANT,
+          organizationId: null,
+          gateway: 'mpesa',
+          config: mpesaConfig,
+        },
         AT,
       ),
     );
@@ -114,16 +136,28 @@ describe('FR-014 merchant-bound school-fee payment initiation', () => {
   });
 
   it('denies another leaf: the only binding belongs to a different school', async () => {
-    const db = makeDb({ candidates: [], row: bindingRow({ organization_id: OTHER_LEAF }) });
+    const db = makeDb({
+      candidates: [],
+      row: bindingRow({ organization_id: OTHER_LEAF }),
+    });
     await expectDenied(
       resolveSchoolFeeMerchantBinding(
         db as never,
-        { tenantId: TENANT, organizationId: LEAF, gateway: 'mpesa', config: mpesaConfig },
+        {
+          tenantId: TENANT,
+          organizationId: LEAF,
+          gateway: 'mpesa',
+          config: mpesaConfig,
+        },
         AT,
       ),
     );
     const where = db.merchant_bindings.findMany.mock.calls[0][0].where;
-    expect(where).toMatchObject({ tenant_id: TENANT, organization_id: LEAF, provider_operation_id: OP });
+    expect(where).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: LEAF,
+      provider_operation_id: OP,
+    });
   });
 
   it('denies another account: the configured shortcode differs from the bound account', async () => {
@@ -143,12 +177,20 @@ describe('FR-014 merchant-bound school-fee payment initiation', () => {
   });
 
   it('denies a revoked binding', async () => {
-    const revoked = bindingRow({ state: 'revoked', revoked_at: new Date('2026-11-10T00:00:00Z') });
+    const revoked = bindingRow({
+      state: 'revoked',
+      revoked_at: new Date('2026-11-10T00:00:00Z'),
+    });
     const db = makeDb({ row: revoked, candidates: [revoked] });
     await expectDenied(
       resolveSchoolFeeMerchantBinding(
         db as never,
-        { tenantId: TENANT, organizationId: LEAF, gateway: 'mpesa', config: mpesaConfig },
+        {
+          tenantId: TENANT,
+          organizationId: LEAF,
+          gateway: 'mpesa',
+          config: mpesaConfig,
+        },
         AT,
       ),
     );
@@ -157,12 +199,35 @@ describe('FR-014 merchant-bound school-fee payment initiation', () => {
   it('denies a revocation that races the preflight inside the effect transaction', async () => {
     const identity = await resolveSchoolFeeMerchantBinding(
       makeDb({}) as never,
-      { tenantId: TENANT, organizationId: LEAF, gateway: 'mpesa', config: mpesaConfig },
+      {
+        tenantId: TENANT,
+        organizationId: LEAF,
+        gateway: 'mpesa',
+        config: mpesaConfig,
+      },
       AT,
     );
-    const revokedDb = makeDb({ row: bindingRow({ state: 'revoked', revoked_at: AT }) });
-    await expectDenied(recheckSchoolFeeMerchantBinding(revokedDb as never, TENANT, LEAF, identity, AT));
-    await expectDenied(recheckSchoolFeeMerchantBinding(makeDb({}) as never, TENANT, OTHER_LEAF, identity, AT));
+    const revokedDb = makeDb({
+      row: bindingRow({ state: 'revoked', revoked_at: AT }),
+    });
+    await expectDenied(
+      recheckSchoolFeeMerchantBinding(
+        revokedDb as never,
+        TENANT,
+        LEAF,
+        identity,
+        AT,
+      ),
+    );
+    await expectDenied(
+      recheckSchoolFeeMerchantBinding(
+        makeDb({}) as never,
+        TENANT,
+        OTHER_LEAF,
+        identity,
+        AT,
+      ),
+    );
   });
 
   it('denies two candidate bindings for the same leaf, operation and environment', async () => {
@@ -171,7 +236,12 @@ describe('FR-014 merchant-bound school-fee payment initiation', () => {
     await expectDenied(
       resolveSchoolFeeMerchantBinding(
         db as never,
-        { tenantId: TENANT, organizationId: LEAF, gateway: 'mpesa', config: mpesaConfig },
+        {
+          tenantId: TENANT,
+          organizationId: LEAF,
+          gateway: 'mpesa',
+          config: mpesaConfig,
+        },
         AT,
       ),
     );
@@ -182,7 +252,12 @@ describe('FR-014 merchant-bound school-fee payment initiation', () => {
     await expectDenied(
       resolveSchoolFeeMerchantBinding(
         makeDb({}) as never,
-        { tenantId: TENANT, organizationId: LEAF, gateway: 'mpesa', config: { business_shortcode: '174379' } },
+        {
+          tenantId: TENANT,
+          organizationId: LEAF,
+          gateway: 'mpesa',
+          config: { business_shortcode: '174379' },
+        },
         AT,
       ),
     );
@@ -192,7 +267,12 @@ describe('FR-014 merchant-bound school-fee payment initiation', () => {
     const db = makeDb({});
     const identity = await resolveSchoolFeeMerchantBinding(
       db as never,
-      { tenantId: TENANT, organizationId: LEAF, gateway: 'mpesa', config: mpesaConfig },
+      {
+        tenantId: TENANT,
+        organizationId: LEAF,
+        gateway: 'mpesa',
+        config: mpesaConfig,
+      },
       AT,
     );
     expect(identity).toMatchObject({
@@ -210,7 +290,12 @@ describe('FR-014 merchant-bound school-fee payment initiation', () => {
   it('keeps the original identity of an existing indeterminate effect after revocation', async () => {
     const identity = await resolveSchoolFeeMerchantBinding(
       makeDb({}) as never,
-      { tenantId: TENANT, organizationId: LEAF, gateway: 'mpesa', config: mpesaConfig },
+      {
+        tenantId: TENANT,
+        organizationId: LEAF,
+        gateway: 'mpesa',
+        config: mpesaConfig,
+      },
       AT,
     );
     const effectMetadata = {

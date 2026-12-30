@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import {
   loadProjectForCaller,
@@ -25,6 +23,7 @@ import {
   type ResearchResultRow,
 } from './university-research-result.helper';
 import type { IssueResearchResultDto } from './dto/university-research-result.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -169,7 +168,7 @@ export class UniversityResearchResultService {
         intent_digest: digest,
       },
     });
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: tenantId,
         user_id: userId,

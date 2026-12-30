@@ -106,11 +106,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('Students', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Students />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders dashboard layout', () => {
     const { getByTestId } = wrap(<Students />);
     expect(getByTestId('dashboard-layout')).toBeTruthy();

@@ -6,7 +6,8 @@ import Typography from '@mui/material/Typography';
 import { ExportActions } from '@/components/exports/ExportActions';
 import { ExportDocumentStepper } from '@/components/exports/ExportDocumentStepper';
 import { ExportIrreversibilityNotice } from '@/components/exports/ExportIrreversibilityNotice';
-import { ExportPageState, exportPageStateFor } from '@/components/exports/ExportPageState';
+import { ExportPageState } from '@/components/exports/ExportPageState';
+import { exportPageStateFor } from '@/components/exports/ExportPageState.helpers';
 import { ExportStateChip } from '@/components/exports/ExportStateChip';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useCohortExportStatus, useCohortExportsEnabled } from '@/hooks/useCohortExports';
@@ -18,6 +19,7 @@ import {
   isCohortExportCancelled,
 } from '@/lib/cohort-exports/state-labels';
 import type { CohortExportJob } from '@/lib/cohort-exports/types';
+import { partialExportCopy } from './ExportStatusPage.helpers';
 
 /**
  * BPB-API-COHORT-EXPORT US-52.2 export status page (/exports/:id). States Requested,
@@ -25,13 +27,6 @@ import type { CohortExportJob } from '@/lib/cohort-exports/types';
  * the age in state; actions only when the state allows them; the official-document
  * stepper; status by text and aria-live. Renders nothing while the flag is off.
  */
-
-export function partialExportCopy(job: Pick<CohortExportJob, 'truncation_evidence'>): string {
-  const cap = job.truncation_evidence?.row_cap;
-  return cap
-    ? `This export is partly ready because it reached the limit of ${cap.toLocaleString()} rows.`
-    : 'This export is partly ready because it reached its row limit.';
-}
 
 export function ExportStatusDetails({ job }: { job: CohortExportJob }) {
   const asOf = formatCohortAsOf(job.as_of);

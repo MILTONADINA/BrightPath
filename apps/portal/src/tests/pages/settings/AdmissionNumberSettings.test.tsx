@@ -53,11 +53,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AdmissionNumberSettings', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AdmissionNumberSettings />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows a Coming soon guard (unbuilt admission-number-format route)', () => {
     const { getByText } = wrap(<AdmissionNumberSettings />);
     expect(getByText('Coming soon')).toBeTruthy();

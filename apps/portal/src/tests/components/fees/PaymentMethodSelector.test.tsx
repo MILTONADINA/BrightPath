@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -68,11 +68,14 @@ describe('PaymentMethodSelector', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <PaymentMethodSelector value="cash" onValueChange={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
+  it('with unknown tenant providers offers only Bank Transfer and Cash, explains why, and reports a pick', () => {
+    const onValueChange = vi.fn();
+    wrap(<PaymentMethodSelector value="cash" onValueChange={onValueChange} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Online payment providers could not be confirmed');
+    const options = screen.getAllByRole('option').map((o) => (o as HTMLOptionElement).value);
+    expect(options).toEqual(['bank_transfer', 'cash']);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'bank_transfer' } });
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('bank_transfer');
   });
 
   it('shows the default label "Payment Method"', () => {
@@ -123,8 +126,8 @@ describe('PaymentMethodSelector', () => {
     expect(screen.getByText('Bank Transfer')).toBeInTheDocument();
   });
 
-  it('renders with no payment methods when all disabled', () => {
-    const { container } = wrap(
+  it('offers only Bank Transfer, with no unknown-provider warning, when the tenant disables every gateway and manual methods are off', () => {
+    wrap(
       <PaymentMethodSelector
         value=""
         onValueChange={vi.fn()}
@@ -132,6 +135,9 @@ describe('PaymentMethodSelector', () => {
         tenantSettings={{ mpesaEnabled: false, stripeEnabled: false, airtelEnabled: false, mtnEnabled: false }}
       />
     );
-    expect(container).toBeTruthy();
+    const options = screen.getAllByRole('option').map((o) => (o as HTMLOptionElement).value);
+    expect(options).toEqual(['bank_transfer']);
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByText('Payment Method *')).toBeInTheDocument();
   });
 });

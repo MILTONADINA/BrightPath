@@ -69,8 +69,8 @@ describe('GradeWorkflowStatusConfig', () => {
     expect(STATUS_CONFIG.submitted.description).toMatch(/HOD/i);
   });
 
-  it('GradeStatus type covers the four canonical workflow states', () => {
+  it('STATUS_CONFIG defines exactly the four canonical workflow states and no others', () => {
     const statuses: GradeStatus[] = ['draft', 'submitted', 'verified', 'released'];
-    expect(statuses).toHaveLength(4);
+    expect(Object.keys(STATUS_CONFIG).sort()).toEqual([...statuses].sort());
   });
 });

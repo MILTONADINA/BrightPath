@@ -44,7 +44,8 @@ export class PlacementResultPublishDto {
 
   @ApiProperty({
     format: 'uuid',
-    description: 'The FR-012 outcome of this placement to publish; it must be the latest recorded outcome',
+    description:
+      'The FR-012 outcome of this placement to publish; it must be the latest recorded outcome',
   })
   @IsUUID()
   outcome_id!: string;
@@ -60,7 +61,10 @@ export class PlacementResultPublishDto {
   @Max(2147483647)
   base_result_version!: number;
 
-  @ApiProperty({ maxLength: 2000, description: 'Publication statement shown with the result' })
+  @ApiProperty({
+    maxLength: 2000,
+    description: 'Publication statement shown with the result',
+  })
   @IsString()
   @Length(1, 2000)
   reason!: string;
@@ -75,7 +79,8 @@ export class PlacementResultAppealOpenDto {
 
   @ApiProperty({
     format: 'uuid',
-    description: 'The published result version appealed; it must be the latest version',
+    description:
+      'The published result version appealed; it must be the latest version',
   })
   @IsUUID()
   result_version_id!: string;
@@ -88,7 +93,10 @@ export class PlacementResultAppealOpenDto {
 
 /** POST /tvet/attachments/:id/results/appeals/:appealId/resolve body (feature-92 FR-013). */
 export class PlacementResultAppealResolveDto {
-  @ApiProperty({ maxLength: 128, example: 'intent-placement-appeal-resolve-01' })
+  @ApiProperty({
+    maxLength: 128,
+    example: 'intent-placement-appeal-resolve-01',
+  })
   @IsString()
   @Length(1, 128)
   intent_id!: string;
@@ -96,7 +104,8 @@ export class PlacementResultAppealResolveDto {
   @ApiProperty({
     maximum: 2147483647,
     minimum: 1,
-    description: 'The appealed (latest) result version number; a stale value is refused with WORKFLOW.VERSION.STALE',
+    description:
+      'The appealed (latest) result version number; a stale value is refused with WORKFLOW.VERSION.STALE',
   })
   @IsInt()
   @Min(1)
@@ -152,11 +161,16 @@ export class PlacementResultVersionResponseDto {
   @ApiProperty({ format: 'uuid' }) placement_id!: string;
   @ApiProperty({ minimum: 1 }) version_no!: number;
   @ApiProperty({ format: 'uuid' }) outcome_id!: string;
-  @ApiProperty({ enum: PLACEMENT_OUTCOME_KINDS }) outcome_kind!: PlacementOutcomeKind;
+  @ApiProperty({ enum: PLACEMENT_OUTCOME_KINDS })
+  outcome_kind!: PlacementOutcomeKind;
   @ApiProperty({ enum: PLACEMENT_RESULT_BASES }) basis!: PlacementResultBasis;
   @ApiProperty({ format: 'uuid', nullable: true, type: String })
   appeal_id!: string | null;
-  @ApiProperty({ enum: PLACEMENT_RESULT_APPEAL_DECISIONS, nullable: true, type: String })
+  @ApiProperty({
+    enum: PLACEMENT_RESULT_APPEAL_DECISIONS,
+    nullable: true,
+    type: String,
+  })
   appeal_decision!: PlacementResultAppealDecision | null;
   @ApiProperty() reason!: string;
   @ApiProperty({ format: 'uuid' }) published_by!: string;
@@ -180,7 +194,12 @@ export class PlacementResultAppealResponseDto {
 export class PlacementResultHistoryResponseDto {
   @ApiProperty({ type: [PlacementResultVersionResponseDto] })
   items!: PlacementResultVersionResponseDto[];
-  @ApiProperty({ minimum: 1, nullable: true, type: Number, description: 'Pass as before_version for the next page' })
+  @ApiProperty({
+    minimum: 1,
+    nullable: true,
+    type: Number,
+    description: 'Pass as before_version for the next page',
+  })
   next_before_version!: number | null;
 }
 

@@ -88,9 +88,23 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StripePaymentsManager', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<StripePaymentsManager />);
-    expect(container).toBeTruthy();
+  it('keeps Pay with Stripe disabled until invoice and amount are filled, then initiates with the exact amount string', () => {
+    stripe.mutate.mockClear();
+    stripe.status = null;
+    stripe.statusError = null;
+    const view = wrap(<StripePaymentsManager />);
+    expect(view.getByText('Not started')).toBeTruthy();
+    const pay = view.getByText('Pay with Stripe').closest('button') as HTMLButtonElement;
+    expect(pay.disabled).toBe(true);
+
+    fireEvent.change(view.getByPlaceholderText('Enter invoice ID'), { target: { value: 'inv-9' } });
+    expect(pay.disabled).toBe(true);
+    fireEvent.change(view.getByPlaceholderText('e.g. 5000'), { target: { value: '1250.50' } });
+    expect(pay.disabled).toBe(false);
+    expect(stripe.mutate).not.toHaveBeenCalled();
+
+    fireEvent.click(pay);
+    expect(stripe.mutate).toHaveBeenCalledWith({ invoiceId: 'inv-9', amount: '1250.50' }, expect.any(Object));
   });
 
   // The page created a LIVE PaymentIntent and a pending payments row, then

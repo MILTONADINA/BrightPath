@@ -20,10 +20,8 @@ part 'feature96_learner_batch_counts_dto.g.dart';
 @BuiltValue()
 abstract class Feature96LearnerBatchCountsDto
     implements
-        Built<
-          Feature96LearnerBatchCountsDto,
-          Feature96LearnerBatchCountsDtoBuilder
-        > {
+        Built<Feature96LearnerBatchCountsDto,
+            Feature96LearnerBatchCountsDtoBuilder> {
   @BuiltValueField(wireName: r'pending')
   num get pending;
 
@@ -44,9 +42,9 @@ abstract class Feature96LearnerBatchCountsDto
 
   Feature96LearnerBatchCountsDto._();
 
-  factory Feature96LearnerBatchCountsDto([
-    void updates(Feature96LearnerBatchCountsDtoBuilder b),
-  ]) = _$Feature96LearnerBatchCountsDto;
+  factory Feature96LearnerBatchCountsDto(
+          [void updates(Feature96LearnerBatchCountsDtoBuilder b)]) =
+      _$Feature96LearnerBatchCountsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96LearnerBatchCountsDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$Feature96LearnerBatchCountsDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96LearnerBatchCountsDto,
-    _$Feature96LearnerBatchCountsDto,
+    _$Feature96LearnerBatchCountsDto
   ];
 
   @override
@@ -110,11 +108,9 @@ class _$Feature96LearnerBatchCountsDtoSerializer
     Feature96LearnerBatchCountsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

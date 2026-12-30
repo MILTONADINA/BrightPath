@@ -3,6 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/disposed_verify_mismatch_dto.dart';
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -15,14 +17,13 @@ part 'asset_stock_reconciliation_result_dto.g.dart';
 /// * [itemsChecked] - Store items compared
 /// * [mismatches] - Items whose projection differs from the ledger sum
 /// * [seconds] - projection_rebuild_seconds
-/// * [complete] - False when the run stopped at its item ceiling
+/// * [complete] - False when the run stopped at its item ceiling, or the disposal restore check at its scope ceiling; past its row or report ceiling that check fails with 413
+/// * [disposedVerify] - FR-012 backup-restore check (admin trigger only): disposed assets whose current row is not disposed. Read-only; never restores availability.
 @BuiltValue()
 abstract class AssetStockReconciliationResultDto
     implements
-        Built<
-          AssetStockReconciliationResultDto,
-          AssetStockReconciliationResultDtoBuilder
-        > {
+        Built<AssetStockReconciliationResultDto,
+            AssetStockReconciliationResultDtoBuilder> {
   /// Operation id of the run
   @BuiltValueField(wireName: r'operation_id')
   String get operationId;
@@ -39,15 +40,19 @@ abstract class AssetStockReconciliationResultDto
   @BuiltValueField(wireName: r'seconds')
   num get seconds;
 
-  /// False when the run stopped at its item ceiling
+  /// False when the run stopped at its item ceiling, or the disposal restore check at its scope ceiling; past its row or report ceiling that check fails with 413
   @BuiltValueField(wireName: r'complete')
   bool get complete;
 
+  /// FR-012 backup-restore check (admin trigger only): disposed assets whose current row is not disposed. Read-only; never restores availability.
+  @BuiltValueField(wireName: r'disposed_verify')
+  BuiltList<DisposedVerifyMismatchDto>? get disposedVerify;
+
   AssetStockReconciliationResultDto._();
 
-  factory AssetStockReconciliationResultDto([
-    void updates(AssetStockReconciliationResultDtoBuilder b),
-  ]) = _$AssetStockReconciliationResultDto;
+  factory AssetStockReconciliationResultDto(
+          [void updates(AssetStockReconciliationResultDtoBuilder b)]) =
+      _$AssetStockReconciliationResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockReconciliationResultDtoBuilder b) => b;
@@ -62,7 +67,7 @@ class _$AssetStockReconciliationResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockReconciliationResultDto,
-    _$AssetStockReconciliationResultDto,
+    _$AssetStockReconciliationResultDto
   ];
 
   @override
@@ -98,6 +103,14 @@ class _$AssetStockReconciliationResultDtoSerializer
       object.complete,
       specifiedType: const FullType(bool),
     );
+    if (object.disposedVerify != null) {
+      yield r'disposed_verify';
+      yield serializers.serialize(
+        object.disposedVerify,
+        specifiedType:
+            const FullType(BuiltList, [FullType(DisposedVerifyMismatchDto)]),
+      );
+    }
   }
 
   @override
@@ -106,11 +119,9 @@ class _$AssetStockReconciliationResultDtoSerializer
     AssetStockReconciliationResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -159,6 +170,14 @@ class _$AssetStockReconciliationResultDtoSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.complete = valueDes;
+          break;
+        case r'disposed_verify':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                BuiltList, [FullType(DisposedVerifyMismatchDto)]),
+          ) as BuiltList<DisposedVerifyMismatchDto>;
+          result.disposedVerify.replace(valueDes);
           break;
         default:
           unhandled.add(key);

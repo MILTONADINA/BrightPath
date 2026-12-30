@@ -22,7 +22,13 @@ describe('community capability edges', () => {
 
   it('refuses participation with a blank lawful basis or no resource authority', () => {
     expect(
-      evaluateParticipation(person, 'directory', [{ ...consent, lawfulBasis: '  ' }], true, 20),
+      evaluateParticipation(
+        person,
+        'directory',
+        [{ ...consent, lawfulBasis: '  ' }],
+        true,
+        20,
+      ),
     ).toEqual({ allowed: false, refusal: 'no_lawful_basis' });
     expect(
       evaluateParticipation(person, 'directory', [consent], false, 20),
@@ -34,6 +40,8 @@ describe('community capability edges', () => {
       name: 'Ada',
       note: 'ok',
     });
-    expect(implicitEnrolments(['person-1', 'person-2'], [consent], 20)).toEqual(['person-2']);
+    expect(implicitEnrolments(['person-1', 'person-2'], [consent], 20)).toEqual(
+      ['person-2'],
+    );
   });
 });

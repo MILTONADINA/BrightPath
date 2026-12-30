@@ -20,10 +20,8 @@ part 'employment_relationships_linkage_controller_list_linkages200_response.g.da
 @BuiltValue()
 abstract class EmploymentRelationshipsLinkageControllerListLinkages200Response
     implements
-        Built<
-          EmploymentRelationshipsLinkageControllerListLinkages200Response,
-          EmploymentRelationshipsLinkageControllerListLinkages200ResponseBuilder
-        > {
+        Built<EmploymentRelationshipsLinkageControllerListLinkages200Response,
+            EmploymentRelationshipsLinkageControllerListLinkages200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class EmploymentRelationshipsLinkageControllerListLinkages200Response
 
   EmploymentRelationshipsLinkageControllerListLinkages200Response._();
 
-  factory EmploymentRelationshipsLinkageControllerListLinkages200Response([
-    void updates(
-      EmploymentRelationshipsLinkageControllerListLinkages200ResponseBuilder b,
-    ),
-  ]) = _$EmploymentRelationshipsLinkageControllerListLinkages200Response;
+  factory EmploymentRelationshipsLinkageControllerListLinkages200Response(
+          [void updates(
+              EmploymentRelationshipsLinkageControllerListLinkages200ResponseBuilder
+                  b)]) =
+      _$EmploymentRelationshipsLinkageControllerListLinkages200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentRelationshipsLinkageControllerListLinkages200ResponseBuilder b,
-  ) => b;
+          EmploymentRelationshipsLinkageControllerListLinkages200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    EmploymentRelationshipsLinkageControllerListLinkages200Response
-  >
-  get serializer =>
-      _$EmploymentRelationshipsLinkageControllerListLinkages200ResponseSerializer();
+          EmploymentRelationshipsLinkageControllerListLinkages200Response>
+      get serializer =>
+          _$EmploymentRelationshipsLinkageControllerListLinkages200ResponseSerializer();
 }
 
 class _$EmploymentRelationshipsLinkageControllerListLinkages200ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentRelationshipsLinkageControllerListLinkages200Response
-        > {
+            EmploymentRelationshipsLinkageControllerListLinkages200Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsLinkageControllerListLinkages200Response,
-    _$EmploymentRelationshipsLinkageControllerListLinkages200Response,
+    _$EmploymentRelationshipsLinkageControllerListLinkages200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$EmploymentRelationshipsLinkageControllerListLinkages200ResponseSerialize
     EmploymentRelationshipsLinkageControllerListLinkages200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$EmploymentRelationshipsLinkageControllerListLinkages200ResponseSerialize
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required EmploymentRelationshipsLinkageControllerListLinkages200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$EmploymentRelationshipsLinkageControllerListLinkages200ResponseSerialize
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentRelationshipsLinkagePageDto,
-            ),
+            specifiedType:
+                const FullType(EmploymentRelationshipsLinkagePageDto),
           ) as EmploymentRelationshipsLinkagePageDto;
           result.data.replace(valueDes);
           break;

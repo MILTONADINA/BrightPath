@@ -3,6 +3,7 @@ import { calculateWeightedAverage } from './grades-average.helper';
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
 import { GradesCrudService } from './grades-crud.service';
 import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
+import { learnerOrganizationId } from './grades-scale.helper';
 import {
   assertStudentGradeAccess,
   type GradeReadCaller,
@@ -55,16 +56,18 @@ export async function calculateStudentGradeAverage(
   const assessments = assessmentIds.length
     ? ((await prisma.assessments.findMany({
         where: { id: { in: assessmentIds }, tenant_id: tenantId },
-        select: { id: true, weight: true },
+        select: { id: true, name: true, weight: true },
         // Complete and bounded by the de-duplicated grade assessment ids.
         take: assessmentIds.length,
       })) ?? [])
     : [];
-  const weightMap = new Map(
-    assessments.map((row) => [row.id, row.weight ?? 1]),
+  const weightMap = new Map(assessments.map((row) => [row.id, row.weight]));
+  const names = new Map(assessments.map((row) => [row.id, row.name]));
+  const result = calculateWeightedAverage(grades, weightMap, names);
+  const ranges = await gradesCrud.loadGradeRanges(
+    tenantId,
+    await learnerOrganizationId(prisma, tenantId, studentId),
   );
-  const result = calculateWeightedAverage(grades, weightMap);
-  const ranges = await gradesCrud.loadGradeRanges(tenantId);
   return {
     average: result.average,
     totalWeight: result.totalWeight,

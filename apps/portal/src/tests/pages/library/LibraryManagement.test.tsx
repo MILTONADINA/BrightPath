@@ -73,11 +73,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('LibraryManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<LibraryManagement />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Category as a constrained Select (not a free-text Input)', () => {
     const { getByTestId, getAllByTestId } = wrap(<LibraryManagement />);
     // The Category field is now a Select with the backend-mirrored vocabulary.

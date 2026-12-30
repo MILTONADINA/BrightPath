@@ -47,7 +47,7 @@ class _$DecideDisclosureDtoSerializer
   @override
   final Iterable<Type> types = const [
     DecideDisclosureDto,
-    _$DecideDisclosureDto,
+    _$DecideDisclosureDto
   ];
 
   @override
@@ -81,11 +81,9 @@ class _$DecideDisclosureDtoSerializer
     DecideDisclosureDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

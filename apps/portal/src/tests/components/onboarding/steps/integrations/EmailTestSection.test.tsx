@@ -105,11 +105,6 @@ describe('EmailTestSection', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<TestWrapper />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Test Email Address label', () => {
     wrap(<TestWrapper />);
     const labels = screen.getAllByTestId('label');

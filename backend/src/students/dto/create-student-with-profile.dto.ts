@@ -17,26 +17,24 @@ import {
  * Maps to a student record plus a linked guardian. tenant_id is resolved from the
  * caller's JWT downstream, never from this body.
  *
- * R79: email/date fields validate only NON-EMPTY values — the service treats an
- * empty string as absent (`dto.p_email || undefined`), so a blank CSV cell must
+ * R79: date fields validate only NON-EMPTY values — the service treats an
+ * empty string as absent (a blank value), so a blank CSV cell must
  * still pass, but a malformed address/date is rejected with a clean 400 instead
  * of being persisted (the per-row HTTP path lacked CreateStudentDto's guards).
  */
 export class CreateStudentWithProfileDto {
   // Split into first_name/last_name (each @db.VarChar(100)) downstream.
   // FR-016: a single-part name is valid (family part persisted as '').
-  @ApiProperty({ description: 'Full name; a single name is valid', maxLength: 200 })
+  @ApiProperty({
+    description: 'Full name; a single name is valid',
+    maxLength: 200,
+  })
   @IsString()
   @MaxLength(200)
   @HasSinglePartName({ mode: 'full', given: 'p_full_name' })
   p_full_name!: string;
-  @ApiProperty()
-  @ValidateIf(
-    (o: CreateStudentWithProfileDto) => o.p_email !== '' && o.p_email != null,
-  )
-  @IsEmail()
-  p_email!: string;
-  @ApiProperty() @IsString() @MaxLength(20) p_phone!: string;
+  // ledger students-22: p_email and p_phone are refused (not whitelisted). The
+  // learner record has no email or phone column; guardian contact is p_guardian_*.
   @ApiPropertyOptional({ type: String, nullable: true })
   @ValidateIf(
     (o: CreateStudentWithProfileDto) =>

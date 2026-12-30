@@ -49,9 +49,9 @@ abstract class IctCustodyEventViewDto
 
   IctCustodyEventViewDto._();
 
-  factory IctCustodyEventViewDto([
-    void updates(IctCustodyEventViewDtoBuilder b),
-  ]) = _$IctCustodyEventViewDto;
+  factory IctCustodyEventViewDto(
+          [void updates(IctCustodyEventViewDtoBuilder b)]) =
+      _$IctCustodyEventViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctCustodyEventViewDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$IctCustodyEventViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctCustodyEventViewDto,
-    _$IctCustodyEventViewDto,
+    _$IctCustodyEventViewDto
   ];
 
   @override
@@ -131,11 +131,9 @@ class _$IctCustodyEventViewDtoSerializer
     IctCustodyEventViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

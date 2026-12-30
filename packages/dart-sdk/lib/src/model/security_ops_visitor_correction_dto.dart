@@ -22,10 +22,8 @@ part 'security_ops_visitor_correction_dto.g.dart';
 @BuiltValue()
 abstract class SecurityOpsVisitorCorrectionDto
     implements
-        Built<
-          SecurityOpsVisitorCorrectionDto,
-          SecurityOpsVisitorCorrectionDtoBuilder
-        > {
+        Built<SecurityOpsVisitorCorrectionDto,
+            SecurityOpsVisitorCorrectionDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -52,9 +50,9 @@ abstract class SecurityOpsVisitorCorrectionDto
 
   SecurityOpsVisitorCorrectionDto._();
 
-  factory SecurityOpsVisitorCorrectionDto([
-    void updates(SecurityOpsVisitorCorrectionDtoBuilder b),
-  ]) = _$SecurityOpsVisitorCorrectionDto;
+  factory SecurityOpsVisitorCorrectionDto(
+          [void updates(SecurityOpsVisitorCorrectionDtoBuilder b)]) =
+      _$SecurityOpsVisitorCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityOpsVisitorCorrectionDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$SecurityOpsVisitorCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityOpsVisitorCorrectionDto,
-    _$SecurityOpsVisitorCorrectionDto,
+    _$SecurityOpsVisitorCorrectionDto
   ];
 
   @override
@@ -140,11 +138,9 @@ class _$SecurityOpsVisitorCorrectionDtoSerializer
     SecurityOpsVisitorCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

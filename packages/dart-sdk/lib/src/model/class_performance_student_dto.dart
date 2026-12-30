@@ -25,9 +25,9 @@ abstract class ClassPerformanceStudentDto
 
   ClassPerformanceStudentDto._();
 
-  factory ClassPerformanceStudentDto([
-    void updates(ClassPerformanceStudentDtoBuilder b),
-  ]) = _$ClassPerformanceStudentDto;
+  factory ClassPerformanceStudentDto(
+          [void updates(ClassPerformanceStudentDtoBuilder b)]) =
+      _$ClassPerformanceStudentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClassPerformanceStudentDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$ClassPerformanceStudentDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClassPerformanceStudentDto,
-    _$ClassPerformanceStudentDto,
+    _$ClassPerformanceStudentDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$ClassPerformanceStudentDtoSerializer
     ClassPerformanceStudentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

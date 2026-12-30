@@ -13,10 +13,18 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-const paymentsState = vi.hoisted(() => ({ data: [] as unknown[] }));
+const paymentsState = vi.hoisted(() => ({
+  data: [] as unknown[],
+  isLoading: false,
+  error: null as Error | null,
+  hookArgs: [] as unknown[],
+}));
 
 vi.mock('@/hooks/useMpesa', () => ({
-  useInvoicePayments: () => ({ data: paymentsState.data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useInvoicePayments: (invoiceId: unknown) => {
+    paymentsState.hookArgs.push(invoiceId);
+    return { data: paymentsState.data, isLoading: paymentsState.isLoading, error: paymentsState.error };
+  },
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -59,11 +67,33 @@ const wrap = (ui: React.ReactElement) => render(
 describe('MpesaPaymentsPage', () => {
   beforeEach(() => {
     paymentsState.data = [];
+    paymentsState.isLoading = false;
+    paymentsState.error = null;
+    paymentsState.hookArgs = [];
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<MpesaPaymentsPage />);
-    expect(container).toBeTruthy();
+  it('reads all payments (no invoice filter) and shows the empty state with zero counts', () => {
+    wrap(<MpesaPaymentsPage />);
+    expect(paymentsState.hookArgs).toEqual([undefined]);
+    expect(screen.getByText('No payments')).toBeInTheDocument();
+    expect(screen.getByText('0 payments')).toBeInTheDocument();
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('description', 'View M-Pesa payments');
+    expect(screen.queryByTestId('table')).not.toBeInTheDocument();
+  });
+
+  it('shows only a spinner while payments load', () => {
+    paymentsState.isLoading = true;
+    wrap(<MpesaPaymentsPage />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('No payments')).not.toBeInTheDocument();
+  });
+
+  it('shows the load-failure state instead of a zero ledger when the read errors', () => {
+    paymentsState.error = new Error('mpesa offline');
+    wrap(<MpesaPaymentsPage />);
+    expect(screen.getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load');
+    expect(screen.queryByText('No payments')).not.toBeInTheDocument();
+    expect(screen.queryByText('0 payments')).not.toBeInTheDocument();
   });
 
   it('sums Decimal payment strings in exact minor units', () => {

@@ -19,10 +19,8 @@ part 'institution_model_department_version_page_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelDepartmentVersionPageDto
     implements
-        Built<
-          InstitutionModelDepartmentVersionPageDto,
-          InstitutionModelDepartmentVersionPageDtoBuilder
-        > {
+        Built<InstitutionModelDepartmentVersionPageDto,
+            InstitutionModelDepartmentVersionPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<InstitutionModelDepartmentVersionDto> get data;
 
@@ -31,9 +29,9 @@ abstract class InstitutionModelDepartmentVersionPageDto
 
   InstitutionModelDepartmentVersionPageDto._();
 
-  factory InstitutionModelDepartmentVersionPageDto([
-    void updates(InstitutionModelDepartmentVersionPageDtoBuilder b),
-  ]) = _$InstitutionModelDepartmentVersionPageDto;
+  factory InstitutionModelDepartmentVersionPageDto(
+          [void updates(InstitutionModelDepartmentVersionPageDtoBuilder b)]) =
+      _$InstitutionModelDepartmentVersionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelDepartmentVersionPageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$InstitutionModelDepartmentVersionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelDepartmentVersionPageDto,
-    _$InstitutionModelDepartmentVersionPageDto,
+    _$InstitutionModelDepartmentVersionPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$InstitutionModelDepartmentVersionPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InstitutionModelDepartmentVersionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(InstitutionModelDepartmentVersionDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$InstitutionModelDepartmentVersionPageDtoSerializer
     InstitutionModelDepartmentVersionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$InstitutionModelDepartmentVersionPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionModelDepartmentVersionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(InstitutionModelDepartmentVersionDto)]),
           ) as BuiltList<InstitutionModelDepartmentVersionDto>;
           result.data.replace(valueDes);
           break;

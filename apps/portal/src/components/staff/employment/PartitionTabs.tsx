@@ -25,10 +25,10 @@ import {
   EmploymentEmpty,
   EmploymentErrorAlert,
   EmploymentLoading,
-  wrapTextSx,
 } from './EmploymentStatePanels';
+import { wrapTextSx } from './EmploymentStatePanels.helpers';
 
-export const PARTITION_COPY: Record<StaffDataPartition, { label: string; purpose: string }> = {
+const PARTITION_COPY: Record<StaffDataPartition, { label: string; purpose: string }> = {
   contact: { label: 'Contact', purpose: 'Work and emergency contact details.' },
   identity: { label: 'Identity and right to work', purpose: 'Identity and right-to-work evidence.' },
   safeguarding: { label: 'Safeguarding checks', purpose: 'Safeguarding and background check outcomes.' },

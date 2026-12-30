@@ -23,7 +23,9 @@ export const teacher: LmsForumActor = {
 export const NO_GRANTS: LmsForumCapabilityGrants = LMS_FORUM_CAPABILITY_GRANTS;
 
 export function grantsFor(...caps: string[]): LmsForumCapabilityGrants {
-  const out: Record<string, readonly string[]> = { ...LMS_FORUM_CAPABILITY_GRANTS };
+  const out: Record<string, readonly string[]> = {
+    ...LMS_FORUM_CAPABILITY_GRANTS,
+  };
   for (const cap of caps) out[cap] = ['teacher'];
   return out as LmsForumCapabilityGrants;
 }
@@ -111,7 +113,9 @@ export function prismaMock() {
     $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn(),
   };
-  prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
+  prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
+    fn(prisma),
+  );
   return prisma;
 }
 

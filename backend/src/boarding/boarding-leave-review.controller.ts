@@ -30,6 +30,7 @@ import {
 } from './boarding-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { LeaveRequestResponseDto } from './dto/boarding-leave-response.dto';
 
 /**
  * Leave appeal and correction (BP-BOARDING-LEAVE-APPROVE-001, FR-005). Each
@@ -48,7 +49,11 @@ export class BoardingLeaveReviewController {
       'Appeal a rejected leave decision: a new linked decision version; the original is retained',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Appeal recorded; leave pending' })
+  @ApiResponse({
+    status: 200,
+    type: LeaveRequestResponseDto,
+    description: 'Appeal recorded; leave pending',
+  })
   @ApiConflictResponse({
     description: 'STALE_VERSION, NOT_REVIEWABLE or NO_DECISION_RECORD',
   })
@@ -70,6 +75,7 @@ export class BoardingLeaveReviewController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 200,
+    type: LeaveRequestResponseDto,
     description: 'Correction recorded; leave pending',
   })
   @ApiConflictResponse({

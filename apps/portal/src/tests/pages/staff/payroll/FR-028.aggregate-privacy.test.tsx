@@ -14,7 +14,8 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('react-i18next', async () => (await import('./payrollTestUtils')).i18nMock());
 
-import { PayrollAggregatePanel, aggregateRows } from '@/pages/staff/payroll/components/PayrollAggregatePanel';
+import { PayrollAggregatePanel } from '@/pages/staff/payroll/components/PayrollAggregatePanel';
+import { aggregateRows } from '@/pages/staff/payroll/components/PayrollAggregatePanel.helpers';
 import { getPayrollAggregates } from '@/pages/staff/payroll/payrollReconcileApi';
 
 beforeEach(() => {

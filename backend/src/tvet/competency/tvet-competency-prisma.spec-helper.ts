@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { tvetRuleFixture } from './tvet-competency-fixtures.spec-helper';
 import type { TvetCompetencyActor } from './tvet-competency-scope';
@@ -29,7 +30,7 @@ export const tvetGrantedActor: TvetCompetencyActor = {
   userId: 'user-1',
   roles: ['granted'],
   scope: { tenantWide: false, organizationIds: ['org-1'] },
-} as unknown as TvetCompetencyActor;
+};
 
 export function tvetUniqueViolation() {
   return new Prisma.PrismaClientKnownRequestError('dup', {
@@ -65,7 +66,10 @@ export function makeTvetCompetencyPrisma() {
     programs: model(),
     competency_award_decisions: model(),
     audit_logs: model(),
+    ...auditFactsFake(),
     $transaction: jest.fn(),
+    // FR-023: no withdrawal unless a test says so.
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
   prisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
   prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });

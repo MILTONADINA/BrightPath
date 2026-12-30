@@ -46,13 +46,6 @@ const poorResults = { correctCount: 3, totalQuestions: 10, score: 30 };
 const okResults = { correctCount: 6, totalQuestions: 10, score: 60 };
 
 describe('PracticeTestResultsView', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <PracticeTestResultsView topic="Algebra" results={goodResults} elapsedTime={120000} formatTime={formatTime} onExit={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows "Test Complete!" heading', () => {
     const { getByText } = wrap(
       <PracticeTestResultsView topic="Algebra" results={goodResults} elapsedTime={120000} formatTime={formatTime} onExit={vi.fn()} />

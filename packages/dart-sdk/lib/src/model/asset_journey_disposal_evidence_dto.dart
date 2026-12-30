@@ -22,10 +22,8 @@ part 'asset_journey_disposal_evidence_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyDisposalEvidenceDto
     implements
-        Built<
-          AssetJourneyDisposalEvidenceDto,
-          AssetJourneyDisposalEvidenceDtoBuilder
-        > {
+        Built<AssetJourneyDisposalEvidenceDto,
+            AssetJourneyDisposalEvidenceDtoBuilder> {
   /// School-leaf organization id
   @BuiltValueField(wireName: r'organizationId')
   String get organizationId;
@@ -53,9 +51,9 @@ abstract class AssetJourneyDisposalEvidenceDto
 
   AssetJourneyDisposalEvidenceDto._();
 
-  factory AssetJourneyDisposalEvidenceDto([
-    void updates(AssetJourneyDisposalEvidenceDtoBuilder b),
-  ]) = _$AssetJourneyDisposalEvidenceDto;
+  factory AssetJourneyDisposalEvidenceDto(
+          [void updates(AssetJourneyDisposalEvidenceDtoBuilder b)]) =
+      _$AssetJourneyDisposalEvidenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyDisposalEvidenceDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$AssetJourneyDisposalEvidenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyDisposalEvidenceDto,
-    _$AssetJourneyDisposalEvidenceDto,
+    _$AssetJourneyDisposalEvidenceDto
   ];
 
   @override
@@ -94,9 +92,8 @@ class _$AssetJourneyDisposalEvidenceDtoSerializer
     yield r'evidenceKind';
     yield serializers.serialize(
       object.evidenceKind,
-      specifiedType: const FullType(
-        AssetJourneyDisposalEvidenceDtoEvidenceKindEnum,
-      ),
+      specifiedType:
+          const FullType(AssetJourneyDisposalEvidenceDtoEvidenceKindEnum),
     );
     yield r'evidenceRef';
     yield serializers.serialize(
@@ -130,11 +127,9 @@ class _$AssetJourneyDisposalEvidenceDtoSerializer
     AssetJourneyDisposalEvidenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -166,9 +161,8 @@ class _$AssetJourneyDisposalEvidenceDtoSerializer
         case r'evidenceKind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetJourneyDisposalEvidenceDtoEvidenceKindEnum,
-            ),
+            specifiedType:
+                const FullType(AssetJourneyDisposalEvidenceDtoEvidenceKindEnum),
           ) as AssetJourneyDisposalEvidenceDtoEvidenceKindEnum;
           result.evidenceKind = valueDes;
           break;
@@ -244,10 +238,11 @@ class AssetJourneyDisposalEvidenceDtoEvidenceKindEnum extends EnumClass {
       _$assetJourneyDisposalEvidenceDtoEvidenceKindEnum_DESTRUCTION;
 
   static Serializer<AssetJourneyDisposalEvidenceDtoEvidenceKindEnum>
-  get serializer => _$assetJourneyDisposalEvidenceDtoEvidenceKindEnumSerializer;
+      get serializer =>
+          _$assetJourneyDisposalEvidenceDtoEvidenceKindEnumSerializer;
 
   const AssetJourneyDisposalEvidenceDtoEvidenceKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AssetJourneyDisposalEvidenceDtoEvidenceKindEnum> get values =>
       _$assetJourneyDisposalEvidenceDtoEvidenceKindEnumValues;

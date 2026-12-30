@@ -19,10 +19,8 @@ part 'alumni_profile_consent_external_link_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentExternalLinkDto
     implements
-        Built<
-          AlumniProfileConsentExternalLinkDto,
-          AlumniProfileConsentExternalLinkDtoBuilder
-        > {
+        Built<AlumniProfileConsentExternalLinkDto,
+            AlumniProfileConsentExternalLinkDtoBuilder> {
   /// Client intent identifier for replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -41,9 +39,9 @@ abstract class AlumniProfileConsentExternalLinkDto
 
   AlumniProfileConsentExternalLinkDto._();
 
-  factory AlumniProfileConsentExternalLinkDto([
-    void updates(AlumniProfileConsentExternalLinkDtoBuilder b),
-  ]) = _$AlumniProfileConsentExternalLinkDto;
+  factory AlumniProfileConsentExternalLinkDto(
+          [void updates(AlumniProfileConsentExternalLinkDtoBuilder b)]) =
+      _$AlumniProfileConsentExternalLinkDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentExternalLinkDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$AlumniProfileConsentExternalLinkDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentExternalLinkDto,
-    _$AlumniProfileConsentExternalLinkDto,
+    _$AlumniProfileConsentExternalLinkDto
   ];
 
   @override
@@ -83,8 +81,7 @@ class _$AlumniProfileConsentExternalLinkDtoSerializer
     yield serializers.serialize(
       object.destinationClass,
       specifiedType: const FullType(
-        AlumniProfileConsentExternalLinkDtoDestinationClassEnum,
-      ),
+          AlumniProfileConsentExternalLinkDtoDestinationClassEnum),
     );
     yield r'url';
     yield serializers.serialize(
@@ -99,11 +96,9 @@ class _$AlumniProfileConsentExternalLinkDtoSerializer
     AlumniProfileConsentExternalLinkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,8 +131,7 @@ class _$AlumniProfileConsentExternalLinkDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniProfileConsentExternalLinkDtoDestinationClassEnum,
-            ),
+                AlumniProfileConsentExternalLinkDtoDestinationClassEnum),
           ) as AlumniProfileConsentExternalLinkDtoDestinationClassEnum;
           result.destinationClass = valueDes;
           break;
@@ -181,18 +175,20 @@ class AlumniProfileConsentExternalLinkDtoDestinationClassEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'LINKEDIN')
   static const AlumniProfileConsentExternalLinkDtoDestinationClassEnum
-  LINKEDIN = _$alumniProfileConsentExternalLinkDtoDestinationClassEnum_LINKEDIN;
+      LINKEDIN =
+      _$alumniProfileConsentExternalLinkDtoDestinationClassEnum_LINKEDIN;
 
   static Serializer<AlumniProfileConsentExternalLinkDtoDestinationClassEnum>
-  get serializer =>
-      _$alumniProfileConsentExternalLinkDtoDestinationClassEnumSerializer;
+      get serializer =>
+          _$alumniProfileConsentExternalLinkDtoDestinationClassEnumSerializer;
 
   const AlumniProfileConsentExternalLinkDtoDestinationClassEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniProfileConsentExternalLinkDtoDestinationClassEnum>
-  get values => _$alumniProfileConsentExternalLinkDtoDestinationClassEnumValues;
+      get values =>
+          _$alumniProfileConsentExternalLinkDtoDestinationClassEnumValues;
   static AlumniProfileConsentExternalLinkDtoDestinationClassEnum valueOf(
-    String name,
-  ) => _$alumniProfileConsentExternalLinkDtoDestinationClassEnumValueOf(name);
+          String name) =>
+      _$alumniProfileConsentExternalLinkDtoDestinationClassEnumValueOf(name);
 }

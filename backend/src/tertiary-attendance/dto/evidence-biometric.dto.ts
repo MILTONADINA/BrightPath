@@ -38,7 +38,10 @@ export class TertiaryAttendanceBiometricMatchDto {
   @IsUUID()
   learner_id!: string;
 
-  @ApiProperty({ description: 'Device-reported match result; evidence only, never a decision' })
+  @ApiProperty({
+    description:
+      'Device-reported match result; evidence only, never a decision',
+  })
   @IsBoolean()
   matched!: boolean;
 }
@@ -53,7 +56,9 @@ export class TertiaryAttendanceBiometricDeniedDetailsDto {
 }
 
 export class TertiaryAttendanceBiometricDeniedDto {
-  @ApiProperty({ example: 'TERTIARY_ATTENDANCE_BIOMETRIC_PREREQUISITE_MISSING' })
+  @ApiProperty({
+    example: 'TERTIARY_ATTENDANCE_BIOMETRIC_PREREQUISITE_MISSING',
+  })
   code!: string;
 
   @ApiProperty()

@@ -19,10 +19,8 @@ part 'asset_approval_declaration_list_dto.g.dart';
 @BuiltValue()
 abstract class AssetApprovalDeclarationListDto
     implements
-        Built<
-          AssetApprovalDeclarationListDto,
-          AssetApprovalDeclarationListDtoBuilder
-        > {
+        Built<AssetApprovalDeclarationListDto,
+            AssetApprovalDeclarationListDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<AssetApprovalDeclarationRecordDto> get data;
 
@@ -31,9 +29,9 @@ abstract class AssetApprovalDeclarationListDto
 
   AssetApprovalDeclarationListDto._();
 
-  factory AssetApprovalDeclarationListDto([
-    void updates(AssetApprovalDeclarationListDtoBuilder b),
-  ]) = _$AssetApprovalDeclarationListDto;
+  factory AssetApprovalDeclarationListDto(
+          [void updates(AssetApprovalDeclarationListDtoBuilder b)]) =
+      _$AssetApprovalDeclarationListDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetApprovalDeclarationListDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$AssetApprovalDeclarationListDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetApprovalDeclarationListDto,
-    _$AssetApprovalDeclarationListDto,
+    _$AssetApprovalDeclarationListDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$AssetApprovalDeclarationListDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetApprovalDeclarationRecordDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AssetApprovalDeclarationRecordDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$AssetApprovalDeclarationListDtoSerializer
     AssetApprovalDeclarationListDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$AssetApprovalDeclarationListDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetApprovalDeclarationRecordDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetApprovalDeclarationRecordDto)]),
           ) as BuiltList<AssetApprovalDeclarationRecordDto>;
           result.data.replace(valueDes);
           break;

@@ -13,13 +13,19 @@ import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper
 import { verifyRequestBearer } from './supabase-token-verification.helper';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
 
-jest.mock('./supabase-token-verification.helper', () => ({ verifyRequestBearer: jest.fn() }));
-jest.mock('./bff-request-intake.guard', () => ({ hasValidatedBffPrincipal: jest.fn() }));
+jest.mock('./supabase-token-verification.helper', () => ({
+  verifyRequestBearer: jest.fn(),
+}));
+jest.mock('./bff-request-intake.guard', () => ({
+  hasValidatedBffPrincipal: jest.fn(),
+}));
 
 const verify = verifyRequestBearer as jest.Mock;
 const bff = hasValidatedBffPrincipal as jest.Mock;
 
-const snap = (over: Record<string, unknown> = {}): RequestAuthorizationSnapshot =>
+const snap = (
+  over: Record<string, unknown> = {},
+): RequestAuthorizationSnapshot =>
   ({
     kind: 'request',
     subjectId: 'u1',
@@ -38,7 +44,9 @@ describe('resolveSnapshotPrincipal', () => {
   it('uses the validated BFF principal of this request and never reads the bearer', async () => {
     bff.mockReturnValue(true);
     await expect(
-      resolveSnapshotPrincipal({ user: { sub: 'u1', sessionId: 's1', iat: 5 } }),
+      resolveSnapshotPrincipal({
+        user: { sub: 'u1', sessionId: 's1', iat: 5 },
+      }),
     ).resolves.toEqual({ subjectId: 'u1', sessionId: 's1', iat: 5 });
     expect(await resolveSnapshotPrincipal({ user: { userId: 'u2' } })).toEqual({
       subjectId: 'u2',
@@ -51,23 +59,44 @@ describe('resolveSnapshotPrincipal', () => {
 
   it('falls back to an upstream-authenticated principal when no bearer is present', async () => {
     verify.mockResolvedValue({ status: 'absent' });
-    expect(await resolveSnapshotPrincipal({ user: { sub: 'u3' } })).toMatchObject({ subjectId: 'u3' });
+    expect(
+      await resolveSnapshotPrincipal({ user: { sub: 'u3' } }),
+    ).toMatchObject({ subjectId: 'u3' });
     expect(await resolveSnapshotPrincipal({})).toBeNull();
   });
 
   it('fails closed on an unverifiable bearer', async () => {
     verify.mockResolvedValue({ status: 'unverifiable' });
-    await expect(resolveSnapshotPrincipal({ user: { sub: 'u1' } })).rejects.toMatchObject({ status: 401 });
+    await expect(
+      resolveSnapshotPrincipal({ user: { sub: 'u1' } }),
+    ).rejects.toMatchObject({ status: 401 });
   });
 
   it('accepts only an authenticated-role token with a subject and ignores other claims as authority', async () => {
     verify.mockResolvedValue({
       status: 'verified',
-      payload: { role: 'authenticated', sub: 'u9', session_id: 'sid', iat: 77, app_metadata: { role: 'admin' } },
+      payload: {
+        role: 'authenticated',
+        sub: 'u9',
+        session_id: 'sid',
+        iat: 77,
+        app_metadata: { role: 'admin' },
+      },
     });
-    expect(await resolveSnapshotPrincipal({})).toEqual({ subjectId: 'u9', sessionId: 'sid', iat: 77 });
-    verify.mockResolvedValue({ status: 'verified', payload: { role: 'authenticated', sub: 'u9', session_id: '', iat: 'x' } });
-    expect(await resolveSnapshotPrincipal({})).toEqual({ subjectId: 'u9', sessionId: null, iat: undefined });
+    expect(await resolveSnapshotPrincipal({})).toEqual({
+      subjectId: 'u9',
+      sessionId: 'sid',
+      iat: 77,
+    });
+    verify.mockResolvedValue({
+      status: 'verified',
+      payload: { role: 'authenticated', sub: 'u9', session_id: '', iat: 'x' },
+    });
+    expect(await resolveSnapshotPrincipal({})).toEqual({
+      subjectId: 'u9',
+      sessionId: null,
+      iat: undefined,
+    });
     for (const payload of [
       { role: 'anon', sub: 'u9' },
       { role: 'authenticated' },
@@ -75,7 +104,9 @@ describe('resolveSnapshotPrincipal', () => {
       { role: 'authenticated', sub: 5 },
     ]) {
       verify.mockResolvedValue({ status: 'verified', payload });
-      await expect(resolveSnapshotPrincipal({})).rejects.toMatchObject({ status: 401 });
+      await expect(resolveSnapshotPrincipal({})).rejects.toMatchObject({
+        status: 401,
+      });
     }
   });
 });
@@ -90,19 +121,30 @@ describe('requestAuthorizationSnapshot', () => {
     const request = {};
     const s = snap();
     attachSnapshot(request, s);
-    await expect(requestAuthorizationSnapshot({} as never, request, { subjectId: 'u1', sessionId: null })).resolves.toBe(s);
+    await expect(
+      requestAuthorizationSnapshot({} as never, request, {
+        subjectId: 'u1',
+        sessionId: null,
+      }),
+    ).resolves.toBe(s);
   });
 
   it('refuses a snapshot of a different subject and a core-only snapshot', async () => {
     const other = {};
     attachSnapshot(other, snap({ subjectId: 'someone-else' }));
     await expect(
-      requestAuthorizationSnapshot({} as never, other, { subjectId: 'u1', sessionId: null }),
+      requestAuthorizationSnapshot({} as never, other, {
+        subjectId: 'u1',
+        sessionId: null,
+      }),
     ).rejects.toMatchObject({ reason: 'subject_mismatch' });
     const core = {};
     attachSnapshot(core, snap({ kind: 'core' }));
     await expect(
-      requestAuthorizationSnapshot({} as never, core, { subjectId: 'u1', sessionId: null }),
+      requestAuthorizationSnapshot({} as never, core, {
+        subjectId: 'u1',
+        sessionId: null,
+      }),
     ).rejects.toBeInstanceOf(SnapshotUnavailableError);
   });
 
@@ -111,7 +153,10 @@ describe('requestAuthorizationSnapshot', () => {
     carrySnapshot(user, snap());
     const request = { user };
     const prisma = { profiles: { findUnique: jest.fn() } };
-    const taken = await requestAuthorizationSnapshot(prisma as never, request, { subjectId: 'u1', sessionId: null });
+    const taken = await requestAuthorizationSnapshot(prisma as never, request, {
+      subjectId: 'u1',
+      sessionId: null,
+    });
     expect(taken.subjectId).toBe('u1');
     expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
     expect(carriedSnapshotOf(user)).toBeDefined();
@@ -120,9 +165,20 @@ describe('requestAuthorizationSnapshot', () => {
   });
 
   it('maps a failed read to a typed unavailable error', async () => {
-    const prisma = new Proxy({}, { get: () => { throw new Error('db down'); } });
+    const prisma = new Proxy(
+      {},
+      {
+        get: () => {
+          throw new Error('db down');
+        },
+      },
+    );
     await expect(
-      requestAuthorizationSnapshot(prisma as never, {}, { subjectId: 'u1', sessionId: null }),
+      requestAuthorizationSnapshot(
+        prisma as never,
+        {},
+        { subjectId: 'u1', sessionId: null },
+      ),
     ).rejects.toMatchObject({ reason: 'read_failed' });
   });
 });
@@ -145,7 +201,9 @@ describe('adoptCarriedSnapshot / requireRequestSnapshot', () => {
     const core = {};
     attachSnapshot(core, snap({ kind: 'core' }));
     expect(adoptCarriedSnapshot(core)).toBeUndefined();
-    expect(() => requireRequestSnapshot(core)).toThrow(SnapshotUnavailableError);
+    expect(() => requireRequestSnapshot(core)).toThrow(
+      SnapshotUnavailableError,
+    );
     expect(() => requireRequestSnapshot({})).toThrow('incomplete');
     const ok = {};
     attachSnapshot(ok, snap());
@@ -156,8 +214,20 @@ describe('adoptCarriedSnapshot / requireRequestSnapshot', () => {
 describe('principalLivenessFailure', () => {
   it('reports disabled, tenant_inactive, session_revoked in that order and null for a live principal', () => {
     expect(principalLivenessFailure(snap())).toBeNull();
-    expect(principalLivenessFailure(snap({ profile: { status: 'suspended' } }))).toBe('disabled');
-    expect(principalLivenessFailure(snap({ profile: {}, tenantState: { inactive: true }, sessionRevoked: true }))).toBe('tenant_inactive');
-    expect(principalLivenessFailure(snap({ sessionRevoked: true }))).toBe('session_revoked');
+    expect(
+      principalLivenessFailure(snap({ profile: { status: 'suspended' } })),
+    ).toBe('disabled');
+    expect(
+      principalLivenessFailure(
+        snap({
+          profile: {},
+          tenantState: { inactive: true },
+          sessionRevoked: true,
+        }),
+      ),
+    ).toBe('tenant_inactive');
+    expect(principalLivenessFailure(snap({ sessionRevoked: true }))).toBe(
+      'session_revoked',
+    );
   });
 });

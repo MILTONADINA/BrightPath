@@ -20,10 +20,8 @@ part 'provider_data_exchange_import_refusal_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeImportRefusalDto
     implements
-        Built<
-          ProviderDataExchangeImportRefusalDto,
-          ProviderDataExchangeImportRefusalDtoBuilder
-        > {
+        Built<ProviderDataExchangeImportRefusalDto,
+            ProviderDataExchangeImportRefusalDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -40,9 +38,9 @@ abstract class ProviderDataExchangeImportRefusalDto
 
   ProviderDataExchangeImportRefusalDto._();
 
-  factory ProviderDataExchangeImportRefusalDto([
-    void updates(ProviderDataExchangeImportRefusalDtoBuilder b),
-  ]) = _$ProviderDataExchangeImportRefusalDto;
+  factory ProviderDataExchangeImportRefusalDto(
+          [void updates(ProviderDataExchangeImportRefusalDtoBuilder b)]) =
+      _$ProviderDataExchangeImportRefusalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeImportRefusalDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$ProviderDataExchangeImportRefusalDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeImportRefusalDto,
-    _$ProviderDataExchangeImportRefusalDto,
+    _$ProviderDataExchangeImportRefusalDto
   ];
 
   @override
@@ -76,9 +74,8 @@ class _$ProviderDataExchangeImportRefusalDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        ProviderDataExchangeImportRefusalDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(ProviderDataExchangeImportRefusalDtoKindEnum),
     );
     yield r'persisted';
     yield serializers.serialize(
@@ -88,9 +85,8 @@ class _$ProviderDataExchangeImportRefusalDtoSerializer
     yield r'corrections';
     yield serializers.serialize(
       object.corrections,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ProviderDataExchangeImportCorrectionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ProviderDataExchangeImportCorrectionDto)]),
     );
   }
 
@@ -100,11 +96,9 @@ class _$ProviderDataExchangeImportRefusalDtoSerializer
     ProviderDataExchangeImportRefusalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -129,9 +123,8 @@ class _$ProviderDataExchangeImportRefusalDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderDataExchangeImportRefusalDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(ProviderDataExchangeImportRefusalDtoKindEnum),
           ) as ProviderDataExchangeImportRefusalDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -145,9 +138,8 @@ class _$ProviderDataExchangeImportRefusalDtoSerializer
         case r'corrections':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProviderDataExchangeImportCorrectionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ProviderDataExchangeImportCorrectionDto)]),
           ) as BuiltList<ProviderDataExchangeImportCorrectionDto>;
           result.corrections.replace(valueDes);
           break;
@@ -192,10 +184,11 @@ class ProviderDataExchangeImportRefusalDtoKindEnum extends EnumClass {
       _$providerDataExchangeImportRefusalDtoKindEnum_ledgerEntry;
 
   static Serializer<ProviderDataExchangeImportRefusalDtoKindEnum>
-  get serializer => _$providerDataExchangeImportRefusalDtoKindEnumSerializer;
+      get serializer =>
+          _$providerDataExchangeImportRefusalDtoKindEnumSerializer;
 
   const ProviderDataExchangeImportRefusalDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderDataExchangeImportRefusalDtoKindEnum> get values =>
       _$providerDataExchangeImportRefusalDtoKindEnumValues;

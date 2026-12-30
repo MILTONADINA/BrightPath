@@ -1,10 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  resolveTenantTimezone,
+  tenantCalendarDate,
+} from '../common/tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEFAULT_PAGE_SIZE } from './dto/locale-policy-common.dto';
 import type {
   LocalePolicyCreateLevelStructureDto,
   LocalePolicyLevelStructureDto,
+  LocalePolicyLevelStructureInForceDto,
   LocalePolicyLevelStructurePageDto,
   LocalePolicySupersedeLevelStructureDto,
 } from './dto/locale-policy-level-structure.dto';
@@ -13,6 +18,7 @@ import {
   mapUniqueRace,
   runWithLocalePolicyIntent,
 } from './locale-policy-intent.helper';
+import { levelStructureInForce } from './locale-policy-in-force.helper';
 import {
   createStructureEffect,
   supersedeStructureEffect,
@@ -133,5 +139,29 @@ export class LocalePolicyLevelStructureService {
   ): Promise<LocalePolicyLevelStructureDto> {
     assertSchoolInScope(actor.scope, organizationId);
     return getStructure(this.prisma, actor.tenantId, organizationId, id);
+  }
+
+  /**
+   * BP-GLOBAL-AC-006: the version in force on the SCHOOL's calendar date, derived
+   * in the tenant's zone from `now` (never the server's zone). `now` is
+   * injectable so the midnight boundary is provable.
+   */
+  async inForceToday(
+    actor: LocalePolicyActor,
+    organizationId: string,
+    now: Date = new Date(),
+  ): Promise<LocalePolicyLevelStructureInForceDto> {
+    assertSchoolInScope(actor.scope, organizationId);
+    const onDate = tenantCalendarDate(
+      await resolveTenantTimezone(this.prisma, actor.tenantId),
+      now,
+    );
+    const version = await levelStructureInForce(
+      this.prisma,
+      actor.tenantId,
+      organizationId,
+      onDate,
+    );
+    return { on_date: onDate, version };
   }
 }

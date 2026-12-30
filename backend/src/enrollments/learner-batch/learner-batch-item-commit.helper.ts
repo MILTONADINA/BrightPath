@@ -1,13 +1,14 @@
 import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { ENROLLED_STATUSES } from '../../students/enrollment-status';
+import { learnerStatusPermitsMembership } from '../../enrolment-create/enrolment-prerequisite-policy.helper';
 import {
   LEARNER_BATCH_ITEM_CODES,
   LEARNER_BATCH_OUTCOMES,
   LEARNER_BATCH_STATES,
-  LEARNER_STATUSES_PERMITTING_MEMBERSHIP,
 } from './learner-batch.constants';
 import { recordLearnerBatchItemOutcome } from './learner-batch-item-record.helper';
+import { decideLearnerOnlyItem } from './learner-only-item-helper';
 
 /**
  * Version label of the rule evaluated at each item's commit (FR-003). The
@@ -26,6 +27,8 @@ export interface LearnerBatchItemContext {
   leaseOwner: string;
   actorId: string;
   enrollmentDate: Date;
+  learnerOnly?: boolean;
+  policyVersion?: string;
 }
 
 type ItemRow = Prisma.learner_batch_itemsGetPayload<object>;
@@ -71,9 +74,39 @@ export async function commitLearnerBatchItem(
     },
   });
   if (!item) return null; // already terminal: never re-applied
-  const decided = await decideItem(tx, ctx, item);
+  const decided = !(await isStandaloneLearnerBatch(tx, ctx))
+    ? refuse(
+        LEARNER_BATCH_OUTCOMES.REJECTED,
+        LEARNER_BATCH_ITEM_CODES.TARGET_INVALID,
+      )
+    : ctx.learnerOnly
+      ? await decideLearnerOnlyItem(tx, ctx, item)
+      : await decideItem(tx, ctx, item);
   await recordLearnerBatchItemOutcome(tx, ctx, item, decided);
   return decided.outcome;
+}
+
+/**
+ * SEC-114: until learner-number uniqueness is school-scoped, group imports
+ * cannot safely expose write outcomes. Enforce the approved standalone-only
+ * topology (LB-06-F07) before any number-dependent read or write, in the item's
+ * Serializable transaction. Do not infer topology from learner collisions.
+ */
+async function isStandaloneLearnerBatch(
+  tx: Prisma.TransactionClient,
+  ctx: LearnerBatchItemContext,
+): Promise<boolean> {
+  const organizations = await tx.organizations.findMany({
+    where: { tenant_id: ctx.tenantId },
+    select: { id: true, type: true, parent_organization_id: true },
+    take: 2,
+  });
+  return (
+    organizations.length === 1 &&
+    organizations[0].id === ctx.organizationId &&
+    organizations[0].type === 'school' &&
+    organizations[0].parent_organization_id === null
+  );
 }
 
 export interface LearnerBatchItemDecision {
@@ -107,11 +140,15 @@ async function decideItem(
 ): Promise<LearnerBatchItemDecision> {
   const { REJECTED, CONFLICTED } = LEARNER_BATCH_OUTCOMES;
   const section = await lockTargetSection(tx, ctx, item);
-  if (!section)
+  if (!section || !item.grade_level_id)
     return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
 
   const learner = await tx.students.findFirst({
-    where: { tenant_id: ctx.tenantId, admission_number: item.learner_number },
+    where: {
+      tenant_id: ctx.tenantId,
+      organization_id: ctx.organizationId,
+      admission_number: item.learner_number,
+    },
     select: {
       id: true,
       organization_id: true,
@@ -123,7 +160,7 @@ async function decideItem(
     learner &&
     (learner.organization_id !== ctx.organizationId ||
       learner.deleted_at !== null ||
-      !LEARNER_STATUSES_PERMITTING_MEMBERSHIP.includes(learner.current_status))
+      !learnerStatusPermitsMembership(learner.current_status))
   ) {
     return refuse(CONFLICTED, LEARNER_BATCH_ITEM_CODES.LEARNER_CONFLICT);
   }
@@ -229,6 +266,7 @@ async function lockTargetSection(
   ctx: LearnerBatchItemContext,
   item: ItemRow,
 ): Promise<LockedSection | null> {
+  if (!item.class_section_id || !item.grade_level_id) return null;
   const rows = await tx.$queryRaw<LockedSection[]>(Prisma.sql`
     SELECT cs.id, cs.capacity, cs.grade_level_id, cs.academic_year_id, cs.is_active
       FROM public.class_sections cs

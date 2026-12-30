@@ -1,0 +1,17 @@
+COMMAND: git status --porcelain
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 54241
+warning: unable to find all commit-graph files
+?? docs/evidence/native/device-20261207/r2-01-device-facts.txt
+?? docs/evidence/native/device-20261207/r2-02-initial-reverse.txt
+?? docs/evidence/native/device-20261207/r2-03-sdk.txt
+?? docs/evidence/native/device-20261207/r2-10-generate-sdk.txt
+?? docs/evidence/native/device-20261207/r2-12-generate-sdk-asserts.txt
+?? docs/evidence/native/device-20261207/r2-13-generate-sdk-source.txt
+?? docs/evidence/native/device-20261207/r2-90-final-device-state.txt
+?? docs/evidence/native/device-20261207/r2-91-final-package.txt
+?? docs/evidence/native/device-20261207/r2-92-final-reverse.txt
+?? docs/evidence/native/device-20261207/r2-commands.jsonl
+?? docs/evidence/native/device-20261207/r2-run.py
+
+RESULT: r2-93-scope exit_code=0 timed_out=false

@@ -2,11 +2,6 @@ import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { resolveActorRoleRows } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommunicationSettingsService } from '../communication/communication-settings.service';
-import {
-  evaluateCommSendPermission,
-  type CommSendVerdict,
-} from '../communication/comm-send-permission.guard';
-import { communicationMatrixRowsForChannel } from '../communication/comm-send-permission-channel.helper';
 import { resolveBlockSuppression } from '../communication/user-block-rules.helper';
 import {
   COMM_CAPABILITY_GRANTS,
@@ -23,6 +18,12 @@ import {
   classifyConversationRelationshipTargets,
   conversationRelationshipsNeedPolicy,
 } from './conversation-send-policy.helper';
+import { conversationMatrixVerdict } from './conversation-send-matrix.helper';
+import {
+  admitConversationRecipients,
+  assertNoThirdParty,
+  assertRecipientsInTenant,
+} from './conversation-audience.helper';
 
 @Injectable()
 export class ConversationSendPolicyService {
@@ -36,11 +37,14 @@ export class ConversationSendPolicyService {
   /**
    * Resolves whether the sender may send. The returned set is the recipients whose
    * delivery is suppressed by a block (US-09.1); the caller records and honours it.
+   * A caller that passes `deferDailySlot` is handed the tenant's daily limit and
+   * claims the slot itself, inside its own write transaction.
    */
   async assertCanSend(
     conversationId: string,
     senderId: string,
     tenantId: string,
+    deferDailySlot?: (dailyLimit: number) => void,
   ): Promise<ReadonlySet<string>> {
     // FR-024: the capability is asked before any read (moderation, participants).
     await this.requireSendCapability(senderId, tenantId);
@@ -57,11 +61,19 @@ export class ConversationSendPolicyService {
       senderId,
       tenantId,
     );
+    await assertNoThirdParty(
+      this.prisma,
+      conversationId,
+      tenantId,
+      recipientIds,
+    );
     return this.assertCanAddressRecipients(
       recipientIds,
       senderId,
       tenantId,
-      true,
+      deferDailySlot ??
+        ((limit) =>
+          claimConversationDailySlot(this.prisma, tenantId, senderId, limit)),
     );
   }
 
@@ -71,19 +83,14 @@ export class ConversationSendPolicyService {
     tenantId: string,
   ): Promise<void> {
     await this.requireSendCapability(senderId, tenantId);
-    await this.assertCanAddressRecipients(
-      recipientIds,
-      senderId,
-      tenantId,
-      false,
-    );
+    await this.assertCanAddressRecipients(recipientIds, senderId, tenantId);
   }
 
   private async assertCanAddressRecipients(
     recipientIds: readonly string[],
     senderId: string,
     tenantId: string,
-    claimDailySlot: boolean,
+    takeDailySlot?: (dailyLimit: number) => void | Promise<void>,
   ): Promise<ReadonlySet<string>> {
     // FR-024: capability already required by the caller; the checks below still apply.
     const targets = [...new Set(recipientIds.filter((id) => id !== senderId))];
@@ -101,7 +108,11 @@ export class ConversationSendPolicyService {
       senderId,
     );
     const senderRoles = senderRows.map((row) => row.role);
-    const verdict = await this.matrixVerdict(tenantId, senderRoles);
+    const verdict = await conversationMatrixVerdict(
+      this.prisma,
+      tenantId,
+      senderRoles,
+    );
     assertConversationMatrixAllows(verdict);
 
     const recipientRows = targets.length
@@ -113,6 +124,12 @@ export class ConversationSendPolicyService {
           distinct: ['user_id', 'role'],
         })
       : [];
+    // FR-027: deny by default, before any settings or relationship read.
+    const guardianTargets = admitConversationRecipients(
+      senderRows,
+      targets,
+      recipientRows,
+    );
     const relationships = classifyConversationRelationshipTargets(
       senderRows,
       recipientRows,
@@ -126,6 +143,7 @@ export class ConversationSendPolicyService {
 
     const relationshipTargets = [
       ...new Set([
+        ...guardianTargets,
         ...relationships.parentToEducator,
         ...relationships.educatorToParent,
       ]),
@@ -146,54 +164,25 @@ export class ConversationSendPolicyService {
       }
     }
 
-    if (claimDailySlot && verdict.dailyLimit != null) {
-      await claimConversationDailySlot(
-        this.prisma,
-        tenantId,
-        senderId,
-        verdict.dailyLimit,
-      );
+    // FR-027: after the relationship refusals, so those keep their answer.
+    await assertRecipientsInTenant(this.prisma, targets, tenantId);
+
+    if (takeDailySlot && verdict.dailyLimit != null) {
+      await takeDailySlot(verdict.dailyLimit);
     }
     return suppressed;
   }
 
   /** FR-024: capability, never a role label or matrix; tenant-wide (no school id). */
-  private requireSendCapability(senderId: string, tenantId: string): Promise<void> {
+  private requireSendCapability(
+    senderId: string,
+    tenantId: string,
+  ): Promise<void> {
     return requireCommCapability(this.grants, {
       tenantId,
       organizationId: null,
       actorId: senderId,
       capability: 'communication.message.send',
     });
-  }
-
-  /**
-   * FR-024: the legacy matrix only narrows a granted send (a configured deny,
-   * requires_approval, daily_limit). Its unconfigured-role allowance is not a grant:
-   * the capability check above has already decided whether the send is authorized.
-   */
-  private async matrixVerdict(
-    tenantId: string,
-    senderRoles: string[],
-  ): Promise<CommSendVerdict> {
-    const tenantRows =
-      await this.prisma.communication_role_permissions.findMany({
-        where: { tenant_id: tenantId },
-        select: {
-          role: true,
-          channel: true,
-          can_send: true,
-          can_broadcast: true,
-          requires_approval: true,
-          daily_limit: true,
-        },
-        // prisma-scan-allow-unbounded: every tenant row is needed because legacy
-        // channel spelling is canonicalized after the read.
-      });
-    return evaluateCommSendPermission(
-      communicationMatrixRowsForChannel(tenantRows, 'in_app'),
-      senderRoles,
-      'send',
-    );
   }
 }

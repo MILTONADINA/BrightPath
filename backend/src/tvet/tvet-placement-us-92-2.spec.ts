@@ -36,7 +36,8 @@ const reviewedSnapshot = () =>
     ...PLACEMENT_EVIDENCE_CLASSES.map((c) => [`plan.${c}`, 1]),
   ]);
 
-const pendingWorld = () => world({ status: 'pending', placementVersion: 1, started: false });
+const pendingWorld = () =>
+  world({ status: 'pending', placementVersion: 1, started: false });
 
 describe('US-92.2 conflict-checked, idempotent placement approval (BP-BLUEPRINT-0618-AC-001)', () => {
   let denials: ReturnType<typeof captureDenials>;
@@ -52,7 +53,15 @@ describe('US-92.2 conflict-checked, idempotent placement approval (BP-BLUEPRINT-
     // 1. The placement changed (v1 -> v2) after the approver loaded it.
     w.state.placement.placement_version = 2;
     expect(
-      await codeOf(attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, input({ intent_id: 'intent-stale' }), caller)),
+      await codeOf(
+        attachments.approveAttachment(
+          PLACEMENT,
+          TENANT,
+          APPROVER,
+          input({ intent_id: 'intent-stale' }),
+          caller,
+        ),
+      ),
     ).toBe(ErrorCode.WORKFLOW_VERSION_STALE);
     expect(w.state.placement.status).toBe('pending');
     expect(w.state.approvals).toEqual([]);
@@ -60,7 +69,13 @@ describe('US-92.2 conflict-checked, idempotent placement approval (BP-BLUEPRINT-
     // 2. The proposer approves the current version: conflicted.
     expect(
       await codeOf(
-        attachments.approveAttachment(PLACEMENT, TENANT, PROPOSER, input({ intent_id: 'intent-proposer', base_version: 2 }), caller),
+        attachments.approveAttachment(
+          PLACEMENT,
+          TENANT,
+          PROPOSER,
+          input({ intent_id: 'intent-proposer', base_version: 2 }),
+          caller,
+        ),
       ),
     ).toBe(ErrorCode.PLACEMENT_ACTOR_CONFLICTED);
     expect(w.state.placement.status).toBe('pending');
@@ -69,8 +84,20 @@ describe('US-92.2 conflict-checked, idempotent placement approval (BP-BLUEPRINT-
 
     // 3. A valid approval, then the same request retried.
     const valid = input({ base_version: 2 });
-    const first = await attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, valid, caller);
-    const retry = await attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, valid, caller);
+    const first = await attachments.approveAttachment(
+      PLACEMENT,
+      TENANT,
+      APPROVER,
+      valid,
+      caller,
+    );
+    const retry = await attachments.approveAttachment(
+      PLACEMENT,
+      TENANT,
+      APPROVER,
+      valid,
+      caller,
+    );
 
     expect(retry.approval.id).toBe(first.approval.id);
     expect(first.approval).toMatchObject({
@@ -82,15 +109,30 @@ describe('US-92.2 conflict-checked, idempotent placement approval (BP-BLUEPRINT-
       reason: valid.reason,
     });
     expect(w.state.approvals).toHaveLength(1);
-    expect(w.state.placement).toMatchObject({ status: 'approved', placement_version: 3, approved_by: APPROVER });
-    const approvedWrites = (w.prisma.industry_attachments.updateMany.mock.calls as Array<[{ data?: { status?: string }; where?: unknown }]>).filter(
-      ([a]) => a.data?.status === 'approved',
-    );
+    expect(w.state.placement).toMatchObject({
+      status: 'approved',
+      placement_version: 3,
+      approved_by: APPROVER,
+    });
+    const approvedWrites = (
+      w.prisma.industry_attachments.updateMany.mock.calls as Array<
+        [{ data?: { status?: string }; where?: unknown }]
+      >
+    ).filter(([a]) => a.data?.status === 'approved');
     expect(approvedWrites).toHaveLength(1);
-    expect(approvedWrites[0][0].where).toMatchObject({ tenant_id: TENANT, status: 'pending', placement_version: 2 });
+    expect(approvedWrites[0][0].where).toMatchObject({
+      tenant_id: TENANT,
+      status: 'pending',
+      placement_version: 2,
+    });
     expect(w.audit.logAwait).toHaveBeenCalledTimes(1);
     expect(w.audit.logAwait).toHaveBeenCalledWith(
-      expect.objectContaining({ changes: expect.objectContaining({ decision: 'approved', base_version: 2 }) }),
+      expect.objectContaining({
+        changes: expect.objectContaining({
+          decision: 'approved',
+          base_version: 2,
+        }),
+      }),
       expect.objectContaining({ tx: expect.anything() }),
     );
     expectTenantAndSchoolScoped(w);
@@ -100,9 +142,17 @@ describe('US-92.2 conflict-checked, idempotent placement approval (BP-BLUEPRINT-
     const w = pendingWorld();
     const { attachments } = services(w);
     await expect(
-      attachments.approveAttachment(PLACEMENT, TENANT, PROPOSER, input(), caller),
+      attachments.approveAttachment(
+        PLACEMENT,
+        TENANT,
+        PROPOSER,
+        input(),
+        caller,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.PLACEMENT_ACTOR_CONFLICTED });
-    const line = denials.lines().find((l) => l.includes(ErrorCode.PLACEMENT_ACTOR_CONFLICTED));
+    const line = denials
+      .lines()
+      .find((l) => l.includes(ErrorCode.PLACEMENT_ACTOR_CONFLICTED));
     expect(line).toBe(
       `placement authority denied operation=placement.approve code=${ErrorCode.PLACEMENT_ACTOR_CONFLICTED}`,
     );
@@ -112,12 +162,24 @@ describe('US-92.2 conflict-checked, idempotent placement approval (BP-BLUEPRINT-
 
   it('the learner and a declared conflicted actor are refused like the proposer', async () => {
     const w = pendingWorld();
-    w.state.conflicts.push({ tenant_id: TENANT, placement_id: PLACEMENT, declared_actor_id: 'conflicted-approver' });
+    w.state.conflicts.push({
+      tenant_id: TENANT,
+      placement_id: PLACEMENT,
+      declared_actor_id: 'conflicted-approver',
+    });
     const { attachments } = services(w);
     for (const actor of [LEARNER, 'conflicted-approver']) {
-      expect(await codeOf(attachments.approveAttachment(PLACEMENT, TENANT, actor, input(), caller))).toBe(
-        ErrorCode.PLACEMENT_ACTOR_CONFLICTED,
-      );
+      expect(
+        await codeOf(
+          attachments.approveAttachment(
+            PLACEMENT,
+            TENANT,
+            actor,
+            input(),
+            caller,
+          ),
+        ),
+      ).toBe(ErrorCode.PLACEMENT_ACTOR_CONFLICTED);
     }
     expect(w.state.placement.status).toBe('pending');
     expect(w.state.approvals).toEqual([]);
@@ -129,10 +191,19 @@ describe('US-92.2 conflict-checked, idempotent placement approval (BP-BLUEPRINT-
     const { attachments } = services(w);
     expect(
       await codeOf(
-        attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, input({ evidence_versions: reviewedSnapshot() }), caller),
+        attachments.approveAttachment(
+          PLACEMENT,
+          TENANT,
+          APPROVER,
+          input({ evidence_versions: reviewedSnapshot() }),
+          caller,
+        ),
       ),
     ).toBe(ErrorCode.PLACEMENT_EVIDENCE_STALE);
-    expect(w.state.placement).toMatchObject({ status: 'pending', placement_version: 1 });
+    expect(w.state.placement).toMatchObject({
+      status: 'pending',
+      placement_version: 1,
+    });
     expect(w.state.approvals).toEqual([]);
   });
 
@@ -140,11 +211,25 @@ describe('US-92.2 conflict-checked, idempotent placement approval (BP-BLUEPRINT-
     const w = pendingWorld();
     const { attachments } = services(w);
     const results = await Promise.allSettled([
-      attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, input({ intent_id: 'intent-a' }), caller),
-      attachments.approveAttachment(PLACEMENT, TENANT, 'approver-2', input({ intent_id: 'intent-b' }), caller),
+      attachments.approveAttachment(
+        PLACEMENT,
+        TENANT,
+        APPROVER,
+        input({ intent_id: 'intent-a' }),
+        caller,
+      ),
+      attachments.approveAttachment(
+        PLACEMENT,
+        TENANT,
+        'approver-2',
+        input({ intent_id: 'intent-b' }),
+        caller,
+      ),
     ]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-    const refused = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+    const refused = results.find(
+      (r) => r.status === 'rejected',
+    ) as PromiseRejectedResult;
     // Read-before-commit gets the stale-version conflict; read-after-commit the not-pending conflict.
     expect([ErrorCode.WORKFLOW_VERSION_STALE, undefined]).toContain(
       (refused.reason as { code?: string }).code,
@@ -159,20 +244,48 @@ describe('US-92.2 conflict-checked, idempotent placement approval (BP-BLUEPRINT-
   it('the same intent with a different body is the idempotency conflict, never a silent replay', async () => {
     const w = pendingWorld();
     const { attachments } = services(w);
-    const first = await attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, input(), caller);
+    const first = await attachments.approveAttachment(
+      PLACEMENT,
+      TENANT,
+      APPROVER,
+      input(),
+      caller,
+    );
     for (const patch of [
       { reason: 'A different reason' },
       { base_version: 2 },
       { evidence_versions: { 'site.insurance': 9 } },
     ]) {
       expect(
-        await codeOf(attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, input(patch), caller)),
+        await codeOf(
+          attachments.approveAttachment(
+            PLACEMENT,
+            TENANT,
+            APPROVER,
+            input(patch),
+            caller,
+          ),
+        ),
       ).toBe('IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST');
     }
     expect(
-      await codeOf(attachments.approveAttachment(PLACEMENT, TENANT, 'approver-2', input(), caller)),
+      await codeOf(
+        attachments.approveAttachment(
+          PLACEMENT,
+          TENANT,
+          'approver-2',
+          input(),
+          caller,
+        ),
+      ),
     ).toBe('IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST');
-    const replay = await attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, input(), caller);
+    const replay = await attachments.approveAttachment(
+      PLACEMENT,
+      TENANT,
+      APPROVER,
+      input(),
+      caller,
+    );
     expect(replay.approval.id).toBe(first.approval.id);
     expect(w.state.approvals).toHaveLength(1);
     expect(w.state.placement.placement_version).toBe(2);
@@ -188,7 +301,13 @@ describe('US-92.2 conflict-checked, idempotent placement approval (BP-BLUEPRINT-
     w.state.placement.placement_version = 2;
     const { attachments } = services(w);
     await expect(
-      attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, input(), caller),
+      attachments.approveAttachment(
+        PLACEMENT,
+        TENANT,
+        APPROVER,
+        input(),
+        caller,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.WORKFLOW_VERSION_STALE });
     expect(denials.lines()).toContain(
       `placement authority denied operation=placement.approve code=${ErrorCode.WORKFLOW_VERSION_STALE}`,

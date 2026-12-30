@@ -41,12 +41,15 @@ export function ictIntentDigest(
   scope: { organizationId: string | null; ticketId: string | null },
   semantic: Record<string, unknown>,
 ): string {
-  return idempotencyFingerprint(`brightpath-ict-intent-v1:${operation.operationId}`, {
-    actorId,
-    organizationId: scope.organizationId,
-    ticketId: scope.ticketId,
-    semantic,
-  });
+  return idempotencyFingerprint(
+    `brightpath-ict-intent-v1:${operation.operationId}`,
+    {
+      actorId,
+      organizationId: scope.organizationId,
+      ticketId: scope.ticketId,
+      semantic,
+    },
+  );
 }
 
 export function intentMismatch(): ConflictException {

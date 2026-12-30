@@ -4,9 +4,11 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const nav = vi.hoisted(() => ({ navigate: vi.fn() }));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}) };
+  return { ...actual, useNavigate: () => nav.navigate, useParams: () => ({}) };
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -44,13 +46,6 @@ const wrap = (ui: React.ReactElement) =>
 describe('ContinueSetupBanner', () => {
   beforeEach(() => {
     sessionStorage.clear();
-  });
-
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <ContinueSetupBanner persona="school_admin" onboardingRoute="/onboarding" />
-    );
-    expect(container).toBeTruthy();
   });
 
   it('shows banner text after async state loads', async () => {
@@ -133,11 +128,11 @@ describe('ContinueSetupBanner', () => {
     expect(screen.queryByText('Continue where you left off')).toBeNull();
   });
 
-  it('renders for end_user persona', () => {
-    const { container } = wrap(
-      <ContinueSetupBanner persona="end_user" onboardingRoute="/setup" />
-    );
-    expect(container).toBeTruthy();
+  it('sends an end_user to their own onboarding route from Continue Setup', async () => {
+    nav.navigate.mockClear();
+    wrap(<ContinueSetupBanner persona="end_user" onboardingRoute="/setup" />);
+    fireEvent.click(await screen.findByText('Continue Setup'));
+    expect(nav.navigate).toHaveBeenCalledWith('/setup');
   });
 
   it('shows unlock all features text', async () => {

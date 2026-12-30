@@ -2802,3 +2802,11 @@ The full `ci-local-gates.sh` run on dev 8f7024edd, and again on a2ba60af3, faile
 The 4 calls that left are offline-preload `getUser`, offline-replay `getSession` and two offline-replay `refreshSession`. All were inside the removed replay queue. The same scan holds 0 unchecked sites, 0 added sites, 0 unknown spellings and the exact inventory digest.
 
 The new floors are portal 2881 files and 82 calls. Marketing rises from 22 to 24 files. A shrinking inventory does not certify replacement product behaviour or browser-session conformance.
+
+## 2026-11-27 — INV-CONC-005 portal call floor recorded at zero, with an independent witness
+
+Gate [45a] failed on bd519a79f (dev tip): `portal relevant call corpus shrank: 0 < 82 sites`. ADR-005 moved Portal sign-in, refresh, recovery, MFA and logout behind the NestJS BFF. Re-running the detector on the archived trees of 9068095e21^ and 9068095e21 counts 1 and 0 relevant portal calls; the last one was `auth.getUser` in `apps/portal/src/lib/bff/web-session/principal-identity.ts`, removed by 9068095e21 (feat(portal): run the portal on the ADR-005 BFF cookie session).
+
+An independent plain-text search over portal and marketing production sources (no detector code) finds no `.auth.`/`.functions.` member call, no namespace alias and no import of a Supabase client module. What remains is type-only: `@supabase/supabase-js` `User`/`Session`/`SupabaseClient` types, `@/integrations/supabase/types` `Database` types, and `apps/portal/src/lib/auth/supabase-client.ts`, which constructs no client (a stand-in that throws on any member, `provider-sdk-disabled.ts`) and has no production importer. The remaining `supabase.auth.*` spellings are in comments.
+
+`node scripts/check-browser-supabase-resolved-errors.mjs --update --note TEXT` recorded portal 0 calls (from 82) and raised the source floors to portal 4714 and marketing 26 files, with 0 unchecked, 0 added and 0 unknown sites and the exact inventory digest. Marketing stays at 0 calls. So that the zero is proven rather than assumed, the detector now also fails when a surface's relevant calls grow past the floor, and `scripts/check-browser-supabase-zero-witness.mjs` runs in gate [45a]: it fails when the detector reports zero while its own search finds an Auth or Functions call, alias or client import.

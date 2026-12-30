@@ -16,10 +16,8 @@ part 'surface_contracts_release_compatibility_dto.g.dart';
 @BuiltValue()
 abstract class SurfaceContractsReleaseCompatibilityDto
     implements
-        Built<
-          SurfaceContractsReleaseCompatibilityDto,
-          SurfaceContractsReleaseCompatibilityDtoBuilder
-        > {
+        Built<SurfaceContractsReleaseCompatibilityDto,
+            SurfaceContractsReleaseCompatibilityDtoBuilder> {
   @BuiltValueField(wireName: r'min')
   String get min;
 
@@ -28,9 +26,9 @@ abstract class SurfaceContractsReleaseCompatibilityDto
 
   SurfaceContractsReleaseCompatibilityDto._();
 
-  factory SurfaceContractsReleaseCompatibilityDto([
-    void updates(SurfaceContractsReleaseCompatibilityDtoBuilder b),
-  ]) = _$SurfaceContractsReleaseCompatibilityDto;
+  factory SurfaceContractsReleaseCompatibilityDto(
+          [void updates(SurfaceContractsReleaseCompatibilityDtoBuilder b)]) =
+      _$SurfaceContractsReleaseCompatibilityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SurfaceContractsReleaseCompatibilityDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$SurfaceContractsReleaseCompatibilityDtoSerializer
   @override
   final Iterable<Type> types = const [
     SurfaceContractsReleaseCompatibilityDto,
-    _$SurfaceContractsReleaseCompatibilityDto,
+    _$SurfaceContractsReleaseCompatibilityDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$SurfaceContractsReleaseCompatibilityDtoSerializer
     SurfaceContractsReleaseCompatibilityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

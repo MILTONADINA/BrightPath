@@ -33,10 +33,8 @@ part 'lms_assignment_model_publish_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentModelPublishDto
     implements
-        Built<
-          LmsAssignmentModelPublishDto,
-          LmsAssignmentModelPublishDtoBuilder
-        > {
+        Built<LmsAssignmentModelPublishDto,
+            LmsAssignmentModelPublishDtoBuilder> {
   /// Decimal string, never a JSON number.
   @BuiltValueField(wireName: r'max_score')
   String? get maxScore;
@@ -95,9 +93,9 @@ abstract class LmsAssignmentModelPublishDto
 
   LmsAssignmentModelPublishDto._();
 
-  factory LmsAssignmentModelPublishDto([
-    void updates(LmsAssignmentModelPublishDtoBuilder b),
-  ]) = _$LmsAssignmentModelPublishDto;
+  factory LmsAssignmentModelPublishDto(
+          [void updates(LmsAssignmentModelPublishDtoBuilder b)]) =
+      _$LmsAssignmentModelPublishDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentModelPublishDtoBuilder b) => b;
@@ -112,7 +110,7 @@ class _$LmsAssignmentModelPublishDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentModelPublishDto,
-    _$LmsAssignmentModelPublishDto,
+    _$LmsAssignmentModelPublishDto
   ];
 
   @override
@@ -235,9 +233,8 @@ class _$LmsAssignmentModelPublishDtoSerializer
       yield r'submission_format';
       yield serializers.serialize(
         object.submissionFormat,
-        specifiedType: const FullType(
-          LmsAssignmentModelPublishDtoSubmissionFormatEnum,
-        ),
+        specifiedType:
+            const FullType(LmsAssignmentModelPublishDtoSubmissionFormatEnum),
       );
     }
   }
@@ -248,11 +245,9 @@ class _$LmsAssignmentModelPublishDtoSerializer
     LmsAssignmentModelPublishDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -383,8 +378,7 @@ class _$LmsAssignmentModelPublishDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LmsAssignmentModelPublishDtoSubmissionFormatEnum,
-            ),
+                LmsAssignmentModelPublishDtoSubmissionFormatEnum),
           ) as LmsAssignmentModelPublishDtoSubmissionFormatEnum;
           result.submissionFormat = valueDes;
           break;
@@ -432,15 +426,15 @@ class LmsAssignmentModelPublishDtoSubmissionFormatEnum extends EnumClass {
       _$lmsAssignmentModelPublishDtoSubmissionFormatEnum_onlineQuiz;
 
   static Serializer<LmsAssignmentModelPublishDtoSubmissionFormatEnum>
-  get serializer =>
-      _$lmsAssignmentModelPublishDtoSubmissionFormatEnumSerializer;
+      get serializer =>
+          _$lmsAssignmentModelPublishDtoSubmissionFormatEnumSerializer;
 
   const LmsAssignmentModelPublishDtoSubmissionFormatEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsAssignmentModelPublishDtoSubmissionFormatEnum>
-  get values => _$lmsAssignmentModelPublishDtoSubmissionFormatEnumValues;
+      get values => _$lmsAssignmentModelPublishDtoSubmissionFormatEnumValues;
   static LmsAssignmentModelPublishDtoSubmissionFormatEnum valueOf(
-    String name,
-  ) => _$lmsAssignmentModelPublishDtoSubmissionFormatEnumValueOf(name);
+          String name) =>
+      _$lmsAssignmentModelPublishDtoSubmissionFormatEnumValueOf(name);
 }

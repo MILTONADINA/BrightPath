@@ -5,20 +5,25 @@
  * fabricate a provider cancellation.
  */
 const mockGate = { open: false };
-jest.mock('../../common/capabilities/durable-process-release-comms.capabilities', () => {
-  const actual = jest.requireActual(
-    '../../common/capabilities/durable-process-release-comms.capabilities',
-  );
-  return {
-    ...actual,
-    assertDurableCommsOperationAdmitted: (capability: string) => {
-      if (!mockGate.open) actual.assertDurableCommsOperationAdmitted(capability);
-    },
-    assertDurableProcessCapability: (capability: string, roles: string[]) => {
-      if (!mockGate.open) actual.assertDurableProcessCapability(capability, roles);
-    },
-  };
-});
+jest.mock(
+  '../../common/capabilities/durable-process-release-comms.capabilities',
+  () => {
+    const actual = jest.requireActual(
+      '../../common/capabilities/durable-process-release-comms.capabilities',
+    );
+    return {
+      ...actual,
+      assertDurableCommsOperationAdmitted: (capability: string) => {
+        if (!mockGate.open)
+          actual.assertDurableCommsOperationAdmitted(capability);
+      },
+      assertDurableProcessCapability: (capability: string, roles: string[]) => {
+        if (!mockGate.open)
+          actual.assertDurableProcessCapability(capability, roles);
+      },
+    };
+  },
+);
 
 import { MessageVersionsService } from './message-versions.service';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -46,7 +51,9 @@ function makePrisma() {
     message,
     versions,
     conversation_messages: {
-      findFirst: jest.fn().mockImplementation(() => Promise.resolve({ ...message })),
+      findFirst: jest
+        .fn()
+        .mockImplementation(() => Promise.resolve({ ...message })),
       updateMany: jest.fn().mockImplementation(({ data }) => {
         Object.assign(message, data);
         return Promise.resolve({ count: 1 });
@@ -56,13 +63,21 @@ function makePrisma() {
       deleteMany: jest.fn(),
     },
     conversation_participants: {
-      findMany: jest.fn().mockResolvedValue([{ user_id: SENDER }, { user_id: OTHER }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ user_id: SENDER }, { user_id: OTHER }]),
       findFirst: jest.fn().mockResolvedValue({ id: 'p1' }),
       update: jest.fn(),
       deleteMany: jest.fn(),
     },
-    profiles: { findFirst: jest.fn().mockResolvedValue({ organization_id: ORG }) },
-    user_roles: { findMany: jest.fn().mockResolvedValue([{ role: 'teacher', organization_id: ORG }]) },
+    profiles: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: ORG }),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'teacher', organization_id: ORG }]),
+    },
     evidence_holds: { findFirst: jest.fn().mockResolvedValue(null) },
     notifications: { updateMany: jest.fn(), deleteMany: jest.fn() },
     message_versions: {
@@ -74,7 +89,12 @@ function makePrisma() {
       }),
       findMany: jest.fn().mockResolvedValue([]),
       create: jest.fn().mockImplementation(({ data }) => {
-        const row = { id: `mv-${versions.length + 1}`, created_at: new Date(), evidence_held: false, ...data };
+        const row = {
+          id: `mv-${versions.length + 1}`,
+          created_at: new Date(),
+          evidence_held: false,
+          ...data,
+        };
         versions.push(row);
         return Promise.resolve(row);
       }),
@@ -84,7 +104,9 @@ function makePrisma() {
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(),
   };
-  prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
+  prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
+    fn(prisma),
+  );
   return prisma;
 }
 
@@ -106,7 +128,11 @@ describe('FR-014 message retract', () => {
 
   it('retracts the projection for every view and keeps the original as evidence', async () => {
     const prisma = makePrisma();
-    const result = await new MessageVersionsService(prisma as never).retract(MSG, INTENT, sender);
+    const result = await new MessageVersionsService(prisma as never).retract(
+      MSG,
+      INTENT,
+      sender,
+    );
     expect(result).toMatchObject({
       retracted: true,
       version: 2,
@@ -116,8 +142,14 @@ describe('FR-014 message retract', () => {
     });
     expect(prisma.message.is_deleted).toBe(true);
     expect(prisma.message.content).toBe('Something to retract');
-    expect(prisma.versions[0]).toMatchObject({ kind: 'ORIGINAL', content: 'Something to retract' });
-    expect(prisma.versions[1]).toMatchObject({ kind: 'RETRACTION', content: null });
+    expect(prisma.versions[0]).toMatchObject({
+      kind: 'ORIGINAL',
+      content: 'Something to retract',
+    });
+    expect(prisma.versions[1]).toMatchObject({
+      kind: 'RETRACTION',
+      content: null,
+    });
   });
 
   it('is idempotent: a second retraction returns the same committed retraction', async () => {
@@ -133,19 +165,30 @@ describe('FR-014 message retract', () => {
   it('held safeguarding evidence survives the retraction', async () => {
     const prisma = makePrisma();
     prisma.evidence_holds.findFirst.mockResolvedValue({ id: 'hold-1' });
-    const result = await new MessageVersionsService(prisma as never).retract(MSG, INTENT, sender);
+    const result = await new MessageVersionsService(prisma as never).retract(
+      MSG,
+      INTENT,
+      sender,
+    );
     expect(result.evidence_held).toBe(true);
     expect(prisma.versions[1]).toMatchObject({ evidence_held: true });
-    expect(prisma.versions[0]).toMatchObject({ content: 'Something to retract' });
+    expect(prisma.versions[0]).toMatchObject({
+      content: 'Something to retract',
+    });
     expect(prisma.evidence_holds.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tenant_id: TENANT }) }),
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: TENANT }),
+      }),
     );
   });
 
   it("cannot retract or delete another participant's message", async () => {
     const prisma = makePrisma();
     await expect(
-      new MessageVersionsService(prisma as never).retract(MSG, INTENT, { id: OTHER, tenantId: TENANT }),
+      new MessageVersionsService(prisma as never).retract(MSG, INTENT, {
+        id: OTHER,
+        tenantId: TENANT,
+      }),
     ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
     expect(prisma.message.is_deleted).toBe(false);
     expect(prisma.versions).toHaveLength(0);
@@ -153,7 +196,11 @@ describe('FR-014 message retract', () => {
 
   it('deletes no record and cancels no provider send', async () => {
     const prisma = makePrisma();
-    await new MessageVersionsService(prisma as never).retract(MSG, INTENT, sender);
+    await new MessageVersionsService(prisma as never).retract(
+      MSG,
+      INTENT,
+      sender,
+    );
     for (const fn of [
       prisma.conversation_messages.delete,
       prisma.conversation_messages.deleteMany,
@@ -177,7 +224,11 @@ describe('FR-014 message retract', () => {
     const service = new MessageVersionsService(prisma as never);
     await service.retract(MSG, INTENT, sender);
     await expect(
-      service.edit(MSG, { body: 'x', baseVersion: 2, intentId: undefined }, sender),
+      service.edit(
+        MSG,
+        { body: 'x', baseVersion: 2, intentId: undefined },
+        sender,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
   });
 });

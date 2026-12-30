@@ -15,28 +15,27 @@ part 'offline_recovery_boundary_dto_offline_capable_portion.g.dart';
 @BuiltValue()
 abstract class OfflineRecoveryBoundaryDtoOfflineCapablePortion
     implements
-        Built<
-          OfflineRecoveryBoundaryDtoOfflineCapablePortion,
-          OfflineRecoveryBoundaryDtoOfflineCapablePortionBuilder
-        > {
+        Built<OfflineRecoveryBoundaryDtoOfflineCapablePortion,
+            OfflineRecoveryBoundaryDtoOfflineCapablePortionBuilder> {
   /// One Of [BuiltList<String>], [OfflineRecoveryNonePortion]
   OneOf get oneOf;
 
   OfflineRecoveryBoundaryDtoOfflineCapablePortion._();
 
-  factory OfflineRecoveryBoundaryDtoOfflineCapablePortion([
-    void updates(OfflineRecoveryBoundaryDtoOfflineCapablePortionBuilder b),
-  ]) = _$OfflineRecoveryBoundaryDtoOfflineCapablePortion;
+  factory OfflineRecoveryBoundaryDtoOfflineCapablePortion(
+          [void updates(
+              OfflineRecoveryBoundaryDtoOfflineCapablePortionBuilder b)]) =
+      _$OfflineRecoveryBoundaryDtoOfflineCapablePortion;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OfflineRecoveryBoundaryDtoOfflineCapablePortionBuilder b,
-  ) => b;
+          OfflineRecoveryBoundaryDtoOfflineCapablePortionBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OfflineRecoveryBoundaryDtoOfflineCapablePortion>
-  get serializer =>
-      _$OfflineRecoveryBoundaryDtoOfflineCapablePortionSerializer();
+      get serializer =>
+          _$OfflineRecoveryBoundaryDtoOfflineCapablePortionSerializer();
 }
 
 class _$OfflineRecoveryBoundaryDtoOfflineCapablePortionSerializer
@@ -45,7 +44,7 @@ class _$OfflineRecoveryBoundaryDtoOfflineCapablePortionSerializer
   @override
   final Iterable<Type> types = const [
     OfflineRecoveryBoundaryDtoOfflineCapablePortion,
-    _$OfflineRecoveryBoundaryDtoOfflineCapablePortion,
+    _$OfflineRecoveryBoundaryDtoOfflineCapablePortion
   ];
 
   @override
@@ -64,10 +63,8 @@ class _$OfflineRecoveryBoundaryDtoOfflineCapablePortionSerializer
     FullType specifiedType = FullType.unspecified,
   }) {
     final oneOf = object.oneOf;
-    return serializers.serialize(
-      oneOf.value,
-      specifiedType: FullType(oneOf.valueType),
-    )!;
+    return serializers.serialize(oneOf.value,
+        specifiedType: FullType(oneOf.valueType))!;
   }
 
   @override
@@ -83,10 +80,8 @@ class _$OfflineRecoveryBoundaryDtoOfflineCapablePortionSerializer
       FullType(BuiltList, [FullType(String)]),
     ]);
     oneOfDataSrc = serialized;
-    result.oneOf = serializers.deserialize(
-      oneOfDataSrc,
-      specifiedType: targetType,
-    ) as OneOf;
+    result.oneOf = serializers.deserialize(oneOfDataSrc,
+        specifiedType: targetType) as OneOf;
     return result.build();
   }
 }

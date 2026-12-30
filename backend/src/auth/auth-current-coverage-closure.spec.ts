@@ -1,4 +1,3 @@
-import { UnauthorizedException } from '@nestjs/common';
 import {
   isMissingColumnError,
   isMissingRelationError,
@@ -67,49 +66,46 @@ describe('auth current canonical coverage closure', () => {
         user_roles: { findMany: jest.fn().mockResolvedValue([]) },
         organizations: { findFirst: jest.fn().mockResolvedValue(null) },
         public_users: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValue({ status: 'active', deleted_at: null, tenant_id: 'tenant-a' }),
+          findFirst: jest.fn().mockResolvedValue({
+            status: 'active',
+            deleted_at: null,
+            tenant_id: 'tenant-a',
+          }),
         },
         access_grants: { findMany: jest.fn().mockResolvedValue([]) },
         access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
-        tenant_security_settings: { findUnique: jest.fn().mockResolvedValue(null) },
+        tenant_security_settings: {
+          findUnique: jest.fn().mockResolvedValue(null),
+        },
         $queryRaw: jest.fn(),
         $executeRaw: jest.fn(),
         $transaction: jest.fn(),
       };
     }
 
-    it('preserves an UnauthorizedException from an invalid impersonation token', async () => {
-      const strategy = new SupabaseStrategy(buildPrisma() as never);
-      await expect(
-        strategy.validate(
-          {
-            headers: { 'x-impersonation-token': 'impersonation_invalid' },
-            originalUrl: '/api/v1/students',
-          } as never,
-          payload,
-        ),
-      ).rejects.toBeInstanceOf(UnauthorizedException);
-    });
-
-    it('sanitizes an unexpected impersonation-store failure', async () => {
+    // INV-AUTHZ-351: the token is refused before any session store is read,
+    // so there is no store failure left to sanitize.
+    it.each([
+      'impersonation_invalid',
+      'impersonation_123e4567-e89b-42d3-a456-426614174000',
+      '',
+    ])('refuses the impersonation token "%s" unread', async (token) => {
       const prisma = buildPrisma();
-      prisma.$queryRaw.mockRejectedValue(new Error('database details'));
+      prisma.$queryRaw.mockResolvedValue([{ has_verified_factor: false }]);
       const strategy = new SupabaseStrategy(prisma as never);
 
       await expect(
         strategy.validate(
           {
-            headers: {
-              'x-impersonation-token':
-                'impersonation_123e4567-e89b-42d3-a456-426614174000',
-            },
+            headers: { 'x-impersonation-token': token },
             originalUrl: '/api/v1/students',
           } as never,
           payload,
         ),
-      ).rejects.toThrow('Unable to verify impersonation session');
+      ).rejects.toMatchObject({ status: 403 });
+      // The one raw read is the account's own assurance (SEC-005).
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
     });
   });
 });

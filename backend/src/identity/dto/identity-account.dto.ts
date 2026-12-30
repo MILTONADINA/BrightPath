@@ -1,13 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsIn,
+  IsInt,
   IsISO8601,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
+  Min,
   Validate,
   ValidatorConstraint,
   isEmail,
@@ -121,14 +125,20 @@ export class IdentityContactChangeStartDto {
 }
 
 export class IdentityContactChangeProveOldDto {
-  @ApiProperty({ description: 'Six-digit single-use code', pattern: '^[0-9]{6}$' })
+  @ApiProperty({
+    description: 'Six-digit single-use code',
+    pattern: '^[0-9]{6}$',
+  })
   @IsString()
   @Matches(CONTACT_CODE)
   code!: string;
 }
 
 export class IdentityContactChangeProveNewDto {
-  @ApiProperty({ description: 'Six-digit single-use code', pattern: '^[0-9]{6}$' })
+  @ApiProperty({
+    description: 'Six-digit single-use code',
+    pattern: '^[0-9]{6}$',
+  })
   @IsString()
   @Matches(CONTACT_CODE)
   code!: string;
@@ -167,7 +177,8 @@ export class IdentityContactChangeViewDto {
   old_proof_method!: (typeof OLD_PROOF_METHODS)[number];
 
   @ApiProperty({
-    description: 'Operator evidence recorded; a second administrator must confirm',
+    description:
+      'Operator evidence recorded; a second administrator must confirm',
   })
   awaiting_second_administrator!: boolean;
 
@@ -182,7 +193,7 @@ export class IdentityContactChangeCurrentDto {
   @ApiProperty({
     type: IdentityContactChangeViewDto,
     nullable: true,
-    description: 'The caller\'s one open change, or null',
+    description: "The caller's one open change, or null",
   })
   item!: IdentityContactChangeViewDto | null;
 }
@@ -240,12 +251,41 @@ export class IdentityContextDto {
   organization_id!: string | null;
 }
 
+/** GET identity/contexts paging: at most 100 contexts per page. */
+export class IdentityContextListQueryDto {
+  @ApiPropertyOptional({ default: 100, minimum: 1, maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'next_cursor of the previous page: the school id of its last context',
+  })
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
+}
+
 export class IdentityContextListDto {
   @ApiProperty({ type: [IdentityContextDto] })
   items!: IdentityContextDto[];
 
   @ApiProperty({
-    description: 'Always true: the live membership set is bounded',
+    description:
+      'False when more contexts exist than this page returned (at most 100 per page): pass next_cursor to read the rest',
   })
   complete!: boolean;
+
+  @ApiProperty({
+    format: 'uuid',
+    nullable: true,
+    type: String,
+    description: 'Pass as `cursor` for the next page; null on the last page',
+  })
+  next_cursor!: string | null;
 }

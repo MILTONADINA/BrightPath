@@ -7,6 +7,13 @@ import { PublishEnrolmentPolicyDto } from './dto/publish-enrolment-policy.dto';
 import { EnrolmentPolicyService } from './enrolment-policy.service';
 import { policyDraftDigest } from './enrolment-policy-helper';
 import { loadPublishedPolicy } from './enrolment-create-helper';
+import { ENROLMENT_CREATE_CAPABILITY } from './enrolment-grant-scope.helper';
+const schoolCapabilityGrants = jest.fn();
+jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
+  ...jest.requireActual('../auth/role-grants/school-capability-grants.helper'),
+  schoolCapabilityGrants: (...args: unknown[]) =>
+    schoolCapabilityGrants(...args) as unknown,
+}));
 
 // Row BP-ENROLMENT-CREATE-001 (FR-021; LB-07-ACADEMIC): the school drafts and
 // publishes its enrolment-prerequisite policy. Each test fails if the predicate,
@@ -120,10 +127,17 @@ function publishCalls(tx: Tx) {
 function makeService(
   options: {
     roles?: Array<{ role: string; organization_id: string | null }>;
+    schools?: string[];
     tx?: Tx;
   } = {},
 ) {
   const tx = options.tx ?? makeTx();
+  // OWNER-GRANT-001: authority is the caller's current school grants of
+  // BP-ENROLMENT-CREATE-001; role rows stay present to show they grant nothing.
+  schoolCapabilityGrants.mockReset();
+  schoolCapabilityGrants.mockResolvedValue(
+    (options.schools ?? [SCHOOL]).map((organizationId) => ({ organizationId })),
+  );
   const prisma = {
     user_roles: {
       findMany: jest
@@ -240,21 +254,32 @@ describe('BP-ENROLMENT-CREATE-001 enrolment-prerequisite policy', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('refuses an actor whose role rows authorize only another school, before any transaction', async () => {
-      const { service, prisma } = makeService({
-        roles: [{ role: UserRole.ADMIN, organization_id: OTHER_SCHOOL }],
+    it('OWNER-GRANT-001 reads the current BP-ENROLMENT-CREATE-001 grants of the caller in the tenant', async () => {
+      const { service } = makeService();
+      await service.draft(TENANT, ACTOR, draftDto());
+      expect(schoolCapabilityGrants).toHaveBeenCalledWith(expect.anything(), {
+        tenantId: TENANT,
+        principalId: ACTOR,
+        capabilities: [ENROLMENT_CREATE_CAPABILITY],
       });
+    });
+
+    it('refuses a sibling-school grant before any transaction', async () => {
+      const { service, prisma } = makeService({ schools: [OTHER_SCHOOL] });
       await expect(service.draft(TENANT, ACTOR, draftDto())).rejects.toThrow(
         ForbiddenException,
       );
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
-    it('refuses a role that is not a school administrator (teacher cannot configure the policy)', async () => {
+    it('refuses a tenant-wide ADMIN role label with no current grant (role labels never authorize)', async () => {
       const { service, prisma } = makeService({
-        roles: [{ role: UserRole.TEACHER, organization_id: null }],
+        roles: [{ role: UserRole.ADMIN, organization_id: null }],
+        schools: [],
       });
-      await expect(service.draft(TENANT, ACTOR, draftDto())).rejects.toThrow();
+      await expect(service.draft(TENANT, ACTOR, draftDto())).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });
@@ -374,13 +399,14 @@ describe('BP-ENROLMENT-CREATE-001 enrolment-prerequisite policy', () => {
       expect(audit.logAwait).not.toHaveBeenCalled();
     });
 
-    it('refuses an actor with no school-administrator role before any transaction', async () => {
+    it('refuses a school ADMIN role label with no current grant before any transaction', async () => {
       const { service, prisma } = makeService({
-        roles: [{ role: UserRole.TEACHER, organization_id: SCHOOL }],
+        roles: [{ role: UserRole.ADMIN, organization_id: SCHOOL }],
+        schools: [],
       });
       await expect(
         service.publish(TENANT, ACTOR, VERSION, publishDto()),
-      ).rejects.toThrow();
+      ).rejects.toThrow(ForbiddenException);
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });

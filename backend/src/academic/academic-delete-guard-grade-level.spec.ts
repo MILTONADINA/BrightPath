@@ -82,7 +82,10 @@ function harness(
     }),
     student_enrollments: { count: restrictedEnrollments },
     classes: { count: restrictedClasses },
-    grade_levels: { deleteMany },
+    grade_levels: {
+      deleteMany,
+      findFirst: jest.fn(async () => ({ id: GRADE_LEVEL_ID })),
+    },
   };
 
   const prisma = {

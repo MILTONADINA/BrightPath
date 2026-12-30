@@ -67,10 +67,14 @@ export function assertDecisionShape(
   const invalid = (message: string) =>
     new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, message);
   if ((dto.kind === 'OVERRIDE') !== (dto.state === 'OVERRIDDEN')) {
-    throw invalid('OVERRIDDEN is recorded only by an OVERRIDE, and an OVERRIDE records OVERRIDDEN');
+    throw invalid(
+      'OVERRIDDEN is recorded only by an OVERRIDE, and an OVERRIDE records OVERRIDDEN',
+    );
   }
   if (dto.kind !== 'DECISION' && dto.base_version === 0) {
-    throw invalid('An override or correction must link the decision it supersedes');
+    throw invalid(
+      'An override or correction must link the decision it supersedes',
+    );
   }
   if (dto.kind === 'OVERRIDE') {
     if (!dto.override_expires || new Date(dto.override_expires) <= now) {
@@ -88,7 +92,10 @@ export function assertChainBase(
   dto: TertiaryRecordEligibilityDecisionDto,
 ): void {
   const headVersion = head?.version_no ?? 0;
-  if (headVersion !== dto.base_version || (head && head.id !== dto.supersedes_id)) {
+  if (
+    headVersion !== dto.base_version ||
+    (head && head.id !== dto.supersedes_id)
+  ) {
     throw new DomainException(
       ErrorCode.TERTIARY_ATTENDANCE_STALE_BASE,
       'The decision changed since it was read; reload and decide on the current version',

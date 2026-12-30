@@ -20,10 +20,8 @@ part 'platform_system_controller_get_system_health200_response.g.dart';
 @BuiltValue()
 abstract class PlatformSystemControllerGetSystemHealth200Response
     implements
-        Built<
-          PlatformSystemControllerGetSystemHealth200Response,
-          PlatformSystemControllerGetSystemHealth200ResponseBuilder
-        > {
+        Built<PlatformSystemControllerGetSystemHealth200Response,
+            PlatformSystemControllerGetSystemHealth200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class PlatformSystemControllerGetSystemHealth200Response
 
   PlatformSystemControllerGetSystemHealth200Response._();
 
-  factory PlatformSystemControllerGetSystemHealth200Response([
-    void updates(PlatformSystemControllerGetSystemHealth200ResponseBuilder b),
-  ]) = _$PlatformSystemControllerGetSystemHealth200Response;
+  factory PlatformSystemControllerGetSystemHealth200Response(
+          [void updates(
+              PlatformSystemControllerGetSystemHealth200ResponseBuilder b)]) =
+      _$PlatformSystemControllerGetSystemHealth200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformSystemControllerGetSystemHealth200ResponseBuilder b,
-  ) => b;
+          PlatformSystemControllerGetSystemHealth200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformSystemControllerGetSystemHealth200Response>
-  get serializer =>
-      _$PlatformSystemControllerGetSystemHealth200ResponseSerializer();
+      get serializer =>
+          _$PlatformSystemControllerGetSystemHealth200ResponseSerializer();
 }
 
 class _$PlatformSystemControllerGetSystemHealth200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PlatformSystemControllerGetSystemHealth200Response
-        > {
+            PlatformSystemControllerGetSystemHealth200Response> {
   @override
   final Iterable<Type> types = const [
     PlatformSystemControllerGetSystemHealth200Response,
-    _$PlatformSystemControllerGetSystemHealth200Response,
+    _$PlatformSystemControllerGetSystemHealth200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$PlatformSystemControllerGetSystemHealth200ResponseSerializer
     PlatformSystemControllerGetSystemHealth200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +129,8 @@ class _$PlatformSystemControllerGetSystemHealth200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SurfaceContractsSystemHealthResponseDto,
-            ),
+            specifiedType:
+                const FullType(SurfaceContractsSystemHealthResponseDto),
           ) as SurfaceContractsSystemHealthResponseDto;
           result.data.replace(valueDes);
           break;

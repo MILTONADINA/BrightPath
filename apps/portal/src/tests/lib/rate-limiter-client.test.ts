@@ -4,16 +4,8 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-// Mock dependencies before importing the module under test
-vi.mock('@/lib/secure-storage', () => ({
-  secureStorage: {
-    getItem: vi.fn(),
-    setItem: vi.fn(),
-    removeItem: vi.fn(),
-    clear: vi.fn(),
-  },
-}));
-
+// Mock dependencies before importing the module under test. The record store
+// (rate-limit-store.ts) is the real in-memory one: nothing is persisted.
 vi.mock('@/lib/config', () => ({
   getConfig: vi.fn(() => ({
     rateLimit: {
@@ -24,44 +16,11 @@ vi.mock('@/lib/config', () => ({
 }));
 
 import { rateLimiter } from '@/lib/rate-limiter-client';
-import { secureStorage } from '@/lib/secure-storage';
 
 describe('ClientRateLimiter', () => {
-  // In-memory store that mimics secureStorage
-  let store: Record<string, { value: unknown; expiresAt?: number }> = {};
-
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers();
-    store = {};
-
-    vi.mocked(secureStorage.getItem).mockImplementation(async (key: string) => {
-      const item = store[key];
-      if (!item) return null;
-      if (item.expiresAt && Date.now() > item.expiresAt) {
-        delete store[key];
-        return null;
-      }
-      return item.value as unknown;
-    });
-
-    vi.mocked(secureStorage.setItem).mockImplementation(
-      async (key: string, value: unknown, ttlMinutes?: number) => {
-        store[key] = {
-          value,
-          expiresAt: ttlMinutes ? Date.now() + ttlMinutes * 60_000 : undefined,
-        };
-      },
-    );
-
-    vi.mocked(secureStorage.removeItem).mockImplementation(async (key: string) => {
-      delete store[key];
-    });
-
-    vi.mocked(secureStorage.clear).mockImplementation(async (prefix = "") => {
-      for (const k of Object.keys(store)) {
-        if (k.startsWith(prefix)) delete store[k];
-      }
-    });
+    await rateLimiter.clearAll();
   });
 
   afterEach(async () => {

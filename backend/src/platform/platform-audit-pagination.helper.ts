@@ -5,9 +5,24 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { SearchAuditLogsDto } from './dto/search-audit-logs.dto';
 import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from '../audit/audit-search.constants';
+import { SearchAuditLogsDto } from './dto/search-audit-logs.dto';
 import { authoritativeAuditLogWhere } from '../audit/audit-read-scope.helper';
+
+/**
+ * Metadata-only projection (FR-002, BP-AUDIT-SEARCH-001). `changes` (payload),
+ * ip_address, user_agent and error_message are never selected on this operator
+ * path: a search reveals that a control-plane fact happened, never its content.
+ */
+export const PLATFORM_AUDIT_SELECT = {
+  id: true,
+  tenant_id: true,
+  user_id: true,
+  action: true,
+  resource_type: true,
+  resource_id: true,
+  created_at: true,
+} satisfies Prisma.audit_logsSelect;
 
 /**
  * Feature 37 FR-002 (LB-06-F09, O-37-1): the platform operator's audit search
@@ -63,6 +78,7 @@ export async function searchAuditLogPage(
     const [data, total] = await Promise.all([
       prisma.audit_logs.findMany({
         where,
+        select: PLATFORM_AUDIT_SELECT,
         orderBy,
         skip: (page - 1) * limit,
         take: limit,
@@ -78,6 +94,7 @@ export async function searchAuditLogPage(
   const [rows, total] = await Promise.all([
     prisma.audit_logs.findMany({
       where,
+      select: PLATFORM_AUDIT_SELECT,
       orderBy,
       ...createdAtCursorArgs(cursor),
       take: limit + 1,

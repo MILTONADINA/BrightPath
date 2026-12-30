@@ -103,8 +103,12 @@ describe('FR-028 named dataset preload: session scope, tenant + school predicate
   describe('query DTO is strict, whitelisted and bounded at 100', () => {
     it('accepts limit 100 and rejects limit 101 and 0', async () => {
       expect(await dtoErrors({ school_id: SCHOOL, limit: 100 })).toEqual([]);
-      expect(await dtoErrors({ school_id: SCHOOL, limit: 101 })).toContain('limit');
-      expect(await dtoErrors({ school_id: SCHOOL, limit: 0 })).toContain('limit');
+      expect(await dtoErrors({ school_id: SCHOOL, limit: 101 })).toContain(
+        'limit',
+      );
+      expect(await dtoErrors({ school_id: SCHOOL, limit: 0 })).toContain(
+        'limit',
+      );
     });
 
     it('rejects a tenant_id or principal_id supplied by the client', async () => {
@@ -113,7 +117,9 @@ describe('FR-028 named dataset preload: session scope, tenant + school predicate
         tenant_id: FOREIGN_TENANT,
         principal_id: OTHER_USER,
       });
-      expect(errs).toEqual(expect.arrayContaining(['tenant_id', 'principal_id']));
+      expect(errs).toEqual(
+        expect.arrayContaining(['tenant_id', 'principal_id']),
+      );
     });
 
     it('requires a UUID school leaf', async () => {
@@ -127,7 +133,10 @@ describe('FR-028 named dataset preload: session scope, tenant + school predicate
       '%s carries tenant_id AND organization_id = school leaf',
       (c) => {
         expect(collectionWhere(c, scope)).toEqual(
-          expect.objectContaining({ tenant_id: TENANT, organization_id: SCHOOL }),
+          expect.objectContaining({
+            tenant_id: TENANT,
+            organization_id: SCHOOL,
+          }),
         );
       },
     );
@@ -136,7 +145,10 @@ describe('FR-028 named dataset preload: session scope, tenant + school predicate
       const where = collectionWhere('attendance', scope) as {
         tenant_id: string;
         students: Record<string, unknown>;
-        attendance_records: { tenant_id: string; classes: Record<string, unknown> };
+        attendance_records: {
+          tenant_id: string;
+          classes: Record<string, unknown>;
+        };
       };
       expect(where.tenant_id).toBe(TENANT);
       expect(where.students).toEqual(
@@ -182,9 +194,18 @@ describe('FR-028 named dataset preload: session scope, tenant + school predicate
         const table = c === 'attendance' ? 'attendance_entries' : c;
         const prisma = { [table]: { findMany } } as never;
 
-        const out = await loadCollectionPage(prisma, c, scope, null, SYNC_DATASET_PAGE_MAX);
+        const out = await loadCollectionPage(
+          prisma,
+          c,
+          scope,
+          null,
+          SYNC_DATASET_PAGE_MAX,
+        );
 
-        const args = findMany.mock.calls[0][0] as { take: number; where: unknown };
+        const args = findMany.mock.calls[0][0] as {
+          take: number;
+          where: unknown;
+        };
         expect(args.take).toBeLessThanOrEqual(SYNC_DATASET_PAGE_MAX + 1);
         expect(out.rows.length).toBeLessThanOrEqual(100);
         expect(out.more).toBe(true);

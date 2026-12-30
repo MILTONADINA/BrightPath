@@ -75,20 +75,6 @@ const sampleRequest: BankTransferRequest = {
 };
 
 describe('BankTransferReviewCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <BankTransferReviewCard
-        request={sampleRequest}
-        verificationNotes=""
-        onNotesChange={vi.fn()}
-        onVerify={vi.fn()}
-        onCancel={vi.fn()}
-        isVerifying={false}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows reference number in title', () => {
     wrap(
       <BankTransferReviewCard

@@ -1,12 +1,11 @@
-import type { OnboardingState } from "@/lib/api/analytics";
+import type { OnboardingState } from '@/lib/api/analytics';
 import { prodConsole } from '@/lib/production-logger';
-
-const draftKey = (userId: string, persona: string) => `onboarding_draft_${userId}_${persona}`;
+import { browserStore } from '@/lib/auth/durable-auth-storage';
 
 export function getOnboardingDraft(userId: string, persona: string): OnboardingState | null {
   try {
-    const raw = localStorage.getItem(draftKey(userId, persona));
-    return raw ? JSON.parse(raw) as OnboardingState : null;
+    const raw = browserStore.onboardingDraft(userId, persona).getItem();
+    return raw ? (JSON.parse(raw) as OnboardingState) : null;
   } catch (error) {
     prodConsole.error('Failed to load local draft', error);
     return null;
@@ -15,7 +14,7 @@ export function getOnboardingDraft(userId: string, persona: string): OnboardingS
 
 export function saveOnboardingDraft(userId: string, persona: string, state: OnboardingState) {
   try {
-    localStorage.setItem(draftKey(userId, persona), JSON.stringify(state));
+    browserStore.onboardingDraft(userId, persona).setItem(JSON.stringify(state));
   } catch (error) {
     prodConsole.error('Failed to save local draft', error);
   }
@@ -23,9 +22,7 @@ export function saveOnboardingDraft(userId: string, persona: string, state: Onbo
 
 function numericSteps(steps: unknown): number[] {
   if (!Array.isArray(steps)) return [];
-  return steps
-    .map((step) => Number(step))
-    .filter((step) => Number.isInteger(step) && step >= 0);
+  return steps.map((step) => Number(step)).filter((step) => Number.isInteger(step) && step >= 0);
 }
 
 /**
@@ -36,18 +33,19 @@ function numericSteps(steps: unknown): number[] {
 export function prepareOnboardingState(
   serverState: OnboardingState,
   localDraft: OnboardingState | null,
-  resumeCompleted: boolean,
+  resumeCompleted: boolean
 ): OnboardingState {
   const localIsAhead = isLocalDraftAhead(serverState, localDraft);
-  const preferred = localIsAhead && localDraft
-    ? {
-        ...serverState,
-        ...localDraft,
-        id: serverState.id,
-        user_id: serverState.user_id,
-        tenant_id: serverState.tenant_id,
-      }
-    : serverState;
+  const preferred =
+    localIsAhead && localDraft
+      ? {
+          ...serverState,
+          ...localDraft,
+          id: serverState.id,
+          user_id: serverState.user_id,
+          tenant_id: serverState.tenant_id,
+        }
+      : serverState;
   const normalized = {
     ...preferred,
     completed_steps: numericSteps(preferred.completed_steps),
@@ -61,12 +59,12 @@ export function prepareOnboardingState(
 
 export function isLocalDraftAhead(
   serverState: OnboardingState,
-  localDraft: OnboardingState | null,
+  localDraft: OnboardingState | null
 ): boolean {
   return Boolean(
     localDraft &&
     !serverState.completed_at &&
     !localDraft.completed_at &&
-    localDraft.current_step > serverState.current_step,
+    localDraft.current_step > serverState.current_step
   );
 }

@@ -6,14 +6,35 @@
  */
 import { checkEvidenceFiles, type EvidenceFile } from './evidence-records.cli';
 
-const DIMENSIONS = ['STARTUP', 'INTERACTION', 'MEMORY', 'STORAGE', 'BATTERY', 'SYNC'];
+const DIMENSIONS = [
+  'STARTUP',
+  'INTERACTION',
+  'MEMORY',
+  'STORAGE',
+  'BATTERY',
+  'SYNC',
+];
 const REF = `docs/product/country-evidence/runs/fixture.json@sha256:${'a'.repeat(64)}`;
-const SLOW_4G = { label: 'Slow 4G', rtt_ms: 150, downlink_kbps: 1600, uplink_kbps: 600 };
+const SLOW_4G = {
+  label: 'Slow 4G',
+  rtt_ms: 150,
+  downlink_kbps: 1600,
+  uplink_kbps: 600,
+};
 
 const completeEnvelope = () => ({
-  device: { model: 'Fixture-Phone', ram_gb: 2, obtainable_in_country: true, country_code: 'GH' },
+  device: {
+    model: 'Fixture-Phone',
+    ram_gb: 2,
+    obtainable_in_country: true,
+    country_code: 'GH',
+  },
   network_profile: SLOW_4G,
-  thresholds: DIMENSIONS.map((dimension) => ({ dimension, limit: 1, unit: 'u' })),
+  thresholds: DIMENSIONS.map((dimension) => ({
+    dimension,
+    limit: 1,
+    unit: 'u',
+  })),
   measurements: DIMENSIONS.map((dimension) => ({
     dimension,
     value: 0.5,
@@ -31,7 +52,10 @@ const completeEnvelope = () => ({
   },
 });
 
-const file = (record: unknown, extra: Record<string, unknown> = {}): EvidenceFile => ({
+const file = (
+  record: unknown,
+  extra: Record<string, unknown> = {},
+): EvidenceFile => ({
   relPath: 'docs/product/country-evidence/device/fixture-device.json',
   bytes: Buffer.from(
     JSON.stringify({
@@ -102,10 +126,16 @@ describe('FR-002 device envelopes through the evidence runner', () => {
     const result = checkEvidenceFiles([
       file(
         { ...completeEnvelope(), measurements: [] },
-        { evidential: false, status: 'PROPOSAL', non_evidential_notice: 'not evidence' },
+        {
+          evidential: false,
+          status: 'PROPOSAL',
+          non_evidential_notice: 'not evidence',
+        },
       ),
     ]);
     expect(result.failures).toEqual([]);
-    expect(result.infos.map((i) => i.rule)).toContain('DEVICE_ENVELOPE.MEASUREMENT_MISSING');
+    expect(result.infos.map((i) => i.rule)).toContain(
+      'DEVICE_ENVELOPE.MEASUREMENT_MISSING',
+    );
   });
 });

@@ -37,7 +37,7 @@ export function AccommodationChips({ slotId }: { slotId: string }) {
       {rows.isLoading ? (
         <LoadingRows rows={2} label="Loading arrangements" />
       ) : rows.error ? (
-        <ErrorPanel error={rows.error} context="arrangement list" onRetry={() => rows.refetch()} />
+        <ErrorPanel error={rows.error} context="arrangement list" onRetry={() => { void rows.refetch(); }} />
       ) : withAdjustments.length === 0 ? (
         <EmptyMessage>No operational arrangements for seated candidates.</EmptyMessage>
       ) : (

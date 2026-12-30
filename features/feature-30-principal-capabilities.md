@@ -92,6 +92,93 @@
 - **FR-016** (BP-GRANT-REVOKE-001): Revoking MUST remove one live grant without deleting the principal or unrelated grants; direct invocation, stale token, offline replay, job, event and file paths and reinstatement races MUST satisfy `BP-REVOCATION-001`.
 - **FR-017** (BP-GRANT-REVOKE-001): At effective exit, specified access MUST be revoked at the next protected boundary while authorized payslip access and indeterminate payroll recovery are preserved, and each asset, handover and retention work item MUST be reported separately under interruption.
 - **FR-018** (BP-GRANT-REVOKE-001): A revoked entitlement or relationship MUST remove the action; the direct URL, deep link, server read and offline replay MUST all deny it, and hidden navigation alone MUST NOT satisfy the criterion.
+- **FR-019** (BP-GRANT-REVOKE-001, BP-GRANT-ISSUE-001): A staff exit and a user deprovision MUST end the person's access grants for every school the person leaves, not only their role rows, in the same transaction as the removal:
+  1. **What ends.** Every live or not-yet-effective grant of that principal in that tenant at a school left: a staff exit leaves the school of the staff record; a school-scoped deprovision leaves the deprovisioning actor's schools. A tenant-wide actor (the only actor that may remove tenant-wide authority) also ends the principal's TENANT-scope grants, and a tenant-wide deprovision ends every grant the principal holds in the tenant. Grants at another school, in another tenant and PLATFORM grants stay untouched.
+  2. **How.** A role grant ends by an appended revocation fact and a REVOKED event; the grant row is not rewritten. An operation grant, which readers judge by status, ends by the FR-014/FR-016 transition and its event; a school-named approver nomination ends by the FR-025 append path. The operations FR-017 preserves (own payslip, payroll recovery) stay; a not-yet-effective grant that mixes them with other operations keeps only those, from its own start.
+  3. **Failure.** A revocation that cannot be written fails the whole exit, so an exit is never reported done while a grant survives. An exit that would leave a school with no current school administrator is refused. A removal that would end a `school_administrator` grant, live or scheduled, is refused unless the actor may revoke that role (BP-GRANT-ISSUE-001 ceiling; a legacy label is not a grantor), and an exit is refused for that before it is recorded. Every path that records an exit (the employment transition, the direct staff exit and the access exit fence) asks both administrator rules first. A due exit fence that may not end an administrator grant holds that grant alone, ends every other grant and the sessions, and is left in attention for someone who may; a due staff exit that is refused is recorded for attention, never only logged. The person's id is brought to one spelling before any comparison or lock. A grant written for the leaver, or a revocation at the school, that commits while the removal runs MUST NOT be overtaken by it. Running an exit again changes nothing.
+  4. **Survivors.** A grant that survives elsewhere keeps the identity: the profile is not archived, no identity-wide ban follows and sessions of a tenant where authority survives are not ended on behalf of a school-scoped actor.
+- **FR-040** (BP-BLUEPRINT-0128-001, INV-AUTHZ-350): A platform route MUST admit only a tenant-less principal holding a live platform-operator grant; a `platform_admin` or `super_admin` role row without that grant, or a row scoped to a tenant or school, MUST create no authority.
+- **FR-041** (BP-GRANT-REVOKE-001, INV-AUTHZ-350): Revoking or expiring the platform-operator grant MUST end platform access on the next request, including cross-school money and tenant writes, without changing or deleting the role row.
+- **FR-042** (BP-BLUEPRINT-0135-001, INV-AUTHZ-350): Every direct reader of role rows (role-mutation ceilings, control-plane capability reads, the current-authority projection) MUST apply the same rule as the request snapshot, and a dropped label MUST NOT remove the second-factor requirement it carried.
+- **FR-043** (BP-BLUEPRINT-0128-001, INV-AUTHZ-353): `vendor` is a platform role with platform-wide aggregate reads only. A `vendor` row MUST create authority only for a tenant-less principal on a row with no tenant and no school, and a vendor MUST be admitted to the platform metrics, the subscription summary and the plan catalogue reads and to no route that returns per-school or personal data, including the principal transfer list. These reads are the one exception to FR-040.
+- **FR-045** (BP-GRANT-BOOTSTRAP-001, INV-AUTHZ-356, PROVISIONAL): A principal holding a live platform-operator grant MUST NOT initialize an organization or accept a school invitation of any purpose. The refusal MUST say it is a platform account and a separate account is needed for a school; nothing is written and the invitation stays pending.
+
+#### School-named approvers
+
+Decision of 2026-12-22: each school, and each institution, names its own approvers; administrators and platform operators get no approval power automatically; nobody appoints themselves; nobody approves their own work. These clauses refine BP-GRANT-ISSUE-001 and BP-GRANT-REVOKE-001. "School" means the ADR-006 leaf school. They enable no operation and admit no release.
+
+- **FR-019** (BP-GRANT-ISSUE-001): The approver families MUST be one closed, additively extensible list; any other value, including a wildcard, a role label or a catalogued operation id, MUST be refused before any read or write.
+- **FR-020** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): Only a current school administrator of that exact school, active, stepped-up and not impersonated, MUST be able to name or withdraw an approver, and MUST be re-checked under the school grant lock. No administrator or platform-operator label confers approval.
+- **FR-021** (BP-GRANT-ISSUE-001): Nobody MUST be able to name, or withdraw, their own nomination.
+- **FR-022** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): A nominee MUST be an active person of the same tenant and a member of that school, both when named and at every approval check; a person who has left the school holds no approval from an earlier nomination. Wherever an approver module decides that membership (a naming, the approval check, and whether any nominee is still usable), a member is a staff member of the school by the one reader of FR-072 (Staff membership), asked at the database time of the rest of the decision, so an ended or revoked staff grant ends it. Transitional and PROVISIONAL, to be removed: a role label row at exactly that tenant and school also counts, whatever its label, so that no member today loses membership; while it stands, a person holding such a row stays a member after their staff grant ends.
+- **FR-023** (BP-GRANT-ISSUE-001): A nomination MUST carry a finite window that ends after it starts and does not start in the past, and every naming and withdrawal MUST carry a non-blank reason of at most 500 characters.
+- **FR-024** (BP-GRANT-ISSUE-001): There MUST be at most one live or scheduled nomination per person, family and school; a forbidden duty combination MUST be refused, whether the rule is a recorded pair or one the grant store holds in force (the published platform and school duty rules of feature 82 FR-017); a retried intent MUST return the first result and a changed request under the same intent MUST be refused.
+- **FR-025** (BP-GRANT-REVOKE-001): Nomination history MUST be append-only: a withdrawal appends a revocation, an event and an audit row together, a nomination is withdrawn once, and a correction supersedes a predecessor of the same person, family and school in one transaction. A scheduled exit and a data erasure MUST end a nomination through the same append path and MUST NOT update its row; ending an already ended nomination does nothing. An exit or erasure in which the actor is the named person MUST be refused (`APPROVER_SELF_NAMING`), and a revoke, narrow or reinstate aimed at a nomination id MUST answer `APPROVER_NOMINATION_WITHDRAW_ONLY`. The database MUST refuse a change or deletion of a nomination and a history without its actor and reason.
+- **FR-026** (BP-GRANT-ISSUE-001): The approval check MUST take the tenant from the authenticated request only, match the exact school, family and person inside the half-open window with no committed revocation (whatever its `revoked_at`), count no role-bearing, delegable or non-active grant, and refuse when the tenant is absent, the session is impersonated, the school or person is not active, or the lookup cannot be completed. The evaluation time MUST be the database clock; no consumer can supply it. When the consumer supplies its transaction, the check MUST take the school grant lock first and only then read the clock and the grants inside that transaction, and MUST refuse a transaction whose isolation level is not read committed. Naming and withdrawing take their time the same way.
+- **FR-027** (BP-GRANT-ISSUE-001): Where nobody who is still an active member of the school is named for the family, others' refusal MUST carry the stable code `APPROVER_NOT_NAMED_YET` and the prompt to invite and name an approver; where another usable approver is named, `APPROVER_NOT_NAMED`. A one-person school is refused at the approval step only.
+- **FR-028** (BP-GRANT-ISSUE-001): An approval of a piece of work MUST be refused when the approver is one of its authors (`APPROVER_OWN_WORK`) and when its authors are not known (`APPROVER_WORK_AUTHOR_UNKNOWN`). A module that approves work MUST use this check and supply every author from its own record, never from the caller's request body.
+- **FR-034** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): Every tenant, school, person, nomination and intent id that reaches the check, a naming, a withdrawal, the list or an ending MUST be compared in one spelling, whatever its letter case. An absent or empty id MUST refuse and never widen a read, and a school id that is not a uuid MUST refuse: the check answers not named, and a naming, withdrawal or ending refuses with `APPROVER_SCOPE_INVALID`. The check, a naming and a withdrawal refuse a person id that is not a uuid too. A scheduled exit MUST name its one school. The same holds for every grant writer (naming, generic issue, school role grant, reinstatement, narrowing): each MUST bring every tenant, school and person id to that one spelling at its boundary, before any comparison, lock key or query, so that the letter case of an id changes neither the lock taken nor the answer.
+- **FR-035** (BP-GRANT-ISSUE-001): A forbidden duty combination MUST be judged against every duty the person holds or is scheduled to hold at that school or tenant-wide, withdrawn and revoked ones excluded.
+- **FR-036** (BP-GRANT-REVOKE-001): Nomination rows, withdrawn or not, MUST NOT count against the grant read of a scheduled exit: a long nomination history never stops the exit from ending the person's other grants. A scheduled exit MUST page through every grant row of the leaver at its school inside one transaction, without holding them all at once, and end every unended grant it does not preserve, the ones not started yet included, keeping the original start of anything preserved; it is done only when none is left. Several grants that narrow to one preserved set MUST end as one grant that covers no time none of them covered (of two that neither overlap nor touch, the one that starts first stays), and the removal completes. A surviving preserved grant is a live grant: the sessions are kept (FR-013). A path that removes access MUST NOT refuse at a ceiling: an exit or erasure ends every unended nomination, one page at a time. A nomination that cannot be ended MUST NOT keep the leaver's other grants or sessions alive, and leaves the exit visibly unfinished. Withdrawn nominations MUST NOT count against the cap of an approver lookup either. A read or an issue MUST NOT decide on part of a list: a person's held duties past 200 and an approver lookup past 200 unended rows MUST each refuse with a named error and write nothing.
+- **FR-037** (BP-GRANT-ISSUE-001): The check MUST NOT admit a named person who holds today, at the school or tenant-wide, a duty forbidden beside the family, in whatever order the two were given. A naming, and a check inside a writing transaction, MUST take the per-person duty lock of the tenant before reading the person's duties: the school lock first, then the person lock. Every other path that grants a duty MUST take the same lock in the same order. A reinstatement MUST be refused when the grant it puts back is forbidden beside a duty the person holds.
+- **FR-038** (BP-GRANT-ISSUE-001): An issue, a school role grant or a reinstatement MUST be judged against every duty the person holds or is scheduled to hold, tenant-wide and at every school it covers, school-named nominations included and revoked or withdrawn ones excluded, and refused with `ACCESS.GRANT.DUTY_CONFLICT`. A duty-rule read past its cap MUST refuse, never answer with part of the rules.
+- **FR-039** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): The application MUST serve the naming, withdrawal and list routes. In a release-restricted runtime each MUST be refused unless a signed release manifest for that school lists its operation, and the school in the path MUST be the session's school. A browser session MUST step up for the role-grant purpose on the two write routes. The list MUST state its paging mode, and `APPROVER_NOMINATION_WITHDRAW_ONLY` MUST be a registered error code. Their catalogue rows, and those of the two capability grant routes (FR-086), cite `BP-NAMED-CAPABILITY-001`, pending registration (ledger BM-139; the owner registers it before main). It is pending because no registered id fits: `BP-GRANT-ISSUE-001` and `BP-GRANT-REVOKE-001` describe granting and revoking but are on release list A, so citing them would put these routes in the first release; no register row describes the list read; and `BP-BLUEPRINT-0420-001`, cited before, is a check every protected route passes, not these acts. No release list names the pending id, so serving them is an owner act.
+- **FR-029** (BP-GRANT-ISSUE-001): The closed list MUST carry every family for which a consuming lifecycle asks a school to name a person, under exactly one spelling; a consumer using another spelling MUST map it to the listed one. Listing a family only lets a school name a person for it: it admits no operation, supplies no rule or legal basis and enables no workflow. Platform, release-profile and capability authorities are not school families and MUST NOT be listed, except that each school-named capability of FR-088 has one listed holder family, which names who may perform that one act in that school (FR-070). A census over the production backend source MUST fail when a call site passes a family that is not listed or that cannot be resolved to a string; a port types its family as `ApproverFamily`. The check refuses an unlisted value with `APPROVER_FAMILY_UNKNOWN` before any read.
+- **FR-030** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): A school MUST be able to name and withdraw its approvers over HTTP at `/access/schools/{school}/approvers`. Only the person FR-020 allows may name or withdraw, after step-up. The school is the one in the path, checked against that person's own live administrator grant there; no body or query field may select or widen it. Each write carries a UUID `intent_id` and an `Idempotency-Key` and is applied once. The routes claim no release admission: in a release runtime they are refused until the operation catalogue admits them.
+- **FR-031** (BP-GRANT-ISSUE-001): A nomination sent with no start MUST start at the database time read under the school grant lock, and a retry of it MUST return the first result. A start that is given stays subject to FR-023.
+- **FR-032** (BP-GRANT-ISSUE-001): The person FR-020 allows (no step-up needed to read) MUST be able to list that school's nominations, keyset-paged at 25 by default and 100 at most, each with its state at the database time (scheduled, active, ended or withdrawn). No row of another school or tenant appears.
+- **FR-033** (BP-GRANT-ISSUE-001): A module that writes on the answer of the approval check MUST ask through the in-transaction form, which refuses a call without a transaction (`APPROVER_TRANSACTION_INVALID`) and a tenant other than the caller's.
+
+### One reader of a school capability (FR-072)
+
+Added 2026-12-23: module bindings on dev connect a permission to a source that refuses everyone, because nothing answers whether a person holds a capability at a school.
+
+- **FR-072 (one reader)**: The backend MUST have one reader answering whether person P holds capability C at school S of tenant T at one instant, from the grant store (`access_grants` and `access_grant_revocations`). It answers yes only for a C listed in the closed school-capability catalogue, and only through a row of that tenant, that school (scope SCHOOL) and that person, status `ACTIVE`, started and not ended at the instant, with no revocation fact, which either carries a school role whose closed list holds C, or is a named grant: no role, not delegable, and C in its operations. P MUST be a staff member of S. Nothing is cached. An unlisted id, a school approver nomination among them, is never answered.
+- **Staff membership**: P is a staff member of school S of tenant T when S is an operational leaf school of T (type school, active, not archived, with an active school record, and any parent an active root group of T), P's profile is live in T (not archived, status active or unset), and P holds at S a live staff role grant (school administrator, teacher, finance preparer or finance approver) under the same window, status and revocation conditions. A role label row is not membership, nor is a guardian or learner role. An ended or revoked role grant ends membership, so named grants stop answering. The issue route uses the same proof for grantee and issuer.
+- **Second factor**: where the catalogue or every holding row requires a second factor, the reader MUST NOT answer yes unless the caller says one was verified; it refuses with `SECURITY.STEP_UP.REQUIRED`, so the caller can demand step-up. Each caller derives that answer from the session of the request, never from a client value. The reader takes no lock: a write decided on its answer can race a revocation.
+- **The caller**: the person given is the real actor. The route form of the reader takes tenant and person from the authenticated request, refuses an impersonated request before any read (feature 05 FR-016) and refuses a person who does not hold C with `OPERATION.NOT_PERMITTED`.
+- **What it never does**: it never reads a role label (the role of a `user_roles` row, token claims) or the stored operation copy of a role row; no administrator of the school holds a capability for being one; it never answers from another tenant, a sibling school, a tenant-wide or a platform row; never admits an ended, revoked or not-yet-started grant, a holder who is not a staff member of the school, or a school that is not an operational leaf. A row limited to purposes is not held, because the reader is given no purpose. It is not the authority for a tenant owner, a platform operator or a per-record right (assigned course, guardian relationship, record ownership). It does not judge duty pairs, which are refused at issue. This clause binds no module to it and adds no capability to any role.
+- **AS-SC1**: A live role grant whose list holds C, and a live grant with no role that names C, are each answered yes; an administrator of the school with no grant naming C is answered no.
+- **AS-SC2**: Each condition of FR-072 has a case answered no that is answered yes when that one condition is removed.
+- **AS-SC3**: A second-factor row refuses with `SECURITY.STEP_UP.REQUIRED` without the factor and admits with it; the route form reads for the request's own subject and reads nothing for an impersonated one; a revocation is seen by the next call.
+
+### Named school capability grants (FR-080 to FR-086)
+
+PROVISIONAL: decided for dev by the CTO session, supervisor ruling 2026-12-23; the owner confirms before main (`docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md`, ledger row BM-033). These clauses write the rows FR-072 reads.
+
+- **FR-080 (closed catalogue)**: A capability MUST be granted only when the closed catalogue lists it, with its spec line, its second-factor condition and its duty pairs. Any other value (an unlisted capability, a wildcard, a role label, a grant-management operation, a role operation, an approver operation) MUST be refused before any read or write. The catalogue enables no operation and admits nothing to a release.
+- **FR-081 (grant shape)**: A capability grant is one `access_grants` row: no role, `operations` naming exactly that capability, scope SCHOOL of one active leaf school, not delegable, no purpose, the catalogue's second-factor condition, and a window that ends after it starts and does not start in the past. No tenant-wide grant exists.
+- **FR-082 (issuer)**: Only a current school administrator of that exact school, active, stepped up and not impersonating, MUST be able to grant or withdraw, re-checked under the school grant lock; never for themselves. Being the tenant owner or a platform operator gives no right here.
+- **FR-083 (grantee)**: The grantee MUST be a staff member of that school by FR-072 staff membership (a live staff role grant there; a role label row is not read). The issuer MUST pass the same proof besides holding the school-administrator grant.
+- **FR-084 (duties)**: A grant MUST be refused when the person holds or is scheduled to hold, at that school or tenant-wide, a duty forbidden beside the capability (the catalogue pairs, in either order, and the recorded and published rules), under the person duty lock. A person holds at most one live or scheduled grant of one capability at one school.
+- **FR-085 (history)**: A grant and its withdrawal each append an event and an audit row with the reason; a withdrawal appends a revocation and never rewrites the grant row; a grant is withdrawn once; a retried intent returns the first result and a changed request under the same intent is refused. A scheduled exit ends the leaver's grants, except what FR-017 preserves: a `payroll.recovery` grant stays on record, is not held while the person is not a staff member of the school (FR-072), answers again if they rejoin inside its window, and can be withdrawn.
+- **FR-086 (routes)**: `POST /access/schools/{school}/capabilities` and `POST /access/schools/{school}/capabilities/{id}/withdrawals` serve it. The school is the one in the path. Each write needs the role-grant step-up, a UUID `intent_id` and an `Idempotency-Key`. A release runtime refuses both until the operation catalogue admits them.
+
+- **FR-087 (PROVISIONAL: the holder is not named)**: For each capability listed here no spec sentence names who holds it (its citation is an API line naming the capability, or there is none), and the act is inside one school (supervisor ruling 2026-12-23): the school administrator MAY grant it under FR-080 to FR-086; it is never a role default. Tenant-wide, cross-school and platform acts stay refused. Listed (115): `academic.level.read`, `academic.level.write`, `academic.subject.read`, `academic.subject.write`, `alumni.comms.emergency`, `alumni.community.link`, `alumni.contribution.accept`, `alumni.directory.read`, `alumni.directory.search`, `alumni.event.accommodation.record`, `alumni.event.attendance`, `alumni.event.create`, `alumni.event.media.publish`, `alumni.event.operate`, `alumni.event.policy.manage`, `alumni.event.thanks.author`, `alumni.event.thanks.dispatch`, `alumni.event.update`, `alumni.invite`, `alumni.job.moderate`, `alumni.job.post`, `alumni.newsletter.approve`, `alumni.newsletter.compose`, `alumni.story.publish`, `assignment.extend`, `assignment.grade`, `assignment.lateness.review`, `assignment.publish`, `communication.dispatch`, `department.manage`, `department.read`, `employment.assessment.record`, `employment.clock.manual`, `employment.leave.decide`, `employment.leave.read`, `employment.schedule.publish`, `employment.terms.change`, `employment.terms.notice`, `employment.timesheet.approve`, `employment.timesheet.prepare`, `facility.workorder.complete`, `facility.workorder.manage`, `finance.correction.append`, `finance.correction.approve`, `finance.export.generate`, `finance.export.retrieve`, `finance.fund.allocate`, `finance.fund.correct`, `finance.governance.fund.draft`, `finance.governance.fund.publish`, `finance.governance.fund_policy.draft`, `finance.governance.fund_policy.publish`, `finance.governance.provider.draft`, `finance.governance.provider.publish`, `finance.governance.provider_policy.draft`, `finance.governance.provider_policy.publish`, `finance.plan.agree`, `finance.policy.threshold`, `finance.report.view`, `finance.settlement.allocate`, `finance.settlement.record`, `ict.device.correct`, `ict.device.custody.list`, `ict.device.list`, `ict.device.register`, `ict.integration.apply`, `ict.integration.list`, `ict.integration.propose`, `ict.integration.review`, `ict.inventory.read`, `ict.inventory.write`, `ict.service.list`, `ict.service.read`, `ict.service.register`, `ict.service.update`, `ict.service.write`, `ict.ticket.assign`, `ict.ticket.close`, `library.catalogue.write`, `library.copy.write`, `library.fine.assess`, `library.licence.write`, `library.loan.commit`, `library.loss.correct`, `library.loss.record`, `library.loss.review`, `library.reserve`, `library.return.record`, `mentorship.report`, `mentorship.review`, `payroll.approve`, `payroll.export`, `payroll.input.admit`, `payroll.payment.initiate`, `payroll.prepare`, `payroll.reconcile`, `payroll.recovery`, `privacy.erasure.approve`, `privacy.erasure.execute`, `progression.appeal.review`, `progression.batch.apply`, `progression.correct`, `progression.reasons.read`, `progression.reenter`, `recruitment.application.review`, `recruitment.conversion.complete`, `recruitment.decision.record`, `recruitment.interview.score`, `recruitment.protected-evidence.read`, `recruitment.requisition.publish`, `security.incident.record`, `security.incident.review`, `security.round.record`, `security.visitor.record`, `webhook.replay`.
+
+- **AS-CG1**: A stepped-up administrator of school A grants a listed capability to a member of A, and the FR-072 reader then answers yes for that person at A and no at school B.
+- **AS-CG2**: Each of these is refused and writes nothing: granting to oneself; a person not live in the school; another school by A's administrator; a tenant-wide scope; an unlisted capability; no step-up; an impersonated session; a second capability forming a forbidden pair, in either order; a window without an end or starting in the past; a second live grant of the same capability.
+- **AS-CG3**: After withdrawal, after the window ends and after a scheduled exit, the reader answers no and the history remains. No generic grant route revokes, reinstates or narrows a capability grant.
+
+### List forms of the reader (FR-072a)
+
+- **FR-072a (lists)**: The reader MUST also answer, for one person of one tenant, the schools where a capability is held, and the catalogued capabilities held at one school. Each school and each capability in an answer is decided by the reader of FR-072; neither form caches, and an id outside the catalogue is never answered. More than 200 candidate schools, or more than 1000 rows at one school, answers none and logs `school_capability_list_over_bound_total`, so a refusal at that size leaves a trace. The school list refuses with `SECURITY.STEP_UP.REQUIRED`, naming no school, only when no school holds the capability without a second factor and one would with it. The capability list leaves out an id that needs a second factor the caller has not proved.
+- **AS-SC5**: The school list answers each school where the capability is held and not a sibling school without the grant, another tenant's school, a school whose grant ended or one where the person's staff role grant ended.
+- **AS-SC6**: The capability list answers the catalogued ids held at that school only; none for an administrator without a named grant; a revoked grant is gone at the next call.
+
+### Display form of the reader (FR-072b)
+
+- **FR-072b (display only)**: The reader MUST also answer which catalogued capabilities a screen may show a person at one school: the capability list of FR-072a with those needing a second factor included. It is never an admission decision; admission stays the reader of FR-072, which demands the step-up. Only the capability projection adapters may use it.
+- **AS-SC7**: A capability that needs a second factor is shown and still refused by the reader without the factor; no production file but the two projection adapters imports the display form.
+
+### Tertiary and TVET sources bound to the reader (FR-072c, PROVISIONAL)
+
+PROVISIONAL (roadmap item 43, 2026-12-29; safest default on each open point; the owner confirms before main).
+
+- **FR-072c (stored source)**: The tertiary offering, academic-structure and TVET placement grant sources MUST answer from the reader of FR-072 for the resource's school and the real actor. A second factor counts only when derived from the session of the request; a source that is not given the request passes none, so it admits only capabilities the catalogue lists without one. The TVET source MUST NOT grant `placement.assessment.record` for an assessor-role scope, which the reader cannot express. The examination source stays deny-all: its port names no school and its acts are tenant-wide.
+- **Route door**: on a route that declares a school-grant capability, a signed-in person whom the role door refuses MAY pass when the reader holds that capability for them at one or more schools; the request's school scope is exactly those schools, a named school outside them answers not found, and every other check of the role door (session, tenant, impersonation) still applies. A route that declares none is unchanged.
+- **AS-SC8**: Over the real route a person with `access_grants` rows only (no `user_roles` row) is admitted by a live named grant at the school.
+- **AS-SC9**: The same request is refused for a sibling school, after revocation, with no named grant, and, for a second-factor capability, without an elevated session.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -127,6 +214,156 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 - Offboarded staff still hold a cached token: the next protected boundary rejects it regardless of token expiry.
 - A custom role composes a grant forbidding a safeguarded purpose with an allowing grant: the explicit denial wins.
 - The MFA/step-up condition is removed from a protected operation by misconfiguration: the operation denies (missing metadata fails closed).
+
+## Authority Sources Outside the First-School Grant List
+
+The first-school grant list (OWNER-GRANT-001 option A, `backend/src/auth/role-grants/first-school-role.catalogue.ts`) stays closed and unchanged. The capabilities below are asserted by routes and services but no first-school role contains them. They resolve through a separate source. Building the source enables, admits and activates nothing.
+
+- **FR-088 (closed map)**: The backend MUST keep one closed map naming, for each capability in the table below, its holder class and scope. A capability in neither this map nor the first-school list resolves to no authority. Role names, rank and administrator standing grant none of them.
+
+| Capability | Holder class | Scope |
+| --- | --- | --- |
+| `research.ethics.approve`, `research.supervisor.assign`, `research.result.issue`, `research.examiner.appoint`, `research.grant.issue` | SCHOOL_NAMED (one holder family per capability, FR-070) | SCHOOL |
+| `school.rename`, `school.create`, `school.archive`, `school.move`, `staff.school.transfer`, `tenant.cancel`, `tenant.slug.claim`, `tenant.domain.claim`, `tenant.lifecycle.read`, `tenant.delete` | TENANT_OWNER | TENANT |
+| `profile.claims.read` | PLATFORM_OPERATOR | TENANT (the caller's own verified tenant, or the tenant in the path, FR-052) |
+| `profile.claims.check`, `profile.budget.record`, `profile.locale.submit`, `profile.locale.admit`, `ops.signal_inventory.draft`, `ops.signal_inventory.approve`, `release.manifest.draft`, `release.manifest.admit`, `release.manifest.transition`, `release.manifest.read`, `release.cohort.read`, `saas.suspend`, `saas.trial.start`, `saas.catalog.manage`, `saas.catalog.approve` | PLATFORM_OPERATOR | PLATFORM |
+
+- **FR-089 (school-named holder)**: A SCHOOL_NAMED capability passes only on a nomination of that person, for that family, in that tenant and leaf school, made by a different person of that same school, whose window has started and not ended and which is not revoked. Self-naming, an expired or future window, revocation, a sibling school and another tenant are each refused.
+- **FR-090 (tenant owner)**: A TENANT_OWNER capability passes only for the person recorded as the owner of that tenant at sign-up (record not ended) who also holds a second-factor step-up for that tenant and capability that is in its window and at most 15 minutes old. An administrator, a platform operator and the owner of another tenant are refused.
+- **FR-091 (platform operator)**: A PLATFORM_OPERATOR capability passes only for a live profile with no tenant (FR-052), named for that exact capability by an entry of an operator roster record that verifies against the release boot-policy trust anchors (an unrevoked `OWNER_APPROVER` key, schema `brightpath.platform-operator-roster.v1`). No roster, no anchors, a bad signature, an altered or expired record and a revoked, expired or future entry are each refused. A platform-operator role grant alone confers none of them.
+- **FR-044 (no self-approval)**: Where the source is told who drafted the item, an approving capability MUST be refused to that drafter.
+- **FR-045 (target binding)**: A source MUST refuse where the enforcement point does not supply the target tenant (or school) and the server cannot derive it from a route that binds it to the caller's verified tenant. It MUST NOT substitute the caller's own tenant for a tenant named in the request path.
+- **FR-046 (refusing ports)**: Nominations, owner records, step-ups and the roster are read through ports whose default answers nothing. A port that fails refuses. Public refusal codes stay those of the consumer: `LIFECYCLE.OPERATION.NOT_GRANTED`, `PROFILE.CAPABILITY.NOT_GRANTED`, `RESEARCH.AUTHORITY.MISSING`.
+- **FR-047 (release and denial record)**: A source never admits an operation to a release runtime: the release-admission guard refuses these routes until the catalogue admits them. A source refusal is logged with the capability and a closed reason only, never with a person, tenant, school or payload.
+- **FR-048 (delete)**: `tenant.delete` gets authority only. Its effect stays refused (`RELEASE.OPERATION.DISABLED`); unpaid tenants are read-only with export.
+
+### Acceptance criteria (FR-044 to FR-048 and FR-088 to FR-091)
+
+- **AS-AC1**: Each mapped capability has one holder class and scope; an unmapped capability is refused; the first-school list is byte-for-byte unchanged.
+- **AS-AC2**: A live nomination by another person of the school admits; each FR-089 refusal fails its test when its check is removed.
+- **AS-AC3**: The recorded owner with a fresh step-up is admitted; no step-up, a stale one, an administrator, an operator and another tenant's owner are refused.
+- **AS-AC4**: A verified roster entry admits; each FR-091 refusal and the drafter's own approval are refused.
+- **AS-AC5**: Per capability: the granted holder is admitted, an ungranted caller and a revoked holder are refused with the consumer's code, and a repeated check writes nothing.
+- **AS-AC6**: In a release runtime every route that asserts one of these capabilities is refused; a source denial is logged without identifiers.
+
+### Routes, step-up and roster order (FR-049 to FR-054)
+
+These clauses narrow FR-090, FR-091 and FR-045 and are applied with them.
+
+- **FR-049 (step-up purpose and acting request)**: `school.create`, `school.archive`, `tenant.cancel` and `tenant.delete` MUST take the tenant-scope elevation purpose `TENANT_LIFECYCLE`; `saas.suspend`, `saas.trial.start`, `saas.catalog.manage` and `saas.catalog.approve` MUST take the platform-scope purpose `PLATFORM_TENANT_LIFECYCLE`. Every route that asserts one of the eight MUST pass the acting request to the authority check. The owner's step-up (FR-090) MUST be read from the `TENANT_LIFECYCLE` elevation of the acting session only; without a request it is refused. A platform purpose is honoured at use only for a principal that also holds a live platform-operator grant (INV-AUTHZ-044), so a rostered operator needs both to perform a stepped-up operation.
+- **FR-050 (tenant in the path)**: The cancellation, deletion-plan and lifecycle-timeline routes MUST refuse with `LIFECYCLE.OPERATION.NOT_GRANTED`, before any read, a path tenant that is not the caller's verified tenant, and MUST ask the source about that tenant. They carry no role-name gate: authority comes from the source alone. The effect of `tenant.delete` stays refused (FR-048).
+- **FR-051 (drafter at the approval check)**: The check for a manifest transition MUST resolve the drafter from the stored record (the person who admitted the manifest), and MUST refuse that person, an unknown manifest and an unreadable drafter. A check that is given no drafter for a transition MUST NOT admit.
+- **FR-052 (operator tenant parameter)**: A platform operator has no tenant of its own, so the roster holder class MUST refuse a profile that has one. `profile.claims.read` MUST accept the target tenant as a path parameter (a UUID, `GET /profile/claims/tenants/:tenantId`) from a caller with no tenant; no request body or query names a tenant; a caller with a tenant who names another tenant is refused.
+  PROVISIONAL (ledger BM-237): on a platform operator route the target tenant is a resource the operator names, not a scope the request claims.
+- **FR-053 (roster order)**: A roster body MUST carry a positive integer `sequence` inside the signed bytes. Once a roster verifies, the highest verified sequence and that roster's digest are the mark; a roster below the mark, or another roster at the same sequence, MUST be refused even while unexpired. The mark is read and raised through a port shared by all instances; an unknown mark refuses.
+- **FR-054 (profile reads)**: The caller-tenant read and the operator-profile read MUST each be their own query with its own tenant predicate. The caller-tenant read MUST predicate the verified tenant of the acting request; without a request there is no caller tenant and the capability is refused.
+
+- **AS-R2-AC1**: For each route of the eight capabilities, a granted holder with a fresh step-up of the required purpose is admitted; no elevation, the other scope's purpose and a removed request are refused.
+- **AS-R2-AC2**: On each tenant-owner route the owner is admitted for their own tenant; another tenant in the path, another person and a role label are refused; delete execution of a granted owner answers `RELEASE.OPERATION.DISABLED`.
+- **AS-R2-AC3**: The manifest's admitter cannot transition it; another rostered operator can; an unknown manifest is refused.
+- **AS-R2-AC4**: A tenant-less rostered operator reads the named tenant; a tenant caller naming another tenant and an unrostered caller are refused.
+- **AS-R2-AC5**: After sequence 2 verifies, sequence 1 is refused while unexpired; an unknown mark refuses.
+- **AS-R2-AC6**: The tenancy check reads both profile queries and its recorded debt does not grow.
+
+### Call sites, durable roster order and drafters (FR-055 to FR-059)
+
+These clauses narrow FR-090, FR-044, FR-051 and FR-053 and are applied with them.
+
+- **FR-055 (every owner route passes the request)**: The school rename, school move (the move and its topology read), staff transfer, slug-claim and domain-claim routes MUST pass the acting request to the authority check, so the owner record and the fresh `TENANT_LIFECYCLE` step-up are read for them. Without it they refuse. A route role label only narrows and never grants.
+- **FR-056 (durable roster mark)**: The roster mark MUST be kept in a tenant-less, append-only control-plane table that survives a restart and is shared by all instances (row security on, client roles granted nothing), read and raised inside one transaction. Only a write path raises it, and only after the roster signature verified. A read path never writes, and admits only the roster that is exactly the recorded mark: with no mark, a newer roster not yet recorded, an older roster or another roster at the same sequence it refuses.
+- **FR-057 (transition route)**: `POST control/manifests/:id/transitions` MUST ask the drafter-aware transition check about its target manifest, and answer `PROFILE.CAPABILITY.NOT_GRANTED` unless it returns true.
+- **FR-058 (research source)**: The research capability check MUST also consult the school-named source (FR-089). A recorded current research grant keeps its effect. A source that is absent, fails or answers anything but `true` adds no authority.
+- **FR-059 (no approval without a drafter)**: `research.ethics.approve`, `profile.locale.admit`, `ops.signal_inventory.approve`, `release.manifest.admit` and `release.manifest.transition` MUST NOT be admitted by the source unless a stored record names the drafter and the drafter is another person. Where no such record exists the source refuses everyone.
+
+- **AS-R3-AC1**: On each route of FR-055 the recorded owner is admitted after step-up, and is refused with no elevation or when the request is not passed.
+- **AS-R3-AC2**: After a restart an older roster, a different roster at the same sequence and an unreadable mark are refused; a read never writes a mark; client roles cannot read or write the table and nobody can change or delete a row.
+- **AS-R3-AC3**: The admitter of a manifest gets `PROFILE.CAPABILITY.NOT_GRANTED` on every transition of it; another rostered operator passes.
+- **AS-R3-AC4**: A live school nomination holds the research capability; no source, a failing source and a non-`true` answer do not.
+- **AS-R3-AC5**: Each capability of FR-059 is refused to a rostered or named person when no drafter is given.
+
+### Owner view, operator step-up, drafter records and roster rules (FR-060 to FR-068)
+
+These clauses narrow FR-089, FR-091, FR-044, FR-049, FR-050, FR-051, FR-053, FR-056 and FR-059 and are applied with them.
+
+- **FR-060 (owner view of lifecycle records)**: The lifecycle timeline and every deletion-plan response given to the tenant owner (create, read, execute) MUST carry no actor identity other than the reader's own, no free-text reason of an event the reader did not perform, and no legal-hold reference. A platform operator's view carries all three. The view is chosen by the reading path, never by a role label or a request value: every owner-facing route applies the owner view to the record the service answers. Stored rows are not changed: a plan still records the hold reference.
+- **FR-061 (platform step-up on operator writes)**: `profile.claims.check`, `profile.budget.record`, `profile.locale.submit`, `profile.locale.admit`, `ops.signal_inventory.draft`, `ops.signal_inventory.approve`, `release.manifest.draft`, `release.manifest.admit` and `release.manifest.transition` MUST, after the grant, require a fresh `PLATFORM_TENANT_LIFECYCLE` elevation of the acting session. That purpose is honoured only for a principal that also holds a live platform-operator grant (INV-AUTHZ-044). Without it the operation is refused with `LIFECYCLE.STEP_UP.REQUIRED` and has no effect. Reads are unchanged.
+- **FR-062 (drafter records)**: Three operations store who drafted exactly what, in an append-only control-plane record: locale evidence (`profile.locale.submit`), a signal inventory draft (`ops.signal_inventory.draft`) and a manifest draft (`release.manifest.draft`). The record binds a digest of the exact content the approval takes: the approval request without its intent id (with its locale, for a locale), or the signed manifest bytes. Each of these three capabilities is rostered on its own; it confers no approval and an approval capability confers no submission. Storing a draft admits nothing. The signal inventory draft route is not mounted until the release-root selectors skip deny-only rows and its catalogue row can cite BP-OPS-SIGNAL-001; until then no request stores a signal inventory draft, so inventory approval is refused.
+- **FR-063 (approval takes the stored drafter)**: Locale admission, inventory approval and manifest admission MUST pass the stored drafter of the exact content to the source. They are refused to every person who stored a draft of that content, and refused when no draft of it is stored or the record cannot be read. No request field names a drafter. A manifest transition is refused to the admitter (FR-051) and to every person who stored a draft of that manifest (FR-044).
+- **FR-064 (research ethics drafter)**: Research ethics approval MUST be refused to the project's researcher (the account of the enrolled student, `students.profile_id`) and to a protocol submitter (`research_proposal_versions.actor_id` of a `submitted` transition, read as `staff.user_id`), whatever grant row or nomination they hold. A project that stores neither is refused with `RESEARCH.AUTHORITY.MISSING` and reason `DRAFTER_UNKNOWN`. Revocation is not an approval (FR-059 names approval only): it only narrows what may be collected (feature 77 FR-007), so whoever holds `research.ethics.approve`, by grant row or nomination, MUST be able to revoke, with or without a stored drafter.
+- **FR-065 (roster target)**: The signed roster body MUST carry `target`, a deployment target. It verifies only when the installed boot policy names exactly one deployment target and the two are equal; a roster for another target, or with none, is unverified and does not raise the mark.
+- **FR-066 (malformed nomination)**: A nomination whose `namedBy` is missing, empty or not a string MUST be refused.
+- **FR-067 (what a write path may record)**: A roster is recorded only for a caller it names in some entry, current or not, and only when its `sequence` is at most 1000 above the recorded mark (above 0 when none is recorded). A higher sequence is refused and not recorded, so no single roster can exhaust the order and a later roster always supersedes. A caller the roster does not name is refused without touching the mark.
+- **FR-068 (nomination read)**: The school-nomination port MUST receive the tenant id and the school id of the question, so its binder predicates both.
+- **FR-069 (no self-appointment)**: An examiner appointment and a research supervisor assignment MUST be refused when the appointee is the acting person: the staff row of the acting account, or the account id itself. Ids are compared without regard to letter case, as the store compares them, and so is the examiner's comparison with the project supervisor. The refusal is the operation's not-eligible code, writes no appointment and is audited.
+
+- **AS-R4-AC1**: The owner's timeline and plan responses carry no other actor id, no other person's reason and no hold reference; the operator view carries all three; the stored plan item keeps the reference.
+- **AS-R4-AC2**: Each operation of FR-061 is admitted with the elevation and refused without it; a principal without the operator grant is refused; the reads need none.
+- **AS-R4-AC3**: On the replayed migration chain, each draft is stored; its drafter is refused; another rostered operator is admitted; content with no draft is refused; rows cannot be changed or deleted and client roles hold no right.
+- **AS-R4-AC4**: The researcher and a protocol submitter are refused; another holder is admitted; a project with neither is refused.
+- **AS-R4-AC5**: A badly signed roster of a higher order is refused and the earlier roster is still admitted; `tenant.cancel` is not held through a request that names no tenant of its own.
+- **AS-R4-AC6**: A roster for another target or with none is refused without raising the mark; a malformed `namedBy` is refused.
+- **AS-R4-AC7**: A sequence 1000 above the mark is recorded and 1001 above is not; after the largest integer is offered, the next roster is still admitted; a stranger moves no mark; the nomination port receives the tenant id; a named ethics officer revokes a project that stores no drafter.
+- **AS-R4-AC8**: A granted holder who names their own staff row or account id, in any letter case, as examiner or supervisor is refused with no appointment and one denial record; the supervisor written in capitals is still refused as examiner; another person is admitted.
+
+### School nomination binding (FR-070)
+
+Added 2026-12-23: the port of FR-089 was built with a default that answers nothing, so no school-named capability could be held outside a test that injected a source.
+
+- **FR-070 (nomination record)**: The school-nomination port MUST be bound, in the module that owns the source, to the stored school approver nominations (FR-020 to FR-039). A school-named capability is read under the holder family of the table below and under no other family. It is held only while the approval check of FR-022, FR-026 and FR-037 answers for that school, family and person. The tenant of the question comes from the authenticated request, and the research routes refuse an impersonated session before the source is asked (feature 77 FR-022). The namer's school is the nomination's school, because only a current administrator of that exact school can write one (FR-020). A school-named capability with no row answers nothing.
+
+| Capability | Holder family | The act it is for |
+| --- | --- | --- |
+| `research.ethics.approve` | `university.research_ethics_approval` | Feature 77 FR-007: research MUST NOT proceed beyond "the exact approved ethics/safety scope" |
+| `research.supervisor.assign` | `university.research_supervisor_assignment` | Feature 77 FR-003: "supervisor assignment MUST be conflict-checked and effective-dated" |
+| `research.examiner.appoint` | `university.research_examiner_appointment` | Feature 77 FR-012: "Examiner appointment MUST be a separate current, conflict-checked, purpose-scoped operation" |
+| `research.result.issue` | `university.research_result_issue` | Feature 77 FR-016: only the current authorized board "MAY issue an immutable research result" |
+| `research.grant.issue` | `university.research_data_grant_issue` | Feature 77 FR-024: a research data purpose grant "MUST be issued only by" a holder of the capability |
+
+A family that names who publishes a research policy (`university.research_ethics`, `university.research_examination`, `university.research_awards`, `university.research_progress`, `university.research_submission`) or who appoints or issues authority (`university.research_panels`, `university.research_capabilities`) confers no act of the table: feature 77 FR-001 keeps those authorities separate. No holder family confers another row's act.
+
+- **AS-R5-AC1**: Through the university module's own providers, a member of school A named there by its administrator for a capability's holder family holds that capability in school A.
+- **AS-R5-AC2**: A member not named, one named for the matching publisher family or for another holder family, one named at a sibling school only, one whose nomination was withdrawn and one who left the school are refused with `RESEARCH.AUTHORITY.MISSING`, and nothing is written.
+- **AS-R5-AC3**: The port answers nothing for another tenant, another school, another capability or another person, and a transaction handed to it is locked and read.
+
+### School context of a capability route (FR-071)
+
+Added 2026-12-23: a route with no role list passed the role guard before the school rows were published, so every caller of these research routes was refused.
+
+- **FR-071 (school rows of a capability route)**: A research route under no role list MUST take its school scope from the caller's live `user_roles` rows in the request authorization snapshot, under the liveness rule of the role guard. The rows only narrow the schools a request acts in; authority stays the capability (FR-058) or the route's own relationship check. No role list is added. A caller with no live row is refused.
+- **AS-R6-AC1**: Over HTTP through the university module, a named holder is admitted on each capability route of their own school.
+- **AS-R6-AC2**: The same holder is refused on another school's project and another tenant's; a member with no capability is refused; a caller whose role row has ended and a disabled account are refused.
+- **AS-R6-AC3**: Every research handler that skips the role list carries the school-row guard.
+
+### Tenant owner record (FR-074, FR-075)
+
+These clauses define the record FR-090 reads.
+
+- **FR-074 (the owner record)**: The owner of a tenant MUST be read from a stored record of tenant, owner person, source, recorded instant and end instant. A tenant holds at most one live record. Row security is on, client roles hold no right, and the backend role may only read and add: no row is changed or removed, so nothing writes the end instant until an ownership transfer is specified. The read predicates the tenant. No record, an ended record and an unreadable record refuse every TENANT_OWNER capability. No role label, administrator standing or existing data creates a record, and nothing backfills one.
+- **FR-075 (who writes it)**: Exactly two writes create a record. School and group sign-up write it for the founder, in the transaction that creates the tenant. Operator provisioning names the owner through the bootstrap invitation: accepting a school-administrator invitation whose contact digest matches the committed provisioning intent's stored bootstrap-owner hash writes it in the acceptance transaction, and counts as at sign-up. That write happens only while the tenant has no record at all. Platform tenant creation and an owner-network child name no owner, so they have no record. Sign-up MUST also leave the founder a `public.users` row in the new tenant: every write that names the founder as its actor references it.
+- **FR-075a (the recorded owner needs no role label on the owner routes, PROVISIONAL, CTO ruling 2026-12-23, ledger BM-074; owner confirms before main)**: Accepting the bootstrap invitation gives the owner a `school_administrator` grant and no role label, so the routes below MUST admit the live recorded owner (FR-074) of the session's own tenant without one. The owner path refuses an impersonated session and an ended record. Its school scope is derived from the record: the owner's tenant, with every school id in the path or body looked up under that tenant before anything is read or written, so another tenant's school answers like one that does not exist. The capability check and its `TENANT_LIFECYCLE` step-up are unchanged. Every other caller meets the route's role gate as before.
+
+| Route | Holder the spec names | Role gate for others |
+| --- | --- | --- |
+| `POST /organization/schools` | group owner (feature 36 API table; authority table above) | unchanged |
+| `POST /organization/schools/:id/name-versions` | leaf scope (feature 36 School scope); TENANT_OWNER (above) | unchanged |
+| `POST /organization/schools/:id/archive` | leaf scope with `school.archive` (feature 36 API table); TENANT_OWNER (above) | unchanged |
+| `GET /organization/school-topology` | the holder of `school.move` or `staff.school.transfer`: TENANT_OWNER (above) | unchanged |
+| `POST /organization/schools/:id/move` | source and destination owner (feature 36 API table) | unchanged |
+| `POST /organization/staff-transfers` | source and destination authority (feature 36 API table); TENANT_OWNER (above) | unchanged |
+| `/platform/tenants/:id/slug-claims` and `/domain-claims` | tenant owner (feature 36 API table) | unchanged |
+
+- **AS-R8-AC1**: A person with a `school_administrator` grant, the owner record, no role label and a fresh step-up is admitted on each route above.
+- **AS-R8-AC2**: An administrator who is not the owner, an owner of another tenant, an ended record and an impersonated session are refused, and another tenant's school id answers like an unknown one.
+
+- **FR-073 (staff admitted on a staff role grant, PROVISIONAL, CTO ruling 2026-12-23, ledger BM-080; owner confirms before main)**: Accepting a staff invitation gives a role grant and no role label. On a route that declares it, and only where the role gate would refuse, the backend MUST admit a live staff role grant holder of the school the request acts in (FR-072), and set the school scope to that school from the grant. No role name is set. The route's own capability check decides the act. It is declared route by route, only where a capability check follows and the route's queries have been read; never on a route with no such check. An impersonated session is never admitted this way (BM-100).
+- **AS-R9-AC1**: On each declared route a staff member holding only grants, with the named capability, is admitted; without it they are refused by the capability check.
+- **AS-R9-AC2**: A person who is not staff of that school, an ended staff grant, another tenant and an impersonated session are refused; a caller whose label authorises the route is decided as before, and an undeclared route is unchanged.
+
+- **AS-R7-AC1**: On the replayed migration chain, school sign-up with and without an institution level, and group sign-up, each leave exactly one live record naming the founder, written by the transaction that created the tenant, and a `public.users` row for the founder in that tenant.
+- **AS-R7-AC2**: Accepting the bootstrap-owner invitation writes the record, also after that invitation is withdrawn and another is issued to the same contact; an invitation to any other contact writes none; a tenant that already has a record keeps it.
+- **AS-R7-AC3**: A tenant created by platform tenant creation has no record and its owner routes refuse; the owner of one tenant is refused on another; an administrator or owner role label without the record is refused.
+- **AS-R7-AC4**: For each of `school.rename`, `school.create`, `school.archive`, `school.move`, `staff.school.transfer`, `tenant.cancel`, `tenant.lifecycle.read`, `tenant.slug.claim` and `tenant.domain.claim`, the founder recorded by sign-up is admitted after the step-up and the route stores or answers the real outcome.
+- **AS-R7-AC5**: The table refuses a second live record and any change or removal by the backend role, and grants client roles nothing.
 
 ## Success Criteria
 
@@ -379,6 +616,14 @@ Web: MUI v7 (`sx`/`styled()`, existing tokens): `DataGrid`-style Access table, `
 
 ## Documentation & Support
 
+Hosted first-operator delivery: `INV-AUTHZ-090` and
+`docs/deployment/HOSTED_BOOTSTRAP.md` define the protected one-time CLI
+ceremony. `scripts/hosted-operator-bootstrap.test.mjs` exercises the production
+SQL with hostile PGlite fixtures;
+`platform-operator-bootstrap.capped-read.spec.ts` keeps both CLI paths closed
+after any prior bootstrap. This is a deployment bootstrap fact, not ordinary API
+grant issuance or activation approval.
+
 Update `docs/architecture/RBAC.md` (grants, ceilings, five-role catalogue, no wildcard or rank), Swagger decorators and regenerated OpenAPI/clients; school administrator guide "Giving, narrowing and removing access" and "When someone leaves"; runbooks listed under Observability; release notes: role labels no longer grant access (display-only) and revoked access applies at the next protected boundary; training note on separation of duties; support script using the effective-access explainer; `PLATFORM_INVARIANTS_SPEC.md` clauses for fail-closed metadata and label inertness (SPECIFY step with the first fix).
 
 ---
@@ -440,6 +685,24 @@ BLUEPRINT.md sections 2.3 (identity, principal, membership and relation), 4.5 (r
 *   **And** it never falls back to role rank or tenant-only access
 *   **And** an operation declared without authorization metadata fails closed and fails the CI registry check
 *   **And** the outcome is recorded against `BP-BLUEPRINT-0138-AC-001` and its evidence appears in the Test Coverage Map
+
+---
+
+#### Scenario: BP-BLUEPRINT-0128-AC-001 (platform operator): a role row without a live grant is refused (FR-040, FR-041, FR-042)
+
+*   **Given** principals holding only a `platform_admin` role row: with no grant, with a revoked grant, with an expired grant, and a school user whose row is scoped to their tenant
+*   **When** each calls every route that requires the platform role
+*   **Then** every route refuses every one of them
+*   **And** a tenant-less principal holding the row and a live platform-operator grant is answered as before
+*   **And** a revoked operator creates no invoice against a school, and a school user with a tenant-scoped row changes no other school's plan
+
+#### Scenario: BP-BLUEPRINT-0128-AC-001 (platform vendor): aggregates only, never a school or a person (FR-043)
+
+*   **Given** a `vendor` row filed in a school's tenant, and a tenant-less principal with a `vendor` row
+*   **When** each calls every route that names the vendor or the platform role
+*   **Then** the school account is refused everywhere
+*   **And** the tenant-less vendor reads only platform-wide metrics, the subscription summary and the plan catalogue
+*   **And** neither reads the principal transfer list, which carries other schools' names and e-mail addresses
 
 ---
 
@@ -605,6 +868,172 @@ BLUEPRINT.md sections 2.3 (identity, principal, membership and relation), 4.5 (r
 
 ---
 
+### School-named approvers (FR-019 to FR-028)
+
+These scenarios have no register acceptance id yet; the register owner assigns them. Until then they are named by their requirement.
+
+#### Scenario: FR-019: only a listed approver family exists
+
+*   **Given** the closed list of approver families
+*   **When** a wildcard, a role label, a catalogued operation id or an unknown value is used as a family
+*   **Then** it is refused before any read or write
+
+#### Scenario: FR-020: only the school's own administrator names or withdraws
+
+*   **Given** a school administrator, a platform operator, an administrator of a sibling school and an administrator whose grant ended
+*   **When** each tries to name an approver for the school
+*   **Then** only the current, active, stepped-up, unimpersonated administrator of that exact school succeeds
+*   **And** neither an administrator nor an operator holds approval power without being named
+
+#### Scenario: FR-021: nobody names or withdraws themselves
+
+*   **Given** a school with one person who is its administrator
+*   **When** that person tries to name themself, or to withdraw their own nomination
+*   **Then** both are refused and no history row is written
+
+#### Scenario: FR-022: approval ends when the person leaves the school
+
+*   **Given** a named approver
+*   **When** they stop being an active member of that school
+*   **Then** every later approval check refuses them
+
+#### Scenario: FR-022: a staff member by grant is a school member
+
+*   **Given** a person who holds a live staff role grant at the school and no role label row there
+*   **When** the school administrator names them as an approver
+*   **Then** they are named and the approval check admits them
+*   **And** a staff grant at a sibling school or of another tenant, or one that has ended or been revoked, admits no naming
+*   **And** once their staff grant is revoked or ends they no longer count as an approver or as a usable nominee
+
+#### Scenario: FR-023: a nomination has a finite future window and a reason
+
+*   **Given** a school administrator naming another person
+*   **When** the window is unbounded, empty or starts in the past, or the reason is blank or longer than 500 characters
+*   **Then** it is refused with its stable code and nothing is written
+
+#### Scenario: FR-024: one live nomination, and a retried intent is stable
+
+*   **Given** a live or scheduled nomination
+*   **When** the same intent is retried, the intent is reused for a changed request, or a second or conflicting nomination is made
+*   **Then** the retry returns the first result and the others are refused
+
+#### Scenario: FR-025: history is append-only, including exit and erasure
+
+*   **Given** a nomination that a withdrawal, a scheduled exit or a data erasure ends
+*   **When** it is ended
+*   **Then** a revocation, an event and an audit row are appended and the nomination row is unchanged
+*   **And** ending it again does nothing
+*   **And** the database refuses an update or deletion of the row
+
+#### Scenario: FR-026: the check decides on the database clock, after the lock
+
+*   **Given** a consumer that checks inside its own read-committed transaction
+*   **When** a revocation commits, or the window ends, while the check waits for the school grant lock
+*   **Then** the check refuses
+*   **And** a consumer cannot supply an evaluation time, a root database client or a higher isolation level
+
+#### Scenario: FR-027: nobody usable is named
+
+*   **Given** the only person named for a family has left the school
+*   **When** another person's approval is checked
+*   **Then** the refusal is `APPROVER_NOT_NAMED_YET` with the prompt to invite and name an approver
+
+#### Scenario: FR-028: nobody approves their own work
+
+*   **Given** a named approver and a piece of work with known or unknown authors
+*   **When** the approver is one of the authors, or the authors are unknown
+*   **Then** the approval is refused with its stable code
+
+#### Scenario: FR-029: every family a lifecycle asks for can be named
+
+*   **Given** a family that a consuming lifecycle asks a school to name a person for
+*   **When** the school's administrator names another person for it
+*   **Then** that person passes the check and a second person does not
+*   **And** a platform or release authority name, or a second spelling, is refused with `APPROVER_FAMILY_UNKNOWN`
+
+#### Scenario: FR-030: the school names and withdraws an approver over HTTP
+
+*   **Given** the school's administrator with a fresh step-up, and a colleague in the same school
+*   **When** the administrator names the colleague for a family, repeats the request, and later withdraws it
+*   **Then** one nomination and one withdrawal are recorded
+*   **And** naming themselves, a missing step-up, a missing intent or key, and a release runtime are each refused
+
+#### Scenario: FR-031: a nomination with no start begins now
+
+*   **Given** a nomination request with no start
+*   **When** it is applied and then retried
+*   **Then** it starts at the database time read under the lock and the retry returns the same nomination
+
+#### Scenario: FR-032: the school lists its nominations
+
+*   **Given** nominations in two schools
+*   **When** one school's administrator lists them
+*   **Then** only that school's rows are returned, at most 100 a page, each with its state
+
+#### Scenario: FR-033: a write rests on an answer taken in its transaction
+
+*   **Given** a module about to write on an approval
+*   **When** it asks without a transaction, or for another tenant
+*   **Then** the check refuses
+
+#### Scenario: FR-034: one person has one spelling, and no id means no answer
+
+*   **Given** a person named at one school
+*   **When** their id is sent again in capitals, or a school or person id is absent or empty
+*   **Then** no second nomination exists and nothing is admitted or ended
+
+#### Scenario: FR-034: letter case changes no writer's lock or answer
+
+*   **Given** a person holding a duty that a recorded pair forbids beside the one being given
+*   **When** any grant writer receives a tenant, school or person id in lower case, capitals or mixed case
+*   **Then** it takes the same locks and gives the same refusal as for the canonical spelling
+
+#### Scenario: FR-035: a tenant-wide duty counts
+
+*   **Given** a forbidden pair between a duty held tenant-wide and an approver family
+*   **When** the person is named for that family
+*   **Then** the naming is refused
+
+#### Scenario: FR-037: a duty given after the naming bars the approval
+
+*   **Given** a named person and a forbidden pair with their family
+*   **When** they are later given the other duty
+*   **Then** the check no longer admits them
+
+#### Scenario: FR-038: the pair is refused at the grant, whichever came first
+
+*   **Given** a person named at a school and a forbidden pair with their family
+*   **When** the other duty is issued or reinstated tenant-wide
+*   **Then** it is refused and nothing is written
+
+#### Scenario: FR-039: only a signed manifest for the school opens the naming routes
+
+*   **Given** a release-restricted runtime
+*   **When** no manifest, or one that does not list the operation, or one for another school, covers the session's school
+*   **Then** the route is refused and nothing is written
+*   **And** a signed manifest for that school listing the operation admits it
+
+#### Scenario: FR-036: no permission read decides on part of a list
+
+*   **Given** a person holding more duties, or a family holding more approvers, than one check reads
+*   **When** a grant or a lookup reaches that ceiling
+*   **Then** it refuses by name and writes nothing
+
+#### Scenario: FR-036: an exit removes everything, whatever its size
+
+*   **Given** a leaver with a grant scheduled for later and more nominations than one page
+*   **When** the exit runs
+*   **Then** every unended grant it does not preserve is ended, scheduled ones included, with no ceiling
+*   **And** a nomination that cannot be ended keeps neither the other grants nor the sessions alive
+
+#### Scenario: FR-036: a long history does not stop an exit
+
+*   **Given** a leaver with hundreds of withdrawn nominations and a role grant
+*   **When** the scheduled exit runs
+*   **Then** the role grant is revoked and the exit completes
+
+---
+
 ## Test Coverage Map
 
 One row per `ac_map` entry of every graph task; the same rows, in the same order, are in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json`. D1 rows are specification traces; D2-D5 rows are executable. Anchors whose file is not in the task's declared write paths are listed under `new_paths` in the anchors file and in the open items of this feature. New files that do not exist in the repository today and are created by their owning task inside its declared write paths: `backend/src/common/graph-principal-capabilities-policy-helper.ts` and its `.spec.ts` (D2), `backend/src/common/graph-principal-capabilities-acceptance.spec.ts` (D5); the three portal tests under `apps/portal/src/tests/pages/principal/` (D4) are new and listed under `new_paths`.
@@ -701,6 +1130,46 @@ One row per `ac_map` entry of every graph task; the same rows, in the same order
 | BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles | D5 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0220-R02-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles` |
 | BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary | D5 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0243-R02-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary` |
 | BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server | D5 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0360-R02-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server` |
+
+### School-named approvers: rows not yet registered
+
+These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are not part of the one-to-one table above; the anchors and registers owner adds acceptance ids and graph tasks. `NODE-CASE` files under `docs/evidence/` are run by hand with `node --test` and are in no gate.
+
+| Scenario | Requirement | Executable anchor |
+|---|---|---|
+| FR-019: only a listed approver family exists | FR-019 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::has a closed, unique, additive family vocabulary and refuses wildcard/unknown/prototype values` |
+| FR-020: only the school's own administrator names or withdraws | FR-020 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::only the current exact-school administrator may nominate: sibling` |
+| FR-021: nobody names or withdraws themselves | FR-021 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::a school with exactly one person cannot bootstrap by self naming` |
+| FR-022: approval ends when the person leaves the school | FR-022 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::refuses a named person with no membership` |
+| FR-022: a staff member by grant is a school member | FR-022 | `JEST-CASE backend/src/approver-grants/approver-nominations.grant-member.http.spec.ts::names a staff member who holds only a role grant, and the approval check admits them` |
+| FR-022: a revoked staff grant ends a nominee | FR-022 | `JEST-CASE backend/src/approver-grants/approver-nominations.grant-member.http.spec.ts::stops counting a nominee once their staff grant is revoked` |
+| FR-023: a nomination has a finite future window and a reason | FR-023 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::refuses a window that ends at its start with its own code` |
+| FR-024: one live nomination, and a retried intent is stable | FR-024 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::refuses conflicting duties across families and duplicate/scheduled nominations` |
+| FR-025: history is append-only, including exit and erasure | FR-025 | `JEST-CASE backend/src/approver-grants/approver-grants-ending.spec.ts::appends revocation, event and audit for this school, scheduled nominations included, and changes no row` |
+| FR-025: the exit adapter against the real schema | FR-025 | `NODE-CASE docs/evidence/approver-grants-persistence.test.mjs::the exit adapter ends live and scheduled nominations by appending, and a later run succeeds` |
+| FR-025: the exit fence ends a named person by appending | FR-025 | `JEST-CASE backend/src/auth/principal-exit-fence.nomination.spec.ts::ends live and scheduled nominations by appending and fences the rest` |
+| FR-025: a transition aimed at a nomination id is refused | FR-025 | `JEST-CASE backend/src/auth/principal-grant-transitions.service.nomination.spec.ts::still refuses when the actor could delegate the nomination operation` |
+| FR-025: the erasure adapter against the real schema | FR-025 | `NODE-CASE docs/evidence/approver-grants-persistence.test.mjs::the erasure adapter ends a nomination only through the appending path` |
+| FR-026: the check decides on the database clock, after the lock | FR-026 | `JEST-CASE backend/src/approver-grants/approver-grants-clock.spec.ts::locks, then reads the clock, then reads the grants, all on the supplied transaction` |
+| FR-026: a revocation commits while the check waits | FR-026 | `NODE-CASE docs/evidence/approver-grants-lock-race.test.mjs::a revocation that commits while the check waits on the lock is seen` |
+| FR-027: nobody usable is named | FR-027 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::asks others to invite and name an approver when the only nominee has left the school` |
+| FR-027: the prompt reaches the screen | FR-027 | `JEST-CASE backend/src/approver-grants/approver-grants-wire.spec.ts::sends the not-named-yet code with the invite-and-name prompt through the production error filter` |
+| FR-028: nobody approves their own work | FR-028 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::refuses a named approver on work they authored, alone or with others` |
+| FR-029: every family a lifecycle asks for can be named | FR-029 | `JEST-CASE backend/src/approver-grants/approver-grants-families.spec.ts::the named person passes; a second person, family or school does not` |
+| FR-029: an unlisted or unresolvable family at a call site fails the census | FR-029 | `JEST-CASE backend/src/approver-grants/approver-family-census.spec.ts::reads the production sources of backend/src and finds no failure` |
+| FR-030: the school names and withdraws an approver over HTTP | FR-030 | `JEST-CASE backend/src/approver-grants/approver-nominations.http.spec.ts::names a colleague once, withdraws once, and answers only declared fields` |
+| FR-031: a nomination with no start begins now | FR-031 | `JEST-CASE backend/src/approver-grants/approver-nominations.http.spec.ts::starts at the database time and a retry returns the same one` |
+| FR-032: the school lists its nominations | FR-032 | `JEST-CASE backend/src/approver-grants/approver-nominations.http.spec.ts::returns only this school, each row with its state, without a step-up` |
+| FR-033: a write rests on an answer taken in its transaction | FR-033 | `JEST-CASE backend/src/approver-grants/approver-grants-write-path.spec.ts::refuses a call with no transaction, before any read` |
+| FR-034: one person has one spelling, and no id means no answer | FR-034 | `JEST-CASE backend/src/approver-grants/approver-grants-ids.spec.ts::writes no second nomination for the same person in capitals` |
+| FR-034: letter case changes no writer's lock or answer | FR-034 | `JEST-CASE backend/src/auth/grant-writer-ids.census.spec.ts::walks every registered grant writer, and no other` |
+| FR-035: a tenant-wide duty counts | FR-035 | `JEST-CASE backend/src/approver-grants/approver-grants-duty-rules.spec.ts::refuses a nomination against a duty held tenant-wide` |
+| FR-037: a duty given after the naming bars the approval | FR-037 | `JEST-CASE backend/src/approver-grants/approver-grants-duty-rules.spec.ts::stops admitting when the other duty is given at the school` |
+| FR-038: the pair is refused at the grant, whichever came first | FR-038 | `JEST-CASE backend/src/auth/principal-grant-issue.person-duty.spec.ts::is refused behind a long withdrawn history` |
+| FR-039: only a signed manifest for the school opens the naming routes | FR-039 | `JEST-CASE backend/src/approver-grants/approver-nominations.release.http.spec.ts::admits all three once a signed manifest for the school lists them` |
+| FR-036: no permission read decides on part of a list | FR-036 | `JEST-CASE backend/src/auth/bounded-permission-reads.spec.ts::refuses at 201 and writes nothing` |
+| FR-036: an exit removes everything, whatever its size | FR-036 | `JEST-CASE backend/src/auth/principal-exit-fence.revocation.spec.ts::ends a grant that has not started, so it never becomes live` |
+| FR-036: a long history does not stop an exit | FR-036 | `JEST-CASE backend/src/auth/principal-exit-fence.nomination.spec.ts::completes for a leaver with 200 withdrawn nominations, and ends the role grant` |
 
 ---
 

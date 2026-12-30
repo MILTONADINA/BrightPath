@@ -83,9 +83,7 @@ export class LibraryBooksService {
       await readAllLibraryBooks(this.prisma, where),
     );
     if (filters?.available === undefined) return books;
-    return books.filter(
-      (b) => (b.copies_available > 0) === filters.available,
-    );
+    return books.filter((b) => b.copies_available > 0 === filters.available);
   }
 
   async findBookById(id: string, tenantId: string, actorUserId: string) {

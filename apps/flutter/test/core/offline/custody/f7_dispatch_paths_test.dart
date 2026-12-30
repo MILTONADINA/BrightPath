@@ -21,13 +21,13 @@ import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/offline/background_sync.dart';
-import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
+import '../../../helpers/isolated_sync_queue.dart';
 
 /// Records the endpoints the background flush posts to; no network is used.
 class _RecordingApi extends ApiClient {
@@ -57,18 +57,25 @@ String _sessionEntry(String refresh, String? generation) => jsonEncode({
       if (generation != null) 'bp_generation': generation,
     });
 
-SyncOperation _visitOp() => SyncFieldPayloads.clinicVisitOp(
-      visitId: 'v1',
-      studentId: 's1',
-      complaint: 'fever',
+/// A queued chat message: a typed replay that dispatches while custody holds.
+SyncOperation _messageOp() => SyncOperation(
+      id: 'msg-1',
+      type: SyncOperationType.create,
+      table: 'messages',
+      entityId: 'conversation-1',
       tenantId: 'tenant-1',
       userId: 'teacher-a',
+      data: const {
+        'conversationId': 'conversation-1',
+        'content': 'fever',
+        'clientMessageId': 'msg-1',
+      },
     );
 
 Future<SyncQueueManager> _seededQueue(FakeSecureStorage storage) async {
-  final queue = SyncQueueManager(storage: storage);
+  final queue = isolatedSyncQueue(storage: storage);
   await queue.init();
-  await queue.enqueue(_visitOp());
+  await queue.enqueue(_messageOp());
   return queue;
 }
 
@@ -88,7 +95,10 @@ void main() {
 
     // The same principal signs in again: new provider session, new generation,
     // identical fence keys.
-    storage.seed(nativeSessionPersistKey(), _sessionEntry('refresh-B', 'gen-B'));
+    storage.seed(
+      nativeSessionPersistKey(),
+      _sessionEntry('refresh-B', 'gen-B'),
+    );
 
     final api = _RecordingApi();
     final processed = await runQueueFlush(
@@ -113,7 +123,7 @@ void main() {
     expect(kept.data, queued.data);
 
     // The quarantine is durable, not an in-memory-only flag.
-    final reopened = SyncQueueManager(storage: storage);
+    final reopened = isolatedSyncQueue(storage: storage);
     await reopened.init();
     expect(reopened.pendingCount, 0);
     expect(reopened.quarantined.single.id, queued.id);
@@ -156,7 +166,10 @@ void main() {
 
     // The next sign-in writes a generation. The legacy row still cannot prove
     // which generation it belongs to, so it may not dispatch.
-    storage.seed(nativeSessionPersistKey(), _sessionEntry('refresh-B', 'gen-B'));
+    storage.seed(
+      nativeSessionPersistKey(),
+      _sessionEntry('refresh-B', 'gen-B'),
+    );
 
     final api = _RecordingApi();
     final processed = await runQueueFlush(
@@ -183,7 +196,10 @@ void main() {
     final queue = await _seededQueue(storage);
     final queued = queue.pending.single;
 
-    storage.seed(nativeSessionPersistKey(), _sessionEntry('refresh-B', 'gen-B'));
+    storage.seed(
+      nativeSessionPersistKey(),
+      _sessionEntry('refresh-B', 'gen-B'),
+    );
 
     final api = _RecordingApi();
     final service = SyncService(
@@ -192,6 +208,7 @@ void main() {
       currentUserId: () => storage.rawRead(syncUserIdKey),
       currentTenantId: () => storage.rawRead(syncTenantIdKey),
       currentGeneration: () => persistedSessionGeneration(storage),
+      messageReplay: (op) async => api.post<void>('/messages', data: op.data),
     );
     final processed = await service.processQueue();
     service.dispose();

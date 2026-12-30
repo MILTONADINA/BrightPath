@@ -11,6 +11,20 @@ import { LegacyPromptAdmissionGuard } from './legacy-prompt-admission.guard';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import type { PromptDispatchAdmission } from './prompt-dispatch-admission.helper';
+
+const PROMPT_ADMISSION: PromptDispatchAdmission = Object.freeze({
+  tenantId: 'tenant-1',
+  invoiceId: 'inv-1',
+  decisionId: 'prompt-decision',
+  context: Object.freeze({
+    organizationId: 'school-a',
+    accountRef: 'airtel-1',
+    environment: 'SANDBOX',
+    country: 'UG',
+    currency: 'UGX',
+  }),
+});
 
 const REFUND_OPERATION = '22222222-2222-4222-8222-222222222222';
 const organizationScope = {
@@ -22,6 +36,7 @@ const req = {
   userRoles: ['admin'],
   authorizedRoles: ['admin'],
   organizationScope,
+  promptDispatchAdmission: PROMPT_ADMISSION,
   headers: {
     'idempotency-key': REFUND_OPERATION,
     'x-request-id': 'trace-only-1',
@@ -101,7 +116,13 @@ describe('PaymentsGatewayController', () => {
       amount: 5000,
     };
     await controller.airtel(dto, req);
-    expect(service.airtelInitiate).toHaveBeenCalledWith('u-1', dto, ['admin']);
+    expect(service.airtelInitiate).toHaveBeenCalledWith(
+      'u-1',
+      dto,
+      ['admin'],
+      undefined,
+      PROMPT_ADMISSION,
+    );
   });
 
   it('stripeRefund answers the registered disabled response and never reaches the provider money service', () => {

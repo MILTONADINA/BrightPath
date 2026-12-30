@@ -32,14 +32,18 @@ export interface WebSessionPrincipal {
   assurance: WebSessionAssurance;
   /** True while the server MFA policy still requires the sign-in challenge step. */
   mfaRequired: boolean;
+  /** ADR-007 §7 opaque per-account subject reference, from the status read. */
+  subjectReference: string;
 }
 
 export {
-  onWebSessionChange, currentWebSessionPrincipal, currentCsrfToken,
+  onWebSessionChange, currentWebSessionPrincipal, currentCsrfToken, currentSignInGeneration, webSessionSignInSettled,
+  currentSessionHolderId,
   webSessionLogin, webSessionStatus, webSessionRefresh, webSessionLogout,
   __resetWebSessionForTests,
 } from './web-session-core';
 import { currentCsrfToken } from './web-session-core';
+import { getBffSessionClient } from '@/lib/web-session/bff-session-client';
 import { retryOnceWhenThrottled } from '../throttle-retry';
 /** Identity-opaque: the same 202 whether or not the mailbox has an account. */
 export async function requestRecovery(email: string): Promise<void> {
@@ -92,14 +96,19 @@ function projectFactors(body: unknown): MfaFactorSummary[] {
     .map((ref) => ({ factor_id: ref, friendly_name: null, verified: true }));
 }
 
-function mfa<T>(action: 'enroll' | 'challenge' | 'replace' | 'remove', body: Record<string, unknown>, intentId: string) {
-  return webSessionRequest<T>({
-    method: 'POST',
-    path: `/auth/mfa/${action}`,
-    body: { ...body, intent_id: intentId },
-    csrf: currentCsrfToken(),
-    idempotencyKey: intentId,
-  });
+/**
+ * INV-SEC-275: the native `/auth/mfa/*` routes admit only the Bearer channel and
+ * refuse the portal session with 403 AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED. The
+ * portal therefore never sends replace or remove there: it answers locally,
+ * with that code and no request, so every caller reads "not available". The
+ * portal's replacement ceremony is `/auth/web-session/mfa/replace`
+ * (bff-ceremonies-client `replaceMfaFactor`, BffMfaSettingsPanel); there is no
+ * web-session remove ceremony.
+ */
+export const NATIVE_MFA_CHANNEL_REFUSED = 'AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED';
+
+function nativeMfaRefused(): Promise<never> {
+  return Promise.reject(Object.assign(new WebSessionError('disabled', 0), { code: NATIVE_MFA_CHANNEL_REFUSED }));
 }
 
 export const webSessionMfa = {
@@ -115,8 +124,14 @@ export const webSessionMfa = {
         webSessionRequest<unknown>({ method: 'GET', path: '/auth/web-session/mfa/factors', csrf: null }),
       ),
     ),
-  enroll: (friendlyName: string, intentId = newIntentId()) =>
-    mfa<MfaEnrolment>('enroll', { factor_type: 'totp', friendly_name: friendlyName }, intentId),
+  enroll: (_friendlyName: string, intentId = newIntentId()) =>
+    webSessionRequest<{ factor_ref: string; otpauth_uri: string }>({
+      method: 'POST',
+      path: '/auth/web-session/mfa/enroll',
+      body: { intent_id: intentId },
+      csrf: currentCsrfToken(),
+      idempotencyKey: intentId,
+    }).then(({ factor_ref, otpauth_uri }): MfaEnrolment => ({ factor_id: factor_ref, otpauth_uri })),
   challenge: (factorId: string, code: string) =>
     webSessionRequest<{ status: string }>({
       method: 'POST',
@@ -124,8 +139,20 @@ export const webSessionMfa = {
       body: { factor_ref: factorId, code },
       csrf: currentCsrfToken(),
     }),
-  replace: (factorId: string, replacementFactorId: string, intentId = newIntentId()) =>
-    mfa<{ status: string }>('replace', { factor_id: factorId, replacement_factor_id: replacementFactorId }, intentId),
-  remove: (factorId: string, intentId = newIntentId()) =>
-    mfa<{ status: string }>('remove', { factor_id: factorId }, intentId),
+  // INV-SEC-275: refused locally; see NATIVE_MFA_CHANNEL_REFUSED.
+  replace: (_factorId: string, _replacementFactorId: string, _intentId?: string): Promise<{ status: string }> =>
+    nativeMfaRefused(),
+  verify: async (factorId: string, code: string, fetchImpl?: typeof fetch) => {
+    const result = await webSessionRequest<{ status: string; sessions_revoked: boolean; csrfToken?: string }>({
+      method: 'POST',
+      path: '/auth/web-session/mfa/verify',
+      body: { factor_ref: factorId, code },
+      csrf: currentCsrfToken(),
+      fetchImpl,
+    });
+    // The session client owns principal/proof adoption after handle rotation.
+    await getBffSessionClient().reconcileMfaVerification(result.sessions_revoked, result.csrfToken);
+    return { ...result, reauthentication_required: result.sessions_revoked };
+  },
+  remove: (_factorId: string, _intentId?: string): Promise<{ status: string }> => nativeMfaRefused(),
 };

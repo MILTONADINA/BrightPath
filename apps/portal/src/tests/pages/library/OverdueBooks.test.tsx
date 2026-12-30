@@ -66,10 +66,12 @@ const wrap = (ui: React.ReactElement) => render(
 describe('OverdueBooks', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('renders without crashing', () => {
+  it('shows the Overdue Books header and a "No overdue books" empty state when nothing is overdue', () => {
     mockOverdueData = [];
-    const { container } = wrap(<OverdueBooks />);
-    expect(container).toBeTruthy();
+    const { getByTestId, getByText, queryByTestId } = wrap(<OverdueBooks />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Overdue Books');
+    expect(getByText('No overdue books')).toBeInTheDocument();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it('renders the real backend fields: book title from library_books and borrower from type+id (no blank columns)', () => {

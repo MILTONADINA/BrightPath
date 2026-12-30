@@ -42,10 +42,14 @@ describe('operator catalogue and subscription controllers', () => {
     });
     expect(a.assertGranted).toHaveBeenCalledWith(ACTOR, 'saas.catalog.manage');
     await c.create(dto, req);
-    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.catalog.manage');
+    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.catalog.manage', req);
     expect(offers.createDraft).toHaveBeenCalledWith(ACTOR, dto);
     await c.approve(ID, {} as any, req);
-    expect(a.assert).toHaveBeenLastCalledWith(ACTOR, 'saas.catalog.approve');
+    expect(a.assert).toHaveBeenLastCalledWith(
+      ACTOR,
+      'saas.catalog.approve',
+      req,
+    );
     expect(offers.approve).toHaveBeenCalledWith(ACTOR, ID);
   });
 
@@ -71,6 +75,8 @@ describe('operator catalogue and subscription controllers', () => {
       a as never,
       activation as never,
       trials as never,
+      {} as never,
+      { invalidateTenantCache: jest.fn() } as never,
     );
     await c.activate(TENANT, dto, req);
     expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.activate', req);
@@ -102,6 +108,8 @@ describe('tenant state controllers', () => {
     a.assert.mockRejectedValue(denial);
     await expect(c.restrict(TENANT, dto, req)).rejects.toBe(denial);
     expect(s.restrict).toHaveBeenCalledTimes(1);
+    await expect(c.lift(TENANT, 'r-1', dto, req)).rejects.toBe(denial);
+    expect(s.lift).toHaveBeenCalledTimes(1);
   });
 
   it('EntitlementSuspensionController suspends and lifts under saas.suspend', async () => {
@@ -113,7 +121,7 @@ describe('tenant state controllers', () => {
     await c.lift(TENANT, 'sub-1', 'sus-1', dto, req);
     expect(s.lift).toHaveBeenCalledWith(TENANT, 'sub-1', 'sus-1', ACTOR, dto);
     expect(a.assert).toHaveBeenCalledTimes(2);
-    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.suspend');
+    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.suspend', req);
     a.assert.mockRejectedValue(denial);
     await expect(c.lift(TENANT, 'sub-1', 'sus-1', dto, req)).rejects.toBe(
       denial,
@@ -126,7 +134,7 @@ describe('tenant state controllers', () => {
     const s = svc('cancel');
     const c = new TenantCancellationController(a as never, s as never);
     await expect(c.cancel(TENANT, dto, req)).resolves.toEqual({ r: 'cancel' });
-    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'tenant.cancel');
+    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'tenant.cancel', req, TENANT);
     expect(s.cancel).toHaveBeenCalledWith(TENANT, ACTOR, dto);
     a.assert.mockRejectedValue(denial);
     await expect(c.cancel(TENANT, dto, req)).rejects.toBe(denial);
@@ -136,11 +144,15 @@ describe('tenant state controllers', () => {
   it('LifecycleTimelineController pages with defaults and requires the read grant', async () => {
     const a = authority();
     const s = svc('page');
+    // FR-060: the owner view reads the page's items.
+    s.page.mockResolvedValue({ items: [], next_cursor: null });
     const c = new LifecycleTimelineController(a as never, s as never);
     await c.list(TENANT, {} as any, req);
     expect(a.assertGranted).toHaveBeenCalledWith(
       ACTOR,
       'tenant.lifecycle.read',
+      req,
+      TENANT,
     );
     expect(s.page).toHaveBeenLastCalledWith(TENANT, 25, undefined);
     await c.list(TENANT, { limit: 5, cursor: 'c' } as any, req);
@@ -157,7 +169,7 @@ describe('school-scoped controllers carry tenant from JWT and the caller scope',
     const s = svc('rename');
     const c = new SchoolRenameController(a as never, s as never);
     await c.rename(ID, dto, req);
-    expect(a.assertGranted).toHaveBeenCalledWith(ACTOR, 'school.rename');
+    expect(a.assertGranted).toHaveBeenCalledWith(ACTOR, 'school.rename', req);
     expect(s.rename).toHaveBeenCalledWith(TENANT, ID, ACTOR, SCOPE, dto);
     await expect(
       c.rename(ID, dto, { user: { sub: ACTOR } } as any),
@@ -170,7 +182,7 @@ describe('school-scoped controllers carry tenant from JWT and the caller scope',
     const s = svc('create');
     const c = new SchoolCreateController(a as never, s as never);
     await c.create(dto, req);
-    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'school.create');
+    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'school.create', req);
     expect(s.create).toHaveBeenCalledWith(TENANT, ACTOR, SCOPE, dto);
     a.assert.mockRejectedValue(denial);
     await expect(c.create(dto, req)).rejects.toBe(denial);
@@ -182,7 +194,7 @@ describe('school-scoped controllers carry tenant from JWT and the caller scope',
     const s = svc('archive');
     const c = new SchoolArchiveController(a as never, s as never);
     await c.archive(ID, dto, req);
-    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'school.archive');
+    expect(a.assert).toHaveBeenCalledWith(ACTOR, 'school.archive', req);
     expect(s.archive).toHaveBeenCalledWith(TENANT, ID, ACTOR, SCOPE, dto);
     a.assert.mockRejectedValue(denial);
     await expect(c.archive(ID, dto, req)).rejects.toBe(denial);
@@ -197,6 +209,7 @@ describe('school-scoped controllers carry tenant from JWT and the caller scope',
     expect(a.assertGranted).toHaveBeenCalledWith(
       ACTOR,
       'staff.school.transfer',
+      req,
     );
     expect(s.transfer).toHaveBeenCalledWith(TENANT, ACTOR, SCOPE, dto);
   });
@@ -206,7 +219,7 @@ describe('school-scoped controllers carry tenant from JWT and the caller scope',
     const s = svc('move', 'topology');
     const c = new SchoolMoveController(a as never, s as never);
     await c.move(ID, dto, req);
-    expect(a.assertGranted).toHaveBeenCalledWith(ACTOR, 'school.move');
+    expect(a.assertGranted).toHaveBeenCalledWith(ACTOR, 'school.move', req);
     expect(s.move).toHaveBeenCalledWith(TENANT, ID, ACTOR, SCOPE, dto);
   });
 
@@ -226,6 +239,7 @@ describe('school-scoped controllers carry tenant from JWT and the caller scope',
       2,
       ACTOR,
       'staff.school.transfer',
+      req,
     );
     a.assertGranted.mockRejectedValue(denial);
     s.topology.mockClear();

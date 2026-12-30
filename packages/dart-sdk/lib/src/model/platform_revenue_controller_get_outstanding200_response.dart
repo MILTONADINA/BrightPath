@@ -21,10 +21,8 @@ part 'platform_revenue_controller_get_outstanding200_response.g.dart';
 @BuiltValue()
 abstract class PlatformRevenueControllerGetOutstanding200Response
     implements
-        Built<
-          PlatformRevenueControllerGetOutstanding200Response,
-          PlatformRevenueControllerGetOutstanding200ResponseBuilder
-        > {
+        Built<PlatformRevenueControllerGetOutstanding200Response,
+            PlatformRevenueControllerGetOutstanding200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,30 +37,30 @@ abstract class PlatformRevenueControllerGetOutstanding200Response
 
   PlatformRevenueControllerGetOutstanding200Response._();
 
-  factory PlatformRevenueControllerGetOutstanding200Response([
-    void updates(PlatformRevenueControllerGetOutstanding200ResponseBuilder b),
-  ]) = _$PlatformRevenueControllerGetOutstanding200Response;
+  factory PlatformRevenueControllerGetOutstanding200Response(
+          [void updates(
+              PlatformRevenueControllerGetOutstanding200ResponseBuilder b)]) =
+      _$PlatformRevenueControllerGetOutstanding200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformRevenueControllerGetOutstanding200ResponseBuilder b,
-  ) => b;
+          PlatformRevenueControllerGetOutstanding200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformRevenueControllerGetOutstanding200Response>
-  get serializer =>
-      _$PlatformRevenueControllerGetOutstanding200ResponseSerializer();
+      get serializer =>
+          _$PlatformRevenueControllerGetOutstanding200ResponseSerializer();
 }
 
 class _$PlatformRevenueControllerGetOutstanding200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PlatformRevenueControllerGetOutstanding200Response
-        > {
+            PlatformRevenueControllerGetOutstanding200Response> {
   @override
   final Iterable<Type> types = const [
     PlatformRevenueControllerGetOutstanding200Response,
-    _$PlatformRevenueControllerGetOutstanding200Response,
+    _$PlatformRevenueControllerGetOutstanding200Response
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$PlatformRevenueControllerGetOutstanding200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlatformOutstandingResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PlatformOutstandingResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -107,11 +104,9 @@ class _$PlatformRevenueControllerGetOutstanding200ResponseSerializer
     PlatformRevenueControllerGetOutstanding200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,9 +131,8 @@ class _$PlatformRevenueControllerGetOutstanding200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformOutstandingResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlatformOutstandingResponseDto)]),
           ) as BuiltList<PlatformOutstandingResponseDto>;
           result.data.replace(valueDes);
           break;

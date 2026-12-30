@@ -48,14 +48,10 @@ describe('Toaster', () => {
     vi.useRealTimers();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<Toaster />);
-    expect(container).toBeTruthy();
-  });
-
-  it('renders with empty toasts list', () => {
-    const { container } = wrap(<Toaster />);
-    expect(container).toBeTruthy();
+  it('renders no alert and dismisses nothing for an empty toasts list', () => {
+    wrap(<Toaster />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(toastFixture.dismiss).not.toHaveBeenCalled();
   });
 
   it('renders destructive feedback as an error alert and supports dismissal', () => {

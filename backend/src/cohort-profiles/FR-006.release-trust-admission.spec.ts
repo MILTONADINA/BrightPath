@@ -108,10 +108,7 @@ describe('FR-006 release trust admission helper', () => {
       buildReleaseAdmissionState(inputs(), NOW).manifestEnabledOperations,
     ).toEqual(new Set([OP]));
     expect(
-      isManifestInForce(
-        manifest({ not_after: new Date('invalid') }),
-        NOW,
-      ),
+      isManifestInForce(manifest({ not_after: new Date('invalid') }), NOW),
     ).toBe(false);
   });
 });

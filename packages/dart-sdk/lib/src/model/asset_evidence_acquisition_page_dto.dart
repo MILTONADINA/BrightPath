@@ -19,10 +19,8 @@ part 'asset_evidence_acquisition_page_dto.g.dart';
 @BuiltValue()
 abstract class AssetEvidenceAcquisitionPageDto
     implements
-        Built<
-          AssetEvidenceAcquisitionPageDto,
-          AssetEvidenceAcquisitionPageDtoBuilder
-        > {
+        Built<AssetEvidenceAcquisitionPageDto,
+            AssetEvidenceAcquisitionPageDtoBuilder> {
   @BuiltValueField(wireName: r'asset_id')
   String get assetId;
 
@@ -34,9 +32,9 @@ abstract class AssetEvidenceAcquisitionPageDto
 
   AssetEvidenceAcquisitionPageDto._();
 
-  factory AssetEvidenceAcquisitionPageDto([
-    void updates(AssetEvidenceAcquisitionPageDtoBuilder b),
-  ]) = _$AssetEvidenceAcquisitionPageDto;
+  factory AssetEvidenceAcquisitionPageDto(
+          [void updates(AssetEvidenceAcquisitionPageDtoBuilder b)]) =
+      _$AssetEvidenceAcquisitionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetEvidenceAcquisitionPageDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$AssetEvidenceAcquisitionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetEvidenceAcquisitionPageDto,
-    _$AssetEvidenceAcquisitionPageDto,
+    _$AssetEvidenceAcquisitionPageDto
   ];
 
   @override
@@ -70,9 +68,8 @@ class _$AssetEvidenceAcquisitionPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetEvidenceAcquisitionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetEvidenceAcquisitionDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -89,11 +86,9 @@ class _$AssetEvidenceAcquisitionPageDtoSerializer
     AssetEvidenceAcquisitionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +113,8 @@ class _$AssetEvidenceAcquisitionPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetEvidenceAcquisitionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetEvidenceAcquisitionDto)]),
           ) as BuiltList<AssetEvidenceAcquisitionDto>;
           result.items.replace(valueDes);
           break;

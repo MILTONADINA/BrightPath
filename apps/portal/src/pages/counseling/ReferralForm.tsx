@@ -22,6 +22,7 @@ import {
   classifyCounselingError,
   newIntentId,
   type ReferralStatus,
+  counselingSaveText,
 } from '@/lib/api/counseling-cases';
 import { useCreateReferral } from '@/hooks/useCounselingCases';
 import {
@@ -31,16 +32,9 @@ import {
   CounselingLoading,
   CounselingStatusChip,
   OfflineBanner,
-  TOUCH_TARGET,
-  useOnlineStatus,
 } from './CounselingStates';
-
-/**
- * Provisional category codes. The spec requires a closed list approved with
- * the policy version; none is approved yet (open question), so only the code
- * the backend DTO documents is offered.
- */
-export const REFERRAL_CATEGORIES = [{ code: 'wellbeing', label: 'Wellbeing' }] as const;
+import { TOUCH_TARGET, useOnlineStatus } from './counseling-states.shared';
+import { REFERRAL_CATEGORIES } from './referral-categories';
 
 /** In-feature link only; no navigation menu entry exists (FR-009). */
 export const MY_REFERRALS_PATH = '/portal/counseling/referrals/mine';
@@ -74,7 +68,7 @@ export default function ReferralForm() {
     return classifyCounselingError(learners.error).kind === 'denied' ? (
       <CounselingDenied area="Referrals" />
     ) : (
-      <CounselingErrorMessage onRetry={() => learners.refetch()} />
+      <CounselingErrorMessage onRetry={() => { void learners.refetch(); }} />
     );
   }
   const options = learners.data ?? [];
@@ -133,7 +127,7 @@ export default function ReferralForm() {
               ? 'You are offline. Nothing was sent; try again when you are online.'
               : failure.kind === 'invalid'
                 ? 'Some details were not accepted. Check the learner and category and try again.'
-                : 'The referral could not be sent. Nothing was saved; please try again.'}
+                : counselingSaveText(create.error, 'The referral could not be sent. Nothing was saved; please try again.')}
           </Alert>
         ) : null}
         <FormControl fullWidth required>

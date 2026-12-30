@@ -29,9 +29,9 @@ abstract class EmploymentDecisionEffectDto
 
   EmploymentDecisionEffectDto._();
 
-  factory EmploymentDecisionEffectDto([
-    void updates(EmploymentDecisionEffectDtoBuilder b),
-  ]) = _$EmploymentDecisionEffectDto;
+  factory EmploymentDecisionEffectDto(
+          [void updates(EmploymentDecisionEffectDtoBuilder b)]) =
+      _$EmploymentDecisionEffectDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentDecisionEffectDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$EmploymentDecisionEffectDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentDecisionEffectDto,
-    _$EmploymentDecisionEffectDto,
+    _$EmploymentDecisionEffectDto
   ];
 
   @override
@@ -80,11 +80,9 @@ class _$EmploymentDecisionEffectDtoSerializer
     EmploymentDecisionEffectDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

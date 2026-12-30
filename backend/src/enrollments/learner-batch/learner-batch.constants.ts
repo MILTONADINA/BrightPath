@@ -22,7 +22,7 @@ export const LEARNER_BATCH_PAGE_DEFAULT = 50;
 export const LEARNER_BATCH_LEASE_MS = 5 * 60 * 1000;
 
 /** Contract version stamped on every batch so a later shape change is detectable. */
-export const LEARNER_BATCH_CONTRACT_VERSION = 1;
+export const LEARNER_BATCH_CONTRACT_VERSION = 2;
 
 export const LEARNER_BATCH_STATES = {
   VALIDATED: 'validated',
@@ -69,15 +69,10 @@ export const LEARNER_BATCH_ITEM_CODES = {
 } as const;
 
 /**
- * Learner record statuses that permit a new membership in the period
- * (BP-ENROLMENT-CREATE-001 prerequisite: "an existing learner record of this
- * school whose status permits a membership"). Any other status is `conflicted`.
+ * Learner statuses that permit a membership are defined once, in the shared
+ * enrolment-prerequisite policy (policy version 1). Any other status is `conflicted`.
  */
-export const LEARNER_STATUSES_PERMITTING_MEMBERSHIP: readonly string[] = [
-  'active',
-  'admitted',
-  'enrolled',
-];
+export { LEARNER_STATUSES_PERMITTING_MEMBERSHIP } from '../../enrolment-create/enrolment-prerequisite-policy.helper';
 
 /** FR-006: the requested membership status is the only status accepted. */
 export const LEARNER_BATCH_ITEM_STATUSES = ['enrolled'] as const;

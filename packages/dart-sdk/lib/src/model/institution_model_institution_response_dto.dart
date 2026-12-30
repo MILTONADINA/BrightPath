@@ -21,16 +21,14 @@ part 'institution_model_institution_response_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelInstitutionResponseDto
     implements
-        Built<
-          InstitutionModelInstitutionResponseDto,
-          InstitutionModelInstitutionResponseDtoBuilder
-        > {
+        Built<InstitutionModelInstitutionResponseDto,
+            InstitutionModelInstitutionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
   @BuiltValueField(wireName: r'organization_type')
   InstitutionModelInstitutionResponseDtoOrganizationTypeEnum
-  get organizationType;
+      get organizationType;
   // enum organizationTypeEnum {  school,  };
 
   @BuiltValueField(wireName: r'school_id')
@@ -45,9 +43,9 @@ abstract class InstitutionModelInstitutionResponseDto
 
   InstitutionModelInstitutionResponseDto._();
 
-  factory InstitutionModelInstitutionResponseDto([
-    void updates(InstitutionModelInstitutionResponseDtoBuilder b),
-  ]) = _$InstitutionModelInstitutionResponseDto;
+  factory InstitutionModelInstitutionResponseDto(
+          [void updates(InstitutionModelInstitutionResponseDtoBuilder b)]) =
+      _$InstitutionModelInstitutionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelInstitutionResponseDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$InstitutionModelInstitutionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelInstitutionResponseDto,
-    _$InstitutionModelInstitutionResponseDto,
+    _$InstitutionModelInstitutionResponseDto
   ];
 
   @override
@@ -82,8 +80,7 @@ class _$InstitutionModelInstitutionResponseDtoSerializer
     yield serializers.serialize(
       object.organizationType,
       specifiedType: const FullType(
-        InstitutionModelInstitutionResponseDtoOrganizationTypeEnum,
-      ),
+          InstitutionModelInstitutionResponseDtoOrganizationTypeEnum),
     );
     yield r'school_id';
     yield serializers.serialize(
@@ -108,11 +105,9 @@ class _$InstitutionModelInstitutionResponseDtoSerializer
     InstitutionModelInstitutionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -138,8 +133,7 @@ class _$InstitutionModelInstitutionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelInstitutionResponseDtoOrganizationTypeEnum,
-            ),
+                InstitutionModelInstitutionResponseDtoOrganizationTypeEnum),
           ) as InstitutionModelInstitutionResponseDtoOrganizationTypeEnum;
           result.organizationType = valueDes;
           break;
@@ -153,9 +147,8 @@ class _$InstitutionModelInstitutionResponseDtoSerializer
         case r'taxonomy':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelTaxonomyVersionResponseDto,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelTaxonomyVersionResponseDto),
           ) as InstitutionModelTaxonomyVersionResponseDto;
           result.taxonomy.replace(valueDes);
           break;
@@ -199,21 +192,21 @@ class InstitutionModelInstitutionResponseDtoOrganizationTypeEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'school')
   static const InstitutionModelInstitutionResponseDtoOrganizationTypeEnum
-  school = _$institutionModelInstitutionResponseDtoOrganizationTypeEnum_school;
+      school =
+      _$institutionModelInstitutionResponseDtoOrganizationTypeEnum_school;
 
   static Serializer<InstitutionModelInstitutionResponseDtoOrganizationTypeEnum>
-  get serializer =>
-      _$institutionModelInstitutionResponseDtoOrganizationTypeEnumSerializer;
+      get serializer =>
+          _$institutionModelInstitutionResponseDtoOrganizationTypeEnumSerializer;
 
   const InstitutionModelInstitutionResponseDtoOrganizationTypeEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<InstitutionModelInstitutionResponseDtoOrganizationTypeEnum>
-  get values =>
-      _$institutionModelInstitutionResponseDtoOrganizationTypeEnumValues;
+      get values =>
+          _$institutionModelInstitutionResponseDtoOrganizationTypeEnumValues;
   static InstitutionModelInstitutionResponseDtoOrganizationTypeEnum valueOf(
-    String name,
-  ) =>
+          String name) =>
       _$institutionModelInstitutionResponseDtoOrganizationTypeEnumValueOf(name);
 }

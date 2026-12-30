@@ -53,7 +53,7 @@ class _$CreateFeatureFlagDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateFeatureFlagDto,
-    _$CreateFeatureFlagDto,
+    _$CreateFeatureFlagDto
   ];
 
   @override
@@ -96,11 +96,9 @@ class _$CreateFeatureFlagDtoSerializer
     CreateFeatureFlagDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

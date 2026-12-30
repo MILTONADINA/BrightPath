@@ -18,10 +18,8 @@ part 'alumni_contribution_accept_request_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionAcceptRequestDto
     implements
-        Built<
-          AlumniContributionAcceptRequestDto,
-          AlumniContributionAcceptRequestDtoBuilder
-        > {
+        Built<AlumniContributionAcceptRequestDto,
+            AlumniContributionAcceptRequestDtoBuilder> {
   /// Current principal-to-alumnus relationship version
   @BuiltValueField(wireName: r'relationship_version_id')
   String get relationshipVersionId;
@@ -40,9 +38,9 @@ abstract class AlumniContributionAcceptRequestDto
 
   AlumniContributionAcceptRequestDto._();
 
-  factory AlumniContributionAcceptRequestDto([
-    void updates(AlumniContributionAcceptRequestDtoBuilder b),
-  ]) = _$AlumniContributionAcceptRequestDto;
+  factory AlumniContributionAcceptRequestDto(
+          [void updates(AlumniContributionAcceptRequestDtoBuilder b)]) =
+      _$AlumniContributionAcceptRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionAcceptRequestDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$AlumniContributionAcceptRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionAcceptRequestDto,
-    _$AlumniContributionAcceptRequestDto,
+    _$AlumniContributionAcceptRequestDto
   ];
 
   @override
@@ -100,11 +98,9 @@ class _$AlumniContributionAcceptRequestDtoSerializer
     AlumniContributionAcceptRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

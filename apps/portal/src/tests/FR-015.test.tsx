@@ -23,7 +23,8 @@ vi.mock('@/contexts/AuthContext', () => ({
   }),
 }));
 
-import { PortalPrincipalBoundary, principalViewContext, UNSCOPED } from '@/layouts/PortalPrincipalBoundary';
+import { PortalPrincipalBoundary } from '@/layouts/PortalPrincipalBoundary';
+import { principalViewContext, UNSCOPED } from '@/layouts/PortalPrincipalBoundary.helpers';
 import { AttendanceTable, type Enrollment } from '@/pages/MarkAttendanceTable';
 import { registerPage, REGISTER_PAGE_SIZE } from '@/pages/attendance/register-paging';
 import { classifyRegisterSaveFailure, useRegisterSavePhase } from '@/pages/attendance/useRegisterSavePhase';

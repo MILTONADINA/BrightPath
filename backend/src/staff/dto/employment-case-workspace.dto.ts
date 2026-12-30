@@ -52,7 +52,8 @@ class EmploymentCaseWorkspaceFindingDto {
   @ApiProperty() outcome!: string;
   @ApiProperty() evidence_version_ref!: string;
   @ApiProperty() notice_ref!: string;
-  @ApiProperty({ nullable: true, type: String }) supersedes_finding_id!: string | null;
+  @ApiProperty({ nullable: true, type: String }) supersedes_finding_id!:
+    string | null;
   @ApiProperty({ type: String, format: 'date-time' }) recorded_at!: Date;
 }
 
@@ -73,10 +74,15 @@ export class EmploymentCaseWorkspaceDto {
   @ApiProperty() category!: string;
   @ApiProperty({ type: String, format: 'date' }) received_on!: Date;
   @ApiProperty({ enum: EMPLOYMENT_CASE_ROLES }) my_role!: string;
-  @ApiProperty({ type: EmploymentCaseWorkspaceNoticesDto }) notices!: EmploymentCaseWorkspaceNoticesDto;
+  @ApiProperty({ type: EmploymentCaseWorkspaceNoticesDto })
+  notices!: EmploymentCaseWorkspaceNoticesDto;
   @ApiProperty({ nullable: true, type: String }) allegation_ref!: string | null;
-  @ApiProperty({ nullable: true, type: String }) complainant_staff_id!: string | null;
-  @ApiProperty({ nullable: true, type: EmploymentCaseWorkspaceInvestigationDto })
+  @ApiProperty({ nullable: true, type: String }) complainant_staff_id!:
+    string | null;
+  @ApiProperty({
+    nullable: true,
+    type: EmploymentCaseWorkspaceInvestigationDto,
+  })
   investigation!: EmploymentCaseWorkspaceInvestigationDto | null;
   @ApiProperty({ nullable: true, type: [EmploymentCaseWorkspaceFindingDto] })
   findings!: EmploymentCaseWorkspaceFindingDto[] | null;
@@ -87,11 +93,16 @@ export class EmploymentCaseWorkspaceDto {
 /** One evidence item on the caller's access list: references only, never a body. */
 export class EmploymentCaseEvidenceItemDto {
   @ApiProperty() id!: string;
-  @ApiProperty({ enum: ['evidence', 'employee_response', 'accommodation'] }) item_kind!: string;
+  @ApiProperty({ enum: ['evidence', 'employee_response', 'accommodation'] })
+  item_kind!: string;
   @ApiProperty() evidence_version_ref!: string;
   @ApiProperty() provenance_ref!: string;
   @ApiProperty() disclosable_to_subject!: boolean;
-  @ApiProperty({ nullable: true, type: String, description: 'Null in the subject projection' })
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Null in the subject projection',
+  })
   recorded_by!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: Date;
 }
@@ -104,8 +115,10 @@ class EmploymentCaseWorkspacePageMetaDto {
 }
 
 export class EmploymentCaseEvidencePageDto {
-  @ApiProperty({ type: [EmploymentCaseEvidenceItemDto] }) data!: EmploymentCaseEvidenceItemDto[];
-  @ApiProperty({ type: EmploymentCaseWorkspacePageMetaDto }) meta!: EmploymentCaseWorkspacePageMetaDto;
+  @ApiProperty({ type: [EmploymentCaseEvidenceItemDto] })
+  data!: EmploymentCaseEvidenceItemDto[];
+  @ApiProperty({ type: EmploymentCaseWorkspacePageMetaDto })
+  meta!: EmploymentCaseWorkspacePageMetaDto;
 }
 
 /** The complainant's projection: status only, no allegation or party data. */
@@ -116,6 +129,8 @@ export class EmploymentCaseStatusDto {
 }
 
 export class EmploymentCaseStatusPageDto {
-  @ApiProperty({ type: [EmploymentCaseStatusDto] }) data!: EmploymentCaseStatusDto[];
-  @ApiProperty({ type: EmploymentCaseWorkspacePageMetaDto }) meta!: EmploymentCaseWorkspacePageMetaDto;
+  @ApiProperty({ type: [EmploymentCaseStatusDto] })
+  data!: EmploymentCaseStatusDto[];
+  @ApiProperty({ type: EmploymentCaseWorkspacePageMetaDto })
+  meta!: EmploymentCaseWorkspacePageMetaDto;
 }

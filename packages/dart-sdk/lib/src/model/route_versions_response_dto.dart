@@ -35,9 +35,9 @@ abstract class RouteVersionsResponseDto
 
   RouteVersionsResponseDto._();
 
-  factory RouteVersionsResponseDto([
-    void updates(RouteVersionsResponseDtoBuilder b),
-  ]) = _$RouteVersionsResponseDto;
+  factory RouteVersionsResponseDto(
+          [void updates(RouteVersionsResponseDtoBuilder b)]) =
+      _$RouteVersionsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RouteVersionsResponseDtoBuilder b) => b;
@@ -52,7 +52,7 @@ class _$RouteVersionsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     RouteVersionsResponseDto,
-    _$RouteVersionsResponseDto,
+    _$RouteVersionsResponseDto
   ];
 
   @override
@@ -86,11 +86,9 @@ class _$RouteVersionsResponseDtoSerializer
     RouteVersionsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -108,9 +106,8 @@ class _$RouteVersionsResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RoutePublicationDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(RoutePublicationDto)]),
           ) as BuiltList<RoutePublicationDto>;
           result.data.replace(valueDes);
           break;

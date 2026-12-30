@@ -18,10 +18,8 @@ part 'provider_custody_decision_page_dto.g.dart';
 @BuiltValue()
 abstract class ProviderCustodyDecisionPageDto
     implements
-        Built<
-          ProviderCustodyDecisionPageDto,
-          ProviderCustodyDecisionPageDtoBuilder
-        > {
+        Built<ProviderCustodyDecisionPageDto,
+            ProviderCustodyDecisionPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<ProviderCustodyDecisionViewDto> get data;
 
@@ -30,9 +28,9 @@ abstract class ProviderCustodyDecisionPageDto
 
   ProviderCustodyDecisionPageDto._();
 
-  factory ProviderCustodyDecisionPageDto([
-    void updates(ProviderCustodyDecisionPageDtoBuilder b),
-  ]) = _$ProviderCustodyDecisionPageDto;
+  factory ProviderCustodyDecisionPageDto(
+          [void updates(ProviderCustodyDecisionPageDtoBuilder b)]) =
+      _$ProviderCustodyDecisionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderCustodyDecisionPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$ProviderCustodyDecisionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCustodyDecisionPageDto,
-    _$ProviderCustodyDecisionPageDto,
+    _$ProviderCustodyDecisionPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$ProviderCustodyDecisionPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ProviderCustodyDecisionViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ProviderCustodyDecisionViewDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$ProviderCustodyDecisionPageDtoSerializer
     ProviderCustodyDecisionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$ProviderCustodyDecisionPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProviderCustodyDecisionViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ProviderCustodyDecisionViewDto)]),
           ) as BuiltList<ProviderCustodyDecisionViewDto>;
           result.data.replace(valueDes);
           break;

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -43,21 +43,36 @@ vi.mock('@/components/university/FacultyFormDialog', () => ({
   FormErrors: (props: any) => <div data-testid="FormErrors">{props.children || 'FormErrors'}</div>
 }));
 
+const uni = vi.hoisted(() => ({
+  fetchFaculties: vi.fn((_tenantId: string) => Promise.resolve([{ id: 'f1', name: 'Faculty of Engineering', code: 'FOE', dean: null }])),
+  fetchPotentialDeans: vi.fn(() => Promise.resolve([])),
+}));
+vi.mock('@/lib/api/university', () => ({
+  fetchFaculties: uni.fetchFaculties,
+  fetchPotentialDeans: uni.fetchPotentialDeans,
+  createFaculty: vi.fn(),
+  updateFaculty: vi.fn(),
+  deleteFaculty: vi.fn(),
+}));
+
 vi.mock('@/components/university/FacultyTable', () => ({
-  FacultyTable: (props: any) => <div data-testid="FacultyTable">{props.children || 'FacultyTable'}</div>,
+  FacultyTable: ({ faculties }: { faculties: Array<{ name: string }> }) => <div data-testid="FacultyTable">{faculties.map((f) => f.name).join(',')}</div>,
   FacultyDeleteDialog: (props: any) => <div data-testid="FacultyDeleteDialog">{props.children || 'FacultyDeleteDialog'}</div>
 }));
 
 import { FacultyList } from '@/components/university/FacultyList';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
 describe('FacultyList', () => {
-  it('renders FacultyList without crashing', () => {
-    const { container } = wrap(<FacultyList />);
-    expect(container).toBeTruthy();
+  it('shows the loading message, then fetches the tenant faculties and hands them to the admin table', async () => {
+    wrap(<FacultyList />);
+    expect(screen.getByText('Loading faculties...')).toBeInTheDocument();
+    expect(await screen.findByTestId('FacultyTable')).toHaveTextContent('Faculty of Engineering');
+    expect(uni.fetchFaculties).toHaveBeenCalledWith('t1');
+    expect(screen.getByText('Faculties')).toBeInTheDocument();
+    expect(screen.getByText('Add Faculty')).toBeInTheDocument();
   });
 });

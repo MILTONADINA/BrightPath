@@ -109,6 +109,28 @@ describe('MfaPolicyGuard', () => {
     });
   });
 
+  it('SEC-064: provider aal2 and a TOTP amr claim alone never satisfy backend step-up', async () => {
+    await expect(
+      guard.canActivate(
+        ctx(
+          authedReq({
+            user: {
+              sub: 'user-1',
+              tenant_id: 'tenant-1',
+              sessionId: 'provider-session',
+              aal: 'aal2',
+              amr: [{ method: 'totp', timestamp: Date.now() / 1000 }],
+              app_metadata: { aal: 'aal2', mfa_verified: true },
+            },
+          }),
+        ),
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'MFA_REQUIRED' }),
+    });
+    expect(elevationReads()).toContainEqual(['user-1', 'provider-session']);
+  });
+
   it('allows a caller with a current proof for this exact session', async () => {
     prisma.$queryRaw.mockResolvedValue(elevation('f1'));
     await expect(
@@ -132,6 +154,7 @@ describe('MfaPolicyGuard', () => {
     const oldSecret = process.env.SUPABASE_JWT_SECRET;
     const oldUrl = process.env.SUPABASE_URL;
     process.env.SUPABASE_JWT_SECRET = 'mfa-policy-test-secret';
+    process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
     process.env.SUPABASE_URL = 'https://brightpath-test.supabase.co';
     const token = jwt.sign(
       {
@@ -436,6 +459,7 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
     const oldSecret = process.env.SUPABASE_JWT_SECRET;
     const oldUrl = process.env.SUPABASE_URL;
     process.env.SUPABASE_JWT_SECRET = 'feature-82-mfa-secret';
+    process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
     process.env.SUPABASE_URL = 'https://brightpath-test.supabase.co';
     const token = jwt.sign(
       {
@@ -500,7 +524,10 @@ describe('MfaPolicyGuard', () => {
     switchToHttp: () => ({ getRequest: () => request }),
   } as unknown as ExecutionContext;
 
-  function instances(): Map<GuardClass, { canActivate(c: ExecutionContext): unknown }> {
+  function instances(): Map<
+    GuardClass,
+    { canActivate(c: ExecutionContext): unknown }
+  > {
     const reflector = new Reflector();
     // The tenant does not require MFA, so the MFA guard admits the caller.
     const prisma = requestSnapshotReads({ requireMfa: false });
@@ -566,7 +593,9 @@ describe('MfaPolicyGuard', () => {
     // The release guard is inventoried as a controlling guard.
     expect(
       SAAS_LIFECYCLE_GUARD_INVENTORY.some((g) =>
-        g.location.startsWith('subscriptions/release/release-operation.guard.ts'),
+        g.location.startsWith(
+          'subscriptions/release/release-operation.guard.ts',
+        ),
       ),
     ).toBe(true);
 

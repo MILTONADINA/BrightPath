@@ -99,9 +99,10 @@ beforeEach(() => {
 });
 
 describe('MedicalRecords', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<MedicalRecords />);
-    expect(container).toBeTruthy();
+  it('shows the empty-state row, not an error, when the records page has no items', () => {
+    wrap(<MedicalRecords />);
+    expect(screen.getByText('No records found')).toBeTruthy();
+    expect(screen.queryByTestId('errorstate')).toBeNull();
   });
 
   // Regression (#23): a failed medical-records fetch used to render the

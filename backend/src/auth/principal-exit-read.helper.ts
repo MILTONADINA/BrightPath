@@ -32,7 +32,10 @@ export interface ExitFenceView {
   items: ExitWorkItemView[];
 }
 
-type ExitReadClient = Pick<Prisma.TransactionClient, 'access_exit_fences' | 'access_exit_work_items'>;
+type ExitReadClient = Pick<
+  Prisma.TransactionClient,
+  'access_exit_fences' | 'access_exit_work_items'
+>;
 
 const EXIT_LIST_MAX = 100;
 const EXIT_LIST_DEFAULT = 25;
@@ -48,14 +51,21 @@ const FENCE_SELECT = {
 } as const;
 
 /** Orders items in checklist order so every item is reported, each with its own state. */
-function orderItems(items: Array<ExitWorkItemView & { fence_id?: string }>): ExitWorkItemView[] {
+function orderItems(
+  items: Array<ExitWorkItemView & { fence_id?: string }>,
+): ExitWorkItemView[] {
   const rank = (kind: string) => {
     const i = (EXIT_WORK_ITEM_KINDS as readonly string[]).indexOf(kind);
     return i === -1 ? EXIT_WORK_ITEM_KINDS.length : i;
   };
   return [...items]
     .sort((a, b) => rank(a.kind) - rank(b.kind))
-    .map(({ kind, state, detail, updated_at }) => ({ kind, state, detail: detail ?? null, updated_at }));
+    .map(({ kind, state, detail, updated_at }) => ({
+      kind,
+      state,
+      detail: detail ?? null,
+      updated_at,
+    }));
 }
 
 async function itemsFor(
@@ -66,8 +76,18 @@ async function itemsFor(
   const byFence = new Map<string, ExitWorkItemView[]>();
   if (fenceIds.length === 0) return byFence;
   const rows = await client.access_exit_work_items.findMany({
-    where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, fence_id: { in: fenceIds } },
-    select: { fence_id: true, kind: true, state: true, detail: true, updated_at: true },
+    where: {
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      fence_id: { in: fenceIds },
+    },
+    select: {
+      fence_id: true,
+      kind: true,
+      state: true,
+      detail: true,
+      updated_at: true,
+    },
     take: fenceIds.length * EXIT_WORK_ITEM_KINDS.length,
   });
   for (const row of rows) {
@@ -86,7 +106,11 @@ export async function readExitFence(
   fenceId: string,
 ): Promise<ExitFenceView> {
   const fence = await client.access_exit_fences.findFirst({
-    where: { id: fenceId, tenant_id: scope.tenantId, organization_id: scope.organizationId },
+    where: {
+      id: fenceId,
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+    },
     select: FENCE_SELECT,
   });
   if (!fence) refuse(ErrorCode.ACCESS_EXIT_NOT_FOUND, 'Not found');
@@ -100,7 +124,10 @@ export async function listExitFences(
   scope: ExitReadScope,
   query: { principal_id?: string; cursor?: string; limit?: number },
 ): Promise<{ items: ExitFenceView[]; next_cursor: string | null }> {
-  const take = Math.min(Math.max(query.limit ?? EXIT_LIST_DEFAULT, 1), EXIT_LIST_MAX);
+  const take = Math.min(
+    Math.max(query.limit ?? EXIT_LIST_DEFAULT, 1),
+    EXIT_LIST_MAX,
+  );
   const fences = await client.access_exit_fences.findMany({
     where: {
       tenant_id: scope.tenantId,
@@ -112,7 +139,11 @@ export async function listExitFences(
     orderBy: { id: 'asc' },
     take,
   });
-  const items = await itemsFor(client, scope, fences.map((f) => f.id));
+  const items = await itemsFor(
+    client,
+    scope,
+    fences.map((f) => f.id),
+  );
   return {
     items: fences.map((f) => ({ ...f, items: items.get(f.id) ?? [] })),
     next_cursor: fences.length === take ? fences[fences.length - 1].id : null,
@@ -122,5 +153,10 @@ export async function listExitFences(
 /** The job report: per-fence, per-item states and nothing that names a person. */
 export interface ExitFenceRunReport {
   ran: number;
-  fences: Array<{ fence_id: string; due: boolean; items: Record<string, string>; failed?: boolean }>;
+  fences: Array<{
+    fence_id: string;
+    due: boolean;
+    items: Record<string, string>;
+    failed?: boolean;
+  }>;
 }

@@ -110,11 +110,6 @@ describe('CateringDashboard', () => {
     expect(queryByText('No menu scheduled')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<CateringDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the heading', () => {
     const { getByText } = wrap(<CateringDashboard />);
     expect(getByText('Catering Dashboard')).toBeTruthy();

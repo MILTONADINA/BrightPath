@@ -1,6 +1,8 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { runCronCli } from './run-cron';
 import { CRON_JOBS } from './cron-jobs';
+import { scheduledOperationDisabled } from '../release-authority/scheduled-control-plane-admission.helper';
+import { ScheduledControlPlaneService } from '../release-authority/scheduled-control-plane.service';
 
 // Keep the CLI spec off the full Nest module graph; dispatch is what's under test.
 jest.mock('../app.module', () => ({ AppModule: class MockAppModule {} }));
@@ -169,10 +171,12 @@ describe('runCronCli — release admission (RELEASE-AUTH-AC-006)', () => {
     ['VERCEL=1', { VERCEL: '1' }],
     ['VERCEL_ENV set', { VERCEL_ENV: 'preview' }],
   ])(
-    'refuses every job with exit 1 before creating the context (%s)',
+    'refuses an uninstalled job with exit 1 after boot resolves installed authority (%s)',
     async (_label, environment) => {
       const close = jest.fn();
-      const get = jest.fn();
+      const get = jest
+        .fn()
+        .mockReturnValue({ run: scheduledOperationDisabled });
       const harness = makeDeps(contextWith(get, close));
 
       const code = await runCronCli(['drain'], {
@@ -181,9 +185,9 @@ describe('runCronCli — release admission (RELEASE-AUTH-AC-006)', () => {
       });
 
       expect(code).toBe(1);
-      expect(harness.createContext).not.toHaveBeenCalled();
-      expect(get).not.toHaveBeenCalled();
-      expect(close).not.toHaveBeenCalled();
+      expect(harness.createContext).toHaveBeenCalledTimes(1);
+      expect(get).toHaveBeenCalledWith(ScheduledControlPlaneService);
+      expect(close).toHaveBeenCalledTimes(1);
       expect(harness.out).toEqual([]);
       expect(harness.err).toEqual([
         'cron job drain refused: this BrightPath release is not authorized to run jobs in a restricted runtime',

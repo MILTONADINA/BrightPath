@@ -24,6 +24,7 @@ import {
   literalMatches,
   newIntentId,
   type TopologyNode,
+  saveFailureMessage,
 } from '../lifecycle-screen-shared';
 import { organizationRefusalMessage, postLifecycleMutation } from './organization-screen-shared';
 
@@ -77,7 +78,7 @@ export default function SchoolArchiveDialog({ open, school, onClose, onArchived 
       onArchived(archive);
     } catch (err) {
       // Input and intent are preserved so the same request can be retried.
-      setError(organizationRefusalMessage(err));
+      setError(saveFailureMessage(err, organizationRefusalMessage));
     } finally {
       setSaving(false);
     }
@@ -85,7 +86,7 @@ export default function SchoolArchiveDialog({ open, school, onClose, onArchived 
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby="school-archive-title" fullWidth maxWidth="sm">
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={(event) => { void handleSubmit(event); }} noValidate>
         <DialogTitle id="school-archive-title">Archive {school.name}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>

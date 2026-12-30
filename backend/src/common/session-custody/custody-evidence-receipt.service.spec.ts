@@ -38,18 +38,26 @@ describe('BPA-SESSION-CUSTODY FR-001/FR-007 custody evidence receipts', () => {
 
   it('a replayed run converges on the first row (unique conflict reads it)', async () => {
     const prisma = prismaMock();
-    prisma.custody_evidence_receipts.create.mockRejectedValue({ code: 'P2002' });
-    prisma.custody_evidence_receipts.findFirst.mockResolvedValue({ id: 'first' });
+    prisma.custody_evidence_receipts.create.mockRejectedValue({
+      code: 'P2002',
+    });
+    prisma.custody_evidence_receipts.findFirst.mockResolvedValue({
+      id: 'first',
+    });
     const svc = new CustodyEvidenceReceiptService(prisma as never);
     await expect(svc.record(input)).resolves.toEqual({ id: 'first' });
   });
 
   it('other errors, or a conflict with no readable row, propagate', async () => {
     const prisma = prismaMock();
-    prisma.custody_evidence_receipts.create.mockRejectedValueOnce(new Error('down'));
+    prisma.custody_evidence_receipts.create.mockRejectedValueOnce(
+      new Error('down'),
+    );
     const svc = new CustodyEvidenceReceiptService(prisma as never);
     await expect(svc.record(input)).rejects.toThrow('down');
-    prisma.custody_evidence_receipts.create.mockRejectedValueOnce({ code: 'P2002' });
+    prisma.custody_evidence_receipts.create.mockRejectedValueOnce({
+      code: 'P2002',
+    });
     prisma.custody_evidence_receipts.findFirst.mockResolvedValueOnce(null);
     await expect(svc.record(input)).rejects.toEqual({ code: 'P2002' });
   });

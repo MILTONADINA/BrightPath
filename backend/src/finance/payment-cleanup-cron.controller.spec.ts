@@ -21,10 +21,6 @@ describe('PaymentCleanupCronController', () => {
     controller = module.get(PaymentCleanupCronController);
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('runs the cleanup and returns ok', async () => {
     const result = await controller.run();
     expect(handleStalePendingPayments).toHaveBeenCalledTimes(1);

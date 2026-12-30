@@ -20,10 +20,8 @@ part 'provider_custody_controller_disconnect200_response.g.dart';
 @BuiltValue()
 abstract class ProviderCustodyControllerDisconnect200Response
     implements
-        Built<
-          ProviderCustodyControllerDisconnect200Response,
-          ProviderCustodyControllerDisconnect200ResponseBuilder
-        > {
+        Built<ProviderCustodyControllerDisconnect200Response,
+            ProviderCustodyControllerDisconnect200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ProviderCustodyControllerDisconnect200Response
 
   ProviderCustodyControllerDisconnect200Response._();
 
-  factory ProviderCustodyControllerDisconnect200Response([
-    void updates(ProviderCustodyControllerDisconnect200ResponseBuilder b),
-  ]) = _$ProviderCustodyControllerDisconnect200Response;
+  factory ProviderCustodyControllerDisconnect200Response(
+          [void updates(
+              ProviderCustodyControllerDisconnect200ResponseBuilder b)]) =
+      _$ProviderCustodyControllerDisconnect200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderCustodyControllerDisconnect200ResponseBuilder b,
-  ) => b;
+          ProviderCustodyControllerDisconnect200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderCustodyControllerDisconnect200Response>
-  get serializer =>
-      _$ProviderCustodyControllerDisconnect200ResponseSerializer();
+      get serializer =>
+          _$ProviderCustodyControllerDisconnect200ResponseSerializer();
 }
 
 class _$ProviderCustodyControllerDisconnect200ResponseSerializer
@@ -59,7 +58,7 @@ class _$ProviderCustodyControllerDisconnect200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCustodyControllerDisconnect200Response,
-    _$ProviderCustodyControllerDisconnect200Response,
+    _$ProviderCustodyControllerDisconnect200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ProviderCustodyControllerDisconnect200ResponseSerializer
     ProviderCustodyControllerDisconnect200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

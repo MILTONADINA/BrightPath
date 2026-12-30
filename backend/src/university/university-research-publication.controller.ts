@@ -20,7 +20,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { CreatePublicationDto } from './dto/university-research-publication.dto';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
+import { UniversityResearchPublicationView } from './dto/university-research-data-response.dto';
 
 const SUPERVISOR_ROLES = [
   UserRole.ADMIN,
@@ -49,6 +50,7 @@ export class UniversityResearchPublicationController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: UniversityResearchPublicationView,
     description:
       'Publication recorded; provenance is UNVERIFIED unless a configured source verified it',
   })
@@ -66,7 +68,7 @@ export class UniversityResearchPublicationController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.service.createPublication(
-      universityAuthorizationContext(req),
+      researchAuthorityContext(req),
       id,
       dto,
     );

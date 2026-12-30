@@ -18,10 +18,8 @@ part 'finance_adjustments_aid_appeal_decision_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsAidAppealDecisionDto
     implements
-        Built<
-          FinanceAdjustmentsAidAppealDecisionDto,
-          FinanceAdjustmentsAidAppealDecisionDtoBuilder
-        > {
+        Built<FinanceAdjustmentsAidAppealDecisionDto,
+            FinanceAdjustmentsAidAppealDecisionDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -34,9 +32,9 @@ abstract class FinanceAdjustmentsAidAppealDecisionDto
 
   FinanceAdjustmentsAidAppealDecisionDto._();
 
-  factory FinanceAdjustmentsAidAppealDecisionDto([
-    void updates(FinanceAdjustmentsAidAppealDecisionDtoBuilder b),
-  ]) = _$FinanceAdjustmentsAidAppealDecisionDto;
+  factory FinanceAdjustmentsAidAppealDecisionDto(
+          [void updates(FinanceAdjustmentsAidAppealDecisionDtoBuilder b)]) =
+      _$FinanceAdjustmentsAidAppealDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsAidAppealDecisionDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$FinanceAdjustmentsAidAppealDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsAidAppealDecisionDto,
-    _$FinanceAdjustmentsAidAppealDecisionDto,
+    _$FinanceAdjustmentsAidAppealDecisionDto
   ];
 
   @override
@@ -70,9 +68,8 @@ class _$FinanceAdjustmentsAidAppealDecisionDtoSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        FinanceAdjustmentsAidAppealDecisionDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsAidAppealDecisionDtoOutcomeEnum),
     );
     yield r'reason';
     yield serializers.serialize(
@@ -87,11 +84,9 @@ class _$FinanceAdjustmentsAidAppealDecisionDtoSerializer
     FinanceAdjustmentsAidAppealDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,8 +112,7 @@ class _$FinanceAdjustmentsAidAppealDecisionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceAdjustmentsAidAppealDecisionDtoOutcomeEnum,
-            ),
+                FinanceAdjustmentsAidAppealDecisionDtoOutcomeEnum),
           ) as FinanceAdjustmentsAidAppealDecisionDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -167,15 +161,15 @@ class FinanceAdjustmentsAidAppealDecisionDtoOutcomeEnum extends EnumClass {
       _$financeAdjustmentsAidAppealDecisionDtoOutcomeEnum_overturned;
 
   static Serializer<FinanceAdjustmentsAidAppealDecisionDtoOutcomeEnum>
-  get serializer =>
-      _$financeAdjustmentsAidAppealDecisionDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsAidAppealDecisionDtoOutcomeEnumSerializer;
 
   const FinanceAdjustmentsAidAppealDecisionDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsAidAppealDecisionDtoOutcomeEnum>
-  get values => _$financeAdjustmentsAidAppealDecisionDtoOutcomeEnumValues;
+      get values => _$financeAdjustmentsAidAppealDecisionDtoOutcomeEnumValues;
   static FinanceAdjustmentsAidAppealDecisionDtoOutcomeEnum valueOf(
-    String name,
-  ) => _$financeAdjustmentsAidAppealDecisionDtoOutcomeEnumValueOf(name);
+          String name) =>
+      _$financeAdjustmentsAidAppealDecisionDtoOutcomeEnumValueOf(name);
 }

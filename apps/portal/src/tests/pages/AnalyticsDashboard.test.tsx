@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,6 +11,21 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/hooks/useTenantConfig', () => ({ useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' }, availability: 'ready' }) }));
+
+const exp = vi.hoisted(() => ({
+  toast: vi.fn(),
+  exportAllReports: vi.fn(),
+  exportFunnelReport: vi.fn(),
+  exportEngagementReport: vi.fn(),
+  exportPaymentReport: vi.fn(),
+}));
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: exp.toast }) }));
+vi.mock('@/lib/analytics/exportReports', () => ({
+  exportAllReports: exp.exportAllReports,
+  exportFunnelReport: exp.exportFunnelReport,
+  exportEngagementReport: exp.exportEngagementReport,
+  exportPaymentReport: exp.exportPaymentReport,
+}));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -63,8 +78,39 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AnalyticsDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AnalyticsDashboard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    Object.values(exp).forEach((fn) => fn.mockReset());
+  });
+
+  it('shows the dashboard heading and gives every section the default 30-day window', () => {
+    const { getByRole, getByTestId } = wrap(<AnalyticsDashboard />);
+    expect(getByRole('heading', { level: 1, name: 'Analytics Dashboard' })).toBeInTheDocument();
+    expect(getByTestId('engagementdashboard')).toHaveAttribute('days', '30');
+    expect(getByTestId('paymentinsights')).toHaveAttribute('timezone', 'Africa/Nairobi');
+    expect(getByTestId('onboardingfunnel')).toBeInTheDocument();
+  });
+
+  it('exports all reports for the tenant, window and tenant time zone, then confirms', async () => {
+    exp.exportAllReports.mockResolvedValue(undefined);
+    const { getByText } = wrap(<AnalyticsDashboard />);
+    fireEvent.click(getByText('Export'));
+
+    await waitFor(() => expect(exp.toast).toHaveBeenCalledWith({ title: 'Export complete', description: 'Your report has been downloaded.' }));
+    const [tenantId, from, to, days, timezone] = exp.exportAllReports.mock.calls[0];
+    expect(tenantId).toBe('t1');
+    expect(days).toBe(30);
+    expect(timezone).toBe('Africa/Nairobi');
+    expect(Math.round((to.getTime() - from.getTime()) / 86_400_000)).toBe(30);
+  });
+
+  it('reports a failed funnel export with its error message', async () => {
+    exp.exportFunnelReport.mockRejectedValue(new Error('funnel API down'));
+    const { getByText } = wrap(<AnalyticsDashboard />);
+    fireEvent.click(getByText('Download Funnel Report'));
+
+    await waitFor(() =>
+      expect(exp.toast).toHaveBeenCalledWith({ title: 'Export failed', description: 'funnel API down', variant: 'destructive' }),
+    );
+    expect(exp.exportFunnelReport.mock.calls[0][0]).toBe('t1');
   });
 });

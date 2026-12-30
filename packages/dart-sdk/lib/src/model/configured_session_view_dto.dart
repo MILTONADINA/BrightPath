@@ -55,9 +55,9 @@ abstract class ConfiguredSessionViewDto
 
   ConfiguredSessionViewDto._();
 
-  factory ConfiguredSessionViewDto([
-    void updates(ConfiguredSessionViewDtoBuilder b),
-  ]) = _$ConfiguredSessionViewDto;
+  factory ConfiguredSessionViewDto(
+          [void updates(ConfiguredSessionViewDtoBuilder b)]) =
+      _$ConfiguredSessionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConfiguredSessionViewDtoBuilder b) => b;
@@ -72,7 +72,7 @@ class _$ConfiguredSessionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConfiguredSessionViewDto,
-    _$ConfiguredSessionViewDto,
+    _$ConfiguredSessionViewDto
   ];
 
   @override
@@ -136,11 +136,9 @@ class _$ConfiguredSessionViewDtoSerializer
     ConfiguredSessionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

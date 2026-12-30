@@ -34,7 +34,9 @@ export function isLegacyDirectoryUse(
 ): boolean {
   if (!query) return false;
   return LEGACY_ALUMNI_DIRECTORY_QUERY_KEYS.some(
-    (key) => Object.prototype.hasOwnProperty.call(query, key) && query[key] !== undefined,
+    (key) =>
+      Object.prototype.hasOwnProperty.call(query, key) &&
+      query[key] !== undefined,
   );
 }
 
@@ -53,5 +55,5 @@ export function admitLegacyAlumniListQuery<T extends Partial<AlumniListQuery>>(
     );
   }
   const { search: _search, ...rest } = (query ?? {}) as T & { search?: string };
-  return rest as Omit<T, LegacyAlumniDirectoryQueryKey>;
+  return rest;
 }

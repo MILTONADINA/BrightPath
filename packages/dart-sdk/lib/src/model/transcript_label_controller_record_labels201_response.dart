@@ -20,10 +20,8 @@ part 'transcript_label_controller_record_labels201_response.g.dart';
 @BuiltValue()
 abstract class TranscriptLabelControllerRecordLabels201Response
     implements
-        Built<
-          TranscriptLabelControllerRecordLabels201Response,
-          TranscriptLabelControllerRecordLabels201ResponseBuilder
-        > {
+        Built<TranscriptLabelControllerRecordLabels201Response,
+            TranscriptLabelControllerRecordLabels201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TranscriptLabelControllerRecordLabels201Response
 
   TranscriptLabelControllerRecordLabels201Response._();
 
-  factory TranscriptLabelControllerRecordLabels201Response([
-    void updates(TranscriptLabelControllerRecordLabels201ResponseBuilder b),
-  ]) = _$TranscriptLabelControllerRecordLabels201Response;
+  factory TranscriptLabelControllerRecordLabels201Response(
+          [void updates(
+              TranscriptLabelControllerRecordLabels201ResponseBuilder b)]) =
+      _$TranscriptLabelControllerRecordLabels201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptLabelControllerRecordLabels201ResponseBuilder b,
-  ) => b;
+          TranscriptLabelControllerRecordLabels201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptLabelControllerRecordLabels201Response>
-  get serializer =>
-      _$TranscriptLabelControllerRecordLabels201ResponseSerializer();
+      get serializer =>
+          _$TranscriptLabelControllerRecordLabels201ResponseSerializer();
 }
 
 class _$TranscriptLabelControllerRecordLabels201ResponseSerializer
@@ -59,7 +58,7 @@ class _$TranscriptLabelControllerRecordLabels201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptLabelControllerRecordLabels201Response,
-    _$TranscriptLabelControllerRecordLabels201Response,
+    _$TranscriptLabelControllerRecordLabels201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TranscriptLabelControllerRecordLabels201ResponseSerializer
     TranscriptLabelControllerRecordLabels201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

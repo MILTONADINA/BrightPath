@@ -20,10 +20,8 @@ part 'comm_moderation_step_response_dto.g.dart';
 @BuiltValue()
 abstract class CommModerationStepResponseDto
     implements
-        Built<
-          CommModerationStepResponseDto,
-          CommModerationStepResponseDtoBuilder
-        > {
+        Built<CommModerationStepResponseDto,
+            CommModerationStepResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -44,9 +42,9 @@ abstract class CommModerationStepResponseDto
 
   CommModerationStepResponseDto._();
 
-  factory CommModerationStepResponseDto([
-    void updates(CommModerationStepResponseDtoBuilder b),
-  ]) = _$CommModerationStepResponseDto;
+  factory CommModerationStepResponseDto(
+          [void updates(CommModerationStepResponseDtoBuilder b)]) =
+      _$CommModerationStepResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationStepResponseDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$CommModerationStepResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationStepResponseDto,
-    _$CommModerationStepResponseDto,
+    _$CommModerationStepResponseDto
   ];
 
   @override
@@ -78,7 +76,10 @@ class _$CommModerationStepResponseDtoSerializer
       specifiedType: const FullType(String),
     );
     yield r'seq';
-    yield serializers.serialize(object.seq, specifiedType: const FullType(num));
+    yield serializers.serialize(
+      object.seq,
+      specifiedType: const FullType(num),
+    );
     yield r'kind';
     yield serializers.serialize(
       object.kind,
@@ -107,11 +108,9 @@ class _$CommModerationStepResponseDtoSerializer
     CommModerationStepResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

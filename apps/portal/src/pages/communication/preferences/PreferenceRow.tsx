@@ -19,7 +19,7 @@ import {
   type PreferencePurpose,
   PURPOSE_LABELS,
 } from '@/lib/api/comm-preferences';
-import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates';
+import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates.helpers';
 
 export interface PreferenceRowProps {
   purpose: PreferencePurpose;

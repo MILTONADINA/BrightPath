@@ -6,8 +6,13 @@ describe('ProviderMoneyMessagesIdentityModule', () => {
     const providers = Reflect.getMetadata(
       'providers',
       ProviderMoneyMessagesIdentityModule,
-    ) as Array<{ provide?: unknown; useFactory?: (payout: string, mandate: string) => unknown }>;
-    const factory = providers.find((p) => p.provide === PROVIDER_ENTITLEMENT_PORTS)?.useFactory;
+    ) as Array<{
+      provide?: unknown;
+      useFactory?: (payout: string, mandate: string) => unknown;
+    }>;
+    const factory = providers.find(
+      (p) => p.provide === PROVIDER_ENTITLEMENT_PORTS,
+    )?.useFactory;
     expect(factory!('payout-port', 'mandate-port')).toEqual({
       payout: 'payout-port',
       mandate: 'mandate-port',

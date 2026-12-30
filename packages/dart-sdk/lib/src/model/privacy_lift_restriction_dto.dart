@@ -25,9 +25,9 @@ abstract class PrivacyLiftRestrictionDto
 
   PrivacyLiftRestrictionDto._();
 
-  factory PrivacyLiftRestrictionDto([
-    void updates(PrivacyLiftRestrictionDtoBuilder b),
-  ]) = _$PrivacyLiftRestrictionDto;
+  factory PrivacyLiftRestrictionDto(
+          [void updates(PrivacyLiftRestrictionDtoBuilder b)]) =
+      _$PrivacyLiftRestrictionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyLiftRestrictionDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$PrivacyLiftRestrictionDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyLiftRestrictionDto,
-    _$PrivacyLiftRestrictionDto,
+    _$PrivacyLiftRestrictionDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$PrivacyLiftRestrictionDtoSerializer
     PrivacyLiftRestrictionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

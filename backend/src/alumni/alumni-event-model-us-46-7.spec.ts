@@ -9,12 +9,16 @@ describe('US-46.7 fee clearance and accommodations come from their own authoriti
       path: 'reservations/:id/accommodation-basis',
       capabilities: ['alumni.event.accommodation.basis.read'],
     });
-    expect(routeOf(AlumniEventOperationsController, 'operationsView').capabilities).toEqual(['alumni.event.operate']);
+    expect(
+      routeOf(AlumniEventOperationsController, 'operationsView').capabilities,
+    ).toEqual(['alumni.event.operate']);
     expect(ALUMNI_EVENT_CAPABILITIES).toContain('alumni.event.fee.read');
   });
 
   it('no mutable flag can clear an obligation: clearance is only what finance states', () => {
-    expect(feeClearanceFrom({ cleared: 'yes' } as unknown as { cleared: boolean })).toBe('UNKNOWN');
+    expect(
+      feeClearanceFrom({ cleared: 'yes' } as unknown as { cleared: boolean }),
+    ).toBe('UNKNOWN');
     expect(feeClearanceFrom({ cleared: true })).toBe('CLEARED');
   });
 });

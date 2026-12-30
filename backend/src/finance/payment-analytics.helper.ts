@@ -25,6 +25,7 @@ import {
   PAYMENT_INVOICE_ALLOCATION_JOIN_SQL,
 } from './payment-allocation-analytics-sql.helper';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import { invoiceLedgerPaidDelta } from './invoice-ledger-aggregate.helper';
 
 export function dateWindow(range?: PaymentAnalyticsQueryDto) {
   return invoiceCalendarDateRange(range?.from, range?.to);
@@ -87,7 +88,29 @@ export async function computePaymentAnalytics(
     // period", which is what the dashboard's range picker means.
     ...(window ? { issue_date: window } : {}),
   };
-  const [pending, overdue, methods, timing] = await readFinanceCohortSnapshot(
+  const allocatedForStatuses = (
+    tx: Prisma.TransactionClient,
+    statuses: readonly string[],
+  ) =>
+    invoiceLedgerPaidDelta(
+      tx,
+      tenantId,
+      Prisma.sql`
+      AND i.status IN (${Prisma.join(statuses)})
+      ${sameCurrencySql('i', currency)}
+      ${window?.gte ? Prisma.sql`AND i.issue_date >= ${window.gte}` : Prisma.empty}
+      ${window?.lte ? Prisma.sql`AND i.issue_date <= ${window.lte}` : Prisma.empty}
+    `,
+      actorScope,
+    );
+  const [
+    pending,
+    overdue,
+    methods,
+    timing,
+    pendingAllocated,
+    overdueAllocated,
+  ] = await readFinanceCohortSnapshot(
     prisma,
     {
       tenantId,
@@ -141,16 +164,18 @@ export async function computePaymentAnalytics(
               ${window?.gte ? Prisma.sql`AND i.issue_date >= ${window.gte}` : Prisma.empty}
               ${window?.lte ? Prisma.sql`AND i.issue_date <= ${window.lte}` : Prisma.empty}
           `),
+        allocatedForStatuses(tx, OUTSTANDING_INVOICE_STATUSES),
+        allocatedForStatuses(tx, ['overdue']),
       ]),
   );
   const totalCollected = exactSum(methods.map((method) => method.amount));
   const totalPending = exactSubtract(
     pending._sum.total_amount,
-    pending._sum.amount_paid,
+    decimal(pending._sum.amount_paid).plus(pendingAllocated),
   );
   const totalOverdue = exactSubtract(
     overdue._sum.total_amount,
-    overdue._sum.amount_paid,
+    decimal(overdue._sum.amount_paid).plus(overdueAllocated),
   );
   const invoiced = totalCollected.plus(totalPending);
   return {

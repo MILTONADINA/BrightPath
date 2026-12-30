@@ -2,9 +2,10 @@
  * Analytics and tracking utilities with database persistence
  */
 
-import { backendApi } from "@/lib/api/backendApi";
-import { trackEvent as captureProductEvent } from "@/lib/posthog";
-import type { AnalyticsEventProperties, TrackEventOptions } from "./types";
+import { backendApi } from '@/lib/api/backendApi';
+import { browserStore } from '@/lib/auth/durable-auth-storage';
+import { trackEvent as captureProductEvent } from '@/lib/posthog';
+import type { AnalyticsEventProperties, TrackEventOptions } from './types';
 
 export class AnalyticsService {
   private sessionId: string;
@@ -14,10 +15,10 @@ export class AnalyticsService {
   }
 
   private getOrCreateSessionId(): string {
-    let sessionId = sessionStorage.getItem("analytics_session_id");
+    let sessionId = browserStore.getItem('analyticsSessionId');
     if (!sessionId) {
       sessionId = crypto.randomUUID();
-      sessionStorage.setItem("analytics_session_id", sessionId);
+      browserStore.setItem('analyticsSessionId', sessionId);
     }
     return sessionId;
   }
@@ -32,12 +33,16 @@ export class AnalyticsService {
       // traverses the validated NestJS endpoint. Authentication and identity
       // are derived there; the browser never supplies a user or tenant as
       // authority.
-      if (eventName.startsWith("onboarding")) {
+      if (eventName.startsWith('onboarding')) {
         try {
           await backendApi.post('/organization/onboarding-event', {
-            eventType: eventName.includes("completed") ? "step_completed" :
-                       eventName.includes("started") ? "step_started" :
-                       eventName.includes("skipped") ? "step_abandoned" : "step_started",
+            eventType: eventName.includes('completed')
+              ? 'step_completed'
+              : eventName.includes('started')
+                ? 'step_started'
+                : eventName.includes('skipped')
+                  ? 'step_abandoned'
+                  : 'step_started',
             stepName: (properties.step as string) || eventName,
             metadata: properties,
           });
@@ -75,7 +80,7 @@ export class AnalyticsService {
       message: errorMessage,
       stack: errorStack,
       severity,
-      ...context
+      ...context,
     });
   }
 
@@ -87,76 +92,171 @@ export class AnalyticsService {
   }
 
   // Onboarding specific events
-  async trackOnboardingStarted(persona: "school_admin" | "end_user", correlationId: string, entryPoint: string) {
-    await this.trackEvent("onboarding.started", { persona, entry_point: entryPoint }, { correlationId });
+  async trackOnboardingStarted(
+    persona: 'school_admin' | 'end_user',
+    correlationId: string,
+    entryPoint: string
+  ) {
+    await this.trackEvent(
+      'onboarding.started',
+      { persona, entry_point: entryPoint },
+      { correlationId }
+    );
   }
 
   async trackOnboardingStepViewed(step: string, stepNumber: number, correlationId: string) {
-    await this.trackEvent("onboarding.step.viewed", { step, step_number: stepNumber }, { correlationId });
+    await this.trackEvent(
+      'onboarding.step.viewed',
+      { step, step_number: stepNumber },
+      { correlationId }
+    );
   }
 
-  async trackOnboardingStepCompleted(step: string, durationMs: number, validationErrors: number, correlationId: string) {
-    await this.trackEvent("onboarding.step.completed", { step, duration_ms: durationMs, validation_errors: validationErrors }, { correlationId });
+  async trackOnboardingStepCompleted(
+    step: string,
+    durationMs: number,
+    validationErrors: number,
+    correlationId: string
+  ) {
+    await this.trackEvent(
+      'onboarding.step.completed',
+      { step, duration_ms: durationMs, validation_errors: validationErrors },
+      { correlationId }
+    );
   }
 
   async trackOnboardingStepSkipped(step: string, skippedReason: string, correlationId: string) {
-    await this.trackEvent("onboarding.step.skipped", { step, skipped_reason: skippedReason }, { correlationId });
+    await this.trackEvent(
+      'onboarding.step.skipped',
+      { step, skipped_reason: skippedReason },
+      { correlationId }
+    );
   }
 
-  async trackOnboardingCompleted(totalDurationMs: number, skippedStepsCount: number, correlationId: string) {
-    await this.trackEvent("onboarding.completed", { total_duration_ms: totalDurationMs, skipped_steps_count: skippedStepsCount }, { correlationId });
+  async trackOnboardingCompleted(
+    totalDurationMs: number,
+    skippedStepsCount: number,
+    correlationId: string
+  ) {
+    await this.trackEvent(
+      'onboarding.completed',
+      { total_duration_ms: totalDurationMs, skipped_steps_count: skippedStepsCount },
+      { correlationId }
+    );
   }
 
   async trackOnboardingResumed(step: string, timeSinceStartHours: number, correlationId: string) {
-    await this.trackEvent("onboarding.resumed", { step, time_since_start_hours: timeSinceStartHours }, { correlationId });
+    await this.trackEvent(
+      'onboarding.resumed',
+      { step, time_since_start_hours: timeSinceStartHours },
+      { correlationId }
+    );
   }
 
   // Integration test events
   async trackIntegrationTestStarted(integrationType: string, correlationId: string) {
-    await this.trackEvent("onboarding.integration.test_started", { integration_type: integrationType }, { correlationId });
+    await this.trackEvent(
+      'onboarding.integration.test_started',
+      { integration_type: integrationType },
+      { correlationId }
+    );
   }
 
-  async trackIntegrationTestSucceeded(integrationType: string, durationMs: number, correlationId: string) {
-    await this.trackEvent("onboarding.integration.test_succeeded", { integration_type: integrationType, duration_ms: durationMs }, { correlationId });
+  async trackIntegrationTestSucceeded(
+    integrationType: string,
+    durationMs: number,
+    correlationId: string
+  ) {
+    await this.trackEvent(
+      'onboarding.integration.test_succeeded',
+      { integration_type: integrationType, duration_ms: durationMs },
+      { correlationId }
+    );
   }
 
-  async trackIntegrationTestFailed(integrationType: string, errorCode: string, errorMessage: string, correlationId: string) {
-    await this.trackEvent("onboarding.integration.test_failed", { integration_type: integrationType, error_code: errorCode, error_message: errorMessage }, { correlationId });
+  async trackIntegrationTestFailed(
+    integrationType: string,
+    errorCode: string,
+    errorMessage: string,
+    correlationId: string
+  ) {
+    await this.trackEvent(
+      'onboarding.integration.test_failed',
+      { integration_type: integrationType, error_code: errorCode, error_message: errorMessage },
+      { correlationId }
+    );
   }
 
   // Import events
   async trackImportValidationStarted(importType: string, correlationId: string) {
-    await this.trackEvent("onboarding.import.validation_started", { import_type: importType }, { correlationId });
+    await this.trackEvent(
+      'onboarding.import.validation_started',
+      { import_type: importType },
+      { correlationId }
+    );
   }
 
-  async trackImportValidationSucceeded(importType: string, rowCount: number, correlationId: string) {
-    await this.trackEvent("onboarding.import.validation_succeeded", { import_type: importType, row_count: rowCount }, { correlationId });
+  async trackImportValidationSucceeded(
+    importType: string,
+    rowCount: number,
+    correlationId: string
+  ) {
+    await this.trackEvent(
+      'onboarding.import.validation_succeeded',
+      { import_type: importType, row_count: rowCount },
+      { correlationId }
+    );
   }
 
   async trackImportValidationFailed(importType: string, errorCount: number, correlationId: string) {
-    await this.trackEvent("onboarding.import.validation_failed", { import_type: importType, error_count: errorCount }, { correlationId });
+    await this.trackEvent(
+      'onboarding.import.validation_failed',
+      { import_type: importType, error_count: errorCount },
+      { correlationId }
+    );
   }
 
-  async trackImportCommitted(importType: string, successCount: number, failureCount: number, correlationId: string) {
-    await this.trackEvent("onboarding.import.committed", { import_type: importType, success_count: successCount, failure_count: failureCount }, { correlationId });
+  async trackImportCommitted(
+    importType: string,
+    successCount: number,
+    failureCount: number,
+    correlationId: string
+  ) {
+    await this.trackEvent(
+      'onboarding.import.committed',
+      { import_type: importType, success_count: successCount, failure_count: failureCount },
+      { correlationId }
+    );
   }
 
   // Invite events
   async trackInvitesSent(count: number, channels: string[], correlationId: string) {
-    await this.trackEvent("onboarding.invites.sent", { count, channels: channels.join(",") }, { correlationId });
+    await this.trackEvent(
+      'onboarding.invites.sent',
+      { count, channels: channels.join(',') },
+      { correlationId }
+    );
   }
 
   async trackInviteAccepted(inviteId: string, timeToAcceptHours: number, correlationId: string) {
-    await this.trackEvent("onboarding.invites.accepted", { invite_id: inviteId, time_to_accept_hours: timeToAcceptHours }, { correlationId });
+    await this.trackEvent(
+      'onboarding.invites.accepted',
+      { invite_id: inviteId, time_to_accept_hours: timeToAcceptHours },
+      { correlationId }
+    );
   }
 
   // Tour events
   async trackTourStarted(correlationId: string) {
-    await this.trackEvent("onboarding.tour.started", {}, { correlationId });
+    await this.trackEvent('onboarding.tour.started', {}, { correlationId });
   }
 
   async trackTourCompleted(durationMs: number, microtaskCompleted: boolean, correlationId: string) {
-    await this.trackEvent("onboarding.tour.completed", { duration_ms: durationMs, microtask_completed: microtaskCompleted }, { correlationId });
+    await this.trackEvent(
+      'onboarding.tour.completed',
+      { duration_ms: durationMs, microtask_completed: microtaskCompleted },
+      { correlationId }
+    );
   }
 }
 

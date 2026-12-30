@@ -26,7 +26,8 @@ export function claimableResidency(
   return evidence.migratedRegion;
 }
 
-export type RuleConstantKind = 'LEAVE' | 'TAX' | 'AGE' | 'NOTICE' | 'BREACH_DEADLINE';
+export type RuleConstantKind =
+  'LEAVE' | 'TAX' | 'AGE' | 'NOTICE' | 'BREACH_DEADLINE';
 
 export interface EffectiveRule {
   kind: RuleConstantKind;
@@ -65,7 +66,9 @@ export function effectiveRuleValue(
 /** Wildcard or generic evidence never proves a claim. */
 export function isSpecificEvidence(value: string): boolean {
   const v = value.trim();
-  return v !== '' && !v.includes('*') && !/^(gdpr|popia|ndpr|dpa|any|all)$/i.test(v);
+  return (
+    v !== '' && !v.includes('*') && !/^(gdpr|popia|ndpr|dpa|any|all)$/i.test(v)
+  );
 }
 
 /**

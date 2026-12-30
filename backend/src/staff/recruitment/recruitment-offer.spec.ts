@@ -237,9 +237,7 @@ describe('US-32.5 offer primitives (BP-EMPLOYMENT-OFFER)', () => {
       ),
     ).toBe(ErrorCode.RECRUITMENT_OFFER_STATE_CONFLICT);
     expect(
-      await codeOf(
-        offers.reject(actor(), OFFER, { intent_id: REJECT_INTENT }),
-      ),
+      await codeOf(offers.reject(actor(), OFFER, { intent_id: REJECT_INTENT })),
     ).toBe(ErrorCode.RECRUITMENT_OFFER_STATE_CONFLICT);
     expect(store.offer().state).toBe('withdrawn');
     expect(store.offer().decision_evidence_ref).toBeNull();
@@ -335,7 +333,9 @@ describe('US-32.5 offer primitives (BP-EMPLOYMENT-OFFER)', () => {
     expect(replay).toEqual(accepted);
     expect(accepted.state).toBe('accepted');
     expect(
-      await codeOf(offers.withdraw(actor(), OFFER, { intent_id: WITHDRAW_INTENT })),
+      await codeOf(
+        offers.withdraw(actor(), OFFER, { intent_id: WITHDRAW_INTENT }),
+      ),
     ).toBe(ErrorCode.RECRUITMENT_OFFER_STATE_CONFLICT);
     expect(store.offer().state).toBe('accepted');
     expect(store.touched).toEqual([]);

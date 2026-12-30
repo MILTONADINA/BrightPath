@@ -43,9 +43,9 @@ abstract class ConductMeasureReviewDto
 
   ConductMeasureReviewDto._();
 
-  factory ConductMeasureReviewDto([
-    void updates(ConductMeasureReviewDtoBuilder b),
-  ]) = _$ConductMeasureReviewDto;
+  factory ConductMeasureReviewDto(
+          [void updates(ConductMeasureReviewDtoBuilder b)]) =
+      _$ConductMeasureReviewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductMeasureReviewDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$ConductMeasureReviewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConductMeasureReviewDto,
-    _$ConductMeasureReviewDto,
+    _$ConductMeasureReviewDto
   ];
 
   @override
@@ -108,11 +108,9 @@ class _$ConductMeasureReviewDtoSerializer
     ConductMeasureReviewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

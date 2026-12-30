@@ -17,10 +17,8 @@ part 'counseling_session_counselor_dto.g.dart';
 @BuiltValue()
 abstract class CounselingSessionCounselorDto
     implements
-        Built<
-          CounselingSessionCounselorDto,
-          CounselingSessionCounselorDtoBuilder
-        > {
+        Built<CounselingSessionCounselorDto,
+            CounselingSessionCounselorDtoBuilder> {
   @BuiltValueField(wireName: r'deleted_at')
   DateTime? get deletedAt;
 
@@ -29,9 +27,9 @@ abstract class CounselingSessionCounselorDto
 
   CounselingSessionCounselorDto._();
 
-  factory CounselingSessionCounselorDto([
-    void updates(CounselingSessionCounselorDtoBuilder b),
-  ]) = _$CounselingSessionCounselorDto;
+  factory CounselingSessionCounselorDto(
+          [void updates(CounselingSessionCounselorDtoBuilder b)]) =
+      _$CounselingSessionCounselorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CounselingSessionCounselorDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$CounselingSessionCounselorDtoSerializer
   @override
   final Iterable<Type> types = const [
     CounselingSessionCounselorDto,
-    _$CounselingSessionCounselorDto,
+    _$CounselingSessionCounselorDto
   ];
 
   @override
@@ -69,9 +67,8 @@ class _$CounselingSessionCounselorDtoSerializer
         ? null
         : serializers.serialize(
             object.users,
-            specifiedType: const FullType.nullable(
-              CounselingSessionCounselorUserDto,
-            ),
+            specifiedType:
+                const FullType.nullable(CounselingSessionCounselorUserDto),
           );
   }
 
@@ -81,11 +78,9 @@ class _$CounselingSessionCounselorDtoSerializer
     CounselingSessionCounselorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -111,9 +106,8 @@ class _$CounselingSessionCounselorDtoSerializer
         case r'users':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              CounselingSessionCounselorUserDto,
-            ),
+            specifiedType:
+                const FullType.nullable(CounselingSessionCounselorUserDto),
           ) as CounselingSessionCounselorUserDto?;
           if (valueDes == null) continue;
           result.users.replace(valueDes);

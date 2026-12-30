@@ -146,14 +146,19 @@ describe('StaffTable', () => {
     };
   });
 
-  it('renders StaffTable without crashing', () => {
-    const { container } = wrap(
-      <StaffTable
-        searchQuery={undefined as any}
-        roleFilter={undefined as any}
-      />,
-    );
-    expect(container).toBeTruthy();
+  it('shows five loading skeletons and no staff rows while staff load', () => {
+    wrap(<StaffTable searchQuery="" roleFilter="all" />);
+    expect(screen.getAllByTestId('skeleton')).toHaveLength(5);
+    expect(screen.queryByText('Failed to load staff')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('StaffCard')).not.toBeInTheDocument();
+  });
+
+  it('shows the "Failed to load staff" message with the error text when the staff read fails', () => {
+    staffState.value = { data: null, isLoading: false, error: new Error('staff read denied'), refetch: vi.fn() };
+    wrap(<StaffTable searchQuery="" roleFilter="all" />);
+    expect(screen.getByText('Failed to load staff')).toBeInTheDocument();
+    expect(screen.getByText('staff read denied')).toBeInTheDocument();
+    expect(screen.queryByTestId('skeleton')).not.toBeInTheDocument();
   });
 
   it('resolves the staff name from staff.profiles and shows no personal phone', () => {

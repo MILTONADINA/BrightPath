@@ -20,10 +20,8 @@ part 'report_projection_controller_view200_response.g.dart';
 @BuiltValue()
 abstract class ReportProjectionControllerView200Response
     implements
-        Built<
-          ReportProjectionControllerView200Response,
-          ReportProjectionControllerView200ResponseBuilder
-        > {
+        Built<ReportProjectionControllerView200Response,
+            ReportProjectionControllerView200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class ReportProjectionControllerView200Response
 
   ReportProjectionControllerView200Response._();
 
-  factory ReportProjectionControllerView200Response([
-    void updates(ReportProjectionControllerView200ResponseBuilder b),
-  ]) = _$ReportProjectionControllerView200Response;
+  factory ReportProjectionControllerView200Response(
+          [void updates(ReportProjectionControllerView200ResponseBuilder b)]) =
+      _$ReportProjectionControllerView200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReportProjectionControllerView200ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$ReportProjectionControllerView200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ReportProjectionControllerView200Response,
-    _$ReportProjectionControllerView200Response,
+    _$ReportProjectionControllerView200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$ReportProjectionControllerView200ResponseSerializer
     ReportProjectionControllerView200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

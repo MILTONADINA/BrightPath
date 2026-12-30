@@ -7,12 +7,18 @@ import {
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProviderDataExchangeListQueryDto } from './dto/provider-data-exchange-list.dto';
-import { SNAPSHOT_SELECT, toSnapshotView } from './provider-data-exchange-export.helper';
+import {
+  SNAPSHOT_SELECT,
+  toSnapshotView,
+} from './provider-data-exchange-export.helper';
 import {
   RECIPIENT_SELECT,
   toRecipientView,
 } from './provider-data-exchange-recipient.service';
-import { SUBMISSION_SELECT, SubmissionRow } from './provider-data-exchange-view.helper';
+import {
+  SUBMISSION_SELECT,
+  SubmissionRow,
+} from './provider-data-exchange-view.helper';
 
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 100;
@@ -31,7 +37,11 @@ function keysetWhere(cursor: string | undefined) {
   };
 }
 
-function page<R extends Keyset, V>(rows: R[], limit: number, view: (r: R) => V) {
+function page<R extends Keyset, V>(
+  rows: R[],
+  limit: number,
+  view: (r: R) => V,
+) {
   const items = rows.slice(0, limit);
   const last = items[items.length - 1];
   return {
@@ -100,7 +110,12 @@ export class ProviderDataExchangeListService {
     roles: string[],
     query: ProviderDataExchangeListQueryDto,
   ) {
-    const scope = await this.scope(actorId, tenantId, roles, CAP.RECIPIENT_MANAGE);
+    const scope = await this.scope(
+      actorId,
+      tenantId,
+      roles,
+      CAP.RECIPIENT_MANAGE,
+    );
     const { limit, orderBy, take } = this.bounds(query);
     const rows = await this.prisma.external_recipients.findMany({
       where: { ...scope, ...keysetWhere(query.cursor) },
@@ -117,7 +132,12 @@ export class ProviderDataExchangeListService {
     roles: string[],
     query: ProviderDataExchangeListQueryDto,
   ) {
-    const scope = await this.scope(actorId, tenantId, roles, CAP.SUBMISSION_READ);
+    const scope = await this.scope(
+      actorId,
+      tenantId,
+      roles,
+      CAP.SUBMISSION_READ,
+    );
     const { limit, orderBy, take } = this.bounds(query);
     const rows = await this.prisma.exchange_submissions.findMany({
       where: { ...scope, ...keysetWhere(query.cursor) },
@@ -134,7 +154,12 @@ export class ProviderDataExchangeListService {
     roles: string[],
     query: ProviderDataExchangeListQueryDto,
   ) {
-    const scope = await this.scope(actorId, tenantId, roles, CAP.EXPORT_GENERATE);
+    const scope = await this.scope(
+      actorId,
+      tenantId,
+      roles,
+      CAP.EXPORT_GENERATE,
+    );
     const { limit, orderBy, take } = this.bounds(query);
     const rows = await this.prisma.export_snapshots.findMany({
       where: { ...scope, ...keysetWhere(query.cursor) },

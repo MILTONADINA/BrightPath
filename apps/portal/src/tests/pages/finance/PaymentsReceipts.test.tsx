@@ -76,11 +76,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PaymentsReceipts', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<PaymentsReceipts />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders payment option cards', () => {
     const { getAllByTestId } = wrap(<PaymentsReceipts />);
     expect(getAllByTestId('card').length).toBeGreaterThan(0);

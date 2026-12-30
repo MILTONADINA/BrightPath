@@ -67,7 +67,9 @@ describe('FR-003 offline-recovery provisional throttles', () => {
       [SyncOfflineController, 'getOfflinePack'],
     ] as const) {
       const fn = handler(ctrl, name);
-      expect(Reflect.getMetadata('offline_recovery_operation', fn)).toBeDefined();
+      expect(
+        Reflect.getMetadata('offline_recovery_operation', fn),
+      ).toBeDefined();
       expect(Reflect.getMetadata(LIMIT_LONG, fn)).toBeDefined();
     }
   });

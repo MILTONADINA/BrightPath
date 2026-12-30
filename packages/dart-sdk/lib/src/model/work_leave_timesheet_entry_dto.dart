@@ -34,9 +34,9 @@ abstract class WorkLeaveTimesheetEntryDto
 
   WorkLeaveTimesheetEntryDto._();
 
-  factory WorkLeaveTimesheetEntryDto([
-    void updates(WorkLeaveTimesheetEntryDtoBuilder b),
-  ]) = _$WorkLeaveTimesheetEntryDto;
+  factory WorkLeaveTimesheetEntryDto(
+          [void updates(WorkLeaveTimesheetEntryDtoBuilder b)]) =
+      _$WorkLeaveTimesheetEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveTimesheetEntryDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$WorkLeaveTimesheetEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveTimesheetEntryDto,
-    _$WorkLeaveTimesheetEntryDto,
+    _$WorkLeaveTimesheetEntryDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$WorkLeaveTimesheetEntryDtoSerializer
     WorkLeaveTimesheetEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

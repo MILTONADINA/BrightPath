@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -14,6 +14,12 @@ import { applyGradingSystems } from './grades-grading-systems.helper';
 import { assertAssessmentPublishBatch } from './grades-assessment-publish-authz.helper';
 import type { GradeReadCaller } from './grades-read-authorization.helper';
 import { calculateStudentGradeAverage } from './grades-student-average.helper';
+import { assertAssessmentsReviewable } from '../hod/grade-review-target.helper';
+import { GRADE_PUBLISH_CAPABILITIES } from '../hod/hod-grade-verify-capability.helper';
+
+/** The batch lock's own missing answer, byte for byte (no existence oracle). */
+const batchNotFound = () =>
+  new NotFoundException('One or more assessments were not found');
 
 @Injectable()
 export class GradesGradingService {
@@ -116,13 +122,22 @@ export class GradesGradingService {
     });
   }
 
-  /** Publish (verify) every grade belonging to the given assessments. */
+  /** Publish (verify) every grade belonging to the given assessments. It
+   *  stamps verified_by and releases: APPROVE + PUBLISH in every assessment's
+   *  school, decided before the lock (grade-review-target.helper). */
   async publishByAssessments(
     assessmentIds: string[],
     tenantId: string,
     userId: string,
     roles?: string[],
   ) {
+    await assertAssessmentsReviewable(
+      this.prisma,
+      tenantId,
+      assessmentIds,
+      { userId },
+      { capabilities: GRADE_PUBLISH_CAPABILITIES, notFound: batchNotFound },
+    );
     const now = new Date();
     let authorizedIds: string[] = [];
     const committed = await this.prisma.$transaction(async (tx) => {

@@ -63,9 +63,9 @@ abstract class RecordPlacementEvidenceDto
 
   RecordPlacementEvidenceDto._();
 
-  factory RecordPlacementEvidenceDto([
-    void updates(RecordPlacementEvidenceDtoBuilder b),
-  ]) = _$RecordPlacementEvidenceDto;
+  factory RecordPlacementEvidenceDto(
+          [void updates(RecordPlacementEvidenceDtoBuilder b)]) =
+      _$RecordPlacementEvidenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordPlacementEvidenceDtoBuilder b) => b;
@@ -80,7 +80,7 @@ class _$RecordPlacementEvidenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordPlacementEvidenceDto,
-    _$RecordPlacementEvidenceDto,
+    _$RecordPlacementEvidenceDto
   ];
 
   @override
@@ -104,9 +104,8 @@ class _$RecordPlacementEvidenceDtoSerializer
     yield r'evidence_class';
     yield serializers.serialize(
       object.evidenceClass,
-      specifiedType: const FullType(
-        RecordPlacementEvidenceDtoEvidenceClassEnum,
-      ),
+      specifiedType:
+          const FullType(RecordPlacementEvidenceDtoEvidenceClassEnum),
     );
     yield r'version';
     yield serializers.serialize(
@@ -150,11 +149,9 @@ class _$RecordPlacementEvidenceDtoSerializer
     RecordPlacementEvidenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -172,9 +169,8 @@ class _$RecordPlacementEvidenceDtoSerializer
         case r'subject_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordPlacementEvidenceDtoSubjectKindEnum,
-            ),
+            specifiedType:
+                const FullType(RecordPlacementEvidenceDtoSubjectKindEnum),
           ) as RecordPlacementEvidenceDtoSubjectKindEnum;
           result.subjectKind = valueDes;
           break;
@@ -188,9 +184,8 @@ class _$RecordPlacementEvidenceDtoSerializer
         case r'evidence_class':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordPlacementEvidenceDtoEvidenceClassEnum,
-            ),
+            specifiedType:
+                const FullType(RecordPlacementEvidenceDtoEvidenceClassEnum),
           ) as RecordPlacementEvidenceDtoEvidenceClassEnum;
           result.evidenceClass = valueDes;
           break;
@@ -302,26 +297,26 @@ class RecordPlacementEvidenceDtoEvidenceClassEnum extends EnumClass {
       _$recordPlacementEvidenceDtoEvidenceClassEnum_accessibility;
   @BuiltValueEnumConst(wireName: r'effective_supervision')
   static const RecordPlacementEvidenceDtoEvidenceClassEnum
-  effectiveSupervision =
+      effectiveSupervision =
       _$recordPlacementEvidenceDtoEvidenceClassEnum_effectiveSupervision;
   @BuiltValueEnumConst(wireName: r'data_ip_confidentiality')
   static const RecordPlacementEvidenceDtoEvidenceClassEnum
-  dataIpConfidentiality =
+      dataIpConfidentiality =
       _$recordPlacementEvidenceDtoEvidenceClassEnum_dataIpConfidentiality;
   @BuiltValueEnumConst(wireName: r'complaints_and_emergency_contacts')
   static const RecordPlacementEvidenceDtoEvidenceClassEnum
-  complaintsAndEmergencyContacts =
+      complaintsAndEmergencyContacts =
       _$recordPlacementEvidenceDtoEvidenceClassEnum_complaintsAndEmergencyContacts;
   @BuiltValueEnumConst(wireName: r'conflict_exploitation_controls')
   static const RecordPlacementEvidenceDtoEvidenceClassEnum
-  conflictExploitationControls =
+      conflictExploitationControls =
       _$recordPlacementEvidenceDtoEvidenceClassEnum_conflictExploitationControls;
 
   static Serializer<RecordPlacementEvidenceDtoEvidenceClassEnum>
-  get serializer => _$recordPlacementEvidenceDtoEvidenceClassEnumSerializer;
+      get serializer => _$recordPlacementEvidenceDtoEvidenceClassEnumSerializer;
 
   const RecordPlacementEvidenceDtoEvidenceClassEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordPlacementEvidenceDtoEvidenceClassEnum> get values =>
       _$recordPlacementEvidenceDtoEvidenceClassEnumValues;

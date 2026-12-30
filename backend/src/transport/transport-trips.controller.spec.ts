@@ -39,8 +39,6 @@ describe('TransportTripsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => expect(controller).toBeDefined());
-
   it('list → service.list(sub, 20) by default', () => {
     svc.list.mockReturnValue('l');
     expect(controller.list(req('a'), {})).toBe('l');

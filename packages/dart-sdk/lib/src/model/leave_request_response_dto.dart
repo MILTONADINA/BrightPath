@@ -144,9 +144,9 @@ abstract class LeaveRequestResponseDto
 
   LeaveRequestResponseDto._();
 
-  factory LeaveRequestResponseDto([
-    void updates(LeaveRequestResponseDtoBuilder b),
-  ]) = _$LeaveRequestResponseDto;
+  factory LeaveRequestResponseDto(
+          [void updates(LeaveRequestResponseDtoBuilder b)]) =
+      _$LeaveRequestResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LeaveRequestResponseDtoBuilder b) => b;
@@ -161,7 +161,7 @@ class _$LeaveRequestResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LeaveRequestResponseDto,
-    _$LeaveRequestResponseDto,
+    _$LeaveRequestResponseDto
   ];
 
   @override
@@ -386,11 +386,9 @@ class _$LeaveRequestResponseDtoSerializer
     LeaveRequestResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

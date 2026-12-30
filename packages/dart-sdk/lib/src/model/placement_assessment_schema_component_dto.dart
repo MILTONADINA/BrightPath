@@ -25,10 +25,8 @@ part 'placement_assessment_schema_component_dto.g.dart';
 @BuiltValue()
 abstract class PlacementAssessmentSchemaComponentDto
     implements
-        Built<
-          PlacementAssessmentSchemaComponentDto,
-          PlacementAssessmentSchemaComponentDtoBuilder
-        > {
+        Built<PlacementAssessmentSchemaComponentDto,
+            PlacementAssessmentSchemaComponentDtoBuilder> {
   @BuiltValueField(wireName: r'component_key')
   String get componentKey;
 
@@ -69,9 +67,9 @@ abstract class PlacementAssessmentSchemaComponentDto
 
   PlacementAssessmentSchemaComponentDto._();
 
-  factory PlacementAssessmentSchemaComponentDto([
-    void updates(PlacementAssessmentSchemaComponentDtoBuilder b),
-  ]) = _$PlacementAssessmentSchemaComponentDto;
+  factory PlacementAssessmentSchemaComponentDto(
+          [void updates(PlacementAssessmentSchemaComponentDtoBuilder b)]) =
+      _$PlacementAssessmentSchemaComponentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlacementAssessmentSchemaComponentDtoBuilder b) => b;
@@ -86,7 +84,7 @@ class _$PlacementAssessmentSchemaComponentDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementAssessmentSchemaComponentDto,
-    _$PlacementAssessmentSchemaComponentDto,
+    _$PlacementAssessmentSchemaComponentDto
   ];
 
   @override
@@ -110,9 +108,8 @@ class _$PlacementAssessmentSchemaComponentDtoSerializer
     yield r'scale_kind';
     yield serializers.serialize(
       object.scaleKind,
-      specifiedType: const FullType(
-        PlacementAssessmentSchemaComponentDtoScaleKindEnum,
-      ),
+      specifiedType:
+          const FullType(PlacementAssessmentSchemaComponentDtoScaleKindEnum),
     );
     if (object.scaleValues != null) {
       yield r'scale_values';
@@ -169,11 +166,9 @@ class _$PlacementAssessmentSchemaComponentDtoSerializer
     PlacementAssessmentSchemaComponentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -206,8 +201,7 @@ class _$PlacementAssessmentSchemaComponentDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              PlacementAssessmentSchemaComponentDtoScaleKindEnum,
-            ),
+                PlacementAssessmentSchemaComponentDtoScaleKindEnum),
           ) as PlacementAssessmentSchemaComponentDtoScaleKindEnum;
           result.scaleKind = valueDes;
           break;
@@ -298,15 +292,15 @@ class PlacementAssessmentSchemaComponentDtoScaleKindEnum extends EnumClass {
       _$placementAssessmentSchemaComponentDtoScaleKindEnum_numeric;
 
   static Serializer<PlacementAssessmentSchemaComponentDtoScaleKindEnum>
-  get serializer =>
-      _$placementAssessmentSchemaComponentDtoScaleKindEnumSerializer;
+      get serializer =>
+          _$placementAssessmentSchemaComponentDtoScaleKindEnumSerializer;
 
   const PlacementAssessmentSchemaComponentDtoScaleKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PlacementAssessmentSchemaComponentDtoScaleKindEnum>
-  get values => _$placementAssessmentSchemaComponentDtoScaleKindEnumValues;
+      get values => _$placementAssessmentSchemaComponentDtoScaleKindEnumValues;
   static PlacementAssessmentSchemaComponentDtoScaleKindEnum valueOf(
-    String name,
-  ) => _$placementAssessmentSchemaComponentDtoScaleKindEnumValueOf(name);
+          String name) =>
+      _$placementAssessmentSchemaComponentDtoScaleKindEnumValueOf(name);
 }

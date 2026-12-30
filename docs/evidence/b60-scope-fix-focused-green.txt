@@ -1,0 +1,32 @@
+[Nest] 12573  - 12/08/2026, 2:54:50 AM   ERROR [SecurityLockoutService] [SECURITY ALERT] account_locked: Account locked after 5 failed login attempts from IP 10.0.0.5 | user=u1 tenant=00000000-0000-0000-0000-000000000000 ip=10.0.0.5
+[Nest] 12573  - 12/08/2026, 2:54:50 AM   ERROR [SecurityLockoutService] [SECURITY ALERT] account_locked: Account locked after 6 failed login attempts from IP 1.1.1.1 | user=u1 tenant=00000000-0000-0000-0000-000000000000 ip=1.1.1.1
+[Nest] 12573  - 12/08/2026, 2:54:51 AM   ERROR [SecurityService] adminUnlockAccount failed
+this.prisma.profiles.update is not a function
+[Nest] 12573  - 12/08/2026, 2:54:51 AM   ERROR [SecurityService] [SECURITY ALERT] test: No description | user=unknown tenant=unknown ip=unknown
+[Nest] 12573  - 12/08/2026, 2:54:51 AM   ERROR [SecurityService] recordLoginAttempt failed
+raw error
+[Nest] 12573  - 12/08/2026, 2:54:51 AM   ERROR [SecurityService] checkAndLockAccount failed
+this.prisma.login_attempts.count is not a function
+[Nest] 12573  - 12/08/2026, 2:54:51 AM   ERROR [SecurityService] adminUnlockAccount failed
+raw error
+[Nest] 12573  - 12/08/2026, 2:54:51 AM   ERROR [SecurityService] checkAndLockAccount failed
+raw error
+[Nest] 12573  - 12/08/2026, 2:54:51 AM   ERROR [SecurityService] adminUnlockAccount failed
+this.prisma.profiles.findUnique is not a function
+[Nest] 12573  - 12/08/2026, 2:54:52 AM   ERROR [SecurityService] checkAndLockAccount failed
+this.prisma.profiles.updateMany is not a function
+[Nest] 12573  - 12/08/2026, 2:55:00 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 12573  - 12/08/2026, 2:55:00 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 12573  - 12/08/2026, 2:55:00 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 12573  - 12/08/2026, 2:55:00 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 12573  - 12/08/2026, 2:55:00 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 12573  - 12/08/2026, 2:55:00 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 12573  - 12/08/2026, 2:55:00 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=refused
+[Nest] 12573  - 12/08/2026, 2:55:00 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=delivery_not_confirmed
+A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.
+
+Test Suites: 11 passed, 11 total
+Tests:       327 passed, 327 total
+Snapshots:   0 total
+Time:        53.855 s
+Ran all test suites within paths "src/security/b60-review-session-alias-opacity.spec.ts", "src/security/b60-review-audit-read-school-scope.spec.ts", "src/onboarding/b60-review-invitation-reissue-replay.spec.ts", "src/security/security-write.controller.spec.ts", "src/security/security-write.service.spec.ts", "src/security/security.service.spec.ts", "src/settings/settings.service.spec.ts", "src/settings/settings.controller.spec.ts", "src/settings/audit-logs-read.helper.spec.ts", "src/onboarding/feature96-FR-009.invitation-reissue.spec.ts", "src/audit/audit-school-scope.helper.spec.ts".

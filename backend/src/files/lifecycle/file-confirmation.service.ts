@@ -15,6 +15,7 @@ import { FileObjectStates } from './file-object-state';
 import { matchesFileSignature } from './file-signature.helper';
 import {
   assertReservationOpen,
+  assertPurposeStillAdmits,
   loadOwnedReservation,
   OwnedReservation,
 } from './file-reservation-lookup.helper';
@@ -55,6 +56,7 @@ export class FileConfirmationService {
       return this.quarantined(object.id, true);
     }
     assertReservationOpen(reservation, new Date());
+    assertPurposeStillAdmits(reservation);
     await this.verifyStoredBytes(reservation);
 
     // CAS RESERVED -> QUARANTINED, still inside the reservation lifetime.

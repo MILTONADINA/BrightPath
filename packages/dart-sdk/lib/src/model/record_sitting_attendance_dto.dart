@@ -33,9 +33,9 @@ abstract class RecordSittingAttendanceDto
 
   RecordSittingAttendanceDto._();
 
-  factory RecordSittingAttendanceDto([
-    void updates(RecordSittingAttendanceDtoBuilder b),
-  ]) = _$RecordSittingAttendanceDto;
+  factory RecordSittingAttendanceDto(
+          [void updates(RecordSittingAttendanceDtoBuilder b)]) =
+      _$RecordSittingAttendanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordSittingAttendanceDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$RecordSittingAttendanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordSittingAttendanceDto,
-    _$RecordSittingAttendanceDto,
+    _$RecordSittingAttendanceDto
   ];
 
   @override
@@ -69,9 +69,8 @@ class _$RecordSittingAttendanceDtoSerializer
     yield r'attendance_status';
     yield serializers.serialize(
       object.attendanceStatus,
-      specifiedType: const FullType(
-        RecordSittingAttendanceDtoAttendanceStatusEnum,
-      ),
+      specifiedType:
+          const FullType(RecordSittingAttendanceDtoAttendanceStatusEnum),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -86,11 +85,9 @@ class _$RecordSittingAttendanceDtoSerializer
     RecordSittingAttendanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -115,9 +112,8 @@ class _$RecordSittingAttendanceDtoSerializer
         case r'attendance_status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordSittingAttendanceDtoAttendanceStatusEnum,
-            ),
+            specifiedType:
+                const FullType(RecordSittingAttendanceDtoAttendanceStatusEnum),
           ) as RecordSittingAttendanceDtoAttendanceStatusEnum;
           result.attendanceStatus = valueDes;
           break;
@@ -169,10 +165,11 @@ class RecordSittingAttendanceDtoAttendanceStatusEnum extends EnumClass {
       _$recordSittingAttendanceDtoAttendanceStatusEnum_late_;
 
   static Serializer<RecordSittingAttendanceDtoAttendanceStatusEnum>
-  get serializer => _$recordSittingAttendanceDtoAttendanceStatusEnumSerializer;
+      get serializer =>
+          _$recordSittingAttendanceDtoAttendanceStatusEnumSerializer;
 
   const RecordSittingAttendanceDtoAttendanceStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordSittingAttendanceDtoAttendanceStatusEnum> get values =>
       _$recordSittingAttendanceDtoAttendanceStatusEnumValues;

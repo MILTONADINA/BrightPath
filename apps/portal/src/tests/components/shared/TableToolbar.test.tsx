@@ -28,9 +28,10 @@ const wrap = (ui: React.ReactElement) =>
   );
 
 describe('TableToolbar', () => {
-  it('renders without crashing with no props', () => {
+  it('renders no heading and an empty action area with no props', () => {
     const { container } = wrap(<TableToolbar />);
-    expect(container).toBeTruthy();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(container.textContent).toBe('');
   });
 
   it('renders with a title', () => {
@@ -73,8 +74,10 @@ describe('TableToolbar', () => {
     expect(screen.queryByRole('heading')).toBeNull();
   });
 
-  it('accepts a custom className', () => {
-    const { container } = wrap(<TableToolbar className="custom-toolbar" />);
-    expect(container).toBeTruthy();
+  it('applies a custom className to the toolbar root', () => {
+    const { container } = wrap(<TableToolbar className="custom-toolbar" title="T" />);
+    const root = container.querySelector('.custom-toolbar');
+    expect(root).not.toBeNull();
+    expect(root).toHaveTextContent('T');
   });
 });

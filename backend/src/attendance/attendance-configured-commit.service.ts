@@ -103,7 +103,7 @@ export class AttendanceConfiguredCommitService {
             this.prisma,
             async (tx) =>
               (await applyRosterDrift(tx, scope, session, roster)) ??
-              writeCommit(tx, {
+              writeCommit(this.prisma, tx, {
                 actorId,
                 tenantId,
                 organizationId: scope.organizationId,

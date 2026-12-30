@@ -22,10 +22,8 @@ part 'institution_model_create_institution_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelCreateInstitutionDto
     implements
-        Built<
-          InstitutionModelCreateInstitutionDto,
-          InstitutionModelCreateInstitutionDtoBuilder
-        > {
+        Built<InstitutionModelCreateInstitutionDto,
+            InstitutionModelCreateInstitutionDtoBuilder> {
   /// Client intent id (idempotency).
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -41,7 +39,7 @@ abstract class InstitutionModelCreateInstitutionDto
   /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
   @BuiltValueField(wireName: r'institution_level')
   InstitutionModelCreateInstitutionDtoInstitutionLevelEnum?
-  get institutionLevel;
+      get institutionLevel;
   // enum institutionLevelEnum {  pre-primary,  primary,  junior-secondary,  secondary,  tvet,  tertiary,  university,  postgraduate,  };
 
   @BuiltValueField(wireName: r'local_label')
@@ -57,9 +55,9 @@ abstract class InstitutionModelCreateInstitutionDto
 
   InstitutionModelCreateInstitutionDto._();
 
-  factory InstitutionModelCreateInstitutionDto([
-    void updates(InstitutionModelCreateInstitutionDtoBuilder b),
-  ]) = _$InstitutionModelCreateInstitutionDto;
+  factory InstitutionModelCreateInstitutionDto(
+          [void updates(InstitutionModelCreateInstitutionDtoBuilder b)]) =
+      _$InstitutionModelCreateInstitutionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelCreateInstitutionDtoBuilder b) => b;
@@ -74,7 +72,7 @@ class _$InstitutionModelCreateInstitutionDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelCreateInstitutionDto,
-    _$InstitutionModelCreateInstitutionDto,
+    _$InstitutionModelCreateInstitutionDto
   ];
 
   @override
@@ -99,16 +97,14 @@ class _$InstitutionModelCreateInstitutionDtoSerializer
     yield serializers.serialize(
       object.institutionType,
       specifiedType: const FullType(
-        InstitutionModelCreateInstitutionDtoInstitutionTypeEnum,
-      ),
+          InstitutionModelCreateInstitutionDtoInstitutionTypeEnum),
     );
     if (object.institutionLevel != null) {
       yield r'institution_level';
       yield serializers.serialize(
         object.institutionLevel,
         specifiedType: const FullType(
-          InstitutionModelCreateInstitutionDtoInstitutionLevelEnum,
-        ),
+            InstitutionModelCreateInstitutionDtoInstitutionLevelEnum),
       );
     }
     if (object.localLabel != null) {
@@ -140,11 +136,9 @@ class _$InstitutionModelCreateInstitutionDtoSerializer
     InstitutionModelCreateInstitutionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -177,8 +171,7 @@ class _$InstitutionModelCreateInstitutionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelCreateInstitutionDtoInstitutionTypeEnum,
-            ),
+                InstitutionModelCreateInstitutionDtoInstitutionTypeEnum),
           ) as InstitutionModelCreateInstitutionDtoInstitutionTypeEnum;
           result.institutionType = valueDes;
           break;
@@ -186,8 +179,7 @@ class _$InstitutionModelCreateInstitutionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelCreateInstitutionDtoInstitutionLevelEnum,
-            ),
+                InstitutionModelCreateInstitutionDtoInstitutionLevelEnum),
           ) as InstitutionModelCreateInstitutionDtoInstitutionLevelEnum;
           result.institutionLevel = valueDes;
           break;
@@ -248,7 +240,7 @@ class InstitutionModelCreateInstitutionDtoInstitutionTypeEnum
   /// Classification only. Choosing a type does not turn on features.
   @BuiltValueEnumConst(wireName: r'PRE_PRIMARY')
   static const InstitutionModelCreateInstitutionDtoInstitutionTypeEnum
-  PRE_PRIMARY =
+      PRE_PRIMARY =
       _$institutionModelCreateInstitutionDtoInstitutionTypeEnum_PRE_PRIMARY;
 
   /// Classification only. Choosing a type does not turn on features.
@@ -259,7 +251,7 @@ class InstitutionModelCreateInstitutionDtoInstitutionTypeEnum
   /// Classification only. Choosing a type does not turn on features.
   @BuiltValueEnumConst(wireName: r'SECONDARY')
   static const InstitutionModelCreateInstitutionDtoInstitutionTypeEnum
-  SECONDARY =
+      SECONDARY =
       _$institutionModelCreateInstitutionDtoInstitutionTypeEnum_SECONDARY;
 
   /// Classification only. Choosing a type does not turn on features.
@@ -270,7 +262,7 @@ class InstitutionModelCreateInstitutionDtoInstitutionTypeEnum
   /// Classification only. Choosing a type does not turn on features.
   @BuiltValueEnumConst(wireName: r'POLYTECHNIC')
   static const InstitutionModelCreateInstitutionDtoInstitutionTypeEnum
-  POLYTECHNIC =
+      POLYTECHNIC =
       _$institutionModelCreateInstitutionDtoInstitutionTypeEnum_POLYTECHNIC;
 
   /// Classification only. Choosing a type does not turn on features.
@@ -281,21 +273,22 @@ class InstitutionModelCreateInstitutionDtoInstitutionTypeEnum
   /// Classification only. Choosing a type does not turn on features.
   @BuiltValueEnumConst(wireName: r'UNIVERSITY')
   static const InstitutionModelCreateInstitutionDtoInstitutionTypeEnum
-  UNIVERSITY =
+      UNIVERSITY =
       _$institutionModelCreateInstitutionDtoInstitutionTypeEnum_UNIVERSITY;
 
   static Serializer<InstitutionModelCreateInstitutionDtoInstitutionTypeEnum>
-  get serializer =>
-      _$institutionModelCreateInstitutionDtoInstitutionTypeEnumSerializer;
+      get serializer =>
+          _$institutionModelCreateInstitutionDtoInstitutionTypeEnumSerializer;
 
   const InstitutionModelCreateInstitutionDtoInstitutionTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelCreateInstitutionDtoInstitutionTypeEnum>
-  get values => _$institutionModelCreateInstitutionDtoInstitutionTypeEnumValues;
+      get values =>
+          _$institutionModelCreateInstitutionDtoInstitutionTypeEnumValues;
   static InstitutionModelCreateInstitutionDtoInstitutionTypeEnum valueOf(
-    String name,
-  ) => _$institutionModelCreateInstitutionDtoInstitutionTypeEnumValueOf(name);
+          String name) =>
+      _$institutionModelCreateInstitutionDtoInstitutionTypeEnumValueOf(name);
 }
 
 class InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
@@ -303,24 +296,25 @@ class InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
   /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
   @BuiltValueEnumConst(wireName: r'pre-primary')
   static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
-  prePrimary =
+      prePrimary =
       _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_prePrimary;
 
   /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
   @BuiltValueEnumConst(wireName: r'primary')
   static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
-  primary = _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_primary;
+      primary =
+      _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_primary;
 
   /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
   @BuiltValueEnumConst(wireName: r'junior-secondary')
   static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
-  juniorSecondary =
+      juniorSecondary =
       _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_juniorSecondary;
 
   /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
   @BuiltValueEnumConst(wireName: r'secondary')
   static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
-  secondary =
+      secondary =
       _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_secondary;
 
   /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
@@ -331,32 +325,32 @@ class InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
   /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
   @BuiltValueEnumConst(wireName: r'tertiary')
   static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
-  tertiary =
+      tertiary =
       _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_tertiary;
 
   /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
   @BuiltValueEnumConst(wireName: r'university')
   static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
-  university =
+      university =
       _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_university;
 
   /// Institution level written to the leaf school profile (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed.
   @BuiltValueEnumConst(wireName: r'postgraduate')
   static const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum
-  postgraduate =
+      postgraduate =
       _$institutionModelCreateInstitutionDtoInstitutionLevelEnum_postgraduate;
 
   static Serializer<InstitutionModelCreateInstitutionDtoInstitutionLevelEnum>
-  get serializer =>
-      _$institutionModelCreateInstitutionDtoInstitutionLevelEnumSerializer;
+      get serializer =>
+          _$institutionModelCreateInstitutionDtoInstitutionLevelEnumSerializer;
 
   const InstitutionModelCreateInstitutionDtoInstitutionLevelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelCreateInstitutionDtoInstitutionLevelEnum>
-  get values =>
-      _$institutionModelCreateInstitutionDtoInstitutionLevelEnumValues;
+      get values =>
+          _$institutionModelCreateInstitutionDtoInstitutionLevelEnumValues;
   static InstitutionModelCreateInstitutionDtoInstitutionLevelEnum valueOf(
-    String name,
-  ) => _$institutionModelCreateInstitutionDtoInstitutionLevelEnumValueOf(name);
+          String name) =>
+      _$institutionModelCreateInstitutionDtoInstitutionLevelEnumValueOf(name);
 }

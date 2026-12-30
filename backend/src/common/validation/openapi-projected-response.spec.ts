@@ -1,3 +1,5 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies AuthModule controller registration excludes the impersonation controller from the build.
+// INV-VERIFY-024-CLASS: Enumerates every backend production source and asserts each ProjectedResponse binding is projected in the OpenAPI document.
 import { readFileSync, readdirSync } from 'fs';
 import { join, relative, resolve, sep } from 'path';
 
@@ -24,7 +26,11 @@ function sources(directory: string): string[] {
  * routes and response schemas are not published. O-05-2 (DECIDED, features
  * 05/78/82): /auth/impersonation/* is absent from the release-1 build.
  */
-const ABSENT_FROM_BUILD = new Set(['auth/auth-impersonation.controller.ts']);
+const ABSENT_FROM_BUILD = new Set([
+  'auth/auth-impersonation.controller.ts',
+  // SEC-039: browser-safe support elevation, deliberately not registered in AuthModule (O-05-2).
+  'auth/browser-support-elevation.controller.ts',
+]);
 
 /** The exported class name behind a local alias (`import { A as B }`). */
 function importedName(text: string, local: string): string {

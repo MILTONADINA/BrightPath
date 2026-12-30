@@ -39,9 +39,9 @@ abstract class AttachLogbookEvidenceDto
 
   AttachLogbookEvidenceDto._();
 
-  factory AttachLogbookEvidenceDto([
-    void updates(AttachLogbookEvidenceDtoBuilder b),
-  ]) = _$AttachLogbookEvidenceDto;
+  factory AttachLogbookEvidenceDto(
+          [void updates(AttachLogbookEvidenceDtoBuilder b)]) =
+      _$AttachLogbookEvidenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AttachLogbookEvidenceDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$AttachLogbookEvidenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     AttachLogbookEvidenceDto,
-    _$AttachLogbookEvidenceDto,
+    _$AttachLogbookEvidenceDto
   ];
 
   @override
@@ -95,11 +95,9 @@ class _$AttachLogbookEvidenceDtoSerializer
     AttachLogbookEvidenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

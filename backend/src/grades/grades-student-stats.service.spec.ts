@@ -37,6 +37,11 @@ describe('GradesStudentStatsService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      students: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'student-1', organization_id: 'org-a' }),
+      },
       grades: {
         findMany: jest.fn().mockResolvedValue([]),
         // Full-set aggregates: total count, pass count, average.

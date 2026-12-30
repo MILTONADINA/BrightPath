@@ -11,7 +11,7 @@
 // authProvider with a fake notifier, syncQueueProvider with a real
 // SyncQueueManager backed by FakeSecureStorage, isOnlineProvider with a value.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

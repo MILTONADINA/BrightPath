@@ -51,18 +51,6 @@ const defaultMetrics = {
 };
 
 describe('CostMetricCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <CostMetricCard
-        title="API Calls"
-        icon={MockIcon}
-        metrics={defaultMetrics}
-        formatValue={(v) => `${v} calls`}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows the title', () => {
     wrap(
       <CostMetricCard

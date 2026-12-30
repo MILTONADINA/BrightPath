@@ -21,10 +21,8 @@ part 'native_offline_journeys_error_envelope_dto.g.dart';
 @BuiltValue()
 abstract class NativeOfflineJourneysErrorEnvelopeDto
     implements
-        Built<
-          NativeOfflineJourneysErrorEnvelopeDto,
-          NativeOfflineJourneysErrorEnvelopeDtoBuilder
-        > {
+        Built<NativeOfflineJourneysErrorEnvelopeDto,
+            NativeOfflineJourneysErrorEnvelopeDtoBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,9 +37,9 @@ abstract class NativeOfflineJourneysErrorEnvelopeDto
 
   NativeOfflineJourneysErrorEnvelopeDto._();
 
-  factory NativeOfflineJourneysErrorEnvelopeDto([
-    void updates(NativeOfflineJourneysErrorEnvelopeDtoBuilder b),
-  ]) = _$NativeOfflineJourneysErrorEnvelopeDto;
+  factory NativeOfflineJourneysErrorEnvelopeDto(
+          [void updates(NativeOfflineJourneysErrorEnvelopeDtoBuilder b)]) =
+      _$NativeOfflineJourneysErrorEnvelopeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(NativeOfflineJourneysErrorEnvelopeDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$NativeOfflineJourneysErrorEnvelopeDtoSerializer
   @override
   final Iterable<Type> types = const [
     NativeOfflineJourneysErrorEnvelopeDto,
-    _$NativeOfflineJourneysErrorEnvelopeDto,
+    _$NativeOfflineJourneysErrorEnvelopeDto
   ];
 
   @override
@@ -97,11 +95,9 @@ class _$NativeOfflineJourneysErrorEnvelopeDtoSerializer
     NativeOfflineJourneysErrorEnvelopeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

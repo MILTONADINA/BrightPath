@@ -10,7 +10,6 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   identityRefusal,
-  type AlumniGrantPurpose,
   type ImmutableAwardFacts,
 } from '../common/graph-alumni-profile-consent-policy-helper';
 
@@ -47,8 +46,8 @@ export interface AlumniConsentPorts {
  * every subject operation and every award link refuses instead of guessing.
  */
 export const UNCONFIGURED_ALUMNI_CONSENT_PORTS: AlumniConsentPorts = {
-  resolveSubject: async () => null,
-  awardFacts: async () => null,
+  resolveSubject: () => Promise.resolve(null),
+  awardFacts: () => Promise.resolve(null),
 };
 
 export interface AlumniConsentDeps {
@@ -189,7 +188,8 @@ export function auditConsentEvent(
   ctx: AlumniConsentCtx,
   event: string,
   resourceId: string,
-  changes: { version: number; purpose?: AlumniGrantPurpose | string },
+  /** `purpose` is an AlumniGrantPurpose code, kept as stored text. */
+  changes: { version: number; purpose?: string },
   tx: Prisma.TransactionClient,
 ): Promise<void> {
   return deps.audit.logAwait(

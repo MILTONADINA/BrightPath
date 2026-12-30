@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography';
 import { usePayrollCopy } from '../payrollCopy';
 import type { PayrollError } from '../payrollErrors';
 import { formatPayrollMoney } from '../payrollMoney';
+import { visuallyHidden } from './PayrollStates.helpers';
 
 export function PayrollLoading({ rows = 4 }: { rows?: number }) {
   const t = usePayrollCopy();
@@ -44,9 +45,27 @@ export function PayrollOffline() {
   );
 }
 
-/** Maps a parsed error to its state. `onRetry` is offered only for retryable states. */
-export function PayrollErrorState({ error, onRetry }: { error: PayrollError; onRetry?: () => void }) {
+/**
+ * Maps a parsed error to its state. `onRetry` is offered only for retryable
+ * states. `save` marks a failed write: no answer, a 408 or a 5xx with no known
+ * code (the kinds that keep the intent, except a server-declared
+ * indeterminate) may have been applied, so it reads "not confirmed", never
+ * "could not be loaded" or "nothing is saved" (INV-VERIFY-191).
+ */
+export function PayrollErrorState({ error, onRetry, save = false }: { error: PayrollError; onRetry?: () => void; save?: boolean }) {
   const t = usePayrollCopy();
+  if (save && error.outcomeUnknown && (error.kind === 'offline' || error.kind === 'unknown')) {
+    return (
+      <Alert severity="warning" role="alert" data-testid="payroll-unconfirmed">
+        {t('payroll.error.unconfirmed')}
+        {error.correlationId ? (
+          <Typography variant="caption" component="p" sx={{ mt: 0.5 }} data-testid="payroll-correlation">
+            {t('payroll.state.correlation')}: {error.correlationId}
+          </Typography>
+        ) : null}
+      </Alert>
+    );
+  }
   if (error.kind === 'offline') return <PayrollOffline />;
   if (error.kind === 'disabled') {
     return <Alert severity="info" data-testid="payroll-disabled">{t('payroll.state.disabled')}</Alert>;
@@ -128,15 +147,3 @@ export function PayrollSection({ title, children }: { title: string; children: R
     </Box>
   );
 }
-
-export const visuallyHidden = {
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  p: 0,
-  m: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-} as const;

@@ -20,10 +20,8 @@ part 'sms_budget_controller_active200_response.g.dart';
 @BuiltValue()
 abstract class SmsBudgetControllerActive200Response
     implements
-        Built<
-          SmsBudgetControllerActive200Response,
-          SmsBudgetControllerActive200ResponseBuilder
-        > {
+        Built<SmsBudgetControllerActive200Response,
+            SmsBudgetControllerActive200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class SmsBudgetControllerActive200Response
 
   SmsBudgetControllerActive200Response._();
 
-  factory SmsBudgetControllerActive200Response([
-    void updates(SmsBudgetControllerActive200ResponseBuilder b),
-  ]) = _$SmsBudgetControllerActive200Response;
+  factory SmsBudgetControllerActive200Response(
+          [void updates(SmsBudgetControllerActive200ResponseBuilder b)]) =
+      _$SmsBudgetControllerActive200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SmsBudgetControllerActive200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$SmsBudgetControllerActive200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SmsBudgetControllerActive200Response,
-    _$SmsBudgetControllerActive200Response,
+    _$SmsBudgetControllerActive200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$SmsBudgetControllerActive200ResponseSerializer
     SmsBudgetControllerActive200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -54,6 +54,9 @@ export function newIdentityIntentId(): string {
   return crypto.randomUUID();
 }
 
+/** The shared transport wrapper, for the sibling client files of this feature. */
+export { call as identityCall };
+
 function requestHeaders(requestId: string, intentId?: string) {
   const headers: Record<string, string> = { "X-Request-Id": requestId };
   if (intentId) headers["Idempotency-Key"] = intentId;
@@ -112,9 +115,13 @@ export function revokeIdentityInvitation(
   );
 }
 
-export function listIdentityContexts(): Promise<IdentityContextList> {
+/** One page of contexts; `cursor` is the previous page's `next_cursor`. */
+export function listIdentityContexts(query: { cursor?: string } = {}): Promise<IdentityContextList> {
   return call((headers) =>
-    backendApi.get<IdentityContextList>("/identity/contexts", { headers }),
+    backendApi.get<IdentityContextList>("/identity/contexts", {
+      headers,
+      ...(query.cursor ? { params: { cursor: query.cursor } } : {}),
+    }),
   );
 }
 

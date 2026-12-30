@@ -24,6 +24,7 @@ import {
 } from './research-supervisor.helper';
 import { supervisionVerdict } from './research-supervisor-facts.helper';
 import type { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -111,16 +112,19 @@ export class UniversityResearchSupervisorService {
         organization_id: project.organizationId,
         deleted_at: null,
       },
-      select: { id: true },
+      select: { id: true, user_id: true },
     });
-    const verdict = supervisor
-      ? await supervisionVerdict(tx, tenantId, project, dto, now)
-      : {
-          ok: false as const,
-          code: 'SUPERVISOR_NOT_ELIGIBLE' as const,
-          pendingDecision: null,
-          continuityRequired: false,
-        };
+    // Nobody appoints themselves (FR-069). The appointee's account is read from
+    // the store, so the letter case of the sent id cannot matter.
+    const verdict =
+      supervisor && supervisor.user_id.toLowerCase() !== userId.toLowerCase()
+        ? await supervisionVerdict(tx, tenantId, project, dto, now)
+        : {
+            ok: false as const,
+            code: 'SUPERVISOR_NOT_ELIGIBLE' as const,
+            pendingDecision: null,
+            continuityRequired: false,
+          };
     if (!verdict.ok) {
       await tx.audit_logs.create({
         data: {
@@ -152,7 +156,7 @@ export class UniversityResearchSupervisorService {
         intent_digest: digest,
       },
     });
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: tenantId,
         user_id: userId,

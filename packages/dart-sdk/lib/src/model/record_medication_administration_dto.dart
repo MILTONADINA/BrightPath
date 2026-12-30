@@ -20,10 +20,8 @@ part 'record_medication_administration_dto.g.dart';
 @BuiltValue()
 abstract class RecordMedicationAdministrationDto
     implements
-        Built<
-          RecordMedicationAdministrationDto,
-          RecordMedicationAdministrationDtoBuilder
-        > {
+        Built<RecordMedicationAdministrationDto,
+            RecordMedicationAdministrationDtoBuilder> {
   /// Learner UUID the dose is for
   @BuiltValueField(wireName: r'learner_id')
   String get learnerId;
@@ -41,9 +39,9 @@ abstract class RecordMedicationAdministrationDto
 
   RecordMedicationAdministrationDto._();
 
-  factory RecordMedicationAdministrationDto([
-    void updates(RecordMedicationAdministrationDtoBuilder b),
-  ]) = _$RecordMedicationAdministrationDto;
+  factory RecordMedicationAdministrationDto(
+          [void updates(RecordMedicationAdministrationDtoBuilder b)]) =
+      _$RecordMedicationAdministrationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordMedicationAdministrationDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$RecordMedicationAdministrationDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordMedicationAdministrationDto,
-    _$RecordMedicationAdministrationDto,
+    _$RecordMedicationAdministrationDto
   ];
 
   @override
@@ -87,9 +85,8 @@ class _$RecordMedicationAdministrationDtoSerializer
     yield r'checks';
     yield serializers.serialize(
       object.checks,
-      specifiedType: const FullType(BuiltList, [
-        FullType(MedicationSafetyCheckDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(MedicationSafetyCheckDto)]),
     );
   }
 
@@ -99,11 +96,9 @@ class _$RecordMedicationAdministrationDtoSerializer
     RecordMedicationAdministrationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,9 +137,8 @@ class _$RecordMedicationAdministrationDtoSerializer
         case r'checks':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(MedicationSafetyCheckDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(MedicationSafetyCheckDto)]),
           ) as BuiltList<MedicationSafetyCheckDto>;
           result.checks.replace(valueDes);
           break;

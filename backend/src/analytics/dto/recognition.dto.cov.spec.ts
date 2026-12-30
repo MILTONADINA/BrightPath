@@ -39,7 +39,9 @@ describe('recognition dto transforms', () => {
       effectiveFrom: '2026-01-01T00:00:00.000Z',
     });
     const errors = await validate(dto);
-    expect(errors.map((e) => e.property)).toEqual(expect.arrayContaining(['criteria', 'audience']));
+    expect(errors.map((e) => e.property)).toEqual(
+      expect.arrayContaining(['criteria', 'audience']),
+    );
   });
 
   it('requires uuids on publish and a reason on correction', async () => {
@@ -53,6 +55,8 @@ describe('recognition dto transforms', () => {
       intent_id: UUID,
       reason: '',
     });
-    expect((await validate(correct)).some((e) => e.property === 'reason')).toBe(true);
+    expect((await validate(correct)).some((e) => e.property === 'reason')).toBe(
+      true,
+    );
   });
 });

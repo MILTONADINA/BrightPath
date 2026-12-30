@@ -213,12 +213,10 @@ describe('graph-lms-offline-experience acceptance', () => {
     };
     const prisma = {
       lms_transfer_limits: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            limit_bytes: BigInt(2000),
-            resumable_approved: false,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          limit_bytes: BigInt(2000),
+          resumable_approved: false,
+        }),
       },
     };
     const transfer = new LmsOfflineTransferService(

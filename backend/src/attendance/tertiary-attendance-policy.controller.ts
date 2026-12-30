@@ -44,7 +44,9 @@ import { TertiaryEngagementService } from './tertiary-engagement.service';
 @ApiTags('Tertiary attendance decisions')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED or no school scope' })
+@ApiForbiddenResponse({
+  description: 'TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED or no school scope',
+})
 @Controller('tertiary')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(...TERTIARY_ATTENDANCE_ROUTE_ROLES)
@@ -57,47 +59,68 @@ export class TertiaryAttendancePolicyController {
 
   @Get('attendance/policies/:sessionPolicyId/late')
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Read the late semantics of a session policy (absent means none)' })
+  @ApiOperation({
+    summary: 'Read the late semantics of a session policy (absent means none)',
+  })
   @ApiParam({ name: 'sessionPolicyId', format: 'uuid' })
   @ApiOkResponse({ type: TertiaryLatePolicyViewDto })
-  @ApiNotFoundResponse({ description: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND' })
+  @ApiNotFoundResponse({
+    description: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND',
+  })
   async readLate(
     @Req() req: RoleScopedRequest,
     @Param('sessionPolicyId', ParseUUIDPipe) sessionPolicyId: string,
   ) {
-    return this.late.read(await resolveTertiaryActor(this.prisma, req), sessionPolicyId);
+    return this.late.read(
+      await resolveTertiaryActor(this.prisma, req),
+      sessionPolicyId,
+    );
   }
 
   @Put('attendance/policies/:sessionPolicyId/late')
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({
-    summary: 'Configure or remove late semantics as a new version (no default grace)',
+    summary:
+      'Configure or remove late semantics as a new version (no default grace)',
   })
   @ApiParam({ name: 'sessionPolicyId', format: 'uuid' })
   @ApiOkResponse({ type: TertiaryLatePolicyViewDto })
-  @ApiNotFoundResponse({ description: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND' })
+  @ApiNotFoundResponse({
+    description: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND',
+  })
   @ApiConflictResponse({
-    description: 'TERTIARY_ATTENDANCE.BASE.STALE or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+    description:
+      'TERTIARY_ATTENDANCE.BASE.STALE or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
   })
   async configureLate(
     @Req() req: RoleScopedRequest,
     @Param('sessionPolicyId', ParseUUIDPipe) sessionPolicyId: string,
     @Body() dto: TertiaryConfigureLatePolicyDto,
   ) {
-    return this.late.configure(await resolveTertiaryActor(this.prisma, req), sessionPolicyId, dto);
+    return this.late.configure(
+      await resolveTertiaryActor(this.prisma, req),
+      sessionPolicyId,
+      dto,
+    );
   }
 
   @Get('analytics/engagement')
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
   @ApiOperation({
-    summary: 'Engagement indicators under an approved model (minimum cohort, contestable)',
+    summary:
+      'Engagement indicators under an approved model (minimum cohort, contestable)',
   })
   @ApiOkResponse({ type: TertiaryEngagementPageDto })
-  @ApiNotFoundResponse({ description: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND (opacity)' })
+  @ApiNotFoundResponse({
+    description: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND (opacity)',
+  })
   async engagementIndicators(
     @Req() req: RoleScopedRequest,
     @Query() query: TertiaryEngagementQueryDto,
   ) {
-    return this.engagement.list(await resolveTertiaryActor(this.prisma, req), query);
+    return this.engagement.list(
+      await resolveTertiaryActor(this.prisma, req),
+      query,
+    );
   }
 }

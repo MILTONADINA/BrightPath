@@ -58,7 +58,10 @@ export class AlumniEventOpsMediaVersionResponseDto {
   @ApiProperty({ enum: [MEDIA_STATE_DRAFT, MEDIA_STATE_PUBLISHED] })
   state!: string;
 
-  @ApiProperty({ description: 'Identifiable subjects recorded on the version', minimum: 0 })
+  @ApiProperty({
+    description: 'Identifiable subjects recorded on the version',
+    minimum: 0,
+  })
   subject_count!: number;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
@@ -98,12 +101,22 @@ const scopeOf = (actor: AlumniOecActor) => ({
 });
 
 /** The event must belong to this tenant and to the actor's leaf school. */
-async function assertEventInLeaf(deps: AlumniOecDeps, actor: AlumniOecActor, eventId: string) {
+async function assertEventInLeaf(
+  deps: AlumniOecDeps,
+  actor: AlumniOecActor,
+  eventId: string,
+) {
   const event = await deps.prisma.alumni_events.findFirst({
     where: {
       id: eventId,
       tenant_id: actor.tenantId,
-      users: { is: { staff: { is: { organization_id: actor.organizationId, deleted_at: null } } } },
+      users: {
+        is: {
+          staff: {
+            is: { organization_id: actor.organizationId, deleted_at: null },
+          },
+        },
+      },
     },
     select: { id: true },
   });
@@ -123,7 +136,12 @@ async function subjectsAreRegistrations(
       id: { in: ids },
       event_id: eventId,
       tenant_id: actor.tenantId,
-      alumni: { is: { tenant_id: actor.tenantId, students: { is: { organization_id: actor.organizationId } } } },
+      alumni: {
+        is: {
+          tenant_id: actor.tenantId,
+          students: { is: { organization_id: actor.organizationId } },
+        },
+      },
     },
   });
   return found === ids.length;
@@ -172,11 +190,25 @@ export async function draftEventMedia(
   if (replay) return project(replay);
 
   // Capability comes only from the grant resolver; attendance derives nothing.
-  if (!hasCapability(actor.capabilities, 'alumni.event.media.publish') || permissionsFromParticipation().media) {
-    await refuse(deps, actor, 'event.media.draft', { code: ErrorCode.ALUMNI_CAPABILITY_MISSING, signal: 'event_media_denied' });
+  if (
+    !hasCapability(actor.capabilities, 'alumni.event.media.publish') ||
+    permissionsFromParticipation().media
+  ) {
+    await refuse(deps, actor, 'event.media.draft', {
+      code: ErrorCode.ALUMNI_CAPABILITY_MISSING,
+      signal: 'event_media_denied',
+    });
   }
   await assertEventInLeaf(deps, actor, eventId);
-  if (!(await subjectsAreRegistrations(deps, actor, eventId, body.subject_participant_ids))) throw notFound();
+  if (
+    !(await subjectsAreRegistrations(
+      deps,
+      actor,
+      eventId,
+      body.subject_participant_ids,
+    ))
+  )
+    throw notFound();
 
   try {
     return await deps.prisma.$transaction(
@@ -208,7 +240,11 @@ export async function draftEventMedia(
             resourceType: 'alumni.event.media.drafted',
             resourceId: row.id,
             schoolId: actor.organizationId,
-            changes: { version: row.version, audience: row.audience, subject_count: row.subject_participant_ids.length },
+            changes: {
+              version: row.version,
+              audience: row.audience,
+              subject_count: row.subject_participant_ids.length,
+            },
           },
           { tx },
         );
@@ -217,12 +253,21 @@ export async function draftEventMedia(
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
       // A concurrent request with the same intent committed first.
-      const committed = (await deps.prisma.alumni_event_media_versions.findFirst({
-        where: { ...scope, intent_id: body.intent_id },
-      })) as MediaRow | null;
-      if (committed && committed.publisher_id === actor.userId && committed.event_id === eventId) return project(committed);
+      const committed =
+        (await deps.prisma.alumni_event_media_versions.findFirst({
+          where: { ...scope, intent_id: body.intent_id },
+        })) as MediaRow | null;
+      if (
+        committed &&
+        committed.publisher_id === actor.userId &&
+        committed.event_id === eventId
+      )
+        return project(committed);
       throw domainError(ErrorCode.ALUMNI_INTENT_REUSED);
     }
     throw error;
@@ -251,7 +296,12 @@ export async function publishEventMedia(
   })) as MediaRow | null;
   const replay = replayOrConflict(
     prior,
-    (row) => row.id === mediaId && row.event_id === eventId && row.version === body.version && row.audience === body.audience && row.publisher_id === actor.userId,
+    (row) =>
+      row.id === mediaId &&
+      row.event_id === eventId &&
+      row.version === body.version &&
+      row.audience === body.audience &&
+      row.publisher_id === actor.userId,
   );
   if (replay) return project(replay);
 
@@ -261,24 +311,37 @@ export async function publishEventMedia(
   if (!media) throw notFound();
   // A version is published once; another intent cannot re-attribute it.
   if (media.state !== MEDIA_STATE_DRAFT) {
-    await refuse(deps, actor, 'event.media.publish', { code: ErrorCode.ALUMNI_VERSION_STALE, signal: 'event_media_denied' });
+    await refuse(deps, actor, 'event.media.publish', {
+      code: ErrorCode.ALUMNI_VERSION_STALE,
+      signal: 'event_media_denied',
+    });
   }
 
   // Consent is re-read now, at publication, for every identifiable subject.
   let withoutConsent = 0;
   for (const participantId of media.subject_participant_ids) {
-    const current = await ports.mediaConsentCurrent(actor.tenantId, actor.organizationId, eventId, participantId);
+    const current = await ports.mediaConsentCurrent(
+      actor.tenantId,
+      actor.organizationId,
+      eventId,
+      participantId,
+    );
     if (current !== true) withoutConsent += 1;
   }
-  await enforce(deps, actor, 'event.media.publish', mediaPublishVerdict({
-    actorCapabilities: actor.capabilities,
-    actorIsDraftPublisher: media.publisher_id === actor.userId,
-    draftAudience: media.audience,
-    requestedAudience: body.audience,
-    draftVersion: media.version,
-    requestedVersion: body.version,
-    subjectsWithoutCurrentConsent: withoutConsent,
-  }));
+  await enforce(
+    deps,
+    actor,
+    'event.media.publish',
+    mediaPublishVerdict({
+      actorCapabilities: actor.capabilities,
+      actorIsDraftPublisher: media.publisher_id === actor.userId,
+      draftAudience: media.audience,
+      requestedAudience: body.audience,
+      draftVersion: media.version,
+      requestedVersion: body.version,
+      subjectsWithoutCurrentConsent: withoutConsent,
+    }),
+  );
 
   return deps.prisma.$transaction(async (tx) => {
     const moved = await tx.alumni_event_media_versions.updateMany({
@@ -291,7 +354,11 @@ export async function publishEventMedia(
         audience: media.audience,
         publisher_id: actor.userId,
       },
-      data: { state: MEDIA_STATE_PUBLISHED, publish_intent_id: body.intent_id, published_at: now },
+      data: {
+        state: MEDIA_STATE_PUBLISHED,
+        publish_intent_id: body.intent_id,
+        published_at: now,
+      },
     });
     if (moved.count !== 1) throw domainError(ErrorCode.ALUMNI_VERSION_STALE);
     await deps.audit.logAwait(
@@ -302,10 +369,19 @@ export async function publishEventMedia(
         resourceType: 'alumni.event.media.published',
         resourceId: mediaId,
         schoolId: actor.organizationId,
-        changes: { version: media.version, audience: media.audience, fields: media.fields },
+        changes: {
+          version: media.version,
+          audience: media.audience,
+          fields: media.fields,
+        },
       },
       { tx },
     );
-    return project({ ...media, state: MEDIA_STATE_PUBLISHED, publish_intent_id: body.intent_id, published_at: now });
+    return project({
+      ...media,
+      state: MEDIA_STATE_PUBLISHED,
+      publish_intent_id: body.intent_id,
+      published_at: now,
+    });
   });
 }

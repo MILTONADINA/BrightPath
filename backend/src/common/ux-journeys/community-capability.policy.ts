@@ -53,8 +53,7 @@ export type CommunityRefusal =
   | 'implicit_audience';
 
 export type CommunityVerdict =
-  | { allowed: true }
-  | { allowed: false; refusal: CommunityRefusal };
+  { allowed: true } | { allowed: false; refusal: CommunityRefusal };
 
 export function isCurrentConsent(
   consent: CommunityConsent,

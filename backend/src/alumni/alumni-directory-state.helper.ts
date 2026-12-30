@@ -68,7 +68,7 @@ export async function transitionDirectory(
       },
     });
     if (
-      assertSameIntent(replay as unknown as Record<string, unknown> | null, {
+      assertSameIntent(replay, {
         alumni_id: ctx.alumniId,
         state: to,
       })

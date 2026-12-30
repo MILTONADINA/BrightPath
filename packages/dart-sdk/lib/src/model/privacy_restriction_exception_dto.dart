@@ -18,10 +18,8 @@ part 'privacy_restriction_exception_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyRestrictionExceptionDto
     implements
-        Built<
-          PrivacyRestrictionExceptionDto,
-          PrivacyRestrictionExceptionDtoBuilder
-        > {
+        Built<PrivacyRestrictionExceptionDto,
+            PrivacyRestrictionExceptionDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   PrivacyRestrictionExceptionDtoKindEnum get kind;
   // enum kindEnum {  SAFETY,  LEGAL_HOLD,  RECONCILIATION,  };
@@ -36,9 +34,9 @@ abstract class PrivacyRestrictionExceptionDto
 
   PrivacyRestrictionExceptionDto._();
 
-  factory PrivacyRestrictionExceptionDto([
-    void updates(PrivacyRestrictionExceptionDtoBuilder b),
-  ]) = _$PrivacyRestrictionExceptionDto;
+  factory PrivacyRestrictionExceptionDto(
+          [void updates(PrivacyRestrictionExceptionDtoBuilder b)]) =
+      _$PrivacyRestrictionExceptionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyRestrictionExceptionDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$PrivacyRestrictionExceptionDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyRestrictionExceptionDto,
-    _$PrivacyRestrictionExceptionDto,
+    _$PrivacyRestrictionExceptionDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$PrivacyRestrictionExceptionDtoSerializer
     PrivacyRestrictionExceptionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -109,9 +105,8 @@ class _$PrivacyRestrictionExceptionDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyRestrictionExceptionDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyRestrictionExceptionDtoKindEnum),
           ) as PrivacyRestrictionExceptionDtoKindEnum;
           result.kind = valueDes;
           break;

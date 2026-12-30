@@ -32,10 +32,8 @@ part 'cohort_profiles_record_budget_dto.g.dart';
 @BuiltValue()
 abstract class CohortProfilesRecordBudgetDto
     implements
-        Built<
-          CohortProfilesRecordBudgetDto,
-          CohortProfilesRecordBudgetDtoBuilder
-        > {
+        Built<CohortProfilesRecordBudgetDto,
+            CohortProfilesRecordBudgetDtoBuilder> {
   /// Stable intent id; a replay with a different body is refused
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -87,9 +85,9 @@ abstract class CohortProfilesRecordBudgetDto
 
   CohortProfilesRecordBudgetDto._();
 
-  factory CohortProfilesRecordBudgetDto([
-    void updates(CohortProfilesRecordBudgetDtoBuilder b),
-  ]) = _$CohortProfilesRecordBudgetDto;
+  factory CohortProfilesRecordBudgetDto(
+          [void updates(CohortProfilesRecordBudgetDtoBuilder b)]) =
+      _$CohortProfilesRecordBudgetDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesRecordBudgetDtoBuilder b) => b;
@@ -104,7 +102,7 @@ class _$CohortProfilesRecordBudgetDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesRecordBudgetDto,
-    _$CohortProfilesRecordBudgetDto,
+    _$CohortProfilesRecordBudgetDto
   ];
 
   @override
@@ -214,11 +212,9 @@ class _$CohortProfilesRecordBudgetDtoSerializer
     CohortProfilesRecordBudgetDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -250,9 +246,8 @@ class _$CohortProfilesRecordBudgetDtoSerializer
         case r'metric':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesRecordBudgetDtoMetricEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesRecordBudgetDtoMetricEnum),
           ) as CohortProfilesRecordBudgetDtoMetricEnum;
           result.metric = valueDes;
           break;
@@ -322,9 +317,8 @@ class _$CohortProfilesRecordBudgetDtoSerializer
         case r'unit':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesRecordBudgetDtoUnitEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesRecordBudgetDtoUnitEnum),
           ) as CohortProfilesRecordBudgetDtoUnitEnum;
           result.unit = valueDes;
           break;

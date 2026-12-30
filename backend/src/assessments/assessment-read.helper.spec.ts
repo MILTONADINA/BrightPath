@@ -11,6 +11,7 @@ import {
   findReadableGrades,
   getReadableStatistics,
 } from './assessment-read.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * Read-scope contract for assessments. Prisma runs as service_role and BYPASSES
@@ -30,41 +31,45 @@ const assessmentRow = (id: string) => ({
 });
 
 function prismaMock() {
-  return {
-    assessments: {
-      findFirst: jest.fn(),
-      findMany: jest.fn(),
-      count: jest.fn(),
+  return staffedAt(
+    {
+      assessments: {
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+        count: jest.fn(),
+      },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'admin', organization_id: null },
+          { role: 'teacher', organization_id: null },
+          { role: 'class_teacher', organization_id: null },
+          { role: 'hod', organization_id: null },
+          { role: 'hod_tvet', organization_id: null },
+          { role: 'exam_officer', organization_id: null },
+        ]),
+      },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({
+          organization_id: 'school-a',
+        }),
+      },
+      grades: { findMany: jest.fn(), count: jest.fn() },
+      class_subjects: { findMany: jest.fn(), findFirst: jest.fn() },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
+      hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+      departments: { findMany: jest.fn().mockResolvedValue([]) },
+      trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff_subject_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff_departments: { findMany: jest.fn().mockResolvedValue([]) },
+      $queryRaw: jest.fn(),
     },
-    user_roles: {
-      findMany: jest.fn().mockResolvedValue([
-        { role: 'admin', organization_id: null },
-        { role: 'teacher', organization_id: null },
-        { role: 'class_teacher', organization_id: null },
-        { role: 'hod', organization_id: null },
-        { role: 'hod_tvet', organization_id: null },
-        { role: 'exam_officer', organization_id: null },
-      ]),
-    },
-    classes: {
-      findFirst: jest.fn().mockResolvedValue({
-        organization_id: 'school-a',
-      }),
-    },
-    grades: { findMany: jest.fn(), count: jest.fn() },
-    class_subjects: { findMany: jest.fn(), findFirst: jest.fn() },
-    tenants: {
-      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
-    },
-    hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
-    staff: { findFirst: jest.fn().mockResolvedValue(null) },
-    subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-    departments: { findMany: jest.fn().mockResolvedValue([]) },
-    trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
-    staff_subject_assignments: { findMany: jest.fn().mockResolvedValue([]) },
-    staff_departments: { findMany: jest.fn().mockResolvedValue([]) },
-    $queryRaw: jest.fn(),
-  } as any;
+    'school-a',
+    'school-b',
+  ) as any;
 }
 
 const ADMIN = { userId: 'admin-1', roles: ['admin'] };
@@ -167,7 +172,11 @@ describe('assessment-read.helper — same-row school capability', () => {
       {
         class_section_id: 'section-taught-b',
         subject_id: 'subject-taught-b',
-        class_sections: { id: 'section-taught-b', class_id: 'class-taught-b' },
+        class_sections: {
+          classes: { organization_id: 'school-a' },
+          id: 'section-taught-b',
+          class_id: 'class-taught-b',
+        },
       },
     ]);
     prisma.assessments.count.mockResolvedValue(0);
@@ -483,7 +492,14 @@ describe('assessment-read.helper — statistics', () => {
     // even though COUNT(*) is non-zero (e.g. every mark is NULL). NaN here
     // serialises to null and blanks the portal statistics card.
     prisma.$queryRaw.mockResolvedValue([
-      { count: 4n, average: null, highest: null, lowest: null, passed: null },
+      {
+        count: 4n,
+        average: null,
+        highest: null,
+        lowest: null,
+        passed: null,
+        passing_marks: 50,
+      },
     ]);
 
     const stats = await getReadableStatistics(prisma, 'a1', 'tenant-1', ADMIN);
@@ -497,13 +513,22 @@ describe('assessment-read.helper — statistics', () => {
       failRate: 100,
       highest: 0,
       lowest: 0,
+      passThreshold: 50,
+      passThresholdConfigured: true,
     });
   });
 
   it('rounds the average to two decimals and keeps pass/fail complementary', async () => {
     const prisma = prismaMock();
     prisma.$queryRaw.mockResolvedValue([
-      { count: 3n, average: 72.4567, highest: 91, lowest: 40, passed: 2n },
+      {
+        count: 3n,
+        average: 72.4567,
+        highest: 91,
+        lowest: 40,
+        passed: 2n,
+        passing_marks: 50,
+      },
     ]);
 
     // No caller: internal use that has already authorized the read.
@@ -513,7 +538,7 @@ describe('assessment-read.helper — statistics', () => {
     expect(stats.average).toBe(72.46);
     expect(stats.passRate).toBe(67);
     expect(stats.failRate).toBe(33);
-    expect(stats.passRate + stats.failRate).toBe(100);
+    expect((stats.passRate ?? NaN) + (stats.failRate ?? NaN)).toBe(100);
   });
 });
 
@@ -528,7 +553,10 @@ describe('teaching-role read scope — the ONLY tenant isolation on this path', 
     prisma.class_subjects.findMany.mockResolvedValue([
       {
         subject_id: 'subject-science',
-        class_sections: { class_id: 'class-science' },
+        class_sections: {
+          classes: { organization_id: 'school-a' },
+          class_id: 'class-science',
+        },
       },
     ]);
     prisma.assessments.count.mockResolvedValue(0);
@@ -566,7 +594,10 @@ describe('teaching-role read scope — the ONLY tenant isolation on this path', 
     prisma.class_subjects.findMany.mockResolvedValue([
       {
         subject_id: 'subject-science',
-        class_sections: { class_id: 'class-science' },
+        class_sections: {
+          classes: { organization_id: 'school-a' },
+          class_id: 'class-science',
+        },
       },
     ]);
     prisma.assessments.count.mockResolvedValue(0);
@@ -599,6 +630,7 @@ describe('assessment statistics exact counts', () => {
         {
           count: BigInt(count),
           passed: BigInt(passed),
+          passing_marks: 50,
           average: 50,
           highest: 100,
           lowest: 0,
@@ -612,9 +644,9 @@ describe('assessment statistics exact counts', () => {
         passRate,
         failRate,
       });
-      expect(result.passed + result.failed).toBe(count);
-      expect(Number.isInteger(result.passed)).toBe(true);
-      expect(Number.isInteger(result.failed)).toBe(true);
+      expect((result.passed ?? NaN) + (result.failed ?? NaN)).toBe(count);
+      expect(Number.isInteger(result.passed ?? NaN)).toBe(true);
+      expect(Number.isInteger(result.failed ?? NaN)).toBe(true);
     },
   );
 });
@@ -628,6 +660,7 @@ describe('assessment statistics safe integer projection', () => {
         {
           count: 7n,
           passed: 3n,
+          passing_marks: 50,
           average: 50,
           highest: 100,
           lowest: 0,
@@ -676,6 +709,8 @@ describe('assessment-read.helper — soft-delete schema not applied', () => {
  * and asserts every sentence of its Gherkin scenario.
  */
 describe('BPB-LMS-QUIZ-MODEL D3 server primitives', () => {
-  it('BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries', () => ac0645(serviceDriver));
-  it('BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished', () => ac0646(serviceDriver));
+  it('BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries', () =>
+    ac0645(serviceDriver));
+  it('BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished', () =>
+    ac0646(serviceDriver));
 });

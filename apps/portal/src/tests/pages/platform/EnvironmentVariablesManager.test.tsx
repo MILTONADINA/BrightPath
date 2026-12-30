@@ -116,11 +116,6 @@ describe('EnvironmentVariablesManager', () => {
     settingsState.data = [{ key: 'APP_ENV', value: 'production', is_secret: false, category: 'general', description: '', updated_at: '2026-01-01T00:00:00.000Z' }];
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<EnvironmentVariablesManager />);
-    expect(container).toBeTruthy();
-  });
-
   // INV-TRUTH-003: nothing reads the `environment_variables` settings key, so
   // the page must not claim it configures a runtime or overrides defaults.
   it('states that stored variables are not applied to any runtime', () => {

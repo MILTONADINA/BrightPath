@@ -28,6 +28,10 @@ import {
 } from './dto/tertiary-progression.dto';
 import { TertiaryAwardClassificationService } from './tertiary-award-classification.service';
 import { TertiaryAwardService } from './tertiary-award.service';
+import {
+  TertiaryAwardClassificationView,
+  TertiaryAwardView,
+} from './dto/tertiary-progression-response.dto';
 
 /** Award classification under the effective award policy and the immutable award transition. */
 @ApiTags('Tertiary')
@@ -50,7 +54,10 @@ export class TertiaryAwardController {
     summary:
       'Classify under the exact award policy; mixed versions are rejected',
   })
-  @ApiCreatedResponse({ description: 'Classification recorded (or replayed)' })
+  @ApiCreatedResponse({
+    type: TertiaryAwardClassificationView,
+    description: 'Classification recorded (or replayed)',
+  })
   classify(
     @Req() req: RoleScopedRequest,
     @Body() dto: TertiaryClassifyAwardDto,
@@ -65,7 +72,10 @@ export class TertiaryAwardController {
   @ApiOperation({
     summary: 'Record an immutable award (a correction supersedes by link)',
   })
-  @ApiCreatedResponse({ description: 'Award recorded (or replayed)' })
+  @ApiCreatedResponse({
+    type: TertiaryAwardView,
+    description: 'Award recorded (or replayed)',
+  })
   award(@Req() req: RoleScopedRequest, @Body() dto: TertiaryRecordAwardDto) {
     return this.awards.record(tertiaryActor(req), dto);
   }

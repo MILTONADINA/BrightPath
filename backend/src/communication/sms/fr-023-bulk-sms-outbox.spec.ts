@@ -78,7 +78,13 @@ describe('FR-023 legacy bulk SMS is refused outside the outbox', () => {
       audience: 'send',
     });
     await expect(
-      service.sendSms([{ phone: '+254700000000' }], 'hi', undefined, TENANT, context),
+      service.sendSms(
+        [{ phone: '+254700000000' }],
+        'hi',
+        undefined,
+        TENANT,
+        context,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.SMS_DIRECT_ROUTE_SEND_REFUSED });
     expect(sender.sendSms).not.toHaveBeenCalled();
   });
@@ -109,8 +115,8 @@ describe('FR-023 direct send takes the budget row lock', () => {
     else queryRaw.mockResolvedValue(lockRows);
     const tx = { $queryRaw: queryRaw };
     const prisma = {
-      $transaction: jest.fn(
-        (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+      $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) =>
+        fn(tx),
       ),
     };
     return { prisma, tx, queryRaw };

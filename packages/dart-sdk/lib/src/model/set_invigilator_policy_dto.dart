@@ -31,9 +31,9 @@ abstract class SetInvigilatorPolicyDto
 
   SetInvigilatorPolicyDto._();
 
-  factory SetInvigilatorPolicyDto([
-    void updates(SetInvigilatorPolicyDtoBuilder b),
-  ]) = _$SetInvigilatorPolicyDto;
+  factory SetInvigilatorPolicyDto(
+          [void updates(SetInvigilatorPolicyDtoBuilder b)]) =
+      _$SetInvigilatorPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SetInvigilatorPolicyDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$SetInvigilatorPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     SetInvigilatorPolicyDto,
-    _$SetInvigilatorPolicyDto,
+    _$SetInvigilatorPolicyDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$SetInvigilatorPolicyDtoSerializer
     SetInvigilatorPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

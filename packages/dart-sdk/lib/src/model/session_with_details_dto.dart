@@ -70,9 +70,8 @@ abstract class SessionWithDetailsDto
 
   SessionWithDetailsDto._();
 
-  factory SessionWithDetailsDto([
-    void updates(SessionWithDetailsDtoBuilder b),
-  ]) = _$SessionWithDetailsDto;
+  factory SessionWithDetailsDto(
+      [void updates(SessionWithDetailsDtoBuilder b)]) = _$SessionWithDetailsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SessionWithDetailsDtoBuilder b) => b;
@@ -87,7 +86,7 @@ class _$SessionWithDetailsDtoSerializer
   @override
   final Iterable<Type> types = const [
     SessionWithDetailsDto,
-    _$SessionWithDetailsDto,
+    _$SessionWithDetailsDto
   ];
 
   @override
@@ -179,11 +178,9 @@ class _$SessionWithDetailsDtoSerializer
     SessionWithDetailsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

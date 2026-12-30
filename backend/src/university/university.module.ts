@@ -63,10 +63,8 @@ import { UniversitySectionAllocationService } from './university-section-allocat
 import { UniversityLecturerAssignmentService } from './university-lecturer-assignment.service';
 import { UniversityLecturerAssignmentEndService } from './university-lecturer-assignment-end.service';
 import { UniversityLecturerWorkloadReadService } from './university-lecturer-workload-read.service';
-import {
-  DenyAllTertiaryCapabilityGrants,
-  TertiaryCapabilityGrants,
-} from './university-capability-grants';
+import { TertiaryCapabilityGrants } from './university-capability-grants';
+import { StoredTertiaryCapabilityGrants } from './university-stored-grants.helper';
 import { UniversityAcademicPeriodReadService } from './university-academic-period-read.service';
 import { UniversityExamInvigilatorsReadService } from './university-exam-invigilators-read.service';
 import { UniversityService } from './university.service';
@@ -133,6 +131,7 @@ import { UniversityDashboardService } from './university-dashboard.service';
 import { UniversityRegistrarDashboardService } from './university-registrar-dashboard.service';
 import { UniversityStructurePagesService } from './university-structure-pages.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
 
 const UNIVERSITY_CONTROLLERS = [
   UniversityController,
@@ -191,7 +190,7 @@ const UNIVERSITY_CONTROLLERS = [
 ];
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, RoleGrantsModule],
   controllers: [...UNIVERSITY_CONTROLLERS],
   providers: [
     UniversityService,
@@ -270,7 +269,7 @@ const UNIVERSITY_CONTROLLERS = [
     },
     {
       provide: TertiaryCapabilityGrants,
-      useClass: DenyAllTertiaryCapabilityGrants,
+      useClass: StoredTertiaryCapabilityGrants,
     },
     ACTIVE_RELEASE_PROFILE_PROVIDER,
     FamilyRouteAdmissionMiddleware,

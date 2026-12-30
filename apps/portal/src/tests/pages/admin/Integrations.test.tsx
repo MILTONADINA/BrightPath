@@ -125,11 +125,6 @@ beforeEach(() => {
 });
 
 describe('Integrations', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Integrations />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Integrations page header', () => {
     const { getByTestId } = wrap(<Integrations />);
     expect(getByTestId('pageheader')).toBeTruthy();

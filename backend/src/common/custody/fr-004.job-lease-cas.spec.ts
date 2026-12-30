@@ -17,16 +17,28 @@ const row: LeaseRow = {
 
 describe('FR-004 lease generation and compare-and-set', () => {
   it('does not claim a live lease', () => {
-    expect(decideClaim(row, now)).toEqual({ claim: false, reason: 'LEASE_HELD' });
+    expect(decideClaim(row, now)).toEqual({
+      claim: false,
+      reason: 'LEASE_HELD',
+    });
   });
 
   it('claims only the expired generation and bumps it', () => {
-    const expired = { ...row, leaseExpiresAt: new Date('2026-11-10T11:59:00Z') };
-    expect(decideClaim(expired, now)).toEqual({ claim: true, nextGeneration: 4 });
+    const expired = {
+      ...row,
+      leaseExpiresAt: new Date('2026-11-10T11:59:00Z'),
+    };
+    expect(decideClaim(expired, now)).toEqual({
+      claim: true,
+      nextGeneration: 4,
+    });
   });
 
   it('never claims a terminal row', () => {
-    expect(decideClaim({ ...row, status: 'COMPLETED' }, now)).toEqual({ claim: false, reason: 'TERMINAL' });
+    expect(decideClaim({ ...row, status: 'COMPLETED' }, now)).toEqual({
+      claim: false,
+      reason: 'TERMINAL',
+    });
   });
 
   it('a stale worker completion loses compare-and-set', () => {

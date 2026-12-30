@@ -25,9 +25,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('EnrollmentChart', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<EnrollmentChart />);
-    expect(container).toBeTruthy();
+  it('fetches the enrollment chart data and shows the empty message when no points are returned', async () => {
+    const { fetchEnrollmentChartData } = await import('@/lib/api/analytics');
+    vi.mocked(fetchEnrollmentChartData).mockResolvedValueOnce([]);
+    const { findByText, queryByText } = wrap(<EnrollmentChart />);
+    expect(await findByText('No enrollment data available')).toBeInTheDocument();
+    expect(fetchEnrollmentChartData).toHaveBeenCalledTimes(1);
+    expect(queryByText('Enrollment data unavailable')).toBeNull();
   });
 
   it('shows an explicit retryable error when the read fails', async () => {

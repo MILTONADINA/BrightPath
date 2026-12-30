@@ -90,11 +90,6 @@ const sparseLoan = {
 describe('CirculationTab', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<CirculationTab recentLoans={[]} onReturn={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders empty state when no loans', () => {
     const { getByText } = wrap(<CirculationTab recentLoans={[]} onReturn={vi.fn()} />);
     expect(getByText('No loan records found')).toBeTruthy();
@@ -153,11 +148,6 @@ describe('CirculationTab', () => {
 
 describe('OverdueTab', () => {
   afterEach(() => vi.useRealTimers());
-
-  it('renders without crashing', () => {
-    const { container } = wrap(<OverdueTab overdueLoans={[]} onReturn={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
 
   it('renders no overdue items state', () => {
     const { getByText } = wrap(<OverdueTab overdueLoans={[]} onReturn={vi.fn()} />);

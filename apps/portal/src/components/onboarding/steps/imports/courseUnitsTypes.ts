@@ -124,7 +124,7 @@ export function parseCSV(text: string): ParsedCourseUnit[] {
           row.order_number = numValue;
         }
       } else if (isCourseUnitTextField(header)) {
-        row[header] = value || "";
+        return Object.assign(row, { [header]: value || '' });
       }
     });
 

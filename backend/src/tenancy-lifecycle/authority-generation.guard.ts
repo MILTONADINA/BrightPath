@@ -21,10 +21,9 @@ import {
   countAuthorityMetric,
   type GenerationStampedHint,
 } from './authority-generation.helper';
-import {
-  type BoundaryPrincipalRequest,
-  resolveBoundaryPrincipal,
-} from './lifecycle-boundary.helper';
+import { resolveBoundaryPrincipal } from './lifecycle-boundary.helper';
+import { bffSessionIdOf } from '../auth/bff-session-authenticator';
+import { assertBffSessionAuthorityCurrent } from './bff-session-authority.helper';
 
 export const CURRENT_AUTHORITY_KEY = 'tenancy_lifecycle_current_authority';
 
@@ -39,8 +38,9 @@ export interface CurrentAuthorityOptions {
 }
 
 /** Mark a handler or controller as a protected boundary that also verifies its scope. */
-export const RequireCurrentAuthority = (options: CurrentAuthorityOptions = {}) =>
-  SetMetadata(CURRENT_AUTHORITY_KEY, options);
+export const RequireCurrentAuthority = (
+  options: CurrentAuthorityOptions = {},
+) => SetMetadata(CURRENT_AUTHORITY_KEY, options);
 
 /** Request fields this guard reads and writes (server-attached only). */
 export interface AuthorityAwareRequest extends AuthenticatedRequest {
@@ -67,7 +67,9 @@ export const TENANT_GENERATION_CACHE_KEYS = (tenantId: string): string[] => [
  * most two rows; never cached, no staleness window):
  *
  * - a server-attached hint stamped with another generation is denied;
- * - a committed generation that differs from the one this instance last
+ * - a BFF session's immutable creation snapshot must equal committed authority;
+ *   the instance fence only invalidates caches for this channel;
+ * - a bearer generation that differs from the one this instance last
  *   admitted against is denied once and the instance caches are refreshed,
  *   so a warm instance with a positive cache never admits new work after a
  *   revocation committed on another instance;
@@ -90,21 +92,30 @@ export class AuthorityGenerationGuard implements CanActivate {
   ) {
     this.fence = new AuthorityInstanceFence(async (tenantId) => {
       if (!cache?.isAvailable()) return;
-      for (const key of TENANT_GENERATION_CACHE_KEYS(tenantId)) await cache.del(key);
+      for (const key of TENANT_GENERATION_CACHE_KEYS(tenantId))
+        await cache.del(key);
     });
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    if (typeof context.getType === 'function' && context.getType() !== 'http') return true;
+    if (typeof context.getType === 'function' && context.getType() !== 'http')
+      return true;
     const targets = [context.getHandler(), context.getClass()];
-    if (this.reflector.getAllAndOverride<unknown>(IS_PUBLIC_KEY, targets) === true) return true;
-    if (this.reflector.getAllAndOverride<unknown>(RELEASE_AUTHORITY_PROBE_KEY, targets) === true) {
+    if (
+      this.reflector.getAllAndOverride<unknown>(IS_PUBLIC_KEY, targets) === true
+    )
+      return true;
+    if (
+      this.reflector.getAllAndOverride<unknown>(
+        RELEASE_AUTHORITY_PROBE_KEY,
+        targets,
+      ) === true
+    ) {
       return true;
     }
-    const options = this.reflector.getAllAndOverride<CurrentAuthorityOptions | undefined>(
-      CURRENT_AUTHORITY_KEY,
-      targets,
-    );
+    const options = this.reflector.getAllAndOverride<
+      CurrentAuthorityOptions | undefined
+    >(CURRENT_AUTHORITY_KEY, targets);
 
     const request = context.switchToHttp().getRequest<AuthorityAwareRequest>();
     const principal = await this.principalOf(request);
@@ -129,8 +140,15 @@ export class AuthorityGenerationGuard implements CanActivate {
         )
       : await this.readUnmarked(tenantId, userId, hint);
 
-    if ((await this.fence.observe(committed)) === 'advanced') {
-      countAuthorityMetric('revocation_denied_total', 'instance_generation_advanced');
+    const sessionId = bffSessionIdOf(request.user);
+    if (sessionId)
+      await assertBffSessionAuthorityCurrent(this.prisma, sessionId, committed);
+    const observed = await this.fence.observe(committed);
+    if (!sessionId && observed === 'advanced') {
+      countAuthorityMetric(
+        'revocation_denied_total',
+        'instance_generation_advanced',
+      );
       throw stale('Authority changed since your last request. Please retry.');
     }
     request.authoritySnapshot = committed;
@@ -154,13 +172,13 @@ export class AuthorityGenerationGuard implements CanActivate {
     request: AuthorityAwareRequest,
   ): Promise<{ userId: string; tenantId: string | null } | null> {
     const attached = request.user?.sub ?? request.user?.userId;
-    if (attached) return { userId: attached, tenantId: request.user?.tenant_id ?? null };
+    if (attached)
+      return { userId: attached, tenantId: request.user?.tenant_id ?? null };
     if (!this.prisma) return null;
-    const resolved = await resolveBoundaryPrincipal(
-      this.prisma,
-      request as unknown as BoundaryPrincipalRequest,
-    );
-    return resolved ? { userId: resolved.userId, tenantId: resolved.tenantId } : null;
+    const resolved = await resolveBoundaryPrincipal(this.prisma, request);
+    return resolved
+      ? { userId: resolved.userId, tenantId: resolved.tenantId }
+      : null;
   }
 }
 

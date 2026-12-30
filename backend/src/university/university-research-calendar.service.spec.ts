@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
@@ -60,6 +61,7 @@ describe('FR-023 school-local calendar (UniversityResearchCalendarService)', () 
   const mockTx = {
     research_calendar_intervals: { create: jest.fn() },
     research_school_time_policies: { create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 

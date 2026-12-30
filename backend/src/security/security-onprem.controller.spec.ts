@@ -62,10 +62,6 @@ describe('SecurityOnpremController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('getStats delegates with caller sub', async () => {
     onprem.getStats.mockResolvedValue({ onSite: 1 });
     expect(await controller.getStats(req)).toEqual({ onSite: 1 });
@@ -73,8 +69,12 @@ describe('SecurityOnpremController', () => {
   });
 
   it('FR-007: no longer exposes the legacy visitor reads (moved behind the visitor capability)', () => {
-    expect((controller as unknown as Record<string, unknown>).getVisitors).toBeUndefined();
-    expect((controller as unknown as Record<string, unknown>).getCurrentVisitors).toBeUndefined();
+    expect(
+      (controller as unknown as Record<string, unknown>).getVisitors,
+    ).toBeUndefined();
+    expect(
+      (controller as unknown as Record<string, unknown>).getCurrentVisitors,
+    ).toBeUndefined();
   });
 
   it('getGatePasses passes status', async () => {

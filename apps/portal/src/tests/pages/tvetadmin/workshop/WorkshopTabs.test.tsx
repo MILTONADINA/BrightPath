@@ -48,13 +48,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MaintenanceTab', () => {
-  it('renders without crashing with no maintenance due', () => {
-    const { container } = wrap(
-      <MaintenanceTab maintenanceDue={[]} onLogMaintenance={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows all-up-to-date message when no maintenance due', () => {
     const { getByText } = wrap(
       <MaintenanceTab maintenanceDue={[]} onLogMaintenance={vi.fn()} />
@@ -84,11 +77,6 @@ describe('MaintenanceTab', () => {
 });
 
 describe('UsageTab', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<UsageTab />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows usage log tracking active text', () => {
     const { getByText } = wrap(<UsageTab />);
     expect(getByText('Usage log tracking active')).toBeTruthy();
@@ -96,11 +84,6 @@ describe('UsageTab', () => {
 });
 
 describe('SafetyTab', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SafetyTab />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders safety checklist items', () => {
     const { getByText } = wrap(<SafetyTab />);
     expect(getByText('Fire extinguishers accessible and charged')).toBeTruthy();
@@ -114,8 +97,8 @@ describe('SafetyTab', () => {
 });
 
 describe('MaintenanceDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(
+  it('renders no dialog and no confirm action while closed', () => {
+    const { queryByTestId, queryByText } = wrap(
       <MaintenanceDialog
         open={false}
         onOpenChange={vi.fn()}
@@ -126,7 +109,8 @@ describe('MaintenanceDialog', () => {
         isPending={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByTestId('dialog')).toBeNull();
+    expect(queryByText('Log Maintenance')).toBeNull();
   });
 
   it('renders dialog when open', () => {

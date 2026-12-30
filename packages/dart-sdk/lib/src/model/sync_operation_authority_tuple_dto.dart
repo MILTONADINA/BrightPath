@@ -19,10 +19,8 @@ part 'sync_operation_authority_tuple_dto.g.dart';
 @BuiltValue()
 abstract class SyncOperationAuthorityTupleDto
     implements
-        Built<
-          SyncOperationAuthorityTupleDto,
-          SyncOperationAuthorityTupleDtoBuilder
-        > {
+        Built<SyncOperationAuthorityTupleDto,
+            SyncOperationAuthorityTupleDtoBuilder> {
   /// Leaf school (organization) the intent was captured in
   @BuiltValueField(wireName: r'school_id')
   String get schoolId;
@@ -41,9 +39,9 @@ abstract class SyncOperationAuthorityTupleDto
 
   SyncOperationAuthorityTupleDto._();
 
-  factory SyncOperationAuthorityTupleDto([
-    void updates(SyncOperationAuthorityTupleDtoBuilder b),
-  ]) = _$SyncOperationAuthorityTupleDto;
+  factory SyncOperationAuthorityTupleDto(
+          [void updates(SyncOperationAuthorityTupleDtoBuilder b)]) =
+      _$SyncOperationAuthorityTupleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncOperationAuthorityTupleDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$SyncOperationAuthorityTupleDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncOperationAuthorityTupleDto,
-    _$SyncOperationAuthorityTupleDto,
+    _$SyncOperationAuthorityTupleDto
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$SyncOperationAuthorityTupleDtoSerializer
     SyncOperationAuthorityTupleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -108,7 +108,11 @@ describe('SyncPullCursorService (FR-016, FR-017, FR-019)', () => {
 });
 
 describe('SyncPullCursorService signed-but-malformed and position tokens', () => {
-  const signed = (cursors: SyncPullCursorService, raw: string, label?: string) => {
+  const signed = (
+    cursors: SyncPullCursorService,
+    raw: string,
+    label?: string,
+  ) => {
     const encoded = Buffer.from(raw, 'utf8').toString('base64url');
     return `${encoded}.${(cursors as any).sign(encoded, label)}`;
   };
@@ -122,13 +126,18 @@ describe('SyncPullCursorService signed-but-malformed and position tokens', () =>
 
   it('refuses a correctly signed cursor with an unparseable checkpoint instant', () => {
     const cursors = service();
-    const token = signed(cursors, JSON.stringify({ v: 1, ...BINDING, ts: 'not-a-date', i: NOW }));
+    const token = signed(
+      cursors,
+      JSON.stringify({ v: 1, ...BINDING, ts: 'not-a-date', i: NOW }),
+    );
     expect(cursors.verify(token, BINDING, NOW)).toBeNull();
   });
 
   it('signedSchool names the school only for a valid signature', () => {
     const cursors = service();
-    expect(cursors.signedSchool(cursors.issue(BINDING, CHECKPOINT, NOW))).toBe('tenant-wide');
+    expect(cursors.signedSchool(cursors.issue(BINDING, CHECKPOINT, NOW))).toBe(
+      'tenant-wide',
+    );
     expect(cursors.signedSchool('a.b.c')).toBeNull();
     expect(cursors.signedSchool('payload.forged-mac')).toBeNull();
   });
@@ -137,7 +146,9 @@ describe('SyncPullCursorService signed-but-malformed and position tokens', () =>
     const cursors = service();
     const token = cursors.issuePosition(BINDING, { after: 'id-9' });
     expect(cursors.verifyPosition(token, BINDING)).toEqual({ after: 'id-9' });
-    expect(cursors.verifyPosition(token, { ...BINDING, school: 'other' })).toBeNull();
+    expect(
+      cursors.verifyPosition(token, { ...BINDING, school: 'other' }),
+    ).toBeNull();
     expect(cursors.verify(token, BINDING, NOW)).toBeNull();
   });
 
@@ -146,6 +157,11 @@ describe('SyncPullCursorService signed-but-malformed and position tokens', () =>
     expect(cursors.verifyPosition('onlyonepart', BINDING)).toBeNull();
     expect(cursors.verifyPosition('a.b.c', BINDING)).toBeNull();
     expect(cursors.verifyPosition('payload.forged-mac', BINDING)).toBeNull();
-    expect(cursors.verifyPosition(signed(cursors, 'not json', 'sync-preload-cursor.v1'), BINDING)).toBeNull();
+    expect(
+      cursors.verifyPosition(
+        signed(cursors, 'not json', 'sync-preload-cursor.v1'),
+        BINDING,
+      ),
+    ).toBeNull();
   });
 });

@@ -45,7 +45,10 @@ export class TenantRestrictionService {
       const replay = replayOrRefuse(
         await tx.tenant_restriction_events.findUnique({
           where: {
-            tenant_id_intent_id: { tenant_id: tenantId, intent_id: dto.intent_id },
+            tenant_id_intent_id: {
+              tenant_id: tenantId,
+              intent_id: dto.intent_id,
+            },
           },
         }),
         digest,
@@ -106,7 +109,10 @@ export class TenantRestrictionService {
       const replay = replayOrRefuse(
         await tx.tenant_restriction_events.findUnique({
           where: {
-            tenant_id_intent_id: { tenant_id: tenantId, intent_id: dto.intent_id },
+            tenant_id_intent_id: {
+              tenant_id: tenantId,
+              intent_id: dto.intent_id,
+            },
           },
         }),
         digest,
@@ -119,7 +125,9 @@ export class TenantRestrictionService {
       const liftAt = recordedEffectiveAt(dto.effective_at, now);
       // A lift at or before the effective time cancels the restriction outright.
       const state =
-        liftAt.getTime() <= current.effective_at.getTime() ? 'cancelled' : 'lifted';
+        liftAt.getTime() <= current.effective_at.getTime()
+          ? 'cancelled'
+          : 'lifted';
       const won = await tx.tenant_restrictions.updateMany({
         where: {
           id: restrictionId,

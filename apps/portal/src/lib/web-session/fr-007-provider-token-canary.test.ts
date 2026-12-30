@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBffSessionClient } from "./bff-session-client";
 import { getCsrfProof } from "./csrf-proof";
 import { purgeLegacyProviderSession } from "./local-private-state";
+import { answerBodyOf, statusBodyOf, subjectRefOf } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 
 const CANARY = "provider-token-canary-7f3c9e";
 const PRINCIPAL = {
@@ -24,7 +25,8 @@ const csrf = (c: string) => c.repeat(43);
 /** A server that leaks provider material into every session body. */
 function leakyBody(csrfToken: string) {
   return {
-    principal: { ...PRINCIPAL, access_token: CANARY },
+    principal: { ...PRINCIPAL, subjectReference: subjectRefOf(PRINCIPAL.userId), access_token: CANARY },
+    subjectReference: subjectRefOf(PRINCIPAL.userId),
     csrfToken,
     access_token: CANARY,
     refresh_token: CANARY,
@@ -33,10 +35,18 @@ function leakyBody(csrfToken: string) {
 }
 
 function leakyFetch(leak = false) {
+  // ADR-007 §7: sign-in and refresh answer the reference and the CSRF value; status repeats the live handle's value.
+  let live = csrf("a");
   return vi.fn(async (url: string, _init: RequestInit) => {
-    if (url.endsWith("/login")) return { status: 200, json: async () => leak ? leakyBody(csrf("a")) : { principal: PRINCIPAL, csrfToken: csrf("a") } } as Response;
-    if (url.endsWith("/status")) return { status: 200, json: async () => leak ? leakyBody(csrf("b")) : { principal: PRINCIPAL, csrfToken: csrf("b") } } as Response;
-    if (url.endsWith("/refresh")) return { status: 200, json: async () => leak ? leakyBody(csrf("c")) : { principal: PRINCIPAL, csrfToken: csrf("c") } } as Response;
+    if (url.endsWith("/login")) {
+      live = csrf("a");
+      return { status: 200, json: async () => leak ? leakyBody(live) : answerBodyOf(PRINCIPAL, live) } as Response;
+    }
+    if (url.endsWith("/status")) return { status: 200, json: async () => leak ? leakyBody(live) : statusBodyOf(PRINCIPAL, live) } as Response;
+    if (url.endsWith("/refresh")) {
+      live = csrf("c");
+      return { status: 200, json: async () => leak ? leakyBody(live) : answerBodyOf(PRINCIPAL, live) } as Response;
+    }
     return { status: 204, json: async () => null } as Response;
   });
 }

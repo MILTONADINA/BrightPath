@@ -20,9 +20,11 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('RetryError', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<RetryError error="Something went wrong" onRetry={vi.fn()} />);
-    expect(container).toBeTruthy();
+  it('does not call onRetry until the Retry button is clicked', () => {
+    const onRetry = vi.fn();
+    wrap(<RetryError error="Something went wrong" onRetry={onRetry} />);
+    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+    expect(onRetry).not.toHaveBeenCalled();
   });
 
   it('displays the error message', () => {

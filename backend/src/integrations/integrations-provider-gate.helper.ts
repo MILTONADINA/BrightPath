@@ -212,8 +212,7 @@ const SECRET_FIELDS = [
 export function hasSecretPlaceholder(creds: Record<string, unknown>): boolean {
   return SECRET_FIELDS.some(
     (field) =>
-      typeof creds[field] === 'string' &&
-      PLACEHOLDER.test((creds[field] as string).trim()),
+      typeof creds[field] === 'string' && PLACEHOLDER.test(creds[field].trim()),
   );
 }
 

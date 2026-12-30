@@ -35,10 +35,6 @@ describe('LibraryStudentController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('findStudentBorrowings', () => {
     it('scopes the borrowings query to the path studentId and the caller tenant', () => {
       mockService.findStudentBorrowings.mockReturnValue([{ id: 'b1' }]);

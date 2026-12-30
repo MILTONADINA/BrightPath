@@ -90,9 +90,7 @@ export function parsePrerequisiteKinds(configuration: unknown): string[] {
   }
   const kinds = (configuration as Record<string, unknown>).prerequisite_kinds;
   if (!Array.isArray(kinds) || kinds.length === 0) return [];
-  return kinds.every((kind) => typeof kind === 'string')
-    ? (kinds as string[])
-    : [];
+  return kinds.every((kind) => typeof kind === 'string') ? kinds : [];
 }
 
 /** The learner must be a live student of this school. */

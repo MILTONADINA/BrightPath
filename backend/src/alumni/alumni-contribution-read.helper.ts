@@ -61,7 +61,9 @@ function scopedWhere(
 /** The calendar day after a YYYY-MM-DD value (date arithmetic only, no timezone). */
 function dayAfter(localDate: string): string {
   const [year, month, day] = localDate.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+  return new Date(Date.UTC(year, month - 1, day + 1))
+    .toISOString()
+    .slice(0, 10);
 }
 
 /**
@@ -195,7 +197,10 @@ export async function getContribution(
 
   // In-kind custody records. Both reads carry the tenant predicate and the
   // family id that was just resolved inside the caller's tenant and leaf.
-  const inKindWhere = { tenant_id: ctx.tenantId, contribution_family_id: row.id };
+  const inKindWhere = {
+    tenant_id: ctx.tenantId,
+    contribution_family_id: row.id,
+  };
   const [versions, completion, policy] = await Promise.all([
     deps.prisma.in_kind_acceptance_versions.findMany({
       where: inKindWhere,

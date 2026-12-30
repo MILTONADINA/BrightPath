@@ -20,10 +20,8 @@ part 'passkey_controller_verify_authentication200_response.g.dart';
 @BuiltValue()
 abstract class PasskeyControllerVerifyAuthentication200Response
     implements
-        Built<
-          PasskeyControllerVerifyAuthentication200Response,
-          PasskeyControllerVerifyAuthentication200ResponseBuilder
-        > {
+        Built<PasskeyControllerVerifyAuthentication200Response,
+            PasskeyControllerVerifyAuthentication200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class PasskeyControllerVerifyAuthentication200Response
 
   PasskeyControllerVerifyAuthentication200Response._();
 
-  factory PasskeyControllerVerifyAuthentication200Response([
-    void updates(PasskeyControllerVerifyAuthentication200ResponseBuilder b),
-  ]) = _$PasskeyControllerVerifyAuthentication200Response;
+  factory PasskeyControllerVerifyAuthentication200Response(
+          [void updates(
+              PasskeyControllerVerifyAuthentication200ResponseBuilder b)]) =
+      _$PasskeyControllerVerifyAuthentication200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PasskeyControllerVerifyAuthentication200ResponseBuilder b,
-  ) => b;
+          PasskeyControllerVerifyAuthentication200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PasskeyControllerVerifyAuthentication200Response>
-  get serializer =>
-      _$PasskeyControllerVerifyAuthentication200ResponseSerializer();
+      get serializer =>
+          _$PasskeyControllerVerifyAuthentication200ResponseSerializer();
 }
 
 class _$PasskeyControllerVerifyAuthentication200ResponseSerializer
@@ -59,7 +58,7 @@ class _$PasskeyControllerVerifyAuthentication200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PasskeyControllerVerifyAuthentication200Response,
-    _$PasskeyControllerVerifyAuthentication200Response,
+    _$PasskeyControllerVerifyAuthentication200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$PasskeyControllerVerifyAuthentication200ResponseSerializer
     PasskeyControllerVerifyAuthentication200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

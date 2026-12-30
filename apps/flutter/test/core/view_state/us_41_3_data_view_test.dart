@@ -2,7 +2,7 @@
 // Independent test: a 500 on a list load shows error with retry, not "No
 // records yet"; a revoked session locks protected content before redirect.
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/view_state/outcome_from_code.dart';

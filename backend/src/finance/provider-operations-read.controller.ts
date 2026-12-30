@@ -41,7 +41,8 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Missing capability or school scope' })
 @ApiNotFoundResponse({
-  description: 'PROVIDER.OPERATION.NOT_FOUND (also for another tenant, school or payer)',
+  description:
+    'PROVIDER.OPERATION.NOT_FOUND (also for another tenant, school or payer)',
 })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -53,15 +54,22 @@ export class ProviderOperationsReadController {
 
   @Get('operations')
   @Roles(...PROVIDER_OPERATION_ROUTE_ROLES)
-  @ApiOperation({ summary: 'List provider operations of one school (keyset, at most 100)' })
+  @ApiOperation({
+    summary: 'List provider operations of one school (keyset, at most 100)',
+  })
   @ApiOkResponse({ type: ProviderOperationPageDto })
-  list(@Req() req: RoleScopedRequest, @Query() query: ProviderOperationListQueryDto) {
+  list(
+    @Req() req: RoleScopedRequest,
+    @Query() query: ProviderOperationListQueryDto,
+  ) {
     return this.reads.list(providerOperationActorOf(req), query);
   }
 
   @Get('operations/:id')
   @Roles(...PROVIDER_OPERATION_ROUTE_ROLES)
-  @ApiOperation({ summary: 'State and reconciliation status of one provider operation' })
+  @ApiOperation({
+    summary: 'State and reconciliation status of one provider operation',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: ProviderOperationViewDto })
   get(@Req() req: RoleScopedRequest, @Param('id', ParseUUIDPipe) id: string) {
@@ -71,17 +79,25 @@ export class ProviderOperationsReadController {
   @Post('operations/:id/reconcile')
   @Roles(...PROVIDER_OPERATION_ROUTE_ROLES)
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Reconcile an unknown outcome by provider query (never resends)' })
+  @ApiOperation({
+    summary: 'Reconcile an unknown outcome by provider query (never resends)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: ProviderOperationViewDto })
-  reconcile(@Req() req: RoleScopedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  reconcile(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.reads.reconcile(providerOperationActorOf(req), id);
   }
 
   @Post('payouts/:id/approve')
   @Roles(...PROVIDER_OPERATION_ROUTE_ROLES)
   @Throttle({ long: { limit: 10, ttl: 3_600_000 } })
-  @ApiOperation({ summary: 'Approve a payout (different actor from its preparer) and dispatch it' })
+  @ApiOperation({
+    summary:
+      'Approve a payout (different actor from its preparer) and dispatch it',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: ProviderOperationViewDto })
   approvePayout(
@@ -89,6 +105,10 @@ export class ProviderOperationsReadController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ProviderPayoutApproveDto,
   ) {
-    return this.operations.approvePayout(providerOperationActorOf(req), id, dto);
+    return this.operations.approvePayout(
+      providerOperationActorOf(req),
+      id,
+      dto,
+    );
   }
 }

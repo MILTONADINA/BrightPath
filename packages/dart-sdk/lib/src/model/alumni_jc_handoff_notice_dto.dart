@@ -42,9 +42,9 @@ abstract class AlumniJcHandoffNoticeDto
 
   AlumniJcHandoffNoticeDto._();
 
-  factory AlumniJcHandoffNoticeDto([
-    void updates(AlumniJcHandoffNoticeDtoBuilder b),
-  ]) = _$AlumniJcHandoffNoticeDto;
+  factory AlumniJcHandoffNoticeDto(
+          [void updates(AlumniJcHandoffNoticeDtoBuilder b)]) =
+      _$AlumniJcHandoffNoticeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJcHandoffNoticeDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$AlumniJcHandoffNoticeDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJcHandoffNoticeDto,
-    _$AlumniJcHandoffNoticeDto,
+    _$AlumniJcHandoffNoticeDto
   ];
 
   @override
@@ -108,11 +108,9 @@ class _$AlumniJcHandoffNoticeDtoSerializer
     AlumniJcHandoffNoticeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

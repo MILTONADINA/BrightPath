@@ -44,7 +44,9 @@ async function revokedAmong(
   callerRows: readonly ActorRoleRow[],
   counterpartIds: readonly string[],
 ): Promise<Set<string>> {
-  const targets = [...new Set(counterpartIds.filter((id) => id && id !== userId))];
+  const targets = [
+    ...new Set(counterpartIds.filter((id) => id && id !== userId)),
+  ];
   if (targets.length === 0) return new Set();
   const counterpartRows = await prisma.user_roles.findMany({
     // prisma-scan-allow-unbounded: bounded by the counterpart set (a page of

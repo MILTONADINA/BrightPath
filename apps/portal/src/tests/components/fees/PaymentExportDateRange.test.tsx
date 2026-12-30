@@ -67,11 +67,6 @@ describe('PaymentExportDateRange', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PaymentExportDateRange {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Date Range heading', () => {
     wrap(<PaymentExportDateRange {...defaultProps} />);
     expect(screen.getByText('Date Range')).toBeInTheDocument();

@@ -20,10 +20,8 @@ part 'web_native_credentials_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class WebNativeCredentialsControllerList200Response
     implements
-        Built<
-          WebNativeCredentialsControllerList200Response,
-          WebNativeCredentialsControllerList200ResponseBuilder
-        > {
+        Built<WebNativeCredentialsControllerList200Response,
+            WebNativeCredentialsControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class WebNativeCredentialsControllerList200Response
 
   WebNativeCredentialsControllerList200Response._();
 
-  factory WebNativeCredentialsControllerList200Response([
-    void updates(WebNativeCredentialsControllerList200ResponseBuilder b),
-  ]) = _$WebNativeCredentialsControllerList200Response;
+  factory WebNativeCredentialsControllerList200Response(
+          [void updates(
+              WebNativeCredentialsControllerList200ResponseBuilder b)]) =
+      _$WebNativeCredentialsControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WebNativeCredentialsControllerList200ResponseBuilder b,
-  ) => b;
+          WebNativeCredentialsControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WebNativeCredentialsControllerList200Response>
-  get serializer => _$WebNativeCredentialsControllerList200ResponseSerializer();
+      get serializer =>
+          _$WebNativeCredentialsControllerList200ResponseSerializer();
 }
 
 class _$WebNativeCredentialsControllerList200ResponseSerializer
@@ -58,7 +58,7 @@ class _$WebNativeCredentialsControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WebNativeCredentialsControllerList200Response,
-    _$WebNativeCredentialsControllerList200Response,
+    _$WebNativeCredentialsControllerList200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$WebNativeCredentialsControllerList200ResponseSerializer
     WebNativeCredentialsControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

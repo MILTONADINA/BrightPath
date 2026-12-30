@@ -45,4 +45,5 @@ export type LeaseActorCheck = (lease: ClaimedLease) => Promise<boolean>;
 
 export type LeaseTerminalStatus = 'completed' | 'failed';
 
-export type LeasedEffectOutcome = 'completed' | 'failed' | 'blocked' | 'released';
+export type LeasedEffectOutcome =
+  'completed' | 'failed' | 'blocked' | 'released';

@@ -5,7 +5,6 @@ import {
   VIDEO_SIGNALS,
   attendanceEffectOfParticipation,
   authenticateCallback,
-  correlateCallback,
 } from '../common/graph-lms-video-provider-policy-helper';
 import {
   LMS_VIDEO_CALLBACK_ACCOUNTS,
@@ -14,7 +13,6 @@ import {
   type LmsVideoCallbackAccount,
   type LmsVideoCallbackAccountSource,
   type LmsVideoLessonRosterSource,
-  type MinimizedParticipationEvent,
   callbackRejected,
   isWellFormedAccountRef,
   parseMinimizedEvent,
@@ -22,17 +20,17 @@ import {
   spendTimingPad,
 } from './lms-video-webhook.helper';
 import {
-  type CorrelatedSession,
-  type WebhookTx,
   findCorrelatedSession,
   heldForSession,
-  holdCallback,
-  isRecordedEvent,
   isUniqueViolation,
-  recordEvidence,
-  resolveParticipant,
   settleHold,
 } from '../lms/video-participation/lms-video-callback-store.helper';
+import {
+  type Applied,
+  type LmsVideoCallbackDeps,
+  applyCallback,
+  correlateAndRecord,
+} from './lms-video-webhook-apply.helper';
 import type { LmsVideoWebhookAckDto } from './dto/lms-video-webhook.dto';
 
 export interface LmsVideoWebhookDelivery {
@@ -41,8 +39,6 @@ export interface LmsVideoWebhookDelivery {
   readonly signature: string | null;
   readonly timestampSeconds: number | null;
 }
-
-type Applied = 'accepted' | 'replay' | 'held' | 'wrong_session';
 
 /**
  * FR-003 / US-72.3: authenticated provider join/leave callbacks become
@@ -62,15 +58,22 @@ export class LmsVideoWebhookService {
     private readonly roster: LmsVideoLessonRosterSource,
   ) {}
 
-  async receive(delivery: LmsVideoWebhookDelivery): Promise<LmsVideoWebhookAckDto> {
+  async receive(
+    delivery: LmsVideoWebhookDelivery,
+  ): Promise<LmsVideoWebhookAckDto> {
     const { rawBody, timestampSeconds } = delivery;
     const ts = timestampSeconds ?? 0;
-    const bodyOk = !!rawBody && rawBody.length <= LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES;
+    const bodyOk =
+      !!rawBody && rawBody.length <= LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES;
     const account =
       bodyOk && isWellFormedAccountRef(delivery.accountRef)
         ? await this.accounts.resolve(delivery.accountRef)
         : null;
-    if (!account || !account.enabled || account.accountRef !== delivery.accountRef) {
+    if (
+      !account ||
+      !account.enabled ||
+      account.accountRef !== delivery.accountRef
+    ) {
       spendTimingPad(rawBody, ts);
       return this.reject(null, 'unknown_account');
     }
@@ -90,13 +93,20 @@ export class LmsVideoWebhookService {
 
     let outcome: Applied;
     try {
-      outcome = await this.prisma.$transaction((tx) => this.apply(tx, account, event));
+      outcome = await this.prisma.$transaction((tx) =>
+        applyCallback(this.callbackDeps(), tx, account, event),
+      );
     } catch (err) {
       if (!isUniqueViolation(err)) throw err;
       outcome = 'replay';
     }
-    if (outcome === 'wrong_session') return this.reject(account, 'wrong_session');
-    this.count(outcome === 'held' ? VIDEO_SIGNALS.callbackHeld : VIDEO_SIGNALS.callbackAccepted);
+    if (outcome === 'wrong_session')
+      return this.reject(account, 'wrong_session');
+    this.count(
+      outcome === 'held'
+        ? VIDEO_SIGNALS.callbackHeld
+        : VIDEO_SIGNALS.callbackAccepted,
+    );
     return { outcome, attendance_effect: attendanceEffectOfParticipation() };
   }
 
@@ -104,81 +114,60 @@ export class LmsVideoWebhookService {
    * Release callbacks held for a provider session that has just reconciled.
    * Called by the session-reconciliation path (wiring.md); bounded per call.
    */
-  async releaseHeld(account: LmsVideoCallbackAccount, providerSessionRef: string): Promise<number> {
+  async releaseHeld(
+    account: LmsVideoCallbackAccount,
+    providerSessionRef: string,
+  ): Promise<number> {
     return this.prisma.$transaction(async (tx) => {
-      const session = await findCorrelatedSession(tx, account, providerSessionRef);
+      const session = await findCorrelatedSession(
+        tx,
+        account,
+        providerSessionRef,
+      );
       if (!session) return 0;
       let applied = 0;
-      for (const event of await heldForSession(tx, account, providerSessionRef)) {
-        const verdict = await this.correlateAndRecord(tx, session, event);
-        await settleHold(tx, account, event.providerEventId,
-          verdict === 'accepted' ? 'applied' : 'rejected', new Date());
+      for (const event of await heldForSession(
+        tx,
+        account,
+        providerSessionRef,
+      )) {
+        const verdict = await correlateAndRecord(
+          this.callbackDeps(),
+          tx,
+          session,
+          event,
+        );
+        await settleHold(
+          tx,
+          account,
+          event.providerEventId,
+          verdict === 'accepted' ? 'applied' : 'rejected',
+          new Date(),
+        );
         if (verdict === 'accepted') applied += 1;
       }
       return applied;
     });
   }
 
-  private async apply(
-    tx: WebhookTx,
-    account: LmsVideoCallbackAccount,
-    event: MinimizedParticipationEvent,
-  ): Promise<Applied> {
-    if (await isRecordedEvent(tx, account, event.providerEventId)) return 'replay';
-    const session = await findCorrelatedSession(tx, account, event.providerSessionRef);
-    if (!session) {
-      const hold = await holdCallback(tx, account, event);
-      await this.audit.logAwait(
-        { tenantId: account.tenantId, userId: null, action: 'CREATE',
-          resourceType: 'LmsVideoCallback', resourceId: hold.id, schoolId: account.organizationId,
-          changes: { outcome: 'held', event_kind: event.eventKind } },
-        { tx },
-      );
-      return 'held';
-    }
-    return this.correlateAndRecord(tx, session, event);
-  }
-
-  /** Same-tenant, same-school, same-lesson, same-session participant; then evidence. */
-  private async correlateAndRecord(
-    tx: WebhookTx,
-    session: CorrelatedSession,
-    event: MinimizedParticipationEvent,
-  ): Promise<'accepted' | 'wrong_session'> {
-    const lessonMatches = session.lesson_id === event.lessonRef;
-    const participant = lessonMatches
-      ? await resolveParticipant(tx, session, event.participantRef)
-      : null;
-    const inRoster = participant
-      ? await this.roster.isCurrentParticipant(session.tenant_id, session.organization_id, session.lesson_id, participant)
-      : false;
-    const verdict = correlateCallback({
-      eventAlreadyRecorded: false,
-      sessionFound: true,
-      sessionMatchesClaimedLesson: lessonMatches && participant !== null,
-      participantInRoster: inRoster,
-    });
-    // A participant who left the roster keeps minimized evidence; it never gains attendance.
-    if (!participant || (verdict !== 'accepted' && verdict !== 'participant_not_in_roster')) {
-      return 'wrong_session';
-    }
-    const row = await recordEvidence(tx, session, participant, event, verdict);
-    await this.audit.logAwait(
-      { tenantId: session.tenant_id, userId: null, action: 'CREATE',
-        resourceType: 'LmsParticipationEvidence', resourceId: row.id, schoolId: session.organization_id,
-        changes: { outcome: 'accepted', event_kind: event.eventKind, correlation_state: verdict, attendance_effect: 'none' } },
-      { tx },
-    );
-    return 'accepted';
+  private callbackDeps(): LmsVideoCallbackDeps {
+    return { audit: this.audit, roster: this.roster };
   }
 
   /** Count + audit (when a tenant is known) and throw the identical 401. */
-  private async reject(account: LmsVideoCallbackAccount | null, reason: string): Promise<never> {
+  private async reject(
+    account: LmsVideoCallbackAccount | null,
+    reason: string,
+  ): Promise<never> {
     this.count(VIDEO_SIGNALS.callbackRejected, reason);
     if (account) {
       await this.audit.logAwait({
-        tenantId: account.tenantId, userId: null, action: 'CREATE', resourceType: 'LmsVideoCallback',
-        schoolId: account.organizationId, changes: { outcome: 'rejected', reason },
+        tenantId: account.tenantId,
+        userId: null,
+        action: 'CREATE',
+        resourceType: 'LmsVideoCallback',
+        schoolId: account.organizationId,
+        changes: { outcome: 'rejected', reason },
       });
     }
     throw callbackRejected();

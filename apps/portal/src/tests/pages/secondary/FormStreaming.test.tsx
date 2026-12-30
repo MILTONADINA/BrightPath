@@ -85,11 +85,6 @@ describe('FormStreaming', () => {
     expect(queryByText('Subject Combinations')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<FormStreaming />);
-    expect(container).toBeTruthy();
-  });
-
   it('queries form streams tenant-first without a backend-ignored form-level filter', async () => {
     wrap(<FormStreaming />);
     await vi.waitFor(() => expect(fetchFormStreamsWithTenant).toHaveBeenCalled());

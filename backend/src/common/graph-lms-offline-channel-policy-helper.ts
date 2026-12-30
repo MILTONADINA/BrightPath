@@ -83,8 +83,6 @@ export function smsPayloadLeaks(payload: unknown): boolean {
   if (p.templateKey !== SMS_ASSIGNMENT_NOTICE_PAYLOAD.templateKey) return true;
   const vars = p.variables;
   return (
-    vars === null ||
-    typeof vars !== 'object' ||
-    Object.keys(vars as object).length > 0
+    vars === null || typeof vars !== 'object' || Object.keys(vars).length > 0
   );
 }

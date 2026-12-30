@@ -126,14 +126,14 @@ describe('DataHealthService', () => {
   });
 
   it('lists the check ids the report is built from', () => {
-    expect(
-      (service as unknown as { checkIds(): string[] }).checkIds(),
-    ).toEqual([
-      'students-no-guardian',
-      'staff-no-department',
-      'duplicate-emails',
-      'students-no-class',
-      'incomplete-profiles',
-    ]);
+    expect((service as unknown as { checkIds(): string[] }).checkIds()).toEqual(
+      [
+        'students-no-guardian',
+        'staff-no-department',
+        'duplicate-emails',
+        'students-no-class',
+        'incomplete-profiles',
+      ],
+    );
   });
 });

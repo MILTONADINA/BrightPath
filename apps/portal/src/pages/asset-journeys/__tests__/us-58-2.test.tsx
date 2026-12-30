@@ -30,7 +30,8 @@ vi.mock("../aftercare/MaintenancePanel", () => ({ default: () => <p>maintenance 
 vi.mock("../aftercare/DisposalPanel", () => ({ default: () => <p>disposal panel</p> }));
 vi.mock("../aftercare/ReportsPanel", () => ({ default: () => <p>reports panel</p> }));
 
-import HandoverCard, { handoverDisplayState } from "../HandoverCard";
+import HandoverCard from "../HandoverCard";
+import { handoverDisplayState } from "../HandoverCard.helpers";
 import AssignmentsPanel from "../AssignmentsPanel";
 import AssetJourneysWorkspace from "../AssetJourneysWorkspace";
 import { createAsjHandover } from "@/lib/api/asset-journeys";

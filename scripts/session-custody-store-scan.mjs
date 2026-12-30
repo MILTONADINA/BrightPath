@@ -203,12 +203,15 @@ export function statements(text) {
 
 /** All credential-store findings of one file. Never carries a value. */
 export function scanSource(rel, surface, text) {
-  const rules = rel.endsWith('.dart') ? RULES.dart : RULES.ts;
+  // A file-level prerequisite is invariant across its statements. Re-testing
+  // the full generated type maps for every statement makes this scan quadratic.
+  const rules = (rel.endsWith('.dart') ? RULES.dart : RULES.ts).filter(
+    (r) => !r.fileGuard || r.fileGuard.test(text)
+  );
   const findings = [];
   const seen = new Set();
   for (const { line, text: stmt } of statements(text)) {
     for (const r of rules) {
-      if (r.fileGuard && !r.fileGuard.test(text)) continue;
       if (!r.re.test(stmt)) continue;
       const subject = r.identifiersOnly ? stripStrings(stmt) : stmt;
       if (!r.selfEvident && !CREDENTIAL.test(subject)) continue;

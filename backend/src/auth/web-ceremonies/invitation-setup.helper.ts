@@ -1,3 +1,4 @@
+import { namesOperatorGrant } from '../role-grants/platform-grant-ending.helper';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -56,7 +57,7 @@ export function isInvitationSetupToken(value: unknown): value is string {
 
 type Db = Pick<
   PrismaService,
-  'identity_invitations' | 'profiles' | '$queryRaw'
+  'identity_invitations' | 'profiles' | 'access_grants' | '$queryRaw'
 >;
 
 /** The one operation this ceremony needs from the provider boundary. */
@@ -65,6 +66,8 @@ export interface InvitationSubjectPort {
   createEmailPasswordSubject(input: {
     email: string;
     password: string;
+    /** Server-reserved invitation claim id; never caller-selected. */
+    subjectId?: string;
   }): Promise<{ subjectId: string }>;
 }
 
@@ -145,15 +148,7 @@ export class InvitationSetupCeremony {
 
     let row: PendingInvitation | null;
     try {
-      row = await this.deps.db.identity_invitations.findUnique({
-        where: { token_hash: hashInvitationToken(input.token) },
-        select: {
-          id: true,
-          state: true,
-          expires_at: true,
-          intended_contact_digest: true,
-        },
-      });
+      row = await readInvitationSetupClaim(this.deps.db, input.token);
     } catch {
       throw ceremonyUnavailable();
     }
@@ -222,29 +217,24 @@ export class InvitationSetupCeremony {
     contactEmail: string,
   ): Promise<void> {
     try {
-      await this.deps.db.profiles.upsert({
-        where: { id: subjectId },
-        update: {},
-        create: {
-          id: subjectId,
-          tenant_id: null,
-          email: normaliseInvitationContact(contactEmail),
-          email_verified: true,
-          status: 'active',
-        },
-      });
+      await ensureInvitationSetupProfile(this.deps.db, subjectId, contactEmail);
     } catch {
       throw ceremonyUnavailable();
     }
   }
 
-  /** The provider subject for this exact address, or null when none exists. */
+  /**
+   * The provider subject for this exact address, or null when none exists.
+   * INV-SEC-119: looked up by the same canonical contact the digest matched and
+   * the create uses, never the raw typed variant.
+   */
   private async existingSubject(email: string): Promise<string | null> {
+    const contact = normaliseInvitationContact(email);
     try {
       const rows = await this.deps.db.$queryRaw<
         Array<{ id: string }>
       >(Prisma.sql`
-        SELECT id FROM auth.users WHERE lower(email) = lower(${email}::text)
+        SELECT id FROM auth.users WHERE lower(email) = lower(${contact}::text)
           AND deleted_at IS NULL AND is_anonymous = false AND is_sso_user = false
         LIMIT 2`);
       return rows.length === 1 ? rows[0].id : null;
@@ -253,4 +243,52 @@ export class InvitationSetupCeremony {
       throw ceremonyUnavailable();
     }
   }
+}
+
+/** Hash-capability lookup shared by setup callers; never takes a caller scope. */
+export function readInvitationSetupClaim(
+  db: Pick<PrismaService, 'identity_invitations'>,
+  token: string,
+) {
+  return db.identity_invitations.findUnique({
+    where: { token_hash: hashInvitationToken(token) },
+    select: {
+      id: true,
+      tenant_id: true,
+      state: true,
+      expires_at: true,
+      intended_contact_digest: true,
+      setup_claim_subject_id: true,
+      consumed_by_subject: true,
+      purpose: true,
+    },
+  });
+}
+
+/** The subject must already be proven by the caller's invitation claim. */
+export async function ensureInvitationSetupProfile(
+  db: Pick<PrismaService, 'profiles' | 'access_grants'>,
+  subjectId: string,
+  contactEmail: string,
+) {
+  // INV-AUTHZ-355: no profile is made for an account an operator grant names;
+  // the accept then refuses like any other, and nothing comes alive.
+  if (await namesOperatorGrant(db, subjectId)) {
+    const held = await db.profiles.findUnique({
+      where: { id: subjectId },
+      select: { id: true },
+    });
+    if (!held) return;
+  }
+  await db.profiles.upsert({
+    where: { id: subjectId },
+    update: {},
+    create: {
+      id: subjectId,
+      tenant_id: null,
+      email: normaliseInvitationContact(contactEmail),
+      email_verified: true,
+      status: 'active',
+    },
+  });
 }

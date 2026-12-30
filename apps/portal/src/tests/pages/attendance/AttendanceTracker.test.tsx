@@ -73,9 +73,18 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AttendanceTracker', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AttendanceTracker />);
-    expect(container).toBeTruthy();
+  it('requests page 1 of 25 unfiltered and shows the returned session with the server total', () => {
+    const { getByText } = wrap(<AttendanceTracker />);
+
+    expect(useAttendanceMock).toHaveBeenCalledWith({
+      classId: undefined,
+      date: undefined,
+      page: 1,
+      limit: 25,
+    });
+    expect(getByText('Attendance Records')).toBeInTheDocument();
+    expect(getByText('Showing 1 of 26 sessions (page 1)')).toBeInTheDocument();
+    expect(getByText('Jan 1, 2025')).toBeInTheDocument();
   });
 
   it('requests the next server page instead of hiding later sessions', () => {

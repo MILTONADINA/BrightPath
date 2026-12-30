@@ -73,9 +73,12 @@ describe('HODDashboardNew', () => {
     statsResult = { data: {}, isLoading: false, error: null, refetch: refetchStats };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<HODDashboardNew />);
-    expect(container).toBeTruthy();
+  it('shows only the department loading message while the HOD department lookup is pending', () => {
+    hodDepartmentResult = { data: undefined, isLoading: true, error: null, refetch: refetchDepartment };
+    wrap(<HODDashboardNew />);
+    expect(screen.getByTestId('loadingspinner')).toHaveAttribute('text', 'Loading department data...');
+    expect(screen.queryByText(/You have not been assigned to a department yet/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('errorstate')).not.toBeInTheDocument();
   });
 
   it('still shows the "not assigned" copy when the lookup honestly returns null', () => {

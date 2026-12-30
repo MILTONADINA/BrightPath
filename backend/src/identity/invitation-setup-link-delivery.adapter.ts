@@ -84,7 +84,10 @@ export class SetupLinkInvitationDelivery implements DeliveryPort {
       // schools.id is an independent profile UUID; invitations and ADR-006
       // authorization carry the leaf organization (schools.organization_id).
       const school = await this.prisma.schools.findFirst({
-        where: { organization_id: row.organization_id, tenant_id: args.tenantId },
+        where: {
+          organization_id: row.organization_id,
+          tenant_id: args.tenantId,
+        },
         select: { organization_id: true },
       });
       if (!school) return 'failed';

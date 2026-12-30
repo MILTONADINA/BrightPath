@@ -14,29 +14,28 @@ part 'finance_obligation_item_page_dto.g.dart';
 ///
 /// Properties:
 /// * [data]
-/// * [nextCursor]
+/// * [nextCursor] - Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
 /// * [complete]
 @BuiltValue()
 abstract class FinanceObligationItemPageDto
     implements
-        Built<
-          FinanceObligationItemPageDto,
-          FinanceObligationItemPageDtoBuilder
-        > {
+        Built<FinanceObligationItemPageDto,
+            FinanceObligationItemPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<FinanceObligationItemResponseDto> get data;
 
+  /// Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
   @BuiltValueField(wireName: r'next_cursor')
-  num? get nextCursor;
+  String? get nextCursor;
 
   @BuiltValueField(wireName: r'complete')
   bool get complete;
 
   FinanceObligationItemPageDto._();
 
-  factory FinanceObligationItemPageDto([
-    void updates(FinanceObligationItemPageDtoBuilder b),
-  ]) = _$FinanceObligationItemPageDto;
+  factory FinanceObligationItemPageDto(
+          [void updates(FinanceObligationItemPageDtoBuilder b)]) =
+      _$FinanceObligationItemPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceObligationItemPageDtoBuilder b) => b;
@@ -51,7 +50,7 @@ class _$FinanceObligationItemPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceObligationItemPageDto,
-    _$FinanceObligationItemPageDto,
+    _$FinanceObligationItemPageDto
   ];
 
   @override
@@ -65,16 +64,15 @@ class _$FinanceObligationItemPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceObligationItemResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(FinanceObligationItemResponseDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
         ? null
         : serializers.serialize(
             object.nextCursor,
-            specifiedType: const FullType.nullable(num),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'complete';
     yield serializers.serialize(
@@ -89,11 +87,9 @@ class _$FinanceObligationItemPageDtoSerializer
     FinanceObligationItemPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -111,17 +107,16 @@ class _$FinanceObligationItemPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceObligationItemResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinanceObligationItemResponseDto)]),
           ) as BuiltList<FinanceObligationItemResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'next_cursor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

@@ -106,9 +106,7 @@ export function foldHistoricalMrr(
     .filter((code) => code !== target)
     .sort();
   return {
-    mrr: fixedMoney(
-      (target && explicit.get(target)) || new Prisma.Decimal(0),
-    ),
+    mrr: fixedMoney((target && explicit.get(target)) || new Prisma.Decimal(0)),
     currency: target,
     unconvertedCurrencies,
     unresolvedCurrencyRows,

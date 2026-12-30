@@ -23,8 +23,7 @@ import {
  */
 
 export type UxFieldErrorCode =
-  | ErrorCode.VALIDATION_FIELD_REQUIRED
-  | ErrorCode.VALIDATION_FIELD_INVALID;
+  ErrorCode.VALIDATION_FIELD_REQUIRED | ErrorCode.VALIDATION_FIELD_INVALID;
 
 export interface UxFieldError {
   path: string;

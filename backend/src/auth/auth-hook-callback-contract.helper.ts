@@ -54,7 +54,8 @@ export const PROVIDER_CORRELATION_ID_PATTERN = /^[A-Za-z0-9_.:-]{1,128}$/;
  * its correlation scope is this closed catalogue class, never a body-supplied
  * tenant. The security service derives the account's tenant server-side.
  */
-export const IDENTITY_PROVIDER_CORRELATION_SCOPE = 'control-plane:identity-provider';
+export const IDENTITY_PROVIDER_CORRELATION_SCOPE =
+  'control-plane:identity-provider';
 
 /** Namespace for the derived Idempotency-Key fed to IdempotencyInterceptor. */
 export const AUTH_HOOK_IDEMPOTENCY_PREFIX = 'auth-hook:';
@@ -84,7 +85,10 @@ export function authHookCallbackContract(
   };
 }
 
-function singleHeader(req: Pick<Request, 'headers'>, name: string): string | null {
+function singleHeader(
+  req: Pick<Request, 'headers'>,
+  name: string,
+): string | null {
   const raw = req.headers?.[name];
   const value = Array.isArray(raw) ? (raw.length === 1 ? raw[0] : null) : raw;
   return typeof value === 'string' ? value : null;
@@ -212,7 +216,8 @@ export function bindProviderIdempotencyKey(
   correlationId: string,
 ): void {
   delete req.headers['x-idempotency-key'];
-  req.headers['idempotency-key'] = `${AUTH_HOOK_IDEMPOTENCY_PREFIX}${correlationId}`;
+  req.headers['idempotency-key'] =
+    `${AUTH_HOOK_IDEMPOTENCY_PREFIX}${correlationId}`;
 }
 
 @Injectable()

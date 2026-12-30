@@ -85,9 +85,9 @@ abstract class CreateCourseMaterialDto
 
   CreateCourseMaterialDto._();
 
-  factory CreateCourseMaterialDto([
-    void updates(CreateCourseMaterialDtoBuilder b),
-  ]) = _$CreateCourseMaterialDto;
+  factory CreateCourseMaterialDto(
+          [void updates(CreateCourseMaterialDtoBuilder b)]) =
+      _$CreateCourseMaterialDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateCourseMaterialDtoBuilder b) => b;
@@ -102,7 +102,7 @@ class _$CreateCourseMaterialDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateCourseMaterialDto,
-    _$CreateCourseMaterialDto,
+    _$CreateCourseMaterialDto
   ];
 
   @override
@@ -227,11 +227,9 @@ class _$CreateCourseMaterialDtoSerializer
     CreateCourseMaterialDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -284,9 +282,8 @@ class _$CreateCourseMaterialDtoSerializer
         case r'material_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateCourseMaterialDtoMaterialTypeEnum,
-            ),
+            specifiedType:
+                const FullType(CreateCourseMaterialDtoMaterialTypeEnum),
           ) as CreateCourseMaterialDtoMaterialTypeEnum;
           result.materialType = valueDes;
           break;

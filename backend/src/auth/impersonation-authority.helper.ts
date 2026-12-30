@@ -1,6 +1,9 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DISABLED_PROFILE_STATUSES } from './account-access-status';
 import { APP_ROLES, normalizeRole } from './app-roles';
+import { withoutUnprovenPlatformLabels } from './platform-operator-authority.helper';
+import type { RoleGrantClient } from './role-grants/role-grant.resolver';
 
 interface ImpersonationRoleRow {
   role: string;
@@ -20,12 +23,10 @@ const TARGET_UNAVAILABLE = 'Target user is not available for impersonation';
  * INV-SEC-012: a locked or disabled account must not be the subject of a new or
  * continuing impersonation. Shared by the start path and the effective-session path.
  */
-export const UNAVAILABLE_TARGET_STATUSES: readonly string[] = [
+export const UNAVAILABLE_TARGET_STATUSES: readonly string[] = Object.freeze([
   'locked',
-  'suspended',
-  'archived',
-  'disabled',
-];
+  ...DISABLED_PROFILE_STATUSES,
+]);
 
 function denyUnavailableTarget(): never {
   throw new ForbiddenException(TARGET_UNAVAILABLE);
@@ -37,7 +38,7 @@ function denyUnavailableTarget(): never {
  * with an unrelated row or tenant membership to authorize a target in B.
  */
 export async function resolveImpersonationAuthority(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'organizations' | '$queryRaw'> & RoleGrantClient,
   adminId: string,
   targetUserId: string,
   tenantId: string | undefined,
@@ -98,7 +99,16 @@ export async function resolveImpersonationAuthority(
     ImpersonationRoleRow[]
   >`SELECT role, organization_id FROM user_roles WHERE user_id = ${targetUserId} AND (tenant_id = ${effectiveTenantId}::uuid OR tenant_id IS NULL)`;
 
-  const impersonatorRoles = impersonatorRoleRows.filter((row) => {
+  // INV-AUTHZ-350: on the global path the platform label needs a live grant.
+  // Target rows are left whole: they only ever make the rank ceiling stricter.
+  const provenRows = tenantId
+    ? impersonatorRoleRows
+    : await withoutUnprovenPlatformLabels(
+        prisma,
+        adminId,
+        impersonatorRoleRows,
+      );
+  const impersonatorRoles = provenRows.filter((row) => {
     const role = normalizeRole(row.role);
     const qualifies = tenantId
       ? role === APP_ROLES.ADMIN || role === APP_ROLES.OWNER
@@ -107,13 +117,10 @@ export async function resolveImpersonationAuthority(
       row.organization_id == null || row.organization_id === targetOrganization;
     return qualifies && coversTarget;
   });
-  if (impersonatorRoles.length === 0) {
-    throw new ForbiddenException(
-      tenantId
-        ? 'Your admin or owner role is not scoped to the target school'
-        : 'A tenant-global platform administrator role is required',
-    );
-  }
+  // INV-AUTHZ-059 (AZ-024): a target outside every school the caller's
+  // admin/owner rows cover is refused exactly like a missing id, so the start
+  // route is never an oracle for another school's users or their status.
+  if (impersonatorRoles.length === 0) denyUnavailableTarget();
 
   return {
     impersonatorRoles,

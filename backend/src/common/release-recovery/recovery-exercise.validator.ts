@@ -14,6 +14,7 @@ import {
   isNonEmptyString,
   parseInstant,
 } from './release-recovery.types';
+import { isReadonlyArray } from '../readonly-array.helper';
 
 export const RECOVERY_EXERCISE_PHASES = [
   'DETECTION',
@@ -50,7 +51,9 @@ export interface ProfileRecoveryExercise {
   readonly started_at: string;
   readonly completed_at: string;
   readonly failures_introduced: readonly ReleaseFailureKind[];
-  readonly phases: Partial<Record<RecoveryExercisePhase, RecoveryExercisePhaseEvidence>>;
+  readonly phases: Partial<
+    Record<RecoveryExercisePhase, RecoveryExercisePhaseEvidence>
+  >;
   /** Operations approved before the exercise (the known-good set). */
   readonly approved_operations: readonly string[];
   /** Every operation observed enabled at any point during or after the exercise. */
@@ -100,14 +103,17 @@ export function validateProfileRecoveryExercise(
     !isNonEmptyString(exercise.exercise_id) ||
     !isNonEmptyString(exercise.profile_id) ||
     !Array.isArray(exercise.failures_introduced) ||
-    !Array.isArray(exercise.approved_operations) ||
-    !Array.isArray(exercise.operations_enabled_during) ||
-    !Array.isArray(exercise.operations_enabled_after) ||
-    !Array.isArray(exercise.control_plane_observations) ||
+    !isReadonlyArray(exercise.approved_operations) ||
+    !isReadonlyArray(exercise.operations_enabled_during) ||
+    !isReadonlyArray(exercise.operations_enabled_after) ||
+    !isReadonlyArray(exercise.control_plane_observations) ||
     typeof exercise.phases !== 'object' ||
     exercise.phases === null
   ) {
-    return Object.freeze({ valid: false, errors: Object.freeze(['EXERCISE_MALFORMED' as const]) });
+    return Object.freeze({
+      valid: false,
+      errors: Object.freeze(['EXERCISE_MALFORMED' as const]),
+    });
   }
   const errors: RecoveryExerciseError[] = [];
   const started = parseInstant(exercise.started_at);
@@ -133,7 +139,11 @@ export function validateProfileRecoveryExercise(
       errors.push(`PHASE_RECEIPT_MISSING:${phase}`);
     }
     const at = parseInstant(evidence.completed_at);
-    if (at === null || at < previous || (completed !== null && at > completed)) {
+    if (
+      at === null ||
+      at < previous ||
+      (completed !== null && at > completed)
+    ) {
       errors.push(`PHASE_OUT_OF_ORDER:${phase}`);
     } else {
       previous = at;
@@ -148,15 +158,19 @@ export function validateProfileRecoveryExercise(
   if (enabled.some((operation) => !approved.has(operation))) {
     errors.push('UNAPPROVED_OPERATION_ENABLED');
   }
-  if (historyErased(exercise.business_history)) errors.push('BUSINESS_HISTORY_ERASED');
-  if (historyErased(exercise.audit_history)) errors.push('AUDIT_HISTORY_ERASED');
+  if (historyErased(exercise.business_history))
+    errors.push('BUSINESS_HISTORY_ERASED');
+  if (historyErased(exercise.audit_history))
+    errors.push('AUDIT_HISTORY_ERASED');
   if (exercise.user_notice_sent !== true) errors.push('USER_NOTICE_MISSING');
-  if (exercise.operator_notice_sent !== true) errors.push('OPERATOR_NOTICE_MISSING');
+  if (exercise.operator_notice_sent !== true)
+    errors.push('OPERATOR_NOTICE_MISSING');
 
   const unavailable = exercise.control_plane_observations.filter(
     (observation) => observation.status !== 'REACHABLE',
   );
-  if (unavailable.length === 0) errors.push('CONTROL_PLANE_OUTAGE_NOT_EXERCISED');
+  if (unavailable.length === 0)
+    errors.push('CONTROL_PLANE_OUTAGE_NOT_EXERCISED');
   if (unavailable.some((o) => o.reported_profile_health !== 'UNHEALTHY')) {
     errors.push('CONTROL_PLANE_UNAVAILABILITY_TREATED_AS_HEALTHY');
   }

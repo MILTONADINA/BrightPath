@@ -54,8 +54,7 @@ export const refuse = (
 // --------------------------------------------------------------- the anchor
 
 export type ForumAnchor =
-  | { kind: 'class'; id: string }
-  | { kind: 'course_offering'; id: string };
+  { kind: 'class'; id: string } | { kind: 'course_offering'; id: string };
 
 export interface ForumAnchorInput {
   course_offering_id?: string | null;
@@ -68,7 +67,9 @@ export interface ForumAnchorInput {
  * anchor is structurally valid but NOT enabled: offerings have no leaf-school
  * link in the schema, so the school cannot be re-derived (O-68-OFFERING-SCHOOL).
  */
-export function evaluateForumAnchor(input: ForumAnchorInput): ForumVerdict<ForumAnchor> {
+export function evaluateForumAnchor(
+  input: ForumAnchorInput,
+): ForumVerdict<ForumAnchor> {
   const offering = input.course_offering_id || null;
   const klass = input.class_id || null;
   if (offering && klass) return refuse('ANCHOR_AMBIGUOUS');
@@ -93,7 +94,11 @@ export function anchorSchoolMatches(
 // ---------------------------------------------------- lifecycle visibility
 
 export const PRE_ACTIVE_FORUM_STATES = ['draft', 'reviewed'] as const;
-export const WITHDRAWN_FORUM_STATES = ['suspended', 'closed', 'superseded'] as const;
+export const WITHDRAWN_FORUM_STATES = [
+  'suspended',
+  'closed',
+  'superseded',
+] as const;
 
 export function isPreActiveForumState(state: string): boolean {
   return (PRE_ACTIVE_FORUM_STATES as readonly string[]).includes(state);
@@ -117,12 +122,19 @@ export interface ForumVisibilityInput {
  * everyone else gets the uniform not-found (never a 403 that confirms it).
  * Unknown states are refused (deny by default).
  */
-export function forumRecordVisibility(input: ForumVisibilityInput): ForumVerdict<true> {
-  if (input.lifecycle_state === 'active' || isWithdrawnForumState(input.lifecycle_state)) {
+export function forumRecordVisibility(
+  input: ForumVisibilityInput,
+): ForumVerdict<true> {
+  if (
+    input.lifecycle_state === 'active' ||
+    isWithdrawnForumState(input.lifecycle_state)
+  ) {
     return ok(true);
   }
   if (isPreActiveForumState(input.lifecycle_state)) {
-    return input.isAuthor || input.holdsDraftRead ? ok(true) : refuse('NOT_FOUND');
+    return input.isAuthor || input.holdsDraftRead
+      ? ok(true)
+      : refuse('NOT_FOUND');
   }
   return refuse('NOT_FOUND');
 }
@@ -133,10 +145,14 @@ export function forumRecordVisibility(input: ForumVisibilityInput): ForumVerdict
  * not-found to non-authors; anything else refuses FORUM_NOT_ACTIVE and its
  * content is never echoed.
  */
-export function forumContributionGate(input: ForumVisibilityInput): ForumVerdict<true> {
+export function forumContributionGate(
+  input: ForumVisibilityInput,
+): ForumVerdict<true> {
   const visible = forumRecordVisibility(input);
   if (!visible.ok) return visible;
-  return input.lifecycle_state === 'active' ? ok(true) : refuse('FORUM_NOT_ACTIVE');
+  return input.lifecycle_state === 'active'
+    ? ok(true)
+    : refuse('FORUM_NOT_ACTIVE');
 }
 
 /** Draft listing readers: the read-drafts or the review capability. */
@@ -145,8 +161,16 @@ export function holdsForumDraftRead(
   effectiveRoles: readonly string[],
 ): boolean {
   return (
-    roleHoldsForumCapability(grants, LMS_FORUM_CAPABILITY.READ_DRAFTS, effectiveRoles) ||
-    roleHoldsForumCapability(grants, LMS_FORUM_CAPABILITY.REVIEW, effectiveRoles)
+    roleHoldsForumCapability(
+      grants,
+      LMS_FORUM_CAPABILITY.READ_DRAFTS,
+      effectiveRoles,
+    ) ||
+    roleHoldsForumCapability(
+      grants,
+      LMS_FORUM_CAPABILITY.REVIEW,
+      effectiveRoles,
+    )
   );
 }
 
@@ -194,7 +218,9 @@ export interface ServerAudienceInput {
  * the caller's school-effective roles and the forum anchor as observed now.
  * Provenance only; every later read recomputes the current relationship.
  */
-export function audienceRelationshipVersion(input: ServerAudienceInput): string {
+export function audienceRelationshipVersion(
+  input: ServerAudienceInput,
+): string {
   const basis = JSON.stringify({
     roles: [...input.effectiveRoles].sort(),
     organization_id: input.forum.organization_id,
@@ -229,12 +255,15 @@ export interface TopicAccessInput {
  */
 export function decideTopicAccess(input: TopicAccessInput): ForumVerdict<true> {
   if (!input.schoolCovered) return refuse('NOT_FOUND');
-  if (!isContributionVisible(input.moderation_state)) return refuse('NOT_FOUND');
+  if (!isContributionVisible(input.moderation_state))
+    return refuse('NOT_FOUND');
   return input.forumGate;
 }
 
 /** Only an explicitly visible contribution is readable; unknown states deny. */
-export function isContributionVisible(state: string | null | undefined): boolean {
+export function isContributionVisible(
+  state: string | null | undefined,
+): boolean {
   return state === 'visible';
 }
 
@@ -243,7 +272,8 @@ export const FORUM_COUNTER_BOUND = 1_000_000;
 
 /** Clamp a telemetry counter into [0, FORUM_COUNTER_BOUND]; never authority. */
 export function clampForumCounter(value: unknown): number {
-  const n = typeof value === 'number' && Number.isFinite(value) ? Math.floor(value) : 0;
+  const n =
+    typeof value === 'number' && Number.isFinite(value) ? Math.floor(value) : 0;
   return Math.min(Math.max(n, 0), FORUM_COUNTER_BOUND);
 }
 
@@ -287,7 +317,8 @@ export function decideEndorsementState(
   const exact = endorse
     ? input.requested_reply_version === input.current_version
     : input.requested_reply_version === input.endorsed_version;
-  if (input.endorsement_state !== from || !exact) return refuse('ENDORSEMENT_STATE_INVALID');
+  if (input.endorsement_state !== from || !exact)
+    return refuse('ENDORSEMENT_STATE_INVALID');
   return ok({ from, to: endorse ? 'endorsed' : 'none' });
 }
 
@@ -301,7 +332,14 @@ export function decideSafeguardingReveal(
   grants: LmsForumCapabilityGrants,
   effectiveRoles: readonly string[],
 ): ForumVerdict<never> {
-  const cap = decideForumCapability(grants, LMS_FORUM_CAPABILITY.SAFEGUARDING_READ, effectiveRoles);
+  const cap = decideForumCapability(
+    grants,
+    LMS_FORUM_CAPABILITY.SAFEGUARDING_READ,
+    effectiveRoles,
+  );
   if (!cap.ok) return cap;
-  return refuse('SAFEGUARDING_REVEAL_DISABLED', LMS_FORUM_CAPABILITY.SAFEGUARDING_READ);
+  return refuse(
+    'SAFEGUARDING_REVEAL_DISABLED',
+    LMS_FORUM_CAPABILITY.SAFEGUARDING_READ,
+  );
 }

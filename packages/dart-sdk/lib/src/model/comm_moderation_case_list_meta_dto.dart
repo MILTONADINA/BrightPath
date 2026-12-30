@@ -17,10 +17,8 @@ part 'comm_moderation_case_list_meta_dto.g.dart';
 @BuiltValue()
 abstract class CommModerationCaseListMetaDto
     implements
-        Built<
-          CommModerationCaseListMetaDto,
-          CommModerationCaseListMetaDtoBuilder
-        > {
+        Built<CommModerationCaseListMetaDto,
+            CommModerationCaseListMetaDtoBuilder> {
   @BuiltValueField(wireName: r'limit')
   num get limit;
 
@@ -32,9 +30,9 @@ abstract class CommModerationCaseListMetaDto
 
   CommModerationCaseListMetaDto._();
 
-  factory CommModerationCaseListMetaDto([
-    void updates(CommModerationCaseListMetaDtoBuilder b),
-  ]) = _$CommModerationCaseListMetaDto;
+  factory CommModerationCaseListMetaDto(
+          [void updates(CommModerationCaseListMetaDtoBuilder b)]) =
+      _$CommModerationCaseListMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationCaseListMetaDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$CommModerationCaseListMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationCaseListMetaDto,
-    _$CommModerationCaseListMetaDto,
+    _$CommModerationCaseListMetaDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$CommModerationCaseListMetaDtoSerializer
     CommModerationCaseListMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

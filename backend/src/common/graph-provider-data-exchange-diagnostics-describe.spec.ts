@@ -2,10 +2,8 @@ import * as diagnostics from './graph-provider-data-exchange-diagnostics-helper'
 import * as exchange from './graph-provider-data-exchange-policy-helper';
 import { ErrorCode } from './errors/error-codes';
 
-const {
-  DIAGNOSTICS_ADMISSION_ITEMS,
-  describeDiagnosticsAdmission,
-} = diagnostics;
+const { DIAGNOSTICS_ADMISSION_ITEMS, describeDiagnosticsAdmission } =
+  diagnostics;
 
 function profile(
   overrides: Partial<diagnostics.DiagnosticsProfile> = {},

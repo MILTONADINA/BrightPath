@@ -17,10 +17,8 @@ part 'platform_administrator_invitation_issue_dto.g.dart';
 @BuiltValue()
 abstract class PlatformAdministratorInvitationIssueDto
     implements
-        Built<
-          PlatformAdministratorInvitationIssueDto,
-          PlatformAdministratorInvitationIssueDtoBuilder
-        > {
+        Built<PlatformAdministratorInvitationIssueDto,
+            PlatformAdministratorInvitationIssueDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -34,9 +32,9 @@ abstract class PlatformAdministratorInvitationIssueDto
 
   PlatformAdministratorInvitationIssueDto._();
 
-  factory PlatformAdministratorInvitationIssueDto([
-    void updates(PlatformAdministratorInvitationIssueDtoBuilder b),
-  ]) = _$PlatformAdministratorInvitationIssueDto;
+  factory PlatformAdministratorInvitationIssueDto(
+          [void updates(PlatformAdministratorInvitationIssueDtoBuilder b)]) =
+      _$PlatformAdministratorInvitationIssueDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformAdministratorInvitationIssueDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$PlatformAdministratorInvitationIssueDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformAdministratorInvitationIssueDto,
-    _$PlatformAdministratorInvitationIssueDto,
+    _$PlatformAdministratorInvitationIssueDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$PlatformAdministratorInvitationIssueDtoSerializer
     PlatformAdministratorInvitationIssueDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

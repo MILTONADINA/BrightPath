@@ -70,9 +70,9 @@ abstract class ProviderOperationViewDto
 
   ProviderOperationViewDto._();
 
-  factory ProviderOperationViewDto([
-    void updates(ProviderOperationViewDtoBuilder b),
-  ]) = _$ProviderOperationViewDto;
+  factory ProviderOperationViewDto(
+          [void updates(ProviderOperationViewDtoBuilder b)]) =
+      _$ProviderOperationViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderOperationViewDtoBuilder b) => b;
@@ -87,7 +87,7 @@ class _$ProviderOperationViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderOperationViewDto,
-    _$ProviderOperationViewDto,
+    _$ProviderOperationViewDto
   ];
 
   @override
@@ -176,11 +176,9 @@ class _$ProviderOperationViewDtoSerializer
     ProviderOperationViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -212,9 +210,8 @@ class _$ProviderOperationViewDtoSerializer
         case r'operation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderOperationViewDtoOperationEnum,
-            ),
+            specifiedType:
+                const FullType(ProviderOperationViewDtoOperationEnum),
           ) as ProviderOperationViewDtoOperationEnum;
           result.operation = valueDes;
           break;

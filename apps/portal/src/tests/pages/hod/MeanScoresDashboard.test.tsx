@@ -62,11 +62,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MeanScoresDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<MeanScoresDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders page header', () => {
     const { getByTestId } = wrap(<MeanScoresDashboard />);
     expect(getByTestId('pageheader')).toBeTruthy();

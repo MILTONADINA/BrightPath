@@ -16,8 +16,8 @@ import {
   OPT_OUTS_UNSET,
 } from './notification-fanout-policy.helper';
 import { isInNotificationQuietHours } from './notification-quiet-hours.helper';
-import type { SmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
 import { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 import {
   enqueueChannelJobs,
   resolveChannelContacts,
@@ -95,7 +95,7 @@ export class NotificationDeliveryService {
           tenant_id: notification.tenantId,
           recipient_id: notification.userId,
           subject: notification.title,
-          body: notification.message,
+          body: sanitizeStoredRichContent(notification.message), // feature-09 FR-025
           type: notification.type,
           channel: primaryChannel,
           // 'pending' until channels are attempted — reconciled below so a
@@ -118,25 +118,32 @@ export class NotificationDeliveryService {
         read: false,
         createdAt: row.created_at,
       };
-      const outcomes = await enqueueChannelJobs(this.queueService, tx, full, contacts);
+      const outcomes = await enqueueChannelJobs(
+        this.queueService,
+        tx,
+        full,
+        contacts,
+      );
       return { saved: full, queued: outcomes };
     });
 
     const channels = notification.channels;
     const results = await Promise.allSettled(
-      channels.map((channel) => {
+      channels.map(async (channel) => {
         const q = queued.get(channel);
         if (q) return q.ok ? Promise.resolve() : Promise.reject(q.reason);
-        return this.pushService.sendPushNotification(saved);
+        const outcome = await this.pushService.sendPushNotification(saved);
+        if (outcome) throw new Error(outcome);
       }),
     );
-    return this.reconcile(saved.id, channels, results);
+    return this.reconcile(saved.id, saved.tenantId, channels, results);
   }
 
   // R7-18: reconcile to the real outcome AFTER channels run — 'sent' if any
   // resolved, else 'failed' with per-channel errors (was 'sent' pre-delivery).
   private async reconcile(
     id: string,
+    tenantId: string,
     channels: string[],
     results: PromiseSettledResult<unknown>[],
   ): Promise<'sent' | 'failed'> {
@@ -150,7 +157,7 @@ export class NotificationDeliveryService {
     const sent = failures.length < results.length;
     const detail = `${id} via ${channels.join(', ')}${failures.length ? ` — ${failures.join('; ')}` : ''}`;
     await this.prisma.notifications.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         status: sent ? 'sent' : 'failed',
         sent_at: sent ? new Date() : null,

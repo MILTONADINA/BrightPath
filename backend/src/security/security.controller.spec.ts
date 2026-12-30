@@ -121,10 +121,6 @@ describe('SecurityController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== SESSIONS ==========
 
   describe('getMySessionDetails', () => {
@@ -677,6 +673,7 @@ describe('SecurityController', () => {
       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         {},
+        undefined,
       );
     });
 
@@ -689,6 +686,7 @@ describe('SecurityController', () => {
       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         { limit: 20 },
+        undefined,
       );
     });
 
@@ -709,6 +707,7 @@ describe('SecurityController', () => {
           after: 'opaque-cursor',
           severity: 'critical',
         },
+        undefined,
       );
     });
 
@@ -721,6 +720,7 @@ describe('SecurityController', () => {
       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         { limit: 100, resolved: false },
+        undefined,
       );
     });
 
@@ -738,36 +738,78 @@ describe('SecurityController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('terminateSession — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.terminateSession('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('terminateSession — falsy tenant/sub — refused with UnauthorizedException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.terminateSession, controller, [
+          '00000000-0000-0000-0000-000000000001',
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          },
+        ]),
+      UnauthorizedException,
+    );
   });
 
-  it('terminateMyOtherSessions — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.terminateMyOtherSessions(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it('terminateMyOtherSessions — falsy tenant/sub — refused with UnauthorizedException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.terminateMyOtherSessions, controller, [
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          {},
+        ]),
+      UnauthorizedException,
+    );
   });
 
-  it('terminateAllMySessions — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.terminateAllMySessions({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('terminateAllMySessions — falsy tenant/sub — refused with UnauthorizedException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.terminateAllMySessions, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          },
+        ]),
+      UnauthorizedException,
+    );
   });
+
+  const serviceMockBags = (): Record<string, object> => ({
+    mockSecurityService,
+    mockBackupCodesService,
+    mockSettingsService,
+  });
+  const mocksIn = (
+    value: object,
+    path: string,
+    depth: number,
+  ): [string, jest.Mock][] =>
+    Object.entries(value).flatMap(([key, v]): [string, jest.Mock][] =>
+      jest.isMockFunction(v)
+        ? [[path + '.' + key, v]]
+        : v && typeof v === 'object' && depth < 2
+          ? mocksIn(v, path + '.' + key, depth + 1)
+          : [],
+    );
+  const allServiceMocks = (): [string, jest.Mock][] =>
+    Object.entries(serviceMockBags()).flatMap(([bag, value]) =>
+      mocksIn(value, bag, 0),
+    );
+  const calledServiceMocks = (): { method: string; args: unknown[][] }[] =>
+    allServiceMocks()
+      .filter(([, m]) => m.mock.calls.length > 0)
+      .map(([method, m]) => ({ method, args: m.mock.calls }));
+  /** The malformed request is refused with `error` and no service (hence no Prisma call) runs. */
+  async function expectRefusedBeforeAnyService(
+    call: () => unknown,
+    error: new (...args: never[]) => Error,
+  ): Promise<void> {
+    // An empty list would make the last line unable to fail.
+    expect(allServiceMocks().length).toBeGreaterThan(0);
+    allServiceMocks().forEach(([, m]) => m.mockClear());
+    await expect(Promise.resolve().then(call)).rejects.toThrow(error);
+    expect(calledServiceMocks()).toEqual([]);
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -776,18 +818,24 @@ describe('SecurityController', () => {
 // after a passing post-activation DEPLOYMENT verification of that artifact.
 // OWNER-GRANT-001 is undecided, so the grant table is empty; the test grants
 // the read capability to one principal through the capability module only.
-jest.mock('../common/capabilities/security-keys-supply-chain.capabilities', () => {
-  const actual = jest.requireActual(
-    '../common/capabilities/security-keys-supply-chain.capabilities',
-  );
-  return {
-    ...actual,
-    holdsSecurityKeysCapability: (principal: string | undefined, capability: string) =>
-      principal === 'operator-1' && capability === 'security.release_evidence.read',
-  };
-});
+jest.mock(
+  '../common/capabilities/security-keys-supply-chain.capabilities',
+  () => {
+    const actual = jest.requireActual(
+      '../common/capabilities/security-keys-supply-chain.capabilities',
+    );
+    return {
+      ...actual,
+      holdsSecurityKeysCapability: (
+        principal: string | undefined,
+        capability: string,
+      ) =>
+        principal === 'operator-1' &&
+        capability === 'security.release_evidence.read',
+    };
+  },
+);
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const {
   SecurityKeysSupplyChainController,
 } = require('../auth/security-keys-supply-chain.controller');
@@ -795,7 +843,6 @@ const {
   SecurityReleaseEvidenceService,
 } = require('../auth/security-release-evidence.service');
 const { DomainException } = require('../common/errors/domain.exception');
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 describe('SecurityController', () => {
   const TESTED = 'a'.repeat(64);
@@ -814,7 +861,9 @@ describe('SecurityController', () => {
     population_count: 3,
     captured_at: new Date(Date.UTC(2026, 10, 12, 12, 0) - minutesAgo * 60_000),
   });
-  const operator = { user: { sub: 'operator-1', tenant_id: 'platform-1' } } as any;
+  const operator = {
+    user: { sub: 'operator-1', tenant_id: 'platform-1' },
+  } as any;
 
   async function handlerOver(rows: unknown[]) {
     const findMany = jest.fn().mockResolvedValue(rows);
@@ -843,7 +892,9 @@ describe('SecurityController', () => {
       .releaseEvidence(operator, { surface: 'backend' })
       .catch((e: unknown) => e);
     expect(missing).toBeInstanceOf(DomainException);
-    expect((missing as { code: string }).code).toBe('SECURITY.EVIDENCE.MISSING');
+    expect((missing as { code: string }).code).toBe(
+      'SECURITY.EVIDENCE.MISSING',
+    );
     expect((missing as { getStatus(): number }).getStatus()).toBe(503);
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { surface: 'backend' }, take: 100 }),
@@ -851,8 +902,13 @@ describe('SecurityController', () => {
 
     // Post-activation verification rejected the served artifact (a rebuilt or
     // wrong-branch artifact): reported, but with no verified digest.
-    ({ controller } = await handlerOver([evidenceRow('DEPLOYMENT', 'FAIL', 1), ...preDeploy]));
-    const rejected = await controller.releaseEvidence(operator, { surface: 'backend' });
+    ({ controller } = await handlerOver([
+      evidenceRow('DEPLOYMENT', 'FAIL', 1),
+      ...preDeploy,
+    ]));
+    const rejected = await controller.releaseEvidence(operator, {
+      surface: 'backend',
+    });
     expect(rejected.verified_artifact_digest).toBeNull();
     expect(rejected.complete).toBe(false);
 
@@ -867,14 +923,23 @@ describe('SecurityController', () => {
     ).rejects.toBeInstanceOf(DomainException);
 
     // The exact tested artifact, verified after activation: digest reported.
-    ({ controller } = await handlerOver([evidenceRow('DEPLOYMENT', 'PASS', 1), ...preDeploy]));
-    const verified = await controller.releaseEvidence(operator, { surface: 'backend' });
+    ({ controller } = await handlerOver([
+      evidenceRow('DEPLOYMENT', 'PASS', 1),
+      ...preDeploy,
+    ]));
+    const verified = await controller.releaseEvidence(operator, {
+      surface: 'backend',
+    });
     expect(verified.verified_artifact_digest).toBe(TESTED);
     expect(verified.complete).toBe(true);
-    expect(verified.evidence.map((e: { kind: string }) => e.kind)).toContain('DEPLOYMENT');
+    expect(verified.evidence.map((e: { kind: string }) => e.kind)).toContain(
+      'DEPLOYMENT',
+    );
 
     // Deny by default: a principal without the catalogue grant reads nothing.
-    ({ controller, findMany } = await handlerOver([evidenceRow('DEPLOYMENT', 'PASS', 1)]));
+    ({ controller, findMany } = await handlerOver([
+      evidenceRow('DEPLOYMENT', 'PASS', 1),
+    ]));
     await expect(
       controller.releaseEvidence(
         { user: { sub: 'tenant-admin', tenant_id: 't-1' } } as any,

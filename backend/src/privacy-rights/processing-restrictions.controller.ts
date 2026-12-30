@@ -27,6 +27,10 @@ import {
   PrivacyListRestrictionsQueryDto,
   PrivacyRestrictionCheckResultDto,
 } from './dto/privacy-restriction.dto';
+import {
+  PrivacyRestrictionPageView,
+  PrivacyRestrictionView,
+} from './dto/privacy-rights-response.dto';
 
 const IDEMPOTENCY_HEADER = {
   name: 'Idempotency-Key',
@@ -51,7 +55,11 @@ export class ProcessingRestrictionsController {
   @ApiOperation({
     summary: 'Apply a restriction or objection by purpose and data class',
   })
-  @ApiResponse({ status: 201, description: 'The restriction' })
+  @ApiResponse({
+    status: 201,
+    type: PrivacyRestrictionView,
+    description: 'The restriction',
+  })
   apply(
     @CurrentUser() user: AuthUser,
     @Req() req: RoleScopedRequest,
@@ -67,7 +75,11 @@ export class ProcessingRestrictionsController {
   @ApiOperation({
     summary: 'Lift one restriction; other purposes stay restricted',
   })
-  @ApiResponse({ status: 200, description: 'The lifted restriction' })
+  @ApiResponse({
+    status: 200,
+    type: PrivacyRestrictionView,
+    description: 'The lifted restriction',
+  })
   @ApiResponse({
     status: 409,
     description:
@@ -87,7 +99,11 @@ export class ProcessingRestrictionsController {
   @ApiOperation({
     summary: 'List restrictions in the caller scope (keyset, at most 100)',
   })
-  @ApiResponse({ status: 200, description: 'Page of restrictions' })
+  @ApiResponse({
+    status: 200,
+    type: PrivacyRestrictionPageView,
+    description: 'Page of restrictions',
+  })
   list(
     @CurrentUser() user: AuthUser,
     @Req() req: RoleScopedRequest,

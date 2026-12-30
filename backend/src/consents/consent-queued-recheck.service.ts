@@ -64,9 +64,7 @@ export const CONSENT_LAWFUL_EXCEPTION_VERIFIER = Symbol(
  * no reference verifies and no stopped item runs on an exception.
  */
 @Injectable()
-export class UnregisteredLawfulExceptionVerifier
-  implements ConsentLawfulExceptionVerifier
-{
+export class UnregisteredLawfulExceptionVerifier implements ConsentLawfulExceptionVerifier {
   verify(): Promise<LawfulException | null> {
     return Promise.resolve(null);
   }

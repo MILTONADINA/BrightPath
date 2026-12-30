@@ -26,6 +26,8 @@ import {
   LmsDiscussionQuarantineDto,
   LmsDiscussionReportDto,
 } from './dto/lms-discussion-unlocking.dto';
+import { LmsDiscussionSafeguardingCaseViewDto } from './dto/lms-discussion-response.dto';
+import { ApiDiscussionTransitionCreated } from './lms-discussion-docs.helper';
 import { LmsDiscussionAppealService } from './lms-discussion-appeal.service';
 import {
   LmsDiscussionCapabilityGuard,
@@ -63,10 +65,9 @@ export class LmsDiscussionUnlockingController {
   @RequiresLmsDiscussionCapability(CAP.REPORT)
   @ApiOperation({ summary: 'Report one contribution version' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({
-    status: 201,
-    description: 'Report transition recorded (or the existing one)',
-  })
+  @ApiDiscussionTransitionCreated(
+    'Report transition recorded (or the existing one)',
+  )
   report(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsDiscussionReportDto,
@@ -80,7 +81,7 @@ export class LmsDiscussionUnlockingController {
   @RequiresLmsDiscussionCapability(CAP.QUARANTINE)
   @ApiOperation({ summary: 'Quarantine one contribution version' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Quarantine transition recorded' })
+  @ApiDiscussionTransitionCreated('Quarantine transition recorded')
   quarantine(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsDiscussionQuarantineDto,
@@ -96,7 +97,7 @@ export class LmsDiscussionUnlockingController {
     summary: "Block one participant's interaction in one thread",
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Block transition recorded' })
+  @ApiDiscussionTransitionCreated('Block transition recorded')
   block(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsDiscussionBlockDto,
@@ -115,6 +116,7 @@ export class LmsDiscussionUnlockingController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: LmsDiscussionSafeguardingCaseViewDto,
     description: 'Escalation recorded in the sealed partition',
   })
   escalate(
@@ -130,7 +132,7 @@ export class LmsDiscussionUnlockingController {
   @RequiresLmsDiscussionCapability(CAP.APPEAL)
   @ApiOperation({ summary: 'Appeal one quarantine or block decision' })
   @ApiParam({ name: 'transitionId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Appeal transition recorded' })
+  @ApiDiscussionTransitionCreated('Appeal transition recorded')
   appeal(
     @Param('transitionId', ParseUUIDPipe) transitionId: string,
     @Body() dto: LmsDiscussionAppealDto,

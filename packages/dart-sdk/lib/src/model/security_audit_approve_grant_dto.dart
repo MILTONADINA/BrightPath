@@ -15,18 +15,16 @@ part 'security_audit_approve_grant_dto.g.dart';
 @BuiltValue()
 abstract class SecurityAuditApproveGrantDto
     implements
-        Built<
-          SecurityAuditApproveGrantDto,
-          SecurityAuditApproveGrantDtoBuilder
-        > {
+        Built<SecurityAuditApproveGrantDto,
+            SecurityAuditApproveGrantDtoBuilder> {
   @BuiltValueField(wireName: r'tenant_id')
   String get tenantId;
 
   SecurityAuditApproveGrantDto._();
 
-  factory SecurityAuditApproveGrantDto([
-    void updates(SecurityAuditApproveGrantDtoBuilder b),
-  ]) = _$SecurityAuditApproveGrantDto;
+  factory SecurityAuditApproveGrantDto(
+          [void updates(SecurityAuditApproveGrantDtoBuilder b)]) =
+      _$SecurityAuditApproveGrantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityAuditApproveGrantDtoBuilder b) => b;
@@ -41,7 +39,7 @@ class _$SecurityAuditApproveGrantDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityAuditApproveGrantDto,
-    _$SecurityAuditApproveGrantDto,
+    _$SecurityAuditApproveGrantDto
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$SecurityAuditApproveGrantDtoSerializer
     SecurityAuditApproveGrantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

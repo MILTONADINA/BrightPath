@@ -179,7 +179,12 @@ describe('BPA-ACTIVITIES D3', () => {
       SCOPE,
       ACTOR,
       created.event_id,
-      { ...window, intent_id: CHANGE_INTENT, base_version: 1, location: 'Field B' },
+      {
+        ...window,
+        intent_id: CHANGE_INTENT,
+        base_version: 1,
+        location: 'Field B',
+      },
     );
     const stale = await services.events
       .changeEvent(SCOPE, ACTOR, created.event_id, {

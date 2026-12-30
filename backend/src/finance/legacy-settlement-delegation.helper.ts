@@ -35,7 +35,7 @@ export function settlementKindForMethod(method: string): SettlementKind {
   return kind;
 }
 
-/** The legacy reference as the ledger can hold it, or a refusal. */
+/** Manual receipt references use one ASCII case across both legacy aliases. */
 export function ledgerReference(reference: string | undefined): string {
   const value = reference?.trim() ?? '';
   if (
@@ -48,7 +48,7 @@ export function ledgerReference(reference: string | undefined): string {
       'A 1-64 character alphanumeric receipt or bank reference is required',
     );
   }
-  return value;
+  return value.toUpperCase();
 }
 
 /**

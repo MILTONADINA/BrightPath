@@ -20,10 +20,8 @@ part 'activities_sports_controller_create_sports_event201_response.g.dart';
 @BuiltValue()
 abstract class ActivitiesSportsControllerCreateSportsEvent201Response
     implements
-        Built<
-          ActivitiesSportsControllerCreateSportsEvent201Response,
-          ActivitiesSportsControllerCreateSportsEvent201ResponseBuilder
-        > {
+        Built<ActivitiesSportsControllerCreateSportsEvent201Response,
+            ActivitiesSportsControllerCreateSportsEvent201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class ActivitiesSportsControllerCreateSportsEvent201Response
 
   ActivitiesSportsControllerCreateSportsEvent201Response._();
 
-  factory ActivitiesSportsControllerCreateSportsEvent201Response([
-    void updates(
-      ActivitiesSportsControllerCreateSportsEvent201ResponseBuilder b,
-    ),
-  ]) = _$ActivitiesSportsControllerCreateSportsEvent201Response;
+  factory ActivitiesSportsControllerCreateSportsEvent201Response(
+      [void updates(
+          ActivitiesSportsControllerCreateSportsEvent201ResponseBuilder
+              b)]) = _$ActivitiesSportsControllerCreateSportsEvent201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ActivitiesSportsControllerCreateSportsEvent201ResponseBuilder b,
-  ) => b;
+          ActivitiesSportsControllerCreateSportsEvent201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ActivitiesSportsControllerCreateSportsEvent201Response>
-  get serializer =>
-      _$ActivitiesSportsControllerCreateSportsEvent201ResponseSerializer();
+      get serializer =>
+          _$ActivitiesSportsControllerCreateSportsEvent201ResponseSerializer();
 }
 
 class _$ActivitiesSportsControllerCreateSportsEvent201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ActivitiesSportsControllerCreateSportsEvent201Response
-        > {
+            ActivitiesSportsControllerCreateSportsEvent201Response> {
   @override
   final Iterable<Type> types = const [
     ActivitiesSportsControllerCreateSportsEvent201Response,
-    _$ActivitiesSportsControllerCreateSportsEvent201Response,
+    _$ActivitiesSportsControllerCreateSportsEvent201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$ActivitiesSportsControllerCreateSportsEvent201ResponseSerializer
     ActivitiesSportsControllerCreateSportsEvent201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$ActivitiesSportsControllerCreateSportsEvent201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ActivitiesSportsControllerCreateSportsEvent201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

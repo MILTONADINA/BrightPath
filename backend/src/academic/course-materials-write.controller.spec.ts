@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { CourseMaterialsWriteController } from './course-materials-write.controller';
@@ -33,6 +34,8 @@ describe('CourseMaterialsWriteController + Service', () => {
     lms_material_publication_versions: { findFirst: jest.fn() },
     lms_external_resource_registry: { findMany: jest.fn() },
     audit_logs: { create: jest.fn() },
+    // Audited deletes append a chained audit fact in the same transaction (#894).
+    ...auditFactsFake(),
     $transaction: jest.fn(),
   };
 
@@ -88,11 +91,6 @@ describe('CourseMaterialsWriteController + Service', () => {
   const req = {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
   } as unknown as Request;
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-    expect(service).toBeDefined();
-  });
 
   it('creates a material deriving tenant+uploader from JWT and mapping fields', async () => {
     mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });

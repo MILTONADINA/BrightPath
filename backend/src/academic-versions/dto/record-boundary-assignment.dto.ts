@@ -1,20 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import {
-  IsInt,
-  IsOptional,
-  IsUUID,
-  Matches,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsInt, IsOptional, IsUUID, Matches, Max, Min } from 'class-validator';
 import { IsCalendarDate } from '../../attendance/dto/is-calendar-date.validator';
 
 const SUBJECT_CODE = /^[A-Za-z0-9_-]{1,32}$/;
 
 /** Assign one staff member to one subject/cohort/period purpose (FR-001). */
 export class RecordBoundaryAssignmentPublishDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same version' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a replay returns the same version',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -22,7 +18,10 @@ export class RecordBoundaryAssignmentPublishDto {
   @IsUUID()
   staff_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Published cohort version of this school' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Published cohort version of this school',
+  })
   @IsUUID()
   cohort_version_id!: string;
 
@@ -34,7 +33,10 @@ export class RecordBoundaryAssignmentPublishDto {
   @IsCalendarDate()
   effective_from!: string;
 
-  @ApiPropertyOptional({ example: '2027-12-03', description: 'Last day the assignment holds; omit for open-ended' })
+  @ApiPropertyOptional({
+    example: '2027-12-03',
+    description: 'Last day the assignment holds; omit for open-ended',
+  })
   @IsOptional()
   @IsCalendarDate()
   effective_to?: string;
@@ -50,7 +52,11 @@ export class RecordBoundaryAssignmentSupersedeDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version number the editor reviewed' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Version number the editor reviewed',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -86,7 +92,10 @@ export class RecordBoundaryAssignmentEndDto {
   @Max(2147483647)
   base_version_no!: number;
 
-  @ApiProperty({ example: '2027-03-31', description: 'Last day the assignment holds' })
+  @ApiProperty({
+    example: '2027-03-31',
+    description: 'Last day the assignment holds',
+  })
   @IsCalendarDate()
   effective_to!: string;
 }
@@ -119,7 +128,8 @@ export class RecordBoundaryAssignmentViewDto {
   @ApiProperty({ format: 'uuid' }) cohort_version_id!: string;
   @ApiProperty() subject_code!: string;
   @ApiProperty() effective_from!: string;
-  @ApiPropertyOptional({ type: String, nullable: true }) effective_to!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) effective_to!:
+    string | null;
   @ApiProperty({ enum: ['published', 'superseded'] }) status!: string;
   @ApiProperty() published_at!: string;
 }

@@ -54,6 +54,8 @@ function clientWith(invitations: Row[]) {
         where.id === AUTH.id ? { email: AUTH.email } : null,
       ),
     },
+    // INV-SEC-109: the provider confirmed the account's address.
+    $queryRaw: jest.fn(async () => [{ email: AUTH.email }]),
     user_invitations_v2: { findFirst: invitationFinder(invitations) },
     profiles: {
       create: jest.fn(async ({ data }: { data: Row }) => data),

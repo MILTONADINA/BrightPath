@@ -269,7 +269,7 @@ export async function writeAccessExport(
       record_count: exp.records.length,
       redacted_third_party_fields: exp.redactedThirdPartyFields,
       withheld: withheldWithBasis(exp, input.withholdings),
-      copies: exp.copies.map((x) => ({ ...x })) as Prisma.InputJsonValue,
+      copies: exp.copies.map((x) => ({ ...x })),
       appeal_path: input.appealPath,
       artifact_ref: input.artifactRef,
       intent_id: input.intentId,

@@ -15,6 +15,7 @@ import {
   requireWaitlistScope,
   waitlistPolicy,
 } from './university-waitlist.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 export interface WaitlistJoinResult {
   status: 'joined' | 'replayed';
@@ -126,7 +127,7 @@ export class UniversityWaitlistJoinService {
         actor_id: context.userId,
       },
     });
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: context.tenantId,
         user_id: context.userId,

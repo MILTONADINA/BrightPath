@@ -12,7 +12,9 @@ async function verdictFor(body: Record<string, unknown>) {
     switchToHttp: () => ({ getRequest: () => req }),
   } as never;
   const handled = await lastValueFrom(
-    new DeviceClaimStripInterceptor().intercept(ctx, { handle: () => of('handled') }),
+    new DeviceClaimStripInterceptor().intercept(ctx, {
+      handle: () => of('handled'),
+    }),
   );
   return { req, handled };
 }
@@ -20,16 +22,32 @@ async function verdictFor(body: Record<string, unknown>) {
 describe('FR-004 a client root/jailbreak/debug claim is an untrusted risk input', () => {
   it('FR-004 no claim value creates privilege, denies the journey or removes recovery', async () => {
     const baseline = await verdictFor({});
-    for (const body of [{ rooted: true }, { rooted: false }, { jailbroken: true }, { emulator: true }, { debug: true }]) {
+    for (const body of [
+      { rooted: true },
+      { rooted: false },
+      { jailbroken: true },
+      { emulator: true },
+      { debug: true },
+    ]) {
       const { req, handled } = await verdictFor(body);
       expect(handled).toBe('handled');
       expect(req.deviceRiskVerdict).toEqual(baseline.req.deviceRiskVerdict);
-      expect(req.deviceRiskVerdict).toMatchObject({ authorityEffect: 'NONE', deny: false, recoveryAvailable: true, persist: false, emit: false });
+      expect(req.deviceRiskVerdict).toMatchObject({
+        authorityEffect: 'NONE',
+        deny: false,
+        recoveryAvailable: true,
+        persist: false,
+        emit: false,
+      });
     }
   });
 
   it('FR-004 a role or tenant smuggled next to the claim is not touched by the strip (DTO whitelisting still refuses it)', async () => {
-    const { req } = await verdictFor({ rooted: false, role: 'platform_admin', tenant_id: 't-2' });
+    const { req } = await verdictFor({
+      rooted: false,
+      role: 'platform_admin',
+      tenant_id: 't-2',
+    });
     expect(req.body).toEqual({ role: 'platform_admin', tenant_id: 't-2' });
   });
 

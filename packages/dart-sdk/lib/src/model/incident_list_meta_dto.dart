@@ -40,7 +40,7 @@ class _$IncidentListMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     IncidentListMetaDto,
-    _$IncidentListMetaDto,
+    _$IncidentListMetaDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$IncidentListMetaDtoSerializer
     IncidentListMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

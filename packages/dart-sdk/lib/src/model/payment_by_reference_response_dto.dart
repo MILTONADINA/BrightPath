@@ -20,10 +20,8 @@ part 'payment_by_reference_response_dto.g.dart';
 @BuiltValue()
 abstract class PaymentByReferenceResponseDto
     implements
-        Built<
-          PaymentByReferenceResponseDto,
-          PaymentByReferenceResponseDtoBuilder
-        > {
+        Built<PaymentByReferenceResponseDto,
+            PaymentByReferenceResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -44,9 +42,9 @@ abstract class PaymentByReferenceResponseDto
 
   PaymentByReferenceResponseDto._();
 
-  factory PaymentByReferenceResponseDto([
-    void updates(PaymentByReferenceResponseDtoBuilder b),
-  ]) = _$PaymentByReferenceResponseDto;
+  factory PaymentByReferenceResponseDto(
+          [void updates(PaymentByReferenceResponseDtoBuilder b)]) =
+      _$PaymentByReferenceResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaymentByReferenceResponseDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$PaymentByReferenceResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaymentByReferenceResponseDto,
-    _$PaymentByReferenceResponseDto,
+    _$PaymentByReferenceResponseDto
   ];
 
   @override
@@ -112,11 +110,9 @@ class _$PaymentByReferenceResponseDtoSerializer
     PaymentByReferenceResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

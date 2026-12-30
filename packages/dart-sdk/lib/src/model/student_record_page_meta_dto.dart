@@ -34,9 +34,9 @@ abstract class StudentRecordPageMetaDto
 
   StudentRecordPageMetaDto._();
 
-  factory StudentRecordPageMetaDto([
-    void updates(StudentRecordPageMetaDtoBuilder b),
-  ]) = _$StudentRecordPageMetaDto;
+  factory StudentRecordPageMetaDto(
+          [void updates(StudentRecordPageMetaDtoBuilder b)]) =
+      _$StudentRecordPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentRecordPageMetaDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$StudentRecordPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentRecordPageMetaDto,
-    _$StudentRecordPageMetaDto,
+    _$StudentRecordPageMetaDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$StudentRecordPageMetaDtoSerializer
     StudentRecordPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

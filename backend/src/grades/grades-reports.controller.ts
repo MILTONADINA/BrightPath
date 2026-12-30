@@ -30,7 +30,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertReportCardStudentAccess } from '../academic/report-cards/report-card-class-authz.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ApiAssessmentReadUnavailable } from '../assessments/assessment-delete-responses.decorator';
-import { Feature90UnofficialTranscriptResponseDto } from './dto/feature90-unofficial-transcript.dto';
+import * as doc from './grades-reports.controller.swagger';
 
 /**
  * Grades Reports Controller (split from GradesWorkflowController)
@@ -96,12 +96,8 @@ export class GradesReportsController {
     UserRole.HOD,
     UserRole.EXAM_OFFICER,
   )
-  @ApiOperation({
-    summary: 'Unofficial interim transcript projection (not an official artifact)',
-    description:
-      'Labelled authenticity=unofficial, scope=interim with labels.as_of; carries no seal or issuance reference. Official transcripts come only from signed issuance.',
-  })
-  @ApiOkResponse({ type: Feature90UnofficialTranscriptResponseDto, description: 'Unofficial interim projection with labels' })
+  @ApiOperation(doc.TRANSCRIPT_OPERATION)
+  @ApiOkResponse(doc.TRANSCRIPT_OK)
   @ApiParam({ name: 'studentId', format: 'uuid' })
   getTranscript(
     @Param('studentId', ParseUUIDPipe) studentId: string,
@@ -125,10 +121,7 @@ export class GradesReportsController {
     UserRole.DEPUTY_ACADEMICS,
     UserRole.DIRECTOR_OF_STUDIES,
   )
-  @ApiOperation({
-    summary:
-      'Get grade statistics (distribution, averages) for a class/subject/assessment',
-  })
+  @ApiOperation(doc.STATISTICS_OPERATION)
   getGradeStatistics(
     @Query() query: GradeStatisticsQueryDto,
     @Req() req: AuthenticatedRequest,

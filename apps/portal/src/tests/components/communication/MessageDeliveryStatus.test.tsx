@@ -59,9 +59,25 @@ describe('MessageDeliveryStatus', () => {
     messageRead.current = { data: null, isLoading: true, error: null, refetch: vi.fn() };
   });
 
-  it('renders MessageDeliveryStatus without crashing', () => {
-    const { container } = wrap(<MessageDeliveryStatus messageId="id1" channel={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('fetches SMS delivery rows for the message and summarises delivered/pending/failed counts', async () => {
+    deliveryApi.fetchRecipients.mockResolvedValueOnce([
+      { id: 'd1', recipient_id: 'r1', recipient_name: 'Amina Parent', status: 'delivered', sent_at: null, delivered_at: null, read_at: null, error_message: null },
+      { id: 'd2', recipient_id: 'r2', recipient_name: 'Kofi Parent', status: 'sent', sent_at: null, delivered_at: null, read_at: null, error_message: null },
+    ]);
+
+    wrap(<MessageDeliveryStatus messageId="id1" channel="sms" />);
+
+    expect(await screen.findByText('Amina Parent')).toBeInTheDocument();
+    expect(deliveryApi.fetchRecipients).toHaveBeenCalledWith('id1', 'sms');
+    expect(screen.getByText('Kofi Parent')).toBeInTheDocument();
+    expect(screen.getByText(/Tracking delivery for 2 recipient/)).toHaveTextContent('Tracking delivery for 2 recipients');
+    expect(screen.getByText('DELIVERED')).toBeInTheDocument();
+    expect(screen.getByText('SENT')).toBeInTheDocument();
+  });
+
+  it('states that no delivery information exists when the channel returns no rows', async () => {
+    wrap(<MessageDeliveryStatus messageId="id1" channel="sms" />);
+    expect(await screen.findByText('No delivery information available for this message.')).toBeInTheDocument();
   });
 
   it('renders a retryable query error instead of claiming delivery data is empty', () => {

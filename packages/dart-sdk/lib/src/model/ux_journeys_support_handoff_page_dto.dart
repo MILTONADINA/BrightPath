@@ -19,10 +19,8 @@ part 'ux_journeys_support_handoff_page_dto.g.dart';
 @BuiltValue()
 abstract class UxJourneysSupportHandoffPageDto
     implements
-        Built<
-          UxJourneysSupportHandoffPageDto,
-          UxJourneysSupportHandoffPageDtoBuilder
-        > {
+        Built<UxJourneysSupportHandoffPageDto,
+            UxJourneysSupportHandoffPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<UxJourneysSupportHandoffDto> get data;
 
@@ -31,9 +29,9 @@ abstract class UxJourneysSupportHandoffPageDto
 
   UxJourneysSupportHandoffPageDto._();
 
-  factory UxJourneysSupportHandoffPageDto([
-    void updates(UxJourneysSupportHandoffPageDtoBuilder b),
-  ]) = _$UxJourneysSupportHandoffPageDto;
+  factory UxJourneysSupportHandoffPageDto(
+          [void updates(UxJourneysSupportHandoffPageDtoBuilder b)]) =
+      _$UxJourneysSupportHandoffPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UxJourneysSupportHandoffPageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$UxJourneysSupportHandoffPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     UxJourneysSupportHandoffPageDto,
-    _$UxJourneysSupportHandoffPageDto,
+    _$UxJourneysSupportHandoffPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$UxJourneysSupportHandoffPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UxJourneysSupportHandoffDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(UxJourneysSupportHandoffDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$UxJourneysSupportHandoffPageDtoSerializer
     UxJourneysSupportHandoffPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$UxJourneysSupportHandoffPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UxJourneysSupportHandoffDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(UxJourneysSupportHandoffDto)]),
           ) as BuiltList<UxJourneysSupportHandoffDto>;
           result.data.replace(valueDes);
           break;

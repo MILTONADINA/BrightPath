@@ -14,14 +14,20 @@ import 'package:brightpath_api/src/model/native_offline_journeys_controller_regi
 import 'package:brightpath_api/src/model/native_offline_journeys_error_envelope_dto.dart';
 import 'package:brightpath_api/src/model/native_offline_journeys_register_intent_dto.dart';
 import 'package:brightpath_api/src/model/offline_pack_request_dto.dart';
+import 'package:brightpath_api/src/model/sync_conflict_read_controller_get_conflict200_response.dart';
+import 'package:brightpath_api/src/model/sync_conflict_read_controller_resolve201_response.dart';
 import 'package:brightpath_api/src/model/sync_conflict_resolution_dto.dart';
 import 'package:brightpath_api/src/model/sync_dataset_preload_controller_preload200_response.dart';
 import 'package:brightpath_api/src/model/sync_dataset_preload_controller_renew200_response.dart';
 import 'package:brightpath_api/src/model/sync_lease_renew_dto.dart';
 import 'package:brightpath_api/src/model/sync_offline_controller_get_offline_pack200_response.dart';
 import 'package:brightpath_api/src/model/sync_operation_batch_dto.dart';
+import 'package:brightpath_api/src/model/sync_operation_controller_status200_response.dart';
+import 'package:brightpath_api/src/model/sync_operation_controller_submit_batch201_response.dart';
 import 'package:brightpath_api/src/model/sync_operation_record_dto.dart';
+import 'package:brightpath_api/src/model/sync_operation_result_view.dart';
 import 'package:brightpath_api/src/model/sync_record_controller_sync_record_create_request.dart';
+import 'package:brightpath_api/src/model/sync_repair_advisory_controller_acknowledge201_response.dart';
 import 'package:brightpath_api/src/model/sync_repair_advisory_dto.dart';
 import 'package:brightpath_api/src/model/sync_retained_report_controller_read200_response.dart';
 import 'package:brightpath_api/src/model/typed_offline_operation_intake_dto.dart';
@@ -49,9 +55,9 @@ class SyncApi {
   /// Returns a [Future] containing a [Response] with a [NativeOfflineJourneysControllerRegister200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<NativeOfflineJourneysControllerRegister200Response>>
-  nativeOfflineJourneysControllerRegister({
+      nativeOfflineJourneysControllerRegister({
     required NativeOfflineJourneysRegisterIntentDto
-    nativeOfflineJourneysRegisterIntentDto,
+        nativeOfflineJourneysRegisterIntentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -62,10 +68,16 @@ class SyncApi {
     final _path = r'/api/v1/sync/native-offline/intents';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -77,13 +89,14 @@ class SyncApi {
 
     try {
       const _type = FullType(NativeOfflineJourneysRegisterIntentDto);
-      _bodyData = _serializers.serialize(
-        nativeOfflineJourneysRegisterIntentDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(nativeOfflineJourneysRegisterIntentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -108,8 +121,7 @@ class SyncApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                NativeOfflineJourneysControllerRegister200Response,
-              ),
+                  NativeOfflineJourneysControllerRegister200Response),
             ) as NativeOfflineJourneysControllerRegister200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -149,7 +161,7 @@ class SyncApi {
   /// Returns a [Future] containing a [Response] with a [NativeOfflineJourneysControllerRegistry200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<NativeOfflineJourneysControllerRegistry200Response>>
-  nativeOfflineJourneysControllerRegistry({
+      nativeOfflineJourneysControllerRegistry({
     String? cursor,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -162,10 +174,16 @@ class SyncApi {
     final _path = r'/api/v1/sync/native-offline/error-registry';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -174,17 +192,11 @@ class SyncApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -205,8 +217,7 @@ class SyncApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                NativeOfflineJourneysControllerRegistry200Response,
-              ),
+                  NativeOfflineJourneysControllerRegistry200Response),
             ) as NativeOfflineJourneysControllerRegistry200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -246,7 +257,7 @@ class SyncApi {
   /// Returns a [Future] containing a [Response] with a [NativeOfflineJourneysControllerRegister200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<NativeOfflineJourneysControllerRegister200Response>>
-  nativeOfflineJourneysControllerStatus({
+      nativeOfflineJourneysControllerStatus({
     required String intentId,
     required String organizationId,
     CancelToken? cancelToken,
@@ -257,21 +268,21 @@ class SyncApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/sync/native-offline/intents/{intentId}'.replaceAll(
-      '{'
-      r'intentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        intentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'intentId' '}',
+        encodeQueryParameter(_serializers, intentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -280,10 +291,7 @@ class SyncApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -304,8 +312,7 @@ class SyncApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                NativeOfflineJourneysControllerRegister200Response,
-              ),
+                  NativeOfflineJourneysControllerRegister200Response),
             ) as NativeOfflineJourneysControllerRegister200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -341,9 +348,10 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncConflictReadControllerGetConflict200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncConflictReadControllerGetConflict({
+  Future<Response<SyncConflictReadControllerGetConflict200Response>>
+      syncConflictReadControllerGetConflict({
     required String conflictId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -353,21 +361,21 @@ class SyncApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/sync/conflicts/{conflictId}'.replaceAll(
-      '{'
-      r'conflictId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        conflictId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'conflictId' '}',
+        encodeQueryParameter(_serializers, conflictId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -382,7 +390,37 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncConflictReadControllerGetConflict200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  SyncConflictReadControllerGetConflict200Response),
+            ) as SyncConflictReadControllerGetConflict200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncConflictReadControllerGetConflict200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read the authorized current row for offline conflict detection
@@ -412,31 +450,25 @@ class SyncApi {
   }) async {
     final _path = r'/api/v1/sync/conflicts/{table}/{id}'
         .replaceAll(
-          '{'
-          r'table'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            table,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'table' '}',
+            encodeQueryParameter(_serializers, table, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -467,9 +499,10 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncConflictReadControllerResolve201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncConflictReadControllerResolve({
+  Future<Response<SyncConflictReadControllerResolve201Response>>
+      syncConflictReadControllerResolve({
     required String conflictId,
     required SyncConflictResolutionDto syncConflictResolutionDto,
     CancelToken? cancelToken,
@@ -480,21 +513,21 @@ class SyncApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/sync/conflicts/{conflictId}/resolution'.replaceAll(
-      '{'
-      r'conflictId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        conflictId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'conflictId' '}',
+        encodeQueryParameter(_serializers, conflictId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -506,13 +539,14 @@ class SyncApi {
 
     try {
       const _type = FullType(SyncConflictResolutionDto);
-      _bodyData = _serializers.serialize(
-        syncConflictResolutionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(syncConflictResolutionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -528,7 +562,37 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncConflictReadControllerResolve201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(SyncConflictReadControllerResolve201Response),
+            ) as SyncConflictReadControllerResolve201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncConflictReadControllerResolve201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Disabled: generic table envelopes are not accepted; submit a generated intent to POST /sync/intents
@@ -556,21 +620,21 @@ class SyncApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/sync/{table}'.replaceAll(
-      '{'
-      r'table'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        table,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'table' '}',
+        encodeQueryParameter(_serializers, table, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -606,7 +670,7 @@ class SyncApi {
   /// Returns a [Future] containing a [Response] with a [SyncDatasetPreloadControllerPreload200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SyncDatasetPreloadControllerPreload200Response>>
-  syncDatasetPreloadControllerPreload({
+      syncDatasetPreloadControllerPreload({
     required String datasetId,
     required String schoolId,
     String? cursor,
@@ -619,21 +683,21 @@ class SyncApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/sync/datasets/{datasetId}/preload'.replaceAll(
-      '{'
-      r'datasetId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        datasetId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'datasetId' '}',
+        encodeQueryParameter(_serializers, datasetId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -641,23 +705,14 @@ class SyncApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'school_id': encodeQueryParameter(
-        _serializers,
-        schoolId,
-        const FullType(String),
-      ),
+      r'school_id':
+          encodeQueryParameter(_serializers, schoolId, const FullType(String)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -678,8 +733,7 @@ class SyncApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SyncDatasetPreloadControllerPreload200Response,
-              ),
+                  SyncDatasetPreloadControllerPreload200Response),
             ) as SyncDatasetPreloadControllerPreload200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -722,7 +776,7 @@ class SyncApi {
   /// Returns a [Future] containing a [Response] with a [SyncDatasetPreloadControllerRenew200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SyncDatasetPreloadControllerRenew200Response>>
-  syncDatasetPreloadControllerRenew({
+      syncDatasetPreloadControllerRenew({
     required String leaseId,
     required String idempotencyKey,
     required String xIdempotencyKey,
@@ -736,15 +790,9 @@ class SyncApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/sync/leases/{leaseId}/renew'.replaceAll(
-      '{'
-      r'leaseId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        leaseId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'leaseId' '}',
+        encodeQueryParameter(_serializers, leaseId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -755,7 +803,11 @@ class SyncApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -767,13 +819,14 @@ class SyncApi {
 
     try {
       const _type = FullType(SyncLeaseRenewDto);
-      _bodyData = _serializers.serialize(
-        syncLeaseRenewDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(syncLeaseRenewDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -797,9 +850,8 @@ class SyncApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SyncDatasetPreloadControllerRenew200Response,
-              ),
+              specifiedType:
+                  const FullType(SyncDatasetPreloadControllerRenew200Response),
             ) as SyncDatasetPreloadControllerRenew200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -838,7 +890,7 @@ class SyncApi {
   /// Returns a [Future] containing a [Response] with a [SyncOfflineControllerGetOfflinePack200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SyncOfflineControllerGetOfflinePack200Response>>
-  syncOfflineControllerGetOfflinePack({
+      syncOfflineControllerGetOfflinePack({
     required OfflinePackRequestDto offlinePackRequestDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -850,10 +902,16 @@ class SyncApi {
     final _path = r'/api/v1/sync/offline-pack';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -865,13 +923,14 @@ class SyncApi {
 
     try {
       const _type = FullType(OfflinePackRequestDto);
-      _bodyData = _serializers.serialize(
-        offlinePackRequestDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(offlinePackRequestDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -896,8 +955,7 @@ class SyncApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SyncOfflineControllerGetOfflinePack200Response,
-              ),
+                  SyncOfflineControllerGetOfflinePack200Response),
             ) as SyncOfflineControllerGetOfflinePack200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -935,9 +993,10 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncOperationControllerStatus200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncOperationControllerStatus({
+  Future<Response<SyncOperationControllerStatus200Response>>
+      syncOperationControllerStatus({
     required String intentId,
     String? xSyncUserID,
     String? xTenantID,
@@ -949,15 +1008,9 @@ class SyncApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/sync/intents/{intentId}/status'.replaceAll(
-      '{'
-      r'intentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        intentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'intentId' '}',
+        encodeQueryParameter(_serializers, intentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
@@ -967,7 +1020,11 @@ class SyncApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -982,7 +1039,37 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncOperationControllerStatus200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(SyncOperationControllerStatus200Response),
+            ) as SyncOperationControllerStatus200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncOperationControllerStatus200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Submit one generated offline operation record
@@ -1000,9 +1087,9 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncOperationResultView] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncOperationControllerSubmit({
+  Future<Response<SyncOperationResultView>> syncOperationControllerSubmit({
     required String idempotencyKey,
     required SyncOperationRecordDto syncOperationRecordDto,
     String? xSyncUserID,
@@ -1025,7 +1112,11 @@ class SyncApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1037,13 +1128,14 @@ class SyncApi {
 
     try {
       const _type = FullType(SyncOperationRecordDto);
-      _bodyData = _serializers.serialize(
-        syncOperationRecordDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(syncOperationRecordDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1059,7 +1151,36 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncOperationResultView? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(SyncOperationResultView),
+            ) as SyncOperationResultView;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncOperationResultView>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Submit up to 100 generated operations; typed result per item
@@ -1077,9 +1198,10 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncOperationControllerSubmitBatch201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncOperationControllerSubmitBatch({
+  Future<Response<SyncOperationControllerSubmitBatch201Response>>
+      syncOperationControllerSubmitBatch({
     required String idempotencyKey,
     required SyncOperationBatchDto syncOperationBatchDto,
     String? xSyncUserID,
@@ -1102,7 +1224,11 @@ class SyncApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1114,13 +1240,14 @@ class SyncApi {
 
     try {
       const _type = FullType(SyncOperationBatchDto);
-      _bodyData = _serializers.serialize(
-        syncOperationBatchDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(syncOperationBatchDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1136,7 +1263,37 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncOperationControllerSubmitBatch201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(SyncOperationControllerSubmitBatch201Response),
+            ) as SyncOperationControllerSubmitBatch201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncOperationControllerSubmitBatch201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Push offline sync record (Flutter create)
@@ -1159,7 +1316,7 @@ class SyncApi {
   Future<Response<void>> syncRecordControllerSyncRecordCreate({
     required String table,
     required SyncRecordControllerSyncRecordCreateRequest
-    syncRecordControllerSyncRecordCreateRequest,
+        syncRecordControllerSyncRecordCreateRequest,
     String? xSyncUserID,
     String? xTenantID,
     CancelToken? cancelToken,
@@ -1170,15 +1327,9 @@ class SyncApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/sync/record/{table}'.replaceAll(
-      '{'
-      r'table'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        table,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'table' '}',
+        encodeQueryParameter(_serializers, table, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1188,7 +1339,11 @@ class SyncApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1201,12 +1356,14 @@ class SyncApi {
     try {
       const _type = FullType(SyncRecordControllerSyncRecordCreateRequest);
       _bodyData = _serializers.serialize(
-        syncRecordControllerSyncRecordCreateRequest,
-        specifiedType: _type,
-      );
+          syncRecordControllerSyncRecordCreateRequest,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1233,6 +1390,7 @@ class SyncApi {
   /// * [id]
   /// * [xSyncUserID] - Original durable-queue owner. When supplied, it must match the authenticated JWT subject.
   /// * [xTenantID] - Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.
+  /// * [baseUpdatedAt] - Server updated_at the delete was authored against (FR-032). Required to delete an existing record.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1247,6 +1405,7 @@ class SyncApi {
     required String id,
     String? xSyncUserID,
     String? xTenantID,
+    DateTime? baseUpdatedAt,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1256,25 +1415,13 @@ class SyncApi {
   }) async {
     final _path = r'/api/v1/sync/record/{table}/{id}'
         .replaceAll(
-          '{'
-          r'table'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            table,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'table' '}',
+            encodeQueryParameter(_serializers, table, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'DELETE',
       headers: <String, dynamic>{
@@ -1284,16 +1431,27 @@ class SyncApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (baseUpdatedAt != null)
+        r'_base_updated_at': encodeQueryParameter(
+            _serializers, baseUpdatedAt, const FullType(DateTime)),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -1324,7 +1482,7 @@ class SyncApi {
     required String table,
     required String id,
     required SyncRecordControllerSyncRecordCreateRequest
-    syncRecordControllerSyncRecordCreateRequest,
+        syncRecordControllerSyncRecordCreateRequest,
     String? xSyncUserID,
     String? xTenantID,
     CancelToken? cancelToken,
@@ -1336,25 +1494,13 @@ class SyncApi {
   }) async {
     final _path = r'/api/v1/sync/record/{table}/{id}'
         .replaceAll(
-          '{'
-          r'table'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            table,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'table' '}',
+            encodeQueryParameter(_serializers, table, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'PATCH',
       headers: <String, dynamic>{
@@ -1364,7 +1510,11 @@ class SyncApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1377,12 +1527,14 @@ class SyncApi {
     try {
       const _type = FullType(SyncRecordControllerSyncRecordCreateRequest);
       _bodyData = _serializers.serialize(
-        syncRecordControllerSyncRecordCreateRequest,
-        specifiedType: _type,
-      );
+          syncRecordControllerSyncRecordCreateRequest,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1413,9 +1565,10 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncRepairAdvisoryControllerAcknowledge201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncRepairAdvisoryControllerAcknowledge({
+  Future<Response<SyncRepairAdvisoryControllerAcknowledge201Response>>
+      syncRepairAdvisoryControllerAcknowledge({
     required SyncRepairAdvisoryDto syncRepairAdvisoryDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1427,10 +1580,16 @@ class SyncApi {
     final _path = r'/api/v1/sync/repair-advisories';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1442,13 +1601,14 @@ class SyncApi {
 
     try {
       const _type = FullType(SyncRepairAdvisoryDto);
-      _bodyData = _serializers.serialize(
-        syncRepairAdvisoryDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(syncRepairAdvisoryDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1464,7 +1624,37 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncRepairAdvisoryControllerAcknowledge201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  SyncRepairAdvisoryControllerAcknowledge201Response),
+            ) as SyncRepairAdvisoryControllerAcknowledge201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncRepairAdvisoryControllerAcknowledge201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read a retained offline report as-of identity; lock and purge at expiry or revocation (FR-005)
@@ -1482,7 +1672,7 @@ class SyncApi {
   /// Returns a [Future] containing a [Response] with a [SyncRetainedReportControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SyncRetainedReportControllerRead200Response>>
-  syncRetainedReportControllerRead({
+      syncRetainedReportControllerRead({
     required String reportId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1492,21 +1682,21 @@ class SyncApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/sync/retained-reports/{reportId}'.replaceAll(
-      '{'
-      r'reportId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        reportId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'reportId' '}',
+        encodeQueryParameter(_serializers, reportId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1529,9 +1719,8 @@ class SyncApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SyncRetainedReportControllerRead200Response,
-              ),
+              specifiedType:
+                  const FullType(SyncRetainedReportControllerRead200Response),
             ) as SyncRetainedReportControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1571,7 +1760,7 @@ class SyncApi {
   /// Returns a [Future] containing a [Response] with a [TypedOperationIntakeControllerSubmit200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TypedOperationIntakeControllerSubmit200Response>>
-  typedOperationIntakeControllerSubmit({
+      typedOperationIntakeControllerSubmit({
     required String idempotencyKey,
     required TypedOfflineOperationIntakeDto typedOfflineOperationIntakeDto,
     CancelToken? cancelToken,
@@ -1590,7 +1779,11 @@ class SyncApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1602,13 +1795,14 @@ class SyncApi {
 
     try {
       const _type = FullType(TypedOfflineOperationIntakeDto);
-      _bodyData = _serializers.serialize(
-        typedOfflineOperationIntakeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(typedOfflineOperationIntakeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1633,8 +1827,7 @@ class SyncApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TypedOperationIntakeControllerSubmit200Response,
-              ),
+                  TypedOperationIntakeControllerSubmit200Response),
             ) as TypedOperationIntakeControllerSubmit200Response;
     } catch (error, stackTrace) {
       throw DioException(

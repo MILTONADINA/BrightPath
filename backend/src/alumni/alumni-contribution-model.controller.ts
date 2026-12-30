@@ -39,6 +39,7 @@ import {
   AlumniContributionInKindAcceptResponseDto,
   AlumniContributionOfferResponseDto,
 } from './dto/alumni-contribution-engagement.dto';
+import { AlumniContributionFinanceLinkResponseDto } from './dto/alumni-contribution-response.dto';
 import {
   offerContribution,
   UNCONFIGURED_CONTRIBUTION_PORTS,
@@ -129,6 +130,7 @@ export class AlumniContributionModelController {
     summary:
       'Link a monetary contribution to one exact finance settlement (FR-005, US-44.3)',
   })
+  @ApiCreatedResponse({ type: AlumniContributionFinanceLinkResponseDto })
   linkFinance(
     @Body() body: LinkFinanceContributionDto,
     @Req() req: RoleScopedRequest,

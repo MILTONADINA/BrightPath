@@ -20,10 +20,8 @@ part 'course_materials_controller_by_courses200_response.g.dart';
 @BuiltValue()
 abstract class CourseMaterialsControllerByCourses200Response
     implements
-        Built<
-          CourseMaterialsControllerByCourses200Response,
-          CourseMaterialsControllerByCourses200ResponseBuilder
-        > {
+        Built<CourseMaterialsControllerByCourses200Response,
+            CourseMaterialsControllerByCourses200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class CourseMaterialsControllerByCourses200Response
 
   CourseMaterialsControllerByCourses200Response._();
 
-  factory CourseMaterialsControllerByCourses200Response([
-    void updates(CourseMaterialsControllerByCourses200ResponseBuilder b),
-  ]) = _$CourseMaterialsControllerByCourses200Response;
+  factory CourseMaterialsControllerByCourses200Response(
+          [void updates(
+              CourseMaterialsControllerByCourses200ResponseBuilder b)]) =
+      _$CourseMaterialsControllerByCourses200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CourseMaterialsControllerByCourses200ResponseBuilder b,
-  ) => b;
+          CourseMaterialsControllerByCourses200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CourseMaterialsControllerByCourses200Response>
-  get serializer => _$CourseMaterialsControllerByCourses200ResponseSerializer();
+      get serializer =>
+          _$CourseMaterialsControllerByCourses200ResponseSerializer();
 }
 
 class _$CourseMaterialsControllerByCourses200ResponseSerializer
@@ -58,7 +58,7 @@ class _$CourseMaterialsControllerByCourses200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CourseMaterialsControllerByCourses200Response,
-    _$CourseMaterialsControllerByCourses200Response,
+    _$CourseMaterialsControllerByCourses200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$CourseMaterialsControllerByCourses200ResponseSerializer
     CourseMaterialsControllerByCourses200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

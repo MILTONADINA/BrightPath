@@ -16,7 +16,9 @@ describe('FR-006 unclassified global query refuses', () => {
   ]);
 
   it('refuses an unregistered operation', () => {
-    expect(() => cat.assertClassified('students.list')).toThrow(DomainException);
+    expect(() => cat.assertClassified('students.list')).toThrow(
+      DomainException,
+    );
   });
 
   it('refuses a registered operation used under the wrong class', () => {
@@ -62,7 +64,9 @@ describe('FR-006 unclassified global query refuses', () => {
   });
 
   it('the shipped catalogue classifies the audit-search control plane', () => {
-    expect(GLOBAL_QUERY_CATALOGUE.classify('audit.search.control_plane')).not.toBeNull();
+    expect(
+      GLOBAL_QUERY_CATALOGUE.classify('audit.search.control_plane'),
+    ).not.toBeNull();
     expect(GLOBAL_QUERY_CATALOGUE.classify('anything.else')).toBeNull();
   });
 });

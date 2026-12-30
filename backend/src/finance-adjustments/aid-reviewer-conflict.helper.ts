@@ -11,13 +11,18 @@ export function assertReviewerNotConflicted(
   alsoExcluded: readonly string[] = [],
 ): void {
   const conflicted = Array.isArray(application.conflicted_reviewer_ids)
-    ? (application.conflicted_reviewer_ids as unknown[]).filter((v): v is string => typeof v === 'string')
+    ? (application.conflicted_reviewer_ids as unknown[]).filter(
+        (v): v is string => typeof v === 'string',
+      )
     : [];
   if (
     reviewerId === application.submitted_by ||
     conflicted.includes(reviewerId) ||
     alsoExcluded.includes(reviewerId)
   ) {
-    throw new DomainException(ErrorCode.AID_REVIEWER_CONFLICT, 'This reviewer is excluded from this case');
+    throw new DomainException(
+      ErrorCode.AID_REVIEWER_CONFLICT,
+      'This reviewer is excluded from this case',
+    );
   }
 }

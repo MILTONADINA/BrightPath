@@ -37,9 +37,8 @@ abstract class BulkEnrollStudentsDto
 
   BulkEnrollStudentsDto._();
 
-  factory BulkEnrollStudentsDto([
-    void updates(BulkEnrollStudentsDtoBuilder b),
-  ]) = _$BulkEnrollStudentsDto;
+  factory BulkEnrollStudentsDto(
+      [void updates(BulkEnrollStudentsDtoBuilder b)]) = _$BulkEnrollStudentsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkEnrollStudentsDtoBuilder b) => b;
@@ -54,7 +53,7 @@ class _$BulkEnrollStudentsDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkEnrollStudentsDto,
-    _$BulkEnrollStudentsDto,
+    _$BulkEnrollStudentsDto
   ];
 
   @override
@@ -93,11 +92,9 @@ class _$BulkEnrollStudentsDtoSerializer
     BulkEnrollStudentsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

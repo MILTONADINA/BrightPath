@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/attendance/screens/attendance_detail_panels.dart';
@@ -6,11 +7,11 @@ import 'package:brightpath/features/attendance/screens/attendance_marking_body.d
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
-import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/shared/widgets/sync_status_indicator.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
+import '../../../helpers/isolated_sync_queue.dart';
 
 class _AttendanceAuth extends AuthNotifier {
   @override
@@ -23,15 +24,46 @@ class _AttendanceAuth extends AuthNotifier {
       );
 }
 
+ApiClient _testApi(FakeSecureStorage storage) {
+  final api = ApiClient(storage: storage);
+  api.dio.interceptors.insert(
+    0,
+    InterceptorsWrapper(
+      onRequest: (options, handler) {
+        if (options.path == '/attendance/policies/current') {
+          handler.resolve(
+            Response<Object?>(
+              requestOptions: options,
+              statusCode: 200,
+              data: {'configuration': {
+                'sessions': [{'id': 'morning'}],
+                'statuses': ['PRESENT', 'ABSENT'],
+              },},
+            ),
+          );
+        } else {
+          handler.reject(
+            DioException(
+              requestOptions: options,
+              type: DioExceptionType.connectionError,
+            ),
+          );
+        }
+      },
+    ),
+  );
+  return api;
+}
+
 /// Wraps [child] in a ProviderScope (with fake API + online overrides) and a
 /// MaterialApp/Scaffold so widgets that need a Material context render cleanly.
 Widget _wrap(Widget child, {bool online = true}) {
   final fakeStorage = FakeSecureStorage();
   return ProviderScope(
     overrides: [
-      apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
+      apiClientProvider.overrideWithValue(_testApi(fakeStorage)),
       syncQueueProvider.overrideWithValue(
-        SyncQueueManager(storage: fakeStorage),
+        isolatedSyncQueue(storage: fakeStorage),
       ),
       authProvider.overrideWith(_AttendanceAuth.new),
       isOnlineProvider.overrideWithValue(online),
@@ -106,7 +138,11 @@ void main() {
           ),
         ),
       );
-      // First frame: marking body shows a loading spinner.
+      // Explicitly choose before exercising the original editor assertions.
+      await tester.pumpAndSettle();
+      expect(find.text('Choose attendance session'), findsOneWidget);
+      expect(find.byType(AttendanceMarkingBody), findsNothing);
+      await tester.tap(find.text('morning'));
       await tester.pump();
       expect(find.byType(AttendanceMarkingBody), findsOneWidget);
 
@@ -127,9 +163,9 @@ void main() {
       final fakeStorage = FakeSecureStorage();
       return ProviderScope(
         overrides: [
-          apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
+          apiClientProvider.overrideWithValue(_testApi(fakeStorage)),
           syncQueueProvider.overrideWithValue(
-            SyncQueueManager(storage: fakeStorage),
+            isolatedSyncQueue(storage: fakeStorage),
           ),
           authProvider.overrideWith(_AttendanceAuth.new),
           isOnlineProvider.overrideWithValue(true),
@@ -182,6 +218,10 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(screen());
+      await tester.pumpAndSettle();
+      expect(find.text('Choose attendance session'), findsOneWidget);
+      expect(find.byType(AttendanceMarkingBody), findsNothing);
+      await tester.tap(find.text('morning'));
       await tester.pump();
       expect(find.byType(AttendanceMarkingBody), findsOneWidget);
 

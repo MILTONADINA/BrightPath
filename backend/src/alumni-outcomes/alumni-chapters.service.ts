@@ -64,7 +64,10 @@ function view(row: ChapterRow) {
 export class AlumniChaptersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(ctx: AlumniOutcomesContext, dto: AlumniOutcomesCreateChapterDto) {
+  async create(
+    ctx: AlumniOutcomesContext,
+    dto: AlumniOutcomesCreateChapterDto,
+  ) {
     const { intent_id, organization_id, ...chapter } = dto;
     void organization_id;
     const digest = requestDigest(chapter);
@@ -86,10 +89,16 @@ export class AlumniChaptersService {
           },
           select: VIEW,
         });
-        await auditAlumniOutcomes(tx, ctx, 'alumni.chapter.created', {
-          type: 'alumni_chapter',
-          id: row.id,
-        }, { region_level: row.region_level, international: row.international });
+        await auditAlumniOutcomes(
+          tx,
+          ctx,
+          'alumni.chapter.created',
+          {
+            type: 'alumni_chapter',
+            id: row.id,
+          },
+          { region_level: row.region_level, international: row.international },
+        );
         return view(row);
       });
     } catch (error) {
@@ -116,7 +125,10 @@ export class AlumniChaptersService {
         select: { ...VIEW, created_by: true },
       });
       if (!current) {
-        throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Chapter not found.');
+        throw new DomainException(
+          ErrorCode.RESOURCE_NOT_FOUND,
+          'Chapter not found.',
+        );
       }
       if (current.created_by === ctx.actorId) {
         throw new DomainException(
@@ -145,14 +157,24 @@ export class AlumniChaptersService {
         type: 'alumni_chapter',
         id: chapterId,
       });
-      return view({ ...current, state: 'APPROVED', approval_ref: dto.approval_ref });
+      return view({
+        ...current,
+        state: 'APPROVED',
+        approval_ref: dto.approval_ref,
+      });
     });
   }
 
-  async list(ctx: AlumniOutcomesContext, query: AlumniOutcomesChapterListQueryDto) {
+  async list(
+    ctx: AlumniOutcomesContext,
+    query: AlumniOutcomesChapterListQueryDto,
+  ) {
     const limit = boundedLimit(query.limit);
     const rows = await this.prisma.alumni_chapters.findMany({
-      where: { ...leafWhere(ctx), ...(query.after && { id: { gt: query.after } }) },
+      where: {
+        ...leafWhere(ctx),
+        ...(query.after && { id: { gt: query.after } }),
+      },
       select: VIEW,
       orderBy: { id: 'asc' },
       take: limit + 1,

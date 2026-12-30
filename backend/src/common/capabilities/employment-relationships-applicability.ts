@@ -76,10 +76,18 @@ export const EMPLOYMENT_REGISTER_ROWS: Readonly<
 function row(
   requirementId: EmploymentRequirementId,
   values: readonly [
-    ApplicabilityValue, ApplicabilityValue, ApplicabilityValue,
-    ApplicabilityValue, ApplicabilityValue, ApplicabilityValue,
-    ApplicabilityValue, ApplicabilityValue, ApplicabilityValue,
-    ApplicabilityValue, ApplicabilityValue, ApplicabilityValue,
+    ApplicabilityValue,
+    ApplicabilityValue,
+    ApplicabilityValue,
+    ApplicabilityValue,
+    ApplicabilityValue,
+    ApplicabilityValue,
+    ApplicabilityValue,
+    ApplicabilityValue,
+    ApplicabilityValue,
+    ApplicabilityValue,
+    ApplicabilityValue,
+    ApplicabilityValue,
     ApplicabilityValue,
   ],
 ): ApplicabilityEntry[] {
@@ -101,10 +109,52 @@ const A = 'APPLIES' as const;
  */
 export const EMPLOYMENT_APPLICABILITY: readonly ApplicabilityEntry[] = [
   ...row('BP-BLUEPRINT-0216-001', [P, P, P, P, P, P, P, P, P, P, P, P, A]),
-  ...row('BP-EMPLOYMENT-IDENTITY-LINK-001', [P, P, P, P, P, P, P, P, P, P, P, P, A]),
+  ...row('BP-EMPLOYMENT-IDENTITY-LINK-001', [
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    A,
+  ]),
   ...row('BP-EMPLOYMENT-TERMS-001', [P, P, P, P, P, P, P, P, P, P, P, P, A]),
-  ...row('BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001', [P, P, P, P, P, P, P, P, P, P, P, P, A]),
-  ...row('BP-EMPLOYMENT-DATA-PURPOSE-001', [P, P, P, P, P, P, P, P, P, P, P, P, A]),
+  ...row('BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001', [
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    A,
+  ]),
+  ...row('BP-EMPLOYMENT-DATA-PURPOSE-001', [
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    P,
+    A,
+  ]),
 ];
 
 type EmploymentOperationId =
@@ -142,12 +192,16 @@ export const EMPLOYMENT_OPERATION_REQUIREMENTS: Readonly<
   // Reviewer reads of verified links and possible-duplicate signals (Edge
   // Cases: "possible duplicate" signal to an authorized reviewer).
   [EMPLOYMENT_OPERATIONS.LINKAGE_LIST]: ['BP-EMPLOYMENT-IDENTITY-LINK-001'],
-  [EMPLOYMENT_OPERATIONS.DUPLICATE_SIGNALS]: ['BP-EMPLOYMENT-IDENTITY-LINK-001'],
+  [EMPLOYMENT_OPERATIONS.DUPLICATE_SIGNALS]: [
+    'BP-EMPLOYMENT-IDENTITY-LINK-001',
+  ],
 };
 
 export interface ApplicabilityTables {
   entries: readonly ApplicabilityEntry[];
-  operationRequirements: Readonly<Record<string, readonly string[] | undefined>>;
+  operationRequirements: Readonly<
+    Record<string, readonly string[] | undefined>
+  >;
 }
 
 const DEFAULT_TABLES: ApplicabilityTables = {
@@ -167,7 +221,12 @@ export function activationBlocked(
   operationId: string,
   tables: ApplicabilityTables = DEFAULT_TABLES,
 ): boolean {
-  if (!Object.prototype.hasOwnProperty.call(tables.operationRequirements, operationId)) {
+  if (
+    !Object.prototype.hasOwnProperty.call(
+      tables.operationRequirements,
+      operationId,
+    )
+  ) {
     return true;
   }
   const requirements = tables.operationRequirements[operationId];

@@ -43,21 +43,21 @@ class ReportCardsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/report-cards/class/{classId}/bulk'.replaceAll(
-      '{'
-      r'classId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        classId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'classId' '}',
+        encodeQueryParameter(_serializers, classId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -65,11 +65,8 @@ class ReportCardsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'termId': encodeQueryParameter(
-        _serializers,
-        termId,
-        const FullType(String),
-      ),
+      r'termId':
+          encodeQueryParameter(_serializers, termId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -110,21 +107,21 @@ class ReportCardsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/report-cards/student/{studentId}'.replaceAll(
-      '{'
-      r'studentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'studentId' '}',
+        encodeQueryParameter(_serializers, studentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -132,11 +129,8 @@ class ReportCardsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'termId': encodeQueryParameter(
-        _serializers,
-        termId,
-        const FullType(String),
-      ),
+      r'termId':
+          encodeQueryParameter(_serializers, termId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(

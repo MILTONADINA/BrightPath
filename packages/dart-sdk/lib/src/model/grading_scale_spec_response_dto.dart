@@ -44,9 +44,9 @@ abstract class GradingScaleSpecResponseDto
 
   GradingScaleSpecResponseDto._();
 
-  factory GradingScaleSpecResponseDto([
-    void updates(GradingScaleSpecResponseDtoBuilder b),
-  ]) = _$GradingScaleSpecResponseDto;
+  factory GradingScaleSpecResponseDto(
+          [void updates(GradingScaleSpecResponseDtoBuilder b)]) =
+      _$GradingScaleSpecResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GradingScaleSpecResponseDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$GradingScaleSpecResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     GradingScaleSpecResponseDto,
-    _$GradingScaleSpecResponseDto,
+    _$GradingScaleSpecResponseDto
   ];
 
   @override
@@ -112,11 +112,9 @@ class _$GradingScaleSpecResponseDtoSerializer
     GradingScaleSpecResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -170,9 +168,8 @@ class _$GradingScaleSpecResponseDtoSerializer
         case r'bands':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(GradingScaleBandDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(GradingScaleBandDto)]),
           ) as BuiltList<GradingScaleBandDto>;
           result.bands.replace(valueDes);
           break;

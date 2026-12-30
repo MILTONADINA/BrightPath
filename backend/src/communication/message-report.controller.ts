@@ -35,7 +35,9 @@ import { MessageReportService } from './message-report.service';
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'COMM_CAPABILITY_NOT_GRANTED or not the actor’s own record' })
+@ApiForbiddenResponse({
+  description: 'COMM_CAPABILITY_NOT_GRANTED or not the actor’s own record',
+})
 @Controller('communication/message-reports')
 @UseGuards(SupabaseGuard)
 export class MessageReportController {

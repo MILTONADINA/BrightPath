@@ -20,12 +20,9 @@ export const ACTIVE_RESERVATION_STATES = [
   'ACKNOWLEDGED',
 ] as const;
 export type ReservationState =
-  | 'RESERVED'
-  | 'HANDED_OVER'
-  | 'ACKNOWLEDGED'
-  | 'RELEASED'
-  | 'EXPIRED';
-export type HandoverState = 'AWAITING_ACK' | 'ACKNOWLEDGED' | 'EXPIRED' | 'CONFLICT';
+  'RESERVED' | 'HANDED_OVER' | 'ACKNOWLEDGED' | 'RELEASED' | 'EXPIRED';
+export type HandoverState =
+  'AWAITING_ACK' | 'ACKNOWLEDGED' | 'EXPIRED' | 'CONFLICT';
 
 /** Asset statuses from which no reservation may start. */
 export const UNASSIGNABLE_STATUSES = Object.freeze([
@@ -76,14 +73,15 @@ export function isUniqueViolation(error: unknown): boolean {
   );
 }
 
-export function handoverExpiry(now: Date, expiryMs = DEFAULT_HANDOVER_EXPIRY_MS): Date {
+export function handoverExpiry(
+  now: Date,
+  expiryMs = DEFAULT_HANDOVER_EXPIRY_MS,
+): Date {
   return new Date(now.getTime() + expiryMs);
 }
 
 export type AckDecision =
-  | { kind: 'ACKNOWLEDGE' }
-  | { kind: 'REPLAY' }
-  | { kind: 'EXPIRE' };
+  { kind: 'ACKNOWLEDGE' } | { kind: 'REPLAY' } | { kind: 'EXPIRE' };
 
 /**
  * Only the named recipient acknowledges. A retried acknowledgement replays;
@@ -101,7 +99,10 @@ export function decideAcknowledgement(
     );
   }
   if (handover.state === 'ACKNOWLEDGED') return { kind: 'REPLAY' };
-  if (handover.state === 'EXPIRED' || now.getTime() > handover.expires_at.getTime()) {
+  if (
+    handover.state === 'EXPIRED' ||
+    now.getTime() > handover.expires_at.getTime()
+  ) {
     return { kind: 'EXPIRE' };
   }
   if (handover.state !== 'AWAITING_ACK') {
@@ -153,7 +154,10 @@ export function decideTransition(ctx: TransitionContext): TransitionOutcome {
     );
   }
   if (ctx.baseCustodyVersion !== ctx.currentCustodyVersion) return 'CONFLICT';
-  if (ctx.reservationState === 'HANDED_OVER' || ctx.reservationState === 'RESERVED') {
+  if (
+    ctx.reservationState === 'HANDED_OVER' ||
+    ctx.reservationState === 'RESERVED'
+  ) {
     return 'PENDING';
   }
   if (ctx.reservationState !== 'ACKNOWLEDGED') {

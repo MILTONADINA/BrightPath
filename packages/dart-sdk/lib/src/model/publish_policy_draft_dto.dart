@@ -26,9 +26,8 @@ abstract class PublishPolicyDraftDto
 
   PublishPolicyDraftDto._();
 
-  factory PublishPolicyDraftDto([
-    void updates(PublishPolicyDraftDtoBuilder b),
-  ]) = _$PublishPolicyDraftDto;
+  factory PublishPolicyDraftDto(
+      [void updates(PublishPolicyDraftDtoBuilder b)]) = _$PublishPolicyDraftDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PublishPolicyDraftDtoBuilder b) => b;
@@ -43,7 +42,7 @@ class _$PublishPolicyDraftDtoSerializer
   @override
   final Iterable<Type> types = const [
     PublishPolicyDraftDto,
-    _$PublishPolicyDraftDto,
+    _$PublishPolicyDraftDto
   ];
 
   @override
@@ -72,11 +71,9 @@ class _$PublishPolicyDraftDtoSerializer
     PublishPolicyDraftDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

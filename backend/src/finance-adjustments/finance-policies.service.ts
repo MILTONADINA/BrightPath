@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import type { finance_approval_policies, finance_approval_policy_approvals } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -12,10 +11,16 @@ import {
   FinanceAdjustmentsPrepareCollectionPolicyDto,
 } from './dto/finance-adjustments-policy.dto';
 import { toMinorUnits } from './finance-adjustments-money.helper';
-import { commitOnce, semanticDigest, writeFinanceAdjustmentsAudit } from './finance-adjustments-intent.helper';
+import {
+  commitOnce,
+  semanticDigest,
+  writeFinanceAdjustmentsAudit,
+} from './finance-adjustments-intent.helper';
 import { leafWhere, notInScope } from './finance-adjustments-scope.helper';
-
-type PolicyRow = finance_approval_policies & { approval: finance_approval_policy_approvals | null };
+import {
+  approvalPolicyResponse,
+  type PolicyRow,
+} from './finance-policies-response.helper';
 
 /**
  * Approval-threshold policy (FR-024, US-18.5) and collection-action policy
@@ -60,11 +65,18 @@ export class FinancePoliciesService {
           },
           include: { approval: true },
         });
-        await writeFinanceAdjustmentsAudit(tx, p, 'finance.policy.changed', 'finance_approval_policy', row.id, dto.intent_id);
+        await writeFinanceAdjustmentsAudit(
+          tx,
+          p,
+          'finance.policy.changed',
+          'finance_approval_policy',
+          row.id,
+          dto.intent_id,
+        );
         return row;
       }),
     );
-    return this.toResponse(fact, replayed);
+    return approvalPolicyResponse(fact, replayed);
   }
 
   async approveApproval(
@@ -88,10 +100,16 @@ export class FinancePoliciesService {
           });
           if (!policy) throw notInScope();
           if (policy.approval) {
-            throw new DomainException(ErrorCode.FINANCE_STATE_INVALID, 'Policy already approved');
+            throw new DomainException(
+              ErrorCode.FINANCE_STATE_INVALID,
+              'Policy already approved',
+            );
           }
           if (policy.prepared_by === p.actorId) {
-            throw new DomainException(ErrorCode.FINANCE_SAME_ACTOR, 'The preparer cannot approve this policy');
+            throw new DomainException(
+              ErrorCode.FINANCE_SAME_ACTOR,
+              'The preparer cannot approve this policy',
+            );
           }
           const approval = await tx.finance_approval_policy_approvals.create({
             data: {
@@ -102,7 +120,14 @@ export class FinancePoliciesService {
               request_digest: digest,
             },
           });
-          await writeFinanceAdjustmentsAudit(tx, p, 'finance.policy.changed', 'finance_approval_policy', policy.id, dto.intent_id);
+          await writeFinanceAdjustmentsAudit(
+            tx,
+            p,
+            'finance.policy.changed',
+            'finance_approval_policy',
+            policy.id,
+            dto.intent_id,
+          );
           return approval;
         }),
       ErrorCode.FINANCE_STATE_INVALID,
@@ -112,7 +137,7 @@ export class FinancePoliciesService {
       include: { approval: true },
     });
     if (!row) throw notInScope();
-    return this.toResponse(row, false);
+    return approvalPolicyResponse(row, false);
   }
 
   async prepareCollection(
@@ -146,22 +171,22 @@ export class FinancePoliciesService {
             request_digest: digest,
           },
         });
-        await writeFinanceAdjustmentsAudit(tx, p, 'finance.policy.changed', 'finance_collection_policy', row.id, dto.intent_id);
+        await writeFinanceAdjustmentsAudit(
+          tx,
+          p,
+          'finance.policy.changed',
+          'finance_collection_policy',
+          row.id,
+          dto.intent_id,
+        );
         return row;
       }),
     );
-    return { id: fact.id, action_kind: fact.action_kind, version: fact.version, state: 'draft', replayed };
-  }
-
-  private toResponse(row: PolicyRow, replayed: boolean): FinanceAdjustmentsApprovalPolicyResponseDto {
     return {
-      id: row.id,
-      currency: row.currency,
-      version: row.version,
-      single_approver_limit_minor: row.single_approver_limit_minor.toString(),
-      aggregation_window_days: row.aggregation_window_days,
-      effective_from: row.effective_from.toISOString(),
-      state: row.approval ? 'approved' : 'pending_approval',
+      id: fact.id,
+      action_kind: fact.action_kind,
+      version: fact.version,
+      state: 'draft',
       replayed,
     };
   }

@@ -19,7 +19,7 @@ export interface AwardEligibilityPanelProps {
   onRetry: () => void;
 }
 
-export function eligibilityHeadline(eligibility: CompetencyAwardEligibility): string {
+function eligibilityHeadline(eligibility: CompetencyAwardEligibility): string {
   if (eligibility.result === 'no_rule') return 'No award rule in force';
   const rule = shortRef(eligibility.ruleVersionId);
   return eligibility.result === 'eligible'

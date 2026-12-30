@@ -19,10 +19,8 @@ part 'academic_publication_submit_grades_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationSubmitGradesDto
     implements
-        Built<
-          AcademicPublicationSubmitGradesDto,
-          AcademicPublicationSubmitGradesDtoBuilder
-        > {
+        Built<AcademicPublicationSubmitGradesDto,
+            AcademicPublicationSubmitGradesDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -34,9 +32,9 @@ abstract class AcademicPublicationSubmitGradesDto
 
   AcademicPublicationSubmitGradesDto._();
 
-  factory AcademicPublicationSubmitGradesDto([
-    void updates(AcademicPublicationSubmitGradesDtoBuilder b),
-  ]) = _$AcademicPublicationSubmitGradesDto;
+  factory AcademicPublicationSubmitGradesDto(
+          [void updates(AcademicPublicationSubmitGradesDtoBuilder b)]) =
+      _$AcademicPublicationSubmitGradesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationSubmitGradesDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$AcademicPublicationSubmitGradesDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationSubmitGradesDto,
-    _$AcademicPublicationSubmitGradesDto,
+    _$AcademicPublicationSubmitGradesDto
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$AcademicPublicationSubmitGradesDtoSerializer
     yield r'base_versions';
     yield serializers.serialize(
       object.baseVersions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AcademicPublicationLearnerBaseVersionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AcademicPublicationLearnerBaseVersionDto)]),
     );
   }
 
@@ -87,11 +84,9 @@ class _$AcademicPublicationSubmitGradesDtoSerializer
     AcademicPublicationSubmitGradesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +118,8 @@ class _$AcademicPublicationSubmitGradesDtoSerializer
         case r'base_versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AcademicPublicationLearnerBaseVersionDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(AcademicPublicationLearnerBaseVersionDto)]),
           ) as BuiltList<AcademicPublicationLearnerBaseVersionDto>;
           result.baseVersions.replace(valueDes);
           break;

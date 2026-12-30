@@ -29,6 +29,21 @@ RULESET_REST_FIXTURE = json.loads(
 )
 
 
+def node_suite_meets(result: subprocess.CompletedProcess[str], expected: int) -> bool:
+    """INV-VERIFY-223: counts come from scripts/lib/node-test-count.mjs, never a substring of the TAP."""
+    parsed = subprocess.run(
+        ["node", "scripts/lib/node-test-count.mjs", "--parse"],
+        cwd=REPO_ROOT,
+        input=result.stdout,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0 or parsed.returncode != 0:
+        return False
+    tests, passed, failed, skipped, todo, cancelled = map(int, parsed.stdout.split())
+    return (tests, passed, failed, skipped, todo, cancelled) == (expected, expected, 0, 0, 0, 0)
+
+
 def read(relative_path: str) -> str:
     path = REPO_ROOT / relative_path
     if not path.is_file():
@@ -224,11 +239,27 @@ EXPECTED_BRANCH_CHECKS = tuple(
 # Enforcement machinery and OpenAPI spec freshness were re-derived again when their
 # proof steps moved to `rc=0; out=$(...) || rc=$?`: under `bash -e` the old
 # `out=$(...)` then `rc=$?` exited silently before printing the failing proof.
+# Local gates was re-derived when its Flutter setup moved from subosito/
+# flutter-action (no linux-arm64 archive in the published release manifest, so
+# the action failed on every bp-local runner) to
+# scripts/ci/setup-flutter.sh, which obtains the exact apps/flutter/.fvmrc tag
+# from the official source repository and verifies `flutter --version` reports
+# exactly the pin; the job's other steps are unchanged.
 EXPECTED_REQUIRED_JOB_DIGESTS = {
     # INV-VERIFY-057: exact Deno 2.9.0 in both jobs, locked least-privilege
     # wrapper for all Edge executions, and the wrapper's hostile proof suite.
     # The full-suite exit/ignored/test-floor checks remain unchanged.
-    "Local gates (mirror of scripts/ci-local-gates.sh)": "c8700090fe6b451f537997b5c9847a1513e17b26978d1c229c4ae043b5995693",
+    # INV-SEC-087: Chromium provisioning now uses the privilege-aware helper;
+    # no routing, triggers, test floors or failure propagation changed.
+    # INV-VERIFY-050: checkout now takes full history (fetch-depth: 0) so the
+    # gate preflight resolves origin/dev ([69], [94]) and the pinned commits of
+    # [73] and [98]; the PR-base fetch skips when the base is already present
+    # and never passes --depth (which re-shallowed the full clone). No routing,
+    # triggers, gate command, test floors or failure propagation changed.
+    # INV-VERIFY-050 / INV-VERIFY-062: 2f46c47ba5 adds the canonical run/check
+    # producer before the unchanged Local gates command. Receipt custody,
+    # coverage floors, routing, triggers and failure propagation are retained.
+    "Local gates (mirror of scripts/ci-local-gates.sh)": "750dd2dd19d35ac6286bf7ef7376741340a53f90f079ee0fed8f71ace1355d43",
     # Re-pinned 2026-11-06 after review of 65099b164, ad4121a18, 551fd54ac and
     # cb02fe3ec (INV-VERIFY-079): adds the fail-closed summary proof step and
     # parses the Deno counts with awk; the exit, ignored>0 and floor checks are unchanged.
@@ -239,7 +270,12 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     "sast-semgrep": "a4b26451ff74bd64a2c73053cea4f4df2b494d4b63092137f0e8fcc38d4b0c55",
     "Secret & Credential Scanning": "59ac17e90f2a947872aa92358caca34de29ea595984b3fedfc419853fdbfb487",
     "Scan for secrets": "7edcb950695e2ea1645f4bbfc3c1291db31877b5a918483ba863aeec1edf6f63",
-    "Enforcement machinery": "371a0649892483aaa687443973e831b25782d16cee2a2f81948f0c59a47c9e3c",
+    # Re-pinned 2026-12-19 (batch 81, 437ab950a8): the fail-closed proof
+    # step's three test floors moved to their measured minima
+    # (scan-edge-unchecked-writes 14 -> 26, portal-typecheck-baseline 18 -> 28,
+    # shrink-only-ratchet 13 -> 17). No routing, triggers, job name, pinned
+    # action, step order or failure propagation changed.
+    "Enforcement machinery": "56929d2e6d14e313ebf02ddc16d838df7014a93739bc5df2e24a61554d3d5149",
     "PR specification contract": "a140fda55e826bfd858fe381bf1fbdd8f51d9a26ffa9290996918b2b34839b13",
 }
 TRUSTED_PR_WORKFLOW_DIGEST = (
@@ -996,6 +1032,13 @@ def check_declared_check_reachability(script: str) -> None:
     # Reviewer mutations: block-style filtering and job-level skip paths must
     # be understood structurally, not disappear behind an inline-list regex.
     fixture = read(".github/workflows/gate-integrity.yml")
+    # INV-SEC-084 / INV-VERIFY-050: mutations must hit the immutable setup step,
+    # including its version comment, rather than silently becoming no-ops.
+    pnpm_step = (
+        "      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6\n"
+    )
+    if fixture.count(pnpm_step) != 1:
+        failures.append("gate-integrity.yml: expected exactly one reviewed pinned pnpm step")
     block_filtered = fixture.replace(
         "  pull_request:\n",
         "  pull_request:\n    branches:\n      - main\n",
@@ -1093,8 +1136,8 @@ def check_declared_check_reachability(script: str) -> None:
             "branch-protection-check.yml: required-job environment mutation passed"
         )
     step_if = fixture.replace(
-        "      - uses: pnpm/action-setup@v6\n",
-        "      - uses: pnpm/action-setup@v6\n        if: github.actor == 'owner'\n",
+        pnpm_step,
+        pnpm_step + "        if: github.actor == 'owner'\n",
         1,
     )
     if not any(
@@ -1107,8 +1150,8 @@ def check_declared_check_reachability(script: str) -> None:
             "branch-protection-check.yml: required-step if mutation passed"
         )
     step_continue = fixture.replace(
-        "      - uses: pnpm/action-setup@v6\n",
-        "      - uses: pnpm/action-setup@v6\n        continue-on-error: true\n",
+        pnpm_step,
+        pnpm_step + "        continue-on-error: true\n",
         1,
     )
     if not any(
@@ -1205,10 +1248,10 @@ jobs: {"gate-integrity": {name: "Enforcement machinery", runs-on: ubuntu-latest,
         "unreviewed if-not": "if ! false; then echo ignored; fi",
     }.items():
         mutation = fixture.replace(
-            "      - uses: pnpm/action-setup@v6\n",
+            pnpm_step,
             f"      - name: Hostile {label}\n        run: |\n"
             + "\n".join(f"          {line}" for line in run.splitlines())
-            + "\n      - uses: pnpm/action-setup@v6\n",
+            + "\n" + pnpm_step,
             1,
         )
         if not any(
@@ -2063,7 +2106,7 @@ def check_branch_topology_wiring() -> None:
         capture_output=True,
         text=True,
     )
-    if contract_test.returncode != 0 or "# tests 105" not in contract_test.stdout:
+    if not node_suite_meets(contract_test, 105):
         failures.append(
             "pr-spec-contract.yml: behavioral contract suite is not 105/105 green"
         )
@@ -2079,7 +2122,7 @@ def check_branch_topology_wiring() -> None:
         capture_output=True,
         text=True,
     )
-    if maintenance_test.returncode != 0 or "# tests 25" not in maintenance_test.stdout:
+    if not node_suite_meets(maintenance_test, 25):
         failures.append(
             "branch-governance-maintenance.mjs: behavioral suite is not 25/25 green"
         )

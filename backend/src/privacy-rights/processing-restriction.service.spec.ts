@@ -10,7 +10,10 @@ const actor: PrivacyActor = {
   userId: 'user-1',
   scope: { tenantWide: false, organizationIds: [SCHOOL] },
 };
-const wide: PrivacyActor = { ...actor, scope: { tenantWide: true, organizationIds: [] } };
+const wide: PrivacyActor = {
+  ...actor,
+  scope: { tenantWide: true, organizationIds: [] },
+};
 
 function setup() {
   const tx = {
@@ -25,7 +28,11 @@ function setup() {
   };
   const prisma = {
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
-    processing_restrictions: { findFirst: jest.fn(), findMany: jest.fn(), count: jest.fn() },
+    processing_restrictions: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      count: jest.fn(),
+    },
   };
   return { tx, prisma, svc: new ProcessingRestrictionService(prisma as never) };
 }
@@ -47,7 +54,9 @@ describe('ProcessingRestrictionService.apply', () => {
       actor,
       dto({
         effective_from: '2026-01-02T00:00:00.000Z',
-        exceptions: [{ kind: 'LEGAL_HOLD', ref: 'ref', operation: 'op', extra: 'x' }],
+        exceptions: [
+          { kind: 'LEGAL_HOLD', ref: 'ref', operation: 'op', extra: 'x' },
+        ],
       }),
     );
     expect(out).toEqual({ id: 'r1' });
@@ -73,7 +82,9 @@ describe('ProcessingRestrictionService.apply', () => {
   it('checks the linked case inside tenant and school scope; an unowned case is not found', async () => {
     const { tx, svc } = setup();
     tx.rights_cases.findFirst.mockResolvedValue(null);
-    await expect(svc.apply(actor, dto({ case_id: 'case-9' }))).rejects.toMatchObject({
+    await expect(
+      svc.apply(actor, dto({ case_id: 'case-9' })),
+    ).rejects.toMatchObject({
       response: expect.anything(),
     });
     expect(tx.rights_cases.findFirst.mock.calls[0][0].where).toEqual({
@@ -89,15 +100,23 @@ describe('ProcessingRestrictionService.apply', () => {
     tx.rights_cases.findFirst.mockResolvedValue({ id: 'case-1' });
     tx.processing_restrictions.create.mockResolvedValue({ id: 'r2' });
     await svc.apply(wide, dto({ case_id: 'case-1' }));
-    expect(tx.rights_cases.findFirst.mock.calls[0][0].where).toEqual({ id: 'case-1', tenant_id: T });
-    expect(tx.processing_restrictions.create.mock.calls[0][0].data).toMatchObject({
+    expect(tx.rights_cases.findFirst.mock.calls[0][0].where).toEqual({
+      id: 'case-1',
+      tenant_id: T,
+    });
+    expect(
+      tx.processing_restrictions.create.mock.calls[0][0].data,
+    ).toMatchObject({
       case_id: 'case-1',
       organization_id: null,
     });
   });
 
   const unique = () =>
-    new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' });
+    new Prisma.PrismaClientKnownRequestError('dup', {
+      code: 'P2002',
+      clientVersion: 'x',
+    });
 
   it('replays the prior row on a unique violation with the same intent', async () => {
     const { tx, prisma, svc } = setup();
@@ -108,7 +127,9 @@ describe('ProcessingRestrictionService.apply', () => {
       purpose: 'marketing',
     });
     await expect(svc.apply(actor, dto())).resolves.toMatchObject({ id: 'old' });
-    expect(prisma.processing_restrictions.findFirst.mock.calls[0][0].where).toEqual({
+    expect(
+      prisma.processing_restrictions.findFirst.mock.calls[0][0].where,
+    ).toEqual({
       tenant_id: T,
       intent_id: 'intent-1',
     });
@@ -117,9 +138,17 @@ describe('ProcessingRestrictionService.apply', () => {
   it('rejects a replay whose subject or purpose differ, or that has no prior row', async () => {
     const { tx, prisma, svc } = setup();
     tx.processing_restrictions.create.mockRejectedValue(unique());
-    prisma.processing_restrictions.findFirst.mockResolvedValueOnce({ id: 'o', subject_ref: 'other', purpose: 'marketing' });
+    prisma.processing_restrictions.findFirst.mockResolvedValueOnce({
+      id: 'o',
+      subject_ref: 'other',
+      purpose: 'marketing',
+    });
     await expect(svc.apply(actor, dto())).rejects.toBeDefined();
-    prisma.processing_restrictions.findFirst.mockResolvedValueOnce({ id: 'o', subject_ref: 'subj', purpose: 'other' });
+    prisma.processing_restrictions.findFirst.mockResolvedValueOnce({
+      id: 'o',
+      subject_ref: 'subj',
+      purpose: 'other',
+    });
     await expect(svc.apply(actor, dto())).rejects.toBeDefined();
     prisma.processing_restrictions.findFirst.mockResolvedValueOnce(null);
     await expect(svc.apply(actor, dto())).rejects.toBeDefined();
@@ -137,20 +166,40 @@ describe('ProcessingRestrictionService.lift', () => {
 
   it('lifts with optimistic version and returns the refreshed view', async () => {
     const { tx, svc } = setup();
-    tx.processing_restrictions.findFirst.mockResolvedValue({ id: 'r1', version: 2, lifted_at: null });
-    tx.processing_restrictions.updateMany.mockResolvedValue({ count: 1 });
-    tx.processing_restrictions.findFirstOrThrow.mockResolvedValue({ id: 'r1', version: 3 });
-    await expect(svc.lift(actor, 'r1', lift)).resolves.toEqual({ id: 'r1', version: 3 });
-    expect(tx.processing_restrictions.findFirst.mock.calls[0][0].where).toEqual({
+    tx.processing_restrictions.findFirst.mockResolvedValue({
       id: 'r1',
-      tenant_id: T,
-      organization_id: { in: [SCHOOL] },
+      version: 2,
+      lifted_at: null,
     });
-    expect(tx.processing_restrictions.updateMany.mock.calls[0][0]).toMatchObject({
+    tx.processing_restrictions.updateMany.mockResolvedValue({ count: 1 });
+    tx.processing_restrictions.findFirstOrThrow.mockResolvedValue({
+      id: 'r1',
+      version: 3,
+    });
+    await expect(svc.lift(actor, 'r1', lift)).resolves.toEqual({
+      id: 'r1',
+      version: 3,
+    });
+    expect(tx.processing_restrictions.findFirst.mock.calls[0][0].where).toEqual(
+      {
+        id: 'r1',
+        tenant_id: T,
+        organization_id: { in: [SCHOOL] },
+      },
+    );
+    expect(
+      tx.processing_restrictions.updateMany.mock.calls[0][0],
+    ).toMatchObject({
       where: { id: 'r1', tenant_id: T, version: 2, lifted_at: null },
-      data: { lifted_by: 'user-1', lift_reason: 'done', version: { increment: 1 } },
+      data: {
+        lifted_by: 'user-1',
+        lift_reason: 'done',
+        version: { increment: 1 },
+      },
     });
-    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe('privacy.restriction.lifted');
+    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe(
+      'privacy.restriction.lifted',
+    );
   });
 
   it('is not found when out of scope', async () => {
@@ -162,14 +211,22 @@ describe('ProcessingRestrictionService.lift', () => {
 
   it('refuses a stale expected version', async () => {
     const { tx, svc } = setup();
-    tx.processing_restrictions.findFirst.mockResolvedValue({ id: 'r1', version: 5, lifted_at: null });
+    tx.processing_restrictions.findFirst.mockResolvedValue({
+      id: 'r1',
+      version: 5,
+      lifted_at: null,
+    });
     await expect(svc.lift(actor, 'r1', lift)).rejects.toBeDefined();
     expect(tx.processing_restrictions.updateMany).not.toHaveBeenCalled();
   });
 
   it('refuses an already lifted restriction with the dedicated code', async () => {
     const { tx, svc } = setup();
-    tx.processing_restrictions.findFirst.mockResolvedValue({ id: 'r1', version: 2, lifted_at: new Date() });
+    tx.processing_restrictions.findFirst.mockResolvedValue({
+      id: 'r1',
+      version: 2,
+      lifted_at: new Date(),
+    });
     await expect(svc.lift(actor, 'r1', lift)).rejects.toMatchObject({
       code: ErrorCode.RIGHTS_RESTRICTION_ALREADY_LIFTED,
     });
@@ -177,7 +234,11 @@ describe('ProcessingRestrictionService.lift', () => {
 
   it('treats a lost update race (count != 1) as a stale version', async () => {
     const { tx, svc } = setup();
-    tx.processing_restrictions.findFirst.mockResolvedValue({ id: 'r1', version: 2, lifted_at: null });
+    tx.processing_restrictions.findFirst.mockResolvedValue({
+      id: 'r1',
+      version: 2,
+      lifted_at: null,
+    });
     tx.processing_restrictions.updateMany.mockResolvedValue({ count: 0 });
     await expect(svc.lift(actor, 'r1', lift)).rejects.toBeDefined();
     expect(tx.audit_logs.create).not.toHaveBeenCalled();
@@ -187,11 +248,25 @@ describe('ProcessingRestrictionService.lift', () => {
 describe('ProcessingRestrictionService.list', () => {
   it('applies scope, filters, cursor and paginates with hasMore', async () => {
     const { prisma, svc } = setup();
-    prisma.processing_restrictions.findMany.mockResolvedValue([{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
+    prisma.processing_restrictions.findMany.mockResolvedValue([
+      { id: 'a' },
+      { id: 'b' },
+      { id: 'c' },
+    ]);
     prisma.processing_restrictions.count.mockResolvedValue(7);
-    const page = await svc.list(actor, { limit: 2, cursor: 'cur', subject_ref: 's', active_only: true } as never);
+    const page = await svc.list(actor, {
+      limit: 2,
+      cursor: 'cur',
+      subject_ref: 's',
+      active_only: true,
+    } as never);
     expect(page.data.map((r) => r.id)).toEqual(['a', 'b']);
-    expect(page.meta).toEqual({ total: 7, limit: 2, hasMore: true, nextCursor: 'b' });
+    expect(page.meta).toEqual({
+      total: 7,
+      limit: 2,
+      hasMore: true,
+      nextCursor: 'b',
+    });
     const call = prisma.processing_restrictions.findMany.mock.calls[0][0];
     expect(call.where).toEqual({
       tenant_id: T,
@@ -207,7 +282,11 @@ describe('ProcessingRestrictionService.list', () => {
     prisma.processing_restrictions.findMany.mockResolvedValue([]);
     prisma.processing_restrictions.count.mockResolvedValue(0);
     const page = await svc.list(wide, {} as never);
-    expect(page.meta).toMatchObject({ limit: 25, hasMore: false, nextCursor: null });
+    expect(page.meta).toMatchObject({
+      limit: 25,
+      hasMore: false,
+      nextCursor: null,
+    });
     const call = prisma.processing_restrictions.findMany.mock.calls[0][0];
     expect(call.where).toEqual({ tenant_id: T });
     expect(call.cursor).toBeUndefined();

@@ -1,6 +1,22 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import {
+  LIST_CURSOR_MAX_LENGTH,
+  LIST_CURSOR_QUERY_DESCRIPTION,
+  LIST_CURSOR_RESPONSE_DESCRIPTION,
+  LIST_CURSOR_SEQUENCE_DTO_PATTERN,
+} from '../../common/bound-list-cursor.helper';
 
 export const FINANCE_OBLIGATION_ITEM_OUTCOMES = [
   'pending',
@@ -21,7 +37,10 @@ export const FINANCE_OBLIGATION_REFUSAL_REASONS = [
 export type FinanceObligationRefusalReason =
   (typeof FINANCE_OBLIGATION_REFUSAL_REASONS)[number];
 
-export const FINANCE_OBLIGATION_BATCH_STATUSES = ['running', 'completed'] as const;
+export const FINANCE_OBLIGATION_BATCH_STATUSES = [
+  'running',
+  'completed',
+] as const;
 
 /** Issue one obligation cohort from one published fee-policy version (FR-019). */
 export class FinanceObligationBatchCreateDto {
@@ -51,7 +70,10 @@ export class FinanceObligationBatchCreateDto {
 
 /** Continue an interrupted batch; issued and refused items are never redone. */
 export class FinanceObligationBatchResumeDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id of this resume' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id of this resume',
+  })
   @IsUUID()
   intent_id!: string;
 }
@@ -65,13 +87,15 @@ export class FinanceObligationItemListQueryDto {
   @IsIn(FINANCE_OBLIGATION_ITEM_OUTCOMES)
   outcome?: FinanceObligationItemOutcome;
 
-  @ApiPropertyOptional({ minimum: 0, description: 'Last sequence seen' })
+  @ApiPropertyOptional({
+    description: LIST_CURSOR_QUERY_DESCRIPTION,
+    maxLength: LIST_CURSOR_MAX_LENGTH,
+  })
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(2147483647)
-  cursor?: number;
+  @IsString()
+  @MaxLength(LIST_CURSOR_MAX_LENGTH)
+  @Matches(LIST_CURSOR_SEQUENCE_DTO_PATTERN)
+  cursor?: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 50 })
   @IsOptional()
@@ -133,7 +157,11 @@ export class FinanceObligationItemResponseDto {
 export class FinanceObligationItemPageDto {
   @ApiProperty({ type: [FinanceObligationItemResponseDto] })
   data!: FinanceObligationItemResponseDto[];
-  @ApiProperty({ nullable: true, type: Number })
-  next_cursor!: number | null;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: LIST_CURSOR_RESPONSE_DESCRIPTION,
+  })
+  next_cursor!: string | null;
   @ApiProperty() complete!: boolean;
 }

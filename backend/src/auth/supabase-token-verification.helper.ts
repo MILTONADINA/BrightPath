@@ -4,6 +4,17 @@ import { decode, verify, type JwtPayload } from 'jsonwebtoken';
 
 import { supabaseJwksCache } from './supabase-jwks.helper';
 import { admittedLegacyHs256Secret } from './jwks-validation-flag.helper';
+import { requestMachineClass } from '../common/machine-route.helper';
+
+/**
+ * The clock tolerance, in seconds, applied when a provider token is verified.
+ * No leeway is configured: jsonwebtoken treats an absent `clockTolerance` as
+ * 0, and the BFF intake refuses any `iat` in the future. Feature 42 FR-015
+ * ("the configured ... skew") and FR-016: the session cutoff applies the SAME
+ * tolerance (sessionAuthenticatedAtOrBeforeCutoff), so the two can never
+ * disagree about the provider clock.
+ */
+export const PROVIDER_TOKEN_CLOCK_TOLERANCE_SECONDS = 0;
 
 /** One immutable verification configuration for native Passport and BFF intake. */
 export function supabaseTokenSettings() {
@@ -66,6 +77,7 @@ export async function verifySupabaseToken(
       audience: settings.audience,
       issuer: settings.issuer,
       ignoreExpiration: settings.ignoreExpiration,
+      clockTolerance: PROVIDER_TOKEN_CLOCK_TOLERANCE_SECONDS,
     });
     if (typeof payload !== 'object') throw new Error();
     return payload;
@@ -87,7 +99,9 @@ export async function verifyBffProviderToken(
       !Number.isSafeInteger(payload.exp) ||
       typeof payload.iat !== 'number' ||
       !Number.isSafeInteger(payload.iat) ||
-      payload.iat > Math.floor(Date.now() / 1000) ||
+      payload.iat >
+        Math.floor(Date.now() / 1000) +
+          PROVIDER_TOKEN_CLOCK_TOLERANCE_SECONDS ||
       payload.exp <= payload.iat ||
       typeof payload.session_id !== 'string' ||
       payload.session_id.length === 0 ||
@@ -139,6 +153,8 @@ async function decideBearer(request: {
 export function verifyRequestBearer(request: {
   headers?: unknown;
 }): Promise<BearerOutcome> {
+  if (requestMachineClass(request))
+    return Promise.resolve({ status: 'absent' });
   let outcome = outcomes.get(request);
   if (!outcome) {
     outcome = decideBearer(request);

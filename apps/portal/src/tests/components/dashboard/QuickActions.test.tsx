@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -15,8 +15,9 @@ vi.mock('@/contexts/AuthContext', () => ({
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const caps = vi.hoisted(() => ({ allowed: null as Set<string> | null }));
 vi.mock('@/hooks/useCapabilities', () => ({
-  useCapabilities: () => ({ canPerformAction: () => true })
+  useCapabilities: () => ({ canPerformAction: (action: string) => caps.allowed === null || caps.allowed.has(action) })
 }));
 
 vi.mock('@/hooks/useToast', () => ({
@@ -66,9 +67,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('QuickActions', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<QuickActions />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    caps.allowed = null;
   });
 
   it('renders the Quick Actions card title', () => {
@@ -91,13 +91,19 @@ describe('QuickActions', () => {
     expect(getByText('Mark Attendance')).toBeTruthy();
   });
 
-  it('renders "No quick actions available" when no capabilities', () => {
-    // Override capability mock for this test
-    vi.doMock('@/hooks/useCapabilities', () => ({
-      useCapabilities: () => ({ canPerformAction: () => false })
-    }));
-    // Re-render with no permissions - uses the default mock which returns true for all
-    const { container } = wrap(<QuickActions />);
-    expect(container).toBeTruthy();
+  it('renders "No quick actions available" and no action buttons when no capabilities', () => {
+    caps.allowed = new Set();
+    const { getByText, queryAllByTestId } = wrap(<QuickActions />);
+    expect(getByText('No quick actions available for your role')).toBeInTheDocument();
+    expect(queryAllByTestId('button')).toHaveLength(0);
+  });
+
+  it('shows only the actions whose capability the user holds', () => {
+    caps.allowed = new Set(['record_payments']);
+    const { getByText, queryByText } = wrap(<QuickActions />);
+    expect(getByText('Record Payment')).toBeInTheDocument();
+    expect(queryByText('Add Student')).toBeNull();
+    expect(queryByText('Mark Attendance')).toBeNull();
+    expect(queryByText('No quick actions available for your role')).toBeNull();
   });
 });

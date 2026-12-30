@@ -95,7 +95,7 @@ export default function QuizQuestionOrderList({ quizId, status, questions, onReo
                   <IconButton
                     aria-label={`Move question ${i + 1} up`}
                     disabled={saving || i === 0}
-                    onClick={() => move(i, -1)}
+                    onClick={() => { void move(i, -1); }}
                     sx={{ minWidth: 48, minHeight: 48 }}
                   >
                     <ArrowUpwardIcon />
@@ -103,7 +103,7 @@ export default function QuizQuestionOrderList({ quizId, status, questions, onReo
                   <IconButton
                     aria-label={`Move question ${i + 1} down`}
                     disabled={saving || i === questions.length - 1}
-                    onClick={() => move(i, 1)}
+                    onClick={() => { void move(i, 1); }}
                     sx={{ minWidth: 48, minHeight: 48 }}
                   >
                     <ArrowDownwardIcon />

@@ -14,12 +14,22 @@ import {
   type SecurityCapabilityGrantSource,
 } from '../security-ops/security-operations-capability.guard';
 
-const HANDLERS = ['getVisitors', 'getCurrentVisitors', 'checkIn', 'checkOut'] as const;
+const HANDLERS = [
+  'getVisitors',
+  'getCurrentVisitors',
+  'checkIn',
+  'checkOut',
+] as const;
 
 function contextFor(handler: string): ExecutionContext {
   return {
     getHandler: () =>
-      (SecurityVisitorsController.prototype as unknown as Record<string, object>)[handler],
+      (
+        SecurityVisitorsController.prototype as unknown as Record<
+          string,
+          object
+        >
+      )[handler],
     getClass: () => SecurityVisitorsController,
     switchToHttp: () => ({
       getRequest: () => ({ user: { sub: 'guard-1', tenant_id: 'tenant-1' } }),
@@ -34,8 +44,12 @@ const grants = (...caps: string[]): SecurityCapabilityGrantSource => ({
 describe('SecurityVisitorsController (legacy visitor log, feature 33)', () => {
   let controller: SecurityVisitorsController;
   const service = {
-    checkIn: jest.fn().mockRejectedValue({ code: 'SECURITY.VISITOR.LEGACY_WRITE_RETIRED' }),
-    checkOut: jest.fn().mockRejectedValue({ code: 'SECURITY.VISITOR.LEGACY_WRITE_RETIRED' }),
+    checkIn: jest
+      .fn()
+      .mockRejectedValue({ code: 'SECURITY.VISITOR.LEGACY_WRITE_RETIRED' }),
+    checkOut: jest
+      .fn()
+      .mockRejectedValue({ code: 'SECURITY.VISITOR.LEGACY_WRITE_RETIRED' }),
   };
   const onprem = {
     listVisitors: jest.fn().mockResolvedValue([]),
@@ -62,19 +76,34 @@ describe('SecurityVisitorsController (legacy visitor log, feature 33)', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('FR-007: every legacy visitor route requires security.visitor.record and no role gate', () => {
-    const guards = Reflect.getMetadata(GUARDS_METADATA, SecurityVisitorsController) as unknown[];
+    const guards = Reflect.getMetadata(
+      GUARDS_METADATA,
+      SecurityVisitorsController,
+    ) as unknown[];
     expect(guards).toContain(SecurityOperationsCapabilityGuard);
     expect(guards).not.toContain(RolesGuard);
     for (const handler of HANDLERS) {
-      const fn = (SecurityVisitorsController.prototype as unknown as Record<string, object>)[handler];
-      expect(Reflect.getMetadata(SECURITY_CAPABILITY_KEY, fn)).toEqual(['security.visitor.record']);
+      const fn = (
+        SecurityVisitorsController.prototype as unknown as Record<
+          string,
+          object
+        >
+      )[handler];
+      expect(Reflect.getMetadata(SECURITY_CAPABILITY_KEY, fn)).toEqual([
+        'security.visitor.record',
+      ]);
     }
   });
 
   it('FR-007: a round-only principal is denied every legacy visitor route', async () => {
-    const guard = new SecurityOperationsCapabilityGuard(new Reflector(), grants('security.round.record'));
+    const guard = new SecurityOperationsCapabilityGuard(
+      new Reflector(),
+      grants('security.round.record'),
+    );
     for (const handler of HANDLERS) {
-      await expect(guard.canActivate(contextFor(handler))).rejects.toMatchObject({
+      await expect(
+        guard.canActivate(contextFor(handler)),
+      ).rejects.toMatchObject({
         code: 'SECURITY.CAPABILITY.REQUIRED',
       });
     }
@@ -83,9 +112,15 @@ describe('SecurityVisitorsController (legacy visitor log, feature 33)', () => {
   it('FR-007: incident and work-order capabilities do not open the visitor log either', async () => {
     const guard = new SecurityOperationsCapabilityGuard(
       new Reflector(),
-      grants('security.incident.record', 'security.incident.review', 'facility.workorder.manage'),
+      grants(
+        'security.incident.record',
+        'security.incident.review',
+        'facility.workorder.manage',
+      ),
     );
-    await expect(guard.canActivate(contextFor('getVisitors'))).rejects.toMatchObject({
+    await expect(
+      guard.canActivate(contextFor('getVisitors')),
+    ).rejects.toMatchObject({
       code: 'SECURITY.CAPABILITY.REQUIRED',
     });
   });
@@ -93,15 +128,22 @@ describe('SecurityVisitorsController (legacy visitor log, feature 33)', () => {
   it('FR-007: deny-by-default with no grant source bound (OWNER-GRANT-001)', async () => {
     const guard = new SecurityOperationsCapabilityGuard(new Reflector());
     for (const handler of HANDLERS) {
-      await expect(guard.canActivate(contextFor(handler))).rejects.toMatchObject({
+      await expect(
+        guard.canActivate(contextFor(handler)),
+      ).rejects.toMatchObject({
         code: 'SECURITY.CAPABILITY.REQUIRED',
       });
     }
   });
 
   it('FR-007: the visitor capability holder passes the gate', async () => {
-    const guard = new SecurityOperationsCapabilityGuard(new Reflector(), grants('security.visitor.record'));
-    await expect(guard.canActivate(contextFor('getVisitors'))).resolves.toBe(true);
+    const guard = new SecurityOperationsCapabilityGuard(
+      new Reflector(),
+      grants('security.visitor.record'),
+    );
+    await expect(guard.canActivate(contextFor('getVisitors'))).resolves.toBe(
+      true,
+    );
   });
 
   it('FR-013: getVisitors forwards the verified principal, search and limit', async () => {
@@ -124,7 +166,10 @@ describe('SecurityVisitorsController (legacy visitor log, feature 33)', () => {
 
   it('getCurrentVisitors forwards the verified principal', async () => {
     await controller.getCurrentVisitors(req);
-    expect(onprem.listCurrentVisitors).toHaveBeenCalledWith({ sub: 'caller-1', tenant_id: 'tenant-1' });
+    expect(onprem.listCurrentVisitors).toHaveBeenCalledWith({
+      sub: 'caller-1',
+      tenant_id: 'tenant-1',
+    });
   });
 
   it('FR-014: legacy check-in is refused and grants nothing', async () => {

@@ -22,9 +22,9 @@ abstract class PublishRecruitmentPolicyDto
 
   PublishRecruitmentPolicyDto._();
 
-  factory PublishRecruitmentPolicyDto([
-    void updates(PublishRecruitmentPolicyDtoBuilder b),
-  ]) = _$PublishRecruitmentPolicyDto;
+  factory PublishRecruitmentPolicyDto(
+          [void updates(PublishRecruitmentPolicyDtoBuilder b)]) =
+      _$PublishRecruitmentPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PublishRecruitmentPolicyDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$PublishRecruitmentPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     PublishRecruitmentPolicyDto,
-    _$PublishRecruitmentPolicyDto,
+    _$PublishRecruitmentPolicyDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$PublishRecruitmentPolicyDtoSerializer
     PublishRecruitmentPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

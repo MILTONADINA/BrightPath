@@ -9,7 +9,8 @@ import Card from "@mui/material/Card";
 import CardActionArea from "@mui/material/CardActionArea";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
-import { EXAM_SECTIONS, ExamsNavTabs } from "./ExamsNavTabs";
+import { ExamsNavTabs } from "./ExamsNavTabs";
+import { EXAM_SECTIONS } from "./ExamsNavTabs.helpers";
 import { ExamOnlineOnlyNotice } from "./ExamStates";
 
 export default function TertiaryExamsHome() {

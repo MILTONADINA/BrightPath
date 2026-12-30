@@ -21,10 +21,8 @@ part 'institution_model_taxonomy_version_response_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelTaxonomyVersionResponseDto
     implements
-        Built<
-          InstitutionModelTaxonomyVersionResponseDto,
-          InstitutionModelTaxonomyVersionResponseDtoBuilder
-        > {
+        Built<InstitutionModelTaxonomyVersionResponseDto,
+            InstitutionModelTaxonomyVersionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -36,7 +34,7 @@ abstract class InstitutionModelTaxonomyVersionResponseDto
 
   @BuiltValueField(wireName: r'institution_type')
   InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum
-  get institutionType;
+      get institutionType;
   // enum institutionTypeEnum {  PRE_PRIMARY,  PRIMARY,  SECONDARY,  COLLEGE,  POLYTECHNIC,  TVET,  UNIVERSITY,  };
 
   @BuiltValueField(wireName: r'local_label')
@@ -47,9 +45,9 @@ abstract class InstitutionModelTaxonomyVersionResponseDto
 
   InstitutionModelTaxonomyVersionResponseDto._();
 
-  factory InstitutionModelTaxonomyVersionResponseDto([
-    void updates(InstitutionModelTaxonomyVersionResponseDtoBuilder b),
-  ]) = _$InstitutionModelTaxonomyVersionResponseDto;
+  factory InstitutionModelTaxonomyVersionResponseDto(
+          [void updates(InstitutionModelTaxonomyVersionResponseDtoBuilder b)]) =
+      _$InstitutionModelTaxonomyVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelTaxonomyVersionResponseDtoBuilder b) =>
@@ -57,7 +55,8 @@ abstract class InstitutionModelTaxonomyVersionResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InstitutionModelTaxonomyVersionResponseDto>
-  get serializer => _$InstitutionModelTaxonomyVersionResponseDtoSerializer();
+      get serializer =>
+          _$InstitutionModelTaxonomyVersionResponseDtoSerializer();
 }
 
 class _$InstitutionModelTaxonomyVersionResponseDtoSerializer
@@ -65,7 +64,7 @@ class _$InstitutionModelTaxonomyVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelTaxonomyVersionResponseDto,
-    _$InstitutionModelTaxonomyVersionResponseDto,
+    _$InstitutionModelTaxonomyVersionResponseDto
   ];
 
   @override
@@ -95,8 +94,7 @@ class _$InstitutionModelTaxonomyVersionResponseDtoSerializer
     yield serializers.serialize(
       object.institutionType,
       specifiedType: const FullType(
-        InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum,
-      ),
+          InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum),
     );
     yield r'local_label';
     yield object.localLabel == null
@@ -118,11 +116,9 @@ class _$InstitutionModelTaxonomyVersionResponseDtoSerializer
     InstitutionModelTaxonomyVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -162,8 +158,7 @@ class _$InstitutionModelTaxonomyVersionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum,
-            ),
+                InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum),
           ) as InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum;
           result.institutionType = valueDes;
           break;
@@ -215,48 +210,47 @@ class InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'PRE_PRIMARY')
   static const InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum
-  PRE_PRIMARY =
+      PRE_PRIMARY =
       _$institutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum_PRE_PRIMARY;
   @BuiltValueEnumConst(wireName: r'PRIMARY')
   static const InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum
-  PRIMARY =
+      PRIMARY =
       _$institutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum_PRIMARY;
   @BuiltValueEnumConst(wireName: r'SECONDARY')
   static const InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum
-  SECONDARY =
+      SECONDARY =
       _$institutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum_SECONDARY;
   @BuiltValueEnumConst(wireName: r'COLLEGE')
   static const InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum
-  COLLEGE =
+      COLLEGE =
       _$institutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum_COLLEGE;
   @BuiltValueEnumConst(wireName: r'POLYTECHNIC')
   static const InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum
-  POLYTECHNIC =
+      POLYTECHNIC =
       _$institutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum_POLYTECHNIC;
   @BuiltValueEnumConst(wireName: r'TVET')
   static const InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum
-  TVET = _$institutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum_TVET;
+      TVET =
+      _$institutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum_TVET;
   @BuiltValueEnumConst(wireName: r'UNIVERSITY')
   static const InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum
-  UNIVERSITY =
+      UNIVERSITY =
       _$institutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum_UNIVERSITY;
 
   static Serializer<
-    InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum
-  >
-  get serializer =>
-      _$institutionModelTaxonomyVersionResponseDtoInstitutionTypeEnumSerializer;
+          InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum>
+      get serializer =>
+          _$institutionModelTaxonomyVersionResponseDtoInstitutionTypeEnumSerializer;
 
   const InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum>
-  get values =>
-      _$institutionModelTaxonomyVersionResponseDtoInstitutionTypeEnumValues;
+      get values =>
+          _$institutionModelTaxonomyVersionResponseDtoInstitutionTypeEnumValues;
   static InstitutionModelTaxonomyVersionResponseDtoInstitutionTypeEnum valueOf(
-    String name,
-  ) => _$institutionModelTaxonomyVersionResponseDtoInstitutionTypeEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$institutionModelTaxonomyVersionResponseDtoInstitutionTypeEnumValueOf(
+          name);
 }

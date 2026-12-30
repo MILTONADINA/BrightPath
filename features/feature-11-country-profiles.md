@@ -62,7 +62,7 @@
 ### Cross-cutting Requirements
 
 - **FR-009**: A country profile MUST be a versioned record keyed by ISO 3166-1 alpha-2 code plus a profile version, listing institution types, locale and script, timezone and calendar policy, phone/address/name rule sets, currency set, device and network envelope, and the evidence references that support each; absent evidence keeps the dependent claim unavailable (BP-COUNTRY-PROFILE-EVIDENCE-001).
-- **FR-010**: A tenant MUST select one exact profile version through an authorized operation; selecting a country MUST NOT activate any operation, provider or language (named candidates are not defaults).
+- **FR-010** (`BP-COUNTRY-PROFILE-EVIDENCE-001`): A tenant MUST select one exact profile version through an authorized operation; selecting a country MUST NOT activate any operation, provider or language (named candidates are not defaults).
 - **FR-011**: Money MUST always carry an explicit currency and exact decimals; a country default MAY assist entry only after user or profile confirmation and MUST NOT reinterpret stored values. Civil dates MUST remain school-local civil dates versus instants (BP-BLUEPRINT-0033).
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)

@@ -47,7 +47,7 @@ void main() {
             expect(r.failureClass, TransportFailureClass.tlsUntrusted);
             expect(r.mayMarkSynced, isFalse);
           }
-        }, skip: entry.value.isEmpty,);
+        }, skip: entry.value.isEmpty,); // skip-ledger: audit-S2
       }
 
       testWidgets('pinning is disabled in this build', (tester) async {

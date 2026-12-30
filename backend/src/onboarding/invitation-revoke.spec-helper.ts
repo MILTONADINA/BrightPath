@@ -39,7 +39,9 @@ export function revokePrisma(opts: RevokePrismaOptions = {}) {
     $queryRaw: jest
       .fn()
       .mockResolvedValue(
-        opts.casWins === false ? [] : [{ version: BigInt(UPDATED_AT.getTime() + 5) }],
+        opts.casWins === false
+          ? []
+          : [{ version: BigInt(UPDATED_AT.getTime() + 5) }],
       ),
     invitation_revocations: { create: jest.fn().mockResolvedValue({}) },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
@@ -50,7 +52,9 @@ export function revokePrisma(opts: RevokePrismaOptions = {}) {
     user_roles: {
       findMany: jest
         .fn()
-        .mockResolvedValue(opts.roles ?? [{ role: 'admin', organization_id: SCHOOL }]),
+        .mockResolvedValue(
+          opts.roles ?? [{ role: 'admin', organization_id: SCHOOL }],
+        ),
     },
     user_invitations_v2: {
       findFirst: jest

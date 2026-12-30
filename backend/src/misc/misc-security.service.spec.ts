@@ -186,7 +186,7 @@ describe('MiscIpWhitelistService', () => {
       select: { id: true },
     });
     const update = prisma.ip_whitelist.update.mock.calls[0][0];
-    expect(update.where).toEqual({ id: 'existing-ip' });
+    expect(update.where).toEqual({ id: 'existing-ip', tenant_id: 't1' });
     expect(update.data.is_active).toBe(true);
     expect(update.data.description).toBe('refreshed');
     expect(update.data.expires_at).toBeInstanceOf(Date);
@@ -202,7 +202,7 @@ describe('MiscIpWhitelistService', () => {
     expect(res).toEqual({ success: true });
     expect(prisma.ip_whitelist.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'i1' },
+        where: { id: 'i1', tenant_id: 't1' },
         data: expect.objectContaining({ is_active: false }),
       }),
     );

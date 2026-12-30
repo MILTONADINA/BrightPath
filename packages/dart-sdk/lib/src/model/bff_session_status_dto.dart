@@ -42,7 +42,7 @@ class _$BffSessionStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     BffSessionStatusDto,
-    _$BffSessionStatusDto,
+    _$BffSessionStatusDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$BffSessionStatusDtoSerializer
     BffSessionStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

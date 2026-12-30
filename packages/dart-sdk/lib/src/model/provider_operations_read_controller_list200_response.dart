@@ -20,10 +20,8 @@ part 'provider_operations_read_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class ProviderOperationsReadControllerList200Response
     implements
-        Built<
-          ProviderOperationsReadControllerList200Response,
-          ProviderOperationsReadControllerList200ResponseBuilder
-        > {
+        Built<ProviderOperationsReadControllerList200Response,
+            ProviderOperationsReadControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ProviderOperationsReadControllerList200Response
 
   ProviderOperationsReadControllerList200Response._();
 
-  factory ProviderOperationsReadControllerList200Response([
-    void updates(ProviderOperationsReadControllerList200ResponseBuilder b),
-  ]) = _$ProviderOperationsReadControllerList200Response;
+  factory ProviderOperationsReadControllerList200Response(
+          [void updates(
+              ProviderOperationsReadControllerList200ResponseBuilder b)]) =
+      _$ProviderOperationsReadControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderOperationsReadControllerList200ResponseBuilder b,
-  ) => b;
+          ProviderOperationsReadControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderOperationsReadControllerList200Response>
-  get serializer =>
-      _$ProviderOperationsReadControllerList200ResponseSerializer();
+      get serializer =>
+          _$ProviderOperationsReadControllerList200ResponseSerializer();
 }
 
 class _$ProviderOperationsReadControllerList200ResponseSerializer
@@ -59,7 +58,7 @@ class _$ProviderOperationsReadControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProviderOperationsReadControllerList200Response,
-    _$ProviderOperationsReadControllerList200Response,
+    _$ProviderOperationsReadControllerList200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ProviderOperationsReadControllerList200ResponseSerializer
     ProviderOperationsReadControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

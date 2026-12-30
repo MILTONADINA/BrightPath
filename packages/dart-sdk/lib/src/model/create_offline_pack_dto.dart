@@ -85,7 +85,7 @@ class _$CreateOfflinePackDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateOfflinePackDto,
-    _$CreateOfflinePackDto,
+    _$CreateOfflinePackDto
   ];
 
   @override
@@ -193,11 +193,9 @@ class _$CreateOfflinePackDtoSerializer
     CreateOfflinePackDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

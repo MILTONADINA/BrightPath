@@ -2,7 +2,7 @@
 // status is always text; targets are at least 48 px.
 
 import { Alert, Button, Stack } from '@mui/material';
-import { TARGET_SX } from '../mentorship/mentorship-ui';
+import { TARGET_SX } from '../mentorship/mentorship-ui.helpers';
 import { storyErrorText, type StoryError } from './story-errors';
 import type { StoryIntentStatus } from './useStoryIntent';
 

@@ -102,7 +102,8 @@ describe('US-29.3 approval dialog', () => {
     const { onApproved } = renderDialog();
     fireEvent.click(reviewCheck());
     fireEvent.click(approveButton());
-    await screen.findByTestId('payroll-error');
+    // INV-VERIFY-191: the lost answer is an unconfirmed save state, not the generic load error.
+    await screen.findByTestId('payroll-unconfirmed');
     fireEvent.click(approveButton());
     await waitFor(() => expect(onApproved).toHaveBeenCalled());
     expect(intentOf(api.post.mock.calls[1], 'intentId')).toBe(intentOf(api.post.mock.calls[0], 'intentId'));

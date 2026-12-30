@@ -141,7 +141,11 @@ describe('FR-005 purpose-separated keys', () => {
     }
     const prints = DIGEST_KEY_PURPOSES.map(purposeKeyFingerprint);
     expect(new Set(prints).size).toBe(DIGEST_KEY_PURPOSES.length);
-    expect(derivePurposeKey(ROOT, 'ONBOARDING_OTP').equals(purposeKey('ONBOARDING_OTP'))).toBe(true);
+    expect(
+      derivePurposeKey(ROOT, 'ONBOARDING_OTP').equals(
+        purposeKey('ONBOARDING_OTP'),
+      ),
+    ).toBe(true);
   });
 
   it('FR-005 the same input digests differently under every purpose and never as the raw-root HMAC', () => {
@@ -162,7 +166,10 @@ describe('FR-005 purpose-separated keys', () => {
       purposeDigest('ONBOARDING_OTP', ['onboarding-otp-code:v1', '123456']),
     );
     expect(digestInvitationContact(' A@B.example ')).toBe(
-      purposeDigest('INVITATION_CONTACT', ['identity-invitation-contact:v1', 'a@b.example']),
+      purposeDigest('INVITATION_CONTACT', [
+        'identity-invitation-contact:v1',
+        'a@b.example',
+      ]),
     );
     expect(createGradeRevivalToken(grade)).toBe(
       purposeDigest('GRADE_REVIVAL_CAPABILITY', [gradeBody()]),
@@ -179,7 +186,9 @@ describe('FR-005 purpose-separated keys', () => {
     resetPurposeKeysForTest();
     for (const purpose of DIGEST_KEY_PURPOSES)
       expect(() => purposeKey(purpose)).toThrow(PurposeKeyUnavailableError);
-    expect(() => hashOnboardingOtpCode('123456')).toThrow('OTP code key is unavailable');
+    expect(() => hashOnboardingOtpCode('123456')).toThrow(
+      'OTP code key is unavailable',
+    );
     expect(() => createGradeRevivalToken(grade)).toThrow(
       'Grade revival capability key is unavailable',
     );
@@ -193,7 +202,11 @@ describe('FR-005 purpose-separated keys', () => {
     expect(checkPurposeSeparation(bindings)).toEqual({ kind: 'ALLOW' });
     expect(
       checkPurposeSeparation([
-        { purpose: 'CURSOR_SIGNING', root_fingerprint: 'aaaaaaaaaaaa', root_secret_name: 'SUPABASE_JWT_SECRET' },
+        {
+          purpose: 'CURSOR_SIGNING',
+          root_fingerprint: 'aaaaaaaaaaaa',
+          root_secret_name: 'SUPABASE_JWT_SECRET',
+        },
       ]).kind,
     ).toBe('FAIL_GATE');
   });
@@ -203,12 +216,17 @@ describe('FR-005 purpose-separated keys', () => {
     const only = (env: Record<string, string>) =>
       ({ get: (k: string) => env[k] }) as unknown as ConfigService;
 
-    const withoutCursor = eventFeedCursorKeyConfig(only({ SUPABASE_JWT_SECRET: JWT }));
+    const withoutCursor = eventFeedCursorKeyConfig(
+      only({ SUPABASE_JWT_SECRET: JWT }),
+    );
     expect(withoutCursor.get('SUPABASE_JWT_SECRET')).toBeUndefined();
     expect(() => new EventFeedCursorService(withoutCursor)).toThrow();
 
     const withCursor = eventFeedCursorKeyConfig(
-      only({ SUPABASE_JWT_SECRET: JWT, EVENT_FEED_CURSOR_SECRET: 'dedicated-cursor-key' }),
+      only({
+        SUPABASE_JWT_SECRET: JWT,
+        EVENT_FEED_CURSOR_SECRET: 'dedicated-cursor-key',
+      }),
     );
     expect(withCursor.get('SUPABASE_JWT_SECRET')).toBe('dedicated-cursor-key');
     const viaCursor = new EventFeedCursorService(withCursor);
@@ -237,43 +255,79 @@ describe('FR-005 purpose-separated keys', () => {
 
     it('FR-005 candidates add the legacy digest only while the window is open', () => {
       const legacy = legacyRawRootDigest(otpParts);
-      expect(purposeDigestCandidates('ONBOARDING_OTP', otpParts, 'hex', now, null)).toEqual([
-        purposeDigest('ONBOARDING_OTP', otpParts),
-      ]);
-      expect(purposeDigestCandidates('ONBOARDING_OTP', otpParts, 'hex', now, future)).toEqual([
-        purposeDigest('ONBOARDING_OTP', otpParts),
-        legacy,
-      ]);
-      expect(matchesPurposeDigest('ONBOARDING_OTP', legacy, otpParts, 'hex', now, past)).toBe(false);
-      expect(matchesPurposeDigest('ONBOARDING_OTP', legacy, otpParts, 'hex', now, future)).toBe(true);
+      expect(
+        purposeDigestCandidates('ONBOARDING_OTP', otpParts, 'hex', now, null),
+      ).toEqual([purposeDigest('ONBOARDING_OTP', otpParts)]);
+      expect(
+        purposeDigestCandidates('ONBOARDING_OTP', otpParts, 'hex', now, future),
+      ).toEqual([purposeDigest('ONBOARDING_OTP', otpParts), legacy]);
+      expect(
+        matchesPurposeDigest(
+          'ONBOARDING_OTP',
+          legacy,
+          otpParts,
+          'hex',
+          now,
+          past,
+        ),
+      ).toBe(false);
+      expect(
+        matchesPurposeDigest(
+          'ONBOARDING_OTP',
+          legacy,
+          otpParts,
+          'hex',
+          now,
+          future,
+        ),
+      ).toBe(true);
     });
 
     it('FR-005 helpers reject legacy digests with no window and accept them inside an open window', () => {
       const legacyOtp = legacyRawRootDigest(otpParts);
-      const legacyContact = legacyRawRootDigest(['identity-invitation-contact:v1', 'a@b.example']);
+      const legacyContact = legacyRawRootDigest([
+        'identity-invitation-contact:v1',
+        'a@b.example',
+      ]);
       const legacyGrade = legacyRawRootDigest([gradeBody()]);
       const legacyInvite = legacyRawRootDigest(['invitation-token:v1', 'tok']);
 
       expect(matchesOnboardingOtpCode(legacyOtp, '123456')).toBe(false);
-      expect(matchesInvitationContactDigest(legacyContact, 'a@b.example')).toBe(false);
+      expect(matchesInvitationContactDigest(legacyContact, 'a@b.example')).toBe(
+        false,
+      );
       expect(hasValidGradeRevivalToken(grade, legacyGrade)).toBe(false);
-      expect(invitationTokenDigestCandidates('tok')).not.toContain(legacyInvite);
+      expect(invitationTokenDigestCandidates('tok')).not.toContain(
+        legacyInvite,
+      );
 
-      process.env[LEGACY_DIGEST_WINDOW_ENV] = new Date(Date.now() + 86_400_000).toISOString();
+      process.env[LEGACY_DIGEST_WINDOW_ENV] = new Date(
+        Date.now() + 86_400_000,
+      ).toISOString();
       expect(matchesOnboardingOtpCode(legacyOtp, '123456')).toBe(true);
-      expect(matchesInvitationContactDigest(legacyContact, 'a@b.example')).toBe(true);
+      expect(matchesInvitationContactDigest(legacyContact, 'a@b.example')).toBe(
+        true,
+      );
       expect(hasValidGradeRevivalToken(grade, legacyGrade)).toBe(true);
       expect(invitationTokenDigestCandidates('tok')).toContain(legacyInvite);
 
-      process.env[LEGACY_DIGEST_WINDOW_ENV] = new Date(Date.now() - 86_400_000).toISOString();
+      process.env[LEGACY_DIGEST_WINDOW_ENV] = new Date(
+        Date.now() - 86_400_000,
+      ).toISOString();
       expect(matchesOnboardingOtpCode(legacyOtp, '123456')).toBe(false);
       expect(hasValidGradeRevivalToken(grade, legacyGrade)).toBe(false);
     });
 
     it('FR-005 new-form digests always verify and a wrong code never does', () => {
-      expect(matchesOnboardingOtpCode(hashOnboardingOtpCode('123456'), '123456')).toBe(true);
-      expect(matchesOnboardingOtpCode(hashOnboardingOtpCode('123456'), '654321')).toBe(false);
-      expect(hasValidGradeRevivalToken(grade, createGradeRevivalToken(grade))).toBe(true);
+      expect(
+        matchesOnboardingOtpCode(hashOnboardingOtpCode('123456'), '123456'),
+      ).toBe(true);
+      expect(
+        matchesOnboardingOtpCode(hashOnboardingOtpCode('123456'), '654321'),
+      ).toBe(false);
+      expect(
+        hasValidGradeRevivalToken(grade, createGradeRevivalToken(grade)),
+      ).toBe(true);
       expect(hasValidGradeRevivalToken(grade, 'f'.repeat(64))).toBe(false);
     });
   });

@@ -1,3 +1,5 @@
+// INV-VERIFY-024-TOPOLOGY: Entry point main.tsx wiring only unregisters older workers and runs the legacy queue purge at startup.
+// INV-VERIFY-024-CLASS: Enumerates every portal production source and asserts none registers a worker, writes Cache Storage, imports the cache strategy or opens IndexedDB.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';

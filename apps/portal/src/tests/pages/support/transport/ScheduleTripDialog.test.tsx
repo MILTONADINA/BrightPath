@@ -48,8 +48,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ScheduleTripDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(
+  it('renders no dialog and no schedule action while closed', () => {
+    const { queryByTestId, queryByRole } = wrap(
       <ScheduleTripDialog
         open={false}
         onOpenChange={vi.fn()}
@@ -61,7 +61,8 @@ describe('ScheduleTripDialog', () => {
         isPending={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByTestId('dialog')).toBeNull();
+    expect(queryByRole('button')).toBeNull();
   });
 
   it('renders dialog content when open', () => {

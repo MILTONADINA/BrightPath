@@ -97,11 +97,6 @@ beforeEach(() => {
 });
 
 describe('TertiaryHostelTab', () => {
-  it('renders TertiaryHostelTab without crashing', () => {
-    const { container } = wrap(<TertiaryHostelTab />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders a read failure instead of fabricated zero hostel statistics', () => {
     wire.messBillsError = new Error('mess bills unavailable');
     wrap(<TertiaryHostelTab />);

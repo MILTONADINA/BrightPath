@@ -10,9 +10,7 @@
  * binds the figures; projectAttendanceRate itself never returns it.
  */
 export type AttendanceRateState =
-  | 'COMPUTED'
-  | 'NO_MARKED_ENTRIES'
-  | 'POLICY_UNPUBLISHED';
+  'COMPUTED' | 'NO_MARKED_ENTRIES' | 'POLICY_UNPUBLISHED';
 
 export interface AttendanceProjectionCounts {
   present: number;

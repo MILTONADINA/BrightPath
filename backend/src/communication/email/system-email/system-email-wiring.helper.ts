@@ -15,6 +15,9 @@ import {
   type SystemEmailConfigOutcome,
 } from './system-email-config.helper';
 import { SystemEmailSinkProvider } from './system-email-provider.adapter';
+import type { SystemEmailReleaseAdmission } from './system-email-release-admission.helper';
+import { isReleaseRestrictedRuntime } from '../../../common/guards/release-admission.guard';
+import { unregisteredRouteRefusal } from '../../../release-catalogue/adr007-unregistered-route.helper';
 
 /** What the module's store must offer: initiation plus the redacted denial fact. */
 export type SystemEmailWiringStore = SystemEmailBoundaryStore &
@@ -25,6 +28,8 @@ export interface SystemEmailWiringOptions {
   readonly registry: SystemEmailResolverRegistry;
   readonly env?: () => Readonly<Record<string, string | undefined>>;
   readonly provider?: SystemEmailProvider;
+  readonly admission?: SystemEmailReleaseAdmission;
+  readonly productionAdmittedAtBoot?: boolean;
 }
 
 export interface SystemEmailWiring {
@@ -39,14 +44,36 @@ export function wireSystemEmailBoundary(
   const env = options.env ?? (() => process.env);
   // Built once: the boundary refuses initiation when the provider instance
   // changes between the reservation and the pre-initiation recheck.
-  const provider = options.provider ?? new SystemEmailSinkProvider(env);
+  const provider =
+    options.provider ??
+    new SystemEmailSinkProvider(
+      env,
+      undefined,
+      undefined,
+      () => options.admission?.transportAdmitted() ?? Promise.resolve(false),
+    );
   const auditDenied = (denial: SystemEmailDenial) =>
     options.store.auditDenied(denial);
-  const load = () => loadSystemEmailPolicy(env(), { provider, auditDenied });
+  const load = (productionAdmitted = false) =>
+    loadSystemEmailPolicy(env(), {
+      provider,
+      auditDenied,
+      productionAdmitted,
+    });
   const boundary = new SystemEmailBoundaryService(
     options.store,
     options.registry,
-    () => load().policy,
+    async () =>
+      load(
+        isReleaseRestrictedRuntime(env())
+          ? ((await options.admission?.transportAdmitted()) ?? false)
+          : false,
+      ).policy,
+    async (context) => {
+      if (!isReleaseRestrictedRuntime(env())) return;
+      if (!options.admission) throw unregisteredRouteRefusal();
+      await options.admission.assertPurpose(context);
+    },
   );
-  return { boundary, startup: load() };
+  return { boundary, startup: load(options.productionAdmittedAtBoot) };
 }

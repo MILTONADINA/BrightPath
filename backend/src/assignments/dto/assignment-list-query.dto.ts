@@ -41,7 +41,10 @@ export class AssignmentListQueryDto {
   @Max(100)
   limit: number = 100;
 
-  @ApiPropertyOptional({ description: 'Opaque cursor from the previous page', maxLength: 2048 })
+  @ApiPropertyOptional({
+    description: 'Opaque cursor from the previous page',
+    maxLength: 2048,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(2048)

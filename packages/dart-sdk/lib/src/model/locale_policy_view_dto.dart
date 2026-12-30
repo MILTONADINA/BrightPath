@@ -57,7 +57,7 @@ class _$LocalePolicyViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyViewDto,
-    _$LocalePolicyViewDto,
+    _$LocalePolicyViewDto
   ];
 
   @override
@@ -86,9 +86,8 @@ class _$LocalePolicyViewDtoSerializer
     yield r'variants';
     yield serializers.serialize(
       object.variants,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LocalePolicyVariantDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LocalePolicyVariantDto)]),
     );
     yield r'variants_truncated';
     yield serializers.serialize(
@@ -103,11 +102,9 @@ class _$LocalePolicyViewDtoSerializer
     LocalePolicyViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -146,9 +143,8 @@ class _$LocalePolicyViewDtoSerializer
         case r'variants':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LocalePolicyVariantDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LocalePolicyVariantDto)]),
           ) as BuiltList<LocalePolicyVariantDto>;
           result.variants.replace(valueDes);
           break;

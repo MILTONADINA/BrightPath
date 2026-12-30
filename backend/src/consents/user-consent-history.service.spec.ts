@@ -144,9 +144,7 @@ describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
     const history = await readProfileHistory(deps, subject);
     expect(history.identity).toEqual({ alumni_id: ALUMNUS, version: 1 });
     // Two awards are two exact associations.
-    expect(
-      history.awards.map((a) => [a.award_ref, a.award_version]),
-    ).toEqual([
+    expect(history.awards.map((a) => [a.award_ref, a.award_version])).toEqual([
       ['award-certificate', 3],
       ['award-diploma', 1],
     ]);

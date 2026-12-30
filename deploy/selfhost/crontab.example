@@ -35,11 +35,23 @@ BP_LOG=/var/log/brightpath
 # Vercel: "0 * * * *" — subscription expiry and dunning
 0 * * * * flock -n /var/lock/bp-subscription-lifecycle.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && node dist/cli/run-cron.js subscription-lifecycle' >>"$BP_LOG/subscription-lifecycle.log" 2>&1
 
-# Vercel: "30 3 * * *" — purge storage objects past the retention window
-30 3 * * * flock -n /var/lock/bp-file-purge.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && node dist/cli/run-cron.js file-purge' >>"$BP_LOG/file-purge.log" 2>&1
-
 # Vercel: "15 * * * *" — event feed retention
 15 * * * * flock -n /var/lock/bp-event-feed-retention.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && node dist/cli/run-cron.js event-feed-retention' >>"$BP_LOG/event-feed-retention.log" 2>&1
 
 # Vercel: "*/5 * * * *" — staff exit fences whose effective boundary has passed (FEATURE-30)
 */5 * * * * flock -n /var/lock/bp-principal-exit-fence.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && node dist/cli/run-cron.js principal-exit-fence' >>"$BP_LOG/principal-exit-fence.log" 2>&1
+
+# Vercel: "* * * * *" — drain the communication outbox
+* * * * * flock -n /var/lock/bp-comm-outbox.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && node dist/cli/run-cron.js comm-outbox' >>"$BP_LOG/comm-outbox.log" 2>&1
+
+# Vercel: "* * * * *" — generate cohort exports
+* * * * * flock -n /var/lock/bp-cohort-export-generate.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && node dist/cli/run-cron.js cohort-export-generate' >>"$BP_LOG/cohort-export-generate.log" 2>&1
+
+# Vercel: "20 * * * *" — append-only expiry records for past-due holds
+20 * * * * flock -n /var/lock/bp-comm-evidence-expiry.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && node dist/cli/run-cron.js comm-evidence-expiry' >>"$BP_LOG/comm-evidence-expiry.log" 2>&1
+
+# Vercel: "*/15 * * * *" — scheduled audit seal/checkpoint/verify pass
+*/15 * * * * flock -n /var/lock/bp-audit-integrity.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && node dist/cli/run-cron.js audit-integrity' >>"$BP_LOG/audit-integrity.log" 2>&1
+
+# Vercel: "*/5 * * * *" — dispatch tertiary notices
+*/5 * * * * flock -n /var/lock/bp-tertiary-notice-dispatch.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && node dist/cli/run-cron.js tertiary-notice-dispatch' >>"$BP_LOG/tertiary-notice-dispatch.log" 2>&1

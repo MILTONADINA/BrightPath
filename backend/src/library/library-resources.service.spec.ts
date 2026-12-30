@@ -145,7 +145,11 @@ describe('LibraryResourcesService', () => {
 
   beforeEach(async () => {
     prisma = {
-      profiles: { findUnique: jest.fn() },
+      // A grant that names a user finds that user in the tenant (INV-TENANCY-100).
+      profiles: {
+        findUnique: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue({ id: 'target-user' }),
+      },
       user_roles: { findMany: jest.fn() },
       shared_resources: {
         findFirst: jest.fn(),
@@ -416,7 +420,7 @@ describe('LibraryResourcesService', () => {
         select: { id: true, created_by: true },
       });
       expect(prisma.shared_resources.update).toHaveBeenCalledWith({
-        where: { id: 'res1' },
+        where: { id: 'res1', tenant_id: 't1' },
         data: expect.objectContaining({
           is_published: true,
           published_at: expect.any(Date),
@@ -525,7 +529,7 @@ describe('LibraryResourcesService', () => {
         },
       });
       expect(prisma.resource_permissions.update).toHaveBeenCalledWith({
-        where: { id: 'perm1' },
+        where: { id: 'perm1', tenant_id: 't1' },
         data: { expires_at: expect.any(Date) },
       });
       expect(prisma.resource_permissions.create).not.toHaveBeenCalled();

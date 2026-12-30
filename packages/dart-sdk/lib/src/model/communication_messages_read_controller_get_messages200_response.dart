@@ -20,10 +20,8 @@ part 'communication_messages_read_controller_get_messages200_response.g.dart';
 @BuiltValue()
 abstract class CommunicationMessagesReadControllerGetMessages200Response
     implements
-        Built<
-          CommunicationMessagesReadControllerGetMessages200Response,
-          CommunicationMessagesReadControllerGetMessages200ResponseBuilder
-        > {
+        Built<CommunicationMessagesReadControllerGetMessages200Response,
+            CommunicationMessagesReadControllerGetMessages200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class CommunicationMessagesReadControllerGetMessages200Response
 
   CommunicationMessagesReadControllerGetMessages200Response._();
 
-  factory CommunicationMessagesReadControllerGetMessages200Response([
-    void updates(
-      CommunicationMessagesReadControllerGetMessages200ResponseBuilder b,
-    ),
-  ]) = _$CommunicationMessagesReadControllerGetMessages200Response;
+  factory CommunicationMessagesReadControllerGetMessages200Response(
+          [void updates(
+              CommunicationMessagesReadControllerGetMessages200ResponseBuilder
+                  b)]) =
+      _$CommunicationMessagesReadControllerGetMessages200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CommunicationMessagesReadControllerGetMessages200ResponseBuilder b,
-  ) => b;
+          CommunicationMessagesReadControllerGetMessages200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CommunicationMessagesReadControllerGetMessages200Response>
-  get serializer =>
-      _$CommunicationMessagesReadControllerGetMessages200ResponseSerializer();
+      get serializer =>
+          _$CommunicationMessagesReadControllerGetMessages200ResponseSerializer();
 }
 
 class _$CommunicationMessagesReadControllerGetMessages200ResponseSerializer
     implements
         PrimitiveSerializer<
-          CommunicationMessagesReadControllerGetMessages200Response
-        > {
+            CommunicationMessagesReadControllerGetMessages200Response> {
   @override
   final Iterable<Type> types = const [
     CommunicationMessagesReadControllerGetMessages200Response,
-    _$CommunicationMessagesReadControllerGetMessages200Response,
+    _$CommunicationMessagesReadControllerGetMessages200Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$CommunicationMessagesReadControllerGetMessages200ResponseSerializer
     CommunicationMessagesReadControllerGetMessages200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$CommunicationMessagesReadControllerGetMessages200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required CommunicationMessagesReadControllerGetMessages200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

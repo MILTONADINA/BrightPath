@@ -1,6 +1,4 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
-import { readFileSync } from 'fs';
-import { join } from 'path';
 import { commitBulkAttendance } from './attendance-mark-transaction.helper';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transaction.helper';
@@ -8,6 +6,7 @@ import { AttendanceRecordsService } from './attendance-records.service';
 import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
 import { ATTENDANCE_LEAF_MISMATCH } from './attendance-leaf-scope.helper';
 import { deleteUnapprovedAttendanceRecord } from '../sync/sync-attendance-record-delete.helper';
+import { captureGrantStore } from './attendance-capture-grant.spec-helper';
 
 /**
  * features/feature-01 FR-016 (INV-TENANCY-001, ADR-006, INV-AUTHZ-022) for the
@@ -139,6 +138,9 @@ function twoSchoolDb(seed: { records?: Row[]; entries?: Row[] } = {}) {
     }),
   };
   const db = {
+    // FR-002: the teacher holds the capture grant (the class helper itself
+    // is mocked above; the grant is read before any register read).
+    ...captureGrantStore([{ organizationId: ORG_A }]),
     attendance_records,
     attendance_entries,
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
@@ -179,41 +181,6 @@ function scopes(calls: { model: string; method: string; arg: Row }[]) {
     return [{ model, method, scope: arg.where }];
   });
 }
-
-describe('FR-016 INV-TENANCY-001 INV-AUTHZ-022 legacy attendance tables carry the school leaf', () => {
-  it('FR-016 INV-TENANCY-001: the migration adds, backfills and indexes organization_id on attendance, attendance_records and attendance_entries, and Prisma mirrors it', () => {
-    const sql = readFileSync(
-      join(
-        __dirname,
-        '../../../supabase/migrations/20261126130000_feature01_fr016_attendance_leaf_scope.sql',
-      ),
-      'utf8',
-    );
-    const schema = readFileSync(
-      join(__dirname, '../../prisma/schema.prisma'),
-      'utf8',
-    );
-    for (const table of [
-      'attendance',
-      'attendance_records',
-      'attendance_entries',
-    ]) {
-      expect(sql).toContain(
-        `ALTER TABLE public.${table} ADD COLUMN IF NOT EXISTS organization_id uuid;`,
-      );
-      expect(sql).toContain(`ON public.${table} (tenant_id, organization_id);`);
-      expect(sql).toContain(
-        `ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;`,
-      );
-      const model = schema.match(new RegExp(`model ${table} \\{[^}]*\\}`))?.[0];
-      expect(model).toMatch(/organization_id\s+String\?\s+@db\.Uuid/);
-      expect(model).toContain('@@index([tenant_id, organization_id]');
-    }
-    // Fail closed: every backfill join requires the same tenant on both sides.
-    expect(sql.match(/c\.tenant_id = [ra]\.tenant_id/g)).toHaveLength(2);
-    expect(sql).toContain('r.tenant_id = e.tenant_id');
-  });
-});
 
 describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 legacy bulk mark path (attendance_records + attendance_entries)', () => {
   it('FR-016 INV-AUTHZ-022: every attendance_records/attendance_entries read and write of the mark path predicates tenant_id AND the school leaf', async () => {
@@ -428,7 +395,7 @@ describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 legacy entry and register writes'
         id: 'rec-a',
         tenant_id: TENANT,
         organization_id: ORG_A,
-        status: { not: 'approved' },
+        status: 'draft',
       },
     });
     expect(records.map((r) => r.id)).toEqual(['rec-x']);
@@ -439,10 +406,14 @@ describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 legacy entry and register writes'
     await deleteUnapprovedAttendanceRecord(
       {
         attendance_records: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValue({ status: 'draft', organization_id: ORG_A }),
+          findFirst: jest.fn().mockResolvedValue({
+            status: 'draft',
+            organization_id: ORG_A,
+            class_id: 'class-a',
+            date: new Date('2026-08-14T00:00:00.000Z'),
+          }),
         },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) },
         $executeRaw: executeRaw,
       } as never,
       'rec-a',

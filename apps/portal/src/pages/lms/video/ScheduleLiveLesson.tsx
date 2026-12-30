@@ -114,7 +114,7 @@ export default function ScheduleLiveLesson({ classId, subjectId, label, schoolTi
         </Box>
         <Button
           variant="contained"
-          onClick={submit}
+          onClick={() => { void submit(); }}
           disabled={busy || (lesson !== null && !creating) || !form.local_date || !form.local_start_time || !form.local_end_time}
           sx={{ minHeight: 48, alignSelf: "flex-start" }}
           data-testid="schedule-submit"

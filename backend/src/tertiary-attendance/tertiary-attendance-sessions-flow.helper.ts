@@ -84,7 +84,10 @@ export function tertiaryAttendanceActor(
     scope: Object.freeze({ tenantId, organizationId }),
     actorId,
     roles: Object.freeze(
-      rolesEffectiveInOrganization(req.authorizedRoleRows ?? [], organizationId),
+      rolesEffectiveInOrganization(
+        req.authorizedRoleRows ?? [],
+        organizationId,
+      ),
     ),
   });
 }
@@ -104,7 +107,10 @@ export function boundedTertiaryAttendanceLimit(limit?: number): number {
   return Math.min(Math.max(1, Math.trunc(n)), TERTIARY_ATTENDANCE_PAGE_MAX);
 }
 
-export function tertiaryAttendanceDigest(namespace: string, value: unknown): string {
+export function tertiaryAttendanceDigest(
+  namespace: string,
+  value: unknown,
+): string {
   return idempotencyFingerprint(`tertiary-attendance-${namespace}-v1`, value);
 }
 
@@ -115,7 +121,8 @@ export function assertBatchOutcome(
   if (outcome.kind === 'idempotency_conflict') {
     throw new ConflictException({
       code: IDEMPOTENCY_REUSE_CODE,
-      message: 'This idempotency key is already bound to different request content.',
+      message:
+        'This idempotency key is already bound to different request content.',
     });
   }
   if (outcome.kind === 'version_conflict') {
@@ -194,7 +201,10 @@ export function publicationRequest(
     offeringId: batch.offeringId,
     periodId: batch.periodId,
     timetableVersion: dto.timetable_version,
-    payloadDigest: tertiaryAttendanceDigest('publish', { batch_id: batch.batchId, ...dto }),
+    payloadDigest: tertiaryAttendanceDigest('publish', {
+      batch_id: batch.batchId,
+      ...dto,
+    }),
   };
 }
 
@@ -202,7 +212,11 @@ export function publicationRequest(
 export function nextPublicationLineage(
   versions: readonly PublicationVersion[],
   batchId: string,
-): { lineage: PublicationVersion[]; live: PublicationVersion | null; next: number } {
+): {
+  lineage: PublicationVersion[];
+  live: PublicationVersion | null;
+  next: number;
+} {
   const live = visiblePublication(versions);
   const next = versions.reduce((max, v) => Math.max(max, v.version), 0) + 1;
   const lineage = supersedePublication(
@@ -293,7 +307,8 @@ export function migrationProposalFromDto(
     })),
     existingAggregates: dto.existing_aggregates,
     reviewedAggregates: dto.reviewed_aggregates,
-    reconciliationDecisionAccepted: dto.reconciliation_decision_accepted === true,
+    reconciliationDecisionAccepted:
+      dto.reconciliation_decision_accepted === true,
   };
 }
 

@@ -22,10 +22,8 @@ part 'staff_work_leave_assessment_version_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveAssessmentVersionDto
     implements
-        Built<
-          StaffWorkLeaveAssessmentVersionDto,
-          StaffWorkLeaveAssessmentVersionDtoBuilder
-        > {
+        Built<StaffWorkLeaveAssessmentVersionDto,
+            StaffWorkLeaveAssessmentVersionDtoBuilder> {
   @BuiltValueField(wireName: r'version')
   num get version;
 
@@ -49,9 +47,9 @@ abstract class StaffWorkLeaveAssessmentVersionDto
 
   StaffWorkLeaveAssessmentVersionDto._();
 
-  factory StaffWorkLeaveAssessmentVersionDto([
-    void updates(StaffWorkLeaveAssessmentVersionDtoBuilder b),
-  ]) = _$StaffWorkLeaveAssessmentVersionDto;
+  factory StaffWorkLeaveAssessmentVersionDto(
+          [void updates(StaffWorkLeaveAssessmentVersionDtoBuilder b)]) =
+      _$StaffWorkLeaveAssessmentVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveAssessmentVersionDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$StaffWorkLeaveAssessmentVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveAssessmentVersionDto,
-    _$StaffWorkLeaveAssessmentVersionDto,
+    _$StaffWorkLeaveAssessmentVersionDto
   ];
 
   @override
@@ -93,8 +91,7 @@ class _$StaffWorkLeaveAssessmentVersionDtoSerializer
         : serializers.serialize(
             object.sourceRefs,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           );
     yield r'ratings';
     yield object.ratings == null
@@ -102,8 +99,7 @@ class _$StaffWorkLeaveAssessmentVersionDtoSerializer
         : serializers.serialize(
             object.ratings,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           );
     yield r'reasons';
     yield serializers.serialize(
@@ -130,11 +126,9 @@ class _$StaffWorkLeaveAssessmentVersionDtoSerializer
     StaffWorkLeaveAssessmentVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -167,8 +161,7 @@ class _$StaffWorkLeaveAssessmentVersionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           ) as StaffWorkLeaveAssessmentVersionDtoSourceRefs?;
           if (valueDes == null) continue;
           result.sourceRefs.replace(valueDes);
@@ -177,8 +170,7 @@ class _$StaffWorkLeaveAssessmentVersionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           ) as StaffWorkLeaveAssessmentVersionDtoSourceRefs?;
           if (valueDes == null) continue;
           result.ratings.replace(valueDes);

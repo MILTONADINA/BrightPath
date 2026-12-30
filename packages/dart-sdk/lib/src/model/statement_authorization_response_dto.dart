@@ -16,19 +16,17 @@ part 'statement_authorization_response_dto.g.dart';
 @BuiltValue()
 abstract class StatementAuthorizationResponseDto
     implements
-        Built<
-          StatementAuthorizationResponseDto,
-          StatementAuthorizationResponseDtoBuilder
-        > {
+        Built<StatementAuthorizationResponseDto,
+            StatementAuthorizationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'scope')
   StatementAuthorizationResponseDtoScopeEnum get scope;
   // enum scopeEnum {  tenant,  school,  };
 
   StatementAuthorizationResponseDto._();
 
-  factory StatementAuthorizationResponseDto([
-    void updates(StatementAuthorizationResponseDtoBuilder b),
-  ]) = _$StatementAuthorizationResponseDto;
+  factory StatementAuthorizationResponseDto(
+          [void updates(StatementAuthorizationResponseDtoBuilder b)]) =
+      _$StatementAuthorizationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StatementAuthorizationResponseDtoBuilder b) => b;
@@ -43,7 +41,7 @@ class _$StatementAuthorizationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StatementAuthorizationResponseDto,
-    _$StatementAuthorizationResponseDto,
+    _$StatementAuthorizationResponseDto
   ];
 
   @override
@@ -67,11 +65,9 @@ class _$StatementAuthorizationResponseDtoSerializer
     StatementAuthorizationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -89,9 +85,8 @@ class _$StatementAuthorizationResponseDtoSerializer
         case r'scope':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StatementAuthorizationResponseDtoScopeEnum,
-            ),
+            specifiedType:
+                const FullType(StatementAuthorizationResponseDtoScopeEnum),
           ) as StatementAuthorizationResponseDtoScopeEnum;
           result.scope = valueDes;
           break;
@@ -133,7 +128,7 @@ class StatementAuthorizationResponseDtoScopeEnum extends EnumClass {
       _$statementAuthorizationResponseDtoScopeEnum_school;
 
   static Serializer<StatementAuthorizationResponseDtoScopeEnum>
-  get serializer => _$statementAuthorizationResponseDtoScopeEnumSerializer;
+      get serializer => _$statementAuthorizationResponseDtoScopeEnumSerializer;
 
   const StatementAuthorizationResponseDtoScopeEnum._(String name) : super(name);
 

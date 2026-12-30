@@ -16,7 +16,9 @@ export const PROVIDER_OPERATION_ROUTE_ROLES = [
 ];
 
 /** Actor, tenant and scope from the verified session only. */
-export function providerOperationActorOf(req: RoleScopedRequest): ProviderOperationActor {
+export function providerOperationActorOf(
+  req: RoleScopedRequest,
+): ProviderOperationActor {
   return {
     tenantId: requireTenantId(req.user?.tenant_id),
     userId: requireActorId(req.user?.sub),

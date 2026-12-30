@@ -56,7 +56,8 @@ describe('FR-016 password change, role removal and tenant suspension revoke or f
     // Identity-wide device revocation: one updateMany without a tenant filter.
     expect(
       tx.user_sessions.updateMany.mock.calls.some(
-        (c) => c[0].where.user_id === USER && c[0].where.tenant_id === undefined,
+        (c) =>
+          c[0].where.user_id === USER && c[0].where.tenant_id === undefined,
       ),
     ).toBe(true);
     expect(sqlOf(tx.$queryRaw).some((s) => s.includes('bff_revoke_all('))).toBe(
@@ -80,7 +81,9 @@ describe('FR-016 password change, role removal and tenant suspension revoke or f
         expect(call[0].where.tenant_id).toBe(TENANT);
       }
     }
-    const bff = sqlOf(tx.$executeRaw).find((s) => s.includes('public.bff_sessions'));
+    const bff = sqlOf(tx.$executeRaw).find((s) =>
+      s.includes('public.bff_sessions'),
+    );
     expect(bff).toContain("scope = 'tenant' AND tenant_id =");
     expect(sqlOf(tx.$queryRaw).some((s) => s.includes('bff_revoke_all('))).toBe(
       false,
@@ -104,7 +107,9 @@ describe('FR-016 password change, role removal and tenant suspension revoke or f
   // still refuse authentication outright.
   it('a suspended tenant is fenced at the next authentication boundary for both channels', async () => {
     const tenantRow = (status: string, is_active: boolean | null) => ({
-      tenants: { findUnique: jest.fn().mockResolvedValue({ status, is_active }) },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ status, is_active }),
+      },
     });
     await expect(
       assertTenantActive(tenantRow('suspended', false) as never, TENANT),
@@ -122,7 +127,11 @@ describe('FR-016 password change, role removal and tenant suspension revoke or f
         tenantRow('suspended', false) as never,
         { user },
       );
-      expect(principal).toEqual({ userId: USER, tenantId: TENANT, lifecycle: 'suspended' });
+      expect(principal).toEqual({
+        userId: USER,
+        tenantId: TENANT,
+        lifecycle: 'suspended',
+      });
       const state = {
         tenantLifecycle: principal!.lifecycle,
         restrictions: [],
@@ -134,7 +143,12 @@ describe('FR-016 password change, role removal and tenant suspension revoke or f
         verdict: 'deny',
       });
       expect(
-        evaluateLifecycleBoundary(state, { operationId: 'GRADES_PUBLISH' }, now, TENANT),
+        evaluateLifecycleBoundary(
+          state,
+          { operationId: 'GRADES_PUBLISH' },
+          now,
+          TENANT,
+        ),
       ).toMatchObject({ verdict: 'deny' });
     }
 

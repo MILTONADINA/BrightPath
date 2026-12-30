@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ParentsController } from './parents.controller';
 import { ParentsConsentsController } from './parents-consents.controller';
@@ -58,10 +59,6 @@ describe('ParentsController', () => {
         }
       }
     }
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   describe('getChildren', () => {
@@ -390,161 +387,144 @@ describe('ParentsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // A request with no user, or with an empty tenant/actor, must be refused
+  // before any service (and so any service_role Prisma query) runs.
+  async function expectRefusedWithoutServiceCall(
+    invoke: () => unknown,
+    refusal: new (...args: never[]) => Error = ForbiddenException,
+  ): Promise<void> {
+    await expect((async () => invoke())()).rejects.toThrow(refusal);
+    for (const fn of [
+      ...Object.values(mockParentsService),
+      ...Object.values(mockPrisma).flatMap((model) =>
+        typeof model === 'function' ? [model] : Object.values(model),
+      ),
+    ]) {
+      expect(fn).not.toHaveBeenCalled();
+    }
+  }
+
   it('getChildren — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getChildren(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getChildren({} as any, '00000000-0000-0000-0000-000000000001'),
+    );
   });
 
   it('getChildren — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getChildren(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getChildren(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('getLinkedStudents — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getLinkedStudents(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getLinkedStudents(
+        {} as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('getLinkedStudents — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getLinkedStudents(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getLinkedStudents(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('getActiveChildren — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getActiveChildren(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getActiveChildren(
+        {} as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('getActiveChildren — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getActiveChildren(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getActiveChildren(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('getConsents — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getConsents(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getConsents({} as any, '00000000-0000-0000-0000-000000000001'),
+    );
   });
 
   it('getConsents — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getConsents(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getConsents(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('respondToConsent — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.respondToConsent(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.respondToConsent(
+        {} as any,
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('respondToConsent — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.respondToConsent(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.respondToConsent(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('getConsentRecords — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getConsentRecords(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getConsentRecords(
+        {} as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('getConsentRecords — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getConsentRecords(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getConsentRecords(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('grantConsent — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.grantConsent(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.grantConsent(
+        {} as any,
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('grantConsent — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.grantConsent(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.grantConsent(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 });

@@ -1,6 +1,7 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 import {
   scopeCoversOrganization,
   scopeFromRoleRows,
@@ -111,6 +112,9 @@ export async function createOrganizationAnnouncement(
       prisma.announcements.create({
         data: {
           ...data,
+          ...(typeof data.content === 'string' && {
+            content: sanitizeStoredRichContent(data.content),
+          }),
           tenant_id: tenantId,
           organization_id: organizationId,
           author_id: actorUserId,
@@ -136,7 +140,9 @@ export async function updateOrganizationAnnouncement(
 ) {
   const update: Prisma.announcementsUpdateManyMutationInput = {};
   if (data.title !== undefined) update.title = data.title;
-  if (data.content !== undefined) update.content = data.content;
+  if (data.content !== undefined) {
+    update.content = sanitizeStoredRichContent(data.content);
+  }
   if (data.target_audience !== undefined) {
     update.target_audience = data.target_audience;
   }

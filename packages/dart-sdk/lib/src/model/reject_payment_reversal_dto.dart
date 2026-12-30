@@ -22,9 +22,9 @@ abstract class RejectPaymentReversalDto
 
   RejectPaymentReversalDto._();
 
-  factory RejectPaymentReversalDto([
-    void updates(RejectPaymentReversalDtoBuilder b),
-  ]) = _$RejectPaymentReversalDto;
+  factory RejectPaymentReversalDto(
+          [void updates(RejectPaymentReversalDtoBuilder b)]) =
+      _$RejectPaymentReversalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RejectPaymentReversalDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$RejectPaymentReversalDtoSerializer
   @override
   final Iterable<Type> types = const [
     RejectPaymentReversalDto,
-    _$RejectPaymentReversalDto,
+    _$RejectPaymentReversalDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$RejectPaymentReversalDtoSerializer
     RejectPaymentReversalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

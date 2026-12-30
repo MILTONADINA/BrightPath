@@ -77,6 +77,7 @@ describe('PRODUCTION_CSP', () => {
 describe('DEVELOPMENT_CSP', () => {
   it('includes all production directives as a base', () => {
     // Every production default-src source should be present
+    expect(PRODUCTION_CSP['default-src'].length).toBeGreaterThan(0);
     for (const src of PRODUCTION_CSP['default-src']) {
       expect(DEVELOPMENT_CSP['default-src']).toContain(src);
     }

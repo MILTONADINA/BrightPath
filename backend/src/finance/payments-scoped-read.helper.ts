@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -136,8 +137,8 @@ export async function findScopedPayment(
   actorScope?: ActorOrganizationScope,
 ) {
   const tenantId = await tenant(prisma, userId);
-  if (!tenantId) return null;
-  return readFinanceCohortSnapshot(
+  if (!tenantId) throw new NotFoundException('Payment not found');
+  const payment = await readFinanceCohortSnapshot(
     prisma,
     {
       tenantId,
@@ -159,6 +160,8 @@ export async function findScopedPayment(
         },
       }),
   );
+  if (!payment) throw new NotFoundException('Payment not found');
+  return payment;
 }
 
 export async function findRecentPayments(

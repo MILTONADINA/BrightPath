@@ -28,7 +28,7 @@ export async function writeControlAudit(
       resource_id: fact.resource_id,
       outcome_code: fact.outcome_code,
       actor_id: fact.actor_id,
-      details: (fact.details ?? {}) as Prisma.InputJsonObject,
+      details: fact.details ?? {},
     },
     select: { id: true },
   });

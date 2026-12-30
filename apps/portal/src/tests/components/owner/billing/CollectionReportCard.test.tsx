@@ -43,6 +43,7 @@ vi.mock('@/components/ui/badge', () => ({
 
 import { CollectionReportCard } from '@/components/owner/billing/CollectionReportCard';
 import { BillingInvoice } from '@/types/common';
+import { format, subMonths } from 'date-fns';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -71,14 +72,18 @@ const mockInvoices: Array<BillingInvoice & { currency: string }> = [
 ];
 
 describe('CollectionReportCard', () => {
-  it('renders without crashing with no invoices', () => {
-    const { container } = wrap(<CollectionReportCard />);
-    expect(container).toBeTruthy();
-  });
-
-  it('renders with empty invoices array', () => {
-    const { container } = wrap(<CollectionReportCard invoices={[]} />);
-    expect(container).toBeTruthy();
+  it('lists the last six months, oldest first, each at 0% when there are no invoices', () => {
+    const { getByText, getAllByText } = wrap(<CollectionReportCard />);
+    const expectedMonths = Array.from({ length: 6 }, (_, i) =>
+      format(subMonths(new Date(), 5 - i), 'MMM'),
+    );
+    const rendered = expectedMonths.map((m) => getByText(m));
+    for (let i = 1; i < rendered.length; i += 1) {
+      expect(
+        rendered[i - 1].compareDocumentPosition(rendered[i]) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    expect(getAllByText('0%')).toHaveLength(6);
   });
 
   it('displays the card title', () => {
@@ -101,9 +106,12 @@ describe('CollectionReportCard', () => {
     expect(getByText('Collection Rate')).toBeTruthy();
   });
 
-  it('renders with invoice data', () => {
-    const { container } = wrap(<CollectionReportCard invoices={mockInvoices} />);
-    expect(container).toBeTruthy();
+  it('computes an 80.0% overall rate (and +80.0% month-on-month change) and 80% for the current month from one paid and one pending invoice', () => {
+    const { getByText, getAllByText } = wrap(<CollectionReportCard invoices={mockInvoices} />);
+    // overall rate and the month-on-month badge (80 - 0) both read 80.0%
+    expect(getAllByText('80.0%')).toHaveLength(2);
+    expect(getByText('80%')).toBeTruthy();
+    expect(getAllByText('0%')).toHaveLength(5);
   });
 
   it('renders subscription aggregates in the invoice rows currency', () => {

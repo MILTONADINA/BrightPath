@@ -16,10 +16,8 @@ part 'tenancy_lifecycle_archive_school_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleArchiveSchoolDto
     implements
-        Built<
-          TenancyLifecycleArchiveSchoolDto,
-          TenancyLifecycleArchiveSchoolDtoBuilder
-        > {
+        Built<TenancyLifecycleArchiveSchoolDto,
+            TenancyLifecycleArchiveSchoolDtoBuilder> {
   @BuiltValueField(wireName: r'reason')
   String get reason;
 
@@ -29,9 +27,9 @@ abstract class TenancyLifecycleArchiveSchoolDto
 
   TenancyLifecycleArchiveSchoolDto._();
 
-  factory TenancyLifecycleArchiveSchoolDto([
-    void updates(TenancyLifecycleArchiveSchoolDtoBuilder b),
-  ]) = _$TenancyLifecycleArchiveSchoolDto;
+  factory TenancyLifecycleArchiveSchoolDto(
+          [void updates(TenancyLifecycleArchiveSchoolDtoBuilder b)]) =
+      _$TenancyLifecycleArchiveSchoolDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleArchiveSchoolDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$TenancyLifecycleArchiveSchoolDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleArchiveSchoolDto,
-    _$TenancyLifecycleArchiveSchoolDto,
+    _$TenancyLifecycleArchiveSchoolDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$TenancyLifecycleArchiveSchoolDtoSerializer
     TenancyLifecycleArchiveSchoolDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

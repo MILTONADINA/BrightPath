@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,16 +19,16 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-vi.mock('@/hooks/useAccessibility', () => ({
-  useAccessibility: () => ({
-    preferences: {
-      high_contrast: false,
-      large_text: false,
-      reduce_motion: false,
-    },
-    updatePreference: vi.fn(),
+const a11y = vi.hoisted(() => ({
+  state: {
+    preferences: { high_contrast: false, large_text: false, reduce_motion: false },
     isUpdating: false,
-  }),
+  },
+  updatePreference: vi.fn(),
+}));
+
+vi.mock('@/hooks/useAccessibility', () => ({
+  useAccessibility: () => ({ ...a11y.state, updatePreference: a11y.updatePreference }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -64,9 +64,16 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('AccessibilitySettings', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AccessibilitySettings />);
-    expect(container).toBeTruthy();
+  it('saves exactly the toggled preference for each switch', () => {
+    a11y.updatePreference.mockClear();
+    wrap(<AccessibilitySettings />);
+    fireEvent.click(screen.getByTestId('switch-high-contrast'));
+    expect(a11y.updatePreference).toHaveBeenLastCalledWith({ high_contrast: true });
+    fireEvent.click(screen.getByTestId('switch-large-text'));
+    expect(a11y.updatePreference).toHaveBeenLastCalledWith({ large_text: true });
+    fireEvent.click(screen.getByTestId('switch-reduced-motion'));
+    expect(a11y.updatePreference).toHaveBeenLastCalledWith({ reduce_motion: true });
+    expect(a11y.updatePreference).toHaveBeenCalledTimes(3);
   });
 
   it('shows Accessibility Settings heading', () => {
@@ -125,16 +132,23 @@ describe('AccessibilitySettings', () => {
     expect(screen.getByText('Enable Reduced Motion')).toBeInTheDocument();
   });
 
-  it('renders with preferences set to true', () => {
-    vi.doMock('@/hooks/useAccessibility', () => ({
-      useAccessibility: () => ({
-        preferences: { high_contrast: true, large_text: true, reduce_motion: true },
-        updatePreference: vi.fn(),
+  it('reflects saved preferences as checked switches and locks them while an update is in flight', () => {
+    a11y.state = {
+      preferences: { high_contrast: true, large_text: true, reduce_motion: true },
+      isUpdating: true,
+    };
+    try {
+      wrap(<AccessibilitySettings />);
+      for (const id of ['high-contrast', 'large-text', 'reduced-motion']) {
+        expect(screen.getByTestId(`switch-${id}`)).toBeChecked();
+        expect(screen.getByTestId(`switch-${id}`)).toBeDisabled();
+      }
+    } finally {
+      a11y.state = {
+        preferences: { high_contrast: false, large_text: false, reduce_motion: false },
         isUpdating: false,
-      }),
-    }));
-    const { container } = wrap(<AccessibilitySettings />);
-    expect(container).toBeTruthy();
+      };
+    }
   });
 
   it('shows description for high contrast', () => {

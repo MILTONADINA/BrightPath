@@ -50,7 +50,7 @@ Environment variables are managed via `.env` files. Never commit real secrets to
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `VITE_RECAPTCHA_SITE_KEY` | reCAPTCHA site key | (disabled) |
+| `VITE_RECAPTCHA_SITE_PUBLIC_KEY` | reCAPTCHA site key | (disabled) |
 | `VITE_SANDBOX` | Enable sandbox/test mode | `false` |
 
 ### Payments

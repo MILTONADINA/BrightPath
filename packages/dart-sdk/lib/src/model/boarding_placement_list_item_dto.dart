@@ -29,10 +29,8 @@ part 'boarding_placement_list_item_dto.g.dart';
 @BuiltValue()
 abstract class BoardingPlacementListItemDto
     implements
-        Built<
-          BoardingPlacementListItemDto,
-          BoardingPlacementListItemDtoBuilder
-        > {
+        Built<BoardingPlacementListItemDto,
+            BoardingPlacementListItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -77,9 +75,9 @@ abstract class BoardingPlacementListItemDto
 
   BoardingPlacementListItemDto._();
 
-  factory BoardingPlacementListItemDto([
-    void updates(BoardingPlacementListItemDtoBuilder b),
-  ]) = _$BoardingPlacementListItemDto;
+  factory BoardingPlacementListItemDto(
+          [void updates(BoardingPlacementListItemDtoBuilder b)]) =
+      _$BoardingPlacementListItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingPlacementListItemDtoBuilder b) => b;
@@ -94,7 +92,7 @@ class _$BoardingPlacementListItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     BoardingPlacementListItemDto,
-    _$BoardingPlacementListItemDto,
+    _$BoardingPlacementListItemDto
   ];
 
   @override
@@ -176,9 +174,8 @@ class _$BoardingPlacementListItemDtoSerializer
     yield r'physical_state';
     yield serializers.serialize(
       object.physicalState,
-      specifiedType: const FullType(
-        BoardingPlacementListItemDtoPhysicalStateEnum,
-      ),
+      specifiedType:
+          const FullType(BoardingPlacementListItemDtoPhysicalStateEnum),
     );
   }
 
@@ -188,11 +185,9 @@ class _$BoardingPlacementListItemDtoSerializer
     BoardingPlacementListItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -253,9 +248,8 @@ class _$BoardingPlacementListItemDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              BoardingPlacementListItemDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(BoardingPlacementListItemDtoStatusEnum),
           ) as BoardingPlacementListItemDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -300,9 +294,8 @@ class _$BoardingPlacementListItemDtoSerializer
         case r'physical_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              BoardingPlacementListItemDtoPhysicalStateEnum,
-            ),
+            specifiedType:
+                const FullType(BoardingPlacementListItemDtoPhysicalStateEnum),
           ) as BoardingPlacementListItemDtoPhysicalStateEnum;
           result.physicalState = valueDes;
           break;
@@ -367,10 +360,11 @@ class BoardingPlacementListItemDtoPhysicalStateEnum extends EnumClass {
       _$boardingPlacementListItemDtoPhysicalStateEnum_NOT_RECORDED;
 
   static Serializer<BoardingPlacementListItemDtoPhysicalStateEnum>
-  get serializer => _$boardingPlacementListItemDtoPhysicalStateEnumSerializer;
+      get serializer =>
+          _$boardingPlacementListItemDtoPhysicalStateEnumSerializer;
 
   const BoardingPlacementListItemDtoPhysicalStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<BoardingPlacementListItemDtoPhysicalStateEnum> get values =>
       _$boardingPlacementListItemDtoPhysicalStateEnumValues;

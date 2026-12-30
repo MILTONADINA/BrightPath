@@ -6,6 +6,7 @@ import { AttendanceConfiguredSessionService } from './attendance-configured-sess
 import { PrismaService } from '../prisma/prisma.service';
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
 import { OpenConfiguredSessionDto } from './dto/attendance-configured-session.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 export const TENANT = '11111111-1111-4111-8111-111111111111';
 export const ORG = '22222222-2222-4222-8222-222222222222';
@@ -54,6 +55,9 @@ export const openDto = () =>
 /** One mock client whose transaction runs on itself, so every write is visible. */
 export function configuredPrismaMock() {
   const prisma = {
+    schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    ...auditFactsFake(),
     attendance_sessions: {
       findFirst: jest.fn().mockResolvedValue(null),
       findFirstOrThrow: jest.fn().mockResolvedValue(sessionRow()),
@@ -91,8 +95,8 @@ export function configuredPrismaMock() {
     $transaction: jest.fn(),
   };
   prisma.attendance_commits.findFirst.mockResolvedValue(null);
-  prisma.$transaction.mockImplementation(
-    async (fn: (tx: typeof prisma) => unknown) => fn(prisma),
+  prisma.$transaction.mockImplementation((fn: (tx: typeof prisma) => unknown) =>
+    Promise.resolve(fn(prisma)),
   );
   return prisma;
 }

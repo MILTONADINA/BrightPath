@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { RolesController } from './roles.controller';
 import { RolesContextsController } from './roles-contexts.controller';
 import { RolesPermissionsController } from './roles-permissions.controller';
@@ -8,6 +8,11 @@ import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { ROLE_CONTEXT_RESPONSE_SELECT } from './role-context-response.mapper';
+import {
+  expectRefusal,
+  fixture,
+  mocksCalledDuring,
+} from './refusal-proof.spec-helper';
 
 describe('RolesController', () => {
   let controller: RolesController;
@@ -93,10 +98,6 @@ describe('RolesController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   // ========== GET ROLES ==========
@@ -640,23 +641,29 @@ describe('RolesController', () => {
   // ========== CHECK PERMISSION — now in RolesPermissionsController ==========
 
   describe('checkPermission', () => {
-    it('should allow platform_admin all permissions', async () => {
-      mockPrismaService.user_roles.findFirst.mockResolvedValue({
-        id: 'platform-grant',
-      });
+    it('should give a platform_admin label no permission inside a tenant', async () => {
+      // INV-AUTHZ-350: the target holds only the platform label.
+      mockPrismaService.user_roles.findFirst.mockImplementationOnce(
+        ({ where }: { where: { role: { in: string[] } } }) =>
+          Promise.resolve(
+            where.role.in.includes('platform_admin')
+              ? { id: 'platform-grant' }
+              : null,
+          ),
+      );
       const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'delete',
         entityType: 'students',
       } as any);
-      expect(result).toEqual({ allowed: true });
+      expect(result).toEqual({ allowed: false, reason: 'Permission denied' });
       // R5-15/R5-16: the target lookup MUST be scoped to the caller's tenant
       // (or tenant-global), never an unscoped cross-tenant permission oracle.
       expect(mockPrismaService.user_roles.findFirst).toHaveBeenCalledWith({
         where: {
           user_id: 'user-1',
           OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
-          role: { in: ['platform_admin', 'owner'] },
+          role: { in: ['owner'] },
         },
         select: { id: true },
       });
@@ -865,37 +872,47 @@ describe('RolesController', () => {
   // (the canonical handler is AuthController.getCurrentUserRoles). This probe
   // now exercises the falsy-tenant branch on a surviving handler instead.
   it('getEffectiveRoles — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getEffectiveRoles(
-          {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-          } as any,
-          'user-2',
-        ),
-      );
-    } catch (_) {}
+    // A tenantless caller fails closed: an empty answer, no role read at all
+    // (a NULL tenant predicate must never match every tenant's rows).
+    const roleReads = await mocksCalledDuring(
+      { mockPrismaService },
+      async () => {
+        await expect(
+          controller.getEffectiveRoles(
+            fixture({ user: { sub: '', tenant_id: '' } }),
+            'user-2',
+          ),
+        ).resolves.toEqual([]);
+      },
+    );
+    expect(roleReads).toBe(0);
   });
 
   it('getAllContexts — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        contextsController.getAllContexts({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockPrismaService, mockReq },
+      () =>
+        contextsController.getAllContexts(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'No tenant context',
+    );
   });
 
   it('createRoleContext — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockPrismaService, mockReq },
+      () =>
         contextsController.createRoleContext(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'No tenant context',
+    );
   });
 });
 
@@ -927,9 +944,11 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
     const prisma = {
       ...reads,
       user_roles: {
-        findMany: jest.fn().mockResolvedValue([
-          { role: 'admin', tenant_id: 'tenant-1', organization_id: SCHOOL_A },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { role: 'admin', tenant_id: 'tenant-1', organization_id: SCHOOL_A },
+          ]),
         findFirst: jest.fn(),
       },
       organizations: {
@@ -945,7 +964,10 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
     };
     const guard = new RolesGuard(reflector as never, prisma as never);
     const warn = jest
-      .spyOn((guard as unknown as { logger: { warn: jest.Mock } }).logger, 'warn')
+      .spyOn(
+        (guard as unknown as { logger: { warn: jest.Mock } }).logger,
+        'warn',
+      )
       .mockImplementation(() => undefined);
     const request: Record<string, unknown> = {
       user: { sub: PRINCIPAL_ID, tenant_id: 'tenant-1' },
@@ -964,7 +986,7 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
       .canActivate(context as never)
       .then(() => null)
       .catch((error: unknown) => error);
-    expect(denial).toBeInstanceOf(ForbiddenException);
+    expect(denial).toBeInstanceOf(NotFoundException);
     const message = (denial as Error).message;
     expect(message).not.toContain(SCHOOL_B);
     expect(message).not.toContain(PRINCIPAL_ID);

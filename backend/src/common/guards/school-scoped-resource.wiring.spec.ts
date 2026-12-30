@@ -16,9 +16,37 @@ import {
 const guardsOf = (target: object): unknown[] =>
   (Reflect.getMetadata('__guards__', target) as unknown[] | undefined) ?? [];
 
+/** Handlers of a controller whose route path carries a by-id parameter. */
+const byIdHandlers = (controller: { prototype: object }): string[] =>
+  Object.getOwnPropertyNames(controller.prototype).filter((name) => {
+    if (name === 'constructor') return false;
+    const handler: unknown = Reflect.get(controller.prototype, name);
+    if (typeof handler !== 'function') return false;
+    const path: unknown = Reflect.getMetadata('path', handler);
+    return typeof path === 'string' && /:(id|studentId)\b/.test(path);
+  });
+
 describe('school scope guard wiring (INV-TENANCY-013)', () => {
+  // StudentsProfileController also serves the legacy counselling doors, which
+  // carry the counselling guards and no by-id parameter (feature 10 FR-007), so
+  // its school guard sits on the by-id handlers. Every such handler must carry
+  // it, at class or handler level; a new by-id route without it fails here.
+  it('StudentsProfileController guards every :id / :studentId read by school', () => {
+    const handlers = byIdHandlers(StudentsProfileController);
+    expect(handlers).toEqual(['getCoursesCount']);
+    for (const name of handlers) {
+      const handler: object = Reflect.get(
+        StudentsProfileController.prototype,
+        name,
+      );
+      expect([
+        ...guardsOf(StudentsProfileController),
+        ...guardsOf(handler),
+      ]).toContain(StudentSchoolScopeGuard);
+    }
+  });
+
   it.each([
-    ['StudentsProfileController', StudentsProfileController],
     ['StudentsPagesController', StudentsPagesController],
     ['EnrollmentsController', EnrollmentsController],
     ['StudentsTranscriptController', StudentsTranscriptController],

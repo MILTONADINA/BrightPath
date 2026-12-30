@@ -16,10 +16,8 @@ part 'record_boundary_calendar_publish_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryCalendarPublishDto
     implements
-        Built<
-          RecordBoundaryCalendarPublishDto,
-          RecordBoundaryCalendarPublishDtoBuilder
-        > {
+        Built<RecordBoundaryCalendarPublishDto,
+            RecordBoundaryCalendarPublishDtoBuilder> {
   /// Client intent; a replay returns the same version
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -30,9 +28,9 @@ abstract class RecordBoundaryCalendarPublishDto
 
   RecordBoundaryCalendarPublishDto._();
 
-  factory RecordBoundaryCalendarPublishDto([
-    void updates(RecordBoundaryCalendarPublishDtoBuilder b),
-  ]) = _$RecordBoundaryCalendarPublishDto;
+  factory RecordBoundaryCalendarPublishDto(
+          [void updates(RecordBoundaryCalendarPublishDtoBuilder b)]) =
+      _$RecordBoundaryCalendarPublishDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryCalendarPublishDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$RecordBoundaryCalendarPublishDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryCalendarPublishDto,
-    _$RecordBoundaryCalendarPublishDto,
+    _$RecordBoundaryCalendarPublishDto
   ];
 
   @override
@@ -78,11 +76,9 @@ class _$RecordBoundaryCalendarPublishDtoSerializer
     RecordBoundaryCalendarPublishDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

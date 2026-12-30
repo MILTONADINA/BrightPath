@@ -55,9 +55,13 @@ describe('AttendanceReports', () => {
     mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } } });
   });
 
-  it('renders AttendanceReports without crashing', () => {
-    const { container } = makeWrap()(<AttendanceReports />);
-    expect(container).toBeTruthy();
+  it('shows a skeleton while the report loads, then the "Attendance report unavailable" error when the read fails', async () => {
+    mockGet.mockRejectedValue(new Error('denied'));
+    makeWrap()(<AttendanceReports />);
+    expect(screen.getByTestId('skeleton')).toBeInTheDocument();
+    expect(await screen.findByText('Attendance report unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No attendance data found')).not.toBeInTheDocument();
+    expect(mockGet).toHaveBeenCalledWith('/exams/completeness/class-sections');
   });
 
   it('unwraps the paginated { data, meta } records envelope when grouping', async () => {

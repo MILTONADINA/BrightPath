@@ -1,5 +1,5 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
-import axios from 'axios';
+import { Injectable } from '@nestjs/common';
+import { providerAxios } from '../common/provider-http-deadline.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import {
@@ -15,9 +15,10 @@ import {
 } from './canonical-gateway-settings.helper';
 import { resolveFinanceTenant } from './finance-tenant-context.helper';
 import { gatewayOperationAdmissionStatus as admissionStatus } from './gateway-operation-admission-status.helper';
+import { financeForbidden } from './finance-refusal';
 
 type Result = { success: boolean; message?: string };
-
+const GATEWAY_CONNECTION_TIMEOUT_MS = 10000;
 @Injectable()
 export class FinanceGatewaySettingsService {
   constructor(
@@ -122,7 +123,7 @@ export class FinanceGatewaySettingsService {
     trustedTenantId?: string,
   ): Promise<Result> {
     const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     await this.upsertForTenant(t, gateway, dto);
     return { success: true };
   }
@@ -144,7 +145,6 @@ export class FinanceGatewaySettingsService {
     });
   }
 
-  /** Live connection test against the gateway using stored credentials. */
   async test(
     userId: string,
     gateway: string,
@@ -164,14 +164,17 @@ export class FinanceGatewaySettingsService {
         const base = cfg.is_sandbox
           ? 'https://sandbox.safaricom.co.ke'
           : 'https://api.safaricom.co.ke';
-        await axios.get(
+        await providerAxios.get(
           `${base}/oauth/v1/generate?grant_type=client_credentials`,
-          { headers: { Authorization: `Basic ${auth}` }, timeout: 10000 },
+          {
+            headers: { Authorization: `Basic ${auth}` },
+            timeout: GATEWAY_CONNECTION_TIMEOUT_MS,
+          },
         );
       } else {
-        await axios.get('https://api.stripe.com/v1/balance', {
+        await providerAxios.get('https://api.stripe.com/v1/balance', {
           headers: { Authorization: `Bearer ${cfg.secret_key as string}` },
-          timeout: 10000,
+          timeout: GATEWAY_CONNECTION_TIMEOUT_MS,
         });
       }
       return { success: true, message: 'Connection successful' };
@@ -189,7 +192,7 @@ export class FinanceGatewaySettingsService {
     trustedTenantId?: string,
   ): Promise<Result> {
     const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const provider = await resolveGatewayProvider(this.prisma, t, gatewayId);
     await this.upsertForTenant(t, provider, config);
     return { success: true };

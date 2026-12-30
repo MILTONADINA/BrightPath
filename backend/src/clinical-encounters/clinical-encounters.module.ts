@@ -10,10 +10,21 @@ import {
   UnconfiguredClinicalAuthority,
   UnconfiguredClinicalConsent,
 } from './clinical-encounter.ports';
+import { familyControllersInBuild } from '../common/department-family-release.helper';
+
+/**
+ * Feature 13 FR-003 (LB-06-F15): the health family (BP-DEPT-HEALTH-001) is
+ * absent from FIRST_SCHOOL_PORTAL_V1, so a release-restricted runtime
+ * registers none of these controllers (router 404, no OpenAPI path).
+ */
+export const CLINICAL_ENCOUNTERS_CONTROLLERS = familyControllersInBuild(
+  'BP-DEPT-HEALTH-001',
+  [ClinicalEncountersController, ClinicalConsentPolicyController],
+);
 
 @Module({
   imports: [PrismaModule],
-  controllers: [ClinicalEncountersController, ClinicalConsentPolicyController],
+  controllers: [...CLINICAL_ENCOUNTERS_CONTROLLERS],
   providers: [
     ClinicalEncounterCorrectionService,
     ClinicalConsentPolicyService,

@@ -53,9 +53,9 @@ abstract class TenantIsolationAuditFactDto
 
   TenantIsolationAuditFactDto._();
 
-  factory TenantIsolationAuditFactDto([
-    void updates(TenantIsolationAuditFactDtoBuilder b),
-  ]) = _$TenantIsolationAuditFactDto;
+  factory TenantIsolationAuditFactDto(
+          [void updates(TenantIsolationAuditFactDtoBuilder b)]) =
+      _$TenantIsolationAuditFactDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenantIsolationAuditFactDtoBuilder b) => b;
@@ -70,7 +70,7 @@ class _$TenantIsolationAuditFactDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenantIsolationAuditFactDto,
-    _$TenantIsolationAuditFactDto,
+    _$TenantIsolationAuditFactDto
   ];
 
   @override
@@ -140,11 +140,9 @@ class _$TenantIsolationAuditFactDtoSerializer
     TenantIsolationAuditFactDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

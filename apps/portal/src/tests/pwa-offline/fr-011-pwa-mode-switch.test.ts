@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Entry point main.tsx and retire-legacy-sw import wiring enforce PWA mode off on every load and register no worker.
 /**
  * Feature 27 FR-011 (BP-PWA-OFFLINE-BOUNDARY-001), US-27.3.
  *

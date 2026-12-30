@@ -36,9 +36,9 @@ abstract class AlumniNewsletterComposeDto
 
   AlumniNewsletterComposeDto._();
 
-  factory AlumniNewsletterComposeDto([
-    void updates(AlumniNewsletterComposeDtoBuilder b),
-  ]) = _$AlumniNewsletterComposeDto;
+  factory AlumniNewsletterComposeDto(
+          [void updates(AlumniNewsletterComposeDtoBuilder b)]) =
+      _$AlumniNewsletterComposeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniNewsletterComposeDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$AlumniNewsletterComposeDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniNewsletterComposeDto,
-    _$AlumniNewsletterComposeDto,
+    _$AlumniNewsletterComposeDto
   ];
 
   @override
@@ -82,9 +82,8 @@ class _$AlumniNewsletterComposeDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniNewsletterItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AlumniNewsletterItemDto)]),
     );
   }
 
@@ -94,11 +93,9 @@ class _$AlumniNewsletterComposeDtoSerializer
     AlumniNewsletterComposeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,9 +134,8 @@ class _$AlumniNewsletterComposeDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniNewsletterItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(AlumniNewsletterItemDto)]),
           ) as BuiltList<AlumniNewsletterItemDto>;
           result.items.replace(valueDes);
           break;

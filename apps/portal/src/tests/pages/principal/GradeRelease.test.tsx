@@ -116,11 +116,6 @@ describe('GradeRelease', () => {
     expect(queryClient.getQueryState(['current-term', 't1', '2026-08-22'])).toBeDefined();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<GradeRelease />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the Grade Release page header', () => {
     const { getByText } = wrap(<GradeRelease />);
     expect(getByText('Grade Release')).toBeTruthy();

@@ -10,16 +10,11 @@ import {
   isUniqueViolation,
   journeyDigest,
   journeyNotFound,
-  journeyPageSize,
-  resolveJourneyAssignment,
-  resolveJourneyLearner,
 } from '../lms-assignment-journey.helper';
 import {
-  LEARNER_VISIBLE_RESULT_STATES,
   boundedScore,
   resolveScopedAttempt,
   resultStateFor,
-  resultView,
   writeResult,
 } from './lms-assignment-result.helper';
 import { attemptMaxScore } from './lms-assignment-attempt.helper';
@@ -27,6 +22,11 @@ import {
   LmsAssignmentJourneyPageQueryDto,
   LmsAssignmentJourneyRecordResultDto,
 } from '../dto/lms-assignment-journey.dto';
+import {
+  listLearnerResults,
+  markResultRead,
+  listResultHistory,
+} from './lms-assignment-result-learner.helper';
 
 /** US-64.3 / FR-008..FR-010: versioned results, separate delivery and read state. */
 @Injectable()
@@ -41,7 +41,12 @@ export class LmsAssignmentResultService {
   ) {
     const scoped = await resolveScopedAttempt(this.prisma, tenantId, attemptId);
     const { scope } = scoped;
-    await assertJourneyStaffAuthority(this.prisma, scope, actorId, LMS_JOURNEY_CAPABILITY.GRADE);
+    await assertJourneyStaffAuthority(
+      this.prisma,
+      scope,
+      actorId,
+      LMS_JOURNEY_CAPABILITY.GRADE,
+    );
     const digest = journeyDigest({
       op: LMS_JOURNEY_OPERATION.RECORD_RESULT,
       tenantId,
@@ -56,17 +61,26 @@ export class LmsAssignmentResultService {
     const replay = await this.replay(tenantId, dto.intent_id, digest);
     if (replay) return replay;
 
-    const { maxScore } = await attemptMaxScore(this.prisma, scope, scoped.attempt.policy_version);
+    const { maxScore } = await attemptMaxScore(
+      this.prisma,
+      scope,
+      scoped.attempt.policy_version,
+    );
     if (!maxScore) throw journeyNotFound();
     const score = boundedScore(dto.score, maxScore);
     const now = new Date();
     const state = resultStateFor(dto.action, scope, now);
     const latest = await this.prisma.assignment_results.findFirst({
-      where: { tenant_id: tenantId, organization_id: scope.organizationId, attempt_id: attemptId },
+      where: {
+        tenant_id: tenantId,
+        organization_id: scope.organizationId,
+        attempt_id: attemptId,
+      },
       orderBy: { result_version: 'desc' },
       select: { id: true, result_version: true },
     });
-    if ((latest?.result_version ?? 0) !== dto.baseResultVersion) throw this.staleBase();
+    if ((latest?.result_version ?? 0) !== dto.baseResultVersion)
+      throw this.staleBase();
     try {
       const row = await this.prisma.$transaction((tx) =>
         writeResult(tx, {
@@ -82,7 +96,14 @@ export class LmsAssignmentResultService {
           now,
         }),
       );
-      return { replayed: false, body: { resultId: row.id, resultVersion: row.result_version, state: row.state } };
+      return {
+        replayed: false,
+        body: {
+          resultId: row.id,
+          resultVersion: row.result_version,
+          state: row.state,
+        },
+      };
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       const raced = await this.replay(tenantId, dto.intent_id, digest);
@@ -101,13 +122,22 @@ export class LmsAssignmentResultService {
   private async replay(tenantId: string, intentId: string, digest: string) {
     const prior = await this.prisma.assignment_results.findFirst({
       where: { tenant_id: tenantId, intent_id: intentId },
-      select: { id: true, result_version: true, state: true, effect_digest: true },
+      select: {
+        id: true,
+        result_version: true,
+        state: true,
+        effect_digest: true,
+      },
     });
     if (!prior) return null;
     assertSameIntent(prior.effect_digest, digest);
     return {
       replayed: true,
-      body: { resultId: prior.id, resultVersion: prior.result_version, state: prior.state },
+      body: {
+        resultId: prior.id,
+        resultVersion: prior.result_version,
+        state: prior.state,
+      },
     };
   }
 
@@ -118,65 +148,20 @@ export class LmsAssignmentResultService {
     attemptId: string,
     query: LmsAssignmentJourneyPageQueryDto,
   ) {
-    const { scope } = await resolveScopedAttempt(this.prisma, tenantId, attemptId);
-    await assertJourneyStaffAuthority(this.prisma, scope, actorId, LMS_JOURNEY_CAPABILITY.GRADE);
-    const take = journeyPageSize(query.limit);
-    const rows = await this.prisma.assignment_results.findMany({
-      where: { tenant_id: tenantId, organization_id: scope.organizationId, attempt_id: attemptId },
-      orderBy: { result_version: 'desc' },
-      take,
-    });
-    return { data: rows.map(resultView), nextCursor: null };
+    return listResultHistory(this.prisma, tenantId, actorId, attemptId, query);
   }
 
   /** Learner projection: released versions only, delivery and read state as separate fields. */
   async learnerResults(tenantId: string, userId: string, assignmentId: string) {
-    const scope = await resolveJourneyAssignment(this.prisma, tenantId, assignmentId);
-    const { studentId } = await resolveJourneyLearner(this.prisma, scope, userId);
-    const where = { tenant_id: tenantId, organization_id: scope.organizationId };
-    const attempts = await this.prisma.lms_assignment_attempts.findMany({
-      where: { ...where, assignment_id: assignmentId, student_id: studentId },
-      select: { id: true },
-      take: 100,
-    });
-    const rows = attempts.length
-      ? await this.prisma.assignment_results.findMany({
-          where: {
-            ...where,
-            attempt_id: { in: attempts.map((a) => a.id) },
-            state: { in: [...LEARNER_VISIBLE_RESULT_STATES] },
-          },
-          orderBy: [{ attempt_id: 'asc' }, { result_version: 'desc' }],
-          take: 100,
-        })
-      : [];
-    const reads = rows.length
-      ? await this.prisma.assignment_result_reads.findMany({
-          where: { ...where, student_id: studentId, result_id: { in: rows.map((r) => r.id) } },
-          select: { result_id: true, read_at: true },
-          take: rows.length,
-        })
-      : [];
-    const readAt = new Map(reads.map((r) => [r.result_id, r.read_at.toISOString()]));
-    return {
-      data: rows.map((row) => ({ ...resultView(row), readAt: readAt.get(row.id) ?? null })),
-    };
+    return listLearnerResults(this.prisma, tenantId, userId, assignmentId);
   }
 
   /** FR-010: a human read is its own event; it never touches delivery state. */
-  async markRead(tenantId: string, userId: string, resultId: string): Promise<void> {
-    const result = await this.prisma.assignment_results.findFirst({
-      where: { id: resultId, tenant_id: tenantId, state: { in: [...LEARNER_VISIBLE_RESULT_STATES] } },
-      select: { id: true, attempt_id: true, organization_id: true },
-    });
-    if (!result) throw journeyNotFound();
-    const { scope, attempt } = await resolveScopedAttempt(this.prisma, tenantId, result.attempt_id);
-    if (scope.organizationId !== result.organization_id) throw journeyNotFound();
-    const { studentId } = await resolveJourneyLearner(this.prisma, scope, userId);
-    if (attempt.student_id !== studentId) throw journeyNotFound();
-    await this.prisma.assignment_result_reads.createMany({
-      data: [{ tenant_id: tenantId, organization_id: scope.organizationId, result_id: result.id, student_id: studentId }],
-      skipDuplicates: true,
-    });
+  async markRead(
+    tenantId: string,
+    userId: string,
+    resultId: string,
+  ): Promise<void> {
+    return markResultRead(this.prisma, tenantId, userId, resultId);
   }
 }

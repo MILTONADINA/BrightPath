@@ -103,9 +103,9 @@ abstract class LibraryReturnResponseDto
 
   LibraryReturnResponseDto._();
 
-  factory LibraryReturnResponseDto([
-    void updates(LibraryReturnResponseDtoBuilder b),
-  ]) = _$LibraryReturnResponseDto;
+  factory LibraryReturnResponseDto(
+          [void updates(LibraryReturnResponseDtoBuilder b)]) =
+      _$LibraryReturnResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryReturnResponseDtoBuilder b) => b;
@@ -120,7 +120,7 @@ class _$LibraryReturnResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryReturnResponseDto,
-    _$LibraryReturnResponseDto,
+    _$LibraryReturnResponseDto
   ];
 
   @override
@@ -255,11 +255,9 @@ class _$LibraryReturnResponseDtoSerializer
     LibraryReturnResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -291,9 +289,8 @@ class _$LibraryReturnResponseDtoSerializer
         case r'borrower_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LibraryReturnResponseDtoBorrowerTypeEnum,
-            ),
+            specifiedType:
+                const FullType(LibraryReturnResponseDtoBorrowerTypeEnum),
           ) as LibraryReturnResponseDtoBorrowerTypeEnum;
           result.borrowerType = valueDes;
           break;

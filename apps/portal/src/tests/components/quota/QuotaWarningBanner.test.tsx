@@ -107,11 +107,6 @@ describe('QuotaWarningBanner - 80% warning', () => {
     mockUseQuotaWarning.mockReturnValue(warningState80);
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<QuotaWarningBanner featureKey="students" />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders warning title', () => {
     wrap(<QuotaWarningBanner featureKey="students" />);
     expect(screen.getByText('Quota Usage Warning')).toBeTruthy();

@@ -43,7 +43,8 @@ export interface SinglePartNameOptions {
   family?: string;
 }
 
-const text = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
+const text = (v: unknown): string | undefined =>
+  typeof v === 'string' ? v : undefined;
 const blank = (v: unknown): boolean => typeof v !== 'string' || v.trim() === '';
 
 /** Split exactly as the services persist a full name (first / last token). */
@@ -65,11 +66,17 @@ export function singlePartNameVerdict(
   if (options.mode === 'full') {
     if (typeof given !== 'string') return { ok: false, reason: 'not_text' };
     const split = splitFullName(given);
-    return validateNameParts({ given_name: split.given, family_name: split.family });
+    return validateNameParts({
+      given_name: split.given,
+      family_name: split.family,
+    });
   }
 
   if (options.mode === 'create') {
-    return validateNameParts({ given_name: text(given), family_name: text(family) });
+    return validateNameParts({
+      given_name: text(given),
+      family_name: text(family),
+    });
   }
 
   // update

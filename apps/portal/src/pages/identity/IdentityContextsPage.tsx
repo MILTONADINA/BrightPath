@@ -56,6 +56,13 @@ export default function IdentityContextsPage() {
     <Box sx={{ maxWidth: 720, mx: "auto", p: { xs: 1, sm: 3 } }}>
       <ContextPicker
         state={contexts.state}
+        moreContexts={contexts.more}
+        paging={{
+          hasNextPage: contexts.hasNextPage,
+          loading: contexts.loadingMore,
+          error: contexts.moreError,
+          onShowMore: contexts.showMore,
+        }}
         online={online}
         switching={switching}
         failure={failure}

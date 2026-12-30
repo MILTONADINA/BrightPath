@@ -154,7 +154,13 @@ export function useProviderMfaCeremony(options: UseProviderMfaCeremonyOptions = 
 
   const clearError = useCallback(() => setError(null), []);
 
-  return { enroll, challenge, replace, remove, pending, busy: pending !== null, error, clearError };
+  const verify = useCallback(
+    (factorId: string, code: string) =>
+      run('verify', [factorId, code], (intentId) => transport.verify(factorId, code, intentId)),
+    [run, transport],
+  );
+
+  return { enroll, verify, challenge, replace, remove, pending, busy: pending !== null, error, clearError };
 }
 
 export type ProviderMfaCeremony = ReturnType<typeof useProviderMfaCeremony>;

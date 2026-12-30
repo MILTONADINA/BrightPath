@@ -21,10 +21,8 @@ part 'payroll_payslip_issue_response_dto.g.dart';
 @BuiltValue()
 abstract class PayrollPayslipIssueResponseDto
     implements
-        Built<
-          PayrollPayslipIssueResponseDto,
-          PayrollPayslipIssueResponseDtoBuilder
-        > {
+        Built<PayrollPayslipIssueResponseDto,
+            PayrollPayslipIssueResponseDtoBuilder> {
   @BuiltValueField(wireName: r'runId')
   String get runId;
 
@@ -43,9 +41,9 @@ abstract class PayrollPayslipIssueResponseDto
 
   PayrollPayslipIssueResponseDto._();
 
-  factory PayrollPayslipIssueResponseDto([
-    void updates(PayrollPayslipIssueResponseDtoBuilder b),
-  ]) = _$PayrollPayslipIssueResponseDto;
+  factory PayrollPayslipIssueResponseDto(
+          [void updates(PayrollPayslipIssueResponseDtoBuilder b)]) =
+      _$PayrollPayslipIssueResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollPayslipIssueResponseDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$PayrollPayslipIssueResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollPayslipIssueResponseDto,
-    _$PayrollPayslipIssueResponseDto,
+    _$PayrollPayslipIssueResponseDto
   ];
 
   @override
@@ -89,9 +87,8 @@ class _$PayrollPayslipIssueResponseDtoSerializer
     yield r'payslips';
     yield serializers.serialize(
       object.payslips,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PayrollPayslipIssueItemResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PayrollPayslipIssueItemResponseDto)]),
     );
     yield r'notice';
     yield serializers.serialize(
@@ -106,11 +103,9 @@ class _$PayrollPayslipIssueResponseDtoSerializer
     PayrollPayslipIssueResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -149,9 +144,8 @@ class _$PayrollPayslipIssueResponseDtoSerializer
         case r'payslips':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PayrollPayslipIssueItemResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PayrollPayslipIssueItemResponseDto)]),
           ) as BuiltList<PayrollPayslipIssueItemResponseDto>;
           result.payslips.replace(valueDes);
           break;

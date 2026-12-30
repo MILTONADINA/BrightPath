@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { ErrorCode } from '../../common/errors/error-codes';
-import { ENROLMENT_FORBIDDEN_EFFECTS, ENROLMENT_WRITE_SURFACE } from '../../enrolment-create/enrolment-side-effect.guard';
+import {
+  ENROLMENT_FORBIDDEN_EFFECTS,
+  ENROLMENT_WRITE_SURFACE,
+} from '../../enrolment-create/enrolment-side-effect.guard';
 import { TransfersService } from './transfers.service';
 import { TRANSFER_WRITE_SURFACE } from './transfer-record.helper';
 import { T, codeOf, requestBody } from './transfers.spec-helper';
@@ -37,7 +40,10 @@ function untouchedPrisma() {
 
 describe('US-31.4 enrolment and internal transfer without side effects', () => {
   it.each([
-    ['request', (s: TransfersService) => s.request(T.TENANT, T.REQUESTER, requestBody())],
+    [
+      'request',
+      (s: TransfersService) => s.request(T.TENANT, T.REQUESTER, requestBody()),
+    ],
     [
       'source decision',
       (s: TransfersService) =>
@@ -79,8 +85,13 @@ describe('US-31.4 enrolment and internal transfer without side effects', () => {
   // learner-membership/US-31.4.transfer-route-merge.spec.ts with the surviving handler.
 
   it('enrolment then transfer: neither write surface carries a guardian grant, invoice or placement', () => {
-    const forbidden = new Set(Object.values(ENROLMENT_FORBIDDEN_EFFECTS).flat());
-    for (const [delegate] of [...ENROLMENT_WRITE_SURFACE, ...TRANSFER_WRITE_SURFACE]) {
+    const forbidden = new Set(
+      Object.values(ENROLMENT_FORBIDDEN_EFFECTS).flat(),
+    );
+    for (const [delegate] of [
+      ...ENROLMENT_WRITE_SURFACE,
+      ...TRANSFER_WRITE_SURFACE,
+    ]) {
       expect(forbidden.has(delegate)).toBe(false);
     }
   });

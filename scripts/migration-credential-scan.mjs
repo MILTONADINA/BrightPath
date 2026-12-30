@@ -32,9 +32,8 @@
  *   node scripts/migration-credential-scan.mjs [dir]   # scan (selftest first)
  *   node scripts/migration-credential-scan.mjs --selftest
  */
-import { readFileSync, readdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 
 /**
  * Blank out SQL comments while preserving every byte offset and newline, so a

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies AppModule APP_GUARD registration order puts the ADR-007 guard before the feature 39 guard.
 /**
  * INV-AUTHZ-028: feature 39 release control is subordinate to ADR-007.
  *

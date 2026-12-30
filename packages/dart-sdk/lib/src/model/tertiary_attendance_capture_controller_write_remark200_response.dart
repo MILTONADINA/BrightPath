@@ -20,10 +20,8 @@ part 'tertiary_attendance_capture_controller_write_remark200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceCaptureControllerWriteRemark200Response
     implements
-        Built<
-          TertiaryAttendanceCaptureControllerWriteRemark200Response,
-          TertiaryAttendanceCaptureControllerWriteRemark200ResponseBuilder
-        > {
+        Built<TertiaryAttendanceCaptureControllerWriteRemark200Response,
+            TertiaryAttendanceCaptureControllerWriteRemark200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class TertiaryAttendanceCaptureControllerWriteRemark200Response
 
   TertiaryAttendanceCaptureControllerWriteRemark200Response._();
 
-  factory TertiaryAttendanceCaptureControllerWriteRemark200Response([
-    void updates(
-      TertiaryAttendanceCaptureControllerWriteRemark200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAttendanceCaptureControllerWriteRemark200Response;
+  factory TertiaryAttendanceCaptureControllerWriteRemark200Response(
+          [void updates(
+              TertiaryAttendanceCaptureControllerWriteRemark200ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendanceCaptureControllerWriteRemark200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceCaptureControllerWriteRemark200ResponseBuilder b,
-  ) => b;
+          TertiaryAttendanceCaptureControllerWriteRemark200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAttendanceCaptureControllerWriteRemark200Response>
-  get serializer =>
-      _$TertiaryAttendanceCaptureControllerWriteRemark200ResponseSerializer();
+      get serializer =>
+          _$TertiaryAttendanceCaptureControllerWriteRemark200ResponseSerializer();
 }
 
 class _$TertiaryAttendanceCaptureControllerWriteRemark200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceCaptureControllerWriteRemark200Response
-        > {
+            TertiaryAttendanceCaptureControllerWriteRemark200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceCaptureControllerWriteRemark200Response,
-    _$TertiaryAttendanceCaptureControllerWriteRemark200Response,
+    _$TertiaryAttendanceCaptureControllerWriteRemark200Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$TertiaryAttendanceCaptureControllerWriteRemark200ResponseSerializer
     TertiaryAttendanceCaptureControllerWriteRemark200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$TertiaryAttendanceCaptureControllerWriteRemark200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendanceCaptureControllerWriteRemark200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +132,8 @@ class _$TertiaryAttendanceCaptureControllerWriteRemark200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryAttendanceCaptureRemarkResultDto,
-            ),
+            specifiedType:
+                const FullType(TertiaryAttendanceCaptureRemarkResultDto),
           ) as TertiaryAttendanceCaptureRemarkResultDto;
           result.data.replace(valueDes);
           break;

@@ -20,7 +20,9 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
+import { UniversityResearchSupervisorAssignmentView } from './dto/university-research-data-response.dto';
 
 /**
  * UniversityResearchSupervisorController - FR-004 / FR-018 / US-77.2. Assigns a
@@ -37,12 +39,17 @@ export class UniversityResearchSupervisorController {
 
   @Post(':id/supervisors')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Assign a supervisor with conflict, qualification and capacity checks',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Supervisor assignment recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchSupervisorAssignmentView,
+    description: 'Supervisor assignment recorded',
+  })
   @ApiResponse({ status: 400, description: 'Validation failed or no reason' })
   @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })
   @ApiResponse({ status: 404, description: 'Research project not found' })
@@ -56,6 +63,6 @@ export class UniversityResearchSupervisorController {
     @Body() dto: AssignSupervisorDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.assign(universityAuthorizationContext(req), id, dto);
+    return this.service.assign(researchAuthorityContext(req), id, dto);
   }
 }

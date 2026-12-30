@@ -14,6 +14,8 @@ describe('NoNationalContactPattern', () => {
     const bad = new Sample();
     bad.settings = ['phone'];
     const errors = await validate(bad);
-    expect(errors[0].constraints?.noNationalContactPattern).toContain('SETTINGS_NOT_AN_OBJECT');
+    expect(errors[0].constraints?.noNationalContactPattern).toContain(
+      'SETTINGS_NOT_AN_OBJECT',
+    );
   });
 });

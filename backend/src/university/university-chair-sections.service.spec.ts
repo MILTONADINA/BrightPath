@@ -199,6 +199,10 @@ describe('UniversityChairSectionsService', () => {
       });
 
       expect(result.instructor_id).toBe('inst-1');
+      // The write carries the tenant predicate itself (INV-TENANCY-001).
+      expect(mockPrismaService.course_sections.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'sec-1', tenant_id: TENANT } }),
+      );
       expect(mockPrismaService.course_sections.findFirst).toHaveBeenCalledWith({
         where: { id: 'sec-1', tenant_id: TENANT },
         select: {

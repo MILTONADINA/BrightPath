@@ -29,9 +29,9 @@ abstract class AssetPolicyListMetaDto
 
   AssetPolicyListMetaDto._();
 
-  factory AssetPolicyListMetaDto([
-    void updates(AssetPolicyListMetaDtoBuilder b),
-  ]) = _$AssetPolicyListMetaDto;
+  factory AssetPolicyListMetaDto(
+          [void updates(AssetPolicyListMetaDtoBuilder b)]) =
+      _$AssetPolicyListMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetPolicyListMetaDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$AssetPolicyListMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetPolicyListMetaDto,
-    _$AssetPolicyListMetaDto,
+    _$AssetPolicyListMetaDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$AssetPolicyListMetaDtoSerializer
     AssetPolicyListMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

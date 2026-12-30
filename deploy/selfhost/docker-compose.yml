@@ -3,8 +3,10 @@
 # Supabase core services follow the official self-hosting compose at
 # https://github.com/supabase/supabase/blob/1fcd420530924ac653816f5a5211085e67959f5d/docker/docker-compose.yml
 # (fetched 2026-11-05). Omitted by design: studio, realtime, analytics (logflare/vector),
-# supavisor, postgres-meta, edge-runtime, imgproxy. Studio and analytics are optional
-# profiles only if added later. Vendored files are listed in volumes/VENDORED.md.
+# supavisor, postgres-meta, imgproxy. Studio and analytics are optional profiles only if
+# added later. The edge runtime (upstream service `functions`) is the OPTIONAL `functions`
+# profile below, off by default; see README.md "Edge Functions (optional profile)".
+# Vendored files are listed in volumes/VENDORED.md.
 #
 # Every image below is published for linux/arm64 (checked with `docker manifest inspect`).
 # No host ports are published: Cloudflare Tunnel is the only ingress.
@@ -23,7 +25,7 @@ x-logging: &default-logging
 services:
   db:
     # supabase/docker docker-compose.yml: image supabase/postgres:17.6.1.136
-    image: supabase/postgres:17.6.1.136
+    image: supabase/postgres:17.6.1.136@sha256:f371b5f3f2ac0a05703f33d6e6134515fb2498cab708fb948a0aeb7481467c00
     networks: [data]
     restart: unless-stopped
     logging: *default-logging
@@ -64,7 +66,7 @@ services:
 
   auth:
     # supabase/docker: supabase/gotrue:v2.197.0 (GoTrue owns the auth.* schema; keep it unchanged)
-    image: supabase/gotrue:v2.197.0
+    image: supabase/gotrue:v2.197.0@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b
     networks: [app, data]
     restart: unless-stopped
     logging: *default-logging
@@ -86,20 +88,34 @@ services:
       GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD:-}@db:5432/postgres
       GOTRUE_SITE_URL: ${SITE_URL:-}
       GOTRUE_URI_ALLOW_LIST: ${ADDITIONAL_REDIRECT_URLS:-}
-      GOTRUE_DISABLE_SIGNUP: ${DISABLE_SIGNUP:-true}
+      GOTRUE_DISABLE_SIGNUP: "true"
       # SEC-F12: without this GoTrue applies no per-client rate limit at all ("request does not have a value for
       # the rate limiting header, rate limiting is not applied"). Caddy sets X-BP-Client-IP from CF-Connecting-IP
-      # and rejects /auth/v1 requests without it. The limits themselves are GoTrue's defaults (GOTRUE_RATE_LIMIT_*).
+      # and rejects /auth/v1 requests without it. v2.197.0 limits below replenish per five minutes,
+      # with a hard-coded burst of 30 (not a per-account five-attempt budget). See PROVIDER_AUTH_SETTINGS.md.
       GOTRUE_RATE_LIMIT_HEADER: X-BP-Client-IP
+      GOTRUE_RATE_LIMIT_TOKEN_REFRESH: 10
+      GOTRUE_RATE_LIMIT_VERIFY: 10
+      GOTRUE_RATE_LIMIT_OTP: 5
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: 10
+      GOTRUE_MFA_RATE_LIMIT_CHALLENGE_AND_VERIFY: 5
+      GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: "true"
+      GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: 0
+      GOTRUE_SECURITY_REFRESH_TOKEN_ALLOW_REUSE: "false"
+      GOTRUE_PASSWORD_MIN_LENGTH: 12
+      GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_REAUTHENTICATION: "true"
       GOTRUE_JWT_ADMIN_ROLES: service_role
       GOTRUE_JWT_AUD: authenticated
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
-      GOTRUE_JWT_EXP: ${JWT_EXPIRY:-3600}
+      # ADR-012 O2, owner-recorded 2026-11-20: one hour. Revocation is NOT tied to JWT expiry.
+      GOTRUE_JWT_EXP: 3600
       GOTRUE_JWT_SECRET: ${JWT_SECRET:-}
+      # Invalid JSON on an old env: auth refuses startup, never falls back to HS256.
+      GOTRUE_JWT_KEYS: ${JWT_KEYS:-UNCONFIGURED}
       GOTRUE_JWT_ISSUER: ${API_EXTERNAL_URL:-}/auth/v1
       GOTRUE_EXTERNAL_EMAIL_ENABLED: ${ENABLE_EMAIL_SIGNUP:-true}
-      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: ${ENABLE_ANONYMOUS_USERS:-false}
-      GOTRUE_MAILER_AUTOCONFIRM: ${ENABLE_EMAIL_AUTOCONFIRM:-false}
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_MAILER_AUTOCONFIRM: "false"
       GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL:-}
       GOTRUE_SMTP_HOST: ${SMTP_HOST:-}
       GOTRUE_SMTP_PORT: ${SMTP_PORT:-587}
@@ -107,11 +123,11 @@ services:
       GOTRUE_SMTP_PASS: ${SMTP_PASS:-}
       GOTRUE_SMTP_SENDER_NAME: ${SMTP_SENDER_NAME:-BrightPath}
       GOTRUE_EXTERNAL_PHONE_ENABLED: ${ENABLE_PHONE_SIGNUP:-false}
-      GOTRUE_SMS_AUTOCONFIRM: ${ENABLE_PHONE_AUTOCONFIRM:-false}
+      GOTRUE_SMS_AUTOCONFIRM: "false"
 
   rest:
     # supabase/docker: postgrest/postgrest:v14.18
-    image: postgrest/postgrest:v14.18
+    image: postgrest/postgrest:v14.18@sha256:c7cd7e265a85b05248abf53f4473fcec7e327c282d0bd0cf60f1551996d09fcf
     networks: [app, data]
     restart: unless-stopped
     logging: *default-logging
@@ -133,13 +149,14 @@ services:
       PGRST_DB_ANON_ROLE: anon
       PGRST_ADMIN_SERVER_PORT: 3001
       PGRST_ADMIN_SERVER_HOST: localhost
-      PGRST_JWT_SECRET: ${JWT_SECRET:-}
+      # Short invalid sentinel refuses startup; permits credential-free config inspection only.
+      PGRST_JWT_SECRET: ${JWT_JWKS:-UNCONFIGURED}
       PGRST_DB_USE_LEGACY_GUCS: "false"
       PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY:-3600}
 
   storage:
     # supabase/docker: supabase/storage-api:v1.89.12. STORAGE_BACKEND=file by default; set s3 for Cloudflare R2.
-    image: supabase/storage-api:v1.89.12
+    image: supabase/storage-api:v1.89.12@sha256:8526956cb462e9f7d392e9848ec77133b2769982ed614e9753cc687e8e4339a6
     networks: [app, data]
     restart: unless-stopped
     logging: *default-logging
@@ -161,6 +178,7 @@ services:
       SERVICE_KEY: ${SERVICE_ROLE_KEY:-}
       POSTGREST_URL: http://rest:3000
       AUTH_JWT_SECRET: ${JWT_SECRET:-}
+      JWT_JWKS: ${JWT_JWKS:-UNCONFIGURED}
       DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD:-}@db:5432/postgres
       STORAGE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL:-}
       REQUEST_ALLOW_X_FORWARDED_PATH: "true"
@@ -181,13 +199,16 @@ services:
       S3_PROTOCOL_ACCESS_KEY_ID: ${S3_PROTOCOL_ACCESS_KEY_ID:-}
       S3_PROTOCOL_ACCESS_KEY_SECRET: ${S3_PROTOCOL_ACCESS_KEY_SECRET:-}
     volumes:
-      - ./volumes/storage:/var/lib/storage:z
+      # Compose accepts :z for both bind and named mounts (bind SELinux relabel only).
+      - ${STORAGE_DATA_VOLUME:-./volumes/storage}:/var/lib/storage:z
 
   api-gw:
     # supabase/docker uses Envoy as the API gateway: envoyproxy/envoy:v1.39.6 (volumes/api/envoy, vendored).
     # Reached only inside the compose network as http://api-gw:8000.
-    image: envoyproxy/envoy:v1.39.6
-    networks: [app]
+    image: envoyproxy/envoy:v1.39.6@sha256:1fde8efee875e4e4f6a39a90fe49d9338e1caacce5762034ef9fb4bbb9ad6aed
+    # `functions` is internal and empty unless the optional `functions` profile runs: it is how the
+    # gateway reaches the edge runtime for /functions/v1/* (route functions-v1-all in lds.template.yaml).
+    networks: [app, functions]
     restart: unless-stopped
     logging: *default-logging
     security_opt: ["no-new-privileges:true"]
@@ -251,7 +272,7 @@ services:
       PORT: 3000
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-}@db:5432/postgres?schema=public
       # Must equal the public origin: the backend verifies iss = SUPABASE_URL + /auth/v1, and GoTrue issues
-      # iss from GOTRUE_JWT_ISSUER (API_EXTERNAL_URL + /auth/v1, see auth). Server-side calls therefore hairpin through Cloudflare (see README).
+      # iss from GOTRUE_JWT_ISSUER (API_EXTERNAL_URL + /auth/v1, see auth). Backend Auth uses the private transport below (SEC-087).
       SUPABASE_URL: ${API_EXTERNAL_URL:-}
       # Server-side REST origin for the backend's own data calls. Origin only: supabase-js appends /rest/v1.
       # PostgREST is not on the public origin, so calls go to the Envoy gateway on the compose network.
@@ -259,7 +280,8 @@ services:
       SUPABASE_INTERNAL_URL: ${SUPABASE_INTERNAL_URL:-http://api-gw:8000}
       SUPABASE_ANON_KEY: ${ANON_KEY:-}
       SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY:-}
-      SUPABASE_JWT_SECRET: ${JWT_SECRET:-}
+      # Provider HMAC service keys are not backend user-token verification authority.
+      AUTH_JWKS_VALIDATION: enforce
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       EVENT_FEED_CURSOR_SECRET: ${EVENT_FEED_CURSOR_SECRET:-}
       AUTH_LOGIN_IDENTIFIER_LIMIT: ${AUTH_LOGIN_IDENTIFIER_LIMIT:-}
@@ -285,7 +307,6 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
       # INV-VERIFY-095: every *_ENV constant the backend declares reaches the container.
       # Value-less: taken from .env when set, otherwise left UNSET (never ''). The boot
@@ -298,24 +319,141 @@ services:
       BP_FLAG_IDENTITY_RELATIONSHIPS:
       AUTH_HOOK_SECRET:
       PURPOSE_KEY_LEGACY_DIGEST_UNTIL:
+      # INV-SEC-100 (mfa-backup-code-digest.helper.ts): no code default; unset or shorter than
+      # 32 characters, backup codes are neither issued nor accepted (503).
+      MFA_BACKUP_CODE_HMAC_KEY:
+      # AUTH-CEREMONY-LIFETIMES (feature 05 FR-013, feature 21 FR-025): every name the BFF
+      # web-ceremony reader requires (WEB_CEREMONY_ENV, ceremony-limits.config.ts). No code
+      # default: unset, recovery/setup links and MFA verification refuse with a generic 503.
+      # The staging overlay resets these so ./staging/bff.env supplies them there.
+      BFF_RECOVERY_LINK_SECONDS:
+      BFF_INVITATION_EXPIRY_SECONDS:
+      BFF_SETUP_LINK_SECONDS:
+      BFF_CEREMONY_ISSUE_LIMIT:
+      BFF_CEREMONY_ISSUE_WINDOW_SECONDS:
+      BFF_CEREMONY_CLAIM_ATTEMPTS:
+      BFF_VERIFICATION_LIMIT:
+      BFF_VERIFICATION_WINDOW_SECONDS:
+      # Email transport selection (email-resend-transport.helper.ts): only EMAIL_TRANSPORT=resend
+      # selects Resend, a release-restricted runtime refuses it, and a missing key is non-delivery.
+      EMAIL_TRANSPORT:
+      RESEND_API_KEY:
+      # System identity email kill switch (system-email-config.helper.ts): unset denies every send.
+      SYSTEM_EMAIL_ENABLED:
       RELEASE_ARTIFACT_MANIFEST_PATH:
       RELEASE_ARTIFACT_MANIFEST_DIGEST:
       # Local staging only: deliver the one email operation to a local SMTP catcher.
       # Unset here; the staging overlay sets it (and a release runtime refuses it).
       MAIL_SINK_ENABLED:
 
+  # Optional edge runtime: `docker compose --profile functions up -d functions`. Off by default.
+  # Follows upstream service `functions` (supabase/edge-runtime:v1.77.9 at the pinned commit), with three
+  # differences, each for a stated reason:
+  # 1. No internet. The runtime shares the network namespace of functions-loopback, which joins only the
+  #    internal `functions` network. Remote imports (npm:, https:, jsr:) are served from the
+  #    functions-deno-cache volume, filled beforehand by functions-warm-cache.sh (profile functions-warm).
+  # 2. SUPABASE_URL is loopback (http://127.0.0.1:8000, forwarded to api-gw:8000 by the sidecar), because
+  #    _shared/release-contained-serve.ts refuses every request with 503 for a non-loopback URL.
+  # 3. The repository's supabase/functions is mounted read-only as the function tree; the vendored `main`
+  #    router is mounted separately at /home/deno/main, so nothing is written into the function tree.
+  # VERIFY_JWT defaults to false: each function authenticates its caller itself (the property under test),
+  # and stripe-webhook receives no JWT. Set FUNCTIONS_VERIFY_JWT=true to add the router's own JWT check.
+  functions-loopback:
+    image: envoyproxy/envoy:v1.39.6@sha256:1fde8efee875e4e4f6a39a90fe49d9338e1caacce5762034ef9fb4bbb9ad6aed
+    profiles: [functions]
+    networks:
+      functions:
+        # The gateway's `functions` cluster (cds.yaml) resolves this name; the runtime listens on :9000 here.
+        aliases: [functions]
+    restart: unless-stopped
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    command: ["envoy", "-c", "/etc/envoy/loopback.yaml", "--log-level", "warn"]
+    volumes:
+      - ./volumes/functions/loopback-envoy.yaml:/etc/envoy/loopback.yaml:ro
+
+  functions:
+    # supabase/docker: supabase/edge-runtime:v1.77.9 (index digest; linux/arm64 manifest
+    # sha256:37da62f867b8d7e636e9d62c65497ecaa9f05bfa37bc70c2dc9ccb06461ff982, checked with `docker manifest inspect`).
+    image: supabase/edge-runtime:v1.77.9@sha256:6b850a2ccf0bf50ecac9accff8098095cd191c389c2a53c59b857aa0f53a8343
+    profiles: [functions]
+    network_mode: service:functions-loopback
+    restart: unless-stopped
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${FUNCTIONS_MEMORY_LIMIT:-1g}
+    depends_on:
+      functions-loopback:
+        condition: service_started
+    volumes:
+      - ../../supabase/functions:/home/deno/functions:ro
+      - ./volumes/functions/main:/home/deno/main:ro
+      - functions-deno-cache:/root/.cache/deno
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-}
+      SUPABASE_URL: http://127.0.0.1:8000
+      SUPABASE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL:-}
+      SUPABASE_ANON_KEY: ${ANON_KEY:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY:-}
+      VERIFY_JWT: ${FUNCTIONS_VERIFY_JWT:-false}
+    command: ["start", "--user-worker-request-idle-timeout", "150000", "--main-service", "/home/deno/main"]
+
+  # One-shot cache fill for the profile above, run only by functions-warm-cache.sh. It is on the egress
+  # network so the runtime can download the functions' remote imports, and it gets NO secret and NO
+  # SUPABASE_URL: release-contained-serve.ts then answers 503 before any handler runs, while the worker
+  # still loads (and caches) the module graph.
+  functions-warm:
+    image: supabase/edge-runtime:v1.77.9@sha256:6b850a2ccf0bf50ecac9accff8098095cd191c389c2a53c59b857aa0f53a8343
+    profiles: [functions-warm]
+    networks: [app]
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    volumes:
+      - ../../supabase/functions:/home/deno/functions:ro
+      - ./volumes/functions/main:/home/deno/main:ro
+      - functions-deno-cache:/root/.cache/deno
+    environment:
+      VERIFY_JWT: "false"
+    command: ["start", "--main-service", "/home/deno/main"]
+
+  # Public native Auth only. BFF continues using api-gw privately (SEC-087).
+  provider-edge:
+    build:
+      context: ./provider-edge
+    networks: [app]
+    restart: unless-stopped
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    read_only: true
+    cap_drop: [ALL]
+    environment:
+      PROVIDER_UPSTREAM: http://api-gw:8000
+      PROVIDER_BUDGET_DB: /state/budgets.sqlite
+    volumes:
+      - provider-edge-budgets:/state
+    depends_on:
+      api-gw:
+        condition: service_healthy
+
   caddy:
     # Reverse proxy, portal static host and security headers. The header set mirrors backend/src/app-setup.ts (Helmet).
     # Serves the portal SPA from ./portal-dist (built on the Mac, README "Portal build"), same origin as /api.
-    # Exact patch tag, linux/arm64 manifest checked with `docker manifest inspect`.
-    image: caddy:2.10.2-alpine
+    # Official index digest; unresolved upstream findings are in the F02 evidence.
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
     networks: [app, edge]
     restart: unless-stopped
     logging: *default-logging
     security_opt: ["no-new-privileges:true"]
     mem_limit: 128m
+    environment:
+      BP_PORTAL_ORIGIN: ${SITE_URL:-}
     depends_on:
       backend:
+        condition: service_healthy
+      provider-edge:
         condition: service_healthy
       api-gw:
         condition: service_healthy
@@ -325,7 +463,7 @@ services:
 
   cloudflared:
     # Cloudflare Tunnel connector. The token is issued in the Cloudflare Zero Trust dashboard (owner step).
-    image: cloudflare/cloudflared:2026.2.0
+    image: cloudflare/cloudflared:2026.2.0@sha256:404528c1cd63c3eb882c257ae524919e4376115e6fe57befca8d603656a91a4c
     networks: [edge]
     restart: unless-stopped
     logging: *default-logging
@@ -339,7 +477,12 @@ services:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
 
 volumes:
+  provider-edge-budgets:
   db-config:
+  # Select with STORAGE_DATA_VOLUME=storage-data on hosts without bind-mount xattrs.
+  storage-data:
+  # Remote-import cache of the optional edge runtime (profiles functions / functions-warm).
+  functions-deno-cache:
 
 networks:
   # Egress network: services that reach the internet or each other across tiers (SMTP, R2, Cloudflare).
@@ -348,4 +491,7 @@ networks:
   edge:
   # Data network: no route out and not shared with the edge. Only the services that touch Postgres join it.
   data:
+    internal: true
+  # Functions network: the gateway and the optional edge runtime's sidecar only. No route out, no database.
+  functions:
     internal: true

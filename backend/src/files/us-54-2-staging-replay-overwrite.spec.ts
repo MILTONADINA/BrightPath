@@ -15,7 +15,10 @@ import {
 } from './file-lifecycle.spec-helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
-const TARGET = { entityType: 'assignment_submission', entityId: '66666666-6666-4666-8666-666666666666' };
+const TARGET = {
+  entityType: 'assignment_submission',
+  entityId: '66666666-6666-4666-8666-666666666666',
+};
 
 /**
  * US-54.2 / SC-002: replay and overwrite the still-live staging capability
@@ -57,29 +60,46 @@ describe('US-54.2 a verified upload cannot be swapped by a live staging capabili
     const row = await seedQuarantined(prisma, store);
     store.put(STAGING_BUCKET, row.path as string, OVERWRITE_BYTES);
 
-    await expect(promote.promote(scope(), row.id as string)).rejects.toMatchObject({
+    await expect(
+      promote.promote(scope(), row.id as string),
+    ).rejects.toMatchObject({
       code: 'FILE.DIGEST.CONFLICT',
     });
-    expect(row0()).toMatchObject({ lifecycle_state: 'CONFLICT', verified_digest: verified });
+    expect(row0()).toMatchObject({
+      lifecycle_state: 'CONFLICT',
+      verified_digest: verified,
+    });
     expect(row0().conflict_id).toEqual(expect.any(String));
-    await expect(scanAttach.scan(scope(), row.id as string)).rejects.toBeDefined();
-    await expect(scanAttach.attach(scope(), row.id as string, TARGET)).rejects.toBeDefined();
-    await expect(reader.readContent(scope(), row.id as string)).rejects.toBeDefined();
+    await expect(
+      scanAttach.scan(scope(), row.id as string),
+    ).rejects.toBeDefined();
+    await expect(
+      scanAttach.attach(scope(), row.id as string, TARGET),
+    ).rejects.toBeDefined();
+    await expect(
+      reader.readContent(scope(), row.id as string),
+    ).rejects.toBeDefined();
     expect(scanned).toHaveLength(0);
   });
 
   it('replay/overwrite DURING promotion: the exact verified digest is promoted, scanned and attached', async () => {
     const row = await seedQuarantined(prisma, store);
-    store.onBeforeWrite = () => store.put(STAGING_BUCKET, row.path as string, OVERWRITE_BYTES);
+    store.onBeforeWrite = () =>
+      store.put(STAGING_BUCKET, row.path as string, OVERWRITE_BYTES);
 
     await promote.promote(scope(), row.id as string);
     store.onBeforeWrite = undefined;
     await scanAttach.scan(scope(), row.id as string);
     await scanAttach.attach(scope(), row.id as string, TARGET);
 
-    expect(row0()).toMatchObject({ lifecycle_state: 'USABLE', promoted_digest: verified });
+    expect(row0()).toMatchObject({
+      lifecycle_state: 'USABLE',
+      promoted_digest: verified,
+    });
     expect(sha256Hex(scanned[0])).toBe(verified);
-    expect(sha256Hex((await reader.readContent(scope(), row.id as string)).bytes)).toBe(verified);
+    expect(
+      sha256Hex((await reader.readContent(scope(), row.id as string)).bytes),
+    ).toBe(verified);
   });
 
   it('replay/overwrite AFTER scan: the attached and read bytes stay byte-identical to the verified bytes', async () => {

@@ -90,6 +90,21 @@ describe('BulkImportProcessorService [PENDING MIGRATION — NOT DEPLOYED: bulk_i
     execute.mockResolvedValue(undefined);
   });
 
+  it('INV-AUTHZ-156 also bounds zero-row jobs, which cannot consume the row budget', async () => {
+    let claims = 0;
+    claimOne.mockReset().mockImplementation(() => {
+      claims++;
+      if (claims > 21) throw new Error('zero-row job bound was removed');
+      return Promise.resolve(claimed({ next_row: 3, total_rows: 3 }));
+    });
+    const result = await processor.drain(20, 10_000);
+    expect(result.jobs).toBe(20);
+    expect(result.rows).toBe(0);
+    expect(claimOne).toHaveBeenCalledTimes(20);
+    expect(release).toHaveBeenCalledTimes(20);
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it('honors the row bound and checkpoints each effect before releasing the lease', async () => {
     const result = await processor.drain(2, 10_000);
     expect(result).toEqual({
@@ -390,15 +405,34 @@ describe('BulkImportProcessorService [PENDING MIGRATION — NOT DEPLOYED: bulk_i
 
   it.each([
     ['a payload that is not a row array', { rows: 'junk' as never }],
-    ['a row without a numeric source line', { rows: [{ sourceRow: '2', data: {} }, { sourceRow: 3, data: {} }, { sourceRow: 4, data: {} }] as never }],
+    [
+      'a row without a numeric source line',
+      {
+        rows: [
+          { sourceRow: '2', data: {} },
+          { sourceRow: 3, data: {} },
+          { sourceRow: 4, data: {} },
+        ] as never,
+      },
+    ],
     ['a row count that disagrees with the declared total', { total_rows: 5 }],
-  ])('defers for reconciliation, running no effect, on %s', async (_label, over) => {
-    claimOne.mockReset().mockResolvedValueOnce(claimed(over)).mockResolvedValueOnce(null);
-    const result = await processor.drain(10, 10_000);
-    expect(result.rows).toBe(0);
-    expect(defer).toHaveBeenCalledWith(expect.objectContaining({ id: '11111111-1111-4111-8111-111111111111' }), 'Stored import payload requires reconciliation', true);
-    expect(markRowStarted).not.toHaveBeenCalled();
-    expect(execute).not.toHaveBeenCalled();
-    expect(release).not.toHaveBeenCalled();
-  });
+  ])(
+    'defers for reconciliation, running no effect, on %s',
+    async (_label, over) => {
+      claimOne
+        .mockReset()
+        .mockResolvedValueOnce(claimed(over))
+        .mockResolvedValueOnce(null);
+      const result = await processor.drain(10, 10_000);
+      expect(result.rows).toBe(0);
+      expect(defer).toHaveBeenCalledWith(
+        expect.objectContaining({ id: '11111111-1111-4111-8111-111111111111' }),
+        'Stored import payload requires reconciliation',
+        true,
+      );
+      expect(markRowStarted).not.toHaveBeenCalled();
+      expect(execute).not.toHaveBeenCalled();
+      expect(release).not.toHaveBeenCalled();
+    },
+  );
 });

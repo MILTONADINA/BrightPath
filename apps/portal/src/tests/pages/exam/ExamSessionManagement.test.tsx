@@ -87,11 +87,6 @@ const wrap = (ui: React.ReactElement) => {
 describe('ExamSessionManagement', () => {
   beforeEach(() => { postMock.mockClear(); toastMock.mockClear(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ExamSessionManagement />);
-    expect(container).toBeTruthy();
-  });
-
   it('Create button is disabled until name, academic year, and both dates are set', () => {
     wrap(<ExamSessionManagement />);
     const createBtn = screen.getByText('Create').closest('button');

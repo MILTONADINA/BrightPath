@@ -115,7 +115,9 @@ export class IctAdminCapabilityGuard implements CanActivate {
   }
 }
 
-export function isIctAdminCapability(value: unknown): value is IctAdminCapability {
+export function isIctAdminCapability(
+  value: unknown,
+): value is IctAdminCapability {
   return (
     typeof value === 'string' &&
     (ICT_ADMIN_CAPABILITIES as readonly string[]).includes(value)

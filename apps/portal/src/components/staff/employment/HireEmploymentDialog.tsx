@@ -22,7 +22,8 @@ import {
   type HrEmploymentCreateResult,
 } from '@/lib/api/hr-employments';
 import { classifyEmploymentError, type EmploymentError } from './employmentErrors';
-import { EmploymentErrorAlert, wrapTextSx } from './EmploymentStatePanels';
+import { EmploymentErrorAlert } from './EmploymentStatePanels';
+import { wrapTextSx } from './EmploymentStatePanels.helpers';
 import { useDraftIntent } from './useDraftIntent';
 import { PROOF_CLASS_LABELS, validateProof, validatePeriod, type FieldErrors } from './employmentForm';
 

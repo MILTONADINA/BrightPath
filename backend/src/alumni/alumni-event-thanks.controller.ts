@@ -1,4 +1,14 @@
-import { Body, Controller, HttpCode, HttpStatus, Inject, Param, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -23,23 +33,26 @@ import {
   ALUMNI_OEC_GRANT_RESOLVER,
   type AlumniOecGrantResolver,
 } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
-import { AlumniOecFlagGate, AlumniOecReleaseGuard } from './alumni-oec-release.guard';
-import { ALUMNI_EVENT_OPS_PORTS, type AlumniEventOpsPorts } from './alumni-event-ops.ports';
-import { resolveStaffActor } from './alumni-onboarding-events-contribution.helper';
+import {
+  AlumniOecFlagGate,
+  AlumniOecReleaseGuard,
+} from './alumni-oec-release.guard';
+import {
+  ALUMNI_EVENT_OPS_PORTS,
+  type AlumniEventOpsPorts,
+} from './alumni-event-ops.ports';
 import {
   AlumniEventThanksComposeResponseDto,
   AlumniEventThanksDispatchResponseDto,
-  type AlumniEventThanksPorts,
-  composeEventThanks,
-  dispatchEventThanks,
-  UNCONFIGURED_THANKS_CONTENT_PORTS,
 } from './alumni-event-thanks.helper';
+import * as routes from './alumni-event-thanks-routes.helper';
 import {
   AlumniEventOpsChildParamDto,
   AlumniEventOpsEventParamDto,
   AlumniEventOpsIntentDto,
   AlumniEventOpsThanksDto,
 } from './dto/alumni-event-operations.dto';
+import * as docs from './alumni-event-thanks.swagger';
 
 /**
  * Feature 48 FR-014 / US-48.9: compose and dispatch an event thank-you under
@@ -53,12 +66,10 @@ import {
 @ApiTags('Alumni event operations')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'ALUMNI.CAPABILITY.MISSING or ALUMNI.EVENT.SEPARATION_REQUIRED' })
-@ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED, or the event/thank-you is out of scope' })
-@ApiConflictResponse({ description: 'ALUMNI.VERSION.STALE (stale dispatch) or ALUMNI.INTENT.REUSED' })
-@ApiUnprocessableEntityResponse({
-  description: 'ALUMNI.CONSENT.MISSING, ALUMNI.FIELD.NOT_PERMITTED (content not approved) or ALUMNI.PROVIDER.UNADMITTED',
-})
+@ApiForbiddenResponse(docs.FORBIDDEN)
+@ApiNotFoundResponse(docs.NOT_FOUND)
+@ApiConflictResponse(docs.CONFLICT)
+@ApiUnprocessableEntityResponse(docs.UNPROCESSABLE)
 @ApiTooManyRequestsResponse({ description: 'Rate limited (Retry-After)' })
 @Controller('alumni/events')
 @UseGuards(SupabaseGuard, RolesGuard, AlumniOecReleaseGuard)
@@ -67,30 +78,33 @@ export class AlumniEventThanksController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    @Inject(ALUMNI_OEC_GRANT_RESOLVER) private readonly grants: AlumniOecGrantResolver,
-    @Inject(ALUMNI_EVENT_OPS_PORTS) private readonly events: AlumniEventOpsPorts,
+    @Inject(ALUMNI_OEC_GRANT_RESOLVER)
+    private readonly grants: AlumniOecGrantResolver,
+    @Inject(ALUMNI_EVENT_OPS_PORTS)
+    private readonly events: AlumniEventOpsPorts,
   ) {}
-
-  private ports(): AlumniEventThanksPorts {
-    return { events: this.events, content: UNCONFIGURED_THANKS_CONTENT_PORTS, grants: this.grants };
-  }
 
   @Post(':id/thanks')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({
-    summary: 'Compose minimum approved thank-you content for a server-derived eligible recipient (alumni.event.thanks.author)',
-  })
-  @ApiResponse({ status: 201, type: AlumniEventThanksComposeResponseDto })
+  @ApiOperation(docs.COMPOSE_OPERATION)
+  @ApiResponse(docs.COMPOSE_RESPONSE)
   async compose(
     @Param() params: AlumniEventOpsEventParamDto,
     @Body() body: AlumniEventOpsThanksDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventThanksComposeResponseDto> {
-    const actor = await resolveStaffActor(req, body.organization_id, this.grants);
-    return composeEventThanks({ prisma: this.prisma, audit: this.audit }, this.ports(), actor, params.id, body);
+    return routes.composeThanksRoute(
+      this.prisma,
+      this.audit,
+      this.grants,
+      this.events,
+      params,
+      body,
+      req,
+    );
   }
 
   @Post(':id/thanks/:childId/dispatch')
@@ -98,23 +112,21 @@ export class AlumniEventThanksController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({
-    summary: 'Dispatch a composed thank-you as a separate dispatcher; every authority and consent is re-checked (alumni.event.thanks.dispatch)',
-  })
-  @ApiResponse({ status: 200, type: AlumniEventThanksDispatchResponseDto })
+  @ApiOperation(docs.DISPATCH_OPERATION)
+  @ApiResponse(docs.DISPATCH_RESPONSE)
   async dispatch(
     @Param() params: AlumniEventOpsChildParamDto,
     @Body() body: AlumniEventOpsIntentDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventThanksDispatchResponseDto> {
-    const actor = await resolveStaffActor(req, body.organization_id, this.grants);
-    return dispatchEventThanks(
-      { prisma: this.prisma, audit: this.audit },
-      this.ports(),
-      actor,
-      params.id,
-      params.childId,
+    return routes.dispatchThanksRoute(
+      this.prisma,
+      this.audit,
+      this.grants,
+      this.events,
+      params,
       body,
+      req,
     );
   }
 }

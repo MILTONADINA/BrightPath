@@ -21,9 +21,7 @@ export interface AttendancePolicyVersionRef {
 
 /** BOUND: a published policy of the cohort's school is in force for the read. */
 export type AttendancePolicyState =
-  | 'BOUND'
-  | 'POLICY_UNPUBLISHED'
-  | 'POLICY_SCOPE_UNRESOLVED';
+  'BOUND' | 'POLICY_UNPUBLISHED' | 'POLICY_SCOPE_UNRESOLVED';
 
 export type AttendanceIncompleteReason =
   | 'NO_DENOMINATOR'
@@ -59,8 +57,7 @@ export interface AttendanceProjectionLabels {
 }
 
 export interface LabelledAttendanceProjection
-  extends AttendanceProjection,
-    AttendanceProjectionLabels {
+  extends AttendanceProjection, AttendanceProjectionLabels {
   /**
    * The rate a reader may rely on: null when there is no denominator or no
    * bound policy. `attendanceRate` stays numeric for existing consumers only.

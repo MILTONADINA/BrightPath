@@ -22,10 +22,8 @@ part 'durable_process_message_retraction_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessMessageRetractionDto
     implements
-        Built<
-          DurableProcessMessageRetractionDto,
-          DurableProcessMessageRetractionDtoBuilder
-        > {
+        Built<DurableProcessMessageRetractionDto,
+            DurableProcessMessageRetractionDtoBuilder> {
   @BuiltValueField(wireName: r'message_id')
   String get messageId;
 
@@ -46,7 +44,7 @@ abstract class DurableProcessMessageRetractionDto
   /// Provider sends are never cancelled or reported as cancelled
   @BuiltValueField(wireName: r'provider_cancellation')
   DurableProcessMessageRetractionDtoProviderCancellationEnum
-  get providerCancellation;
+      get providerCancellation;
   // enum providerCancellationEnum {  NOT_ATTEMPTED,  };
 
   @BuiltValueField(wireName: r'replayed')
@@ -54,9 +52,9 @@ abstract class DurableProcessMessageRetractionDto
 
   DurableProcessMessageRetractionDto._();
 
-  factory DurableProcessMessageRetractionDto([
-    void updates(DurableProcessMessageRetractionDtoBuilder b),
-  ]) = _$DurableProcessMessageRetractionDto;
+  factory DurableProcessMessageRetractionDto(
+          [void updates(DurableProcessMessageRetractionDtoBuilder b)]) =
+      _$DurableProcessMessageRetractionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessMessageRetractionDtoBuilder b) => b;
@@ -71,7 +69,7 @@ class _$DurableProcessMessageRetractionDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessMessageRetractionDto,
-    _$DurableProcessMessageRetractionDto,
+    _$DurableProcessMessageRetractionDto
   ];
 
   @override
@@ -111,8 +109,7 @@ class _$DurableProcessMessageRetractionDtoSerializer
     yield serializers.serialize(
       object.providerCancellation,
       specifiedType: const FullType(
-        DurableProcessMessageRetractionDtoProviderCancellationEnum,
-      ),
+          DurableProcessMessageRetractionDtoProviderCancellationEnum),
     );
     yield r'replayed';
     yield serializers.serialize(
@@ -127,11 +124,9 @@ class _$DurableProcessMessageRetractionDtoSerializer
     DurableProcessMessageRetractionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -185,8 +180,7 @@ class _$DurableProcessMessageRetractionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              DurableProcessMessageRetractionDtoProviderCancellationEnum,
-            ),
+                DurableProcessMessageRetractionDtoProviderCancellationEnum),
           ) as DurableProcessMessageRetractionDtoProviderCancellationEnum;
           result.providerCancellation = valueDes;
           break;
@@ -231,22 +225,21 @@ class DurableProcessMessageRetractionDtoProviderCancellationEnum
   /// Provider sends are never cancelled or reported as cancelled
   @BuiltValueEnumConst(wireName: r'NOT_ATTEMPTED')
   static const DurableProcessMessageRetractionDtoProviderCancellationEnum
-  NOT_ATTEMPTED =
+      NOT_ATTEMPTED =
       _$durableProcessMessageRetractionDtoProviderCancellationEnum_NOT_ATTEMPTED;
 
   static Serializer<DurableProcessMessageRetractionDtoProviderCancellationEnum>
-  get serializer =>
-      _$durableProcessMessageRetractionDtoProviderCancellationEnumSerializer;
+      get serializer =>
+          _$durableProcessMessageRetractionDtoProviderCancellationEnumSerializer;
 
   const DurableProcessMessageRetractionDtoProviderCancellationEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<DurableProcessMessageRetractionDtoProviderCancellationEnum>
-  get values =>
-      _$durableProcessMessageRetractionDtoProviderCancellationEnumValues;
+      get values =>
+          _$durableProcessMessageRetractionDtoProviderCancellationEnumValues;
   static DurableProcessMessageRetractionDtoProviderCancellationEnum valueOf(
-    String name,
-  ) =>
+          String name) =>
       _$durableProcessMessageRetractionDtoProviderCancellationEnumValueOf(name);
 }

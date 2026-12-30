@@ -9,7 +9,11 @@ const FULL = {
   acceptedThreatModelIds: ['TM-NATIVE-001'],
   acceptedAdrIds: ['ADR-008'],
 };
-const NONE = { landedClauseIds: [], acceptedThreatModelIds: [], acceptedAdrIds: [] };
+const NONE = {
+  landedClauseIds: [],
+  acceptedThreatModelIds: [],
+  acceptedAdrIds: [],
+};
 const claim = (status?: string | null, evidenceIds: string[] = []) => ({
   source: 'profile:NATIVE_V1',
   design: 'refresh-only-secure-adapter',
@@ -30,10 +34,13 @@ describe('BPA-SESSION-CUSTODY FR-001 / US-34.1 custody claim verifier', () => {
   });
 
   it('FR-001: citing an ADR id is not enough while the clause has not landed', () => {
-    const v = evaluateCustodyClaim(claim('ACCEPTED', ['TM-NATIVE-001', 'ADR-008']), {
-      ...FULL,
-      landedClauseIds: ['INV-SEC-021'],
-    });
+    const v = evaluateCustodyClaim(
+      claim('ACCEPTED', ['TM-NATIVE-001', 'ADR-008']),
+      {
+        ...FULL,
+        landedClauseIds: ['INV-SEC-021'],
+      },
+    );
     expect(v.kind).toBe('rejected');
     expect(v.kind === 'rejected' && v.missing).toEqual(['clause_absent']);
   });
@@ -44,8 +51,14 @@ describe('BPA-SESSION-CUSTODY FR-001 / US-34.1 custody claim verifier', () => {
   });
 
   it('FR-001: a fully evidenced ACCEPTED claim is accepted', () => {
-    const v = evaluateCustodyClaim(claim('ACCEPTED', ['ADR-008', 'TM-NATIVE-001']), FULL);
-    expect(v).toMatchObject({ kind: 'accepted', evidenceIds: ['ADR-008', 'TM-NATIVE-001'] });
+    const v = evaluateCustodyClaim(
+      claim('ACCEPTED', ['ADR-008', 'TM-NATIVE-001']),
+      FULL,
+    );
+    expect(v).toMatchObject({
+      kind: 'accepted',
+      evidenceIds: ['ADR-008', 'TM-NATIVE-001'],
+    });
   });
 
   it('FR-001: the same design stated as PROPOSED passes as a proposal', () => {
@@ -66,7 +79,10 @@ describe('BPA-SESSION-CUSTODY FR-001 / US-34.1 custody claim verifier', () => {
   });
 
   it('US-34.1: one rejected claim fails the whole trace and custody stays not accepted', () => {
-    const t = verifyCustodyTrace([claim('PROPOSED'), claim('ACCEPTED', ['ADR-008'])], NONE);
+    const t = verifyCustodyTrace(
+      [claim('PROPOSED'), claim('ACCEPTED', ['ADR-008'])],
+      NONE,
+    );
     expect(t.ok).toBe(false);
     expect(t.custodyAccepted).toBe(false);
     expect(t.rejected).toHaveLength(1);

@@ -145,7 +145,9 @@ describe('GradesGradingScaleService', () => {
 
     // No scale is invented: both the editor read and the effective ladder are empty.
     await expect(scales.getScale(ANCHOR_TENANT)).resolves.toEqual([]);
-    await expect(scales.getEffectiveScale(ANCHOR_TENANT)).resolves.toEqual([]);
+    await expect(
+      scales.getEffectiveScale(ANCHOR_TENANT, null),
+    ).resolves.toEqual([]);
     await expect(
       loadVersionedLetterScale(prisma, ANCHOR_TENANT),
     ).resolves.toBeNull();

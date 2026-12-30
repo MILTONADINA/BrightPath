@@ -1,7 +1,7 @@
 /**
  * Comprehensive Accessibility Tests
  * Tests all major components for WCAG 2.2 AA compliance
- * 
+ *
  * NOTE: Uses real implementations (no mocks) for production readiness
  */
 
@@ -41,11 +41,9 @@ const renderWithProviders = (component: React.ReactElement) => {
       <CssBaseline />
       <ReduxProvider store={store}>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider defaultTheme="system" storageKey="test-theme">
+          <ThemeProvider defaultTheme="system" storageKey="school-hub-theme">
             <BrowserRouter>
-              <AuthProvider>
-                {component}
-              </AuthProvider>
+              <AuthProvider>{component}</AuthProvider>
             </BrowserRouter>
           </ThemeProvider>
         </QueryClientProvider>
@@ -72,7 +70,7 @@ describe('Comprehensive Accessibility Tests', () => {
       const { container } = renderWithProviders(<AppSidebar />);
 
       // Wait for component to fully render
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       const results = await axe(container, {
         rules: {
@@ -117,7 +115,7 @@ describe('Comprehensive Accessibility Tests', () => {
 
       const results = await axe(container, {
         rules: {
-          'label': { enabled: true },
+          label: { enabled: true },
           'input-button-name': { enabled: true },
         },
       });
@@ -126,12 +124,15 @@ describe('Comprehensive Accessibility Tests', () => {
     });
 
     it('should have accessible select dropdowns', async () => {
-      const { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } = await import('@/components/ui/select');
+      const { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } =
+        await import('@/components/ui/select');
       const { Label } = await import('@/components/ui/label');
 
       const { container } = renderWithTheme(
         <div>
-          <Label id="select-label" htmlFor="test-select">Test Select</Label>
+          <Label id="select-label" htmlFor="test-select">
+            Test Select
+          </Label>
           <Select>
             <SelectTrigger id="test-select" aria-labelledby="select-label">
               <SelectValue placeholder="Select an option" />
@@ -161,13 +162,15 @@ describe('Comprehensive Accessibility Tests', () => {
       const { container } = renderWithTheme(
         <div className="flex items-center space-x-2">
           <Checkbox id="test-checkbox" aria-labelledby="test-checkbox-label" />
-          <Label id="test-checkbox-label" htmlFor="test-checkbox">Test Checkbox</Label>
+          <Label id="test-checkbox-label" htmlFor="test-checkbox">
+            Test Checkbox
+          </Label>
         </div>
       );
 
       const results = await axe(container, {
         rules: {
-          'label': { enabled: true },
+          label: { enabled: true },
           'button-name': { enabled: true },
         },
       });
@@ -183,7 +186,9 @@ describe('Comprehensive Accessibility Tests', () => {
       const { container } = renderWithTheme(
         <div>
           <Button aria-label="Submit form">Submit</Button>
-          <Button variant="outline" aria-label="Cancel operation">Cancel</Button>
+          <Button variant="outline" aria-label="Cancel operation">
+            Cancel
+          </Button>
         </div>
       );
 
@@ -220,7 +225,8 @@ describe('Comprehensive Accessibility Tests', () => {
   // Dialog components with mocked MUI
   describe('Dialog Components', () => {
     it('should have accessible dialogs', async () => {
-      const { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle } = await import('@/components/ui/dialog');
+      const { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle } =
+        await import('@/components/ui/dialog');
       const { Button } = await import('@/components/ui/button');
 
       const { baseElement } = renderWithTheme(
@@ -251,7 +257,8 @@ describe('Comprehensive Accessibility Tests', () => {
 
   describe('Table Components', () => {
     it('should have accessible data tables', async () => {
-      const { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } = await import('@/components/ui/table');
+      const { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } =
+        await import('@/components/ui/table');
 
       const { container } = renderWithTheme(
         <Table role="table" aria-label="Student data table">
@@ -319,7 +326,7 @@ describe('Comprehensive Accessibility Tests', () => {
 
       const results = await axe(container, {
         rules: {
-          'tabindex': { enabled: true },
+          tabindex: { enabled: true },
           'focus-order-semantics': { enabled: true },
         },
       });
@@ -362,10 +369,7 @@ describe('Comprehensive Accessibility Tests', () => {
 
       const { container } = renderWithTheme(
         <div>
-          <Input
-            aria-label="Search input"
-            placeholder="Search..."
-          />
+          <Input aria-label="Search input" placeholder="Search..." />
           <Button aria-label="Search button">Search</Button>
         </div>
       );
@@ -373,7 +377,7 @@ describe('Comprehensive Accessibility Tests', () => {
       const results = await axe(container, {
         rules: {
           'button-name': { enabled: true },
-          'label': { enabled: true },
+          label: { enabled: true },
         },
       });
 
@@ -413,7 +417,7 @@ describe('Comprehensive Accessibility Tests', () => {
 
       const results = await axe(container, {
         rules: {
-          'tabindex': { enabled: true },
+          tabindex: { enabled: true },
           'focus-order-semantics': { enabled: true },
         },
       });

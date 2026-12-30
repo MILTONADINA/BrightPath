@@ -3,23 +3,16 @@
 // container. They prove the passwords reach psql on stdin only, never on argv or in the output, and that a
 // failed run writes no credentials file.
 //   node --test deploy/selfhost/tests/synthetic-seed.test.mjs
+import { mkdtempSync } from '../../../scripts/test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import {
-  chmodSync,
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+
+import { backendEnvironment, ceremonyReaderEnvNames, POSITIVE_INT } from './ceremony-reader-env.mjs';
 
 const SELFHOST = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SEED_SH = join(SELFHOST, 'seed.sh');
@@ -363,6 +356,100 @@ test('gen-staging-bff-env.sh turns the BFF ceremony routes on with the session s
   // never enrol MFA and never reach a role-grant step.
   assert.match(env, /^BFF_CEREMONIES_ENABLED=true$/m);
   assert.equal(statSync(join(dir, 'bff.env')).mode & 0o777, 0o600);
+});
+
+/** The variables gen-staging-bff-env.sh writes, generated in a fresh directory. */
+function generatedStagingBffEnv() {
+  const dir = workDir();
+  copyFileSync(join(SELFHOST, 'staging', 'gen-staging-bff-env.sh'), join(dir, 'gen-staging-bff-env.sh'));
+  const result = runScript(join(dir, 'gen-staging-bff-env.sh'), [], dir);
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  return new Map(
+    readFileSync(join(dir, 'bff.env'), 'utf8')
+      .split('\n')
+      .map((l) => /^([A-Z][A-Z0-9_]*)=(.*)$/.exec(l))
+      .filter(Boolean)
+      .map((m) => [m[1], m[2]]),
+  );
+}
+
+test('gen-staging-bff-env.sh writes every setting the BFF ceremony reader requires (FR-013)', () => {
+  // The names come from the reader's exported WEB_CEREMONY_ENV map (ceremony-reader-env.mjs), so a
+  // setting added to the reader fails here until the generator writes it. Absent, the reader fails
+  // closed: BFF_RECOVERY_LINK_SECONDS missing made every password recovery refuse (2026-11-28).
+  const required = ceremonyReaderEnvNames();
+  const env = generatedStagingBffEnv();
+  const missing = required.filter((n) => !env.has(n));
+  assert.deepEqual(missing, [], `absent from the generated bff.env: ${missing.join(', ')}`);
+  const malformed = required.filter((n) => !POSITIVE_INT.test(env.get(n)));
+  assert.deepEqual(malformed, [], `not a positive integer in the generated bff.env: ${malformed.join(', ')}`);
+});
+
+test('the staging overlay resets every generated setting the base compose passes, so bff.env supplies it', () => {
+  // A value-less `NAME:` in docker-compose.yml outranks env_file: with no NAME in the shell or .env
+  // it leaves NAME unset in the container although ./staging/bff.env sets it. `NAME: !reset null` in
+  // docker-compose.staging.yml removes the base entry, so the env_file value reaches the backend.
+  const generated = generatedStagingBffEnv();
+  const base = backendEnvironment('docker-compose.yml');
+  const staging = backendEnvironment('docker-compose.staging.yml');
+  const shadowed = [...generated.keys()].filter((n) => base.has(n) && staging.get(n) !== '!reset null');
+  assert.deepEqual(shadowed, [], `bff.env values shadowed by docker-compose.yml: ${shadowed.join(', ')}`);
+  const uncovered = ceremonyReaderEnvNames().filter((n) => !(generated.has(n) && base.has(n)));
+  assert.deepEqual(uncovered, [], `ceremony settings this check does not reach: ${uncovered.join(', ')}`);
+});
+
+/**
+ * The names the subject-reference reader requires, taken from its own exported map
+ * (`export const BFF_SUBJECT_REFERENCE_ENV = { ... }` in backend/src/auth/bff-subject-reference.helper.ts), never
+ * restated here, so a name the reader adds or renames reaches this check.
+ */
+function subjectReferenceNames(
+  source = readFileSync(join(SELFHOST, '..', '..', 'backend', 'src', 'auth', 'bff-subject-reference.helper.ts'), 'utf8'),
+) {
+  const block = /export const BFF_SUBJECT_REFERENCE_ENV = \{([^}]*)\}/.exec(source);
+  assert.ok(block, 'bff-subject-reference.helper.ts no longer exports BFF_SUBJECT_REFERENCE_ENV');
+  return [...block[1].matchAll(/:\s*'([A-Z][A-Z0-9_]+)'/g)].map((m) => m[1]);
+}
+
+test('gen-staging-bff-env.sh writes every subject-reference name the backend reader requires, generated at run time', () => {
+  // ADR-007 §7: without the key every sign-in and refresh answers 503, so a staging bff.env that lacks it is a
+  // stack whose portal cannot sign in (a fail-closed reader with a setting nobody generates).
+  const names = subjectReferenceNames();
+  assert.ok(names.length >= 1, 'the scan found no name (a vacuous scan cannot pass)');
+  const generate = () => {
+    const dir = workDir();
+    copyFileSync(join(SELFHOST, 'staging', 'gen-staging-bff-env.sh'), join(dir, 'gen-staging-bff-env.sh'));
+    const result = runScript(join(dir, 'gen-staging-bff-env.sh'), [], dir);
+    assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+    // The value goes only to the file: nothing printed but the path.
+    assert.doesNotMatch(`${result.stdout}${result.stderr}`, /BFF_SUBJECT_REFERENCE_KEY/);
+    return readFileSync(join(dir, 'bff.env'), 'utf8');
+  };
+  const first = generate();
+  const second = generate();
+  const sessionKeys = new Set([...first.matchAll(/^BFF_(?:HANDLE|ENCRYPTION)_KEY_\w+=(.*)$/gm)].map((m) => m[1]));
+  for (const name of names) {
+    const value = new RegExp(`^${name}=([A-Za-z0-9_-]+)$`, 'm').exec(first)?.[1];
+    assert.ok(value, `bff.env does not set ${name}`);
+    // At least 32 bytes, unpadded base64url: the floor the reader refuses below.
+    assert.ok(Buffer.from(value, 'base64url').length >= 32, `${name} is shorter than 32 bytes`);
+    assert.equal(Buffer.from(value, 'base64url').toString('base64url'), value, `${name} is not canonical base64url`);
+    assert.equal(sessionKeys.has(value), false, `${name} reuses a session key`);
+    const again = new RegExp(`^${name}=(.*)$`, 'm').exec(second)?.[1];
+    assert.notEqual(again, value, `${name} is a fixed value, not generated per run`);
+  }
+});
+
+test('the subject-reference key reaches the staging backend through env_file only, never a value-less compose entry', () => {
+  // docker-compose.yml passes declared settings value-less (INV-VERIFY-095); such an entry overrides the env_file
+  // value, so listing the key there would blank it on the staging stack.
+  const compose = readFileSync(join(SELFHOST, 'docker-compose.yml'), 'utf8');
+  const staging = readFileSync(join(SELFHOST, 'docker-compose.staging.yml'), 'utf8');
+  assert.match(staging, /env_file:\s*\n\s*- \.\/staging\/bff\.env/);
+  for (const name of subjectReferenceNames()) {
+    assert.doesNotMatch(compose, new RegExp(`^\\s+${name}:`, 'm'), `docker-compose.yml would blank ${name}`);
+    assert.doesNotMatch(staging, new RegExp(`^\\s+${name}:`, 'm'), `docker-compose.staging.yml would override ${name}`);
+  }
 });
 
 test('generate-secrets.sh names the owner retention values and invents none of them', () => {

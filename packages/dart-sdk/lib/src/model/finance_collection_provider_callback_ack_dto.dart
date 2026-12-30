@@ -15,18 +15,16 @@ part 'finance_collection_provider_callback_ack_dto.g.dart';
 @BuiltValue()
 abstract class FinanceCollectionProviderCallbackAckDto
     implements
-        Built<
-          FinanceCollectionProviderCallbackAckDto,
-          FinanceCollectionProviderCallbackAckDtoBuilder
-        > {
+        Built<FinanceCollectionProviderCallbackAckDto,
+            FinanceCollectionProviderCallbackAckDtoBuilder> {
   @BuiltValueField(wireName: r'received')
   bool get received;
 
   FinanceCollectionProviderCallbackAckDto._();
 
-  factory FinanceCollectionProviderCallbackAckDto([
-    void updates(FinanceCollectionProviderCallbackAckDtoBuilder b),
-  ]) = _$FinanceCollectionProviderCallbackAckDto;
+  factory FinanceCollectionProviderCallbackAckDto(
+          [void updates(FinanceCollectionProviderCallbackAckDtoBuilder b)]) =
+      _$FinanceCollectionProviderCallbackAckDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceCollectionProviderCallbackAckDtoBuilder b) => b;
@@ -41,7 +39,7 @@ class _$FinanceCollectionProviderCallbackAckDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceCollectionProviderCallbackAckDto,
-    _$FinanceCollectionProviderCallbackAckDto,
+    _$FinanceCollectionProviderCallbackAckDto
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$FinanceCollectionProviderCallbackAckDtoSerializer
     FinanceCollectionProviderCallbackAckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

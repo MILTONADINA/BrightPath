@@ -12,7 +12,14 @@ describe('FR-006 cron triggers are bounded and profile-admitted', () => {
 
   it('FR-006 the restricted profile admits only the list-A drain trigger', () => {
     expect(isCronOperationAdmitted('job-drain', prod)).toBe(true);
-    for (const denied of ['payment-cleanup', 'subscription-lifecycle', 'file-purge', 'event-feed-retention', 'job-schedule-tick', 'job-retention-purge']) {
+    for (const denied of [
+      'payment-cleanup',
+      'subscription-lifecycle',
+      'file-purge',
+      'event-feed-retention',
+      'job-schedule-tick',
+      'job-retention-purge',
+    ]) {
       expect(isCronOperationAdmitted(denied, prod)).toBe(false);
     }
   });
@@ -27,7 +34,10 @@ describe('FR-006 cron triggers are bounded and profile-admitted', () => {
     const guard = new CronOperationAdmissionGuard(reflector);
     const handler = () => undefined;
     Reflect.defineMetadata(CRON_OPERATION_KEY, undefined, handler);
-    const ctx = { getHandler: () => handler, getClass: () => class {} } as unknown as ExecutionContext;
+    const ctx = {
+      getHandler: () => handler,
+      getClass: () => class {},
+    } as unknown as ExecutionContext;
     let caught: unknown;
     try {
       guard.canActivate(ctx);

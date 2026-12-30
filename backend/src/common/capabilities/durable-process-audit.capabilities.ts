@@ -70,6 +70,8 @@ export function holdsDurableProcessAuditCapability(
     if (!(grant.roles as readonly string[]).includes(row.role)) return false;
     if (grant.scope === 'GLOBAL_OPERATOR') return row.organization_id == null;
     if (row.organization_id == null) return false;
-    return organizationId === undefined || row.organization_id === organizationId;
+    return (
+      organizationId === undefined || row.organization_id === organizationId
+    );
   });
 }

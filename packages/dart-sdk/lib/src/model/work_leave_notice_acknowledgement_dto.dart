@@ -17,10 +17,8 @@ part 'work_leave_notice_acknowledgement_dto.g.dart';
 @BuiltValue()
 abstract class WorkLeaveNoticeAcknowledgementDto
     implements
-        Built<
-          WorkLeaveNoticeAcknowledgementDto,
-          WorkLeaveNoticeAcknowledgementDtoBuilder
-        > {
+        Built<WorkLeaveNoticeAcknowledgementDto,
+            WorkLeaveNoticeAcknowledgementDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -30,9 +28,9 @@ abstract class WorkLeaveNoticeAcknowledgementDto
 
   WorkLeaveNoticeAcknowledgementDto._();
 
-  factory WorkLeaveNoticeAcknowledgementDto([
-    void updates(WorkLeaveNoticeAcknowledgementDtoBuilder b),
-  ]) = _$WorkLeaveNoticeAcknowledgementDto;
+  factory WorkLeaveNoticeAcknowledgementDto(
+          [void updates(WorkLeaveNoticeAcknowledgementDtoBuilder b)]) =
+      _$WorkLeaveNoticeAcknowledgementDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveNoticeAcknowledgementDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$WorkLeaveNoticeAcknowledgementDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveNoticeAcknowledgementDto,
-    _$WorkLeaveNoticeAcknowledgementDto,
+    _$WorkLeaveNoticeAcknowledgementDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$WorkLeaveNoticeAcknowledgementDtoSerializer
     WorkLeaveNoticeAcknowledgementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -105,9 +101,8 @@ class _$WorkLeaveNoticeAcknowledgementDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WorkLeaveNoticeAcknowledgementDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(WorkLeaveNoticeAcknowledgementDtoKindEnum),
           ) as WorkLeaveNoticeAcknowledgementDtoKindEnum;
           result.kind = valueDes;
           break;

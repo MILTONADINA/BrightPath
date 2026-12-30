@@ -1,0 +1,5 @@
+COMMAND: adb -s DRGGAM2872506159 shell pm list packages school.brightpath.brightpath
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+
+RESULT: r4-91-final-package exit_code=0
+CLEANUP: BrightPath package absent.

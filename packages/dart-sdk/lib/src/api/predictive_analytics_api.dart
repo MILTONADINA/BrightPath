@@ -42,21 +42,22 @@ class PredictiveAnalyticsApi {
   }) async {
     final _path = r'/api/v1/analytics/attendance/patterns/{studentId}'
         .replaceAll(
-          '{'
-          r'studentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            studentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'studentId' '}',
+            encodeQueryParameter(
+                    _serializers, studentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -99,21 +100,22 @@ class PredictiveAnalyticsApi {
   }) async {
     final _path = r'/api/v1/analytics/attendance/detect-patterns/{studentId}'
         .replaceAll(
-          '{'
-          r'studentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            studentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'studentId' '}',
+            encodeQueryParameter(
+                    _serializers, studentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -155,21 +157,21 @@ class PredictiveAnalyticsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/analytics/grades/trends/{studentId}'.replaceAll(
-      '{'
-      r'studentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'studentId' '}',
+        encodeQueryParameter(_serializers, studentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -211,10 +213,16 @@ class PredictiveAnalyticsApi {
     final _path = r'/api/v1/analytics/policy-templates';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -256,10 +264,16 @@ class PredictiveAnalyticsApi {
     final _path = r'/api/v1/analytics/alerts/recent';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },

@@ -75,6 +75,8 @@ describe('RBAC Roles', () => {
   describe('ROLE_DEFINITIONS', () => {
     it('has a definition for every role', () => {
       const allRoleValues = Object.values(ROLES);
+      expect(allRoleValues.length).toBeGreaterThan(0);
+      expect(Object.keys(ROLE_DEFINITIONS).sort()).toEqual([...allRoleValues].sort());
       for (const role of allRoleValues) {
         expect(ROLE_DEFINITIONS[role]).toBeDefined();
         expect(ROLE_DEFINITIONS[role].name).toBe(role);
@@ -82,6 +84,7 @@ describe('RBAC Roles', () => {
     });
 
     it('all definitions have required fields', () => {
+      expect(Object.values(ROLE_DEFINITIONS).length).toBe(Object.values(ROLES).length);
       for (const def of Object.values(ROLE_DEFINITIONS)) {
         expect(def).toHaveProperty('name');
         expect(def).toHaveProperty('displayName');
@@ -95,6 +98,7 @@ describe('RBAC Roles', () => {
     });
 
     it('mirrors the canonical shared rank metadata for every declared role', () => {
+      expect(Object.values(ROLES).length).toBeGreaterThan(0);
       for (const role of Object.values(ROLES)) {
         expect(ROLE_DEFINITIONS[role].level).toBe(ROLE_HIERARCHY[role]);
       }

@@ -36,9 +36,9 @@ abstract class LmsDiscussionAppealDto
 
   LmsDiscussionAppealDto._();
 
-  factory LmsDiscussionAppealDto([
-    void updates(LmsDiscussionAppealDtoBuilder b),
-  ]) = _$LmsDiscussionAppealDto;
+  factory LmsDiscussionAppealDto(
+          [void updates(LmsDiscussionAppealDtoBuilder b)]) =
+      _$LmsDiscussionAppealDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionAppealDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$LmsDiscussionAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionAppealDto,
-    _$LmsDiscussionAppealDto,
+    _$LmsDiscussionAppealDto
   ];
 
   @override
@@ -94,11 +94,9 @@ class _$LmsDiscussionAppealDtoSerializer
     LmsDiscussionAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

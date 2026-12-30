@@ -20,10 +20,8 @@ part 'employment_relationships_staff_hire_access_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentRelationshipsStaffHireAccessDto
     implements
-        Built<
-          EmploymentRelationshipsStaffHireAccessDto,
-          EmploymentRelationshipsStaffHireAccessDtoBuilder
-        > {
+        Built<EmploymentRelationshipsStaffHireAccessDto,
+            EmploymentRelationshipsStaffHireAccessDtoBuilder> {
   @BuiltValueField(wireName: r'granted')
   bool get granted;
 
@@ -43,9 +41,9 @@ abstract class EmploymentRelationshipsStaffHireAccessDto
 
   EmploymentRelationshipsStaffHireAccessDto._();
 
-  factory EmploymentRelationshipsStaffHireAccessDto([
-    void updates(EmploymentRelationshipsStaffHireAccessDtoBuilder b),
-  ]) = _$EmploymentRelationshipsStaffHireAccessDto;
+  factory EmploymentRelationshipsStaffHireAccessDto(
+          [void updates(EmploymentRelationshipsStaffHireAccessDtoBuilder b)]) =
+      _$EmploymentRelationshipsStaffHireAccessDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentRelationshipsStaffHireAccessDtoBuilder b) =>
@@ -61,7 +59,7 @@ class _$EmploymentRelationshipsStaffHireAccessDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsStaffHireAccessDto,
-    _$EmploymentRelationshipsStaffHireAccessDto,
+    _$EmploymentRelationshipsStaffHireAccessDto
   ];
 
   @override
@@ -81,8 +79,7 @@ class _$EmploymentRelationshipsStaffHireAccessDtoSerializer
     yield serializers.serialize(
       object.grantsCreated,
       specifiedType: const FullType(
-        EmploymentRelationshipsStaffHireAccessDtoGrantsCreatedEnum,
-      ),
+          EmploymentRelationshipsStaffHireAccessDtoGrantsCreatedEnum),
     );
     yield r'requested_role';
     yield object.requestedRole == null
@@ -109,11 +106,9 @@ class _$EmploymentRelationshipsStaffHireAccessDtoSerializer
     EmploymentRelationshipsStaffHireAccessDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -139,8 +134,7 @@ class _$EmploymentRelationshipsStaffHireAccessDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              EmploymentRelationshipsStaffHireAccessDtoGrantsCreatedEnum,
-            ),
+                EmploymentRelationshipsStaffHireAccessDtoGrantsCreatedEnum),
           ) as EmploymentRelationshipsStaffHireAccessDtoGrantsCreatedEnum;
           result.grantsCreated = valueDes;
           break;
@@ -202,18 +196,17 @@ class EmploymentRelationshipsStaffHireAccessDtoGrantsCreatedEnum
       _$employmentRelationshipsStaffHireAccessDtoGrantsCreatedEnum_n0;
 
   static Serializer<EmploymentRelationshipsStaffHireAccessDtoGrantsCreatedEnum>
-  get serializer =>
-      _$employmentRelationshipsStaffHireAccessDtoGrantsCreatedEnumSerializer;
+      get serializer =>
+          _$employmentRelationshipsStaffHireAccessDtoGrantsCreatedEnumSerializer;
 
   const EmploymentRelationshipsStaffHireAccessDtoGrantsCreatedEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<EmploymentRelationshipsStaffHireAccessDtoGrantsCreatedEnum>
-  get values =>
-      _$employmentRelationshipsStaffHireAccessDtoGrantsCreatedEnumValues;
+      get values =>
+          _$employmentRelationshipsStaffHireAccessDtoGrantsCreatedEnumValues;
   static EmploymentRelationshipsStaffHireAccessDtoGrantsCreatedEnum valueOf(
-    String name,
-  ) =>
+          String name) =>
       _$employmentRelationshipsStaffHireAccessDtoGrantsCreatedEnumValueOf(name);
 }

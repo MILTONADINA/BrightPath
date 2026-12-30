@@ -29,10 +29,8 @@ part 'record_boundaries_message_snapshot_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesMessageSnapshotDto
     implements
-        Built<
-          RecordBoundariesMessageSnapshotDto,
-          RecordBoundariesMessageSnapshotDtoBuilder
-        > {
+        Built<RecordBoundariesMessageSnapshotDto,
+            RecordBoundariesMessageSnapshotDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -80,9 +78,9 @@ abstract class RecordBoundariesMessageSnapshotDto
 
   RecordBoundariesMessageSnapshotDto._();
 
-  factory RecordBoundariesMessageSnapshotDto([
-    void updates(RecordBoundariesMessageSnapshotDtoBuilder b),
-  ]) = _$RecordBoundariesMessageSnapshotDto;
+  factory RecordBoundariesMessageSnapshotDto(
+          [void updates(RecordBoundariesMessageSnapshotDtoBuilder b)]) =
+      _$RecordBoundariesMessageSnapshotDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesMessageSnapshotDtoBuilder b) => b;
@@ -97,7 +95,7 @@ class _$RecordBoundariesMessageSnapshotDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesMessageSnapshotDto,
-    _$RecordBoundariesMessageSnapshotDto,
+    _$RecordBoundariesMessageSnapshotDto
   ];
 
   @override
@@ -143,9 +141,8 @@ class _$RecordBoundariesMessageSnapshotDtoSerializer
     yield r'dispatch_state';
     yield serializers.serialize(
       object.dispatchState,
-      specifiedType: const FullType(
-        RecordBoundariesMessageSnapshotDtoDispatchStateEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundariesMessageSnapshotDtoDispatchStateEnum),
     );
     yield r'estimated_count';
     yield serializers.serialize(
@@ -185,11 +182,9 @@ class _$RecordBoundariesMessageSnapshotDtoSerializer
     RecordBoundariesMessageSnapshotDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -214,9 +209,8 @@ class _$RecordBoundariesMessageSnapshotDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundariesMessageSnapshotDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundariesMessageSnapshotDtoKindEnum),
           ) as RecordBoundariesMessageSnapshotDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -253,8 +247,7 @@ class _$RecordBoundariesMessageSnapshotDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesMessageSnapshotDtoDispatchStateEnum,
-            ),
+                RecordBoundariesMessageSnapshotDtoDispatchStateEnum),
           ) as RecordBoundariesMessageSnapshotDtoDispatchStateEnum;
           result.dispatchState = valueDes;
           break;
@@ -282,9 +275,8 @@ class _$RecordBoundariesMessageSnapshotDtoSerializer
         case r'exclusion_counts':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundariesMessageExclusionCountsDto,
-            ),
+            specifiedType:
+                const FullType(RecordBoundariesMessageExclusionCountsDto),
           ) as RecordBoundariesMessageExclusionCountsDto;
           result.exclusionCounts.replace(valueDes);
           break;
@@ -343,7 +335,7 @@ class RecordBoundariesMessageSnapshotDtoKindEnum extends EnumClass {
       _$recordBoundariesMessageSnapshotDtoKindEnum_group;
 
   static Serializer<RecordBoundariesMessageSnapshotDtoKindEnum>
-  get serializer => _$recordBoundariesMessageSnapshotDtoKindEnumSerializer;
+      get serializer => _$recordBoundariesMessageSnapshotDtoKindEnumSerializer;
 
   const RecordBoundariesMessageSnapshotDtoKindEnum._(String name) : super(name);
 
@@ -365,15 +357,15 @@ class RecordBoundariesMessageSnapshotDtoDispatchStateEnum extends EnumClass {
       _$recordBoundariesMessageSnapshotDtoDispatchStateEnum_complete;
 
   static Serializer<RecordBoundariesMessageSnapshotDtoDispatchStateEnum>
-  get serializer =>
-      _$recordBoundariesMessageSnapshotDtoDispatchStateEnumSerializer;
+      get serializer =>
+          _$recordBoundariesMessageSnapshotDtoDispatchStateEnumSerializer;
 
   const RecordBoundariesMessageSnapshotDtoDispatchStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesMessageSnapshotDtoDispatchStateEnum>
-  get values => _$recordBoundariesMessageSnapshotDtoDispatchStateEnumValues;
+      get values => _$recordBoundariesMessageSnapshotDtoDispatchStateEnumValues;
   static RecordBoundariesMessageSnapshotDtoDispatchStateEnum valueOf(
-    String name,
-  ) => _$recordBoundariesMessageSnapshotDtoDispatchStateEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesMessageSnapshotDtoDispatchStateEnumValueOf(name);
 }

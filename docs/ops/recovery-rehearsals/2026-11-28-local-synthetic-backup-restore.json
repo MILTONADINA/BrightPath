@@ -1,0 +1,21 @@
+{
+  "template": false,
+  "schema": "brightpath.recovery-rehearsal-receipt.v1",
+  "artifactDigest": "",
+  "recoveryClass": "BACKUP_RESTORE",
+  "scenario": "restore-drill.sh: brightpath-20261128T010448Z.tar.enc into throwaway supabase/postgres:17.6.1.136, row counts verified; migrations and smoke E2E not covered",
+  "failureAt": "2026-11-28T01:05:10Z",
+  "lastRecoverablePointAt": "2026-11-28T01:04:48Z",
+  "serviceRestoredAt": "2026-11-28T01:05:22Z",
+  "recordedAt": "2026-11-28T01:05:22Z",
+  "measuredRtoSeconds": 12,
+  "measuredRpoSeconds": 22,
+  "effectsReconciled": null,
+  "effectsReissued": null,
+  "evidenceRef": "backup-archive:sha256:4a572698becc1e5db30cb66ded7e88f641e30bd8a15984c32c6fcf421c2dc78a",
+  "backupArchiveDigest": "sha256:4a572698becc1e5db30cb66ded7e88f641e30bd8a15984c32c6fcf421c2dc78a",
+  "realArtifact": false,
+  "signalRef": "",
+  "runbookRef": "docs/ops/SELFHOST_RUNBOOK.md#33-restore-drill-monthly-u",
+  "heartbeatAt": null
+}

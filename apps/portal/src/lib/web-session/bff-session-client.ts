@@ -1,10 +1,8 @@
 /**
  * Feature 42 typed BFF session client (FR-007, FR-018, US-42.3, US-42.6).
  *
- * - login / status / refresh / logout / revokeAll against the ADR-005
- *   endpoints, cookie + CSRF only (bff-session-http.ts);
- * - refresh is single-flight: concurrent callers share one request, so this
- *   browser never sends two refreshes for one handle;
+ * - ADR-005 cookie + CSRF endpoints (bff-session-http.ts);
+ * - single-flight refresh: concurrent callers share one request;
  * - a terminal fence (401/403/409), or an ambiguous refresh (lost response,
  *   5xx), ends in the generic `reauth_required` state and is never retried:
  *   a possibly consumed refresh is not replayed (FR-012/FR-013);
@@ -13,30 +11,19 @@
  */
 import { createCoreSessionWire } from "./core-session-wire";
 import { SessionPurge } from "./session-purge";
-import { sessionFlag } from "./pending-logout";
+import { SignInFlight } from "./sign-in-flight";
 import { clearCsrfProof, getCsrfProof, setCsrfProof } from "./csrf-proof";
-import {
-  bffRequest,
-  newIntentId,
-  parseSessionStatus,
-  unavailableReasonFor,
-  type FetchLike,
-} from "./bff-session-http";
-import type {
-  BffLoginResult,
-  BffPrincipal,
-  BffRefreshOutcome,
-  BffRevocationOutcome,
-  BffSessionState,
-} from "./bff-session-types";
-import { purgeLocalPrivateState, type PurgeReason } from "./local-private-state";
+import { sendRevocation } from "./session-revocation";
+import { revokeStaleSignIn } from "./stale-sign-in";
+import { readLogoutProbe, statusUnavailableState } from "./logout-probe";
+import { boundedFetch } from "./bounded-fetch";
+import { reconcileCeremonyRotation } from "./ceremony-rotation-helper";
+import { newIntentId, parseSessionStatus, loginResultOf, parseSignedIn, unavailableReasonFor, type FetchLike, type ParsedSignedIn } from "./bff-session-http";
+import type { BffLoginResult, BffRefreshOutcome, BffRevocationOutcome, BffSessionState } from "./bff-session-types";
+import type { PurgeReason } from "./local-private-state";
+import { bffSessionClientDeps, type BffSessionClientDeps } from "./bff-session-deps";
 
-export interface BffSessionClientDeps {
-  fetch: FetchLike;
-  purge: (reason: PurgeReason, ownerUserId: string | null) => Promise<unknown>;
-  /** Survives reload only as a flag; holds no identifier or credential. */
-  pendingLogout: { get(): boolean; set(value: boolean): void };
-}
+export type { BffSessionClientDeps } from "./bff-session-deps";
 
 export class BffSessionClient {
   #state: BffSessionState = { kind: "unknown" };
@@ -44,15 +31,21 @@ export class BffSessionClient {
   #refreshing: Promise<BffRefreshOutcome> | null = null;
   #checking: Promise<BffSessionState> | null = null;
   #ending: Promise<BffRevocationOutcome> | null = null;
-  /** Bumped by every local end of session; stale completions are discarded. */
+  /** Bumped by local session ends and rotations; stale completions are discarded. */
   #epoch = 0;
-  #lastPrincipalId: string | null = null;
-
+  #ceremony = 0; // MFA rotations permanently invalidate earlier refresh completions.
+  /** Bumped only by a fence or a sign-out: unlike #epoch, a sign-in that starts does not move it. */
+  #ends = 0;
+  #holder: { id: string | null; subject: string } | null = null; // account id + ADR-007 §7 subject reference
+  readonly signIns = new SignInFlight(); // the one in flight, and how many replaced the session
   readonly #core;
   readonly #purge: SessionPurge;
+  /** deps.fetch bounded by the API timeout: a hung session request ends as a lost response (bounded-fetch.ts). */
+  readonly #fetch: FetchLike;
 
   constructor(private readonly deps: BffSessionClientDeps) {
-    this.#core = createCoreSessionWire(deps.fetch);
+    this.#fetch = boundedFetch(deps.fetch);
+    this.#core = createCoreSessionWire(this.#fetch);
     this.#purge = new SessionPurge(deps.purge);
   }
 
@@ -62,16 +55,18 @@ export class BffSessionClient {
   };
 
   readonly getState = (): BffSessionState => this.#state;
+  /** The principal whose session this browser holds, kept while `unavailable`; null once fenced or signed out. */
+  readonly holderId = (): string | null => this.#holder?.id ?? null;
 
   #set(next: BffSessionState): void {
     this.#state = next;
     for (const listener of this.#listeners) listener();
   }
 
-  async #authenticated(principal: BffPrincipal, csrfToken: string, epoch: number): Promise<boolean> {
-    const prior = this.#lastPrincipalId;
-    if (prior !== null && prior !== principal.userId) {
-      // A different principal on this browser: nothing of the prior one survives.
+  async #authenticated({ principal, subjectReference, csrfToken }: ParsedSignedIn, epoch: number): Promise<boolean> {
+    const prior = this.#holder?.id ?? null;
+    if (this.#holder !== null && this.#holder.subject !== subjectReference) {
+      // A different subject reference on this browser: nothing of the prior principal survives.
       const pending = this.#purge.run("principal-changed", prior);
       clearCsrfProof();
       this.#set({ kind: "anonymous" });
@@ -80,32 +75,37 @@ export class BffSessionClient {
     if (epoch !== this.#epoch) return false;
     setCsrfProof(csrfToken);
     if (this.#ending) return false;
-    this.#lastPrincipalId = principal.userId;
-    this.#set({ kind: "authenticated", principal });
+    this.#holder = { id: principal?.userId ?? null, subject: subjectReference };
+    this.#set(principal ? { kind: "authenticated", principal } : { kind: "operations_not_enabled" });
     return true;
   }
 
   async #fence(reason: PurgeReason): Promise<void> {
     this.#epoch += 1;
+    this.#ends += 1;
     clearCsrfProof();
-    const prior = this.#lastPrincipalId;
-    this.#lastPrincipalId = null;
+    const prior = this.#holder?.id ?? null;
+    this.#holder = null;
     const pending = this.#purge.run(reason, prior);
     this.#set(reason === "reauth" ? { kind: "reauth_required" } : { kind: "anonymous" });
     await pending;
   }
 
-  /** Lock a stale principal after a protected boundary denial. */
   async fenceFromDenial(): Promise<void> {
     if (this.#state.kind === "authenticated") await this.#fence("reauth");
   }
 
-  /** Initial probe. A pending unconfirmed logout is completed first. */
+  async reconcileMfaVerification(revoked: boolean, csrfToken?: string): Promise<void> {
+    if (revoked) return this.#fence("reauth");
+    const epoch = ++this.#epoch;
+    this.#ceremony += 1;
+    this.#checking = null; this.#refreshing = null;
+    await reconcileCeremonyRotation(csrfToken, () => this.status(), () => epoch === this.#epoch && !this.#ending);
+  }
   async bootstrap(): Promise<BffSessionState> {
     if (this.deps.pendingLogout.get() && await this.logout() !== "revoked") return this.#state;
     return this.status();
   }
-
   status(): Promise<BffSessionState> {
     if (this.#state.kind === "reauth_required") return Promise.resolve(this.#state);
     if (this.#ending) return this.#ending.then(() => this.#state);
@@ -116,7 +116,6 @@ export class BffSessionClient {
     this.#checking = run;
     return run;
   }
-
   async #statusOnce(): Promise<BffSessionState> {
     const epoch = this.#epoch;
     const result = await this.#core("status");
@@ -124,15 +123,15 @@ export class BffSessionClient {
     if (result.status === 200) {
       const parsed = parseSessionStatus(result.body);
       if (parsed) {
-        await this.#authenticated(parsed.principal, parsed.csrfToken, epoch);
+        await this.#authenticated({ ...parsed, subjectReference: parsed.principal.subjectReference }, epoch);
         return this.#state;
       }
       await this.#fence("reauth");
       return this.#state;
     }
-    const unavailable = unavailableReasonFor(result.status);
+    const unavailable = statusUnavailableState(result);
     if (unavailable) {
-      this.#set({ kind: "unavailable", reason: unavailable });
+      this.#set(unavailable);
       return this.#state;
     }
     if (result.status === 401) {
@@ -145,32 +144,43 @@ export class BffSessionClient {
     return this.#state;
   }
 
-  async login(email: string, password: string): Promise<BffLoginResult> {
+  login = (email: string, password: string): Promise<BffLoginResult> => this.signIns.track(this.#login(email, password));
+  async #login(email: string, password: string): Promise<BffLoginResult> {
     // Never login over an in-flight end of session.
     if (this.#ending) await this.#ending.catch(() => undefined);
     // An unconfirmed earlier logout must be reconciled first, or it would revoke the new session.
     if (this.deps.pendingLogout.get() && await this.logout() !== "revoked") return { ok: false, reason: "offline" };
     await this.#purge.wait();
-    const epoch = ++this.#epoch;
+    // Cold start: the bootstrap status read names whose session this browser holds; wait so it is purged as a change.
+    if (this.#checking) await this.#checking.catch(() => undefined);
+    const epoch = ++this.#epoch, ends = this.#ends;
     const result = await this.#core("login", email, password);
-    if (epoch !== this.#epoch) return { ok: false, reason: "rejected" };
+    if (epoch !== this.#epoch) { // a sign-out that began meanwhile has the session this answer made revoked
+      await revokeStaleSignIn({ result, ended: ends !== this.#ends || this.#ending !== null, ending: this.#ending, status: () => this.#core("status"), logout: () => this.logout() });
+      return { ok: false, reason: "rejected" };
+    }
     if (result.status === 200) {
-      const parsed = parseSessionStatus(result.body);
+      const parsed = parseSignedIn(result.body);
       if (!parsed) return { ok: false, reason: "rejected" };
-      const committed = ++this.#epoch;
-      const accepted = await this.#authenticated(parsed.principal, parsed.csrfToken, committed);
-      return accepted ? { ok: true, principal: parsed.principal } : { ok: false, reason: "rejected" };
+      const committed = this.signIns.replaced(++this.#epoch);
+      const accepted = await this.#authenticated(parsed, committed);
+      return accepted ? loginResultOf(parsed) : { ok: false, reason: "rejected" };
     }
     if (result.status === 401 || result.status === 400) return { ok: false, reason: "invalid" };
-    if (result.status === 429) return { ok: false, reason: "throttled" };
+    if (result.status === 429) return { ok: false, reason: result.busy ? "busy" : "throttled" };
     const unavailable = unavailableReasonFor(result.status);
     if (unavailable) return { ok: false, reason: unavailable };
     return { ok: false, reason: "rejected" };
   }
 
-  /** Single-flight rotation. Concurrent callers share one request. */
+  /** Single-flight rotation; during a sign-in callers share its outcome if it replaces the handle, else refresh. */
   refresh(): Promise<BffRefreshOutcome> {
     if (this.#state.kind === "reauth_required") return Promise.resolve("reauth_required");
+    // Never rotate under (or after an unconfirmed) sign-out: it would leave a live successor of the revoked cookie.
+    const ending = this.#ending ?? (this.deps.pendingLogout.get() ? this.logout() : null);
+    if (ending) return ending.then((outcome) => (outcome === "disabled" ? this.refresh() : "reauth_required"));
+    const shared = this.signIns.sharedRefresh(this.#holder?.subject ?? null, () => this.refresh());
+    if (shared) return shared;
     if (this.#refreshing) return this.#refreshing;
     const run = this.#refreshOnce().finally(() => {
       if (this.#refreshing === run) this.#refreshing = null;
@@ -178,46 +188,64 @@ export class BffSessionClient {
     this.#refreshing = run;
     return run;
   }
-
   async #refreshOnce(): Promise<BffRefreshOutcome> {
-    const epoch = ++this.#epoch;
+    const epoch = ++this.#epoch, ceremony = this.#ceremony;
+    const ends = this.#ends;
+    const generation = this.signIns.generation();
     const result = await this.#core("refresh");
-    if (epoch !== this.#epoch) return "reauth_required";
+    if (ceremony !== this.#ceremony) return "reauth_required";
+    const parsed = result.status === 200 ? parseSignedIn(result.body) : null;
+    // A stale answer: a 200 has already rotated the cookie, so it is weighed, never read as a revocation.
+    if (epoch !== this.#epoch) return parsed ? this.#rotatedUnderSignIn(parsed, ends, generation, ceremony) : "reauth_required";
     if (result.status === 200) {
-      const parsed = parseSessionStatus(result.body);
-      if (parsed) {
-        const committed = ++this.#epoch;
-        const accepted = await this.#authenticated(parsed.principal, parsed.csrfToken, committed);
-        return accepted ? "refreshed" : "reauth_required";
-      }
+      if (parsed) return await this.#authenticated(parsed, ++this.#epoch) ? "refreshed" : "reauth_required";
     } else if (result.status === 429) {
+      if (result.rotated) setCsrfProof(result.rotated.csrfToken); // busy status read: the cookie rotated (INV-SEC-197)
       return "throttled";
     } else if (result.status === 404 || result.status === 501) {
       this.#set({ kind: "unavailable", reason: "disabled" });
       return "unavailable";
     }
-    // 401/403/409 (terminal fence), an ambiguous lost response (0), 5xx and a
-    // malformed 200 all fence: the server chain may already be rotated or
-    // REAUTH_REQUIRED, so the old cookie is never offered again.
+    // 401/403/409, a lost response (0), 5xx and a malformed 200 fence: the chain may be rotated or REAUTH_REQUIRED.
     await this.#fence("reauth");
+    return "reauth_required";
+  }
+  /** A rotation answered after a sign-in started is no revocation: it stands once no sign-in is in flight, unless a sign-in, fence or sign-out ended it. */
+  async #rotatedUnderSignIn(parsed: ParsedSignedIn, ends: number, generation: number, ceremony: number): Promise<BffRefreshOutcome> {
+    const ended = (): boolean => this.#ending !== null || ends !== this.#ends;
+    await this.signIns.settledUnless(ended);
+    if (ceremony !== this.#ceremony) return "reauth_required";
+    const replaced = generation !== this.signIns.generation();
+    // A sign-out revokes the cookie this rotation set: it needs the rotation's proof, as #authenticated gives it.
+    if (ended() && this.#ending && !replaced) setCsrfProof(parsed.csrfToken);
+    if (ended()) return "reauth_required";
+    if (replaced) return this.#replacedRotation();
+    return await this.#authenticated(parsed, ++this.#epoch) ? "refreshed" : "reauth_required";
+  }
+
+  /** A sign-in replaced the session, but this rotation's cookie may have landed last: the holder keeps only its own. */
+  async #replacedRotation(): Promise<BffRefreshOutcome> {
+    const epoch = this.#epoch;
+    const probe = await this.#core("status");
+    if (epoch !== this.#epoch) return "reauth_required";
+    const parsed = probe.status === 200 ? parseSessionStatus(probe.body) : null;
+    setCsrfProof(parsed?.csrfToken);
+    if (!parsed || parsed.principal.subjectReference !== this.#holder?.subject) void this.logout();
     return "reauth_required";
   }
 
   /** Revoke the exact session; reconcile one lost response and purge locally. */
   logout(): Promise<BffRevocationOutcome> {
-    if (this.#ending) return this.#ending;
-    const run = this.#end("/logout", undefined).finally(() => {
-      if (this.#ending === run) this.#ending = null;
-    });
-    this.#ending = run;
-    return run;
+    return this.#ending ?? this.#ended(this.#end("/logout", undefined));
   }
 
   /** Revoke every session of this principal (`Idempotency-Key` + `intent_id`). */
   revokeAll(): Promise<BffRevocationOutcome> {
-    if (this.#ending) return this.#ending;
-    const intentId = newIntentId();
-    const run = this.#end("/revoke-all", intentId).finally(() => {
+    return this.#ending ?? this.#ended(this.#end("/revoke-all", newIntentId()));
+  }
+
+  #ended(started: Promise<BffRevocationOutcome>): Promise<BffRevocationOutcome> {
+    const run = started.finally(() => {
       if (this.#ending === run) this.#ending = null;
     });
     this.#ending = run;
@@ -231,64 +259,41 @@ export class BffSessionClient {
     // Let rotation settle before revoking the handle it may have issued.
     if (this.#refreshing) await this.#refreshing.catch(() => undefined);
     this.#epoch += 1;
+    this.#ends += 1;
     this.#set({ kind: "anonymous" });
     // Until the server confirms, the next load completes the logout first.
     this.deps.pendingLogout.set(true);
     // A reload loses the proof, but the cookie still needs server revocation.
     if (!getCsrfProof()) {
-      const probe = await this.#core("status");
-      const parsed = probe.status === 200 ? parseSessionStatus(probe.body) : null;
-      if (parsed) setCsrfProof(parsed.csrfToken);
+      const probe = readLogoutProbe(await this.#core("status"));
+      if ("proof" in probe) setCsrfProof(probe.proof);
       else {
-        const gone = probe.status === 401;
-        if (gone) this.deps.pendingLogout.set(false);
+        // Only a revoked or release-refused (never sent) logout stops owing the server a revocation.
+        if (probe.outcome !== "unconfirmed") this.deps.pendingLogout.set(false);
         await this.#fence(path === "/logout" ? "logout" : "revoked");
-        return gone ? "revoked" : "unconfirmed";
+        return probe.outcome;
       }
     }
-    let outcome: BffRevocationOutcome = "unconfirmed";
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const result = await bffRequest(this.deps.fetch, {
-        method: "POST",
-        path,
-        csrf: true,
-        body: intentId ? { intent_id: intentId } : undefined,
-        idempotencyKey: intentId,
-      });
-      if (result.status === 0) continue;
-      if (path === "/revoke-all" && (result.status === 404 || result.status === 501)) {
-        this.deps.pendingLogout.set(false);
-        this.#set(priorState);
-        return "disabled";
-      }
-      // 2xx revoked; 401 means the session is already gone (reconciled).
-      if ((result.status >= 200 && result.status < 300) || result.status === 401) outcome = "revoked";
-      break;
+    const outcome = await sendRevocation(this.#fetch, path, intentId);
+    if (outcome === "disabled") {
+      this.deps.pendingLogout.set(false);
+      this.#set(priorState);
+      return "disabled";
     }
     if (outcome === "revoked") this.deps.pendingLogout.set(false);
     await this.#fence(path === "/logout" ? "logout" : "revoked");
     return outcome;
   }
 }
-
 let singleton: BffSessionClient | null = null;
-
 export function createBffSessionClient(overrides: Partial<BffSessionClientDeps> = {}): BffSessionClient {
-  return new BffSessionClient({
-    fetch: overrides.fetch ?? ((input, init) => globalThis.fetch(input, init)),
-    purge:
-      overrides.purge ??
-      ((reason, ownerUserId) => purgeLocalPrivateState({ reason, ownerUserId })),
-    pendingLogout: overrides.pendingLogout ?? sessionFlag(),
-  });
+  return new BffSessionClient(bffSessionClientDeps(overrides));
 }
-
 /** The portal-wide client used by AuthContext in BFF mode. */
 export function getBffSessionClient(): BffSessionClient {
   singleton ??= createBffSessionClient();
   return singleton;
 }
-
 /** Test seam. */
 export function resetBffSessionClientForTest(): void {
   singleton = null;

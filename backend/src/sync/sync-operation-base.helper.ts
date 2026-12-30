@@ -2,6 +2,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { SyncableTable } from './sync-helper.service';
+import { isStoredVersion } from './sync-upsert.helpers';
 
 /**
  * Current server updated_at of one record, predicated on tenant and id (Prisma
@@ -54,18 +55,32 @@ export async function assertOperationBaseCurrent(
   baseVersion: string | undefined,
   requireBaseForExisting: boolean,
 ): Promise<void> {
-  const serverUpdatedAt = await readRecordUpdatedAt(
-    prisma,
-    table,
+  assertBaseCurrentAgainst(
+    await readRecordUpdatedAt(prisma, table, id, tenantId),
     id,
-    tenantId,
+    baseVersion,
+    requireBaseForExisting,
   );
+}
+
+/**
+ * The same answer for a server version already read (null: no record). The
+ * intents path reads the version before dispatch but answers only once the
+ * table's authorization has admitted the caller (sync-target-admitted).
+ */
+export function assertBaseCurrentAgainst(
+  serverUpdatedAt: Date | null,
+  id: string,
+  baseVersion: string | undefined,
+  requireBaseForExisting: boolean,
+): void {
   if (!serverUpdatedAt) return;
   if (baseVersion === undefined) {
     if (!requireBaseForExisting) return;
     throw new DomainException(
       ErrorCode.SYNC_BASE_VERSION_REQUIRED,
       'An update of an existing record must carry base_version',
+      { server_id: id, server_updated_at: serverUpdatedAt.toISOString() },
     );
   }
   if (serverUpdatedAt.getTime() > new Date(baseVersion).getTime()) {
@@ -75,6 +90,24 @@ export async function assertOperationBaseCurrent(
       { server_id: id, server_updated_at: serverUpdatedAt.toISOString() },
     );
   }
+}
+
+/**
+ * FR-032: a delete needs more than an update's base check: the base must be the
+ * exact stored version. A later or unreadable base is answered as a stale one.
+ * A missing base is left to the check above.
+ */
+export function assertDeleteBaseIsStoredVersion(
+  serverUpdatedAt: Date | null,
+  id: string,
+  baseVersion: string | undefined,
+): void {
+  if (!serverUpdatedAt || isStoredVersion(serverUpdatedAt, baseVersion)) return;
+  throw new DomainException(
+    ErrorCode.SYNC_BASE_VERSION_STALE,
+    'Delete base version is not the stored version of the server record',
+    { server_id: id, server_updated_at: serverUpdatedAt.toISOString() },
+  );
 }
 
 /**

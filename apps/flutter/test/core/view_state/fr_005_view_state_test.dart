@@ -1,6 +1,6 @@
 // FR-005 (BP-UX-STATE-MODEL-001, AC BP-UX-STATE-MODEL-AC-001): one explicit
 // view-state model; load failure is never empty; pending is never committed.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

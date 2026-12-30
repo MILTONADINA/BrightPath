@@ -766,6 +766,42 @@ function invocationArguments({ tokens, index, end }) {
   return args;
 }
 
+function runsHostedSupabase(command) {
+  const candidates = findExecutableInvocations(command, (value) =>
+    ['supabase', 'node', 'pnpm', 'npx', 'check-supabase-advisor.mjs']
+      .includes(basename(value).toLowerCase()));
+  return candidates.some((invocation) => {
+    let executable = basename(invocation.tokens[invocation.index]).toLowerCase();
+    let args = invocationArguments(invocation);
+    if (executable === 'pnpm' || executable === 'npx') {
+      if (executable === 'pnpm') {
+        const runner = args.findIndex((arg) => arg === 'exec' || arg === 'dlx');
+        if (runner < 0) return false;
+        args = args.slice(runner + 1);
+      }
+      while (args[0]?.startsWith('-')) {
+        const option = args.shift();
+        if (['--package', '-p', '--cache', '--registry'].includes(option)) args.shift();
+      }
+      executable = basename(args.shift() ?? '').toLowerCase();
+    }
+    if (executable === 'check-supabase-advisor.mjs') return true;
+    if (executable === 'node') {
+      return args.some((arg) => /(?:^|\/)scripts\/check-supabase-advisor\.mjs$/.test(arg));
+    }
+    if (!/^supabase(?:@[^/]+)?$/.test(executable)) return false;
+    if (invocation.untrustedArguments) return true;
+    if (args.some((arg) => /^--(?:linked|project-ref)(?:=|$)/.test(arg))) return true;
+    // Match adjacent subcommands even when global options precede them.
+    return args.some((arg, index) =>
+      ['link', 'projects'].includes(arg)
+      || (arg === 'db' && ['push', 'pull', 'remote'].includes(args[index + 1]))
+      || (arg === 'functions' && args[index + 1] === 'deploy')
+      || (arg === 'secrets' && ['set', 'unset', 'list'].includes(args[index + 1]))
+      || (arg === 'inspect' && args[index + 1] === 'db'));
+  });
+}
+
 function resolveGitLongOption(arg, options) {
   if (!arg.startsWith('--') || arg === '--') return null;
   const rawName = arg.slice(2).split('=', 1)[0];
@@ -1464,6 +1500,9 @@ try {
   // exempt an unsafe deletion elsewhere in the payload.
   if (rmInvocations.some(isUnsafeRecursiveForceDelete)) {
     deny('rm -rf outside temp/build dirs needs a human');
+  }
+  if (runsHostedSupabase(cmd)) {
+    deny('hosted Supabase project access (owner rule: never touched by an agent) needs a human');
   }
   if (gitInvocations.some(({ command }) => command === 'unsafe-alias')) {
     deny('inline git alias expansion is not statically safe');

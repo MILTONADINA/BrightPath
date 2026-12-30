@@ -24,15 +24,77 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { StudentAssignmentFeedback } from '@/pages/student/StudentAssignmentFeedback';
+import type { StudentAssignmentView, StudentSubmissionView } from '@/pages/student/types';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const assignment: StudentAssignmentView = {
+  id: 'a1',
+  title: 'Essay',
+  status: 'published',
+  assignment_type: 'homework',
+  due_date: '2026-11-01',
+  total_points: 50,
+  allow_late_submission: false,
+  allow_resubmission: true,
+};
+
+const submission = (overrides: Partial<StudentSubmissionView>): StudentSubmissionView => ({
+  id: 's1',
+  status: 'graded',
+  score: null,
+  grade: null,
+  feedback: null,
+  ...overrides,
+});
+
+const renderFeedback = (props: Partial<React.ComponentProps<typeof StudentAssignmentFeedback>>) =>
+  wrap(
+    <StudentAssignmentFeedback
+      assignment={assignment}
+      submission={null}
+      isOverdue={false}
+      isClosed={false}
+      canSubmit={true}
+      {...props}
+    />
+  );
+
 describe('StudentAssignmentFeedback', () => {
-  it('renders StudentAssignmentFeedback without crashing', () => {
-    const { container } = wrap(<StudentAssignmentFeedback assignment={undefined as any} submission={undefined as any} isOverdue={undefined as any} isClosed={undefined as any} canSubmit={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows the graded score out of total points, the letter grade and teacher feedback', () => {
+    const { getByText, queryByText } = renderFeedback({
+      submission: submission({ status: 'graded', score: 42, grade: 'A-', feedback: 'Strong argument.' }),
+    });
+    expect(getByText('Graded')).toBeInTheDocument();
+    expect(getByText('42/50')).toBeInTheDocument();
+    expect(getByText('A-')).toBeInTheDocument();
+    expect(getByText('Teacher Feedback')).toBeInTheDocument();
+    expect(getByText('Strong argument.')).toBeInTheDocument();
+    expect(queryByText('Revision Required')).not.toBeInTheDocument();
+  });
+
+  it('asks for a revision when a submission is returned and resubmission is allowed', () => {
+    const { getByText, queryByText } = renderFeedback({ submission: submission({ status: 'returned' }) });
+    expect(getByText('Returned for Revision')).toBeInTheDocument();
+    expect(getByText('Revision Required')).toBeInTheDocument();
+    expect(queryByText('Teacher Feedback')).not.toBeInTheDocument();
+  });
+
+  it('explains a closed assignment when the student cannot submit', () => {
+    const { getByText } = renderFeedback({ canSubmit: false, isClosed: true });
+    expect(getByText('This assignment is closed and no longer accepting submissions.')).toBeInTheDocument();
+  });
+
+  it('explains an overdue assignment that disallows late submissions', () => {
+    const { getByText } = renderFeedback({ canSubmit: false, isOverdue: true });
+    expect(getByText('This assignment is past due and late submissions are not allowed.')).toBeInTheDocument();
+  });
+
+  it('renders nothing while the student can still submit and has no graded submission', () => {
+    const { container } = renderFeedback({});
+    expect(container).toBeEmptyDOMElement();
   });
 });

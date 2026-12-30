@@ -1,0 +1,350 @@
+FAIL src/common/errors/error-contract-auth-siblings.SEC-028.spec.ts
+  ✕ SEC-028 no-detail sibling AUTH.CALLBACK.NOT_PUBLISHED has an explicit fail-safe registry binding (2 ms)
+  ✕ SEC-028 no-detail sibling AUTH.CALLBACK.UNAUTHENTICATED has an explicit fail-safe registry binding (1 ms)
+  ✕ SEC-028 no-detail sibling AUTH.CALLBACK.INPUT_INVALID has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling AUTH.CALLBACK.CORRELATION_MISSING has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling AUTH.CALLBACK.IDEMPOTENCY_MISSING has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling AUTH.CALLBACK.STALE has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling ACCESS.OPERATION.UNKNOWN has an explicit fail-safe registry binding (1 ms)
+  ✕ SEC-028 no-detail sibling ACCESS.OPERATION.NOT_DELEGABLE has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling ACCESS.EXIT.NOT_FOUND has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling ACCESS.GRANT.STALE_GRANTOR has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling ACCESS.GRANT.NOT_NARROWER has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling SECURITY.KEY_VERSION.UNAVAILABLE has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling SECURITY.ROTATION.SELF_APPROVAL has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling SECURITY.ROTATION.EXPIRED has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling SECURITY.CAPABILITY.DENIED has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling SECURITY.STEP_UP.REQUIRED has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling SECURITY.EVIDENCE.MISSING has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling APPLICATION.FIELD.PROTECTED has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling AUTH.IDENTITY.LINK_CONFLICT has an explicit fail-safe registry binding
+  ✕ SEC-028 no-detail sibling AUTH.IDENTITY.LAST_FACTOR has an explicit fail-safe registry binding
+
+  ● SEC-028 no-detail sibling AUTH.CALLBACK.NOT_PUBLISHED has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling AUTH.CALLBACK.UNAUTHENTICATED has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling AUTH.CALLBACK.INPUT_INVALID has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling AUTH.CALLBACK.CORRELATION_MISSING has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling AUTH.CALLBACK.IDEMPOTENCY_MISSING has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling AUTH.CALLBACK.STALE has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling ACCESS.OPERATION.UNKNOWN has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling ACCESS.OPERATION.NOT_DELEGABLE has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling ACCESS.EXIT.NOT_FOUND has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling ACCESS.GRANT.STALE_GRANTOR has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling ACCESS.GRANT.NOT_NARROWER has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling SECURITY.KEY_VERSION.UNAVAILABLE has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling SECURITY.ROTATION.SELF_APPROVAL has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling SECURITY.ROTATION.EXPIRED has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling SECURITY.CAPABILITY.DENIED has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling SECURITY.STEP_UP.REQUIRED has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling SECURITY.EVIDENCE.MISSING has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling APPLICATION.FIELD.PROTECTED has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling AUTH.IDENTITY.LINK_CONFLICT has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+  ● SEC-028 no-detail sibling AUTH.IDENTITY.LAST_FACTOR has an explicit fail-safe registry binding
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      17 | it.each(CODES)('SEC-028 no-detail sibling %s has an explicit fail-safe registry binding', (code) => {
+      18 |   const entry = registryEntryFor(code);
+    > 19 |   expect(entry).not.toBeNull();
+         |                     ^
+      20 |   expect(entry?.details).toEqual([]);
+      21 |   expect(errorContractFields(code, entry?.status ?? 500, 'sibling-request-id')).toMatchObject({
+      22 |     registered: true,
+
+      at common/errors/error-contract-auth-siblings.SEC-028.spec.ts:19:21
+
+Test Suites: 1 failed, 1 total
+Tests:       20 failed, 20 total
+Snapshots:   0 total
+Time:        0.796 s
+Ran all test suites within paths "src/common/errors/error-contract-auth-siblings.SEC-028.spec.ts".
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --maxWorkers=2 --no-cache --runTestsByPath src/common/errors/error-contract-auth-siblings.SEC-028.spec.ts

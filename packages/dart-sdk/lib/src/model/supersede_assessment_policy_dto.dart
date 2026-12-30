@@ -27,10 +27,8 @@ part 'supersede_assessment_policy_dto.g.dart';
 @BuiltValue()
 abstract class SupersedeAssessmentPolicyDto
     implements
-        Built<
-          SupersedeAssessmentPolicyDto,
-          SupersedeAssessmentPolicyDtoBuilder
-        > {
+        Built<SupersedeAssessmentPolicyDto,
+            SupersedeAssessmentPolicyDtoBuilder> {
   /// School leaf (ADR-006)
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -67,9 +65,9 @@ abstract class SupersedeAssessmentPolicyDto
 
   SupersedeAssessmentPolicyDto._();
 
-  factory SupersedeAssessmentPolicyDto([
-    void updates(SupersedeAssessmentPolicyDtoBuilder b),
-  ]) = _$SupersedeAssessmentPolicyDto;
+  factory SupersedeAssessmentPolicyDto(
+          [void updates(SupersedeAssessmentPolicyDtoBuilder b)]) =
+      _$SupersedeAssessmentPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SupersedeAssessmentPolicyDtoBuilder b) => b;
@@ -84,7 +82,7 @@ class _$SupersedeAssessmentPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     SupersedeAssessmentPolicyDto,
-    _$SupersedeAssessmentPolicyDto,
+    _$SupersedeAssessmentPolicyDto
   ];
 
   @override
@@ -108,9 +106,8 @@ class _$SupersedeAssessmentPolicyDtoSerializer
     yield r'rounding_policy';
     yield serializers.serialize(
       object.roundingPolicy,
-      specifiedType: const FullType(
-        SupersedeAssessmentPolicyDtoRoundingPolicyEnum,
-      ),
+      specifiedType:
+          const FullType(SupersedeAssessmentPolicyDtoRoundingPolicyEnum),
     );
     yield r'required_total';
     yield serializers.serialize(
@@ -154,11 +151,9 @@ class _$SupersedeAssessmentPolicyDtoSerializer
     SupersedeAssessmentPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -190,9 +185,8 @@ class _$SupersedeAssessmentPolicyDtoSerializer
         case r'rounding_policy':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SupersedeAssessmentPolicyDtoRoundingPolicyEnum,
-            ),
+            specifiedType:
+                const FullType(SupersedeAssessmentPolicyDtoRoundingPolicyEnum),
           ) as SupersedeAssessmentPolicyDtoRoundingPolicyEnum;
           result.roundingPolicy = valueDes;
           break;
@@ -206,9 +200,8 @@ class _$SupersedeAssessmentPolicyDtoSerializer
         case r'weights':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssessmentWeightDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(AssessmentWeightDto)]),
           ) as BuiltList<AssessmentWeightDto>;
           result.weights.replace(valueDes);
           break;
@@ -275,10 +268,11 @@ class SupersedeAssessmentPolicyDtoRoundingPolicyEnum extends EnumClass {
       _$supersedeAssessmentPolicyDtoRoundingPolicyEnum_hALFUP2DP;
 
   static Serializer<SupersedeAssessmentPolicyDtoRoundingPolicyEnum>
-  get serializer => _$supersedeAssessmentPolicyDtoRoundingPolicyEnumSerializer;
+      get serializer =>
+          _$supersedeAssessmentPolicyDtoRoundingPolicyEnumSerializer;
 
   const SupersedeAssessmentPolicyDtoRoundingPolicyEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SupersedeAssessmentPolicyDtoRoundingPolicyEnum> get values =>
       _$supersedeAssessmentPolicyDtoRoundingPolicyEnumValues;

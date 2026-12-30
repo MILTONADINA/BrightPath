@@ -17,10 +17,8 @@ part 'privacy_record_work_item_attempt_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyRecordWorkItemAttemptDto
     implements
-        Built<
-          PrivacyRecordWorkItemAttemptDto,
-          PrivacyRecordWorkItemAttemptDtoBuilder
-        > {
+        Built<PrivacyRecordWorkItemAttemptDto,
+            PrivacyRecordWorkItemAttemptDtoBuilder> {
   /// Stable attempt id; replaying it changes nothing
   @BuiltValueField(wireName: r'attempt_id')
   String get attemptId;
@@ -31,9 +29,9 @@ abstract class PrivacyRecordWorkItemAttemptDto
 
   PrivacyRecordWorkItemAttemptDto._();
 
-  factory PrivacyRecordWorkItemAttemptDto([
-    void updates(PrivacyRecordWorkItemAttemptDtoBuilder b),
-  ]) = _$PrivacyRecordWorkItemAttemptDto;
+  factory PrivacyRecordWorkItemAttemptDto(
+          [void updates(PrivacyRecordWorkItemAttemptDtoBuilder b)]) =
+      _$PrivacyRecordWorkItemAttemptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyRecordWorkItemAttemptDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$PrivacyRecordWorkItemAttemptDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyRecordWorkItemAttemptDto,
-    _$PrivacyRecordWorkItemAttemptDto,
+    _$PrivacyRecordWorkItemAttemptDto
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$PrivacyRecordWorkItemAttemptDtoSerializer
     PrivacyRecordWorkItemAttemptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -106,9 +102,8 @@ class _$PrivacyRecordWorkItemAttemptDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyRecordWorkItemAttemptDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyRecordWorkItemAttemptDtoOutcomeEnum),
           ) as PrivacyRecordWorkItemAttemptDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -150,7 +145,7 @@ class PrivacyRecordWorkItemAttemptDtoOutcomeEnum extends EnumClass {
       _$privacyRecordWorkItemAttemptDtoOutcomeEnum_FAILED;
 
   static Serializer<PrivacyRecordWorkItemAttemptDtoOutcomeEnum>
-  get serializer => _$privacyRecordWorkItemAttemptDtoOutcomeEnumSerializer;
+      get serializer => _$privacyRecordWorkItemAttemptDtoOutcomeEnumSerializer;
 
   const PrivacyRecordWorkItemAttemptDtoOutcomeEnum._(String name) : super(name);
 

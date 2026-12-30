@@ -8,6 +8,7 @@
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import type { CompiledBinding } from '../common/release-operation-catalogue.helper';
+import { scalarText } from '../common/scalar-text.helper';
 
 /** Global prefix applied in backend/src/app-setup.ts (`setGlobalPrefix`). */
 export const GLOBAL_ROUTE_PREFIX = 'api/v1';
@@ -16,27 +17,39 @@ type AnyFn = (...args: unknown[]) => unknown;
 
 function pathList(value: unknown): string[] {
   if (value === undefined || value === null) return [''];
-  if (Array.isArray(value)) return value.length === 0 ? [''] : value.map(String);
-  return [String(value)];
+  if (Array.isArray(value))
+    return value.length === 0 ? [''] : value.map(String);
+  return [scalarText(value)];
 }
 
 /** Same composition as joinRoutePath in scripts/generate-operation-catalogue.mjs. */
 export function joinRoutePath(...segments: string[]): string {
-  const parts = segments.flatMap((s) => s.split('/')).filter((s) => s.length > 0);
+  const parts = segments
+    .flatMap((s) => s.split('/'))
+    .filter((s) => s.length > 0);
   return '/' + parts.join('/');
 }
 
 export function isRouteHandler(handler: unknown): handler is AnyFn {
-  return typeof handler === 'function' && Reflect.getMetadata(METHOD_METADATA, handler) !== undefined;
+  return (
+    typeof handler === 'function' &&
+    Reflect.getMetadata(METHOD_METADATA, handler) !== undefined
+  );
 }
 
 /**
  * Every binding one handler serves. Empty when the function carries no route
  * metadata (not an HTTP handler), which callers treat as UNMAPPED.
  */
-export function handlerBindings(controller: unknown, handler: unknown): string[] {
+export function handlerBindings(
+  controller: unknown,
+  handler: unknown,
+): string[] {
   if (typeof controller !== 'function' || !isRouteHandler(handler)) return [];
-  const methodCode = Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod;
+  const methodCode = Reflect.getMetadata(
+    METHOD_METADATA,
+    handler,
+  ) as RequestMethod;
   const method = RequestMethod[methodCode];
   if (typeof method !== 'string') return [];
   const out = new Set<string>();
@@ -61,7 +74,9 @@ export function requestBinding(
   const bindings = handlerBindings(controller, handler);
   if (bindings.length === 1) return bindings[0];
   if (bindings.length === 0 || !matchedRoutePath) return null;
-  const matched = bindings.filter((b) => b.slice(b.indexOf(' ') + 1) === joinRoutePath(matchedRoutePath));
+  const matched = bindings.filter(
+    (b) => b.slice(b.indexOf(' ') + 1) === joinRoutePath(matchedRoutePath),
+  );
   return matched.length === 1 ? matched[0] : null;
 }
 
@@ -82,5 +97,7 @@ export function compiledBindingsOf(
       for (const b of handlerBindings(c.metatype, h)) seen.add(b);
     }
   }
-  return [...seen].sort().map((binding) => ({ binding, artifact_member: artifactMember }));
+  return [...seen]
+    .sort()
+    .map((binding) => ({ binding, artifact_member: artifactMember }));
 }

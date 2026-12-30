@@ -32,13 +32,15 @@ export class LearnerBatchSupersedeService {
     dto: Feature96LearnerBatchSupersedeDto,
   ) {
     const batch = await loadScopedLearnerBatch(this.prisma, actor, batchId);
-    const replay = await this.prisma.learner_batch_item_supersessions.findFirst({
-      where: {
-        tenant_id: actor.tenantId,
-        organization_id: batch.organization_id,
-        intent_id: dto.intent_id,
+    const replay = await this.prisma.learner_batch_item_supersessions.findFirst(
+      {
+        where: {
+          tenant_id: actor.tenantId,
+          organization_id: batch.organization_id,
+          intent_id: dto.intent_id,
+        },
       },
-    });
+    );
     if (replay) {
       const same =
         replay.batch_id === batch.id &&

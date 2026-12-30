@@ -13,7 +13,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
 import { AlumniConsentRecordView } from './AlumniConsentRecordView';
-import { TARGET_SX } from './AlumniConsentSection';
+import { TARGET_SX } from './AlumniConsentSection.helpers';
 
 export function AlumniConsentRecordDialog({
   alumniId,

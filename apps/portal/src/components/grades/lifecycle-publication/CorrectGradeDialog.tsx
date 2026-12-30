@@ -5,6 +5,7 @@
  * path, and a stale or concurrent correction is refused (both versions kept).
  */
 import { useCallback, useEffect, useState } from 'react';
+import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -14,13 +15,14 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import {
-  ACADEMIC_DECIMAL_PATTERN,
   ACADEMIC_REASON_MAX,
   correctGradeVersion,
   type GradeVersionView,
 } from '@/lib/api/academic-publication/grade-publication';
-import { formatGradeValue, LifecycleErrorAlert } from './LifecycleAlerts';
+import { LifecycleErrorAlert } from './LifecycleAlerts';
+import { formatGradeValue } from './LifecycleAlerts.helpers';
 import { useIntentAction } from './useIntentAction';
+import { validateCorrection } from './CorrectGradeDialog.helpers';
 
 interface Props {
   open: boolean;
@@ -38,19 +40,6 @@ interface CorrectionPayload {
   reason: string;
 }
 
-export function validateCorrection(value: string, reason: string, maxValue: string | null) {
-  const errors: { value?: string; reason?: string } = {};
-  const v = value.trim();
-  if (!v) errors.value = 'Enter the corrected value';
-  else if (!ACADEMIC_DECIMAL_PATTERN.test(v)) errors.value = 'Use a plain decimal, e.g. 47 or 47.5';
-  else if (maxValue !== null && Number(v) > Number(maxValue))
-    errors.value = `The value cannot exceed ${maxValue}`;
-  if (!reason.trim()) errors.reason = 'A reason is required for every correction';
-  else if (reason.length > ACADEMIC_REASON_MAX)
-    errors.reason = `At most ${ACADEMIC_REASON_MAX} characters`;
-  return errors;
-}
-
 export function CorrectGradeDialog({ open, version, onClose, onCorrected, onStale }: Props) {
   const [value, setValue] = useState('');
   const [reason, setReason] = useState('');
@@ -61,6 +50,9 @@ export function CorrectGradeDialog({ open, version, onClose, onCorrected, onStal
     [],
   );
   const action = useIntentAction(run);
+  useUnsavedInputGuard(open && !action.result && (value !== '' || reason !== '' || action.pending || action.locked), JSON.stringify([value, reason]));
+  const guardedLeave = useGuardedLeave();
+  const close = () => { void guardedLeave(async () => onClose()); };
   const { reset } = action;
 
   useEffect(() => {
@@ -92,7 +84,7 @@ export function CorrectGradeDialog({ open, version, onClose, onCorrected, onStal
   };
 
   return (
-    <Dialog open={open} onClose={action.pending ? undefined : onClose} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={action.pending ? undefined : close} maxWidth="sm" fullWidth>
       <DialogTitle>Correct published grade</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
@@ -144,12 +136,12 @@ export function CorrectGradeDialog({ open, version, onClose, onCorrected, onStal
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} disabled={action.pending}>
+        <Button onClick={close} disabled={action.pending}>
           Close
         </Button>
         <Button
           variant="contained"
-          onClick={handleSubmit}
+          onClick={() => { void handleSubmit(); }}
           disabled={!published || action.pending || !!action.result}
           data-testid="correction-submit"
         >

@@ -11,6 +11,7 @@
  * confirmed before it is sent. The outcome shown is the server's count.
  */
 import { useState } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField,
   Typography } from '@mui/material';
@@ -32,7 +33,12 @@ export function PrincipalSessionRevokePanel({ school }: { school: string }) {
   const chosen = candidates.find((person) => person.id === target);
   const name = chosen?.display_name || target;
   const revoke = useMutation({ mutationFn: revokeAllSessionsOf, retry: false });
-  const send = () => { setConfirming(false); revoke.mutate(target); };
+  const draft = { search, target };
+  const markSaved = useUnsavedDraft(draft, revoke.isPending);
+  const send = () => {
+    setConfirming(false);
+    revoke.mutate(target, { onSuccess: () => markSaved(draft) });
+  };
 
   return <Box component="section" aria-labelledby="session-revoke-title">
     <Stack spacing={2}>

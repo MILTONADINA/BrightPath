@@ -27,10 +27,8 @@ part 'student_statement_payment_response_dto.g.dart';
 @BuiltValue()
 abstract class StudentStatementPaymentResponseDto
     implements
-        Built<
-          StudentStatementPaymentResponseDto,
-          StudentStatementPaymentResponseDtoBuilder
-        > {
+        Built<StudentStatementPaymentResponseDto,
+            StudentStatementPaymentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -68,9 +66,9 @@ abstract class StudentStatementPaymentResponseDto
 
   StudentStatementPaymentResponseDto._();
 
-  factory StudentStatementPaymentResponseDto([
-    void updates(StudentStatementPaymentResponseDtoBuilder b),
-  ]) = _$StudentStatementPaymentResponseDto;
+  factory StudentStatementPaymentResponseDto(
+          [void updates(StudentStatementPaymentResponseDtoBuilder b)]) =
+      _$StudentStatementPaymentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentStatementPaymentResponseDtoBuilder b) => b;
@@ -85,7 +83,7 @@ class _$StudentStatementPaymentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentStatementPaymentResponseDto,
-    _$StudentStatementPaymentResponseDto,
+    _$StudentStatementPaymentResponseDto
   ];
 
   @override
@@ -131,9 +129,8 @@ class _$StudentStatementPaymentResponseDtoSerializer
     yield r'payment_method';
     yield serializers.serialize(
       object.paymentMethod,
-      specifiedType: const FullType(
-        StudentStatementPaymentResponseDtoPaymentMethodEnum,
-      ),
+      specifiedType:
+          const FullType(StudentStatementPaymentResponseDtoPaymentMethodEnum),
     );
     yield r'payment_reference';
     yield object.paymentReference == null
@@ -150,18 +147,16 @@ class _$StudentStatementPaymentResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        StudentStatementPaymentResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(StudentStatementPaymentResponseDtoStatusEnum),
     );
     yield r'invoices';
     yield object.invoices == null
         ? null
         : serializers.serialize(
             object.invoices,
-            specifiedType: const FullType.nullable(
-              StatementInvoiceSummaryResponseDto,
-            ),
+            specifiedType:
+                const FullType.nullable(StatementInvoiceSummaryResponseDto),
           );
   }
 
@@ -171,11 +166,9 @@ class _$StudentStatementPaymentResponseDtoSerializer
     StudentStatementPaymentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -237,8 +230,7 @@ class _$StudentStatementPaymentResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              StudentStatementPaymentResponseDtoPaymentMethodEnum,
-            ),
+                StudentStatementPaymentResponseDtoPaymentMethodEnum),
           ) as StudentStatementPaymentResponseDtoPaymentMethodEnum;
           result.paymentMethod = valueDes;
           break;
@@ -260,18 +252,16 @@ class _$StudentStatementPaymentResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StudentStatementPaymentResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(StudentStatementPaymentResponseDtoStatusEnum),
           ) as StudentStatementPaymentResponseDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'invoices':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              StatementInvoiceSummaryResponseDto,
-            ),
+            specifiedType:
+                const FullType.nullable(StatementInvoiceSummaryResponseDto),
           ) as StatementInvoiceSummaryResponseDto?;
           if (valueDes == null) continue;
           result.invoices.replace(valueDes);
@@ -311,7 +301,7 @@ class StudentStatementPaymentResponseDtoPaymentMethodEnum extends EnumClass {
       _$studentStatementPaymentResponseDtoPaymentMethodEnum_mpesa;
   @BuiltValueEnumConst(wireName: r'bank_transfer')
   static const StudentStatementPaymentResponseDtoPaymentMethodEnum
-  bankTransfer =
+      bankTransfer =
       _$studentStatementPaymentResponseDtoPaymentMethodEnum_bankTransfer;
   @BuiltValueEnumConst(wireName: r'cash')
   static const StudentStatementPaymentResponseDtoPaymentMethodEnum cash =
@@ -333,7 +323,7 @@ class StudentStatementPaymentResponseDtoPaymentMethodEnum extends EnumClass {
       _$studentStatementPaymentResponseDtoPaymentMethodEnum_mtnMomo;
   @BuiltValueEnumConst(wireName: r'mtn_mobile_money')
   static const StudentStatementPaymentResponseDtoPaymentMethodEnum
-  mtnMobileMoney =
+      mtnMobileMoney =
       _$studentStatementPaymentResponseDtoPaymentMethodEnum_mtnMobileMoney;
   @BuiltValueEnumConst(wireName: r'orange_money')
   static const StudentStatementPaymentResponseDtoPaymentMethodEnum orangeMoney =
@@ -349,7 +339,7 @@ class StudentStatementPaymentResponseDtoPaymentMethodEnum extends EnumClass {
       _$studentStatementPaymentResponseDtoPaymentMethodEnum_online;
   @BuiltValueEnumConst(wireName: r'manual_installment')
   static const StudentStatementPaymentResponseDtoPaymentMethodEnum
-  manualInstallment =
+      manualInstallment =
       _$studentStatementPaymentResponseDtoPaymentMethodEnum_manualInstallment;
   @BuiltValueEnumConst(wireName: r'airtel')
   static const StudentStatementPaymentResponseDtoPaymentMethodEnum airtel =
@@ -359,17 +349,17 @@ class StudentStatementPaymentResponseDtoPaymentMethodEnum extends EnumClass {
       _$studentStatementPaymentResponseDtoPaymentMethodEnum_mtn;
 
   static Serializer<StudentStatementPaymentResponseDtoPaymentMethodEnum>
-  get serializer =>
-      _$studentStatementPaymentResponseDtoPaymentMethodEnumSerializer;
+      get serializer =>
+          _$studentStatementPaymentResponseDtoPaymentMethodEnumSerializer;
 
   const StudentStatementPaymentResponseDtoPaymentMethodEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<StudentStatementPaymentResponseDtoPaymentMethodEnum>
-  get values => _$studentStatementPaymentResponseDtoPaymentMethodEnumValues;
+      get values => _$studentStatementPaymentResponseDtoPaymentMethodEnumValues;
   static StudentStatementPaymentResponseDtoPaymentMethodEnum valueOf(
-    String name,
-  ) => _$studentStatementPaymentResponseDtoPaymentMethodEnumValueOf(name);
+          String name) =>
+      _$studentStatementPaymentResponseDtoPaymentMethodEnumValueOf(name);
 }
 
 class StudentStatementPaymentResponseDtoStatusEnum extends EnumClass {
@@ -402,10 +392,11 @@ class StudentStatementPaymentResponseDtoStatusEnum extends EnumClass {
       _$studentStatementPaymentResponseDtoStatusEnum_flagged;
 
   static Serializer<StudentStatementPaymentResponseDtoStatusEnum>
-  get serializer => _$studentStatementPaymentResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$studentStatementPaymentResponseDtoStatusEnumSerializer;
 
   const StudentStatementPaymentResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<StudentStatementPaymentResponseDtoStatusEnum> get values =>
       _$studentStatementPaymentResponseDtoStatusEnumValues;

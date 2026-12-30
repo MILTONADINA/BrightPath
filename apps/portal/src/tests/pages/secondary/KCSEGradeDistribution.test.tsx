@@ -29,18 +29,25 @@ const gradeDistribution = [
 ];
 
 describe('KCSEGradeDistribution', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('shows one badge per grade in order with its candidate count, secondary-styled for negative points', () => {
+    const { getAllByTestId, getByText } = wrap(
       <KCSEGradeDistribution gradeDistribution={gradeDistribution} totalCandidates={185} />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('Grade Distribution')).toBeTruthy();
+    const badges = getAllByTestId('badge');
+    expect(badges.map((b) => b.textContent)).toEqual(['A', 'B+', 'C']);
+    expect(badges.map((b) => b.getAttribute('variant'))).toEqual(['default', 'default', 'secondary']);
+    for (const count of ['8', '28', '18']) {
+      expect(getByText(count)).toBeTruthy();
+    }
   });
 
-  it('renders with empty grade distribution', () => {
-    const { container } = wrap(
+  it('with an empty distribution keeps the title and renders no grade rows', () => {
+    const { getByText, queryAllByTestId } = wrap(
       <KCSEGradeDistribution gradeDistribution={[]} totalCandidates={0} />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('Grade Distribution')).toBeTruthy();
+    expect(queryAllByTestId('badge')).toHaveLength(0);
   });
 
   it('renders all grade items', () => {

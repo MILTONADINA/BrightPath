@@ -21,9 +21,9 @@ abstract class WithdrawCourseEnrollmentDto
 
   WithdrawCourseEnrollmentDto._();
 
-  factory WithdrawCourseEnrollmentDto([
-    void updates(WithdrawCourseEnrollmentDtoBuilder b),
-  ]) = _$WithdrawCourseEnrollmentDto;
+  factory WithdrawCourseEnrollmentDto(
+          [void updates(WithdrawCourseEnrollmentDtoBuilder b)]) =
+      _$WithdrawCourseEnrollmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WithdrawCourseEnrollmentDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$WithdrawCourseEnrollmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     WithdrawCourseEnrollmentDto,
-    _$WithdrawCourseEnrollmentDto,
+    _$WithdrawCourseEnrollmentDto
   ];
 
   @override
@@ -64,11 +64,9 @@ class _$WithdrawCourseEnrollmentDtoSerializer
     WithdrawCourseEnrollmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

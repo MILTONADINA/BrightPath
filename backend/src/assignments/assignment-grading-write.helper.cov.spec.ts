@@ -19,9 +19,18 @@ describe('updateGradingState', () => {
         findFirst: jest.fn().mockResolvedValue(saved),
       },
     };
-    await expect(updateGradingState(prisma as never, snapshot, { status: 'graded' })).resolves.toBe(saved);
-    const where = prisma.assignment_submissions.updateMany.mock.calls[0][0].where;
-    expect(where).toMatchObject({ id: 'sub-1', tenant_id: 'tenant-test-1', status: 'submitted', submission_text: null, submission_notes: 'note' });
+    await expect(
+      updateGradingState(prisma as never, snapshot, { status: 'graded' }),
+    ).resolves.toBe(saved);
+    const where =
+      prisma.assignment_submissions.updateMany.mock.calls[0][0].where;
+    expect(where).toMatchObject({
+      id: 'sub-1',
+      tenant_id: 'tenant-test-1',
+      status: 'submitted',
+      submission_text: null,
+      submission_notes: 'note',
+    });
   });
 
   it('refuses a lost compare-and-set and a row that vanished', async () => {
@@ -31,9 +40,13 @@ describe('updateGradingState', () => {
         findFirst: jest.fn(),
       },
     };
-    await expect(updateGradingState(prisma as never, snapshot, { status: 'graded' })).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      updateGradingState(prisma as never, snapshot, { status: 'graded' }),
+    ).rejects.toBeInstanceOf(ConflictException);
     prisma.assignment_submissions.updateMany.mockResolvedValue({ count: 1 });
     prisma.assignment_submissions.findFirst.mockResolvedValue(null);
-    await expect(updateGradingState(prisma as never, snapshot, { status: 'graded' })).rejects.toThrow('Submission no longer exists');
+    await expect(
+      updateGradingState(prisma as never, snapshot, { status: 'graded' }),
+    ).rejects.toThrow('Submission no longer exists');
   });
 });

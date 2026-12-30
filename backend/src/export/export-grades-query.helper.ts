@@ -5,7 +5,10 @@
  * tenant, and flattened to the file columns only.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { fetchPagesWithCompleteness, CompletePages } from './export-lifecycle.helper';
+import {
+  fetchPagesWithCompleteness,
+  CompletePages,
+} from './export-lifecycle.helper';
 
 function asString(value: unknown, fallback = ''): string {
   if (value === null || value === undefined) return fallback;

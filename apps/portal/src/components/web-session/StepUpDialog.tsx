@@ -19,9 +19,14 @@ import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
 import Typography from "@mui/material/Typography";
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import { elevateBffSession, type BffElevationPurpose } from "@/lib/web-session/bff-elevation";
+import {
+  elevateBffSession,
+  type BffElevationBinding,
+  type BffElevationPurpose,
+} from "@/lib/web-session/bff-elevation";
 import { CEREMONY_COPY } from "@/lib/web-session/bff-ceremonies-client";
 import { CEREMONY_BUTTON_SX } from "./CeremonyShell";
+import { STEP_UP_PURPOSE_LABELS } from "./step-up-purpose-labels";
 import { TotpCodeField } from "./TotpCodeField";
 
 export interface StepUpFactor {
@@ -30,26 +35,20 @@ export interface StepUpFactor {
   label: string;
 }
 
-export const STEP_UP_PURPOSE_LABELS: Record<BffElevationPurpose, string> = {
-  ROLE_GRANT: "Change a person's role or access",
-  FACTOR_CHANGE: "Replace an authenticator",
-  TENANT_LIFECYCLE: "Change the school account status",
-  PLATFORM_ROLE_GRANT: "Grant or remove platform access",
-  PLATFORM_TENANT_LIFECYCLE: "Create, change or retire a school account",
-};
-
 const DENIED = "Your password or authenticator code could not be verified.";
 
 interface Props {
   open: boolean;
   purpose: BffElevationPurpose;
+  /** The one operation this step-up authorizes, when the purpose binds one. */
+  binding?: BffElevationBinding;
   factors: readonly StepUpFactor[];
   onClose: () => void;
   /** Called only after the server granted elevation for this purpose. */
   onElevated: (expiresAt: string) => void;
 }
 
-export function StepUpDialog({ open, purpose, factors, onClose, onElevated }: Props) {
+export function StepUpDialog({ open, purpose, binding, factors, onClose, onElevated }: Props) {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [factorRef, setFactorRef] = useState<string>(factors[0]?.ref ?? "");
@@ -77,7 +76,7 @@ export function StepUpDialog({ open, purpose, factors, onClose, onElevated }: Pr
     }
     setBusy(true);
     try {
-      const outcome = await elevateBffSession({ purpose, password, factorRef, code });
+      const outcome = await elevateBffSession({ purpose, password, factorRef, code, binding });
       if (outcome.kind === "elevated" && outcome.purpose === purpose) {
         setPassword("");
         setCode("");
@@ -124,6 +123,7 @@ export function StepUpDialog({ open, purpose, factors, onClose, onElevated }: Pr
                 onChange={setPassword}
                 required
                 showStrength={false}
+                autoCompleteMode="current-password"
               />
               {factors.length > 1 && (
                 <RadioGroup

@@ -7,12 +7,12 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ExamsService } from './exams.service';
-import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CompletenessQueryDto, MissingGradesQueryDto } from './dto/exams.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { requestRoleScope } from '../common/request-identity';
 import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('Exams')
@@ -36,7 +36,7 @@ export class ExamsCompletenessController {
     UserRole.HOD,
   )
   @ApiOperation({ summary: 'Get available terms for completeness check' })
-  getTerms(@Req() req: Request) {
+  getTerms(@Req() req: RoleScopedRequest) {
     return this.examsService.getTerms(requireTenantId(req.user?.tenant_id));
   }
 
@@ -49,8 +49,11 @@ export class ExamsCompletenessController {
     UserRole.HOD,
   )
   @ApiOperation({ summary: 'Get available classes for completeness check' })
-  getClasses(@Req() req: Request) {
-    return this.examsService.getClasses(requireTenantId(req.user?.tenant_id));
+  getClasses(@Req() req: RoleScopedRequest) {
+    return this.examsService.getClasses(
+      requireTenantId(req.user?.tenant_id),
+      requestRoleScope(req),
+    );
   }
 
   @Get('completeness/subjects')
@@ -62,7 +65,7 @@ export class ExamsCompletenessController {
     UserRole.HOD,
   )
   @ApiOperation({ summary: 'Get available subjects for completeness check' })
-  getSubjects(@Req() req: Request) {
+  getSubjects(@Req() req: RoleScopedRequest) {
     return this.examsService.getSubjects(requireTenantId(req.user?.tenant_id));
   }
 
@@ -75,9 +78,10 @@ export class ExamsCompletenessController {
     UserRole.HOD,
   )
   @ApiOperation({ summary: 'Get class sections for completeness check' })
-  getClassSections(@Req() req: Request) {
+  getClassSections(@Req() req: RoleScopedRequest) {
     return this.examsService.getClassSections(
       requireTenantId(req.user?.tenant_id),
+      requestRoleScope(req),
     );
   }
 
@@ -91,11 +95,12 @@ export class ExamsCompletenessController {
   )
   @ApiOperation({ summary: 'Get grade completeness data for a term' })
   getGradeCompleteness(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query() query: CompletenessQueryDto,
   ) {
     return this.examsService.getGradeCompleteness(
       requireTenantId(req.user?.tenant_id),
+      requestRoleScope(req),
       query.term_id,
     );
   }
@@ -111,9 +116,13 @@ export class ExamsCompletenessController {
   @ApiOperation({
     summary: 'Get list of missing grades for an assessment/subject/class',
   })
-  getMissingGrades(@Req() req: Request, @Query() query: MissingGradesQueryDto) {
+  getMissingGrades(
+    @Req() req: RoleScopedRequest,
+    @Query() query: MissingGradesQueryDto,
+  ) {
     return this.examsService.getMissingGrades(
       requireTenantId(req.user?.tenant_id),
+      requestRoleScope(req),
       query.assessment_id,
       query.subject_id,
       query.class_section_id,

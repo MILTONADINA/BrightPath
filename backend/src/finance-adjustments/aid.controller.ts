@@ -1,9 +1,27 @@
-import { Body, Controller, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { FinanceAdjustmentsOperation, type FinanceAdjustmentsPrincipal } from './finance-adjustments-admission.guard';
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import {
+  FinanceAdjustmentsOperation,
+  type FinanceAdjustmentsPrincipal,
+} from './finance-adjustments-admission.guard';
 import { FinanceAdjustmentsActor } from './finance-adjustments-principal.decorator';
-import { FinanceAdjustmentsControllerDocs, FinanceAdjustmentsMutationDocs } from './finance-adjustments-swagger.helper';
+import {
+  FinanceAdjustmentsControllerDocs,
+  FinanceAdjustmentsMutationDocs,
+} from './finance-adjustments-swagger.helper';
 import { AidIntakeService } from './aid-intake.service';
 import { AidAwardsService } from './aid-awards.service';
 import { AidAppealsService } from './aid-appeals.service';
@@ -36,7 +54,10 @@ export class AidController {
   @FinanceAdjustmentsMutationDocs()
   @ApiOperation({ summary: 'Publish or supersede one aid policy' })
   @ApiCreatedResponse({ type: FinanceAdjustmentsAidRecordResponseDto })
-  publish(@FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal, @Body() dto: FinanceAdjustmentsAidPolicyDto) {
+  publish(
+    @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,
+    @Body() dto: FinanceAdjustmentsAidPolicyDto,
+  ) {
     return this.intake.publishPolicy(p, dto);
   }
 
@@ -44,9 +65,14 @@ export class AidController {
   @Mutation()
   @FinanceAdjustmentsOperation('aid.application.submit')
   @FinanceAdjustmentsMutationDocs()
-  @ApiOperation({ summary: 'Submit one minimum-data aid application (no award inference)' })
+  @ApiOperation({
+    summary: 'Submit one minimum-data aid application (no award inference)',
+  })
   @ApiCreatedResponse({ type: FinanceAdjustmentsAidRecordResponseDto })
-  apply(@FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal, @Body() dto: FinanceAdjustmentsAidApplicationDto) {
+  apply(
+    @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,
+    @Body() dto: FinanceAdjustmentsAidApplicationDto,
+  ) {
     return this.intake.submitApplication(p, dto);
   }
 
@@ -56,7 +82,10 @@ export class AidController {
   @FinanceAdjustmentsMutationDocs()
   @ApiOperation({ summary: 'Record one human, reasoned aid decision' })
   @ApiCreatedResponse({ type: FinanceAdjustmentsAidRecordResponseDto })
-  decide(@FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal, @Body() dto: FinanceAdjustmentsAidDecisionDto) {
+  decide(
+    @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,
+    @Body() dto: FinanceAdjustmentsAidDecisionDto,
+  ) {
     return this.awards.decide(p, dto);
   }
 
@@ -64,9 +93,14 @@ export class AidController {
   @Mutation()
   @FinanceAdjustmentsOperation('aid.credit.apply')
   @FinanceAdjustmentsMutationDocs()
-  @ApiOperation({ summary: 'Apply one exact credit from an award to an obligation' })
+  @ApiOperation({
+    summary: 'Apply one exact credit from an award to an obligation',
+  })
   @ApiCreatedResponse({ type: FinanceAdjustmentsAidRecordResponseDto })
-  credit(@FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal, @Body() dto: FinanceAdjustmentsAidCreditDto) {
+  credit(
+    @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,
+    @Body() dto: FinanceAdjustmentsAidCreditDto,
+  ) {
     return this.awards.applyCredit(p, dto);
   }
 
@@ -76,7 +110,10 @@ export class AidController {
   @FinanceAdjustmentsMutationDocs()
   @ApiOperation({ summary: 'Appeal an aid decision without rewriting it' })
   @ApiCreatedResponse({ type: FinanceAdjustmentsAidRecordResponseDto })
-  appeal(@FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal, @Body() dto: FinanceAdjustmentsAidAppealDto) {
+  appeal(
+    @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,
+    @Body() dto: FinanceAdjustmentsAidAppealDto,
+  ) {
     return this.appeals.submit(p, dto);
   }
 
@@ -85,7 +122,9 @@ export class AidController {
   @Mutation()
   @FinanceAdjustmentsOperation('aid.appeal.decide')
   @FinanceAdjustmentsMutationDocs()
-  @ApiOperation({ summary: 'Decide an appeal (decider differs from the original decider)' })
+  @ApiOperation({
+    summary: 'Decide an appeal (decider differs from the original decider)',
+  })
   @ApiOkResponse({ type: FinanceAdjustmentsAidRecordResponseDto })
   decideAppeal(
     @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,

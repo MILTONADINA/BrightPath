@@ -1,7 +1,8 @@
+import { mkdtempSync } from '../../../scripts/test-temp-root.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, statSync, existsSync, symlinkSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, readFileSync, statSync, existsSync, symlinkSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -142,7 +143,12 @@ test('INV-AUTHZ-045 staging compose mounts the generated root read-only and sets
   assert.match(staging, /RELEASE_BOOT_POLICY_SHA256: \$\{RELEASE_BOOT_POLICY_SHA256:\?/);
   assert.match(staging, /RELEASE_ENVIRONMENT_ID: \$\{RELEASE_ENVIRONMENT_ID:\?/);
   assert.match(staging, /source: \$\{BP_STAGING_RELEASE_ROOT:\?/);
-  assert.match(staging, /target: \/run\/bp-release\n\s+read_only: true/);
+  // Only the two public files are bound, each read-only; the root directory (which also holds
+  // signing-key.pem) is never mounted (914f32fe96).
+  assert.match(staging, /target: \/run\/bp-release\/boot-policy\.json\n\s+read_only: true/);
+  assert.match(staging, /target: \/run\/bp-release\/profile-manifest\.json\n\s+read_only: true/);
+  assert.doesNotMatch(staging, /target: \/run\/bp-release\/?\s*\n/);
+  assert.doesNotMatch(staging, /signing-key\.pem:/);
   assert.match(staging, /create_host_path: false/);
   for (const file of ['docker-compose.yml', 'docker-compose.production.yml', 'deploy/selfhost/docker-compose.yml']) {
     const text = readFileSync(join(root, file), 'utf8');
@@ -162,6 +168,36 @@ test('INV-AUTHZ-045 verify refuses a tampered manifest whose Ed25519 signature n
     const refused = spawnSync('bash', [script, '--verify', directory, digest], { encoding: 'utf8' });
     assert.equal(refused.status, 1);
     assert.match(refused.stderr, /Refusing a profile manifest whose signature does not verify/);
+  } finally {
+    discard(directory);
+  }
+});
+
+// The LIST_A token reads the first-school operation list from the role catalogue,
+// so a regenerated staging root keeps admitting what the running stack admits.
+// Staging only: the one reader of this root refuses it in a release-restricted
+// runtime, and the APPLIES the generator writes for every cell (the finance rows
+// with pending register cells included) means nothing anywhere else.
+// BP-PAYER-LINK-001 is LIST_C_DISABLED on the identity register; naming it here
+// admits it on a local staging stack and nowhere else (ledger BM-123).
+const walked = readFileSync(new URL('./fixtures/staging-walked-ids.txt', import.meta.url), 'utf8')
+  .split('\n')
+  .filter((line) => line.startsWith('BP-'));
+const regeneration = ['LIST_A', 'BP-GUARDIAN-LINK-001', 'BP-PAYER-LINK-001'];
+
+test('INV-AUTHZ-045 LIST_A regeneration differs from the walked staging ids in exactly two named ids, and verifies', () => {
+  const { directory, digest, manifest } = generate(regeneration);
+  try {
+    const admitted = manifest.payload.admitted_requirements;
+    assert.equal(walked.length, 57);
+    assert.equal(new Set(admitted).size, admitted.length);
+    // Added: on the first-school list, not yet named by the running stack.
+    assert.deepEqual(admitted.filter((id) => !walked.includes(id)), ['BP-ENROLMENT-BATCH-001']);
+    // Lost: not on the first-school list, and the staging loader drops it today.
+    assert.deepEqual(walked.filter((id) => !admitted.includes(id)), ['BP-PRIVACY-RIGHTS-001']);
+    const verified = spawnSync('bash', [script, '--verify', directory, digest], { encoding: 'utf8' });
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.match(verified.stdout, new RegExp(`admitted_requirements=${admitted.length}$`, 'm'));
   } finally {
     discard(directory);
   }

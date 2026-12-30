@@ -66,9 +66,15 @@ describe('StudentBulkImport', () => {
       }));
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<StudentBulkImport />);
-    expect(container).toBeTruthy();
+  it('shows the stats-backed KPI tiles and upload card once student totals load', () => {
+    studentStats.current.data = { total: 42 };
+    wrap(<StudentBulkImport />);
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'Student Bulk Import');
+    expect(screen.getByText('Total Students')).toBeInTheDocument();
+    expect(screen.getAllByText('42')).toHaveLength(2);
+    expect(screen.getByText('None')).toBeInTheDocument();
+    expect(screen.getByText('Upload Student Data')).toBeInTheDocument();
+    expect(screen.queryByTestId('student-stats-error')).toBeNull();
   });
 
   it('renders and retries a stats rejection before zero student KPIs and import controls', () => {

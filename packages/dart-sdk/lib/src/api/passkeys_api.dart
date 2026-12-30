@@ -39,7 +39,7 @@ class PasskeysApi {
   /// Returns a [Future] containing a [Response] with a [PasskeyControllerAuthenticationOptions200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PasskeyControllerAuthenticationOptions200Response>>
-  passkeyControllerAuthenticationOptions({
+      passkeyControllerAuthenticationOptions({
     required PasskeyAuthenticationOptionsDto passkeyAuthenticationOptionsDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -51,10 +51,16 @@ class PasskeysApi {
     final _path = r'/api/v1/auth/passkeys/authentication/options';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -66,13 +72,14 @@ class PasskeysApi {
 
     try {
       const _type = FullType(PasskeyAuthenticationOptionsDto);
-      _bodyData = _serializers.serialize(
-        passkeyAuthenticationOptionsDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(passkeyAuthenticationOptionsDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -97,8 +104,7 @@ class PasskeysApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PasskeyControllerAuthenticationOptions200Response,
-              ),
+                  PasskeyControllerAuthenticationOptions200Response),
             ) as PasskeyControllerAuthenticationOptions200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -137,7 +143,7 @@ class PasskeysApi {
   /// Returns a [Future] containing a [Response] with a [PasskeyControllerRegistrationOptions200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PasskeyControllerRegistrationOptions200Response>>
-  passkeyControllerRegistrationOptions({
+      passkeyControllerRegistrationOptions({
     required PasskeyRegistrationOptionsDto passkeyRegistrationOptionsDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -149,10 +155,16 @@ class PasskeysApi {
     final _path = r'/api/v1/auth/passkeys/registration/options';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -164,13 +176,14 @@ class PasskeysApi {
 
     try {
       const _type = FullType(PasskeyRegistrationOptionsDto);
-      _bodyData = _serializers.serialize(
-        passkeyRegistrationOptionsDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(passkeyRegistrationOptionsDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -195,8 +208,7 @@ class PasskeysApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PasskeyControllerRegistrationOptions200Response,
-              ),
+                  PasskeyControllerRegistrationOptions200Response),
             ) as PasskeyControllerRegistrationOptions200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -235,7 +247,7 @@ class PasskeysApi {
   /// Returns a [Future] containing a [Response] with a [PasskeyControllerVerifyAuthentication200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PasskeyControllerVerifyAuthentication200Response>>
-  passkeyControllerVerifyAuthentication({
+      passkeyControllerVerifyAuthentication({
     required VerifyPasskeyAuthenticationDto verifyPasskeyAuthenticationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -247,10 +259,16 @@ class PasskeysApi {
     final _path = r'/api/v1/auth/passkeys/authentication/verify';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -262,13 +280,14 @@ class PasskeysApi {
 
     try {
       const _type = FullType(VerifyPasskeyAuthenticationDto);
-      _bodyData = _serializers.serialize(
-        verifyPasskeyAuthenticationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(verifyPasskeyAuthenticationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -293,8 +312,7 @@ class PasskeysApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PasskeyControllerVerifyAuthentication200Response,
-              ),
+                  PasskeyControllerVerifyAuthentication200Response),
             ) as PasskeyControllerVerifyAuthentication200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -333,7 +351,7 @@ class PasskeysApi {
   /// Returns a [Future] containing a [Response] with a [PasskeyRegistrationResultDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PasskeyRegistrationResultDto>>
-  passkeyControllerVerifyRegistration({
+      passkeyControllerVerifyRegistration({
     required VerifyPasskeyRegistrationDto verifyPasskeyRegistrationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -345,10 +363,16 @@ class PasskeysApi {
     final _path = r'/api/v1/auth/passkeys/registration/verify';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -360,13 +384,14 @@ class PasskeysApi {
 
     try {
       const _type = FullType(VerifyPasskeyRegistrationDto);
-      _bodyData = _serializers.serialize(
-        verifyPasskeyRegistrationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(verifyPasskeyRegistrationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

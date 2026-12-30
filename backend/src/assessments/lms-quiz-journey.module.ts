@@ -8,7 +8,6 @@ import { LmsQuizJourneyAttemptService } from './lms-quiz-journey-attempt.service
 import { LmsQuizJourneyAnswerService } from './lms-quiz-journey-answer.service';
 import { LmsQuizJourneyStaffService } from './lms-quiz-journey-staff.service';
 import {
-  DenyAllLmsQuizCapabilityGrants,
   LMS_ACCOMMODATION_SOURCE,
   LMS_ANSWER_STORE,
   LMS_QUIZ_CAPABILITY_GRANTS,
@@ -18,6 +17,7 @@ import {
   UnboundLmsQuizDraftSource,
 } from './lms-quiz-journey-ports';
 
+import { NamedLmsQuizJourneyGrants } from './named-lms-quiz-journey-grants';
 /**
  * BPB-LMS-QUIZ-JOURNEY (feature 70). The ports to the quiz model (feature 71), the
  * accommodation partition and the capability grant source are bound to fail-closed adapters
@@ -34,8 +34,14 @@ import {
     LmsQuizJourneyStaffService,
     { provide: LMS_QUIZ_DRAFT_SOURCE, useClass: UnboundLmsQuizDraftSource },
     { provide: LMS_ANSWER_STORE, useClass: UnboundLmsAnswerStore },
-    { provide: LMS_ACCOMMODATION_SOURCE, useClass: UnboundLmsAccommodationSource },
-    { provide: LMS_QUIZ_CAPABILITY_GRANTS, useClass: DenyAllLmsQuizCapabilityGrants },
+    {
+      provide: LMS_ACCOMMODATION_SOURCE,
+      useClass: UnboundLmsAccommodationSource,
+    },
+    {
+      provide: LMS_QUIZ_CAPABILITY_GRANTS,
+      useClass: NamedLmsQuizJourneyGrants,
+    },
   ],
 })
 export class LmsQuizJourneyModule {}

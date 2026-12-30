@@ -47,38 +47,58 @@ describe('report dataset disclosure', () => {
 
   it('denies a missing analysis and a restricted verdict', async () => {
     await expect(
-      assertAnonymizationAnalysed({ find: async () => null }, scope, attendanceProjectionRequest('sec-1', 0)),
+      assertAnonymizationAnalysed(
+        { find: async () => null },
+        scope,
+        attendanceProjectionRequest('sec-1', 0),
+      ),
     ).rejects.toBeInstanceOf(DomainException);
     const self = { ...analysis, reviewerRef: analysis.authorRef };
     await expect(
       assertAnonymizationAnalysed(
-        { find: async (got, id) => {
-          expect(got).toEqual(scope);
-          expect(id).toBe(analysis.projectionId);
-          return self;
-        } },
+        {
+          find: async (got, id) => {
+            expect(got).toEqual(scope);
+            expect(id).toBe(analysis.projectionId);
+            return self;
+          },
+        },
         scope,
         attendanceProjectionRequest('sec-1', 0),
       ),
-    ).rejects.toMatchObject({ response: expect.objectContaining({ details: { reason: 'DISCLOSURE.ANALYSIS.NOT_INDEPENDENT' } }) });
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        details: { reason: 'DISCLOSURE.ANALYSIS.NOT_INDEPENDENT' },
+      }),
+    });
   });
 
   it('returns the approved analysis', async () => {
     await expect(
-      assertAnonymizationAnalysed({ find: async () => analysis }, scope, attendanceProjectionRequest('sec-1', 0)),
+      assertAnonymizationAnalysed(
+        { find: async () => analysis },
+        scope,
+        attendanceProjectionRequest('sec-1', 0),
+      ),
     ).resolves.toBe(analysis);
   });
 
   it('denies when the ledger is missing, the cohort is small, or differencing hits', async () => {
-    await expect(projectAnonymizedAttendance(null, analysis, scope, 'sec-1', dataset)).rejects.toBeInstanceOf(DomainException);
+    await expect(
+      projectAnonymizedAttendance(null, analysis, scope, 'sec-1', dataset),
+    ).rejects.toBeInstanceOf(DomainException);
     const tiny = { ...dataset, studentStats: [{ studentId: 's1' }] };
     const ledger = {
       priorCohorts: jest.fn().mockResolvedValue([]),
       record: jest.fn(),
     };
-    await expect(projectAnonymizedAttendance(ledger, analysis, scope, 'sec-1', tiny)).rejects.toBeInstanceOf(DomainException);
+    await expect(
+      projectAnonymizedAttendance(ledger, analysis, scope, 'sec-1', tiny),
+    ).rejects.toBeInstanceOf(DomainException);
     ledger.priorCohorts.mockResolvedValue([new Set(['s1', 's2'])]);
-    await expect(projectAnonymizedAttendance(ledger, analysis, scope, 'sec-1', dataset)).rejects.toBeInstanceOf(DomainException);
+    await expect(
+      projectAnonymizedAttendance(ledger, analysis, scope, 'sec-1', dataset),
+    ).rejects.toBeInstanceOf(DomainException);
   });
 
   it('suppresses small cells and records the released cohort', async () => {
@@ -86,10 +106,19 @@ describe('report dataset disclosure', () => {
       priorCohorts: jest.fn().mockResolvedValue([new Set(['other'])]),
       record: jest.fn(),
     };
-    const report = await projectAnonymizedAttendance(ledger, analysis, scope, 'sec-1', dataset);
+    const report = await projectAnonymizedAttendance(
+      ledger,
+      analysis,
+      scope,
+      'sec-1',
+      dataset,
+    );
     expect(report.label).toBe('ANONYMIZED');
     expect(report.cohortSize).toBe(3);
-    expect(report.cells.find((c) => c.key === 'absent')).toMatchObject({ suppressed: true, count: null });
+    expect(report.cells.find((c) => c.key === 'absent')).toMatchObject({
+      suppressed: true,
+      count: null,
+    });
     expect(report.denominator).toBe(8);
     expect(ledger.record).toHaveBeenCalledWith(
       scope,
@@ -105,7 +134,9 @@ describe('report dataset disclosure', () => {
       priorCohorts: jest.fn().mockResolvedValue([new Set(['s1'])]),
       record: jest.fn(),
     };
-    await expect(projectAnonymizedAttendance(ledger, tight, scope, 'sec-1', dataset)).rejects.toBeInstanceOf(DomainException);
+    await expect(
+      projectAnonymizedAttendance(ledger, tight, scope, 'sec-1', dataset),
+    ).rejects.toBeInstanceOf(DomainException);
     expect(ledger.record).not.toHaveBeenCalled();
   });
 });

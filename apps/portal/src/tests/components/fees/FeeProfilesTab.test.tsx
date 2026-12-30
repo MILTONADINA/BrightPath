@@ -65,9 +65,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FeeProfilesTab', () => {
-  it('renders FeeProfilesTab without crashing', () => {
-    const { container } = wrap(<FeeProfilesTab />);
-    expect(container).toBeTruthy();
+  it('while profiles load shows Loading..., no empty-state, and a disabled Export', () => {
+    feeProfilesResult = { data: null, isLoading: true };
+    const { getByText, queryByText } = wrap(<FeeProfilesTab />);
+    expect(getByText('Loading...')).toBeInTheDocument();
+    expect(queryByText('No Fee Profiles')).toBeNull();
+    expect(getByText('Export').closest('[data-testid="button"]')).toHaveAttribute('disabled');
   });
 
   it('renders fee structures in the tenant currency', () => {

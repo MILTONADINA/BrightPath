@@ -88,6 +88,8 @@ export class ConductMeasureReviewResponseDto {
   @ApiProperty({ format: 'date-time' })
   reviewed_at!: string;
 
-  @ApiProperty({ description: 'True when this call replayed an earlier review' })
+  @ApiProperty({
+    description: 'True when this call replayed an earlier review',
+  })
   replayed!: boolean;
 }

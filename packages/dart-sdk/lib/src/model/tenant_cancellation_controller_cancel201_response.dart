@@ -20,10 +20,8 @@ part 'tenant_cancellation_controller_cancel201_response.g.dart';
 @BuiltValue()
 abstract class TenantCancellationControllerCancel201Response
     implements
-        Built<
-          TenantCancellationControllerCancel201Response,
-          TenantCancellationControllerCancel201ResponseBuilder
-        > {
+        Built<TenantCancellationControllerCancel201Response,
+            TenantCancellationControllerCancel201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TenantCancellationControllerCancel201Response
 
   TenantCancellationControllerCancel201Response._();
 
-  factory TenantCancellationControllerCancel201Response([
-    void updates(TenantCancellationControllerCancel201ResponseBuilder b),
-  ]) = _$TenantCancellationControllerCancel201Response;
+  factory TenantCancellationControllerCancel201Response(
+          [void updates(
+              TenantCancellationControllerCancel201ResponseBuilder b)]) =
+      _$TenantCancellationControllerCancel201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TenantCancellationControllerCancel201ResponseBuilder b,
-  ) => b;
+          TenantCancellationControllerCancel201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TenantCancellationControllerCancel201Response>
-  get serializer => _$TenantCancellationControllerCancel201ResponseSerializer();
+      get serializer =>
+          _$TenantCancellationControllerCancel201ResponseSerializer();
 }
 
 class _$TenantCancellationControllerCancel201ResponseSerializer
@@ -58,7 +58,7 @@ class _$TenantCancellationControllerCancel201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TenantCancellationControllerCancel201Response,
-    _$TenantCancellationControllerCancel201Response,
+    _$TenantCancellationControllerCancel201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TenantCancellationControllerCancel201ResponseSerializer
     TenantCancellationControllerCancel201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +128,8 @@ class _$TenantCancellationControllerCancel201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleCancellationResponseDto,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleCancellationResponseDto),
           ) as TenancyLifecycleCancellationResponseDto;
           result.data.replace(valueDes);
           break;

@@ -24,7 +24,10 @@ class ThingsController {
 }
 
 describe('release-catalogue-binding helper', () => {
-  const proto = ThingsController.prototype as unknown as Record<string, unknown>;
+  const proto = ThingsController.prototype as unknown as Record<
+    string,
+    unknown
+  >;
 
   it('joins route path segments', () => {
     expect(joinRoutePath('api/v1', '/things/', '')).toBe('/api/v1/things');
@@ -46,17 +49,26 @@ describe('release-catalogue-binding helper', () => {
   });
 
   it('requestBinding picks the single binding or disambiguates by matched path', () => {
-    expect(requestBinding(ThingsController, proto.single, undefined)).toBe('POST /api/v1/things');
+    expect(requestBinding(ThingsController, proto.single, undefined)).toBe(
+      'POST /api/v1/things',
+    );
     expect(requestBinding(ThingsController, proto.plain, '/x')).toBeNull();
     expect(requestBinding(ThingsController, proto.multi, undefined)).toBeNull();
-    expect(requestBinding(ThingsController, proto.multi, '/api/v1/things/b')).toBe('GET /api/v1/things/b');
-    expect(requestBinding(ThingsController, proto.multi, '/api/v1/things/zzz')).toBeNull();
+    expect(
+      requestBinding(ThingsController, proto.multi, '/api/v1/things/b'),
+    ).toBe('GET /api/v1/things/b');
+    expect(
+      requestBinding(ThingsController, proto.multi, '/api/v1/things/zzz'),
+    ).toBeNull();
   });
 
   it('compiledBindingsOf deduplicates and sorts across controllers', () => {
     const out = compiledBindingsOf(
       [
-        { metatype: ThingsController, handlers: [proto.multi, proto.single, proto.plain] },
+        {
+          metatype: ThingsController,
+          handlers: [proto.multi, proto.single, proto.plain],
+        },
         { metatype: ThingsController, handlers: [proto.single] },
       ],
       'member-1',

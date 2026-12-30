@@ -20,10 +20,8 @@ part 'tertiary_admission_read_controller_admission_identifier200_response.g.dart
 @BuiltValue()
 abstract class TertiaryAdmissionReadControllerAdmissionIdentifier200Response
     implements
-        Built<
-          TertiaryAdmissionReadControllerAdmissionIdentifier200Response,
-          TertiaryAdmissionReadControllerAdmissionIdentifier200ResponseBuilder
-        > {
+        Built<TertiaryAdmissionReadControllerAdmissionIdentifier200Response,
+            TertiaryAdmissionReadControllerAdmissionIdentifier200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TertiaryAdmissionReadControllerAdmissionIdentifier200Response
 
   TertiaryAdmissionReadControllerAdmissionIdentifier200Response._();
 
-  factory TertiaryAdmissionReadControllerAdmissionIdentifier200Response([
-    void updates(
-      TertiaryAdmissionReadControllerAdmissionIdentifier200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAdmissionReadControllerAdmissionIdentifier200Response;
+  factory TertiaryAdmissionReadControllerAdmissionIdentifier200Response(
+          [void updates(
+              TertiaryAdmissionReadControllerAdmissionIdentifier200ResponseBuilder
+                  b)]) =
+      _$TertiaryAdmissionReadControllerAdmissionIdentifier200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAdmissionReadControllerAdmissionIdentifier200ResponseBuilder b,
-  ) => b;
+          TertiaryAdmissionReadControllerAdmissionIdentifier200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TertiaryAdmissionReadControllerAdmissionIdentifier200Response
-  >
-  get serializer =>
-      _$TertiaryAdmissionReadControllerAdmissionIdentifier200ResponseSerializer();
+          TertiaryAdmissionReadControllerAdmissionIdentifier200Response>
+      get serializer =>
+          _$TertiaryAdmissionReadControllerAdmissionIdentifier200ResponseSerializer();
 }
 
 class _$TertiaryAdmissionReadControllerAdmissionIdentifier200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAdmissionReadControllerAdmissionIdentifier200Response
-        > {
+            TertiaryAdmissionReadControllerAdmissionIdentifier200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAdmissionReadControllerAdmissionIdentifier200Response,
-    _$TertiaryAdmissionReadControllerAdmissionIdentifier200Response,
+    _$TertiaryAdmissionReadControllerAdmissionIdentifier200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TertiaryAdmissionReadControllerAdmissionIdentifier200ResponseSerializer
     TertiaryAdmissionReadControllerAdmissionIdentifier200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TertiaryAdmissionReadControllerAdmissionIdentifier200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAdmissionReadControllerAdmissionIdentifier200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

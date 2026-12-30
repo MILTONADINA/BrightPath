@@ -50,7 +50,8 @@ export class UniversityAcademicPeriodReadService {
   ): Promise<AcademicPeriodVersion> {
     assertSchool(context, query.organization_id);
     // With no date given, use the tenant's calendar day, not the UTC one.
-    const on = query.on ?? (await resolveTenantLocalDate(this.prisma, context.tenantId));
+    const on =
+      query.on ?? (await resolveTenantLocalDate(this.prisma, context.tenantId));
     const rows = await this.prisma.tertiary_academic_period_versions.findMany({
       where: {
         tenant_id: context.tenantId,

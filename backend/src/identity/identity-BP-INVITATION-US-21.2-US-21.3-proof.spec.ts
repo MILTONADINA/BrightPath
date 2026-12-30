@@ -1,4 +1,6 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
+import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { issueIdentityInvitation } from './identity-invitation-issue.helper';
 import { acceptIdentityInvitation } from './identity-invitation-accept.helper';
@@ -60,6 +62,8 @@ const INVITEE_EMAIL = INVITEE;
 function mirrorTables(tenantId: string | null, email = INVITEE_EMAIL) {
   const publicUsers = table([], [['id'], ['email']]);
   return {
+    // AUTH-004: the provider-confirmed address read in the accept transaction.
+    $queryRaw: confirmedEmailQuery(INVITEE_EMAIL),
     profiles: table(
       [
         {
@@ -120,11 +124,13 @@ function harness() {
       }),
       updateMany: jest.fn(async (_args: Args) => ({ count: 1 })),
     },
+    ...auditFactsTableFake(),
     audit_logs: { create: jest.fn(async (_args: Args) => ({})) },
     ...mirrorTables(TENANT_A),
     access_grants: store.access_grants,
     access_grant_revocations: store.access_grant_revocations,
     access_grant_events: store.access_grant_events,
+    access_duty_conflicts: store.access_duty_conflicts,
     organizations: store.organizations,
     $executeRaw: store.$executeRaw,
   };
@@ -498,6 +504,12 @@ describe('BP-INVITATION-ACCEPT-001 US-21.3 accept once, atomically', () => {
 
   it('BP-INVITATION-ACCEPT-001 US-21.3: a refused grant rule (self-grant) aborts the acceptance with no audit fact and no grant instead of a bare accept', async () => {
     const h = harness();
+    // The inviter is a member of the invitation's tenant, so the grant rule
+    // (self-grant), not the tenant binding, is what refuses.
+    h.tx.profiles.rows.push({
+      ...h.tx.profiles.rows[0],
+      id: ADMIN,
+    });
     const out = await accept(h, pending(), { ...session, subjectId: ADMIN });
     expect(out).toContain(ErrorCode.RELEASE_OPERATION_DISABLED);
     expect(h.tx.audit_logs.create).not.toHaveBeenCalled();

@@ -1,0 +1,3534 @@
+{
+  "status": "partial",
+  "scope": "Local B81 repair evidence only; not convergence, release admission or production approval.",
+  "base_commit": "89cbbcf789",
+  "resumed_head": "c562b71480",
+  "floor_registrations_raised": 29,
+  "local_floor_registrations_raised": 26,
+  "workflow_floor_registrations_raised": 3,
+  "counted_unique_suites": 209,
+  "passing_counted_suites": 206,
+  "floor_table": [
+    {
+      "registry": "local",
+      "file": "scripts/backend-build-artifact.test.mjs",
+      "before": 6,
+      "after": 8,
+      "measured": 8
+    },
+    {
+      "registry": "local",
+      "file": "scripts/hosted-operator-factor.test.mjs",
+      "before": 14,
+      "after": 19,
+      "measured": 19
+    },
+    {
+      "registry": "local",
+      "file": "scripts/sign-adr007-amendment-4.test.mjs",
+      "before": 5,
+      "after": 13,
+      "measured": 13
+    },
+    {
+      "registry": "local",
+      "file": "scripts/pre-principal-response-proof.test.mjs",
+      "before": 8,
+      "after": 15,
+      "measured": 15
+    },
+    {
+      "registry": "local",
+      "file": "scripts/operation-catalogue.test.mjs",
+      "before": 13,
+      "after": 24,
+      "measured": 24
+    },
+    {
+      "registry": "local",
+      "file": "scripts/edge-control-plane-rows.test.mjs",
+      "before": 17,
+      "after": 18,
+      "measured": 18
+    },
+    {
+      "registry": "local",
+      "file": "scripts/check-release-catalogue-unmapped.test.mjs",
+      "before": 9,
+      "after": 10,
+      "measured": 10
+    },
+    {
+      "registry": "local",
+      "file": "scripts/preflight-g3-4-postgres.test.mjs",
+      "before": 3,
+      "after": 5,
+      "measured": 5
+    },
+    {
+      "registry": "local",
+      "file": ".claude/hooks/god-files-guard.test.mjs",
+      "before": 12,
+      "after": 15,
+      "measured": 15
+    },
+    {
+      "registry": "local",
+      "file": "scripts/check-outcome-claims.test.mjs",
+      "before": 7,
+      "after": 60,
+      "measured": 60
+    },
+    {
+      "registry": "local",
+      "file": "scripts/check-shared-portal-consumption.test.mjs",
+      "before": 4,
+      "after": 6,
+      "measured": 6
+    },
+    {
+      "registry": "local",
+      "file": "packages/dart-sdk/tool/contract_surface.test.mjs",
+      "before": 10,
+      "after": 13,
+      "measured": 13
+    },
+    {
+      "registry": "local",
+      "file": "scripts/verify-portal-security-report.test.mjs",
+      "before": 19,
+      "after": 21,
+      "measured": 21
+    },
+    {
+      "registry": "local",
+      "file": "scripts/masterpiece/run-round.test.mjs",
+      "before": 48,
+      "after": 54,
+      "measured": 54
+    },
+    {
+      "registry": "local",
+      "file": "scripts/shrink-only-ratchet.test.mjs",
+      "before": 16,
+      "after": 17,
+      "measured": 17
+    },
+    {
+      "registry": "local",
+      "file": "scripts/check-migration-rls.test.mjs",
+      "before": 70,
+      "after": 71,
+      "measured": 71
+    },
+    {
+      "registry": "local",
+      "file": "scripts/migration-replay-postgres.test.mjs",
+      "before": 8,
+      "after": 9,
+      "measured": 9
+    },
+    {
+      "registry": "local",
+      "file": "scripts/check-third-party-source-text.test.mjs",
+      "before": 15,
+      "after": 19,
+      "measured": 19
+    },
+    {
+      "registry": "local",
+      "file": "deploy/selfhost/tests/crontab-example.test.mjs",
+      "before": 3,
+      "after": 4,
+      "measured": 4
+    },
+    {
+      "registry": "local",
+      "file": "deploy/selfhost/tests/backend-env-passthrough.test.mjs",
+      "before": 7,
+      "after": 10,
+      "measured": 10
+    },
+    {
+      "registry": "local",
+      "file": "deploy/selfhost/tests/staging-release-root.test.mjs",
+      "before": 3,
+      "after": 9,
+      "measured": 9
+    },
+    {
+      "registry": "local",
+      "file": "scripts/cross-repo-contracts/institution-rules--institution-rules-sc-004.test.mjs",
+      "before": 57,
+      "after": 63,
+      "measured": 63
+    },
+    {
+      "registry": "local",
+      "file": "scripts/portal-env-projection-canary.test.mjs",
+      "before": 7,
+      "after": 14,
+      "measured": 14
+    },
+    {
+      "registry": "local",
+      "file": "scripts/feature-80-fr-021-override-consistency.test.mjs",
+      "before": 6,
+      "after": 11,
+      "measured": 11
+    },
+    {
+      "registry": "local",
+      "file": "scripts/check-grant-before-rls.test.mjs",
+      "before": 17,
+      "after": 19,
+      "measured": 19
+    },
+    {
+      "registry": "local",
+      "file": "scripts/security-inventories.test.mjs",
+      "before": 13,
+      "after": 21,
+      "measured": 21
+    },
+    {
+      "registry": "gate-integrity",
+      "file": "scripts/scan-edge-unchecked-writes.test.mjs",
+      "before": 14,
+      "after": 26,
+      "measured": 26
+    },
+    {
+      "registry": "gate-integrity",
+      "file": "scripts/portal-typecheck-baseline.test.mjs",
+      "before": 18,
+      "after": 28,
+      "measured": 28
+    },
+    {
+      "registry": "gate-integrity",
+      "file": "scripts/shrink-only-ratchet.test.mjs",
+      "before": 13,
+      "after": 17,
+      "measured": 17
+    }
+  ],
+  "suite_results": [
+    {
+      "file": ".claude/hooks/checkout-path.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 .claude/hooks/checkout-path.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 339.024042"
+    },
+    {
+      "file": ".claude/hooks/god-files-guard.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 .claude/hooks/god-files-guard.test.mjs",
+      "count": 15,
+      "floor": "15",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 15",
+      "summary_lines": [
+        "ℹ tests 15",
+        "ℹ pass 15",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1880.129541"
+    },
+    {
+      "file": ".claude/hooks/guard-invariants.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 .claude/hooks/guard-invariants.test.mjs",
+      "count": 9,
+      "floor": "9",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 9",
+      "summary_lines": [
+        "ℹ tests 9",
+        "ℹ pass 9",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 2586.344208"
+    },
+    {
+      "file": "apps/portal/e2e/enrolment-http-replay.check.ts",
+      "command": "nice -n 10 node --test --test-concurrency=1 apps/portal/e2e/enrolment-http-replay.check.ts",
+      "count": 2,
+      "floor": "2",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 2",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 336.450875"
+    },
+    {
+      "file": "apps/portal/e2e/roster-journey-input.check.ts",
+      "command": "nice -n 10 node --test --test-concurrency=1 apps/portal/e2e/roster-journey-input.check.ts",
+      "count": 7,
+      "floor": "7",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 7",
+      "summary_lines": [
+        "ℹ tests 7",
+        "ℹ pass 7",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 147.236625"
+    },
+    {
+      "file": "apps/portal/e2e/security-spec-assertions.check.ts",
+      "command": "nice -n 10 node --test --test-concurrency=1 apps/portal/e2e/security-spec-assertions.check.ts",
+      "count": 9,
+      "floor": "9",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 9",
+      "summary_lines": [
+        "ℹ tests 9",
+        "ℹ pass 9",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 652.254541"
+    },
+    {
+      "file": "apps/portal/e2e/supabase-target.check.ts",
+      "command": "nice -n 10 node --test --test-concurrency=1 apps/portal/e2e/supabase-target.check.ts",
+      "count": 9,
+      "floor": "9",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 9",
+      "summary_lines": [
+        "ℹ tests 9",
+        "ℹ pass 9",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 409.502708"
+    },
+    {
+      "file": "apps/portal/scripts/crawl-config.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 apps/portal/scripts/crawl-config.test.mjs",
+      "count": 8,
+      "floor": "8",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 8",
+      "summary_lines": [
+        "ℹ tests 8",
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 84.257417"
+    },
+    {
+      "file": "deploy/selfhost/tests/backend-env-passthrough.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/backend-env-passthrough.test.mjs",
+      "count": 10,
+      "floor": "10",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 10",
+      "summary_lines": [
+        "ℹ tests 10",
+        "ℹ pass 10",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1970.680625"
+    },
+    {
+      "file": "deploy/selfhost/tests/crontab-example.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/crontab-example.test.mjs",
+      "count": 4,
+      "floor": "4",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 4",
+      "summary_lines": [
+        "ℹ tests 4",
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 80.581708"
+    },
+    {
+      "file": "deploy/selfhost/tests/custodian-run.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/custodian-run.test.mjs",
+      "count": 15,
+      "floor": "15",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 15",
+      "summary_lines": [
+        "ℹ tests 15",
+        "ℹ pass 15",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 67.706167"
+    },
+    {
+      "file": "deploy/selfhost/tests/first-school-handoff.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/first-school-handoff.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 511.090333"
+    },
+    {
+      "file": "deploy/selfhost/tests/first-school-onboarding.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/first-school-onboarding.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 92.434875"
+    },
+    {
+      "file": "deploy/selfhost/tests/first-school-smoke.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/first-school-smoke.test.mjs",
+      "count": 16,
+      "floor": "16",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 16",
+      "summary_lines": [
+        "ℹ tests 16",
+        "ℹ pass 16",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 205.249333"
+    },
+    {
+      "file": "deploy/selfhost/tests/fixture-client-contracts.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/fixture-client-contracts.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 90.8555"
+    },
+    {
+      "file": "deploy/selfhost/tests/image-pins.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/image-pins.test.mjs",
+      "count": 10,
+      "floor": "10",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 10",
+      "summary_lines": [
+        "ℹ tests 10",
+        "ℹ pass 10",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 24325.379417"
+    },
+    {
+      "file": "deploy/selfhost/tests/practice-runbook-commands.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/practice-runbook-commands.test.mjs",
+      "count": 9,
+      "floor": "9",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 9",
+      "summary_lines": [
+        "ℹ tests 9",
+        "ℹ pass 9",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 68.899083"
+    },
+    {
+      "file": "deploy/selfhost/tests/practice-school.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/practice-school.test.mjs",
+      "count": 3,
+      "floor": "3",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 3",
+      "summary_lines": [
+        "ℹ tests 3",
+        "ℹ pass 3",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 477.242541"
+    },
+    {
+      "file": "deploy/selfhost/tests/provider-edge-budget.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/provider-edge-budget.test.mjs",
+      "count": 6,
+      "floor": "6",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 6",
+      "summary_lines": [
+        "ℹ tests 6",
+        "ℹ pass 6",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1268.043875"
+    },
+    {
+      "file": "deploy/selfhost/tests/provider-session-logout.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/provider-session-logout.test.mjs",
+      "count": 2,
+      "floor": "2",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 2",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 14348.844417"
+    },
+    {
+      "file": "deploy/selfhost/tests/publication-driver.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/publication-driver.test.mjs",
+      "count": 17,
+      "floor": "17",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 17",
+      "summary_lines": [
+        "ℹ tests 17",
+        "ℹ pass 17",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 56.070667"
+    },
+    {
+      "file": "deploy/selfhost/tests/release-authority-preflight.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/release-authority-preflight.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 673.517083"
+    },
+    {
+      "file": "deploy/selfhost/tests/restore-drill-prefix.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/restore-drill-prefix.test.mjs",
+      "count": 4,
+      "floor": "4",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 4",
+      "summary_lines": [
+        "ℹ tests 4",
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 364.470541"
+    },
+    {
+      "file": "deploy/selfhost/tests/seed-bound-invitation.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/seed-bound-invitation.test.mjs",
+      "count": 6,
+      "floor": "6",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 6",
+      "summary_lines": [
+        "ℹ tests 6",
+        "ℹ pass 6",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 355.590292"
+    },
+    {
+      "file": "deploy/selfhost/tests/seed-platform-grantee.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/seed-platform-grantee.test.mjs",
+      "count": 4,
+      "floor": "4",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 4",
+      "summary_lines": [
+        "ℹ tests 4",
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 8460.290208"
+    },
+    {
+      "file": "deploy/selfhost/tests/setup-grant-contract.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/setup-grant-contract.test.mjs",
+      "count": 6,
+      "floor": "6",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 6",
+      "summary_lines": [
+        "ℹ tests 6",
+        "ℹ pass 6",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 94.677292"
+    },
+    {
+      "file": "deploy/selfhost/tests/staging-release-root.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/staging-release-root.test.mjs",
+      "count": 9,
+      "floor": "9",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 9",
+      "summary_lines": [
+        "ℹ tests 9",
+        "ℹ pass 9",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1153.339958"
+    },
+    {
+      "file": "deploy/selfhost/tests/web-session-client.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/web-session-client.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 128.464333"
+    },
+    {
+      "file": "packages/dart-sdk/tool/contract_surface.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 packages/dart-sdk/tool/contract_surface.test.mjs",
+      "count": 13,
+      "floor": "13",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 13",
+      "summary_lines": [
+        "ℹ tests 13",
+        "ℹ pass 13",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 614.532541"
+    },
+    {
+      "file": "packages/dart-sdk/tool/regenerate_contract_apis.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 packages/dart-sdk/tool/regenerate_contract_apis.test.mjs",
+      "count": 4,
+      "floor": "4",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 4",
+      "summary_lines": [
+        "ℹ tests 4",
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 4399.939041"
+    },
+    {
+      "file": "scripts/agent-runner-permissions.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/agent-runner-permissions.test.mjs",
+      "count": 20,
+      "floor": "20",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 20",
+      "summary_lines": [
+        "ℹ tests 20",
+        "ℹ pass 20",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 584.088667"
+    },
+    {
+      "file": "scripts/agent-tool-config.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/agent-tool-config.test.mjs",
+      "count": 27,
+      "floor": "27",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 27",
+      "summary_lines": [
+        "ℹ tests 27",
+        "ℹ pass 27",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 22631.376792"
+    },
+    {
+      "file": "scripts/assessment-soft-delete-migration.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/assessment-soft-delete-migration.test.mjs",
+      "count": 2,
+      "floor": "2",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 2",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 99.932958"
+    },
+    {
+      "file": "scripts/backend-build-artifact.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/backend-build-artifact.test.mjs",
+      "count": 8,
+      "floor": "8",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 8",
+      "summary_lines": [
+        "ℹ tests 8",
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 123.717"
+    },
+    {
+      "file": "scripts/backend-build-catalogue.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/backend-build-catalogue.test.mjs",
+      "count": 12,
+      "floor": "12",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 12",
+      "summary_lines": [
+        "ℹ tests 12",
+        "ℹ pass 12",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 4502.746"
+    },
+    {
+      "file": "scripts/backend-build-receipt.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/backend-build-receipt.test.mjs",
+      "count": 27,
+      "floor": "27",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 27",
+      "summary_lines": [
+        "ℹ tests 27",
+        "ℹ pass 27",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 7982.567417"
+    },
+    {
+      "file": "scripts/candidate-input-inventory.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/candidate-input-inventory.test.mjs",
+      "count": 13,
+      "floor": "13",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 13",
+      "summary_lines": [
+        "ℹ tests 13",
+        "ℹ pass 13",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 6985.448416"
+    },
+    {
+      "file": "scripts/canonical-backend-verification-deps.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/canonical-backend-verification-deps.test.mjs",
+      "count": 10,
+      "floor": "10",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 10",
+      "summary_lines": [
+        "ℹ tests 10",
+        "ℹ pass 10",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 15206.903459"
+    },
+    {
+      "file": "scripts/canonical-backend-verification.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/canonical-backend-verification.test.mjs",
+      "count": 21,
+      "floor": "21",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 21",
+      "summary_lines": [
+        "ℹ tests 21",
+        "ℹ pass 21",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 40722.229542"
+    },
+    {
+      "file": "scripts/check-backend-build-hermetic.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-backend-build-hermetic.test.mjs",
+      "count": 8,
+      "floor": "8",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 8",
+      "summary_lines": [
+        "ℹ tests 8",
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 44253.683042"
+    },
+    {
+      "file": "scripts/check-bff-config-contract.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-bff-config-contract.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 548.938625"
+    },
+    {
+      "file": "scripts/check-conflict-markers.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-conflict-markers.test.mjs",
+      "count": 11,
+      "floor": "11",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 11",
+      "summary_lines": [
+        "ℹ tests 11",
+        "ℹ pass 11",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 24273.5505"
+    },
+    {
+      "file": "scripts/check-domain-persistence-contract.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-domain-persistence-contract.test.mjs",
+      "count": 3,
+      "floor": "3",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 3",
+      "summary_lines": [
+        "ℹ tests 3",
+        "ℹ pass 3",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 6525.88"
+    },
+    {
+      "file": "scripts/check-emailed-link-inventory.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-emailed-link-inventory.test.mjs",
+      "count": 10,
+      "floor": "10",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 10",
+      "summary_lines": [
+        "ℹ tests 10",
+        "ℹ pass 10",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 783.702875"
+    },
+    {
+      "file": "scripts/check-export-formula-guard.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-export-formula-guard.test.mjs",
+      "count": 15,
+      "floor": "15",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 15",
+      "summary_lines": [
+        "ℹ tests 15",
+        "ℹ pass 15",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 2278.130292"
+    },
+    {
+      "file": "scripts/check-first-release-no-edge.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-first-release-no-edge.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 5059.249833"
+    },
+    {
+      "file": "scripts/check-flutter-release-calls.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-flutter-release-calls.test.mjs",
+      "count": 8,
+      "floor": "8",
+      "exit": 1,
+      "evidence_log_line": "ℹ pass 6",
+      "summary_lines": [
+        "ℹ tests 8",
+        "ℹ pass 6",
+        "ℹ fail 2",
+        "ℹ skipped 0"
+      ],
+      "last_line": "  }"
+    },
+    {
+      "file": "scripts/check-flutter-transport-trust.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-flutter-transport-trust.test.mjs",
+      "count": 25,
+      "floor": "25",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 25",
+      "summary_lines": [
+        "ℹ tests 25",
+        "ℹ pass 25",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 863.905625"
+    },
+    {
+      "file": "scripts/check-governance-bootstrap-source.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-governance-bootstrap-source.test.mjs",
+      "count": 34,
+      "floor": "34",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 34",
+      "summary_lines": [
+        "ℹ tests 34",
+        "ℹ pass 34",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 5395.409667"
+    },
+    {
+      "file": "scripts/check-grant-before-rls.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-grant-before-rls.test.mjs",
+      "count": 19,
+      "floor": "19",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 19",
+      "summary_lines": [
+        "ℹ tests 19",
+        "ℹ pass 19",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 375.554166"
+    },
+    {
+      "file": "scripts/check-masterpiece-lifecycle.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-masterpiece-lifecycle.test.mjs",
+      "count": 34,
+      "floor": "34",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 34",
+      "summary_lines": [
+        "ℹ tests 34",
+        "ℹ pass 34",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 23609.942875"
+    },
+    {
+      "file": "scripts/check-migration-only-ddl.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-migration-only-ddl.test.mjs",
+      "count": 12,
+      "floor": "12",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 12",
+      "summary_lines": [
+        "ℹ tests 12",
+        "ℹ pass 12",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 176.018125"
+    },
+    {
+      "file": "scripts/check-migration-order.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-migration-order.test.mjs",
+      "count": 20,
+      "floor": "20",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 20",
+      "summary_lines": [
+        "ℹ tests 20",
+        "ℹ pass 20",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 6412.349459"
+    },
+    {
+      "file": "scripts/check-migration-replay.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-migration-replay.test.mjs",
+      "count": 15,
+      "floor": "15",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 15",
+      "summary_lines": [
+        "ℹ tests 15",
+        "ℹ pass 15",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1640.40125"
+    },
+    {
+      "file": "scripts/check-migration-rls.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-migration-rls.test.mjs",
+      "count": 71,
+      "floor": "71",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 71",
+      "summary_lines": [
+        "ℹ tests 71",
+        "ℹ pass 71",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 14463.800875"
+    },
+    {
+      "file": "scripts/check-mutation-score.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-mutation-score.test.mjs",
+      "count": 31,
+      "floor": "31",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 31",
+      "summary_lines": [
+        "ℹ tests 31",
+        "ℹ pass 31",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 74.1695"
+    },
+    {
+      "file": "scripts/check-openapi-breaking.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-openapi-breaking.test.mjs",
+      "count": 18,
+      "floor": "18",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 18",
+      "summary_lines": [
+        "ℹ tests 18",
+        "ℹ pass 18",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 104.029417"
+    },
+    {
+      "file": "scripts/check-openapi-freshness.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-openapi-freshness.test.mjs",
+      "count": 4,
+      "floor": "4",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 4",
+      "summary_lines": [
+        "ℹ tests 4",
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 2101.509916"
+    },
+    {
+      "file": "scripts/check-openapi-response-schemas.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-openapi-response-schemas.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 386.9395"
+    },
+    {
+      "file": "scripts/check-outcome-claims-regressions.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-outcome-claims-regressions.test.mjs",
+      "count": 20,
+      "floor": "20",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 20",
+      "summary_lines": [
+        "ℹ tests 20",
+        "ℹ pass 20",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 16787.319458"
+    },
+    {
+      "file": "scripts/check-outcome-claims.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-outcome-claims.test.mjs",
+      "count": 60,
+      "floor": "60",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 60",
+      "summary_lines": [
+        "ℹ tests 60",
+        "ℹ pass 60",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 31504.441125"
+    },
+    {
+      "file": "scripts/check-portal-release-calls.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-portal-release-calls.test.mjs",
+      "count": 19,
+      "floor": "19",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 19",
+      "summary_lines": [
+        "ℹ tests 19",
+        "ℹ pass 19",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 28685.202167"
+    },
+    {
+      "file": "scripts/check-production-env-census.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-production-env-census.test.mjs",
+      "count": 10,
+      "floor": "10",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 10",
+      "summary_lines": [
+        "ℹ tests 10",
+        "ℹ pass 10",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1980.688833"
+    },
+    {
+      "file": "scripts/check-release-authority-readiness.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-release-authority-readiness.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 869.059166"
+    },
+    {
+      "file": "scripts/check-release-catalogue-unmapped.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-release-catalogue-unmapped.test.mjs",
+      "count": 10,
+      "floor": "10",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 10",
+      "summary_lines": [
+        "ℹ tests 10",
+        "ℹ pass 10",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 24618.240083"
+    },
+    {
+      "file": "scripts/check-release-label.US-14.6.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-release-label.US-14.6.test.mjs",
+      "count": 12,
+      "floor": "12",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 12",
+      "summary_lines": [
+        "ℹ tests 12",
+        "ℹ pass 12",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 441.202833"
+    },
+    {
+      "file": "scripts/check-repo-root-layout.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-repo-root-layout.test.mjs",
+      "count": 8,
+      "floor": "8",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 8",
+      "summary_lines": [
+        "ℹ tests 8",
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1542.115959"
+    },
+    {
+      "file": "scripts/check-role-reachability.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-role-reachability.test.mjs",
+      "count": 8,
+      "floor": "8",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 8",
+      "summary_lines": [
+        "ℹ tests 8",
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 192.484292"
+    },
+    {
+      "file": "scripts/check-security-txt-expiry.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-security-txt-expiry.test.mjs",
+      "count": 8,
+      "floor": "8",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 8",
+      "summary_lines": [
+        "ℹ tests 8",
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 59.453083"
+    },
+    {
+      "file": "scripts/check-shared-portal-consumption.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-shared-portal-consumption.test.mjs",
+      "count": 6,
+      "floor": "6",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 6",
+      "summary_lines": [
+        "ℹ tests 6",
+        "ℹ pass 6",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 244.445"
+    },
+    {
+      "file": "scripts/check-skip-ratchet.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-skip-ratchet.test.mjs",
+      "count": 33,
+      "floor": "33",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 33",
+      "summary_lines": [
+        "ℹ tests 33",
+        "ℹ pass 33",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 196.803625"
+    },
+    {
+      "file": "scripts/check-spec-traceability-duplicate-gates.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-spec-traceability-duplicate-gates.test.mjs",
+      "count": 2,
+      "floor": "2",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 2",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 9702.909625"
+    },
+    {
+      "file": "scripts/check-third-party-source-text.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-third-party-source-text.test.mjs",
+      "count": 19,
+      "floor": "19",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 19",
+      "summary_lines": [
+        "ℹ tests 19",
+        "ℹ pass 19",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 37492.083166"
+    },
+    {
+      "file": "scripts/check-wire-contract-roundtrip.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/check-wire-contract-roundtrip.test.mjs",
+      "count": 23,
+      "floor": "23",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 23",
+      "summary_lines": [
+        "ℹ tests 23",
+        "ℹ pass 23",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 163.504875"
+    },
+    {
+      "file": "scripts/checker-removal-wiring.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/checker-removal-wiring.test.mjs",
+      "count": 45,
+      "floor": "45",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 45",
+      "summary_lines": [
+        "ℹ tests 45",
+        "ℹ pass 45",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 34555.190375"
+    },
+    {
+      "file": "scripts/ci-local-gates-receipt.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/ci-local-gates-receipt.test.mjs",
+      "count": 8,
+      "floor": "8",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 8",
+      "summary_lines": [
+        "ℹ tests 8",
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 14318.532"
+    },
+    {
+      "file": "scripts/ci/install-playwright-chromium.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/ci/install-playwright-chromium.test.mjs",
+      "count": 16,
+      "floor": "16",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 16",
+      "summary_lines": [
+        "ℹ tests 16",
+        "ℹ pass 16",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1494.5095"
+    },
+    {
+      "file": "scripts/ci/runner-image-gate-tools.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/ci/runner-image-gate-tools.test.mjs",
+      "count": 7,
+      "floor": "7",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 7",
+      "summary_lines": [
+        "ℹ tests 7",
+        "ℹ pass 7",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 197.570792"
+    },
+    {
+      "file": "scripts/comm-dispatch-queue-privacy.pglite.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/comm-dispatch-queue-privacy.pglite.test.mjs",
+      "count": 2,
+      "floor": "2",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 2",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1834.439875"
+    },
+    {
+      "file": "scripts/count-tables.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/count-tables.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 154.151042"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/academic-versions--FR-021.cohort-capacity-guard.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/academic-versions--FR-021.cohort-capacity-guard.test.mjs",
+      "count": 4,
+      "floor": "4",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 4",
+      "summary_lines": [
+        "ℹ tests 4",
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 55.164291"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/assets--FR-009.stock-projection-backfill.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/assets--FR-009.stock-projection-backfill.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 56.198375"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/assets--asset-register-cells.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/assets--asset-register-cells.test.mjs",
+      "count": 8,
+      "floor": "8",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 8",
+      "summary_lines": [
+        "ℹ tests 8",
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 67.716541"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/audit--platform-audit-fr-004-fr-007.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/audit--platform-audit-fr-004-fr-007.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 60.919333"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/auth--bff-mfa.pglite.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/auth--bff-mfa.pglite.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 2476.806959"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/auth--inv-sec-080-template.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/auth--inv-sec-080-template.test.mjs",
+      "count": 2,
+      "floor": "2",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 2",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 53.322625"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/auth--roles.guard.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/auth--roles.guard.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 56.714417"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/auth--web-credentials--fr-008-unsafe-cookie-request-policy.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/auth--web-credentials--fr-008-unsafe-cookie-request-policy.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 55.738208"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/auth--web-credentials--fr-012-refresh-cas-terminal-fence.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/auth--web-credentials--fr-012-refresh-cas-terminal-fence.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 73.809167"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/auth-ceremonies--auth-abuse-budget.ddl.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/auth-ceremonies--auth-abuse-budget.ddl.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 55.9375"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/auth-ceremonies--fr-002-password-ceremony.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/auth-ceremonies--fr-002-password-ceremony.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 57.609375"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/clinical-billing--clinical-billing.FR-008.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/clinical-billing--clinical-billing.FR-008.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 51.99975"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/clinical-medication--clinical-medication.FR-001.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/clinical-medication--clinical-medication.FR-001.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 59.584541"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/common--fr-016-fr-017-pin-policy.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/common--fr-016-fr-017-pin-policy.test.mjs",
+      "count": 2,
+      "floor": "2",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 2",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 84.582833"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/common--graph-department-acceptance-rows-fr003-006.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/common--graph-department-acceptance-rows-fr003-006.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 118.344042"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/common--graph-domain-persistence-acceptance.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/common--graph-domain-persistence-acceptance.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 66.51275"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/common--graph-provider-custody-acceptance.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/common--graph-provider-custody-acceptance.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 69.942708"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/common--graph-provider-data-exchange-fr-003.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/common--graph-provider-data-exchange-fr-003.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 53.980709"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/common--workflow-contract--FR-004.transition-record.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/common--workflow-contract--FR-004.transition-record.test.mjs",
+      "count": 3,
+      "floor": "3",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 3",
+      "summary_lines": [
+        "ℹ tests 3",
+        "ℹ pass 3",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 56.359375"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/domain-persistence--FR-016.decimal-string-contract.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/domain-persistence--FR-016.decimal-string-contract.test.mjs",
+      "count": 8,
+      "floor": "8",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 8",
+      "summary_lines": [
+        "ℹ tests 8",
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 67.596833"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/export--cohort-export-us-52-3-fr-011-fr-018.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/export--cohort-export-us-52-3-fr-011-fr-018.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 53.213708"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/files--lifecycle--fr-007-capability-custody.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/files--lifecycle--fr-007-capability-custody.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 73.595833"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/finance-adjustments--legacy--FR-009.legacy-currency.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/finance-adjustments--legacy--FR-009.legacy-currency.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 62.450542"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/finance-adjustments--rows--FR-013.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/finance-adjustments--rows--FR-013.test.mjs",
+      "count": 4,
+      "floor": "4",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 4",
+      "summary_lines": [
+        "ℹ tests 4",
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 54.000334"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/grades--FR-006.grade-max-exact.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/grades--FR-006.grade-max-exact.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 52.134333"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/grades--scale-trigram-search.pglite.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/grades--scale-trigram-search.pglite.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1285.292041"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/identity--identity-FR-012-US-21.8-propagation.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/identity--identity-FR-012-US-21.8-propagation.test.mjs",
+      "count": 3,
+      "floor": "3",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 3",
+      "summary_lines": [
+        "ℹ tests 3",
+        "ℹ pass 3",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 52.541625"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/identity--identity-FR-023-FR-016-FR-013-records.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/identity--identity-FR-023-FR-016-FR-013-records.test.mjs",
+      "count": 12,
+      "floor": "12",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 12",
+      "summary_lines": [
+        "ℹ tests 12",
+        "ℹ pass 12",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 77.113"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/inbound-provider-callback-edge.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/inbound-provider-callback-edge.test.mjs",
+      "count": 6,
+      "floor": "6",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 6",
+      "summary_lines": [
+        "ℹ tests 6",
+        "ℹ pass 6",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 60.597958"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/institution-rules--institution-rules-sc-004.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/institution-rules--institution-rules-sc-004.test.mjs",
+      "count": 63,
+      "floor": "63",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 63",
+      "summary_lines": [
+        "ℹ tests 63",
+        "ℹ pass 63",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 86.04975"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/library--library-offline-boundary.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/library--library-offline-boundary.test.mjs",
+      "count": 3,
+      "floor": "3",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 3",
+      "summary_lines": [
+        "ℹ tests 3",
+        "ℹ pass 3",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 167.2615"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/migration-text-contracts.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/migration-text-contracts.test.mjs",
+      "count": 4,
+      "floor": "4",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 4",
+      "summary_lines": [
+        "ℹ tests 4",
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 71.993583"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/queues--scale-job-dead-letter.pglite.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/queues--scale-job-dead-letter.pglite.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 862.39275"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/session-replay--us-42-8-replay-off-by-default.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/session-replay--us-42-8-replay-off-by-default.test.mjs",
+      "count": 3,
+      "floor": "3",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 3",
+      "summary_lines": [
+        "ℹ tests 3",
+        "ℹ pass 3",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1040.985083"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/staff--fr-012-hr-payroll-separation.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/staff--fr-012-hr-payroll-separation.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 61.81"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/staff--payroll--payroll-register-cells.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/staff--payroll--payroll-register-cells.test.mjs",
+      "count": 2,
+      "floor": "2",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 2",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 163.392208"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/staff--us-17-1-payroll-separation.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/staff--us-17-1-payroll-separation.test.mjs",
+      "count": 3,
+      "floor": "3",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 3",
+      "summary_lines": [
+        "ℹ tests 3",
+        "ℹ pass 3",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 252.342541"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/staff--work-leave--FR-012.leave-ledger.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/staff--work-leave--FR-012.leave-ledger.test.mjs",
+      "count": 2,
+      "floor": "2",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 2",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 65.25575"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/tenancy-lifecycle--tenancy-acceptance.FR-001.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/tenancy-lifecycle--tenancy-acceptance.FR-001.test.mjs",
+      "count": 2,
+      "floor": "2",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 2",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 69.588583"
+    },
+    {
+      "file": "scripts/cross-repo-contracts/tvet--tvet-placement-result-fr-013.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/cross-repo-contracts/tvet--tvet-placement-result-fr-013.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 55.768458"
+    },
+    {
+      "file": "scripts/dependency-advisory-floors.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/dependency-advisory-floors.test.mjs",
+      "count": 3,
+      "floor": "3",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 3",
+      "summary_lines": [
+        "ℹ tests 3",
+        "ℹ pass 3",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 62.848583"
+    },
+    {
+      "file": "scripts/edge-control-plane-rows.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/edge-control-plane-rows.test.mjs",
+      "count": 18,
+      "floor": "18",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 18",
+      "summary_lines": [
+        "ℹ tests 18",
+        "ℹ pass 18",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 5723.949917"
+    },
+    {
+      "file": "scripts/feature-80-fr-007-public-secret-prefix.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/feature-80-fr-007-public-secret-prefix.test.mjs",
+      "count": 7,
+      "floor": "7",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 7",
+      "summary_lines": [
+        "ℹ tests 7",
+        "ℹ pass 7",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 78.308708"
+    },
+    {
+      "file": "scripts/feature-80-fr-010-secret-canary.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/feature-80-fr-010-secret-canary.test.mjs",
+      "count": 10,
+      "floor": "10",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 10",
+      "summary_lines": [
+        "ℹ tests 10",
+        "ℹ pass 10",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 114.415959"
+    },
+    {
+      "file": "scripts/feature-80-fr-012-container-iac-scan.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/feature-80-fr-012-container-iac-scan.test.mjs",
+      "count": 20,
+      "floor": "20",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 20",
+      "summary_lines": [
+        "ℹ tests 20",
+        "ℹ pass 20",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 2818.360834"
+    },
+    {
+      "file": "scripts/feature-80-fr-012-scanner-evidence.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/feature-80-fr-012-scanner-evidence.test.mjs",
+      "count": 9,
+      "floor": "9",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 9",
+      "summary_lines": [
+        "ℹ tests 9",
+        "ℹ pass 9",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 59.190042"
+    },
+    {
+      "file": "scripts/feature-80-fr-021-override-consistency.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/feature-80-fr-021-override-consistency.test.mjs",
+      "count": 11,
+      "floor": "11",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 11",
+      "summary_lines": [
+        "ℹ tests 11",
+        "ℹ pass 11",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 172.8575"
+    },
+    {
+      "file": "scripts/feature-80-fr-022-sbom.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/feature-80-fr-022-sbom.test.mjs",
+      "count": 13,
+      "floor": "13",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 13",
+      "summary_lines": [
+        "ℹ tests 13",
+        "ℹ pass 13",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 187.891917"
+    },
+    {
+      "file": "scripts/feature-80-supply-chain.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/feature-80-supply-chain.test.mjs",
+      "count": 7,
+      "floor": "7",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 7",
+      "summary_lines": [
+        "ℹ tests 7",
+        "ℹ pass 7",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 82.82425"
+    },
+    {
+      "file": "scripts/feature-80-us-80-3-scans-cannot-pass-silently.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/feature-80-us-80-3-scans-cannot-pass-silently.test.mjs",
+      "count": 9,
+      "floor": "9",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 9",
+      "summary_lines": [
+        "ℹ tests 9",
+        "ℹ pass 9",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 766.129458"
+    },
+    {
+      "file": "scripts/fixq-hygiene-prettier.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/fixq-hygiene-prettier.test.mjs",
+      "count": 2,
+      "floor": "2",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 2",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 152.015792"
+    },
+    {
+      "file": "scripts/fixtures/migration-review/FR-007.migration-review.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/fixtures/migration-review/FR-007.migration-review.test.mjs",
+      "count": 39,
+      "floor": "39",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 39",
+      "summary_lines": [
+        "ℹ tests 39",
+        "ℹ pass 39",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 4183.942"
+    },
+    {
+      "file": "scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs",
+      "count": 21,
+      "floor": "21",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 21",
+      "summary_lines": [
+        "ℹ tests 21",
+        "ℹ pass 21",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 4298.478166"
+    },
+    {
+      "file": "scripts/fr-010-portal-csp-single-layer.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/fr-010-portal-csp-single-layer.test.mjs",
+      "count": 17,
+      "floor": "17",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 17",
+      "summary_lines": [
+        "ℹ tests 17",
+        "ℹ pass 17",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 224.485375"
+    },
+    {
+      "file": "scripts/g1-5-stale-examples.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/g1-5-stale-examples.test.mjs",
+      "count": 7,
+      "floor": "7",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 7",
+      "summary_lines": [
+        "ℹ tests 7",
+        "ℹ pass 7",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 671.095167"
+    },
+    {
+      "file": "scripts/g62-audit-controls.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/g62-audit-controls.test.mjs",
+      "count": 3,
+      "floor": "3",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 3",
+      "summary_lines": [
+        "ℹ tests 3",
+        "ℹ pass 3",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 13778.011541"
+    },
+    {
+      "file": "scripts/g62-blueprint.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/g62-blueprint.test.mjs",
+      "count": 2,
+      "floor": "2",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 2",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1210.464125"
+    },
+    {
+      "file": "scripts/g62-branch-recurrence.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/g62-branch-recurrence.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1616.938834"
+    },
+    {
+      "file": "scripts/g62-deploy-smoke.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/g62-deploy-smoke.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1958.35325"
+    },
+    {
+      "file": "scripts/g62-flutter-workflow.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/g62-flutter-workflow.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 24476.817416"
+    },
+    {
+      "file": "scripts/g62-mpesa.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/g62-mpesa.test.mjs",
+      "count": 2,
+      "floor": "2",
+      "exit": 1,
+      "evidence_log_line": "ℹ pass 0",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 0",
+        "ℹ fail 2",
+        "ℹ skipped 0"
+      ],
+      "last_line": "  }"
+    },
+    {
+      "file": "scripts/g62-sbom.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/g62-sbom.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 147.89275"
+    },
+    {
+      "file": "scripts/g62-schema-validation.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/g62-schema-validation.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1990.972167"
+    },
+    {
+      "file": "scripts/g62-secret-canary.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/g62-secret-canary.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 210.719792"
+    },
+    {
+      "file": "scripts/g62-security-workflow.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/g62-security-workflow.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1398.425667"
+    },
+    {
+      "file": "scripts/g62-semgrep.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/g62-semgrep.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 2789.403542"
+    },
+    {
+      "file": "scripts/g62-skip-ratchet.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/g62-skip-ratchet.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 552.325"
+    },
+    {
+      "file": "scripts/g62-unbounded.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/g62-unbounded.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 218.783417"
+    },
+    {
+      "file": "scripts/hosted-operator-bootstrap.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/hosted-operator-bootstrap.test.mjs",
+      "count": 9,
+      "floor": "9",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 9",
+      "summary_lines": [
+        "ℹ tests 9",
+        "ℹ pass 9",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 51749.124583"
+    },
+    {
+      "file": "scripts/hosted-operator-concurrency.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/hosted-operator-concurrency.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 28270.389375"
+    },
+    {
+      "file": "scripts/hosted-operator-factor.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/hosted-operator-factor.test.mjs",
+      "count": 19,
+      "floor": "19",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 19",
+      "summary_lines": [
+        "ℹ tests 19",
+        "ℹ pass 19",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 118437.223417"
+    },
+    {
+      "file": "scripts/hosted-operator-step-up.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/hosted-operator-step-up.test.mjs",
+      "count": 7,
+      "floor": "7",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 7",
+      "summary_lines": [
+        "ℹ tests 7",
+        "ℹ pass 7",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 84838.602916"
+    },
+    {
+      "file": "scripts/hosted-project-guard.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/hosted-project-guard.test.mjs",
+      "count": 27,
+      "floor": "27",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 27",
+      "summary_lines": [
+        "ℹ tests 27",
+        "ℹ pass 27",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1796.906125"
+    },
+    {
+      "file": "scripts/hosted-release-shipping.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/hosted-release-shipping.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 52824.076584"
+    },
+    {
+      "file": "scripts/k14-reconciliation-freshness.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/k14-reconciliation-freshness.test.mjs",
+      "count": 3,
+      "floor": "3",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 3",
+      "summary_lines": [
+        "ℹ tests 3",
+        "ℹ pass 3",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 957.957708"
+    },
+    {
+      "file": "scripts/lb34-shared-nat-login-rush.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/lb34-shared-nat-login-rush.test.mjs",
+      "count": 36,
+      "floor": "36",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 36",
+      "summary_lines": [
+        "ℹ tests 36",
+        "ℹ pass 36",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 235.339417"
+    },
+    {
+      "file": "scripts/lighthouse-ci.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/lighthouse-ci.test.mjs",
+      "count": 14,
+      "floor": "14",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 14",
+      "summary_lines": [
+        "ℹ tests 14",
+        "ℹ pass 14",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 231.063875"
+    },
+    {
+      "file": "scripts/lint-node-scripts-gate.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/lint-node-scripts-gate.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1509.288875"
+    },
+    {
+      "file": "scripts/masterpiece/recover-clause-workflow.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/masterpiece/recover-clause-workflow.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 2750.48975"
+    },
+    {
+      "file": "scripts/masterpiece/run-round.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/masterpiece/run-round.test.mjs",
+      "count": 54,
+      "floor": "54",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 54",
+      "summary_lines": [
+        "ℹ tests 54",
+        "ℹ pass 54",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1517201.864167"
+    },
+    {
+      "file": "scripts/migration-replay-known-lists.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/migration-replay-known-lists.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 79.93825"
+    },
+    {
+      "file": "scripts/migration-replay-postgres.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/migration-replay-postgres.test.mjs",
+      "count": 9,
+      "floor": "9",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 9",
+      "summary_lines": [
+        "ℹ tests 9",
+        "ℹ pass 9",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 307.564333"
+    },
+    {
+      "file": "scripts/operation-catalogue.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/operation-catalogue.test.mjs",
+      "count": 24,
+      "floor": "24",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 24",
+      "summary_lines": [
+        "ℹ tests 24",
+        "ℹ pass 24",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 17892.765917"
+    },
+    {
+      "file": "scripts/operational-supabase-errors.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/operational-supabase-errors.test.mjs",
+      "count": 3,
+      "floor": "3",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 3",
+      "summary_lines": [
+        "ℹ tests 3",
+        "ℹ pass 3",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 150.839084"
+    },
+    {
+      "file": "scripts/p100-pg-auth-effects-runner.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/p100-pg-auth-effects-runner.test.mjs",
+      "count": 14,
+      "floor": "14",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 14",
+      "summary_lines": [
+        "ℹ tests 14",
+        "ℹ pass 14",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 77.708583"
+    },
+    {
+      "file": "scripts/pglite-whole-chain-replay.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/pglite-whole-chain-replay.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 760.554041"
+    },
+    {
+      "file": "scripts/portal-env-projection-canary.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/portal-env-projection-canary.test.mjs",
+      "count": 14,
+      "floor": "14",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 14",
+      "summary_lines": [
+        "ℹ tests 14",
+        "ℹ pass 14",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1681.8095"
+    },
+    {
+      "file": "scripts/portal-env-projection-patrol-b76.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/portal-env-projection-patrol-b76.test.mjs",
+      "count": 7,
+      "floor": "7",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 7",
+      "summary_lines": [
+        "ℹ tests 7",
+        "ℹ pass 7",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 141.06475"
+    },
+    {
+      "file": "scripts/portal-production-build.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/portal-production-build.test.mjs",
+      "count": 8,
+      "floor": "8",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 8",
+      "summary_lines": [
+        "ℹ tests 8",
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 543.364209"
+    },
+    {
+      "file": "scripts/portal-shard-runner.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/portal-shard-runner.test.mjs",
+      "count": 4,
+      "floor": "4",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 4",
+      "summary_lines": [
+        "ℹ tests 4",
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1232.37275"
+    },
+    {
+      "file": "scripts/portal-stripe-typecheck.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/portal-stripe-typecheck.test.mjs",
+      "count": 2,
+      "floor": "2",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 2",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1832.711667"
+    },
+    {
+      "file": "scripts/portal-typecheck-baseline.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/portal-typecheck-baseline.test.mjs",
+      "count": 28,
+      "floor": "28",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 28",
+      "summary_lines": [
+        "ℹ tests 28",
+        "ℹ pass 28",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 132976.483916"
+    },
+    {
+      "file": "scripts/portal-typecheck-diagnostics.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/portal-typecheck-diagnostics.test.mjs",
+      "count": 7,
+      "floor": "7",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 7",
+      "summary_lines": [
+        "ℹ tests 7",
+        "ℹ pass 7",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 236.511375"
+    },
+    {
+      "file": "scripts/portal-vercel-routing.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/portal-vercel-routing.test.mjs",
+      "count": 9,
+      "floor": "9",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 9",
+      "summary_lines": [
+        "ℹ tests 9",
+        "ℹ pass 9",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 2870.227458"
+    },
+    {
+      "file": "scripts/pre-principal-response-proof.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/pre-principal-response-proof.test.mjs",
+      "count": 15,
+      "floor": "15",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 15",
+      "summary_lines": [
+        "ℹ tests 15",
+        "ℹ pass 15",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 3017.673"
+    },
+    {
+      "file": "scripts/precommit-secret-scan.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/precommit-secret-scan.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 440.053125"
+    },
+    {
+      "file": "scripts/preflight-g3-4-postgres.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/preflight-g3-4-postgres.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 252.971417"
+    },
+    {
+      "file": "scripts/prisma-schema-drift-attrs.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/prisma-schema-drift-attrs.test.mjs",
+      "count": 62,
+      "floor": "62",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 62",
+      "summary_lines": [
+        "ℹ tests 62",
+        "ℹ pass 62",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 85.860125"
+    },
+    {
+      "file": "scripts/prisma-schema-drift.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/prisma-schema-drift.test.mjs",
+      "count": 41,
+      "floor": "41",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 41",
+      "summary_lines": [
+        "ℹ tests 41",
+        "ℹ pass 41",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 970.720458"
+    },
+    {
+      "file": "scripts/privileged-runner-rule.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/privileged-runner-rule.test.mjs",
+      "count": 54,
+      "floor": "54",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 54",
+      "summary_lines": [
+        "ℹ tests 54",
+        "ℹ pass 54",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1034.314417"
+    },
+    {
+      "file": "scripts/probe-provider-auth.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/probe-provider-auth.test.mjs",
+      "count": 6,
+      "floor": "6",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 6",
+      "summary_lines": [
+        "ℹ tests 6",
+        "ℹ pass 6",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 164.049792"
+    },
+    {
+      "file": "scripts/profile-r2-per-id-traceability.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/profile-r2-per-id-traceability.test.mjs",
+      "count": 3,
+      "floor": "3",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 3",
+      "summary_lines": [
+        "ℹ tests 3",
+        "ℹ pass 3",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 655.444125"
+    },
+    {
+      "file": "scripts/profile-register-counts.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/profile-register-counts.test.mjs",
+      "count": 4,
+      "floor": "4",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 4",
+      "summary_lines": [
+        "ℹ tests 4",
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 168.736833"
+    },
+    {
+      "file": "scripts/provisioning-custody-wiring.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/provisioning-custody-wiring.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 142.931208"
+    },
+    {
+      "file": "scripts/quick-verify.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/quick-verify.test.mjs",
+      "count": 3,
+      "floor": "3",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 3",
+      "summary_lines": [
+        "ℹ tests 3",
+        "ℹ pass 3",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 215.751667"
+    },
+    {
+      "file": "scripts/r122-verification-wiring.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/r122-verification-wiring.test.mjs",
+      "count": 58,
+      "floor": "58",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 58",
+      "summary_lines": [
+        "ℹ tests 58",
+        "ℹ pass 58",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 1241.776667"
+    },
+    {
+      "file": "scripts/ratchet-bootstrap-proposals.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/ratchet-bootstrap-proposals.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 25468.702792"
+    },
+    {
+      "file": "scripts/release-artifact-build.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/release-artifact-build.test.mjs",
+      "count": 6,
+      "floor": "6",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 6",
+      "summary_lines": [
+        "ℹ tests 6",
+        "ℹ pass 6",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 38578.681292"
+    },
+    {
+      "file": "scripts/release-artifact-http-census.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/release-artifact-http-census.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 20978.695125"
+    },
+    {
+      "file": "scripts/release-artifact-http-revocation.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/release-artifact-http-revocation.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 9660.372792"
+    },
+    {
+      "file": "scripts/runtime-toolchain.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/runtime-toolchain.test.mjs",
+      "count": 19,
+      "floor": "19",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 19",
+      "summary_lines": [
+        "ℹ tests 19",
+        "ℹ pass 19",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 109.785917"
+    },
+    {
+      "file": "scripts/scan-edge-unchecked-writes.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/scan-edge-unchecked-writes.test.mjs",
+      "count": 26,
+      "floor": "26",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 26",
+      "summary_lines": [
+        "ℹ tests 26",
+        "ℹ pass 26",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 580.734083"
+    },
+    {
+      "file": "scripts/sec-ops-hardening.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/sec-ops-hardening.test.mjs",
+      "count": 9,
+      "floor": "9",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 9",
+      "summary_lines": [
+        "ℹ tests 9",
+        "ℹ pass 9",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 196.818333"
+    },
+    {
+      "file": "scripts/security-inventories.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/security-inventories.test.mjs",
+      "count": 21,
+      "floor": "21",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 21",
+      "summary_lines": [
+        "ℹ tests 21",
+        "ℹ pass 21",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 5251.977417"
+    },
+    {
+      "file": "scripts/selfhost-portal-policy-inputs.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/selfhost-portal-policy-inputs.test.mjs",
+      "count": 27,
+      "floor": "27",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 27",
+      "summary_lines": [
+        "ℹ tests 27",
+        "ℹ pass 27",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 19148.118416"
+    },
+    {
+      "file": "scripts/selfhost-proxy-case.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/selfhost-proxy-case.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 164.65"
+    },
+    {
+      "file": "scripts/selfhost-proxy-surface.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/selfhost-proxy-surface.test.mjs",
+      "count": 4,
+      "floor": "4",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 4",
+      "summary_lines": [
+        "ℹ tests 4",
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 34208.659125"
+    },
+    {
+      "file": "scripts/shared-ts-projection.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/shared-ts-projection.test.mjs",
+      "count": 9,
+      "floor": "9",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 9",
+      "summary_lines": [
+        "ℹ tests 9",
+        "ℹ pass 9",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 2515.09675"
+    },
+    {
+      "file": "scripts/shrink-only-ratchet.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/shrink-only-ratchet.test.mjs",
+      "count": 17,
+      "floor": "17",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 17",
+      "summary_lines": [
+        "ℹ tests 17",
+        "ℹ pass 17",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 370.663959"
+    },
+    {
+      "file": "scripts/sign-adr007-amendment-4.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/sign-adr007-amendment-4.test.mjs",
+      "count": 13,
+      "floor": "13",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 13",
+      "summary_lines": [
+        "ℹ tests 13",
+        "ℹ pass 13",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 58027.847375"
+    },
+    {
+      "file": "scripts/sign-owner-receipt.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/sign-owner-receipt.test.mjs",
+      "count": 32,
+      "floor": "32",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 32",
+      "summary_lines": [
+        "ℹ tests 32",
+        "ℹ pass 32",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 148514.948333"
+    },
+    {
+      "file": "scripts/supabase-target-guard.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/supabase-target-guard.test.mjs",
+      "count": 13,
+      "floor": "13",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 13",
+      "summary_lines": [
+        "ℹ tests 13",
+        "ℹ pass 13",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 315.189125"
+    },
+    {
+      "file": "scripts/system-email-budgets.pglite.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/system-email-budgets.pglite.test.mjs",
+      "count": 5,
+      "floor": "5",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "summary_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 4050.27225"
+    },
+    {
+      "file": "scripts/unzipper-reachability.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/unzipper-reachability.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 8137.328625"
+    },
+    {
+      "file": "scripts/vendor-backend-jest-inputs.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/vendor-backend-jest-inputs.test.mjs",
+      "count": 2,
+      "floor": "2",
+      "exit": 1,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 2",
+        "ℹ pass 1",
+        "ℹ fail 1",
+        "ℹ skipped 0"
+      ],
+      "last_line": "      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)"
+    },
+    {
+      "file": "scripts/verify-portal-security-report.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/verify-portal-security-report.test.mjs",
+      "count": 21,
+      "floor": "21",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 21",
+      "summary_lines": [
+        "ℹ tests 21",
+        "ℹ pass 21",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 443.070458"
+    },
+    {
+      "file": "scripts/w2-01a-r10-postgres-mutations.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/w2-01a-r10-postgres-mutations.test.mjs",
+      "count": 1,
+      "floor": "1",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 1",
+      "summary_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 164.83675"
+    },
+    {
+      "file": "scripts/workspace-dev-audit-gate.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 scripts/workspace-dev-audit-gate.test.mjs",
+      "count": 7,
+      "floor": "7",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 7",
+      "summary_lines": [
+        "ℹ tests 7",
+        "ℹ pass 7",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 967.705209"
+    },
+    {
+      "file": "supabase/migrations/tests/bff_session_stale_handle.test.mjs",
+      "command": "nice -n 10 node --test --test-concurrency=1 supabase/migrations/tests/bff_session_stale_handle.test.mjs",
+      "count": 8,
+      "floor": "8",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 8",
+      "summary_lines": [
+        "ℹ tests 8",
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "last_line": "ℹ duration_ms 6824.316042"
+    }
+  ],
+  "excluded_suites": [
+    {
+      "file": "apps/portal/e2e/role-boundary-evidence.check.ts",
+      "reason": "Browser required"
+    },
+    {
+      "file": "deploy/selfhost/tests/asymmetric-jwt.test.mjs",
+      "reason": "Docker required"
+    },
+    {
+      "file": "deploy/selfhost/tests/edge-functions-profile.test.mjs",
+      "reason": "Docker required"
+    },
+    {
+      "file": "deploy/selfhost/tests/file-bucket-bootstrap.test.mjs",
+      "reason": "Docker required"
+    },
+    {
+      "file": "deploy/selfhost/tests/provider-account-limiter.test.mjs",
+      "reason": "Docker required"
+    },
+    {
+      "file": "deploy/selfhost/tests/provider-edge.test.mjs",
+      "reason": "Docker required"
+    },
+    {
+      "file": "deploy/selfhost/tests/public-jwks.test.mjs",
+      "reason": "Docker required"
+    },
+    {
+      "file": "scripts/migration-class.postgres.test.mjs",
+      "reason": "PostgreSQL runner required; bare node admission refused before tests; no count measured"
+    },
+    {
+      "file": "scripts/required-leaf-scope.postgres.test.mjs",
+      "reason": "Docker required"
+    }
+  ],
+  "checks": [
+    {
+      "command": "bash -n scripts/ci-local-gates.sh && printf \"PASS: shell syntax\\n\"",
+      "exit": 0,
+      "last_line": "PASS: shell syntax",
+      "output": "PASS: shell syntax"
+    },
+    {
+      "command": "node scripts/check-gate-floors.mjs",
+      "exit": 0,
+      "last_line": "PASS: all 109 gates parsed and 527 active gate sources scanned (414 JS, 45 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor",
+      "output": "PASS: all 109 gates parsed and 527 active gate sources scanned (414 JS, 45 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    {
+      "command": "node scripts/check-spec-traceability.mjs",
+      "exit": 0,
+      "last_line": "PASS",
+      "output": "new clauses this round: INV-TRUTH-041, INV-TRUTH-027, INV-TRUTH-028, INV-TRUTH-033, INV-TRUTH-036, INV-TRUTH-037, INV-TRUTH-040, INV-TRUTH-034, INV-TRUTH-035, INV-TRUTH-038, INV-MONEY-018, INV-MONEY-026, INV-MONEY-023, INV-MONEY-025, INV-MONEY-027, INV-MONEY-041, INV-MONEY-063, INV-MONEY-043, INV-MONEY-042, INV-TIME-008, INV-TENANCY-009, INV-TENANCY-010, INV-TENANCY-012, INV-TENANCY-013, INV-TENANCY-020, INV-TENANCY-021, INV-TENANCY-025, INV-TENANCY-024, INV-TENANCY-034, INV-TENANCY-023, INV-TENANCY-022, INV-TENANCY-026, INV-TENANCY-027, INV-TENANCY-029, INV-TENANCY-030, INV-TENANCY-032, INV-TENANCY-031, INV-TENANCY-033, INV-TENANCY-035, INV-TENANCY-039, INV-TENANCY-040, INV-TENANCY-041, INV-TENANCY-061, INV-TENANCY-081, INV-TENANCY-097, INV-TENANCY-098, INV-TENANCY-089, INV-SEC-185, INV-SEC-217, INV-SEC-218, INV-SEC-219, INV-SEC-220, INV-SEC-221, INV-SEC-235, INV-AUTHZ-046, INV-AUTHZ-047, INV-AUTHZ-048, INV-AUTHZ-045, INV-AUTHZ-028, INV-AUTHZ-037, INV-AUTHZ-038, INV-AUTHZ-039, INV-AUTHZ-040, INV-AUTHZ-041, INV-AUTHZ-042, INV-AUTHZ-043, INV-AUTHZ-044, INV-AUTHZ-055, INV-AUTHZ-054, INV-AUTHZ-059, INV-AUTHZ-070, INV-AUTHZ-053, INV-CONTRACT-043, INV-CONTRACT-044, INV-CONTRACT-045, INV-CONTRACT-027, INV-CONTRACT-028, INV-CONTRACT-032, INV-CONTRACT-038, INV-CONTRACT-033, INV-CONTRACT-031, INV-CONC-066, INV-CONC-036, INV-CONC-037, INV-CONC-039, INV-CONC-040, INV-CONC-043, INV-CONC-042, INV-CONC-044, INV-CONC-046, INV-CONC-060, INV-CONC-067, INV-STORAGE-003, INV-STORAGE-055, INV-STORAGE-056, INV-STORAGE-010, INV-STORAGE-030, INV-STORAGE-050, INV-STORAGE-009, INV-STORAGE-031, INV-STRUCT-010, INV-STRUCT-011, INV-STRUCT-012, INV-SEC-144, INV-SEC-085, INV-SEC-146, INV-SEC-231, INV-SEC-240, INV-SEC-241, INV-SEC-242, INV-SEC-243, INV-SEC-196, INV-SEC-216, INV-SEC-197, INV-SEC-086, INV-SEC-073, INV-SEC-074, INV-SEC-075, INV-SEC-166, INV-SEC-076, INV-SEC-257, INV-SEC-258, INV-SEC-259, INV-SEC-077, INV-SEC-265, INV-SEC-269, INV-SEC-268, INV-SEC-266, INV-SEC-078, INV-SEC-142, INV-SEC-080, INV-SEC-082, INV-SEC-110, INV-SEC-083, INV-SEC-101, INV-SEC-092, INV-SEC-093, INV-SEC-094, INV-SEC-113, INV-SEC-081, INV-SEC-098, INV-SEC-230, INV-SEC-125, INV-SEC-270, INV-SEC-084, INV-SEC-021, INV-SEC-022, INV-SEC-023, INV-SEC-024, INV-SEC-025, INV-SEC-026, INV-SEC-033, INV-SEC-035, INV-SEC-036, INV-SEC-037, INV-SEC-038, INV-SEC-039, INV-SEC-040, INV-SEC-041, INV-SEC-042, INV-SEC-043, INV-SEC-044, INV-SEC-045, INV-SEC-062, INV-SEC-065, INV-SEC-066, INV-SEC-234, INV-SEC-067, INV-SEC-068, INV-SEC-069, INV-SEC-070, INV-SEC-071, INV-SEC-264, INV-SEC-087, INV-SEC-117, INV-SEC-120, INV-SEC-119, INV-SEC-122, INV-SEC-109, INV-SEC-143, INV-SEC-123, INV-SEC-232, INV-SEC-124, INV-SEC-233, INV-SEC-236, INV-SEC-267, INV-SEC-263, INV-SEC-262, INV-SEC-261, INV-SEC-260, INV-SEC-127, INV-SEC-165, INV-VERIFY-170, INV-VERIFY-161, INV-VERIFY-052, INV-VERIFY-056, INV-VERIFY-057, INV-VERIFY-058, INV-VERIFY-066, INV-VERIFY-067, INV-VERIFY-068, INV-VERIFY-069, INV-VERIFY-070, INV-VERIFY-071, INV-VERIFY-072, INV-VERIFY-073, INV-VERIFY-074, INV-VERIFY-075, INV-VERIFY-076, INV-VERIFY-077, INV-VERIFY-078, INV-VERIFY-059, INV-VERIFY-061, INV-VERIFY-082, INV-VERIFY-079, INV-VERIFY-081, INV-DATA-001, INV-DATA-005, INV-DATA-012, INV-DATA-034, INV-SEC-047, INV-SEC-051, INV-SEC-048, INV-SEC-049, INV-SEC-050, INV-VERIFY-083, INV-VERIFY-087, INV-VERIFY-085, INV-SEC-053, INV-SEC-054, INV-SEC-056, INV-DATA-006, INV-DATA-008, INV-DATA-009, INV-DATA-007, INV-DATA-011, INV-DATA-033, INV-SEC-058, INV-SEC-057, INV-SEC-102, INV-SEC-104, INV-SEC-103, INV-SEC-061, INV-SEC-063, INV-SEC-059, INV-SEC-060, INV-SEC-088, INV-SEC-090, INV-SEC-091, INV-SEC-100, INV-SEC-108, INV-SEC-111, INV-VERIFY-086, INV-VERIFY-094, INV-DATA-013, INV-VERIFY-088, INV-VERIFY-160, INV-VERIFY-090, INV-VERIFY-091, INV-VERIFY-092, INV-VERIFY-093, INV-VERIFY-095, INV-VERIFY-097, INV-VERIFY-098, INV-VERIFY-099, INV-VERIFY-100, INV-SCALE-001, INV-SCALE-002, INV-SCALE-003, INV-SCALE-004, INV-SCALE-005, INV-AUTHZ-090, INV-AUTHZ-110, INV-AUTHZ-131, INV-VERIFY-118, INV-SEC-145, INV-VERIFY-138, INV-VERIFY-158, INV-SEC-106, INV-SEC-198, INV-SEC-126, INV-AUTHZ-130, INV-AUTHZ-151, INV-AUTHZ-152, INV-AUTHZ-153, INV-AUTHZ-154, INV-AUTHZ-156, INV-AUTHZ-157, INV-SEC-250, INV-SEC-251, INV-AUTHZ-169, INV-AUTHZ-167, INV-AUTHZ-341, INV-AUTHZ-342, INV-AUTHZ-170, INV-AUTHZ-176, INV-AUTHZ-172, INV-VERIFY-173, INV-VERIFY-214, INV-VERIFY-172, INV-VERIFY-174, INV-VERIFY-175, INV-VERIFY-191, INV-VERIFY-211, INV-VERIFY-212, INV-AUTHZ-160, INV-SEC-252, INV-SEC-253, INV-AUTHZ-173, INV-AUTHZ-174, INV-AUTHZ-175, INV-AUTHZ-195\nspec traceability: 538 clauses, 109 gates, 523 mechanical, 13 PROCESS, 0 UNENFORCED, 536 falsifiable / 0 not, 536 justified\nPASS"
+    },
+    {
+      "command": "node scripts/check-tenancy-invariants.mjs",
+      "exit": 0,
+      "last_line": "tenancy invariants: 483 findings (TENANCY-001=477, TENANCY-002=6); 161 current / 161 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9265 tenant-scoped calls scanned",
+      "output": "scanned backend/src: 8052 files, 9262 tenant-scoped calls\nscanned apps/portal/src: 2232 files, 3 tenant-scoped calls\nscanned packages/shared/src: 16 files, 0 tenant-scoped calls\nscanned apps/flutter/lib: 791 files\ntenancy invariants: 483 findings (TENANCY-001=477, TENANCY-002=6); 161 current / 161 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9265 tenant-scoped calls scanned"
+    },
+    {
+      "command": "node scripts/check-governance-bootstrap-source.mjs",
+      "exit": 0,
+      "last_line": "PASS: governance bootstrap source, unfiltered job, and required context",
+      "output": "PASS: governance bootstrap source, unfiltered job, and required context"
+    },
+    {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "exit": 0,
+      "last_line": "PASS: 7009 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "output": "PASS: 7009 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal run typecheck",
+      "exit": 0,
+      "last_line": "PASS",
+      "evidence_log_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0)"
+    },
+    {
+      "command": "node --test --test-concurrency=1 scripts/script-tests-registered.test.mjs",
+      "exit": 1,
+      "evidence_log_line": "ℹ fail 1",
+      "errors": [
+        "FLOOR-MISMATCH: scripts/check-masterpiece-lifecycle.test.mjs workflow-guard-tests.yml=28 ci-local-gates.sh=34",
+        "FLOOR-MISMATCH: scripts/security-inventories.test.mjs workflow-guard-tests.yml=13 ci-local-gates.sh=21"
+      ]
+    },
+    {
+      "command": "cd apps/portal && npx vitest run src/tests/pages/IdentityAcceptInvitationPage.rebind.test.tsx src/tests/pages/IdentityAcceptInvitationPage.setup.test.tsx src/tests/pages/IdentityAcceptInvitationPage.refusal.test.tsx --maxWorkers=3",
+      "exit": 0,
+      "evidence_log_line": "      Tests  19 passed (19)"
+    },
+    {
+      "command": "cd apps/portal && npx eslint src/pages/identity/IdentityAcceptInvitationPage.tsx && printf \"PASS: IdentityAcceptInvitationPage eslint\\n\"",
+      "exit": 0,
+      "evidence_log_line": "PASS: IdentityAcceptInvitationPage eslint"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/identity/identity-invitation-already-accepted.spec.ts --maxWorkers=3",
+      "exit": 0,
+      "evidence_log_line": "Tests:       9 passed, 9 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/common/canonical-controls-fr-011-fr-014.repo-contract.test.ts src/common/graph-department-acceptance-fr006.repo-contract.test.ts --maxWorkers=3",
+      "exit": 0,
+      "evidence_log_line": "Tests:       4 passed, 4 total"
+    },
+    {
+      "command": "node --test --test-concurrency=1 scripts/test-edge-functions.test.mjs scripts/loop-graph/graph.test.mjs scripts/check-pr-spec-contract.test.mjs",
+      "exit": 0,
+      "evidence_log_line": "ℹ pass 140"
+    }
+  ],
+  "tenancy_counts": {
+    "before": {
+      "triage_rows": 298,
+      "baseline_identities": 161
+    },
+    "after": {
+      "triage_rows": 298,
+      "baseline_identities": 161
+    }
+  },
+  "mutations": [
+    {
+      "command": "nice -n 10 node scripts/check-tenancy-invariants.mjs",
+      "exit": 1,
+      "evidence_log_line": "  triage row TENANCY-001|backend/src/auth/request-authorization-snapshot.helper.ts|profiles.findUnique|where:id: triage citation does not name the query: backend/src/auth/request-authorization-snapshot.helper.ts:218 does not hold profiles.findUnique",
+      "restored": "214; subsequent complete tenancy checker exits 0"
+    },
+    {
+      "command": "nice -n 10 node --test --test-name-pattern='removing an inherited detector or proof command is refused' scripts/check-governance-bootstrap-source.test.mjs",
+      "exit": 1,
+      "evidence_log_line": "  AssertionError [ERR_ASSERTION]: mutation target missing: run_proof scripts/shrink-only-ratchet.test.mjs 13",
+      "restored": "17; subsequent complete bootstrap suite passes 34/34"
+    }
+  ],
+  "out_of_lane": [
+    {
+      "path": ".github/workflows/workflow-guard-tests.yml",
+      "required_changes": [
+        "check-masterpiece-lifecycle.test.mjs floor 28 -> 34",
+        "security-inventories.test.mjs floor 13 -> 21"
+      ],
+      "reason": "Current real-tree registration test refuses the two cross-registry mismatches. No mismatch debt was added; three eliminated entries were removed."
+    }
+  ],
+  "inherited_reds": [
+    {
+      "file": "scripts/g62-mpesa.test.mjs",
+      "base": "89cbbcf789",
+      "base_command": "cd \"$BASE_PROBE\" && node --test --test-concurrency=1 scripts/check-flutter-release-calls.test.mjs scripts/g62-mpesa.test.mjs",
+      "current_command": "PATH=\"/Users/milton/.npm/_npx/67afaeb148656163/node_modules/deno:$PATH\" node --test --test-concurrency=1 scripts/g62-mpesa.test.mjs",
+      "evidence_log_line": "  AssertionError [ERR_ASSERTION]: error: The lockfile is out of date. Run `deno install --frozen=false`, or rerun with `--frozen=false` to update it.",
+      "note": "First corrected host Deno 2.9.8 to pinned 2.9.0; then reproduced frozen-lock failure on both current and archived base."
+    },
+    {
+      "file": "scripts/check-flutter-release-calls.test.mjs",
+      "base": "89cbbcf789",
+      "base_command": "cd \"$BASE_PROBE\" && node --test --test-concurrency=1 scripts/check-flutter-release-calls.test.mjs scripts/g62-mpesa.test.mjs",
+      "evidence_log_line": "  AssertionError [ERR_ASSERTION]: Stale Flutter call census: docs/security/inventories/flutter-release-calls.json"
+    },
+    {
+      "file": "scripts/vendor-backend-jest-inputs.test.mjs",
+      "base": "89cbbcf789",
+      "base_command": "cd \"$BASE_PROBE\" && node --test --test-concurrency=1 scripts/vendor-backend-jest-inputs.test.mjs",
+      "evidence_log_line": "  Error: stale vendored input: docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md; run node scripts/vendor-backend-jest-inputs.mjs --write"
+    }
+  ],
+  "item_5": "item 5 not applicable on this branch",
+  "lessons": [
+    "Stale line citation | restored 218 to 214 | query-line binding in check-tenancy-invariants.mjs | old citation refused, restored full checker exits 0; no row or baseline growth.",
+    "Stale floors | measured and raised 29 registrations, including run-round 48 to 54 | ci-local-gates.sh and gate-integrity.yml | 209 unique suite counts, immediate-status and parity fixtures; parity still refuses two out-of-lane registrations.",
+    "Stale mutation literal | bound shrink-only proof to 17 and require target replacement to change source | check-governance-bootstrap-source.test.mjs:158-164 | stale 13 gives mutation target missing; restored 17 passes all 34 tests.",
+    "Nested fixture summaries | use last anchored outer summary | temporary b81-floor-sweep.py:13-14 | parser fixture first=1 vs outer=18; all final counts reconciled to outer summaries.",
+    "Environment and inherited inputs | installed pinned Deno binary without changing repository dependencies; retained frozen refusal | g62-mpesa.test.mjs / validate-mpesa-allowlist.sh | exact lock refusal reproduced on archived base; unrelated native census and vendored profile failures also reproduced on base.",
+    "Long-running commands | bounded initial foreground attempts and completed standalone background jobs | worker foreground limit | completed run-round 54/54 and portal zero-error typecheck are used, not timeout output."
+  ]
+}

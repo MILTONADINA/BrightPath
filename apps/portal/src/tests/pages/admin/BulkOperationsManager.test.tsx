@@ -106,11 +106,6 @@ describe('BulkOperationsManager', () => {
     bulkReads.enrollments = { data: [{ id: 'enr1', students: { admission_number: 'A001', profiles: { full_name: 'Ada Lovelace' } } }], error: null, refetch: vi.fn() };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<BulkOperationsManager />);
-    expect(container).toBeTruthy();
-  });
-
   it('fires bulk enroll with the full payload shape', () => {
     wrap(<BulkOperationsManager />);
     const tab = screen.getByTestId('tab-enroll');

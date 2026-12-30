@@ -46,11 +46,6 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('CustomPlanCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CustomPlanCard isSelected={false} onSelect={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Build Custom Plan title', () => {
     wrap(<CustomPlanCard isSelected={false} onSelect={vi.fn()} />);
     expect(screen.getByText('Build Custom Plan')).toBeTruthy();
@@ -98,12 +93,9 @@ describe('CustomPlanCard', () => {
     expect(screen.getByText('Build Custom Plan')).toBeTruthy();
   });
 
-  it('does not show check icon when not selected', () => {
-    const { container } = wrap(<CustomPlanCard isSelected={false} onSelect={vi.fn()} />);
-    // The checked-state box is conditionally rendered only when isSelected=true
-    // Since MUI icons render as SVGs, we check that no selection circle is present
-    // by verifying the card renders without extra selected indicator
-    expect(container).toBeTruthy();
+  it('shows only the three feature check icons, no selected-state check, when not selected', () => {
+    wrap(<CustomPlanCard isSelected={false} onSelect={vi.fn()} />);
+    expect(screen.getAllByTestId('CheckIcon')).toHaveLength(3);
   });
 
   it('renders card container', () => {
@@ -117,9 +109,9 @@ describe('CustomPlanCard', () => {
     expect(badge.getAttribute('data-variant')).toBe('secondary');
   });
 
-  it('renders when isSelected=true', () => {
-    const { container } = wrap(<CustomPlanCard isSelected={true} onSelect={vi.fn()} />);
-    expect(container).toBeTruthy();
+  it('adds the selected-state check icon to the three feature checks when selected', () => {
+    wrap(<CustomPlanCard isSelected={true} onSelect={vi.fn()} />);
+    expect(screen.getAllByTestId('CheckIcon')).toHaveLength(4);
   });
 
   it('card is clickable when selected', () => {

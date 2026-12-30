@@ -25,14 +25,24 @@ describe('FR-006 device-status fields never reach logs or crash payloads', () =>
     const line = String(info[Symbol.for('message')]);
     expect(line).not.toContain(CANARY);
     const parsed = JSON.parse(line);
-    expect(parsed).toMatchObject({ message: 'request completed', status: 200, level: 'info', device: { model: 'Pixel' } });
+    expect(parsed).toMatchObject({
+      message: 'request completed',
+      status: 200,
+      level: 'info',
+      device: { model: 'Pixel' },
+    });
     expect(findDeviceStatusFields(parsed)).toEqual([]);
   });
 
   it('FR-006 the in-place scrub keeps winston bookkeeping symbols and Error values intact', () => {
     const level = Symbol.for('level');
     const err = new Error('boom');
-    const info: Record<string | symbol, unknown> = { [level]: 'error', message: 'x', err, rooted: true };
+    const info: Record<string | symbol, unknown> = {
+      [level]: 'error',
+      message: 'x',
+      err,
+      rooted: true,
+    };
     const out = scrubLogInfoInPlace(info as Record<string, unknown>);
     expect(out).toBe(info);
     expect(info[level]).toBe('error');
@@ -57,7 +67,11 @@ describe('FR-006 device-status fields never reach logs or crash payloads', () =>
   });
 
   it('FR-006 diagnostic keys that merely mention debug, such as debug_meta, survive the scrub', () => {
-    const event = { debug_meta: { images: [{ code_file: 'app.so' }] }, extra: { debugId: 'abc' }, contexts: { os: { rooted: true } } };
+    const event = {
+      debug_meta: { images: [{ code_file: 'app.so' }] },
+      extra: { debugId: 'abc' },
+      contexts: { os: { rooted: true } },
+    };
     const out = scrubCrashEventDeviceStatus(event) as Record<string, unknown>;
     expect(out.debug_meta).toEqual({ images: [{ code_file: 'app.so' }] });
     expect(out.extra).toEqual({ debugId: 'abc' });

@@ -38,6 +38,7 @@ import {
 } from './lms-capability.guard';
 import { LmsMaterialContentService } from './lms-material-content.service';
 import { LmsMaterialContentDto } from './dto/lms-material-content.dto';
+import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
 
 /** Re-authorized material read and the immutable publication history. */
 @ApiTags('LMS')
@@ -54,6 +55,7 @@ export class LmsMaterialContentController {
   ) {}
 
   @Get(':id/content')
+  @ReleaseOperationDisabled('lms.material.content.read')
   @Roles(...LMS_MATERIAL_READ_ROLES)
   @ApiOperation({
     summary:

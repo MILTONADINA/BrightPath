@@ -3,7 +3,6 @@ import { ErrorCode } from '../common/errors/error-codes';
 import {
   LMS_PAYLOAD_TYPE_FOR_FORMAT,
   type LmsPayloadType,
-  type LmsSubmissionFormat,
 } from './lms-submission-format.constants';
 import { LMS_TEXT_HARD_CEILING } from './lms-assignment-policy.helper';
 
@@ -83,9 +82,7 @@ export function validateLmsDraftPayload(
       ['file', input.file_id],
     ] as const
   ).filter(([, value]) => present(value));
-  const expected = expectedType(
-    policy.submission_format as LmsSubmissionFormat,
-  );
+  const expected = expectedType(policy.submission_format);
   if (members.length > 1) return refuse('competing_payloads');
   if (members.length === 0) return null;
   const [type, value] = members[0];

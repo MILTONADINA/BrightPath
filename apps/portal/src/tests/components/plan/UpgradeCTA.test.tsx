@@ -1,48 +1,102 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import type { FeatureDefinition } from '@/lib/features/featureRegistry';
+import type { PlanCode, PlanDefinition } from '@/lib/features/planMatrix';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const h = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  feature: undefined as FeatureDefinition | undefined,
+  plans: {} as Partial<Record<PlanCode, PlanDefinition>>,
+  getFeature: vi.fn(),
+  getPlan: vi.fn(),
+}));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+vi.mock('react-router-dom', () => ({ useNavigate: () => h.navigate }));
 
 vi.mock('@/lib/features/featureRegistry', () => ({
-  getFeature: vi.fn()
+  getFeature: (key: string) => {
+    h.getFeature(key);
+    return h.feature;
+  },
 }));
 
 vi.mock('@/lib/features/planMatrix', () => ({
-  getPlan: vi.fn()
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  getPlan: (code: PlanCode) => {
+    h.getPlan(code);
+    return h.plans[code];
+  },
 }));
 
 import { UpgradeCTA } from '@/components/plan/UpgradeCTA';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const reportFeature: FeatureDefinition = {
+  feature_id: 'advanced_reports',
+  label: 'Advanced Reports',
+  description: 'Build custom analytics reports',
+  category: 'analytics',
+  visibility: 'page',
+  roles_allowed: ['admin'],
+};
+
+const plan = (code: PlanCode, name: string, features: string[]): PlanDefinition => ({
+  code,
+  name,
+  type: 'standalone',
+  features,
+  limits: {},
+});
 
 describe('UpgradeCTA', () => {
-  it('renders UpgradeCTA without crashing', () => {
-    const { container } = wrap(<UpgradeCTA featureKey={undefined as any} compact={undefined as any} />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    h.feature = undefined;
+    h.plans = {};
+  });
+
+  it('falls back to a generic "Premium Feature" card when the feature key is not registered', () => {
+    render(<UpgradeCTA featureKey="unknown_feature" />);
+    expect(h.getFeature).toHaveBeenCalledWith('unknown_feature');
+    expect(screen.getByText('Premium Feature')).toBeInTheDocument();
+    expect(screen.getByText('Upgrade your plan to access this feature')).toBeInTheDocument();
+    expect(screen.getByText('Available on Higher tier plan and higher')).toBeInTheDocument();
+  });
+
+  it('names the feature and the first standalone plan that includes it', () => {
+    h.feature = reportFeature;
+    h.plans = {
+      'standalone-free': plan('standalone-free', 'Free', []),
+      'standalone-basic': plan('standalone-basic', 'Basic', []),
+      'standalone-pro': plan('standalone-pro', 'Pro', ['advanced_reports']),
+      'standalone-enterprise': plan('standalone-enterprise', 'Enterprise', ['advanced_reports']),
+    };
+    render(<UpgradeCTA featureKey="advanced_reports" />);
+    expect(screen.getByText('Advanced Reports')).toBeInTheDocument();
+    expect(screen.getByText('Build custom analytics reports')).toBeInTheDocument();
+    expect(screen.getByText('Available on Pro plan and higher')).toBeInTheDocument();
+    expect(h.getPlan).not.toHaveBeenCalledWith('standalone-enterprise');
+  });
+
+  it('says "a higher tier" when a registered feature is in no standalone plan', () => {
+    h.feature = reportFeature;
+    render(<UpgradeCTA featureKey="advanced_reports" />);
+    expect(screen.getByText('Available on a higher tier plan and higher')).toBeInTheDocument();
+  });
+
+  it('Upgrade Now navigates to the subscription settings page', () => {
+    render(<UpgradeCTA featureKey="unknown_feature" />);
+    expect(h.navigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /Upgrade Now/ }));
+    expect(h.navigate).toHaveBeenCalledWith('/settings/subscription');
+  });
+
+  it('compact mode shows the feature with its required plan and an Upgrade button', () => {
+    h.feature = reportFeature;
+    h.plans = { 'standalone-basic': plan('standalone-basic', 'Basic', ['advanced_reports']) };
+    render(<UpgradeCTA featureKey="advanced_reports" compact />);
+    expect(screen.getByText('Advanced Reports')).toBeInTheDocument();
+    expect(screen.getByText('Requires Basic plan')).toBeInTheDocument();
+    expect(screen.queryByText('Upgrade Now')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
+    expect(h.navigate).toHaveBeenCalledWith('/settings/subscription');
   });
 });

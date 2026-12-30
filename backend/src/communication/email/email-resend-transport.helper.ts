@@ -1,19 +1,19 @@
 /**
  * Resend HTTP transport for the system-email provider port (OWNER-PROVIDER-001
- * Option A: Resend is the single email provider), in sandbox mode only.
+ * Option A: Resend is the single email provider).
  *
  * Deliberately narrow, mirroring the local SMTP sink (email-smtp-sink.helper):
  *  - selected ONLY when EMAIL_TRANSPORT is exactly `resend`; unset, empty or
  *    any other value leaves the existing sink / non-delivery behaviour;
- *  - a release-restricted runtime refuses to boot with it selected
- *    (INV-SEC-057) and resendTransportConfig() returns null there, so a
- *    deployment can never initiate a provider send from here;
+ *  - a release-restricted runtime refuses selection unless the exact transport
+ *    is admitted by signed release authority (INV-SEC-145); the default denies;
  *  - a missing RESEND_API_KEY fails closed (null config → non-delivery);
  *  - plain fetch against the documented `POST /emails` API, no SDK;
  *  - it is reached only from SystemEmailSinkProvider, i.e. only after the
  *    system-email boundary's kill switch, budgets, CAS and recheck;
  *  - the Idempotency-Key is derived from the reserved effect id, so a retry of
- *    the same effect can never create a second message (ESE-02);
+ *    the same effect retains its identity (ESE-02); the durable boundary never
+ *    reinitiates an unknown effect, including beyond provider dedupe retention;
  *  - every outcome is classified by email-retry.util, whose catalogued policy
  *    decides any retry (ESE-03);
  *  - the key, recipient, subject, body and provider text are never logged or
@@ -56,9 +56,16 @@ export function isResendTransportSelected(env: Env = process.env): boolean {
   return env[EMAIL_TRANSPORT_ENV] === EMAIL_TRANSPORT_RESEND;
 }
 
-/** Boot guard: a release-restricted runtime may never select Resend here. */
-export function assertResendTransportAdmitted(env: Env = process.env): void {
-  if (isResendTransportSelected(env) && isReleaseRestrictedRuntime(env))
+/** Production needs the exact transport's verified release admission, not a flag. */
+export function assertResendTransportAdmitted(
+  env: Env = process.env,
+  productionAdmitted = false,
+): void {
+  if (
+    isResendTransportSelected(env) &&
+    isReleaseRestrictedRuntime(env) &&
+    !productionAdmitted
+  )
     throw new Error(
       'The sandbox Resend email transport is forbidden in a release-restricted runtime',
     );
@@ -67,9 +74,10 @@ export function assertResendTransportAdmitted(env: Env = process.env): void {
 /** Null unless selected in an admitted runtime with a non-empty key. */
 export function resendTransportConfig(
   env: Env = process.env,
+  productionAdmitted = false,
 ): ResendTransportConfig | null {
   if (!isResendTransportSelected(env)) return null;
-  if (isReleaseRestrictedRuntime(env)) return null;
+  if (isReleaseRestrictedRuntime(env) && !productionAdmitted) return null;
   const apiKey = (env[RESEND_API_KEY_ENV] ?? '').trim();
   return apiKey ? { apiKey } : null;
 }
@@ -146,6 +154,9 @@ export async function sendViaResend(
     // An unclassified failure after the request may have left: never guess.
     return { success: false, error: 'EMAIL_DELIVERY_INDETERMINATE' };
   }
+  // A timeout answer or idempotency conflict does not prove non-delivery.
+  if (!outcome.success && (lastStatus === 408 || lastStatus === 409))
+    return { success: false, error: 'EMAIL_DELIVERY_INDETERMINATE' };
   if (
     !outcome.success &&
     lastStatus !== undefined &&

@@ -1,0 +1,264 @@
+
+ RUN  v4.1.12 /Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal
+
+G58_MUTATION_APPLIED grant-request /src/pages/admin/role-grants/RoleGrantsPage.tsx
+ × src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused issue stays guarded and a corrected request retains all authored fields 9128ms
+   → Unable to find role="dialog" and name "Leave this page?"
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ × src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > an indeterminate issue stays guarded through a refused retry and reuses the exact request 7794ms
+   → Unable to find role="dialog" and name "Leave this page?"
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ × src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a pending issue is guarded until an authoritative success, which clears the draft 2507ms
+   → Unable to find role="dialog" and name "Leave this page?"
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on Cancel; Stay retains it and discard exits 4066ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on Escape; Stay retains it and discard exits 4326ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on backdrop; Stay retains it and discard exits 4112ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on navigation; Stay retains it and discard exits 2771ms
+ × src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused revocation keeps the reason and frozen request guarded 5703ms
+   → Unable to find role="dialog" and name "Leave this page?"
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused issue stays guarded and a corrected request retains all authored fields
+TestingLibraryElementError: Unable to find role="dialog" and name "Leave this page?"
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ findByRole ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ stayAfterNavigation src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx:75:23
+     73| async function stayAfterNavigation() {
+     74|   fireEvent.click(screen.getByRole('link', { name: LEAVE_PROBE_NAME, h…
+     75|   expect(await screen.findByRole('dialog', { name: 'Leave this page?' …
+       |                       ^
+     76|   expect(screen.queryByText(ELSEWHERE_TEXT)).toBeNull();
+     77|   fireEvent.click(screen.getByRole('button', { name: 'Stay on this pag…
+ ❯ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx:100:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > an indeterminate issue stays guarded through a refused retry and reuses the exact request
+TestingLibraryElementError: Unable to find role="dialog" and name "Leave this page?"
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ findByRole ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ stayAfterNavigation src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx:75:23
+     73| async function stayAfterNavigation() {
+     74|   fireEvent.click(screen.getByRole('link', { name: LEAVE_PROBE_NAME, h…
+     75|   expect(await screen.findByRole('dialog', { name: 'Leave this page?' …
+       |                       ^
+     76|   expect(screen.queryByText(ELSEWHERE_TEXT)).toBeNull();
+     77|   fireEvent.click(screen.getByRole('button', { name: 'Stay on this pag…
+ ❯ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx:117:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a pending issue is guarded until an authoritative success, which clears the draft
+TestingLibraryElementError: Unable to find role="dialog" and name "Leave this page?"
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ findByRole ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ stayAfterNavigation src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx:75:23
+     73| async function stayAfterNavigation() {
+     74|   fireEvent.click(screen.getByRole('link', { name: LEAVE_PROBE_NAME, h…
+     75|   expect(await screen.findByRole('dialog', { name: 'Leave this page?' …
+       |                       ^
+     76|   expect(screen.queryByText(ELSEWHERE_TEXT)).toBeNull();
+     77|   fireEvent.click(screen.getByRole('button', { name: 'Stay on this pag…
+ ❯ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx:137:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused revocation keeps the reason and frozen request guarded
+TestingLibraryElementError: Unable to find role="dialog" and name "Leave this page?"
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m""[39m
+[36m>[39m
+  [36m<div>[39m
+    [36m<p>[39m
+      [0mElsewhere page[0m
+    [36m</p>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ findByRole ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ stayAfterNavigation src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx:75:23
+     73| async function stayAfterNavigation() {
+     74|   fireEvent.click(screen.getByRole('link', { name: LEAVE_PROBE_NAME, h…
+     75|   expect(await screen.findByRole('dialog', { name: 'Leave this page?' …
+       |                       ^
+     76|   expect(screen.queryByText(ELSEWHERE_TEXT)).toBeNull();
+     77|   fireEvent.click(screen.getByRole('button', { name: 'Stay on this pag…
+ ❯ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx:191:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 4 passed (8)
+   Start at  03:27:26
+   Duration  52.88s (transform 1.61s, setup 1.98s, import 5.68s, tests 40.41s, environment 3.05s)
+
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: vitest run src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx --config vitest.g58-mutation.config.ts --maxWorkers=1 --reporter=verbose

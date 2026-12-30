@@ -17,10 +17,8 @@ part 'integrations_save_credentials_result_dto.g.dart';
 @BuiltValue()
 abstract class IntegrationsSaveCredentialsResultDto
     implements
-        Built<
-          IntegrationsSaveCredentialsResultDto,
-          IntegrationsSaveCredentialsResultDtoBuilder
-        > {
+        Built<IntegrationsSaveCredentialsResultDto,
+            IntegrationsSaveCredentialsResultDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -30,9 +28,9 @@ abstract class IntegrationsSaveCredentialsResultDto
 
   IntegrationsSaveCredentialsResultDto._();
 
-  factory IntegrationsSaveCredentialsResultDto([
-    void updates(IntegrationsSaveCredentialsResultDtoBuilder b),
-  ]) = _$IntegrationsSaveCredentialsResultDto;
+  factory IntegrationsSaveCredentialsResultDto(
+          [void updates(IntegrationsSaveCredentialsResultDtoBuilder b)]) =
+      _$IntegrationsSaveCredentialsResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IntegrationsSaveCredentialsResultDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$IntegrationsSaveCredentialsResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     IntegrationsSaveCredentialsResultDto,
-    _$IntegrationsSaveCredentialsResultDto,
+    _$IntegrationsSaveCredentialsResultDto
   ];
 
   @override
@@ -67,9 +65,8 @@ class _$IntegrationsSaveCredentialsResultDtoSerializer
       yield r'provider_custody';
       yield serializers.serialize(
         object.providerCustody,
-        specifiedType: const FullType.nullable(
-          IntegrationsProviderCustodyReportDto,
-        ),
+        specifiedType:
+            const FullType.nullable(IntegrationsProviderCustodyReportDto),
       );
     }
   }
@@ -80,11 +77,9 @@ class _$IntegrationsSaveCredentialsResultDtoSerializer
     IntegrationsSaveCredentialsResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -109,9 +104,8 @@ class _$IntegrationsSaveCredentialsResultDtoSerializer
         case r'provider_custody':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              IntegrationsProviderCustodyReportDto,
-            ),
+            specifiedType:
+                const FullType.nullable(IntegrationsProviderCustodyReportDto),
           ) as IntegrationsProviderCustodyReportDto?;
           if (valueDes == null) continue;
           result.providerCustody.replace(valueDes);

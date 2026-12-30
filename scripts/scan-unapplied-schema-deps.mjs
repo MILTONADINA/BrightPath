@@ -58,7 +58,7 @@
  *   node scripts/scan-unapplied-schema-deps.mjs --selftest
  *   node scripts/scan-unapplied-schema-deps.mjs --verdicts   (verdict tally + samples)
  */
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -582,29 +582,6 @@ export function prismaRelationsIn(schema) {
     relations.set(model, fields);
   }
   return relations;
-}
-
-/** Value range of key `name` among the immediate members of an object. */
-function memberValue(code, from, to, name) {
-  let depth = 0;
-  for (let i = from; i < to; i += 1) {
-    const c = code[i];
-    if (c === '{') { depth += 1; continue; }
-    if (c === '}') { depth -= 1; continue; }
-    if (depth !== 1 || !/[A-Za-z_$'"]/.test(c)) continue;
-    const match = /^(?:['"])?([A-Za-z_$][\w$]*)(?:['"])?\s*:/.exec(code.slice(i, i + 90));
-    if (!match) continue;
-    let before = i - 1;
-    while (before >= from && /\s/.test(code[before])) before -= 1;
-    if (code[before] !== '{' && code[before] !== ',') { i += match[1].length; continue; }
-    if (match[1] === name) {
-      let start = i + match[0].length;
-      while (start < to && /\s/.test(code[start])) start += 1;
-      return { start, end: to, name: match[1] };
-    }
-    i += match[0].length - 1;
-  }
-  return null;
 }
 
 /**

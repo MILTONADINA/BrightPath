@@ -111,20 +111,22 @@ describe('useAcademicData Hooks', () => {
 
   describe('useAcademicYears', () => {
     it('should fetch academic years', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'ay1', name: '2026' }] });
+      mockGet.mockResolvedValue({ data: { data: [{ id: 'ay1', name: '2026' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } } });
       const { result } = renderHook(() => useAcademicYears(), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.data).toEqual([{ id: 'ay1', name: '2026' }]);
-      expect(mockGet).toHaveBeenCalledWith('/academic/years');
+      expect(mockGet).toHaveBeenCalledWith('/academic/years', {
+        params: { limit: 100 },
+      });
     });
 
-    it('should return empty array for non-array response', async () => {
+    it('should error (not return []) for a non-page response', async () => {
       mockGet.mockResolvedValue({ data: null });
       const { result } = renderHook(() => useAcademicYears(), { wrapper });
 
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual([]);
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(result.current.data).toBeUndefined();
     });
   });
 
@@ -143,18 +145,19 @@ describe('useAcademicData Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockPost).toHaveBeenCalledWith('/academic/years', expect.objectContaining({
+      expect(mockPost).toHaveBeenCalledWith('/academic/calendar-years', expect.objectContaining({
+        intent_id: expect.any(String),
         name: '2026',
         start_date: '2026-01-01',
         end_date: '2026-12-31',
         is_current: true,
-        status: 'active',
-        tenant_id: 'tenant1',
       }));
       // school_id must NOT be sent — the DTO rejects unknown keys (400) and the
       // controller stamps tenant from the JWT.
       const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
       expect(body).not.toHaveProperty('school_id');
+      expect(body).not.toHaveProperty('tenant_id');
+      expect(body).not.toHaveProperty('status');
     });
   });
 

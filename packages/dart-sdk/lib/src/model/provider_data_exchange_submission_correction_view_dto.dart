@@ -19,10 +19,8 @@ part 'provider_data_exchange_submission_correction_view_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeSubmissionCorrectionViewDto
     implements
-        Built<
-          ProviderDataExchangeSubmissionCorrectionViewDto,
-          ProviderDataExchangeSubmissionCorrectionViewDtoBuilder
-        > {
+        Built<ProviderDataExchangeSubmissionCorrectionViewDto,
+            ProviderDataExchangeSubmissionCorrectionViewDtoBuilder> {
   @BuiltValueField(wireName: r'field')
   String get field;
 
@@ -40,19 +38,20 @@ abstract class ProviderDataExchangeSubmissionCorrectionViewDto
 
   ProviderDataExchangeSubmissionCorrectionViewDto._();
 
-  factory ProviderDataExchangeSubmissionCorrectionViewDto([
-    void updates(ProviderDataExchangeSubmissionCorrectionViewDtoBuilder b),
-  ]) = _$ProviderDataExchangeSubmissionCorrectionViewDto;
+  factory ProviderDataExchangeSubmissionCorrectionViewDto(
+          [void updates(
+              ProviderDataExchangeSubmissionCorrectionViewDtoBuilder b)]) =
+      _$ProviderDataExchangeSubmissionCorrectionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderDataExchangeSubmissionCorrectionViewDtoBuilder b,
-  ) => b;
+          ProviderDataExchangeSubmissionCorrectionViewDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderDataExchangeSubmissionCorrectionViewDto>
-  get serializer =>
-      _$ProviderDataExchangeSubmissionCorrectionViewDtoSerializer();
+      get serializer =>
+          _$ProviderDataExchangeSubmissionCorrectionViewDtoSerializer();
 }
 
 class _$ProviderDataExchangeSubmissionCorrectionViewDtoSerializer
@@ -61,7 +60,7 @@ class _$ProviderDataExchangeSubmissionCorrectionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeSubmissionCorrectionViewDto,
-    _$ProviderDataExchangeSubmissionCorrectionViewDto,
+    _$ProviderDataExchangeSubmissionCorrectionViewDto
   ];
 
   @override
@@ -111,11 +110,9 @@ class _$ProviderDataExchangeSubmissionCorrectionViewDtoSerializer
     ProviderDataExchangeSubmissionCorrectionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

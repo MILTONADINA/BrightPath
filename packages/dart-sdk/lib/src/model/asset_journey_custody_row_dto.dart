@@ -50,9 +50,9 @@ abstract class AssetJourneyCustodyRowDto
 
   AssetJourneyCustodyRowDto._();
 
-  factory AssetJourneyCustodyRowDto([
-    void updates(AssetJourneyCustodyRowDtoBuilder b),
-  ]) = _$AssetJourneyCustodyRowDto;
+  factory AssetJourneyCustodyRowDto(
+          [void updates(AssetJourneyCustodyRowDtoBuilder b)]) =
+      _$AssetJourneyCustodyRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyCustodyRowDtoBuilder b) => b;
@@ -67,7 +67,7 @@ class _$AssetJourneyCustodyRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyCustodyRowDto,
-    _$AssetJourneyCustodyRowDto,
+    _$AssetJourneyCustodyRowDto
   ];
 
   @override
@@ -105,9 +105,8 @@ class _$AssetJourneyCustodyRowDtoSerializer
         ? null
         : serializers.serialize(
             object.holderRef,
-            specifiedType: const FullType.nullable(
-              AssetJourneyCustodyHolderRefDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AssetJourneyCustodyHolderRefDto),
           );
     yield r'holderSource';
     yield serializers.serialize(
@@ -127,11 +126,9 @@ class _$AssetJourneyCustodyRowDtoSerializer
     AssetJourneyCustodyRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -178,9 +175,8 @@ class _$AssetJourneyCustodyRowDtoSerializer
         case r'holderRef':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AssetJourneyCustodyHolderRefDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AssetJourneyCustodyHolderRefDto),
           ) as AssetJourneyCustodyHolderRefDto?;
           if (valueDes == null) continue;
           result.holderRef.replace(valueDes);
@@ -188,9 +184,8 @@ class _$AssetJourneyCustodyRowDtoSerializer
         case r'holderSource':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetJourneyCustodyRowDtoHolderSourceEnum,
-            ),
+            specifiedType:
+                const FullType(AssetJourneyCustodyRowDtoHolderSourceEnum),
           ) as AssetJourneyCustodyRowDtoHolderSourceEnum;
           result.holderSource = valueDes;
           break;

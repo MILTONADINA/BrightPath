@@ -31,6 +31,7 @@ import {
   type TenantDirectoryItem,
 } from "@/lib/api/platform";
 import { TenantDetailsDialog } from "./TenantDirectoryDialogs";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { tenantLifecyclePath, tenantRestrictionPath } from "./tenantLifecycleLinks";
 
 export default function TenantDirectory() {
@@ -39,7 +40,7 @@ export default function TenantDirectory() {
   const [selectedTenant, setSelectedTenant] = useState<TenantDirectoryItem | null>(null);
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
 
-  const { data: tenants, isLoading } = useQuery({ queryKey: ["platform-tenants"], queryFn: () => fetchTenantDirectoryList() });
+  const { data: tenants, isLoading, error, refetch } = useQuery({ queryKey: ["platform-tenants"], queryFn: () => fetchTenantDirectoryList() });
 
   // Warms the shared ["platform-registry"] cache; this page reads no field of it.
   useQuery({
@@ -49,6 +50,10 @@ export default function TenantDirectory() {
       return data.map(tenant => ({ id: tenant.id, schema_name: `tenant_${tenant.id.replace(/-/g, '_')}`, isolation_type: "row_level_security" as const, created_at: tenant.created_at, name: tenant.name }));
     },
   });
+
+  if (error) {
+    return <DashboardLayout><ErrorState error={error} title="Tenant directory unavailable" retry={() => { void refetch(); }} /></DashboardLayout>;
+  }
 
   if (isLoading) {
     return <DashboardLayout><Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} /></Box></DashboardLayout>;
@@ -75,7 +80,7 @@ export default function TenantDirectory() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Tenants</CardTitle>
             <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{tenants?.length || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{tenants?.filter((t) => t.active !== false).length || 0}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>

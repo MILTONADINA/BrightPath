@@ -20,6 +20,7 @@ import {
   useDownloadCourseMaterial
 } from "@/hooks/useCourseMaterials";
 import { UploadMaterialDialog } from "./UploadMaterialDialog";
+import { portalFileUploadsInBuild } from "@/lib/files/portal-upload-gate";
 import {
   MATERIAL_TYPE_KEYS,
   MATERIAL_TYPE_LABELS,
@@ -52,6 +53,7 @@ function CourseMaterialsTabContent() {
 
   const canManage = hasRole('teacher') || hasRole('admin') || hasRole('principal') || hasRole('hod');
   const isStudent = hasRole('student');
+  const canUpload = canManage && portalFileUploadsInBuild(); // G4.5, OWNER-FILE-001
 
   // Map the backend payload ONCE into a typed view model; the table below never
   // touches a raw response field.
@@ -105,7 +107,7 @@ function CourseMaterialsTabContent() {
                   : "Manage and upload learning materials for students"}
               </CardDescription>
             </div>
-            {canManage && (
+            {canUpload && (
               <Button onClick={() => setUploadDialogOpen(true)}>
                 <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Upload Material
@@ -260,7 +262,7 @@ function CourseMaterialsTabContent() {
               <Box component="p" sx={{ fontSize: '0.875rem' }}>
                 {searchQuery || typeFilter !== "all"
                   ? "Try adjusting your filters"
-                  : canManage
+                  : canUpload
                     ? "Upload your first material to get started"
                     : "No materials available yet"}
               </Box>
@@ -269,10 +271,7 @@ function CourseMaterialsTabContent() {
         </CardContent>
       </Card>
 
-      <UploadMaterialDialog
-        open={uploadDialogOpen}
-        onOpenChange={setUploadDialogOpen}
-      />
+      {canUpload && <UploadMaterialDialog open={uploadDialogOpen} onOpenChange={setUploadDialogOpen} />}
 
       <AlertDialog open={!!deleteConfirm} onOpenChange={() => setDeleteConfirm(null)}>
         <AlertDialogContent>

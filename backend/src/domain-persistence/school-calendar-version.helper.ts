@@ -80,7 +80,10 @@ export function resolveSchoolCalendarVersion(
 ): ResolvedSchoolCalendarVersion | null {
   if (!scope.tenantId || !scope.organizationId) return null;
   const day = civilDayOf(civilDay);
-  const effective = calendarVersionFor(scopedCalendarVersions(scope, rows), day);
+  const effective = calendarVersionFor(
+    scopedCalendarVersions(scope, rows),
+    day,
+  );
   return effective
     ? { version: effective.version, effective_from: effective.effectiveFrom }
     : null;

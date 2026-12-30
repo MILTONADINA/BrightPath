@@ -51,7 +51,9 @@ export const withSnapshot = (row: InboxRow) => ({
 });
 
 /** Inbox projection: content plus the caller's own read state, nothing else. */
-export function toInboxItem(row: InboxRow): RecordBoundariesMessageInboxItemDto {
+export function toInboxItem(
+  row: InboxRow,
+): RecordBoundariesMessageInboxItemDto {
   const snapshot = row.message_audience_snapshots;
   return {
     operation_id: row.id,

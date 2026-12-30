@@ -19,18 +19,36 @@ const mfa = (over: Record<string, unknown>) => ({
 
 describe('BP-IDENTITY-MFA-001 role-grant administrators must use TOTP', () => {
   it('a school-administrator grant without an elevated session is refused', () => {
-    expect(decideMfaPolicy({ ...base, mfa: mfa({ grantRequiresMfa: true }) } as never, undefined, undefined)).toBe('deny');
+    expect(
+      decideMfaPolicy(
+        { ...base, mfa: mfa({ grantRequiresMfa: true }) } as never,
+        undefined,
+        undefined,
+      ),
+    ).toBe('deny');
   });
 
   it('the same grant with a verified factor and an AAL2 session is allowed', () => {
     const snapshot = {
       ...base,
-      mfa: mfa({ grantRequiresMfa: true, sessionProven: true, factor: { verifiedAtMs: 1 } }),
+      mfa: mfa({
+        grantRequiresMfa: true,
+        sessionProven: true,
+        factor: { verifiedAtMs: 1 },
+      }),
     };
-    expect(decideMfaPolicy(snapshot as never, undefined, undefined)).toBe('allow');
+    expect(decideMfaPolicy(snapshot as never, undefined, undefined)).toBe(
+      'allow',
+    );
   });
 
   it('a principal with no admin grant and no tenant MFA rule is unaffected', () => {
-    expect(decideMfaPolicy({ ...base, mfa: mfa({ grantRequiresMfa: false }) } as never, undefined, undefined)).toBe('allow');
+    expect(
+      decideMfaPolicy(
+        { ...base, mfa: mfa({ grantRequiresMfa: false }) } as never,
+        undefined,
+        undefined,
+      ),
+    ).toBe('allow');
   });
 });

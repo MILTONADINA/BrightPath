@@ -69,8 +69,14 @@ export interface PostureKeyRow {
   state: string;
 }
 
-export function isKnownArtifact(a: RunningArtifact | null | undefined): a is RunningArtifact {
-  return !!a && SHA256_HEX.test(a.artifact_digest) && SHA256_HEX.test(a.catalogue_digest);
+export function isKnownArtifact(
+  a: RunningArtifact | null | undefined,
+): a is RunningArtifact {
+  return (
+    !!a &&
+    SHA256_HEX.test(a.artifact_digest) &&
+    SHA256_HEX.test(a.catalogue_digest)
+  );
 }
 
 /**
@@ -100,13 +106,17 @@ export function evidenceFlags(
   >) {
     const newest = mine.find((r) => r.kind === kind);
     out[control] =
-      !!newest && newest.result === 'PASS' && Number(newest.population_count) > 0;
+      !!newest &&
+      newest.result === 'PASS' &&
+      Number(newest.population_count) > 0;
   }
   return out;
 }
 
 /** Pure: exactly one ACTIVE version for every catalogue purpose, nothing else. */
-export function keyVersioningFlag(activeRows: readonly PostureKeyRow[] | null): boolean {
+export function keyVersioningFlag(
+  activeRows: readonly PostureKeyRow[] | null,
+): boolean {
   if (!activeRows || activeRows.length >= ACTIVE_KEY_READ_LIMIT) return false;
   const known = new Set<string>(KEY_PURPOSES);
   const counts = new Map<string, number>();
@@ -118,7 +128,10 @@ export function keyVersioningFlag(activeRows: readonly PostureKeyRow[] | null): 
   return KEY_PURPOSES.every((p) => counts.get(p) === 1);
 }
 
-type PosturePrisma = Pick<PrismaService, 'release_evidence' | 'encryption_key_versions'>;
+type PosturePrisma = Pick<
+  PrismaService,
+  'release_evidence' | 'encryption_key_versions'
+>;
 
 async function readEvidence(
   prisma: PosturePrisma,
@@ -149,7 +162,9 @@ async function readEvidence(
   }
 }
 
-async function readActiveKeys(prisma: PosturePrisma): Promise<PostureKeyRow[] | null> {
+async function readActiveKeys(
+  prisma: PosturePrisma,
+): Promise<PostureKeyRow[] | null> {
   try {
     return await prisma.encryption_key_versions.findMany({
       where: { state: 'ACTIVE' },
@@ -173,7 +188,10 @@ export async function supplyChainPostureFlags(
     known ? readEvidence(prisma, artifact) : Promise.resolve([]),
     readActiveKeys(prisma),
   ]);
-  return { ...evidenceFlags(artifact, rows, now), key_versioning: keyVersioningFlag(keys) };
+  return {
+    ...evidenceFlags(artifact, rows, now),
+    key_versioning: keyVersioningFlag(keys),
+  };
 }
 
 /** The enforcement block of GET /security/settings with its posture filled in. */

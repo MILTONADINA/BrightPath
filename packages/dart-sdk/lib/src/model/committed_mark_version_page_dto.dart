@@ -14,12 +14,22 @@ part 'committed_mark_version_page_dto.g.dart';
 /// CommittedMarkVersionPageDto
 ///
 /// Properties:
+/// * [pagination]
+/// * [pagingMode]
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class CommittedMarkVersionPageDto
     implements
         Built<CommittedMarkVersionPageDto, CommittedMarkVersionPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  CommittedMarkVersionPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
+  @BuiltValueField(wireName: r'paging_mode')
+  CommittedMarkVersionPageDtoPagingModeEnum get pagingMode;
+  // enum pagingModeEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<CommittedMarkVersionDto> get data;
 
@@ -28,9 +38,9 @@ abstract class CommittedMarkVersionPageDto
 
   CommittedMarkVersionPageDto._();
 
-  factory CommittedMarkVersionPageDto([
-    void updates(CommittedMarkVersionPageDtoBuilder b),
-  ]) = _$CommittedMarkVersionPageDto;
+  factory CommittedMarkVersionPageDto(
+          [void updates(CommittedMarkVersionPageDtoBuilder b)]) =
+      _$CommittedMarkVersionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommittedMarkVersionPageDtoBuilder b) => b;
@@ -45,7 +55,7 @@ class _$CommittedMarkVersionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommittedMarkVersionPageDto,
-    _$CommittedMarkVersionPageDto,
+    _$CommittedMarkVersionPageDto
   ];
 
   @override
@@ -56,12 +66,21 @@ class _$CommittedMarkVersionPageDtoSerializer
     CommittedMarkVersionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(CommittedMarkVersionPageDtoPaginationEnum),
+    );
+    yield r'paging_mode';
+    yield serializers.serialize(
+      object.pagingMode,
+      specifiedType: const FullType(CommittedMarkVersionPageDtoPagingModeEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CommittedMarkVersionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CommittedMarkVersionDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +95,9 @@ class _$CommittedMarkVersionPageDtoSerializer
     CommittedMarkVersionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -95,12 +112,27 @@ class _$CommittedMarkVersionPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(CommittedMarkVersionPageDtoPaginationEnum),
+          ) as CommittedMarkVersionPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
+        case r'paging_mode':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(CommittedMarkVersionPageDtoPagingModeEnum),
+          ) as CommittedMarkVersionPageDtoPagingModeEnum;
+          result.pagingMode = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CommittedMarkVersionDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CommittedMarkVersionDto)]),
           ) as BuiltList<CommittedMarkVersionDto>;
           result.data.replace(valueDes);
           break;
@@ -138,4 +170,36 @@ class _$CommittedMarkVersionPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class CommittedMarkVersionPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const CommittedMarkVersionPageDtoPaginationEnum LIVE_KEYSET =
+      _$committedMarkVersionPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<CommittedMarkVersionPageDtoPaginationEnum> get serializer =>
+      _$committedMarkVersionPageDtoPaginationEnumSerializer;
+
+  const CommittedMarkVersionPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<CommittedMarkVersionPageDtoPaginationEnum> get values =>
+      _$committedMarkVersionPageDtoPaginationEnumValues;
+  static CommittedMarkVersionPageDtoPaginationEnum valueOf(String name) =>
+      _$committedMarkVersionPageDtoPaginationEnumValueOf(name);
+}
+
+class CommittedMarkVersionPageDtoPagingModeEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const CommittedMarkVersionPageDtoPagingModeEnum LIVE_KEYSET =
+      _$committedMarkVersionPageDtoPagingModeEnum_LIVE_KEYSET;
+
+  static Serializer<CommittedMarkVersionPageDtoPagingModeEnum> get serializer =>
+      _$committedMarkVersionPageDtoPagingModeEnumSerializer;
+
+  const CommittedMarkVersionPageDtoPagingModeEnum._(String name) : super(name);
+
+  static BuiltSet<CommittedMarkVersionPageDtoPagingModeEnum> get values =>
+      _$committedMarkVersionPageDtoPagingModeEnumValues;
+  static CommittedMarkVersionPageDtoPagingModeEnum valueOf(String name) =>
+      _$committedMarkVersionPageDtoPagingModeEnumValueOf(name);
 }

@@ -19,10 +19,8 @@ part 'finance_collection_provider_reconcile_page_dto.g.dart';
 @BuiltValue()
 abstract class FinanceCollectionProviderReconcilePageDto
     implements
-        Built<
-          FinanceCollectionProviderReconcilePageDto,
-          FinanceCollectionProviderReconcilePageDtoBuilder
-        > {
+        Built<FinanceCollectionProviderReconcilePageDto,
+            FinanceCollectionProviderReconcilePageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<FinanceCollectionProviderReconcileIntentDto> get items;
 
@@ -35,9 +33,9 @@ abstract class FinanceCollectionProviderReconcilePageDto
 
   FinanceCollectionProviderReconcilePageDto._();
 
-  factory FinanceCollectionProviderReconcilePageDto([
-    void updates(FinanceCollectionProviderReconcilePageDtoBuilder b),
-  ]) = _$FinanceCollectionProviderReconcilePageDto;
+  factory FinanceCollectionProviderReconcilePageDto(
+          [void updates(FinanceCollectionProviderReconcilePageDtoBuilder b)]) =
+      _$FinanceCollectionProviderReconcilePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceCollectionProviderReconcilePageDtoBuilder b) =>
@@ -53,7 +51,7 @@ class _$FinanceCollectionProviderReconcilePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceCollectionProviderReconcilePageDto,
-    _$FinanceCollectionProviderReconcilePageDto,
+    _$FinanceCollectionProviderReconcilePageDto
   ];
 
   @override
@@ -67,9 +65,8 @@ class _$FinanceCollectionProviderReconcilePageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceCollectionProviderReconcileIntentDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(FinanceCollectionProviderReconcileIntentDto)]),
     );
     if (object.nextCursor != null) {
       yield r'next_cursor';
@@ -91,11 +88,9 @@ class _$FinanceCollectionProviderReconcilePageDtoSerializer
     FinanceCollectionProviderReconcilePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -113,9 +108,8 @@ class _$FinanceCollectionProviderReconcilePageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceCollectionProviderReconcileIntentDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(FinanceCollectionProviderReconcileIntentDto)]),
           ) as BuiltList<FinanceCollectionProviderReconcileIntentDto>;
           result.items.replace(valueDes);
           break;

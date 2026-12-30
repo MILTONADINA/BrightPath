@@ -20,7 +20,9 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { IssueResearchResultDto } from './dto/university-research-result.dto';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
+import { UniversityResearchResultView } from './dto/university-research-examination-response.dto';
 
 /**
  * UniversityResearchResultController - FR-016 / US-77.9. The graduate board
@@ -37,6 +39,7 @@ export class UniversityResearchResultController {
 
   @Post(':id/results')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Issue an immutable, source-bound research result (graduate board)',
@@ -44,6 +47,7 @@ export class UniversityResearchResultController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: UniversityResearchResultView,
     description:
       'Result version recorded; the award stays pending unless the graduation rule consumes it',
   })
@@ -63,6 +67,6 @@ export class UniversityResearchResultController {
     @Body() dto: IssueResearchResultDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.issue(universityAuthorizationContext(req), id, dto);
+    return this.service.issue(researchAuthorityContext(req), id, dto);
   }
 }

@@ -63,9 +63,9 @@ abstract class CreateSharedResourceDto
 
   CreateSharedResourceDto._();
 
-  factory CreateSharedResourceDto([
-    void updates(CreateSharedResourceDtoBuilder b),
-  ]) = _$CreateSharedResourceDto;
+  factory CreateSharedResourceDto(
+          [void updates(CreateSharedResourceDtoBuilder b)]) =
+      _$CreateSharedResourceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateSharedResourceDtoBuilder b) =>
@@ -81,7 +81,7 @@ class _$CreateSharedResourceDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateSharedResourceDto,
-    _$CreateSharedResourceDto,
+    _$CreateSharedResourceDto
   ];
 
   @override
@@ -161,11 +161,9 @@ class _$CreateSharedResourceDtoSerializer
     CreateSharedResourceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

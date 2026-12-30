@@ -24,7 +24,10 @@ import { LmsLatenessConsequenceService } from './lms-lateness-consequence.servic
 import { LmsAttemptSubmitService } from './lms-attempt-submit.service';
 import { LmsAttemptLifecycleService } from './lms-attempt-lifecycle.service';
 import { LmsAttemptWithdrawService } from './lms-attempt-withdraw.service';
-import { LMS_ASSIGNMENT_MODEL_CAPABILITY_KEY, LmsAssignmentModelCapabilityGuard } from './lms-assignment-model-capability.guard';
+import {
+  LMS_ASSIGNMENT_MODEL_CAPABILITY_KEY,
+  LmsAssignmentModelCapabilityGuard,
+} from './lms-assignment-model-capability.guard';
 import { requireIdempotencyKey } from './lms-idempotency-header.helper';
 import { assertFilePurposesEnabled } from './lms-assignment-file-profile';
 
@@ -60,9 +63,19 @@ async function buildApp(grants: object): Promise<INestApplication> {
       {
         provide: PrismaService,
         useValue: {
+          // FR-008: the guard asks the school of the assignment named.
+          lms_assignments: {
+            findFirst: jest
+              .fn()
+              .mockResolvedValue({ organization_id: 'school-1' }),
+          },
           lms_capability_profile: {
             findMany: jest.fn().mockResolvedValue([
-              { capability: 'assessment', enabled: true, outcome_id: 'outcome-1' },
+              {
+                capability: 'assessment',
+                enabled: true,
+                outcome_id: 'outcome-1',
+              },
             ]),
           },
         },
@@ -309,7 +322,9 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D4 joined journey', () => {
     ];
     for (const [proto, name, capability] of handlers) {
       const fn = (proto as Record<string, unknown>)[name] as object;
-      expect(reflector.get(LMS_ASSIGNMENT_MODEL_CAPABILITY_KEY, fn)).toBe(capability);
+      expect(reflector.get(LMS_ASSIGNMENT_MODEL_CAPABILITY_KEY, fn)).toBe(
+        capability,
+      );
     }
   });
 });

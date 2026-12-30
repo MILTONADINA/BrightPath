@@ -21,10 +21,8 @@ part 'analytics_grade_levels_controller_get_grade_level_overview200_response.g.d
 @BuiltValue()
 abstract class AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response
     implements
-        Built<
-          AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response,
-          AnalyticsGradeLevelsControllerGetGradeLevelOverview200ResponseBuilder
-        > {
+        Built<AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response,
+            AnalyticsGradeLevelsControllerGetGradeLevelOverview200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,34 +37,33 @@ abstract class AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response
 
   AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response._();
 
-  factory AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response([
-    void updates(
-      AnalyticsGradeLevelsControllerGetGradeLevelOverview200ResponseBuilder b,
-    ),
-  ]) = _$AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response;
+  factory AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response(
+          [void updates(
+              AnalyticsGradeLevelsControllerGetGradeLevelOverview200ResponseBuilder
+                  b)]) =
+      _$AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AnalyticsGradeLevelsControllerGetGradeLevelOverview200ResponseBuilder b,
-  ) => b;
+          AnalyticsGradeLevelsControllerGetGradeLevelOverview200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response
-  >
-  get serializer =>
-      _$AnalyticsGradeLevelsControllerGetGradeLevelOverview200ResponseSerializer();
+          AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response>
+      get serializer =>
+          _$AnalyticsGradeLevelsControllerGetGradeLevelOverview200ResponseSerializer();
 }
 
 class _$AnalyticsGradeLevelsControllerGetGradeLevelOverview200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response
-        > {
+            AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response> {
   @override
   final Iterable<Type> types = const [
     AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response,
-    _$AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response,
+    _$AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response
   ];
 
   @override
@@ -86,9 +83,8 @@ class _$AnalyticsGradeLevelsControllerGetGradeLevelOverview200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(GradeLevelOverviewRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(GradeLevelOverviewRowDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -112,11 +108,9 @@ class _$AnalyticsGradeLevelsControllerGetGradeLevelOverview200ResponseSerializer
     AnalyticsGradeLevelsControllerGetGradeLevelOverview200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,7 +119,7 @@ class _$AnalyticsGradeLevelsControllerGetGradeLevelOverview200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AnalyticsGradeLevelsControllerGetGradeLevelOverview200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -142,9 +136,8 @@ class _$AnalyticsGradeLevelsControllerGetGradeLevelOverview200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(GradeLevelOverviewRowDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(GradeLevelOverviewRowDto)]),
           ) as BuiltList<GradeLevelOverviewRowDto>;
           result.data.replace(valueDes);
           break;

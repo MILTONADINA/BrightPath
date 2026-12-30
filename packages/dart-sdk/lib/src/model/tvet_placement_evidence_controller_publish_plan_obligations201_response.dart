@@ -20,10 +20,8 @@ part 'tvet_placement_evidence_controller_publish_plan_obligations201_response.g.
 @BuiltValue()
 abstract class TvetPlacementEvidenceControllerPublishPlanObligations201Response
     implements
-        Built<
-          TvetPlacementEvidenceControllerPublishPlanObligations201Response,
-          TvetPlacementEvidenceControllerPublishPlanObligations201ResponseBuilder
-        > {
+        Built<TvetPlacementEvidenceControllerPublishPlanObligations201Response,
+            TvetPlacementEvidenceControllerPublishPlanObligations201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TvetPlacementEvidenceControllerPublishPlanObligations201Response
 
   TvetPlacementEvidenceControllerPublishPlanObligations201Response._();
 
-  factory TvetPlacementEvidenceControllerPublishPlanObligations201Response([
-    void updates(
-      TvetPlacementEvidenceControllerPublishPlanObligations201ResponseBuilder b,
-    ),
-  ]) = _$TvetPlacementEvidenceControllerPublishPlanObligations201Response;
+  factory TvetPlacementEvidenceControllerPublishPlanObligations201Response(
+          [void updates(
+              TvetPlacementEvidenceControllerPublishPlanObligations201ResponseBuilder
+                  b)]) =
+      _$TvetPlacementEvidenceControllerPublishPlanObligations201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementEvidenceControllerPublishPlanObligations201ResponseBuilder b,
-  ) => b;
+          TvetPlacementEvidenceControllerPublishPlanObligations201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TvetPlacementEvidenceControllerPublishPlanObligations201Response
-  >
-  get serializer =>
-      _$TvetPlacementEvidenceControllerPublishPlanObligations201ResponseSerializer();
+          TvetPlacementEvidenceControllerPublishPlanObligations201Response>
+      get serializer =>
+          _$TvetPlacementEvidenceControllerPublishPlanObligations201ResponseSerializer();
 }
 
 class _$TvetPlacementEvidenceControllerPublishPlanObligations201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetPlacementEvidenceControllerPublishPlanObligations201Response
-        > {
+            TvetPlacementEvidenceControllerPublishPlanObligations201Response> {
   @override
   final Iterable<Type> types = const [
     TvetPlacementEvidenceControllerPublishPlanObligations201Response,
-    _$TvetPlacementEvidenceControllerPublishPlanObligations201Response,
+    _$TvetPlacementEvidenceControllerPublishPlanObligations201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TvetPlacementEvidenceControllerPublishPlanObligations201ResponseSerializ
     TvetPlacementEvidenceControllerPublishPlanObligations201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TvetPlacementEvidenceControllerPublishPlanObligations201ResponseSerializ
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TvetPlacementEvidenceControllerPublishPlanObligations201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$TvetPlacementEvidenceControllerPublishPlanObligations201ResponseSerializ
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementPlanObligationsResponseDto,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementPlanObligationsResponseDto),
           ) as TvetPlacementPlanObligationsResponseDto;
           result.data.replace(valueDes);
           break;

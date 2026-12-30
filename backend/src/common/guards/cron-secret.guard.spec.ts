@@ -23,10 +23,6 @@ describe('CronSecretGuard', () => {
     else process.env.CRON_SECRET = originalSecret;
   });
 
-  it('is defined', () => {
-    expect(guard).toBeDefined();
-  });
-
   it('allows the request when the bearer matches CRON_SECRET', () => {
     process.env.CRON_SECRET = 's3cr3t';
     expect(guard.canActivate(ctx('Bearer s3cr3t'))).toBe(true);

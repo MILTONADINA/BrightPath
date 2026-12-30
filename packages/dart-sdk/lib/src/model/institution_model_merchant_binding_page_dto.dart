@@ -19,10 +19,8 @@ part 'institution_model_merchant_binding_page_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelMerchantBindingPageDto
     implements
-        Built<
-          InstitutionModelMerchantBindingPageDto,
-          InstitutionModelMerchantBindingPageDtoBuilder
-        > {
+        Built<InstitutionModelMerchantBindingPageDto,
+            InstitutionModelMerchantBindingPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<InstitutionModelMerchantBindingDto> get data;
 
@@ -31,9 +29,9 @@ abstract class InstitutionModelMerchantBindingPageDto
 
   InstitutionModelMerchantBindingPageDto._();
 
-  factory InstitutionModelMerchantBindingPageDto([
-    void updates(InstitutionModelMerchantBindingPageDtoBuilder b),
-  ]) = _$InstitutionModelMerchantBindingPageDto;
+  factory InstitutionModelMerchantBindingPageDto(
+          [void updates(InstitutionModelMerchantBindingPageDtoBuilder b)]) =
+      _$InstitutionModelMerchantBindingPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelMerchantBindingPageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$InstitutionModelMerchantBindingPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelMerchantBindingPageDto,
-    _$InstitutionModelMerchantBindingPageDto,
+    _$InstitutionModelMerchantBindingPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$InstitutionModelMerchantBindingPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InstitutionModelMerchantBindingDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(InstitutionModelMerchantBindingDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$InstitutionModelMerchantBindingPageDtoSerializer
     InstitutionModelMerchantBindingPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$InstitutionModelMerchantBindingPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionModelMerchantBindingDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(InstitutionModelMerchantBindingDto)]),
           ) as BuiltList<InstitutionModelMerchantBindingDto>;
           result.data.replace(valueDes);
           break;

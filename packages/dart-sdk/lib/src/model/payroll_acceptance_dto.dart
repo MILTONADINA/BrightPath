@@ -56,7 +56,7 @@ class _$PayrollAcceptanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollAcceptanceDto,
-    _$PayrollAcceptanceDto,
+    _$PayrollAcceptanceDto
   ];
 
   @override
@@ -102,11 +102,9 @@ class _$PayrollAcceptanceDtoSerializer
     PayrollAcceptanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

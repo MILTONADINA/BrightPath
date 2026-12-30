@@ -1,4 +1,8 @@
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AssetCategoriesService } from './asset-categories.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -7,7 +11,9 @@ const ID = '22222222-2222-4222-8222-222222222222';
 
 function service() {
   const prisma = {
-    profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }) },
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
+    },
     asset_categories: {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn(),
@@ -16,7 +22,10 @@ function service() {
     $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
     $queryRaw: jest.fn().mockResolvedValue([]),
   };
-  return { prisma, svc: new AssetCategoriesService(prisma as unknown as PrismaService) };
+  return {
+    prisma,
+    svc: new AssetCategoriesService(prisma as unknown as PrismaService),
+  };
 }
 
 describe('asset categories service uncovered branches', () => {
@@ -31,15 +40,24 @@ describe('asset categories service uncovered branches', () => {
 
   it('rejects an update that moves the category into a disabled class', async () => {
     const { prisma, svc } = service();
-    prisma.asset_categories.findFirst.mockResolvedValue({ id: ID, tenant_id: TENANT });
+    prisma.asset_categories.findFirst.mockResolvedValue({
+      id: ID,
+      tenant_id: TENANT,
+    });
     await expect(
-      svc.updateCategory(ID, { asset_class_code: 'NOT_ENABLED' } as never, 'user-1'),
+      svc.updateCategory(
+        ID,
+        { asset_class_code: 'NOT_ENABLED' } as never,
+        'user-1',
+      ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.asset_categories.update).not.toHaveBeenCalled();
   });
 
   it('404s a delete when the locked row is gone', async () => {
     const { svc } = service();
-    await expect(svc.deleteCategory(ID, 'user-1')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(svc.deleteCategory(ID, 'user-1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 });

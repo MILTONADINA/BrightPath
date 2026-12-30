@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/performance/image_optimizer.dart';
 import '../domain/message_time.dart';

@@ -42,7 +42,7 @@ class _$CreateSubmissionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateSubmissionDto,
-    _$CreateSubmissionDto,
+    _$CreateSubmissionDto
   ];
 
   @override
@@ -75,11 +75,9 @@ class _$CreateSubmissionDtoSerializer
     CreateSubmissionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

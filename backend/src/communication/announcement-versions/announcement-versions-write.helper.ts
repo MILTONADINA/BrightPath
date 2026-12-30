@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { sanitizeStoredRichContent } from '../../common/rich-content-allowlist.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import {
@@ -22,7 +23,8 @@ export interface VersionWriteResult {
 
 function isUniqueViolation(error: unknown): boolean {
   return (
-    error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
   );
 }
 
@@ -31,7 +33,11 @@ export async function replayAnnouncementIntent(
   prisma: PrismaService,
   tenantId: string,
   intentId: string,
-  expected: { kind: AnnouncementVersionKind; digest: string; announcementId?: string },
+  expected: {
+    kind: AnnouncementVersionKind;
+    digest: string;
+    announcementId?: string;
+  },
 ): Promise<VersionWriteResult | null> {
   const prior = await prisma.announcement_versions.findFirst({
     where: { tenant_id: tenantId, intent_id: intentId },
@@ -67,19 +73,25 @@ export async function publishVersionedAnnouncement(
   prisma: PrismaService,
   input: PublishInput,
 ): Promise<VersionWriteResult> {
+  const content = sanitizeStoredRichContent(input.content);
   const digest = announcementContentDigest({
     kind: 'PUBLISH',
     title: input.title,
-    content: input.content,
+    content,
     audience_ref: input.audience.audienceRef,
     class_id: input.audience.classId,
     effective_at: input.effectiveAt,
     expires_at: input.expiresAt,
   });
-  const replay = await replayAnnouncementIntent(prisma, input.tenantId, input.intentId, {
-    kind: 'PUBLISH',
-    digest,
-  });
+  const replay = await replayAnnouncementIntent(
+    prisma,
+    input.tenantId,
+    input.intentId,
+    {
+      kind: 'PUBLISH',
+      digest,
+    },
+  );
   if (replay) return replay;
   try {
     const row = await requireAppliedSchema(
@@ -92,7 +104,7 @@ export async function publishVersionedAnnouncement(
               tenant_id: input.tenantId,
               organization_id: input.audience.organizationId,
               title: input.title,
-              content: input.content,
+              content,
               author_id: input.authorId,
               target_audience: input.audience.audienceRef,
               target_class_id: input.audience.classId,
@@ -112,7 +124,7 @@ export async function publishVersionedAnnouncement(
               version_no: 1,
               kind: 'PUBLISH',
               title: input.title,
-              content: input.content,
+              content,
               content_digest: digest,
               audience_ref: input.audience.audienceRef,
               target_class_id: input.audience.classId,
@@ -129,10 +141,15 @@ export async function publishVersionedAnnouncement(
     return { row, replayed: false };
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
-    const raced = await replayAnnouncementIntent(prisma, input.tenantId, input.intentId, {
-      kind: 'PUBLISH',
-      digest,
-    });
+    const raced = await replayAnnouncementIntent(
+      prisma,
+      input.tenantId,
+      input.intentId,
+      {
+        kind: 'PUBLISH',
+        digest,
+      },
+    );
     if (raced) return raced;
     throw error;
   }
@@ -164,16 +181,27 @@ export async function appendAnnouncementVersion(
     where: {
       tenant_id: input.tenantId,
       announcement_id: input.announcementId,
-      ...(input.organizationIds ? { organization_id: { in: input.organizationIds } } : {}),
+      ...(input.organizationIds
+        ? { organization_id: { in: input.organizationIds } }
+        : {}),
     },
     orderBy: { version_no: 'desc' },
   });
   if (!latest) {
-    throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Announcement not found');
+    throw new DomainException(
+      ErrorCode.RESOURCE_NOT_FOUND,
+      'Announcement not found',
+    );
   }
   const next = {
-    title: input.kind === 'CORRECTION' ? (input.title ?? latest.title) : latest.title,
-    content: input.kind === 'CORRECTION' ? (input.content ?? latest.content) : latest.content,
+    title:
+      input.kind === 'CORRECTION'
+        ? (input.title ?? latest.title)
+        : latest.title,
+    content:
+      input.kind === 'CORRECTION' && input.content !== undefined
+        ? sanitizeStoredRichContent(input.content)
+        : latest.content,
   };
   const digest = announcementContentDigest({
     kind: input.kind,
@@ -183,11 +211,16 @@ export async function appendAnnouncementVersion(
     effective_at: latest.effective_at,
     expires_at: latest.expires_at,
   });
-  const replay = await replayAnnouncementIntent(prisma, input.tenantId, input.intentId, {
-    kind: input.kind,
-    digest,
-    announcementId: input.announcementId,
-  });
+  const replay = await replayAnnouncementIntent(
+    prisma,
+    input.tenantId,
+    input.intentId,
+    {
+      kind: input.kind,
+      digest,
+      announcementId: input.announcementId,
+    },
+  );
   if (replay) return replay;
   if (latest.version_no !== input.baseVersion) {
     throw new DomainException(
@@ -198,7 +231,9 @@ export async function appendAnnouncementVersion(
   }
   const withdrawn = latest.kind === 'WITHDRAWAL';
   if (input.kind === 'REPUBLISH' && !withdrawn) {
-    throw lifecycleConflict('Only a withdrawn announcement can be republished.');
+    throw lifecycleConflict(
+      'Only a withdrawn announcement can be republished.',
+    );
   }
   if (input.kind !== 'REPUBLISH' && withdrawn) {
     throw lifecycleConflict('The announcement is withdrawn.');
@@ -240,7 +275,9 @@ export async function appendAnnouncementVersion(
             },
           });
           if (projected.count !== 1) {
-            throw lifecycleConflict('The announcement projection is unavailable.');
+            throw lifecycleConflict(
+              'The announcement projection is unavailable.',
+            );
           }
           await writeAnnouncementAudit(tx, version, input.actorId);
           return version;
@@ -249,11 +286,16 @@ export async function appendAnnouncementVersion(
     return { row, replayed: false };
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
-    const raced = await replayAnnouncementIntent(prisma, input.tenantId, input.intentId, {
-      kind: input.kind,
-      digest,
-      announcementId: input.announcementId,
-    });
+    const raced = await replayAnnouncementIntent(
+      prisma,
+      input.tenantId,
+      input.intentId,
+      {
+        kind: input.kind,
+        digest,
+        announcementId: input.announcementId,
+      },
+    );
     if (raced) return raced;
     throw new DomainException(
       ErrorCode.ANNOUNCEMENT_VERSION_STALE_BASE,
@@ -265,7 +307,11 @@ export async function appendAnnouncementVersion(
 /** In-transaction audit fact for every committed version (no content body). */
 async function writeAnnouncementAudit(
   tx: Prisma.TransactionClient,
-  version: AnnouncementVersionRow & { tenant_id: string; organization_id: string; id: string },
+  version: AnnouncementVersionRow & {
+    tenant_id: string;
+    organization_id: string;
+    id: string;
+  },
   actorId: string,
 ): Promise<void> {
   await tx.audit_logs.create({

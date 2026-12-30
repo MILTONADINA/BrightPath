@@ -1,9 +1,9 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { UniversityResearchEthicsService } from './university-research-ethics.service';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { universityTestContext } from './university-test-context.spec-helper';
 import {
@@ -88,11 +88,15 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
       updateMany: jest.fn(),
       findFirstOrThrow: jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    // FR-064: the drafter lookup; the researcher is another account than USER.
+    staff: { findFirst: jest.fn() },
+    students: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     research_ethics_approvals: {
       findFirst: jest.fn(),
@@ -101,6 +105,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
       findFirstOrThrow: jest.fn(),
       create: jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -117,6 +122,10 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
     service = module.get(UniversityResearchEthicsService);
     prisma = module.get<PrismaService>(PrismaService);
     mockPrisma.research_projects.findFirst.mockResolvedValue(project);
+    mockPrisma.staff.findFirst.mockResolvedValue(null);
+    mockPrisma.students.findFirst.mockResolvedValue({
+      profile_id: 'user-researcher',
+    });
     mockPrisma.research_capability_grants.findMany.mockResolvedValue([
       capabilityGrantRow(),
     ]);

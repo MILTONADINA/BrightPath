@@ -18,6 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { SecurityService } from './security.service';
 import { SecurityMfaMethodsService } from './security-mfa-methods.service';
+import { LegacyCredentialWriteGuard } from '../auth-ceremonies/legacy-credential-write.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -41,7 +42,9 @@ const ADMINS = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER];
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security')
-@UseGuards(SupabaseGuard, RolesGuard)
+// FR-012 / PREFLIGHT G3.2: verifying or removing a legacy BrightPath factor row
+// writes quarantined user_mfa material; denied like the sibling controllers.
+@UseGuards(LegacyCredentialWriteGuard, SupabaseGuard, RolesGuard)
 export class SecurityMfaMethodsController {
   constructor(
     private readonly security: SecurityService,

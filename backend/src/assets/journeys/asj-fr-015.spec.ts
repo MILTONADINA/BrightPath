@@ -7,20 +7,34 @@ import {
   scopeWhere,
 } from './asj-context.helper';
 import { ASSET_JOURNEY_CAPABILITY_GRANTS } from '../../common/capabilities/asset-stock-journeys.capabilities';
-import { ACTOR, SCHOOL, SCOPE, TENANT, makeFakePrisma } from './asj-test-fixtures.spec-helper';
+import {
+  ACTOR,
+  SCHOOL,
+  SCOPE,
+  TENANT,
+  makeFakePrisma,
+} from './asj-test-fixtures.spec-helper';
 
 describe('FR-015 scope predicates, durable intents, bounded lists and exact money', () => {
   it('denies every stage while no grant source exists (OWNER-GRANT-001)', async () => {
     expect(Object.keys(ASSET_JOURNEY_CAPABILITY_GRANTS)).toEqual([]);
     const prisma = makeFakePrisma();
     await expect(
-      resolveJourneyScope(prisma as never, ACTOR, 'asset.receipt.record', SCHOOL),
+      resolveJourneyScope(
+        prisma as never,
+        ACTOR,
+        'asset.receipt.record',
+        SCHOOL,
+      ),
     ).rejects.toMatchObject({ status: 403 });
     expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
   });
 
   it('builds the explicit tenant and school predicate', () => {
-    expect(scopeWhere(SCOPE)).toEqual({ tenant_id: TENANT, organization_id: SCHOOL });
+    expect(scopeWhere(SCOPE)).toEqual({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+    });
   });
 
   it('bounds every list at 100 with a default of 25', () => {

@@ -16,6 +16,9 @@ export interface CommCapabilityRequest {
   organizationId: string | null;
   actorId: string;
   capability: CommunicationCapability;
+  resourceRef?: string;
+  purpose?: string;
+  channel?: string;
 }
 
 export interface CommCapabilityGrantSource {

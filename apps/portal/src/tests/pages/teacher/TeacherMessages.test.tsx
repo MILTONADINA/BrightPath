@@ -51,9 +51,13 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('TeacherMessages', () => {
   beforeEach(() => { messagesError = null; refetchMessages.mockClear(); });
-  it('renders without crashing', () => {
-    const { container } = wrap(<TeacherMessages />);
-    expect(container).toBeTruthy();
+  it('shows the composer and sent history, with no spinner or error, when the mailbox loads', () => {
+    wrap(<TeacherMessages />);
+    expect(screen.getByTestId('TeacherMessageComposer')).toBeInTheDocument();
+    expect(screen.getByTestId('TeacherMessageHistory')).toBeInTheDocument();
+    expect(screen.queryByTestId('loadingspinner')).toBeNull();
+    expect(screen.queryByTestId('errorstate')).toBeNull();
+    expect(refetchMessages).not.toHaveBeenCalled();
   });
 
   it('surfaces a sent-mail outage before the empty history/composer view', () => {

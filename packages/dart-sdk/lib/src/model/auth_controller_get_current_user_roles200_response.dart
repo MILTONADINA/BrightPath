@@ -20,10 +20,8 @@ part 'auth_controller_get_current_user_roles200_response.g.dart';
 @BuiltValue()
 abstract class AuthControllerGetCurrentUserRoles200Response
     implements
-        Built<
-          AuthControllerGetCurrentUserRoles200Response,
-          AuthControllerGetCurrentUserRoles200ResponseBuilder
-        > {
+        Built<AuthControllerGetCurrentUserRoles200Response,
+            AuthControllerGetCurrentUserRoles200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class AuthControllerGetCurrentUserRoles200Response
 
   AuthControllerGetCurrentUserRoles200Response._();
 
-  factory AuthControllerGetCurrentUserRoles200Response([
-    void updates(AuthControllerGetCurrentUserRoles200ResponseBuilder b),
-  ]) = _$AuthControllerGetCurrentUserRoles200Response;
+  factory AuthControllerGetCurrentUserRoles200Response(
+          [void updates(
+              AuthControllerGetCurrentUserRoles200ResponseBuilder b)]) =
+      _$AuthControllerGetCurrentUserRoles200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AuthControllerGetCurrentUserRoles200ResponseBuilder b,
-  ) => b;
+          AuthControllerGetCurrentUserRoles200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AuthControllerGetCurrentUserRoles200Response>
-  get serializer => _$AuthControllerGetCurrentUserRoles200ResponseSerializer();
+      get serializer =>
+          _$AuthControllerGetCurrentUserRoles200ResponseSerializer();
 }
 
 class _$AuthControllerGetCurrentUserRoles200ResponseSerializer
@@ -58,7 +58,7 @@ class _$AuthControllerGetCurrentUserRoles200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AuthControllerGetCurrentUserRoles200Response,
-    _$AuthControllerGetCurrentUserRoles200Response,
+    _$AuthControllerGetCurrentUserRoles200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$AuthControllerGetCurrentUserRoles200ResponseSerializer
     AuthControllerGetCurrentUserRoles200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

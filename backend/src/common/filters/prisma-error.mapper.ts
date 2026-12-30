@@ -1,5 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import {
+  derivedRowRefusal,
+  isDerivedRowGuardRefusal,
+} from '../academic-derived-row.helper';
 
 export interface MappedPrismaError {
   status: HttpStatus;
@@ -29,6 +33,16 @@ export function mapPrismaError(exception: unknown): MappedPrismaError | null {
       status: HttpStatus.BAD_REQUEST,
       code: 'BAD_REQUEST',
       message: 'The request contains invalid data.',
+    };
+  }
+
+  // The database's derived-row write guard refused a writer that did not.
+  if (isDerivedRowGuardRefusal(exception)) {
+    const refusal = derivedRowRefusal();
+    return {
+      status: refusal.getStatus(),
+      code: refusal.code,
+      message: refusal.message,
     };
   }
 

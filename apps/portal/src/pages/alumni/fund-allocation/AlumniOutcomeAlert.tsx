@@ -14,8 +14,7 @@ import CloudOffIcon from '@mui/icons-material/CloudOff';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import BlockIcon from '@mui/icons-material/Block';
 import type { AlumniOecOutcome } from '@/lib/api/alumni-onboarding';
-
-export const TOUCH_TARGET_SX = { minHeight: 48, minWidth: 48 } as const;
+import { TOUCH_TARGET_SX } from './AlumniOutcomeAlert.helpers';
 
 type Severity = 'success' | 'info' | 'warning' | 'error';
 

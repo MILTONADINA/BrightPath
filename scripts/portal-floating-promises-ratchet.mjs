@@ -168,7 +168,7 @@ function selftest() {
   const root = mkdtempSync(join(tmpdir(), 'fp-selftest-'));
   try {
     mkdirSync(join(root, 'src'));
-    for (const name of ['eslint.config.js', 'tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json']) {
+    for (const name of ['eslint.config.js', 'tsconfig.json', 'tsconfig.app.json', 'tsconfig.eslint.json', 'tsconfig.node.json']) {
       copyFileSync(join(PORTAL, name), join(root, name));
     }
     symlinkSync(join(PORTAL, 'node_modules'), join(root, 'node_modules'));

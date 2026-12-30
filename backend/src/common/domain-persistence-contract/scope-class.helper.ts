@@ -46,10 +46,142 @@ export const SYSTEM_IDENTITY_EMAIL_STORE_CONTRACTS: readonly ReviewedClosedCatal
   SYSTEM_IDENTITY_EMAIL_TABLES.map((table) => ({
     table,
     scopeClass: 'SYSTEM_IDENTITY_EMAIL',
-    contract: 'docs/architecture/proposals/EMAIL-SYSTEM-EFFECT.md#durable-intent-effect-and-audit',
-    reviewedBy: 'CTO — explicit slice A store-only authorization in worker assignment',
+    contract:
+      'docs/architecture/proposals/EMAIL-SYSTEM-EFFECT.md#durable-intent-effect-and-audit',
+    reviewedBy:
+      'CTO — explicit slice A store-only authorization in worker assignment',
     reviewedOn: '2026-11-22',
   }));
+
+/**
+ * ADR-012 F18 tenant-less custody audit (INV-TENANCY-032). The worker job that wrote the
+ * table did not review it: the CTO read the final migration, the two writers and the
+ * grants against the contract and recorded the result in
+ * docs/evidence/native-custody-unscoped-contract-review-20261202.md. The review covers
+ * the authorization contract only; retention and erasure stay open under LB-08.
+ */
+export const NATIVE_CUSTODY_UNSCOPED_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    {
+      table: 'native_session_custody_unscoped_events',
+      scopeClass: 'CONTROL_PLANE',
+      contract:
+        'docs/architecture/proposals/NATIVE-CUSTODY-UNSCOPED-CONTRACT.md',
+      reviewedBy:
+        'CTO — review of the final diff, not the author (docs/evidence/native-custody-unscoped-contract-review-20261202.md)',
+      reviewedOn: '2026-12-02',
+    },
+  ];
+
+/** Store-only tenant custody, explicitly ruled by the CTO in the leaf archive assignment. */
+export const LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    'batch_operations_unscoped_legacy',
+    'exam_timetable_slots_unscoped_legacy',
+  ].map((table) => ({
+    table,
+    scopeClass: 'CONTROL_PLANE',
+    contract: 'docs/architecture/LEAF_SCOPE_LEGACY_ARCHIVES.md',
+    reviewedBy:
+      'CTO — explicit store-only authorization in leaf archive assignment',
+    reviewedOn: '2026-12-09',
+  }));
+
+/**
+ * ADR-007 Amendment 4 sections 6-7 pending prerequisite elevation (PR #911). Neither the CTO fix commits nor the
+ * branch's builder reviewed it: an independent verifier that wrote none of the table, migration or helper reviewed
+ * the class, the server-derived session/principal scope and the grants at 2f892b6328, recorded in
+ * docs/evidence/control-plane-pending-elevations-contract-review-20261214.md.
+ */
+export const RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    {
+      table: 'control_plane_pending_elevations',
+      scopeClass: 'CONTROL_PLANE',
+      contract:
+        'docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md#6-authenticated-control-plane-prerequisites',
+      reviewedBy:
+        'independent verifier, not the author (docs/evidence/control-plane-pending-elevations-contract-review-20261214.md)',
+      reviewedOn: '2026-12-14',
+    },
+  ];
+
+/**
+ * Platform operator authority records (feature 30 FR-056 and FR-062). Contract texts from the independent review
+ * docs/evidence/review-staff-permission-control-plane-d3929685c8.json.
+ *
+ * platform_operator_roster_marks: control plane, owner platform operator authority. Holds only the order and digest
+ * of verified signed platform-operator rosters; no tenant, school, person or secret. Written only by
+ * PrismaOperatorRosterMark.raise, reached only through operatorRefusal after the roster signature, deployment target
+ * and validity window verify and the roster names the caller, on a write path, at most 1000 above the mark. Read only
+ * by the same check. Append-only for every role. Backend service_role SELECT and INSERT; anon and authenticated have
+ * no grant and a deny-all policy. No route serves a row. No caller, header or body supplies either value.
+ *
+ * platform_operator_drafts: control plane, owner platform operator authority. Holds the separation-of-duty evidence
+ * of who drafted the exact locale evidence, signal inventory or release manifest a platform approval takes; platform
+ * artefacts only, no tenant-owned record; drafted_by is the operator's person id. Written only by
+ * OperatorDraftsService.submit, after the signed-roster operator capability and a platform step-up backed by a live
+ * platform-operator grant, never while impersonating. Read by OperatorDraftsService (intent replay, drafter lookup)
+ * and ManifestTransitionAuthority (drafter of a manifest). The drafter lookup may run before the grant check; it
+ * returns nothing to the caller and the refusal is identical whether a row exists. Append-only for every role.
+ * Backend service_role SELECT and INSERT; anon and authenticated have no grant and a deny-all policy. No route
+ * returns content. drafted_by, kind and digest are server-derived.
+ */
+export const PLATFORM_OPERATOR_AUTHORITY_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    {
+      table: 'platform_operator_roster_marks',
+      scopeClass: 'CONTROL_PLANE',
+      contract:
+        'features/feature-30-principal-capabilities.md#call-sites-durable-roster-order-and-drafters-fr-055-to-fr-059',
+      reviewedBy:
+        'Ledger BM-166; supervisor ruling 2026-12-23, owner confirms before main; review merge-receipts/verifier-integration-2-d1ca5a48ad.json',
+      reviewedOn: '2026-12-23',
+    },
+    {
+      table: 'platform_operator_drafts',
+      scopeClass: 'CONTROL_PLANE',
+      contract:
+        'features/feature-30-principal-capabilities.md#owner-view-operator-step-up-drafter-records-and-roster-rules-fr-060-to-fr-068',
+      reviewedBy:
+        'Ledger BM-166; supervisor ruling 2026-12-23, owner confirms before main; review merge-receipts/verifier-integration-2-d1ca5a48ad.json',
+      reviewedOn: '2026-12-23',
+    },
+  ];
+
+/**
+ * Feature 24 schema-variant lifecycle (wiring wave a2): the drafts and publication record of the global variant
+ * catalogue, and its platform-wide intent table. An independent reviewer that wrote none of the code judged class,
+ * server-derived scope and grants, while no caller can pass the authority check; review again when a real
+ * control-plane authority is bound. The intent table was refused at 1739dcc14c (it also held one tenant's
+ * jurisdiction rows) and accepted at repair commit 358f7d1766, where a CHECK keeps it to the variant operations.
+ * Ledger BM-158; list review merge-receipts/verifier-wave-a2-list-entries.json;
+ * supervisor ruling 2026-12-23, owner confirms before main.
+ */
+export const LOCALE_SCHEMA_VARIANT_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    ...[
+      'institution_schema_variant_drafts',
+      'institution_schema_variant_publications',
+    ].map((table) => ({
+      table,
+      scopeClass: 'PLATFORM_CATALOGUE' as const,
+      contract:
+        'docs/database-schema.md#closed-catalogue-class-platform_catalogue-schema-variant-lifecycle-feature-24',
+      reviewedBy:
+        'independent reviewer agent, not the author (docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md)',
+      reviewedOn: '2026-12-23',
+    })),
+    {
+      table: 'locale_policy_control_intents',
+      scopeClass: 'CONTROL_PLANE',
+      contract:
+        'docs/database-schema.md#closed-catalogue-class-control_plane-locale_policy_control_intents-feature-24',
+      reviewedBy:
+        'independent reviewer agent, not the author (docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md, second look of 2026-12-23 on commit 358f7d1766)',
+      reviewedOn: '2026-12-23',
+    },
+  ];
 
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */
 export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];
@@ -68,7 +200,11 @@ export type ScopeReason =
 export const TENANT_COLUMN = 'tenant_id';
 export const LEAF_ORGANIZATION_COLUMN = 'organization_id';
 
-function finding(table: string, reason: ScopeReason, detail: string): ContractFinding {
+function finding(
+  table: string,
+  reason: ScopeReason,
+  detail: string,
+): ContractFinding {
   return { rule: 'FR-014', subject: table, reason, detail };
 }
 
@@ -102,8 +238,17 @@ export function reviewModelScope(
   const findings: ContractFinding[] = [];
   const closed = CLOSED_CATALOGUE_CLASSES.includes(verdict.scopeClass);
   if (closed) {
-    const contract = [...reviewed, ...SYSTEM_IDENTITY_EMAIL_STORE_CONTRACTS].find(
-      (entry) => entry.table === model.table && entry.scopeClass === verdict.scopeClass,
+    const contract = [
+      ...reviewed,
+      ...SYSTEM_IDENTITY_EMAIL_STORE_CONTRACTS,
+      ...NATIVE_CUSTODY_UNSCOPED_CONTRACTS,
+      ...LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS,
+      ...RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS,
+      ...PLATFORM_OPERATOR_AUTHORITY_CONTRACTS,
+      ...LOCALE_SCHEMA_VARIANT_CONTRACTS,
+    ].find(
+      (entry) =>
+        entry.table === model.table && entry.scopeClass === verdict.scopeClass,
     );
     if (!contract) {
       findings.push(
@@ -119,17 +264,29 @@ export function reviewModelScope(
 
   if (tenant?.optional) {
     findings.push(
-      finding(model.table, 'NULLABLE_TENANT_ID', 'tenant_id is nullable on a tenant-scoped table'),
+      finding(
+        model.table,
+        'NULLABLE_TENANT_ID',
+        'tenant_id is nullable on a tenant-scoped table',
+      ),
     );
   }
   if (declared === 'SCHOOL' && !leaf) {
     findings.push(
-      finding(model.table, 'SCHOOL_SCOPE_WITHOUT_LEAF_ORGANIZATION', 'declared SCHOOL without organization_id'),
+      finding(
+        model.table,
+        'SCHOOL_SCOPE_WITHOUT_LEAF_ORGANIZATION',
+        'declared SCHOOL without organization_id',
+      ),
     );
   }
   if (declared === 'RESOURCE' && !leaf) {
     findings.push(
-      finding(model.table, 'RESOURCE_SCOPE_WITHOUT_LEAF_ORGANIZATION', 'declared RESOURCE without organization_id'),
+      finding(
+        model.table,
+        'RESOURCE_SCOPE_WITHOUT_LEAF_ORGANIZATION',
+        'declared RESOURCE without organization_id',
+      ),
     );
   }
   if (leaf?.optional) {
@@ -149,8 +306,14 @@ export function reviewSchemaScopes(
   declarations: ReadonlyMap<string, ScopeClassDeclaration>,
   reviewed: readonly ReviewedClosedCatalogueContract[] = REVIEWED_CLOSED_CATALOGUE_CONTRACTS,
 ): ContractFinding[] {
-  return models
-    // A model without @@schema is treated as public (fail closed).
-    .filter((model) => SCOPE_CHECKED_SCHEMAS.includes(model.schema ?? 'public'))
-    .flatMap((model) => reviewModelScope(model, declarations.get(model.table), reviewed));
+  return (
+    models
+      // A model without @@schema is treated as public (fail closed).
+      .filter((model) =>
+        SCOPE_CHECKED_SCHEMAS.includes(model.schema ?? 'public'),
+      )
+      .flatMap((model) =>
+        reviewModelScope(model, declarations.get(model.table), reviewed),
+      )
+  );
 }

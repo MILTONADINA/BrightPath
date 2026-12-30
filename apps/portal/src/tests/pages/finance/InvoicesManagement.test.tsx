@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -32,7 +32,9 @@ vi.mock('@/components/ui/tabs', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: ({ value, onChange, placeholder }: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <input data-testid="input" value={value} onChange={onChange} placeholder={placeholder} />
+  )
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -43,12 +45,12 @@ vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/finance/InvoicesTable', () => ({ default: ({ children, ...props }: any) => <div data-testid="invoicestable" {...props}>{children}</div> }));
+vi.mock('@/components/finance/InvoicesTable', () => ({ default: ({ searchQuery }: { searchQuery: string }) => <div data-testid="invoicestable" data-search={searchQuery} /> }));
 
-vi.mock('@/components/finance/PaymentsTable', () => ({ default: ({ children, ...props }: any) => <div data-testid="paymentstable" {...props}>{children}</div> }));
+vi.mock('@/components/finance/PaymentsTable', () => ({ default: ({ searchQuery }: { searchQuery: string }) => <div data-testid="paymentstable" data-search={searchQuery} /> }));
 
 vi.mock('@/components/fees/InvoiceDialog', () => ({
-  CreateInvoiceDialog: ({ children, ...props }: any) => <div data-testid="createinvoicedialog" {...props}>{children}</div>
+  CreateInvoiceDialog: ({ open }: { open: boolean }) => <div data-testid="createinvoicedialog" data-open={String(open)} />
 }));
 
 vi.mock('@/components/fees/BulkInvoiceDialog', () => ({
@@ -65,8 +67,19 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('InvoicesManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<InvoicesManagement />);
-    expect(container).toBeTruthy();
+  it('passes the typed search to both the invoices and payments tables', () => {
+    wrap(<InvoicesManagement />);
+    expect(screen.getByTestId('pageheader').getAttribute('title')).toBe('Fee Management & Invoicing');
+    expect(screen.getByTestId('invoicestable').getAttribute('data-search')).toBe('');
+    fireEvent.change(screen.getByPlaceholderText('Search by student name, invoice number...'), { target: { value: 'Ada' } });
+    expect(screen.getByTestId('invoicestable').getAttribute('data-search')).toBe('Ada');
+    expect(screen.getByTestId('paymentstable').getAttribute('data-search')).toBe('Ada');
+  });
+
+  it('opens the Create Invoice dialog only when Create Invoice is clicked', () => {
+    wrap(<InvoicesManagement />);
+    expect(screen.getByTestId('createinvoicedialog').getAttribute('data-open')).toBe('false');
+    fireEvent.click(screen.getByText('Create Invoice'));
+    expect(screen.getByTestId('createinvoicedialog').getAttribute('data-open')).toBe('true');
   });
 });

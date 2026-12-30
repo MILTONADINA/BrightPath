@@ -34,10 +34,8 @@ part 'tertiary_progression_decision_item_view.g.dart';
 @BuiltValue()
 abstract class TertiaryProgressionDecisionItemView
     implements
-        Built<
-          TertiaryProgressionDecisionItemView,
-          TertiaryProgressionDecisionItemViewBuilder
-        > {
+        Built<TertiaryProgressionDecisionItemView,
+            TertiaryProgressionDecisionItemViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -100,9 +98,9 @@ abstract class TertiaryProgressionDecisionItemView
 
   TertiaryProgressionDecisionItemView._();
 
-  factory TertiaryProgressionDecisionItemView([
-    void updates(TertiaryProgressionDecisionItemViewBuilder b),
-  ]) = _$TertiaryProgressionDecisionItemView;
+  factory TertiaryProgressionDecisionItemView(
+          [void updates(TertiaryProgressionDecisionItemViewBuilder b)]) =
+      _$TertiaryProgressionDecisionItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryProgressionDecisionItemViewBuilder b) => b;
@@ -117,7 +115,7 @@ class _$TertiaryProgressionDecisionItemViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryProgressionDecisionItemView,
-    _$TertiaryProgressionDecisionItemView,
+    _$TertiaryProgressionDecisionItemView
   ];
 
   @override
@@ -141,9 +139,8 @@ class _$TertiaryProgressionDecisionItemViewSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        TertiaryProgressionDecisionItemViewKindEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryProgressionDecisionItemViewKindEnum),
     );
     yield r'outcome_code';
     yield serializers.serialize(
@@ -199,9 +196,8 @@ class _$TertiaryProgressionDecisionItemViewSerializer
     yield r'appeal_state';
     yield serializers.serialize(
       object.appealState,
-      specifiedType: const FullType(
-        TertiaryProgressionDecisionItemViewAppealStateEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryProgressionDecisionItemViewAppealStateEnum),
     );
     yield r'version_no';
     yield serializers.serialize(
@@ -225,9 +221,8 @@ class _$TertiaryProgressionDecisionItemViewSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        TertiaryProgressionDecisionItemViewStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryProgressionDecisionItemViewStatusEnum),
     );
     yield r'decided_at';
     yield serializers.serialize(
@@ -242,11 +237,9 @@ class _$TertiaryProgressionDecisionItemViewSerializer
     TertiaryProgressionDecisionItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -278,9 +271,8 @@ class _$TertiaryProgressionDecisionItemViewSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryProgressionDecisionItemViewKindEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryProgressionDecisionItemViewKindEnum),
           ) as TertiaryProgressionDecisionItemViewKindEnum;
           result.kind = valueDes;
           break;
@@ -316,9 +308,8 @@ class _$TertiaryProgressionDecisionItemViewSerializer
         case r'evidence_summary':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryProgressionEvidenceSummaryView,
-            ),
+            specifiedType:
+                const FullType(TertiaryProgressionEvidenceSummaryView),
           ) as TertiaryProgressionEvidenceSummaryView;
           result.evidenceSummary.replace(valueDes);
           break;
@@ -356,8 +347,7 @@ class _$TertiaryProgressionDecisionItemViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryProgressionDecisionItemViewAppealStateEnum,
-            ),
+                TertiaryProgressionDecisionItemViewAppealStateEnum),
           ) as TertiaryProgressionDecisionItemViewAppealStateEnum;
           result.appealState = valueDes;
           break;
@@ -387,9 +377,8 @@ class _$TertiaryProgressionDecisionItemViewSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryProgressionDecisionItemViewStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryProgressionDecisionItemViewStatusEnum),
           ) as TertiaryProgressionDecisionItemViewStatusEnum;
           result.status = valueDes;
           break;
@@ -441,10 +430,10 @@ class TertiaryProgressionDecisionItemViewKindEnum extends EnumClass {
       _$tertiaryProgressionDecisionItemViewKindEnum_DISCONTINUATION;
 
   static Serializer<TertiaryProgressionDecisionItemViewKindEnum>
-  get serializer => _$tertiaryProgressionDecisionItemViewKindEnumSerializer;
+      get serializer => _$tertiaryProgressionDecisionItemViewKindEnumSerializer;
 
   const TertiaryProgressionDecisionItemViewKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryProgressionDecisionItemViewKindEnum> get values =>
       _$tertiaryProgressionDecisionItemViewKindEnumValues;
@@ -458,21 +447,21 @@ class TertiaryProgressionDecisionItemViewAppealStateEnum extends EnumClass {
       _$tertiaryProgressionDecisionItemViewAppealStateEnum_WINDOW_OPEN;
   @BuiltValueEnumConst(wireName: r'WINDOW_CLOSED')
   static const TertiaryProgressionDecisionItemViewAppealStateEnum
-  WINDOW_CLOSED =
+      WINDOW_CLOSED =
       _$tertiaryProgressionDecisionItemViewAppealStateEnum_WINDOW_CLOSED;
 
   static Serializer<TertiaryProgressionDecisionItemViewAppealStateEnum>
-  get serializer =>
-      _$tertiaryProgressionDecisionItemViewAppealStateEnumSerializer;
+      get serializer =>
+          _$tertiaryProgressionDecisionItemViewAppealStateEnumSerializer;
 
   const TertiaryProgressionDecisionItemViewAppealStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryProgressionDecisionItemViewAppealStateEnum>
-  get values => _$tertiaryProgressionDecisionItemViewAppealStateEnumValues;
+      get values => _$tertiaryProgressionDecisionItemViewAppealStateEnumValues;
   static TertiaryProgressionDecisionItemViewAppealStateEnum valueOf(
-    String name,
-  ) => _$tertiaryProgressionDecisionItemViewAppealStateEnumValueOf(name);
+          String name) =>
+      _$tertiaryProgressionDecisionItemViewAppealStateEnumValueOf(name);
 }
 
 class TertiaryProgressionDecisionItemViewStatusEnum extends EnumClass {
@@ -484,10 +473,11 @@ class TertiaryProgressionDecisionItemViewStatusEnum extends EnumClass {
       _$tertiaryProgressionDecisionItemViewStatusEnum_SUPERSEDED;
 
   static Serializer<TertiaryProgressionDecisionItemViewStatusEnum>
-  get serializer => _$tertiaryProgressionDecisionItemViewStatusEnumSerializer;
+      get serializer =>
+          _$tertiaryProgressionDecisionItemViewStatusEnumSerializer;
 
   const TertiaryProgressionDecisionItemViewStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryProgressionDecisionItemViewStatusEnum> get values =>
       _$tertiaryProgressionDecisionItemViewStatusEnumValues;

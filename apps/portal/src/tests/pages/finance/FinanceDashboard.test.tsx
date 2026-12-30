@@ -106,9 +106,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FinanceDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<FinanceDashboard />);
-    expect(container).toBeTruthy();
+  it('shows the Finance Dashboard header and "No invoices yet" when there are no recent invoices', () => {
+    wire.invoices = [];
+    const { getByTestId, getByText, queryByTestId } = wrap(<FinanceDashboard />);
+    expect(getByTestId('pageheader').getAttribute('title')).toBe('Finance Dashboard');
+    expect(getByText('No invoices yet')).toBeTruthy();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   /**

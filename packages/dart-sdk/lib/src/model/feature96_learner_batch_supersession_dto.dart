@@ -22,10 +22,8 @@ part 'feature96_learner_batch_supersession_dto.g.dart';
 @BuiltValue()
 abstract class Feature96LearnerBatchSupersessionDto
     implements
-        Built<
-          Feature96LearnerBatchSupersessionDto,
-          Feature96LearnerBatchSupersessionDtoBuilder
-        > {
+        Built<Feature96LearnerBatchSupersessionDto,
+            Feature96LearnerBatchSupersessionDtoBuilder> {
   @BuiltValueField(wireName: r'supersession_id')
   String get supersessionId;
 
@@ -52,9 +50,9 @@ abstract class Feature96LearnerBatchSupersessionDto
 
   Feature96LearnerBatchSupersessionDto._();
 
-  factory Feature96LearnerBatchSupersessionDto([
-    void updates(Feature96LearnerBatchSupersessionDtoBuilder b),
-  ]) = _$Feature96LearnerBatchSupersessionDto;
+  factory Feature96LearnerBatchSupersessionDto(
+          [void updates(Feature96LearnerBatchSupersessionDtoBuilder b)]) =
+      _$Feature96LearnerBatchSupersessionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96LearnerBatchSupersessionDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$Feature96LearnerBatchSupersessionDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96LearnerBatchSupersessionDto,
-    _$Feature96LearnerBatchSupersessionDto,
+    _$Feature96LearnerBatchSupersessionDto
   ];
 
   @override
@@ -130,11 +128,9 @@ class _$Feature96LearnerBatchSupersessionDtoSerializer
     Feature96LearnerBatchSupersessionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

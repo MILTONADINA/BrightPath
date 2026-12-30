@@ -36,10 +36,6 @@ describe('OrganizationSettingsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('getConfig delegates with sub and jwt tenant', () => {
     const cfg = { id: 'tenant-1', tenant_id: 'tenant-1' };
     mockService.getConfig.mockReturnValue(cfg);

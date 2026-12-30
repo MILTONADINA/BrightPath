@@ -13,18 +13,27 @@ import { ReturnSubmissionDto } from '../../dto/return-submission.dto';
 
 /** POST /assignments/:id/submit (deprecated) delegated to the one attempt service. */
 export class LmsAssignmentJourneyLegacySubmitDto extends CreateSubmissionDto {
-  @ApiProperty({ format: 'uuid', description: 'Stable client intent id; a retry reuses it' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Stable client intent id; a retry reuses it',
+  })
   @IsUUID()
   intent_id!: string;
 }
 
 /** POST /assignments/submissions/:id/grade (deprecated): creates a superseding result version. */
 export class LmsAssignmentJourneyLegacyGradeDto extends GradeSubmissionDto {
-  @ApiProperty({ format: 'uuid', description: 'Stable client intent id; a retry reuses it' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Stable client intent id; a retry reuses it',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 0, description: 'Latest result version the grader saw (0 when none)' })
+  @ApiProperty({
+    minimum: 0,
+    description: 'Latest result version the grader saw (0 when none)',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(0)
@@ -34,11 +43,17 @@ export class LmsAssignmentJourneyLegacyGradeDto extends GradeSubmissionDto {
 
 /** PATCH /assignments/submissions/:id/return (deprecated): a RETURN version, never an overwrite. */
 export class LmsAssignmentJourneyLegacyReturnDto extends ReturnSubmissionDto {
-  @ApiProperty({ format: 'uuid', description: 'Stable client intent id; a retry reuses it' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Stable client intent id; a retry reuses it',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Result version being returned (must be the latest)' })
+  @ApiProperty({
+    minimum: 1,
+    description: 'Result version being returned (must be the latest)',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -80,11 +95,15 @@ export class LmsAssignmentJourneyLegacyAttemptResponseDto {
 
   @ApiProperty({
     enum: ['NONE', 'REVIEW_REQUIRED'],
-    description: 'REVIEW_REQUIRED when the work is late and no approved assessment policy exists',
+    description:
+      'REVIEW_REQUIRED when the work is late and no approved assessment policy exists',
   })
   review!: 'NONE' | 'REVIEW_REQUIRED';
 
-  @ApiProperty({ enum: ['none'], description: 'LB-07-VALUES: late/missing treatment is none' })
+  @ApiProperty({
+    enum: ['none'],
+    description: 'LB-07-VALUES: late/missing treatment is none',
+  })
   lateTreatment!: 'none';
 }
 

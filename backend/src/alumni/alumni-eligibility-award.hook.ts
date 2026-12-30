@@ -56,9 +56,15 @@ export type AlumniEligibilityHookResult =
  * One intent per award: a re-delivered publication of the same award replays
  * the committed eligibility instead of creating a second one.
  */
-export function awardEligibilityIntentId(tenantId: string, awardRefId: string): string {
+export function awardEligibilityIntentId(
+  tenantId: string,
+  awardRefId: string,
+): string {
   const digest = createHash('sha256')
-    .update(`alumni.eligibility.from-award\u0000${tenantId}\u0000${awardRefId}`, 'utf8')
+    .update(
+      `alumni.eligibility.from-award\u0000${tenantId}\u0000${awardRefId}`,
+      'utf8',
+    )
     .digest('hex');
   return `alumni-eligibility-award:${digest}`;
 }
@@ -76,7 +82,8 @@ export class AlumniEligibilityAwardHook {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     @Inject(ALUMNI_OEC_FLAG_READER) private readonly flags: AlumniOecFlagReader,
-    @Inject(ALUMNI_ONBOARDING_PORTS) private readonly ports: AlumniOnboardingPorts,
+    @Inject(ALUMNI_ONBOARDING_PORTS)
+    private readonly ports: AlumniOnboardingPorts,
   ) {}
 
   /**
@@ -86,8 +93,11 @@ export class AlumniEligibilityAwardHook {
    * alumni refusal. Infrastructure failures propagate so the caller's outbox
    * can retry with the same intent.
    */
-  async onAwardPublished(event: AlumniAwardPublishedEvent): Promise<AlumniEligibilityHookResult> {
-    if (!this.flags.isEnabled('alumni.onboarding.enabled')) return { outcome: 'DISABLED' };
+  async onAwardPublished(
+    event: AlumniAwardPublishedEvent,
+  ): Promise<AlumniEligibilityHookResult> {
+    if (!this.flags.isEnabled('alumni.onboarding.enabled'))
+      return { outcome: 'DISABLED' };
 
     // Tenant AND school predicate: the award must belong to the exact leaf
     // school the publisher names; anything else is treated as not found.

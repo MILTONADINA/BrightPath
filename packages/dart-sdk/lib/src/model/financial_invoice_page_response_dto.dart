@@ -21,10 +21,8 @@ part 'financial_invoice_page_response_dto.g.dart';
 @BuiltValue()
 abstract class FinancialInvoicePageResponseDto
     implements
-        Built<
-          FinancialInvoicePageResponseDto,
-          FinancialInvoicePageResponseDtoBuilder
-        > {
+        Built<FinancialInvoicePageResponseDto,
+            FinancialInvoicePageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<FinancialInvoicePageItemResponseDto> get data;
 
@@ -37,9 +35,9 @@ abstract class FinancialInvoicePageResponseDto
 
   FinancialInvoicePageResponseDto._();
 
-  factory FinancialInvoicePageResponseDto([
-    void updates(FinancialInvoicePageResponseDtoBuilder b),
-  ]) = _$FinancialInvoicePageResponseDto;
+  factory FinancialInvoicePageResponseDto(
+          [void updates(FinancialInvoicePageResponseDtoBuilder b)]) =
+      _$FinancialInvoicePageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinancialInvoicePageResponseDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$FinancialInvoicePageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinancialInvoicePageResponseDto,
-    _$FinancialInvoicePageResponseDto,
+    _$FinancialInvoicePageResponseDto
   ];
 
   @override
@@ -68,9 +66,8 @@ class _$FinancialInvoicePageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinancialInvoicePageItemResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(FinancialInvoicePageItemResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -81,9 +78,8 @@ class _$FinancialInvoicePageResponseDtoSerializer
       yield r'payer_item_refusals';
       yield serializers.serialize(
         object.payerItemRefusals,
-        specifiedType: const FullType(BuiltList, [
-          FullType(IdentityPayerItemRefusalDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(IdentityPayerItemRefusalDto)]),
       );
     }
   }
@@ -94,11 +90,9 @@ class _$FinancialInvoicePageResponseDtoSerializer
     FinancialInvoicePageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -116,9 +110,8 @@ class _$FinancialInvoicePageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinancialInvoicePageItemResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinancialInvoicePageItemResponseDto)]),
           ) as BuiltList<FinancialInvoicePageItemResponseDto>;
           result.data.replace(valueDes);
           break;
@@ -132,9 +125,8 @@ class _$FinancialInvoicePageResponseDtoSerializer
         case r'payer_item_refusals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IdentityPayerItemRefusalDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(IdentityPayerItemRefusalDto)]),
           ) as BuiltList<IdentityPayerItemRefusalDto>;
           result.payerItemRefusals.replace(valueDes);
           break;

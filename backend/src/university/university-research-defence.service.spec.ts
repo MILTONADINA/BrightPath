@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { UniversityResearchDefenceService } from './university-research-defence.service';
@@ -117,6 +118,7 @@ describe('FR-014 / US-77.7 defence and decision', () => {
     decision_vocabularies: { findFirst: jest.fn() },
     research_defence_records: { findFirst: jest.fn(), create: jest.fn() },
     research_examination_decisions: { create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     capstone_rules: { findFirst: jest.fn(), count: jest.fn() },
   };
@@ -128,6 +130,7 @@ describe('FR-014 / US-77.7 defence and decision', () => {
     research_examination_decisions: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
     examiner_appointments: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

@@ -20,10 +20,8 @@ part 'organization_institution_policy_controller_publish200_response.g.dart';
 @BuiltValue()
 abstract class OrganizationInstitutionPolicyControllerPublish200Response
     implements
-        Built<
-          OrganizationInstitutionPolicyControllerPublish200Response,
-          OrganizationInstitutionPolicyControllerPublish200ResponseBuilder
-        > {
+        Built<OrganizationInstitutionPolicyControllerPublish200Response,
+            OrganizationInstitutionPolicyControllerPublish200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class OrganizationInstitutionPolicyControllerPublish200Response
 
   OrganizationInstitutionPolicyControllerPublish200Response._();
 
-  factory OrganizationInstitutionPolicyControllerPublish200Response([
-    void updates(
-      OrganizationInstitutionPolicyControllerPublish200ResponseBuilder b,
-    ),
-  ]) = _$OrganizationInstitutionPolicyControllerPublish200Response;
+  factory OrganizationInstitutionPolicyControllerPublish200Response(
+          [void updates(
+              OrganizationInstitutionPolicyControllerPublish200ResponseBuilder
+                  b)]) =
+      _$OrganizationInstitutionPolicyControllerPublish200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OrganizationInstitutionPolicyControllerPublish200ResponseBuilder b,
-  ) => b;
+          OrganizationInstitutionPolicyControllerPublish200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OrganizationInstitutionPolicyControllerPublish200Response>
-  get serializer =>
-      _$OrganizationInstitutionPolicyControllerPublish200ResponseSerializer();
+      get serializer =>
+          _$OrganizationInstitutionPolicyControllerPublish200ResponseSerializer();
 }
 
 class _$OrganizationInstitutionPolicyControllerPublish200ResponseSerializer
     implements
         PrimitiveSerializer<
-          OrganizationInstitutionPolicyControllerPublish200Response
-        > {
+            OrganizationInstitutionPolicyControllerPublish200Response> {
   @override
   final Iterable<Type> types = const [
     OrganizationInstitutionPolicyControllerPublish200Response,
-    _$OrganizationInstitutionPolicyControllerPublish200Response,
+    _$OrganizationInstitutionPolicyControllerPublish200Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$OrganizationInstitutionPolicyControllerPublish200ResponseSerializer
     OrganizationInstitutionPolicyControllerPublish200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$OrganizationInstitutionPolicyControllerPublish200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required OrganizationInstitutionPolicyControllerPublish200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +132,8 @@ class _$OrganizationInstitutionPolicyControllerPublish200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelPolicyVersionResponseDto,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelPolicyVersionResponseDto),
           ) as InstitutionModelPolicyVersionResponseDto;
           result.data.replace(valueDes);
           break;

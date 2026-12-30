@@ -19,10 +19,8 @@ part 'provider_custody_country_config_dto.g.dart';
 @BuiltValue()
 abstract class ProviderCustodyCountryConfigDto
     implements
-        Built<
-          ProviderCustodyCountryConfigDto,
-          ProviderCustodyCountryConfigDtoBuilder
-        > {
+        Built<ProviderCustodyCountryConfigDto,
+            ProviderCustodyCountryConfigDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -34,9 +32,9 @@ abstract class ProviderCustodyCountryConfigDto
 
   ProviderCustodyCountryConfigDto._();
 
-  factory ProviderCustodyCountryConfigDto([
-    void updates(ProviderCustodyCountryConfigDtoBuilder b),
-  ]) = _$ProviderCustodyCountryConfigDto;
+  factory ProviderCustodyCountryConfigDto(
+          [void updates(ProviderCustodyCountryConfigDtoBuilder b)]) =
+      _$ProviderCustodyCountryConfigDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderCustodyCountryConfigDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$ProviderCustodyCountryConfigDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCustodyCountryConfigDto,
-    _$ProviderCustodyCountryConfigDto,
+    _$ProviderCustodyCountryConfigDto
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$ProviderCustodyCountryConfigDtoSerializer
     yield r'payment_gateways';
     yield serializers.serialize(
       object.paymentGateways,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ProviderCustodyCountryGatewayDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ProviderCustodyCountryGatewayDto)]),
     );
   }
 
@@ -87,11 +84,9 @@ class _$ProviderCustodyCountryConfigDtoSerializer
     ProviderCustodyCountryConfigDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +118,8 @@ class _$ProviderCustodyCountryConfigDtoSerializer
         case r'payment_gateways':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProviderCustodyCountryGatewayDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ProviderCustodyCountryGatewayDto)]),
           ) as BuiltList<ProviderCustodyCountryGatewayDto>;
           result.paymentGateways.replace(valueDes);
           break;

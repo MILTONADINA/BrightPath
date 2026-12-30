@@ -105,11 +105,6 @@ describe('DeanDashboard', () => {
     deanState.sectionsError = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<DeanDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Dean Dashboard heading', () => {
     const { getByText } = wrap(<DeanDashboard />);
     expect(getByText('Dean Dashboard')).toBeTruthy();

@@ -62,9 +62,9 @@ abstract class PlatformPlanResponseDto
 
   PlatformPlanResponseDto._();
 
-  factory PlatformPlanResponseDto([
-    void updates(PlatformPlanResponseDtoBuilder b),
-  ]) = _$PlatformPlanResponseDto;
+  factory PlatformPlanResponseDto(
+          [void updates(PlatformPlanResponseDtoBuilder b)]) =
+      _$PlatformPlanResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformPlanResponseDtoBuilder b) => b;
@@ -79,7 +79,7 @@ class _$PlatformPlanResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformPlanResponseDto,
-    _$PlatformPlanResponseDto,
+    _$PlatformPlanResponseDto
   ];
 
   @override
@@ -130,18 +130,14 @@ class _$PlatformPlanResponseDtoSerializer
     yield r'features';
     yield serializers.serialize(
       object.features,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(bool),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(bool)]),
     );
     yield r'parameters';
     yield serializers.serialize(
       object.parameters,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(int),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(int)]),
     );
     yield r'created_at';
     yield serializers.serialize(
@@ -161,11 +157,9 @@ class _$PlatformPlanResponseDtoSerializer
     PlatformPlanResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -233,20 +227,16 @@ class _$PlatformPlanResponseDtoSerializer
         case r'features':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(bool),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(bool)]),
           ) as BuiltMap<String, bool>;
           result.features.replace(valueDes);
           break;
         case r'parameters':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(int),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(int)]),
           ) as BuiltMap<String, int>;
           result.parameters.replace(valueDes);
           break;

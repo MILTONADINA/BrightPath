@@ -20,10 +20,8 @@ part 'tertiary_attendance_capture_controller_commit_record201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceCaptureControllerCommitRecord201Response
     implements
-        Built<
-          TertiaryAttendanceCaptureControllerCommitRecord201Response,
-          TertiaryAttendanceCaptureControllerCommitRecord201ResponseBuilder
-        > {
+        Built<TertiaryAttendanceCaptureControllerCommitRecord201Response,
+            TertiaryAttendanceCaptureControllerCommitRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class TertiaryAttendanceCaptureControllerCommitRecord201Response
 
   TertiaryAttendanceCaptureControllerCommitRecord201Response._();
 
-  factory TertiaryAttendanceCaptureControllerCommitRecord201Response([
-    void updates(
-      TertiaryAttendanceCaptureControllerCommitRecord201ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAttendanceCaptureControllerCommitRecord201Response;
+  factory TertiaryAttendanceCaptureControllerCommitRecord201Response(
+          [void updates(
+              TertiaryAttendanceCaptureControllerCommitRecord201ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendanceCaptureControllerCommitRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceCaptureControllerCommitRecord201ResponseBuilder b,
-  ) => b;
+          TertiaryAttendanceCaptureControllerCommitRecord201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAttendanceCaptureControllerCommitRecord201Response>
-  get serializer =>
-      _$TertiaryAttendanceCaptureControllerCommitRecord201ResponseSerializer();
+      get serializer =>
+          _$TertiaryAttendanceCaptureControllerCommitRecord201ResponseSerializer();
 }
 
 class _$TertiaryAttendanceCaptureControllerCommitRecord201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceCaptureControllerCommitRecord201Response
-        > {
+            TertiaryAttendanceCaptureControllerCommitRecord201Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceCaptureControllerCommitRecord201Response,
-    _$TertiaryAttendanceCaptureControllerCommitRecord201Response,
+    _$TertiaryAttendanceCaptureControllerCommitRecord201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$TertiaryAttendanceCaptureControllerCommitRecord201ResponseSerializer
     TertiaryAttendanceCaptureControllerCommitRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$TertiaryAttendanceCaptureControllerCommitRecord201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendanceCaptureControllerCommitRecord201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +133,8 @@ class _$TertiaryAttendanceCaptureControllerCommitRecord201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryAttendanceCaptureRecordResultDto,
-            ),
+            specifiedType:
+                const FullType(TertiaryAttendanceCaptureRecordResultDto),
           ) as TertiaryAttendanceCaptureRecordResultDto;
           result.data.replace(valueDes);
           break;

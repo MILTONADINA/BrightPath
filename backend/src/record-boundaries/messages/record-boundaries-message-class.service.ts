@@ -88,7 +88,9 @@ export class RecordBoundariesMessageClassService {
           digest,
         },
         async () => {
-          if (!(await isSenderAssignedToClass(this.prisma, classScope, actorId))) {
+          if (
+            !(await isSenderAssignedToClass(this.prisma, classScope, actorId))
+          ) {
             throw senderNotAuthorized();
           }
           const attachmentFileIds = await assertAcceptedAttachments(
@@ -96,6 +98,7 @@ export class RecordBoundariesMessageClassService {
             tenantId,
             actorId,
             dto.attachment_file_ids,
+            schoolClass.organization_id,
           );
           return this.prisma.$transaction(async (tx) => {
             // Re-derive inside the serializable transaction so the committed

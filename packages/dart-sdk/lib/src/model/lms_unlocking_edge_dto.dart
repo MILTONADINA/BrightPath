@@ -42,7 +42,7 @@ class _$LmsUnlockingEdgeDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsUnlockingEdgeDto,
-    _$LmsUnlockingEdgeDto,
+    _$LmsUnlockingEdgeDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$LmsUnlockingEdgeDtoSerializer
     LmsUnlockingEdgeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

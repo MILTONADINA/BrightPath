@@ -15,19 +15,17 @@ part 'feature96_learner_batch_cancel_dto.g.dart';
 @BuiltValue()
 abstract class Feature96LearnerBatchCancelDto
     implements
-        Built<
-          Feature96LearnerBatchCancelDto,
-          Feature96LearnerBatchCancelDtoBuilder
-        > {
+        Built<Feature96LearnerBatchCancelDto,
+            Feature96LearnerBatchCancelDtoBuilder> {
   /// Intent id of the batch
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   Feature96LearnerBatchCancelDto._();
 
-  factory Feature96LearnerBatchCancelDto([
-    void updates(Feature96LearnerBatchCancelDtoBuilder b),
-  ]) = _$Feature96LearnerBatchCancelDto;
+  factory Feature96LearnerBatchCancelDto(
+          [void updates(Feature96LearnerBatchCancelDtoBuilder b)]) =
+      _$Feature96LearnerBatchCancelDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96LearnerBatchCancelDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$Feature96LearnerBatchCancelDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96LearnerBatchCancelDto,
-    _$Feature96LearnerBatchCancelDto,
+    _$Feature96LearnerBatchCancelDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$Feature96LearnerBatchCancelDtoSerializer
     Feature96LearnerBatchCancelDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

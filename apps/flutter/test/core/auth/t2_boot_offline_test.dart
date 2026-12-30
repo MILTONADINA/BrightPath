@@ -39,6 +39,7 @@ void main() {
           ),
         ),
       );
+    seedBindRecord(storage);
     t2Authority(
       storage,
       activation: NativeCustodyActivation.enabledForTesting,
@@ -65,6 +66,7 @@ void main() {
       () async {
     final storage = FakeSecureStorage()
       ..seed(t2CustodyKey, refreshOnlyEntry('rt-revoked'));
+    seedBindRecord(storage);
     t2Authority(
       storage,
       activation: NativeCustodyActivation.enabledForTesting,

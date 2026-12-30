@@ -16,10 +16,8 @@ part 'typed_offline_envelope_limits_dto.g.dart';
 @BuiltValue()
 abstract class TypedOfflineEnvelopeLimitsDto
     implements
-        Built<
-          TypedOfflineEnvelopeLimitsDto,
-          TypedOfflineEnvelopeLimitsDtoBuilder
-        > {
+        Built<TypedOfflineEnvelopeLimitsDto,
+            TypedOfflineEnvelopeLimitsDtoBuilder> {
   @BuiltValueField(wireName: r'max_items')
   num get maxItems;
 
@@ -28,9 +26,9 @@ abstract class TypedOfflineEnvelopeLimitsDto
 
   TypedOfflineEnvelopeLimitsDto._();
 
-  factory TypedOfflineEnvelopeLimitsDto([
-    void updates(TypedOfflineEnvelopeLimitsDtoBuilder b),
-  ]) = _$TypedOfflineEnvelopeLimitsDto;
+  factory TypedOfflineEnvelopeLimitsDto(
+          [void updates(TypedOfflineEnvelopeLimitsDtoBuilder b)]) =
+      _$TypedOfflineEnvelopeLimitsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TypedOfflineEnvelopeLimitsDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$TypedOfflineEnvelopeLimitsDtoSerializer
   @override
   final Iterable<Type> types = const [
     TypedOfflineEnvelopeLimitsDto,
-    _$TypedOfflineEnvelopeLimitsDto,
+    _$TypedOfflineEnvelopeLimitsDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$TypedOfflineEnvelopeLimitsDtoSerializer
     TypedOfflineEnvelopeLimitsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -39,12 +39,6 @@ const baseAssignment = {
 };
 
 describe('StudentAssignmentCard', () => {
-  it('renders without crashing', () => {
-    const onNavigate = vi.fn();
-    const { container } = wrap(<StudentAssignmentCard assignment={baseAssignment} onNavigate={onNavigate} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders assignment title', () => {
     const onNavigate = vi.fn();
     const { getByText } = wrap(<StudentAssignmentCard assignment={baseAssignment} onNavigate={onNavigate} />);

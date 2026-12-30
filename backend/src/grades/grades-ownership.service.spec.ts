@@ -3,6 +3,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { GradesOwnershipService } from './grades-ownership.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const T = 'tenant-1';
 
@@ -27,48 +28,58 @@ describe('GradesOwnershipService', () => {
   let audit: { record: jest.Mock };
 
   beforeEach(async () => {
-    prisma = {
-      grades: { findFirst: jest.fn(), count: jest.fn(), findMany: jest.fn() },
-      class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
-      class_sections: {
-        findFirst: jest.fn().mockImplementation(({ where }) => ({
-          id: where.id,
-          class_id: null,
-          classes: { organization_id: 'school-a' },
-          programs: null,
-        })),
-      },
-      classes: { findFirst: jest.fn().mockResolvedValue(null) },
-      timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
-      user_roles: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue(
-            ['teacher', 'hod', 'admin', 'principal', 'exam_officer'].map(
-              (role) => ({ role, organization_id: null }),
+    prisma = staffedAt(
+      {
+        grades: { findFirst: jest.fn(), count: jest.fn(), findMany: jest.fn() },
+        class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
+        class_sections: {
+          findFirst: jest.fn().mockImplementation(({ where }) => ({
+            id: where.id,
+            class_id: null,
+            classes: { organization_id: 'school-a' },
+            programs: null,
+          })),
+        },
+        classes: { findFirst: jest.fn().mockResolvedValue(null) },
+        timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue(
+              ['teacher', 'hod', 'admin', 'principal', 'exam_officer'].map(
+                (role) => ({ role, organization_id: null }),
+              ),
             ),
-          ),
+        },
+        tenants: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+        },
+        // Default: caller heads dept-sci; subject 'subj-sci' maps to dept-sci.
+        hod_assignments: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ department_id: 'dept-sci' }]),
+        },
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+        departments: { findMany: jest.fn().mockResolvedValue([]) },
+        trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
+        subjects: {
+          findFirst: jest.fn().mockResolvedValue({ department_id: 'dept-sci' }),
+        },
+        staff_subject_assignments: {
+          findMany: jest.fn().mockResolvedValue([{ staff_id: 'st-1' }]),
+        },
+        staff_departments: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ department_id: 'dept-sci' }]),
+        },
       },
-      tenants: {
-        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
-      },
-      // Default: caller heads dept-sci; subject 'subj-sci' maps to dept-sci.
-      hod_assignments: {
-        findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-sci' }]),
-      },
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      departments: { findMany: jest.fn().mockResolvedValue([]) },
-      trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
-      subjects: {
-        findFirst: jest.fn().mockResolvedValue({ department_id: 'dept-sci' }),
-      },
-      staff_subject_assignments: {
-        findMany: jest.fn().mockResolvedValue([{ staff_id: 'st-1' }]),
-      },
-      staff_departments: {
-        findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-sci' }]),
-      },
-    };
+      'school-a',
+      'school-b',
+    );
     audit = { record: jest.fn().mockResolvedValue(undefined) };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -367,6 +378,15 @@ describe('GradesOwnershipService', () => {
       expect(prisma.class_subjects.findMany).not.toHaveBeenCalled();
     });
 
+    it('never writes an import-decision audit with the subject id as resource id (ledger grades-16)', async () => {
+      await service.assertCanImport('section-sci', 'subj-sci', T, 'sci-hod', [
+        'hod',
+      ]);
+      expect(audit.record).not.toHaveBeenCalledWith(
+        expect.objectContaining({ resourceId: 'subj-sci' }),
+      );
+    });
+
     it('FORBIDS an HOD-only caller importing another department subject', async () => {
       prisma.subjects.findFirst.mockResolvedValue({
         department_id: 'dept-hist',
@@ -377,6 +397,30 @@ describe('GradesOwnershipService', () => {
         ]),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.class_subjects.findMany).not.toHaveBeenCalled();
+    });
+
+    it('R5 (ledger grades-16 follow-up): a denied HOD import writes one denial audit row with no protected identifier or payload', async () => {
+      prisma.subjects.findFirst.mockResolvedValue({
+        department_id: 'dept-hist',
+      });
+      await expect(
+        service.assertCanImport('section-hist', 'subj-hist', T, 'sci-hod', [
+          'hod',
+        ]),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(audit.record).toHaveBeenCalledTimes(1);
+      expect(audit.record).toHaveBeenCalledWith({
+        tenantId: T,
+        userId: 'sci-hod',
+        action: 'grades.import.denied',
+        resourceType: 'grades',
+      });
+      expect(JSON.stringify(audit.record.mock.calls)).not.toContain(
+        'subj-hist',
+      );
+      expect(JSON.stringify(audit.record.mock.calls)).not.toContain(
+        'section-hist',
+      );
     });
 
     it('FORBIDS a plain unassigned teacher', async () => {
@@ -393,13 +437,21 @@ describe('GradesOwnershipService', () => {
         {
           class_section_id: 'sec-1',
           subject_id: 'subj-1',
-          class_sections: { id: 'sec-1', class_id: null },
+          class_sections: {
+            classes: { organization_id: 'school-a' },
+            id: 'sec-1',
+            class_id: null,
+          },
           subjects: { id: 'subj-1' },
         },
         {
           class_section_id: 'sec-2',
           subject_id: 'subj-2',
-          class_sections: { id: 'sec-2', class_id: null },
+          class_sections: {
+            classes: { organization_id: 'school-a' },
+            id: 'sec-2',
+            class_id: null,
+          },
           subjects: { id: 'subj-2' },
         },
       ]);
@@ -433,7 +485,11 @@ describe('GradesOwnershipService', () => {
         {
           class_section_id: 'sec-mine',
           subject_id: 'subj-mine',
-          class_sections: { id: 'sec-mine', class_id: null },
+          class_sections: {
+            classes: { organization_id: 'school-a' },
+            id: 'sec-mine',
+            class_id: null,
+          },
           subjects: { id: 'subj-mine' },
         },
       ]);

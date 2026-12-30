@@ -125,11 +125,6 @@ describe('NotificationChannels', () => {
     upsertWhatsappSettings.mockReset().mockResolvedValue({});
   });
 
-  it('renders NotificationChannels without crashing', () => {
-    const { container } = wrap(<NotificationChannels />);
-    expect(container).toBeTruthy();
-  });
-
   it('gates email and push channels behind a not-yet-available state', () => {
     const { getByTestId } = wrap(<NotificationChannels />);
     expect(getByTestId('email-unavailable').textContent).toMatch(/not yet available/i);

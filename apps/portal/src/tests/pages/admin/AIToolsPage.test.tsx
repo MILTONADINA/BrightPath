@@ -90,9 +90,16 @@ describe('AIToolsPage', () => {
     };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<AIToolsPage />);
-    expect(container).toBeTruthy();
+  it('with every capability enabled shows AI Status and all three tools Enabled, opening on Message Draft', () => {
+    wrap(<AIToolsPage />);
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'AI Tools');
+    expect(screen.getByText('AI Status')).toBeInTheDocument();
+    expect(screen.getAllByText('Enabled')).toHaveLength(4);
+    expect(screen.queryByText('Disabled')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Message Draft' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Homework' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Translate' })).toBeEnabled();
+    expect(screen.getByTestId('tabs')).toHaveAttribute('data-default-value', 'message');
   });
 
   it('renders a retryable unknown state when capability discovery fails', () => {

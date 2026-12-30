@@ -160,7 +160,7 @@ function checkClaimScope(
     reasons.push('CLAIM_SCOPE_INVALID');
     return null;
   }
-  return { scope: claim.scope, countries: countries as readonly string[] };
+  return { scope: claim.scope, countries: countries };
 }
 
 function checkCohort(
@@ -181,7 +181,7 @@ function checkCohort(
     reasons.push('COHORT_COUNTRY_INVALID');
     return null;
   }
-  return codes as readonly string[];
+  return codes;
 }
 
 /**
@@ -234,7 +234,8 @@ export function validateResearchRecord(
   }
   if (!isStringList(input.conflicts)) reasons.push('CONFLICTS_NOT_DECLARED');
   if (!isNonEmptyString(input.approver)) reasons.push('APPROVER_MISSING');
-  if (parseIsoInstant(input.dated_at) === null) reasons.push('DATED_AT_INVALID');
+  if (parseIsoInstant(input.dated_at) === null)
+    reasons.push('DATED_AT_INVALID');
 
   const frozen = freezeReasons(reasons);
   return Object.freeze({ valid: frozen.length === 0, reasons: frozen });

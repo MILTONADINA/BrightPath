@@ -84,6 +84,7 @@ extension _AttendanceMarkingLoader on _AttendanceMarkingBodyState {
           classId: widget.classId,
           sessionDate: day,
           openIntentId: const Uuid().v4(),
+          configuredSessionId: widget.configuredSessionId,
         );
         final rosterIds = {for (final e in roster.entries) e.learnerId};
         final listed = {for (final s in _students) s.id};

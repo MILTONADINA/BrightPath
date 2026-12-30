@@ -25,7 +25,9 @@ describe('US-42.2 native Bearer yields only current application authority', () =
     user_roles: { findMany: jest.fn().mockResolvedValue([]) },
     organizations: { findFirst: jest.fn().mockResolvedValue(null) },
     public_users: {
-      findFirst: jest.fn().mockResolvedValue({ status: 'active', deleted_at: null }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ status: 'active', deleted_at: null }),
     },
     user_sessions: {
       findMany: jest.fn(),

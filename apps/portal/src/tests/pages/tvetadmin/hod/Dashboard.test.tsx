@@ -69,11 +69,6 @@ const wrap = (ui: React.ReactElement) => render(
 describe('HODTVETDashboard', () => {
   beforeEach(() => auth.hasAnyRole.mockClear());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<HODTVETDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('enables aggregate reads for every mounted canonical owner', () => {
     wrap(<HODTVETDashboard />);
     expect(auth.hasAnyRole).toHaveBeenCalledWith([

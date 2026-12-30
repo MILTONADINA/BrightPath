@@ -13,7 +13,7 @@ vi.mock("@/lib/api/backendApi", () => ({ backendApi: api }));
 
 import ExamPeriodsPage from "../ExamPeriodsPage";
 import { boundaryWording, groupPeriodLineages, periodActions } from "@/lib/api/tertiary-exams-core";
-import { instantToSchoolLocal, schoolLocalToInstant } from "../SupersedePeriodDialog";
+import { instantToSchoolLocal, schoolLocalToInstant } from "../SupersedePeriodDialog.helpers";
 
 const base = {
   semester_id: null,

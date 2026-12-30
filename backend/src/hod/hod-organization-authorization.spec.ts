@@ -10,6 +10,19 @@ import { HodGradesService } from './hod-grades.service';
 import { assertHeadsDepartment } from './hod-headship';
 import { HodController } from './hod.controller';
 
+/**
+ * Feature 13 FR-002: the verification capability (BP-GRADE-APPROVE-001 grant)
+ * is proven in hod-grade-verify-capability.FR-002.spec.ts. This suite pins the
+ * headship / delegation / school NARROWING that runs after it, so the grant
+ * read is stubbed as held here and exercised for real in that spec.
+ */
+jest.mock('./hod-grade-verify-capability.helper', () => ({
+  ...jest.requireActual<object>('./hod-grade-verify-capability.helper'),
+  // The grant read answers "held"; these mocks do not apply the school
+  // predicate, which the FR-002 spec's predicate-applying fake proves.
+  requireGradeReviewSchools: jest.fn().mockResolvedValue(['held-school']),
+}));
+
 const TENANT = 'tenant-1';
 const ORG_A = 'organization-a';
 const ORG_B = 'organization-b';

@@ -31,9 +31,9 @@ abstract class PublishConsentPolicyDto
 
   PublishConsentPolicyDto._();
 
-  factory PublishConsentPolicyDto([
-    void updates(PublishConsentPolicyDtoBuilder b),
-  ]) = _$PublishConsentPolicyDto;
+  factory PublishConsentPolicyDto(
+          [void updates(PublishConsentPolicyDtoBuilder b)]) =
+      _$PublishConsentPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PublishConsentPolicyDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$PublishConsentPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     PublishConsentPolicyDto,
-    _$PublishConsentPolicyDto,
+    _$PublishConsentPolicyDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$PublishConsentPolicyDtoSerializer
     PublishConsentPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

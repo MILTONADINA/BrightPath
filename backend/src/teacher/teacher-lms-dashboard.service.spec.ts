@@ -29,10 +29,6 @@ describe('TeacherLmsDashboardService', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('dashboardStats', () => {
     it('returns zeroed counters and skips queries when no tenant', async () => {
       withTenant(null);

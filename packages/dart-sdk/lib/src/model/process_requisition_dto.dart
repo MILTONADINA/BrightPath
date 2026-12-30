@@ -23,9 +23,8 @@ abstract class ProcessRequisitionDto
 
   ProcessRequisitionDto._();
 
-  factory ProcessRequisitionDto([
-    void updates(ProcessRequisitionDtoBuilder b),
-  ]) = _$ProcessRequisitionDto;
+  factory ProcessRequisitionDto(
+      [void updates(ProcessRequisitionDtoBuilder b)]) = _$ProcessRequisitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProcessRequisitionDtoBuilder b) => b;
@@ -40,7 +39,7 @@ class _$ProcessRequisitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProcessRequisitionDto,
-    _$ProcessRequisitionDto,
+    _$ProcessRequisitionDto
   ];
 
   @override
@@ -64,11 +63,9 @@ class _$ProcessRequisitionDtoSerializer
     ProcessRequisitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

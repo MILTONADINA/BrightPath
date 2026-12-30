@@ -3,7 +3,12 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 const EXACT_MONEY_PATTERN = '^\\d+\\.\\d{2}$';
 
 export class PlatformInvoiceCurrencyTotalResponseDto {
-  @ApiProperty({ type: String, example: 'USD', pattern: '^[A-Z]{3}$', nullable: true })
+  @ApiProperty({
+    type: String,
+    example: 'USD',
+    pattern: '^[A-Z]{3}$',
+    nullable: true,
+  })
   currency!: string | null;
 
   @ApiProperty({
@@ -34,7 +39,12 @@ export class PlatformSubscriptionInvoiceRowResponseDto {
   })
   amount!: string;
 
-  @ApiProperty({ type: String, example: 'USD', pattern: '^[A-Z]{3}$', nullable: true })
+  @ApiProperty({
+    type: String,
+    example: 'USD',
+    pattern: '^[A-Z]{3}$',
+    nullable: true,
+  })
   currency!: string | null;
 
   @ApiProperty({ enum: ['paid', 'cancelled', 'overdue', 'pending'] })

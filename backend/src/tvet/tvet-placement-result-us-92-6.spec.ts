@@ -29,7 +29,11 @@ describe('US-92.6 the end date passing with disputed logs creates no outcome or 
     student_program_enrollments: { program_id: 'prog-1' },
   };
   let prisma: {
-    industry_attachments: { findFirst: jest.Mock; update: jest.Mock; updateMany: jest.Mock };
+    industry_attachments: {
+      findFirst: jest.Mock;
+      update: jest.Mock;
+      updateMany: jest.Mock;
+    };
     placement_outcomes: { findFirst: jest.Mock; create: jest.Mock };
     placement_log_disputes: { findFirst: jest.Mock };
     placement_result_versions: { findFirst: jest.Mock; create: jest.Mock };
@@ -46,12 +50,26 @@ describe('US-92.6 the end date passing with disputed logs creates no outcome or 
         update: jest.fn(),
         updateMany: jest.fn(),
       },
-      placement_outcomes: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn() },
-      placement_log_disputes: { findFirst: jest.fn().mockResolvedValue({ id: 'dispute-1' }) },
-      placement_result_versions: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn() },
-      placement_result_appeals: { findFirst: jest.fn().mockResolvedValue(null) },
-      placement_conflict_declarations: { findMany: jest.fn().mockResolvedValue([]) },
-      students: { findFirst: jest.fn().mockResolvedValue({ profile_id: 'learner-1' }) },
+      placement_outcomes: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
+      placement_log_disputes: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'dispute-1' }),
+      },
+      placement_result_versions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
+      placement_result_appeals: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      placement_conflict_declarations: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({ profile_id: 'learner-1' }),
+      },
       $transaction: jest.fn(),
     };
   });
@@ -60,7 +78,10 @@ describe('US-92.6 the end date passing with disputed logs creates no outcome or 
 
   it('US-92.6 the award/grade projection reads nothing: no outcome exists, so no result is published', async () => {
     const db = prisma as unknown as PrismaService;
-    expect(await explainPlacementResultProjection(db, q)).toEqual({ state: 'none', result: null });
+    expect(await explainPlacementResultProjection(db, q)).toEqual({
+      state: 'none',
+      result: null,
+    });
     expect(await readProjectablePlacementResult(db, q)).toBeNull();
     // The projection gate never reads the placement row, its dates or final_score.
     expect(prisma.industry_attachments.findFirst).not.toHaveBeenCalled();
@@ -75,18 +96,23 @@ describe('US-92.6 the end date passing with disputed logs creates no outcome or 
     };
     const audit = { logAwait: jest.fn() } as unknown as AuditService;
     await expect(
-      publishPlacementResult(prisma as unknown as PrismaService, audit, grants, {
-        placementId: PLACEMENT,
-        tenantId: TENANT,
-        actorId: 'publisher-1',
-        organizationScope: { tenantWide: false, organizationIds: [ORG] },
-        input: {
-          intent_id: 'intent-after-end-date',
-          outcome_id: '22222222-2222-4222-8222-222222222222',
-          base_result_version: 0,
-          reason: 'End date passed',
+      publishPlacementResult(
+        prisma as unknown as PrismaService,
+        audit,
+        grants,
+        {
+          placementId: PLACEMENT,
+          tenantId: TENANT,
+          actorId: 'publisher-1',
+          organizationScope: { tenantWide: false, organizationIds: [ORG] },
+          input: {
+            intent_id: 'intent-after-end-date',
+            outcome_id: '22222222-2222-4222-8222-222222222222',
+            base_result_version: 0,
+            reason: 'End date passed',
+          },
         },
-      }),
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.placement_result_versions.create).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -108,9 +134,22 @@ describe('US-92.6 the end date passing with disputed logs creates no outcome or 
       const code = readFileSync(join(dir, f), 'utf8')
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/\/\/.*$/gm, '');
-      expect({ f, cron: /@Cron|@Interval|@Timeout|setInterval|setTimeout|SchedulerRegistry/.test(code) }).toEqual({ f, cron: false });
-      expect({ f, date: /end_date|start_date|planned_end/.test(code) }).toEqual({ f, date: false });
-      expect({ f, score: /final_score|industry_supervisor_score|institution_assessor_score/.test(code) }).toEqual({ f, score: false });
+      expect({
+        f,
+        cron: /@Cron|@Interval|@Timeout|setInterval|setTimeout|SchedulerRegistry/.test(
+          code,
+        ),
+      }).toEqual({ f, cron: false });
+      expect({ f, date: /end_date|start_date|planned_end/.test(code) }).toEqual(
+        { f, date: false },
+      );
+      expect({
+        f,
+        score:
+          /final_score|industry_supervisor_score|institution_assessor_score/.test(
+            code,
+          ),
+      }).toEqual({ f, score: false });
     }
   });
 });

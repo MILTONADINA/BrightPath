@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies the portal replay allowlist and canaries mirror the backend-published session-replay contract module.
 /**
  * FR-020 (BP-SESSION-REPLAY-CAPTURE-001; ACs BP-SESSION-REPLAY-CAPTURE-AC-001,
  * BP-BLUEPRINT-0433-R04-AC-001, -0455-R04-AC-001, -0456-R03-AC-001): replay
@@ -70,6 +71,9 @@ describe('FR-020 canary patterns mirror the backend', () => {
       .map((line) => line.trim().replace(/,\s*(\/\/.*)?$/, ''))
       .filter((line) => line.startsWith('/'))
       .map((line) => line.slice(1, line.lastIndexOf('/')));
+    // Non-vacuous: the parsed block is the backend module's exported list.
+    expect(backendPolicy).toMatch(/export const CANARY_PATTERNS: readonly RegExp\[\] = \[/);
+    expect(backendSources.length).toBeGreaterThan(0);
     expect(CANARY_PATTERNS.map((p) => p.source)).toEqual(backendSources);
   });
 });

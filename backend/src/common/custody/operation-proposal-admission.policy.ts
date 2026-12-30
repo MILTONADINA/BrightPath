@@ -22,6 +22,7 @@ import {
   EvidenceRequirement,
   evaluateEvidenceGate,
 } from './evidence-gate.policy';
+import { isReadonlyArray } from '../readonly-array.helper';
 
 export type OperationDomain = 'ACTIVITY' | 'CLINIC' | 'LIBRARY' | 'BOARDING';
 
@@ -68,7 +69,8 @@ export interface SiblingEffect {
 
 export interface OperationProposal {
   operationId: string;
-  domain: OperationDomain | string;
+  /** Untrusted input: admitted only when it is one of OPERATION_DOMAINS. */
+  domain: string;
   actors: readonly ProposalActor[];
   privacyPartition: PrivacyPartition | null;
   adverseTransitions: readonly string[];
@@ -114,7 +116,7 @@ const blank = (v: unknown): boolean => typeof v !== 'string' || v.trim() === '';
 
 function actorsComplete(actors: readonly ProposalActor[]): boolean {
   return (
-    Array.isArray(actors) &&
+    isReadonlyArray(actors) &&
     actors.length > 0 &&
     actors.every((a) => !blank(a?.role) && !blank(a?.capability))
   );
@@ -139,7 +141,8 @@ export function decideOperationProposal(
   if (!OPERATION_DOMAINS.includes(proposal.domain as OperationDomain)) {
     defects.push({ defect: 'UNKNOWN_DOMAIN' });
   }
-  if (!actorsComplete(proposal.actors)) defects.push({ defect: 'ACTORS_MISSING' });
+  if (!actorsComplete(proposal.actors))
+    defects.push({ defect: 'ACTORS_MISSING' });
 
   const p = proposal.privacyPartition;
   if (
@@ -150,7 +153,9 @@ export function decideOperationProposal(
     p.audience.length === 0
   ) {
     defects.push({ defect: 'PRIVACY_PARTITION_MISSING' });
-  } else if (!resolveMatrixEntry(ctx.matrixEntries, p.jurisdiction, p.dataClass, ctx.at)) {
+  } else if (
+    !resolveMatrixEntry(ctx.matrixEntries, p.jurisdiction, p.dataClass, ctx.at)
+  ) {
     defects.push({ defect: 'PRIVACY_PARTITION_NO_MATRIX_ENTRY' });
   }
 
@@ -174,7 +179,10 @@ export function decideOperationProposal(
       (d) => d.dependencyId === effect.dependencyId && d.kind === effect.kind,
     );
     if (!dep || dep.accepted !== true) {
-      defects.push({ defect: 'SIBLING_EFFECT_DEPENDENCY_MISSING', detail: effect.kind });
+      defects.push({
+        defect: 'SIBLING_EFFECT_DEPENDENCY_MISSING',
+        detail: effect.kind,
+      });
     }
   }
 

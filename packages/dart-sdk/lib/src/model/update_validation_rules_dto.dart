@@ -43,9 +43,9 @@ abstract class UpdateValidationRulesDto
 
   UpdateValidationRulesDto._();
 
-  factory UpdateValidationRulesDto([
-    void updates(UpdateValidationRulesDtoBuilder b),
-  ]) = _$UpdateValidationRulesDto;
+  factory UpdateValidationRulesDto(
+          [void updates(UpdateValidationRulesDtoBuilder b)]) =
+      _$UpdateValidationRulesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateValidationRulesDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$UpdateValidationRulesDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateValidationRulesDto,
-    _$UpdateValidationRulesDto,
+    _$UpdateValidationRulesDto
   ];
 
   @override
@@ -75,60 +75,48 @@ class _$UpdateValidationRulesDtoSerializer
       yield r'student_id_format';
       yield serializers.serialize(
         object.studentIdFormat,
-        specifiedType: const FullType(BuiltMap, [
-          FullType(String),
-          FullType.nullable(JsonObject),
-        ]),
+        specifiedType: const FullType(
+            BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
       );
     }
     if (object.employeeNumberFormat != null) {
       yield r'employee_number_format';
       yield serializers.serialize(
         object.employeeNumberFormat,
-        specifiedType: const FullType(BuiltMap, [
-          FullType(String),
-          FullType.nullable(JsonObject),
-        ]),
+        specifiedType: const FullType(
+            BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
       );
     }
     if (object.admissionNumberFormat != null) {
       yield r'admission_number_format';
       yield serializers.serialize(
         object.admissionNumberFormat,
-        specifiedType: const FullType(BuiltMap, [
-          FullType(String),
-          FullType.nullable(JsonObject),
-        ]),
+        specifiedType: const FullType(
+            BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
       );
     }
     if (object.passwordRules != null) {
       yield r'password_rules';
       yield serializers.serialize(
         object.passwordRules,
-        specifiedType: const FullType(BuiltMap, [
-          FullType(String),
-          FullType.nullable(JsonObject),
-        ]),
+        specifiedType: const FullType(
+            BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
       );
     }
     if (object.phoneFormat != null) {
       yield r'phone_format';
       yield serializers.serialize(
         object.phoneFormat,
-        specifiedType: const FullType(BuiltMap, [
-          FullType(String),
-          FullType.nullable(JsonObject),
-        ]),
+        specifiedType: const FullType(
+            BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
       );
     }
     if (object.emailDomainValidation != null) {
       yield r'email_domain_validation';
       yield serializers.serialize(
         object.emailDomainValidation,
-        specifiedType: const FullType(BuiltMap, [
-          FullType(String),
-          FullType.nullable(JsonObject),
-        ]),
+        specifiedType: const FullType(
+            BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
       );
     }
   }
@@ -139,11 +127,9 @@ class _$UpdateValidationRulesDtoSerializer
     UpdateValidationRulesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -161,60 +147,48 @@ class _$UpdateValidationRulesDtoSerializer
         case r'student_id_format':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.studentIdFormat.replace(valueDes);
           break;
         case r'employee_number_format':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.employeeNumberFormat.replace(valueDes);
           break;
         case r'admission_number_format':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.admissionNumberFormat.replace(valueDes);
           break;
         case r'password_rules':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.passwordRules.replace(valueDes);
           break;
         case r'phone_format':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.phoneFormat.replace(valueDes);
           break;
         case r'email_domain_validation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.emailDomainValidation.replace(valueDes);
           break;

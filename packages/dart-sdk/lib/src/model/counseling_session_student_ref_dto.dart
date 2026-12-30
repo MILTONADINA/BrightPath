@@ -17,10 +17,8 @@ part 'counseling_session_student_ref_dto.g.dart';
 @BuiltValue()
 abstract class CounselingSessionStudentRefDto
     implements
-        Built<
-          CounselingSessionStudentRefDto,
-          CounselingSessionStudentRefDtoBuilder
-        > {
+        Built<CounselingSessionStudentRefDto,
+            CounselingSessionStudentRefDtoBuilder> {
   @BuiltValueField(wireName: r'first_name')
   String get firstName;
 
@@ -32,9 +30,9 @@ abstract class CounselingSessionStudentRefDto
 
   CounselingSessionStudentRefDto._();
 
-  factory CounselingSessionStudentRefDto([
-    void updates(CounselingSessionStudentRefDtoBuilder b),
-  ]) = _$CounselingSessionStudentRefDto;
+  factory CounselingSessionStudentRefDto(
+          [void updates(CounselingSessionStudentRefDtoBuilder b)]) =
+      _$CounselingSessionStudentRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CounselingSessionStudentRefDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$CounselingSessionStudentRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     CounselingSessionStudentRefDto,
-    _$CounselingSessionStudentRefDto,
+    _$CounselingSessionStudentRefDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$CounselingSessionStudentRefDtoSerializer
     CounselingSessionStudentRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

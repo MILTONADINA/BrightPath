@@ -37,10 +37,8 @@ part 'record_boundaries_attendance_export_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesAttendanceExportDto
     implements
-        Built<
-          RecordBoundariesAttendanceExportDto,
-          RecordBoundariesAttendanceExportDtoBuilder
-        > {
+        Built<RecordBoundariesAttendanceExportDto,
+            RecordBoundariesAttendanceExportDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -111,9 +109,9 @@ abstract class RecordBoundariesAttendanceExportDto
 
   RecordBoundariesAttendanceExportDto._();
 
-  factory RecordBoundariesAttendanceExportDto([
-    void updates(RecordBoundariesAttendanceExportDtoBuilder b),
-  ]) = _$RecordBoundariesAttendanceExportDto;
+  factory RecordBoundariesAttendanceExportDto(
+          [void updates(RecordBoundariesAttendanceExportDtoBuilder b)]) =
+      _$RecordBoundariesAttendanceExportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesAttendanceExportDtoBuilder b) => b;
@@ -128,7 +126,7 @@ class _$RecordBoundariesAttendanceExportDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesAttendanceExportDto,
-    _$RecordBoundariesAttendanceExportDto,
+    _$RecordBoundariesAttendanceExportDto
   ];
 
   @override
@@ -152,9 +150,8 @@ class _$RecordBoundariesAttendanceExportDtoSerializer
     yield r'purpose';
     yield serializers.serialize(
       object.purpose,
-      specifiedType: const FullType(
-        RecordBoundariesAttendanceExportDtoPurposeEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundariesAttendanceExportDtoPurposeEnum),
     );
     yield r'period_from';
     yield serializers.serialize(
@@ -189,9 +186,8 @@ class _$RecordBoundariesAttendanceExportDtoSerializer
     yield r'completeness';
     yield serializers.serialize(
       object.completeness,
-      specifiedType: const FullType(
-        RecordBoundariesAttendanceExportDtoCompletenessEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundariesAttendanceExportDtoCompletenessEnum),
     );
     yield r'suppressed';
     yield serializers.serialize(
@@ -230,10 +226,8 @@ class _$RecordBoundariesAttendanceExportDtoSerializer
     yield r'artifact';
     yield serializers.serialize(
       object.artifact,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'generated_at';
     yield serializers.serialize(
@@ -243,9 +237,8 @@ class _$RecordBoundariesAttendanceExportDtoSerializer
     yield r'disclosure';
     yield serializers.serialize(
       object.disclosure,
-      specifiedType: const FullType(
-        RecordBoundariesAttendanceExportDisclosureDto,
-      ),
+      specifiedType:
+          const FullType(RecordBoundariesAttendanceExportDisclosureDto),
     );
   }
 
@@ -255,11 +248,9 @@ class _$RecordBoundariesAttendanceExportDtoSerializer
     RecordBoundariesAttendanceExportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -291,9 +282,8 @@ class _$RecordBoundariesAttendanceExportDtoSerializer
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceExportDtoPurposeEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundariesAttendanceExportDtoPurposeEnum),
           ) as RecordBoundariesAttendanceExportDtoPurposeEnum;
           result.purpose = valueDes;
           break;
@@ -343,8 +333,7 @@ class _$RecordBoundariesAttendanceExportDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesAttendanceExportDtoCompletenessEnum,
-            ),
+                RecordBoundariesAttendanceExportDtoCompletenessEnum),
           ) as RecordBoundariesAttendanceExportDtoCompletenessEnum;
           result.completeness = valueDes;
           break;
@@ -395,10 +384,8 @@ class _$RecordBoundariesAttendanceExportDtoSerializer
         case r'artifact':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.artifact.replace(valueDes);
           break;
@@ -412,9 +399,8 @@ class _$RecordBoundariesAttendanceExportDtoSerializer
         case r'disclosure':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceExportDisclosureDto,
-            ),
+            specifiedType:
+                const FullType(RecordBoundariesAttendanceExportDisclosureDto),
           ) as RecordBoundariesAttendanceExportDisclosureDto;
           result.disclosure.replace(valueDes);
           break;
@@ -450,14 +436,15 @@ class _$RecordBoundariesAttendanceExportDtoSerializer
 class RecordBoundariesAttendanceExportDtoPurposeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'STAFF_INTERNAL_COHORT_REGISTER')
   static const RecordBoundariesAttendanceExportDtoPurposeEnum
-  STAFF_INTERNAL_COHORT_REGISTER =
+      STAFF_INTERNAL_COHORT_REGISTER =
       _$recordBoundariesAttendanceExportDtoPurposeEnum_STAFF_INTERNAL_COHORT_REGISTER;
 
   static Serializer<RecordBoundariesAttendanceExportDtoPurposeEnum>
-  get serializer => _$recordBoundariesAttendanceExportDtoPurposeEnumSerializer;
+      get serializer =>
+          _$recordBoundariesAttendanceExportDtoPurposeEnumSerializer;
 
   const RecordBoundariesAttendanceExportDtoPurposeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesAttendanceExportDtoPurposeEnum> get values =>
       _$recordBoundariesAttendanceExportDtoPurposeEnumValues;
@@ -472,15 +459,15 @@ class RecordBoundariesAttendanceExportDtoCompletenessEnum extends EnumClass {
       _$recordBoundariesAttendanceExportDtoCompletenessEnum_COMPLETE;
 
   static Serializer<RecordBoundariesAttendanceExportDtoCompletenessEnum>
-  get serializer =>
-      _$recordBoundariesAttendanceExportDtoCompletenessEnumSerializer;
+      get serializer =>
+          _$recordBoundariesAttendanceExportDtoCompletenessEnumSerializer;
 
   const RecordBoundariesAttendanceExportDtoCompletenessEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesAttendanceExportDtoCompletenessEnum>
-  get values => _$recordBoundariesAttendanceExportDtoCompletenessEnumValues;
+      get values => _$recordBoundariesAttendanceExportDtoCompletenessEnumValues;
   static RecordBoundariesAttendanceExportDtoCompletenessEnum valueOf(
-    String name,
-  ) => _$recordBoundariesAttendanceExportDtoCompletenessEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesAttendanceExportDtoCompletenessEnumValueOf(name);
 }

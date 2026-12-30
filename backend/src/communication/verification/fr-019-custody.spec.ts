@@ -43,23 +43,26 @@ describe('FR-019 changed custody: WhatsApp', () => {
     ['an ordinary staff number', '+254711000111'],
     ['an unofficial group id', 'group:120363000000000000@g.us'],
     ['an account claimed as official', 'official-account-01'],
-  ])('refuses a dispatch from %s and returns no provider id', async (_label, accountId) => {
-    const adapter = new DisabledWhatsAppDispatchAdapter();
-    const attempt = adapter.dispatch({ ...base, accountId });
-    await expect(attempt).rejects.toBeInstanceOf(ServiceUnavailableException);
-    await expect(attempt).rejects.toMatchObject({
-      response: { code: WHATSAPP_DISPATCH_DISABLED },
-    });
-  });
+  ])(
+    'refuses a dispatch from %s and returns no provider id',
+    async (_label, accountId) => {
+      const adapter = new DisabledWhatsAppDispatchAdapter();
+      const attempt = adapter.dispatch({ ...base, accountId });
+      await expect(attempt).rejects.toBeInstanceOf(ServiceUnavailableException);
+      await expect(attempt).rejects.toMatchObject({
+        response: { code: WHATSAPP_DISPATCH_DISABLED },
+      });
+    },
+  );
 
   it('the refusal names no account and no recipient number', async () => {
     const adapter = new DisabledWhatsAppDispatchAdapter();
     const err = await adapter
       .dispatch({ ...base, accountId: '+254711000111' })
       .catch((e: ServiceUnavailableException) => e);
-    expect(JSON.stringify((err as ServiceUnavailableException).getResponse())).not.toMatch(
-      /\+?\d{9,}/,
-    );
+    expect(
+      JSON.stringify((err as ServiceUnavailableException).getResponse()),
+    ).not.toMatch(/\+?\d{9,}/);
   });
 });
 
@@ -81,12 +84,17 @@ const approved = (id: string): VoiceChannelProfile => ({
   recordingAdmitted: false,
 });
 
-function voice(profiles: Array<VoiceChannelProfile | null | Error>, relationship: boolean[]) {
+function voice(
+  profiles: Array<VoiceChannelProfile | null | Error>,
+  relationship: boolean[],
+) {
   const queue = [...profiles];
   const source: VoiceChannelProfileSource = {
     current: () => {
       const next = queue.length > 1 ? queue.shift() : queue[0];
-      return next instanceof Error ? Promise.reject(next) : Promise.resolve(next ?? null);
+      return next instanceof Error
+        ? Promise.reject(next)
+        : Promise.resolve(next ?? null);
     },
   };
   const rel = [...relationship];
@@ -97,7 +105,9 @@ function voice(profiles: Array<VoiceChannelProfile | null | Error>, relationship
         (rel.length > 1 ? rel.shift() : rel[0]) ? { id: 'rel-1' } : null,
       ),
     },
-    guardians: { findFirst: jest.fn().mockResolvedValue({ phone_primary: PHONE }) },
+    guardians: {
+      findFirst: jest.fn().mockResolvedValue({ phone_primary: PHONE }),
+    },
   };
   const grants: VoiceCapabilityGrantSource = {
     isGranted: ({ capability }: { capability: string }) =>
@@ -105,7 +115,9 @@ function voice(profiles: Array<VoiceChannelProfile | null | Error>, relationship
   } as VoiceCapabilityGrantSource;
   const adapter = {
     placeCall: jest.fn().mockResolvedValue({ providerCallId: 'call-1' }),
-    startRecording: jest.fn().mockResolvedValue({ providerRecordingId: 'rec-1' }),
+    startRecording: jest
+      .fn()
+      .mockResolvedValue({ providerRecordingId: 'rec-1' }),
   };
   const service = new VoiceContactService(
     prisma as unknown as PrismaService,
@@ -127,7 +139,10 @@ async function codeOf(p: Promise<unknown>): Promise<unknown> {
 
 describe('FR-019 changed custody: voice', () => {
   it('a profile revoked between two requests refuses the second before any read', async () => {
-    const { service, adapter, prisma } = voice([approved('voice-profile-a'), null], [true]);
+    const { service, adapter, prisma } = voice(
+      [approved('voice-profile-a'), null],
+      [true],
+    );
     await service.requestCall(actor, intent);
     expect(await codeOf(service.requestCall(actor, intent))).toMatchObject({
       code: VOICE_CHANNEL_DISABLED,
@@ -143,10 +158,9 @@ describe('FR-019 changed custody: voice', () => {
     );
     await service.requestCall(actor, intent);
     await service.requestCall(actor, intent);
-    expect(adapter.placeCall.mock.calls.map(([r]) => r.providerProfileId)).toEqual([
-      'voice-profile-a',
-      'voice-profile-b',
-    ]);
+    expect(
+      adapter.placeCall.mock.calls.map(([r]) => r.providerProfileId),
+    ).toEqual(['voice-profile-a', 'voice-profile-b']);
   });
 
   it.each([
@@ -161,7 +175,10 @@ describe('FR-019 changed custody: voice', () => {
   });
 
   it('a relationship revoked between two requests reveals no number on the second', async () => {
-    const { service, adapter } = voice([approved('voice-profile-a')], [true, false]);
+    const { service, adapter } = voice(
+      [approved('voice-profile-a')],
+      [true, false],
+    );
     await service.requestCall(actor, intent);
     const body = await codeOf(service.requestCall(actor, intent));
     expect(body).toMatchObject({ code: VOICE_RELATIONSHIP_NOT_CURRENT });

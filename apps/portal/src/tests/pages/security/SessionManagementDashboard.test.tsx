@@ -81,9 +81,16 @@ describe('SessionManagementDashboard', () => {
     mockSessions = [];
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SessionManagementDashboard />);
-    expect(container).toBeTruthy();
+  it('in BFF mode lists the BFF sessions by device class, marks this device and hides legacy IP columns', async () => {
+    wrap(<SessionManagementDashboard />);
+    const list = await screen.findByRole('list', { name: 'Your sessions' });
+    expect(BffSessionsClient.prototype.list).toHaveBeenCalledExactlyOnceWith({ cursor: null });
+    expect(within(list).getByText('Computer')).toBeInTheDocument();
+    expect(within(list).getByText('Phone')).toBeInTheDocument();
+    expect(within(list).getByText('This device')).toBeInTheDocument();
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'Session Management');
+    expect(screen.queryByText('IP')).toBeNull();
+    expect(screen.queryByText('Logout All Others')).toBeNull();
   });
 
   it('signs out everywhere including this device only after confirmation', async () => {

@@ -31,13 +31,11 @@ describe('US-74.2 manual transfer is still a disclosure', () => {
         create: jest.fn(),
       },
       external_recipients: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            verification_state: 'pending',
-            expires_at: null,
-            purposes: ['exam_results'],
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          verification_state: 'pending',
+          expires_at: null,
+          purposes: ['exam_results'],
+        }),
       },
       students: { count: jest.fn() },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },

@@ -37,11 +37,7 @@ export class BillingPlansController {
 
   @Get('tenant-plans/active')
   @SkipSubscription()
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.OWNER,
-    UserRole.ORG_ADMIN,
-  )
+  @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.ORG_ADMIN)
   @ApiOperation({ summary: 'Get the active plan instance for the tenant' })
   @ApiResponse({ status: 200, description: 'Active plan instance returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

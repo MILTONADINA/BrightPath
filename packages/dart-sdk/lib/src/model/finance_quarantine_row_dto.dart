@@ -72,9 +72,9 @@ abstract class FinanceQuarantineRowDto
 
   FinanceQuarantineRowDto._();
 
-  factory FinanceQuarantineRowDto([
-    void updates(FinanceQuarantineRowDtoBuilder b),
-  ]) = _$FinanceQuarantineRowDto;
+  factory FinanceQuarantineRowDto(
+          [void updates(FinanceQuarantineRowDtoBuilder b)]) =
+      _$FinanceQuarantineRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceQuarantineRowDtoBuilder b) => b;
@@ -89,7 +89,7 @@ class _$FinanceQuarantineRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceQuarantineRowDto,
-    _$FinanceQuarantineRowDto,
+    _$FinanceQuarantineRowDto
   ];
 
   @override
@@ -183,11 +183,9 @@ class _$FinanceQuarantineRowDtoSerializer
     FinanceQuarantineRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

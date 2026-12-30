@@ -47,7 +47,7 @@ class ImportsApi {
   /// Returns a [Future] containing a [Response] with a [BulkImportControllerCreate202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BulkImportControllerCreate202Response>>
-  bulkImportControllerCancel({
+      bulkImportControllerCancel({
     required String jobId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -57,21 +57,21 @@ class ImportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/import/bulk/jobs/{jobId}/cancel'.replaceAll(
-      '{'
-      r'jobId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        jobId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'jobId' '}',
+        encodeQueryParameter(_serializers, jobId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -94,9 +94,8 @@ class ImportsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BulkImportControllerCreate202Response,
-              ),
+              specifiedType:
+                  const FullType(BulkImportControllerCreate202Response),
             ) as BulkImportControllerCreate202Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -135,7 +134,7 @@ class ImportsApi {
   /// Returns a [Future] containing a [Response] with a [BulkImportControllerCreate202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BulkImportControllerCreate202Response>>
-  bulkImportControllerCreate({
+      bulkImportControllerCreate({
     required CreateBulkImportJobDto createBulkImportJobDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -147,10 +146,16 @@ class ImportsApi {
     final _path = r'/api/v1/import/bulk/jobs';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -162,13 +167,14 @@ class ImportsApi {
 
     try {
       const _type = FullType(CreateBulkImportJobDto);
-      _bodyData = _serializers.serialize(
-        createBulkImportJobDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createBulkImportJobDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -192,9 +198,8 @@ class ImportsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BulkImportControllerCreate202Response,
-              ),
+              specifiedType:
+                  const FullType(BulkImportControllerCreate202Response),
             ) as BulkImportControllerCreate202Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -235,7 +240,7 @@ class ImportsApi {
   /// Returns a [Future] containing a [Response] with a [BulkImportControllerErrors200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BulkImportControllerErrors200Response>>
-  bulkImportControllerErrors({
+      bulkImportControllerErrors({
     required String jobId,
     JsonObject? page,
     JsonObject? limit,
@@ -247,21 +252,21 @@ class ImportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/import/bulk/jobs/{jobId}/errors'.replaceAll(
-      '{'
-      r'jobId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        jobId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'jobId' '}',
+        encodeQueryParameter(_serializers, jobId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -271,16 +276,10 @@ class ImportsApi {
     final _queryParameters = <String, dynamic>{
       if (page != null)
         r'page': encodeQueryParameter(
-          _serializers,
-          page,
-          const FullType(JsonObject),
-        ),
+            _serializers, page, const FullType(JsonObject)),
       if (limit != null)
         r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(JsonObject),
-        ),
+            _serializers, limit, const FullType(JsonObject)),
     };
 
     final _response = await _dio.request<Object>(
@@ -300,9 +299,8 @@ class ImportsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BulkImportControllerErrors200Response,
-              ),
+              specifiedType:
+                  const FullType(BulkImportControllerErrors200Response),
             ) as BulkImportControllerErrors200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -341,7 +339,7 @@ class ImportsApi {
   /// Returns a [Future] containing a [Response] with a [BulkImportControllerCreate202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BulkImportControllerCreate202Response>>
-  bulkImportControllerGet({
+      bulkImportControllerGet({
     required String jobId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -351,21 +349,21 @@ class ImportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/import/bulk/jobs/{jobId}'.replaceAll(
-      '{'
-      r'jobId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        jobId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'jobId' '}',
+        encodeQueryParameter(_serializers, jobId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -388,9 +386,8 @@ class ImportsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BulkImportControllerCreate202Response,
-              ),
+              specifiedType:
+                  const FullType(BulkImportControllerCreate202Response),
             ) as BulkImportControllerCreate202Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -428,7 +425,7 @@ class ImportsApi {
   /// Returns a [Future] containing a [Response] with a [BulkImportControllerOrganizations200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BulkImportControllerOrganizations200Response>>
-  bulkImportControllerOrganizations({
+      bulkImportControllerOrganizations({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -439,10 +436,16 @@ class ImportsApi {
     final _path = r'/api/v1/import/bulk/organizations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -465,9 +468,8 @@ class ImportsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BulkImportControllerOrganizations200Response,
-              ),
+              specifiedType:
+                  const FullType(BulkImportControllerOrganizations200Response),
             ) as BulkImportControllerOrganizations200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -506,7 +508,7 @@ class ImportsApi {
   /// Returns a [Future] containing a [Response] with a [BulkImportControllerCreate202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BulkImportControllerCreate202Response>>
-  bulkImportControllerRetry({
+      bulkImportControllerRetry({
     required String jobId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -516,21 +518,21 @@ class ImportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/import/bulk/jobs/{jobId}/retry'.replaceAll(
-      '{'
-      r'jobId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        jobId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'jobId' '}',
+        encodeQueryParameter(_serializers, jobId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -553,9 +555,8 @@ class ImportsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BulkImportControllerCreate202Response,
-              ),
+              specifiedType:
+                  const FullType(BulkImportControllerCreate202Response),
             ) as BulkImportControllerCreate202Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -594,7 +595,7 @@ class ImportsApi {
   /// Returns a [Future] containing a [Response] with a [BulkImportControllerValidate200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BulkImportControllerValidate200Response>>
-  bulkImportControllerValidate({
+      bulkImportControllerValidate({
     required BulkImportRequestDto bulkImportRequestDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -606,10 +607,16 @@ class ImportsApi {
     final _path = r'/api/v1/import/bulk/validate';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -621,13 +628,14 @@ class ImportsApi {
 
     try {
       const _type = FullType(BulkImportRequestDto);
-      _bodyData = _serializers.serialize(
-        bulkImportRequestDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(bulkImportRequestDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -651,9 +659,8 @@ class ImportsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BulkImportControllerValidate200Response,
-              ),
+              specifiedType:
+                  const FullType(BulkImportControllerValidate200Response),
             ) as BulkImportControllerValidate200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -703,10 +710,16 @@ class ImportsApi {
     final _path = r'/api/v1/import/dedup/guardian';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -718,13 +731,14 @@ class ImportsApi {
 
     try {
       const _type = FullType(DedupGuardianDto);
-      _bodyData = _serializers.serialize(
-        dedupGuardianDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(dedupGuardianDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -769,10 +783,16 @@ class ImportsApi {
     final _path = r'/api/v1/import/dedup/staff';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -787,7 +807,10 @@ class ImportsApi {
       _bodyData = _serializers.serialize(dedupStaffDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -832,10 +855,16 @@ class ImportsApi {
     final _path = r'/api/v1/import/dedup/student';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -850,7 +879,10 @@ class ImportsApi {
       _bodyData = _serializers.serialize(dedupStudentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -897,10 +929,16 @@ class ImportsApi {
     final _path = r'/api/v1/import/check-staff';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -909,17 +947,11 @@ class ImportsApi {
 
     final _queryParameters = <String, dynamic>{
       if (email != null)
-        r'email': encodeQueryParameter(
-          _serializers,
-          email,
-          const FullType(String),
-        ),
+        r'email':
+            encodeQueryParameter(_serializers, email, const FullType(String)),
       if (employeeNumber != null)
         r'employeeNumber': encodeQueryParameter(
-          _serializers,
-          employeeNumber,
-          const FullType(String),
-        ),
+            _serializers, employeeNumber, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -962,10 +994,16 @@ class ImportsApi {
     final _path = r'/api/v1/import/check-student';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -975,16 +1013,10 @@ class ImportsApi {
     final _queryParameters = <String, dynamic>{
       if (admissionNumber != null)
         r'admissionNumber': encodeQueryParameter(
-          _serializers,
-          admissionNumber,
-          const FullType(String),
-        ),
+            _serializers, admissionNumber, const FullType(String)),
       if (tenantId != null)
         r'tenantId': encodeQueryParameter(
-          _serializers,
-          tenantId,
-          const FullType(String),
-        ),
+            _serializers, tenantId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1025,10 +1057,16 @@ class ImportsApi {
     final _path = r'/api/v1/import/rate-limit/check';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1040,13 +1078,14 @@ class ImportsApi {
 
     try {
       const _type = FullType(RateLimitCheckDto);
-      _bodyData = _serializers.serialize(
-        rateLimitCheckDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(rateLimitCheckDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1089,21 +1128,21 @@ class ImportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/import/rate-limit/config/{tenantId}'.replaceAll(
-      '{'
-      r'tenantId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        tenantId,
-        const FullType(JsonObject),
-      ).toString(),
-    );
+        '{' r'tenantId' '}',
+        encodeQueryParameter(_serializers, tenantId, const FullType(JsonObject))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1147,10 +1186,16 @@ class ImportsApi {
     final _path = r'/api/v1/imports/course-units';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1162,13 +1207,14 @@ class ImportsApi {
 
     try {
       const _type = FullType(ImportCourseUnitsDto);
-      _bodyData = _serializers.serialize(
-        importCourseUnitsDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(importCourseUnitsDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1213,10 +1259,16 @@ class ImportsApi {
     final _path = r'/api/v1/imports/staff/assign-class-teacher';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1228,13 +1280,14 @@ class ImportsApi {
 
     try {
       const _type = FullType(StaffImportAssignClassTeacherDto);
-      _bodyData = _serializers.serialize(
-        staffImportAssignClassTeacherDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(staffImportAssignClassTeacherDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1279,10 +1332,16 @@ class ImportsApi {
     final _path = r'/api/v1/imports/staff/assign-hod';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1294,13 +1353,14 @@ class ImportsApi {
 
     try {
       const _type = FullType(StaffImportAssignHodDto);
-      _bodyData = _serializers.serialize(
-        staffImportAssignHodDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(staffImportAssignHodDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1345,10 +1405,16 @@ class ImportsApi {
     final _path = r'/api/v1/imports/staff/check-email';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1356,11 +1422,8 @@ class ImportsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'email': encodeQueryParameter(
-        _serializers,
-        email,
-        const FullType(String),
-      ),
+      r'email':
+          encodeQueryParameter(_serializers, email, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1401,10 +1464,16 @@ class ImportsApi {
     final _path = r'/api/v1/imports/staff/check-employee-number';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1413,10 +1482,7 @@ class ImportsApi {
 
     final _queryParameters = <String, dynamic>{
       r'employeeNumber': encodeQueryParameter(
-        _serializers,
-        employeeNumber,
-        const FullType(String),
-      ),
+          _serializers, employeeNumber, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1457,10 +1523,16 @@ class ImportsApi {
     final _path = r'/api/v1/imports/staff/profile';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1472,13 +1544,14 @@ class ImportsApi {
 
     try {
       const _type = FullType(StaffImportProfileDto);
-      _bodyData = _serializers.serialize(
-        staffImportProfileDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(staffImportProfileDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1523,10 +1596,16 @@ class ImportsApi {
     final _path = r'/api/v1/imports/staff/staff-record';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1538,13 +1617,14 @@ class ImportsApi {
 
     try {
       const _type = FullType(StaffImportStaffRecordDto);
-      _bodyData = _serializers.serialize(
-        staffImportStaffRecordDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(staffImportStaffRecordDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1587,10 +1667,16 @@ class ImportsApi {
     final _path = r'/api/v1/imports/staff/classes';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1632,10 +1718,16 @@ class ImportsApi {
     final _path = r'/api/v1/imports/staff/context';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1677,10 +1769,16 @@ class ImportsApi {
     final _path = r'/api/v1/imports/staff/departments';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1722,10 +1820,16 @@ class ImportsApi {
     final _path = r'/api/v1/imports/staff/imported-without-auth';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },

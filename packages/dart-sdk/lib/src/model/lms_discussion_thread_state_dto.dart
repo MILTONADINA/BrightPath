@@ -26,9 +26,9 @@ abstract class LmsDiscussionThreadStateDto
 
   LmsDiscussionThreadStateDto._();
 
-  factory LmsDiscussionThreadStateDto([
-    void updates(LmsDiscussionThreadStateDtoBuilder b),
-  ]) = _$LmsDiscussionThreadStateDto;
+  factory LmsDiscussionThreadStateDto(
+          [void updates(LmsDiscussionThreadStateDtoBuilder b)]) =
+      _$LmsDiscussionThreadStateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionThreadStateDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$LmsDiscussionThreadStateDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionThreadStateDto,
-    _$LmsDiscussionThreadStateDto,
+    _$LmsDiscussionThreadStateDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$LmsDiscussionThreadStateDtoSerializer
     LmsDiscussionThreadStateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

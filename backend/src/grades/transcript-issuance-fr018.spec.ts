@@ -23,6 +23,7 @@ import {
   fakePrisma,
   makeTable,
 } from './transcript-issuer-key-fake.spec-helper';
+import { storedArtifactBytes } from './transcript-issuance-fixture.spec-helper';
 import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
 
 // FR-026: open the activation gate so these cases exercise issuance past it;
@@ -260,7 +261,9 @@ describe('FR-018 (BP-BLUEPRINT-0588-001) official issuance state machine and sig
       issuer_id: ISSUER,
       key_version: row.key_version,
       algorithm: 'ed25519',
-      document_base64: Buffer.from(row.artifact_bytes).toString('base64'),
+      document_base64: storedArtifactBytes(issuances, row.id).toString(
+        'base64',
+      ),
       signature_base64: row.signature,
     });
     expect(verdict).toMatchObject({
@@ -270,10 +273,10 @@ describe('FR-018 (BP-BLUEPRINT-0588-001) official issuance state machine and sig
   });
 
   it('the signed document carries only approved fields; the issuer never receives a client document', async () => {
-    const { controller, req } = await setup();
+    const { controller, req, issuances } = await setup();
     const row = await controller.issue(REQUEST, dto(), req);
     const artifact = JSON.parse(
-      Buffer.from(row.artifact_bytes).toString('utf8'),
+      storedArtifactBytes(issuances, row.id).toString('utf8'),
     );
     expect(Object.keys(artifact.document).sort()).toEqual([
       'learner_name',

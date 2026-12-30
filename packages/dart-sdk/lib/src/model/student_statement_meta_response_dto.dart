@@ -27,10 +27,8 @@ part 'student_statement_meta_response_dto.g.dart';
 @BuiltValue()
 abstract class StudentStatementMetaResponseDto
     implements
-        Built<
-          StudentStatementMetaResponseDto,
-          StudentStatementMetaResponseDtoBuilder
-        > {
+        Built<StudentStatementMetaResponseDto,
+            StudentStatementMetaResponseDtoBuilder> {
   @BuiltValueField(wireName: r'invoiceCount')
   int get invoiceCount;
 
@@ -66,9 +64,9 @@ abstract class StudentStatementMetaResponseDto
 
   StudentStatementMetaResponseDto._();
 
-  factory StudentStatementMetaResponseDto([
-    void updates(StudentStatementMetaResponseDtoBuilder b),
-  ]) = _$StudentStatementMetaResponseDto;
+  factory StudentStatementMetaResponseDto(
+          [void updates(StudentStatementMetaResponseDtoBuilder b)]) =
+      _$StudentStatementMetaResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentStatementMetaResponseDtoBuilder b) => b;
@@ -83,7 +81,7 @@ class _$StudentStatementMetaResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentStatementMetaResponseDto,
-    _$StudentStatementMetaResponseDto,
+    _$StudentStatementMetaResponseDto
   ];
 
   @override
@@ -152,11 +150,9 @@ class _$StudentStatementMetaResponseDtoSerializer
     StudentStatementMetaResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

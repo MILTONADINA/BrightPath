@@ -18,8 +18,7 @@ const hasLoadingCheck = /if\s*\(\s*isLoading\s*\)|isLoading\s*&&/;
 
 const errorStateImport = 'import { ErrorState } from "@/components/shared/ErrorState";';
 
-function getErrorBlock(pageName) {
-  const title = pageName.replace(/([A-Z])/g, ' $1').replace(/^\s/, '').trim();
+function getErrorBlock() {
   return `
   // Error state
   if (error) {
@@ -36,7 +35,6 @@ function getErrorBlock(pageName) {
 
 function processFile(filePath) {
   let content = fs.readFileSync(filePath, 'utf8');
-  const fileName = path.basename(filePath, '.tsx');
   
   // Skip if already has error handling
   if (hasErrorHandlingPattern.test(content)) {
@@ -90,7 +88,7 @@ function processFile(filePath) {
     const loadingBlockPattern = /(if\s*\(\s*isLoading\s*\)\s*\{[^}]+\}\s*\n)/;
     const matchResult = content.match(loadingBlockPattern);
     if (matchResult) {
-      content = content.replace(loadingBlockPattern, `$1${getErrorBlock(fileName)}`);
+      content = content.replace(loadingBlockPattern, `$1${getErrorBlock()}`);
       modified = true;
       changes.push('added error block after loading check');
     }

@@ -3,7 +3,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { evaluateLeafPairing } from '../common/graph-institution-model-policy-helper';
 import {
   INSTITUTION_SETUP_CAPABILITIES as CAP,
   INSTITUTION_SETUP_GRANTS,
@@ -23,13 +22,13 @@ import {
 import {
   type SetupActor,
   type TaxonomyRow,
-  auditSetup,
   authorizeSetup,
   idempotencyConflict,
   institutionView,
   isUniqueViolation,
   semanticDigest,
 } from './organization-institutions-scope.helper';
+import { createInstitutionRows } from './organization-institutions-create.helper';
 import { InstitutionModelCreateInstitutionDto } from './dto/organization-institutions.dto';
 
 const [feature, migration] = INSTITUTION_SETUP_SCHEMA;
@@ -88,63 +87,14 @@ export class OrganizationInstitutionsService {
       if (prior) return this.replay(actor, prior, digest);
       if (parentId) await this.assertGroupRoot(actor, parentId);
       try {
-        return await this.prisma.$transaction(async (tx) => {
-          const org = await tx.organizations.create({
-            data: {
-              tenant_id: actor.tenantId,
-              name: dto.name,
-              type: INSTITUTION_LEAF_TYPE,
-              parent_organization_id: parentId,
-            },
-            select: { id: true, type: true },
-          });
-          const school = await tx.schools.create({
-            data: {
-              tenant_id: actor.tenantId,
-              organization_id: org.id,
-              name: dto.name,
-              level: dto.institution_level ?? null,
-            },
-            select: { id: true },
-          });
-          const pairedSchoolRows = await tx.schools.count({
-            where: { tenant_id: actor.tenantId, organization_id: org.id },
-          });
-          const pairing = evaluateLeafPairing({
-            organizationType: org.type,
-            pairedSchoolRows,
-          });
-          if (!pairing.allowed) {
-            throw new DomainException(
-              ErrorCode.LEAF_TYPE_INVALID,
-              'The institution must be exactly one school leaf with one profile',
-            );
-          }
-          const taxonomy = await tx.institution_taxonomy_versions.create({
-            data: {
-              tenant_id: actor.tenantId,
-              organization_id: org.id,
-              version_no: 1,
-              institution_type: dto.institution_type,
-              local_label: dto.local_label ?? null,
-              operation_id: CAP.CREATE,
-              intent_id: dto.intent_id,
-              intent_digest: digest,
-              idempotency_key: idempotencyKey,
-              created_by: actor.userId,
-            },
-          });
-          const ctx = { ...actor, organizationId: org.id };
-          await auditSetup(tx, ctx, 'institution.created', 'organization', org.id, {
-            school_id: school.id,
-            organization_type: INSTITUTION_LEAF_TYPE,
-          });
-          await auditSetup(tx, ctx, 'taxonomy.version.appended', 'institution_taxonomy_version', taxonomy.id, {
-            version_no: 1,
-            institution_type: dto.institution_type,
-          });
-          return institutionView(org.id, org.type, school.id, taxonomy);
-        });
+        return await createInstitutionRows(
+          this.prisma,
+          actor,
+          dto,
+          parentId,
+          digest,
+          idempotencyKey,
+        );
       } catch (error) {
         if (!isUniqueViolation(error)) throw error;
         const raced = await this.findPrior(actor, dto.intent_id);
@@ -175,9 +125,17 @@ export class OrganizationInstitutionsService {
       select: { id: true },
     });
     if (!school) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Institution not found');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Institution not found',
+      );
     }
-    return institutionView(prior.organization_id, INSTITUTION_LEAF_TYPE, school.id, prior);
+    return institutionView(
+      prior.organization_id,
+      INSTITUTION_LEAF_TYPE,
+      school.id,
+      prior,
+    );
   }
 
   private async assertGroupRoot(actor: SetupActor, parentId: string) {
@@ -186,7 +144,10 @@ export class OrganizationInstitutionsService {
       select: { id: true },
     });
     if (!parent) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Group root not found');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Group root not found',
+      );
     }
   }
 }

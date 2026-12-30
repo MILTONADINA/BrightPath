@@ -21,10 +21,8 @@ part 'alumni_contribution_complete_request_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionCompleteRequestDto
     implements
-        Built<
-          AlumniContributionCompleteRequestDto,
-          AlumniContributionCompleteRequestDtoBuilder
-        > {
+        Built<AlumniContributionCompleteRequestDto,
+            AlumniContributionCompleteRequestDtoBuilder> {
   /// Client intent identifier for idempotent replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -52,9 +50,9 @@ abstract class AlumniContributionCompleteRequestDto
 
   AlumniContributionCompleteRequestDto._();
 
-  factory AlumniContributionCompleteRequestDto([
-    void updates(AlumniContributionCompleteRequestDtoBuilder b),
-  ]) = _$AlumniContributionCompleteRequestDto;
+  factory AlumniContributionCompleteRequestDto(
+          [void updates(AlumniContributionCompleteRequestDtoBuilder b)]) =
+      _$AlumniContributionCompleteRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionCompleteRequestDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$AlumniContributionCompleteRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionCompleteRequestDto,
-    _$AlumniContributionCompleteRequestDto,
+    _$AlumniContributionCompleteRequestDto
   ];
 
   @override
@@ -104,8 +102,7 @@ class _$AlumniContributionCompleteRequestDtoSerializer
       yield serializers.serialize(
         object.custodyOutcome,
         specifiedType: const FullType(
-          AlumniContributionCompleteRequestDtoCustodyOutcomeEnum,
-        ),
+            AlumniContributionCompleteRequestDtoCustodyOutcomeEnum),
       );
     }
     if (object.relationshipVersionId != null) {
@@ -130,11 +127,9 @@ class _$AlumniContributionCompleteRequestDtoSerializer
     AlumniContributionCompleteRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -174,8 +169,7 @@ class _$AlumniContributionCompleteRequestDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniContributionCompleteRequestDtoCustodyOutcomeEnum,
-            ),
+                AlumniContributionCompleteRequestDtoCustodyOutcomeEnum),
           ) as AlumniContributionCompleteRequestDtoCustodyOutcomeEnum;
           result.custodyOutcome = valueDes;
           break;
@@ -231,19 +225,20 @@ class AlumniContributionCompleteRequestDtoCustodyOutcomeEnum extends EnumClass {
   /// In-kind only: custody actually confirmed by the evidence
   @BuiltValueEnumConst(wireName: r'partially_received')
   static const AlumniContributionCompleteRequestDtoCustodyOutcomeEnum
-  partiallyReceived =
+      partiallyReceived =
       _$alumniContributionCompleteRequestDtoCustodyOutcomeEnum_partiallyReceived;
 
   static Serializer<AlumniContributionCompleteRequestDtoCustodyOutcomeEnum>
-  get serializer =>
-      _$alumniContributionCompleteRequestDtoCustodyOutcomeEnumSerializer;
+      get serializer =>
+          _$alumniContributionCompleteRequestDtoCustodyOutcomeEnumSerializer;
 
   const AlumniContributionCompleteRequestDtoCustodyOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniContributionCompleteRequestDtoCustodyOutcomeEnum>
-  get values => _$alumniContributionCompleteRequestDtoCustodyOutcomeEnumValues;
+      get values =>
+          _$alumniContributionCompleteRequestDtoCustodyOutcomeEnumValues;
   static AlumniContributionCompleteRequestDtoCustodyOutcomeEnum valueOf(
-    String name,
-  ) => _$alumniContributionCompleteRequestDtoCustodyOutcomeEnumValueOf(name);
+          String name) =>
+      _$alumniContributionCompleteRequestDtoCustodyOutcomeEnumValueOf(name);
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,8 +15,9 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
+const otp = vi.hoisted(() => ({ sendOTP: vi.fn(), verifyOTP: vi.fn() }));
 vi.mock('@/lib/auth/otpService', () => ({
-  otpService: vi.fn()
+  otpService: otp
 }));
 
 vi.mock('@/lib/services/authService', () => ({
@@ -62,9 +63,18 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PhoneOTPSignup', () => {
-  it('renders PhoneOTPSignup without crashing', () => {
-    const { container } = wrap(<PhoneOTPSignup />);
-    expect(container).toBeTruthy();
+  it('starts on the phone step and sends no OTP when the required name and phone are empty', async () => {
+    const { getByText, container } = wrap(<PhoneOTPSignup />);
+    expect(getByText('Create Account')).toBeTruthy();
+    expect(getByText('Sign up with your phone number')).toBeTruthy();
+    expect(getByText('Send Verification Code')).toBeTruthy();
+    const form = container.querySelector('form');
+    expect(form).not.toBeNull();
+    await act(async () => {
+      fireEvent.submit(form!);
+    });
+    expect(otp.sendOTP).not.toHaveBeenCalled();
+    expect(getByText('Create Account')).toBeTruthy();
   });
 
   // Regression guard for audit MED (crypto-secrets): the placeholder Supabase

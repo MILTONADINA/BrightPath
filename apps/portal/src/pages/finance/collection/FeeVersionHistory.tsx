@@ -22,8 +22,8 @@ import {
   CollectionEmpty,
   CollectionFailureNotice,
   CollectionLoading,
-  TARGET_SX,
 } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 
 const cohortText = (version: FeePolicyVersion): string =>
   version.cohort_all_grades

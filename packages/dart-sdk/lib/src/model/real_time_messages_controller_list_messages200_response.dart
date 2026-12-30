@@ -20,10 +20,8 @@ part 'real_time_messages_controller_list_messages200_response.g.dart';
 @BuiltValue()
 abstract class RealTimeMessagesControllerListMessages200Response
     implements
-        Built<
-          RealTimeMessagesControllerListMessages200Response,
-          RealTimeMessagesControllerListMessages200ResponseBuilder
-        > {
+        Built<RealTimeMessagesControllerListMessages200Response,
+            RealTimeMessagesControllerListMessages200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class RealTimeMessagesControllerListMessages200Response
 
   RealTimeMessagesControllerListMessages200Response._();
 
-  factory RealTimeMessagesControllerListMessages200Response([
-    void updates(RealTimeMessagesControllerListMessages200ResponseBuilder b),
-  ]) = _$RealTimeMessagesControllerListMessages200Response;
+  factory RealTimeMessagesControllerListMessages200Response(
+          [void updates(
+              RealTimeMessagesControllerListMessages200ResponseBuilder b)]) =
+      _$RealTimeMessagesControllerListMessages200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RealTimeMessagesControllerListMessages200ResponseBuilder b,
-  ) => b;
+          RealTimeMessagesControllerListMessages200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RealTimeMessagesControllerListMessages200Response>
-  get serializer =>
-      _$RealTimeMessagesControllerListMessages200ResponseSerializer();
+      get serializer =>
+          _$RealTimeMessagesControllerListMessages200ResponseSerializer();
 }
 
 class _$RealTimeMessagesControllerListMessages200ResponseSerializer
@@ -59,7 +58,7 @@ class _$RealTimeMessagesControllerListMessages200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     RealTimeMessagesControllerListMessages200Response,
-    _$RealTimeMessagesControllerListMessages200Response,
+    _$RealTimeMessagesControllerListMessages200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$RealTimeMessagesControllerListMessages200ResponseSerializer
     RealTimeMessagesControllerListMessages200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

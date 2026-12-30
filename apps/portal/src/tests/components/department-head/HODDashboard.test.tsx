@@ -1,47 +1,27 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/hooks/useMeanScores', () => ({
-  useMeanScores: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const mocks = vi.hoisted(() => ({
+  useMeanScores: vi.fn(),
 }));
 
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/progress', () => ({
-  Progress: ({ children, ...props }: any) => <div data-testid="progress" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
+vi.mock('@/hooks/useMeanScores', () => ({ useMeanScores: mocks.useMeanScores }));
 
 import { HODDashboard } from '@/components/department-head/HODDashboard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('HODDashboard', () => {
-  it('renders HODDashboard without crashing', () => {
-    const { container } = wrap(<HODDashboard departmentId="id1" termId="id1" />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    mocks.useMeanScores.mockReset().mockReturnValue({ data: undefined, isLoading: true, error: null });
+  });
+
+  it('reads mean scores for the given department and term', () => {
+    render(<HODDashboard departmentId="dept-7" termId="term-2" />);
+    expect(mocks.useMeanScores).toHaveBeenCalledWith('dept-7', 'term-2');
+  });
+
+  it('shows only the loading text, and no figures, while mean scores load', () => {
+    render(<HODDashboard departmentId="dept-7" termId="term-2" />);
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(screen.queryByText('Department Mean')).toBeNull();
   });
 });

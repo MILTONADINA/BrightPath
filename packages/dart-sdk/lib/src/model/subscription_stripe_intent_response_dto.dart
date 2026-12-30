@@ -18,10 +18,8 @@ part 'subscription_stripe_intent_response_dto.g.dart';
 @BuiltValue()
 abstract class SubscriptionStripeIntentResponseDto
     implements
-        Built<
-          SubscriptionStripeIntentResponseDto,
-          SubscriptionStripeIntentResponseDtoBuilder
-        > {
+        Built<SubscriptionStripeIntentResponseDto,
+            SubscriptionStripeIntentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -36,9 +34,9 @@ abstract class SubscriptionStripeIntentResponseDto
 
   SubscriptionStripeIntentResponseDto._();
 
-  factory SubscriptionStripeIntentResponseDto([
-    void updates(SubscriptionStripeIntentResponseDtoBuilder b),
-  ]) = _$SubscriptionStripeIntentResponseDto;
+  factory SubscriptionStripeIntentResponseDto(
+          [void updates(SubscriptionStripeIntentResponseDtoBuilder b)]) =
+      _$SubscriptionStripeIntentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SubscriptionStripeIntentResponseDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$SubscriptionStripeIntentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     SubscriptionStripeIntentResponseDto,
-    _$SubscriptionStripeIntentResponseDto,
+    _$SubscriptionStripeIntentResponseDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$SubscriptionStripeIntentResponseDtoSerializer
     SubscriptionStripeIntentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

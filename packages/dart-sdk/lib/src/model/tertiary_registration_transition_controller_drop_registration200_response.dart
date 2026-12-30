@@ -21,9 +21,8 @@ part 'tertiary_registration_transition_controller_drop_registration200_response.
 abstract class TertiaryRegistrationTransitionControllerDropRegistration200Response
     implements
         Built<
-          TertiaryRegistrationTransitionControllerDropRegistration200Response,
-          TertiaryRegistrationTransitionControllerDropRegistration200ResponseBuilder
-        > {
+            TertiaryRegistrationTransitionControllerDropRegistration200Response,
+            TertiaryRegistrationTransitionControllerDropRegistration200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class TertiaryRegistrationTransitionControllerDropRegistration200Respon
 
   TertiaryRegistrationTransitionControllerDropRegistration200Response._();
 
-  factory TertiaryRegistrationTransitionControllerDropRegistration200Response([
-    void updates(
-      TertiaryRegistrationTransitionControllerDropRegistration200ResponseBuilder
-      b,
-    ),
-  ]) = _$TertiaryRegistrationTransitionControllerDropRegistration200Response;
+  factory TertiaryRegistrationTransitionControllerDropRegistration200Response(
+          [void updates(
+              TertiaryRegistrationTransitionControllerDropRegistration200ResponseBuilder
+                  b)]) =
+      _$TertiaryRegistrationTransitionControllerDropRegistration200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryRegistrationTransitionControllerDropRegistration200ResponseBuilder
-    b,
-  ) => b;
+          TertiaryRegistrationTransitionControllerDropRegistration200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TertiaryRegistrationTransitionControllerDropRegistration200Response
-  >
-  get serializer =>
-      _$TertiaryRegistrationTransitionControllerDropRegistration200ResponseSerializer();
+          TertiaryRegistrationTransitionControllerDropRegistration200Response>
+      get serializer =>
+          _$TertiaryRegistrationTransitionControllerDropRegistration200ResponseSerializer();
 }
 
 class _$TertiaryRegistrationTransitionControllerDropRegistration200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryRegistrationTransitionControllerDropRegistration200Response
-        > {
+            TertiaryRegistrationTransitionControllerDropRegistration200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationTransitionControllerDropRegistration200Response,
-    _$TertiaryRegistrationTransitionControllerDropRegistration200Response,
+    _$TertiaryRegistrationTransitionControllerDropRegistration200Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$TertiaryRegistrationTransitionControllerDropRegistration200ResponseSeria
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     TertiaryRegistrationTransitionControllerDropRegistration200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$TertiaryRegistrationTransitionControllerDropRegistration200ResponseSeria
   Object serialize(
     Serializers serializers,
     TertiaryRegistrationTransitionControllerDropRegistration200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$TertiaryRegistrationTransitionControllerDropRegistration200ResponseSeria
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryRegistrationTransitionControllerDropRegistration200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -143,9 +137,8 @@ class _$TertiaryRegistrationTransitionControllerDropRegistration200ResponseSeria
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryRegistrationTransitionResultDto,
-            ),
+            specifiedType:
+                const FullType(TertiaryRegistrationTransitionResultDto),
           ) as TertiaryRegistrationTransitionResultDto;
           result.data.replace(valueDes);
           break;
@@ -173,7 +166,7 @@ class _$TertiaryRegistrationTransitionControllerDropRegistration200ResponseSeria
 
   @override
   TertiaryRegistrationTransitionControllerDropRegistration200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

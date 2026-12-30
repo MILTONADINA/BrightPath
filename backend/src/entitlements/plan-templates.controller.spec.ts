@@ -34,10 +34,6 @@ describe('PlanTemplatesController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('findAll delegates to the service', async () => {
     const result = await controller.findAll('active', 'cursor-tag', 25);
     expect(service.findAll).toHaveBeenCalledWith('active', 'cursor-tag', 25);

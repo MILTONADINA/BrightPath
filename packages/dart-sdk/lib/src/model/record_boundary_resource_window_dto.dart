@@ -17,10 +17,8 @@ part 'record_boundary_resource_window_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryResourceWindowDto
     implements
-        Built<
-          RecordBoundaryResourceWindowDto,
-          RecordBoundaryResourceWindowDtoBuilder
-        > {
+        Built<RecordBoundaryResourceWindowDto,
+            RecordBoundaryResourceWindowDtoBuilder> {
   /// ISO weekday, 1 = Monday
   @BuiltValueField(wireName: r'weekday')
   num get weekday;
@@ -33,9 +31,9 @@ abstract class RecordBoundaryResourceWindowDto
 
   RecordBoundaryResourceWindowDto._();
 
-  factory RecordBoundaryResourceWindowDto([
-    void updates(RecordBoundaryResourceWindowDtoBuilder b),
-  ]) = _$RecordBoundaryResourceWindowDto;
+  factory RecordBoundaryResourceWindowDto(
+          [void updates(RecordBoundaryResourceWindowDtoBuilder b)]) =
+      _$RecordBoundaryResourceWindowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryResourceWindowDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$RecordBoundaryResourceWindowDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryResourceWindowDto,
-    _$RecordBoundaryResourceWindowDto,
+    _$RecordBoundaryResourceWindowDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$RecordBoundaryResourceWindowDtoSerializer
     RecordBoundaryResourceWindowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

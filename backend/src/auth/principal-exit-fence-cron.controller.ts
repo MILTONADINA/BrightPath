@@ -29,9 +29,13 @@ export class PrincipalExitFenceCronController {
   @Get('principal-exit-fence')
   @ApiOkResponse({ type: PrincipalExitFenceRunResponseDto })
   async run(): Promise<PrincipalExitFenceRunResponseDto> {
-    const report = await this.admin.runDueExitFences(new Date(), EXIT_FENCE_BATCH);
+    const report = await this.admin.runDueExitFences(
+      new Date(),
+      EXIT_FENCE_BATCH,
+    );
     const failed = report.fences.filter((f) => f.failed).length;
-    if (report.ran > 0) this.logger.log(`exit fences run: ${report.ran}, failed: ${failed}`);
+    if (report.ran > 0)
+      this.logger.log(`exit fences run: ${report.ran}, failed: ${failed}`);
     return { ok: true, ...report };
   }
 }

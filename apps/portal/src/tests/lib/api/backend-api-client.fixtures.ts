@@ -16,7 +16,12 @@ const webSession = vi.hoisted(() => ({
   status: vi.fn(async () => ({ userId: 'user-1' })),
   refresh: vi.fn(async () => ({ userId: 'user-1' })),
   logout: vi.fn(async () => undefined),
-  listener: undefined as ((event: string) => void) | undefined,
+  principal: null as { userId: string } | null,
+  /** Sign-ins that replaced this tab's session (BffSessionClient.signIns.generation). */
+  signIns: 0,
+  /** The sign-in in flight, if a test holds one open; the handler waits for it. */
+  signInInFlight: null as Promise<void> | null,
+  listener: undefined as ((event: string, principal?: { userId: string } | null) => void) | undefined,
 }));
 
 // Mock supabase to avoid real network calls
@@ -35,10 +40,14 @@ vi.mock('@/contexts/auth-helpers', () => ({ flushClientSessionData }));
 
 vi.mock('@/lib/api/auth/web-session', () => ({
   currentCsrfToken: () => webSession.csrf,
+  currentWebSessionPrincipal: () => webSession.principal,
+  currentSignInGeneration: () => webSession.signIns,
+  currentSessionHolderId: () => webSession.principal?.userId ?? null,
+  webSessionSignInSettled: () => webSession.signInInFlight ?? Promise.resolve(),
   webSessionStatus: (...args: Parameters<typeof webSession.status>) => webSession.status(...args),
   webSessionRefresh: (...args: Parameters<typeof webSession.refresh>) => webSession.refresh(...args),
   webSessionLogout: (...args: Parameters<typeof webSession.logout>) => webSession.logout(...args),
-  onWebSessionChange: (cb: (event: string) => void) => {
+  onWebSessionChange: (cb: (event: string, principal?: { userId: string } | null) => void) => {
     webSession.listener = cb;
     return () => undefined;
   },

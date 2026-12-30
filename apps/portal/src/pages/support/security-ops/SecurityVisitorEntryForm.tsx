@@ -13,6 +13,7 @@ import {
   securityOpsDetailList,
 } from './security-ops-shared';
 import { SecurityOpsRefusal } from './SecurityOpsStates';
+import { VISITOR_FIELD_LABELS } from './SecurityVisitorEntryForm.helpers';
 
 /**
  * US-33.1 / FR-013: register a purpose-limited visitor entry. Name and purpose
@@ -21,7 +22,7 @@ import { SecurityOpsRefusal } from './SecurityOpsStates';
  * entry procedure (SECURITY.VISITOR.IDENTITY_REQUIRED details.fields). Nothing
  * else is collected by default. Input is preserved on every refusal.
  */
-type BaseField = 'visitor_name' | 'purpose' | 'host_name';
+export type BaseField = 'visitor_name' | 'purpose' | 'host_name';
 type Draft = Record<BaseField | VisitorOptionalField, string>;
 
 const EMPTY: Draft = {
@@ -31,15 +32,6 @@ const EMPTY: Draft = {
   id_document_number: '',
   phone: '',
   email: '',
-};
-
-export const VISITOR_FIELD_LABELS: Record<BaseField | VisitorOptionalField, string> = {
-  visitor_name: 'Visitor name',
-  purpose: 'Purpose of visit',
-  host_name: 'Person or office visited (optional)',
-  id_document_number: 'Identity document number',
-  phone: 'Phone',
-  email: 'Email',
 };
 
 const KNOWN_OPTIONAL: readonly string[] = ['id_document_number', 'phone', 'email'];

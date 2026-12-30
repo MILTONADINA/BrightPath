@@ -24,10 +24,8 @@ part 'transcript_custody_record_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptCustodyRecordResponseDto
     implements
-        Built<
-          TranscriptCustodyRecordResponseDto,
-          TranscriptCustodyRecordResponseDtoBuilder
-        > {
+        Built<TranscriptCustodyRecordResponseDto,
+            TranscriptCustodyRecordResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -58,9 +56,9 @@ abstract class TranscriptCustodyRecordResponseDto
 
   TranscriptCustodyRecordResponseDto._();
 
-  factory TranscriptCustodyRecordResponseDto([
-    void updates(TranscriptCustodyRecordResponseDtoBuilder b),
-  ]) = _$TranscriptCustodyRecordResponseDto;
+  factory TranscriptCustodyRecordResponseDto(
+          [void updates(TranscriptCustodyRecordResponseDtoBuilder b)]) =
+      _$TranscriptCustodyRecordResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptCustodyRecordResponseDtoBuilder b) => b;
@@ -75,7 +73,7 @@ class _$TranscriptCustodyRecordResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptCustodyRecordResponseDto,
-    _$TranscriptCustodyRecordResponseDto,
+    _$TranscriptCustodyRecordResponseDto
   ];
 
   @override
@@ -109,9 +107,8 @@ class _$TranscriptCustodyRecordResponseDtoSerializer
     yield r'custody_kind';
     yield serializers.serialize(
       object.custodyKind,
-      specifiedType: const FullType(
-        TranscriptCustodyRecordResponseDtoCustodyKindEnum,
-      ),
+      specifiedType:
+          const FullType(TranscriptCustodyRecordResponseDtoCustodyKindEnum),
     );
     yield r'recipient_ref';
     yield serializers.serialize(
@@ -141,11 +138,9 @@ class _$TranscriptCustodyRecordResponseDtoSerializer
     TranscriptCustodyRecordResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -192,8 +187,7 @@ class _$TranscriptCustodyRecordResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TranscriptCustodyRecordResponseDtoCustodyKindEnum,
-            ),
+                TranscriptCustodyRecordResponseDtoCustodyKindEnum),
           ) as TranscriptCustodyRecordResponseDtoCustodyKindEnum;
           result.custodyKind = valueDes;
           break;
@@ -260,15 +254,15 @@ class TranscriptCustodyRecordResponseDtoCustodyKindEnum extends EnumClass {
       _$transcriptCustodyRecordResponseDtoCustodyKindEnum_physicalIssue;
 
   static Serializer<TranscriptCustodyRecordResponseDtoCustodyKindEnum>
-  get serializer =>
-      _$transcriptCustodyRecordResponseDtoCustodyKindEnumSerializer;
+      get serializer =>
+          _$transcriptCustodyRecordResponseDtoCustodyKindEnumSerializer;
 
   const TranscriptCustodyRecordResponseDtoCustodyKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptCustodyRecordResponseDtoCustodyKindEnum>
-  get values => _$transcriptCustodyRecordResponseDtoCustodyKindEnumValues;
+      get values => _$transcriptCustodyRecordResponseDtoCustodyKindEnumValues;
   static TranscriptCustodyRecordResponseDtoCustodyKindEnum valueOf(
-    String name,
-  ) => _$transcriptCustodyRecordResponseDtoCustodyKindEnumValueOf(name);
+          String name) =>
+      _$transcriptCustodyRecordResponseDtoCustodyKindEnumValueOf(name);
 }

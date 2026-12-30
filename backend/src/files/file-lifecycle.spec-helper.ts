@@ -15,7 +15,9 @@ export const SCHOOL = '22222222-2222-4222-8222-222222222222';
 export const OTHER_SCHOOL = '33333333-3333-4333-8333-333333333333';
 export const ACTOR = '44444444-4444-4444-8444-444444444444';
 
-export function scope(overrides: Partial<FileLifecycleScope> = {}): FileLifecycleScope {
+export function scope(
+  overrides: Partial<FileLifecycleScope> = {},
+): FileLifecycleScope {
   return {
     tenantId: TENANT,
     organizationId: SCHOOL,
@@ -57,28 +59,35 @@ export class InMemoryObjectStore implements FileObjectStorePort {
     this.objects.set(`${bucket}/${path}`, { version: `v${this.seq}`, bytes });
   }
 
-  async readObject(bucket: string, path: string) {
+  readObject(bucket: string, path: string) {
     const found = this.objects.get(`${bucket}/${path}`);
-    return found ? { ...found, bytes: Buffer.from(found.bytes) } : null;
+    return Promise.resolve(
+      found ? { ...found, bytes: Buffer.from(found.bytes) } : null,
+    );
   }
 
-  async writeOnce(
+  writeOnce(
     bucket: string,
     path: string,
     bytes: Buffer,
   ): Promise<WriteOnceOutcome> {
-    this.onBeforeWrite?.();
-    if (this.objects.has(`${bucket}/${path}`)) return 'EXISTS';
-    this.put(bucket, path, bytes);
-    return 'CREATED';
+    // The injected hook throws inside the executor, so it rejects.
+    return new Promise<WriteOnceOutcome>((resolve) => {
+      this.onBeforeWrite?.();
+      if (this.objects.has(`${bucket}/${path}`)) return resolve('EXISTS');
+      this.put(bucket, path, bytes);
+      resolve('CREATED');
+    });
   }
 
-  async createUploadCapability(bucket: string, path: string) {
-    return { url: `memory://${bucket}/upload-capability/${path.length}` };
+  createUploadCapability(bucket: string, path: string) {
+    return Promise.resolve({
+      url: `memory://${bucket}/upload-capability/${path.length}`,
+    });
   }
 
-  async signRead(bucket: string, path: string) {
-    return `memory://${bucket}/read/${path.length}`;
+  signRead(bucket: string, path: string) {
+    return Promise.resolve(`memory://${bucket}/read/${path.length}`);
   }
 }
 
@@ -88,7 +97,8 @@ function matches(row: Row, where: Row): boolean {
   return Object.entries(where).every(([key, cond]) => {
     const value = row[key];
     if (cond === null) return value === null || value === undefined;
-    if (cond instanceof Date) return value instanceof Date && value.getTime() === cond.getTime();
+    if (cond instanceof Date)
+      return value instanceof Date && value.getTime() === cond.getTime();
     if (typeof cond === 'object' && cond !== null) {
       const c = cond as Record<string, unknown>;
       if ('gt' in c) return value instanceof Date && value > (c.gt as Date);
@@ -106,25 +116,29 @@ export class FakeTable {
   rows: Row[] = [];
   constructor(private readonly defaults: () => Row = () => ({})) {}
 
-  async findFirst(args: { where: Row }) {
-    return this.rows.find((r) => matches(r, args.where)) ?? null;
+  findFirst(args: { where: Row }) {
+    return Promise.resolve(
+      this.rows.find((r) => matches(r, args.where)) ?? null,
+    );
   }
-  async findMany(args: { where: Row; take?: number }) {
+  findMany(args: { where: Row; take?: number }) {
     const found = this.rows.filter((r) => matches(r, args.where));
-    return found.slice(0, args.take ?? found.length);
+    return Promise.resolve(found.slice(0, args.take ?? found.length));
   }
-  async count(args: { where: Row }) {
-    return this.rows.filter((r) => matches(r, args.where)).length;
+  count(args: { where: Row }) {
+    return Promise.resolve(
+      this.rows.filter((r) => matches(r, args.where)).length,
+    );
   }
-  async create(args: { data: Row }): Promise<Row> {
+  create(args: { data: Row }): Promise<Row> {
     const row: Row = { id: randomUUID(), ...this.defaults(), ...args.data };
     this.rows.push(row);
-    return row;
+    return Promise.resolve(row);
   }
-  async updateMany(args: { where: Row; data: Row }) {
+  updateMany(args: { where: Row; data: Row }) {
     const hit = this.rows.filter((r) => matches(r, args.where));
     hit.forEach((r) => Object.assign(r, args.data));
-    return { count: hit.length };
+    return Promise.resolve({ count: hit.length });
   }
 }
 
@@ -155,12 +169,17 @@ export function fakePrisma(schools: string[] = [SCHOOL]) {
     })),
     audit_logs: new FakeTable(),
     organizations: {
-      findFirst: async (args: { where: { tenant_id: string; id?: string } }) =>
-        args.where.tenant_id === TENANT && args.where.id && schools.includes(args.where.id)
-          ? { id: args.where.id }
-          : null,
+      findFirst: (args: { where: { tenant_id: string; id?: string } }) =>
+        Promise.resolve(
+          args.where.tenant_id === TENANT &&
+            args.where.id &&
+            schools.includes(args.where.id)
+            ? { id: args.where.id }
+            : null,
+        ),
     },
-    $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => fn(prisma),
+    $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> =>
+      fn(prisma),
   };
   return prisma;
 }

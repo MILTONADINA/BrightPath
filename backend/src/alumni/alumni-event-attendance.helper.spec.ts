@@ -39,23 +39,40 @@ const matches = (row: Row, where: Row) =>
 function makeDeps() {
   const scope = { tenant_id: T, organization_id: ORG };
   const checkIns: Row[] = [
-    { ...scope, id: 'ci-1', event_id: EVENT, event_version: 2, participant_id: PARTICIPANT, corrects_id: null },
+    {
+      ...scope,
+      id: 'ci-1',
+      event_id: EVENT,
+      event_version: 2,
+      participant_id: PARTICIPANT,
+      corrects_id: null,
+    },
   ];
   const decisions: Row[] = [];
   const registrations = jest.fn();
   const prisma = {
     alumni_event_registrations: { findFirst: registrations },
     alumni_event_ops_check_ins: {
-      findFirst: jest.fn(async ({ where }: { where: Row }) => checkIns.find((row) => matches(row, where)) ?? null),
+      findFirst: jest.fn(
+        async ({ where }: { where: Row }) =>
+          checkIns.find((row) => matches(row, where)) ?? null,
+      ),
     },
     alumni_event_ops_attendance_decisions: {
       findFirst: jest.fn(async ({ where }: { where: Row }) => {
-        const hits = decisions.filter((row) => matches(row, where)).sort((a, b) => (b.version as number) - (a.version as number));
+        const hits = decisions
+          .filter((row) => matches(row, where))
+          .sort((a, b) => (b.version as number) - (a.version as number));
         return hits[0] ?? null;
       }),
       create: jest.fn(async ({ data }: { data: Row }) => {
-        const clash = decisions.some((row) => row.intent_id === data.intent_id
-          || (row.event_id === data.event_id && row.participant_id === data.participant_id && row.version === data.version));
+        const clash = decisions.some(
+          (row) =>
+            row.intent_id === data.intent_id ||
+            (row.event_id === data.event_id &&
+              row.participant_id === data.participant_id &&
+              row.version === data.version),
+        );
         if (clash) throw Object.assign(new Error('unique'), { code: 'P2002' });
         const row = { id: `dec-${decisions.length + 1}`, ...data };
         decisions.push(row);
@@ -65,18 +82,43 @@ function makeDeps() {
     $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
   };
   const audit = { logAwait: jest.fn(async () => undefined) };
-  return { checkIns, decisions, registrations, audit, deps: { prisma, audit } as never };
+  return {
+    checkIns,
+    decisions,
+    registrations,
+    audit,
+    deps: { prisma, audit } as never,
+  };
 }
 
 const ports: AlumniEventOpsPorts = {
   ...UNCONFIGURED_EVENT_OPS_PORTS,
   eventVersion: async (_t, _o, eventId, version) =>
     eventId === EVENT && version === 2
-      ? { id: 'ev-v2', version: 2, state: 'PUBLISHED', audienceRuleVersionId: 'arv', windowStart: null, windowEnd: null, capacity: 10, providerSessionRef: null }
+      ? {
+          id: 'ev-v2',
+          version: 2,
+          state: 'PUBLISHED',
+          audienceRuleVersionId: 'arv',
+          windowStart: null,
+          windowEnd: null,
+          capacity: 10,
+          providerSessionRef: null,
+        }
       : null,
 };
 
-const decide = (over: Partial<{ intent_id: string; event_version: number; participant_id: string; check_in_id: string; outcome: 'PRESENT' | 'ABSENT'; reason: string; expected_version: number }> = {}) => ({
+const decide = (
+  over: Partial<{
+    intent_id: string;
+    event_version: number;
+    participant_id: string;
+    check_in_id: string;
+    outcome: 'PRESENT' | 'ABSENT';
+    reason: string;
+    expected_version: number;
+  }> = {},
+) => ({
   intent_id: 'intent-decide-1',
   organization_id: ORG,
   event_version: 2,
@@ -93,19 +135,55 @@ const decider = actor('decider-1', 'alumni.event.attendance');
 describe('FR-011 attendance is decided from check-in evidence with retained history', () => {
   it('FR-011 records present with reason and version; a replayed intent answers the same decision', async () => {
     const { deps, decisions, audit } = makeDeps();
-    const first = await recordAttendanceDecision(deps, ports, decider, EVENT, decide());
-    expect(first).toMatchObject({ outcome: 'PRESENT', reason: 'Checked in at the door', version: 1, supersedes_version: null, check_in_id: 'ci-1' });
-    const again = await recordAttendanceDecision(deps, ports, decider, EVENT, decide());
+    const first = await recordAttendanceDecision(
+      deps,
+      ports,
+      decider,
+      EVENT,
+      decide(),
+    );
+    expect(first).toMatchObject({
+      outcome: 'PRESENT',
+      reason: 'Checked in at the door',
+      version: 1,
+      supersedes_version: null,
+      check_in_id: 'ci-1',
+    });
+    const again = await recordAttendanceDecision(
+      deps,
+      ports,
+      decider,
+      EVENT,
+      decide(),
+    );
     expect(again.id).toBe(first.id);
     expect(decisions).toHaveLength(1);
-    expect(audit.logAwait).toHaveBeenCalledWith(expect.objectContaining({ resourceType: 'alumni.event.attendance.decided' }), expect.objectContaining({ tx: expect.anything() }));
+    expect(audit.logAwait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resourceType: 'alumni.event.attendance.decided',
+      }),
+      expect.objectContaining({ tx: expect.anything() }),
+    );
   });
 
   it('FR-011 registration alone cannot mark present or no-show', async () => {
     const { deps, decisions, registrations } = makeDeps();
     for (const outcome of ['PRESENT', 'ABSENT'] as const) {
-      expect(await codeOf(recordAttendanceDecision(deps, ports, decider, EVENT, decide({ intent_id: `intent-reg-${outcome}`, participant_id: REGISTERED_ONLY, outcome }))))
-        .toBe(ErrorCode.ALUMNI_EVENT_EVIDENCE_REQUIRED);
+      expect(
+        await codeOf(
+          recordAttendanceDecision(
+            deps,
+            ports,
+            decider,
+            EVENT,
+            decide({
+              intent_id: `intent-reg-${outcome}`,
+              participant_id: REGISTERED_ONLY,
+              outcome,
+            }),
+          ),
+        ),
+      ).toBe(ErrorCode.ALUMNI_EVENT_EVIDENCE_REQUIRED);
     }
     expect(registrations).not.toHaveBeenCalled();
     expect(decisions).toHaveLength(0);
@@ -114,37 +192,129 @@ describe('FR-011 attendance is decided from check-in evidence with retained hist
   it('FR-011 a wrong operator, event or version is denied', async () => {
     const { deps, decisions } = makeDeps();
     const checkInOperator = actor('operator-1', 'alumni.event.operate');
-    expect(await codeOf(recordAttendanceDecision(deps, ports, checkInOperator, EVENT, decide()))).toBe(ErrorCode.ALUMNI_CAPABILITY_MISSING);
-    expect(await codeOf(recordAttendanceDecision(deps, ports, decider, OTHER_EVENT, decide({ intent_id: 'intent-ev' })))).toBe(ErrorCode.RESOURCE_NOT_FOUND);
-    expect(await codeOf(recordAttendanceDecision(deps, ports, decider, EVENT, decide({ intent_id: 'intent-v', event_version: 1 })))).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+    expect(
+      await codeOf(
+        recordAttendanceDecision(deps, ports, checkInOperator, EVENT, decide()),
+      ),
+    ).toBe(ErrorCode.ALUMNI_CAPABILITY_MISSING);
+    expect(
+      await codeOf(
+        recordAttendanceDecision(
+          deps,
+          ports,
+          decider,
+          OTHER_EVENT,
+          decide({ intent_id: 'intent-ev' }),
+        ),
+      ),
+    ).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+    expect(
+      await codeOf(
+        recordAttendanceDecision(
+          deps,
+          ports,
+          decider,
+          EVENT,
+          decide({ intent_id: 'intent-v', event_version: 1 }),
+        ),
+      ),
+    ).toBe(ErrorCode.RESOURCE_NOT_FOUND);
     await recordAttendanceDecision(deps, ports, decider, EVENT, decide());
-    expect(await codeOf(recordAttendanceDecision(deps, ports, decider, EVENT, decide({ intent_id: 'intent-stale', outcome: 'ABSENT', expected_version: 0 }))))
-      .toBe(ErrorCode.ALUMNI_VERSION_STALE);
+    expect(
+      await codeOf(
+        recordAttendanceDecision(
+          deps,
+          ports,
+          decider,
+          EVENT,
+          decide({
+            intent_id: 'intent-stale',
+            outcome: 'ABSENT',
+            expected_version: 0,
+          }),
+        ),
+      ),
+    ).toBe(ErrorCode.ALUMNI_VERSION_STALE);
     expect(decisions).toHaveLength(1);
   });
 
   it('FR-011 corrected evidence forces reassessment and the new decision is a separate version with history retained', async () => {
     const { deps, decisions, checkIns } = makeDeps();
     await recordAttendanceDecision(deps, ports, decider, EVENT, decide());
-    checkIns.push({ tenant_id: T, organization_id: ORG, id: 'ci-2', event_id: EVENT, event_version: 2, participant_id: PARTICIPANT, corrects_id: 'ci-1' });
+    checkIns.push({
+      tenant_id: T,
+      organization_id: ORG,
+      id: 'ci-2',
+      event_id: EVENT,
+      event_version: 2,
+      participant_id: PARTICIPANT,
+      corrects_id: 'ci-1',
+    });
     // Deciding again from the superseded item is refused.
-    expect(await codeOf(recordAttendanceDecision(deps, ports, decider, EVENT, decide({ intent_id: 'intent-old', expected_version: 1 }))))
-      .toBe(ErrorCode.ALUMNI_VERSION_STALE);
-    const reassessed = await recordAttendanceDecision(deps, ports, decider, EVENT, decide({ intent_id: 'intent-reassess', check_in_id: 'ci-2', outcome: 'ABSENT', reason: 'Disputed: left before start', expected_version: 1 }));
-    expect(reassessed).toMatchObject({ version: 2, supersedes_version: 1, outcome: 'ABSENT', check_in_id: 'ci-2' });
-    expect(decisions.map((row) => [row.version, row.outcome])).toEqual([[1, 'PRESENT'], [2, 'ABSENT']]);
+    expect(
+      await codeOf(
+        recordAttendanceDecision(
+          deps,
+          ports,
+          decider,
+          EVENT,
+          decide({ intent_id: 'intent-old', expected_version: 1 }),
+        ),
+      ),
+    ).toBe(ErrorCode.ALUMNI_VERSION_STALE);
+    const reassessed = await recordAttendanceDecision(
+      deps,
+      ports,
+      decider,
+      EVENT,
+      decide({
+        intent_id: 'intent-reassess',
+        check_in_id: 'ci-2',
+        outcome: 'ABSENT',
+        reason: 'Disputed: left before start',
+        expected_version: 1,
+      }),
+    );
+    expect(reassessed).toMatchObject({
+      version: 2,
+      supersedes_version: 1,
+      outcome: 'ABSENT',
+      check_in_id: 'ci-2',
+    });
+    expect(decisions.map((row) => [row.version, row.outcome])).toEqual([
+      [1, 'PRESENT'],
+      [2, 'ABSENT'],
+    ]);
     expect(checkIns.find((row) => row.id === 'ci-1')).toBeDefined();
   });
 
   it('FR-011 attendance creates no survey, media or communication permission', async () => {
     const { deps } = makeDeps();
-    const result = await recordAttendanceDecision(deps, ports, decider, EVENT, decide());
-    expect(result.derived_permissions).toEqual({ media: false, feedback: false, messaging: false });
+    const result = await recordAttendanceDecision(
+      deps,
+      ports,
+      decider,
+      EVENT,
+      decide(),
+    );
+    expect(result.derived_permissions).toEqual({
+      media: false,
+      feedback: false,
+      messaging: false,
+    });
   });
 
   it('FR-011 a refused decision is audited by code without the participant', async () => {
     const { deps, audit } = makeDeps();
-    await codeOf(recordAttendanceDecision(deps, ports, decider, EVENT, decide({ participant_id: REGISTERED_ONLY })));
+    await codeOf(
+      recordAttendanceDecision(
+        deps,
+        ports,
+        decider,
+        EVENT,
+        decide({ participant_id: REGISTERED_ONLY }),
+      ),
+    );
     const logged = JSON.stringify(audit.logAwait.mock.calls);
     expect(logged).toContain(ErrorCode.ALUMNI_EVENT_EVIDENCE_REQUIRED);
     expect(logged).not.toContain(REGISTERED_ONLY);

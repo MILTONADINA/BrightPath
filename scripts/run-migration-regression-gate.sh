@@ -3,11 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=55
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=221
+readonly MINIMUM_MIGRATION_FILES=199
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=1304
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=272
+readonly MINIMUM_MIGRATION_TESTS=1355
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
@@ -15,7 +15,9 @@ readonly R124_SCHOOL_SCOPE_POSTGRES_FILE="supabase/migrations/tests/r124_school_
 readonly R124_BULK_IMPORT_POSTGRES_FILE="supabase/migrations/tests/r124_bulk_import_jobs.postgres.test.mjs"
 readonly BPA_TRANSPORT_POSTGRES_FILE="supabase/migrations/tests/bpa_transport.postgres.test.mjs"
 readonly PAYMENT_REVERSAL_RACE_POSTGRES_FILE="supabase/migrations/tests/payment_reversal_money_binding_race.postgres.test.mjs"
+readonly AID_HEADROOM_POSTGRES_FILE="supabase/migrations/tests/w2_09a_aid_headroom.postgres.test.mjs"
 readonly REQUIRED_MIGRATION_FILES=(
+  supabase/migrations/tests/w2_09a_aid_headroom.postgres.test.mjs
   supabase/migrations/tests/BP-ACADEMIC-ASSIGNMENT-001.test.mjs
   supabase/migrations/tests/BP-ACADEMIC-CALENDAR-001.test.mjs
   supabase/migrations/tests/BP-ACADEMIC-COHORT-001.test.mjs
@@ -24,8 +26,11 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/BP-ATTENDANCE-POLICY-001.test.mjs
   supabase/migrations/tests/BP-ATTENDANCE-SESSION-001.test.mjs
   supabase/migrations/tests/audit_logs_school_id.test.mjs
+  supabase/migrations/tests/bff_session_stale_handle.test.mjs
   supabase/migrations/tests/bpa_transport.postgres.test.mjs
   supabase/migrations/tests/bpa_transport.test.mjs
+  supabase/migrations/tests/comm-dispatch-messages.test.mjs
+  supabase/migrations/tests/comm-dispatch-reference-contract.test.mjs
   supabase/migrations/tests/fee_policy_versions.test.mjs
   supabase/migrations/tests/fr016_grades_organization_scope.test.mjs
   supabase/migrations/tests/grade_revisions_truncate_guard.test.mjs
@@ -33,12 +38,14 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/grade_revisions_withdrawal_lock.test.mjs
   supabase/migrations/tests/grade_revisions_withdrawal_ledger_guard.test.mjs
   supabase/migrations/tests/grant_store_truncate_guard.test.mjs
+  supabase/migrations/tests/history_append_only_guards.test.mjs
   supabase/migrations/tests/import_audit_outcome_unique.test.mjs
   supabase/migrations/tests/invitation_legacy_token_erasure.test.mjs
   supabase/migrations/tests/invitation_legacy_token_expiry.test.mjs
   supabase/migrations/tests/payment_reversal_ledger.test.mjs
   supabase/migrations/tests/payment_reversal_source_money_binding.test.mjs
   supabase/migrations/tests/payment_reversal_money_binding_race.postgres.test.mjs
+  supabase/migrations/tests/provisioning_identity_custody_fence.test.mjs
   supabase/migrations/tests/r100_atomic_stripe_financial_lifecycle.test.mjs
   supabase/migrations/tests/r101_assessment_grade_max_marks.test.mjs
   supabase/migrations/tests/r101_atomic_stripe_subscription_lifecycle.test.mjs
@@ -50,6 +57,9 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/r122_postgrest_privilege_boundaries.test.mjs
   supabase/migrations/tests/r123_boarding_organization_ownership.test.mjs
   supabase/migrations/tests/release_authority_control_plane.test.mjs
+  supabase/migrations/tests/adr007_amendment4_release_control_storage.test.mjs
+  supabase/migrations/tests/control_plane_pending_elevations_amendment7.test.mjs
+  supabase/migrations/tests/operator_stepup_v4.test.mjs
   supabase/migrations/tests/r124_announcement_org_scope.test.mjs
   supabase/migrations/tests/r124_bulk_import_jobs.postgres.test.mjs
   supabase/migrations/tests/r124_currency_canonicalization.test.mjs
@@ -83,6 +93,130 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/w011_bed_allocation_invariants.test.mjs
   supabase/migrations/tests/w011_medical_envelopes.test.mjs
   supabase/migrations/tests/w012_signup_slug_allocation.test.mjs
+  supabase/migrations/tests/BP-BLUEPRINT-0464-001.workflow-outcome-admissions.test.mjs
+  supabase/migrations/tests/BP-ENROLMENT-CREATE-001.test.mjs
+  supabase/migrations/tests/FR-002.accounting-policy-versions.test.mjs
+  supabase/migrations/tests/FR-006.return-to-service.test.mjs
+  supabase/migrations/tests/FR-017.append-only-history.test.mjs
+  supabase/migrations/tests/academic_effect_intents.test.mjs
+  supabase/migrations/tests/activity_versioned_records.test.mjs
+  supabase/migrations/tests/admission_aggregates.test.mjs
+  supabase/migrations/tests/admission_capacity_reservations.test.mjs
+  supabase/migrations/tests/admission_corrections.test.mjs
+  supabase/migrations/tests/admission_decisions.test.mjs
+  supabase/migrations/tests/admission_evidence_items.test.mjs
+  supabase/migrations/tests/admission_evidence_requests.test.mjs
+  supabase/migrations/tests/admission_leads.test.mjs
+  supabase/migrations/tests/admission_offer_expiry.test.mjs
+  supabase/migrations/tests/admission_offers.test.mjs
+  supabase/migrations/tests/admission_outbox.test.mjs
+  supabase/migrations/tests/admission_reviews.test.mjs
+  supabase/migrations/tests/alumni_contribution_families.test.mjs
+  supabase/migrations/tests/alumni_inkind_finance_migrations.test.mjs
+  supabase/migrations/tests/analytics_collection_policy_withdrawal.test.mjs
+  supabase/migrations/tests/assessment_policy_definition_versions.test.mjs
+  supabase/migrations/tests/assessments_max_marks_exact.test.mjs
+  supabase/migrations/tests/asset_acquisitions.test.mjs
+  supabase/migrations/tests/asset_custody_handover.test.mjs
+  supabase/migrations/tests/asset_ownership_transaction.test.mjs
+  supabase/migrations/tests/asset_policy_versions.test.mjs
+  supabase/migrations/tests/boarding_effect_occupancy.test.mjs
+  supabase/migrations/tests/boarding_occupancy_observations.test.mjs
+  supabase/migrations/tests/boarding_placement_leave_policy.test.mjs
+  supabase/migrations/tests/boarding_recipient_status.test.mjs
+  supabase/migrations/tests/boarding_roll_call.test.mjs
+  supabase/migrations/tests/boarding_welfare_assignments.test.mjs
+  supabase/migrations/tests/clinic_visit_clinical_items.test.mjs
+  supabase/migrations/tests/clinic_visit_erasure_restriction.test.mjs
+  supabase/migrations/tests/clinic_visit_erasure_restriction_verification.test.mjs
+  supabase/migrations/tests/clinic_visit_restriction_full_freeze.test.mjs
+  supabase/migrations/tests/conduct_allegation_intake.test.mjs
+  supabase/migrations/tests/conduct_case_facts.test.mjs
+  supabase/migrations/tests/conduct_hearing_receipts.test.mjs
+  supabase/migrations/tests/conduct_protective_measures.test.mjs
+  supabase/migrations/tests/conduct_purpose_grants.test.mjs
+  supabase/migrations/tests/counseling_case_notes.test.mjs
+  supabase/migrations/tests/counseling_case_open_reassign.test.mjs
+  supabase/migrations/tests/counseling_disclosure.test.mjs
+  supabase/migrations/tests/counseling_disclosure_recipient.test.mjs
+  supabase/migrations/tests/counseling_policy_publish.test.mjs
+  supabase/migrations/tests/counseling_referral_learner_fk.test.mjs
+  supabase/migrations/tests/counseling_support_plan.test.mjs
+  supabase/migrations/tests/employment_appeal_history.test.mjs
+  supabase/migrations/tests/employment_appeals_restorations.test.mjs
+  supabase/migrations/tests/employment_case_roles.test.mjs
+  supabase/migrations/tests/employment_complaint_case_states.test.mjs
+  supabase/migrations/tests/employment_complaint_intake.test.mjs
+  supabase/migrations/tests/employment_decisions.test.mjs
+  supabase/migrations/tests/employment_exit_custody_items.test.mjs
+  supabase/migrations/tests/employment_findings.test.mjs
+  supabase/migrations/tests/employment_investigation_completion.test.mjs
+  supabase/migrations/tests/employment_investigations.test.mjs
+  supabase/migrations/tests/employment_protected_transitions.test.mjs
+  supabase/migrations/tests/employment_redundancy_proposals.test.mjs
+  supabase/migrations/tests/employment_restoration_remedies.test.mjs
+  supabase/migrations/tests/employment_safeguarding_reports.test.mjs
+  supabase/migrations/tests/employment_transfers.test.mjs
+  supabase/migrations/tests/f10_native_revocation_capability.test.mjs
+  supabase/migrations/tests/f62_sc_003_single_leaf.test.mjs
+  supabase/migrations/tests/fr003_grading_scale_versions.test.mjs
+  supabase/migrations/tests/fr005_result_mappings.test.mjs
+  supabase/migrations/tests/fr009_gpa_projections.test.mjs
+  supabase/migrations/tests/fr014_transcript_label_records.test.mjs
+  supabase/migrations/tests/fr016_attendance_leaf_scope.test.mjs
+  supabase/migrations/tests/fr016_transcript_disclosure_grants.test.mjs
+  supabase/migrations/tests/fr021_transcript_award_rules.test.mjs
+  supabase/migrations/tests/fr022_award_correction_link.test.mjs
+  supabase/migrations/tests/fr023_academic_standing_decisions.test.mjs
+  supabase/migrations/tests/fr024_support_grants.test.mjs
+  supabase/migrations/tests/fr028_academic_standing_appeals.test.mjs
+  supabase/migrations/tests/fr_007_risk_alerts_to_support_cues.test.mjs
+  supabase/migrations/tests/grade_assessment_target_expand.test.mjs
+  supabase/migrations/tests/inventory_maintenance_school_scope.test.mjs
+  supabase/migrations/tests/ledger_refund_destination.test.mjs
+  supabase/migrations/tests/library_custody_append_only.test.mjs
+  supabase/migrations/tests/library_fine_obligations.test.mjs
+  supabase/migrations/tests/library_titles_backfill.test.mjs
+  supabase/migrations/tests/lms_analytics_recognition_projections.test.mjs
+  supabase/migrations/tests/lms_assignment_model.test.mjs
+  supabase/migrations/tests/lms_content_publication_capability.test.mjs
+  supabase/migrations/tests/lms_version_provenance.test.mjs
+  supabase/migrations/tests/lms_version_provenance_assignment.test.mjs
+  supabase/migrations/tests/maintenance_completion_acceptance.test.mjs
+  supabase/migrations/tests/native_session_custody_actor_classes.test.mjs
+  supabase/migrations/tests/op_migchk_browser_grant_close.test.mjs
+  supabase/migrations/tests/op_rls_close_classification.test.mjs
+  supabase/migrations/tests/recruitment_schema.test.mjs
+  supabase/migrations/tests/report_projection_attendance_daily_version.test.mjs
+  supabase/migrations/tests/release_authority_boot_installations.test.mjs
+  supabase/migrations/tests/report_projection_attendance_daily_version.test.mjs
+  supabase/migrations/tests/research_data_grant_lifetime.test.mjs
+  supabase/migrations/tests/research_grant_issue_capability.test.mjs
+  supabase/migrations/tests/restore_note_dependencies.test.mjs
+  supabase/migrations/tests/scoped_access_path_indexes.test.mjs
+  supabase/migrations/tests/stock_ledger.test.mjs
+  supabase/migrations/tests/stock_opening_balance.test.mjs
+  supabase/migrations/tests/timetable_versions.test.mjs
+  supabase/migrations/tests/transcript_request_school_scope.test.mjs
+  supabase/migrations/tests/exam_timetable_slots_school_scope.test.mjs
+  supabase/migrations/tests/whole_chain_prisma_parity.test.mjs
+  supabase/migrations/tests/invitation_setup_claim_lineage.test.mjs
+  supabase/migrations/tests/aid_award_sponsorship_revocations.test.mjs
+  supabase/migrations/tests/BP-ACADEMIC-SUBJECT-001.effective-dates.test.mjs
+  supabase/migrations/tests/learner_onboard_intents.test.mjs
+  supabase/migrations/tests/learner_batch_placement_optional.test.mjs
+  supabase/migrations/tests/separate_enrolment_batch.test.mjs
+  supabase/migrations/tests/learner_batch_committed_effect_by_kind.test.mjs
+  supabase/migrations/tests/native_session_custody_tenant_scope.test.mjs
+  supabase/migrations/tests/native_session_custody_tenant_move.test.mjs
+  supabase/migrations/tests/aid_award_sponsorships.test.mjs
+  supabase/migrations/tests/finance_plan_referrals.test.mjs
+  supabase/migrations/tests/r124_usage_counter_current_value.test.mjs
+  supabase/migrations/tests/preflight_g3_4_academic.test.mjs
+  supabase/migrations/tests/preflight_g3_4_finance.test.mjs
+  supabase/migrations/tests/preflight_g3_4_identity_platform.test.mjs
+  supabase/migrations/tests/retire_legacy_mfa_backup_codes.test.mjs
+  supabase/migrations/tests/w013_batch_operations_organization_scope.test.mjs
 )
 
 shopt -s nullglob
@@ -92,7 +226,7 @@ shopt -u nullglob
 portable_migration_files=()
 for migration_file in "${migration_files[@]}"; do
   case "$migration_file" in
-    "$R124_FINANCE_PGLITE_FILE"|"$R124_SCHOOL_SCOPE_PGLITE_FILE"|"$R124_FINANCE_POSTGRES_FILE"|"$R124_SCHOOL_SCOPE_POSTGRES_FILE"|"$R124_BULK_IMPORT_POSTGRES_FILE"|"$PAYMENT_REVERSAL_RACE_POSTGRES_FILE"|"$BPA_TRANSPORT_POSTGRES_FILE") ;;
+    "$R124_FINANCE_PGLITE_FILE"|"$R124_SCHOOL_SCOPE_PGLITE_FILE"|"$R124_FINANCE_POSTGRES_FILE"|"$R124_SCHOOL_SCOPE_POSTGRES_FILE"|"$R124_BULK_IMPORT_POSTGRES_FILE"|"$PAYMENT_REVERSAL_RACE_POSTGRES_FILE"|"$AID_HEADROOM_POSTGRES_FILE"|"$BPA_TRANSPORT_POSTGRES_FILE") ;;
     *) portable_migration_files+=("$migration_file") ;;
   esac
 done
@@ -107,16 +241,23 @@ done
 portable_output=""
 portable_status=1
 if [ "${#portable_migration_files[@]}" -gt 0 ]; then
-  portable_output=$(node --test --test-reporter=tap "${portable_migration_files[@]}" 2>&1)
+  # Each file may own several WASM PostgreSQL engines. Keep discovery complete
+  # without letting CPU-count-based fanout exhaust a shared worker's memory.
+  portable_output=$(node --test --test-concurrency=2 --test-reporter=tap "${portable_migration_files[@]}" 2>&1)
   portable_status=$?
 fi
 
-portable_tests=$(printf '%s\n' "$portable_output" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-portable_passes=$(printf '%s\n' "$portable_output" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-portable_tests=${portable_tests:-0}
-portable_passes=${portable_passes:-0}
+# Counts come from the one canonical TAP parser (INV-VERIFY-223). Sets <prefix>_tests, _passes,
+# _skipped and _todo (a missing summary line reads as 0, which the floors below then refuse).
+tap_counts() {
+  _tc_counts=$(printf '%s\n' "$2" | node scripts/lib/node-test-count.mjs --parse)
+  read -r _tc_tests _tc_pass _tc_fail _tc_skipped _tc_todo _tc_cancelled <<TAP_COUNTS
+$_tc_counts
+TAP_COUNTS
+  eval "$1_tests=\${_tc_tests:-0} $1_passes=\${_tc_pass:-0} $1_skipped=\${_tc_skipped:-0} $1_todo=\${_tc_todo:-0}"
+}
+
+tap_counts portable "$portable_output"
 
 # INV-MONEY-015 and INV-VERIFY-002: keep the R124 finance predicate suite on
 # an explicit floor. Leaving it inside only the aggregate floor would let
@@ -129,18 +270,7 @@ if [ -f "$R124_FINANCE_PGLITE_FILE" ]; then
     "$R124_FINANCE_PGLITE_FILE" 2>&1)
   r124_pglite_status=$?
 fi
-r124_pglite_tests=$(printf '%s\n' "$r124_pglite_output" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-r124_pglite_passes=$(printf '%s\n' "$r124_pglite_output" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-r124_pglite_skipped=$(printf '%s\n' "$r124_pglite_output" \
-  | awk '/^# skipped [0-9]+$/ {print $3}' | tail -1)
-r124_pglite_todo=$(printf '%s\n' "$r124_pglite_output" \
-  | awk '/^# todo [0-9]+$/ {print $3}' | tail -1)
-r124_pglite_tests=${r124_pglite_tests:-0}
-r124_pglite_passes=${r124_pglite_passes:-0}
-r124_pglite_skipped=${r124_pglite_skipped:-0}
-r124_pglite_todo=${r124_pglite_todo:-0}
+tap_counts r124_pglite "$r124_pglite_output"
 
 # INV-TENANCY-009 and INV-VERIFY-002: keep the portable school-topology proof
 # on its own literal invocation and floor. This makes both execution
@@ -148,18 +278,7 @@ r124_pglite_todo=${r124_pglite_todo:-0}
 r124_school_pglite_output=$(node --test --test-reporter=tap \
   supabase/migrations/tests/r124_school_authorization_scope.test.mjs 2>&1)
 r124_school_pglite_status=$?
-r124_school_pglite_tests=$(printf '%s\n' "$r124_school_pglite_output" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-r124_school_pglite_passes=$(printf '%s\n' "$r124_school_pglite_output" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-r124_school_pglite_skipped=$(printf '%s\n' "$r124_school_pglite_output" \
-  | awk '/^# skipped [0-9]+$/ {print $3}' | tail -1)
-r124_school_pglite_todo=$(printf '%s\n' "$r124_school_pglite_output" \
-  | awk '/^# todo [0-9]+$/ {print $3}' | tail -1)
-r124_school_pglite_tests=${r124_school_pglite_tests:-0}
-r124_school_pglite_passes=${r124_school_pglite_passes:-0}
-r124_school_pglite_skipped=${r124_school_pglite_skipped:-0}
-r124_school_pglite_todo=${r124_school_pglite_todo:-0}
+tap_counts r124_school_pglite "$r124_school_pglite_output"
 
 migration_tests=$((portable_tests + r124_pglite_tests + r124_school_pglite_tests))
 migration_passes=$((portable_passes + r124_pglite_passes + r124_school_pglite_passes))

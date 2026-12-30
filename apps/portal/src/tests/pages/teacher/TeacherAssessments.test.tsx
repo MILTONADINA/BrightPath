@@ -79,11 +79,6 @@ const wrap = (ui: React.ReactElement) => render(
 describe('TeacherAssessments', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<TeacherAssessments />);
-    expect(container).toBeTruthy();
-  });
-
   it('opens with assessments.due_date on the tenant day (INV-TIME-001)', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));

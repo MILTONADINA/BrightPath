@@ -17,10 +17,8 @@ part 'tertiary_registration_evaluate_offering_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRegistrationEvaluateOfferingDto
     implements
-        Built<
-          TertiaryRegistrationEvaluateOfferingDto,
-          TertiaryRegistrationEvaluateOfferingDtoBuilder
-        > {
+        Built<TertiaryRegistrationEvaluateOfferingDto,
+            TertiaryRegistrationEvaluateOfferingDtoBuilder> {
   @BuiltValueField(wireName: r'offering_id')
   String get offeringId;
 
@@ -31,9 +29,9 @@ abstract class TertiaryRegistrationEvaluateOfferingDto
 
   TertiaryRegistrationEvaluateOfferingDto._();
 
-  factory TertiaryRegistrationEvaluateOfferingDto([
-    void updates(TertiaryRegistrationEvaluateOfferingDtoBuilder b),
-  ]) = _$TertiaryRegistrationEvaluateOfferingDto;
+  factory TertiaryRegistrationEvaluateOfferingDto(
+          [void updates(TertiaryRegistrationEvaluateOfferingDtoBuilder b)]) =
+      _$TertiaryRegistrationEvaluateOfferingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRegistrationEvaluateOfferingDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$TertiaryRegistrationEvaluateOfferingDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationEvaluateOfferingDto,
-    _$TertiaryRegistrationEvaluateOfferingDto,
+    _$TertiaryRegistrationEvaluateOfferingDto
   ];
 
   @override
@@ -67,9 +65,8 @@ class _$TertiaryRegistrationEvaluateOfferingDtoSerializer
     yield r'failing';
     yield serializers.serialize(
       object.failing,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryRegistrationEvaluateOfferingDtoFailingEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(TertiaryRegistrationEvaluateOfferingDtoFailingEnum)]),
     );
   }
 
@@ -79,11 +76,9 @@ class _$TertiaryRegistrationEvaluateOfferingDtoSerializer
     TertiaryRegistrationEvaluateOfferingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -108,9 +103,8 @@ class _$TertiaryRegistrationEvaluateOfferingDtoSerializer
         case r'failing':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryRegistrationEvaluateOfferingDtoFailingEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(TertiaryRegistrationEvaluateOfferingDtoFailingEnum)]),
           ) as BuiltList<TertiaryRegistrationEvaluateOfferingDtoFailingEnum>;
           result.failing.replace(valueDes);
           break;
@@ -167,23 +161,23 @@ class TertiaryRegistrationEvaluateOfferingDtoFailingEnum extends EnumClass {
       _$tertiaryRegistrationEvaluateOfferingDtoFailingEnum_load;
   @BuiltValueEnumConst(wireName: r'accommodation')
   static const TertiaryRegistrationEvaluateOfferingDtoFailingEnum
-  accommodation =
+      accommodation =
       _$tertiaryRegistrationEvaluateOfferingDtoFailingEnum_accommodation;
   @BuiltValueEnumConst(wireName: r'timetable_collision')
   static const TertiaryRegistrationEvaluateOfferingDtoFailingEnum
-  timetableCollision =
+      timetableCollision =
       _$tertiaryRegistrationEvaluateOfferingDtoFailingEnum_timetableCollision;
 
   static Serializer<TertiaryRegistrationEvaluateOfferingDtoFailingEnum>
-  get serializer =>
-      _$tertiaryRegistrationEvaluateOfferingDtoFailingEnumSerializer;
+      get serializer =>
+          _$tertiaryRegistrationEvaluateOfferingDtoFailingEnumSerializer;
 
   const TertiaryRegistrationEvaluateOfferingDtoFailingEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryRegistrationEvaluateOfferingDtoFailingEnum>
-  get values => _$tertiaryRegistrationEvaluateOfferingDtoFailingEnumValues;
+      get values => _$tertiaryRegistrationEvaluateOfferingDtoFailingEnumValues;
   static TertiaryRegistrationEvaluateOfferingDtoFailingEnum valueOf(
-    String name,
-  ) => _$tertiaryRegistrationEvaluateOfferingDtoFailingEnumValueOf(name);
+          String name) =>
+      _$tertiaryRegistrationEvaluateOfferingDtoFailingEnumValueOf(name);
 }

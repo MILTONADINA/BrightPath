@@ -20,10 +20,8 @@ part 'asset_stock_ledger_controller_classify_item200_response.g.dart';
 @BuiltValue()
 abstract class AssetStockLedgerControllerClassifyItem200Response
     implements
-        Built<
-          AssetStockLedgerControllerClassifyItem200Response,
-          AssetStockLedgerControllerClassifyItem200ResponseBuilder
-        > {
+        Built<AssetStockLedgerControllerClassifyItem200Response,
+            AssetStockLedgerControllerClassifyItem200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AssetStockLedgerControllerClassifyItem200Response
 
   AssetStockLedgerControllerClassifyItem200Response._();
 
-  factory AssetStockLedgerControllerClassifyItem200Response([
-    void updates(AssetStockLedgerControllerClassifyItem200ResponseBuilder b),
-  ]) = _$AssetStockLedgerControllerClassifyItem200Response;
+  factory AssetStockLedgerControllerClassifyItem200Response(
+          [void updates(
+              AssetStockLedgerControllerClassifyItem200ResponseBuilder b)]) =
+      _$AssetStockLedgerControllerClassifyItem200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetStockLedgerControllerClassifyItem200ResponseBuilder b,
-  ) => b;
+          AssetStockLedgerControllerClassifyItem200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetStockLedgerControllerClassifyItem200Response>
-  get serializer =>
-      _$AssetStockLedgerControllerClassifyItem200ResponseSerializer();
+      get serializer =>
+          _$AssetStockLedgerControllerClassifyItem200ResponseSerializer();
 }
 
 class _$AssetStockLedgerControllerClassifyItem200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AssetStockLedgerControllerClassifyItem200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockLedgerControllerClassifyItem200Response,
-    _$AssetStockLedgerControllerClassifyItem200Response,
+    _$AssetStockLedgerControllerClassifyItem200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AssetStockLedgerControllerClassifyItem200ResponseSerializer
     AssetStockLedgerControllerClassifyItem200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

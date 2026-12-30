@@ -35,10 +35,6 @@ describe('PrincipalApprovalsListController', () => {
 
   const req = { user: { sub: 'user-1' } } as any;
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates pendingAssessments with the JWT subject', async () => {
     await expect(controller.pendingAssessments(req)).resolves.toEqual([
       { id: 'a1' },
@@ -47,10 +43,14 @@ describe('PrincipalApprovalsListController', () => {
   });
 
   it('delegates pendingLeaveRequests with the JWT subject', async () => {
-    await expect(controller.pendingLeaveRequests(req)).resolves.toEqual([
+    const page = { limit: 100 };
+    await expect(controller.pendingLeaveRequests(req, page)).resolves.toEqual([
       { id: 'l1' },
     ]);
-    expect(mockService.pendingLeaveRequests).toHaveBeenCalledWith('user-1');
+    expect(mockService.pendingLeaveRequests).toHaveBeenCalledWith(
+      'user-1',
+      page,
+    );
   });
 
   it('delegates recentCommunications with the JWT subject', async () => {

@@ -84,9 +84,11 @@ beforeEach(() => {
 });
 
 describe('ResearchProjects', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ResearchProjects />);
-    expect(container).toBeTruthy();
+  it('shows the Research Projects header and a "No research projects found" empty state when there are none', () => {
+    const { getByTestId, getByText, queryByTestId } = wrap(<ResearchProjects />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Research Projects');
+    expect(getByText('No research projects found')).toBeInTheDocument();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it.each([

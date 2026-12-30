@@ -17,10 +17,8 @@ part 'integrations_dependent_operation_verdict_dto.g.dart';
 @BuiltValue()
 abstract class IntegrationsDependentOperationVerdictDto
     implements
-        Built<
-          IntegrationsDependentOperationVerdictDto,
-          IntegrationsDependentOperationVerdictDtoBuilder
-        > {
+        Built<IntegrationsDependentOperationVerdictDto,
+            IntegrationsDependentOperationVerdictDtoBuilder> {
   @BuiltValueField(wireName: r'catalogue_operation_id')
   String get catalogueOperationId;
 
@@ -33,9 +31,9 @@ abstract class IntegrationsDependentOperationVerdictDto
 
   IntegrationsDependentOperationVerdictDto._();
 
-  factory IntegrationsDependentOperationVerdictDto([
-    void updates(IntegrationsDependentOperationVerdictDtoBuilder b),
-  ]) = _$IntegrationsDependentOperationVerdictDto;
+  factory IntegrationsDependentOperationVerdictDto(
+          [void updates(IntegrationsDependentOperationVerdictDtoBuilder b)]) =
+      _$IntegrationsDependentOperationVerdictDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IntegrationsDependentOperationVerdictDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$IntegrationsDependentOperationVerdictDtoSerializer
   @override
   final Iterable<Type> types = const [
     IntegrationsDependentOperationVerdictDto,
-    _$IntegrationsDependentOperationVerdictDto,
+    _$IntegrationsDependentOperationVerdictDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$IntegrationsDependentOperationVerdictDtoSerializer
     IntegrationsDependentOperationVerdictDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

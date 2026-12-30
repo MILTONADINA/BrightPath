@@ -38,9 +38,11 @@ jobs:
     name: Enforcement machinery
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      # ^ pnpm/action-setup@v6, pinned by commit; scripts/scan-edge-unchecked-writes.test.mjs
+      #   locates this step by that name to prove it runs before the frozen install.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '24.21.0'
           cache: pnpm
@@ -76,14 +78,14 @@ jobs:
               echo "PASS: $file ($pass/$tests, floor $floor)"
             fi
           }
-          run_proof scripts/scan-edge-unchecked-writes.test.mjs 14
+          run_proof scripts/scan-edge-unchecked-writes.test.mjs 26
           run_proof scripts/flutter-size-gate-floor.test.mjs 6
           run_proof scripts/portal-typecheck-diagnostics.test.mjs 7
-          run_proof scripts/portal-typecheck-baseline.test.mjs 18
+          run_proof scripts/portal-typecheck-baseline.test.mjs 28
           run_proof scripts/portal-production-build.test.mjs 8
           run_proof scripts/portal-stripe-typecheck.test.mjs 2
           run_proof scripts/check-openapi-response-schemas.test.mjs 5
-          run_proof scripts/shrink-only-ratchet.test.mjs 13
+          run_proof scripts/shrink-only-ratchet.test.mjs 17
           run_proof scripts/ratchet-bootstrap-proposals.test.mjs 5
           exit "$status"
 

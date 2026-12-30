@@ -40,7 +40,8 @@ export interface QueuedIntentEnvelope {
   generationStamp: string;
 }
 
-export type QueuedIntentAdmission = 'execute' | 'denied' | 'reconcile_only' | 'already_settled';
+export type QueuedIntentAdmission =
+  'execute' | 'denied' | 'reconcile_only' | 'already_settled';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -71,13 +72,19 @@ export function queuedPrincipalOf(payload: unknown): string | null {
     if (typeof value === 'string' && UUID.test(value)) return value;
   }
   const governance = asRecord(data.governance);
-  if (governance?.actorKind === 'route' && typeof governance.actorId === 'string') {
+  if (
+    governance?.actorKind === 'route' &&
+    typeof governance.actorId === 'string'
+  ) {
     return UUID.test(governance.actorId) ? governance.actorId : null;
   }
   return null;
 }
 
-function scopeOf(payload: Record<string, unknown>, tenantId: string): AuthorityScope {
+function scopeOf(
+  payload: Record<string, unknown>,
+  tenantId: string,
+): AuthorityScope {
   const org = payload.organizationId ?? payload.schoolId;
   return typeof org === 'string' && UUID.test(org)
     ? { kind: 'leaf', tenantId, organizationId: org }
@@ -86,7 +93,11 @@ function scopeOf(payload: Record<string, unknown>, tenantId: string): AuthorityS
 
 function envelopeOf(payload: unknown): QueuedIntentEnvelope | null {
   const raw = asRecord(asRecord(payload)?.[QUEUED_INTENT_AUTHORITY_KEY]);
-  if (!raw || typeof raw.principalId !== 'string' || typeof raw.generationStamp !== 'string') {
+  if (
+    !raw ||
+    typeof raw.principalId !== 'string' ||
+    typeof raw.generationStamp !== 'string'
+  ) {
     return null;
   }
   const scope = asRecord(raw.scope);
@@ -95,7 +106,11 @@ function envelopeOf(payload: unknown): QueuedIntentEnvelope | null {
     return {
       principalId: raw.principalId,
       generationStamp: raw.generationStamp,
-      scope: { kind: 'leaf', tenantId: scope.tenantId, organizationId: scope.organizationId },
+      scope: {
+        kind: 'leaf',
+        tenantId: scope.tenantId,
+        organizationId: scope.organizationId,
+      },
     };
   }
   if (scope.kind !== 'tenant') return null;
@@ -115,7 +130,9 @@ const DECIDED_REVOCATION_CODES: ReadonlySet<string> = new Set([
 /** A decided refusal (revoked, stale, foreign scope, tenant no longer live). */
 function isDecidedRevocation(error: unknown): boolean {
   if (error instanceof UnauthorizedException) return true;
-  return error instanceof DomainException && DECIDED_REVOCATION_CODES.has(error.code);
+  return (
+    error instanceof DomainException && DECIDED_REVOCATION_CODES.has(error.code)
+  );
 }
 
 export interface AdmissionJob {
@@ -138,12 +155,18 @@ export class QueuedIntentAuthorityGate {
    * Stamp a principal-bearing payload. Authority must be current now: a
    * principal that is already revoked cannot enqueue (the stamp call throws).
    */
-  async stampPayload(payload: unknown, tenantId: string | null): Promise<unknown> {
+  async stampPayload(
+    payload: unknown,
+    tenantId: string | null,
+  ): Promise<unknown> {
     const principalId = queuedPrincipalOf(payload);
     const data = asRecord(payload);
     if (!principalId || !data) return payload; // system job: unchanged path
     if (!tenantId) {
-      throw new DomainException(ErrorCode.AUTHORITY_INTENT_REVOKED, 'Authority is not current');
+      throw new DomainException(
+        ErrorCode.AUTHORITY_INTENT_REVOKED,
+        'Authority is not current',
+      );
     }
     const scope = scopeOf(data, tenantId);
     const generationStamp = await stampQueuedIntent(
@@ -151,7 +174,11 @@ export class QueuedIntentAuthorityGate {
       { userId: principalId, tenantId },
       scope,
     );
-    const envelope: QueuedIntentEnvelope = { principalId, scope, generationStamp };
+    const envelope: QueuedIntentEnvelope = {
+      principalId,
+      scope,
+      generationStamp,
+    };
     return { ...data, [QUEUED_INTENT_AUTHORITY_KEY]: envelope };
   }
 
@@ -163,13 +190,23 @@ export class QueuedIntentAuthorityGate {
    * `dispatching` manual-reconciliation set, never re-executed or relabelled
    * as denied).
    */
-  async admit(job: AdmissionJob, state: QueuedIntentState = 'queued'): Promise<QueuedIntentAdmission> {
+  async admit(
+    job: AdmissionJob,
+    state: QueuedIntentState = 'queued',
+  ): Promise<QueuedIntentAdmission> {
     const principalId = queuedPrincipalOf(job.payload);
     const envelope = envelopeOf(job.payload);
     if (!principalId && !envelope) return 'execute'; // system job
     try {
-      if (!envelope || envelope.principalId !== principalId || envelope.scope.tenantId !== job.tenant_id) {
-        throw new DomainException(ErrorCode.AUTHORITY_INTENT_REVOKED, 'Authority is not current');
+      if (
+        !envelope ||
+        envelope.principalId !== principalId ||
+        envelope.scope.tenantId !== job.tenant_id
+      ) {
+        throw new DomainException(
+          ErrorCode.AUTHORITY_INTENT_REVOKED,
+          'Authority is not current',
+        );
       }
       const decision = await assertQueuedIntentAuthority(
         this.generations,
@@ -195,15 +232,23 @@ export class QueuedIntentAuthorityGate {
    * in this tenant and, for a leaf scope, in that school (a tenant-wide role
    * row has organization_id null). Explicit tenant and school predicates.
    */
-  private async grantStillHeld(envelope: QueuedIntentEnvelope): Promise<boolean> {
+  private async grantStillHeld(
+    envelope: QueuedIntentEnvelope,
+  ): Promise<boolean> {
     const where: Prisma.user_rolesWhereInput = {
       user_id: envelope.principalId,
       tenant_id: envelope.scope.tenantId,
     };
     if (envelope.scope.kind === 'leaf') {
-      where.OR = [{ organization_id: envelope.scope.organizationId }, { organization_id: null }];
+      where.OR = [
+        { organization_id: envelope.scope.organizationId },
+        { organization_id: null },
+      ];
     }
-    const row = await this.prisma.user_roles.findFirst({ where, select: { id: true } });
+    const row = await this.prisma.user_roles.findFirst({
+      where,
+      select: { id: true },
+    });
     return row !== null;
   }
 
@@ -218,7 +263,9 @@ export class QueuedIntentAuthorityGate {
         updated_at: new Date(),
       },
     });
-    this.logger.warn(`Queued ${job.queue} intent denied before effect: authority withdrawn`);
+    this.logger.warn(
+      `Queued ${job.queue} intent denied before effect: authority withdrawn`,
+    );
   }
 
   private async toReconciliation(jobId: string): Promise<void> {
@@ -233,7 +280,13 @@ export class QueuedIntentAuthorityGate {
 export async function enqueueStampedJob(
   prisma: PrismaService,
   gate: Pick<QueuedIntentAuthorityGate, 'stampPayload'>,
-  job: { queue: string; name: string; payload: unknown; maxAttempts: number; tenantId?: string },
+  job: {
+    queue: string;
+    name: string;
+    payload: unknown;
+    maxAttempts: number;
+    tenantId?: string;
+  },
 ): Promise<{ id: string }> {
   const tenantId = toUuidOrNull(job.tenantId);
   const payload = await gate.stampPayload(job.payload, tenantId);

@@ -20,10 +20,8 @@ part 'lms_offline_experience_controller_authorize200_response.g.dart';
 @BuiltValue()
 abstract class LmsOfflineExperienceControllerAuthorize200Response
     implements
-        Built<
-          LmsOfflineExperienceControllerAuthorize200Response,
-          LmsOfflineExperienceControllerAuthorize200ResponseBuilder
-        > {
+        Built<LmsOfflineExperienceControllerAuthorize200Response,
+            LmsOfflineExperienceControllerAuthorize200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class LmsOfflineExperienceControllerAuthorize200Response
 
   LmsOfflineExperienceControllerAuthorize200Response._();
 
-  factory LmsOfflineExperienceControllerAuthorize200Response([
-    void updates(LmsOfflineExperienceControllerAuthorize200ResponseBuilder b),
-  ]) = _$LmsOfflineExperienceControllerAuthorize200Response;
+  factory LmsOfflineExperienceControllerAuthorize200Response(
+          [void updates(
+              LmsOfflineExperienceControllerAuthorize200ResponseBuilder b)]) =
+      _$LmsOfflineExperienceControllerAuthorize200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsOfflineExperienceControllerAuthorize200ResponseBuilder b,
-  ) => b;
+          LmsOfflineExperienceControllerAuthorize200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsOfflineExperienceControllerAuthorize200Response>
-  get serializer =>
-      _$LmsOfflineExperienceControllerAuthorize200ResponseSerializer();
+      get serializer =>
+          _$LmsOfflineExperienceControllerAuthorize200ResponseSerializer();
 }
 
 class _$LmsOfflineExperienceControllerAuthorize200ResponseSerializer
     implements
         PrimitiveSerializer<
-          LmsOfflineExperienceControllerAuthorize200Response
-        > {
+            LmsOfflineExperienceControllerAuthorize200Response> {
   @override
   final Iterable<Type> types = const [
     LmsOfflineExperienceControllerAuthorize200Response,
-    _$LmsOfflineExperienceControllerAuthorize200Response,
+    _$LmsOfflineExperienceControllerAuthorize200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$LmsOfflineExperienceControllerAuthorize200ResponseSerializer
     LmsOfflineExperienceControllerAuthorize200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

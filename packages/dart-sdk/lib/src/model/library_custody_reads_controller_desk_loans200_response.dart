@@ -20,10 +20,8 @@ part 'library_custody_reads_controller_desk_loans200_response.g.dart';
 @BuiltValue()
 abstract class LibraryCustodyReadsControllerDeskLoans200Response
     implements
-        Built<
-          LibraryCustodyReadsControllerDeskLoans200Response,
-          LibraryCustodyReadsControllerDeskLoans200ResponseBuilder
-        > {
+        Built<LibraryCustodyReadsControllerDeskLoans200Response,
+            LibraryCustodyReadsControllerDeskLoans200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LibraryCustodyReadsControllerDeskLoans200Response
 
   LibraryCustodyReadsControllerDeskLoans200Response._();
 
-  factory LibraryCustodyReadsControllerDeskLoans200Response([
-    void updates(LibraryCustodyReadsControllerDeskLoans200ResponseBuilder b),
-  ]) = _$LibraryCustodyReadsControllerDeskLoans200Response;
+  factory LibraryCustodyReadsControllerDeskLoans200Response(
+          [void updates(
+              LibraryCustodyReadsControllerDeskLoans200ResponseBuilder b)]) =
+      _$LibraryCustodyReadsControllerDeskLoans200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryCustodyReadsControllerDeskLoans200ResponseBuilder b,
-  ) => b;
+          LibraryCustodyReadsControllerDeskLoans200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryCustodyReadsControllerDeskLoans200Response>
-  get serializer =>
-      _$LibraryCustodyReadsControllerDeskLoans200ResponseSerializer();
+      get serializer =>
+          _$LibraryCustodyReadsControllerDeskLoans200ResponseSerializer();
 }
 
 class _$LibraryCustodyReadsControllerDeskLoans200ResponseSerializer
@@ -59,7 +58,7 @@ class _$LibraryCustodyReadsControllerDeskLoans200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LibraryCustodyReadsControllerDeskLoans200Response,
-    _$LibraryCustodyReadsControllerDeskLoans200Response,
+    _$LibraryCustodyReadsControllerDeskLoans200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LibraryCustodyReadsControllerDeskLoans200ResponseSerializer
     LibraryCustodyReadsControllerDeskLoans200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

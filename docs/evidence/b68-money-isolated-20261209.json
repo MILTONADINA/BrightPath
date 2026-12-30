@@ -1,0 +1,37 @@
+{
+  "scope": "SEC-085 isolated money correction; local component verification, not a live-provider or release receipt",
+  "source_inputs": {
+    "backend/src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts": "sha256:5e188382d7dc174efdc328471160cd630f9ede64f05b404e89bb59118956bbbc",
+    "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts": "sha256:ac5a1eda411f78bff54dd4ab007f7a5efaa838c581b19ff5cdc44969b84ca9db",
+    "backend/src/finance-collection/provider/provider.spec-harness.ts": "sha256:7749f9856fbc267fc2297699f084427b7e254689b11f99a12154f2cf195db2da",
+    "backend/src/finance/payment-plan-invoice-link.helper.spec.ts": "sha256:c021113d2a718e1917f21a80b9e361022daaf2a68959dba64cb2e3b04d082bee",
+    "backend/src/finance/payment-plan-invoice-link.helper.ts": "sha256:a89502b716a70e283ac0d5a0d0d0d5a7e14c290d0225f3931757425b0bc61efb"
+  },
+  "checks": [
+    {
+      "command": "npx jest --runTestsByPath src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts src/finance/payment-plan-invoice-link.helper.spec.ts --maxWorkers=2",
+      "exit_code": 0,
+      "evidence_log_line": "Tests:       19 passed, 19 total"
+    },
+    {
+      "command": "node scripts/run-pg-effect-fences.mjs --ledger-regression",
+      "exit_code": 0,
+      "evidence_log_line": "PG_FENCES_LEDGER_RESULT exit=0 passed=11 failed=0 total=11 skipped=0 todo=0"
+    },
+    {
+      "command": "node scripts/run-pg-effect-fences.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "PG_FENCES_RESULT exit=0 passed=12 failed=0 total=12 skipped=0 todo=0"
+    }
+  ],
+  "mutation": {
+    "change": "replace shared aid-aware chargeable balance with the legacy paid-only balance",
+    "expected_exit_code": 1,
+    "evidence_log_line": "MUTATION_MONEY_AID_BLIND_EXIT=1",
+    "restored_evidence_log_line": "MONEY_SCOPED_RESTORED_EXIT=0"
+  },
+  "limits": [
+    "PostgreSQL runs are component preservation proofs, not direct provider-intent table or live provider proofs.",
+    "Full backend, portal and Flutter suites: NOT RUN (orchestrator)."
+  ]
+}

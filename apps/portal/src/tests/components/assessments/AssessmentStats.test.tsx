@@ -33,10 +33,20 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AssessmentStats', () => {
-  it('renders without crashing', () => {
-    fetchAssessmentWorkflowStats.mockResolvedValue({ total: 0, completed: 0, pending: 0, inReview: 0 });
-    const { container } = wrap(<AssessmentStats />);
-    expect(container).toBeTruthy();
+  it('fetches the workflow stats and shows each figure under its card title', async () => {
+    fetchAssessmentWorkflowStats.mockReset();
+    fetchAssessmentWorkflowStats.mockResolvedValue({ total: 12, completed: 7, pending: 3, inReview: 2 });
+    wrap(<AssessmentStats />);
+    const statOf = async (title: string) => {
+      const heading = await screen.findByText(title);
+      return heading.closest('[data-testid="card"]')?.querySelector('[data-testid="cardcontent"]')?.textContent?.trim();
+    };
+    expect(await statOf('Total Assessments')).toBe('12');
+    expect(await statOf('Completed')).toBe('7');
+    expect(await statOf('Pending')).toBe('3');
+    expect(await statOf('In Review')).toBe('2');
+    expect(fetchAssessmentWorkflowStats).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Assessment statistics unavailable')).toBeNull();
   });
 
   it('shows a failure instead of four fabricated zero statistics', async () => {

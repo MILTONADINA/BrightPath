@@ -78,7 +78,10 @@ export interface ReleaseEvidenceSnapshot {
  * contract; no implementation is registered today (wiring.md).
  */
 export interface ReleaseEvidenceReader {
-  snapshot(journeyId: string, environment: string): ReleaseEvidenceSnapshot | null;
+  snapshot(
+    journeyId: string,
+    environment: string,
+  ): ReleaseEvidenceSnapshot | null;
 }
 
 export type ReleaseEvidenceDenialReason =
@@ -155,12 +158,24 @@ export function journeyReleaseVerdict(
   }
   const acceptance = releaseAcceptance(snapshot.claim, snapshot.records);
   if (!acceptance.admitted) {
-    return denied('RELEASE_EVIDENCE_INCOMPLETE', acceptance.missing, implementation);
+    return denied(
+      'RELEASE_EVIDENCE_INCOMPLETE',
+      acceptance.missing,
+      implementation,
+    );
   }
   if (snapshot.attendance) {
-    const receipt = attendanceNarrowingVerdict(snapshot.attendance, namedDevice);
+    const receipt = attendanceNarrowingVerdict(
+      snapshot.attendance,
+      namedDevice,
+    );
     if (receipt) {
-      return denied('ATTENDANCE_ROWS_WITHDRAWN', ['attendance_register_commit'], implementation, receipt);
+      return denied(
+        'ATTENDANCE_ROWS_WITHDRAWN',
+        ['attendance_register_commit'],
+        implementation,
+        receipt,
+      );
     }
   }
   return {
@@ -180,7 +195,12 @@ export function releaseEvidenceDecision(
   signedAuthority: boolean = SIGNED_RELEASE_PROFILE_AUTHORITY,
   namedDevice: string | null = RELEASE_NAMED_LOW_END_DEVICE,
 ): ReleaseEvidenceDecision {
-  const verdict = journeyReleaseVerdict(journeyId ?? '', snapshot, runtimeEnvironment, namedDevice);
+  const verdict = journeyReleaseVerdict(
+    journeyId ?? '',
+    snapshot,
+    runtimeEnvironment,
+    namedDevice,
+  );
   if (!verdict.release_accepted) return { serve: false, ...verdict };
   if (signedAuthority !== true) {
     return {

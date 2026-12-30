@@ -1,0 +1,42 @@
+# Local fuzzing schedule for BrightPath parsers and public endpoints.
+#
+# Doc: docs/security/FUZZING_AND_INTAKE.md (section 3).
+# STATUS: EXAMPLE ONLY. The runner script named below does not exist yet
+# (GAP F1 in that document). Nothing runs until someone builds it and installs
+# this file by hand with `crontab -e`.
+#
+# Why host cron and not GitHub Actions: the repository's workflow headers say
+# security scans run only on pushes to main or manual dispatch, with no schedule
+# trigger (.github/workflows/nuclei-scan.yml:4-5, INV-VERIFY-050). GitHub-hosted
+# minutes are exhausted and CI runs on the owner's Mac (docs/ops/LOCAL_ACTIONS_RUNNER.md:3-8).
+# A schedule therefore lives on the owner's Mac, the same way
+# deploy/selfhost/crontab.example schedules the backend jobs.
+#
+# Rules for the runner:
+#   - Target the LOCAL self-host staging stack with SYNTHETIC data only.
+#     Never point it at production or at any host that holds real data.
+#   - Cap parallelism: jest --maxWorkers=3. This Mac runs many jobs at once.
+#   - Time-box every target (BP_FUZZ_MINUTES, default 10) and record the seed.
+#   - Write findings and seeds to $BP_FUZZ_OUT, outside the repository.
+#   - Environment comes from an env file (KEY=value lines), never from this file.
+#     The file is mode 0600. This example reads and prints no secret.
+#
+# flock(1) stops a slow run from overlapping the next one. On macOS install it
+# with `brew install flock`, or replace it with a lock directory (mkdir).
+
+SHELL=/bin/sh
+PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+BP_REPO=/Users/milto/Projects/BrightPath
+BP_FUZZ_ENV=/Users/milto/.config/brightpath/fuzz.env
+BP_FUZZ_OUT=/Users/milto/.local/share/brightpath/fuzz
+BP_FUZZ_LOG=/Users/milto/.local/share/brightpath/fuzz/cron.log
+
+# In-process property tests of the parsers and encoders. Nightly at 03:40.
+40 3 * * * flock -n /tmp/bp-fuzz-parsers.lock sh -c 'cd "$BP_REPO" && set -a && . "$BP_FUZZ_ENV" && set +a && scripts/fuzz/run-scheduled.sh parsers' >>"$BP_FUZZ_LOG" 2>&1
+
+# HTTP fuzzing of public and authenticated endpoints from backend/openapi.json
+# against the local staging stack. Weekly, Sunday 04:30.
+30 4 * * 0 flock -n /tmp/bp-fuzz-api.lock sh -c 'cd "$BP_REPO" && set -a && . "$BP_FUZZ_ENV" && set +a && scripts/fuzz/run-scheduled.sh api' >>"$BP_FUZZ_LOG" 2>&1
+
+# Provider callback handlers (raw-body route and Edge webhooks). Weekly, Sunday 05:15.
+15 5 * * 0 flock -n /tmp/bp-fuzz-callbacks.lock sh -c 'cd "$BP_REPO" && set -a && . "$BP_FUZZ_ENV" && set +a && scripts/fuzz/run-scheduled.sh callbacks' >>"$BP_FUZZ_LOG" 2>&1

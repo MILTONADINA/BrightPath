@@ -6,11 +6,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node '/Users/milto/Projects/BrightPath/.codex/hooks/god-files-guard.mjs'"
+            "command": "node ./.codex/hooks/god-files-guard.mjs"
           },
           {
             "type": "command",
-            "command": "node '/Users/milto/Projects/BrightPath/.codex/hooks/guard-invariants.mjs'"
+            "command": "node ./.codex/hooks/guard-invariants.mjs"
           }
         ]
       },
@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node '/Users/milto/Projects/BrightPath/.codex/hooks/guard-dangerous-bash.mjs'"
+            "command": "node ./.codex/hooks/guard-dangerous-bash.mjs"
           }
         ]
       }
@@ -30,15 +30,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node '/Users/milto/Projects/BrightPath/.codex/hooks/lint-on-edit.mjs'"
+            "command": "node ./.codex/hooks/lint-on-edit.mjs"
           },
           {
             "type": "command",
-            "command": "node '/Users/milto/Projects/BrightPath/.codex/hooks/openapi-staleness.mjs'"
+            "command": "node ./.codex/hooks/openapi-staleness.mjs"
           },
           {
             "type": "command",
-            "command": "node '/Users/milto/Projects/BrightPath/.codex/hooks/module-spec-runner.mjs'",
+            "command": "node ./.codex/hooks/module-spec-runner.mjs",
             "timeout": 45
           }
         ]
@@ -49,7 +49,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node '/Users/milto/Projects/BrightPath/.codex/hooks/coverage-floor.mjs'"
+            "command": "node ./.codex/hooks/coverage-floor.mjs"
           }
         ]
       }

@@ -23,10 +23,8 @@ part 'create_conduct_policy_version_dto.g.dart';
 @BuiltValue()
 abstract class CreateConductPolicyVersionDto
     implements
-        Built<
-          CreateConductPolicyVersionDto,
-          CreateConductPolicyVersionDtoBuilder
-        > {
+        Built<CreateConductPolicyVersionDto,
+            CreateConductPolicyVersionDtoBuilder> {
   /// School (organization) the policy governs
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -61,9 +59,9 @@ abstract class CreateConductPolicyVersionDto
 
   CreateConductPolicyVersionDto._();
 
-  factory CreateConductPolicyVersionDto([
-    void updates(CreateConductPolicyVersionDtoBuilder b),
-  ]) = _$CreateConductPolicyVersionDto;
+  factory CreateConductPolicyVersionDto(
+          [void updates(CreateConductPolicyVersionDtoBuilder b)]) =
+      _$CreateConductPolicyVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateConductPolicyVersionDtoBuilder b) => b;
@@ -78,7 +76,7 @@ class _$CreateConductPolicyVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateConductPolicyVersionDto,
-    _$CreateConductPolicyVersionDto,
+    _$CreateConductPolicyVersionDto
   ];
 
   @override
@@ -147,11 +145,9 @@ class _$CreateConductPolicyVersionDtoSerializer
     CreateConductPolicyVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

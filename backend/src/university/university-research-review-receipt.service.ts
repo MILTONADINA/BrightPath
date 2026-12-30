@@ -22,6 +22,7 @@ import {
   type ReviewReceiptRow,
 } from './university-research-review-receipt.helper';
 import type { ResearchReviewReceiptDto } from './dto/university-research-review-receipt.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -162,7 +163,7 @@ export class UniversityResearchReviewReceiptService {
         intent_digest: digest,
       },
     });
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: tenantId,
         user_id: userId,

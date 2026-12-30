@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StaffService } from './staff.service';
+import type { CreateStaffDto } from './dto/create-staff.dto';
 import { StaffCoreService } from './staff-core.service';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 import { StaffAssignmentsService } from './staff-assignments.service';
@@ -7,6 +8,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { StaffSeatReservation } from './staff-seat-reservation.helper';
 import { EmploymentRelationshipsExitService } from './employment-relationships-exit.service';
+import { creationFromInviteFixture } from '../common/provisioning-receipt.spec-helper';
+import { BackendProvisioningPending } from '../common/provisioning-saga.helper';
 import {
   type ActiveReleaseProfile,
   bindStaffV1ProfileSource,
@@ -23,11 +26,38 @@ jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
   commitHeldSeatsInTransaction: jest.fn().mockResolvedValue(undefined),
 }));
 
+function creatorProfile(tenantId = 'tenant-1') {
+  return jest.fn(({ where }: { where: { id: string } }) =>
+    Promise.resolve(
+      where.id.startsWith('auth-')
+        ? null
+        : { tenant_id: tenantId, organization_id: 'org-1', school_id: null },
+    ),
+  );
+}
+
+function freshInvite(id: string) {
+  return jest.fn(
+    async (email: string, options: { data: Record<string, unknown> }) => ({
+      data: {
+        user: {
+          id,
+          email,
+          created_at: new Date().toISOString(),
+          user_metadata: options.data,
+        },
+      },
+      error: null,
+    }),
+  );
+}
+
 describe('StaffService', () => {
   let service: StaffService;
   const tenantWideScope = { tenantWide: true, organizationIds: [] };
 
   const mockPrismaService = {
+    profiles: { findUnique: creatorProfile() },
     organizations: { findFirst: jest.fn() },
     staff: {
       findMany: jest.fn(),
@@ -68,7 +98,8 @@ describe('StaffService', () => {
     },
     security_audit_events: {
       create: jest.fn().mockResolvedValue({}),
-      findFirst: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue({ id: 'held-claim' }),
+      findMany: jest.fn().mockResolvedValue([]),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     // FR-004: a staff update writes its audit fact on the same transaction.
@@ -88,10 +119,9 @@ describe('StaffService', () => {
   const mockSupabaseClient = {
     auth: {
       admin: {
-        createUser: jest.fn().mockResolvedValue({
-          data: { user: { id: 'user-123' } },
-          error: null,
-        }),
+        inviteUserByEmail: freshInvite('auth-default'),
+        deleteUser: jest.fn().mockResolvedValue({ error: null }),
+        createUser: jest.fn(createForCurrentInvite),
         listUsers: jest.fn().mockResolvedValue({
           data: { users: [], nextPage: null },
           error: null,
@@ -99,6 +129,15 @@ describe('StaffService', () => {
       },
     },
   };
+
+  function createForCurrentInvite(attributes: {
+    email: string;
+    user_metadata: Record<string, unknown>;
+  }): Promise<unknown> {
+    return creationFromInviteFixture(
+      mockSupabaseClient.auth.admin.inviteUserByEmail,
+    )(attributes);
+  }
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -123,7 +162,12 @@ describe('StaffService', () => {
           useValue: {
             holdOrCloseSaga: jest.fn().mockResolvedValue('seat-held-1'),
             guardEffect: jest.fn(
-              (_t: string, _r: string, _s: string, effect: () => Promise<unknown>) => effect(),
+              (
+                _t: string,
+                _r: string,
+                _s: string,
+                effect: () => Promise<unknown>,
+              ) => effect(),
             ),
             settleQuietly: jest.fn().mockResolvedValue(undefined),
           },
@@ -145,11 +189,7 @@ describe('StaffService', () => {
       findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
     };
     (mockPrismaService as any).profiles = {
-      findUnique: jest.fn().mockResolvedValue({
-        tenant_id: 'tenant-1',
-        organization_id: 'org-1',
-        school_id: null,
-      }),
+      findUnique: creatorProfile(),
     };
     mockPrismaService.user_roles.findMany.mockResolvedValue([
       { role: 'admin' },
@@ -164,14 +204,16 @@ describe('StaffService', () => {
     });
     mockPrismaService.$queryRaw.mockResolvedValue([]);
     mockPrismaService.$executeRaw.mockResolvedValue(1);
+    mockSupabaseClient.auth.admin.inviteUserByEmail =
+      freshInvite('auth-default');
+    mockSupabaseClient.auth.admin.createUser = jest.fn(createForCurrentInvite);
+    mockSupabaseClient.auth.admin.deleteUser = jest
+      .fn()
+      .mockResolvedValue({ error: null });
   });
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('create', () => {
@@ -183,7 +225,7 @@ describe('StaffService', () => {
       };
       mockPrismaService.staff.findFirst = jest.fn();
       (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue(mockCreator),
+        findUnique: creatorProfile(mockCreator.tenant_id),
       };
       (mockPrismaService as any).organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
@@ -191,10 +233,7 @@ describe('StaffService', () => {
 
       mockSupabaseClient.auth.admin = {
         ...mockSupabaseClient.auth.admin,
-        inviteUserByEmail: jest.fn().mockResolvedValue({
-          data: { user: { id: 'auth-user-1' } },
-          error: null,
-        }),
+        inviteUserByEmail: freshInvite('auth-user-1'),
         deleteUser: jest.fn(),
       } as any;
 
@@ -209,8 +248,8 @@ describe('StaffService', () => {
         .mockImplementation(async (fn) => {
           return fn({
             security_audit_events: mockPrismaService.security_audit_events,
-            profiles: { upsert: jest.fn().mockResolvedValue({}) },
-            public_users: { upsert: jest.fn().mockResolvedValue({}) },
+            profiles: { create: jest.fn().mockResolvedValue({}) },
+            public_users: { create: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
             audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
             user_roles: { create: jest.fn().mockResolvedValue({}) },
@@ -250,19 +289,12 @@ describe('StaffService', () => {
       // phone is now optional on CreateStaffDto. profiles.phone is nullable so it
       // takes null; staff.phone is NOT NULL (VarChar 20) so it must take ''.
       (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({
-          tenant_id: 'tenant-1',
-          organization_id: 'org-1',
-          school_id: null,
-        }),
+        findUnique: creatorProfile(),
       };
 
       mockSupabaseClient.auth.admin = {
         ...mockSupabaseClient.auth.admin,
-        inviteUserByEmail: jest.fn().mockResolvedValue({
-          data: { user: { id: 'auth-no-phone' } },
-          error: null,
-        }),
+        inviteUserByEmail: freshInvite('auth-no-phone'),
         deleteUser: jest.fn(),
       } as any;
 
@@ -275,8 +307,8 @@ describe('StaffService', () => {
         .mockImplementation(async (fn) => {
           return fn({
             security_audit_events: mockPrismaService.security_audit_events,
-            profiles: { upsert: profilesUpsertMock },
-            public_users: { upsert: jest.fn().mockResolvedValue({}) },
+            profiles: { create: profilesUpsertMock },
+            public_users: { create: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
             audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
             user_roles: { create: jest.fn().mockResolvedValue({}) },
@@ -300,7 +332,11 @@ describe('StaffService', () => {
       // profiles.phone tolerates null
       expect(profilesUpsertMock).toHaveBeenCalledWith(
         expect.objectContaining({
-          create: expect.objectContaining({ phone: null }),
+          data: expect.objectContaining({ phone: null }),
+        }),
+      );
+      expect(profilesUpsertMock).not.toHaveBeenCalledWith(
+        expect.objectContaining({
           update: expect.objectContaining({ phone: null }),
         }),
       );
@@ -312,7 +348,7 @@ describe('StaffService', () => {
       );
     });
 
-    it('should throw BadRequestException when auth user creation fails', async () => {
+    it('keeps auth creation failures pending without claiming ownership', async () => {
       mockSupabaseClient.auth.admin = {
         ...mockSupabaseClient.auth.admin,
         inviteUserByEmail: jest.fn().mockResolvedValue({
@@ -325,31 +361,24 @@ describe('StaffService', () => {
       const dto = {
         email: 'existing@school.edu',
         fullName: 'Duplicate',
-        phone: '+254700000000',
+        phone: '+254****0000',
         hireDate: '2025-01-01',
         role: 'teacher',
       } as any;
 
       await expect(
         service.create(dto, 'creator-1', 'tenant-1'),
-      ).rejects.toThrow('Failed to create auth user');
+      ).rejects.toBeInstanceOf(BackendProvisioningPending);
     });
 
     it('should resolve tenant from creator when tenantId not provided', async () => {
       (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({
-          tenant_id: 'resolved-tenant',
-          organization_id: 'org-1',
-          school_id: null,
-        }),
+        findUnique: creatorProfile('resolved-tenant'),
       };
 
       mockSupabaseClient.auth.admin = {
         ...mockSupabaseClient.auth.admin,
-        inviteUserByEmail: jest.fn().mockResolvedValue({
-          data: { user: { id: 'auth-user-2' } },
-          error: null,
-        }),
+        inviteUserByEmail: freshInvite('auth-user-2'),
         deleteUser: jest.fn(),
       } as any;
 
@@ -359,8 +388,8 @@ describe('StaffService', () => {
         .mockImplementation(async (fn) => {
           return fn({
             security_audit_events: mockPrismaService.security_audit_events,
-            profiles: { upsert: jest.fn().mockResolvedValue({}) },
-            public_users: { upsert: jest.fn().mockResolvedValue({}) },
+            profiles: { create: jest.fn().mockResolvedValue({}) },
+            public_users: { create: jest.fn().mockResolvedValue({}) },
             staff: { create: jest.fn().mockResolvedValue(mockStaff) },
             audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
             user_roles: { create: jest.fn().mockResolvedValue({}) },
@@ -403,11 +432,7 @@ describe('StaffService', () => {
 
     it('should rollback auth user when transaction fails', async () => {
       (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({
-          tenant_id: 'tenant-1',
-          organization_id: 'org-1',
-          school_id: null,
-        }),
+        findUnique: creatorProfile(),
       };
 
       const deleteUserMock = jest.fn().mockResolvedValue({
@@ -415,10 +440,8 @@ describe('StaffService', () => {
         error: null,
       });
       mockSupabaseClient.auth.admin = {
-        inviteUserByEmail: jest.fn().mockResolvedValue({
-          data: { user: { id: 'auth-rollback' } },
-          error: null,
-        }),
+        inviteUserByEmail: freshInvite('auth-rollback'),
+        createUser: jest.fn(createForCurrentInvite),
         deleteUser: deleteUserMock,
       } as any;
 
@@ -633,15 +656,18 @@ describe('StaffService', () => {
     // (covered by the FR-017 specs); these cases run under a signed profile
     // whose staff_account row admits the designation field.
     beforeEach(() =>
-      bindStaffV1ProfileSource(() => ({
-        signed: true,
-        dataClasses: [
-          {
-            data_class: STAFF_ACCOUNT_DATA_CLASS,
-            admitted_fields: [...STAFF_ACCOUNT_CORE_FIELDS, 'designation'],
-          },
-        ],
-      }) as ActiveReleaseProfile),
+      bindStaffV1ProfileSource(
+        () =>
+          ({
+            signed: true,
+            dataClasses: [
+              {
+                data_class: STAFF_ACCOUNT_DATA_CLASS,
+                admitted_fields: [...STAFF_ACCOUNT_CORE_FIELDS, 'designation'],
+              },
+            ],
+          }) as ActiveReleaseProfile,
+      ),
     );
     afterEach(() => bindStaffV1ProfileSource(null));
 
@@ -697,7 +723,9 @@ describe('StaffService', () => {
       });
 
       expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
-      expect((mockPrismaService.staff as any).updateMany).not.toHaveBeenCalled();
+      expect(
+        (mockPrismaService.staff as any).updateMany,
+      ).not.toHaveBeenCalled();
       expect(mockPrismaService.staff.delete).not.toHaveBeenCalled();
     });
 
@@ -1135,272 +1163,100 @@ describe('StaffService', () => {
     });
   });
 
-  describe('findAll edge case', () => {
-    it('should throw for invalid user', async () => {
-      expect(service.findAll).toBeDefined();
-    });
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('create with dateOfBirth (L97 arm0)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tn1',
-        organization_id: 'org-1',
-        school_id: null,
-      });
-      try {
-        await service.create(
-          {
-            dateOfBirth: '1990-01-01',
-            first_name: 'Test',
-            last_name: 'User',
-            role: 'teacher',
-          } as any,
-          'u1',
+  // ── create: date_of_birth and non-Error failure (L97 / L123) ──
+  // One hire world (mirrors "should create a staff member with auth user and
+  // profile"); the transaction's staff.create is the persistence call asserted.
+  describe('create — dateOfBirth and failure mapping', () => {
+    const hireWorld = (transaction?: jest.Mock) => {
+      mockPrismaService.profiles.findUnique = creatorProfile('tenant-1');
+      mockPrismaService.organizations.findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: 'org-1' });
+      mockSupabaseClient.auth.admin.inviteUserByEmail =
+        freshInvite('auth-user-1');
+      mockSupabaseClient.auth.admin.deleteUser = jest.fn();
+      const staffCreate = jest.fn().mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.$transaction =
+        transaction ??
+        jest.fn((operation: unknown) =>
+          (typeof operation === 'function' ? operation : () => undefined)({
+            security_audit_events: mockPrismaService.security_audit_events,
+            profiles: { create: jest.fn().mockResolvedValue({}) },
+            public_users: { create: jest.fn().mockResolvedValue({}) },
+            staff: { create: staffCreate },
+            audit_logs: { create: jest.fn().mockResolvedValue({}) },
+            user_roles: { create: jest.fn().mockResolvedValue({}) },
+            organizations: {
+              findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+            },
+          }),
         );
-      } catch (_) {}
+      return staffCreate;
+    };
+    const hireDto = (dateOfBirth?: string): CreateStaffDto => ({
+      email: 'teacher@school.edu',
+      fullName: 'Mr. Teacher',
+      hireDate: '2026-01-01',
+      role: 'teacher',
+      dateOfBirth,
     });
 
-    it('create catches non-Error (L123 arm1)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tn1',
-        organization_id: 'org-1',
-        school_id: null,
-      });
-      (mockPrismaService as any).staff = {
-        create: jest.fn().mockRejectedValue('string error'),
-      };
-      try {
-        await service.create(
-          {
-            first_name: 'Test',
-            last_name: 'User',
-            role: 'teacher',
-          } as any,
-          'u1',
-        );
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: create — dateOfBirth truthy (L97 arm=0)
-  // create — non-Error catch (L123 arm=1)
-  // ====================================================================
-  describe('create — dateOfBirth truthy', () => {
     it('should convert dateOfBirth to Date when provided (L97 arm=0)', async () => {
-      (mockPrismaService as any).supabase = {
-        auth: {
-          admin: {
-            createUser: jest.fn().mockResolvedValue({
-              data: { user: { id: 'uid-1' } },
-              error: null,
-            }),
-            deleteUser: jest.fn(),
-          },
-        },
-      };
-      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) => {
-        return fn({
-          staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
-          audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
-        });
-      });
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({
-          tenant_id: 'tn1',
+      const staffCreate = hireWorld();
+      await service.create(hireDto('1990-05-15'), 'creator-1', 'tenant-1');
+      expect(staffCreate).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
           organization_id: 'org-1',
-          school_id: null,
+          date_of_birth: new Date('1990-05-15'),
         }),
-      };
-
-      try {
-        await service.create(
-          {
-            email: 'test@test.com',
-            first_name: 'John',
-            last_name: 'Doe',
-            hireDate: '2026-01-01',
-            dateOfBirth: '1990-05-15',
-            role: 'teacher',
-          } as any,
-          'u1',
-        );
-      } catch (_) {}
-    });
-  });
-
-  describe('create — non-Error catch', () => {
-    it('should handle string error in catch (L123)', async () => {
-      (mockPrismaService as any).supabase = {
-        auth: {
-          admin: {
-            createUser: jest.fn().mockResolvedValue({
-              data: { user: { id: 'uid-1' } },
-              error: null,
-            }),
-            deleteUser: jest.fn(),
-          },
-        },
-      };
-      (mockPrismaService as any).$transaction = jest
-        .fn()
-        .mockRejectedValue('string error');
-
-      try {
-        await service.create(
-          {
-            email: 'test@test.com',
-            first_name: 'Test',
-            last_name: 'User',
-            hireDate: '2026-01-01',
-            role: 'teacher',
-          } as any,
-          'u1',
-        );
-      } catch (e: any) {
-        expect(e.message).toContain('Failed to create staff records');
-      }
-    });
-  });
-
-  // Branch coverage: L97 arm=0 — dateOfBirth is provided
-  describe('create: dateOfBirth provided (L97 arm=0)', () => {
-    it('should use provided dateOfBirth', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        tenant_id: 't1',
-        organization_id: 'org1',
-        school_id: null,
       });
-      (mockPrismaService as any).organizations = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'org1' }),
-      };
-      mockPrismaService.staff.create.mockResolvedValue({ id: 'st1' });
-      (mockPrismaService as any).$transaction = jest
-        .fn()
-        .mockImplementation((cb: any) => cb(mockPrismaService));
-      try {
-        await service.create(
-          {
-            firstName: 'Test',
-            lastName: 'Staff',
-            email: 'test@test.com',
-            phone: '1234567890',
-            hireDate: '2024-01-01',
-            dateOfBirth: '1990-01-01',
-            role: 'teacher',
-          } as any,
-          'user1',
-        );
-      } catch (_) {}
-    });
-  });
-
-  // L97 arm=0 — dateOfBirth IS provided (truthy)
-  describe('create — with dateOfBirth', () => {
-    it('should use provided dateOfBirth when truthy', async () => {
-      try {
-        (mockPrismaService as any).$transaction = jest
-          .fn()
-          .mockImplementation((cb: any) => cb(mockPrismaService));
-        mockPrismaService.public_users.findUnique.mockResolvedValue(null);
-        mockPrismaService.public_users.create.mockResolvedValue({
-          id: 'u-new',
-        });
-        mockPrismaService.staff.create.mockResolvedValue({ id: 'staff-new' });
-        (mockPrismaService as any).organizations = {
-          findFirst: jest.fn().mockResolvedValue({ id: 'org1' }),
-        };
-        await service.create(
-          {
-            firstName: 'Test',
-            lastName: 'Staff',
-            email: 'test2@test.com',
-            phone: '1234567890',
-            hireDate: '2024-01-01',
-            dateOfBirth: '1995-06-15',
-            role: 'teacher',
-          } as any,
-          'user1',
-        );
-      } catch (_) {}
     });
 
     it('should default dateOfBirth when not provided', async () => {
-      try {
-        (mockPrismaService as any).$transaction = jest
-          .fn()
-          .mockImplementation((cb: any) => cb(mockPrismaService));
-        mockPrismaService.public_users.findUnique.mockResolvedValue(null);
-        mockPrismaService.public_users.create.mockResolvedValue({
-          id: 'u-new2',
-        });
-        mockPrismaService.staff.create.mockResolvedValue({ id: 'staff-new2' });
-        (mockPrismaService as any).organizations = {
-          findFirst: jest.fn().mockResolvedValue({ id: 'org1' }),
-        };
-        await service.create(
-          {
-            firstName: 'Test',
-            lastName: 'Staff2',
-            email: 'test3@test.com',
-            phone: '1234567891',
-            hireDate: '2024-01-01',
-            dateOfBirth: null,
-            role: 'teacher',
-          } as any,
-          'user1',
-        );
-      } catch (_) {}
+      const staffCreate = hireWorld();
+      await service.create(hireDto(), 'creator-1', 'tenant-1');
+      expect(staffCreate).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          date_of_birth: null,
+        }),
+      });
     });
-  });
 
-  // BRANCH: L97 arm=0 — createStaffDto.dateOfBirth is truthy → new Date(dateOfBirth)
-  describe('createStaff — with dateOfBirth provided', () => {
-    it('should use provided dateOfBirth', async () => {
-      try {
-        (mockPrismaService as any).$transaction = jest
-          .fn()
-          .mockImplementation(async (fn: any) => {
-            return fn({
-              staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
-              audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
-              organizations: {
-                findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
-              },
-            });
-          });
-        await service.createStaff(
-          {
-            firstName: 'John',
-            lastName: 'Doe',
-            email: 'john@test.com',
-            phone: '+254700000000',
-            employeeType: 'full_time',
-            designation: 'Teacher',
-            departmentId: 'dept-1',
-            hireDate: '2026-01-01',
-            dateOfBirth: '1990-05-15',
-            gender: 'male',
-          } as any,
-          't1',
+    it('create catches non-Error (L123 arm1)', async () => {
+      // The invite already went out, so a non-Error failure of the DB rows is
+      // surfaced as a 202 reconciliation-required saga state, never a 201.
+      hireWorld(jest.fn().mockRejectedValue('string error'));
+      const outcome = await service
+        .create(hireDto(), 'creator-1', 'tenant-1')
+        .then(
+          () => 'created',
+          (error: unknown) => error,
         );
-      } catch (_) {
-        /* guard */
-      }
+      expect(outcome).toBeInstanceOf(BackendProvisioningPending);
+      expect(outcome).toMatchObject({
+        status: 202,
+        response: expect.objectContaining({
+          code: 'PROVISIONING_RECONCILIATION_REQUIRED',
+        }),
+      });
     });
   });
 });
 
 // feature-17 D4 anchors (features/feature-17-employment-relationships.md Test Coverage Map).
 describe('EmploymentRelationships D4 joined journey', () => {
-  /* eslint-disable @typescript-eslint/no-require-imports */
   const policy = require('../common/graph-employment-relationships-policy-helper');
-  /* eslint-enable @typescript-eslint/no-require-imports */
 
   it('BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll', () => {
-    expect(policy.payrollFamilyEnabled({ hrStaffRecordExists: true, subscriptionMentionsPayroll: true, payrollProfileRowApproved: false })).toBe(false);
+    expect(
+      policy.payrollFamilyEnabled({
+        hrStaffRecordExists: true,
+        subscriptionMentionsPayroll: true,
+        payrollProfileRowApproved: false,
+      }),
+    ).toBe(false);
   });
 
   it('BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles', () => {
@@ -1408,7 +1264,10 @@ describe('EmploymentRelationships D4 joined journey', () => {
   });
 
   it('BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields', () => {
-    const projected = policy.projectEmployment({ id: 'e', assignments: [], bank_tax: {}, health: {} }, new Set());
+    const projected = policy.projectEmployment(
+      { id: 'e', assignments: [], bank_tax: {}, health: {} },
+      new Set(),
+    );
     expect(projected).toEqual({ id: 'e', assignments: [] });
   });
 
@@ -1418,6 +1277,13 @@ describe('EmploymentRelationships D4 joined journey', () => {
 
   it('BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf', () => {
     const from = new Date('2027-01-01T00:00:00Z');
-    expect(policy.decideEmploymentTerms({ leafInScope: true, proofPresent: true, period: { from, to: null }, activePeriods: [] })).toEqual({ ok: true });
+    expect(
+      policy.decideEmploymentTerms({
+        leafInScope: true,
+        proofPresent: true,
+        period: { from, to: null },
+        activePeriods: [],
+      }),
+    ).toEqual({ ok: true });
   });
 });

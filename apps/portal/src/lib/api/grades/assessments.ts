@@ -90,7 +90,9 @@ export interface AssessmentDetailWithStats extends Assessment {
     average: number;
     highest: number;
     lowest: number;
-    passRate: number;
+    /** null when the assessment has no passing_marks (threshold not configured). */
+    passRate: number | null;
+    passThresholdConfigured?: boolean;
   };
 }
 

@@ -43,14 +43,13 @@ export function normalizeMember(m: PayrollMemberDto): PayrollRunMember {
     employeeId: m.employeeId,
     employmentVersionId: m.employmentVersionId,
     compensationVersionId: m.compensationVersionId,
-    payeeAccountId: m.payeeAccountId,
     inputsDigest: m.inputsDigest,
     userId: m.userId ?? null,
     // An explicit null is the same missing input as an absent one (never a zero).
     base: {
       amount: m.base.amount ?? undefined,
       currency: m.base.currency ?? undefined,
-    } as PayrollRunMember['base'],
+    },
     adjustments: m.adjustments.map((a) => ({
       id: a.id,
       amount: a.amount ?? undefined,

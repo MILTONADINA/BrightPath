@@ -20,10 +20,8 @@ part 'academic_assessment_read_controller_preview200_response.g.dart';
 @BuiltValue()
 abstract class AcademicAssessmentReadControllerPreview200Response
     implements
-        Built<
-          AcademicAssessmentReadControllerPreview200Response,
-          AcademicAssessmentReadControllerPreview200ResponseBuilder
-        > {
+        Built<AcademicAssessmentReadControllerPreview200Response,
+            AcademicAssessmentReadControllerPreview200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AcademicAssessmentReadControllerPreview200Response
 
   AcademicAssessmentReadControllerPreview200Response._();
 
-  factory AcademicAssessmentReadControllerPreview200Response([
-    void updates(AcademicAssessmentReadControllerPreview200ResponseBuilder b),
-  ]) = _$AcademicAssessmentReadControllerPreview200Response;
+  factory AcademicAssessmentReadControllerPreview200Response(
+          [void updates(
+              AcademicAssessmentReadControllerPreview200ResponseBuilder b)]) =
+      _$AcademicAssessmentReadControllerPreview200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicAssessmentReadControllerPreview200ResponseBuilder b,
-  ) => b;
+          AcademicAssessmentReadControllerPreview200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicAssessmentReadControllerPreview200Response>
-  get serializer =>
-      _$AcademicAssessmentReadControllerPreview200ResponseSerializer();
+      get serializer =>
+          _$AcademicAssessmentReadControllerPreview200ResponseSerializer();
 }
 
 class _$AcademicAssessmentReadControllerPreview200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicAssessmentReadControllerPreview200Response
-        > {
+            AcademicAssessmentReadControllerPreview200Response> {
   @override
   final Iterable<Type> types = const [
     AcademicAssessmentReadControllerPreview200Response,
-    _$AcademicAssessmentReadControllerPreview200Response,
+    _$AcademicAssessmentReadControllerPreview200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$AcademicAssessmentReadControllerPreview200ResponseSerializer
     AcademicAssessmentReadControllerPreview200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -59,6 +59,7 @@ describe('FR-001 portal HR route containment', () => {
   });
 
   it('routes every contained /hr/* path to the neutral not-available page', () => {
+    expect(CONTAINED_HR_ROUTES.length).toBeGreaterThan(0);
     for (const route of CONTAINED_HR_ROUTES) expect(screenFor(route.path)).toBe('FeatureNotAvailablePage');
   });
 

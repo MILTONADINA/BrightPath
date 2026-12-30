@@ -57,40 +57,74 @@ export class LmsVideoRecordingWithdrawDto extends LmsVideoRecordingIntentDto {
  */
 export class LmsVideoRecordingConsentDto extends LmsVideoRecordingIntentDto {
   @ApiProperty({ description: 'Lawful purpose or consent evidence ref' })
-  @Matches(LMS_VIDEO_RECORDING_REF_PATTERN, { message: `lawful_basis_ref ${REF_MESSAGE}` })
+  @Matches(LMS_VIDEO_RECORDING_REF_PATTERN, {
+    message: `lawful_basis_ref ${REF_MESSAGE}`,
+  })
   lawful_basis_ref!: string;
 
   @ApiProperty({ description: 'Visible participant-notice record ref' })
-  @Matches(LMS_VIDEO_RECORDING_REF_PATTERN, { message: `notice_ref ${REF_MESSAGE}` })
+  @Matches(LMS_VIDEO_RECORDING_REF_PATTERN, {
+    message: `notice_ref ${REF_MESSAGE}`,
+  })
   notice_ref!: string;
 
-  @ApiPropertyOptional({ nullable: true, type: String, description: 'Minor-protection approval ref' })
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description: 'Minor-protection approval ref',
+  })
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
-  @Matches(LMS_VIDEO_RECORDING_REF_PATTERN, { message: `minor_protection_ref ${REF_MESSAGE}` })
+  @Matches(LMS_VIDEO_RECORDING_REF_PATTERN, {
+    message: `minor_protection_ref ${REF_MESSAGE}`,
+  })
   minor_protection_ref?: string | null;
 
-  @ApiPropertyOptional({ nullable: true, type: String, description: 'Retention approval ref' })
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description: 'Retention approval ref',
+  })
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
-  @Matches(LMS_VIDEO_RECORDING_REF_PATTERN, { message: `retention_ref ${REF_MESSAGE}` })
+  @Matches(LMS_VIDEO_RECORDING_REF_PATTERN, {
+    message: `retention_ref ${REF_MESSAGE}`,
+  })
   retention_ref?: string | null;
 
-  @ApiPropertyOptional({ nullable: true, type: String, description: 'Caption or transcript provision ref' })
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description: 'Caption or transcript provision ref',
+  })
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
-  @Matches(LMS_VIDEO_RECORDING_REF_PATTERN, { message: `caption_ref ${REF_MESSAGE}` })
+  @Matches(LMS_VIDEO_RECORDING_REF_PATTERN, {
+    message: `caption_ref ${REF_MESSAGE}`,
+  })
   caption_ref?: string | null;
 
-  @ApiPropertyOptional({ nullable: true, type: String, description: 'Provider recording-controls evidence ref' })
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description: 'Provider recording-controls evidence ref',
+  })
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
-  @Matches(LMS_VIDEO_RECORDING_REF_PATTERN, { message: `provider_controls_ref ${REF_MESSAGE}` })
+  @Matches(LMS_VIDEO_RECORDING_REF_PATTERN, {
+    message: `provider_controls_ref ${REF_MESSAGE}`,
+  })
   provider_controls_ref?: string | null;
 
-  @ApiPropertyOptional({ nullable: true, type: String, description: 'Emergency-stop runbook/control evidence ref' })
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description: 'Emergency-stop runbook/control evidence ref',
+  })
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
-  @Matches(LMS_VIDEO_RECORDING_REF_PATTERN, { message: `emergency_stop_ref ${REF_MESSAGE}` })
+  @Matches(LMS_VIDEO_RECORDING_REF_PATTERN, {
+    message: `emergency_stop_ref ${REF_MESSAGE}`,
+  })
   emergency_stop_ref?: string | null;
 }

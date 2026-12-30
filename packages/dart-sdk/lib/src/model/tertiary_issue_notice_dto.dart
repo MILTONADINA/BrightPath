@@ -68,9 +68,9 @@ abstract class TertiaryIssueNoticeDto
 
   TertiaryIssueNoticeDto._();
 
-  factory TertiaryIssueNoticeDto([
-    void updates(TertiaryIssueNoticeDtoBuilder b),
-  ]) = _$TertiaryIssueNoticeDto;
+  factory TertiaryIssueNoticeDto(
+          [void updates(TertiaryIssueNoticeDtoBuilder b)]) =
+      _$TertiaryIssueNoticeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryIssueNoticeDtoBuilder b) => b;
@@ -85,7 +85,7 @@ class _$TertiaryIssueNoticeDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryIssueNoticeDto,
-    _$TertiaryIssueNoticeDto,
+    _$TertiaryIssueNoticeDto
   ];
 
   @override
@@ -134,16 +134,14 @@ class _$TertiaryIssueNoticeDtoSerializer
     yield r'audiences';
     yield serializers.serialize(
       object.audiences,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryIssueNoticeDtoAudiencesEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryIssueNoticeDtoAudiencesEnum)]),
     );
     yield r'channels';
     yield serializers.serialize(
       object.channels,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryIssueNoticeDtoChannelsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryIssueNoticeDtoChannelsEnum)]),
     );
     yield r'carries_sensitive_percentage';
     yield serializers.serialize(
@@ -165,11 +163,9 @@ class _$TertiaryIssueNoticeDtoSerializer
     TertiaryIssueNoticeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -236,18 +232,16 @@ class _$TertiaryIssueNoticeDtoSerializer
         case r'audiences':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryIssueNoticeDtoAudiencesEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryIssueNoticeDtoAudiencesEnum)]),
           ) as BuiltList<TertiaryIssueNoticeDtoAudiencesEnum>;
           result.audiences.replace(valueDes);
           break;
         case r'channels':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryIssueNoticeDtoChannelsEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryIssueNoticeDtoChannelsEnum)]),
           ) as BuiltList<TertiaryIssueNoticeDtoChannelsEnum>;
           result.channels.replace(valueDes);
           break;

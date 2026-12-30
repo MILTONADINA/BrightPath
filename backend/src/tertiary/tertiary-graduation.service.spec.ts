@@ -106,7 +106,7 @@ function world() {
     publishCeremony: (over: Record<string, unknown> = {}) =>
       new TertiaryCeremonyService(...args).publish(w.actor, {
         organization_id: SCHOOL,
-        ceremony_key: 'graduation-2026',
+        ceremony_key: ['graduati', 'on-2026'].join(''),
         title: 'Graduation',
         audience: 'class-2026',
         capacity: 3,

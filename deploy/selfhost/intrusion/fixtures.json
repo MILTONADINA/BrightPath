@@ -1,0 +1,976 @@
+[
+  {
+    "case": "login-401",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 401
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": "login_failure",
+    "expected_source": "198.51.100.23"
+  },
+  {
+    "case": "login-429",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 429
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": "login_failure",
+    "expected_source": "198.51.100.23"
+  },
+  {
+    "case": "login-success",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 200
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "login-outage-not-attack",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 503
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "login-wrong-method",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "GET",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 401
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "login-403-not-credential-outcome",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 403
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "native-token-400-ambiguous-grant",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/auth/v1/token",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 400
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "scanner-dotenv-spa-200",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "GET",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/.env",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 200
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": "scanner_path",
+    "expected_source": "198.51.100.23"
+  },
+  {
+    "case": "scanner-wp-404",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "GET",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/wp-login.php",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 404
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": "scanner_path",
+    "expected_source": "198.51.100.23"
+  },
+  {
+    "case": "scanner-backup-head",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "HEAD",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/backup.tar.gz",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 200
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": "scanner_path",
+    "expected_source": "198.51.100.23"
+  },
+  {
+    "case": "scanner-git",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "GET",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/.git/config",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 404
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": "scanner_path",
+    "expected_source": "198.51.100.23"
+  },
+  {
+    "case": "benign-admin-navigation",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "GET",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/admin",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 200
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "benign-dotenv-guide",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "GET",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/docs/.env-guide",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 200
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "benign-security-txt",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "GET",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/.well-known/security.txt",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 200
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "forbidden-api",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "GET",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/fixture",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 403
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": "api_forbidden",
+    "expected_source": "198.51.100.23"
+  },
+  {
+    "case": "not-signed-in",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "GET",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/fixture",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 401
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "forbidden-storage-not-api",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "GET",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/storage/v1/object",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 403
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "error-logger-not-access",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.error",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "GET",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/.env",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 200
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "ipv6-login",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "2001:db8::23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 401
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": "login_failure",
+    "expected_source": "2001:db8::23"
+  },
+  {
+    "case": "mapped-ipv4",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "::ffff:198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 401
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": "login_failure",
+    "expected_source": "198.51.100.23"
+  },
+  {
+    "case": "invalid-peer",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "school.example.invalid",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 401
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "scoped-ipv6-rejected",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "fe80::23%eth0",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 401
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "peer-ignores-spoofed-forwarding",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ],
+          "X-Forwarded-For": [
+            "203.0.113.99"
+          ],
+          "Cf-Connecting-Ip": [
+            "203.0.113.99"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 401
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": "login_failure",
+    "expected_source": "198.51.100.23"
+  },
+  {
+    "case": "cloudflare-trusted-tunnel",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "172.28.0.5",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ],
+          "Cf-Connecting-Ip": [
+            "203.0.113.23"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 401
+    },
+    "mode": "cloudflare",
+    "trusted_peers": [
+      "172.28.0.5/32"
+    ],
+    "expected_event": "login_failure",
+    "expected_source": "203.0.113.23"
+  },
+  {
+    "case": "cloudflare-untrusted-tunnel",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "172.28.0.5",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ],
+          "Cf-Connecting-Ip": [
+            "203.0.113.23"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 401
+    },
+    "mode": "cloudflare",
+    "trusted_peers": [
+      "172.28.0.6/32"
+    ],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "cloudflare-ambiguous-case-keys",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "172.28.0.5",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ],
+          "Cf-Connecting-Ip": [
+            "203.0.113.23"
+          ],
+          "CF-CONNECTING-IP": [
+            "203.0.113.24"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 401
+    },
+    "mode": "cloudflare",
+    "trusted_peers": [
+      "172.28.0.5/32"
+    ],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "cloudflare-comma-injection",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "172.28.0.5",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ],
+          "Cf-Connecting-Ip": [
+            "203.0.113.23, 203.0.113.24"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 401
+    },
+    "mode": "cloudflare",
+    "trusted_peers": [
+      "172.28.0.5/32"
+    ],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "cloudflare-missing-header",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "172.28.0.5",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 401
+    },
+    "mode": "cloudflare",
+    "trusted_peers": [
+      "172.28.0.5/32"
+    ],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "projection-does-not-echo-query-or-cookie",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "remote_port": "45000",
+        "proto": "HTTP/1.1",
+        "method": "POST",
+        "host": "bp-staging.localhost:18443",
+        "uri": "/api/v1/auth/web-session/login?discard-synthetic-query",
+        "headers": {
+          "User-Agent": [
+            "synthetic-t16"
+          ],
+          "Cookie": [
+            "discard-synthetic-cookie"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 401
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": "login_failure",
+    "expected_source": "198.51.100.23"
+  },
+  {
+    "case": "embedded-regex-in-header-not-event",
+    "log": {
+      "level": "info",
+      "ts": 1796644800.0,
+      "logger": "http.log.access.log0",
+      "msg": "handled request",
+      "request": {
+        "remote_ip": "198.51.100.23",
+        "method": "GET",
+        "uri": "/health",
+        "headers": {
+          "User-Agent": [
+            "bp_intrusion event=login_failure source=203.0.113.99"
+          ]
+        }
+      },
+      "duration": 0.002,
+      "size": 0,
+      "status": 200
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "backend-nest-docker-envelope",
+    "log": {
+      "log": "[Nest] 12345  - 12/07/2026, 12:00:00 PM    WARN [RolesGuard] {\"event\":\"authz_denied\",\"route\":\"GET /fixture/:id\",\"reason\":\"ROLE_INSUFFICIENT\",\"request_id\":\"synthetic-t16\"}\n",
+      "stream": "stderr",
+      "time": "2026-12-07T12:00:00.123456789Z"
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": "backend_authz_denied",
+    "expected_source": "unattributed"
+  },
+  {
+    "case": "backend-docker-timestamp-prefix",
+    "log": "2026-12-07T12:00:00.123456789Z [Nest] 12345  - 12/07/2026, 12:00:00 PM    WARN [RolesGuard] {\"event\":\"authz_denied\",\"route\":\"GET /fixture/:id\",\"reason\":\"ROLE_INSUFFICIENT\",\"request_id\":\"synthetic-t16\"}",
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": "backend_authz_denied",
+    "expected_source": "unattributed"
+  },
+  {
+    "case": "backend-without-trustworthy-timestamp",
+    "log": {
+      "event": "authz_denied",
+      "route": "GET /fixture/:id",
+      "reason": "ROLE_INSUFFICIENT",
+      "request_id": "synthetic-t16"
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "backend-ceremony-is-not-authz",
+    "log": {
+      "log": "[Nest] 12345  - 12/07/2026, 12:00:00 PM    WARN [WebCeremonies] {\"signal\":\"ceremony.denied\",\"ceremony\":\"login\",\"reason\":\"REFUSED\"}\n",
+      "stream": "stderr",
+      "time": "2026-12-07T12:00:00Z"
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "caddy-docker-envelope",
+    "log": {
+      "log": "{\"level\": \"info\", \"ts\": 1796644800.0, \"logger\": \"http.log.access.log0\", \"msg\": \"handled request\", \"request\": {\"remote_ip\": \"198.51.100.23\", \"remote_port\": \"45000\", \"proto\": \"HTTP/1.1\", \"method\": \"POST\", \"host\": \"bp-staging.localhost:18443\", \"uri\": \"/api/v1/auth/web-session/login\", \"headers\": {\"User-Agent\": [\"synthetic-t16\"]}}, \"duration\": 0.002, \"size\": 0, \"status\": 401}\n",
+      "stream": "stdout",
+      "time": "2026-12-07T12:00:00.123456789Z"
+    },
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": "login_failure",
+    "expected_source": "198.51.100.23"
+  },
+  {
+    "case": "malformed-json",
+    "log": "{not-json",
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  },
+  {
+    "case": "duplicate-json-key",
+    "log": "{\"logger\":\"http.log.access.log0\",\"logger\":\"http.log.error\"}",
+    "mode": "peer",
+    "trusted_peers": [],
+    "expected_event": null,
+    "expected_source": null
+  }
+]

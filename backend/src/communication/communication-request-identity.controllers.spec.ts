@@ -232,11 +232,15 @@ describe('communication request identity (fail closed)', () => {
       const controller = new SmsController(
         new SmsService(unreachableDependency() as SmsSenderService),
       );
-      const handler = (controller as unknown as Record<string, () => Promise<unknown>>)[name];
+      const handler = (
+        controller as unknown as Record<string, () => Promise<unknown>>
+      )[name];
       const refusal = (async () =>
         handler.apply(
           controller,
-          buildArgs(SmsController, name, { user: { sub: 'u-1', userId: 'u-1' } }) as [],
+          buildArgs(SmsController, name, {
+            user: { sub: 'u-1', userId: 'u-1' },
+          }) as [],
         ))();
       await expect(refusal).rejects.toBeInstanceOf(DomainException);
       await expect(refusal).rejects.toMatchObject({ code });

@@ -14,10 +14,9 @@ part 'payroll_member_dto.g.dart';
 /// PayrollMemberDto
 ///
 /// Properties:
-/// * [employeeId]
+/// * [employeeId] - Staff record id of the school
 /// * [employmentVersionId]
 /// * [compensationVersionId]
-/// * [payeeAccountId]
 /// * [inputsDigest]
 /// * [userId]
 /// * [base_]
@@ -25,6 +24,7 @@ part 'payroll_member_dto.g.dart';
 @BuiltValue()
 abstract class PayrollMemberDto
     implements Built<PayrollMemberDto, PayrollMemberDtoBuilder> {
+  /// Staff record id of the school
   @BuiltValueField(wireName: r'employeeId')
   String get employeeId;
 
@@ -33,9 +33,6 @@ abstract class PayrollMemberDto
 
   @BuiltValueField(wireName: r'compensationVersionId')
   String get compensationVersionId;
-
-  @BuiltValueField(wireName: r'payeeAccountId')
-  String get payeeAccountId;
 
   @BuiltValueField(wireName: r'inputsDigest')
   String get inputsDigest;
@@ -90,11 +87,6 @@ class _$PayrollMemberDtoSerializer
       object.compensationVersionId,
       specifiedType: const FullType(String),
     );
-    yield r'payeeAccountId';
-    yield serializers.serialize(
-      object.payeeAccountId,
-      specifiedType: const FullType(String),
-    );
     yield r'inputsDigest';
     yield serializers.serialize(
       object.inputsDigest,
@@ -115,9 +107,8 @@ class _$PayrollMemberDtoSerializer
     yield r'adjustments';
     yield serializers.serialize(
       object.adjustments,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PayrollAdjustmentDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PayrollAdjustmentDto)]),
     );
   }
 
@@ -127,11 +118,9 @@ class _$PayrollMemberDtoSerializer
     PayrollMemberDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -167,13 +156,6 @@ class _$PayrollMemberDtoSerializer
           ) as String;
           result.compensationVersionId = valueDes;
           break;
-        case r'payeeAccountId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.payeeAccountId = valueDes;
-          break;
         case r'inputsDigest':
           final valueDes = serializers.deserialize(
             value,
@@ -199,9 +181,8 @@ class _$PayrollMemberDtoSerializer
         case r'adjustments':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PayrollAdjustmentDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PayrollAdjustmentDto)]),
           ) as BuiltList<PayrollAdjustmentDto>;
           result.adjustments.replace(valueDes);
           break;

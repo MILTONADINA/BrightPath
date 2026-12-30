@@ -66,11 +66,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AssetForm', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssetForm onSuccess={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Asset Name label', () => {
     const { getByText } = wrap(<AssetForm onSuccess={vi.fn()} />);
     expect(getByText('Asset Name *')).toBeTruthy();

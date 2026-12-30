@@ -53,9 +53,9 @@ abstract class CreateSubjectCombinationDto
 
   CreateSubjectCombinationDto._();
 
-  factory CreateSubjectCombinationDto([
-    void updates(CreateSubjectCombinationDtoBuilder b),
-  ]) = _$CreateSubjectCombinationDto;
+  factory CreateSubjectCombinationDto(
+          [void updates(CreateSubjectCombinationDtoBuilder b)]) =
+      _$CreateSubjectCombinationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateSubjectCombinationDtoBuilder b) => b;
@@ -70,7 +70,7 @@ class _$CreateSubjectCombinationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateSubjectCombinationDto,
-    _$CreateSubjectCombinationDto,
+    _$CreateSubjectCombinationDto
   ];
 
   @override
@@ -132,11 +132,9 @@ class _$CreateSubjectCombinationDtoSerializer
     CreateSubjectCombinationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

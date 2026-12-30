@@ -80,11 +80,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('BorrowingHistory', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<BorrowingHistory />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders a real borrowing row without throwing on missing/renamed date fields', () => {
     // Regression: the page previously read borrowed_at/returned_at/book_title,
     // which are undefined on the real row -> new Date(undefined) -> date-fns

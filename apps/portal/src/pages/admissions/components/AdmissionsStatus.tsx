@@ -13,10 +13,9 @@ import Typography from '@mui/material/Typography';
 import { ADMISSIONS_MESSAGES } from './admissions-messages';
 import type { AdmissionsErrorInfo } from './admissions-errors';
 import type { AdmissionsIntentStatus } from './useAdmissionsIntent';
+import { TARGET } from './AdmissionsStatus.helpers';
 
-const TARGET = { minHeight: 48, minWidth: 48 } as const;
-
-export function useOnline(): boolean {
+function useOnline(): boolean {
   const [online, setOnline] = useState(
     typeof navigator === 'undefined' ? true : navigator.onLine !== false,
   );
@@ -140,5 +139,3 @@ export function MutationOutcome({
     </Box>
   );
 }
-
-export const admissionsTargetSx = TARGET;

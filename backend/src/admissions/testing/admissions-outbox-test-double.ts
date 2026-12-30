@@ -18,7 +18,8 @@ export function matchesWhere(row: Row, where: Row = {}): boolean {
     ) {
       const filter = expected as { in?: unknown[]; lt?: number; not?: unknown };
       if (filter.in !== undefined && !filter.in.includes(actual)) return false;
-      if (filter.lt !== undefined && !(Number(actual) < filter.lt)) return false;
+      if (filter.lt !== undefined && !(Number(actual) < filter.lt))
+        return false;
       if ('not' in filter && actual === filter.not) return false;
       return true;
     }

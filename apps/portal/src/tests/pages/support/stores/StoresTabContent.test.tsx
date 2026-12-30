@@ -76,11 +76,6 @@ const defaultProps = {
 };
 
 describe('StoresTabContent', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<StoresTabContent {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders empty inventory state', () => {
     const { getByText } = wrap(<StoresTabContent {...defaultProps} />);
     expect(getByText('No items in inventory')).toBeTruthy();

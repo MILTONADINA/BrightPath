@@ -149,6 +149,7 @@ export async function defineDefinition(
           policy_version_id: row.policy_version_id,
           responsible_actor_count: actorIds.length,
         },
+        'academic.assessment_definition.define',
       );
       return toDefinitionVersionDto(identity, row, actorIds);
     },

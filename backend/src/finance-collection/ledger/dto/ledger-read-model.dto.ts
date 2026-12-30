@@ -65,11 +65,20 @@ export class FinanceLedgerCurrencyTotalsDto {
   @ApiProperty({ example: '1000.00', description: 'Accepted + indeterminate' })
   not_settled!: string;
   @ApiProperty({ example: '6000.00' }) allocated!: string;
-  @ApiProperty({ example: '500.00', description: 'Applied refunds and reversals' })
+  @ApiProperty({
+    example: '500.00',
+    description: 'Applied refunds and reversals',
+  })
   returned!: string;
-  @ApiProperty({ example: '0.00', description: 'Pending refunds and reversals' })
+  @ApiProperty({
+    example: '0.00',
+    description: 'Pending refunds and reversals',
+  })
   returns_pending!: string;
-  @ApiProperty({ example: '250.00', description: 'Applied credits (not payment)' })
+  @ApiProperty({
+    example: '250.00',
+    description: 'Applied credits (not payment)',
+  })
   credited!: string;
   @ApiProperty({
     example: '2500.00',

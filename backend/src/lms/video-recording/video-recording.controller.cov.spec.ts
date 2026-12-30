@@ -1,4 +1,7 @@
-import { VideoRecordingController, recordingIdentity } from './video-recording.controller';
+import {
+  VideoRecordingController,
+  recordingIdentity,
+} from './video-recording.controller';
 
 describe('VideoRecordingController', () => {
   const recordings = {
@@ -11,17 +14,37 @@ describe('VideoRecordingController', () => {
   const dto = { intent_id: 'idem-test-1' };
 
   it('builds the recording identity from the verified request', () => {
-    expect(recordingIdentity(req as never)).toEqual({ tenantId: 'tenant-1', actorId: 'actor-1' });
+    expect(recordingIdentity(req as never)).toEqual({
+      tenantId: 'tenant-1',
+      actorId: 'actor-1',
+    });
   });
 
   it('forwards start, stop and emergency stop with that identity', async () => {
-    await expect(controller.start(req as never, 'lesson-1', dto as never)).resolves.toEqual({ state: 'recording' });
-    await expect(controller.stop(req as never, 'lesson-1', dto as never)).resolves.toEqual({ state: 'stopped' });
-    await expect(controller.emergencyStop(req as never, 'lesson-1', { ...dto, reason: 'safety' } as never)).resolves.toEqual({
+    await expect(
+      controller.start(req as never, 'lesson-1', dto as never),
+    ).resolves.toEqual({ state: 'recording' });
+    await expect(
+      controller.stop(req as never, 'lesson-1', dto as never),
+    ).resolves.toEqual({ state: 'stopped' });
+    await expect(
+      controller.emergencyStop(req as never, 'lesson-1', {
+        ...dto,
+        reason: 'safety',
+      } as never),
+    ).resolves.toEqual({
       state: 'stopped',
     });
-    expect(recordings.start).toHaveBeenCalledWith({ tenantId: 'tenant-1', actorId: 'actor-1' }, 'lesson-1', dto);
-    expect(recordings.stop).toHaveBeenCalledWith({ tenantId: 'tenant-1', actorId: 'actor-1' }, 'lesson-1', dto);
+    expect(recordings.start).toHaveBeenCalledWith(
+      { tenantId: 'tenant-1', actorId: 'actor-1' },
+      'lesson-1',
+      dto,
+    );
+    expect(recordings.stop).toHaveBeenCalledWith(
+      { tenantId: 'tenant-1', actorId: 'actor-1' },
+      'lesson-1',
+      dto,
+    );
     expect(recordings.emergencyStop).toHaveBeenCalledWith(
       { tenantId: 'tenant-1', actorId: 'actor-1' },
       'lesson-1',

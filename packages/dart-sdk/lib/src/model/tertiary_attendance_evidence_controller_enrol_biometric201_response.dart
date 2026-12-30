@@ -20,10 +20,8 @@ part 'tertiary_attendance_evidence_controller_enrol_biometric201_response.g.dart
 @BuiltValue()
 abstract class TertiaryAttendanceEvidenceControllerEnrolBiometric201Response
     implements
-        Built<
-          TertiaryAttendanceEvidenceControllerEnrolBiometric201Response,
-          TertiaryAttendanceEvidenceControllerEnrolBiometric201ResponseBuilder
-        > {
+        Built<TertiaryAttendanceEvidenceControllerEnrolBiometric201Response,
+            TertiaryAttendanceEvidenceControllerEnrolBiometric201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TertiaryAttendanceEvidenceControllerEnrolBiometric201Response
 
   TertiaryAttendanceEvidenceControllerEnrolBiometric201Response._();
 
-  factory TertiaryAttendanceEvidenceControllerEnrolBiometric201Response([
-    void updates(
-      TertiaryAttendanceEvidenceControllerEnrolBiometric201ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAttendanceEvidenceControllerEnrolBiometric201Response;
+  factory TertiaryAttendanceEvidenceControllerEnrolBiometric201Response(
+          [void updates(
+              TertiaryAttendanceEvidenceControllerEnrolBiometric201ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendanceEvidenceControllerEnrolBiometric201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceEvidenceControllerEnrolBiometric201ResponseBuilder b,
-  ) => b;
+          TertiaryAttendanceEvidenceControllerEnrolBiometric201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TertiaryAttendanceEvidenceControllerEnrolBiometric201Response
-  >
-  get serializer =>
-      _$TertiaryAttendanceEvidenceControllerEnrolBiometric201ResponseSerializer();
+          TertiaryAttendanceEvidenceControllerEnrolBiometric201Response>
+      get serializer =>
+          _$TertiaryAttendanceEvidenceControllerEnrolBiometric201ResponseSerializer();
 }
 
 class _$TertiaryAttendanceEvidenceControllerEnrolBiometric201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceEvidenceControllerEnrolBiometric201Response
-        > {
+            TertiaryAttendanceEvidenceControllerEnrolBiometric201Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceEvidenceControllerEnrolBiometric201Response,
-    _$TertiaryAttendanceEvidenceControllerEnrolBiometric201Response,
+    _$TertiaryAttendanceEvidenceControllerEnrolBiometric201Response
   ];
 
   @override
@@ -85,9 +82,8 @@ class _$TertiaryAttendanceEvidenceControllerEnrolBiometric201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        TertiaryAttendanceBiometricEnrolmentViewDto,
-      ),
+      specifiedType:
+          const FullType(TertiaryAttendanceBiometricEnrolmentViewDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -111,11 +107,9 @@ class _$TertiaryAttendanceEvidenceControllerEnrolBiometric201ResponseSerializer
     TertiaryAttendanceEvidenceControllerEnrolBiometric201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -124,7 +118,7 @@ class _$TertiaryAttendanceEvidenceControllerEnrolBiometric201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendanceEvidenceControllerEnrolBiometric201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -141,9 +135,8 @@ class _$TertiaryAttendanceEvidenceControllerEnrolBiometric201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryAttendanceBiometricEnrolmentViewDto,
-            ),
+            specifiedType:
+                const FullType(TertiaryAttendanceBiometricEnrolmentViewDto),
           ) as TertiaryAttendanceBiometricEnrolmentViewDto;
           result.data.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'release_authority_control_controller_transition200_response.g.dart';
 @BuiltValue()
 abstract class ReleaseAuthorityControlControllerTransition200Response
     implements
-        Built<
-          ReleaseAuthorityControlControllerTransition200Response,
-          ReleaseAuthorityControlControllerTransition200ResponseBuilder
-        > {
+        Built<ReleaseAuthorityControlControllerTransition200Response,
+            ReleaseAuthorityControlControllerTransition200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class ReleaseAuthorityControlControllerTransition200Response
 
   ReleaseAuthorityControlControllerTransition200Response._();
 
-  factory ReleaseAuthorityControlControllerTransition200Response([
-    void updates(
-      ReleaseAuthorityControlControllerTransition200ResponseBuilder b,
-    ),
-  ]) = _$ReleaseAuthorityControlControllerTransition200Response;
+  factory ReleaseAuthorityControlControllerTransition200Response(
+      [void updates(
+          ReleaseAuthorityControlControllerTransition200ResponseBuilder
+              b)]) = _$ReleaseAuthorityControlControllerTransition200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ReleaseAuthorityControlControllerTransition200ResponseBuilder b,
-  ) => b;
+          ReleaseAuthorityControlControllerTransition200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ReleaseAuthorityControlControllerTransition200Response>
-  get serializer =>
-      _$ReleaseAuthorityControlControllerTransition200ResponseSerializer();
+      get serializer =>
+          _$ReleaseAuthorityControlControllerTransition200ResponseSerializer();
 }
 
 class _$ReleaseAuthorityControlControllerTransition200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ReleaseAuthorityControlControllerTransition200Response
-        > {
+            ReleaseAuthorityControlControllerTransition200Response> {
   @override
   final Iterable<Type> types = const [
     ReleaseAuthorityControlControllerTransition200Response,
-    _$ReleaseAuthorityControlControllerTransition200Response,
+    _$ReleaseAuthorityControlControllerTransition200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$ReleaseAuthorityControlControllerTransition200ResponseSerializer
     ReleaseAuthorityControlControllerTransition200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$ReleaseAuthorityControlControllerTransition200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ReleaseAuthorityControlControllerTransition200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

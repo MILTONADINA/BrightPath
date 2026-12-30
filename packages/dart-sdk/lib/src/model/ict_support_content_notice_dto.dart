@@ -32,9 +32,9 @@ abstract class IctSupportContentNoticeDto
 
   IctSupportContentNoticeDto._();
 
-  factory IctSupportContentNoticeDto([
-    void updates(IctSupportContentNoticeDtoBuilder b),
-  ]) = _$IctSupportContentNoticeDto;
+  factory IctSupportContentNoticeDto(
+          [void updates(IctSupportContentNoticeDtoBuilder b)]) =
+      _$IctSupportContentNoticeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctSupportContentNoticeDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$IctSupportContentNoticeDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctSupportContentNoticeDto,
-    _$IctSupportContentNoticeDto,
+    _$IctSupportContentNoticeDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$IctSupportContentNoticeDtoSerializer
     IctSupportContentNoticeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -155,7 +153,7 @@ class _$IctSupportContentNoticeDtoSerializer
 class IctSupportContentNoticeDtoCodeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'ICT.CONTENT.REDACTED')
   static const IctSupportContentNoticeDtoCodeEnum
-  iCTPeriodCONTENTPeriodREDACTED =
+      iCTPeriodCONTENTPeriodREDACTED =
       _$ictSupportContentNoticeDtoCodeEnum_iCTPeriodCONTENTPeriodREDACTED;
 
   static Serializer<IctSupportContentNoticeDtoCodeEnum> get serializer =>

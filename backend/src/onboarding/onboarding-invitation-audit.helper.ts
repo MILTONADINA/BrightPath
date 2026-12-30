@@ -1,3 +1,5 @@
+import { pgSqlState } from '../common/pg-error.util';
+
 /** The one delegate this helper writes through; narrowed so fixtures need no cast. */
 export interface InvitationAuditPrisma {
   audit_logs: {
@@ -60,8 +62,12 @@ export async function recordInvitationAcceptanceAudit(
     await prisma.audit_logs.create({ data: acceptanceAuditData(args) });
   } catch (error) {
     // R71-12: audit-trail gaps must be visible, not silently dropped.
+    // onboarding-3 (INV-SEC-005): log the failure class, never the raw error
+    // text, which can carry tenant_id and user_id values.
+    const failure =
+      pgSqlState(error) ?? (error instanceof Error ? error.name : 'unknown');
     logger.warn(
-      `audit_logs write failed for accepted invitation ${args.invitation.id}: ${String(error)}`,
+      `audit_logs write failed for accepted invitation ${args.invitation.id}: ${failure}`,
     );
   }
 }

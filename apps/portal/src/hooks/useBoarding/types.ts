@@ -52,6 +52,12 @@ export interface ExeatRequest {
   departure_date: string;
   expected_return_date: string;
   actual_return_date?: string;
+  /** Observed sign-out (departure) time; null until a departure is recorded. */
+  sign_out_time?: string | null;
+  /** Observed sign-in (arrival) time; null until a return is recorded. */
+  sign_in_time?: string | null;
+  /** Server-computed: the recorded sign-in came after the planned leave end. */
+  is_late_return?: boolean | null;
   reason: string;
   destination?: string;
   guardian_contact?: string;

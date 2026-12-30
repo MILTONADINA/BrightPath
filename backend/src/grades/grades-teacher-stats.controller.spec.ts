@@ -52,10 +52,6 @@ describe('GradesTeacherStatsController', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates assessment-stats with tenant from req.tenantId (privileged)', async () => {
     const stats = {
       ungradedSubmissions: 1,

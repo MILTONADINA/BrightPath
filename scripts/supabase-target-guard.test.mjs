@@ -2,9 +2,10 @@
 // The guard is pure and runs before any network client is created. The consumer
 // checks run each script with a hosted URL and no opt-in, so the refusal happens
 // before any request; they never run a consumer with a hosted target that is allowed.
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { before, describe, it } from 'node:test';

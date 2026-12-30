@@ -27,9 +27,9 @@ abstract class LmsAssignmentPublishViewDto
 
   LmsAssignmentPublishViewDto._();
 
-  factory LmsAssignmentPublishViewDto([
-    void updates(LmsAssignmentPublishViewDtoBuilder b),
-  ]) = _$LmsAssignmentPublishViewDto;
+  factory LmsAssignmentPublishViewDto(
+          [void updates(LmsAssignmentPublishViewDtoBuilder b)]) =
+      _$LmsAssignmentPublishViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentPublishViewDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$LmsAssignmentPublishViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentPublishViewDto,
-    _$LmsAssignmentPublishViewDto,
+    _$LmsAssignmentPublishViewDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$LmsAssignmentPublishViewDtoSerializer
     LmsAssignmentPublishViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

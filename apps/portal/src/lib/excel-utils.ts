@@ -4,6 +4,7 @@
  */
 
 import type { Workbook, Worksheet } from "exceljs";
+import { downloadSpreadsheet } from '@/lib/exports/portal-export';
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { cohortExportsBuildEnabled } from "@/lib/cohort-exports/flag";
 import {
@@ -20,17 +21,7 @@ export async function downloadWorkbook(
   filename: string
 ) {
   const buffer = await workbook.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename.endsWith(".xlsx") ? filename : `${filename}.xlsx`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  downloadSpreadsheet(buffer, filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`);
 }
 
 /**
@@ -162,10 +153,10 @@ export async function readExcelFile(file: File): Promise<{
       });
     } else {
       // Data rows
-      const rowData: Record<string, unknown> = {};
+      let rowData: Record<string, unknown> = {};
       row.eachCell((cell, colNumber) => {
         const header = headers[colNumber - 1] || `Column${colNumber}`;
-        rowData[header] = cell.value;
+        rowData = { ...rowData, [header]: cell.value };
       });
       // Only add row if it has at least one non-empty value
       if (Object.values(rowData).some((v) => v != null && v !== "")) {

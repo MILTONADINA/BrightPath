@@ -17,10 +17,8 @@ part 'tvet_placement_outcome_evidence_ref_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementOutcomeEvidenceRefDto
     implements
-        Built<
-          TvetPlacementOutcomeEvidenceRefDto,
-          TvetPlacementOutcomeEvidenceRefDtoBuilder
-        > {
+        Built<TvetPlacementOutcomeEvidenceRefDto,
+            TvetPlacementOutcomeEvidenceRefDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   TvetPlacementOutcomeEvidenceRefDtoKindEnum get kind;
   // enum kindEnum {  log_entry,  assessment_component,  };
@@ -30,9 +28,9 @@ abstract class TvetPlacementOutcomeEvidenceRefDto
 
   TvetPlacementOutcomeEvidenceRefDto._();
 
-  factory TvetPlacementOutcomeEvidenceRefDto([
-    void updates(TvetPlacementOutcomeEvidenceRefDtoBuilder b),
-  ]) = _$TvetPlacementOutcomeEvidenceRefDto;
+  factory TvetPlacementOutcomeEvidenceRefDto(
+          [void updates(TvetPlacementOutcomeEvidenceRefDtoBuilder b)]) =
+      _$TvetPlacementOutcomeEvidenceRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementOutcomeEvidenceRefDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$TvetPlacementOutcomeEvidenceRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementOutcomeEvidenceRefDto,
-    _$TvetPlacementOutcomeEvidenceRefDto,
+    _$TvetPlacementOutcomeEvidenceRefDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$TvetPlacementOutcomeEvidenceRefDtoSerializer
     TvetPlacementOutcomeEvidenceRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +94,8 @@ class _$TvetPlacementOutcomeEvidenceRefDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementOutcomeEvidenceRefDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementOutcomeEvidenceRefDtoKindEnum),
           ) as TvetPlacementOutcomeEvidenceRefDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -149,7 +144,7 @@ class TvetPlacementOutcomeEvidenceRefDtoKindEnum extends EnumClass {
       _$tvetPlacementOutcomeEvidenceRefDtoKindEnum_assessmentComponent;
 
   static Serializer<TvetPlacementOutcomeEvidenceRefDtoKindEnum>
-  get serializer => _$tvetPlacementOutcomeEvidenceRefDtoKindEnumSerializer;
+      get serializer => _$tvetPlacementOutcomeEvidenceRefDtoKindEnumSerializer;
 
   const TvetPlacementOutcomeEvidenceRefDtoKindEnum._(String name) : super(name);
 

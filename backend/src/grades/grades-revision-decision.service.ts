@@ -5,6 +5,7 @@ import {
   decideGradeRevision,
   type GradeRevisionDecision,
 } from './grades-revision-decision.helper';
+import { assertGradeRevisionDecidable } from './grades-write-authority.helper';
 
 @Injectable()
 export class GradesRevisionDecisionService {
@@ -13,13 +14,15 @@ export class GradesRevisionDecisionService {
     private readonly audit: AuditService,
   ) {}
 
-  decide(
+  /** BP-GRADE-APPROVE-001 in the grade's school, decided first (FR-008). */
+  async decide(
     gradeId: string,
     revisionId: string,
     tenantId: string,
     userId: string,
     decision: GradeRevisionDecision,
   ) {
+    await assertGradeRevisionDecidable(this.prisma, tenantId, userId, gradeId);
     return decideGradeRevision(this.prisma, this.audit, {
       gradeId,
       revisionId,

@@ -41,11 +41,13 @@ function recordingPrisma(): { prisma: never; calls: string[] } {
         new Proxy(
           {},
           {
-            get: (_m, method) => (...args: unknown[]) => {
-              calls.push(`${String(model)}.${String(method)}`);
-              void args;
-              return Promise.resolve(null);
-            },
+            get:
+              (_m, method) =>
+              (...args: unknown[]) => {
+                calls.push(`${String(model)}.${String(method)}`);
+                void args;
+                return Promise.resolve(null);
+              },
           },
         ),
     },
@@ -81,9 +83,14 @@ describe('FR-029 unlisted offline preload bundle is refused before any read', ()
     const { prisma, calls } = recordingPrisma();
     const service = new OfflinePreloadService(prisma);
     const envelopes = {
-      requireAdmitted: jest.fn().mockReturnValue({ journey_id: 'offline.preload' }),
+      requireAdmitted: jest
+        .fn()
+        .mockReturnValue({ journey_id: 'offline.preload' }),
     };
-    const controller = new OfflinePreloadController(service, envelopes as never);
+    const controller = new OfflinePreloadController(
+      service,
+      envelopes as never,
+    );
     const journeyAdmitted = jest
       .spyOn(boundaries, 'assertPreloadAdmitted')
       .mockImplementation(() => undefined);
@@ -135,7 +142,9 @@ describe('FR-029 unlisted offline preload bundle is refused before any read', ()
     const controller = new OfflinePreloadDatasetController(
       new OfflinePreloadDatasetService(),
     );
-    const policy = controller.describeDataset({ datasetId: PRELOAD_DATASET_ID });
+    const policy = controller.describeDataset({
+      datasetId: PRELOAD_DATASET_ID,
+    });
     expect(policy).toEqual(
       expect.objectContaining({ dataset_id: PRELOAD_DATASET_ID }),
     );

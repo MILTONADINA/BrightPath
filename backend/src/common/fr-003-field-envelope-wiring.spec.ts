@@ -6,7 +6,12 @@
  * stored bytes; legacy unversioned values (an old backup restored after a
  * rotation) still decrypt through the read-only migration path.
  */
-import { createCipheriv, createHash, pbkdf2Sync, randomBytes } from 'node:crypto';
+import {
+  createCipheriv,
+  createHash,
+  pbkdf2Sync,
+  randomBytes,
+} from 'node:crypto';
 import { EncryptionService } from './encryption.service';
 import { DecryptionFailedError, FieldKeyring } from './field-envelope.helper';
 import {
@@ -53,7 +58,9 @@ describe('FR-003 / US-80.1 versioned field envelope wiring', () => {
       algorithm: 'A256GCM',
       keyId: FIELD_ENCRYPTION_ACTIVE_KEY_ID,
     });
-    expect(stored.startsWith(`bp1.A256GCM.${FIELD_ENCRYPTION_ACTIVE_KEY_ID}.`)).toBe(true);
+    expect(
+      stored.startsWith(`bp1.A256GCM.${FIELD_ENCRYPTION_ACTIVE_KEY_ID}.`),
+    ).toBe(true);
     expect(stored).not.toContain('O-positive');
     expect(new EncryptionService().decrypt(stored)).toBe('O-positive');
   });
@@ -115,26 +122,42 @@ describe('FR-003 / US-80.1 versioned field envelope wiring', () => {
         { key_id: 'v2', state: 'ACTIVE', secret: ROOT_V2 },
       ],
     });
-    expect(() => new EncryptionService(retired).decrypt(stored)).toThrow(DecryptionFailedError);
-    expect(() => new EncryptionService().decrypt('bp1.A256GCM.v1')).toThrow(DecryptionFailedError);
+    expect(() => new EncryptionService(retired).decrypt(stored)).toThrow(
+      DecryptionFailedError,
+    );
+    expect(() => new EncryptionService().decrypt('bp1.A256GCM.v1')).toThrow(
+      DecryptionFailedError,
+    );
   });
 
   it('US-80.1: legacy PBKDF2 and SHA-256 values from an old backup still decrypt', () => {
-    const pbkdf2Key = pbkdf2Sync(ROOT_V1, 'brightpath-aes256-salt', 100000, 32, 'sha256');
+    const pbkdf2Key = pbkdf2Sync(
+      ROOT_V1,
+      'brightpath-aes256-salt',
+      100000,
+      32,
+      'sha256',
+    );
     const sha256Key = createHash('sha256').update(ROOT_V1).digest();
     const service = new EncryptionService();
-    expect(service.decrypt(legacyEncrypt('pbkdf2 era', pbkdf2Key))).toBe('pbkdf2 era');
-    expect(service.decrypt(legacyEncrypt('sha256 era', sha256Key))).toBe('sha256 era');
+    expect(service.decrypt(legacyEncrypt('pbkdf2 era', pbkdf2Key))).toBe(
+      'pbkdf2 era',
+    );
+    expect(service.decrypt(legacyEncrypt('sha256 era', sha256Key))).toBe(
+      'sha256 era',
+    );
     const keyring = buildFieldEncryptionKeyring(ROOT_V1);
     const legacy = deriveLegacyFieldKeys(ROOT_V1);
-    expect(decodeStoredField(legacyEncrypt('codec', pbkdf2Key), keyring, legacy)).toBe('codec');
+    expect(
+      decodeStoredField(legacyEncrypt('codec', pbkdf2Key), keyring, legacy),
+    ).toBe('codec');
   });
 
   it('a legacy value under a different root fails closed with the typed error', () => {
     const otherKey = createHash('sha256').update(ROOT_V2).digest();
-    expect(() => new EncryptionService().decrypt(legacyEncrypt('x', otherKey))).toThrow(
-      DecryptionFailedError,
-    );
+    expect(() =>
+      new EncryptionService().decrypt(legacyEncrypt('x', otherKey)),
+    ).toThrow(DecryptionFailedError);
   });
 
   it('rejects a keyring for another purpose', () => {
@@ -142,6 +165,8 @@ describe('FR-003 / US-80.1 versioned field envelope wiring', () => {
       purpose: 'BLIND_INDEX',
       versions: [{ key_id: 'b1', state: 'ACTIVE', secret: ROOT_V2 }],
     });
-    expect(() => new EncryptionService(blind)).toThrow('FIELD_ENCRYPTION keyring');
+    expect(() => new EncryptionService(blind)).toThrow(
+      'FIELD_ENCRYPTION keyring',
+    );
   });
 });

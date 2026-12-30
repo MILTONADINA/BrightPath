@@ -15,6 +15,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { answerBodyOf, statusBodyOf } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 import { LEGACY_OFFLINE_DB_NAMES } from "@/lib/offline/offline-purge";
 import { createBffSessionClient, type BffSessionClient } from "@/lib/web-session/bff-session-client";
 import { createBffTransportHooks } from "@/lib/web-session/bff-transport";
@@ -24,6 +25,7 @@ import {
   digestOwner,
   isCustodyStoreLocked,
   resetCustodyRegistryForTest,
+  registerCustodyStore,
 } from "@/lib/web-session/custody-quarantine";
 import { purgeLocalPrivateState, type PurgeReason } from "@/lib/web-session/local-private-state";
 
@@ -43,15 +45,15 @@ import { PortalPrincipalBoundary } from "@/layouts/PortalPrincipalBoundary";
 const USER_A = "20000000-0000-4000-8000-00000000000a";
 const USER_B = "20000000-0000-4000-8000-00000000000b";
 const CSRF = "Q".repeat(43);
-const RESUME_KEY = "brightpath:student-import:resume";
+const RESUME_KEY = "onboarding_draft_policy-required-fixture";
 const A_SECRET = "Learner of principal A";
 const ROSTER_KEY = ["learners", "roster"];
 
 const reply = (status: number, body: unknown = null): Response => ({ status, json: async () => body }) as Response;
-const statusBody = (userId: string) => ({
-  principal: { userId, tenantId: null, role: "teacher", mustChangePassword: false },
-  csrfToken: CSRF,
-});
+const statusBody = (userId: string) =>
+  statusBodyOf({ userId, tenantId: null, role: "teacher", mustChangePassword: false }, CSRF);
+/** ADR-007 §7: sign-in and refresh answer the subject reference and the CSRF value only. */
+const answerBody = (userId: string) => answerBodyOf({ userId }, CSRF);
 
 /** One browser cookie jar shared by every tab: `cookie` is the server session it names. */
 function fakeServer() {
@@ -60,12 +62,13 @@ function fakeServer() {
     const path = url.split("/").pop();
     if (path === "login") {
       server.cookie = String(init?.body ?? "").includes("b@school.test") ? USER_B : USER_A;
-      return reply(200, statusBody(server.cookie));
+      return reply(200, answerBody(server.cookie));
     }
     if (path === "status" || path === "refresh") {
       const answeredFor = server.cookie;
       if (server.hold) await server.hold;
-      return answeredFor ? reply(200, statusBody(answeredFor)) : reply(401);
+      if (!answeredFor) return reply(401);
+      return reply(200, path === "status" ? statusBody(answeredFor) : answerBody(answeredFor));
     }
     server.cookie = null; // logout or revoke-all
     return reply(204);
@@ -170,6 +173,7 @@ describe("G5.8 shared-device purge on logout, revocation and principal change", 
     localStorage.clear();
     sessionStorage.clear();
     resetCustodyRegistryForTest();
+    registerCustodyStore({ name: RESUME_KEY, kind: "sessionStorage-prefix" });
     queryClient = new QueryClient();
     stores = fakeBrowserStores();
     purges = [];

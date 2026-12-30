@@ -31,7 +31,7 @@ export interface ClaimTerm {
 export function normalizeCopy(text: string): string {
   return text
     .normalize('NFKC')
-    .replace(/[­​-‍⁠﻿]/g, '')
+    .replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, '')
     .replace(/[‐-―−﹘﹣－]/g, '-')
     .replace(/[‘’ʼ]/g, "'");
 }

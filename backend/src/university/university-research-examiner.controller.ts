@@ -20,7 +20,9 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { AppointExaminerDto } from './dto/university-research-examiner.dto';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
+import { UniversityResearchExaminerAppointmentView } from './dto/university-research-examination-response.dto';
 
 /**
  * UniversityResearchExaminerController - FR-012 / FR-013. The registrar appoints
@@ -37,6 +39,7 @@ export class UniversityResearchExaminerController {
 
   @Post(':id/examiners')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Appoint a conflict-checked examiner under the programme rule (registrar)',
@@ -44,6 +47,7 @@ export class UniversityResearchExaminerController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: UniversityResearchExaminerAppointmentView,
     description: 'Examiner appointed (minimised view)',
   })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -59,6 +63,6 @@ export class UniversityResearchExaminerController {
     @Body() dto: AppointExaminerDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.appoint(universityAuthorizationContext(req), id, dto);
+    return this.service.appoint(researchAuthorityContext(req), id, dto);
   }
 }

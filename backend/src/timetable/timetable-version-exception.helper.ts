@@ -3,6 +3,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { isUniqueViolation } from '../attendance/attendance-intent.helper';
 import type { TimetableVersionExceptionDto } from './dto/timetable-version.dto';
 import { timetableIntentConflict } from './timetable-version-errors.helper';
+import { appendAuditFact } from '../audit/integrity/audit-fact-writer.helper';
+import { userMutationFact } from '../audit/integrity/user-mutation-fact.helper';
 
 export interface TimetableExceptionView {
   id: string;
@@ -27,6 +29,7 @@ const SELECT = {
   accommodation_version: true,
   expires_at: true,
   reason: true,
+  offering_versions: true,
 } as const;
 
 type ExceptionRow = Prisma.timetable_clash_exceptionsGetPayload<{
@@ -50,8 +53,10 @@ function viewOf(row: ExceptionRow): TimetableExceptionView {
 /** The exception this intent recorded: the same request replays, another conflicts. */
 export async function exceptionByIntent(
   prisma: PrismaService,
+  actorId: string,
   tenantId: string,
   org: string,
+  draftId: string,
   dto: TimetableVersionExceptionDto,
 ): Promise<TimetableExceptionView | null> {
   const row = await prisma.timetable_clash_exceptions.findFirst({
@@ -64,6 +69,12 @@ export async function exceptionByIntent(
   });
   if (!row) return null;
   if (
+    row.version_id !== draftId ||
+    row.reviewer_id !== actorId ||
+    row.expires_at.getTime() !== new Date(dto.expires_at).getTime() ||
+    row.accommodation_version !== dto.accommodation_version ||
+    JSON.stringify(row.offering_versions) !==
+      JSON.stringify(dto.offering_version_ids) ||
     row.slot_no_a !== dto.slot_no_a ||
     row.slot_no_b !== dto.slot_no_b ||
     row.resource_id !== dto.cohort_id ||
@@ -139,12 +150,31 @@ export async function writeException(
           },
         },
       });
+      // The chained fact, in the same transaction (feature 15 FR-003).
+      await appendAuditFact(
+        tx,
+        userMutationFact({
+          tenantId,
+          organizationId: org,
+          operation: 'timetable.version.exception_record',
+          actorId,
+          intentId: dto.intent_id,
+          targetRef: `timetable_clash_exceptions:${created.id}`,
+        }),
+      );
       return created;
     });
     return viewOf(row);
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
-    const winner = await exceptionByIntent(prisma, tenantId, org, dto);
+    const winner = await exceptionByIntent(
+      prisma,
+      actorId,
+      tenantId,
+      org,
+      draftId,
+      dto,
+    );
     if (winner) return winner;
     throw timetableIntentConflict();
   }

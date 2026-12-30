@@ -1,0 +1,39 @@
+npm notice run backend@0.0.1 npx
+npm notice run 'nest' build
+[96msrc/security/security-events.controller.ts[0m:[93m99[0m:[93m34[0m - [91merror[0m[90m TS2345: [0mArgument of type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>' is not assignable to parameter of type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>> & Partial<RoleScopedRequest>'.
+  Type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>' is not assignable to type 'Partial<RoleScopedRequest>'.
+    Types of property 'query' are incompatible.
+      Type 'ParsedQs' is not assignable to type 'Record<string, string | string[] | undefined>'.
+        'string' index signatures are incompatible.
+          Type 'string | ParsedQs | (string | ParsedQs)[] | undefined' is not assignable to type 'string | string[] | undefined'.
+            Type 'ParsedQs' is not assignable to type 'string | string[] | undefined'.
+              Type 'ParsedQs' is missing the following properties from type 'string[]': length, pop, push, concat, and 35 more.
+
+[7m99[0m       auditReadOrganizationScope(req),
+[7m  [0m [91m                                 ~~~[0m
+[96msrc/settings/settings-admin.controller.ts[0m:[93m58[0m:[93m34[0m - [91merror[0m[90m TS2345: [0mArgument of type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>' is not assignable to parameter of type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>> & Partial<RoleScopedRequest>'.
+  Type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>' is not assignable to type 'Partial<RoleScopedRequest>'.
+    Types of property 'query' are incompatible.
+      Type 'ParsedQs' is not assignable to type 'Record<string, string | string[] | undefined>'.
+        'string' index signatures are incompatible.
+          Type 'string | ParsedQs | (string | ParsedQs)[] | undefined' is not assignable to type 'string | string[] | undefined'.
+            Type 'ParsedQs' is not assignable to type 'string | string[] | undefined'.
+              Type 'ParsedQs' is missing the following properties from type 'string[]': length, pop, push, concat, and 35 more.
+
+[7m58[0m       auditReadOrganizationScope(req),
+[7m  [0m [91m                                 ~~~[0m
+[96msrc/settings/settings-admin.controller.ts[0m:[93m77[0m:[93m34[0m - [91merror[0m[90m TS2345: [0mArgument of type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>' is not assignable to parameter of type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>> & Partial<RoleScopedRequest>'.
+  Type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>' is not assignable to type 'Partial<RoleScopedRequest>'.
+    Types of property 'query' are incompatible.
+      Type 'ParsedQs' is not assignable to type 'Record<string, string | string[] | undefined>'.
+        'string' index signatures are incompatible.
+          Type 'string | ParsedQs | (string | ParsedQs)[] | undefined' is not assignable to type 'string | string[] | undefined'.
+            Type 'ParsedQs' is not assignable to type 'string | string[] | undefined'.
+              Type 'ParsedQs' is missing the following properties from type 'string[]': length, pop, push, concat, and 35 more.
+
+[7m77[0m       auditReadOrganizationScope(req),
+[7m  [0m [91m                                 ~~~[0m
+
+Found 3 error(s).
+
+B60_BUILD_EXIT=1

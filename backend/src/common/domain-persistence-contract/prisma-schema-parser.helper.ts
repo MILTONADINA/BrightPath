@@ -86,7 +86,8 @@ function mapName(attr: string): string | null {
 
 export function parsePrismaModels(text: string): PrismaModelFacts[] {
   const enums = new Set<string>();
-  for (const match of text.matchAll(/^enum\s+(\w+)\s*\{/gm)) enums.add(match[1]);
+  for (const match of text.matchAll(/^enum\s+(\w+)\s*\{/gm))
+    enums.add(match[1]);
 
   const models: PrismaModelFacts[] = [];
   const blocks = text.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm);
@@ -107,7 +108,8 @@ export function parsePrismaModels(text: string): PrismaModelFacts[] {
         if (mapped) table = mapped[1];
         const schemaAttr = /^@@schema\(\s*"([^"]+)"\s*\)/.exec(line);
         if (schemaAttr) schema = schemaAttr[1];
-        if (/^@@(unique|id)\s*\(/.test(line)) uniqueFields.push(bracketList(line));
+        if (/^@@(unique|id)\s*\(/.test(line))
+          uniqueFields.push(bracketList(line));
         if (/^@@(unique|index|id)\s*\(/.test(line)) {
           const name = mapName(line);
           if (name) indexNames.push(name);

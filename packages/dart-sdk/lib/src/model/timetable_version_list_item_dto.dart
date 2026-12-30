@@ -62,9 +62,9 @@ abstract class TimetableVersionListItemDto
 
   TimetableVersionListItemDto._();
 
-  factory TimetableVersionListItemDto([
-    void updates(TimetableVersionListItemDtoBuilder b),
-  ]) = _$TimetableVersionListItemDto;
+  factory TimetableVersionListItemDto(
+          [void updates(TimetableVersionListItemDtoBuilder b)]) =
+      _$TimetableVersionListItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionListItemDtoBuilder b) => b;
@@ -79,7 +79,7 @@ class _$TimetableVersionListItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionListItemDto,
-    _$TimetableVersionListItemDto,
+    _$TimetableVersionListItemDto
   ];
 
   @override
@@ -156,11 +156,9 @@ class _$TimetableVersionListItemDtoSerializer
     TimetableVersionListItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

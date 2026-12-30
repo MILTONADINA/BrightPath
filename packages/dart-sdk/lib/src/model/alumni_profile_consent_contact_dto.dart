@@ -19,10 +19,8 @@ part 'alumni_profile_consent_contact_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentContactDto
     implements
-        Built<
-          AlumniProfileConsentContactDto,
-          AlumniProfileConsentContactDtoBuilder
-        > {
+        Built<AlumniProfileConsentContactDto,
+            AlumniProfileConsentContactDtoBuilder> {
   /// Client intent identifier for replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -41,9 +39,9 @@ abstract class AlumniProfileConsentContactDto
 
   AlumniProfileConsentContactDto._();
 
-  factory AlumniProfileConsentContactDto([
-    void updates(AlumniProfileConsentContactDtoBuilder b),
-  ]) = _$AlumniProfileConsentContactDto;
+  factory AlumniProfileConsentContactDto(
+          [void updates(AlumniProfileConsentContactDtoBuilder b)]) =
+      _$AlumniProfileConsentContactDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentContactDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$AlumniProfileConsentContactDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentContactDto,
-    _$AlumniProfileConsentContactDto,
+    _$AlumniProfileConsentContactDto
   ];
 
   @override
@@ -97,11 +95,9 @@ class _$AlumniProfileConsentContactDtoSerializer
     AlumniProfileConsentContactDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -140,9 +136,8 @@ class _$AlumniProfileConsentContactDtoSerializer
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentContactDtoPurposeEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentContactDtoPurposeEnum),
           ) as AlumniProfileConsentContactDtoPurposeEnum;
           result.purpose = valueDes;
           break;

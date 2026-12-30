@@ -1,7 +1,11 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
-import type { IdentityContextDto } from './dto/identity-account.dto';
+import type {
+  IdentityContextDto,
+  IdentityContextListDto,
+  IdentityContextListQueryDto,
+} from './dto/identity-account.dto';
 
 /**
  * US-21.6 / FR-015 / FR-009: the contexts a principal may select are derived
@@ -33,6 +37,43 @@ export function contextsFromRoleRows(
     out.push({ tenant_id: tenantId, organization_id: id });
   }
   return out;
+}
+
+/** The most contexts one page of GET identity/contexts returns. */
+export const CONTEXT_PAGE_MAX = 100;
+/** Resumes after a page that ended on the tenant-wide context (no school id). */
+export const CONTEXT_CURSOR_AFTER_TENANT =
+  '00000000-0000-0000-0000-000000000000';
+
+/**
+ * One page (at most 100) of the principal's contexts in list order, with
+ * declared completeness and the cursor of the next page: the school id of the
+ * last context returned. The page query never widens the set; it only cuts it.
+ */
+export function pageContexts(
+  contexts: readonly IdentityContextDto[],
+  query: Pick<IdentityContextListQueryDto, 'limit' | 'cursor'> = {},
+): IdentityContextListDto {
+  const limit = Math.min(
+    Math.max(Math.trunc(query.limit ?? CONTEXT_PAGE_MAX), 1),
+    CONTEXT_PAGE_MAX,
+  );
+  const cursor = query.cursor?.toLowerCase();
+  const rest = cursor
+    ? contexts.filter(
+        (c) => c.organization_id !== null && c.organization_id > cursor,
+      )
+    : contexts;
+  const items = rest.slice(0, limit);
+  const more = rest.length > limit;
+  const last = items[items.length - 1];
+  return {
+    items,
+    complete: !more,
+    next_cursor: more
+      ? (last.organization_id ?? CONTEXT_CURSOR_AFTER_TENANT)
+      : null,
+  };
 }
 
 /** Uniform refusal: never says whether the school exists. */

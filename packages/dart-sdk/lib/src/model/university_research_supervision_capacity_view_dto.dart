@@ -25,10 +25,8 @@ part 'university_research_supervision_capacity_view_dto.g.dart';
 @BuiltValue()
 abstract class UniversityResearchSupervisionCapacityViewDto
     implements
-        Built<
-          UniversityResearchSupervisionCapacityViewDto,
-          UniversityResearchSupervisionCapacityViewDtoBuilder
-        > {
+        Built<UniversityResearchSupervisionCapacityViewDto,
+            UniversityResearchSupervisionCapacityViewDtoBuilder> {
   @BuiltValueField(wireName: r'project_id')
   String get projectId;
 
@@ -59,18 +57,20 @@ abstract class UniversityResearchSupervisionCapacityViewDto
 
   UniversityResearchSupervisionCapacityViewDto._();
 
-  factory UniversityResearchSupervisionCapacityViewDto([
-    void updates(UniversityResearchSupervisionCapacityViewDtoBuilder b),
-  ]) = _$UniversityResearchSupervisionCapacityViewDto;
+  factory UniversityResearchSupervisionCapacityViewDto(
+          [void updates(
+              UniversityResearchSupervisionCapacityViewDtoBuilder b)]) =
+      _$UniversityResearchSupervisionCapacityViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchSupervisionCapacityViewDtoBuilder b,
-  ) => b;
+          UniversityResearchSupervisionCapacityViewDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityResearchSupervisionCapacityViewDto>
-  get serializer => _$UniversityResearchSupervisionCapacityViewDtoSerializer();
+      get serializer =>
+          _$UniversityResearchSupervisionCapacityViewDtoSerializer();
 }
 
 class _$UniversityResearchSupervisionCapacityViewDtoSerializer
@@ -79,7 +79,7 @@ class _$UniversityResearchSupervisionCapacityViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchSupervisionCapacityViewDto,
-    _$UniversityResearchSupervisionCapacityViewDto,
+    _$UniversityResearchSupervisionCapacityViewDto
   ];
 
   @override
@@ -103,9 +103,8 @@ class _$UniversityResearchSupervisionCapacityViewDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        UniversityResearchSupervisionCapacityViewDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityResearchSupervisionCapacityViewDtoStateEnum),
     );
     yield r'rule';
     yield object.rule == null
@@ -113,8 +112,7 @@ class _$UniversityResearchSupervisionCapacityViewDtoSerializer
         : serializers.serialize(
             object.rule,
             specifiedType: const FullType.nullable(
-              UniversityResearchSupervisionRuleViewDto,
-            ),
+                UniversityResearchSupervisionRuleViewDto),
           );
     yield r'active_count';
     yield serializers.serialize(
@@ -131,9 +129,8 @@ class _$UniversityResearchSupervisionCapacityViewDtoSerializer
     yield r'conflicts';
     yield serializers.serialize(
       object.conflicts,
-      specifiedType: const FullType(
-        UniversityResearchSupervisionConflictFlagsDto,
-      ),
+      specifiedType:
+          const FullType(UniversityResearchSupervisionConflictFlagsDto),
     );
     yield r'as_of';
     yield serializers.serialize(
@@ -148,11 +145,9 @@ class _$UniversityResearchSupervisionCapacityViewDtoSerializer
     UniversityResearchSupervisionCapacityViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -185,8 +180,7 @@ class _$UniversityResearchSupervisionCapacityViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityResearchSupervisionCapacityViewDtoStateEnum,
-            ),
+                UniversityResearchSupervisionCapacityViewDtoStateEnum),
           ) as UniversityResearchSupervisionCapacityViewDtoStateEnum;
           result.state = valueDes;
           break;
@@ -194,8 +188,7 @@ class _$UniversityResearchSupervisionCapacityViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              UniversityResearchSupervisionRuleViewDto,
-            ),
+                UniversityResearchSupervisionRuleViewDto),
           ) as UniversityResearchSupervisionRuleViewDto?;
           if (valueDes == null) continue;
           result.rule.replace(valueDes);
@@ -218,9 +211,8 @@ class _$UniversityResearchSupervisionCapacityViewDtoSerializer
         case r'conflicts':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityResearchSupervisionConflictFlagsDto,
-            ),
+            specifiedType:
+                const FullType(UniversityResearchSupervisionConflictFlagsDto),
           ) as UniversityResearchSupervisionConflictFlagsDto;
           result.conflicts.replace(valueDes);
           break;
@@ -263,31 +255,32 @@ class _$UniversityResearchSupervisionCapacityViewDtoSerializer
 class UniversityResearchSupervisionCapacityViewDtoStateEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'RULE_MISSING')
   static const UniversityResearchSupervisionCapacityViewDtoStateEnum
-  RULE_MISSING =
+      RULE_MISSING =
       _$universityResearchSupervisionCapacityViewDtoStateEnum_RULE_MISSING;
   @BuiltValueEnumConst(wireName: r'CAPACITY_UNDECIDED')
   static const UniversityResearchSupervisionCapacityViewDtoStateEnum
-  CAPACITY_UNDECIDED =
+      CAPACITY_UNDECIDED =
       _$universityResearchSupervisionCapacityViewDtoStateEnum_CAPACITY_UNDECIDED;
   @BuiltValueEnumConst(wireName: r'WITHIN_CAPACITY')
   static const UniversityResearchSupervisionCapacityViewDtoStateEnum
-  WITHIN_CAPACITY =
+      WITHIN_CAPACITY =
       _$universityResearchSupervisionCapacityViewDtoStateEnum_WITHIN_CAPACITY;
   @BuiltValueEnumConst(wireName: r'AT_CAPACITY')
   static const UniversityResearchSupervisionCapacityViewDtoStateEnum
-  AT_CAPACITY =
+      AT_CAPACITY =
       _$universityResearchSupervisionCapacityViewDtoStateEnum_AT_CAPACITY;
 
   static Serializer<UniversityResearchSupervisionCapacityViewDtoStateEnum>
-  get serializer =>
-      _$universityResearchSupervisionCapacityViewDtoStateEnumSerializer;
+      get serializer =>
+          _$universityResearchSupervisionCapacityViewDtoStateEnumSerializer;
 
   const UniversityResearchSupervisionCapacityViewDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityResearchSupervisionCapacityViewDtoStateEnum>
-  get values => _$universityResearchSupervisionCapacityViewDtoStateEnumValues;
+      get values =>
+          _$universityResearchSupervisionCapacityViewDtoStateEnumValues;
   static UniversityResearchSupervisionCapacityViewDtoStateEnum valueOf(
-    String name,
-  ) => _$universityResearchSupervisionCapacityViewDtoStateEnumValueOf(name);
+          String name) =>
+      _$universityResearchSupervisionCapacityViewDtoStateEnumValueOf(name);
 }

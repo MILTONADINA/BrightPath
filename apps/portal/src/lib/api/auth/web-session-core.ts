@@ -20,6 +20,15 @@ export function currentWebSessionPrincipal(): WebSessionPrincipal | null {
   return state.kind === 'authenticated' ? project(state.principal) : null;
 }
 export const currentCsrfToken = (): string | null => getPortalSessionMode() === 'unavailable' ? null : getCsrfProof();
+/** Sign-ins that replaced this tab's session (BffSessionClient.signIns); 0 when the BFF session is unavailable. */
+export const currentSignInGeneration = (): number =>
+  getPortalSessionMode() === 'unavailable' ? 0 : getBffSessionClient().signIns.generation();
+/** Whose session this browser holds (also while `unavailable`); null when none is known (cold start, fenced, out). */
+export const currentSessionHolderId = (): string | null =>
+  getPortalSessionMode() === 'unavailable' ? null : getBffSessionClient().holderId();
+/** Resolves once no sign-in is in flight; never rejects. */
+export const webSessionSignInSettled = (): Promise<void> =>
+  getPortalSessionMode() === 'unavailable' ? Promise.resolve() : getBffSessionClient().signIns.settled();
 
 export function onWebSessionChange(listener: Listener): () => void {
   if (!unsubscribe) {
@@ -40,10 +49,11 @@ export function onWebSessionChange(listener: Listener): () => void {
 export async function webSessionLogin(email: string, password: string): Promise<WebSessionPrincipal> {
   if (getPortalSessionMode() === 'unavailable') throw new WebSessionError('disabled', 404);
   const result = await getBffSessionClient().login(email, password);
+  if (result.ok && result.principal === null) throw new WebSessionError('not-enabled', 200);
   if (result.ok) return project(result.principal);
   const failure = result.reason === 'invalid' ? 'denied' : result.reason === 'throttled' ? 'throttled'
-    : result.reason === 'disabled' ? 'disabled' : result.reason === 'rejected' ? 'refused' : 'unavailable';
-  throw new WebSessionError(failure, failure === 'denied' ? 401 : failure === 'throttled' ? 429 : 503);
+    : result.reason === 'busy' ? 'busy' : result.reason === 'disabled' ? 'disabled' : result.reason === 'rejected' ? 'refused' : 'unavailable';
+  throw new WebSessionError(failure, failure === 'denied' ? 401 : failure === 'throttled' || failure === 'busy' ? 429 : 503);
 }
 export async function webSessionStatus(): Promise<WebSessionPrincipal | null> {
   if (getPortalSessionMode() === 'unavailable') return null;

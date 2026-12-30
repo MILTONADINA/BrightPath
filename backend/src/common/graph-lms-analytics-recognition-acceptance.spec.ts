@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import {
   BadRequestException,
   ConflictException,
@@ -109,6 +110,8 @@ class MemoryTable {
   });
 }
 
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
+
 const TABLES = [
   'class_sections',
   'staff',
@@ -142,6 +145,8 @@ function memoryPrisma() {
   ) as Record<TableName, MemoryTable>;
   const client: Record<string, unknown> = {};
   const prisma = Object.assign(client, {
+    // Audited writers append a chained audit fact in the same transaction (#894).
+    ...auditFactsFake(),
     ...tables,
     // Raw on-time submission count; learner A has 5, learner B has 2.
     $queryRaw: jest.fn(async (sql: { values: unknown[] }) => [
@@ -152,6 +157,7 @@ function memoryPrisma() {
         work(client),
     ),
   });
+  staffedAt(prisma, SCHOOL);
   return { prisma, tables, writes };
 }
 
@@ -328,9 +334,9 @@ describe('graph lms-analytics-recognition acceptance', () => {
         ),
       ).rejects.toBeInstanceOf(UnprocessableEntityException);
     }
-    expect(indicators.denials.countFor('participation.indicators.request')).toBe(
-      3,
-    );
+    expect(
+      indicators.denials.countFor('participation.indicators.request'),
+    ).toBe(3);
     // The DTO itself refuses an unknown quality parameter.
     await expect(
       new ValidationPipe({
@@ -370,7 +376,9 @@ describe('graph lms-analytics-recognition acceptance', () => {
     ).resolves.toMatchObject({ state: 'REVIEWED' });
     expect(writes).not.toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/^(grades|attendance_entries|student_enrollments)\./),
+        expect.stringMatching(
+          /^(grades|attendance_entries|student_enrollments)\./,
+        ),
       ]),
     );
     expect(tables.grades.update).not.toHaveBeenCalled();
@@ -401,11 +409,10 @@ describe('graph lms-analytics-recognition acceptance', () => {
 
     // When the cue generator runs for the class window
     const intentId = randomUUID();
-    const created = await generator.generateFromIndicatorValue(
-      SCOPE,
-      TEACHER,
-      { valueId: value.valueId, intentId },
-    );
+    const created = await generator.generateFromIndicatorValue(SCOPE, TEACHER, {
+      valueId: value.valueId,
+      intentId,
+    });
 
     // Then a cue in state SUGGESTED is created with reason codes, the sources used and the missing source
     expect(created.state).toBe('SUGGESTED');
@@ -633,7 +640,8 @@ describe('graph lms-analytics-recognition acceptance', () => {
     ).toEqual(['award published', 'Wrong book count']);
     expect(writes).not.toContain('recognition_awards.update');
     expect(writes).not.toContain('recognition_awards.updateMany');
-    expect(tables.recognition_definitions.findFirst.mock.calls[0][0]?.where)
-      .toMatchObject({ tenant_id: TENANT, organization_id: SCHOOL });
+    expect(
+      tables.recognition_definitions.findFirst.mock.calls[0][0]?.where,
+    ).toMatchObject({ tenant_id: TENANT, organization_id: SCHOOL });
   });
 });

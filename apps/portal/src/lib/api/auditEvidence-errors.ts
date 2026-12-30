@@ -8,6 +8,7 @@
  * correlation id, so the `X-Request-Id` response header is read when present
  * and never invented.
  */
+import { AuditIncompleteDownloadError } from './auditEvidence-artifact';
 
 export type AuditEvidenceErrorKind =
   | 'release-disabled'
@@ -21,6 +22,7 @@ export type AuditEvidenceErrorKind =
   | 'checkpoint-unavailable'
   | 'validation'
   | 'network'
+  | 'incomplete-download'
   | 'unknown';
 
 export interface AuditEvidenceError {
@@ -38,8 +40,10 @@ const RELEASE_DISABLED_CODES = new Set([
 
 const CODE_KINDS: Readonly<Record<string, AuditEvidenceErrorKind>> = {
   'AUDIT.EXPORT.NOT_AUTHORIZED': 'denied',
-  // RolesGuard and other generic guards answer the status-mapped code.
+  // Generic guards answer the status-mapped code; RolesGuard answers the
+  // registered OPERATION.NOT_PERMITTED (BP-ERROR-CONTRACT-001).
   FORBIDDEN: 'denied',
+  'OPERATION.NOT_PERMITTED': 'denied',
   UNAUTHORIZED: 'denied',
   'AUDIT.EXPORT.NOT_FOUND': 'not-found',
   'AUDIT.GRANT.NOT_FOUND': 'not-found',
@@ -99,6 +103,9 @@ async function readBody(data: unknown): Promise<unknown> {
 
 /** Classify any thrown value from the backend client; never by status. */
 export async function classifyAuditEvidenceError(error: unknown): Promise<AuditEvidenceError> {
+  if (error instanceof AuditIncompleteDownloadError) {
+    return { kind: 'incomplete-download', code: null, correlationId: null };
+  }
   if (!isRecord(error)) return { kind: 'unknown', code: null, correlationId: null };
   const response = error.response;
   if (!isRecord(response)) {

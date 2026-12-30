@@ -3,7 +3,7 @@
  * offline, plus a status chip that never relies on colour alone (WCAG 2.2 AA
  * 1.4.1): every chip carries an icon and a text label.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
@@ -20,20 +20,6 @@ import CloudOffIcon from '@mui/icons-material/CloudOff';
 import { OFFLINE_MESSAGE, errorMessage, statusLabel, type EmploymentErrorKind } from '../employmentErrors';
 
 /** Tracks browser connectivity; employment operations are online-only. */
-export function useOnline(): boolean {
-  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
-  useEffect(() => {
-    const up = () => setOnline(true);
-    const down = () => setOnline(false);
-    window.addEventListener('online', up);
-    window.addEventListener('offline', down);
-    return () => {
-      window.removeEventListener('online', up);
-      window.removeEventListener('offline', down);
-    };
-  }, []);
-  return online;
-}
 
 export function LoadingState({ label = 'Loading' }: { label?: string }) {
   return (

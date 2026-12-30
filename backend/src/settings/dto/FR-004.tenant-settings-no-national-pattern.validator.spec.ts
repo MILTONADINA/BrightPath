@@ -18,7 +18,11 @@ describe('FR-004 tenant settings carry no national contact pattern', () => {
   it('splits camelCase, snake_case, kebab-case and dotted keys', () => {
     expect(keyTokens('phoneRegex')).toEqual(['phone', 'regex']);
     expect(keyTokens('address_rules')).toEqual(['address', 'rules']);
-    expect(keyTokens('postal-code.pattern')).toEqual(['postal', 'code', 'pattern']);
+    expect(keyTokens('postal-code.pattern')).toEqual([
+      'postal',
+      'code',
+      'pattern',
+    ]);
   });
 
   it.each([
@@ -45,18 +49,24 @@ describe('FR-004 tenant settings carry no national contact pattern', () => {
   });
 
   it('flags contact rule keys at the first key that combines both terms', () => {
-    expect(rulesOf({ phone_regex: 'x' })).toEqual(['SETTINGS_CONTACT_RULE_KEY@phone_regex']);
+    expect(rulesOf({ phone_regex: 'x' })).toEqual([
+      'SETTINGS_CONTACT_RULE_KEY@phone_regex',
+    ]);
     expect(rulesOf({ validation: { mobile: 'x' } })).toEqual([
       'SETTINGS_CONTACT_RULE_KEY@validation.mobile',
     ]);
     expect(rulesOf({ contact: { address: { format: '{a}' } } })).toEqual([
       'SETTINGS_CONTACT_RULE_KEY@contact.address.format',
     ]);
-    expect(rulesOf({ msisdnpattern: 'x' })).toEqual(['SETTINGS_CONTACT_RULE_KEY@msisdnpattern']);
+    expect(rulesOf({ msisdnpattern: 'x' })).toEqual([
+      'SETTINGS_CONTACT_RULE_KEY@msisdnpattern',
+    ]);
   });
 
   it('flags regex values under any key, including inside arrays', () => {
-    expect(rulesOf({ misc: ['ok', '^\\d{10}$'] })).toEqual(['SETTINGS_REGEX_VALUE@misc[1]']);
+    expect(rulesOf({ misc: ['ok', '^\\d{10}$'] })).toEqual([
+      'SETTINGS_REGEX_VALUE@misc[1]',
+    ]);
   });
 
   it('accepts ordinary settings unchanged', () => {
@@ -78,7 +88,9 @@ describe('FR-004 tenant settings carry no national contact pattern', () => {
     expect(rulesOf(['x'])).toEqual(['SETTINGS_NOT_AN_OBJECT@']);
     let deep: Record<string, unknown> = { leaf: 1 };
     for (let i = 0; i < 10; i += 1) deep = { d: deep };
-    expect(rulesOf(deep).some((r) => r.startsWith('SETTINGS_TOO_DEEP@'))).toBe(true);
+    expect(rulesOf(deep).some((r) => r.startsWith('SETTINGS_TOO_DEEP@'))).toBe(
+      true,
+    );
     const wide = Object.fromEntries(
       Array.from({ length: MAX_SETTINGS_ENTRIES + 1 }, (_, i) => [`k${i}`, i]),
     );
@@ -89,8 +101,12 @@ describe('FR-004 tenant settings carry no national contact pattern', () => {
     const many = Object.fromEntries(
       Array.from({ length: 7 }, (_, i) => [`phone_rule_${i}`, 'x']),
     );
-    const message = describeNationalPatternViolations(findNationalPatternViolations(many));
-    expect(message).toMatch(/^settings cannot hold phone, address or name rules/);
+    const message = describeNationalPatternViolations(
+      findNationalPatternViolations(many),
+    );
+    expect(message).toMatch(
+      /^settings cannot hold phone, address or name rules/,
+    );
     expect(message.match(/SETTINGS_CONTACT_RULE_KEY/g)).toHaveLength(5);
   });
 });

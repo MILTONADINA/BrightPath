@@ -89,7 +89,7 @@ class _$TransportRouteRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportRouteRowDto,
-    _$TransportRouteRowDto,
+    _$TransportRouteRowDto
   ];
 
   @override
@@ -192,11 +192,9 @@ class _$TransportRouteRowDtoSerializer
     TransportRouteRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

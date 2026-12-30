@@ -1,8 +1,9 @@
 // Feature 80 FR-007 (INV-SEC-065, gate [75]): a secret-shaped variable never
 // carries a public build prefix, and a removed or underscanned target fails.
 // Run: node --test scripts/feature-80-fr-007-public-secret-prefix.test.mjs
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';

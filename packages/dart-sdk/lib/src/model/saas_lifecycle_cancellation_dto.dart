@@ -18,10 +18,8 @@ part 'saas_lifecycle_cancellation_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleCancellationDto
     implements
-        Built<
-          SaasLifecycleCancellationDto,
-          SaasLifecycleCancellationDtoBuilder
-        > {
+        Built<SaasLifecycleCancellationDto,
+            SaasLifecycleCancellationDtoBuilder> {
   /// Client intent id for idempotent replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -40,9 +38,9 @@ abstract class SaasLifecycleCancellationDto
 
   SaasLifecycleCancellationDto._();
 
-  factory SaasLifecycleCancellationDto([
-    void updates(SaasLifecycleCancellationDtoBuilder b),
-  ]) = _$SaasLifecycleCancellationDto;
+  factory SaasLifecycleCancellationDto(
+          [void updates(SaasLifecycleCancellationDtoBuilder b)]) =
+      _$SaasLifecycleCancellationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleCancellationDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$SaasLifecycleCancellationDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleCancellationDto,
-    _$SaasLifecycleCancellationDto,
+    _$SaasLifecycleCancellationDto
   ];
 
   @override
@@ -96,11 +94,9 @@ class _$SaasLifecycleCancellationDtoSerializer
     SaasLifecycleCancellationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -31,9 +31,9 @@ abstract class AlumniJcCommunitySpaceDto
 
   AlumniJcCommunitySpaceDto._();
 
-  factory AlumniJcCommunitySpaceDto([
-    void updates(AlumniJcCommunitySpaceDtoBuilder b),
-  ]) = _$AlumniJcCommunitySpaceDto;
+  factory AlumniJcCommunitySpaceDto(
+          [void updates(AlumniJcCommunitySpaceDtoBuilder b)]) =
+      _$AlumniJcCommunitySpaceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJcCommunitySpaceDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$AlumniJcCommunitySpaceDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJcCommunitySpaceDto,
-    _$AlumniJcCommunitySpaceDto,
+    _$AlumniJcCommunitySpaceDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$AlumniJcCommunitySpaceDtoSerializer
     AlumniJcCommunitySpaceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

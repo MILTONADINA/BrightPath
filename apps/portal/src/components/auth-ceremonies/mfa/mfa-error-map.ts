@@ -8,7 +8,7 @@
  */
 import { MFA_MESSAGES, type MfaErrorKind } from './mfa-messages';
 
-export type MfaAction = 'enroll' | 'challenge' | 'replace' | 'remove';
+export type MfaAction = 'enroll' | 'verify' | 'challenge' | 'replace' | 'remove';
 
 export interface MfaCeremonyError {
   kind: MfaErrorKind;
@@ -28,6 +28,9 @@ const BY_CODE: Record<string, MfaErrorKind> = {
   'AUTH.MFA.FALLBACK_DENIED': 'no-weaker-fallback',
   'AUTH.MFA.LAST_FACTOR': 'last-factor',
   'RELEASE.OPERATION.DISABLED': 'disabled',
+  // INV-SEC-275: the native /auth/mfa/* routes refuse the portal session
+  // channel; for this surface the operation is not available.
+  'AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED': 'disabled',
   RELEASE_AUTHORITY_UNAVAILABLE: 'disabled',
   'RELEASE.AUTHORITY.UNAVAILABLE': 'disabled',
   NOT_FOUND: 'disabled',
@@ -57,7 +60,7 @@ function kindFor(action: MfaAction, code: string | null): MfaErrorKind {
   // The BFF answers a wrong or replayed code with AUTH.MFA.VERIFICATION_FAILED
   // (bff-ceremonies-client maps the same code to code_invalid).
   if (code === 'AUTH.CEREMONY.REFUSED' || code === 'AUTH.MFA.VERIFICATION_FAILED')
-    return action === 'challenge' ? 'code-rejected' : 'generic';
+    return action === 'challenge' || action === 'verify' ? 'code-rejected' : 'generic';
   return BY_CODE[code] ?? 'generic';
 }
 

@@ -105,9 +105,27 @@ const wrap = (ui: React.ReactElement) => render(
 import { act, waitFor } from '@testing-library/react';
 
 describe('BulkTenantOperations', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<BulkTenantOperations />);
-    expect(container).toBeTruthy();
+  it('lists both tenants, Select All selects every visible tenant and Deselect clears them', async () => {
+    bulkEmailTenants.mockClear();
+    const { getByText, getByRole } = wrap(<BulkTenantOperations />);
+    expect(getByRole('heading', { level: 1, name: 'Bulk Operations' })).toBeTruthy();
+    expect(getByText('Tenant One')).toBeTruthy();
+    expect(getByText('Tenant Two')).toBeTruthy();
+    expect(lastTabsProps.selectedCount).toBe(0);
+
+    fireEvent.click(getByText('Select All'));
+    expect(lastTabsProps.selectedCount).toBe(2);
+    await act(async () => {
+      lastTabsProps.onEmailSubjectChange('S');
+      lastTabsProps.onEmailBodyChange('B');
+    });
+    await act(async () => {
+      lastTabsProps.onSendEmail();
+    });
+    await waitFor(() => expect(bulkEmailTenants).toHaveBeenCalledWith(['t1', 't2'], 'S', 'B'));
+
+    fireEvent.click(getByText('Deselect'));
+    expect(lastTabsProps.selectedCount).toBe(0);
   });
 
   it('wires Send Email to the real bulk-email backend call (no setTimeout fake)', async () => {

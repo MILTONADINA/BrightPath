@@ -125,9 +125,7 @@ export async function withBookDerivedAvailability<
   books: T[],
 ): Promise<Array<Omit<T, keyof CounterColumns> & LibraryTitleAvailability>> {
   const titleIds = [
-    ...new Set(
-      books.map((b) => b.title_id).filter((id): id is string => !!id),
-    ),
+    ...new Set(books.map((b) => b.title_id).filter((id): id is string => !!id)),
   ];
   const rows = titleIds.length
     ? await readAvailabilityByTitle(prisma, tenantId, titleIds)

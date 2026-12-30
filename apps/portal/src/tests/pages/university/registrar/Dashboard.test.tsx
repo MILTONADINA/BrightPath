@@ -69,11 +69,6 @@ describe('RegistrarDashboard', () => {
   beforeEach(() => { mockState.error = null; });
   afterEach(() => { mockState.recentStudents = []; });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<RegistrarDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders any failed dependency instead of zero cards and empty-list copy', () => {
     mockState.error = new Error('registrar API offline');
     wrap(<RegistrarDashboard />);

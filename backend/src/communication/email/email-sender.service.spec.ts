@@ -142,7 +142,11 @@ describe('EmailSenderService (BPB-API-REPLAY email effect boundary)', () => {
       process.env.NODE_ENV = 'test';
       const sender = await build();
       const log = jest.spyOn(sender.logger, 'log');
-      await sender.sendEmail({ to: 'secret@x.test', subject: 'Private', html: 'x' });
+      await sender.sendEmail({
+        to: 'secret@x.test',
+        subject: 'Private',
+        html: 'x',
+      });
       const logged = JSON.stringify(log.mock.calls);
       expect(logged).not.toContain('secret@x.test');
       expect(logged).not.toContain('Private');

@@ -51,11 +51,6 @@ const defaultProps = {
 };
 
 describe('TransportTabContent', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TransportTabContent {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders empty fleet state', () => {
     const { getByText } = wrap(<TransportTabContent {...defaultProps} />);
     expect(getByText('No vehicles registered')).toBeTruthy();

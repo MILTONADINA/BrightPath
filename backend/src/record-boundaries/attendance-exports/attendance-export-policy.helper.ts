@@ -14,7 +14,9 @@ export function isAttendanceExportGenerationApproved(): boolean {
   return false;
 }
 
-export function assertAttendanceExportGenerationApproved(approved: boolean): void {
+export function assertAttendanceExportGenerationApproved(
+  approved: boolean,
+): void {
   assertOperationApproved(
     approved,
     ErrorCode.ATTENDANCE_EXPORT_NOT_APPROVED,
@@ -31,8 +33,11 @@ export const ATTENDANCE_EXPORTS_MIGRATION =
  * leaves the school's own authorised staff is a different purpose with its own
  * (higher) floor and is not offered here.
  */
-export const ATTENDANCE_EXPORT_PURPOSES = ['STAFF_INTERNAL_COHORT_REGISTER'] as const;
-export type AttendanceExportPurpose = (typeof ATTENDANCE_EXPORT_PURPOSES)[number];
+export const ATTENDANCE_EXPORT_PURPOSES = [
+  'STAFF_INTERNAL_COHORT_REGISTER',
+] as const;
+export type AttendanceExportPurpose =
+  (typeof ATTENDANCE_EXPORT_PURPOSES)[number];
 
 /**
  * LB-08-SUPPRESSION (DECIDED-PENDING-EVIDENCE): staff-internal learner

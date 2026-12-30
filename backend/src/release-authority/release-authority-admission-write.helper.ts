@@ -2,7 +2,10 @@ import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import type { AdmissionVerdict } from './manifest-admission.helper';
 import type { AdmissionReceipt } from './release-authority.types';
-import { canonicalJson, sha256Digest } from './release-authority-canonical.helper';
+import {
+  canonicalJson,
+  sha256Digest,
+} from './release-authority-canonical.helper';
 import { revokedKeyIds } from './release-authority-revocation.helper';
 
 export interface AdmissionIntent {
@@ -73,7 +76,12 @@ export function auditAdmission(
       from_state: null,
       to_state: toState,
       intent_id: intent.intent_id,
-      idempotency_key: admissionIdempotencyKey(action, targetKey, evidenceDigest, intent),
+      idempotency_key: admissionIdempotencyKey(
+        action,
+        targetKey,
+        evidenceDigest,
+        intent,
+      ),
       request_id: intent.request_id,
       effect_id: randomUUID(),
       generation,
@@ -92,13 +100,21 @@ export function admitted(r: AdmissionReceipt): AdmissionOutcome {
 }
 
 /** The typed refusal for a manifest that depends on a key revoked for its target (D-CP-7). */
-export const KEY_REVOKED_REFUSAL: AdmissionOutcome = { outcome: 'REFUSED', findings: ['KEY_REVOKED'] };
+export const KEY_REVOKED_REFUSAL: AdmissionOutcome = {
+  outcome: 'REFUSED',
+  findings: ['KEY_REVOKED'],
+};
 /** The database guard's message (bp_release_authority_revoked_key_guard). */
 export const KEY_REVOKED_DB_MESSAGE = 'release_authority.key_revoked';
 
 function signerIds(receipt: Prisma.JsonValue | undefined): string[] {
-  const ids = receipt && typeof receipt === 'object' && !Array.isArray(receipt) ? receipt.signer_key_ids : null;
-  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+  const ids =
+    receipt && typeof receipt === 'object' && !Array.isArray(receipt)
+      ? receipt.signer_key_ids
+      : null;
+  return Array.isArray(ids)
+    ? ids.filter((id): id is string => typeof id === 'string')
+    : [];
 }
 
 /**
@@ -107,7 +123,10 @@ function signerIds(receipt: Prisma.JsonValue | undefined): string[] {
  * KEY_REVOKED finding before any write (the database trigger stays the backstop).
  */
 export async function revokedKeyRefusal(
-  tx: Pick<Prisma.TransactionClient, 'release_authority_key_revocations' | 'release_authority_manifests'>,
+  tx: Pick<
+    Prisma.TransactionClient,
+    'release_authority_key_revocations' | 'release_authority_manifests'
+  >,
   targetKey: string,
   r: AdmissionReceipt,
 ): Promise<AdmissionOutcome | null> {
@@ -116,7 +135,11 @@ export async function revokedKeyRefusal(
   const signers = [...r.signer_key_ids];
   if (r.artifact_manifest_digest) {
     const artifact = await tx.release_authority_manifests.findFirst({
-      where: { manifest_digest: r.artifact_manifest_digest, target_key: targetKey }, select: { receipt: true },
+      where: {
+        manifest_digest: r.artifact_manifest_digest,
+        target_key: targetKey,
+      },
+      select: { receipt: true },
     });
     signers.push(...signerIds(artifact?.receipt));
   }
@@ -124,8 +147,21 @@ export async function revokedKeyRefusal(
 }
 
 /** Lookup is scoped to the original immutable evidence and principal. */
-export function admissionIdempotencyKey(action: 'ADMIT' | 'ADMIT_ARTIFACT', targetKey: string, evidenceDigest: string, intent: AdmissionIntent): string {
-  return sha256Digest(canonicalJson({ action, targetKey, actor: intent.actor_ref, intent: intent.intent_id, evidenceDigest }));
+export function admissionIdempotencyKey(
+  action: 'ADMIT' | 'ADMIT_ARTIFACT',
+  targetKey: string,
+  evidenceDigest: string,
+  intent: AdmissionIntent,
+): string {
+  return sha256Digest(
+    canonicalJson({
+      action,
+      targetKey,
+      actor: intent.actor_ref,
+      intent: intent.intent_id,
+      evidenceDigest,
+    }),
+  );
 }
 
 export async function replayAdmission(
@@ -135,10 +171,20 @@ export async function replayAdmission(
   bytes: string,
   intent: AdmissionIntent,
 ): Promise<AdmissionOutcome | null> {
-  const audit = await tx.release_authority_audit.findUnique({ where: { intent_id: intent.intent_id } });
+  const audit = await tx.release_authority_audit.findUnique({
+    where: { intent_id: intent.intent_id },
+  });
   if (!audit) return null;
-  if (audit.target_key !== targetKey || audit.actor_ref !== intent.actor_ref ||
-    audit.action !== action || audit.request_digest !== sha256Digest(bytes))
+  if (
+    audit.target_key !== targetKey ||
+    audit.actor_ref !== intent.actor_ref ||
+    audit.action !== action ||
+    audit.request_digest !== sha256Digest(bytes)
+  )
     return { outcome: 'REFUSED', findings: ['INTENT_CONFLICT'] };
-  return { outcome: 'REPLAYED', manifest_digest: audit.manifest_digest, effect_id: audit.effect_id };
+  return {
+    outcome: 'REPLAYED',
+    manifest_digest: audit.manifest_digest,
+    effect_id: audit.effect_id,
+  };
 }

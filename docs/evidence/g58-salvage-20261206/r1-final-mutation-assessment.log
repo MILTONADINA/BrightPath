@@ -1,0 +1,606 @@
+
+ RUN  v4.1.12 /Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal
+
+G58_MUTATION_APPLIED assessment /src/pages/grades/GradeEntry.tsx
+ × src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx > G5.8 assessment replacement before keyed grade entry unmounts > Stay retains the old score without fetching B; confirmed discard replaces the editor 5004ms
+   → Unable to find role="dialog" and name "Leave this page?"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"MuiBox-root css-1i43dhb"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiBox-root css-1wjrecb"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiBox-root css-11ykbvv"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiBox-root css-1xhmi63"[39m
+          [36m>[39m
+            [36m<h1[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h3 css-1udbnbs-MuiTypography-root"[39m
+            [36m>[39m
+              [0mGrade Entry[0m
+            [36m</h1>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-zbxkan-MuiTypography-root"[39m
+            [36m>[39m
+              [0mDraft grades and submit them for review[0m
+            [36m</p>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<form[39m
+        [33mclass[39m=[32m"MuiBox-root css-1g2c72d"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-6gnf0m-MuiFormControl-root-MuiTextField-root"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiFormLabel-filled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined css-hvjq6j-MuiFormLabel-root-MuiInputLabel-root"[39m
+            [33mdata-shrink[39m=[32m"true"[39m
+            [33mfor[39m=[32m"grade-entry-assessment"[39m
+            [33mid[39m=[32m"grade-entry-assessment-label"[39m
+          [36m>[39m
+            [0mAssessment ID[0m
+          [36m</label>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl MuiInputBase-sizeSmall css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+          [36m>[39m
+            [36m<input[39m
+              [33maria-describedby[39m=[32m"grade-entry-assessment-helper-text"[39m
+              [33maria-invalid[39m=[32m"false"[39m
+              [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input MuiInputBase-inputSizeSmall css-1pzfmz2-MuiInputBase-input-MuiOutlinedInput-input"[39m
+              [33mid[39m=[32m"grade-entry-assessment"[39m
+              [33mtype[39m=[32m"text"[39m
+              [33mvalue[39m=[32m"33333333-3333-4333-8333-333333333333"[39m
+            [36m/>[39m
+            [36m<fieldset[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+            [36m>[39m
+              [36m<legend[39m
+                [33mclass[39m=[32m"css-ex8a5f-MuiNotchedOutlined-root"[39m
+              [36m>[39m
+                [36m<span>[39m
+                  [0mAssessment ID[0m
+                [36m</span>[39m
+              [36m</legend>[39m
+            [36m</fieldset>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiFormHelperText-root MuiFormHelperText-sizeSmall MuiFormHelperText-contained MuiFormHelperText-filled css-2s8ubb-MuiFormHelperText-root"[39m
+            [33mid[39m=[32m"grade-entry-assessment-helper-text"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"notranslate"[39m
+            [36m>[39m
+              [0m​[0m
+            [36m</span>[39m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-4wcw2s-MuiButtonBase-root-MuiButton-root"[39m
+          [33mtabindex[39m=[32m"0"[39m
+          [33mtype[39m=[32m"submit"[39m
+        [36m>[39m
+          [0mOpen assessment[0m
+        [36m</button>[39m
+      [36m</form>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiBox-root css-yd8sa2"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiPaper-root MuiPaper-outlined MuiPaper-rounded css-1i8qdcd-MuiPaper-root"[39m
+          [33mdata-testid[39m=[32m"assessment-binding"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-subtitle1 css-1i3tsf3-MuiTypography-root"[39m
+          [36m>[39m
+            [0mAssessment B[0m
+          [36m</h2>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-7ctihp-MuiTypography-root"[39m
+          [36m>[39m
+            [0mMaximum score: [0m
+            [0m50[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-7ctihp-MuiTypography-root"[39m
+          [36m>[39m
+            [0mUnit: marks[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-7ctihp-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPolicy version: bound by the server when each draft is saved[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-tmy7vb-MuiTypography-root"[39m
+          [36m>[39m
+            [0mDrafts are never published from this page. Online only: unsaved entries are lost if you close this tab.[0m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<table[39m
+          [33maria-label[39m=[32m"Grade drafts"[39m
+          [33mclass[39m=[32m"MuiTable-root css-1xwxv7r-MuiTable-root"[39m
+        [36m>[39m
+          [36m<thead[39m
+            [33mclass[39m=[32m"MuiTableHead-root css-1a7iywq-MuiTableHead-root"[39m
+          [36m>[39m
+            [36m<tr[39m
+              [33mclass[39m=[32m"MuiTableRow-root MuiTableRow-head css-1xtozoh-MuiTableRow-root"[39m
+            [36m>[39m
+              [36m<th[39m
+                [33mclass[39m=[32m"MuiTableCell-root MuiTableCell-head MuiTableCell-sizeSmall css-g6bqb5-MuiTableCell-root"[39m
+                [33mscope[39m=[32m"col"[39m
+              [36m>[39m
+                [0mLearner[0m
+              [36m</th>[39m
+              [36m<th[39m
+                [33mclass[39m=[32m"MuiTableCell-root MuiTableCell-head MuiTableCell-sizeSmall css-g6bqb5-MuiTableCell-root"[39m
+                [33mscope[39m=[32m"col"[39m
+              [36m>[39m
+                [0mScore (out of [0m
+          ...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"MuiBox-root css-1i43dhb"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiBox-root css-1wjrecb"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiBox-root css-11ykbvv"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiBox-root css-1xhmi63"[39m
+          [36m>[39m
+            [36m<h1[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h3 css-1udbnbs-MuiTypography-root"[39m
+            [36m>[39m
+              [0mGrade Entry[0m
+            [36m</h1>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-zbxkan-MuiTypography-root"[39m
+            [36m>[39m
+              [0mDraft grades and submit them for review[0m
+            [36m</p>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<form[39m
+        [33mclass[39m=[32m"MuiBox-root css-1g2c72d"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-6gnf0m-MuiFormControl-root-MuiTextField-root"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiFormLabel-filled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined css-hvjq6j-MuiFormLabel-root-MuiInputLabel-root"[39m
+            [33mdata-shrink[39m=[32m"true"[39m
+            [33mfor[39m=[32m"grade-entry-assessment"[39m
+            [33mid[39m=[32m"grade-entry-assessment-label"[39m
+          [36m>[39m
+            [0mAssessment ID[0m
+          [36m</label>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl MuiInputBase-sizeSmall css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+          [36m>[39m
+            [36m<input[39m
+              [33maria-describedby[39m=[32m"grade-entry-assessment-helper-text"[39m
+              [33maria-invalid[39m=[32m"false"[39m
+              [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input MuiInputBase-inputSizeSmall css-1pzfmz2-MuiInputBase-input-MuiOutlinedInput-input"[39m
+              [33mid[39m=[32m"grade-entry-assessment"[39m
+              [33mtype[39m=[32m"text"[39m
+              [33mvalue[39m=[32m"33333333-3333-4333-8333-333333333333"[39m
+            [36m/>[39m
+            [36m<fieldset[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+            [36m>[39m
+              [36m<legend[39m
+                [33mclass[39m=[32m"css-ex8a5f-MuiNotchedOutlined-root"[39m
+              [36m>[39m
+                [36m<span>[39m
+                  [0mAssessment ID[0m
+                [36m</span>[39m
+              [36m</legend>[39m
+            [36m</fieldset>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiFormHelperText-root MuiFormHelperText-sizeSmall MuiFormHelperText-contained MuiFormHelperText-filled css-2s8ubb-MuiFormHelperText-root"[39m
+            [33mid[39m=[32m"grade-entry-assessment-helper-text"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"notranslate"[39m
+            [36m>[39m
+              [0m​[0m
+            [36m</span>[39m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-4wcw2s-MuiButtonBase-root-MuiButton-root"[39m
+          [33mtabindex[39m=[32m"0"[39m
+          [33mtype[39m=[32m"submit"[39m
+        [36m>[39m
+          [0mOpen assessment[0m
+        [36m</button>[39m
+      [36m</form>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiBox-root css-yd8sa2"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiPaper-root MuiPaper-outlined MuiPaper-rounded css-1i8qdcd-MuiPaper-root"[39m
+          [33mdata-testid[39m=[32m"assessment-binding"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-subtitle1 css-1i3tsf3-MuiTypography-root"[39m
+          [36m>[39m
+            [0mAssessment B[0m
+          [36m</h2>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-7ctihp-MuiTypography-root"[39m
+          [36m>[39m
+            [0mMaximum score: [0m
+            [0m50[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-7ctihp-MuiTypography-root"[39m
+          [36m>[39m
+            [0mUnit: marks[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-7ctihp-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPolicy version: bound by the server when each draft is saved[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-tmy7vb-MuiTypography-root"[39m
+          [36m>[39m
+            [0mDrafts are never published from this page. Online only: unsaved entries are lost if you close this tab.[0m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<table[39m
+          [33maria-label[39m=[32m"Grade drafts"[39m
+          [33mclass[39m=[32m"MuiTable-root css-1xwxv7r-MuiTable-root"[39m
+        [36m>[39m
+          [36m<thead[39m
+            [33mclass[39m=[32m"MuiTableHead-root css-1a7iywq-MuiTableHead-root"[39m
+          [36m>[39m
+            [36m<tr[39m
+              [33mclass[39m=[32m"MuiTableRow-root MuiTableRow-head css-1xtozoh-MuiTableRow-root"[39m
+            [36m>[39m
+              [36m<th[39m
+                [33mclass[39m=[32m"MuiTableCell-root MuiTableCell-head MuiTableCell-sizeSmall css-g6bqb5-MuiTableCell-root"[39m
+                [33mscope[39m=[32m"col"[39m
+              [36m>[39m
+                [0mLearner[0m
+              [36m</th>[39m
+              [36m<th[39m
+                [33mclass[39m=[32m"MuiTableCell-root MuiTableCell-head MuiTableCell-sizeSmall css-g6bqb5-MuiTableCell-root"[39m
+                [33mscope[39m=[32m"col"[39m
+              [36m>[39m
+                [0mScore (out of [0m
+          ...
+ ✓ src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx > G5.8 assessment replacement before keyed grade entry unmounts > opening the current assessment leaves the mounted dirty editor intact without a warning 891ms
+ ✓ src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx > G5.8 assessment replacement before keyed grade entry unmounts > a clean editor can change assessment without a discard warning 1323ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx > G5.8 assessment replacement before keyed grade entry unmounts > Stay retains the old score without fetching B; confirmed discard replaces the editor
+TestingLibraryElementError: Unable to find role="dialog" and name "Leave this page?"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"MuiBox-root css-1i43dhb"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiBox-root css-1wjrecb"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiBox-root css-11ykbvv"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiBox-root css-1xhmi63"[39m
+          [36m>[39m
+            [36m<h1[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h3 css-1udbnbs-MuiTypography-root"[39m
+            [36m>[39m
+              [0mGrade Entry[0m
+            [36m</h1>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-zbxkan-MuiTypography-root"[39m
+            [36m>[39m
+              [0mDraft grades and submit them for review[0m
+            [36m</p>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<form[39m
+        [33mclass[39m=[32m"MuiBox-root css-1g2c72d"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-6gnf0m-MuiFormControl-root-MuiTextField-root"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiFormLabel-filled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined css-hvjq6j-MuiFormLabel-root-MuiInputLabel-root"[39m
+            [33mdata-shrink[39m=[32m"true"[39m
+            [33mfor[39m=[32m"grade-entry-assessment"[39m
+            [33mid[39m=[32m"grade-entry-assessment-label"[39m
+          [36m>[39m
+            [0mAssessment ID[0m
+          [36m</label>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl MuiInputBase-sizeSmall css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+          [36m>[39m
+            [36m<input[39m
+              [33maria-describedby[39m=[32m"grade-entry-assessment-helper-text"[39m
+              [33maria-invalid[39m=[32m"false"[39m
+              [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input MuiInputBase-inputSizeSmall css-1pzfmz2-MuiInputBase-input-MuiOutlinedInput-input"[39m
+              [33mid[39m=[32m"grade-entry-assessment"[39m
+              [33mtype[39m=[32m"text"[39m
+              [33mvalue[39m=[32m"33333333-3333-4333-8333-333333333333"[39m
+            [36m/>[39m
+            [36m<fieldset[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+            [36m>[39m
+              [36m<legend[39m
+                [33mclass[39m=[32m"css-ex8a5f-MuiNotchedOutlined-root"[39m
+              [36m>[39m
+                [36m<span>[39m
+                  [0mAssessment ID[0m
+                [36m</span>[39m
+              [36m</legend>[39m
+            [36m</fieldset>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiFormHelperText-root MuiFormHelperText-sizeSmall MuiFormHelperText-contained MuiFormHelperText-filled css-2s8ubb-MuiFormHelperText-root"[39m
+            [33mid[39m=[32m"grade-entry-assessment-helper-text"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"notranslate"[39m
+            [36m>[39m
+              [0m​[0m
+            [36m</span>[39m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-4wcw2s-MuiButtonBase-root-MuiButton-root"[39m
+          [33mtabindex[39m=[32m"0"[39m
+          [33mtype[39m=[32m"submit"[39m
+        [36m>[39m
+          [0mOpen assessment[0m
+        [36m</button>[39m
+      [36m</form>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiBox-root css-yd8sa2"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiPaper-root MuiPaper-outlined MuiPaper-rounded css-1i8qdcd-MuiPaper-root"[39m
+          [33mdata-testid[39m=[32m"assessment-binding"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-subtitle1 css-1i3tsf3-MuiTypography-root"[39m
+          [36m>[39m
+            [0mAssessment B[0m
+          [36m</h2>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-7ctihp-MuiTypography-root"[39m
+          [36m>[39m
+            [0mMaximum score: [0m
+            [0m50[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-7ctihp-MuiTypography-root"[39m
+          [36m>[39m
+            [0mUnit: marks[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-7ctihp-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPolicy version: bound by the server when each draft is saved[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-tmy7vb-MuiTypography-root"[39m
+          [36m>[39m
+            [0mDrafts are never published from this page. Online only: unsaved entries are lost if you close this tab.[0m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<table[39m
+          [33maria-label[39m=[32m"Grade drafts"[39m
+          [33mclass[39m=[32m"MuiTable-root css-1xwxv7r-MuiTable-root"[39m
+        [36m>[39m
+          [36m<thead[39m
+            [33mclass[39m=[32m"MuiTableHead-root css-1a7iywq-MuiTableHead-root"[39m
+          [36m>[39m
+            [36m<tr[39m
+              [33mclass[39m=[32m"MuiTableRow-root MuiTableRow-head css-1xtozoh-MuiTableRow-root"[39m
+            [36m>[39m
+              [36m<th[39m
+                [33mclass[39m=[32m"MuiTableCell-root MuiTableCell-head MuiTableCell-sizeSmall css-g6bqb5-MuiTableCell-root"[39m
+                [33mscope[39m=[32m"col"[39m
+              [36m>[39m
+                [0mLearner[0m
+              [36m</th>[39m
+              [36m<th[39m
+                [33mclass[39m=[32m"MuiTableCell-root MuiTableCell-head MuiTableCell-sizeSmall css-g6bqb5-MuiTableCell-root"[39m
+                [33mscope[39m=[32m"col"[39m
+              [36m>[39m
+                [0mScore (out of [0m
+          ...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"MuiBox-root css-1i43dhb"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiBox-root css-1wjrecb"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiBox-root css-11ykbvv"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiBox-root css-1xhmi63"[39m
+          [36m>[39m
+            [36m<h1[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h3 css-1udbnbs-MuiTypography-root"[39m
+            [36m>[39m
+              [0mGrade Entry[0m
+            [36m</h1>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-zbxkan-MuiTypography-root"[39m
+            [36m>[39m
+              [0mDraft grades and submit them for review[0m
+            [36m</p>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<form[39m
+        [33mclass[39m=[32m"MuiBox-root css-1g2c72d"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-6gnf0m-MuiFormControl-root-MuiTextField-root"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiFormLabel-filled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-shrink MuiInputLabel-sizeSmall MuiInputLabel-outlined css-hvjq6j-MuiFormLabel-root-MuiInputLabel-root"[39m
+            [33mdata-shrink[39m=[32m"true"[39m
+            [33mfor[39m=[32m"grade-entry-assessment"[39m
+            [33mid[39m=[32m"grade-entry-assessment-label"[39m
+          [36m>[39m
+            [0mAssessment ID[0m
+          [36m</label>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl MuiInputBase-sizeSmall css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+          [36m>[39m
+            [36m<input[39m
+              [33maria-describedby[39m=[32m"grade-entry-assessment-helper-text"[39m
+              [33maria-invalid[39m=[32m"false"[39m
+              [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input MuiInputBase-inputSizeSmall css-1pzfmz2-MuiInputBase-input-MuiOutlinedInput-input"[39m
+              [33mid[39m=[32m"grade-entry-assessment"[39m
+              [33mtype[39m=[32m"text"[39m
+              [33mvalue[39m=[32m"33333333-3333-4333-8333-333333333333"[39m
+            [36m/>[39m
+            [36m<fieldset[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+            [36m>[39m
+              [36m<legend[39m
+                [33mclass[39m=[32m"css-ex8a5f-MuiNotchedOutlined-root"[39m
+              [36m>[39m
+                [36m<span>[39m
+                  [0mAssessment ID[0m
+                [36m</span>[39m
+              [36m</legend>[39m
+            [36m</fieldset>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiFormHelperText-root MuiFormHelperText-sizeSmall MuiFormHelperText-contained MuiFormHelperText-filled css-2s8ubb-MuiFormHelperText-root"[39m
+            [33mid[39m=[32m"grade-entry-assessment-helper-text"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"notranslate"[39m
+            [36m>[39m
+              [0m​[0m
+            [36m</span>[39m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-4wcw2s-MuiButtonBase-root-MuiButton-root"[39m
+          [33mtabindex[39m=[32m"0"[39m
+          [33mtype[39m=[32m"submit"[39m
+        [36m>[39m
+          [0mOpen assessment[0m
+        [36m</button>[39m
+      [36m</form>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiBox-root css-yd8sa2"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiPaper-root MuiPaper-outlined MuiPaper-rounded css-1i8qdcd-MuiPaper-root"[39m
+          [33mdata-testid[39m=[32m"assessment-binding"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-subtitle1 css-1i3tsf3-MuiTypography-root"[39m
+          [36m>[39m
+            [0mAssessment B[0m
+          [36m</h2>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-7ctihp-MuiTypography-root"[39m
+          [36m>[39m
+            [0mMaximum score: [0m
+            [0m50[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-7ctihp-MuiTypography-root"[39m
+          [36m>[39m
+            [0mUnit: marks[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-7ctihp-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPolicy version: bound by the server when each draft is saved[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body2 css-tmy7vb-MuiTypography-root"[39m
+          [36m>[39m
+            [0mDrafts are never published from this page. Online only: unsaved entries are lost if you close this tab.[0m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<table[39m
+          [33maria-label[39m=[32m"Grade drafts"[39m
+          [33mclass[39m=[32m"MuiTable-root css-1xwxv7r-MuiTable-root"[39m
+        [36m>[39m
+          [36m<thead[39m
+            [33mclass[39m=[32m"MuiTableHead-root css-1a7iywq-MuiTableHead-root"[39m
+          [36m>[39m
+            [36m<tr[39m
+              [33mclass[39m=[32m"MuiTableRow-root MuiTableRow-head css-1xtozoh-MuiTableRow-root"[39m
+            [36m>[39m
+              [36m<th[39m
+                [33mclass[39m=[32m"MuiTableCell-root MuiTableCell-head MuiTableCell-sizeSmall css-g6bqb5-MuiTableCell-root"[39m
+                [33mscope[39m=[32m"col"[39m
+              [36m>[39m
+                [0mLearner[0m
+              [36m</th>[39m
+              [36m<th[39m
+                [33mclass[39m=[32m"MuiTableCell-root MuiTableCell-head MuiTableCell-sizeSmall css-g6bqb5-MuiTableCell-root"[39m
+                [33mscope[39m=[32m"col"[39m
+              [36m>[39m
+                [0mScore (out of [0m
+          ...
+ ❯ waitForWrapper ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ findByRole ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx:47:25
+     45|     fireEvent.change(score(), { target: { value: '42' } });
+     46|     open(B);
+     47|     expect(await screen.findByRole('dialog', { name: 'Leave this page?…
+       |                         ^
+     48|     expect(api.get.mock.calls.some(([url]) => String(url).includes(B))…
+     49|     fireEvent.click(screen.getByRole('button', { name: 'Stay on this p…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+   Start at  03:25:34
+   Duration  17.43s (transform 928ms, setup 1.60s, import 4.00s, tests 7.22s, environment 3.48s)
+
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: vitest run src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx --config vitest.g58-mutation.config.ts --maxWorkers=1 --reporter=verbose

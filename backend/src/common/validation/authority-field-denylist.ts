@@ -199,6 +199,17 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'academic/assessment-definition-persistence.helper.ts assertSchoolInTenant (same-tenant organization + assertSchoolInScope over the RolesGuard-authorized scope; called by assessment-assignments-read.helper.ts listMyAssignments)',
     },
+  'academic/dto/programs-list-query.dto.ts::ProgramsListQueryDto.organizationId':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'academic/program-organization-scope.helper.ts resolveProgramOrganization -> common/organization-tenant-guard.ts assertOrganizationInTenant (same-tenant organization + assertScopeCoversOrganization over resolveActorCapabilityOrganizationScope; called by programs.service.ts findAll)',
+    },
+  'academic/dto/programs-list-query.dto.ts::ProgramsListQueryDto.schoolId': {
+    declarationClass: 'SCHOOL_LEAF_SELECTOR',
+    check:
+      'academic/programs-list-page.helper.ts (legacy alias; must equal organizationId when both are sent) -> academic/program-organization-scope.helper.ts resolveProgramOrganization -> assertOrganizationInTenant (same-tenant + assertScopeCoversOrganization; programs.service.ts findAll)',
+  },
   'admissions/dto/admissions-lead-staff.dto.ts::AdmissionsLeadConvertDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
@@ -368,6 +379,18 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'alumni-outcomes/alumni-outcomes-scope.helper.ts resolveAlumniOutcomesContext (assertScopeCoversOrganization over the RolesGuard-authorized scope; every query then uses leafWhere tenant + leaf)',
     },
+  'alumni-outcomes/dto/alumni-outcomes-wire-prerequisite.dto.ts::AlumniWirePrerequisiteDraftDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'alumni-outcomes/alumni-wire-prerequisites.service.ts AlumniWirePrerequisitesService.proveSchool (after the RolesGuard scope check, operationalSchoolExists in the caller tenant comes first, before any read or write, else ALUMNI.EVIDENCE.UNAVAILABLE)',
+    },
+  'alumni-outcomes/dto/alumni-outcomes-wire-prerequisite.dto.ts::AlumniWirePrerequisitePublishDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'alumni-outcomes/alumni-wire-prerequisites.service.ts AlumniWirePrerequisitesService.proveSchool (the operational-school proof comes first, before the draft is read; publishWirePrerequisite then asks separately who may approve)',
+    },
   'alumni-outcomes/dto/alumni-outcomes-wire.dto.ts::AlumniOutcomesInitiateWireDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
@@ -445,6 +468,15 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
         'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope)',
+    },
+  // Wiring wave a2, the participation definition school selector.
+  // Ledger BM-158; review merge-receipts/verifier-wave-a2-list-entries.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  'analytics/dto/participation-definition.dto.ts::ParticipationDefinitionSchoolQueryDto.schoolId':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'analytics/participation-definition-request.helper.ts definitionContext (tenant from the principal, assertSchoolOfTenant) + participation-definition-lifecycle.service.ts assertApprover for that school in every method; reads and writes predicate tenant + leaf (definitionLeaf)',
     },
   'analytics/dto/support-cue.dto.ts::SupportCueQueueQueryDto.organization_id': {
     declarationClass: 'SCHOOL_LEAF_SELECTOR',
@@ -528,6 +560,12 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     check:
       'assets/asset-inventory-scope.helper.ts resolveInventoryOrganizationId (same-tenant organization + scopeCoversOrganization over the inventory-write role scope)',
   },
+  'assets/journeys/dto/asj-alerts.dto.ts::AssetJourneyAlertsQueryDto.organizationId':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'assets/journeys/asj-alerts.service.ts authorize (administrator role scope must cover the leaf via resolveActorCapabilityOrganizationScope + scopeCoversOrganization; every query predicates tenant + leaf)',
+    },
   'assets/journeys/dto/asj-common.dto.ts::AssetJourneyIntentDto.organizationId':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
@@ -596,6 +634,15 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
         'auth-ceremonies/capability-decision.helper.ts decideOperation (snapshot leaf must equal the requested leaf and application.submit must be granted there; grant source is empty) + CeremonyReleaseGuard (route disabled in release 1)',
+    },
+  // Wiring wave a2, the subject catalogue school selector.
+  // Ledger BM-158; review merge-receipts/verifier-wave-a2-list-entries.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  'billing/dto/subject-catalogue.dto.ts::SubjectCatalogueSchoolDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'billing/subject-catalogue.service.ts SubjectCatalogueService.publish finds the draft by tenant + leaf and asks the school-named approver of that leaf on the writing transaction; draft and list (DraftSubjectCatalogueDto and ListSubjectCatalogueDto inherit this field) check no authority on the leaf: draft accepts any school of the tenant and writes a draft row for it, list reads the drafts of tenant + leaf without looking the school up. GATE: mount neither without an authority check on the leaf; today no route mounts these DTOs (the subject-catalogue routes are not mounted)',
     },
   'boarding/dto/boarding-leave-policy.dto.ts::ConfigureLeavePolicyDto.organization_id':
     {
@@ -796,7 +843,16 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'institution-model/institution-model-scope.helper.ts assertInstitutionScope (assertActorScopedToOrganization for the institution-model roles at exactly this leaf)',
+        'institution-model/institution-model-capability.guard.ts InstitutionModelCapabilityGuard (holdsCapability for the route capability at exactly this leaf)',
+    },
+  // Wiring wave a2, the academic programme school selector.
+  // Ledger BM-158; review merge-receipts/verifier-wave-a2-list-entries.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  'institution-rules/dto/academic-programme.dto.ts::AcademicProgrammeSchoolDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'institution-rules/institution-rules-scope.helper.ts rulesContextOf (draft and reads: leaf must be one InstitutionRulesCapabilityGuard granted; else 404); publish: academic-programme.service.ts draft found by tenant + leaf, then the school-named approver for that leaf on the writing transaction',
     },
   'institution-rules/dto/institution-rules-common.dto.ts::InstitutionRulesLeafDto.organization_id':
     {
@@ -942,6 +998,39 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
         'locale-policy/locale-policy-request.ts assertSchoolInScope (leaf must be one LocalePolicyCapabilityGuard found the exact capability in; uniform not-found); subject/level-structure supersede, archive, get and locale-policy-erasure.service.ts read/approve/execute',
+    },
+  // Wiring wave a2, the jurisdiction and legal hold selectors of unmounted DTOs.
+  // Ledger BM-158; review merge-receipts/verifier-wave-a2-list-entries.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  'locale-policy/dto/locale-policy-jurisdiction-lifecycle.dto.ts::LocalePolicyApproveJurisdictionDto.tenant_id':
+    {
+      declarationClass: 'PLATFORM_OPERATOR_TARGET',
+      check:
+        'locale-policy/locale-policy-jurisdiction-lifecycle.service.ts LocalePolicyJurisdictionLifecycleService.publish asks CONTROL_PLANE_AUTHORITY mayApprove, which answers false to everyone today, then uses the tenant id AS GIVEN; no route mounts this DTO (the controller returns with the platform operator authority piece). GATE: before that port is bound, the service must verify the tenant exists and may be acted on, with a re-check',
+    },
+  'locale-policy/dto/locale-policy-jurisdiction-lifecycle.dto.ts::LocalePolicyDraftJurisdictionDto.tenant_id':
+    {
+      declarationClass: 'PLATFORM_OPERATOR_TARGET',
+      check:
+        'locale-policy/locale-policy-jurisdiction-lifecycle.service.ts LocalePolicyJurisdictionLifecycleService.draft asks CONTROL_PLANE_AUTHORITY mayDraft, which answers false to everyone today, then uses the tenant id AS GIVEN; no route mounts this DTO (the controller returns with the platform operator authority piece). GATE: before that port is bound, the service must verify the tenant exists and may be acted on, with a re-check',
+    },
+  'locale-policy/dto/locale-policy-jurisdiction-lifecycle.dto.ts::LocalePolicyJurisdictionPageQueryDto.tenant_id':
+    {
+      declarationClass: 'PLATFORM_OPERATOR_TARGET',
+      check:
+        'locale-policy/locale-policy-jurisdiction-lifecycle.service.ts LocalePolicyJurisdictionLifecycleService.listDrafts asks CONTROL_PLANE_AUTHORITY mayDraft or mayApprove (requireReader, also in listPublished), which answer false to everyone today, then uses the tenant id AS GIVEN; no route mounts this DTO (the controller returns with the platform operator authority piece). GATE: before that port is bound, the service must verify the tenant exists and may be acted on, with a re-check',
+    },
+  'locale-policy/dto/locale-policy-legal-hold.dto.ts::LocalePolicyDraftLegalHoldDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'locale-policy/locale-policy-legal-hold.service.ts LocalePolicyLegalHoldService.draft runs assertSchoolInScope on the leaf and predicates tenant + leaf; no route mounts this DTO (legal hold is not wired: no registered requirement, ledger BM-078)',
+    },
+  'locale-policy/dto/locale-policy-legal-hold.dto.ts::LocalePolicyLegalHoldPageQueryDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'locale-policy/locale-policy-legal-hold.service.ts LocalePolicyLegalHoldService.listDrafts runs assertSchoolInScope on the leaf through scoped (tenant + leaf), as list does; no route mounts this DTO (legal hold is not wired: no registered requirement, ledger BM-078)',
     },
   'locale-policy/dto/locale-policy-level-structure.dto.ts::LocalePolicyCreateLevelStructureDto.organization_id':
     {
@@ -1152,7 +1241,7 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'sync/sync-dataset-preload.helper.ts resolveSchoolRelationship (same-tenant school + OFFLINE_PRELOAD_ROLES effective at that leaf; none refuses 403/SCOPE_REVOKED in sync-dataset-preload.service.ts preload)',
+        'sync/sync-dataset-preload.helper.ts resolveSchoolRelationship (same-tenant school + OFFLINE_PRELOAD_ROLES effective at that leaf; none refuses 403/SCOPE_REVOKED in sync-dataset-preload-page.helper.ts, which sync-dataset-preload.service.ts preload delegates to)',
     },
   'sync/dto/sync-lease-renew.dto.ts::SyncLeaseRenewDto.school_id': {
     declarationClass: 'SCHOOL_LEAF_SELECTOR',
@@ -1324,6 +1413,18 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
         'tvet/competency/tvet-competency-scope.ts resolveTvetCompetencySchool (actor scope must cover the leaf + operationalSchoolExists in the tenant, else 404; capability grants are deny-all)',
+    },
+  'tvet/dto/tvet-governed-records.dto.ts::TvetGovernedDecisionDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'tvet/competency/tvet-competency-scope.ts resolveTvetCompetencySchool (tvet-governed-producers.service.ts context: actor scope must cover the leaf + operationalSchoolExists in the tenant, else 404, before any read or write)',
+    },
+  'tvet/dto/tvet-governed-records.dto.ts::TvetGovernedQueryDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'tvet/competency/tvet-competency-scope.ts resolveTvetCompetencySchool (tvet-governed-producers.service.ts context: actor scope must cover the leaf + operationalSchoolExists in the tenant, else 404, before any read)',
     },
   'university/dto/tertiary-academic-period.dto.ts::AcademicPeriodQueryDto.organization_id':
     {

@@ -9,6 +9,11 @@ const mockPost = vi.fn();
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { post: (...args: unknown[]) => mockPost(...args) },
 }));
+// Upload mechanics only: the FR-007 V1 denial is proven in src/tests/ux-file-upload-denial.test.ts.
+vi.mock('@/lib/files/portal-upload-gate', () => ({
+  portalFileUploadsInBuild: () => true,
+  assertPortalFileUploadsInBuild: () => undefined,
+}));
 
 import { uploadThroughReservation, fileContentPath } from '@/lib/api/file-reservation';
 

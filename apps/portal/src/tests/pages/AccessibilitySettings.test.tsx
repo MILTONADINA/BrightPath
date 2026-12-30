@@ -70,11 +70,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AccessibilitySettings', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AccessibilitySettings />);
-    expect(container).toBeTruthy();
-  });
-
   it('binds the Screen Reader switch to the canonical screen_reader_optimized field', () => {
     const { container } = wrap(<AccessibilitySettings />);
     const screenReader = container.querySelector('[data-id="screen-reader"]');

@@ -42,9 +42,8 @@ abstract class LmsQuizAnswerSavedDto
 
   LmsQuizAnswerSavedDto._();
 
-  factory LmsQuizAnswerSavedDto([
-    void updates(LmsQuizAnswerSavedDtoBuilder b),
-  ]) = _$LmsQuizAnswerSavedDto;
+  factory LmsQuizAnswerSavedDto(
+      [void updates(LmsQuizAnswerSavedDtoBuilder b)]) = _$LmsQuizAnswerSavedDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizAnswerSavedDtoBuilder b) => b;
@@ -59,7 +58,7 @@ class _$LmsQuizAnswerSavedDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizAnswerSavedDto,
-    _$LmsQuizAnswerSavedDto,
+    _$LmsQuizAnswerSavedDto
   ];
 
   @override
@@ -108,11 +107,9 @@ class _$LmsQuizAnswerSavedDtoSerializer
     LmsQuizAnswerSavedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

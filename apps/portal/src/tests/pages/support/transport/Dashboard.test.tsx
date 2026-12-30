@@ -86,11 +86,6 @@ beforeEach(() => {
 });
 
 describe('TransportOfficerDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TransportOfficerDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the dashboard heading', () => {
     const { getByText } = wrap(<TransportOfficerDashboard />);
     expect(getByText('Transport Officer Dashboard')).toBeTruthy();

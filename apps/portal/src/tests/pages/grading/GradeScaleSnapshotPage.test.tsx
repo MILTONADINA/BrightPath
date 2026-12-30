@@ -133,9 +133,13 @@ beforeEach(() => {
 });
 
 describe('GradeScaleSnapshotPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<GradeScaleSnapshotPage />);
-    expect(container).toBeTruthy();
+  it('shows a spinner, reads the "current" snapshot, then shows the empty-scale message for no bands', async () => {
+    const { getByRole, findByText, queryByTestId } = wrap(<GradeScaleSnapshotPage />);
+    expect(getByRole('progressbar')).toBeTruthy();
+    expect(await findByText('No grade scale configured')).toBeTruthy();
+    expect(fetchSnapshot).toHaveBeenCalledTimes(1);
+    expect(fetchSnapshot).toHaveBeenCalledWith('current');
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it('renders an error instead of a zero-grade scale when the snapshot read rejects', async () => {

@@ -18,10 +18,8 @@ part 'saas_lifecycle_billing_consequences_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleBillingConsequencesDto
     implements
-        Built<
-          SaasLifecycleBillingConsequencesDto,
-          SaasLifecycleBillingConsequencesDtoBuilder
-        > {
+        Built<SaasLifecycleBillingConsequencesDto,
+            SaasLifecycleBillingConsequencesDtoBuilder> {
   @BuiltValueField(wireName: r'currencies')
   BuiltList<SaasLifecycleCurrencyConsequenceDto> get currencies;
 
@@ -30,9 +28,9 @@ abstract class SaasLifecycleBillingConsequencesDto
 
   SaasLifecycleBillingConsequencesDto._();
 
-  factory SaasLifecycleBillingConsequencesDto([
-    void updates(SaasLifecycleBillingConsequencesDtoBuilder b),
-  ]) = _$SaasLifecycleBillingConsequencesDto;
+  factory SaasLifecycleBillingConsequencesDto(
+          [void updates(SaasLifecycleBillingConsequencesDtoBuilder b)]) =
+      _$SaasLifecycleBillingConsequencesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleBillingConsequencesDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$SaasLifecycleBillingConsequencesDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleBillingConsequencesDto,
-    _$SaasLifecycleBillingConsequencesDto,
+    _$SaasLifecycleBillingConsequencesDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$SaasLifecycleBillingConsequencesDtoSerializer
     yield r'currencies';
     yield serializers.serialize(
       object.currencies,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SaasLifecycleCurrencyConsequenceDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(SaasLifecycleCurrencyConsequenceDto)]),
     );
     if (object.refundRow != null) {
       yield r'refund_row';
@@ -80,11 +77,9 @@ class _$SaasLifecycleBillingConsequencesDtoSerializer
     SaasLifecycleBillingConsequencesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$SaasLifecycleBillingConsequencesDtoSerializer
         case r'currencies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SaasLifecycleCurrencyConsequenceDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SaasLifecycleCurrencyConsequenceDto)]),
           ) as BuiltList<SaasLifecycleCurrencyConsequenceDto>;
           result.currencies.replace(valueDes);
           break;

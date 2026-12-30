@@ -204,8 +204,12 @@ describe('US-10.1 BP-COUNSEL-CASE-PRIVACY-AC-001: A referrer may create a minimu
       message: 'Counseling case not found.',
     });
     expect(JSON.stringify(body)).not.toContain(CASE_ID);
-    expect(h.prisma.counseling_case_note_versions.findMany).not.toHaveBeenCalled();
-    expect(h.prisma.counseling_case_assignments.findFirst).not.toHaveBeenCalled();
+    expect(
+      h.prisma.counseling_case_note_versions.findMany,
+    ).not.toHaveBeenCalled();
+    expect(
+      h.prisma.counseling_case_assignments.findFirst,
+    ).not.toHaveBeenCalled();
   });
 
   it('cannot read the case summary or a risk indicator: the summary is the same 404', async () => {
@@ -242,7 +246,9 @@ describe('US-10.1 BP-COUNSEL-CASE-PRIVACY-AC-001: A referrer may create a minimu
       h.disclosure.requestDisclosure(teacher, CASE_ID, emergency),
     );
     expect(h.prisma.counseling_disclosures.create).not.toHaveBeenCalled();
-    expect(h.prisma.counseling_policy_versions.findFirst).not.toHaveBeenCalled();
+    expect(
+      h.prisma.counseling_policy_versions.findFirst,
+    ).not.toHaveBeenCalled();
   });
 });
 

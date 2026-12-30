@@ -19,10 +19,8 @@ part 'create_customer_organization_dto.g.dart';
 @BuiltValue()
 abstract class CreateCustomerOrganizationDto
     implements
-        Built<
-          CreateCustomerOrganizationDto,
-          CreateCustomerOrganizationDtoBuilder
-        > {
+        Built<CreateCustomerOrganizationDto,
+            CreateCustomerOrganizationDtoBuilder> {
   /// Customer organization name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -44,9 +42,9 @@ abstract class CreateCustomerOrganizationDto
 
   CreateCustomerOrganizationDto._();
 
-  factory CreateCustomerOrganizationDto([
-    void updates(CreateCustomerOrganizationDtoBuilder b),
-  ]) = _$CreateCustomerOrganizationDto;
+  factory CreateCustomerOrganizationDto(
+          [void updates(CreateCustomerOrganizationDtoBuilder b)]) =
+      _$CreateCustomerOrganizationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateCustomerOrganizationDtoBuilder b) => b
@@ -63,7 +61,7 @@ class _$CreateCustomerOrganizationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateCustomerOrganizationDto,
-    _$CreateCustomerOrganizationDto,
+    _$CreateCustomerOrganizationDto
   ];
 
   @override
@@ -115,11 +113,9 @@ class _$CreateCustomerOrganizationDtoSerializer
     CreateCustomerOrganizationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

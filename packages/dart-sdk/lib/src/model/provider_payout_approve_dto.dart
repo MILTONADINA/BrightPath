@@ -22,9 +22,9 @@ abstract class ProviderPayoutApproveDto
 
   ProviderPayoutApproveDto._();
 
-  factory ProviderPayoutApproveDto([
-    void updates(ProviderPayoutApproveDtoBuilder b),
-  ]) = _$ProviderPayoutApproveDto;
+  factory ProviderPayoutApproveDto(
+          [void updates(ProviderPayoutApproveDtoBuilder b)]) =
+      _$ProviderPayoutApproveDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderPayoutApproveDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$ProviderPayoutApproveDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderPayoutApproveDto,
-    _$ProviderPayoutApproveDto,
+    _$ProviderPayoutApproveDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$ProviderPayoutApproveDtoSerializer
     ProviderPayoutApproveDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

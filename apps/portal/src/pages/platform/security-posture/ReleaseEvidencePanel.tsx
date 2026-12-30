@@ -33,7 +33,7 @@ import {
 import { COPY, evidenceRows, evidenceVerdict, formatDate } from './security-posture-model';
 import { Mono, PanelSkeleton, PostureErrorAlert, StatusChip } from './SecurityPostureParts';
 
-export const releaseEvidenceKey = (surface: Surface) => ['security-posture', 'release-evidence', surface] as const;
+const releaseEvidenceKey = (surface: Surface) => ['security-posture', 'release-evidence', surface] as const;
 
 function EvidenceMissing() {
   return (

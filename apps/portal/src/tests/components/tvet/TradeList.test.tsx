@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -34,20 +34,32 @@ vi.mock('@/components/tvet/TradeFormDialog', () => ({
   DeleteTradeDialog: (props: any) => <div data-testid="DeleteTradeDialog">{props.children || 'DeleteTradeDialog'}</div>
 }));
 
+const tvetApi = vi.hoisted(() => ({
+  fetchTrades: vi.fn(() => Promise.resolve([{ id: 'tr1', name: 'Electrical Installation', code: 'EI01' }])),
+}));
+vi.mock('@/lib/api/tvet', () => ({
+  fetchTrades: tvetApi.fetchTrades,
+  createTrade: vi.fn(),
+  updateTrade: vi.fn(),
+  deleteTrade: vi.fn(),
+}));
+
 vi.mock('@/components/tvet/TradeTable', () => ({
-  TradeTable: (props: any) => <div data-testid="TradeTable">{props.children || 'TradeTable'}</div>
+  TradeTable: ({ trades }: { trades: Array<{ name: string }> }) => <div data-testid="TradeTable">{trades.map((t) => t.name).join(',')}</div>
 }));
 
 import { TradeList } from '@/components/tvet/TradeList';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
 describe('TradeList', () => {
-  it('renders TradeList without crashing', () => {
-    const { container } = wrap(<TradeList />);
-    expect(container).toBeTruthy();
+  it('shows the loading message, then fetches trades and hands them to the trade table', async () => {
+    wrap(<TradeList />);
+    expect(screen.getByText('Loading trades...')).toBeInTheDocument();
+    expect(await screen.findByTestId('TradeTable')).toHaveTextContent('Electrical Installation');
+    expect(tvetApi.fetchTrades).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Trade Departments')).toBeInTheDocument();
   });
 });

@@ -25,10 +25,8 @@ part 'admissions_evidence_item_view_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsEvidenceItemViewDto
     implements
-        Built<
-          AdmissionsEvidenceItemViewDto,
-          AdmissionsEvidenceItemViewDtoBuilder
-        > {
+        Built<AdmissionsEvidenceItemViewDto,
+            AdmissionsEvidenceItemViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -62,9 +60,9 @@ abstract class AdmissionsEvidenceItemViewDto
 
   AdmissionsEvidenceItemViewDto._();
 
-  factory AdmissionsEvidenceItemViewDto([
-    void updates(AdmissionsEvidenceItemViewDtoBuilder b),
-  ]) = _$AdmissionsEvidenceItemViewDto;
+  factory AdmissionsEvidenceItemViewDto(
+          [void updates(AdmissionsEvidenceItemViewDtoBuilder b)]) =
+      _$AdmissionsEvidenceItemViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsEvidenceItemViewDtoBuilder b) => b;
@@ -79,7 +77,7 @@ class _$AdmissionsEvidenceItemViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsEvidenceItemViewDto,
-    _$AdmissionsEvidenceItemViewDto,
+    _$AdmissionsEvidenceItemViewDto
   ];
 
   @override
@@ -118,9 +116,8 @@ class _$AdmissionsEvidenceItemViewDtoSerializer
     yield r'receipt_state';
     yield serializers.serialize(
       object.receiptState,
-      specifiedType: const FullType(
-        AdmissionsEvidenceItemViewDtoReceiptStateEnum,
-      ),
+      specifiedType:
+          const FullType(AdmissionsEvidenceItemViewDtoReceiptStateEnum),
     );
     yield r'reservation_expires_at';
     yield serializers.serialize(
@@ -152,11 +149,9 @@ class _$AdmissionsEvidenceItemViewDtoSerializer
     AdmissionsEvidenceItemViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -209,9 +204,8 @@ class _$AdmissionsEvidenceItemViewDtoSerializer
         case r'receipt_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsEvidenceItemViewDtoReceiptStateEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsEvidenceItemViewDtoReceiptStateEnum),
           ) as AdmissionsEvidenceItemViewDtoReceiptStateEnum;
           result.receiptState = valueDes;
           break;
@@ -282,10 +276,11 @@ class AdmissionsEvidenceItemViewDtoReceiptStateEnum extends EnumClass {
       _$admissionsEvidenceItemViewDtoReceiptStateEnum_RECEIVED;
 
   static Serializer<AdmissionsEvidenceItemViewDtoReceiptStateEnum>
-  get serializer => _$admissionsEvidenceItemViewDtoReceiptStateEnumSerializer;
+      get serializer =>
+          _$admissionsEvidenceItemViewDtoReceiptStateEnumSerializer;
 
   const AdmissionsEvidenceItemViewDtoReceiptStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsEvidenceItemViewDtoReceiptStateEnum> get values =>
       _$admissionsEvidenceItemViewDtoReceiptStateEnumValues;

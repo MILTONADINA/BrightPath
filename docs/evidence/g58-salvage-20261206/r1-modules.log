@@ -1,0 +1,22 @@
+
+ RUN  v4.1.12 /Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal
+
+Not implemented: navigation to another Document
+ ❯ src/tests/pages/finance/g58-settlement-unsaved-input.test.tsx (4 tests | 2 failed) 115173ms
+     × warns on in-app navigation with typed input, and Stay keeps every field 30350ms
+     × a saved settlement does not warn when leaving 32087ms
+ ❯ src/tests/pages/finance/g52-settlement-receipt.test.tsx (4 tests | 4 failed) 124547ms
+     × shows no recorded state while the POST awaits its 2xx, then the server record 30173ms
+     × a network drop with no response is "Result unknown" (may have been recorded) and the retry reuses the key 30257ms
+     × a 502 from the gateway is "Result unknown" (may have been recorded) and the retry reuses the key 32345ms
+     × a tab loss while recording never comes back as recorded 31721ms
+ ❯ src/tests/features/feature-18/FR-007.test.tsx (23 tests | 7 failed) 405931ms
+     × is keyboard-complete and shows exactly what will be posted with its currency 30476ms
+     × shows the denied state with its request id 31656ms
+     × retries an unknown result under the same intent id 30410ms
+     × offline: shows the banner, sends nothing and stores nothing 30344ms
+     × pending approval then approved, with linked entries in currency 5021ms
+     × shows FINANCE.HEADROOM.EXCEEDED as its own state 32950ms
+     × shows FINANCE.BASE.STALE as its own state 30468ms
+ ❯ src/tests/pages/grades/us-01.12.grade-appeal.test.tsx (3 tests | 1 failed) 59717ms
+     × staff file an appeal, then a reviewer remands it with reason and next-path notice 31622ms

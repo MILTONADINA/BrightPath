@@ -33,8 +33,8 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import {
   DocumentUploadStatus,
   OFFLINE_UPLOAD_MESSAGE,
-  useDocumentUploadFlow,
 } from './document-upload-status';
+import { useDocumentUploadFlow } from './document-upload-status.helpers';
 
 import Box from '@mui/material/Box';
 

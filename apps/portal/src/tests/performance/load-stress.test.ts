@@ -136,7 +136,7 @@ describe('Performance Tests - Load and Stress', () => {
   });
 
   describe('Memory Performance', () => {
-    it('should not leak memory with repeated operations', async () => {
+    it('renders useCreateStudent 50 times, each with a usable mutation (NOT_PROVEN memory growth: jsdom exposes no performance.memory)', async () => {
       const mockProfile = {
         id: 'user-1',
         tenant_id: 'tenant-1',
@@ -156,7 +156,8 @@ describe('Performance Tests - Load and Stress', () => {
       // Perform multiple operations
       for (let i = 0; i < 50; i++) {
         const { useCreateStudent } = await import('@/hooks/useStudents');
-        renderHook(() => useCreateStudent(), { wrapper });
+        const { result } = renderHook(() => useCreateStudent(), { wrapper });
+        expect(typeof result.current.mutateAsync).toBe('function');
         // Clean up
         queryClient.clear();
       }

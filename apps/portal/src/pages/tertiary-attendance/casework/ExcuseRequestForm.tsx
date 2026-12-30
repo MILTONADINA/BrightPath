@@ -7,7 +7,8 @@
 import { useState, type FormEvent } from 'react';
 import { Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { caseworkApi, type CaseworkExcuseOutcome } from '@/lib/api/tertiary-attendance-casework-api';
-import { CaseworkError, isUuid, useCaseworkAction, useCaseworkIntent } from './CaseworkStates';
+import { CaseworkError } from './CaseworkStates';
+import { isUuid, useCaseworkAction, useCaseworkIntent } from './CaseworkStates.helpers';
 import { t } from './casework-messages';
 
 const MAX_HEALTH_REFS = 5;
@@ -50,7 +51,7 @@ export function ExcuseRequestForm({ onRequested }: { onRequested: (o: CaseworkEx
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-label={t('excuse.request')}>
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-label={t('excuse.request')}>
       <Stack spacing={1.5}>
         <TextField label="Session reference" required value={sessionId} onChange={(e) => edit(setSessionId)(e.target.value)} />
         <TextField label="Learner reference" required value={learnerId} onChange={(e) => edit(setLearnerId)(e.target.value)} />

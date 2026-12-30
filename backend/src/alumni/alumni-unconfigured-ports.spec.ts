@@ -30,25 +30,38 @@ async function outcomes(ports: Ports): Promise<Record<string, unknown>> {
 describe('unconfigured alumni ports fail closed', () => {
   it('event ops ports grant nothing and refuse delivery', async () => {
     expect(await outcomes(UNCONFIGURED_EVENT_OPS_PORTS as never)).toEqual({
-      eventVersion: null, deriveAudience: null, providerAdmitted: false, communicationConsent: null,
-      mediaConsentCurrent: false, thanksPurposeApproval: null, deliver: 'REFUSED',
+      eventVersion: null,
+      deriveAudience: null,
+      providerAdmitted: false,
+      communicationConsent: null,
+      mediaConsentCurrent: false,
+      thanksPurposeApproval: null,
+      deliver: 'REFUSED',
     });
   });
 
   it('jobs/community ports deny every fact and never report delivery', async () => {
     const o = await outcomes(UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS as never);
     expect(o.deliver).toBe('INDETERMINATE');
-    for (const [k, v] of Object.entries(o)) if (k !== 'deliver') expect([null, false]).toContain(v);
+    for (const [k, v] of Object.entries(o))
+      if (k !== 'deliver') expect([null, false]).toContain(v);
   });
 
   it('onboarding and profile-consent ports refuse identity, sending and field choices', async () => {
     expect(await outcomes(UNCONFIGURED_ONBOARDING_PORTS as never)).toEqual({
-      awardFacts: null, purposeBasis: null, destination: { verified: false, channelConsented: false },
-      senderAdmitted: false, send: 'REFUSED', ceremonySubject: null,
+      awardFacts: null,
+      purposeBasis: null,
+      destination: { verified: false, channelConsented: false },
+      senderAdmitted: false,
+      send: 'REFUSED',
+      ceremonySubject: null,
     });
-    expect(await outcomes(UNCONFIGURED_PROFILE_CONSENT_PORTS as never)).toEqual({
-      catalogue: { fields: [], audiences: [] }, recordFieldChoice: 'REFUSED',
-    });
+    expect(await outcomes(UNCONFIGURED_PROFILE_CONSENT_PORTS as never)).toEqual(
+      {
+        catalogue: { fields: [], audiences: [] },
+        recordFieldChoice: 'REFUSED',
+      },
+    );
   });
 
   it.each([
@@ -65,7 +78,9 @@ describe('unconfigured alumni ports fail closed', () => {
   });
 
   it('thanks content is never approved by default', async () => {
-    await expect(UNCONFIGURED_THANKS_CONTENT_PORTS.approvedThanksContent({} as never)).resolves.toBe(false);
+    await expect(
+      UNCONFIGURED_THANKS_CONTENT_PORTS.approvedThanksContent({} as never),
+    ).resolves.toBe(false);
   });
 
   it('default injectable adapters bind no identity and grant nothing', async () => {
@@ -75,6 +90,8 @@ describe('unconfigured alumni ports fail closed', () => {
     const fields = new NoGrantsAlumniFieldGrantReader();
     await expect(fields.discoveryRecords()).resolves.toEqual(new Map());
     await expect(fields.currentPurposeGrant()).resolves.toBeNull();
-    await expect(new DenyAllAlumniDmCapabilityGrants().grantedOrganizationId()).resolves.toBeNull();
+    await expect(
+      new DenyAllAlumniDmCapabilityGrants().grantedOrganizationId(),
+    ).resolves.toBeNull();
   });
 });

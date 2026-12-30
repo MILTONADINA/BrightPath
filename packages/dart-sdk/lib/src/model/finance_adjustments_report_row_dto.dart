@@ -16,15 +16,14 @@ part 'finance_adjustments_report_row_dto.g.dart';
 /// * [kind]
 /// * [reference]
 /// * [payerRef]
+/// * [payerText]
 /// * [capturedOn]
 /// * [money]
 @BuiltValue()
 abstract class FinanceAdjustmentsReportRowDto
     implements
-        Built<
-          FinanceAdjustmentsReportRowDto,
-          FinanceAdjustmentsReportRowDtoBuilder
-        > {
+        Built<FinanceAdjustmentsReportRowDto,
+            FinanceAdjustmentsReportRowDtoBuilder> {
   @BuiltValueField(wireName: r'settlement_id')
   String get settlementId;
 
@@ -35,7 +34,10 @@ abstract class FinanceAdjustmentsReportRowDto
   String get reference;
 
   @BuiltValueField(wireName: r'payer_ref')
-  String get payerRef;
+  String? get payerRef;
+
+  @BuiltValueField(wireName: r'payer_text')
+  String? get payerText;
 
   @BuiltValueField(wireName: r'captured_on')
   String get capturedOn;
@@ -45,9 +47,9 @@ abstract class FinanceAdjustmentsReportRowDto
 
   FinanceAdjustmentsReportRowDto._();
 
-  factory FinanceAdjustmentsReportRowDto([
-    void updates(FinanceAdjustmentsReportRowDtoBuilder b),
-  ]) = _$FinanceAdjustmentsReportRowDto;
+  factory FinanceAdjustmentsReportRowDto(
+          [void updates(FinanceAdjustmentsReportRowDtoBuilder b)]) =
+      _$FinanceAdjustmentsReportRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsReportRowDtoBuilder b) => b;
@@ -62,7 +64,7 @@ class _$FinanceAdjustmentsReportRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsReportRowDto,
-    _$FinanceAdjustmentsReportRowDto,
+    _$FinanceAdjustmentsReportRowDto
   ];
 
   @override
@@ -89,10 +91,19 @@ class _$FinanceAdjustmentsReportRowDtoSerializer
       specifiedType: const FullType(String),
     );
     yield r'payer_ref';
-    yield serializers.serialize(
-      object.payerRef,
-      specifiedType: const FullType(String),
-    );
+    yield object.payerRef == null
+        ? null
+        : serializers.serialize(
+            object.payerRef,
+            specifiedType: const FullType.nullable(String),
+          );
+    yield r'payer_text';
+    yield object.payerText == null
+        ? null
+        : serializers.serialize(
+            object.payerText,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'captured_on';
     yield serializers.serialize(
       object.capturedOn,
@@ -111,11 +122,9 @@ class _$FinanceAdjustmentsReportRowDtoSerializer
     FinanceAdjustmentsReportRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -154,9 +163,18 @@ class _$FinanceAdjustmentsReportRowDtoSerializer
         case r'payer_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.payerRef = valueDes;
+          break;
+        case r'payer_text':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.payerText = valueDes;
           break;
         case r'captured_on':
           final valueDes = serializers.deserialize(

@@ -31,10 +31,8 @@ part 'tertiary_attendance_capture_record_result_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceCaptureRecordResultDto
     implements
-        Built<
-          TertiaryAttendanceCaptureRecordResultDto,
-          TertiaryAttendanceCaptureRecordResultDtoBuilder
-        > {
+        Built<TertiaryAttendanceCaptureRecordResultDto,
+            TertiaryAttendanceCaptureRecordResultDtoBuilder> {
   @BuiltValueField(wireName: r'record_id')
   String get recordId;
 
@@ -85,9 +83,9 @@ abstract class TertiaryAttendanceCaptureRecordResultDto
 
   TertiaryAttendanceCaptureRecordResultDto._();
 
-  factory TertiaryAttendanceCaptureRecordResultDto([
-    void updates(TertiaryAttendanceCaptureRecordResultDtoBuilder b),
-  ]) = _$TertiaryAttendanceCaptureRecordResultDto;
+  factory TertiaryAttendanceCaptureRecordResultDto(
+          [void updates(TertiaryAttendanceCaptureRecordResultDtoBuilder b)]) =
+      _$TertiaryAttendanceCaptureRecordResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceCaptureRecordResultDtoBuilder b) => b;
@@ -102,7 +100,7 @@ class _$TertiaryAttendanceCaptureRecordResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceCaptureRecordResultDto,
-    _$TertiaryAttendanceCaptureRecordResultDto,
+    _$TertiaryAttendanceCaptureRecordResultDto
   ];
 
   @override
@@ -131,9 +129,8 @@ class _$TertiaryAttendanceCaptureRecordResultDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        TertiaryAttendanceCaptureRecordResultDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryAttendanceCaptureRecordResultDtoStateEnum),
     );
     yield r'version';
     yield serializers.serialize(
@@ -189,9 +186,8 @@ class _$TertiaryAttendanceCaptureRecordResultDtoSerializer
         ? null
         : serializers.serialize(
             object.remark,
-            specifiedType: const FullType.nullable(
-              TertiaryAttendanceCaptureRemarkViewDto,
-            ),
+            specifiedType:
+                const FullType.nullable(TertiaryAttendanceCaptureRemarkViewDto),
           );
   }
 
@@ -201,11 +197,9 @@ class _$TertiaryAttendanceCaptureRecordResultDtoSerializer
     TertiaryAttendanceCaptureRecordResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -245,8 +239,7 @@ class _$TertiaryAttendanceCaptureRecordResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryAttendanceCaptureRecordResultDtoStateEnum,
-            ),
+                TertiaryAttendanceCaptureRecordResultDtoStateEnum),
           ) as TertiaryAttendanceCaptureRecordResultDtoStateEnum;
           result.state = valueDes;
           break;
@@ -318,9 +311,8 @@ class _$TertiaryAttendanceCaptureRecordResultDtoSerializer
         case r'remark':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              TertiaryAttendanceCaptureRemarkViewDto,
-            ),
+            specifiedType:
+                const FullType.nullable(TertiaryAttendanceCaptureRemarkViewDto),
           ) as TertiaryAttendanceCaptureRemarkViewDto?;
           if (valueDes == null) continue;
           result.remark.replace(valueDes);
@@ -372,15 +364,15 @@ class TertiaryAttendanceCaptureRecordResultDtoStateEnum extends EnumClass {
       _$tertiaryAttendanceCaptureRecordResultDtoStateEnum_excused;
 
   static Serializer<TertiaryAttendanceCaptureRecordResultDtoStateEnum>
-  get serializer =>
-      _$tertiaryAttendanceCaptureRecordResultDtoStateEnumSerializer;
+      get serializer =>
+          _$tertiaryAttendanceCaptureRecordResultDtoStateEnumSerializer;
 
   const TertiaryAttendanceCaptureRecordResultDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryAttendanceCaptureRecordResultDtoStateEnum>
-  get values => _$tertiaryAttendanceCaptureRecordResultDtoStateEnumValues;
+      get values => _$tertiaryAttendanceCaptureRecordResultDtoStateEnumValues;
   static TertiaryAttendanceCaptureRecordResultDtoStateEnum valueOf(
-    String name,
-  ) => _$tertiaryAttendanceCaptureRecordResultDtoStateEnumValueOf(name);
+          String name) =>
+      _$tertiaryAttendanceCaptureRecordResultDtoStateEnumValueOf(name);
 }

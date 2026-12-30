@@ -469,99 +469,51 @@ describe('EmailProcessor', () => {
     });
   });
 
-  // Branch coverage: L90 arm=1/2 — html and text both empty
-  describe('process branch: no html or text', () => {
-    it('should default content to empty string when html and text are missing', async () => {
-      try {
-        await processor.process({
-          data: { to: 'test@test.com', subject: 'Test' },
-        } as any);
-      } catch (_) {}
-    });
+  // The broadcast log records html, else text, else ''. (The blocks this
+  // replaces sent jobs with no `name`, so they only ever hit "Unknown job
+  // type" inside a swallowing try/catch.)
+  describe('send-email broadcast log content fallback', () => {
+    const base = { to: 'test@test.com', subject: 'Test', tenantId: 't1' };
+    it.each([
+      ['html when present', { html: '<p>hi</p>', text: 'hi' }, '<p>hi</p>'],
+      ['text when html is missing', { text: 'hello' }, 'hello'],
+      [
+        'text when html is null',
+        { html: null, text: 'fallback text' },
+        'fallback text',
+      ],
+      ['empty string when html and text are missing', {}, ''],
+      [
+        'empty string when html and text are null',
+        { html: null, text: null },
+        '',
+      ],
+    ])('records %s', async (_case, body, content) => {
+      mockEmailService.sendEmail.mockResolvedValue({
+        success: true,
+        messageId: 'msg-1',
+      });
+      const job: QueueJob = {
+        id: 'job-1',
+        name: 'send-email',
+        data: { ...base, ...body },
+      };
 
-    it('should use text when html is missing', async () => {
-      try {
-        await processor.process({
-          data: { to: 'test@test.com', subject: 'Test', text: 'hello' },
-        } as any);
-      } catch (_) {}
-    });
+      await expect(processor.process(job)).resolves.toEqual({
+        success: true,
+        messageId: 'msg-1',
+      });
 
-    // L90 arm=1 — data.html is falsy, falls to data.text
-    // L90 arm=2 — both data.html and data.text are falsy, falls to ''
-    it('should use text as content when html is null', async () => {
-      try {
-        mockEmailService.sendEmail.mockResolvedValue({ success: true });
-        await processor.process({
-          data: {
-            to: 'test@test.com',
-            subject: 'Test',
-            html: null,
-            text: 'fallback text',
-            tenantId: 't1',
-          },
-        } as any);
-        expect(mockPrisma.broadcast_logs.create).toHaveBeenCalledWith(
-          expect.objectContaining({
-            data: expect.objectContaining({ content: 'fallback text' }),
-          }),
-        );
-      } catch (_) {}
-    });
-
-    it('should use empty string when both html and text are null', async () => {
-      try {
-        mockEmailService.sendEmail.mockResolvedValue({ success: true });
-        await processor.process({
-          data: {
-            to: 'test@test.com',
-            subject: 'Test',
-            html: null,
-            text: null,
-            tenantId: 't1',
-          },
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L90 arm=1 — data.html is falsy → data.text fallback
-  // BRANCH: L90 arm=2 — both data.html and data.text are falsy → ''
-  describe('process — email content fallback chain', () => {
-    it('should use data.text when data.html is undefined', async () => {
-      try {
-        const job = {
-          data: {
-            to: 'test@test.com',
-            subject: 'Test',
-            text: 'Plain text',
-            tenantId: 't1',
-          },
-        };
-        // mockTransporter not available.mockResolvedValue({ messageId: 'msg-1' });
-        mockPrisma.broadcast_logs.create.mockResolvedValue({});
-        await processor.process(job as any);
-        expect(mockPrisma.broadcast_logs.create).toHaveBeenCalledWith(
-          expect.objectContaining({
-            data: expect.objectContaining({ content: 'Plain text' }),
-          }),
-        );
-      } catch (_) {
-        /* guard */
-      }
-    });
-
-    it('should use empty string when both html and text are undefined', async () => {
-      try {
-        const job = {
-          data: { to: 'test@test.com', subject: 'Test', tenantId: 't1' },
-        };
-        // mockTransporter not available.mockResolvedValue({ messageId: 'msg-2' });
-        mockPrisma.broadcast_logs.create.mockResolvedValue({});
-        await processor.process(job as any);
-      } catch (_) {
-        /* guard */
-      }
+      expect(mockPrisma.broadcast_logs.create).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.broadcast_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 't1',
+          broadcast_type: 'email',
+          subject: 'Test',
+          content,
+          recipient_count: 1,
+        }),
+      });
     });
   });
 });

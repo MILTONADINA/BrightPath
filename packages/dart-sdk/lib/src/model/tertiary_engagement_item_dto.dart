@@ -60,9 +60,9 @@ abstract class TertiaryEngagementItemDto
 
   TertiaryEngagementItemDto._();
 
-  factory TertiaryEngagementItemDto([
-    void updates(TertiaryEngagementItemDtoBuilder b),
-  ]) = _$TertiaryEngagementItemDto;
+  factory TertiaryEngagementItemDto(
+          [void updates(TertiaryEngagementItemDtoBuilder b)]) =
+      _$TertiaryEngagementItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryEngagementItemDtoBuilder b) => b;
@@ -77,7 +77,7 @@ class _$TertiaryEngagementItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryEngagementItemDto,
-    _$TertiaryEngagementItemDto,
+    _$TertiaryEngagementItemDto
   ];
 
   @override
@@ -118,10 +118,8 @@ class _$TertiaryEngagementItemDtoSerializer
         ? null
         : serializers.serialize(
             object.indicator,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
     yield r'interpretation';
     yield object.interpretation == null
@@ -155,11 +153,9 @@ class _$TertiaryEngagementItemDtoSerializer
     TertiaryEngagementItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -212,10 +208,8 @@ class _$TertiaryEngagementItemDtoSerializer
         case r'indicator':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.indicator.replace(valueDes);

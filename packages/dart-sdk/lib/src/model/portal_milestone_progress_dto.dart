@@ -32,9 +32,9 @@ abstract class PortalMilestoneProgressDto
 
   PortalMilestoneProgressDto._();
 
-  factory PortalMilestoneProgressDto([
-    void updates(PortalMilestoneProgressDtoBuilder b),
-  ]) = _$PortalMilestoneProgressDto;
+  factory PortalMilestoneProgressDto(
+          [void updates(PortalMilestoneProgressDtoBuilder b)]) =
+      _$PortalMilestoneProgressDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PortalMilestoneProgressDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$PortalMilestoneProgressDtoSerializer
   @override
   final Iterable<Type> types = const [
     PortalMilestoneProgressDto,
-    _$PortalMilestoneProgressDto,
+    _$PortalMilestoneProgressDto
   ];
 
   @override
@@ -85,11 +85,9 @@ class _$PortalMilestoneProgressDtoSerializer
     PortalMilestoneProgressDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -25,10 +25,8 @@ part 'staff_work_leave_schedule_version_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveScheduleVersionResponseDto
     implements
-        Built<
-          StaffWorkLeaveScheduleVersionResponseDto,
-          StaffWorkLeaveScheduleVersionResponseDtoBuilder
-        > {
+        Built<StaffWorkLeaveScheduleVersionResponseDto,
+            StaffWorkLeaveScheduleVersionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -59,9 +57,9 @@ abstract class StaffWorkLeaveScheduleVersionResponseDto
 
   StaffWorkLeaveScheduleVersionResponseDto._();
 
-  factory StaffWorkLeaveScheduleVersionResponseDto([
-    void updates(StaffWorkLeaveScheduleVersionResponseDtoBuilder b),
-  ]) = _$StaffWorkLeaveScheduleVersionResponseDto;
+  factory StaffWorkLeaveScheduleVersionResponseDto(
+          [void updates(StaffWorkLeaveScheduleVersionResponseDtoBuilder b)]) =
+      _$StaffWorkLeaveScheduleVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveScheduleVersionResponseDtoBuilder b) => b;
@@ -76,7 +74,7 @@ class _$StaffWorkLeaveScheduleVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveScheduleVersionResponseDto,
-    _$StaffWorkLeaveScheduleVersionResponseDto,
+    _$StaffWorkLeaveScheduleVersionResponseDto
   ];
 
   @override
@@ -135,8 +133,7 @@ class _$StaffWorkLeaveScheduleVersionResponseDtoSerializer
     yield serializers.serialize(
       object.recordKind,
       specifiedType: const FullType(
-        StaffWorkLeaveScheduleVersionResponseDtoRecordKindEnum,
-      ),
+          StaffWorkLeaveScheduleVersionResponseDtoRecordKindEnum),
     );
   }
 
@@ -146,11 +143,9 @@ class _$StaffWorkLeaveScheduleVersionResponseDtoSerializer
     StaffWorkLeaveScheduleVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -227,8 +222,7 @@ class _$StaffWorkLeaveScheduleVersionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              StaffWorkLeaveScheduleVersionResponseDtoRecordKindEnum,
-            ),
+                StaffWorkLeaveScheduleVersionResponseDtoRecordKindEnum),
           ) as StaffWorkLeaveScheduleVersionResponseDtoRecordKindEnum;
           result.recordKind = valueDes;
           break;
@@ -264,19 +258,20 @@ class _$StaffWorkLeaveScheduleVersionResponseDtoSerializer
 class StaffWorkLeaveScheduleVersionResponseDtoRecordKindEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'SCHEDULED')
   static const StaffWorkLeaveScheduleVersionResponseDtoRecordKindEnum
-  SCHEDULED =
+      SCHEDULED =
       _$staffWorkLeaveScheduleVersionResponseDtoRecordKindEnum_SCHEDULED;
 
   static Serializer<StaffWorkLeaveScheduleVersionResponseDtoRecordKindEnum>
-  get serializer =>
-      _$staffWorkLeaveScheduleVersionResponseDtoRecordKindEnumSerializer;
+      get serializer =>
+          _$staffWorkLeaveScheduleVersionResponseDtoRecordKindEnumSerializer;
 
   const StaffWorkLeaveScheduleVersionResponseDtoRecordKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<StaffWorkLeaveScheduleVersionResponseDtoRecordKindEnum>
-  get values => _$staffWorkLeaveScheduleVersionResponseDtoRecordKindEnumValues;
+      get values =>
+          _$staffWorkLeaveScheduleVersionResponseDtoRecordKindEnumValues;
   static StaffWorkLeaveScheduleVersionResponseDtoRecordKindEnum valueOf(
-    String name,
-  ) => _$staffWorkLeaveScheduleVersionResponseDtoRecordKindEnumValueOf(name);
+          String name) =>
+      _$staffWorkLeaveScheduleVersionResponseDtoRecordKindEnumValueOf(name);
 }

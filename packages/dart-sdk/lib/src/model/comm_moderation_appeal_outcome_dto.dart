@@ -19,10 +19,8 @@ part 'comm_moderation_appeal_outcome_dto.g.dart';
 @BuiltValue()
 abstract class CommModerationAppealOutcomeDto
     implements
-        Built<
-          CommModerationAppealOutcomeDto,
-          CommModerationAppealOutcomeDtoBuilder
-        > {
+        Built<CommModerationAppealOutcomeDto,
+            CommModerationAppealOutcomeDtoBuilder> {
   /// Idempotency key for this step
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -41,9 +39,9 @@ abstract class CommModerationAppealOutcomeDto
 
   CommModerationAppealOutcomeDto._();
 
-  factory CommModerationAppealOutcomeDto([
-    void updates(CommModerationAppealOutcomeDtoBuilder b),
-  ]) = _$CommModerationAppealOutcomeDto;
+  factory CommModerationAppealOutcomeDto(
+          [void updates(CommModerationAppealOutcomeDtoBuilder b)]) =
+      _$CommModerationAppealOutcomeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationAppealOutcomeDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$CommModerationAppealOutcomeDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationAppealOutcomeDto,
-    _$CommModerationAppealOutcomeDto,
+    _$CommModerationAppealOutcomeDto
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$CommModerationAppealOutcomeDtoSerializer
     CommModerationAppealOutcomeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -135,9 +131,8 @@ class _$CommModerationAppealOutcomeDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CommModerationAppealOutcomeDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(CommModerationAppealOutcomeDtoOutcomeEnum),
           ) as CommModerationAppealOutcomeDtoOutcomeEnum;
           result.outcome = valueDes;
           break;

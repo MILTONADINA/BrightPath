@@ -82,11 +82,6 @@ const baseProps = {
 };
 
 describe('AssessmentActionMenu', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssessmentActionMenu {...baseProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders dropdown trigger with Actions button', () => {
     wrap(<AssessmentActionMenu {...baseProps} />);
     expect(screen.getByRole('button', { name: /actions/i })).toBeTruthy();

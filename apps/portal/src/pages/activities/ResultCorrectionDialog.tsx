@@ -17,7 +17,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { correctResult, hasErrorCode, readActivityError, type ResultRow } from './activitiesApi';
-import { useSingleFlightIntent } from './ActivityPanelStates';
+import { useSingleFlightIntent } from './ActivityPanelStates.helpers';
 
 interface Props {
   result: ResultRow | null;

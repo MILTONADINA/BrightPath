@@ -18,6 +18,8 @@ abstract interface class NativeSessionSdkGate {
 
   /// An SDK remove request (for example after an SDK `signedOut` event).
   Future<void> removeFromSdk();
+  /// D4 / O4: may a legacy plaintext session be adopted into the entry?
+  Future<bool> admitsLegacyAdoption();
 }
 
 /// FR-022 / ADR-012 4.2: the ONE physical writer of the session entry. Every
@@ -188,12 +190,11 @@ class SecureSupabaseLocalStorage extends LocalStorage {
 
   /// Startup must not admit Auth until obsolete plaintext is gone. A failed
   /// transfer leaves its source intact so the explicit startup retry can recover.
-  Future<void> _migrateLegacyPlaintextSession() async {
-    final prefs = await _legacyPreferences();
-    await migrateLegacyPlaintextSession(
-      preferences: prefs,
-      persistSessionKey: persistSessionKey,
-      writer: _writer,
-    );
-  }
+  Future<void> _migrateLegacyPlaintextSession() async =>
+      migrateLegacyPlaintextSession(
+        preferences: await _legacyPreferences(),
+        persistSessionKey: persistSessionKey,
+        writer: _writer,
+        admitsAdoption: _gate?.admitsLegacyAdoption,
+      );
 }

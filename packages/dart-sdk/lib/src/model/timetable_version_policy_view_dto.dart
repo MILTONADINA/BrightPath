@@ -27,10 +27,8 @@ part 'timetable_version_policy_view_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionPolicyViewDto
     implements
-        Built<
-          TimetableVersionPolicyViewDto,
-          TimetableVersionPolicyViewDtoBuilder
-        > {
+        Built<TimetableVersionPolicyViewDto,
+            TimetableVersionPolicyViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -71,9 +69,9 @@ abstract class TimetableVersionPolicyViewDto
 
   TimetableVersionPolicyViewDto._();
 
-  factory TimetableVersionPolicyViewDto([
-    void updates(TimetableVersionPolicyViewDtoBuilder b),
-  ]) = _$TimetableVersionPolicyViewDto;
+  factory TimetableVersionPolicyViewDto(
+          [void updates(TimetableVersionPolicyViewDtoBuilder b)]) =
+      _$TimetableVersionPolicyViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionPolicyViewDtoBuilder b) => b;
@@ -88,7 +86,7 @@ class _$TimetableVersionPolicyViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionPolicyViewDto,
-    _$TimetableVersionPolicyViewDto,
+    _$TimetableVersionPolicyViewDto
   ];
 
   @override
@@ -112,16 +110,14 @@ class _$TimetableVersionPolicyViewDtoSerializer
     yield r'allocation_model';
     yield serializers.serialize(
       object.allocationModel,
-      specifiedType: const FullType(
-        TimetableVersionPolicyViewDtoAllocationModelEnum,
-      ),
+      specifiedType:
+          const FullType(TimetableVersionPolicyViewDtoAllocationModelEnum),
     );
     yield r'collision_rule';
     yield serializers.serialize(
       object.collisionRule,
-      specifiedType: const FullType(
-        TimetableVersionPolicyViewDtoCollisionRuleEnum,
-      ),
+      specifiedType:
+          const FullType(TimetableVersionPolicyViewDtoCollisionRuleEnum),
     );
     yield r'margin_before_min';
     yield serializers.serialize(
@@ -171,11 +167,9 @@ class _$TimetableVersionPolicyViewDtoSerializer
     TimetableVersionPolicyViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -208,17 +202,15 @@ class _$TimetableVersionPolicyViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TimetableVersionPolicyViewDtoAllocationModelEnum,
-            ),
+                TimetableVersionPolicyViewDtoAllocationModelEnum),
           ) as TimetableVersionPolicyViewDtoAllocationModelEnum;
           result.allocationModel = valueDes;
           break;
         case r'collision_rule':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TimetableVersionPolicyViewDtoCollisionRuleEnum,
-            ),
+            specifiedType:
+                const FullType(TimetableVersionPolicyViewDtoCollisionRuleEnum),
           ) as TimetableVersionPolicyViewDtoCollisionRuleEnum;
           result.collisionRule = valueDes;
           break;
@@ -310,24 +302,24 @@ class _$TimetableVersionPolicyViewDtoSerializer
 class TimetableVersionPolicyViewDtoAllocationModelEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'personal_registration')
   static const TimetableVersionPolicyViewDtoAllocationModelEnum
-  personalRegistration =
+      personalRegistration =
       _$timetableVersionPolicyViewDtoAllocationModelEnum_personalRegistration;
   @BuiltValueEnumConst(wireName: r'fixed_cohort')
   static const TimetableVersionPolicyViewDtoAllocationModelEnum fixedCohort =
       _$timetableVersionPolicyViewDtoAllocationModelEnum_fixedCohort;
 
   static Serializer<TimetableVersionPolicyViewDtoAllocationModelEnum>
-  get serializer =>
-      _$timetableVersionPolicyViewDtoAllocationModelEnumSerializer;
+      get serializer =>
+          _$timetableVersionPolicyViewDtoAllocationModelEnumSerializer;
 
   const TimetableVersionPolicyViewDtoAllocationModelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TimetableVersionPolicyViewDtoAllocationModelEnum>
-  get values => _$timetableVersionPolicyViewDtoAllocationModelEnumValues;
+      get values => _$timetableVersionPolicyViewDtoAllocationModelEnumValues;
   static TimetableVersionPolicyViewDtoAllocationModelEnum valueOf(
-    String name,
-  ) => _$timetableVersionPolicyViewDtoAllocationModelEnumValueOf(name);
+          String name) =>
+      _$timetableVersionPolicyViewDtoAllocationModelEnumValueOf(name);
 }
 
 class TimetableVersionPolicyViewDtoCollisionRuleEnum extends EnumClass {
@@ -339,10 +331,11 @@ class TimetableVersionPolicyViewDtoCollisionRuleEnum extends EnumClass {
       _$timetableVersionPolicyViewDtoCollisionRuleEnum_exceptionAllowed;
 
   static Serializer<TimetableVersionPolicyViewDtoCollisionRuleEnum>
-  get serializer => _$timetableVersionPolicyViewDtoCollisionRuleEnumSerializer;
+      get serializer =>
+          _$timetableVersionPolicyViewDtoCollisionRuleEnumSerializer;
 
   const TimetableVersionPolicyViewDtoCollisionRuleEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TimetableVersionPolicyViewDtoCollisionRuleEnum> get values =>
       _$timetableVersionPolicyViewDtoCollisionRuleEnumValues;

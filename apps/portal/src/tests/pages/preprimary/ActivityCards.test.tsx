@@ -52,11 +52,6 @@ const mockAssessments: ActivityAssessment[] = [
 ];
 
 describe('ActivityCards', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ActivityCards assessments={[]} isLoading={false} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows loading text when isLoading=true', () => {
     const { getByText } = wrap(<ActivityCards assessments={undefined} isLoading={true} />);
     expect(getByText('Loading assessments...')).toBeTruthy();

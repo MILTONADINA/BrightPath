@@ -69,9 +69,9 @@ abstract class EmploymentCaseWorkspaceDto
 
   EmploymentCaseWorkspaceDto._();
 
-  factory EmploymentCaseWorkspaceDto([
-    void updates(EmploymentCaseWorkspaceDtoBuilder b),
-  ]) = _$EmploymentCaseWorkspaceDto;
+  factory EmploymentCaseWorkspaceDto(
+          [void updates(EmploymentCaseWorkspaceDtoBuilder b)]) =
+      _$EmploymentCaseWorkspaceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentCaseWorkspaceDtoBuilder b) => b;
@@ -86,7 +86,7 @@ class _$EmploymentCaseWorkspaceDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentCaseWorkspaceDto,
-    _$EmploymentCaseWorkspaceDto,
+    _$EmploymentCaseWorkspaceDto
   ];
 
   @override
@@ -147,26 +147,23 @@ class _$EmploymentCaseWorkspaceDtoSerializer
         : serializers.serialize(
             object.investigation,
             specifiedType: const FullType.nullable(
-              EmploymentCaseWorkspaceInvestigationDto,
-            ),
+                EmploymentCaseWorkspaceInvestigationDto),
           );
     yield r'findings';
     yield object.findings == null
         ? null
         : serializers.serialize(
             object.findings,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(EmploymentCaseWorkspaceFindingDto),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltList, [FullType(EmploymentCaseWorkspaceFindingDto)]),
           );
     yield r'decisions';
     yield object.decisions == null
         ? null
         : serializers.serialize(
             object.decisions,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(EmploymentCaseWorkspaceDecisionDto),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltList, [FullType(EmploymentCaseWorkspaceDecisionDto)]),
           );
   }
 
@@ -176,11 +173,9 @@ class _$EmploymentCaseWorkspaceDtoSerializer
     EmploymentCaseWorkspaceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -257,8 +252,7 @@ class _$EmploymentCaseWorkspaceDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              EmploymentCaseWorkspaceInvestigationDto,
-            ),
+                EmploymentCaseWorkspaceInvestigationDto),
           ) as EmploymentCaseWorkspaceInvestigationDto?;
           if (valueDes == null) continue;
           result.investigation.replace(valueDes);
@@ -266,9 +260,8 @@ class _$EmploymentCaseWorkspaceDtoSerializer
         case r'findings':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(EmploymentCaseWorkspaceFindingDto),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltList, [FullType(EmploymentCaseWorkspaceFindingDto)]),
           ) as BuiltList<EmploymentCaseWorkspaceFindingDto>?;
           if (valueDes == null) continue;
           result.findings.replace(valueDes);
@@ -276,9 +269,8 @@ class _$EmploymentCaseWorkspaceDtoSerializer
         case r'decisions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(EmploymentCaseWorkspaceDecisionDto),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltList, [FullType(EmploymentCaseWorkspaceDecisionDto)]),
           ) as BuiltList<EmploymentCaseWorkspaceDecisionDto>?;
           if (valueDes == null) continue;
           result.decisions.replace(valueDes);

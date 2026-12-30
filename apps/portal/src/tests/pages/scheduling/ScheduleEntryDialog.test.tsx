@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -49,11 +49,12 @@ const defaultFormData = {
 };
 
 describe('ScheduleEntryDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(
+  it('names the timetable in the header and Cancel closes the dialog', () => {
+    const onOpenChange = vi.fn();
+    const { getByText, getByRole } = wrap(
       <ScheduleEntryDialog
         open={false}
-        onOpenChange={vi.fn()}
+        onOpenChange={onOpenChange}
         formData={defaultFormData}
         setFormData={vi.fn()}
         timetableName="Test Timetable"
@@ -64,29 +65,40 @@ describe('ScheduleEntryDialog', () => {
         isPending={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('Create Schedule Entry')).toBeInTheDocument();
+    expect(getByText('Add a new timetable entry for Test Timetable')).toBeInTheDocument();
+    expect(getByRole('button', { name: 'Create Entry' })).not.toBeDisabled();
+    fireEvent.click(getByRole('button', { name: 'Cancel' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('renders with data populated', () => {
-    const { container } = wrap(
+  it('lists the supplied classes, subjects (code - name) and teachers, and edits merge into formData', () => {
+    const setFormData = vi.fn();
+    const formData = { ...defaultFormData, class_id: 'c1', subject_id: 's1' };
+    const { getByText, getByLabelText } = wrap(
       <ScheduleEntryDialog
         open={false}
         onOpenChange={vi.fn()}
-        formData={{ ...defaultFormData, class_id: 'c1', subject_id: 's1' }}
-        setFormData={vi.fn()}
+        formData={formData}
+        setFormData={setFormData}
         timetableName="Morning Schedule"
         classes={[{ id: 'c1', name: 'Form 1A' }]}
         subjects={[{ id: 's1', code: 'MTH', name: 'Mathematics' }]}
-        teachers={[{ id: 't1', profiles: { full_name: 'John Doe' } }]}
+        teachers={[{ id: 't1', profiles: { full_name: 'John Doe' } }, { id: 't2' }]}
         onSubmit={vi.fn()}
         isPending={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('Form 1A')).toBeInTheDocument();
+    expect(getByText('MTH - Mathematics')).toBeInTheDocument();
+    expect(getByText('John Doe')).toBeInTheDocument();
+    expect(getByText('Unknown')).toBeInTheDocument();
+    fireEvent.change(getByLabelText(/Start time/), { target: { value: '09:00' } });
+    expect(setFormData).toHaveBeenCalledWith({ ...formData, start_time: '09:00' });
   });
 
-  it('renders in pending state', () => {
-    const { container } = wrap(
+  it('disables submit and shows "Creating..." while the entry is being saved', () => {
+    const { getByRole, queryByRole } = wrap(
       <ScheduleEntryDialog
         open={false}
         onOpenChange={vi.fn()}
@@ -100,7 +112,8 @@ describe('ScheduleEntryDialog', () => {
         isPending={true}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByRole('button', { name: 'Creating...' })).toBeDisabled();
+    expect(queryByRole('button', { name: 'Create Entry' })).toBeNull();
   });
 
   it('uses the caller timetable times instead of a hard-coded slot catalogue', () => {

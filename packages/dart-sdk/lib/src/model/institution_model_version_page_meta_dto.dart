@@ -17,10 +17,8 @@ part 'institution_model_version_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelVersionPageMetaDto
     implements
-        Built<
-          InstitutionModelVersionPageMetaDto,
-          InstitutionModelVersionPageMetaDtoBuilder
-        > {
+        Built<InstitutionModelVersionPageMetaDto,
+            InstitutionModelVersionPageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'limit')
   num get limit;
 
@@ -32,9 +30,9 @@ abstract class InstitutionModelVersionPageMetaDto
 
   InstitutionModelVersionPageMetaDto._();
 
-  factory InstitutionModelVersionPageMetaDto([
-    void updates(InstitutionModelVersionPageMetaDtoBuilder b),
-  ]) = _$InstitutionModelVersionPageMetaDto;
+  factory InstitutionModelVersionPageMetaDto(
+          [void updates(InstitutionModelVersionPageMetaDtoBuilder b)]) =
+      _$InstitutionModelVersionPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelVersionPageMetaDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$InstitutionModelVersionPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelVersionPageMetaDto,
-    _$InstitutionModelVersionPageMetaDto,
+    _$InstitutionModelVersionPageMetaDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$InstitutionModelVersionPageMetaDtoSerializer
     InstitutionModelVersionPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

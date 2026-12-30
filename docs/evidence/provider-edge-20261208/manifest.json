@@ -1,0 +1,132 @@
+{
+  "status": "LOCAL-VERIFIED-NOT-RELEASE-CLOSED",
+  "findings": [
+    "SEC-058",
+    "SEC-059",
+    "SEC-060",
+    "SEC-061",
+    "SEC-062",
+    "SEC-063",
+    "SEC-064",
+    "SEC-065"
+  ],
+  "tests": {
+    "backend": {
+      "suites": 15,
+      "tests": 201,
+      "exit_code": 0,
+      "maxWorkers": 2
+    },
+    "edge_and_probe": {
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "skip": 0,
+      "exit_code": 0
+    },
+    "portal_proxy_regressions": {
+      "pass": 9,
+      "fail": 0,
+      "exit_code": 0
+    }
+  },
+  "checks": {
+    "backend_typecheck": 0,
+    "backend_changed_file_eslint": 0,
+    "javascript_changed_file_eslint": 0,
+    "openapi_freshness": 0,
+    "openapi_breaking": 0,
+    "openapi_response_schemas": 0,
+    "spec_traceability": 0,
+    "tenancy_invariants": 0,
+    "tenancy_selftest_38_cases": 0,
+    "behavioural_proofs": 0,
+    "ratchet_maintenance_policy": 0,
+    "shell_syntax_and_diff_check": 0
+  },
+  "mutation_runs": {
+    "edge": {
+      "exit_code": 1,
+      "fail": 6
+    },
+    "password": {
+      "exit_code": 1,
+      "fail": 1
+    },
+    "probe_parser": {
+      "exit_code": 1,
+      "fail": 1
+    },
+    "backend": {
+      "exit_code": 1,
+      "failed_suites": 4
+    }
+  },
+  "latency_note": "SEC-059 synthetic storage harness: n=30 p50_ms=2.454 p95_ms=4.503; NOT a stack benchmark",
+  "full_suites": "NOT RUN (orchestrator)",
+  "retest_on_stack": "docs/ops/PROVIDER_AUTH_SETTINGS.md#retest-on-stack-isolated-synthetic-principals-only",
+  "bound_inputs_and_logs": {
+    "backend/src/auth/auth.module.cov.spec.ts": "sha256:3a2b9a32847dbf95cb772e9e7eb2b1d375a42150b562c43193daa380e5ab7d4f",
+    "backend/src/auth/auth.module.ts": "sha256:9d1a3342058f72a37345465ceb50f89828d1ee113797a3afd3720664719186ef",
+    "backend/src/auth/mfa-policy.guard.spec.ts": "sha256:d499fddb295053c18f1e68a4df7fefb710f62da40d963d79c41f1a31373185a3",
+    "backend/src/auth/provider-internal-transport.helper.spec.ts": "sha256:f554851c760a647914e77dc009dcc89f30ab07a3c70ebd664852adbb22e012ca",
+    "backend/src/auth/provider-internal-transport.helper.ts": "sha256:d156d31d7c3389824d93e28cfafb47e5ac7e4240767d54ec63a1643850036213",
+    "backend/src/auth/request-authorization-snapshot.helper.ts": "sha256:5affa241a689ba19007b2e67cbed741ce227f96ffd5ecd0fca09ae1bb1c17b6c",
+    "backend/src/auth/web-ceremonies/web-ceremonies.runtime.ts": "sha256:bf2256677e261a5a5c8801af2c3b05273eb3a6317bb1a3c50d8e9e60215b6f15",
+    "backend/src/auth/web-credentials/bearer-pre-scope-revocation.helper.ts": "sha256:ba6ac32cbc87d89d11d38d226047105ce5c7cfe6bc90c7ee750d45e666db6209",
+    "backend/src/auth/web-credentials/provider-edge-liveness.spec.ts": "sha256:d7380f1915b5c04c66760da5740f6cfceec4d58cfd570013c825705f1efe5485",
+    "backend/src/auth/web-credentials/provider-session-liveness.helper.ts": "sha256:83a74cc49944cc0d39b374c4f399f089349448ed99c5978b4a659a50450d0c49",
+    "deploy/selfhost/Caddyfile": "sha256:b0f1c2bd0a5ae8413993813661b2ef2797d14c87d369399ea04b689311982473",
+    "deploy/selfhost/docker-compose.yml": "sha256:b4dc51a77b7ecbcef9126a3515049a5d81c31d8b65bd579bf35ace0d3fcaba91",
+    "deploy/selfhost/tests/provider-edge.test.mjs": "sha256:7a4f6811ece9611fa58e5e2944ba02dc79e357416b2a4cdd7f7dbaafe9cff868",
+    "deploy/selfhost/tests/regression.sh": "sha256:b2e598c76f6352cb7f2d3bd23030110f54fc2a70c909d0d6eee15ccbd1c2cd2c",
+    "deploy/selfhost/volumes/api/envoy/lds.template.yaml": "sha256:f938c40986c2898ea5f62e70d4f90219b79ebe5501d6104a6f2ba08d1047701e",
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md": "sha256:28575c5eec2a08ef8977f2d8db69503535d73be7263c2f4f567ec9408e6a01d7",
+    "docs/architecture/specs/SECURITY_SPEC.md": "sha256:c93e423c8baa5aea8084f2ee59f7dadfec720082eaaaba289de172440c9b7c05",
+    "docs/evidence/provider-edge-20261208/verification.md": "sha256:58451c40a22b013e7b529d3afacc5d775ee2c560c12db89c33cc3a1ff3074ec3",
+    "docs/ops/PROVIDER_AUTH_SETTINGS.md": "sha256:fcfd2b4587f54cbadb37055d5f0ab441f4ec686a3864240ea639d85ab29a6755",
+    "features/feature-42-web-native-credentials.md": "sha256:22086ac6691df60dc0b4153af21ea5dc7d986466e4c442a80c55fbc7749d5f6c",
+    "scripts/check-tenancy-invariants.mjs": "sha256:aec2c96da1882e6c8bc573c17a18db1f8ca355f8612383df02a5f830bf9240cb",
+    "scripts/ci-local-gates.sh": "sha256:bb09cb1ccdde136d23e978b5bc4db5967b1629cfbe11513923782b49b39a1dd9",
+    "scripts/probe-provider-auth.mjs": "sha256:34bcb564b278f86c30674c506032e7030ef74ad887581c9290e5db750480bbc2",
+    "scripts/probe-provider-auth.test.mjs": "sha256:74b612273046f35c4831e3789ceb1cdd2d41695caab88f7505f4842c0f227b0e",
+    "scripts/tenancy-blindspot-triage.md": "sha256:510a13212337e21f50d4b5072d637144dbd1ca5eb634fca730676f4f7bb8e0e6",
+    "docs/evidence/provider-edge-20261208/mutation-edge.log.gz": "sha256:97723a1242e90881e35a93f38621a7419c628d932f6935507c293226388aea43",
+    "docs/evidence/provider-edge-20261208/mutation-password.log.gz": "sha256:fda7c22f1b17d2164d978f140457128dfa4f1c413a654167bcc0a8837c23cbc8",
+    "docs/evidence/provider-edge-20261208/mutation-probe.log.gz": "sha256:29c5c2dde18ac40bab46bd79bdb3f59abc8a90bed2b7dd7a240338e786d2ba12",
+    "docs/evidence/provider-edge-20261208/mutation-backend.log.gz": "sha256:f3d62fb0b23bed5f70cdb19a2b7e45f4655ce5d330bd9320ca06383eef881e91",
+    "docs/evidence/provider-edge-20261208/backend-restored.log.gz": "sha256:bc5260d59e4d9e6e0d292b28a81f30e20c034ae00506107f31b8b28868e38688",
+    "docs/evidence/provider-edge-20261208/edge-restored.log.gz": "sha256:518291d8949e05c9d8b8b4f9b446a7b28ed7ca582ef8c98eae364cb3b274c77b",
+    "docs/evidence/provider-edge-20261208/typecheck.log.gz": "sha256:3d3a58d7c19fb2253ef3bb7d08c75d1414582c6d0601b63a6a594881823934a6"
+  },
+  "compressed_logs": {
+    "mutation-edge.log": {
+      "archive": "docs/evidence/provider-edge-20261208/mutation-edge.log.gz",
+      "uncompressed_sha256": "sha256:8700734049714d3b625e442a5eadb9305f30c9d01f74e8099235c16d0ac9848a"
+    },
+    "mutation-password.log": {
+      "archive": "docs/evidence/provider-edge-20261208/mutation-password.log.gz",
+      "uncompressed_sha256": "sha256:bf4bae03f1154d35a4be658852c017f3474f7ea7030051519d1767b2f8da49f9"
+    },
+    "mutation-probe.log": {
+      "archive": "docs/evidence/provider-edge-20261208/mutation-probe.log.gz",
+      "uncompressed_sha256": "sha256:846c6f38bd58224e6262eed8292aaf1045eb846afdfc8c4e17a4936d77064215"
+    },
+    "mutation-backend.log": {
+      "archive": "docs/evidence/provider-edge-20261208/mutation-backend.log.gz",
+      "uncompressed_sha256": "sha256:14cf5624f57218c4dd866e39c1be18b4f73db9d856e31e1c13b4fd657edaff62"
+    },
+    "backend-restored.log": {
+      "archive": "docs/evidence/provider-edge-20261208/backend-restored.log.gz",
+      "uncompressed_sha256": "sha256:3da4d4d5abf668d8b533e52e3ac2705bbede76314aeabf82ebf189eae992932d"
+    },
+    "edge-restored.log": {
+      "archive": "docs/evidence/provider-edge-20261208/edge-restored.log.gz",
+      "uncompressed_sha256": "sha256:ebfbad4e7678f00acf2ad2e5e0b38be92662f794d26fe5b1b7032f7c8a951a75"
+    },
+    "typecheck.log": {
+      "archive": "docs/evidence/provider-edge-20261208/typecheck.log.gz",
+      "uncompressed_sha256": "sha256:d6e13d39dd068a4e0955b6824e308b31c4753f3ff5492ff52b7c6aa1128258bc"
+    }
+  }
+}

@@ -48,16 +48,14 @@ function build(
     },
     employment_complaints: {
       findFirst: jest.fn().mockResolvedValue(opts.existing ?? null),
-      create: jest
-        .fn()
-        .mockImplementation(({ data }) =>
-          Promise.resolve({
-            id: CASE_ID,
-            status: 'received',
-            received_on: new Date('2026-11-10T00:00:00.000Z'),
-            ...data,
-          }),
-        ),
+      create: jest.fn().mockImplementation(({ data }) =>
+        Promise.resolve({
+          id: CASE_ID,
+          status: 'received',
+          received_on: new Date('2026-11-10T00:00:00.000Z'),
+          ...data,
+        }),
+      ),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };

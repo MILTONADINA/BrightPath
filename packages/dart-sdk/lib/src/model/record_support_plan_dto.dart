@@ -45,7 +45,7 @@ class _$RecordSupportPlanDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordSupportPlanDto,
-    _$RecordSupportPlanDto,
+    _$RecordSupportPlanDto
   ];
 
   @override
@@ -79,11 +79,9 @@ class _$RecordSupportPlanDtoSerializer
     RecordSupportPlanDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

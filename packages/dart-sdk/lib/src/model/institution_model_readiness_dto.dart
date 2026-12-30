@@ -29,10 +29,8 @@ part 'institution_model_readiness_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelReadinessDto
     implements
-        Built<
-          InstitutionModelReadinessDto,
-          InstitutionModelReadinessDtoBuilder
-        > {
+        Built<InstitutionModelReadinessDto,
+            InstitutionModelReadinessDtoBuilder> {
   @BuiltValueField(wireName: r'label')
   InstitutionModelReadinessDtoLabelEnum get label;
   // enum labelEnum {  Preparation only - this is not a registration or a licence,  };
@@ -76,9 +74,9 @@ abstract class InstitutionModelReadinessDto
 
   InstitutionModelReadinessDto._();
 
-  factory InstitutionModelReadinessDto([
-    void updates(InstitutionModelReadinessDtoBuilder b),
-  ]) = _$InstitutionModelReadinessDto;
+  factory InstitutionModelReadinessDto(
+          [void updates(InstitutionModelReadinessDtoBuilder b)]) =
+      _$InstitutionModelReadinessDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelReadinessDtoBuilder b) => b;
@@ -93,7 +91,7 @@ class _$InstitutionModelReadinessDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelReadinessDto,
-    _$InstitutionModelReadinessDto,
+    _$InstitutionModelReadinessDto
   ];
 
   @override
@@ -171,9 +169,8 @@ class _$InstitutionModelReadinessDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InstitutionModelReadinessItemDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(InstitutionModelReadinessItemDto)]),
     );
   }
 
@@ -183,11 +180,9 @@ class _$InstitutionModelReadinessDtoSerializer
     InstitutionModelReadinessDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -205,9 +200,8 @@ class _$InstitutionModelReadinessDtoSerializer
         case r'label':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelReadinessDtoLabelEnum,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelReadinessDtoLabelEnum),
           ) as InstitutionModelReadinessDtoLabelEnum;
           result.label = valueDes;
           break;
@@ -293,9 +287,8 @@ class _$InstitutionModelReadinessDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionModelReadinessItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(InstitutionModelReadinessItemDto)]),
           ) as BuiltList<InstitutionModelReadinessItemDto>;
           result.items.replace(valueDes);
           break;
@@ -330,10 +323,9 @@ class _$InstitutionModelReadinessDtoSerializer
 
 class InstitutionModelReadinessDtoLabelEnum extends EnumClass {
   @BuiltValueEnumConst(
-    wireName: r'Preparation only - this is not a registration or a licence',
-  )
+      wireName: r'Preparation only - this is not a registration or a licence')
   static const InstitutionModelReadinessDtoLabelEnum
-  preparationOnlyThisIsNotARegistrationOrALicence =
+      preparationOnlyThisIsNotARegistrationOrALicence =
       _$institutionModelReadinessDtoLabelEnum_preparationOnlyThisIsNotARegistrationOrALicence;
 
   static Serializer<InstitutionModelReadinessDtoLabelEnum> get serializer =>

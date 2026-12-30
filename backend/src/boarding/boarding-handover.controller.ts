@@ -37,6 +37,11 @@ import { disputeRecipientAuthorization } from './boarding-recipient-dispute.help
 import { recordHandover } from './boarding-handover.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import {
+  BoardingHandoverDisputeView,
+  BoardingHandoverView,
+  BoardingRecipientAuthorizationView,
+} from './dto/boarding-custody-response.dto';
 
 /** Custody handover to an explicitly authorized recipient (BP-BOARDING-HANDOVER-001). */
 @BoardingApiController()
@@ -51,7 +56,11 @@ export class BoardingHandoverController {
     summary:
       'Grant a named recipient explicit authority to take a learner into custody (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, description: 'Recipient authorization recorded' })
+  @ApiResponse({
+    status: 201,
+    type: BoardingRecipientAuthorizationView,
+    description: 'Recipient authorization recorded',
+  })
   @ApiConflictResponse({ description: 'INTENT_CONFLICT' })
   createRecipientAuthorization(
     @Body() data: CreateRecipientAuthorizationDto,
@@ -75,7 +84,11 @@ export class BoardingHandoverController {
       'Dispute a recipient authority; opens a human safety case and blocks handover to that recipient',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Dispute case opened' })
+  @ApiResponse({
+    status: 201,
+    type: BoardingHandoverDisputeView,
+    description: 'Dispute case opened',
+  })
   @ApiConflictResponse({ description: 'ALREADY_DISPUTED or INTENT_CONFLICT' })
   disputeRecipientAuthorization(
     @Param('id', ParseUUIDPipe) id: string,
@@ -100,7 +113,11 @@ export class BoardingHandoverController {
     summary:
       'Record custody handover of a learner to an active, authorized recipient (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, description: 'Handover recorded' })
+  @ApiResponse({
+    status: 201,
+    type: BoardingHandoverView,
+    description: 'Handover recorded',
+  })
   @ApiConflictResponse({
     description:
       'ALREADY_HANDED_OVER, INTENT_CONFLICT, CUSTODY_CHANGED or DISPUTED',

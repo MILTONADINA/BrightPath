@@ -34,11 +34,11 @@ class AttendanceExportsApi {
   /// Returns a [Future] containing a [Response] with a [RecordBoundariesAttendanceExportsControllerGenerate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<RecordBoundariesAttendanceExportsControllerGenerate201Response>
-  >
-  recordBoundariesAttendanceExportsControllerGenerate({
+          Response<
+              RecordBoundariesAttendanceExportsControllerGenerate201Response>>
+      recordBoundariesAttendanceExportsControllerGenerate({
     required RecordBoundariesGenerateAttendanceExportDto
-    recordBoundariesGenerateAttendanceExportDto,
+        recordBoundariesGenerateAttendanceExportDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -49,10 +49,16 @@ class AttendanceExportsApi {
     final _path = r'/api/v1/attendance/exports';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -65,12 +71,14 @@ class AttendanceExportsApi {
     try {
       const _type = FullType(RecordBoundariesGenerateAttendanceExportDto);
       _bodyData = _serializers.serialize(
-        recordBoundariesGenerateAttendanceExportDto,
-        specifiedType: _type,
-      );
+          recordBoundariesGenerateAttendanceExportDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -87,7 +95,7 @@ class AttendanceExportsApi {
     );
 
     RecordBoundariesAttendanceExportsControllerGenerate201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -96,8 +104,7 @@ class AttendanceExportsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecordBoundariesAttendanceExportsControllerGenerate201Response,
-              ),
+                  RecordBoundariesAttendanceExportsControllerGenerate201Response),
             ) as RecordBoundariesAttendanceExportsControllerGenerate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -110,8 +117,7 @@ class AttendanceExportsApi {
     }
 
     return Response<
-      RecordBoundariesAttendanceExportsControllerGenerate201Response
-    >(
+        RecordBoundariesAttendanceExportsControllerGenerate201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -139,9 +145,9 @@ class AttendanceExportsApi {
   /// Returns a [Future] containing a [Response] with a [RecordBoundariesAttendanceExportsControllerGenerate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<RecordBoundariesAttendanceExportsControllerGenerate201Response>
-  >
-  recordBoundariesAttendanceExportsControllerRetrieve({
+          Response<
+              RecordBoundariesAttendanceExportsControllerGenerate201Response>>
+      recordBoundariesAttendanceExportsControllerRetrieve({
     required String id,
     required String purpose,
     CancelToken? cancelToken,
@@ -152,17 +158,21 @@ class AttendanceExportsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/attendance/exports/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -170,11 +180,8 @@ class AttendanceExportsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'purpose': encodeQueryParameter(
-        _serializers,
-        purpose,
-        const FullType(String),
-      ),
+      r'purpose':
+          encodeQueryParameter(_serializers, purpose, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -187,7 +194,7 @@ class AttendanceExportsApi {
     );
 
     RecordBoundariesAttendanceExportsControllerGenerate201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -196,8 +203,7 @@ class AttendanceExportsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecordBoundariesAttendanceExportsControllerGenerate201Response,
-              ),
+                  RecordBoundariesAttendanceExportsControllerGenerate201Response),
             ) as RecordBoundariesAttendanceExportsControllerGenerate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -210,8 +216,7 @@ class AttendanceExportsApi {
     }
 
     return Response<
-      RecordBoundariesAttendanceExportsControllerGenerate201Response
-    >(
+        RecordBoundariesAttendanceExportsControllerGenerate201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

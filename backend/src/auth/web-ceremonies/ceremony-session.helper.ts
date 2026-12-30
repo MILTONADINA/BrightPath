@@ -41,14 +41,15 @@ export async function createCeremonySession(
   requestFacts: Omit<SessionCreationFacts, 'ceremony' | 'liveUserId'>,
   credentials: BffProviderCredentials,
   ref?: string,
-): Promise<{ handle: string; principal: LivePrincipal; absoluteExpiresAt: Date }> {
+): Promise<{
+  handle: string;
+  principal: LivePrincipal;
+  absoluteExpiresAt: Date;
+}> {
   const now = deps.now ?? Date.now;
   const userId = requestFacts.ceremonyUserId;
   // First pass: no live principal yet; every request-shape rule must hold.
-  deps.gate.assert(
-    { ...requestFacts, ceremony, liveUserId: userId },
-    ref,
-  );
+  deps.gate.assert({ ...requestFacts, ceremony, liveUserId: userId }, ref);
   if (userId === null) throw sessionCreationDenied();
   const attempt = await deps.store.beginLogin(
     userId,
@@ -113,7 +114,8 @@ export function firstRequestAuthority(
 ): { principal: LivePrincipal; narrowed: AuthorityNarrowing[] } {
   if (issued.userId !== live.userId) throw sessionCreationDenied();
   const narrowed: AuthorityNarrowing[] = [];
-  if ((live.tenant_id ?? null) !== issued.tenantId) narrowed.push('TENANT_CHANGED');
+  if ((live.tenant_id ?? null) !== issued.tenantId)
+    narrowed.push('TENANT_CHANGED');
   if (live.role !== issued.role) narrowed.push('ROLE_CHANGED');
   return { principal: live, narrowed };
 }

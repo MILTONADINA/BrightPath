@@ -30,10 +30,16 @@ import { LibraryCustodyReadsController } from './library-custody-reads.controlle
 import { LibraryFineReadsController } from './library-fine-reads.controller';
 import { LibraryReadsService } from './library-reads.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { familyControllersInBuild } from '../common/department-family-release.helper';
 
-@Module({
-  imports: [PrismaModule],
-  controllers: [
+/**
+ * Feature 13 FR-003 (LB-06-F15): the library family (BP-DEPT-LIBRARY-001) is
+ * absent from FIRST_SCHOOL_PORTAL_V1, so a release-restricted runtime
+ * registers none of these controllers (router 404, no OpenAPI path).
+ */
+export const LIBRARY_CONTROLLERS = familyControllersInBuild(
+  'BP-DEPT-LIBRARY-001',
+  [
     LibraryController,
     LibraryTitlesController,
     LibraryCopiesController,
@@ -51,6 +57,11 @@ import { PrismaModule } from '../prisma/prisma.module';
     LibraryCustodyReadsController,
     LibraryFineReadsController,
   ],
+);
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [...LIBRARY_CONTROLLERS],
   providers: [
     LibraryService,
     LibraryBooksService,

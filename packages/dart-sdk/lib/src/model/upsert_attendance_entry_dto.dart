@@ -17,6 +17,7 @@ part 'upsert_attendance_entry_dto.g.dart';
 /// * [status] - Attendance status
 /// * [notes] - Notes or reason for absence
 /// * [arrivalTime] - Arrival time (for late students)
+/// * [correctionReason] - Required to change an existing mark on a committed register (a correction): why the mark changes. The prior value is kept.
 @BuiltValue()
 abstract class UpsertAttendanceEntryDto
     implements
@@ -42,11 +43,15 @@ abstract class UpsertAttendanceEntryDto
   @BuiltValueField(wireName: r'arrival_time')
   String? get arrivalTime;
 
+  /// Required to change an existing mark on a committed register (a correction): why the mark changes. The prior value is kept.
+  @BuiltValueField(wireName: r'correction_reason')
+  String? get correctionReason;
+
   UpsertAttendanceEntryDto._();
 
-  factory UpsertAttendanceEntryDto([
-    void updates(UpsertAttendanceEntryDtoBuilder b),
-  ]) = _$UpsertAttendanceEntryDto;
+  factory UpsertAttendanceEntryDto(
+          [void updates(UpsertAttendanceEntryDtoBuilder b)]) =
+      _$UpsertAttendanceEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpsertAttendanceEntryDtoBuilder b) => b;
@@ -61,7 +66,7 @@ class _$UpsertAttendanceEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpsertAttendanceEntryDto,
-    _$UpsertAttendanceEntryDto,
+    _$UpsertAttendanceEntryDto
   ];
 
   @override
@@ -101,6 +106,13 @@ class _$UpsertAttendanceEntryDtoSerializer
         specifiedType: const FullType(String),
       );
     }
+    if (object.correctionReason != null) {
+      yield r'correction_reason';
+      yield serializers.serialize(
+        object.correctionReason,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -109,11 +121,9 @@ class _$UpsertAttendanceEntryDtoSerializer
     UpsertAttendanceEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -162,6 +172,13 @@ class _$UpsertAttendanceEntryDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.arrivalTime = valueDes;
+          break;
+        case r'correction_reason':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.correctionReason = valueDes;
           break;
         default:
           unhandled.add(key);

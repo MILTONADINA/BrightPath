@@ -17,10 +17,8 @@ part 'timetable_version_list_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionListPageMetaDto
     implements
-        Built<
-          TimetableVersionListPageMetaDto,
-          TimetableVersionListPageMetaDtoBuilder
-        > {
+        Built<TimetableVersionListPageMetaDto,
+            TimetableVersionListPageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'limit')
   num get limit;
 
@@ -32,9 +30,9 @@ abstract class TimetableVersionListPageMetaDto
 
   TimetableVersionListPageMetaDto._();
 
-  factory TimetableVersionListPageMetaDto([
-    void updates(TimetableVersionListPageMetaDtoBuilder b),
-  ]) = _$TimetableVersionListPageMetaDto;
+  factory TimetableVersionListPageMetaDto(
+          [void updates(TimetableVersionListPageMetaDtoBuilder b)]) =
+      _$TimetableVersionListPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionListPageMetaDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$TimetableVersionListPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionListPageMetaDto,
-    _$TimetableVersionListPageMetaDto,
+    _$TimetableVersionListPageMetaDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$TimetableVersionListPageMetaDtoSerializer
     TimetableVersionListPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

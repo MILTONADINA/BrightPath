@@ -38,7 +38,8 @@ export class TenancyLifecycleSuspendEntitlementsDto {
   @ApiProperty({
     maximum: 2147483647,
     minimum: 1,
-    description: 'Approved entitlement-operation map version the operator reviewed',
+    description:
+      'Approved entitlement-operation map version the operator reviewed',
   })
   @IsInt()
   @Min(1)
@@ -93,7 +94,8 @@ export class TenancyLifecycleSuspensionResponseDto {
   @ApiProperty({ format: 'uuid' }) suspended_by!: string;
   @ApiPropertyOptional({ format: 'date-time', nullable: true, type: String })
   lift_effective_at!: Date | null;
-  @ApiPropertyOptional({ nullable: true, type: String }) lift_reason!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) lift_reason!:
+    string | null;
   @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String })
   lifted_by!: string | null;
   @ApiProperty() version!: number;

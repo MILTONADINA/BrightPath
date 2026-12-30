@@ -35,9 +35,9 @@ abstract class LmsMaterialVersionsPageDto
 
   LmsMaterialVersionsPageDto._();
 
-  factory LmsMaterialVersionsPageDto([
-    void updates(LmsMaterialVersionsPageDtoBuilder b),
-  ]) = _$LmsMaterialVersionsPageDto;
+  factory LmsMaterialVersionsPageDto(
+          [void updates(LmsMaterialVersionsPageDtoBuilder b)]) =
+      _$LmsMaterialVersionsPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsMaterialVersionsPageDtoBuilder b) => b;
@@ -52,7 +52,7 @@ class _$LmsMaterialVersionsPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsMaterialVersionsPageDto,
-    _$LmsMaterialVersionsPageDto,
+    _$LmsMaterialVersionsPageDto
   ];
 
   @override
@@ -66,9 +66,8 @@ class _$LmsMaterialVersionsPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsMaterialVersionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LmsMaterialVersionDto)]),
     );
     yield r'limit';
     yield serializers.serialize(
@@ -95,11 +94,9 @@ class _$LmsMaterialVersionsPageDtoSerializer
     LmsMaterialVersionsPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,9 +114,8 @@ class _$LmsMaterialVersionsPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsMaterialVersionDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LmsMaterialVersionDto)]),
           ) as BuiltList<LmsMaterialVersionDto>;
           result.data.replace(valueDes);
           break;

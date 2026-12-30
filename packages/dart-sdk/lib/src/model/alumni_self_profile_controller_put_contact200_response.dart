@@ -20,10 +20,8 @@ part 'alumni_self_profile_controller_put_contact200_response.g.dart';
 @BuiltValue()
 abstract class AlumniSelfProfileControllerPutContact200Response
     implements
-        Built<
-          AlumniSelfProfileControllerPutContact200Response,
-          AlumniSelfProfileControllerPutContact200ResponseBuilder
-        > {
+        Built<AlumniSelfProfileControllerPutContact200Response,
+            AlumniSelfProfileControllerPutContact200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AlumniSelfProfileControllerPutContact200Response
 
   AlumniSelfProfileControllerPutContact200Response._();
 
-  factory AlumniSelfProfileControllerPutContact200Response([
-    void updates(AlumniSelfProfileControllerPutContact200ResponseBuilder b),
-  ]) = _$AlumniSelfProfileControllerPutContact200Response;
+  factory AlumniSelfProfileControllerPutContact200Response(
+          [void updates(
+              AlumniSelfProfileControllerPutContact200ResponseBuilder b)]) =
+      _$AlumniSelfProfileControllerPutContact200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniSelfProfileControllerPutContact200ResponseBuilder b,
-  ) => b;
+          AlumniSelfProfileControllerPutContact200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniSelfProfileControllerPutContact200Response>
-  get serializer =>
-      _$AlumniSelfProfileControllerPutContact200ResponseSerializer();
+      get serializer =>
+          _$AlumniSelfProfileControllerPutContact200ResponseSerializer();
 }
 
 class _$AlumniSelfProfileControllerPutContact200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AlumniSelfProfileControllerPutContact200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniSelfProfileControllerPutContact200Response,
-    _$AlumniSelfProfileControllerPutContact200Response,
+    _$AlumniSelfProfileControllerPutContact200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AlumniSelfProfileControllerPutContact200ResponseSerializer
     AlumniSelfProfileControllerPutContact200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

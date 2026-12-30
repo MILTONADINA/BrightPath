@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every feature-15 module source and asserts no file contains a fire-and-forget write or swallowed failure.
 /**
  * FR-017 (feature 15): no process-local state, fire-and-forget write, single
  * PUT success or provider acceptance is treated as durable evidence; every
@@ -62,7 +63,10 @@ function isSwallowingCatch(call: ts.CallExpression): boolean {
   if (!ts.isPropertyAccessExpression(call.expression)) return false;
   if (call.expression.name.text !== 'catch') return false;
   const handler = call.arguments[0];
-  if (!handler || !(ts.isArrowFunction(handler) || ts.isFunctionExpression(handler))) {
+  if (
+    !handler ||
+    !(ts.isArrowFunction(handler) || ts.isFunctionExpression(handler))
+  ) {
     return false;
   }
   const body = handler.body;
@@ -99,7 +103,10 @@ export function scanDurableClaims(
       });
     const visit = (node: ts.Node) => {
       // 1. A durable call used as a bare statement is fire-and-forget.
-      if (ts.isExpressionStatement(node) && ts.isCallExpression(node.expression)) {
+      if (
+        ts.isExpressionStatement(node) &&
+        ts.isCallExpression(node.expression)
+      ) {
         const callee = node.expression.expression.getText(sf);
         if (DURABLE_CALL.test(callee)) report(node, 'un-awaited durable write');
       }
@@ -135,7 +142,9 @@ export function scanDurableClaims(
       if (
         ts.isCallExpression(node) &&
         ts.isIdentifier(node.expression) &&
-        ['setTimeout', 'setImmediate', 'setInterval'].includes(node.expression.text)
+        ['setTimeout', 'setImmediate', 'setInterval'].includes(
+          node.expression.text,
+        )
       ) {
         report(node, 'deferred timer work');
       }
@@ -151,9 +160,11 @@ describe('FR-017 durable claims in feature-15 modules (static)', () => {
 
   it('scans every feature-15 module', () => {
     for (const m of MODULES) {
-      expect(files.some((f) => f.includes(`${path.sep}${m.split('/').join(path.sep)}${path.sep}`))).toBe(
-        true,
-      );
+      expect(
+        files.some((f) =>
+          f.includes(`${path.sep}${m.split('/').join(path.sep)}${path.sep}`),
+        ),
+      ).toBe(true);
     }
   });
 
@@ -186,7 +197,9 @@ describe('FR-017 durable claims in feature-15 modules (static)', () => {
           'deferred timer work',
         ]),
       );
-      expect(rules.filter((r) => r === 'process-local Map as state')).toHaveLength(2);
+      expect(
+        rules.filter((r) => r === 'process-local Map as state'),
+      ).toHaveLength(2);
     }
   });
 });
@@ -271,6 +284,8 @@ describe('FR-017 durable primitives release nothing before commit (behaviour)', 
     expect(dispatch).not.toHaveBeenCalled();
     commit.resolve();
     await run;
-    expect(order.indexOf('pre-attempt:committed')).toBeLessThan(order.indexOf('dispatch'));
+    expect(order.indexOf('pre-attempt:committed')).toBeLessThan(
+      order.indexOf('dispatch'),
+    );
   });
 });

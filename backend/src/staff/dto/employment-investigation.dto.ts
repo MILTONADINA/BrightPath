@@ -94,7 +94,8 @@ export class EmploymentInvestigationCompletionRecordDto {
 
   @ApiProperty({
     minimum: 0,
-    description: "Employee's permitted responses attributable to this investigation",
+    description:
+      "Employee's permitted responses attributable to this investigation",
   })
   employee_response_count!: number;
 

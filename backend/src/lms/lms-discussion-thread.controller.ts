@@ -16,7 +16,6 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
-  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -32,6 +31,7 @@ import {
   RequiresLmsDiscussionCapability,
 } from './lms-discussion-capability.guard';
 import { LmsDiscussionThreadPageDto } from './dto/lms-discussion-read.dto';
+import { ApiDiscussionTransitionCreated } from './lms-discussion-docs.helper';
 import { LmsDiscussionCorrectService } from './lms-discussion-correct.service';
 import { LmsDiscussionPublishService } from './lms-discussion-publish.service';
 import { LmsDiscussionReadService } from './lms-discussion-read.service';
@@ -61,7 +61,7 @@ export class LmsDiscussionThreadController {
   @RequiresLmsDiscussionCapability(CAP.TOPIC_PUBLISH)
   @ApiOperation({ summary: 'Publish a topic draft to the current audience' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Publication transition recorded' })
+  @ApiDiscussionTransitionCreated('Publication transition recorded')
   publish(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsDiscussionPublishDto,
@@ -77,7 +77,7 @@ export class LmsDiscussionThreadController {
     summary: 'Author correction (new version; lineage retained)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Correction transition recorded' })
+  @ApiDiscussionTransitionCreated('Correction transition recorded')
   correct(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsDiscussionCorrectDto,

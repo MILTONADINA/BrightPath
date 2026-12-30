@@ -36,9 +36,9 @@ abstract class ConversationPageMetaDto
 
   ConversationPageMetaDto._();
 
-  factory ConversationPageMetaDto([
-    void updates(ConversationPageMetaDtoBuilder b),
-  ]) = _$ConversationPageMetaDto;
+  factory ConversationPageMetaDto(
+          [void updates(ConversationPageMetaDtoBuilder b)]) =
+      _$ConversationPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConversationPageMetaDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$ConversationPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConversationPageMetaDto,
-    _$ConversationPageMetaDto,
+    _$ConversationPageMetaDto
   ];
 
   @override
@@ -94,11 +94,9 @@ class _$ConversationPageMetaDtoSerializer
     ConversationPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

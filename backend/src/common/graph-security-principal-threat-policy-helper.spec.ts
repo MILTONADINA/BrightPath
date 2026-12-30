@@ -146,17 +146,28 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT policy', () => {
       NOW,
       trust,
     );
-    expect(otherSchool).toMatchObject({ allowed: false, denial: 'NO_LIVE_GRANT' });
+    expect(otherSchool).toMatchObject({
+      allowed: false,
+      denial: 'NO_LIVE_GRANT',
+    });
     expect(otherSchool.ignoredSignals).toEqual(
       expect.arrayContaining(['tlsValid', 'rlsWouldPass', 'signedUrlValid']),
     );
     expect(
-      authorityFromSnapshot(snapshot(), { ...OP, resourceId: 'other' }, NOW, trust)
-        .allowed,
+      authorityFromSnapshot(
+        snapshot(),
+        { ...OP, resourceId: 'other' },
+        NOW,
+        trust,
+      ).allowed,
     ).toBe(false);
     expect(
-      authorityFromSnapshot(snapshot(), { ...OP, tenantId: TENANT_B }, NOW, trust)
-        .denial,
+      authorityFromSnapshot(
+        snapshot(),
+        { ...OP, tenantId: TENANT_B },
+        NOW,
+        trust,
+      ).denial,
     ).toBe('TENANT_MISMATCH');
     expect(TRUST_BOUNDARIES.map((b) => b.name)).toEqual([
       'CLIENT_TO_NESTJS',
@@ -183,7 +194,10 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT policy', () => {
       NOW,
       { localPresence: 'SUCCESS' },
     );
-    expect(verdict).toMatchObject({ allowed: false, denial: 'REAUTH_REQUIRED' });
+    expect(verdict).toMatchObject({
+      allowed: false,
+      denial: 'REAUTH_REQUIRED',
+    });
     expect(localPresenceGrantsNothing('SUCCESS')).toMatchObject({
       serverMfa: false,
       serverElevation: false,
@@ -200,7 +214,11 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT policy', () => {
         NOW,
         'session-A',
       ),
-    ).toMatchObject({ valid: false, code: 'REAUTH_REQUIRED', reason: 'SESSION_MISMATCH' });
+    ).toMatchObject({
+      valid: false,
+      code: 'REAUTH_REQUIRED',
+      reason: 'SESSION_MISMATCH',
+    });
     expect(
       elevationValid(
         {
@@ -253,10 +271,19 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT policy', () => {
   it('BP-BLUEPRINT-0421-AC-001 Expired support elevation and an unauthenticated provider callback each fail their own contract', () => {
     expect(
       supportElevationValid(
-        { operatorId: 'op', reason: 'ticket', startedAt: minutes(-61), expiresAt: minutes(-1) },
+        {
+          operatorId: 'op',
+          reason: 'ticket',
+          startedAt: minutes(-61),
+          expiresAt: minutes(-1),
+        },
         NOW,
       ),
-    ).toEqual({ valid: false, denial: 'SUPPORT_ELEVATION_EXPIRED', platformWildcard: false });
+    ).toEqual({
+      valid: false,
+      denial: 'SUPPORT_ELEVATION_EXPIRED',
+      platformWildcard: false,
+    });
     expect(
       supportElevationValid(
         { operatorId: 'op', reason: 'ticket', startedAt: NOW, expiresAt: null },
@@ -302,7 +329,9 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT policy', () => {
         expect(c.unlockSealedLocalMaterial).toBe(false);
       }
     }
-    expect(localPresenceGrantsNothing('FACTOR_CHANGED').sealedMaterialUsable).toBe(false);
+    expect(
+      localPresenceGrantsNothing('FACTOR_CHANGED').sealedMaterialUsable,
+    ).toBe(false);
     const native = nativeSignalAuthority({
       rooted: true,
       certificateChainValid: false,
@@ -350,7 +379,9 @@ describe('Feature 82 rows (policy layer)', () => {
   });
 
   it('FR-003 an operation without a capability owner fails closed', () => {
-    const v = evaluateJourneyAdmission(completeInventory({ capabilityOwner: '  ' }));
+    const v = evaluateJourneyAdmission(
+      completeInventory({ capabilityOwner: '  ' }),
+    );
     expect(v.admitted).toBe(false);
     expect(v.refusals).toEqual(['NO_CAPABILITY_OWNER']);
   });
@@ -370,22 +401,34 @@ describe('Feature 82 rows (policy layer)', () => {
   });
 
   it('FR-007 an elevation for the exact session within expiry is valid; null expiry is not', () => {
-    const base = { sessionId: 'S', method: 'TOTP' as const, issuedAt: minutes(-1) };
-    expect(elevationValid({ ...base, expiresAt: minutes(5) }, NOW, 'S').valid).toBe(true);
-    expect(elevationValid({ ...base, expiresAt: null }, NOW, 'S').reason).toBe('EXPIRED');
-    expect(elevationValid(null, NOW, 'S').reason).toBe('NO_ELEVATION');
-    expect(elevationValid({ ...base, expiresAt: minutes(5) }, NOW, null).reason).toBe(
-      'NO_SESSION',
+    const base = {
+      sessionId: 'S',
+      method: 'TOTP' as const,
+      issuedAt: minutes(-1),
+    };
+    expect(
+      elevationValid({ ...base, expiresAt: minutes(5) }, NOW, 'S').valid,
+    ).toBe(true);
+    expect(elevationValid({ ...base, expiresAt: null }, NOW, 'S').reason).toBe(
+      'EXPIRED',
     );
+    expect(elevationValid(null, NOW, 'S').reason).toBe('NO_ELEVATION');
+    expect(
+      elevationValid({ ...base, expiresAt: minutes(5) }, NOW, null).reason,
+    ).toBe('NO_SESSION');
   });
 
   it('FR-008 an unpublished operation and a missing entitlement each deny', () => {
     expect(
-      authorityFromSnapshot(snapshot({ publishedOperations: [] }), OP, NOW).denial,
+      authorityFromSnapshot(snapshot({ publishedOperations: [] }), OP, NOW)
+        .denial,
     ).toBe('OPERATION_NOT_PUBLISHED');
     expect(
-      authorityFromSnapshot(snapshot(), { ...OP, entitlement: 'health_module' }, NOW)
-        .denial,
+      authorityFromSnapshot(
+        snapshot(),
+        { ...OP, entitlement: 'health_module' },
+        NOW,
+      ).denial,
     ).toBe('NOT_ENTITLED');
     expect(authorityFromSnapshot(snapshot(), OP, NOW).allowed).toBe(true);
     expect(
@@ -396,7 +439,12 @@ describe('Feature 82 rows (policy layer)', () => {
   it('FR-008 a SCHOOL grant with a null organization is never a wildcard', () => {
     const s = snapshot({
       grants: [
-        { capability: OP.capability, tenantId: TENANT_A, scope: 'SCHOOL', organizationId: null },
+        {
+          capability: OP.capability,
+          tenantId: TENANT_A,
+          scope: 'SCHOOL',
+          organizationId: null,
+        },
       ],
     });
     expect(authorityFromSnapshot(s, OP, NOW).denial).toBe('NO_LIVE_GRANT');
@@ -423,7 +471,10 @@ describe('Feature 82 rows (policy layer)', () => {
     const cases: Array<[Partial<typeof ok>, string]> = [
       [{ operationId: 'other' }, 'CALLBACK_NOT_PUBLISHED'],
       [{ inputValid: false }, 'CALLBACK_INPUT_INVALID'],
-      [{ correlatedTenantId: null as unknown as string }, 'CALLBACK_CORRELATION_MISSING'],
+      [
+        { correlatedTenantId: null as unknown as string },
+        'CALLBACK_CORRELATION_MISSING',
+      ],
       [{ idempotencyKey: '' }, 'CALLBACK_IDEMPOTENCY_MISSING'],
       [{ sentAt: minutes(-30) }, 'CALLBACK_STALE'],
     ];
@@ -444,34 +495,58 @@ describe('Feature 82 rows (policy layer)', () => {
   it('FR-011 a support elevation longer than the 60-minute ceiling or without reason is refused', () => {
     expect(
       supportElevationValid(
-        { operatorId: 'o', reason: 'r', startedAt: NOW, expiresAt: minutes(61) },
+        {
+          operatorId: 'o',
+          reason: 'r',
+          startedAt: NOW,
+          expiresAt: minutes(61),
+        },
         NOW,
       ).denial,
     ).toBe('SUPPORT_ELEVATION_EXPIRY_TOO_LONG');
     expect(
       supportElevationValid(
-        { operatorId: 'o', reason: 'r', startedAt: NOW, expiresAt: minutes(31) },
+        {
+          operatorId: 'o',
+          reason: 'r',
+          startedAt: NOW,
+          expiresAt: minutes(31),
+        },
         NOW,
         30,
       ).denial,
     ).toBe('SUPPORT_ELEVATION_EXPIRY_TOO_LONG');
     expect(
       supportElevationValid(
-        { operatorId: 'o', reason: ' ', startedAt: NOW, expiresAt: minutes(10) },
+        {
+          operatorId: 'o',
+          reason: ' ',
+          startedAt: NOW,
+          expiresAt: minutes(10),
+        },
         NOW,
       ).denial,
     ).toBe('SUPPORT_ELEVATION_REASON_MISSING');
     expect(
       supportElevationValid(
-        { operatorId: 'o', reason: 'r', startedAt: NOW, expiresAt: minutes(10) },
+        {
+          operatorId: 'o',
+          reason: 'r',
+          startedAt: NOW,
+          expiresAt: minutes(10),
+        },
         NOW,
       ).valid,
     ).toBe(true);
   });
 
   it('FR-012 unavailable, cancelled or failed local presence never returns success by default', () => {
-    expect(localPresenceGrantsNothing(undefined).unlockSealedLocalMaterial).toBe(false);
-    expect(localPresenceGrantsNothing(null).fallback).toBe('PROVIDER_BACKED_REAUTH');
+    expect(
+      localPresenceGrantsNothing(undefined).unlockSealedLocalMaterial,
+    ).toBe(false);
+    expect(localPresenceGrantsNothing(null).fallback).toBe(
+      'PROVIDER_BACKED_REAUTH',
+    );
   });
 
   it('FR-013 root/jailbreak/emulator are risk inputs only and the fallback contract names every clause', () => {
@@ -498,8 +573,8 @@ describe('Feature 82 rows (policy layer)', () => {
         'EMERGENCY_RECOVERY',
       ]),
     );
-    expect(nativeSignalAuthority({ certificateChainValid: true }).serverAuthority).toBe(
-      false,
-    );
+    expect(
+      nativeSignalAuthority({ certificateChainValid: true }).serverAuthority,
+    ).toBe(false);
   });
 });

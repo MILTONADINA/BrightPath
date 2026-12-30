@@ -22,10 +22,8 @@ part 'lms_offline_pack_download_result_dto.g.dart';
 @BuiltValue()
 abstract class LmsOfflinePackDownloadResultDto
     implements
-        Built<
-          LmsOfflinePackDownloadResultDto,
-          LmsOfflinePackDownloadResultDtoBuilder
-        > {
+        Built<LmsOfflinePackDownloadResultDto,
+            LmsOfflinePackDownloadResultDtoBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -51,9 +49,9 @@ abstract class LmsOfflinePackDownloadResultDto
 
   LmsOfflinePackDownloadResultDto._();
 
-  factory LmsOfflinePackDownloadResultDto([
-    void updates(LmsOfflinePackDownloadResultDtoBuilder b),
-  ]) = _$LmsOfflinePackDownloadResultDto;
+  factory LmsOfflinePackDownloadResultDto(
+          [void updates(LmsOfflinePackDownloadResultDtoBuilder b)]) =
+      _$LmsOfflinePackDownloadResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsOfflinePackDownloadResultDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$LmsOfflinePackDownloadResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsOfflinePackDownloadResultDto,
-    _$LmsOfflinePackDownloadResultDto,
+    _$LmsOfflinePackDownloadResultDto
   ];
 
   @override
@@ -130,11 +128,9 @@ class _$LmsOfflinePackDownloadResultDtoSerializer
     LmsOfflinePackDownloadResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -159,9 +155,8 @@ class _$LmsOfflinePackDownloadResultDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsOfflinePackDownloadResultDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(LmsOfflinePackDownloadResultDtoStatusEnum),
           ) as LmsOfflinePackDownloadResultDtoStatusEnum;
           result.status = valueDes;
           break;

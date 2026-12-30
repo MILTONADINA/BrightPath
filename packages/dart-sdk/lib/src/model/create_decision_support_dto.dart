@@ -29,9 +29,9 @@ abstract class CreateDecisionSupportDto
 
   CreateDecisionSupportDto._();
 
-  factory CreateDecisionSupportDto([
-    void updates(CreateDecisionSupportDtoBuilder b),
-  ]) = _$CreateDecisionSupportDto;
+  factory CreateDecisionSupportDto(
+          [void updates(CreateDecisionSupportDtoBuilder b)]) =
+      _$CreateDecisionSupportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateDecisionSupportDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$CreateDecisionSupportDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateDecisionSupportDto,
-    _$CreateDecisionSupportDto,
+    _$CreateDecisionSupportDto
   ];
 
   @override
@@ -65,9 +65,8 @@ class _$CreateDecisionSupportDtoSerializer
     yield r'source_fields';
     yield serializers.serialize(
       object.sourceFields,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CreateDecisionSupportDtoSourceFieldsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(CreateDecisionSupportDtoSourceFieldsEnum)]),
     );
   }
 
@@ -77,11 +76,9 @@ class _$CreateDecisionSupportDtoSerializer
     CreateDecisionSupportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -106,9 +103,8 @@ class _$CreateDecisionSupportDtoSerializer
         case r'source_fields':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CreateDecisionSupportDtoSourceFieldsEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(CreateDecisionSupportDtoSourceFieldsEnum)]),
           ) as BuiltList<CreateDecisionSupportDtoSourceFieldsEnum>;
           result.sourceFields.replace(valueDes);
           break;

@@ -26,8 +26,8 @@ import {
   CollectionFailureNotice,
   CollectionLoading,
   CollectionOfflineBanner,
-  TARGET_SX,
 } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { ProviderIntentRow } from './ProviderIntentRow';
 import { DisputePanel } from './DisputePanel';
 import { RefundPanel } from './RefundPanel';

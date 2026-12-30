@@ -25,10 +25,8 @@ part 'tvet_logbook_evidence_attachment_response_dto.g.dart';
 @BuiltValue()
 abstract class TvetLogbookEvidenceAttachmentResponseDto
     implements
-        Built<
-          TvetLogbookEvidenceAttachmentResponseDto,
-          TvetLogbookEvidenceAttachmentResponseDtoBuilder
-        > {
+        Built<TvetLogbookEvidenceAttachmentResponseDto,
+            TvetLogbookEvidenceAttachmentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -64,9 +62,9 @@ abstract class TvetLogbookEvidenceAttachmentResponseDto
 
   TvetLogbookEvidenceAttachmentResponseDto._();
 
-  factory TvetLogbookEvidenceAttachmentResponseDto([
-    void updates(TvetLogbookEvidenceAttachmentResponseDtoBuilder b),
-  ]) = _$TvetLogbookEvidenceAttachmentResponseDto;
+  factory TvetLogbookEvidenceAttachmentResponseDto(
+          [void updates(TvetLogbookEvidenceAttachmentResponseDtoBuilder b)]) =
+      _$TvetLogbookEvidenceAttachmentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetLogbookEvidenceAttachmentResponseDtoBuilder b) => b;
@@ -81,7 +79,7 @@ class _$TvetLogbookEvidenceAttachmentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetLogbookEvidenceAttachmentResponseDto,
-    _$TvetLogbookEvidenceAttachmentResponseDto,
+    _$TvetLogbookEvidenceAttachmentResponseDto
   ];
 
   @override
@@ -155,11 +153,9 @@ class _$TvetLogbookEvidenceAttachmentResponseDtoSerializer
     TvetLogbookEvidenceAttachmentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

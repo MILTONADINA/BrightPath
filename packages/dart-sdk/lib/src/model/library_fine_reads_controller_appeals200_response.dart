@@ -20,10 +20,8 @@ part 'library_fine_reads_controller_appeals200_response.g.dart';
 @BuiltValue()
 abstract class LibraryFineReadsControllerAppeals200Response
     implements
-        Built<
-          LibraryFineReadsControllerAppeals200Response,
-          LibraryFineReadsControllerAppeals200ResponseBuilder
-        > {
+        Built<LibraryFineReadsControllerAppeals200Response,
+            LibraryFineReadsControllerAppeals200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LibraryFineReadsControllerAppeals200Response
 
   LibraryFineReadsControllerAppeals200Response._();
 
-  factory LibraryFineReadsControllerAppeals200Response([
-    void updates(LibraryFineReadsControllerAppeals200ResponseBuilder b),
-  ]) = _$LibraryFineReadsControllerAppeals200Response;
+  factory LibraryFineReadsControllerAppeals200Response(
+          [void updates(
+              LibraryFineReadsControllerAppeals200ResponseBuilder b)]) =
+      _$LibraryFineReadsControllerAppeals200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryFineReadsControllerAppeals200ResponseBuilder b,
-  ) => b;
+          LibraryFineReadsControllerAppeals200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryFineReadsControllerAppeals200Response>
-  get serializer => _$LibraryFineReadsControllerAppeals200ResponseSerializer();
+      get serializer =>
+          _$LibraryFineReadsControllerAppeals200ResponseSerializer();
 }
 
 class _$LibraryFineReadsControllerAppeals200ResponseSerializer
@@ -58,7 +58,7 @@ class _$LibraryFineReadsControllerAppeals200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LibraryFineReadsControllerAppeals200Response,
-    _$LibraryFineReadsControllerAppeals200Response,
+    _$LibraryFineReadsControllerAppeals200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LibraryFineReadsControllerAppeals200ResponseSerializer
     LibraryFineReadsControllerAppeals200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'analytics_controller_get_dashboard_stats200_response.g.dart';
 @BuiltValue()
 abstract class AnalyticsControllerGetDashboardStats200Response
     implements
-        Built<
-          AnalyticsControllerGetDashboardStats200Response,
-          AnalyticsControllerGetDashboardStats200ResponseBuilder
-        > {
+        Built<AnalyticsControllerGetDashboardStats200Response,
+            AnalyticsControllerGetDashboardStats200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AnalyticsControllerGetDashboardStats200Response
 
   AnalyticsControllerGetDashboardStats200Response._();
 
-  factory AnalyticsControllerGetDashboardStats200Response([
-    void updates(AnalyticsControllerGetDashboardStats200ResponseBuilder b),
-  ]) = _$AnalyticsControllerGetDashboardStats200Response;
+  factory AnalyticsControllerGetDashboardStats200Response(
+          [void updates(
+              AnalyticsControllerGetDashboardStats200ResponseBuilder b)]) =
+      _$AnalyticsControllerGetDashboardStats200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AnalyticsControllerGetDashboardStats200ResponseBuilder b,
-  ) => b;
+          AnalyticsControllerGetDashboardStats200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AnalyticsControllerGetDashboardStats200Response>
-  get serializer =>
-      _$AnalyticsControllerGetDashboardStats200ResponseSerializer();
+      get serializer =>
+          _$AnalyticsControllerGetDashboardStats200ResponseSerializer();
 }
 
 class _$AnalyticsControllerGetDashboardStats200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AnalyticsControllerGetDashboardStats200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AnalyticsControllerGetDashboardStats200Response,
-    _$AnalyticsControllerGetDashboardStats200Response,
+    _$AnalyticsControllerGetDashboardStats200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AnalyticsControllerGetDashboardStats200ResponseSerializer
     AnalyticsControllerGetDashboardStats200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

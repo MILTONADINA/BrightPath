@@ -15,18 +15,16 @@ part 'initiate_subscription_stripe_payment_dto.g.dart';
 @BuiltValue()
 abstract class InitiateSubscriptionStripePaymentDto
     implements
-        Built<
-          InitiateSubscriptionStripePaymentDto,
-          InitiateSubscriptionStripePaymentDtoBuilder
-        > {
+        Built<InitiateSubscriptionStripePaymentDto,
+            InitiateSubscriptionStripePaymentDtoBuilder> {
   @BuiltValueField(wireName: r'invoice_id')
   String get invoiceId;
 
   InitiateSubscriptionStripePaymentDto._();
 
-  factory InitiateSubscriptionStripePaymentDto([
-    void updates(InitiateSubscriptionStripePaymentDtoBuilder b),
-  ]) = _$InitiateSubscriptionStripePaymentDto;
+  factory InitiateSubscriptionStripePaymentDto(
+          [void updates(InitiateSubscriptionStripePaymentDtoBuilder b)]) =
+      _$InitiateSubscriptionStripePaymentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InitiateSubscriptionStripePaymentDtoBuilder b) => b;
@@ -41,7 +39,7 @@ class _$InitiateSubscriptionStripePaymentDtoSerializer
   @override
   final Iterable<Type> types = const [
     InitiateSubscriptionStripePaymentDto,
-    _$InitiateSubscriptionStripePaymentDto,
+    _$InitiateSubscriptionStripePaymentDto
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$InitiateSubscriptionStripePaymentDtoSerializer
     InitiateSubscriptionStripePaymentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

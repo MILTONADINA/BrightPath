@@ -32,8 +32,6 @@ describe('TransportOfficerStatsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => expect(controller).toBeDefined());
-
   describe('officerStats', () => {
     it('delegates to the service with req.user.sub', () => {
       const result = {

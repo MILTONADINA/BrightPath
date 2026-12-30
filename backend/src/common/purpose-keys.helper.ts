@@ -32,6 +32,7 @@ export const DIGEST_KEY_PURPOSES = [
   'INVITATION_CONTACT',
   'ONBOARDING_OTP',
   'GRADE_REVIVAL_CAPABILITY',
+  'LIST_CURSOR',
 ] as const;
 export type DigestKeyPurpose = (typeof DIGEST_KEY_PURPOSES)[number];
 
@@ -43,6 +44,7 @@ export const PURPOSE_KEY_INFO: Readonly<Record<DigestKeyPurpose, string>> =
     INVITATION_CONTACT: 'brightpath/digest/INVITATION_CONTACT/v1',
     ONBOARDING_OTP: 'brightpath/digest/ONBOARDING_OTP/v1',
     GRADE_REVIVAL_CAPABILITY: 'brightpath/digest/GRADE_REVIVAL_CAPABILITY/v1',
+    LIST_CURSOR: 'brightpath/digest/LIST_CURSOR/v1',
   });
 
 /**
@@ -74,10 +76,19 @@ export class PurposeKeyUnavailableError extends Error {
 }
 
 /** Pure derivation: one root plus a purpose label gives one 32-byte key. */
-export function derivePurposeKey(root: string, purpose: DigestKeyPurpose): Buffer {
+export function derivePurposeKey(
+  root: string,
+  purpose: DigestKeyPurpose,
+): Buffer {
   if (!root) throw new PurposeKeyUnavailableError(purpose);
   return Buffer.from(
-    hkdfSync('sha256', root, PURPOSE_KEY_SALT, PURPOSE_KEY_INFO[purpose], PURPOSE_KEY_BYTES),
+    hkdfSync(
+      'sha256',
+      root,
+      PURPOSE_KEY_SALT,
+      PURPOSE_KEY_INFO[purpose],
+      PURPOSE_KEY_BYTES,
+    ),
   );
 }
 
@@ -110,7 +121,11 @@ export function resetPurposeKeysForTest(): void {
 
 export type DigestEncoding = 'hex' | 'base64url';
 
-function hmacParts(key: Buffer | string, parts: readonly string[], encoding: DigestEncoding): string {
+function hmacParts(
+  key: Buffer | string,
+  parts: readonly string[],
+  encoding: DigestEncoding,
+): string {
   const mac = createHmac('sha256', key);
   parts.forEach((part, index) => {
     if (index > 0) mac.update('\0');
@@ -187,24 +202,35 @@ export function matchesPurposeDigest(
 ): boolean {
   if (typeof stored !== 'string' || !stored) return false;
   let matched = false;
-  for (const candidate of purposeDigestCandidates(purpose, parts, encoding, now, windowEndsAt))
+  for (const candidate of purposeDigestCandidates(
+    purpose,
+    parts,
+    encoding,
+    now,
+    windowEndsAt,
+  ))
     matched = safeEqualText(stored, candidate) || matched;
   return matched;
 }
 
 /** Feature 80 KEY_PURPOSES class each digest purpose belongs to. */
-export const DIGEST_PURPOSE_CLASS: Readonly<Record<DigestKeyPurpose, KeyBinding['purpose']>> =
-  Object.freeze({
-    PASSKEY_DIGEST: 'PASSKEY_MATERIAL',
-    INVITATION_TOKEN: 'TOKEN_SIGNING',
-    INVITATION_CONTACT: 'TOKEN_SIGNING',
-    ONBOARDING_OTP: 'TOKEN_SIGNING',
-    GRADE_REVIVAL_CAPABILITY: 'TOKEN_SIGNING',
-  });
+export const DIGEST_PURPOSE_CLASS: Readonly<
+  Record<DigestKeyPurpose, KeyBinding['purpose']>
+> = Object.freeze({
+  PASSKEY_DIGEST: 'PASSKEY_MATERIAL',
+  INVITATION_TOKEN: 'TOKEN_SIGNING',
+  INVITATION_CONTACT: 'TOKEN_SIGNING',
+  ONBOARDING_OTP: 'TOKEN_SIGNING',
+  GRADE_REVIVAL_CAPABILITY: 'TOKEN_SIGNING',
+  LIST_CURSOR: 'TOKEN_SIGNING',
+});
 
 /** 12-hex fingerprint of a purpose's DERIVED key; never key material. */
 export function purposeKeyFingerprint(purpose: DigestKeyPurpose): string {
-  return createHash('sha256').update(purposeKey(purpose)).digest('hex').slice(0, 12);
+  return createHash('sha256')
+    .update(purposeKey(purpose))
+    .digest('hex')
+    .slice(0, 12);
 }
 
 /**

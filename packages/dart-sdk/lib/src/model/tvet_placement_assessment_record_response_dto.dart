@@ -18,10 +18,8 @@ part 'tvet_placement_assessment_record_response_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementAssessmentRecordResponseDto
     implements
-        Built<
-          TvetPlacementAssessmentRecordResponseDto,
-          TvetPlacementAssessmentRecordResponseDtoBuilder
-        > {
+        Built<TvetPlacementAssessmentRecordResponseDto,
+            TvetPlacementAssessmentRecordResponseDtoBuilder> {
   @BuiltValueField(wireName: r'schema_version')
   num get schemaVersion;
 
@@ -30,9 +28,9 @@ abstract class TvetPlacementAssessmentRecordResponseDto
 
   TvetPlacementAssessmentRecordResponseDto._();
 
-  factory TvetPlacementAssessmentRecordResponseDto([
-    void updates(TvetPlacementAssessmentRecordResponseDtoBuilder b),
-  ]) = _$TvetPlacementAssessmentRecordResponseDto;
+  factory TvetPlacementAssessmentRecordResponseDto(
+          [void updates(TvetPlacementAssessmentRecordResponseDtoBuilder b)]) =
+      _$TvetPlacementAssessmentRecordResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementAssessmentRecordResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$TvetPlacementAssessmentRecordResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementAssessmentRecordResponseDto,
-    _$TvetPlacementAssessmentRecordResponseDto,
+    _$TvetPlacementAssessmentRecordResponseDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$TvetPlacementAssessmentRecordResponseDtoSerializer
     yield r'outcomes';
     yield serializers.serialize(
       object.outcomes,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TvetPlacementAssessmentOutcomeRowDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TvetPlacementAssessmentOutcomeRowDto)]),
     );
   }
 
@@ -78,11 +75,9 @@ class _$TvetPlacementAssessmentRecordResponseDtoSerializer
     TvetPlacementAssessmentRecordResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +102,8 @@ class _$TvetPlacementAssessmentRecordResponseDtoSerializer
         case r'outcomes':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TvetPlacementAssessmentOutcomeRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TvetPlacementAssessmentOutcomeRowDto)]),
           ) as BuiltList<TvetPlacementAssessmentOutcomeRowDto>;
           result.outcomes.replace(valueDes);
           break;

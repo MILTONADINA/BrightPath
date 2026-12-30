@@ -26,9 +26,9 @@ abstract class AlumniDirectoryEntryDto
 
   AlumniDirectoryEntryDto._();
 
-  factory AlumniDirectoryEntryDto([
-    void updates(AlumniDirectoryEntryDtoBuilder b),
-  ]) = _$AlumniDirectoryEntryDto;
+  factory AlumniDirectoryEntryDto(
+          [void updates(AlumniDirectoryEntryDtoBuilder b)]) =
+      _$AlumniDirectoryEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniDirectoryEntryDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$AlumniDirectoryEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniDirectoryEntryDto,
-    _$AlumniDirectoryEntryDto,
+    _$AlumniDirectoryEntryDto
   ];
 
   @override
@@ -62,10 +62,8 @@ class _$AlumniDirectoryEntryDtoSerializer
     yield r'fields';
     yield serializers.serialize(
       object.fields,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(String),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(String)]),
     );
   }
 
@@ -75,11 +73,9 @@ class _$AlumniDirectoryEntryDtoSerializer
     AlumniDirectoryEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -104,10 +100,8 @@ class _$AlumniDirectoryEntryDtoSerializer
         case r'fields':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(String),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(String)]),
           ) as BuiltMap<String, String?>;
           result.fields.replace(valueDes);
           break;

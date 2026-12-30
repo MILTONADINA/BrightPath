@@ -18,10 +18,8 @@ part 'create_enrolment_prerequisite_dto.g.dart';
 @BuiltValue()
 abstract class CreateEnrolmentPrerequisiteDto
     implements
-        Built<
-          CreateEnrolmentPrerequisiteDto,
-          CreateEnrolmentPrerequisiteDtoBuilder
-        > {
+        Built<CreateEnrolmentPrerequisiteDto,
+            CreateEnrolmentPrerequisiteDtoBuilder> {
   /// School (organization) the prerequisite is authorized for
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -40,9 +38,9 @@ abstract class CreateEnrolmentPrerequisiteDto
 
   CreateEnrolmentPrerequisiteDto._();
 
-  factory CreateEnrolmentPrerequisiteDto([
-    void updates(CreateEnrolmentPrerequisiteDtoBuilder b),
-  ]) = _$CreateEnrolmentPrerequisiteDto;
+  factory CreateEnrolmentPrerequisiteDto(
+          [void updates(CreateEnrolmentPrerequisiteDtoBuilder b)]) =
+      _$CreateEnrolmentPrerequisiteDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEnrolmentPrerequisiteDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$CreateEnrolmentPrerequisiteDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateEnrolmentPrerequisiteDto,
-    _$CreateEnrolmentPrerequisiteDto,
+    _$CreateEnrolmentPrerequisiteDto
   ];
 
   @override
@@ -96,11 +94,9 @@ class _$CreateEnrolmentPrerequisiteDtoSerializer
     CreateEnrolmentPrerequisiteDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

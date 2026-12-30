@@ -4,8 +4,9 @@
  * Run: node scripts/test-evaluate-recovery-rehearsal.FR-002.mjs
  */
 
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {

@@ -27,7 +27,9 @@ const IMPLEMENTATION_AUTHOR_A = 'commit-author:implementer-a';
 const INDEPENDENT_REVIEWER_R = 'commit-author:reviewer-r';
 const FIXTURE_AC = 'BP-BLUEPRINT-0171-AC-001';
 
-function fixtureRow(overrides: Partial<DepartmentAtomicRow> = {}): DepartmentAtomicRow {
+function fixtureRow(
+  overrides: Partial<DepartmentAtomicRow> = {},
+): DepartmentAtomicRow {
   return {
     requirement_id: 'BP-BLUEPRINT-0171-001',
     catalogue_operation_id: 'backend:GET /api/v1/departments/:id',
@@ -58,10 +60,14 @@ function fixtureEvidence(
   };
 }
 
-function completeEvidence(overrides: Partial<EvidenceItem> = {}): EvidenceItem[] {
+function completeEvidence(
+  overrides: Partial<EvidenceItem> = {},
+): EvidenceItem[] {
   return [
     fixtureEvidence('success_path', overrides),
-    ...DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES.map((c) => fixtureEvidence(c, overrides)),
+    ...DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES.map((c) =>
+      fixtureEvidence(c, overrides),
+    ),
   ];
 }
 
@@ -69,7 +75,13 @@ const CRITERIA = Array.from(
   { length: 13 },
   (_, i) => `BP_GLOBAL_AC_${String(i + 1).padStart(3, '0')}`,
 );
-const HEADER = ['schema_version', 'profile_id', 'record_kind', 'requirement_id', ...CRITERIA].join(',');
+const HEADER = [
+  'schema_version',
+  'profile_id',
+  'record_kind',
+  'requirement_id',
+  ...CRITERIA,
+].join(',');
 const line = (req: string, cells: (c: string) => string): string =>
   ['1', 'FIXTURE', 'ATOMIC_REQUIREMENT', req, ...CRITERIA.map(cells)].join(',');
 
@@ -87,8 +99,12 @@ const REQ = {
 
 const REGISTER_CSV = [
   HEADER,
-  line(REQ.complete, (c) => (c === 'BP_GLOBAL_AC_012' ? 'N/A:receipt-owner-7' : 'APPLIES')),
-  line(REQ.missingApplicability, (c) => (c === 'BP_GLOBAL_AC_005' ? 'PENDING' : 'APPLIES')),
+  line(REQ.complete, (c) =>
+    c === 'BP_GLOBAL_AC_012' ? 'N/A:receipt-owner-7' : 'APPLIES',
+  ),
+  line(REQ.missingApplicability, (c) =>
+    c === 'BP_GLOBAL_AC_005' ? 'PENDING' : 'APPLIES',
+  ),
   line(REQ.noReceipt, (c) => (c === 'BP_GLOBAL_AC_009' ? 'N/A' : 'APPLIES')),
   line(REQ.denialOnly, () => 'APPLIES'),
   line(REQ.noSuccess, () => 'APPLIES'),
@@ -103,22 +119,32 @@ const opFor = (req: string): string =>
 const rowFor = (req: string): DepartmentAtomicRow =>
   fixtureRow({ requirement_id: req, catalogue_operation_id: opFor(req) });
 
-const evidenceFor = (req: string, edit: (e: EvidenceItem) => EvidenceItem | null = (e) => e) =>
+const evidenceFor = (
+  req: string,
+  edit: (e: EvidenceItem) => EvidenceItem | null = (e) => e,
+) =>
   completeEvidence({ catalogue_operation_ids: [opFor(req)] })
     .map((e) => ({ ...e, test_anchor: `${e.test_anchor}#${req}` }))
     .map(edit)
     .filter((e): e is EvidenceItem => e !== null);
 
-function buildFixture(): { rows: DepartmentAtomicRow[]; evidence: EvidenceItem[] } {
+function buildFixture(): {
+  rows: DepartmentAtomicRow[];
+  evidence: EvidenceItem[];
+} {
   const rows = Object.values(REQ).map(rowFor);
   const evidence = [
     ...evidenceFor(REQ.complete),
     ...evidenceFor(REQ.missingApplicability),
     ...evidenceFor(REQ.noReceipt),
     ...evidenceFor(REQ.denialOnly, (e) =>
-      e.success_or_adverse === 'SUCCESS_PATH' ? { ...e, asserted_outcome: 'DENIED' } : null,
+      e.success_or_adverse === 'SUCCESS_PATH'
+        ? { ...e, asserted_outcome: 'DENIED' }
+        : null,
     ),
-    ...evidenceFor(REQ.noSuccess, (e) => (e.success_or_adverse === 'SUCCESS_PATH' ? null : e)),
+    ...evidenceFor(REQ.noSuccess, (e) =>
+      e.success_or_adverse === 'SUCCESS_PATH' ? null : e,
+    ),
     ...evidenceFor(REQ.missingCategory, (e) =>
       e.category === 'stale_or_revoked_authority' ? null : e,
     ),
@@ -128,7 +154,9 @@ function buildFixture(): { rows: DepartmentAtomicRow[]; evidence: EvidenceItem[]
         : e,
     ),
     ...evidenceFor(REQ.selfAuthored, (e) =>
-      e.category === 'sibling_school' ? { ...e, author: IMPLEMENTATION_AUTHOR_A } : e,
+      e.category === 'sibling_school'
+        ? { ...e, author: IMPLEMENTATION_AUTHOR_A }
+        : e,
     ),
   ];
   return { rows, evidence };
@@ -149,12 +177,17 @@ describe('department acceptance acceptance', () => {
     const byReq = run();
 
     // The complete row (including an N/A cell with a receipt) is admitted.
-    expect(byReq.get(REQ.complete)).toMatchObject({ verdict: 'EVIDENCED', reasons: [] });
+    expect(byReq.get(REQ.complete)).toMatchObject({
+      verdict: 'EVIDENCED',
+      reasons: [],
+    });
 
     // Mutation: let NOT_APPLICABLE pass without receipt -> this fails.
     expect(byReq.get(REQ.noReceipt)).toMatchObject({
       verdict: 'REJECTED',
-      reasons: [{ code: 'NOT_APPLICABLE_WITHOUT_RECEIPT', subject: 'BP_GLOBAL_AC_009' }],
+      reasons: [
+        { code: 'NOT_APPLICABLE_WITHOUT_RECEIPT', subject: 'BP_GLOBAL_AC_009' },
+      ],
     });
     expect(byReq.get(REQ.missingApplicability)).toMatchObject({
       verdict: 'APPLICABILITY_PENDING',
@@ -167,9 +200,9 @@ describe('department acceptance acceptance', () => {
     expect(denial.reasons.map((r) => r.code)).toEqual(
       expect.arrayContaining(['DENIAL_ONLY_EVIDENCE', 'MISSING_SUCCESS_PATH']),
     );
-    expect(denial.reasons.filter((r) => r.code === 'MISSING_ADVERSE_CATEGORY')).toHaveLength(
-      DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES.length,
-    );
+    expect(
+      denial.reasons.filter((r) => r.code === 'MISSING_ADVERSE_CATEGORY'),
+    ).toHaveLength(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES.length);
 
     expect(byReq.get(REQ.noSuccess)!.verdict).not.toBe('EVIDENCED');
     expect(byReq.get(REQ.noSuccess)).toMatchObject({
@@ -182,7 +215,12 @@ describe('department acceptance acceptance', () => {
     // Mutation: remove a required category -> this fails.
     expect(byReq.get(REQ.missingCategory)).toMatchObject({
       verdict: 'APPLICABILITY_PENDING',
-      reasons: [{ code: 'MISSING_ADVERSE_CATEGORY', subject: 'stale or revoked authority' }],
+      reasons: [
+        {
+          code: 'MISSING_ADVERSE_CATEGORY',
+          subject: 'stale or revoked authority',
+        },
+      ],
     });
 
     // Mutation: skip the digest check -> this fails.
@@ -197,12 +235,19 @@ describe('department acceptance acceptance', () => {
     // Mutation: skip the independence check -> this fails.
     const self = byReq.get(REQ.selfAuthored)!;
     expect(self.verdict).toBe('APPLICABILITY_PENDING');
-    expect(self.reasons.map((r) => r.code)).toEqual(['MISSING_ADVERSE_CATEGORY', 'NOT_INDEPENDENT']);
+    expect(self.reasons.map((r) => r.code)).toEqual([
+      'MISSING_ADVERSE_CATEGORY',
+      'NOT_INDEPENDENT',
+    ]);
     expect(self.reasons[0].subject).toBe('sibling school');
 
     // Every closed reason code is produced by the fixture.
-    const produced = new Set([...byReq.values()].flatMap((v) => v.reasons.map((r) => r.code)));
-    expect([...produced].sort()).toEqual([...DEPARTMENT_ACCEPTANCE_REASON_CODES].sort());
+    const produced = new Set(
+      [...byReq.values()].flatMap((v) => v.reasons.map((r) => r.code)),
+    );
+    expect([...produced].sort()).toEqual(
+      [...DEPARTMENT_ACCEPTANCE_REASON_CODES].sort(),
+    );
 
     // A targeted row that is not EVIDENCED blocks admission.
     expect(departmentAcceptanceExitCode([...byReq.values()])).toBe(1);
@@ -219,7 +264,10 @@ describe('department acceptance acceptance', () => {
         parseDepartmentAcceptanceRegister(REGISTER_CSV),
       );
       expect(v.reasons).toEqual([
-        { code: 'MISSING_ADVERSE_CATEGORY', subject: DEPARTMENT_ADVERSE_CATEGORY_LABELS[category] },
+        {
+          code: 'MISSING_ADVERSE_CATEGORY',
+          subject: DEPARTMENT_ADVERSE_CATEGORY_LABELS[category],
+        },
       ]);
     }
   });

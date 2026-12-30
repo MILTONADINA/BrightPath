@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { type AssetCapabilityContext } from './asset-capability.helper';
 import { intentReusedWithDifferentRequest } from './asset-intent-conflict.helper';
 import { negativeStock, stockBalance } from './asset-stock-balance.helper';
+import { assertNotIssuingExpiredStock } from './asset-stock-expiry.helper';
 import { stockReservationDigest } from './asset-stock-digest.helper';
 import { refreshStockProjection } from './asset-stock-reconciliation.helper';
 import {
@@ -156,6 +157,11 @@ async function resolve(
     if (balance.on_hand.lt(found.quantity)) {
       throw negativeStock('On-hand stock cannot cover this consumption.');
     }
+    await assertNotIssuingExpiredStock(tx, ctx.tenantId, item, {
+      type: 'ISSUE',
+      bucket: 'ON_HAND',
+      quantity: found.quantity.negated(),
+    });
     const movement = await tx.stock_movements.create({
       data: {
         tenant_id: ctx.tenantId,
@@ -173,7 +179,12 @@ async function resolve(
     });
     movementId = movement.id;
     // FR-009: refresh the current_quantity projection from the ledger.
-    await refreshStockProjection(tx, ctx.tenantId, item.organization_id, item.id);
+    await refreshStockProjection(
+      tx,
+      ctx.tenantId,
+      item.organization_id,
+      item.id,
+    );
   }
   const { count } = await tx.stock_reservations.updateMany({
     where: {

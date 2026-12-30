@@ -11,6 +11,10 @@ import {
   scopeCoversOrganization,
   type UserRoleScopeReader,
 } from '../../common/organization-scope.helper';
+import {
+  requireTenantPerson,
+  requireTenantSchool,
+} from '../../common/tenant-target.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 
@@ -76,6 +80,37 @@ export async function resolveJourneyScope(
   return { tenantId: profile.tenant_id, organizationId, actorId };
 }
 
+/**
+ * INV-TENANCY-100: a write that looks no row up under the body's school checks
+ * that school itself, because a tenant-wide scope covers any id.
+ */
+export function requireScopeSchool(
+  db: Parameters<typeof requireTenantSchool>[0],
+  scope: JourneyScope,
+): Promise<string> {
+  return requireTenantSchool(
+    db,
+    scope.tenantId,
+    scope.organizationId,
+    'Not found',
+  );
+}
+
+/** INV-TENANCY-100: a person named for this leaf's record is a user of it. */
+export function requireLeafPerson(
+  db: Parameters<typeof requireTenantPerson>[0],
+  scope: JourneyScope,
+  personId: string,
+): Promise<void> {
+  return requireTenantPerson(
+    db,
+    scope.tenantId,
+    personId,
+    'Not found',
+    scope.organizationId,
+  );
+}
+
 /** The tenant + leaf predicate every journey query spreads into `where`. */
 export function scopeWhere(scope: JourneyScope): {
   tenant_id: string;
@@ -115,6 +150,27 @@ export function assertIntentReplay(
     );
   }
   return true;
+}
+
+/**
+ * API_DESIGN_SPEC:38: the key is "bound to the catalogue operation,
+ * actor/scope, `intent_id` and effect-defining digest". A stored intent is
+ * replayed only to the actor who recorded it; the same intent from another
+ * actor is the same conflict as a different request, never the stored answer.
+ */
+export function assertActorIntentReplay(
+  stored: { request_digest: string } | null,
+  digest: string,
+  recordedBy: string | undefined,
+  actorId: string,
+): boolean {
+  if (stored && recordedBy !== actorId) {
+    throw new DomainException(
+      ErrorCode.ASSET_INTENT_CONFLICT,
+      'This intent id was already used with a different request.',
+    );
+  }
+  return assertIntentReplay(stored, digest);
 }
 
 /** In-transaction audit event; carries only ids and the event name. */

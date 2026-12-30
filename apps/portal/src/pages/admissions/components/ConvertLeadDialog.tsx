@@ -16,8 +16,9 @@ import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import { convertAdmissionsLead, type AdmissionsLeadInboxItem } from '@/lib/api/admissions-api';
 import { ADMISSIONS_MESSAGES } from './admissions-messages';
-import { MutationOutcome, admissionsTargetSx } from './AdmissionsStatus';
-import { ADMISSIONS_PATHS } from './ApplicationNav';
+import { MutationOutcome } from './AdmissionsStatus';
+import { admissionsTargetSx } from './AdmissionsStatus.helpers';
+import { ADMISSIONS_PATHS } from './ApplicationNav.helpers';
 import { useAdmissionsIntent } from './useAdmissionsIntent';
 
 export function ConvertLeadDialog({
@@ -69,7 +70,7 @@ export function ConvertLeadDialog({
       <DialogActions>
         <Button onClick={onClose} sx={admissionsTargetSx}>Close</Button>
         {lineage ? null : (
-          <Button variant="contained" onClick={submit} disabled={intent.busy} sx={admissionsTargetSx}>
+          <Button variant="contained" onClick={() => { void submit(); }} disabled={intent.busy} sx={admissionsTargetSx}>
             {intent.busy ? 'Converting…' : 'Convert'}
           </Button>
         )}

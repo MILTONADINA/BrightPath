@@ -101,13 +101,15 @@ describe('FinanceEmailService', () => {
   it("REGRESSION: names the payment's own currency in the receipt body", async () => {
     process.env.SMTP_HOST = 'smtp.example.com';
     await service.sendReceiptEmail(U, 'pay-1', 'a@x.com');
-    expect(receiptEmailText({
-      receiptNumber: 'RCT1',
-      currency: 'NGN',
-      amount: '3000.00',
-      paymentMethod: pay.payment_method,
-      status: pay.status,
-    })).toContain('NGN 3000.00');
+    expect(
+      receiptEmailText({
+        receiptNumber: 'RCT1',
+        currency: 'NGN',
+        amount: '3000.00',
+        paymentMethod: pay.payment_method,
+        status: pay.status,
+      }),
+    ).toContain('NGN 3000.00');
     expect(prisma.payments.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         select: expect.objectContaining({ currency: true }),
@@ -121,7 +123,10 @@ describe('FinanceEmailService', () => {
     prisma.payments.findFirst.mockResolvedValue({ ...pay, currency: null });
     await expect(
       service.sendReceiptEmail(U, 'pay-1', 'a@x.com'),
-    ).rejects.toMatchObject({ code: 'FINANCE.CURRENCY.UNRESOLVED', status: 422 });
+    ).rejects.toMatchObject({
+      code: 'FINANCE.CURRENCY.UNRESOLVED',
+      status: 422,
+    });
     expect(sendMail).not.toHaveBeenCalled();
   });
 

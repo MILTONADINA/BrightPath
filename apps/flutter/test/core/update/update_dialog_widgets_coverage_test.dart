@@ -21,7 +21,7 @@
 // is replaced with a recording fake so "Update Now" never touches a real
 // platform channel.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 

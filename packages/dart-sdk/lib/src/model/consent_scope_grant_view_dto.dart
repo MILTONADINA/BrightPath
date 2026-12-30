@@ -77,9 +77,9 @@ abstract class ConsentScopeGrantViewDto
 
   ConsentScopeGrantViewDto._();
 
-  factory ConsentScopeGrantViewDto([
-    void updates(ConsentScopeGrantViewDtoBuilder b),
-  ]) = _$ConsentScopeGrantViewDto;
+  factory ConsentScopeGrantViewDto(
+          [void updates(ConsentScopeGrantViewDtoBuilder b)]) =
+      _$ConsentScopeGrantViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConsentScopeGrantViewDtoBuilder b) => b;
@@ -94,7 +94,7 @@ class _$ConsentScopeGrantViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConsentScopeGrantViewDto,
-    _$ConsentScopeGrantViewDto,
+    _$ConsentScopeGrantViewDto
   ];
 
   @override
@@ -187,11 +187,9 @@ class _$ConsentScopeGrantViewDtoSerializer
     ConsentScopeGrantViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -223,9 +221,8 @@ class _$ConsentScopeGrantViewDtoSerializer
         case r'subject_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ConsentScopeGrantViewDtoSubjectKindEnum,
-            ),
+            specifiedType:
+                const FullType(ConsentScopeGrantViewDtoSubjectKindEnum),
           ) as ConsentScopeGrantViewDtoSubjectKindEnum;
           result.subjectKind = valueDes;
           break;
@@ -239,9 +236,8 @@ class _$ConsentScopeGrantViewDtoSerializer
         case r'authority':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ConsentScopeGrantViewDtoAuthorityEnum,
-            ),
+            specifiedType:
+                const FullType(ConsentScopeGrantViewDtoAuthorityEnum),
           ) as ConsentScopeGrantViewDtoAuthorityEnum;
           result.authority = valueDes;
           break;

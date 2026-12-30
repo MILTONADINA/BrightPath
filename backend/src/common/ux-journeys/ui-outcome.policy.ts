@@ -124,7 +124,9 @@ export const SIDE_STATES: readonly UiOutcomeClass[] = [
 ];
 
 /** Map a response by registered code only; an unknown code is `rejected`. */
-export function outcomeForCode(code: string | undefined | null): UiOutcomeClass {
+export function outcomeForCode(
+  code: string | undefined | null,
+): UiOutcomeClass {
   if (!code) return 'rejected';
   return CODE_TO_OUTCOME[code] ?? 'rejected';
 }
@@ -199,18 +201,19 @@ export type DeliverySignal =
   | 'read';
 
 /** FR-006: what a signal proves; never a stronger claim. */
-const SIGNAL_PROVES: Readonly<Record<DeliverySignal, readonly DeliverySignal[]>> =
-  {
-    interface_online: ['interface_online'],
-    backend_reachable: ['interface_online', 'backend_reachable'],
-    queued: ['queued'],
-    server_committed: ['server_committed'],
-    provider_accepted: ['provider_accepted'],
-    provider_settled: ['provider_accepted', 'provider_settled'],
-    delivered: ['delivered'],
-    push_received: ['push_received'],
-    read: ['delivered', 'read'],
-  };
+const SIGNAL_PROVES: Readonly<
+  Record<DeliverySignal, readonly DeliverySignal[]>
+> = {
+  interface_online: ['interface_online'],
+  backend_reachable: ['interface_online', 'backend_reachable'],
+  queued: ['queued'],
+  server_committed: ['server_committed'],
+  provider_accepted: ['provider_accepted'],
+  provider_settled: ['provider_accepted', 'provider_settled'],
+  delivered: ['delivered'],
+  push_received: ['push_received'],
+  read: ['delivered', 'read'],
+};
 
 export function signalProves(
   signal: DeliverySignal,

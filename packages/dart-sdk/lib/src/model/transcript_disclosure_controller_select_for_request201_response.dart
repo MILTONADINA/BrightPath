@@ -20,10 +20,8 @@ part 'transcript_disclosure_controller_select_for_request201_response.g.dart';
 @BuiltValue()
 abstract class TranscriptDisclosureControllerSelectForRequest201Response
     implements
-        Built<
-          TranscriptDisclosureControllerSelectForRequest201Response,
-          TranscriptDisclosureControllerSelectForRequest201ResponseBuilder
-        > {
+        Built<TranscriptDisclosureControllerSelectForRequest201Response,
+            TranscriptDisclosureControllerSelectForRequest201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class TranscriptDisclosureControllerSelectForRequest201Response
 
   TranscriptDisclosureControllerSelectForRequest201Response._();
 
-  factory TranscriptDisclosureControllerSelectForRequest201Response([
-    void updates(
-      TranscriptDisclosureControllerSelectForRequest201ResponseBuilder b,
-    ),
-  ]) = _$TranscriptDisclosureControllerSelectForRequest201Response;
+  factory TranscriptDisclosureControllerSelectForRequest201Response(
+          [void updates(
+              TranscriptDisclosureControllerSelectForRequest201ResponseBuilder
+                  b)]) =
+      _$TranscriptDisclosureControllerSelectForRequest201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptDisclosureControllerSelectForRequest201ResponseBuilder b,
-  ) => b;
+          TranscriptDisclosureControllerSelectForRequest201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptDisclosureControllerSelectForRequest201Response>
-  get serializer =>
-      _$TranscriptDisclosureControllerSelectForRequest201ResponseSerializer();
+      get serializer =>
+          _$TranscriptDisclosureControllerSelectForRequest201ResponseSerializer();
 }
 
 class _$TranscriptDisclosureControllerSelectForRequest201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TranscriptDisclosureControllerSelectForRequest201Response
-        > {
+            TranscriptDisclosureControllerSelectForRequest201Response> {
   @override
   final Iterable<Type> types = const [
     TranscriptDisclosureControllerSelectForRequest201Response,
-    _$TranscriptDisclosureControllerSelectForRequest201Response,
+    _$TranscriptDisclosureControllerSelectForRequest201Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$TranscriptDisclosureControllerSelectForRequest201ResponseSerializer
     TranscriptDisclosureControllerSelectForRequest201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$TranscriptDisclosureControllerSelectForRequest201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TranscriptDisclosureControllerSelectForRequest201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +132,8 @@ class _$TranscriptDisclosureControllerSelectForRequest201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptRequestSelectionResponseDto,
-            ),
+            specifiedType:
+                const FullType(TranscriptRequestSelectionResponseDto),
           ) as TranscriptRequestSelectionResponseDto;
           result.data.replace(valueDes);
           break;

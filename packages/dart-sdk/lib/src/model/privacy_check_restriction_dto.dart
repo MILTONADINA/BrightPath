@@ -34,9 +34,9 @@ abstract class PrivacyCheckRestrictionDto
 
   PrivacyCheckRestrictionDto._();
 
-  factory PrivacyCheckRestrictionDto([
-    void updates(PrivacyCheckRestrictionDtoBuilder b),
-  ]) = _$PrivacyCheckRestrictionDto;
+  factory PrivacyCheckRestrictionDto(
+          [void updates(PrivacyCheckRestrictionDtoBuilder b)]) =
+      _$PrivacyCheckRestrictionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyCheckRestrictionDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$PrivacyCheckRestrictionDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyCheckRestrictionDto,
-    _$PrivacyCheckRestrictionDto,
+    _$PrivacyCheckRestrictionDto
   ];
 
   @override
@@ -90,11 +90,9 @@ class _$PrivacyCheckRestrictionDtoSerializer
     PrivacyCheckRestrictionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

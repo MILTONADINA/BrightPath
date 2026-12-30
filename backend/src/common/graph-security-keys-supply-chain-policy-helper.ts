@@ -211,9 +211,7 @@ export interface KeyBinding {
 }
 
 /** Provider JWT verification material may never root an application key. */
-export const PROVIDER_JWT_SECRET_NAMES = Object.freeze([
-  'SUPABASE_JWT_SECRET',
-]);
+export const PROVIDER_JWT_SECRET_NAMES = Object.freeze(['SUPABASE_JWT_SECRET']);
 
 export function checkPurposeSeparation(
   bindings: readonly KeyBinding[],

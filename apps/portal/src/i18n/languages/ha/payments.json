@@ -27,5 +27,40 @@
   "process_payment": "Aiwatar da Biya",
   "refund": "Mayar",
   "receipt": "Rasiti",
-  "invoice": "Kashafi"
+  "invoice": "Kashafi",
+  "payer_view": {
+    "title": "Biyan kuɗinka",
+    "loading": "Ana ɗora biyan kuɗinka",
+    "amount_label": "Adadin kuɗin makaranta",
+    "status_label": "Halin biyan kuɗi",
+    "status": {
+      "reconciliation_pending": {
+        "label": "Ana jiran tabbatarwa",
+        "guidance": "Muna duba wannan biyan kuɗi. Wannan na iya ɗaukar ƙanƙanin mintuna. Kada ka sake biya."
+      },
+      "reserved": {
+        "label": "Ana jiran mai bayarwa",
+        "guidance": "An fara wannan biyan kuɗi kuma yana jiran mai bayarwa. Kada ka sake biya."
+      },
+      "settled": {
+        "label": "An kammala",
+        "guidance": "An rubuta wannan biyan kuɗi a littafin kuɗin makaranta."
+      },
+      "failed": {
+        "label": "Bai kammala ba",
+        "guidance": "Mai bayarwa ya ce wannan biyan kuɗi bai kammala ba. Tambayi ofishin makaranta kafin ka sake biya."
+      },
+      "unknown": {
+        "label": "Ba a samu halin ba",
+        "guidance": "Ba za mu iya nuna wannan hali a yanzu ba. Kada ka sake biya; tambayi ofishin makaranta."
+      }
+    },
+    "alternatives_title": "Wasu hanyoyin samun taimako",
+    "alternative_office": "Tambayi ofishin makaranta game da wasu hanyoyin biya.",
+    "alternative_help": "Nemi taimako daga wani a ofishin makaranta. Ba sai ka karanta wannan allo ba kafin a taimaka maka.",
+    "check_again": "Duba sake",
+    "finish": "Gama kuma goge wannan allo",
+    "cleared_title": "An goge wannan allo",
+    "cleared_body": "Ba a adana wani abu game da biyan kuɗinka a wannan na'ura ba."
+  }
 }

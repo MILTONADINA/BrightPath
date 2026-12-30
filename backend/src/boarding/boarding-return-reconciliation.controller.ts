@@ -38,6 +38,10 @@ import {
 } from './boarding-return-discrepancy.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import {
+  BoardingReturnDiscrepancyListItemView,
+  BoardingReturnDiscrepancyView,
+} from './dto/boarding-custody-response.dto';
 
 /** Return discrepancies kept for human reconciliation (BP-BOARDING-RETURN-001). */
 @BoardingApiController()
@@ -53,7 +57,11 @@ export class BoardingReturnReconciliationController {
       'List open return discrepancies (ids, kind and times only; no welfare or contact detail)',
   })
   @ApiQuery({ name: 'limit', required: false, type: Number })
-  @ApiResponse({ status: 200, description: 'Open return discrepancies' })
+  @ApiResponse({
+    status: 200,
+    type: [BoardingReturnDiscrepancyListItemView],
+    description: 'Open return discrepancies',
+  })
   listDiscrepancies(
     @Req() req: BoardingRequest,
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
@@ -74,7 +82,11 @@ export class BoardingReturnReconciliationController {
       'Resolve a return discrepancy with a note; the leave and its welfare workflows are not closed',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Discrepancy resolved' })
+  @ApiResponse({
+    status: 200,
+    type: BoardingReturnDiscrepancyView,
+    description: 'Discrepancy resolved',
+  })
   @ApiConflictResponse({ description: 'ALREADY_RESOLVED' })
   resolveDiscrepancy(
     @Param('id', ParseUUIDPipe) id: string,

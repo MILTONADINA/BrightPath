@@ -112,7 +112,7 @@ export class IntegrationsCredentialsService {
     );
     return existing
       ? this.prisma.integration_settings.update({
-          where: { id: existing.id },
+          where: { id: existing.id, tenant_id: tenantId },
           data: {
             provider,
             config_encrypted: encrypted,
@@ -170,7 +170,7 @@ export class IntegrationsCredentialsService {
       );
       if (legacy) {
         await this.prisma.integration_settings.update({
-          where: { id: row.id },
+          where: { id: row.id, tenant_id: tenantId },
           data: {
             config_encrypted: this.encryption.encrypt(
               JSON.stringify(normalized),

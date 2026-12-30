@@ -112,7 +112,9 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
         .mockResolvedValue({ id: 'dept-1', organization_id: 'o1' });
       const service = new DepartmentsService(
         auditedDb({
-          organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'o1' }) },
+          organizations: {
+            findFirst: jest.fn().mockResolvedValue({ id: 'o1' }),
+          },
           staff: { findFirst: jest.fn().mockResolvedValue({ id: 's1' }) },
           departments: { create },
         }),
@@ -136,7 +138,9 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
         .mockResolvedValue([{ id: 'dept-1', organization_id: 'o1' }]);
       const service = new DepartmentsService(
         auditedDb({
-          organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'o1' }) },
+          organizations: {
+            findFirst: jest.fn().mockResolvedValue({ id: 'o1' }),
+          },
           staff: { findFirst: jest.fn() },
           departments: { createManyAndReturn: createMany },
         }),
@@ -185,7 +189,9 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
         .mockResolvedValue({ id: 'dept-1', organization_id: 'o1' });
       const service = new DepartmentsService(
         auditedDb({
-          organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'o1' }) },
+          organizations: {
+            findFirst: jest.fn().mockResolvedValue({ id: 'o1' }),
+          },
           staff: { findFirst: jest.fn() },
           departments: { findFirst, update },
         }),

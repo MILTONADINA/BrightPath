@@ -58,7 +58,7 @@ class _$PlacementOutcomeDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementOutcomeDto,
-    _$PlacementOutcomeDto,
+    _$PlacementOutcomeDto
   ];
 
   @override
@@ -92,9 +92,8 @@ class _$PlacementOutcomeDtoSerializer
     yield r'evidence_refs';
     yield serializers.serialize(
       object.evidenceRefs,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlacementOutcomeEvidenceRefDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PlacementOutcomeEvidenceRefDto)]),
     );
   }
 
@@ -104,11 +103,9 @@ class _$PlacementOutcomeDtoSerializer
     PlacementOutcomeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -154,9 +151,8 @@ class _$PlacementOutcomeDtoSerializer
         case r'evidence_refs':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlacementOutcomeEvidenceRefDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlacementOutcomeEvidenceRefDto)]),
           ) as BuiltList<PlacementOutcomeEvidenceRefDto>;
           result.evidenceRefs.replace(valueDes);
           break;

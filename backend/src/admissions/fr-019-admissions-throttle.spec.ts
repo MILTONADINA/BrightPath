@@ -84,7 +84,10 @@ describe('BP-ADMISSION-THROTTLE (FR-019 API throttle clause)', () => {
     ['lead follow-up', AdmissionsLeadController.prototype.recordFollowUp],
     ['lead conversion', AdmissionsLeadController.prototype.convert],
     ['offer response', AdmissionsOfferResponseController.prototype.respond],
-    ['application withdrawal', AdmissionsWithdrawalController.prototype.withdraw],
+    [
+      'application withdrawal',
+      AdmissionsWithdrawalController.prototype.withdraw,
+    ],
   ])(
     'gives the %s mutation the 30 per minute long budget',
     (_name, handler) => {

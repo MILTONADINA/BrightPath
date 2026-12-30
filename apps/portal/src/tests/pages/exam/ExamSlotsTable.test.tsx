@@ -107,10 +107,12 @@ describe('ExamSlotsTable', () => {
     expect(getByText('Fri, Aug 21, 2026')).toBeTruthy();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('treats undefined slots after loading as the empty state, with no table or skeletons', () => {
+    const { getByTestId, queryByTestId, queryAllByTestId } = wrap(
       <ExamSlotsTable examSlots={undefined} isLoading={false} onEdit={vi.fn()} onDelete={vi.fn()} />
     );
-    expect(container).toBeTruthy();
+    expect(getByTestId('alert')).toHaveTextContent(/No exams scheduled yet/);
+    expect(queryByTestId('table')).toBeNull();
+    expect(queryAllByTestId('skeleton')).toHaveLength(0);
   });
 });

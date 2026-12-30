@@ -36,9 +36,8 @@ abstract class ApiKeyPageResponseDto
 
   ApiKeyPageResponseDto._();
 
-  factory ApiKeyPageResponseDto([
-    void updates(ApiKeyPageResponseDtoBuilder b),
-  ]) = _$ApiKeyPageResponseDto;
+  factory ApiKeyPageResponseDto(
+      [void updates(ApiKeyPageResponseDtoBuilder b)]) = _$ApiKeyPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiKeyPageResponseDtoBuilder b) => b;
@@ -53,7 +52,7 @@ class _$ApiKeyPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiKeyPageResponseDto,
-    _$ApiKeyPageResponseDto,
+    _$ApiKeyPageResponseDto
   ];
 
   @override
@@ -92,11 +91,9 @@ class _$ApiKeyPageResponseDtoSerializer
     ApiKeyPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

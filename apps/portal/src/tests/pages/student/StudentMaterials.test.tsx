@@ -100,11 +100,6 @@ describe('StudentMaterials', () => {
     h.service.getSignedUrl.mockReset().mockResolvedValue(null);
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<StudentMaterials />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders a retryable error instead of profile-not-found when the profile read fails', async () => {
     h.service.getStudentProfile.mockRejectedValue(new Error('profile unavailable'));
     const { findByTestId, queryByTestId } = wrap(<StudentMaterials />);

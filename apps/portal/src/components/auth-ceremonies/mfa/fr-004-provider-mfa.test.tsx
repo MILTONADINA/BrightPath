@@ -16,6 +16,7 @@ function fakeTransport(overrides: Partial<MfaTransport> = {}): MfaTransport & { 
   const calls: string[] = [];
   return {
     calls,
+    verify: vi.fn(async () => ({ status: 'VERIFIED' })),
     enroll: vi.fn(async (_n: string, intent: string) => {
       calls.push(intent);
       return { factor_id: 'factor-1', otpauth_uri: CANARY_URI };
@@ -141,7 +142,7 @@ describe('BPA-AUTH-CEREMONIES D4', () => {
 
   it('AUTH-WEB-AC-004: the BFF transport sends cookie, CSRF and idempotency headers, never Bearer, and only totp', async () => {
     const fetchMock = vi.fn(async () =>
-      new Response(JSON.stringify({ success: true, data: { factor_id: 'f-1', otpauth_uri: CANARY_URI } }), {
+      new Response(JSON.stringify({ success: true, data: { factor_ref: 'f-1', otpauth_uri: CANARY_URI } }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       }),
@@ -150,13 +151,13 @@ describe('BPA-AUTH-CEREMONIES D4', () => {
     const value = await bffMfaTransport.enroll('Work phone', 'intent:abcdefgh');
     expect(value.factor_id).toBe('f-1');
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('/api/v1/auth/mfa/enroll');
+    expect(url).toBe('/api/v1/auth/web-session/mfa/enroll');
     expect(init.credentials).toBe('include');
     const headers = init.headers as Record<string, string>;
     expect(Object.keys(headers).map((h) => h.toLowerCase())).not.toContain('authorization');
     expect(headers['X-Idempotency-Key']).toBe('intent:abcdefgh');
     const body = JSON.parse(String(init.body));
-    expect(body).toEqual({ factor_type: 'totp', friendly_name: 'Work phone', intent_id: 'intent:abcdefgh' });
+    expect(body).toEqual({ intent_id: 'intent:abcdefgh' });
   });
 
   it('BP-BLUEPRINT-0149-R01-AC-001: the transport surfaces the server code from the error envelope', async () => {

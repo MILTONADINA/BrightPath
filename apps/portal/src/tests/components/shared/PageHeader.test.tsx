@@ -30,8 +30,26 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PageHeader', () => {
-  it('renders PageHeader without crashing', () => {
-    const { container } = wrap(<PageHeader title="Title" />);
-    expect(container).toBeTruthy();
+  it('renders the title as the page h1 with no breadcrumb trail, description or actions by default', () => {
+    const { getByRole, queryByTestId } = wrap(<PageHeader title="Title" />);
+    expect(getByRole('heading', { level: 1, name: 'Title' })).toBeInTheDocument();
+    expect(queryByTestId('breadcrumb')).toBeNull();
+  });
+
+  it('renders the description, actions and a breadcrumb trail linking home and to linked crumbs', () => {
+    const { getByText, getByRole, getByTestId } = wrap(
+      <PageHeader
+        title="Fees"
+        description="Manage school fees"
+        breadcrumbs={[{ label: 'Finance', href: '/finance' }, { label: 'Fees' }]}
+        actions={<button>New invoice</button>}
+      />
+    );
+    expect(getByText('Manage school fees')).toBeInTheDocument();
+    expect(getByRole('button', { name: 'New invoice' })).toBeInTheDocument();
+    expect(getByRole('link', { name: 'Finance' })).toHaveAttribute('href', '/finance');
+    expect(getByTestId('breadcrumbpage')).toHaveTextContent('Fees');
+    const hrefs = Array.from(getByTestId('breadcrumb').querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(hrefs).toEqual(['/dashboard', '/finance']);
   });
 });

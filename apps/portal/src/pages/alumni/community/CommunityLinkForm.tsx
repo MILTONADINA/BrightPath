@@ -22,7 +22,8 @@ import {
   type CommunityLinkMissingReason,
 } from '@/lib/api/alumni-community';
 import { COMMUNITY_MESSAGES, MISSING_LABELS, NO_ENDORSEMENT_TEXT, messageForCode, type CodedMessage } from './community-copy';
-import { StatusNotice, TARGET_SX, useIntent } from './community-ui';
+import { StatusNotice } from './community-ui';
+import { TARGET_SX, useIntent } from './community-ui.helpers';
 
 type Field = 'provider_label' | 'title' | 'url' | 'owner_principal_id' | 'privacy_notice_ref' | 'moderation_notice_ref' | 'exit_path';
 type Values = Record<Field, string>;
@@ -40,7 +41,7 @@ const EMPTY: Values = {
 const blank = (v: string) => v.trim().length === 0;
 
 /** Same rules as the server gate (communityLinkMissing); the server stays authoritative. */
-export function localMissing(values: Values): CommunityLinkMissingReason[] {
+function localMissing(values: Values): CommunityLinkMissingReason[] {
   const missing: CommunityLinkMissingReason[] = [];
   if (blank(values.owner_principal_id)) missing.push('owner');
   if (blank(values.privacy_notice_ref)) missing.push('privacy_notice');

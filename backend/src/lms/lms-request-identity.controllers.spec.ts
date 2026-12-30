@@ -99,11 +99,23 @@ const FILES_OFF_CASES: Case[] = [
 ];
 
 const IDENTITIES = [
-  ['no tenant', { organizationScope: { tenantWide: true }, user: { sub: 'actor-1' } }],
-  ['no actor', { organizationScope: { tenantWide: true }, user: { tenant_id: 'tenant-1' } }],
+  [
+    'no tenant',
+    { organizationScope: { tenantWide: true }, user: { sub: 'actor-1' } },
+  ],
+  [
+    'no actor',
+    {
+      organizationScope: { tenantWide: true },
+      user: { tenant_id: 'tenant-1' },
+    },
+  ],
   [
     'a full identity',
-    { organizationScope: { tenantWide: true }, user: { sub: 'actor-1', tenant_id: 'tenant-1' } },
+    {
+      organizationScope: { tenantWide: true },
+      user: { sub: 'actor-1', tenant_id: 'tenant-1' },
+    },
   ],
 ] as const;
 

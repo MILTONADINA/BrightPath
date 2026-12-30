@@ -32,7 +32,8 @@ export type FileLifecycleOperation =
 /**
  * Private quarantine bucket the server writes reservation paths into. It is
  * never served by public URL; promotion to an immutable address is g4/F54.
- * The bucket itself is provisioned outside this group (open question).
+ * Provision with scripts/bootstrap-file-buckets.mjs through the Storage API;
+ * see docs/ops/RUNBOOKS/FILE_BUCKET_PROVISIONING.md (INV-STORAGE-030).
  */
 export const FILE_QUARANTINE_BUCKET = 'file-quarantine';
 

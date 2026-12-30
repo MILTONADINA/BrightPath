@@ -42,9 +42,9 @@ abstract class LmsOfflinePackDownloadDto
 
   LmsOfflinePackDownloadDto._();
 
-  factory LmsOfflinePackDownloadDto([
-    void updates(LmsOfflinePackDownloadDtoBuilder b),
-  ]) = _$LmsOfflinePackDownloadDto;
+  factory LmsOfflinePackDownloadDto(
+          [void updates(LmsOfflinePackDownloadDtoBuilder b)]) =
+      _$LmsOfflinePackDownloadDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsOfflinePackDownloadDtoBuilder b) =>
@@ -60,7 +60,7 @@ class _$LmsOfflinePackDownloadDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsOfflinePackDownloadDto,
-    _$LmsOfflinePackDownloadDto,
+    _$LmsOfflinePackDownloadDto
   ];
 
   @override
@@ -108,11 +108,9 @@ class _$LmsOfflinePackDownloadDtoSerializer
     LmsOfflinePackDownloadDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

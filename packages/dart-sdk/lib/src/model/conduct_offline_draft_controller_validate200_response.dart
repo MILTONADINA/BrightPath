@@ -20,10 +20,8 @@ part 'conduct_offline_draft_controller_validate200_response.g.dart';
 @BuiltValue()
 abstract class ConductOfflineDraftControllerValidate200Response
     implements
-        Built<
-          ConductOfflineDraftControllerValidate200Response,
-          ConductOfflineDraftControllerValidate200ResponseBuilder
-        > {
+        Built<ConductOfflineDraftControllerValidate200Response,
+            ConductOfflineDraftControllerValidate200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ConductOfflineDraftControllerValidate200Response
 
   ConductOfflineDraftControllerValidate200Response._();
 
-  factory ConductOfflineDraftControllerValidate200Response([
-    void updates(ConductOfflineDraftControllerValidate200ResponseBuilder b),
-  ]) = _$ConductOfflineDraftControllerValidate200Response;
+  factory ConductOfflineDraftControllerValidate200Response(
+          [void updates(
+              ConductOfflineDraftControllerValidate200ResponseBuilder b)]) =
+      _$ConductOfflineDraftControllerValidate200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductOfflineDraftControllerValidate200ResponseBuilder b,
-  ) => b;
+          ConductOfflineDraftControllerValidate200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductOfflineDraftControllerValidate200Response>
-  get serializer =>
-      _$ConductOfflineDraftControllerValidate200ResponseSerializer();
+      get serializer =>
+          _$ConductOfflineDraftControllerValidate200ResponseSerializer();
 }
 
 class _$ConductOfflineDraftControllerValidate200ResponseSerializer
@@ -59,7 +58,7 @@ class _$ConductOfflineDraftControllerValidate200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ConductOfflineDraftControllerValidate200Response,
-    _$ConductOfflineDraftControllerValidate200Response,
+    _$ConductOfflineDraftControllerValidate200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ConductOfflineDraftControllerValidate200ResponseSerializer
     ConductOfflineDraftControllerValidate200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

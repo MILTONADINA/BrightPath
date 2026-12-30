@@ -63,16 +63,18 @@ export class PrincipalCapabilityGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const spec = this.reflector.getAllAndOverride<PrincipalOperationSpec | undefined>(
-      PRINCIPAL_OPERATION_KEY,
-      [context.getHandler(), context.getClass()],
-    );
+    const spec = this.reflector.getAllAndOverride<
+      PrincipalOperationSpec | undefined
+    >(PRINCIPAL_OPERATION_KEY, [context.getHandler(), context.getClass()]);
     if (!spec || !PRINCIPAL_OPERATION_METADATA[spec.operationId]) {
       this.logger.warn('access denied: operation metadata missing');
       throw new ForbiddenException(ACCESS_DENIED);
     }
     if (PRINCIPAL_DISABLED_OPERATIONS.has(spec.operationId)) {
-      throw new DomainException(ErrorCode.RELEASE_OPERATION_DISABLED, 'Operation not enabled');
+      throw new DomainException(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
+        'Operation not enabled',
+      );
     }
     const req = context.switchToHttp().getRequest<PrincipalActorRequest>();
     const tenantId = req.user?.tenant_id;
@@ -80,27 +82,38 @@ export class PrincipalCapabilityGuard implements CanActivate {
     if (!tenantId || !principalId) throw new ForbiddenException(ACCESS_DENIED);
     const sessionId = req.user?.sessionId;
     const proof = sessionId
-      ? await findRecentSessionReauthProof(this.prisma, { tenantId, userId: principalId, sessionId })
+      ? await findRecentSessionReauthProof(this.prisma, {
+          tenantId,
+          userId: principalId,
+          sessionId,
+        })
       : null;
     const actor: PrincipalActor = {
       tenantId,
       principalId,
-      impersonated: Boolean(req.user?.actorSub || req.user?.impersonationSessionId),
+      impersonated: Boolean(
+        req.user?.actorSub || req.user?.impersonationSessionId,
+      ),
       mfaVerified: proof !== null,
     };
     req.principalActor = actor;
     if (spec.scope === 'self' || spec.scope === 'service') return true;
     const source = spec.scope === 'body' ? req.body : req.query;
     const organizationId =
-      typeof source?.organization_id === 'string' ? source.organization_id : null;
-    const decision = await evaluatePrincipalAuthority(createPrismaGrantStore(this.prisma), {
-      tenantId,
-      principalId,
-      organizationId,
-      operationId: spec.operationId,
-      at: new Date(),
-      context: { path: 'request', mfaVerified: actor.mfaVerified },
-    });
+      typeof source?.organization_id === 'string'
+        ? source.organization_id
+        : null;
+    const decision = await evaluatePrincipalAuthority(
+      createPrismaGrantStore(this.prisma),
+      {
+        tenantId,
+        principalId,
+        organizationId,
+        operationId: spec.operationId,
+        at: new Date(),
+        context: { path: 'request', mfaVerified: actor.mfaVerified },
+      },
+    );
     if (!decision.allowed) {
       this.logger.warn(`access denied: ${spec.operationId} ${decision.reason}`);
       throw new ForbiddenException(ACCESS_DENIED);

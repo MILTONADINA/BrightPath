@@ -22,10 +22,8 @@ part 'tvet_placement_supervisor_view_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementSupervisorViewDto
     implements
-        Built<
-          TvetPlacementSupervisorViewDto,
-          TvetPlacementSupervisorViewDtoBuilder
-        > {
+        Built<TvetPlacementSupervisorViewDto,
+            TvetPlacementSupervisorViewDtoBuilder> {
   @BuiltValueField(wireName: r'placement')
   TvetPlacementSupervisorPlacementDto get placement;
 
@@ -43,9 +41,9 @@ abstract class TvetPlacementSupervisorViewDto
 
   TvetPlacementSupervisorViewDto._();
 
-  factory TvetPlacementSupervisorViewDto([
-    void updates(TvetPlacementSupervisorViewDtoBuilder b),
-  ]) = _$TvetPlacementSupervisorViewDto;
+  factory TvetPlacementSupervisorViewDto(
+          [void updates(TvetPlacementSupervisorViewDtoBuilder b)]) =
+      _$TvetPlacementSupervisorViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementSupervisorViewDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$TvetPlacementSupervisorViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementSupervisorViewDto,
-    _$TvetPlacementSupervisorViewDto,
+    _$TvetPlacementSupervisorViewDto
   ];
 
   @override
@@ -79,9 +77,8 @@ class _$TvetPlacementSupervisorViewDtoSerializer
     yield r'entries';
     yield serializers.serialize(
       object.entries,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TvetPlacementSupervisorEntryDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TvetPlacementSupervisorEntryDto)]),
     );
     yield r'page';
     yield serializers.serialize(
@@ -106,11 +103,9 @@ class _$TvetPlacementSupervisorViewDtoSerializer
     TvetPlacementSupervisorViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -135,9 +130,8 @@ class _$TvetPlacementSupervisorViewDtoSerializer
         case r'entries':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TvetPlacementSupervisorEntryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TvetPlacementSupervisorEntryDto)]),
           ) as BuiltList<TvetPlacementSupervisorEntryDto>;
           result.entries.replace(valueDes);
           break;

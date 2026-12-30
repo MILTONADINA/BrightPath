@@ -22,6 +22,7 @@ import {
 import { explicitCurrencyOrNull } from './currency-default';
 import { resolveFinanceTenant } from './finance-tenant-context.helper';
 import { FinanceProviderGate } from './finance-provider-decision-gate.helper';
+import type { PromptDispatchAdmission } from './prompt-dispatch-admission.helper';
 
 type PaymentByReference = {
   id: string;
@@ -34,12 +35,7 @@ type PaymentByReference = {
 } | null;
 type AirtelResult = { id: string; transactionId?: string; error?: string };
 
-/**
- * Backs the portal's `/payments/*` PaymentGateway abstraction. Every read/write
- * is tenant-scoped from the caller's JWT (never a client-supplied tenant); a
- * no-tenant caller gets an honest empty/failure; parent/student callers are
- * constrained to their accessible students on the by-reference lookup.
- */
+/** Tenant-scoped `/payments/*` adapters; payer reads retain family isolation. */
 @Injectable()
 export class PaymentsGatewayService {
   private readonly logger = new Logger(PaymentsGatewayService.name);
@@ -132,6 +128,7 @@ export class PaymentsGatewayService {
     dto: AirtelInitiateDto,
     authorizedRoles?: string[],
     trustedTenantId?: string,
+    admission?: PromptDispatchAdmission,
   ): Promise<AirtelResult> {
     const request = {
       invoiceId: dto.invoiceId,
@@ -140,7 +137,7 @@ export class PaymentsGatewayService {
       reference: dto.reference,
     };
     const r =
-      trustedTenantId === undefined
+      trustedTenantId === undefined && admission === undefined
         ? await this.momo.initiate(userId, 'airtel', request, authorizedRoles)
         : await this.momo.initiate(
             userId,
@@ -148,6 +145,7 @@ export class PaymentsGatewayService {
             request,
             authorizedRoles,
             trustedTenantId,
+            ...(admission ? [admission] : []),
           );
     return {
       id: r.paymentId ?? '',

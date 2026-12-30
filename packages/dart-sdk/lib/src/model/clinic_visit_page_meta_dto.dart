@@ -37,9 +37,9 @@ abstract class ClinicVisitPageMetaDto
 
   ClinicVisitPageMetaDto._();
 
-  factory ClinicVisitPageMetaDto([
-    void updates(ClinicVisitPageMetaDtoBuilder b),
-  ]) = _$ClinicVisitPageMetaDto;
+  factory ClinicVisitPageMetaDto(
+          [void updates(ClinicVisitPageMetaDtoBuilder b)]) =
+      _$ClinicVisitPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicVisitPageMetaDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$ClinicVisitPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClinicVisitPageMetaDto,
-    _$ClinicVisitPageMetaDto,
+    _$ClinicVisitPageMetaDto
   ];
 
   @override
@@ -98,11 +98,9 @@ class _$ClinicVisitPageMetaDtoSerializer
     ClinicVisitPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

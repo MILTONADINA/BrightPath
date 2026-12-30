@@ -16,6 +16,7 @@ import {
   AssetEvidenceConditionEventDto,
   AssetEvidencePageQueryDto,
 } from './dto/asset-evidence.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -162,7 +163,7 @@ export async function appendConditionEvent(
         data: { condition, location, updated_at: new Date() },
       });
       if (count !== 1) throw staleCondition(current);
-      await tx.audit_logs.create({
+      await writeAuditWithFact(tx, {
         data: {
           tenant_id: ctx.tenantId,
           school_id: asset.organization_id,

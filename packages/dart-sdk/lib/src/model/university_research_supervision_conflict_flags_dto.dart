@@ -15,28 +15,28 @@ part 'university_research_supervision_conflict_flags_dto.g.dart';
 @BuiltValue()
 abstract class UniversityResearchSupervisionConflictFlagsDto
     implements
-        Built<
-          UniversityResearchSupervisionConflictFlagsDto,
-          UniversityResearchSupervisionConflictFlagsDtoBuilder
-        > {
+        Built<UniversityResearchSupervisionConflictFlagsDto,
+            UniversityResearchSupervisionConflictFlagsDtoBuilder> {
   /// True when the supervisor declared a conflict with this project student. No protected detail is disclosed.
   @BuiltValueField(wireName: r'declared_with_student')
   bool get declaredWithStudent;
 
   UniversityResearchSupervisionConflictFlagsDto._();
 
-  factory UniversityResearchSupervisionConflictFlagsDto([
-    void updates(UniversityResearchSupervisionConflictFlagsDtoBuilder b),
-  ]) = _$UniversityResearchSupervisionConflictFlagsDto;
+  factory UniversityResearchSupervisionConflictFlagsDto(
+          [void updates(
+              UniversityResearchSupervisionConflictFlagsDtoBuilder b)]) =
+      _$UniversityResearchSupervisionConflictFlagsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchSupervisionConflictFlagsDtoBuilder b,
-  ) => b;
+          UniversityResearchSupervisionConflictFlagsDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityResearchSupervisionConflictFlagsDto>
-  get serializer => _$UniversityResearchSupervisionConflictFlagsDtoSerializer();
+      get serializer =>
+          _$UniversityResearchSupervisionConflictFlagsDtoSerializer();
 }
 
 class _$UniversityResearchSupervisionConflictFlagsDtoSerializer
@@ -45,7 +45,7 @@ class _$UniversityResearchSupervisionConflictFlagsDtoSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchSupervisionConflictFlagsDto,
-    _$UniversityResearchSupervisionConflictFlagsDto,
+    _$UniversityResearchSupervisionConflictFlagsDto
   ];
 
   @override
@@ -69,11 +69,9 @@ class _$UniversityResearchSupervisionConflictFlagsDtoSerializer
     UniversityResearchSupervisionConflictFlagsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

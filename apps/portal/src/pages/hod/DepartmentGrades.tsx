@@ -4,7 +4,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import ErrorIcon from "@mui/icons-material/Error";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { fetchDepartmentPendingGrades, verifyGrades as verifyGradesApi } from "@/lib/api/hod";
+import { fetchDepartmentPendingGrades, fetchHodCapabilities, verifyGrades as verifyGradesApi } from "@/lib/api/hod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +25,10 @@ const DepartmentGrades = () => {
   const { data: department, isLoading: deptLoading, error: deptError, refetch: refetchDepartment } = useHODDepartment();
   const queryClient = useQueryClient();
   const [selectedGrades, setSelectedGrades] = useState<Set<string>>(new Set());
+  // Verify follows GET /hod/capabilities (a BP-GRADE-APPROVE-001 grant in this
+  // department's school), never headship or a role label (feature 13 FR-002).
+  const { data: hodCaps, isLoading: capsLoading } = useQuery({ queryKey: ["hod-capabilities"], queryFn: fetchHodCapabilities, staleTime: 60_000, retry: false });
+  const canVerify = !!department?.id && !!hodCaps?.verifyGrades && hodCaps.departmentIds.includes(department.id);
 
   // Get pending grades for department courses
   const { data: pendingGrades, isLoading: gradesLoading, error: gradesError, refetch: refetchGrades } = useQuery({
@@ -34,16 +38,12 @@ const DepartmentGrades = () => {
 
       return fetchDepartmentPendingGrades(department.id);
     },
-    enabled: !!department?.id && !!profile?.tenant_id,
+    enabled: canVerify && !!profile?.tenant_id,
   });
 
   // Verify grades mutation
   const verifyMutation = useMutation({
     mutationFn: async (gradeIds: string[]) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("User profile not found");
-      }
-
       if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile not found");
       }
@@ -153,25 +153,27 @@ const DepartmentGrades = () => {
             {department.name} - Verify grades and track quality
           </Box>
         </div>
-        <Button
-          onClick={handleVerifySelected}
-          disabled={selectedGrades.size === 0 || verifyMutation.isPending}
-        >
-          <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
-          Verify Selected ({selectedGrades.size})
-        </Button>
+        {canVerify && (
+          <Button
+            onClick={handleVerifySelected}
+            disabled={selectedGrades.size === 0 || verifyMutation.isPending}
+          >
+            <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
+            Verify Selected ({selectedGrades.size})
+          </Button>
+        )}
       </Box>
 
       {/* Summary Cards — suppressed on a failed read (INV-TRUTH-001): a zero
           pending count is a claim about the department, not a rendered outage. */}
-      {!gradesError && <DepartmentGradesSummaryCards
+      {canVerify && !gradesError && <DepartmentGradesSummaryCards
         pendingCount={pendingGrades?.length || 0}
         selectedCount={selectedGrades.size}
         assessmentCount={Object.keys(gradesByAssessment || {}).length}
       />}
 
       {/* Pending Grades */}
-      {gradesLoading ? (
+      {gradesLoading || capsLoading ? (
         <Card>
           <CardContent sx={{ pt: 3 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -181,6 +183,11 @@ const DepartmentGrades = () => {
             </Box>
           </CardContent>
         </Card>
+      ) : !canVerify ? (
+        <Alert>
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
+          <AlertDescription>You do not hold grade approval for this department's school, so there is nothing for you to verify here.</AlertDescription>
+        </Alert>
       ) : gradesError ? (
         // INV-TRUTH-001: a rejected pending-grades read must not render the
         // all-clear alert below — "All department grades are up to date!" is a

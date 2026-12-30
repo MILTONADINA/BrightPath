@@ -18,10 +18,8 @@ part 'transcript_readiness_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptReadinessResponseDto
     implements
-        Built<
-          TranscriptReadinessResponseDto,
-          TranscriptReadinessResponseDtoBuilder
-        > {
+        Built<TranscriptReadinessResponseDto,
+            TranscriptReadinessResponseDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   TranscriptReadinessResponseDtoStatusEnum get status;
   // enum statusEnum {  ready,  not_configured,  };
@@ -38,9 +36,9 @@ abstract class TranscriptReadinessResponseDto
 
   TranscriptReadinessResponseDto._();
 
-  factory TranscriptReadinessResponseDto([
-    void updates(TranscriptReadinessResponseDtoBuilder b),
-  ]) = _$TranscriptReadinessResponseDto;
+  factory TranscriptReadinessResponseDto(
+          [void updates(TranscriptReadinessResponseDtoBuilder b)]) =
+      _$TranscriptReadinessResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptReadinessResponseDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$TranscriptReadinessResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptReadinessResponseDto,
-    _$TranscriptReadinessResponseDto,
+    _$TranscriptReadinessResponseDto
   ];
 
   @override
@@ -75,18 +73,16 @@ class _$TranscriptReadinessResponseDtoSerializer
       yield r'operation';
       yield serializers.serialize(
         object.operation,
-        specifiedType: const FullType(
-          TranscriptReadinessResponseDtoOperationEnum,
-        ),
+        specifiedType:
+            const FullType(TranscriptReadinessResponseDtoOperationEnum),
       );
     }
     if (object.missing != null) {
       yield r'missing';
       yield serializers.serialize(
         object.missing,
-        specifiedType: const FullType(BuiltList, [
-          FullType(TranscriptReadinessResponseDtoMissingEnum),
-        ]),
+        specifiedType: const FullType(
+            BuiltList, [FullType(TranscriptReadinessResponseDtoMissingEnum)]),
       );
     }
   }
@@ -97,11 +93,9 @@ class _$TranscriptReadinessResponseDtoSerializer
     TranscriptReadinessResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -119,27 +113,24 @@ class _$TranscriptReadinessResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptReadinessResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TranscriptReadinessResponseDtoStatusEnum),
           ) as TranscriptReadinessResponseDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'operation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptReadinessResponseDtoOperationEnum,
-            ),
+            specifiedType:
+                const FullType(TranscriptReadinessResponseDtoOperationEnum),
           ) as TranscriptReadinessResponseDtoOperationEnum;
           result.operation = valueDes;
           break;
         case r'missing':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TranscriptReadinessResponseDtoMissingEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(TranscriptReadinessResponseDtoMissingEnum)]),
           ) as BuiltList<TranscriptReadinessResponseDtoMissingEnum>;
           result.missing.replace(valueDes);
           break;
@@ -213,10 +204,10 @@ class TranscriptReadinessResponseDtoOperationEnum extends EnumClass {
       _$transcriptReadinessResponseDtoOperationEnum_fee;
 
   static Serializer<TranscriptReadinessResponseDtoOperationEnum>
-  get serializer => _$transcriptReadinessResponseDtoOperationEnumSerializer;
+      get serializer => _$transcriptReadinessResponseDtoOperationEnumSerializer;
 
   const TranscriptReadinessResponseDtoOperationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptReadinessResponseDtoOperationEnum> get values =>
       _$transcriptReadinessResponseDtoOperationEnumValues;

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
+import { readInvoiceNetAllocations } from './invoice-ledger-projection.helper';
 
 /**
  * Invoice states a cancel/void may legitimately move FROM. A terminal state
@@ -39,6 +40,16 @@ export async function applyInvoiceCancel(
     context: 'Invoice cancellation',
     actorScope,
   });
+  // Shares the tenant writer lock with allocation; read only after locking.
+  const allocated = await readInvoiceNetAllocations(
+    prisma,
+    tenantId,
+    [invoiceId],
+    actorScope,
+  );
+  if (allocated.has(invoiceId) && !allocated.get(invoiceId)?.isZero()) {
+    throw new ConflictException('Invoice has ledger-allocated settlements');
+  }
   const { count } = await prisma.invoices.updateMany({
     where: {
       id: invoiceId,

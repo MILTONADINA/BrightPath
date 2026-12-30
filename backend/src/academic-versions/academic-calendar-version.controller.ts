@@ -12,7 +12,6 @@ import {
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -36,6 +35,10 @@ import {
   RecordBoundaryCalendarPublishDto,
   RecordBoundaryCalendarViewDto,
 } from './dto/record-boundary-calendar.dto';
+import {
+  ApiCalendarPageOk,
+  ApiCalendarValidationOk,
+} from './academic-versions-docs.helper';
 
 /**
  * School calendar versions (BP-ACADEMIC-CALENDAR-001, FR-003, FR-004). Every
@@ -86,7 +89,7 @@ export class AcademicCalendarVersionController {
     summary:
       'Version history of one academic year, newest first (max 100 per page)',
   })
-  @ApiOkResponse({ description: 'Page of calendar versions with their terms' })
+  @ApiCalendarPageOk()
   list(
     @Req() req: SchoolCapabilityRequest,
     @Query() query: RecordBoundaryCalendarListQueryDto,
@@ -103,9 +106,7 @@ export class AcademicCalendarVersionController {
   @ApiOperation({
     summary: 'Draft errors of a calendar version, as the editor sees them',
   })
-  @ApiOkResponse({
-    description: 'Every current validation error; empty when publishable',
-  })
+  @ApiCalendarValidationOk()
   validation(
     @Req() req: SchoolCapabilityRequest,
     @Param('id', ParseUUIDPipe) id: string,

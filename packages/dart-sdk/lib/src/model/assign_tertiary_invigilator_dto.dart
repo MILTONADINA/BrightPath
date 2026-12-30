@@ -17,10 +17,8 @@ part 'assign_tertiary_invigilator_dto.g.dart';
 @BuiltValue()
 abstract class AssignTertiaryInvigilatorDto
     implements
-        Built<
-          AssignTertiaryInvigilatorDto,
-          AssignTertiaryInvigilatorDtoBuilder
-        > {
+        Built<AssignTertiaryInvigilatorDto,
+            AssignTertiaryInvigilatorDtoBuilder> {
   /// Tertiary exam timetable slot
   @BuiltValueField(wireName: r'tertiary_exam_timetable_id')
   String get tertiaryExamTimetableId;
@@ -35,9 +33,9 @@ abstract class AssignTertiaryInvigilatorDto
 
   AssignTertiaryInvigilatorDto._();
 
-  factory AssignTertiaryInvigilatorDto([
-    void updates(AssignTertiaryInvigilatorDtoBuilder b),
-  ]) = _$AssignTertiaryInvigilatorDto;
+  factory AssignTertiaryInvigilatorDto(
+          [void updates(AssignTertiaryInvigilatorDtoBuilder b)]) =
+      _$AssignTertiaryInvigilatorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignTertiaryInvigilatorDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$AssignTertiaryInvigilatorDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssignTertiaryInvigilatorDto,
-    _$AssignTertiaryInvigilatorDto,
+    _$AssignTertiaryInvigilatorDto
   ];
 
   @override
@@ -88,11 +86,9 @@ class _$AssignTertiaryInvigilatorDtoSerializer
     AssignTertiaryInvigilatorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

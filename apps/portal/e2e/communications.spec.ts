@@ -11,6 +11,7 @@ import { expectAuthenticatedView, realPageErrors } from './authenticated-view';
 test.describe('Communications Flow', () => {
   test.describe('Authenticated communications routes', () => {
     test.describe('teacher principal', () => {
+      // skip-ledger: users-S1
       test.skip(!authRequirements.teacher.available, authRequirements.teacher.notVerified);
 
       test('teacher messages page renders without crashing', async ({ teacherPage: page }) => {
@@ -23,6 +24,7 @@ test.describe('Communications Flow', () => {
     });
 
     test.describe('admin principal', () => {
+      // skip-ledger: users-S1
       test.skip(!authRequirements.admin.available, authRequirements.admin.notVerified);
 
       test('announcements broadcast page renders without crashing', async ({ adminPage: page }) => {

@@ -16,10 +16,8 @@ part 'alumni_community_link_report_dto.g.dart';
 @BuiltValue()
 abstract class AlumniCommunityLinkReportDto
     implements
-        Built<
-          AlumniCommunityLinkReportDto,
-          AlumniCommunityLinkReportDtoBuilder
-        > {
+        Built<AlumniCommunityLinkReportDto,
+            AlumniCommunityLinkReportDtoBuilder> {
   /// Client intent id (idempotency)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -29,9 +27,9 @@ abstract class AlumniCommunityLinkReportDto
 
   AlumniCommunityLinkReportDto._();
 
-  factory AlumniCommunityLinkReportDto([
-    void updates(AlumniCommunityLinkReportDtoBuilder b),
-  ]) = _$AlumniCommunityLinkReportDto;
+  factory AlumniCommunityLinkReportDto(
+          [void updates(AlumniCommunityLinkReportDtoBuilder b)]) =
+      _$AlumniCommunityLinkReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniCommunityLinkReportDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$AlumniCommunityLinkReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniCommunityLinkReportDto,
-    _$AlumniCommunityLinkReportDto,
+    _$AlumniCommunityLinkReportDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$AlumniCommunityLinkReportDtoSerializer
     AlumniCommunityLinkReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

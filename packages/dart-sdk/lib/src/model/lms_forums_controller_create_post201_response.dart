@@ -20,10 +20,8 @@ part 'lms_forums_controller_create_post201_response.g.dart';
 @BuiltValue()
 abstract class LmsForumsControllerCreatePost201Response
     implements
-        Built<
-          LmsForumsControllerCreatePost201Response,
-          LmsForumsControllerCreatePost201ResponseBuilder
-        > {
+        Built<LmsForumsControllerCreatePost201Response,
+            LmsForumsControllerCreatePost201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class LmsForumsControllerCreatePost201Response
 
   LmsForumsControllerCreatePost201Response._();
 
-  factory LmsForumsControllerCreatePost201Response([
-    void updates(LmsForumsControllerCreatePost201ResponseBuilder b),
-  ]) = _$LmsForumsControllerCreatePost201Response;
+  factory LmsForumsControllerCreatePost201Response(
+          [void updates(LmsForumsControllerCreatePost201ResponseBuilder b)]) =
+      _$LmsForumsControllerCreatePost201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsForumsControllerCreatePost201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$LmsForumsControllerCreatePost201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsForumsControllerCreatePost201Response,
-    _$LmsForumsControllerCreatePost201Response,
+    _$LmsForumsControllerCreatePost201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$LmsForumsControllerCreatePost201ResponseSerializer
     LmsForumsControllerCreatePost201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

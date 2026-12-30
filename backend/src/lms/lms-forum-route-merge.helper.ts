@@ -22,7 +22,9 @@ import type { LmsDiscussionCapabilityId } from '../common/capabilities/lms-discu
  * to feature 67, so the feature 67 lock survives and also carries the
  * feature 68 staff-role gate and transition rate limit.
  */
-export const RequiresRemovedDiscussionCapability = (capability: LmsDiscussionCapabilityId) =>
+export const RequiresRemovedDiscussionCapability = (
+  capability: LmsDiscussionCapabilityId,
+) =>
   applyDecorators(
     UseGuards(LmsDiscussionCapabilityGuard),
     RequiresLmsDiscussionCapability(capability),

@@ -30,10 +30,8 @@ part 'boarding_reconciliation_item_dto.g.dart';
 @BuiltValue()
 abstract class BoardingReconciliationItemDto
     implements
-        Built<
-          BoardingReconciliationItemDto,
-          BoardingReconciliationItemDtoBuilder
-        > {
+        Built<BoardingReconciliationItemDto,
+            BoardingReconciliationItemDtoBuilder> {
   /// Use with POST .../{id}/resolve
   @BuiltValueField(wireName: r'id')
   String get id;
@@ -75,7 +73,7 @@ abstract class BoardingReconciliationItemDto
 
   @BuiltValueField(wireName: r'resolution_options')
   BuiltList<BoardingReconciliationItemDtoResolutionOptionsEnum>
-  get resolutionOptions;
+      get resolutionOptions;
   // enum resolutionOptionsEnum {  CONFIRMED_PRESENT,  CONFIRMED_ELSEWHERE_BY_PROCEDURE,  ESCALATED_TO_PHYSICAL_PROCEDURE,  };
 
   @BuiltValueField(wireName: r'latest_resolution')
@@ -83,9 +81,9 @@ abstract class BoardingReconciliationItemDto
 
   BoardingReconciliationItemDto._();
 
-  factory BoardingReconciliationItemDto([
-    void updates(BoardingReconciliationItemDtoBuilder b),
-  ]) = _$BoardingReconciliationItemDto;
+  factory BoardingReconciliationItemDto(
+          [void updates(BoardingReconciliationItemDtoBuilder b)]) =
+      _$BoardingReconciliationItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingReconciliationItemDtoBuilder b) => b;
@@ -100,7 +98,7 @@ class _$BoardingReconciliationItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     BoardingReconciliationItemDto,
-    _$BoardingReconciliationItemDto,
+    _$BoardingReconciliationItemDto
   ];
 
   @override
@@ -170,16 +168,14 @@ class _$BoardingReconciliationItemDtoSerializer
     yield r'observations';
     yield serializers.serialize(
       object.observations,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BoardingReconciliationObservationDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(BoardingReconciliationObservationDto)]),
     );
     yield r'resolution_options';
     yield serializers.serialize(
       object.resolutionOptions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BoardingReconciliationItemDtoResolutionOptionsEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(BoardingReconciliationItemDtoResolutionOptionsEnum)]),
     );
     yield r'latest_resolution';
     yield object.latestResolution == null
@@ -187,8 +183,7 @@ class _$BoardingReconciliationItemDtoSerializer
         : serializers.serialize(
             object.latestResolution,
             specifiedType: const FullType.nullable(
-              BoardingReconciliationLatestResolutionDto,
-            ),
+                BoardingReconciliationLatestResolutionDto),
           );
   }
 
@@ -198,11 +193,9 @@ class _$BoardingReconciliationItemDtoSerializer
     BoardingReconciliationItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -227,9 +220,8 @@ class _$BoardingReconciliationItemDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              BoardingReconciliationItemDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(BoardingReconciliationItemDtoKindEnum),
           ) as BoardingReconciliationItemDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -244,9 +236,8 @@ class _$BoardingReconciliationItemDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              BoardingReconciliationItemDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(BoardingReconciliationItemDtoStatusEnum),
           ) as BoardingReconciliationItemDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -297,18 +288,16 @@ class _$BoardingReconciliationItemDtoSerializer
         case r'observations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BoardingReconciliationObservationDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(BoardingReconciliationObservationDto)]),
           ) as BuiltList<BoardingReconciliationObservationDto>;
           result.observations.replace(valueDes);
           break;
         case r'resolution_options':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BoardingReconciliationItemDtoResolutionOptionsEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(BoardingReconciliationItemDtoResolutionOptionsEnum)]),
           ) as BuiltList<BoardingReconciliationItemDtoResolutionOptionsEnum>;
           result.resolutionOptions.replace(valueDes);
           break;
@@ -316,8 +305,7 @@ class _$BoardingReconciliationItemDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              BoardingReconciliationLatestResolutionDto,
-            ),
+                BoardingReconciliationLatestResolutionDto),
           ) as BoardingReconciliationLatestResolutionDto?;
           if (valueDes == null) continue;
           result.latestResolution.replace(valueDes);
@@ -398,27 +386,27 @@ class BoardingReconciliationItemDtoStatusEnum extends EnumClass {
 class BoardingReconciliationItemDtoResolutionOptionsEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'CONFIRMED_PRESENT')
   static const BoardingReconciliationItemDtoResolutionOptionsEnum
-  CONFIRMED_PRESENT =
+      CONFIRMED_PRESENT =
       _$boardingReconciliationItemDtoResolutionOptionsEnum_CONFIRMED_PRESENT;
   @BuiltValueEnumConst(wireName: r'CONFIRMED_ELSEWHERE_BY_PROCEDURE')
   static const BoardingReconciliationItemDtoResolutionOptionsEnum
-  CONFIRMED_ELSEWHERE_BY_PROCEDURE =
+      CONFIRMED_ELSEWHERE_BY_PROCEDURE =
       _$boardingReconciliationItemDtoResolutionOptionsEnum_CONFIRMED_ELSEWHERE_BY_PROCEDURE;
   @BuiltValueEnumConst(wireName: r'ESCALATED_TO_PHYSICAL_PROCEDURE')
   static const BoardingReconciliationItemDtoResolutionOptionsEnum
-  ESCALATED_TO_PHYSICAL_PROCEDURE =
+      ESCALATED_TO_PHYSICAL_PROCEDURE =
       _$boardingReconciliationItemDtoResolutionOptionsEnum_ESCALATED_TO_PHYSICAL_PROCEDURE;
 
   static Serializer<BoardingReconciliationItemDtoResolutionOptionsEnum>
-  get serializer =>
-      _$boardingReconciliationItemDtoResolutionOptionsEnumSerializer;
+      get serializer =>
+          _$boardingReconciliationItemDtoResolutionOptionsEnumSerializer;
 
   const BoardingReconciliationItemDtoResolutionOptionsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<BoardingReconciliationItemDtoResolutionOptionsEnum>
-  get values => _$boardingReconciliationItemDtoResolutionOptionsEnumValues;
+      get values => _$boardingReconciliationItemDtoResolutionOptionsEnumValues;
   static BoardingReconciliationItemDtoResolutionOptionsEnum valueOf(
-    String name,
-  ) => _$boardingReconciliationItemDtoResolutionOptionsEnumValueOf(name);
+          String name) =>
+      _$boardingReconciliationItemDtoResolutionOptionsEnumValueOf(name);
 }

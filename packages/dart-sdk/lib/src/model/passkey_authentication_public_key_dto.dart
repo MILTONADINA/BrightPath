@@ -23,10 +23,8 @@ part 'passkey_authentication_public_key_dto.g.dart';
 @BuiltValue()
 abstract class PasskeyAuthenticationPublicKeyDto
     implements
-        Built<
-          PasskeyAuthenticationPublicKeyDto,
-          PasskeyAuthenticationPublicKeyDtoBuilder
-        > {
+        Built<PasskeyAuthenticationPublicKeyDto,
+            PasskeyAuthenticationPublicKeyDtoBuilder> {
   @BuiltValueField(wireName: r'challenge')
   String get challenge;
 
@@ -49,9 +47,9 @@ abstract class PasskeyAuthenticationPublicKeyDto
 
   PasskeyAuthenticationPublicKeyDto._();
 
-  factory PasskeyAuthenticationPublicKeyDto([
-    void updates(PasskeyAuthenticationPublicKeyDtoBuilder b),
-  ]) = _$PasskeyAuthenticationPublicKeyDto;
+  factory PasskeyAuthenticationPublicKeyDto(
+          [void updates(PasskeyAuthenticationPublicKeyDtoBuilder b)]) =
+      _$PasskeyAuthenticationPublicKeyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PasskeyAuthenticationPublicKeyDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$PasskeyAuthenticationPublicKeyDtoSerializer
   @override
   final Iterable<Type> types = const [
     PasskeyAuthenticationPublicKeyDto,
-    _$PasskeyAuthenticationPublicKeyDto,
+    _$PasskeyAuthenticationPublicKeyDto
   ];
 
   @override
@@ -90,9 +88,8 @@ class _$PasskeyAuthenticationPublicKeyDtoSerializer
     yield r'userVerification';
     yield serializers.serialize(
       object.userVerification,
-      specifiedType: const FullType(
-        PasskeyAuthenticationPublicKeyDtoUserVerificationEnum,
-      ),
+      specifiedType:
+          const FullType(PasskeyAuthenticationPublicKeyDtoUserVerificationEnum),
     );
     if (object.timeout != null) {
       yield r'timeout';
@@ -104,9 +101,8 @@ class _$PasskeyAuthenticationPublicKeyDtoSerializer
     yield r'allowCredentials';
     yield serializers.serialize(
       object.allowCredentials,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PasskeyCredentialDescriptorDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PasskeyCredentialDescriptorDto)]),
     );
     if (object.extensions != null) {
       yield r'extensions';
@@ -123,11 +119,9 @@ class _$PasskeyAuthenticationPublicKeyDtoSerializer
     PasskeyAuthenticationPublicKeyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -160,8 +154,7 @@ class _$PasskeyAuthenticationPublicKeyDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              PasskeyAuthenticationPublicKeyDtoUserVerificationEnum,
-            ),
+                PasskeyAuthenticationPublicKeyDtoUserVerificationEnum),
           ) as PasskeyAuthenticationPublicKeyDtoUserVerificationEnum;
           result.userVerification = valueDes;
           break;
@@ -175,9 +168,8 @@ class _$PasskeyAuthenticationPublicKeyDtoSerializer
         case r'allowCredentials':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PasskeyCredentialDescriptorDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PasskeyCredentialDescriptorDto)]),
           ) as BuiltList<PasskeyCredentialDescriptorDto>;
           result.allowCredentials.replace(valueDes);
           break;
@@ -223,15 +215,16 @@ class PasskeyAuthenticationPublicKeyDtoUserVerificationEnum extends EnumClass {
       _$passkeyAuthenticationPublicKeyDtoUserVerificationEnum_required_;
 
   static Serializer<PasskeyAuthenticationPublicKeyDtoUserVerificationEnum>
-  get serializer =>
-      _$passkeyAuthenticationPublicKeyDtoUserVerificationEnumSerializer;
+      get serializer =>
+          _$passkeyAuthenticationPublicKeyDtoUserVerificationEnumSerializer;
 
   const PasskeyAuthenticationPublicKeyDtoUserVerificationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PasskeyAuthenticationPublicKeyDtoUserVerificationEnum>
-  get values => _$passkeyAuthenticationPublicKeyDtoUserVerificationEnumValues;
+      get values =>
+          _$passkeyAuthenticationPublicKeyDtoUserVerificationEnumValues;
   static PasskeyAuthenticationPublicKeyDtoUserVerificationEnum valueOf(
-    String name,
-  ) => _$passkeyAuthenticationPublicKeyDtoUserVerificationEnumValueOf(name);
+          String name) =>
+      _$passkeyAuthenticationPublicKeyDtoUserVerificationEnumValueOf(name);
 }

@@ -95,7 +95,7 @@ fi
 bootstrap_platform_operator() {
   local operator_id grants backend_node
   operator_id="$(seeded_operator_id)"
-  if ! printf '%s' "$operator_id" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'; then
+  if ! grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' <<<"$operator_id"; then
     log "refusing: the seeded operator (synthetic.operator@example.org) has no active profile, so there is no principal to bootstrap"
     return 1
   fi

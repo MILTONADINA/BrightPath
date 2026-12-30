@@ -185,7 +185,12 @@ describe('FR-012 (BP-BLUEPRINT-0585-001) official verification over exact bytes'
           }),
         )
       ).map((e) => e.property);
-    for (const ok of ['AAAA', 'AA==', 'AAA=', Buffer.from('transcript').toString('base64')]) {
+    for (const ok of [
+      'AAAA',
+      'AA==',
+      'AAA=',
+      Buffer.from('transcript').toString('base64'),
+    ]) {
       expect(await check(ok)).toEqual([]);
     }
     for (const bad of ['AAA', '====', 'A===', 'AA=A', 'AA AA', 'AA-_']) {

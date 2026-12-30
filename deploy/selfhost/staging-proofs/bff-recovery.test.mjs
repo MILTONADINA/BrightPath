@@ -246,15 +246,16 @@ test('recovery: start -> sink link -> complete -> sign in with the new password'
   const cookie = sessionCookie(login);
   const csrf = login.json?.data?.csrfToken;
   assert.equal(typeof csrf, 'string', 'login returned no CSRF value');
+  assert.equal(typeof login.json?.data?.subjectReference, 'string', 'login returned no subject reference');
 
   const status = await request('GET', '/api/v1/auth/web-session/status', {
     headers: { ...sameOrigin, Cookie: cookie },
   });
   assert.equal(status.status, 200, `status returned ${status.status} with a live cookie`);
   assert.equal(
-    status.json?.data?.principal?.userId,
-    login.json?.data?.principal?.userId,
-    'the cookie principal is a different user from the sign-in',
+    status.json?.data?.principal?.subjectReference,
+    login.json?.data?.subjectReference,
+    'the status read names a different subject from the sign-in',
   );
 
   // 5. The link is single-use: the same token with a new intent is refused.

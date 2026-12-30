@@ -12,27 +12,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const SRC_DIR = join(__dirname, '..', 'src');
 
-const ERROR_PATTERNS = [
-  {
-    name: 'Missing null check before property access',
-    pattern: /\w+\.\w+\.\w+/g,
-    description: 'Potential chained property access without null checks',
-    severity: 'medium'
-  },
-  {
-    name: 'Direct array access without length check',
-    pattern: /\[0\]|\[1\]/g,
-    description: 'Array index access without checking length',
-    severity: 'low'
-  },
-  {
-    name: 'Missing error handling in async functions',
-    pattern: /async\s+function\s+\w+[^{]*\{[^}]*await[^}]*\}/g,
-    description: 'Async functions that might need try-catch',
-    severity: 'low'
-  }
-];
-
 async function scanFile(filePath) {
   try {
     const content = await readFile(filePath, 'utf-8');
@@ -58,7 +37,7 @@ async function scanFile(filePath) {
     });
 
     return issues;
-  } catch (error) {
+  } catch {
     return [];
   }
 }

@@ -20,10 +20,8 @@ part 'tertiary_attendance_policy_controller_engagement_indicators200_response.g.
 @BuiltValue()
 abstract class TertiaryAttendancePolicyControllerEngagementIndicators200Response
     implements
-        Built<
-          TertiaryAttendancePolicyControllerEngagementIndicators200Response,
-          TertiaryAttendancePolicyControllerEngagementIndicators200ResponseBuilder
-        > {
+        Built<TertiaryAttendancePolicyControllerEngagementIndicators200Response,
+            TertiaryAttendancePolicyControllerEngagementIndicators200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,35 +36,33 @@ abstract class TertiaryAttendancePolicyControllerEngagementIndicators200Response
 
   TertiaryAttendancePolicyControllerEngagementIndicators200Response._();
 
-  factory TertiaryAttendancePolicyControllerEngagementIndicators200Response([
-    void updates(
-      TertiaryAttendancePolicyControllerEngagementIndicators200ResponseBuilder
-      b,
-    ),
-  ]) = _$TertiaryAttendancePolicyControllerEngagementIndicators200Response;
+  factory TertiaryAttendancePolicyControllerEngagementIndicators200Response(
+          [void updates(
+              TertiaryAttendancePolicyControllerEngagementIndicators200ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendancePolicyControllerEngagementIndicators200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendancePolicyControllerEngagementIndicators200ResponseBuilder b,
-  ) => b;
+          TertiaryAttendancePolicyControllerEngagementIndicators200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TertiaryAttendancePolicyControllerEngagementIndicators200Response
-  >
-  get serializer =>
-      _$TertiaryAttendancePolicyControllerEngagementIndicators200ResponseSerializer();
+          TertiaryAttendancePolicyControllerEngagementIndicators200Response>
+      get serializer =>
+          _$TertiaryAttendancePolicyControllerEngagementIndicators200ResponseSerializer();
 }
 
 class _$TertiaryAttendancePolicyControllerEngagementIndicators200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendancePolicyControllerEngagementIndicators200Response
-        > {
+            TertiaryAttendancePolicyControllerEngagementIndicators200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendancePolicyControllerEngagementIndicators200Response,
-    _$TertiaryAttendancePolicyControllerEngagementIndicators200Response,
+    _$TertiaryAttendancePolicyControllerEngagementIndicators200Response
   ];
 
   @override
@@ -110,11 +106,9 @@ class _$TertiaryAttendancePolicyControllerEngagementIndicators200ResponseSeriali
     TertiaryAttendancePolicyControllerEngagementIndicators200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +117,7 @@ class _$TertiaryAttendancePolicyControllerEngagementIndicators200ResponseSeriali
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendancePolicyControllerEngagementIndicators200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

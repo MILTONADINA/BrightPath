@@ -14,6 +14,8 @@ import {
   assertReportCardStudentAccess,
 } from './report-card-email-authz.helper';
 import { reserveReportCardEmail } from './report-card-email-reservation.helper';
+import { assertLearnerGradesPublished } from '../academic-publication/learner-grade-publication.helper';
+import { reportCardCoveredGrades } from './learner-grade-notification-coverage.helper';
 
 export interface SendReportCardResult {
   success: boolean;
@@ -83,6 +85,12 @@ export class ReportCardEmailService {
       select: { id: true },
     });
     if (!term) throw new NotFoundException('Term not found');
+    // Follow-up 2 (FR-014, FR-009): a report card tells a guardian grades, so
+    // it is refused unless every grade of the term is published to them
+    // through academic-publication; today it refuses before the queued row.
+    await assertLearnerGradesPublished(this.prisma, tenantId, () =>
+      reportCardCoveredGrades(this.prisma, tenantId, student.id, term.id),
+    );
 
     const recipientName =
       dto.recipientName ?? `${student.first_name} ${student.last_name}`;
@@ -133,7 +141,7 @@ export class ReportCardEmailService {
 
       const status = result.success ? 'sent' : 'failed';
       await this.prisma.report_card_email_log.update({
-        where: { id: log.id },
+        where: { id: log.id, tenant_id: tenantId },
         data: {
           status,
           sent_at: result.success ? new Date() : null,
@@ -146,7 +154,7 @@ export class ReportCardEmailService {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       await this.prisma.report_card_email_log.update({
-        where: { id: log.id },
+        where: { id: log.id, tenant_id: tenantId },
         data: { status: 'failed', error: message, updated_at: new Date() },
       });
       throw err;

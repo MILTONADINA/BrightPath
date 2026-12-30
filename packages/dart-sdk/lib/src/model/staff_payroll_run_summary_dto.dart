@@ -43,9 +43,9 @@ abstract class StaffPayrollRunSummaryDto
 
   StaffPayrollRunSummaryDto._();
 
-  factory StaffPayrollRunSummaryDto([
-    void updates(StaffPayrollRunSummaryDtoBuilder b),
-  ]) = _$StaffPayrollRunSummaryDto;
+  factory StaffPayrollRunSummaryDto(
+          [void updates(StaffPayrollRunSummaryDtoBuilder b)]) =
+      _$StaffPayrollRunSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollRunSummaryDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$StaffPayrollRunSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollRunSummaryDto,
-    _$StaffPayrollRunSummaryDto,
+    _$StaffPayrollRunSummaryDto
   ];
 
   @override
@@ -111,11 +111,9 @@ class _$StaffPayrollRunSummaryDtoSerializer
     StaffPayrollRunSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

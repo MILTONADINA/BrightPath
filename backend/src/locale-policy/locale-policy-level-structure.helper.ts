@@ -10,6 +10,7 @@ import {
 import type { LocalePolicyLevelStructureDto } from './dto/locale-policy-level-structure.dto';
 import { toPage } from './dto/locale-policy-common.dto';
 import { localePolicyNotFound, throwIfRefused } from './locale-policy-request';
+import { variantWithheld } from './locale-policy-variant-lifecycle.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -23,6 +24,10 @@ export type StructureRow = Prisma.academic_level_structuresGetPayload<{
 
 export const isoDate = (d: Date | null): string | null =>
   d ? d.toISOString().slice(0, 10) : null;
+
+/** A school-calendar date `YYYY-MM-DD` as the UTC midnight a `@db.Date` column stores. */
+export const calendarDayUtc = (value: string): Date =>
+  new Date(`${value}T00:00:00.000Z`);
 
 export function toStructureDto(
   row: StructureRow,
@@ -66,13 +71,19 @@ export async function schoolInstitutionType(
 
 /** FR-009: the variant must be explicitly admitted for this institution type. */
 export async function admittedVariant(
-  tx: Pick<Tx, 'institution_schema_variants'>,
+  tx: Pick<
+    Tx,
+    'institution_schema_variants' | 'institution_schema_variant_publications'
+  >,
   variantId: string,
   institutionType: string,
 ): Promise<SchemaVariant> {
-  const row = await tx.institution_schema_variants.findUnique({
-    where: { id: variantId },
-  });
+  // LC-004: only the version in force at the transaction time may be selected.
+  const row = (await variantWithheld(tx, variantId, new Date()))
+    ? null
+    : await tx.institution_schema_variants.findUnique({
+        where: { id: variantId },
+      });
   const variant: SchemaVariant | null = row
     ? {
         id: row.id,
@@ -121,10 +132,10 @@ export async function insertStructureVersion(
       effective_from: new Date(`${data.effectiveFrom}T00:00:00.000Z`),
       prior_version_id: data.priorVersionId,
       created_by: data.actorId,
+      // tenant_id, organization_id and structure_id come from the composite
+      // relation to this row; Prisma refuses them in the nested input.
       academic_levels: {
         create: data.levels.map((l) => ({
-          tenant_id: data.tenantId,
-          organization_id: data.organizationId,
           code: l.code,
           name: l.name.normalize('NFC'),
           ordinal: l.ordinal,

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { NotFoundException } from '@nestjs/common';
 import { UserRole } from '../../auth/roles.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -36,11 +37,16 @@ function build(grants: string[], sanction: unknown = undefined) {
         created_at: NOW,
       }),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {
     user_roles: {
-      findMany: jest.fn().mockResolvedValue([{ role: UserRole.PRINCIPAL, organization_id: SCHOOL }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { role: UserRole.PRINCIPAL, organization_id: SCHOOL },
+        ]),
     },
     disciplinary_sanctions: {
       findFirst: jest.fn().mockResolvedValue(
@@ -67,11 +73,21 @@ function build(grants: string[], sanction: unknown = undefined) {
         })),
       ),
     },
-    conduct_outcome_obligations: { findFirst: jest.fn().mockResolvedValue(null) },
-    counseling_sessions: { findFirst: jest.fn().mockResolvedValue({ student_id: STUDENT }) },
+    conduct_outcome_obligations: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+    counseling_sessions: {
+      findFirst: jest.fn().mockResolvedValue({ student_id: STUDENT }),
+    },
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
   };
-  return { prisma, tx, service: new ConductOutcomeObligationService(prisma as unknown as PrismaService) };
+  return {
+    prisma,
+    tx,
+    service: new ConductOutcomeObligationService(
+      prisma as unknown as PrismaService,
+    ),
+  };
 }
 
 const DTO = {
@@ -91,18 +107,25 @@ describe('US-60.5 proportionate outcomes executed separately from the finding', 
 
   it('the support link needs the exact outcome purpose grant', async () => {
     const { prisma, service } = build(['allegation', 'appeal']);
-    await expect(service.linkObligation(TENANT, ACTOR, OUTCOME, DTO, NOW)).rejects.toMatchObject({
-      response: { code: 'PURPOSE_NOT_GRANTED', capability: 'conduct_purpose_outcome' },
+    await expect(
+      service.linkObligation(TENANT, ACTOR, OUTCOME, DTO, NOW),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'PURPOSE_NOT_GRANTED',
+        capability: 'conduct_purpose_outcome',
+      },
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('an outcome of another tenant or school is a 404', async () => {
     const { prisma, service } = build(['outcome'], null);
-    await expect(service.linkObligation(TENANT, ACTOR, OUTCOME, DTO, NOW)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
-    expect(prisma.disciplinary_sanctions.findFirst.mock.calls[0][0].where).toMatchObject({
+    await expect(
+      service.linkObligation(TENANT, ACTOR, OUTCOME, DTO, NOW),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(
+      prisma.disciplinary_sanctions.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
       id: OUTCOME,
       tenant_id: TENANT,
       students: { tenant_id: TENANT, organization_id: { in: [SCHOOL] } },

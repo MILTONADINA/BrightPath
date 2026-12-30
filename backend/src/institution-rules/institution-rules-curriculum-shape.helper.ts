@@ -26,7 +26,9 @@ const positiveInt = (value: unknown): boolean =>
   typeof value === 'number' && Number.isInteger(value) && value > 0;
 
 /** The element paths a submitted curriculum rule leaves unstated. */
-export function missingCurriculumElements(input: Record<string, unknown>): string[] {
+export function missingCurriculumElements(
+  input: Record<string, unknown>,
+): string[] {
   const missing: string[] = [];
   for (const element of CURRICULUM_ELEMENTS) {
     if (!isRecord(input[element])) missing.push(element);
@@ -51,14 +53,16 @@ export function missingCurriculumElements(input: Record<string, unknown>): strin
   }
   const practical = input.practical;
   if (isRecord(practical)) {
-    if (typeof practical.required !== 'boolean') missing.push('practical.required');
+    if (typeof practical.required !== 'boolean')
+      missing.push('practical.required');
     else if (practical.required && !positiveInt(practical.minimum_hours)) {
       missing.push('practical.minimum_hours');
     }
   }
   const attachment = input.attachment;
   if (isRecord(attachment)) {
-    if (typeof attachment.required !== 'boolean') missing.push('attachment.required');
+    if (typeof attachment.required !== 'boolean')
+      missing.push('attachment.required');
     else if (attachment.required && !positiveInt(attachment.minimum_weeks)) {
       missing.push('attachment.minimum_weeks');
     }
@@ -73,7 +77,8 @@ function assertBands(bands: GradeBand[]): void {
     }
     const min = decimalOf(band.minimum, 'grading.bands.minimum');
     const max = decimalOf(band.maximum, 'grading.bands.maximum');
-    if (min.greaterThan(max)) ruleInvalid('A grade band minimum exceeds its maximum');
+    if (min.greaterThan(max))
+      ruleInvalid('A grade band minimum exceeds its maximum');
     return { band, min, max };
   });
   if (new Set(bands.map((b) => b.label)).size !== bands.length) {
@@ -88,7 +93,9 @@ function assertBands(bands: GradeBand[]): void {
 }
 
 /** Complete, internally consistent curriculum rule, or a 422 refusal. */
-export function assertCurriculumRule(input: Record<string, unknown>): CurriculumRule {
+export function assertCurriculumRule(
+  input: Record<string, unknown>,
+): CurriculumRule {
   const missing = missingCurriculumElements(input);
   if (missing.length > 0) {
     throw new DomainException(
@@ -104,7 +111,9 @@ export function assertCurriculumRule(input: Record<string, unknown>): Curriculum
   if (!decimalOf(rule.duration.value, 'duration.value').greaterThan(0)) {
     ruleInvalid('duration.value must be positive');
   }
-  if (decimalOf(rule.credit.total_required, 'credit.total_required').isNegative()) {
+  if (
+    decimalOf(rule.credit.total_required, 'credit.total_required').isNegative()
+  ) {
     ruleInvalid('credit.total_required must not be negative');
   }
   assertBands(rule.grading.bands);
@@ -126,11 +135,15 @@ export function assertCurriculumRule(input: Record<string, unknown>): Curriculum
     },
     practical: {
       required: rule.practical.required,
-      minimum_hours: rule.practical.required ? rule.practical.minimum_hours : null,
+      minimum_hours: rule.practical.required
+        ? rule.practical.minimum_hours
+        : null,
     },
     attachment: {
       required: rule.attachment.required,
-      minimum_weeks: rule.attachment.required ? rule.attachment.minimum_weeks : null,
+      minimum_weeks: rule.attachment.required
+        ? rule.attachment.minimum_weeks
+        : null,
     },
   };
 }

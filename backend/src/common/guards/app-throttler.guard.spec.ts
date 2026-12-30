@@ -27,6 +27,7 @@ describe('AppThrottlerGuard.getTracker (finding [4])', () => {
 
   beforeEach(() => {
     process.env.SUPABASE_JWT_SECRET = SECRET;
+    process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
     process.env.SUPABASE_URL = SUPABASE_URL;
     // Minimal stubs — getTracker never touches options/storage/reflector.
     guard = new AppThrottlerGuard(

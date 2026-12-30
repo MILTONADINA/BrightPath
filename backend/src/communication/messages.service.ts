@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 import { Prisma } from '@prisma/client';
 import { CommunicationCreateMessageDto } from './dto/create-message.dto';
 import { MessagesThreadService } from './messages-thread.service';
@@ -43,7 +44,7 @@ export class MessagesService {
           tenant_id: tenantId,
           sender_id: senderId,
           subject,
-          body,
+          body: sanitizeStoredRichContent(body),
           sent_at: new Date(),
         },
       });

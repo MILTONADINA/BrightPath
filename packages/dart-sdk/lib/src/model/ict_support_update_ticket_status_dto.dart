@@ -20,10 +20,8 @@ part 'ict_support_update_ticket_status_dto.g.dart';
 @BuiltValue()
 abstract class IctSupportUpdateTicketStatusDto
     implements
-        Built<
-          IctSupportUpdateTicketStatusDto,
-          IctSupportUpdateTicketStatusDtoBuilder
-        > {
+        Built<IctSupportUpdateTicketStatusDto,
+            IctSupportUpdateTicketStatusDtoBuilder> {
   /// Client intent id for this change
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -46,9 +44,9 @@ abstract class IctSupportUpdateTicketStatusDto
 
   IctSupportUpdateTicketStatusDto._();
 
-  factory IctSupportUpdateTicketStatusDto([
-    void updates(IctSupportUpdateTicketStatusDtoBuilder b),
-  ]) = _$IctSupportUpdateTicketStatusDto;
+  factory IctSupportUpdateTicketStatusDto(
+          [void updates(IctSupportUpdateTicketStatusDtoBuilder b)]) =
+      _$IctSupportUpdateTicketStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctSupportUpdateTicketStatusDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$IctSupportUpdateTicketStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctSupportUpdateTicketStatusDto,
-    _$IctSupportUpdateTicketStatusDto,
+    _$IctSupportUpdateTicketStatusDto
   ];
 
   @override
@@ -111,11 +109,9 @@ class _$IctSupportUpdateTicketStatusDtoSerializer
     IctSupportUpdateTicketStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

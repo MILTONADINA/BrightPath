@@ -20,10 +20,8 @@ part 'security_keys_supply_chain_controller_list_keys200_response.g.dart';
 @BuiltValue()
 abstract class SecurityKeysSupplyChainControllerListKeys200Response
     implements
-        Built<
-          SecurityKeysSupplyChainControllerListKeys200Response,
-          SecurityKeysSupplyChainControllerListKeys200ResponseBuilder
-        > {
+        Built<SecurityKeysSupplyChainControllerListKeys200Response,
+            SecurityKeysSupplyChainControllerListKeys200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class SecurityKeysSupplyChainControllerListKeys200Response
 
   SecurityKeysSupplyChainControllerListKeys200Response._();
 
-  factory SecurityKeysSupplyChainControllerListKeys200Response([
-    void updates(SecurityKeysSupplyChainControllerListKeys200ResponseBuilder b),
-  ]) = _$SecurityKeysSupplyChainControllerListKeys200Response;
+  factory SecurityKeysSupplyChainControllerListKeys200Response(
+          [void updates(
+              SecurityKeysSupplyChainControllerListKeys200ResponseBuilder b)]) =
+      _$SecurityKeysSupplyChainControllerListKeys200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityKeysSupplyChainControllerListKeys200ResponseBuilder b,
-  ) => b;
+          SecurityKeysSupplyChainControllerListKeys200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityKeysSupplyChainControllerListKeys200Response>
-  get serializer =>
-      _$SecurityKeysSupplyChainControllerListKeys200ResponseSerializer();
+      get serializer =>
+          _$SecurityKeysSupplyChainControllerListKeys200ResponseSerializer();
 }
 
 class _$SecurityKeysSupplyChainControllerListKeys200ResponseSerializer
     implements
         PrimitiveSerializer<
-          SecurityKeysSupplyChainControllerListKeys200Response
-        > {
+            SecurityKeysSupplyChainControllerListKeys200Response> {
   @override
   final Iterable<Type> types = const [
     SecurityKeysSupplyChainControllerListKeys200Response,
-    _$SecurityKeysSupplyChainControllerListKeys200Response,
+    _$SecurityKeysSupplyChainControllerListKeys200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$SecurityKeysSupplyChainControllerListKeys200ResponseSerializer
     SecurityKeysSupplyChainControllerListKeys200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

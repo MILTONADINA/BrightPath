@@ -19,10 +19,8 @@ part 'durable_process_activation_transition_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessActivationTransitionDto
     implements
-        Built<
-          DurableProcessActivationTransitionDto,
-          DurableProcessActivationTransitionDtoBuilder
-        > {
+        Built<DurableProcessActivationTransitionDto,
+            DurableProcessActivationTransitionDtoBuilder> {
   @BuiltValueField(wireName: r'to_state')
   DurableProcessActivationTransitionDtoToStateEnum get toState;
   // enum toStateEnum {  DISABLED,  STAGED,  ENABLED,  SUSPENDED,  REVOKED,  EXPIRED,  SUPERSEDED,  };
@@ -39,9 +37,9 @@ abstract class DurableProcessActivationTransitionDto
 
   DurableProcessActivationTransitionDto._();
 
-  factory DurableProcessActivationTransitionDto([
-    void updates(DurableProcessActivationTransitionDtoBuilder b),
-  ]) = _$DurableProcessActivationTransitionDto;
+  factory DurableProcessActivationTransitionDto(
+          [void updates(DurableProcessActivationTransitionDtoBuilder b)]) =
+      _$DurableProcessActivationTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessActivationTransitionDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$DurableProcessActivationTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessActivationTransitionDto,
-    _$DurableProcessActivationTransitionDto,
+    _$DurableProcessActivationTransitionDto
   ];
 
   @override
@@ -70,9 +68,8 @@ class _$DurableProcessActivationTransitionDtoSerializer
     yield r'to_state';
     yield serializers.serialize(
       object.toState,
-      specifiedType: const FullType(
-        DurableProcessActivationTransitionDtoToStateEnum,
-      ),
+      specifiedType:
+          const FullType(DurableProcessActivationTransitionDtoToStateEnum),
     );
     yield r'manifest_digest';
     yield serializers.serialize(
@@ -97,11 +94,9 @@ class _$DurableProcessActivationTransitionDtoSerializer
     DurableProcessActivationTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,8 +115,7 @@ class _$DurableProcessActivationTransitionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              DurableProcessActivationTransitionDtoToStateEnum,
-            ),
+                DurableProcessActivationTransitionDtoToStateEnum),
           ) as DurableProcessActivationTransitionDtoToStateEnum;
           result.toState = valueDes;
           break;
@@ -199,15 +193,15 @@ class DurableProcessActivationTransitionDtoToStateEnum extends EnumClass {
       _$durableProcessActivationTransitionDtoToStateEnum_SUPERSEDED;
 
   static Serializer<DurableProcessActivationTransitionDtoToStateEnum>
-  get serializer =>
-      _$durableProcessActivationTransitionDtoToStateEnumSerializer;
+      get serializer =>
+          _$durableProcessActivationTransitionDtoToStateEnumSerializer;
 
   const DurableProcessActivationTransitionDtoToStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DurableProcessActivationTransitionDtoToStateEnum>
-  get values => _$durableProcessActivationTransitionDtoToStateEnumValues;
+      get values => _$durableProcessActivationTransitionDtoToStateEnumValues;
   static DurableProcessActivationTransitionDtoToStateEnum valueOf(
-    String name,
-  ) => _$durableProcessActivationTransitionDtoToStateEnumValueOf(name);
+          String name) =>
+      _$durableProcessActivationTransitionDtoToStateEnumValueOf(name);
 }

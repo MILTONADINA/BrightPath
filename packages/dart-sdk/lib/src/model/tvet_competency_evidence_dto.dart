@@ -26,9 +26,9 @@ abstract class TvetCompetencyEvidenceDto
 
   TvetCompetencyEvidenceDto._();
 
-  factory TvetCompetencyEvidenceDto([
-    void updates(TvetCompetencyEvidenceDtoBuilder b),
-  ]) = _$TvetCompetencyEvidenceDto;
+  factory TvetCompetencyEvidenceDto(
+          [void updates(TvetCompetencyEvidenceDtoBuilder b)]) =
+      _$TvetCompetencyEvidenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyEvidenceDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$TvetCompetencyEvidenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyEvidenceDto,
-    _$TvetCompetencyEvidenceDto,
+    _$TvetCompetencyEvidenceDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$TvetCompetencyEvidenceDtoSerializer
     TvetCompetencyEvidenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

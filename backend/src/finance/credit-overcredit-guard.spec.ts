@@ -29,7 +29,11 @@ describe('assertNoOverCredit', () => {
 
   it('allows exact coverage split between legacy paid and credit', async () => {
     await expect(
-      assertNoOverCredit(tx('40.00', '100.00', '60.00'), 'tenant-1', 'invoice-1'),
+      assertNoOverCredit(
+        tx('40.00', '100.00', '60.00'),
+        'tenant-1',
+        'invoice-1',
+      ),
     ).resolves.toBeUndefined();
   });
 

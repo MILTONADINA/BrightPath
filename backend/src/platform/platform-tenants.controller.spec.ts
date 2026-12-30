@@ -150,9 +150,9 @@ describe('PlatformTenantsController', () => {
 
   it('createTenant refuses a request with no authenticated actor', async () => {
     const dto = { name: 'Acme', country_code: 'KE' } as any;
-    await expect(controller.createTenant({ user: {} } as never, dto)).rejects.toThrow(
-      'Authenticated actor required',
-    );
+    await expect(
+      controller.createTenant({ user: {} } as never, dto),
+    ).rejects.toThrow('Authenticated actor required');
     expect(tenants.createTenant).not.toHaveBeenCalled();
   });
 

@@ -216,7 +216,12 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
   });
 
   it('a lock loser returns the committed version: no second version and no second audit row', async () => {
-    committed = { id: 'frozen-v1', status: 'published', revision: 3, version_no: 1 };
+    committed = {
+      id: 'frozen-v1',
+      status: 'published',
+      revision: 3,
+      version_no: 1,
+    };
     await expect(publish()).resolves.toBe(committed);
     expect(tx.fee_policy_versions.create).not.toHaveBeenCalled();
     expect(tx.audit_logs.create).not.toHaveBeenCalled();

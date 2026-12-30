@@ -27,10 +27,8 @@ part 'lms_discussion_contribution_view_dto.g.dart';
 @BuiltValue()
 abstract class LmsDiscussionContributionViewDto
     implements
-        Built<
-          LmsDiscussionContributionViewDto,
-          LmsDiscussionContributionViewDtoBuilder
-        > {
+        Built<LmsDiscussionContributionViewDto,
+            LmsDiscussionContributionViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -70,9 +68,9 @@ abstract class LmsDiscussionContributionViewDto
 
   LmsDiscussionContributionViewDto._();
 
-  factory LmsDiscussionContributionViewDto([
-    void updates(LmsDiscussionContributionViewDtoBuilder b),
-  ]) = _$LmsDiscussionContributionViewDto;
+  factory LmsDiscussionContributionViewDto(
+          [void updates(LmsDiscussionContributionViewDtoBuilder b)]) =
+      _$LmsDiscussionContributionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionContributionViewDtoBuilder b) => b;
@@ -87,7 +85,7 @@ class _$LmsDiscussionContributionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionContributionViewDto,
-    _$LmsDiscussionContributionViewDto,
+    _$LmsDiscussionContributionViewDto
   ];
 
   @override
@@ -154,9 +152,8 @@ class _$LmsDiscussionContributionViewDtoSerializer
         ? null
         : serializers.serialize(
             object.moderation,
-            specifiedType: const FullType.nullable(
-              LmsDiscussionModerationSummaryDto,
-            ),
+            specifiedType:
+                const FullType.nullable(LmsDiscussionModerationSummaryDto),
           );
     yield r'participant_version';
     yield object.participantVersion == null
@@ -173,11 +170,9 @@ class _$LmsDiscussionContributionViewDtoSerializer
     LmsDiscussionContributionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -239,9 +234,8 @@ class _$LmsDiscussionContributionViewDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsDiscussionContributionViewDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsDiscussionContributionViewDtoStateEnum),
           ) as LmsDiscussionContributionViewDtoStateEnum;
           result.state = valueDes;
           break;
@@ -263,9 +257,8 @@ class _$LmsDiscussionContributionViewDtoSerializer
         case r'moderation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              LmsDiscussionModerationSummaryDto,
-            ),
+            specifiedType:
+                const FullType.nullable(LmsDiscussionModerationSummaryDto),
           ) as LmsDiscussionModerationSummaryDto?;
           if (valueDes == null) continue;
           result.moderation.replace(valueDes);

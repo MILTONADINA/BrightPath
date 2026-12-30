@@ -27,7 +27,8 @@ function serviceStub(calls: Calls, result: unknown) {
   return new Proxy(
     {},
     {
-      get: (_t, method: string) =>
+      get:
+        (_t, method: string) =>
         (...args: unknown[]) => {
           calls.push({ method, args });
           return result;
@@ -107,7 +108,10 @@ describe('tertiary controllers delegate with the request-derived actor', () => {
   it('an absent guard scope grants no school', () => {
     const calls: Calls = [];
     const ctrl = new TertiaryPolicyController(serviceStub(calls, 1) as never);
-    ctrl.list({ user: { sub: ACTOR, tenant_id: TENANT } } as never, body as never);
+    ctrl.list(
+      { user: { sub: ACTOR, tenant_id: TENANT } } as never,
+      body as never,
+    );
     expect(calls[0].args[0]).toEqual({
       tenantId: TENANT,
       actorId: ACTOR,
@@ -157,7 +161,10 @@ describe('tertiary controllers delegate with the request-derived actor', () => {
       serviceStub(calls, 'valid') as never,
     );
     expect(
-      ctrl.verify('hash-1', { tenant_id: TENANT, organization_id: SCHOOL } as never),
+      ctrl.verify('hash-1', {
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+      } as never),
     ).toBe('valid');
     expect(calls[0].args).toEqual([TENANT, SCHOOL, 'hash-1']);
   });

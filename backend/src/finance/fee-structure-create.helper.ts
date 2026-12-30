@@ -6,6 +6,7 @@ import { FinanceCreateFeeStructureDto } from './dto/create-fee-structure.dto';
 import { assertFeeStructureFksInTenant } from './fee-structure-fk-guard';
 import { resolveFeeStructureCreateOrganization } from './fee-structure-organization-scope.helper';
 import { withFeeCatalogLock } from './fee-catalog-lock.helper';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 
 function normalized(value: string): string {
   return value.trim();
@@ -65,8 +66,8 @@ export function createFinanceFeeStructureSerialized(
           organization_id: organizationId,
           academic_year_id: dto.academic_year_id,
           grade_level_id: dto.grade_level_id ?? null,
-          name: { equals: name, mode: 'insensitive' },
-          category: { equals: category, mode: 'insensitive' },
+          name: exactInsensitive(name),
+          category: exactInsensitive(category),
         },
       });
       if (existing?.is_active && existing.deleted_at == null) {

@@ -214,7 +214,7 @@ describe('SecurityApiKeysService', () => {
       prisma.api_keys.update.mockResolvedValue({});
       expect(await service.revokeKey('u-1', 'k-1')).toEqual({ success: true });
       expect(prisma.api_keys.update).toHaveBeenCalledWith({
-        where: { id: 'k-1' },
+        where: { id: 'k-1', tenant_id: 't-1' },
         data: { is_active: false },
       });
     });

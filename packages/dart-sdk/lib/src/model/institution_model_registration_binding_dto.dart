@@ -21,10 +21,8 @@ part 'institution_model_registration_binding_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelRegistrationBindingDto
     implements
-        Built<
-          InstitutionModelRegistrationBindingDto,
-          InstitutionModelRegistrationBindingDtoBuilder
-        > {
+        Built<InstitutionModelRegistrationBindingDto,
+            InstitutionModelRegistrationBindingDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -37,7 +35,7 @@ abstract class InstitutionModelRegistrationBindingDto
 
   @BuiltValueField(wireName: r'verification_state')
   InstitutionModelRegistrationBindingDtoVerificationStateEnum
-  get verificationState;
+      get verificationState;
   // enum verificationStateEnum {  verified,  pending,  expired,  disputed,  unverified,  };
 
   @BuiltValueField(wireName: r'supersedes_id')
@@ -48,9 +46,9 @@ abstract class InstitutionModelRegistrationBindingDto
 
   InstitutionModelRegistrationBindingDto._();
 
-  factory InstitutionModelRegistrationBindingDto([
-    void updates(InstitutionModelRegistrationBindingDtoBuilder b),
-  ]) = _$InstitutionModelRegistrationBindingDto;
+  factory InstitutionModelRegistrationBindingDto(
+          [void updates(InstitutionModelRegistrationBindingDtoBuilder b)]) =
+      _$InstitutionModelRegistrationBindingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelRegistrationBindingDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$InstitutionModelRegistrationBindingDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelRegistrationBindingDto,
-    _$InstitutionModelRegistrationBindingDto,
+    _$InstitutionModelRegistrationBindingDto
   ];
 
   @override
@@ -90,15 +88,13 @@ class _$InstitutionModelRegistrationBindingDtoSerializer
     yield serializers.serialize(
       object.evidenceSource,
       specifiedType: const FullType(
-        InstitutionModelRegistrationBindingDtoEvidenceSourceEnum,
-      ),
+          InstitutionModelRegistrationBindingDtoEvidenceSourceEnum),
     );
     yield r'verification_state';
     yield serializers.serialize(
       object.verificationState,
       specifiedType: const FullType(
-        InstitutionModelRegistrationBindingDtoVerificationStateEnum,
-      ),
+          InstitutionModelRegistrationBindingDtoVerificationStateEnum),
     );
     yield r'supersedes_id';
     yield object.supersedesId == null
@@ -122,11 +118,9 @@ class _$InstitutionModelRegistrationBindingDtoSerializer
     InstitutionModelRegistrationBindingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -159,8 +153,7 @@ class _$InstitutionModelRegistrationBindingDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelRegistrationBindingDtoEvidenceSourceEnum,
-            ),
+                InstitutionModelRegistrationBindingDtoEvidenceSourceEnum),
           ) as InstitutionModelRegistrationBindingDtoEvidenceSourceEnum;
           result.evidenceSource = valueDes;
           break;
@@ -168,8 +161,7 @@ class _$InstitutionModelRegistrationBindingDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelRegistrationBindingDtoVerificationStateEnum,
-            ),
+                InstitutionModelRegistrationBindingDtoVerificationStateEnum),
           ) as InstitutionModelRegistrationBindingDtoVerificationStateEnum;
           result.verificationState = valueDes;
           break;
@@ -222,69 +214,68 @@ class InstitutionModelRegistrationBindingDtoEvidenceSourceEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'institution_record')
   static const InstitutionModelRegistrationBindingDtoEvidenceSourceEnum
-  institutionRecord =
+      institutionRecord =
       _$institutionModelRegistrationBindingDtoEvidenceSourceEnum_institutionRecord;
   @BuiltValueEnumConst(wireName: r'uploaded_document')
   static const InstitutionModelRegistrationBindingDtoEvidenceSourceEnum
-  uploadedDocument =
+      uploadedDocument =
       _$institutionModelRegistrationBindingDtoEvidenceSourceEnum_uploadedDocument;
   @BuiltValueEnumConst(wireName: r'placement_dates')
   static const InstitutionModelRegistrationBindingDtoEvidenceSourceEnum
-  placementDates =
+      placementDates =
       _$institutionModelRegistrationBindingDtoEvidenceSourceEnum_placementDates;
 
   static Serializer<InstitutionModelRegistrationBindingDtoEvidenceSourceEnum>
-  get serializer =>
-      _$institutionModelRegistrationBindingDtoEvidenceSourceEnumSerializer;
+      get serializer =>
+          _$institutionModelRegistrationBindingDtoEvidenceSourceEnumSerializer;
 
   const InstitutionModelRegistrationBindingDtoEvidenceSourceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelRegistrationBindingDtoEvidenceSourceEnum>
-  get values =>
-      _$institutionModelRegistrationBindingDtoEvidenceSourceEnumValues;
+      get values =>
+          _$institutionModelRegistrationBindingDtoEvidenceSourceEnumValues;
   static InstitutionModelRegistrationBindingDtoEvidenceSourceEnum valueOf(
-    String name,
-  ) => _$institutionModelRegistrationBindingDtoEvidenceSourceEnumValueOf(name);
+          String name) =>
+      _$institutionModelRegistrationBindingDtoEvidenceSourceEnumValueOf(name);
 }
 
 class InstitutionModelRegistrationBindingDtoVerificationStateEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'verified')
   static const InstitutionModelRegistrationBindingDtoVerificationStateEnum
-  verified =
+      verified =
       _$institutionModelRegistrationBindingDtoVerificationStateEnum_verified;
   @BuiltValueEnumConst(wireName: r'pending')
   static const InstitutionModelRegistrationBindingDtoVerificationStateEnum
-  pending =
+      pending =
       _$institutionModelRegistrationBindingDtoVerificationStateEnum_pending;
   @BuiltValueEnumConst(wireName: r'expired')
   static const InstitutionModelRegistrationBindingDtoVerificationStateEnum
-  expired =
+      expired =
       _$institutionModelRegistrationBindingDtoVerificationStateEnum_expired;
   @BuiltValueEnumConst(wireName: r'disputed')
   static const InstitutionModelRegistrationBindingDtoVerificationStateEnum
-  disputed =
+      disputed =
       _$institutionModelRegistrationBindingDtoVerificationStateEnum_disputed;
   @BuiltValueEnumConst(wireName: r'unverified')
   static const InstitutionModelRegistrationBindingDtoVerificationStateEnum
-  unverified =
+      unverified =
       _$institutionModelRegistrationBindingDtoVerificationStateEnum_unverified;
 
   static Serializer<InstitutionModelRegistrationBindingDtoVerificationStateEnum>
-  get serializer =>
-      _$institutionModelRegistrationBindingDtoVerificationStateEnumSerializer;
+      get serializer =>
+          _$institutionModelRegistrationBindingDtoVerificationStateEnumSerializer;
 
   const InstitutionModelRegistrationBindingDtoVerificationStateEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<InstitutionModelRegistrationBindingDtoVerificationStateEnum>
-  get values =>
-      _$institutionModelRegistrationBindingDtoVerificationStateEnumValues;
+      get values =>
+          _$institutionModelRegistrationBindingDtoVerificationStateEnumValues;
   static InstitutionModelRegistrationBindingDtoVerificationStateEnum valueOf(
-    String name,
-  ) => _$institutionModelRegistrationBindingDtoVerificationStateEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$institutionModelRegistrationBindingDtoVerificationStateEnumValueOf(
+          name);
 }

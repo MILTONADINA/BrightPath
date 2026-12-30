@@ -20,10 +20,8 @@ part 'asset_stock_model_ledger_controller_counts200_response.g.dart';
 @BuiltValue()
 abstract class AssetStockModelLedgerControllerCounts200Response
     implements
-        Built<
-          AssetStockModelLedgerControllerCounts200Response,
-          AssetStockModelLedgerControllerCounts200ResponseBuilder
-        > {
+        Built<AssetStockModelLedgerControllerCounts200Response,
+            AssetStockModelLedgerControllerCounts200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AssetStockModelLedgerControllerCounts200Response
 
   AssetStockModelLedgerControllerCounts200Response._();
 
-  factory AssetStockModelLedgerControllerCounts200Response([
-    void updates(AssetStockModelLedgerControllerCounts200ResponseBuilder b),
-  ]) = _$AssetStockModelLedgerControllerCounts200Response;
+  factory AssetStockModelLedgerControllerCounts200Response(
+          [void updates(
+              AssetStockModelLedgerControllerCounts200ResponseBuilder b)]) =
+      _$AssetStockModelLedgerControllerCounts200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetStockModelLedgerControllerCounts200ResponseBuilder b,
-  ) => b;
+          AssetStockModelLedgerControllerCounts200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetStockModelLedgerControllerCounts200Response>
-  get serializer =>
-      _$AssetStockModelLedgerControllerCounts200ResponseSerializer();
+      get serializer =>
+          _$AssetStockModelLedgerControllerCounts200ResponseSerializer();
 }
 
 class _$AssetStockModelLedgerControllerCounts200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AssetStockModelLedgerControllerCounts200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelLedgerControllerCounts200Response,
-    _$AssetStockModelLedgerControllerCounts200Response,
+    _$AssetStockModelLedgerControllerCounts200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AssetStockModelLedgerControllerCounts200ResponseSerializer
     AssetStockModelLedgerControllerCounts200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

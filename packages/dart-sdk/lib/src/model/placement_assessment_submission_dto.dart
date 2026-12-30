@@ -20,10 +20,8 @@ part 'placement_assessment_submission_dto.g.dart';
 @BuiltValue()
 abstract class PlacementAssessmentSubmissionDto
     implements
-        Built<
-          PlacementAssessmentSubmissionDto,
-          PlacementAssessmentSubmissionDtoBuilder
-        > {
+        Built<PlacementAssessmentSubmissionDto,
+            PlacementAssessmentSubmissionDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -41,9 +39,9 @@ abstract class PlacementAssessmentSubmissionDto
 
   PlacementAssessmentSubmissionDto._();
 
-  factory PlacementAssessmentSubmissionDto([
-    void updates(PlacementAssessmentSubmissionDtoBuilder b),
-  ]) = _$PlacementAssessmentSubmissionDto;
+  factory PlacementAssessmentSubmissionDto(
+          [void updates(PlacementAssessmentSubmissionDtoBuilder b)]) =
+      _$PlacementAssessmentSubmissionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlacementAssessmentSubmissionDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$PlacementAssessmentSubmissionDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementAssessmentSubmissionDto,
-    _$PlacementAssessmentSubmissionDto,
+    _$PlacementAssessmentSubmissionDto
   ];
 
   @override
@@ -87,9 +85,8 @@ class _$PlacementAssessmentSubmissionDtoSerializer
     yield r'outcomes';
     yield serializers.serialize(
       object.outcomes,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlacementAssessmentOutcomeDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PlacementAssessmentOutcomeDto)]),
     );
   }
 
@@ -99,11 +96,9 @@ class _$PlacementAssessmentSubmissionDtoSerializer
     PlacementAssessmentSubmissionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,9 +137,8 @@ class _$PlacementAssessmentSubmissionDtoSerializer
         case r'outcomes':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlacementAssessmentOutcomeDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlacementAssessmentOutcomeDto)]),
           ) as BuiltList<PlacementAssessmentOutcomeDto>;
           result.outcomes.replace(valueDes);
           break;

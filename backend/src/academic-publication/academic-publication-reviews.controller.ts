@@ -23,9 +23,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  ACADEMIC_PUBLICATION_THROTTLES,
-} from './academic-publication-access';
+import { ACADEMIC_PUBLICATION_THROTTLES } from './academic-publication-access';
 import {
   admitAcademicOperation,
   type AcademicPublicationRequest,
@@ -35,6 +33,7 @@ import {
   AcademicPublicationDecideGradeDto,
   AcademicPublicationModerateGradeDto,
 } from './dto/academic-publication-grade-review.dto';
+import { AcademicPublicationReviewVersionDto } from './dto/academic-publication-review-queue.dto';
 
 /** Moderate and decide grade versions under separation of duties (feature 01). */
 @ApiTags('Academic Publication')
@@ -56,7 +55,11 @@ export class AcademicPublicationReviewsController {
   @ApiOperation({
     summary: 'Record one moderation outcome (BP-GRADE-MODERATE-001)',
   })
-  @ApiResponse({ status: 201, description: 'Moderated or returned version' })
+  @ApiResponse({
+    status: 201,
+    type: AcademicPublicationReviewVersionDto,
+    description: 'Moderated or returned version',
+  })
   @ApiResponse({
     status: 403,
     description: 'GRADE.REVIEW.CONFLICT or GRADE.STAGE.DISABLED',
@@ -84,7 +87,11 @@ export class AcademicPublicationReviewsController {
   @ApiOperation({
     summary: 'Approve or reject one version (BP-GRADE-APPROVE-001)',
   })
-  @ApiResponse({ status: 201, description: 'Approved or rejected version' })
+  @ApiResponse({
+    status: 201,
+    type: AcademicPublicationReviewVersionDto,
+    description: 'Approved or rejected version',
+  })
   @ApiResponse({
     status: 403,
     description: 'GRADE.APPROVAL.SELF_FORBIDDEN or GRADE.REVIEW.CONFLICT',

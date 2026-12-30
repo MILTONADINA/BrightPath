@@ -14,7 +14,7 @@ import Paper from '@mui/material/Paper';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import type { PlacementCase, PlacementCaseCatalogueEntry, PlacementCaseRoute } from './logbook-wire-types';
+import type { PlacementCase, PlacementCaseCatalogueEntry } from './logbook-wire-types';
 import { OpenCaseDialog, RouteCaseDialog } from './RecoveryCaseDialogs';
 import { classifyLogbookError, LOGBOOK_ERROR_TEXT } from './logbook-errors';
 import {
@@ -24,6 +24,7 @@ import {
   deviceLossText,
   unsafeActivityActive,
 } from './logbook-view-helpers';
+import { routesFor } from './RecoveryCasePanel.helpers';
 
 interface RecoveryCasePanelProps {
   placementId: string;
@@ -35,14 +36,6 @@ interface RecoveryCasePanelProps {
   hasMoreCases: boolean;
   onNextCases: () => void;
   catalogue: PlacementCaseCatalogueEntry[] | undefined;
-}
-
-export function routesFor(
-  catalogue: PlacementCaseCatalogueEntry[] | undefined,
-  kind: string,
-): PlacementCaseRoute[] {
-  // Deny by default: a kind missing from the catalogue offers no route.
-  return catalogue?.find((c) => c.kind === kind)?.recoveryRoutes ?? [];
 }
 
 function CaseRow({ c, onRoute }: { c: PlacementCase; onRoute: (c: PlacementCase) => void }) {

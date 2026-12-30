@@ -11,7 +11,8 @@ import { ApiProperty } from '@nestjs/swagger';
 import { TRANSCRIPT_MAX_DOCUMENT_BYTES } from '../transcript-signature.helper';
 import { IsBoundedBase64 } from '../../common/validation/bounded-base64.decorator';
 
-const DOCUMENT_BASE64_MAX_LENGTH = Math.ceil((TRANSCRIPT_MAX_DOCUMENT_BYTES * 4) / 3) + 4;
+const DOCUMENT_BASE64_MAX_LENGTH =
+  Math.ceil((TRANSCRIPT_MAX_DOCUMENT_BYTES * 4) / 3) + 4;
 
 /**
  * FR-012 (BP-BLUEPRINT-0585-001): the exact document bytes (base64, at most 10 MiB) plus

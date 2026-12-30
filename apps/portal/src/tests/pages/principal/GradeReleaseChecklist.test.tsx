@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -36,18 +36,23 @@ describe('GradeReleaseChecklist', () => {
     progressPercent: 60,
   };
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<GradeReleaseChecklist {...defaultProps} />);
-    expect(container).toBeTruthy();
+  const badges = () => screen.getAllByTestId('badge').map((b) => b.textContent?.trim());
+
+  it('with every prerequisite met marks the term Complete, counts assessments and students, and shows 60%', () => {
+    wrap(<GradeReleaseChecklist {...defaultProps} />);
+    expect(screen.getByText('Release Readiness Checklist')).toBeTruthy();
+    expect(badges()).toEqual(['Complete', '5 assessments', 'In Progress', '120 students']);
+    expect(screen.getByText('60%')).toBeTruthy();
+    expect(screen.getByTestId('progress')).toHaveAttribute('value', '60');
   });
 
-  it('renders with no current term', () => {
-    const { container } = wrap(<GradeReleaseChecklist {...defaultProps} currentTerm={null} />);
-    expect(container).toBeTruthy();
+  it('with no current term marks the term Not Set while keeping the other items', () => {
+    wrap(<GradeReleaseChecklist {...defaultProps} currentTerm={null} />);
+    expect(badges()).toEqual(['Not Set', '5 assessments', 'In Progress', '120 students']);
   });
 
-  it('renders with zero counts', () => {
-    const { container } = wrap(
+  it('with zero counts shows Not Set, None, Pending, 0 students and 0%', () => {
+    wrap(
       <GradeReleaseChecklist
         currentTerm={null}
         totalCount={0}
@@ -56,6 +61,7 @@ describe('GradeReleaseChecklist', () => {
         progressPercent={0}
       />
     );
-    expect(container).toBeTruthy();
+    expect(badges()).toEqual(['Not Set', 'None', 'Pending', '0 students']);
+    expect(screen.getByText('0%')).toBeTruthy();
   });
 });

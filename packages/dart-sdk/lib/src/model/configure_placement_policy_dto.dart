@@ -37,9 +37,9 @@ abstract class ConfigurePlacementPolicyDto
 
   ConfigurePlacementPolicyDto._();
 
-  factory ConfigurePlacementPolicyDto([
-    void updates(ConfigurePlacementPolicyDtoBuilder b),
-  ]) = _$ConfigurePlacementPolicyDto;
+  factory ConfigurePlacementPolicyDto(
+          [void updates(ConfigurePlacementPolicyDtoBuilder b)]) =
+      _$ConfigurePlacementPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConfigurePlacementPolicyDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$ConfigurePlacementPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConfigurePlacementPolicyDto,
-    _$ConfigurePlacementPolicyDto,
+    _$ConfigurePlacementPolicyDto
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$ConfigurePlacementPolicyDtoSerializer
     ConfigurePlacementPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

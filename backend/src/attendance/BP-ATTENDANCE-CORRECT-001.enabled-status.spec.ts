@@ -9,6 +9,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { CorrectAttendanceMarkDto } from './dto/attendance-correction.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('./attendance-grant-cohort.helper', () => ({
   ...jest.requireActual('./attendance-grant-cohort.helper'),
@@ -43,6 +44,12 @@ describe('BP-ATTENDANCE-CORRECT-001 enabled statuses on correction', () => {
     attendance_policy_versions: { findFirst: jest.fn() },
     attendance_commit_marks: { findFirst: jest.fn() },
     attendance_corrections: { findFirst: jest.fn(), create: jest.fn() },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    ...auditFactsFake(),
+    schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
+    $transaction: jest.fn(async (work: (tx: object) => Promise<unknown>) =>
+      work(prisma),
+    ),
   };
 
   beforeEach(async () => {
@@ -54,9 +61,7 @@ describe('BP-ATTENDANCE-CORRECT-001 enabled statuses on correction', () => {
       ],
     }).compile();
     service = module.get(AttendanceCorrectionService);
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
     prisma.attendance_commits.findFirst.mockResolvedValue({
       id: COMMIT,
       session_id: SESSION,

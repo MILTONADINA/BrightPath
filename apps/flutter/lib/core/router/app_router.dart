@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -32,7 +32,7 @@ import '../../features/offline_outbox/offline_outbox_screen.dart';
 import '../../features/security_trust/security_trust_screen.dart';
 export '../responsive/desktop_shell.dart' show AppShell;
 import 'app_router_redirect.dart';
-import '../offline/profile_unavailable_view.dart';
+import 'native_material_routes.dart';
 import '../monitoring/sentry_service.dart';
 import '../capabilities/capability_admission.dart';
 import '../capabilities/capability_app_shell.dart';
@@ -72,12 +72,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     // FR-003 / US-28.2: an unknown deep link renders the same typed
     // unavailable screen as an operation the school profile does not admit,
     // so a link cannot be used to probe which operations other profiles have.
-    errorBuilder: (context, _) => ProfileUnavailableView(
-      onContactSupport: () =>
-          GoRouter.of(context).go(profileUnavailableSupportRoute),
-      onGoHome: () => GoRouter.of(context).go('/home'),
-    ),
-    routes: [
+    errorPageBuilder: nativeProfileUnavailablePage,
+    routes: nativeMaterialRoutes([
       GoRoute(path: '/login', builder: (context, _) => const LoginScreen()),
       GoRoute(
         path: '/account/identity-unavailable',
@@ -195,6 +191,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-    ],
+    ]),
   );
 });

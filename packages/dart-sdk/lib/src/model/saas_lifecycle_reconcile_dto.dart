@@ -48,9 +48,9 @@ abstract class SaasLifecycleReconcileDto
 
   SaasLifecycleReconcileDto._();
 
-  factory SaasLifecycleReconcileDto([
-    void updates(SaasLifecycleReconcileDtoBuilder b),
-  ]) = _$SaasLifecycleReconcileDto;
+  factory SaasLifecycleReconcileDto(
+          [void updates(SaasLifecycleReconcileDtoBuilder b)]) =
+      _$SaasLifecycleReconcileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleReconcileDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$SaasLifecycleReconcileDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleReconcileDto,
-    _$SaasLifecycleReconcileDto,
+    _$SaasLifecycleReconcileDto
   ];
 
   @override
@@ -122,11 +122,9 @@ class _$SaasLifecycleReconcileDtoSerializer
     SaasLifecycleReconcileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

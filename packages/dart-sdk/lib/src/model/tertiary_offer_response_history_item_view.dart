@@ -19,10 +19,8 @@ part 'tertiary_offer_response_history_item_view.g.dart';
 @BuiltValue()
 abstract class TertiaryOfferResponseHistoryItemView
     implements
-        Built<
-          TertiaryOfferResponseHistoryItemView,
-          TertiaryOfferResponseHistoryItemViewBuilder
-        > {
+        Built<TertiaryOfferResponseHistoryItemView,
+            TertiaryOfferResponseHistoryItemViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -38,9 +36,9 @@ abstract class TertiaryOfferResponseHistoryItemView
 
   TertiaryOfferResponseHistoryItemView._();
 
-  factory TertiaryOfferResponseHistoryItemView([
-    void updates(TertiaryOfferResponseHistoryItemViewBuilder b),
-  ]) = _$TertiaryOfferResponseHistoryItemView;
+  factory TertiaryOfferResponseHistoryItemView(
+          [void updates(TertiaryOfferResponseHistoryItemViewBuilder b)]) =
+      _$TertiaryOfferResponseHistoryItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryOfferResponseHistoryItemViewBuilder b) => b;
@@ -55,7 +53,7 @@ class _$TertiaryOfferResponseHistoryItemViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryOfferResponseHistoryItemView,
-    _$TertiaryOfferResponseHistoryItemView,
+    _$TertiaryOfferResponseHistoryItemView
   ];
 
   @override
@@ -79,9 +77,8 @@ class _$TertiaryOfferResponseHistoryItemViewSerializer
     yield r'response';
     yield serializers.serialize(
       object.response,
-      specifiedType: const FullType(
-        TertiaryOfferResponseHistoryItemViewResponseEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryOfferResponseHistoryItemViewResponseEnum),
     );
     yield r'responded_at';
     yield serializers.serialize(
@@ -96,11 +93,9 @@ class _$TertiaryOfferResponseHistoryItemViewSerializer
     TertiaryOfferResponseHistoryItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,8 +128,7 @@ class _$TertiaryOfferResponseHistoryItemViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryOfferResponseHistoryItemViewResponseEnum,
-            ),
+                TertiaryOfferResponseHistoryItemViewResponseEnum),
           ) as TertiaryOfferResponseHistoryItemViewResponseEnum;
           result.response = valueDes;
           break;
@@ -183,19 +177,19 @@ class TertiaryOfferResponseHistoryItemViewResponseEnum extends EnumClass {
       _$tertiaryOfferResponseHistoryItemViewResponseEnum_DECLINE;
   @BuiltValueEnumConst(wireName: r'REQUEST_CORRECTION')
   static const TertiaryOfferResponseHistoryItemViewResponseEnum
-  REQUEST_CORRECTION =
+      REQUEST_CORRECTION =
       _$tertiaryOfferResponseHistoryItemViewResponseEnum_REQUEST_CORRECTION;
 
   static Serializer<TertiaryOfferResponseHistoryItemViewResponseEnum>
-  get serializer =>
-      _$tertiaryOfferResponseHistoryItemViewResponseEnumSerializer;
+      get serializer =>
+          _$tertiaryOfferResponseHistoryItemViewResponseEnumSerializer;
 
   const TertiaryOfferResponseHistoryItemViewResponseEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryOfferResponseHistoryItemViewResponseEnum>
-  get values => _$tertiaryOfferResponseHistoryItemViewResponseEnumValues;
+      get values => _$tertiaryOfferResponseHistoryItemViewResponseEnumValues;
   static TertiaryOfferResponseHistoryItemViewResponseEnum valueOf(
-    String name,
-  ) => _$tertiaryOfferResponseHistoryItemViewResponseEnumValueOf(name);
+          String name) =>
+      _$tertiaryOfferResponseHistoryItemViewResponseEnumValueOf(name);
 }

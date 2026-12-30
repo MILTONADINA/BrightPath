@@ -2,6 +2,7 @@
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -485,6 +486,316 @@ export function validateLifecycle(root = SCRIPT_ROOT, contractRelative = DEFAULT
   return loaded;
 }
 
+// ---------------------------------------------------------------------------
+// --selftest (INV-VERIFY-001): in-gate mutation proof. A hermetic fixture
+// repository is synthesized from this checker's own constants in a temp dir —
+// never from the live repository — so a clean fixture must PASS and every
+// hostile fixture (one per rule) must FAIL with that rule's own message. Any
+// misclassification (hostile accepted, clean rejected, or rejected for a
+// different reason) exits non-zero before the real run is allowed to certify.
+// ---------------------------------------------------------------------------
+
+const SELFTEST_SPEC = 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md';
+const SELFTEST_WORKFLOW = 'docs/architecture/MASTERPIECE_WORKFLOW.md';
+const SELFTEST_LOOP = 'scripts/masterpiece/loop.py';
+const SELFTEST_CURSOR = '.cursor/rules/brightpath-masterpiece.mdc';
+
+function selftestContract() {
+  const evidence = 'Substantive, independently reviewable exit evidence for this phase.';
+  return {
+    schema_version: 2,
+    contract_id: 'brightpath-masterpiece-lifecycle-v2',
+    status: 'ACTIVE',
+    specification_integrity_question: SPECIFICATION_INTEGRITY_QUESTION,
+    permanent_question: PERMANENT_QUESTION,
+    normative_spec: SELFTEST_SPEC,
+    operational_workflow: SELFTEST_WORKFLOW,
+    always_on_questions: QUESTIONS.map((question, index) => ({
+      id: `MP-Q-${String(index + 1).padStart(3, '0')}`,
+      question,
+    })),
+    phases: PHASES.map((name, index) => ({
+      id: `MP-PHASE-${String(index + 1).padStart(2, '0')}`,
+      name,
+      exit_evidence: index === 1
+        ? [`${evidence} Requires independent semantic review and evidence able to falsify the specification.`]
+        : [evidence],
+    })),
+    traceability_chain: [...TRACEABILITY],
+    decision_boundary: {
+      agent_may_decide_if_all: ['reversible', 'in scope', 'no data risk', 'no auth change', 'tested'],
+      engineer_must_decide_if_any: [...REQUIRED_ENGINEER_DECISIONS],
+    },
+    loop: {
+      steps: [...LOOP_STEPS],
+      learning_is: 'Repository evidence; not a claim of model-weight training or cross-session memory.',
+      history_policy: 'Append-only; never suppress a recurrence.',
+    },
+    convergence: {
+      anchor: { mode: 'fresh_sweep', required_result: 'ZERO_ACTIONABLE_FINDINGS', counts_as_repeat: false },
+      claim: 'Converged against the frozen approved contract only.',
+      frozen_inputs: [
+        'source tree', 'clauses and acceptance criteria', 'corpus classification and byte assignments',
+        'detector executable', 'trusted computing base', 'owner decisions', 'toolchain', 'lockfiles',
+      ],
+      ledger_rule: 'zero open binding findings at high or critical; zero unadjudicated critical-category hypotheses; at most one redesign; revert-proven fixes.',
+      reset_on: [
+        'actionable finding', 'missing or unreviewed admitted byte', 'failed, partial or interrupted run',
+        'source, specification or detector change', 'new material evidence',
+      ],
+      stopping_condition: 'INV-VERIFY-053 ledger integrity holds; a detector zero never stops the loop.',
+    },
+    completion_states: [...COMPLETION_STATES],
+    tool_adapters: [...ADAPTERS].map(([tool, adapterPath]) => ({ tool, path: adapterPath })),
+    acceptance_criteria: [...ACCEPTANCE_TOKENS].map(([id, tokens]) => ({
+      id,
+      phase: 'MP-PHASE-01',
+      criterion: `This criterion is substantive and binds: ${tokens.join('; ')}.`,
+      failure_action: 'Block the phase and record the failing evidence.',
+    })),
+  };
+}
+
+function selftestFiles() {
+  const routes = `Follow ${SELFTEST_WORKFLOW} under ${SELFTEST_SPEC}; verify with docs/audit/VERIFICATION.md.\n`;
+  const files = new Map([
+    [SELFTEST_SPEC, [
+      'Categorical paths are not subject to reviewer opinion.',
+      'Note: the zero rule above does not apply to residual mediums.',
+      'The affected modules are the module whose own files changed, or when any file the module itself contains changes.',
+      ...['INV-VERIFY-052', 'INV-VERIFY-053', 'INV-VERIFY-054', 'INV-VERIFY-055'].map((c) => `### ${c} — clause`),
+      '',
+    ].join('\n')],
+    [SELFTEST_WORKFLOW, [
+      SPECIFICATION_INTEGRITY_QUESTION,
+      PERMANENT_QUESTION,
+      '### Stopping condition (INV-VERIFY-053, INV-VERIFY-056)',
+      'The ledger for `m` satisfies the integrity rules. A detector zero does not stop the loop.',
+      'PRODUCTION-COMPLETE is a separate state.',
+      '',
+    ].join('\n')],
+    [SELFTEST_LOOP, [
+      '# === PERMANENT SPECIFICATION-INTEGRITY QUESTION ===',
+      `# ${SPECIFICATION_INTEGRITY_QUESTION}`,
+      '# === PERMANENT IMPLEMENTATION-CONFORMANCE QUESTION ===',
+      `# ${PERMANENT_QUESTION}`,
+      '',
+    ].join('\n')],
+  ]);
+  for (const adapter of ADAPTERS.values()) files.set(adapter, routes);
+  files.set(SELFTEST_CURSOR, `---\nalwaysApply: true\n---\n${routes}`);
+  for (const adapter of [...REUSABLE_WORKFLOW_ADAPTERS, ...SCOPED_OPERATIONAL_ADAPTERS]) files.set(adapter, routes);
+  return files;
+}
+
+function writeFixture(dir, contract, files) {
+  const write = (relative, text) => {
+    const absolute = path.join(dir, relative);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, text);
+  };
+  for (const [relative, text] of files) write(relative, text);
+  write(DEFAULT_CONTRACT, typeof contract === 'string' ? contract : `${JSON.stringify(contract, null, 2)}\n`);
+}
+
+const replaceIn = (files, relative, from, to) => files.set(relative, files.get(relative).split(from).join(to));
+
+const SELFTEST_CASES = [
+  // --- clean fixtures: must be ACCEPTED -----------------------------------
+  { name: 'clean: synthesized canonical fixture', expect: null },
+  {
+    name: 'clean: markdown emphasis, blockquote and rewrap do not hide a required phrase',
+    edit: ({ files }) => replaceIn(files, SELFTEST_WORKFLOW, 'A detector zero does not stop the loop.', '> A **detector zero**\n> does not `stop` the loop.'),
+    expect: null,
+  },
+  {
+    name: 'clean: skills dir entries without SKILL.md and stray files are ignored',
+    disk: (dir) => {
+      fs.mkdirSync(path.join(dir, '.claude/skills/notes'), { recursive: true });
+      fs.writeFileSync(path.join(dir, '.claude/skills/README.md'), 'index\n');
+    },
+    expect: null,
+  },
+  // --- hostile fixtures: one per rule, must be REJECTED by that rule --------
+  { name: 'root gains an unknown key', edit: ({ contract }) => { contract.extra = true; }, expect: /root keys differ/ },
+  { name: 'contract is not the active v2 contract', edit: ({ contract }) => { contract.status = 'DRAFT'; }, expect: /not the active v2 contract/ },
+  { name: 'specification-integrity question drifts', edit: ({ contract }) => { contract.specification_integrity_question = 'Was it approved?'; }, expect: /specification_integrity_question changed/ },
+  { name: 'permanent question drifts', edit: ({ contract }) => { contract.permanent_question = 'Did it compile?'; }, expect: /permanent_question changed/ },
+  {
+    name: 'normative spec redirected to a look-alike file',
+    edit: ({ contract, files }) => { contract.normative_spec = 'docs/OTHER_SPEC.md'; files.set('docs/OTHER_SPEC.md', files.get(SELFTEST_SPEC)); },
+    expect: /normative_spec is not the canonical/,
+  },
+  {
+    name: 'operational workflow redirected to a look-alike file',
+    edit: ({ contract, files }) => { contract.operational_workflow = 'docs/OTHER_WORKFLOW.md'; files.set('docs/OTHER_WORKFLOW.md', files.get(SELFTEST_WORKFLOW)); },
+    expect: /operational_workflow is not the canonical/,
+  },
+  { name: 'an always-on question is dropped', edit: ({ contract }) => { contract.always_on_questions.splice(5, 1); }, expect: /always_on_questions must contain exactly 12/ },
+  { name: 'an always-on question is reworded', edit: ({ contract }) => { contract.always_on_questions[3].question = 'Is it fine?'; }, expect: /always_on_questions\[3\] changed identity or wording/ },
+  { name: 'a lifecycle phase is dropped', edit: ({ contract }) => { contract.phases.splice(8, 1); }, expect: /phases must contain exactly 11/ },
+  { name: 'lifecycle phases are reordered', edit: ({ contract }) => { contract.phases.reverse(); }, expect: /changed identity, order, or name/ },
+  { name: 'a phase claims empty exit evidence', edit: ({ contract }) => { contract.phases[7].exit_evidence = []; }, expect: /MP-PHASE-08 requires substantive exit evidence/ },
+  {
+    name: 'product phase drops independent semantic review',
+    edit: ({ contract }) => { contract.phases[1].exit_evidence = ['Approved by the product owner in a meeting.']; },
+    expect: /MP-PHASE-02\.exit_evidence omits required text: independent semantic review/,
+  },
+  { name: 'traceability chain loses its recovery link', edit: ({ contract }) => { contract.traceability_chain.pop(); }, expect: /traceability_chain must be exactly/ },
+  { name: 'agent autonomy becomes a weak conjunction', edit: ({ contract }) => { contract.decision_boundary.agent_may_decide_if_all = ['reversible']; }, expect: /bounded conditions/ },
+  { name: 'an engineer-only decision is delegated', edit: ({ contract }) => { contract.decision_boundary.engineer_must_decide_if_any.pop(); }, expect: /engineer_must_decide_if_any must be exactly/ },
+  { name: 'loop skips VERIFY', edit: ({ contract }) => { contract.loop.steps = LOOP_STEPS.filter((s) => s !== 'VERIFY'); }, expect: /loop\.steps must be exactly/ },
+  { name: 'learning claims model training', edit: ({ contract }) => { contract.loop.learning_is = 'The model learns permanently.'; }, expect: /loop\.learning_is omits/ },
+  { name: 'history policy permits suppression', edit: ({ contract }) => { contract.loop.history_policy = 'Recurrences may be hidden.'; }, expect: /loop\.history_policy omits/ },
+  { name: 'zero anchor counts as a repeat', edit: ({ contract }) => { contract.convergence.anchor.counts_as_repeat = true; }, expect: /must not count as a repeat/ },
+  { name: 'stopping condition lets a detector zero stop the loop', edit: ({ contract }) => { contract.convergence.stopping_condition = 'INV-VERIFY-053 ledger integrity holds.'; }, expect: /convergence\.stopping_condition omits/ },
+  { name: 'ledger rule tolerates open high findings', edit: ({ contract }) => { contract.convergence.ledger_rule = 'at most one redesign; revert-proven fixes.'; }, expect: /convergence\.ledger_rule omits/ },
+  { name: 'frozen inputs are truncated', edit: ({ contract }) => { contract.convergence.frozen_inputs.length = 7; }, expect: /frozen_inputs is incomplete/ },
+  {
+    name: 'frozen inputs omit the detector executable',
+    edit: ({ contract }) => { contract.convergence.frozen_inputs[3] = 'documentation'; },
+    expect: /convergence\.frozen_inputs omits required text: detector executable/,
+  },
+  { name: 'reset triggers are truncated', edit: ({ contract }) => { contract.convergence.reset_on.length = 4; }, expect: /reset_on is incomplete/ },
+  { name: 'reset triggers omit new evidence', edit: ({ contract }) => { contract.convergence.reset_on[4] = 'a calendar date'; }, expect: /convergence\.reset_on omits required text: new material evidence/ },
+  { name: 'convergence claim is unbounded', edit: ({ contract }) => { contract.convergence.claim = 'The product is perfect.'; }, expect: /convergence\.claim omits/ },
+  { name: 'FIXED_NOT_LIVE completion state removed', edit: ({ contract }) => { contract.completion_states.pop(); }, expect: /completion_states must be exactly/ },
+  { name: 'a tool adapter is dropped', edit: ({ contract }) => { contract.tool_adapters.pop(); }, expect: /exactly Codex, Claude Code, and Cursor/ },
+  {
+    name: 'a tool adapter is redirected',
+    edit: ({ contract, files }) => { contract.tool_adapters[0].path = 'OTHER.md'; files.set('OTHER.md', files.get('AGENTS.md')); },
+    expect: /tool_adapters\[0\] is missing, duplicate, or redirected/,
+  },
+  { name: 'an acceptance criterion is dropped', edit: ({ contract }) => { contract.acceptance_criteria.pop(); }, expect: /acceptance_criteria must contain exactly 17/ },
+  { name: 'an acceptance criterion cites an unknown phase', edit: ({ contract }) => { contract.acceptance_criteria[2].phase = 'MP-PHASE-99'; }, expect: /unknown phase/ },
+  { name: 'an acceptance criterion is not substantive', edit: ({ contract }) => { contract.acceptance_criteria[4].failure_action = 'Block.'; }, expect: /MP-AC-005 is not substantive/ },
+  {
+    name: 'an acceptance criterion drops its binding token',
+    edit: ({ contract }) => { contract.acceptance_criteria[6].criterion = contract.acceptance_criteria[6].criterion.replace('mutation-sensitive', 'well-tested'); },
+    expect: /MP-AC-007\.criterion omits required text: mutation-sensitive/,
+  },
+  {
+    name: 'an unclassified skill adapter appears on disk',
+    edit: ({ files }) => { files.set('.claude/skills/rogue/SKILL.md', 'unreviewed\n'); },
+    expect: /classified Claude skill adapters must be exactly/,
+  },
+  { name: 'workflow drops the permanent question', edit: ({ files }) => replaceIn(files, SELFTEST_WORKFLOW, PERMANENT_QUESTION, ''), expect: /MASTERPIECE_WORKFLOW\.md omits required text: What objective evidence proves/ },
+  { name: 'workflow drops the stopping-condition section', edit: ({ files }) => replaceIn(files, SELFTEST_WORKFLOW, '### Stopping condition', '### Ending'), expect: /MASTERPIECE_WORKFLOW\.md omits required text: ### Stopping condition/ },
+  { name: 'workflow drops PRODUCTION-COMPLETE', edit: ({ files }) => replaceIn(files, SELFTEST_WORKFLOW, 'PRODUCTION-COMPLETE', 'DONE'), expect: /omits required text: PRODUCTION-COMPLETE/ },
+  { name: 'loop prompt drops its conformance marker', edit: ({ files }) => replaceIn(files, SELFTEST_LOOP, 'IMPLEMENTATION-CONFORMANCE', 'IMPLEMENTATION'), expect: /loop\.py omits required text: === PERMANENT IMPLEMENTATION-CONFORMANCE/ },
+  { name: 'spec drops a categorical-path rule', edit: ({ files }) => replaceIn(files, SELFTEST_SPEC, 'Categorical paths', 'Paths'), expect: /PLATFORM_INVARIANTS_SPEC\.md omits required text: Categorical paths/ },
+  { name: 'spec drops the residual-medium rule', edit: ({ files }) => replaceIn(files, SELFTEST_SPEC, 'residual mediums', 'mediums'), expect: /omits required text: the zero rule above does not apply to residual mediums/ },
+  { name: 'spec drops a convergence clause heading', edit: ({ files }) => replaceIn(files, SELFTEST_SPEC, '### INV-VERIFY-054 —', '### INV-VERIFY-054:'), expect: /omits required text: ### INV-VERIFY-054 —/ },
+  { name: 'cursor adapter stops always applying', edit: ({ files }) => replaceIn(files, SELFTEST_CURSOR, 'alwaysApply: true', 'alwaysApply: false'), expect: /brightpath-masterpiece\.mdc omits required text: alwaysApply: true/ },
+  { name: 'a tool adapter stops routing to the workflow', edit: ({ files }) => replaceIn(files, 'AGENTS.md', SELFTEST_WORKFLOW, 'README.md'), expect: /AGENTS\.md omits required text: docs\/architecture\/MASTERPIECE_WORKFLOW\.md/ },
+  { name: 'a tool adapter stops routing to the spec', edit: ({ files }) => replaceIn(files, 'CLAUDE.md', SELFTEST_SPEC, 'README.md'), expect: /CLAUDE\.md omits required text: docs\/architecture\/specs/ },
+  { name: 'a reusable skill drops the verification battery', edit: ({ files }) => replaceIn(files, '.claude/skills/verify/SKILL.md', 'docs/audit/VERIFICATION.md', 'notes'), expect: /verify\/SKILL\.md omits required text: docs\/audit\/VERIFICATION\.md/ },
+  {
+    name: 'a reusable skill embeds stale private workflow text',
+    edit: ({ files }) => replaceIn(files, '.claude/skills/audit-loop/SKILL.md', 'Follow', 'Run with --allow-all. Follow'),
+    expect: /audit-loop\/SKILL\.md embeds stale private workflow text: --allow-all/,
+  },
+  { name: 'a scoped skill drops the spec route', edit: ({ files }) => replaceIn(files, '.claude/skills/pentest/SKILL.md', SELFTEST_SPEC, 'x'), expect: /pentest\/SKILL\.md omits required text: docs\/architecture\/specs/ },
+  {
+    name: 'a scoped skill embeds unsafe operational text (case-insensitive)',
+    edit: ({ files }) => replaceIn(files, '.claude/skills/gap-close/SKILL.md', 'Follow', 'Then SUPABASE DB PUSH. Follow'),
+    expect: /gap-close\/SKILL\.md embeds stale or unsafe operational text: supabase db push/,
+  },
+  // --- loader rules ---------------------------------------------------------
+  { name: 'contract is not strict JSON', contractText: '{"schema_version": 2,}\n', expect: /contract is not strict JSON/ },
+  {
+    name: 'contract is a symbolic link',
+    disk: (dir) => {
+      const contractPath = path.join(dir, DEFAULT_CONTRACT);
+      fs.renameSync(contractPath, `${contractPath}.real`);
+      fs.symlinkSync(`${contractPath}.real`, contractPath);
+    },
+    expect: /contract must be a real regular file/,
+  },
+  { name: 'contract path escapes the root', contractArg: '../lifecycle-contract.json', expect: /contract path escapes or is not canonical/ },
+  { name: 'contract path is absolute', contractArg: '/etc/lifecycle-contract.json', expect: /contract path must be a canonical repository-relative POSIX path/ },
+  { name: 'a bound document is missing', edit: ({ files }) => { files.delete(SELFTEST_LOOP); }, expect: /referenced document is missing: scripts\/masterpiece\/loop\.py/ },
+  {
+    name: 'a bound document is a symbolic link',
+    disk: (dir) => {
+      const target = path.join(dir, 'AGENTS.md');
+      fs.renameSync(target, `${target}.real`);
+      fs.symlinkSync(`${target}.real`, target);
+    },
+    expect: /referenced document is not a real regular file: AGENTS\.md/,
+  },
+  {
+    name: 'a skill adapter directory is a symbolic link',
+    disk: (dir) => {
+      fs.mkdirSync(path.join(dir, 'elsewhere'), { recursive: true });
+      fs.symlinkSync(path.join(dir, 'elsewhere'), path.join(dir, '.claude/skills/linked'));
+    },
+    expect: /skill adapter directory cannot be a symbolic link: linked/,
+  },
+  {
+    name: 'a skill adapter file is a symbolic link',
+    disk: (dir) => {
+      const target = path.join(dir, '.claude/skills/verify/SKILL.md');
+      fs.renameSync(target, path.join(dir, 'verify-skill.md'));
+      fs.symlinkSync(path.join(dir, 'verify-skill.md'), target);
+    },
+    expect: /skill adapter must be a real regular file: \.claude\/skills\/verify\/SKILL\.md/,
+  },
+  {
+    name: 'a tool adapter path escapes the root',
+    edit: ({ contract }) => { contract.tool_adapters[0].path = '../AGENTS.md'; },
+    expect: /referenced document escapes or is not canonical/,
+  },
+  {
+    name: 'a tool adapter path is non-canonical',
+    edit: ({ contract }) => { contract.tool_adapters[0].path = './AGENTS.md'; },
+    expect: /referenced document must be a canonical repository-relative POSIX path/,
+  },
+];
+
+function runSelftest() {
+  const base = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'masterpiece-lifecycle-selftest-'));
+  const failures = [];
+  let hostile = 0;
+  let clean = 0;
+  try {
+    SELFTEST_CASES.forEach((testCase, index) => {
+      const dir = path.join(base, `case-${String(index).padStart(2, '0')}`);
+      fs.mkdirSync(dir);
+      const contract = selftestContract();
+      const files = selftestFiles();
+      testCase.edit?.({ contract, files });
+      writeFixture(dir, testCase.contractText ?? contract, files);
+      testCase.disk?.(dir);
+      let error = null;
+      try {
+        validateLifecycle(dir, testCase.contractArg ?? DEFAULT_CONTRACT);
+      } catch (caught) {
+        error = caught;
+      }
+      if (testCase.expect === null) {
+        clean += 1;
+        if (error) failures.push(`${testCase.name}: clean fixture REJECTED (${error.message})`);
+      } else {
+        hostile += 1;
+        if (!error) failures.push(`${testCase.name}: hostile fixture ACCEPTED`);
+        else if (!testCase.expect.test(error.message)) {
+          failures.push(`${testCase.name}: rejected by the wrong rule (${error.message}); expected ${testCase.expect}`);
+        }
+      }
+    });
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+  if (failures.length > 0) {
+    for (const failure of failures) console.error(`  MISCLASSIFIED: ${failure}`);
+    console.error(`FAIL: masterpiece lifecycle self-test (${failures.length} of ${SELFTEST_CASES.length} case(s) misclassified)`);
+    return 1;
+  }
+  console.log(`PASS: masterpiece lifecycle self-test — ${hostile} hostile fixtures rejected by their own rule, ${clean} clean fixtures accepted`);
+  return 0;
+}
+
 function parseArgs(argv) {
   let root = SCRIPT_ROOT;
   let contract = DEFAULT_CONTRACT;
@@ -499,7 +810,9 @@ function parseArgs(argv) {
 }
 
 const invoked = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (invoked) {
+if (invoked && process.argv.slice(2).includes('--selftest')) {
+  process.exitCode = runSelftest();
+} else if (invoked) {
   try {
     const { root, contract } = parseArgs(process.argv.slice(2));
     const loaded = validateLifecycle(root, contract);

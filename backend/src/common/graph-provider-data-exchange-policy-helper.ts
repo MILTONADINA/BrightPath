@@ -9,6 +9,7 @@
  * Spec: features/feature-74-provider-data-exchange.md (FR-001..FR-010).
  */
 import { ErrorCode } from './errors/error-codes';
+import { displayText } from './scalar-text.helper';
 
 export type ExchangeVerdict<T = undefined> =
   | { allowed: true; value: T }
@@ -393,7 +394,7 @@ export function declareExportCompleteness(input: {
  */
 export function neutralizeExportCell(value: unknown): string {
   if (value === null || value === undefined) return '""';
-  let text = typeof value === 'string' ? value : String(value);
+  let text = displayText(value);
   if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) {
     text = `'${text}`;
   }

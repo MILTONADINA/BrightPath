@@ -20,11 +20,15 @@ describe('EmploymentPolicyService.publish (feature-16 FR-022)', () => {
     const tx = {
       employment_policy_versions: {
         findFirst: jest.fn().mockResolvedValue(latest),
-        create: jest.fn().mockImplementation(({ data }) => ({ id: 'p-1', ...data })),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }) => ({ id: 'p-1', ...data })),
       },
     };
     const prisma = {
-      organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }) },
+      organizations: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      },
       $transaction: jest.fn().mockImplementation((fn) => fn(tx)),
     };
     return { prisma, tx, service: new EmploymentPolicyService(prisma as any) };
@@ -37,7 +41,9 @@ describe('EmploymentPolicyService.publish (feature-16 FR-022)', () => {
       where: { id: 'org-1', tenant_id: 'tenant-1' },
       select: { id: true },
     });
-    expect(tx.employment_policy_versions.findFirst.mock.calls[0][0].where).toEqual({
+    expect(
+      tx.employment_policy_versions.findFirst.mock.calls[0][0].where,
+    ).toEqual({
       tenant_id: 'tenant-1',
       organization_id: 'org-1',
       jurisdiction: 'KE',
@@ -56,7 +62,9 @@ describe('EmploymentPolicyService.publish (feature-16 FR-022)', () => {
 
   it('increments past the latest version', async () => {
     const { service } = setup({ version_no: 4 });
-    await expect(service.publish('tenant-1', scope, dto, 'a')).resolves.toMatchObject({
+    await expect(
+      service.publish('tenant-1', scope, dto, 'a'),
+    ).resolves.toMatchObject({
       version_no: 5,
     });
   });
@@ -64,7 +72,12 @@ describe('EmploymentPolicyService.publish (feature-16 FR-022)', () => {
   it('refuses a school outside the actor scope before any read', async () => {
     const { prisma, service } = setup();
     await expect(
-      service.publish('tenant-1', { tenantWide: false, organizationIds: ['org-2'] }, dto, 'a'),
+      service.publish(
+        'tenant-1',
+        { tenantWide: false, organizationIds: ['org-2'] },
+        dto,
+        'a',
+      ),
     ).rejects.toThrow(ForbiddenException);
     expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
   });
@@ -81,7 +94,10 @@ describe('EmploymentPolicyService.publish (feature-16 FR-022)', () => {
   it('maps a concurrent unique-version collision to 409', async () => {
     const { prisma, service } = setup();
     prisma.$transaction.mockRejectedValue(
-      new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' }),
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'x',
+      }),
     );
     await expect(service.publish('tenant-1', scope, dto, 'a')).rejects.toThrow(
       ConflictException,
@@ -90,8 +106,13 @@ describe('EmploymentPolicyService.publish (feature-16 FR-022)', () => {
 
   it('rethrows other errors unchanged', async () => {
     const { prisma, service } = setup();
-    const boom = new Prisma.PrismaClientKnownRequestError('x', { code: 'P2034', clientVersion: 'x' });
+    const boom = new Prisma.PrismaClientKnownRequestError('x', {
+      code: 'P2034',
+      clientVersion: 'x',
+    });
     prisma.$transaction.mockRejectedValue(boom);
-    await expect(service.publish('tenant-1', scope, dto, 'a')).rejects.toBe(boom);
+    await expect(service.publish('tenant-1', scope, dto, 'a')).rejects.toBe(
+      boom,
+    );
   });
 });

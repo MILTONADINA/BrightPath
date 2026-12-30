@@ -45,7 +45,7 @@ class PlatformPrivacyIncidentsApi {
   /// Returns a [Future] containing a [Response] with a [SecurityOperationsIncidentsControllerGet200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SecurityOperationsIncidentsControllerGet200Response>>
-  securityOperationsIncidentsControllerDecide({
+      securityOperationsIncidentsControllerDecide({
     required String id,
     required String idempotencyKey,
     required String xIdempotencyKey,
@@ -60,15 +60,9 @@ class PlatformPrivacyIncidentsApi {
   }) async {
     final _path = r'/api/v1/platform/incidents/{id}/notification-decision'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -79,7 +73,11 @@ class PlatformPrivacyIncidentsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -91,13 +89,14 @@ class PlatformPrivacyIncidentsApi {
 
     try {
       const _type = FullType(PrivacyIncidentDecisionDto);
-      _bodyData = _serializers.serialize(
-        privacyIncidentDecisionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyIncidentDecisionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -122,8 +121,7 @@ class PlatformPrivacyIncidentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SecurityOperationsIncidentsControllerGet200Response,
-              ),
+                  SecurityOperationsIncidentsControllerGet200Response),
             ) as SecurityOperationsIncidentsControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -162,7 +160,7 @@ class PlatformPrivacyIncidentsApi {
   /// Returns a [Future] containing a [Response] with a [SecurityOperationsIncidentsControllerGet200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SecurityOperationsIncidentsControllerGet200Response>>
-  securityOperationsIncidentsControllerGet({
+      securityOperationsIncidentsControllerGet({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -172,17 +170,21 @@ class PlatformPrivacyIncidentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/incidents/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -206,8 +208,7 @@ class PlatformPrivacyIncidentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SecurityOperationsIncidentsControllerGet200Response,
-              ),
+                  SecurityOperationsIncidentsControllerGet200Response),
             ) as SecurityOperationsIncidentsControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -250,7 +251,7 @@ class PlatformPrivacyIncidentsApi {
   /// Returns a [Future] containing a [Response] with a [SecurityOperationsIncidentsControllerGrant201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SecurityOperationsIncidentsControllerGrant201Response>>
-  securityOperationsIncidentsControllerGrant({
+      securityOperationsIncidentsControllerGrant({
     required String id,
     required String idempotencyKey,
     required String xIdempotencyKey,
@@ -264,11 +265,9 @@ class PlatformPrivacyIncidentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/incidents/{id}/grants'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -279,7 +278,11 @@ class PlatformPrivacyIncidentsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -291,13 +294,14 @@ class PlatformPrivacyIncidentsApi {
 
     try {
       const _type = FullType(PrivacyIncidentGrantDto);
-      _bodyData = _serializers.serialize(
-        privacyIncidentGrantDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(privacyIncidentGrantDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -322,8 +326,7 @@ class PlatformPrivacyIncidentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SecurityOperationsIncidentsControllerGrant201Response,
-              ),
+                  SecurityOperationsIncidentsControllerGrant201Response),
             ) as SecurityOperationsIncidentsControllerGrant201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -363,7 +366,7 @@ class PlatformPrivacyIncidentsApi {
   /// Returns a [Future] containing a [Response] with a [SecurityOperationsIncidentsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SecurityOperationsIncidentsControllerList200Response>>
-  securityOperationsIncidentsControllerList({
+      securityOperationsIncidentsControllerList({
     String? cursor,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -376,10 +379,16 @@ class PlatformPrivacyIncidentsApi {
     final _path = r'/api/v1/platform/incidents';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -388,17 +397,11 @@ class PlatformPrivacyIncidentsApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -419,8 +422,7 @@ class PlatformPrivacyIncidentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SecurityOperationsIncidentsControllerList200Response,
-              ),
+                  SecurityOperationsIncidentsControllerList200Response),
             ) as SecurityOperationsIncidentsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -462,7 +464,7 @@ class PlatformPrivacyIncidentsApi {
   /// Returns a [Future] containing a [Response] with a [SecurityOperationsIncidentsControllerReport201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SecurityOperationsIncidentsControllerReport201Response>>
-  securityOperationsIncidentsControllerReport({
+      securityOperationsIncidentsControllerReport({
     required String idempotencyKey,
     required String xIdempotencyKey,
     required String idempotencyKey2,
@@ -485,7 +487,11 @@ class PlatformPrivacyIncidentsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -497,13 +503,14 @@ class PlatformPrivacyIncidentsApi {
 
     try {
       const _type = FullType(PrivacyIncidentReportDto);
-      _bodyData = _serializers.serialize(
-        privacyIncidentReportDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyIncidentReportDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -528,8 +535,7 @@ class PlatformPrivacyIncidentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SecurityOperationsIncidentsControllerReport201Response,
-              ),
+                  SecurityOperationsIncidentsControllerReport201Response),
             ) as SecurityOperationsIncidentsControllerReport201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -572,7 +578,7 @@ class PlatformPrivacyIncidentsApi {
   /// Returns a [Future] containing a [Response] with a [SecurityOperationsIncidentsControllerGet200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SecurityOperationsIncidentsControllerGet200Response>>
-  securityOperationsIncidentsControllerSetItem({
+      securityOperationsIncidentsControllerSetItem({
     required String id,
     required String idempotencyKey,
     required String xIdempotencyKey,
@@ -586,11 +592,9 @@ class PlatformPrivacyIncidentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/incidents/{id}/items'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -601,7 +605,11 @@ class PlatformPrivacyIncidentsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -613,13 +621,14 @@ class PlatformPrivacyIncidentsApi {
 
     try {
       const _type = FullType(PrivacyIncidentItemDto);
-      _bodyData = _serializers.serialize(
-        privacyIncidentItemDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(privacyIncidentItemDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -644,8 +653,7 @@ class PlatformPrivacyIncidentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SecurityOperationsIncidentsControllerGet200Response,
-              ),
+                  SecurityOperationsIncidentsControllerGet200Response),
             ) as SecurityOperationsIncidentsControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -688,7 +696,7 @@ class PlatformPrivacyIncidentsApi {
   /// Returns a [Future] containing a [Response] with a [SecurityOperationsIncidentsControllerGet200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SecurityOperationsIncidentsControllerGet200Response>>
-  securityOperationsIncidentsControllerTransition({
+      securityOperationsIncidentsControllerTransition({
     required String id,
     required String idempotencyKey,
     required String xIdempotencyKey,
@@ -702,11 +710,9 @@ class PlatformPrivacyIncidentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/incidents/{id}/transitions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -717,7 +723,11 @@ class PlatformPrivacyIncidentsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -729,13 +739,14 @@ class PlatformPrivacyIncidentsApi {
 
     try {
       const _type = FullType(PrivacyIncidentTransitionDto);
-      _bodyData = _serializers.serialize(
-        privacyIncidentTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyIncidentTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -760,8 +771,7 @@ class PlatformPrivacyIncidentsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SecurityOperationsIncidentsControllerGet200Response,
-              ),
+                  SecurityOperationsIncidentsControllerGet200Response),
             ) as SecurityOperationsIncidentsControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(

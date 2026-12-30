@@ -18,8 +18,9 @@ jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
 function makeTx() {
   const staffCreate = jest.fn().mockResolvedValue({ id: 'staff-1' });
   const tx = {
-    profiles: { upsert: jest.fn().mockResolvedValue({}) },
-    public_users: { upsert: jest.fn().mockResolvedValue({}) },
+    security_audit_events: { findMany: jest.fn().mockResolvedValue([]) },
+    profiles: { create: jest.fn().mockResolvedValue({}) },
+    public_users: { create: jest.fn().mockResolvedValue({}) },
     staff: { create: staffCreate },
     // FR-004: the hire audit fact is written on the creating transaction.
     audit_logs: { create: jest.fn().mockResolvedValue({}) },

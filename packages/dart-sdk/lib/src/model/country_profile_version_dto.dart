@@ -77,9 +77,9 @@ abstract class CountryProfileVersionDto
 
   CountryProfileVersionDto._();
 
-  factory CountryProfileVersionDto([
-    void updates(CountryProfileVersionDtoBuilder b),
-  ]) = _$CountryProfileVersionDto;
+  factory CountryProfileVersionDto(
+          [void updates(CountryProfileVersionDtoBuilder b)]) =
+      _$CountryProfileVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CountryProfileVersionDtoBuilder b) => b;
@@ -94,7 +94,7 @@ class _$CountryProfileVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CountryProfileVersionDto,
-    _$CountryProfileVersionDto,
+    _$CountryProfileVersionDto
   ];
 
   @override
@@ -155,26 +155,20 @@ class _$CountryProfileVersionDtoSerializer
     yield r'timezone_policy';
     yield serializers.serialize(
       object.timezonePolicy,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'calendar_policy';
     yield serializers.serialize(
       object.calendarPolicy,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'rules';
     yield serializers.serialize(
       object.rules,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'device_envelope_ref';
     yield object.deviceEnvelopeRef == null
@@ -188,7 +182,7 @@ class _$CountryProfileVersionDtoSerializer
       object.evidenceRefs,
       specifiedType: const FullType(BuiltMap, [
         FullType(String),
-        FullType(BuiltList, [FullType(String)]),
+        FullType(BuiltList, [FullType(String)])
       ]),
     );
   }
@@ -199,11 +193,9 @@ class _$CountryProfileVersionDtoSerializer
     CountryProfileVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -278,39 +270,32 @@ class _$CountryProfileVersionDtoSerializer
         case r'direction':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CountryProfileVersionDtoDirectionEnum,
-            ),
+            specifiedType:
+                const FullType(CountryProfileVersionDtoDirectionEnum),
           ) as CountryProfileVersionDtoDirectionEnum;
           result.direction = valueDes;
           break;
         case r'timezone_policy':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.timezonePolicy.replace(valueDes);
           break;
         case r'calendar_policy':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.calendarPolicy.replace(valueDes);
           break;
         case r'rules':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.rules.replace(valueDes);
           break;
@@ -327,7 +312,7 @@ class _$CountryProfileVersionDtoSerializer
             value,
             specifiedType: const FullType(BuiltMap, [
               FullType(String),
-              FullType(BuiltList, [FullType(String)]),
+              FullType(BuiltList, [FullType(String)])
             ]),
           ) as BuiltMap<String, BuiltList<String>>;
           result.evidenceRefs.replace(valueDes);

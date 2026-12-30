@@ -72,9 +72,18 @@ beforeEach(() => {
 });
 
 describe('ExamReports', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ExamReports />);
-    expect(container).toBeTruthy();
+  it('loads tenant terms/classes/courses, auto-selects the current term and requests its stats', async () => {
+    reportReads.terms.mockResolvedValue([
+      { id: 'term-old', name: 'Term 1', is_current: false },
+      { id: 'term-now', name: 'Term 2', is_current: true },
+    ]);
+    const { findByText, getByText } = wrap(<ExamReports />);
+    expect(await findByText(/No data available for the selected criteria/)).toBeTruthy();
+    expect(getByText('Report Generator')).toBeTruthy();
+    expect(reportReads.terms).toHaveBeenCalledWith('t1');
+    expect(reportReads.classes).toHaveBeenCalledWith('t1');
+    expect(reportReads.courses).toHaveBeenCalledWith('t1');
+    expect(reportReads.stats).toHaveBeenCalledWith('t1', 'term-now', undefined, undefined);
   });
 
   it.each(['terms', 'classes', 'courses'] as const)('renders a distinct error when the %s report dependency rejects', async (read) => {

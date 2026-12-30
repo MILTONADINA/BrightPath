@@ -20,10 +20,8 @@ part 'payment_provider_callback_controller_receive200_response.g.dart';
 @BuiltValue()
 abstract class PaymentProviderCallbackControllerReceive200Response
     implements
-        Built<
-          PaymentProviderCallbackControllerReceive200Response,
-          PaymentProviderCallbackControllerReceive200ResponseBuilder
-        > {
+        Built<PaymentProviderCallbackControllerReceive200Response,
+            PaymentProviderCallbackControllerReceive200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class PaymentProviderCallbackControllerReceive200Response
 
   PaymentProviderCallbackControllerReceive200Response._();
 
-  factory PaymentProviderCallbackControllerReceive200Response([
-    void updates(PaymentProviderCallbackControllerReceive200ResponseBuilder b),
-  ]) = _$PaymentProviderCallbackControllerReceive200Response;
+  factory PaymentProviderCallbackControllerReceive200Response(
+          [void updates(
+              PaymentProviderCallbackControllerReceive200ResponseBuilder b)]) =
+      _$PaymentProviderCallbackControllerReceive200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PaymentProviderCallbackControllerReceive200ResponseBuilder b,
-  ) => b;
+          PaymentProviderCallbackControllerReceive200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PaymentProviderCallbackControllerReceive200Response>
-  get serializer =>
-      _$PaymentProviderCallbackControllerReceive200ResponseSerializer();
+      get serializer =>
+          _$PaymentProviderCallbackControllerReceive200ResponseSerializer();
 }
 
 class _$PaymentProviderCallbackControllerReceive200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PaymentProviderCallbackControllerReceive200Response
-        > {
+            PaymentProviderCallbackControllerReceive200Response> {
   @override
   final Iterable<Type> types = const [
     PaymentProviderCallbackControllerReceive200Response,
-    _$PaymentProviderCallbackControllerReceive200Response,
+    _$PaymentProviderCallbackControllerReceive200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$PaymentProviderCallbackControllerReceive200ResponseSerializer
     PaymentProviderCallbackControllerReceive200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$PaymentProviderCallbackControllerReceive200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceCollectionProviderCallbackAckDto,
-            ),
+            specifiedType:
+                const FullType(FinanceCollectionProviderCallbackAckDto),
           ) as FinanceCollectionProviderCallbackAckDto;
           result.data.replace(valueDes);
           break;

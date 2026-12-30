@@ -22,9 +22,9 @@ abstract class TransportDeleteResultDto
 
   TransportDeleteResultDto._();
 
-  factory TransportDeleteResultDto([
-    void updates(TransportDeleteResultDtoBuilder b),
-  ]) = _$TransportDeleteResultDto;
+  factory TransportDeleteResultDto(
+          [void updates(TransportDeleteResultDtoBuilder b)]) =
+      _$TransportDeleteResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportDeleteResultDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$TransportDeleteResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportDeleteResultDto,
-    _$TransportDeleteResultDto,
+    _$TransportDeleteResultDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$TransportDeleteResultDtoSerializer
     TransportDeleteResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

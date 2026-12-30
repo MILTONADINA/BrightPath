@@ -22,6 +22,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from './grades-require-tenant.helper';
 import { GRADE_WRITE_ROLES } from './grades-access';
+import { gradeVerifierPrincipalId } from '../hod/hod-grade-verify-capability.helper';
 import {
   CreateGradeRevisionDto,
   DecideGradeRevisionDto,
@@ -37,8 +38,10 @@ import {
 
 /**
  * Grade correction and withdrawal (BP-GRADE-CORRECT-001, BP-GRADE-WITHDRAW-001).
- * Every mutation is a reasoned, audited, append-only revision; the approver role
- * is set by GRADE_REVISION_POLICY and the requester can never approve.
+ * Every mutation is a reasoned, audited, append-only revision; the request
+ * needs the action's capability and the decision BP-GRADE-APPROVE-001 in the
+ * grade's school (grades-write-authority.helper); role rows only narrow, and
+ * the requester can never approve.
  */
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
@@ -68,7 +71,7 @@ export class GradesRevisionController {
       id,
       tenantId,
       dto,
-      req.user.sub,
+      gradeVerifierPrincipalId(req),
       req.authorizedRoles ?? req.userRoles,
     );
   }
@@ -111,7 +114,7 @@ export class GradesRevisionController {
       id,
       revisionId,
       tenantId,
-      req.user.sub,
+      gradeVerifierPrincipalId(req),
       dto.decision,
     );
   }

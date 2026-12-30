@@ -7,6 +7,8 @@ import {
 } from '../common/keyset-pagination.helper';
 import { SecurityAuditLogPageQueryDto } from './dto/security-audit-log-query.dto';
 import { labelSecurityAuditRow } from '../audit/audit-read-scope.helper';
+import { securityAuditSubjectWhere } from '../audit/audit-school-scope.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 export const MAX_SECURITY_AUDIT_PAGE_SIZE = 100;
 
@@ -27,6 +29,7 @@ export async function fetchSecurityAuditLogPage(
   prisma: PrismaService,
   tenantId: string,
   query: SecurityAuditLogPageQueryDto = {},
+  scope?: ActorOrganizationScope,
 ) {
   const limit = Math.min(
     Math.max(query.limit ?? 5, 1),
@@ -39,7 +42,10 @@ export async function fetchSecurityAuditLogPage(
     };
   }
 
-  const where = auditLogWhere(tenantId, query);
+  const where = {
+    ...auditLogWhere(tenantId, query),
+    ...(await securityAuditSubjectWhere(prisma, tenantId, scope)),
+  };
   const [total, rows] = await Promise.all([
     prisma.security_audit_events.count({ where }),
     prisma.security_audit_events.findMany({

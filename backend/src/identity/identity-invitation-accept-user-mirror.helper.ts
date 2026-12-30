@@ -28,11 +28,14 @@ export async function ensureAcceptedInviteeMirror(
   subjectId: string,
   tenantId: string,
 ): Promise<string | null> {
-  const existing = await tx.public_users.findUnique({
-    where: { id: subjectId },
-    select: { tenant_id: true },
+  // service_role bypasses RLS, so the tenant is in the same predicate as the
+  // id: another tenant's row is never read. A mirror held by another tenant is
+  // still never rehomed: its primary key makes the insert below a no-op.
+  const existing = await tx.public_users.findFirst({
+    where: { id: subjectId, tenant_id: tenantId },
+    select: { id: true },
   });
-  if (existing) return existing.tenant_id === tenantId ? subjectId : null;
+  if (existing) return subjectId;
 
   const profile = await tx.profiles.findFirst({
     where: { id: subjectId, tenant_id: tenantId },
@@ -45,8 +48,9 @@ export async function ensureAcceptedInviteeMirror(
     .trim()
     .split(/\s+/)
     .filter(Boolean);
-  // ON CONFLICT DO NOTHING: an e-mail already held by another identity is
-  // never merged or used as a lookup key (FR-010), and a failed insert would
+  // ON CONFLICT DO NOTHING: an e-mail already held by another identity, or
+  // this id already mirrored in another tenant, is never merged, rehomed or
+  // used as a lookup key (FR-010), and a failed insert would
   // abort the surrounding transaction; zero rows written means a null actor.
   const written = await tx.public_users.createMany({
     skipDuplicates: true,

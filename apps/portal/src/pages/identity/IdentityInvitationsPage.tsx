@@ -61,8 +61,10 @@ export default function IdentityInvitationsPage() {
           online={online}
           submitting={invite.submitting}
           result={invite.result}
-          onSubmit={invite.submit}
+          onSubmit={invite.submitConfirmed}
           onRevoke={invite.revoke}
+          onReissue={invite.reissue}
+          onDismissLink={invite.dismissLink}
           onRetryLoad={retryLoad}
         />
       </Box>

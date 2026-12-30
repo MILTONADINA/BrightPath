@@ -11,8 +11,10 @@ import Box from '@mui/material/Box';
 import LinearProgress from '@mui/material/LinearProgress';
 import Typography from '@mui/material/Typography';
 import type { AlumniEmploymentReport } from '@/lib/api/alumni-outcomes';
-import { CountTable, PLATFORM_MIN_COHORT } from './CountTable';
-import { formatDay } from './OutcomeStates';
+import { CountTable } from './CountTable';
+import { PLATFORM_MIN_COHORT } from './CountTable.helpers';
+import { formatDay } from './OutcomeStates.helpers';
+import { nonresponseSentence } from './EmploymentReportBody.helpers';
 
 const CATEGORY_LABELS: Record<string, string> = {
   EMPLOYED: 'Employed (record on file)',
@@ -21,15 +23,6 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const PURPOSE_LABELS: Record<string, string> = { RESEARCH: 'Research', REGULATORY: 'Regulatory' };
-
-/** Text label for the nonresponse bar (UX copy: "...did not respond..."). */
-export function nonresponseSentence(report: AlumniEmploymentReport): string | null {
-  const d = report.denominator;
-  const cell = report.categories.find((c) => c.key === 'NONRESPONSE');
-  if (d === null || d <= 0 || !cell || cell.suppressed || cell.count === null) return null;
-  const pct = Math.round((cell.count / d) * 100);
-  return `${cell.count} of ${d} did not respond (${pct}%). They stay in the denominator. Results may not represent them.`;
-}
 
 export function EmploymentReportBody({ report }: { report: AlumniEmploymentReport }) {
   const { cohort } = report;

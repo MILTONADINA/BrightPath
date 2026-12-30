@@ -87,6 +87,9 @@ export class CounselingShareRecheckService {
         take: SHARE_RECHECK_BATCH + 1,
       });
       const batch = rows.slice(0, SHARE_RECHECK_BATCH);
+      // The read looks one row past the batch, so this is a "more remain"
+      // flag, never a count: the caller re-runs until it is false.
+      const hasMore = rows.length > SHARE_RECHECK_BATCH;
       const learners = await this.learnersOf(db, scope, batch);
       const stale = await this.staleShares(db, scope, batch, learners);
       const now = new Date();
@@ -115,7 +118,7 @@ export class CounselingShareRecheckService {
       return {
         examined: batch.length,
         withdrawn,
-        remaining: rows.length > SHARE_RECHECK_BATCH,
+        remaining: hasMore,
       };
     });
   }

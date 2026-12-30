@@ -1,3 +1,4 @@
+import { withGradingSystemsFindMany } from './grading-systems-findmany.spec-helper';
 import { BadRequestException } from '@nestjs/common';
 import { computeCorrectionValues } from './grades-revision-values.helper';
 
@@ -20,7 +21,9 @@ function prismaWith(opts: { assessmentMax?: number | null } = {}) {
           assessmentMax === null ? null : { max_marks: assessmentMax },
         ),
     },
-    grading_systems: { findFirst: jest.fn().mockResolvedValue(null) },
+    grading_systems: withGradingSystemsFindMany({
+      findFirst: jest.fn().mockResolvedValue(null),
+    }),
   };
 }
 

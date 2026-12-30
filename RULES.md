@@ -22,7 +22,7 @@
 
 10. NestJS is the canonical control and business-record API boundary; it owns authorization, tenant scope, validation, effects, file reservation/confirmation, and audit
 11. Direct Supabase Auth is allowed only in Flutter/explicitly authorized non-browser clients. Portal/PWA production auth uses the ADR-005 same-origin BFF with an opaque HttpOnly cookie and no browser provider token; the current direct browser Auth/session path is transitional and blocks release
-12. Do not edit auto-generated files: `supabase/types.ts`, `supabase/client.ts`, `supabase/config.toml`
+12. Do not edit auto-generated files: `apps/portal/src/integrations/supabase/types.ts`, `apps/portal/src/integrations/supabase/client.ts`, `supabase/config.toml`, or generated OpenAPI client code
 13. All database changes go through `supabase/migrations/` only
 14. MUI v7 is the sole web UI framework — no shadcn, no Radix
 15. Flutter native apps use Material 3 / Cupertino — not MUI

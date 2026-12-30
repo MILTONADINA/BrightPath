@@ -24,6 +24,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AppRole } from '../auth/app-roles';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import { OrganizationTenantRootGuard } from '../organization/organization-tenant-root.guard';
 import {
   CreateFeatureFlagDto,
   UpdateFeatureFlagDto,
@@ -82,6 +83,7 @@ export class FeatureFlagsController {
   }
 
   @Post(':key/override')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOperation({
     summary: 'Set per-tenant override',
     description:
@@ -123,6 +125,7 @@ export class FeatureFlagsController {
   }
 
   @Delete(':key/override')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOperation({
     summary: 'Remove per-tenant override (platform admin)',
     description: 'Removes the tenant override so the global default applies.',

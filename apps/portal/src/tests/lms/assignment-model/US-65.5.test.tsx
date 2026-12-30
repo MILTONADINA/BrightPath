@@ -12,7 +12,8 @@ const get = vi.fn();
 const post = vi.fn();
 vi.mock("@/lib/api/backendApi", () => ({ backendApi: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a), patch: vi.fn() } }));
 
-import { LatenessFactsPanel, formatLateBy } from "@/components/lms/assignment-model/LatenessFactsPanel";
+import { LatenessFactsPanel } from "@/components/lms/assignment-model/LatenessFactsPanel";
+import { formatLateBy } from "@/components/lms/assignment-model/LatenessFactsPanel.helpers";
 import { decideLmsLatenessConsequence } from "@/lib/api/lmsAssignmentModel";
 
 const fact = {

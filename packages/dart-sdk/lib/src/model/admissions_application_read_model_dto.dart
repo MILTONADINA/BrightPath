@@ -34,10 +34,8 @@ part 'admissions_application_read_model_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsApplicationReadModelDto
     implements
-        Built<
-          AdmissionsApplicationReadModelDto,
-          AdmissionsApplicationReadModelDtoBuilder
-        > {
+        Built<AdmissionsApplicationReadModelDto,
+            AdmissionsApplicationReadModelDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -87,9 +85,9 @@ abstract class AdmissionsApplicationReadModelDto
 
   AdmissionsApplicationReadModelDto._();
 
-  factory AdmissionsApplicationReadModelDto([
-    void updates(AdmissionsApplicationReadModelDtoBuilder b),
-  ]) = _$AdmissionsApplicationReadModelDto;
+  factory AdmissionsApplicationReadModelDto(
+          [void updates(AdmissionsApplicationReadModelDtoBuilder b)]) =
+      _$AdmissionsApplicationReadModelDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsApplicationReadModelDtoBuilder b) => b;
@@ -104,7 +102,7 @@ class _$AdmissionsApplicationReadModelDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsApplicationReadModelDto,
-    _$AdmissionsApplicationReadModelDto,
+    _$AdmissionsApplicationReadModelDto
   ];
 
   @override
@@ -138,9 +136,8 @@ class _$AdmissionsApplicationReadModelDtoSerializer
     yield r'display_state';
     yield serializers.serialize(
       object.displayState,
-      specifiedType: const FullType(
-        AdmissionsApplicationReadModelDtoDisplayStateEnum,
-      ),
+      specifiedType:
+          const FullType(AdmissionsApplicationReadModelDtoDisplayStateEnum),
     );
     yield r'evidence_changed_since_review';
     yield object.evidenceChangedSinceReview == null
@@ -171,25 +168,22 @@ class _$AdmissionsApplicationReadModelDtoSerializer
         ? null
         : serializers.serialize(
             object.decision,
-            specifiedType: const FullType.nullable(
-              AdmissionsDecisionSummaryDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AdmissionsDecisionSummaryDto),
           );
     yield r'current_offer';
     yield object.currentOffer == null
         ? null
         : serializers.serialize(
             object.currentOffer,
-            specifiedType: const FullType.nullable(
-              AdmissionsOfferHistoryItemDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AdmissionsOfferHistoryItemDto),
           );
     yield r'offer_history';
     yield serializers.serialize(
       object.offerHistory,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AdmissionsOfferHistoryItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AdmissionsOfferHistoryItemDto)]),
     );
     yield r'capacity_reservation';
     yield object.capacityReservation == null
@@ -197,17 +191,15 @@ class _$AdmissionsApplicationReadModelDtoSerializer
         : serializers.serialize(
             object.capacityReservation,
             specifiedType: const FullType.nullable(
-              AdmissionsCapacityReservationSummaryDto,
-            ),
+                AdmissionsCapacityReservationSummaryDto),
           );
     yield r'offer_response';
     yield object.offerResponse == null
         ? null
         : serializers.serialize(
             object.offerResponse,
-            specifiedType: const FullType.nullable(
-              AdmissionsOfferResponseSummaryDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AdmissionsOfferResponseSummaryDto),
           );
   }
 
@@ -217,11 +209,9 @@ class _$AdmissionsApplicationReadModelDtoSerializer
     AdmissionsApplicationReadModelDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -253,9 +243,8 @@ class _$AdmissionsApplicationReadModelDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsApplicationReadModelDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsApplicationReadModelDtoStateEnum),
           ) as AdmissionsApplicationReadModelDtoStateEnum;
           result.state = valueDes;
           break;
@@ -270,8 +259,7 @@ class _$AdmissionsApplicationReadModelDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AdmissionsApplicationReadModelDtoDisplayStateEnum,
-            ),
+                AdmissionsApplicationReadModelDtoDisplayStateEnum),
           ) as AdmissionsApplicationReadModelDtoDisplayStateEnum;
           result.displayState = valueDes;
           break;
@@ -308,9 +296,8 @@ class _$AdmissionsApplicationReadModelDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AdmissionsDecisionSummaryDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AdmissionsDecisionSummaryDto),
           ) as AdmissionsDecisionSummaryDto?;
           if (valueDes == null) continue;
           result.decision.replace(valueDes);
@@ -318,9 +305,8 @@ class _$AdmissionsApplicationReadModelDtoSerializer
         case r'current_offer':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AdmissionsOfferHistoryItemDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AdmissionsOfferHistoryItemDto),
           ) as AdmissionsOfferHistoryItemDto?;
           if (valueDes == null) continue;
           result.currentOffer.replace(valueDes);
@@ -328,9 +314,8 @@ class _$AdmissionsApplicationReadModelDtoSerializer
         case r'offer_history':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AdmissionsOfferHistoryItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AdmissionsOfferHistoryItemDto)]),
           ) as BuiltList<AdmissionsOfferHistoryItemDto>;
           result.offerHistory.replace(valueDes);
           break;
@@ -338,8 +323,7 @@ class _$AdmissionsApplicationReadModelDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              AdmissionsCapacityReservationSummaryDto,
-            ),
+                AdmissionsCapacityReservationSummaryDto),
           ) as AdmissionsCapacityReservationSummaryDto?;
           if (valueDes == null) continue;
           result.capacityReservation.replace(valueDes);
@@ -347,9 +331,8 @@ class _$AdmissionsApplicationReadModelDtoSerializer
         case r'offer_response':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AdmissionsOfferResponseSummaryDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AdmissionsOfferResponseSummaryDto),
           ) as AdmissionsOfferResponseSummaryDto?;
           if (valueDes == null) continue;
           result.offerResponse.replace(valueDes);
@@ -410,7 +393,7 @@ class AdmissionsApplicationReadModelDtoStateEnum extends EnumClass {
       _$admissionsApplicationReadModelDtoStateEnum_WITHDRAWN;
 
   static Serializer<AdmissionsApplicationReadModelDtoStateEnum>
-  get serializer => _$admissionsApplicationReadModelDtoStateEnumSerializer;
+      get serializer => _$admissionsApplicationReadModelDtoStateEnumSerializer;
 
   const AdmissionsApplicationReadModelDtoStateEnum._(String name) : super(name);
 
@@ -426,18 +409,18 @@ class AdmissionsApplicationReadModelDtoDisplayStateEnum extends EnumClass {
       _$admissionsApplicationReadModelDtoDisplayStateEnum_NOT_DECIDED;
   @BuiltValueEnumConst(wireName: r'DECIDED_NO_OFFER')
   static const AdmissionsApplicationReadModelDtoDisplayStateEnum
-  DECIDED_NO_OFFER =
+      DECIDED_NO_OFFER =
       _$admissionsApplicationReadModelDtoDisplayStateEnum_DECIDED_NO_OFFER;
   @BuiltValueEnumConst(wireName: r'PENDING_NOT_ADMITTED')
   static const AdmissionsApplicationReadModelDtoDisplayStateEnum
-  PENDING_NOT_ADMITTED =
+      PENDING_NOT_ADMITTED =
       _$admissionsApplicationReadModelDtoDisplayStateEnum_PENDING_NOT_ADMITTED;
   @BuiltValueEnumConst(wireName: r'OFFER_EXPIRED')
   static const AdmissionsApplicationReadModelDtoDisplayStateEnum OFFER_EXPIRED =
       _$admissionsApplicationReadModelDtoDisplayStateEnum_OFFER_EXPIRED;
   @BuiltValueEnumConst(wireName: r'OFFER_ACCEPTED_NOT_ENROLLED')
   static const AdmissionsApplicationReadModelDtoDisplayStateEnum
-  OFFER_ACCEPTED_NOT_ENROLLED =
+      OFFER_ACCEPTED_NOT_ENROLLED =
       _$admissionsApplicationReadModelDtoDisplayStateEnum_OFFER_ACCEPTED_NOT_ENROLLED;
   @BuiltValueEnumConst(wireName: r'DECLINED')
   static const AdmissionsApplicationReadModelDtoDisplayStateEnum DECLINED =
@@ -447,15 +430,15 @@ class AdmissionsApplicationReadModelDtoDisplayStateEnum extends EnumClass {
       _$admissionsApplicationReadModelDtoDisplayStateEnum_WITHDRAWN;
 
   static Serializer<AdmissionsApplicationReadModelDtoDisplayStateEnum>
-  get serializer =>
-      _$admissionsApplicationReadModelDtoDisplayStateEnumSerializer;
+      get serializer =>
+          _$admissionsApplicationReadModelDtoDisplayStateEnumSerializer;
 
   const AdmissionsApplicationReadModelDtoDisplayStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsApplicationReadModelDtoDisplayStateEnum>
-  get values => _$admissionsApplicationReadModelDtoDisplayStateEnumValues;
+      get values => _$admissionsApplicationReadModelDtoDisplayStateEnumValues;
   static AdmissionsApplicationReadModelDtoDisplayStateEnum valueOf(
-    String name,
-  ) => _$admissionsApplicationReadModelDtoDisplayStateEnumValueOf(name);
+          String name) =>
+      _$admissionsApplicationReadModelDtoDisplayStateEnumValueOf(name);
 }

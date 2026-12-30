@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import type { PublishOfferingDto } from './dto/tertiary-offering-publication.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /** The publication, the offering's effective capacity, its lecturer assignments and the audit row. */
 export async function writeOfferingPublication(
@@ -67,7 +68,7 @@ export async function writeOfferingPublication(
       },
     });
   }
-  await tx.audit_logs.create({
+  await writeAuditWithFact(tx, {
     data: {
       tenant_id: tenantId,
       user_id: context.userId,

@@ -16,6 +16,7 @@ import {
   SupportCueReviewRecord,
   SupportCueReviewWrite,
 } from './support-cue-review-intent.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 const OPEN_STATES: SupportCueState[] = ['SUGGESTED', 'UNDER_REVIEW'];
 
@@ -68,6 +69,12 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
 
   private leaf(scope: CueScope) {
     return { tenant_id: scope.tenantId, organization_id: scope.organizationId };
+  }
+
+  private audience(scope: CueScope) {
+    return scope.studentIds
+      ? { student_id: { in: [...scope.studentIds] } }
+      : {};
   }
 
   async insertCue(scope: CueScope, row: SupportCueRow): Promise<void> {
@@ -158,6 +165,7 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
     const rows = await this.prisma.support_cues.findMany({
       where: {
         ...this.leaf(scope),
+        ...this.audience(scope),
         state: { in: OPEN_STATES },
         ...(cursor ? { id: { gt: cursor } } : {}),
       },
@@ -169,7 +177,11 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
 
   async countOpen(scope: CueScope): Promise<number> {
     return this.prisma.support_cues.count({
-      where: { ...this.leaf(scope), state: { in: OPEN_STATES } },
+      where: {
+        ...this.leaf(scope),
+        ...this.audience(scope),
+        state: { in: OPEN_STATES },
+      },
     });
   }
 
@@ -240,7 +252,7 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
           });
         }
         if (reviewerId) {
-          await tx.audit_logs.create({
+          await writeAuditWithFact(tx, {
             data: {
               tenant_id: scope.tenantId,
               user_id: reviewerId,

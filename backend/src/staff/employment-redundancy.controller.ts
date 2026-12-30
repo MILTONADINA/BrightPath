@@ -23,6 +23,7 @@ import { requireActorId } from '../common/require-actor-id';
 import { NO_STAFF_ORGANIZATION_SCOPE } from './staff-organization-scope.helper';
 import { EmploymentRedundancyService } from './employment-redundancy.service';
 import { RecordRedundancyProposalDto } from './dto/employment-redundancy.dto';
+import { EmploymentRedundancyProposalResultView } from './dto/employment-transition-response.dto';
 
 /**
  * feature-16 FR-012: record a redundancy proposal. Admin authority within the resolved
@@ -50,7 +51,11 @@ export class EmploymentRedundancyController {
     description:
       'No redundancy selection policy is configured for this school and jurisdiction',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: EmploymentRedundancyProposalResultView,
+    description: 'Created',
+  })
   propose(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RecordRedundancyProposalDto,

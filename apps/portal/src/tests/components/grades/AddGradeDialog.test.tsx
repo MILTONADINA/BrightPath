@@ -150,13 +150,6 @@ describe('AddGradeDialog', () => {
     expect(screen.getByRole('button', { name: /add grade/i })).toBeTruthy();
   });
 
-  it('accepts and passes through studentId prop', () => {
-    const { container } = wrap(
-      <AddGradeDialog open={true} onOpenChange={vi.fn()} studentId="stu-123" subjectId="sub-456" />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders assessment type options', () => {
     wrap(<AddGradeDialog open={true} onOpenChange={vi.fn()} />);
     expect(screen.getByText('Homework')).toBeTruthy();

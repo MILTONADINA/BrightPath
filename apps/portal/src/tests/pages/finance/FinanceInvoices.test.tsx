@@ -86,11 +86,6 @@ describe('FinanceInvoices', () => {
     };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<FinanceInvoices />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders tabs', () => {
     const { getByTestId } = wrap(<FinanceInvoices />);
     expect(getByTestId('tabs')).toBeTruthy();

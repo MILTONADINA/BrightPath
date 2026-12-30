@@ -19,10 +19,8 @@ part 'learner_membership_transfer_page_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipTransferPageDto
     implements
-        Built<
-          LearnerMembershipTransferPageDto,
-          LearnerMembershipTransferPageDtoBuilder
-        > {
+        Built<LearnerMembershipTransferPageDto,
+            LearnerMembershipTransferPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<LearnerMembershipTransferSagaDto> get data;
 
@@ -34,9 +32,9 @@ abstract class LearnerMembershipTransferPageDto
 
   LearnerMembershipTransferPageDto._();
 
-  factory LearnerMembershipTransferPageDto([
-    void updates(LearnerMembershipTransferPageDtoBuilder b),
-  ]) = _$LearnerMembershipTransferPageDto;
+  factory LearnerMembershipTransferPageDto(
+          [void updates(LearnerMembershipTransferPageDtoBuilder b)]) =
+      _$LearnerMembershipTransferPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipTransferPageDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$LearnerMembershipTransferPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipTransferPageDto,
-    _$LearnerMembershipTransferPageDto,
+    _$LearnerMembershipTransferPageDto
   ];
 
   @override
@@ -65,9 +63,8 @@ class _$LearnerMembershipTransferPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LearnerMembershipTransferSagaDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LearnerMembershipTransferSagaDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -89,11 +86,9 @@ class _$LearnerMembershipTransferPageDtoSerializer
     LearnerMembershipTransferPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -111,9 +106,8 @@ class _$LearnerMembershipTransferPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LearnerMembershipTransferSagaDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LearnerMembershipTransferSagaDto)]),
           ) as BuiltList<LearnerMembershipTransferSagaDto>;
           result.data.replace(valueDes);
           break;

@@ -69,9 +69,9 @@ abstract class LibraryStatsResponseDto
 
   LibraryStatsResponseDto._();
 
-  factory LibraryStatsResponseDto([
-    void updates(LibraryStatsResponseDtoBuilder b),
-  ]) = _$LibraryStatsResponseDto;
+  factory LibraryStatsResponseDto(
+          [void updates(LibraryStatsResponseDtoBuilder b)]) =
+      _$LibraryStatsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryStatsResponseDtoBuilder b) => b;
@@ -86,7 +86,7 @@ class _$LibraryStatsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryStatsResponseDto,
-    _$LibraryStatsResponseDto,
+    _$LibraryStatsResponseDto
   ];
 
   @override
@@ -170,11 +170,9 @@ class _$LibraryStatsResponseDtoSerializer
     LibraryStatsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

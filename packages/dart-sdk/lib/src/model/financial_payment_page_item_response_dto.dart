@@ -40,10 +40,8 @@ part 'financial_payment_page_item_response_dto.g.dart';
 @BuiltValue()
 abstract class FinancialPaymentPageItemResponseDto
     implements
-        Built<
-          FinancialPaymentPageItemResponseDto,
-          FinancialPaymentPageItemResponseDtoBuilder
-        > {
+        Built<FinancialPaymentPageItemResponseDto,
+            FinancialPaymentPageItemResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -114,9 +112,9 @@ abstract class FinancialPaymentPageItemResponseDto
 
   FinancialPaymentPageItemResponseDto._();
 
-  factory FinancialPaymentPageItemResponseDto([
-    void updates(FinancialPaymentPageItemResponseDtoBuilder b),
-  ]) = _$FinancialPaymentPageItemResponseDto;
+  factory FinancialPaymentPageItemResponseDto(
+          [void updates(FinancialPaymentPageItemResponseDtoBuilder b)]) =
+      _$FinancialPaymentPageItemResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinancialPaymentPageItemResponseDtoBuilder b) => b;
@@ -131,7 +129,7 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinancialPaymentPageItemResponseDto,
-    _$FinancialPaymentPageItemResponseDto,
+    _$FinancialPaymentPageItemResponseDto
   ];
 
   @override
@@ -184,9 +182,8 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
     yield r'payment_method';
     yield serializers.serialize(
       object.paymentMethod,
-      specifiedType: const FullType(
-        FinancialPaymentPageItemResponseDtoPaymentMethodEnum,
-      ),
+      specifiedType:
+          const FullType(FinancialPaymentPageItemResponseDtoPaymentMethodEnum),
     );
     yield r'payment_reference';
     yield object.paymentReference == null
@@ -217,9 +214,8 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        FinancialPaymentPageItemResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(FinancialPaymentPageItemResponseDtoStatusEnum),
     );
     yield r'notes';
     yield object.notes == null
@@ -233,10 +229,8 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.metadata,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
     yield r'created_at';
     yield serializers.serialize(
@@ -279,9 +273,8 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.invoices,
-            specifiedType: const FullType.nullable(
-              FinancialInvoiceScalarResponseDto,
-            ),
+            specifiedType:
+                const FullType.nullable(FinancialInvoiceScalarResponseDto),
           );
   }
 
@@ -291,11 +284,9 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
     FinancialPaymentPageItemResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -365,8 +356,7 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinancialPaymentPageItemResponseDtoPaymentMethodEnum,
-            ),
+                FinancialPaymentPageItemResponseDtoPaymentMethodEnum),
           ) as FinancialPaymentPageItemResponseDtoPaymentMethodEnum;
           result.paymentMethod = valueDes;
           break;
@@ -404,9 +394,8 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinancialPaymentPageItemResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(FinancialPaymentPageItemResponseDtoStatusEnum),
           ) as FinancialPaymentPageItemResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -421,10 +410,8 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
         case r'metadata':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.metadata.replace(valueDes);
@@ -477,9 +464,8 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
         case r'invoices':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              FinancialInvoiceScalarResponseDto,
-            ),
+            specifiedType:
+                const FullType.nullable(FinancialInvoiceScalarResponseDto),
           ) as FinancialInvoiceScalarResponseDto?;
           if (valueDes == null) continue;
           result.invoices.replace(valueDes);
@@ -519,7 +505,7 @@ class FinancialPaymentPageItemResponseDtoPaymentMethodEnum extends EnumClass {
       _$financialPaymentPageItemResponseDtoPaymentMethodEnum_mpesa;
   @BuiltValueEnumConst(wireName: r'bank_transfer')
   static const FinancialPaymentPageItemResponseDtoPaymentMethodEnum
-  bankTransfer =
+      bankTransfer =
       _$financialPaymentPageItemResponseDtoPaymentMethodEnum_bankTransfer;
   @BuiltValueEnumConst(wireName: r'cash')
   static const FinancialPaymentPageItemResponseDtoPaymentMethodEnum cash =
@@ -532,22 +518,22 @@ class FinancialPaymentPageItemResponseDtoPaymentMethodEnum extends EnumClass {
       _$financialPaymentPageItemResponseDtoPaymentMethodEnum_card;
   @BuiltValueEnumConst(wireName: r'mobile_money')
   static const FinancialPaymentPageItemResponseDtoPaymentMethodEnum
-  mobileMoney =
+      mobileMoney =
       _$financialPaymentPageItemResponseDtoPaymentMethodEnum_mobileMoney;
   @BuiltValueEnumConst(wireName: r'airtel_money')
   static const FinancialPaymentPageItemResponseDtoPaymentMethodEnum
-  airtelMoney =
+      airtelMoney =
       _$financialPaymentPageItemResponseDtoPaymentMethodEnum_airtelMoney;
   @BuiltValueEnumConst(wireName: r'mtn_momo')
   static const FinancialPaymentPageItemResponseDtoPaymentMethodEnum mtnMomo =
       _$financialPaymentPageItemResponseDtoPaymentMethodEnum_mtnMomo;
   @BuiltValueEnumConst(wireName: r'mtn_mobile_money')
   static const FinancialPaymentPageItemResponseDtoPaymentMethodEnum
-  mtnMobileMoney =
+      mtnMobileMoney =
       _$financialPaymentPageItemResponseDtoPaymentMethodEnum_mtnMobileMoney;
   @BuiltValueEnumConst(wireName: r'orange_money')
   static const FinancialPaymentPageItemResponseDtoPaymentMethodEnum
-  orangeMoney =
+      orangeMoney =
       _$financialPaymentPageItemResponseDtoPaymentMethodEnum_orangeMoney;
   @BuiltValueEnumConst(wireName: r'tigopesa')
   static const FinancialPaymentPageItemResponseDtoPaymentMethodEnum tigopesa =
@@ -560,7 +546,7 @@ class FinancialPaymentPageItemResponseDtoPaymentMethodEnum extends EnumClass {
       _$financialPaymentPageItemResponseDtoPaymentMethodEnum_online;
   @BuiltValueEnumConst(wireName: r'manual_installment')
   static const FinancialPaymentPageItemResponseDtoPaymentMethodEnum
-  manualInstallment =
+      manualInstallment =
       _$financialPaymentPageItemResponseDtoPaymentMethodEnum_manualInstallment;
   @BuiltValueEnumConst(wireName: r'airtel')
   static const FinancialPaymentPageItemResponseDtoPaymentMethodEnum airtel =
@@ -570,17 +556,18 @@ class FinancialPaymentPageItemResponseDtoPaymentMethodEnum extends EnumClass {
       _$financialPaymentPageItemResponseDtoPaymentMethodEnum_mtn;
 
   static Serializer<FinancialPaymentPageItemResponseDtoPaymentMethodEnum>
-  get serializer =>
-      _$financialPaymentPageItemResponseDtoPaymentMethodEnumSerializer;
+      get serializer =>
+          _$financialPaymentPageItemResponseDtoPaymentMethodEnumSerializer;
 
   const FinancialPaymentPageItemResponseDtoPaymentMethodEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinancialPaymentPageItemResponseDtoPaymentMethodEnum>
-  get values => _$financialPaymentPageItemResponseDtoPaymentMethodEnumValues;
+      get values =>
+          _$financialPaymentPageItemResponseDtoPaymentMethodEnumValues;
   static FinancialPaymentPageItemResponseDtoPaymentMethodEnum valueOf(
-    String name,
-  ) => _$financialPaymentPageItemResponseDtoPaymentMethodEnumValueOf(name);
+          String name) =>
+      _$financialPaymentPageItemResponseDtoPaymentMethodEnumValueOf(name);
 }
 
 class FinancialPaymentPageItemResponseDtoStatusEnum extends EnumClass {
@@ -613,10 +600,11 @@ class FinancialPaymentPageItemResponseDtoStatusEnum extends EnumClass {
       _$financialPaymentPageItemResponseDtoStatusEnum_flagged;
 
   static Serializer<FinancialPaymentPageItemResponseDtoStatusEnum>
-  get serializer => _$financialPaymentPageItemResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$financialPaymentPageItemResponseDtoStatusEnumSerializer;
 
   const FinancialPaymentPageItemResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinancialPaymentPageItemResponseDtoStatusEnum> get values =>
       _$financialPaymentPageItemResponseDtoStatusEnumValues;

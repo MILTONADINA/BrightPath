@@ -3,7 +3,8 @@
  * Handles cases where chunk files are no longer available after deployment
  */
 
-import { ComponentType, lazy } from "react";
+import { ComponentType, lazy } from 'react';
+import { browserStore } from '@/lib/auth/durable-auth-storage';
 
 const MAX_RETRIES = 3;
 const RETRY_DELAY = 1000;
@@ -18,39 +19,39 @@ export function lazyWithRetry<T extends ComponentType<Record<string, unknown>>>(
 ) {
   return lazy(async () => {
     const pageHasAlreadyBeenForceRefreshed = JSON.parse(
-      window.sessionStorage.getItem("page-has-been-force-refreshed") || "false"
+      browserStore.getItem('forceRefreshed') || 'false'
     );
 
     try {
       const component = await componentImport();
-      window.sessionStorage.setItem("page-has-been-force-refreshed", "false");
+      browserStore.setItem('forceRefreshed', 'false');
       return component;
     } catch (error) {
       // If chunk loading fails and we haven't refreshed yet, reload the page
       // This gets the fresh HTML with correct chunk names after deployment
       if (!pageHasAlreadyBeenForceRefreshed) {
-        import("@/lib/production-logger")
+        import('@/lib/production-logger')
           .then(({ prodConsole }) => {
             prodConsole.warn(
               `[lazyWithRetry] Chunk load failed for ${
-                componentName || "component"
+                componentName || 'component'
               }, reloading page to get fresh chunks`,
               error
             );
           })
           .catch(() => {});
-        window.sessionStorage.setItem("page-has-been-force-refreshed", "true");
+        browserStore.setItem('forceRefreshed', 'true');
         window.location.reload();
         // Return a never-resolving promise to prevent React from rendering
         return new Promise(() => {});
       }
 
       // If we've already refreshed once, retry with exponential backoff
-      import("@/lib/production-logger")
+      import('@/lib/production-logger')
         .then(({ prodConsole }) => {
           prodConsole.error(
             `[lazyWithRetry] Chunk load failed after page refresh for ${
-              componentName || "component"
+              componentName || 'component'
             }`,
             error
           );
@@ -59,17 +60,12 @@ export function lazyWithRetry<T extends ComponentType<Record<string, unknown>>>(
 
       for (let i = 0; i < MAX_RETRIES; i++) {
         try {
-          await new Promise((resolve) =>
-            setTimeout(resolve, RETRY_DELAY * (i + 1))
-          );
+          await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY * (i + 1)));
           return await componentImport();
         } catch (retryError) {
-          import("@/lib/production-logger")
+          import('@/lib/production-logger')
             .then(({ prodConsole }) => {
-              prodConsole.warn(
-                `[lazyWithRetry] Retry ${i + 1}/${MAX_RETRIES} failed`,
-                retryError
-              );
+              prodConsole.warn(`[lazyWithRetry] Retry ${i + 1}/${MAX_RETRIES} failed`, retryError);
             })
             .catch(() => {});
         }

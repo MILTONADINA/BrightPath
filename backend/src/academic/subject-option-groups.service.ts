@@ -5,6 +5,13 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOptionGroupDto } from './dto/subject-option-group.dto';
+import type { AcademicListPage } from './dto/academic-list-page.dto';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  emptyCursorPage,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
 
 /**
  * Subject option-groups (portal SubjectOptionGroup) — named baskets of subjects
@@ -24,14 +31,24 @@ export class SubjectOptionGroupsService {
     return u?.tenant_id ?? null;
   }
 
-  async list(userId: string) {
+  async list(userId: string, page: AcademicListPage = {}) {
     const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
-    return this.prisma.subject_option_groups.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { name: 'asc' },
-      take: 500,
-    });
+    const limit = Math.min(page.limit ?? 100, 100);
+    if (!tenantId) return emptyCursorPage(limit);
+    // academic-14: keyset page with completeness signal; a 500-row silent cap
+    // hid option groups beyond the first page.
+    const where = { tenant_id: tenantId };
+    const cursor = decodeCreatedAtCursor(page.after);
+    const [rows, total] = await Promise.all([
+      this.prisma.subject_option_groups.findMany({
+        where,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: limit + 1,
+        ...createdAtCursorArgs(cursor),
+      }),
+      this.prisma.subject_option_groups.count({ where }),
+    ]);
+    return toCursorPage(rows, limit, total);
   }
 
   async create(userId: string, dto: CreateOptionGroupDto) {

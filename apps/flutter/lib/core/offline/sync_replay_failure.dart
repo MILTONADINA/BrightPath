@@ -2,6 +2,7 @@ import '../../offline/legacy_replay_gate.dart' show LegacyGenericReplayLocked;
 import '../services/file_upload_service.dart'
     show FileUploadNonRetryableException;
 import 'configured_commit_replay.dart';
+import 'legacy_attachment_url_intent.dart';
 import 'sync_attention_state.dart' show attentionMarkerIndeterminate;
 import 'sync_create_preflight.dart' show CreateReplayConflict;
 import 'sync_queue.dart';
@@ -17,8 +18,11 @@ Future<void> handleSyncReplayError(
     case LegacyGenericReplayLocked(:final reason):
       // Locked with recovery (copy/ask admin); kept, never silently dropped.
       await queue.markFailed(op.id, reason, permanent: true);
-    case CreateReplayConflict(:final message):
-      await queue.markConflicted(op.id, message);
+    case LegacyAttachmentUrlIntent():
+      // FR-025: retained under its owner, never sent, never dropped.
+      await queue.quarantine(op.id);
+    case CreateReplayConflict(:final message, :final server):
+      await queue.markConflicted(op.id, message, server: server);
     case FileUploadNonRetryableException(:final message):
       // R4-44: source file gone — dead-letter (banner shows it), not drop.
       await queue.markFailed(op.id, message, permanent: true);

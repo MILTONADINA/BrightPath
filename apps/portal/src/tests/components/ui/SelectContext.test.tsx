@@ -26,54 +26,87 @@ const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
+const Options = () => (
+  <>
+    <SelectItem value="option1">First option</SelectItem>
+    <SelectItem value="option2">Second option</SelectItem>
+  </>
+);
+
+async function choose(label: string) {
+  fireEvent.mouseDown(screen.getByRole('combobox'));
+  fireEvent.click(await screen.findByRole('option', { name: label }));
+}
+
 describe('SelectContext', () => {
-  it('exports SelectContext', () => {
-    expect(SelectContext).toBeTruthy();
+  it('exports a SelectContext whose default value is empty and inert', () => {
+    let fallback: React.ContextType<typeof SelectContext> | undefined;
+    const Consumer = () => {
+      fallback = React.useContext(SelectContext);
+      return null;
+    };
+    render(<Consumer />);
+    expect(fallback?.value).toBe('');
+    expect(fallback?.items).toEqual([]);
+    expect(fallback?.placeholder).toBe('');
   });
 
-  it('renders Select without crashing', () => {
+  it('renders Select as a combobox and hides its child render pass', () => {
     wrap(<Select onValueChange={vi.fn()}><div>child</div></Select>);
+    expect(screen.getByRole('combobox')).toBeInTheDocument();
+    expect(screen.getByText('child')).not.toBeVisible();
   });
 
-  it('renders with defaultValue', () => {
-    wrap(<Select defaultValue="option1" onValueChange={vi.fn()}><div /></Select>);
-  });
-
-  it('renders with controlled value', () => {
-    wrap(<Select value="option1" onValueChange={vi.fn()}><div /></Select>);
-  });
-
-  it('renders as disabled', () => {
-    wrap(<Select disabled onValueChange={vi.fn()}><div /></Select>);
-  });
-
-  it('calls onValueChange when value changes', () => {
+  it('renders with defaultValue: shows its label and changes internally without a value prop', async () => {
     const onValueChange = vi.fn();
-    wrap(<Select value="" onValueChange={onValueChange}><div /></Select>);
-    // The MUI Select will call onValueChange on change
-    // Just verify it renders without error
-    expect(onValueChange).toBeDefined();
+    wrap(<Select defaultValue="option1" onValueChange={onValueChange}><Options /></Select>);
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveTextContent('First option'));
+    await choose('Second option');
+    expect(onValueChange).toHaveBeenCalledWith('option2');
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveTextContent('Second option'));
   });
 
-  it('renders with className', () => {
+  it('renders with controlled value: shows its label and keeps it until the parent changes it', async () => {
+    const onValueChange = vi.fn();
+    wrap(<Select value="option1" onValueChange={onValueChange}><Options /></Select>);
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveTextContent('First option'));
+    await choose('Second option');
+    expect(onValueChange).toHaveBeenCalledWith('option2');
+    expect(screen.getByRole('combobox')).toHaveTextContent('First option');
+  });
+
+  it('renders as disabled: the combobox is aria-disabled and does not open', () => {
+    wrap(<Select disabled onValueChange={vi.fn()}><Options /></Select>);
+    const combobox = screen.getByRole('combobox');
+    expect(combobox).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.mouseDown(combobox);
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('calls onValueChange with the chosen item value when value changes', async () => {
+    const onValueChange = vi.fn();
+    wrap(<Select value="" onValueChange={onValueChange}><Options /></Select>);
+    await choose('First option');
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith('option1');
+  });
+
+  it('renders with className on the form control', () => {
     const { container } = wrap(
       <Select className="my-select" onValueChange={vi.fn()}><div /></Select>
     );
-    expect(container).toBeTruthy();
+    expect(container.querySelector('.MuiFormControl-root')).toHaveClass('my-select');
   });
 
   it('shows placeholder text when no value', () => {
-    const { container } = wrap(
-      <Select value="" onValueChange={vi.fn()}><div /></Select>
-    );
-    // MUI Select renders displayEmpty with placeholder
-    expect(container.querySelector('.MuiFormControl-root')).toBeTruthy();
+    wrap(<Select value="" onValueChange={vi.fn()}><div /></Select>);
+    expect(screen.getByRole('combobox')).toHaveTextContent('Select\u2026');
   });
 });
 
 describe('Select context value', () => {
   it('provides context to children', () => {
-    let contextValue: any;
+    let contextValue: React.ContextType<typeof SelectContext> | undefined;
     const Consumer = () => {
       contextValue = React.useContext(SelectContext);
       return <div>consumer</div>;
@@ -83,9 +116,9 @@ describe('Select context value', () => {
         <Consumer />
       </Select>
     );
-    expect(contextValue).toBeTruthy();
-    expect(typeof contextValue.onValueChange).toBe('function');
-    expect(typeof contextValue.registerItem).toBe('function');
+    expect(contextValue?.value).toBe('test');
+    expect(typeof contextValue?.onValueChange).toBe('function');
+    expect(typeof contextValue?.registerItem).toBe('function');
   });
 
   it('unregisters options removed by the current render', async () => {

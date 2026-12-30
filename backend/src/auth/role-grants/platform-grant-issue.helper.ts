@@ -1,10 +1,14 @@
 import { ConflictException } from '@nestjs/common';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
-import { ROLE_CAPABILITIES, ROLE_GRANTORS } from './first-school-role.catalogue';
+import {
+  ROLE_CAPABILITIES,
+  ROLE_GRANTORS,
+} from './first-school-role.catalogue';
 import {
   isLiveOperatorProfile,
-  livePlatformRoleGrants,
+  livePlatformRoleGrantRead,
+  holdsLivePlatformOperator,
   type RoleGrantRow,
 } from './role-grant.resolver';
 import {
@@ -12,8 +16,18 @@ import {
   type PlatformGrantRoot,
   type PlatformGrantTx,
 } from './platform-grant-revoke.helper';
-import { refuse, roleGrantDigest, sha256, toRoleGrantView } from './role-grant-rules.helper';
-import type { PlatformGrantIssueDto, RoleGrantViewDto } from './dto/role-grants.dto';
+import {
+  refuse,
+  roleGrantDigest,
+  sha256,
+  toRoleGrantView,
+} from './role-grant-rules.helper';
+import { ensurePlatformPrincipalMirror } from './platform-principal-mirror.helper';
+import { lockPlatformProfile } from './platform-profile-lock.helper';
+import type {
+  PlatformGrantIssueDto,
+  RoleGrantViewDto,
+} from './dto/role-grants.dto';
 
 /**
  * Grant-rewire review F5 (CTO decision 2026-11-18, under owner delegation): a
@@ -68,7 +82,7 @@ async function replay(
     where: { grant_id: prior.id },
     select: { revoked_at: true },
   });
-  return toRoleGrantView(prior as RoleGrantRow, revoked?.revoked_at ?? null, true);
+  return toRoleGrantView(prior, revoked?.revoked_at ?? null, true);
 }
 
 export async function issuePlatformGrant(
@@ -84,10 +98,20 @@ export async function issuePlatformGrant(
     refuse(ErrorCode.AUTH_MFA_REQUIRED, 'A verified second factor is required');
   }
   if (dto.principal_id === actor.principalId) {
-    refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'You cannot grant access to yourself');
+    refuse(
+      ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
+      'You cannot grant access to yourself',
+    );
   }
-  if (!(ROLE_GRANTORS.platform_operator as readonly string[]).includes('platform_operator')) {
-    refuse(ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED, 'This role is not issued here');
+  if (
+    !(ROLE_GRANTORS.platform_operator as readonly string[]).includes(
+      'platform_operator',
+    )
+  ) {
+    refuse(
+      ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
+      'This role is not issued here',
+    );
   }
   const digest = roleGrantDigest('platform_grant.issue', {
     principal_id: dto.principal_id,
@@ -95,11 +119,10 @@ export async function issuePlatformGrant(
     granted_by: actor.principalId,
   });
   return prisma.$transaction(async (raw) => {
-    const tx = raw as unknown as PlatformGrantTx;
+    const tx: PlatformGrantTx = raw;
     await lockPlatformGrants(tx);
     const now = clock ?? new Date();
-    const own = await livePlatformRoleGrants(tx, { principalId: actor.principalId, now });
-    if (own.length === 0) {
+    if (!(await holdsLivePlatformOperator(tx, actor.principalId, now))) {
       refuse(
         ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
         'Requested access exceeds your delegation authority',
@@ -107,17 +130,38 @@ export async function issuePlatformGrant(
     }
     const prior = await replay(tx, dto.intent_id, digest);
     if (prior) return prior;
+    if (!(await lockPlatformProfile(raw, dto.principal_id)))
+      refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
     const target = await tx.profiles.findUnique({
       where: { id: dto.principal_id },
-      select: { id: true, status: true, archived_at: true },
+      select: { id: true, status: true, archived_at: true, tenant_id: true },
     });
-    if (!target || !isLiveOperatorProfile(target)) {
+    // INV-AUTHZ-174: a PLATFORM grant goes only to a tenant-less profile. A
+    // tenant-bound account (a school user) is refused like an unknown one, so a
+    // tenant session can never hold platform grantor authority.
+    if (
+      !target ||
+      target.tenant_id !== null ||
+      !isLiveOperatorProfile(target)
+    ) {
       refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
     }
-    const held = await livePlatformRoleGrants(tx, { principalId: dto.principal_id, now });
-    if (held.length > 0) {
-      refuse(ErrorCode.ACCESS_GRANT_DUPLICATE, 'An identical grant already exists');
+    const held = await livePlatformRoleGrantRead(tx, {
+      principalId: dto.principal_id,
+      now,
+    });
+    // "No identical grant exists" is a set decision: an incomplete read cannot
+    // prove it, so it refuses (nothing written), like the school duty check.
+    if (held.rows.length > 0 || !held.complete) {
+      refuse(
+        ErrorCode.ACCESS_GRANT_DUPLICATE,
+        'An identical grant already exists',
+      );
     }
+    // INV-AUTHZ-172: a tenant-less grantee gets its live users mirror in this
+    // transaction; a refusal names nothing about the target (as above).
+    if ((await ensurePlatformPrincipalMirror(raw, dto.principal_id)) !== null)
+      refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
     const grant = (await tx.access_grants.create({
       data: {
         tenant_id: null,
@@ -138,7 +182,9 @@ export async function issuePlatformGrant(
         granted_by: actor.principalId,
         intent_id: dto.intent_id,
         request_digest: digest,
-        grant_key: sha256(JSON.stringify(['platform', dto.principal_id, dto.intent_id])),
+        grant_key: sha256(
+          JSON.stringify(['platform', dto.principal_id, dto.intent_id]),
+        ),
       },
       select: GRANT_SELECT,
     })) as RoleGrantRow;

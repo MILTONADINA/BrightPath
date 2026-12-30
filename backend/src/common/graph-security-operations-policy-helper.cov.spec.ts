@@ -40,7 +40,11 @@ describe('security operations policy remaining branches', () => {
           dayBoundaryMinutes: 0,
         },
       ),
-    ).toEqual({ ok: false, refusal: 'identity_required', fields: ['phone', 'email'] });
+    ).toEqual({
+      ok: false,
+      refusal: 'identity_required',
+      fields: ['phone', 'email'],
+    });
   });
 
   it('falls back to the strict rule unless every flag is a boolean', () => {
@@ -66,24 +70,33 @@ describe('security operations policy remaining branches', () => {
   });
 
   it('flags a checkpoint captured outside the window when the rule requires it inside', () => {
-    const rule = { requireLocationFix: false, requireCaptureInWindow: true, allowLate: true };
-    expect(round(rule, { capturedAt: new Date('2026-03-02T09:00:01Z') })).toMatchObject({
+    const rule = {
+      requireLocationFix: false,
+      requireCaptureInWindow: true,
+      allowLate: true,
+    };
+    expect(
+      round(rule, { capturedAt: new Date('2026-03-02T09:00:01Z') }),
+    ).toMatchObject({
       state: 'flagged',
       nonQualifying: ['gate'],
     });
-    expect(round(rule, { capturedAt: new Date('2026-03-02T07:59:59Z') }).state).toBe('flagged');
+    expect(
+      round(rule, { capturedAt: new Date('2026-03-02T07:59:59Z') }).state,
+    ).toBe('flagged');
     expect(round(rule, { capturedAt: START }).state).toBe('completed');
   });
 
   it('flags a late capture unless late captures are allowed', () => {
     const at = new Date('2026-03-02T08:30:00Z');
     const base = { requireLocationFix: false, requireCaptureInWindow: false };
-    expect(round({ ...base, allowLate: false }, { capturedAt: at, late: true }).state).toBe(
-      'flagged',
-    );
-    expect(round({ ...base, allowLate: true }, { capturedAt: at, late: true }).state).toBe(
-      'completed',
-    );
+    expect(
+      round({ ...base, allowLate: false }, { capturedAt: at, late: true })
+        .state,
+    ).toBe('flagged');
+    expect(
+      round({ ...base, allowLate: true }, { capturedAt: at, late: true }).state,
+    ).toBe('completed');
   });
 
   it('computes retention expiry only from a valid positive whole-day period', () => {

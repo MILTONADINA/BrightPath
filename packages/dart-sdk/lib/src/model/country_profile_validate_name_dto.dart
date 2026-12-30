@@ -15,19 +15,17 @@ part 'country_profile_validate_name_dto.g.dart';
 @BuiltValue()
 abstract class CountryProfileValidateNameDto
     implements
-        Built<
-          CountryProfileValidateNameDto,
-          CountryProfileValidateNameDtoBuilder
-        > {
+        Built<CountryProfileValidateNameDto,
+            CountryProfileValidateNameDtoBuilder> {
   /// Full name exactly as written; never split or folded.
   @BuiltValueField(wireName: r'value')
   String get value;
 
   CountryProfileValidateNameDto._();
 
-  factory CountryProfileValidateNameDto([
-    void updates(CountryProfileValidateNameDtoBuilder b),
-  ]) = _$CountryProfileValidateNameDto;
+  factory CountryProfileValidateNameDto(
+          [void updates(CountryProfileValidateNameDtoBuilder b)]) =
+      _$CountryProfileValidateNameDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CountryProfileValidateNameDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$CountryProfileValidateNameDtoSerializer
   @override
   final Iterable<Type> types = const [
     CountryProfileValidateNameDto,
-    _$CountryProfileValidateNameDto,
+    _$CountryProfileValidateNameDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$CountryProfileValidateNameDtoSerializer
     CountryProfileValidateNameDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

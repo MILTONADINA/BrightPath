@@ -11,6 +11,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_queue_lock.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 /// Test-only stand-in for a release profile that enables every legacy generic
 /// table replay (`legacy.sync.record.*`). Replay-mechanics tests (retry budget,
@@ -155,7 +156,7 @@ SyncOperation makeOp({
     );
 
 Future<SyncQueueManager> makeQueue(List<SyncOperation> ops) async {
-  final mgr = SyncQueueManager(storage: FakeSecureStorage());
+  final mgr = isolatedSyncQueue(storage: FakeSecureStorage());
   await mgr.init();
   for (final op in ops) {
     await mgr.enqueue(op);

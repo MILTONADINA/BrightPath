@@ -19,6 +19,12 @@ export type LockedInvoiceRelations = Readonly<{
  * Global Nest finance writer order: tenant generation lock, then payment or
  * invoice graph locks. Provider writers call this before their first row lock;
  * exact relation guards embed the same transaction lock in their lock CTE.
+ *
+ * It also scopes JIT off for the transaction (set_config is_local = true): the
+ * exact-relation guard statements carry ~350 correlated subplans, so their cost
+ * estimate exceeds jit_above_cost and PostgreSQL spent 4-5 s JIT-compiling
+ * ~10,000 functions per statement that executes in milliseconds, expiring the
+ * 10 s interactive finance transaction. Predicates and locks are unchanged.
  */
 export async function lockFinanceTenantWriter(
   tx: LockClient,
@@ -28,7 +34,8 @@ export async function lockFinanceTenantWriter(
     WITH acquired AS MATERIALIZED (
       SELECT pg_advisory_xact_lock(
         hashtextextended('brightpath:finance:' || ${tenantId}::text, 0)
-      )
+      ),
+      set_config('jit', 'off', true)
     )
     SELECT TRUE AS locked FROM acquired
   `);

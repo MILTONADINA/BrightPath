@@ -20,10 +20,8 @@ part 'library_circulation_controller_return_book201_response.g.dart';
 @BuiltValue()
 abstract class LibraryCirculationControllerReturnBook201Response
     implements
-        Built<
-          LibraryCirculationControllerReturnBook201Response,
-          LibraryCirculationControllerReturnBook201ResponseBuilder
-        > {
+        Built<LibraryCirculationControllerReturnBook201Response,
+            LibraryCirculationControllerReturnBook201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LibraryCirculationControllerReturnBook201Response
 
   LibraryCirculationControllerReturnBook201Response._();
 
-  factory LibraryCirculationControllerReturnBook201Response([
-    void updates(LibraryCirculationControllerReturnBook201ResponseBuilder b),
-  ]) = _$LibraryCirculationControllerReturnBook201Response;
+  factory LibraryCirculationControllerReturnBook201Response(
+          [void updates(
+              LibraryCirculationControllerReturnBook201ResponseBuilder b)]) =
+      _$LibraryCirculationControllerReturnBook201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryCirculationControllerReturnBook201ResponseBuilder b,
-  ) => b;
+          LibraryCirculationControllerReturnBook201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryCirculationControllerReturnBook201Response>
-  get serializer =>
-      _$LibraryCirculationControllerReturnBook201ResponseSerializer();
+      get serializer =>
+          _$LibraryCirculationControllerReturnBook201ResponseSerializer();
 }
 
 class _$LibraryCirculationControllerReturnBook201ResponseSerializer
@@ -59,7 +58,7 @@ class _$LibraryCirculationControllerReturnBook201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LibraryCirculationControllerReturnBook201Response,
-    _$LibraryCirculationControllerReturnBook201Response,
+    _$LibraryCirculationControllerReturnBook201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LibraryCirculationControllerReturnBook201ResponseSerializer
     LibraryCirculationControllerReturnBook201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

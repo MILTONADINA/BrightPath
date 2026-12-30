@@ -29,6 +29,7 @@ import {
   ClinicalEffectCardinality,
   ZERO_OR_ONE,
 } from '../clinical-effects/clinical-effect.contract';
+import { ClinicalScreeningObservationView } from './dto/clinical-screening-response.dto';
 
 type ScreeningRequest = Request & RoleScopedRequest;
 
@@ -51,7 +52,11 @@ export class ClinicalScreeningController {
     status: 409,
     description: 'Intent used for another observation',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: ClinicalScreeningObservationView,
+    description: 'Created',
+  })
   record(
     @Body() dto: RecordScreeningObservationDto,
     @Req() req: ScreeningRequest,
@@ -75,7 +80,11 @@ export class ClinicalScreeningController {
     status: 409,
     description: 'Stale base version or intent conflict',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: ClinicalScreeningObservationView,
+    description: 'Created',
+  })
   correct(
     @Param('observation_group_id', ParseUUIDPipe) groupId: string,
     @Body() dto: CorrectScreeningObservationDto,

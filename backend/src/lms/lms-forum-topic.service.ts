@@ -12,7 +12,10 @@ import type {
   LmsForumTopicCreateDto,
   LmsForumTopicReadQueryDto,
 } from './dto/lms-forum-topic.dto';
-import { applyEndorsement, type EndorseTransition } from './lms-forum-endorse.helper';
+import {
+  applyEndorsement,
+  type EndorseTransition,
+} from './lms-forum-endorse.helper';
 import type { LmsForumActor } from './lms-forum-lifecycle.rows';
 import { createTopicReply } from './lms-forum-reply-create.helper';
 import { createForumTopic } from './lms-forum-topic-create.helper';
@@ -42,12 +45,22 @@ export class LmsForumTopicService {
     return requireAppliedSchema(FEATURE, LMS_FORUM_TOPICS_MIGRATION, fn);
   }
 
-  createTopic(actor: LmsForumActor, forumId: string, dto: LmsForumTopicCreateDto) {
+  createTopic(
+    actor: LmsForumActor,
+    forumId: string,
+    dto: LmsForumTopicCreateDto,
+  ) {
     return this.run(() => createForumTopic(this.prisma, actor, forumId, dto));
   }
 
-  readTopic(actor: LmsForumActor, topicId: string, query: LmsForumTopicReadQueryDto) {
-    return this.run(() => readForumTopic(this.prisma, this.grants, actor, topicId, query));
+  readTopic(
+    actor: LmsForumActor,
+    topicId: string,
+    query: LmsForumTopicReadQueryDto,
+  ) {
+    return this.run(() =>
+      readForumTopic(this.prisma, this.grants, actor, topicId, query),
+    );
   }
 
   topicTransition(
@@ -57,11 +70,22 @@ export class LmsForumTopicService {
     dto: LmsForumContributionTransitionDto,
   ) {
     return this.run(() =>
-      applyTopicTransition(this.prisma, this.grants, actor, transition, topicId, dto),
+      applyTopicTransition(
+        this.prisma,
+        this.grants,
+        actor,
+        transition,
+        topicId,
+        dto,
+      ),
     );
   }
 
-  createReply(actor: LmsForumActor, topicId: string, dto: LmsForumReplyCreateDto) {
+  createReply(
+    actor: LmsForumActor,
+    topicId: string,
+    dto: LmsForumReplyCreateDto,
+  ) {
     return this.run(() => createTopicReply(this.prisma, actor, topicId, dto));
   }
 
@@ -72,7 +96,14 @@ export class LmsForumTopicService {
     dto: LmsForumEndorseDto,
   ) {
     return this.run(() =>
-      applyEndorsement(this.prisma, this.grants, actor, transition, replyId, dto),
+      applyEndorsement(
+        this.prisma,
+        this.grants,
+        actor,
+        transition,
+        replyId,
+        dto,
+      ),
     );
   }
 }

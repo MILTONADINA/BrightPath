@@ -1,5 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { openPeriodReads } from './enrolment-period.spec-helper';
 import { UserRole } from '../auth/roles.decorator';
 import { EnrolmentCreateService } from './enrolment-create.service';
 import { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
@@ -61,6 +62,7 @@ function membershipRow(request: CreateEnrolmentMembershipDto, digest?: string) {
  */
 function makeTx() {
   return {
+    ...openPeriodReads(),
     $executeRaw: jest.fn().mockResolvedValue(0),
     enrolment_memberships: {
       findFirst: jest.fn().mockResolvedValue(null),
@@ -85,7 +87,9 @@ function makeTx() {
       }),
     },
     students: {
-      findFirst: jest.fn().mockResolvedValue({ id: LEARNER }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: LEARNER, current_status: 'active' }),
     },
     academic_cohort_versions: {
       findFirst: jest.fn().mockResolvedValue({

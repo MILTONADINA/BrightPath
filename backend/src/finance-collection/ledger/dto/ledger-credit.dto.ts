@@ -9,12 +9,19 @@ import {
   Length,
   Matches,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import {
   FINANCE_CURRENCY_PATTERN,
   FINANCE_EXACT_MONEY_PATTERN,
 } from '../../finance-collection-intent.helper';
+import {
+  LIST_CURSOR_ID_DTO_PATTERN,
+  LIST_CURSOR_MAX_LENGTH,
+  LIST_CURSOR_QUERY_DESCRIPTION,
+  LIST_CURSOR_RESPONSE_DESCRIPTION,
+} from '../../../common/bound-list-cursor.helper';
 import { LEDGER_ADJUSTMENT_STATUSES } from '../ledger.constants';
 
 /**
@@ -22,7 +29,10 @@ import { LEDGER_ADJUSTMENT_STATUSES } from '../ledger.constants';
  * is a distinct ledger fact: it never writes the invoice or any payment row.
  */
 export class FinanceLedgerCreditRequestDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (ZERO_OR_ONE)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (ZERO_OR_ONE)',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -86,9 +96,14 @@ export class FinanceLedgerAdjustmentListQueryDto {
   @IsIn(LEDGER_ADJUSTMENT_STATUSES)
   status?: (typeof LEDGER_ADJUSTMENT_STATUSES)[number];
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Opaque cursor (last id)' })
+  @ApiPropertyOptional({
+    description: LIST_CURSOR_QUERY_DESCRIPTION,
+    maxLength: LIST_CURSOR_MAX_LENGTH,
+  })
   @IsOptional()
-  @IsUUID()
+  @IsString()
+  @MaxLength(LIST_CURSOR_MAX_LENGTH)
+  @Matches(LIST_CURSOR_ID_DTO_PATTERN)
   cursor?: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 50 })
@@ -115,15 +130,26 @@ export class FinanceLedgerAdjustmentResponseDto {
   @ApiProperty({ nullable: true, type: String }) correction_of!: string | null;
   @ApiProperty() version!: number;
   @ApiProperty({
-    description: 'Always false: a credit or reversal is never cash or provider settlement',
+    description:
+      'Always false: a credit or reversal is never cash or provider settlement',
   })
   is_payment!: false;
 }
 
 export class FinanceLedgerAdjustmentPageDto {
+  @ApiProperty({
+    enum: ['LIVE_KEYSET'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
+  })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [FinanceLedgerAdjustmentResponseDto] })
   data!: FinanceLedgerAdjustmentResponseDto[];
-  @ApiProperty({ format: 'uuid', nullable: true, type: String })
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: LIST_CURSOR_RESPONSE_DESCRIPTION,
+  })
   next_cursor!: string | null;
   @ApiProperty() complete!: boolean;
 }

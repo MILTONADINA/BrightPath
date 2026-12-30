@@ -13,7 +13,10 @@ import {
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
 import { assertLearnerInLeaf } from './tertiary-projection.helper';
-import { loadApprovedRule, parseEligibilityRule } from './tertiary-policy-rules.helper';
+import {
+  loadApprovedRule,
+  parseEligibilityRule,
+} from './tertiary-policy-rules.helper';
 
 /**
  * FR-007 / US-86.6: the exam-registration eligibility check consumed by
@@ -36,21 +39,50 @@ export class TertiaryExamEligibilityService {
   ) {
     return withTertiarySchema(async () => {
       await requireTertiaryCapabilityOpaque(
-        this.prisma, actor, 'tertiary.attendance.eligibility.read', now,
+        this.prisma,
+        actor,
+        'tertiary.attendance.eligibility.read',
+        now,
       );
       await assertLearnerInLeaf(this.prisma, actor, query.learner_id);
-      const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+      const scope = {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+      };
       const rule = parseEligibilityRule(
-        await loadApprovedRule(this.prisma, actor, 'ELIGIBILITY', query.rule_id, now),
+        await loadApprovedRule(
+          this.prisma,
+          actor,
+          'ELIGIBILITY',
+          query.rule_id,
+          now,
+        ),
       );
-      const decision = await this.prisma.attendance_eligibility_decisions.findFirst({
-        where: { ...scope, learner_id: query.learner_id, exam_ref: examRef, rule_id: query.rule_id },
-        orderBy: [{ exam_version: 'desc' }, { version_no: 'desc' }],
-        select: { id: true, state: true, exam_ref: true, exam_version: true, rule_id: true },
-      });
+      const decision =
+        await this.prisma.attendance_eligibility_decisions.findFirst({
+          where: {
+            ...scope,
+            learner_id: query.learner_id,
+            exam_ref: examRef,
+            rule_id: query.rule_id,
+          },
+          orderBy: [{ exam_version: 'desc' }, { version_no: 'desc' }],
+          select: {
+            id: true,
+            state: true,
+            exam_ref: true,
+            exam_version: true,
+            rule_id: true,
+          },
+        });
       const openAppeal = decision
         ? (await this.prisma.attendance_decision_appeals.findFirst({
-            where: { ...scope, target_kind: 'ELIGIBILITY_DECISION', target_id: decision.id, status: 'OPEN' },
+            where: {
+              ...scope,
+              target_kind: 'ELIGIBILITY_DECISION',
+              target_id: decision.id,
+              status: 'OPEN',
+            },
             select: { id: true },
           })) !== null
         : false;

@@ -201,8 +201,8 @@ export function attachedFileIds(attachments: unknown): Set<string> {
  * version that the upheld appeal outcome names. A version of another message is not in
  * the case; a version the outcome does not name, or an older one superseded by a more
  * recent named version, is not restored. Audience rules are applied per recipient by the
- * message_visibility remedy, so an excluded audience is never restored with it. Nothing
- * here writes a version row.
+ * message_visibility remedy and per viewer by every read path, so an excluded audience is
+ * never restored with it. Nothing here writes a version row.
  */
 async function recheckVersion(
   tx: CheckClient,
@@ -235,11 +235,12 @@ async function recheckVersion(
   const latest = Math.max(
     ...namedVersions.map((version) => version.version_no),
   );
-  if (target.version_no !== latest) return 'not_restored_version_not_named';
   // A retained version is a sanitized snapshot of content an edit replaced
-  // (conversation-message-history.helper.ts), so it is never the live row that
-  // readers project, and no read path projects a restored version yet. Lifting
-  // the restriction would expose unnamed live content, so a version is never
-  // reported restored (deny by default) until the spec defines that projection.
-  return 'not_restored_version_not_named';
+  // (conversation-message-history.helper.ts), never the live row. Recording it
+  // restored makes readers project it in place of the live content
+  // (messages/message-restored-version.helper.ts), so lifting the restriction
+  // exposes only the version the outcome names.
+  return target.version_no === latest
+    ? 'restored'
+    : 'not_restored_version_not_named';
 }

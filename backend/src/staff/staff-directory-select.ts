@@ -134,7 +134,8 @@ export function staffDirectoryWhere(
     ),
   };
   if (params.employmentType) where.employee_type = params.employmentType;
-  if (params.employmentStatus) where.employment_status = params.employmentStatus;
+  if (params.employmentStatus)
+    where.employment_status = params.employmentStatus;
   if (params.department) where.department = params.department;
   if (params.isTeachingStaff !== undefined) {
     where.users = {
@@ -212,10 +213,7 @@ export function findStaffDirectoryRecord(
       id,
       tenant_id: tenantId,
       deleted_at: null,
-      ...staffTenantRelationWhere(
-        tenantId,
-        staffOrganizationScopeWhere(scope),
-      ),
+      ...staffTenantRelationWhere(tenantId, staffOrganizationScopeWhere(scope)),
     },
     select: STAFF_DIRECTORY_SELECT,
   });

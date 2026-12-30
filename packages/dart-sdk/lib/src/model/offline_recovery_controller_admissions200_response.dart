@@ -20,10 +20,8 @@ part 'offline_recovery_controller_admissions200_response.g.dart';
 @BuiltValue()
 abstract class OfflineRecoveryControllerAdmissions200Response
     implements
-        Built<
-          OfflineRecoveryControllerAdmissions200Response,
-          OfflineRecoveryControllerAdmissions200ResponseBuilder
-        > {
+        Built<OfflineRecoveryControllerAdmissions200Response,
+            OfflineRecoveryControllerAdmissions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class OfflineRecoveryControllerAdmissions200Response
 
   OfflineRecoveryControllerAdmissions200Response._();
 
-  factory OfflineRecoveryControllerAdmissions200Response([
-    void updates(OfflineRecoveryControllerAdmissions200ResponseBuilder b),
-  ]) = _$OfflineRecoveryControllerAdmissions200Response;
+  factory OfflineRecoveryControllerAdmissions200Response(
+          [void updates(
+              OfflineRecoveryControllerAdmissions200ResponseBuilder b)]) =
+      _$OfflineRecoveryControllerAdmissions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OfflineRecoveryControllerAdmissions200ResponseBuilder b,
-  ) => b;
+          OfflineRecoveryControllerAdmissions200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OfflineRecoveryControllerAdmissions200Response>
-  get serializer =>
-      _$OfflineRecoveryControllerAdmissions200ResponseSerializer();
+      get serializer =>
+          _$OfflineRecoveryControllerAdmissions200ResponseSerializer();
 }
 
 class _$OfflineRecoveryControllerAdmissions200ResponseSerializer
@@ -59,7 +58,7 @@ class _$OfflineRecoveryControllerAdmissions200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     OfflineRecoveryControllerAdmissions200Response,
-    _$OfflineRecoveryControllerAdmissions200Response,
+    _$OfflineRecoveryControllerAdmissions200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$OfflineRecoveryControllerAdmissions200ResponseSerializer
     OfflineRecoveryControllerAdmissions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

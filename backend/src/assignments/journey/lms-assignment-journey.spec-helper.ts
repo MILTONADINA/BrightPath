@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { staffedAt } from '../../teacher/teaching-assignee.spec-helper';
 
 /** Shared fixtures for the feature 64 row specs (excluded from coverage by name). */
 export const TENANT = '00000000-0000-4000-8000-000000000001';
@@ -60,7 +61,7 @@ export function journeyPrismaMock(): JourneyPrismaMock {
     };
   }
   mock.$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(mock));
-  return mock;
+  return staffedAt(mock, ORG, OTHER_ORG);
 }
 
 export function asPrisma(mock: JourneyPrismaMock): PrismaService {
@@ -70,7 +71,11 @@ export function asPrisma(mock: JourneyPrismaMock): PrismaService {
 /** The assignment exists in TENANT and its class sits in leaf ORG. */
 export function withAssignment(
   mock: JourneyPrismaMock,
-  overrides: Partial<{ due_date: Date | null; max_score: Prisma.Decimal | null; org: string }> = {},
+  overrides: Partial<{
+    due_date: Date | null;
+    max_score: Prisma.Decimal | null;
+    org: string;
+  }> = {},
 ): void {
   mock.lms_assignments.findFirst.mockResolvedValue({
     id: ASSIGNMENT,
@@ -79,7 +84,8 @@ export function withAssignment(
     title: 'Essay',
     description: 'Write an essay',
     instructions: null,
-    max_score: 'max_score' in overrides ? overrides.max_score : new Prisma.Decimal(20),
+    max_score:
+      'max_score' in overrides ? overrides.max_score : new Prisma.Decimal(20),
     due_date: 'due_date' in overrides ? overrides.due_date : null,
     classes: { tenant_id: TENANT, organization_id: overrides.org ?? ORG },
   });
@@ -88,11 +94,16 @@ export function withAssignment(
 /** Caller holds a current teaching assignment and a role row in ORG. */
 export function withStaffAssignment(mock: JourneyPrismaMock): void {
   mock.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
-  mock.user_roles.findMany.mockResolvedValue([{ role: 'teacher', organization_id: ORG }]);
+  mock.user_roles.findMany.mockResolvedValue([
+    { role: 'teacher', organization_id: ORG },
+  ]);
 }
 
 /** Caller is the enrolled learner STUDENT in the latest publication's audience. */
-export function withEnrolledLearner(mock: JourneyPrismaMock, due: Date | null = null): void {
+export function withEnrolledLearner(
+  mock: JourneyPrismaMock,
+  due: Date | null = null,
+): void {
   mock.students.findFirst.mockResolvedValue({ id: STUDENT });
   mock.assignment_publications.findFirst.mockResolvedValue({
     id: PUBLICATION,
@@ -112,7 +123,9 @@ export function withEnrolledLearner(mock: JourneyPrismaMock, due: Date | null = 
 }
 
 /** The DomainException code thrown by a promise. */
-export async function codeOf(promise: Promise<unknown>): Promise<string | undefined> {
+export async function codeOf(
+  promise: Promise<unknown>,
+): Promise<string | undefined> {
   try {
     await promise;
     return undefined;

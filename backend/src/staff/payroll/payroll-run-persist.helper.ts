@@ -15,9 +15,9 @@ import {
 } from './payroll-run-hydrate.helper';
 import type { StoredPayrollRun } from './payroll-run-context';
 import { writeLedgerAndVersions } from './payroll-ledger-persist.helper';
+import { resolvePayrollStaff } from './payroll-staff-scope.helper';
 
 type Row = Record<string, any>;
-
 
 /**
  * Append one run's new facts inside the caller's transaction. Existing rows are
@@ -42,7 +42,7 @@ export async function writeRunState(
   let revision: number;
   if (!prev || !prevRows) {
     if (next.revision !== undefined) throw payrollConcurrentUpdate();
-    await createRunRoot(db, next, vault);
+    await createRunRoot(db, next);
     revision = 0;
     audit.push({
       action: 'payroll.run.frozen',
@@ -132,12 +132,42 @@ async function ensureRuleSet(
   return created.id;
 }
 
+/** Members already frozen in the predecessor of a linked version (D29-NOPAYEE-003). */
+async function predecessorMemberIds(
+  db: PayrollDb,
+  run: StoredPayrollRun,
+): Promise<Set<string>> {
+  const parentId = run.snapshot.parentRunId;
+  if (!parentId) return new Set();
+  const rows = await db.payroll_cohort_members.findMany({
+    where: {
+      tenant_id: run.tenantId,
+      organization_id: run.organizationId,
+      run_id: parentId,
+      employee_id: { in: run.members.map((m) => m.employeeId) },
+    },
+    select: { employee_id: true },
+    take: run.members.length,
+  });
+  return new Set(rows.map((r) => r.employee_id));
+}
+
 async function createRunRoot(
   db: PayrollDb,
   run: StoredPayrollRun,
-  vault: PayrollPayeeVault,
 ): Promise<void> {
-  const scope = { tenant_id: run.tenantId, organization_id: run.organizationId };
+  const scope = {
+    tenant_id: run.tenantId,
+    organization_id: run.organizationId,
+  };
+  // Validate the entire cohort before any effect; the caller owns the transaction.
+  const frozen = await predecessorMemberIds(db, run);
+  for (const member of run.members) {
+    if (frozen.has(member.employeeId)) continue;
+    const staffId = await resolvePayrollStaff(db, run, member.employeeId);
+    // Hashing must already have used the stored spelling, never the caller's.
+    if (member.employeeId !== staffId) throw payrollStoreIntegrity();
+  }
   const ruleSetId = await ensureRuleSet(db, run);
   const s = run.snapshot;
   await db.payroll_runs.create({
@@ -179,15 +209,6 @@ async function createRunRoot(
   );
   if (grants.length) await db.payroll_run_grants.createMany({ data: grants });
   for (const [index, m] of run.members.entries()) {
-    // FR-027: the bank account is sealed before it reaches the database.
-    const payee = await db.payroll_payee_accounts.create({
-      data: {
-        ...scope,
-        employee_id: m.employeeId,
-        encrypted_account: vault.seal(m.payeeAccountId),
-        effective_from: dateOnly(s.periodStart),
-      },
-    });
     await db.payroll_cohort_members.create({
       data: {
         ...scope,
@@ -196,7 +217,6 @@ async function createRunRoot(
         input_ordinal: index,
         employment_version_id: m.employmentVersionId,
         compensation_version_id: m.compensationVersionId,
-        payee_account_id: payee.id,
         inputs_digest: m.inputsDigest,
         user_id: m.userId ?? null,
       },
@@ -205,7 +225,7 @@ async function createRunRoot(
       { kind: 'BASE', ref: undefined as unknown, ...m.base },
       ...m.adjustments.map((a) => ({
         kind: 'ADJUSTMENT',
-        ref: a.id as unknown,
+        ref: a.id,
         ...a,
       })),
     ].map((input, ordinal) => {
@@ -238,7 +258,7 @@ async function writeCalculation(
   audit: PayrollAuditEntry[],
 ): Promise<string | null> {
   const before = prev?.calculation ?? null;
-  const known = (prevRows?.calculation as Row | null)?.id ?? null;
+  const known = prevRows?.calculation?.id ?? null;
   if (!next.calculation) {
     if (before) throw payrollStoreIntegrity();
     return known;
@@ -251,7 +271,7 @@ async function writeCalculation(
     tenant_id: next.tenantId,
     organization_id: next.organizationId,
   };
-  const ruleSetId = (prevRows?.run.rule_set_id as string | undefined) ?? null;
+  const ruleSetId = prevRows?.run.rule_set_id ?? null;
   if (!ruleSetId) throw payrollStoreIntegrity();
   const created = await db.payroll_calculations.create({
     data: {
@@ -268,7 +288,9 @@ async function writeCalculation(
       minor_units: c.policy.minorUnits,
       rounding_mode: c.policy.roundingMode,
       effective_from: dateOnly(c.policy.effectiveFrom),
-      effective_to: c.policy.effectiveTo ? dateOnly(c.policy.effectiveTo) : null,
+      effective_to: c.policy.effectiveTo
+        ? dateOnly(c.policy.effectiveTo)
+        : null,
       created_by: actorId,
     },
   });
@@ -314,9 +336,7 @@ async function writeApprovals(
     organization_id: next.organizationId,
   };
   const separation =
-    (prevRows?.run.separation_required as boolean | undefined) ??
-    next.separationRequired ??
-    true;
+    prevRows?.run.separation_required ?? next.separationRequired ?? true;
   for (const [index, approval] of next.approvals.entries()) {
     const old = before[index];
     if (old) {
@@ -327,7 +347,7 @@ async function writeApprovals(
       if (old.status !== 'APPROVED' || approval.status !== 'INVALIDATED') {
         throw payrollStoreIntegrity();
       }
-      const id = (prevRows?.approvals[index] as Row | undefined)?.id;
+      const id = prevRows?.approvals[index]?.id;
       if (!id) throw payrollStoreIntegrity();
       // FR-002: invalidation is a new fact; the approval row is never edited.
       await db.payroll_approval_invalidations.create({
@@ -402,7 +422,7 @@ async function writeExports(
         currency: record.currency,
         employee_count: record.employeeCount,
         content_digest: record.contentDigest,
-        // FR-027: bank-file bytes hold payee accounts, so they are sealed at rest.
+        // FR-027: bank-file bytes hold per-person pay, so they are sealed at rest.
         sealed_content: vault.seal(record.bytes),
         file_ref: null,
         created_by: record.createdBy ?? actorId,

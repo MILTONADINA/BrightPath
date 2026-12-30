@@ -233,11 +233,13 @@ describe('AcademicController', () => {
   });
 
   describe('findAllYears', () => {
-    it('should delegate to yearsService.findAll with user sub', () => {
-      mockYearsService.findAll.mockResolvedValue([]);
-      const result = controller.findAllYears(mockReq);
-      expect(mockYearsService.findAll).toHaveBeenCalledWith('user-1');
-      return expect(result).resolves.toEqual([]);
+    it('should delegate to yearsService.findAll with user sub and page query', () => {
+      mockYearsService.findAll.mockResolvedValue({ data: [], meta: {} });
+      const result = controller.findAllYears(mockReq, { limit: 10 });
+      expect(mockYearsService.findAll).toHaveBeenCalledWith('user-1', {
+        limit: 10,
+      });
+      return expect(result).resolves.toEqual({ data: [], meta: {} });
     });
   });
 
@@ -481,10 +483,11 @@ describe('AcademicController', () => {
   describe('findAllPrograms', () => {
     it('should delegate to programsService.findAll', () => {
       mockProgramsService.findAll.mockResolvedValue([]);
-      controller.findAllPrograms(mockReq, 'org-school-a');
+      controller.findAllPrograms(mockReq, { organizationId: 'org-school-a' });
       expect(mockProgramsService.findAll).toHaveBeenCalledWith(
         'user-1',
         'org-school-a',
+        { organizationId: 'org-school-a' },
       );
     });
   });
@@ -868,8 +871,8 @@ describe('AcademicController', () => {
     // ── findAll methods use sub, not tenant_id — verify both paths ──
     it('findAllYears with tenant present', () => {
       mockYearsService.findAll.mockResolvedValue([]);
-      controller.findAllYears(mockReq);
-      expect(mockYearsService.findAll).toHaveBeenCalledWith('user-1');
+      controller.findAllYears(mockReq, {});
+      expect(mockYearsService.findAll).toHaveBeenCalledWith('user-1', {});
     });
 
     it('findAllGradeLevels with tenant present', () => {
@@ -880,10 +883,11 @@ describe('AcademicController', () => {
 
     it('findAllPrograms with tenant present', () => {
       mockProgramsService.findAll.mockResolvedValue([]);
-      controller.findAllPrograms(mockReq, undefined, 'org-legacy-school');
+      controller.findAllPrograms(mockReq, { schoolId: 'org-legacy-school' });
       expect(mockProgramsService.findAll).toHaveBeenCalledWith(
         'user-1',
         'org-legacy-school',
+        { schoolId: 'org-legacy-school' },
       );
     });
 

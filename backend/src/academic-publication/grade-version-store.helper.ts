@@ -26,6 +26,14 @@ export function versionNotFound(): DomainException {
   );
 }
 
+/** Withdrawal of a version that is not the current publication (FR-011). */
+export function notCurrentPublication(): DomainException {
+  return new DomainException(
+    ErrorCode.GRADE_INVALID_TRANSITION,
+    'This grade is not the current publication',
+  );
+}
+
 /** Load one version by id inside the actor's tenant and school, or 404. */
 export async function loadScopedVersion(
   db: Db,

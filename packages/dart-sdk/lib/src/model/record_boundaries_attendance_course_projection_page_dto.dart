@@ -24,10 +24,8 @@ part 'record_boundaries_attendance_course_projection_page_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesAttendanceCourseProjectionPageDto
     implements
-        Built<
-          RecordBoundariesAttendanceCourseProjectionPageDto,
-          RecordBoundariesAttendanceCourseProjectionPageDtoBuilder
-        > {
+        Built<RecordBoundariesAttendanceCourseProjectionPageDto,
+            RecordBoundariesAttendanceCourseProjectionPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<RecordBoundariesAttendanceCourseProjectionDto> get items;
 
@@ -45,24 +43,25 @@ abstract class RecordBoundariesAttendanceCourseProjectionPageDto
 
   @BuiltValueField(wireName: r'decision_use')
   RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum
-  get decisionUse;
+      get decisionUse;
   // enum decisionUseEnum {  NONE,  };
 
   RecordBoundariesAttendanceCourseProjectionPageDto._();
 
-  factory RecordBoundariesAttendanceCourseProjectionPageDto([
-    void updates(RecordBoundariesAttendanceCourseProjectionPageDtoBuilder b),
-  ]) = _$RecordBoundariesAttendanceCourseProjectionPageDto;
+  factory RecordBoundariesAttendanceCourseProjectionPageDto(
+          [void updates(
+              RecordBoundariesAttendanceCourseProjectionPageDtoBuilder b)]) =
+      _$RecordBoundariesAttendanceCourseProjectionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecordBoundariesAttendanceCourseProjectionPageDtoBuilder b,
-  ) => b;
+          RecordBoundariesAttendanceCourseProjectionPageDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecordBoundariesAttendanceCourseProjectionPageDto>
-  get serializer =>
-      _$RecordBoundariesAttendanceCourseProjectionPageDtoSerializer();
+      get serializer =>
+          _$RecordBoundariesAttendanceCourseProjectionPageDtoSerializer();
 }
 
 class _$RecordBoundariesAttendanceCourseProjectionPageDtoSerializer
@@ -71,7 +70,7 @@ class _$RecordBoundariesAttendanceCourseProjectionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesAttendanceCourseProjectionPageDto,
-    _$RecordBoundariesAttendanceCourseProjectionPageDto,
+    _$RecordBoundariesAttendanceCourseProjectionPageDto
   ];
 
   @override
@@ -85,9 +84,8 @@ class _$RecordBoundariesAttendanceCourseProjectionPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundariesAttendanceCourseProjectionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordBoundariesAttendanceCourseProjectionDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -112,15 +110,13 @@ class _$RecordBoundariesAttendanceCourseProjectionPageDtoSerializer
         : serializers.serialize(
             object.policyVersion,
             specifiedType: const FullType.nullable(
-              RecordBoundariesAttendancePolicyVersionDto,
-            ),
+                RecordBoundariesAttendancePolicyVersionDto),
           );
     yield r'decision_use';
     yield serializers.serialize(
       object.decisionUse,
       specifiedType: const FullType(
-        RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum,
-      ),
+          RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum),
     );
   }
 
@@ -130,11 +126,9 @@ class _$RecordBoundariesAttendanceCourseProjectionPageDtoSerializer
     RecordBoundariesAttendanceCourseProjectionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -152,9 +146,8 @@ class _$RecordBoundariesAttendanceCourseProjectionPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundariesAttendanceCourseProjectionDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(RecordBoundariesAttendanceCourseProjectionDto)]),
           ) as BuiltList<RecordBoundariesAttendanceCourseProjectionDto>;
           result.items.replace(valueDes);
           break;
@@ -184,8 +177,7 @@ class _$RecordBoundariesAttendanceCourseProjectionPageDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              RecordBoundariesAttendancePolicyVersionDto,
-            ),
+                RecordBoundariesAttendancePolicyVersionDto),
           ) as RecordBoundariesAttendancePolicyVersionDto?;
           if (valueDes == null) continue;
           result.policyVersion.replace(valueDes);
@@ -194,8 +186,7 @@ class _$RecordBoundariesAttendanceCourseProjectionPageDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum,
-            ),
+                RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum),
           ) as RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum;
           result.decisionUse = valueDes;
           break;
@@ -232,27 +223,24 @@ class RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'NONE')
   static const RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum
-  NONE =
+      NONE =
       _$recordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum_NONE;
 
   static Serializer<
-    RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum
-  >
-  get serializer =>
-      _$recordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnumSerializer;
+          RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum>
+      get serializer =>
+          _$recordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnumSerializer;
 
   const RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<
-    RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum
-  >
-  get values =>
-      _$recordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnumValues;
-  static RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum
-  valueOf(String name) =>
+          RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum>
+      get values =>
+          _$recordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnumValues;
+  static RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum valueOf(
+          String name) =>
       _$recordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnumValueOf(
-        name,
-      );
+          name);
 }

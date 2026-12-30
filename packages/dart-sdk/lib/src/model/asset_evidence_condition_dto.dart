@@ -59,9 +59,9 @@ abstract class AssetEvidenceConditionDto
 
   AssetEvidenceConditionDto._();
 
-  factory AssetEvidenceConditionDto([
-    void updates(AssetEvidenceConditionDtoBuilder b),
-  ]) = _$AssetEvidenceConditionDto;
+  factory AssetEvidenceConditionDto(
+          [void updates(AssetEvidenceConditionDtoBuilder b)]) =
+      _$AssetEvidenceConditionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetEvidenceConditionDtoBuilder b) => b;
@@ -76,7 +76,7 @@ class _$AssetEvidenceConditionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetEvidenceConditionDto,
-    _$AssetEvidenceConditionDto,
+    _$AssetEvidenceConditionDto
   ];
 
   @override
@@ -155,11 +155,9 @@ class _$AssetEvidenceConditionDtoSerializer
     AssetEvidenceConditionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -199,9 +197,8 @@ class _$AssetEvidenceConditionDtoSerializer
         case r'event_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetEvidenceConditionDtoEventTypeEnum,
-            ),
+            specifiedType:
+                const FullType(AssetEvidenceConditionDtoEventTypeEnum),
           ) as AssetEvidenceConditionDtoEventTypeEnum;
           result.eventType = valueDes;
           break;

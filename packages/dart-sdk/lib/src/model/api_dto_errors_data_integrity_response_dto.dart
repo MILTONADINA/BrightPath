@@ -16,10 +16,8 @@ part 'api_dto_errors_data_integrity_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsDataIntegrityResponseDto
     implements
-        Built<
-          ApiDtoErrorsDataIntegrityResponseDto,
-          ApiDtoErrorsDataIntegrityResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsDataIntegrityResponseDto,
+            ApiDtoErrorsDataIntegrityResponseDtoBuilder> {
   @BuiltValueField(wireName: r'orphanedStudents')
   int get orphanedStudents;
 
@@ -28,9 +26,9 @@ abstract class ApiDtoErrorsDataIntegrityResponseDto
 
   ApiDtoErrorsDataIntegrityResponseDto._();
 
-  factory ApiDtoErrorsDataIntegrityResponseDto([
-    void updates(ApiDtoErrorsDataIntegrityResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsDataIntegrityResponseDto;
+  factory ApiDtoErrorsDataIntegrityResponseDto(
+          [void updates(ApiDtoErrorsDataIntegrityResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsDataIntegrityResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsDataIntegrityResponseDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$ApiDtoErrorsDataIntegrityResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsDataIntegrityResponseDto,
-    _$ApiDtoErrorsDataIntegrityResponseDto,
+    _$ApiDtoErrorsDataIntegrityResponseDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$ApiDtoErrorsDataIntegrityResponseDtoSerializer
     ApiDtoErrorsDataIntegrityResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

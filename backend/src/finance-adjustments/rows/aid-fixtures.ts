@@ -1,4 +1,11 @@
-import { APPROVER, INTENT, PREPARER, SCHOOL, STUDENT, TENANT } from './row-fixtures';
+import {
+  APPROVER,
+  INTENT,
+  PREPARER,
+  SCHOOL,
+  STUDENT,
+  TENANT,
+} from './row-fixtures';
 
 export const POLICY = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 export const APPLICATION = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';

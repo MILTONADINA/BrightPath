@@ -10,8 +10,7 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { DomainException } from '../../common/errors/domain.exception';
-import { ErrorCode } from '../../common/errors/error-codes';
+import { preprincipalUnavailable } from '../../common/guards/preprincipal-unavailable.helper';
 import {
   assertCredentialChannelManifest,
   catalogueOperationIdFor,
@@ -80,10 +79,9 @@ export class CredentialChannelGuard implements CanActivate {
     if (decision.admitted || decision.reason === 'NOT_ENABLED') return true;
     // Reason code only: no principal, tenant or payload in the log line.
     this.logger.warn(`credential_mode.rejected reason=${decision.reason}`);
-    throw new DomainException(
-      ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE,
-      'This BrightPath release is not authorized to serve this request.',
-    );
+    // The one registered refusal, byte for byte: a second 503 body would tell a
+    // caller which gate refused (ADR-007 AC-006).
+    throw preprincipalUnavailable('credential_channel_refused');
   }
 }
 

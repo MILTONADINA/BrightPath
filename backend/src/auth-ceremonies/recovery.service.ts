@@ -1,4 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { exactInsensitive, soleMatch } from '../common/exact-identifier.helper';
+import { normalizeBudgetIdentifier } from '../common/session-custody/budget-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AuthAbuseBudgetService,
@@ -46,7 +48,8 @@ export class RecoveryService {
     private readonly prisma: PrismaService,
     private readonly budgets: AuthAbuseBudgetService,
     private readonly store: AuthCeremonyStore,
-    @Inject(CEREMONY_CONFIG) private readonly configResult: CeremonyConfigResult,
+    @Inject(CEREMONY_CONFIG)
+    private readonly configResult: CeremonyConfigResult,
     @Inject(CEREMONY_NOTIFIER) private readonly notifier: CeremonyNotifier,
   ) {}
 
@@ -58,14 +61,19 @@ export class RecoveryService {
     const config = requireCeremonyConfig(this.configResult);
     const mailbox = normalizeMailbox(email);
     await this.chargeIssuance(config, 'recovery', mailbox, ctx.source);
-    const subject = await this.prisma.public_users.findFirst({
-      where: {
-        email: { equals: mailbox, mode: 'insensitive' },
-        deleted_at: null,
-        status: 'active',
-      },
-      select: { id: true },
-    });
+    // Literal match, at most one: a wildcard address or two rows differing
+    // only by case must never select an account (AUTH-003).
+    const subject = soleMatch(
+      await this.prisma.public_users.findMany({
+        where: {
+          email: exactInsensitive(mailbox),
+          deleted_at: null,
+          status: 'active',
+        },
+        select: { id: true },
+        take: 2,
+      }),
+    );
     if (subject) {
       await this.issueAndSend(config, 'recovery', subject.id, mailbox, ctx);
     }
@@ -87,7 +95,13 @@ export class RecoveryService {
     await this.issueAndSend(config, 'setup', subjectUserId, normalized, ctx);
   }
 
-  /** Per-identifier+purpose, coarse per-source and global ceilings; counters only. */
+  /**
+   * Narrow to wide, stopping at the first exhausted budget (INV-SEC-123): the
+   * strict budget is per (identifier, source) so an anonymous third party
+   * cannot exhaust a victim's recovery from other addresses; the
+   * identifier-only ceiling across all sources bounds mail to one mailbox;
+   * then the coarse per-source and global ceilings. Counters only.
+   */
   private async chargeIssuance(
     config: CeremonyConfig,
     purpose: CeremonyPurpose,
@@ -95,10 +109,32 @@ export class RecoveryService {
     source: string,
   ): Promise<void> {
     const w = config.issuanceWindowSeconds;
+    const budgetMailbox = normalizeBudgetIdentifier(mailbox);
     const allowed = await this.budgets.charge(config, [
-      { scope: `${purpose}:account`, subject: mailbox, limit: config.issuanceLimit, windowSeconds: w },
-      { scope: `${purpose}:source`, subject: source, limit: config.sourceLimit, windowSeconds: w },
-      { scope: `${purpose}:global`, subject: '', limit: config.globalLimit, windowSeconds: w },
+      {
+        scope: `${purpose}:pair`,
+        subject: `${budgetMailbox}\u0000${source}`,
+        limit: config.issuanceLimit,
+        windowSeconds: w,
+      },
+      {
+        scope: `${purpose}:source`,
+        subject: source,
+        limit: config.sourceLimit,
+        windowSeconds: w,
+      },
+      {
+        scope: `${purpose}:account`,
+        subject: budgetMailbox,
+        limit: config.issuanceLimit,
+        windowSeconds: w,
+      },
+      {
+        scope: `${purpose}:global`,
+        subject: '',
+        limit: config.globalLimit,
+        windowSeconds: w,
+      },
     ]);
     if (!allowed) throw ceremonyBudgetExhausted();
   }
@@ -118,13 +154,20 @@ export class RecoveryService {
       origin: ctx.origin,
       ttlSeconds: ceremonyTtlSeconds(config, purpose),
     });
-    await this.store.event({ ceremonyId: null, subjectUserId, kind: `${purpose}.issued` });
+    await this.store.event({
+      ceremonyId: null,
+      subjectUserId,
+      kind: `${purpose}.issued`,
+    });
     // A failed notification never fails or authorizes the ceremony (FR-003).
     void this.notifier
       .send({ purpose, mailbox, token, expiresAt })
       .then((sent) => {
-        if (!sent) this.logger.warn(`ceremony notification not sent (${purpose})`);
+        if (!sent)
+          this.logger.warn(`ceremony notification not sent (${purpose})`);
       })
-      .catch(() => this.logger.warn(`ceremony notification failed (${purpose})`));
+      .catch(() =>
+        this.logger.warn(`ceremony notification failed (${purpose})`),
+      );
   }
 }

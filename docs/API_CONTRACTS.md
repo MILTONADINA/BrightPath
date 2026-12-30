@@ -208,6 +208,11 @@ headers: {
 
 **Operations Currently Done via Direct DB Calls:**
 
+> **SUPERSEDED (preflight G1.5, 2026-12-18):** the direct client `supabase.from("students")`
+> queries below are retired evidence, not an implementation option. Clients reach
+> business data only through NestJS (`@brightpath/shared/api` via the `/api` BFF, ADR-005;
+> INV-CONTRACT-012).
+
 1. **Student List with Search** (Line 76-95)
    ```typescript
    // CURRENT: Direct supabase query
@@ -219,6 +224,8 @@ headers: {
    }
    ```
    **NEEDS**: Enhanced backend endpoint with search/filter support
+
+> **SUPERSEDED (preflight G1.5, 2026-12-18):** as above; do not copy these client queries.
 
 2. **Single Student with Relations** (Line 117-133)
    ```typescript

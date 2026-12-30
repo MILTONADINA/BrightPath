@@ -311,16 +311,25 @@ describe('graph country profiles policy helper', () => {
     >;
     measurements[0] = {
       ...measurements[0],
-      network: { label: 'wifi', rtt_ms: 10, downlink_kbps: 50000, uplink_kbps: 20000 },
+      network: {
+        label: 'wifi',
+        rtt_ms: 10,
+        downlink_kbps: 50000,
+        uplink_kbps: 20000,
+      },
     };
     expect(validateDeviceEnvelope(fastMeasurement)).toEqual({
       frozen: false,
-      reasons: ['MEASUREMENT_NETWORK_BETTER_THAN_SLOW_4G', 'MEASUREMENT_MISSING'],
+      reasons: [
+        'MEASUREMENT_NETWORK_BETTER_THAN_SLOW_4G',
+        'MEASUREMENT_MISSING',
+      ],
     });
 
     const otherDevice = completeEnvelope();
-    (otherDevice.measurements as Array<Record<string, unknown>>)[1].device_model =
-      'Flagship-12GB';
+    (
+      otherDevice.measurements as Array<Record<string, unknown>>
+    )[1].device_model = 'Flagship-12GB';
     expect(validateDeviceEnvelope(otherDevice).reasons).toContain(
       'MEASUREMENT_NOT_ON_SELECTED_DEVICE',
     );
@@ -358,9 +367,9 @@ describe('graph country profiles policy helper', () => {
   // FR-003 / US-11.1
   it('BP-JOURNEY-RESEARCH-AC-001: A teacher/guardian/learner/admin journey study records consent-safe', () => {
     for (const journey of JOURNEY_KINDS) {
-      expect(validateJourneyStudy({ ...completeJourneyStudy(), journey })).toEqual(
-        { valid: true, reasons: [] },
-      );
+      expect(
+        validateJourneyStudy({ ...completeJourneyStudy(), journey }),
+      ).toEqual({ valid: true, reasons: [] });
     }
     expect(
       validateJourneyStudy({ ...completeJourneyStudy(), journey: 'NURSE' })
@@ -380,7 +389,8 @@ describe('graph country profiles policy helper', () => {
       return study;
     };
     expect(
-      validateJourneyStudy(withText('She wrote to amina.k@example.org')).reasons,
+      validateJourneyStudy(withText('She wrote to amina.k@example.org'))
+        .reasons,
     ).toContain('EMAIL_SHAPED_VALUE');
     expect(
       validateJourneyStudy(withText('Called back on +254 712 345 678')).reasons,
@@ -389,7 +399,9 @@ describe('graph country profiles policy helper', () => {
       validateJourneyStudy(withText('Mrs Wanjiru could not log in')).reasons,
     ).toContain('NAME_SHAPED_VALUE');
     // An ISO date is not mistaken for a phone number.
-    expect(validateJourneyStudy(withText('Seen on 2026-10-20')).valid).toBe(true);
+    expect(validateJourneyStudy(withText('Seen on 2026-10-20')).valid).toBe(
+      true,
+    );
 
     const named = completeJourneyStudy();
     (named.observations as Array<Record<string, unknown>>)[0].participant_ref =

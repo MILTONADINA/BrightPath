@@ -28,9 +28,18 @@ import { ErrorCode } from '../common/errors/error-codes';
 process.env.ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || 'test-key-feature96';
 
 const TOKEN = 'a'.repeat(64);
-const FORBIDDEN_KEYS = ['username', 'display_name', 'email', 'status', 'expires_at'];
+const FORBIDDEN_KEYS = [
+  'username',
+  'display_name',
+  'email',
+  'status',
+  'expires_at',
+];
 
-function previewPrisma(found: Record<string, unknown> | null, school = 'Hill School') {
+function previewPrisma(
+  found: Record<string, unknown> | null,
+  school = 'Hill School',
+) {
   return {
     user_invitations_v2: { findFirst: jest.fn().mockResolvedValue(found) },
     organizations: { findFirst: jest.fn().mockResolvedValue({ name: school }) },
@@ -72,7 +81,9 @@ describe('Feature 96 FR-009 / BR-05 (BP-INVITATION-REVOKE-001): legacy GET previ
     const { controller } = legacyController(prisma);
     let refusal: unknown;
     try {
-      await (controller.getInvitationByToken as (t: unknown) => unknown)({ token: TOKEN });
+      await (controller.getInvitationByToken as (t: unknown) => unknown)({
+        token: TOKEN,
+      });
     } catch (error) {
       refusal = error;
     }
@@ -83,14 +94,20 @@ describe('Feature 96 FR-009 / BR-05 (BP-INVITATION-REVOKE-001): legacy GET previ
     const prisma = previewPrisma(pendingRow);
     const refusal = await legacyRefusal(prisma);
     expect(refusal).toBeInstanceOf(DomainException);
-    expect((refusal as DomainException).code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
-    expect(JSON.stringify((refusal as DomainException).getResponse())).not.toContain('jane.doe');
+    expect((refusal as DomainException).code).toBe(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+    );
+    expect(
+      JSON.stringify((refusal as DomainException).getResponse()),
+    ).not.toContain('jane.doe');
     expect(prisma.user_invitations_v2.findFirst).not.toHaveBeenCalled();
     expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
   });
 
   it('the body-token preview answers the masked shape for the same pending row', async () => {
-    const post = await new InvitationPreviewBodyService(previewPrisma(pendingRow) as never).preview(TOKEN);
+    const post = await new InvitationPreviewBodyService(
+      previewPrisma(pendingRow) as never,
+    ).preview(TOKEN);
     const postWithoutExpiry: Record<string, unknown> = { ...post };
     delete postWithoutExpiry.expires_at;
     expect(postWithoutExpiry).toEqual({
@@ -111,18 +128,28 @@ describe('Feature 96 FR-009 / BR-05 (BP-INVITATION-REVOKE-001): legacy GET previ
 
   it('unknown, revoked, expired, accepted and internal-error links answer one byte-identical refusal', async () => {
     const causes = [pendingRow, null, null, null, null];
-    const refusals = await Promise.all(causes.map((row) => legacyRefusal(previewPrisma(row))));
+    const refusals = await Promise.all(
+      causes.map((row) => legacyRefusal(previewPrisma(row))),
+    );
     const failing = {
-      user_invitations_v2: { findFirst: jest.fn().mockRejectedValue(new Error('db down')) },
+      user_invitations_v2: {
+        findFirst: jest.fn().mockRejectedValue(new Error('db down')),
+      },
       organizations: { findFirst: jest.fn() },
     };
     refusals.push(await legacyRefusal(failing as never));
-    const bodies = refusals.map((r) => JSON.stringify((r as DomainException).getResponse()));
+    const bodies = refusals.map((r) =>
+      JSON.stringify((r as DomainException).getResponse()),
+    );
     expect(new Set(bodies).size).toBe(1);
 
     // The body-token preview keeps its own single generic invalid body.
-    const post = await new InvitationPreviewBodyService(previewPrisma(null) as never).preview(TOKEN);
-    expect(JSON.stringify(post)).toBe(JSON.stringify({ valid: false, code: INVITATION_INVALID_CODE }));
+    const post = await new InvitationPreviewBodyService(
+      previewPrisma(null) as never,
+    ).preview(TOKEN);
+    expect(JSON.stringify(post)).toBe(
+      JSON.stringify({ valid: false, code: INVITATION_INVALID_CODE }),
+    );
   });
 
   it('the allowlist mapper drops any field it does not name', () => {
@@ -144,18 +171,26 @@ describe('Feature 96 FR-009 / BR-05 (BP-INVITATION-REVOKE-001): legacy GET previ
       masked_email: 'j***@example.org',
     });
     expect(
-      toLegacyMaskedInvitationPreview({ valid: false, code: 'X', expires_at: new Date() } as never),
+      toLegacyMaskedInvitationPreview({
+        valid: false,
+        code: 'X',
+        expires_at: new Date(),
+      } as never),
     ).toEqual({ valid: false, code: INVITATION_INVALID_CODE });
   });
 
   it('the deprecated service projection is masked too', () => {
-    const body = toInvitationPreview({ role: 'teacher', email: 'jane.doe@example.org' });
+    const body = toInvitationPreview({
+      role: 'teacher',
+      email: 'jane.doe@example.org',
+    });
     expect(body.masked_email).toBe('j***@example.org');
     for (const key of FORBIDDEN_KEYS) expect(body).not.toHaveProperty(key);
   });
 
   it('keeps the brute-force throttle, no-store and no-referrer on the legacy route', () => {
-    const handler = OnboardingInvitationsController.prototype.getInvitationByToken;
+    const handler =
+      OnboardingInvitationsController.prototype.getInvitationByToken;
     expect(Reflect.getMetadata('THROTTLER:LIMITlong', handler)).toBe(10);
     expect(Reflect.getMetadata('THROTTLER:TTLlong', handler)).toBe(60000);
     const headers: Array<{ name: string; value: string }> =
@@ -172,22 +207,38 @@ describe('Feature 96 FR-009 / BR-05 (BP-INVITATION-REVOKE-001): legacy GET previ
   // one disabled-operation 404 before any read, so it documents no 200 body;
   // the masked DTO is the shape of the body-token preview route.
   it('documents only the disabled 404 in Swagger and marks the route deprecated', () => {
-    const handler = OnboardingInvitationsController.prototype.getInvitationByToken;
-    const responses = Reflect.getMetadata(DECORATORS.API_RESPONSE, handler) ?? {};
+    const handler =
+      OnboardingInvitationsController.prototype.getInvitationByToken;
+    const responses =
+      Reflect.getMetadata(DECORATORS.API_RESPONSE, handler) ?? {};
     expect(responses).not.toHaveProperty('200');
     expect(
-      Reflect.getMetadata(DECORATORS.API_RESPONSE, OnboardingInvitationsController),
+      Reflect.getMetadata(
+        DECORATORS.API_RESPONSE,
+        OnboardingInvitationsController,
+      ),
     ).toHaveProperty('404');
-    expect(Reflect.getMetadata(DECORATORS.API_OPERATION, handler)).toMatchObject({
+    expect(
+      Reflect.getMetadata(DECORATORS.API_OPERATION, handler),
+    ).toMatchObject({
       deprecated: true,
     });
   });
 
   it('validates the path token with the same rules as the body-token DTO', async () => {
-    const ok = await validate(plainToInstance(Feature96LegacyInvitationTokenParamDto, { token: TOKEN }));
+    const ok = await validate(
+      plainToInstance(Feature96LegacyInvitationTokenParamDto, { token: TOKEN }),
+    );
     expect(ok).toHaveLength(0);
-    for (const token of ['short', 'x'.repeat(129), `${'a'.repeat(40)}/../x`, `${'a'.repeat(40)}%20`]) {
-      const errors = await validate(plainToInstance(Feature96LegacyInvitationTokenParamDto, { token }));
+    for (const token of [
+      'short',
+      'x'.repeat(129),
+      `${'a'.repeat(40)}/../x`,
+      `${'a'.repeat(40)}%20`,
+    ]) {
+      const errors = await validate(
+        plainToInstance(Feature96LegacyInvitationTokenParamDto, { token }),
+      );
       expect(errors.length).toBeGreaterThan(0);
     }
   });
@@ -199,17 +250,29 @@ describe('Feature 96 FR-009 / US-96.3: POST /onboarding/invitation/accept answer
     jest.spyOn(Logger.prototype, 'error').mockImplementation();
   });
 
-  const user = { sub: 'subject-a', email: 'jane@example.org', tenant_id: undefined };
-  const generic = JSON.stringify({ success: false, error: INVITATION_INVALID_MESSAGE });
+  const user = {
+    sub: 'subject-a',
+    email: 'jane@example.org',
+    tenant_id: undefined,
+  };
+  const generic = JSON.stringify({
+    success: false,
+    error: INVITATION_INVALID_MESSAGE,
+  });
 
   function service(found: Record<string, unknown> | null, txError?: Error) {
     const prisma = {
       user_invitations_v2: { findFirst: jest.fn().mockResolvedValue(found) },
-      $transaction: jest.fn().mockImplementation(() =>
-        txError ? Promise.reject(txError) : Promise.resolve(undefined),
-      ),
+      $transaction: jest
+        .fn()
+        .mockImplementation(() =>
+          txError ? Promise.reject(txError) : Promise.resolve(undefined),
+        ),
     };
-    return { prisma, svc: new OnboardingInvitationAcceptanceService(prisma as never) };
+    return {
+      prisma,
+      svc: new OnboardingInvitationAcceptanceService(prisma as never),
+    };
   }
 
   const row = (over: Record<string, unknown> = {}) => ({
@@ -229,7 +292,9 @@ describe('Feature 96 FR-009 / US-96.3: POST /onboarding/invitation/accept answer
       service(row({ email: 'invitee@example.org' })),
     ];
     const bodies = await Promise.all(
-      cases.map(({ svc }) => svc.acceptInvitation(user, { invitationToken: TOKEN } as never)),
+      cases.map(({ svc }) =>
+        svc.acceptInvitation(user, { invitationToken: TOKEN } as never),
+      ),
     );
     const otherTenant = service(row());
     bodies.push(
@@ -245,18 +310,33 @@ describe('Feature 96 FR-009 / US-96.3: POST /onboarding/invitation/accept answer
   });
 
   it('guard refusals inside the claim transaction answer the same generic body', async () => {
-    const guardMessages = [CLAIM_LOST, CROSS_TENANT_ACCOUNT, INVALID_ORGANIZATION, INVITER_NO_LONGER_AUTHORIZED];
+    const guardMessages = [
+      CLAIM_LOST,
+      CROSS_TENANT_ACCOUNT,
+      INVALID_ORGANIZATION,
+      INVITER_NO_LONGER_AUTHORIZED,
+    ];
     for (const message of guardMessages) {
-      const { svc } = service(row(), new InvitationAcceptanceGuardError(message));
-      const body = await svc.acceptInvitation(user, { invitationToken: TOKEN } as never);
+      const { svc } = service(
+        row(),
+        new InvitationAcceptanceGuardError(message),
+      );
+      const body = await svc.acceptInvitation(user, {
+        invitationToken: TOKEN,
+      } as never);
       expect(JSON.stringify(body)).toBe(generic);
       expect(JSON.stringify(body)).not.toContain(message);
     }
   });
 
   it('an internal failure never echoes driver text, tenant ids or the token', async () => {
-    const { svc } = service(row(), new Error(`Invalid prisma invocation tenant_id=tenant-1 token=${TOKEN}`));
-    const body = await svc.acceptInvitation(user, { invitationToken: TOKEN } as never);
+    const { svc } = service(
+      row(),
+      new Error(`Invalid prisma invocation tenant_id=tenant-1 token=${TOKEN}`),
+    );
+    const body = await svc.acceptInvitation(user, {
+      invitationToken: TOKEN,
+    } as never);
     expect(body).toMatchObject({ success: false });
     expect(JSON.stringify(body)).not.toContain('tenant-1');
     expect(JSON.stringify(body)).not.toContain(TOKEN);

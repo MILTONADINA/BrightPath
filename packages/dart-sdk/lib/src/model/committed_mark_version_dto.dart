@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/committed_mark_history_entry_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -16,6 +17,7 @@ part 'committed_mark_version_dto.g.dart';
 /// * [committedStatus] - The mark as committed; never rewritten by a correction
 /// * [currentStatus] - Status of the latest accepted correction, else the committed mark
 /// * [versionNo] - Current version: 1 is the commit mark, n is correction n. Send it as base_version_no on POST /attendance/commits/{commit_id}/corrections.
+/// * [versions] - Every version of this mark, oldest first; present only with include_history=true
 @BuiltValue()
 abstract class CommittedMarkVersionDto
     implements Built<CommittedMarkVersionDto, CommittedMarkVersionDtoBuilder> {
@@ -36,11 +38,15 @@ abstract class CommittedMarkVersionDto
   @BuiltValueField(wireName: r'version_no')
   num get versionNo;
 
+  /// Every version of this mark, oldest first; present only with include_history=true
+  @BuiltValueField(wireName: r'versions')
+  BuiltList<CommittedMarkHistoryEntryDto>? get versions;
+
   CommittedMarkVersionDto._();
 
-  factory CommittedMarkVersionDto([
-    void updates(CommittedMarkVersionDtoBuilder b),
-  ]) = _$CommittedMarkVersionDto;
+  factory CommittedMarkVersionDto(
+          [void updates(CommittedMarkVersionDtoBuilder b)]) =
+      _$CommittedMarkVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommittedMarkVersionDtoBuilder b) => b;
@@ -55,7 +61,7 @@ class _$CommittedMarkVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommittedMarkVersionDto,
-    _$CommittedMarkVersionDto,
+    _$CommittedMarkVersionDto
   ];
 
   @override
@@ -86,6 +92,14 @@ class _$CommittedMarkVersionDtoSerializer
       object.versionNo,
       specifiedType: const FullType(num),
     );
+    if (object.versions != null) {
+      yield r'versions';
+      yield serializers.serialize(
+        object.versions,
+        specifiedType:
+            const FullType(BuiltList, [FullType(CommittedMarkHistoryEntryDto)]),
+      );
+    }
   }
 
   @override
@@ -94,11 +108,9 @@ class _$CommittedMarkVersionDtoSerializer
     CommittedMarkVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,18 +135,16 @@ class _$CommittedMarkVersionDtoSerializer
         case r'committed_status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CommittedMarkVersionDtoCommittedStatusEnum,
-            ),
+            specifiedType:
+                const FullType(CommittedMarkVersionDtoCommittedStatusEnum),
           ) as CommittedMarkVersionDtoCommittedStatusEnum;
           result.committedStatus = valueDes;
           break;
         case r'current_status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CommittedMarkVersionDtoCurrentStatusEnum,
-            ),
+            specifiedType:
+                const FullType(CommittedMarkVersionDtoCurrentStatusEnum),
           ) as CommittedMarkVersionDtoCurrentStatusEnum;
           result.currentStatus = valueDes;
           break;
@@ -144,6 +154,14 @@ class _$CommittedMarkVersionDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.versionNo = valueDes;
+          break;
+        case r'versions':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                BuiltList, [FullType(CommittedMarkHistoryEntryDto)]),
+          ) as BuiltList<CommittedMarkHistoryEntryDto>;
+          result.versions.replace(valueDes);
           break;
         default:
           unhandled.add(key);
@@ -191,7 +209,7 @@ class CommittedMarkVersionDtoCommittedStatusEnum extends EnumClass {
       _$committedMarkVersionDtoCommittedStatusEnum_EXCUSED;
 
   static Serializer<CommittedMarkVersionDtoCommittedStatusEnum>
-  get serializer => _$committedMarkVersionDtoCommittedStatusEnumSerializer;
+      get serializer => _$committedMarkVersionDtoCommittedStatusEnumSerializer;
 
   const CommittedMarkVersionDtoCommittedStatusEnum._(String name) : super(name);
 

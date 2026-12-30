@@ -53,7 +53,7 @@ class _$BulkImportRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkImportRequestDto,
-    _$BulkImportRequestDto,
+    _$BulkImportRequestDto
   ];
 
   @override
@@ -73,7 +73,7 @@ class _$BulkImportRequestDtoSerializer
     yield serializers.serialize(
       object.rows,
       specifiedType: const FullType(BuiltList, [
-        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
       ]),
     );
     yield r'organizationId';
@@ -85,10 +85,8 @@ class _$BulkImportRequestDtoSerializer
       yield r'mapping';
       yield serializers.serialize(
         object.mapping,
-        specifiedType: const FullType(BuiltMap, [
-          FullType(String),
-          FullType(String),
-        ]),
+        specifiedType:
+            const FullType(BuiltMap, [FullType(String), FullType(String)]),
       );
     }
   }
@@ -99,11 +97,9 @@ class _$BulkImportRequestDtoSerializer
     BulkImportRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -129,10 +125,8 @@ class _$BulkImportRequestDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(BuiltMap, [
-                FullType(String),
-                FullType.nullable(JsonObject),
-              ]),
+              FullType(
+                  BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
             ]),
           ) as BuiltList<BuiltMap<String, JsonObject?>>;
           result.rows.replace(valueDes);
@@ -147,10 +141,8 @@ class _$BulkImportRequestDtoSerializer
         case r'mapping':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(String),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(String)]),
           ) as BuiltMap<String, String>;
           result.mapping.replace(valueDes);
           break;

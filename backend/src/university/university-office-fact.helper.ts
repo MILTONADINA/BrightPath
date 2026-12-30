@@ -75,7 +75,9 @@ export async function assertCurrentOffice(
       JSON.stringify({
         event: 'office_fact_denied',
         office: request.officeCode,
-        ref: hashTertiaryReference(`${request.organizationId}:${request.unitStableId}`),
+        ref: hashTertiaryReference(
+          `${request.organizationId}:${request.unitStableId}`,
+        ),
       }),
     );
     throw new DomainException(
@@ -98,7 +100,8 @@ export function appointmentView(row: AppointmentRow) {
     office_code: row.office_code,
     unit_kind: row.unit_kind,
     unit_stable_id: row.unit_stable_id,
-    unit_version_id: (row.faculty_version_id ?? row.department_version_id) as string,
+    unit_version_id: (row.faculty_version_id ??
+      row.department_version_id) as string,
     staff_id: row.staff_id,
     policy_ref: row.policy_ref,
     effective_from: row.effective_from.toISOString(),

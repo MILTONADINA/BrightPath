@@ -51,9 +51,9 @@ abstract class LmsQuizJourneyPublishDto
 
   LmsQuizJourneyPublishDto._();
 
-  factory LmsQuizJourneyPublishDto([
-    void updates(LmsQuizJourneyPublishDtoBuilder b),
-  ]) = _$LmsQuizJourneyPublishDto;
+  factory LmsQuizJourneyPublishDto(
+          [void updates(LmsQuizJourneyPublishDtoBuilder b)]) =
+      _$LmsQuizJourneyPublishDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizJourneyPublishDtoBuilder b) => b;
@@ -68,7 +68,7 @@ class _$LmsQuizJourneyPublishDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizJourneyPublishDto,
-    _$LmsQuizJourneyPublishDto,
+    _$LmsQuizJourneyPublishDto
   ];
 
   @override
@@ -122,11 +122,9 @@ class _$LmsQuizJourneyPublishDtoSerializer
     LmsQuizJourneyPublishDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -43,9 +43,12 @@ import { describeCompetencyRefusal } from './competency-attempts/competency-copy
 import { useAuth } from '@/contexts/AuthContext';
 import { usePrograms } from '@/hooks/useAcademicData';
 import {
-  CertificationAuthorityPanel, CertificationText, EvidenceText, useCertificationBinding,
+  CertificationAuthorityPanel,
+  CertificationText,
+  EvidenceText,
   type CertificationSelection,
 } from './competency-certification-panel';
+import { useCertificationBinding } from './competency-certification-panel.helpers';
 
 /**
  * GET /tvet/assessments returns each row with the RAW competency_units relation,

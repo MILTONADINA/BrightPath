@@ -16,10 +16,8 @@ part 'asset_stock_item_class_result_dto.g.dart';
 @BuiltValue()
 abstract class AssetStockItemClassResultDto
     implements
-        Built<
-          AssetStockItemClassResultDto,
-          AssetStockItemClassResultDtoBuilder
-        > {
+        Built<AssetStockItemClassResultDto,
+            AssetStockItemClassResultDtoBuilder> {
   @BuiltValueField(wireName: r'item_id')
   String get itemId;
 
@@ -28,9 +26,9 @@ abstract class AssetStockItemClassResultDto
 
   AssetStockItemClassResultDto._();
 
-  factory AssetStockItemClassResultDto([
-    void updates(AssetStockItemClassResultDtoBuilder b),
-  ]) = _$AssetStockItemClassResultDto;
+  factory AssetStockItemClassResultDto(
+          [void updates(AssetStockItemClassResultDtoBuilder b)]) =
+      _$AssetStockItemClassResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockItemClassResultDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$AssetStockItemClassResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockItemClassResultDto,
-    _$AssetStockItemClassResultDto,
+    _$AssetStockItemClassResultDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$AssetStockItemClassResultDtoSerializer
     AssetStockItemClassResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

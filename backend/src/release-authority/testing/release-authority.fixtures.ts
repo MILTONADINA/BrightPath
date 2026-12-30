@@ -11,11 +11,18 @@ import {
   PROFILE_MANIFEST_SCHEMA_DIGEST,
   manifestDigest,
 } from '../manifest-admission.helper';
-import { BOOT_POLICY_SCHEMA, type BootObservation } from '../boot-policy-verifier.helper';
-import { sha256Digest, signingPayload } from '../release-authority-canonical.helper';
+import {
+  BOOT_POLICY_SCHEMA,
+  type BootObservation,
+} from '../boot-policy-verifier.helper';
+import {
+  sha256Digest,
+  signingPayload,
+} from '../release-authority-canonical.helper';
 import {
   RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS,
   RELEASE_AUTHORITY_TCB,
+  deploymentTargetKey,
   type ArtifactManifestBody,
   type ArtifactBuildObservation,
   type BootPolicy,
@@ -24,6 +31,7 @@ import {
   type ProfileAdmissionContract,
   type SignerRole,
 } from '../release-authority.types';
+import { PRE_PRINCIPAL_MANIFEST_IDS } from '../release-authority-pre-principal.helper';
 
 export interface TestSigner {
   key_id: string;
@@ -36,7 +44,9 @@ export function testSigner(key_id: string): TestSigner {
   return {
     key_id,
     privateKey,
-    publicKeyB64: publicKey.export({ format: 'der', type: 'spki' }).toString('base64'),
+    publicKeyB64: publicKey
+      .export({ format: 'der', type: 'spki' })
+      .toString('base64'),
   };
 }
 
@@ -54,7 +64,14 @@ export const TEST_OPS = [
   'backend:POST /api/v1/widgets/:id',
   'backend:GET /api/v1/gadgets',
 ];
-export const TEST_CATALOGUE_IDS = new Set<string>([...TEST_OPS, ...RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS]);
+/** Sign-in, refresh and logout as a manifest lists them (execution ids). */
+export const TEST_PRE_PRINCIPAL_OPS: readonly string[] =
+  PRE_PRINCIPAL_MANIFEST_IDS;
+export const TEST_CATALOGUE_IDS = new Set<string>([
+  ...TEST_OPS,
+  ...TEST_PRE_PRINCIPAL_OPS,
+  ...RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS,
+]);
 export const TEST_CATALOGUE_DIGEST = sha256Digest('test-catalogue');
 
 export function testPolicy(
@@ -94,7 +111,9 @@ export function testPolicy(
   };
 }
 
-export function testObservation(overrides: Partial<BootObservation> = {}): BootObservation {
+export function testObservation(
+  overrides: Partial<BootObservation> = {},
+): BootObservation {
   return {
     verifier_digest: TEST_VERIFIER_DIGEST,
     schema_digests: {
@@ -111,9 +130,14 @@ export function testObservation(overrides: Partial<BootObservation> = {}): BootO
 }
 
 /** Disposable observed build-provenance digest for the boot-installation receipt (D-AC12-4). */
-export const TEST_BUILD_PROVENANCE_DIGEST = sha256Digest('test-build-provenance');
+export const TEST_BUILD_PROVENANCE_DIGEST = sha256Digest(
+  'test-build-provenance',
+);
 
-export function signEnvelope<B extends { schema: string }>(body: B, signers: TestSigner[]): string {
+export function signEnvelope<B extends { schema: string }>(
+  body: B,
+  signers: TestSigner[],
+): string {
   const payload = signingPayload(body.schema, body);
   return JSON.stringify({
     body,
@@ -136,7 +160,9 @@ export function testBuildObservation(): ArtifactBuildObservation {
   };
 }
 
-export function testArtifactBody(overrides: Partial<ArtifactManifestBody> = {}): ArtifactManifestBody {
+export function testArtifactBody(
+  overrides: Partial<ArtifactManifestBody> = {},
+): ArtifactManifestBody {
   return {
     schema: ARTIFACT_MANIFEST_SCHEMA,
     artifact_manifest_id: 'artifact-1',
@@ -166,15 +192,25 @@ export function testProfileBody(
     effective_to: '2027-01-01T00:00:00.000Z',
     target: TEST_TARGET,
     cohort: null,
-    enabled_operations: ['backend:GET /api/v1/widgets', 'backend:POST /api/v1/widgets/:id'],
+    enabled_operations: [
+      'backend:GET /api/v1/widgets',
+      'backend:POST /api/v1/widgets/:id',
+    ],
     stream_bounds: {},
-    dependencies: { 'backend:POST /api/v1/widgets/:id': ['backend:GET /api/v1/widgets'] },
+    dependencies: {
+      'backend:POST /api/v1/widgets/:id': ['backend:GET /api/v1/widgets'],
+    },
     evidence_digests: [sha256Digest('evidence')],
-    evidence_bindings: testProfileContract().bindings.map((binding) => ({ ...binding })),
+    evidence_bindings: testProfileContract().bindings.map((binding) => ({
+      ...binding,
+    })),
     compatibility: testProfileContract().compatibility,
     scope: testProfileContract().scope,
     surface_channel: testProfileContract().surface_channel,
-    credential_channels: { [TEST_OPS[0]]: ['BFF_SESSION'], [TEST_OPS[1]]: ['BFF_SESSION'] },
+    credential_channels: {
+      [TEST_OPS[0]]: ['BFF_SESSION'],
+      [TEST_OPS[1]]: ['BFF_SESSION'],
+    },
     policy_limits: { max_response_bytes: 65536 },
     abort_signals: ['error_rate_5xx'],
     recovery_id: 'recovery-1',
@@ -195,9 +231,18 @@ export function testProfileContract(): ProfileAdmissionContract {
     catalogue_digest: TEST_CATALOGUE_DIGEST,
     scope: { kind: 'TENANT', tenant_id: 'tenant-1' },
     surface_channel: { surface: 'PORTAL', channel: 'web-production' },
-    operation_scope_kinds: Object.fromEntries(TEST_OPS.map((op) => [op, 'TENANT'])),
-    operation_dependencies: Object.fromEntries([...TEST_CATALOGUE_IDS].map((op) => [op, op === TEST_OPS[1] ? [TEST_OPS[0]] : []])),
-    credential_channels: Object.fromEntries(TEST_OPS.map((op) => [op, ['BFF_SESSION']])),
+    operation_scope_kinds: Object.fromEntries(
+      TEST_OPS.map((op) => [op, 'TENANT']),
+    ),
+    operation_dependencies: Object.fromEntries(
+      [...TEST_CATALOGUE_IDS].map((op) => [
+        op,
+        op === TEST_OPS[1] ? [TEST_OPS[0]] : [],
+      ]),
+    ),
+    credential_channels: Object.fromEntries(
+      TEST_OPS.map((op) => [op, ['BFF_SESSION']]),
+    ),
     policy_limits: { max_response_bytes: 65536 },
     bindings: TEST_OPS.slice(0, 2).map((op, i) => ({
       catalogue_operation_id: op,
@@ -207,8 +252,13 @@ export function testProfileContract(): ProfileAdmissionContract {
     })),
     compatibility: {
       versions: {
-        portal: ['1'], pwa: ['1'], native: ['1'], api: ['1'],
-        sdk: ['1'], database: ['1'], manifest: ['1'],
+        portal: ['1'],
+        pwa: ['1'],
+        native: ['1'],
+        api: ['1'],
+        sdk: ['1'],
+        database: ['1'],
+        manifest: ['1'],
       },
       ...interval,
       coexistence_evidence_digest: sha256Digest('evidence'),
@@ -217,10 +267,99 @@ export function testProfileContract(): ProfileAdmissionContract {
   };
 }
 
+/** ADR-007 section 6: the `PUBLICATION` scope value is the deployment-target key. */
+export function testPublicationScope(target: DeploymentTarget = TEST_TARGET): {
+  kind: 'PUBLICATION';
+  publication_id: string;
+} {
+  return { kind: 'PUBLICATION', publication_id: deploymentTargetKey(target) };
+}
+
+const prePrincipalBindings = () =>
+  TEST_PRE_PRINCIPAL_OPS.map((op, i) => ({
+    catalogue_operation_id: op,
+    requirement_id: `BP-PRE-PRINCIPAL-00${i + 1}`,
+    acceptance_id: `PRE-PRINCIPAL-AC-00${i + 1}`,
+    evidence_digest: sha256Digest('evidence'),
+  }));
+const prePrincipalChannels = () =>
+  Object.fromEntries(
+    TEST_PRE_PRINCIPAL_OPS.map((op) => [op, ['BFF_SESSION' as const]]),
+  );
+
+/** The contract also reviews the three `PUBLICATION`-kind operations. */
+export function withPrePrincipalContract(
+  contract: ProfileAdmissionContract,
+): ProfileAdmissionContract {
+  return {
+    ...contract,
+    operation_scope_kinds: {
+      ...contract.operation_scope_kinds,
+      ...Object.fromEntries(
+        TEST_PRE_PRINCIPAL_OPS.map((op) => [op, 'PUBLICATION' as const]),
+      ),
+    },
+    credential_channels: {
+      ...contract.credential_channels,
+      ...prePrincipalChannels(),
+    },
+    bindings: [...contract.bindings, ...prePrincipalBindings()],
+  };
+}
+
+/** A profile body that also lists sign-in, refresh and logout. */
+export function withPrePrincipalOps(
+  body: ProfileManifestBody,
+): ProfileManifestBody {
+  return {
+    ...body,
+    enabled_operations: [...body.enabled_operations, ...TEST_PRE_PRINCIPAL_OPS],
+    credential_channels: {
+      ...body.credential_channels,
+      ...prePrincipalChannels(),
+    },
+    evidence_bindings: [...body.evidence_bindings, ...prePrincipalBindings()],
+  };
+}
+
+/** The reviewed contract of a target's `PUBLICATION` baseline. */
+export function testBaselineContract(
+  target: DeploymentTarget = TEST_TARGET,
+): ProfileAdmissionContract {
+  return {
+    ...withPrePrincipalContract(testProfileContract()),
+    scope: testPublicationScope(target),
+    bindings: prePrincipalBindings(),
+  };
+}
+
+/** A cohort-free `PUBLICATION` baseline listing exactly the three. */
+export function testBaselineBody(
+  artifactDigest: string,
+  overrides: Partial<ProfileManifestBody> = {},
+): ProfileManifestBody {
+  return testProfileBody(artifactDigest, {
+    profile_manifest_id: 'baseline',
+    scope: testPublicationScope(overrides.target ?? TEST_TARGET),
+    enabled_operations: [...TEST_PRE_PRINCIPAL_OPS],
+    dependencies: {},
+    credential_channels: prePrincipalChannels(),
+    evidence_bindings: prePrincipalBindings(),
+    ...overrides,
+  });
+}
+
 /** A signed owner receipt (review F4/F5) for one exact transition. */
 export function ownerReceipt(
   signer: TestSigner,
-  fields: { action?: 'WIDEN' | 'ANTI_ROLLBACK'; target_key: string; manifest_digest: string; from: string; to: string; intent_id: string },
+  fields: {
+    action?: 'WIDEN' | 'ANTI_ROLLBACK';
+    target_key: string;
+    manifest_digest: string;
+    from: string;
+    to: string;
+    intent_id: string;
+  },
   window: { issued_at?: string; expires_at?: string } = {},
 ): string {
   return signEnvelope(

@@ -20,10 +20,8 @@ part 'api_provider_observability_evidence_page_dto.g.dart';
 @BuiltValue()
 abstract class ApiProviderObservabilityEvidencePageDto
     implements
-        Built<
-          ApiProviderObservabilityEvidencePageDto,
-          ApiProviderObservabilityEvidencePageDtoBuilder
-        > {
+        Built<ApiProviderObservabilityEvidencePageDto,
+            ApiProviderObservabilityEvidencePageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<ApiProviderObservabilityOperationVerdictDto> get data;
 
@@ -40,9 +38,9 @@ abstract class ApiProviderObservabilityEvidencePageDto
 
   ApiProviderObservabilityEvidencePageDto._();
 
-  factory ApiProviderObservabilityEvidencePageDto([
-    void updates(ApiProviderObservabilityEvidencePageDtoBuilder b),
-  ]) = _$ApiProviderObservabilityEvidencePageDto;
+  factory ApiProviderObservabilityEvidencePageDto(
+          [void updates(ApiProviderObservabilityEvidencePageDtoBuilder b)]) =
+      _$ApiProviderObservabilityEvidencePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiProviderObservabilityEvidencePageDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$ApiProviderObservabilityEvidencePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiProviderObservabilityEvidencePageDto,
-    _$ApiProviderObservabilityEvidencePageDto,
+    _$ApiProviderObservabilityEvidencePageDto
   ];
 
   @override
@@ -71,9 +69,8 @@ class _$ApiProviderObservabilityEvidencePageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ApiProviderObservabilityOperationVerdictDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ApiProviderObservabilityOperationVerdictDto)]),
     );
     if (object.nextCursor != null) {
       yield r'next_cursor';
@@ -100,11 +97,9 @@ class _$ApiProviderObservabilityEvidencePageDtoSerializer
     ApiProviderObservabilityEvidencePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,9 +117,8 @@ class _$ApiProviderObservabilityEvidencePageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ApiProviderObservabilityOperationVerdictDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(ApiProviderObservabilityOperationVerdictDto)]),
           ) as BuiltList<ApiProviderObservabilityOperationVerdictDto>;
           result.data.replace(valueDes);
           break;

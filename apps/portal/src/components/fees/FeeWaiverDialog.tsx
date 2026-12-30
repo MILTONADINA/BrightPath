@@ -25,7 +25,8 @@ import PaymentsIcon from '@mui/icons-material/Payments';
 import { useState, type FormEvent } from 'react';
 import { requestWaiver } from '@/pages/finance/collection/collection-adjustments-api';
 import { isCurrencyCode, isExactDecimal } from '@/pages/finance/collection/collection-money';
-import { CollectionFailureNotice, CollectionOfflineBanner, MoneyText, TARGET_SX } from '@/pages/finance/collection/CollectionStates';
+import { CollectionFailureNotice, CollectionOfflineBanner, MoneyText } from '@/pages/finance/collection/CollectionStates';
+import { TARGET_SX } from '@/pages/finance/collection/CollectionStates.helpers';
 import { useCollectionAction } from '@/pages/finance/collection/use-collection-action';
 import type { WaiverRecord } from '@/pages/finance/collection/collection-types';
 
@@ -89,7 +90,7 @@ export function FeeWaiverDialog({
 
   return (
     <Dialog open={open} onClose={close} aria-labelledby="fee-waiver-title" aria-describedby="fee-waiver-description" fullWidth maxWidth="sm">
-      <Box component="form" noValidate onSubmit={submit}>
+      <Box component="form" noValidate onSubmit={(event) => { void submit(event); }}>
         <DialogTitle id="fee-waiver-title" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <PaymentsIcon aria-hidden="true" sx={{ height: 20, width: 20 }} />
           Request a fee waiver

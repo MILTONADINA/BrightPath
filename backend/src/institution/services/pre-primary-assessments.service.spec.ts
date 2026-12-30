@@ -32,10 +32,6 @@ describe('PrePrimaryAssessmentsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // assessment_date is @db.Date — the 30-day recent-activity lower bound must be
   // a UTC-midnight calendar-date boundary, not a mid-day instant (which would
   // drop the boundary day for UTC+ tenants).

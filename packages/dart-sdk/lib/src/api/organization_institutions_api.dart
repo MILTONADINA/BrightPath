@@ -43,7 +43,7 @@ class OrganizationInstitutionsApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationInstitutionPolicyControllerHistory200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationInstitutionPolicyControllerHistory200Response>>
-  organizationInstitutionPolicyControllerHistory({
+      organizationInstitutionPolicyControllerHistory({
     required String id,
     num? limit = 25,
     num? beforeVersionNo,
@@ -56,35 +56,28 @@ class OrganizationInstitutionsApi {
   }) async {
     final _path = r'/api/v1/organization/institutions/{id}/policy/history'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (beforeVersionNo != null)
         r'before_version_no': encodeQueryParameter(
-          _serializers,
-          beforeVersionNo,
-          const FullType(num),
-        ),
+            _serializers, beforeVersionNo, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -105,8 +98,7 @@ class OrganizationInstitutionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationInstitutionPolicyControllerHistory200Response,
-              ),
+                  OrganizationInstitutionPolicyControllerHistory200Response),
             ) as OrganizationInstitutionPolicyControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -149,7 +141,7 @@ class OrganizationInstitutionsApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationInstitutionPolicyControllerPublish200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationInstitutionPolicyControllerPublish200Response>>
-  organizationInstitutionPolicyControllerPublish({
+      organizationInstitutionPolicyControllerPublish({
     required String id,
     required String idempotencyKey,
     required String xIdempotencyKey,
@@ -163,11 +155,9 @@ class OrganizationInstitutionsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/organization/institutions/{id}/policy'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PUT',
       headers: <String, dynamic>{
@@ -176,7 +166,10 @@ class OrganizationInstitutionsApi {
         r'Idempotency-Key': idempotencyKey2,
         ...?headers,
       },
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -185,13 +178,14 @@ class OrganizationInstitutionsApi {
 
     try {
       const _type = FullType(InstitutionModelPublishPolicyDto);
-      _bodyData = _serializers.serialize(
-        institutionModelPublishPolicyDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(institutionModelPublishPolicyDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -216,8 +210,7 @@ class OrganizationInstitutionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationInstitutionPolicyControllerPublish200Response,
-              ),
+                  OrganizationInstitutionPolicyControllerPublish200Response),
             ) as OrganizationInstitutionPolicyControllerPublish200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -260,13 +253,13 @@ class OrganizationInstitutionsApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationInstitutionsControllerAppendTaxonomy201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationInstitutionsControllerAppendTaxonomy201Response>>
-  organizationInstitutionsControllerAppendTaxonomy({
+      organizationInstitutionsControllerAppendTaxonomy({
     required String id,
     required String idempotencyKey,
     required String xIdempotencyKey,
     required String idempotencyKey2,
     required InstitutionModelAppendTaxonomyDto
-    institutionModelAppendTaxonomyDto,
+        institutionModelAppendTaxonomyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -276,15 +269,9 @@ class OrganizationInstitutionsApi {
   }) async {
     final _path = r'/api/v1/organization/institutions/{id}/taxonomy-versions'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -293,7 +280,10 @@ class OrganizationInstitutionsApi {
         r'Idempotency-Key': idempotencyKey2,
         ...?headers,
       },
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -302,13 +292,14 @@ class OrganizationInstitutionsApi {
 
     try {
       const _type = FullType(InstitutionModelAppendTaxonomyDto);
-      _bodyData = _serializers.serialize(
-        institutionModelAppendTaxonomyDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(institutionModelAppendTaxonomyDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -333,8 +324,7 @@ class OrganizationInstitutionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationInstitutionsControllerAppendTaxonomy201Response,
-              ),
+                  OrganizationInstitutionsControllerAppendTaxonomy201Response),
             ) as OrganizationInstitutionsControllerAppendTaxonomy201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -347,8 +337,7 @@ class OrganizationInstitutionsApi {
     }
 
     return Response<
-      OrganizationInstitutionsControllerAppendTaxonomy201Response
-    >(
+        OrganizationInstitutionsControllerAppendTaxonomy201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -378,12 +367,12 @@ class OrganizationInstitutionsApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationInstitutionsControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationInstitutionsControllerCreate201Response>>
-  organizationInstitutionsControllerCreate({
+      organizationInstitutionsControllerCreate({
     required String idempotencyKey,
     required String xIdempotencyKey,
     required String idempotencyKey2,
     required InstitutionModelCreateInstitutionDto
-    institutionModelCreateInstitutionDto,
+        institutionModelCreateInstitutionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -400,7 +389,10 @@ class OrganizationInstitutionsApi {
         r'Idempotency-Key': idempotencyKey2,
         ...?headers,
       },
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -409,13 +401,14 @@ class OrganizationInstitutionsApi {
 
     try {
       const _type = FullType(InstitutionModelCreateInstitutionDto);
-      _bodyData = _serializers.serialize(
-        institutionModelCreateInstitutionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(institutionModelCreateInstitutionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -440,8 +433,7 @@ class OrganizationInstitutionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationInstitutionsControllerCreate201Response,
-              ),
+                  OrganizationInstitutionsControllerCreate201Response),
             ) as OrganizationInstitutionsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -482,7 +474,7 @@ class OrganizationInstitutionsApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationInstitutionsControllerListTaxonomy200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationInstitutionsControllerListTaxonomy200Response>>
-  organizationInstitutionsControllerListTaxonomy({
+      organizationInstitutionsControllerListTaxonomy({
     required String id,
     num? limit = 25,
     num? beforeVersionNo,
@@ -495,35 +487,28 @@ class OrganizationInstitutionsApi {
   }) async {
     final _path = r'/api/v1/organization/institutions/{id}/taxonomy-versions'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (beforeVersionNo != null)
         r'before_version_no': encodeQueryParameter(
-          _serializers,
-          beforeVersionNo,
-          const FullType(num),
-        ),
+            _serializers, beforeVersionNo, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -544,8 +529,7 @@ class OrganizationInstitutionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationInstitutionsControllerListTaxonomy200Response,
-              ),
+                  OrganizationInstitutionsControllerListTaxonomy200Response),
             ) as OrganizationInstitutionsControllerListTaxonomy200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -585,7 +569,7 @@ class OrganizationInstitutionsApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationInstitutionsControllerOperationAccess200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationInstitutionsControllerOperationAccess200Response>>
-  organizationInstitutionsControllerOperationAccess({
+      organizationInstitutionsControllerOperationAccess({
     required String id,
     required String operation,
     CancelToken? cancelToken,
@@ -598,29 +582,23 @@ class OrganizationInstitutionsApi {
     final _path =
         r'/api/v1/organization/institutions/{id}/operations/{operation}/access'
             .replaceAll(
-              '{'
-              r'id'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                id,
-                const FullType(String),
-              ).toString(),
-            )
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString())
             .replaceAll(
-              '{'
-              r'operation'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                operation,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'operation' '}',
+                encodeQueryParameter(
+                        _serializers, operation, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
@@ -641,8 +619,7 @@ class OrganizationInstitutionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationInstitutionsControllerOperationAccess200Response,
-              ),
+                  OrganizationInstitutionsControllerOperationAccess200Response),
             ) as OrganizationInstitutionsControllerOperationAccess200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -655,8 +632,7 @@ class OrganizationInstitutionsApi {
     }
 
     return Response<
-      OrganizationInstitutionsControllerOperationAccess200Response
-    >(
+        OrganizationInstitutionsControllerOperationAccess200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

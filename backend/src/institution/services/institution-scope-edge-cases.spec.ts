@@ -259,7 +259,12 @@ it('BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, 
       'f62-0497-school',
     )
   ).organization_id;
-  await s.policy.publish(F62.actor, university, F62.completePolicy(), 'f62-0497-p1');
+  await s.policy.publish(
+    F62.actor,
+    university,
+    F62.completePolicy(),
+    'f62-0497-p1',
+  );
   await s.policy.publish(
     F62.actor,
     school,
@@ -281,7 +286,12 @@ it('BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, 
   };
 
   // A minor in a tertiary profile follows the minor rules of current policy.
-  const minorAtUniversity = await s.policy.resolveForSubject(F62.actor, university, minor, at);
+  const minorAtUniversity = await s.policy.resolveForSubject(
+    F62.actor,
+    university,
+    minor,
+    at,
+  );
   expect(minorAtUniversity).toMatchObject({
     resolved: true,
     is_minor: true,
@@ -289,7 +299,12 @@ it('BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, 
     guardian_access: 'allowed',
   });
   // An adult without a guardian grant in a school profile gets no guardian access.
-  const adultAtSchool = await s.policy.resolveForSubject(F62.actor, school, adultWithoutGrant, at);
+  const adultAtSchool = await s.policy.resolveForSubject(
+    F62.actor,
+    school,
+    adultWithoutGrant,
+    at,
+  );
   expect(adultAtSchool).toMatchObject({
     resolved: true,
     is_minor: false,

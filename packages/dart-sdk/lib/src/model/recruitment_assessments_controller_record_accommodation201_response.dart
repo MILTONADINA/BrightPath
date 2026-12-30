@@ -20,10 +20,8 @@ part 'recruitment_assessments_controller_record_accommodation201_response.g.dart
 @BuiltValue()
 abstract class RecruitmentAssessmentsControllerRecordAccommodation201Response
     implements
-        Built<
-          RecruitmentAssessmentsControllerRecordAccommodation201Response,
-          RecruitmentAssessmentsControllerRecordAccommodation201ResponseBuilder
-        > {
+        Built<RecruitmentAssessmentsControllerRecordAccommodation201Response,
+            RecruitmentAssessmentsControllerRecordAccommodation201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class RecruitmentAssessmentsControllerRecordAccommodation201Response
 
   RecruitmentAssessmentsControllerRecordAccommodation201Response._();
 
-  factory RecruitmentAssessmentsControllerRecordAccommodation201Response([
-    void updates(
-      RecruitmentAssessmentsControllerRecordAccommodation201ResponseBuilder b,
-    ),
-  ]) = _$RecruitmentAssessmentsControllerRecordAccommodation201Response;
+  factory RecruitmentAssessmentsControllerRecordAccommodation201Response(
+          [void updates(
+              RecruitmentAssessmentsControllerRecordAccommodation201ResponseBuilder
+                  b)]) =
+      _$RecruitmentAssessmentsControllerRecordAccommodation201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecruitmentAssessmentsControllerRecordAccommodation201ResponseBuilder b,
-  ) => b;
+          RecruitmentAssessmentsControllerRecordAccommodation201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    RecruitmentAssessmentsControllerRecordAccommodation201Response
-  >
-  get serializer =>
-      _$RecruitmentAssessmentsControllerRecordAccommodation201ResponseSerializer();
+          RecruitmentAssessmentsControllerRecordAccommodation201Response>
+      get serializer =>
+          _$RecruitmentAssessmentsControllerRecordAccommodation201ResponseSerializer();
 }
 
 class _$RecruitmentAssessmentsControllerRecordAccommodation201ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecruitmentAssessmentsControllerRecordAccommodation201Response
-        > {
+            RecruitmentAssessmentsControllerRecordAccommodation201Response> {
   @override
   final Iterable<Type> types = const [
     RecruitmentAssessmentsControllerRecordAccommodation201Response,
-    _$RecruitmentAssessmentsControllerRecordAccommodation201Response,
+    _$RecruitmentAssessmentsControllerRecordAccommodation201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$RecruitmentAssessmentsControllerRecordAccommodation201ResponseSerializer
     RecruitmentAssessmentsControllerRecordAccommodation201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$RecruitmentAssessmentsControllerRecordAccommodation201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RecruitmentAssessmentsControllerRecordAccommodation201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

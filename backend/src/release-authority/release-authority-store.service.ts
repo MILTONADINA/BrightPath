@@ -1,3 +1,4 @@
+import type { InstalledProfileContract } from './profile-contract-set.helper';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -14,15 +15,12 @@ import {
 } from './release-authority-snapshot-bound.helper';
 import { readCohortAssignments } from './release-authority-cohort-read.helper';
 import {
-  commitTransition,
   databaseNow,
-  lookupTransition,
+  runTransition,
 } from './release-authority-store-transition.helper';
-import {
-  isPreCommitFailure,
-  transitionRequestDigest,
-  type TransitionOutcome,
-  type TransitionRequest,
+import type {
+  TransitionOutcome,
+  TransitionRequest,
 } from './release-authority-transition.helper';
 
 /**
@@ -41,10 +39,34 @@ export class ReleaseAuthorityStore {
   /** D-CP-6: opaque intent possession is never lookup authority. */
   async lookupIntent(targetKey: string, intentId: string, principal: string) {
     try {
-      const row = await this.prisma.release_authority_audit.findUnique({ where: { intent_id: intentId } });
+      const row = await this.prisma.release_authority_audit.findUnique({
+        where: { intent_id: intentId },
+      });
+      if (!row) {
+        const cohort =
+          await this.prisma.release_authority_cohort_revisions.findFirst({
+            where: {
+              target_key: targetKey,
+              idempotency_key: intentId,
+              actor_ref: principal,
+            },
+          });
+        if (cohort)
+          return {
+            outcome: 'REPLAYED' as const,
+            effect_id: cohort.effect_id,
+            generation: cohort.generation,
+            state: 'COHORT_CHANGED',
+          };
+      }
       if (!row || row.target_key !== targetKey || row.actor_ref !== principal)
         return { outcome: 'REFUSED' as const, code: 'INTENT_NOT_ACCESSIBLE' };
-      return { outcome: 'REPLAYED' as const, effect_id: row.effect_id, generation: row.generation, state: row.to_state };
+      return {
+        outcome: 'REPLAYED' as const,
+        effect_id: row.effect_id,
+        generation: row.generation,
+        state: row.to_state,
+      };
     } catch {
       return { outcome: 'UNAVAILABLE' as const };
     }
@@ -135,50 +157,17 @@ export class ReleaseAuthorityStore {
     return fence?.generation ?? 0n;
   }
 
-  /** `policy` is the CURRENT verified boot policy (null: nothing widens). */
-  async transition(
+  /**
+   * `policy` is the CURRENT verified boot policy (null: nothing widens).
+   * `consume` (ADR-007 Amendment 4 ruling R1) spends the operator's step-up
+   * bound to exactly this transition inside the transition's transaction.
+   */
+  transition(
     req: TransitionRequest,
     policy: BootPolicy | null,
+    contract?: InstalledProfileContract,
+    consume?: (tx: Prisma.TransactionClient) => Promise<boolean>,
   ): Promise<TransitionOutcome> {
-    const requestDigest = transitionRequestDigest(req);
-    const prior = await lookupTransition(
-      this.prisma,
-      req.intent_id,
-      requestDigest,
-    );
-    if (prior) return prior;
-    try {
-      return await this.prisma.$transaction(
-        (tx) => commitTransition(tx, req, requestDigest, policy),
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      );
-    } catch (error) {
-      const preCommit = isPreCommitFailure(error);
-      if (preCommit === 'INTENT_CONFLICT') {
-        return (
-          (await lookupTransition(
-            this.prisma,
-            req.intent_id,
-            requestDigest,
-          )) ?? {
-            outcome: 'REFUSED',
-            code: 'INTENT_CONFLICT',
-          }
-        );
-      }
-      if (preCommit === 'UNAVAILABLE') return { outcome: 'UNAVAILABLE' };
-      if (preCommit) return { outcome: 'REFUSED', code: preCommit };
-      try {
-        const reconciled = await lookupTransition(
-          this.prisma,
-          req.intent_id,
-          requestDigest,
-        );
-        if (reconciled) return reconciled;
-      } catch {
-        // Fall through: the outcome cannot be proven either way.
-      }
-      return { outcome: 'INDETERMINATE', intent_id: req.intent_id };
-    }
+    return runTransition(this.prisma, req, policy, contract, consume);
   }
 }

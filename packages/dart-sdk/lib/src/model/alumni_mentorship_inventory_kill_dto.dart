@@ -15,18 +15,16 @@ part 'alumni_mentorship_inventory_kill_dto.g.dart';
 @BuiltValue()
 abstract class AlumniMentorshipInventoryKillDto
     implements
-        Built<
-          AlumniMentorshipInventoryKillDto,
-          AlumniMentorshipInventoryKillDtoBuilder
-        > {
+        Built<AlumniMentorshipInventoryKillDto,
+            AlumniMentorshipInventoryKillDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   AlumniMentorshipInventoryKillDto._();
 
-  factory AlumniMentorshipInventoryKillDto([
-    void updates(AlumniMentorshipInventoryKillDtoBuilder b),
-  ]) = _$AlumniMentorshipInventoryKillDto;
+  factory AlumniMentorshipInventoryKillDto(
+          [void updates(AlumniMentorshipInventoryKillDtoBuilder b)]) =
+      _$AlumniMentorshipInventoryKillDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniMentorshipInventoryKillDtoBuilder b) => b;
@@ -41,7 +39,7 @@ class _$AlumniMentorshipInventoryKillDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipInventoryKillDto,
-    _$AlumniMentorshipInventoryKillDto,
+    _$AlumniMentorshipInventoryKillDto
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$AlumniMentorshipInventoryKillDtoSerializer
     AlumniMentorshipInventoryKillDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

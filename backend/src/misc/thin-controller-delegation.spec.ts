@@ -380,9 +380,9 @@ describe('thin controller delegation contracts', () => {
       userRoles: ['teacher'],
     };
 
-    expect(controller.read(req as never, 'grades', 'row-a')).toBe(
-      'current-row',
-    );
+    expect(
+      controller.read(req as never, { table: 'grades', id: 'row-a' }),
+    ).toBe('current-row');
     expect(service.read).toHaveBeenCalledWith(
       'grades',
       'row-a',
@@ -391,11 +391,10 @@ describe('thin controller delegation contracts', () => {
       ['teacher'],
     );
     expect(() =>
-      controller.read(
-        { user: { sub: 'actor-a' }, userRoles: [] } as never,
-        'grades',
-        'row-a',
-      ),
+      controller.read({ user: { sub: 'actor-a' }, userRoles: [] } as never, {
+        table: 'grades',
+        id: 'row-a',
+      }),
     ).toThrow(BadRequestException);
   });
 });

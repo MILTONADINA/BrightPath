@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """Sprint 4 Business Logic Verification"""
 import json, subprocess, os, time
+import sys
+
+# Fixed hosted target: refuse before reading credentials or spawning curl.
+if os.environ.get("BP_ALLOW_HOSTED_PROJECT") != "owner":
+    print("REFUSED: this step reaches a hosted project and is an owner-run step; requires BP_ALLOW_HOSTED_PROJECT=owner.", file=sys.stderr)
+    sys.exit(2)
 
 B = "https://brightpath-backend-delta.vercel.app/api/v1"
 JWT = os.environ.get("JWT", "")

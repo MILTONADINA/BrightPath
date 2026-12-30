@@ -21,9 +21,9 @@ abstract class SecurityOpsVisitorExitDto
 
   SecurityOpsVisitorExitDto._();
 
-  factory SecurityOpsVisitorExitDto([
-    void updates(SecurityOpsVisitorExitDtoBuilder b),
-  ]) = _$SecurityOpsVisitorExitDto;
+  factory SecurityOpsVisitorExitDto(
+          [void updates(SecurityOpsVisitorExitDtoBuilder b)]) =
+      _$SecurityOpsVisitorExitDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityOpsVisitorExitDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$SecurityOpsVisitorExitDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityOpsVisitorExitDto,
-    _$SecurityOpsVisitorExitDto,
+    _$SecurityOpsVisitorExitDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$SecurityOpsVisitorExitDtoSerializer
     SecurityOpsVisitorExitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

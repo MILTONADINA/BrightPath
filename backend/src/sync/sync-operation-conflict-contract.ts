@@ -34,8 +34,6 @@ export const SYNC_OPERATION_CONFLICT_CONTRACTS: Record<
   'attendance_records.delete': EXPLICIT,
   'grades.delete': EXPLICIT,
   'security_rounds.delete': EXPLICIT,
-  'students.delete': EXPLICIT,
-  'classes.delete': EXPLICIT,
 };
 
 /** The conflict contract of one catalogue operation. Fails closed when absent. */

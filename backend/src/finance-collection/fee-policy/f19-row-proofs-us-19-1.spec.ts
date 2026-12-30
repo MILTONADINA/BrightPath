@@ -2,6 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { FinanceFeeItemService } from './finance-fee-item.service';
+import { auditFactsTableFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 
 /**
  * Feature 19 row proof, US-19.1 (BP-FEE-ITEM-001): create/supersede one fee
@@ -81,6 +82,7 @@ function harness(opts: { inUse?: number; overlap?: boolean } = {}) {
       count: jest.fn().mockResolvedValue(opts.inUse ?? 0),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    ...auditFactsTableFake(),
   };
   tx.finance_fee_items.findFirst.mockImplementation(
     ({ where }: { where: Record<string, unknown> }) => {

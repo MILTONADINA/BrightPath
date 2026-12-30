@@ -39,9 +39,8 @@ abstract class AlumniEventCheckInDto
 
   AlumniEventCheckInDto._();
 
-  factory AlumniEventCheckInDto([
-    void updates(AlumniEventCheckInDtoBuilder b),
-  ]) = _$AlumniEventCheckInDto;
+  factory AlumniEventCheckInDto(
+      [void updates(AlumniEventCheckInDtoBuilder b)]) = _$AlumniEventCheckInDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventCheckInDtoBuilder b) => b;
@@ -56,7 +55,7 @@ class _$AlumniEventCheckInDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventCheckInDto,
-    _$AlumniEventCheckInDto,
+    _$AlumniEventCheckInDto
   ];
 
   @override
@@ -104,11 +103,9 @@ class _$AlumniEventCheckInDtoSerializer
     AlumniEventCheckInDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

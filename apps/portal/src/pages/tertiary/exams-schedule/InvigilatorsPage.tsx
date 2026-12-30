@@ -100,7 +100,7 @@ export default function InvigilatorsPage() {
       ) : list.isLoading ? (
         <LoadingRows label="Loading invigilators" />
       ) : list.error ? (
-        <ErrorPanel error={list.error} context="invigilator list" onRetry={() => list.refetch()} />
+        <ErrorPanel error={list.error} context="invigilator list" onRetry={() => { void list.refetch(); }} />
       ) : (list.data ?? []).length === 0 ? (
         <EmptyMessage>No invigilator assignments for this slot.</EmptyMessage>
       ) : (

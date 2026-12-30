@@ -23,6 +23,7 @@ import {
 import { readLeaveCustodySnapshot } from './boarding-custody-snapshot.helper';
 import type { LeaveDecisionIntent } from './boarding-leave-decision-intent.helper';
 import {
+  assertNoUnrecordedCollection,
   createMessBillInScope,
   updateMessBillWithDerivedState,
 } from './mess-bill-payment-state';
@@ -181,9 +182,10 @@ export class BoardingExeatService {
       where: { id, ...boardingMessBillWhere(tenantId, scope) },
     });
     if (!existing) throw new NotFoundException('Mess bill not found');
+    assertNoUnrecordedCollection(data.amount_paid, existing.amount_paid); // B65-C1
     assertMessBillBounds({
       total_amount: data.total_amount ?? existing.total_amount,
-      amount_paid: data.amount_paid ?? existing.amount_paid,
+      amount_paid: existing.amount_paid,
     }); // R63: amount_paid<=total on UPDATE too // prettier-ignore
     return updateMessBillWithDerivedState(
       this.prisma,

@@ -24,9 +24,9 @@ abstract class PasskeyRelyingPartyDto
 
   PasskeyRelyingPartyDto._();
 
-  factory PasskeyRelyingPartyDto([
-    void updates(PasskeyRelyingPartyDtoBuilder b),
-  ]) = _$PasskeyRelyingPartyDto;
+  factory PasskeyRelyingPartyDto(
+          [void updates(PasskeyRelyingPartyDtoBuilder b)]) =
+      _$PasskeyRelyingPartyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PasskeyRelyingPartyDtoBuilder b) => b;
@@ -41,7 +41,7 @@ class _$PasskeyRelyingPartyDtoSerializer
   @override
   final Iterable<Type> types = const [
     PasskeyRelyingPartyDto,
-    _$PasskeyRelyingPartyDto,
+    _$PasskeyRelyingPartyDto
   ];
 
   @override
@@ -70,11 +70,9 @@ class _$PasskeyRelyingPartyDtoSerializer
     PasskeyRelyingPartyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

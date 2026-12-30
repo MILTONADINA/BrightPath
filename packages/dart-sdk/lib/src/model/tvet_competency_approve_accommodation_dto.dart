@@ -23,10 +23,8 @@ part 'tvet_competency_approve_accommodation_dto.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyApproveAccommodationDto
     implements
-        Built<
-          TvetCompetencyApproveAccommodationDto,
-          TvetCompetencyApproveAccommodationDtoBuilder
-        > {
+        Built<TvetCompetencyApproveAccommodationDto,
+            TvetCompetencyApproveAccommodationDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -56,9 +54,9 @@ abstract class TvetCompetencyApproveAccommodationDto
 
   TvetCompetencyApproveAccommodationDto._();
 
-  factory TvetCompetencyApproveAccommodationDto([
-    void updates(TvetCompetencyApproveAccommodationDtoBuilder b),
-  ]) = _$TvetCompetencyApproveAccommodationDto;
+  factory TvetCompetencyApproveAccommodationDto(
+          [void updates(TvetCompetencyApproveAccommodationDtoBuilder b)]) =
+      _$TvetCompetencyApproveAccommodationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyApproveAccommodationDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$TvetCompetencyApproveAccommodationDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyApproveAccommodationDto,
-    _$TvetCompetencyApproveAccommodationDto,
+    _$TvetCompetencyApproveAccommodationDto
   ];
 
   @override
@@ -139,11 +137,9 @@ class _$TvetCompetencyApproveAccommodationDtoSerializer
     TvetCompetencyApproveAccommodationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

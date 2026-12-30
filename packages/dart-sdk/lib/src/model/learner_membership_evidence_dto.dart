@@ -18,10 +18,8 @@ part 'learner_membership_evidence_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipEvidenceDto
     implements
-        Built<
-          LearnerMembershipEvidenceDto,
-          LearnerMembershipEvidenceDtoBuilder
-        > {
+        Built<LearnerMembershipEvidenceDto,
+            LearnerMembershipEvidenceDtoBuilder> {
   /// Opaque reference to the frozen evidence snapshot
   @BuiltValueField(wireName: r'snapshot_ref')
   String get snapshotRef;
@@ -31,9 +29,9 @@ abstract class LearnerMembershipEvidenceDto
 
   LearnerMembershipEvidenceDto._();
 
-  factory LearnerMembershipEvidenceDto([
-    void updates(LearnerMembershipEvidenceDtoBuilder b),
-  ]) = _$LearnerMembershipEvidenceDto;
+  factory LearnerMembershipEvidenceDto(
+          [void updates(LearnerMembershipEvidenceDtoBuilder b)]) =
+      _$LearnerMembershipEvidenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipEvidenceDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$LearnerMembershipEvidenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipEvidenceDto,
-    _$LearnerMembershipEvidenceDto,
+    _$LearnerMembershipEvidenceDto
   ];
 
   @override
@@ -67,9 +65,8 @@ class _$LearnerMembershipEvidenceDtoSerializer
     yield r'components';
     yield serializers.serialize(
       object.components,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LearnerMembershipEvidenceComponentDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LearnerMembershipEvidenceComponentDto)]),
     );
   }
 
@@ -79,11 +76,9 @@ class _$LearnerMembershipEvidenceDtoSerializer
     LearnerMembershipEvidenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -108,9 +103,8 @@ class _$LearnerMembershipEvidenceDtoSerializer
         case r'components':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LearnerMembershipEvidenceComponentDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LearnerMembershipEvidenceComponentDto)]),
           ) as BuiltList<LearnerMembershipEvidenceComponentDto>;
           result.components.replace(valueDes);
           break;

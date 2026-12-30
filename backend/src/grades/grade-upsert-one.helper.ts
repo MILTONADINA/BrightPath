@@ -14,13 +14,14 @@ async function resolveUpsertLetterGrade(
   tx: Prisma.TransactionClient,
   dto: CreateGradeDto,
   max: Prisma.Decimal | null,
+  organizationId: string | null,
 ): Promise<string> {
   if (dto.letter_grade) return dto.letter_grade;
   // FR-006: Decimal arithmetic on the exact maximum; only the scale lookup gets a number.
   const percentage = exactPercentage(dto.marks_obtained, max).toNumber();
   return calculateLetterGrade(
     percentage,
-    await loadGradeRanges(tx, dto.tenant_id),
+    await loadGradeRanges(tx, dto.tenant_id, organizationId),
   );
 }
 
@@ -74,12 +75,17 @@ export async function upsertOneGrade(
     // Derived grading is recomputed from the new marks (INV-DATA-007). A restored
     // tombstone is a new, unverified record, so its verifier stamp is cleared.
     const grade = await tx.grades.update({
-      where: { id: existing.id },
+      where: { id: existing.id, tenant_id: dto.tenant_id },
       data: {
         marks_obtained: dto.marks_obtained,
         max_marks: lockedServerMax,
         ...(lockedExact ? { max_marks_exact: lockedExact } : {}),
-        letter_grade: await resolveUpsertLetterGrade(tx, dto, lockedExact),
+        letter_grade: await resolveUpsertLetterGrade(
+          tx,
+          dto,
+          lockedExact,
+          organizationId,
+        ),
         points: dto.points ?? null,
         remarks: dto.remarks,
         updated_at: new Date(),
@@ -105,7 +111,12 @@ export async function upsertOneGrade(
       marks_obtained: dto.marks_obtained,
       max_marks: lockedServerMax,
       ...(lockedExact ? { max_marks_exact: lockedExact } : {}),
-      letter_grade: await resolveUpsertLetterGrade(tx, dto, lockedExact),
+      letter_grade: await resolveUpsertLetterGrade(
+        tx,
+        dto,
+        lockedExact,
+        organizationId,
+      ),
       points: dto.points,
       remarks: dto.remarks,
       entered_by: userId,

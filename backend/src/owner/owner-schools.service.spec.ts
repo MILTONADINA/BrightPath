@@ -48,10 +48,6 @@ describe('OwnerSchoolsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('createSchool', () => {
     it('atomically creates a leaf authorization scope and its school profile', async () => {
       mockPrisma.organizations.findFirst

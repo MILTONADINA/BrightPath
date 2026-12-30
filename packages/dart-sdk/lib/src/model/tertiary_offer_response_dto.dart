@@ -46,9 +46,9 @@ abstract class TertiaryOfferResponseDto
 
   TertiaryOfferResponseDto._();
 
-  factory TertiaryOfferResponseDto([
-    void updates(TertiaryOfferResponseDtoBuilder b),
-  ]) = _$TertiaryOfferResponseDto;
+  factory TertiaryOfferResponseDto(
+          [void updates(TertiaryOfferResponseDtoBuilder b)]) =
+      _$TertiaryOfferResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryOfferResponseDtoBuilder b) => b;
@@ -63,7 +63,7 @@ class _$TertiaryOfferResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryOfferResponseDto,
-    _$TertiaryOfferResponseDto,
+    _$TertiaryOfferResponseDto
   ];
 
   @override
@@ -114,11 +114,9 @@ class _$TertiaryOfferResponseDtoSerializer
     TertiaryOfferResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

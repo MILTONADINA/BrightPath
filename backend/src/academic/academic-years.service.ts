@@ -6,24 +6,30 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import {
-  academicCalendarDay,
-  optionalAcademicCalendarDay,
+  academicCalendarDate,
+  optionalAcademicCalendarDate,
 } from './academic-calendar-day.helper';
 import {
   assertYearDatesValid,
   updateAcademicYearSafely,
 } from './academic-year-write.helper';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
+import type { AcademicListPage } from './dto/academic-list-page.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { AcademicYearCreateDto } from '../academic-versions/dto/academic-year-create.dto';
+import { createAcademicYearWithIntent } from './academic-year-create-intent.helper';
 
 @Injectable()
 export class AcademicYearsService {
   constructor(private prisma: PrismaService) {}
 
   // R17-04: exactly one academic_years row per tenant may carry is_current=true.
-  // Downstream consumers select the active year via
-  // findFirst({ tenant_id, is_current: true }) with no orderBy
-  // (boarding-allocations, prefect, subject-combination,
-  // activities-participation), so a second current year makes that lookup
-  // nondeterministic. Activation is therefore made atomic: in one $transaction
+  // Downstream consumers select the active year by tenant/is_current without
+  // orderBy, so two current years make that lookup nondeterministic. In one transaction
   // we unset is_current on the tenant's other years, then write the target.
   //
   // R74-15: the $transaction is correct for the common case, but under
@@ -41,8 +47,8 @@ export class AcademicYearsService {
     // INV-TIME-008: store the calendar day written, never a UTC-shifted one.
     const row = {
       ...data,
-      start_date: optionalAcademicCalendarDay(data.start_date, 'start_date'),
-      end_date: optionalAcademicCalendarDay(data.end_date, 'end_date'),
+      start_date: optionalAcademicCalendarDate(data.start_date, 'start_date'),
+      end_date: optionalAcademicCalendarDate(data.end_date, 'end_date'),
     };
     assertYearDatesValid(row.start_date, row.end_date);
     if (row.is_current !== true) {
@@ -57,7 +63,7 @@ export class AcademicYearsService {
     });
   }
 
-  async findAll(userId: string) {
+  async findAll(userId: string, page: AcademicListPage = {}) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -69,11 +75,21 @@ export class AcademicYearsService {
       );
     }
 
-    return this.prisma.academic_years.findMany({
-      where: { tenant_id: user.tenant_id },
-      orderBy: { start_date: 'desc' },
-      take: 100,
-    });
+    // academic-12: a tenant can hold more than 100 years; serve a keyset page
+    // with meta.hasMore/nextCursor so the list is never silently truncated.
+    const limit = Math.min(page.limit ?? 100, 100);
+    const cursor = decodeCreatedAtCursor(page.after);
+    const where = { tenant_id: user.tenant_id };
+    const [rows, total] = await Promise.all([
+      this.prisma.academic_years.findMany({
+        where,
+        orderBy: [{ start_date: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        ...createdAtCursorArgs(cursor),
+      }),
+      this.prisma.academic_years.count({ where }),
+    ]);
+    return toCursorPage(rows, limit, total);
   }
 
   async findOne(id: string, tenantId: string) {
@@ -94,13 +110,13 @@ export class AcademicYearsService {
     const data: Prisma.academic_yearsUpdateInput = {
       ...input,
       ...(input.start_date !== undefined && {
-        start_date: academicCalendarDay(
+        start_date: academicCalendarDate(
           input.start_date as Date | string,
           'start_date',
         ),
       }),
       ...(input.end_date !== undefined && {
-        end_date: academicCalendarDay(
+        end_date: academicCalendarDate(
           input.end_date as Date | string,
           'end_date',
         ),
@@ -130,5 +146,20 @@ export class AcademicYearsService {
       where: { id, tenant_id: tenantId },
       data: { status: 'archived', is_current: false, updated_at: new Date() },
     });
+  }
+
+  createWithIntent(
+    actorId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    dto: AcademicYearCreateDto,
+  ) {
+    return createAcademicYearWithIntent(
+      this.prisma,
+      actorId,
+      tenantId,
+      scope,
+      dto,
+    );
   }
 }

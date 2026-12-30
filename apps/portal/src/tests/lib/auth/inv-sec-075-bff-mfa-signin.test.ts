@@ -5,6 +5,7 @@
  * sign-in step called it and got 503, so no admin could finish signing in.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { followUpStatus, sessionBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 import { __resetWebSessionForTests, webSessionLogin, webSessionMfa } from '@/lib/api/auth/web-session';
 import { CSRF_HEADER, WEB_SESSION_BASE } from '@/lib/api/auth/web-session-helpers';
 
@@ -26,21 +27,34 @@ const ok = (data: unknown) =>
 beforeEach(() => {
   __resetWebSessionForTests();
   calls = [];
+  // ADR-007 §7: the status read after a sign-in answer repeats that session (not recorded in `calls`).
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string, init: RequestInit) => {
+    followUpStatus(async (url: string, init?: RequestInit) => {
       const path = url.slice(WEB_SESSION_BASE.length);
-      calls.push({ path, init });
+      calls.push({ path, init: init ?? {} });
       if (path === '/auth/web-session/mfa/factors') {
         return ok([{ factor_ref: REF_A }, { factor_ref: 'not-a-uuid' }, { factor_ref: REF_B, secret: 'x' }]);
       }
       if (path === '/auth/web-session/mfa/challenge') return ok({ status: 'VERIFIED' });
-      return ok({ principal: PRINCIPAL, csrfToken: CSRF });
+      if (path === '/auth/web-session/mfa/enroll') return ok({ factor_ref: REF_A, otpauth_uri: 'otpauth://test' });
+      return ok(sessionBodyOf(PRINCIPAL, CSRF));
     }),
   );
 });
 
 describe('INV-SEC-075 portal two-step sign-in transport', () => {
+  it('SEC-127 enrolls through the BFF with only an intent and projects the factor reference', async () => {
+    await webSessionLogin('admin@school.example', 'pw');
+    expect(await webSessionMfa.enroll('Work phone', 'intent-1')).toEqual({
+      factor_id: REF_A, otpauth_uri: 'otpauth://test',
+    });
+    const call = calls[calls.length - 1] as Call;
+    expect(call.path).toBe('/auth/web-session/mfa/enroll');
+    expect(JSON.parse(String(call.init.body))).toEqual({ intent_id: 'intent-1' });
+    expect(new Headers(call.init.headers).get(CSRF_HEADER)).toBe(CSRF);
+    expect(new Headers(call.init.headers).has('Authorization')).toBe(false);
+  });
   it('lists factors from the cookie-session route and keeps only UUID references', async () => {
     await webSessionLogin('admin@school.example', 'pw');
     const factors = await webSessionMfa.factors();

@@ -26,7 +26,7 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import type { RestrictedFundAllocation } from '@/lib/api/fund-allocations';
 import { AllocateFundPanel } from './fund-allocation/AllocateFundPanel';
 import { CorrectAllocationPanel } from './fund-allocation/CorrectAllocationPanel';
-import { TOUCH_TARGET_SX } from './fund-allocation/AlumniOutcomeAlert';
+import { TOUCH_TARGET_SX } from './fund-allocation/AlumniOutcomeAlert.helpers';
 import type {
   FundAllocationFundOption,
   FundAllocationSettlement,

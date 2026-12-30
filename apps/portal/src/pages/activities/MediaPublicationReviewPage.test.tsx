@@ -2,9 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { backendApi } from '@/lib/api/backendApi';
-import MediaPublicationReviewPage, {
-  resolveMediaReviewTarget,
-} from '@/pages/activities/MediaPublicationReviewPage';
+import MediaPublicationReviewPage from '@/pages/activities/MediaPublicationReviewPage';
+import { resolveMediaReviewTarget } from '@/pages/activities/MediaPublicationReviewPage.helpers';
 
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { get: vi.fn(), post: vi.fn(), put: vi.fn() },

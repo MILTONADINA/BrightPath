@@ -17,7 +17,7 @@ export interface ResearchReminderProvider {
 
 /** Sandbox adapter: accepts every reminder. No network, no credentials. */
 export class SandboxResearchReminderProvider implements ResearchReminderProvider {
-  async send(): Promise<ReminderDeliveryOutcome> {
-    return 'delivered';
+  send(): Promise<ReminderDeliveryOutcome> {
+    return Promise.resolve('delivered');
   }
 }

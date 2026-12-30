@@ -40,7 +40,7 @@ function StatusLine({ icon, text }: { icon: ReactElement; text: string }) {
   );
 }
 
-export function moderationChip(state: string) {
+function moderationChip(state: string) {
   switch (state) {
     case 'APPROVED':
       return <Chip icon={<CheckCircleOutlineIcon />} label="Approved" variant="outlined" />;
@@ -55,7 +55,7 @@ export function moderationChip(state: string) {
   }
 }
 
-export function audiencePreview(audience: AlumniJobQueueItem['audience']): string {
+function audiencePreview(audience: AlumniJobQueueItem['audience']): string {
   const parts: string[] = [];
   if (audience.graduation_years.length > 0) {
     parts.push(`graduating classes ${audience.graduation_years.join(', ')}`);

@@ -32,9 +32,9 @@ abstract class VersionCheckResponseDto
 
   VersionCheckResponseDto._();
 
-  factory VersionCheckResponseDto([
-    void updates(VersionCheckResponseDtoBuilder b),
-  ]) = _$VersionCheckResponseDto;
+  factory VersionCheckResponseDto(
+          [void updates(VersionCheckResponseDtoBuilder b)]) =
+      _$VersionCheckResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(VersionCheckResponseDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$VersionCheckResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     VersionCheckResponseDto,
-    _$VersionCheckResponseDto,
+    _$VersionCheckResponseDto
   ];
 
   @override
@@ -88,11 +88,9 @@ class _$VersionCheckResponseDtoSerializer
     VersionCheckResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

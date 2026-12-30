@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 SyncOperation _op(
   String id, {
@@ -25,7 +26,10 @@ void main() {
   test('a newer op supersedes an in-flight older op for the same entity',
       () async {
     final storage = FakeSecureStorage();
-    final mgr = SyncQueueManager(storage: storage);
+    final mgr = isolatedSyncQueue(
+      storage: storage,
+      lock: isolatedFileSyncQueueLock(),
+    );
     await mgr.init();
 
     // Older op A enqueued and claimed for send (now in-flight = syncing).
@@ -47,9 +51,11 @@ void main() {
 
   test('two concurrent drains each claim a pending op only once', () async {
     final storage = FakeSecureStorage();
+    // One device lock file, private to this test, shared by both engines.
+    final lock = isolatedFileSyncQueueLock();
     // Two managers over the SAME storage = two isolates racing to drain.
-    final a = SyncQueueManager(storage: storage);
-    final b = SyncQueueManager(storage: storage);
+    final a = isolatedSyncQueue(storage: storage, lock: lock);
+    final b = isolatedSyncQueue(storage: storage, lock: lock);
     await a.init();
     await b.init();
 
@@ -64,7 +70,7 @@ void main() {
     expect([resultA, resultB].where((r) => r).length, 1,
         reason: 'exactly one drain may claim the op',);
 
-    final reloaded = SyncQueueManager(storage: storage);
+    final reloaded = isolatedSyncQueue(storage: storage, lock: lock);
     await reloaded.init();
     // init re-queues a crash-orphaned syncing op back to pending (idempotent),
     // but it is present exactly once — never duplicated by the double claim.
@@ -72,7 +78,10 @@ void main() {
   });
 
   test('claim is a no-op once an op is already syncing', () async {
-    final mgr = SyncQueueManager(storage: FakeSecureStorage());
+    final mgr = isolatedSyncQueue(
+      storage: FakeSecureStorage(),
+      lock: isolatedFileSyncQueueLock(),
+    );
     await mgr.init();
     await mgr.enqueue(_op('C'));
 

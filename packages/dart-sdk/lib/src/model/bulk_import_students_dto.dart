@@ -23,9 +23,8 @@ abstract class BulkImportStudentsDto
 
   BulkImportStudentsDto._();
 
-  factory BulkImportStudentsDto([
-    void updates(BulkImportStudentsDtoBuilder b),
-  ]) = _$BulkImportStudentsDto;
+  factory BulkImportStudentsDto(
+      [void updates(BulkImportStudentsDtoBuilder b)]) = _$BulkImportStudentsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkImportStudentsDtoBuilder b) => b;
@@ -40,7 +39,7 @@ class _$BulkImportStudentsDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkImportStudentsDto,
-    _$BulkImportStudentsDto,
+    _$BulkImportStudentsDto
   ];
 
   @override
@@ -64,11 +63,9 @@ class _$BulkImportStudentsDtoSerializer
     BulkImportStudentsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -86,9 +83,8 @@ class _$BulkImportStudentsDtoSerializer
         case r'students':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CreateStudentDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CreateStudentDto)]),
           ) as BuiltList<CreateStudentDto>;
           result.students.replace(valueDes);
           break;

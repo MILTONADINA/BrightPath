@@ -67,7 +67,8 @@ export function refuseLegacyDirectUpload(): never {
 // Authority-bearing URL detection
 // ---------------------------------------------------------------------------
 
-const URL_IN_TEXT = /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]+|\/storage\/v1\/[^\s"'<>]+/gi;
+const URL_IN_TEXT =
+  /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]+|\/storage\/v1\/[^\s"'<>]+/gi;
 
 /** Provider path segments that are bearer access in themselves. */
 const BEARER_PATH_SEGMENTS = [
@@ -94,7 +95,8 @@ const AUTHORITY_QUERY_KEYS = new Set<string>([
 ]);
 
 /** A compact JWS (three base64url segments, JOSE header) is a signed capability. */
-const COMPACT_JWS = /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/;
+const COMPACT_JWS =
+  /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/;
 
 function urlCarriesAuthority(raw: string): boolean {
   const lower = raw.toLowerCase();
@@ -129,7 +131,10 @@ export function containsAuthorityBearingUrl(text: string): boolean {
 }
 
 /** Traversal bounds; exceeding them fails closed. */
-export const AUTHORITY_SCAN_LIMITS = Object.freeze({ maxDepth: 12, maxNodes: 5000 });
+export const AUTHORITY_SCAN_LIMITS = Object.freeze({
+  maxDepth: 12,
+  maxNodes: 5000,
+});
 
 export type AuthorityScanResult =
   | { clean: true }
@@ -140,7 +145,9 @@ export type AuthorityScanResult =
  * key carrying authority. A cycle is skipped; exceeding a bound is reported
  * as unclean because an unscanned remainder cannot be proved clean.
  */
-export function scanForAuthorityBearingUrls(payload: unknown): AuthorityScanResult {
+export function scanForAuthorityBearingUrls(
+  payload: unknown,
+): AuthorityScanResult {
   const pointers: string[] = [];
   const seen = new WeakSet<object>();
   let nodes = 0;
@@ -149,7 +156,10 @@ export function scanForAuthorityBearingUrls(payload: unknown): AuthorityScanResu
   const visit = (value: unknown, pointer: string, depth: number): void => {
     if (boundExceeded) return;
     nodes += 1;
-    if (nodes > AUTHORITY_SCAN_LIMITS.maxNodes || depth > AUTHORITY_SCAN_LIMITS.maxDepth) {
+    if (
+      nodes > AUTHORITY_SCAN_LIMITS.maxNodes ||
+      depth > AUTHORITY_SCAN_LIMITS.maxDepth
+    ) {
       boundExceeded = true;
       return;
     }
@@ -177,7 +187,8 @@ export function scanForAuthorityBearingUrls(payload: unknown): AuthorityScanResu
   return { clean: false, pointers, boundExceeded };
 }
 
-export type AuthorityFreeContext = 'BUSINESS_METADATA' | 'CLIENT_QUEUE' | 'AUDIT' | 'EXPORT' | 'LOG';
+export type AuthorityFreeContext =
+  'BUSINESS_METADATA' | 'CLIENT_QUEUE' | 'AUDIT' | 'EXPORT' | 'LOG';
 
 /**
  * FR-012: refuse to retain a payload that carries an authority-bearing URL or

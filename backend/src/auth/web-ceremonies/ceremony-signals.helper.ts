@@ -17,6 +17,8 @@ export const CEREMONY_SIGNALS = Object.freeze({
   ISSUE_REJECTED: 'ceremony issue rejection',
   CLAIM_REJECTED: 'ceremony claim rejection',
   DELIVERY_FAILED: 'ceremony delivery failure',
+  /** FR-016: provider sessions not ended; the authentication-time cutoff holds. */
+  PROVIDER_REVOCATION_PENDING: 'ceremony provider revocation pending',
   MFA_ENROLLED: 'mfa.enrolled',
   MFA_REPLACED: 'mfa.replaced',
   ELEVATION_GRANTED: 'elevation.granted',
@@ -38,8 +40,7 @@ export interface CeremonySignalSink {
 }
 
 const REASON = /^[A-Z][A-Z0-9_]{0,63}$/;
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Structured, redacted log sink. Malformed fields are dropped, not echoed. */
 export class LoggerCeremonySignalSink implements CeremonySignalSink {

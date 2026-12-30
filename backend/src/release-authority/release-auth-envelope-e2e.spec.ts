@@ -22,7 +22,8 @@
  * ReleaseAuthorityFenceInterceptor, execution registry and catalogue are the
  * real objects.
  */
-import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync } from '../../test/temp-root';
+import { chmodSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -30,7 +31,8 @@ import {
   type ExecutionContext,
   type INestApplication,
 } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { BffResponseFenceInterceptor } from './release-response-scope.interceptor';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { APP_ROLES } from '../auth/app-roles';
@@ -82,15 +84,14 @@ import {
   signEnvelope,
   testArtifactBody,
   testPolicy,
-  testProfileBody,
   testSigner,
 } from './testing/release-authority.fixtures';
 
 /**
  * Stands in for the BFF cookie intake: `hasValidatedBffPrincipal` is a WeakMap
  * bound to the request object. Only this exact-request stamp makes
- * `deriveCredentialChannel` answer BFF_SESSION; the installed registry refuses
- * BEARER because no Bearer surface vocabulary is installed.
+ * `deriveCredentialChannel` answer BFF_SESSION. Native installation does not
+ * change this portal fixture's signed surface or credential channel.
  */
 const mockValidated = new WeakSet<object>();
 jest.mock('../auth/bff-request-intake.guard', () => ({
@@ -103,6 +104,12 @@ const BINDING = 'GET /api/v1/enrollments/batches/options';
 /** The id both envelope stages derive from the compiled route. */
 const EXECUTION_ID = `backend:${BINDING}`;
 const TARGET_KEY = 'self-hosted:test-instance-1:local-test';
+import {
+  selectionAssignment,
+  selectionBaseline,
+  selectionProfileBody as testProfileBody,
+  TEST_SELECTION_COHORT,
+} from './testing/receipted-selection.fixtures';
 const PROVENANCE =
   'throwaway reviewed source/build receipt for the envelope e2e';
 const TENANT_ID = '10000000-0000-4000-8000-00000000000a';
@@ -246,7 +253,10 @@ const fakeStore = {
   snapshot: async (target_key: string) => ({
     target_key,
     generation: state.generation,
-    manifests: state.manifests,
+    manifests: [
+      selectionBaseline(ARTIFACT_DIGEST, POLICY_DIGEST, owner),
+      ...state.manifests,
+    ],
     now: state.now,
   }),
   generation: async () => state.generation,
@@ -327,6 +337,7 @@ function profileRow(over: {
   bounds?: boolean;
 }): SelectableManifest {
   const body: ProfileManifestBody = testProfileBody(ARTIFACT_DIGEST, {
+    cohort: over.scope.kind === 'PUBLICATION' ? null : TEST_SELECTION_COHORT,
     enabled_operations: [...over.enabled],
     dependencies: {},
     scope: over.scope,
@@ -340,8 +351,9 @@ function profileRow(over: {
   return {
     manifest_digest: manifestDigest(body),
     target_key: TARGET_KEY,
-    state: over.state ?? 'ENABLED',
-    cohort: null,
+    state:
+      over.state ?? (over.scope.kind === 'PUBLICATION' ? 'ENABLED' : 'STAGED'),
+    cohort: body.cohort,
     effective_from: new Date(body.effective_from),
     effective_to: new Date(body.effective_to),
     enabled_operations: body.enabled_operations,
@@ -405,6 +417,11 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
       imports: [ReleaseAuthorityModule],
       controllers: [LearnerBatchController],
       providers: [
+        // INV-SEC-236: mirror AppModule's outermost fence registration.
+        {
+          provide: APP_INTERCEPTOR,
+          useClass: BffResponseFenceInterceptor,
+        },
         { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
         { provide: LearnerBatchService, useValue: handlerService },
       ],
@@ -433,7 +450,7 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
     handlerService.options.mockClear();
     state.generation = 0n;
     state.manifests = [enabledRow()];
-    state.assignments = [];
+    state.assignments = [selectionAssignment(SCHOOL_SCOPE)];
     state.sessionSchoolId = SCHOOL_ID;
     state.leafSchoolId = SCHOOL_ID;
     state.now = NOW;
@@ -548,14 +565,22 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
     expect(handlerService.options).not.toHaveBeenCalled();
   });
 
-  it('reports the catalogue gap: no TENANT-scoped BUSINESS_HTTP entry exists', () => {
+  it('pins the tenant business read separately from this school-scoped read', () => {
     const businessHttp = RELEASE_CATALOGUE_ENTRIES.filter(
       (entry) => entry.operation_class === 'BUSINESS_HTTP',
     );
     expect(businessHttp.length).toBeGreaterThan(0);
+    // SEC-090/092 adds the first TENANT business read; re-measured from the
+    // merged catalogue, not a new grant or a change to this school boundary.
     expect(
-      businessHttp.filter((entry) => entry.scope_kind === 'TENANT'),
-    ).toEqual([]);
+      businessHttp
+        .filter((entry) => entry.scope_kind === 'TENANT')
+        .map((entry) => [entry.catalogue_operation_id, entry.binding]),
+    ).toEqual([
+      ['security.lockouts.read', 'GET /api/v1/security/lockouts'],
+      // Listed, not enabled: the grant-only teacher's by-id assessment read.
+      ['assessments.assessment.read', 'GET /api/v1/assessments/:id'],
+    ]);
     expect(
       businessHttp.find(
         (entry) => entry.catalogue_operation_id === CATALOGUE_ID,

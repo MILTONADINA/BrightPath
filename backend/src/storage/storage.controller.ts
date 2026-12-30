@@ -13,25 +13,26 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiBody,
   ApiConsumes,
   ApiExtraModels,
   ApiOperation,
   ApiResponse,
   ApiTags,
-  getSchemaPath,
 } from '@nestjs/swagger';
 import { StorageService } from './storage.service';
 import { StorageFilesService } from './storage-files.service';
 import { CreateSignedUrlDto } from './dto/create-signed-url.dto';
 import { UploadBodyDto, DownloadQueryDto } from './dto/storage-files.dto';
 import { NativeSessionCustodyStorageTransferErrorDto } from './dto/storage-transfer.dto';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
 import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
+import {
+  storageCallerFromRequest,
+  type StorageScopedRequest,
+} from './storage-object-scope.helper';
 
 const SIGN_ROLES = [
   UserRole.ADMIN,
@@ -42,7 +43,7 @@ const SIGN_ROLES = [
   UserRole.TEACHER,
 ] as const;
 
-/** Signed download URLs for tenant-entitled storage objects. */
+/** Reservation-scoped storage proxy + signed download URLs (INV-AUTHZ-055). */
 @ApiTags('Storage')
 @ApiBearerAuth('supabase-jwt')
 @Controller('storage')
@@ -57,27 +58,19 @@ export class StorageController {
    * Feature 26 FR-012: DISABLED (deny by default). The client chose the path
    * segment and received a public URL, so this route can never satisfy
    * server-selected transfer. It refuses before any multipart parsing, byte
-   * read or provider call. The request schema stays documented so the
-   * contract change is explicit; uploads use the server-issued reservation.
+   * read or provider call, so it publishes no request body (INV-SEC-008: a
+   * published body must be one the handler validates); the deprecation and
+   * the 403 make the contract change explicit. Uploads use the server-issued
+   * reservation.
    */
   @Post('upload')
   @LegacyFilePath()
   @Roles(...SIGN_ROLES)
   @UseGuards(UploadAdmissionGuard)
   @ApiConsumes('multipart/form-data')
+  // The legacy metadata schema stays a published component so removing the
+  // unread body does not also remove a type generated clients may hold.
   @ApiExtraModels(UploadBodyDto, NativeSessionCustodyStorageTransferErrorDto)
-  @ApiBody({
-    schema: {
-      allOf: [
-        { $ref: getSchemaPath(UploadBodyDto) },
-        {
-          type: 'object',
-          required: ['file'],
-          properties: { file: { type: 'string', format: 'binary' } },
-        },
-      ],
-    },
-  })
   @ApiOperation({
     summary: 'Disabled: legacy client-path upload (use an upload reservation)',
     deprecated: true,
@@ -99,17 +92,19 @@ export class StorageController {
   // origin — nosniff blocks MIME sniffing and the attachment disposition (below)
   // forces a download, together closing the stored-XSS vector.
   @Header('X-Content-Type-Options', 'nosniff')
-  @ApiOperation({ summary: 'Download a tenant-owned storage object' })
+  @ApiOperation({
+    summary: 'Download a scoped reservation or shared-resource object',
+  })
   @ApiResponse({ status: 200, description: 'File stream' })
+  @ApiResponse({ status: 403, description: 'Caller holds no school scope' })
   @ApiResponse({ status: 404, description: 'Resource not found' })
   async download(
     @Query() dto: DownloadQueryDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: StorageScopedRequest,
   ): Promise<StreamableFile> {
     const { buffer, contentType } = await this.files.download(
-      req.user.sub,
-      dto.bucket,
-      dto.path,
+      storageCallerFromRequest(req),
+      dto,
     );
     return new StreamableFile(buffer, {
       type: contentType,
@@ -122,16 +117,20 @@ export class StorageController {
   @HttpCode(HttpStatus.OK)
   @Roles(...SIGN_ROLES)
   @ApiOperation({
-    summary: 'Mint a short-lived signed download URL for a tenant object',
+    summary: 'Mint a scoped object download URL (including view requests)',
   })
   @ApiResponse({ status: 200, description: 'Signed URL generated' })
-  @ApiResponse({ status: 400, description: 'Unsupported storage bucket' })
-  @ApiResponse({ status: 404, description: 'Resource not found for path' })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid storage reference, or a bucket/path field was sent',
+  })
+  @ApiResponse({ status: 403, description: 'Caller holds no school scope' })
+  @ApiResponse({ status: 404, description: 'Resource not found' })
   @ApiResponse({ status: 503, description: 'Storage could not sign the URL' })
   createSignedUrl(
     @Body() dto: CreateSignedUrlDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: StorageScopedRequest,
   ): Promise<{ signedUrl: string }> {
-    return this.service.createSignedUrl(req.user.sub, dto);
+    return this.service.createSignedUrl(storageCallerFromRequest(req), dto);
   }
 }

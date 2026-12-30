@@ -21,10 +21,8 @@ part 'learner_membership_transfer_export_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipTransferExportDto
     implements
-        Built<
-          LearnerMembershipTransferExportDto,
-          LearnerMembershipTransferExportDtoBuilder
-        > {
+        Built<LearnerMembershipTransferExportDto,
+            LearnerMembershipTransferExportDtoBuilder> {
   /// Packet field keys; each must be in the approved minimum packet
   @BuiltValueField(wireName: r'fields')
   BuiltList<String> get fields;
@@ -50,9 +48,9 @@ abstract class LearnerMembershipTransferExportDto
 
   LearnerMembershipTransferExportDto._();
 
-  factory LearnerMembershipTransferExportDto([
-    void updates(LearnerMembershipTransferExportDtoBuilder b),
-  ]) = _$LearnerMembershipTransferExportDto;
+  factory LearnerMembershipTransferExportDto(
+          [void updates(LearnerMembershipTransferExportDtoBuilder b)]) =
+      _$LearnerMembershipTransferExportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipTransferExportDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$LearnerMembershipTransferExportDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipTransferExportDto,
-    _$LearnerMembershipTransferExportDto,
+    _$LearnerMembershipTransferExportDto
   ];
 
   @override
@@ -116,11 +114,9 @@ class _$LearnerMembershipTransferExportDtoSerializer
     LearnerMembershipTransferExportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

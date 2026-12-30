@@ -44,13 +44,16 @@ const MANDATE_REVOKE_LIMIT = { long: { limit: 10, ttl: 3_600_000 } };
     'Missing finance.mandate.revoke capability or school scope, PROVIDER.OPERATION.NOT_ADMITTED or PROVIDER.ACCOUNT.MISMATCH',
 })
 @ApiNotFoundResponse({
-  description: 'PROVIDER.OPERATION.NOT_FOUND (also for another tenant or school, or a non-mandate id)',
+  description:
+    'PROVIDER.OPERATION.NOT_FOUND (also for another tenant or school, or a non-mandate id)',
 })
 @ApiConflictResponse({
   description:
     'PROVIDER.OPERATION.STATE_INVALID, PROVIDER.AUTHORITY.STALE or PROVIDER.REVOKE.UNCONFIRMED',
 })
-@ApiTooManyRequestsResponse({ description: 'Rate limited or PROVIDER.THROTTLED' })
+@ApiTooManyRequestsResponse({
+  description: 'Rate limited or PROVIDER.THROTTLED',
+})
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ProviderMandateRevokeController {
@@ -64,8 +67,15 @@ export class ProviderMandateRevokeController {
     summary:
       'Revoke a SUCCEEDED recurring mandate at the provider (authority revalidated before the effect)',
   })
-  @ApiParam({ name: 'id', format: 'uuid', description: 'Operation id of the MANDATE intent' })
-  @ApiOkResponse({ type: ProviderOperationViewDto, description: 'The mandate, state REVOKED' })
+  @ApiParam({
+    name: 'id',
+    format: 'uuid',
+    description: 'Operation id of the MANDATE intent',
+  })
+  @ApiOkResponse({
+    type: ProviderOperationViewDto,
+    description: 'The mandate, state REVOKED',
+  })
   revoke(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,

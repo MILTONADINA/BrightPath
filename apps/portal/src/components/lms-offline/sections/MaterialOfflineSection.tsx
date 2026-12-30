@@ -32,7 +32,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import { LMS_OFFLINE_COPY } from '../lms-offline-copy';
 import { MaterialRepresentations } from '../MaterialRepresentations';
 import { PrintAction } from '../PrintAction';
-import { lmsTouchTarget } from '../LmsOfflineStates';
+import { lmsTouchTarget } from '../LmsOfflineStates.helpers';
 import type { CanPlay } from '../media-probe';
 
 export interface MaterialOfflineSectionProps {

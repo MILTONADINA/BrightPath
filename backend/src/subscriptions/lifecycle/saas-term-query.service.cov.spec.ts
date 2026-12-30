@@ -33,7 +33,11 @@ describe('SaasTermQueryService.listTerms', () => {
     const { svc, findMany } = build([term(1), term(2), term(3)]);
     const out = await svc.listTerms('sub-1', 2, 0);
     expect(findMany).toHaveBeenCalledWith({
-      where: { tenant_id: 'ten-1', subscription_id: 'sub-1', term_no: { gt: 0 } },
+      where: {
+        tenant_id: 'ten-1',
+        subscription_id: 'sub-1',
+        term_no: { gt: 0 },
+      },
       orderBy: { term_no: 'asc' },
       take: 3,
     });

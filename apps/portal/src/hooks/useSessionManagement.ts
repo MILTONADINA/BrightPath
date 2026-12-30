@@ -5,22 +5,22 @@
  * Part of Phase 4.2 Security Hardening.
  */
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { backendApi } from "@/lib/backend-api";
-import * as sessionsApi from "@/lib/api/sessions";
-import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "sonner";
-import { requirePermission } from "@/lib/authorization/checkPermissions";
-import { logAuditEvent } from "@/lib/audit/auditLogger";
-import { failureSummaryText, parseTypedFailure } from "@/lib/api/validationFailure";
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { backendApi } from '@/lib/backend-api';
+import * as sessionsApi from '@/lib/api/sessions';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { failureSummaryText, parseTypedFailure } from '@/lib/api/validationFailure';
 import {
   DEFAULT_SESSION_SETTINGS,
   parseUserAgent,
   type Session,
   type SessionSettings,
-} from "./session-management-helpers";
+} from './session-management-helpers';
 
-export type { Session, SessionSettings } from "./session-management-helpers";
+export type { Session, SessionSettings } from './session-management-helpers';
 
 // ============================================
 // Session Hooks
@@ -30,9 +30,9 @@ export function useActiveSessions() {
   const { user } = useAuth();
 
   return useQuery({
-    queryKey: ["active-sessions", user?.id],
+    queryKey: ['active-sessions', user?.id],
     queryFn: async () => {
-      if (!user?.id) throw new Error("Not authenticated");
+      if (!user?.id) throw new Error('Not authenticated');
 
       // Get the current auth session (flat shape from the backend API).
       const currentSession = await sessionsApi.getAuthSession();
@@ -73,7 +73,7 @@ export function useActiveSessions() {
             updated_at: new Date().toISOString(),
             last_active_at: new Date().toISOString(),
             user_agent: navigator.userAgent,
-            device_type: parsed.device as Session["device_type"],
+            device_type: parsed.device as Session['device_type'],
             browser: parsed.browser,
             os: parsed.os,
             is_current: true,
@@ -92,7 +92,7 @@ export function useSessionSettings() {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["session-settings", profile?.tenant_id],
+    queryKey: ['session-settings', profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return DEFAULT_SESSION_SETTINGS;
 
@@ -115,10 +115,10 @@ export function useUpdateSessionSettings() {
 
   return useMutation({
     mutationFn: async (settings: Partial<SessionSettings>) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 
       // Authorization check
-      await requirePermission(profile.id, "update", "system_settings");
+      await requirePermission(profile.id, 'update', 'system_settings');
 
       // Use backend API for session settings
       await backendApi.patch('/auth/session-settings', settings);
@@ -127,14 +127,14 @@ export function useUpdateSessionSettings() {
       await logAuditEvent({
         userId: profile.id,
         tenantId: profile.tenant_id,
-        action: "session_settings.updated",
-        entityType: "session_settings",
+        action: 'session_settings.updated',
+        entityType: 'session_settings',
         details: { settingsChanged: Object.keys(settings) },
       });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["session-settings"] });
-      toast.success("Session settings updated");
+      void queryClient.invalidateQueries({ queryKey: ['session-settings'] });
+      toast.success('Session settings updated');
     },
     onError: (error: Error) => {
       // US-53.2: text comes from the typed failure code, never the server message.
@@ -149,7 +149,7 @@ export function useRevokeSession() {
 
   return useMutation({
     mutationFn: async (sessionId: string) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 
       const result = await sessionsApi.terminateSession(sessionId);
 
@@ -157,8 +157,8 @@ export function useRevokeSession() {
       await logAuditEvent({
         userId: profile.id,
         tenantId: profile.tenant_id,
-        action: "session.revoked",
-        entityType: "session",
+        action: 'session.revoked',
+        entityType: 'session',
         entityId: sessionId,
         details: { revoked: true },
       });
@@ -166,8 +166,8 @@ export function useRevokeSession() {
       return result;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
-      toast.success("Session revoked");
+      void queryClient.invalidateQueries({ queryKey: ['active-sessions'] });
+      toast.success('Session revoked');
     },
     onError: (error: Error) => {
       toast.error(`Failed to revoke session: ${error.message}`);
@@ -187,38 +187,36 @@ export function useLogoutAllDevices() {
 
   return useMutation({
     mutationFn: async ({ keepCurrent }: LogoutAllDevicesPayload) => {
-      if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!user?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 
       // Self-service routes (@SkipRoles, JWT-derived user) — NOT the admin-only
       // :userId/sign-out-all that 403s for ordinary users (R15-13).
       if (keepCurrent) {
         const current = await sessionsApi.getAuthSession();
-        if (!current?.id) throw new Error("Could not identify current session.");
-        await backendApi.post("/security/sessions/me/terminate-others", {
+        if (!current?.id) throw new Error('Could not identify current session.');
+        await backendApi.post('/security/sessions/me/terminate-others', {
           currentSessionId: current.id,
         });
       } else {
-        await backendApi.post("/security/sessions/me/terminate-all");
+        await backendApi.post('/security/sessions/me/terminate-all');
       }
       try {
         await logAuditEvent({
           userId: user.id,
           tenantId: profile.tenant_id,
-          action: keepCurrent ? "sessions.logout_all_other" : "sessions.logout_all",
-          entityType: "session",
+          action: keepCurrent ? 'sessions.logout_all_other' : 'sessions.logout_all',
+          entityType: 'session',
           details: { keepCurrent },
         });
       } finally {
         // Once the server revokes the current session, the portal must clear
         // its Supabase session, query cache, and offline state immediately.
-        if (!keepCurrent) await signOut();
+        if (!keepCurrent) await signOut({ forced: true });
       }
     },
     onSuccess: (_, { keepCurrent }) => {
-      void queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
-      toast.success(
-        keepCurrent ? "All other devices logged out" : "Logged out of all devices",
-      );
+      void queryClient.invalidateQueries({ queryKey: ['active-sessions'] });
+      toast.success(keepCurrent ? 'All other devices logged out' : 'Logged out of all devices');
     },
     onError: (error: Error) => {
       toast.error(`Failed to logout devices: ${error.message}`);

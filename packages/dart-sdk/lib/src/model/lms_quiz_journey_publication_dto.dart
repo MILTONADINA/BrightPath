@@ -23,10 +23,8 @@ part 'lms_quiz_journey_publication_dto.g.dart';
 @BuiltValue()
 abstract class LmsQuizJourneyPublicationDto
     implements
-        Built<
-          LmsQuizJourneyPublicationDto,
-          LmsQuizJourneyPublicationDtoBuilder
-        > {
+        Built<LmsQuizJourneyPublicationDto,
+            LmsQuizJourneyPublicationDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -56,9 +54,9 @@ abstract class LmsQuizJourneyPublicationDto
 
   LmsQuizJourneyPublicationDto._();
 
-  factory LmsQuizJourneyPublicationDto([
-    void updates(LmsQuizJourneyPublicationDtoBuilder b),
-  ]) = _$LmsQuizJourneyPublicationDto;
+  factory LmsQuizJourneyPublicationDto(
+          [void updates(LmsQuizJourneyPublicationDtoBuilder b)]) =
+      _$LmsQuizJourneyPublicationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizJourneyPublicationDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$LmsQuizJourneyPublicationDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizJourneyPublicationDto,
-    _$LmsQuizJourneyPublicationDto,
+    _$LmsQuizJourneyPublicationDto
   ];
 
   @override
@@ -137,11 +135,9 @@ class _$LmsQuizJourneyPublicationDtoSerializer
     LmsQuizJourneyPublicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

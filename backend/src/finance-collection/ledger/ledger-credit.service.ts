@@ -134,7 +134,7 @@ export class FinanceLedgerCreditService {
         if (credit.status !== 'requested') {
           throw new ConflictException('This credit has already been decided');
         }
-        assertDistinctActor(credit.requested_by ?? '', actorId);
+        assertDistinctActor(credit.requested_by, actorId);
         if (dto.decision === 'apply') {
           const obligation = await loadLedgerObligation(tx, {
             tenantId,

@@ -76,6 +76,7 @@ describe('FR-005 view-state model', () => {
   });
 
   it('presents only committed as saved', () => {
+    expect(VIEW_STATES.length).toBeGreaterThan(0);
     for (const s of VIEW_STATES) {
       expect(presentsAsSaved(s)).toBe(s === 'committed');
     }

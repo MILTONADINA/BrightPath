@@ -2,6 +2,11 @@
 """Sprint 2 Functional Verification — BrightPath"""
 import json, subprocess, os, sys
 
+# Fixed hosted target: refuse before reading credentials or spawning curl.
+if os.environ.get("BP_ALLOW_HOSTED_PROJECT") != "owner":
+    print("REFUSED: this step reaches a hosted project and is an owner-run step; requires BP_ALLOW_HOSTED_PROJECT=owner.", file=sys.stderr)
+    sys.exit(2)
+
 BASE = "https://brightpath-backend-delta.vercel.app/api/v1"
 JWT = os.environ.get("JWT_TOKEN", "")
 TENANT = "5a2275bd-7158-4cc3-a3fd-5b6822eec642"

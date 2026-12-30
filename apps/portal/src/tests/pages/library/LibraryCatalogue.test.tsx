@@ -99,6 +99,25 @@ describe('FR-006 library catalogue states', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
+  it('FR-005 FR-006 the release gate 404 LIBRARY_NOT_RELEASED shows the denied state, not a load error with a retry', () => {
+    setState({
+      data: undefined,
+      error: {
+        response: {
+          status: 404,
+          data: { error: { code: 'LIBRARY_NOT_RELEASED', message: 'Not found' } },
+          headers: { 'x-request-id': 'req-404' },
+        },
+      },
+    });
+    render(<LibraryCatalogue />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Access denied');
+    expect(screen.queryByText('The catalogue could not be loaded')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.queryByRole('table', { name: 'Library titles' })).toBeNull();
+    expect(screen.queryByText('No titles yet')).toBeNull();
+  });
+
   it('FR-006 offline shows a banner that says nothing is queued and disables paging', () => {
     online = false;
     setState({ hasNextPage: true });
@@ -184,5 +203,14 @@ describe('FR-006 catalogue response decoding', () => {
     expect(classifyCatalogueError(new Error('Network Error'), false).kind).toBe('offline');
     expect(classifyCatalogueError({ response: { status: 500 } }, false).kind).toBe('error');
     expect(classifyCatalogueError(new Error('boom'), true).kind).toBe('error');
+  });
+
+  it('FR-005 classifies the release-gate 404 codes as denied and keeps a codeless 404 an error', () => {
+    const gate = (code: string) => ({ response: { status: 404, data: { error: { code } } } });
+    expect(classifyCatalogueError(gate('LIBRARY_NOT_RELEASED'), true)).toEqual({ kind: 'denied', requestId: null });
+    expect(classifyCatalogueError(gate('RELEASE.OPERATION.DISABLED'), true).kind).toBe('denied');
+    expect(classifyCatalogueError({ response: { status: 404, data: { code: 'LIBRARY_NOT_RELEASED' } } }, true).kind).toBe('denied');
+    expect(classifyCatalogueError({ response: { status: 404 } }, true).kind).toBe('error');
+    expect(classifyCatalogueError({ response: { status: 403, data: { error: { code: 'LIBRARY_UNLISTED' } } } }, true).kind).toBe('denied');
   });
 });

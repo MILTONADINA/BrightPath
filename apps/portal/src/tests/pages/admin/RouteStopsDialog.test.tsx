@@ -68,11 +68,6 @@ describe('RouteStopsDialog', () => {
     routeData.refetch.mockReset();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<RouteStopsDialog routeId="route-1" onClose={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Route Stops title', () => {
     const { getByText } = wrap(<RouteStopsDialog routeId="route-1" onClose={vi.fn()} />);
     expect(getByText('Route Stops')).toBeTruthy();

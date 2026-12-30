@@ -44,9 +44,9 @@ abstract class EvidenceHoldResponseDto
 
   EvidenceHoldResponseDto._();
 
-  factory EvidenceHoldResponseDto([
-    void updates(EvidenceHoldResponseDtoBuilder b),
-  ]) = _$EvidenceHoldResponseDto;
+  factory EvidenceHoldResponseDto(
+          [void updates(EvidenceHoldResponseDtoBuilder b)]) =
+      _$EvidenceHoldResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EvidenceHoldResponseDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$EvidenceHoldResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     EvidenceHoldResponseDto,
-    _$EvidenceHoldResponseDto,
+    _$EvidenceHoldResponseDto
   ];
 
   @override
@@ -112,11 +112,9 @@ class _$EvidenceHoldResponseDtoSerializer
     EvidenceHoldResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

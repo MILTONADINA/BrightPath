@@ -21,10 +21,8 @@ part 'payment_plan_detailed_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class PaymentPlanDetailedPageMetaDto
     implements
-        Built<
-          PaymentPlanDetailedPageMetaDto,
-          PaymentPlanDetailedPageMetaDtoBuilder
-        > {
+        Built<PaymentPlanDetailedPageMetaDto,
+            PaymentPlanDetailedPageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'total')
   num get total;
 
@@ -45,9 +43,9 @@ abstract class PaymentPlanDetailedPageMetaDto
 
   PaymentPlanDetailedPageMetaDto._();
 
-  factory PaymentPlanDetailedPageMetaDto([
-    void updates(PaymentPlanDetailedPageMetaDtoBuilder b),
-  ]) = _$PaymentPlanDetailedPageMetaDto;
+  factory PaymentPlanDetailedPageMetaDto(
+          [void updates(PaymentPlanDetailedPageMetaDtoBuilder b)]) =
+      _$PaymentPlanDetailedPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaymentPlanDetailedPageMetaDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$PaymentPlanDetailedPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaymentPlanDetailedPageMetaDto,
-    _$PaymentPlanDetailedPageMetaDto,
+    _$PaymentPlanDetailedPageMetaDto
   ];
 
   @override
@@ -103,10 +101,8 @@ class _$PaymentPlanDetailedPageMetaDtoSerializer
     yield r'statusCounts';
     yield serializers.serialize(
       object.statusCounts,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(int),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(int)]),
     );
   }
 
@@ -116,11 +112,9 @@ class _$PaymentPlanDetailedPageMetaDtoSerializer
     PaymentPlanDetailedPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -174,10 +168,8 @@ class _$PaymentPlanDetailedPageMetaDtoSerializer
         case r'statusCounts':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(int),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(int)]),
           ) as BuiltMap<String, int>;
           result.statusCounts.replace(valueDes);
           break;

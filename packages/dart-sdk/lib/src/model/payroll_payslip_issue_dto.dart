@@ -21,9 +21,9 @@ abstract class PayrollPayslipIssueDto
 
   PayrollPayslipIssueDto._();
 
-  factory PayrollPayslipIssueDto([
-    void updates(PayrollPayslipIssueDtoBuilder b),
-  ]) = _$PayrollPayslipIssueDto;
+  factory PayrollPayslipIssueDto(
+          [void updates(PayrollPayslipIssueDtoBuilder b)]) =
+      _$PayrollPayslipIssueDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollPayslipIssueDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$PayrollPayslipIssueDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollPayslipIssueDto,
-    _$PayrollPayslipIssueDto,
+    _$PayrollPayslipIssueDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$PayrollPayslipIssueDtoSerializer
     PayrollPayslipIssueDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

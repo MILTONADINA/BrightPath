@@ -187,7 +187,9 @@ export async function reserveStripeRefundOperation(
       throw new BadRequestException('Stripe refund payment changed');
     }
 
-    const prior = await tx.idempotency_keys.findUnique({ where: { key } });
+    const prior = await tx.idempotency_keys.findUnique({
+      where: { key, tenant_id: args.tenantId },
+    });
     const requestedIdentity = args.requestedAmount ?? 'full';
     if (prior) {
       const record = reservation(prior.response);

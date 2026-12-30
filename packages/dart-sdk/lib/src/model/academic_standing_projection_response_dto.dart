@@ -19,16 +19,14 @@ part 'academic_standing_projection_response_dto.g.dart';
 @BuiltValue()
 abstract class AcademicStandingProjectionResponseDto
     implements
-        Built<
-          AcademicStandingProjectionResponseDto,
-          AcademicStandingProjectionResponseDtoBuilder
-        > {
+        Built<AcademicStandingProjectionResponseDto,
+            AcademicStandingProjectionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
 
   @BuiltValueField(wireName: r'academic_standing')
   AcademicStandingProjectionResponseDtoAcademicStandingEnum
-  get academicStanding;
+      get academicStanding;
   // enum academicStandingEnum {  good_standing,  reduced_load,  probation,  support_action,  discontinuation,  };
 
   @BuiltValueField(wireName: r'decision_id')
@@ -39,9 +37,9 @@ abstract class AcademicStandingProjectionResponseDto
 
   AcademicStandingProjectionResponseDto._();
 
-  factory AcademicStandingProjectionResponseDto([
-    void updates(AcademicStandingProjectionResponseDtoBuilder b),
-  ]) = _$AcademicStandingProjectionResponseDto;
+  factory AcademicStandingProjectionResponseDto(
+          [void updates(AcademicStandingProjectionResponseDtoBuilder b)]) =
+      _$AcademicStandingProjectionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicStandingProjectionResponseDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$AcademicStandingProjectionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicStandingProjectionResponseDto,
-    _$AcademicStandingProjectionResponseDto,
+    _$AcademicStandingProjectionResponseDto
   ];
 
   @override
@@ -76,8 +74,7 @@ class _$AcademicStandingProjectionResponseDtoSerializer
     yield serializers.serialize(
       object.academicStanding,
       specifiedType: const FullType(
-        AcademicStandingProjectionResponseDtoAcademicStandingEnum,
-      ),
+          AcademicStandingProjectionResponseDtoAcademicStandingEnum),
     );
     yield r'decision_id';
     yield serializers.serialize(
@@ -97,11 +94,9 @@ class _$AcademicStandingProjectionResponseDtoSerializer
     AcademicStandingProjectionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,8 +122,7 @@ class _$AcademicStandingProjectionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AcademicStandingProjectionResponseDtoAcademicStandingEnum,
-            ),
+                AcademicStandingProjectionResponseDtoAcademicStandingEnum),
           ) as AcademicStandingProjectionResponseDtoAcademicStandingEnum;
           result.academicStanding = valueDes;
           break;
@@ -179,36 +173,36 @@ class AcademicStandingProjectionResponseDtoAcademicStandingEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'good_standing')
   static const AcademicStandingProjectionResponseDtoAcademicStandingEnum
-  goodStanding =
+      goodStanding =
       _$academicStandingProjectionResponseDtoAcademicStandingEnum_goodStanding;
   @BuiltValueEnumConst(wireName: r'reduced_load')
   static const AcademicStandingProjectionResponseDtoAcademicStandingEnum
-  reducedLoad =
+      reducedLoad =
       _$academicStandingProjectionResponseDtoAcademicStandingEnum_reducedLoad;
   @BuiltValueEnumConst(wireName: r'probation')
   static const AcademicStandingProjectionResponseDtoAcademicStandingEnum
-  probation =
+      probation =
       _$academicStandingProjectionResponseDtoAcademicStandingEnum_probation;
   @BuiltValueEnumConst(wireName: r'support_action')
   static const AcademicStandingProjectionResponseDtoAcademicStandingEnum
-  supportAction =
+      supportAction =
       _$academicStandingProjectionResponseDtoAcademicStandingEnum_supportAction;
   @BuiltValueEnumConst(wireName: r'discontinuation')
   static const AcademicStandingProjectionResponseDtoAcademicStandingEnum
-  discontinuation =
+      discontinuation =
       _$academicStandingProjectionResponseDtoAcademicStandingEnum_discontinuation;
 
   static Serializer<AcademicStandingProjectionResponseDtoAcademicStandingEnum>
-  get serializer =>
-      _$academicStandingProjectionResponseDtoAcademicStandingEnumSerializer;
+      get serializer =>
+          _$academicStandingProjectionResponseDtoAcademicStandingEnumSerializer;
 
   const AcademicStandingProjectionResponseDtoAcademicStandingEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AcademicStandingProjectionResponseDtoAcademicStandingEnum>
-  get values =>
-      _$academicStandingProjectionResponseDtoAcademicStandingEnumValues;
+      get values =>
+          _$academicStandingProjectionResponseDtoAcademicStandingEnumValues;
   static AcademicStandingProjectionResponseDtoAcademicStandingEnum valueOf(
-    String name,
-  ) => _$academicStandingProjectionResponseDtoAcademicStandingEnumValueOf(name);
+          String name) =>
+      _$academicStandingProjectionResponseDtoAcademicStandingEnumValueOf(name);
 }

@@ -1,4 +1,6 @@
 /* Shared fixtures for the feature-89 timetable version specs. */
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
+
 export const TENANT = '00000000-0000-4000-8000-0000000000a1';
 export const ORG = '00000000-0000-4000-8000-0000000000b1';
 export const ACTOR = '00000000-0000-4000-8000-0000000000c1';
@@ -89,6 +91,10 @@ export function makePrisma() {
     staff: delegate('findFirst'),
     students: delegate('findFirst'),
     course_enrollments: delegate('findMany'),
+    tertiary_course_enrolments: { findMany: jest.fn().mockResolvedValue([]) },
+    tertiary_course_enrolment_ends: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     student_enrollments: delegate('findFirst'),
     subjects: { findMany: jest.fn().mockResolvedValue([]) },
     facilities: { findMany: jest.fn().mockResolvedValue([]) },
@@ -110,6 +116,7 @@ export function makePrisma() {
     timetable_clash_exceptions: delegate('findFirst', 'findMany', 'create'),
     timetable_deliveries: delegate('findMany'),
     audit_logs: delegate('create'),
+    ...auditFactsFake(),
     $queryRaw: jest.fn(),
   };
   prisma.$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));

@@ -97,19 +97,21 @@ export async function assertExamVenueSchedulable(
     dto.end_time,
     tenant.timezone,
   );
-  const rows = await prisma.university_exam_venue_evidence.findMany({
+  // Coverage is a database aggregate over the required kinds only, so no
+  // read cap can hide a kind and report it missing (or present).
+  const kinds = await prisma.university_exam_venue_evidence.groupBy({
+    by: ['evidence_kind'],
     where: {
       tenant_id: tenantId,
       exam_venue_id: dto.exam_venue_id,
       withdrawn_at: null,
       valid_from: { lte: start },
       valid_until: { gte: end },
+      evidence_kind: { in: [...REQUIRED_VENUE_EVIDENCE] },
     },
-    select: { evidence_kind: true },
-    distinct: ['evidence_kind'],
-    take: 100,
+    orderBy: { evidence_kind: 'asc' },
   });
-  const covered = new Set(rows.map((row) => row.evidence_kind));
+  const covered = new Set(kinds.map((row) => row.evidence_kind));
   const missing = REQUIRED_VENUE_EVIDENCE.filter((kind) => !covered.has(kind));
   if (missing.length > 0) {
     throw new ConflictException(

@@ -22,6 +22,7 @@ describe('people constants', () => {
     });
 
     it('every entry has value and label', () => {
+      expect(GENDER_OPTIONS.length).toBeGreaterThan(0);
       for (const option of GENDER_OPTIONS) {
         expect(typeof option.value).toBe('string');
         expect(typeof option.label).toBe('string');
@@ -61,6 +62,7 @@ describe('people constants', () => {
     });
 
     it('every entry has value and label', () => {
+      expect(GUARDIAN_RELATIONSHIPS.length).toBeGreaterThan(0);
       for (const rel of GUARDIAN_RELATIONSHIPS) {
         expect(typeof rel.value).toBe('string');
         expect(typeof rel.label).toBe('string');
@@ -94,6 +96,7 @@ describe('people constants', () => {
     });
 
     it('every entry has value and label', () => {
+      expect(GUARDIAN_TITLES.length).toBeGreaterThan(0);
       for (const title of GUARDIAN_TITLES) {
         expect(typeof title.value).toBe('string');
         expect(typeof title.label).toBe('string');
@@ -124,6 +127,7 @@ describe('people constants', () => {
     });
 
     it('label matches value for each blood group', () => {
+      expect(BLOOD_GROUP_OPTIONS.length).toBeGreaterThan(0);
       for (const bg of BLOOD_GROUP_OPTIONS) {
         expect(bg.label).toBe(bg.value);
       }
@@ -150,12 +154,14 @@ describe('people constants', () => {
     });
 
     it('label matches value for each genotype', () => {
+      expect(GENOTYPE_OPTIONS.length).toBeGreaterThan(0);
       for (const genotype of GENOTYPE_OPTIONS) {
         expect(genotype.label).toBe(genotype.value);
       }
     });
 
     it('all values are uppercase 2-character strings', () => {
+      expect(GENOTYPE_OPTIONS.length).toBeGreaterThan(0);
       for (const g of GENOTYPE_OPTIONS) {
         expect(g.value).toMatch(/^[A-Z]{2}$/);
       }

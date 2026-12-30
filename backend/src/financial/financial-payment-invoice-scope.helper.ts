@@ -123,9 +123,13 @@ export async function creditRecordPaymentInvoice(
       `Payment amount (${amount.toFixed(2)}) exceeds outstanding balance`,
     );
   }
+  // INV-MONEY-043: refuse above the shared headroom (aid, credits, waivers)
+  // here, as a clean typed 400 inside the transaction, instead of leaving it
+  // to the deferred database trigger to fail the whole request at COMMIT.
   await setLockedInvoiceStatusFromCurrentPaid(
     tx,
     args.tenantId,
     args.invoiceId,
+    { enforceNoOverCredit: true },
   );
 }

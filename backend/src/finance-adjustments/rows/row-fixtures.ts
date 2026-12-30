@@ -1,4 +1,8 @@
 import type { FinanceAdjustmentsPrincipal } from '../finance-adjustments-admission.guard';
+import {
+  financeAdmissionSnapshot,
+  financeFenceFixture,
+} from '../finance-effect-fence.spec-helper';
 
 export const TENANT = '11111111-1111-4111-8111-111111111111';
 export const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -21,13 +25,23 @@ export function principal(
     organizationId: SCHOOL,
     actorId: PREPARER,
     operationId: 'finance.settlement.record_manual',
+    authoritySnapshot: financeAdmissionSnapshot({
+      tenantId: overrides.tenantId ?? TENANT,
+      actorId: overrides.actorId ?? PREPARER,
+    }),
     ...overrides,
   };
 }
 
 type Fn = jest.Mock;
 export type ModelMock = Record<
-  'findFirst' | 'findMany' | 'create' | 'count' | 'groupBy' | 'aggregate' | 'updateMany',
+  | 'findFirst'
+  | 'findMany'
+  | 'create'
+  | 'count'
+  | 'groupBy'
+  | 'aggregate'
+  | 'updateMany',
   Fn
 >;
 
@@ -35,6 +49,9 @@ const MODELS = [
   'ledger_settlements',
   'collection_settlements',
   'ledger_corrections',
+  'ledger_allocations',
+  'ledger_adjustments',
+  'finance_waivers',
   'ledger_correction_decisions',
   'finance_approval_policies',
   'finance_approval_policy_approvals',
@@ -48,12 +65,14 @@ const MODELS = [
   'aid_credits',
   'aid_appeals',
   'aid_appeal_decisions',
+  'staff',
   'students',
   'student_guardians',
   'guardians',
   'invoices',
   'audit_logs',
   'user_roles',
+  'authority_generations',
 ] as const;
 
 export type PrismaMock = Record<(typeof MODELS)[number], ModelMock> & {
@@ -71,11 +90,21 @@ export function prismaMock(): PrismaMock {
       create: jest.fn(),
       count: jest.fn().mockResolvedValue(0),
       groupBy: jest.fn().mockResolvedValue([]),
-      aggregate: jest.fn().mockResolvedValue({ _sum: {} }),
+      aggregate: jest.fn().mockResolvedValue({ _count: { _all: 0 }, _sum: {} }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     };
   }
-  m.$queryRaw = jest.fn().mockResolvedValue([]);
+  Object.assign(m, financeFenceFixture(principal()));
+  m.staff.findMany.mockResolvedValue([
+    {
+      id: PREPARER,
+      user_id: PREPARER,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      deleted_at: null,
+      employment_status: 'active',
+    },
+  ]);
   m.$transaction = jest.fn((fn: (tx: PrismaMock) => unknown) => fn(m));
   return m;
 }

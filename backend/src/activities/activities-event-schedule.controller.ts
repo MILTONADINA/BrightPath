@@ -27,6 +27,7 @@ import { ActivityOperationGuard } from './activities-operation.guard';
 import { ActivitiesLeafScopeService } from './activities-leaf-scope.service';
 import { ActivitiesEventsService } from './activities-events.service';
 import { ChangeEventDto, ScheduleEventDto } from './dto/activity-records.dto';
+import { ActivityEventVersionViewDto } from './dto/activity-records-response.dto';
 
 /**
  * BP-ACTIVITY-EVENT-SCHEDULE-001 routes (feature 03, API Requirements). Split
@@ -57,7 +58,11 @@ export class ActivitiesEventScheduleController {
       'Schedule an event (creates no enrolment, transport, consent or publication)',
   })
   @ApiParam({ name: 'activityId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Event scheduled at version 1' })
+  @ApiResponse({
+    status: 201,
+    type: ActivityEventVersionViewDto,
+    description: 'Event scheduled at version 1',
+  })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   async schedule(
     @Param('activityId', ParseUUIDPipe) activityId: string,
@@ -79,7 +84,11 @@ export class ActivitiesEventScheduleController {
     summary:
       'Change an event schedule from base_version (new immutable version)',
   })
-  @ApiResponse({ status: 200, description: 'New version recorded' })
+  @ApiResponse({
+    status: 200,
+    type: ActivityEventVersionViewDto,
+    description: 'New version recorded',
+  })
   @ApiResponse({
     status: 409,
     description: 'ACTIVITY.EVENT.STALE_BASE_VERSION (prior version kept)',

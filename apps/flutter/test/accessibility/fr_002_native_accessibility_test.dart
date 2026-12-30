@@ -3,7 +3,7 @@
 // screen-reader operation, RTL and reduced-motion behaviour. This is the
 // native report; web (WCAG 2.2 AA) results are produced and reported apart.
 import 'package:brightpath/core/ux/motion_and_targets.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

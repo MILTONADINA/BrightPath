@@ -9,7 +9,8 @@ import Button from '@mui/material/Button';
 import { AppealsTab } from './AppealsTab';
 import { DecisionsTab } from './DecisionsTab';
 import { EvidenceTab } from './EvidenceTab';
-import { RecordListTab, field, humanize } from './RecordListTab';
+import { RecordListTab } from './RecordListTab';
+import { field, humanize } from './RecordListTab.helpers';
 import { dateOf, sectionFor, type CaseWorkspace, type WorkspaceTab } from './workspaceModel';
 import { DeniedState } from '../PageStates';
 

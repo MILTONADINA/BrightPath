@@ -17,10 +17,8 @@ part 'regenerate_backup_codes_response_dto.g.dart';
 @BuiltValue()
 abstract class RegenerateBackupCodesResponseDto
     implements
-        Built<
-          RegenerateBackupCodesResponseDto,
-          RegenerateBackupCodesResponseDtoBuilder
-        > {
+        Built<RegenerateBackupCodesResponseDto,
+            RegenerateBackupCodesResponseDtoBuilder> {
   /// A fresh set of single-use recovery codes. All previous codes are invalidated. Shown ONCE — only hashes are stored server-side.
   @BuiltValueField(wireName: r'backupCodes')
   BuiltList<String> get backupCodes;
@@ -31,9 +29,9 @@ abstract class RegenerateBackupCodesResponseDto
 
   RegenerateBackupCodesResponseDto._();
 
-  factory RegenerateBackupCodesResponseDto([
-    void updates(RegenerateBackupCodesResponseDtoBuilder b),
-  ]) = _$RegenerateBackupCodesResponseDto;
+  factory RegenerateBackupCodesResponseDto(
+          [void updates(RegenerateBackupCodesResponseDtoBuilder b)]) =
+      _$RegenerateBackupCodesResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RegenerateBackupCodesResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$RegenerateBackupCodesResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     RegenerateBackupCodesResponseDto,
-    _$RegenerateBackupCodesResponseDto,
+    _$RegenerateBackupCodesResponseDto
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$RegenerateBackupCodesResponseDtoSerializer
     RegenerateBackupCodesResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

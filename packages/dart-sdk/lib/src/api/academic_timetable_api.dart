@@ -45,10 +45,16 @@ class AcademicTimetableApi {
     final _path = r'/api/v1/academic/timetable/init-data';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -58,16 +64,10 @@ class AcademicTimetableApi {
     final _queryParameters = <String, dynamic>{
       if (schoolId != null)
         r'schoolId': encodeQueryParameter(
-          _serializers,
-          schoolId,
-          const FullType(String),
-        ),
+            _serializers, schoolId, const FullType(String)),
       if (academicYearId != null)
         r'academicYearId': encodeQueryParameter(
-          _serializers,
-          academicYearId,
-          const FullType(String),
-        ),
+            _serializers, academicYearId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(

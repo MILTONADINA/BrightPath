@@ -43,5 +43,4 @@ describe('FR-005 RLS review: USING/WITH CHECK stated, definers pinned and scoped
       { kind: 'TABLE_WITHOUT_RLS', name: 'naked' },
     ]);
   });
-
 });

@@ -26,20 +26,45 @@ const BODY = {
 
 describe('US-05.5 minimum-data application', () => {
   it('runs the sequence', () => {
-    expect(isCeremonyRowAdmitted('BP-APPLICATION-SUBMIT-001', { BFF_WEB_SESSION_ENABLED: 'true', BFF_CEREMONIES_ENABLED: 'true' })).toBe(false);
+    expect(
+      isCeremonyRowAdmitted('BP-APPLICATION-SUBMIT-001', {
+        BFF_WEB_SESSION_ENABLED: 'true',
+        BFF_CEREMONIES_ENABLED: 'true',
+      }),
+    ).toBe(false);
 
-    const withFile = plainToInstance(AuthCeremoniesSubmitApplicationDto, { ...BODY, attachment_ids: ['quarantined'] });
-    expect(validateSync(withFile, { whitelist: true, forbidNonWhitelisted: true }).length).toBeGreaterThan(0);
+    const withFile = plainToInstance(AuthCeremoniesSubmitApplicationDto, {
+      ...BODY,
+      attachment_ids: ['quarantined'],
+    });
+    expect(
+      validateSync(withFile, { whitelist: true, forbidNonWhitelisted: true })
+        .length,
+    ).toBeGreaterThan(0);
 
-    const ctx = { switchToHttp: () => ({ getRequest: () => ({ body: { ...BODY, religion: 'x' } }) }) };
-    expect(() => new ApplicationProtectedFieldGuard().canActivate(ctx as unknown as ExecutionContext)).toThrow(
+    const ctx = {
+      switchToHttp: () => ({
+        getRequest: () => ({ body: { ...BODY, religion: 'x' } }),
+      }),
+    };
+    expect(() =>
+      new ApplicationProtectedFieldGuard().canActivate(
+        ctx as unknown as ExecutionContext,
+      ),
+    ).toThrow(
       expect.objectContaining({ code: ErrorCode.APPLICATION_FIELD_PROTECTED }),
     );
 
-    expect(contactDigest(SCHOOL_A, 'Family@Example.org ')).toBe(contactDigest(SCHOOL_A, 'family@example.org'));
-    expect(contactDigest(SCHOOL_A, 'family@example.org')).not.toBe(contactDigest(SCHOOL_B, 'family@example.org'));
+    expect(contactDigest(SCHOOL_A, 'Family@Example.org ')).toBe(
+      contactDigest(SCHOOL_A, 'family@example.org'),
+    );
+    expect(contactDigest(SCHOOL_A, 'family@example.org')).not.toBe(
+      contactDigest(SCHOOL_B, 'family@example.org'),
+    );
 
     const clean = plainToInstance(AuthCeremoniesSubmitApplicationDto, BODY);
-    expect(validateSync(clean, { whitelist: true, forbidNonWhitelisted: true })).toEqual([]);
+    expect(
+      validateSync(clean, { whitelist: true, forbidNonWhitelisted: true }),
+    ).toEqual([]);
   });
 });

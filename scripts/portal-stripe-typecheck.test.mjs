@@ -1,15 +1,9 @@
 #!/usr/bin/env node
 /** Mutation proof for the portal/Stripe static cross-surface type contract. */
+import { mkdtempSync } from './test-temp-root.mjs';
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';

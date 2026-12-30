@@ -1,4 +1,13 @@
-import { Body, Controller, HttpCode, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -13,7 +22,10 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requireActorId } from '../common/require-actor-id';
 import { AuthorizationSnapshotService } from './authorization-snapshot.service';
-import { CeremonyOperation, CeremonyReleaseGuard } from './ceremony-release.guard';
+import {
+  CeremonyOperation,
+  CeremonyReleaseGuard,
+} from './ceremony-release.guard';
 import {
   AuthCeremoniesIdentityResultDto,
   AuthCeremoniesLinkIdentityDto,
@@ -43,7 +55,8 @@ export class IdentityLinkController {
   ) {}
 
   private snapshot(req: AuthenticatedRequest) {
-    const aal = (req.user as { aal?: unknown }).aal === 'aal2' ? 'aal2' : 'aal1';
+    const aal =
+      (req.user as { aal?: unknown }).aal === 'aal2' ? 'aal2' : 'aal1';
     return this.authz.forRequest(req, {
       subjectId: requireActorId(req.user.sub),
       assurance: aal,
@@ -54,26 +67,38 @@ export class IdentityLinkController {
   @Post('link')
   @HttpCode(200)
   @CeremonyOperation('BP-IDENTITY-LINK-001')
-  @ApiOperation({ summary: 'Link a provider identity after fresh proof (disabled)' })
+  @ApiOperation({
+    summary: 'Link a provider identity after fresh proof (disabled)',
+  })
   @ApiOkResponse({ type: AuthCeremoniesIdentityResultDto })
   @ApiConflictResponse({ description: 'AUTH.IDENTITY.LINK_CONFLICT' })
-  async link(@Req() req: AuthenticatedRequest, @Body() body: AuthCeremoniesLinkIdentityDto) {
+  async link(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: AuthCeremoniesLinkIdentityDto,
+  ) {
     return this.links.link(await this.snapshot(req), body);
   }
 
   @Post('unlink')
   @HttpCode(200)
   @CeremonyOperation('BP-IDENTITY-UNLINK-001')
-  @ApiOperation({ summary: 'Unlink one provider identity, never the last (disabled)' })
+  @ApiOperation({
+    summary: 'Unlink one provider identity, never the last (disabled)',
+  })
   @ApiOkResponse({ type: AuthCeremoniesIdentityResultDto })
-  async unlink(@Req() req: AuthenticatedRequest, @Body() body: AuthCeremoniesUnlinkIdentityDto) {
+  async unlink(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: AuthCeremoniesUnlinkIdentityDto,
+  ) {
     return this.links.unlink(await this.snapshot(req), body);
   }
 
   @Post(':id/split')
   @HttpCode(200)
   @CeremonyOperation('BP-IDENTITY-REPAIR-001')
-  @ApiOperation({ summary: 'Record an evidence-reviewed split of a mistaken merge (disabled)' })
+  @ApiOperation({
+    summary: 'Record an evidence-reviewed split of a mistaken merge (disabled)',
+  })
   @ApiOkResponse({ type: AuthCeremoniesIdentityResultDto })
   async split(
     @Req() req: AuthenticatedRequest,

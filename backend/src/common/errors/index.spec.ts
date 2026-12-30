@@ -172,10 +172,16 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       expect(copy.trim().length).toBeGreaterThan(0);
       expect(copy.length).toBeLessThanOrEqual(160);
       expect(isBlameFree(copy)).toBe(true);
-      expect(copy).not.toMatch(/\b(invalid|illegal|wrong|error code|exception|stack)\b/i);
-      expect(copy).not.toMatch(/\b(surname|last name|family name|post ?code|zip)\b/i);
+      expect(copy).not.toMatch(
+        /\b(invalid|illegal|wrong|error code|exception|stack)\b/i,
+      );
+      expect(copy).not.toMatch(
+        /\b(surname|last name|family name|post ?code|zip)\b/i,
+      );
       expect(copy).not.toMatch(/[{}$%]|\bnull\b|\bundefined\b/);
-      expect(copy).not.toMatch(/\b(is|are) (safe|unharmed|fine)\b|\ball clear\b/i);
+      expect(copy).not.toMatch(
+        /\b(is|are) (safe|unharmed|fine)\b|\ball clear\b/i,
+      );
     }
     // The pre-auth copy says nothing about whether an account exists.
     expect(PRE_AUTH_CEREMONY_NEUTRAL_ERROR.message).not.toMatch(
@@ -189,15 +195,29 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
 
     // The records those errors talk about stay valid in their own shape.
     expect(validatePersonName('Sukarno')).toEqual({ ok: true });
-    expect(validateNameParts({ given_name: 'Nomvula', family_name: null })).toEqual({ ok: true });
-    expect(validateNameParts({ given_name: null, family_name: 'Abebe' })).toEqual({ ok: true });
+    expect(
+      validateNameParts({ given_name: 'Nomvula', family_name: null }),
+    ).toEqual({ ok: true });
+    expect(
+      validateNameParts({ given_name: null, family_name: 'Abebe' }),
+    ).toEqual({ ok: true });
     expect(validatePersonName('አበበ ቢቂላ')).toEqual({ ok: true });
     expect(validatePersonName('فاطمة الزهراء')).toEqual({ ok: true });
     expect(
-      validateAddressLines(['Plot 12, behind the Anglican church', 'Kibera, Nairobi']),
+      validateAddressLines([
+        'Plot 12, behind the Anglican church',
+        'Kibera, Nairobi',
+      ]),
     ).toEqual({ ok: true });
-    expect(validateAddressLines(['Near the market, Mbale'])).toEqual({ ok: true });
-    for (const label of ['Grandmother', 'Aunt (mother\'s sister)', 'Guardian', 'Older brother']) {
+    expect(validateAddressLines(['Near the market, Mbale'])).toEqual({
+      ok: true,
+    });
+    for (const label of [
+      'Grandmother',
+      "Aunt (mother's sister)",
+      'Guardian',
+      'Older brother',
+    ]) {
       expect(validateFamilyLabel(label)).toEqual({ ok: true });
     }
   });

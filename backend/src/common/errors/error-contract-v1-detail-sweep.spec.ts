@@ -110,19 +110,6 @@ const PENDING_SHAPE_ROWS: readonly SweepRow[] = [
     details: { kind: 'result', persisted: false, corrections: CORRECTIONS },
     kept: { corrections: CORRECTIONS },
   },
-  {
-    code: 'CLIENT.VERSION.UNSUPPORTED',
-    site: 'common/interceptors/client-version.interceptor.ts',
-    reader:
-      'backend/src/common/interceptors/client-version.interceptor.spec.ts',
-    details: {
-      retryable: false,
-      safe_details: { minimum_supported_build: 100, update_target: '/' },
-    },
-    kept: {
-      safe_details: { minimum_supported_build: 100, update_target: '/' },
-    },
-  },
 ];
 
 function emittedDetails(row: SweepRow): Record<string, unknown> | undefined {
@@ -133,6 +120,22 @@ function emittedDetails(row: SweepRow): Record<string, unknown> | undefined {
 }
 
 describe(`${REQ} V1 registration keeps the details clients read`, () => {
+  it(`${REQ} SEC-028: client-support detail projection is registered and keeps the reviewed shape`, () => {
+    const row = {
+      code: 'CLIENT.VERSION.UNSUPPORTED',
+      site: 'common/interceptors/client-version.interceptor.ts',
+      reader: 'common/interceptors/client-version.interceptor.spec.ts',
+      details: {
+        retryable: false,
+        safe_details: { minimum_supported_build: 100, update_target: '/' },
+      },
+      kept: {
+        safe_details: { minimum_supported_build: 100, update_target: '/' },
+      },
+    };
+    expect(registryEntryFor(row.code)).not.toBeNull();
+    expect(emittedDetails(row)).toMatchObject(row.kept);
+  });
   it.each(REGISTERED_ROWS)(
     `${REQ} FR-003: registered $code keeps the keys $reader reads`,
     (row) => {

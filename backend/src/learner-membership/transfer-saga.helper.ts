@@ -25,7 +25,10 @@ type Edges = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 export const TRANSFER_TRANSITIONS: Readonly<Record<'out' | 'in', Edges>> = {
   out: {
-    requested: { 'source_decision:approve': 'source_approved', 'source_decision:refuse': 'source_refused' },
+    requested: {
+      'source_decision:approve': 'source_approved',
+      'source_decision:refuse': 'source_refused',
+    },
     source_approved: {
       'destination_decision:approve': 'destination_accepted',
       'destination_decision:refuse': 'destination_rejected',
@@ -41,15 +44,23 @@ export const TRANSFER_TRANSITIONS: Readonly<Record<'out' | 'in', Edges>> = {
     destination_failed: { 'handover:destination_enrolled': 'completed' },
   },
   in: {
-    requested: { 'source_decision:approve': 'source_approved', 'source_decision:refuse': 'source_refused' },
-    source_approved: { 'admit:staged': 'staged', 'admit:conflict': 'reconciliation_open' },
+    requested: {
+      'source_decision:approve': 'source_approved',
+      'source_decision:refuse': 'source_refused',
+    },
+    source_approved: {
+      'admit:staged': 'staged',
+      'admit:conflict': 'reconciliation_open',
+    },
     staged: {
       'destination_decision:approve': 'destination_accepted',
       'destination_decision:refuse': 'destination_rejected',
     },
     // A possible duplicate is never merged; resolving it as "same" or "new"
     // learner needs the feature-21 identity rules, so only refusal is open.
-    reconciliation_open: { 'destination_decision:refuse': 'destination_rejected' },
+    reconciliation_open: {
+      'destination_decision:refuse': 'destination_rejected',
+    },
     destination_accepted: { 'handover:effective': 'handed_over' },
     handed_over: {
       'handover:source_closed': 'source_closed',
@@ -80,8 +91,14 @@ const FAILED_STAGE_OF: Readonly<Record<string, string>> = {
 /** Only this state is a completed transfer; every other state is pending, refused or failed. */
 export const TRANSFER_COMPLETED_STATE = 'completed';
 
-export function nextTransferState(direction: string, state: string, stage: string, outcome: string): string | null {
-  if (stage === 'compensation') return TRANSFER_TERMINAL_STATES.has(state) ? null : 'compensated';
+export function nextTransferState(
+  direction: string,
+  state: string,
+  stage: string,
+  outcome: string,
+): string | null {
+  if (stage === 'compensation')
+    return TRANSFER_TERMINAL_STATES.has(state) ? null : 'compensated';
   const edges = TRANSFER_TRANSITIONS[direction as 'out' | 'in'];
   return edges?.[state]?.[`${stage}:${outcome}`] ?? null;
 }
@@ -96,7 +113,8 @@ export function conceptualStage(edge: string): string {
   const [stage, outcome] = edge.split(':');
   if (stage !== 'handover') return stage;
   if (outcome === 'source_closed') return 'source_closure';
-  if (outcome === 'destination_enrolled' || outcome === 'destination_failed') return 'destination_enrolment';
+  if (outcome === 'destination_enrolled' || outcome === 'destination_failed')
+    return 'destination_enrolment';
   return 'handover';
 }
 
@@ -148,61 +166,83 @@ export async function advanceTransferSaga(
   scope: LearnerMembershipScope,
   input: SagaStageInput,
 ): Promise<SagaRow> {
-  return runMembershipEffect(prisma, 'transfer-stage', [scope.tenantId, input.intentId], async (tx) => {
-    const replay = await tx.transfer_stages.findFirst({
-      where: { tenant_id: scope.tenantId, intent_id: input.intentId },
-      select: { saga_id: true, organization_id: true, request_digest: true },
-    });
-    if (replay) {
-      if (
-        replay.request_digest !== input.digest ||
-        replay.organization_id !== scope.organizationId ||
-        replay.saga_id !== input.sagaId
-      ) {
-        throw intentReusedWithDifferentRequest();
+  return runMembershipEffect(
+    prisma,
+    'transfer-stage',
+    [scope.tenantId, input.intentId],
+    async (tx) => {
+      const replay = await tx.transfer_stages.findFirst({
+        where: { tenant_id: scope.tenantId, intent_id: input.intentId },
+        select: { saga_id: true, organization_id: true, request_digest: true },
+      });
+      if (replay) {
+        if (
+          replay.request_digest !== input.digest ||
+          replay.organization_id !== scope.organizationId ||
+          replay.saga_id !== input.sagaId
+        ) {
+          throw intentReusedWithDifferentRequest();
+        }
+        return loadSaga(tx, scope, replay.saga_id);
       }
-      return loadSaga(tx, scope, replay.saga_id);
-    }
-    const saga = await loadSaga(tx, scope, input.sagaId);
-    const next = nextTransferState(saga.direction, saga.state, input.stage, input.outcome);
-    if (!next) throw transferStageNotAllowed();
-    if (input.effect) await input.effect(tx, saga);
+      const saga = await loadSaga(tx, scope, input.sagaId);
+      const next = nextTransferState(
+        saga.direction,
+        saga.state,
+        input.stage,
+        input.outcome,
+      );
+      if (!next) throw transferStageNotAllowed();
+      if (input.effect) await input.effect(tx, saga);
 
-    const moved = await tx.transfer_sagas.updateMany({
-      where: { id: saga.id, tenant_id: scope.tenantId, organization_id: scope.organizationId, state: saga.state },
-      data: { state: next },
-    });
-    if (moved.count !== 1) throw transferStageNotAllowed();
-    await tx.transfer_stages.create({
-      data: {
-        tenant_id: scope.tenantId,
-        organization_id: scope.organizationId,
-        saga_id: saga.id,
-        stage: input.stage,
-        outcome: input.outcome,
-        from_state: saga.state,
-        to_state: next,
-        evidence_ref: input.evidenceRef,
-        recorded_by: scope.actorId,
-        intent_id: input.intentId,
-        request_digest: input.digest,
-      },
-    });
-    const event =
-      input.stage === 'compensation'
-        ? 'transfer.stage.compensated'
-        : FAILED_STAGE_OF[next]
-          ? 'transfer.stage.failed'
-          : 'transfer.stage.advanced';
-    await writeLearnerMembershipAudit(tx, scope, event, 'TransferSaga', saga.id, {
-      stage: input.stage,
-      outcome: input.outcome,
-      from_state: saga.state,
-      to_state: next,
-      intent_id: input.intentId,
-    });
-    return { ...saga, state: next };
-  });
+      const moved = await tx.transfer_sagas.updateMany({
+        where: {
+          id: saga.id,
+          tenant_id: scope.tenantId,
+          organization_id: scope.organizationId,
+          state: saga.state,
+        },
+        data: { state: next },
+      });
+      if (moved.count !== 1) throw transferStageNotAllowed();
+      await tx.transfer_stages.create({
+        data: {
+          tenant_id: scope.tenantId,
+          organization_id: scope.organizationId,
+          saga_id: saga.id,
+          stage: input.stage,
+          outcome: input.outcome,
+          from_state: saga.state,
+          to_state: next,
+          evidence_ref: input.evidenceRef,
+          recorded_by: scope.actorId,
+          intent_id: input.intentId,
+          request_digest: input.digest,
+        },
+      });
+      const event =
+        input.stage === 'compensation'
+          ? 'transfer.stage.compensated'
+          : FAILED_STAGE_OF[next]
+            ? 'transfer.stage.failed'
+            : 'transfer.stage.advanced';
+      await writeLearnerMembershipAudit(
+        tx,
+        scope,
+        event,
+        'TransferSaga',
+        saga.id,
+        {
+          stage: input.stage,
+          outcome: input.outcome,
+          from_state: saga.state,
+          to_state: next,
+          intent_id: input.intentId,
+        },
+      );
+      return { ...saga, state: next };
+    },
+  );
 }
 
 export async function loadSaga(
@@ -211,7 +251,11 @@ export async function loadSaga(
   sagaId: string,
 ): Promise<SagaRow> {
   const saga = await tx.transfer_sagas.findFirst({
-    where: { id: sagaId, tenant_id: scope.tenantId, organization_id: scope.organizationId },
+    where: {
+      id: sagaId,
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+    },
     select: SAGA_SELECT,
   });
   if (!saga) throw membershipResourceNotFound();
@@ -257,20 +301,28 @@ export interface TransferCounterpartPort {
     packetId: string;
     fields: readonly string[];
     expiresAt: Date;
-  }): Promise<{ status: 'not_dispatched' | 'dispatched'; reference: string | null }>;
+  }): Promise<{
+    status: 'not_dispatched' | 'dispatched';
+    reference: string | null;
+  }>;
 }
 
 export const TRANSFER_COUNTERPART = Symbol('TRANSFER_COUNTERPART');
 
 @Injectable()
 export class SandboxTransferCounterpart implements TransferCounterpartPort {
-  deliverHandoverPacket(): Promise<{ status: 'not_dispatched'; reference: null }> {
+  deliverHandoverPacket(): Promise<{
+    status: 'not_dispatched';
+    reference: null;
+  }> {
     return Promise.resolve({ status: 'not_dispatched', reference: null });
   }
 }
 
 /** Each handover-side step moves the saga to its own distinct state (FR-011). */
-export const HANDOVER_STAGE: Readonly<Record<string, { stage: 'handover'; outcome: string }>> = {
+export const HANDOVER_STAGE: Readonly<
+  Record<string, { stage: 'handover'; outcome: string }>
+> = {
   effective: { stage: 'handover', outcome: 'effective' },
   source_closed: { stage: 'handover', outcome: 'source_closed' },
   destination_enrolled: { stage: 'handover', outcome: 'destination_enrolled' },
@@ -278,5 +330,7 @@ export const HANDOVER_STAGE: Readonly<Record<string, { stage: 'handover'; outcom
 };
 
 /** Tenant calendar day; UTC midnight is only the Prisma @db.Date boundary. */
-export const todayAsDate = (prisma: PrismaService, tenantId: string): Promise<Date> =>
-  startOfTenantLocalDay(prisma, tenantId);
+export const todayAsDate = (
+  prisma: PrismaService,
+  tenantId: string,
+): Promise<Date> => startOfTenantLocalDay(prisma, tenantId);

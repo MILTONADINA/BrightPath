@@ -17,10 +17,21 @@ describe('US-78.1 verifiable audit evidence snapshot', () => {
   it('verifies before and after a restore and names the first break after truncation', () => {
     const chain = buildTestChain(5);
     const cp = testCheckpoint(chain);
-    const opts = { chainScope: TEST_TENANT, mode: 'LIVE' as const, expectedFirstSequence: 1, checkpoint: cp, verifySignature: testVerify };
+    const opts = {
+      chainScope: TEST_TENANT,
+      mode: 'LIVE' as const,
+      expectedFirstSequence: 1,
+      checkpoint: cp,
+      verifySignature: testVerify,
+    };
     expect(verifyAuditChain(chain, opts).status).toBe('VERIFIED');
-    expect(verifyAuditChain(structuredClone(chain), opts).status).toBe('VERIFIED');
-    expect(verifyAuditChain(chain.slice(0, 3), opts)).toMatchObject({ break_class: 'ROLLBACK', sequence: 4 });
+    expect(verifyAuditChain(structuredClone(chain), opts).status).toBe(
+      'VERIFIED',
+    );
+    expect(verifyAuditChain(chain.slice(0, 3), opts)).toMatchObject({
+      break_class: 'ROLLBACK',
+      sequence: 4,
+    });
   });
 });
 
@@ -29,10 +40,20 @@ describe('US-78.2 tampering is detected and support disclosure is denied', () =>
     const chain = buildTestChain(3);
     chain[2] = { ...chain[2], status: 'failure' };
     expect(
-      verifyAuditChain(chain, { chainScope: TEST_TENANT, mode: 'LIVE', expectedFirstSequence: 1, verifySignature: testVerify }),
+      verifyAuditChain(chain, {
+        chainScope: TEST_TENANT,
+        mode: 'LIVE',
+        expectedFirstSequence: 1,
+        verifySignature: testVerify,
+      }),
     ).toMatchObject({ status: 'BROKEN', break_class: 'MUTATION', sequence: 3 });
     const decision = decideAuditDisclosure({
-      principal: { userId: 'ops', tenantId: null, roles: ['vendor'], impersonating: false },
+      principal: {
+        userId: 'ops',
+        tenantId: null,
+        roles: ['vendor'],
+        impersonating: false,
+      },
       operation: 'READ',
       targetTenantId: TEST_TENANT,
       capabilityHeld: true,

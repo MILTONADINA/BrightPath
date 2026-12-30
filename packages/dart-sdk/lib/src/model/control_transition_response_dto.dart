@@ -21,10 +21,8 @@ part 'control_transition_response_dto.g.dart';
 @BuiltValue()
 abstract class ControlTransitionResponseDto
     implements
-        Built<
-          ControlTransitionResponseDto,
-          ControlTransitionResponseDtoBuilder
-        > {
+        Built<ControlTransitionResponseDto,
+            ControlTransitionResponseDtoBuilder> {
   /// COMMITTED: the edge was applied; REPLAYED: this intent already committed it; INDETERMINATE: a commit may have happened and could not be proven, so resolve it by intent.
   @BuiltValueField(wireName: r'outcome')
   ControlTransitionResponseDtoOutcomeEnum get outcome;
@@ -53,9 +51,9 @@ abstract class ControlTransitionResponseDto
 
   ControlTransitionResponseDto._();
 
-  factory ControlTransitionResponseDto([
-    void updates(ControlTransitionResponseDtoBuilder b),
-  ]) = _$ControlTransitionResponseDto;
+  factory ControlTransitionResponseDto(
+          [void updates(ControlTransitionResponseDtoBuilder b)]) =
+      _$ControlTransitionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ControlTransitionResponseDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$ControlTransitionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ControlTransitionResponseDto,
-    _$ControlTransitionResponseDto,
+    _$ControlTransitionResponseDto
   ];
 
   @override
@@ -129,11 +127,9 @@ class _$ControlTransitionResponseDtoSerializer
     ControlTransitionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,18 +147,16 @@ class _$ControlTransitionResponseDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ControlTransitionResponseDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(ControlTransitionResponseDtoOutcomeEnum),
           ) as ControlTransitionResponseDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ControlTransitionResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(ControlTransitionResponseDtoStateEnum),
           ) as ControlTransitionResponseDtoStateEnum;
           result.state = valueDes;
           break;

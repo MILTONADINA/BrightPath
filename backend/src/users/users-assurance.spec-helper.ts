@@ -36,6 +36,8 @@ export function assuranceTxModels() {
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    // FR-016: a password change also ends the identity's trusted devices.
+    trusted_devices: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
   };
 }
 

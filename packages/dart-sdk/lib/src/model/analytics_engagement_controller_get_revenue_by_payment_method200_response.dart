@@ -20,10 +20,8 @@ part 'analytics_engagement_controller_get_revenue_by_payment_method200_response.
 @BuiltValue()
 abstract class AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response
     implements
-        Built<
-          AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response,
-          AnalyticsEngagementControllerGetRevenueByPaymentMethod200ResponseBuilder
-        > {
+        Built<AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response,
+            AnalyticsEngagementControllerGetRevenueByPaymentMethod200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,35 +36,33 @@ abstract class AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response
 
   AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response._();
 
-  factory AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response([
-    void updates(
-      AnalyticsEngagementControllerGetRevenueByPaymentMethod200ResponseBuilder
-      b,
-    ),
-  ]) = _$AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response;
+  factory AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response(
+          [void updates(
+              AnalyticsEngagementControllerGetRevenueByPaymentMethod200ResponseBuilder
+                  b)]) =
+      _$AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AnalyticsEngagementControllerGetRevenueByPaymentMethod200ResponseBuilder b,
-  ) => b;
+          AnalyticsEngagementControllerGetRevenueByPaymentMethod200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response
-  >
-  get serializer =>
-      _$AnalyticsEngagementControllerGetRevenueByPaymentMethod200ResponseSerializer();
+          AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response>
+      get serializer =>
+          _$AnalyticsEngagementControllerGetRevenueByPaymentMethod200ResponseSerializer();
 }
 
 class _$AnalyticsEngagementControllerGetRevenueByPaymentMethod200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response
-        > {
+            AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response> {
   @override
   final Iterable<Type> types = const [
     AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response,
-    _$AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response,
+    _$AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response
   ];
 
   @override
@@ -86,10 +82,8 @@ class _$AnalyticsEngagementControllerGetRevenueByPaymentMethod200ResponseSeriali
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(String),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(String)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -113,11 +107,9 @@ class _$AnalyticsEngagementControllerGetRevenueByPaymentMethod200ResponseSeriali
     AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +118,7 @@ class _$AnalyticsEngagementControllerGetRevenueByPaymentMethod200ResponseSeriali
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AnalyticsEngagementControllerGetRevenueByPaymentMethod200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -143,10 +135,8 @@ class _$AnalyticsEngagementControllerGetRevenueByPaymentMethod200ResponseSeriali
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(String),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(String)]),
           ) as BuiltMap<String, String>;
           result.data.replace(valueDes);
           break;

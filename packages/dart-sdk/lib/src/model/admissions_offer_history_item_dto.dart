@@ -24,10 +24,8 @@ part 'admissions_offer_history_item_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsOfferHistoryItemDto
     implements
-        Built<
-          AdmissionsOfferHistoryItemDto,
-          AdmissionsOfferHistoryItemDtoBuilder
-        > {
+        Built<AdmissionsOfferHistoryItemDto,
+            AdmissionsOfferHistoryItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -57,9 +55,9 @@ abstract class AdmissionsOfferHistoryItemDto
 
   AdmissionsOfferHistoryItemDto._();
 
-  factory AdmissionsOfferHistoryItemDto([
-    void updates(AdmissionsOfferHistoryItemDtoBuilder b),
-  ]) = _$AdmissionsOfferHistoryItemDto;
+  factory AdmissionsOfferHistoryItemDto(
+          [void updates(AdmissionsOfferHistoryItemDtoBuilder b)]) =
+      _$AdmissionsOfferHistoryItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsOfferHistoryItemDtoBuilder b) => b;
@@ -74,7 +72,7 @@ class _$AdmissionsOfferHistoryItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsOfferHistoryItemDto,
-    _$AdmissionsOfferHistoryItemDto,
+    _$AdmissionsOfferHistoryItemDto
   ];
 
   @override
@@ -142,11 +140,9 @@ class _$AdmissionsOfferHistoryItemDtoSerializer
     AdmissionsOfferHistoryItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -110,7 +110,8 @@ export async function upsertClinicVisitById(
   }
   // FR-010: a replay may only return a visit of the caller's own school. The
   // same answer as an unknown id, so a foreign id is not confirmed to exist.
-  if (existing.organization_id !== organizationId) {
+  // An erasure-restricted visit is withheld the same way.
+  if (existing.organization_id !== organizationId || existing.restricted_at) {
     throw new NotFoundException('Clinic visit not found');
   }
   return existing;

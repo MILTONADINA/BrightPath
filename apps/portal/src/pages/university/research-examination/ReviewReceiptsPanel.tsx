@@ -16,6 +16,7 @@ import { useExaminationSubmit } from './useExaminationSubmit';
 import { toExaminationFailure, type ExaminationFailure } from './examination-errors';
 import { formatInstantUtc, isExplicitInstant, isUuid } from './examination-form';
 import { ExaminationFailureAlert, ExaminationStatusChip } from './ExaminationFeedback';
+import { reviewStateLabel } from './ReviewReceiptsPanel.helpers';
 
 interface Props {
   projectId: string;
@@ -28,19 +29,6 @@ interface Body {
   due_at: string;
   receipt_received: boolean;
   viva_recorded: boolean;
-}
-
-const PENDING_TEXT: Record<NonNullable<ResearchReviewState['reason']>, string> = {
-  receipt_missing: "Waiting for the examiner's confirmation",
-  viva_missing: 'Waiting for the required viva to be recorded',
-  rule_not_configured: 'Pending: the programme examiner rule is not configured',
-};
-
-/** A missing receipt or viva stays pending; only state 'completed' is ever shown as complete. */
-export function reviewStateLabel(state: ResearchReviewState): { tone: 'complete' | 'pending' | 'not_configured'; label: string } {
-  if (state.state === 'completed') return { tone: 'complete', label: 'Review completed' };
-  if (state.reason === 'rule_not_configured') return { tone: 'not_configured', label: PENDING_TEXT.rule_not_configured };
-  return { tone: 'pending', label: state.reason ? PENDING_TEXT[state.reason] : 'Review pending' };
 }
 
 /** FR-013 / US-77.6: durable review receipts with due dates and pending states. */

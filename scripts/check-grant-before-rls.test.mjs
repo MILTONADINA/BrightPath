@@ -1,7 +1,26 @@
 import assert from 'node:assert/strict';
+import { fixtureRestoreProof, guardRemovalProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 grant checker enforcement removal fails the existing falsifier and restores', (t) => {
+  guardRemovalProof(t, {
+    testFile: import.meta.url,
+    checker: 'check-grant-before-rls.mjs',
+    testName: 'a write grant whose only policy is a tenant predicate is the falsifier',
+    needle: 'if (permissive.every(policyGated)) continue;',
+    replacement: 'if (permissive.length > 0) continue;',
+  });
+});
+
+test('G6.2 grant disk fixture rejects tenant-only writes and restores', (t) => {
+  const bad = `CREATE TABLE public.t (tenant_id uuid);${enable}${tenant}GRANT UPDATE ON public.t TO authenticated;`;
+  const clean = bad + 'REVOKE UPDATE ON public.t FROM authenticated;';
+  fixtureRestoreProof(t, 'grant-before-rls', bad, clean,
+    (sql) => findViolations(chain({ '20260101000000_a.sql': sql })));
+});
 import test from 'node:test';
 
 import {
+  baselineProblems,
   effectiveWrites,
   findViolations,
   isTenantOnly,
@@ -16,6 +35,15 @@ const enable = 'ALTER TABLE public.t ENABLE ROW LEVEL SECURITY;';
 
 test('inline selftest passes', () => {
   assert.deepEqual(selftest(), []);
+});
+
+test('the baseline file cannot raise its ceiling past the in-code BASELINE_CEILING', () => {
+  const finding = [{ table: 'students', problem: 'tenant-only-write:UPDATE', detail: 'x', detailHash: 'abc' }];
+  // Recording the violation AND raising the JSON ceiling is not enough: the reviewed constant (0) still binds.
+  const problems = baselineProblems(finding, { violations: finding, ceiling: 1 }, []);
+  assert.ok(problems.some((problem) => problem.includes('exceeds BASELINE_CEILING 0')), problems.join('\n'));
+  // The live baseline (ceiling 0, no violations) is within the constant.
+  assert.deepEqual(baselineProblems([], { violations: [], ceiling: 0 }, []), []);
 });
 
 test('a tenant predicate is a tenant predicate, a role check is not', () => {

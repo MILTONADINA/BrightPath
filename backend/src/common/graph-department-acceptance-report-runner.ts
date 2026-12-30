@@ -27,6 +27,16 @@ import {
   renderDepartmentAcceptanceReport,
   summariseDepartmentAcceptance,
 } from './graph-department-acceptance-policy-helper';
+import {
+  DEPARTMENT_ACCEPTANCE_TASKS_PATH,
+  parseImplementationBoundaries,
+} from './graph-department-acceptance-boundary.helper';
+import {
+  NO_IMPLEMENTATION_IDENTITY_SOURCE,
+  resolveDepartmentRows,
+  type DepartmentAtomicRowInput,
+  type ImplementationIdentitySource,
+} from './graph-department-acceptance-identity.helper';
 
 /** The register every run reads (repository-relative). */
 export const DEPARTMENT_ACCEPTANCE_REGISTER_PATH =
@@ -36,7 +46,8 @@ export const DEPARTMENT_ACCEPTANCE_MODES = Object.freeze([
   'report-only',
   'blocking',
 ] as const);
-export type DepartmentAcceptanceMode = (typeof DEPARTMENT_ACCEPTANCE_MODES)[number];
+export type DepartmentAcceptanceMode =
+  (typeof DEPARTMENT_ACCEPTANCE_MODES)[number];
 
 /** Exit code for malformed input, distinct from a blocking verdict (1). */
 export const DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE = 2;
@@ -50,12 +61,26 @@ export interface DepartmentAcceptanceArgs {
 
 export interface DepartmentAcceptanceReportInput {
   readonly registerCsv: string;
-  /** JSON text of DepartmentAtomicRow[]; null means no rows are proposed. */
+  /**
+   * JSON text of DepartmentAtomicRowInput[]; null means no rows are proposed.
+   * Each row names its D3/D4 commits; it never carries its authors (FR-005).
+   */
   readonly rowsJson: string | null;
   /** JSON text of EvidenceItem[]; null means no evidence was supplied. */
   readonly evidenceJson: string | null;
   readonly mode: DepartmentAcceptanceMode;
   readonly page?: number;
+  /**
+   * Reads the implementation authors from each row's commits (FR-005). The
+   * default resolves nothing, so a proposed row is refused as malformed.
+   */
+  readonly identitySource?: ImplementationIdentitySource;
+  /**
+   * JSON text of the graph task catalogue (DEPARTMENT_ACCEPTANCE_TASKS_PATH):
+   * the D3/D4 write paths each named commit must change (FR-005). Read only
+   * when rows are proposed; missing then means malformed input `tasks`.
+   */
+  readonly tasksJson?: string | null;
 }
 
 export interface DepartmentAcceptanceRunResult {
@@ -71,16 +96,23 @@ function malformed(rowKey: string, problem: string): never {
   );
 }
 
-function flagValue(argv: readonly string[], i: number, name: string): [string, number] {
+function flagValue(
+  argv: readonly string[],
+  i: number,
+  name: string,
+): [string, number] {
   const arg = argv[i];
   if (arg.startsWith(`${name}=`)) return [arg.slice(name.length + 1), i];
   const next = argv[i + 1];
-  if (next === undefined || next.startsWith('--')) malformed('arguments', `${name} needs a value`);
+  if (next === undefined || next.startsWith('--'))
+    malformed('arguments', `${name} needs a value`);
   return [next, i + 1];
 }
 
 /** Parse `--rows <path> --evidence <path> --mode=<mode> --page=<n>`. */
-export function parseDepartmentAcceptanceArgs(argv: readonly string[]): DepartmentAcceptanceArgs {
+export function parseDepartmentAcceptanceArgs(
+  argv: readonly string[],
+): DepartmentAcceptanceArgs {
   let rows: string | null = null;
   let evidence: string | null = null;
   let mode: DepartmentAcceptanceMode = 'report-only';
@@ -101,7 +133,8 @@ export function parseDepartmentAcceptanceArgs(argv: readonly string[]): Departme
       }
       mode = value as DepartmentAcceptanceMode;
     } else {
-      if (!/^[1-9]\d*$/.test(value)) malformed('arguments', '--page must be a positive integer');
+      if (!/^[1-9]\d*$/.test(value))
+        malformed('arguments', '--page must be a positive integer');
       page = Number(value);
     }
   }
@@ -132,8 +165,10 @@ function rowLogLine(v: AcceptanceVerdict): string {
   });
 }
 
-const typedErrorLine = (ex: DomainException): string =>
-  `${ex.code} ${String(ex.details?.row_key ?? '')}`;
+const typedErrorLine = (ex: DomainException): string => {
+  const rowKey = ex.details?.row_key;
+  return `${ex.code} ${typeof rowKey === 'string' ? rowKey : ''}`;
+};
 
 function isMalformed(err: unknown): err is DomainException {
   return (
@@ -148,32 +183,56 @@ export function runDepartmentAcceptanceReport(
 ): DepartmentAcceptanceRunResult {
   try {
     const register = parseDepartmentAcceptanceRegister(input.registerCsv);
-    const rows = parseJsonArray<DepartmentAtomicRow>(input.rowsJson, 'rows');
-    const evidence = parseJsonArray<EvidenceItem>(input.evidenceJson, 'evidence');
+    const inputs = parseJsonArray<DepartmentAtomicRowInput>(
+      input.rowsJson,
+      'rows',
+    );
+    const rows: DepartmentAtomicRow[] = resolveDepartmentRows(
+      inputs,
+      input.identitySource ?? NO_IMPLEMENTATION_IDENTITY_SOURCE,
+      inputs.length === 0
+        ? new Map()
+        : parseImplementationBoundaries(input.tasksJson ?? null),
+    );
+    const evidence = parseJsonArray<EvidenceItem>(
+      input.evidenceJson,
+      'evidence',
+    );
     const verdicts = assertDepartmentAcceptance(rows, evidence, register);
     const summary = summariseDepartmentAcceptance(verdicts);
     const stdout = [
       renderDepartmentAcceptanceReport(verdicts, input.page ?? 1),
       '',
       ...verdicts.map(rowLogLine),
-      JSON.stringify({ event: 'department_acceptance.summary', mode: input.mode, ...summary }),
+      JSON.stringify({
+        event: 'department_acceptance.summary',
+        mode: input.mode,
+        ...summary,
+      }),
     ].join('\n');
-    const exitCode = input.mode === 'blocking' ? departmentAcceptanceExitCode(verdicts) : 0;
+    const exitCode =
+      input.mode === 'blocking' ? departmentAcceptanceExitCode(verdicts) : 0;
     return { stdout, exitCode };
   } catch (err) {
     if (!isMalformed(err)) throw err;
-    return { stdout: typedErrorLine(err), exitCode: DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE };
+    return {
+      stdout: typedErrorLine(err),
+      exitCode: DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE,
+    };
   }
 }
 
 /**
  * The whole CLI: parse arguments, read the register plus the optional rows and
- * evidence files through `readText`, and run the report. A file that cannot be
+ * evidence files through `readText`, derive each row's implementation authors
+ * from its commits through `identitySource`, bound to the D3/D4 write paths
+ * of the task catalogue (FR-005), and run the report. A file that cannot be
  * read is malformed input named by its role (register, rows or evidence).
  */
 export function runDepartmentAcceptanceCli(
   argv: readonly string[],
   readText: (repoRelativeOrAbsolutePath: string) => string,
+  identitySource: ImplementationIdentitySource = NO_IMPLEMENTATION_IDENTITY_SOURCE,
 ): DepartmentAcceptanceRunResult {
   try {
     const args = parseDepartmentAcceptanceArgs(argv);
@@ -186,14 +245,25 @@ export function runDepartmentAcceptanceCli(
       }
     };
     return runDepartmentAcceptanceReport({
-      registerCsv: read(DEPARTMENT_ACCEPTANCE_REGISTER_PATH, 'register') as string,
+      registerCsv: read(
+        DEPARTMENT_ACCEPTANCE_REGISTER_PATH,
+        'register',
+      ) as string,
       rowsJson: read(args.rows, 'rows'),
       evidenceJson: read(args.evidence, 'evidence'),
       mode: args.mode,
       page: args.page,
+      identitySource,
+      tasksJson:
+        args.rows === null
+          ? null
+          : read(DEPARTMENT_ACCEPTANCE_TASKS_PATH, 'tasks'),
     });
   } catch (err) {
     if (!isMalformed(err)) throw err;
-    return { stdout: typedErrorLine(err), exitCode: DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE };
+    return {
+      stdout: typedErrorLine(err),
+      exitCode: DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE,
+    };
   }
 }

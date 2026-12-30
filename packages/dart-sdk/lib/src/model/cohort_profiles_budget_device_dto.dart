@@ -19,10 +19,8 @@ part 'cohort_profiles_budget_device_dto.g.dart';
 @BuiltValue()
 abstract class CohortProfilesBudgetDeviceDto
     implements
-        Built<
-          CohortProfilesBudgetDeviceDto,
-          CohortProfilesBudgetDeviceDtoBuilder
-        > {
+        Built<CohortProfilesBudgetDeviceDto,
+            CohortProfilesBudgetDeviceDtoBuilder> {
   /// Exact device model
   @BuiltValueField(wireName: r'model')
   String? get model;
@@ -43,9 +41,9 @@ abstract class CohortProfilesBudgetDeviceDto
 
   CohortProfilesBudgetDeviceDto._();
 
-  factory CohortProfilesBudgetDeviceDto([
-    void updates(CohortProfilesBudgetDeviceDtoBuilder b),
-  ]) = _$CohortProfilesBudgetDeviceDto;
+  factory CohortProfilesBudgetDeviceDto(
+          [void updates(CohortProfilesBudgetDeviceDtoBuilder b)]) =
+      _$CohortProfilesBudgetDeviceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesBudgetDeviceDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$CohortProfilesBudgetDeviceDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesBudgetDeviceDto,
-    _$CohortProfilesBudgetDeviceDto,
+    _$CohortProfilesBudgetDeviceDto
   ];
 
   @override
@@ -114,11 +112,9 @@ class _$CohortProfilesBudgetDeviceDtoSerializer
     CohortProfilesBudgetDeviceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

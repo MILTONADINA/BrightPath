@@ -22,9 +22,9 @@ abstract class ToggleAutomationWorkflowDto
 
   ToggleAutomationWorkflowDto._();
 
-  factory ToggleAutomationWorkflowDto([
-    void updates(ToggleAutomationWorkflowDtoBuilder b),
-  ]) = _$ToggleAutomationWorkflowDto;
+  factory ToggleAutomationWorkflowDto(
+          [void updates(ToggleAutomationWorkflowDtoBuilder b)]) =
+      _$ToggleAutomationWorkflowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ToggleAutomationWorkflowDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$ToggleAutomationWorkflowDtoSerializer
   @override
   final Iterable<Type> types = const [
     ToggleAutomationWorkflowDto,
-    _$ToggleAutomationWorkflowDto,
+    _$ToggleAutomationWorkflowDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$ToggleAutomationWorkflowDtoSerializer
     ToggleAutomationWorkflowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

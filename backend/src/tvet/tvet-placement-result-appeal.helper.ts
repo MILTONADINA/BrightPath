@@ -139,7 +139,10 @@ export async function openPlacementResultAppeal(
       where: { ...where, intent_id: input.intent_id },
     });
     if (prior) {
-      return replayOrIntentConflict(prior, prior.result_version_id === version.id);
+      return replayOrIntentConflict(
+        prior,
+        prior.result_version_id === version.id,
+      );
     }
     throw appealExists(null);
   }
@@ -216,7 +219,10 @@ export async function resolvePlacementResultAppeal(
     );
   }
   if (actorId === appeal.opened_by) {
-    logPlacementDenial('placement.result.appeal.resolve', ErrorCode.PLACEMENT_ACTOR_CONFLICTED);
+    logPlacementDenial(
+      'placement.result.appeal.resolve',
+      ErrorCode.PLACEMENT_ACTOR_CONFLICTED,
+    );
     throw new DomainException(
       ErrorCode.PLACEMENT_ACTOR_CONFLICTED,
       'The appellant cannot resolve their own appeal',
@@ -229,13 +235,19 @@ export async function resolvePlacementResultAppeal(
     actorId,
     'placement.outcome',
   );
-  if (!kind || (input.decision === 'varied' && kind === appealed.outcome_kind)) {
+  if (
+    !kind ||
+    (input.decision === 'varied' && kind === appealed.outcome_kind)
+  ) {
     throw new BadRequestException(
       'A varied decision needs an outcome kind different from the appealed result',
     );
   }
   const current = await currentResultVersion(prisma, p);
-  if (current?.id !== appealed.id || current.version_no !== input.base_result_version) {
+  if (
+    current?.id !== appealed.id ||
+    current.version_no !== input.base_result_version
+  ) {
     throw staleResultVersion(current?.version_no ?? 0);
   }
   let snapshot: Prisma.InputJsonValue = {};
@@ -299,7 +311,8 @@ export async function resolvePlacementResultAppeal(
     const prior = await prisma.placement_result_versions.findFirst({
       where: { ...where, intent_id: input.intent_id },
     });
-    if (prior) return replayOrIntentConflict(prior, prior.appeal_id === appeal.id);
+    if (prior)
+      return replayOrIntentConflict(prior, prior.appeal_id === appeal.id);
     const now = await currentResultVersion(prisma, p);
     throw staleResultVersion(now?.version_no ?? appealed.version_no);
   }

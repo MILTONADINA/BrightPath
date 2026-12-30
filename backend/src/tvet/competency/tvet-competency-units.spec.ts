@@ -79,7 +79,6 @@ describe('TvetCompetencyUnitsService capability gate (deny by default)', () => {
 describe('TvetCompetencyUnitsService with the capability granted', () => {
   let granted: jest.SpyInstance;
   beforeEach(() => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const caps = require('../../common/capabilities/tvet-competency.capabilities');
     granted = jest
       .spyOn(caps, 'assertTvetCompetencyCapability')
@@ -108,6 +107,14 @@ describe('TvetCompetencyUnitsService with the capability granted', () => {
       tenant_id: 't1',
       school_id: 'org1',
       action: 'tvet.competency.unit_version.create',
+    });
+    // Feature 15 FR-002: the chained audit fact lands in the same transaction.
+    const facts = prisma.audit_facts.create.mock.calls;
+    expect(facts).toHaveLength(1);
+    expect(facts[0][0].data).toMatchObject({
+      tenant_id: 't1',
+      organization_id: 'org1',
+      catalogue_operation_id: 'tvet.competency.unit_version.create',
     });
     expect(out).not.toHaveProperty('request_digest');
     expect(out.state).toBe('draft');

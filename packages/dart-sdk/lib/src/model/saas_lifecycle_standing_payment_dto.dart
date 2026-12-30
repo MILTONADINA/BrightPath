@@ -18,10 +18,8 @@ part 'saas_lifecycle_standing_payment_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleStandingPaymentDto
     implements
-        Built<
-          SaasLifecycleStandingPaymentDto,
-          SaasLifecycleStandingPaymentDtoBuilder
-        > {
+        Built<SaasLifecycleStandingPaymentDto,
+            SaasLifecycleStandingPaymentDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   SaasLifecycleStandingPaymentDtoStatusEnum get status;
   // enum statusEnum {  pending,  settled,  failed,  indeterminate,  };
@@ -35,9 +33,9 @@ abstract class SaasLifecycleStandingPaymentDto
 
   SaasLifecycleStandingPaymentDto._();
 
-  factory SaasLifecycleStandingPaymentDto([
-    void updates(SaasLifecycleStandingPaymentDtoBuilder b),
-  ]) = _$SaasLifecycleStandingPaymentDto;
+  factory SaasLifecycleStandingPaymentDto(
+          [void updates(SaasLifecycleStandingPaymentDtoBuilder b)]) =
+      _$SaasLifecycleStandingPaymentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleStandingPaymentDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$SaasLifecycleStandingPaymentDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleStandingPaymentDto,
-    _$SaasLifecycleStandingPaymentDto,
+    _$SaasLifecycleStandingPaymentDto
   ];
 
   @override
@@ -88,11 +86,9 @@ class _$SaasLifecycleStandingPaymentDtoSerializer
     SaasLifecycleStandingPaymentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -110,9 +106,8 @@ class _$SaasLifecycleStandingPaymentDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SaasLifecycleStandingPaymentDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(SaasLifecycleStandingPaymentDtoStatusEnum),
           ) as SaasLifecycleStandingPaymentDtoStatusEnum;
           result.status = valueDes;
           break;

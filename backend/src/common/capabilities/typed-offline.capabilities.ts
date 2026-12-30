@@ -14,11 +14,17 @@ export const TYPED_OFFLINE_CAPABILITIES = [
   'release.control.disable',
   'release.control.receipts.read',
 ] as const;
-export type TypedOfflineCapability = (typeof TYPED_OFFLINE_CAPABILITIES)[number];
+export type TypedOfflineCapability =
+  (typeof TYPED_OFFLINE_CAPABILITIES)[number];
 
 /** Role -> capabilities. Empty until the owner decides OWNER-GRANT-001. */
-export const TYPED_OFFLINE_GRANTS: Readonly<Record<string, readonly TypedOfflineCapability[]>> = {};
+export const TYPED_OFFLINE_GRANTS: Readonly<
+  Record<string, readonly TypedOfflineCapability[]>
+> = {};
 
-export function hasTypedOfflineCapability(role: string, capability: TypedOfflineCapability): boolean {
+export function hasTypedOfflineCapability(
+  role: string,
+  capability: TypedOfflineCapability,
+): boolean {
   return TYPED_OFFLINE_GRANTS[role]?.includes(capability) === true;
 }

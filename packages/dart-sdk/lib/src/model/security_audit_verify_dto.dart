@@ -38,9 +38,9 @@ abstract class SecurityAuditVerifyDto
 
   SecurityAuditVerifyDto._();
 
-  factory SecurityAuditVerifyDto([
-    void updates(SecurityAuditVerifyDtoBuilder b),
-  ]) = _$SecurityAuditVerifyDto;
+  factory SecurityAuditVerifyDto(
+          [void updates(SecurityAuditVerifyDtoBuilder b)]) =
+      _$SecurityAuditVerifyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityAuditVerifyDtoBuilder b) => b;
@@ -55,7 +55,7 @@ class _$SecurityAuditVerifyDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityAuditVerifyDto,
-    _$SecurityAuditVerifyDto,
+    _$SecurityAuditVerifyDto
   ];
 
   @override
@@ -77,10 +77,8 @@ class _$SecurityAuditVerifyDtoSerializer
       yield r'manifest';
       yield serializers.serialize(
         object.manifest,
-        specifiedType: const FullType(BuiltMap, [
-          FullType(String),
-          FullType.nullable(JsonObject),
-        ]),
+        specifiedType: const FullType(
+            BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
       );
     }
     if (object.fromSequence != null) {
@@ -105,11 +103,9 @@ class _$SecurityAuditVerifyDtoSerializer
     SecurityAuditVerifyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,10 +130,8 @@ class _$SecurityAuditVerifyDtoSerializer
         case r'manifest':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.manifest.replace(valueDes);
           break;

@@ -1,0 +1,3375 @@
+{
+  "frozen_commit": "92b7e80ed9aad3771f339368d256555549dbd485",
+  "source_ledger": "/Users/milto/Projects/BrightPath-runtime/security-lab/findings/FINDINGS-LEDGER.md",
+  "missing_ids": [
+    "SEC-066",
+    "SEC-067"
+  ],
+  "extra_split_ids": [
+    "SEC-082b"
+  ],
+  "counts": {
+    "total_findings": 123,
+    "FIXED-ON-F": 64,
+    "RETESTED": 21,
+    "PARTIAL": 24,
+    "NOT-ON-F": 13,
+    "OWNER-ACT": 1
+  },
+  "findings": [
+    {
+      "id": "SEC-001",
+      "severity": "High",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "31e7bc674e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/security/mfa-backup-code-hardening.spec.ts",
+          "line": 163
+        }
+      ],
+      "execution": [
+        "Tests:       13 passed, 13 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 10,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/security/mfa-backup-code-hardening.spec.ts:163,196,235)",
+      "high_or_critical": true,
+      "staging_attack": "Operation regenerate/consume MFA backup codes; actor with copied digest table or guessing online; expect legacy codes, digest reproduction, wrong-user/repeated guesses and exhausted budget refused, with no reusable code."
+    },
+    {
+      "id": "SEC-002",
+      "severity": "Med (latent High)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "31e7bc674e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/exact-identifier.attack.spec.ts",
+          "line": 160
+        }
+      ],
+      "execution": [
+        "Tests:       26 passed, 26 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 11,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/common/exact-identifier.attack.spec.ts:160,257,270,285,357)",
+      "high_or_critical": true,
+      "staging_attack": "Operations recovery, setup-link issuance, invitation/profile and guardian identity lookup; unauthenticated or inviting actor submits percent/underscore wildcard mailbox; expect no victim identity or link to resolve; exact case-insensitive control still works."
+    },
+    {
+      "id": "SEC-003",
+      "severity": "Med (conditional)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "6082bdfbf0"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/onboarding/onboarding-invitation-acceptance.confirmed-email.spec.ts",
+          "line": 92
+        }
+      ],
+      "execution": [
+        "Tests:       3 passed, 3 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 12,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/onboarding/onboarding-invitation-acceptance.confirmed-email.spec.ts:92)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-004",
+      "severity": "Med-High (config)",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "31e7bc674e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth/jwks-enforce-default.f4.spec.ts",
+          "line": 77
+        }
+      ],
+      "execution": [
+        "Tests:       11 passed, 11 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)",
+      "first_row_line": 13,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/auth/jwks-enforce-default.f4.spec.ts:77) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-005",
+      "severity": "Med",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "31e7bc674e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth/sec-f5-enrolled-factor-mfa.spec.ts",
+          "line": 63
+        }
+      ],
+      "execution": [
+        "Tests:       10 passed, 10 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 14,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/auth/sec-f5-enrolled-factor-mfa.spec.ts:63)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-006",
+      "severity": "Low prod / High staging",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "31e7bc674e",
+        "793dfc6ce0"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth/auth-dev-registration.spec.ts",
+          "line": 116
+        }
+      ],
+      "execution": [
+        "Tests:       16 passed, 16 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)",
+      "first_row_line": 15,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/auth/auth-dev-registration.spec.ts:116,132) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-007",
+      "severity": "Med",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "85f0fa5987"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/session-custody/login-budget-recovery.guard.spec.ts",
+          "line": 103
+        }
+      ],
+      "execution": [
+        "Tests:       7 passed, 7 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 16,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/common/session-custody/login-budget-recovery.guard.spec.ts:103,131)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-008",
+      "severity": "Med",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "85f0fa5987",
+        "df09abb527",
+        "ef83cffeb9"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/session-custody/login-budget-recovery.guard.spec.ts",
+          "line": 167
+        },
+        {
+          "path": "backend/src/cache/postgres-throttler.storage.spec.ts",
+          "line": 269
+        }
+      ],
+      "execution": [
+        "Tests:       7 passed, 7 total; exit 0",
+        "Tests:       18 passed, 18 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 17,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/common/session-custody/login-budget-recovery.guard.spec.ts:167,185; backend/src/cache/postgres-throttler.storage.spec.ts:269)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-009",
+      "severity": "High (if mounted)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "45fee8f3a8"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/exams/exams-controller-cross-school.spec.ts",
+          "line": 100
+        },
+        {
+          "path": "backend/src/exams/exams-sessions-cross-school.spec.ts",
+          "line": 56
+        },
+        {
+          "path": "backend/src/exams/exams-operations-cross-school.spec.ts",
+          "line": 42
+        },
+        {
+          "path": "backend/src/exams/exams-verifier-regressions.spec.ts",
+          "line": 203
+        },
+        {
+          "path": "backend/src/exams/exams-verifier-r3.spec.ts",
+          "line": 131
+        }
+      ],
+      "execution": [
+        "Tests:       13 passed, 13 total; exit 0",
+        "Tests:       8 passed, 8 total; exit 0",
+        "Tests:       20 passed, 20 total; exit 0",
+        "Tests:       17 passed, 17 total; exit 0"
+      ],
+      "note": "Recorded round-3 retest omitted the foreign-school write actor; repeat write attacks before full retest credit.",
+      "retest_status": "INCOMPLETE historical retest; Recorded round-3 retest omitted the foreign-school write actor; repeat write attacks before full retest credit. Full F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 18,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/exams/exams-controller-cross-school.spec.ts:100,111; backend/src/exams/exams-sessions-cross-school.spec.ts:56; backend/src/exams/exams-operations-cross-school.spec.ts:42,114; backend/src/exams/exams-verifier-regressions.spec.ts:203; backend/src/exams/exams-verifier-r3.spec.ts:131) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (write by a school-A/tenant-B admin not tried: no us (evidence/20261211/round3/findings/tenancy.md)",
+      "high_or_critical": true,
+      "staging_attack": "Exams seating, sessions, timetable, invigilators, result/report reads and writes; school-A administrator/teacher targets school-B and other-tenant fixtures; expect identical not-found refusals, no foreign seating/session mutation or disclosure, and own-school control succeeds."
+    },
+    {
+      "id": "SEC-010",
+      "severity": "High (if mounted)",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "31e7bc674e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/misc/misc-staff-import-cross-school.spec.ts",
+          "line": 314
+        }
+      ],
+      "execution": [
+        "Tests:       21 passed, 21 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)",
+      "first_row_line": 19,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/misc/misc-staff-import-cross-school.spec.ts:314,380,252,258) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-011",
+      "severity": "Med (conditional)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "31e7bc674e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/search/search-school-scope.INV-AUTHZ-054.spec.ts",
+          "line": 131
+        }
+      ],
+      "execution": [
+        "Tests:       14 passed, 14 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 20,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/search/search-school-scope.INV-AUTHZ-054.spec.ts:131,136)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-012",
+      "severity": "Med",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "31e7bc674e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/misc/misc-batch-operations.school-scope.INV-AUTHZ-054.spec.ts",
+          "line": 134
+        }
+      ],
+      "execution": [
+        "Tests:       11 passed, 11 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 21,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/misc/misc-batch-operations.school-scope.INV-AUTHZ-054.spec.ts:134,173)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-013",
+      "severity": "High (money)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "a8f581709b"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/staff/payroll/payroll-payee-injection.spec.ts",
+          "line": 91
+        }
+      ],
+      "execution": [
+        "Tests:       38 passed, 38 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 22,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/staff/payroll/payroll-payee-injection.spec.ts:91,117,184)",
+      "high_or_critical": true,
+      "staging_attack": "Payroll freeze/bank CSV and spreadsheet export; payroll actor supplies CR/LF/comma/formula payee text and foreign-school/staff payee references; expect invalid identity references refused with no freeze/export effect and accepted text round-trips as safe cells without extra rows/formulas."
+    },
+    {
+      "id": "SEC-014",
+      "severity": "Latent",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "d211aeb826",
+        "096713255f"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/storage/storage-object-scope.INV-AUTHZ-055.spec.ts",
+          "line": 300
+        }
+      ],
+      "execution": [
+        "Tests:       58 passed, 58 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 23,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/storage/storage-object-scope.INV-AUTHZ-055.spec.ts:300,401,446)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-015",
+      "severity": "Med",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "31e7bc674e",
+        "500838a621"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/queues/processors/import.processor.egress.spec.ts",
+          "line": 128
+        }
+      ],
+      "execution": [
+        "Tests:       4 passed, 4 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 24,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/queues/processors/import.processor.egress.spec.ts:128,137,107)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-016",
+      "severity": "Low-Med",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "f26552f430"
+      ],
+      "attack_tests": [
+        {
+          "path": "scripts/agent-tool-config.test.mjs",
+          "line": 46
+        }
+      ],
+      "execution": [
+        "ℹ tests 27 / ℹ pass 27 / ℹ fail 0 / ℹ cancelled 0 / ℹ skipped 0; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 25,
+      "state_update_lines": [],
+      "latest_state": "NOT-ON-DEV: hosted MCP/unpinned tool remain; no attack",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-017",
+      "severity": "High on staging",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "75ee849c96",
+        "a0314a3fe8"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/admin/admin-test-data-registration.spec.ts",
+          "line": 234
+        }
+      ],
+      "execution": [
+        "Tests:       19 passed, 19 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)",
+      "first_row_line": 26,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/admin/admin-test-data-registration.spec.ts:234,248,284) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-018",
+      "severity": "Med (to confirm)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "31e7bc674e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/security/sec-018-totp-attempt-budget.spec.ts",
+          "line": 136
+        }
+      ],
+      "execution": [
+        "Tests:       6 passed, 6 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 27,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/security/sec-018-totp-attempt-budget.spec.ts:136)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-019",
+      "severity": "Low (quality)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "0e0bbc1dae",
+        "b6e6a067e1"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/communication/outbox/sec019-future-clock.spec.ts",
+          "line": 22
+        }
+      ],
+      "execution": [
+        "Tests:       4 passed, 4 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 28,
+      "state_update_lines": [],
+      "latest_state": "PARTIAL: future-clock attack missing",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-020",
+      "severity": "Critical (guess)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "ae4e8042d1",
+        "7fe7e088e9"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/staff/staff-core-create.attack.W2-01a.spec.ts",
+          "line": 137
+        }
+      ],
+      "execution": [
+        "Tests:       8 passed, 8 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 29,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/staff/staff-core-create.attack.W2-01a.spec.ts:137,205)",
+      "high_or_critical": true,
+      "staging_attack": "POST /staff and invite-principal provisioning; tenant/school administrator submits an existing foreign-tenant or foreign-school auth identity, including reconciliation retry; expect refusal without reparenting profile/public-user/staff or deleting the identity."
+    },
+    {
+      "id": "SEC-021",
+      "severity": "High (guess)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "7fe7e088e9",
+        "ae4e8042d1"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/provisioning-ownership.attack.W2-03a.spec.ts",
+          "line": 118
+        }
+      ],
+      "execution": [
+        "Tests:       8 passed, 8 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 30,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/common/provisioning-ownership.attack.W2-03a.spec.ts:118,145)",
+      "high_or_critical": true,
+      "staging_attack": "Provisioning rollback and durable cleanup; failing staff/guardian/import provisioning attempt targets a pre-existing identity without creation receipt/exclusive custody; expect compensation deletion refused and the account preserved; newly owned-account control still compensates."
+    },
+    {
+      "id": "SEC-022",
+      "severity": "High (guess)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "97392d55e0",
+        "09112436ff",
+        "793dfc6ce0"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/onboarding/feature96-FR-011.invitation-revoke-authority.spec.ts",
+          "line": 89
+        }
+      ],
+      "execution": [
+        "Tests:       11 passed, 11 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 31,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/onboarding/feature96-FR-011.invitation-revoke-authority.spec.ts:89,113)",
+      "high_or_critical": true,
+      "staging_attack": "Identity/onboarding invitation revoke and same-intent replay; school administrator loses school/grant or targets invitation above delegation ceiling; expect refusal before stored-intent lookup and no transaction/audit/effect."
+    },
+    {
+      "id": "SEC-023",
+      "severity": "High (money)",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "36de6fa813"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/financial/invoice-update.attack.W2-06a.spec.ts",
+          "line": 11
+        }
+      ],
+      "execution": [
+        "Tests:       31 passed, 31 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (out/sec023.txt, sec023_b.txt, disc_invcreate.txt) (evidence/20261211/round3/findings/money.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (out/sec023.txt, sec023_b.txt, disc_invcreate.txt) (evidence/20261211/round3/findings/money.md)",
+      "first_row_line": 32,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/financial/invoice-update.attack.W2-06a.spec.ts:11,46) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (out/sec023.txt, sec023_b.txt, disc_invcreate.txt) (evidence/20261211/round3/findings/money.md)",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-024",
+      "severity": "High (money)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "04991a1e63"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/finance/receipt-completion.attack.W2-07a.spec.ts",
+          "line": 241
+        }
+      ],
+      "execution": [
+        "Tests:       87 passed, 87 total; exit 0"
+      ],
+      "note": "Recorded round-3 refusal was indirect; no provider-owned payment could be staged, so the verification override itself was not repeated.",
+      "retest_status": "INCOMPLETE historical retest; Recorded round-3 refusal was indirect; no provider-owned payment could be staged, so the verification override itself was not repeated. Full F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 33,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/finance/receipt-completion.attack.W2-07a.spec.ts:241,280) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (indirect: provider-owned rows cannot be created thr (evidence/20261211/round3/findings/money.md)",
+      "high_or_critical": true,
+      "staging_attack": "Receipt verification/completion/downgrade/replay; finance actor targets a provider-owned method/alias; expect 409 with no receipt, invoice or audit mutation; manual cash/cheque control remains accepted. Requires a provider-owned fixture, not an earlier disabled-provider refusal."
+    },
+    {
+      "id": "SEC-025",
+      "severity": "High (guess)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "0e50bf99f3",
+        "c8613a5d0d",
+        "793dfc6ce0"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/academic/grade-levels-null-school.attack.SEC-025.spec.ts",
+          "line": 153
+        }
+      ],
+      "execution": [
+        "Tests:       22 passed, 22 total; exit 0"
+      ],
+      "note": "Recorded round-3 probes could not reach NULL-school rows; repeat the explicit NULL-source mutation/destination cases.",
+      "retest_status": "INCOMPLETE historical retest; Recorded round-3 probes could not reach NULL-school rows; repeat the explicit NULL-source mutation/destination cases. Full F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 34,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/academic/grade-levels-null-school.attack.SEC-025.spec.ts:153,198) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (NULL-school rows not reachable: none visible) (evidence/20261211/round3/findings/tenancy.md)",
+      "high_or_critical": true,
+      "staging_attack": "Grade-level create/update/delete and reparent; school-scoped administrator targets NULL-school content or an unauthorized destination; expect refused mutation with unchanged rows, including explicitly named group/sibling cases; tenant-wide and own-leaf controls succeed."
+    },
+    {
+      "id": "SEC-026",
+      "severity": "High (money)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "f916817126"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/finance-adjustments/aid-awards.attack.W2-09a.spec.ts",
+          "line": 359
+        }
+      ],
+      "execution": [
+        "Tests:       16 passed, 16 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 35,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/finance-adjustments/aid-awards.attack.W2-09a.spec.ts:359,399,440)",
+      "high_or_critical": true,
+      "staging_attack": "Aid-credit award spending; bursar/preparer submits credit above invoice headroom after prior aid/settlements/credits/waivers; expect zero writes/over-credit refusal even when the award has nominal remaining budget; exact remaining amount succeeds. Enable only an approved aid test profile."
+    },
+    {
+      "id": "SEC-027",
+      "severity": "High (money)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "523eb2af0b",
+        "7f55ba8423"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/financial/financial-mpesa-charge.attack.W2-08a.spec.ts",
+          "line": 249
+        }
+      ],
+      "execution": [
+        "Tests:       23 passed, 23 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 36,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/financial/financial-mpesa-charge.attack.W2-08a.spec.ts:249,278,292,374,427)",
+      "high_or_critical": true,
+      "staging_attack": "Legacy STK-push charge alias; school-A bursar/payer uses wrong operation admission, school-B invoice, stale admission or gateway drift; expect refusal before pending payment/provider dispatch; exact same-school PROMPT control succeeds."
+    },
+    {
+      "id": "SEC-028",
+      "severity": "Low",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "22e1022736"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth/bff-error-catalogue.SEC-028.http.spec.ts",
+          "line": 51
+        }
+      ],
+      "execution": [
+        "Tests:       6 passed, 6 total; exit 0",
+        "Original BFF validation attack passes, but the recorded round-3 raw MFA_REQUIRED/global-guard alias extension is not closed: registry aliases at error-contract.registry.ts:299 and error-contract-v1-rows.ts:434 omit those raw codes. Matching global-guard alias HTTP attack missing."
+      ],
+      "note": "Original BFF validation attack passes, but the recorded round-3 raw MFA_REQUIRED/global-guard alias extension is not closed: registry aliases at error-contract.registry.ts:299 and error-contract-v1-rows.ts:434 omit those raw codes. Matching global-guard alias HTTP attack missing.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 37,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/auth/bff-error-catalogue.SEC-028.http.spec.ts:51,107)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-029",
+      "severity": "Low",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "22e1022736"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/guards/rate-limit-retry.SEC-029.http.spec.ts",
+          "line": 104
+        }
+      ],
+      "execution": [
+        "Tests:       10 passed, 10 total; exit 0"
+      ],
+      "note": "Recorded round-3 retest covered the long tier only, not all three tiers and release pre-gate.",
+      "retest_status": "INCOMPLETE historical retest; Recorded round-3 retest covered the long tier only, not all three tiers and release pre-gate. Full F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 38,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/common/guards/rate-limit-retry.SEC-029.http.spec.ts:104,121,164) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (long tier observed; other tiers NOT RUN, see sectio (evidence/20261211/round3/findings/edge.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-030",
+      "severity": "Low as a security risk; HIGH as a wire-contract break (INV-VERIFY-068)",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "90dd43859e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/security-content/artex-body-cap-envelope.http.spec.ts",
+          "line": 104
+        }
+      ],
+      "execution": [
+        "Tests:       14 passed, 14 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)",
+      "first_row_line": 39,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/common/security-content/artex-body-cap-envelope.http.spec.ts:104,127,186) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-031",
+      "severity": "Medium",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "2db09ad901"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/exams/exam-slot-group-root.spec.ts",
+          "line": 26
+        }
+      ],
+      "execution": [
+        "Tests:       12 passed, 12 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 40,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/exams/exam-slot-group-root.spec.ts:26,108)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-032",
+      "severity": "Medium",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "128cb006ad"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/security/b60-review-session-alias-opacity.spec.ts",
+          "line": 115
+        }
+      ],
+      "execution": [
+        "Tests:       7 passed, 7 total; exit 0"
+      ],
+      "note": "Recorded retest was weak: own-school positive control also returned 404 and sign-out aliases were not sent.",
+      "retest_status": "INCOMPLETE historical retest; Recorded retest was weak: own-school positive control also returned 404 and sign-out aliases were not sent. Full F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 41,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/security/b60-review-session-alias-opacity.spec.ts:115) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (weak) (evidence/20261211/round3/findings/tenancy.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-033",
+      "severity": "Medium",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "128cb006ad"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/security/b60-review-audit-read-school-scope.spec.ts",
+          "line": 180
+        }
+      ],
+      "execution": [
+        "Tests:       10 passed, 10 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)",
+      "first_row_line": 42,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/security/b60-review-audit-read-school-scope.spec.ts:180,190) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-034",
+      "severity": "Low-Med",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "3739fc9030"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/finance/b60-review-provider-query-deadline.spec.ts",
+          "line": 93
+        }
+      ],
+      "execution": [
+        "Tests:       4 passed, 4 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 43,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/finance/b60-review-provider-query-deadline.spec.ts:93)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-035",
+      "severity": "Medium",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "128cb006ad",
+        "793dfc6ce0"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts",
+          "line": 114
+        }
+      ],
+      "execution": [
+        "Tests:       8 passed, 8 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 44,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts:114,125,150)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-036",
+      "severity": "Low",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "3739fc9030"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts",
+          "line": 10
+        }
+      ],
+      "execution": [
+        "Tests:       3 passed, 3 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 45,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts:10)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-037",
+      "severity": "High on staging",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "75ee849c96",
+        "a0314a3fe8"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/admin/admin-test-data-registration.spec.ts",
+          "line": 234
+        }
+      ],
+      "execution": [
+        "Tests:       19 passed, 19 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)",
+      "first_row_line": 46,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/admin/admin-test-data-registration.spec.ts:234,248,284) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-038",
+      "severity": "High (money)",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "a4247c16ed"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts",
+          "line": 200
+        }
+      ],
+      "execution": [
+        "NOT RUN (needs Docker): node scripts/run-pg-effect-fences.mjs; retained historical staging retest, not a new PostgreSQL pass"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 2e45658698; \"RETESTED on staging B at 2e45658698 (2026-12-09 02:00 CST): the original PostgreSQL reproduction and the ledger regression pass (job gate-ops-stagingb-retests-b68)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "2e45658698",
+      "retest_quote": "RETESTED on staging B at 2e45658698 (2026-12-09 02:00 CST): the original PostgreSQL reproduction and the ledger regression pass (job gate-ops-stagingb-retests-b68)",
+      "first_row_line": 47,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 and RETESTED on staging B at 2e45658698 (2026-12-09 02:00 CST): the original PostgreSQL reproduction and the ledger regression pass (job gate-ops-stagingb-retests-b68)",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-039",
+      "severity": "High",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "3f2a22a1df"
+      ],
+      "attack_tests": [
+        {
+          "path": "apps/portal/src/tests/security/support-elevation-custody.SEC-039.test.ts",
+          "line": 14
+        },
+        {
+          "path": "backend/src/auth/browser-support-elevation.service.spec.ts",
+          "line": 71
+        }
+      ],
+      "execution": [
+        "      Tests  31 passed (31); exit 0",
+        "Tests:       21 passed, 21 total; exit 0",
+        "Original live-browser staging attack NOT RUN (needs rebuilt local/staging stack); current portal custody unit attack is the aggregate Vitest receipt, not the live attack"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 852d3bb043; \"RETESTED on staging B rebuilt from a fresh database at 852d3bb043 (2026-12-10 03:17 CST): the browser-storage attack ran with a live operator session; no credential is readable by page script at six snapshots, the pre-fix key names are never written, and every support-elevation start and status route answers 404 (capability dormant, O-05-2). Evidence: security-lab/evidence/20261210/sec039/REPORT.md. CONDITION: rerun this attack before the support-elevation controller is registered or its dialog or banner is mounted.\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "852d3bb043",
+      "retest_quote": "RETESTED on staging B rebuilt from a fresh database at 852d3bb043 (2026-12-10 03:17 CST): the browser-storage attack ran with a live operator session; no credential is readable by page script at six snapshots, the pre-fix key names are never written, and every support-elevation start and status route answers 404 (capability dormant, O-05-2). Evidence: security-lab/evidence/20261210/sec039/REPORT.md. CONDITION: rerun this attack before the support-elevation controller is registered or its dialog or banner is mounted.",
+      "first_row_line": 48,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev e2d354b94c (custody repair 3f2a22a1df) and RETESTED on staging B rebuilt from a fresh database at 852d3bb043 (2026-12-10 03:17 CST): the browser-storage attack ran with a live operator session; no credential is readable by page script at six snapshots, the pre-fix key names are never written, and every support-elevation start and status route answers 404 (capability dormant, O-05-2). Evidence: security-lab/evidence/20261210/sec039/REPORT.md. CONDITION: rerun this attack before the support-elevation controller is registered or its dialog or banner is mounted.",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-040",
+      "severity": "Low-Med",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "26ebf117ac"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/finance/momo-request-deadline.spec.ts",
+          "line": 84
+        }
+      ],
+      "execution": [
+        "Tests:       4 passed, 4 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 49,
+      "state_update_lines": [],
+      "latest_state": "NOT-ON-DEV: MTN/Airtel pre-POST DNS absolute deadline/attack missing",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-041",
+      "severity": "Medium",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "e1a35bc034"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/security/mfa-backup-code-hardening.spec.ts",
+          "line": 235
+        },
+        {
+          "path": "backend/src/security/security.service.spec.ts",
+          "line": 122
+        }
+      ],
+      "execution": [
+        "Tests:       13 passed, 13 total; exit 0",
+        "Tests:       85 passed, 85 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 50,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 0a749d9756 (PR #870, merged 2026-12-11 02:27 CST; attack test backend/src/security/mfa-backup-code-hardening.spec.ts, security.service.spec.ts; passed in the canonical run on the same tree 5a0bba113e); staging retest owed. Was: NOT-ON-DEV: legacy backup-code atomic consumption/concurrency attack missing",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-042",
+      "severity": "Medium",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "29997a22f5"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/integrations/integrations-smtp-port.helper.spec.ts",
+          "line": 19
+        },
+        {
+          "path": "backend/src/integrations/integrations-messaging-test.service.spec.ts",
+          "line": 119
+        }
+      ],
+      "execution": [
+        "Tests:       8 passed, 8 total; exit 0",
+        "Tests:       45 passed, 45 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 51,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev ff7bdd46c9 (batch 74, #908; merge 358602656c: egress DNS fail-closed; tests backend/src/integrations/integrations-smtp-port.helper.spec.ts, integrations-messaging-test.service.spec.ts). Staging retest owed (SMTP egress: provider-dependent, may be NOT REACHABLE on staging with email off, O10) (previous state: NOT-ON-DEV: SMTP failed/empty-DNS hostname fallback and second-resolution attack remain)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-043",
+      "severity": "Medium",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "c9fc4dd112"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/exact-name.attack.spec.ts",
+          "line": 25
+        }
+      ],
+      "execution": [
+        "Tests:       8 passed, 8 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 52,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev ff7bdd46c9 (batch 74, #908; merge 707915b579: exact identifiers; attack test backend/src/common/exact-name.attack.spec.ts). Staging retest owed (previous state: NOT-ON-DEV: four literal-name conflation fixes/attack specs missing on dev)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-044",
+      "severity": "Medium",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "e1a35bc034"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/files/usage/fr-006-file-attach.spec.ts",
+          "line": 119
+        }
+      ],
+      "execution": [
+        "Tests:       24 passed, 24 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 53,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 0a749d9756 (PR #870, merged 2026-12-11 02:27 CST; attack test backend/src/files/usage/fr-006-file-attach.spec.ts; passed in the canonical run on the same tree 5a0bba113e); staging retest owed. Was: NOT-ON-DEV: file-attach replay still precedes record-capability reauthorization",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-045",
+      "severity": "Medium (money)",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "b282a70c78",
+        "83301d7d83"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts",
+          "line": 17
+        },
+        {
+          "path": "backend/src/finance/finance-student-statement.ledger.spec.ts",
+          "line": 125
+        }
+      ],
+      "execution": [
+        "Tests:       4 passed, 4 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (out/sec045.txt, sec045b_046.txt) (evidence/20261211/round3/findings/money.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (out/sec045.txt, sec045b_046.txt) (evidence/20261211/round3/findings/money.md)",
+      "first_row_line": 54,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 0a749d9756 (PR #870, merged 2026-12-11 02:27 CST; attack test backend/src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts, finance-student-statement.ledger.spec.ts; passed in the canonical run on the same tree 5a0bba113e); staging retest owed. Was: NOT-ON-DEV: cancel/void ignores ledger-allocated settlements RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (out/sec045.txt, sec045b_046.txt) (evidence/20261211/round3/findings/money.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-046",
+      "severity": "Low",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "b282a70c78"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts",
+          "line": 99
+        }
+      ],
+      "execution": [
+        "Tests:       35 passed, 35 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/money.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/money.md)",
+      "first_row_line": 55,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 0a749d9756 (PR #870, merged 2026-12-11 02:27 CST; attack test backend/src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts; passed in the canonical run on the same tree 5a0bba113e); staging retest owed. Was: NOT-ON-DEV: statement/invoice projections use stale legacy paid totals RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/money.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-047",
+      "severity": "Medium",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "efa6e4ceef",
+        "b437e5ee53"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/session-custody/login-budget-abuse.spec.ts",
+          "line": 119
+        },
+        {
+          "path": "backend/src/common/session-custody/login-budget-account-ceiling.spec.ts",
+          "line": 68
+        }
+      ],
+      "execution": [
+        "Tests:       19 passed, 19 total; exit 0",
+        "Tests:       12 passed, 12 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 56,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/common/session-custody/login-budget-abuse.spec.ts:119,169; backend/src/common/session-custody/login-budget-account-ceiling.spec.ts:68)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-048",
+      "severity": "Low",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "e1a35bc034"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth-ceremonies/mfa-ceremony.controller.spec.ts",
+          "line": 28
+        }
+      ],
+      "execution": [
+        "Tests:       4 passed, 4 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 57,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 0a749d9756 (PR #870, merged 2026-12-11 02:27 CST; attack test backend/src/auth-ceremonies/mfa-ceremony.controller.spec.ts; passed in the canonical run on the same tree 5a0bba113e); staging retest owed. Was: NOT-ON-DEV: MFA step-up lacks handle-rotation fix/attack",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-049",
+      "severity": "Low",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "e1a35bc034"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/guards/school-scoped-resource.guards.spec.ts",
+          "line": 23
+        },
+        {
+          "path": "backend/src/search/malformed-input.SEC-049.spec.ts",
+          "line": 183
+        }
+      ],
+      "execution": [
+        "Tests:       67 passed, 67 total; exit 0",
+        "Tests:       89 passed, 89 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"R3 2026-12-11 staging B (dev 0a749d9756), synth_admin live: REFUSED (8 malformed search/student probes + 12 more on 6 lists: only 400/404, no 500).\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "R3 2026-12-11 staging B (dev 0a749d9756), synth_admin live: REFUSED (8 malformed search/student probes + 12 more on 6 lists: only 400/404, no 500).",
+      "first_row_line": 58,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 0a749d9756 (PR #870, merged 2026-12-11 02:27 CST; attack test backend/src/common/guards/school-scoped-resource.guards.spec.ts; passed in the canonical run on the same tree 5a0bba113e); staging retest owed. Was: PARTIAL: malformed search input proof missing; student UUID pipe already exists",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-050",
+      "severity": "Low",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "19eb202fc3"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/interceptors/response-primitives.SEC-050.http.spec.ts",
+          "line": 145
+        }
+      ],
+      "execution": [
+        "Tests:       13 passed, 13 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 59,
+      "state_update_lines": [],
+      "latest_state": "STILL OPEN: reproduces on staging B at ff7bdd46c9, 2026-12-12 16:03 CST (500). CAUSE (staging backend log): the handler returns the bare string \"0001\" and the global ResponseInterceptor runs `'items' in data` on it -> TypeError -> 500; every route returning a truthy primitive fails the same way. Fix 19eb202fc3 (interceptor guard + HTTP regression + mutation; verifier ACCEPT 17:15 CST, feature/sec050-b76-20261212), batch 76; retest on rebuilt staging owed (previous state: PARTIAL: school-admin admission-number 500 needs exact error/fix/HTTP proof)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-051",
+      "severity": "Low",
+      "verdict": "PARTIAL",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F",
+        "Production Swagger suppression alone is not the combined anonymous production Swagger plus detailed-health refusal attack; no matching closing commit/test located."
+      ],
+      "note": "Production Swagger suppression alone is not the combined anonymous production Swagger plus detailed-health refusal attack; no matching closing commit/test located.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 60,
+      "state_update_lines": [],
+      "latest_state": "PARTIAL: Swagger protected in production; combined detailed-health refusal proof missing",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-052",
+      "severity": "Medium",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "128cb006ad"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/security/b60-review-audit-read-school-scope.spec.ts",
+          "line": 180
+        }
+      ],
+      "execution": [
+        "Tests:       10 passed, 10 total; exit 0"
+      ],
+      "note": "Recorded read showed one school only; sibling-school audit disclosure was not observable.",
+      "retest_status": "INCOMPLETE historical retest; Recorded read showed one school only; sibling-school audit disclosure was not observable. Full F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 61,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/security/b60-review-audit-read-school-scope.spec.ts:180)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-053",
+      "severity": "Low",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "128cb006ad"
+      ],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F",
+        "Concrete security aliases and named-school/grades/calendar siblings have attacks, but this row does not bind all originally staged object routes; broad closure cannot be inferred from those siblings."
+      ],
+      "note": "Concrete security aliases and named-school/grades/calendar siblings have attacks, but this row does not bind all originally staged object routes; broad closure cannot be inferred from those siblings.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 62,
+      "state_update_lines": [],
+      "latest_state": "PARTIAL: security alias fixed; full staged object-route opacity bindings missing",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-054",
+      "severity": "Low",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "57665f4c2a",
+        "4f462b8410"
+      ],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F",
+        "Authority-before-validation fixes are ancestors; GDPR self-data-erasure still lacks recent reauthentication at backend/src/gdpr/gdpr-me.controller.ts:69-86. b017e38034 is not an ancestor and git log -S RecentReauthGuard finds no matching repair on F."
+      ],
+      "note": "Authority-before-validation fixes are ancestors; GDPR self-data-erasure still lacks recent reauthentication at backend/src/gdpr/gdpr-me.controller.ts:69-86. b017e38034 is not an ancestor and git log -S RecentReauthGuard finds no matching repair on F.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 63,
+      "state_update_lines": [],
+      "latest_state": "PARTIAL (CTO 2026-12-13 03:48 CST: the authority-before-validation half is fixed on dev and retested; the GDPR self-erasure step-up half (AZ-R1-04) is NOT on dev or the final-batch integration branch; an unverified fix b017e38034 is archived at refs/archive/clones/w-sec054-1211/* in the main repo; Low, post-launch per SECURITY-LAST-A1). Previously: RETESTED REFUSED on staging B at ff7bdd46c9, 2026-12-12 16:05 CST (round 4 retest: roles without authority get 403 before validation on /platform/policies and /security/keys/rotate and /approve; round 3's 400 was an authorized ADMIN, correct). Fix 57665f4c2a + 4f462b8410 (previous state: FIXED on dev ff7bdd46c9 (batch 74, #908; 57665f4c2a + 4f462b8410: key rotation decides authority before validation, capability guard admission proof INV-AUTHZ-1)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-055",
+      "severity": "High (if confirmed)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "5509ab533c",
+        "d3c8435e1e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/guards/machine-routes.http.spec.ts",
+          "line": 265
+        }
+      ],
+      "execution": [
+        "Tests:       90 passed, 90 total; exit 0"
+      ],
+      "note": "Recorded round-3 retest omitted the valid configured cron-credential positive control; invalid-bearer refusals alone do not prove cron reachability.",
+      "retest_status": "INCOMPLETE historical retest; Recorded round-3 retest omitted the valid configured cron-credential positive control; invalid-bearer refusals alone do not prove cron reachability. Full F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 64,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/common/guards/machine-routes.http.spec.ts:265) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (observable part; positive control NOT RUN, needs th (evidence/20261211/round3/findings/edge.md)",
+      "high_or_critical": true,
+      "staging_attack": "Mounted scheduled-job machine operations; unauthenticated caller supplies missing/wrong/login-token bearer while the owner supplies the configured cron credential via its approved custody; expect uniform invalid-credential refusal, enabled valid-credential handler reachability and independently disabled jobs still refused. Do not copy the credential into evidence."
+    },
+    {
+      "id": "SEC-056",
+      "severity": "Low",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "5509ab533c"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/guards/machine-routes.http.spec.ts",
+          "line": 376
+        }
+      ],
+      "execution": [
+        "Tests:       90 passed, 90 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)",
+      "first_row_line": 65,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/common/guards/machine-routes.http.spec.ts:376,449) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-057",
+      "severity": "Low",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "5509ab533c"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/guards/machine-routes.http.spec.ts",
+          "line": 525
+        }
+      ],
+      "execution": [
+        "Tests:       90 passed, 90 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)",
+      "first_row_line": 66,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/common/guards/machine-routes.http.spec.ts:525) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/edge.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-058",
+      "severity": "Medium",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "d8841a99e8"
+      ],
+      "attack_tests": [
+        {
+          "path": "scripts/selfhost-proxy-surface.test.mjs",
+          "line": 52
+        }
+      ],
+      "execution": [
+        "NOT RUN (needs Docker)",
+        "Proxy repair d8841a99e8 is on F; exact same-identity wrong-password/provider-edge attack requires Docker. NOT RUN (needs Docker): node --test --test-concurrency=1 scripts/selfhost-proxy-surface.test.mjs."
+      ],
+      "note": "Proxy repair d8841a99e8 is on F; exact same-identity wrong-password/provider-edge attack requires Docker. NOT RUN (needs Docker): node --test --test-concurrency=1 scripts/selfhost-proxy-surface.test.mjs.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 67,
+      "state_update_lines": [],
+      "latest_state": "NOT-ON-DEV: direct-provider budget bypass fix/end-to-end attack missing",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-059",
+      "severity": "Medium",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "410c936532"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth/web-credentials/provider-edge-liveness.spec.ts",
+          "line": 35
+        },
+        {
+          "path": "deploy/selfhost/tests/provider-session-logout.test.mjs",
+          "line": 71
+        }
+      ],
+      "execution": [
+        "Tests:       8 passed, 8 total; exit 0",
+        "410c936532 repairs default uncached provider-session liveness, and 8 production-adapter/snapshot unit attacks pass. Exact provider-only HTTP logout followed by unchanged bearer API request exists at deploy/selfhost/tests/provider-session-logout.test.mjs:71 but was NOT RUN (needs Docker); no current end-to-end logout refusal is claimed."
+      ],
+      "note": "410c936532 repairs default uncached provider-session liveness, and 8 production-adapter/snapshot unit attacks pass. Exact provider-only HTTP logout followed by unchanged bearer API request exists at deploy/selfhost/tests/provider-session-logout.test.mjs:71 but was NOT RUN (needs Docker); no current end-to-end logout refusal is claimed.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 68,
+      "state_update_lines": [],
+      "latest_state": "NOT-ON-DEV: default provider-session liveness remains disabled",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-060",
+      "severity": "Medium",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "d8841a99e8"
+      ],
+      "attack_tests": [
+        {
+          "path": "scripts/selfhost-proxy-surface.test.mjs",
+          "line": 90
+        }
+      ],
+      "execution": [
+        "NOT RUN (needs Docker)",
+        "Unused provider ceremonies are closed by d8841a99e8; existing/absent native recovery status/body/timing proof requires Docker. NOT RUN (needs Docker): node --test --test-concurrency=1 scripts/selfhost-proxy-surface.test.mjs."
+      ],
+      "note": "Unused provider ceremonies are closed by d8841a99e8; existing/absent native recovery status/body/timing proof requires Docker. NOT RUN (needs Docker): node --test --test-concurrency=1 scripts/selfhost-proxy-surface.test.mjs.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 69,
+      "state_update_lines": [],
+      "latest_state": "PARTIAL: provider enumeration implementation/runtime binding and attack missing",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-061",
+      "severity": "Medium",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "459cfcac5a"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth/sec061-refresh-family.spec.ts",
+          "line": 4
+        }
+      ],
+      "execution": [
+        "Tests:       1 passed, 1 total; exit 0",
+        "459cfcac5a and the PGlite consumed-refresh-family attack pass for NestJS/BFF-mediated refresh. The original direct-provider 12/65-second parent-token replay is not that path: native provider-direct refresh remains outside this fence (native_session_refresh.dart). No matching direct-provider parent-replay refusal attack was run or located on F; no full SEC-061 closure credit."
+      ],
+      "note": "459cfcac5a and the PGlite consumed-refresh-family attack pass for NestJS/BFF-mediated refresh. The original direct-provider 12/65-second parent-token replay is not that path: native provider-direct refresh remains outside this fence (native_session_refresh.dart). No matching direct-provider parent-replay refusal attack was run or located on F; no full SEC-061 closure credit.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 70,
+      "state_update_lines": [
+        678,
+        679
+      ],
+      "latest_state": "OPEN: residual acceptance REVERSED; code fix fb-provider-session-r5 (reuse detection, family revocation, INV-SEC-235)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-062",
+      "severity": "Low",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "068c5e769d"
+      ],
+      "attack_tests": [
+        {
+          "path": "scripts/selfhost-proxy-case.test.mjs",
+          "line": 12
+        },
+        {
+          "path": "deploy/selfhost/tests/provider-edge.test.mjs",
+          "line": 47
+        }
+      ],
+      "execution": [
+        "ℹ tests 5 / ℹ pass 5 / ℹ fail 0 / ℹ cancelled 0 / ℹ skipped 0; exit 0",
+        "068c5e769d and exhaustive parsed-Caddy/Envoy case tests pass; actual public-proxy mixed-case HTTP attack in deploy/selfhost/tests/provider-edge.test.mjs requires Docker and was NOT RUN. Static configuration is not a current runtime refusal."
+      ],
+      "note": "068c5e769d and exhaustive parsed-Caddy/Envoy case tests pass; actual public-proxy mixed-case HTTP attack in deploy/selfhost/tests/provider-edge.test.mjs requires Docker and was NOT RUN. Static configuration is not a current runtime refusal.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 71,
+      "state_update_lines": [],
+      "latest_state": "NOT-ON-DEV: mixed-case provider-prefix proxy refusal fix/attack missing Fix 068c5e769d (feature/sec062-b76-20261212, verifier ACCEPT 17:10 CST), batch 77; live curl matrix (docs/audit/SEC-062-proxy-case.md) owed on rebuilt staging B",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-063",
+      "severity": "Low",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "d8841a99e8"
+      ],
+      "attack_tests": [
+        {
+          "path": "scripts/selfhost-proxy-surface.test.mjs",
+          "line": 126
+        }
+      ],
+      "execution": [
+        "NOT RUN (needs Docker)",
+        "d8841a99e8 is on F; actual hostile/null-origin and preflight provider-edge proof requires Docker. NOT RUN (needs Docker): node --test --test-concurrency=1 scripts/selfhost-proxy-surface.test.mjs."
+      ],
+      "note": "d8841a99e8 is on F; actual hostile/null-origin and preflight provider-edge proof requires Docker. NOT RUN (needs Docker): node --test --test-concurrency=1 scripts/selfhost-proxy-surface.test.mjs.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 72,
+      "state_update_lines": [],
+      "latest_state": "PARTIAL: effective provider CORS policy/fix/hostile-origin proof missing",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-064",
+      "severity": "Low",
+      "verdict": "PARTIAL",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F",
+        "Backend purpose elevation does not trust provider AAL2, but no fix/attack refusing reuse of the same TOTP at the provider was located; that original provider anti-replay half remains unproved."
+      ],
+      "note": "Backend purpose elevation does not trust provider AAL2, but no fix/attack refusing reuse of the same TOTP at the provider was located; that original provider anti-replay half remains unproved.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 73,
+      "state_update_lines": [],
+      "latest_state": "PARTIAL: provider TOTP anti-replay fix/proof missing; backend MFA attack is different",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-065",
+      "severity": "Low",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "410c936532"
+      ],
+      "attack_tests": [
+        {
+          "path": "deploy/selfhost/tests/provider-edge.test.mjs",
+          "line": 47
+        }
+      ],
+      "execution": [
+        "NOT RUN (needs Docker)",
+        "410c936532 changes selfhost provider password policy, but the actual provider/config regression in deploy/selfhost/tests/provider-edge.test.mjs requires Docker; NOT RUN (needs Docker). Tracked local config and selfhost effective policy must not be conflated."
+      ],
+      "note": "410c936532 changes selfhost provider password policy, but the actual provider/config regression in deploy/selfhost/tests/provider-edge.test.mjs requires Docker; NOT RUN (needs Docker). Tracked local config and selfhost effective policy must not be conflated.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 74,
+      "state_update_lines": [],
+      "latest_state": "NOT-ON-DEV: tracked minimum length remains 6; stronger-policy refusal attack missing",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-068",
+      "severity": "Low",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "e1a35bc034"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth/school-object-opacity.http.spec.ts",
+          "line": 51
+        }
+      ],
+      "execution": [
+        "Tests:       2 passed, 2 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)",
+      "first_row_line": 75,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 0a749d9756 (PR #870, merged 2026-12-11 02:27 CST; attack test backend/src/auth/school-object-opacity.http.spec.ts; passed in the canonical run on the same tree 5a0bba113e); staging retest owed. Was: NOT-ON-DEV: grades sibling-school versus absent-learner opacity fix/attack missing RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-069",
+      "severity": "Low",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "e1a35bc034"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth/named-school-opacity.SEC-069.http.spec.ts",
+          "line": 154
+        }
+      ],
+      "execution": [
+        "Tests:       11 passed, 11 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)",
+      "first_row_line": 76,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 0a749d9756 (PR #870, merged 2026-12-11 02:27 CST; attack test backend/src/auth/named-school-opacity.SEC-069.http.spec.ts; passed in the canonical run on the same tree 5a0bba113e); staging retest owed. Was: NOT-ON-DEV: named-school existence opacity fix/HTTP equivalence attack missing RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-070",
+      "severity": "Low",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "e1a35bc034"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts",
+          "line": 14
+        }
+      ],
+      "execution": [
+        "Tests:       2 passed, 2 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)",
+      "first_row_line": 77,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 0a749d9756 (PR #870, merged 2026-12-11 02:27 CST; attack test backend/src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts; passed in the canonical run on the same tree 5a0bba113e); staging retest owed. Was: NOT-ON-DEV: learner-number conflict disclosure fix/attack missing RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-071",
+      "severity": "Low",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "958cd0b252"
+      ],
+      "attack_tests": [
+        {
+          "path": "apps/portal/src/lib/web-session/private-storage-coverage.test.ts",
+          "line": 14
+        },
+        {
+          "path": "apps/portal/src/lib/web-session/fr-018-revocation-purge.test.ts",
+          "line": 72
+        },
+        {
+          "path": "apps/portal/e2e/portal-session-custody.spec.ts",
+          "line": 32
+        }
+      ],
+      "execution": [
+        "      Tests  75 passed (75); exit 0",
+        "958cd0b252 and 75-test aggregate portal unit proof cover residue helpers; original real-browser logout/principal-switch attack is on F at apps/portal/e2e/portal-session-custody.spec.ts:32,64 but NOT RUN: its fixture writes apps/portal/test-results/session-vite outside authorized docs/evidence/**."
+      ],
+      "note": "958cd0b252 and 75-test aggregate portal unit proof cover residue helpers; original real-browser logout/principal-switch attack is on F at apps/portal/e2e/portal-session-custody.spec.ts:32,64 but NOT RUN: its fixture writes apps/portal/test-results/session-vite outside authorized docs/evidence/**.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 78,
+      "state_update_lines": [],
+      "latest_state": "NOT-ON-DEV: logout import-resume/support/tour residue fix and browser attack missing",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-072",
+      "severity": "Low",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "26847996d4"
+      ],
+      "attack_tests": [
+        {
+          "path": "apps/portal/src/tests/security/env-projection.test.ts",
+          "line": 41
+        },
+        {
+          "path": "scripts/portal-env-projection-canary.test.mjs",
+          "line": 22
+        }
+      ],
+      "execution": [
+        "      Tests  75 passed (75); exit 0",
+        "ℹ tests 14 / ℹ pass 14 / ℹ fail 0 / ℹ cancelled 0 / ℹ skipped 0; exit 0",
+        "26847996d4, source/fixture canary attacks and portal flags tests pass; no fresh production build containing the public-prefixed canary was performed on F. A synthetic leaking-artifact scanner test is not that build attack."
+      ],
+      "note": "26847996d4, source/fixture canary attacks and portal flags tests pass; no fresh production build containing the public-prefixed canary was performed on F. A synthetic leaking-artifact scanner test is not that build attack.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 79,
+      "state_update_lines": [],
+      "latest_state": "NOT-ON-DEV: whole import.meta.env serialization fix/bundle attack missing",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-073",
+      "severity": "Medium",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "921ba4fafc",
+        "c24ab32b72",
+        "521312b738"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/security-signals/principal-budget-signal.spec.ts",
+          "line": 175
+        },
+        {
+          "path": "backend/src/common/guards/app-throttler-aggregate.spec.ts",
+          "line": 97
+        },
+        {
+          "path": "backend/src/common/security-signals/enumeration-signal.spec.ts",
+          "line": 184
+        }
+      ],
+      "execution": [
+        "Tests:       7 passed, 7 total; exit 0",
+        "Tests:       4 passed, 4 total; exit 0",
+        "Tests:       13 passed, 13 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 80,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev ff7bdd46c9 (batch 74, #908; 921ba4fafc + c24ab32b72 + 521312b738: principal-wide budget refusal records a security event under the refused principal's tenant; attack/spec backend/src/common/security-signals/principal-budget-signal.spec.ts). Staging retest owed (round 3 at 0a749d9756 reproduced the per-route budget before this fix); see also SEC-104 (burst limiter on page-load fan-out at ff7bdd46c9) (previous state: PARTIAL: aggregate-budget attack fails; enumeration detector attack passes)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-074",
+      "severity": "Low",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "efa6e4ceef",
+        "26c57ca883"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/teacher/teacher-parents.controller.spec.ts",
+          "line": 134
+        }
+      ],
+      "execution": [
+        "Tests:       5 passed, 5 total; exit 0"
+      ],
+      "note": "Recorded generic foreign-id refusal is not the reported unbounded guardian-list harvest attack; repeat bounded limit and complete cursor walk.",
+      "retest_status": "INCOMPLETE historical retest; Recorded generic foreign-id refusal is not the reported unbounded guardian-list harvest attack; repeat bounded limit and complete cursor walk. Full F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 81,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/teacher/teacher-parents.controller.spec.ts:134,157,163,175) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-075",
+      "severity": "High",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "efa6e4ceef"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/session-custody/login-budget-abuse.spec.ts",
+          "line": 62
+        }
+      ],
+      "execution": [
+        "Tests:       19 passed, 19 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 82,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/common/session-custody/login-budget-abuse.spec.ts:62,73,199)",
+      "high_or_critical": true,
+      "staging_attack": "BFF/common/durable password sign-in budgets; anonymous single-address caller floods made-up accounts; expect narrower abusive requests refused without spending global counters and a legitimate different-address victim still admitted; a truly distributed admitted-volume control still trips the global breaker."
+    },
+    {
+      "id": "SEC-076",
+      "severity": "High (money)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "0e1b53198e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/finance/b65-review-provider-reservation-aid-headroom.spec.ts",
+          "line": 108
+        }
+      ],
+      "execution": [
+        "Tests:       4 passed, 4 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 83,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/finance/b65-review-provider-reservation-aid-headroom.spec.ts:108,125)",
+      "high_or_critical": true,
+      "staging_attack": "PROMPT and MANDATE provider reservations; bursar/payer reserves more than obligation headroom after committed aid and existing holds; expect reservation refusal with zero writes; exact remaining value is reservable."
+    },
+    {
+      "id": "SEC-077",
+      "severity": "Medium (money)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "0e1b53198e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/boarding/b65-review-mess-bill-collection.spec.ts",
+          "line": 91
+        }
+      ],
+      "execution": [
+        "Tests:       5 passed, 5 total; exit 0"
+      ],
+      "note": "Recorded staging retest exercised creation only; PATCH was NOT RUN without a mess bill.",
+      "retest_status": "INCOMPLETE historical retest; Recorded staging retest exercised creation only; PATCH was NOT RUN without a mess bill. Full F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 84,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/boarding/b65-review-mess-bill-collection.spec.ts:91,130) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED for create; PATCH NOT RUN (no row) (evidence/20261211/round3/findings/money.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-078",
+      "severity": "Medium (money)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "0e1b53198e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/record-boundaries/finance/b65-review-writeoff-aid-headroom.spec.ts",
+          "line": 64
+        }
+      ],
+      "execution": [
+        "Tests:       3 passed, 3 total; exit 0"
+      ],
+      "note": "Recorded general headroom refusal did not exercise aid-reduced headroom because aid was disabled.",
+      "retest_status": "INCOMPLETE historical retest; Recorded general headroom refusal did not exercise aid-reduced headroom because aid was disabled. Full F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 85,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 2e45658698 (attack test backend/src/record-boundaries/finance/b65-review-writeoff-aid-headroom.spec.ts:64) RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED for the general headroom; the aid-reduced variant is (evidence/20261211/round3/findings/money.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-079",
+      "severity": "High (money)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "6e61c97317",
+        "f916817126"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/finance/finance-gateway-stripe.service.spec.ts",
+          "line": 988
+        },
+        {
+          "path": "backend/src/finance/finance-momo.service.spec.ts",
+          "line": 708
+        },
+        {
+          "path": "backend/src/finance/finance-gateway-payments.service.spec.ts",
+          "line": 696
+        },
+        {
+          "path": "backend/src/finance/bank-transfer.service.spec.ts",
+          "line": 441
+        },
+        {
+          "path": "backend/src/finance/reconciliation-multi-apply.spec.ts",
+          "line": 357
+        }
+      ],
+      "execution": [
+        "Tests:       34 passed, 34 total; exit 0",
+        "Tests:       33 passed, 33 total; exit 0",
+        "Tests:       26 passed, 26 total; exit 0",
+        "Tests:       19 passed, 19 total; exit 0",
+        "Tests:       12 passed, 12 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 86,
+      "state_update_lines": [
+        664
+      ],
+      "latest_state": "FIXED on dev 6e61c97317 (12-08; same patch-id 91398a333e7a as the verified fix a0748708c4); the NOT-ON-DEV state above was stale. Staging retest moves to the end with the counted rounds (SECURITY-LAST).",
+      "high_or_critical": true,
+      "staging_attack": "Card, MoMo, M-Pesa and bank initiation plus reconciliation split; authorized payer/bursar attempts 100 after 80 committed aid on a 100 obligation; expect no over-headroom provider/payment effect or partial split metadata; remaining 20 control succeeds."
+    },
+    {
+      "id": "SEC-080",
+      "severity": "High (scanner Critical; not reachable)",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "824585b8c3"
+      ],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F",
+        "824585b8c3 is an ancestor and backend/package.json pins mysql2 3.25.0; no matching vulnerability attack was located and no fresh merged-F dependency scanner run was performed (network prohibited). Consumer tests alone cannot establish this scanner finding fixed."
+      ],
+      "note": "824585b8c3 is an ancestor and backend/package.json pins mysql2 3.25.0; no matching vulnerability attack was located and no fresh merged-F dependency scanner run was performed (network prohibited). Consumer tests alone cannot establish this scanner finding fixed.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 87,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev e2d354b94c (PR #868; fix 824585b8c3: vulnerable mysql2, mail and export dependency trees replaced; consumer suites and the dependency gates passed in the full gates run on 7ceaa10b69). Scanner rerun on the merged dev owed. Before 2026-12-09 22:35 CST: NOT-ON-DEV: fix job gate-deps-snyk-20261208",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-081",
+      "severity": "High (scanner; reachability to be stated by the fix)",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "824585b8c3"
+      ],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F",
+        "824585b8c3 is an ancestor and replaces the mail tree; no matching domutils complexity/allocation attack was located and no fresh merged-F dependency scanner run was performed (network prohibited). A dependency-replacement message is not closure."
+      ],
+      "note": "824585b8c3 is an ancestor and replaces the mail tree; no matching domutils complexity/allocation attack was located and no fresh merged-F dependency scanner run was performed (network prohibited). A dependency-replacement message is not closure.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 88,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev e2d354b94c (PR #868; fix 824585b8c3, same dependency replacement). Scanner rerun on the merged dev owed. Before 2026-12-09 22:35 CST: NOT-ON-DEV: fix job gate-deps-snyk-20261208",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-082",
+      "severity": "High (scanner; reachability to be stated by the fix)",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "824585b8c3"
+      ],
+      "attack_tests": [
+        {
+          "path": "apps/portal/src/tests/lib/user-guide-pdf.test.ts",
+          "line": 35
+        },
+        {
+          "path": "apps/portal/src/tests/lib/pdf/pdf-generator.test.ts",
+          "line": 59
+        }
+      ],
+      "execution": [
+        "      Tests  31 passed (31); exit 0",
+        "No current vulnerability scanner run (network prohibited); retained recorded fflate staging graph/PDF retest only; uri-js split into SEC-082b"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 2b8dd55cd8; \"RETESTED 2026-12-09 on staging B rebuilt at 2b8dd55cd8: fflate part FIXED (installed graph and PDF consumer). uri-js 4.4.1 part split out as SEC-082b.\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "2b8dd55cd8",
+      "retest_quote": "RETESTED 2026-12-09 on staging B rebuilt at 2b8dd55cd8: fflate part FIXED (installed graph and PDF consumer). uri-js 4.4.1 part split out as SEC-082b.",
+      "first_row_line": 89,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev e2d354b94c (PR #868; fix 824585b8c3). Before 2026-12-09 22:35 CST: NOT-ON-DEV: fix job gate-deps-snyk-20261208",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-082b",
+      "severity": "Low (scanner High; development tooling only)",
+      "verdict": "NOT-ON-F",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F",
+        "No current vulnerability scanner run (network prohibited); retained recorded fflate staging graph/PDF retest only; uri-js split into SEC-082b"
+      ],
+      "note": "Accepted Low development-tooling residual in its own row: no upstream uri-js repair exists, no production closure is claimed, and no fix or matching attack is on F. This is not an owner action that code execution can complete.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 90,
+      "state_update_lines": [],
+      "latest_state": "RESIDUAL, ACCEPTED BY THE SECURITY LEAD: no upstream fix exists; not shipped; revisit when ajv 6 leaves the eslint tree or upstream publishes a fix. Listed for the owner in the final list",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-083",
+      "severity": "Low",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "7be2333376"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth/web-ceremonies/ceremony-issue-limit.attack.spec.ts",
+          "line": 28
+        }
+      ],
+      "execution": [
+        "Tests:       20 passed, 20 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 91,
+      "state_update_lines": [],
+      "latest_state": "NOT-ON-DEV: follow-up after batch 68 (refuse an issue limit above a small ceiling at boot)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-084",
+      "severity": "High (regression on dev from the SEC-075 fix)",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "bb7b58f06e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth/web-ceremonies/ceremony-db-bounds.repo-contract.test.ts",
+          "line": 57
+        }
+      ],
+      "execution": [
+        "Tests:       11 passed, 11 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 2b8dd55cd8; \"RETESTED-FIXED 2026-12-09 on staging B rebuilt at 2b8dd55cd8: the second issuance for one account succeeds and the schema regression passes. The retest task also asked that the OLDER link be retired on the second issue; that criterion was the CTO`s mistake: FR-013 keeps several live links up to the configured issue limit and retires the oldest only past it (INV-DATA-034), which is what the build does.\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "2b8dd55cd8",
+      "retest_quote": "RETESTED-FIXED 2026-12-09 on staging B rebuilt at 2b8dd55cd8: the second issuance for one account succeeds and the schema regression passes. The retest task also asked that the OLDER link be retired on the second issue; that criterion was the CTO`s mistake: FR-013 keeps several live links up to the configured issue limit and retires the oldest only past it (INV-DATA-034), which is what the build does.",
+      "first_row_line": 92,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev e2d354b94c (PR #868; migration 20261209073000_ceremony_links_live_issue_bound.sql; test ceremony-db-bounds.repo-contract.test.ts). Retest on staging rebuilt from dev owed. Before 2026-12-09 22:35 CST: NOT-ON-DEV: fix job gate-ceremony-links-index (new migration dropping the unique index, schema-backed tests)",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-085",
+      "severity": "High (money)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "edd6667d49"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts",
+          "line": 178
+        }
+      ],
+      "execution": [
+        "Tests:       7 passed, 7 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 93,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev e2d354b94c (PR #868; fix in edd6667d49: provider-intent headroom uses the chargeable balance, which includes committed aid; attack test backend/src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts). Retest on staging rebuilt from dev owed. Before 2026-12-09 22:35 CST: NOT-ON-DEV: fix job gate-patrol-b68-fixes",
+      "high_or_critical": true,
+      "staging_attack": "Provider-intent and linked installment-plan reservation; authorized payer/finance actor reserves aid-consumed obligation value; expect reduced 20 headroom after 80 aid and fully aid-covered obligations refused before a hold/write."
+    },
+    {
+      "id": "SEC-086",
+      "severity": "Medium (to be confirmed by the fix: unit fixture only so far)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "edd6667d49"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts",
+          "line": 77
+        }
+      ],
+      "execution": [
+        "Tests:       8 passed, 8 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 94,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev e2d354b94c (PR #868; fix in edd6667d49; attack test backend/src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts). Retest on staging rebuilt from dev owed. Before 2026-12-09 22:35 CST: NOT-ON-DEV: fix job gate-patrol-b68-fixes",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-087",
+      "severity": "High (CONFIRMED LIVE 2026-12-09 14:25 CST on staging B at a37cb19f08)",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "69615f49a1",
+        "eb2ea61e07"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth/provider-internal-transport.helper.spec.ts",
+          "line": 12
+        },
+        {
+          "path": "deploy/selfhost/tests/provider-account-limiter.test.mjs",
+          "line": 46
+        }
+      ],
+      "execution": [
+        "Tests:       7 passed, 7 total; exit 0",
+        "69615f49a1 + eb2ea61e07 are on F; private-transport unit attack passes. Original real-provider 60-account flooding attack requires Docker and was NOT RUN. Recorded rebuilt 71d8c08b5e contains 69615f49a1 but not follow-up eb2ea61e07; no full-current-fix staging retest is credited."
+      ],
+      "note": "69615f49a1 + eb2ea61e07 are on F; private-transport unit attack passes. Original real-provider 60-account flooding attack requires Docker and was NOT RUN. Recorded rebuilt 71d8c08b5e contains 69615f49a1 but not follow-up eb2ea61e07; no full-current-fix staging retest is credited.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 95,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev e2d354b94c (PR #868; 69615f49a1 + eb2ea61e07; attack tests deploy/selfhost/tests/provider-account-limiter.test.mjs and backend/src/auth/provider-internal-transport.helper.spec.ts; gate [98]; independent verifier ACCEPT). Live retest 2026-12-09 15:19 CST was on staging B built from the branch (60x401, 0x429); retest on staging rebuilt from dev owed. Before 2026-12-09 22:35 CST: FIXED on fix/train-20261209 69615f49a1 (PR 868, not yet on dev): per-account HMAC limiter key over the private provider transport; clause INV-SEC-196, gate [98]; attack tests backend/src/auth/provider-internal-transport.helper.spec.ts and deploy/selfhost/tests/provider-account-limiter.test.mjs (real provider container). RETESTED LIVE 2026-12-09 15:19 CST on staging B backend rebuilt at 71d8c08b5e: the same 60 made-up wrong-password sign-ins all answered 401 (provider 60 x invalid_credentials, 0 x 429) and the healthy role's sign-in right after succeeded (provider 200). Independent verifier owed (Codex limit)",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-088",
+      "severity": "Low",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "d8841a99e8"
+      ],
+      "attack_tests": [
+        {
+          "path": "scripts/selfhost-proxy-surface.test.mjs",
+          "line": 17
+        }
+      ],
+      "execution": [
+        "NOT RUN (needs Docker)",
+        "d8841a99e8 closes public Storage management/signing/TUS/S3 exposure; exact public-proxy signed-byte-transfer vs management attack needs Docker and was NOT RUN: node --test --test-concurrency=1 scripts/selfhost-proxy-surface.test.mjs."
+      ],
+      "note": "d8841a99e8 closes public Storage management/signing/TUS/S3 exposure; exact public-proxy signed-byte-transfer vs management attack needs Docker and was NOT RUN: node --test --test-concurrency=1 scripts/selfhost-proxy-surface.test.mjs.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 96,
+      "state_update_lines": [],
+      "latest_state": "OPEN. Narrow the proxy allowlist to the storage routes a backend-issued capability uses",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-089",
+      "severity": "Medium (UNCONFIRMED live; code reading specific)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "53592eba9d",
+        "305d2530a4"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/gdpr/gdpr-consents-scope.SEC-089.spec.ts",
+          "line": 107
+        },
+        {
+          "path": "backend/src/settings/tenant-settings-kind.SEC-089.spec.ts",
+          "line": 41
+        },
+        {
+          "path": "backend/src/students/child-consent-policy-audit.spec.ts",
+          "line": 54
+        }
+      ],
+      "execution": [
+        "Tests:       18 passed, 18 total; exit 0",
+        "Tests:       7 passed, 7 total; exit 0",
+        "Tests:       5 passed, 5 total; exit 0"
+      ],
+      "note": "Recorded subject-scope probes did not execute PATCH against a non-consent tenant_settings row.",
+      "retest_status": "INCOMPLETE historical retest; Recorded subject-scope probes did not execute PATCH against a non-consent tenant_settings row. Full F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 97,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 53729fe36c (PR #869, batch 70; fix 53592eba9d and 305d2530a4; attack tests backend/src/gdpr/gdpr-consents-scope.SEC-089.spec.ts, backend/src/settings/tenant-settings-kind.SEC-089.spec.ts, backend/src/students/child-consent-policy-audit.spec.ts; independent review ACCEPT). Staging retest owed (needs the sibling-school admin fixture, now available). RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (PATCH /consents/:id on a tenant_settings id not exe (evidence/20261211/round3/findings/tenancy.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-090",
+      "severity": "Medium (UNCONFIRMED live)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "740c8fa1ac"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/session-custody/SEC-090.lockout-abuse.spec.ts",
+          "line": 28
+        }
+      ],
+      "execution": [
+        "Tests:       6 passed, 6 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 98,
+      "state_update_lines": [],
+      "latest_state": "OPEN. Confirm with a second address, then bound the lockout and make Retry-After truthful",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-091",
+      "severity": "Low",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "17ad109eec"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth-ceremonies/SEC-091.subaddress-budget.spec.ts",
+          "line": 71
+        }
+      ],
+      "execution": [
+        "Tests:       14 passed, 14 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 99,
+      "state_update_lines": [],
+      "latest_state": "OPEN. Normalise the sub-address before the budget key",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-092",
+      "severity": "Low",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "740c8fa1ac",
+        "95402d08cd"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/security/SEC-092.lockout-visibility.spec.ts",
+          "line": 10
+        },
+        {
+          "path": "backend/src/security/security-lockouts.SEC-092.http.spec.ts",
+          "line": 201
+        }
+      ],
+      "execution": [
+        "Tests:       2 passed, 2 total; exit 0",
+        "Tests:       14 passed, 14 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 100,
+      "state_update_lines": [],
+      "latest_state": "OPEN. Detection gap: give the tenant-wide security role a read of lockout events",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-093",
+      "severity": "Low",
+      "verdict": "RETESTED",
+      "fix_commits": [
+        "e1a35bc034"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth/school-object-opacity.http.spec.ts",
+          "line": 51
+        },
+        {
+          "path": "backend/src/auth/US-75.5.factor-sibling-denial.spec.ts",
+          "line": 94
+        }
+      ],
+      "execution": [
+        "Tests:       2 passed, 2 total; exit 0",
+        "Tests:       7 passed, 7 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "RETAINED historical staging 0a749d9756; \"RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)\"; no new staging run; not a counted F production-mode round",
+      "retest_stage": "0a749d9756",
+      "retest_quote": "RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)",
+      "first_row_line": 101,
+      "state_update_lines": [],
+      "latest_state": "FIXED on dev 0a749d9756 (PR #870, merged 2026-12-11 02:27 CST; attack test backend/src/auth/school-object-opacity.http.spec.ts, US-75.5.factor-sibling-denial.spec.ts; passed in the canonical run on the same tree 5a0bba113e); staging retest owed. Was: OPEN. Uniform not-found for foreign-school ids on these read routes RETESTED on staging B at 0a749d9756 (round 3 2026-12-11, uncounted): REFUSED (evidence/20261211/round3/findings/tenancy.md)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-094",
+      "severity": "High (latent, hosted-only)",
+      "verdict": "OWNER-ACT",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: owner credential/project action; no code test closes it"
+      ],
+      "note": "OWNER-ACT only: row says \"BrightpathDB stays paused (owner ruling O10); go-live uses a fresh managed project, or rotates the database password and JWT secret before any resume.\" No secret or historical credential value was read; no owner action performed.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 102,
+      "state_update_lines": [],
+      "latest_state": "OPEN, deployment-only: BrightpathDB stays paused (owner ruling O10); go-live uses a fresh managed project, or rotates the database password and JWT secret before any resume. History scrub not done: it rewrites every commit since 2025-12, breaking the owner's signed receipts and the TRUST-R2/R4 pins, and needs force-pushes to main/dev that ADR-004 forbids",
+      "high_or_critical": true
+    },
+    {
+      "id": "SEC-095",
+      "severity": "Medium",
+      "verdict": "NOT-ON-F",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F"
+      ],
+      "note": "No merged exit-to-role/session-custody repair or leaver-session attack located. F employment-transition.service.ts writes the transition and staff exit date, not role/session revocation; feature-16 proof still records the FR-008 access gap.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 109,
+      "state_update_lines": [],
+      "latest_state": "NOT-ON-DEV: fix PR #889 (feature/cloud-employment-gaps; Feature 16 FR-008 BP-EMPLOYMENT-EXIT-CUSTODY-001, FR-004 BP-EMPLOYMENT-CONTRACT-END-001), 5/5 required checks green, draft",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-096",
+      "severity": "Low (latent, native)",
+      "verdict": "NOT-ON-F",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F"
+      ],
+      "note": "No gated native plugin-registration/plist launch repair or Simulator no-FIRApp/no-Installations attack located; no plist contents or native credentials read. Native launch inactivity without a bundled plist is not this repair.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 110,
+      "state_update_lines": [],
+      "latest_state": "CONFIRMED (code + recorded crash backtrace; dev ce75f58dbe)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-097",
+      "severity": "Medium",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "958cd0b252"
+      ],
+      "attack_tests": [
+        {
+          "path": "apps/portal/src/lib/web-session/navigation-refresh.test.ts",
+          "line": 11
+        },
+        {
+          "path": "apps/portal/e2e/portal-session-custody.spec.ts",
+          "line": 13
+        }
+      ],
+      "execution": [
+        "      Tests  75 passed (75); exit 0",
+        "958cd0b252 and navigation-refresh unit attacks pass; original actual page-navigation while refresh is in flight browser proof at apps/portal/e2e/portal-session-custody.spec.ts:13 was NOT RUN because its Vite fixture writes outside authorized docs/evidence/**. No production session journey is claimed."
+      ],
+      "note": "958cd0b252 and navigation-refresh unit attacks pass; original actual page-navigation while refresh is in flight browser proof at apps/portal/e2e/portal-session-custody.spec.ts:13 was NOT RUN because its Vite fixture writes outside authorized docs/evidence/**. No production session journey is claimed.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 111,
+      "state_update_lines": [],
+      "latest_state": "REPORTED (11-27 on dev; confirm on a764672677)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-098",
+      "severity": "Medium",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "666d96209c"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/guards/sec-098-report-only.http.spec.ts",
+          "line": 235
+        }
+      ],
+      "execution": [
+        "Tests:       220 passed, 220 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 112,
+      "state_update_lines": [],
+      "latest_state": "REPORTED",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-099",
+      "severity": "Medium",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "d61159c0a3",
+        "94c3e30a18"
+      ],
+      "attack_tests": [
+        {
+          "path": "deploy/selfhost/tests/asymmetric-jwt-proof.mjs",
+          "line": 281
+        }
+      ],
+      "execution": [
+        "NOT RUN (needs Docker)",
+        "d61159c0a3 and 94c3e30a18 are ancestors; production-mode stand-in HS256-refusal proof requires Docker. NOT RUN (needs Docker): node deploy/selfhost/tests/asymmetric-jwt-proof.mjs. No generated signing key file was read."
+      ],
+      "note": "d61159c0a3 and 94c3e30a18 are ancestors; production-mode stand-in HS256-refusal proof requires Docker. NOT RUN (needs Docker): node deploy/selfhost/tests/asymmetric-jwt-proof.mjs. No generated signing key file was read.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 113,
+      "state_update_lines": [],
+      "latest_state": "CONFIRMED (file lines on a764672677)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-100",
+      "severity": "Low",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "10cd62d8a9",
+        "6c68fd875a"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/storage/sec-100-route-refusal.http.spec.ts",
+          "line": 16
+        },
+        {
+          "path": "backend/src/storage/sec-100-signed-url-policy.spec.ts",
+          "line": 67
+        },
+        {
+          "path": "backend/src/content/document-download-fr-011.spec.ts",
+          "line": 76
+        }
+      ],
+      "execution": [
+        "Tests:       2 passed, 2 total; exit 0",
+        "Tests:       14 passed, 14 total; exit 0",
+        "Tests:       9 passed, 9 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 114,
+      "state_update_lines": [],
+      "latest_state": "REPORTED",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-101",
+      "severity": "Low",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "10cd62d8a9",
+        "6c68fd875a"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/queues/processors/sec-101-report-export-policy.spec.ts",
+          "line": 19
+        },
+        {
+          "path": "backend/src/queues/processors/report.processor.spec.ts",
+          "line": 56
+        }
+      ],
+      "execution": [
+        "Tests:       5 passed, 5 total; exit 0",
+        "Tests:       29 passed, 29 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 115,
+      "state_update_lines": [],
+      "latest_state": "REPORTED",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-102",
+      "severity": "Medium",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "79a60f4229",
+        "2b487570c3",
+        "724bc0bf35"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/attendance/attendance-audit-chain.postgres.integration.spec.ts",
+          "line": 54
+        },
+        {
+          "path": "backend/src/audit/integrity/fr-002-audit-integrity.spec.ts",
+          "line": 82
+        }
+      ],
+      "execution": [
+        "Tests:       47 passed, 47 total; exit 0",
+        "79a60f4229 + 2b487570c3 + 724bc0bf35 are ancestors and the audit writer unit suite passes; the required concurrent real-PostgreSQL attendance attack was NOT RUN (needs Docker): node scripts/run-pg-effect-fences.mjs --attendance-regression."
+      ],
+      "note": "79a60f4229 + 2b487570c3 + 724bc0bf35 are ancestors and the audit writer unit suite passes; the required concurrent real-PostgreSQL attendance attack was NOT RUN (needs Docker): node scripts/run-pg-effect-fences.mjs --attendance-regression.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 116,
+      "state_update_lines": [
+        681
+      ],
+      "latest_state": "FIXED on dev c8d7abbdaa (#909): 79a60f4229 (replay chain contention, preserve P2034) + 2b487570c3 (adapter-native collisions), regression spec 724bc0bf35; the row above saying OPEN on ff7bdd46c9 is superseded; retest on stack P pending",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-103",
+      "severity": "Low",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "8c98154aac"
+      ],
+      "attack_tests": [
+        {
+          "path": "scripts/sign-owner-receipt.test.mjs",
+          "line": 45
+        },
+        {
+          "path": "scripts/sign-adr007-amendment-4.test.mjs",
+          "line": 27
+        }
+      ],
+      "execution": [
+        "NOT RUN: key-file test execution not authorized",
+        "8c98154aac is an ancestor; exact feature/owner-signature-receipts namespace proof is in scripts/sign-owner-receipt.test.mjs and scripts/sign-adr007-amendment-4.test.mjs. NOT RUN: those signers exercise key-file generation/reads outside this task authorization."
+      ],
+      "note": "8c98154aac is an ancestor; exact feature/owner-signature-receipts namespace proof is in scripts/sign-owner-receipt.test.mjs and scripts/sign-adr007-amendment-4.test.mjs. NOT RUN: those signers exercise key-file generation/reads outside this task authorization.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 117,
+      "state_update_lines": [],
+      "latest_state": "OPEN on dev ff7bdd46c9 (no effect on the four receipts already merged: they reached dev through b74's merge commit, never as a PR source)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-104",
+      "severity": "Low (availability, TRIAGE)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "c6f27d4b07"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/common/guards/app-throttler-page-load.SEC-104.spec.ts",
+          "line": 153
+        }
+      ],
+      "execution": [
+        "Tests:       9 passed, 9 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 118,
+      "state_update_lines": [],
+      "latest_state": "OPEN: Codex triage+fix gate-sec104-burst-limiter for batch 76; journeys passed through the portal's 429 retry",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-105",
+      "severity": "Low",
+      "verdict": "PARTIAL",
+      "fix_commits": [
+        "0b95afa426"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth-ceremonies/b76-patrol-count-ceilings.spec.ts",
+          "line": 6
+        }
+      ],
+      "execution": [
+        "Tests:       7 passed, 7 total; exit 0",
+        "0b95afa426 bounds issuance, claimAttempts and verificationLimit and those attacks pass, but AUTH_CEREMONY_SOURCE_LIMIT and AUTH_CEREMONY_GLOBAL_LIMIT still call int() without max at ceremony-lifetimes.config.ts:112-113. The full row includes these budgets; count-only sibling closure is partial."
+      ],
+      "note": "0b95afa426 bounds issuance, claimAttempts and verificationLimit and those attacks pass, but AUTH_CEREMONY_SOURCE_LIMIT and AUTH_CEREMONY_GLOBAL_LIMIT still call int() without max at ceremony-lifetimes.config.ts:112-113. The full row includes these budgets; count-only sibling closure is partial.",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 119,
+      "state_update_lines": [],
+      "latest_state": "OPEN on dev ff7bdd46c9",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-106",
+      "severity": "Low",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "da1a4e4af1"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/release-authority/adr007-passthrough-bff.http.spec.ts",
+          "line": 149
+        }
+      ],
+      "execution": [
+        "Tests:       5 passed, 5 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 120,
+      "state_update_lines": [],
+      "latest_state": "FIXING: fix da1a4e4af1 in batch 75 (#909), verifier gate-verify-b75-p2 running",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-107",
+      "severity": "High",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "119c607a5a",
+        "c2d559b36c"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/identity/identity-recovery-assist.service.spec.ts",
+          "line": 586
+        }
+      ],
+      "execution": [
+        "Tests:       36 passed, 36 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 121,
+      "state_update_lines": [
+        680
+      ],
+      "latest_state": "FIXED on dev c8d7abbdaa (#909 merged; 119c607a5a + c2d559b36c with attack tests in identity-recovery-assist.service.spec.ts); retest on stack P (production mode, decision PRODMODE-VERIFICATION) built from the frozen commit pending",
+      "high_or_critical": true,
+      "staging_attack": "Staff recovery-link issue; school administrator starts before target promotion to platform operator, then promotion commits before account/platform issue locks; expect 403/no link/no issued fact and one denial; exercise the post-lock authorization clock and lost-school-grant 404 controls."
+    },
+    {
+      "id": "SEC-108",
+      "severity": "Medium",
+      "verdict": "NOT-ON-F",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F"
+      ],
+      "note": "No merged positive-resolution/late-provider-change containment repair or corresponding promotion-after-issuance completion attack located. F RecoveryCeremony.completeLink still consumes a previously issued link without rechecking later staff-grant authority; SEC-107 issuance recheck is a different race.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 122,
+      "state_update_lines": [],
+      "latest_state": "OPEN (Medium): round 4 (50991eadc7) refuted by its verifier 12-13 05:39 CST: a late provider password change landed after a committed grant; clearing a claim by elapsed time cannot hold. Round 5 must resolve claims positively or make a late change unusable app-side; not landed",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-109",
+      "severity": "High (control bypass; integration branch only, not on dev)",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "b6dd697093"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/release-authority/b76-patrol-scheduler-emergency-disable.spec.ts",
+          "line": 87
+        }
+      ],
+      "execution": [
+        "Tests:       5 passed, 5 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 665,
+      "state_update_lines": [
+        686
+      ],
+      "latest_state": "FIXED on dev 2c5b79d040: fix b6dd697093 (scheduled work reads HTTP's uncached emergency-disable decision; refuses RELEASE_OPERATION_DISABLED), attack test backend/src/release-authority/b76-patrol-scheduler-emergency-disable.spec.ts; reached dev through a699a84053 (batch 76, verifier ACCEPT). The OPEN row above is superseded. Retest on stack P rebuilt from F pending",
+      "high_or_critical": true,
+      "staging_attack": "Scheduler CLI/private scheduled transport; machine actor invokes an installed/attested operation whose emergency-disable state is disabled or unreadable; expect RELEASE_OPERATION_DISABLED or fail-closed unavailability before any scheduled money/domain handler; enabled private-attestation control succeeds."
+    },
+    {
+      "id": "SEC-110",
+      "severity": "Low",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "0b95afa426"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth-ceremonies/b76-patrol-count-ceilings.spec.ts",
+          "line": 6
+        }
+      ],
+      "execution": [
+        "Tests:       7 passed, 7 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 666,
+      "state_update_lines": [],
+      "latest_state": "OPEN",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-111",
+      "severity": "Low",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "9682b0a1ea"
+      ],
+      "attack_tests": [
+        {
+          "path": "scripts/portal-env-projection-patrol-b76.test.mjs",
+          "line": 18
+        }
+      ],
+      "execution": [
+        "ℹ tests 7 / ℹ pass 7 / ℹ fail 0 / ℹ cancelled 0 / ℹ skipped 0; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 667,
+      "state_update_lines": [],
+      "latest_state": "OPEN",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-112",
+      "severity": "High",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "236dd0199e"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/identity/identity-recovery-assist.service.spec.ts",
+          "line": 214
+        }
+      ],
+      "execution": [
+        "Tests:       36 passed, 36 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 668,
+      "state_update_lines": [],
+      "latest_state": "FIXED on the final-batch integration branch 673ef1026c (236dd0199e: live user_roles in the recovery ceiling; failing-first 359b228091; verifier: behaviour + mutation proofs pass); retest on rebuilt staging pending",
+      "high_or_critical": true,
+      "staging_attack": "Staff recovery-link issue; school administrator targets an in-school account that also holds live tenant-root user_roles or higher authority, including in-transaction changes/incomplete reads; expect 403 before link or provider effect, with grantable user_roles positive controls."
+    },
+    {
+      "id": "SEC-113",
+      "severity": "Medium",
+      "verdict": "NOT-ON-F",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F"
+      ],
+      "note": "gotrue-ceremony-provider.helper.ts:188 still sends email_confirm: true for staff-delivered in-app setup; no address-ownership refusal attack/repair located. OWNER-INVITE-002 wording is not a code repair.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 669,
+      "state_update_lines": [],
+      "latest_state": "OPEN",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-114",
+      "severity": "Low",
+      "verdict": "NOT-ON-F",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F"
+      ],
+      "note": "No closing tenant-wide learner-number unique-key disclosure repair or matching conflict-vs-committed equivalence attack located. SEC-070 validation opacity does not close commit-time uniqueness disclosure.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 670,
+      "state_update_lines": [],
+      "latest_state": "OPEN",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-115",
+      "severity": "Low",
+      "verdict": "NOT-ON-F",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F"
+      ],
+      "note": "finance-dashboard.service.ts:161-168 still reads target profile by id plus tenant only, returning school_id without caller school scope; matching sibling-school organization-read attack missing.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 671,
+      "state_update_lines": [],
+      "latest_state": "OPEN",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-116",
+      "severity": "Low",
+      "verdict": "NOT-ON-F",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F"
+      ],
+      "note": "feature-flags.controller.ts:84-139 bounds overrides to caller tenant but has no tenant-root authority requirement; school-admin denial attack/repair missing.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 672,
+      "state_update_lines": [],
+      "latest_state": "OPEN",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-117",
+      "severity": "Low",
+      "verdict": "PARTIAL",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F",
+        "Canonical access-grant issuance already asserts assertLeafSchool(prisma, tenantId, organization_id) at role-grant-issue.helper.ts:244. The legacy role-context path only resolves actor scope and writes organization_id; row does not bind all reported grant paths and no exact cross-tenant organization attack/closing fix was located. Do not claim the canonical path is vulnerable from ledger prose."
+      ],
+      "note": "Canonical access-grant issuance already asserts assertLeafSchool(prisma, tenantId, organization_id) at role-grant-issue.helper.ts:244. The legacy role-context path only resolves actor scope and writes organization_id; row does not bind all reported grant paths and no exact cross-tenant organization attack/closing fix was located. Do not claim the canonical path is vulnerable from ledger prose.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 673,
+      "state_update_lines": [],
+      "latest_state": "OPEN",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-118",
+      "severity": "Low",
+      "verdict": "NOT-ON-F",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F"
+      ],
+      "note": "role-context-scope.helper.ts:87 checks target tenant membership, not target-profile school boundary, before creating the role context; no matching sibling-school target denial attack/repair located.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 674,
+      "state_update_lines": [],
+      "latest_state": "OPEN",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-119",
+      "severity": "Low",
+      "verdict": "NOT-ON-F",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F"
+      ],
+      "note": "finance-settlements.service.ts:70-94 validates learner/payer/obligation but copies dto.custody_holder_id into the settlement without holder membership/school validation. No matching holder-refusal attack located; original live observation remains marked unverified.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 675,
+      "state_update_lines": [],
+      "latest_state": "OPEN (unverified)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-120",
+      "severity": "Low",
+      "verdict": "NOT-ON-F",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F"
+      ],
+      "note": "Recovery clears unfamiliarBudgetKey(email) after looking up the recovered identity; the budget folds plus tags. No sibling-mailbox ceiling-lift refusal repair/attack located; original report remains unverified, not promoted to confirmed live exploitation.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 676,
+      "state_update_lines": [],
+      "latest_state": "OPEN (unverified)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-121",
+      "severity": "Info",
+      "verdict": "NOT-ON-F",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F"
+      ],
+      "note": "No merged case-equivalent receipt-reference dedup repair or matching two-settlement refusal attack located; original report explicitly remains unverified.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 677,
+      "state_update_lines": [],
+      "latest_state": "OPEN (unverified)",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-122",
+      "severity": "High",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "c8520af768",
+        "9c1f24f24f"
+      ],
+      "attack_tests": [
+        {
+          "path": "deploy/selfhost/tests/provider-edge-budget.test.mjs",
+          "line": 26
+        }
+      ],
+      "execution": [
+        "ℹ tests 6 / ℹ pass 6 / ℹ fail 0 / ℹ cancelled 0 / ℹ skipped 0; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 682,
+      "state_update_lines": [
+        683,
+        684
+      ],
+      "latest_state": "FIXED ON DEV 1d5669d33b (PR #910 merged 00:30 CST): c8520af768 + 9c1f24f24f, attack test deploy/selfhost/tests/provider-edge-budget.test.mjs (gate [71], floor 6); verifiers ACCEPT; RETEST ON REBUILT STAGING PENDING",
+      "high_or_critical": true,
+      "staging_attack": "Public provider sign-in/refresh/logout and recovery budget admission; anonymous one-address flood exhausts its narrow allowance; expect narrower refusal without charging shared or any other scope, another address remains admissible, duplicate scope charges and row-cap overshoot refuse atomically."
+    },
+    {
+      "id": "SEC-123",
+      "severity": "Medium",
+      "verdict": "FIXED-ON-F",
+      "fix_commits": [
+        "903d06f2c5"
+      ],
+      "attack_tests": [
+        {
+          "path": "backend/src/auth/role-grants/grant-review.GRANT-REV-F3-F5.spec.ts",
+          "line": 338
+        },
+        {
+          "path": "backend/src/auth/role-grants/platform-principal-mirror.INV-AUTHZ-172.spec.ts",
+          "line": 78
+        }
+      ],
+      "execution": [
+        "Tests:       20 passed, 20 total; exit 0",
+        "Tests:       10 passed, 10 total; exit 0"
+      ],
+      "note": "",
+      "retest_status": "No qualifying full-current-fix rebuilt-staging retest on record; F staging retest owed.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 685,
+      "state_update_lines": [],
+      "latest_state": "FIX ON BATCH 78 HEAD 903d06f2c5 (not yet on dev): issuance + bootstrap refuse tenant-bound grantees before any row; tests mutation-proven; clause INV-AUTHZ-174",
+      "high_or_critical": false
+    },
+    {
+      "id": "SEC-124",
+      "severity": "Medium",
+      "verdict": "NOT-ON-F",
+      "fix_commits": [],
+      "attack_tests": [],
+      "execution": [
+        "NOT RUN: no corresponding closing attack located on F"
+      ],
+      "note": "No concurrency repair/attack on F: platform-principal-mirror.helper.ts:44 returns null when the tenant-less profile reread misses; issuance/bootstrap do not lock the target profile row. Vulnerable f73af7f0df IS on F despite the stale not-on-dev wording. Required real-PostgreSQL first-binding interleaving proof missing.",
+      "retest_status": "Not closed; no qualifying fixed-current-F staging retest.",
+      "retest_stage": null,
+      "retest_quote": null,
+      "first_row_line": 687,
+      "state_update_lines": [],
+      "latest_state": "CONFIRMED (code): batch 78 code (f73af7f0df added the tenant-less filter that fails open); not on dev; no regression against dev, which has no INV-AUTHZ-174 check at all",
+      "high_or_critical": false
+    }
+  ],
+  "high_critical_gaps": [
+    {
+      "id": "SEC-080",
+      "verdict": "PARTIAL",
+      "gap": "824585b8c3 is an ancestor and backend/package.json pins mysql2 3.25.0; no matching vulnerability attack was located and no fresh merged-F dependency scanner run was performed (network prohibited). Consumer tests alone cannot establish this scanner finding fixed."
+    },
+    {
+      "id": "SEC-081",
+      "verdict": "PARTIAL",
+      "gap": "824585b8c3 is an ancestor and replaces the mail tree; no matching domutils complexity/allocation attack was located and no fresh merged-F dependency scanner run was performed (network prohibited). A dependency-replacement message is not closure."
+    },
+    {
+      "id": "SEC-087",
+      "verdict": "PARTIAL",
+      "gap": "69615f49a1 + eb2ea61e07 are on F; private-transport unit attack passes. Original real-provider 60-account flooding attack requires Docker and was NOT RUN. Recorded rebuilt 71d8c08b5e contains 69615f49a1 but not follow-up eb2ea61e07; no full-current-fix staging retest is credited."
+    },
+    {
+      "id": "SEC-094",
+      "verdict": "OWNER-ACT",
+      "gap": "OWNER-ACT only: row says \"BrightpathDB stays paused (owner ruling O10); go-live uses a fresh managed project, or rotates the database password and JWT secret before any resume.\" No secret or historical credential value was read; no owner action performed."
+    }
+  ],
+  "high_critical_retest_list": [
+    {
+      "id": "SEC-001",
+      "attack": "Operation regenerate/consume MFA backup codes; actor with copied digest table or guessing online; expect legacy codes, digest reproduction, wrong-user/repeated guesses and exhausted budget refused, with no reusable code."
+    },
+    {
+      "id": "SEC-002",
+      "attack": "Operations recovery, setup-link issuance, invitation/profile and guardian identity lookup; unauthenticated or inviting actor submits percent/underscore wildcard mailbox; expect no victim identity or link to resolve; exact case-insensitive control still works."
+    },
+    {
+      "id": "SEC-009",
+      "attack": "Exams seating, sessions, timetable, invigilators, result/report reads and writes; school-A administrator/teacher targets school-B and other-tenant fixtures; expect identical not-found refusals, no foreign seating/session mutation or disclosure, and own-school control succeeds."
+    },
+    {
+      "id": "SEC-013",
+      "attack": "Payroll freeze/bank CSV and spreadsheet export; payroll actor supplies CR/LF/comma/formula payee text and foreign-school/staff payee references; expect invalid identity references refused with no freeze/export effect and accepted text round-trips as safe cells without extra rows/formulas."
+    },
+    {
+      "id": "SEC-020",
+      "attack": "POST /staff and invite-principal provisioning; tenant/school administrator submits an existing foreign-tenant or foreign-school auth identity, including reconciliation retry; expect refusal without reparenting profile/public-user/staff or deleting the identity."
+    },
+    {
+      "id": "SEC-021",
+      "attack": "Provisioning rollback and durable cleanup; failing staff/guardian/import provisioning attempt targets a pre-existing identity without creation receipt/exclusive custody; expect compensation deletion refused and the account preserved; newly owned-account control still compensates."
+    },
+    {
+      "id": "SEC-022",
+      "attack": "Identity/onboarding invitation revoke and same-intent replay; school administrator loses school/grant or targets invitation above delegation ceiling; expect refusal before stored-intent lookup and no transaction/audit/effect."
+    },
+    {
+      "id": "SEC-024",
+      "attack": "Receipt verification/completion/downgrade/replay; finance actor targets a provider-owned method/alias; expect 409 with no receipt, invoice or audit mutation; manual cash/cheque control remains accepted. Requires a provider-owned fixture, not an earlier disabled-provider refusal."
+    },
+    {
+      "id": "SEC-025",
+      "attack": "Grade-level create/update/delete and reparent; school-scoped administrator targets NULL-school content or an unauthorized destination; expect refused mutation with unchanged rows, including explicitly named group/sibling cases; tenant-wide and own-leaf controls succeed."
+    },
+    {
+      "id": "SEC-026",
+      "attack": "Aid-credit award spending; bursar/preparer submits credit above invoice headroom after prior aid/settlements/credits/waivers; expect zero writes/over-credit refusal even when the award has nominal remaining budget; exact remaining amount succeeds. Enable only an approved aid test profile."
+    },
+    {
+      "id": "SEC-027",
+      "attack": "Legacy STK-push charge alias; school-A bursar/payer uses wrong operation admission, school-B invoice, stale admission or gateway drift; expect refusal before pending payment/provider dispatch; exact same-school PROMPT control succeeds."
+    },
+    {
+      "id": "SEC-055",
+      "attack": "Mounted scheduled-job machine operations; unauthenticated caller supplies missing/wrong/login-token bearer while the owner supplies the configured cron credential via its approved custody; expect uniform invalid-credential refusal, enabled valid-credential handler reachability and independently disabled jobs still refused. Do not copy the credential into evidence."
+    },
+    {
+      "id": "SEC-075",
+      "attack": "BFF/common/durable password sign-in budgets; anonymous single-address caller floods made-up accounts; expect narrower abusive requests refused without spending global counters and a legitimate different-address victim still admitted; a truly distributed admitted-volume control still trips the global breaker."
+    },
+    {
+      "id": "SEC-076",
+      "attack": "PROMPT and MANDATE provider reservations; bursar/payer reserves more than obligation headroom after committed aid and existing holds; expect reservation refusal with zero writes; exact remaining value is reservable."
+    },
+    {
+      "id": "SEC-079",
+      "attack": "Card, MoMo, M-Pesa and bank initiation plus reconciliation split; authorized payer/bursar attempts 100 after 80 committed aid on a 100 obligation; expect no over-headroom provider/payment effect or partial split metadata; remaining 20 control succeeds."
+    },
+    {
+      "id": "SEC-085",
+      "attack": "Provider-intent and linked installment-plan reservation; authorized payer/finance actor reserves aid-consumed obligation value; expect reduced 20 headroom after 80 aid and fully aid-covered obligations refused before a hold/write."
+    },
+    {
+      "id": "SEC-107",
+      "attack": "Staff recovery-link issue; school administrator starts before target promotion to platform operator, then promotion commits before account/platform issue locks; expect 403/no link/no issued fact and one denial; exercise the post-lock authorization clock and lost-school-grant 404 controls."
+    },
+    {
+      "id": "SEC-109",
+      "attack": "Scheduler CLI/private scheduled transport; machine actor invokes an installed/attested operation whose emergency-disable state is disabled or unreadable; expect RELEASE_OPERATION_DISABLED or fail-closed unavailability before any scheduled money/domain handler; enabled private-attestation control succeeds."
+    },
+    {
+      "id": "SEC-112",
+      "attack": "Staff recovery-link issue; school administrator targets an in-school account that also holds live tenant-root user_roles or higher authority, including in-transaction changes/incomplete reads; expect 403 before link or provider effect, with grantable user_roles positive controls."
+    },
+    {
+      "id": "SEC-122",
+      "attack": "Public provider sign-in/refresh/logout and recovery budget admission; anonymous one-address flood exhausts its narrow allowance; expect narrower refusal without charging shared or any other scope, another address remains admissible, duplicate scope charges and row-cap overshoot refuse atomically."
+    }
+  ],
+  "ledger_update_ids": [
+    "SEC-009",
+    "SEC-016",
+    "SEC-019",
+    "SEC-024",
+    "SEC-025",
+    "SEC-028",
+    "SEC-029",
+    "SEC-032",
+    "SEC-040",
+    "SEC-049",
+    "SEC-050",
+    "SEC-055",
+    "SEC-058",
+    "SEC-059",
+    "SEC-061",
+    "SEC-062",
+    "SEC-065",
+    "SEC-071",
+    "SEC-072",
+    "SEC-074",
+    "SEC-077",
+    "SEC-078",
+    "SEC-080",
+    "SEC-081",
+    "SEC-083",
+    "SEC-087",
+    "SEC-088",
+    "SEC-089",
+    "SEC-090",
+    "SEC-091",
+    "SEC-092",
+    "SEC-094",
+    "SEC-097",
+    "SEC-098",
+    "SEC-099",
+    "SEC-100",
+    "SEC-101",
+    "SEC-102",
+    "SEC-103",
+    "SEC-104",
+    "SEC-105",
+    "SEC-106",
+    "SEC-110",
+    "SEC-111",
+    "SEC-112",
+    "SEC-117",
+    "SEC-123",
+    "SEC-124"
+  ],
+  "source_ledger_original_bytes": 339559,
+  "source_ledger_original_sha256": "d45bde04a99860bd64ff70276a35e5f68a985134e341fe78944ca834d166e88f",
+  "external_evidence": "/Users/milto/Projects/BrightPath-runtime/security-lab/findings/ledger-recount-F-92b7e80ed9.md",
+  "historical_retest_rule": "Historical closure retained only for recorded full attack on a rebuilt commit containing the fix. This is not a new F production-mode round. Partial/indirect/no-positive-control retests do not close the whole finding.",
+  "severity_rule": "High/Critical list includes conditional High and High wire-contract descriptions; SEC-082b is explicitly Low after the scanner split, not a High product finding."
+}

@@ -1,0 +1,226 @@
+COMMAND: adb -s DRGGAM2872506159 logcat -d --pid=10852 -v threadtime
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 21837
+NORMALIZATION: trailing horizontal whitespace removed; exact pre-normalization bytes are archived in r6-output-whitespace-originals.json.
+REDACTION: local VM service authorization path removed; other log content unchanged.
+--------- beginning of main
+12-08 05:07:57.174 10852 10852 I path.brightpat: Late-enabling -Xcheck:jni
+12-08 05:07:57.217 10852 10852 E path.brightpat: Unknown bits set in runtime_flags: 0x8000
+12-08 05:07:59.430 10852 10852 I Perf    : Connecting to perf service.
+12-08 05:07:59.510 10852 10852 I path.brightpat: Waiting for a blocking GC ClassLinker
+12-08 05:07:59.519 10852 10852 I path.brightpat: WaitForGcToComplete blocked ClassLinker on ClassLinker for 9.537ms
+12-08 05:07:59.521 10852 10852 D FLTFireContextHolder: received application context.
+12-08 05:07:59.580 10852 10852 D WM-WrkMgrInitializer: Initializing WorkManager with default configuration.
+12-08 05:07:59.747 10852 10852 D WM-PackageManagerHelper: androidx.work.impl.background.systemjob.SystemJobService enabled
+12-08 05:07:59.747 10852 10852 D WM-Schedulers: Created SystemJobScheduler and enabled SystemJobService
+12-08 05:07:59.891 10852 10876 D WM-ForceStopRunnable: The default process name was not specified.
+12-08 05:07:59.894 10852 10876 D WM-ForceStopRunnable: Performing cleanup operations.
+12-08 05:07:59.950 10852 10877 E Perf    : Fail to get file list school.brightpath.brightpath
+12-08 05:07:59.951 10852 10877 E Perf    : getFolderSize() : Exception_1 = java.lang.NullPointerException: Attempt to get length of null array
+12-08 05:07:59.951 10852 10877 E Perf    : Fail to get file list school.brightpath.brightpath
+12-08 05:07:59.951 10852 10877 E Perf    : getFolderSize() : Exception_1 = java.lang.NullPointerException: Attempt to get length of null array
+12-08 05:08:00.038 10852 10876 D WM-ForceStopRunnable: Application was force-stopped, rescheduling.
+12-08 05:08:00.108 10852 10883 D skia    : [SkFontMgr Android Parser] '/product/etc/fonts_customization.xml' could not be opened
+12-08 05:08:00.170 10852 10876 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+12-08 05:08:00.197 10852 10852 W path.brightpath: type=1400 audit(0.0:4816): avc: denied { read } for name="max_map_count" dev="proc" ino=372523 scontext=u:r:untrusted_app:s0:c218,c256,c512,c768 tcontext=u:object_r:proc_max_map_count:s0 tclass=file permissive=0
+12-08 05:08:00.241 10852 10886 D vulkan  : searching for layers in '/data/app/school.brightpath.brightpath-WS2YJIyAT7Opk-0npBR3pw==/lib/arm64'
+12-08 05:08:00.242 10852 10886 D vulkan  : searching for layers in '/data/app/school.brightpath.brightpath-WS2YJIyAT7Opk-0npBR3pw==/base.apk!/lib/arm64-v8a'
+12-08 05:08:00.252 10852 10886 I AdrenoVK: QUALCOMM build          : f2ab992, I401605978b
+12-08 05:08:00.252 10852 10886 I AdrenoVK: Build Date              : 09/28/19
+12-08 05:08:00.252 10852 10886 I AdrenoVK: Shader Compiler Version : EV031.27.05.01
+12-08 05:08:00.252 10852 10886 I AdrenoVK: Local Branch            :
+12-08 05:08:00.252 10852 10886 I AdrenoVK: Remote Branch           :
+12-08 05:08:00.252 10852 10886 I AdrenoVK: Remote Branch           :
+12-08 05:08:00.252 10852 10886 I AdrenoVK: Reconstruct Branch      :
+12-08 05:08:00.252 10852 10886 I AdrenoVK: Build Config            : S L 8.0.11 AArch64
+12-08 05:08:00.261 10852 10896 I flutter : The Dart VM service is listening on http://127.0.0.1:43112/[LOCAL VM SERVICE AUTH REDACTED]/
+12-08 05:08:00.271 10852 10886 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(62)] Using the Impeller rendering backend (Vulkan).
+12-08 05:08:00.277 10852 10852 W 1.raster: type=1400 audit(0.0:4817): avc: denied { search } for name="kgsl-3d0" dev="sysfs" ino=30653 scontext=u:r:untrusted_app:s0:c218,c256,c512,c768 tcontext=u:object_r:sysfs_kgsl:s0 tclass=dir permissive=0
+12-08 05:08:00.277 10852 10886 I AdrenoGLES: QUALCOMM build                   : f2ab992, I401605978b
+12-08 05:08:00.277 10852 10886 I AdrenoGLES: Build Date                       : 09/28/19
+12-08 05:08:00.277 10852 10886 I AdrenoGLES: OpenGL ES Shader Compiler Version: EV031.27.05.01
+12-08 05:08:00.277 10852 10886 I AdrenoGLES: Local Branch                     :
+12-08 05:08:00.277 10852 10886 I AdrenoGLES: Remote Branch                    :
+12-08 05:08:00.277 10852 10886 I AdrenoGLES: Remote Branch                    :
+12-08 05:08:00.277 10852 10886 I AdrenoGLES: Reconstruct Branch               :
+12-08 05:08:00.277 10852 10886 I AdrenoGLES: Build Config                     : S L 8.0.11 AArch64
+12-08 05:08:00.282 10852 10886 I AdrenoGLES: PFP: 0x005ff112, ME: 0x005ff066
+12-08 05:08:00.287 10852 10886 W AdrenoUtils: <ReadGpuID_from_sysfs:194>: Failed to open /sys/class/kgsl/kgsl-3d0/gpu_model
+12-08 05:08:00.287 10852 10886 W AdrenoUtils: <ReadGpuID:218>: Failed to read chip ID from gpu_model. Fallback to use the GSL path
+12-08 05:08:00.310 10852 10886 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+12-08 05:08:00.476 10852 10852 D FLTFireContextHolder: received application context.
+12-08 05:08:00.479 10852 10852 I path.brightpat: Waiting for a blocking GC ClassLinker
+12-08 05:08:00.489 10852 10852 I path.brightpat: WaitForGcToComplete blocked ClassLinker on ClassLinker for 9.928ms
+12-08 05:08:00.540 10852 10852 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getUnsafe()Lsun/misc/Unsafe; (greylist,core-platform-api, linking, allowed)
+12-08 05:08:00.540 10852 10852 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->objectFieldOffset(Ljava/lang/reflect/Field;)J (greylist,core-platform-api, linking, allowed)
+12-08 05:08:00.541 10852 10852 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->putObject(Ljava/lang/Object;JLjava/lang/Object;)V (greylist, linking, allowed)
+12-08 05:08:00.560 10852 10852 W path.brightpat: Accessing hidden method Landroid/content/ContextWrapper;->getDisplay()Landroid/view/Display; (greylist, linking, allowed)
+12-08 05:08:00.638 10852 10852 W path.brightpat: Accessing hidden method Landroid/view/WindowInsets$Type;->systemBars()I (blacklist, linking, denied)
+12-08 05:08:00.640 10852 10852 I chatty  : uid=10218(school.brightpath.brightpath) identical 1 line
+12-08 05:08:00.641 10852 10852 W path.brightpat: Accessing hidden method Landroid/view/WindowInsets$Type;->systemBars()I (blacklist, linking, denied)
+12-08 05:08:00.711 10852 10852 W path.brightpat: Accessing hidden method Landroid/view/accessibility/AccessibilityNodeInfo;->getSourceNodeId()J (greylist, reflection, allowed)
+12-08 05:08:00.711 10852 10852 W path.brightpat: Accessing hidden method Landroid/view/accessibility/AccessibilityRecord;->getSourceNodeId()J (greylist, reflection, allowed)
+12-08 05:08:00.711 10852 10852 W path.brightpat: Accessing hidden field Landroid/view/accessibility/AccessibilityNodeInfo;->mChildNodeIds:Landroid/util/LongArray; (greylist, reflection, allowed)
+12-08 05:08:00.712 10852 10852 W path.brightpat: Accessing hidden method Landroid/util/LongArray;->get(I)J (greylist, reflection, allowed)
+12-08 05:08:00.800 10852 10852 I flutter : [SentryService] No SENTRY_DSN configured — crash reporting disabled (debug). Set --dart-define=SENTRY_DSN=... to enable.
+12-08 05:08:01.441 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getObject(Ljava/lang/Object;J)Ljava/lang/Object; (greylist, linking, allowed)
+12-08 05:08:01.441 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->putObject(Ljava/lang/Object;JLjava/lang/Object;)V (greylist, linking, allowed)
+12-08 05:08:01.444 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->putInt(Ljava/lang/Object;JI)V (greylist, linking, allowed)
+12-08 05:08:01.448 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getInt(Ljava/lang/Object;J)I (greylist, linking, allowed)
+12-08 05:08:01.449 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getLong(Ljava/lang/Object;J)J (greylist,core-platform-api, linking, allowed)
+12-08 05:08:01.454 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->putLong(Ljava/lang/Object;JJ)V (greylist, linking, allowed)
+12-08 05:08:01.456 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->allocateInstance(Ljava/lang/Class;)Ljava/lang/Object; (greylist, linking, allowed)
+12-08 05:08:01.459 10852 10900 W path.brightpat: Accessing hidden method Llibcore/io/Memory;->peekLong(JZ)J (greylist, reflection, allowed)
+12-08 05:08:01.460 10852 10900 W path.brightpat: Accessing hidden method Llibcore/io/Memory;->pokeLong(JJZ)V (greylist, reflection, allowed)
+12-08 05:08:01.460 10852 10900 W path.brightpat: Accessing hidden method Llibcore/io/Memory;->pokeInt(JIZ)V (greylist, reflection, allowed)
+12-08 05:08:01.460 10852 10900 W path.brightpat: Accessing hidden method Llibcore/io/Memory;->peekInt(JZ)I (greylist, reflection, allowed)
+12-08 05:08:01.460 10852 10900 W path.brightpat: Accessing hidden method Llibcore/io/Memory;->pokeByte(JB)V (greylist, reflection, allowed)
+12-08 05:08:01.460 10852 10900 W path.brightpat: Accessing hidden method Llibcore/io/Memory;->peekByte(J)B (greylist, reflection, allowed)
+12-08 05:08:01.460 10852 10900 W path.brightpat: Accessing hidden method Llibcore/io/Memory;->pokeByteArray(J[BII)V (greylist, reflection, allowed)
+12-08 05:08:01.460 10852 10900 W path.brightpat: Accessing hidden method Llibcore/io/Memory;->peekByteArray(J[BII)V (greylist, reflection, allowed)
+12-08 05:08:01.460 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->arrayBaseOffset(Ljava/lang/Class;)I (greylist,core-platform-api, linking, allowed)
+12-08 05:08:01.461 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->arrayIndexScale(Ljava/lang/Class;)I (greylist, linking, allowed)
+12-08 05:08:01.462 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getInt(Ljava/lang/Object;J)I (greylist, reflection, allowed)
+12-08 05:08:01.462 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->putInt(Ljava/lang/Object;JI)V (greylist, reflection, allowed)
+12-08 05:08:01.462 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getLong(Ljava/lang/Object;J)J (greylist,core-platform-api, reflection, allowed)
+12-08 05:08:01.462 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->putLong(Ljava/lang/Object;JJ)V (greylist, reflection, allowed)
+12-08 05:08:01.462 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getObject(Ljava/lang/Object;J)Ljava/lang/Object; (greylist, reflection, allowed)
+12-08 05:08:01.462 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->putObject(Ljava/lang/Object;JLjava/lang/Object;)V (greylist, reflection, allowed)
+12-08 05:08:01.463 10852 10900 W path.brightpat: Accessing hidden field Ljava/nio/Buffer;->address:J (greylist, reflection, allowed)
+12-08 05:08:01.481 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getInt(Ljava/lang/Object;J)I (greylist, linking, allowed)
+12-08 05:08:01.481 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getObject(Ljava/lang/Object;J)Ljava/lang/Object; (greylist, linking, allowed)
+12-08 05:08:01.486 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getInt(Ljava/lang/Object;J)I (greylist, linking, allowed)
+12-08 05:08:01.486 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getObject(Ljava/lang/Object;J)Ljava/lang/Object; (greylist, linking, allowed)
+12-08 05:08:01.549 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->putInt(Ljava/lang/Object;JI)V (greylist, linking, allowed)
+12-08 05:08:01.549 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->putObject(Ljava/lang/Object;JLjava/lang/Object;)V (greylist, linking, allowed)
+12-08 05:08:01.616 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getInt(Ljava/lang/Object;J)I (greylist, linking, allowed)
+12-08 05:08:01.616 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getObject(Ljava/lang/Object;J)Ljava/lang/Object; (greylist, linking, allowed)
+12-08 05:08:01.664 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getObject(Ljava/lang/Object;J)Ljava/lang/Object; (greylist, linking, allowed)
+12-08 05:08:01.664 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->putInt(Ljava/lang/Object;JI)V (greylist, linking, allowed)
+12-08 05:08:01.664 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->putObject(Ljava/lang/Object;JLjava/lang/Object;)V (greylist, linking, allowed)
+12-08 05:08:01.689 10852 10900 W path.brightpat: Accessing hidden method Lsun/misc/Unsafe;->getObject(Ljava/lang/Object;J)Ljava/lang/Object; (greylist, linking, allowed)
+12-08 05:08:01.693 10852 10900 D FlutterSecureStorage: No data found in EncryptedSharedPreferences.
+12-08 05:08:01.698 10852 10900 W FlutterSecureStorage: Algorithm changed detected.
+12-08 05:08:01.699 10852 10900 E FlutterSecureStorage: Key mismatch detected during cipher initialization: Algorithm changed detected
+12-08 05:08:01.699 10852 10900 E FlutterSecureStorage: This typically occurs after an algorithm change.
+12-08 05:08:01.699 10852 10900 E FlutterSecureStorage: Stored key cannot be decrypted with current algorithm.
+12-08 05:08:01.699 10852 10900 I FlutterSecureStorage: migrateOnAlgorithmChange is enabled. Attempting data migration...
+12-08 05:08:01.699 10852 10900 I FlutterSecureStorage: Starting data migration from saved to current cipher algorithms...
+12-08 05:08:01.708 10852 10900 W KeyStore: KeyStore exception
+12-08 05:08:01.708 10852 10900 W KeyStore: android.os.ServiceSpecificException:  (code 7)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at android.os.Parcel.createException(Parcel.java:2085)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at android.os.Parcel.readException(Parcel.java:2039)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at android.os.Parcel.readException(Parcel.java:1987)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at android.security.keystore.IKeystoreService$Stub$Proxy.get(IKeystoreService.java:978)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at android.security.KeyStore.get(KeyStore.java:236)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at android.security.KeyStore.get(KeyStore.java:225)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at android.security.keystore.AndroidKeyStoreSpi.engineGetCertificate(AndroidKeyStoreSpi.java:160)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at java.security.KeyStore.getCertificate(KeyStore.java:1120)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.KeyCipherImplementationRSA18.createRSAKeysIfNeeded(KeyCipherImplementationRSA18.java:124)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.KeyCipherImplementationRSA18.<init>(KeyCipherImplementationRSA18.java:37)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.KeyCipherAlgorithm$$ExternalSyntheticLambda0.apply(D8$$SyntheticClass:0)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.StorageCipherFactory.getSavedKeyCipher(StorageCipherFactory.java:116)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.migrateData(FlutterSecureStorage.java:348)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.handleKeyMismatch(FlutterSecureStorage.java:926)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.initializeStorageCipher(FlutterSecureStorage.java:272)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.initialize(FlutterSecureStorage.java:251)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStoragePlugin$MethodRunner.run(FlutterSecureStoragePlugin.java:168)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at android.os.Handler.handleCallback(Handler.java:883)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at android.os.Looper.loop(Looper.java:214)
+12-08 05:08:01.708 10852 10900 W KeyStore: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-08 05:08:01.711 10852 10900 W KeyStore: KeyStore exception
+12-08 05:08:01.711 10852 10900 W KeyStore: android.os.ServiceSpecificException:  (code 7)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at android.os.Parcel.createException(Parcel.java:2085)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at android.os.Parcel.readException(Parcel.java:2039)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at android.os.Parcel.readException(Parcel.java:1987)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at android.security.keystore.IKeystoreService$Stub$Proxy.get(IKeystoreService.java:978)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at android.security.KeyStore.get(KeyStore.java:236)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at android.security.KeyStore.get(KeyStore.java:225)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at android.security.keystore.AndroidKeyStoreSpi.engineGetCertificate(AndroidKeyStoreSpi.java:165)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at java.security.KeyStore.getCertificate(KeyStore.java:1120)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.KeyCipherImplementationRSA18.createRSAKeysIfNeeded(KeyCipherImplementationRSA18.java:124)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.KeyCipherImplementationRSA18.<init>(KeyCipherImplementationRSA18.java:37)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.KeyCipherAlgorithm$$ExternalSyntheticLambda0.apply(D8$$SyntheticClass:0)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.StorageCipherFactory.getSavedKeyCipher(StorageCipherFactory.java:116)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.migrateData(FlutterSecureStorage.java:348)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.handleKeyMismatch(FlutterSecureStorage.java:926)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.initializeStorageCipher(FlutterSecureStorage.java:272)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.initialize(FlutterSecureStorage.java:251)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStoragePlugin$MethodRunner.run(FlutterSecureStoragePlugin.java:168)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at android.os.Handler.handleCallback(Handler.java:883)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at android.os.Looper.loop(Looper.java:214)
+12-08 05:08:01.711 10852 10900 W KeyStore: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-08 05:08:02.671 10852 10903 D SharedPreferencesImpl: Time required to fsync /data/user/0/school.brightpath.brightpath/shared_prefs/FlutterSecureStorageConfiguration:FlutterSecureStorage.xml: [<1: 0, <2: 0, <4: 0, <8: 0, <16: 0, <32: 0, <64: 0, <128: 0, <256: 0, <512: 0, <1024: 1, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+12-08 05:08:02.776 10852 10900 I FlutterSecureStorage: Detected non-biometric migration: FROM=com.it_nomads.fluttersecurestorage.ciphers.KeyCipherImplementationRSA18@5fe3759, TO=AES_GCM_NoPadding
+12-08 05:08:02.776 10852 10900 I FlutterSecureStorage: Starting non-biometric migration (no authentication required)...
+12-08 05:08:02.776 10852 10900 D FlutterSecureStorage: Step 1/6: Initializing saved cipher...
+12-08 05:08:02.852 10852 10900 D FlutterSecureStorage: Step 2/6: Decrypting all data with saved cipher...
+12-08 05:08:02.853 10852 10900 D FlutterSecureStorage: Successfully decrypted 0 items with saved cipher
+12-08 05:08:02.853 10852 10900 D FlutterSecureStorage: Step 3/6: Deleting old RSA key from Android KeyStore...
+12-08 05:08:02.884 10852 10900 D FlutterSecureStorage: Old key deleted from KeyStore
+12-08 05:08:02.884 10852 10900 D FlutterSecureStorage: Step 4/6: Updating algorithm markers to current...
+12-08 05:08:02.884 10852 10900 D FlutterSecureStorage: Algorithm markers updated to current
+12-08 05:08:02.884 10852 10900 D FlutterSecureStorage: Step 5/6: Initializing current cipher with fresh AES key...
+12-08 05:08:02.890 10852 10900 W KeyStore: KeyStore exception
+12-08 05:08:02.890 10852 10900 W KeyStore: android.os.ServiceSpecificException:  (code 7)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at android.os.Parcel.createException(Parcel.java:2085)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at android.os.Parcel.readException(Parcel.java:2039)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at android.os.Parcel.readException(Parcel.java:1987)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at android.security.keystore.IKeystoreService$Stub$Proxy.get(IKeystoreService.java:978)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at android.security.KeyStore.get(KeyStore.java:236)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at android.security.KeyStore.get(KeyStore.java:225)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at android.security.keystore.AndroidKeyStoreSpi.engineGetCertificate(AndroidKeyStoreSpi.java:160)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at java.security.KeyStore.getCertificate(KeyStore.java:1120)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.KeyCipherImplementationRSA18.createRSAKeysIfNeeded(KeyCipherImplementationRSA18.java:124)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.KeyCipherImplementationRSA18.<init>(KeyCipherImplementationRSA18.java:37)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.KeyCipherImplementationRSAOAEP.<init>(KeyCipherImplementationRSAOAEP.java:25)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.KeyCipherAlgorithm$$ExternalSyntheticLambda1.apply(D8$$SyntheticClass:0)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.StorageCipherFactory.getCurrentStorageCipher(StorageCipherFactory.java:76)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.migrateNonBiometric(FlutterSecureStorage.java:542)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.migrateData(FlutterSecureStorage.java:364)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.handleKeyMismatch(FlutterSecureStorage.java:926)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.initializeStorageCipher(FlutterSecureStorage.java:272)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.initialize(FlutterSecureStorage.java:251)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStoragePlugin$MethodRunner.run(FlutterSecureStoragePlugin.java:168)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at android.os.Handler.handleCallback(Handler.java:883)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at android.os.Looper.loop(Looper.java:214)
+12-08 05:08:02.890 10852 10900 W KeyStore: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-08 05:08:02.897 10852 10900 W KeyStore: KeyStore exception
+12-08 05:08:02.897 10852 10900 W KeyStore: android.os.ServiceSpecificException:  (code 7)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at android.os.Parcel.createException(Parcel.java:2085)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at android.os.Parcel.readException(Parcel.java:2039)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at android.os.Parcel.readException(Parcel.java:1987)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at android.security.keystore.IKeystoreService$Stub$Proxy.get(IKeystoreService.java:978)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at android.security.KeyStore.get(KeyStore.java:236)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at android.security.KeyStore.get(KeyStore.java:225)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at android.security.keystore.AndroidKeyStoreSpi.engineGetCertificate(AndroidKeyStoreSpi.java:165)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at java.security.KeyStore.getCertificate(KeyStore.java:1120)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.KeyCipherImplementationRSA18.createRSAKeysIfNeeded(KeyCipherImplementationRSA18.java:124)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.KeyCipherImplementationRSA18.<init>(KeyCipherImplementationRSA18.java:37)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.KeyCipherImplementationRSAOAEP.<init>(KeyCipherImplementationRSAOAEP.java:25)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.KeyCipherAlgorithm$$ExternalSyntheticLambda1.apply(D8$$SyntheticClass:0)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.ciphers.StorageCipherFactory.getCurrentStorageCipher(StorageCipherFactory.java:76)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.migrateNonBiometric(FlutterSecureStorage.java:542)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.migrateData(FlutterSecureStorage.java:364)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.handleKeyMismatch(FlutterSecureStorage.java:926)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.initializeStorageCipher(FlutterSecureStorage.java:272)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.initialize(FlutterSecureStorage.java:251)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at com.it_nomads.fluttersecurestorage.FlutterSecureStoragePlugin$MethodRunner.run(FlutterSecureStoragePlugin.java:168)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at android.os.Handler.handleCallback(Handler.java:883)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at android.os.Looper.loop(Looper.java:214)
+12-08 05:08:02.897 10852 10900 W KeyStore: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-08 05:08:03.522 10852 10903 D SharedPreferencesImpl: Time required to fsync /data/user/0/school.brightpath.brightpath/shared_prefs/FlutterSecureKeyStorage.xml: [<1: 0, <2: 0, <4: 0, <8: 0, <16: 0, <32: 0, <64: 0, <128: 0, <256: 0, <512: 0, <1024: 1, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+12-08 05:08:03.641 10852 10900 I FlutterSecureStorage: Step 6/6: No data to migrate, continuing...
+12-08 05:08:03.641 10852 10900 I FlutterSecureStorage: Non-biometric migration completed successfully! Migrated 0 items.
+12-08 05:08:03.641 10852 10900 I FlutterSecureStorage: Data migration completed successfully!
+12-08 05:08:04.248 10852 10852 I flutter : [UpdateChecker] Version check failed (non-blocking): DioException [connection error]: The connection errored: Failed host lookup: 'bp-staging-b.localhost' This indicates an error which most likely cannot be solved by the library.
+12-08 05:08:04.249 10852 10852 I flutter : Error: SocketException: Failed host lookup: 'bp-staging-b.localhost' (OS Error: No address associated with hostname, errno = 7)
+12-08 05:08:04.337 10852 10885 D WM-SystemJobScheduler: Scheduling work ID c49f28ac-46fd-4dab-aeb3-fadd93c21d24Job ID 0
+12-08 05:08:04.352 10852 10885 D WM-PackageManagerHelper: androidx.work.impl.background.systemalarm.RescheduleReceiver enabled
+12-08 05:08:06.301 10852 10978 D ProfileInstaller: Installing profile for school.brightpath.brightpath
+
+RESULT: r6-85-profile-logcat exit_code=0 timed_out=false

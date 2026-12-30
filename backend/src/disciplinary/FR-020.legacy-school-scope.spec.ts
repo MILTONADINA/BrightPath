@@ -9,6 +9,7 @@ import { RateLimitService } from '../cache/rate-limit.service';
 import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
 import { DisciplinaryCounselingService } from './disciplinary-counseling.service';
+import { CounselingLegacyAccessService } from '../counseling/counseling-legacy-access.service';
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
 import { DisciplinaryController } from './disciplinary.controller';
 import { DisciplinaryActionsController } from './disciplinary-actions.controller';
@@ -255,21 +256,29 @@ describe('FR-020 legacy discipline: tenant AND school-leaf predicates', () => {
   });
 
   it('counseling list and update are school-leaf scoped', async () => {
-    prisma.user_roles.findMany.mockResolvedValue([
-      { role: 'counselor', organization_id: SCHOOL_A },
-    ]);
-    const service = new DisciplinaryCounselingService(asPrisma(prisma));
-    await service.findCounselingSessions(actor);
+    // Feature 10 FR-007: the school scope is the capability scope (school A),
+    // never a role row; the caller's own staff row is the assignment.
+    prisma.staff.findFirst.mockResolvedValue({ id: 'staff-a' });
+    const scopeA = { tenantWide: false, organizationIds: [SCHOOL_A] };
+    const access = new CounselingLegacyAccessService(asPrisma(prisma), {
+      log: jest.fn(),
+    } as never);
+    const service = new DisciplinaryCounselingService(asPrisma(prisma), access);
+    await service.findCounselingSessions(actor, scopeA);
     expect(
       prisma.counseling_sessions.findMany.mock.calls[0][0].where,
     ).toMatchObject({ tenant_id: TENANT, students: SCHOOL_LEAF });
+    expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
     await expect(
-      service.updateCounselingSession(ID, actor, { notes: 'n' }),
+      service.updateCounselingSession(ID, actor, scopeA, { notes: 'n' }),
     ).rejects.toThrow(NotFoundException);
   });
 
   it('stats count only rows of the caller schools', async () => {
-    const service = new DisciplinaryStatsService(asPrisma(prisma));
+    const service = new DisciplinaryStatsService(
+      asPrisma(prisma),
+      {} as CounselingLegacyAccessService,
+    );
     await service.getDisciplinaryStats(actor);
     expect(
       prisma.behavior_incidents.count.mock.calls[0][0].where,
@@ -356,6 +365,11 @@ describe('FR-020 conduct throttle class', () => {
       students: {
         findFirst: jest.fn().mockResolvedValue({ organization_id: SCHOOL_A }),
       },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: SCHOOL_A }]),
+      },
     };
     const rateLimit = {
       check: jest
@@ -369,6 +383,7 @@ describe('FR-020 conduct throttle class', () => {
         rateLimit as unknown as RateLimitService,
         res,
         TENANT,
+        ACTOR,
         STUDENT,
       ),
     ).rejects.toThrow(ThrottlerException);
@@ -386,6 +401,11 @@ describe('FR-020 conduct throttle class', () => {
   it('an unknown student consumes no school budget (no existence oracle)', async () => {
     const prisma = {
       students: { findFirst: jest.fn().mockResolvedValue(null) },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: SCHOOL_A }]),
+      },
     };
     const rateLimit = { check: jest.fn() };
     await assertConductSchoolIntakeBudget(
@@ -393,6 +413,7 @@ describe('FR-020 conduct throttle class', () => {
       rateLimit as unknown as RateLimitService,
       undefined,
       TENANT,
+      ACTOR,
       STUDENT,
     );
     expect(rateLimit.check).not.toHaveBeenCalled();

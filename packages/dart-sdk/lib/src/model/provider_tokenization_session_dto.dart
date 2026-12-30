@@ -22,10 +22,8 @@ part 'provider_tokenization_session_dto.g.dart';
 @BuiltValue()
 abstract class ProviderTokenizationSessionDto
     implements
-        Built<
-          ProviderTokenizationSessionDto,
-          ProviderTokenizationSessionDtoBuilder
-        > {
+        Built<ProviderTokenizationSessionDto,
+            ProviderTokenizationSessionDtoBuilder> {
   /// Durable client intent id (idempotency identity)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -56,9 +54,9 @@ abstract class ProviderTokenizationSessionDto
 
   ProviderTokenizationSessionDto._();
 
-  factory ProviderTokenizationSessionDto([
-    void updates(ProviderTokenizationSessionDtoBuilder b),
-  ]) = _$ProviderTokenizationSessionDto;
+  factory ProviderTokenizationSessionDto(
+          [void updates(ProviderTokenizationSessionDtoBuilder b)]) =
+      _$ProviderTokenizationSessionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderTokenizationSessionDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$ProviderTokenizationSessionDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderTokenizationSessionDto,
-    _$ProviderTokenizationSessionDto,
+    _$ProviderTokenizationSessionDto
   ];
 
   @override
@@ -107,9 +105,8 @@ class _$ProviderTokenizationSessionDtoSerializer
     yield r'environment';
     yield serializers.serialize(
       object.environment,
-      specifiedType: const FullType(
-        ProviderTokenizationSessionDtoEnvironmentEnum,
-      ),
+      specifiedType:
+          const FullType(ProviderTokenizationSessionDtoEnvironmentEnum),
     );
     yield r'country';
     yield serializers.serialize(
@@ -129,11 +126,9 @@ class _$ProviderTokenizationSessionDtoSerializer
     ProviderTokenizationSessionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -179,9 +174,8 @@ class _$ProviderTokenizationSessionDtoSerializer
         case r'environment':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderTokenizationSessionDtoEnvironmentEnum,
-            ),
+            specifiedType:
+                const FullType(ProviderTokenizationSessionDtoEnvironmentEnum),
           ) as ProviderTokenizationSessionDtoEnvironmentEnum;
           result.environment = valueDes;
           break;
@@ -237,10 +231,11 @@ class ProviderTokenizationSessionDtoEnvironmentEnum extends EnumClass {
       _$providerTokenizationSessionDtoEnvironmentEnum_LIVE;
 
   static Serializer<ProviderTokenizationSessionDtoEnvironmentEnum>
-  get serializer => _$providerTokenizationSessionDtoEnvironmentEnumSerializer;
+      get serializer =>
+          _$providerTokenizationSessionDtoEnvironmentEnumSerializer;
 
   const ProviderTokenizationSessionDtoEnvironmentEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderTokenizationSessionDtoEnvironmentEnum> get values =>
       _$providerTokenizationSessionDtoEnvironmentEnumValues;

@@ -1,5 +1,17 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ReportCardEmailService } from './report-card-email.service';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
+
+// Follow-up 2 (FR-014): these cases exercise delivery once the publication
+// gate admits (every covered grade published to a learner/guardian audience,
+// which no FIRST_SCHOOL_PORTAL_V1 grade is). The gate itself is proved in
+// learner-grade-notification.FR-014.spec.ts.
+jest.mock('../academic-publication/learner-grade-publication.helper', () => ({
+  ...jest.requireActual(
+    '../academic-publication/learner-grade-publication.helper',
+  ),
+  assertLearnerGradesPublished: jest.fn().mockResolvedValue(undefined),
+}));
 
 const TENANT = '11111111-1111-1111-1111-111111111111';
 const USER = '22222222-2222-2222-2222-222222222222';
@@ -37,41 +49,44 @@ describe('ReportCardEmailService', () => {
   let service: ReportCardEmailService;
 
   beforeEach(() => {
-    prisma = {
-      $transaction: jest.fn(),
-      $queryRaw: jest.fn().mockResolvedValue([]),
-      $executeRaw: jest.fn().mockResolvedValue(1),
-      profiles: {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
+    prisma = staffedAt(
+      {
+        $transaction: jest.fn(),
+        $queryRaw: jest.fn().mockResolvedValue([]),
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        profiles: {
+          findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
+        },
+        students: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: STUDENT,
+            first_name: 'Ada',
+            last_name: 'Lee',
+            guardian_email: dto.recipientEmail,
+          }),
+        },
+        student_guardians: { findFirst: jest.fn().mockResolvedValue(null) },
+        student_enrollments: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              class_section_id: 'class-a',
+              class_sections: { class_teacher_id: STAFF },
+            },
+          ]),
+        },
+        staff: { findFirst: jest.fn().mockResolvedValue({ id: STAFF }) },
+        timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
+        class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+        terms: { findFirst: jest.fn().mockResolvedValue({ id: TERM }) },
+        report_card_email_log: {
+          // Idempotency dedup: no prior log in the happy path → proceeds to create.
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({ id: 'log1' }),
+          update: jest.fn().mockResolvedValue({}),
+        },
       },
-      students: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: STUDENT,
-          first_name: 'Ada',
-          last_name: 'Lee',
-          guardian_email: dto.recipientEmail,
-        }),
-      },
-      student_guardians: { findFirst: jest.fn().mockResolvedValue(null) },
-      student_enrollments: {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            class_section_id: 'class-a',
-            class_sections: { class_teacher_id: STAFF },
-          },
-        ]),
-      },
-      staff: { findFirst: jest.fn().mockResolvedValue({ id: STAFF }) },
-      timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
-      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-      terms: { findFirst: jest.fn().mockResolvedValue({ id: TERM }) },
-      report_card_email_log: {
-        // Idempotency dedup: no prior log in the happy path → proceeds to create.
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: 'log1' }),
-        update: jest.fn().mockResolvedValue({}),
-      },
-    };
+      'school-1',
+    );
     prisma.$transaction.mockImplementation(
       async (work: (tx: typeof prisma) => unknown) => work(prisma),
     );
@@ -122,6 +137,11 @@ describe('ReportCardEmailService', () => {
     expect(
       prisma.report_card_email_log.update.mock.calls[0][0].data.status,
     ).toBe('sent');
+    // INV-TENANCY-001: the outcome write is predicated on the caller tenant.
+    expect(prisma.report_card_email_log.update.mock.calls[0][0].where).toEqual({
+      id: 'log1',
+      tenant_id: TENANT,
+    });
     expect(res).toEqual({ success: true, logId: 'log1', status: 'sent' });
   });
 
@@ -256,6 +276,16 @@ describe('ReportCardEmailService', () => {
         tenant_id: TENANT,
         teacher_id: USER,
         class_section_id: { in: ['subject-section'] },
+        AND: [
+          {
+            class_sections: {
+              OR: [
+                { classes: { organization_id: { in: ['school-1'] } } },
+                { programs: { organization_id: { in: ['school-1'] } } },
+              ],
+            },
+          },
+        ],
       },
       select: { id: true },
     });
@@ -401,6 +431,11 @@ describe('ReportCardEmailService', () => {
     expect(
       prisma.report_card_email_log.update.mock.calls[0][0].data.status,
     ).toBe('failed');
+    // INV-TENANCY-001: the failure write is predicated on the caller tenant.
+    expect(prisma.report_card_email_log.update.mock.calls[0][0].where).toEqual({
+      id: 'log1',
+      tenant_id: TENANT,
+    });
   });
 
   it('throws NotFound when the term is outside the tenant', async () => {

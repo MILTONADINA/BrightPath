@@ -189,7 +189,10 @@ describe('assertLmsSubmitAllowed', () => {
         allow_late_submission: null,
       }),
     );
-    await expect(call()).resolves.toMatchObject({ isLate: true, review: 'REVIEW_REQUIRED' });
+    await expect(call()).resolves.toMatchObject({
+      isLate: true,
+      review: 'REVIEW_REQUIRED',
+    });
   });
 
   it("returns status 'late' past the due date when late work is allowed", async () => {
@@ -239,9 +242,16 @@ describe('legacyLatenessProjection', () => {
     ['LATE', 'late', 'REVIEW_REQUIRED'],
     ['REVIEW_REQUIRED', 'late', 'REVIEW_REQUIRED'],
     [null, 'submitted', 'NONE'],
-  ])('maps %s to legacy status %s and review %s, treatment none', (fact, status, review) => {
-    expect(legacyLatenessProjection(fact)).toEqual({ status, review, lateTreatment: 'none' });
-  });
+  ])(
+    'maps %s to legacy status %s and review %s, treatment none',
+    (fact, status, review) => {
+      expect(legacyLatenessProjection(fact)).toEqual({
+        status,
+        review,
+        lateTreatment: 'none',
+      });
+    },
+  );
 
   it('never reads late_penalty_percent (no mark input exists on the projection)', () => {
     expect(legacyLatenessProjection.length).toBe(1);
@@ -264,16 +274,26 @@ describe('BP-BLUEPRINT-0656-001', () => {
       extensionDueAt: null,
       transferStartedAt: new Date('2026-06-01T11:58:00.000Z'),
     });
-    expect(delayed).toEqual({ classification: 'REVIEW_REQUIRED', reviewState: 'OPEN' });
+    expect(delayed).toEqual({
+      classification: 'REVIEW_REQUIRED',
+      reviewState: 'OPEN',
+    });
     expect(legacyLatenessProjection(delayed.classification)).toEqual({
       status: 'late',
       review: 'REVIEW_REQUIRED',
       lateTreatment: 'none',
     });
 
-    const plainLate = classifyLateness({ receiptAt, dueAt: due, extensionDueAt: null, transferStartedAt: null });
+    const plainLate = classifyLateness({
+      receiptAt,
+      dueAt: due,
+      extensionDueAt: null,
+      transferStartedAt: null,
+    });
     expect(plainLate).toEqual({ classification: 'LATE', reviewState: 'OPEN' });
-    expect(legacyLatenessProjection(plainLate.classification).review).toBe('REVIEW_REQUIRED');
+    expect(legacyLatenessProjection(plainLate.classification).review).toBe(
+      'REVIEW_REQUIRED',
+    );
 
     // The legacy policy no longer refuses the late receipt, whatever the flag says.
     const prisma = {
@@ -289,13 +309,20 @@ describe('BP-BLUEPRINT-0656-001', () => {
         }),
       },
     };
-    const policy = await assertLmsSubmitAllowed(prisma as unknown as PrismaService, {
-      assignmentId: 'a1',
-      tenantId: 't1',
-      studentId: 's1',
-      now: receiptAt,
+    const policy = await assertLmsSubmitAllowed(
+      prisma as unknown as PrismaService,
+      {
+        assignmentId: 'a1',
+        tenantId: 't1',
+        studentId: 's1',
+        now: receiptAt,
+      },
+    );
+    expect(policy).toMatchObject({
+      isLate: true,
+      review: 'REVIEW_REQUIRED',
+      lateTreatment: 'none',
     });
-    expect(policy).toMatchObject({ isLate: true, review: 'REVIEW_REQUIRED', lateTreatment: 'none' });
     expect(policy).not.toHaveProperty('penalty');
     const select = prisma.lms_assignments.findFirst.mock.calls[0][0].select;
     expect(select).not.toHaveProperty('late_penalty_percent');

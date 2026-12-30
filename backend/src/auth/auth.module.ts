@@ -1,17 +1,23 @@
+import { ModuleRef } from '@nestjs/core';
+import { admittedBeyondBaseline } from '../release-authority/signed-profile-opens.helper';
 import { Module, Global } from '@nestjs/common';
 import { NativeSessionController } from './native-session.controller';
 import { NativeSessionService } from './native-session.service';
 import { NativeOnlineProviderRevoker } from './native-provider-revocation-helper';
+import { providerInternalTransport } from './provider-internal-transport.helper';
+import { nativeCaptureLeaseMs } from './native-capture-lease.profile';
 import { NativeSessionChannelGuard } from './native-session-channel-guard';
 import { PassportModule } from '@nestjs/passport';
 import { SupabaseStrategy } from './supabase.strategy';
 import { createClient } from '@supabase/supabase-js';
+import { resolveSupabaseInternalUrl } from '../config/supabase-internal-url.config';
 import { RolesController } from './roles.controller';
 import { RolesPermissionsController } from './roles-permissions.controller';
 import { RolesContextsController } from './roles-contexts.controller';
 import { AuthController } from './auth.controller';
 import { AuthSessionController } from './auth-session.controller';
 import { AuthDevController } from './auth-dev.controller';
+import { authDevRoleRouteRegistered } from './auth-dev-config.helper';
 import { AuthIdentityController } from './auth-identity.controller';
 import { AuthUsernameController } from './auth-username.controller';
 import { AuthVerificationController } from './auth-verification.controller';
@@ -54,6 +60,8 @@ import {
   WEB_NATIVE_CREDENTIALS_RUNTIME,
   createWebNativeCredentialsRuntime,
 } from './web-native-credentials.helper';
+import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
+import type { ReleaseAdmissionSet } from '../release-authority/staging-boot-policy.loader';
 
 // INV-SEC-035: the BFF route exists only while BFF_WEB_SESSION_ENABLED=true.
 // Decided here, at module construction, so a disabled switch leaves no route.
@@ -89,6 +97,17 @@ const webNativeCredentialRoutes =
     ? [WebNativeCredentialsController]
     : [];
 
+// INV-SEC-102: the dev self-assign-role route exists only with an explicit
+// AUTH_DEV_ROLE_ROUTE_ENABLED=true in a non-release-restricted development/test
+// runtime. Decided here, at module construction; otherwise the route is a 404.
+// The offline OpenAPI export (non-serving entry, no listener) registers it for
+// documentation only, as for the BFF routes above.
+const authDevRoutes =
+  authDevRoleRouteRegistered(process.env) ||
+  process.env.SWAGGER_EXPORT === 'true'
+    ? [AuthDevController]
+    : [];
+
 @Global()
 @Module({
   imports: [PassportModule, EmailModule],
@@ -102,7 +121,7 @@ const webNativeCredentialRoutes =
     RolesPermissionsController,
     RolesContextsController,
     AuthController,
-    AuthDevController,
+    ...authDevRoutes,
     AuthIdentityController,
     AuthUsernameController,
     // O-05-2 (feature 05): /auth/impersonation/* is absent from the release-1
@@ -124,7 +143,10 @@ const webNativeCredentialRoutes =
           new NativeOnlineProviderRevoker(
             process.env.SUPABASE_URL || '',
             process.env.SUPABASE_ANON_KEY || '',
+            providerInternalTransport(process.env),
           ),
+          undefined,
+          nativeCaptureLeaseMs(),
         ),
     },
     SupabaseStrategy,
@@ -163,6 +185,8 @@ const webNativeCredentialRoutes =
         SupabaseStrategy,
         EmailService,
         SystemEmailLinkCustody,
+        ModuleRef,
+        { token: RELEASE_ADMISSION_SET, optional: true },
       ],
       useFactory: (
         bff: BffWebSessionRuntime | null,
@@ -170,6 +194,8 @@ const webNativeCredentialRoutes =
         strategy: SupabaseStrategy,
         email: EmailService,
         custody: SystemEmailLinkCustody,
+        moduleRef: ModuleRef,
+        release?: ReleaseAdmissionSet,
       ) =>
         createWebCeremoniesRuntime(
           process.env,
@@ -178,6 +204,8 @@ const webNativeCredentialRoutes =
           undefined,
           strategy,
           new EmailCeremonyLinkMailer(email, custody),
+          (operationId) => admittedBeyondBaseline(moduleRef, operationId),
+          release,
         ),
     },
     {
@@ -191,7 +219,8 @@ const webNativeCredentialRoutes =
       provide: 'SUPABASE_CLIENT',
       useFactory: () => {
         return createClient(
-          process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '',
+          resolveSupabaseInternalUrl(process.env.SUPABASE_INTERNAL_URL) ??
+            (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || ''),
           process.env.SUPABASE_SERVICE_ROLE_KEY || '',
         );
       },

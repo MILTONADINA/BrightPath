@@ -17,10 +17,8 @@ part 'principal_capabilities_permission_check_dto.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesPermissionCheckDto
     implements
-        Built<
-          PrincipalCapabilitiesPermissionCheckDto,
-          PrincipalCapabilitiesPermissionCheckDtoBuilder
-        > {
+        Built<PrincipalCapabilitiesPermissionCheckDto,
+            PrincipalCapabilitiesPermissionCheckDtoBuilder> {
   @BuiltValueField(wireName: r'operation_id')
   String get operationId;
 
@@ -32,9 +30,9 @@ abstract class PrincipalCapabilitiesPermissionCheckDto
 
   PrincipalCapabilitiesPermissionCheckDto._();
 
-  factory PrincipalCapabilitiesPermissionCheckDto([
-    void updates(PrincipalCapabilitiesPermissionCheckDtoBuilder b),
-  ]) = _$PrincipalCapabilitiesPermissionCheckDto;
+  factory PrincipalCapabilitiesPermissionCheckDto(
+          [void updates(PrincipalCapabilitiesPermissionCheckDtoBuilder b)]) =
+      _$PrincipalCapabilitiesPermissionCheckDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalCapabilitiesPermissionCheckDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$PrincipalCapabilitiesPermissionCheckDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesPermissionCheckDto,
-    _$PrincipalCapabilitiesPermissionCheckDto,
+    _$PrincipalCapabilitiesPermissionCheckDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$PrincipalCapabilitiesPermissionCheckDtoSerializer
     PrincipalCapabilitiesPermissionCheckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

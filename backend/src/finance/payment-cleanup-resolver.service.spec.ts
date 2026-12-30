@@ -180,10 +180,6 @@ describe('PaymentCleanupResolverService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('applyResolutions', () => {
     it('does nothing when all buckets are empty (no transaction)', async () => {
       await service.applyResolutions([], [], []);

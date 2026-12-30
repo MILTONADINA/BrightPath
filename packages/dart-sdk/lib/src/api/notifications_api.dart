@@ -54,10 +54,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/bulk';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -69,13 +75,14 @@ class NotificationsApi {
 
     try {
       const _type = FullType(CreateBulkNotificationsDto);
-      _bodyData = _serializers.serialize(
-        createBulkNotificationsDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createBulkNotificationsDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -109,7 +116,7 @@ class NotificationsApi {
   /// Returns a [Future] containing a [Response] with a [NotificationBroadcastControllerNotifyGradeRelease200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<NotificationBroadcastControllerNotifyGradeRelease200Response>>
-  notificationBroadcastControllerNotifyGradeRelease({
+      notificationBroadcastControllerNotifyGradeRelease({
     required NotifyGradeReleaseDto notifyGradeReleaseDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -121,10 +128,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/grade-release';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -136,13 +149,14 @@ class NotificationsApi {
 
     try {
       const _type = FullType(NotifyGradeReleaseDto);
-      _bodyData = _serializers.serialize(
-        notifyGradeReleaseDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(notifyGradeReleaseDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -167,8 +181,7 @@ class NotificationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                NotificationBroadcastControllerNotifyGradeRelease200Response,
-              ),
+                  NotificationBroadcastControllerNotifyGradeRelease200Response),
             ) as NotificationBroadcastControllerNotifyGradeRelease200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -181,8 +194,7 @@ class NotificationsApi {
     }
 
     return Response<
-      NotificationBroadcastControllerNotifyGradeRelease200Response
-    >(
+        NotificationBroadcastControllerNotifyGradeRelease200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -220,10 +232,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/device-token';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -235,13 +253,14 @@ class NotificationsApi {
 
     try {
       const _type = FullType(RegisterDeviceTokenDto);
-      _bodyData = _serializers.serialize(
-        registerDeviceTokenDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(registerDeviceTokenDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -286,10 +305,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/device-token';
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -301,13 +326,14 @@ class NotificationsApi {
 
     try {
       const _type = FullType(UnregisterDeviceTokenDto);
-      _bodyData = _serializers.serialize(
-        unregisterDeviceTokenDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(unregisterDeviceTokenDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -350,10 +376,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/read-all';
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -395,17 +427,21 @@ class NotificationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/notifications/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -459,10 +495,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -471,37 +513,22 @@ class NotificationsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
       if (unreadOnly != null)
         r'unreadOnly': encodeQueryParameter(
-          _serializers,
-          unreadOnly,
-          const FullType(String),
-        ),
+            _serializers, unreadOnly, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -530,7 +557,7 @@ class NotificationsApi {
   /// Returns a [Future] containing a [Response] with a [NotificationControllerGetUnreadCount200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<NotificationControllerGetUnreadCount200Response>>
-  notificationControllerGetUnreadCount({
+      notificationControllerGetUnreadCount({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -541,10 +568,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/unread-count';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -568,8 +601,7 @@ class NotificationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                NotificationControllerGetUnreadCount200Response,
-              ),
+                  NotificationControllerGetUnreadCount200Response),
             ) as NotificationControllerGetUnreadCount200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -617,10 +649,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/read-all';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -662,17 +700,21 @@ class NotificationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/notifications/{id}/read'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -714,10 +756,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/preferences';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -761,10 +809,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/preferences';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -776,13 +830,14 @@ class NotificationsApi {
 
     try {
       const _type = FullType(UpdateNotificationPreferencesDto);
-      _bodyData = _serializers.serialize(
-        updateNotificationPreferencesDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateNotificationPreferencesDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -827,10 +882,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/preferences';
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -842,13 +903,14 @@ class NotificationsApi {
 
     try {
       const _type = FullType(UpdateNotificationPreferencesDto);
-      _bodyData = _serializers.serialize(
-        updateNotificationPreferencesDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateNotificationPreferencesDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -893,10 +955,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -908,13 +976,14 @@ class NotificationsApi {
 
     try {
       const _type = FullType(CreateNotificationDto);
-      _bodyData = _serializers.serialize(
-        createNotificationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createNotificationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -957,10 +1026,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/templates';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1004,10 +1079,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/test';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1019,13 +1100,14 @@ class NotificationsApi {
 
     try {
       const _type = FullType(SendTestNotificationDto);
-      _bodyData = _serializers.serialize(
-        sendTestNotificationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(sendTestNotificationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1070,10 +1152,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/templates';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1085,13 +1173,14 @@ class NotificationsApi {
 
     try {
       const _type = FullType(UpsertNotificationTemplateDto);
-      _bodyData = _serializers.serialize(
-        upsertNotificationTemplateDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(upsertNotificationTemplateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1136,10 +1225,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/sent';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1149,10 +1244,7 @@ class NotificationsApi {
     final _queryParameters = <String, dynamic>{
       if (senderId != null)
         r'senderId': encodeQueryParameter(
-          _serializers,
-          senderId,
-          const FullType(String),
-        ),
+            _serializers, senderId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1191,10 +1283,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/system';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1236,17 +1334,21 @@ class NotificationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/notifications/system/{id}/read'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1290,10 +1392,16 @@ class NotificationsApi {
     final _path = r'/api/v1/notifications/send-report-card';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1305,13 +1413,14 @@ class NotificationsApi {
 
     try {
       const _type = FullType(SendReportCardDto);
-      _bodyData = _serializers.serialize(
-        sendReportCardDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(sendReportCardDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

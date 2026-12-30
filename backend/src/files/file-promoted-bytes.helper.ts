@@ -27,7 +27,10 @@ export async function readVerifiedPromotedBytes(
       'The file has no promoted immutable version.',
     );
   }
-  const promoted = await store.readObject(PROMOTED_BUCKET, row.promoted_object_ref);
+  const promoted = await store.readObject(
+    PROMOTED_BUCKET,
+    row.promoted_object_ref,
+  );
   if (!promoted || sha256Hex(promoted.bytes) !== row.verified_digest) {
     return quarantineWithConflict(prisma, scope, row, 'PROMOTED_BYTES_CHANGED');
   }

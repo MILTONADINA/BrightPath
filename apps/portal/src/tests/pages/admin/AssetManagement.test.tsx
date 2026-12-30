@@ -100,11 +100,6 @@ describe('AssetManagementPage', () => {
     assetMocks.categories = { data: [], error: null, refetch: vi.fn() };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssetManagementPage />);
-    expect(container).toBeTruthy();
-  });
-
   it('sends search to the backend instead of filtering only page one', async () => {
     wrap(<AssetManagementPage />);
 

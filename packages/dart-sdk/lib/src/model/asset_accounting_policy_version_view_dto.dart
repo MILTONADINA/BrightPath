@@ -26,10 +26,8 @@ part 'asset_accounting_policy_version_view_dto.g.dart';
 @BuiltValue()
 abstract class AssetAccountingPolicyVersionViewDto
     implements
-        Built<
-          AssetAccountingPolicyVersionViewDto,
-          AssetAccountingPolicyVersionViewDtoBuilder
-        > {
+        Built<AssetAccountingPolicyVersionViewDto,
+            AssetAccountingPolicyVersionViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -68,9 +66,9 @@ abstract class AssetAccountingPolicyVersionViewDto
 
   AssetAccountingPolicyVersionViewDto._();
 
-  factory AssetAccountingPolicyVersionViewDto([
-    void updates(AssetAccountingPolicyVersionViewDtoBuilder b),
-  ]) = _$AssetAccountingPolicyVersionViewDto;
+  factory AssetAccountingPolicyVersionViewDto(
+          [void updates(AssetAccountingPolicyVersionViewDtoBuilder b)]) =
+      _$AssetAccountingPolicyVersionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetAccountingPolicyVersionViewDtoBuilder b) => b;
@@ -85,7 +83,7 @@ class _$AssetAccountingPolicyVersionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetAccountingPolicyVersionViewDto,
-    _$AssetAccountingPolicyVersionViewDto,
+    _$AssetAccountingPolicyVersionViewDto
   ];
 
   @override
@@ -166,11 +164,9 @@ class _$AssetAccountingPolicyVersionViewDtoSerializer
     AssetAccountingPolicyVersionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

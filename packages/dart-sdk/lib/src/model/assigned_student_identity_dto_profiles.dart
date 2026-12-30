@@ -15,18 +15,16 @@ part 'assigned_student_identity_dto_profiles.g.dart';
 @BuiltValue()
 abstract class AssignedStudentIdentityDtoProfiles
     implements
-        Built<
-          AssignedStudentIdentityDtoProfiles,
-          AssignedStudentIdentityDtoProfilesBuilder
-        > {
+        Built<AssignedStudentIdentityDtoProfiles,
+            AssignedStudentIdentityDtoProfilesBuilder> {
   @BuiltValueField(wireName: r'full_name')
   String? get fullName;
 
   AssignedStudentIdentityDtoProfiles._();
 
-  factory AssignedStudentIdentityDtoProfiles([
-    void updates(AssignedStudentIdentityDtoProfilesBuilder b),
-  ]) = _$AssignedStudentIdentityDtoProfiles;
+  factory AssignedStudentIdentityDtoProfiles(
+          [void updates(AssignedStudentIdentityDtoProfilesBuilder b)]) =
+      _$AssignedStudentIdentityDtoProfiles;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignedStudentIdentityDtoProfilesBuilder b) => b;
@@ -41,7 +39,7 @@ class _$AssignedStudentIdentityDtoProfilesSerializer
   @override
   final Iterable<Type> types = const [
     AssignedStudentIdentityDtoProfiles,
-    _$AssignedStudentIdentityDtoProfiles,
+    _$AssignedStudentIdentityDtoProfiles
   ];
 
   @override
@@ -67,11 +65,9 @@ class _$AssignedStudentIdentityDtoProfilesSerializer
     AssignedStudentIdentityDtoProfiles object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

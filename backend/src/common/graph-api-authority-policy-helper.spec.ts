@@ -18,7 +18,11 @@ import { BFF_COOKIE, BffHttpPolicy } from '../auth/bff-http-policy.helper';
 
 const ORIGIN = 'https://portal.brightpath.example';
 const crypto = new BffSessionCrypto('k1', [
-  { id: 'k1', handleKey: Buffer.alloc(32, 41), encryptionKey: Buffer.alloc(32, 43) },
+  {
+    id: 'k1',
+    handleKey: Buffer.alloc(32, 41),
+    encryptionKey: Buffer.alloc(32, 43),
+  },
 ]);
 const policy = new BffHttpPolicy(ORIGIN, 3600, crypto);
 const handle = crypto.createHandle().handle;
@@ -49,7 +53,10 @@ const KEY = 'GET /v1/policy/route';
 const document: ApiAuthorityOpenApiDocument = {
   paths: {
     '/v1/policy/route': {
-      get: { operationId: 'PolicyRoute_get', responses: { '200': { description: 'ok' } } },
+      get: {
+        operationId: 'PolicyRoute_get',
+        responses: { '200': { description: 'ok' } },
+      },
     },
   },
 };
@@ -89,7 +96,15 @@ describe('BPB-API-AUTHORITY policy input', () => {
 
     // A complete release chain without behaviour evidence is still not current.
     const releaseOnly = entryFor(
-      evidence({ release: [{ operation_key: KEY, chain_complete: true, artifact_digest: ARTIFACT }] }),
+      evidence({
+        release: [
+          {
+            operation_key: KEY,
+            chain_complete: true,
+            artifact_digest: ARTIFACT,
+          },
+        ],
+      }),
     );
     expect(releaseOnly.behavior_evidence_current.current).toBe(false);
     expect(releaseOnly.release_evidence_current).toMatchObject({
@@ -98,7 +113,11 @@ describe('BPB-API-AUTHORITY policy input', () => {
     });
 
     // Behaviour evidence becomes current on its own; release stays separate.
-    const passed = { operation_key: KEY, passed: true, artifact_digest: ARTIFACT };
+    const passed = {
+      operation_key: KEY,
+      passed: true,
+      artifact_digest: ARTIFACT,
+    };
     const behaviorOnly = entryFor(evidence({ behavior: [passed] }));
     expect(behaviorOnly.behavior_evidence_current).toEqual({
       current: true,
@@ -119,14 +138,22 @@ describe('BPB-API-AUTHORITY policy input', () => {
       reason: 'EVIDENCE_BOUND_TO_OTHER_ARTIFACT',
       artifact_binding: 'sha256:other',
     });
-    const failing = entryFor(evidence({ behavior: [passed, { ...passed, passed: false }] }));
+    const failing = entryFor(
+      evidence({ behavior: [passed, { ...passed, passed: false }] }),
+    );
     expect(failing.behavior_evidence_current.reason).toBe('EVIDENCE_FAILED');
 
     // An incomplete chain keeps release non-current even with behaviour current.
     const incomplete = entryFor(
       evidence({
         behavior: [passed],
-        release: [{ operation_key: KEY, chain_complete: false, artifact_digest: ARTIFACT }],
+        release: [
+          {
+            operation_key: KEY,
+            chain_complete: false,
+            artifact_digest: ARTIFACT,
+          },
+        ],
       }),
     );
     expect(incomplete.behavior_evidence_current.current).toBe(true);
@@ -136,22 +163,37 @@ describe('BPB-API-AUTHORITY policy input', () => {
     const complete = entryFor(
       evidence({
         behavior: [passed],
-        release: [{ operation_key: KEY, chain_complete: true, artifact_digest: ARTIFACT }],
+        release: [
+          {
+            operation_key: KEY,
+            chain_complete: true,
+            artifact_digest: ARTIFACT,
+          },
+        ],
       }),
     );
     expect(
-      [complete.schema_present, complete.behavior_evidence_current, complete.release_evidence_current]
-        .map((fact) => fact.current),
+      [
+        complete.schema_present,
+        complete.behavior_evidence_current,
+        complete.release_evidence_current,
+      ].map((fact) => fact.current),
     ).toEqual([true, true, true]);
     expect(Object.keys(complete)).toEqual(
-      expect.arrayContaining(['schema_present', 'behavior_evidence_current', 'release_evidence_current']),
+      expect.arrayContaining([
+        'schema_present',
+        'behavior_evidence_current',
+        'release_evidence_current',
+      ]),
     );
   });
 
   it('BP-BLUEPRINT-0381-BFF-AC-001 requires an exact origin, fetch metadata and CSRF policy for unsafe cookie requests and a safe-read policy without a mandatory Origin', () => {
     // Unsafe cookie requests with every signal correct are admitted.
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
-      expect(() => policy.assertRequest(httpRequest(method), handle)).not.toThrow();
+      expect(() =>
+        policy.assertRequest(httpRequest(method), handle),
+      ).not.toThrow();
     }
     // Each signal, mutated one at a time, denies the unsafe request.
     const mutations: Array<Record<string, string | undefined>> = [
@@ -167,9 +209,9 @@ describe('BPB-API-AUTHORITY policy input', () => {
       { 'x-bp-csrf': 'short' },
     ];
     for (const mutation of mutations) {
-      expect(() => policy.assertRequest(httpRequest('POST', mutation), handle)).toThrow(
-        'Web session request refused',
-      );
+      expect(() =>
+        policy.assertRequest(httpRequest('POST', mutation), handle),
+      ).toThrow('Web session request refused');
     }
 
     // A same-origin safe read needs neither a browser Origin nor a CSRF value.
@@ -184,15 +226,27 @@ describe('BPB-API-AUTHORITY policy input', () => {
     // A safe read that does present an Origin must present the exact one,
     // and Fetch Metadata still applies to reads.
     expect(() =>
-      policy.assertRequest(httpRequest('GET', { origin: 'https://evil.example' }), handle),
+      policy.assertRequest(
+        httpRequest('GET', { origin: 'https://evil.example' }),
+        handle,
+      ),
     ).toThrow();
     expect(() =>
-      policy.assertRequest(httpRequest('GET', { 'sec-fetch-site': 'cross-site' }), handle),
+      policy.assertRequest(
+        httpRequest('GET', { 'sec-fetch-site': 'cross-site' }),
+        handle,
+      ),
     ).toThrow();
 
     // The policy is only constructible for one exact https origin.
-    for (const bad of [`${ORIGIN}/`, 'http://portal.brightpath.example', 'https://*.example']) {
-      expect(() => new BffHttpPolicy(bad, 3600, crypto)).toThrow('Invalid BFF HTTP policy');
+    for (const bad of [
+      `${ORIGIN}/`,
+      'http://portal.brightpath.example',
+      'https://*.example',
+    ]) {
+      expect(() => new BffHttpPolicy(bad, 3600, crypto)).toThrow(
+        'Invalid BFF HTTP policy',
+      );
     }
     // The CSRF value is bound to the session and is not the handle or its digest.
     const csrf = policy.csrfToken(handle);
@@ -204,12 +258,16 @@ describe('BPB-API-AUTHORITY policy input', () => {
   it('BP-BLUEPRINT-0383-AC-001 rejects ambiguous credential modes and header-inferred origins in the intake policy', () => {
     // Cookie plus Bearer is ambiguous and is refused before a handle is selected.
     expect(() =>
-      policy.sessionHandle(httpRequest('POST', { authorization: 'Bearer native-canary' })),
+      policy.sessionHandle(
+        httpRequest('POST', { authorization: 'Bearer native-canary' }),
+      ),
     ).toThrow('Web session request refused');
     // Two portal cookies, or a sensitive header sent twice, are ambiguous too.
     expect(() =>
       policy.sessionHandle(
-        httpRequest('POST', { cookie: `${BFF_COOKIE}=${handle}; ${BFF_COOKIE}=${handle}` }),
+        httpRequest('POST', {
+          cookie: `${BFF_COOKIE}=${handle}; ${BFF_COOKIE}=${handle}`,
+        }),
       ),
     ).toThrow();
     const doubled = httpRequest('POST');
@@ -218,7 +276,10 @@ describe('BPB-API-AUTHORITY policy input', () => {
     // Bearer alone stays a native credential: no portal handle is selected.
     expect(
       policy.sessionHandle(
-        httpRequest('GET', { cookie: undefined, authorization: 'Bearer native-token' }),
+        httpRequest('GET', {
+          cookie: undefined,
+          authorization: 'Bearer native-token',
+        }),
       ),
     ).toBeNull();
 
@@ -230,10 +291,16 @@ describe('BPB-API-AUTHORITY policy input', () => {
       forwarded: 'host=evil.example;proto=https',
     };
     expect(() =>
-      policy.assertRequest(httpRequest('POST', { ...inferred, origin: 'https://evil.example' }), handle),
+      policy.assertRequest(
+        httpRequest('POST', { ...inferred, origin: 'https://evil.example' }),
+        handle,
+      ),
     ).toThrow();
     expect(() =>
-      policy.assertRequest(httpRequest('POST', { ...inferred, origin: undefined }), handle),
+      policy.assertRequest(
+        httpRequest('POST', { ...inferred, origin: undefined }),
+        handle,
+      ),
     ).toThrow();
 
     // Credentialed CORS is granted to the exact configured origin only, never
@@ -243,14 +310,22 @@ describe('BPB-API-AUTHORITY policy input', () => {
       allowLoopback: false,
       bff: { enabled: true, origin: ORIGIN },
     });
-    expect(cors.decide(ORIGIN)).toEqual({ allowOrigin: ORIGIN, credentials: true });
+    expect(cors.decide(ORIGIN)).toEqual({
+      allowOrigin: ORIGIN,
+      credentials: true,
+    });
     expect(cors.decide(undefined)).toBeNull();
     expect(cors.decide('https://evil.example')).toBeNull();
-    expect(cors.decideCredentialed('https://www.brightpath.example')).toBeNull();
+    expect(
+      cors.decideCredentialed('https://www.brightpath.example'),
+    ).toBeNull();
     // A malformed enable flag closes credentialed CORS instead of falling back
     // to the legacy origin lists, whatever origin is configured.
     expect(
-      apiAuthorityBffCorsBinding({ BFF_WEB_SESSION_ENABLED: 'yes', BFF_PORTAL_ORIGIN: ORIGIN }),
+      apiAuthorityBffCorsBinding({
+        BFF_WEB_SESSION_ENABLED: 'yes',
+        BFF_PORTAL_ORIGIN: ORIGIN,
+      }),
     ).toEqual({ enabled: true, origin: null });
     const closed = new ApiAuthorityCorsPolicy({
       staticOrigins: [ORIGIN],

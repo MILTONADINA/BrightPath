@@ -20,10 +20,8 @@ part 'alumni_onboarding_events_contribution_controller_issue201_response.g.dart'
 @BuiltValue()
 abstract class AlumniOnboardingEventsContributionControllerIssue201Response
     implements
-        Built<
-          AlumniOnboardingEventsContributionControllerIssue201Response,
-          AlumniOnboardingEventsContributionControllerIssue201ResponseBuilder
-        > {
+        Built<AlumniOnboardingEventsContributionControllerIssue201Response,
+            AlumniOnboardingEventsContributionControllerIssue201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class AlumniOnboardingEventsContributionControllerIssue201Response
 
   AlumniOnboardingEventsContributionControllerIssue201Response._();
 
-  factory AlumniOnboardingEventsContributionControllerIssue201Response([
-    void updates(
-      AlumniOnboardingEventsContributionControllerIssue201ResponseBuilder b,
-    ),
-  ]) = _$AlumniOnboardingEventsContributionControllerIssue201Response;
+  factory AlumniOnboardingEventsContributionControllerIssue201Response(
+          [void updates(
+              AlumniOnboardingEventsContributionControllerIssue201ResponseBuilder
+                  b)]) =
+      _$AlumniOnboardingEventsContributionControllerIssue201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniOnboardingEventsContributionControllerIssue201ResponseBuilder b,
-  ) => b;
+          AlumniOnboardingEventsContributionControllerIssue201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    AlumniOnboardingEventsContributionControllerIssue201Response
-  >
-  get serializer =>
-      _$AlumniOnboardingEventsContributionControllerIssue201ResponseSerializer();
+          AlumniOnboardingEventsContributionControllerIssue201Response>
+      get serializer =>
+          _$AlumniOnboardingEventsContributionControllerIssue201ResponseSerializer();
 }
 
 class _$AlumniOnboardingEventsContributionControllerIssue201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniOnboardingEventsContributionControllerIssue201Response
-        > {
+            AlumniOnboardingEventsContributionControllerIssue201Response> {
   @override
   final Iterable<Type> types = const [
     AlumniOnboardingEventsContributionControllerIssue201Response,
-    _$AlumniOnboardingEventsContributionControllerIssue201Response,
+    _$AlumniOnboardingEventsContributionControllerIssue201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$AlumniOnboardingEventsContributionControllerIssue201ResponseSerializer
     AlumniOnboardingEventsContributionControllerIssue201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$AlumniOnboardingEventsContributionControllerIssue201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniOnboardingEventsContributionControllerIssue201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

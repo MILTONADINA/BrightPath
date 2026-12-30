@@ -25,9 +25,9 @@ abstract class TertiaryEvidenceRecordedDto
 
   TertiaryEvidenceRecordedDto._();
 
-  factory TertiaryEvidenceRecordedDto([
-    void updates(TertiaryEvidenceRecordedDtoBuilder b),
-  ]) = _$TertiaryEvidenceRecordedDto;
+  factory TertiaryEvidenceRecordedDto(
+          [void updates(TertiaryEvidenceRecordedDtoBuilder b)]) =
+      _$TertiaryEvidenceRecordedDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryEvidenceRecordedDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$TertiaryEvidenceRecordedDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryEvidenceRecordedDto,
-    _$TertiaryEvidenceRecordedDto,
+    _$TertiaryEvidenceRecordedDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$TertiaryEvidenceRecordedDtoSerializer
     TertiaryEvidenceRecordedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

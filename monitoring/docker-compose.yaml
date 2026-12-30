@@ -54,8 +54,8 @@ services:
     volumes:
       - ./promtail-config.yaml:/etc/promtail/promtail-config.yaml
       - /var/log:/var/log:ro
+      # Container logs are read as files (read-only); no Docker socket is mounted (INV-SEC-087).
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - monitoring
     depends_on:

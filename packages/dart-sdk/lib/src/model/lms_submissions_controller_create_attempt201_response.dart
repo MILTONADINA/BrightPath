@@ -20,10 +20,8 @@ part 'lms_submissions_controller_create_attempt201_response.g.dart';
 @BuiltValue()
 abstract class LmsSubmissionsControllerCreateAttempt201Response
     implements
-        Built<
-          LmsSubmissionsControllerCreateAttempt201Response,
-          LmsSubmissionsControllerCreateAttempt201ResponseBuilder
-        > {
+        Built<LmsSubmissionsControllerCreateAttempt201Response,
+            LmsSubmissionsControllerCreateAttempt201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LmsSubmissionsControllerCreateAttempt201Response
 
   LmsSubmissionsControllerCreateAttempt201Response._();
 
-  factory LmsSubmissionsControllerCreateAttempt201Response([
-    void updates(LmsSubmissionsControllerCreateAttempt201ResponseBuilder b),
-  ]) = _$LmsSubmissionsControllerCreateAttempt201Response;
+  factory LmsSubmissionsControllerCreateAttempt201Response(
+          [void updates(
+              LmsSubmissionsControllerCreateAttempt201ResponseBuilder b)]) =
+      _$LmsSubmissionsControllerCreateAttempt201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsSubmissionsControllerCreateAttempt201ResponseBuilder b,
-  ) => b;
+          LmsSubmissionsControllerCreateAttempt201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsSubmissionsControllerCreateAttempt201Response>
-  get serializer =>
-      _$LmsSubmissionsControllerCreateAttempt201ResponseSerializer();
+      get serializer =>
+          _$LmsSubmissionsControllerCreateAttempt201ResponseSerializer();
 }
 
 class _$LmsSubmissionsControllerCreateAttempt201ResponseSerializer
@@ -59,7 +58,7 @@ class _$LmsSubmissionsControllerCreateAttempt201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsSubmissionsControllerCreateAttempt201Response,
-    _$LmsSubmissionsControllerCreateAttempt201Response,
+    _$LmsSubmissionsControllerCreateAttempt201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LmsSubmissionsControllerCreateAttempt201ResponseSerializer
     LmsSubmissionsControllerCreateAttempt201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

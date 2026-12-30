@@ -17,7 +17,9 @@ const TENANT = '11111111-1111-4111-8111-111111111111';
 function prismaMock() {
   return {
     audit_exceptional_grants: { findFirst: jest.fn().mockResolvedValue(null) },
-    audit_disclosure_receipts: { create: jest.fn().mockResolvedValue({ id: 'r-1' }) },
+    audit_disclosure_receipts: {
+      create: jest.fn().mockResolvedValue({ id: 'r-1' }),
+    },
   };
 }
 
@@ -49,7 +51,11 @@ describe('FR-001 audit evidence export authorization', () => {
     });
     expect(prisma.audit_disclosure_receipts.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ kind: 'DENIED', tenant_id: TENANT, purpose: 'LEGAL_HOLD' }),
+        data: expect.objectContaining({
+          kind: 'DENIED',
+          tenant_id: TENANT,
+          purpose: 'LEGAL_HOLD',
+        }),
       }),
     );
   });
@@ -68,7 +74,12 @@ describe('FR-001 audit evidence export authorization', () => {
         route: 'POST /audit-logs/exports',
       },
     );
-    expect(actor).toMatchObject({ tenantId: TENANT, userId: 'admin-1', support: false, grantId: null });
+    expect(actor).toMatchObject({
+      tenantId: TENANT,
+      userId: 'admin-1',
+      support: false,
+      grantId: null,
+    });
     expect(prisma.audit_exceptional_grants.findFirst).not.toHaveBeenCalled();
   });
 });

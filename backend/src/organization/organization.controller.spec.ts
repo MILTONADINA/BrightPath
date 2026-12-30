@@ -10,6 +10,8 @@ import { OrganizationStaffAssignmentsController as F62StaffAssignmentsController
 import { OrganizationStaffAssignmentsService as F62StaffAssignmentsService } from './organization-staff-assignments.service';
 import * as F62A from './organization-authority.spec-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
+import { InitializeOrgDto } from './dto/initialize-org.dto';
 import { OrganizationController } from './organization.controller';
 import { OrganizationReferenceController } from './organization-reference.controller';
 import { OrganizationService } from './organization.service';
@@ -53,10 +55,6 @@ describe('OrganizationController', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
 
   describe('GET endpoints', () => {
     it('should get org metrics', async () => {
@@ -119,6 +117,7 @@ describe('OrganizationController', () => {
         'u1',
         'signed@example.test',
         'Admin',
+        undefined,
       );
     });
 
@@ -189,42 +188,49 @@ describe('OrganizationController', () => {
     });
   });
 
-  describe('initializeOrg branch: missing email and principalName', () => {
-    it('should fallback when email and principalName are empty', async () => {
-      try {
-        await controller.initializeOrganization(
-          { user: { sub: 'u1' } } as any,
-          {
-            country: 'KE',
-            orgName: 'Test',
-            schoolType: 'secondary',
-            email: '',
-            principalName: '',
-          } as any,
-        );
-      } catch (_) {}
+  describe('initializeOrg branch: missing principalName', () => {
+    it('falls back to principal name "Admin" and binds the authenticated email, not the body email', async () => {
+      service.initializeOrganization.mockResolvedValue({ tenantId: 't9' });
+      const dto = Object.assign(new InitializeOrgDto(), {
+        orgName: 'Test',
+        email: '',
+        principalName: '',
+      });
+      await expect(
+        controller.initializeOrganization(user, dto),
+      ).resolves.toEqual({ tenantId: 't9' });
+      expect(service.initializeOrganization).toHaveBeenCalledWith(
+        dto,
+        'u1',
+        'signed@example.test',
+        'Admin',
+        undefined,
+      );
     });
   });
 
-  it('getOrgMetrics — falsy tenant_id', async () => {
-    try {
-      await Promise.resolve(
-        controller.getOrgMetrics({ sub: 'u1', tenant_id: '' }),
-      );
-    } catch (_) {}
+  it('getOrgMetrics — falsy tenant_id is refused with 400 before any read', async () => {
+    await expect(
+      controller.getOrgMetrics({ sub: 'u1', tenant_id: '' }),
+    ).rejects.toThrow(new BadRequestException('Tenant ID required'));
+    expect(service.getOrgMetrics).not.toHaveBeenCalled();
   });
-  it('getCurrentOrganization — with tenant_id', () => {
+
+  it('getCurrentOrganization — with tenant_id reads exactly the caller tenant', async () => {
     service.getOrganizationById.mockResolvedValue({ name: 'Org' });
     const result = controller.getCurrentOrganization({
       sub: 'u1',
       tenant_id: 't1',
     });
-    expect(result).toBeDefined();
+    await expect(result).resolves.toEqual({ name: 'Org' });
+    expect(service.getOrganizationById).toHaveBeenCalledWith('t1');
   });
-  it('initializeOrganization null user sub', async () => {
-    try {
-      await controller.initializeOrganization({ sub: '' } as any, {} as any);
-    } catch {}
+
+  it('initializeOrganization with an empty sub and no email is refused before any write', async () => {
+    await expect(
+      controller.initializeOrganization({ sub: '' }, new InitializeOrgDto()),
+    ).rejects.toThrow(BadRequestException);
+    expect(service.initializeOrganization).not.toHaveBeenCalled();
   });
 });
 
@@ -265,8 +271,14 @@ it('BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only t
         effective_from: '2026-01-01T00:00:00Z',
       }) as never;
 
-    const a = await controller.create(req, body(F62A.LEAF_A, '8f000000-0000-4000-8000-0000000000a1'));
-    await controller.create(req, body(F62A.LEAF_B, '8f000000-0000-4000-8000-0000000000b1'));
+    const a = await controller.create(
+      req,
+      body(F62A.LEAF_A, '8f000000-0000-4000-8000-0000000000a1'),
+    );
+    await controller.create(
+      req,
+      body(F62A.LEAF_B, '8f000000-0000-4000-8000-0000000000b1'),
+    );
     await controller.revoke(req, a.id, {
       organization_id: F62A.LEAF_A,
       intent_id: '8f000000-0000-4000-8000-0000000000a2',
@@ -276,7 +288,11 @@ it('BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only t
     const staff = { tenantId: F62A.TENANT, userId: STAFF };
     const at = new Date('2026-06-01T00:00:00Z');
     const status = async (leaf: string, op: string) =>
-      (await F62A.statusOf(f62AssertCurrentAssignment(prisma, staff, leaf, op as never, at))).status;
+      (
+        await F62A.statusOf(
+          f62AssertCurrentAssignment(prisma, staff, leaf, op as never, at),
+        )
+      ).status;
     expect(await status(F62A.LEAF_A, F62OPS.COMMUNICATION_COMPOSE)).toBe(403);
     expect(await status(F62A.LEAF_B, F62OPS.COMMUNICATION_COMPOSE)).toBe(200);
     expect(await status(F62A.LEAF_B, F62OPS.COMMUNICATION_DISPATCH)).toBe(403);
@@ -286,9 +302,14 @@ it('BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only t
     const groupReq = { user: { sub: STAFF, tenant_id: F62A.TENANT } } as never;
     F62A.grantRole(prisma, STAFF, F62A.GROUP_ROOT, 'principal');
     expect(
-      (await F62A.statusOf(
-        controller.create(groupReq, body(F62A.LEAF_C, '8f000000-0000-4000-8000-0000000000c1')),
-      )).status,
+      (
+        await F62A.statusOf(
+          controller.create(
+            groupReq,
+            body(F62A.LEAF_C, '8f000000-0000-4000-8000-0000000000c1'),
+          ),
+        )
+      ).status,
     ).toBe(403);
   } finally {
     restore();

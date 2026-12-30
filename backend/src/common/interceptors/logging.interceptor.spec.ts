@@ -59,10 +59,6 @@ describe('LoggingInterceptor', () => {
     jest.restoreAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(interceptor).toBeDefined();
-  });
-
   describe('successful request', () => {
     it('should log method, path, status, and duration', async () => {
       const ctx = mockExecutionContext({
@@ -277,13 +273,9 @@ describe('LoggingInterceptor', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('tap — branch edge cases', async () => {
-    try {
-      await interceptor.tap();
-    } catch (_) {}
-  });
+  // The former 'tap — branch edge cases' block called interceptor.tap(),
+  // which the interceptor does not have (tap is the rxjs operator inside
+  // intercept, exercised by every test above).
 });
 
 // Feature 40 D4 anchor, rows FR-014 (BP-UX-OUTCOME-OBSERVATION-001): server-supplied facet only; the UI
@@ -316,11 +308,17 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     // A 2xx is logged as a server acceptance scoped to this request only; no
     // outcome value on a log line claims that the user's journey succeeded.
     await lastValueFrom(
-      interceptor.intercept(ctx(201), { handle: () => of({ id: 'pay-1', status: 'PENDING' }) } as CallHandler),
+      interceptor.intercept(ctx(201), {
+        handle: () => of({ id: 'pay-1', status: 'PENDING' }),
+      } as CallHandler),
     );
     const ok = JSON.parse(log.mock.calls[0][0]);
-    expect(ok).toMatchObject({ outcome: 'REQUEST_ACCEPTED', evidence_scope: 'server_request_only' });
-    for (const value of UX_SERVER_OUTCOMES) expect(value).not.toMatch(/SUCCESS|SUCCEEDED|COMPLETE/);
+    expect(ok).toMatchObject({
+      outcome: 'REQUEST_ACCEPTED',
+      evidence_scope: 'server_request_only',
+    });
+    for (const value of UX_SERVER_OUTCOMES)
+      expect(value).not.toMatch(/SUCCESS|SUCCEEDED|COMPLETE/);
     // Neither the request body nor the response payload is logged.
     const okRaw = log.mock.calls[0][0] as string;
     expect(okRaw).not.toContain('amina@school.example');
@@ -335,7 +333,9 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       'Provider timed out for amina@school.example on +254 700 000 001 ref "PAY-REF-9" id 3f2b9c1e-8a7d-4e6f-9b0a-1c2d3e4f5a6b see https://pay.example/cb?sig=abc',
     );
     await lastValueFrom(
-      interceptor.intercept(ctx(), { handle: () => throwError(() => ambiguous) } as CallHandler),
+      interceptor.intercept(ctx(), {
+        handle: () => throwError(() => ambiguous),
+      } as CallHandler),
     ).catch(() => undefined);
     const raw = error.mock.calls[0][0] as string;
     const logged = JSON.parse(raw);
@@ -346,7 +346,14 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       signal: 'ux_error_unknown_outcome_total',
       evidence_scope: 'server_request_only',
     });
-    for (const leaked of ['amina@school.example', '700 000 001', 'PAY-REF-9', '3f2b9c1e', 'pay.example', 'sig=abc']) {
+    for (const leaked of [
+      'amina@school.example',
+      '700 000 001',
+      'PAY-REF-9',
+      '3f2b9c1e',
+      'pay.example',
+      'sig=abc',
+    ]) {
       expect(raw).not.toContain(leaked);
     }
     expect(logged.error).toContain('Provider timed out');
@@ -356,8 +363,12 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     expect(classifyServerOutcome(422)).toBe('REQUEST_REJECTED');
     expect(classifyServerOutcome(503)).toBe('REQUEST_FAILED');
     expect(classifyServerOutcome(Number.NaN)).toBe('REQUEST_FAILED');
-    expect(classifyServerOutcome(502, 'PAYMENT.GATEWAY_ERROR')).toBe('OUTCOME_UNKNOWN');
+    expect(classifyServerOutcome(502, 'PAYMENT.GATEWAY_ERROR')).toBe(
+      'OUTCOME_UNKNOWN',
+    );
     expect(redactLogMessage({ secret: 'x' })).toBeNull();
-    expect(redactLogMessage('Bearer eyJhbGciOi.eyJzdWIi.c2ln failed')).toBe('[redacted] failed');
+    expect(redactLogMessage('Bearer eyJhbGciOi.eyJzdWIi.c2ln failed')).toBe(
+      '[redacted] failed',
+    );
   });
 });

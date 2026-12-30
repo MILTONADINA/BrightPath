@@ -111,9 +111,9 @@ abstract class PaymentExportPageItemDto
 
   PaymentExportPageItemDto._();
 
-  factory PaymentExportPageItemDto([
-    void updates(PaymentExportPageItemDtoBuilder b),
-  ]) = _$PaymentExportPageItemDto;
+  factory PaymentExportPageItemDto(
+          [void updates(PaymentExportPageItemDtoBuilder b)]) =
+      _$PaymentExportPageItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaymentExportPageItemDtoBuilder b) => b;
@@ -128,7 +128,7 @@ class _$PaymentExportPageItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaymentExportPageItemDto,
-    _$PaymentExportPageItemDto,
+    _$PaymentExportPageItemDto
   ];
 
   @override
@@ -226,10 +226,8 @@ class _$PaymentExportPageItemDtoSerializer
         ? null
         : serializers.serialize(
             object.metadata,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
     yield r'created_at';
     yield serializers.serialize(
@@ -282,11 +280,9 @@ class _$PaymentExportPageItemDtoSerializer
     PaymentExportPageItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -355,9 +351,8 @@ class _$PaymentExportPageItemDtoSerializer
         case r'payment_method':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PaymentExportPageItemDtoPaymentMethodEnum,
-            ),
+            specifiedType:
+                const FullType(PaymentExportPageItemDtoPaymentMethodEnum),
           ) as PaymentExportPageItemDtoPaymentMethodEnum;
           result.paymentMethod = valueDes;
           break;
@@ -410,10 +405,8 @@ class _$PaymentExportPageItemDtoSerializer
         case r'metadata':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.metadata.replace(valueDes);

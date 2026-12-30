@@ -50,19 +50,30 @@ export class TenantLifecycleService {
       reason: dto.reason,
       effective_at: effectiveAt.toISOString(),
     });
-    return this.transition(operatorId, tenantId, dto.intent_id, digest, (latest) => {
-      const decision = decideLifecycleEdge({
-        operation: 'archive',
-        currentState: latest?.to_state,
-        archivedFrom: null,
-        requestedEffectiveAt: effectiveAt,
-        body: dto,
-        now: new Date(),
-      });
-      if (!decision.allowed) throw forbiddenEdge(decision.reason);
-      const from = (latest?.to_state ?? null) as TenantLifecycleState | null;
-      return { from, to: decision.to, reason: dto.reason, effectiveAt: decision.effectiveAt };
-    });
+    return this.transition(
+      operatorId,
+      tenantId,
+      dto.intent_id,
+      digest,
+      (latest) => {
+        const decision = decideLifecycleEdge({
+          operation: 'archive',
+          currentState: latest?.to_state,
+          archivedFrom: null,
+          requestedEffectiveAt: effectiveAt,
+          body: dto,
+          now: new Date(),
+        });
+        if (!decision.allowed) throw forbiddenEdge(decision.reason);
+        const from = (latest?.to_state ?? null) as TenantLifecycleState | null;
+        return {
+          from,
+          to: decision.to,
+          reason: dto.reason,
+          effectiveAt: decision.effectiveAt,
+        };
+      },
+    );
   }
 
   async restore(
@@ -71,25 +82,35 @@ export class TenantLifecycleService {
     dto: DomainPersistenceRestoreTenantDto,
   ): Promise<DomainPersistenceTenantLifecycleView> {
     await this.requireTenant(tenantId);
-    const digest = requestDigest({ op: 'restore', tenantId, reason: dto.reason });
-    return this.transition(operatorId, tenantId, dto.intent_id, digest, (latest) => {
-      // Restore keeps identity, scope and history: same tenant id, one appended
-      // row, back to exactly the state the tenant was archived from.
-      const decision = decideLifecycleEdge({
-        operation: 'restore',
-        currentState: latest?.to_state,
-        archivedFrom: latest?.from_state,
-        body: dto,
-        now: new Date(),
-      });
-      if (!decision.allowed) throw forbiddenEdge(decision.reason);
-      return {
-        from: 'ARCHIVED',
-        to: decision.to,
-        reason: dto.reason,
-        effectiveAt: decision.effectiveAt,
-      };
+    const digest = requestDigest({
+      op: 'restore',
+      tenantId,
+      reason: dto.reason,
     });
+    return this.transition(
+      operatorId,
+      tenantId,
+      dto.intent_id,
+      digest,
+      (latest) => {
+        // Restore keeps identity, scope and history: same tenant id, one appended
+        // row, back to exactly the state the tenant was archived from.
+        const decision = decideLifecycleEdge({
+          operation: 'restore',
+          currentState: latest?.to_state,
+          archivedFrom: latest?.from_state,
+          body: dto,
+          now: new Date(),
+        });
+        if (!decision.allowed) throw forbiddenEdge(decision.reason);
+        return {
+          from: 'ARCHIVED',
+          to: decision.to,
+          reason: dto.reason,
+          effectiveAt: decision.effectiveAt,
+        };
+      },
+    );
   }
 
   private async transition(

@@ -27,7 +27,9 @@ export function ownedEventFeedDatabaseUrl(): string {
     !['localhost', '127.0.0.1', '::1'].includes(url.hostname) ||
     !/^brightpath_event_feed_[a-z0-9_]+$/.test(url.pathname.slice(1))
   ) {
-    throw new Error('The event-feed proof requires its dedicated local database');
+    throw new Error(
+      'The event-feed proof requires its dedicated local database',
+    );
   }
   return raw;
 }
@@ -46,8 +48,13 @@ export interface BackendInstance {
 const CURSOR_SECRET = 'event-feed-fixture-secret-not-a-credential';
 
 export function startInstance(): BackendInstance {
-  const pool = new Pool({ connectionString: ownedEventFeedDatabaseUrl(), max: 4 });
-  const prisma = new PrismaClient({ adapter: new PrismaPg(pool, { schema: 'public' }) });
+  const pool = new Pool({
+    connectionString: ownedEventFeedDatabaseUrl(),
+    max: 4,
+  });
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg(pool, { schema: 'public' }),
+  });
   const config = { get: () => CURSOR_SECRET } as unknown as ConfigService;
   const events = new EventsService(
     prisma as unknown as PrismaService,
@@ -93,7 +100,11 @@ async function insertTenant(pool: Pool, id: string): Promise<void> {
   );
 }
 
-async function insertSchool(pool: Pool, tenantId: string, id: string): Promise<void> {
+async function insertSchool(
+  pool: Pool,
+  tenantId: string,
+  id: string,
+): Promise<void> {
   await pool.query(
     `INSERT INTO public.organizations (id, tenant_id, name, type, is_active)
      VALUES ($1, $2, $3, 'school', true)`,
@@ -120,7 +131,9 @@ export async function grantRole(
   );
 }
 
-export async function seedTwoTenantFixture(pool: Pool): Promise<TwoTenantFixture> {
+export async function seedTwoTenantFixture(
+  pool: Pool,
+): Promise<TwoTenantFixture> {
   const f: TwoTenantFixture = {
     tenantA: randomUUID(),
     tenantB: randomUUID(),
@@ -138,7 +151,8 @@ export async function seedTwoTenantFixture(pool: Pool): Promise<TwoTenantFixture
   await insertSchool(pool, f.tenantA, f.schoolA1);
   await insertSchool(pool, f.tenantA, f.schoolA2);
   await insertSchool(pool, f.tenantB, f.schoolB1);
-  for (const u of [f.authorized, f.forbidden, f.revoked, f.crossTenant]) await insertUser(pool, u);
+  for (const u of [f.authorized, f.forbidden, f.revoked, f.crossTenant])
+    await insertUser(pool, u);
   await grantRole(pool, f.authorized, f.tenantA, f.schoolA1);
   await grantRole(pool, f.revoked, f.tenantA, f.schoolA1);
   await grantRole(pool, f.forbidden, f.tenantA, f.schoolA2);
@@ -169,19 +183,48 @@ export async function publishConversationEvent(
        (tenant_id, organization_id, user_id, event_type, entity_type, entity_id,
         deduplication_key, payload)
      VALUES ($1, $2, $3, 'new_message', 'conversation', $4, $5, $6::jsonb)`,
-    [f.tenantA, f.schoolA1, userId, f.conversationA1, randomUUID(), JSON.stringify(payload)],
+    [
+      f.tenantA,
+      f.schoolA1,
+      userId,
+      f.conversationA1,
+      randomUUID(),
+      JSON.stringify(payload),
+    ],
   );
 }
 
-export async function cleanupFixture(pool: Pool, f: TwoTenantFixture): Promise<void> {
+export async function cleanupFixture(
+  pool: Pool,
+  f: TwoTenantFixture,
+): Promise<void> {
   const tenants = [f.tenantA, f.tenantB];
-  await pool.query(`DELETE FROM public.realtime_events WHERE tenant_id = ANY($1)`, [tenants]);
-  await pool.query(`DELETE FROM public.conversation_participants WHERE tenant_id = ANY($1)`, [tenants]);
-  await pool.query(`DELETE FROM public.conversations WHERE tenant_id = ANY($1)`, [tenants]);
-  await pool.query(`DELETE FROM public.user_sessions WHERE tenant_id = ANY($1)`, [tenants]);
-  await pool.query(`DELETE FROM public.user_roles WHERE tenant_id = ANY($1)`, [tenants]);
-  await pool.query(`DELETE FROM public.schools WHERE tenant_id = ANY($1)`, [tenants]);
-  await pool.query(`DELETE FROM public.organizations WHERE tenant_id = ANY($1)`, [tenants]);
+  await pool.query(
+    `DELETE FROM public.realtime_events WHERE tenant_id = ANY($1)`,
+    [tenants],
+  );
+  await pool.query(
+    `DELETE FROM public.conversation_participants WHERE tenant_id = ANY($1)`,
+    [tenants],
+  );
+  await pool.query(
+    `DELETE FROM public.conversations WHERE tenant_id = ANY($1)`,
+    [tenants],
+  );
+  await pool.query(
+    `DELETE FROM public.user_sessions WHERE tenant_id = ANY($1)`,
+    [tenants],
+  );
+  await pool.query(`DELETE FROM public.user_roles WHERE tenant_id = ANY($1)`, [
+    tenants,
+  ]);
+  await pool.query(`DELETE FROM public.schools WHERE tenant_id = ANY($1)`, [
+    tenants,
+  ]);
+  await pool.query(
+    `DELETE FROM public.organizations WHERE tenant_id = ANY($1)`,
+    [tenants],
+  );
   await pool.query(`DELETE FROM public.tenants WHERE id = ANY($1)`, [tenants]);
   await pool.query(`DELETE FROM auth.users WHERE id = ANY($1)`, [
     [f.authorized, f.forbidden, f.revoked, f.crossTenant],

@@ -37,9 +37,9 @@ abstract class LmsDiscussionQuarantineDto
 
   LmsDiscussionQuarantineDto._();
 
-  factory LmsDiscussionQuarantineDto([
-    void updates(LmsDiscussionQuarantineDtoBuilder b),
-  ]) = _$LmsDiscussionQuarantineDto;
+  factory LmsDiscussionQuarantineDto(
+          [void updates(LmsDiscussionQuarantineDtoBuilder b)]) =
+      _$LmsDiscussionQuarantineDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionQuarantineDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$LmsDiscussionQuarantineDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionQuarantineDto,
-    _$LmsDiscussionQuarantineDto,
+    _$LmsDiscussionQuarantineDto
   ];
 
   @override
@@ -95,11 +95,9 @@ class _$LmsDiscussionQuarantineDtoSerializer
     LmsDiscussionQuarantineDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

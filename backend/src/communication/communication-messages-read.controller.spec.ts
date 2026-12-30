@@ -49,10 +49,6 @@ describe('CommunicationMessagesReadController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('getMessages', () => {
     it('should call service with tenant_id, userId, query, and pagination defaults', async () => {
       mockCommunicationService.getMessages.mockResolvedValue({

@@ -23,11 +23,7 @@ export type PlacementCaseKind =
   | 'early_termination';
 
 export type PlacementRecoveryRoute =
-  | 'emergency'
-  | 'transfer'
-  | 'review'
-  | 'explicit_incomplete'
-  | 'truthful_loss';
+  'emergency' | 'transfer' | 'review' | 'explicit_incomplete' | 'truthful_loss';
 
 export interface PlacementCaseDefinition {
   kind: PlacementCaseKind;

@@ -34,6 +34,7 @@ import {
   AcademicPublicationFileAppealDto,
   AcademicPublicationResolveAppealDto,
 } from './dto/academic-publication-grade-appeal.dto';
+import { AcademicPublicationAppealViewDto } from './dto/academic-publication-grade-response.dto';
 
 /** File and resolve grade appeals (BP-GRADE-APPEAL-001; only with a signed appeal stage). */
 @ApiTags('Academic Publication')
@@ -58,6 +59,7 @@ export class AcademicPublicationAppealsController {
   })
   @ApiResponse({
     status: 201,
+    type: AcademicPublicationAppealViewDto,
     description: 'Filed appeal (the grade is unchanged)',
   })
   @ApiResponse({
@@ -86,6 +88,7 @@ export class AcademicPublicationAppealsController {
   })
   @ApiResponse({
     status: 201,
+    type: AcademicPublicationAppealViewDto,
     description: 'Decided appeal; a correction is a linked new version',
   })
   @ApiResponse({ status: 403, description: 'GRADE.REVIEW.CONFLICT' })

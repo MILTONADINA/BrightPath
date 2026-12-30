@@ -19,10 +19,8 @@ part 'institution_model_merchant_binding_approve_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelMerchantBindingApproveDto
     implements
-        Built<
-          InstitutionModelMerchantBindingApproveDto,
-          InstitutionModelMerchantBindingApproveDtoBuilder
-        > {
+        Built<InstitutionModelMerchantBindingApproveDto,
+            InstitutionModelMerchantBindingApproveDtoBuilder> {
   /// Leaf school organization (ADR-006); never the group root.
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -45,9 +43,9 @@ abstract class InstitutionModelMerchantBindingApproveDto
 
   InstitutionModelMerchantBindingApproveDto._();
 
-  factory InstitutionModelMerchantBindingApproveDto([
-    void updates(InstitutionModelMerchantBindingApproveDtoBuilder b),
-  ]) = _$InstitutionModelMerchantBindingApproveDto;
+  factory InstitutionModelMerchantBindingApproveDto(
+          [void updates(InstitutionModelMerchantBindingApproveDtoBuilder b)]) =
+      _$InstitutionModelMerchantBindingApproveDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelMerchantBindingApproveDtoBuilder b) =>
@@ -63,7 +61,7 @@ class _$InstitutionModelMerchantBindingApproveDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelMerchantBindingApproveDto,
-    _$InstitutionModelMerchantBindingApproveDto,
+    _$InstitutionModelMerchantBindingApproveDto
   ];
 
   @override
@@ -111,11 +109,9 @@ class _$InstitutionModelMerchantBindingApproveDtoSerializer
     InstitutionModelMerchantBindingApproveDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -50,7 +50,7 @@ class _$ControlAdmissionDtoSerializer
   @override
   final Iterable<Type> types = const [
     ControlAdmissionDto,
-    _$ControlAdmissionDto,
+    _$ControlAdmissionDto
   ];
 
   @override
@@ -89,11 +89,9 @@ class _$ControlAdmissionDtoSerializer
     ControlAdmissionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

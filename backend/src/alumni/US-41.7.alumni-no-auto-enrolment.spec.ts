@@ -49,11 +49,13 @@ async function refusal(p: Promise<unknown>): Promise<string> {
 
 describe('US-41.7 graduation or guardianship enrols nobody', () => {
   const rows: Array<Record<string, unknown>> = [];
-  const create = jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
-    const row = { id: `alumni-${rows.length + 1}`, ...data };
-    rows.push(row);
-    return row;
-  });
+  const create = jest.fn(
+    async ({ data }: { data: Record<string, unknown> }) => {
+      const row = { id: `alumni-${rows.length + 1}`, ...data };
+      rows.push(row);
+      return row;
+    },
+  );
   const findFirst = jest.fn().mockResolvedValue(null);
   const findMany = jest.fn(async (_args: unknown) =>
     rows.map((r) => ({ ...r })),
@@ -66,7 +68,9 @@ describe('US-41.7 graduation or guardianship enrols nobody', () => {
     },
     // Feature 50: listings disclose only fields under a current visibility
     // grant; no grant exists for either person here.
-    alumni_field_visibility_grants: { findMany: jest.fn().mockResolvedValue([]) },
+    alumni_field_visibility_grants: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     alumni_free_text: { findMany: jest.fn().mockResolvedValue([]) },
     alumni_external_profiles: { findMany: jest.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
@@ -92,11 +96,7 @@ describe('US-41.7 graduation or guardianship enrols nobody', () => {
 
   it('no alumni search or listing exposes a phone number', async () => {
     rows[0].current_phone = '+254700000000'; // later captured by staff
-    const page = await facade.findAllAlumni(
-      TENANT,
-      { search: '0700' },
-      SCOPE,
-    );
+    const page = await facade.findAllAlumni(TENANT, { search: '0700' }, SCOPE);
     for (const row of page.data) {
       expect(row).not.toHaveProperty('current_phone');
     }

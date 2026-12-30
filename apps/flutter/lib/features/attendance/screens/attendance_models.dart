@@ -37,8 +37,22 @@ class AttendanceStudent {
 }
 
 /// Formats a date with the ordering, month names, and numerals of the active UI.
+///
+/// Arabic uses Arabic-Indic digits on every toolchain. intl 0.20.x carries a
+/// zero digit for `ar_EG` only, so `DateFormat.useNativeDigitsByDefaultFor('ar',
+/// true)` still yields ASCII digits for plain `ar` on SDK 3.44.2; the digits are
+/// therefore mapped explicitly.
 String formatAttendanceDate(
   DateTime date,
   Locale locale,
-) =>
-    DateFormat.yMMMd(locale.toLanguageTag()).format(date);
+) {
+  final formatted = DateFormat.yMMMd(locale.toLanguageTag()).format(date);
+  return locale.languageCode == 'ar'
+      ? _arabicIndicDigits(formatted)
+      : formatted;
+}
+
+String _arabicIndicDigits(String text) => text.replaceAllMapped(
+      RegExp('[0-9]'),
+      (match) => String.fromCharCode(0x0660 + int.parse(match[0]!)),
+    );

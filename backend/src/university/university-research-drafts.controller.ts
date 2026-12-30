@@ -28,6 +28,12 @@ import {
   DraftScanResultDto,
 } from './dto/university-research-drafts.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchGrantContext } from './research-grant-context.helper';
+import {
+  ApiResearchDraftCapabilityOk,
+  ApiResearchDraftCreated,
+  ApiResearchDraftScanCreated,
+} from './university-research-drafts-docs.helper';
 
 const SUPERVISOR_ROLES = [
   UserRole.ADMIN,
@@ -70,7 +76,7 @@ export class UniversityResearchDraftsController {
       'Register one exact, content-addressed draft revision in quarantine (assigned supervisor)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Draft revision registered' })
+  @ApiResearchDraftCreated()
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })
   @ApiResponse({ status: 404, description: 'Research project not found' })
@@ -97,7 +103,7 @@ export class UniversityResearchDraftsController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'draftId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Scan outcome recorded' })
+  @ApiResearchDraftScanCreated()
   @ApiResponse({ status: 404, description: 'Draft not found' })
   @ApiResponse({ status: 409, description: 'RESEARCH.INTENT.CONFLICT' })
   recordScan(
@@ -122,7 +128,7 @@ export class UniversityResearchDraftsController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'draftId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Capability issued' })
+  @ApiResearchDraftCapabilityOk()
   @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })
   @ApiResponse({ status: 409, description: 'RESEARCH.DRAFT.NOT_USABLE' })
   capability(
@@ -132,7 +138,7 @@ export class UniversityResearchDraftsController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.access.capability(
-      universityAuthorizationContext(req),
+      researchGrantContext(req),
       id,
       draftId,
       query.ttl_seconds,

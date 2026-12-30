@@ -116,11 +116,6 @@ describe('HomeworkTracker', () => {
     homeworkState.error = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<HomeworkTracker />);
-    expect(container).toBeTruthy();
-  });
-
   it('maps the "all" class sentinel to undefined so the API omits classId (no empty-list bug)', () => {
     useHomeworkAssignmentsSpy.mockClear();
     wrap(<HomeworkTracker />);

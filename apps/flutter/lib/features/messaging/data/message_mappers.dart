@@ -11,7 +11,6 @@ Message buildOptimisticMessage({
   required String content,
   required String clientMessageId,
   String contentType = 'text',
-  String? attachmentUrl,
   String? replyToId,
   DateTime? createdAt,
 }) =>
@@ -21,7 +20,6 @@ Message buildOptimisticMessage({
       sender: MessageSender(id: senderId),
       content: content,
       contentType: contentType,
-      attachmentUrl: attachmentUrl,
       clientMessageId: clientMessageId,
       replyToId: replyToId,
       createdAt: createdAt ?? DateTime.now(),

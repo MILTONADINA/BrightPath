@@ -85,9 +85,9 @@ abstract class TransportRouteListItemDto
 
   TransportRouteListItemDto._();
 
-  factory TransportRouteListItemDto([
-    void updates(TransportRouteListItemDtoBuilder b),
-  ]) = _$TransportRouteListItemDto;
+  factory TransportRouteListItemDto(
+          [void updates(TransportRouteListItemDtoBuilder b)]) =
+      _$TransportRouteListItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportRouteListItemDtoBuilder b) => b;
@@ -102,7 +102,7 @@ class _$TransportRouteListItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportRouteListItemDto,
-    _$TransportRouteListItemDto,
+    _$TransportRouteListItemDto
   ];
 
   @override
@@ -200,9 +200,8 @@ class _$TransportRouteListItemDtoSerializer
     yield r'route_stops';
     yield serializers.serialize(
       object.routeStops,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TransportRouteStopRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TransportRouteStopRowDto)]),
     );
     yield r'_count';
     yield serializers.serialize(
@@ -217,11 +216,9 @@ class _$TransportRouteListItemDtoSerializer
     TransportRouteListItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -344,9 +341,8 @@ class _$TransportRouteListItemDtoSerializer
         case r'route_stops':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TransportRouteStopRowDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(TransportRouteStopRowDto)]),
           ) as BuiltList<TransportRouteStopRowDto>;
           result.routeStops.replace(valueDes);
           break;

@@ -39,10 +39,6 @@ describe('AnalyticsActivityController', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates to the service with provided limit/offset', async () => {
     const feed = [{ id: 'log-1' }];
     mockService.getTenantFeed.mockResolvedValue(feed);
@@ -198,7 +194,7 @@ describe('BPB-SECURITY-PRIVACY-TELEMETRY surface', () => {
         headers: { authorization: 'Bearer zzz' },
       },
       user: { id: userId, email: 'jane@school.test' },
-      transaction: '/learners/00000000-0000-4000-8000-000000000000',
+      transaction: '/students/00000000-0000-4000-8000-000000000000',
       release: '0123abc',
       environment: 'production',
     });
@@ -216,7 +212,7 @@ describe('BPB-SECURITY-PRIVACY-TELEMETRY surface', () => {
     }
     expect(out).toEqual(
       expect.objectContaining({
-        transaction: '/learners/:id',
+        transaction: '/students/:id',
         release: '0123abc',
         environment: 'production',
         user: { id: userId },
@@ -224,7 +220,7 @@ describe('BPB-SECURITY-PRIVACY-TELEMETRY surface', () => {
     );
     const diag = redactDiagnostic({
       error: canaryError(),
-      path: '/x/42?t=1',
+      path: '/students/42?t=1',
       releaseSha: 'nope',
       opaqueIds: { tenant: 'acme' },
     });
@@ -232,7 +228,7 @@ describe('BPB-SECURITY-PRIVACY-TELEMETRY surface', () => {
     expect(diag).toEqual({
       exceptionClass: 'Error',
       frames: [expect.objectContaining({ filename: '/app/dist/x.js' })],
-      routeTemplate: '/x/:id',
+      routeTemplate: '/students/:id',
       releaseSha: null,
       opaqueIds: {},
     });

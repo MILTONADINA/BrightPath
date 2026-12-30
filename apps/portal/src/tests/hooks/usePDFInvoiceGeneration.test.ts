@@ -16,9 +16,13 @@ vi.mock('@/lib/api/reports', () => ({
     mockGenerateAndEmailInvoicePDF(...args),
 }));
 
+const authState = vi.hoisted(() => ({
+  profile: { id: 'user-1', tenant_id: 'tenant-1' } as { id: string; tenant_id: string } | null,
+}));
+
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
-    profile: { id: 'user-1', tenant_id: 'tenant-1' },
+    profile: authState.profile,
     user: { id: 'user-1' },
   }),
 }));
@@ -190,24 +194,18 @@ describe('usePDFInvoiceGeneration', () => {
   });
 
   describe('authentication guard', () => {
-    it('throws when profile is missing', async () => {
-      // Override mock to return no profile
-      vi.doMock('@/contexts/AuthContext', () => ({
-        useAuth: () => ({ profile: null, user: null }),
-      }));
+    it('throws when profile is missing, before any PDF request', async () => {
+      authState.profile = null;
+      try {
+        const { result } = renderHook(() => usePDFInvoiceGeneration(), { wrapper });
 
-      // generatePDF checks profile before calling API
-      mockGenerateSubscriptionInvoicePDF.mockRejectedValue(new Error('Not authenticated'));
-
-      const { result } = renderHook(() => usePDFInvoiceGeneration(), { wrapper });
-
-      await act(async () => {
-        try {
-          await result.current.generatePDF.mutateAsync('inv-1');
-        } catch (e) {
-          expect((e as Error).message).toContain('authenticated');
-        }
-      });
+        await act(async () => {
+          await expect(result.current.generatePDF.mutateAsync('inv-1')).rejects.toThrow('Not authenticated');
+        });
+        expect(mockGenerateSubscriptionInvoicePDF).not.toHaveBeenCalled();
+      } finally {
+        authState.profile = { id: 'user-1', tenant_id: 'tenant-1' };
+      }
     });
   });
 });

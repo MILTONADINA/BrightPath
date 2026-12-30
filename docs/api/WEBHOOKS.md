@@ -16,9 +16,30 @@ Webhooks receive external events from payment providers and other integrations.
 
 ## Payment Webhooks
 
-### Stripe Webhook
+### Where provider callbacks enter (O-55-6, DECIDED)
 
-**Endpoint**: `/functions/v1/stripe-webhook`
+NestJS owns raw-byte verification and the durable receipt. No Edge Function
+webhook is deployed: `stripe-webhook`, `mpesa-webhook`, `mtn-webhook`,
+`airtel-webhook` and `whatsapp-webhook` are `NOT_RETAINED` in
+`backend/src/common/edge-function-registry.helper.ts`, and
+`POST /internal/mobile-money/settle` is absent from the release build. Do not
+register any `/functions/v1/*-webhook` URL in a provider console.
+
+The NestJS intake is `POST /api/v1/integrations/callbacks/{providerOperation}`
+(feature 55). It answers `404 RELEASE.OPERATION.DISABLED` for every operation
+until the operation has a reviewed contract, an enabled contract row and a
+signed profile that admits it. No Stripe, M-Pesa, MTN, Airtel or WhatsApp
+operation has a contract yet, so there is no callback URL to register for any
+of them. The open questions per provider are in
+`docs/evidence/provider-callback-ingress-20261128.md`, section 4.
+
+The sections below describe the legacy Edge handlers as they are in the
+repository. They are kept as reference for the NestJS rebuild, not as
+endpoints.
+
+### Stripe Webhook (legacy Edge handler, not deployed)
+
+**Legacy endpoint (never register it)**: `/functions/v1/stripe-webhook`
 
 **Events Handled**:
 - `payment_intent.succeeded`
@@ -41,9 +62,9 @@ boundary. The intended admitted-profile handler outcomes are `200` for a
 durably processed/reconciled event, `400` for invalid input/signature, and a
 retryable failure when durable truth is unavailable.
 
-### M-Pesa Callback
+### M-Pesa Callback (legacy Edge handler, not deployed)
 
-**Future endpoint**: `/functions/v1/mpesa-webhook`
+**Legacy endpoint (never register it)**: `/functions/v1/mpesa-webhook`
 
 **Events**:
 - STK Push result (success/failure)
@@ -141,11 +162,14 @@ production credentials; a hosted callback test is not authorized.
 
 ### Stripe CLI
 
+Only for exercising the legacy Edge handler on a loopback runtime; it is not
+the Stripe ingress (see "Where provider callbacks enter" above).
+
 ```bash
 # Install Stripe CLI
 brew install stripe/stripe-cli/stripe
 
-# Forward webhooks to local
+# Forward webhooks to the local, loopback-only legacy handler
 stripe listen --forward-to localhost:54321/functions/v1/stripe-webhook
 
 # Trigger test event

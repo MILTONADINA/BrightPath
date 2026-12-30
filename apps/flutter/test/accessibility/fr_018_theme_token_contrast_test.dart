@@ -4,7 +4,7 @@
 // hex; status is never colour-only; the wire carries semantic values.
 import 'package:brightpath/core/ux/semantic_status_badge.dart';
 import 'package:brightpath/core/ux/semantic_status_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'native_a11y_harness.dart';

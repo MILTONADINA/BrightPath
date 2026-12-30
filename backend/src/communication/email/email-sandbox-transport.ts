@@ -63,7 +63,9 @@ export class EmailSandboxTransport {
     this.logger.log(
       `[SANDBOX] email accepted for ${recipients.length} recipient(s)`,
     );
-    return Promise.resolve({ reference: emailSandboxReference(idempotencyKey) });
+    return Promise.resolve({
+      reference: emailSandboxReference(idempotencyKey),
+    });
   }
 
   /**

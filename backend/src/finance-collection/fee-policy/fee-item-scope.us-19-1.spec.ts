@@ -7,6 +7,7 @@ import { FinanceFeeItemService } from './finance-fee-item.service';
 import { FeePolicyService } from '../../finance/fee-policy.service';
 import { FeePolicyPublishService } from '../../finance/fee-policy-publish.service';
 import { feePolicyAmbiguities } from '../../finance/fee-policy-validation.helper';
+import { auditFactsTableFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('../../finance/fee-structure-organization-scope.helper', () => ({
   resolveFeeStructureCreateOrganization: jest
@@ -56,6 +57,7 @@ function harness(gradeInSchool = true) {
       ),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    ...auditFactsTableFake(),
   };
   const prisma = {
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
@@ -251,6 +253,7 @@ describe('BP-FEE-ITEM-001 BP-FEE-POLICY-DRAFT-001 US-19.1 fee items and drafts u
       academic_years: { findFirst: jest.fn().mockResolvedValue({ id: 'y1' }) },
       grade_levels: { findFirst: jest.fn().mockResolvedValue({ id: 'g1' }) },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      ...auditFactsTableFake(),
       invoices: { create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
     };
     const prisma = {

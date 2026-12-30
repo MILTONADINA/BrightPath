@@ -34,7 +34,9 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
     ({ f, runId } = await setup(undefined));
     let thrown: unknown = null;
     try {
-      await f.aggregates.aggregate(f.req(APPROVER), runId, { purpose: 'payroll' });
+      await f.aggregates.aggregate(f.req(APPROVER), runId, {
+        purpose: 'payroll',
+      });
     } catch (e) {
       thrown = e;
     }
@@ -63,8 +65,8 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
     expect(Object.keys(outcome.totals)).toEqual(['ZAR']);
     expect(outcome.totals.ZAR).toMatch(/^\d+\.\d{2}$/);
     const body = JSON.stringify(outcome);
-    expect(body).not.toContain('emp-1');
-    expect(body).not.toContain('emp-2');
+    expect(body).not.toContain('e1111111-1111-4111-8111-111111111111');
+    expect(body).not.toContain('e2222222-2222-4222-8222-222222222222');
   });
 
   it('FR-028: a probe from another purpose is denied even with a sufficient cohort', async () => {
@@ -84,7 +86,8 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
 
   it('FR-028: a probe from another tenant gets a non-disclosing 404 for the run', async () => {
     ({ f, runId } = await setup('2'));
-    await expect(f.aggregates.aggregate(f.req(APPROVER, `${TENANT}-other`), runId, {
+    await expect(
+      f.aggregates.aggregate(f.req(APPROVER, `${TENANT}-other`), runId, {
         purpose: 'payroll',
       }),
     ).rejects.toThrow(NotFoundException);
@@ -95,7 +98,9 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
     for (const principal of [PREPARER, RECOVERY]) {
       let thrown: unknown = null;
       try {
-        await f.aggregates.aggregate(f.req(principal), runId, { purpose: 'payroll' });
+        await f.aggregates.aggregate(f.req(principal), runId, {
+          purpose: 'payroll',
+        });
       } catch (e) {
         thrown = e;
       }

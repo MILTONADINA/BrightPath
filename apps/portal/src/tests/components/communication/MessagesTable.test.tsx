@@ -20,6 +20,7 @@ const deleteMessageMock = vi.fn().mockResolvedValue(undefined);
 const nextPageMock = vi.fn();
 const previousPageMock = vi.fn();
 let messagesError: Error | null = null;
+const useMessagesArgs: unknown[] = [];
 const messagesFixture = [
   {
     id: 'm1',
@@ -34,7 +35,7 @@ const messagesFixture = [
 ];
 
 vi.mock('@/hooks/useMessages', () => ({
-  useMessages: () => ({
+  useMessages: (args: unknown) => (useMessagesArgs.push(args), {
     messages: messagesFixture,
     isLoading: false,
     sendMessage: vi.fn(),
@@ -92,9 +93,13 @@ describe('MessagesTable', () => {
     expect(getByLabelText('Previous messages page')).toBeDisabled();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<MessagesTable searchQuery={undefined as any} messageType={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('requests sent messages with the search text and shows recipients under a To column', () => {
+    wrap(<MessagesTable searchQuery="Hello" messageType="sent" />);
+    expect(useMessagesArgs[useMessagesArgs.length - 1]).toEqual({ type: 'sent', search: 'Hello' });
+    expect(screen.getByRole('table', { name: 'Sent messages list' })).toBeInTheDocument();
+    expect(screen.getByText('To')).toBeInTheDocument();
+    expect(screen.getByText(/Grace Hopper/)).toBeInTheDocument();
+    expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument();
   });
 
   it('surfaces a message outage instead of rendering the table as data', () => {

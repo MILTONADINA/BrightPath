@@ -60,7 +60,10 @@ export class RecordBoundariesMessagesReadController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, type: RecordBoundariesMessageOperationPageDto })
-  @ApiResponse({ status: 404, description: 'RECORD_BOUNDARY.RECORD.NOT_FOUND (non-disclosing)' })
+  @ApiResponse({
+    status: 404,
+    description: 'RECORD_BOUNDARY.RECORD.NOT_FOUND (non-disclosing)',
+  })
   operation(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -92,10 +95,15 @@ export class RecordBoundariesMessagesReadController {
   @Post('audience-inbox/:id/read')
   @SkipRoles()
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Record an authenticated read of one inbox item (idempotent)' })
+  @ApiOperation({
+    summary: 'Record an authenticated read of one inbox item (idempotent)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, type: RecordBoundariesMessageInboxItemDto })
-  @ApiResponse({ status: 404, description: 'RECORD_BOUNDARY.RECORD.NOT_FOUND (non-disclosing)' })
+  @ApiResponse({
+    status: 404,
+    description: 'RECORD_BOUNDARY.RECORD.NOT_FOUND (non-disclosing)',
+  })
   markRead(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,

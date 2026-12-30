@@ -70,21 +70,6 @@ const mockConversations = [
 ];
 
 describe('ConversationList', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <ConversationList
-        conversations={[]}
-        isLoading={false}
-        isParent={false}
-        searchTerm=""
-        onSearchChange={vi.fn()}
-        selectedConversation={null}
-        onSelectConversation={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows loading text when isLoading=true', () => {
     wrap(
       <ConversationList

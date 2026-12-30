@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import {
   ConflictException,
   UnprocessableEntityException,
@@ -58,6 +59,7 @@ function harness(
     },
     finance_payment_dispute_events: { create: jest.fn().mockResolvedValue({}) },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    ...auditFactsFake(),
   };
   const prisma = {
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
@@ -284,5 +286,49 @@ describe('BP-PAYMENT-DISPUTE-001 FR-024 open and resolve one payment dispute wit
     expect(
       done.tx.finance_payment_dispute_events.create,
     ).not.toHaveBeenCalled();
+  });
+
+  it('FR-002 FR-003 appends one chained MUTATION fact for open and resolve, with ids only', async () => {
+    const h = harness();
+    const opened = await h.service.open(TENANT, scope, OPENER, open);
+    h.tx.finance_payment_disputes.findFirst.mockResolvedValueOnce(openRow);
+    await h.service.resolve('d1', TENANT, scope, RESOLVER, {
+      intent_id: '88888888-8888-4888-8888-888888888888',
+      outcome: 'rejected',
+      reason: 'No duplicate found',
+      expected_version: 1,
+    });
+    const facts = h.tx.audit_facts.create.mock.calls.map(
+      ([arg]: [{ data: Record<string, unknown> }]) => arg.data,
+    );
+    expect(
+      facts.map((f: Record<string, unknown>) => [
+        f.catalogue_operation_id,
+        f.target_ref,
+      ]),
+    ).toEqual([
+      ['finance.dispute.open', `FinancePaymentDispute:${opened.id}`],
+      ['finance.dispute.resolve', 'FinancePaymentDispute:d1'],
+    ]);
+    for (const fact of facts) {
+      expect(fact).toMatchObject({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        fact_class: 'MUTATION',
+      });
+      const text = JSON.stringify(fact, (_k, v: unknown) =>
+        typeof v === 'bigint' ? v.toString() : v,
+      );
+      expect(text).not.toContain('600.00');
+      expect(text).not.toContain('duplicate');
+    }
+  });
+
+  it('FR-003 a failed chained fact fails the dispute open', async () => {
+    const h = harness();
+    h.tx.audit_facts.create.mockRejectedValueOnce(new Error('fact down'));
+    await expect(
+      h.service.open(TENANT, scope, OPENER, open),
+    ).rejects.toMatchObject({ response: { code: 'AUDIT.WRITE.FAILED' } });
   });
 });

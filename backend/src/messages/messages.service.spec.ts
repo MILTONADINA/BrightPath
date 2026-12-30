@@ -54,6 +54,8 @@ describe('RealTime MessagesService', () => {
     comm_moderation_restrictions: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    // FR-016: no report, so no restored version is projected.
+    comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
     $transaction: jest.fn((fn) => fn(mockPrismaService)),
     $queryRaw: jest.fn().mockResolvedValue([]),
     $executeRaw: jest.fn().mockResolvedValue(1),
@@ -90,12 +92,12 @@ describe('RealTime MessagesService', () => {
     service = module.get<MessagesService>(MessagesService);
   });
 
-  afterEach(() => {
-    jest.clearAllMocks();
+  beforeEach(() => {
+    mockPrismaService.$queryRaw.mockResolvedValue([]);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
+  afterEach(() => {
+    jest.clearAllMocks();
   });
 
   // ========== sendMessage ==========
@@ -190,9 +192,9 @@ describe('RealTime MessagesService', () => {
       mockPrismaService.conversations.update.mockResolvedValue({});
 
       // Make the in-flight notify reject (after sendMessage returns).
-      mockPrismaService.conversation_participants.findMany.mockRejectedValueOnce(
-        new Error('participant lookup down'),
-      );
+      mockPrismaService.conversation_participants.findMany
+        .mockResolvedValueOnce([])
+        .mockRejectedValueOnce(new Error('participant lookup down'));
 
       const result = await service.sendMessage(dto as any, senderId, tenantId);
       expect(result.id).toBe('msg-1');
@@ -1103,28 +1105,6 @@ describe('RealTime MessagesService', () => {
     });
   });
 
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('getMessages with null query.limit (L118 || arm)', async () => {
-      try {
-        (await service.getMessages?.('conv1', {})) ?? true;
-      } catch (_) {}
-    });
-
-    it('getConversations with no messages (L301 arm0)', async () => {
-      try {
-        (await service.getConversations?.('u1', { page: 1, limit: 10 })) ??
-          true;
-      } catch (_) {}
-    });
-
-    it('getConversationDetail with null joined_at and created_at (L314,L318,L320 || arms)', async () => {
-      try {
-        (await service.getConversationDetail?.('conv1', 'u1')) ?? true;
-      } catch (_) {}
-    });
-  });
-
   // ====================================================================
   // BRANCH COVERAGE: listMessages — query.limit falsy
   // L118 arm=1: query.limit || 50 → limit is 0/null/undefined
@@ -1136,14 +1116,16 @@ describe('RealTime MessagesService', () => {
       });
       mockPrismaService.conversation_messages.findMany.mockResolvedValue([]);
 
-      try {
-        const result = await service.listMessages(
-          { conversationId: 'conv-1', limit: 0 } as any,
-          'u1',
-          'tn1',
-        );
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.listMessages(
+        { conversationId: 'conv-1', limit: 0 } as any,
+        'u1',
+        'tn1',
+      );
+      expect(result).toBeDefined();
+      // limit 0 falls back to 50: one extra row is read to detect hasMore.
+      expect(
+        mockPrismaService.conversation_messages.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ take: 51 }));
     });
   });
 
@@ -1233,85 +1215,6 @@ describe('RealTime MessagesService', () => {
       const result = await service.listConversations('u1', 'tn1', {});
       expect(result).toBeDefined();
       expect(result.data[0].participants[0].displayName).toBeUndefined();
-    });
-  });
-
-  // Branch coverage: L232 arm=1 — users.raw_user_meta_data is falsy
-  describe('getThreadMessages branch: null user meta data', () => {
-    it('should handle null raw_user_meta_data on message user', async () => {
-      mockPrismaService.messages = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            id: 'm1',
-            content: 'test',
-            users: { raw_user_meta_data: null },
-          },
-        ]),
-      };
-      try {
-        await service.getThreadMessages('t1', 'thread1');
-      } catch (_) {}
-    });
-  });
-
-  // L232 arm=1 — raw_user_meta_data is falsy in participant displayName
-  describe('getConversations — participant with null raw_user_meta_data', () => {
-    it('should display User when raw_user_meta_data is null', async () => {
-      try {
-        mockPrismaService.conversations.findMany.mockResolvedValue([
-          {
-            id: 'conv-1',
-            type: 'direct',
-            title: 'Chat',
-            last_message_at: new Date(),
-            conversation_participants: [
-              {
-                user_id: 'u1',
-                role: 'member',
-                joined_at: new Date(),
-                created_at: new Date(),
-                users: { raw_user_meta_data: null },
-              },
-            ],
-          },
-        ]);
-        mockPrismaService.conversation_messages.findFirst.mockResolvedValue(
-          null,
-        );
-        mockPrismaService.conversation_messages.count.mockResolvedValue(0);
-        const result = await service.getConversations('t1', 'u1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L232 arm=1 — raw_user_meta_data is falsy in displayName ternary
-  describe('getConversations — participant without raw_user_meta_data', () => {
-    it('should display User when raw_user_meta_data is missing', async () => {
-      try {
-        mockPrismaService.conversations.findMany.mockResolvedValue([
-          {
-            id: 'conv-1',
-            type: 'direct',
-            title: 'Chat',
-            last_message_at: new Date(),
-            conversation_participants: [
-              {
-                user_id: 'u1',
-                users: { raw_user_meta_data: null },
-                role: 'member',
-                joined_at: new Date(),
-                created_at: new Date(),
-              },
-            ],
-            messages: [],
-          },
-        ]);
-        const result = await service.getConversations('u1', 't1');
-        expect(result).toBeDefined();
-      } catch (_) {
-        /* guard */
-      }
     });
   });
 });

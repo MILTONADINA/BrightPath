@@ -10,7 +10,9 @@
 // via test/integration/attendance_flow_integration_test.dart on CI; the
 // standalone main() here is for on-device `flutter drive` runs.
 
-import 'package:flutter/material.dart';
+import 'dart:convert';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +20,7 @@ import 'package:go_router/go_router.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/screens/attendance_list_screen.dart';
 import 'package:brightpath/features/attendance/screens/attendance_models.dart';
@@ -60,8 +63,14 @@ List<AttendanceClassItem> _sampleClasses() => const [
       ),
     ];
 
-Widget _buildScreen({required List<AttendanceClassItem> classes}) {
-  final storage = FakeSecureStorage();
+Future<Widget> _buildScreen({
+  required List<AttendanceClassItem> classes,
+  FakeSecureStorage? queueStorage,
+}) async {
+  final storage = queueStorage ?? FakeSecureStorage();
+  final queue = SyncQueueManager(storage: storage);
+  await queue.init();
+  addTearDown(queue.dispose);
   final router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, __) => const AttendanceListScreen()),
@@ -77,6 +86,7 @@ Widget _buildScreen({required List<AttendanceClassItem> classes}) {
   return ProviderScope(
     overrides: [
       authProvider.overrideWith(_SignedInTeacher.new),
+      syncQueueProvider.overrideWithValue(queue),
       apiClientProvider.overrideWithValue(ApiClient(storage: storage)),
       isOnlineProvider.overrideWithValue(true),
       syncStateProvider.overrideWithValue(
@@ -91,6 +101,35 @@ Widget _buildScreen({required List<AttendanceClassItem> classes}) {
 /// Registers the E2E-FLUTTER-ATTEND test group.
 void runAttendanceFlowTests() {
   group('E2E-FLUTTER-ATTEND', () {
+    testWidgets('harness exposes an initialized isolated queue',
+        (tester) async {
+      final storage = FakeSecureStorage();
+      storage.seed(
+        'sync_queue',
+        jsonEncode([
+          SyncOperation(
+            id: 'restored-attendance',
+            type: SyncOperationType.create,
+            table: 'attendance',
+            entityId: 'fixture',
+            data: const {},
+            tenantId: 'tenant-1',
+          ).toJson(),
+        ]),
+      );
+      final screen = await tester.runAsync(
+        () => _buildScreen(classes: const [], queueStorage: storage),
+      );
+      await tester.pumpWidget(screen!);
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(AttendanceListScreen)),
+      );
+      final queue = container.read(syncQueueProvider);
+      expect(queue.pendingCount, 1);
+      expect(queue.all.single.id, 'restored-attendance');
+    });
+
     testWidgets('attendance screen renders class list with AppBar',
         (tester) async {
       // Force a narrow viewport so the mobile layout is exercised — this is
@@ -99,7 +138,9 @@ void runAttendanceFlowTests() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(_buildScreen(classes: _sampleClasses()));
+      final screen =
+          await tester.runAsync(() => _buildScreen(classes: _sampleClasses()));
+      await tester.pumpWidget(screen!);
       await tester.pumpAndSettle();
 
       expect(find.text('Attendance'), findsWidgets);
@@ -113,7 +154,9 @@ void runAttendanceFlowTests() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(_buildScreen(classes: _sampleClasses()));
+      final screen =
+          await tester.runAsync(() => _buildScreen(classes: _sampleClasses()));
+      await tester.pumpWidget(screen!);
       await tester.pumpAndSettle();
 
       // Grade 6B is marked=true in the fixture.
@@ -126,7 +169,9 @@ void runAttendanceFlowTests() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(_buildScreen(classes: const []));
+      final screen =
+          await tester.runAsync(() => _buildScreen(classes: const []));
+      await tester.pumpWidget(screen!);
       await tester.pumpAndSettle();
 
       expect(find.byType(AttendanceListScreen), findsOneWidget);
@@ -139,7 +184,9 @@ void runAttendanceFlowTests() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await tester.pumpWidget(_buildScreen(classes: _sampleClasses()));
+      final screen =
+          await tester.runAsync(() => _buildScreen(classes: _sampleClasses()));
+      await tester.pumpWidget(screen!);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Grade 5A'));

@@ -118,6 +118,10 @@ function makeDb(seed: { grades?: Row[]; grading_systems?: Row[] }) {
   const gradingSystemsModel = {
     findFirst: async ({ where }: { where: Where }) =>
       systems.find((r) => matches(r, where)) ?? null,
+    findMany: async ({ where, take }: { where: Where; take?: number }) => {
+      const hits = systems.filter((r) => matches(r, where));
+      return take === undefined ? hits : hits.slice(0, take);
+    },
   };
 
   // FR-016: the write resolves each row's school leaf from its owning class.

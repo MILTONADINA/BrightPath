@@ -52,7 +52,10 @@ function audienceWhere(scope: LessonScope): Prisma.studentsWhereInput {
 }
 
 /** Bounded count of the derived audience (no rows leave the database). */
-export function countAudience(prisma: PrismaService, scope: LessonScope): Promise<number> {
+export function countAudience(
+  prisma: PrismaService,
+  scope: LessonScope,
+): Promise<number> {
   return prisma.students.count({ where: audienceWhere(scope) });
 }
 
@@ -62,10 +65,15 @@ export async function currentAssignmentsFor(
   scope: LessonScope,
   actorId: string,
 ): Promise<EffectiveTeachingAssignment[]> {
-  const all = await loadEffectiveTeachingAssignments(prisma, scope.tenantId, actorId, {
-    tenantWide: false,
-    organizationIds: [scope.organizationId],
-  });
+  const all = await loadEffectiveTeachingAssignments(
+    prisma,
+    scope.tenantId,
+    actorId,
+    {
+      tenantWide: false,
+      organizationIds: [scope.organizationId],
+    },
+  );
   return all.filter(
     (a) =>
       a.parentClassId === scope.classId &&
@@ -97,15 +105,24 @@ const JOIN_REASON: Record<JoinRefusal | 'intent_already_used', string> = {
 };
 
 /** The single join refusal; the reason is a closed, non-identifying vocabulary. */
-export function joinDenied(reason: JoinRefusal | 'intent_already_used'): DomainException {
-  return new DomainException(ErrorCode.LMS_VIDEO_JOIN_DENIED, 'You cannot join this lesson.', {
-    reason: JOIN_REASON[reason],
-  });
+export function joinDenied(
+  reason: JoinRefusal | 'intent_already_used',
+): DomainException {
+  return new DomainException(
+    ErrorCode.LMS_VIDEO_JOIN_DENIED,
+    'You cannot join this lesson.',
+    {
+      reason: JOIN_REASON[reason],
+    },
+  );
 }
 
 /** Opaque, non-identifying key the provider sees for this participant and session. */
 export function participantKey(sessionId: string, actorId: string): string {
-  return sha256Hex(`lms-video-participant-v1:${sessionId}:${actorId}`).slice(0, 40);
+  return sha256Hex(`lms-video-participant-v1:${sessionId}:${actorId}`).slice(
+    0,
+    40,
+  );
 }
 
 export function joinExpiry(now: Date): Date {
@@ -167,7 +184,10 @@ export async function persistJoinGrant(
       );
     });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
       throw joinDenied('intent_already_used');
     }
     throw error;
@@ -197,7 +217,11 @@ export function auditJoinDenied(
  */
 export async function requestHandoff(
   adapter: VideoProviderAdapter,
-  session: { id: string; provider_account_ref: string; provider_session_ref: string },
+  session: {
+    id: string;
+    provider_account_ref: string;
+    provider_session_ref: string;
+  },
   actorId: string,
   expiresAt: Date,
 ): Promise<string> {

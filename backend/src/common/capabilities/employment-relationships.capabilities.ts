@@ -54,7 +54,9 @@ export const MANAGER_FORBIDDEN_PARTITIONS: ReadonlySet<StaffDataPartition> =
     'bank_tax',
   ]);
 
-export function partitionReadCapability(partition: StaffDataPartition): string {
+export function partitionReadCapability(
+  partition: StaffDataPartition,
+): `hr.partition.${StaffDataPartition}.read` {
   return `hr.partition.${partition}.read`;
 }
 

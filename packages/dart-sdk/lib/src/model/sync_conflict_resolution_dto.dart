@@ -39,9 +39,9 @@ abstract class SyncConflictResolutionDto
 
   SyncConflictResolutionDto._();
 
-  factory SyncConflictResolutionDto([
-    void updates(SyncConflictResolutionDtoBuilder b),
-  ]) = _$SyncConflictResolutionDto;
+  factory SyncConflictResolutionDto(
+          [void updates(SyncConflictResolutionDtoBuilder b)]) =
+      _$SyncConflictResolutionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncConflictResolutionDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$SyncConflictResolutionDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncConflictResolutionDto,
-    _$SyncConflictResolutionDto,
+    _$SyncConflictResolutionDto
   ];
 
   @override
@@ -95,11 +95,9 @@ class _$SyncConflictResolutionDtoSerializer
     SyncConflictResolutionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

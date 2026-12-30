@@ -64,7 +64,7 @@ class _$CommPreferenceSetDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommPreferenceSetDto,
-    _$CommPreferenceSetDto,
+    _$CommPreferenceSetDto
   ];
 
   @override
@@ -115,11 +115,9 @@ class _$CommPreferenceSetDtoSerializer
     CommPreferenceSetDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

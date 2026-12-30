@@ -36,9 +36,9 @@ abstract class LanguageActivationResultDto
 
   LanguageActivationResultDto._();
 
-  factory LanguageActivationResultDto([
-    void updates(LanguageActivationResultDtoBuilder b),
-  ]) = _$LanguageActivationResultDto;
+  factory LanguageActivationResultDto(
+          [void updates(LanguageActivationResultDtoBuilder b)]) =
+      _$LanguageActivationResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LanguageActivationResultDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$LanguageActivationResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     LanguageActivationResultDto,
-    _$LanguageActivationResultDto,
+    _$LanguageActivationResultDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$LanguageActivationResultDtoSerializer
     LanguageActivationResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,9 +126,8 @@ class _$LanguageActivationResultDtoSerializer
         case r'direction':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LanguageActivationResultDtoDirectionEnum,
-            ),
+            specifiedType:
+                const FullType(LanguageActivationResultDtoDirectionEnum),
           ) as LanguageActivationResultDtoDirectionEnum;
           result.direction = valueDes;
           break;

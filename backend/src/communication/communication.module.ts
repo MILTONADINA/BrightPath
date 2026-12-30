@@ -49,7 +49,10 @@ import { NotificationModule } from '../notifications/notification.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { EmailModule } from './email/email.module';
 import { PrincipalModule } from '../principal/principal.module';
-import { CommSendPermissionGuard } from './comm-send-permission.guard';
+import {
+  CommCapabilityRouteGuard,
+  CommSendPermissionGuard,
+} from './comm-send-permission.guard';
 import { CommunicationsPagesController } from './communications-pages.controller';
 import { CommunicationsPagesService } from './communications-pages.service';
 import { SmsModule } from './sms/sms.module';
@@ -81,6 +84,9 @@ import {
 } from './outbox/comm-capability-grants';
 import { CommDispatchStateService } from './outbox/comm-dispatch-state.service';
 import { CommDispatchStateController } from './outbox/comm-dispatch-state.controller';
+import { CommDispatchAcceptService } from './outbox/comm-dispatch-accept.service';
+import { CommDispatchAcceptController } from './outbox/comm-dispatch-accept.controller';
+import { CommDispatchCapabilityGuard } from './outbox/comm-dispatch-capability.guard';
 import { CommProviderCallbackService } from './provider-callback/comm-provider-callback.service';
 import { CommProviderCallbackController } from './provider-callback/comm-provider-callback.controller';
 import {
@@ -128,6 +134,7 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     CommunicationsRecipientsService,
     CommunicationsInboxService,
     CommSendPermissionGuard,
+    CommCapabilityRouteGuard,
     CommOutboxService,
     CommOutboxWorkerService,
     CommPreferenceService,
@@ -137,11 +144,19 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
     CommEmergencyService,
     // FR-003 / O-53-4: no release profile admits emergency communication.
-    { provide: COMM_EMERGENCY_ADMISSION, useClass: EmergencyWorkflowNotAdmitted },
+    {
+      provide: COMM_EMERGENCY_ADMISSION,
+      useClass: EmergencyWorkflowNotAdmitted,
+    },
     CommDispatchStateService,
+    CommDispatchAcceptService,
+    CommDispatchCapabilityGuard,
     CommProviderCallbackService,
     // OWNER-PROVIDER-001: no provider is enabled, so no callback can be verified.
-    { provide: COMM_PROVIDER_STATUS_VERIFIERS, useClass: NoConfiguredProviderStatusVerifiers },
+    {
+      provide: COMM_PROVIDER_STATUS_VERIFIERS,
+      useClass: NoConfiguredProviderStatusVerifiers,
+    },
     {
       provide: COMM_SMS_OUTBOX_ADAPTER,
       useFactory: (sender: SmsSenderService) => ({
@@ -185,6 +200,7 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     CommModerationDecisionsController,
     CommEmergencyController,
     CommDispatchStateController,
+    CommDispatchAcceptController,
     CommProviderCallbackController,
     CommSignalsController,
   ],

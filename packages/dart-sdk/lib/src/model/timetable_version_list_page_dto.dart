@@ -14,12 +14,18 @@ part 'timetable_version_list_page_dto.g.dart';
 /// TimetableVersionListPageDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class TimetableVersionListPageDto
     implements
         Built<TimetableVersionListPageDto, TimetableVersionListPageDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueField(wireName: r'pagination')
+  TimetableVersionListPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<TimetableVersionListItemDto> get data;
 
@@ -28,9 +34,9 @@ abstract class TimetableVersionListPageDto
 
   TimetableVersionListPageDto._();
 
-  factory TimetableVersionListPageDto([
-    void updates(TimetableVersionListPageDtoBuilder b),
-  ]) = _$TimetableVersionListPageDto;
+  factory TimetableVersionListPageDto(
+          [void updates(TimetableVersionListPageDtoBuilder b)]) =
+      _$TimetableVersionListPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionListPageDtoBuilder b) => b;
@@ -45,7 +51,7 @@ class _$TimetableVersionListPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionListPageDto,
-    _$TimetableVersionListPageDto,
+    _$TimetableVersionListPageDto
   ];
 
   @override
@@ -56,12 +62,16 @@ class _$TimetableVersionListPageDtoSerializer
     TimetableVersionListPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(TimetableVersionListPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TimetableVersionListItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TimetableVersionListItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +86,9 @@ class _$TimetableVersionListPageDtoSerializer
     TimetableVersionListPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -95,12 +103,19 @@ class _$TimetableVersionListPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(TimetableVersionListPageDtoPaginationEnum),
+          ) as TimetableVersionListPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TimetableVersionListItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TimetableVersionListItemDto)]),
           ) as BuiltList<TimetableVersionListItemDto>;
           result.data.replace(valueDes);
           break;
@@ -138,4 +153,21 @@ class _$TimetableVersionListPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class TimetableVersionListPageDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const TimetableVersionListPageDtoPaginationEnum LIVE_KEYSET =
+      _$timetableVersionListPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<TimetableVersionListPageDtoPaginationEnum> get serializer =>
+      _$timetableVersionListPageDtoPaginationEnumSerializer;
+
+  const TimetableVersionListPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<TimetableVersionListPageDtoPaginationEnum> get values =>
+      _$timetableVersionListPageDtoPaginationEnumValues;
+  static TimetableVersionListPageDtoPaginationEnum valueOf(String name) =>
+      _$timetableVersionListPageDtoPaginationEnumValueOf(name);
 }

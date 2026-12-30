@@ -47,7 +47,11 @@ export async function hiddenLegacyInboxCounterparts(
         where: {
           tenant_id: tenantId,
           deleted_at: null,
-          messages: { tenant_id: tenantId, sender_id: viewerId, AND: [args.sent] },
+          messages: {
+            tenant_id: tenantId,
+            sender_id: viewerId,
+            AND: [args.sent],
+          },
         },
         select: { recipient_id: true },
         distinct: ['recipient_id'],

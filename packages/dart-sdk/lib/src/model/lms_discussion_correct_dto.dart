@@ -41,9 +41,9 @@ abstract class LmsDiscussionCorrectDto
 
   LmsDiscussionCorrectDto._();
 
-  factory LmsDiscussionCorrectDto([
-    void updates(LmsDiscussionCorrectDtoBuilder b),
-  ]) = _$LmsDiscussionCorrectDto;
+  factory LmsDiscussionCorrectDto(
+          [void updates(LmsDiscussionCorrectDtoBuilder b)]) =
+      _$LmsDiscussionCorrectDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionCorrectDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$LmsDiscussionCorrectDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionCorrectDto,
-    _$LmsDiscussionCorrectDto,
+    _$LmsDiscussionCorrectDto
   ];
 
   @override
@@ -104,11 +104,9 @@ class _$LmsDiscussionCorrectDtoSerializer
     LmsDiscussionCorrectDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

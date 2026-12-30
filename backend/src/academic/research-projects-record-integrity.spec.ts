@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ResearchProjectsService } from './research-projects.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -107,6 +107,40 @@ describe('research register delete leaves an audit record (official record)', ()
     await expect(service.remove('rp-1', 'u1')).rejects.toThrow('audit down');
     // Delete and audit share one transaction, so the failure rolls the delete back.
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('feature 77: a project with retained results or review receipts is a 409 and writes no audit row', async () => {
+    const prisma = {
+      ...adminPrisma(),
+      research_projects: {
+        deleteMany: jest.fn().mockRejectedValue(
+          Object.assign(new Error('Foreign key constraint violated'), {
+            code: 'P2003',
+          }),
+        ),
+      },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    };
+    withTx(prisma);
+    const service = await build(prisma);
+    await expect(service.remove('rp-1', 'u1')).rejects.toThrow(
+      ConflictException,
+    );
+    expect(prisma.audit_logs.create).not.toHaveBeenCalled();
+  });
+
+  it('positive control: any other delete failure is surfaced unchanged', async () => {
+    const prisma = {
+      ...adminPrisma(),
+      research_projects: {
+        deleteMany: jest.fn().mockRejectedValue(new Error('database down')),
+      },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    };
+    withTx(prisma);
+    const service = await build(prisma);
+    await expect(service.remove('rp-1', 'u1')).rejects.toThrow('database down');
+    expect(prisma.audit_logs.create).not.toHaveBeenCalled();
   });
 });
 

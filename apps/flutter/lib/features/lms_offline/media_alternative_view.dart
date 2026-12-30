@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Feature 69 FR-004 / FR-008: media is shown only through a representation
 /// the server chose as measured-compatible. When none was chosen (for example

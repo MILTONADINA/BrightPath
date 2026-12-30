@@ -27,7 +27,8 @@ export interface CaseCatalogueEntry {
 
 export type CataloguedEvidenceCase = EvidenceCase & CaseCatalogueEntry;
 
-const REPORT = 'GET /grades/transcript-activation-evidence lists the case in `blocking`';
+const REPORT =
+  'GET /grades/transcript-activation-evidence lists the case in `blocking`';
 const GATE =
   'official issuance is refused 409 TRANSCRIPT.ACTIVATION.NOT_EVIDENCED while this case is not passed';
 const USER_WAIT =

@@ -43,6 +43,8 @@ const DENIED_CODES = new Set([
   "RELEASE.AUTHORITY.UNAVAILABLE",
   "NOT_FOUND",
   "FORBIDDEN",
+  // RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001).
+  "OPERATION.NOT_PERMITTED",
   "INSUFFICIENT_PERMISSIONS",
 ]);
 

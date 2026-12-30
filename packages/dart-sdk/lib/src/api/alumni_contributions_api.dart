@@ -12,6 +12,9 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/alumni_service_contribution_complete_dto.dart';
 import 'package:brightpath_api/src/model/alumni_service_contribution_intent_dto.dart';
 import 'package:brightpath_api/src/model/alumni_service_contribution_schedule_dto.dart';
+import 'package:brightpath_api/src/model/alumni_service_contributions_controller_accept200_response.dart';
+import 'package:brightpath_api/src/model/alumni_service_contributions_controller_complete200_response.dart';
+import 'package:brightpath_api/src/model/alumni_service_contributions_controller_schedule200_response.dart';
 
 class AlumniContributionsApi {
   final Dio _dio;
@@ -33,12 +36,13 @@ class AlumniContributionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniServiceContributionsControllerAccept200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniServiceContributionsControllerAccept({
+  Future<Response<AlumniServiceContributionsControllerAccept200Response>>
+      alumniServiceContributionsControllerAccept({
     required String id,
     required AlumniServiceContributionIntentDto
-    alumniServiceContributionIntentDto,
+        alumniServiceContributionIntentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -48,21 +52,21 @@ class AlumniContributionsApi {
   }) async {
     final _path = r'/api/v1/alumni/contributions/{id}/engagement/accept'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -74,13 +78,14 @@ class AlumniContributionsApi {
 
     try {
       const _type = FullType(AlumniServiceContributionIntentDto);
-      _bodyData = _serializers.serialize(
-        alumniServiceContributionIntentDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(alumniServiceContributionIntentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -96,7 +101,37 @@ class AlumniContributionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniServiceContributionsControllerAccept200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AlumniServiceContributionsControllerAccept200Response),
+            ) as AlumniServiceContributionsControllerAccept200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniServiceContributionsControllerAccept200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record independent completion evidence (alumni.contribution.verify)
@@ -112,12 +147,13 @@ class AlumniContributionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniServiceContributionsControllerComplete200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniServiceContributionsControllerComplete({
+  Future<Response<AlumniServiceContributionsControllerComplete200Response>>
+      alumniServiceContributionsControllerComplete({
     required String id,
     required AlumniServiceContributionCompleteDto
-    alumniServiceContributionCompleteDto,
+        alumniServiceContributionCompleteDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -127,21 +163,21 @@ class AlumniContributionsApi {
   }) async {
     final _path = r'/api/v1/alumni/contributions/{id}/engagement/complete'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -153,13 +189,14 @@ class AlumniContributionsApi {
 
     try {
       const _type = FullType(AlumniServiceContributionCompleteDto);
-      _bodyData = _serializers.serialize(
-        alumniServiceContributionCompleteDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(alumniServiceContributionCompleteDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -175,7 +212,37 @@ class AlumniContributionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniServiceContributionsControllerComplete200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AlumniServiceContributionsControllerComplete200Response),
+            ) as AlumniServiceContributionsControllerComplete200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniServiceContributionsControllerComplete200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Schedule an accepted engagement offer (alumni.contribution.schedule)
@@ -191,12 +258,13 @@ class AlumniContributionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniServiceContributionsControllerSchedule200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniServiceContributionsControllerSchedule({
+  Future<Response<AlumniServiceContributionsControllerSchedule200Response>>
+      alumniServiceContributionsControllerSchedule({
     required String id,
     required AlumniServiceContributionScheduleDto
-    alumniServiceContributionScheduleDto,
+        alumniServiceContributionScheduleDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -206,21 +274,21 @@ class AlumniContributionsApi {
   }) async {
     final _path = r'/api/v1/alumni/contributions/{id}/engagement/schedule'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -232,13 +300,14 @@ class AlumniContributionsApi {
 
     try {
       const _type = FullType(AlumniServiceContributionScheduleDto);
-      _bodyData = _serializers.serialize(
-        alumniServiceContributionScheduleDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(alumniServiceContributionScheduleDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -254,6 +323,36 @@ class AlumniContributionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniServiceContributionsControllerSchedule200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AlumniServiceContributionsControllerSchedule200Response),
+            ) as AlumniServiceContributionsControllerSchedule200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniServiceContributionsControllerSchedule200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

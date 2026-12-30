@@ -8,6 +8,7 @@ import { TertiaryEngagementService } from './tertiary-engagement.service';
 import { TertiaryExamEligibilityService } from './tertiary-exam-eligibility.service';
 import { TertiaryExceptionsService } from './tertiary-exceptions.service';
 import { TertiaryFeaturePhoneService } from './tertiary-feature-phone.service';
+import type { FeaturePhoneProviderVerdict } from './tertiary-feature-phone.adapter';
 import { TertiaryActivationEvidenceService } from './tertiary-activation-evidence.service';
 import {
   CAPTURE_METHOD_EVIDENCE_KINDS,
@@ -323,7 +324,9 @@ describe('feature 86 US proofs: US-86.7 academic exceptions', () => {
 describe('feature 86 US proofs: US-86.8 feature-phone check-in', () => {
   it('BP-BLUEPRINT-0541-001 US-86.8 a valid code under a swapped SIM or revoked disclosure creates no presence and touches no roster; a concurrent duplicate is a replay', async () => {
     const prisma = prismaMock();
-    const verdict = (over: Record<string, unknown> = {}) => ({
+    const verdict = (
+      over: Partial<FeaturePhoneProviderVerdict> = {},
+    ): FeaturePhoneProviderVerdict => ({
       authenticated: true,
       tenantId: TENANT,
       organizationId: SCHOOL,
@@ -335,16 +338,21 @@ describe('feature 86 US proofs: US-86.8 feature-phone check-in', () => {
       disclosureCurrent: true,
       ...over,
     });
-    const make = (v: Record<string, unknown>) =>
+    const make = (v: FeaturePhoneProviderVerdict) =>
       new TertiaryFeaturePhoneService(asPrisma(prisma), [
-        { provider: 'sandbox', verify: () => Promise.resolve(v) } as never,
+        {
+          provider: 'sandbox',
+          authenticate: () => Promise.resolve(true),
+          verify: () => Promise.resolve(v),
+        },
       ]);
-    const msg = {
+    const message = {
       channel: 'SMS' as const,
       replay_key: 'r-1',
       msisdn_token: 't',
       code: 'OK1',
     };
+    const msg = Buffer.from(JSON.stringify(message));
     prisma.feature_phone_checkins.create.mockResolvedValue({ id: 'c-1' });
 
     await expect(
@@ -362,7 +370,7 @@ describe('feature 86 US proofs: US-86.8 feature-phone check-in', () => {
       make(verdict({ disclosureCurrent: false })).receive(
         'sandbox',
         {},
-        { ...msg, channel: 'USSD' },
+        Buffer.from(JSON.stringify({ ...message, channel: 'USSD' })),
       ),
     ).resolves.toMatchObject({ creates_presence: false, admitted: false });
     expect(

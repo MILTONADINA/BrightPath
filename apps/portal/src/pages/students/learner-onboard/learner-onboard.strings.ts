@@ -19,8 +19,6 @@ export const LEARNER_ONBOARD_COPY = {
   firstName: 'First name',
   middleName: 'Middle name (optional)',
   lastName: 'Last name',
-  dateOfBirth: 'Date of birth',
-  gender: 'Sex or gender',
   cohort: 'Class',
   effectiveFrom: 'Start date',
   nameRequired: 'Enter a first name or a last name.',
@@ -31,22 +29,13 @@ export const LEARNER_ONBOARD_COPY = {
   committing: 'Saving',
   retry: 'Try again',
   valid: 'The details passed every check. Nothing has been saved yet.',
-  validNew: 'A new learner record will be created.',
-  validExisting: 'An existing learner with this number will be enrolled.',
-  created: 'The learner was saved and enrolled.',
-  reconciled: 'The learner with this number already existed and is now enrolled.',
-  replayed: 'This learner was already saved. Nothing was done twice.',
-  membershipStatus: 'Enrolment status:',
+  validNew: 'A new learner record will be created when you save.',
+  created: 'The learner record was created.',
+  replayed: 'This learner record was already saved from this request. Nothing was done twice.',
+  enrolLater: 'Placing this learner in a class is done through enrolment, not here.',
   addAnother: 'Add another learner',
   indeterminate:
     "We didn't get an answer, so we don't know if this was saved. Try again; it will not be saved twice.",
-} as const;
-
-export const LEARNER_ONBOARD_GENDER_LABELS = {
-  male: 'Male',
-  female: 'Female',
-  other: 'Other',
-  prefer_not_to_say: 'Prefer not to say',
 } as const;
 
 export interface LearnerOnboardRefusal {

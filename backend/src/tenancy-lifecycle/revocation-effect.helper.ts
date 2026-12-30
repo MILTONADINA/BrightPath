@@ -14,7 +14,8 @@ import { countAuthorityMetric } from './authority-generation.helper';
  * each bound to an existing effect or record, none able to start new work.
  */
 
-export type ExternalEffectState = 'initiated' | 'indeterminate' | 'succeeded' | 'failed';
+export type ExternalEffectState =
+  'initiated' | 'indeterminate' | 'succeeded' | 'failed';
 
 export interface ExternalEffectRef {
   id: string;
@@ -24,7 +25,9 @@ export interface ExternalEffectRef {
 }
 
 /** What revocation does to an effect: initiated becomes indeterminate; nothing else changes. */
-export function effectStateOnRevocation(state: ExternalEffectState): ExternalEffectState {
+export function effectStateOnRevocation(
+  state: ExternalEffectState,
+): ExternalEffectState {
   return state === 'initiated' ? 'indeterminate' : state;
 }
 
@@ -55,7 +58,13 @@ export function assertEffectTransition(
   const open = from === 'initiated' || from === 'indeterminate';
   const settles = to === 'succeeded' || to === 'failed';
   if (from === 'initiated' && to === 'indeterminate') return;
-  if (open && settles && typeof proofRef === 'string' && proofRef.trim().length > 0) return;
+  if (
+    open &&
+    settles &&
+    typeof proofRef === 'string' &&
+    proofRef.trim().length > 0
+  )
+    return;
   throw new DomainException(
     ErrorCode.REVOCATION_EFFECT_IMMUTABLE,
     'An initiated external effect can only be settled by outcome proof',
@@ -110,7 +119,10 @@ export interface RetainedPathPolicy {
  */
 export const RETAINED_PATH_POLICY = Symbol('RETAINED_PATH_POLICY');
 export interface RetainedPathPolicyPort {
-  activePolicy(tenantId: string, path: RetainedPath): Promise<RetainedPathPolicy | null>;
+  activePolicy(
+    tenantId: string,
+    path: RetainedPath,
+  ): Promise<RetainedPathPolicy | null>;
 }
 @Injectable()
 export class NoRetainedPathPolicy implements RetainedPathPolicyPort {
@@ -122,7 +134,11 @@ export class NoRetainedPathPolicy implements RetainedPathPolicyPort {
 /** Separate grant per retained path (OWNER-GRANT-001 undecided: deny all). */
 export const RETAINED_PATH_GRANTS = Symbol('RETAINED_PATH_GRANTS');
 export interface RetainedPathGrantPort {
-  isGranted(actorUserId: string, tenantId: string, path: RetainedPath): Promise<boolean>;
+  isGranted(
+    actorUserId: string,
+    tenantId: string,
+    path: RetainedPath,
+  ): Promise<boolean>;
 }
 @Injectable()
 export class DenyAllRetainedPathGrants implements RetainedPathGrantPort {
@@ -158,22 +174,32 @@ export async function authorizeRetainedPath(
   request: RetainedPathRequest,
   now = new Date(),
 ): Promise<{ path: RetainedPath; policyRef: string }> {
-  if (!Object.prototype.hasOwnProperty.call(RETAINED_PATH_CATALOGUE, request.path)) {
+  if (
+    !Object.prototype.hasOwnProperty.call(RETAINED_PATH_CATALOGUE, request.path)
+  ) {
     throw refuse('unknown_path');
   }
   const path = request.path as RetainedPath;
   const entry = RETAINED_PATH_CATALOGUE[path];
-  if (!(entry.actions as readonly string[]).includes(request.action)) throw refuse('action');
+  if (!(entry.actions as readonly string[]).includes(request.action))
+    throw refuse('action');
   const tenantId = request.actor.tenantId;
   if (!tenantId || request.target.tenantId !== tenantId) {
     throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
   }
-  if (!(entry.targetStates as readonly string[]).includes(request.target.state)) {
+  if (
+    !(entry.targetStates as readonly string[]).includes(request.target.state)
+  ) {
     throw refuse('target_state');
   }
-  if (request.revokedPrincipalIds.includes(request.actor.userId)) throw refuse('revoked_actor');
+  if (request.revokedPrincipalIds.includes(request.actor.userId))
+    throw refuse('revoked_actor');
   const policy = await deps.policy.activePolicy(tenantId, path);
-  if (!policy || policy.purpose !== path || !(policy.retain_until.getTime() > now.getTime())) {
+  if (
+    !policy ||
+    policy.purpose !== path ||
+    !(policy.retain_until.getTime() > now.getTime())
+  ) {
     throw refuse('no_policy');
   }
   if (!(await deps.grants.isGranted(request.actor.userId, tenantId, path))) {

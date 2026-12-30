@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate } from "react-router-dom";
-import { newIntentId } from "@/lib/api/auth/web-session";
+// The BFF ceremony DTOs take intent_id as a bare UUID v4 (@IsUUID('4')), never the prefixed web-session id.
+import { newIntentId } from "@/lib/web-session/bff-session-http";
 import {
   ceremonyFailureCopy,
   completeLinkCeremony,

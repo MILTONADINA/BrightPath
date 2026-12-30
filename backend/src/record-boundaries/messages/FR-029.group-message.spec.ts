@@ -36,17 +36,27 @@ describe('FR-029 group message', () => {
     } catch (e) {
       error = e;
     }
-    expect(error).toMatchObject({ code: ErrorCode.MESSAGE_AUDIENCE_NOT_APPROVED });
+    expect(error).toMatchObject({
+      code: ErrorCode.MESSAGE_AUDIENCE_NOT_APPROVED,
+    });
   });
 
   it('refuses with MESSAGE_GROUP_RULES_UNDEFINED once admitted', async () => {
     await expect(
-      new RecordBoundariesMessageGroupService().send('a', 't', ['teacher'], dto),
+      new RecordBoundariesMessageGroupService().send(
+        'a',
+        't',
+        ['teacher'],
+        dto,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.MESSAGE_GROUP_RULES_UNDEFINED });
   });
 
   it('treats nobody as a current group recipient at effect or read time', async () => {
-    const prisma = { $queryRaw: jest.fn(), user_roles: { findMany: jest.fn() } };
+    const prisma = {
+      $queryRaw: jest.fn(),
+      user_roles: { findMany: jest.fn() },
+    };
     const current = await currentRecipients(
       prisma as never,
       {

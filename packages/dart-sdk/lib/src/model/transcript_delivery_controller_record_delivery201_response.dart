@@ -20,10 +20,8 @@ part 'transcript_delivery_controller_record_delivery201_response.g.dart';
 @BuiltValue()
 abstract class TranscriptDeliveryControllerRecordDelivery201Response
     implements
-        Built<
-          TranscriptDeliveryControllerRecordDelivery201Response,
-          TranscriptDeliveryControllerRecordDelivery201ResponseBuilder
-        > {
+        Built<TranscriptDeliveryControllerRecordDelivery201Response,
+            TranscriptDeliveryControllerRecordDelivery201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TranscriptDeliveryControllerRecordDelivery201Response
 
   TranscriptDeliveryControllerRecordDelivery201Response._();
 
-  factory TranscriptDeliveryControllerRecordDelivery201Response([
-    void updates(
-      TranscriptDeliveryControllerRecordDelivery201ResponseBuilder b,
-    ),
-  ]) = _$TranscriptDeliveryControllerRecordDelivery201Response;
+  factory TranscriptDeliveryControllerRecordDelivery201Response(
+      [void updates(
+          TranscriptDeliveryControllerRecordDelivery201ResponseBuilder
+              b)]) = _$TranscriptDeliveryControllerRecordDelivery201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptDeliveryControllerRecordDelivery201ResponseBuilder b,
-  ) => b;
+          TranscriptDeliveryControllerRecordDelivery201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptDeliveryControllerRecordDelivery201Response>
-  get serializer =>
-      _$TranscriptDeliveryControllerRecordDelivery201ResponseSerializer();
+      get serializer =>
+          _$TranscriptDeliveryControllerRecordDelivery201ResponseSerializer();
 }
 
 class _$TranscriptDeliveryControllerRecordDelivery201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TranscriptDeliveryControllerRecordDelivery201Response
-        > {
+            TranscriptDeliveryControllerRecordDelivery201Response> {
   @override
   final Iterable<Type> types = const [
     TranscriptDeliveryControllerRecordDelivery201Response,
-    _$TranscriptDeliveryControllerRecordDelivery201Response,
+    _$TranscriptDeliveryControllerRecordDelivery201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TranscriptDeliveryControllerRecordDelivery201ResponseSerializer
     TranscriptDeliveryControllerRecordDelivery201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TranscriptDeliveryControllerRecordDelivery201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TranscriptDeliveryControllerRecordDelivery201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

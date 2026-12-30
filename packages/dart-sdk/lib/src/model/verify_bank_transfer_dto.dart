@@ -21,9 +21,8 @@ abstract class VerifyBankTransferDto
 
   VerifyBankTransferDto._();
 
-  factory VerifyBankTransferDto([
-    void updates(VerifyBankTransferDtoBuilder b),
-  ]) = _$VerifyBankTransferDto;
+  factory VerifyBankTransferDto(
+      [void updates(VerifyBankTransferDtoBuilder b)]) = _$VerifyBankTransferDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(VerifyBankTransferDtoBuilder b) => b;
@@ -38,7 +37,7 @@ class _$VerifyBankTransferDtoSerializer
   @override
   final Iterable<Type> types = const [
     VerifyBankTransferDto,
-    _$VerifyBankTransferDto,
+    _$VerifyBankTransferDto
   ];
 
   @override
@@ -64,11 +63,9 @@ class _$VerifyBankTransferDtoSerializer
     VerifyBankTransferDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -46,9 +46,8 @@ abstract class PlacementCaseRouteDto
 
   PlacementCaseRouteDto._();
 
-  factory PlacementCaseRouteDto([
-    void updates(PlacementCaseRouteDtoBuilder b),
-  ]) = _$PlacementCaseRouteDto;
+  factory PlacementCaseRouteDto(
+      [void updates(PlacementCaseRouteDtoBuilder b)]) = _$PlacementCaseRouteDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlacementCaseRouteDtoBuilder b) => b..close = false;
@@ -63,7 +62,7 @@ class _$PlacementCaseRouteDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementCaseRouteDto,
-    _$PlacementCaseRouteDto,
+    _$PlacementCaseRouteDto
   ];
 
   @override
@@ -116,11 +115,9 @@ class _$PlacementCaseRouteDtoSerializer
     PlacementCaseRouteDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

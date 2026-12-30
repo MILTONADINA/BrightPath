@@ -15,19 +15,17 @@ part 'analytics_insights_refresh_response_dto.g.dart';
 @BuiltValue()
 abstract class AnalyticsInsightsRefreshResponseDto
     implements
-        Built<
-          AnalyticsInsightsRefreshResponseDto,
-          AnalyticsInsightsRefreshResponseDtoBuilder
-        > {
+        Built<AnalyticsInsightsRefreshResponseDto,
+            AnalyticsInsightsRefreshResponseDtoBuilder> {
   /// Whether a tenant-scoped cache was cleared
   @BuiltValueField(wireName: r'cleared')
   bool get cleared;
 
   AnalyticsInsightsRefreshResponseDto._();
 
-  factory AnalyticsInsightsRefreshResponseDto([
-    void updates(AnalyticsInsightsRefreshResponseDtoBuilder b),
-  ]) = _$AnalyticsInsightsRefreshResponseDto;
+  factory AnalyticsInsightsRefreshResponseDto(
+          [void updates(AnalyticsInsightsRefreshResponseDtoBuilder b)]) =
+      _$AnalyticsInsightsRefreshResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AnalyticsInsightsRefreshResponseDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$AnalyticsInsightsRefreshResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AnalyticsInsightsRefreshResponseDto,
-    _$AnalyticsInsightsRefreshResponseDto,
+    _$AnalyticsInsightsRefreshResponseDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$AnalyticsInsightsRefreshResponseDtoSerializer
     AnalyticsInsightsRefreshResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

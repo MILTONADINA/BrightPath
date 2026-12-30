@@ -38,7 +38,10 @@ export class InstitutionRulesListQueryDto extends InstitutionRulesLeafDto {
 
 /** Shared body of every version append: intent, base version, source. */
 export class InstitutionRulesVersionWriteDto extends InstitutionRulesLeafDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency).' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency).',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -55,7 +58,8 @@ export class InstitutionRulesVersionWriteDto extends InstitutionRulesLeafDto {
 
   @ApiProperty({
     maxLength: 500,
-    description: 'Reference to the reviewed source document this version transcribes.',
+    description:
+      'Reference to the reviewed source document this version transcribes.',
   })
   @IsString()
   @Length(1, 500)

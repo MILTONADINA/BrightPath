@@ -26,6 +26,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from './grades-require-tenant.helper';
 import { authorizedAssessmentRoles } from './grades-assessment-route-caller.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { gradeVerifierPrincipalId } from '../hod/hod-grade-verify-capability.helper';
 
 /**
  * Grades Workflow Controller
@@ -60,13 +61,15 @@ export class GradesWorkflowController {
     @Req() req: RoleScopedRequest,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
+    const principalId = gradeVerifierPrincipalId(req);
+    await this.ownership.assertCanPublish([id], tenantId, principalId);
     await this.ownership.assertCanMutate(
       id,
       tenantId,
-      req.user.sub,
+      principalId,
       req.authorizedRoles ?? req.userRoles,
     );
-    return this.gradesService.publish(id, tenantId, req.user.sub);
+    return this.gradesService.publish(id, tenantId, principalId);
   }
 
   @Post('publish-bulk')
@@ -83,13 +86,15 @@ export class GradesWorkflowController {
     @Req() req: RoleScopedRequest,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
+    const principalId = gradeVerifierPrincipalId(req);
+    await this.ownership.assertCanPublish(dto.ids, tenantId, principalId);
     await this.ownership.assertCanMutateMany(
       dto.ids,
       tenantId,
-      req.user.sub,
+      principalId,
       req.authorizedRoles ?? req.userRoles,
     );
-    return this.gradesService.publishBulk(dto.ids, tenantId, req.user.sub);
+    return this.gradesService.publishBulk(dto.ids, tenantId, principalId);
   }
 
   @Patch('assessments/publish')
@@ -106,10 +111,11 @@ export class GradesWorkflowController {
     @Req() req: RoleScopedRequest,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
+    // Stamps verified_by and releases: APPROVE + PUBLISH in the service.
     return this.gradesService.publishByAssessments(
       dto.assessmentIds,
       tenantId,
-      req.user.sub,
+      gradeVerifierPrincipalId(req),
       authorizedAssessmentRoles(req),
     );
   }

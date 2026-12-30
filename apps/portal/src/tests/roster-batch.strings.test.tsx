@@ -5,7 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 import { useRosterBatchStrings } from '@/pages/students/roster-batch/roster-batch.strings';
 
 const i18n = createInstance();
-await i18n.init({ lng: 'en', resources: {}, initImmediate: false });
+await i18n.init({ lng: 'en', resources: {}, initAsync: false });
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
 );

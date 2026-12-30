@@ -31,10 +31,14 @@ export function visiblePostingWhere(
 ): Prisma.alumni_job_postingsWhereInput {
   const audience: Prisma.alumni_job_postingsWhereInput[] = [];
   if (viewer.graduation_year !== null) {
-    audience.push({ audience_graduation_years: { has: viewer.graduation_year } });
+    audience.push({
+      audience_graduation_years: { has: viewer.graduation_year },
+    });
   }
   if (viewer.programme_ids.length > 0) {
-    audience.push({ audience_programme_ids: { hasSome: viewer.programme_ids } });
+    audience.push({
+      audience_programme_ids: { hasSome: viewer.programme_ids },
+    });
   }
   return {
     tenant_id: tenantId,
@@ -86,7 +90,10 @@ export async function listVisibleJobs(
   await requireFlag(deps, actor.tenantId, 'alumni.jobs.enabled');
   const viewer = await deps.ports.viewerAudience(actor.tenantId, actor.userId);
   if (!viewer) return { items: [], next_cursor: null };
-  const limit = Math.min(query.limit ?? ALUMNI_JOBS_DEFAULT_LIMIT, ALUMNI_JOBS_MAX_LIMIT);
+  const limit = Math.min(
+    query.limit ?? ALUMNI_JOBS_DEFAULT_LIMIT,
+    ALUMNI_JOBS_MAX_LIMIT,
+  );
   const where: Prisma.alumni_job_postingsWhereInput = {
     AND: [
       visiblePostingWhere(actor.tenantId, viewer, now),
@@ -125,12 +132,19 @@ export async function findVisiblePosting(
     new DomainException(ErrorCode.ALUMNI_JOB_NOT_FOUND, 'Posting not found');
   if (!viewer) throw notFound();
   const row = await deps.prisma.alumni_job_postings.findFirst({
-    where: { id: postingId, tenant_id: actor.tenantId, organization_id: viewer.organization_id },
+    where: {
+      id: postingId,
+      tenant_id: actor.tenantId,
+      organization_id: viewer.organization_id,
+    },
   });
   if (!row) throw notFound();
   const verdict = postingVisibility(factsOf(row), viewer, now);
   if (!verdict.visible) {
-    if (verdict.reason === 'wrong_audience' || verdict.reason === 'wrong_scope') {
+    if (
+      verdict.reason === 'wrong_audience' ||
+      verdict.reason === 'wrong_scope'
+    ) {
       emitAlumniSignal('unsolicited_contact_denied', actor.tenantId);
     }
     throw notFound();

@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import {
-  type ActorOrganizationScope,
-  scopeCoversOrganization,
-} from '../../common/organization-scope.helper';
+import { scopeCoversOrganization } from '../../common/organization-scope.helper';
 import {
   PayrollRunCreateDto,
   PayrollSourceChangeDto,
@@ -50,7 +47,10 @@ export class PayrollRunService {
       throw refuse(403, 'payroll.school_scope_denied');
     }
     const runId = randomUUID();
-    const members = dto.members.map(normalizeMember);
+    const members = await this.store.repository.resolveMembers(
+      { tenantId: actor.tenantId, organizationId: dto.organizationId },
+      dto.members.map(normalizeMember),
+    );
     const frozen = freezeCohort({
       runId,
       version: 1,
@@ -114,7 +114,8 @@ export class PayrollRunService {
     if (!outcome.ok)
       throw refuse(422, outcome.code, { issues: outcome.issues });
     // FR-011: a replay over the same frozen inputs yields the same digest; nothing new is stored.
-    const replay = run.calculation?.contentDigest === outcome.result.contentDigest;
+    const replay =
+      run.calculation?.contentDigest === outcome.result.contentDigest;
     const next: StoredPayrollRun = replay
       ? run
       : await this.store.put(
@@ -143,7 +144,10 @@ export class PayrollRunService {
       // A superseded version cannot fork a second linked successor.
       throw refuse(409, 'payroll.run_state_invalid');
     }
-    const members = dto.members.map(normalizeMember);
+    const members = await this.store.repository.resolveMembers(
+      run,
+      dto.members.map(normalizeMember),
+    );
     const change = detectSourceChange(run.snapshot, members);
     if (!change.changed) {
       return {
@@ -159,8 +163,7 @@ export class PayrollRunService {
     const invalidatedApprovals = run.approvals.filter(
       (a) => a.status === 'APPROVED',
     ).length;
-    // The superseded version is closed: its approvals are invalidated and it
-    // cannot be re-approved, so no export can be produced from it.
+    // Close the predecessor and invalidate approvals so it cannot export again.
     const superseded: StoredPayrollRun = {
       ...run,
       status: 'CLOSED',

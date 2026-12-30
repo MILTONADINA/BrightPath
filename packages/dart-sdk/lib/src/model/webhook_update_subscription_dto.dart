@@ -20,10 +20,8 @@ part 'webhook_update_subscription_dto.g.dart';
 @BuiltValue()
 abstract class WebhookUpdateSubscriptionDto
     implements
-        Built<
-          WebhookUpdateSubscriptionDto,
-          WebhookUpdateSubscriptionDtoBuilder
-        > {
+        Built<WebhookUpdateSubscriptionDto,
+            WebhookUpdateSubscriptionDtoBuilder> {
   /// School (organization) id
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -43,9 +41,9 @@ abstract class WebhookUpdateSubscriptionDto
 
   WebhookUpdateSubscriptionDto._();
 
-  factory WebhookUpdateSubscriptionDto([
-    void updates(WebhookUpdateSubscriptionDtoBuilder b),
-  ]) = _$WebhookUpdateSubscriptionDto;
+  factory WebhookUpdateSubscriptionDto(
+          [void updates(WebhookUpdateSubscriptionDtoBuilder b)]) =
+      _$WebhookUpdateSubscriptionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebhookUpdateSubscriptionDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$WebhookUpdateSubscriptionDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebhookUpdateSubscriptionDto,
-    _$WebhookUpdateSubscriptionDto,
+    _$WebhookUpdateSubscriptionDto
   ];
 
   @override
@@ -108,11 +106,9 @@ class _$WebhookUpdateSubscriptionDtoSerializer
     WebhookUpdateSubscriptionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

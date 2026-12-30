@@ -19,10 +19,8 @@ part 'api_provider_observability_reconcile_dto.g.dart';
 @BuiltValue()
 abstract class ApiProviderObservabilityReconcileDto
     implements
-        Built<
-          ApiProviderObservabilityReconcileDto,
-          ApiProviderObservabilityReconcileDtoBuilder
-        > {
+        Built<ApiProviderObservabilityReconcileDto,
+            ApiProviderObservabilityReconcileDtoBuilder> {
   /// Client intent id (idempotency)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -40,9 +38,9 @@ abstract class ApiProviderObservabilityReconcileDto
 
   ApiProviderObservabilityReconcileDto._();
 
-  factory ApiProviderObservabilityReconcileDto([
-    void updates(ApiProviderObservabilityReconcileDtoBuilder b),
-  ]) = _$ApiProviderObservabilityReconcileDto;
+  factory ApiProviderObservabilityReconcileDto(
+          [void updates(ApiProviderObservabilityReconcileDtoBuilder b)]) =
+      _$ApiProviderObservabilityReconcileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiProviderObservabilityReconcileDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$ApiProviderObservabilityReconcileDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiProviderObservabilityReconcileDto,
-    _$ApiProviderObservabilityReconcileDto,
+    _$ApiProviderObservabilityReconcileDto
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$ApiProviderObservabilityReconcileDtoSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        ApiProviderObservabilityReconcileDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(ApiProviderObservabilityReconcileDtoOutcomeEnum),
     );
     yield r'reason';
     yield serializers.serialize(
@@ -98,11 +95,9 @@ class _$ApiProviderObservabilityReconcileDtoSerializer
     ApiProviderObservabilityReconcileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +129,8 @@ class _$ApiProviderObservabilityReconcileDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiProviderObservabilityReconcileDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(ApiProviderObservabilityReconcileDtoOutcomeEnum),
           ) as ApiProviderObservabilityReconcileDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -185,10 +179,11 @@ class ApiProviderObservabilityReconcileDtoOutcomeEnum extends EnumClass {
       _$apiProviderObservabilityReconcileDtoOutcomeEnum_REJECTED_LATE;
 
   static Serializer<ApiProviderObservabilityReconcileDtoOutcomeEnum>
-  get serializer => _$apiProviderObservabilityReconcileDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$apiProviderObservabilityReconcileDtoOutcomeEnumSerializer;
 
   const ApiProviderObservabilityReconcileDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ApiProviderObservabilityReconcileDtoOutcomeEnum> get values =>
       _$apiProviderObservabilityReconcileDtoOutcomeEnumValues;

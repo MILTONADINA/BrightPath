@@ -18,10 +18,8 @@ part 'alumni_mentorship_complaint_dto.g.dart';
 @BuiltValue()
 abstract class AlumniMentorshipComplaintDto
     implements
-        Built<
-          AlumniMentorshipComplaintDto,
-          AlumniMentorshipComplaintDtoBuilder
-        > {
+        Built<AlumniMentorshipComplaintDto,
+            AlumniMentorshipComplaintDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -34,9 +32,9 @@ abstract class AlumniMentorshipComplaintDto
 
   AlumniMentorshipComplaintDto._();
 
-  factory AlumniMentorshipComplaintDto([
-    void updates(AlumniMentorshipComplaintDtoBuilder b),
-  ]) = _$AlumniMentorshipComplaintDto;
+  factory AlumniMentorshipComplaintDto(
+          [void updates(AlumniMentorshipComplaintDtoBuilder b)]) =
+      _$AlumniMentorshipComplaintDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniMentorshipComplaintDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$AlumniMentorshipComplaintDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipComplaintDto,
-    _$AlumniMentorshipComplaintDto,
+    _$AlumniMentorshipComplaintDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$AlumniMentorshipComplaintDtoSerializer
     AlumniMentorshipComplaintDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -114,9 +110,8 @@ class _$AlumniMentorshipComplaintDtoSerializer
         case r'category':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniMentorshipComplaintDtoCategoryEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniMentorshipComplaintDtoCategoryEnum),
           ) as AlumniMentorshipComplaintDtoCategoryEnum;
           result.category = valueDes;
           break;

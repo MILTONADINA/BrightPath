@@ -24,6 +24,10 @@ import { universityAuthorizationContext } from './university-authorization-conte
 import { UniversityExamVenueEvidenceService } from './university-exam-venue-evidence.service';
 import { RecordVenueEvidenceDto } from './dto/university-exam-venue-evidence.dto';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import {
+  UniversityExamVenueEvidenceView,
+  UniversityExamVenueEvidenceWithdrawalView,
+} from './dto/university-exam-schedule-response.dto';
 
 /** FR-009 venue safety evidence (record and withdraw). */
 @ApiTags('University')
@@ -41,7 +45,11 @@ export class UniversityExamVenueEvidenceController {
     summary:
       'Record accessibility, safety, power or equipment evidence for a venue',
   })
-  @ApiResponse({ status: 201, description: 'Evidence recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamVenueEvidenceView,
+    description: 'Evidence recorded',
+  })
   @ApiResponse({ status: 404, description: 'Venue not found for tenant' })
   recordEvidence(
     @Param('id', ParseUUIDPipe) id: string,
@@ -62,7 +70,11 @@ export class UniversityExamVenueEvidenceController {
   @ApiOperation({
     summary: 'Withdraw venue evidence (recorded, never deleted)',
   })
-  @ApiResponse({ status: 200, description: 'Evidence withdrawn' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityExamVenueEvidenceWithdrawalView,
+    description: 'Evidence withdrawn',
+  })
   @ApiResponse({ status: 409, description: 'Not found or already withdrawn' })
   withdrawEvidence(
     @Param('evidenceId', ParseUUIDPipe) evidenceId: string,

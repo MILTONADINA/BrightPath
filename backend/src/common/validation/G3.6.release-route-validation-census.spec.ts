@@ -144,8 +144,19 @@ describe('G3.6 release catalogue route census', () => {
     for (const { binding, arg } of wholeObjectArgs()) {
       const dto = arg.metatype as Dto;
       for (const prop of validatedProperties(dto)) {
+        // A5 contact_email is required for invitation-shaped setup tokens.
+        // Exercise that branch, not its intentionally inapplicable legacy form.
+        // Likewise the qualification fields that apply to one action only:
+        // qualification_id to a withdrawal, the others to a grant.
+        const branch: Record<string, object> = {
+          WebCeremonyLinkCompleteDto: { token: 'a'.repeat(64) },
+          TvetAssessorQualificationRequestDto: {
+            action: prop === 'qualification_id' ? 'withdraw' : 'grant',
+          },
+        };
+        const conditional = branch[dto.name] ?? {};
         const issues = issuePaths(
-          await rejection({ [prop]: HOSTILE_VALUE }, arg),
+          await rejection({ ...conditional, [prop]: HOSTILE_VALUE }, arg),
         );
         if (
           !issues.some((i) => i.path === prop || i.path.startsWith(`${prop}.`))
@@ -185,7 +196,9 @@ describe('G3.6 release catalogue route census', () => {
     expect(JSON.stringify(out.manifest)).toBe(before);
   });
 
-  it('NOT_PROVEN: keyed string params validated only inside the service, not at the boundary', () => {
+  it('validates every keyed string param at the boundary, never only inside the service', () => {
+    // The seven keyed sync `:table`/`:id` params listed here as NOT_PROVEN
+    // until 2026-11-28 are bound to src/sync/dto/sync-params.dto.ts.
     const keyedWithoutPipe = resolved
       .flatMap((r) =>
         r.args
@@ -193,15 +206,7 @@ describe('G3.6 release catalogue route census', () => {
           .map((a) => `${r.binding} ${a.source}:${a.key}`),
       )
       .sort();
-    expect(keyedWithoutPipe).toEqual([
-      'DELETE /api/v1/sync/record/:table/:id param:id',
-      'DELETE /api/v1/sync/record/:table/:id param:table',
-      'GET /api/v1/sync/conflicts/:table/:id param:id',
-      'GET /api/v1/sync/conflicts/:table/:id param:table',
-      'PATCH /api/v1/sync/record/:table/:id param:id',
-      'PATCH /api/v1/sync/record/:table/:id param:table',
-      'POST /api/v1/sync/record/:table param:table',
-    ]);
+    expect(keyedWithoutPipe).toEqual([]);
   });
 
   it('NOT_PROVEN: list A rows with no HTTP binding of their own in the release catalogue', () => {
@@ -209,33 +214,47 @@ describe('G3.6 release catalogue route census', () => {
     // some are served under BP-RELEASE-TCB-001 bindings (web-session login,
     // refresh, logout), which the census does cover, and the rest have no
     // catalogue binding at all. Each stays NOT_PROVEN until it has one.
+    // Batch 85 now binds restrict, own-session reads, current publication
+    // policy and journey signals. The census above validates those DTOs too.
     expect(LIST_A_ROWS.length).toBe(55);
     const bound = new Set(resolved.map((r) => r.requirementId));
     expect(LIST_A_ROWS.filter((row) => !bound.has(row))).toEqual([
       'BP-TENANT-PROVISION-001',
-      'BP-TENANT-RESTRICT-001',
-      'BP-SAAS-ACTIVATE-001',
       'BP-PRINCIPAL-BIND-001',
       'BP-IDENTITY-PASSWORD-001',
       'BP-IDENTITY-RECOVERY-001',
-      'BP-SESSION-CREATE-001',
       'BP-SESSION-REFRESH-001',
       'BP-SESSION-REVOKE-001',
-      'BP-INVITATION-ACCEPT-001',
-      'BP-ASSESSMENT-POLICY-001',
+
       'BP-ATTENDANCE-CAPTURE-001',
-      'BP-ATTENDANCE-PROJECTION-001',
       'BP-STATEMENT-VIEW-001',
       'BP-REPORT-VIEW-001',
       'BP-AUDIT-WRITE-001',
       'BP-AUDIT-SEARCH-001',
-      'BP-OPS-SIGNAL-001',
-      'BP-LEARNER-ONBOARD-001',
       'BP-LEARNER-ONBOARD-BATCH-001',
-      'BP-IDENTITY-MFA-001',
+
       'BP-SESSION-ELEVATE-001',
       'BP-CRASH-EVENT-001',
-      'BP-ENROLMENT-BATCH-001',
     ]);
   });
+
+  it.each([
+    [
+      'BP-TENANT-RESTRICT-001',
+      'POST /api/v1/platform/tenants/:tenantId/restrictions',
+    ],
+    ['BP-SESSION-CREATE-001', 'GET /api/v1/auth/roles'],
+    [
+      'BP-ASSESSMENT-POLICY-001',
+      'GET /api/v1/academic-publication/policy/current',
+    ],
+    ['BP-OPS-SIGNAL-001', 'GET /api/v1/ops/signals/:journey'],
+  ])(
+    'proves the newly bound %s row at %s instead of exempting it',
+    (requirementId, binding) => {
+      expect(
+        resolved.find((row) => row.binding === binding)?.requirementId,
+      ).toBe(requirementId);
+    },
+  );
 });

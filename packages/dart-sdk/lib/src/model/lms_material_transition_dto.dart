@@ -31,9 +31,9 @@ abstract class LmsMaterialTransitionDto
 
   LmsMaterialTransitionDto._();
 
-  factory LmsMaterialTransitionDto([
-    void updates(LmsMaterialTransitionDtoBuilder b),
-  ]) = _$LmsMaterialTransitionDto;
+  factory LmsMaterialTransitionDto(
+          [void updates(LmsMaterialTransitionDtoBuilder b)]) =
+      _$LmsMaterialTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsMaterialTransitionDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$LmsMaterialTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsMaterialTransitionDto,
-    _$LmsMaterialTransitionDto,
+    _$LmsMaterialTransitionDto
   ];
 
   @override
@@ -84,11 +84,9 @@ class _$LmsMaterialTransitionDtoSerializer
     LmsMaterialTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

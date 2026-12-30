@@ -101,6 +101,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // GET /reports/:projection (feature 37, BP-REPORT-VIEW-001).
       ['/finance/collection/fee-items', 'BP-FEE-ITEM-001'],
       ['/finance/adjustments/reports', 'BP-FIN-VIEW-001'],
+      // Reviewed (feature 01 FR-020): ReportProjectionView calls only GET
+      // /reports/assessment-mean-scores, @SchoolCapability('BP-REPORT-VIEW-001').
+      ['/principal/reports/projections/assessment-mean-scores', 'BP-REPORT-VIEW-001'],
       ['/principal/reports/projections', 'BP-REPORT-VIEW-001'],
       // Reviewed (list A staff invitations, school_administrator): IdentityInvitationsPage
       // calls POST /identity/invitations @SchoolCapability('BP-INVITATION-ISSUE-001') and
@@ -128,6 +131,42 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/settings/locale-policy/subjects', 'BP-ACADEMIC-SUBJECT-001'],
       ['/academic/cohort-versions', 'BP-ACADEMIC-COHORT-001'],
       ['/academic/staff-assignments', 'BP-ACADEMIC-ASSIGNMENT-001'],
+      // Reviewed A3: ConfiguredSessionMark opens POST /attendance/configured-sessions,
+      // attendance-configured-session.controller.ts:57 @SchoolCapability('BP-ATTENDANCE-SESSION-001').
+      ['/teacher/attendance/configured', 'BP-ATTENDANCE-SESSION-001'],
+      // Reviewed A3b: GradeEntry reads the draft cohort and saves versioned drafts,
+      // academic-publication-grades.controller.ts:60,83 @SchoolCapability('BP-GRADE-DRAFT-001').
+      ['/grades/class-entry', 'BP-GRADE-DRAFT-001'],
+      // Reviewed J055 (platform control plane, so not a school-catalogue operation):
+      // (i) AdministratorInvitationPage calls only POST
+      // /platform/tenants/:tenantId/administrator-invitations; the guard is SupabaseGuard,
+      // PlatformInvitationGate, RecentReauthGuard, MFA and a live platform grant.
+      // (ii) catalogued identity.platform_administrator.invitation_issue, initially
+      // disabled; this entry admits nothing. (iii) the path comes from the
+      // generated operation (the call itself is backendApi.post). (iv) published only to a live platform grant, from the
+      // PUBLICATION profile's admission of that route (INV-AUTHZ-343 / -344); no school
+      // role can receive it. (v) FR-009/FR-010 name no approver; the supervisor ruled
+      // the entry on 2026-12-22. OWNER-INVITE-002 and its requirement id are unchanged.
+      ['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],
+      // Reason: feature 18 FR-019.a, the correction approver's own page, a list A
+      // operation (CTO order 2026-12-23).
+      // Ledger BM-171.
+      // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/finance/adjustments/corrections/approvals', 'BP-FIN-CORRECTION-001:APPROVE'],
+      // Reason: feature 31 FR-033.a, the statements page, a list A operation (CTO
+      // order 2026-12-23).
+      // Ledger BM-171.
+      // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
+      // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
+      // SchoolTopologySettingsPage reads /organization/school-topology and calls the
+      // school routes; TenantClaimsPage calls the slug and domain claim routes. Each
+      // asserts its owner capability with the TENANT_LIFECYCLE step-up. The ids are
+      // published only by a non-restricted runtime, to the live owner of record (FR-009d).
+      ['/owner/schools/topology', 'school.rename'],
+      ['/owner/settings/domain', 'tenant.slug.claim'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

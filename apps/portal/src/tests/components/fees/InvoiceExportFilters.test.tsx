@@ -93,9 +93,14 @@ describe('InvoiceExportFilters', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<InvoiceExportFilters {...defaultProps} />);
-    expect(container).toBeTruthy();
+  it('reflects the "all" filters and unchecked line items, emitting no setter calls on render', () => {
+    wrap(<InvoiceExportFilters {...defaultProps} />);
+    expect(screen.getAllByRole('combobox').map((c) => (c as HTMLSelectElement).value)).toEqual(['all', 'all', 'all']);
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(defaultProps.setSelectedClass).not.toHaveBeenCalled();
+    expect(defaultProps.setSelectedTerm).not.toHaveBeenCalled();
+    expect(defaultProps.setSelectedStatus).not.toHaveBeenCalled();
+    expect(defaultProps.setIncludeItems).not.toHaveBeenCalled();
   });
 
   it('shows Date Range section label', () => {
@@ -176,10 +181,11 @@ describe('InvoiceExportFilters', () => {
     expect(screen.getByText('Overdue')).toBeInTheDocument();
   });
 
-  it('renders when classes and terms are undefined', () => {
-    const { container } = wrap(
-      <InvoiceExportFilters {...defaultProps} classes={undefined} terms={undefined} />
-    );
-    expect(container).toBeTruthy();
+  it('offers only the All Classes / All Terms options when classes and terms are undefined', () => {
+    wrap(<InvoiceExportFilters {...defaultProps} classes={undefined} terms={undefined} />);
+    const [classSelect, termSelect] = screen.getAllByRole('combobox');
+    expect(Array.from((classSelect as HTMLSelectElement).options).map((o) => o.textContent)).toEqual(['All Classes']);
+    expect(Array.from((termSelect as HTMLSelectElement).options).map((o) => o.textContent)).toEqual(['All Terms']);
+    expect(screen.queryByText('Grade 1')).toBeNull();
   });
 });

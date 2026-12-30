@@ -12,8 +12,14 @@ import {
   VISIBILITY_LOOKUP_CAP,
   hiddenCounterpartIds,
   moderatedMessageIds,
+  withRestoredContent,
   type HiddenCounterparts,
 } from './message-visibility.helper';
+import { restoredVersionContents } from './message-restored-version.helper';
+import {
+  isSentInWindow,
+  memberAccess,
+} from './conversation-group-window.helper';
 
 /**
  * features/feature-09 FR-001 (BP-COMMS-BLOCK-001): the counterparts hidden from the
@@ -107,9 +113,14 @@ async function unreadByConversation(
      AND cp.user_id = ${userId}::uuid
      AND cp.tenant_id = ${tenantId}::uuid
      AND cp.left_at IS NULL
+    JOIN conversations c
+      ON c.id = cm.conversation_id
+     AND c.tenant_id = ${tenantId}::uuid
     WHERE cm.tenant_id = ${tenantId}::uuid
       AND cm.is_deleted = false
       AND cm.sender_id <> ${userId}::uuid
+      AND (c.type IS DISTINCT FROM 'group'
+        OR cm.created_at > COALESCE(cp.joined_at, cp.created_at))
       AND NOT (cm.sender_id = ANY(${visibility.hidden}::uuid[]))
       AND cm.conversation_id = ANY(${conversationIds}::uuid[])
       AND (cp.last_read_at IS NULL OR cm.created_at > cp.last_read_at)
@@ -178,14 +189,26 @@ export async function listConversationPage(
     unreadByConversation(prisma, tenantId, userId, ids, visibility),
   ]);
   // FR-006: a restricted last message is shown only as its moderated projection.
-  const moderated = await moderatedMessageIds(
-    prisma,
-    tenantId,
-    [...lastMessages.values()].map((message) => message.id),
-  );
+  const lastIds = [...lastMessages.values()].map((message) => message.id);
+  const moderated = await moderatedMessageIds(prisma, tenantId, lastIds);
+  // FR-016: a last message whose upheld appeal restored a version previews it.
+  const restored = await restoredVersionContents(prisma, tenantId, lastIds);
   const data = await Promise.all(
     page.data.map(async (conversation) => {
-      const last = lastMessages.get(conversation.id);
+      const newest = lastMessages.get(conversation.id);
+      // FR-029: the newest message predating the viewer's join is no preview.
+      const access =
+        conversation.type === 'group'
+          ? memberAccess(
+              conversation.conversation_participants.find(
+                (participant) => participant.user_id === userId,
+              ),
+            )
+          : null;
+      const last =
+        newest && isSentInWindow(access, newest.created_at)
+          ? newest
+          : undefined;
       return {
         id: conversation.id,
         type: conversation.type || 'direct',
@@ -204,9 +227,9 @@ export async function listConversationPage(
         ),
         lastMessage: last
           ? await messages.toMessageResponse(
-              last,
+              withRestoredContent(last, restored.contents),
               tenantId,
-              moderated.has(last.id),
+              !restored.complete || moderated.has(last.id),
             )
           : null,
         lastMessageAt: conversation.last_message_at?.toISOString() ?? null,
@@ -243,6 +266,8 @@ export async function countUnreadConversationMessages(
     WHERE cm.tenant_id = ${tenantId}::uuid
       AND cm.is_deleted = false
       AND cm.sender_id <> ${userId}::uuid
+      AND (c.type IS DISTINCT FROM 'group'
+        OR cm.created_at > COALESCE(cp.joined_at, cp.created_at))
       AND (cp.last_read_at IS NULL OR cm.created_at > cp.last_read_at)
       AND NOT EXISTS (
         SELECT 1 FROM comm_message_suppressions cs

@@ -19,10 +19,8 @@ part 'platform_payment_issue_tenant_response_dto.g.dart';
 @BuiltValue()
 abstract class PlatformPaymentIssueTenantResponseDto
     implements
-        Built<
-          PlatformPaymentIssueTenantResponseDto,
-          PlatformPaymentIssueTenantResponseDtoBuilder
-        > {
+        Built<PlatformPaymentIssueTenantResponseDto,
+            PlatformPaymentIssueTenantResponseDtoBuilder> {
   @BuiltValueField(wireName: r'tenant_id')
   String get tenantId;
 
@@ -38,9 +36,9 @@ abstract class PlatformPaymentIssueTenantResponseDto
 
   PlatformPaymentIssueTenantResponseDto._();
 
-  factory PlatformPaymentIssueTenantResponseDto([
-    void updates(PlatformPaymentIssueTenantResponseDtoBuilder b),
-  ]) = _$PlatformPaymentIssueTenantResponseDto;
+  factory PlatformPaymentIssueTenantResponseDto(
+          [void updates(PlatformPaymentIssueTenantResponseDtoBuilder b)]) =
+      _$PlatformPaymentIssueTenantResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformPaymentIssueTenantResponseDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$PlatformPaymentIssueTenantResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformPaymentIssueTenantResponseDto,
-    _$PlatformPaymentIssueTenantResponseDto,
+    _$PlatformPaymentIssueTenantResponseDto
   ];
 
   @override
@@ -87,8 +85,7 @@ class _$PlatformPaymentIssueTenantResponseDtoSerializer
         : serializers.serialize(
             object.tenants,
             specifiedType: const FullType.nullable(
-              PlatformPaymentIssueTenantNameResponseDto,
-            ),
+                PlatformPaymentIssueTenantNameResponseDto),
           );
   }
 
@@ -98,11 +95,9 @@ class _$PlatformPaymentIssueTenantResponseDtoSerializer
     PlatformPaymentIssueTenantResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,8 +137,7 @@ class _$PlatformPaymentIssueTenantResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              PlatformPaymentIssueTenantNameResponseDto,
-            ),
+                PlatformPaymentIssueTenantNameResponseDto),
           ) as PlatformPaymentIssueTenantNameResponseDto?;
           if (valueDes == null) continue;
           result.tenants.replace(valueDes);

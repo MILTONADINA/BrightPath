@@ -64,7 +64,9 @@ export class LmsForumTopicController {
   @RequiresRemovedDiscussionCapability(LMS_DISCUSSION_CAPABILITY.TOPIC_DRAFT)
   @Throttle(CONTRIBUTION_CREATE_THROTTLE)
   @ApiHeader(FORUM_IDEMPOTENCY_HEADER)
-  @ApiOperation({ summary: 'Create a versioned rich-text topic in an active forum' })
+  @ApiOperation({
+    summary: 'Create a versioned rich-text topic in an active forum',
+  })
   @ApiParam({ name: 'forumId', format: 'uuid' })
   @ApiResponse({ status: 201, type: LmsForumTopicStateDto })
   @ApiResponse({ status: 400, description: 'LMS.RICH_TEXT.INVALID' })
@@ -94,10 +96,15 @@ export class LmsForumTopicController {
   @RequiresRemovedDiscussionCapability(LMS_DISCUSSION_CAPABILITY.REPLY)
   @Throttle(CONTRIBUTION_CREATE_THROTTLE)
   @ApiHeader(FORUM_IDEMPOTENCY_HEADER)
-  @ApiOperation({ summary: 'Create a versioned reply bound to the topic version' })
+  @ApiOperation({
+    summary: 'Create a versioned reply bound to the topic version',
+  })
   @ApiParam({ name: 'topicId', format: 'uuid' })
   @ApiResponse({ status: 201, type: LmsForumReplyStateDto })
-  @ApiResponse({ status: 409, description: 'LMS.TOPIC.LOCKED or LMS.FORUM.NOT_ACTIVE' })
+  @ApiResponse({
+    status: 409,
+    description: 'LMS.TOPIC.LOCKED or LMS.FORUM.NOT_ACTIVE',
+  })
   createReply(
     @Param('topicId', ParseUUIDPipe) topicId: string,
     @Body() dto: LmsForumReplyCreateDto,

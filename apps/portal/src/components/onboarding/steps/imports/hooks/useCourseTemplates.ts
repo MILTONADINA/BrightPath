@@ -1,4 +1,5 @@
 import { useToast } from "@/hooks/useToast";
+import { createCsvBlob } from '@/lib/exports/portal-export';
 import {
   getCourseImportContext,
   getProgramsForImport,
@@ -7,7 +8,7 @@ import {
 import { downloadWorkbook } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 import { prodConsole } from "@/lib/production-logger";
-import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { buildCsv } from '@/lib/csv/serializeCsv';
 
 const TEMPLATE_DATA = [
   ["code", "name", "program", "credits", "description"],
@@ -77,8 +78,8 @@ export function useCourseTemplates() {
 
         await downloadWorkbook(workbook, "courses_template.xlsx");
       } else {
-        const csv = TEMPLATE_DATA.map((row) => row.join(",")).join("\n");
-        const blob = new Blob([csv], { type: "text/csv" });
+        const csv = buildCsv(TEMPLATE_DATA, { lineEnding: '\n' });
+        const blob = createCsvBlob(csv);
         downloadBlob(blob, "courses_template.csv");
       }
     } catch (error: unknown) {
@@ -100,14 +101,9 @@ export function useCourseTemplates() {
         return;
       }
 
-      const csv = [
-        ["program_name"],
-        ...programs.map((p) => [neutralizeSpreadsheetValue(p.name)]),
-      ]
-        .map((row) => row.join(","))
-        .join("\n");
+      const csv = buildCsv([['program_name'], ...programs.map((p) => [p.name])], { lineEnding: '\n' });
 
-      const blob = new Blob([csv], { type: "text/csv" });
+      const blob = createCsvBlob(csv);
       downloadBlob(blob, "available_programs.csv");
 
       toast({

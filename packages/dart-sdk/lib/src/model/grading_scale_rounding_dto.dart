@@ -31,9 +31,9 @@ abstract class GradingScaleRoundingDto
 
   GradingScaleRoundingDto._();
 
-  factory GradingScaleRoundingDto([
-    void updates(GradingScaleRoundingDtoBuilder b),
-  ]) = _$GradingScaleRoundingDto;
+  factory GradingScaleRoundingDto(
+          [void updates(GradingScaleRoundingDtoBuilder b)]) =
+      _$GradingScaleRoundingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GradingScaleRoundingDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$GradingScaleRoundingDtoSerializer
   @override
   final Iterable<Type> types = const [
     GradingScaleRoundingDto,
-    _$GradingScaleRoundingDto,
+    _$GradingScaleRoundingDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$GradingScaleRoundingDtoSerializer
     GradingScaleRoundingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

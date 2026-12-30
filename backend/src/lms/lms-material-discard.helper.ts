@@ -3,6 +3,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { lmsMaterialIdentityWhere } from './lms-material-authorization.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 interface DiscardTarget {
   id: string;
@@ -53,7 +54,7 @@ export async function discardDraftMaterial(
     if (deleted.count !== 1) {
       throw new ConflictException('Course material scope changed');
     }
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: material.tenant_id,
         user_id: actorId,

@@ -45,9 +45,8 @@ abstract class ReportTemplateBodyDto
 
   ReportTemplateBodyDto._();
 
-  factory ReportTemplateBodyDto([
-    void updates(ReportTemplateBodyDtoBuilder b),
-  ]) = _$ReportTemplateBodyDto;
+  factory ReportTemplateBodyDto(
+      [void updates(ReportTemplateBodyDtoBuilder b)]) = _$ReportTemplateBodyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReportTemplateBodyDtoBuilder b) => b;
@@ -62,7 +61,7 @@ class _$ReportTemplateBodyDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReportTemplateBodyDto,
-    _$ReportTemplateBodyDto,
+    _$ReportTemplateBodyDto
   ];
 
   @override
@@ -130,11 +129,9 @@ class _$ReportTemplateBodyDtoSerializer
     ReportTemplateBodyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

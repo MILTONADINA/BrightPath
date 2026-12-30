@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { downloadSpreadsheet } from '@/lib/exports/portal-export';
 import { exportToExcel } from "./excelCore";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { formatDbDate } from "@/lib/db-calendar-date";
@@ -91,17 +92,7 @@ export async function exportAssessmentGrades(
     .toLowerCase()}_${timestamp}.xlsx`;
 
   const buffer = await workbook.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  downloadSpreadsheet(buffer, fileName);
   return true;
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -151,5 +151,31 @@ describe('ImportDialog', () => {
     // Trigger contains "Import" text
     const trigger = screen.getByTestId('dialog-trigger');
     expect(trigger.textContent).toContain('Import');
+  });
+
+  it('neutralizes a template header that starts with "=" and quotes one with a comma (INV-SEC-111)', async () => {
+    const blobs: Blob[] = [];
+    const create = vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      if (blob instanceof Blob) blobs.push(blob);
+      return 'blob:template';
+    });
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    try {
+      wrap(<ImportDialog {...defaultProps} templateFields={['=HYPERLINK("http://evil.example")', 'Last, First']} />);
+      fireEvent.click(screen.getByText('Download Template'));
+      expect(blobs).toHaveLength(1);
+      const text = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(blobs[0]);
+      });
+      expect(text).toBe(`"'=HYPERLINK(""http://evil.example"")","Last, First"\r\n`);
+    } finally {
+      create.mockRestore();
+      revoke.mockRestore();
+      click.mockRestore();
+    }
   });
 });

@@ -18,10 +18,8 @@ part 'record_boundaries_message_inbox_page_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesMessageInboxPageDto
     implements
-        Built<
-          RecordBoundariesMessageInboxPageDto,
-          RecordBoundariesMessageInboxPageDtoBuilder
-        > {
+        Built<RecordBoundariesMessageInboxPageDto,
+            RecordBoundariesMessageInboxPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<RecordBoundariesMessageInboxItemDto> get items;
 
@@ -30,9 +28,9 @@ abstract class RecordBoundariesMessageInboxPageDto
 
   RecordBoundariesMessageInboxPageDto._();
 
-  factory RecordBoundariesMessageInboxPageDto([
-    void updates(RecordBoundariesMessageInboxPageDtoBuilder b),
-  ]) = _$RecordBoundariesMessageInboxPageDto;
+  factory RecordBoundariesMessageInboxPageDto(
+          [void updates(RecordBoundariesMessageInboxPageDtoBuilder b)]) =
+      _$RecordBoundariesMessageInboxPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesMessageInboxPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$RecordBoundariesMessageInboxPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesMessageInboxPageDto,
-    _$RecordBoundariesMessageInboxPageDto,
+    _$RecordBoundariesMessageInboxPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$RecordBoundariesMessageInboxPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundariesMessageInboxItemDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordBoundariesMessageInboxItemDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$RecordBoundariesMessageInboxPageDtoSerializer
     RecordBoundariesMessageInboxPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$RecordBoundariesMessageInboxPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundariesMessageInboxItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundariesMessageInboxItemDto)]),
           ) as BuiltList<RecordBoundariesMessageInboxItemDto>;
           result.items.replace(valueDes);
           break;

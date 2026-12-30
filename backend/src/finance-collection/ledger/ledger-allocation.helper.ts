@@ -1,9 +1,16 @@
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
+import {
+  decodeListCursorId,
+  encodeListCursor,
+} from '../../common/bound-list-cursor.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { PrismaService } from '../../prisma/prisma.service';
-import { exactMoney, semanticDigest } from '../finance-collection-intent.helper';
+import {
+  exactMoney,
+  semanticDigest,
+} from '../finance-collection-intent.helper';
 import type {
   FinanceLedgerAllocateDto,
   FinanceLedgerAllocationListQueryDto,
@@ -15,7 +22,6 @@ import {
   LEDGER_APPROVED_ALLOCATION_POLICY,
   LEDGER_CONCLUSIVE_SETTLEMENT_STATES,
   ledgerPageLimit,
-  type LedgerSettlementState,
 } from './ledger.constants';
 import {
   loadLedgerSettlement,
@@ -43,7 +49,10 @@ export function parseAllocationLines(
       );
     }
     seen.add(line.obligation_id);
-    return { obligationId: line.obligation_id, amount: exactMoney(line.amount) };
+    return {
+      obligationId: line.obligation_id,
+      amount: exactMoney(line.amount),
+    };
   });
   return lines.sort((a, b) => a.obligationId.localeCompare(b.obligationId));
 }
@@ -96,9 +105,7 @@ export function toSettlementSummary(
   return {
     settlement_id: s.id,
     state: s.state,
-    is_settled: LEDGER_CONCLUSIVE_SETTLEMENT_STATES.includes(
-      s.state as LedgerSettlementState,
-    ),
+    is_settled: LEDGER_CONCLUSIVE_SETTLEMENT_STATES.includes(s.state),
     currency: s.currency,
     amount: s.amount.toFixed(2),
     allocated: s.netAllocated.toFixed(2),
@@ -118,6 +125,14 @@ export async function listSettlementAllocations(
   query: FinanceLedgerAllocationListQueryDto,
 ): Promise<FinanceLedgerAllocationPageDto> {
   const limit = ledgerPageLimit(query.limit);
+  const binding = {
+    endpoint: 'GET /finance/settlements/:id/allocations',
+    keyKind: 'id' as const,
+    filter: { settlement_id: settlementId },
+    tenantId,
+    schoolIds: scope.tenantWide ? null : scope.organizationIds,
+  };
+  const after = decodeListCursorId(query.cursor, binding);
   return prisma.$transaction(async (tx) => {
     const settlement = await loadLedgerSettlement(tx, {
       tenantId,
@@ -129,7 +144,7 @@ export async function listSettlementAllocations(
         tenant_id: tenantId,
         organization_id: settlement.organizationId,
         settlement_id: settlement.id,
-        ...(query.cursor ? { id: { gt: query.cursor } } : {}),
+        ...(after !== undefined ? { id: { gt: after } } : {}),
       },
       orderBy: { id: 'asc' },
       take: limit + 1,
@@ -138,7 +153,9 @@ export async function listSettlementAllocations(
     const hasMore = rows.length > limit;
     return {
       data: page.map(toAllocationResponse),
-      next_cursor: hasMore ? page[page.length - 1].id : null,
+      next_cursor: hasMore
+        ? encodeListCursor(page[page.length - 1].id, binding)
+        : null,
       complete: !hasMore,
       settlement: toSettlementSummary(settlement),
     };

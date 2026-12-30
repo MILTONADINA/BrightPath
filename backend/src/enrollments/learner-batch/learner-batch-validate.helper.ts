@@ -28,6 +28,7 @@ export interface LearnerBatchValidationScope {
   tenantId: string;
   organizationId: string;
   academicYearId: string;
+  learnerOnly?: boolean;
 }
 
 type ValidationReader = Pick<
@@ -49,7 +50,9 @@ export async function validateLearnerBatchItems(
   scope: LearnerBatchValidationScope,
   items: Feature96LearnerBatchItemDto[],
 ): Promise<LearnerBatchItemFinding[]> {
-  const targets = await loadValidTargets(prisma, scope, items);
+  const targets = scope.learnerOnly
+    ? null
+    : await loadValidTargets(prisma, scope, items);
   const existing = await loadExistingLearners(prisma, scope, items);
   const firstIndexByNumber = new Map<string, number>();
 
@@ -73,7 +76,10 @@ export async function validateLearnerBatchItems(
       );
     }
     firstIndexByNumber.set(key, index);
-    if (!targets.has(`${item.class_section_id}:${item.grade_level_id}`)) {
+    if (
+      targets &&
+      !targets.has(`${item.class_section_id}:${item.grade_level_id}`)
+    ) {
       return finding(
         index,
         null,
@@ -83,7 +89,8 @@ export async function validateLearnerBatchItems(
     }
     const learner = existing.get(key);
     if (learner) {
-      return LEARNER_STATUSES_PERMITTING_MEMBERSHIP.includes(learner)
+      return !scope.learnerOnly &&
+        LEARNER_STATUSES_PERMITTING_MEMBERSHIP.includes(learner)
         ? finding(index, null, LEARNER_BATCH_OUTCOMES.PENDING, null)
         : finding(
             index,
@@ -138,8 +145,16 @@ async function loadValidTargets(
     select: { id: true },
   });
   if (!year) return new Set();
-  const gradeIds = [...new Set(items.map((i) => i.grade_level_id))];
-  const sectionIds = [...new Set(items.map((i) => i.class_section_id))];
+  const gradeIds = [
+    ...new Set(
+      items.flatMap((i) => (i.grade_level_id ? [i.grade_level_id] : [])),
+    ),
+  ];
+  const sectionIds = [
+    ...new Set(
+      items.flatMap((i) => (i.class_section_id ? [i.class_section_id] : [])),
+    ),
+  ];
   const grades = await prisma.grade_levels.findMany({
     where: {
       id: { in: gradeIds },
@@ -179,10 +194,9 @@ async function loadValidTargets(
 
 /**
  * Existing learners keyed by learner number → status a membership would see.
- * The database key is tenant-wide (`students (tenant_id, admission_number)`),
- * so a number held by another school of the tenant, or by a soft-deleted
- * record, would collide on create: it reports as a non-permitting status
- * (`conflicted`) and nothing else about that record is read or returned.
+ * Validation observes only this school's numbers (SEC-070). A tenant-wide
+ * uniqueness collision is decided at commit, never disclosed by this read-only
+ * preview. Pending is not a promise that a subsequent create will succeed.
  */
 async function loadExistingLearners(
   prisma: ValidationReader,
@@ -193,7 +207,11 @@ async function loadExistingLearners(
     ...new Set(items.map((i) => learnerNumberKey(i.learner_number))),
   ];
   const rows = await prisma.students.findMany({
-    where: { tenant_id: scope.tenantId, admission_number: { in: numbers } },
+    where: {
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      admission_number: { in: numbers },
+    },
     select: {
       admission_number: true,
       current_status: true,

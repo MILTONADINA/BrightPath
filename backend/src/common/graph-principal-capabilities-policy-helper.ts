@@ -8,6 +8,7 @@ import {
   type GrantRecord,
   type GrantStore,
 } from '../auth/principal-grant.store';
+import { isReadonlyArray } from './readonly-array.helper';
 
 /**
  * Shared authorization policy for every business path (FEATURE-30 D2).
@@ -43,6 +44,7 @@ export type AuthorityDenyReason =
   | 'PATH_NOT_DECLARED'
   | 'SCOPE_MISSING'
   | 'NO_GRANT'
+  | 'GRANT_READ_INCOMPLETE'
   | 'PURPOSE_REQUIRED'
   | 'PURPOSE_FORBIDDEN'
   | 'MFA_REQUIRED'
@@ -80,7 +82,7 @@ export function isCompleteMetadata(
   }
   return (
     typeof meta.delegable === 'boolean' &&
-    Array.isArray(meta.paths) &&
+    isReadonlyArray(meta.paths) &&
     meta.paths.length > 0 &&
     meta.paths.every((p) => (AUTHORITY_PATHS as readonly string[]).includes(p))
   );
@@ -90,14 +92,20 @@ export function isCompleteMetadata(
 export function grantCoversOperation(
   grant: GrantRecord,
   meta: PrincipalOperationMetadata,
-  query: Pick<AuthorityQuery, 'tenantId' | 'principalId' | 'organizationId' | 'at'>,
+  query: Pick<
+    AuthorityQuery,
+    'tenantId' | 'principalId' | 'organizationId' | 'at'
+  >,
 ): boolean {
   if (grant.status !== 'ACTIVE') return false;
   if (grant.tenant_id !== query.tenantId) return false;
   if (grant.principal_id !== query.principalId) return false;
   if (!grant.operations.includes(meta.operationId)) return false;
   if (grant.effective_from.getTime() > query.at.getTime()) return false;
-  if (grant.effective_to && grant.effective_to.getTime() <= query.at.getTime()) {
+  if (
+    grant.effective_to &&
+    grant.effective_to.getTime() <= query.at.getTime()
+  ) {
     return false;
   }
   if (meta.scope === 'TENANT') {
@@ -117,13 +125,15 @@ function contextDenial(
   const ctx = query.context;
   if (!meta.paths.includes(ctx.path)) return 'PATH_NOT_DECLARED';
   if (meta.purpose === 'REQUIRED' && !ctx.purpose) return 'PURPOSE_REQUIRED';
-  if (meta.mfa === 'REQUIRED' && ctx.mfaVerified !== true) return 'MFA_REQUIRED';
+  if (meta.mfa === 'REQUIRED' && ctx.mfaVerified !== true)
+    return 'MFA_REQUIRED';
   if (meta.relationship === 'REQUIRED' && ctx.relationshipVerified !== true) {
     return 'RELATIONSHIP_REQUIRED';
   }
   if (
     meta.duty === 'DISTINCT_PRINCIPAL' &&
-    (!ctx.counterpartPrincipalId || ctx.counterpartPrincipalId === query.principalId)
+    (!ctx.counterpartPrincipalId ||
+      ctx.counterpartPrincipalId === query.principalId)
   ) {
     return 'DUTY_CONFLICT';
   }
@@ -137,7 +147,10 @@ function contextDenial(
 export function decideAuthority(
   grants: readonly GrantRecord[],
   query: AuthorityQuery,
-  registry: Record<string, PrincipalOperationMetadata | undefined> = PRINCIPAL_OPERATION_METADATA,
+  registry: Record<
+    string,
+    PrincipalOperationMetadata | undefined
+  > = PRINCIPAL_OPERATION_METADATA,
 ): AuthorityDecision {
   const operationId = query.operationId;
   const deny = (reason: AuthorityDenyReason): AuthorityDecision => ({
@@ -151,7 +164,8 @@ export function decideAuthority(
   if (!isCompleteMetadata(meta) || meta.operationId !== operationId) {
     return deny('METADATA_INCOMPLETE');
   }
-  if (meta.scope === 'SCHOOL' && !query.organizationId) return deny('SCOPE_MISSING');
+  if (meta.scope === 'SCHOOL' && !query.organizationId)
+    return deny('SCOPE_MISSING');
   const contextReason = contextDenial(meta, query);
   if (contextReason) return deny(contextReason);
   const covering = grants.filter((g) => grantCoversOperation(g, meta, query));
@@ -163,11 +177,13 @@ export function decideAuthority(
   const allowing = covering.find(
     (g) =>
       (g.mfa_condition !== 'REQUIRED' || query.context.mfaVerified === true) &&
-      (g.purposes.length === 0 || (purpose !== null && g.purposes.includes(purpose))),
+      (g.purposes.length === 0 ||
+        (purpose !== null && g.purposes.includes(purpose))),
   );
   if (!allowing) {
     return deny(
-      covering.some((g) => g.mfa_condition === 'REQUIRED') && !query.context.mfaVerified
+      covering.some((g) => g.mfa_condition === 'REQUIRED') &&
+        !query.context.mfaVerified
         ? 'MFA_REQUIRED'
         : 'PURPOSE_FORBIDDEN',
     );
@@ -182,21 +198,41 @@ export function decideAuthority(
   };
 }
 
-/** Loads the live grants at `query.at` and decides. Store failure propagates (fail closed). */
+/**
+ * Loads the live grants at `query.at` and decides. Store failure propagates
+ * (fail closed). The read is capped: when it is incomplete (INV-TRUTH-004),
+ * the grants read are true but are not the principal's full set, so an
+ * unread grant could carry the forbidden purpose that overrides an allow, or
+ * could be the allowing grant. Such a read never decides an allow that a
+ * purpose could still veto, and a "no grant" from it is reported as
+ * GRANT_READ_INCOMPLETE, not as NO_GRANT.
+ */
 export async function evaluatePrincipalAuthority(
-  store: Pick<GrantStore, 'findLiveGrants'>,
+  store: Pick<GrantStore, 'findLiveGrantSet'>,
   query: AuthorityQuery,
 ): Promise<AuthorityDecision> {
   if (!query.tenantId || !query.principalId) {
-    return { allowed: false, operationId: query.operationId, reason: 'NO_IDENTITY' };
+    return {
+      allowed: false,
+      operationId: query.operationId,
+      reason: 'NO_IDENTITY',
+    };
   }
-  const grants = await store.findLiveGrants({
+  const { grants, complete } = await store.findLiveGrantSet({
     tenantId: query.tenantId,
     principalId: query.principalId,
     organizationId: query.organizationId,
     at: query.at,
   });
-  return decideAuthority(grants, query);
+  const decision = decideAuthority(grants, query);
+  if (complete) return decision;
+  const incomplete: AuthorityDecision = {
+    allowed: false,
+    operationId: query.operationId,
+    reason: 'GRANT_READ_INCOMPLETE',
+  };
+  if (decision.allowed) return query.context.purpose ? incomplete : decision;
+  return decision.reason === 'NO_GRANT' ? incomplete : decision;
 }
 
 /** Work captured earlier (queued job, replayed intent, event, export, file, provider effect). */
@@ -228,7 +264,7 @@ export type DelayedWorkOutcome =
  * already left the system enters restricted reconciliation instead.
  */
 export async function recheckDelayedWork(
-  store: Pick<GrantStore, 'findLiveGrants'>,
+  store: Pick<GrantStore, 'findLiveGrantSet'>,
   work: DelayedWork,
   now: Date,
 ): Promise<DelayedWorkOutcome> {

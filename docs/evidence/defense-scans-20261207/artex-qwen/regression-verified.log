@@ -1,0 +1,87 @@
+$ env -i PATH="$PATH" HOME="$HOME" TMPDIR="$TMPDIR" NODE_ENV=test NODE_PATH="$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules" pnpm --filter backend exec jest --runTestsByPath src/common/security-content/artex-body-cap-envelope.http.spec.ts --maxWorkers=3 --no-cache --colors=false
+FAIL src/common/security-content/artex-body-cap-envelope.http.spec.ts
+  ARTEX T01 body-cap HTTP error contract (open findings; EXPECTED RED)
+    ✓ control: malformed JSON reaches the canonical filter before the domain handler (31 ms)
+    ✕ SEC-030 proposed EXPECTED RED: a 413 carries the complete canonical envelope (16 ms)
+    ✕ SEC-030 proposed EXPECTED RED: a 413 preserves one correlation id in body and header (10 ms)
+    ✕ SEC-028 proposed extension EXPECTED RED: the emitted 413 code has a registry binding (6 ms)
+
+  ● ARTEX T01 body-cap HTTP error contract (open findings; EXPECTED RED) › SEC-030 proposed EXPECTED RED: a 413 carries the complete canonical envelope
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 8
+    + Received  + 0
+
+      Object {
+        "data": null,
+        "error": Object {
+    -     "client_transition": Any<String>,
+          "code": "SECURITY.PAYLOAD.TOO_LARGE",
+    -     "correlation_id": StringMatching /^[A-Za-z0-9-]{8,64}$/,
+    -     "envelope_version": 1,
+          "message": Any<String>,
+    -     "message_key": Any<String>,
+    -     "reconciliation": Any<String>,
+    -     "request_id": StringMatching /^[A-Za-z0-9-]{8,64}$/,
+    -     "retryability": Any<String>,
+    -     "retryable": Any<Boolean>,
+        },
+        "success": false,
+      }
+
+      43 |
+      44 | function expectCompleteError(body: unknown, code: string): void {
+    > 45 |   expect(body).toMatchObject({
+         |                ^
+      46 |     success: false,
+      47 |     data: null,
+      48 |     error: {
+
+      at expectCompleteError (common/security-content/artex-body-cap-envelope.http.spec.ts:45:16)
+      at Object.<anonymous> (common/security-content/artex-body-cap-envelope.http.spec.ts:108:5)
+
+  ● ARTEX T01 body-cap HTTP error contract (open findings; EXPECTED RED) › SEC-030 proposed EXPECTED RED: a 413 preserves one correlation id in body and header
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "artex-correlation-20261207"
+    Received: undefined
+
+      118 |
+      119 |     expect(reached).not.toHaveBeenCalled();
+    > 120 |     expect(res.headers['x-request-id']).toBe(correlationId);
+          |                                         ^
+      121 |     expect(res.body).toMatchObject({
+      122 |       error: { correlation_id: correlationId, request_id: correlationId },
+      123 |     });
+
+      at Object.<anonymous> (common/security-content/artex-body-cap-envelope.http.spec.ts:120:41)
+
+  ● ARTEX T01 body-cap HTTP error contract (open findings; EXPECTED RED) › SEC-028 proposed extension EXPECTED RED: the emitted 413 code has a registry binding
+
+    expect(received).toMatchObject(expected)
+
+    Matcher error: received value must be a non-null object
+
+    Received has value: null
+
+      137 |     expect(
+      138 |       registryEntryFor(ErrorCode.SECURITY_PAYLOAD_TOO_LARGE),
+    > 139 |     ).toMatchObject({
+          |       ^
+      140 |       status: 413,
+      141 |       message_key: expect.any(String),
+      142 |     });
+
+      at Object.<anonymous> (common/security-content/artex-body-cap-envelope.http.spec.ts:139:7)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 1 passed, 4 total
+Snapshots:   0 total
+Time:        2.634 s
+Ran all test suites within paths "src/common/security-content/artex-body-cap-envelope.http.spec.ts".
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/backend:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --runTestsByPath src/common/security-content/artex-body-cap-envelope.http.spec.ts --maxWorkers=3 --no-cache --colors=false
+regression_exit_code=1

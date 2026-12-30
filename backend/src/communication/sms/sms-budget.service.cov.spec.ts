@@ -20,14 +20,20 @@ function service(txError: unknown) {
 
 describe('SmsBudgetService.setBudget concurrent versions', () => {
   it('maps a unique-version race to a version conflict', async () => {
-    await expect(service(Object.assign(new Error('dup'), { code: 'P2002' })).setBudget('t1', 'u1', dto)).rejects.toThrow(
-      'SMS_BUDGET_VERSION_CONFLICT',
-    );
+    await expect(
+      service(Object.assign(new Error('dup'), { code: 'P2002' })).setBudget(
+        't1',
+        'u1',
+        dto,
+      ),
+    ).rejects.toThrow('SMS_BUDGET_VERSION_CONFLICT');
   });
 
   it('passes through an existing conflict and unknown errors unchanged', async () => {
     const conflict = new ConflictException('SMS_BUDGET_INTENT_REUSED');
-    await expect(service(conflict).setBudget('t1', 'u1', dto)).rejects.toBe(conflict);
+    await expect(service(conflict).setBudget('t1', 'u1', dto)).rejects.toBe(
+      conflict,
+    );
     const other = new Error('db down');
     await expect(service(other).setBudget('t1', 'u1', dto)).rejects.toBe(other);
   });

@@ -50,9 +50,9 @@ abstract class ClassPerformanceGradeDto
 
   ClassPerformanceGradeDto._();
 
-  factory ClassPerformanceGradeDto([
-    void updates(ClassPerformanceGradeDtoBuilder b),
-  ]) = _$ClassPerformanceGradeDto;
+  factory ClassPerformanceGradeDto(
+          [void updates(ClassPerformanceGradeDtoBuilder b)]) =
+      _$ClassPerformanceGradeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClassPerformanceGradeDtoBuilder b) => b;
@@ -67,7 +67,7 @@ class _$ClassPerformanceGradeDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClassPerformanceGradeDto,
-    _$ClassPerformanceGradeDto,
+    _$ClassPerformanceGradeDto
   ];
 
   @override
@@ -122,9 +122,8 @@ class _$ClassPerformanceGradeDtoSerializer
         ? null
         : serializers.serialize(
             object.assessments,
-            specifiedType: const FullType.nullable(
-              ClassPerformanceAssessmentDto,
-            ),
+            specifiedType:
+                const FullType.nullable(ClassPerformanceAssessmentDto),
           );
   }
 
@@ -134,11 +133,9 @@ class _$ClassPerformanceGradeDtoSerializer
     ClassPerformanceGradeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -207,9 +204,8 @@ class _$ClassPerformanceGradeDtoSerializer
         case r'assessments':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              ClassPerformanceAssessmentDto,
-            ),
+            specifiedType:
+                const FullType.nullable(ClassPerformanceAssessmentDto),
           ) as ClassPerformanceAssessmentDto?;
           if (valueDes == null) continue;
           result.assessments.replace(valueDes);

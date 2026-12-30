@@ -37,9 +37,9 @@ abstract class LmsOfflineRepresentationDto
 
   LmsOfflineRepresentationDto._();
 
-  factory LmsOfflineRepresentationDto([
-    void updates(LmsOfflineRepresentationDtoBuilder b),
-  ]) = _$LmsOfflineRepresentationDto;
+  factory LmsOfflineRepresentationDto(
+          [void updates(LmsOfflineRepresentationDtoBuilder b)]) =
+      _$LmsOfflineRepresentationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsOfflineRepresentationDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$LmsOfflineRepresentationDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsOfflineRepresentationDto,
-    _$LmsOfflineRepresentationDto,
+    _$LmsOfflineRepresentationDto
   ];
 
   @override
@@ -98,11 +98,9 @@ class _$LmsOfflineRepresentationDtoSerializer
     LmsOfflineRepresentationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

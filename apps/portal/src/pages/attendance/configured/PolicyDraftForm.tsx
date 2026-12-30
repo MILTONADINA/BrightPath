@@ -19,7 +19,7 @@ const STATUSES: PolicyStatus[] = ['PRESENT', 'ABSENT', 'EXCUSED'];
 const SESSION_ID = /^[a-z][a-z0-9_-]{0,63}$/;
 
 /** Field errors for a draft; an empty list means the draft may be submitted. */
-export function draftErrors(sessionIds: string[], statuses: PolicyStatus[], windowDays: string): string[] {
+function draftErrors(sessionIds: string[], statuses: PolicyStatus[], windowDays: string): string[] {
   const errors: string[] = [];
   if (sessionIds.length === 0) errors.push('Add at least one session.');
   const bad = sessionIds.filter((id) => !SESSION_ID.test(id));

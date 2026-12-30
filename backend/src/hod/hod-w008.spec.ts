@@ -19,6 +19,19 @@ import {
 import { announcementDepartmentScope } from '../communication/announcement-department-scope.helper';
 import { subjectCreateData } from '../academic/subject-department-write.helper';
 
+/**
+ * Feature 13 FR-002: the verification capability (BP-GRADE-APPROVE-001 grant)
+ * is proven in hod-grade-verify-capability.FR-002.spec.ts. This suite pins the
+ * headship / delegation / school NARROWING that runs after it, so the grant
+ * read is stubbed as held here and exercised for real in that spec.
+ */
+jest.mock('./hod-grade-verify-capability.helper', () => ({
+  ...jest.requireActual<object>('./hod-grade-verify-capability.helper'),
+  // The grant read answers "held"; these mocks do not apply the school
+  // predicate, which the FR-002 spec's predicate-applying fake proves.
+  requireGradeReviewSchools: jest.fn().mockResolvedValue(['held-school']),
+}));
+
 function pageById<Row extends { id: string }>(
   rows: Row[],
   args: {
@@ -118,12 +131,24 @@ describe('W008 HOD authorization and scoping', () => {
       TEACHER_ROWS,
     );
 
+    // The grades are read inside the granted schools (no existence oracle).
     expect(db.grades.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           deleted_at: null,
           id: { in: ['grade-MATH-1'] },
           tenant_id: 'tenant-A',
+          subjects: {
+            is: {
+              tenant_id: 'tenant-A',
+              departments: {
+                is: {
+                  tenant_id: 'tenant-A',
+                  organization_id: { in: ['held-school'] },
+                },
+              },
+            },
+          },
         },
       }),
     );

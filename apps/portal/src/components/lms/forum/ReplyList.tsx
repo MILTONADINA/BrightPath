@@ -24,7 +24,7 @@ import { ForumRichText } from "./ForumRichText";
 import { htmlToForumDoc } from "./richTextDoc";
 
 /** The endorsed version, or null when the reply is not (or no longer) endorsed. */
-export function endorsedVersionOf(reply: LmsReplyRead): number | null {
+function endorsedVersionOf(reply: LmsReplyRead): number | null {
   return reply.endorsement_state === "endorsed" && reply.endorsed_version != null
     ? reply.endorsed_version
     : null;

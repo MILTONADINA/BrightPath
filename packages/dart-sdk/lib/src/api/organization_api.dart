@@ -24,6 +24,7 @@ import 'package:brightpath_api/src/model/school_archive_controller_archive201_re
 import 'package:brightpath_api/src/model/school_create_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/school_move_controller_move201_response.dart';
 import 'package:brightpath_api/src/model/school_move_controller_topology200_response.dart';
+import 'package:brightpath_api/src/model/school_rename_controller_rename201_response.dart';
 import 'package:brightpath_api/src/model/staff_transfer_controller_transfer201_response.dart';
 import 'package:brightpath_api/src/model/suspend_school_dto.dart';
 import 'package:brightpath_api/src/model/tenancy_lifecycle_archive_school_dto.dart';
@@ -70,10 +71,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/plan/cancel';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -88,7 +95,10 @@ class OrganizationApi {
       _bodyData = _serializers.serialize(cancelPlanDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -132,21 +142,21 @@ class OrganizationApi {
   }) async {
     final _path = r'/api/v1/organization/transfer-requests/{id}/cancel'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -191,21 +201,21 @@ class OrganizationApi {
   }) async {
     final _path = r'/api/v1/organization/transfer-requests/{id}/decide'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -217,13 +227,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(DecideTransferDto);
-      _bodyData = _serializers.serialize(
-        decideTransferDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(decideTransferDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -268,10 +279,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/plan/downgrade';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -286,7 +303,10 @@ class OrganizationApi {
       _bodyData = _serializers.serialize(changePlanDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -331,10 +351,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/plan/upgrade';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -349,7 +375,10 @@ class OrganizationApi {
       _bodyData = _serializers.serialize(changePlanDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -392,10 +421,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/usage/current';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -437,10 +472,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/billing/invoices';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -482,10 +523,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/billing/payment-methods';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -531,10 +578,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/usage';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -544,16 +597,10 @@ class OrganizationApi {
     final _queryParameters = <String, dynamic>{
       if (periodStart != null)
         r'periodStart': encodeQueryParameter(
-          _serializers,
-          periodStart,
-          const FullType(String),
-        ),
+            _serializers, periodStart, const FullType(String)),
       if (periodEnd != null)
         r'periodEnd': encodeQueryParameter(
-          _serializers,
-          periodEnd,
-          const FullType(String),
-        ),
+            _serializers, periodEnd, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -594,10 +641,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/billing/payment-methods';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -609,13 +662,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(CreatePaymentMethodDto);
-      _bodyData = _serializers.serialize(
-        createPaymentMethodDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createPaymentMethodDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -659,21 +713,21 @@ class OrganizationApi {
   }) async {
     final _path = r'/api/v1/organization/billing/invoices/{id}/download'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -715,10 +769,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/country-preset';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -760,10 +820,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/schools-with-counts';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -805,21 +871,21 @@ class OrganizationApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/organization/{tenantId}/config'.replaceAll(
-      '{'
-      r'tenantId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        tenantId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'tenantId' '}',
+        encodeQueryParameter(_serializers, tenantId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -861,10 +927,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/tier/details';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -908,21 +980,21 @@ class OrganizationApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/organization/{tenantId}/config'.replaceAll(
-      '{'
-      r'tenantId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        tenantId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'tenantId' '}',
+        encodeQueryParameter(_serializers, tenantId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -934,13 +1006,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(SaveTenantConfigDto);
-      _bodyData = _serializers.serialize(
-        saveTenantConfigDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(saveTenantConfigDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -983,10 +1056,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/current';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1028,10 +1107,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/metrics';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1073,17 +1158,21 @@ class OrganizationApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/organization/schools/{id}/basic'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1127,10 +1216,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/initialize';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1142,13 +1237,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(InitializeOrgDto);
-      _bodyData = _serializers.serialize(
-        initializeOrgDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(initializeOrgDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1191,10 +1287,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/config/detailed';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1236,21 +1338,21 @@ class OrganizationApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/organization/schools/{schoolId}/parents'.replaceAll(
-      '{'
-      r'schoolId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        schoolId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'schoolId' '}',
+        encodeQueryParameter(_serializers, schoolId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1294,10 +1396,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/translations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1307,10 +1415,7 @@ class OrganizationApi {
     final _queryParameters = <String, dynamic>{
       if (language != null)
         r'language': encodeQueryParameter(
-          _serializers,
-          language,
-          const FullType(String),
-        ),
+            _serializers, language, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1339,7 +1444,7 @@ class OrganizationApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationDunningControllerGetSettings200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationDunningControllerGetSettings200Response>>
-  organizationDunningControllerGetSettings({
+      organizationDunningControllerGetSettings({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1350,10 +1455,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/dunning-settings';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1377,8 +1488,7 @@ class OrganizationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationDunningControllerGetSettings200Response,
-              ),
+                  OrganizationDunningControllerGetSettings200Response),
             ) as OrganizationDunningControllerGetSettings200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1417,7 +1527,7 @@ class OrganizationApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationDunningControllerGetSettings200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationDunningControllerGetSettings200Response>>
-  organizationDunningControllerUpdateSettings({
+      organizationDunningControllerUpdateSettings({
     required DunningSettingsDto dunningSettingsDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1429,10 +1539,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/dunning-settings';
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1444,13 +1560,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(DunningSettingsDto);
-      _bodyData = _serializers.serialize(
-        dunningSettingsDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(dunningSettingsDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1475,8 +1592,7 @@ class OrganizationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationDunningControllerGetSettings200Response,
-              ),
+                  OrganizationDunningControllerGetSettings200Response),
             ) as OrganizationDunningControllerGetSettings200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1526,10 +1642,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/feature-flags';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1541,13 +1663,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(OrganizationCreateFeatureFlagDto);
-      _bodyData = _serializers.serialize(
-        organizationCreateFeatureFlagDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(organizationCreateFeatureFlagDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1592,21 +1715,21 @@ class OrganizationApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/organization/feature-flags/{key}'.replaceAll(
-      '{'
-      r'key'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        key,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'key' '}',
+        encodeQueryParameter(_serializers, key, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1618,13 +1741,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(ToggleFeatureFlagDto);
-      _bodyData = _serializers.serialize(
-        toggleFeatureFlagDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(toggleFeatureFlagDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1669,17 +1793,21 @@ class OrganizationApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/organization/feature-flags/{id}/toggle'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1691,13 +1819,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(ToggleFeatureFlagDto);
-      _bodyData = _serializers.serialize(
-        toggleFeatureFlagDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(toggleFeatureFlagDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1740,10 +1869,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/onboarding-complete';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1777,7 +1912,7 @@ class OrganizationApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>>
-  organizationOnboardingControllerGetTenantOnboardingStatus({
+      organizationOnboardingControllerGetTenantOnboardingStatus({
     String? cursor,
     num? limit = 50,
     CancelToken? cancelToken,
@@ -1790,10 +1925,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/onboarding-status';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1802,17 +1943,11 @@ class OrganizationApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1841,7 +1976,7 @@ class OrganizationApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>>
-  organizationOnboardingControllerGetUserOnboardingState({
+      organizationOnboardingControllerGetUserOnboardingState({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1852,10 +1987,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/onboarding-state';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1899,10 +2040,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/onboarding-event';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1914,13 +2061,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(TrackOnboardingEventDto);
-      _bodyData = _serializers.serialize(
-        trackOnboardingEventDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(trackOnboardingEventDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1965,10 +2113,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/onboarding-state';
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1980,13 +2134,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(UpdateOnboardingStateDto);
-      _bodyData = _serializers.serialize(
-        updateOnboardingStateDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateOnboardingStateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2029,10 +2184,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/country-presets';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2074,10 +2235,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/locales';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2121,17 +2288,21 @@ class OrganizationApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/organization/schools/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2143,13 +2314,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(SuspendSchoolDto);
-      _bodyData = _serializers.serialize(
-        suspendSchoolDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(suspendSchoolDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2194,17 +2366,21 @@ class OrganizationApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/organization/schools/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2216,13 +2392,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(UpdateOrgSchoolDto);
-      _bodyData = _serializers.serialize(
-        updateOrgSchoolDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateOrgSchoolDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2265,10 +2442,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/config';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2310,10 +2493,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/school';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2355,10 +2544,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/settings';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2400,10 +2595,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/tier';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2445,10 +2646,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/tax-config';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2492,10 +2699,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/tax-config';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2507,13 +2720,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(SaveTaxConfigDto);
-      _bodyData = _serializers.serialize(
-        saveTaxConfigDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(saveTaxConfigDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2558,10 +2772,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/translations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2573,13 +2793,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(CreateTranslationDto);
-      _bodyData = _serializers.serialize(
-        createTranslationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createTranslationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2624,17 +2845,21 @@ class OrganizationApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/organization/translations/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2646,13 +2871,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(UpdateTranslationDto);
-      _bodyData = _serializers.serialize(
-        updateTranslationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateTranslationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2688,7 +2914,7 @@ class OrganizationApi {
   /// Returns a [Future] containing a [Response] with a [SchoolArchiveControllerArchive201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SchoolArchiveControllerArchive201Response>>
-  schoolArchiveControllerArchive({
+      schoolArchiveControllerArchive({
     required String id,
     required String idempotencyKey,
     required TenancyLifecycleArchiveSchoolDto tenancyLifecycleArchiveSchoolDto,
@@ -2700,11 +2926,9 @@ class OrganizationApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/organization/schools/{id}/archive'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -2713,7 +2937,11 @@ class OrganizationApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2725,13 +2953,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(TenancyLifecycleArchiveSchoolDto);
-      _bodyData = _serializers.serialize(
-        tenancyLifecycleArchiveSchoolDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tenancyLifecycleArchiveSchoolDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2755,9 +2984,8 @@ class OrganizationApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SchoolArchiveControllerArchive201Response,
-              ),
+              specifiedType:
+                  const FullType(SchoolArchiveControllerArchive201Response),
             ) as SchoolArchiveControllerArchive201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2797,7 +3025,7 @@ class OrganizationApi {
   /// Returns a [Future] containing a [Response] with a [SchoolCreateControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SchoolCreateControllerCreate201Response>>
-  schoolCreateControllerCreate({
+      schoolCreateControllerCreate({
     required String idempotencyKey,
     required TenancyLifecycleCreateSchoolDto tenancyLifecycleCreateSchoolDto,
     CancelToken? cancelToken,
@@ -2816,7 +3044,11 @@ class OrganizationApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2828,13 +3060,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(TenancyLifecycleCreateSchoolDto);
-      _bodyData = _serializers.serialize(
-        tenancyLifecycleCreateSchoolDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tenancyLifecycleCreateSchoolDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2858,9 +3091,8 @@ class OrganizationApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SchoolCreateControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(SchoolCreateControllerCreate201Response),
             ) as SchoolCreateControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2900,7 +3132,7 @@ class OrganizationApi {
   /// Returns a [Future] containing a [Response] with a [SchoolMoveControllerMove201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SchoolMoveControllerMove201Response>>
-  schoolMoveControllerMove({
+      schoolMoveControllerMove({
     required String id,
     required TenancyLifecycleMoveSchoolDto tenancyLifecycleMoveSchoolDto,
     CancelToken? cancelToken,
@@ -2911,17 +3143,21 @@ class OrganizationApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/organization/schools/{id}/move'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2933,13 +3169,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(TenancyLifecycleMoveSchoolDto);
-      _bodyData = _serializers.serialize(
-        tenancyLifecycleMoveSchoolDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tenancyLifecycleMoveSchoolDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2963,9 +3200,8 @@ class OrganizationApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SchoolMoveControllerMove201Response,
-              ),
+              specifiedType:
+                  const FullType(SchoolMoveControllerMove201Response),
             ) as SchoolMoveControllerMove201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3005,7 +3241,7 @@ class OrganizationApi {
   /// Returns a [Future] containing a [Response] with a [SchoolMoveControllerTopology200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SchoolMoveControllerTopology200Response>>
-  schoolMoveControllerTopology({
+      schoolMoveControllerTopology({
     String? after,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -3018,10 +3254,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/school-topology';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3030,17 +3272,11 @@ class OrganizationApi {
 
     final _queryParameters = <String, dynamic>{
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3060,9 +3296,8 @@ class OrganizationApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SchoolMoveControllerTopology200Response,
-              ),
+              specifiedType:
+                  const FullType(SchoolMoveControllerTopology200Response),
             ) as SchoolMoveControllerTopology200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3099,9 +3334,10 @@ class OrganizationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SchoolRenameControllerRename201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> schoolRenameControllerRename({
+  Future<Response<SchoolRenameControllerRename201Response>>
+      schoolRenameControllerRename({
     required String id,
     required TenancyLifecycleRenameSchoolDto tenancyLifecycleRenameSchoolDto,
     CancelToken? cancelToken,
@@ -3112,17 +3348,21 @@ class OrganizationApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/organization/schools/{id}/name-versions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3134,13 +3374,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(TenancyLifecycleRenameSchoolDto);
-      _bodyData = _serializers.serialize(
-        tenancyLifecycleRenameSchoolDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tenancyLifecycleRenameSchoolDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3156,7 +3397,37 @@ class OrganizationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SchoolRenameControllerRename201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(SchoolRenameControllerRename201Response),
+            ) as SchoolRenameControllerRename201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SchoolRenameControllerRename201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Transfer a staff member to a sibling school (STAFF_SCHOOL_TRANSFER)
@@ -3174,7 +3445,7 @@ class OrganizationApi {
   /// Returns a [Future] containing a [Response] with a [StaffTransferControllerTransfer201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<StaffTransferControllerTransfer201Response>>
-  staffTransferControllerTransfer({
+      staffTransferControllerTransfer({
     required TenancyLifecycleStaffTransferDto tenancyLifecycleStaffTransferDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3186,10 +3457,16 @@ class OrganizationApi {
     final _path = r'/api/v1/organization/staff-transfers';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3201,13 +3478,14 @@ class OrganizationApi {
 
     try {
       const _type = FullType(TenancyLifecycleStaffTransferDto);
-      _bodyData = _serializers.serialize(
-        tenancyLifecycleStaffTransferDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tenancyLifecycleStaffTransferDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3231,9 +3509,8 @@ class OrganizationApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                StaffTransferControllerTransfer201Response,
-              ),
+              specifiedType:
+                  const FullType(StaffTransferControllerTransfer201Response),
             ) as StaffTransferControllerTransfer201Response;
     } catch (error, stackTrace) {
       throw DioException(

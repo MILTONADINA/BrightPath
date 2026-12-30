@@ -7,6 +7,8 @@
 #
 #   bash scripts/check-migration-replay.sh            # replay + drift diff
 #   bash scripts/check-migration-replay.sh --selftest # also proves a planted missing table is caught
+#   bash scripts/check-migration-replay.sh --postgres --selftest # isolated-tier admission guards only
+#   bash scripts/check-migration-replay.sh --postgres # job-owned PG17: public Prisma + migration classes
 #
 # LOCAL DOCKER ONLY. The Prisma introspection URL is the hard-coded local Supabase
 # Postgres (127.0.0.1); nothing hosted is contacted and nothing is written to
@@ -24,6 +26,13 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT" || exit 2
+if [ "${1:-}" = "--postgres" ]; then
+  # Job-owned PG17 only; never stop/reset the machine-wide Supabase stack.
+  # This complementary tier checks all public Prisma scalar columns and real
+  # populated upgrades/recovery. The default Supabase structural gate remains.
+  shift
+  exec node scripts/run-migration-replay-postgres.mjs "$@"
+fi
 SELFTEST=0
 [ "${1:-}" = "--selftest" ] && SELFTEST=1
 
@@ -47,7 +56,8 @@ cleanup() {
     "${SB[@]}" stop --no-backup >/dev/null 2>&1 || true
     rmdir "$LOCK" 2>/dev/null || true
   fi
-  rm -rf "$WORK"
+  # Retain nonempty diagnostic directories for the caller's scratch retention.
+  rmdir "$WORK" 2>/dev/null || true
 }
 trap cleanup EXIT
 

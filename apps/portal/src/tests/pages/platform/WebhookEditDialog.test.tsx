@@ -50,8 +50,8 @@ const mockWebhook = {
 };
 
 describe('WebhookEditDialog', () => {
-  it('renders without crashing with open=false', () => {
-    const { container } = wrap(
+  it('renders no dialog, fields or actions while closed', () => {
+    const { queryByTestId, queryByText } = wrap(
       <WebhookEditDialog
         open={false}
         onOpenChange={vi.fn()}
@@ -61,7 +61,34 @@ describe('WebhookEditDialog', () => {
         isSaving={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByTestId('dialog')).toBeNull();
+    expect(queryByText('Save')).toBeNull();
+    expect(queryByText('URL')).toBeNull();
+  });
+
+  it('reports URL and secret edits as a merged webhook, closes on Cancel, and disables Save while saving', () => {
+    const onEditingChange = vi.fn();
+    const onOpenChange = vi.fn();
+    const onSave = vi.fn();
+    const { getByDisplayValue, getByPlaceholderText, getByText } = wrap(
+      <WebhookEditDialog
+        open={true}
+        onOpenChange={onOpenChange}
+        editing={mockWebhook}
+        onEditingChange={onEditingChange}
+        onSave={onSave}
+        isSaving={true}
+      />
+    );
+    fireEvent.change(getByDisplayValue('https://example.com/hook'), { target: { value: 'https://new.example/h' } });
+    expect(onEditingChange).toHaveBeenLastCalledWith({ ...mockWebhook, url: 'https://new.example/h' });
+    fireEvent.change(getByPlaceholderText('For signature verification'), { target: { value: 's3cret' } });
+    expect(onEditingChange).toHaveBeenLastCalledWith({ ...mockWebhook, secret: 's3cret' });
+    expect(getByText('Save')).toBeDisabled();
+    fireEvent.click(getByText('Save'));
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.click(getByText('Cancel'));
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it('renders dialog when open=true', () => {

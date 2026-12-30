@@ -20,10 +20,8 @@ part 'counseling_disclosures_controller_request_disclosure201_response.g.dart';
 @BuiltValue()
 abstract class CounselingDisclosuresControllerRequestDisclosure201Response
     implements
-        Built<
-          CounselingDisclosuresControllerRequestDisclosure201Response,
-          CounselingDisclosuresControllerRequestDisclosure201ResponseBuilder
-        > {
+        Built<CounselingDisclosuresControllerRequestDisclosure201Response,
+            CounselingDisclosuresControllerRequestDisclosure201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class CounselingDisclosuresControllerRequestDisclosure201Response
 
   CounselingDisclosuresControllerRequestDisclosure201Response._();
 
-  factory CounselingDisclosuresControllerRequestDisclosure201Response([
-    void updates(
-      CounselingDisclosuresControllerRequestDisclosure201ResponseBuilder b,
-    ),
-  ]) = _$CounselingDisclosuresControllerRequestDisclosure201Response;
+  factory CounselingDisclosuresControllerRequestDisclosure201Response(
+          [void updates(
+              CounselingDisclosuresControllerRequestDisclosure201ResponseBuilder
+                  b)]) =
+      _$CounselingDisclosuresControllerRequestDisclosure201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CounselingDisclosuresControllerRequestDisclosure201ResponseBuilder b,
-  ) => b;
+          CounselingDisclosuresControllerRequestDisclosure201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CounselingDisclosuresControllerRequestDisclosure201Response>
-  get serializer =>
-      _$CounselingDisclosuresControllerRequestDisclosure201ResponseSerializer();
+      get serializer =>
+          _$CounselingDisclosuresControllerRequestDisclosure201ResponseSerializer();
 }
 
 class _$CounselingDisclosuresControllerRequestDisclosure201ResponseSerializer
     implements
         PrimitiveSerializer<
-          CounselingDisclosuresControllerRequestDisclosure201Response
-        > {
+            CounselingDisclosuresControllerRequestDisclosure201Response> {
   @override
   final Iterable<Type> types = const [
     CounselingDisclosuresControllerRequestDisclosure201Response,
-    _$CounselingDisclosuresControllerRequestDisclosure201Response,
+    _$CounselingDisclosuresControllerRequestDisclosure201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$CounselingDisclosuresControllerRequestDisclosure201ResponseSerializer
     CounselingDisclosuresControllerRequestDisclosure201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$CounselingDisclosuresControllerRequestDisclosure201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required CounselingDisclosuresControllerRequestDisclosure201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

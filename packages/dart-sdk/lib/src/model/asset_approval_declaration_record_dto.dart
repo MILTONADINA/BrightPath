@@ -31,10 +31,8 @@ part 'asset_approval_declaration_record_dto.g.dart';
 @BuiltValue()
 abstract class AssetApprovalDeclarationRecordDto
     implements
-        Built<
-          AssetApprovalDeclarationRecordDto,
-          AssetApprovalDeclarationRecordDtoBuilder
-        > {
+        Built<AssetApprovalDeclarationRecordDto,
+            AssetApprovalDeclarationRecordDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -85,9 +83,9 @@ abstract class AssetApprovalDeclarationRecordDto
 
   AssetApprovalDeclarationRecordDto._();
 
-  factory AssetApprovalDeclarationRecordDto([
-    void updates(AssetApprovalDeclarationRecordDtoBuilder b),
-  ]) = _$AssetApprovalDeclarationRecordDto;
+  factory AssetApprovalDeclarationRecordDto(
+          [void updates(AssetApprovalDeclarationRecordDtoBuilder b)]) =
+      _$AssetApprovalDeclarationRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetApprovalDeclarationRecordDtoBuilder b) => b;
@@ -102,7 +100,7 @@ class _$AssetApprovalDeclarationRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetApprovalDeclarationRecordDto,
-    _$AssetApprovalDeclarationRecordDto,
+    _$AssetApprovalDeclarationRecordDto
   ];
 
   @override
@@ -201,11 +199,9 @@ class _$AssetApprovalDeclarationRecordDtoSerializer
     AssetApprovalDeclarationRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

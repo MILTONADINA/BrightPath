@@ -34,7 +34,10 @@ const GRANTS: ProviderOperationGrantTable = {
   'finance.payout.approve': ['finance'],
 };
 
-const actor = (userId: string, over: Partial<ProviderOperationActor> = {}): ProviderOperationActor => ({
+const actor = (
+  userId: string,
+  over: Partial<ProviderOperationActor> = {},
+): ProviderOperationActor => ({
   tenantId: T,
   userId,
   roleRows: [{ role: 'finance', organization_id: null }],
@@ -75,11 +78,16 @@ function seedDecision(
   });
 }
 
-function setup(enabled: MoneyOperation[], decisionOver: Record<string, unknown> = {}) {
+function setup(
+  enabled: MoneyOperation[],
+  decisionOver: Record<string, unknown> = {},
+) {
   const db = createProviderOperationFakePrisma();
   for (const op of enabled) seedDecision(db, op, decisionOver);
   const fixture = new FixtureProvider();
-  const encryption = { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService;
+  const encryption = {
+    encrypt: (v: string) => `ciphertext:${v.length}`,
+  } as unknown as EncryptionService;
   return {
     db,
     fixture,
@@ -93,7 +101,9 @@ function setup(enabled: MoneyOperation[], decisionOver: Record<string, unknown> 
   };
 }
 
-const payoutDto = (over: Partial<ProviderPayoutCreateDto> = {}): ProviderPayoutCreateDto => ({
+const payoutDto = (
+  over: Partial<ProviderPayoutCreateDto> = {},
+): ProviderPayoutCreateDto => ({
   intent_id: uuid(),
   organization_id: S,
   provider: 'fixture',
@@ -112,7 +122,11 @@ describe('US-75.2 payout is its own operation', () => {
     fixture.setScript({ PAYOUT: 'SUCCEEDED' });
     const dto = payoutDto();
     const requested = await service.createPayout(PREPARER, dto);
-    expect(requested).toMatchObject({ operation: 'PAYOUT', state: 'REQUESTED', amount_minor: '50000' });
+    expect(requested).toMatchObject({
+      operation: 'PAYOUT',
+      state: 'REQUESTED',
+      amount_minor: '50000',
+    });
     expect(fixture.calls).toHaveLength(0);
 
     await expect(
@@ -120,45 +134,73 @@ describe('US-75.2 payout is its own operation', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(fixture.calls).toHaveLength(0);
 
-    const approved = await service.approvePayout(APPROVER, requested.id, { intent_id: uuid() });
-    expect(approved).toMatchObject({ id: requested.id, effect_id: requested.effect_id, state: 'SUCCEEDED' });
+    const approved = await service.approvePayout(APPROVER, requested.id, {
+      intent_id: uuid(),
+    });
+    expect(approved).toMatchObject({
+      id: requested.id,
+      effect_id: requested.effect_id,
+      state: 'SUCCEEDED',
+    });
     expect((await service.createPayout(PREPARER, dto)).id).toBe(requested.id);
     expect(fixture.dispatchCount('PAYOUT')).toBe(1);
     expect(db.payouts.rows).toHaveLength(1);
-    expect(db.operation_effect_transitions.rows.map((r) => r.to_state)).toEqual([
-      'REQUESTED',
-      'AWAITING_PROVIDER',
-      'SUCCEEDED',
-    ]);
-    const approvals = db.audit_logs.rows.filter((r) => r.action === 'payout.approved');
+    expect(db.operation_effect_transitions.rows.map((r) => r.to_state)).toEqual(
+      ['REQUESTED', 'AWAITING_PROVIDER', 'SUCCEEDED'],
+    );
+    const approvals = db.audit_logs.rows.filter(
+      (r) => r.action === 'payout.approved',
+    );
     expect(approvals).toHaveLength(1);
-    expect(approvals[0]).toMatchObject({ user_id: APPROVER.userId, tenant_id: T, school_id: S });
+    expect(approvals[0]).toMatchObject({
+      user_id: APPROVER.userId,
+      tenant_id: T,
+      school_id: S,
+    });
   });
 
   it.each<[string, MoneyOperation[]]>([
     ['only collection', ['COLLECTION']],
     ['collection and refund', ['COLLECTION', 'REFUND']],
-    ['every sibling but payout', ['COLLECTION', 'REFUND', 'MANDATE', 'PROMPT', 'TOKENIZE']],
-  ])('with %s enabled the payout denies before effect', async (_label, enabled) => {
-    const { db, fixture, service } = setup(enabled);
-    await expect(service.createPayout(PREPARER, payoutDto())).rejects.toMatchObject({
-      code: 'PROVIDER.OPERATION.NOT_ADMITTED',
-    });
-    expect(fixture.calls).toHaveLength(0);
-    expect(db.operation_intents.rows).toHaveLength(0);
-    expect(db.payouts.rows).toHaveLength(0);
-  });
+    [
+      'every sibling but payout',
+      ['COLLECTION', 'REFUND', 'MANDATE', 'PROMPT', 'TOKENIZE'],
+    ],
+  ])(
+    'with %s enabled the payout denies before effect',
+    async (_label, enabled) => {
+      const { db, fixture, service } = setup(enabled);
+      await expect(
+        service.createPayout(PREPARER, payoutDto()),
+      ).rejects.toMatchObject({
+        code: 'PROVIDER.OPERATION.NOT_ADMITTED',
+      });
+      expect(fixture.calls).toHaveLength(0);
+      expect(db.operation_intents.rows).toHaveLength(0);
+      expect(db.payouts.rows).toHaveLength(0);
+    },
+  );
 
   it.each<[string, Partial<ProviderPayoutCreateDto>, string]>([
     ['wrong provider', { provider: 'other' }, 'PROVIDER.ACCOUNT.MISMATCH'],
     ['wrong account', { account_ref: 'acct-9' }, 'PROVIDER.ACCOUNT.MISMATCH'],
-    ['wrong school scope', { organization_id: OTHER_S }, 'PROVIDER.OPERATION.NOT_ADMITTED'],
-    ['wrong environment', { environment: 'LIVE' }, 'PROVIDER.OPERATION.NOT_ADMITTED'],
+    [
+      'wrong school scope',
+      { organization_id: OTHER_S },
+      'PROVIDER.OPERATION.NOT_ADMITTED',
+    ],
+    [
+      'wrong environment',
+      { environment: 'LIVE' },
+      'PROVIDER.OPERATION.NOT_ADMITTED',
+    ],
     ['wrong country', { country: 'TZ' }, 'PROVIDER.OPERATION.NOT_ADMITTED'],
     ['wrong currency', { currency: 'USD' }, 'PROVIDER.OPERATION.NOT_ADMITTED'],
   ])('a %s denies before effect', async (_label, change, code) => {
     const { db, fixture, service } = setup(['PAYOUT']);
-    await expect(service.createPayout(PREPARER, payoutDto(change))).rejects.toMatchObject({ code });
+    await expect(
+      service.createPayout(PREPARER, payoutDto(change)),
+    ).rejects.toMatchObject({ code });
     expect(fixture.calls).toHaveLength(0);
     expect(db.operation_intents.rows).toHaveLength(0);
   });
@@ -166,7 +208,10 @@ describe('US-75.2 payout is its own operation', () => {
   it('another tenant cannot use this tenant payout decision', async () => {
     const { fixture, service } = setup(['PAYOUT']);
     await expect(
-      service.createPayout(actor(PREPARER.userId, { tenantId: OTHER_T }), payoutDto()),
+      service.createPayout(
+        actor(PREPARER.userId, { tenantId: OTHER_T }),
+        payoutDto(),
+      ),
     ).rejects.toMatchObject({ code: 'PROVIDER.OPERATION.NOT_ADMITTED' });
     expect(fixture.calls).toHaveLength(0);
   });
@@ -175,14 +220,22 @@ describe('US-75.2 payout is its own operation', () => {
     const { fixture, service } = setup(['PAYOUT']);
     const requested = await service.createPayout(PREPARER, payoutDto());
     await expect(
-      service.approvePayout(actor(APPROVER.userId, { tenantId: OTHER_T }), requested.id, { intent_id: uuid() }),
+      service.approvePayout(
+        actor(APPROVER.userId, { tenantId: OTHER_T }),
+        requested.id,
+        { intent_id: uuid() },
+      ),
     ).rejects.toMatchObject({ code: 'PROVIDER.OPERATION.NOT_FOUND' });
     expect(fixture.calls).toHaveLength(0);
   });
 
   it('expired authority denies the create with AUTHORITY_STALE', async () => {
-    const { fixture, service } = setup(['PAYOUT'], { valid_to: new Date('2020-01-01T00:00:00Z') });
-    await expect(service.createPayout(PREPARER, payoutDto())).rejects.toMatchObject({
+    const { fixture, service } = setup(['PAYOUT'], {
+      valid_to: new Date('2020-01-01T00:00:00Z'),
+    });
+    await expect(
+      service.createPayout(PREPARER, payoutDto()),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.AUTHORITY.STALE',
     });
     expect(fixture.calls).toHaveLength(0);
@@ -191,7 +244,9 @@ describe('US-75.2 payout is its own operation', () => {
   it('authority revoked between preparation and approval denies the delayed effect', async () => {
     const { db, fixture, service } = setup(['PAYOUT']);
     const requested = await service.createPayout(PREPARER, payoutDto());
-    db.provider_operation_decisions.rows[0].revoked_at = new Date('2026-01-02T00:00:00Z');
+    db.provider_operation_decisions.rows[0].revoked_at = new Date(
+      '2026-01-02T00:00:00Z',
+    );
     await expect(
       service.approvePayout(APPROVER, requested.id, { intent_id: uuid() }),
     ).rejects.toMatchObject({ code: 'PROVIDER.AUTHORITY.STALE' });
@@ -202,7 +257,9 @@ describe('US-75.2 payout is its own operation', () => {
   it('a re-issued decision is a new approval: the old intent is not dispatched under it', async () => {
     const { db, fixture, service } = setup(['PAYOUT']);
     const requested = await service.createPayout(PREPARER, payoutDto());
-    db.provider_operation_decisions.rows[0].revoked_at = new Date('2026-01-02T00:00:00Z');
+    db.provider_operation_decisions.rows[0].revoked_at = new Date(
+      '2026-01-02T00:00:00Z',
+    );
     seedDecision(db, 'PAYOUT');
     await expect(
       service.approvePayout(APPROVER, requested.id, { intent_id: uuid() }),

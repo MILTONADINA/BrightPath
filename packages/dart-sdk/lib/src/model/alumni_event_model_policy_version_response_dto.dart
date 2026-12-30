@@ -23,10 +23,8 @@ part 'alumni_event_model_policy_version_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventModelPolicyVersionResponseDto
     implements
-        Built<
-          AlumniEventModelPolicyVersionResponseDto,
-          AlumniEventModelPolicyVersionResponseDtoBuilder
-        > {
+        Built<AlumniEventModelPolicyVersionResponseDto,
+            AlumniEventModelPolicyVersionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'policy_version_id')
   String get policyVersionId;
 
@@ -56,9 +54,9 @@ abstract class AlumniEventModelPolicyVersionResponseDto
 
   AlumniEventModelPolicyVersionResponseDto._();
 
-  factory AlumniEventModelPolicyVersionResponseDto([
-    void updates(AlumniEventModelPolicyVersionResponseDtoBuilder b),
-  ]) = _$AlumniEventModelPolicyVersionResponseDto;
+  factory AlumniEventModelPolicyVersionResponseDto(
+          [void updates(AlumniEventModelPolicyVersionResponseDtoBuilder b)]) =
+      _$AlumniEventModelPolicyVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventModelPolicyVersionResponseDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$AlumniEventModelPolicyVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventModelPolicyVersionResponseDto,
-    _$AlumniEventModelPolicyVersionResponseDto,
+    _$AlumniEventModelPolicyVersionResponseDto
   ];
 
   @override
@@ -137,11 +135,9 @@ class _$AlumniEventModelPolicyVersionResponseDtoSerializer
     AlumniEventModelPolicyVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

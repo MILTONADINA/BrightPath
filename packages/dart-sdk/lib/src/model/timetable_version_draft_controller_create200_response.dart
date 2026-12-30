@@ -20,10 +20,8 @@ part 'timetable_version_draft_controller_create200_response.g.dart';
 @BuiltValue()
 abstract class TimetableVersionDraftControllerCreate200Response
     implements
-        Built<
-          TimetableVersionDraftControllerCreate200Response,
-          TimetableVersionDraftControllerCreate200ResponseBuilder
-        > {
+        Built<TimetableVersionDraftControllerCreate200Response,
+            TimetableVersionDraftControllerCreate200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TimetableVersionDraftControllerCreate200Response
 
   TimetableVersionDraftControllerCreate200Response._();
 
-  factory TimetableVersionDraftControllerCreate200Response([
-    void updates(TimetableVersionDraftControllerCreate200ResponseBuilder b),
-  ]) = _$TimetableVersionDraftControllerCreate200Response;
+  factory TimetableVersionDraftControllerCreate200Response(
+          [void updates(
+              TimetableVersionDraftControllerCreate200ResponseBuilder b)]) =
+      _$TimetableVersionDraftControllerCreate200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TimetableVersionDraftControllerCreate200ResponseBuilder b,
-  ) => b;
+          TimetableVersionDraftControllerCreate200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TimetableVersionDraftControllerCreate200Response>
-  get serializer =>
-      _$TimetableVersionDraftControllerCreate200ResponseSerializer();
+      get serializer =>
+          _$TimetableVersionDraftControllerCreate200ResponseSerializer();
 }
 
 class _$TimetableVersionDraftControllerCreate200ResponseSerializer
@@ -59,7 +58,7 @@ class _$TimetableVersionDraftControllerCreate200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionDraftControllerCreate200Response,
-    _$TimetableVersionDraftControllerCreate200Response,
+    _$TimetableVersionDraftControllerCreate200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TimetableVersionDraftControllerCreate200ResponseSerializer
     TimetableVersionDraftControllerCreate200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

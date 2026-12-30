@@ -29,7 +29,11 @@ export async function requireOfferAsTerms(
   });
   const latest = offer
     ? await tx.commercial_offers.findFirst({
-        where: { offer_key: offer.offer_key, eligible_tenant_id: tenantId, state: 'approved' },
+        where: {
+          offer_key: offer.offer_key,
+          eligible_tenant_id: tenantId,
+          state: 'approved',
+        },
         orderBy: { version: 'desc' },
         select: { version: true },
       })

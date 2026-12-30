@@ -1,5 +1,14 @@
 import { requestGrantPrincipalId } from '../../common/request-identity';
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -14,10 +23,12 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { RolesGuard } from '../../auth/roles.guard';
-import { Roles, UserRole } from '../../auth/roles.decorator';
-import { TenancyLifecycleAuthority } from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
+import {
+  ownPathTenant,
+  TenancyLifecycleAuthority,
+} from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { DeletionPlanService } from './deletion-plan.service';
+import { ownerDeletionPlan } from './deletion-plan-owner-view.helper';
 import {
   TenancyLifecycleCreateDeletionPlanDto,
   TenancyLifecycleDeletionPlanResponseDto,
@@ -25,10 +36,10 @@ import {
 } from './dto/deletion-plan.dto';
 
 /**
- * BP-TENANT-DELETE-001 operator control plane (feature 36 FR-019, FR-020).
- * The tenant is the operator-chosen path subject; creating or executing a plan
- * needs the separately granted `tenant.delete` plus a purpose-bound step-up
- * (identity verification). Execution answers RELEASE.OPERATION.DISABLED in
+ * BP-TENANT-DELETE-001 (feature 36 FR-019, FR-020). The path tenant must be
+ * the caller's own (feature 30 FR-050); creating or executing a plan needs the
+ * recorded owner's `tenant.delete` plus a purpose-bound step-up (identity
+ * verification). Execution answers RELEASE.OPERATION.DISABLED in
  * FIRST_SCHOOL_PORTAL_V1 (retain-and-restrict).
  */
 @ApiTags('Tenancy Lifecycle')
@@ -38,11 +49,11 @@ import {
   description: 'LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED',
 })
 @ApiNotFoundResponse({
-  description: 'TENANT.NOT_FOUND, TENANT.DELETION.PLAN_NOT_FOUND or RELEASE.OPERATION.DISABLED',
+  description:
+    'TENANT.NOT_FOUND, TENANT.DELETION.PLAN_NOT_FOUND or RELEASE.OPERATION.DISABLED',
 })
 @Controller('platform/tenants/:tenantId/deletion-plans')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(UserRole.PLATFORM_ADMIN)
+@UseGuards(SupabaseGuard)
 export class DeletionPlanController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,
@@ -50,25 +61,33 @@ export class DeletionPlanController {
   ) {}
 
   @Post()
-  @ApiOperation({ summary: 'Create a dry-run deletion plan (TENANT_DELETE_PLAN)' })
+  @ApiOperation({
+    summary: 'Create a dry-run deletion plan (TENANT_DELETE_PLAN)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiCreatedResponse({
     type: TenancyLifecycleDeletionPlanResponseDto,
-    description: 'Dry-run inventory of every store (a replay returns the same plan)',
+    description:
+      'Dry-run inventory of every store (a replay returns the same plan)',
   })
-  @ApiConflictResponse({ description: 'TENANT.DELETION.POLICY_REQUIRED or LIFECYCLE.INTENT.CONFLICT' })
+  @ApiConflictResponse({
+    description: 'TENANT.DELETION.POLICY_REQUIRED or LIFECYCLE.INTENT.CONFLICT',
+  })
   async create(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Body() dto: TenancyLifecycleCreateDeletionPlanDto,
     @Req() req: Request,
   ): Promise<TenancyLifecycleDeletionPlanResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'tenant.delete');
-    return this.plans.createDryRun(tenantId, actor, dto);
+    const own = ownPathTenant(req, tenantId, 'tenant.delete');
+    await this.authority.assert(actor, 'tenant.delete', req, own);
+    return ownerDeletionPlan(await this.plans.createDryRun(own, actor, dto));
   }
 
   @Get(':planId')
-  @ApiOperation({ summary: 'Read a deletion plan and its per-store outcomes (<= 100 items)' })
+  @ApiOperation({
+    summary: 'Read a deletion plan and its per-store outcomes (<= 100 items)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'planId', format: 'uuid' })
   @ApiOkResponse({ type: TenancyLifecycleDeletionPlanResponseDto })
@@ -78,16 +97,27 @@ export class DeletionPlanController {
     @Req() req: Request,
   ): Promise<TenancyLifecycleDeletionPlanResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assertGranted(actor, 'tenant.lifecycle.read');
-    return this.plans.read(tenantId, planId);
+    const own = ownPathTenant(req, tenantId, 'tenant.lifecycle.read');
+    await this.authority.assertGranted(
+      actor,
+      'tenant.lifecycle.read',
+      req,
+      own,
+    );
+    return ownerDeletionPlan(await this.plans.read(own, planId));
   }
 
   @Post(':planId/execute')
-  @ApiOperation({ summary: 'Run one resumable execution pass (TENANT_DELETE_EXECUTE; disabled)' })
+  @ApiOperation({
+    summary:
+      'Run one resumable execution pass (TENANT_DELETE_EXECUTE; disabled)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'planId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleDeletionPlanResponseDto })
-  @ApiConflictResponse({ description: 'TENANT.DELETION.POLICY_REQUIRED or LIFECYCLE.INTENT.CONFLICT' })
+  @ApiConflictResponse({
+    description: 'TENANT.DELETION.POLICY_REQUIRED or LIFECYCLE.INTENT.CONFLICT',
+  })
   async execute(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Param('planId', ParseUUIDPipe) planId: string,
@@ -95,7 +125,8 @@ export class DeletionPlanController {
     @Req() req: Request,
   ): Promise<TenancyLifecycleDeletionPlanResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'tenant.delete');
-    return this.plans.execute(tenantId, planId, actor, dto);
+    const own = ownPathTenant(req, tenantId, 'tenant.delete');
+    await this.authority.assert(actor, 'tenant.delete', req, own);
+    return ownerDeletionPlan(await this.plans.execute(own, planId, actor, dto));
   }
 }

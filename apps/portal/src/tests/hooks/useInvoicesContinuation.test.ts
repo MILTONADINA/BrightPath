@@ -98,6 +98,25 @@ describe('useInvoices continuation recovery', () => {
     expect(result.current.loadMoreError).toBeNull();
   });
 
+  it('appends a count-free invoice continuation without treating an absent total as truncation', async () => {
+    financialApi.fetchInvoicePage
+      .mockResolvedValueOnce({
+        data: [{ id: 'invoice-1' }],
+        meta: { limit: 100, generation: 'a'.repeat(32), hasMore: true, nextCursor: 'page-2' },
+      })
+      .mockResolvedValueOnce({
+        data: [{ id: 'invoice-2' }],
+        meta: { limit: 100, generation: 'a'.repeat(32), hasMore: false, nextCursor: null },
+      });
+    const { result } = renderHook(() => useInvoices(), { wrapper });
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+    await act(async () => { await result.current.fetchNextPage(); });
+    await waitFor(() => expect(result.current.data).toEqual([{ id: 'invoice-1' }, { id: 'invoice-2' }]));
+    expect(result.current.loadMoreError).toBeNull();
+    expect(result.current.hasNextPage).toBe(false);
+    expect(result.current.isError).toBe(false);
+  });
+
   it('surfaces a failed authorization refetch despite retained invoice pages', async () => {
     const forbidden = Object.assign(new Error('forbidden'), {
       response: { status: 403 },

@@ -9,7 +9,12 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiCookieAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCookieAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../../common/decorators/skip-subscription.decorator';
@@ -20,6 +25,7 @@ import { BffRoute } from '../bff-route-mode.decorator';
 import { BFF_SESSION_SECURITY } from '../bff-web-session.swagger';
 import { SupabaseGuard } from '../supabase.guard';
 import { resolveCeremonyContext } from './ceremony-context.helper';
+import { writeMfaHandleCookie } from './mfa-handle-rotation.helper';
 import {
   WebCeremonyMfaEnrolmentDto,
   WebCeremonyMfaEnrollDto,
@@ -28,8 +34,14 @@ import {
   WebCeremonyMfaVerifyResultDto,
 } from './dto/web-ceremony-mfa.dto';
 import type { MfaEnrolment } from './mfa-ceremony.helper';
-import { WEB_CEREMONIES_RUNTIME, type WebCeremoniesRuntime } from './web-ceremonies.runtime';
-import { CEREMONY_THROTTLE, WebCeremonyApiErrors } from './web-ceremonies.swagger';
+import {
+  WEB_CEREMONIES_RUNTIME,
+  type WebCeremoniesRuntime,
+} from './web-ceremonies.runtime';
+import {
+  CEREMONY_THROTTLE,
+  WebCeremonyApiErrors,
+} from './web-ceremonies.swagger';
 
 const enrolment = (e: MfaEnrolment): WebCeremonyMfaEnrolmentDto => ({
   factor_ref: e.factorRef,
@@ -85,9 +97,11 @@ export class WebSessionMfaCeremonyController {
   @BffRoute('principal')
   @HttpCode(200)
   @Throttle(CEREMONY_THROTTLE)
-  @ApiOperation({ summary: 'Start replacing an active factor (needs FACTOR_CHANGE elevation)' })
+  @ApiOperation({
+    summary: 'Start replacing an active factor (needs FACTOR_CHANGE elevation)',
+  })
   @ApiOkResponse({ type: WebCeremonyMfaEnrolmentDto })
-  @WebCeremonyApiErrors(400, 401, 403, 409, 429, 503)
+  @WebCeremonyApiErrors(400, 401, 403, 404, 409, 429, 503)
   async replace(
     @Body() dto: WebCeremonyMfaReplaceDto,
     @Req() req: Request,
@@ -96,16 +110,20 @@ export class WebSessionMfaCeremonyController {
     const runtime = this.live();
     const ctx = await resolveCeremonyContext(runtime.context, req);
     res.set(BFF_PRIVATE_HEADERS);
-    return enrolment(await runtime.mfa.replace(ctx, dto.factor_ref, dto.intent_id));
+    return enrolment(
+      await runtime.mfa.replace(ctx, dto.factor_ref, dto.intent_id),
+    );
   }
 
   @Post('verify')
   @BffRoute('principal')
   @HttpCode(200)
   @Throttle(CEREMONY_THROTTLE)
-  @ApiOperation({ summary: 'Verify a TOTP code and activate the pending factor' })
+  @ApiOperation({
+    summary: 'Verify a TOTP code and activate the pending factor',
+  })
   @ApiOkResponse({ type: WebCeremonyMfaVerifyResultDto })
-  @WebCeremonyApiErrors(400, 401, 403, 409, 429, 503)
+  @WebCeremonyApiErrors(400, 401, 403, 404, 409, 429, 503)
   async verify(
     @Body() dto: WebCeremonyMfaVerifyDto,
     @Req() req: Request,
@@ -116,7 +134,13 @@ export class WebSessionMfaCeremonyController {
     const result = await runtime.mfa.verify(ctx, dto.factor_ref, dto.code);
     res.set(BFF_PRIVATE_HEADERS);
     // A replacement revoked every session, this one included.
-    if (result.sessionsRevoked) res.setHeader('Set-Cookie', runtime.policy.clearCookie());
-    return { status: result.status, sessions_revoked: result.sessionsRevoked };
+    let csrfToken: string | null = null;
+    if (result.sessionsRevoked)
+      res.setHeader('Set-Cookie', runtime.policy.clearCookie());
+    else csrfToken = writeMfaHandleCookie(ctx, runtime.policy, res);
+    const sessions_revoked = result.sessionsRevoked;
+    return csrfToken === null
+      ? { status: result.status, sessions_revoked }
+      : { status: result.status, sessions_revoked, csrfToken };
   }
 }

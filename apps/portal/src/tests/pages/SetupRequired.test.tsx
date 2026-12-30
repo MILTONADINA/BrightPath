@@ -1,41 +1,76 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+interface AuthShape {
+  user: { id: string; email: string } | null;
+  profile: { id: string; tenant_id: string | null } | null;
+  roles: Array<{ role: string }>;
+  signOut: () => Promise<void>;
+}
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/lib/api/settings', () => ({
-  fetchIncompleteOnboardingState: vi.fn()
+const mocks = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  fetchIncompleteOnboardingState: vi.fn(),
+  auth: null as unknown,
+  projection: { status: 'loading' },
 }));
 
-vi.mock('@/pages/SetupRequiredDiagnosisViews', () => ({
-  TimedOutView: (props: any) => <div data-testid="TimedOutView">{props.children || 'TimedOutView'}</div>,
-  NoRolesView: (props: any) => <div data-testid="NoRolesView">{props.children || 'NoRolesView'}</div>
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => mocks.auth }));
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+  return { ...actual, useNavigate: () => mocks.navigate };
+});
+vi.mock('@/lib/api/settings', () => ({ fetchIncompleteOnboardingState: mocks.fetchIncompleteOnboardingState }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useCapabilityProjection: () => mocks.projection,
 }));
 
 import SetupRequired from '@/pages/SetupRequired';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const setAuth = (a: AuthShape) => {
+  mocks.auth = a;
+};
 
 describe('SetupRequired', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SetupRequired />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    mocks.navigate.mockReset();
+    mocks.fetchIncompleteOnboardingState.mockReset();
+  });
+
+  it('redirects a user who already has a tenant and roles to the admin dashboard without reading onboarding state', async () => {
+    setAuth({ user: { id: 'u1', email: 'a@b.co' }, profile: { id: 'u1', tenant_id: 't1' }, roles: [{ role: 'admin' }], signOut: vi.fn() });
+    render(<SetupRequired />);
+    expect(screen.getByText('Checking Account Status...')).toBeInTheDocument();
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith('/admin/dashboard', { replace: true }));
+    expect(mocks.fetchIncompleteOnboardingState).not.toHaveBeenCalled();
+  });
+
+  it('resumes incomplete onboarding at signup with the encoded email', async () => {
+    mocks.fetchIncompleteOnboardingState.mockResolvedValue({ step: 2 });
+    setAuth({ user: { id: 'u2', email: 'head+1@school.ke' }, profile: { id: 'u2', tenant_id: null }, roles: [], signOut: vi.fn() });
+    render(<SetupRequired />);
+    expect(await screen.findByText('Resuming Onboarding...')).toBeInTheDocument();
+    expect(mocks.navigate).toHaveBeenCalledWith('/school-admin/signup?email=head%2B1%40school.ke', { replace: true });
+  });
+
+  it('offers setup recovery when there is no tenant and no onboarding state', async () => {
+    mocks.fetchIncompleteOnboardingState.mockResolvedValue(null);
+    setAuth({ user: { id: 'u3', email: 'x@y.ke' }, profile: { id: 'u3', tenant_id: null }, roles: [], signOut: vi.fn() });
+    render(<SetupRequired />);
+    expect(await screen.findByText('Complete Your School Setup')).toBeInTheDocument();
+    expect(screen.getByText('x@y.ke')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Complete School Setup' }));
+    expect(mocks.navigate).toHaveBeenCalledWith('/school-admin/signup?email=x%40y.ke', { replace: true });
+  });
+
+  it('signs out and returns to /auth from the recovery screen', async () => {
+    const signOut = vi.fn().mockResolvedValue(undefined);
+    mocks.fetchIncompleteOnboardingState.mockResolvedValue(null);
+    setAuth({ user: { id: 'u3', email: 'x@y.ke' }, profile: { id: 'u3', tenant_id: null }, roles: [], signOut });
+    render(<SetupRequired />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign Out' }));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith('/auth'));
+    expect(signOut).toHaveBeenCalledTimes(1);
   });
 });

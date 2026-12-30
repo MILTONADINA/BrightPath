@@ -94,14 +94,54 @@ export async function revokeTenantBffSessionsInTransaction(
 }
 
 /**
+ * Password change by the signed-in user (feature 05: "users end other
+ * sessions by changing the password"): every other BFF session of the
+ * principal in the scope ends; the caller's own BFF session is kept. The same
+ * terminal transition as revokeTenantBffSessionsInTransaction, without the
+ * epoch bump that would end the caller too. A login attempt still in flight
+ * cannot keep an older provider session alive: its token is refused by the
+ * bearer cutoff written in the same transaction.
+ */
+export async function revokeOtherBffSessionsInTransaction(
+  tx: Pick<PrismaService, '$queryRaw' | '$executeRaw'>,
+  verifiedUserId: string,
+  keepBffSessionId: string,
+  tenantId?: string,
+): Promise<BffRevocationOutcome> {
+  const probe = await tx.$queryRaw<Array<{ installed: boolean }>>(
+    Prisma.sql`SELECT to_regclass('public.bff_sessions') IS NOT NULL AS installed`,
+  );
+  if (!Array.isArray(probe) || probe[0]?.installed !== true)
+    return 'NOT_INSTALLED';
+  await tx.$executeRaw(Prisma.sql`
+    WITH revoked AS (
+      UPDATE public.bff_sessions
+         SET state = 'REVOKED', credential_envelope = NULL, refresh_attempt = NULL,
+             refresh_deadline = NULL, terminal_at = clock_timestamp()
+       WHERE user_id = ${verifiedUserId}::uuid
+         AND state IN ('ACTIVE', 'REFRESHING')
+         AND id <> ${keepBffSessionId}::uuid
+         AND (${tenantId ?? null}::uuid IS NULL
+              OR (scope = 'tenant' AND tenant_id = ${tenantId ?? null}::uuid)
+              OR scope = 'identity')
+      RETURNING id, user_id
+    )
+    INSERT INTO public.bff_session_events(user_id, session_id, kind)
+    SELECT user_id, id, 'REVOKED' FROM revoked`);
+  return 'REVOKED';
+}
+
+/**
  * The single hook used by revokeAllUserSessions: identity-wide revocation when
- * no tenant is named, tenant-scoped otherwise. A transaction client without
+ * no tenant is named, tenant-scoped otherwise; every other session but the
+ * caller's when a password change keeps one. A transaction client without
  * raw query support (unit-test doubles only) cannot reach BFF storage.
  */
 export async function revokeBffSessionsForScope(
   tx: Partial<Pick<PrismaService, '$queryRaw' | '$executeRaw'>>,
   verifiedUserId: string,
   tenantId?: string,
+  keepBffSessionId: string | null = null,
 ): Promise<BffRevocationOutcome> {
   if (
     typeof tx.$queryRaw !== 'function' ||
@@ -110,6 +150,13 @@ export async function revokeBffSessionsForScope(
     return 'NOT_INSTALLED';
   }
   const client = tx as Pick<PrismaService, '$queryRaw' | '$executeRaw'>;
+  if (keepBffSessionId)
+    return revokeOtherBffSessionsInTransaction(
+      client,
+      verifiedUserId,
+      keepBffSessionId,
+      tenantId,
+    );
   return tenantId
     ? revokeTenantBffSessionsInTransaction(client, verifiedUserId, tenantId)
     : revokeAllBffSessionsInTransaction(client, verifiedUserId);

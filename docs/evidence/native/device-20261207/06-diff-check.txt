@@ -1,0 +1,5 @@
+COMMAND: git diff --check && git status --short && git diff --name-only
+warning: unable to find all commit-graph files
+?? docs/evidence/native/device-20261207/
+?? docs/evidence/native/device-android-nokia-6-1-plus-20261207.md
+EXIT_CODE: 0

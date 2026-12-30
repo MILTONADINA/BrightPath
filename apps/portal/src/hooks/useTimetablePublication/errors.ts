@@ -4,7 +4,7 @@
  * Clients discriminate by the registered `code`, never by HTTP status alone
  * (features/README.md convention). The classification decides what happens to
  * the logical intent:
- *  - `ambiguous`: the request may have committed (no response, 5xx, an
+ *  - `ambiguous`: the request may have committed (no response, a 408, a 5xx, an
  *    idempotency claim still in progress or indeterminate). The intent and the
  *    exact payload are kept so a retry is the SAME request.
  *  - `refused`: the handler answered a definite domain refusal. Nothing was
@@ -87,7 +87,7 @@ export function classifyTimetableFailure(error: unknown): TimetableFailure {
   const details = envelope && isRecord(envelope.details) ? envelope.details : null;
 
   let kind: TimetableFailureKind;
-  if (status === null || (status >= 500 && !BLOCKED_CODES.has(code))) kind = "ambiguous";
+  if (status === null || ((status === 408 || status >= 500) && !BLOCKED_CODES.has(code))) kind = "ambiguous";
   else if (AMBIGUOUS_CODES.has(code)) kind = "ambiguous";
   // A bare 409 with no code is the interceptor's "already being processed".
   else if (status === 409 && (code === "" || code === "CONFLICT")) kind = "ambiguous";

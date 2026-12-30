@@ -9,6 +9,7 @@ import { type AssetCapabilityContext } from './asset-capability.helper';
 import { ASSET_CLASS_CODES } from './asset-class-enablement.helper';
 import { intentReusedWithDifferentRequest } from './asset-intent-conflict.helper';
 import { AssetApprovalDeclarationDto } from './dto/asset-policy-versions.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /**
  * The recipe is the part that must be exact per class: who approves, the
@@ -114,7 +115,7 @@ export async function declareApprovalWorkflow(
           declared_by: actorId,
         },
       });
-      await tx.audit_logs.create({
+      await writeAuditWithFact(tx, {
         data: {
           tenant_id: ctx.tenantId,
           school_id: dto.organizationId,

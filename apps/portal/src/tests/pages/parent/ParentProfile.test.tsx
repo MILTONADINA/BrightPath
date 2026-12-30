@@ -45,9 +45,15 @@ describe('ParentProfile', () => {
     profileApi.getProfile.mockResolvedValue({ full_name: 'Parent', email: 'p@test', phone: '1' });
     profileApi.getPreferences.mockResolvedValue({ email_enabled: true, sms_enabled: true });
   });
-  it('renders without crashing', () => {
-    const { container } = wrap(<ParentProfile />);
-    expect(container).toBeTruthy();
+  it('loads the signed-in parent\'s profile and preferences, then shows the contact and consent forms', async () => {
+    profileApi.getProfile.mockClear();
+    profileApi.getPreferences.mockClear();
+    wrap(<ParentProfile />);
+    expect(await screen.findByTestId('ProfileContactCard')).toBeInTheDocument();
+    expect(screen.getByTestId('ProfileConsentCard')).toBeInTheDocument();
+    expect(screen.queryByTestId('errorstate')).not.toBeInTheDocument();
+    expect(profileApi.getProfile).toHaveBeenCalledWith('u1');
+    expect(profileApi.getPreferences).toHaveBeenCalledWith('u1');
   });
 
   it.each([

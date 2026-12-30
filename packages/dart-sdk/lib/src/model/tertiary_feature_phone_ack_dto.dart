@@ -27,9 +27,9 @@ abstract class TertiaryFeaturePhoneAckDto
 
   TertiaryFeaturePhoneAckDto._();
 
-  factory TertiaryFeaturePhoneAckDto([
-    void updates(TertiaryFeaturePhoneAckDtoBuilder b),
-  ]) = _$TertiaryFeaturePhoneAckDto;
+  factory TertiaryFeaturePhoneAckDto(
+          [void updates(TertiaryFeaturePhoneAckDtoBuilder b)]) =
+      _$TertiaryFeaturePhoneAckDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryFeaturePhoneAckDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$TertiaryFeaturePhoneAckDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryFeaturePhoneAckDto,
-    _$TertiaryFeaturePhoneAckDto,
+    _$TertiaryFeaturePhoneAckDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$TertiaryFeaturePhoneAckDtoSerializer
     TertiaryFeaturePhoneAckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

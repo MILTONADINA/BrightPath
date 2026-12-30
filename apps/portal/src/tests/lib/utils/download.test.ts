@@ -1,3 +1,4 @@
+import { buildCsv } from '@/lib/csv/serializeCsv';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { downloadFile, downloadBlob, downloadText, downloadJSON } from '@/lib/utils/download';
 
@@ -44,7 +45,7 @@ describe('downloadFile()', () => {
   });
 
   it('appends and then removes the link', () => {
-    downloadFile('https://example.com/test.csv', 'test.csv');
+    downloadFile('https://example.com/test.txt', 'test.txt');
     expect(document.body.appendChild).toHaveBeenCalled();
     expect(document.body.removeChild).toHaveBeenCalled();
   });
@@ -77,7 +78,17 @@ describe('downloadText()', () => {
   });
 
   it('triggers download with custom MIME type', () => {
-    downloadText('col1,col2\nval1,val2', 'data.csv', 'text/csv');
+    downloadText(
+      buildCsv(
+        [
+          ['col1', 'col2'],
+          ['val1', 'val2'],
+        ],
+        { lineEnding: '\n' }
+      ),
+      'data.csv',
+      'text/csv'
+    );
     expect(mockCreateObjectURL).toHaveBeenCalled();
   });
 

@@ -16,10 +16,8 @@ part 'lms_video_recording_emergency_stop_dto.g.dart';
 @BuiltValue()
 abstract class LmsVideoRecordingEmergencyStopDto
     implements
-        Built<
-          LmsVideoRecordingEmergencyStopDto,
-          LmsVideoRecordingEmergencyStopDtoBuilder
-        > {
+        Built<LmsVideoRecordingEmergencyStopDto,
+            LmsVideoRecordingEmergencyStopDtoBuilder> {
   /// Client intent id for this transition; a replay of the same intent returns the original result.
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -30,9 +28,9 @@ abstract class LmsVideoRecordingEmergencyStopDto
 
   LmsVideoRecordingEmergencyStopDto._();
 
-  factory LmsVideoRecordingEmergencyStopDto([
-    void updates(LmsVideoRecordingEmergencyStopDtoBuilder b),
-  ]) = _$LmsVideoRecordingEmergencyStopDto;
+  factory LmsVideoRecordingEmergencyStopDto(
+          [void updates(LmsVideoRecordingEmergencyStopDtoBuilder b)]) =
+      _$LmsVideoRecordingEmergencyStopDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoRecordingEmergencyStopDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$LmsVideoRecordingEmergencyStopDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoRecordingEmergencyStopDto,
-    _$LmsVideoRecordingEmergencyStopDto,
+    _$LmsVideoRecordingEmergencyStopDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$LmsVideoRecordingEmergencyStopDtoSerializer
     LmsVideoRecordingEmergencyStopDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

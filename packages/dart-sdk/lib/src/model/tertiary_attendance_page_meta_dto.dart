@@ -17,10 +17,8 @@ part 'tertiary_attendance_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendancePageMetaDto
     implements
-        Built<
-          TertiaryAttendancePageMetaDto,
-          TertiaryAttendancePageMetaDtoBuilder
-        > {
+        Built<TertiaryAttendancePageMetaDto,
+            TertiaryAttendancePageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'limit')
   num get limit;
 
@@ -32,9 +30,9 @@ abstract class TertiaryAttendancePageMetaDto
 
   TertiaryAttendancePageMetaDto._();
 
-  factory TertiaryAttendancePageMetaDto([
-    void updates(TertiaryAttendancePageMetaDtoBuilder b),
-  ]) = _$TertiaryAttendancePageMetaDto;
+  factory TertiaryAttendancePageMetaDto(
+          [void updates(TertiaryAttendancePageMetaDtoBuilder b)]) =
+      _$TertiaryAttendancePageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendancePageMetaDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$TertiaryAttendancePageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendancePageMetaDto,
-    _$TertiaryAttendancePageMetaDto,
+    _$TertiaryAttendancePageMetaDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$TertiaryAttendancePageMetaDtoSerializer
     TertiaryAttendancePageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

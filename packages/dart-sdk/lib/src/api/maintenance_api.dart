@@ -13,6 +13,7 @@ import 'package:brightpath_api/src/model/complete_work_order_dto.dart';
 import 'package:brightpath_api/src/model/create_facility_dto.dart';
 import 'package:brightpath_api/src/model/create_maintenance_request_dto.dart';
 import 'package:brightpath_api/src/model/maintenance_completion_correction_dto.dart';
+import 'package:brightpath_api/src/model/maintenance_requests_controller_complete201_response.dart';
 import 'package:brightpath_api/src/model/update_facility_dto.dart';
 import 'package:brightpath_api/src/model/update_maintenance_request_dto.dart';
 
@@ -37,13 +38,14 @@ class MaintenanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [MaintenanceRequestsControllerComplete201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> maintenanceCompletionCorrectionControllerCorrect({
+  Future<Response<MaintenanceRequestsControllerComplete201Response>>
+      maintenanceCompletionCorrectionControllerCorrect({
     required String id,
     required String idempotencyKey,
     required MaintenanceCompletionCorrectionDto
-    maintenanceCompletionCorrectionDto,
+        maintenanceCompletionCorrectionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -53,15 +55,9 @@ class MaintenanceApi {
   }) async {
     final _path = r'/api/v1/maintenance/work-orders/{id}/completion-corrections'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -70,7 +66,11 @@ class MaintenanceApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -82,13 +82,14 @@ class MaintenanceApi {
 
     try {
       const _type = FullType(MaintenanceCompletionCorrectionDto);
-      _bodyData = _serializers.serialize(
-        maintenanceCompletionCorrectionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(maintenanceCompletionCorrectionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -104,7 +105,37 @@ class MaintenanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    MaintenanceRequestsControllerComplete201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  MaintenanceRequestsControllerComplete201Response),
+            ) as MaintenanceRequestsControllerComplete201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<MaintenanceRequestsControllerComplete201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a facility
@@ -133,10 +164,16 @@ class MaintenanceApi {
     final _path = r'/api/v1/maintenance/facilities';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -148,13 +185,14 @@ class MaintenanceApi {
 
     try {
       const _type = FullType(CreateFacilityDto);
-      _bodyData = _serializers.serialize(
-        createFacilityDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createFacilityDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -197,17 +235,21 @@ class MaintenanceApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/maintenance/facilities/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -249,10 +291,16 @@ class MaintenanceApi {
     final _path = r'/api/v1/maintenance/facilities';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -296,17 +344,21 @@ class MaintenanceApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/maintenance/facilities/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -318,13 +370,14 @@ class MaintenanceApi {
 
     try {
       const _type = FullType(UpdateFacilityDto);
-      _bodyData = _serializers.serialize(
-        updateFacilityDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateFacilityDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -356,9 +409,10 @@ class MaintenanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [MaintenanceRequestsControllerComplete201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> maintenanceRequestsControllerComplete({
+  Future<Response<MaintenanceRequestsControllerComplete201Response>>
+      maintenanceRequestsControllerComplete({
     required String id,
     required CompleteWorkOrderDto completeWorkOrderDto,
     CancelToken? cancelToken,
@@ -369,17 +423,21 @@ class MaintenanceApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/maintenance/work-orders/{id}/completion'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -391,13 +449,14 @@ class MaintenanceApi {
 
     try {
       const _type = FullType(CompleteWorkOrderDto);
-      _bodyData = _serializers.serialize(
-        completeWorkOrderDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(completeWorkOrderDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -413,7 +472,37 @@ class MaintenanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    MaintenanceRequestsControllerComplete201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  MaintenanceRequestsControllerComplete201Response),
+            ) as MaintenanceRequestsControllerComplete201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<MaintenanceRequestsControllerComplete201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a maintenance request
@@ -442,10 +531,16 @@ class MaintenanceApi {
     final _path = r'/api/v1/maintenance/requests';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -457,13 +552,14 @@ class MaintenanceApi {
 
     try {
       const _type = FullType(CreateMaintenanceRequestDto);
-      _bodyData = _serializers.serialize(
-        createMaintenanceRequestDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createMaintenanceRequestDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -506,17 +602,21 @@ class MaintenanceApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/maintenance/requests/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -568,10 +668,16 @@ class MaintenanceApi {
     final _path = r'/api/v1/maintenance/requests';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -580,31 +686,19 @@ class MaintenanceApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -643,10 +737,16 @@ class MaintenanceApi {
     final _path = r'/api/v1/maintenance/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -690,17 +790,21 @@ class MaintenanceApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/maintenance/requests/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -712,13 +816,14 @@ class MaintenanceApi {
 
     try {
       const _type = FullType(UpdateMaintenanceRequestDto);
-      _bodyData = _serializers.serialize(
-        updateMaintenanceRequestDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateMaintenanceRequestDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

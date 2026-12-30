@@ -31,9 +31,9 @@ abstract class EmploymentCaseStatusDto
 
   EmploymentCaseStatusDto._();
 
-  factory EmploymentCaseStatusDto([
-    void updates(EmploymentCaseStatusDtoBuilder b),
-  ]) = _$EmploymentCaseStatusDto;
+  factory EmploymentCaseStatusDto(
+          [void updates(EmploymentCaseStatusDtoBuilder b)]) =
+      _$EmploymentCaseStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentCaseStatusDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$EmploymentCaseStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentCaseStatusDto,
-    _$EmploymentCaseStatusDto,
+    _$EmploymentCaseStatusDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$EmploymentCaseStatusDtoSerializer
     EmploymentCaseStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

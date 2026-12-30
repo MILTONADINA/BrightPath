@@ -20,10 +20,8 @@ part 'country_profiles_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class CountryProfilesControllerList200Response
     implements
-        Built<
-          CountryProfilesControllerList200Response,
-          CountryProfilesControllerList200ResponseBuilder
-        > {
+        Built<CountryProfilesControllerList200Response,
+            CountryProfilesControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class CountryProfilesControllerList200Response
 
   CountryProfilesControllerList200Response._();
 
-  factory CountryProfilesControllerList200Response([
-    void updates(CountryProfilesControllerList200ResponseBuilder b),
-  ]) = _$CountryProfilesControllerList200Response;
+  factory CountryProfilesControllerList200Response(
+          [void updates(CountryProfilesControllerList200ResponseBuilder b)]) =
+      _$CountryProfilesControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CountryProfilesControllerList200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$CountryProfilesControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CountryProfilesControllerList200Response,
-    _$CountryProfilesControllerList200Response,
+    _$CountryProfilesControllerList200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$CountryProfilesControllerList200ResponseSerializer
     CountryProfilesControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

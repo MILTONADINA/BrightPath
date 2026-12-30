@@ -14,13 +14,16 @@ import {
   resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
 import { PROGRAM_READ_ROLES } from './programs-policy.roles';
+import { listProgramsPage } from './programs-list-page.helper';
+import { requireCallerId } from './require-caller-id.helper';
+import type { AcademicListPage } from './dto/academic-list-page.dto';
 
 @Injectable()
 export class ProgramsService {
   constructor(private prisma: PrismaService) {}
   async create(userId: string, data: Prisma.programsUncheckedCreateInput) {
     const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
+      where: { id: requireCallerId(userId, BadRequestException) },
       select: { tenant_id: true },
     });
     if (!user || !user.tenant_id) {
@@ -44,11 +47,18 @@ export class ProgramsService {
     });
   }
 
-  async findAll(userId: string, organizationId?: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
+  async findAll(
+    userId: string,
+    organizationId?: string,
+    page: AcademicListPage = {},
+  ) {
+    // No caller id: refuse before the lookup (Prisma rejects an undefined key).
+    const user = userId
+      ? await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        })
+      : null;
     if (!user || !user.tenant_id) {
       throw new BadRequestException(
         'User not found or not associated with a tenant',
@@ -61,20 +71,15 @@ export class ProgramsService {
       organizationId,
       PROGRAM_READ_ROLES,
     );
-    return this.prisma.programs.findMany({
-      where: {
-        tenant_id: user.tenant_id,
-        organization_id: effectiveOrganizationId,
-      },
-      orderBy: {
-        program_name: 'asc',
-      },
-      take: 100,
-    });
+    return listProgramsPage(
+      this.prisma,
+      { tenant_id: user.tenant_id, organization_id: effectiveOrganizationId },
+      page,
+    );
   }
   async getEnrollmentCounts(userId: string): Promise<Record<string, number>> {
     const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
+      where: { id: requireCallerId(userId, BadRequestException) },
       select: { tenant_id: true },
     });
 

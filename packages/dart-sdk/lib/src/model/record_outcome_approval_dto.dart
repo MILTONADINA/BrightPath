@@ -43,9 +43,9 @@ abstract class RecordOutcomeApprovalDto
 
   RecordOutcomeApprovalDto._();
 
-  factory RecordOutcomeApprovalDto([
-    void updates(RecordOutcomeApprovalDtoBuilder b),
-  ]) = _$RecordOutcomeApprovalDto;
+  factory RecordOutcomeApprovalDto(
+          [void updates(RecordOutcomeApprovalDtoBuilder b)]) =
+      _$RecordOutcomeApprovalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordOutcomeApprovalDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$RecordOutcomeApprovalDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordOutcomeApprovalDto,
-    _$RecordOutcomeApprovalDto,
+    _$RecordOutcomeApprovalDto
   ];
 
   @override
@@ -104,11 +104,9 @@ class _$RecordOutcomeApprovalDtoSerializer
     RecordOutcomeApprovalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -47,8 +47,6 @@ describe('HodAnalyticsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => expect(controller).toBeDefined());
-
   it('coursesDetailed delegates with sub, id, roles', async () => {
     await expect(controller.coursesDetailed(DEPT, req)).resolves.toEqual([
       'detailed',

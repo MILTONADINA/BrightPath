@@ -71,14 +71,18 @@ void main() {
   });
 
   test('no production rule carries a guessed catalogue operation id', () {
-    // LB-09 ids do not exist yet; every rule stays never-admitted. Production
-    // admission reads nativeCapabilityRulesProvider, so pin the EFFECTIVE
-    // value in a default container: an id smuggled in through a bootstrap
-    // override would be invisible to an assertion against the const alone.
+    // Only the traced timetable read has a published projection binding.
+    // Pin the effective rules, not just a fixture or a copied constant.
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final effective = container.read(nativeCapabilityRulesProvider);
-    expect(effective.every((r) => r.operationId == null), isTrue);
+    expect(
+      {
+        for (final r in effective)
+          if (r.operationId != null) r.routePrefix: r.operationId,
+      },
+      {'/timetable': 'BP-TIMETABLE-VIEW-001'},
+    );
   });
 
   test('every prototype deep link is redirected to the explanation', () {
@@ -141,7 +145,7 @@ void main() {
     );
     expect(
       homeNeedsNeutralLanding(HomeRole.teacher, _everything, _ctx),
-      isFalse,
+      isTrue,
     );
     const rules = [
       CapabilityRouteRule(
@@ -160,7 +164,7 @@ void main() {
     );
     expect(
       homeNeedsNeutralLanding(HomeRole.nurse, admitted, _ctx, rules: rules),
-      isFalse,
+      isTrue,
     );
   });
 

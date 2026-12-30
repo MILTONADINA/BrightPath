@@ -52,7 +52,12 @@ function nextStatus(sub: Sub, enabled: boolean | undefined): string {
 /** PATCH under compare-and-set on `version`, idempotent by intent. */
 export async function updateSubscription(
   prisma: PrismaService,
-  input: { tenantId: string; actorId: string; sub: Sub; dto: WebhookUpdateSubscriptionDto },
+  input: {
+    tenantId: string;
+    actorId: string;
+    sub: Sub;
+    dto: WebhookUpdateSubscriptionDto;
+  },
 ): Promise<WebhookSubscriptionViewDto> {
   const { tenantId, actorId, sub, dto } = input;
   const digest = requestDigest('webhook.update', { id: sub.id, ...dto });
@@ -77,7 +82,12 @@ export async function updateSubscription(
     });
     if (res.count !== 1) throw changedElsewhere();
     const view = toSubscriptionView(
-      { ...sub, status, events: dto.events ?? sub.events, version: dto.version + 1 },
+      {
+        ...sub,
+        status,
+        events: dto.events ?? sub.events,
+        version: dto.version + 1,
+      },
       null,
     );
     await recordIntent(tx, {
@@ -115,17 +125,30 @@ export async function revokeSubscription(
   const scope = { tenant_id: tenantId, organization_id: sub.organization_id };
   return prisma.$transaction(async (tx) => {
     const prior = await priorIntentResult(tx, tenantId, dto.intent_id, digest);
-    if (prior) return prior as unknown as { id: string; status: string; cancelled_deliveries: number };
+    if (prior)
+      return prior as unknown as {
+        id: string;
+        status: string;
+        cancelled_deliveries: number;
+      };
     await tx.webhook_subscriptions.updateMany({
       where: { id: sub.id, ...scope },
-      data: { status: WEBHOOK_STATUS.REVOKED, version: { increment: 1 }, updated_at: new Date() },
+      data: {
+        status: WEBHOOK_STATUS.REVOKED,
+        version: { increment: 1 },
+        updated_at: new Date(),
+      },
     });
     await tx.webhook_signing_keys.updateMany({
       where: { subscription_id: sub.id, ...scope, state: { not: 'REVOKED' } },
       data: { state: 'REVOKED', valid_until: new Date() },
     });
     const cancelled = await tx.webhook_deliveries.updateMany({
-      where: { subscription_id: sub.id, ...scope, status: { in: WEBHOOK_STOPPABLE_DELIVERY_STATES } },
+      where: {
+        subscription_id: sub.id,
+        ...scope,
+        status: { in: WEBHOOK_STOPPABLE_DELIVERY_STATES },
+      },
       data: {
         status: 'CANCELLED',
         last_status_class: 'denied:revoked',
@@ -134,7 +157,11 @@ export async function revokeSubscription(
         updated_at: new Date(),
       },
     });
-    const result = { id: sub.id, status: WEBHOOK_STATUS.REVOKED, cancelled_deliveries: cancelled.count };
+    const result = {
+      id: sub.id,
+      status: WEBHOOK_STATUS.REVOKED,
+      cancelled_deliveries: cancelled.count,
+    };
     await recordIntent(tx, {
       tenantId,
       organizationId: sub.organization_id,

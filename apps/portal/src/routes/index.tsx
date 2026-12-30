@@ -32,6 +32,9 @@ import { localePolicyRoutes } from "./locale-policy.routes";
 import { academicVersionRoutes } from "./academic-versions.routes";
 import { cohortExportRoutes } from "./exports.routes";
 import { admissionsRoutes } from "./admissions.routes";
+import { identityPublicRoutes } from "./identity.routes";
+import { routePaths, routesInBuild } from './release-profile-routes';
+import { ClosedScreenGate } from './ClosedScreenGate';
 
 // Layout wrapper for public pages
 function PublicPageLayout({ children }: { children: React.ReactNode }) {
@@ -104,9 +107,24 @@ export function AppRoutes() {
     ...admissionsRoutes,
   ];
 
+  // Screens that need a session: the guarded tree and the public list's protected-layout pages.
+  const sessionPaths = routePaths([
+    { path: "/", children: protectedChildren },
+    ...nonErrorPublicRoutes.filter(
+      (r) => React.isValidElement(r.element) && r.element.type === ProtectedPageLayout
+    ),
+  ]);
+  const gatedErrorRoutes = errorRoutes.map((r) =>
+    r.path === "*"
+      ? { ...r, element: <ClosedScreenGate sessionPaths={sessionPaths} notFound={r.element} /> }
+      : r
+  );
+
   const routesConfig: RouteObject[] = [
     // Public routes (auth, onboarding, etc.)
     ...nonErrorPublicRoutes,
+    // Invitation acceptance ceremony (feature 96 O-96-3): reachable without a session
+    ...identityPublicRoutes,
 
     // Protected routes
     {
@@ -116,13 +134,13 @@ export function AppRoutes() {
     },
 
     // Error pages (must be last)
-    ...errorRoutes,
+    ...gatedErrorRoutes,
   ];
 
   return (
     <ErrorBoundary>
       <Suspense fallback={<LoadingSpinner fullScreen />}>
-        {useRoutes(routesConfig)}
+        {useRoutes(routesInBuild(routesConfig))}
       </Suspense>
     </ErrorBoundary>
   );

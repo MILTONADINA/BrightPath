@@ -37,9 +37,9 @@ abstract class LmsAssignmentSubmitViewDto
 
   LmsAssignmentSubmitViewDto._();
 
-  factory LmsAssignmentSubmitViewDto([
-    void updates(LmsAssignmentSubmitViewDtoBuilder b),
-  ]) = _$LmsAssignmentSubmitViewDto;
+  factory LmsAssignmentSubmitViewDto(
+          [void updates(LmsAssignmentSubmitViewDtoBuilder b)]) =
+      _$LmsAssignmentSubmitViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentSubmitViewDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$LmsAssignmentSubmitViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentSubmitViewDto,
-    _$LmsAssignmentSubmitViewDto,
+    _$LmsAssignmentSubmitViewDto
   ];
 
   @override
@@ -87,9 +87,8 @@ class _$LmsAssignmentSubmitViewDtoSerializer
         ? null
         : serializers.serialize(
             object.lateness,
-            specifiedType: const FullType.nullable(
-              LmsAssignmentLatenessViewDto,
-            ),
+            specifiedType:
+                const FullType.nullable(LmsAssignmentLatenessViewDto),
           );
   }
 
@@ -99,11 +98,9 @@ class _$LmsAssignmentSubmitViewDtoSerializer
     LmsAssignmentSubmitViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -143,9 +140,8 @@ class _$LmsAssignmentSubmitViewDtoSerializer
         case r'lateness':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              LmsAssignmentLatenessViewDto,
-            ),
+            specifiedType:
+                const FullType.nullable(LmsAssignmentLatenessViewDto),
           ) as LmsAssignmentLatenessViewDto?;
           if (valueDes == null) continue;
           result.lateness.replace(valueDes);

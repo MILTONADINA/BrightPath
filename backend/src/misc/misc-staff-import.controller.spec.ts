@@ -21,6 +21,8 @@ describe('MiscStaffImportController', () => {
     assignHod: jest.fn(),
   };
   const user = { sub: 'u1', email: 'a@b.c' };
+  const scope = { tenantWide: false, organizationIds: ['s1'] };
+  const req = { organizationScope: scope };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -53,31 +55,31 @@ describe('MiscStaffImportController', () => {
 
   it('getDepartments delegates with sub', () => {
     read.getDepartments.mockReturnValue([{ name: 'Math' }]);
-    expect(controller.getDepartments(user)).toEqual([{ name: 'Math' }]);
-    expect(read.getDepartments).toHaveBeenCalledWith('u1');
+    expect(controller.getDepartments(user, req)).toEqual([{ name: 'Math' }]);
+    expect(read.getDepartments).toHaveBeenCalledWith('u1', scope);
   });
 
   it('getClasses delegates with sub', () => {
-    controller.getClasses(user);
-    expect(read.getClasses).toHaveBeenCalledWith('u1');
+    controller.getClasses(user, req);
+    expect(read.getClasses).toHaveBeenCalledWith('u1', scope);
   });
 
   it('getImportedStaffWithoutAuth delegates with sub', () => {
     read.getImportedStaffWithoutAuth.mockReturnValue([{ id: 'p1' }]);
-    expect(controller.getImportedStaffWithoutAuth(user)).toEqual([
+    expect(controller.getImportedStaffWithoutAuth(user, req)).toEqual([
       { id: 'p1' },
     ]);
-    expect(read.getImportedStaffWithoutAuth).toHaveBeenCalledWith('u1');
+    expect(read.getImportedStaffWithoutAuth).toHaveBeenCalledWith('u1', scope);
   });
 
   it('checkEmail delegates query email', () => {
-    controller.checkEmail({ email: 'x@y.z' }, user);
-    expect(read.checkEmail).toHaveBeenCalledWith('u1', 'x@y.z');
+    controller.checkEmail({ email: 'x@y.z' }, user, req);
+    expect(read.checkEmail).toHaveBeenCalledWith('u1', scope, 'x@y.z');
   });
 
   it('checkEmployeeNumber delegates query number', () => {
-    controller.checkEmployeeNumber({ employeeNumber: 'EMP1' }, user);
-    expect(read.checkEmployeeNumber).toHaveBeenCalledWith('u1', 'EMP1');
+    controller.checkEmployeeNumber({ employeeNumber: 'EMP1' }, user, req);
+    expect(read.checkEmployeeNumber).toHaveBeenCalledWith('u1', scope, 'EMP1');
   });
 
   it('createProfile delegates dto + sub', () => {
@@ -88,13 +90,13 @@ describe('MiscStaffImportController', () => {
 
   it('createStaffRecord delegates dto + sub', () => {
     const dto: any = { profileId: 'p1', employeeNumber: 'EMP1' };
-    controller.createStaffRecord(dto, user);
-    expect(write.createStaffRecord).toHaveBeenCalledWith('u1', dto);
+    controller.createStaffRecord(dto, user, req);
+    expect(write.createStaffRecord).toHaveBeenCalledWith('u1', scope, dto);
   });
 
   it('assignHod delegates dto + sub', () => {
     const dto: any = { departmentName: 'Math', hodId: 'h1' };
-    controller.assignHod(dto, user);
-    expect(write.assignHod).toHaveBeenCalledWith('u1', dto);
+    controller.assignHod(dto, user, req);
+    expect(write.assignHod).toHaveBeenCalledWith('u1', scope, dto);
   });
 });

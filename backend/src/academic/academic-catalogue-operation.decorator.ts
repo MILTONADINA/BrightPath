@@ -12,4 +12,5 @@ export const ACADEMIC_CATALOGUE_OPERATION_KEY = 'academic:catalogue-operation';
  */
 export const AcademicCatalogueOperation = (
   operationId: AcademicCatalogueOperationId,
-): MethodDecorator => SetMetadata(ACADEMIC_CATALOGUE_OPERATION_KEY, operationId);
+): MethodDecorator =>
+  SetMetadata(ACADEMIC_CATALOGUE_OPERATION_KEY, operationId);

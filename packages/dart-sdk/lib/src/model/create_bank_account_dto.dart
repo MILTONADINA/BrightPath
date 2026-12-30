@@ -61,7 +61,7 @@ class _$CreateBankAccountDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateBankAccountDto,
-    _$CreateBankAccountDto,
+    _$CreateBankAccountDto
   ];
 
   @override
@@ -121,11 +121,9 @@ class _$CreateBankAccountDtoSerializer
     CreateBankAccountDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

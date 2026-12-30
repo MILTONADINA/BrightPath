@@ -1,6 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { authoritativeAuditLogWhere } from '../audit/audit-read-scope.helper';
+import { auditSchoolWhere } from '../audit/audit-school-scope.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 export interface SettingsAuditLogsQuery {
   action?: string;
@@ -24,12 +26,16 @@ export async function readTenantAuditLogsPage(
   prisma: PrismaService,
   tenantId: string,
   query: SettingsAuditLogsQuery = {},
+  scope?: ActorOrganizationScope,
 ) {
   const requestedLimit = Math.trunc(query.limit ?? 100);
   const requestedPage = Math.trunc(query.page ?? 1);
   const limit = requestedLimit > 0 ? Math.min(100, requestedLimit) : 100;
   const page = requestedPage > 0 ? Math.min(100000, requestedPage) : 1;
-  const where: Prisma.audit_logsWhereInput = { tenant_id: tenantId };
+  const where: Prisma.audit_logsWhereInput = {
+    tenant_id: tenantId,
+    ...(await auditSchoolWhere(prisma, tenantId, scope)),
+  };
 
   if (query.action) where.action = query.action;
   if (query.entity_type) where.resource_type = query.entity_type;

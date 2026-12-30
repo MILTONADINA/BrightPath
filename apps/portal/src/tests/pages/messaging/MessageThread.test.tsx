@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -82,9 +82,18 @@ describe('MessageThread', () => {
     messageRead.error = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<MessageThread conversationId="conv1" />);
-    expect(container).toBeTruthy();
+  it('sends the typed text to this conversation and clears the box on success', () => {
+    wrap(<MessageThread conversationId="conv1" />);
+    const textarea = screen.getByPlaceholderText('Type a message...');
+    fireEvent.change(textarea, { target: { value: 'See you at 3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect(mockMutate).toHaveBeenCalledExactlyOnceWith(
+      { conversationId: 'conv1', message: 'See you at 3' },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+    const [, options] = mockMutate.mock.calls[0] as [unknown, { onSuccess: () => void }];
+    act(() => options.onSuccess());
+    expect(textarea).toHaveValue('');
   });
 
   it('renders Conversation header', () => {

@@ -8,7 +8,10 @@ import {
   rowActivationBlockers,
   signalDefects,
 } from '../common/release-global-ac.helper';
-import { TcbState, availableControlActions } from '../common/release-tcb.helper';
+import {
+  TcbState,
+  availableControlActions,
+} from '../common/release-tcb.helper';
 import { PRODUCTION_ADMISSION_ACCEPTED } from './release-control-runtime.helper';
 
 /**
@@ -33,7 +36,9 @@ import { PRODUCTION_ADMISSION_ACCEPTED } from './release-control-runtime.helper'
  */
 
 /** The four register rows bound to feature 39; every activation carries them. */
-export const TYPED_OFFLINE_BOUND_ROWS: readonly string[] = Object.keys(TYPED_OFFLINE_REGISTER);
+export const TYPED_OFFLINE_BOUND_ROWS: readonly string[] = Object.keys(
+  TYPED_OFFLINE_REGISTER,
+);
 
 /** Admitted rehearsal evidence (AC-010). Empty: nothing rehearsed yet. */
 export const ADMITTED_REHEARSAL_RECORDS: readonly RehearsalRecord[] = [];
@@ -72,23 +77,36 @@ export function evaluateActivationPreconditions(input: {
 }): ActivationPreconditionVerdict {
   const refusals: ActivationPreconditionRefusal[] = [];
   // Read at call time (never cached): the single ADR-007 acceptance seam.
-  if (!(PRODUCTION_ADMISSION_ACCEPTED as boolean)) refusals.push({ reason: 'ADR007_ADMISSION_NOT_ACCEPTED' });
+  if (!(PRODUCTION_ADMISSION_ACCEPTED as boolean))
+    refusals.push({ reason: 'ADR007_ADMISSION_NOT_ACCEPTED' });
   for (const rowId of input.rows ?? TYPED_OFFLINE_BOUND_ROWS) {
     const blockers = rowActivationBlockers(rowId);
-    if (blockers === 'UNKNOWN_ROW') refusals.push({ reason: 'UNKNOWN_ROW', row_id: rowId });
-    else if (blockers.length > 0) refusals.push({
-      reason: rowId.startsWith('BP-COMMS-') ? 'COMMUNICATION_GLOBAL_AC_PENDING' : 'GLOBAL_AC_PENDING',
-      row_id: rowId, cells: blockers,
-    });
+    if (blockers === 'UNKNOWN_ROW')
+      refusals.push({ reason: 'UNKNOWN_ROW', row_id: rowId });
+    else if (blockers.length > 0)
+      refusals.push({
+        reason: rowId.startsWith('BP-COMMS-')
+          ? 'COMMUNICATION_GLOBAL_AC_PENDING'
+          : 'GLOBAL_AC_PENDING',
+        row_id: rowId,
+        cells: blockers,
+      });
   }
-  const missing = missingRehearsals(input.rehearsals ?? ADMITTED_REHEARSAL_RECORDS);
-  if (missing.length > 0) refusals.push({ reason: 'REHEARSAL_MISSING', paths: missing });
+  const missing = missingRehearsals(
+    input.rehearsals ?? ADMITTED_REHEARSAL_RECORDS,
+  );
+  if (missing.length > 0)
+    refusals.push({ reason: 'REHEARSAL_MISSING', paths: missing });
   const defects = signalDefects(input.signals ?? TYPED_OFFLINE_SIGNALS);
-  if (defects.length > 0) refusals.push({ reason: 'SIGNAL_DEFECT', signals: defects });
+  if (defects.length > 0)
+    refusals.push({ reason: 'SIGNAL_DEFECT', signals: defects });
 
   const actions = availableControlActions(input.tcb);
   if (!actions.activate || input.tcb.faults.length > 0) {
-    refusals.push({ reason: 'TCB_FAULT', faults: input.tcb.faults.map((f) => `${f.component}:${f.fault}`) });
+    refusals.push({
+      reason: 'TCB_FAULT',
+      faults: input.tcb.faults.map((f) => `${f.component}:${f.fault}`),
+    });
   }
   // The containment path never depends on the TCB it is containing (spec
   // edge case: the disable uses the pre-admitted local policy), and

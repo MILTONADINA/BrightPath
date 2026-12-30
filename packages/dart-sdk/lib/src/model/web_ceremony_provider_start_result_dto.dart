@@ -15,19 +15,17 @@ part 'web_ceremony_provider_start_result_dto.g.dart';
 @BuiltValue()
 abstract class WebCeremonyProviderStartResultDto
     implements
-        Built<
-          WebCeremonyProviderStartResultDto,
-          WebCeremonyProviderStartResultDtoBuilder
-        > {
+        Built<WebCeremonyProviderStartResultDto,
+            WebCeremonyProviderStartResultDtoBuilder> {
   /// Provider authorization URL (never issued while disabled).
   @BuiltValueField(wireName: r'authorize_url')
   String get authorizeUrl;
 
   WebCeremonyProviderStartResultDto._();
 
-  factory WebCeremonyProviderStartResultDto([
-    void updates(WebCeremonyProviderStartResultDtoBuilder b),
-  ]) = _$WebCeremonyProviderStartResultDto;
+  factory WebCeremonyProviderStartResultDto(
+          [void updates(WebCeremonyProviderStartResultDtoBuilder b)]) =
+      _$WebCeremonyProviderStartResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyProviderStartResultDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$WebCeremonyProviderStartResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyProviderStartResultDto,
-    _$WebCeremonyProviderStartResultDto,
+    _$WebCeremonyProviderStartResultDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$WebCeremonyProviderStartResultDtoSerializer
     WebCeremonyProviderStartResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

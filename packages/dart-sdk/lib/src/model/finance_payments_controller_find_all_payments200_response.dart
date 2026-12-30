@@ -20,10 +20,8 @@ part 'finance_payments_controller_find_all_payments200_response.g.dart';
 @BuiltValue()
 abstract class FinancePaymentsControllerFindAllPayments200Response
     implements
-        Built<
-          FinancePaymentsControllerFindAllPayments200Response,
-          FinancePaymentsControllerFindAllPayments200ResponseBuilder
-        > {
+        Built<FinancePaymentsControllerFindAllPayments200Response,
+            FinancePaymentsControllerFindAllPayments200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class FinancePaymentsControllerFindAllPayments200Response
 
   FinancePaymentsControllerFindAllPayments200Response._();
 
-  factory FinancePaymentsControllerFindAllPayments200Response([
-    void updates(FinancePaymentsControllerFindAllPayments200ResponseBuilder b),
-  ]) = _$FinancePaymentsControllerFindAllPayments200Response;
+  factory FinancePaymentsControllerFindAllPayments200Response(
+          [void updates(
+              FinancePaymentsControllerFindAllPayments200ResponseBuilder b)]) =
+      _$FinancePaymentsControllerFindAllPayments200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinancePaymentsControllerFindAllPayments200ResponseBuilder b,
-  ) => b;
+          FinancePaymentsControllerFindAllPayments200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinancePaymentsControllerFindAllPayments200Response>
-  get serializer =>
-      _$FinancePaymentsControllerFindAllPayments200ResponseSerializer();
+      get serializer =>
+          _$FinancePaymentsControllerFindAllPayments200ResponseSerializer();
 }
 
 class _$FinancePaymentsControllerFindAllPayments200ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinancePaymentsControllerFindAllPayments200Response
-        > {
+            FinancePaymentsControllerFindAllPayments200Response> {
   @override
   final Iterable<Type> types = const [
     FinancePaymentsControllerFindAllPayments200Response,
-    _$FinancePaymentsControllerFindAllPayments200Response,
+    _$FinancePaymentsControllerFindAllPayments200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$FinancePaymentsControllerFindAllPayments200ResponseSerializer
     FinancePaymentsControllerFindAllPayments200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

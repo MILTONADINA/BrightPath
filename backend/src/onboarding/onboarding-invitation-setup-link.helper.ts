@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { AuthCeremonyStore } from '../auth-ceremonies/auth-ceremony.store';
+import { exactInsensitive, soleMatch } from '../common/exact-identifier.helper';
 import { isCeremonyRowAdmitted } from '../auth-ceremonies/ceremony-catalogue';
 import { RecoveryService } from '../auth-ceremonies/recovery.service';
 
@@ -34,7 +35,9 @@ export interface SetupLinkInvitation {
 type Env = Readonly<Record<string, string | undefined>>;
 
 /** Exact origin of the configured portal; null when missing or malformed. */
-export function configuredPortalOrigin(value: string | undefined): string | null {
+export function configuredPortalOrigin(
+  value: string | undefined,
+): string | null {
   if (!value?.trim()) return null;
   try {
     const url = new URL(value.trim());
@@ -78,7 +81,9 @@ function withheldFor(error: unknown): Exclude<SetupLinkStatus, 'issued'> {
  */
 @Injectable()
 export class OnboardingInvitationSetupLinkIssuer {
-  private readonly logger = new Logger(OnboardingInvitationSetupLinkIssuer.name);
+  private readonly logger = new Logger(
+    OnboardingInvitationSetupLinkIssuer.name,
+  );
 
   constructor(
     private readonly prisma: PrismaService,
@@ -103,15 +108,18 @@ export class OnboardingInvitationSetupLinkIssuer {
     const mailbox = invitation.email.trim().toLowerCase();
     let subjectId: string | null = null;
     try {
-      const subject = await this.prisma.public_users.findFirst({
-        where: {
-          email: { equals: mailbox, mode: 'insensitive' },
-          deleted_at: null,
-          status: 'active',
-          OR: [{ tenant_id: invitation.tenantId }, { tenant_id: null }],
-        },
-        select: { id: true },
-      });
+      const subject = soleMatch(
+        await this.prisma.public_users.findMany({
+          where: {
+            email: exactInsensitive(mailbox),
+            deleted_at: null,
+            status: 'active',
+            OR: [{ tenant_id: invitation.tenantId }, { tenant_id: null }],
+          },
+          select: { id: true },
+          take: 2,
+        }),
+      );
       subjectId = subject?.id ?? null;
     } catch {
       return this.withhold('withheld_unavailable', null);

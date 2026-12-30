@@ -6,7 +6,7 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import PlaceIcon from "@mui/icons-material/Place";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { format, isToday, differenceInDays, parseISO } from "date-fns";
+import { format, isToday, differenceInCalendarDays, parseISO } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { Box } from "@mui/material";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -60,7 +60,7 @@ export function UpcomingEventsCard() {
   };
 
   const getDaysUntil = (date: Date) => {
-    const days = differenceInDays(date, new Date());
+    const days = differenceInCalendarDays(date, new Date());
     if (days === 0) return "Today";
     if (days === 1) return "Tomorrow";
     return `in ${days} days`;

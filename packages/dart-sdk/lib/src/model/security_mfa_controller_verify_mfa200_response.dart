@@ -20,10 +20,8 @@ part 'security_mfa_controller_verify_mfa200_response.g.dart';
 @BuiltValue()
 abstract class SecurityMfaControllerVerifyMfa200Response
     implements
-        Built<
-          SecurityMfaControllerVerifyMfa200Response,
-          SecurityMfaControllerVerifyMfa200ResponseBuilder
-        > {
+        Built<SecurityMfaControllerVerifyMfa200Response,
+            SecurityMfaControllerVerifyMfa200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class SecurityMfaControllerVerifyMfa200Response
 
   SecurityMfaControllerVerifyMfa200Response._();
 
-  factory SecurityMfaControllerVerifyMfa200Response([
-    void updates(SecurityMfaControllerVerifyMfa200ResponseBuilder b),
-  ]) = _$SecurityMfaControllerVerifyMfa200Response;
+  factory SecurityMfaControllerVerifyMfa200Response(
+          [void updates(SecurityMfaControllerVerifyMfa200ResponseBuilder b)]) =
+      _$SecurityMfaControllerVerifyMfa200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityMfaControllerVerifyMfa200ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$SecurityMfaControllerVerifyMfa200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SecurityMfaControllerVerifyMfa200Response,
-    _$SecurityMfaControllerVerifyMfa200Response,
+    _$SecurityMfaControllerVerifyMfa200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$SecurityMfaControllerVerifyMfa200ResponseSerializer
     SecurityMfaControllerVerifyMfa200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -21,13 +21,28 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TimedOutView', () => {
-  it('renders TimedOutView without crashing', () => {
-    const { container } = wrap(<TimedOutView onCompleteSetup={undefined as any} onContactSupport={vi.fn()} onLogout={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('TimedOutView shows its heading and routes Complete School Setup and Sign Out to their callbacks', () => {
+    const onCompleteSetup = vi.fn();
+    const onLogout = vi.fn();
+    wrap(<TimedOutView onCompleteSetup={onCompleteSetup} onContactSupport={vi.fn()} onLogout={onLogout} />);
+    expect(screen.getByRole('heading', { name: 'Taking Longer Than Expected' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try Again' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Complete School Setup' }));
+    expect(onCompleteSetup).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Sign Out' }));
+    expect(onLogout).toHaveBeenCalledTimes(1);
   });
 
-  it('renders NoRolesView without crashing', () => {
-    const { container } = wrap(<NoRolesView onCompleteSetup={vi.fn()} onContactSupport={undefined as any} onLogout={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('NoRolesView shows the pending-role heading and routes Contact Support and Sign Out to their callbacks', () => {
+    const onContactSupport = vi.fn();
+    const onLogout = vi.fn();
+    const onCompleteSetup = vi.fn();
+    wrap(<NoRolesView onCompleteSetup={onCompleteSetup} onContactSupport={onContactSupport} onLogout={onLogout} />);
+    expect(screen.getByRole('heading', { name: 'Role Assignment Pending' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Contact Support' }));
+    expect(onContactSupport).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Sign Out' }));
+    expect(onLogout).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Complete School Setup' })).toBeNull();
   });
 });

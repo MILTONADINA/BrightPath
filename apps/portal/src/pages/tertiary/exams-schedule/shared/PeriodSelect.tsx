@@ -6,7 +6,7 @@ import Select from '@mui/material/Select';
 import { listExamPeriods } from '@/lib/api/tertiary-exams-schedule';
 import { ErrorPanel, LoadingRows } from './ScheduleStates';
 
-export const periodsQueryKey = ['tertiary-exams-schedule', 'periods'] as const;
+const periodsQueryKey = ['tertiary-exams-schedule', 'periods'] as const;
 
 /** Exam period chooser shared by the scheduling screens. */
 export function PeriodSelect({
@@ -19,7 +19,7 @@ export function PeriodSelect({
   const periods = useQuery({ queryKey: periodsQueryKey, queryFn: listExamPeriods });
   if (periods.isLoading) return <LoadingRows rows={1} label="Loading exam periods" />;
   if (periods.error)
-    return <ErrorPanel error={periods.error} context="exam period list" onRetry={() => periods.refetch()} />;
+    return <ErrorPanel error={periods.error} context="exam period list" onRetry={() => { void periods.refetch(); }} />;
   return (
     <FormControl size="small" sx={{ minWidth: 260 }}>
       <InputLabel id="exam-period-label">Exam period</InputLabel>

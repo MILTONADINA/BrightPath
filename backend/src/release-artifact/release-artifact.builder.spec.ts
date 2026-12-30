@@ -32,7 +32,15 @@ describe('RELEASE-AUTH-AC-001 LB-06-F15 release artifact assembly', () => {
     expect(artifact.registrations).toEqual([]);
     expect(Object.keys(artifact.openapi.paths)).toEqual([
       '/api/v1/artifact-probe/ping',
+      '/api/v1/admin/test-data/cleanup',
     ]);
+    // SEC-017 preserves the old wire contract, never its runtime registration.
+    expect(
+      artifact.openapi.paths['/api/v1/admin/test-data/cleanup'].delete,
+    ).toMatchObject({
+      operationId: 'AdminController_cleanupTestData',
+      deprecated: true,
+    });
     expect(artifact.openapi.info.title).toBe('BrightPath API');
     expect(artifact.openapi.servers).toEqual([
       { url: OPENAPI_LOCAL_SERVER, description: 'Local development' },

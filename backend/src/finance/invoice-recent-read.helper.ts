@@ -3,6 +3,7 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
 import { Prisma } from '@prisma/client';
 import { assertRecentInvoiceRelationIntegrity } from './finance-recent-relation-integrity.helper';
+import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
 
 export async function findRecentInvoices(
   prisma: PrismaService,
@@ -26,7 +27,7 @@ export async function findRecentInvoices(
         take,
         actorScope,
       );
-      return tx.invoices.findMany({
+      const rows = await tx.invoices.findMany({
         where: {
           tenant_id: tenantId,
           deleted_at: null,
@@ -44,6 +45,7 @@ export async function findRecentInvoices(
           },
         },
       });
+      return projectInvoiceLedgerMoney(tx, tenantId, rows, actorScope);
     },
     {
       isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,

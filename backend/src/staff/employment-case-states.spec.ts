@@ -55,7 +55,15 @@ const STATE_OF_EVENT: Record<string, string> = {
   decision_recorded: 'decision',
   appeal_opened: 'appeal',
 };
-const WRITE_OPS = new Set(['create', 'createMany', 'update', 'updateMany', 'upsert', 'delete', 'deleteMany']);
+const WRITE_OPS = new Set([
+  'create',
+  'createMany',
+  'update',
+  'updateMany',
+  'upsert',
+  'delete',
+  'deleteMany',
+]);
 
 type Write = { model: string; op: string; data: Record<string, unknown> };
 type Reads = Record<string, (args: { where?: Record<string, any> }) => unknown>;
@@ -71,21 +79,34 @@ function recordingPrisma(reads: Reads) {
           {},
           {
             get: (_t, op: string) =>
-              jest.fn(async (args: { where?: Record<string, any>; data?: Record<string, unknown> } = {}) => {
-                if (WRITE_OPS.has(op)) {
-                  writes.push({ model, op, data: args.data ?? {} });
-                  if (op === 'updateMany') return { count: 1 };
-                  return { id: `${model}-new`, created_at: new Date(), ...args.data };
-                }
-                const read = reads[`${model}.${op}`];
-                if (read) return read(args);
-                return op === 'findMany' ? [] : op === 'count' ? 0 : null;
-              }),
+              jest.fn(
+                async (
+                  args: {
+                    where?: Record<string, any>;
+                    data?: Record<string, unknown>;
+                  } = {},
+                ) => {
+                  if (WRITE_OPS.has(op)) {
+                    writes.push({ model, op, data: args.data ?? {} });
+                    if (op === 'updateMany') return { count: 1 };
+                    return {
+                      id: `${model}-new`,
+                      created_at: new Date(),
+                      ...args.data,
+                    };
+                  }
+                  const read = reads[`${model}.${op}`];
+                  if (read) return read(args);
+                  return op === 'findMany' ? [] : op === 'count' ? 0 : null;
+                },
+              ),
           },
         ),
     },
   );
-  const prisma: any = { $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)) };
+  const prisma: any = {
+    $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
+  };
   return { prisma, writes };
 }
 
@@ -97,7 +118,9 @@ function statesAdvanced(writes: Write[]): string[] {
       states.add(STATE_OF_EVENT[write.data.event_kind as string] ?? 'unknown');
     } else if (STATE_OF_MODEL[write.model]) {
       states.add(STATE_OF_MODEL[write.model]);
-    } else if (!['audit_logs', 'employment_appeal_events'].includes(write.model)) {
+    } else if (
+      !['audit_logs', 'employment_appeal_events'].includes(write.model)
+    ) {
       states.add(`unexpected:${write.model}`);
     }
   }
@@ -111,7 +134,11 @@ const staffByUser = ({ where = {} }: { where?: Record<string, any> }) => {
   }
   return where.id ? { id: where.id, organization_id: ORG } : null;
 };
-const complaintRow = () => ({ id: CASE, organization_id: ORG, complainant_staff_id: STAFF_OF[COMPLAINANT_USER] });
+const complaintRow = () => ({
+  id: CASE,
+  organization_id: ORG,
+  complainant_staff_id: STAFF_OF[COMPLAINANT_USER],
+});
 const appealRow = (outcome: string | null) => () => ({
   id: APPEAL,
   tenant_id: TENANT,
@@ -124,21 +151,35 @@ const appealRow = (outcome: string | null) => () => ({
 
 describe('FR-021 protected employment states are distinct, persisted separately, by distinct actors, one per request', () => {
   it('complaint intake persists a complaint only, attributed to the complainant', async () => {
-    const { prisma, writes } = recordingPrisma({ 'staff.findFirst': staffByUser });
+    const { prisma, writes } = recordingPrisma({
+      'staff.findFirst': staffByUser,
+    });
     await new EmploymentComplaintService(prisma).submit(
       TENANT,
-      { intent_id: INTENT, category: 'workplace_grievance', allegation_ref: 'ref-1' } as never,
+      {
+        intent_id: INTENT,
+        category: 'workplace_grievance',
+        allegation_ref: 'ref-1',
+      } as never,
       COMPLAINANT_USER,
     );
     expect(statesAdvanced(writes)).toEqual(['complaint']);
-    expect(writes[0].data.complainant_staff_id).toBe(STAFF_OF[COMPLAINANT_USER]);
+    expect(writes[0].data.complainant_staff_id).toBe(
+      STAFF_OF[COMPLAINANT_USER],
+    );
   });
 
   it('a safeguarding report is its own state and never creates a complaint', async () => {
-    const { prisma, writes } = recordingPrisma({ 'staff.findFirst': staffByUser });
+    const { prisma, writes } = recordingPrisma({
+      'staff.findFirst': staffByUser,
+    });
     await new EmploymentSafeguardingService(prisma).submit(
       TENANT,
-      { intent_id: INTENT, summary_short: 'concern', urgency: 'routine' } as never,
+      {
+        intent_id: INTENT,
+        summary_short: 'concern',
+        urgency: 'routine',
+      } as never,
       REPORTER_USER,
     );
     expect(statesAdvanced(writes)).toEqual(['safeguarding_report']);
@@ -178,13 +219,22 @@ describe('FR-021 protected employment states are distinct, persisted separately,
       CASE,
       TENANT,
       SCOPE,
-      { intent_id: INTENT, subject_staff_id: SUBJECT_STAFF, investigator_staff_id: INVESTIGATOR_STAFF } as never,
+      {
+        intent_id: INTENT,
+        subject_staff_id: SUBJECT_STAFF,
+        investigator_staff_id: INVESTIGATOR_STAFF,
+      } as never,
       OPENER_USER,
     );
     expect(statesAdvanced(writes)).toEqual(['investigation']);
-    const events = writes.filter((w) => w.model === 'employment_complaint_events');
+    const events = writes.filter(
+      (w) => w.model === 'employment_complaint_events',
+    );
     expect(events).toHaveLength(1);
-    expect(writes.find((w) => w.model === 'employment_investigations')?.data.opened_by).toBe(OPENER_USER);
+    expect(
+      writes.find((w) => w.model === 'employment_investigations')?.data
+        .opened_by,
+    ).toBe(OPENER_USER);
   });
 
   it('no request skips a state: an investigation on an un-routed complaint persists nothing', async () => {
@@ -198,7 +248,11 @@ describe('FR-021 protected employment states are distinct, persisted separately,
         CASE,
         TENANT,
         SCOPE,
-        { intent_id: INTENT, subject_staff_id: SUBJECT_STAFF, investigator_staff_id: INVESTIGATOR_STAFF } as never,
+        {
+          intent_id: INTENT,
+          subject_staff_id: SUBJECT_STAFF,
+          investigator_staff_id: INVESTIGATOR_STAFF,
+        } as never,
         OPENER_USER,
       ),
     ).rejects.toMatchObject({ response: { code: 'CASE_STATE_INVALID' } });
@@ -208,7 +262,10 @@ describe('FR-021 protected employment states are distinct, persisted separately,
   it('a finding is its own state: it creates no decision, sanction or case event', async () => {
     const { prisma, writes } = recordingPrisma({
       'staff.findFirst': staffByUser,
-      'employment_complaints.findFirst': () => ({ id: CASE, complainant_staff_id: STAFF_OF[COMPLAINANT_USER] }),
+      'employment_complaints.findFirst': () => ({
+        id: CASE,
+        complainant_staff_id: STAFF_OF[COMPLAINANT_USER],
+      }),
       'employment_case_roles.findFirst': () => ({
         id: 'role-1',
         complaint_id: CASE,
@@ -222,7 +279,13 @@ describe('FR-021 protected employment states are distinct, persisted separately,
       SUBJECT_STAFF,
       TENANT,
       SCOPE,
-      { intent_id: INTENT, outcome: 'upheld', evidence_version_ref: 'v1', notice_ref: 'n1', complaint_id: CASE } as never,
+      {
+        intent_id: INTENT,
+        outcome: 'upheld',
+        evidence_version_ref: 'v1',
+        notice_ref: 'n1',
+        complaint_id: CASE,
+      } as never,
       OFFICER_USER,
     );
     expect(statesAdvanced(writes)).toEqual(['finding']);
@@ -230,7 +293,10 @@ describe('FR-021 protected employment states are distinct, persisted separately,
   });
 
   it('an appeal outcome is its own state and is never recorded by the decider', async () => {
-    const reads: Reads = { 'employment_appeals.findFirst': appealRow(null), 'staff.findFirst': staffByUser };
+    const reads: Reads = {
+      'employment_appeals.findFirst': appealRow(null),
+      'staff.findFirst': staffByUser,
+    };
     const ok = recordingPrisma(reads);
     await new EmploymentAppealService(ok.prisma).resolve(
       APPEAL,
@@ -254,23 +320,48 @@ describe('FR-021 protected employment states are distinct, persisted separately,
   });
 
   it('a restoration is its own state, linked to the upheld appeal, by someone other than the decider', async () => {
-    const reads: Reads = { 'employment_appeals.findFirst': appealRow('upheld'), 'staff.findFirst': staffByUser };
+    const reads: Reads = {
+      'employment_appeals.findFirst': appealRow('upheld'),
+      'staff.findFirst': staffByUser,
+    };
     const ok = recordingPrisma(reads);
     // feature-16 FR-014: a restoration names at least one remedy.
-    const restoreDto = { intent_id: INTENT, remedies: ['employment', 'access'] } as never;
-    await new EmploymentAppealService(ok.prisma).restore(APPEAL, TENANT, SCOPE, restoreDto, RESTORER_USER);
+    const restoreDto = {
+      intent_id: INTENT,
+      remedies: ['employment', 'access'],
+    } as never;
+    await new EmploymentAppealService(ok.prisma).restore(
+      APPEAL,
+      TENANT,
+      SCOPE,
+      restoreDto,
+      RESTORER_USER,
+    );
     expect(statesAdvanced(ok.writes)).toEqual(['restoration']);
-    expect(ok.writes[0].data).toMatchObject({ appeal_id: APPEAL, restored_by: RESTORER_USER });
+    expect(ok.writes[0].data).toMatchObject({
+      appeal_id: APPEAL,
+      restored_by: RESTORER_USER,
+    });
     const refused = recordingPrisma(reads);
     await expect(
-      new EmploymentAppealService(refused.prisma).restore(APPEAL, TENANT, SCOPE, restoreDto, DECIDER_USER),
-    ).rejects.toMatchObject({ response: { code: 'RESTORATION_DECIDING_ACTOR' } });
+      new EmploymentAppealService(refused.prisma).restore(
+        APPEAL,
+        TENANT,
+        SCOPE,
+        restoreDto,
+        DECIDER_USER,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'RESTORATION_DECIDING_ACTOR' },
+    });
     expect(refused.writes).toHaveLength(0);
   });
 
   it('a decision follows only an opened investigation and its decider is distinct from the subject, complainant, investigator and finding officer', () => {
     expect(() => assertCaseTransition('routed', 'decision_recorded')).toThrow();
-    expect(() => assertCaseTransition('investigation_opened', 'decision_recorded')).not.toThrow();
+    expect(() =>
+      assertCaseTransition('investigation_opened', 'decision_recorded'),
+    ).not.toThrow();
     const base = {
       actorUserId: DECIDER_USER,
       actorStaffId: null,
@@ -281,9 +372,15 @@ describe('FR-021 protected employment states are distinct, persisted separately,
       proposerUserId: null,
     };
     expect(isDeciderConflicted(base)).toBe(false);
-    expect(isDeciderConflicted({ ...base, actorUserId: OFFICER_USER })).toBe(true);
-    expect(isDeciderConflicted({ ...base, actorStaffId: SUBJECT_STAFF })).toBe(true);
-    expect(isDeciderConflicted({ ...base, actorStaffId: INVESTIGATOR_STAFF })).toBe(true);
+    expect(isDeciderConflicted({ ...base, actorUserId: OFFICER_USER })).toBe(
+      true,
+    );
+    expect(isDeciderConflicted({ ...base, actorStaffId: SUBJECT_STAFF })).toBe(
+      true,
+    );
+    expect(
+      isDeciderConflicted({ ...base, actorStaffId: INVESTIGATOR_STAFF }),
+    ).toBe(true);
   });
 
   it('the case-state vocabulary is ordered and each event moves exactly one step', () => {
@@ -292,7 +389,9 @@ describe('FR-021 protected employment states are distinct, persisted separately,
       expect(() => assertCaseTransition(previous as never, kind)).not.toThrow();
       previous = kind;
     }
-    expect(() => assertCaseTransition('received', 'investigation_opened')).toThrow();
+    expect(() =>
+      assertCaseTransition('received', 'investigation_opened'),
+    ).toThrow();
     expect(() => assertCaseTransition('received', 'appeal_opened')).toThrow();
   });
 });

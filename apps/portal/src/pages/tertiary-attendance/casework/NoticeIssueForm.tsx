@@ -16,7 +16,8 @@ import {
   type CaseworkNoticeChannel,
   type CaseworkNoticeView,
 } from '@/lib/api/tertiary-attendance-casework-api';
-import { CaseworkError, isUuid, useCaseworkAction, useCaseworkIntent } from './CaseworkStates';
+import { CaseworkError } from './CaseworkStates';
+import { isUuid, useCaseworkAction, useCaseworkIntent } from './CaseworkStates.helpers';
 import { hasMessage, t } from './casework-messages';
 
 const CHANNEL_LABEL: Record<CaseworkNoticeChannel, string> = { IN_APP: 'In-app', EMAIL: 'Email', SMS: 'SMS' };
@@ -95,7 +96,7 @@ export function NoticeIssueForm({ correctsId, onIssued }: Props) {
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-label={correctsId ? t('notice.correct') : t('notice.issue')}>
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-label={correctsId ? t('notice.correct') : t('notice.issue')}>
       <Stack spacing={1.5}>
         <TextField label="Learner reference" required value={learnerId} onChange={(e) => edit(setLearnerId)(e.target.value)} />
         <TextField label="Cohort reference" required value={cohortId} onChange={(e) => edit(setCohortId)(e.target.value)} />

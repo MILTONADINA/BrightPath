@@ -35,10 +35,8 @@ part 'transport_route_detail_response_dto.g.dart';
 @BuiltValue()
 abstract class TransportRouteDetailResponseDto
     implements
-        Built<
-          TransportRouteDetailResponseDto,
-          TransportRouteDetailResponseDtoBuilder
-        > {
+        Built<TransportRouteDetailResponseDto,
+            TransportRouteDetailResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -94,9 +92,9 @@ abstract class TransportRouteDetailResponseDto
 
   TransportRouteDetailResponseDto._();
 
-  factory TransportRouteDetailResponseDto([
-    void updates(TransportRouteDetailResponseDtoBuilder b),
-  ]) = _$TransportRouteDetailResponseDto;
+  factory TransportRouteDetailResponseDto(
+          [void updates(TransportRouteDetailResponseDtoBuilder b)]) =
+      _$TransportRouteDetailResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportRouteDetailResponseDtoBuilder b) => b;
@@ -111,7 +109,7 @@ class _$TransportRouteDetailResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportRouteDetailResponseDto,
-    _$TransportRouteDetailResponseDto,
+    _$TransportRouteDetailResponseDto
   ];
 
   @override
@@ -209,17 +207,15 @@ class _$TransportRouteDetailResponseDtoSerializer
     yield r'route_stops';
     yield serializers.serialize(
       object.routeStops,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TransportRouteStopRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TransportRouteStopRowDto)]),
     );
     if (object.transportAssignments != null) {
       yield r'transport_assignments';
       yield serializers.serialize(
         object.transportAssignments,
-        specifiedType: const FullType(BuiltList, [
-          FullType(TransportRosterAssignmentDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(TransportRosterAssignmentDto)]),
       );
     }
     yield r'publication';
@@ -235,11 +231,9 @@ class _$TransportRouteDetailResponseDtoSerializer
     TransportRouteDetailResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -362,18 +356,16 @@ class _$TransportRouteDetailResponseDtoSerializer
         case r'route_stops':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TransportRouteStopRowDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(TransportRouteStopRowDto)]),
           ) as BuiltList<TransportRouteStopRowDto>;
           result.routeStops.replace(valueDes);
           break;
         case r'transport_assignments':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TransportRosterAssignmentDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TransportRosterAssignmentDto)]),
           ) as BuiltList<TransportRosterAssignmentDto>;
           result.transportAssignments.replace(valueDes);
           break;

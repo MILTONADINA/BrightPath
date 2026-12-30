@@ -18,10 +18,8 @@ part 'staff_payroll_currency_total_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollCurrencyTotalDto
     implements
-        Built<
-          StaffPayrollCurrencyTotalDto,
-          StaffPayrollCurrencyTotalDtoBuilder
-        > {
+        Built<StaffPayrollCurrencyTotalDto,
+            StaffPayrollCurrencyTotalDtoBuilder> {
   @BuiltValueField(wireName: r'currency')
   String get currency;
 
@@ -39,9 +37,9 @@ abstract class StaffPayrollCurrencyTotalDto
 
   StaffPayrollCurrencyTotalDto._();
 
-  factory StaffPayrollCurrencyTotalDto([
-    void updates(StaffPayrollCurrencyTotalDtoBuilder b),
-  ]) = _$StaffPayrollCurrencyTotalDto;
+  factory StaffPayrollCurrencyTotalDto(
+          [void updates(StaffPayrollCurrencyTotalDtoBuilder b)]) =
+      _$StaffPayrollCurrencyTotalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollCurrencyTotalDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$StaffPayrollCurrencyTotalDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollCurrencyTotalDto,
-    _$StaffPayrollCurrencyTotalDto,
+    _$StaffPayrollCurrencyTotalDto
   ];
 
   @override
@@ -95,11 +93,9 @@ class _$StaffPayrollCurrencyTotalDtoSerializer
     StaffPayrollCurrencyTotalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

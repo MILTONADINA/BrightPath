@@ -11,11 +11,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   assuranceTxModels,
   authorityAwareQueryRaw,
+  rawSqlText,
 } from './users-assurance.spec-helper';
-
+import { noCanonicalGrants } from '../staff/no-canonical-grants.spec-helper';
 describe('UsersService', () => {
   let service: UsersService;
-
   const mockPrismaService = {
     public_users: {
       findMany: jest.fn(),
@@ -66,6 +66,7 @@ describe('UsersService', () => {
       cb(mockPrismaService),
     ),
   };
+  noCanonicalGrants(mockPrismaService);
   const mockUpdateAuthUser = jest.fn().mockResolvedValue({
     data: { user: { id: 'u1' } },
     error: null,
@@ -99,10 +100,6 @@ describe('UsersService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   it('updates the authenticated credential through Supabase Auth', async () => {
@@ -154,7 +151,21 @@ describe('UsersService', () => {
   // create
   // =========================================================================
   describe('create', () => {
+    // INV-SEC-109: the provider-confirmed address read (auth.users) answers
+    // `confirmed`; every other raw query keeps the shared authority double.
+    const confirmed = { email: 'a@b.c' };
+    const authorityRaw = mockPrismaService.$queryRaw.getMockImplementation();
+    afterEach(() => {
+      if (authorityRaw)
+        mockPrismaService.$queryRaw.mockImplementation(authorityRaw);
+    });
     beforeEach(() => {
+      confirmed.email = 'a@b.c';
+      mockPrismaService.$queryRaw.mockImplementation((query: unknown) =>
+        rawSqlText(query).includes('auth.users')
+          ? Promise.resolve([{ email: confirmed.email }])
+          : authorityRaw?.(query),
+      );
       // Auth identity a@b.c with a pending invitation in tenant-1 (the default
       // admit path). Individual tests override the identity when they need to.
       mockPrismaService.auth_users.findUnique.mockResolvedValue({
@@ -175,6 +186,7 @@ describe('UsersService', () => {
       mockPrismaService.auth_users.findUnique.mockResolvedValue({
         email: 'new@example.com',
       });
+      confirmed.email = 'new@example.com';
       const created = { tenant_id: 'tenant-1', ...data };
       mockPrismaService.profiles.create.mockResolvedValue(created);
 
@@ -606,14 +618,14 @@ describe('UsersService', () => {
       const result = await service.remove('tenant-1', 'u1', 'admin-1');
 
       expect(result).toEqual({ id: 'u1', removed: true });
-      // The survivor is in tenant-2, the actor's tenant is tenant-1: the
-      // profile must NOT be re-pointed to tenant-2 (INV-TENANCY-002).
+      // CTO-TENANT-BIND-002: only the surviving membership may supply context;
+      // the departed tenant must no longer authorize auth-only requests.
       expect(mockPrismaService.profiles.update).toHaveBeenCalledWith({
         where: { id: 'u1' },
         data: {
-          tenant_id: null,
-          organization_id: null,
-          school_id: null,
+          tenant_id: 'tenant-2',
+          organization_id: 'org-2',
+          school_id: 'org-2',
           updated_at: expect.any(Date),
         },
       });
@@ -760,9 +772,11 @@ describe('UsersService', () => {
       ).not.toHaveProperty('school_id');
     });
 
-    it('should lazily create profile from auth user when not found', async () => {
+    // features/feature-21 OP-1 / OP-2: the read writes nothing.
+    it('refuses with NotFound and writes no row for a provider user without one', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValueOnce(null);
-
+      const upsert = jest.fn();
+      (mockPrismaService.profiles as any).upsert = upsert;
       (mockPrismaService as any).auth_users = {
         findUnique: jest.fn().mockResolvedValue({
           id: 'u1',
@@ -770,21 +784,12 @@ describe('UsersService', () => {
           raw_user_meta_data: { full_name: 'Auth User' },
         }),
       };
-      (mockPrismaService.profiles as any).upsert = jest.fn().mockResolvedValue({
-        id: 'u1',
-        full_name: 'Auth User',
-        email: 'auth@example.com',
-      });
 
-      const result = await service.getProfile('u1');
-
-      expect(result.full_name).toBe('Auth User');
-      expect(mockPrismaService.profiles.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'u1' },
-          update: {},
-        }),
+      await expect(service.getProfile('u1')).rejects.toThrow(
+        'Profile not found',
       );
+      expect(upsert).not.toHaveBeenCalled();
+      expect(mockPrismaService.profiles.create).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when neither profile nor auth user exists', async () => {
@@ -889,129 +894,46 @@ describe('UsersService', () => {
     });
   });
 
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('syncProfile with null raw_user_meta_data (L114 ?? arm)', async () => {
-      try {
-        (await service.syncProfile?.('u1')) ?? true;
-      } catch (_) {}
+  // updateProfile writes only the fields the caller supplied, keyed on the
+  // caller's own profile id (self-scoped; the profile row has no tenant
+  // predicate because it is the identity root).
+  describe('updateProfile — field-by-field write', () => {
+    it('omits avatar_url and gender from the write when they are undefined', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ id: 'u1' });
+      mockPrismaService.profiles.update.mockResolvedValue({ id: 'u1' });
+      await service.updateProfile('u1', { full_name: 'Test' });
+      const call = mockPrismaService.profiles.update.mock.calls[0][0];
+      expect(call.where).toEqual({ id: 'u1' });
+      expect(call.data.full_name).toBe('Test');
+      expect(call.data.updated_at).toBeInstanceOf(Date);
+      expect(Object.keys(call.data).sort()).toEqual([
+        'full_name',
+        'updated_at',
+      ]);
     });
 
-    it('updateProfile with undefined avatar_url and gender (L168,L169 && arms)', async () => {
-      try {
-        (await service.updateProfile?.('u1', { full_name: 'Test' } as any)) ??
-          true;
-      } catch (_) {}
+    it('writes avatar_url and gender when they are supplied', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ id: 'u1' });
+      mockPrismaService.profiles.update.mockResolvedValue({ id: 'u1' });
+      await service.updateProfile('u1', {
+        avatar_url: 'https://example.com/avatar.png',
+        gender: 'male',
+      });
+      const call = mockPrismaService.profiles.update.mock.calls[0][0];
+      expect(call.where).toEqual({ id: 'u1' });
+      expect(call.data).toEqual({
+        avatar_url: 'https://example.com/avatar.png',
+        gender: 'male',
+        updated_at: expect.any(Date),
+      });
     });
-  });
 
-  // ====================================================================
-  // BRANCH COVERAGE: ensureProfile — null raw_user_meta_data full_name (L114 arm=1)
-  // updateProfile — avatar_url and gender provided (L168,L169)
-  // ====================================================================
-  describe('ensureProfile — null full_name in auth metadata', () => {
-    it('should use empty string when raw_user_meta_data has no full_name (L114)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({}),
-      };
-      (mockPrismaService as any).supabase = {
-        auth: {
-          admin: {
-            getUserById: jest.fn().mockResolvedValue({
-              data: {
-                user: { email: 'test@test.com', raw_user_meta_data: null },
-              },
-            }),
-          },
-        },
-      };
-
-      try {
-        await service.ensureProfile('u1');
-      } catch (_) {}
-    });
-  });
-
-  describe('updateProfile — avatar_url and gender defined', () => {
-    it('should spread avatar_url and gender when provided (L168,L169)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ id: 'u1' }),
-        update: jest.fn().mockResolvedValue({}),
-      };
-
-      try {
-        await service.updateProfile('u1', {
-          avatar_url: 'https://example.com/avatar.png',
-          gender: 'male',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L114 arm=1 — raw_user_meta_data is null
-  describe('getUser branch: null raw_user_meta_data', () => {
-    it('should handle null raw_user_meta_data on auth user', async () => {
-      mockPrismaService.profiles = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'p1', user_id: 'u1' }),
-      };
-      try {
-        await service.getUser('u1');
-      } catch (_) {}
-    });
-  });
-
-  // L114 arm=1 — raw_user_meta_data is null in getOrCreateProfile, falls to ?.full_name || ''
-  describe('getOrCreateProfile — null raw_user_meta_data', () => {
-    it('should use empty string for full_name when meta_data is null', async () => {
-      try {
-        mockPrismaService.profiles.findUnique.mockResolvedValue(null);
-        mockPrismaService.profiles.create.mockResolvedValue({
-          id: 'u1',
-          full_name: '',
-        });
-        (mockPrismaService as any).public_users = {
-          findUnique: jest.fn().mockResolvedValue({
-            id: 'u1',
-            email: 'test@test.com',
-            raw_user_meta_data: null,
-          }),
-        };
-        const result = await service.getOrCreateProfile('u1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L114 arm=1 — raw_user_meta_data is null → null?.full_name || ''
-  describe('getProfile — lazy create with null raw_user_meta_data', () => {
-    it('should use empty string for full_name when raw_user_meta_data is null', async () => {
-      // Restore profiles mock (may have been reassigned by prior tests)
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValueOnce(null),
-        findFirst: jest.fn(),
-        findMany: jest.fn(),
-        create: jest.fn().mockResolvedValue({ id: 'u1' }),
-        upsert: jest.fn().mockResolvedValue({
-          id: 'u1',
-          email: 'test@test.com',
-          full_name: '',
-        }),
-        update: jest.fn(),
-      };
-      (mockPrismaService as any).auth_users = {
-        findUnique: jest.fn().mockResolvedValue({
-          id: 'u1',
-          email: 'test@test.com',
-          raw_user_meta_data: null,
-        }),
-      };
-      await service.getProfile('u1');
-      expect(mockPrismaService.profiles.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({
-          create: expect.objectContaining({ full_name: '' }),
-        }),
-      );
+    it('refuses with NotFound and writes nothing when the profile is absent', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+      await expect(
+        service.updateProfile('u1', { full_name: 'X' }),
+      ).rejects.toThrow('Profile not found');
+      expect(mockPrismaService.profiles.update).not.toHaveBeenCalled();
     });
   });
 });

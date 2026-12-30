@@ -17,18 +17,16 @@ part 'create_assignment_reminders_dto.g.dart';
 @BuiltValue()
 abstract class CreateAssignmentRemindersDto
     implements
-        Built<
-          CreateAssignmentRemindersDto,
-          CreateAssignmentRemindersDtoBuilder
-        > {
+        Built<CreateAssignmentRemindersDto,
+            CreateAssignmentRemindersDtoBuilder> {
   @BuiltValueField(wireName: r'reminders')
   BuiltList<CreateAssignmentReminderDto> get reminders;
 
   CreateAssignmentRemindersDto._();
 
-  factory CreateAssignmentRemindersDto([
-    void updates(CreateAssignmentRemindersDtoBuilder b),
-  ]) = _$CreateAssignmentRemindersDto;
+  factory CreateAssignmentRemindersDto(
+          [void updates(CreateAssignmentRemindersDtoBuilder b)]) =
+      _$CreateAssignmentRemindersDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAssignmentRemindersDtoBuilder b) => b;
@@ -43,7 +41,7 @@ class _$CreateAssignmentRemindersDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateAssignmentRemindersDto,
-    _$CreateAssignmentRemindersDto,
+    _$CreateAssignmentRemindersDto
   ];
 
   @override
@@ -57,9 +55,8 @@ class _$CreateAssignmentRemindersDtoSerializer
     yield r'reminders';
     yield serializers.serialize(
       object.reminders,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CreateAssignmentReminderDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CreateAssignmentReminderDto)]),
     );
   }
 
@@ -69,11 +66,9 @@ class _$CreateAssignmentRemindersDtoSerializer
     CreateAssignmentRemindersDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -91,9 +86,8 @@ class _$CreateAssignmentRemindersDtoSerializer
         case r'reminders':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CreateAssignmentReminderDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CreateAssignmentReminderDto)]),
           ) as BuiltList<CreateAssignmentReminderDto>;
           result.reminders.replace(valueDes);
           break;

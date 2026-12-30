@@ -197,14 +197,21 @@ it('BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one sc
     tenant_id: F62.TENANT,
   });
   expect(
-    s.tables.schools.filter((r) => r.organization_id === created.organization_id),
+    s.tables.schools.filter(
+      (r) => r.organization_id === created.organization_id,
+    ),
   ).toHaveLength(1);
   expect(s.tables.institution_taxonomy_versions[0]).toMatchObject({
     organization_id: created.organization_id,
     institution_type: 'UNIVERSITY',
   });
 
-  for (const organization_type of ['university', 'campus', 'faculty', 'group']) {
+  for (const organization_type of [
+    'university',
+    'campus',
+    'faculty',
+    'group',
+  ]) {
     await expect(
       s.institutions.create(
         F62.actor,
@@ -214,9 +221,14 @@ it('BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one sc
         }),
         `f62-0496-${organization_type}`,
       ),
-    ).rejects.toMatchObject({ status: 422, code: 'INSTITUTION.LEAF_TYPE.INVALID' });
+    ).rejects.toMatchObject({
+      status: 422,
+      code: 'INSTITUTION.LEAF_TYPE.INVALID',
+    });
   }
-  expect(s.tables.organizations.filter((o) => o.type !== 'group')).toHaveLength(1);
+  expect(s.tables.organizations.filter((o) => o.type !== 'group')).toHaveLength(
+    1,
+  );
   expect(s.tables.schools).toHaveLength(1);
 
   const leafId = created.organization_id;
@@ -229,7 +241,9 @@ it('BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one sc
     schools: { create: jest.fn() },
     $executeRaw: jest.fn().mockResolvedValue(1),
   };
-  const metrics = { getSchoolBasic: jest.fn().mockResolvedValue({ id: leafId }) };
+  const metrics = {
+    getSchoolBasic: jest.fn().mockResolvedValue({ id: leafId }),
+  };
   const writer = new OrganizationSchoolWriteService(
     prisma as unknown as PrismaService,
     metrics as unknown as OrganizationMetricsService,

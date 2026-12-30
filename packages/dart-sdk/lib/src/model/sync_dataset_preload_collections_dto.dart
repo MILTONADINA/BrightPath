@@ -21,10 +21,8 @@ part 'sync_dataset_preload_collections_dto.g.dart';
 @BuiltValue()
 abstract class SyncDatasetPreloadCollectionsDto
     implements
-        Built<
-          SyncDatasetPreloadCollectionsDto,
-          SyncDatasetPreloadCollectionsDtoBuilder
-        > {
+        Built<SyncDatasetPreloadCollectionsDto,
+            SyncDatasetPreloadCollectionsDtoBuilder> {
   @BuiltValueField(wireName: r'students')
   BuiltList<JsonObject> get students;
 
@@ -42,9 +40,9 @@ abstract class SyncDatasetPreloadCollectionsDto
 
   SyncDatasetPreloadCollectionsDto._();
 
-  factory SyncDatasetPreloadCollectionsDto([
-    void updates(SyncDatasetPreloadCollectionsDtoBuilder b),
-  ]) = _$SyncDatasetPreloadCollectionsDto;
+  factory SyncDatasetPreloadCollectionsDto(
+          [void updates(SyncDatasetPreloadCollectionsDtoBuilder b)]) =
+      _$SyncDatasetPreloadCollectionsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncDatasetPreloadCollectionsDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$SyncDatasetPreloadCollectionsDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncDatasetPreloadCollectionsDto,
-    _$SyncDatasetPreloadCollectionsDto,
+    _$SyncDatasetPreloadCollectionsDto
   ];
 
   @override
@@ -103,11 +101,9 @@ class _$SyncDatasetPreloadCollectionsDtoSerializer
     SyncDatasetPreloadCollectionsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

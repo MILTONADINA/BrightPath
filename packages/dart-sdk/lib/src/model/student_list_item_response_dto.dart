@@ -51,9 +51,9 @@ abstract class StudentListItemResponseDto
 
   StudentListItemResponseDto._();
 
-  factory StudentListItemResponseDto([
-    void updates(StudentListItemResponseDtoBuilder b),
-  ]) = _$StudentListItemResponseDto;
+  factory StudentListItemResponseDto(
+          [void updates(StudentListItemResponseDtoBuilder b)]) =
+      _$StudentListItemResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentListItemResponseDtoBuilder b) => b;
@@ -68,7 +68,7 @@ class _$StudentListItemResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentListItemResponseDto,
-    _$StudentListItemResponseDto,
+    _$StudentListItemResponseDto
   ];
 
   @override
@@ -110,18 +110,16 @@ class _$StudentListItemResponseDtoSerializer
       yield r'student_enrollments';
       yield serializers.serialize(
         object.studentEnrollments,
-        specifiedType: const FullType(BuiltList, [
-          FullType(StudentListEnrollmentRefDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(StudentListEnrollmentRefDto)]),
       );
     }
     if (object.studentGuardians != null) {
       yield r'student_guardians';
       yield serializers.serialize(
         object.studentGuardians,
-        specifiedType: const FullType(BuiltList, [
-          FullType(StudentListGuardianLinkDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(StudentListGuardianLinkDto)]),
       );
     }
   }
@@ -132,11 +130,9 @@ class _$StudentListItemResponseDtoSerializer
     StudentListItemResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -189,18 +185,16 @@ class _$StudentListItemResponseDtoSerializer
         case r'student_enrollments':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StudentListEnrollmentRefDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(StudentListEnrollmentRefDto)]),
           ) as BuiltList<StudentListEnrollmentRefDto>;
           result.studentEnrollments.replace(valueDes);
           break;
         case r'student_guardians':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StudentListGuardianLinkDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(StudentListGuardianLinkDto)]),
           ) as BuiltList<StudentListGuardianLinkDto>;
           result.studentGuardians.replace(valueDes);
           break;

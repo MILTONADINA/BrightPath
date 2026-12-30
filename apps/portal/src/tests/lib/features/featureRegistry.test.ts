@@ -21,6 +21,7 @@ describe('featureRegistry', () => {
     });
 
     it('every entry has required fields', () => {
+      expect(Object.entries(FEATURE_REGISTRY).length).toBeGreaterThan(0);
       for (const [id, def] of Object.entries(FEATURE_REGISTRY)) {
         expect(def.feature_id, `feature_id missing for ${id}`).toBe(id);
         expect(def.label, `label missing for ${id}`).toBeTruthy();

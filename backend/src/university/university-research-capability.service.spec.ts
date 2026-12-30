@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -19,6 +20,7 @@ describe('FR-001 research capability catalogue (UniversityResearchCapabilityServ
   let service: UniversityResearchCapabilityService;
   const mockPrisma = {
     research_capability_grants: { findMany: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 

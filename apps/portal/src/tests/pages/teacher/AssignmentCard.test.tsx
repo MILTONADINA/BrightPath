@@ -60,18 +60,6 @@ const publishedAssignment = {
 };
 
 describe('AssignmentCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <AssignmentCard
-        assignment={draftAssignment}
-        onPublish={vi.fn()}
-        onClose={vi.fn()}
-        onDelete={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders assignment title', () => {
     const { getByText } = wrap(
       <AssignmentCard

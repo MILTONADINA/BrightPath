@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
+  WEBHOOK_ATTEMPT_TIMEOUT_MS,
   WEBHOOK_RESOLVER,
   resolveAndVet,
   systemWebhookResolver,
@@ -32,11 +33,16 @@ import {
 export class ProviderWebhookDeliveryService {
   constructor(
     private readonly prisma: PrismaService,
-    @Optional() @Inject(WEBHOOK_RESOLVER)
+    @Optional()
+    @Inject(WEBHOOK_RESOLVER)
     private readonly resolver: WebhookResolver = systemWebhookResolver,
   ) {}
 
-  async history(tenantId: string, subscriptionId: string, q: WebhookDeliveryHistoryQueryDto) {
+  async history(
+    tenantId: string,
+    subscriptionId: string,
+    q: WebhookDeliveryHistoryQueryDto,
+  ) {
     await this.subscription(tenantId, q.organization_id, subscriptionId);
     const limit = Math.min(q.limit ?? 25, 100);
     const rows = await this.prisma.webhook_deliveries.findMany({
@@ -71,31 +77,67 @@ export class ProviderWebhookDeliveryService {
       status_class: r.last_status_class,
       indeterminate: r.indeterminate,
       latency_ms: r.latency_ms,
-      next_attempt_at: r.next_attempt_at ? r.next_attempt_at.toISOString() : null,
+      next_attempt_at: r.next_attempt_at
+        ? r.next_attempt_at.toISOString()
+        : null,
       signing_key_id: r.signing_key_id,
     }));
-    return { data, next_cursor: rows.length > limit ? page[page.length - 1].id : null };
+    return {
+      data,
+      next_cursor: rows.length > limit ? page[page.length - 1].id : null,
+    };
   }
 
-  async replay(tenantId: string, actorId: string, subscriptionId: string, dto: WebhookReplayDeliveriesDto) {
-    const sub = await this.subscription(tenantId, dto.organization_id, subscriptionId);
+  async replay(
+    tenantId: string,
+    actorId: string,
+    subscriptionId: string,
+    dto: WebhookReplayDeliveriesDto,
+  ) {
+    const sub = await this.subscription(
+      tenantId,
+      dto.organization_id,
+      subscriptionId,
+    );
     if (sub.status !== 'ACTIVE') {
-      throw new DomainException(ErrorCode.WEBHOOK_DISABLED, 'This webhook is not active');
+      throw new DomainException(
+        ErrorCode.WEBHOOK_DISABLED,
+        'This webhook is not active',
+      );
     }
-    const decision = await resolveAndVet(sub.url, this.resolver, sub.verified_at !== null);
+    const decision = await resolveAndVet(
+      sub.url,
+      this.resolver,
+      sub.verified_at !== null,
+      Date.now() + WEBHOOK_ATTEMPT_TIMEOUT_MS,
+    );
     if (!decision.allow) {
       throw new DomainException(
         ErrorCode.WEBHOOK_DESTINATION_NOT_PUBLIC,
         'We could not reach this address. Check that it is a public HTTPS endpoint.',
       );
     }
-    const digest = requestDigest('webhook.replay', { subscriptionId, ...dto, delivery_ids: [...dto.delivery_ids].sort() });
+    const digest = requestDigest('webhook.replay', {
+      subscriptionId,
+      ...dto,
+      delivery_ids: [...dto.delivery_ids].sort(),
+    });
     const scope = { tenant_id: tenantId, organization_id: dto.organization_id };
     return this.prisma.$transaction(async (tx) => {
-      const prior = await priorIntentResult(tx, tenantId, dto.intent_id, digest);
+      const prior = await priorIntentResult(
+        tx,
+        tenantId,
+        dto.intent_id,
+        digest,
+      );
       if (prior) return prior as { replayed: number };
       const res = await tx.webhook_deliveries.updateMany({
-        where: { id: { in: dto.delivery_ids }, subscription_id: subscriptionId, ...scope, status: 'FAILED' },
+        where: {
+          id: { in: dto.delivery_ids },
+          subscription_id: subscriptionId,
+          ...scope,
+          status: 'FAILED',
+        },
         data: {
           status: 'PENDING',
           attempt: 0,
@@ -126,7 +168,11 @@ export class ProviderWebhookDeliveryService {
     });
   }
 
-  private async subscription(tenantId: string, organizationId: string, id: string) {
+  private async subscription(
+    tenantId: string,
+    organizationId: string,
+    id: string,
+  ) {
     const sub = await this.prisma.webhook_subscriptions.findFirst({
       where: { id, tenant_id: tenantId, organization_id: organizationId },
       select: { id: true, status: true, url: true, verified_at: true },

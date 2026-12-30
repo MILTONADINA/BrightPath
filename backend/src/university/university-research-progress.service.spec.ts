@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
@@ -57,6 +58,7 @@ describe('FR-008 progress check-ins (UniversityResearchProgressService)', () => 
   const mockTx = {
     research_progress_rules: { findFirst: jest.fn(), create: jest.fn() },
     research_progress_records: { create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 
@@ -66,6 +68,7 @@ describe('FR-008 progress check-ins (UniversityResearchProgressService)', () => 
     programs: { findFirst: jest.fn() },
     research_progress_rules: { findFirst: jest.fn() },
     research_progress_records: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };

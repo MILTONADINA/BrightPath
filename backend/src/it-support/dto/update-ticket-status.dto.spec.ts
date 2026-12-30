@@ -1,10 +1,16 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { IctSupportUpdateTicketStatusDto, TICKET_STATUSES } from './update-ticket-status.dto';
+import {
+  IctSupportUpdateTicketStatusDto,
+  TICKET_STATUSES,
+} from './update-ticket-status.dto';
 
 async function errorsFor(payload: Record<string, unknown>) {
   const dto = plainToInstance(IctSupportUpdateTicketStatusDto, payload);
-  const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+  const errors = await validate(dto, {
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  });
   return errors.map((e) => e.property);
 }
 
@@ -20,12 +26,28 @@ describe('IctSupportUpdateTicketStatusDto', () => {
   });
 
   it('requires a positive version for compare-and-set', async () => {
-    expect(await errorsFor({ intent_id: base.intent_id, status: 'open' })).toContain('version');
-    expect(await errorsFor({ ...base, status: 'open', version: 0 })).toContain('version');
+    expect(
+      await errorsFor({ intent_id: base.intent_id, status: 'open' }),
+    ).toContain('version');
+    expect(await errorsFor({ ...base, status: 'open', version: 0 })).toContain(
+      'version',
+    );
   });
 
   it('accepts only an opaque evidence reference', async () => {
-    expect(await errorsFor({ ...base, status: 'closed', evidence_ref: 'case-2026.11:42' })).toEqual([]);
-    expect(await errorsFor({ ...base, status: 'closed', evidence_ref: 'https://x.test/?token=1' })).toContain('evidence_ref');
+    expect(
+      await errorsFor({
+        ...base,
+        status: 'closed',
+        evidence_ref: 'case-2026.11:42',
+      }),
+    ).toEqual([]);
+    expect(
+      await errorsFor({
+        ...base,
+        status: 'closed',
+        evidence_ref: 'https://x.test/?token=1',
+      }),
+    ).toContain('evidence_ref');
   });
 });

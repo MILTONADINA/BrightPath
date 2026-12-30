@@ -5,7 +5,10 @@ import {
   requireCommCapability,
   type CommCapabilityGrantSource,
 } from './comm-capability-grants';
-import { toDispatchRecipientState } from './comm-dispatch-state.helper';
+import {
+  readDispatchStateRows,
+  toDispatchRecipientState,
+} from './comm-dispatch-state.helper';
 import type {
   CommDispatchStateQueryDto,
   CommDispatchStateResponseDto,
@@ -42,32 +45,51 @@ export class CommDispatchStateService {
     });
     const limit = Math.min(query.limit ?? 50, 100);
     const offset = query.offset ?? 0;
-    const rows = await this.prisma.comm_outbox.findMany({
-      where: {
-        tenant_id: tenantId,
-        organization_id: query.organization_id,
-        batch_intent_id: dispatchRef,
-      },
-      select: {
-        id: true,
-        recipient_relationship_id: true,
-        channel: true,
-        state: true,
-        delivery_state: true,
-        suppression_reason: true,
-        not_before: true,
-        updated_at: true,
-      },
-      orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
-      skip: offset,
-      take: limit + 1,
-    });
+    const rows = await readDispatchStateRows(
+      this.prisma,
+      tenantId,
+      query.organization_id,
+      dispatchRef,
+      limit,
+      offset,
+    );
     if (rows.length === 0 && offset === 0) {
       throw new NotFoundException(COMM_DISPATCH_NOT_FOUND);
     }
+    const page = rows.slice(0, limit);
+    const operationIds = page.flatMap((row) =>
+      row.recipient_operation_id ? [row.recipient_operation_id] : [],
+    );
+    const operations =
+      operationIds.length === 0
+        ? []
+        : await this.prisma.comm_recipient_operations.findMany({
+            where: {
+              tenant_id: tenantId,
+              organization_id: query.organization_id,
+              id: { in: operationIds },
+              message: {
+                tenant_id: tenantId,
+                organization_id: query.organization_id,
+                intent_id: dispatchRef,
+              },
+            },
+            select: { id: true, cost_minor: true, currency: true },
+            take: limit,
+          });
+    const costs = new Map(
+      operations.map((operation) => [operation.id, operation]),
+    );
     return {
       dispatch_ref: dispatchRef,
-      items: rows.slice(0, limit).map(toDispatchRecipientState),
+      items: page.map((row) =>
+        toDispatchRecipientState(
+          row,
+          row.recipient_operation_id
+            ? (costs.get(row.recipient_operation_id) ?? null)
+            : null,
+        ),
+      ),
       limit,
       offset,
       has_more: rows.length > limit,

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "classes": ["GLOBAL_REFERENCE", "IDENTITY_CONTROL_PLANE", "PLATFORM_CONTROL_PLANE"],
+  "entries": [
+    { "table": "fixture_identity_clean", "class": "IDENTITY_CONTROL_PLANE", "reason": "fixture" },
+    { "table": "fixture_identity_policy", "class": "IDENTITY_CONTROL_PLANE", "reason": "fixture" },
+    { "table": "fixture_identity_grant", "class": "IDENTITY_CONTROL_PLANE", "reason": "fixture" },
+    { "table": "fixture_identity_rls_off", "class": "IDENTITY_CONTROL_PLANE", "reason": "fixture" },
+    { "table": "fixture_identity_unrevoked", "class": "IDENTITY_CONTROL_PLANE", "reason": "fixture" },
+    { "table": "fixture_identity_unlisted", "class": "PLATFORM_CONTROL_PLANE", "reason": "fixture: listed under another class" },
+    { "table": "fixture_identity_tenant", "class": "IDENTITY_CONTROL_PLANE", "reason": "fixture" },
+    { "table": "fixture_identity_undeclared", "class": "IDENTITY_CONTROL_PLANE", "reason": "fixture" }
+  ]
+}

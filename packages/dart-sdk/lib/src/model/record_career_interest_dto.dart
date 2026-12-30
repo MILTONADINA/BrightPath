@@ -31,9 +31,9 @@ abstract class RecordCareerInterestDto
 
   RecordCareerInterestDto._();
 
-  factory RecordCareerInterestDto([
-    void updates(RecordCareerInterestDtoBuilder b),
-  ]) = _$RecordCareerInterestDto;
+  factory RecordCareerInterestDto(
+          [void updates(RecordCareerInterestDtoBuilder b)]) =
+      _$RecordCareerInterestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordCareerInterestDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$RecordCareerInterestDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordCareerInterestDto,
-    _$RecordCareerInterestDto,
+    _$RecordCareerInterestDto
   ];
 
   @override
@@ -86,11 +86,9 @@ class _$RecordCareerInterestDtoSerializer
     RecordCareerInterestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

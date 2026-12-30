@@ -82,9 +82,9 @@ abstract class ConfigurePaymentGatewayDto
 
   ConfigurePaymentGatewayDto._();
 
-  factory ConfigurePaymentGatewayDto([
-    void updates(ConfigurePaymentGatewayDtoBuilder b),
-  ]) = _$ConfigurePaymentGatewayDto;
+  factory ConfigurePaymentGatewayDto(
+          [void updates(ConfigurePaymentGatewayDtoBuilder b)]) =
+      _$ConfigurePaymentGatewayDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConfigurePaymentGatewayDtoBuilder b) => b;
@@ -99,7 +99,7 @@ class _$ConfigurePaymentGatewayDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConfigurePaymentGatewayDto,
-    _$ConfigurePaymentGatewayDto,
+    _$ConfigurePaymentGatewayDto
   ];
 
   @override
@@ -209,11 +209,9 @@ class _$ConfigurePaymentGatewayDtoSerializer
     ConfigurePaymentGatewayDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

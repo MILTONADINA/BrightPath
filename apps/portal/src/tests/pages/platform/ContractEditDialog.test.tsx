@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -69,17 +69,40 @@ const sampleContract = {
 };
 
 describe('ContractEditDialog', () => {
-  it('renders without crashing with open=false', () => {
-    const { container } = wrap(
+  it('Save sends the edited contract to onSave and Cancel closes via onOpenChange(false)', () => {
+    const onSave = vi.fn();
+    const onOpenChange = vi.fn();
+    const { getByText } = wrap(
+      <ContractEditDialog
+        open={true}
+        onOpenChange={onOpenChange}
+        editing={sampleContract}
+        setEditing={vi.fn()}
+        onSave={onSave}
+      />
+    );
+    fireEvent.click(getByText('Save'));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledWith(sampleContract);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    fireEvent.click(getByText('Cancel'));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('Save with no contract being edited does not call onSave', () => {
+    const onSave = vi.fn();
+    const { getByText } = wrap(
       <ContractEditDialog
         open={false}
         onOpenChange={vi.fn()}
         editing={null}
         setEditing={vi.fn()}
-        onSave={vi.fn()}
+        onSave={onSave}
       />
     );
-    expect(container).toBeTruthy();
+    fireEvent.click(getByText('Save'));
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('renders dialog element', () => {

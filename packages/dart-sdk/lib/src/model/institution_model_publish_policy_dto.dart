@@ -28,10 +28,8 @@ part 'institution_model_publish_policy_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelPublishPolicyDto
     implements
-        Built<
-          InstitutionModelPublishPolicyDto,
-          InstitutionModelPublishPolicyDtoBuilder
-        > {
+        Built<InstitutionModelPublishPolicyDto,
+            InstitutionModelPublishPolicyDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -62,9 +60,9 @@ abstract class InstitutionModelPublishPolicyDto
 
   InstitutionModelPublishPolicyDto._();
 
-  factory InstitutionModelPublishPolicyDto([
-    void updates(InstitutionModelPublishPolicyDtoBuilder b),
-  ]) = _$InstitutionModelPublishPolicyDto;
+  factory InstitutionModelPublishPolicyDto(
+          [void updates(InstitutionModelPublishPolicyDtoBuilder b)]) =
+      _$InstitutionModelPublishPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelPublishPolicyDtoBuilder b) => b;
@@ -79,7 +77,7 @@ class _$InstitutionModelPublishPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelPublishPolicyDto,
-    _$InstitutionModelPublishPolicyDto,
+    _$InstitutionModelPublishPolicyDto
   ];
 
   @override
@@ -157,11 +155,9 @@ class _$InstitutionModelPublishPolicyDtoSerializer
     InstitutionModelPublishPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

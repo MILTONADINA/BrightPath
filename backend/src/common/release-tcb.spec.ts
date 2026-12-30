@@ -26,7 +26,13 @@ const policy: BootPolicy = {
 
 function healthy(): TcbObservation {
   return {
-    components: TCB_COMPONENTS.map((c) => ({ component: c, digest: digests[c], reachable: true, permitted: true, response_received: true })),
+    components: TCB_COMPONENTS.map((c) => ({
+      component: c,
+      digest: digests[c],
+      reachable: true,
+      permitted: true,
+      response_received: true,
+    })),
     clock_skew_ms: 10,
     local_disable_policy_digest: DISABLE,
   };
@@ -34,13 +40,18 @@ function healthy(): TcbObservation {
 
 function inject(component: TcbComponent, fault: TcbFault): TcbObservation {
   const o = healthy();
-  if (fault === 'CLOCK_SKEWED') return { ...o, clock_skew_ms: component === 'CLOCK_SOURCE' ? null : 120_000 };
+  if (fault === 'CLOCK_SKEWED')
+    return {
+      ...o,
+      clock_skew_ms: component === 'CLOCK_SOURCE' ? null : 120_000,
+    };
   return {
     ...o,
     components: o.components.flatMap((c) => {
       if (c.component !== component) return [c];
       if (fault === 'REMOVED') return [];
-      if (fault === 'CORRUPTED') return [{ ...c, digest: contentAddress('tampered') }];
+      if (fault === 'CORRUPTED')
+        return [{ ...c, digest: contentAddress('tampered') }];
       if (fault === 'DENIED') return [{ ...c, permitted: false }];
       return [{ ...c, response_received: false }];
     }),
@@ -50,7 +61,12 @@ function inject(component: TcbComponent, fault: TcbFault): TcbObservation {
 describe('FR-011 content-addressed TCB admitted by an independent boot policy', () => {
   it('FR-011 a healthy TCB establishes from the approved root', () => {
     const state = establishTcb(policy, healthy());
-    expect(state).toMatchObject({ established: true, product_operations_available: true, disable_path_available: true, faults: [] });
+    expect(state).toMatchObject({
+      established: true,
+      product_operations_available: true,
+      disable_path_available: true,
+      faults: [],
+    });
   });
 
   it('FR-011 the content address is a deterministic sha256', () => {
@@ -62,13 +78,22 @@ describe('FR-011 content-addressed TCB admitted by an independent boot policy', 
   it('FR-011 a boot policy sourced from the manifest or environment is circular trust', () => {
     for (const source of ['MANIFEST', 'ENVIRONMENT'] as const) {
       const state = establishTcb({ ...policy, source }, healthy());
-      expect(state).toMatchObject({ established: false, policy_refusal: 'CIRCULAR_TRUST', product_operations_available: false });
+      expect(state).toMatchObject({
+        established: false,
+        policy_refusal: 'CIRCULAR_TRUST',
+        product_operations_available: false,
+      });
     }
   });
 
   it('FR-011 a policy missing a component digest is incomplete', () => {
-    const partial = { ...policy, component_digests: { ...digests, OPERATION_GATE: '' } };
-    expect(establishTcb(partial, healthy()).policy_refusal).toBe('POLICY_INCOMPLETE');
+    const partial = {
+      ...policy,
+      component_digests: { ...digests, OPERATION_GATE: '' },
+    };
+    expect(establishTcb(partial, healthy()).policy_refusal).toBe(
+      'POLICY_INCOMPLETE',
+    );
   });
 });
 
@@ -106,8 +131,13 @@ describe('FR-013 activation fails closed on dependency faults', () => {
   });
 
   it('FR-013 a skewed clock fails activation but keeps disable and reconciliation', () => {
-    const skewed = establishTcb(policy, { ...healthy(), clock_skew_ms: 3_600_000 });
-    expect(decideActivation({ ...facts, tcb: skewed }).denials).toContain('TCB_NOT_ESTABLISHED');
+    const skewed = establishTcb(policy, {
+      ...healthy(),
+      clock_skew_ms: 3_600_000,
+    });
+    expect(decideActivation({ ...facts, tcb: skewed }).denials).toContain(
+      'TCB_NOT_ESTABLISHED',
+    );
     expect(availableControlActions(skewed)).toEqual({
       activate: false,
       admit: false,
@@ -119,16 +149,21 @@ describe('FR-013 activation fails closed on dependency faults', () => {
 });
 
 describe('US-39.4 a minimal trusted bootstrap survives its dependencies failing', () => {
-  const matrix = TCB_COMPONENTS.flatMap((c) => TCB_FAULTS.map((f) => [c, f] as const));
+  const matrix = TCB_COMPONENTS.flatMap((c) =>
+    TCB_FAULTS.map((f) => [c, f] as const),
+  );
 
-  it.each(matrix)('US-39.4 %s %s exposes no product operation and keeps the disable path', (component, fault) => {
-    const state = establishTcb(policy, inject(component, fault));
-    expect(state.established).toBe(false);
-    expect(state.product_operations_available).toBe(false);
-    expect(state.disable_path_available).toBe(true);
-    expect(state.reconciliation_available).toBe(true);
-    expect(state.faults.length).toBeGreaterThan(0);
-  });
+  it.each(matrix)(
+    'US-39.4 %s %s exposes no product operation and keeps the disable path',
+    (component, fault) => {
+      const state = establishTcb(policy, inject(component, fault));
+      expect(state.established).toBe(false);
+      expect(state.product_operations_available).toBe(false);
+      expect(state.disable_path_available).toBe(true);
+      expect(state.reconciliation_available).toBe(true);
+      expect(state.faults.length).toBeGreaterThan(0);
+    },
+  );
 
   it('US-39.4 the fault matrix covers 8 components x 5 faults', () => {
     expect(matrix).toHaveLength(40);
@@ -152,7 +187,10 @@ describe('US-39.4 a minimal trusted bootstrap survives its dependencies failing'
   });
 
   it('US-39.4 a tampered local disable policy is detected, not trusted', () => {
-    const state = establishTcb(policy, { ...healthy(), local_disable_policy_digest: contentAddress('evil') });
+    const state = establishTcb(policy, {
+      ...healthy(),
+      local_disable_policy_digest: contentAddress('evil'),
+    });
     expect(state.disable_path_available).toBe(false);
   });
 });
@@ -164,7 +202,11 @@ describe('BPA-TYPED-OFFLINE D3', () => {
       for (const fault of TCB_FAULTS) {
         const state = establishTcb(policy, inject(component, fault));
         expect(state.product_operations_available).toBe(false);
-        expect(availableControlActions(state)).toMatchObject({ activate: false, emergency_disable: true, reconcile_initiated: true });
+        expect(availableControlActions(state)).toMatchObject({
+          activate: false,
+          emergency_disable: true,
+          reconcile_initiated: true,
+        });
       }
     }
   });
@@ -172,12 +214,19 @@ describe('BPA-TYPED-OFFLINE D3', () => {
   it('BP-BLUEPRINT-0020-R03-AC-001: deleted catalogue mapping rejects admission (TCB)', () => {
     const missingGate = { ...digests } as Record<string, string>;
     delete missingGate.OPERATION_GATE;
-    expect(establishTcb({ ...policy, component_digests: missingGate as typeof digests }, healthy())).toMatchObject({
+    expect(
+      establishTcb(
+        { ...policy, component_digests: missingGate as typeof digests },
+        healthy(),
+      ),
+    ).toMatchObject({
       established: false,
       policy_refusal: 'POLICY_INCOMPLETE',
       product_operations_available: false,
     });
-    expect(establishTcb({ ...policy, source: 'MANIFEST' }, healthy()).policy_refusal).toBe('CIRCULAR_TRUST');
+    expect(
+      establishTcb({ ...policy, source: 'MANIFEST' }, healthy()).policy_refusal,
+    ).toBe('CIRCULAR_TRUST');
   });
 
   it('BP-BLUEPRINT-0384-R01-AC-001: bootstrap loads the key registry without a business profile; unknown key or old generation denies', () => {
@@ -194,8 +243,14 @@ describe('BPA-TYPED-OFFLINE D3', () => {
       audit_receipt_available: true,
     };
     expect(decideActivation(base).allow).toBe(true);
-    expect(decideActivation({ ...base, all_keys_known: false }).denials).toContain('UNKNOWN_KEY');
-    expect(decideActivation({ ...base, quorum: 2 }).denials).toContain('INSUFFICIENT_QUORUM');
-    expect(decideActivation({ ...base, presented_generation: 2 }).denials).toContain('OLDER_GENERATION');
+    expect(
+      decideActivation({ ...base, all_keys_known: false }).denials,
+    ).toContain('UNKNOWN_KEY');
+    expect(decideActivation({ ...base, quorum: 2 }).denials).toContain(
+      'INSUFFICIENT_QUORUM',
+    );
+    expect(
+      decideActivation({ ...base, presented_generation: 2 }).denials,
+    ).toContain('OLDER_GENERATION');
   });
 });

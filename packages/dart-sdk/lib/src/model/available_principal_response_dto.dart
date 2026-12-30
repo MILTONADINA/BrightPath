@@ -17,10 +17,8 @@ part 'available_principal_response_dto.g.dart';
 @BuiltValue()
 abstract class AvailablePrincipalResponseDto
     implements
-        Built<
-          AvailablePrincipalResponseDto,
-          AvailablePrincipalResponseDtoBuilder
-        > {
+        Built<AvailablePrincipalResponseDto,
+            AvailablePrincipalResponseDtoBuilder> {
   /// Auth user identifier accepted by assign-principal
   @BuiltValueField(wireName: r'id')
   String get id;
@@ -33,9 +31,9 @@ abstract class AvailablePrincipalResponseDto
 
   AvailablePrincipalResponseDto._();
 
-  factory AvailablePrincipalResponseDto([
-    void updates(AvailablePrincipalResponseDtoBuilder b),
-  ]) = _$AvailablePrincipalResponseDto;
+  factory AvailablePrincipalResponseDto(
+          [void updates(AvailablePrincipalResponseDtoBuilder b)]) =
+      _$AvailablePrincipalResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AvailablePrincipalResponseDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$AvailablePrincipalResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AvailablePrincipalResponseDto,
-    _$AvailablePrincipalResponseDto,
+    _$AvailablePrincipalResponseDto
   ];
 
   @override
@@ -88,11 +86,9 @@ class _$AvailablePrincipalResponseDtoSerializer
     AvailablePrincipalResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

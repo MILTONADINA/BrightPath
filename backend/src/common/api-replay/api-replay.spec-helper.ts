@@ -27,9 +27,11 @@ export class FakeReplayDb {
   killAfterCommit = false;
 
   readonly idempotency_keys = {
-    findFirst: async (args: { where: { key: string; tenant_id: string } }) => {
+    findFirst: (args: { where: { key: string; tenant_id: string } }) => {
       const r = this.rows.get(args.where.key);
-      return r && r.tenant_id === args.where.tenant_id ? r : null;
+      return Promise.resolve(
+        r && r.tenant_id === args.where.tenant_id ? r : null,
+      );
     },
   };
 
@@ -52,27 +54,36 @@ export class FakeReplayDb {
           });
           staged.set(data.key, { ...data, response: null, status_code: null });
         },
-        update: async ({
+        update: ({
           where,
           data,
         }: {
-          where: { key: string };
+          where: { key: string; tenant_id: string };
           data: Row;
         }) => {
-          const base = staged.get(where.key) ?? this.rows.get(where.key);
-          if (!base) throw new Error(`missing idempotency row ${where.key}`);
+          const found = staged.get(where.key) ?? this.rows.get(where.key);
+          // Like Prisma's extended unique where: a row of another tenant (or a
+          // where without the tenant predicate) matches nothing (INV-TENANCY-001).
+          const base =
+            found && found.tenant_id === where.tenant_id ? found : undefined;
+          if (!base)
+            return Promise.reject(
+              new Error(`missing idempotency row ${where.key}`),
+            );
           staged.set(where.key, { ...base, ...data });
+
+          return Promise.resolve();
         },
       },
       business: {
-        insert: async (tenantId: string, intentId: string) => {
+        insert: (tenantId: string, intentId: string) => {
           const id = `${tenantId}:${intentId}`;
           if (this.businessIntents.has(id) || stagedIntents.includes(id)) {
-            throw uniqueViolation(['tenant_id', 'intent_id']);
+            return Promise.reject(uniqueViolation(['tenant_id', 'intent_id']));
           }
           stagedIntents.push(id);
           stagedAudit += 1;
-          return { id };
+          return Promise.resolve({ id });
         },
       },
     };

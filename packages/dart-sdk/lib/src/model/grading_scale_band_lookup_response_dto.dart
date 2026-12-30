@@ -18,10 +18,8 @@ part 'grading_scale_band_lookup_response_dto.g.dart';
 @BuiltValue()
 abstract class GradingScaleBandLookupResponseDto
     implements
-        Built<
-          GradingScaleBandLookupResponseDto,
-          GradingScaleBandLookupResponseDtoBuilder
-        > {
+        Built<GradingScaleBandLookupResponseDto,
+            GradingScaleBandLookupResponseDtoBuilder> {
   @BuiltValueField(wireName: r'version_no')
   num get versionNo;
 
@@ -34,9 +32,9 @@ abstract class GradingScaleBandLookupResponseDto
 
   GradingScaleBandLookupResponseDto._();
 
-  factory GradingScaleBandLookupResponseDto([
-    void updates(GradingScaleBandLookupResponseDtoBuilder b),
-  ]) = _$GradingScaleBandLookupResponseDto;
+  factory GradingScaleBandLookupResponseDto(
+          [void updates(GradingScaleBandLookupResponseDtoBuilder b)]) =
+      _$GradingScaleBandLookupResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GradingScaleBandLookupResponseDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$GradingScaleBandLookupResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     GradingScaleBandLookupResponseDto,
-    _$GradingScaleBandLookupResponseDto,
+    _$GradingScaleBandLookupResponseDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$GradingScaleBandLookupResponseDtoSerializer
     GradingScaleBandLookupResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

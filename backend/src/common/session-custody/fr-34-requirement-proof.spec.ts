@@ -247,7 +247,11 @@ describe('BP-BLUEPRINT-0156-001 versioned security parameters', () => {
   });
 
   it('BP-BLUEPRINT-0156-001 FR-006: budgets are per identifier with coarse address ceiling, env-settable, planning values', () => {
+    // INV-SEC-123 (changed expectation): the address ceiling is report-only
+    // only in an explicit development or test runtime; any other runtime, or
+    // an absent NODE_ENV, enforces it without a recorded measurement id.
     const env = {
+      NODE_ENV: 'test',
       AUTH_LOGIN_IDENTIFIER_LIMIT: '5',
       AUTH_LOGIN_IDENTIFIER_WINDOW_SECONDS: '900',
       AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE: '60',

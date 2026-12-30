@@ -49,9 +49,9 @@ abstract class WorkLeaveQrObservationDto
 
   WorkLeaveQrObservationDto._();
 
-  factory WorkLeaveQrObservationDto([
-    void updates(WorkLeaveQrObservationDtoBuilder b),
-  ]) = _$WorkLeaveQrObservationDto;
+  factory WorkLeaveQrObservationDto(
+          [void updates(WorkLeaveQrObservationDtoBuilder b)]) =
+      _$WorkLeaveQrObservationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveQrObservationDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$WorkLeaveQrObservationDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveQrObservationDto,
-    _$WorkLeaveQrObservationDto,
+    _$WorkLeaveQrObservationDto
   ];
 
   @override
@@ -120,11 +120,9 @@ class _$WorkLeaveQrObservationDtoSerializer
     WorkLeaveQrObservationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,9 +154,8 @@ class _$WorkLeaveQrObservationDtoSerializer
         case r'direction':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WorkLeaveQrObservationDtoDirectionEnum,
-            ),
+            specifiedType:
+                const FullType(WorkLeaveQrObservationDtoDirectionEnum),
           ) as WorkLeaveQrObservationDtoDirectionEnum;
           result.direction = valueDes;
           break;

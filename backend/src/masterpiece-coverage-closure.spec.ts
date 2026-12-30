@@ -622,38 +622,34 @@ describe('masterpiece statement coverage closure', () => {
       ).rejects.toThrow(/No route-authorizing role row/);
     });
 
-    it('rejects a partial grade inventory before any permission check', async () => {
-      const findMany = jest.fn().mockResolvedValue([]);
+    it('refuses a reviewer who holds no grant before any grade is read, whether or not the grade exists', async () => {
+      // Batch 37: grade review takes its authority from a live school grant
+      // (BP-GRADE-APPROVE-001), read FIRST, so a grant-less caller gets one
+      // answer and cannot learn whether a grade exists. The earlier order
+      // (inventory before permission) was an existence oracle.
+      for (const found of [
+        [],
+        [{ id: 'grade-1', subjects: { department_id: null } }],
+      ]) {
+        const findMany = jest.fn().mockResolvedValue(found);
+        const grants = jest.fn().mockResolvedValue([]);
 
-      await expect(
-        assertCanVerifyGrades(
-          asPrisma({ grades: { findMany } }),
-          ['grade-1'],
-          'tenant-1',
-          'actor-1',
-          ['hod'],
-          [{ role: 'hod', organization_id: 'school-a' }],
-        ),
-      ).rejects.toThrow('One or more grades were not found');
-    });
-
-    it('rejects grades without an owning subject department', async () => {
-      const findMany = jest
-        .fn()
-        .mockResolvedValue([
-          { id: 'grade-1', subjects: { department_id: null } },
-        ]);
-
-      await expect(
-        assertCanVerifyGrades(
-          asPrisma({ grades: { findMany } }),
-          ['grade-1'],
-          'tenant-1',
-          'actor-1',
-          ['hod'],
-          [{ role: 'hod', organization_id: 'school-a' }],
-        ),
-      ).rejects.toThrow(/department you head/);
+        await expect(
+          assertCanVerifyGrades(
+            asPrisma({
+              grades: { findMany },
+              access_grants: { findMany: grants },
+            }),
+            ['grade-1'],
+            'tenant-1',
+            'actor-1',
+            ['hod'],
+            [{ role: 'hod', organization_id: 'school-a' }],
+          ),
+        ).rejects.toThrow('This operation is not permitted.');
+        expect(grants).toHaveBeenCalledTimes(1);
+        expect(findMany).not.toHaveBeenCalled();
+      }
     });
 
     it('rejects an unscoped legacy delegation revoke', async () => {

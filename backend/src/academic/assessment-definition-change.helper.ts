@@ -150,6 +150,7 @@ export async function changeDefinition(
           supersedes_version: current.version,
           responsible_actor_count: actorIds.length,
         },
+        'academic.assessment_definition.change',
       );
       return {
         ...toDefinitionVersionDto(identity, row, actorIds),

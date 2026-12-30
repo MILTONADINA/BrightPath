@@ -134,11 +134,6 @@ describe('BrandingStep', () => {
     vi.mocked(updateTenantConfig).mockResolvedValue({} as never);
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<BrandingStep {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Customize Your Branding title', () => {
     wrap(<BrandingStep {...defaultProps} />);
     expect(screen.getByText('Customize Your Branding')).toBeTruthy();

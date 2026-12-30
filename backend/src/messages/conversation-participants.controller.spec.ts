@@ -30,10 +30,6 @@ describe('ConversationParticipantsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('addParticipants forwards id, userIds, sub and tenant', async () => {
     participants.addParticipants.mockResolvedValue({ added: 2 });
     const req = { user: { sub: 'u-1', tenant_id: 't-1' } };

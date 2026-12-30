@@ -20,9 +20,12 @@ describe('FR-016 register cells gate activation', () => {
     const rows = Object.keys(ALUMNI_OUTCOMES_REGISTER);
     expect(rows).toHaveLength(8);
     for (const row of rows) {
-      const cells = ALUMNI_OUTCOMES_REGISTER[row as keyof typeof ALUMNI_OUTCOMES_REGISTER];
+      const cells =
+        ALUMNI_OUTCOMES_REGISTER[row as keyof typeof ALUMNI_OUTCOMES_REGISTER];
       expect(cells.BP_GLOBAL_AC_013).toBe('APPLIES');
-      expect(GLOBAL_AC_COLUMNS.slice(0, 12).every((c) => cells[c] === 'PENDING')).toBe(true);
+      expect(
+        GLOBAL_AC_COLUMNS.slice(0, 12).every((c) => cells[c] === 'PENDING'),
+      ).toBe(true);
       expect(rowActivationBlockers(row)).toHaveLength(12);
       expect(isRowActivatable(row)).toBe(false);
     }
@@ -37,23 +40,34 @@ describe('FR-016 register cells gate activation', () => {
   });
 
   it('an unknown row is fully blocked', () => {
-    expect(rowActivationBlockers('BP-BLUEPRINT-9999-001')).toEqual([...GLOBAL_AC_COLUMNS]);
+    expect(rowActivationBlockers('BP-BLUEPRINT-9999-001')).toEqual([
+      ...GLOBAL_AC_COLUMNS,
+    ]);
   });
 
   it('a fully discharged row would be activatable (mutation anchor)', () => {
-    const discharged = Object.fromEntries(GLOBAL_AC_COLUMNS.map((c) => [c, 'APPLIES']));
+    const discharged = Object.fromEntries(
+      GLOBAL_AC_COLUMNS.map((c) => [c, 'APPLIES']),
+    );
     expect(isRowActivatable('R', { R: discharged as never })).toBe(true);
   });
 
   it('capability grants are deny-by-default (OWNER-GRANT-001 undecided)', () => {
     expect(ALUMNI_OUTCOMES_GRANTS).toEqual({});
     expect(
-      rolesHoldAlumniOutcomesCapability(['admin', 'principal'], 'alumni.outcomes.metric.read'),
+      rolesHoldAlumniOutcomesCapability(
+        ['admin', 'principal'],
+        'alumni.outcomes.metric.read',
+      ),
     ).toBe(false);
     expect(
-      rolesHoldAlumniOutcomesCapability(['admin'], 'alumni.outcomes.metric.read', {
-        admin: ['alumni.outcomes.metric.read'],
-      }),
+      rolesHoldAlumniOutcomesCapability(
+        ['admin'],
+        'alumni.outcomes.metric.read',
+        {
+          admin: ['alumni.outcomes.metric.read'],
+        },
+      ),
     ).toBe(true);
   });
 });

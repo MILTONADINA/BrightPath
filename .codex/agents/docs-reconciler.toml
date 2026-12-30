@@ -13,10 +13,11 @@ IRON RULES:
    a command + raw output from GROUND_TRUTH or a findings file. Every row you
    touch gets "MEASURED <date>, evidence: <file/section>".
 2. Stale facts you must correct everywhere you find them: backend deploys on
-   VERCEL (not Render); Prisma 7 (not 6); portal ~360 routes (not 56);
-   path-to-regexp resolves to 8.4.2; role names per backend app-roles.ts
-   ('security', no vice_principal/security_guard); coverage policy = backend
-   99/99/99/80 enforced + portal/flutter measured-baseline ratchet.
+   VERCEL (not Render); Prisma 7 (not 6); role names per backend app-roles.ts
+   ('security', no vice_principal/security_guard); coverage policy = the
+   backend floors in docs/audit/VERIFICATION.md §9 (enforced) +
+   portal/flutter measured-baseline ratchet. Route counts and dependency
+   versions are re-measured, never copied from an earlier document.
 3. Registers (STACK_GAPS.md, TECH_DEBT.md): every item ends CLOSED-with-evidence
    or DEFERRED-with-explicit-trigger. Append new findings with priority+trigger.
    Update the "Last updated" header.

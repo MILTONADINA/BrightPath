@@ -200,14 +200,16 @@ describe('POST /auth/identity/:userId/reauth proof contract', () => {
 describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
   it('BP-BLUEPRINT-0419-AC-001 Local biometric unlock with an expired server elevation still denies the elevated operation', async () => {
     const now = Date.now();
-    const findFirst = jest.fn(
-      ({ where }: { where: { session_id: string } }) =>
-        Promise.resolve(
-          where.session_id === 'session-B'
-            ? { authenticated_at: new Date(now - 5_000), method: 'password' }
-            : // session A: proof exists but is far outside the freshness window
-              { authenticated_at: new Date(now - 24 * 60 * 60_000), method: 'password' },
-        ),
+    const findFirst = jest.fn(({ where }: { where: { session_id: string } }) =>
+      Promise.resolve(
+        where.session_id === 'session-B'
+          ? { authenticated_at: new Date(now - 5_000), method: 'password' }
+          : // session A: proof exists but is far outside the freshness window
+            {
+              authenticated_at: new Date(now - 24 * 60 * 60_000),
+              method: 'password',
+            },
+      ),
     );
     const guard = new RecentReauthGuard({
       session_reauth_proofs: { findFirst },
@@ -215,6 +217,9 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
     const localUnlock = localPresenceGrantsNothing('SUCCESS');
     const contextFor = (sessionId: string) =>
       ({
+        // Nest always names the controller and handler; the guard routes on both.
+        getClass: () => ({ name: 'ReauthProbeController' }),
+        getHandler: () => ({ name: 'probe' }),
         switchToHttp: () => ({
           getRequest: () => ({
             headers: { 'x-local-biometric': 'success' },
@@ -226,7 +231,9 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
 
     expect(localUnlock.serverElevation).toBe(false);
     expect(localUnlock.serverMfa).toBe(false);
-    await expect(guard.canActivate(contextFor('session-A'))).rejects.toMatchObject({
+    await expect(
+      guard.canActivate(contextFor('session-A')),
+    ).rejects.toMatchObject({
       status: 403,
       response: {
         code: 'AUTH.REAUTH.REQUIRED',
@@ -239,6 +246,8 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
         where: expect.objectContaining({ session_id: 'session-A' }),
       }),
     );
-    await expect(guard.canActivate(contextFor('session-B'))).resolves.toBe(true);
+    await expect(guard.canActivate(contextFor('session-B'))).resolves.toBe(
+      true,
+    );
   });
 });

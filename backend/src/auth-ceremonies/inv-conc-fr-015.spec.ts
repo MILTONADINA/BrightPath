@@ -8,7 +8,7 @@ import {
   prismaDouble,
   SandboxProvider,
 } from './auth-ceremonies.fixtures.spec-helper';
-import { AuthCeremonyStore } from './auth-ceremony.store';
+import { ceremonyStoreSqlDouble } from './auth-ceremonies.fixtures.spec-helper';
 import {
   CEREMONY_EFFECT_CARDINALITY,
   claimEffect,
@@ -30,7 +30,7 @@ function recovery() {
   const provider = new SandboxProvider();
   const sent: Array<{ token: string }> = [];
   const { db } = prismaDouble({
-    public_users: { findFirst: async () => ({ id: USER }) },
+    public_users: { findMany: async () => [{ id: USER }] },
   });
   const prisma = db as unknown as PrismaService;
   const budgets = new MemoryBudgets() as unknown as AuthAbuseBudgetService;
@@ -210,11 +210,11 @@ describe('INV-CONC-023 FR-015: one-use credential success replays only its exact
       .fn()
       .mockResolvedValueOnce([{ id: 'c1' }])
       .mockResolvedValueOnce([]);
-    const store = new AuthCeremonyStore({ $queryRaw: q } as never);
+    const store = ceremonyStoreSqlDouble(q);
     await expect(store.claim('c1', 'i1')).resolves.toBe(true);
     await expect(store.claim('c1', 'i2')).resolves.toBe(false);
     expect((q.mock.calls[0][0] as { sql: string }).sql).toMatch(
-      /claimed_at IS NULL AND outcome = 'pending'/,
+      /outcome = 'pending'\s+AND \(claimed_at IS NULL OR claimed_at \+ interval '30 seconds' <= clock_timestamp\(\)\)/,
     );
     await store.attempt({
       tokenHash: 'h',

@@ -26,9 +26,9 @@ abstract class CommModerationAppealDto
 
   CommModerationAppealDto._();
 
-  factory CommModerationAppealDto([
-    void updates(CommModerationAppealDtoBuilder b),
-  ]) = _$CommModerationAppealDto;
+  factory CommModerationAppealDto(
+          [void updates(CommModerationAppealDtoBuilder b)]) =
+      _$CommModerationAppealDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationAppealDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$CommModerationAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationAppealDto,
-    _$CommModerationAppealDto,
+    _$CommModerationAppealDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$CommModerationAppealDtoSerializer
     CommModerationAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

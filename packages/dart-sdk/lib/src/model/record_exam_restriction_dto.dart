@@ -39,9 +39,9 @@ abstract class RecordExamRestrictionDto
 
   RecordExamRestrictionDto._();
 
-  factory RecordExamRestrictionDto([
-    void updates(RecordExamRestrictionDtoBuilder b),
-  ]) = _$RecordExamRestrictionDto;
+  factory RecordExamRestrictionDto(
+          [void updates(RecordExamRestrictionDtoBuilder b)]) =
+      _$RecordExamRestrictionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordExamRestrictionDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$RecordExamRestrictionDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordExamRestrictionDto,
-    _$RecordExamRestrictionDto,
+    _$RecordExamRestrictionDto
   ];
 
   @override
@@ -95,11 +95,9 @@ class _$RecordExamRestrictionDtoSerializer
     RecordExamRestrictionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

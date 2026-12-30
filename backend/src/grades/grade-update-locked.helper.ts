@@ -40,6 +40,9 @@ export async function updateGradeWithAssessmentLock(
         where: {
           id: args.id,
           tenant_id: args.tenantId,
+          // grades-13: a grade soft-deleted between read and write must not be
+          // updated; sibling grade writes carry the same deleted_at predicate.
+          deleted_at: null,
           // FR-016: the row read under the caller's school scope is the row
           // written; a leaf that changed under us makes the CAS miss.
           ...(args.organizationId

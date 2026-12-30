@@ -1,0 +1,66 @@
+[
+  {
+    "name": "format",
+    "command": "pnpm --filter backend exec prettier --check src/lab/lab.controller.spec.ts src/attendance/attendance.controller.spec.ts && printf \"GATE11 SPEC_FORMAT PASS\\n\"",
+    "output": "Checking formatting...\nAll matched files use Prettier code style!\nGATE11 SPEC_FORMAT PASS",
+    "exit_code": 0,
+    "error": null,
+    "lastLine": "GATE11 SPEC_FORMAT PASS"
+  },
+  {
+    "name": "lint",
+    "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend lint:ci && printf \"GATE11 BACKEND_LINT PASS\\n\"",
+    "output": "OK level=1 swap_rate=0p/s available=70.6GB swap_used=0.0GB\n\n> backend@0.0.1 lint:ci /Users/milton/Projects/BrightPath-runtime/work/w-g11-deleted-tests-1221/backend\n> NODE_OPTIONS=\"${NODE_OPTIONS:-} --max-old-space-size=8960\" eslint \"{src,apps,libs,test}/**/*.ts\" --max-warnings=0\n\nGATE11 BACKEND_LINT PASS",
+    "exit_code": 0,
+    "error": null,
+    "lastLine": "GATE11 BACKEND_LINT PASS"
+  },
+  {
+    "name": "detector",
+    "command": "python3 scripts/count-assertion-free-specs.py backend/src 800 0",
+    "output": "175",
+    "exit_code": 0,
+    "error": null,
+    "lastLine": "175"
+  },
+  {
+    "name": "detector-selftest",
+    "command": "python3 scripts/count-assertion-free-specs.py --selftest",
+    "output": "PASS: assertion-free detector selftest (3 positive, 2 negative shapes)",
+    "exit_code": 0,
+    "error": null,
+    "lastLine": "PASS: assertion-free detector selftest (3 positive, 2 negative shapes)"
+  },
+  {
+    "name": "floor",
+    "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 sh scripts/assertion-free-spec-ratchet.sh",
+    "output": "OK level=1 swap_rate=0p/s available=70.8GB swap_used=0.0GB\nFAIL: detector found only 175 assertion-free blocks (floor 2075); the pattern may be blind",
+    "exit_code": 1,
+    "error": null,
+    "lastLine": "FAIL: detector found only 175 assertion-free blocks (floor 2075); the pattern may be blind"
+  },
+  {
+    "name": "vacuity",
+    "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts LABEL=backend EXCLUDE_CATCH_SWALLOW=1 BASELINE_FILE=backend/.vacuous-test-baseline MIN_FILES=1300 MIN_BLOCKS=19000 nice -n 10 sh scripts/portal-vacuous-test-ratchet.sh",
+    "output": "OK level=1 swap_rate=0p/s available=70.8GB swap_used=0.0GB\nbackend vacuous tests: 11 (baseline 26) over 56195 tests in 7056 files\nPASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
+    "exit_code": 0,
+    "error": null,
+    "lastLine": "PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)"
+  },
+  {
+    "name": "mount",
+    "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/check-backend-jest-mount-scope.mjs",
+    "output": "OK level=1 swap_rate=0p/s available=70.8GB swap_used=0.0GB\nPASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+    "exit_code": 0,
+    "error": null,
+    "lastLine": "PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+  },
+  {
+    "name": "registration",
+    "command": "node --test scripts/script-tests-registered.test.mjs",
+    "output": "\u2714 fixture: registrations reads run_proof and node_test_floor, ignoring comments and echo (0.999625ms)\n\u2714 fixture: an unregistered test file is reported as an orphan (0.67975ms)\n\u2714 fixture: a registration whose file does not exist is reported as stale (0.073792ms)\n\u2714 fixture: a node --test command line registers its files; a mere mention does not (0.18225ms)\n\u2714 fixture: debt entries that are registered or missing are reported (0.04825ms)\n\u2714 fixture: lines that do not execute the file are not registrations (0.262709ms)\n\u2714 every scripts/**/*.test.mjs is executed by a registered gate and every registration exists (15.253667ms)\n\u2714 unregistered debt may only shrink (pinned to the exact one entry) (0.059542ms)\n\u2714 the former orphans and this guard are registered with run_proof in workflow-guard-tests.yml (0.399084ms)\n\u2714 fixture: a node_test_floor call not followed by its own status check is reported (0.166875ms)\n\u2714 every node_test_floor call in ci-local-gates.sh records its own exit status on the next line (0.637458ms)\n\u2714 registered floor equals the real test count (0.148625ms)\n\u2714 fixture: a file whose floors differ between a workflow and ci-local-gates.sh is reported (0.132417ms)\n\u2714 fixture: the governance proof runner registry is compared with the other gates (0.046333ms)\n\u2714 every file registered with a floor in more than one gate carries the same floor in each (4.034083ms)\n\u2139 tests 15\n\u2139 suites 0\n\u2139 pass 15\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 70.839167",
+    "exit_code": 0,
+    "error": null,
+    "lastLine": "\u2139 duration_ms 70.839167"
+  }
+]

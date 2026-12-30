@@ -22,10 +22,8 @@ part 'security_keys_release_evidence_dto.g.dart';
 @BuiltValue()
 abstract class SecurityKeysReleaseEvidenceDto
     implements
-        Built<
-          SecurityKeysReleaseEvidenceDto,
-          SecurityKeysReleaseEvidenceDtoBuilder
-        > {
+        Built<SecurityKeysReleaseEvidenceDto,
+            SecurityKeysReleaseEvidenceDtoBuilder> {
   @BuiltValueField(wireName: r'surface')
   SecurityKeysReleaseEvidenceDtoSurfaceEnum get surface;
   // enum surfaceEnum {  backend,  portal,  marketing,  android,  ios,  };
@@ -49,9 +47,9 @@ abstract class SecurityKeysReleaseEvidenceDto
 
   SecurityKeysReleaseEvidenceDto._();
 
-  factory SecurityKeysReleaseEvidenceDto([
-    void updates(SecurityKeysReleaseEvidenceDtoBuilder b),
-  ]) = _$SecurityKeysReleaseEvidenceDto;
+  factory SecurityKeysReleaseEvidenceDto(
+          [void updates(SecurityKeysReleaseEvidenceDtoBuilder b)]) =
+      _$SecurityKeysReleaseEvidenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityKeysReleaseEvidenceDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$SecurityKeysReleaseEvidenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityKeysReleaseEvidenceDto,
-    _$SecurityKeysReleaseEvidenceDto,
+    _$SecurityKeysReleaseEvidenceDto
   ];
 
   @override
@@ -102,9 +100,8 @@ class _$SecurityKeysReleaseEvidenceDtoSerializer
     yield r'evidence';
     yield serializers.serialize(
       object.evidence,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SecurityKeysEvidenceItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(SecurityKeysEvidenceItemDto)]),
     );
     yield r'complete';
     yield serializers.serialize(
@@ -119,11 +116,9 @@ class _$SecurityKeysReleaseEvidenceDtoSerializer
     SecurityKeysReleaseEvidenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -141,9 +136,8 @@ class _$SecurityKeysReleaseEvidenceDtoSerializer
         case r'surface':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SecurityKeysReleaseEvidenceDtoSurfaceEnum,
-            ),
+            specifiedType:
+                const FullType(SecurityKeysReleaseEvidenceDtoSurfaceEnum),
           ) as SecurityKeysReleaseEvidenceDtoSurfaceEnum;
           result.surface = valueDes;
           break;
@@ -172,9 +166,8 @@ class _$SecurityKeysReleaseEvidenceDtoSerializer
         case r'evidence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SecurityKeysEvidenceItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SecurityKeysEvidenceItemDto)]),
           ) as BuiltList<SecurityKeysEvidenceItemDto>;
           result.evidence.replace(valueDes);
           break;

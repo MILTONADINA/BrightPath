@@ -1,74 +1,52 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => false, isLoading: false }),
-}));
-
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
-}));
-
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
+import { render, screen, fireEvent } from '@testing-library/react';
 
 import { Calendar } from '@/components/ui/calendar';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) =>
-  render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+const JAN_2025 = new Date(2025, 0, 1);
 
 describe('Calendar', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Calendar />);
-    expect(container).toBeTruthy();
+  it('shows the requested month caption and a grid of its days', () => {
+    render(<Calendar month={JAN_2025} />);
+    expect(screen.getByText('January 2025')).toBeInTheDocument();
+    expect(screen.getByRole('grid')).toBeInTheDocument();
+    expect(screen.getByRole('gridcell', { name: '15' })).toBeInTheDocument();
   });
 
-  it('renders the DayPicker inside a Box', () => {
-    const { container } = wrap(<Calendar />);
-    expect(container.firstChild).toBeTruthy();
+  it('marks the selected date as selected and no other day', () => {
+    render(<Calendar mode="single" month={JAN_2025} selected={new Date(2025, 0, 15)} />);
+    expect(screen.getByRole('gridcell', { name: '15' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('gridcell', { name: '14' })).not.toHaveAttribute('aria-selected', 'true');
   });
 
-  it('renders with a selected date', () => {
-    const date = new Date(2025, 0, 15);
-    const { container } = wrap(<Calendar mode="single" selected={date} />);
-    expect(container).toBeTruthy();
+  it('shows outside days by default and hides them when showOutsideDays is false', () => {
+    const { unmount } = render(<Calendar month={JAN_2025} />);
+    // January 2025 starts on a Wednesday: Dec 29-31 fill the first week.
+    expect(screen.getAllByRole('gridcell', { name: '29' })).toHaveLength(2);
+    unmount();
+
+    render(<Calendar month={JAN_2025} showOutsideDays={false} />);
+    expect(screen.getAllByRole('gridcell', { name: '29' })).toHaveLength(1);
   });
 
-  it('accepts showOutsideDays=false', () => {
-    const { container } = wrap(<Calendar showOutsideDays={false} />);
-    expect(container).toBeTruthy();
+  it('applies className to the outer wrapper', () => {
+    const { container } = render(<Calendar month={JAN_2025} className="test-class" />);
+    expect(container.firstElementChild).toHaveClass('test-class');
   });
 
-  it('accepts className prop', () => {
-    const { container } = wrap(<Calendar className="test-class" />);
-    expect(container).toBeTruthy();
-  });
-
-  it('calls onSelect when provided', () => {
+  it('calls onSelect with the clicked day', () => {
     const onSelect = vi.fn();
-    const { container } = wrap(<Calendar mode="single" onSelect={onSelect} />);
-    expect(container).toBeTruthy();
+    render(<Calendar mode="single" month={JAN_2025} onSelect={onSelect} />);
+    fireEvent.click(screen.getByRole('gridcell', { name: '10' }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect.mock.calls[0][0]).toEqual(new Date(2025, 0, 10));
   });
 
-  it('renders month navigation controls', () => {
-    wrap(<Calendar />);
-    // DayPicker renders navigation buttons
-    const btns = document.querySelectorAll('button');
-    expect(btns.length).toBeGreaterThan(0);
-  });
-
-  it('renders day cells', () => {
-    wrap(<Calendar />);
-    // At minimum the grid of days is rendered
-    const container = document.querySelector('.rdp') || document.body;
-    expect(container).toBeTruthy();
+  it('navigates to the next and previous month with the navigation buttons', () => {
+    render(<Calendar defaultMonth={JAN_2025} />);
+    fireEvent.click(screen.getByRole('button', { name: /next month/i }));
+    expect(screen.getByText('February 2025')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /previous month/i }));
+    expect(screen.getByText('January 2025')).toBeInTheDocument();
   });
 });

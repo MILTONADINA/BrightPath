@@ -1,4 +1,6 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
+import type { PrismaService } from '../../prisma/prisma.service';
 import type { TvetCompetencyActor } from './tvet-competency-scope';
 
 /** Raw (jsonb-shaped) rule definition accepted by parseTvetCompetencyRule. */
@@ -60,17 +62,26 @@ const METHODS = [
   'update',
 ] as const;
 
+/** The double: a PrismaService whose every listed model method is a jest.fn. */
+export type TvetPrismaDouble = PrismaService &
+  Record<(typeof MODELS)[number], Record<(typeof METHODS)[number], jest.Mock>> &
+  ReturnType<typeof auditFactsFake> & {
+    $transaction: jest.Mock;
+  };
+
 /** Loose prisma double: every model method is a jest.fn; tx === prisma. */
-export function makeTvetPrisma() {
+export function makeTvetPrisma(): TvetPrismaDouble {
   const prisma: Record<string, unknown> = {};
   for (const m of MODELS) {
     const model: Record<string, jest.Mock> = {};
     for (const fn of METHODS) model[fn] = jest.fn();
     prisma[m] = model;
   }
+  Object.assign(prisma, auditFactsFake());
+  // FR-023: no withdrawal unless a test says so.
+  prisma.$queryRaw = jest.fn().mockResolvedValue([]);
   prisma.$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(prisma));
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return prisma as any;
+  return prisma as never;
 }
 
 export const SCHOOL = { tenantId: 't1', organizationId: 'org1' };
@@ -83,7 +94,7 @@ export function tvetActor(
     roles: ['any'],
     scope: { tenantWide: false, organizationIds: ['org1'] },
     ...over,
-  } as TvetCompetencyActor;
+  };
 }
 
 export function uniqueViolation() {

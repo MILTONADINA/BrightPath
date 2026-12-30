@@ -1,0 +1,7 @@
+COMMAND: python3 -c "from pathlib import Path; paths = ['packages/dart-sdk/lib/src/serializers.g.dart', 'apps/flutter/lib/core/database/app_database.g.dart']; [print('GENERATED_SOURCE ' + p + ' present=' + str(Path(p).is_file()).lower()) for p in paths]; print('REQUIRED_GENERATION: (cd packages/dart-sdk && dart run build_runner build) && (cd apps/flutter && dart run build_runner build)'); print('AUTHORIZATION_BLOCKER: required packages/dart-sdk generation is outside allowed docs/evidence/** and apps/flutter/** paths.'); print('BUILD_AND_DEVICE_TESTS: NOT RUN; generation prerequisite not satisfied.'); raise SystemExit(2)"
+GENERATED_SOURCE packages/dart-sdk/lib/src/serializers.g.dart present=true
+GENERATED_SOURCE apps/flutter/lib/core/database/app_database.g.dart present=false
+REQUIRED_GENERATION: (cd packages/dart-sdk && dart run build_runner build) && (cd apps/flutter && dart run build_runner build)
+AUTHORIZATION_BLOCKER: required packages/dart-sdk generation is outside allowed docs/evidence/** and apps/flutter/** paths.
+BUILD_AND_DEVICE_TESTS: NOT RUN; generation prerequisite not satisfied.
+EXIT_CODE: 2

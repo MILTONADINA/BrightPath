@@ -31,10 +31,6 @@ describe('SecondaryCareerAssessmentService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getCareerAssessments (R5-18 horizontal IDOR)', () => {
     it('throws Forbidden when the caller has no tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({

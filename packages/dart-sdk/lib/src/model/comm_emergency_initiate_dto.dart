@@ -48,9 +48,9 @@ abstract class CommEmergencyInitiateDto
 
   CommEmergencyInitiateDto._();
 
-  factory CommEmergencyInitiateDto([
-    void updates(CommEmergencyInitiateDtoBuilder b),
-  ]) = _$CommEmergencyInitiateDto;
+  factory CommEmergencyInitiateDto(
+          [void updates(CommEmergencyInitiateDtoBuilder b)]) =
+      _$CommEmergencyInitiateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommEmergencyInitiateDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$CommEmergencyInitiateDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommEmergencyInitiateDto,
-    _$CommEmergencyInitiateDto,
+    _$CommEmergencyInitiateDto
   ];
 
   @override
@@ -118,11 +118,9 @@ class _$CommEmergencyInitiateDtoSerializer
     CommEmergencyInitiateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

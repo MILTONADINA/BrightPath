@@ -38,7 +38,13 @@ const start = { intent_id: 'intent-us921-start-01' };
 /** Site insurance lapsed (its owner is named), plan emergency contacts never recorded. */
 function withInsuranceAndContactsGap(w: World): void {
   w.state.evidence = w.state.evidence
-    .filter((r) => !(r.subject_kind === 'plan' && r.evidence_class === 'complaints_and_emergency_contacts'))
+    .filter(
+      (r) =>
+        !(
+          r.subject_kind === 'plan' &&
+          r.evidence_class === 'complaints_and_emergency_contacts'
+        ),
+    )
     .map((r) =>
       r.subject_kind === 'site' && r.evidence_class === 'insurance'
         ? evidenceRecord('site', 'insurance', {
@@ -81,10 +87,22 @@ describe('US-92.1 approve sites and plans only against current evidence (BP-BLUE
     withInsuranceAndContactsGap(w);
     const { attachments } = services(w);
 
-    const approval = attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, approve(), caller);
+    const approval = attachments.approveAttachment(
+      PLACEMENT,
+      TENANT,
+      APPROVER,
+      approve(),
+      caller,
+    );
     expect(await codeOf(approval)).toBe(ErrorCode.PLACEMENT_EVIDENCE_MISSING);
     const details = await detailsOf(
-      attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, approve(), caller),
+      attachments.approveAttachment(
+        PLACEMENT,
+        TENANT,
+        APPROVER,
+        approve(),
+        caller,
+      ),
     );
     expect(details.gaps).toEqual(EXPECTED_GAPS);
 
@@ -104,7 +122,13 @@ describe('US-92.1 approve sites and plans only against current evidence (BP-BLUE
     const { attachments } = services(w);
 
     await expect(
-      attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, approve(), caller),
+      attachments.approveAttachment(
+        PLACEMENT,
+        TENANT,
+        APPROVER,
+        approve(),
+        caller,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.PLACEMENT_EVIDENCE_MISSING });
     await expect(
       attachments.startAttachment(PLACEMENT, TENANT, APPROVER, start, caller),
@@ -117,7 +141,12 @@ describe('US-92.1 approve sites and plans only against current evidence (BP-BLUE
   });
 
   it('independent test: an approved placement whose evidence lapsed is refused at start with the same gaps and is put under review', async () => {
-    const w = world({ status: 'approved', placementVersion: 2, started: false, approved: true });
+    const w = world({
+      status: 'approved',
+      placementVersion: 2,
+      started: false,
+      approved: true,
+    });
     withInsuranceAndContactsGap(w);
     const { attachments } = services(w);
 
@@ -126,7 +155,11 @@ describe('US-92.1 approve sites and plans only against current evidence (BP-BLUE
     );
     expect(details.gaps).toEqual(EXPECTED_GAPS);
     expect(w.state.starts).toEqual([]);
-    expect(w.state.placement).toMatchObject({ status: 'approved', placement_version: 2, under_review: true });
+    expect(w.state.placement).toMatchObject({
+      status: 'approved',
+      placement_version: 2,
+      under_review: true,
+    });
     expect(denials.lines()).toContain(
       `placement authority denied operation=placement.start code=${ErrorCode.PLACEMENT_EVIDENCE_MISSING}`,
     );
@@ -136,16 +169,30 @@ describe('US-92.1 approve sites and plans only against current evidence (BP-BLUE
   it.each(PLACEMENT_EVIDENCE_CLASSES)(
     'omitting only the plan control %s blocks approval on its own and names it',
     async (cls) => {
-      const w = world({ status: 'pending', placementVersion: 1, started: false });
+      const w = world({
+        status: 'pending',
+        placementVersion: 1,
+        started: false,
+      });
       w.state.evidence = w.state.evidence.filter(
         (r) => !(r.subject_kind === 'plan' && r.evidence_class === cls),
       );
       const { attachments } = services(w);
       const details = await detailsOf(
-        attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, approve(), caller),
+        attachments.approveAttachment(
+          PLACEMENT,
+          TENANT,
+          APPROVER,
+          approve(),
+          caller,
+        ),
       );
       expect(details.gaps).toEqual([
-        expect.objectContaining({ subject_kind: 'plan', evidence_class: cls, reason: 'missing' }),
+        expect.objectContaining({
+          subject_kind: 'plan',
+          evidence_class: cls,
+          reason: 'missing',
+        }),
       ]);
       expect(w.state.placement.status).toBe('pending');
     },
@@ -154,28 +201,57 @@ describe('US-92.1 approve sites and plans only against current evidence (BP-BLUE
   it.each(PLACEMENT_EVIDENCE_CLASSES)(
     'omitting only the site control %s blocks approval on its own and names it',
     async (cls) => {
-      const w = world({ status: 'pending', placementVersion: 1, started: false });
+      const w = world({
+        status: 'pending',
+        placementVersion: 1,
+        started: false,
+      });
       w.state.evidence = w.state.evidence.filter(
         (r) => !(r.subject_kind === 'site' && r.evidence_class === cls),
       );
       const { attachments } = services(w);
       const details = await detailsOf(
-        attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, approve(), caller),
+        attachments.approveAttachment(
+          PLACEMENT,
+          TENANT,
+          APPROVER,
+          approve(),
+          caller,
+        ),
       );
       expect(details.gaps).toEqual([
-        expect.objectContaining({ subject_kind: 'site', evidence_class: cls, reason: 'missing' }),
+        expect.objectContaining({
+          subject_kind: 'site',
+          evidence_class: cls,
+          reason: 'missing',
+        }),
       ]);
     },
   );
 
   it('a programme version that requires no attachment never creates the evidence requirement', async () => {
-    const w = world({ status: 'pending', placementVersion: 1, started: false, placementRequired: false });
+    const w = world({
+      status: 'pending',
+      placementVersion: 1,
+      started: false,
+      placementRequired: false,
+    });
     w.state.evidence = [];
     const { attachments } = services(w);
 
-    const res = await attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, approve(), caller);
+    const res = await attachments.approveAttachment(
+      PLACEMENT,
+      TENANT,
+      APPROVER,
+      approve(),
+      caller,
+    );
 
-    expect(res.approval).toMatchObject({ evidence_versions: {}, base_version: 1, actor_id: APPROVER });
+    expect(res.approval).toMatchObject({
+      evidence_versions: {},
+      base_version: 1,
+      actor_id: APPROVER,
+    });
     expect(w.prisma.placement_evidence_records.findMany).not.toHaveBeenCalled();
     expect(w.state.placement.status).toBe('approved');
     expectTenantAndSchoolScoped(w);
@@ -187,7 +263,13 @@ describe('US-92.1 approve sites and plans only against current evidence (BP-BLUE
     const foreign = { organizationScope: FOREIGN_SCOPE };
 
     await expect(
-      attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, approve(), foreign),
+      attachments.approveAttachment(
+        PLACEMENT,
+        TENANT,
+        APPROVER,
+        approve(),
+        foreign,
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
       attachments.startAttachment(PLACEMENT, TENANT, APPROVER, start, foreign),
@@ -200,7 +282,13 @@ describe('US-92.1 approve sites and plans only against current evidence (BP-BLUE
     const w = world({ status: 'pending', placementVersion: 1, started: false });
     const { attachments } = services(w);
     await expect(
-      attachments.approveAttachment(PLACEMENT, 'tenant-b', APPROVER, approve(), caller),
+      attachments.approveAttachment(
+        PLACEMENT,
+        'tenant-b',
+        APPROVER,
+        approve(),
+        caller,
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(w.state.approvals).toEqual([]);
   });

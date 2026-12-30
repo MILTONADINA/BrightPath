@@ -83,11 +83,6 @@ beforeEach(() => {
 });
 
 describe('AssetInventory', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssetInventory />);
-    expect(container).toBeTruthy();
-  });
-
   it('formats both the aggregate and each asset in the tenant currency', () => {
     const { getAllByText, queryByText } = wrap(<AssetInventory />);
 

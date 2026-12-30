@@ -97,6 +97,7 @@ describe('GET /platform/audit-logs/search pagination contract', () => {
       id: string;
       action: string;
       metadata: unknown;
+      payload_redacted: boolean;
     }> = [];
     let after: string | undefined;
     let total = 0;
@@ -123,5 +124,23 @@ describe('GET /platform/audit-logs/search pagination contract', () => {
     expect(collected.every((row) => row.metadata === null)).toBe(true);
     expect(JSON.stringify(collected)).not.toContain('beyond-page-');
     expect(total).toBe(collected.length);
+  });
+
+  it('FR-002: the operator route returns no payload for any control-plane row', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/platform/audit-logs/search')
+      .query({ limit: 100 })
+      .expect(200);
+
+    expect(response.body.data.length).toBeGreaterThan(0);
+    for (const row of response.body.data) {
+      expect(row.metadata).toBeNull();
+      expect(row.old_values).toBeNull();
+      expect(row.new_values).toBeNull();
+      expect(row.ip_address).toBeNull();
+      expect(row.user_agent).toBeNull();
+      expect(row.payload_redacted).toBe(true);
+    }
+    expect(JSON.stringify(response.body)).not.toContain('beyond-page-');
   });
 });

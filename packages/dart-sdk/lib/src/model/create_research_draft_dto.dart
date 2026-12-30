@@ -60,9 +60,9 @@ abstract class CreateResearchDraftDto
 
   CreateResearchDraftDto._();
 
-  factory CreateResearchDraftDto([
-    void updates(CreateResearchDraftDtoBuilder b),
-  ]) = _$CreateResearchDraftDto;
+  factory CreateResearchDraftDto(
+          [void updates(CreateResearchDraftDtoBuilder b)]) =
+      _$CreateResearchDraftDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateResearchDraftDtoBuilder b) => b;
@@ -77,7 +77,7 @@ class _$CreateResearchDraftDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateResearchDraftDto,
-    _$CreateResearchDraftDto,
+    _$CreateResearchDraftDto
   ];
 
   @override
@@ -123,9 +123,8 @@ class _$CreateResearchDraftDtoSerializer
     yield r'subjects';
     yield serializers.serialize(
       object.subjects,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CreateResearchDraftDtoSubjectsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(CreateResearchDraftDtoSubjectsEnum)]),
     );
     if (object.siteIds != null) {
       yield r'site_ids';
@@ -142,11 +141,9 @@ class _$CreateResearchDraftDtoSerializer
     CreateResearchDraftDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -193,9 +190,8 @@ class _$CreateResearchDraftDtoSerializer
         case r'classification':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateResearchDraftDtoClassificationEnum,
-            ),
+            specifiedType:
+                const FullType(CreateResearchDraftDtoClassificationEnum),
           ) as CreateResearchDraftDtoClassificationEnum;
           result.classification = valueDes;
           break;
@@ -209,9 +205,8 @@ class _$CreateResearchDraftDtoSerializer
         case r'subjects':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CreateResearchDraftDtoSubjectsEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CreateResearchDraftDtoSubjectsEnum)]),
           ) as BuiltList<CreateResearchDraftDtoSubjectsEnum>;
           result.subjects.replace(valueDes);
           break;

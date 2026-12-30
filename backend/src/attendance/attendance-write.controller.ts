@@ -1,9 +1,9 @@
-import { requireActorId } from '../common/require-actor-id';
 import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
+  ApiCreatedResponse,
   ApiBearerAuth,
   ApiBody,
   ApiExtraModels,
@@ -17,7 +17,8 @@ import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
-import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
+import { ATTENDANCE_WRITE_ROLES, capturePrincipal } from './attendance-access';
+import { ApiAttendanceRefusals } from './attendance-refusals-api.decorator';
 import { attendanceMarkAuthorizationFromRequest } from './attendance-mark-authorization.helper';
 import {
   CreateAttendanceRecordDto,
@@ -52,9 +53,10 @@ export class AttendanceWriteController {
     status: 409,
     description: 'Attendance record already exists for this class/date',
   })
+  @ApiAttendanceRefusals(400)
   createRecord(@Req() req: Request, @Body() dto: CreateAttendanceRecordDto) {
     return this.attendanceService.createRecord(
-      requireActorId(req.user?.sub),
+      capturePrincipal(req),
       dto as unknown as Prisma.attendance_recordsUncheckedCreateInput,
       // Object-level authz: forward caller roles so a plain teacher can only
       // create a record for a class assigned to them (mirrors the mark path).
@@ -67,6 +69,8 @@ export class AttendanceWriteController {
   @ApiOperation({
     summary: 'Create or update a single attendance entry for a student',
   })
+  @ApiCreatedResponse({ description: '' })
+  @ApiAttendanceRefusals(409)
   upsertEntry(@Body() dto: UpsertAttendanceEntryDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.attendanceService.upsertEntry(
@@ -74,7 +78,7 @@ export class AttendanceWriteController {
       tenantId,
       // Object-level authz: forward caller id + roles so a plain teacher can
       // only upsert an entry into a class assigned to them (mirrors mark path).
-      requireActorId(req.user?.sub),
+      capturePrincipal(req),
       req.userRoles,
     );
   }
@@ -91,6 +95,8 @@ export class AttendanceWriteController {
       items: { $ref: getSchemaPath(UpsertAttendanceEntryDto) },
     },
   })
+  @ApiCreatedResponse({ description: '' })
+  @ApiAttendanceRefusals(409)
   bulkUpsertEntries(
     @Body(BulkAttendanceEntriesArrayPipe) dtos: UpsertAttendanceEntryDto[],
     @Req() req: Request,
@@ -101,7 +107,7 @@ export class AttendanceWriteController {
       tenantId,
       // Object-level authz: forward caller id + roles so a plain teacher can
       // only upsert entries into a class assigned to them (mirrors mark path).
-      requireActorId(req.user?.sub),
+      capturePrincipal(req),
       req.userRoles,
     );
   }
@@ -113,6 +119,8 @@ export class AttendanceWriteController {
     description:
       'Primary endpoint for the Flutter attendance screen. Marks all listed students with the same status for a class on a date.',
   })
+  @ApiCreatedResponse({ description: '' })
+  @ApiAttendanceRefusals(400, 404, 409)
   markBulkAttendance(
     @Req() req: RoleScopedRequest,
     @Body() dto: BulkMarkAttendanceDto,

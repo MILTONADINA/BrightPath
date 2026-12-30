@@ -17,10 +17,8 @@ part 'tertiary_excuse_evidence_item_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryExcuseEvidenceItemDto
     implements
-        Built<
-          TertiaryExcuseEvidenceItemDto,
-          TertiaryExcuseEvidenceItemDtoBuilder
-        > {
+        Built<TertiaryExcuseEvidenceItemDto,
+            TertiaryExcuseEvidenceItemDtoBuilder> {
   @BuiltValueField(wireName: r'scan_state')
   TertiaryExcuseEvidenceItemDtoScanStateEnum get scanState;
   // enum scanStateEnum {  QUARANTINED,  CLEAN,  };
@@ -31,9 +29,9 @@ abstract class TertiaryExcuseEvidenceItemDto
 
   TertiaryExcuseEvidenceItemDto._();
 
-  factory TertiaryExcuseEvidenceItemDto([
-    void updates(TertiaryExcuseEvidenceItemDtoBuilder b),
-  ]) = _$TertiaryExcuseEvidenceItemDto;
+  factory TertiaryExcuseEvidenceItemDto(
+          [void updates(TertiaryExcuseEvidenceItemDtoBuilder b)]) =
+      _$TertiaryExcuseEvidenceItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryExcuseEvidenceItemDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$TertiaryExcuseEvidenceItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryExcuseEvidenceItemDto,
-    _$TertiaryExcuseEvidenceItemDto,
+    _$TertiaryExcuseEvidenceItemDto
   ];
 
   @override
@@ -79,11 +77,9 @@ class _$TertiaryExcuseEvidenceItemDtoSerializer
     TertiaryExcuseEvidenceItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +97,8 @@ class _$TertiaryExcuseEvidenceItemDtoSerializer
         case r'scan_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryExcuseEvidenceItemDtoScanStateEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryExcuseEvidenceItemDtoScanStateEnum),
           ) as TertiaryExcuseEvidenceItemDtoScanStateEnum;
           result.scanState = valueDes;
           break;
@@ -153,7 +148,7 @@ class TertiaryExcuseEvidenceItemDtoScanStateEnum extends EnumClass {
       _$tertiaryExcuseEvidenceItemDtoScanStateEnum_CLEAN;
 
   static Serializer<TertiaryExcuseEvidenceItemDtoScanStateEnum>
-  get serializer => _$tertiaryExcuseEvidenceItemDtoScanStateEnumSerializer;
+      get serializer => _$tertiaryExcuseEvidenceItemDtoScanStateEnumSerializer;
 
   const TertiaryExcuseEvidenceItemDtoScanStateEnum._(String name) : super(name);
 

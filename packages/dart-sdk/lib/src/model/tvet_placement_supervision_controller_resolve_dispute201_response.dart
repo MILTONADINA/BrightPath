@@ -20,10 +20,8 @@ part 'tvet_placement_supervision_controller_resolve_dispute201_response.g.dart';
 @BuiltValue()
 abstract class TvetPlacementSupervisionControllerResolveDispute201Response
     implements
-        Built<
-          TvetPlacementSupervisionControllerResolveDispute201Response,
-          TvetPlacementSupervisionControllerResolveDispute201ResponseBuilder
-        > {
+        Built<TvetPlacementSupervisionControllerResolveDispute201Response,
+            TvetPlacementSupervisionControllerResolveDispute201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class TvetPlacementSupervisionControllerResolveDispute201Response
 
   TvetPlacementSupervisionControllerResolveDispute201Response._();
 
-  factory TvetPlacementSupervisionControllerResolveDispute201Response([
-    void updates(
-      TvetPlacementSupervisionControllerResolveDispute201ResponseBuilder b,
-    ),
-  ]) = _$TvetPlacementSupervisionControllerResolveDispute201Response;
+  factory TvetPlacementSupervisionControllerResolveDispute201Response(
+          [void updates(
+              TvetPlacementSupervisionControllerResolveDispute201ResponseBuilder
+                  b)]) =
+      _$TvetPlacementSupervisionControllerResolveDispute201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementSupervisionControllerResolveDispute201ResponseBuilder b,
-  ) => b;
+          TvetPlacementSupervisionControllerResolveDispute201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementSupervisionControllerResolveDispute201Response>
-  get serializer =>
-      _$TvetPlacementSupervisionControllerResolveDispute201ResponseSerializer();
+      get serializer =>
+          _$TvetPlacementSupervisionControllerResolveDispute201ResponseSerializer();
 }
 
 class _$TvetPlacementSupervisionControllerResolveDispute201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetPlacementSupervisionControllerResolveDispute201Response
-        > {
+            TvetPlacementSupervisionControllerResolveDispute201Response> {
   @override
   final Iterable<Type> types = const [
     TvetPlacementSupervisionControllerResolveDispute201Response,
-    _$TvetPlacementSupervisionControllerResolveDispute201Response,
+    _$TvetPlacementSupervisionControllerResolveDispute201Response
   ];
 
   @override
@@ -83,9 +81,8 @@ class _$TvetPlacementSupervisionControllerResolveDispute201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        TvetPlacementLogDisputeResolutionResponseDto,
-      ),
+      specifiedType:
+          const FullType(TvetPlacementLogDisputeResolutionResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -109,11 +106,9 @@ class _$TvetPlacementSupervisionControllerResolveDispute201ResponseSerializer
     TvetPlacementSupervisionControllerResolveDispute201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TvetPlacementSupervisionControllerResolveDispute201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TvetPlacementSupervisionControllerResolveDispute201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$TvetPlacementSupervisionControllerResolveDispute201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementLogDisputeResolutionResponseDto,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementLogDisputeResolutionResponseDto),
           ) as TvetPlacementLogDisputeResolutionResponseDto;
           result.data.replace(valueDes);
           break;

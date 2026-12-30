@@ -20,7 +20,7 @@ const CONFIG = {
   consumerSecret: 'consumer-secret',
   passkey: 'passkey',
   shortcode: '174379',
-  callbackUrl: `https://project.supabase.co/functions/v1/mpesa-webhook?s=${SECRET}`,
+  callbackUrl: `https://callback.example.test/mpesa/subscription?s=${SECRET}`,
   environment: 'sandbox' as const,
 };
 
@@ -66,7 +66,7 @@ describe('subscription M-Pesa provider boundary', () => {
       MPESA_ENVIRONMENT: CONFIG.environment,
     };
     const callbackWith = (secret: string) =>
-      `https://project.supabase.co/functions/v1/mpesa-webhook?s=${secret}`;
+      `https://callback.example.test/mpesa/subscription?s=${secret}`;
     const short31 = 'a'.repeat(31);
     const ok32 = 'a'.repeat(32);
     expect(
@@ -94,7 +94,7 @@ describe('subscription M-Pesa provider boundary', () => {
       MPESA_ENVIRONMENT: CONFIG.environment,
     };
     const callbackWith = (secret: string) =>
-      `https://project.supabase.co/functions/v1/mpesa-webhook?s=${secret}`;
+      `https://callback.example.test/mpesa/subscription?s=${secret}`;
     const ok32 = 'a'.repeat(32);
     // Padding is not secret material: the trimmed value is what is registered.
     expect(
@@ -116,9 +116,9 @@ describe('subscription M-Pesa provider boundary', () => {
 
   it.each([
     'not a URL',
-    `http://project.supabase.co/functions/v1/mpesa-webhook?s=${SECRET}`,
-    `https://user:password@project.supabase.co/functions/v1/mpesa-webhook?s=${SECRET}`,
-    `https://project.supabase.co/functions/v1/other-webhook?s=${SECRET}`,
+    `http://callback.example.test/mpesa/subscription?s=${SECRET}`,
+    `https://user:password@callback.example.test/mpesa/subscription?s=${SECRET}`,
+    'https://callback.example.test/mpesa/subscription',
   ])('rejects an unsafe or wrong callback target: %s', (callbackUrl) => {
     expect(
       resolveMpesaSubscriptionProviderConfig({
@@ -129,6 +129,32 @@ describe('subscription M-Pesa provider boundary', () => {
         MPESA_CALLBACK_URL: callbackUrl,
         MPESA_WEBHOOK_SECRET: SECRET,
         MPESA_ENVIRONMENT: CONFIG.environment,
+      }),
+    ).toBeNull();
+  });
+
+  it('names and requires no Edge webhook: a non-Edge https target carrying the secret is accepted, the Edge path is not special', () => {
+    const env = {
+      MPESA_CONSUMER_KEY: CONFIG.consumerKey,
+      MPESA_CONSUMER_SECRET: CONFIG.consumerSecret,
+      MPESA_PASSKEY: CONFIG.passkey,
+      MPESA_SHORTCODE: CONFIG.shortcode,
+      MPESA_WEBHOOK_SECRET: SECRET,
+      MPESA_ENVIRONMENT: CONFIG.environment,
+    } as NodeJS.ProcessEnv;
+    const nonEdge = `https://api.example.test/any/path?s=${SECRET}`;
+    expect(
+      resolveMpesaSubscriptionProviderConfig({
+        ...env,
+        MPESA_CALLBACK_URL: nonEdge,
+      })?.callbackUrl,
+    ).toBe(nonEdge);
+    // The old Edge path-secret form (`.../mpesa-webhook/<secret>`) no longer
+    // counts as carrying the secret.
+    expect(
+      resolveMpesaSubscriptionProviderConfig({
+        ...env,
+        MPESA_CALLBACK_URL: `https://project.supabase.co/functions/v1/mpesa-webhook/${SECRET}`,
       }),
     ).toBeNull();
   });

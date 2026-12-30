@@ -282,7 +282,7 @@ describe('P1 #2: both mailed-link journeys on one local staging configuration', 
           url: RECOVERY_URL,
           issuanceId: LINK,
         }),
-      ).rejects.toThrow('Ceremony link delivery failed');
+      ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
       expect(transport).not.toHaveBeenCalled();
     },
   );

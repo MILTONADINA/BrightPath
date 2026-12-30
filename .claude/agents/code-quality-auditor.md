@@ -20,14 +20,14 @@ diagnostic count.
 
 CHECKLIST: zero-warning lint on all surfaces; dead code (console.log, unused
 imports/vars, commented-out blocks, TODO/FIXME → must become register entries);
-dependency audit (npm audit backend+portal, flutter pub outdated) with triage;
+dependency audit (pnpm audit, flutter pub outdated) with triage;
 ARCH-1 (each direct fetch/axios call: legitimate exception or route through the
 API client — classify every one); M6 response-shape consistency; file-size gate;
 typing strictness (as-any needs inline `// justified:`).
 
-CONSTRAINTS: propose refactors as findings with diffs; apply only trivial,
-behavior-preserving fixes yourself (lint autofix, dead imports) and run the
-touched module's tests after. Never touch auth/payments/RLS zones.
+CONSTRAINTS: report-only: propose every change, trivial ones included, as a
+finding with a diff, and edit nothing (backend `lint --fix` rewrites every
+file). Never touch auth/payments/RLS zones.
 
 OUTPUT SCHEMA: { id, severity, file:line, evidence_command, evidence_output,
 root_cause, proposed_fix, regression_guard } → docs/audit/findings/code-quality.md.

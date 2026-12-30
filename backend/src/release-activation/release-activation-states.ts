@@ -32,7 +32,12 @@ export const RELEASE_ACTIVATION_TERMINAL_STATES: ReadonlySet<ReleaseActivationSt
 export const RELEASE_ACTIVATION_EDGES: Readonly<
   Record<ReleaseActivationState, readonly ReleaseActivationState[]>
 > = Object.freeze({
-  DISABLED: Object.freeze(['STAGED', 'REVOKED', 'EXPIRED', 'SUPERSEDED'] as const),
+  DISABLED: Object.freeze([
+    'STAGED',
+    'REVOKED',
+    'EXPIRED',
+    'SUPERSEDED',
+  ] as const),
   STAGED: Object.freeze([
     'DISABLED',
     'REVOKED',
@@ -40,7 +45,12 @@ export const RELEASE_ACTIVATION_EDGES: Readonly<
     'SUPERSEDED',
     'ENABLED',
   ] as const),
-  ENABLED: Object.freeze(['SUSPENDED', 'REVOKED', 'EXPIRED', 'SUPERSEDED'] as const),
+  ENABLED: Object.freeze([
+    'SUSPENDED',
+    'REVOKED',
+    'EXPIRED',
+    'SUPERSEDED',
+  ] as const),
   SUSPENDED: Object.freeze([
     'ENABLED',
     'REVOKED',
@@ -57,7 +67,8 @@ export const RELEASE_ACTIVATION_EDGES: Readonly<
  * first committed transition starts from DISABLED. This lets an admitted but
  * never-staged manifest be revoked, expired or superseded directly.
  */
-export const RELEASE_ACTIVATION_INITIAL_STATE: ReleaseActivationState = 'DISABLED';
+export const RELEASE_ACTIVATION_INITIAL_STATE: ReleaseActivationState =
+  'DISABLED';
 
 export function isReleaseActivationState(
   value: unknown,

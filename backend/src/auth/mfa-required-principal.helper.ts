@@ -1,4 +1,6 @@
 import type { SnapshotRoleRow } from './request-authorization-snapshot.helper';
+import { isReadonlyArray } from '../common/readonly-array.helper';
+import { normalizeRole } from './app-roles';
 
 /**
  * OWNER-IDENTITY-001 Option A (DECIDED 2026-11-17) and
@@ -40,10 +42,24 @@ export const MFA_REQUIRED_PRINCIPAL_ROLES: ReadonlySet<string> = Object.freeze(
     'school_owner',
     'org_admin',
   ]),
-) as ReadonlySet<string>;
+);
 
 function normalise(label: unknown): string {
   return typeof label === 'string' ? label.trim().toLowerCase() : '';
+}
+
+/**
+ * AUTH-067 / INV-SEC-122: RolesGuard admits a stored label through
+ * normalizeRole (ROLE_ALIASES, e.g. `headmaster` -> `principal`), so the
+ * population is matched on the exact label AND on the canonical role the
+ * route guard would admit it as. Stricter only: an alias never leaves it.
+ */
+function inPopulation(label: unknown): boolean {
+  const exact = normalise(label);
+  if (exact === '') return false;
+  if (MFA_REQUIRED_PRINCIPAL_ROLES.has(exact)) return true;
+  const canonical = normalizeRole(exact);
+  return canonical !== null && MFA_REQUIRED_PRINCIPAL_ROLES.has(canonical);
 }
 
 /**
@@ -54,6 +70,6 @@ function normalise(label: unknown): string {
 export function principalRequiresMfa(
   roleRows: readonly Pick<SnapshotRoleRow, 'role'>[] | null | undefined,
 ): boolean {
-  if (!Array.isArray(roleRows)) return false;
-  return roleRows.some((row) => MFA_REQUIRED_PRINCIPAL_ROLES.has(normalise(row?.role)));
+  if (!isReadonlyArray(roleRows)) return false;
+  return roleRows.some((row) => inPopulation(row?.role));
 }

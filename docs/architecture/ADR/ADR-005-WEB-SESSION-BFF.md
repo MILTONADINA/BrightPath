@@ -65,6 +65,15 @@ native secure-storage requirements.
    caches may not persist or expose credentials. On reconnect, queued intent
    obtains current session/CSRF state and remains subject to normal
    idempotency, authorization, and conflict checks.
+   This applies to every web authentication flow, including support elevation
+   (SEC-039), not just provider access/refresh tokens: no authentication or
+   elevation credential may be returned in a script-readable response, cookie,
+   application state or browser store. Elevation authority is durably bound to
+   the authenticated BFF session. Display state and CSRF proofs are not bearer
+   authentication credentials; copying them cannot authenticate or elevate a
+   different session. Stop, expiry, logout and session revocation terminate
+   that authority server-side. Any retained native token contract must refuse
+   the browser channel and cannot redeem a web-only elevation id.
 9. The existing browser-persisted Supabase session remains a documented
    non-conformance only during migration. It is not accepted production risk,
    and no release evidence may describe it as encrypted or complete.
@@ -113,6 +122,14 @@ native secure-storage requirements.
   (token-storage prohibition, cookie flags, handle hashing, rotation CAS,
   origin/CSRF validation, authority recheck, log redaction, and API-before-SPA
   routing) makes its focused adversarial test fail; restoring it passes.
+- **AUTH-WEB-AC-011 — Support elevation custody (SEC-039):** the browser start
+  response contains only display state (elevated, target, reason and expiry),
+  never an elevation credential or an additional readable cookie. A copied
+  response/storage entry cannot elevate another session, even for the same
+  actor, or be redeemed through the native contract. Stop, expiry, sign-out and
+  revocation end durable authority without removing the start/stop audit trail.
+  A non-platform caller cannot start browser support access. The operation
+  remains absent from release 1 (O-05-2); local tests do not activate it.
 
 ## Migration and recovery
 

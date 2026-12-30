@@ -7,11 +7,17 @@ import Alert from '@mui/material/Alert';
 import Typography from '@mui/material/Typography';
 import { SETTLEMENT_NAMESPACE, type RecordSettlementInput, type SettlementRecord } from '@/lib/api/financial/finance-adjustments/types';
 import { SETTLEMENT_KIND_TEXT } from '../settlement-form-helper';
-import { formatIso, formatMoney, formatTypedAmount } from './money-format-helper';
+import { formatIso, formatLedgerMoney, formatTypedAmount } from './money-format-helper';
 import { StatusLabel, ValueList } from './AdjustmentsStatus';
 import { SettlementNextSteps } from '@/pages/finance/collection/SettlementNextSteps';
 
-export function SettlementConfirmation({ input }: { input: RecordSettlementInput }) {
+export function SettlementConfirmation({
+  input,
+  learner,
+}: {
+  input: RecordSettlementInput;
+  learner: string;
+}) {
   return (
     <>
       <Typography variant="h6" component="h2" sx={{ mt: 2 }}>
@@ -25,11 +31,11 @@ export function SettlementConfirmation({ input }: { input: RecordSettlementInput
           [SETTLEMENT_KIND_TEXT[input.kind].reference, input.reference],
           ['Date received', input.captured_on],
           ['Amount received', formatTypedAmount(input.amount, input.currency)],
-          ['Payer ID', input.payer_ref],
-          ['Learner ID', input.student_id],
+          ['Payer', input.payer_text],
+          ['Learner', learner],
           ['School', 'Your current school, set by the server'],
           ['Custody evidence reference', input.custody_evidence_ref],
-          ['Custody holder ID', input.custody_holder_id],
+          ['Custody holder', 'You, from your sign-in'],
           ['Invoice proposed for allocation', input.proposed_obligation_id ?? 'None'],
         ]}
       />
@@ -40,7 +46,13 @@ export function SettlementConfirmation({ input }: { input: RecordSettlementInput
   );
 }
 
-export function SettlementResult({ record }: { record: SettlementRecord }) {
+export function SettlementResult({
+  record,
+  learner,
+}: {
+  record: SettlementRecord;
+  learner: string;
+}) {
   return (
     <>
       <Typography variant="h6" component="h2" sx={{ mt: 2 }}>
@@ -59,10 +71,10 @@ export function SettlementResult({ record }: { record: SettlementRecord }) {
           ['Reference type', record.reference_namespace],
           ['Reference', record.reference],
           ['Date received', record.captured_on],
-          ['Amount received', formatMoney(record.money)],
-          ['Not yet allocated', formatMoney(record.unallocated)],
-          ['Payer ID', record.payer_ref],
-          ['Learner ID', record.student_id],
+          ['Amount received', formatLedgerMoney(record.money)],
+          ['Not yet allocated', formatLedgerMoney(record.unallocated)],
+          ['Payer', record.payer_text ?? record.payer_ref],
+          ['Learner', learner],
           ['Invoice proposed for allocation', record.proposed_obligation_id ?? 'None'],
           ['Recorded at', formatIso(record.created_at)],
         ]}

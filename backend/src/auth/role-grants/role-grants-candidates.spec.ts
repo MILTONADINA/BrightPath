@@ -168,7 +168,7 @@ describe('GET role grant candidates scoped relational endpoint', () => {
     ).run(tenant, school, id('authority'));
     expect((await get()).body.data).toEqual([]);
   });
-  it('a live platform operator may list only the verified tenant at a live school', async () => {
+  it('a school session gets no platform-wide view from a platform grant (INV-AUTHZ-355)', async () => {
     platformGrants.mockResolvedValue([
       {
         id: id('platform'),
@@ -184,17 +184,9 @@ describe('GET role grant candidates scoped relational endpoint', () => {
     db.exec('DELETE FROM public.access_grants');
     const response = await get({ schoolId: id('sibling') });
     expect(response.status).toBe(200);
-    expect(
-      response.body.data.map(
-        (row: { display_name: string }) => row.display_name,
-      ),
-    ).toEqual(['Alice', 'Bob']);
-    expect(platformGrants.mock.calls[0][0].where).toMatchObject({
-      tenant_id: null,
-      organization_id: null,
-      scope_kind: 'PLATFORM',
-      principal_id: actor,
-    });
+    expect(response.body.data).toEqual([]);
+    // No platform grant is even read: there is nothing it could widen.
+    expect(platformGrants).not.toHaveBeenCalled();
   });
   it('rejects impersonation before database access', async () => {
     impersonated = true;

@@ -226,7 +226,10 @@ describe('US-69.1 / FR-001 / FR-012: lease-bound pack download', () => {
           .mockResolvedValue({ _sum: { byte_bound: BigInt(5_000) } }),
       },
     };
-    audit = { log: jest.fn(), logAwait: jest.fn().mockResolvedValue(undefined) };
+    audit = {
+      log: jest.fn(),
+      logAwait: jest.fn().mockResolvedValue(undefined),
+    };
     capability = { has: jest.fn().mockResolvedValue(true) };
   });
 
@@ -419,7 +422,9 @@ describe('US-69.1 / FR-001 / FR-012: lease-bound pack download', () => {
   it('refuses list/create without a school or without a grant', async () => {
     const g = gate();
     expect(
-      await refusal(g.assertSchoolGrant(actor, null, 'lms.offline.pack.create')),
+      await refusal(
+        g.assertSchoolGrant(actor, null, 'lms.offline.pack.create'),
+      ),
     ).toBe(ErrorCode.LMS_OFFLINE_RESOURCE_NOT_FOUND);
     capability.has.mockResolvedValue(false);
     expect(

@@ -28,7 +28,10 @@ export const STORAGE_TRANSFER_ERROR_STATUS: Readonly<
   Record<StorageTransferErrorCode, number>
 > = Object.freeze(
   Object.fromEntries(
-    Object.values(StorageTransferErrorCode).map((c) => [c, ERROR_STATUS_MAP[c]]),
+    Object.values(StorageTransferErrorCode).map((c) => [
+      c,
+      ERROR_STATUS_MAP[c],
+    ]),
   ) as Record<StorageTransferErrorCode, number>,
 );
 

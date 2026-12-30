@@ -20,10 +20,8 @@ part 'lms_forum_topic_controller_create_topic201_response.g.dart';
 @BuiltValue()
 abstract class LmsForumTopicControllerCreateTopic201Response
     implements
-        Built<
-          LmsForumTopicControllerCreateTopic201Response,
-          LmsForumTopicControllerCreateTopic201ResponseBuilder
-        > {
+        Built<LmsForumTopicControllerCreateTopic201Response,
+            LmsForumTopicControllerCreateTopic201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LmsForumTopicControllerCreateTopic201Response
 
   LmsForumTopicControllerCreateTopic201Response._();
 
-  factory LmsForumTopicControllerCreateTopic201Response([
-    void updates(LmsForumTopicControllerCreateTopic201ResponseBuilder b),
-  ]) = _$LmsForumTopicControllerCreateTopic201Response;
+  factory LmsForumTopicControllerCreateTopic201Response(
+          [void updates(
+              LmsForumTopicControllerCreateTopic201ResponseBuilder b)]) =
+      _$LmsForumTopicControllerCreateTopic201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsForumTopicControllerCreateTopic201ResponseBuilder b,
-  ) => b;
+          LmsForumTopicControllerCreateTopic201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsForumTopicControllerCreateTopic201Response>
-  get serializer => _$LmsForumTopicControllerCreateTopic201ResponseSerializer();
+      get serializer =>
+          _$LmsForumTopicControllerCreateTopic201ResponseSerializer();
 }
 
 class _$LmsForumTopicControllerCreateTopic201ResponseSerializer
@@ -58,7 +58,7 @@ class _$LmsForumTopicControllerCreateTopic201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsForumTopicControllerCreateTopic201Response,
-    _$LmsForumTopicControllerCreateTopic201Response,
+    _$LmsForumTopicControllerCreateTopic201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LmsForumTopicControllerCreateTopic201ResponseSerializer
     LmsForumTopicControllerCreateTopic201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

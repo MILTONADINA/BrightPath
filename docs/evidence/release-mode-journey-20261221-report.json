@@ -1,0 +1,907 @@
+{
+  "verdict": "PARTIAL",
+  "rows_finished": 1,
+  "comparison_recorded_20261217": {
+    "rows_finished": 47,
+    "denominator": 55,
+    "source": "/Users/milton/Library/Application Support/BrightPath/roadmap/score-audit-20261217.md:289,344"
+  },
+  "counts": {
+    "FINISHED": 1,
+    "BLOCKED": 45,
+    "FAILED": 1,
+    "NOT RUN": 8
+  },
+  "rows": [
+    {
+      "row": 1,
+      "operation": "BP-TENANT-PROVISION-001",
+      "state": "FINISHED",
+      "evidence": "Shipped from-zero provisioning journey: POST /api/v1/platform/tenants/provision returned 201, and a second independently elevated same-intent POST returned 201 with the identical tenant and leaf-school identifiers. All domain preconditions came from this run; only the documented first-operator bootstrap was exempted."
+    },
+    {
+      "row": 2,
+      "operation": "BP-TENANT-RESTRICT-001",
+      "state": "NOT RUN",
+      "reason": "The tenant existed, but the wrapper ended operator credential custody after the canonical onboarding refusal; restriction was not attempted. No backend failure is asserted."
+    },
+    {
+      "row": 3,
+      "operation": "BP-SAAS-ACTIVATE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S2: no approved commercial offer existed (commercial_offers=0); creating one by synthetic-seed.sql:123 is a forbidden domain SQL prerequisite, not an enabled list-A activation operation. Activation was not attempted."
+    },
+    {
+      "row": 4,
+      "operation": "BP-PRINCIPAL-BIND-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 5,
+      "operation": "BP-IDENTITY-PASSWORD-001",
+      "state": "NOT RUN",
+      "reason": "The from-zero harness signed the operator in, but the complete teacher browser sign-in journey was not declared: teacher credentials were unavailable."
+    },
+    {
+      "row": 6,
+      "operation": "BP-IDENTITY-RECOVERY-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. The separate password-recovery journey did not run; the setup failure is attributed to row 11, its catalogue requirement, not double-counted here."
+    },
+    {
+      "row": 7,
+      "operation": "BP-SESSION-CREATE-001",
+      "state": "NOT RUN",
+      "reason": "The harness obtained operator cookies and CSRF proofs, but the complete browser session-custody journey was not declared: teacher credentials were unavailable."
+    },
+    {
+      "row": 8,
+      "operation": "BP-SESSION-REFRESH-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 9,
+      "operation": "BP-SESSION-REVOKE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 10,
+      "operation": "BP-INVITATION-ISSUE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 11,
+      "operation": "BP-INVITATION-ACCEPT-001",
+      "state": "FAILED",
+      "status": 400,
+      "code": "AUTH.PASSWORD.POLICY_REJECTED",
+      "evidence": "A valid one-time setup link was returned by the enabled platform administrator invitation operation; auth.bff.setup_complete rejected the harness-generated password. No product repair or replacement password was supplied."
+    },
+    {
+      "row": 12,
+      "operation": "BP-INVITATION-REVOKE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 13,
+      "operation": "BP-GRANT-ISSUE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 14,
+      "operation": "BP-GRANT-REVOKE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 15,
+      "operation": "BP-ACADEMIC-CALENDAR-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 16,
+      "operation": "BP-ACADEMIC-LEVEL-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 17,
+      "operation": "BP-ACADEMIC-SUBJECT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 18,
+      "operation": "BP-ACADEMIC-COHORT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 19,
+      "operation": "BP-ACADEMIC-ASSIGNMENT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 20,
+      "operation": "BP-ASSESSMENT-POLICY-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 21,
+      "operation": "BP-ENROLMENT-CREATE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 22,
+      "operation": "BP-PROGRESSION-WITHDRAW-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 23,
+      "operation": "BP-ATTENDANCE-POLICY-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 24,
+      "operation": "BP-ATTENDANCE-SESSION-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S3 attendance roster placement was not reached; neither enrolment store was seeded."
+    },
+    {
+      "row": 25,
+      "operation": "BP-ATTENDANCE-CAPTURE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S3 attendance roster placement was not reached; neither enrolment store was seeded."
+    },
+    {
+      "row": 26,
+      "operation": "BP-ATTENDANCE-COMMIT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S3 attendance roster placement was not reached; neither enrolment store was seeded."
+    },
+    {
+      "row": 27,
+      "operation": "BP-ATTENDANCE-CORRECT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S3 attendance roster placement was not reached; neither enrolment store was seeded."
+    },
+    {
+      "row": 28,
+      "operation": "BP-ATTENDANCE-PROJECTION-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S3 attendance roster placement was not reached; neither enrolment store was seeded."
+    },
+    {
+      "row": 29,
+      "operation": "BP-ASSESSMENT-DEFINE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 30,
+      "operation": "BP-GRADE-DRAFT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S4 academic-policy signing and the grade fixtures were not reached; no synthetic policy was signed."
+    },
+    {
+      "row": 31,
+      "operation": "BP-GRADE-SUBMIT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S4 academic-policy signing and the grade fixtures were not reached; no synthetic policy was signed."
+    },
+    {
+      "row": 32,
+      "operation": "BP-GRADE-APPROVE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S4 academic-policy signing and the grade fixtures were not reached; no synthetic policy was signed."
+    },
+    {
+      "row": 33,
+      "operation": "BP-GRADE-PUBLISH-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S4 academic-policy signing and the grade fixtures were not reached; no synthetic policy was signed."
+    },
+    {
+      "row": 34,
+      "operation": "BP-GRADE-CORRECT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S4 academic-policy signing and the grade fixtures were not reached; no synthetic policy was signed."
+    },
+    {
+      "row": 35,
+      "operation": "BP-GRADE-WITHDRAW-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S4 academic-policy signing and the grade fixtures were not reached; no synthetic policy was signed."
+    },
+    {
+      "row": 36,
+      "operation": "BP-FEE-ITEM-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 37,
+      "operation": "BP-INVOICE-ISSUE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 38,
+      "operation": "BP-FIN-MANUAL-SETTLEMENT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 39,
+      "operation": "BP-PAYMENT-ALLOCATE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 40,
+      "operation": "BP-FIN-CORRECTION-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 41,
+      "operation": "BP-STATEMENT-VIEW-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 42,
+      "operation": "BP-FIN-VIEW-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 43,
+      "operation": "BP-REPORT-VIEW-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 44,
+      "operation": "BP-AUDIT-WRITE-001",
+      "state": "NOT RUN",
+      "reason": "No dedicated row-wide atomic-audit journey ran. Successful provisioning/control writes alone are not proof of all required audit facts."
+    },
+    {
+      "row": 45,
+      "operation": "BP-AUDIT-SEARCH-001",
+      "state": "NOT RUN",
+      "reason": "School audit search lacked an accepted school administrator; the independent operator search was not attempted after credential custody ended."
+    },
+    {
+      "row": 46,
+      "operation": "BP-OPS-SIGNAL-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S6: E2E_OPS_SIGNAL_JOURNEY did not name an approved operations-signal inventory; the shipped journey was not declared. No inventory was fabricated."
+    },
+    {
+      "row": 47,
+      "operation": "BP-PAYMENT-REVERSAL-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 48,
+      "operation": "BP-FEE-POLICY-DRAFT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 49,
+      "operation": "BP-FEE-POLICY-PUBLISH-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 50,
+      "operation": "BP-LEARNER-ONBOARD-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 51,
+      "operation": "BP-LEARNER-ONBOARD-BATCH-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 52,
+      "operation": "BP-IDENTITY-MFA-001",
+      "state": "NOT RUN",
+      "reason": "Provider TOTP enrolment/verification was part of the documented bootstrap, not the enabled BFF MFA browser journey; that journey was not declared."
+    },
+    {
+      "row": 53,
+      "operation": "BP-SESSION-ELEVATE-001",
+      "state": "NOT RUN",
+      "reason": "Many operation-bound elevations returned 200, but the complete step-up browser journey (including its negative assertion) was not declared."
+    },
+    {
+      "row": 54,
+      "operation": "BP-CRASH-EVENT-001",
+      "state": "NOT RUN",
+      "reason": "No scrubbed backend crash-event journey was attempted; no deliberate crash was injected."
+    },
+    {
+      "row": 55,
+      "operation": "BP-ENROLMENT-BATCH-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. Additionally, list-a-learners.spec.ts emitted NOT_PROVEN because the portal has no enrolment-batch client/screen."
+    }
+  ],
+  "rows_blocked": [
+    {
+      "row": 3,
+      "operation": "BP-SAAS-ACTIVATE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S2: no approved commercial offer existed (commercial_offers=0); creating one by synthetic-seed.sql:123 is a forbidden domain SQL prerequisite, not an enabled list-A activation operation. Activation was not attempted."
+    },
+    {
+      "row": 4,
+      "operation": "BP-PRINCIPAL-BIND-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 6,
+      "operation": "BP-IDENTITY-RECOVERY-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. The separate password-recovery journey did not run; the setup failure is attributed to row 11, its catalogue requirement, not double-counted here."
+    },
+    {
+      "row": 8,
+      "operation": "BP-SESSION-REFRESH-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 9,
+      "operation": "BP-SESSION-REVOKE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 10,
+      "operation": "BP-INVITATION-ISSUE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 12,
+      "operation": "BP-INVITATION-REVOKE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 13,
+      "operation": "BP-GRANT-ISSUE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 14,
+      "operation": "BP-GRANT-REVOKE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 15,
+      "operation": "BP-ACADEMIC-CALENDAR-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 16,
+      "operation": "BP-ACADEMIC-LEVEL-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 17,
+      "operation": "BP-ACADEMIC-SUBJECT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 18,
+      "operation": "BP-ACADEMIC-COHORT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 19,
+      "operation": "BP-ACADEMIC-ASSIGNMENT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 20,
+      "operation": "BP-ASSESSMENT-POLICY-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 21,
+      "operation": "BP-ENROLMENT-CREATE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 22,
+      "operation": "BP-PROGRESSION-WITHDRAW-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 23,
+      "operation": "BP-ATTENDANCE-POLICY-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 24,
+      "operation": "BP-ATTENDANCE-SESSION-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S3 attendance roster placement was not reached; neither enrolment store was seeded."
+    },
+    {
+      "row": 25,
+      "operation": "BP-ATTENDANCE-CAPTURE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S3 attendance roster placement was not reached; neither enrolment store was seeded."
+    },
+    {
+      "row": 26,
+      "operation": "BP-ATTENDANCE-COMMIT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S3 attendance roster placement was not reached; neither enrolment store was seeded."
+    },
+    {
+      "row": 27,
+      "operation": "BP-ATTENDANCE-CORRECT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S3 attendance roster placement was not reached; neither enrolment store was seeded."
+    },
+    {
+      "row": 28,
+      "operation": "BP-ATTENDANCE-PROJECTION-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S3 attendance roster placement was not reached; neither enrolment store was seeded."
+    },
+    {
+      "row": 29,
+      "operation": "BP-ASSESSMENT-DEFINE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 30,
+      "operation": "BP-GRADE-DRAFT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S4 academic-policy signing and the grade fixtures were not reached; no synthetic policy was signed."
+    },
+    {
+      "row": 31,
+      "operation": "BP-GRADE-SUBMIT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S4 academic-policy signing and the grade fixtures were not reached; no synthetic policy was signed."
+    },
+    {
+      "row": 32,
+      "operation": "BP-GRADE-APPROVE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S4 academic-policy signing and the grade fixtures were not reached; no synthetic policy was signed."
+    },
+    {
+      "row": 33,
+      "operation": "BP-GRADE-PUBLISH-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S4 academic-policy signing and the grade fixtures were not reached; no synthetic policy was signed."
+    },
+    {
+      "row": 34,
+      "operation": "BP-GRADE-CORRECT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S4 academic-policy signing and the grade fixtures were not reached; no synthetic policy was signed."
+    },
+    {
+      "row": 35,
+      "operation": "BP-GRADE-WITHDRAW-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. S4 academic-policy signing and the grade fixtures were not reached; no synthetic policy was signed."
+    },
+    {
+      "row": 36,
+      "operation": "BP-FEE-ITEM-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 37,
+      "operation": "BP-INVOICE-ISSUE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 38,
+      "operation": "BP-FIN-MANUAL-SETTLEMENT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 39,
+      "operation": "BP-PAYMENT-ALLOCATE-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 40,
+      "operation": "BP-FIN-CORRECTION-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 41,
+      "operation": "BP-STATEMENT-VIEW-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 42,
+      "operation": "BP-FIN-VIEW-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 43,
+      "operation": "BP-REPORT-VIEW-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 46,
+      "operation": "BP-OPS-SIGNAL-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S6: E2E_OPS_SIGNAL_JOURNEY did not name an approved operations-signal inventory; the shipped journey was not declared. No inventory was fabricated."
+    },
+    {
+      "row": 47,
+      "operation": "BP-PAYMENT-REVERSAL-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 48,
+      "operation": "BP-FEE-POLICY-DRAFT-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 49,
+      "operation": "BP-FEE-POLICY-PUBLISH-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 50,
+      "operation": "BP-LEARNER-ONBOARD-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 51,
+      "operation": "BP-LEARNER-ONBOARD-BATCH-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created."
+    },
+    {
+      "row": 55,
+      "operation": "BP-ENROLMENT-BATCH-001",
+      "state": "BLOCKED",
+      "first_refused_or_missing_step": "S1: first-administrator setup/acceptance returned 400 AUTH.PASSWORD.POLICY_REJECTED; no school grant or school principal was created. Additionally, list-a-learners.spec.ts emitted NOT_PROVEN because the portal has no enrolment-batch client/screen."
+    }
+  ],
+  "rows_failed": [
+    {
+      "row": 11,
+      "operation": "BP-INVITATION-ACCEPT-001",
+      "state": "FAILED",
+      "status": 400,
+      "code": "AUTH.PASSWORD.POLICY_REJECTED",
+      "evidence": "A valid one-time setup link was returned by the enabled platform administrator invitation operation; auth.bff.setup_complete rejected the harness-generated password. No product repair or replacement password was supplied."
+    }
+  ],
+  "rows_not_run": [
+    {
+      "row": 2,
+      "operation": "BP-TENANT-RESTRICT-001",
+      "state": "NOT RUN",
+      "reason": "The tenant existed, but the wrapper ended operator credential custody after the canonical onboarding refusal; restriction was not attempted. No backend failure is asserted."
+    },
+    {
+      "row": 5,
+      "operation": "BP-IDENTITY-PASSWORD-001",
+      "state": "NOT RUN",
+      "reason": "The from-zero harness signed the operator in, but the complete teacher browser sign-in journey was not declared: teacher credentials were unavailable."
+    },
+    {
+      "row": 7,
+      "operation": "BP-SESSION-CREATE-001",
+      "state": "NOT RUN",
+      "reason": "The harness obtained operator cookies and CSRF proofs, but the complete browser session-custody journey was not declared: teacher credentials were unavailable."
+    },
+    {
+      "row": 44,
+      "operation": "BP-AUDIT-WRITE-001",
+      "state": "NOT RUN",
+      "reason": "No dedicated row-wide atomic-audit journey ran. Successful provisioning/control writes alone are not proof of all required audit facts."
+    },
+    {
+      "row": 45,
+      "operation": "BP-AUDIT-SEARCH-001",
+      "state": "NOT RUN",
+      "reason": "School audit search lacked an accepted school administrator; the independent operator search was not attempted after credential custody ended."
+    },
+    {
+      "row": 52,
+      "operation": "BP-IDENTITY-MFA-001",
+      "state": "NOT RUN",
+      "reason": "Provider TOTP enrolment/verification was part of the documented bootstrap, not the enabled BFF MFA browser journey; that journey was not declared."
+    },
+    {
+      "row": 53,
+      "operation": "BP-SESSION-ELEVATE-001",
+      "state": "NOT RUN",
+      "reason": "Many operation-bound elevations returned 200, but the complete step-up browser journey (including its negative assertion) was not declared."
+    },
+    {
+      "row": 54,
+      "operation": "BP-CRASH-EVENT-001",
+      "state": "NOT RUN",
+      "reason": "No scrubbed backend crash-event journey was attempted; no deliberate crash was injected."
+    }
+  ],
+  "refused_requests": [],
+  "refusal_census_scope": "No 404 RELEASE.OPERATION.DISABLED or 503 RELEASE.AUTHORITY.UNAVAILABLE was observed in the complete instrumented final-attempt request ledger. This is NOT an all-attempt zero: two discarded setup attempts ended with uninstrumented generic bootstrap refusals, so their exact HTTP status/code census is unavailable. Portal test bodies made no requests because none were declared.",
+  "blocked_setup_steps": [
+    {
+      "id": "S1",
+      "status": "OBSERVED",
+      "step": "First-administrator setup/acceptance",
+      "route": "POST /api/v1/auth/web-session/setup/complete",
+      "status_code": 400,
+      "code": "AUTH.PASSWORD.POLICY_REJECTED",
+      "source": "deploy/selfhost/practice/rehearsal.mjs:170; deploy/selfhost/seed/first-school-onboarding.mjs:55-59; backend/src/auth/password-policy.ts:14-21",
+      "effect": "No accepted administrator or SCHOOL grant; school-dependent journeys blocked. The generated password was not printed, recovered, changed, or retried."
+    },
+    {
+      "id": "S2",
+      "status": "SOURCE_AND_EMPTY_DB_ONLY",
+      "step": "Approved commercial-offer creation",
+      "table": "public.commercial_offers",
+      "source": "deploy/selfhost/seed/synthetic-seed.sql:110-132; apps/portal/e2e/list-a-platform.spec.ts:58-77",
+      "effect": "Zero approved/other offers; forbidden SQL seed not run. No activation HTTP attempt, so not a demonstrated activation failure."
+    },
+    {
+      "id": "S3",
+      "status": "NOT_REACHED",
+      "step": "Legacy roster placement",
+      "route": "POST /enrollments/bulk-students",
+      "tables": [
+        "public.student_enrollments",
+        "public.enrolment_memberships"
+      ],
+      "source": "apps/portal/e2e/roles/admin.spec.ts:20-24; deploy/selfhost/seed/synthetic-seed.sql:293",
+      "effect": "Both stores stayed empty; attendance integration was not tested. No legacy placement or SQL seed was run."
+    },
+    {
+      "id": "S4",
+      "status": "NOT_REACHED",
+      "step": "Synthetic academic publication-policy draft/sign",
+      "route": "POST /api/v1/academic-publication/policy/drafts; POST /api/v1/academic-publication/policy/drafts/:id/sign",
+      "source": "deploy/selfhost/seed/e2e-principals.mjs:879-898",
+      "effect": "No policy rows; no source-only gap is reported as a live refusal. The seed and signing step were not run."
+    },
+    {
+      "id": "S5",
+      "status": "COLLECTION_FINDING",
+      "step": "Enrolment-batch portal journey",
+      "source": "apps/portal/e2e/list-a-learners.spec.ts (NOT_PROVEN emission)",
+      "route": "POST /enrolment-batches",
+      "effect": "Shipped collection emitted that no portal client/screen calls the backend route; no successful browser journey is claimed."
+    },
+    {
+      "id": "S6",
+      "status": "COLLECTION_FINDING",
+      "step": "Approved operations-signal inventory",
+      "source": "apps/portal/e2e/list-a-operator.spec.ts:20-22,31-51",
+      "effect": "E2E_OPS_SIGNAL_JOURNEY missing; no inventory was fabricated."
+    }
+  ],
+  "bootstrap_steps_used": [
+    "Repository generate-secrets.sh into a new private scratch directory; BFF session keys and local TLS certificate generated in this job using the runbook materialization recipe; no existing credential/env/private-key file opened by the agent.",
+    "Memory-only practice v4 publication-school root generated inside the freshly built candidate; no owner keys or owner signature used.",
+    "Final empty database: all 734 repository migrations, no seed.sh, e2e-principals SQL, general domain SQL inserts, or staging overlay.",
+    "custodian-stack.mjs createOperator through canonical custodian-run.mjs preparation program: provider admin creates one confirmed synthetic account, provider password login, provider TOTP enrol/challenge/verify, canonical hosted operator+release-owner grant/factor bootstrap, refusal of repeat bootstrap with unchanged read-only counts, BFF login.",
+    "Production-mode backend recreated after operator bootstrap; original publicationDriver and practiceFromZero exports drove real enabled HTTP operations. A transport-only scratch wrapper selected this authorized project; the pinned historical rehearsal CLI was not edited or invoked against another stack.",
+    "Publication admit/transition/readbacks, provisioning and elevated same-intent replay, original in-memory signer SCHOOL signature, school manifest admit/cohort-change/STAGED and readbacks, platform administrator invitation. Setup then refused."
+  ],
+  "commands": [
+    {
+      "command": "pwd && git status --short && git branch --show-current && git rev-parse HEAD && date '+%Y-%m-%d %H:%M:%S %Z'",
+      "last_line": "2026-12-21 22:09:00 CST",
+      "exit_code": 0
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600",
+      "last_line": "OK level=1 swap_rate=0p/s available=67.7GB swap_used=0.0GB",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 docker info --format 'DOCKER_OK server={{.ServerVersion}} architecture={{.Architecture}}'",
+      "last_line": "DOCKER_OK server=29.10.2 architecture=aarch64",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 docker build --progress=plain --label org.opencontainers.image.revision=1e0d2dc6957d6e3f135b6f129f9caef3ca42e541 --file backend/Dockerfile.selfhost --tag rmj-1221-ljp6ws:candidate backend",
+      "last_line": "View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/xvet3ovk8pvsi5xz32mcd9zo9",
+      "decisive_line": "#14 66.26 PASS: backend build artifact is complete (7985 source modules, 7985 emitted modules, 29502 local edges)",
+      "exit_code": 0
+    },
+    {
+      "command": "bash deploy/selfhost/generate-secrets.sh /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/provider.private",
+      "last_line": "no default in backend/src, set it yourself (owner value, unset refuses the operation):BP_API_REPLAY_RETENTION_MS TRANSCRIPT_RETENTION_MS TRANSCRIPT_RETRIEVAL_TTL_MS",
+      "exit_code": 0
+    },
+    {
+      "command": "node /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/materialize.mjs",
+      "last_line": "RMJ_MATERIALIZED project=rmj-1221-ljp6ws fresh_db_volume=rmj-1221-ljp6ws_db-data NODE_ENV=production secrets=not-printed",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 docker run -d --no-healthcheck --name rmj-1221-ljp6ws-practice-signer --label com.docker.compose.project=rmj-1221-ljp6ws --rm --network none --user root -v \"$PWD/deploy/selfhost/practice:/gen:ro\" -v /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws:/out -v \"$PWD/backend/scripts:/scripts:ro\" rmj-1221-ljp6ws:candidate node /gen/gen-practice-release-root.mjs --backend /app/dist --out /out/root --instance rmj-1221-ljp6ws --environment practice-rmj-1221-ljp6ws --boot-policy v4 --serve true --socket-dir /tmp/practice-signer --profile-contract-set publication-school --artifact-root /app/dist --response-proof-script /scripts/pre-principal-response-proof.mjs",
+      "last_line": "82b03338c480084c9b09775b81969e227060cfd78fc8222e12a186c1cc8c7378",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 docker logs rmj-1221-ljp6ws-practice-signer",
+      "last_line": "PRACTICE_ROOT_SIGNER_READY private_material=memory_only socket_mode=0600",
+      "exit_code": 0
+    },
+    {
+      "command": "mkdir /private/tmp/bp-supabase-stack.lock && printf 'RMJ_STACK_LOCK acquired\\n'",
+      "last_line": "RMJ_STACK_LOCK acquired",
+      "exit_code": 0
+    },
+    {
+      "command": "\"${RMJ_COMPOSE[@]}\" exec -T db psql -X -At -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -c \"SELECT 'RMJ_EMPTY_DATABASE application_tables=' || count(*) FROM information_schema.tables WHERE table_schema IN ('public','app_private') AND table_type='BASE TABLE';\"",
+      "last_line": "exec: usage: exec [-cl] [-a name] file [redirection ...]",
+      "exit_code": 2,
+      "note": "Own tooling error: the shell array did not persist between terminal calls; replaced by the explicit scratch compose.sh wrapper."
+    },
+    {
+      "command": "BP_DB_CONTAINER=rmj-1221-ljp6ws-db-1 nice -n 10 bash deploy/selfhost/migrate.sh",
+      "last_line": "2026-12-22T04:14:35Z applied 734 migration(s) from /Users/milton/Projects/BrightPath-runtime/work/w-ops-release-journey-1221/deploy/selfhost/../../supabase/migrations",
+      "exit_code": 0,
+      "note": "Initial discarded setup attempt; empty application schema was confirmed before replay."
+    },
+    {
+      "command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/journeys.mjs",
+      "attempt": "initial incomplete-root attempt",
+      "last_line": "RMJ_BOOTSTRAP_REFUSED code=PRACTICE_CUSTODIAN_REFUSED",
+      "exit_code": 1
+    },
+    {
+      "command": "nice -n 10 docker exec rmj-1221-ljp6ws-backend-1 node -e \"const fs=require('fs'); for(const n of ['baseline-profile.json','baseline-contract.json','response-proof.json']) console.log('RMJ_INITIAL_ROOT file='+n+' mounted='+fs.existsSync('/run/bp-practice/'+n));\"",
+      "last_line": "RMJ_INITIAL_ROOT file=response-proof.json mounted=false",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/configure-authority.mjs",
+      "last_line": "RMJ_INITIAL_LOG_CODES BOOT_PROFILE_CONTRACT_UNREADABLE",
+      "exit_code": 0,
+      "note": "Added the whole public root mount and measured build allowlist, per HOSTED_RUNBOOK.md:2484-2542; no product code was changed."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && bash /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/compose.sh up -d --wait --wait-timeout 180 --no-build db auth rest storage api-gw && bash /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/compose.sh exec -T db psql -X -At -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -c \"SELECT 'RMJ_RETRY_EMPTY_DATABASE application_tables=' || count(*) FROM information_schema.tables WHERE table_schema IN ('public','app_private') AND table_type='BASE TABLE';\" && BP_DB_CONTAINER=rmj-1221-ljp6ws-db-1 nice -n 10 bash deploy/selfhost/migrate.sh > /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/migration-retry.log 2>&1; rc=$?; printf 'RMJ_RETRY_CORE_AND_MIGRATIONS exit_code=%s\\n' \"$rc\"; exit \"$rc\"",
+      "last_line": "RMJ_RETRY_CORE_AND_MIGRATIONS exit_code=0",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/journeys.mjs",
+      "attempt": "proxy-not-yet-started attempt",
+      "last_line": "RMJ_BOOTSTRAP_REFUSED code=PRACTICE_CUSTODIAN_REFUSED",
+      "exit_code": 1,
+      "note": "Baseline readback was installations=1/baseline_audits=1/enabled_baselines=1/provider_users=0 before bootstrap. The exact failing HTTP status/code was not captured; no product cause is inferred. The public proxy was an unmet runbook prerequisite."
+    },
+    {
+      "command": "nice -n 10 docker build --progress=plain --tag rmj-1221-ljp6ws:provider-edge deploy/selfhost/provider-edge",
+      "last_line": "View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/n2xfg7t74b0dllz6znof9n4je",
+      "exit_code": 0
+    },
+    {
+      "command": "CI=true timeout 300 nice -n 10 pnpm install --frozen-lockfile --prefer-offline",
+      "last_line": "Done in 13.2s",
+      "exit_code": 0
+    },
+    {
+      "command": "node /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/configure-proxy.mjs",
+      "last_line": "RMJ_PROXY_MATERIALIZED origin=https://bp-job.localhost:8080 private_material=not-printed TLS=verified",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal build --outDir /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/portal-dist",
+      "last_line": "\u2713 built in 11.24s",
+      "exit_code": 0,
+      "note": "Warnings were visible: annotation positions, dynamic/static-import chunking, and external output directory. No fatal module-linkage diagnostic was emitted."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && bash /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/compose.sh up -d --wait --wait-timeout 180 --no-build db auth rest storage api-gw && bash /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/compose.sh exec -T db psql -X -At -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -c \"SELECT 'RMJ_FINAL_EMPTY_DATABASE application_tables=' || count(*) FROM information_schema.tables WHERE table_schema IN ('public','app_private') AND table_type='BASE TABLE';\" && BP_DB_CONTAINER=rmj-1221-ljp6ws-db-1 nice -n 10 bash deploy/selfhost/migrate.sh > /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/migration-final.log 2>&1; rc=$?; printf 'RMJ_FINAL_CORE_AND_MIGRATIONS exit_code=%s\\n' \"$rc\"; exit \"$rc\"",
+      "last_line": "RMJ_FINAL_CORE_AND_MIGRATIONS exit_code=0",
+      "exit_code": 0
+    },
+    {
+      "command": "curl --silent --show-error --cacert /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/certs/leaf.crt --resolve bp-job.localhost:8080:127.0.0.1 --output /dev/null --write-out 'RMJ_PROXY_JWKS status=%{http_code}\\n' https://bp-job.localhost:8080/auth/v1/.well-known/jwks.json",
+      "last_line": "RMJ_PROXY_JWKS status=200",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/journeys.mjs",
+      "last_line": "RMJ_FROM_ZERO_REFUSED phase=onboarding code=First-school onboarding did not complete; preserve the intent and reconcile through the authorized invitation journey.",
+      "decisive_line": "PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/setup/complete status=400 code=AUTH.PASSWORD.POLICY_REJECTED sender=onboarding",
+      "exit_code": 1
+    },
+    {
+      "command": "env -i PATH=\"$PATH\" HOME=\"$HOME\" TMPDIR=/Users/milton/.hermes/cache/scratch CI=true APP_URL=https://bp-job.localhost:8080 E2E_LIST_A_JOURNEYS=true BP_SEED_CREDENTIALS=/Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/uncreated-accounts BP_E2E_FIXTURES=/Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/uncreated-fixtures nice -n 10 pnpm --filter @brightpath/portal exec playwright test --config /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/playwright.config.mjs --workers=2",
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: playwright test --config /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/playwright.config.mjs --workers=2",
+      "decisive_line": "Error: No tests found",
+      "exit_code": 1
+    },
+    {
+      "command": "bash /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/compose.sh down --volumes --timeout 30 && nice -n 10 docker stop --time 30 rmj-1221-ljp6ws-practice-signer; rc=$?; rmdir /private/tmp/bp-supabase-stack.lock; lock_rc=$?; rm -f /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/provider.private /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/session.private /Users/milton/.hermes/cache/scratch/rmj-1221-ljp6Ws/certs/leaf.key; printf 'RMJ_TEARDOWN project=rmj-1221-ljp6ws exit_code=%s lock_release=%s\\n' \"$rc\" \"$lock_rc\"; exit \"$rc\"",
+      "last_line": "RMJ_TEARDOWN project=rmj-1221-ljp6ws exit_code=0 lock_release=0",
+      "exit_code": 0
+    }
+  ],
+  "teardown_line": "RMJ_TEARDOWN project=rmj-1221-ljp6ws exit_code=0 lock_release=0",
+  "source_commit": "1e0d2dc6957d6e3f135b6f129f9caef3ca42e541",
+  "source_tree": "e4886ea43933952e67b60eafa3dfe469b4d10bde",
+  "images": {
+    "backend": "sha256:c358211f9219f5733d163692fc56cdccfefb26d87678e6bb1dcf1fcf4386201f",
+    "provider_edge": "sha256:ca4ee3b06ac8882e3e1279730cd8ef1ba26e1d18296acab84eabba1d91847d61"
+  },
+  "commits": [
+    "Evidence commit is the single commit containing this file; identify with git log -1 --format=%H -- docs/evidence/release-mode-journey-20261221.md. The run itself is bound to source_commit, not the evidence-only commit."
+  ],
+  "unrun": [
+    "All browser test bodies: collection loaded the twelve requested files but declared zero tests; not a passing Playwright run.",
+    "Independent operator restriction/audit/signal browser work after canonical onboarding refusal.",
+    "First-school smoke and all school-dependent data journeys.",
+    "Runtime reproduction of the five source-read gaps in the job brief; only upstream preconditions and the batch-screen collection finding were reached.",
+    "Whole suites, CI-wide gates, production deployments, hosted services and real owner signing."
+  ],
+  "limitations": [
+    "The historical count was seeded and is not an equivalent release-mode empty-school experiment.",
+    "Row 1 gets from-zero harness journey credit, not browser credit. Browser tests passed: zero. Other successful login/elevation/bootstrap steps do not receive full journey credit.",
+    "Two local preparation attempts were discarded with their own volumes before the final counted attempt. Their generic bootstrap failures had no complete HTTP ledger.",
+    "The setup rejection is a measured harness/runbook password-policy mismatch, not evidence that a school-supplied compliant password would fail. No policy requirement is weakened.",
+    "The operator credential closure ended when the refusal returned; no existing private capture or provider TOTP/password material was reopened to continue independent operator work."
+  ]
+}

@@ -7,7 +7,7 @@ import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { ErrorCode } from '../common/errors/error-codes';
 import { AuditService } from '../audit/audit.service';
-import { NotificationService } from '../notifications/notification.service';
+import * as absenceAlert from './attendance-absence-alert.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ForbiddenException } from '@nestjs/common';
 import * as teacherHelper from '../teacher/teacher-effective-assignment.helper';
@@ -239,7 +239,6 @@ describe('FR-002 attendance capture', () => {
   });
 
   describe('guardian absence notice', () => {
-    const notifications = { notifyAbsence: jest.fn() };
     const audit = { log: jest.fn() };
     const markPrisma = { student_guardians: { findMany: jest.fn() } };
     let bulkSpy: jest.SpyInstance;
@@ -260,9 +259,9 @@ describe('FR-002 attendance capture', () => {
     });
 
     it('BP-ATTENDANCE-CAPTURE-001 FR-002: sends no guardian message when a learner is marked absent', async () => {
+      const alerts = jest.spyOn(absenceAlert, 'enqueueAbsenceAlerts');
       const service = new AttendanceMarkService(
         markPrisma as unknown as PrismaService,
-        notifications as unknown as NotificationService,
         audit as unknown as AuditService,
       );
       await service.markBulkAttendance(
@@ -279,7 +278,7 @@ describe('FR-002 attendance capture', () => {
       );
       await new Promise((resolve) => setImmediate(resolve));
       expect(markPrisma.student_guardians.findMany).not.toHaveBeenCalled();
-      expect(notifications.notifyAbsence).not.toHaveBeenCalled();
+      expect(alerts).not.toHaveBeenCalled();
     });
   });
 });

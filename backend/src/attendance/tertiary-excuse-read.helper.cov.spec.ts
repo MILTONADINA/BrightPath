@@ -6,9 +6,16 @@ describe('assertExcuseDecisionWithinRule', () => {
     expect(() =>
       assertExcuseDecisionWithinRule(
         { outcome: 'APPROVED' } as never,
-        { ruleVersionId: 'r', reasonCategories: [], denominatorEffects: ['EXCLUDED'], minimumEvidenceRequired: false },
+        {
+          ruleVersionId: 'r',
+          reasonCategories: [],
+          denominatorEffects: ['EXCLUDED'],
+          minimumEvidenceRequired: false,
+        },
         null,
       ),
-    ).toThrow(expect.objectContaining({ code: ErrorCode.VALIDATION_FIELD_INVALID }));
+    ).toThrow(
+      expect.objectContaining({ code: ErrorCode.VALIDATION_FIELD_INVALID }),
+    );
   });
 });

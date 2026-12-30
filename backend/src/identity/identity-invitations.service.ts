@@ -9,6 +9,7 @@ import {
   issueIdentityInvitation,
   type InvitationIssueContext,
 } from './identity-invitation-issue.helper';
+import { setupLinkOrigin } from './invitation-setup-link-delivery.adapter';
 import {
   issuePlatformAdministratorInvitation,
   type PlatformInvitationActor,
@@ -19,12 +20,18 @@ import {
   type InvitationAcceptSession,
 } from './identity-invitation-accept.helper';
 import { revokeIdentityInvitation } from './identity-invitation-revoke.helper';
+import { reissueIdentityInvitation } from './identity-invitation-reissue.helper';
+import { withInvitationDenialAudit } from './identity-invitation-denial-audit.helper';
 import { RelationshipReleaseGate } from './learner-relationships-release.guard';
-import { guardianInvitationAdmitted } from './identity-guardian-invitation-gate.helper';
+import {
+  authorizeGuardianInvitationIssue,
+  guardianInvitationAdmitted,
+} from './identity-guardian-invitation-gate.helper';
 import type {
   IdentityInvitationAcceptDto,
   IdentityInvitationIssueDto,
   IdentityInvitationIssuedDto,
+  IdentityInvitationReissueDto,
   IdentityInvitationRevokeDto,
 } from './dto/identity-invitation.dto';
 
@@ -47,11 +54,22 @@ export class IdentityInvitationsService {
     this.relationships = relationships ?? new RelationshipReleaseGate();
   }
 
+  /** Exact https portal origin the one-time link points at (INV-SEC-218). */
+  private linkOrigin(): string | null {
+    return setupLinkOrigin(process.env.BFF_PORTAL_ORIGIN);
+  }
+
   issue(ctx: InvitationIssueContext, body: IdentityInvitationIssueDto) {
-    return issueIdentityInvitation(
-      { prisma: this.prisma, ports: this.ports },
-      ctx,
-      body,
+    return withInvitationDenialAudit(this.prisma, ctx, 'issue', () =>
+      issueIdentityInvitation(
+        {
+          prisma: this.prisma,
+          ports: this.ports,
+          linkOrigin: this.linkOrigin(),
+        },
+        ctx,
+        body,
+      ),
     );
   }
 
@@ -62,7 +80,7 @@ export class IdentityInvitationsService {
     body: PlatformAdministratorInvitationIssueDto,
   ) {
     return issuePlatformAdministratorInvitation(
-      { prisma: this.prisma, ports: this.ports },
+      { prisma: this.prisma, ports: this.ports, linkOrigin: this.linkOrigin() },
       actor,
       tenantId,
       body,
@@ -88,6 +106,41 @@ export class IdentityInvitationsService {
     invitationId: string,
     body: IdentityInvitationRevokeDto,
   ): Promise<IdentityInvitationIssuedDto> {
-    return revokeIdentityInvitation(this.prisma, ctx, invitationId, body);
+    return withInvitationDenialAudit(this.prisma, ctx, 'revoke', () =>
+      revokeIdentityInvitation(
+        this.prisma,
+        ctx,
+        invitationId,
+        body,
+        this.ports,
+      ),
+    );
+  }
+
+  /**
+   * INV-SEC-221: revoke a pending invitation and issue its replacement in one
+   * transaction; the one-time link is returned once. `roles` feeds the
+   * guardian capability re-check for a guardian invitation.
+   */
+  reissue(
+    ctx: InvitationIssueContext,
+    invitationId: string,
+    body: IdentityInvitationReissueDto,
+    roles: readonly string[],
+  ) {
+    return withInvitationDenialAudit(this.prisma, ctx, 'reissue', () =>
+      reissueIdentityInvitation(
+        {
+          prisma: this.prisma,
+          ports: this.ports,
+          linkOrigin: this.linkOrigin(),
+          authorizeGuardian: () =>
+            authorizeGuardianInvitationIssue(this.relationships, roles),
+        },
+        ctx,
+        invitationId,
+        body,
+      ),
+    );
   }
 }

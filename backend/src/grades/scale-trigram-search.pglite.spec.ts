@@ -1,4 +1,5 @@
 import { execFileSync } from 'child_process';
+import { readFileSync } from 'fs';
 import { join } from 'path';
 
 // SCALE-3 (INV-SCALE-002): the BASELINE half of the V1 case-insensitive lookup
@@ -60,6 +61,39 @@ function plans(): string[] {
 }
 
 describe('SCALE-3 trigram-served V1 case-insensitive lookups (INV-SCALE-002)', () => {
+  // The baseline is only evidence about the product while its synthetic tables
+  // carry the product's columns: a seq scan over a narrower or differently
+  // typed column proves nothing about public.users or public.assessments.
+  // backend/prisma/schema.prisma is the product's declaration of both tables.
+  it('SCALE-3-trgm-baseline: the synthetic tables mirror the product columns in prisma/schema.prisma', () => {
+    const schema = readFileSync(join(BACKEND, 'prisma/schema.prisma'), 'utf8');
+    const model = (name: string): Record<string, string> => {
+      const block = schema.match(
+        new RegExp(`^model ${name} \\{([\\s\\S]*?)^\\}`, 'm'),
+      );
+      if (!block)
+        throw new Error(`model ${name} is not in prisma/schema.prisma`);
+      return Object.fromEntries(
+        block[1]
+          .split('\n')
+          .map((l) => l.trim().split(/\s+/))
+          .filter((p) => /^\w+$/.test(p[0] ?? ''))
+          .map((p) => [p[0], p.slice(1).join(' ')]),
+      );
+    };
+    const users = model('public_users');
+    expect(schema).toMatch(
+      /^model public_users \{[\s\S]*?@@map\("users"\)[\s\S]*?^\}/m,
+    );
+    expect(users.email).toMatch(/^String @unique @db\.VarChar\(255\)/);
+    expect(users.status).toMatch(/^String @default\("active"\)/);
+    expect(users.deleted_at).toMatch(/^DateTime\? @db\.Timestamptz/);
+    expect(users.tenant_id).toMatch(/^String\? @db\.Uuid/);
+    const assessments = model('assessments');
+    expect(assessments.name).toMatch(/^String @db\.VarChar\(255\)/);
+    expect(assessments.tenant_id).toMatch(/^String @db\.Uuid/);
+  });
+
   it('SCALE-3-trgm-baseline: without the migration both lookups scan the table', () => {
     const [email, assessment] = plans();
     expect(email).toMatch(/Seq Scan on users/);

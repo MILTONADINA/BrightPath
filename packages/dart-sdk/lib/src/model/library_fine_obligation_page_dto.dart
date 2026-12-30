@@ -19,10 +19,8 @@ part 'library_fine_obligation_page_dto.g.dart';
 @BuiltValue()
 abstract class LibraryFineObligationPageDto
     implements
-        Built<
-          LibraryFineObligationPageDto,
-          LibraryFineObligationPageDtoBuilder
-        > {
+        Built<LibraryFineObligationPageDto,
+            LibraryFineObligationPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<LibraryFineObligationReadDto> get data;
 
@@ -31,9 +29,9 @@ abstract class LibraryFineObligationPageDto
 
   LibraryFineObligationPageDto._();
 
-  factory LibraryFineObligationPageDto([
-    void updates(LibraryFineObligationPageDtoBuilder b),
-  ]) = _$LibraryFineObligationPageDto;
+  factory LibraryFineObligationPageDto(
+          [void updates(LibraryFineObligationPageDtoBuilder b)]) =
+      _$LibraryFineObligationPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryFineObligationPageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$LibraryFineObligationPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryFineObligationPageDto,
-    _$LibraryFineObligationPageDto,
+    _$LibraryFineObligationPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$LibraryFineObligationPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LibraryFineObligationReadDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LibraryFineObligationReadDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$LibraryFineObligationPageDtoSerializer
     LibraryFineObligationPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$LibraryFineObligationPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LibraryFineObligationReadDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LibraryFineObligationReadDto)]),
           ) as BuiltList<LibraryFineObligationReadDto>;
           result.data.replace(valueDes);
           break;

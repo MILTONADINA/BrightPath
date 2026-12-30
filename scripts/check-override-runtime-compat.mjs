@@ -25,6 +25,7 @@ const COMPATIBILITY_FAMILIES = new Set([
   'body-parser',
   'brace-expansion',
   'fast-uri',
+  'glob',
   'js-yaml',
   'minimatch',
   'path-to-regexp',
@@ -41,7 +42,7 @@ function parseTopLevelYamlMap(source, heading) {
   for (const line of lines.slice(start + 1)) {
     if (!line.trim() || line.trimStart().startsWith('#')) continue;
     if (!line.startsWith('  ')) break;
-    const match = line.match(/^  ['"]?([^'":]+)['"]?:\s*['"]?([^'"\s]+)['"]?\s*$/);
+    const match = line.match(/^ {2}['"]?([^'":]+)['"]?:\s*['"]?([^'"\s]+)['"]?\s*$/);
     if (match) result[match[1]] = match[2];
   }
   return result;
@@ -57,7 +58,7 @@ function parseNestedYamlList(source, parentHeading, listHeading) {
   if (listStart < 0) return [];
   const values = [];
   for (const line of lines.slice(listStart + 1)) {
-    const match = line.match(/^    -\s+['"]?([^'"\s]+)['"]?\s*$/);
+    const match = line.match(/^ {4}-\s+['"]?([^'"\s]+)['"]?\s*$/);
     if (!match) break;
     values.push(match[1]);
   }
@@ -71,7 +72,7 @@ function parsePnpmPackageVersions(source) {
   if (start < 0) throw new Error('missing packages: block in pnpm lock');
   for (const line of lines.slice(start + 1)) {
     if (/^\S/.test(line)) break;
-    const match = line.match(/^  (.+):\s*$/);
+    const match = line.match(/^ {2}(.+):\s*$/);
     if (!match) continue;
     let key = match[1];
     if ((key.startsWith("'") && key.endsWith("'")) || (key.startsWith('"') && key.endsWith('"'))) {
@@ -467,6 +468,7 @@ function smokeInstalledConsumers(root, rootLeaves, pnpmVersions, failures) {
       ['5.1.9', 'function'],
       ['9.0.9', 'object'],
       ['10.2.6', 'object'],
+      ['11.0.13', 'object'],
     ]) {
       const minimatch = loadPnpmPackage(root, 'minimatch', version);
       const matcher = typeof minimatch === 'function' ? minimatch : minimatch.minimatch;
@@ -504,6 +506,41 @@ function smokeInstalledConsumers(root, rootLeaves, pnpmVersions, failures) {
     const { Minimatch } = requireFromReaddirGlob('minimatch');
     assert.equal(new Minimatch('*.json').match('package.json'), true);
 
+    // glob@7 -> 14 for archiver-utils (exceljs > archiver, production): the pin
+    // crosses glob's callback/default-export API. archiver-utils loads glob at
+    // import and calls only glob.sync from file.expand; run that call site
+    // against a fixture tree from EVERY installed archiver-utils version so a
+    // pin without the CommonJS sync contract, or a lock that silently drops
+    // the pin back to glob 7, fails here.
+    const archiverGlobPin = rootLeaves.find((leaf) => leaf.selector === 'archiver-utils>glob')?.resolution;
+    assert.ok(archiverGlobPin, 'archiver-utils>glob override is missing');
+    const archiverUtilsVersions = versionsForMajor(pnpmVersions, 'archiver-utils', () => true);
+    assert.ok(archiverUtilsVersions.length > 0, 'no installed archiver-utils consumer');
+    const globFixture = mkdtempSync(path.join(tmpdir(), 'brightpath-archiver-glob-'));
+    try {
+      mkdirSync(path.join(globFixture, 'nested'));
+      for (const file of ['report.csv', 'notes.txt', 'nested/term.csv']) {
+        writeFileSync(path.join(globFixture, file), '');
+      }
+      for (const version of archiverUtilsVersions) {
+        const archiverUtilsDir = pnpmPackageDir(root, 'archiver-utils', version);
+        const requireFromArchiverUtils = createRequire(path.join(archiverUtilsDir, 'package.json'));
+        assert.equal(requireFromArchiverUtils('glob/package.json').version, archiverGlobPin);
+        assert.equal(typeof requireFromArchiverUtils('glob').sync, 'function');
+        const archiverUtils = requireFromArchiverUtils(archiverUtilsDir);
+        assert.deepEqual(
+          archiverUtils.file.expand({ cwd: globFixture }, ['**/*.csv']).sort(),
+          ['nested/term.csv', 'report.csv'],
+        );
+        assert.deepEqual(
+          archiverUtils.file.expand({ cwd: globFixture, filter: 'isFile' }, ['*', '!notes.txt']),
+          ['report.csv'],
+        );
+      }
+    } finally {
+      rmSync(globFixture, { recursive: true, force: true });
+    }
+
     for (const globVersion of [
       versionsForMajor(pnpmVersions, 'glob', (major) => major === 10).at(-1),
       versionsForMajor(pnpmVersions, 'glob', (major) => major >= 11).at(-1),
@@ -528,7 +565,7 @@ function smokeInstalledConsumers(root, rootLeaves, pnpmVersions, failures) {
     const Ajv = AjvModule.default ?? AjvModule;
     assert.equal(new Ajv().validate({ type: 'string' }, 'tenant'), true);
 
-    const protobuf = loadPnpmPackage(root, 'protobufjs', '7.6.5');
+    const protobuf = loadPnpmPackage(root, 'protobufjs', '7.6.6');
     const protobufRoot = protobuf.Root.fromJSON({
       nested: { Tenant: { fields: { id: { id: 1, type: 'string' } } } },
     });
@@ -715,7 +752,7 @@ if (process.argv.includes('--selftest')) {
     process.exitCode = 1;
   } else {
     console.log(
-      'PASS: exact override maps/locks, all active direct imports, and 8 representative consumer smokes',
+      'PASS: exact override maps/locks, all active direct imports, and 9 representative consumer smokes',
     );
   }
 }

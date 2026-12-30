@@ -36,7 +36,12 @@ export interface CalendarView {
   version_no: number;
   status: string;
   published_at: string | null;
-  terms: { term_no: number; label: string; starts_on: string; ends_on: string }[];
+  terms: {
+    term_no: number;
+    label: string;
+    starts_on: string;
+    ends_on: string;
+  }[];
 }
 
 /** One calendar version of this school with its terms; null when absent here. */
@@ -112,7 +117,10 @@ export async function listCalendarViews(
   tenantId: string,
   organizationId: string,
   query: RecordBoundaryCalendarListQueryDto,
-): Promise<{ data: CalendarView[]; meta: { limit: number; hasMore: boolean } }> {
+): Promise<{
+  data: CalendarView[];
+  meta: { limit: number; hasMore: boolean };
+}> {
   const limit = Math.min(query.limit ?? 50, ACADEMIC_VERSION_PAGE_MAX);
   const rows = await db.academic_calendar_versions.findMany({
     where: {

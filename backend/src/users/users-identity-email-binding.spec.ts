@@ -58,6 +58,8 @@ describe('admin create binds the profile email to the auth identity (INV-TENANCY
           matches(auth, where) ? clone(auth) : null,
         ),
       },
+      // INV-SEC-109: the provider confirmed the account's address.
+      $queryRaw: jest.fn(async () => [{ email: auth.email }]),
       user_invitations_v2: {
         // Pending invitation exists, so the email check is what is under test.
         findFirst: jest.fn(async () => ({ id: 'inv-1' })),
@@ -239,6 +241,8 @@ describe('directory edits cannot change the profile email (INV-TENANCY-026)', ()
 
     expect(prisma.profiles.update).toHaveBeenCalledWith(
       expect.objectContaining({
+        // INV-TENANCY-001: the write carries the tenant it was proven in.
+        where: { id: 'u1', tenant_id: 't1' },
         data: expect.objectContaining({
           email: 'old@x.test',
           full_name: 'Ada',

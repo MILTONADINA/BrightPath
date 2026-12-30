@@ -23,6 +23,7 @@ import { requireActorId } from '../common/require-actor-id';
 import { NO_STAFF_ORGANIZATION_SCOPE } from './staff-organization-scope.helper';
 import { EmploymentComplaintCaseService } from './employment-complaint-case.service';
 import { RouteEmploymentComplaintDto } from './dto/employment-complaint-case.dto';
+import { EmploymentComplaintRoutingView } from './dto/employment-case-response.dto';
 
 /**
  * feature-16 FR-010: route a protected complaint to a restricted reviewer. Only an
@@ -54,7 +55,11 @@ export class EmploymentComplaintCaseController {
     status: 422,
     description: 'Case state does not allow routing, or reviewer is conflicted',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: EmploymentComplaintRoutingView,
+    description: 'Created',
+  })
   route(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RouteEmploymentComplaintDto,

@@ -20,6 +20,22 @@ import {
   AssetStockReservationDto,
 } from './dto/asset-stock-ledger.dto';
 import { UpdateStoreItemDto } from './dto/stores.dto';
+import { Prisma } from '@prisma/client';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import * as asjCtx from './journeys/asj-context.helper';
+import * as asjFx from './journeys/asj-test-fixtures.spec-helper';
+import { AssetJourneyAcquisitionController } from './journeys/asj-acquisition.controller';
+import { AssetJourneyAcquisitionService } from './journeys/asj-acquisition.service';
+import { AssetJourneyAdvisoriesService } from './journeys/asj-advisories.service';
+import { AssetJourneyClassActivationService } from './journeys/asj-class-activation.service';
+import {
+  AssetJourneyAdvisoriesCronController,
+  AssetJourneyAdvisoriesJob,
+} from './journeys/asj-advisories.job';
+import {
+  AssetJourneyCommitmentDto,
+  AssetJourneyReceiptDto,
+} from './journeys/dto/asj-acquisition.dto';
 
 describe('AssetsStoresController', () => {
   let controller: AssetsStoresController;
@@ -340,4 +356,231 @@ it('BP-BLUEPRINT-0755-001 BP-BLUEPRINT-0755-AC-001: Counts and variances never o
     AssetStockCountsController.prototype.recordCount,
   ) as { summary?: string };
   expect(op.summary).toMatch(/never edits on-hand/);
+});
+
+// ---- Feature 58 (BPB-ASSET-STOCK-JOURNEYS) journey cases --------------------
+type JRow = Record<string, any>;
+let jSeq = 0;
+const jUuid = () =>
+  `aaaaaaaa-0000-4000-8000-${String(++jSeq).padStart(12, '0')}`;
+const jMatches = (row: JRow, where: JRow = {}): boolean =>
+  Object.entries(where).every(([key, cond]) => {
+    if (key === 'OR') return (cond as JRow[]).some((w) => jMatches(row, w));
+    if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
+      if ('in' in cond) return (cond.in as unknown[]).includes(row[key]);
+      return true;
+    }
+    return row[key] === cond;
+  });
+const jApply = (row: JRow, data: JRow) => {
+  for (const [key, value] of Object.entries(data)) {
+    row[key] =
+      value && typeof value === 'object' && 'increment' in value
+        ? (row[key] ?? 0) + value.increment
+        : value;
+  }
+};
+/** In-memory table over one journey fake model: rows persist across calls. */
+function memTable(
+  model: Record<string, jest.Mock>,
+  rows: JRow[] = [],
+  onCreate?: (data: JRow, rows: JRow[]) => void,
+) {
+  model.findFirst.mockImplementation(
+    async ({ where }: { where: JRow }) =>
+      rows.find((r) => jMatches(r, where)) ?? null,
+  );
+  model.findMany.mockImplementation(async ({ where }: { where: JRow }) =>
+    rows.filter((r) => jMatches(r, where)),
+  );
+  model.count.mockImplementation(
+    async ({ where }: { where: JRow }) =>
+      rows.filter((r) => jMatches(r, where)).length,
+  );
+  model.create.mockImplementation(async ({ data }: { data: JRow }) => {
+    onCreate?.(data, rows);
+    const row = { id: jUuid(), state_version: 1, version: 1, ...data };
+    rows.push(row);
+    return row;
+  });
+  model.updateMany.mockImplementation(
+    async ({ where, data }: { where: JRow; data: JRow }) => {
+      const hit = rows.filter((r) => jMatches(r, where));
+      hit.forEach((r) => jApply(r, data));
+      return { count: hit.length };
+    },
+  );
+  return rows;
+}
+
+let asjScopeSpy: jest.SpyInstance;
+const asjUseScope = () => {
+  beforeEach(() => {
+    asjScopeSpy = jest
+      .spyOn(asjCtx, 'resolveJourneyScope')
+      .mockResolvedValue(asjFx.SCOPE);
+  });
+  afterEach(() => asjScopeSpy.mockRestore());
+};
+const asjDb = (fake: asjFx.FakePrisma) => fake as unknown as PrismaService;
+const ASJ_WHERE = { tenant_id: asjFx.TENANT, organization_id: asjFx.SCHOOL };
+const asjIntent = (n: number) =>
+  `bbbbbbbb-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const asjPipe = new BrightPathValidationPipe();
+const asjBody = <T>(metatype: new () => T, value: object): Promise<T> =>
+  asjPipe.transform(value, { type: 'body', metatype, data: '' }) as Promise<T>;
+const asjReq = { user: { sub: asjFx.ACTOR } };
+
+describe('BP-BLUEPRINT-0761-001', () => {
+  asjUseScope();
+  const org = asjFx.SCHOOL;
+  const COMMITMENT = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const REQUISITION = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+
+  it('BP-BLUEPRINT-0761-AC-001: A threshold crossing yields only an advisory', async () => {
+    const prisma = asjFx.makeFakePrisma();
+    const updatedAt = new Date('2026-11-10T07:00:00Z');
+    prisma.$queryRaw.mockResolvedValue([
+      {
+        id: 'item-low',
+        organization_id: org,
+        current_quantity: new Prisma.Decimal('4'),
+        min_stock_level: new Prisma.Decimal('5'),
+        unit: 'box',
+        updated_at: updatedAt,
+      },
+    ]);
+    const advisories = memTable(prisma.stock_advisories);
+    prisma.stock_advisories.createMany.mockImplementation(
+      async ({ data }: { data: JRow[] }) => {
+        const fresh = data.filter(
+          (row) =>
+            !advisories.some(
+              (a) =>
+                a.tenant_id === row.tenant_id &&
+                a.item_id === row.item_id &&
+                a.source_version === row.source_version,
+            ),
+        );
+        fresh.forEach((row) => advisories.push({ id: jUuid(), ...row }));
+        return { count: fresh.length };
+      },
+    );
+    const db = asjDb(prisma);
+    const advisoryService = new AssetJourneyAdvisoriesService(db);
+    const controller = new AssetJourneyAcquisitionController(
+      new AssetJourneyAcquisitionService(db),
+      advisoryService,
+      new AssetJourneyClassActivationService(db),
+    );
+    // Purchasing is disabled: the threshold job route is not admitted and evaluates nothing.
+    const cron = new AssetJourneyAdvisoriesCronController(
+      new AssetJourneyAdvisoriesJob(db, advisoryService),
+    );
+    expect(await cron.run()).toEqual({
+      ok: true,
+      admitted: false,
+      scopes: 0,
+      created: 0,
+      truncated: false,
+    });
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    // The job body records the crossing as an advisory only.
+    await advisoryService.evaluateThresholds(asjFx.TENANT, org);
+    const listed = await controller.listAdvisories(
+      { organizationId: org, limit: 25 },
+      asjReq,
+    );
+    expect(listed.data).toEqual([
+      expect.objectContaining({
+        ...ASJ_WHERE,
+        item_id: 'item-low',
+        unit: 'box',
+        source_version: `${updatedAt.toISOString()}|4`,
+      }),
+    ]);
+    expect(listed.meta).toEqual({
+      limit: 25,
+      hasMore: false,
+      nextCursor: null,
+    });
+    for (const model of [
+      'purchase_orders',
+      'purchase_commitments',
+      'purchase_requisitions',
+    ] as const) {
+      expect(asjFx.writesTo(prisma, model)).toBe(0);
+    }
+
+    // A separately authorized purchase proceeds through its own stage.
+    prisma.purchase_requisitions.findFirst.mockResolvedValue({
+      status: 'approved',
+      requested_by: asjFx.OTHER_ACTOR,
+      approved_by: 'approver-1',
+    });
+    const commitments = memTable(prisma.purchase_commitments);
+    prisma.purchase_commitments.create.mockImplementation(
+      async ({ data }: { data: JRow }) => {
+        const row = { id: COMMITMENT, ...data };
+        commitments.push(row);
+        return row;
+      },
+    );
+    await controller.commit(
+      REQUISITION,
+      await asjBody(AssetJourneyCommitmentDto, {
+        organizationId: org,
+        intent_id: asjIntent(1),
+        lineRef: 'L1',
+        orderRef: 'PO-9',
+        quantity: '10',
+        unit: 'box',
+        amount: '100.00',
+        currency: 'KES',
+      }),
+      asjReq,
+    );
+    expect(commitments).toHaveLength(1);
+    // A partial receipt and its duplicate reconcile to one receipt.
+    const receipts = memTable(prisma.asset_receipts);
+    const lines = memTable(prisma.asset_receipt_lines);
+    prisma.asset_receipt_lines.createMany.mockImplementation(
+      async ({ data }: { data: JRow[] }) => {
+        lines.push(...data);
+        return { count: data.length };
+      },
+    );
+    prisma.asset_receipt_lines.aggregate.mockResolvedValue({
+      _sum: { quantity: null },
+    });
+    const receive = async (n: number) =>
+      controller.receive(
+        await asjBody(AssetJourneyReceiptDto, {
+          organizationId: org,
+          intent_id: asjIntent(n),
+          commitmentId: COMMITMENT,
+          deliveryRef: 'DN-1',
+          deliveredQuantity: '3',
+          unit: 'box',
+          receivedAt: '2026-11-11T08:00:00Z',
+        }),
+        asjReq,
+      );
+    const partial = await receive(2);
+    expect(await receive(3)).toMatchObject({
+      replayed: true,
+      receipt: { id: partial.receipt.id },
+    });
+    expect(receipts).toHaveLength(1);
+    expect(lines).toHaveLength(1);
+    // Re-evaluating the same projection adds no second advisory.
+    expect(await advisoryService.evaluateThresholds(asjFx.TENANT, org)).toEqual(
+      {
+        created: 0,
+        nextCursor: null,
+      },
+    );
+    expect(advisories).toHaveLength(1);
+    expect(asjFx.writesTo(prisma, 'purchase_orders')).toBe(0);
+  });
 });

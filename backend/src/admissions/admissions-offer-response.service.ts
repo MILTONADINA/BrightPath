@@ -78,7 +78,8 @@ export class AdmissionsOfferResponseService {
     }
     const answered = await this.findForOffer(tenantId, organizationId, offerId);
     if (answered) throw offerNotCurrent(answered.response);
-    if (offer.offer_state !== 'ISSUED') throw offerNotCurrent(offer.offer_state);
+    if (offer.offer_state !== 'ISSUED')
+      throw offerNotCurrent(offer.offer_state);
     if (offer.offer_version !== dto.offer_version) throw offerStaleVersion();
     if (offer.expires_at.getTime() <= now.getTime()) {
       throw offerNotCurrent('ISSUED_PAST_EXPIRY');
@@ -169,7 +170,7 @@ export class AdmissionsOfferResponseService {
     const row = await this.prisma.admission_offer_responses.findFirst({
       where: { tenant_id: tenantId, intent_id: intentId },
     });
-    return (row as StoredOfferResponse | null) ?? null;
+    return row ?? null;
   }
 
   private async findForOffer(
@@ -184,7 +185,7 @@ export class AdmissionsOfferResponseService {
         offer_id: offerId,
       },
     });
-    return (row as StoredOfferResponse | null) ?? null;
+    return row ?? null;
   }
 }
 

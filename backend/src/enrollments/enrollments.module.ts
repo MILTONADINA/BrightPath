@@ -20,12 +20,15 @@ import { LearnerBatchController } from './learner-batch/learner-batch.controller
 import { LearnerBatchSupersedeController } from './learner-batch/learner-batch-supersede.controller';
 import { LearnerBatchService } from './learner-batch/learner-batch.service';
 import { LearnerBatchSupersedeService } from './learner-batch/learner-batch-supersede.service';
+import { EnrolmentBatchController } from './enrolment-batch/enrolment-batch.controller';
+import { EnrolmentBatchService } from './enrolment-batch/enrolment-batch.service';
 
 @Module({
   controllers: [
     // Feature 96 learner batch routes first: `enrollments/batches/*` must never
     // be shadowed by an `enrollments/:id` pattern.
     LearnerBatchController,
+    EnrolmentBatchController,
     LearnerBatchSupersedeController,
     EnrollmentsController,
     EnrollmentsClassQueriesController,
@@ -46,6 +49,7 @@ import { LearnerBatchSupersedeService } from './learner-batch/learner-batch-supe
     StudentEnrollmentsCompatService,
     EnrolmentExitService,
     LearnerBatchService,
+    EnrolmentBatchService,
     LearnerBatchSupersedeService,
     PrismaService,
   ],

@@ -28,9 +28,9 @@ abstract class InstitutionRulesDurationDto
 
   InstitutionRulesDurationDto._();
 
-  factory InstitutionRulesDurationDto([
-    void updates(InstitutionRulesDurationDtoBuilder b),
-  ]) = _$InstitutionRulesDurationDto;
+  factory InstitutionRulesDurationDto(
+          [void updates(InstitutionRulesDurationDtoBuilder b)]) =
+      _$InstitutionRulesDurationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesDurationDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$InstitutionRulesDurationDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesDurationDto,
-    _$InstitutionRulesDurationDto,
+    _$InstitutionRulesDurationDto
   ];
 
   @override
@@ -67,9 +67,8 @@ class _$InstitutionRulesDurationDtoSerializer
       yield r'unit';
       yield serializers.serialize(
         object.unit,
-        specifiedType: const FullType.nullable(
-          InstitutionRulesDurationDtoUnitEnum,
-        ),
+        specifiedType:
+            const FullType.nullable(InstitutionRulesDurationDtoUnitEnum),
       );
     }
   }
@@ -80,11 +79,9 @@ class _$InstitutionRulesDurationDtoSerializer
     InstitutionRulesDurationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -110,9 +107,8 @@ class _$InstitutionRulesDurationDtoSerializer
         case r'unit':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              InstitutionRulesDurationDtoUnitEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(InstitutionRulesDurationDtoUnitEnum),
           ) as InstitutionRulesDurationDtoUnitEnum?;
           if (valueDes == null) continue;
           result.unit = valueDes;

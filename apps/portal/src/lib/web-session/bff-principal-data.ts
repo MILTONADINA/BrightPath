@@ -18,11 +18,13 @@
 import type { Profile, UserRole } from "@/contexts/auth-types";
 import { normalizeRoles } from "@/contexts/auth-utils";
 import { retryAfterHeaderOf } from "@/lib/api/throttle-retry";
+import { isNoProfileAnswer } from "@/lib/auth/no-profile";
 import {
   readSessionRoles,
   SessionRolesHttpError,
   type SessionRoles,
 } from "@/lib/auth/session-roles";
+import { boundedFetch } from "./bounded-fetch";
 import type { FetchLike } from "./bff-session-http";
 
 export type PrincipalDataResult =
@@ -120,8 +122,11 @@ function refusalOf(error: unknown): PrincipalDataResult | null {
 
 export async function loadPrincipalData(
   userId: string,
-  fetcher: FetchLike = (input, init) => globalThis.fetch(input, init),
+  unbounded: FetchLike = (input, init) => globalThis.fetch(input, init),
 ): Promise<PrincipalDataResult> {
+  // Feature 42 FR-012: bounded (headers and body) like the session requests, so a hung read ends `unavailable` and
+  // never holds the session-shared roles read in flight for ever (bounded-fetch.ts).
+  const fetcher = boundedFetch(unbounded);
   const [profileRes, rolesResult] = await Promise.all([
     getJson(fetcher, "/users/me/profile"),
     readSessionRoles(() => readRoles(fetcher), { subject: userId }).then(
@@ -145,7 +150,7 @@ export async function loadPrincipalData(
     const parsed = parseProfile(profileRes.body, userId);
     if (parsed === "mismatch") return { kind: "denied" };
     profile = parsed;
-  } else if (profileRes.status !== 404) {
+  } else if (!isNoProfileAnswer(profileRes.status, profileRes.body)) {
     return { kind: "unavailable" };
   }
   return {

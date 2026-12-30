@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:brightpath_api/src/model/learner_onboard_membership_dto.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -14,10 +13,9 @@ part 'learner_onboard_result_dto.g.dart';
 ///
 /// Properties:
 /// * [mode]
-/// * [outcome] - VALID: the validation pass found no refusal and wrote nothing. CREATED / RECONCILED: the learner was created or matched by learner number, then enrolled. REPLAYED: the same intent already committed; no second effect.
+/// * [outcome] - VALID: the validation pass found no refusal and wrote nothing. CREATED: the learner record was created. REPLAYED: the same intent already committed; no second effect.
 /// * [learnerAction]
-/// * [learnerId] - Null on a validation pass that would create a new learner
-/// * [membership]
+/// * [learnerId] - Null on a validation pass; the learner id on a commit
 @BuiltValue()
 abstract class LearnerOnboardResultDto
     implements Built<LearnerOnboardResultDto, LearnerOnboardResultDtoBuilder> {
@@ -25,27 +23,24 @@ abstract class LearnerOnboardResultDto
   LearnerOnboardResultDtoModeEnum get mode;
   // enum modeEnum {  validate,  commit,  };
 
-  /// VALID: the validation pass found no refusal and wrote nothing. CREATED / RECONCILED: the learner was created or matched by learner number, then enrolled. REPLAYED: the same intent already committed; no second effect.
+  /// VALID: the validation pass found no refusal and wrote nothing. CREATED: the learner record was created. REPLAYED: the same intent already committed; no second effect.
   @BuiltValueField(wireName: r'outcome')
   LearnerOnboardResultDtoOutcomeEnum get outcome;
-  // enum outcomeEnum {  VALID,  CREATED,  RECONCILED,  REPLAYED,  };
+  // enum outcomeEnum {  VALID,  CREATED,  REPLAYED,  };
 
   @BuiltValueField(wireName: r'learner_action')
   LearnerOnboardResultDtoLearnerActionEnum? get learnerAction;
-  // enum learnerActionEnum {  CREATE,  RECONCILE,  };
+  // enum learnerActionEnum {  CREATE,  };
 
-  /// Null on a validation pass that would create a new learner
+  /// Null on a validation pass; the learner id on a commit
   @BuiltValueField(wireName: r'learner_id')
   String? get learnerId;
 
-  @BuiltValueField(wireName: r'membership')
-  LearnerOnboardMembershipDto? get membership;
-
   LearnerOnboardResultDto._();
 
-  factory LearnerOnboardResultDto([
-    void updates(LearnerOnboardResultDtoBuilder b),
-  ]) = _$LearnerOnboardResultDto;
+  factory LearnerOnboardResultDto(
+          [void updates(LearnerOnboardResultDtoBuilder b)]) =
+      _$LearnerOnboardResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerOnboardResultDtoBuilder b) => b;
@@ -60,7 +55,7 @@ class _$LearnerOnboardResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerOnboardResultDto,
-    _$LearnerOnboardResultDto,
+    _$LearnerOnboardResultDto
   ];
 
   @override
@@ -95,13 +90,6 @@ class _$LearnerOnboardResultDtoSerializer
             object.learnerId,
             specifiedType: const FullType.nullable(String),
           );
-    if (object.membership != null) {
-      yield r'membership';
-      yield serializers.serialize(
-        object.membership,
-        specifiedType: const FullType(LearnerOnboardMembershipDto),
-      );
-    }
   }
 
   @override
@@ -110,11 +98,9 @@ class _$LearnerOnboardResultDtoSerializer
     LearnerOnboardResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -146,9 +132,8 @@ class _$LearnerOnboardResultDtoSerializer
         case r'learner_action':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerOnboardResultDtoLearnerActionEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerOnboardResultDtoLearnerActionEnum),
           ) as LearnerOnboardResultDtoLearnerActionEnum;
           result.learnerAction = valueDes;
           break;
@@ -159,13 +144,6 @@ class _$LearnerOnboardResultDtoSerializer
           ) as String?;
           if (valueDes == null) continue;
           result.learnerId = valueDes;
-          break;
-        case r'membership':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LearnerOnboardMembershipDto),
-          ) as LearnerOnboardMembershipDto;
-          result.membership.replace(valueDes);
           break;
         default:
           unhandled.add(key);
@@ -216,22 +194,17 @@ class LearnerOnboardResultDtoModeEnum extends EnumClass {
 }
 
 class LearnerOnboardResultDtoOutcomeEnum extends EnumClass {
-  /// VALID: the validation pass found no refusal and wrote nothing. CREATED / RECONCILED: the learner was created or matched by learner number, then enrolled. REPLAYED: the same intent already committed; no second effect.
+  /// VALID: the validation pass found no refusal and wrote nothing. CREATED: the learner record was created. REPLAYED: the same intent already committed; no second effect.
   @BuiltValueEnumConst(wireName: r'VALID')
   static const LearnerOnboardResultDtoOutcomeEnum VALID =
       _$learnerOnboardResultDtoOutcomeEnum_VALID;
 
-  /// VALID: the validation pass found no refusal and wrote nothing. CREATED / RECONCILED: the learner was created or matched by learner number, then enrolled. REPLAYED: the same intent already committed; no second effect.
+  /// VALID: the validation pass found no refusal and wrote nothing. CREATED: the learner record was created. REPLAYED: the same intent already committed; no second effect.
   @BuiltValueEnumConst(wireName: r'CREATED')
   static const LearnerOnboardResultDtoOutcomeEnum CREATED =
       _$learnerOnboardResultDtoOutcomeEnum_CREATED;
 
-  /// VALID: the validation pass found no refusal and wrote nothing. CREATED / RECONCILED: the learner was created or matched by learner number, then enrolled. REPLAYED: the same intent already committed; no second effect.
-  @BuiltValueEnumConst(wireName: r'RECONCILED')
-  static const LearnerOnboardResultDtoOutcomeEnum RECONCILED =
-      _$learnerOnboardResultDtoOutcomeEnum_RECONCILED;
-
-  /// VALID: the validation pass found no refusal and wrote nothing. CREATED / RECONCILED: the learner was created or matched by learner number, then enrolled. REPLAYED: the same intent already committed; no second effect.
+  /// VALID: the validation pass found no refusal and wrote nothing. CREATED: the learner record was created. REPLAYED: the same intent already committed; no second effect.
   @BuiltValueEnumConst(wireName: r'REPLAYED')
   static const LearnerOnboardResultDtoOutcomeEnum REPLAYED =
       _$learnerOnboardResultDtoOutcomeEnum_REPLAYED;
@@ -251,9 +224,6 @@ class LearnerOnboardResultDtoLearnerActionEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'CREATE')
   static const LearnerOnboardResultDtoLearnerActionEnum CREATE =
       _$learnerOnboardResultDtoLearnerActionEnum_CREATE;
-  @BuiltValueEnumConst(wireName: r'RECONCILE')
-  static const LearnerOnboardResultDtoLearnerActionEnum RECONCILE =
-      _$learnerOnboardResultDtoLearnerActionEnum_RECONCILE;
 
   static Serializer<LearnerOnboardResultDtoLearnerActionEnum> get serializer =>
       _$learnerOnboardResultDtoLearnerActionEnumSerializer;

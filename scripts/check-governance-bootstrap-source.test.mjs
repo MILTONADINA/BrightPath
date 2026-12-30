@@ -1,4 +1,11 @@
 import assert from 'node:assert/strict';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 governance disk fixture rejects filtered enforcement and restores', (t) => {
+  const violating = { ...current,
+    gate: current.gate.replace('  pull_request:\n', '  pull_request:\n    paths: ["scripts/**"]\n') };
+  fixtureRestoreProof(t, 'governance-bootstrap-source', violating, current, sourceProblems);
+});
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -25,6 +32,49 @@ function reject(change, expected) {
 
 test('the admitted source has a real unfiltered governance job', () => {
   assert.deepEqual(sourceProblems(current), []);
+});
+
+// INV-SEC-084 / INV-VERIFY-050: retain exact action identity, not just SHA shape.
+const REQUIRED_ACTION_PINS = [
+  ['actions/checkout', '11d5960a326750d5838078e36cf38b85af677262', 'v4'],
+  ['pnpm/action-setup', '73e46992e05b19abd31f2f3c20e0e7370d762115', 'v6'],
+  ['actions/setup-node', '949feb2413d6458794dcd2491c4babbbce0c15c1', 'v7'],
+];
+const pinnedGate = REQUIRED_ACTION_PINS.reduce((gate, [action, sha, version]) =>
+  gate.replace(`${action}@${version}\n`, `${action}@${sha} # ${version}\n`), current.gate);
+
+test('INV-SEC-084 every required setup action has its reviewed SHA and version comment', () => {
+  for (const [action, sha, version] of REQUIRED_ACTION_PINS) {
+    assert.ok(current.gate.includes(`- uses: ${action}@${sha} # ${version}\n`), action);
+  }
+});
+
+test('INV-VERIFY-050 admits the reviewed full-SHA setup steps', () => {
+  assert.deepEqual(sourceProblems({ ...current, gate: pinnedGate }), []);
+});
+
+test('INV-SEC-084 floating required setup references are refused individually', () => {
+  for (const [action, sha, version] of REQUIRED_ACTION_PINS) {
+    const gate = pinnedGate.replace(`${action}@${sha} # ${version}`, `${action}@${version}`);
+    assert.notEqual(gate, pinnedGate, `${action}: mutation must change the fixture`);
+    reject({ gate }, /source and proof commands/);
+  }
+});
+
+test('INV-VERIFY-050 short, substituted, lookalike and reordered setup pins are refused', () => {
+  for (const [action, sha] of REQUIRED_ACTION_PINS) {
+    for (const ref of [`${action}@${sha.slice(0, 7)}`, `${action}@${'0'.repeat(40)}`,
+      `unreviewed/${action.split('/')[1]}@${sha}`]) {
+      const gate = pinnedGate.replace(`${action}@${sha}`, ref);
+      assert.notEqual(gate, pinnedGate);
+      reject({ gate }, /source and proof commands/);
+    }
+  }
+  const checkout = `      - uses: actions/checkout@${REQUIRED_ACTION_PINS[0][1]} # v4\n`;
+  const pnpm = `      - uses: pnpm/action-setup@${REQUIRED_ACTION_PINS[1][1]} # v6\n`;
+  const gate = pinnedGate.replace(checkout + pnpm, pnpm + checkout);
+  assert.notEqual(gate, pinnedGate);
+  reject({ gate }, /source and proof commands/);
 });
 
 test('a path-filtered required job is refused', () => {
@@ -97,7 +147,7 @@ test('a passing process with no test summary cannot satisfy the proof floor', ()
 
 test('a partial two-cycle graph proof cannot satisfy the required gate', () => {
   assert.match(graphSummaryProblems('', 0), /passed=0\/7/);
-  assert.match(graphSummaryProblems('PASS: two complete release\/reconciliation cycles\n', 0), /passed=1\/7/);
+  assert.match(graphSummaryProblems('PASS: two complete release/reconciliation cycles\n', 0), /passed=1\/7/);
 });
 
 // The merged required context retains the stack's detectors alongside bootstrap.
@@ -105,11 +155,13 @@ test('removing an inherited detector or proof command is refused', () => {
   for (const command of [
     'node scripts/scan-edge-unchecked-writes.mjs',
     'node scripts/check-direct-db-calls.mjs --selftest && node scripts/check-direct-db-calls.mjs',
-    'run_proof scripts/shrink-only-ratchet.test.mjs 13',
+    'run_proof scripts/shrink-only-ratchet.test.mjs 17',
     'node scripts/check-spec-traceability.mjs --selftest',
     'python3 scripts/check-flutter-money-scale.py',
   ]) {
-    reject({ gate: current.gate.replace(command, 'true') }, /source and proof commands/);
+    const mutated = current.gate.replace(command, 'true');
+    assert.notEqual(mutated, current.gate, `mutation target missing: ${command}`);
+    reject({ gate: mutated }, /source and proof commands/);
   }
 });
 
@@ -281,7 +333,7 @@ test('sourceProblems surfaces a routing error and passes the complete flag throu
   assert.match(routed({ ...unrouted, completeWorkflows: true }).join('\n'), /workflow file does not exist/);
 });
 
-test('the CLI entrypoint rejects an exemption whose workflow file was deleted', () => {
+test('the CLI entrypoint rejects an exemption or macOS route whose workflow file was deleted', () => {
   const tree = mkdtempSync(join(tmpdir(), 'bp-bootstrap-'));
   try {
     mkdirSync(join(tree, 'docs/architecture/specs'), { recursive: true });
@@ -292,10 +344,16 @@ test('the CLI entrypoint rejects an exemption whose workflow file was deleted', 
     const run = () => spawnSync(process.execPath,
       [resolve('scripts/check-governance-bootstrap-source.mjs')], { cwd: tree, encoding: 'utf8' });
     assert.equal(run().status, 0);
-    rmSync(join(tree, '.github/workflows/flutter-ci.yml'));
+    rmSync(join(tree, '.github/workflows/e2e-tests.yml'));
     const result = run();
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /flutter-ci\.yml#analyze-and-test is listed in HOSTED_EXEMPTIONS but its workflow file does not exist/);
+    assert.match(result.stderr, /e2e-tests\.yml#e2e-backend is listed in HOSTED_EXEMPTIONS but its workflow file does not exist/);
+    cpSync('.github/workflows/e2e-tests.yml', join(tree, '.github/workflows/e2e-tests.yml'));
+    assert.equal(run().status, 0);
+    rmSync(join(tree, '.github/workflows/flutter-ci.yml'));
+    const macResult = run();
+    assert.equal(macResult.status, 1);
+    assert.match(macResult.stderr, /flutter-ci\.yml#analyze-and-test is listed in MACOS_ROUTED_JOBS but its workflow file does not exist/);
   } finally {
     rmSync(tree, { recursive: true, force: true });
   }

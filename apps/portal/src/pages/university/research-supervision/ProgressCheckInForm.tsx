@@ -20,16 +20,12 @@ import {
 import { parseResearchError, type ResearchApiError } from './research-error.helper';
 import { ResearchErrorAlert, ResearchPendingAuthority } from './ResearchStates';
 import { useResearchIntent } from './use-research-intent.helper';
+import { formatSchoolDate } from './ProgressCheckInForm.helpers';
 
 const AUDIENCE_WORDS: Record<ResearchProgressAudience, string> = {
   student_self: 'the student',
   supervisor_assigned: 'the assigned supervisor',
 };
-
-export function formatSchoolDate(iso: string): string {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-}
 
 export interface ProgressCheckInFormProps {
   projectId: string;

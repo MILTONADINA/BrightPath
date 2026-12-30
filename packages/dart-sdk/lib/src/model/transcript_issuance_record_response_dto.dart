@@ -25,10 +25,8 @@ part 'transcript_issuance_record_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuanceRecordResponseDto
     implements
-        Built<
-          TranscriptIssuanceRecordResponseDto,
-          TranscriptIssuanceRecordResponseDtoBuilder
-        > {
+        Built<TranscriptIssuanceRecordResponseDto,
+            TranscriptIssuanceRecordResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -61,9 +59,9 @@ abstract class TranscriptIssuanceRecordResponseDto
 
   TranscriptIssuanceRecordResponseDto._();
 
-  factory TranscriptIssuanceRecordResponseDto([
-    void updates(TranscriptIssuanceRecordResponseDtoBuilder b),
-  ]) = _$TranscriptIssuanceRecordResponseDto;
+  factory TranscriptIssuanceRecordResponseDto(
+          [void updates(TranscriptIssuanceRecordResponseDtoBuilder b)]) =
+      _$TranscriptIssuanceRecordResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptIssuanceRecordResponseDtoBuilder b) => b;
@@ -78,7 +76,7 @@ class _$TranscriptIssuanceRecordResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptIssuanceRecordResponseDto,
-    _$TranscriptIssuanceRecordResponseDto,
+    _$TranscriptIssuanceRecordResponseDto
   ];
 
   @override
@@ -151,11 +149,9 @@ class _$TranscriptIssuanceRecordResponseDtoSerializer
     TranscriptIssuanceRecordResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -238,9 +234,8 @@ class _$TranscriptIssuanceRecordResponseDtoSerializer
         case r'verification':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptIssuanceVerificationResponseDto,
-            ),
+            specifiedType:
+                const FullType(TranscriptIssuanceVerificationResponseDto),
           ) as TranscriptIssuanceVerificationResponseDto;
           result.verification.replace(valueDes);
           break;

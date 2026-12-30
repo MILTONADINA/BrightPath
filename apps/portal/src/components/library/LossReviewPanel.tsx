@@ -15,8 +15,9 @@ import { useLibraryIntent } from '@/hooks/useLibraryIntent';
 import { useCorrectLibraryLoss, useReviewLibraryLoss } from '@/hooks/useLibraryLossDamage';
 import type { LibraryLossDecision, LibraryLossFact, LibraryLossKind } from '@/lib/api/library/losses';
 import { classifyLibraryError } from '@/lib/api/library/library-request';
-import { isReference } from './DeskBorrowerFields';
-import { LIBRARY_TARGET_SX, LibraryFailureMessage, LibraryNote } from './LibraryViewStates';
+import { isReference } from './DeskBorrowerFields.helpers';
+import { LibraryFailureMessage, LibraryNote } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX } from './LibraryViewStates.helpers';
 
 export interface LossSelection {
   lossId: string;

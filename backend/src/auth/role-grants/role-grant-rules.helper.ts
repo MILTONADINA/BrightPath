@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { canonicalSchoolId, canonicalTenantId } from '../canonical-ids.helper';
 import {
   conflictingRoles,
   type FirstSchoolRole,
@@ -9,8 +10,9 @@ import {
   type SchoolRole,
 } from './first-school-role.catalogue';
 import {
+  liveSchoolRoleGrantRead,
   liveSchoolRoleGrants,
-  livePlatformRoleGrants,
+  holdsLivePlatformOperator,
   type RoleGrantClient,
   type RoleGrantRow,
 } from './role-grant.resolver';
@@ -33,7 +35,11 @@ export interface RoleGrantActor {
 export type RoleGrantTx = RoleGrantClient &
   Pick<
     Prisma.TransactionClient,
-    'access_grant_events' | 'audit_logs' | 'organizations' | '$executeRaw'
+    | 'access_grant_events'
+    | 'access_duty_conflicts'
+    | 'audit_logs'
+    | 'organizations'
+    | '$executeRaw'
   >;
 
 export type RoleGrantGrantor = 'platform_operator' | 'school_administrator';
@@ -47,7 +53,10 @@ export function sha256(value: string): string {
 }
 
 /** Canonical digest of the effect-defining request content (intent excluded). */
-export function roleGrantDigest(kind: string, content: Record<string, unknown>): string {
+export function roleGrantDigest(
+  kind: string,
+  content: Record<string, unknown>,
+): string {
   const keys = Object.keys(content).sort();
   return sha256(
     JSON.stringify([kind, keys.map((k) => [k, content[k] ?? null])]),
@@ -72,11 +81,8 @@ export async function grantorAuthorized(
 ): Promise<RoleGrantGrantor | null> {
   for (const grantor of ROLE_GRANTORS[input.role]) {
     if (grantor === 'platform_operator') {
-      const rows = await livePlatformRoleGrants(client, {
-        principalId: input.actorId,
-        now: input.now,
-      });
-      if (rows.length > 0) return 'platform_operator';
+      if (await holdsLivePlatformOperator(client, input.actorId, input.now))
+        return 'platform_operator';
       continue;
     }
     // A school administrator acts only inside their own session tenant.
@@ -103,7 +109,12 @@ export async function assertLeafSchool(
     where: { id: organizationId, tenant_id: tenantId },
     select: { id: true, type: true, is_active: true, archived_at: true },
   });
-  if (!org || org.is_active === false || org.archived_at || org.type !== 'school') {
+  if (
+    !org ||
+    org.is_active === false ||
+    org.archived_at ||
+    org.type !== 'school'
+  ) {
     refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
   }
 }
@@ -114,7 +125,8 @@ export async function lockSchoolGrants(
   tenantId: string,
   organizationId: string,
 ): Promise<void> {
-  const key = `access-role-grants:${tenantId}:${organizationId}`;
+  // One key for one school, whoever asks and however they spell it (FR-034).
+  const key = `access-role-grants:${canonicalTenantId(tenantId)}:${canonicalSchoolId(organizationId)}`;
   await tx.$executeRaw(
     Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
   );
@@ -134,7 +146,7 @@ export async function assertNoDuplicateOrDutyConflict(
     now: Date;
   },
 ): Promise<void> {
-  const held = await liveSchoolRoleGrants(client, {
+  const { rows: held, complete } = await liveSchoolRoleGrantRead(client, {
     tenantId: input.tenantId,
     organizationId: input.organizationId,
     principalId: input.principalId,
@@ -142,14 +154,19 @@ export async function assertNoDuplicateOrDutyConflict(
     now: input.now,
     includeScheduled: true,
   });
-  if (held.some((g) => g.role !== input.role)) {
+  // "No conflicting grant" is a set decision: a read that hit its row cap
+  // (revocations are filtered after the cap) cannot prove it, so it refuses.
+  if (!complete || held.some((g) => g.role !== input.role)) {
     refuse(
       ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
       'This combination of duties is not allowed',
     );
   }
   if (held.length > 0) {
-    refuse(ErrorCode.ACCESS_GRANT_DUPLICATE, 'An identical grant already exists');
+    refuse(
+      ErrorCode.ACCESS_GRANT_DUPLICATE,
+      'An identical grant already exists',
+    );
   }
 }
 

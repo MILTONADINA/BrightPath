@@ -22,10 +22,8 @@ part 'employment_case_evidence_item_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentCaseEvidenceItemDto
     implements
-        Built<
-          EmploymentCaseEvidenceItemDto,
-          EmploymentCaseEvidenceItemDtoBuilder
-        > {
+        Built<EmploymentCaseEvidenceItemDto,
+            EmploymentCaseEvidenceItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -51,9 +49,9 @@ abstract class EmploymentCaseEvidenceItemDto
 
   EmploymentCaseEvidenceItemDto._();
 
-  factory EmploymentCaseEvidenceItemDto([
-    void updates(EmploymentCaseEvidenceItemDtoBuilder b),
-  ]) = _$EmploymentCaseEvidenceItemDto;
+  factory EmploymentCaseEvidenceItemDto(
+          [void updates(EmploymentCaseEvidenceItemDtoBuilder b)]) =
+      _$EmploymentCaseEvidenceItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentCaseEvidenceItemDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$EmploymentCaseEvidenceItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentCaseEvidenceItemDto,
-    _$EmploymentCaseEvidenceItemDto,
+    _$EmploymentCaseEvidenceItemDto
   ];
 
   @override
@@ -124,11 +122,9 @@ class _$EmploymentCaseEvidenceItemDtoSerializer
     EmploymentCaseEvidenceItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -153,9 +149,8 @@ class _$EmploymentCaseEvidenceItemDtoSerializer
         case r'item_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentCaseEvidenceItemDtoItemKindEnum,
-            ),
+            specifiedType:
+                const FullType(EmploymentCaseEvidenceItemDtoItemKindEnum),
           ) as EmploymentCaseEvidenceItemDtoItemKindEnum;
           result.itemKind = valueDes;
           break;

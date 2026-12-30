@@ -115,7 +115,9 @@ describe('TertiaryGraduationReadService', () => {
         ...SCOPE,
         learner_ref: 'L1',
       });
-      expect(prisma.tertiary_award_classifications.findMany).toHaveBeenCalledWith(
+      expect(
+        prisma.tertiary_award_classifications.findMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { ...SCOPE, id: { in: ['c1', 'missing'] } },
           take: 2,
@@ -133,7 +135,9 @@ describe('TertiaryGraduationReadService', () => {
         organization_id: SCHOOL,
       } as never);
       expect(page).toEqual({ data: [], next_cursor: null });
-      expect(prisma.tertiary_award_classifications.findMany).not.toHaveBeenCalled();
+      expect(
+        prisma.tertiary_award_classifications.findMany,
+      ).not.toHaveBeenCalled();
       expect(prisma.tertiary_awards.findMany).toHaveBeenCalledTimes(1);
       expect(prisma.tertiary_awards.findMany.mock.calls[0][0].where).toEqual(
         SCOPE,
@@ -174,9 +178,9 @@ describe('TertiaryGraduationReadService', () => {
       });
       expect(page.data[0].superseded_by_id).toBe('k2');
       expect(page.data[1].restriction).toBeNull();
-      expect(prisma.tertiary_clearances.findMany.mock.calls[0][0].where).toEqual(
-        { ...SCOPE, learner_ref: 'L', kind: 'debt' },
-      );
+      expect(
+        prisma.tertiary_clearances.findMany.mock.calls[0][0].where,
+      ).toEqual({ ...SCOPE, learner_ref: 'L', kind: 'debt' });
     });
 
     it('returns an empty page without a successor lookup', async () => {
@@ -218,9 +222,9 @@ describe('TertiaryGraduationReadService', () => {
       const page = await service.ceremonies(actor, {
         organization_id: SCHOOL,
       } as never);
-      expect(prisma.tertiary_ceremonies.findMany.mock.calls[0][0].where).toEqual(
-        { ...SCOPE, status: 'published' },
-      );
+      expect(
+        prisma.tertiary_ceremonies.findMany.mock.calls[0][0].where,
+      ).toEqual({ ...SCOPE, status: 'published' });
       expect(page.data[0]).toMatchObject({
         id: 'ce1',
         interval_start: '2026-05-01T08:00:00.000Z',
@@ -275,7 +279,9 @@ describe('TertiaryGraduationReadService', () => {
         where: { id: 'ce1', ...SCOPE },
         select: { id: true },
       });
-      expect(prisma.tertiary_ceremony_registrations.findMany).not.toHaveBeenCalled();
+      expect(
+        prisma.tertiary_ceremony_registrations.findMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('returns an empty untruncated page without history reads', async () => {
@@ -433,10 +439,12 @@ describe('TertiaryGraduationReadService', () => {
         next_cursor: null,
         history_truncated: false,
       });
-      expect(prisma.tertiary_certificates.findMany.mock.calls[0][0].where).toEqual(
-        { ...SCOPE, award_id: 'aw' },
-      );
-      expect(prisma.tertiary_certificate_events.findMany).not.toHaveBeenCalled();
+      expect(
+        prisma.tertiary_certificates.findMany.mock.calls[0][0].where,
+      ).toEqual({ ...SCOPE, award_id: 'aw' });
+      expect(
+        prisma.tertiary_certificate_events.findMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('ranks revocation over supersession and links successors', async () => {

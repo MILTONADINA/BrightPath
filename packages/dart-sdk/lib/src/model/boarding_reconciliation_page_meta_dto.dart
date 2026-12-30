@@ -17,10 +17,8 @@ part 'boarding_reconciliation_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class BoardingReconciliationPageMetaDto
     implements
-        Built<
-          BoardingReconciliationPageMetaDto,
-          BoardingReconciliationPageMetaDtoBuilder
-        > {
+        Built<BoardingReconciliationPageMetaDto,
+            BoardingReconciliationPageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'limit')
   num get limit;
 
@@ -32,9 +30,9 @@ abstract class BoardingReconciliationPageMetaDto
 
   BoardingReconciliationPageMetaDto._();
 
-  factory BoardingReconciliationPageMetaDto([
-    void updates(BoardingReconciliationPageMetaDtoBuilder b),
-  ]) = _$BoardingReconciliationPageMetaDto;
+  factory BoardingReconciliationPageMetaDto(
+          [void updates(BoardingReconciliationPageMetaDtoBuilder b)]) =
+      _$BoardingReconciliationPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingReconciliationPageMetaDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$BoardingReconciliationPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     BoardingReconciliationPageMetaDto,
-    _$BoardingReconciliationPageMetaDto,
+    _$BoardingReconciliationPageMetaDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$BoardingReconciliationPageMetaDtoSerializer
     BoardingReconciliationPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

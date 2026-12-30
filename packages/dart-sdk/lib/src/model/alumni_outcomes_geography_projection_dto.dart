@@ -21,10 +21,8 @@ part 'alumni_outcomes_geography_projection_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesGeographyProjectionDto
     implements
-        Built<
-          AlumniOutcomesGeographyProjectionDto,
-          AlumniOutcomesGeographyProjectionDtoBuilder
-        > {
+        Built<AlumniOutcomesGeographyProjectionDto,
+            AlumniOutcomesGeographyProjectionDtoBuilder> {
   @BuiltValueField(wireName: r'level')
   AlumniOutcomesGeographyProjectionDtoLevelEnum get level;
   // enum levelEnum {  COUNTRY,  REGION,  CITY,  PRECISE,  };
@@ -44,9 +42,9 @@ abstract class AlumniOutcomesGeographyProjectionDto
 
   AlumniOutcomesGeographyProjectionDto._();
 
-  factory AlumniOutcomesGeographyProjectionDto([
-    void updates(AlumniOutcomesGeographyProjectionDtoBuilder b),
-  ]) = _$AlumniOutcomesGeographyProjectionDto;
+  factory AlumniOutcomesGeographyProjectionDto(
+          [void updates(AlumniOutcomesGeographyProjectionDtoBuilder b)]) =
+      _$AlumniOutcomesGeographyProjectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesGeographyProjectionDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$AlumniOutcomesGeographyProjectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesGeographyProjectionDto,
-    _$AlumniOutcomesGeographyProjectionDto,
+    _$AlumniOutcomesGeographyProjectionDto
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$AlumniOutcomesGeographyProjectionDtoSerializer
     yield r'level';
     yield serializers.serialize(
       object.level,
-      specifiedType: const FullType(
-        AlumniOutcomesGeographyProjectionDtoLevelEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniOutcomesGeographyProjectionDtoLevelEnum),
     );
     yield r'as_of';
     yield object.asOf == null
@@ -89,9 +86,8 @@ class _$AlumniOutcomesGeographyProjectionDtoSerializer
     yield r'regions';
     yield serializers.serialize(
       object.regions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniOutcomesDisclosedCellDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AlumniOutcomesDisclosedCellDto)]),
     );
     yield r'total';
     yield object.total == null
@@ -113,11 +109,9 @@ class _$AlumniOutcomesGeographyProjectionDtoSerializer
     AlumniOutcomesGeographyProjectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -135,9 +129,8 @@ class _$AlumniOutcomesGeographyProjectionDtoSerializer
         case r'level':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOutcomesGeographyProjectionDtoLevelEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniOutcomesGeographyProjectionDtoLevelEnum),
           ) as AlumniOutcomesGeographyProjectionDtoLevelEnum;
           result.level = valueDes;
           break;
@@ -152,9 +145,8 @@ class _$AlumniOutcomesGeographyProjectionDtoSerializer
         case r'regions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniOutcomesDisclosedCellDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AlumniOutcomesDisclosedCellDto)]),
           ) as BuiltList<AlumniOutcomesDisclosedCellDto>;
           result.regions.replace(valueDes);
           break;
@@ -217,10 +209,11 @@ class AlumniOutcomesGeographyProjectionDtoLevelEnum extends EnumClass {
       _$alumniOutcomesGeographyProjectionDtoLevelEnum_PRECISE;
 
   static Serializer<AlumniOutcomesGeographyProjectionDtoLevelEnum>
-  get serializer => _$alumniOutcomesGeographyProjectionDtoLevelEnumSerializer;
+      get serializer =>
+          _$alumniOutcomesGeographyProjectionDtoLevelEnumSerializer;
 
   const AlumniOutcomesGeographyProjectionDtoLevelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniOutcomesGeographyProjectionDtoLevelEnum> get values =>
       _$alumniOutcomesGeographyProjectionDtoLevelEnumValues;

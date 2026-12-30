@@ -225,7 +225,8 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
       period_start: new Date('2025-01-01'),
       period_end: new Date('2025-12-31'),
       provenance_ref: 'registrar-export-v3',
-      selection_bias_note: 'contactable graduates only; abroad graduates under-reached',
+      selection_bias_note:
+        'contactable graduates only; abroad graduates under-reached',
       row_count: 60,
       member_digest: 'a'.repeat(64),
     };
@@ -242,13 +243,20 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
     });
     expect(report.coverage).toBe('PARTIAL');
     // A complete-population claim with nonrespondents or absent grants is refused.
-    expect(() => f49BuildEmploymentReport(cohort, observation, { claimCompletePopulation: true })).toThrow(
+    expect(() =>
+      f49BuildEmploymentReport(cohort, observation, {
+        claimCompletePopulation: true,
+      }),
+    ).toThrow(
       expect.objectContaining({ code: 'ALUMNI.OUTCOME.DENOMINATOR_REJECTED' }),
     );
     // Only a fully observed cohort may be described as the complete population.
     expect(
-      f49BuildEmploymentReport(cohort, { employmentGranted: 60, employed: 60, industries: [] }, { claimCompletePopulation: true })
-        .coverage,
+      f49BuildEmploymentReport(
+        cohort,
+        { employmentGranted: 60, employed: 60, industries: [] },
+        { claimCompletePopulation: true },
+      ).coverage,
     ).toBe('COMPLETE_POPULATION');
   });
 });

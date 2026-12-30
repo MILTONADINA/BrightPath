@@ -37,9 +37,8 @@ abstract class RecordEvidenceItemDto
 
   RecordEvidenceItemDto._();
 
-  factory RecordEvidenceItemDto([
-    void updates(RecordEvidenceItemDtoBuilder b),
-  ]) = _$RecordEvidenceItemDto;
+  factory RecordEvidenceItemDto(
+      [void updates(RecordEvidenceItemDtoBuilder b)]) = _$RecordEvidenceItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordEvidenceItemDtoBuilder b) => b;
@@ -54,7 +53,7 @@ class _$RecordEvidenceItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordEvidenceItemDto,
-    _$RecordEvidenceItemDto,
+    _$RecordEvidenceItemDto
   ];
 
   @override
@@ -93,11 +92,9 @@ class _$RecordEvidenceItemDtoSerializer
     RecordEvidenceItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

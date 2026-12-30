@@ -18,10 +18,8 @@ part 'learner_membership_transfer_compensation_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipTransferCompensationDto
     implements
-        Built<
-          LearnerMembershipTransferCompensationDto,
-          LearnerMembershipTransferCompensationDtoBuilder
-        > {
+        Built<LearnerMembershipTransferCompensationDto,
+            LearnerMembershipTransferCompensationDtoBuilder> {
   @BuiltValueField(wireName: r'reason_class')
   LearnerMembershipTransferCompensationDtoReasonClassEnum get reasonClass;
   // enum reasonClassEnum {  destination_failed,  authority_revoked,  consent_revoked,  cancelled,  };
@@ -35,9 +33,9 @@ abstract class LearnerMembershipTransferCompensationDto
 
   LearnerMembershipTransferCompensationDto._();
 
-  factory LearnerMembershipTransferCompensationDto([
-    void updates(LearnerMembershipTransferCompensationDtoBuilder b),
-  ]) = _$LearnerMembershipTransferCompensationDto;
+  factory LearnerMembershipTransferCompensationDto(
+          [void updates(LearnerMembershipTransferCompensationDtoBuilder b)]) =
+      _$LearnerMembershipTransferCompensationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipTransferCompensationDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$LearnerMembershipTransferCompensationDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipTransferCompensationDto,
-    _$LearnerMembershipTransferCompensationDto,
+    _$LearnerMembershipTransferCompensationDto
   ];
 
   @override
@@ -67,8 +65,7 @@ class _$LearnerMembershipTransferCompensationDtoSerializer
     yield serializers.serialize(
       object.reasonClass,
       specifiedType: const FullType(
-        LearnerMembershipTransferCompensationDtoReasonClassEnum,
-      ),
+          LearnerMembershipTransferCompensationDtoReasonClassEnum),
     );
     yield r'evidence_ref';
     yield serializers.serialize(
@@ -88,11 +85,9 @@ class _$LearnerMembershipTransferCompensationDtoSerializer
     LearnerMembershipTransferCompensationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -111,8 +106,7 @@ class _$LearnerMembershipTransferCompensationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LearnerMembershipTransferCompensationDtoReasonClassEnum,
-            ),
+                LearnerMembershipTransferCompensationDtoReasonClassEnum),
           ) as LearnerMembershipTransferCompensationDtoReasonClassEnum;
           result.reasonClass = valueDes;
           break;
@@ -163,31 +157,32 @@ class LearnerMembershipTransferCompensationDtoReasonClassEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'destination_failed')
   static const LearnerMembershipTransferCompensationDtoReasonClassEnum
-  destinationFailed =
+      destinationFailed =
       _$learnerMembershipTransferCompensationDtoReasonClassEnum_destinationFailed;
   @BuiltValueEnumConst(wireName: r'authority_revoked')
   static const LearnerMembershipTransferCompensationDtoReasonClassEnum
-  authorityRevoked =
+      authorityRevoked =
       _$learnerMembershipTransferCompensationDtoReasonClassEnum_authorityRevoked;
   @BuiltValueEnumConst(wireName: r'consent_revoked')
   static const LearnerMembershipTransferCompensationDtoReasonClassEnum
-  consentRevoked =
+      consentRevoked =
       _$learnerMembershipTransferCompensationDtoReasonClassEnum_consentRevoked;
   @BuiltValueEnumConst(wireName: r'cancelled')
   static const LearnerMembershipTransferCompensationDtoReasonClassEnum
-  cancelled =
+      cancelled =
       _$learnerMembershipTransferCompensationDtoReasonClassEnum_cancelled;
 
   static Serializer<LearnerMembershipTransferCompensationDtoReasonClassEnum>
-  get serializer =>
-      _$learnerMembershipTransferCompensationDtoReasonClassEnumSerializer;
+      get serializer =>
+          _$learnerMembershipTransferCompensationDtoReasonClassEnumSerializer;
 
   const LearnerMembershipTransferCompensationDtoReasonClassEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipTransferCompensationDtoReasonClassEnum>
-  get values => _$learnerMembershipTransferCompensationDtoReasonClassEnumValues;
+      get values =>
+          _$learnerMembershipTransferCompensationDtoReasonClassEnumValues;
   static LearnerMembershipTransferCompensationDtoReasonClassEnum valueOf(
-    String name,
-  ) => _$learnerMembershipTransferCompensationDtoReasonClassEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipTransferCompensationDtoReasonClassEnumValueOf(name);
 }

@@ -25,6 +25,8 @@ import {
 } from './boarding-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { LeaveRequestResponseDto } from './dto/boarding-leave-response.dto';
+import { BoardingLeaveRequestPageView } from './dto/boarding-custody-response.dto';
 @BoardingApiController()
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -33,7 +35,11 @@ export class BoardingExeatMessController {
   @Post('leave-requests')
   @Roles(...BOARDING_EXEAT_REQUEST_ROLES)
   @ApiOperation({ summary: 'Create a new exeat (leave) request' })
-  @ApiResponse({ status: 201, description: 'Exeat request created' })
+  @ApiResponse({
+    status: 201,
+    type: LeaveRequestResponseDto,
+    description: 'Exeat request created',
+  })
   createExeat(
     @Body() data: CreateExeatRequestDto,
     @Req() req: BoardingRequest,
@@ -56,7 +62,11 @@ export class BoardingExeatMessController {
   @ApiQuery({ name: 'toDate', required: false })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'after', required: false })
-  @ApiResponse({ status: 200, description: 'List of exeat requests' })
+  @ApiResponse({
+    status: 200,
+    type: BoardingLeaveRequestPageView,
+    description: 'List of exeat requests',
+  })
   findExeats(
     @Req() req: BoardingRequest,
     @Query('studentId') studentId?: string,

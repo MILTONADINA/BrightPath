@@ -36,9 +36,9 @@ abstract class ClinicalEncounterPageDto
 
   ClinicalEncounterPageDto._();
 
-  factory ClinicalEncounterPageDto([
-    void updates(ClinicalEncounterPageDtoBuilder b),
-  ]) = _$ClinicalEncounterPageDto;
+  factory ClinicalEncounterPageDto(
+          [void updates(ClinicalEncounterPageDtoBuilder b)]) =
+      _$ClinicalEncounterPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalEncounterPageDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$ClinicalEncounterPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalEncounterPageDto,
-    _$ClinicalEncounterPageDto,
+    _$ClinicalEncounterPageDto
   ];
 
   @override
@@ -67,9 +67,8 @@ class _$ClinicalEncounterPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ClinicalEncounterDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ClinicalEncounterDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -96,11 +95,9 @@ class _$ClinicalEncounterPageDtoSerializer
     ClinicalEncounterPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +115,8 @@ class _$ClinicalEncounterPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ClinicalEncounterDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ClinicalEncounterDto)]),
           ) as BuiltList<ClinicalEncounterDto>;
           result.data.replace(valueDes);
           break;
@@ -142,9 +138,8 @@ class _$ClinicalEncounterPageDtoSerializer
         case r'projection':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ClinicalEncounterPageDtoProjectionEnum,
-            ),
+            specifiedType:
+                const FullType(ClinicalEncounterPageDtoProjectionEnum),
           ) as ClinicalEncounterPageDtoProjectionEnum;
           result.projection = valueDes;
           break;

@@ -5,6 +5,7 @@ import { nextSettlementStep as f49NextSettlementStep } from '../alumni-outcomes/
 import { CTX as F49_CTX } from '../alumni-outcomes/alumni-outcomes.spec-helper';
 import {
   ForbiddenException,
+  RequestMethod,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -12,7 +13,9 @@ import { AlumniContributionsController } from './alumni-contributions.controller
 import { AlumniService } from './alumni.service';
 import { AlumniStatsService } from './alumni-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { METHOD_METADATA } from '@nestjs/common/constants';
+import { CreateContributionDto } from './dto/alumni.dto';
 import { offerContribution } from './alumni-contribution-model.helper';
 import { AlumniContributionReadQueryDto } from './dto/alumni-contribution-read.dto';
 
@@ -62,19 +65,24 @@ describe('AlumniContributionsController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
-  it('should expose handlers', () => {
-    expect(controller.addContribution).toBeDefined();
-    expect(controller.findContributions).toBeDefined();
-    expect(controller.getStats).toBeDefined();
+  it('routes addContribution as POST and the two reads as GET', () => {
+    const proto = AlumniContributionsController.prototype;
+    const verb = (handler: object) =>
+      Reflect.getMetadata(METHOD_METADATA, handler);
+    expect(verb(proto.addContribution)).toBe(RequestMethod.POST);
+    expect(verb(proto.findContributions)).toBe(RequestMethod.GET);
+    expect(verb(proto.getStats)).toBe(RequestMethod.GET);
   });
 
   const mockReq = (overrides?: Partial<{ tenant_id: string }>) =>
     ({ user: { tenant_id: 'tenant-1', ...overrides } }) as any;
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
+  /** A request whose claim set is absent entirely (malformed runtime input). */
+  const noUserReq = (): RoleScopedRequest => {
+    const req: RoleScopedRequest = { user: { sub: '' } };
+    Reflect.deleteProperty(req, 'user');
+    return req;
+  };
   const ALUMNUS = '11111111-1111-4111-8111-111111111111';
   /** A caller whose RolesGuard-derived alumni organization scope is present. */
   const scopedReq = (organizationIds: string[] = []) =>
@@ -94,9 +102,9 @@ describe('AlumniContributionsController', () => {
       } catch (error) {
         thrown = error;
       }
-      expect((thrown as { getResponse(): { code: string } }).getResponse().code).toBe(
-        'RELEASE.OPERATION.DISABLED',
-      );
+      expect(
+        (thrown as { getResponse(): { code: string } }).getResponse().code,
+      ).toBe('RELEASE.OPERATION.DISABLED');
       expect(
         mockAlumniService.markContributionAcknowledged,
       ).not.toHaveBeenCalled();
@@ -119,7 +127,8 @@ describe('AlumniContributionsController', () => {
         from: '2025-01-01',
         to: '2025-12-31',
       } as AlumniContributionReadQueryDto);
-      const args = mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
+      const args =
+        mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
       expect(args.where).toMatchObject({
         tenant_id: 'tenant-1',
         alumni_id: ALUMNUS,
@@ -140,7 +149,8 @@ describe('AlumniContributionsController', () => {
       const page = await controller.findDonations(scopedReq(), {
         limit: 25,
       } as AlumniContributionReadQueryDto);
-      const args = mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
+      const args =
+        mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
       expect(args.where).not.toHaveProperty('alumni_contribution_instants');
       expect(args.where.tenant_id).toBe('tenant-1');
       expect(page).toEqual({ items: [], next_cursor: null });
@@ -186,13 +196,13 @@ describe('AlumniContributionsController', () => {
 
     it('getDonationStats refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(
-        (async () => controller.getDonationStats(noTenantReq(), { year: 2024 }))(),
+        (async () =>
+          controller.getDonationStats(noTenantReq(), { year: 2024 }))(),
       ).rejects.toThrow(ForbiddenException);
       [mockAlumniService, mockStatsService].forEach((m) =>
         Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
       );
     });
-
   });
 
   // =========================================================================
@@ -240,12 +250,17 @@ describe('AlumniContributionsController', () => {
       );
     });
 
-    it('addContribution null', async () => {
-      try {
-        await controller.addContribution('id1', {} as any, {} as any);
-      } catch {
-        /* expected */
-      }
+    it('addContribution with no user at all → 403 before any read', () => {
+      expect(() =>
+        controller.addContribution(
+          'id1',
+          new CreateContributionDto(),
+          noUserReq(),
+        ),
+      ).toThrow(ForbiddenException);
+      [mockAlumniService, mockStatsService].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
+      );
     });
   });
 
@@ -258,7 +273,8 @@ describe('AlumniContributionsController', () => {
         from: '2024-01-01',
         to: '2024-12-31',
       } as AlumniContributionReadQueryDto);
-      const args = mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
+      const args =
+        mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
       expect(args.where).toMatchObject({
         tenant_id: 'tenant-1',
         alumni_id: ALUMNUS,
@@ -277,7 +293,8 @@ describe('AlumniContributionsController', () => {
       await controller.findContributions(scopedReq(), {
         limit: 25,
       } as AlumniContributionReadQueryDto);
-      const args = mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
+      const args =
+        mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
       expect(args.where).not.toHaveProperty('alumni_contribution_instants');
       expect(args.where).not.toHaveProperty('family');
       expect(args.where.tenant_id).toBe('tenant-1');
@@ -308,15 +325,16 @@ describe('AlumniContributionsController', () => {
       );
     });
 
-    it('findContributions null', async () => {
-      try {
-        await controller.findContributions(
-          {} as any,
-          { limit: 25 } as AlumniContributionReadQueryDto,
-        );
-      } catch {
-        /* expected */
-      }
+    it('findContributions with no user at all → 403 before any read', async () => {
+      await expect(
+        (async () =>
+          controller.findContributions(noUserReq(), {
+            limit: 25,
+          } as AlumniContributionReadQueryDto))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(
+        mockPrisma.alumni_contribution_families.findMany,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -342,12 +360,11 @@ describe('AlumniContributionsController', () => {
       );
     });
 
-    it('getStats null', async () => {
-      try {
-        await controller.getStats({} as any);
-      } catch {
-        /* expected */
-      }
+    it('getStats with no user at all → 403 before any read', async () => {
+      await expect(
+        (async () => controller.getStats(noUserReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockAlumniService.getAlumniStats).not.toHaveBeenCalled();
     });
   });
 });
@@ -431,7 +448,24 @@ describe('graph-alumni-contribution-model D3 contract', () => {
 
 describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
   it('BP-BLUEPRINT-0733-AC-001 a lost provider response during contribution or refund retains one exact money operation with an indeterminate state and reconciles the original identity', async () => {
-    const body = { country_code: 'GB', currency: 'GBP', account_ref: 'ACC-1', amount_minor: '250000' };
+    const body = {
+      country_code: 'GB',
+      currency: 'GBP',
+      account_ref: 'ACC-1',
+      amount_minor: '250000',
+    };
+    // What a transaction would hand the service (the FR-018 prerequisite read).
+    const tx = {
+      alumni_evidence_publications: {
+        findFirst: jest.fn().mockResolvedValue({ submission_id: 's-1' }),
+      },
+      alumni_wire_prerequisites: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      alumni_wire_attempts: {
+        create: jest.fn().mockRejectedValue(new Error('second attempt')),
+      },
+    };
     const prisma = {
       alumni_wire_attempts: {
         findFirst: jest.fn().mockResolvedValue({
@@ -445,13 +479,20 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
           amount_minor: { toString: () => '250000' },
         }),
       },
-      alumni_wire_prerequisites: { findFirst: jest.fn() },
-      $transaction: jest.fn(),
+      $transaction: jest.fn((work: (client: typeof tx) => unknown) => work(tx)),
     };
     const service = new F49WiresService(prisma as never);
     // The retry after a lost response returns the original operation for reconciliation.
-    const first = await service.initiate(F49_CTX, { organization_id: 'o-1', intent_id: 'i-0', ...body });
-    const second = await service.initiate(F49_CTX, { organization_id: 'o-1', intent_id: 'i-0', ...body });
+    const first = await service.initiate(F49_CTX, {
+      organization_id: 'o-1',
+      intent_id: 'i-0',
+      ...body,
+    });
+    const second = await service.initiate(F49_CTX, {
+      organization_id: 'o-1',
+      intent_id: 'i-0',
+      ...body,
+    });
     for (const answer of [first, second]) {
       expect(answer).toEqual({
         intent_id: 'i-0',
@@ -465,13 +506,24 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
     }
     // No second charge: no new attempt, no prerequisite re-evaluation.
     expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(prisma.alumni_wire_prerequisites.findFirst).not.toHaveBeenCalled();
+    expect(tx.alumni_wire_prerequisites.findFirst).not.toHaveBeenCalled();
     // A different amount under the same intent is refused, never re-applied.
     await expect(
-      service.initiate(F49_CTX, { organization_id: 'o-1', intent_id: 'i-0', ...body, amount_minor: '250001' }),
-    ).rejects.toMatchObject({ response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' } });
+      service.initiate(F49_CTX, {
+        organization_id: 'o-1',
+        intent_id: 'i-0',
+        ...body,
+        amount_minor: '250001',
+      }),
+    ).rejects.toMatchObject({
+      response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+    });
     expect(
-      f49NextSettlementStep({ state: 'INDETERMINATE', operation_id: 'w-0', reconciliation_ref: 'REC-1' }),
+      f49NextSettlementStep({
+        state: 'INDETERMINATE',
+        operation_id: 'w-0',
+        reconciliation_ref: 'REC-1',
+      }),
     ).toBe('RECONCILE_ORIGINAL');
   });
 });

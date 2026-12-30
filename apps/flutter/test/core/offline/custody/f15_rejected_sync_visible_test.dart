@@ -21,7 +21,7 @@ import 'package:brightpath/core/offline/intent_status/intent_status_copy.dart';
 import 'package:brightpath/core/offline/intent_status/intent_status_record.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/offline/sync_status_banner.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

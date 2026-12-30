@@ -147,8 +147,11 @@ describe('Feature 58 rows proved through the real services', () => {
       const prisma = makeFakePrisma();
       prisma.asset_receipts.findFirst
         .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({ id: 'r1', request_digest: digest })
-        .mockResolvedValueOnce({ id: 'r1' });
+        .mockResolvedValueOnce({
+          id: 'r1',
+          recorded_by: ACTOR,
+          request_digest: digest,
+        });
       const service = new AssetJourneyAcquisitionService(P(prisma));
       const out: any = await service.recordReceipt(ACTOR, dto() as never);
       expect(out).toMatchObject({ replayed: true, receipt: { id: 'r1' } });
@@ -156,7 +159,11 @@ describe('Feature 58 rows proved through the real services', () => {
       expect(writesTo(prisma, 'asset_receipt_lines')).toBe(0);
       prisma.asset_receipts.findFirst
         .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({ id: 'r1', request_digest: digest });
+        .mockResolvedValueOnce({
+          id: 'r1',
+          recorded_by: ACTOR,
+          request_digest: digest,
+        });
       await expect(
         service.recordReceipt(
           ACTOR,
@@ -365,6 +372,19 @@ describe('Feature 58 rows proved through the real services', () => {
       wo.maintenance_faults.findFirst.mockResolvedValue({
         id: 'f',
         asset_id: ASSET,
+      });
+      wo.assets.findFirst.mockResolvedValue({ asset_category_id: 'cat-1' });
+      // FR-011: a work order needs an activated class.
+      wo.asset_class_activation_inputs.findFirst.mockResolvedValue({
+        device_network: 'lan',
+        part_lead_time_days: 5,
+        maintenance_lead_time_days: 10,
+        power_environment: 'grid',
+        scanner_available: false,
+        local_unit: 'pc',
+        local_currency: 'KES',
+        procurement_accounting_ref: 'policy-1',
+        specialist_safety_ref: 'none-required',
       });
       await svc(wo).issueWorkOrder(ACTOR, {
         organizationId: SCHOOL,

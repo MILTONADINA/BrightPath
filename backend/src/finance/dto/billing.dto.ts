@@ -33,7 +33,10 @@ export class IncrementUsageDto {
    * Accepted-but-ignored client correlation id (portal sends it). Whitelisted
    * to keep `forbidNonWhitelisted` from rejecting the legitimate request.
    */
-  @ApiPropertyOptional({ description: 'Client correlation id (optional).', maxLength: 255 })
+  @ApiPropertyOptional({
+    description: 'Client correlation id (optional).',
+    maxLength: 255,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(255)
@@ -63,7 +66,11 @@ export class IncrementUsageDto {
 }
 
 export class CheckRateLimitDto {
-  @ApiProperty({ description: 'Operation to check', example: 'bulk_import', maxLength: 100 })
+  @ApiProperty({
+    description: 'Operation to check',
+    example: 'bulk_import',
+    maxLength: 100,
+  })
   @IsNotEmpty()
   @IsString()
   @MaxLength(100)
@@ -82,7 +89,11 @@ export class CheckRateLimitDto {
 }
 
 export class RecordUsageDto {
-  @ApiProperty({ description: 'Operation to record', example: 'export', maxLength: 100 })
+  @ApiProperty({
+    description: 'Operation to record',
+    example: 'export',
+    maxLength: 100,
+  })
   @IsNotEmpty()
   @IsString()
   @MaxLength(100)

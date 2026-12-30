@@ -62,10 +62,18 @@ describe('BPB-TERTIARY-ATTENDANCE-DECISIONS policy', () => {
       carriesSensitivePercentage: true,
     };
     expect(
-      noticeAdmitted(notice, { guardianRelationshipCurrent: true, preferenceCurrent: true }, noticePolicy),
+      noticeAdmitted(
+        notice,
+        { guardianRelationshipCurrent: true, preferenceCurrent: true },
+        noticePolicy,
+      ),
     ).toEqual({ ok: true });
     expect(
-      noticeAdmitted(notice, { guardianRelationshipCurrent: false, preferenceCurrent: true }, noticePolicy),
+      noticeAdmitted(
+        notice,
+        { guardianRelationshipCurrent: false, preferenceCurrent: true },
+        noticePolicy,
+      ),
     ).toEqual({ ok: false, denial: 'guardian_relationship_absent' });
     expect(
       noticeAdmitted(
@@ -75,7 +83,11 @@ describe('BPB-TERTIARY-ATTENDANCE-DECISIONS policy', () => {
       ),
     ).toEqual({ ok: false, denial: 'sensitive_on_unauthenticated_channel' });
     expect(
-      noticeAdmitted(notice, { guardianRelationshipCurrent: true, preferenceCurrent: true }, null),
+      noticeAdmitted(
+        notice,
+        { guardianRelationshipCurrent: true, preferenceCurrent: true },
+        null,
+      ),
     ).toEqual({ ok: false, denial: 'policy_missing' });
   });
 
@@ -89,9 +101,14 @@ describe('BPB-TERTIARY-ATTENDANCE-DECISIONS policy', () => {
       ],
     };
     const lecturerView = excuseOutcomeVisibility('LECTURER', excuse);
-    expect(lecturerView).toEqual({ outcome: 'APPROVED', denominatorEffect: 'EXCLUDED' });
+    expect(lecturerView).toEqual({
+      outcome: 'APPROVED',
+      denominatorEffect: 'EXCLUDED',
+    });
     expect(lecturerView).not.toHaveProperty('evidence');
-    expect(excuseOutcomeVisibility('HEALTH_EVIDENCE_REVIEWER', excuse).evidence).toEqual([
+    expect(
+      excuseOutcomeVisibility('HEALTH_EVIDENCE_REVIEWER', excuse).evidence,
+    ).toEqual([
       { scanState: 'CLEAN', reference: 'ev-clean' },
       { scanState: 'QUARANTINED', reference: null },
     ]);
@@ -99,9 +116,15 @@ describe('BPB-TERTIARY-ATTENDANCE-DECISIONS policy', () => {
 
   it('BP-BLUEPRINT-0533-AC-001 Removing the grace and late policy leaves no default grace or late conversion', () => {
     for (const minutes of [0, 1, 5, 10, 15, 60]) {
-      expect(lateStateFor(null, minutes)).toEqual({ state: 'NO_LATE_SEMANTICS', minutes });
+      expect(lateStateFor(null, minutes)).toEqual({
+        state: 'NO_LATE_SEMANTICS',
+        minutes,
+      });
     }
-    const policy = { graceIntervalMinutes: 7, lateStateMeaning: 'late-arrival' };
+    const policy = {
+      graceIntervalMinutes: 7,
+      lateStateMeaning: 'late-arrival',
+    };
     expect(lateStateFor(policy, 7).state).toBe('ON_TIME');
     expect(lateStateFor(policy, 8).state).toBe('LATE');
   });
@@ -115,37 +138,60 @@ describe('BPB-TERTIARY-ATTENDANCE-DECISIONS policy', () => {
       minimumCohort: 12,
       biasEvidenceValid: true,
     };
-    expect(engagementPublishable(null, { size: 100, sourceComplete: true })).toMatchObject({
+    expect(
+      engagementPublishable(null, { size: 100, sourceComplete: true }),
+    ).toMatchObject({
       publish: false,
       suppression: 'model_not_approved',
     });
-    expect(engagementPublishable(model, { size: 11, sourceComplete: true })).toMatchObject({
+    expect(
+      engagementPublishable(model, { size: 11, sourceComplete: true }),
+    ).toMatchObject({
       publish: false,
       suppression: 'below_minimum_cohort',
       humanReview: true,
     });
     expect(
-      engagementPublishable({ ...model, biasEvidenceValid: false }, { size: 50, sourceComplete: true }),
+      engagementPublishable(
+        { ...model, biasEvidenceValid: false },
+        { size: 50, sourceComplete: true },
+      ),
     ).toMatchObject({ publish: false, suppression: 'bias_evidence_invalid' });
-    expect(engagementPublishable(model, { size: 12, sourceComplete: true })).toEqual({ publish: true });
+    expect(
+      engagementPublishable(model, { size: 12, sourceComplete: true }),
+    ).toEqual({ publish: true });
   });
 
   it('BP-BLUEPRINT-0539-AC-001 Pending evidence or an appeal keeps the matching decision state instead of a raw percentage', () => {
     const exam = { examRef: 'exam-1', examVersion: 2 };
-    const decision = { state: 'PENDING' as const, ruleVersionId: 'rule-1', ...exam };
+    const decision = {
+      state: 'PENDING' as const,
+      ruleVersionId: 'rule-1',
+      ...exam,
+    };
     expect(examEligibilityState(decision, rule, exam, false)).toEqual({
       state: 'PENDING',
       source: 'decision',
     });
     expect(
-      examEligibilityState({ ...decision, state: 'INELIGIBLE' }, rule, exam, true),
+      examEligibilityState(
+        { ...decision, state: 'INELIGIBLE' },
+        rule,
+        exam,
+        true,
+      ),
     ).toEqual({ state: 'APPEALED', source: 'decision' });
     expect(examEligibilityState(null, null, exam, false)).toEqual({
       state: 'PENDING',
       source: 'policy_missing',
     });
     expect(
-      examEligibilityState(null, { ...rule, requiresAttendance: false }, exam, false),
+      examEligibilityState(
+        null,
+        { ...rule, requiresAttendance: false },
+        exam,
+        false,
+      ),
     ).toEqual({ state: 'ELIGIBLE', source: 'not_required' });
     expect(
       examEligibilityState({ ...decision, examVersion: 1 }, rule, exam, false),
@@ -164,27 +210,52 @@ describe('BPB-TERTIARY-ATTENDANCE-DECISIONS policy', () => {
       expiresAt: later,
     };
     expect(
-      exceptionAdmissible(exception, { userId: 'admin-1', holdsExceptionCapability: false }, now),
+      exceptionAdmissible(
+        exception,
+        { userId: 'admin-1', holdsExceptionCapability: false },
+        now,
+      ),
     ).toEqual({ ok: false, refusal: 'capability_missing' });
     expect(
-      exceptionAdmissible(exception, { userId: 'lecturer-1', holdsExceptionCapability: true }, now),
+      exceptionAdmissible(
+        exception,
+        { userId: 'lecturer-1', holdsExceptionCapability: true },
+        now,
+      ),
     ).toEqual({ ok: false, refusal: 'separation_of_duties' });
     expect(
-      exceptionAdmissible({ ...exception, expiresAt: now }, { userId: 'a-1', holdsExceptionCapability: true }, now),
+      exceptionAdmissible(
+        { ...exception, expiresAt: now },
+        { userId: 'a-1', holdsExceptionCapability: true },
+        now,
+      ),
     ).toEqual({ ok: false, refusal: 'expired' });
     expect(
-      exceptionAdmissible({ ...exception, evidenceRefs: [] }, { userId: 'a-1', holdsExceptionCapability: true }, now),
+      exceptionAdmissible(
+        { ...exception, evidenceRefs: [] },
+        { userId: 'a-1', holdsExceptionCapability: true },
+        now,
+      ),
     ).toEqual({ ok: false, refusal: 'evidence_required' });
     expect(
-      exceptionAdmissible(exception, { userId: 'a-1', holdsExceptionCapability: true }, now, {
-        learnerId: 'learner-1',
-        examRef: 'exam-1',
-        examVersion: 3,
-        ruleVersionId: 'rule-1',
-      }),
+      exceptionAdmissible(
+        exception,
+        { userId: 'a-1', holdsExceptionCapability: true },
+        now,
+        {
+          learnerId: 'learner-1',
+          examRef: 'exam-1',
+          examVersion: 3,
+          ruleVersionId: 'rule-1',
+        },
+      ),
     ).toEqual({ ok: false, refusal: 'wrong_scope' });
     expect(
-      exceptionAdmissible(exception, { userId: 'a-1', holdsExceptionCapability: true }, now),
+      exceptionAdmissible(
+        exception,
+        { userId: 'a-1', holdsExceptionCapability: true },
+        now,
+      ),
     ).toEqual({ ok: true });
   });
 
@@ -204,8 +275,13 @@ describe('BPB-TERTIARY-ATTENDANCE-DECISIONS policy', () => {
       createsPresence: false,
       denial: 'sim_swap',
     });
-    expect(featurePhonePresence(base)).toEqual({ admitted: true, createsPresence: false });
-    expect(featurePhonePresence({ ...base, replayKeySeen: true })).toMatchObject({ denial: 'replay' });
+    expect(featurePhonePresence(base)).toEqual({
+      admitted: true,
+      createsPresence: false,
+    });
+    expect(
+      featurePhonePresence({ ...base, replayKeySeen: true }),
+    ).toMatchObject({ denial: 'replay' });
   });
 
   it('BP-BLUEPRINT-0542-AC-001 Biometric activation without measured evidence stays unavailable with the accessible path intact', () => {
@@ -214,7 +290,11 @@ describe('BPB-TERTIARY-ATTENDANCE-DECISIONS policy', () => {
     expect(none.missing).toEqual([...CAPTURE_METHOD_EVIDENCE_KINDS]);
     expect(none.accessiblePathPreserved).toBe(true);
     const marketing = methodActivationBlockers(
-      CAPTURE_METHOD_EVIDENCE_KINDS.map((kind) => ({ kind, measured: false, expiresAt: later })),
+      CAPTURE_METHOD_EVIDENCE_KINDS.map((kind) => ({
+        kind,
+        measured: false,
+        expiresAt: later,
+      })),
       now,
     );
     expect(marketing.activatable).toBe(false);
@@ -226,7 +306,11 @@ describe('BPB-TERTIARY-ATTENDANCE-DECISIONS policy', () => {
       })),
       now,
     );
-    expect(staleOne).toMatchObject({ activatable: false, missing: [], stale: ['demographic_bias'] });
+    expect(staleOne).toMatchObject({
+      activatable: false,
+      missing: [],
+      stale: ['demographic_bias'],
+    });
   });
 
   it('BP-BLUEPRINT-0543-AC-001 Boundary cases must pass before each enabled operation', () => {
@@ -245,14 +329,18 @@ describe('BPB-TERTIARY-ATTENDANCE-DECISIONS policy', () => {
       missing: [],
     });
     const failed = full.map((c) =>
-      c.caseName === 'zero_or_incomplete_denominator' ? { ...c, passed: false } : c,
+      c.caseName === 'zero_or_incomplete_denominator'
+        ? { ...c, passed: false }
+        : c,
     );
-    expect(boundaryCasesComplete('eligibility.decide', failed).missing).toEqual([
-      'zero_or_incomplete_denominator',
-    ]);
+    expect(boundaryCasesComplete('eligibility.decide', failed).missing).toEqual(
+      ['zero_or_incomplete_denominator'],
+    );
     const blankRecovery = full.map((c) =>
       c.caseName === 'device_loss' ? { ...c, recovery: ' ' } : c,
     );
-    expect(boundaryCasesComplete('eligibility.decide', blankRecovery).complete).toBe(false);
+    expect(
+      boundaryCasesComplete('eligibility.decide', blankRecovery).complete,
+    ).toBe(false);
   });
 });

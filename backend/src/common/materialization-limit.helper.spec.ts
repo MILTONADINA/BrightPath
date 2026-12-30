@@ -61,9 +61,15 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       id: `r-${i}`,
       created_at: new Date(1_700_000_000_000 + i),
     }));
-  const pageOf = (rows: readonly Row[], after: string | null, limit: number) => {
+  const pageOf = (
+    rows: readonly Row[],
+    after: string | null,
+    limit: number,
+  ) => {
     const args = createdAtCursorArgs(decodeCreatedAtCursor(after ?? undefined));
-    const start = args.cursor ? rows.findIndex((r) => r.id === args.cursor!.id) : 0;
+    const start = args.cursor
+      ? rows.findIndex((r) => r.id === args.cursor!.id)
+      : 0;
     const from = start + (args.skip ?? 0);
     return toCursorPage(rows.slice(from, from + limit + 1), limit, rows.length);
   };
@@ -72,7 +78,9 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     // A client page is at most 100 rows, whatever the screen width or text
     // scale asks for; 101 is refused, not silently clipped.
     for (const Dto of [CursorListQueryDto, PaginationQueryDto]) {
-      expect(await validate(plainToInstance(Dto, { limit: '100' }))).toHaveLength(0);
+      expect(
+        await validate(plainToInstance(Dto, { limit: '100' })),
+      ).toHaveLength(0);
       const over = await validate(plainToInstance(Dto, { limit: '101' }));
       expect(over.map((e) => e.property)).toEqual(['limit']);
     }
@@ -108,9 +116,18 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       return held;
     };
     expect(accumulate([100_000, 100_000])).toBe(200_000);
-    expect(() => accumulate([100_000, 100_000, 1])).toThrow(PayloadTooLargeException);
-    expect(() => accumulate([100_000, 100_000, 1])).toThrow(/narrow the request/);
+    expect(() => accumulate([100_000, 100_000, 1])).toThrow(
+      PayloadTooLargeException,
+    );
+    expect(() => accumulate([100_000, 100_000, 1])).toThrow(
+      /narrow the request/,
+    );
     // Nested rows count too, so an eager relation cannot hide extra volume.
-    expect(materializedPageWeight([{ marks: [1, 2] }, { marks: [] }], (r) => r.marks.length)).toBe(4);
+    expect(
+      materializedPageWeight(
+        [{ marks: [1, 2] }, { marks: [] }],
+        (r) => r.marks.length,
+      ),
+    ).toBe(4);
   });
 });

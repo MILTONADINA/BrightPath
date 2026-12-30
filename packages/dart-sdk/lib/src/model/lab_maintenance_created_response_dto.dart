@@ -29,10 +29,8 @@ part 'lab_maintenance_created_response_dto.g.dart';
 @BuiltValue()
 abstract class LabMaintenanceCreatedResponseDto
     implements
-        Built<
-          LabMaintenanceCreatedResponseDto,
-          LabMaintenanceCreatedResponseDtoBuilder
-        > {
+        Built<LabMaintenanceCreatedResponseDto,
+            LabMaintenanceCreatedResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -78,9 +76,9 @@ abstract class LabMaintenanceCreatedResponseDto
 
   LabMaintenanceCreatedResponseDto._();
 
-  factory LabMaintenanceCreatedResponseDto([
-    void updates(LabMaintenanceCreatedResponseDtoBuilder b),
-  ]) = _$LabMaintenanceCreatedResponseDto;
+  factory LabMaintenanceCreatedResponseDto(
+          [void updates(LabMaintenanceCreatedResponseDtoBuilder b)]) =
+      _$LabMaintenanceCreatedResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LabMaintenanceCreatedResponseDtoBuilder b) => b;
@@ -95,7 +93,7 @@ class _$LabMaintenanceCreatedResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LabMaintenanceCreatedResponseDto,
-    _$LabMaintenanceCreatedResponseDto,
+    _$LabMaintenanceCreatedResponseDto
   ];
 
   @override
@@ -196,11 +194,9 @@ class _$LabMaintenanceCreatedResponseDtoSerializer
     LabMaintenanceCreatedResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

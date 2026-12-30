@@ -31,7 +31,10 @@ function make() {
     tertiary_policy_versions: { findMany: m() },
     tertiary_deferral_decisions: { findMany: m(), findFirst: jest.fn() },
   };
-  return { prisma, service: new TertiaryProgressionReadService(prisma as never) };
+  return {
+    prisma,
+    service: new TertiaryProgressionReadService(prisma as never),
+  };
 }
 
 const prog = (id: string, over: Record<string, unknown> = {}) => ({
@@ -73,9 +76,15 @@ describe('TertiaryProgressionReadService', () => {
   it('refuses a school outside the actor scope', async () => {
     const { prisma, service } = make();
     await expect(
-      service.listDecisions(actor, { organization_id: SIBLING_SCHOOL } as never, actions),
+      service.listDecisions(
+        actor,
+        { organization_id: SIBLING_SCHOOL } as never,
+        actions,
+      ),
     ).rejects.toMatchObject({ message: 'School not found' });
-    expect(prisma.tertiary_progression_decisions.findMany).not.toHaveBeenCalled();
+    expect(
+      prisma.tertiary_progression_decisions.findMany,
+    ).not.toHaveBeenCalled();
   });
 
   describe('listDecisions', () => {
@@ -83,7 +92,11 @@ describe('TertiaryProgressionReadService', () => {
       const { prisma, service } = make();
       const page = await service.listDecisions(
         actor,
-        { organization_id: SCHOOL, learner_ref: 'L', kind: 'STANDING' } as never,
+        {
+          organization_id: SCHOOL,
+          learner_ref: 'L',
+          kind: 'STANDING',
+        } as never,
         actions,
       );
       expect(page).toEqual({ data: [], next_cursor: null, actions });
@@ -161,11 +174,17 @@ describe('TertiaryProgressionReadService', () => {
       const { prisma, service } = make();
       const page = await service.listDeferrals(
         actor,
-        { organization_id: SCHOOL, learner_ref: 'L', kind: 'DEFERRAL' } as never,
+        {
+          organization_id: SCHOOL,
+          learner_ref: 'L',
+          kind: 'DEFERRAL',
+        } as never,
         actions,
       );
       expect(page.data).toEqual([]);
-      expect(prisma.tertiary_deferral_decisions.findMany).toHaveBeenCalledTimes(1);
+      expect(prisma.tertiary_deferral_decisions.findMany).toHaveBeenCalledTimes(
+        1,
+      );
       expect(
         prisma.tertiary_deferral_decisions.findMany.mock.calls[0][0].where,
       ).toEqual({ ...SCOPE, learner_ref: 'L', kind: 'DEFERRAL' });
@@ -176,7 +195,11 @@ describe('TertiaryProgressionReadService', () => {
       prisma.tertiary_deferral_decisions.findMany
         .mockResolvedValueOnce([
           def('x1'),
-          def('x2', { kind: 'REINSTATEMENT', supersedes_id: 'x1', effective_to: null }),
+          def('x2', {
+            kind: 'REINSTATEMENT',
+            supersedes_id: 'x1',
+            effective_to: null,
+          }),
           def('x3', { outcome: 'REFUSED' }),
           def('x4'),
         ])
@@ -216,10 +239,12 @@ describe('TertiaryProgressionReadService', () => {
       await expect(
         service.consequences(actor, 'x1', { organization_id: SCHOOL } as never),
       ).rejects.toMatchObject({ message: 'Deferral not found' });
-      expect(prisma.tertiary_deferral_decisions.findFirst).toHaveBeenCalledWith({
-        where: { id: 'x1', ...SCOPE },
-        select: { id: true, consequences: true, revalidation: true },
-      });
+      expect(prisma.tertiary_deferral_decisions.findFirst).toHaveBeenCalledWith(
+        {
+          where: { id: 'x1', ...SCOPE },
+          select: { id: true, consequences: true, revalidation: true },
+        },
+      );
     });
 
     it('returns objects, coercing non-objects to safe defaults', async () => {
@@ -243,7 +268,11 @@ describe('TertiaryProgressionReadService', () => {
       });
       await expect(
         service.consequences(actor, 'x1', { organization_id: SCHOOL } as never),
-      ).resolves.toEqual({ deferral_id: 'x1', consequences: {}, revalidation: null });
+      ).resolves.toEqual({
+        deferral_id: 'x1',
+        consequences: {},
+        revalidation: null,
+      });
       prisma.tertiary_deferral_decisions.findFirst.mockResolvedValueOnce({
         id: 'x1',
         consequences: null,
@@ -265,7 +294,9 @@ describe('progression read helpers', () => {
     };
     expect(evidenceSummary(null)).toEqual(empty);
     expect(evidenceSummary([1])).toEqual(empty);
-    expect(evidenceSummary({ calculated_value: '  ', source_ref: 3 })).toEqual(empty);
+    expect(evidenceSummary({ calculated_value: '  ', source_ref: 3 })).toEqual(
+      empty,
+    );
   });
 
   it('appealState closes at the boundary instant', () => {
@@ -282,15 +313,22 @@ describe('progression read helpers', () => {
   });
 
   it('deferralState ranks reinstatement over refusal over successor', () => {
-    expect(deferralState(def('a', { kind: 'REINSTATEMENT' }) as never, 'REINSTATEMENT')).toBe(
-      'REINSTATEMENT',
+    expect(
+      deferralState(
+        def('a', { kind: 'REINSTATEMENT' }) as never,
+        'REINSTATEMENT',
+      ),
+    ).toBe('REINSTATEMENT');
+    expect(
+      deferralState(def('a', { outcome: 'REFUSED' }) as never, 'REINSTATEMENT'),
+    ).toBe('REFUSED');
+    expect(deferralState(def('a') as never, 'REINSTATEMENT')).toBe(
+      'REINSTATED',
     );
-    expect(deferralState(def('a', { outcome: 'REFUSED' }) as never, 'REINSTATEMENT')).toBe(
-      'REFUSED',
-    );
-    expect(deferralState(def('a') as never, 'REINSTATEMENT')).toBe('REINSTATED');
     expect(deferralState(def('a') as never, undefined)).toBe('DEFERRED');
-    expect(deferralReadView(def('a') as never, new Map()).superseded_by_id).toBeNull();
+    expect(
+      deferralReadView(def('a') as never, new Map()).superseded_by_id,
+    ).toBeNull();
     expect(
       progressionReadView(prog('a') as never, new Map(), new Map(), NOW).status,
     ).toBe('CURRENT');

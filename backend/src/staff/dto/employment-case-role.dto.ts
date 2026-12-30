@@ -10,7 +10,9 @@ import {
  * is conflict-checked at effect time; the reason is stored, never logged or returned.
  */
 export class EmploymentCaseRoleAssignDto {
-  @ApiProperty({ description: 'User id of the principal who will hold the case role' })
+  @ApiProperty({
+    description: 'User id of the principal who will hold the case role',
+  })
   @IsUUID()
   principal_id!: string;
 
@@ -18,12 +20,19 @@ export class EmploymentCaseRoleAssignDto {
   @IsIn(EMPLOYMENT_CASE_ROLES)
   role!: EmploymentCaseRole;
 
-  @ApiProperty({ description: 'Why this person is assigned; stored only, never logged', minLength: 1, maxLength: 500 })
+  @ApiProperty({
+    description: 'Why this person is assigned; stored only, never logged',
+    minLength: 1,
+    maxLength: 500,
+  })
   @IsString()
   @Length(1, 500)
   reason!: string;
 
-  @ApiProperty({ description: 'Client-generated intent id; a replay returns the same assignment' })
+  @ApiProperty({
+    description:
+      'Client-generated intent id; a replay returns the same assignment',
+  })
   @IsUUID()
   intent_id!: string;
 }
@@ -35,5 +44,6 @@ export class EmploymentCaseRoleResultDto {
   @ApiProperty() principal_id!: string;
   @ApiProperty({ enum: EMPLOYMENT_CASE_ROLES }) role!: EmploymentCaseRole;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: Date;
-  @ApiProperty({ type: String, format: 'date-time', nullable: true }) revoked_at!: Date | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  revoked_at!: Date | null;
 }

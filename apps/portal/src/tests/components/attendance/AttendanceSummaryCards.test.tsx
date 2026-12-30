@@ -36,9 +36,16 @@ const wrap = (ui: React.ReactElement, client: QueryClient = qc) => render(
 );
 
 describe('AttendanceSummaryCards', () => {
-  it('renders AttendanceSummaryCards without crashing', () => {
-    const { container } = wrap(<AttendanceSummaryCards />);
-    expect(container).toBeTruthy();
+  it('shows four skeleton cards and no values while the weekly summary is pending', async () => {
+    const { fetchAttendanceWeeklySummary } = await import('@/lib/api/attendance');
+    vi.mocked(fetchAttendanceWeeklySummary).mockReturnValueOnce(new Promise(() => undefined));
+
+    wrap(<AttendanceSummaryCards />, new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+
+    expect(screen.getAllByTestId('skeleton')).toHaveLength(4);
+    expect(fetchAttendanceWeeklySummary).toHaveBeenCalledWith();
+    expect(screen.queryByText('Attendance Rate')).not.toBeInTheDocument();
+    expect(screen.queryByText('Unavailable')).not.toBeInTheDocument();
   });
 
   it('reports the weekly summary as unavailable instead of a measured 0% week', async () => {

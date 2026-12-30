@@ -211,3 +211,58 @@ describe('FR-012 redundancy is proposed only through a configured selection path
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
 });
+
+describe('feature 16 redundancy row (US-16.3)', () => {
+  it('feature 16 BP-EMPLOYMENT-REDUNDANCY-001 FR-012: redundancy is proposed only under a published selection policy with consultation, evidence, response, reasons and appeal references; a role label, cost estimate or model score is refused; and a proposal decides nothing, so a redundancy decision still needs its own gated human commit', async () => {
+    // No selection policy: the path is disabled and writes nothing.
+    const off = build({ policy: null });
+    await expect(
+      off.service.propose(STAFF, TENANT, SCOPE, dto(), ACTOR),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(
+      off.tx.employment_redundancy_proposals.create,
+    ).not.toHaveBeenCalled();
+
+    // A label, cost or score is not a basis, and every gate reference is required.
+    const basis = await validate(
+      plainToInstance(RecordRedundancyProposalDto, {
+        ...dto(),
+        role_label: 'deputy',
+        cost_estimate: '120000.00',
+        model_score: 0.91,
+        appeal_window_ref: '',
+      }),
+      { whitelist: true, forbidNonWhitelisted: true },
+    );
+    expect(basis.map((e) => e.property).sort()).toEqual([
+      'appeal_window_ref',
+      'cost_estimate',
+      'model_score',
+      'role_label',
+    ]);
+
+    // Under the policy, the proposal binds every gate and decides nothing.
+    const { service, tx } = build();
+    const result = await service.propose(STAFF, TENANT, SCOPE, dto(), ACTOR);
+    expect(
+      tx.employment_redundancy_proposals.create.mock.calls[0][0].data,
+    ).toMatchObject({
+      policy_version_id: POLICY,
+      consultation_ref: 'consult-2026-01',
+      evidence_version_ref: 'evidence-v4',
+      employee_response_ref: 'response-3',
+      reasons_ref: 'reasons-5',
+      appeal_window_ref: 'appeal-window-14d',
+    });
+    expect(result.effect).toEqual({
+      decisionCommitted: false,
+      employmentEnded: false,
+      payrollWrite: false,
+    });
+    expect(tx.employment_policy_versions.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ policy_kind: REDUNDANCY_POLICY_KIND }),
+      }),
+    );
+  });
+});

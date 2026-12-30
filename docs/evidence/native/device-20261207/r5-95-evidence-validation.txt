@@ -1,0 +1,21 @@
+COMMAND: python3 docs/evidence/native/device-20261207/r5-validate.py
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 72750
+COMMANDS: retained raw outputs match command/cwd/PID/exit records; no Flutter build/test/install command ran.
+GENERATION: SDK and app canonical generators both exited 0; tracked lockfile drift triggers mandatory stop.
+LOCK_DRIFT: intl 0.20.3 -> 0.20.2
+LOCK_DRIFT: matcher 0.12.20 -> 0.12.19
+LOCK_DRIFT: meta 1.19.0 -> 1.18.0
+LOCK_DRIFT: test 1.31.1 -> 1.31.0
+LOCK_DRIFT: test_api 0.7.12 -> 0.7.11
+LOCK_DRIFT: test_core 0.6.18 -> 0.6.17
+LOCK_DRIFT: vector_math 2.4.4 -> 2.2.0
+BLOCKER: tracked apps/flutter/pubspec.lock changed during app generation; retained diff matches exactly and lockfile is unstaged.
+INVENTORY: 22 legs remain NOT RUN; ADR/preflight closing rules match current sources; prior report preserved verbatim.
+DEVICE: Nokia 6.1 Plus, Android 10/API 29, 5870700 kB RAM; actual obtained-key security level NOT MEASURED.
+CLEANUP: final serial state device; BrightPath package list empty; adb reverse list empty (each exit 0).
+SCOPE: evidence paths plus the reported uncommitted generator-written pubspec.lock; no other tracked product drift.
+REPORT: docs/evidence/native/device-android-nokia-6-1-plus-20261207.md
+VALIDATION: evidence consistency PASS; no device-leg PASS or performance measurement claimed.
+
+RESULT: r5-95-evidence-validation exit_code=0 timed_out=false

@@ -21,7 +21,9 @@ function validChannels(value: unknown): boolean {
     value.length > 0 &&
     new Set(value).size === value.length &&
     value.every((channel) =>
-      PROFILE_POLICY_SHAPES.credential_channels.some((known) => known === channel),
+      PROFILE_POLICY_SHAPES.credential_channels.some(
+        (known) => known === channel,
+      ),
     )
   );
 }
@@ -85,7 +87,9 @@ export function profilePolicyFindings(
     if (!body.enabled_operations.includes(op))
       f.push(`CREDENTIAL_CHANNEL_OPERATION_NOT_ENABLED:${op}`);
   }
-  if (canonicalJson(body.policy_limits) !== canonicalJson(contract.policy_limits))
+  if (
+    canonicalJson(body.policy_limits) !== canonicalJson(contract.policy_limits)
+  )
     f.push('POLICY_LIMITS_MISMATCH');
   return f;
 }

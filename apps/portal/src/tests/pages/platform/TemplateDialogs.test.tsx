@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -117,18 +117,43 @@ describe('EditTemplateDialog', () => {
     expect(getByTestId('dialog')).toBeTruthy();
   });
 
-  it('renders with isSaving true', () => {
-    const { container } = wrap(
+  it('disables Save Template with a progress indicator while saving, so a click cannot save twice', () => {
+    const onSave = vi.fn();
+    const { getByRole } = wrap(
       <EditTemplateDialog
         open={true}
         onOpenChange={vi.fn()}
         template={sampleTemplate}
         onTemplateChange={vi.fn()}
-        onSave={vi.fn()}
+        onSave={onSave}
         isSaving={true}
       />
     );
-    expect(container).toBeTruthy();
+    const save = getByRole('button', { name: /Save Template/ });
+    expect(save).toBeDisabled();
+    expect(getByRole('progressbar')).toBeInTheDocument();
+    fireEvent.click(save);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('saves on Save Template and reports a subject edit merged into the template when idle', () => {
+    const onSave = vi.fn();
+    const onTemplateChange = vi.fn();
+    const { getByRole, getByDisplayValue, queryByRole } = wrap(
+      <EditTemplateDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        template={sampleTemplate}
+        onTemplateChange={onTemplateChange}
+        onSave={onSave}
+        isSaving={false}
+      />
+    );
+    expect(queryByRole('progressbar')).toBeNull();
+    fireEvent.change(getByDisplayValue('Welcome to BrightPath'), { target: { value: 'Hi' } });
+    expect(onTemplateChange).toHaveBeenCalledExactlyOnceWith({ ...sampleTemplate, subject: 'Hi' });
+    fireEvent.click(getByRole('button', { name: 'Save Template' }));
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 });
 

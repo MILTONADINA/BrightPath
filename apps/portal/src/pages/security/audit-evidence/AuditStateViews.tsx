@@ -85,12 +85,8 @@ const KIND_TEXT: Partial<Record<AuditEvidenceErrorKind, string>> = {
   validation: S.validation,
   'intent-conflict': S.intentConflict,
   'integrity-break': S.integrityBreak,
+  'incomplete-download': S.incompleteDownload,
 };
-
-/** Kinds that replace the whole panel instead of showing an inline alert. */
-export function isTerminalAuditError(error: AuditEvidenceError | null): boolean {
-  return error?.kind === 'release-disabled' || error?.kind === 'denied';
-}
 
 /**
  * Renders a classified backend error. Denied and release-disabled answers

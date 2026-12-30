@@ -75,11 +75,6 @@ describe('TVETPrincipalDashboard', () => {
     auth.hasAnyRole.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<TVETPrincipalDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('checks principal stats against every mounted canonical owner', () => {
     wrap(<TVETPrincipalDashboard />);
     expect(auth.hasAnyRole).toHaveBeenCalledWith([

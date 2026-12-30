@@ -20,10 +20,8 @@ part 'offline_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class OfflineControllerCreate201Response
     implements
-        Built<
-          OfflineControllerCreate201Response,
-          OfflineControllerCreate201ResponseBuilder
-        > {
+        Built<OfflineControllerCreate201Response,
+            OfflineControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class OfflineControllerCreate201Response
 
   OfflineControllerCreate201Response._();
 
-  factory OfflineControllerCreate201Response([
-    void updates(OfflineControllerCreate201ResponseBuilder b),
-  ]) = _$OfflineControllerCreate201Response;
+  factory OfflineControllerCreate201Response(
+          [void updates(OfflineControllerCreate201ResponseBuilder b)]) =
+      _$OfflineControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OfflineControllerCreate201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$OfflineControllerCreate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     OfflineControllerCreate201Response,
-    _$OfflineControllerCreate201Response,
+    _$OfflineControllerCreate201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$OfflineControllerCreate201ResponseSerializer
     OfflineControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

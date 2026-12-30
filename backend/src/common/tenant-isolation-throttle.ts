@@ -19,10 +19,9 @@
  * they hold across serverless instances. The global guard is NOT changed here.
  *
  * Open questions (recorded in workers/open-questions/s37.md):
- * - The spec says a 429 carries `Retry-After`. The stock ThrottlerGuard names
- *   the header per tier (`Retry-After-short`, `Retry-After-medium`,
- *   `Retry-After-long`); only a tier named `default` emits plain
- *   `Retry-After`. Emitting the plain header is a global-guard change.
+ * - SEC-029: AppThrottlerGuard now adds plain `Retry-After` from the remaining
+ *   block duration, alongside the stock named-tier retry headers. These route
+ *   overrides inherit that contract without changing their budgets.
  * - Fail-closed on a counter-store error is a property of
  *   PostgresThrottlerStorage, not of this override, and is not re-proved here.
  */

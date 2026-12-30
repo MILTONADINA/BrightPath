@@ -173,6 +173,8 @@ export class AssetEvidenceConditionHistoryDto {
 }
 
 export class AssetEvidenceConditionRecordDto extends AssetEvidenceConditionDto {
-  @ApiProperty({ description: 'True when an earlier identical intent answered' })
+  @ApiProperty({
+    description: 'True when an earlier identical intent answered',
+  })
   replayed!: boolean;
 }

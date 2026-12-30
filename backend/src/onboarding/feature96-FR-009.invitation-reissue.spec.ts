@@ -1,4 +1,5 @@
 import { InvitationReissueService } from './invitation-reissue.service';
+import * as revokeHelper from './invitation-revoke.helper';
 import { InvitationsManagementService } from './invitations-management.service';
 import { existsSync } from 'fs';
 import { join } from 'path';
@@ -47,9 +48,19 @@ interface Options {
   replay?: Record<string, unknown> | null;
   casWins?: boolean;
   delivered?: boolean;
+  /** Run the real actor check instead of the operator stand-in. */
+  realAuthority?: boolean;
 }
 
 function reissuePrisma(opts: Options = {}) {
+  // INV-AUTHZ-350: only an operator may re-issue the re-issuable roles, and
+  // this tenant route has no way to recognise one. The mechanics cases stand
+  // in for that decision; every authority case sets `realAuthority`.
+  if (!opts.realAuthority) {
+    jest
+      .spyOn(revokeHelper, 'assertActorMayRevoke')
+      .mockResolvedValue(undefined);
+  }
   const created = {
     id: NEW_INVITATION,
     expires_at: new Date(Date.now() + INVITATION_EXPIRY_MS),
@@ -59,7 +70,9 @@ function reissuePrisma(opts: Options = {}) {
     $queryRaw: jest
       .fn()
       .mockResolvedValue(
-        opts.casWins === false ? [] : [{ version: BigInt(UPDATED_AT.getTime() + 5) }],
+        opts.casWins === false
+          ? []
+          : [{ version: BigInt(UPDATED_AT.getTime() + 5) }],
       ),
     user_invitations_v2: {
       create: jest.fn().mockResolvedValue(created),
@@ -72,11 +85,15 @@ function reissuePrisma(opts: Options = {}) {
   const invitation =
     opts.invitation === undefined ? adminInvitation() : opts.invitation;
   const prisma = {
-    user_roles: { findMany: jest.fn().mockResolvedValue(opts.roles ?? OPERATOR) },
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue(opts.roles ?? OPERATOR),
+    },
     user_invitations_v2: {
-      findFirst: jest.fn().mockImplementation(({ where }: { where: { id: string } }) =>
-        Promise.resolve(where.id === NEW_INVITATION ? created : invitation),
-      ),
+      findFirst: jest
+        .fn()
+        .mockImplementation(({ where }: { where: { id: string } }) =>
+          Promise.resolve(where.id === NEW_INVITATION ? created : invitation),
+        ),
       updateMany: jest.fn(),
     },
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: SCHOOL }) },
@@ -99,12 +116,16 @@ function reissuePrisma(opts: Options = {}) {
 }
 
 describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus re-issue', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('revokes the pending row by CAS and creates a NEW row in one transaction', async () => {
     const { prisma, tx, service } = reissuePrisma();
     const result = await service.reissue(actor, INVITATION, revokeBody);
 
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(tx.$queryRaw.mock.calls[0][0])).toContain("status = 'revoked'");
+    expect(JSON.stringify(tx.$queryRaw.mock.calls[0][0])).toContain(
+      "status = 'revoked'",
+    );
     expect(tx.user_invitations_v2.create).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({
       invitation_id: NEW_INVITATION,
@@ -163,7 +184,9 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
     expect(body).not.toContain(INVITEE_EMAIL);
     expect(body).not.toContain(INVITEE_NAME);
     expect(body).not.toContain('invitation_token');
-    const token = /#t=([0-9a-f]+)/.exec(email.sendEmail.mock.calls[0][0].html)?.[1];
+    const token = /#t=([0-9a-f]+)/.exec(
+      email.sendEmail.mock.calls[0][0].html,
+    )?.[1];
     expect(token).toBeDefined();
     expect(body).not.toContain(token as string);
   });
@@ -180,7 +203,9 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
 
   it('a lost CAS (accept or another revoke won) creates nothing and answers NOT_REVOCABLE', async () => {
     const { service, tx, email } = reissuePrisma({ casWins: false });
-    await expect(service.reissue(actor, INVITATION, revokeBody)).rejects.toMatchObject({
+    await expect(
+      service.reissue(actor, INVITATION, revokeBody),
+    ).rejects.toMatchObject({
       code: 'INVITATION.NOT_REVOCABLE',
     });
     expect(tx.user_invitations_v2.create).not.toHaveBeenCalled();
@@ -190,18 +215,38 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
   it('applies the same authority and ceiling re-check as revoke (FR-011)', async () => {
     const { service, prisma } = reissuePrisma({
       roles: [{ role: 'admin', organization_id: SCHOOL }],
+      realAuthority: true,
     });
-    await expect(service.reissue(actor, INVITATION, revokeBody)).rejects.toMatchObject({
+    await expect(
+      service.reissue(actor, INVITATION, revokeBody),
+    ).rejects.toMatchObject({
       code: 'INVITATION.NOT_REVOCABLE',
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
+  it('a platform role row filed in a school cannot re-issue an administrator invitation (INV-AUTHZ-350)', async () => {
+    const { service, prisma, email } = reissuePrisma({
+      roles: OPERATOR,
+      realAuthority: true,
+    });
+    await expect(
+      service.reissue(actor, INVITATION, revokeBody),
+    ).rejects.toMatchObject({
+      code: 'INVITATION.NOT_REVOCABLE',
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(email.sendEmail).not.toHaveBeenCalled();
+  });
+
   it('applies the same class gate as revoke: guardian invitations are refused (FR-012)', async () => {
     const { service, prisma } = reissuePrisma({
       invitation: adminInvitation({ role: 'parent', organization_id: SCHOOL }),
+      realAuthority: true,
     });
-    await expect(service.reissue(actor, INVITATION, revokeBody)).rejects.toMatchObject({
+    await expect(
+      service.reissue(actor, INVITATION, revokeBody),
+    ).rejects.toMatchObject({
       code: 'INVITATION.NOT_REVOCABLE',
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -211,7 +256,9 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
     const { service, prisma } = reissuePrisma({
       invitation: adminInvitation({ expires_at: new Date(Date.now() - 1000) }),
     });
-    await expect(service.reissue(actor, INVITATION, revokeBody)).rejects.toMatchObject({
+    await expect(
+      service.reissue(actor, INVITATION, revokeBody),
+    ).rejects.toMatchObject({
       code: 'INVITATION.NOT_REVOCABLE',
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -219,15 +266,18 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
 
   it('a replayed intent answers the same new invitation and sends no second e-mail', async () => {
     const { service, prisma, email } = reissuePrisma({
+      invitation: adminInvitation({ status: 'revoked' }),
       replay: {
         invitation_id: INVITATION,
         actor_id: ACTOR,
         reason_class: revokeBody.reason_class,
-        organization_id: null,
+        organization_id: SCHOOL,
         reissued_invitation_id: NEW_INVITATION,
       },
     });
-    await expect(service.reissue(actor, INVITATION, revokeBody)).resolves.toMatchObject({
+    await expect(
+      service.reissue(actor, INVITATION, revokeBody),
+    ).resolves.toMatchObject({
       invitation_id: NEW_INVITATION,
       replaced_invitation_id: INVITATION,
       delivery_confirmed: null,
@@ -246,24 +296,84 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
         reissued_invitation_id: null,
       },
     });
-    await expect(service.reissue(actor, INVITATION, revokeBody)).rejects.toMatchObject({
+    await expect(
+      service.reissue(actor, INVITATION, revokeBody),
+    ).rejects.toMatchObject({
       response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
     });
   });
 
+  it('SEC-022 sweep: reissue replay also requires the current delegation ceiling', async () => {
+    const { service, prisma, email } = reissuePrisma({
+      realAuthority: true,
+      roles: [{ role: 'admin', organization_id: SCHOOL }],
+      invitation: adminInvitation({ status: 'revoked' }),
+      replay: {
+        invitation_id: INVITATION,
+        actor_id: ACTOR,
+        reason_class: revokeBody.reason_class,
+        organization_id: SCHOOL,
+        reissued_invitation_id: NEW_INVITATION,
+      },
+    });
+    await expect(
+      service.reissue(actor, INVITATION, revokeBody),
+    ).rejects.toMatchObject({
+      code: 'INVITATION.NOT_REVOCABLE',
+    });
+    expect(prisma.invitation_revocations.findFirst).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(email.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it.each([INVITATION, 'different-invitation'])(
+    'SEC-022 sweep: reissue refuses a hidden source before replay/conflict (%s)',
+    async (storedId) => {
+      const { service, prisma, email } = reissuePrisma({
+        invitation: null,
+        replay: {
+          invitation_id: storedId,
+          actor_id: ACTOR,
+          reason_class: revokeBody.reason_class,
+          organization_id: SCHOOL,
+          reissued_invitation_id: NEW_INVITATION,
+        },
+      });
+      await expect(
+        service.reissue(actor, INVITATION, revokeBody),
+      ).rejects.toMatchObject({
+        code: 'RESOURCE.NOT_FOUND',
+      });
+      expect(prisma.invitation_revocations.findFirst).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(email.sendEmail).not.toHaveBeenCalled();
+    },
+  );
+
   it('reports an undelivered new link as not confirmed; the old link is dead either way', async () => {
     const { service, tx } = reissuePrisma({ delivered: false });
-    await expect(service.reissue(actor, INVITATION, revokeBody)).resolves.toMatchObject({
+    await expect(
+      service.reissue(actor, INVITATION, revokeBody),
+    ).resolves.toMatchObject({
       delivery_confirmed: false,
     });
-    expect(JSON.stringify(tx.$queryRaw.mock.calls[0][0])).toContain("status = 'revoked'");
+    expect(JSON.stringify(tx.$queryRaw.mock.calls[0][0])).toContain(
+      "status = 'revoked'",
+    );
   });
 
   it('no code path rotates a token on the same row any more', () => {
     expect(
-      (InvitationsManagementService.prototype as unknown as Record<string, unknown>).resend,
+      (
+        InvitationsManagementService.prototype as unknown as Record<
+          string,
+          unknown
+        >
+      ).resend,
     ).toBeUndefined();
     // FR-012 retired the legacy cancel; the whole resend/cancel guard module is gone.
-    expect(existsSync(join(__dirname, 'invitation-resend.guard.ts'))).toBe(false);
+    expect(existsSync(join(__dirname, 'invitation-resend.guard.ts'))).toBe(
+      false,
+    );
   });
 });

@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -20,7 +19,10 @@ export interface CapturedResponse extends ObservedResponse {
 export function headersDigest(headers: ObservedResponse['headers']): string {
   const lines = Object.entries(headers)
     .filter(([, v]) => v !== undefined)
-    .map(([k, v]) => `${k.toLowerCase()}: ${Array.isArray(v) ? v.join(', ') : String(v)}`)
+    .map(
+      ([k, v]) =>
+        `${k.toLowerCase()}: ${Array.isArray(v) ? v.join(', ') : String(v)}`,
+    )
     .sort();
   return createHash('sha256').update(lines.join('\n')).digest('hex');
 }
@@ -54,9 +56,10 @@ export class ResponsePolicyEvidenceService {
         response_kind: captured.kind,
         headers_digest: headersDigest(captured.headers),
         result: decision.outcome,
-        violations: (decision.outcome === 'fail'
-          ? decision.violations.map((v) => ({ ...v }))
-          : []) as Prisma.InputJsonValue,
+        violations:
+          decision.outcome === 'fail'
+            ? decision.violations.map((v) => ({ ...v }))
+            : [],
         captured_at: captured.capturedAt,
       },
       select: { id: true },
@@ -74,13 +77,22 @@ export class ResponsePolicyEvidenceService {
   }
 
   /** Release gate: every required response kind for the artifact passed. */
-  async artifactPasses(artifactId: string, environment: string): Promise<boolean> {
+  async artifactPasses(
+    artifactId: string,
+    environment: string,
+  ): Promise<boolean> {
     const rows = await this.prisma.response_policy_evidence.findMany({
       where: { artifact_id: artifactId, environment },
       select: { response_kind: true, result: true },
       take: 100,
     });
-    const required = ['success', 'client_error', 'server_error', 'static_asset', 'service_worker'];
+    const required = [
+      'success',
+      'client_error',
+      'server_error',
+      'static_asset',
+      'service_worker',
+    ];
     return (
       rows.length > 0 &&
       rows.every((r) => r.result === 'pass') &&

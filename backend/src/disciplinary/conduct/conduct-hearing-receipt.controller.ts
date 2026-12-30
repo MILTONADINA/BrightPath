@@ -27,6 +27,7 @@ import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
 import { ConductHearingReceiptService } from './conduct-hearing-receipt.service';
 import { CONDUCT_MUTATION_THROTTLE } from './conduct-throttle';
+import { ConductHearingReceiptView } from '../dto/conduct-response.dto';
 
 /**
  * FR-006: records the notice, accommodation and participation receipts that a
@@ -48,7 +49,11 @@ export class ConductHearingReceiptController {
     summary: 'Record a hearing receipt (notice, accommodation, participation)',
   })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Receipt recorded or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: ConductHearingReceiptView,
+    description: 'Receipt recorded or replayed',
+  })
   @ApiResponse({ status: 404, description: 'Hearing not found' })
   @ApiResponse({
     status: 409,

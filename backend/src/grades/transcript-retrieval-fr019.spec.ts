@@ -24,6 +24,7 @@ import {
   fakePrisma,
   makeTable,
 } from './transcript-issuer-key-fake.spec-helper';
+import { storedArtifactBytes } from './transcript-issuance-fixture.spec-helper';
 import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
 import type { TranscriptSigner } from './transcript-signer.adapter';
 
@@ -275,7 +276,7 @@ describe('FR-019 (BP-BLUEPRINT-0588-001) retrieval capability, notice, retention
     const notice = minted.email_notice?.body ?? '';
     expect(notice).not.toContain(minted.capability as string);
     expect(notice).not.toContain(
-      Buffer.from(env.row.artifact_bytes).toString('base64'),
+      storedArtifactBytes(env.issuances, env.row.id).toString('base64'),
     );
     expect(notice).toContain('No transcript is attached');
   });
@@ -294,7 +295,9 @@ describe('FR-019 (BP-BLUEPRINT-0588-001) retrieval capability, notice, retention
     );
     expect(file).toBeInstanceOf(StreamableFile);
     expect(
-      (await readStream(file)).equals(Buffer.from(env.row.artifact_bytes)),
+      (await readStream(file)).equals(
+        storedArtifactBytes(env.issuances, env.row.id),
+      ),
     ).toBe(true);
     expect(env.audit.logAwait).toHaveBeenCalledWith(
       expect.objectContaining({

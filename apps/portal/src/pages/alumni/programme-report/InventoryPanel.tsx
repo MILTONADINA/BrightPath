@@ -9,8 +9,8 @@
 
 import { Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
 import type { EventInventory } from '@/lib/api/alumni-programme-report';
-import { formatDate, TARGET_SX } from '../mentorship/mentorship-ui';
-import { MEASURE_LABEL } from './programme-report-ui';
+import { formatDate, TARGET_SX } from '../mentorship/mentorship-ui.helpers';
+import { MEASURE_LABEL } from './programme-report-ui.helpers';
 
 export interface InventoryPanelProps {
   inventoryId: string | null;

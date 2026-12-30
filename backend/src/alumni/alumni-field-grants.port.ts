@@ -43,7 +43,7 @@ export interface AlumniFieldGrantPort {
 @Injectable()
 export class NoGrantsAlumniFieldGrantReader implements AlumniFieldGrantPort {
   discoveryRecords(): Promise<Map<string, AlumniDiscoveryRecord>> {
-    return Promise.resolve(new Map());
+    return Promise.resolve(new Map<string, AlumniDiscoveryRecord>());
   }
 
   currentPurposeGrant(): Promise<string | null> {

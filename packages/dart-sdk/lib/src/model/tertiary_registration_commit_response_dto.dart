@@ -28,10 +28,8 @@ part 'tertiary_registration_commit_response_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRegistrationCommitResponseDto
     implements
-        Built<
-          TertiaryRegistrationCommitResponseDto,
-          TertiaryRegistrationCommitResponseDtoBuilder
-        > {
+        Built<TertiaryRegistrationCommitResponseDto,
+            TertiaryRegistrationCommitResponseDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   TertiaryRegistrationCommitResponseDtoStatusEnum get status;
   // enum statusEnum {  committed,  partial,  replayed,  };
@@ -67,9 +65,9 @@ abstract class TertiaryRegistrationCommitResponseDto
 
   TertiaryRegistrationCommitResponseDto._();
 
-  factory TertiaryRegistrationCommitResponseDto([
-    void updates(TertiaryRegistrationCommitResponseDtoBuilder b),
-  ]) = _$TertiaryRegistrationCommitResponseDto;
+  factory TertiaryRegistrationCommitResponseDto(
+          [void updates(TertiaryRegistrationCommitResponseDtoBuilder b)]) =
+      _$TertiaryRegistrationCommitResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRegistrationCommitResponseDtoBuilder b) => b;
@@ -84,7 +82,7 @@ class _$TertiaryRegistrationCommitResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationCommitResponseDto,
-    _$TertiaryRegistrationCommitResponseDto,
+    _$TertiaryRegistrationCommitResponseDto
   ];
 
   @override
@@ -98,16 +96,14 @@ class _$TertiaryRegistrationCommitResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        TertiaryRegistrationCommitResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryRegistrationCommitResponseDtoStatusEnum),
     );
     yield r'aggregate_status';
     yield serializers.serialize(
       object.aggregateStatus,
       specifiedType: const FullType(
-        TertiaryRegistrationCommitResponseDtoAggregateStatusEnum,
-      ),
+          TertiaryRegistrationCommitResponseDtoAggregateStatusEnum),
     );
     yield r'aggregate_id';
     yield serializers.serialize(
@@ -137,16 +133,14 @@ class _$TertiaryRegistrationCommitResponseDtoSerializer
     yield r'reservations';
     yield serializers.serialize(
       object.reservations,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryRegistrationReservationDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryRegistrationReservationDto)]),
     );
     yield r'course_outcomes';
     yield serializers.serialize(
       object.courseOutcomes,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryRegistrationCourseOutcomeDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryRegistrationCourseOutcomeDto)]),
     );
     yield r'fee';
     yield serializers.serialize(
@@ -161,11 +155,9 @@ class _$TertiaryRegistrationCommitResponseDtoSerializer
     TertiaryRegistrationCommitResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -183,9 +175,8 @@ class _$TertiaryRegistrationCommitResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryRegistrationCommitResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryRegistrationCommitResponseDtoStatusEnum),
           ) as TertiaryRegistrationCommitResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -193,8 +184,7 @@ class _$TertiaryRegistrationCommitResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryRegistrationCommitResponseDtoAggregateStatusEnum,
-            ),
+                TertiaryRegistrationCommitResponseDtoAggregateStatusEnum),
           ) as TertiaryRegistrationCommitResponseDtoAggregateStatusEnum;
           result.aggregateStatus = valueDes;
           break;
@@ -236,18 +226,16 @@ class _$TertiaryRegistrationCommitResponseDtoSerializer
         case r'reservations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryRegistrationReservationDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryRegistrationReservationDto)]),
           ) as BuiltList<TertiaryRegistrationReservationDto>;
           result.reservations.replace(valueDes);
           break;
         case r'course_outcomes':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryRegistrationCourseOutcomeDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryRegistrationCourseOutcomeDto)]),
           ) as BuiltList<TertiaryRegistrationCourseOutcomeDto>;
           result.courseOutcomes.replace(valueDes);
           break;
@@ -299,10 +287,11 @@ class TertiaryRegistrationCommitResponseDtoStatusEnum extends EnumClass {
       _$tertiaryRegistrationCommitResponseDtoStatusEnum_replayed;
 
   static Serializer<TertiaryRegistrationCommitResponseDtoStatusEnum>
-  get serializer => _$tertiaryRegistrationCommitResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$tertiaryRegistrationCommitResponseDtoStatusEnumSerializer;
 
   const TertiaryRegistrationCommitResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryRegistrationCommitResponseDtoStatusEnum> get values =>
       _$tertiaryRegistrationCommitResponseDtoStatusEnumValues;
@@ -314,23 +303,24 @@ class TertiaryRegistrationCommitResponseDtoAggregateStatusEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'committed')
   static const TertiaryRegistrationCommitResponseDtoAggregateStatusEnum
-  committed =
+      committed =
       _$tertiaryRegistrationCommitResponseDtoAggregateStatusEnum_committed;
   @BuiltValueEnumConst(wireName: r'partial')
   static const TertiaryRegistrationCommitResponseDtoAggregateStatusEnum
-  partial = _$tertiaryRegistrationCommitResponseDtoAggregateStatusEnum_partial;
+      partial =
+      _$tertiaryRegistrationCommitResponseDtoAggregateStatusEnum_partial;
 
   static Serializer<TertiaryRegistrationCommitResponseDtoAggregateStatusEnum>
-  get serializer =>
-      _$tertiaryRegistrationCommitResponseDtoAggregateStatusEnumSerializer;
+      get serializer =>
+          _$tertiaryRegistrationCommitResponseDtoAggregateStatusEnumSerializer;
 
   const TertiaryRegistrationCommitResponseDtoAggregateStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryRegistrationCommitResponseDtoAggregateStatusEnum>
-  get values =>
-      _$tertiaryRegistrationCommitResponseDtoAggregateStatusEnumValues;
+      get values =>
+          _$tertiaryRegistrationCommitResponseDtoAggregateStatusEnumValues;
   static TertiaryRegistrationCommitResponseDtoAggregateStatusEnum valueOf(
-    String name,
-  ) => _$tertiaryRegistrationCommitResponseDtoAggregateStatusEnumValueOf(name);
+          String name) =>
+      _$tertiaryRegistrationCommitResponseDtoAggregateStatusEnumValueOf(name);
 }

@@ -43,9 +43,9 @@ abstract class EstablishRecipientLinkDto
 
   EstablishRecipientLinkDto._();
 
-  factory EstablishRecipientLinkDto([
-    void updates(EstablishRecipientLinkDtoBuilder b),
-  ]) = _$EstablishRecipientLinkDto;
+  factory EstablishRecipientLinkDto(
+          [void updates(EstablishRecipientLinkDtoBuilder b)]) =
+      _$EstablishRecipientLinkDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EstablishRecipientLinkDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$EstablishRecipientLinkDtoSerializer
   @override
   final Iterable<Type> types = const [
     EstablishRecipientLinkDto,
-    _$EstablishRecipientLinkDto,
+    _$EstablishRecipientLinkDto
   ];
 
   @override
@@ -104,11 +104,9 @@ class _$EstablishRecipientLinkDtoSerializer
     EstablishRecipientLinkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

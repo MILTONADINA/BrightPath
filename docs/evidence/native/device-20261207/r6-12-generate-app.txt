@@ -1,0 +1,18 @@
+COMMAND: FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/dart run build_runner build
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter
+OWNED_PID: 99298
+  0s riverpod_generator on 1447 inputs; integration_test/adr012_device_custody_test.dart
+  0s riverpod_generator on 1447 inputs: 1 skipped; integration_test/attendance_flow_test.dart
+  0s riverpod_generator on 1447 inputs: 1447 skipped
+  0s freezed on 1447 inputs; integration_test/adr012_device_custody_test.dart
+  0s freezed on 1447 inputs: 1447 skipped
+  0s json_serializable on 2894 inputs; integration_test/adr012_device_custody_test.dart
+  0s json_serializable on 2894 inputs: 2894 skipped
+  0s drift_dev on 11576 inputs; integration_test/adr012_device_custody_test.dart
+  1s drift_dev on 11576 inputs: 11576 skipped
+  0s source_gen:combining_builder on 5788 inputs; integration_test/adr012_device_custody_test.dart
+  0s source_gen:combining_builder on 5788 inputs: 1 skipped; integration_test/adr012_device_custody_test.dart.types.temp.dart
+  0s source_gen:combining_builder on 5788 inputs: 5788 skipped
+  Built with build_runner/aot in 7s; wrote 0 outputs.
+
+RESULT: r6-12-generate-app exit_code=0 timed_out=false

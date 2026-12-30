@@ -23,10 +23,8 @@ part 'work_leave_manual_observation_dto.g.dart';
 @BuiltValue()
 abstract class WorkLeaveManualObservationDto
     implements
-        Built<
-          WorkLeaveManualObservationDto,
-          WorkLeaveManualObservationDtoBuilder
-        > {
+        Built<WorkLeaveManualObservationDto,
+            WorkLeaveManualObservationDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -59,9 +57,9 @@ abstract class WorkLeaveManualObservationDto
 
   WorkLeaveManualObservationDto._();
 
-  factory WorkLeaveManualObservationDto([
-    void updates(WorkLeaveManualObservationDtoBuilder b),
-  ]) = _$WorkLeaveManualObservationDto;
+  factory WorkLeaveManualObservationDto(
+          [void updates(WorkLeaveManualObservationDtoBuilder b)]) =
+      _$WorkLeaveManualObservationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveManualObservationDtoBuilder b) => b;
@@ -76,7 +74,7 @@ class _$WorkLeaveManualObservationDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveManualObservationDto,
-    _$WorkLeaveManualObservationDto,
+    _$WorkLeaveManualObservationDto
   ];
 
   @override
@@ -137,11 +135,9 @@ class _$WorkLeaveManualObservationDtoSerializer
     WorkLeaveManualObservationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -173,9 +169,8 @@ class _$WorkLeaveManualObservationDtoSerializer
         case r'direction':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WorkLeaveManualObservationDtoDirectionEnum,
-            ),
+            specifiedType:
+                const FullType(WorkLeaveManualObservationDtoDirectionEnum),
           ) as WorkLeaveManualObservationDtoDirectionEnum;
           result.direction = valueDes;
           break;
@@ -252,7 +247,7 @@ class WorkLeaveManualObservationDtoDirectionEnum extends EnumClass {
       _$workLeaveManualObservationDtoDirectionEnum_OUT;
 
   static Serializer<WorkLeaveManualObservationDtoDirectionEnum>
-  get serializer => _$workLeaveManualObservationDtoDirectionEnumSerializer;
+      get serializer => _$workLeaveManualObservationDtoDirectionEnumSerializer;
 
   const WorkLeaveManualObservationDtoDirectionEnum._(String name) : super(name);
 

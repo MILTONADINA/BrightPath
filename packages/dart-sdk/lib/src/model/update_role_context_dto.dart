@@ -47,7 +47,7 @@ class _$UpdateRoleContextDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateRoleContextDto,
-    _$UpdateRoleContextDto,
+    _$UpdateRoleContextDto
   ];
 
   @override
@@ -87,11 +87,9 @@ class _$UpdateRoleContextDtoSerializer
     UpdateRoleContextDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

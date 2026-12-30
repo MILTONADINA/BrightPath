@@ -18,10 +18,8 @@ part 'tenancy_lifecycle_present_offer_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecyclePresentOfferDto
     implements
-        Built<
-          TenancyLifecyclePresentOfferDto,
-          TenancyLifecyclePresentOfferDtoBuilder
-        > {
+        Built<TenancyLifecyclePresentOfferDto,
+            TenancyLifecyclePresentOfferDtoBuilder> {
   @BuiltValueField(wireName: r'offer_id')
   String get offerId;
 
@@ -37,9 +35,9 @@ abstract class TenancyLifecyclePresentOfferDto
 
   TenancyLifecyclePresentOfferDto._();
 
-  factory TenancyLifecyclePresentOfferDto([
-    void updates(TenancyLifecyclePresentOfferDtoBuilder b),
-  ]) = _$TenancyLifecyclePresentOfferDto;
+  factory TenancyLifecyclePresentOfferDto(
+          [void updates(TenancyLifecyclePresentOfferDtoBuilder b)]) =
+      _$TenancyLifecyclePresentOfferDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecyclePresentOfferDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$TenancyLifecyclePresentOfferDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecyclePresentOfferDto,
-    _$TenancyLifecyclePresentOfferDto,
+    _$TenancyLifecyclePresentOfferDto
   ];
 
   @override
@@ -93,11 +91,9 @@ class _$TenancyLifecyclePresentOfferDtoSerializer
     TenancyLifecyclePresentOfferDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

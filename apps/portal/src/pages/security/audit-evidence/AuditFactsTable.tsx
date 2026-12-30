@@ -15,7 +15,7 @@ import { AUDIT_EVIDENCE_COPY } from './audit-evidence-copy';
 
 const C = AUDIT_EVIDENCE_COPY.search;
 
-export function formatAuditTime(iso: string): string {
+function formatAuditTime(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleString('en');
 }

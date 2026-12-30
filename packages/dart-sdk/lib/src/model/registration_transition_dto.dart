@@ -54,9 +54,9 @@ abstract class RegistrationTransitionDto
 
   RegistrationTransitionDto._();
 
-  factory RegistrationTransitionDto([
-    void updates(RegistrationTransitionDtoBuilder b),
-  ]) = _$RegistrationTransitionDto;
+  factory RegistrationTransitionDto(
+          [void updates(RegistrationTransitionDtoBuilder b)]) =
+      _$RegistrationTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RegistrationTransitionDtoBuilder b) => b;
@@ -71,7 +71,7 @@ class _$RegistrationTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     RegistrationTransitionDto,
-    _$RegistrationTransitionDto,
+    _$RegistrationTransitionDto
   ];
 
   @override
@@ -132,11 +132,9 @@ class _$RegistrationTransitionDtoSerializer
     RegistrationTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

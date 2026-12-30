@@ -18,7 +18,7 @@ declare global {
 }
 
 export function useRecaptcha() {
-  const SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
+  const SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_PUBLIC_KEY;
   useEffect(() => {
     if (!SITE_KEY) return;
 

@@ -34,6 +34,8 @@ function setup(n: number) {
     conversations: { findMany, count: jest.fn(async () => n) },
     conversation_participants: { findMany: jest.fn(async () => []) },
     $queryRaw: jest.fn(async () => []),
+    // FR-016: no report, so no restored version is projected.
+    comm_message_reports: { findMany: jest.fn(async () => []) },
   };
   const messages = {
     toMessageResponse: jest.fn(async (m: { id: string }) => ({ id: m.id })),

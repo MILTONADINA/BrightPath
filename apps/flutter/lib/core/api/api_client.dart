@@ -36,6 +36,8 @@ class ApiClient {
         baseUrl: configuredApiBaseUrl(),
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 15),
+        // ADR-012 4.6: redirects are decided by AuthInterceptor, not dart:io.
+        followRedirects: false,
         headers: {
           'Content-Type': 'application/json',
           'X-BrightPath-Surface': 'app-flutter',

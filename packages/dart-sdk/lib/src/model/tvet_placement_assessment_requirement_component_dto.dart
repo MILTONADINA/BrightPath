@@ -25,10 +25,8 @@ part 'tvet_placement_assessment_requirement_component_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementAssessmentRequirementComponentDto
     implements
-        Built<
-          TvetPlacementAssessmentRequirementComponentDto,
-          TvetPlacementAssessmentRequirementComponentDtoBuilder
-        > {
+        Built<TvetPlacementAssessmentRequirementComponentDto,
+            TvetPlacementAssessmentRequirementComponentDtoBuilder> {
   @BuiltValueField(wireName: r'component_key')
   String get componentKey;
 
@@ -65,19 +63,20 @@ abstract class TvetPlacementAssessmentRequirementComponentDto
 
   TvetPlacementAssessmentRequirementComponentDto._();
 
-  factory TvetPlacementAssessmentRequirementComponentDto([
-    void updates(TvetPlacementAssessmentRequirementComponentDtoBuilder b),
-  ]) = _$TvetPlacementAssessmentRequirementComponentDto;
+  factory TvetPlacementAssessmentRequirementComponentDto(
+          [void updates(
+              TvetPlacementAssessmentRequirementComponentDtoBuilder b)]) =
+      _$TvetPlacementAssessmentRequirementComponentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementAssessmentRequirementComponentDtoBuilder b,
-  ) => b;
+          TvetPlacementAssessmentRequirementComponentDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementAssessmentRequirementComponentDto>
-  get serializer =>
-      _$TvetPlacementAssessmentRequirementComponentDtoSerializer();
+      get serializer =>
+          _$TvetPlacementAssessmentRequirementComponentDtoSerializer();
 }
 
 class _$TvetPlacementAssessmentRequirementComponentDtoSerializer
@@ -86,7 +85,7 @@ class _$TvetPlacementAssessmentRequirementComponentDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementAssessmentRequirementComponentDto,
-    _$TvetPlacementAssessmentRequirementComponentDto,
+    _$TvetPlacementAssessmentRequirementComponentDto
   ];
 
   @override
@@ -118,8 +117,7 @@ class _$TvetPlacementAssessmentRequirementComponentDtoSerializer
         : serializers.serialize(
             object.scaleValues,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           );
     yield r'scale_min';
     yield object.scaleMin == null
@@ -141,8 +139,7 @@ class _$TvetPlacementAssessmentRequirementComponentDtoSerializer
         : serializers.serialize(
             object.passingValues,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           );
     yield r'passing_min';
     yield object.passingMin == null
@@ -164,8 +161,7 @@ class _$TvetPlacementAssessmentRequirementComponentDtoSerializer
         : serializers.serialize(
             object.requiredRoles,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           );
   }
 
@@ -175,11 +171,9 @@ class _$TvetPlacementAssessmentRequirementComponentDtoSerializer
     TvetPlacementAssessmentRequirementComponentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -219,8 +213,7 @@ class _$TvetPlacementAssessmentRequirementComponentDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           ) as StaffWorkLeaveAssessmentVersionDtoSourceRefs?;
           if (valueDes == null) continue;
           result.scaleValues.replace(valueDes);
@@ -245,8 +238,7 @@ class _$TvetPlacementAssessmentRequirementComponentDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           ) as StaffWorkLeaveAssessmentVersionDtoSourceRefs?;
           if (valueDes == null) continue;
           result.passingValues.replace(valueDes);
@@ -271,8 +263,7 @@ class _$TvetPlacementAssessmentRequirementComponentDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           ) as StaffWorkLeaveAssessmentVersionDtoSourceRefs?;
           if (valueDes == null) continue;
           result.requiredRoles.replace(valueDes);

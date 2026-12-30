@@ -21,10 +21,8 @@ part 'admissions_evidence_verification_view_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsEvidenceVerificationViewDto
     implements
-        Built<
-          AdmissionsEvidenceVerificationViewDto,
-          AdmissionsEvidenceVerificationViewDtoBuilder
-        > {
+        Built<AdmissionsEvidenceVerificationViewDto,
+            AdmissionsEvidenceVerificationViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -36,7 +34,7 @@ abstract class AdmissionsEvidenceVerificationViewDto
 
   @BuiltValueField(wireName: r'verification_state')
   AdmissionsEvidenceVerificationViewDtoVerificationStateEnum
-  get verificationState;
+      get verificationState;
   // enum verificationStateEnum {  VERIFIED,  NOT_VERIFIED,  };
 
   @BuiltValueField(wireName: r'intent_id')
@@ -47,9 +45,9 @@ abstract class AdmissionsEvidenceVerificationViewDto
 
   AdmissionsEvidenceVerificationViewDto._();
 
-  factory AdmissionsEvidenceVerificationViewDto([
-    void updates(AdmissionsEvidenceVerificationViewDtoBuilder b),
-  ]) = _$AdmissionsEvidenceVerificationViewDto;
+  factory AdmissionsEvidenceVerificationViewDto(
+          [void updates(AdmissionsEvidenceVerificationViewDtoBuilder b)]) =
+      _$AdmissionsEvidenceVerificationViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsEvidenceVerificationViewDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$AdmissionsEvidenceVerificationViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsEvidenceVerificationViewDto,
-    _$AdmissionsEvidenceVerificationViewDto,
+    _$AdmissionsEvidenceVerificationViewDto
   ];
 
   @override
@@ -94,8 +92,7 @@ class _$AdmissionsEvidenceVerificationViewDtoSerializer
     yield serializers.serialize(
       object.verificationState,
       specifiedType: const FullType(
-        AdmissionsEvidenceVerificationViewDtoVerificationStateEnum,
-      ),
+          AdmissionsEvidenceVerificationViewDtoVerificationStateEnum),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -115,11 +112,9 @@ class _$AdmissionsEvidenceVerificationViewDtoSerializer
     AdmissionsEvidenceVerificationViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -159,8 +154,7 @@ class _$AdmissionsEvidenceVerificationViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AdmissionsEvidenceVerificationViewDtoVerificationStateEnum,
-            ),
+                AdmissionsEvidenceVerificationViewDtoVerificationStateEnum),
           ) as AdmissionsEvidenceVerificationViewDtoVerificationStateEnum;
           result.verificationState = valueDes;
           break;
@@ -211,26 +205,25 @@ class AdmissionsEvidenceVerificationViewDtoVerificationStateEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'VERIFIED')
   static const AdmissionsEvidenceVerificationViewDtoVerificationStateEnum
-  VERIFIED =
+      VERIFIED =
       _$admissionsEvidenceVerificationViewDtoVerificationStateEnum_VERIFIED;
   @BuiltValueEnumConst(wireName: r'NOT_VERIFIED')
   static const AdmissionsEvidenceVerificationViewDtoVerificationStateEnum
-  NOT_VERIFIED =
+      NOT_VERIFIED =
       _$admissionsEvidenceVerificationViewDtoVerificationStateEnum_NOT_VERIFIED;
 
   static Serializer<AdmissionsEvidenceVerificationViewDtoVerificationStateEnum>
-  get serializer =>
-      _$admissionsEvidenceVerificationViewDtoVerificationStateEnumSerializer;
+      get serializer =>
+          _$admissionsEvidenceVerificationViewDtoVerificationStateEnumSerializer;
 
   const AdmissionsEvidenceVerificationViewDtoVerificationStateEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<AdmissionsEvidenceVerificationViewDtoVerificationStateEnum>
-  get values =>
-      _$admissionsEvidenceVerificationViewDtoVerificationStateEnumValues;
+      get values =>
+          _$admissionsEvidenceVerificationViewDtoVerificationStateEnumValues;
   static AdmissionsEvidenceVerificationViewDtoVerificationStateEnum valueOf(
-    String name,
-  ) =>
+          String name) =>
       _$admissionsEvidenceVerificationViewDtoVerificationStateEnumValueOf(name);
 }

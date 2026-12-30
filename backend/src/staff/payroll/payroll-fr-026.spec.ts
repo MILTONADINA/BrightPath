@@ -54,7 +54,9 @@ describe('calculation refuses missing or expired rule provenance (FR-026)', () =
     } as typeof dto;
 
     expect(
-      await refusalOf(() => f.controller.createRun(f.req(PREPARER), unprovenanced)),
+      await refusalOf(() =>
+        f.controller.createRun(f.req(PREPARER), unprovenanced),
+      ),
     ).toMatchObject({
       status: 422,
       code: 'payroll.rule_set_unavailable',

@@ -22,10 +22,8 @@ part 'comm_moderation_restriction_item_dto.g.dart';
 @BuiltValue()
 abstract class CommModerationRestrictionItemDto
     implements
-        Built<
-          CommModerationRestrictionItemDto,
-          CommModerationRestrictionItemDtoBuilder
-        > {
+        Built<CommModerationRestrictionItemDto,
+            CommModerationRestrictionItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -51,9 +49,9 @@ abstract class CommModerationRestrictionItemDto
 
   CommModerationRestrictionItemDto._();
 
-  factory CommModerationRestrictionItemDto([
-    void updates(CommModerationRestrictionItemDtoBuilder b),
-  ]) = _$CommModerationRestrictionItemDto;
+  factory CommModerationRestrictionItemDto(
+          [void updates(CommModerationRestrictionItemDtoBuilder b)]) =
+      _$CommModerationRestrictionItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationRestrictionItemDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$CommModerationRestrictionItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationRestrictionItemDto,
-    _$CommModerationRestrictionItemDto,
+    _$CommModerationRestrictionItemDto
   ];
 
   @override
@@ -122,11 +120,9 @@ class _$CommModerationRestrictionItemDtoSerializer
     CommModerationRestrictionItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,9 +147,8 @@ class _$CommModerationRestrictionItemDtoSerializer
         case r'scope':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CommModerationRestrictionItemDtoScopeEnum,
-            ),
+            specifiedType:
+                const FullType(CommModerationRestrictionItemDtoScopeEnum),
           ) as CommModerationRestrictionItemDtoScopeEnum;
           result.scope = valueDes;
           break;

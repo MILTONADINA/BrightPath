@@ -12,7 +12,7 @@ part 'domain_persistence_provision_tenant_dto.g.dart';
 /// DomainPersistenceProvisionTenantDto
 ///
 /// Properties:
-/// * [providerSubjectProof] - Opaque proof of the verified provider subject (BFF-issued); never a raw subject id
+/// * [ownerContactEmail] - Work email of the bootstrap owner; receives the single-use invitation. Never a subject id.
 /// * [countryCode] - ISO 3166-1 alpha-2 country code
 /// * [institutionType] - Institution type
 /// * [institutionName] - Institution display name (tenant and school name). Not in the spec DTO; required because tenants.name is NOT NULL (open question).
@@ -22,13 +22,11 @@ part 'domain_persistence_provision_tenant_dto.g.dart';
 @BuiltValue()
 abstract class DomainPersistenceProvisionTenantDto
     implements
-        Built<
-          DomainPersistenceProvisionTenantDto,
-          DomainPersistenceProvisionTenantDtoBuilder
-        > {
-  /// Opaque proof of the verified provider subject (BFF-issued); never a raw subject id
-  @BuiltValueField(wireName: r'provider_subject_proof')
-  String get providerSubjectProof;
+        Built<DomainPersistenceProvisionTenantDto,
+            DomainPersistenceProvisionTenantDtoBuilder> {
+  /// Work email of the bootstrap owner; receives the single-use invitation. Never a subject id.
+  @BuiltValueField(wireName: r'owner_contact_email')
+  String get ownerContactEmail;
 
   /// ISO 3166-1 alpha-2 country code
   @BuiltValueField(wireName: r'country_code')
@@ -55,9 +53,9 @@ abstract class DomainPersistenceProvisionTenantDto
 
   DomainPersistenceProvisionTenantDto._();
 
-  factory DomainPersistenceProvisionTenantDto([
-    void updates(DomainPersistenceProvisionTenantDtoBuilder b),
-  ]) = _$DomainPersistenceProvisionTenantDto;
+  factory DomainPersistenceProvisionTenantDto(
+          [void updates(DomainPersistenceProvisionTenantDtoBuilder b)]) =
+      _$DomainPersistenceProvisionTenantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DomainPersistenceProvisionTenantDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$DomainPersistenceProvisionTenantDtoSerializer
   @override
   final Iterable<Type> types = const [
     DomainPersistenceProvisionTenantDto,
-    _$DomainPersistenceProvisionTenantDto,
+    _$DomainPersistenceProvisionTenantDto
   ];
 
   @override
@@ -83,9 +81,9 @@ class _$DomainPersistenceProvisionTenantDtoSerializer
     DomainPersistenceProvisionTenantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'provider_subject_proof';
+    yield r'owner_contact_email';
     yield serializers.serialize(
-      object.providerSubjectProof,
+      object.ownerContactEmail,
       specifiedType: const FullType(String),
     );
     yield r'country_code';
@@ -111,9 +109,8 @@ class _$DomainPersistenceProvisionTenantDtoSerializer
     yield r'topology';
     yield serializers.serialize(
       object.topology,
-      specifiedType: const FullType(
-        DomainPersistenceProvisionTenantDtoTopologyEnum,
-      ),
+      specifiedType:
+          const FullType(DomainPersistenceProvisionTenantDtoTopologyEnum),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -128,11 +125,9 @@ class _$DomainPersistenceProvisionTenantDtoSerializer
     DomainPersistenceProvisionTenantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -147,12 +142,12 @@ class _$DomainPersistenceProvisionTenantDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'provider_subject_proof':
+        case r'owner_contact_email':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.providerSubjectProof = valueDes;
+          result.ownerContactEmail = valueDes;
           break;
         case r'country_code':
           final valueDes = serializers.deserialize(
@@ -185,9 +180,8 @@ class _$DomainPersistenceProvisionTenantDtoSerializer
         case r'topology':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DomainPersistenceProvisionTenantDtoTopologyEnum,
-            ),
+            specifiedType:
+                const FullType(DomainPersistenceProvisionTenantDtoTopologyEnum),
           ) as DomainPersistenceProvisionTenantDtoTopologyEnum;
           result.topology = valueDes;
           break;
@@ -236,10 +230,11 @@ class DomainPersistenceProvisionTenantDtoTopologyEnum extends EnumClass {
       _$domainPersistenceProvisionTenantDtoTopologyEnum_GROUP;
 
   static Serializer<DomainPersistenceProvisionTenantDtoTopologyEnum>
-  get serializer => _$domainPersistenceProvisionTenantDtoTopologyEnumSerializer;
+      get serializer =>
+          _$domainPersistenceProvisionTenantDtoTopologyEnumSerializer;
 
   const DomainPersistenceProvisionTenantDtoTopologyEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DomainPersistenceProvisionTenantDtoTopologyEnum> get values =>
       _$domainPersistenceProvisionTenantDtoTopologyEnumValues;

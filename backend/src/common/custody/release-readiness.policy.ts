@@ -32,10 +32,12 @@ export interface ReadinessDefinition {
 
 export function readinessDefinitionDefects(d: ReadinessDefinition): string[] {
   const defects: string[] = [];
-  if (!/^sha256:[0-9a-f]{64}$/.test(d.artifactDigest)) defects.push('artifactDigest');
+  if (!/^sha256:[0-9a-f]{64}$/.test(d.artifactDigest))
+    defects.push('artifactDigest');
   if (d.journeys.length === 0) defects.push('journeys');
   for (const j of d.journeys) {
-    if (!(j.sloLatencyP95Ms > 0)) defects.push(`journey:${j.id}:sloLatencyP95Ms`);
+    if (!(j.sloLatencyP95Ms > 0))
+      defects.push(`journey:${j.id}:sloLatencyP95Ms`);
     if (!(j.sloAvailabilityPct > 0 && j.sloAvailabilityPct <= 100)) {
       defects.push(`journey:${j.id}:sloAvailabilityPct`);
     }
@@ -87,10 +89,15 @@ export function readinessLabel(
   definition: ReadinessDefinition,
   receipts: readonly ReleaseReceipt[],
 ): { label: ReadinessLabel; missing: string[] } {
-  const missing = readinessDefinitionDefects(definition).map((d) => `definition:${d}`);
+  const missing = readinessDefinitionDefects(definition).map(
+    (d) => `definition:${d}`,
+  );
   for (const kind of REQUIRED_RECEIPTS) {
     const ok = receipts.some(
-      (r) => r.kind === kind && r.verified && r.artifactDigest === definition.artifactDigest,
+      (r) =>
+        r.kind === kind &&
+        r.verified &&
+        r.artifactDigest === definition.artifactDigest,
     );
     if (!ok) missing.push(`receipt:${kind}`);
   }

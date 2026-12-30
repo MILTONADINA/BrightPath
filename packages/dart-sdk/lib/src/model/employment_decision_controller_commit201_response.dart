@@ -20,10 +20,8 @@ part 'employment_decision_controller_commit201_response.g.dart';
 @BuiltValue()
 abstract class EmploymentDecisionControllerCommit201Response
     implements
-        Built<
-          EmploymentDecisionControllerCommit201Response,
-          EmploymentDecisionControllerCommit201ResponseBuilder
-        > {
+        Built<EmploymentDecisionControllerCommit201Response,
+            EmploymentDecisionControllerCommit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class EmploymentDecisionControllerCommit201Response
 
   EmploymentDecisionControllerCommit201Response._();
 
-  factory EmploymentDecisionControllerCommit201Response([
-    void updates(EmploymentDecisionControllerCommit201ResponseBuilder b),
-  ]) = _$EmploymentDecisionControllerCommit201Response;
+  factory EmploymentDecisionControllerCommit201Response(
+          [void updates(
+              EmploymentDecisionControllerCommit201ResponseBuilder b)]) =
+      _$EmploymentDecisionControllerCommit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentDecisionControllerCommit201ResponseBuilder b,
-  ) => b;
+          EmploymentDecisionControllerCommit201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentDecisionControllerCommit201Response>
-  get serializer => _$EmploymentDecisionControllerCommit201ResponseSerializer();
+      get serializer =>
+          _$EmploymentDecisionControllerCommit201ResponseSerializer();
 }
 
 class _$EmploymentDecisionControllerCommit201ResponseSerializer
@@ -58,7 +58,7 @@ class _$EmploymentDecisionControllerCommit201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentDecisionControllerCommit201Response,
-    _$EmploymentDecisionControllerCommit201Response,
+    _$EmploymentDecisionControllerCommit201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$EmploymentDecisionControllerCommit201ResponseSerializer
     EmploymentDecisionControllerCommit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

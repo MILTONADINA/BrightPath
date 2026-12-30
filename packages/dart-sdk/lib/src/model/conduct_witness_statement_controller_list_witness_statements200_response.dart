@@ -20,10 +20,8 @@ part 'conduct_witness_statement_controller_list_witness_statements200_response.g
 @BuiltValue()
 abstract class ConductWitnessStatementControllerListWitnessStatements200Response
     implements
-        Built<
-          ConductWitnessStatementControllerListWitnessStatements200Response,
-          ConductWitnessStatementControllerListWitnessStatements200ResponseBuilder
-        > {
+        Built<ConductWitnessStatementControllerListWitnessStatements200Response,
+            ConductWitnessStatementControllerListWitnessStatements200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,35 +36,33 @@ abstract class ConductWitnessStatementControllerListWitnessStatements200Response
 
   ConductWitnessStatementControllerListWitnessStatements200Response._();
 
-  factory ConductWitnessStatementControllerListWitnessStatements200Response([
-    void updates(
-      ConductWitnessStatementControllerListWitnessStatements200ResponseBuilder
-      b,
-    ),
-  ]) = _$ConductWitnessStatementControllerListWitnessStatements200Response;
+  factory ConductWitnessStatementControllerListWitnessStatements200Response(
+          [void updates(
+              ConductWitnessStatementControllerListWitnessStatements200ResponseBuilder
+                  b)]) =
+      _$ConductWitnessStatementControllerListWitnessStatements200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductWitnessStatementControllerListWitnessStatements200ResponseBuilder b,
-  ) => b;
+          ConductWitnessStatementControllerListWitnessStatements200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    ConductWitnessStatementControllerListWitnessStatements200Response
-  >
-  get serializer =>
-      _$ConductWitnessStatementControllerListWitnessStatements200ResponseSerializer();
+          ConductWitnessStatementControllerListWitnessStatements200Response>
+      get serializer =>
+          _$ConductWitnessStatementControllerListWitnessStatements200ResponseSerializer();
 }
 
 class _$ConductWitnessStatementControllerListWitnessStatements200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ConductWitnessStatementControllerListWitnessStatements200Response
-        > {
+            ConductWitnessStatementControllerListWitnessStatements200Response> {
   @override
   final Iterable<Type> types = const [
     ConductWitnessStatementControllerListWitnessStatements200Response,
-    _$ConductWitnessStatementControllerListWitnessStatements200Response,
+    _$ConductWitnessStatementControllerListWitnessStatements200Response
   ];
 
   @override
@@ -110,11 +106,9 @@ class _$ConductWitnessStatementControllerListWitnessStatements200ResponseSeriali
     ConductWitnessStatementControllerListWitnessStatements200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +117,7 @@ class _$ConductWitnessStatementControllerListWitnessStatements200ResponseSeriali
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ConductWitnessStatementControllerListWitnessStatements200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

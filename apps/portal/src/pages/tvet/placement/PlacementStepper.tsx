@@ -4,7 +4,7 @@ import StepLabel from '@mui/material/StepLabel';
 import Stepper from '@mui/material/Stepper';
 import Typography from '@mui/material/Typography';
 
-export const PLACEMENT_STEPS = ['Proposed', 'Evidence', 'Approved', 'Started', 'Outcome'] as const;
+const PLACEMENT_STEPS = ['Proposed', 'Evidence', 'Approved', 'Started', 'Outcome'] as const;
 
 export interface PlacementStepperProps {
   status: string | null;
@@ -15,7 +15,7 @@ export interface PlacementStepperProps {
 }
 
 /** Index of the first step that is not yet complete. */
-export function activePlacementStep(status: string | null, hasOutcome: boolean): number {
+function activePlacementStep(status: string | null, hasOutcome: boolean): number {
   if (hasOutcome) return 5;
   switch (status) {
     case 'approved':

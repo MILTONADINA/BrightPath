@@ -20,10 +20,8 @@ part 'library_fine_appeals_controller_assess201_response.g.dart';
 @BuiltValue()
 abstract class LibraryFineAppealsControllerAssess201Response
     implements
-        Built<
-          LibraryFineAppealsControllerAssess201Response,
-          LibraryFineAppealsControllerAssess201ResponseBuilder
-        > {
+        Built<LibraryFineAppealsControllerAssess201Response,
+            LibraryFineAppealsControllerAssess201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LibraryFineAppealsControllerAssess201Response
 
   LibraryFineAppealsControllerAssess201Response._();
 
-  factory LibraryFineAppealsControllerAssess201Response([
-    void updates(LibraryFineAppealsControllerAssess201ResponseBuilder b),
-  ]) = _$LibraryFineAppealsControllerAssess201Response;
+  factory LibraryFineAppealsControllerAssess201Response(
+          [void updates(
+              LibraryFineAppealsControllerAssess201ResponseBuilder b)]) =
+      _$LibraryFineAppealsControllerAssess201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryFineAppealsControllerAssess201ResponseBuilder b,
-  ) => b;
+          LibraryFineAppealsControllerAssess201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryFineAppealsControllerAssess201Response>
-  get serializer => _$LibraryFineAppealsControllerAssess201ResponseSerializer();
+      get serializer =>
+          _$LibraryFineAppealsControllerAssess201ResponseSerializer();
 }
 
 class _$LibraryFineAppealsControllerAssess201ResponseSerializer
@@ -58,7 +58,7 @@ class _$LibraryFineAppealsControllerAssess201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LibraryFineAppealsControllerAssess201Response,
-    _$LibraryFineAppealsControllerAssess201Response,
+    _$LibraryFineAppealsControllerAssess201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LibraryFineAppealsControllerAssess201ResponseSerializer
     LibraryFineAppealsControllerAssess201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

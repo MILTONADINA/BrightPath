@@ -48,6 +48,9 @@ CREATE TABLE IF NOT EXISTS public.fixture_fee_payments (
 CREATE TRIGGER fixture_fee_payments_append_only
   BEFORE UPDATE OR DELETE ON public.fixture_fee_payments
   FOR EACH ROW EXECUTE FUNCTION public.fixture_append_only_guard();
+CREATE TRIGGER fixture_fee_payments_no_truncate
+  BEFORE TRUNCATE ON public.fixture_fee_payments
+  FOR EACH STATEMENT EXECUTE FUNCTION public.fixture_append_only_guard();
 ALTER TABLE public.fixture_fee_payments ENABLE ROW LEVEL SECURITY;
 CREATE POLICY fixture_fee_payments_deny_direct ON public.fixture_fee_payments
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);

@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
@@ -30,6 +31,7 @@ describe('FR-006 BP-BLUEPRINT-0752-001: maintenance completion needs an inspecte
   const tx = {
     maintenance_completions: { findFirst: jest.fn(), create: jest.fn() },
     maintenance_requests: { findFirst: jest.fn(), updateMany: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
   const prisma = {

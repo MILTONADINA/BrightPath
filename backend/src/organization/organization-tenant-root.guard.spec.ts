@@ -48,6 +48,16 @@ describe('OrganizationTenantRootGuard', () => {
     // FR-014: RolesGuard decides from one live authorization snapshot
     // (profile, tenant state, roles, security settings, session state).
     const prisma = {
+      // SEC-005 / F5 reads the provider even without a session id. This actor
+      // has neither a verified provider factor nor a session elevation.
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          factor_id: null,
+          elevated_at: null,
+          principal_epoch: null,
+          has_verified_factor: false,
+        },
+      ]),
       profiles: {
         findUnique: jest.fn().mockResolvedValue({
           tenant_id: 'tenant-1',
@@ -64,7 +74,9 @@ describe('OrganizationTenantRootGuard', () => {
           subscription_status: 'active',
         }),
       },
-      tenant_security_settings: { findUnique: jest.fn().mockResolvedValue(null) },
+      tenant_security_settings: {
+        findUnique: jest.fn().mockResolvedValue(null),
+      },
       public_users: {
         findFirst: jest.fn().mockResolvedValue({
           status: 'active',
@@ -90,7 +102,10 @@ describe('OrganizationTenantRootGuard', () => {
       // is authorized only by the user_roles org_admin assignment above.
       access_grants: { findMany: jest.fn().mockResolvedValue([]) },
       access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
-      organizations: { findMany: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
+      organizations: {
+        findMany: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       schools: { findMany: jest.fn() },
     } as unknown as PrismaService;
     const routeContext = {
@@ -103,6 +118,13 @@ describe('OrganizationTenantRootGuard', () => {
     await expect(
       new RolesGuard(new Reflector(), prisma).canActivate(routeContext),
     ).resolves.toBe(true);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sql: expect.stringContaining('FROM auth.mfa_factors f'),
+        values: ['org-admin-1'],
+      }),
+    );
     expect(request.organizationScope).toEqual({
       tenantWide: true,
       organizationIds: [],

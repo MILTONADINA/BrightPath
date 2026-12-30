@@ -21,9 +21,8 @@ part 'tertiary_attendance_activation_controller_record_method_evidence201_respon
 abstract class TertiaryAttendanceActivationControllerRecordMethodEvidence201Response
     implements
         Built<
-          TertiaryAttendanceActivationControllerRecordMethodEvidence201Response,
-          TertiaryAttendanceActivationControllerRecordMethodEvidence201ResponseBuilder
-        > {
+            TertiaryAttendanceActivationControllerRecordMethodEvidence201Response,
+            TertiaryAttendanceActivationControllerRecordMethodEvidence201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class TertiaryAttendanceActivationControllerRecordMethodEvidence201Resp
 
   TertiaryAttendanceActivationControllerRecordMethodEvidence201Response._();
 
-  factory TertiaryAttendanceActivationControllerRecordMethodEvidence201Response([
-    void updates(
-      TertiaryAttendanceActivationControllerRecordMethodEvidence201ResponseBuilder
-      b,
-    ),
-  ]) = _$TertiaryAttendanceActivationControllerRecordMethodEvidence201Response;
+  factory TertiaryAttendanceActivationControllerRecordMethodEvidence201Response(
+          [void updates(
+              TertiaryAttendanceActivationControllerRecordMethodEvidence201ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendanceActivationControllerRecordMethodEvidence201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceActivationControllerRecordMethodEvidence201ResponseBuilder
-    b,
-  ) => b;
+          TertiaryAttendanceActivationControllerRecordMethodEvidence201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TertiaryAttendanceActivationControllerRecordMethodEvidence201Response
-  >
-  get serializer =>
-      _$TertiaryAttendanceActivationControllerRecordMethodEvidence201ResponseSerializer();
+          TertiaryAttendanceActivationControllerRecordMethodEvidence201Response>
+      get serializer =>
+          _$TertiaryAttendanceActivationControllerRecordMethodEvidence201ResponseSerializer();
 }
 
 class _$TertiaryAttendanceActivationControllerRecordMethodEvidence201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceActivationControllerRecordMethodEvidence201Response
-        > {
+            TertiaryAttendanceActivationControllerRecordMethodEvidence201Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceActivationControllerRecordMethodEvidence201Response,
-    _$TertiaryAttendanceActivationControllerRecordMethodEvidence201Response,
+    _$TertiaryAttendanceActivationControllerRecordMethodEvidence201Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$TertiaryAttendanceActivationControllerRecordMethodEvidence201ResponseSer
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     TertiaryAttendanceActivationControllerRecordMethodEvidence201Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$TertiaryAttendanceActivationControllerRecordMethodEvidence201ResponseSer
   Object serialize(
     Serializers serializers,
     TertiaryAttendanceActivationControllerRecordMethodEvidence201Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$TertiaryAttendanceActivationControllerRecordMethodEvidence201ResponseSer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendanceActivationControllerRecordMethodEvidence201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -171,7 +165,7 @@ class _$TertiaryAttendanceActivationControllerRecordMethodEvidence201ResponseSer
 
   @override
   TertiaryAttendanceActivationControllerRecordMethodEvidence201Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

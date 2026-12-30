@@ -1,4 +1,7 @@
-import { OFFLINE_RECOVERY_ISSUANCE, OfflineRecoveryIssuancePolicy } from './offline-recovery-issuance.helper';
+import {
+  OFFLINE_RECOVERY_ISSUANCE,
+  OfflineRecoveryIssuancePolicy,
+} from './offline-recovery-issuance.helper';
 import { OfflineModule } from './offline.module';
 
 describe('OfflineModule issuance factory', () => {
@@ -7,8 +10,12 @@ describe('OfflineModule issuance factory', () => {
       provide?: unknown;
       useFactory?: (prisma: unknown) => unknown;
     }>;
-    const factory = providers.find((provider) => provider.provide === OFFLINE_RECOVERY_ISSUANCE);
+    const factory = providers.find(
+      (provider) => provider.provide === OFFLINE_RECOVERY_ISSUANCE,
+    );
     expect(factory?.useFactory).toEqual(expect.any(Function));
-    expect(factory?.useFactory?.({})).toBeInstanceOf(OfflineRecoveryIssuancePolicy);
+    expect(factory?.useFactory?.({})).toBeInstanceOf(
+      OfflineRecoveryIssuancePolicy,
+    );
   });
 });

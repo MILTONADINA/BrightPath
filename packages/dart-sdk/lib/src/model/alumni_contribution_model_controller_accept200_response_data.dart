@@ -30,41 +30,37 @@ part 'alumni_contribution_model_controller_accept200_response_data.g.dart';
 @BuiltValue()
 abstract class AlumniContributionModelControllerAccept200ResponseData
     implements
-        Built<
-          AlumniContributionModelControllerAccept200ResponseData,
-          AlumniContributionModelControllerAccept200ResponseDataBuilder
-        > {
+        Built<AlumniContributionModelControllerAccept200ResponseData,
+            AlumniContributionModelControllerAccept200ResponseDataBuilder> {
   /// One Of [AlumniContributionEngagementTransitionResponseDto], [AlumniContributionInKindAcceptResponseDto]
   OneOf get oneOf;
 
   AlumniContributionModelControllerAccept200ResponseData._();
 
-  factory AlumniContributionModelControllerAccept200ResponseData([
-    void updates(
-      AlumniContributionModelControllerAccept200ResponseDataBuilder b,
-    ),
-  ]) = _$AlumniContributionModelControllerAccept200ResponseData;
+  factory AlumniContributionModelControllerAccept200ResponseData(
+      [void updates(
+          AlumniContributionModelControllerAccept200ResponseDataBuilder
+              b)]) = _$AlumniContributionModelControllerAccept200ResponseData;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniContributionModelControllerAccept200ResponseDataBuilder b,
-  ) => b;
+          AlumniContributionModelControllerAccept200ResponseDataBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniContributionModelControllerAccept200ResponseData>
-  get serializer =>
-      _$AlumniContributionModelControllerAccept200ResponseDataSerializer();
+      get serializer =>
+          _$AlumniContributionModelControllerAccept200ResponseDataSerializer();
 }
 
 class _$AlumniContributionModelControllerAccept200ResponseDataSerializer
     implements
         PrimitiveSerializer<
-          AlumniContributionModelControllerAccept200ResponseData
-        > {
+            AlumniContributionModelControllerAccept200ResponseData> {
   @override
   final Iterable<Type> types = const [
     AlumniContributionModelControllerAccept200ResponseData,
-    _$AlumniContributionModelControllerAccept200ResponseData,
+    _$AlumniContributionModelControllerAccept200ResponseData
   ];
 
   @override
@@ -84,10 +80,8 @@ class _$AlumniContributionModelControllerAccept200ResponseDataSerializer
     FullType specifiedType = FullType.unspecified,
   }) {
     final oneOf = object.oneOf;
-    return serializers.serialize(
-      oneOf.value,
-      specifiedType: FullType(oneOf.valueType),
-    )!;
+    return serializers.serialize(oneOf.value,
+        specifiedType: FullType(oneOf.valueType))!;
   }
 
   @override
@@ -104,10 +98,8 @@ class _$AlumniContributionModelControllerAccept200ResponseDataSerializer
       FullType(AlumniContributionEngagementTransitionResponseDto),
     ]);
     oneOfDataSrc = serialized;
-    result.oneOf = serializers.deserialize(
-      oneOfDataSrc,
-      specifiedType: targetType,
-    ) as OneOf;
+    result.oneOf = serializers.deserialize(oneOfDataSrc,
+        specifiedType: targetType) as OneOf;
     return result.build();
   }
 }
@@ -116,84 +108,75 @@ class AlumniContributionModelControllerAccept200ResponseDataStateEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'SCHEDULED')
   static const AlumniContributionModelControllerAccept200ResponseDataStateEnum
-  SCHEDULED =
+      SCHEDULED =
       _$alumniContributionModelControllerAccept200ResponseDataStateEnum_SCHEDULED;
   @BuiltValueEnumConst(wireName: r'COMPLETED_EVIDENCED')
   static const AlumniContributionModelControllerAccept200ResponseDataStateEnum
-  COMPLETED_EVIDENCED =
+      COMPLETED_EVIDENCED =
       _$alumniContributionModelControllerAccept200ResponseDataStateEnum_COMPLETED_EVIDENCED;
 
   static Serializer<
-    AlumniContributionModelControllerAccept200ResponseDataStateEnum
-  >
-  get serializer =>
-      _$alumniContributionModelControllerAccept200ResponseDataStateEnumSerializer;
+          AlumniContributionModelControllerAccept200ResponseDataStateEnum>
+      get serializer =>
+          _$alumniContributionModelControllerAccept200ResponseDataStateEnumSerializer;
 
   const AlumniContributionModelControllerAccept200ResponseDataStateEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<
-    AlumniContributionModelControllerAccept200ResponseDataStateEnum
-  >
-  get values =>
-      _$alumniContributionModelControllerAccept200ResponseDataStateEnumValues;
-  static AlumniContributionModelControllerAccept200ResponseDataStateEnum
-  valueOf(String name) =>
+          AlumniContributionModelControllerAccept200ResponseDataStateEnum>
+      get values =>
+          _$alumniContributionModelControllerAccept200ResponseDataStateEnumValues;
+  static AlumniContributionModelControllerAccept200ResponseDataStateEnum valueOf(
+          String name) =>
       _$alumniContributionModelControllerAccept200ResponseDataStateEnumValueOf(
-        name,
-      );
+          name);
 }
 
 class AlumniContributionModelControllerAccept200ResponseDataMonetaryAmountEnum
     extends EnumClass {
   static Serializer<
-    AlumniContributionModelControllerAccept200ResponseDataMonetaryAmountEnum
-  >
-  get serializer =>
-      _$alumniContributionModelControllerAccept200ResponseDataMonetaryAmountEnumSerializer;
+          AlumniContributionModelControllerAccept200ResponseDataMonetaryAmountEnum>
+      get serializer =>
+          _$alumniContributionModelControllerAccept200ResponseDataMonetaryAmountEnumSerializer;
 
   const AlumniContributionModelControllerAccept200ResponseDataMonetaryAmountEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<
-    AlumniContributionModelControllerAccept200ResponseDataMonetaryAmountEnum
-  >
-  get values =>
-      _$alumniContributionModelControllerAccept200ResponseDataMonetaryAmountEnumValues;
+          AlumniContributionModelControllerAccept200ResponseDataMonetaryAmountEnum>
+      get values =>
+          _$alumniContributionModelControllerAccept200ResponseDataMonetaryAmountEnumValues;
   static AlumniContributionModelControllerAccept200ResponseDataMonetaryAmountEnum
-  valueOf(String name) =>
-      _$alumniContributionModelControllerAccept200ResponseDataMonetaryAmountEnumValueOf(
-        name,
-      );
+      valueOf(String name) =>
+          _$alumniContributionModelControllerAccept200ResponseDataMonetaryAmountEnumValueOf(
+              name);
 }
 
 class AlumniContributionModelControllerAccept200ResponseDataFamilyEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'engagement')
   static const AlumniContributionModelControllerAccept200ResponseDataFamilyEnum
-  engagement =
+      engagement =
       _$alumniContributionModelControllerAccept200ResponseDataFamilyEnum_engagement;
 
   static Serializer<
-    AlumniContributionModelControllerAccept200ResponseDataFamilyEnum
-  >
-  get serializer =>
-      _$alumniContributionModelControllerAccept200ResponseDataFamilyEnumSerializer;
+          AlumniContributionModelControllerAccept200ResponseDataFamilyEnum>
+      get serializer =>
+          _$alumniContributionModelControllerAccept200ResponseDataFamilyEnumSerializer;
 
   const AlumniContributionModelControllerAccept200ResponseDataFamilyEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<
-    AlumniContributionModelControllerAccept200ResponseDataFamilyEnum
-  >
-  get values =>
-      _$alumniContributionModelControllerAccept200ResponseDataFamilyEnumValues;
-  static AlumniContributionModelControllerAccept200ResponseDataFamilyEnum
-  valueOf(String name) =>
+          AlumniContributionModelControllerAccept200ResponseDataFamilyEnum>
+      get values =>
+          _$alumniContributionModelControllerAccept200ResponseDataFamilyEnumValues;
+  static AlumniContributionModelControllerAccept200ResponseDataFamilyEnum valueOf(
+          String name) =>
       _$alumniContributionModelControllerAccept200ResponseDataFamilyEnumValueOf(
-        name,
-      );
+          name);
 }

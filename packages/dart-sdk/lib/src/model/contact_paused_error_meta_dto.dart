@@ -29,9 +29,9 @@ abstract class ContactPausedErrorMetaDto
 
   ContactPausedErrorMetaDto._();
 
-  factory ContactPausedErrorMetaDto([
-    void updates(ContactPausedErrorMetaDtoBuilder b),
-  ]) = _$ContactPausedErrorMetaDto;
+  factory ContactPausedErrorMetaDto(
+          [void updates(ContactPausedErrorMetaDtoBuilder b)]) =
+      _$ContactPausedErrorMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ContactPausedErrorMetaDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$ContactPausedErrorMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     ContactPausedErrorMetaDto,
-    _$ContactPausedErrorMetaDto,
+    _$ContactPausedErrorMetaDto
   ];
 
   @override
@@ -80,11 +80,9 @@ class _$ContactPausedErrorMetaDtoSerializer
     ContactPausedErrorMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -18,7 +18,8 @@ import {
   newIntentId,
   type MerchantBinding,
 } from "./networkAuthorityApi";
-import { AuthorityQueryState, LeafScopeField, OnlineOnlyNote, isLeafId } from "./AuthorityStates";
+import { AuthorityQueryState, LeafScopeField, OnlineOnlyNote } from "./AuthorityStates";
+import { isLeafId } from "./AuthorityStates.helpers";
 import { MerchantApprovalDialog, MerchantProposalForm } from "./MerchantBindingForms";
 
 const STATE_LABEL: Record<MerchantBinding["state"], string> = {

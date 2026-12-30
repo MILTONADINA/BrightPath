@@ -20,10 +20,8 @@ part 'correct_screening_observation_dto.g.dart';
 @BuiltValue()
 abstract class CorrectScreeningObservationDto
     implements
-        Built<
-          CorrectScreeningObservationDto,
-          CorrectScreeningObservationDtoBuilder
-        > {
+        Built<CorrectScreeningObservationDto,
+            CorrectScreeningObservationDtoBuilder> {
   /// Client intent id for replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -50,9 +48,9 @@ abstract class CorrectScreeningObservationDto
 
   CorrectScreeningObservationDto._();
 
-  factory CorrectScreeningObservationDto([
-    void updates(CorrectScreeningObservationDtoBuilder b),
-  ]) = _$CorrectScreeningObservationDto;
+  factory CorrectScreeningObservationDto(
+          [void updates(CorrectScreeningObservationDtoBuilder b)]) =
+      _$CorrectScreeningObservationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CorrectScreeningObservationDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$CorrectScreeningObservationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CorrectScreeningObservationDto,
-    _$CorrectScreeningObservationDto,
+    _$CorrectScreeningObservationDto
   ];
 
   @override
@@ -116,11 +114,9 @@ class _$CorrectScreeningObservationDtoSerializer
     CorrectScreeningObservationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -79,11 +79,6 @@ describe('ClinicManagementPage', () => {
     clinicReads.students = { data: [], isLoading: false, error: null, refetch: vi.fn() };
   });
 
-  it('renders ClinicManagementPage without crashing', () => {
-    const { container } = wrap(<ClinicManagementPage />);
-    expect(container).toBeTruthy();
-  });
-
   it('requests an exact tenant-calendar 30-day interval for rows and statistics', () => {
     wrap(<ClinicManagementPage />);
     const params = clinicReads.visitsHook.mock.calls[0][0];

@@ -108,9 +108,11 @@ export class SecurityPreferencesService {
 
   /** The caller's preferences, falling back to safe defaults. */
   async getPreferences(userId: string): Promise<UserSecurityPreferencesView> {
-    if (!userId) return { ...DEFAULTS };
+    const tenantId = await this.tenantOf(userId);
+    if (!tenantId) return { ...DEFAULTS };
+    // INV-TENANCY-001: only the row bound to the caller's own tenant counts.
     const row = await this.prisma.user_security_preferences.findFirst({
-      where: { user_id: userId, deleted_at: null },
+      where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
     });
     return this.toView(row);
   }

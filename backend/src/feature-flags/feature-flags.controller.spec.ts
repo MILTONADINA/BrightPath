@@ -5,14 +5,22 @@ import { FeatureFlagsService } from './feature-flags.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { UserRole } from '../auth/roles.decorator';
+import { fixture } from '../auth/refusal-proof.spec-helper';
 
 describe('FeatureFlagsController', () => {
   let controller: FeatureFlagsController;
+  // G6.4: recording service so refusal tests can prove no override was written.
+  const mockFlagsService = {
+    getAllFlags: jest.fn(),
+    setTenantOverride: jest.fn(),
+    removeOverride: jest.fn(),
+  };
+  afterEach(() => jest.clearAllMocks());
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FeatureFlagsController],
-      providers: [{ provide: FeatureFlagsService, useValue: {} }],
+      providers: [{ provide: FeatureFlagsService, useValue: mockFlagsService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -21,10 +29,6 @@ describe('FeatureFlagsController', () => {
       .compile();
 
     controller = module.get<FeatureFlagsController>(FeatureFlagsController);
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   describe('endpoints', () => {
@@ -211,34 +215,34 @@ describe('FeatureFlagsController', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('getAllFlags — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getAllFlags({} as any));
-    } catch (_) {}
+    mockFlagsService.getAllFlags.mockResolvedValue([]);
+    await expect(controller.getAllFlags(fixture({}))).resolves.toEqual([]);
+    // No caller tenant: the read resolves global flags with no tenant overlay.
+    expect(mockFlagsService.getAllFlags).toHaveBeenCalledWith(undefined);
   });
 
   it('setOverride — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.setOverride('param1', {} as any, {} as any),
-      );
-    } catch (_) {}
+    await expect(
+      controller.setOverride('param1', { enabled: true }, fixture({})),
+    ).resolves.toEqual({ error: 'No tenant_id available' });
+    expect(mockFlagsService.setTenantOverride).not.toHaveBeenCalled();
   });
 
   it('setOverride — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.setOverride(
-          'param1',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expect(
+      controller.setOverride(
+        'param1',
+        { enabled: true },
+        fixture({ user: { sub: '', tenant_id: '' } }),
+      ),
+    ).resolves.toEqual({ error: 'No tenant_id available' });
+    expect(mockFlagsService.setTenantOverride).not.toHaveBeenCalled();
   });
 
   it('removeOverride — user absent', async () => {
-    try {
-      await Promise.resolve(controller.removeOverride('param1', {} as any));
-    } catch (_) {}
+    await expect(
+      controller.removeOverride('param1', fixture({})),
+    ).resolves.toEqual({ error: 'No tenant_id available' });
+    expect(mockFlagsService.removeOverride).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,2 @@
+npm notice run backend@0.0.1 npx
+npm notice run 'nest' build

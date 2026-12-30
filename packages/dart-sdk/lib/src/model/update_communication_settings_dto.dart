@@ -31,10 +31,8 @@ part 'update_communication_settings_dto.g.dart';
 @BuiltValue()
 abstract class UpdateCommunicationSettingsDto
     implements
-        Built<
-          UpdateCommunicationSettingsDto,
-          UpdateCommunicationSettingsDtoBuilder
-        > {
+        Built<UpdateCommunicationSettingsDto,
+            UpdateCommunicationSettingsDtoBuilder> {
   /// Ignored — tenant is derived from the JWT.
   @BuiltValueField(wireName: r'tenant_id')
   String? get tenantId;
@@ -89,9 +87,9 @@ abstract class UpdateCommunicationSettingsDto
 
   UpdateCommunicationSettingsDto._();
 
-  factory UpdateCommunicationSettingsDto([
-    void updates(UpdateCommunicationSettingsDtoBuilder b),
-  ]) = _$UpdateCommunicationSettingsDto;
+  factory UpdateCommunicationSettingsDto(
+          [void updates(UpdateCommunicationSettingsDtoBuilder b)]) =
+      _$UpdateCommunicationSettingsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateCommunicationSettingsDtoBuilder b) => b;
@@ -106,7 +104,7 @@ class _$UpdateCommunicationSettingsDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateCommunicationSettingsDto,
-    _$UpdateCommunicationSettingsDto,
+    _$UpdateCommunicationSettingsDto
   ];
 
   @override
@@ -244,11 +242,9 @@ class _$UpdateCommunicationSettingsDtoSerializer
     UpdateCommunicationSettingsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -14,8 +14,16 @@ const DECIDER = '44444444-4444-4444-8444-444444444444';
 const RESTORER = '45454545-4545-4545-8545-454545454545';
 const APPEAL = '66666666-6666-4666-8666-666666666666';
 const RESTORATION = '67676767-6767-4676-8676-676767676767';
-const SCOPE: ActorOrganizationScope = { tenantWide: false, organizationIds: [ORG] };
-const KINDS: EmploymentRestorationRemedyKind[] = ['employment', 'access', 'custody', 'payroll'];
+const SCOPE: ActorOrganizationScope = {
+  tenantWide: false,
+  organizationIds: [ORG],
+};
+const KINDS: EmploymentRestorationRemedyKind[] = [
+  'employment',
+  'access',
+  'custody',
+  'payroll',
+];
 
 type Remedy = {
   id: string;
@@ -36,7 +44,9 @@ function build() {
     employment_restorations: {
       create: jest
         .fn()
-        .mockImplementation(({ data }) => Promise.resolve({ id: RESTORATION, ...data })),
+        .mockImplementation(({ data }) =>
+          Promise.resolve({ id: RESTORATION, ...data }),
+        ),
       findFirst: jest.fn().mockResolvedValue({
         id: RESTORATION,
         appeal_id: APPEAL,
@@ -62,35 +72,57 @@ function build() {
         }
         return Promise.resolve({ count: data.length });
       }),
-      findMany: jest.fn().mockImplementation(() => Promise.resolve([...remedies])),
-      findFirst: jest.fn().mockImplementation(({ where }) =>
-        Promise.resolve(
-          remedies.find((r) =>
-            where.id
-              ? r.id === where.id && r.restoration_id === where.restoration_id
-              : r.reconcile_intent_id === where.reconcile_intent_id,
-          ) ?? null,
+      findMany: jest
+        .fn()
+        .mockImplementation(() => Promise.resolve([...remedies])),
+      findFirst: jest
+        .fn()
+        .mockImplementation(({ where }) =>
+          Promise.resolve(
+            remedies.find((r) =>
+              where.id
+                ? r.id === where.id && r.restoration_id === where.restoration_id
+                : r.reconcile_intent_id === where.reconcile_intent_id,
+            ) ?? null,
+          ),
         ),
-      ),
       updateMany: jest.fn().mockImplementation(({ where, data }) => {
-        const row = remedies.find((r) => r.id === where.id && r.status === where.status);
+        const row = remedies.find(
+          (r) => r.id === where.id && r.status === where.status,
+        );
         if (!row) return Promise.resolve({ count: 0 });
         Object.assign(row, data);
         return Promise.resolve({ count: 1 });
       }),
     },
-    employment_transitions: { update: jest.fn(), updateMany: jest.fn(), delete: jest.fn() },
-    user_roles: { create: jest.fn(), createMany: jest.fn(), upsert: jest.fn(), update: jest.fn() },
+    employment_transitions: {
+      update: jest.fn(),
+      updateMany: jest.fn(),
+      delete: jest.fn(),
+    },
+    user_roles: {
+      create: jest.fn(),
+      createMany: jest.fn(),
+      upsert: jest.fn(),
+      update: jest.fn(),
+    },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma: any = {
     $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
   };
-  return { tx, remedies, service: new EmploymentRestorationRemedyService(prisma) };
+  return {
+    tx,
+    remedies,
+    service: new EmploymentRestorationRemedyService(prisma),
+  };
 }
 
 const reconcileDto = (intent: string, reason = 'reference ref-7') =>
-  Object.assign(new EmploymentRestorationRemedyReconcileDto(), { intent_id: intent, reason });
+  Object.assign(new EmploymentRestorationRemedyReconcileDto(), {
+    intent_id: intent,
+    reason,
+  });
 
 async function restoreAll(tx: ReturnType<typeof build>['tx']) {
   return createRestorationWithRemedies(tx as any, {
@@ -138,7 +170,8 @@ describe('FR-014 restoration is a new linked transition whose remedies reconcile
       status: 'reconciled',
       requires_separate_grant: true,
     });
-    for (const fn of Object.values(tx.user_roles)) expect(fn).not.toHaveBeenCalled();
+    for (const fn of Object.values(tx.user_roles))
+      expect(fn).not.toHaveBeenCalled();
   });
 
   it('reconciles each remedy separately, once, with a value-free audit row each', async () => {
@@ -149,7 +182,10 @@ describe('FR-014 restoration is a new linked transition whose remedies reconcile
       'remedy-payroll',
       TENANT,
       SCOPE,
-      reconcileDto('e0000000-0000-4000-8000-000000000002', 'payroll will reconcile arrears'),
+      reconcileDto(
+        'e0000000-0000-4000-8000-000000000002',
+        'payroll will reconcile arrears',
+      ),
       RESTORER,
     );
     expect(remedies.map((r) => [r.kind, r.status])).toEqual([
@@ -194,7 +230,9 @@ describe('FR-014 restoration is a new linked transition whose remedies reconcile
         `remedy-${kind}`,
         TENANT,
         SCOPE,
-        reconcileDto(`e0000000-0000-4000-8000-00000000001${KINDS.indexOf(kind)}`),
+        reconcileDto(
+          `e0000000-0000-4000-8000-00000000001${KINDS.indexOf(kind)}`,
+        ),
         RESTORER,
       );
     }
@@ -228,6 +266,8 @@ describe('FR-014 restoration is a new linked transition whose remedies reconcile
       )
       .catch((e: unknown) => e);
     expect((error as HttpException).getStatus()).toBe(404);
-    expect(tx.employment_restoration_remedies.updateMany).not.toHaveBeenCalled();
+    expect(
+      tx.employment_restoration_remedies.updateMany,
+    ).not.toHaveBeenCalled();
   });
 });

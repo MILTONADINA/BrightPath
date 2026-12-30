@@ -17,7 +17,11 @@ describe('US-49.5 regulator schemas and nonresponse', () => {
         authority_ref: 'A',
         dataset_fields: ['employed_count'],
       }),
-    ).toThrow(expect.objectContaining({ code: ErrorCode.ALUMNI_REGULATOR_SCHEMA_MISMATCH }));
+    ).toThrow(
+      expect.objectContaining({
+        code: ErrorCode.ALUMNI_REGULATOR_SCHEMA_MISMATCH,
+      }),
+    );
   });
 
   it('nonresponse as unemployment is rejected', () => {
@@ -30,10 +34,16 @@ describe('US-49.5 regulator schemas and nonresponse', () => {
         dataset_fields: ['employed_count'],
         category_mapping: { NONRESPONSE: 'UNEMPLOYED' },
       }),
-    ).toThrow(expect.objectContaining({ code: ErrorCode.ALUMNI_OUTCOME_DENOMINATOR_REJECTED }));
+    ).toThrow(
+      expect.objectContaining({
+        code: ErrorCode.ALUMNI_OUTCOME_DENOMINATOR_REJECTED,
+      }),
+    );
   });
 
   it('a marketing claim without methodology and period is invalid', () => {
-    expect(marketingClaimValid({ cohort_size: 500, denominator: 500 })).toBe(false);
+    expect(marketingClaimValid({ cohort_size: 500, denominator: 500 })).toBe(
+      false,
+    );
   });
 });

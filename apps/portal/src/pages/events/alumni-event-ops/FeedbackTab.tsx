@@ -25,7 +25,8 @@ import {
   type AlumniEventOpsFeedbackReceipt,
 } from '@/lib/api/alumni-event-ops';
 import { OpsOutcome } from './OpsOutcome';
-import { ConsentIndicator, OpsButton, useAlumniEventOpsContext } from './ops-shared';
+import { ConsentIndicator, OpsButton } from './ops-shared';
+import { useAlumniEventOpsContext } from './ops-shared.helpers';
 import { useOpsAction } from './useOpsAction';
 
 export interface FeedbackQuestion {

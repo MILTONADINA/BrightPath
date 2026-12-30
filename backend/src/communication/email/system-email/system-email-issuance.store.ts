@@ -246,14 +246,14 @@ export class SystemEmailIssuanceStore {
       this.now(),
       budget.windowSeconds,
     );
-    const rows = await tx.$queryRaw<Array<{ charged: number }>>`
+    const rows = await tx.$queryRaw<Array<{ charged_count: number }>>`
       INSERT INTO public.system_email_budgets AS budget
         (scope_class, purpose, recipient_key, window_start, charged)
       VALUES (${SYSTEM_EMAIL_CLASS}, ${purpose as string}::public.system_email_purpose, ${budget.recipientKey}, ${windowStart}, 1)
       ON CONFLICT (purpose, recipient_key, window_start)
       DO UPDATE SET charged = budget.charged + 1, updated_at = now()
       WHERE budget.charged < ${budget.ceiling}
-      RETURNING charged
+      RETURNING charged AS charged_count
     `;
     if (rows.length !== 1) throw new SystemEmailBudgetExceededError();
   }

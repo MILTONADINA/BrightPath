@@ -7,7 +7,7 @@ import 'dart:io';
 import 'package:brightpath/i18n/locale_activation_gate.dart';
 import 'package:brightpath/i18n/locale_rendering.dart';
 import 'package:brightpath/i18n/reviewed_font_registry.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 

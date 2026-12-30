@@ -32,29 +32,50 @@ describe('FR-006 authority namespaces', () => {
   });
 
   it('BP-BLUEPRINT-0036-AC-001: the same learner number in two schools of one tenant does not collide', () => {
-    const s2 = learnerIdNamespaceKey({ tenantId: TENANT_B, organizationId: 'school-2' }, 'ADM-001');
-    const s3 = learnerIdNamespaceKey({ tenantId: TENANT_B, organizationId: 'school-3' }, 'ADM-001');
+    const s2 = learnerIdNamespaceKey(
+      { tenantId: TENANT_B, organizationId: 'school-2' },
+      'ADM-001',
+    );
+    const s3 = learnerIdNamespaceKey(
+      { tenantId: TENANT_B, organizationId: 'school-3' },
+      'ADM-001',
+    );
     expect(namespacesCollide(s2, s3)).toBe(false);
     expect(
       namespacesCollide(
         s2,
-        learnerIdNamespaceKey({ tenantId: TENANT_B, organizationId: 'school-2' }, 'ADM-001'),
+        learnerIdNamespaceKey(
+          { tenantId: TENANT_B, organizationId: 'school-2' },
+          'ADM-001',
+        ),
       ),
     ).toBe(true);
   });
 
   it('refuses an incomplete namespace instead of widening it', () => {
     expect(() =>
-      providerReferenceNamespaceKey({ tenantId: TENANT_A, merchantAccountId: '' }, 'REF'),
+      providerReferenceNamespaceKey(
+        { tenantId: TENANT_A, merchantAccountId: '' },
+        'REF',
+      ),
     ).toThrow('namespace scope must be complete');
     expect(() =>
-      learnerIdNamespaceKey({ tenantId: '', organizationId: 'school-2' }, 'ADM-001'),
+      learnerIdNamespaceKey(
+        { tenantId: '', organizationId: 'school-2' },
+        'ADM-001',
+      ),
     ).toThrow('namespace scope must be complete');
     expect(() =>
-      providerReferenceNamespaceKey({ tenantId: TENANT_A, merchantAccountId: 'm' }, ''),
+      providerReferenceNamespaceKey(
+        { tenantId: TENANT_A, merchantAccountId: 'm' },
+        '',
+      ),
     ).toThrow('provider reference must be present');
     expect(() =>
-      learnerIdNamespaceKey({ tenantId: TENANT_A, organizationId: 'school-2' }, ''),
+      learnerIdNamespaceKey(
+        { tenantId: TENANT_A, organizationId: 'school-2' },
+        '',
+      ),
     ).toThrow('learner id must be present');
   });
 
@@ -62,8 +83,17 @@ describe('FR-006 authority namespaces', () => {
     const s2 = { tenantId: TENANT_B, organizationId: 'school-2' };
     const s3 = { tenantId: TENANT_B, organizationId: 'school-3' };
     expect(checkScopedLink(s2, s2, true)).toEqual({ ok: true });
-    expect(checkScopedLink(s2, s3, true)).toEqual({ ok: false, reason: 'WRONG_SCHOOL_LINK' });
-    expect(checkScopedLink(s2, { tenantId: TENANT_A, organizationId: 'school-1' }, true)).toEqual({
+    expect(checkScopedLink(s2, s3, true)).toEqual({
+      ok: false,
+      reason: 'WRONG_SCHOOL_LINK',
+    });
+    expect(
+      checkScopedLink(
+        s2,
+        { tenantId: TENANT_A, organizationId: 'school-1' },
+        true,
+      ),
+    ).toEqual({
       ok: false,
       reason: 'WRONG_TENANT_LINK',
     });
@@ -71,11 +101,15 @@ describe('FR-006 authority namespaces', () => {
       ok: false,
       reason: 'SCOPE_INCOMPLETE',
     });
-    expect(checkScopedLink(s2, { tenantId: TENANT_B, organizationId: null }, true)).toEqual({
+    expect(
+      checkScopedLink(s2, { tenantId: TENANT_B, organizationId: null }, true),
+    ).toEqual({
       ok: false,
       reason: 'SCOPE_INCOMPLETE',
     });
-    expect(checkScopedLink(s2, { tenantId: TENANT_B }, false)).toEqual({ ok: true });
+    expect(checkScopedLink(s2, { tenantId: TENANT_B }, false)).toEqual({
+      ok: true,
+    });
   });
 
   it('reports schema uniques wider than the authority namespace', () => {
@@ -122,7 +156,9 @@ model fixture_auth_refs {
   @@schema("auth")
 }
 `);
-    expect(reviewNamespaceUniques(models).map((f) => `${f.subject}|${f.reason}`)).toEqual([
+    expect(
+      reviewNamespaceUniques(models).map((f) => `${f.subject}|${f.reason}`),
+    ).toEqual([
       'fixture_payments.unique(tenant_id,payment_reference)|PROVIDER_REFERENCE_NOT_SCOPED_TO_MERCHANT_ACCOUNT',
       'fixture_students.unique(tenant_id,admission_number)|LEARNER_ID_NOT_SCOPED_TO_SCHOOL',
       'fixture_global_refs.unique(gateway_reference)|NAMESPACE_WITHOUT_TENANT',

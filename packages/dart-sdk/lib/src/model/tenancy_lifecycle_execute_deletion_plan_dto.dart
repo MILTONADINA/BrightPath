@@ -15,19 +15,17 @@ part 'tenancy_lifecycle_execute_deletion_plan_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleExecuteDeletionPlanDto
     implements
-        Built<
-          TenancyLifecycleExecuteDeletionPlanDto,
-          TenancyLifecycleExecuteDeletionPlanDtoBuilder
-        > {
+        Built<TenancyLifecycleExecuteDeletionPlanDto,
+            TenancyLifecycleExecuteDeletionPlanDtoBuilder> {
   /// Stable client intent id (1-128 chars)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   TenancyLifecycleExecuteDeletionPlanDto._();
 
-  factory TenancyLifecycleExecuteDeletionPlanDto([
-    void updates(TenancyLifecycleExecuteDeletionPlanDtoBuilder b),
-  ]) = _$TenancyLifecycleExecuteDeletionPlanDto;
+  factory TenancyLifecycleExecuteDeletionPlanDto(
+          [void updates(TenancyLifecycleExecuteDeletionPlanDtoBuilder b)]) =
+      _$TenancyLifecycleExecuteDeletionPlanDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleExecuteDeletionPlanDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$TenancyLifecycleExecuteDeletionPlanDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleExecuteDeletionPlanDto,
-    _$TenancyLifecycleExecuteDeletionPlanDto,
+    _$TenancyLifecycleExecuteDeletionPlanDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$TenancyLifecycleExecuteDeletionPlanDtoSerializer
     TenancyLifecycleExecuteDeletionPlanDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

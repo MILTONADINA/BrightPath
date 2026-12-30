@@ -44,7 +44,11 @@ export type AlumniCommunicationPurpose =
   (typeof ALUMNI_COMMUNICATION_PURPOSES)[number];
 
 /** Channels named by BLUEPRINT 24.7; none is approved (O-09-1). */
-export const ALUMNI_COMMUNICATION_CHANNELS = ['EMAIL', 'SMS', 'WHATSAPP'] as const;
+export const ALUMNI_COMMUNICATION_CHANNELS = [
+  'EMAIL',
+  'SMS',
+  'WHATSAPP',
+] as const;
 
 export type AlumniCommunicationChannel =
   (typeof ALUMNI_COMMUNICATION_CHANNELS)[number];

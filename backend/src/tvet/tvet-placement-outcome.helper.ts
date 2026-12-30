@@ -18,6 +18,7 @@ import {
 import { assertAssessorIndependent } from './tvet-placement-conflict.helper';
 import { replayOrIntentConflict } from './tvet-placement-intent.helper';
 import { evaluateCompletion } from './tvet-placement-outcome-rule.helper';
+import { scalarText } from '../common/scalar-text.helper';
 
 /** Statuses an outcome closes: the decision ends the placement's running life. */
 const TERMINAL = ['completed', 'incomplete', 'terminated'];
@@ -41,7 +42,7 @@ function storedEvidence(json: Prisma.JsonValue): string {
   return json
     .map((r) =>
       r !== null && typeof r === 'object' && !Array.isArray(r)
-        ? `${String(r.kind)}:${String(r.id)}`
+        ? `${scalarText(r.kind)}:${scalarText(r.id)}`
         : '',
     )
     .sort()

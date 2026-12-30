@@ -20,10 +20,8 @@ part 'record_boundary_writeoff_controller_prepare201_response.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryWriteoffControllerPrepare201Response
     implements
-        Built<
-          RecordBoundaryWriteoffControllerPrepare201Response,
-          RecordBoundaryWriteoffControllerPrepare201ResponseBuilder
-        > {
+        Built<RecordBoundaryWriteoffControllerPrepare201Response,
+            RecordBoundaryWriteoffControllerPrepare201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class RecordBoundaryWriteoffControllerPrepare201Response
 
   RecordBoundaryWriteoffControllerPrepare201Response._();
 
-  factory RecordBoundaryWriteoffControllerPrepare201Response([
-    void updates(RecordBoundaryWriteoffControllerPrepare201ResponseBuilder b),
-  ]) = _$RecordBoundaryWriteoffControllerPrepare201Response;
+  factory RecordBoundaryWriteoffControllerPrepare201Response(
+          [void updates(
+              RecordBoundaryWriteoffControllerPrepare201ResponseBuilder b)]) =
+      _$RecordBoundaryWriteoffControllerPrepare201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecordBoundaryWriteoffControllerPrepare201ResponseBuilder b,
-  ) => b;
+          RecordBoundaryWriteoffControllerPrepare201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecordBoundaryWriteoffControllerPrepare201Response>
-  get serializer =>
-      _$RecordBoundaryWriteoffControllerPrepare201ResponseSerializer();
+      get serializer =>
+          _$RecordBoundaryWriteoffControllerPrepare201ResponseSerializer();
 }
 
 class _$RecordBoundaryWriteoffControllerPrepare201ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecordBoundaryWriteoffControllerPrepare201Response
-        > {
+            RecordBoundaryWriteoffControllerPrepare201Response> {
   @override
   final Iterable<Type> types = const [
     RecordBoundaryWriteoffControllerPrepare201Response,
-    _$RecordBoundaryWriteoffControllerPrepare201Response,
+    _$RecordBoundaryWriteoffControllerPrepare201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$RecordBoundaryWriteoffControllerPrepare201ResponseSerializer
     RecordBoundaryWriteoffControllerPrepare201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

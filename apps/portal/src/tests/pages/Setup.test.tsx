@@ -48,11 +48,6 @@ describe('Setup', () => {
     mockNavigate.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<Setup />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders both setup choice cards', () => {
     const { getByText } = wrap(<Setup />);
     expect(getByText('Standalone School')).toBeTruthy();

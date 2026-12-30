@@ -7,6 +7,7 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 import { sameCurrencySql } from './finance-analytics-scope.helper';
+import { invoiceLedgerPaidDelta } from './invoice-ledger-aggregate.helper';
 
 /** Strict database-decimal decoder; null aggregate means exact zero. */
 export const decimal = (value: unknown): Prisma.Decimal => {
@@ -91,8 +92,8 @@ export async function computeCollectionRate(
         ${sameCurrencySql('integrity_base_invoice', currency)}
       `,
     },
-    (tx) =>
-      tx.invoices.aggregate({
+    async (tx) => {
+      const aggregate = await tx.invoices.aggregate({
         where: {
           tenant_id: tenantId,
           deleted_at: null,
@@ -101,7 +102,20 @@ export async function computeCollectionRate(
           ...sameCurrencyWhere(currency),
         },
         _sum: { total_amount: true, amount_paid: true },
-      }),
+      });
+      const allocated = await invoiceLedgerPaidDelta(
+        tx,
+        tenantId,
+        Prisma.sql`AND i.status IN (${Prisma.join(statuses)}) ${sameCurrencySql('i', currency)}`,
+        actorScope,
+      );
+      return {
+        _sum: {
+          ...aggregate._sum,
+          amount_paid: decimal(aggregate._sum.amount_paid).plus(allocated),
+        },
+      };
+    },
   );
   const totalInvoiced = decimal(agg._sum.total_amount);
   const totalCollected = decimal(agg._sum.amount_paid);

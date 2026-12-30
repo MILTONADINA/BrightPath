@@ -4,6 +4,7 @@
  */
 
 import { errorCode, isNetworkFailure } from '@/lib/api/comm-safety';
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 const MESSAGES: Record<string, string> = {
   COMM_CAPABILITY_NOT_GRANTED: 'You do not have permission to do this.',
@@ -61,4 +62,19 @@ export function plainErrorMessage(error: unknown): string {
   const code = errorCode(error);
   if (code && MESSAGES[code]) return MESSAGES[code];
   return 'Something went wrong. Please try again.';
+}
+
+/** INV-VERIFY-191: what a failed save says when the server may have applied it. */
+export const SAVE_UNCONFIRMED_MESSAGE =
+  'We could not confirm whether this was saved. Try again: the retry sends the same request and cannot apply it twice.';
+
+/**
+ * The message for a failed WRITE. A known code keeps its message; no answer,
+ * a 408 or a 5xx without a known code is unconfirmed, never "Nothing was
+ * saved" (the screens keep the intent for the retry).
+ */
+export function saveErrorMessage(error: unknown): string {
+  const code = errorCode(error);
+  if (code && MESSAGES[code]) return MESSAGES[code];
+  return isSaveOutcomeUnknown(error) ? SAVE_UNCONFIRMED_MESSAGE : plainErrorMessage(error);
 }

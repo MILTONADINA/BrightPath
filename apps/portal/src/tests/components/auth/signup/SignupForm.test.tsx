@@ -90,11 +90,6 @@ describe('SignupForm', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap();
-    expect(container).toBeTruthy();
-  });
-
   it('renders "Change Setup Type" button', () => {
     wrap();
     expect(screen.getByText(/change setup type/i)).toBeInTheDocument();
@@ -175,13 +170,14 @@ describe('SignupForm', () => {
     expect(screen.getByText(/terms of service/i)).toBeInTheDocument();
   });
 
-  it('calls onSubmit when form is submitted', () => {
+  it('calls onSubmit exactly once with the submit event when the form is submitted', () => {
     wrap();
     const form = screen.getByText(/create account/i).closest('form');
-    if (form) {
-      fireEvent.submit(form);
-      expect(defaultProps.onSubmit).toHaveBeenCalled();
-    }
+    expect(form).not.toBeNull();
+    expect(defaultProps.onSubmit).not.toHaveBeenCalled();
+    fireEvent.submit(form as HTMLFormElement);
+    expect(defaultProps.onSubmit).toHaveBeenCalledTimes(1);
+    expect(defaultProps.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ type: 'submit' }));
   });
 
   it('displays firstName error when present', () => {

@@ -19,10 +19,8 @@ part 'tertiary_registration_load_consequence_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRegistrationLoadConsequenceDto
     implements
-        Built<
-          TertiaryRegistrationLoadConsequenceDto,
-          TertiaryRegistrationLoadConsequenceDtoBuilder
-        > {
+        Built<TertiaryRegistrationLoadConsequenceDto,
+            TertiaryRegistrationLoadConsequenceDtoBuilder> {
   /// Declared load kind named by the school policy
   @BuiltValueField(wireName: r'kind')
   String get kind;
@@ -42,9 +40,9 @@ abstract class TertiaryRegistrationLoadConsequenceDto
 
   TertiaryRegistrationLoadConsequenceDto._();
 
-  factory TertiaryRegistrationLoadConsequenceDto([
-    void updates(TertiaryRegistrationLoadConsequenceDtoBuilder b),
-  ]) = _$TertiaryRegistrationLoadConsequenceDto;
+  factory TertiaryRegistrationLoadConsequenceDto(
+          [void updates(TertiaryRegistrationLoadConsequenceDtoBuilder b)]) =
+      _$TertiaryRegistrationLoadConsequenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRegistrationLoadConsequenceDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$TertiaryRegistrationLoadConsequenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationLoadConsequenceDto,
-    _$TertiaryRegistrationLoadConsequenceDto,
+    _$TertiaryRegistrationLoadConsequenceDto
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TertiaryRegistrationLoadConsequenceDtoSerializer
     TertiaryRegistrationLoadConsequenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -42,13 +42,6 @@ const sampleResources: BookWithDetails[] = [
 ];
 
 describe('PhysicalBookGrid', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <PhysicalBookGrid books={sampleBooks} searchQuery="" categoryFilter="all" onBookClick={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('displays book count', () => {
     const { getByText } = wrap(
       <PhysicalBookGrid books={sampleBooks} searchQuery="" categoryFilter="all" onBookClick={vi.fn()} />
@@ -96,13 +89,6 @@ describe('PhysicalBookGrid', () => {
 });
 
 describe('DigitalResourceGrid', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <DigitalResourceGrid resources={sampleResources} onOpenResource={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders resource titles', () => {
     const { getByText } = wrap(
       <DigitalResourceGrid resources={sampleResources} onOpenResource={vi.fn()} />

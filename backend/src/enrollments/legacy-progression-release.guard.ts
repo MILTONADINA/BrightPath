@@ -24,11 +24,31 @@ export const LEGACY_PROGRESSION_ROUTES: readonly {
   suffix: string;
   operation: LearnerMembershipOperationId;
 }[] = [
-  { method: 'POST', suffix: '/enrollments/promote', operation: 'LEGACY_ENROLLMENT_PROMOTE' },
-  { method: 'POST', suffix: '/enrollments/batch-promote', operation: 'LEGACY_ENROLLMENT_BATCH_PROMOTE' },
-  { method: 'POST', suffix: '/enrollments/:id/transfer', operation: 'LEGACY_ENROLLMENT_TRANSFER' },
-  { method: 'POST', suffix: '/enrollments/:id/complete', operation: 'LEGACY_ENROLLMENT_COMPLETE' },
-  { method: 'PATCH', suffix: '/students/:id/status', operation: 'LEGACY_STUDENT_STATUS_TRANSITION' },
+  {
+    method: 'POST',
+    suffix: '/enrollments/promote',
+    operation: 'LEGACY_ENROLLMENT_PROMOTE',
+  },
+  {
+    method: 'POST',
+    suffix: '/enrollments/batch-promote',
+    operation: 'LEGACY_ENROLLMENT_BATCH_PROMOTE',
+  },
+  {
+    method: 'POST',
+    suffix: '/enrollments/:id/transfer',
+    operation: 'LEGACY_ENROLLMENT_TRANSFER',
+  },
+  {
+    method: 'POST',
+    suffix: '/enrollments/:id/complete',
+    operation: 'LEGACY_ENROLLMENT_COMPLETE',
+  },
+  {
+    method: 'PATCH',
+    suffix: '/students/:id/status',
+    operation: 'LEGACY_STUDENT_STATUS_TRANSITION',
+  },
 ];
 
 /**
@@ -51,7 +71,10 @@ export function releaseOperationDisabled(): DomainException {
   );
   // Raised before any read or write: the shared IdempotencyInterceptor may
   // release the key instead of holding it as INDETERMINATE (FR-003).
-  Object.defineProperty(error, 'provenNoEffect', { value: true, enumerable: false });
+  Object.defineProperty(error, 'provenNoEffect', {
+    value: true,
+    enumerable: false,
+  });
   return error;
 }
 

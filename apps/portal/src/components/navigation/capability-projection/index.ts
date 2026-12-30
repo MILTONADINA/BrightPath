@@ -21,6 +21,6 @@ export {
 export { useProjectedNavigation, type ProjectedNavigation, type ProjectedNavItem } from './useProjectedNavigation';
 export {
   CapabilityNavigationNotice,
-  noticeText,
   type CapabilityNavigationNoticeProps,
 } from './CapabilityNavigationNotice';
+export { noticeText } from './CapabilityNavigationNotice.helpers';

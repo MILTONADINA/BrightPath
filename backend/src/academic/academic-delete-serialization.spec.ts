@@ -93,8 +93,11 @@ function twoConnectionHarness() {
     lms_assignments: { count },
     student_program_enrollments: { count },
     competency_units: { count },
-    terms: { deleteMany },
-    grade_levels: { deleteMany },
+    terms: { deleteMany, findFirst: jest.fn(async () => null) },
+    grade_levels: {
+      deleteMany,
+      findFirst: jest.fn(async () => (parentExists ? { id: PARENT_ID } : null)),
+    },
     courses: { deleteMany },
     programs: { deleteMany },
   };

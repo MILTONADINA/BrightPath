@@ -21,7 +21,8 @@ export const WEB_NATIVE_CREDENTIAL_OPERATIONS = Object.freeze({
   SESSION_LIST: 'auth.web_session.sessions.list',
   SESSION_REVOKE_ONE: 'auth.web_session.sessions.revoke_one',
   SESSION_REVOKE_ALL: 'auth.web_session.sessions.revoke_all',
-  SESSION_LIST_OTHER_PRINCIPAL: 'auth.web_session.sessions.list_other_principal',
+  SESSION_LIST_OTHER_PRINCIPAL:
+    'auth.web_session.sessions.list_other_principal',
 } as const);
 
 export type WebNativeCredentialOperation =

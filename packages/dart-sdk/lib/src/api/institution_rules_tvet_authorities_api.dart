@@ -40,13 +40,13 @@ class InstitutionRulesTVETAuthoritiesApi {
   /// Returns a [Future] containing a [Response] with a [InstitutionRulesAccreditorsControllerAppendRegulator201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<InstitutionRulesAccreditorsControllerAppendRegulator201Response>
-  >
-  institutionRulesAccreditorsControllerAppendRegulator({
+          Response<
+              InstitutionRulesAccreditorsControllerAppendRegulator201Response>>
+      institutionRulesAccreditorsControllerAppendRegulator({
     required String id,
     required String idempotencyKey,
     required InstitutionRulesRegulatorVersionDto
-    institutionRulesRegulatorVersionDto,
+        institutionRulesRegulatorVersionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -55,11 +55,9 @@ class InstitutionRulesTVETAuthoritiesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/regulators/{id}/authority-versions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -68,7 +66,11 @@ class InstitutionRulesTVETAuthoritiesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -80,13 +82,14 @@ class InstitutionRulesTVETAuthoritiesApi {
 
     try {
       const _type = FullType(InstitutionRulesRegulatorVersionDto);
-      _bodyData = _serializers.serialize(
-        institutionRulesRegulatorVersionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(institutionRulesRegulatorVersionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -103,7 +106,7 @@ class InstitutionRulesTVETAuthoritiesApi {
     );
 
     InstitutionRulesAccreditorsControllerAppendRegulator201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -112,8 +115,7 @@ class InstitutionRulesTVETAuthoritiesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                InstitutionRulesAccreditorsControllerAppendRegulator201Response,
-              ),
+                  InstitutionRulesAccreditorsControllerAppendRegulator201Response),
             ) as InstitutionRulesAccreditorsControllerAppendRegulator201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -126,8 +128,7 @@ class InstitutionRulesTVETAuthoritiesApi {
     }
 
     return Response<
-      InstitutionRulesAccreditorsControllerAppendRegulator201Response
-    >(
+        InstitutionRulesAccreditorsControllerAppendRegulator201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -156,13 +157,13 @@ class InstitutionRulesTVETAuthoritiesApi {
   /// Returns a [Future] containing a [Response] with a [InstitutionRulesAccreditorsControllerAppendVocabulary201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<InstitutionRulesAccreditorsControllerAppendVocabulary201Response>
-  >
-  institutionRulesAccreditorsControllerAppendVocabulary({
+          Response<
+              InstitutionRulesAccreditorsControllerAppendVocabulary201Response>>
+      institutionRulesAccreditorsControllerAppendVocabulary({
     required String id,
     required String idempotencyKey,
     required InstitutionRulesVocabularyVersionDto
-    institutionRulesVocabularyVersionDto,
+        institutionRulesVocabularyVersionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -172,15 +173,9 @@ class InstitutionRulesTVETAuthoritiesApi {
   }) async {
     final _path = r'/api/v1/tvet/accreditors/{id}/vocabulary-versions'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -189,7 +184,11 @@ class InstitutionRulesTVETAuthoritiesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -201,13 +200,14 @@ class InstitutionRulesTVETAuthoritiesApi {
 
     try {
       const _type = FullType(InstitutionRulesVocabularyVersionDto);
-      _bodyData = _serializers.serialize(
-        institutionRulesVocabularyVersionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(institutionRulesVocabularyVersionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -224,7 +224,7 @@ class InstitutionRulesTVETAuthoritiesApi {
     );
 
     InstitutionRulesAccreditorsControllerAppendVocabulary201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -233,8 +233,7 @@ class InstitutionRulesTVETAuthoritiesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                InstitutionRulesAccreditorsControllerAppendVocabulary201Response,
-              ),
+                  InstitutionRulesAccreditorsControllerAppendVocabulary201Response),
             ) as InstitutionRulesAccreditorsControllerAppendVocabulary201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -247,8 +246,7 @@ class InstitutionRulesTVETAuthoritiesApi {
     }
 
     return Response<
-      InstitutionRulesAccreditorsControllerAppendVocabulary201Response
-    >(
+        InstitutionRulesAccreditorsControllerAppendVocabulary201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -277,9 +275,9 @@ class InstitutionRulesTVETAuthoritiesApi {
   /// Returns a [Future] containing a [Response] with a [InstitutionRulesAccreditorsControllerListVocabulary200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<InstitutionRulesAccreditorsControllerListVocabulary200Response>
-  >
-  institutionRulesAccreditorsControllerListAllVocabulary({
+          Response<
+              InstitutionRulesAccreditorsControllerListVocabulary200Response>>
+      institutionRulesAccreditorsControllerListAllVocabulary({
     required String organizationId,
     num? limit = 25,
     String? cursor,
@@ -293,10 +291,16 @@ class InstitutionRulesTVETAuthoritiesApi {
     final _path = r'/api/v1/tvet/accreditor-vocabulary-versions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -305,22 +309,13 @@ class InstitutionRulesTVETAuthoritiesApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -333,7 +328,7 @@ class InstitutionRulesTVETAuthoritiesApi {
     );
 
     InstitutionRulesAccreditorsControllerListVocabulary200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -342,8 +337,7 @@ class InstitutionRulesTVETAuthoritiesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                InstitutionRulesAccreditorsControllerListVocabulary200Response,
-              ),
+                  InstitutionRulesAccreditorsControllerListVocabulary200Response),
             ) as InstitutionRulesAccreditorsControllerListVocabulary200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -356,8 +350,7 @@ class InstitutionRulesTVETAuthoritiesApi {
     }
 
     return Response<
-      InstitutionRulesAccreditorsControllerListVocabulary200Response
-    >(
+        InstitutionRulesAccreditorsControllerListVocabulary200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -386,9 +379,9 @@ class InstitutionRulesTVETAuthoritiesApi {
   /// Returns a [Future] containing a [Response] with a [InstitutionRulesAccreditorsControllerListRegulators200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<InstitutionRulesAccreditorsControllerListRegulators200Response>
-  >
-  institutionRulesAccreditorsControllerListRegulators({
+          Response<
+              InstitutionRulesAccreditorsControllerListRegulators200Response>>
+      institutionRulesAccreditorsControllerListRegulators({
     required String organizationId,
     num? limit = 25,
     String? cursor,
@@ -402,10 +395,16 @@ class InstitutionRulesTVETAuthoritiesApi {
     final _path = r'/api/v1/tvet/regulator-authority-versions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -414,22 +413,13 @@ class InstitutionRulesTVETAuthoritiesApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -442,7 +432,7 @@ class InstitutionRulesTVETAuthoritiesApi {
     );
 
     InstitutionRulesAccreditorsControllerListRegulators200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -451,8 +441,7 @@ class InstitutionRulesTVETAuthoritiesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                InstitutionRulesAccreditorsControllerListRegulators200Response,
-              ),
+                  InstitutionRulesAccreditorsControllerListRegulators200Response),
             ) as InstitutionRulesAccreditorsControllerListRegulators200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -465,8 +454,7 @@ class InstitutionRulesTVETAuthoritiesApi {
     }
 
     return Response<
-      InstitutionRulesAccreditorsControllerListRegulators200Response
-    >(
+        InstitutionRulesAccreditorsControllerListRegulators200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -496,9 +484,9 @@ class InstitutionRulesTVETAuthoritiesApi {
   /// Returns a [Future] containing a [Response] with a [InstitutionRulesAccreditorsControllerListVocabulary200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<InstitutionRulesAccreditorsControllerListVocabulary200Response>
-  >
-  institutionRulesAccreditorsControllerListVocabulary({
+          Response<
+              InstitutionRulesAccreditorsControllerListVocabulary200Response>>
+      institutionRulesAccreditorsControllerListVocabulary({
     required String id,
     required String organizationId,
     num? limit = 25,
@@ -512,21 +500,21 @@ class InstitutionRulesTVETAuthoritiesApi {
   }) async {
     final _path = r'/api/v1/tvet/accreditors/{id}/vocabulary-versions'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -535,22 +523,13 @@ class InstitutionRulesTVETAuthoritiesApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -563,7 +542,7 @@ class InstitutionRulesTVETAuthoritiesApi {
     );
 
     InstitutionRulesAccreditorsControllerListVocabulary200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -572,8 +551,7 @@ class InstitutionRulesTVETAuthoritiesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                InstitutionRulesAccreditorsControllerListVocabulary200Response,
-              ),
+                  InstitutionRulesAccreditorsControllerListVocabulary200Response),
             ) as InstitutionRulesAccreditorsControllerListVocabulary200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -586,8 +564,7 @@ class InstitutionRulesTVETAuthoritiesApi {
     }
 
     return Response<
-      InstitutionRulesAccreditorsControllerListVocabulary200Response
-    >(
+        InstitutionRulesAccreditorsControllerListVocabulary200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

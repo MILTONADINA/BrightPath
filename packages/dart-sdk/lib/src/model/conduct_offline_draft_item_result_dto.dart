@@ -18,10 +18,8 @@ part 'conduct_offline_draft_item_result_dto.g.dart';
 @BuiltValue()
 abstract class ConductOfflineDraftItemResultDto
     implements
-        Built<
-          ConductOfflineDraftItemResultDto,
-          ConductOfflineDraftItemResultDtoBuilder
-        > {
+        Built<ConductOfflineDraftItemResultDto,
+            ConductOfflineDraftItemResultDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -34,9 +32,9 @@ abstract class ConductOfflineDraftItemResultDto
 
   ConductOfflineDraftItemResultDto._();
 
-  factory ConductOfflineDraftItemResultDto([
-    void updates(ConductOfflineDraftItemResultDtoBuilder b),
-  ]) = _$ConductOfflineDraftItemResultDto;
+  factory ConductOfflineDraftItemResultDto(
+          [void updates(ConductOfflineDraftItemResultDtoBuilder b)]) =
+      _$ConductOfflineDraftItemResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductOfflineDraftItemResultDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$ConductOfflineDraftItemResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConductOfflineDraftItemResultDto,
-    _$ConductOfflineDraftItemResultDto,
+    _$ConductOfflineDraftItemResultDto
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$ConductOfflineDraftItemResultDtoSerializer
     yield r'issues';
     yield serializers.serialize(
       object.issues,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConductOfflineDraftItemResultDtoIssuesEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ConductOfflineDraftItemResultDtoIssuesEnum)]),
     );
   }
 
@@ -87,11 +84,9 @@ class _$ConductOfflineDraftItemResultDtoSerializer
     ConductOfflineDraftItemResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +118,8 @@ class _$ConductOfflineDraftItemResultDtoSerializer
         case r'issues':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductOfflineDraftItemResultDtoIssuesEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(ConductOfflineDraftItemResultDtoIssuesEnum)]),
           ) as BuiltList<ConductOfflineDraftItemResultDtoIssuesEnum>;
           result.issues.replace(valueDes);
           break;
@@ -164,18 +158,18 @@ class ConductOfflineDraftItemResultDtoIssuesEnum extends EnumClass {
       _$conductOfflineDraftItemResultDtoIssuesEnum_NARRATIVE_BLANK;
   @BuiltValueEnumConst(wireName: r'OCCURRED_AFTER_REPORTED')
   static const ConductOfflineDraftItemResultDtoIssuesEnum
-  OCCURRED_AFTER_REPORTED =
+      OCCURRED_AFTER_REPORTED =
       _$conductOfflineDraftItemResultDtoIssuesEnum_OCCURRED_AFTER_REPORTED;
   @BuiltValueEnumConst(wireName: r'REPORTED_IN_FUTURE')
   static const ConductOfflineDraftItemResultDtoIssuesEnum REPORTED_IN_FUTURE =
       _$conductOfflineDraftItemResultDtoIssuesEnum_REPORTED_IN_FUTURE;
   @BuiltValueEnumConst(wireName: r'DUPLICATE_INTENT_IN_BATCH')
   static const ConductOfflineDraftItemResultDtoIssuesEnum
-  DUPLICATE_INTENT_IN_BATCH =
+      DUPLICATE_INTENT_IN_BATCH =
       _$conductOfflineDraftItemResultDtoIssuesEnum_DUPLICATE_INTENT_IN_BATCH;
 
   static Serializer<ConductOfflineDraftItemResultDtoIssuesEnum>
-  get serializer => _$conductOfflineDraftItemResultDtoIssuesEnumSerializer;
+      get serializer => _$conductOfflineDraftItemResultDtoIssuesEnumSerializer;
 
   const ConductOfflineDraftItemResultDtoIssuesEnum._(String name) : super(name);
 

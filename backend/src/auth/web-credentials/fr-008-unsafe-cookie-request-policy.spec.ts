@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies AppModule registers the BFF intake gate before every subscription and resource guard.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -177,6 +178,10 @@ describe('FR-008 unsafe cookie request policy', () => {
     );
     const intake = source.indexOf('useClass: BffIntakeGate');
     expect(intake).toBeGreaterThan(-1);
+    // The registered class is the intake gate module's export, not a look-alike.
+    expect(source).toMatch(
+      /import \{\s*AmbiguousCredentialGuard,\s*BffIntakeGate,\s*\} from '\.\/auth\/bff-intake\.gate';/,
+    );
     for (const later of [
       'useClass: SubscriptionGuard',
       'useClass: MustChangePasswordGuard',

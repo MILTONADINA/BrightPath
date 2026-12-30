@@ -174,9 +174,12 @@ describe('helper functions', () => {
     expect(getByText('Urgent')).toBeTruthy();
   });
 
-  it('getCategoryIcon returns element for electrical', () => {
-    const { container } = render(<>{getCategoryIcon('electrical')}</>);
-    expect(container).toBeTruthy();
+  it('getCategoryIcon maps electrical to the lightbulb icon and unknown categories to the construction icon', () => {
+    const { container, unmount } = render(<>{getCategoryIcon('electrical')}</>);
+    expect(container.querySelector('svg')).toHaveAttribute('data-testid', 'LightbulbIcon');
+    unmount();
+    const other = render(<>{getCategoryIcon('gardening')}</>);
+    expect(other.container.querySelector('svg')).toHaveAttribute('data-testid', 'ConstructionIcon');
   });
 
   it('getCategoryIcon renders a real icon for plumbing (no ReferenceError)', () => {

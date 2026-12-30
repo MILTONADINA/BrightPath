@@ -33,7 +33,9 @@ function expectDenied(fn: () => unknown): void {
     fn();
   } catch (error) {
     expect(error).toBeInstanceOf(DomainException);
-    expect((error as DomainException).code).toBe(ErrorCode.OPERATION_NOT_PERMITTED);
+    expect((error as DomainException).code).toBe(
+      ErrorCode.OPERATION_NOT_PERMITTED,
+    );
     expect((error as DomainException).getStatus()).toBe(403);
     return;
   }
@@ -44,14 +46,20 @@ describe('FR-007 upload admission (BP-UX-DRAFT-FILE-001)', () => {
   it('FR-007 denies every upload under a signed FIRST_SCHOOL_PORTAL_V1 profile', () => {
     const guard = new UploadAdmissionGuard(signedV1);
     expectDenied(() => guard.canActivate(httpContext('application/json')));
-    expectDenied(() => guard.canActivate(httpContext('multipart/form-data; boundary=x')));
+    expectDenied(() =>
+      guard.canActivate(httpContext('multipart/form-data; boundary=x')),
+    );
   });
 
   it('FR-007 denies with the unsigned empty profile and with no profile bound', () => {
     expectDenied(() =>
-      new UploadAdmissionGuard(UNSIGNED_EMPTY_RELEASE_PROFILE).canActivate(httpContext()),
+      new UploadAdmissionGuard(UNSIGNED_EMPTY_RELEASE_PROFILE).canActivate(
+        httpContext(),
+      ),
     );
-    expectDenied(() => new UploadAdmissionGuard(undefined).canActivate(httpContext()));
+    expectDenied(() =>
+      new UploadAdmissionGuard(undefined).canActivate(httpContext()),
+    );
   });
 
   it('FR-007 an unsigned profile contributes no profile id (cannot be claimed)', () => {
@@ -64,7 +72,9 @@ describe('FR-007 upload admission (BP-UX-DRAFT-FILE-001)', () => {
     const saved = process.env.NODE_ENV;
     process.env.NODE_ENV = 'development';
     try {
-      expectDenied(() => new UploadAdmissionGuard(signedV1).canActivate(httpContext()));
+      expectDenied(() =>
+        new UploadAdmissionGuard(signedV1).canActivate(httpContext()),
+      );
     } finally {
       process.env.NODE_ENV = saved;
     }
@@ -72,7 +82,9 @@ describe('FR-007 upload admission (BP-UX-DRAFT-FILE-001)', () => {
 
   it('FR-007 the mixed-route guard refuses a multipart file but admits JSON metadata', () => {
     const guard = new MultipartUploadAdmissionGuard(signedV1);
-    expectDenied(() => guard.canActivate(httpContext('multipart/form-data; boundary=b')));
+    expectDenied(() =>
+      guard.canActivate(httpContext('multipart/form-data; boundary=b')),
+    );
     expectDenied(() => guard.canActivate(httpContext('  Multipart/Form-Data')));
     expect(guard.canActivate(httpContext('application/json'))).toBe(true);
     expect(guard.canActivate(httpContext())).toBe(true);

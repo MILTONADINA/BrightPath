@@ -34,8 +34,16 @@ export interface FeaturePhoneProviderVerdict {
 
 export interface FeaturePhoneProviderAdapter {
   readonly provider: string;
+  /** Verify the exact capped wire bytes before parsing or semantic validation. */
+  authenticate(input: {
+    provider: string;
+    headers: Record<string, string | string[] | undefined>;
+    rawBody: Buffer;
+  }): Promise<boolean>;
   verify(input: FeaturePhoneWebhookInput): Promise<FeaturePhoneProviderVerdict>;
 }
 
 /** Nest injection token for the registered adapters (empty by default). */
-export const FEATURE_PHONE_PROVIDER_ADAPTERS = Symbol('FEATURE_PHONE_PROVIDER_ADAPTERS');
+export const FEATURE_PHONE_PROVIDER_ADAPTERS = Symbol(
+  'FEATURE_PHONE_PROVIDER_ADAPTERS',
+);

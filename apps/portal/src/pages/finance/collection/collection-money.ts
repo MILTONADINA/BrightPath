@@ -47,7 +47,7 @@ function decimalSeparator(locale: string | undefined): string {
  * An amount that is not an exact decimal or lacks a valid currency renders as
  * an explicit "Amount unavailable" instead of an invented value.
  */
-export function formatMoney(
+export function formatCollectionMoney(
   money: CollectionMoney | null | undefined,
   locale?: string,
 ): string {

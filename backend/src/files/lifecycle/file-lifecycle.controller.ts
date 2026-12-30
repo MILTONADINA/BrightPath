@@ -39,12 +39,20 @@ import { FileConfirmationService } from './file-confirmation.service';
 
 /** Staff only; guardian/student surfaces stay disabled. Grants decide further. */
 const FILE_STAFF_ROLES = [
-  UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.OWNER,
-  UserRole.BURSAR, UserRole.LIBRARIAN, UserRole.NURSE, UserRole.COUNSELOR,
-  UserRole.HOD, UserRole.LECTURER,
+  UserRole.ADMIN,
+  UserRole.TEACHER,
+  UserRole.PRINCIPAL,
+  UserRole.OWNER,
+  UserRole.BURSAR,
+  UserRole.LIBRARIAN,
+  UserRole.NURSE,
+  UserRole.COUNSELOR,
+  UserRole.HOD,
+  UserRole.LECTURER,
 ];
 const PER_PRINCIPAL = { long: { limit: 10, ttl: 60_000 } };
-const DISABLED = 'RELEASE.OPERATION.DISABLED while OWNER-FILE-001 holds (FR-018).';
+const DISABLED =
+  'RELEASE.OPERATION.DISABLED while OWNER-FILE-001 holds (FR-018).';
 // FR-007/FR-016: reserve/reacquire responses carry the capability, so they
 // never enter the shared idempotency_keys cache (INTENT_ONLY). Replay safety is
 // intent_id under the tenant lock (reserve) and the offset CAS (reacquire).
@@ -56,7 +64,9 @@ const DISABLED = 'RELEASE.OPERATION.DISABLED while OWNER-FILE-001 holds (FR-018)
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'OPERATION.NOT_PERMITTED or quota refusal' })
+@ApiForbiddenResponse({
+  description: 'OPERATION.NOT_PERMITTED or quota refusal',
+})
 @ApiNotFoundResponse({ description: `FILE.NOT_FOUND, or ${DISABLED}` })
 @ApiTooManyRequestsResponse({ description: 'Rate limited; see Retry-After' })
 @Controller('files/reservations')
@@ -81,7 +91,9 @@ export class FileLifecycleController {
   })
   @ApiOkResponse({ type: DurableProcessFileReservationResponseDto })
   @ApiBadRequestResponse({ description: 'VALIDATION.FIELD_INVALID' })
-  @ApiConflictResponse({ description: 'FILE.RESERVATION.INVALID or FILE.STATE.CONFLICT' })
+  @ApiConflictResponse({
+    description: 'FILE.RESERVATION.INVALID or FILE.STATE.CONFLICT',
+  })
   reacquire(
     @Param('ref') ref: string,
     @Body() dto: DurableProcessReacquireFileDto,

@@ -7,6 +7,13 @@ import { GradesOwnershipService } from './grades-ownership.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 
+// The BP-GRADE-DRAFT-001 grant is held here; it is proven against a
+// predicate-applying fake in grades-write-authority.FR-004.spec.ts. This suite
+// pins the import error text after it.
+jest.mock('./grades-write-authority.helper', () => ({
+  assertGradeDraftsAuthorable: jest.fn().mockResolvedValue(undefined),
+}));
+
 /**
  * INV-SEC-005 — the per-row messages of POST /grades/assessments/:id/import are
  * the body of a 201, so the global HttpExceptionFilter never sees them and

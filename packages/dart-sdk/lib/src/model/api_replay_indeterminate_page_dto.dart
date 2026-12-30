@@ -18,10 +18,8 @@ part 'api_replay_indeterminate_page_dto.g.dart';
 @BuiltValue()
 abstract class ApiReplayIndeterminatePageDto
     implements
-        Built<
-          ApiReplayIndeterminatePageDto,
-          ApiReplayIndeterminatePageDtoBuilder
-        > {
+        Built<ApiReplayIndeterminatePageDto,
+            ApiReplayIndeterminatePageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<ApiReplayIndeterminateItemDto> get items;
 
@@ -30,9 +28,9 @@ abstract class ApiReplayIndeterminatePageDto
 
   ApiReplayIndeterminatePageDto._();
 
-  factory ApiReplayIndeterminatePageDto([
-    void updates(ApiReplayIndeterminatePageDtoBuilder b),
-  ]) = _$ApiReplayIndeterminatePageDto;
+  factory ApiReplayIndeterminatePageDto(
+          [void updates(ApiReplayIndeterminatePageDtoBuilder b)]) =
+      _$ApiReplayIndeterminatePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiReplayIndeterminatePageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$ApiReplayIndeterminatePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiReplayIndeterminatePageDto,
-    _$ApiReplayIndeterminatePageDto,
+    _$ApiReplayIndeterminatePageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$ApiReplayIndeterminatePageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ApiReplayIndeterminateItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ApiReplayIndeterminateItemDto)]),
     );
     if (object.nextCursor != null) {
       yield r'next_cursor';
@@ -80,11 +77,9 @@ class _$ApiReplayIndeterminatePageDtoSerializer
     ApiReplayIndeterminatePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$ApiReplayIndeterminatePageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ApiReplayIndeterminateItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ApiReplayIndeterminateItemDto)]),
           ) as BuiltList<ApiReplayIndeterminateItemDto>;
           result.items.replace(valueDes);
           break;

@@ -28,7 +28,6 @@ const report = {
   status: 'pending',
 };
 
-let totalWeight = 0;
 let weightedScore = 0;
 
 // Category weights (must sum to 100)
@@ -112,7 +111,7 @@ try {
     techFoundation.checks.tests = { status: 'fail', message: 'No tests found or tests failed' };
     techFoundation.issues.push('Test suite not passing');
   }
-} catch (error) {
+} catch {
   techFoundation.checks.tests = { status: 'error', message: 'Could not run tests' };
   techFoundation.recommendations.push('Ensure test suite can run in CI/CD');
 }
@@ -157,7 +156,6 @@ try {
 techFoundation.score = Math.min(techFoundation.score, 40); // Max 40 points
 report.categories.technicalFoundation = techFoundation;
 weightedScore += (techFoundation.score / 40) * techFoundation.weight;
-totalWeight += techFoundation.weight;
 
 console.log(`   ✅ Technical Foundation: ${techFoundation.score}/40 (${((techFoundation.score/40)*100).toFixed(1)}%)\n`);
 
@@ -213,7 +211,7 @@ try {
         security.issues.push(`${total} security vulnerabilities`);
         security.score += 5; // Partial credit for checking
       }
-    } catch (error) {
+    } catch {
       security.checks.dependencies = { status: 'warning', message: 'Could not run npm audit' };
       security.recommendations.push('Run npm audit to check for vulnerabilities');
       security.score += 5;
@@ -285,7 +283,6 @@ security.score += 5; // Partial credit for awareness
 security.score = Math.min(security.score, 40); // Max 40 points
 report.categories.security = security;
 weightedScore += (security.score / 40) * security.weight;
-totalWeight += security.weight;
 
 console.log(`   ✅ Security: ${security.score}/40 (${((security.score/40)*100).toFixed(1)}%)\n`);
 
@@ -410,7 +407,6 @@ try {
 performance.score = Math.min(performance.score, 30); // Max 30 points
 report.categories.performance = performance;
 weightedScore += (performance.score / 30) * performance.weight;
-totalWeight += performance.weight;
 
 console.log(`   ✅ Performance: ${performance.score}/30 (${((performance.score/30)*100).toFixed(1)}%)\n`);
 
@@ -482,7 +478,7 @@ try {
     infrastructure.recommendations.push('Set up CI/CD pipeline for automated deployments');
     infrastructure.score += 2;
   }
-} catch (error) {
+} catch {
   infrastructure.checks.cicd = { status: 'warning', message: 'CI/CD check failed' };
   infrastructure.score += 2;
 }
@@ -499,7 +495,6 @@ infrastructure.score += 2; // Partial credit
 infrastructure.score = Math.min(infrastructure.score, 30); // Max 30 points
 report.categories.infrastructure = infrastructure;
 weightedScore += (infrastructure.score / 30) * infrastructure.weight;
-totalWeight += infrastructure.weight;
 
 console.log(`   ✅ Infrastructure: ${infrastructure.score}/30 (${((infrastructure.score/30)*100).toFixed(1)}%)\n`);
 
@@ -554,7 +549,6 @@ try {
 operations.score = Math.min(operations.score, 20); // Max 20 points
 report.categories.operations = operations;
 weightedScore += (operations.score / 20) * operations.weight;
-totalWeight += operations.weight;
 
 console.log(`   ✅ Operations: ${operations.score}/20 (${((operations.score/20)*100).toFixed(1)}%)\n`);
 
@@ -632,7 +626,6 @@ try {
 documentation.score = Math.min(documentation.score, 20); // Max 20 points
 report.categories.documentation = documentation;
 weightedScore += (documentation.score / 20) * documentation.weight;
-totalWeight += documentation.weight;
 
 console.log(`   ✅ Documentation: ${documentation.score}/20 (${((documentation.score/20)*100).toFixed(1)}%)\n`);
 
@@ -685,7 +678,6 @@ try {
 compliance.score = Math.min(compliance.score, 10); // Max 10 points
 report.categories.compliance = compliance;
 weightedScore += (compliance.score / 10) * compliance.weight;
-totalWeight += compliance.weight;
 
 console.log(`   ✅ Compliance: ${compliance.score}/10 (${((compliance.score/10)*100).toFixed(1)}%)\n`);
 
@@ -728,7 +720,6 @@ try {
 userExperience.score = Math.min(userExperience.score, 10); // Max 10 points
 report.categories.userExperience = userExperience;
 weightedScore += (userExperience.score / 10) * userExperience.weight;
-totalWeight += userExperience.weight;
 
 console.log(`   ✅ User Experience: ${userExperience.score}/10 (${((userExperience.score/10)*100).toFixed(1)}%)\n`);
 

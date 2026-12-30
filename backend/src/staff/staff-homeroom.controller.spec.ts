@@ -24,10 +24,6 @@ describe('StaffHomeroomController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates with the caller sub, target id, and classId', async () => {
     service.isHomeroomTeacher.mockResolvedValue({ isHomeroomTeacher: true });
     const authorizedRoleRows = [

@@ -27,9 +27,9 @@ abstract class SyncDatasetCapacityDto
 
   SyncDatasetCapacityDto._();
 
-  factory SyncDatasetCapacityDto([
-    void updates(SyncDatasetCapacityDtoBuilder b),
-  ]) = _$SyncDatasetCapacityDto;
+  factory SyncDatasetCapacityDto(
+          [void updates(SyncDatasetCapacityDtoBuilder b)]) =
+      _$SyncDatasetCapacityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncDatasetCapacityDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$SyncDatasetCapacityDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncDatasetCapacityDto,
-    _$SyncDatasetCapacityDto,
+    _$SyncDatasetCapacityDto
   ];
 
   @override
@@ -58,10 +58,8 @@ class _$SyncDatasetCapacityDtoSerializer
     yield r'max_rows';
     yield serializers.serialize(
       object.maxRows,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(int),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(int)]),
     );
     yield r'max_bytes';
     yield object.maxBytes == null
@@ -78,11 +76,9 @@ class _$SyncDatasetCapacityDtoSerializer
     SyncDatasetCapacityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -100,10 +96,8 @@ class _$SyncDatasetCapacityDtoSerializer
         case r'max_rows':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(int),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(int)]),
           ) as BuiltMap<String, int>;
           result.maxRows.replace(valueDes);
           break;

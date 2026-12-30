@@ -12,7 +12,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => h.online.value }));
 
 import { directoryQuery } from '@/lib/api/alumni-directory';
-import { pruneFilters } from '@/pages/alumni/directory/directory-ui';
+import { pruneFilters } from '@/pages/alumni/directory/directory-ui.helpers';
 import { PROFILE_A, PROFILE_B, count, entry, page, renderDirectory, routeGets, sentQuery } from './directory-fixtures';
 
 beforeEach(() => {

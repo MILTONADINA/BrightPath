@@ -16,9 +16,9 @@ import Typography from '@mui/material/Typography';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { classifyAlumniConsentError } from '@/lib/api/alumni-consent';
 import { DENIED_COPY, ERROR_COPY, UNAVAILABLE_COPY } from './alumni-consent-view-model';
+import { TARGET_SX } from './AlumniConsentSection.helpers';
 
 /** UX_SPEC section 7: 48 x 48 CSS px minimum targets. */
-export const TARGET_SX = { minHeight: 48, minWidth: 48 } as const;
 
 interface Props<T> {
   id: string;

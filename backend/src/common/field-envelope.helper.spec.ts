@@ -7,8 +7,9 @@ import {
 const A = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const B = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 
-const ring = (versions: ConstructorParameters<typeof FieldKeyring>[0]['versions']) =>
-  new FieldKeyring({ purpose: 'FIELD_ENCRYPTION', versions });
+const ring = (
+  versions: ConstructorParameters<typeof FieldKeyring>[0]['versions'],
+) => new FieldKeyring({ purpose: 'FIELD_ENCRYPTION', versions });
 
 describe('FieldKeyring (feature 80)', () => {
   it('FR-003 ciphertext carries algorithm and key id and the active version encrypts', () => {
@@ -20,7 +21,9 @@ describe('FieldKeyring (feature 80)', () => {
   });
 
   it('FR-003 every retained version decrypts after rotation; RETIRED does not', () => {
-    const old = ring([{ key_id: 'k1', state: 'ACTIVE', secret: A }]).encrypt('v');
+    const old = ring([{ key_id: 'k1', state: 'ACTIVE', secret: A }]).encrypt(
+      'v',
+    );
     const rotated = ring([
       { key_id: 'k1', state: 'DECRYPT_ONLY', secret: A },
       { key_id: 'k2', state: 'ACTIVE', secret: B },
@@ -37,7 +40,12 @@ describe('FieldKeyring (feature 80)', () => {
     const k = ring([{ key_id: 'k1', state: 'ACTIVE', secret: A }]);
     const ct = k.encrypt('v');
     const tampered = `${ct.slice(0, -2)}${ct.endsWith('AA') ? 'BB' : 'AA'}`;
-    for (const bad of [tampered, 'plain legacy text', 'bp1.A256GCM.k9.AAAA', 'bp1.bad']) {
+    for (const bad of [
+      tampered,
+      'plain legacy text',
+      'bp1.A256GCM.k9.AAAA',
+      'bp1.bad',
+    ]) {
       try {
         k.decrypt(bad);
         throw new Error('decrypt returned');
@@ -55,7 +63,9 @@ describe('FieldKeyring (feature 80)', () => {
       purpose: 'CURSOR_SIGNING',
       versions: [{ key_id: 'k1', state: 'ACTIVE', secret: A }],
     });
-    expect(() => cursor.decrypt(field.encrypt('v'))).toThrow(DecryptionFailedError);
+    expect(() => cursor.decrypt(field.encrypt('v'))).toThrow(
+      DecryptionFailedError,
+    );
   });
 
   it('FR-006 blind index needs the BLIND_INDEX keyring and is domain-separated', () => {
@@ -70,7 +80,11 @@ describe('FieldKeyring (feature 80)', () => {
   });
 
   it('US-80.1 a keyring without exactly one ACTIVE version or with a short root is refused', () => {
-    expect(() => ring([{ key_id: 'k1', state: 'DECRYPT_ONLY', secret: A }])).toThrow();
-    expect(() => ring([{ key_id: 'k1', state: 'ACTIVE', secret: 'short' }])).toThrow();
+    expect(() =>
+      ring([{ key_id: 'k1', state: 'DECRYPT_ONLY', secret: A }]),
+    ).toThrow();
+    expect(() =>
+      ring([{ key_id: 'k1', state: 'ACTIVE', secret: 'short' }]),
+    ).toThrow();
   });
 });

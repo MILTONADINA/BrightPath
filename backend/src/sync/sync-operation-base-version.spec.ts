@@ -10,6 +10,10 @@ import {
   STORED_CONFLICT_ID,
   withOperationDefaults,
 } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';
@@ -44,6 +48,10 @@ function operation(
 describe('SyncOperationService base version (FR-007 stale-base refusal)', () => {
   let service: SyncOperationService;
   const mockUpsert = { upsert: jest.fn() };
+  // The runner's write, after its authorization point: the upsert calls the
+  // `admitted` hook (7th argument: the base-version answer and the claim)
+  // before writing, exactly as upsertAttendance does (sync-target-admitted).
+  const mockWrite = jest.fn();
   const mockHelper = { softDeleteSafe: jest.fn() };
   const mockAuthz = { assertCanDelete: jest.fn() };
   const mockFindFirst = jest.fn();
@@ -59,12 +67,19 @@ describe('SyncOperationService base version (FR-007 stale-base refusal)', () => 
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockUpsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
+    mockUpsert.upsert.mockImplementation(async (...args: unknown[]) => {
+      await (args[6] as () => Promise<void>)();
+      mockWrite();
+      return { success: true, id: RECORD_ID };
+    });
     service = new SyncOperationService(
       mockHelper as unknown as SyncHelperService,
       mockUpsert as unknown as SyncUpsertService,
       mockAuthz as unknown as SyncDeleteAuthzService,
-      withOperationDefaults(mockPrisma),
+      withOperationDefaults({
+        ...captureGrantStore(ANY_TEACHER_CAPTURE),
+        ...mockPrisma,
+      }),
     );
   });
 
@@ -98,7 +113,7 @@ describe('SyncOperationService base version (FR-007 stale-base refusal)', () => 
       server_updated_at: '2026-11-10T10:00:00.000Z',
     });
     expect(details).toHaveProperty('server_version');
-    expect(mockUpsert.upsert).not.toHaveBeenCalled();
+    expect(mockWrite).not.toHaveBeenCalled();
   });
 
   it('FR-007: the stale-base read is predicated on the caller tenant and record id', async () => {
@@ -145,7 +160,7 @@ describe('SyncOperationService base version (FR-007 stale-base refusal)', () => 
     expect((err as DomainException).code).toBe(
       ErrorCode.SYNC_BASE_VERSION_REQUIRED,
     );
-    expect(mockUpsert.upsert).not.toHaveBeenCalled();
+    expect(mockWrite).not.toHaveBeenCalled();
     expect(mockPrisma.sync_operation_intents.createMany).not.toHaveBeenCalled();
   });
 

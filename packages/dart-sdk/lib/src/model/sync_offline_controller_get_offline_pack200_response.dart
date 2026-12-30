@@ -20,10 +20,8 @@ part 'sync_offline_controller_get_offline_pack200_response.g.dart';
 @BuiltValue()
 abstract class SyncOfflineControllerGetOfflinePack200Response
     implements
-        Built<
-          SyncOfflineControllerGetOfflinePack200Response,
-          SyncOfflineControllerGetOfflinePack200ResponseBuilder
-        > {
+        Built<SyncOfflineControllerGetOfflinePack200Response,
+            SyncOfflineControllerGetOfflinePack200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class SyncOfflineControllerGetOfflinePack200Response
 
   SyncOfflineControllerGetOfflinePack200Response._();
 
-  factory SyncOfflineControllerGetOfflinePack200Response([
-    void updates(SyncOfflineControllerGetOfflinePack200ResponseBuilder b),
-  ]) = _$SyncOfflineControllerGetOfflinePack200Response;
+  factory SyncOfflineControllerGetOfflinePack200Response(
+          [void updates(
+              SyncOfflineControllerGetOfflinePack200ResponseBuilder b)]) =
+      _$SyncOfflineControllerGetOfflinePack200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SyncOfflineControllerGetOfflinePack200ResponseBuilder b,
-  ) => b;
+          SyncOfflineControllerGetOfflinePack200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SyncOfflineControllerGetOfflinePack200Response>
-  get serializer =>
-      _$SyncOfflineControllerGetOfflinePack200ResponseSerializer();
+      get serializer =>
+          _$SyncOfflineControllerGetOfflinePack200ResponseSerializer();
 }
 
 class _$SyncOfflineControllerGetOfflinePack200ResponseSerializer
@@ -59,7 +58,7 @@ class _$SyncOfflineControllerGetOfflinePack200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SyncOfflineControllerGetOfflinePack200Response,
-    _$SyncOfflineControllerGetOfflinePack200Response,
+    _$SyncOfflineControllerGetOfflinePack200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$SyncOfflineControllerGetOfflinePack200ResponseSerializer
     SyncOfflineControllerGetOfflinePack200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

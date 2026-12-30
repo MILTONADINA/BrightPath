@@ -20,10 +20,8 @@ part 'tertiary_attendance_notices_controller_issue_notice201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceNoticesControllerIssueNotice201Response
     implements
-        Built<
-          TertiaryAttendanceNoticesControllerIssueNotice201Response,
-          TertiaryAttendanceNoticesControllerIssueNotice201ResponseBuilder
-        > {
+        Built<TertiaryAttendanceNoticesControllerIssueNotice201Response,
+            TertiaryAttendanceNoticesControllerIssueNotice201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class TertiaryAttendanceNoticesControllerIssueNotice201Response
 
   TertiaryAttendanceNoticesControllerIssueNotice201Response._();
 
-  factory TertiaryAttendanceNoticesControllerIssueNotice201Response([
-    void updates(
-      TertiaryAttendanceNoticesControllerIssueNotice201ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAttendanceNoticesControllerIssueNotice201Response;
+  factory TertiaryAttendanceNoticesControllerIssueNotice201Response(
+          [void updates(
+              TertiaryAttendanceNoticesControllerIssueNotice201ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendanceNoticesControllerIssueNotice201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceNoticesControllerIssueNotice201ResponseBuilder b,
-  ) => b;
+          TertiaryAttendanceNoticesControllerIssueNotice201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAttendanceNoticesControllerIssueNotice201Response>
-  get serializer =>
-      _$TertiaryAttendanceNoticesControllerIssueNotice201ResponseSerializer();
+      get serializer =>
+          _$TertiaryAttendanceNoticesControllerIssueNotice201ResponseSerializer();
 }
 
 class _$TertiaryAttendanceNoticesControllerIssueNotice201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceNoticesControllerIssueNotice201Response
-        > {
+            TertiaryAttendanceNoticesControllerIssueNotice201Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceNoticesControllerIssueNotice201Response,
-    _$TertiaryAttendanceNoticesControllerIssueNotice201Response,
+    _$TertiaryAttendanceNoticesControllerIssueNotice201Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$TertiaryAttendanceNoticesControllerIssueNotice201ResponseSerializer
     TertiaryAttendanceNoticesControllerIssueNotice201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$TertiaryAttendanceNoticesControllerIssueNotice201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendanceNoticesControllerIssueNotice201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -16,10 +16,8 @@ part 'grades_update_assessment_status_dto.g.dart';
 @BuiltValue()
 abstract class GradesUpdateAssessmentStatusDto
     implements
-        Built<
-          GradesUpdateAssessmentStatusDto,
-          GradesUpdateAssessmentStatusDtoBuilder
-        > {
+        Built<GradesUpdateAssessmentStatusDto,
+            GradesUpdateAssessmentStatusDtoBuilder> {
   /// New status for the assessment
   @BuiltValueField(wireName: r'status')
   GradesUpdateAssessmentStatusDtoStatusEnum get status;
@@ -27,9 +25,9 @@ abstract class GradesUpdateAssessmentStatusDto
 
   GradesUpdateAssessmentStatusDto._();
 
-  factory GradesUpdateAssessmentStatusDto([
-    void updates(GradesUpdateAssessmentStatusDtoBuilder b),
-  ]) = _$GradesUpdateAssessmentStatusDto;
+  factory GradesUpdateAssessmentStatusDto(
+          [void updates(GradesUpdateAssessmentStatusDtoBuilder b)]) =
+      _$GradesUpdateAssessmentStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GradesUpdateAssessmentStatusDtoBuilder b) => b;
@@ -44,7 +42,7 @@ class _$GradesUpdateAssessmentStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     GradesUpdateAssessmentStatusDto,
-    _$GradesUpdateAssessmentStatusDto,
+    _$GradesUpdateAssessmentStatusDto
   ];
 
   @override
@@ -68,11 +66,9 @@ class _$GradesUpdateAssessmentStatusDtoSerializer
     GradesUpdateAssessmentStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -90,9 +86,8 @@ class _$GradesUpdateAssessmentStatusDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              GradesUpdateAssessmentStatusDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(GradesUpdateAssessmentStatusDtoStatusEnum),
           ) as GradesUpdateAssessmentStatusDtoStatusEnum;
           result.status = valueDes;
           break;

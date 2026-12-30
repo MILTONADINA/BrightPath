@@ -64,11 +64,6 @@ const baseInvoice = {
 };
 
 describe('InvoiceCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<InvoiceCard invoice={baseInvoice} />);
-    expect(container).toBeTruthy();
-  });
-
   it('displays invoice number', () => {
     wrap(<InvoiceCard invoice={baseInvoice} />);
     expect(screen.getByText('INV-001')).toBeTruthy();

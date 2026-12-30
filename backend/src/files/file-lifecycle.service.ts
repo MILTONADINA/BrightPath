@@ -141,6 +141,10 @@ export class FileLifecycleService {
     await this.transition(tenantId, fileId, 'QUARANTINED', 'USABLE', actorId, {
       promoted_path: to,
       promoted_version: promoted.version,
+      custody_state: 'USABLE',
+      verified_digest: row.confirmed_hash,
+      promoted_digest: promoted.sha256,
+      promoted_object_ref: to,
     });
     return { id: fileId, lifecycle_state: 'USABLE' as const, reason: null };
   }

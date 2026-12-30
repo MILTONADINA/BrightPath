@@ -15,7 +15,8 @@ jest.mock('../../common/capabilities/record-boundaries.capabilities', () =>
   jest.requireActual('./transfers.spec-helper').grantedCapabilitiesModule(),
 );
 
-const PROTECTED_REASON = 'Outstanding fee balance and a conduct incident on file';
+const PROTECTED_REASON =
+  'Outstanding fee balance and a conduct incident on file';
 
 async function completedTransfer() {
   const world = makeTransferWorld();
@@ -26,17 +27,24 @@ async function completedTransfer() {
     reason: PROTECTED_REASON,
     intent_id: randomUUID(),
   });
-  await service.destinationDecision(T.TENANT, T.DESTINATION_APPROVER, opened.id, {
-    decision: 'accept',
-    intent_id: randomUUID(),
-  });
+  await service.destinationDecision(
+    T.TENANT,
+    T.DESTINATION_APPROVER,
+    opened.id,
+    {
+      decision: 'accept',
+      intent_id: randomUUID(),
+    },
+  );
   return { ...world, service, id: opened.id };
 }
 
 describe('FR-036 transfer retains protected history and links no grant', () => {
   it('writes only the transfer record and its audit rows, never learner, finance, conduct, guardian, payer or role tables', async () => {
     const { state } = await completedTransfer();
-    const surface = new Set(TRANSFER_WRITE_SURFACE.map(([d, m]) => `${d}.${m}`));
+    const surface = new Set(
+      TRANSFER_WRITE_SURFACE.map(([d, m]) => `${d}.${m}`),
+    );
     for (const [delegate, method] of state.writes) {
       expect(surface.has(`${delegate}.${method}`)).toBe(true);
     }
@@ -61,7 +69,11 @@ describe('FR-036 transfer retains protected history and links no grant', () => {
 
   it('keeps the source reason (debt, conduct) at the source; the destination never sees it', async () => {
     const { service, id } = await completedTransfer();
-    const destinationView = await service.read(T.TENANT, T.DESTINATION_APPROVER, id);
+    const destinationView = await service.read(
+      T.TENANT,
+      T.DESTINATION_APPROVER,
+      id,
+    );
     expect(JSON.stringify(destinationView)).not.toContain(PROTECTED_REASON);
     const sourceView = await service.read(T.TENANT, T.SOURCE_APPROVER, id);
     expect(sourceView).toEqual(

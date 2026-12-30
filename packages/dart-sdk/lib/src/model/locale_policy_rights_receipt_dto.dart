@@ -17,10 +17,8 @@ part 'locale_policy_rights_receipt_dto.g.dart';
 @BuiltValue()
 abstract class LocalePolicyRightsReceiptDto
     implements
-        Built<
-          LocalePolicyRightsReceiptDto,
-          LocalePolicyRightsReceiptDtoBuilder
-        > {
+        Built<LocalePolicyRightsReceiptDto,
+            LocalePolicyRightsReceiptDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   LocalePolicyRightsReceiptDtoStatusEnum get status;
   // enum statusEnum {  received,  };
@@ -30,9 +28,9 @@ abstract class LocalePolicyRightsReceiptDto
 
   LocalePolicyRightsReceiptDto._();
 
-  factory LocalePolicyRightsReceiptDto([
-    void updates(LocalePolicyRightsReceiptDtoBuilder b),
-  ]) = _$LocalePolicyRightsReceiptDto;
+  factory LocalePolicyRightsReceiptDto(
+          [void updates(LocalePolicyRightsReceiptDtoBuilder b)]) =
+      _$LocalePolicyRightsReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicyRightsReceiptDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$LocalePolicyRightsReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyRightsReceiptDto,
-    _$LocalePolicyRightsReceiptDto,
+    _$LocalePolicyRightsReceiptDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$LocalePolicyRightsReceiptDtoSerializer
     LocalePolicyRightsReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +94,8 @@ class _$LocalePolicyRightsReceiptDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LocalePolicyRightsReceiptDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(LocalePolicyRightsReceiptDtoStatusEnum),
           ) as LocalePolicyRightsReceiptDtoStatusEnum;
           result.status = valueDes;
           break;

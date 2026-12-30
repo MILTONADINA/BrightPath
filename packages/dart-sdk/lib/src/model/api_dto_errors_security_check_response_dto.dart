@@ -19,10 +19,8 @@ part 'api_dto_errors_security_check_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsSecurityCheckResponseDto
     implements
-        Built<
-          ApiDtoErrorsSecurityCheckResponseDto,
-          ApiDtoErrorsSecurityCheckResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsSecurityCheckResponseDto,
+            ApiDtoErrorsSecurityCheckResponseDtoBuilder> {
   @BuiltValueField(wireName: r'passed')
   int get passed;
 
@@ -34,9 +32,9 @@ abstract class ApiDtoErrorsSecurityCheckResponseDto
 
   ApiDtoErrorsSecurityCheckResponseDto._();
 
-  factory ApiDtoErrorsSecurityCheckResponseDto([
-    void updates(ApiDtoErrorsSecurityCheckResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsSecurityCheckResponseDto;
+  factory ApiDtoErrorsSecurityCheckResponseDto(
+          [void updates(ApiDtoErrorsSecurityCheckResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsSecurityCheckResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsSecurityCheckResponseDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$ApiDtoErrorsSecurityCheckResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsSecurityCheckResponseDto,
-    _$ApiDtoErrorsSecurityCheckResponseDto,
+    _$ApiDtoErrorsSecurityCheckResponseDto
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$ApiDtoErrorsSecurityCheckResponseDtoSerializer
     yield r'checks';
     yield serializers.serialize(
       object.checks,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ApiDtoErrorsSecurityCheckItemDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ApiDtoErrorsSecurityCheckItemDto)]),
     );
   }
 
@@ -87,11 +84,9 @@ class _$ApiDtoErrorsSecurityCheckResponseDtoSerializer
     ApiDtoErrorsSecurityCheckResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +118,8 @@ class _$ApiDtoErrorsSecurityCheckResponseDtoSerializer
         case r'checks':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ApiDtoErrorsSecurityCheckItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ApiDtoErrorsSecurityCheckItemDto)]),
           ) as BuiltList<ApiDtoErrorsSecurityCheckItemDto>;
           result.checks.replace(valueDes);
           break;

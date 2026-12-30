@@ -49,7 +49,7 @@ class _$RegisterEvidenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     RegisterEvidenceDto,
-    _$RegisterEvidenceDto,
+    _$RegisterEvidenceDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$RegisterEvidenceDtoSerializer
     RegisterEvidenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

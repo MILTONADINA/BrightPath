@@ -17,10 +17,8 @@ part 'alumni_service_contribution_schedule_dto.g.dart';
 @BuiltValue()
 abstract class AlumniServiceContributionScheduleDto
     implements
-        Built<
-          AlumniServiceContributionScheduleDto,
-          AlumniServiceContributionScheduleDtoBuilder
-        > {
+        Built<AlumniServiceContributionScheduleDto,
+            AlumniServiceContributionScheduleDtoBuilder> {
   /// Logical mutation id (replay returns the committed fact)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -35,9 +33,9 @@ abstract class AlumniServiceContributionScheduleDto
 
   AlumniServiceContributionScheduleDto._();
 
-  factory AlumniServiceContributionScheduleDto([
-    void updates(AlumniServiceContributionScheduleDtoBuilder b),
-  ]) = _$AlumniServiceContributionScheduleDto;
+  factory AlumniServiceContributionScheduleDto(
+          [void updates(AlumniServiceContributionScheduleDtoBuilder b)]) =
+      _$AlumniServiceContributionScheduleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniServiceContributionScheduleDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$AlumniServiceContributionScheduleDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniServiceContributionScheduleDto,
-    _$AlumniServiceContributionScheduleDto,
+    _$AlumniServiceContributionScheduleDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$AlumniServiceContributionScheduleDtoSerializer
     AlumniServiceContributionScheduleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

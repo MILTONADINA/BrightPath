@@ -27,9 +27,9 @@ abstract class AssetJourneyScanBatchDto
 
   AssetJourneyScanBatchDto._();
 
-  factory AssetJourneyScanBatchDto([
-    void updates(AssetJourneyScanBatchDtoBuilder b),
-  ]) = _$AssetJourneyScanBatchDto;
+  factory AssetJourneyScanBatchDto(
+          [void updates(AssetJourneyScanBatchDtoBuilder b)]) =
+      _$AssetJourneyScanBatchDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyScanBatchDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$AssetJourneyScanBatchDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyScanBatchDto,
-    _$AssetJourneyScanBatchDto,
+    _$AssetJourneyScanBatchDto
   ];
 
   @override
@@ -63,9 +63,8 @@ class _$AssetJourneyScanBatchDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetJourneyScanItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetJourneyScanItemDto)]),
     );
   }
 
@@ -75,11 +74,9 @@ class _$AssetJourneyScanBatchDtoSerializer
     AssetJourneyScanBatchDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -104,9 +101,8 @@ class _$AssetJourneyScanBatchDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetJourneyScanItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(AssetJourneyScanItemDto)]),
           ) as BuiltList<AssetJourneyScanItemDto>;
           result.items.replace(valueDes);
           break;

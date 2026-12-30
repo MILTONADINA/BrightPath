@@ -8,6 +8,7 @@ import {
   CreateSmsTemplateDto,
   UpdateSmsTemplateDto,
 } from './dto/misc-templates.dto';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 
 /**
  * SMS templates (sms_templates). The model lacks variables/created_by/deleted_at,
@@ -73,7 +74,7 @@ export class MiscSmsTemplatesService {
         tenant_id: tenantId,
         name: dto.name,
         category: dto.category ?? null,
-        content: dto.content,
+        content: sanitizeStoredRichContent(dto.content), // feature-09 FR-025
         is_active: dto.is_active ?? true,
       },
     });
@@ -90,11 +91,13 @@ export class MiscSmsTemplatesService {
       throw new NotFoundException('SMS template not found');
     }
     const row = await this.prisma.sms_templates.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
         ...(dto.category !== undefined ? { category: dto.category } : {}),
-        ...(dto.content !== undefined ? { content: dto.content } : {}),
+        ...(dto.content !== undefined
+          ? { content: sanitizeStoredRichContent(dto.content) }
+          : {}),
         ...(dto.is_active !== undefined ? { is_active: dto.is_active } : {}),
         updated_at: new Date(),
       },
@@ -112,7 +115,7 @@ export class MiscSmsTemplatesService {
       throw new NotFoundException('SMS template not found');
     }
     await this.prisma.sms_templates.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: { is_active: false, updated_at: new Date() },
     });
     return { success: true };

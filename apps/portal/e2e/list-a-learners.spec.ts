@@ -1,9 +1,21 @@
 import { test, expect } from './auth.fixture';
 import { declareListAJourney, listAFixture } from './list-a-gate';
+import { expectRouteDenied } from './full-commercial-platform.helpers';
 import { expectAuthenticatedView } from './authenticated-view';
 import { declareSessionRevocationJourney } from './list-a-sessions';
 import { declareAssessmentJourneys } from './list-a-assessment';
 import { declarePeopleJourneys } from './list-a-people';
+import { declareAcademicSetupJourneys } from './list-a-academic';
+import { captureAuditMutation, expectAuditSearchFindsMutation } from './list-a-audit';
+import { declareUnsavedInputJourneys } from './list-a-unsaved-input';
+import { expectPlatformGrantBackendDenied } from './list-a-role-backend';
+import { freshWithdrawalEnrolment } from './withdrawal-fixture';
+import {
+  ROSTER_CREATION_CASES,
+  ROSTER_CLASS_NOT_SAVED_NOTICE,
+  ROSTER_LEARNER_ONLY_NOTICE,
+  rosterJourneyInput,
+} from './roster-journey-input';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journeys: learner records (LB-06-F01 Path 1
@@ -12,8 +24,14 @@ import { declarePeopleJourneys } from './list-a-people';
  * unique to the run and carry an E2E prefix.
  *
  *   E2E_ROSTER_PERIOD          academic period name offered on /students/roster-batch
- *   E2E_ROSTER_CLASS           class name or code of that period (has a grade level)
- *   E2E_WITHDRAW_ENROLMENT_ID  an ACTIVE synthetic enrolment, fresh for every run
+ *   E2E_WITHDRAW_ENROLMENT_ID  local stack B synthetic template (may be consumed);
+ *                            bootstrap a new learner/enrolment without altering it
+ *
+ * Row 51 creates learner records only; no seeded class is required. Both an
+ * empty class slot and a synthetic, unresolved class hint are exercised. A
+ * supplied class is advisory and is not saved. This is not proof of row 21
+ * BP-ENROLMENT-CREATE-001: list-a-enrolment.ts separately authorizes a prerequisite,
+ * places a fresh learner and reads the membership back through durable intent replay.
  *
  * The portal has no navigation into the withdraw screen; it is reached by its
  * route with the enrolment id, exactly as a deep link would.
@@ -29,23 +47,23 @@ import { declarePeopleJourneys } from './list-a-people';
  * For the same budget it declares the people journeys (list-a-people.ts: staff
  * invitation issue and revoke, single-learner onboarding) before the session
  * revocation, so the first invitation is the session's first ROLE_GRANT step-up.
+ * For the same budget it last declares the academic setup journeys
+ * (list-a-academic.ts: calendar, level, subject, cohort, assignment).
  */
 const PERIOD = listAFixture('E2E_ROSTER_PERIOD');
-const CLASS = listAFixture('E2E_ROSTER_CLASS');
 const ENROLMENT = listAFixture('E2E_WITHDRAW_ENROLMENT_ID');
+const PLATFORM_GRANTEE = listAFixture('E2E_PLATFORM_GRANTEE_ID');
 const RUN = Date.now().toString(36).toUpperCase();
 
-declareListAJourney(
-  'roster batch',
-  ['admin'],
-  { E2E_ROSTER_PERIOD: PERIOD, E2E_ROSTER_CLASS: CLASS },
-  () =>
-    test.describe('list A learner record journeys: roster batch', () => {
-      test('BP-LEARNER-ONBOARD-BATCH-001 / BP-ENROLMENT-CREATE-001: admin validates then commits a typed roster row; the learner reads back in the student list', async ({
+declareListAJourney('roster batch', ['admin'], { E2E_ROSTER_PERIOD: PERIOD }, () =>
+  test.describe('list A learner record journeys: roster batch', () => {
+    for (const scenario of ROSTER_CREATION_CASES) {
+      test(`BP-LEARNER-ONBOARD-BATCH-001: admin validates then commits ${scenario.label}; the learner reads back in the student list (creation only, not placement)`, async ({
         adminPage: page,
       }) => {
-        const learnerNumber = `E2E-${RUN}`;
-        const lastName = `Roster${RUN}`;
+        const { learner, paste } = rosterJourneyInput(`${RUN}${scenario.key}`, scenario.classText);
+        const learnerNumber = learner.learner_number;
+        const lastName = learner.last_name;
         await page.goto('/students/roster-batch', { waitUntil: 'domcontentloaded' });
         await expectAuthenticatedView(
           page,
@@ -55,21 +73,37 @@ declareListAJourney(
 
         await page.getByRole('combobox', { name: 'Academic period' }).click();
         await page.getByRole('option', { name: PERIOD, exact: true }).click();
-        await page.getByLabel('Paste rows').fill(`${learnerNumber},E2E,${lastName},${CLASS}`);
+        await expect(page.getByText(ROSTER_LEARNER_ONLY_NOTICE, { exact: true })).toBeVisible();
+        await page.getByLabel('Paste rows').fill(paste);
         await page.getByRole('button', { name: 'Add pasted rows' }).click();
-        await expect(page.getByText('Fix these rows before validating')).toHaveCount(0);
+        if (scenario.classText) {
+          await expect(
+            page.getByText(ROSTER_CLASS_NOT_SAVED_NOTICE, { exact: true })
+          ).toBeVisible();
+        } else {
+          await expect(page.getByText('Fix these rows before validating')).toHaveCount(0);
+        }
 
+        // An advisory is not a blocking error, even when its class hint is unresolved.
+        await expect(page.getByRole('button', { name: 'Validate', exact: true })).toBeEnabled();
         await page.getByRole('button', { name: 'Validate', exact: true }).click();
         await expect(
           page.getByText('Validation finished. Nothing has been saved yet.')
         ).toBeVisible({ timeout: 30_000 });
         await expect(page.getByText('1 ready to save, 0 need attention.')).toBeVisible();
 
-        await page.getByRole('button', { name: 'Commit', exact: true }).click();
+        const mutation = await captureAuditMutation(page, 'learner-commit', () =>
+          page.getByRole('button', { name: 'Commit', exact: true }).click()
+        );
         await expect(page.getByText('1 learner was saved.')).toBeVisible({ timeout: 60_000 });
         const outcome = page.getByTestId('roster-outcome-row-0');
         await expect(outcome).toContainText(learnerNumber);
         await expect(outcome).toContainText('Committed');
+        await expect(page.getByText(ROSTER_LEARNER_ONLY_NOTICE, { exact: true })).toBeVisible();
+
+        // Use the screen's reset, not storage injection: the shared tab retains its resume pointer.
+        await page.getByRole('button', { name: 'Start a new batch', exact: true }).click();
+        await expect(page.getByRole('combobox', { name: 'Academic period' })).toBeVisible();
 
         // Read back: the committed learner is a real record of this school.
         await page.goto('/students', { waitUntil: 'domcontentloaded' });
@@ -78,8 +112,10 @@ declareListAJourney(
           .getByPlaceholder('Search students by name, ID, or guardian...')
           .fill(learnerNumber);
         await expect(page.getByText(lastName).first()).toBeVisible({ timeout: 15_000 });
+        await expectAuditSearchFindsMutation(page, mutation);
       });
-    })
+    }
+  })
 );
 
 declareListAJourney('withdrawal', ['admin'], { E2E_WITHDRAW_ENROLMENT_ID: ENROLMENT }, () =>
@@ -87,7 +123,10 @@ declareListAJourney('withdrawal', ['admin'], { E2E_WITHDRAW_ENROLMENT_ID: ENROLM
     test('BP-PROGRESSION-WITHDRAW-001: admin withdraws one active enrolment from today with a reason; the recorded exit reads back after a reload', async ({
       adminPage: page,
     }) => {
-      const route = `/academic/enrollments/${ENROLMENT}/withdraw`;
+      // Keep the shared sign-in and all server limits; only the consumed
+      // synthetic learner/enrolment is replaced, never any rate-control state.
+      const enrolment = freshWithdrawalEnrolment(ENROLMENT);
+      const route = `/academic/enrollments/${enrolment}/withdraw`;
       await page.goto(route, { waitUntil: 'domcontentloaded' });
       await expectAuthenticatedView(page, route, /withdraw learner/i);
 
@@ -114,6 +153,7 @@ declareListAJourney('withdrawal', ['admin'], { E2E_WITHDRAW_ENROLMENT_ID: ENROLM
 );
 
 // The administrator's people journeys (list A rows 10, 12 and 50), in the same sign-in.
+declareUnsavedInputJourneys('admin');
 declarePeopleJourneys();
 
 // The administrator's named-principal session revocation journey, in the sign-in this file already made.
@@ -121,3 +161,20 @@ declareSessionRevocationJourney();
 
 // The administrator's assessment policy and definition journeys (list A rows 20 and 29), same sign-in.
 declareAssessmentJourneys();
+
+// The administrator's academic setup journeys (list A rows 15-19), same sign-in.
+declareAcademicSetupJourneys();
+
+// List A role boundary for the school administrator (moved from list-a-role-boundaries.spec.ts): this file
+// already signs the administrator in, so the boundary adds no sign-in to the login budget (harness.check.ts).
+declareListAJourney('role boundary school administrator', ['admin', 'teacher'], { E2E_PLATFORM_GRANTEE_ID: PLATFORM_GRANTEE }, () =>
+  test.describe('list A role boundaries: school administrator', () => {
+    test('BP-GRANT-ISSUE-001 (platform scope; backend refusal and exact-grantee grant read-back; staging NOT_PROVEN):the school administrator is turned away from the platform access screen that only the platform operator holds', async ({
+      adminSeparatePage: page,
+      teacherPage,
+    }) => {
+      await expectPlatformGrantBackendDenied(page, teacherPage, PLATFORM_GRANTEE);
+      await expectRouteDenied(page, '/platform-admin/platform-grants', /platform access/i);
+    });
+  })
+);

@@ -35,9 +35,9 @@ abstract class TertiaryCaseWaitlistView
 
   TertiaryCaseWaitlistView._();
 
-  factory TertiaryCaseWaitlistView([
-    void updates(TertiaryCaseWaitlistViewBuilder b),
-  ]) = _$TertiaryCaseWaitlistView;
+  factory TertiaryCaseWaitlistView(
+          [void updates(TertiaryCaseWaitlistViewBuilder b)]) =
+      _$TertiaryCaseWaitlistView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryCaseWaitlistViewBuilder b) => b;
@@ -52,7 +52,7 @@ class _$TertiaryCaseWaitlistViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryCaseWaitlistView,
-    _$TertiaryCaseWaitlistView,
+    _$TertiaryCaseWaitlistView
   ];
 
   @override
@@ -71,9 +71,8 @@ class _$TertiaryCaseWaitlistViewSerializer
     yield r'positions';
     yield serializers.serialize(
       object.positions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryWaitlistPositionItemView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryWaitlistPositionItemView)]),
     );
     yield r'school_timezone';
     yield serializers.serialize(
@@ -93,11 +92,9 @@ class _$TertiaryCaseWaitlistViewSerializer
     TertiaryCaseWaitlistView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,9 +119,8 @@ class _$TertiaryCaseWaitlistViewSerializer
         case r'positions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryWaitlistPositionItemView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryWaitlistPositionItemView)]),
           ) as BuiltList<TertiaryWaitlistPositionItemView>;
           result.positions.replace(valueDes);
           break;

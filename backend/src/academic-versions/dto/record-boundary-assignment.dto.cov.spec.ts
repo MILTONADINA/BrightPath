@@ -5,7 +5,12 @@ import { RecordBoundaryCohortListQueryDto } from './record-boundary-cohort.dto';
 
 describe('record boundary assignment and cohort list queries', () => {
   it('coerces page limits', () => {
-    expect(plainToInstance(RecordBoundaryAssignmentListQueryDto, { limit: '50' }).limit).toBe(50);
-    expect(plainToInstance(RecordBoundaryCohortListQueryDto, { limit: '50' }).limit).toBe(50);
+    expect(
+      plainToInstance(RecordBoundaryAssignmentListQueryDto, { limit: '50' })
+        .limit,
+    ).toBe(50);
+    expect(
+      plainToInstance(RecordBoundaryCohortListQueryDto, { limit: '50' }).limit,
+    ).toBe(50);
   });
 });

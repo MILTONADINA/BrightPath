@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,11 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const batch = vi.hoisted(() => ({
+  state: { operations: [] as unknown[], isLoading: false, error: null as Error | null, cancelBatchOperation: vi.fn(), refetch: vi.fn() },
+}));
 vi.mock('@/hooks/useBatchOperations', () => ({
-  useBatchOperations: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useBatchOperations: () => batch.state
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -62,8 +65,38 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('BatchOperationsDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<BatchOperationsDashboard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    Object.assign(batch.state, { operations: [], isLoading: false, error: null });
+    batch.state.cancelBatchOperation.mockClear();
+  });
+
+  const op = (id: string, status: string) => ({
+    id, operation_type: `import-${id}`, entity_type: 'students', status, total_records: 10, processed_records: 4,
+    failed_records: 0, created_at: null, started_at: null, completed_at: null,
+  });
+
+  it('shows the Batch Operations header and the empty state when there are no operations', () => {
+    wrap(<BatchOperationsDashboard />);
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'Batch Operations');
+    expect(screen.getByText('No batch operations')).toBeInTheDocument();
+  });
+
+  it('renders operation rows and cancels only a pending/processing operation by its id', () => {
+    batch.state.operations = [op('op1', 'processing'), op('op2', 'completed')];
+    wrap(<BatchOperationsDashboard />);
+    expect(screen.getByText('import-op1')).toBeInTheDocument();
+    expect(screen.getByText('import-op2')).toBeInTheDocument();
+    expect(screen.getAllByText('4/10')).toHaveLength(2);
+    const cancels = screen.getAllByText('Cancel');
+    expect(cancels).toHaveLength(1);
+    fireEvent.click(cancels[0]);
+    expect(batch.state.cancelBatchOperation).toHaveBeenCalledWith('op1');
+  });
+
+  it('shows the load-failure state when the operations read fails', () => {
+    batch.state.error = new Error('offline');
+    wrap(<BatchOperationsDashboard />);
+    expect(screen.getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load');
+    expect(screen.queryByText('No batch operations')).toBeNull();
   });
 });

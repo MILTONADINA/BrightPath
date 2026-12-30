@@ -26,9 +26,11 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('ScrollArea', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ScrollArea><div>Content</div></ScrollArea>);
-    expect(container).toBeTruthy();
+  it('wraps its content in a scrollable (overflow: auto) container', () => {
+    wrap(<ScrollArea><div>Content</div></ScrollArea>);
+    const box = screen.getByText('Content').parentElement;
+    expect(box).not.toBeNull();
+    expect(box).toHaveStyle({ overflow: 'auto' });
   });
 
   it('renders children', () => {
@@ -36,23 +38,24 @@ describe('ScrollArea', () => {
     expect(screen.getByTestId('scroll-child')).toBeTruthy();
   });
 
-  it('accepts className prop', () => {
-    const { container } = wrap(<ScrollArea className="my-scroll"><div>x</div></ScrollArea>);
-    expect(container).toBeTruthy();
+  it('applies the className prop to the scroll container', () => {
+    wrap(<ScrollArea className="my-scroll"><div>x</div></ScrollArea>);
+    expect(screen.getByText('x').parentElement).toHaveClass('my-scroll');
   });
 
-  it('accepts sx prop for styling', () => {
-    const { container } = wrap(
+  it('merges the sx prop with the overflow style', () => {
+    wrap(
       <ScrollArea sx={{ maxHeight: 200 }}>
         <div>Scrollable content</div>
       </ScrollArea>
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByText('Scrollable content').parentElement).toHaveStyle({ maxHeight: '200px', overflow: 'auto' });
   });
 
-  it('renders with no children', () => {
-    const { container } = wrap(<ScrollArea />);
-    expect(container).toBeTruthy();
+  it('renders an empty container when given no children', () => {
+    const { container } = wrap(<ScrollArea data-testid="empty-scroll" />);
+    expect(screen.getByTestId('empty-scroll')).toBeEmptyDOMElement();
+    expect(container.childElementCount).toBe(1);
   });
 
   it('forwards ref', () => {

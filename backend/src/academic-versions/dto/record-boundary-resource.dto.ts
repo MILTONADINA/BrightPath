@@ -22,7 +22,11 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** One weekly availability window, school-local time (FR-037). */
 export class RecordBoundaryResourceWindowDto {
-  @ApiProperty({ minimum: 1, maximum: 7, description: 'ISO weekday, 1 = Monday' })
+  @ApiProperty({
+    minimum: 1,
+    maximum: 7,
+    description: 'ISO weekday, 1 = Monday',
+  })
   @IsInt()
   @Min(1)
   @Max(7)
@@ -47,20 +51,29 @@ export class RecordBoundaryResourceSafetyDto {
   @Matches(CODE)
   kind!: string;
 
-  @ApiPropertyOptional({ maxLength: 200, description: 'Reference to the evidence the editor holds' })
+  @ApiPropertyOptional({
+    maxLength: 200,
+    description: 'Reference to the evidence the editor holds',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(200)
   evidence_ref?: string;
 
-  @ApiPropertyOptional({ example: '2027-12-31', description: 'Day after which the assertion is expired' })
+  @ApiPropertyOptional({
+    example: '2027-12-31',
+    description: 'Day after which the assertion is expired',
+  })
   @IsOptional()
   @IsCalendarDate()
   expires_on?: string;
 }
 
 export class RecordBoundaryResourcePublishDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a retry returns the same version' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a retry returns the same version',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -91,7 +104,10 @@ export class RecordBoundaryResourcePublishDto {
   @Type(() => RecordBoundaryResourceWindowDto)
   availability!: RecordBoundaryResourceWindowDto[];
 
-  @ApiProperty({ type: [String], description: 'Declared accessibility attribute codes' })
+  @ApiProperty({
+    type: [String],
+    description: 'Declared accessibility attribute codes',
+  })
   @IsArray()
   @ArrayMaxSize(20)
   @ArrayUnique()
@@ -105,7 +121,10 @@ export class RecordBoundaryResourcePublishDto {
   @Type(() => RecordBoundaryResourceSafetyDto)
   safety_assertions!: RecordBoundaryResourceSafetyDto[];
 
-  @ApiProperty({ maxLength: 500, description: 'Where the declared values come from' })
+  @ApiProperty({
+    maxLength: 500,
+    description: 'Where the declared values come from',
+  })
   @IsString()
   @MinLength(1)
   @MaxLength(500)
@@ -113,7 +132,11 @@ export class RecordBoundaryResourcePublishDto {
 }
 
 export class RecordBoundaryResourceSupersedeDto extends RecordBoundaryResourcePublishDto {
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version number the editor reviewed' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Version number the editor reviewed',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -137,10 +160,14 @@ export class RecordBoundaryResourceListQueryDto {
 
 export class RecordBoundaryResourceSafetyViewDto {
   @ApiProperty() kind!: string;
-  @ApiPropertyOptional({ type: String, nullable: true }) evidence_ref!: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) expires_on!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) evidence_ref!:
+    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) expires_on!:
+    string | null;
   @ApiProperty({ enum: ['UNVERIFIED', 'EXPIRED'] }) label!: string;
-  @ApiProperty({ description: 'Always false: a definition never satisfies the safety gate' })
+  @ApiProperty({
+    description: 'Always false: a definition never satisfies the safety gate',
+  })
   satisfies_safety_gate!: boolean;
 }
 
@@ -152,12 +179,16 @@ export class RecordBoundaryResourceViewDto {
   @ApiProperty() resource_kind!: string;
   @ApiProperty() capacity!: number;
   @ApiProperty() effective_from!: string;
-  @ApiProperty({ type: [RecordBoundaryResourceWindowDto] }) availability!: RecordBoundaryResourceWindowDto[];
+  @ApiProperty({ type: [RecordBoundaryResourceWindowDto] })
+  availability!: RecordBoundaryResourceWindowDto[];
   @ApiProperty({ type: [String] }) accessibility!: string[];
-  @ApiProperty({ type: [RecordBoundaryResourceSafetyViewDto] }) safety_assertions!: RecordBoundaryResourceSafetyViewDto[];
+  @ApiProperty({ type: [RecordBoundaryResourceSafetyViewDto] })
+  safety_assertions!: RecordBoundaryResourceSafetyViewDto[];
   @ApiProperty() evidence_provenance!: string;
   @ApiProperty({ enum: ['published', 'superseded'] }) status!: string;
   @ApiProperty() published_at!: string;
-  @ApiProperty({ description: 'Defining a resource never reserves capacity or grants access' })
+  @ApiProperty({
+    description: 'Defining a resource never reserves capacity or grants access',
+  })
   reserves_capacity!: boolean;
 }

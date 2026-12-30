@@ -20,10 +20,8 @@ part 'recruitment_deliveries_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class RecruitmentDeliveriesControllerRecord201Response
     implements
-        Built<
-          RecruitmentDeliveriesControllerRecord201Response,
-          RecruitmentDeliveriesControllerRecord201ResponseBuilder
-        > {
+        Built<RecruitmentDeliveriesControllerRecord201Response,
+            RecruitmentDeliveriesControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class RecruitmentDeliveriesControllerRecord201Response
 
   RecruitmentDeliveriesControllerRecord201Response._();
 
-  factory RecruitmentDeliveriesControllerRecord201Response([
-    void updates(RecruitmentDeliveriesControllerRecord201ResponseBuilder b),
-  ]) = _$RecruitmentDeliveriesControllerRecord201Response;
+  factory RecruitmentDeliveriesControllerRecord201Response(
+          [void updates(
+              RecruitmentDeliveriesControllerRecord201ResponseBuilder b)]) =
+      _$RecruitmentDeliveriesControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecruitmentDeliveriesControllerRecord201ResponseBuilder b,
-  ) => b;
+          RecruitmentDeliveriesControllerRecord201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecruitmentDeliveriesControllerRecord201Response>
-  get serializer =>
-      _$RecruitmentDeliveriesControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$RecruitmentDeliveriesControllerRecord201ResponseSerializer();
 }
 
 class _$RecruitmentDeliveriesControllerRecord201ResponseSerializer
@@ -59,7 +58,7 @@ class _$RecruitmentDeliveriesControllerRecord201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentDeliveriesControllerRecord201Response,
-    _$RecruitmentDeliveriesControllerRecord201Response,
+    _$RecruitmentDeliveriesControllerRecord201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$RecruitmentDeliveriesControllerRecord201ResponseSerializer
     RecruitmentDeliveriesControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

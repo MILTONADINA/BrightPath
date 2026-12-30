@@ -20,10 +20,8 @@ part 'finance_analytics_controller_avg_invoice200_response.g.dart';
 @BuiltValue()
 abstract class FinanceAnalyticsControllerAvgInvoice200Response
     implements
-        Built<
-          FinanceAnalyticsControllerAvgInvoice200Response,
-          FinanceAnalyticsControllerAvgInvoice200ResponseBuilder
-        > {
+        Built<FinanceAnalyticsControllerAvgInvoice200Response,
+            FinanceAnalyticsControllerAvgInvoice200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class FinanceAnalyticsControllerAvgInvoice200Response
 
   FinanceAnalyticsControllerAvgInvoice200Response._();
 
-  factory FinanceAnalyticsControllerAvgInvoice200Response([
-    void updates(FinanceAnalyticsControllerAvgInvoice200ResponseBuilder b),
-  ]) = _$FinanceAnalyticsControllerAvgInvoice200Response;
+  factory FinanceAnalyticsControllerAvgInvoice200Response(
+          [void updates(
+              FinanceAnalyticsControllerAvgInvoice200ResponseBuilder b)]) =
+      _$FinanceAnalyticsControllerAvgInvoice200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceAnalyticsControllerAvgInvoice200ResponseBuilder b,
-  ) => b;
+          FinanceAnalyticsControllerAvgInvoice200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceAnalyticsControllerAvgInvoice200Response>
-  get serializer =>
-      _$FinanceAnalyticsControllerAvgInvoice200ResponseSerializer();
+      get serializer =>
+          _$FinanceAnalyticsControllerAvgInvoice200ResponseSerializer();
 }
 
 class _$FinanceAnalyticsControllerAvgInvoice200ResponseSerializer
@@ -59,7 +58,7 @@ class _$FinanceAnalyticsControllerAvgInvoice200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAnalyticsControllerAvgInvoice200Response,
-    _$FinanceAnalyticsControllerAvgInvoice200Response,
+    _$FinanceAnalyticsControllerAvgInvoice200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$FinanceAnalyticsControllerAvgInvoice200ResponseSerializer
     FinanceAnalyticsControllerAvgInvoice200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

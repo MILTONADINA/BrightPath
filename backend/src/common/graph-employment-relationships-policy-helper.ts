@@ -98,7 +98,9 @@ export function projectEmployment(
 }
 
 /** True when a manager-facing role may read the partition at all. */
-export function managerMayReadPartition(partition: StaffDataPartition): boolean {
+export function managerMayReadPartition(
+  partition: StaffDataPartition,
+): boolean {
   return !MANAGER_FORBIDDEN_PARTITIONS.has(partition);
 }
 
@@ -111,7 +113,10 @@ export interface LinkageDecisionInput {
 
 export type LinkageDecision =
   | { ok: true }
-  | { ok: false; reason: 'PROOF_MISSING' | 'VERIFIER_MISSING' | 'SELF_VERIFIED' };
+  | {
+      ok: false;
+      reason: 'PROOF_MISSING' | 'VERIFIER_MISSING' | 'SELF_VERIFIED';
+    };
 
 /** A link needs its own proof and a verifier distinct from the requester. */
 export function decideLinkage(input: LinkageDecisionInput): LinkageDecision {
@@ -154,10 +159,7 @@ export function periodsOverlap(
 }
 
 export type TermsRefusal =
-  | 'LEAF_OUT_OF_SCOPE'
-  | 'PROOF_MISSING'
-  | 'INVALID_PERIOD'
-  | 'OVERLAP';
+  'LEAF_OUT_OF_SCOPE' | 'PROOF_MISSING' | 'INVALID_PERIOD' | 'OVERLAP';
 
 export function decideEmploymentTerms(input: {
   leafInScope: boolean;

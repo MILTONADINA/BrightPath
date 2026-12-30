@@ -194,13 +194,6 @@ describe('RecordPaymentDialog', () => {
     else process.env.TZ = originalTimezone;
   });
 
-  it('renders without crashing when open', () => {
-    const { container } = wrap(
-      <RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('does not render when closed', () => {
     wrap(<RecordPaymentDialog open={false} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();
@@ -287,7 +280,7 @@ describe('RecordPaymentDialog', () => {
       payment_method: 'cash',
       status: 'completed',
     });
-    expect(payload.receipt_number).toMatch(/^RCP-\d+$/);
+    expect(payload.receipt_number).toMatch(/^RCP-[0-9a-f-]{36}$/);
     expect(payload.payment_date).toBe('2026-08-10');
     expect(payload).not.toHaveProperty('method');
     expect(payload).not.toHaveProperty('paid_at');

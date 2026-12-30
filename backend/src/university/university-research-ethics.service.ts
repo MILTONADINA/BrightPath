@@ -11,12 +11,14 @@ import {
   loadProjectInWriteScope,
 } from './university-research-ethics.helper';
 import { applyEthicsTransition } from './university-research-ethics-transition.helper';
+import { ethicsDrafterFor } from './university-research-ethics-drafter.helper';
 import { RESEARCH_CAPABILITY } from './research-capability.helper';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import type {
   RecordEthicsApprovalDto,
   RevokeEthicsApprovalDto,
 } from './dto/university-research-ethics.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -49,10 +51,11 @@ export class UniversityResearchEthicsService {
       context,
       projectId,
     );
-    await this.capability.requireCapability(
+    await this.capability.requireIndependentApproval(
       context,
       RESEARCH_CAPABILITY.ETHICS_APPROVE,
       project.organizationId,
+      await ethicsDrafterFor(this.prisma, context, project),
     );
     const siteIds = dto.site_ids ?? [];
     const validTo = dto.valid_to ?? null;
@@ -89,7 +92,7 @@ export class UniversityResearchEthicsService {
             recorded_by: userId,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: userId,
@@ -126,10 +129,12 @@ export class UniversityResearchEthicsService {
       context,
       projectId,
     );
+    // FR-064: withdrawing is not approving, so no drafter is needed.
     await this.capability.requireCapability(
       context,
       RESEARCH_CAPABILITY.ETHICS_APPROVE,
       project.organizationId,
+      { withdraws: true },
     );
     return applyEthicsTransition(
       this.prisma,

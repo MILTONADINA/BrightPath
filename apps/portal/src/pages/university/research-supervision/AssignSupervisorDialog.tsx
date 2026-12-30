@@ -48,7 +48,8 @@ import {
 import { parseResearchError } from './research-error.helper';
 import { eligibilityRows, type AssignmentResult, type EligibilityOutcome } from './eligibility-checks.helper';
 import { ResearchErrorAlert } from './ResearchStates';
-import { SupervisionCapacityGauge, supervisionCapacityKey } from './SupervisionCapacityGauge';
+import { SupervisionCapacityGauge } from './SupervisionCapacityGauge';
+import { supervisionCapacityKey } from './SupervisionCapacityGauge.helpers';
 import { useResearchIntent } from './use-research-intent.helper';
 
 const OUTCOME_ICON: Record<EligibilityOutcome, ReactElement> = {

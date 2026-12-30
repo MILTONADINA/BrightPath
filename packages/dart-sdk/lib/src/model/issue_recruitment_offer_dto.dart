@@ -57,9 +57,9 @@ abstract class IssueRecruitmentOfferDto
 
   IssueRecruitmentOfferDto._();
 
-  factory IssueRecruitmentOfferDto([
-    void updates(IssueRecruitmentOfferDtoBuilder b),
-  ]) = _$IssueRecruitmentOfferDto;
+  factory IssueRecruitmentOfferDto(
+          [void updates(IssueRecruitmentOfferDtoBuilder b)]) =
+      _$IssueRecruitmentOfferDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IssueRecruitmentOfferDtoBuilder b) => b;
@@ -74,7 +74,7 @@ class _$IssueRecruitmentOfferDtoSerializer
   @override
   final Iterable<Type> types = const [
     IssueRecruitmentOfferDto,
-    _$IssueRecruitmentOfferDto,
+    _$IssueRecruitmentOfferDto
   ];
 
   @override
@@ -133,11 +133,9 @@ class _$IssueRecruitmentOfferDtoSerializer
     IssueRecruitmentOfferDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -50,9 +50,10 @@ const wrap = (ui: React.ReactElement) => render(
 describe('SubjectsTab', () => {
   beforeEach(() => { subjectWire.error = null; });
 
-  it('renders SubjectsTab without crashing', () => {
-    const { container } = wrap(<SubjectsTab />);
-    expect(container).toBeTruthy();
+  it('shows the genuine No Subjects empty state when the read succeeds with no rows', () => {
+    wrap(<SubjectsTab />);
+    expect(screen.getByText('No Subjects')).toBeInTheDocument();
+    expect(screen.queryByText('Subjects unavailable')).toBeNull();
   });
 
   it('does not present a failed subject read as a genuine empty state', () => {

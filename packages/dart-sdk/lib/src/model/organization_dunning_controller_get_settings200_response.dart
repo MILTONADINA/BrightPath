@@ -20,10 +20,8 @@ part 'organization_dunning_controller_get_settings200_response.g.dart';
 @BuiltValue()
 abstract class OrganizationDunningControllerGetSettings200Response
     implements
-        Built<
-          OrganizationDunningControllerGetSettings200Response,
-          OrganizationDunningControllerGetSettings200ResponseBuilder
-        > {
+        Built<OrganizationDunningControllerGetSettings200Response,
+            OrganizationDunningControllerGetSettings200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class OrganizationDunningControllerGetSettings200Response
 
   OrganizationDunningControllerGetSettings200Response._();
 
-  factory OrganizationDunningControllerGetSettings200Response([
-    void updates(OrganizationDunningControllerGetSettings200ResponseBuilder b),
-  ]) = _$OrganizationDunningControllerGetSettings200Response;
+  factory OrganizationDunningControllerGetSettings200Response(
+          [void updates(
+              OrganizationDunningControllerGetSettings200ResponseBuilder b)]) =
+      _$OrganizationDunningControllerGetSettings200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OrganizationDunningControllerGetSettings200ResponseBuilder b,
-  ) => b;
+          OrganizationDunningControllerGetSettings200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OrganizationDunningControllerGetSettings200Response>
-  get serializer =>
-      _$OrganizationDunningControllerGetSettings200ResponseSerializer();
+      get serializer =>
+          _$OrganizationDunningControllerGetSettings200ResponseSerializer();
 }
 
 class _$OrganizationDunningControllerGetSettings200ResponseSerializer
     implements
         PrimitiveSerializer<
-          OrganizationDunningControllerGetSettings200Response
-        > {
+            OrganizationDunningControllerGetSettings200Response> {
   @override
   final Iterable<Type> types = const [
     OrganizationDunningControllerGetSettings200Response,
-    _$OrganizationDunningControllerGetSettings200Response,
+    _$OrganizationDunningControllerGetSettings200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$OrganizationDunningControllerGetSettings200ResponseSerializer
     OrganizationDunningControllerGetSettings200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -64,7 +64,7 @@ const KIND_TEXT: Partial<Record<TertiaryErrorKind, string>> = {
   unknown: 'Something went wrong.',
 };
 
-export function tertiaryErrorText(kind: TertiaryErrorKind): string {
+function tertiaryErrorText(kind: TertiaryErrorKind): string {
   if (kind === 'disabled') return NOT_ENABLED_TEXT;
   if (kind === 'denied') return DENIED_TEXT;
   return KIND_TEXT[kind] ?? KIND_TEXT.unknown!;

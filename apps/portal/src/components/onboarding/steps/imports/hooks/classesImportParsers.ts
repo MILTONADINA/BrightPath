@@ -62,7 +62,7 @@ export function parseCSV(text: string): ParsedClass[] {
       if (header === "capacity" && value) {
         row.capacity = parseInt(value) || undefined;
       } else if (isClassTextField(header)) {
-        row[header] = value;
+        Object.assign(row, { [header]: value });
       }
     });
 

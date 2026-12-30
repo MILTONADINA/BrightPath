@@ -17,6 +17,7 @@ import {
   type DraftView,
 } from './university-research-drafts.helper';
 import type { DraftScanResultDto } from './dto/university-research-drafts.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -63,7 +64,7 @@ export class UniversityResearchDraftAccessService {
         data: { quarantine_state: dto.state },
       });
       if (result.count === 1)
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: userId,

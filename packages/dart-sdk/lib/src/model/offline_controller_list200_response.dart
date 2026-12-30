@@ -21,10 +21,8 @@ part 'offline_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class OfflineControllerList200Response
     implements
-        Built<
-          OfflineControllerList200Response,
-          OfflineControllerList200ResponseBuilder
-        > {
+        Built<OfflineControllerList200Response,
+            OfflineControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,9 +37,9 @@ abstract class OfflineControllerList200Response
 
   OfflineControllerList200Response._();
 
-  factory OfflineControllerList200Response([
-    void updates(OfflineControllerList200ResponseBuilder b),
-  ]) = _$OfflineControllerList200Response;
+  factory OfflineControllerList200Response(
+          [void updates(OfflineControllerList200ResponseBuilder b)]) =
+      _$OfflineControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OfflineControllerList200ResponseBuilder b) => b;
@@ -56,7 +54,7 @@ class _$OfflineControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     OfflineControllerList200Response,
-    _$OfflineControllerList200Response,
+    _$OfflineControllerList200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$OfflineControllerList200ResponseSerializer
     OfflineControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,9 +124,8 @@ class _$OfflineControllerList200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsOfflinePackDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LmsOfflinePackDto)]),
           ) as BuiltList<LmsOfflinePackDto>;
           result.data.replace(valueDes);
           break;

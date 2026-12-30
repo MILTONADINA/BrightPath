@@ -25,9 +25,9 @@ abstract class BulkImportOrganizationDto
 
   BulkImportOrganizationDto._();
 
-  factory BulkImportOrganizationDto([
-    void updates(BulkImportOrganizationDtoBuilder b),
-  ]) = _$BulkImportOrganizationDto;
+  factory BulkImportOrganizationDto(
+          [void updates(BulkImportOrganizationDtoBuilder b)]) =
+      _$BulkImportOrganizationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkImportOrganizationDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$BulkImportOrganizationDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkImportOrganizationDto,
-    _$BulkImportOrganizationDto,
+    _$BulkImportOrganizationDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$BulkImportOrganizationDtoSerializer
     BulkImportOrganizationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

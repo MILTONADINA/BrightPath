@@ -37,7 +37,8 @@
  * registry, both catalogues, the staging admission-set resolution and the
  * finance admission guard.
  */
-import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync } from '../../test/temp-root';
+import { chmodSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -49,7 +50,8 @@ import {
   type Provider,
   type Type,
 } from '@nestjs/common';
-import { APP_GUARD, Reflector } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR, Reflector } from '@nestjs/core';
+import { BffResponseFenceInterceptor } from './release-response-scope.interceptor';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test, type TestingModule } from '@nestjs/testing';
 import request = require('supertest');
@@ -68,7 +70,11 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { CacheService } from '../cache/cache.service';
-import { HealthController } from '../common/health.controller';
+import {
+  CRON_AUTHENTICATION_HEALTH,
+  HealthController,
+} from '../common/health.controller';
+import { cronAuthenticationHealth } from '../common/cron-authentication-health.helper';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../finance-adjustments/finance-adjustments-admission.guard';
@@ -461,6 +467,15 @@ async function bootServeApp(
     ],
     controllers: [...controllers, HealthController],
     providers: [
+      // INV-SEC-236: AppModule, not ReleaseAuthorityModule, owns global order.
+      {
+        provide: APP_INTERCEPTOR,
+        useClass: BffResponseFenceInterceptor,
+      },
+      {
+        provide: CRON_AUTHENTICATION_HEALTH,
+        useValue: cronAuthenticationHealth,
+      },
       { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
       { provide: APP_GUARD, useClass: ReleaseOperationGuard },
       ReleaseDisableStateService,
@@ -574,24 +589,40 @@ describe('P2 serve: restricted runtime, disposable staging-only keys, one mapped
       expect(boot.catalogue?.ids.has(CONTROL_EXECUTION_ID)).toBe(true);
     });
 
-    it('P5 absent: the control plane cannot admit or activate, so the STAGED row is a stand-in', async () => {
-      // No typed entry binds /release-authority/* (OPEN-7), so the build
-      // allowlist cannot name it and the route is not mounted at all.
+    it('P5 not admitted by this fixture: mapped controls remain excluded by its narrow allowlist and resolve no operator session', async () => {
+      // Amendment 4 OD-RUNTIME-4 maps the controls, but this fixture's
+      // allowlist does not admit them. Mapping alone grants no authority.
       expect(
         RELEASE_CATALOGUE_ENTRIES.filter((e) =>
           e.binding.includes('/release-authority/'),
-        ),
-      ).toEqual([]);
+        ).map((e) => e.catalogue_operation_id),
+      ).toEqual([
+        'release.authority.admit_artifact',
+        'release.authority.admit_profile',
+        'release.authority.transition',
+        'release.authority.recover',
+        // Amendment 7: mapping the v4 cohort control does not admit it here.
+        'release.authority.change_cohort',
+        'release.authority.lookup',
+      ]);
       const res = await request(app.getHttpServer())
         .post('/api/v1/release-authority/manifests/admit-artifact')
         .send({});
       expect(res.status).toBe(404);
       // Even if mounted: the installed ControlAuthority resolves no session.
+      // The owner's signed Amendment 4 receipt verifies (commit c543aecf4e), so
+      // the operator-session adapter is installed for this verified boot and
+      // knows its verified context; with no operator session every control
+      // still refuses before any store.
       const authority = moduleRef.get<ControlAuthority>(
         RELEASE_AUTHORITY_CONTROL_AUTHORITY,
       );
       await expect(authority.session('session-1')).resolves.toBeNull();
-      await expect(authority.context()).resolves.toBeNull();
+      await expect(authority.context()).resolves.toEqual(
+        expect.objectContaining({
+          catalogue_digest: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
+        }),
+      );
     });
 
     it('R6 cleared at ingress with the stand-in STAGED cohort row: the op is admitted provisionally', async () => {

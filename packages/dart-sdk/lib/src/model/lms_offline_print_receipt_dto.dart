@@ -39,9 +39,9 @@ abstract class LmsOfflinePrintReceiptDto
 
   LmsOfflinePrintReceiptDto._();
 
-  factory LmsOfflinePrintReceiptDto([
-    void updates(LmsOfflinePrintReceiptDtoBuilder b),
-  ]) = _$LmsOfflinePrintReceiptDto;
+  factory LmsOfflinePrintReceiptDto(
+          [void updates(LmsOfflinePrintReceiptDtoBuilder b)]) =
+      _$LmsOfflinePrintReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsOfflinePrintReceiptDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$LmsOfflinePrintReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsOfflinePrintReceiptDto,
-    _$LmsOfflinePrintReceiptDto,
+    _$LmsOfflinePrintReceiptDto
   ];
 
   @override
@@ -102,11 +102,9 @@ class _$LmsOfflinePrintReceiptDtoSerializer
     LmsOfflinePrintReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

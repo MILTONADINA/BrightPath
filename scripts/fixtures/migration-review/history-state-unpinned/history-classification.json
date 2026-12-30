@@ -1,0 +1,22 @@
+{
+  "registry": {
+    "entries": [
+      {
+        "table": "fixture_webhook_subscriptions",
+        "class": "STATE",
+        "spec": "features/feature-76-provider-webhook-delivery.md:215",
+        "why": "Subscription configuration that compare-and-set edits update by design (fixture)."
+      },
+      {
+        "table": "fixture_payment_holds",
+        "class": "STATE",
+        "spec": "features/feature-76-provider-webhook-delivery.md:215",
+        "why": "Subscription configuration that compare-and-set edits update by design (fixture)."
+      }
+    ]
+  },
+  "pin": {
+    "count": 1,
+    "sha256": "86910f58221426dbe6da47f7e130ce94127c3a852752d99e6f57d9313258ecb2"
+  }
+}

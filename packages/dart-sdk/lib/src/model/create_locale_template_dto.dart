@@ -36,9 +36,9 @@ abstract class CreateLocaleTemplateDto
 
   CreateLocaleTemplateDto._();
 
-  factory CreateLocaleTemplateDto([
-    void updates(CreateLocaleTemplateDtoBuilder b),
-  ]) = _$CreateLocaleTemplateDto;
+  factory CreateLocaleTemplateDto(
+          [void updates(CreateLocaleTemplateDtoBuilder b)]) =
+      _$CreateLocaleTemplateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateLocaleTemplateDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$CreateLocaleTemplateDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateLocaleTemplateDto,
-    _$CreateLocaleTemplateDto,
+    _$CreateLocaleTemplateDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$CreateLocaleTemplateDtoSerializer
     CreateLocaleTemplateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,9 +126,8 @@ class _$CreateLocaleTemplateDtoSerializer
         case r'template_key':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateLocaleTemplateDtoTemplateKeyEnum,
-            ),
+            specifiedType:
+                const FullType(CreateLocaleTemplateDtoTemplateKeyEnum),
           ) as CreateLocaleTemplateDtoTemplateKeyEnum;
           result.templateKey = valueDes;
           break;

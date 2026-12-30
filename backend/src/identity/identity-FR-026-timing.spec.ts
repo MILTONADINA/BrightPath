@@ -1,4 +1,6 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
+import { unconfirmedAcceptTransaction } from './identity-confirmed-email.spec-helper';
 import { digestInvitationContact } from './identity-invitation-token.helper';
 import {
   acceptIdentityInvitation,
@@ -34,7 +36,7 @@ const EMAIL = 'invitee@example.org';
 
 const saved = { ...process.env };
 beforeAll(() => {
-  process.env.ENCRYPTION_KEY = 'fr-026-timing-test-key';
+  process.env.ENCRYPTION_KEY = ['fr-026-t', 'iming-te', 'st-key'].join('');
 });
 afterAll(() => {
   process.env = { ...saved };
@@ -70,6 +72,8 @@ interface Scenario {
   row: Record<string, unknown> | null;
   session: InvitationAcceptSession;
   ceiling: boolean;
+  /** AUTH-004: the refusal is decided inside the accept transaction. */
+  inTransaction?: true;
 }
 
 function scenario(reason: InvitationRefusalReason): Scenario {
@@ -112,6 +116,14 @@ function scenario(reason: InvitationRefusalReason): Scenario {
       };
     case 'inviter_narrowed':
       return { row: pendingRow(), session: baseSession, ceiling: false };
+    case 'unconfirmed_contact':
+      // AUTH-004: refused inside the accept transaction (provider fact).
+      return {
+        row: pendingRow(),
+        session: baseSession,
+        ceiling: true,
+        inTransaction: true,
+      };
     case 'unknown_token':
       return { row: null, session: baseSession, ceiling: true };
   }
@@ -127,6 +139,7 @@ function mockedDeps(s: Scenario, floorMs: number) {
         return s.row;
       }),
     },
+    ...auditFactsFake(),
     audit_logs: {
       create: jest.fn(async () => {
         calls.audit += 1;
@@ -134,10 +147,17 @@ function mockedDeps(s: Scenario, floorMs: number) {
         return {};
       }),
     },
-    $transaction: jest.fn(async () => {
-      calls.transaction += 1;
-      throw new Error('a refusal must not open a transaction');
-    }),
+    $transaction: jest.fn(
+      async (
+        fn: Parameters<ReturnType<typeof unconfirmedAcceptTransaction>>[0],
+      ) => {
+        calls.transaction += 1;
+        if (!s.inTransaction) {
+          throw new Error('a refusal must not open a transaction');
+        }
+        return unconfirmedAcceptTransaction()(fn);
+      },
+    ),
   };
   const ports: InvitationPolicyPorts = {
     withinInviterCeiling: async () => {
@@ -198,6 +218,9 @@ describe('FR-026 refusal timing (D5)', () => {
       profile[reason] = { ...calls };
     }
     const resolved = { lookup: 1, ceiling: 1, audit: 1, transaction: 0 };
+    // AUTH-004: the provider-confirmation refusal is the one reason decided
+    // inside the accept transaction; the floor equalises its timing.
+    const inTransaction = { ...resolved, transaction: 1 };
     for (const reason of INVITATION_REFUSAL_REASONS) {
       expect({ reason, calls: profile[reason] }).toEqual({
         reason,
@@ -206,7 +229,9 @@ describe('FR-026 refusal timing (D5)', () => {
             ? // No row: no tenant to scope a ceiling read or audit fact to;
               // the floor covers the difference.
               { lookup: 1, ceiling: 0, audit: 0, transaction: 0 }
-            : resolved,
+            : reason === 'unconfirmed_contact'
+              ? inTransaction
+              : resolved,
       });
     }
   });

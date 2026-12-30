@@ -21,10 +21,8 @@ part 'departments_create_department_dto.g.dart';
 @BuiltValue()
 abstract class DepartmentsCreateDepartmentDto
     implements
-        Built<
-          DepartmentsCreateDepartmentDto,
-          DepartmentsCreateDepartmentDtoBuilder
-        > {
+        Built<DepartmentsCreateDepartmentDto,
+            DepartmentsCreateDepartmentDtoBuilder> {
   /// Department name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -55,9 +53,9 @@ abstract class DepartmentsCreateDepartmentDto
 
   DepartmentsCreateDepartmentDto._();
 
-  factory DepartmentsCreateDepartmentDto([
-    void updates(DepartmentsCreateDepartmentDtoBuilder b),
-  ]) = _$DepartmentsCreateDepartmentDto;
+  factory DepartmentsCreateDepartmentDto(
+          [void updates(DepartmentsCreateDepartmentDtoBuilder b)]) =
+      _$DepartmentsCreateDepartmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DepartmentsCreateDepartmentDtoBuilder b) =>
@@ -73,7 +71,7 @@ class _$DepartmentsCreateDepartmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     DepartmentsCreateDepartmentDto,
-    _$DepartmentsCreateDepartmentDto,
+    _$DepartmentsCreateDepartmentDto
   ];
 
   @override
@@ -139,11 +137,9 @@ class _$DepartmentsCreateDepartmentDtoSerializer
     DepartmentsCreateDepartmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

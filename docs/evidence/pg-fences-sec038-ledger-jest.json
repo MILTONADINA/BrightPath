@@ -1,0 +1,300 @@
+{
+  "numFailedTestSuites": 1,
+  "numFailedTests": 8,
+  "numPassedTestSuites": 0,
+  "numPassedTests": 0,
+  "numPendingTestSuites": 0,
+  "numPendingTests": 0,
+  "numRuntimeErrorTestSuites": 0,
+  "numTodoTests": 0,
+  "numTotalTestSuites": 1,
+  "numTotalTests": 8,
+  "openHandles": [],
+  "snapshot": {
+    "added": 0,
+    "didUpdate": false,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0
+  },
+  "startTime": 1796720061980,
+  "success": false,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 5388,
+          "failing": false,
+          "failureDetails": [
+            {
+              "response": {
+                "code": "AUTHORITY.GENERATION.STALE",
+                "message": "Authority for this money operation is no longer current",
+                "details": null
+              },
+              "status": 403,
+              "message": "Authority for this money operation is no longer current",
+              "name": "DomainException",
+              "code": "AUTHORITY.GENERATION.STALE"
+            }
+          ],
+          "failureMessages": [
+            "DomainException: Authority for this money operation is no longer current\n    at refuse (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n    at fenceFinanceEffect (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n    at /Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:70:33\n    at Proxy.callback (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at commitOnce (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n    at FinanceSettlementsService.record (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:68:32)\n    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:316:19)"
+          ],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL BP-FIN-MANUAL-SETTLEMENT-001 records exact strings with the row currency and one same-id collection fact",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 1,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "failed",
+          "title": "BP-FIN-MANUAL-SETTLEMENT-001 records exact strings with the row currency and one same-id collection fact",
+          "startAt": 1796720091418
+        },
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 4725,
+          "failing": false,
+          "failureDetails": [
+            {
+              "response": {
+                "code": "AUTHORITY.GENERATION.STALE",
+                "message": "Authority for this money operation is no longer current",
+                "details": null
+              },
+              "status": 403,
+              "message": "Authority for this money operation is no longer current",
+              "name": "DomainException",
+              "code": "AUTHORITY.GENERATION.STALE"
+            }
+          ],
+          "failureMessages": [
+            "DomainException: Authority for this money operation is no longer current\n    at refuse (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n    at fenceFinanceEffect (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n    at /Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:70:33\n    at Proxy.callback (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at commitOnce (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n    at FinanceSettlementsService.record (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:68:32)\n    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:363:17)"
+          ],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL BP-PAYMENT-ALLOCATE-001 concurrent sessions never exceed settlement headroom, even with the deferred backstop disabled",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "failed",
+          "title": "BP-PAYMENT-ALLOCATE-001 concurrent sessions never exceed settlement headroom, even with the deferred backstop disabled",
+          "startAt": 1796720096920
+        },
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 4654,
+          "failing": false,
+          "failureDetails": [
+            {
+              "response": {
+                "code": "AUTHORITY.GENERATION.STALE",
+                "message": "Authority for this money operation is no longer current",
+                "details": null
+              },
+              "status": 403,
+              "message": "Authority for this money operation is no longer current",
+              "name": "DomainException",
+              "code": "AUTHORITY.GENERATION.STALE"
+            }
+          ],
+          "failureMessages": [
+            "DomainException: Authority for this money operation is no longer current\n    at refuse (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n    at fenceFinanceEffect (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n    at /Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:70:33\n    at Proxy.callback (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at commitOnce (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n    at FinanceSettlementsService.record (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:68:32)\n    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:398:17)"
+          ],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL BP-PAYMENT-ALLOCATE-001 concurrent sessions on one obligation conserve its headroom",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "failed",
+          "title": "BP-PAYMENT-ALLOCATE-001 concurrent sessions on one obligation conserve its headroom",
+          "startAt": 1796720101646
+        },
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 4997,
+          "failing": false,
+          "failureDetails": [
+            {
+              "response": {
+                "code": "AUTHORITY.GENERATION.STALE",
+                "message": "Authority for this money operation is no longer current",
+                "details": null
+              },
+              "status": 403,
+              "message": "Authority for this money operation is no longer current",
+              "name": "DomainException",
+              "code": "AUTHORITY.GENERATION.STALE"
+            }
+          ],
+          "failureMessages": [
+            "DomainException: Authority for this money operation is no longer current\n    at refuse (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n    at fenceFinanceEffect (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n    at /Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:70:33\n    at Proxy.callback (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at commitOnce (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n    at FinanceSettlementsService.record (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:68:32)\n    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:415:17)"
+          ],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL exact decimal: 0.10 + 0.20 fills a 0.30 settlement exactly and the remainder is \"0.00\"",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "failed",
+          "title": "exact decimal: 0.10 + 0.20 fills a 0.30 settlement exactly and the remainder is \"0.00\"",
+          "startAt": 1796720106301
+        },
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 4795,
+          "failing": false,
+          "failureDetails": [
+            {
+              "response": {
+                "code": "AUTHORITY.GENERATION.STALE",
+                "message": "Authority for this money operation is no longer current",
+                "details": null
+              },
+              "status": 403,
+              "message": "Authority for this money operation is no longer current",
+              "name": "DomainException",
+              "code": "AUTHORITY.GENERATION.STALE"
+            }
+          ],
+          "failureMessages": [
+            "DomainException: Authority for this money operation is no longer current\n    at refuse (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n    at fenceFinanceEffect (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n    at /Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:70:33\n    at Proxy.callback (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at commitOnce (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n    at FinanceSettlementsService.record (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:68:32)\n    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:435:17)"
+          ],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL per-row currency: a UGX settlement never allocates to a KES obligation, and nothing is written",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "failed",
+          "title": "per-row currency: a UGX settlement never allocates to a KES obligation, and nothing is written",
+          "startAt": 1796720111299
+        },
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 4968,
+          "failing": false,
+          "failureDetails": [
+            {
+              "response": {
+                "code": "AUTHORITY.GENERATION.STALE",
+                "message": "Authority for this money operation is no longer current",
+                "details": null
+              },
+              "status": 403,
+              "message": "Authority for this money operation is no longer current",
+              "name": "DomainException",
+              "code": "AUTHORITY.GENERATION.STALE"
+            }
+          ],
+          "failureMessages": [
+            "DomainException: Authority for this money operation is no longer current\n    at refuse (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n    at fenceFinanceEffect (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n    at /Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:70:33\n    at Proxy.callback (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at commitOnce (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n    at FinanceSettlementsService.record (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:68:32)\n    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:454:17)"
+          ],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL the deferred headroom trigger refuses a direct over-allocation and a cross-currency row at COMMIT",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "failed",
+          "title": "the deferred headroom trigger refuses a direct over-allocation and a cross-currency row at COMMIT",
+          "startAt": 1796720116095
+        },
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 4630,
+          "failing": false,
+          "failureDetails": [
+            {
+              "response": {
+                "code": "AUTHORITY.GENERATION.STALE",
+                "message": "Authority for this money operation is no longer current",
+                "details": null
+              },
+              "status": 403,
+              "message": "Authority for this money operation is no longer current",
+              "name": "DomainException",
+              "code": "AUTHORITY.GENERATION.STALE"
+            }
+          ],
+          "failureMessages": [
+            "DomainException: Authority for this money operation is no longer current\n    at refuse (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n    at fenceFinanceEffect (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n    at /Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:70:33\n    at Proxy.callback (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at commitOnce (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n    at FinanceSettlementsService.record (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:68:32)\n    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:505:17)"
+          ],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL BP-PAYMENT-REVERSAL-001 concurrent reversal requests never reserve more than the settlement, even with the deferred backstops disabled",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "failed",
+          "title": "BP-PAYMENT-REVERSAL-001 concurrent reversal requests never reserve more than the settlement, even with the deferred backstops disabled",
+          "startAt": 1796720121064
+        },
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 4511,
+          "failing": false,
+          "failureDetails": [
+            {
+              "response": {
+                "code": "AUTHORITY.GENERATION.STALE",
+                "message": "Authority for this money operation is no longer current",
+                "details": null
+              },
+              "status": 403,
+              "message": "Authority for this money operation is no longer current",
+              "name": "DomainException",
+              "code": "AUTHORITY.GENERATION.STALE"
+            }
+          ],
+          "failureMessages": [
+            "DomainException: Authority for this money operation is no longer current\n    at refuse (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n    at fenceFinanceEffect (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n    at /Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:70:33\n    at Proxy.callback (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at commitOnce (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n    at FinanceSettlementsService.record (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-adjustments/finance-settlements.service.ts:68:32)\n    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:533:17)"
+          ],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL BP-PAYMENT-REVERSAL-001 racing a reversal and an allocation never share headroom, even with the deferred backstops disabled",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 0,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "failed",
+          "title": "BP-PAYMENT-REVERSAL-001 racing a reversal and an allocation never share headroom, even with the deferred backstops disabled",
+          "startAt": 1796720125695
+        }
+      ],
+      "endTime": 1796720131792,
+      "message": "  ● G4.4 manual money conserves exact headroom on real PostgreSQL › BP-FIN-MANUAL-SETTLEMENT-001 records exact strings with the row currency and one same-id collection fact\n\n    DomainException: Authority for this money operation is no longer current\n\n      31 |     }),\n      32 |   );\n    > 33 |   throw new DomainException(\n         |         ^\n      34 |     code,\n      35 |     'Authority for this money operation is no longer current',\n      36 |   );\n\n      at refuse (src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n      at fenceFinanceEffect (src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n      at src/finance-adjustments/finance-settlements.service.ts:70:33\n      at Proxy.callback (../node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n      at commitOnce (src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n      at FinanceSettlementsService.record (src/finance-adjustments/finance-settlements.service.ts:68:32)\n      at Object.<anonymous> (src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:316:19)\n\n  ● G4.4 manual money conserves exact headroom on real PostgreSQL › BP-PAYMENT-ALLOCATE-001 concurrent sessions never exceed settlement headroom, even with the deferred backstop disabled\n\n    DomainException: Authority for this money operation is no longer current\n\n      31 |     }),\n      32 |   );\n    > 33 |   throw new DomainException(\n         |         ^\n      34 |     code,\n      35 |     'Authority for this money operation is no longer current',\n      36 |   );\n\n      at refuse (src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n      at fenceFinanceEffect (src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n      at src/finance-adjustments/finance-settlements.service.ts:70:33\n      at Proxy.callback (../node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n      at commitOnce (src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n      at FinanceSettlementsService.record (src/finance-adjustments/finance-settlements.service.ts:68:32)\n      at Object.<anonymous> (src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:363:17)\n\n  ● G4.4 manual money conserves exact headroom on real PostgreSQL › BP-PAYMENT-ALLOCATE-001 concurrent sessions on one obligation conserve its headroom\n\n    DomainException: Authority for this money operation is no longer current\n\n      31 |     }),\n      32 |   );\n    > 33 |   throw new DomainException(\n         |         ^\n      34 |     code,\n      35 |     'Authority for this money operation is no longer current',\n      36 |   );\n\n      at refuse (src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n      at fenceFinanceEffect (src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n      at src/finance-adjustments/finance-settlements.service.ts:70:33\n      at Proxy.callback (../node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n      at commitOnce (src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n      at FinanceSettlementsService.record (src/finance-adjustments/finance-settlements.service.ts:68:32)\n      at Object.<anonymous> (src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:398:17)\n\n  ● G4.4 manual money conserves exact headroom on real PostgreSQL › exact decimal: 0.10 + 0.20 fills a 0.30 settlement exactly and the remainder is \"0.00\"\n\n    DomainException: Authority for this money operation is no longer current\n\n      31 |     }),\n      32 |   );\n    > 33 |   throw new DomainException(\n         |         ^\n      34 |     code,\n      35 |     'Authority for this money operation is no longer current',\n      36 |   );\n\n      at refuse (src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n      at fenceFinanceEffect (src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n      at src/finance-adjustments/finance-settlements.service.ts:70:33\n      at Proxy.callback (../node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n      at commitOnce (src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n      at FinanceSettlementsService.record (src/finance-adjustments/finance-settlements.service.ts:68:32)\n      at Object.<anonymous> (src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:415:17)\n\n  ● G4.4 manual money conserves exact headroom on real PostgreSQL › per-row currency: a UGX settlement never allocates to a KES obligation, and nothing is written\n\n    DomainException: Authority for this money operation is no longer current\n\n      31 |     }),\n      32 |   );\n    > 33 |   throw new DomainException(\n         |         ^\n      34 |     code,\n      35 |     'Authority for this money operation is no longer current',\n      36 |   );\n\n      at refuse (src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n      at fenceFinanceEffect (src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n      at src/finance-adjustments/finance-settlements.service.ts:70:33\n      at Proxy.callback (../node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n      at commitOnce (src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n      at FinanceSettlementsService.record (src/finance-adjustments/finance-settlements.service.ts:68:32)\n      at Object.<anonymous> (src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:435:17)\n\n  ● G4.4 manual money conserves exact headroom on real PostgreSQL › the deferred headroom trigger refuses a direct over-allocation and a cross-currency row at COMMIT\n\n    DomainException: Authority for this money operation is no longer current\n\n      31 |     }),\n      32 |   );\n    > 33 |   throw new DomainException(\n         |         ^\n      34 |     code,\n      35 |     'Authority for this money operation is no longer current',\n      36 |   );\n\n      at refuse (src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n      at fenceFinanceEffect (src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n      at src/finance-adjustments/finance-settlements.service.ts:70:33\n      at Proxy.callback (../node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n      at commitOnce (src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n      at FinanceSettlementsService.record (src/finance-adjustments/finance-settlements.service.ts:68:32)\n      at Object.<anonymous> (src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:454:17)\n\n  ● G4.4 manual money conserves exact headroom on real PostgreSQL › BP-PAYMENT-REVERSAL-001 concurrent reversal requests never reserve more than the settlement, even with the deferred backstops disabled\n\n    DomainException: Authority for this money operation is no longer current\n\n      31 |     }),\n      32 |   );\n    > 33 |   throw new DomainException(\n         |         ^\n      34 |     code,\n      35 |     'Authority for this money operation is no longer current',\n      36 |   );\n\n      at refuse (src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n      at fenceFinanceEffect (src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n      at src/finance-adjustments/finance-settlements.service.ts:70:33\n      at Proxy.callback (../node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n      at commitOnce (src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n      at FinanceSettlementsService.record (src/finance-adjustments/finance-settlements.service.ts:68:32)\n      at Object.<anonymous> (src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:505:17)\n\n  ● G4.4 manual money conserves exact headroom on real PostgreSQL › BP-PAYMENT-REVERSAL-001 racing a reversal and an allocation never share headroom, even with the deferred backstops disabled\n\n    DomainException: Authority for this money operation is no longer current\n\n      31 |     }),\n      32 |   );\n    > 33 |   throw new DomainException(\n         |         ^\n      34 |     code,\n      35 |     'Authority for this money operation is no longer current',\n      36 |   );\n\n      at refuse (src/finance-adjustments/finance-effect-fence-helper.ts:33:9)\n      at fenceFinanceEffect (src/finance-adjustments/finance-effect-fence-helper.ts:50:29)\n      at src/finance-adjustments/finance-settlements.service.ts:70:33\n      at Proxy.callback (../node_modules/.pnpm/@prisma+client@7.10.0_prisma@7.10.0_@types+node@25.9.9_@types+react-dom@19.3.0_@types+react@1_jgt2ec5ikmjl3xeal464snldqi/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:861:24)\n      at commitOnce (src/finance-adjustments/finance-adjustments-intent.helper.ts:85:20)\n      at FinanceSettlementsService.record (src/finance-adjustments/finance-settlements.service.ts:68:32)\n      at Object.<anonymous> (src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:533:17)\n",
+      "name": "/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts",
+      "startTime": 1796720065889,
+      "status": "failed",
+      "summary": ""
+    }
+  ],
+  "wasInterrupted": false
+}

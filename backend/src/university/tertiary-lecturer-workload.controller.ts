@@ -17,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
@@ -28,6 +29,10 @@ import { UniversityLecturerAssignmentService } from './university-lecturer-assig
 import { UniversityLecturerAssignmentEndService } from './university-lecturer-assignment-end.service';
 import { UniversityLecturerWorkloadReadService } from './university-lecturer-workload-read.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import {
+  UniversityTertiaryLecturerAssignmentView,
+  UniversityTertiaryLecturerWorkloadView,
+} from './dto/university-tertiary-response.dto';
 
 /** Route access only; the TERTIARY_WORKLOAD_* capabilities are the authority. */
 const WORKLOAD_ROUTE_ROLES = [
@@ -63,7 +68,11 @@ export class TertiaryLecturerWorkloadController {
     summary:
       'Assign a lecturer to an offering within the effective workload rule (FR-017)',
   })
-  @ApiResponse({ status: 200, description: 'Assigned or replayed' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityTertiaryLecturerAssignmentView,
+    description: 'Assigned or replayed',
+  })
   @ApiResponse({
     status: 403,
     description: 'Capability or school scope refused',
@@ -87,7 +96,11 @@ export class TertiaryLecturerWorkloadController {
     summary:
       'End a lecturer assignment; the row and its historical workload are kept (FR-017)',
   })
-  @ApiResponse({ status: 200, description: 'Ended or already ended' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityTertiaryLecturerAssignmentView,
+    description: 'Ended or already ended',
+  })
   @ApiResponse({
     status: 403,
     description: 'Capability or school scope refused',
@@ -97,12 +110,17 @@ export class TertiaryLecturerWorkloadController {
     return this.ending.end(universityAuthorizationContext(req), dto);
   }
 
+  @AdmitsSchoolGrant('TERTIARY_WORKLOAD_VIEW')
   @Get()
   @ApiOperation({
     summary:
       'Current workload projection of one lecturer with rule and source versions (FR-017)',
   })
-  @ApiResponse({ status: 200, description: 'Projection' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityTertiaryLecturerWorkloadView,
+    description: 'Projection',
+  })
   @ApiResponse({
     status: 403,
     description: 'Another school or no view capability: no rows and no totals',

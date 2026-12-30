@@ -1,5 +1,8 @@
 jest.mock('../request-authorization-snapshot.helper', () => ({
-  requireRequestSnapshot: jest.fn(() => ({ subjectId: 'p', mfa: { sessionProven: true } })),
+  requireRequestSnapshot: jest.fn(() => ({
+    subjectId: 'p',
+    mfa: { sessionProven: true },
+  })),
 }));
 
 import { ForbiddenException } from '@nestjs/common';
@@ -34,7 +37,9 @@ describe('RoleGrantsController', () => {
   });
 
   it('denies a tenantless school grant before the service', () => {
-    expect(() => ctl.issue({ user: { sub: 'p' } } as never, dto)).toThrow(ForbiddenException);
+    expect(() => ctl.issue({ user: { sub: 'p' } } as never, dto)).toThrow(
+      ForbiddenException,
+    );
     expect(grants.issue).toHaveBeenCalledTimes(1);
   });
 });

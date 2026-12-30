@@ -3,10 +3,10 @@ import {
   ExecutionContext,
   Injectable,
   Logger,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { timingSafeEqual } from 'crypto';
 import type { Request } from 'express';
+import { machineRefused } from '../common/machine-refusal.helper';
 
 /** Env var holding the shared secret the identity provider presents. */
 export const AUTH_HOOK_SECRET_ENV = 'AUTH_HOOK_SECRET';
@@ -46,7 +46,7 @@ export class AuthHookSecretGuard implements CanActivate {
       this.logger.error(
         `${AUTH_HOOK_SECRET_ENV} is not configured; refusing auth-hook request.`,
       );
-      throw new UnauthorizedException('Auth hook is not configured');
+      throw machineRefused();
     }
 
     const authorization = req.headers['authorization'];
@@ -55,9 +55,7 @@ export class AuthHookSecretGuard implements CanActivate {
       !safeStringEqual(authorization, `Bearer ${secret}`)
     ) {
       this.logger.warn('Rejected unauthorized auth-hook request');
-      throw new UnauthorizedException(
-        'Invalid or missing auth-hook credentials',
-      );
+      throw machineRefused();
     }
     return true;
   }

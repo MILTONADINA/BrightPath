@@ -1,0 +1,47 @@
+[
+ {
+  "finding_id": "attendance-5",
+  "regression_test": "backend/src/attendance/attendance-5.register-discard.audit.spec.ts",
+  "pinned_hash_in_state": "7c117ca192b468c7bde54cd81e1b278bf014e82f28d32ea7a20013e39bb2bde8",
+  "fix_commit": "186c7ea12e",
+  "mutation": "backend/src/attendance/attendance-records.service.ts and backend/src/sync/sync-attendance-record-delete.helper.ts: restored the pre-fix delete of any non-approved register (git show HEAD:path); run over this spec and backend/src/sync/attendance-5.sync-register-discard.spec.ts",
+  "fail_line": "Tests:       7 failed, 3 passed, 10 total (pre-fix run of the pinned spec alone: Tests:       4 failed, 2 passed, 6 total)",
+  "verdict": "CLOSED_FIXQ"
+ },
+ {
+  "finding_id": "attendance-7",
+  "regression_test": "backend/src/attendance/attendance-7.markable-classes-scope.INV-TRUTH-006.spec.ts",
+  "pinned_hash_in_state": "720fe69fc513d823ec1b182448ffeed06b85bd09f76b35c3a4ddb91019e897eb",
+  "fix_commit": "ee4c4c98c1",
+  "mutation": "backend/src/attendance/attendance-markable-classes.service.ts: restored the pre-fix tenant-wide, offset-paged scan (git show HEAD:path)",
+  "fail_line": "Tests:       3 failed, 3 total",
+  "verdict": "CLOSED_FIXQ"
+ },
+ {
+  "finding_id": "attendance-8",
+  "regression_test": "backend/src/attendance/attendance-8.absence-alert-outbox.spec.ts",
+  "pinned_hash_in_state": "e6f3d4617950ba3f9973ed51bd454309fc756297c55d3973c92be3d68ec0cd7e",
+  "fix_commit": "695ce65a71",
+  "mutation": "backend/src/attendance/attendance-mark.service.ts and attendance-mark-transaction.helper.ts: restored the pre-fix `void this.notifyGuardiansOfAbsence(` after commit (git show HEAD:path); wiring tests are the attendance-8 block of attendance-mark.service.spec.ts",
+  "fail_line": "Tests:       2 failed, 17 skipped, 1 passed, 20 total (pinned spec before the helper existed: Cannot find module './attendance-absence-alert.helper')",
+  "verdict": "CLOSED_FIXQ"
+ },
+ {
+  "finding_id": "attendance-9",
+  "regression_test": "backend/src/attendance/attendance-9.entry-correction.spec.ts",
+  "pinned_hash_in_state": "6c71f87f6682f6a1a43d84952b92af332a57583af2d2e76ecbcc02c4ad1a6453",
+  "fix_commit": "e00968493d",
+  "mutation": "backend/src/attendance/attendance-entry-transaction.helper.ts, attendance-record-version.helper.ts and backend/src/sync/sync-upsert.runners.ts: restored the in-place overwrite (git show HEAD:path); run over this spec and backend/src/sync/attendance-9.sync-entry-correction.spec.ts",
+  "fail_line": "Tests:       7 failed, 8 passed, 15 total (pre-fix run of the pinned spec alone: Tests:       6 failed, 6 passed, 12 total)",
+  "verdict": "CLOSED_FIXQ"
+ },
+ {
+  "finding_id": "attendance-12",
+  "regression_test": "backend/src/attendance/attendance-12.documented-refusals.INV-CONTRACT-001.spec.ts",
+  "pinned_hash_in_state": "909a2d9c7a8dbfbae4fbe82ad1e4d5cd2ca974465a62208e1bd1dc821229ca1d",
+  "fix_commit": "6c86426727",
+  "mutation": "backend/src/attendance/attendance.controller.ts, attendance-write.controller.ts and attendance-sessions.controller.ts: restored the pre-fix decorators (git show HEAD:path)",
+  "fail_line": "Tests:       10 failed, 10 total",
+  "verdict": "CLOSED_FIXQ"
+ }
+]

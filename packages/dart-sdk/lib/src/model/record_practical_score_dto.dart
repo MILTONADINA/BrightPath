@@ -36,9 +36,9 @@ abstract class RecordPracticalScoreDto
 
   RecordPracticalScoreDto._();
 
-  factory RecordPracticalScoreDto([
-    void updates(RecordPracticalScoreDtoBuilder b),
-  ]) = _$RecordPracticalScoreDto;
+  factory RecordPracticalScoreDto(
+          [void updates(RecordPracticalScoreDtoBuilder b)]) =
+      _$RecordPracticalScoreDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordPracticalScoreDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$RecordPracticalScoreDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordPracticalScoreDto,
-    _$RecordPracticalScoreDto,
+    _$RecordPracticalScoreDto
   ];
 
   @override
@@ -94,11 +94,9 @@ class _$RecordPracticalScoreDtoSerializer
     RecordPracticalScoreDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

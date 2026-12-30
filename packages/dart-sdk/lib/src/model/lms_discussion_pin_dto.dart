@@ -52,7 +52,7 @@ class _$LmsDiscussionPinDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionPinDto,
-    _$LmsDiscussionPinDto,
+    _$LmsDiscussionPinDto
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$LmsDiscussionPinDtoSerializer
     LmsDiscussionPinDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

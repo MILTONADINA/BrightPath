@@ -117,6 +117,7 @@ describe('toCreateStudentInput', () => {
 
   it('REGRESSION: every produced key is in the backend DTO whitelist', () => {
     const out = toCreateStudentInput(baseForm);
+    expect(Object.keys(out).length).toBeGreaterThan(0);
     for (const key of Object.keys(out)) {
       expect(DTO_WHITELIST.has(key)).toBe(true);
     }

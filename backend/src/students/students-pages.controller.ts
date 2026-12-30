@@ -20,6 +20,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import { ApiStudentScopeResponses } from '../common/decorators/api-student-scope-responses.decorator';
+import { isLearnerOnly } from '../grades/grades-learner-visibility.helper';
 
 const READ_ROLES = [
   UserRole.TEACHER,
@@ -50,7 +51,11 @@ export class StudentsPagesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.activities(req.user.sub, id);
+    return this.service.activities(
+      req.user.sub,
+      id,
+      isLearnerOnly(req.authorizedRoles ?? req.userRoles),
+    );
   }
 
   @Get(':id/class-section')

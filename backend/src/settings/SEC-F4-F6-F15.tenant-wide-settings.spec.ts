@@ -39,6 +39,16 @@ const SCHOOL_X = '33333333-3333-3333-3333-333333333333';
 
 function prismaFor(role: string, organizationId: string | null) {
   return {
+    // SEC-005 / F5 now reads provider factor existence even without a session.
+    // This actor has no verified provider factor and no session elevation.
+    $queryRaw: jest.fn().mockResolvedValue([
+      {
+        factor_id: null,
+        elevated_at: null,
+        principal_epoch: null,
+        has_verified_factor: false,
+      },
+    ]),
     profiles: {
       findUnique: jest.fn().mockResolvedValue({
         tenant_id: TENANT,
@@ -112,12 +122,17 @@ async function runGuardChain(
     body: {},
   } as RoleScopedRequest;
   const context = routeContext(controller, handler, request);
+  const prisma = prismaFor(role, organizationId);
   await expect(
-    new RolesGuard(
-      new Reflector(),
-      prismaFor(role, organizationId),
-    ).canActivate(context),
+    new RolesGuard(new Reflector(), prisma).canActivate(context),
   ).resolves.toBe(true);
+  expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+  expect(prisma.$queryRaw).toHaveBeenCalledWith(
+    expect.objectContaining({
+      sql: expect.stringContaining('FROM auth.mfa_factors f'),
+      values: ['actor-1'],
+    }),
+  );
   const methodGuards = (Reflect.getMetadata(GUARDS_METADATA, handler) ??
     []) as Type<CanActivate>[];
   for (const Guard of methodGuards) {

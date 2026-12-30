@@ -41,9 +41,9 @@ abstract class WorkLeavePublishCriteriaDto
 
   WorkLeavePublishCriteriaDto._();
 
-  factory WorkLeavePublishCriteriaDto([
-    void updates(WorkLeavePublishCriteriaDtoBuilder b),
-  ]) = _$WorkLeavePublishCriteriaDto;
+  factory WorkLeavePublishCriteriaDto(
+          [void updates(WorkLeavePublishCriteriaDtoBuilder b)]) =
+      _$WorkLeavePublishCriteriaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeavePublishCriteriaDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$WorkLeavePublishCriteriaDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeavePublishCriteriaDto,
-    _$WorkLeavePublishCriteriaDto,
+    _$WorkLeavePublishCriteriaDto
   ];
 
   @override
@@ -87,9 +87,8 @@ class _$WorkLeavePublishCriteriaDtoSerializer
     yield r'criteria';
     yield serializers.serialize(
       object.criteria,
-      specifiedType: const FullType(BuiltList, [
-        FullType(WorkLeaveCriterionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(WorkLeaveCriterionDto)]),
     );
     yield r'permitted_sources';
     yield serializers.serialize(
@@ -104,11 +103,9 @@ class _$WorkLeavePublishCriteriaDtoSerializer
     WorkLeavePublishCriteriaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -147,9 +144,8 @@ class _$WorkLeavePublishCriteriaDtoSerializer
         case r'criteria':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(WorkLeaveCriterionDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(WorkLeaveCriterionDto)]),
           ) as BuiltList<WorkLeaveCriterionDto>;
           result.criteria.replace(valueDes);
           break;

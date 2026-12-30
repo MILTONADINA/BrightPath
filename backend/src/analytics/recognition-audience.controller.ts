@@ -30,6 +30,7 @@ import {
 import { assertCapabilityStudentAccess } from './analytics-capability-student.helper';
 import { RecognitionAudienceQueryDto } from './dto/recognition-audience.dto';
 import { RecognitionAudienceService } from './recognition-audience.service';
+import { RecognitionAudiencePageView } from './dto/recognition-response.dto';
 
 /**
  * FR-011 / FR-010 / US-63.3: the audience-filtered recognition list.
@@ -63,6 +64,7 @@ export class RecognitionAudienceController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiResponse({
     status: 200,
+    type: RecognitionAudiencePageView,
     description: 'Audience-filtered awards; withdrawn audiences excluded',
   })
   @ApiResponse({

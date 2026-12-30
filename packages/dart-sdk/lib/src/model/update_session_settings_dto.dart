@@ -52,9 +52,9 @@ abstract class UpdateSessionSettingsDto
 
   UpdateSessionSettingsDto._();
 
-  factory UpdateSessionSettingsDto([
-    void updates(UpdateSessionSettingsDtoBuilder b),
-  ]) = _$UpdateSessionSettingsDto;
+  factory UpdateSessionSettingsDto(
+          [void updates(UpdateSessionSettingsDtoBuilder b)]) =
+      _$UpdateSessionSettingsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateSessionSettingsDtoBuilder b) => b;
@@ -69,7 +69,7 @@ class _$UpdateSessionSettingsDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateSessionSettingsDto,
-    _$UpdateSessionSettingsDto,
+    _$UpdateSessionSettingsDto
   ];
 
   @override
@@ -137,11 +137,9 @@ class _$UpdateSessionSettingsDtoSerializer
     UpdateSessionSettingsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

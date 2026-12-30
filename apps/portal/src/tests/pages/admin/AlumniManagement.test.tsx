@@ -90,9 +90,11 @@ beforeEach(() => {
 });
 
 describe('AlumniManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AlumniManagement />);
-    expect(container).toBeTruthy();
+  it('loads the student selector list and shows the no-alumni empty state for an empty alumni read', async () => {
+    const { getByText, getByTestId } = wrap(<AlumniManagement />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Alumni Management');
+    expect(getByText('No alumni records')).toBeInTheDocument();
+    await waitFor(() => expect(alumniQueries.fetchStudents).toHaveBeenCalledTimes(1));
   });
 
   it('REGRESSION INV-TRUTH-001: shows and retries a rejected student-selector read', async () => {

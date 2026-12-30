@@ -47,9 +47,9 @@ abstract class CreateMessageTemplateDto
 
   CreateMessageTemplateDto._();
 
-  factory CreateMessageTemplateDto([
-    void updates(CreateMessageTemplateDtoBuilder b),
-  ]) = _$CreateMessageTemplateDto;
+  factory CreateMessageTemplateDto(
+          [void updates(CreateMessageTemplateDtoBuilder b)]) =
+      _$CreateMessageTemplateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateMessageTemplateDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$CreateMessageTemplateDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateMessageTemplateDto,
-    _$CreateMessageTemplateDto,
+    _$CreateMessageTemplateDto
   ];
 
   @override
@@ -126,11 +126,9 @@ class _$CreateMessageTemplateDtoSerializer
     CreateMessageTemplateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

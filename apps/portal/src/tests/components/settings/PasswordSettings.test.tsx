@@ -56,11 +56,6 @@ describe('PasswordSettings', () => {
     fx.changePassword.mockResolvedValue({});
   });
 
-  it('renders PasswordSettings without crashing', () => {
-    const { container } = wrap(<PasswordSettings />);
-    expect(container).toBeTruthy();
-  });
-
   it('requires the current password before submitting a change', () => {
     wrap(<PasswordSettings />);
     fireEvent.change(screen.getByLabelText('New Password'), {

@@ -1,54 +1,76 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ImportWizardProps } from '@/components/import/ImportWizard.types';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+type Slot = { children?: React.ReactNode };
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, ...props }: any) => <div data-testid="dialog" {...props}>{children}</div>,
-  DialogContent: ({ children, ...props }: any) => <div data-testid="dialogcontent" {...props}>{children}</div>,
-  DialogDescription: ({ children, ...props }: any) => <div data-testid="dialogdescription" {...props}>{children}</div>,
-  DialogHeader: ({ children, ...props }: any) => <div data-testid="dialogheader" {...props}>{children}</div>,
-  DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>
+  Dialog: ({ children, open }: Slot & { open: boolean }) => (open ? <div role="dialog">{children}</div> : null),
+  DialogContent: ({ children }: Slot) => <div>{children}</div>,
+  DialogDescription: ({ children }: Slot) => <p>{children}</p>,
+  DialogHeader: ({ children }: Slot) => <div>{children}</div>,
+  DialogTitle: ({ children }: Slot) => <h2>{children}</h2>,
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, onClick }: Slot & { onClick?: () => void }) => <button type="button" onClick={onClick}>{children}</button>,
 }));
 
+const wizard = vi.hoisted(() => ({ props: vi.fn() }));
 vi.mock('@/components/import/ImportWizard', () => ({
-  ImportWizard: ({ children, ...props }: any) => <div data-testid="importwizard" {...props}>{children}</div>
+  ImportWizard: (props: ImportWizardProps) => {
+    wizard.props(props);
+    return <div data-testid="importwizard">{props.title}</div>;
+  },
 }));
 
 import { StaffImportDialog, StudentsImportDialog, PlaceholderImportDialog } from '@/pages/admin/DataToolsImportDialogs';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const lastWizardProps = (): ImportWizardProps => {
+  const calls = wizard.props.mock.calls;
+  return calls[calls.length - 1][0] as ImportWizardProps;
+};
 
-describe('StaffImportDialog', () => {
-  it('renders StaffImportDialog without crashing', () => {
-    const { container } = wrap(<StaffImportDialog open={false} onOpenChange={undefined as any} onImport={undefined as any} onComplete={undefined as any} />);
-    expect(container).toBeTruthy();
+describe('DataToolsImportDialogs', () => {
+  const onImport: ImportWizardProps['onImport'] = vi.fn();
+  const onComplete = vi.fn();
+
+  beforeEach(() => {
+    wizard.props.mockClear();
   });
 
-  it('renders StudentsImportDialog without crashing', () => {
-    const { container } = wrap(<StudentsImportDialog open={false} onOpenChange={undefined as any} onImport={undefined as any} onComplete={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('StaffImportDialog renders nothing while closed and, when open, wires the staff wizard with required fields and callbacks', () => {
+    const { rerender } = render(<StaffImportDialog open={false} onOpenChange={vi.fn()} onImport={onImport} onComplete={onComplete} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(wizard.props).not.toHaveBeenCalled();
+
+    rerender(<StaffImportDialog open onOpenChange={vi.fn()} onImport={onImport} onComplete={onComplete} />);
+    expect(screen.getByRole('heading', { name: 'Import Staff Members' })).toBeInTheDocument();
+    const props = lastWizardProps();
+    expect(props.title).toBe('Staff Import');
+    expect(props.requiredFields).toEqual(['full_name', 'role']);
+    expect(props.onImport).toBe(onImport);
+    expect(props.onComplete).toBe(onComplete);
+    expect(props.dataCleaners?.email?.('  Mixed@School.COM ')).toBe('mixed@school.com');
   });
 
-  it('renders PlaceholderImportDialog without crashing', () => {
-    const { container } = wrap(<PlaceholderImportDialog open={false} onOpenChange={undefined as any} importType={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('StudentsImportDialog, when open, wires the students wizard requiring admission number and full name', () => {
+    render(<StudentsImportDialog open onOpenChange={vi.fn()} onImport={onImport} onComplete={onComplete} />);
+    expect(screen.getByRole('heading', { name: 'Import Students' })).toBeInTheDocument();
+    const props = lastWizardProps();
+    expect(props.title).toBe('Students Import');
+    expect(props.requiredFields).toEqual(['admission_number', 'full_name']);
+    expect(props.onImport).toBe(onImport);
+    expect(props.dataCleaners?.gender?.(' Female ')).toBe('female');
+  });
+
+  it('PlaceholderImportDialog titles itself with the import type and closes via "Got it"', () => {
+    const onOpenChange = vi.fn();
+    render(<PlaceholderImportDialog open onOpenChange={onOpenChange} importType="Classes" />);
+    expect(screen.getByRole('heading', { name: 'Import Classes' })).toBeInTheDocument();
+    expect(screen.queryByTestId('importwizard')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

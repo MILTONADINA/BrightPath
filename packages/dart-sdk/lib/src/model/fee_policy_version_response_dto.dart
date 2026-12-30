@@ -113,9 +113,9 @@ abstract class FeePolicyVersionResponseDto
 
   FeePolicyVersionResponseDto._();
 
-  factory FeePolicyVersionResponseDto([
-    void updates(FeePolicyVersionResponseDtoBuilder b),
-  ]) = _$FeePolicyVersionResponseDto;
+  factory FeePolicyVersionResponseDto(
+          [void updates(FeePolicyVersionResponseDtoBuilder b)]) =
+      _$FeePolicyVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FeePolicyVersionResponseDtoBuilder b) => b;
@@ -130,7 +130,7 @@ class _$FeePolicyVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FeePolicyVersionResponseDto,
-    _$FeePolicyVersionResponseDto,
+    _$FeePolicyVersionResponseDto
   ];
 
   @override
@@ -214,9 +214,8 @@ class _$FeePolicyVersionResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.dueRule,
-            specifiedType: const FullType.nullable(
-              FeePolicyVersionResponseDtoDueRuleEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(FeePolicyVersionResponseDtoDueRuleEnum),
           );
     yield r'due_offset';
     yield object.dueOffset == null
@@ -282,11 +281,9 @@ class _$FeePolicyVersionResponseDtoSerializer
     FeePolicyVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -325,9 +322,8 @@ class _$FeePolicyVersionResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FeePolicyVersionResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(FeePolicyVersionResponseDtoStatusEnum),
           ) as FeePolicyVersionResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -394,9 +390,8 @@ class _$FeePolicyVersionResponseDtoSerializer
         case r'due_rule':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              FeePolicyVersionResponseDtoDueRuleEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(FeePolicyVersionResponseDtoDueRuleEnum),
           ) as FeePolicyVersionResponseDtoDueRuleEnum?;
           if (valueDes == null) continue;
           result.dueRule = valueDes;

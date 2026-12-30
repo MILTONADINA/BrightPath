@@ -7,7 +7,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const backend = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), patch: vi.fn() }));
 vi.mock("@/lib/api/backendApi", () => ({ backendApi: backend }));
 
-import { establishLearnerRelationship, IdentityApiError } from "../identity-api";
+import { acceptIdentityInvitation, establishLearnerRelationship, IdentityApiError } from "../identity-api";
+import { isInvitationAlreadyAccepted } from "../identity-error-map";
 import type { IdentityRelationshipEstablishBody } from "../identity-api-types";
 
 const body: IdentityRelationshipEstablishBody = {
@@ -43,5 +44,23 @@ describe("establishLearnerRelationship", () => {
     expect(error).toBeInstanceOf(IdentityApiError);
     const sentId = backend.post.mock.calls[0][2].headers["X-Request-Id"];
     expect((error as IdentityApiError).requestId).toBe(sentId);
+  });
+});
+
+describe("invitation acceptance wire outcome", () => {
+  it.each([
+    ["IDENTITY.INVITATION.ALREADY_ACCEPTED", true],
+    ["IDENTITY.INVITATION.REFUSED", false],
+    ["UNAUTHORIZED", false],
+  ])("preserves exact request fields and only recognizes %s as already accepted: %s", async (code, expected) => {
+    backend.post.mockRejectedValueOnce({ response: { status: 409, data: { error: { code, details: null } } } });
+    const invitation = { token: "a".repeat(64), intent_id: "idem-0001" };
+    const error = await acceptIdentityInvitation(invitation).catch((failure: unknown) => failure);
+    expect(error).toBeInstanceOf(IdentityApiError);
+    expect(backend.post).toHaveBeenCalledTimes(1);
+    expect(backend.post).toHaveBeenCalledWith("/identity/invitations/accept", invitation, {
+      headers: { "Idempotency-Key": "idem-0001", "X-Request-Id": expect.any(String) },
+    });
+    expect(isInvitationAlreadyAccepted(error)).toBe(expected);
   });
 });

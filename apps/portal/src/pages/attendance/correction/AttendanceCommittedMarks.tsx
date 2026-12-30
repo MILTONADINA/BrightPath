@@ -26,7 +26,7 @@ export interface AttendanceCommittedMarksProps {
   http?: CorrectionHttp;
 }
 
-export function correctableMarks(
+function correctableMarks(
   rows: readonly unknown[],
   learnerLabelOf?: (row: unknown) => string | undefined,
 ): CorrectableAttendanceMark[] {

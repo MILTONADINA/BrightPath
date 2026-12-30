@@ -23,10 +23,8 @@ part 'payroll_payslip_list_item_response_dto.g.dart';
 @BuiltValue()
 abstract class PayrollPayslipListItemResponseDto
     implements
-        Built<
-          PayrollPayslipListItemResponseDto,
-          PayrollPayslipListItemResponseDtoBuilder
-        > {
+        Built<PayrollPayslipListItemResponseDto,
+            PayrollPayslipListItemResponseDtoBuilder> {
   @BuiltValueField(wireName: r'payslipId')
   String get payslipId;
 
@@ -56,9 +54,9 @@ abstract class PayrollPayslipListItemResponseDto
 
   PayrollPayslipListItemResponseDto._();
 
-  factory PayrollPayslipListItemResponseDto([
-    void updates(PayrollPayslipListItemResponseDtoBuilder b),
-  ]) = _$PayrollPayslipListItemResponseDto;
+  factory PayrollPayslipListItemResponseDto(
+          [void updates(PayrollPayslipListItemResponseDtoBuilder b)]) =
+      _$PayrollPayslipListItemResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollPayslipListItemResponseDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$PayrollPayslipListItemResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollPayslipListItemResponseDto,
-    _$PayrollPayslipListItemResponseDto,
+    _$PayrollPayslipListItemResponseDto
   ];
 
   @override
@@ -139,11 +137,9 @@ class _$PayrollPayslipListItemResponseDtoSerializer
     PayrollPayslipListItemResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

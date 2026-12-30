@@ -1,0 +1,339 @@
+SEARCH exact-identifier PATTERN mode: ['\"]insensitive['\"]|ILIKE|exactInsensitive SCOPE backend/src
+PRODUCTION_MATCHES=135
+backend/src/owner/owner-schools.service.ts:65:         name: search ? { contains: search, mode: 'insensitive' } : undefined,
+backend/src/financial/fee-structure-dedup.helper.ts:39:     name: { equals: String(data.name).trim(), mode: 'insensitive' },
+backend/src/financial/fee-structure-dedup.helper.ts:40:     category: { equals: String(data.category).trim(), mode: 'insensitive' },
+backend/src/owner/owner-complete-read.helper.ts:67:           ? { name: { contains: search, mode: 'insensitive' as const } }
+backend/src/owner/owner-school-directory.helper.ts:15:       designation: { contains: 'principal', mode: 'insensitive' },
+backend/src/owner/owner-billing.service.ts:45:         designation: { contains: 'principal', mode: 'insensitive' },
+backend/src/lab/lab-list.helper.ts:42:       { name: { contains: filters.search, mode: 'insensitive' } },
+backend/src/lab/lab-list.helper.ts:43:       { asset_code: { contains: filters.search, mode: 'insensitive' } },
+backend/src/security/security-visitor-logs.helper.ts:126:   if (search) where.visitor_name = { contains: search, mode: 'insensitive' };
+backend/src/institution/services/jss-directory-pages.helper.ts:44:       { name: { contains: term, mode: 'insensitive' } },
+backend/src/institution/services/jss-directory-pages.helper.ts:45:       { description: { contains: term, mode: 'insensitive' } },
+backend/src/privacy-rights/rights-subject-key.helper.ts:1: import { exactInsensitive } from '../common/exact-identifier.helper';
+backend/src/privacy-rights/rights-subject-key.helper.ts:38:         email: exactInsensitive(claim),
+backend/src/auth/passkey-authentication.helper.ts:30: import { exactInsensitive } from '../common/exact-identifier.helper';
+backend/src/auth/passkey-authentication.helper.ts:113:           email: exactInsensitive(input.email.trim().toLowerCase()),
+backend/src/auth/bff-session-lifecycle.helper.ts:119:       // Prisma's insensitive equals compiles to ILIKE: '_' and '%' in real
+backend/src/transport/vehicle-service-due.helper.ts:81:         vehicle_registration: { contains: filters.search, mode: 'insensitive' },
+backend/src/transport/vehicle-service-due.helper.ts:83:       { make: { contains: filters.search, mode: 'insensitive' } },
+backend/src/transport/vehicle-service-due.helper.ts:84:       { model: { contains: filters.search, mode: 'insensitive' } },
+backend/src/activities/activities-core.service.ts:92:         { activity_name: { contains: filters.search, mode: 'insensitive' } },
+backend/src/activities/activities-core.service.ts:93:         { description: { contains: filters.search, mode: 'insensitive' } },
+backend/src/transport/transport-fleet-read.helper.ts:73:       { first_name: { contains: filters.search, mode: 'insensitive' } },
+backend/src/transport/transport-fleet-read.helper.ts:74:       { last_name: { contains: filters.search, mode: 'insensitive' } },
+backend/src/transport/transport-fleet-read.helper.ts:75:       { phone: { contains: filters.search, mode: 'insensitive' } },
+backend/src/transport/transport-fleet-read.helper.ts:76:       { license_number: { contains: filters.search, mode: 'insensitive' } },
+backend/src/platform/platform-tenants-pagination.helper.ts:17:     ? { name: { contains: search, mode: 'insensitive' } }
+backend/src/students/students-list-page.helper.ts:49:       { first_name: { contains: search, mode: 'insensitive' } },
+backend/src/students/students-list-page.helper.ts:50:       { last_name: { contains: search, mode: 'insensitive' } },
+backend/src/students/students-list-page.helper.ts:51:       { admission_number: { contains: search, mode: 'insensitive' } },
+backend/src/platform/platform-revenue.service.ts:56:       ? { name: { contains: search, mode: 'insensitive' } }
+backend/src/timetable/timetable-options.service.ts:135:                   mode: 'insensitive' as const,
+backend/src/timetable/timetable-options.service.ts:142:                     mode: 'insensitive' as const,
+backend/src/platform/platform-audit-pagination.helper.ts:57:       { action: { contains: filters.search, mode: 'insensitive' } },
+backend/src/platform/platform-audit-pagination.helper.ts:58:       { resource_type: { contains: filters.search, mode: 'insensitive' } },
+backend/src/platform/platform-hod-audit.service.ts:57:           mode: 'insensitive',
+backend/src/grades/grades-assessments-list.service.ts:36:       where.name = { contains: search.trim(), mode: 'insensitive' };
+backend/src/platform/platform-support-ticket-page.helper.ts:25:       st.subject ILIKE ${pattern}
+backend/src/platform/platform-support-ticket-page.helper.ts:26:       OR COALESCE(st.description, '') ILIKE ${pattern}
+backend/src/platform/platform-support-ticket-page.helper.ts:27:       OR COALESCE(t.name, '') ILIKE ${pattern}
+backend/src/activities/activities-participation-page.helper.ts:39:       { students: { first_name: { contains: search, mode: 'insensitive' } } },
+backend/src/activities/activities-participation-page.helper.ts:40:       { students: { last_name: { contains: search, mode: 'insensitive' } } },
+backend/src/activities/activities-participation-page.helper.ts:43:           admission_number: { contains: search, mode: 'insensitive' },
+backend/src/activities/activities-participation-page.helper.ts:49:             full_name: { contains: search, mode: 'insensitive' },
+backend/src/parents/parents-profile.service.ts:167:         designation: { contains: 'principal', mode: 'insensitive' },
+backend/src/guardians/guardian-import.helper.ts:3: import { exactInsensitive } from '../common/exact-identifier.helper';
+backend/src/guardians/guardian-import.helper.ts:44:       email: exactInsensitive(email),
+backend/src/guardians/guardian-import.helper.ts:52:       email: exactInsensitive(email),
+backend/src/guardians/guardian-import.helper.ts:73:       email: exactInsensitive(email),
+backend/src/guardians/guardian-import.helper.ts:133:       email: exactInsensitive(email),
+backend/src/misc/misc-email-whitelist-write.helper.ts:2: import { exactInsensitive } from '../common/exact-identifier.helper';
+backend/src/misc/misc-email-whitelist-write.helper.ts:26:           email_pattern: exactInsensitive(normalizedEmail),
+backend/src/misc/misc-email-whitelist-write.helper.ts:74:           email_pattern: exactInsensitive(normalizedEmail),
+backend/src/medical-records/medical-records-read.helper.ts:34:                     { first_name: { contains: search, mode: 'insensitive' } },
+backend/src/medical-records/medical-records-read.helper.ts:35:                     { last_name: { contains: search, mode: 'insensitive' } },
+backend/src/medical-records/medical-records-read.helper.ts:39:                         mode: 'insensitive',
+backend/src/users/users-create-identity.helper.ts:2: import { exactInsensitive } from '../common/exact-identifier.helper';
+backend/src/users/users-create-identity.helper.ts:37:       email: exactInsensitive(identityEmail),
+backend/src/users/users-profile-role-page.helper.ts:22:         { full_name: { contains: search, mode: 'insensitive' } },
+backend/src/users/users-profile-role-page.helper.ts:23:         { email: { contains: search, mode: 'insensitive' } },
+backend/src/academic/subjects-read.helper.ts:29:             { name: { contains: term, mode: 'insensitive' as const } },
+backend/src/academic/subjects-read.helper.ts:30:             { code: { contains: term, mode: 'insensitive' as const } },
+backend/src/principal/principal-approval-scope.helper.ts:60:           mode: 'insensitive',
+backend/src/principal/principal-approval-scope.helper.ts:74:           mode: 'insensitive',
+backend/src/academic/courses-page.helper.ts:45:       { course_code: { contains: search, mode: 'insensitive' } },
+backend/src/academic/courses-page.helper.ts:46:       { course_name: { contains: search, mode: 'insensitive' } },
+backend/src/analytics/activity-feed.service.ts:119:               { action: { contains: term, mode: 'insensitive' } },
+backend/src/analytics/activity-feed.service.ts:120:               { resource_type: { contains: term, mode: 'insensitive' } },
+backend/src/analytics/activity-feed.service.ts:135:           action: { startsWith: prefix, mode: 'insensitive' as const },
+backend/src/notifications/notification-template-write.helper.ts:29:           name: { equals: name, mode: 'insensitive' },
+backend/src/notifications/report-card-email-authz.helper.ts:8: import { exactInsensitive } from '../common/exact-identifier.helper';
+backend/src/notifications/report-card-email-authz.helper.ts:36:         email: exactInsensitive(recipientEmail),
+backend/src/auth-ceremonies/recovery.service.ts:2: import { exactInsensitive, soleMatch } from '../common/exact-identifier.helper';
+backend/src/auth-ceremonies/recovery.service.ts:68:           email: exactInsensitive(mailbox),
+backend/src/tvet/tvet-competency.service.ts:90:         { unit_title: { contains: filters.search, mode: 'insensitive' } },
+backend/src/tvet/tvet-competency.service.ts:91:         { unit_code: { contains: filters.search, mode: 'insensitive' } },
+backend/src/tvet/tvet-competency.service.ts:92:         { description: { contains: filters.search, mode: 'insensitive' } },
+backend/src/counseling/welfare-records-page.helper.ts:41:         wr.description ILIKE ${`%${search}%`} OR
+backend/src/counseling/welfare-records-page.helper.ts:42:         wr.category ILIKE ${`%${search}%`} OR
+backend/src/counseling/welfare-records-page.helper.ts:43:         s.first_name ILIKE ${`%${search}%`} OR
+backend/src/counseling/welfare-records-page.helper.ts:44:         s.last_name ILIKE ${`%${search}%`} OR
+backend/src/counseling/welfare-records-page.helper.ts:45:         s.admission_number ILIKE ${`%${search}%`}
+backend/src/library/library-books.service.ts:70:         { title: { contains: filters.search, mode: 'insensitive' } },
+backend/src/library/library-books.service.ts:71:         { author: { contains: filters.search, mode: 'insensitive' } },
+backend/src/library/library-books.service.ts:72:         { isbn: { contains: filters.search, mode: 'insensitive' } },
+backend/src/messages/messages-inbox-query.service.ts:70:         { subject: { contains: trimmed, mode: 'insensitive' as const } },
+backend/src/messages/messages-inbox-query.service.ts:71:         { body: { contains: trimmed, mode: 'insensitive' as const } },
+backend/src/departments/departments-page.helper.ts:22:       name: { equals: query.name, mode: 'insensitive' },
+backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:108:       name: { equals: identity.name.trim(), mode: 'insensitive' },
+backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:109:       category: { equals: identity.category.trim(), mode: 'insensitive' },
+backend/src/onboarding/onboarding-invitation-setup-link.helper.ts:7: import { exactInsensitive, soleMatch } from '../common/exact-identifier.helper';
+backend/src/onboarding/onboarding-invitation-setup-link.helper.ts:114:             email: exactInsensitive(mailbox),
+backend/src/alumni/alumni-list.helper.ts:68:                 { first_name: { contains: term, mode: 'insensitive' } },
+backend/src/alumni/alumni-list.helper.ts:69:                 { last_name: { contains: term, mode: 'insensitive' } },
+backend/src/alumni/alumni-list.helper.ts:73:                     mode: 'insensitive',
+backend/src/billing/bank-transfer-review-projection.helper.ts:86:                   mode: 'insensitive' as const,
+backend/src/billing/bank-transfer-review-projection.helper.ts:94:                       mode: 'insensitive' as const,
+backend/src/boarding/boarding-operational-list.helper.ts:49:       { first_name: { contains: search, mode: 'insensitive' } },
+backend/src/boarding/boarding-operational-list.helper.ts:50:       { last_name: { contains: search, mode: 'insensitive' } },
+backend/src/boarding/boarding-operational-list.helper.ts:51:       { admission_number: { contains: search, mode: 'insensitive' } },
+backend/src/import/import-dedup.service.ts:7: import { exactInsensitive } from '../common/exact-identifier.helper';
+backend/src/import/import-dedup.service.ts:55:         email: exactInsensitive(dto.email),
+backend/src/import/import-dedup.service.ts:160:           email: exactInsensitive(dto.email),
+backend/src/content/documents-list.helper.ts:46:         { title: { contains: query.search, mode: 'insensitive' } },
+backend/src/content/documents-list.helper.ts:47:         { file_name: { contains: query.search, mode: 'insensitive' } },
+backend/src/content/documents-list.helper.ts:48:         { description: { contains: query.search, mode: 'insensitive' } },
+backend/src/assets/assets-stores-items.helper.ts:24:            OR name ILIKE ${term}::text ESCAPE '\\'
+backend/src/assets/assets-stores-items.helper.ts:25:            OR sku ILIKE ${term}::text ESCAPE '\\')
+backend/src/assets/assets-reads.service.ts:67:         { asset_name: { contains: search, mode: 'insensitive' } },
+backend/src/assets/assets-reads.service.ts:68:         { description: { contains: search, mode: 'insensitive' } },
+backend/src/assets/assets-reads.service.ts:69:         { serial_number: { contains: search, mode: 'insensitive' } },
+backend/src/assets/asset-inventory.service.ts:47:               { item_name: { contains: search, mode: 'insensitive' } },
+backend/src/assets/asset-inventory.service.ts:48:               { item_code: { contains: search, mode: 'insensitive' } },
+backend/src/assets/asset-inventory.service.ts:49:               { category: { contains: search, mode: 'insensitive' } },
+backend/src/assets/asset-inventory.service.ts:50:               { location: { contains: search, mode: 'insensitive' } },
+backend/src/communication/messages-list.helper.ts:138:           { subject: { contains: term, mode: 'insensitive' } },
+backend/src/communication/messages-list.helper.ts:139:           { body: { contains: term, mode: 'insensitive' } },
+backend/src/communication/communications-pages.service.ts:30:               { subject: { contains: search, mode: 'insensitive' } },
+backend/src/communication/communications-pages.service.ts:31:               { body: { contains: search, mode: 'insensitive' } },
+backend/src/communication/communications-pages.service.ts:32:               { type: { contains: search, mode: 'insensitive' } },
+backend/src/common/exact-identifier.helper.ts:4:  * Prisma compiles `{ equals, mode: 'insensitive' }` to `ILIKE`, so `_` and `%`
+backend/src/common/exact-identifier.helper.ts:10: /** Escapes the ILIKE metacharacters (`\`, `%`, `_`) so the value is literal. */
+backend/src/common/exact-identifier.helper.ts:15: /** `{ equals, mode: 'insensitive' }` that can only match the same identifier in another case. */
+backend/src/common/exact-identifier.helper.ts:16: export function exactInsensitive(value: string): {
+backend/src/common/exact-identifier.helper.ts:18:   mode: 'insensitive';
+backend/src/common/exact-identifier.helper.ts:20:   return { equals: escapeLikeLiteral(value), mode: 'insensitive' };
+backend/src/staff/staff-directory-select.ts:154:       { staff_number: { contains: params.search, mode: 'insensitive' } },
+backend/src/staff/staff-directory-select.ts:157:           full_name: { contains: params.search, mode: 'insensitive' },
+backend/src/staff/staff-directory-select.ts:161:         profiles: { email: { contains: params.search, mode: 'insensitive' } },
+backend/src/finance/fee-structure-create.helper.ts:68:           name: { equals: name, mode: 'insensitive' },
+backend/src/finance/fee-structure-create.helper.ts:69:           category: { equals: category, mode: 'insensitive' },
+backend/src/finance/currency-default.ts:77:       mode: 'insensitive' as const,
+backend/src/finance/credit-note-apply.helper.ts:132:         mode: 'insensitive',
+backend/src/finance/fee-structure-update.helper.ts:178:               mode: 'insensitive',
+backend/src/finance/fee-structure-update.helper.ts:182:               mode: 'insensitive',
+backend/src/finance/finance-students.service.ts:69:     const ci = { contains: q.trim(), mode: 'insensitive' as const };
+
+SEARCH backup-and-totp PATTERN consumeBackupCode|verifyBackupCode|generateBackupCodes|randomBytes\(4\)|MFA_VERIFY_BUDGET SCOPE backend/src
+PRODUCTION_MATCHES=22
+backend/src/security/security-mfa.service.ts:138:   async generateBackupCodes(userId: string, codes: string[]) {
+backend/src/security/security-mfa.service.ts:159:   async verifyBackupCode(userId: string, code: string): Promise<boolean> {
+backend/src/security/security.service.ts:111:   generateBackupCodes(userId: string, codes: string[]) {
+backend/src/security/security.service.ts:112:     return this.mfa.generateBackupCodes(userId, codes);
+backend/src/security/security.service.ts:114:   verifyBackupCode(userId: string, code: string) {
+backend/src/security/security.service.ts:115:     return this.mfa.verifyBackupCode(userId, code);
+backend/src/security/security-mfa.controller.ts:33:   RegenerateBackupCodesResponseDto,
+backend/src/security/security-mfa.controller.ts:122:   @ApiOkResponse({ type: RegenerateBackupCodesResponseDto })
+backend/src/security/security-mfa.controller.ts:124:   async regenerateBackupCodes(
+backend/src/security/security-mfa.controller.ts:127:   ): Promise<RegenerateBackupCodesResponseDto> {
+backend/src/security/security-mfa-backup-codes.service.ts:6:   consumeBackupCode,
+backend/src/security/security-mfa-backup-codes.service.ts:16:   MFA_VERIFY_BUDGET,
+backend/src/security/security-mfa-backup-codes.service.ts:48:     @Inject(MFA_VERIFY_BUDGET) private readonly budget: MfaVerifyBudget,
+backend/src/security/security-mfa-backup-codes.service.ts:139:     return consumeBackupCode(this.prisma, this.rateLimit, userId, code);
+backend/src/security/security-2fa.service.ts:135:   async regenerateBackupCodes(userId: string): Promise<{ codes: string[] }> {
+backend/src/security/mfa-backup-code-consume.helper.ts:44: export async function consumeBackupCode(
+backend/src/security/dto/security.dto.ts:229: export class RegenerateBackupCodesResponseDto {
+backend/src/security/mfa-verify-budget.helper.ts:22: export const MFA_VERIFY_BUDGET = Symbol('MFA_VERIFY_BUDGET');
+backend/src/security/mfa-verify-budget.helper.ts:48:   provide: MFA_VERIFY_BUDGET,
+backend/src/security/security-2fa.controller.ts:83:   regenerateBackupCodes(@Req() req: Request) {
+backend/src/security/security-2fa.controller.ts:84:     return this.twoFactor.regenerateBackupCodes(sub(req));
+backend/src/staff/staff-number.util.ts:14:   const bytes = randomBytes(4);
+
+SEARCH jwt-verifier PATTERN jwt\.verify|algorithms:|admittedLegacyHs256Secret SCOPE backend/src
+PRODUCTION_MATCHES=4
+backend/src/auth/jwks-validation-flag.helper.ts:42: export function admittedLegacyHs256Secret(
+backend/src/auth/supabase-token-verification.helper.ts:6: import { admittedLegacyHs256Secret } from './jwks-validation-flag.helper';
+backend/src/auth/supabase-token-verification.helper.ts:21:   const secretOrKey = admittedLegacyHs256Secret(
+backend/src/auth/supabase-token-verification.helper.ts:75:       algorithms: [algorithm],
+
+SEARCH assurance-policy PATTERN loadSessionAssurance|hasVerifiedFactor|sessionProven SCOPE backend/src/auth
+PRODUCTION_MATCHES=18
+backend/src/auth/mfa-session-proof.helper.ts:244:   hasVerifiedFactor: boolean;
+backend/src/auth/mfa-session-proof.helper.ts:255: export async function loadSessionAssurance(
+backend/src/auth/mfa-session-proof.helper.ts:286:       return { elevation: null, hasVerifiedFactor: false };
+backend/src/auth/mfa-session-proof.helper.ts:294:     hasVerifiedFactor: row?.has_verified_factor === true,
+backend/src/auth/role-grants/role-grants.service.ts:122:       snapshot.subjectId === principalId && snapshot.mfa.sessionProven === true;
+backend/src/auth/mfa-policy.guard.ts:53:     !!snapshot.mfa.factor?.verifiedAtMs && snapshot.mfa.sessionProven;
+backend/src/auth/mfa-policy.guard.ts:67:   if (snapshot.mfa.hasVerifiedFactor === true) return proven ? 'allow' : 'deny';
+backend/src/auth/request-authorization-snapshot.helper.ts:22:   loadSessionAssurance,
+backend/src/auth/request-authorization-snapshot.helper.ts:109:     readonly sessionProven: boolean;
+backend/src/auth/request-authorization-snapshot.helper.ts:111:     readonly hasVerifiedFactor: boolean;
+backend/src/auth/request-authorization-snapshot.helper.ts:254:       loadSessionAssurance(prisma, subjectId, principal.sessionId),
+backend/src/auth/request-authorization-snapshot.helper.ts:269:     const { elevation, hasVerifiedFactor: providerHoldsFactor } = assuranceRead;
+backend/src/auth/request-authorization-snapshot.helper.ts:270:     const sessionProven = elevation !== null && !sessionRevoked;
+backend/src/auth/request-authorization-snapshot.helper.ts:272:     const hasVerifiedFactor = sessionProven || providerHoldsFactor;
+backend/src/auth/request-authorization-snapshot.helper.ts:308:     const assurance: Assurance = sessionProven ? 'aal2' : 'aal1';
+backend/src/auth/request-authorization-snapshot.helper.ts:340:         factor: sessionProven ? elevationFactor(elevation) : null,
+backend/src/auth/request-authorization-snapshot.helper.ts:341:         sessionProven,
+backend/src/auth/request-authorization-snapshot.helper.ts:342:         hasVerifiedFactor,
+
+SEARCH dev-only-registration PATTERN dev/|test-data|isExplicitDevelopmentOrTest SCOPE backend/src
+PRODUCTION_MATCHES=48
+backend/src/misc/misc-guardian-otp-delivery.service.ts:13: import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
+backend/src/misc/misc-guardian-otp-delivery.service.ts:157:     if (!isExplicitDevelopmentOrTest()) {
+backend/src/misc/misc-auth-otp-challenge.service.ts:11: import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
+backend/src/misc/misc-auth-otp-challenge.service.ts:98:     if (!isExplicitDevelopmentOrTest()) {
+backend/src/auth/auth-verification-code-delivery.helper.ts:23: import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
+backend/src/auth/auth-verification-code-delivery.helper.ts:38: const ECHO_CODE = isExplicitDevelopmentOrTest();
+backend/src/auth/auth-verification-code-delivery.helper.ts:48: /** The one accepted-response shape; the code is echoed only in dev/test. */
+backend/src/auth/auth-dev.controller.ts:20: import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
+backend/src/auth/auth-dev.controller.ts:36:   @Post('dev/assign-role')
+backend/src/auth/auth-dev.controller.ts:44:     if (!isExplicitDevelopmentOrTest(env)) {
+backend/src/serverless.ts:8: import { isExplicitDevelopmentOrTest } from './common/runtime-environment';
+backend/src/serverless.ts:66:   allowLoopback: isExplicitDevelopmentOrTest(),
+backend/src/auth/auth-dev-config.helper.ts:2: import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
+backend/src/auth/auth-dev-config.helper.ts:7:  * INV-SEC-102: POST /auth/dev/assign-role self-assigns a role, so the route
+backend/src/auth/auth-dev-config.helper.ts:19:     isExplicitDevelopmentOrTest(env.NODE_ENV ?? '') &&
+backend/src/auth/passkey-config.helper.ts:2: import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
+backend/src/auth/passkey-config.helper.ts:44:     const production = !isExplicitDevelopmentOrTest(env.NODE_ENV ?? '');
+backend/src/auth/auth-verification-challenge.helper.ts:5: import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
+backend/src/auth/auth-verification-challenge.helper.ts:155:   if (isExplicitDevelopmentOrTest()) return false;
+backend/src/admin/admin.controller.ts:30: import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
+backend/src/admin/admin.controller.ts:91:   @Delete('test-data/cleanup')
+backend/src/admin/admin.controller.ts:100:     if (!isExplicitDevelopmentOrTest()) {
+backend/src/admin/admin.controller.ts:113:     // therefore cannot be purged by this dev/test path. Refuse explicitly with a
+backend/src/admin/admin.controller.ts:127:       // env-gated dev/test-only data purge — tombstones must not survive.
+backend/src/communication/email/email-sandbox-transport.ts:15: import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
+backend/src/communication/email/email-sandbox-transport.ts:54:     if (!isExplicitDevelopmentOrTest()) {
+backend/src/communication/email/email-sandbox-transport.ts:76:     if (!isExplicitDevelopmentOrTest() || !reference) return 'UNKNOWN';
+backend/src/communication/email/email-smtp-sink.helper.ts:9:  *    leaves the sink off and the existing dev/test simulation in place;
+backend/src/communication/email/system-email/system-email-provider.adapter.ts:24: import { isExplicitDevelopmentOrTest } from '../../../common/runtime-environment';
+backend/src/communication/email/system-email/system-email-provider.adapter.ts:88:     if (!isExplicitDevelopmentOrTest(env.NODE_ENV))
+backend/src/communication/email/email-sender.service.ts:4: import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
+backend/src/communication/email/email-sender.service.ts:78:     if (isExplicitDevelopmentOrTest()) {
+backend/src/communication/sms/sms-sender-dispatch.helper.ts:10: import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
+backend/src/communication/sms/sms-sender-dispatch.helper.ts:51:     Boolean(deps.africastalking && !isExplicitDevelopmentOrTest()),
+backend/src/communication/sms/sms-sender-dispatch.helper.ts:63:   const devSimAllowed = isExplicitDevelopmentOrTest();
+backend/src/subscriptions/release/release-operation.guard.ts:23:  * prototype handler is unreachable in dev/test too. An unadmitted operation
+backend/src/common/validation/authority-field-denylist.ts:48:   /** Development-only self-service, refused outside dev/test runtimes. */
+backend/src/common/validation/authority-field-denylist.ts:136:       'auth-dev.controller.ts isExplicitDevelopmentOrTest + normalizeRole + platform/vendor denylist; tenant from the JWT',
+backend/src/common/guards/release-admission.guard.ts:17: import { isExplicitDevelopmentOrTest } from '../runtime-environment';
+backend/src/common/guards/release-admission.guard.ts:184:     !isExplicitDevelopmentOrTest(environment.NODE_ENV) ||
+backend/src/common/platform-operator-content-routes.ts:102:       'DELETE /admin/test-data/cleanup',
+backend/src/common/filters/http-exception.filter.ts:36: import { isExplicitDevelopmentOrTest } from '../runtime-environment';
+backend/src/common/filters/http-exception.filter.ts:216:       // previous prod-only redaction below leaked internals on dev/preview.
+backend/src/common/filters/http-exception.filter.ts:248:       !isExplicitDevelopmentOrTest() &&
+backend/src/common/runtime-environment.ts:5:  * simulating an email or SMS as delivered, and the dev/test utility routes are
+backend/src/common/runtime-environment.ts:10: export function isExplicitDevelopmentOrTest(
+backend/src/app-setup.ts:13: import { isExplicitDevelopmentOrTest } from './common/runtime-environment';
+backend/src/app-setup.ts:96:     const isProduction = !isExplicitDevelopmentOrTest();
+
+SEARCH egress PATTERN providerEgressGet|vetProviderEgress|createTransport|phoneNumberId SCOPE backend/src
+PRODUCTION_MATCHES=33
+backend/src/integrations/integrations-messaging-test.service.ts:134:       const transporter = nodemailer.createTransport({
+backend/src/integrations/integrations-messaging-test.service.ts:156:     const { accessToken, phoneNumberId } = creds as {
+backend/src/integrations/integrations-messaging-test.service.ts:158:       phoneNumberId: string;
+backend/src/integrations/integrations-messaging-test.service.ts:160:     if (!accessToken || !phoneNumberId) {
+backend/src/integrations/integrations-messaging-test.service.ts:161:       return { success: false, error: 'Missing accessToken or phoneNumberId' };
+backend/src/integrations/integrations-messaging-test.service.ts:164:       const url = `https://graph.facebook.com/v17.0/${encodeURIComponent(phoneNumberId)}`;
+backend/src/integrations/integrations-messaging-test.service.ts:171:       if (waResponse?.id === phoneNumberId) {
+backend/src/queues/processors/import.processor.ts:10:   providerEgressGet,
+backend/src/queues/processors/import.processor.ts:85:         response = await providerEgressGet(data.fileUrl, {
+backend/src/settings/settings-comms-whatsapp-claim.helper.ts:16:  *       .eq('phone_number_id', phoneNumberId).eq('is_active', true)
+backend/src/settings/settings-comms-whatsapp-claim.helper.ts:85:  * Gate 1: is `phoneNumberId` free for `tenantId` to claim?
+backend/src/settings/settings-comms-whatsapp-claim.helper.ts:95:   args: { tenantId: string; phoneNumberId: string },
+backend/src/settings/settings-comms-whatsapp-claim.helper.ts:97:   const { tenantId, phoneNumberId } = args;
+backend/src/settings/settings-comms-whatsapp-claim.helper.ts:102:       where: { phone_number_id: phoneNumberId, tenant_id: { not: tenantId } },
+backend/src/settings/settings-comms-whatsapp-claim.helper.ts:110:   const digits = normalizePhone(phoneNumberId);
+backend/src/settings/settings-comms-whatsapp-claim.helper.ts:144:   args: { phoneNumberId: string; accessToken: string },
+backend/src/settings/settings-comms-whatsapp-claim.helper.ts:147:   const { phoneNumberId, accessToken } = args;
+backend/src/settings/settings-comms-whatsapp-claim.helper.ts:154:         phoneNumberId,
+backend/src/settings/settings-comms-whatsapp-claim.helper.ts:182:   if (echoedId !== phoneNumberId) throw new ForbiddenException(NOT_OWNED);
+backend/src/settings/settings-comms-whatsapp-claim.helper.ts:223:     phoneNumberId: requested,
+backend/src/settings/settings-comms-whatsapp-claim.helper.ts:227:       phoneNumberId: requested,
+backend/src/settings/settings-comms-whatsapp-write.helper.ts:80:           phoneNumberId: routingKey,
+backend/src/common/provider-egress-deadline.helper.ts:2:   providerEgressGet as guardedGet,
+backend/src/common/provider-egress-deadline.helper.ts:22: export async function providerEgressGet(
+backend/src/finance/provider-egress.helper.ts:50: export async function vetProviderEgress(
+backend/src/finance/provider-egress.helper.ts:65: export async function providerEgressGet(
+backend/src/finance/provider-egress.helper.ts:76:   const { url, agent } = await vetProviderEgress(rawUrl, resolver);
+backend/src/finance/momo-request-to-pay.helper.ts:4: import { vetProviderEgress } from './provider-egress.helper';
+backend/src/finance/momo-request-to-pay.helper.ts:118:   const egress = await vetProviderEgress(args.collectionUrl);
+backend/src/finance/payment-provider-query-http.helper.ts:3: import { providerEgressGet } from './provider-egress.helper';
+backend/src/finance/payment-provider-query-http.helper.ts:307:     ? await providerEgressGet(queryTarget, {
+backend/src/finance/payment-provider-query-http.helper.ts:336:     const response = await providerEgressGet(
+backend/src/communication/email/email-smtp-sink.helper.ts:70:   const transport = nodemailer.createTransport({
+
+SEARCH sessions-and-opacity PATTERN SameTenantUserGuard|tenantForTargetUser|assertScopeCoversOrganization SCOPE backend/src/security
+PRODUCTION_MATCHES=31
+backend/src/security/security-events.controller.ts:26: import { SameTenantUserGuard } from './same-tenant-user.guard';
+backend/src/security/security-events.controller.ts:49: @UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
+backend/src/security/security-write.service.ts:9:   tenantForTargetUser as tenantForTarget,
+backend/src/security/security.controller.ts:25: import { SameTenantUserGuard } from './same-tenant-user.guard';
+backend/src/security/security.controller.ts:45: // SameTenantUserGuard verifies profiles; services also clamp session tenants.
+backend/src/security/security.controller.ts:46: @UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
+backend/src/security/security-login-attempts.controller.ts:22: import { SameTenantUserGuard } from './same-tenant-user.guard';
+backend/src/security/security-login-attempts.controller.ts:43: @UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
+backend/src/security/security-mfa-backup-codes.controller.ts:24: import { SameTenantUserGuard } from './same-tenant-user.guard';
+backend/src/security/security-mfa-backup-codes.controller.ts:32:  * SameTenantUserGuard proves tenant-mateship and assertMfaSelfOrAdmin pins a
+backend/src/security/security-mfa-backup-codes.controller.ts:43:   SameTenantUserGuard,
+backend/src/security/security-mfa-self-scope.ts:30:  * SameTenantUserGuard only proves :userId is a tenant-mate of the caller — it
+backend/src/security/security-devices.controller.ts:26: import { SameTenantUserGuard } from './same-tenant-user.guard';
+backend/src/security/security-devices.controller.ts:56: @UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
+backend/src/security/security-login-attempts.service.ts:39:    * SameTenantUserGuard already proves :userId is a tenant-mate; the tenant_id
+backend/src/security/security.module.ts:33: import { SameTenantUserGuard } from './same-tenant-user.guard';
+backend/src/security/security.module.ts:89:     SameTenantUserGuard,
+backend/src/security/same-tenant-user.guard.ts:25: export class SameTenantUserGuard implements CanActivate {
+backend/src/security/security-user-tenant.helper.ts:4:   assertScopeCoversOrganization,
+backend/src/security/security-user-tenant.helper.ts:40: export async function tenantForTargetUser(
+backend/src/security/security-user-tenant.helper.ts:53:   assertScopeCoversOrganization(
+backend/src/security/security-devices.service.ts:20:  * SameTenantUserGuard proves :userId is a tenant-mate of the caller before
+backend/src/security/principal-session-revoke.controller.ts:26: import { SameTenantUserGuard } from './same-tenant-user.guard';
+backend/src/security/principal-session-revoke.controller.ts:38:  * SameTenantUserGuard then answers ONE 404 "User not found" for a target
+backend/src/security/principal-session-revoke.controller.ts:49: @UseGuards(SupabaseGuard, SchoolCapabilityGuard, SameTenantUserGuard)
+backend/src/security/security-gate-pass-scope.helper.ts:5:   assertScopeCoversOrganization,
+backend/src/security/security-gate-pass-scope.helper.ts:78:   assertScopeCoversOrganization(
+backend/src/security/security-mfa.controller.ts:24: import { SameTenantUserGuard } from './same-tenant-user.guard';
+backend/src/security/security-mfa.controller.ts:43: // SameTenantUserGuard: cross-tenant takeover block; legacy writes denied (FR-012).
+backend/src/security/security-mfa.controller.ts:48:   SameTenantUserGuard,
+backend/src/security/security-mfa.controller.ts:78:   // userId and SameTenantUserGuard enforces tenancy.
+
+SEARCH canonical-contact PATTERN normaliseInvitationContact|contactEmail|existingSubject SCOPE backend/src/auth/web-ceremonies
+PRODUCTION_MATCHES=12
+backend/src/auth/web-ceremonies/invitation-setup.helper.ts:6:   normaliseInvitationContact,
+backend/src/auth/web-ceremonies/invitation-setup.helper.ts:85:   readonly contactEmail: string;
+backend/src/auth/web-ceremonies/invitation-setup.helper.ts:168:         normaliseInvitationContact(input.contactEmail),
+backend/src/auth/web-ceremonies/invitation-setup.helper.ts:187:         (await this.existingSubject(input.contactEmail)) ??
+backend/src/auth/web-ceremonies/invitation-setup.helper.ts:189:       await this.ensureProfile(subjectId, input.contactEmail);
+backend/src/auth/web-ceremonies/invitation-setup.helper.ts:203:         email: normaliseInvitationContact(input.contactEmail),
+backend/src/auth/web-ceremonies/invitation-setup.helper.ts:208:       const raced = await this.existingSubject(input.contactEmail);
+backend/src/auth/web-ceremonies/invitation-setup.helper.ts:222:     contactEmail: string,
+backend/src/auth/web-ceremonies/invitation-setup.helper.ts:231:           email: normaliseInvitationContact(contactEmail),
+backend/src/auth/web-ceremonies/invitation-setup.helper.ts:246:   private async existingSubject(email: string): Promise<string | null> {
+backend/src/auth/web-ceremonies/invitation-setup.helper.ts:247:     const contact = normaliseInvitationContact(email);
+backend/src/auth/web-ceremonies/recovery-ceremony.controller.ts:124:         contactEmail: dto.contact_email,
+
+SEARCH reports-and-import-callers PATTERN generateReportCard\(|importAssessmentGradeRows|upsertImportedGrade|assertReportCardStudentAccess SCOPE backend/src/grades
+PRODUCTION_MATCHES=10
+backend/src/grades/grades-reports.service.ts:19:   async generateReportCard(
+backend/src/grades/grades-reports.controller.ts:30: import { assertReportCardStudentAccess } from '../academic/report-cards/report-card-class-authz.helper';
+backend/src/grades/grades-reports.controller.ts:78:     await assertReportCardStudentAccess(
+backend/src/grades/grades-reports.controller.ts:86:     return this.gradesService.generateReportCard(studentId, termId, tenantId);
+backend/src/grades/grades-import.helper.ts:52: export async function upsertImportedGrade(
+backend/src/grades/grades-import.helper.ts:105:   return importAssessmentGradeRows(gradesCrud, rows, { ...ctx, gradeRanges });
+backend/src/grades/grades-import.helper.ts:113: export async function importAssessmentGradeRows(
+backend/src/grades/grades-import.helper.ts:123:       await upsertImportedGrade(gradesCrud, row, ctx);
+backend/src/grades/grades.service.ts:131:   generateReportCard(studentId: string, termId: string, tenantId: string) {
+backend/src/grades/grades.service.ts:132:     return this.reports.generateReportCard(studentId, termId, tenantId);

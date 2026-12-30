@@ -47,9 +47,8 @@ abstract class CreateNotificationDto
 
   CreateNotificationDto._();
 
-  factory CreateNotificationDto([
-    void updates(CreateNotificationDtoBuilder b),
-  ]) = _$CreateNotificationDto;
+  factory CreateNotificationDto(
+      [void updates(CreateNotificationDtoBuilder b)]) = _$CreateNotificationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateNotificationDtoBuilder b) => b;
@@ -64,7 +63,7 @@ class _$CreateNotificationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateNotificationDto,
-    _$CreateNotificationDto,
+    _$CreateNotificationDto
   ];
 
   @override
@@ -121,11 +120,9 @@ class _$CreateNotificationDtoSerializer
     CreateNotificationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

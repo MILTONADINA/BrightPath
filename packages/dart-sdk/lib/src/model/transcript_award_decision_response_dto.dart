@@ -26,10 +26,8 @@ part 'transcript_award_decision_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptAwardDecisionResponseDto
     implements
-        Built<
-          TranscriptAwardDecisionResponseDto,
-          TranscriptAwardDecisionResponseDtoBuilder
-        > {
+        Built<TranscriptAwardDecisionResponseDto,
+            TranscriptAwardDecisionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -68,9 +66,9 @@ abstract class TranscriptAwardDecisionResponseDto
 
   TranscriptAwardDecisionResponseDto._();
 
-  factory TranscriptAwardDecisionResponseDto([
-    void updates(TranscriptAwardDecisionResponseDtoBuilder b),
-  ]) = _$TranscriptAwardDecisionResponseDto;
+  factory TranscriptAwardDecisionResponseDto(
+          [void updates(TranscriptAwardDecisionResponseDtoBuilder b)]) =
+      _$TranscriptAwardDecisionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptAwardDecisionResponseDtoBuilder b) => b;
@@ -85,7 +83,7 @@ class _$TranscriptAwardDecisionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptAwardDecisionResponseDto,
-    _$TranscriptAwardDecisionResponseDto,
+    _$TranscriptAwardDecisionResponseDto
   ];
 
   @override
@@ -119,16 +117,14 @@ class _$TranscriptAwardDecisionResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        TranscriptAwardDecisionResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TranscriptAwardDecisionResponseDtoStatusEnum),
     );
     yield r'consent';
     yield serializers.serialize(
       object.consent,
-      specifiedType: const FullType(
-        TranscriptAwardDecisionResponseDtoConsentEnum,
-      ),
+      specifiedType:
+          const FullType(TranscriptAwardDecisionResponseDtoConsentEnum),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -165,11 +161,9 @@ class _$TranscriptAwardDecisionResponseDtoSerializer
     TranscriptAwardDecisionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -215,18 +209,16 @@ class _$TranscriptAwardDecisionResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptAwardDecisionResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TranscriptAwardDecisionResponseDtoStatusEnum),
           ) as TranscriptAwardDecisionResponseDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'consent':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptAwardDecisionResponseDtoConsentEnum,
-            ),
+            specifiedType:
+                const FullType(TranscriptAwardDecisionResponseDtoConsentEnum),
           ) as TranscriptAwardDecisionResponseDtoConsentEnum;
           result.consent = valueDes;
           break;
@@ -307,10 +299,11 @@ class TranscriptAwardDecisionResponseDtoStatusEnum extends EnumClass {
       _$transcriptAwardDecisionResponseDtoStatusEnum_withdrawn;
 
   static Serializer<TranscriptAwardDecisionResponseDtoStatusEnum>
-  get serializer => _$transcriptAwardDecisionResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$transcriptAwardDecisionResponseDtoStatusEnumSerializer;
 
   const TranscriptAwardDecisionResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptAwardDecisionResponseDtoStatusEnum> get values =>
       _$transcriptAwardDecisionResponseDtoStatusEnumValues;
@@ -330,10 +323,11 @@ class TranscriptAwardDecisionResponseDtoConsentEnum extends EnumClass {
       _$transcriptAwardDecisionResponseDtoConsentEnum_withdrawn;
 
   static Serializer<TranscriptAwardDecisionResponseDtoConsentEnum>
-  get serializer => _$transcriptAwardDecisionResponseDtoConsentEnumSerializer;
+      get serializer =>
+          _$transcriptAwardDecisionResponseDtoConsentEnumSerializer;
 
   const TranscriptAwardDecisionResponseDtoConsentEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptAwardDecisionResponseDtoConsentEnum> get values =>
       _$transcriptAwardDecisionResponseDtoConsentEnumValues;

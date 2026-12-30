@@ -61,7 +61,11 @@ describe('department family boundary helper (Feature 13 FR-004)', () => {
     ]) {
       expect(isDepartmentFactShaped(shaped)).toBe(true);
     }
-    for (const real of ['counseling.case.open', 'health.visit.record', 'library.loan.issue']) {
+    for (const real of [
+      'counseling.case.open',
+      'health.visit.record',
+      'library.loan.issue',
+    ]) {
       expect(isDepartmentFactShaped(real)).toBe(false);
     }
   });
@@ -106,7 +110,10 @@ describe('department family boundary helper (Feature 13 FR-004)', () => {
     expect(catalogueBindsFamilyToDepartmentFact([bound])).toBe(true);
     const real = {
       ...bound,
-      admission: { ...bound.admission!, actorCapability: 'health.visit.record' },
+      admission: {
+        ...bound.admission!,
+        actorCapability: 'health.visit.record',
+      },
     };
     expect(catalogueBindsFamilyToDepartmentFact([real])).toBe(false);
   });
@@ -115,24 +122,36 @@ describe('department family boundary helper (Feature 13 FR-004)', () => {
     expect(delegationIsCurrent({ is_active: true }, NOW)).toBe(true);
     expect(
       delegationIsCurrent(
-        { is_active: true, start_date: new Date(NOW.getTime() - DAY), end_date: null },
+        {
+          is_active: true,
+          start_date: new Date(NOW.getTime() - DAY),
+          end_date: null,
+        },
         NOW,
       ),
     ).toBe(true);
     // Revoked.
     expect(delegationIsCurrent({ is_active: false }, NOW)).toBe(false);
     // Expired (end is exclusive).
-    expect(delegationIsCurrent({ end_date: new Date(NOW.getTime() - DAY) }, NOW)).toBe(false);
+    expect(
+      delegationIsCurrent({ end_date: new Date(NOW.getTime() - DAY) }, NOW),
+    ).toBe(false);
     expect(delegationIsCurrent({ end_date: NOW }, NOW)).toBe(false);
     // Not yet started.
-    expect(delegationIsCurrent({ start_date: new Date(NOW.getTime() + DAY) }, NOW)).toBe(false);
+    expect(
+      delegationIsCurrent({ start_date: new Date(NOW.getTime() + DAY) }, NOW),
+    ).toBe(false);
   });
 
   it('ignores expired and revoked delegations as authority, and a current one grants nothing either', () => {
     const rows = [
       { is_active: false },
       { is_active: true, end_date: new Date(NOW.getTime() - DAY) },
-      { is_active: true, start_date: new Date(NOW.getTime() - DAY), end_date: null },
+      {
+        is_active: true,
+        start_date: new Date(NOW.getTime() - DAY),
+        end_date: null,
+      },
     ];
     for (const row of rows) {
       expect(familyAuthorityFromDelegation(row, NOW)).toEqual([]);

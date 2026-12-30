@@ -27,8 +27,15 @@ function gateWith(
   clock = { t: 0 },
   declaration: typeof decl | null = decl,
 ) {
-  const resolver = jest.fn(async () => current() as FileAuthorityBinding | null);
-  const gate = new FileProxyRevalidationGate(bound, declaration, resolver, () => clock.t);
+  const resolver = jest.fn(
+    async () => current() as FileAuthorityBinding | null,
+  );
+  const gate = new FileProxyRevalidationGate(
+    bound,
+    declaration,
+    resolver,
+    () => clock.t,
+  );
   return { gate, resolver, clock };
 }
 
@@ -43,12 +50,22 @@ describe('FR-010 proxy revalidates every dimension', () => {
     ['objectVersion', 'v2', 'OBJECT'],
     ['profileGeneration', 8, 'PROFILE_GENERATION'],
   ])('a changed %s is a %s mismatch', (field, value, dimension) => {
-    const cmp = compareFileAuthority(bound, { ...bound, [field]: value } as FileAuthorityBinding);
-    expect(cmp).toEqual({ ok: false, reason: 'MISMATCH', dimensions: [dimension] });
+    const cmp = compareFileAuthority(bound, {
+      ...bound,
+      [field]: value,
+    } as FileAuthorityBinding);
+    expect(cmp).toEqual({
+      ok: false,
+      reason: 'MISMATCH',
+      dimensions: [dimension],
+    });
   });
 
   it('a missing current authority is a revocation', () => {
-    expect(compareFileAuthority(bound, null)).toEqual({ ok: false, reason: 'REVOKED' });
+    expect(compareFileAuthority(bound, null)).toEqual({
+      ok: false,
+      reason: 'REVOKED',
+    });
     expect(compareFileAuthority(bound, { ...bound })).toEqual({ ok: true });
   });
 });
@@ -57,14 +74,22 @@ describe('FR-010 proxy boundaries', () => {
   it('revalidates before the first byte and refuses chunks before it', async () => {
     const { gate, resolver } = gateWith(() => bound);
     const early = await gate.beforeChunk(10);
-    expect(early).toMatchObject({ proceed: false, reason: 'FIRST_BYTE_NOT_REVALIDATED' });
+    expect(early).toMatchObject({
+      proceed: false,
+      reason: 'FIRST_BYTE_NOT_REVALIDATED',
+    });
     expect(resolver).not.toHaveBeenCalled();
   });
 
   it('stops before the first byte when authority was revoked before the stream', async () => {
     const { gate } = gateWith(() => null);
     const d = await gate.beforeFirstByte();
-    expect(d).toMatchObject({ proceed: false, boundary: 'FIRST_BYTE', reason: 'REVOKED', deliveredBytes: 0 });
+    expect(d).toMatchObject({
+      proceed: false,
+      boundary: 'FIRST_BYTE',
+      reason: 'REVOKED',
+      deliveredBytes: 0,
+    });
   });
 
   it('revalidates at every request and range boundary', async () => {
@@ -94,7 +119,10 @@ describe('FR-010 proxy boundaries', () => {
     const { gate, resolver } = gateWith(() => bound, clock);
     await gate.beforeFirstByte();
     clock.t = 1000;
-    expect(await gate.beforeChunk(1)).toEqual({ proceed: true, revalidated: true });
+    expect(await gate.beforeChunk(1)).toEqual({
+      proceed: true,
+      revalidated: true,
+    });
     expect(resolver).toHaveBeenCalledTimes(2);
   });
 
@@ -116,8 +144,14 @@ describe('FR-010 proxy boundaries', () => {
     if (!d.proceed) expect(d.auditStatement).toMatch(/not recalled/);
     // Sticky: even restored authority does not resume this gate.
     current = bound;
-    expect(await gate.beforeChunk(1)).toMatchObject({ proceed: false, reason: 'ALREADY_STOPPED' });
-    expect(await gate.beforeRequest()).toMatchObject({ proceed: false, reason: 'ALREADY_STOPPED' });
+    expect(await gate.beforeChunk(1)).toMatchObject({
+      proceed: false,
+      reason: 'ALREADY_STOPPED',
+    });
+    expect(await gate.beforeRequest()).toMatchObject({
+      proceed: false,
+      reason: 'ALREADY_STOPPED',
+    });
     expect(gate.isStopped).toBe(true);
   });
 
@@ -134,21 +168,34 @@ describe('FR-010 proxy boundaries', () => {
   });
 
   it('fails closed when authority cannot be resolved', async () => {
-    const { gate } = gateWith(() => Promise.reject(new Error('db down')) as Promise<never>);
-    expect(await gate.beforeFirstByte()).toMatchObject({ proceed: false, reason: 'AUTHORITY_UNAVAILABLE' });
+    const { gate } = gateWith(
+      () => Promise.reject(new Error('db down')) as Promise<never>,
+    );
+    expect(await gate.beforeFirstByte()).toMatchObject({
+      proceed: false,
+      reason: 'AUTHORITY_UNAVAILABLE',
+    });
   });
 
   it('refuses a stream with no profile boundary declaration and an oversized chunk', async () => {
     const none = gateWith(() => bound, { t: 0 }, null);
-    expect(await none.gate.beforeFirstByte()).toMatchObject({ proceed: false, reason: 'NO_BOUNDARY_DECLARATION' });
+    expect(await none.gate.beforeFirstByte()).toMatchObject({
+      proceed: false,
+      reason: 'NO_BOUNDARY_DECLARATION',
+    });
     const big = gateWith(() => bound);
     await big.gate.beforeFirstByte();
-    expect(await big.gate.beforeChunk(101)).toMatchObject({ proceed: false, reason: 'CHUNK_EXCEEDS_BOUNDARY' });
+    expect(await big.gate.beforeChunk(101)).toMatchObject({
+      proceed: false,
+      reason: 'CHUNK_EXCEEDS_BOUNDARY',
+    });
   });
 });
 
 describe('FR-010 direct bearer capability is expiry-bounded only', () => {
-  const cap = (providerInvalidation: 'SUPPORTED' | 'UNSUPPORTED'): DirectBearerCapability => ({
+  const cap = (
+    providerInvalidation: 'SUPPORTED' | 'UNSUPPORTED',
+  ): DirectBearerCapability => ({
     kind: 'DIRECT_BEARER',
     binding: bound,
     issuedAt: new Date('2026-11-12T10:00:00Z'),
@@ -166,27 +213,48 @@ describe('FR-010 direct bearer capability is expiry-bounded only', () => {
       requestProviderInvalidation: false,
       bytesRecalled: false,
     });
-    expect(directCapabilityRevocationEffect(cap('SUPPORTED')).fetchableUntil).toBe(
-      'PROVIDER_INVALIDATION_OR_EXPIRY',
+    expect(
+      directCapabilityRevocationEffect(cap('SUPPORTED')).fetchableUntil,
+    ).toBe('PROVIDER_INVALIDATION_OR_EXPIRY');
+    expect(FILE_ROUTE_REVOCATION_CLAIMS.claimsContinuousRecheckForDirect).toBe(
+      false,
     );
-    expect(FILE_ROUTE_REVOCATION_CLAIMS.claimsContinuousRecheckForDirect).toBe(false);
     expect(FILE_ROUTE_REVOCATION_CLAIMS.claimsRecall).toBe(false);
   });
 
   it('the provider keeps honouring an unexpired capability after revocation unless invalidation is confirmed', () => {
     const during = new Date('2026-11-12T10:02:00Z');
-    expect(directCapabilityHonouredByProvider(cap('UNSUPPORTED'), during, true)).toBe(true);
-    expect(directCapabilityHonouredByProvider(cap('SUPPORTED'), during, false)).toBe(true);
-    expect(directCapabilityHonouredByProvider(cap('SUPPORTED'), during, true)).toBe(false);
-    expect(directCapabilityHonouredByProvider(cap('UNSUPPORTED'), new Date('2026-11-12T10:05:00Z'), false)).toBe(false);
+    expect(
+      directCapabilityHonouredByProvider(cap('UNSUPPORTED'), during, true),
+    ).toBe(true);
+    expect(
+      directCapabilityHonouredByProvider(cap('SUPPORTED'), during, false),
+    ).toBe(true);
+    expect(
+      directCapabilityHonouredByProvider(cap('SUPPORTED'), during, true),
+    ).toBe(false);
+    expect(
+      directCapabilityHonouredByProvider(
+        cap('UNSUPPORTED'),
+        new Date('2026-11-12T10:05:00Z'),
+        false,
+      ),
+    ).toBe(false);
   });
 
   it('renewal needs current authority', async () => {
-    expect(await decideDirectCapabilityRenewal(cap('UNSUPPORTED'), async () => null)).toEqual({
+    expect(
+      await decideDirectCapabilityRenewal(cap('UNSUPPORTED'), async () => null),
+    ).toEqual({
       ok: false,
       reason: 'REVOKED',
     });
-    expect(await decideDirectCapabilityRenewal(cap('UNSUPPORTED'), async () => bound)).toEqual({ ok: true });
+    expect(
+      await decideDirectCapabilityRenewal(
+        cap('UNSUPPORTED'),
+        async () => bound,
+      ),
+    ).toEqual({ ok: true });
     expect(
       await decideDirectCapabilityRenewal(cap('UNSUPPORTED'), async () => {
         throw new Error('down');

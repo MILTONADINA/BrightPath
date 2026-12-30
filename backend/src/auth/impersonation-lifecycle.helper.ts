@@ -50,7 +50,10 @@ export async function endImpersonationSession(
   const session = rows[0];
   if (!session) throw new NotFoundException('Impersonation session not found');
   // Feature 82 FR-011: expired or expiry-less -> 403 SUPPORT_ELEVATION_EXPIRED.
-  assertSupportElevationNotExpired({ expires_at: session.expires_at }, new Date());
+  assertSupportElevationNotExpired(
+    { expires_at: session.expires_at },
+    new Date(),
+  );
   if (session.ended_at) {
     throw new BadRequestException('Impersonation session has already ended');
   }

@@ -17,10 +17,8 @@ part 'saas_lifecycle_reconcile_result_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleReconcileResultDto
     implements
-        Built<
-          SaasLifecycleReconcileResultDto,
-          SaasLifecycleReconcileResultDtoBuilder
-        > {
+        Built<SaasLifecycleReconcileResultDto,
+            SaasLifecycleReconcileResultDtoBuilder> {
   @BuiltValueField(wireName: r'collection_intent')
   SaasLifecycleCollectionIntentViewDto get collectionIntent;
 
@@ -29,9 +27,9 @@ abstract class SaasLifecycleReconcileResultDto
 
   SaasLifecycleReconcileResultDto._();
 
-  factory SaasLifecycleReconcileResultDto([
-    void updates(SaasLifecycleReconcileResultDtoBuilder b),
-  ]) = _$SaasLifecycleReconcileResultDto;
+  factory SaasLifecycleReconcileResultDto(
+          [void updates(SaasLifecycleReconcileResultDtoBuilder b)]) =
+      _$SaasLifecycleReconcileResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleReconcileResultDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$SaasLifecycleReconcileResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleReconcileResultDto,
-    _$SaasLifecycleReconcileResultDto,
+    _$SaasLifecycleReconcileResultDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$SaasLifecycleReconcileResultDtoSerializer
     SaasLifecycleReconcileResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

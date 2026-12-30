@@ -16,10 +16,8 @@ part 'cohort_profiles_claims_profile_ref_dto.g.dart';
 @BuiltValue()
 abstract class CohortProfilesClaimsProfileRefDto
     implements
-        Built<
-          CohortProfilesClaimsProfileRefDto,
-          CohortProfilesClaimsProfileRefDtoBuilder
-        > {
+        Built<CohortProfilesClaimsProfileRefDto,
+            CohortProfilesClaimsProfileRefDtoBuilder> {
   @BuiltValueField(wireName: r'profile_key')
   String get profileKey;
 
@@ -28,9 +26,9 @@ abstract class CohortProfilesClaimsProfileRefDto
 
   CohortProfilesClaimsProfileRefDto._();
 
-  factory CohortProfilesClaimsProfileRefDto([
-    void updates(CohortProfilesClaimsProfileRefDtoBuilder b),
-  ]) = _$CohortProfilesClaimsProfileRefDto;
+  factory CohortProfilesClaimsProfileRefDto(
+          [void updates(CohortProfilesClaimsProfileRefDtoBuilder b)]) =
+      _$CohortProfilesClaimsProfileRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesClaimsProfileRefDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$CohortProfilesClaimsProfileRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesClaimsProfileRefDto,
-    _$CohortProfilesClaimsProfileRefDto,
+    _$CohortProfilesClaimsProfileRefDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$CohortProfilesClaimsProfileRefDtoSerializer
     CohortProfilesClaimsProfileRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

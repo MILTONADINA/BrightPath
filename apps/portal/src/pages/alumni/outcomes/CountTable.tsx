@@ -10,17 +10,11 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import type { DisclosedCell } from '@/lib/api/alumni-outcomes';
+import { hiddenText } from './CountTable.helpers';
 
 /** LB-08-SUPPRESSION platform minimum; the API does not echo a higher one. */
-export const PLATFORM_MIN_COHORT = 10;
 
-export function hiddenText(cell: DisclosedCell, min = PLATFORM_MIN_COHORT): string {
-  return cell.reason === 'COMPLEMENTARY'
-    ? `Hidden (protects a group of fewer than ${min} people)`
-    : `Hidden (fewer than ${min} people)`;
-}
-
-export function shareText(count: number | null, denominator: number | null): string {
+function shareText(count: number | null, denominator: number | null): string {
   if (count === null || denominator === null || denominator <= 0) return 'Not shown';
   return `${Math.round((count / denominator) * 100)}%`;
 }

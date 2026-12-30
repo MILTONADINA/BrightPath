@@ -7,6 +7,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 import 'sync_queue_extended_helpers.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 void main() {
   late FakeSecureStorage storage;
@@ -14,7 +15,7 @@ void main() {
 
   setUp(() async {
     storage = FakeSecureStorage();
-    manager = SyncQueueManager(storage: storage);
+    manager = isolatedSyncQueue(storage: storage);
     await manager.init();
   });
 

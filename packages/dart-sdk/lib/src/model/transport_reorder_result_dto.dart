@@ -22,9 +22,9 @@ abstract class TransportReorderResultDto
 
   TransportReorderResultDto._();
 
-  factory TransportReorderResultDto([
-    void updates(TransportReorderResultDtoBuilder b),
-  ]) = _$TransportReorderResultDto;
+  factory TransportReorderResultDto(
+          [void updates(TransportReorderResultDtoBuilder b)]) =
+      _$TransportReorderResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportReorderResultDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$TransportReorderResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportReorderResultDto,
-    _$TransportReorderResultDto,
+    _$TransportReorderResultDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$TransportReorderResultDtoSerializer
     TransportReorderResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

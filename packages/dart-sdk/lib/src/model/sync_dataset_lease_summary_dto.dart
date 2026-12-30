@@ -41,9 +41,9 @@ abstract class SyncDatasetLeaseSummaryDto
 
   SyncDatasetLeaseSummaryDto._();
 
-  factory SyncDatasetLeaseSummaryDto([
-    void updates(SyncDatasetLeaseSummaryDtoBuilder b),
-  ]) = _$SyncDatasetLeaseSummaryDto;
+  factory SyncDatasetLeaseSummaryDto(
+          [void updates(SyncDatasetLeaseSummaryDtoBuilder b)]) =
+      _$SyncDatasetLeaseSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncDatasetLeaseSummaryDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$SyncDatasetLeaseSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncDatasetLeaseSummaryDto,
-    _$SyncDatasetLeaseSummaryDto,
+    _$SyncDatasetLeaseSummaryDto
   ];
 
   @override
@@ -110,11 +110,9 @@ class _$SyncDatasetLeaseSummaryDtoSerializer
     SyncDatasetLeaseSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

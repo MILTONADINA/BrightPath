@@ -23,7 +23,10 @@ const blindRing = () =>
 const searchable: DataClassEncryptionPolicy = {
   ...DATA_CLASS_ENCRYPTION_POLICIES[0],
   data_class: 'SYNTHETIC_INDEXED',
-  searchable: { modes: ['EQUALITY', 'PREFIX'], leakage: 'equal inputs share an index' },
+  searchable: {
+    modes: ['EQUALITY', 'PREFIX'],
+    leakage: 'equal inputs share an index',
+  },
 };
 const resolveSynthetic = (c: string) =>
   c === searchable.data_class ? searchable : undefined;
@@ -45,7 +48,9 @@ function expectRefused(fn: () => unknown, secretTerm?: string) {
 }
 
 describe('encrypted-search guard (FR-006)', () => {
-  const unsearchable = DATA_CLASS_ENCRYPTION_POLICIES.filter((p) => p.searchable === null);
+  const unsearchable = DATA_CLASS_ENCRYPTION_POLICIES.filter(
+    (p) => p.searchable === null,
+  );
 
   it('FR-006 every registered class currently has no blind-index design', () => {
     expect(unsearchable.length).toBe(DATA_CLASS_ENCRYPTION_POLICIES.length);
@@ -55,7 +60,12 @@ describe('encrypted-search guard (FR-006)', () => {
   it.each(unsearchable.map((p) => p.data_class))(
     'FR-006 refuses every mode over %s (searchable=null) without leaking the term',
     (dataClass) => {
-      for (const mode of ['EQUALITY', 'PREFIX', 'SUBSTRING', 'RANGE'] as const) {
+      for (const mode of [
+        'EQUALITY',
+        'PREFIX',
+        'SUBSTRING',
+        'RANGE',
+      ] as const) {
         expectRefused(
           () =>
             encryptedSearchIndex({
@@ -66,25 +76,56 @@ describe('encrypted-search guard (FR-006)', () => {
             }),
           'penicillin-allergy',
         );
-        expect(searchPolicyOf(DATA_CLASS_ENCRYPTION_POLICIES.find((p) => p.data_class === dataClass))?.blind_index).toBeNull();
+        expect(
+          searchPolicyOf(
+            DATA_CLASS_ENCRYPTION_POLICIES.find(
+              (p) => p.data_class === dataClass,
+            ),
+          )?.blind_index,
+        ).toBeNull();
       }
     },
   );
 
   it('FR-006 refuses an unknown data class', () => {
-    expectRefused(() => assertEncryptedSearchAllowed('NOT_A_CLASS', 'EQUALITY'));
-    expectRefused(
-      () => encryptedSearchIndex({ dataClass: 'NOT_A_CLASS', mode: 'EQUALITY', normalised: 'x', keyring: blindRing() }),
+    expectRefused(() =>
+      assertEncryptedSearchAllowed('NOT_A_CLASS', 'EQUALITY'),
+    );
+    expectRefused(() =>
+      encryptedSearchIndex({
+        dataClass: 'NOT_A_CLASS',
+        mode: 'EQUALITY',
+        normalised: 'x',
+        keyring: blindRing(),
+      }),
     );
   });
 
   it('FR-006 refuses a mode that is not in the class policy', () => {
-    expectRefused(() => assertEncryptedSearchAllowed('SYNTHETIC_INDEXED', 'SUBSTRING', resolveSynthetic));
-    expectRefused(() => assertEncryptedSearchAllowed('SYNTHETIC_INDEXED', 'RANGE', resolveSynthetic));
+    expectRefused(() =>
+      assertEncryptedSearchAllowed(
+        'SYNTHETIC_INDEXED',
+        'SUBSTRING',
+        resolveSynthetic,
+      ),
+    );
+    expectRefused(() =>
+      assertEncryptedSearchAllowed(
+        'SYNTHETIC_INDEXED',
+        'RANGE',
+        resolveSynthetic,
+      ),
+    );
   });
 
   it('FR-006 refuses PREFIX even when listed, because no prefix index design exists', () => {
-    expectRefused(() => assertEncryptedSearchAllowed('SYNTHETIC_INDEXED', 'PREFIX', resolveSynthetic));
+    expectRefused(() =>
+      assertEncryptedSearchAllowed(
+        'SYNTHETIC_INDEXED',
+        'PREFIX',
+        resolveSynthetic,
+      ),
+    );
   });
 
   it('FR-006 refuses a missing or wrong-purpose keyring with the same typed error', () => {
@@ -92,15 +133,39 @@ describe('encrypted-search guard (FR-006)', () => {
       purpose: 'FIELD_ENCRYPTION',
       versions: [{ key_id: 'k1', state: 'ACTIVE', secret: SECRET }],
     });
-    const base = { dataClass: 'SYNTHETIC_INDEXED', mode: 'EQUALITY' as const, normalised: 'v' };
-    expectRefused(() => encryptedSearchIndex({ ...base, keyring: null }, resolveSynthetic));
-    expectRefused(() => encryptedSearchIndex({ ...base, keyring: fieldRing }, resolveSynthetic));
+    const base = {
+      dataClass: 'SYNTHETIC_INDEXED',
+      mode: 'EQUALITY' as const,
+      normalised: 'v',
+    };
+    expectRefused(() =>
+      encryptedSearchIndex({ ...base, keyring: null }, resolveSynthetic),
+    );
+    expectRefused(() =>
+      encryptedSearchIndex({ ...base, keyring: fieldRing }, resolveSynthetic),
+    );
   });
 
   it('FR-006 an allowed equality search compares blind indexes, never plaintext', () => {
     const ring = blindRing();
-    const a = encryptedSearchIndex({ dataClass: 'SYNTHETIC_INDEXED', mode: 'EQUALITY', normalised: 'term', keyring: ring }, resolveSynthetic);
-    const b = encryptedSearchIndex({ dataClass: 'SYNTHETIC_INDEXED', mode: 'EQUALITY', normalised: 'term', keyring: ring }, resolveSynthetic);
+    const a = encryptedSearchIndex(
+      {
+        dataClass: 'SYNTHETIC_INDEXED',
+        mode: 'EQUALITY',
+        normalised: 'term',
+        keyring: ring,
+      },
+      resolveSynthetic,
+    );
+    const b = encryptedSearchIndex(
+      {
+        dataClass: 'SYNTHETIC_INDEXED',
+        mode: 'EQUALITY',
+        normalised: 'term',
+        keyring: ring,
+      },
+      resolveSynthetic,
+    );
     expect(a).toBe(b);
     expect(a).not.toContain('term');
     expect(a.startsWith('bi1.')).toBe(true);
@@ -115,7 +180,9 @@ describe('encrypted-search guard (FR-006)', () => {
         0,
       );
       for (const p of DATA_CLASS_ENCRYPTION_POLICIES)
-        expectRefused(() => svc.searchEncryptedField(p.data_class, 'EQUALITY', 'x', blindRing()));
+        expectRefused(() =>
+          svc.searchEncryptedField(p.data_class, 'EQUALITY', 'x', blindRing()),
+        );
     } finally {
       if (prior === undefined) delete process.env.ENCRYPTION_KEY;
       else process.env.ENCRYPTION_KEY = prior;

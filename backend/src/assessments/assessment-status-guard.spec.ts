@@ -3,6 +3,17 @@ import { AuditService } from '../audit/audit.service';
 import { AssessmentsGradesService } from './assessments-grades.service';
 import { GradesAssessmentsWorkflowService } from '../grades/grades-assessments-workflow.service';
 
+/**
+ * Grade review capability (BP-GRADE-APPROVE-001 in the assessment's school,
+ * FR-014 separation) is stubbed as held here; it is proven against a
+ * predicate-applying fake in hod/grade-review-target.FR-014.spec.ts. This
+ * suite pins the legacy graph / ownership / HOD-binding behaviour after it.
+ */
+jest.mock('../hod/grade-review-target.helper', () => ({
+  ...jest.requireActual<object>('../hod/grade-review-target.helper'),
+  assertAssessmentReviewable: jest.fn().mockResolvedValue(undefined),
+}));
+
 // Ownership is stubbed to echo the caller's roles so the approval graph (not
 // ownership) is what decides each case.
 jest.mock('./assessment-ownership', () => {

@@ -45,14 +45,17 @@ const mockInvoices: BillingInvoice[] = [
 ];
 
 describe('InvoiceStatusTracker', () => {
-  it('renders without crashing with no invoices', () => {
-    const { container } = wrap(<InvoiceStatusTracker />);
-    expect(container).toBeTruthy();
+  it('defaults to no invoices: total badge 0 and every status bar at 0%', () => {
+    const { getByTestId, getAllByTestId } = wrap(<InvoiceStatusTracker />);
+    expect(getByTestId('badge')).toHaveTextContent('0');
+    expect(getAllByTestId('progress').map((p) => p.getAttribute('data-value'))).toEqual(['0', '0', '0', '0']);
   });
 
-  it('renders with empty invoices array', () => {
-    const { container } = wrap(<InvoiceStatusTracker invoices={[]} />);
-    expect(container).toBeTruthy();
+  it('shows total 4, 33.3% collection rate and 25% per status for one invoice of each status', () => {
+    const { getByTestId, getAllByTestId, getByText } = wrap(<InvoiceStatusTracker invoices={mockInvoices} />);
+    expect(getByTestId('badge')).toHaveTextContent('4');
+    expect(getByText('33.3%')).toBeInTheDocument();
+    expect(getAllByTestId('progress').map((p) => p.getAttribute('data-value'))).toEqual(['25', '25', '25', '25']);
   });
 
   it('shows Invoice Status card title', () => {

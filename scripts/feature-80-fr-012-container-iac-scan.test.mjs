@@ -4,15 +4,24 @@
 // or missing report, a scanner error and an uncovered HIGH finding each FAIL
 // the real CLI instead of printing a concealed success.
 // Run: node --test scripts/feature-80-fr-012-container-iac-scan.test.mjs
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+import { blockingFindings } from './check-container-iac-scan.mjs';
+
+test('G6.2 IaC disk fixture rejects uncovered HIGH findings and restores', (t) => {
+  fixtureRestoreProof(t, 'container-iac-scan',
+    [{ id: 'fixture-rule', severity: 'HIGH' }], [],
+    (findings) => blockingFindings(findings, [], 'HIGH', new Date('2026-11-10T12:00:00Z')));
+});
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { EXPECTED_TARGETS, classify, composeFindings, workflowFindings } from './check-container-iac-scan.mjs';
+import { EXPECTED_TARGETS, TRIVY_VERSION, classify, composeFindings, workflowFindings } from './check-container-iac-scan.mjs';
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'check-container-iac-scan.mjs');
 const FUTURE = new Date(Date.now() + 30 * 86400000).toISOString();
@@ -148,6 +157,21 @@ test('FR-012 an uncovered HIGH or CRITICAL finding fails; MEDIUM does not block;
   assertFails(scan(covered, trivyReport(covered, { findings: { 'apps/portal/Dockerfile': [['DS-0002', 'HIGH']] } })), 'FINDING_ABOVE_THRESHOLD trivy:DS-0002:apps/portal/Dockerfile');
 });
 
+test('US-80.3 a live exception that covers a finding is named in the PASS output, never a silent pass', () => {
+  const live = { finding_id: 'trivy:DS-0002:backend/Dockerfile', owner: 'platform-ops', compensation: 'local only', expires_at: FUTURE };
+  const root = fixture({ exceptions: [live] });
+  const r = scan(root, trivyReport(root, { findings: { 'backend/Dockerfile': [['DS-0002', 'HIGH']] } }));
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /container-iac-scan: EXCEPTION_LIVE trivy:DS-0002:backend\/Dockerfile \(HIGH\) owner=platform-ops expires_at=\S+ days_left=(29|30)\n/);
+  assert.match(r.stdout, /PASS population=\d+ scanned=\d+ findings_below_threshold_or_excepted=1 excepted=1\n/);
+  // A clean scan applies no exception and says so.
+  const clean = fixture({ exceptions: [live] });
+  const c = scan(clean, trivyReport(clean));
+  assert.equal(c.status, 0, c.stderr);
+  assert.doesNotMatch(c.stdout, /EXCEPTION_LIVE/);
+  assert.match(c.stdout, /excepted=0\n/);
+});
+
 test('FR-012 an unknown severity never ranks below the threshold', () => {
   const root = fixture();
   assertFails(scan(root, trivyReport(root, { findings: { Dockerfile: [['DS-9999', 'UNKNOWN']] } })), 'SCANNER_ERROR severity UNKNOWN for trivy:DS-9999:Dockerfile');
@@ -209,4 +233,59 @@ test('FR-012 workflow rules: a concealed `|| true`, continue-on-error and a pull
 test('US-80.3 a removed exception register fails the gate', () => {
   const root = fixture({ register: false });
   assertFails(scan(root, trivyReport(root)), 'register .* missing or malformed');
+});
+
+test('FR-012 a BuildKit <Dockerfile>.dockerignore is not a Dockerfile target; the Dockerfile beside it still is', () => {
+  assert.equal(classify('apps/portal/Dockerfile.e2e.dockerignore'), null);
+  assert.equal(classify('Dockerfile.dockerignore'), null);
+  assert.equal(classify('apps/portal/Dockerfile.e2e'), 'dockerfile');
+  assert.equal(classify('scripts/ge-images/python.Dockerfile'), 'dockerfile');
+  assert.equal(classify('Containerfile.prod'), 'dockerfile');
+});
+
+// Exercise the actual shell preflight, not a second implementation of the pin.
+// Stop before its scan branch: these fixtures must never invoke a real scanner.
+function versionGate(version) {
+  const root = path.dirname(path.dirname(SCRIPT));
+  const gates = readFileSync(path.join(root, 'scripts/ci-local-gates.sh'), 'utf8');
+  const start = gates.indexOf('SC_TRIVY_WANT=');
+  const end = gates.indexOf('\nelse\n  SC_TRIVY_DIR=', start);
+  assert.ok(start >= 0 && end > start, 'actual Trivy version preflight must exist');
+  return spawnSync('/bin/bash', ['-c', `
+fail=0
+trivy() {
+  [ "$1" = --version ] || return 97
+  printf 'Version: %s\n' "$BP_TRIVY_FIXTURE_VERSION"
+}
+${gates.slice(start, end)}
+fi
+exit "$fail"
+`], { cwd: root, env: { ...process.env, BP_TRIVY_FIXTURE_VERSION: version }, encoding: 'utf8' });
+}
+
+test('INV-SEC-071 the reviewed Trivy 0.77.0 pin is accepted by the actual gate preflight', () => {
+  assert.equal(TRIVY_VERSION, '0.77.0');
+  const r = versionGate(TRIVY_VERSION);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.doesNotMatch(r.stdout + r.stderr, /FAIL/);
+});
+
+test('INV-SEC-071 the actual gate rejects the old Trivy version before scanning', () => {
+  const r = versionGate('0.71.2');
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /FAIL: trivy 0\.71\.2 found; the gate is pinned to 0\.77\.0\./);
+});
+
+test('INV-SEC-071 an unreported or newer Trivy version also fails the actual gate', () => {
+  for (const version of ['', '0.77.1']) {
+    const r = versionGate(version);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL: trivy .* found; the gate is pinned to 0\.77\.0\./);
+  }
+});
+
+test('INV-SEC-071 the scan uses a fresh gate-owned cache, never a downloaded check bundle', () => {
+  const gates = readFileSync(path.join(path.dirname(SCRIPT), 'ci-local-gates.sh'), 'utf8');
+  assert.match(gates, /SC_TRIVY_DIR=\$\(sc_scratch trivy-config\)/);
+  assert.match(gates, /trivy --cache-dir "\$SC_TRIVY_DIR\/cache" config --skip-check-update --quiet --format json/);
 });

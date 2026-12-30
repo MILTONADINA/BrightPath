@@ -7,7 +7,10 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
  * data subject can only request erasure of their OWN data.
  */
 export class SelfDataErasureDto {
-  @ApiPropertyOptional({ description: 'Reason for data erasure request', maxLength: 2000 })
+  @ApiPropertyOptional({
+    description: 'Reason for data erasure request',
+    maxLength: 2000,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(2000)

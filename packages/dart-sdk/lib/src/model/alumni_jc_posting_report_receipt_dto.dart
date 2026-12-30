@@ -16,10 +16,8 @@ part 'alumni_jc_posting_report_receipt_dto.g.dart';
 @BuiltValue()
 abstract class AlumniJcPostingReportReceiptDto
     implements
-        Built<
-          AlumniJcPostingReportReceiptDto,
-          AlumniJcPostingReportReceiptDtoBuilder
-        > {
+        Built<AlumniJcPostingReportReceiptDto,
+            AlumniJcPostingReportReceiptDtoBuilder> {
   @BuiltValueField(wireName: r'report_id')
   String get reportId;
 
@@ -28,9 +26,9 @@ abstract class AlumniJcPostingReportReceiptDto
 
   AlumniJcPostingReportReceiptDto._();
 
-  factory AlumniJcPostingReportReceiptDto([
-    void updates(AlumniJcPostingReportReceiptDtoBuilder b),
-  ]) = _$AlumniJcPostingReportReceiptDto;
+  factory AlumniJcPostingReportReceiptDto(
+          [void updates(AlumniJcPostingReportReceiptDtoBuilder b)]) =
+      _$AlumniJcPostingReportReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJcPostingReportReceiptDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$AlumniJcPostingReportReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJcPostingReportReceiptDto,
-    _$AlumniJcPostingReportReceiptDto,
+    _$AlumniJcPostingReportReceiptDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$AlumniJcPostingReportReceiptDtoSerializer
     AlumniJcPostingReportReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

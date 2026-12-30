@@ -2,9 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBffSessionClient } from '@/lib/web-session/bff-session-client';
 import { clearCsrfProof, getCsrfProof } from '@/lib/web-session/csrf-proof';
+import { answerBodyOf, isStatusUrl, statusBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 const principal = { userId: '20000000-0000-4000-8000-000000000001', tenantId: null,
   role: 'teacher', mustChangePassword: false };
-const body = (c = 'a') => ({ principal, csrfToken: c.repeat(43) });
+/** The status read body; ADR-007 §7 sign-in and refresh answer `answer(c)` only. */
+const body = (c = 'a', who = principal) => statusBodyOf(who, c.repeat(43));
+const answer = (c = 'a', who = principal) => answerBodyOf(who, c.repeat(43));
+const wire = (url: string, c = 'a', who = principal) => (isStatusUrl(url) ? body(c, who) : answer(c, who));
 const json = (value: unknown = body(), status = 200) => new Response(
   status === 204 ? null : JSON.stringify({ success: true, data: value }), { status },
 );
@@ -44,7 +48,7 @@ describe('cookie session recovery and terminal fences', () => {
   it('cannot bypass an ambiguous refresh fence through a subsequent status probe', async () => {
     const fetch = vi.fn(async (url: string) => {
       if (url.endsWith('/refresh')) throw new TypeError('lost');
-      return json();
+      return json(wire(url));
     });
     const client = createBffSessionClient({ fetch, purge, pendingLogout: flag() });
     await client.login('staff@school.test', 'password');
@@ -60,9 +64,16 @@ describe('cookie session recovery and terminal fences', () => {
 
   it('discards a status response begun before handle rotation', async () => {
     let resolve!: (response: Response) => void;
+    let live = 'a';
+    let statusReads = 0;
     const fetch = vi.fn(async (url: string) => {
-      if (url.endsWith('/status')) return new Promise<Response>((r) => { resolve = r; });
-      return json(body(url.endsWith('/refresh') ? 'b' : 'a'));
+      // The status read after sign-in and after refresh answer at once; the second read (the old one) waits.
+      if (url.endsWith('/status')) {
+        statusReads += 1;
+        return statusReads === 2 ? new Promise<Response>((r) => { resolve = r; }) : json(body(live));
+      }
+      live = url.endsWith('/refresh') ? 'b' : 'a';
+      return json(answer(live));
     });
     const client = createBffSessionClient({ fetch, purge, pendingLogout: flag() });
     await client.login('staff@school.test', 'password');
@@ -77,7 +88,7 @@ describe('cookie session recovery and terminal fences', () => {
     let started!: () => void;
     const purging = new Promise<void>((r) => { started = r; });
     const gate = new Promise<void>((r) => { release = r; });
-    const fetch = vi.fn(async () => json());
+    const fetch = vi.fn(async (url: string) => json(wire(url)));
     const client = createBffSessionClient({ fetch, pendingLogout: flag(), purge: async () => {
       started();
       await gate;
@@ -88,7 +99,8 @@ describe('cookie session recovery and terminal fences', () => {
     await purging;
     const signingIn = client.login('staff@school.test', 'password');
     await Promise.resolve();
-    expect(fetch).toHaveBeenCalledTimes(1);
+    // Only the first sign-in reached the wire: its answer and its status read.
+    expect(fetch).toHaveBeenCalledTimes(2);
     release();
     await fence;
     await signingIn;
@@ -100,7 +112,7 @@ describe('cookie session recovery and terminal fences', () => {
     let release!: (response: Response) => void;
     const fetch = vi.fn(async (url: string) => {
       if (url.endsWith('/refresh')) return new Promise<Response>((r) => { release = r; });
-      return url.endsWith('/logout') ? json(null, 204) : json();
+      return url.endsWith('/logout') ? json(null, 204) : json(wire(url));
     });
     const client = createBffSessionClient({ fetch, purge, pendingLogout: flag() });
     await client.login('staff@school.test', 'password');
@@ -110,7 +122,7 @@ describe('cookie session recovery and terminal fences', () => {
     const ending = client.logout();
     // The wire attaches the current proof before issuing the request.
     await vi.waitFor(() => expect(release).toBeTypeOf('function'));
-    release(json(body('b')));
+    release(json(answer('b')));
     await rotating;
     await ending;
     expect(observed).not.toContain('authenticated');
@@ -123,7 +135,7 @@ describe('cookie session recovery and terminal fences', () => {
     const purging = new Promise<void>((r) => { started = r; });
     const gate = new Promise<void>((r) => { release = r; });
     let who = principal;
-    const fetch = vi.fn(async () => json({ principal: who, csrfToken: 'b'.repeat(43) }));
+    const fetch = vi.fn(async (url: string) => json(wire(url, 'b', who)));
     const client = createBffSessionClient({ fetch, pendingLogout: flag(), purge: async (reason, owner) => {
       expect(reason).toBe('principal-changed');
       expect(owner).toBe(principal.userId);
@@ -149,7 +161,7 @@ describe('cookie session recovery and terminal fences', () => {
     const fetch = vi.fn(async (url: string) => {
       if (!online) throw new TypeError('offline');
       if (url.endsWith('/logout')) { live = false; return json(null, 204); }
-      if (url.endsWith('/login')) { live = true; return json(body('b')); }
+      if (url.endsWith('/login')) { live = true; return json(answer('b')); }
       return live ? json(body('b')) : json(null, 401);
     });
     const client = createBffSessionClient({ fetch, purge, pendingLogout });

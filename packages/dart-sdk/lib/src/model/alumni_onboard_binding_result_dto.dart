@@ -16,10 +16,8 @@ part 'alumni_onboard_binding_result_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOnboardBindingResultDto
     implements
-        Built<
-          AlumniOnboardBindingResultDto,
-          AlumniOnboardBindingResultDtoBuilder
-        > {
+        Built<AlumniOnboardBindingResultDto,
+            AlumniOnboardBindingResultDtoBuilder> {
   @BuiltValueField(wireName: r'binding_id')
   String get bindingId;
 
@@ -28,9 +26,9 @@ abstract class AlumniOnboardBindingResultDto
 
   AlumniOnboardBindingResultDto._();
 
-  factory AlumniOnboardBindingResultDto([
-    void updates(AlumniOnboardBindingResultDtoBuilder b),
-  ]) = _$AlumniOnboardBindingResultDto;
+  factory AlumniOnboardBindingResultDto(
+          [void updates(AlumniOnboardBindingResultDtoBuilder b)]) =
+      _$AlumniOnboardBindingResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOnboardBindingResultDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$AlumniOnboardBindingResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOnboardBindingResultDto,
-    _$AlumniOnboardBindingResultDto,
+    _$AlumniOnboardBindingResultDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$AlumniOnboardBindingResultDtoSerializer
     AlumniOnboardBindingResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

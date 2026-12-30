@@ -34,7 +34,7 @@ class PlatformReleaseApi {
   /// Returns a [Future] containing a [Response] with a [ReleaseOperationsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ReleaseOperationsControllerList200Response>>
-  releaseOperationsControllerList({
+      releaseOperationsControllerList({
     num? limit = 25,
     num? after,
     CancelToken? cancelToken,
@@ -47,10 +47,16 @@ class PlatformReleaseApi {
     final _path = r'/api/v1/platform/release/operations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -59,17 +65,11 @@ class PlatformReleaseApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(num),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -89,9 +89,8 @@ class PlatformReleaseApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ReleaseOperationsControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(ReleaseOperationsControllerList200Response),
             ) as ReleaseOperationsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(

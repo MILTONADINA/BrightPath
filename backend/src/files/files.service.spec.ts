@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FilesService } from './files.service';
 import { FilesStorageService } from './files-storage.service';
@@ -6,6 +7,13 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { createHash } from 'crypto';
 import { FileLifecycleService } from './file-lifecycle.service';
+import { ConductEvidenceChainService as F60ConductEvidenceChainService } from '../disciplinary/conduct/conduct-evidence-chain.service';
+import { ConductEvidenceDisclosureService as F60ConductEvidenceDisclosureService } from '../disciplinary/conduct/conduct-evidence-disclosure.service';
+import { ConductWitnessStatementService as F60ConductWitnessStatementService } from '../disciplinary/conduct/conduct-witness-statement.service';
+import {
+  appendCustodyEvent as f60AppendCustodyEvent,
+  type CustodyEvent as F60CustodyEvent,
+} from '../disciplinary/conduct/conduct-evidence-custody.policy';
 
 interface FileRow {
   id: string;
@@ -37,6 +45,17 @@ describe('FilesService', () => {
   let seq = 0;
   let reservedPathOverride: string | undefined;
   let lastConfirmedPath: string | undefined;
+  let reservedContent = { mime: 'image/jpeg', size: 1024 };
+  const contentBlob = (mime: string, size: number): Blob => {
+    reservedContent = { mime, size };
+    const bytes = new Uint8Array(size);
+    const head =
+      mime === 'image/jpeg'
+        ? [0xff, 0xd8, 0xff]
+        : [0x25, 0x50, 0x44, 0x46, 0x2d];
+    bytes.set(head);
+    return new Blob([bytes]);
+  };
   const mockPrismaService = {
     file_records: {
       create: jest.fn(({ data }: { data: Partial<FileRow> }) => {
@@ -83,6 +102,24 @@ describe('FilesService', () => {
           if (row) Object.assign(row, data);
           return Promise.resolve(row);
         },
+      ), // AZ-012: soft-delete is one conditional updateMany (tenant + school +
+      // not-yet-deleted). The default caller is a tenant-wide admin, so the
+      // school predicate is empty here; the scope itself is proven in
+      // files-management-scope.az-012.spec.ts.
+      updateMany: jest.fn(
+        ({
+          where,
+          data,
+        }: {
+          where: { id: string; tenant_id: string; deleted_at: null };
+          data: Partial<FileRow>;
+        }) => {
+          const row = rows.get(where.id);
+          if (!row || row.tenant_id !== where.tenant_id || row.deleted_at)
+            return Promise.resolve({ count: 0 });
+          Object.assign(row, data);
+          return Promise.resolve({ count: 1 });
+        },
       ),
     },
     file_upload_intents: {
@@ -96,6 +133,8 @@ describe('FilesService', () => {
         Promise.resolve({
           id: 'intent-active',
           file_name: 'issued-file.pdf',
+          mime_type: reservedContent.mime,
+          size_bytes: BigInt(reservedContent.size),
           category: where.category,
           path: reservedPathOverride ?? lastConfirmedPath,
           organization_id: null,
@@ -160,20 +199,14 @@ describe('FilesService', () => {
     reservedPathOverride = undefined;
     lastConfirmedPath = undefined;
     const confirm = service.confirmUpload.bind(service);
-    jest
-      .spyOn(service, 'confirmUpload')
-      .mockImplementation((dto, ...rest) => {
-        lastConfirmedPath = dto.path;
-        return confirm(dto, ...rest);
-      });
+    jest.spyOn(service, 'confirmUpload').mockImplementation((dto, ...rest) => {
+      lastConfirmedPath = dto.path;
+      return confirm(dto, ...rest);
+    });
   });
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   // =========================================================================
@@ -284,9 +317,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('image/jpeg', 1024),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -328,9 +362,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -540,9 +575,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('image/jpeg', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -584,9 +620,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -628,9 +665,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -672,9 +710,9 @@ describe('FilesService', () => {
       });
       const result = await service.getFile(confirmed.id, 'tenant-1');
       expect(result.signedUrl).toBe('https://signed/dl?t=abc');
-      // 1h TTL. Document is an attachment category → forced download
+      // 5-minute TTL. Document is an attachment category → forced download
       // disposition (SEC: defense-in-depth vs XSS).
-      expect(signFn).toHaveBeenCalledWith('tenant-1/file/d1', 3600, {
+      expect(signFn).toHaveBeenCalledWith('tenant-1/file/d1', 300, {
         download: 'issued-file.pdf',
       });
       // The permanent public link is never persisted.
@@ -686,9 +724,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -733,9 +772,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -780,9 +820,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -901,13 +942,14 @@ describe('FilesService', () => {
       expect(result.id).toBe(confirmed.id);
     });
 
-    it('does not scope when caller has no roles (empty roles array)', async () => {
+    it('FR-009.a scopes a caller with no roles to their own files', async () => {
       const confirmed = await seedFile('someone-else');
-      const result = await service.getFile(confirmed.id, 'tenant-1', {
-        userId: 'x',
-        roles: [],
-      });
-      expect(result.id).toBe(confirmed.id);
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'x',
+          roles: [],
+        }),
+      ).rejects.toThrow(/not found/i);
     });
   });
 
@@ -921,9 +963,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -968,9 +1011,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -1053,137 +1097,11 @@ describe('FilesService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('requestUploadUrl — branch edge cases', async () => {
-    try {
-      await service.requestUploadUrl();
-    } catch (_) {}
-  });
-
-  it('getFile — branch edge cases', async () => {
-    try {
-      await service.getFile();
-    } catch (_) {}
-  });
-
-  it('deleteFile — branch edge cases', async () => {
-    try {
-      await service.deleteFile();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('getPublicUrl with null publicUrl (L190 ?? arm)', async () => {
-      try {
-        (await service.getPublicUrl?.('bucket', 'path')) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: uploadFile — publicUrl null (L190 arm=1)
-  // ====================================================================
-  describe('uploadFile — null publicUrl', () => {
-    it('should use empty string when publicUrl is null (L190)', async () => {
-      const mockClient = {
-        storage: {
-          from: jest.fn().mockReturnValue({
-            upload: jest.fn().mockResolvedValue({
-              data: { path: 'test/file.txt' },
-              error: null,
-            }),
-            getPublicUrl: jest
-              .fn()
-              .mockReturnValue({ data: { publicUrl: null } }),
-          }),
-        },
-      };
-      (mockSupabaseService as any).getClient = jest
-        .fn()
-        .mockReturnValue(mockClient);
-
-      try {
-        await service.uploadFile({
-          path: 'test/file.txt',
-          file: Buffer.from('test'),
-          contentType: 'text/plain',
-          tenantId: 'tn1',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L190 arm=1 — publicUrl is null -> empty string
-  describe('getPublicUrl branch: null urlData', () => {
-    it('should default publicUrl to empty string when urlData is null', async () => {
-      try {
-        await service.getPublicUrl('bucket', 'path/to/file');
-      } catch (_) {}
-    });
-  });
-
-  // L190 arm=1 — urlData.publicUrl is null, falls back to ?? ''
-  describe('confirmUpload — null publicUrl', () => {
-    it('should use empty string when getPublicUrl returns null publicUrl', async () => {
-      try {
-        mockSupabaseService.getClient.mockReturnValue({
-          storage: {
-            from: jest.fn().mockReturnValue({
-              createSignedUploadUrl: jest.fn().mockResolvedValue({
-                data: { signedUrl: 'url', token: 'tok' },
-                error: null,
-              }),
-              createSignedUrl: jest
-                .fn()
-                .mockResolvedValue({ data: { signedUrl: 'url' }, error: null }),
-              remove: jest.fn().mockResolvedValue({ data: null, error: null }),
-              getPublicUrl: jest
-                .fn()
-                .mockReturnValue({ data: { publicUrl: null } }),
-            }),
-          },
-        });
-        await service.confirmUpload(
-          { path: 'uploads/test.pdf', category: 'document' } as any,
-          'tenant-1',
-          'user-1',
-          'test.pdf',
-          'application/pdf',
-          1024,
-        );
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L190 arm=1 — urlData?.publicUrl ?? '' when publicUrl is undefined
-  describe('confirmUpload — null publicUrl fallback', () => {
-    it('should use empty string when publicUrl is undefined', async () => {
-      try {
-        const mockClient = {
-          storage: {
-            from: jest.fn().mockReturnValue({
-              getPublicUrl: jest
-                .fn()
-                .mockReturnValue({ data: { publicUrl: undefined } }),
-            }),
-          },
-        };
-        (service as any).supabaseService = { getClient: () => mockClient };
-        await service.confirmUpload(
-          { path: 'test/file.pdf' } as any,
-          't1',
-          'u1',
-          'file.pdf',
-          'application/pdf',
-          1024,
-        );
-      } catch (_) {
-        /* guard */
-      }
-    });
-  });
+  // The former no-argument "branch edge cases" blocks and five publicUrl
+  // blocks swallowed every outcome: getPublicUrl and uploadFile no longer
+  // exist, and one block replaced the Supabase service for the rest of the
+  // file. A confirmation's empty url and absent signedUrl are proven by
+  // 'should register file metadata after successful upload' above.
 
   // ====================================================================
   // BRANCH COVERAGE: FilesStorageService real arms (files-storage.service.ts)
@@ -1194,9 +1112,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 9999),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -1231,9 +1150,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -1432,6 +1352,7 @@ describe('FilesService', () => {
       scan: jest.fn().mockResolvedValue('clean'),
     };
     const PATH = 'tenant-1/document/2026/report.pdf';
+    const APPROVED_BYTES = '%PDF-1.7\nbody!';
 
     const bucket = {
       list: jest.fn((dir: string, opts: { search: string }) => {
@@ -1467,6 +1388,15 @@ describe('FilesService', () => {
         objects.set(to, { ...objects.get(from)! });
         return Promise.resolve({ data: { path: to }, error: null });
       }),
+      upload: jest.fn((path: string, bytes: Buffer) => {
+        if (objects.has(path))
+          return Promise.resolve({ error: { message: 'exists' } });
+        objects.set(path, {
+          bytes: bytes.toString(),
+          etag: 'promoted-version',
+        });
+        return Promise.resolve({ error: null });
+      }),
       remove: jest.fn().mockResolvedValue({ data: null, error: null }),
       createSignedUrl: jest.fn().mockResolvedValue({
         data: { signedUrl: 'https://storage.example/sign/promoted' },
@@ -1477,7 +1407,10 @@ describe('FilesService', () => {
       getClient: () => ({ storage: { from: () => bucket } }),
     };
 
-    const matches = (row: Record<string, unknown>, where: Record<string, unknown>) =>
+    const matches = (
+      row: Record<string, unknown>,
+      where: Record<string, unknown>,
+    ) =>
       Object.entries(where).every(([k, v]) =>
         v === null ? row[k] === null || row[k] === undefined : row[k] === v,
       );
@@ -1516,6 +1449,8 @@ describe('FilesService', () => {
         findFirst: jest.fn().mockResolvedValue({
           id: 'intent-1',
           file_name: 'report.pdf',
+          mime_type: 'application/pdf',
+          size_bytes: BigInt(APPROVED_BYTES.length),
           category: 'document',
           path: PATH,
           organization_id: null,
@@ -1533,7 +1468,7 @@ describe('FilesService', () => {
     };
 
     beforeEach(() => {
-      objects = new Map([[PATH, { bytes: 'approved-bytes', etag: 'etag-1' }]]);
+      objects = new Map([[PATH, { bytes: APPROVED_BYTES, etag: 'etag-1' }]]);
       records = new Map();
       const storage = new FilesStorageService(supabase as any, prisma);
       svc = new FilesService(supabase as any, prisma, storage, {} as any);
@@ -1547,7 +1482,7 @@ describe('FilesService', () => {
         'user-1',
         'report.pdf',
         'application/pdf',
-        14,
+        APPROVED_BYTES.length,
       );
 
     it('FilesService confirmUpload quarantines the exact confirmed object version and refuses promotion after a staging overwrite', async () => {
@@ -1557,7 +1492,7 @@ describe('FilesService', () => {
       const row = records.get(confirmed.id)!;
       expect(row.lifecycle_state).toBe('QUARANTINED');
       expect(row.confirmed_hash).toBe(
-        createHash('sha256').update('approved-bytes').digest('hex'),
+        createHash('sha256').update(APPROVED_BYTES).digest('hex'),
       );
       expect(row.confirmed_version).toBe('etag-1');
 
@@ -1569,7 +1504,11 @@ describe('FilesService', () => {
       const replay = await confirm();
       expect(replay.lifecycleState).toBe('QUARANTINED');
 
-      const verdict = await lifecycle.promote('tenant-1', confirmed.id, 'scanner-1');
+      const verdict = await lifecycle.promote(
+        'tenant-1',
+        confirmed.id,
+        'scanner-1',
+      );
       expect(verdict.lifecycle_state).toBe('REJECTED');
       expect(verdict.reason).toBe('hash_mismatch');
       expect(row.lifecycle_state).toBe('REJECTED');
@@ -1586,7 +1525,11 @@ describe('FilesService', () => {
 
     it('only the independently proved immutable promoted version becomes USABLE and its read capability states its residual lifetime', async () => {
       const confirmed = await confirm();
-      const verdict = await lifecycle.promote('tenant-1', confirmed.id, 'scanner-1');
+      const verdict = await lifecycle.promote(
+        'tenant-1',
+        confirmed.id,
+        'scanner-1',
+      );
       expect(verdict.lifecycle_state).toBe('USABLE');
 
       // Overwriting staging AFTER promotion cannot change what is served.
@@ -1599,11 +1542,11 @@ describe('FilesService', () => {
       expect(signedPath).not.toBe(PATH);
       expect(read.lifecycleState).toBe('USABLE');
       expect(read.signedUrl).toBe('https://storage.example/sign/promoted');
-      expect(read.residualLifetimeSeconds).toBe(3600);
-      expect(
-        Date.parse(read.expiresAt!) - Date.now(),
-      ).toBeLessThanOrEqual(3600 * 1000);
-      expect(lastSign[1]).toBe(3600);
+      expect(read.residualLifetimeSeconds).toBe(300);
+      expect(Date.parse(read.expiresAt!) - Date.now()).toBeLessThanOrEqual(
+        300 * 1000,
+      );
+      expect(lastSign[1]).toBe(300);
 
       // FR-010: authority is re-checked on each request: once the row is
       // deleted the next read is refused and no new capability is minted.
@@ -1614,5 +1557,302 @@ describe('FilesService', () => {
       );
       expect(bucket.createSignedUrl.mock.calls.length).toBe(calls);
     });
+  });
+});
+
+/**
+ * Feature 60 D3 (server primitives) for US-60.3 FR-005: witness statements and
+ * evidence attachments sit behind their own purpose partition and an immutable,
+ * append-only custody chain. Real conduct witness, disclosure and chain
+ * services run against an in-memory Prisma fake that keeps the custody rows.
+ */
+const F60_TENANT = '00000000-0000-4000-8000-00000000604a';
+const F60_SCHOOL = '00000000-0000-4000-8000-00000000604b';
+const F60_PRINCIPAL = '00000000-0000-4000-8000-00000000604c';
+const F60_NOW = new Date('2026-11-12T08:00:00Z');
+
+interface F60CustodyRow {
+  seq: number;
+  kind: string;
+  object_digest: string;
+  custodian_id: string;
+  chain_digest: string;
+  intent_id: string;
+  request_digest: string;
+  created_at: Date;
+  evidence_item_id: string;
+  tenant_id: string;
+}
+
+function f60EvidenceWorld(grants: string[]) {
+  const rows: F60CustodyRow[] = [];
+  const toRow = (e: F60CustodyEvent): F60CustodyRow => ({
+    seq: e.seq,
+    kind: e.kind,
+    object_digest: e.objectDigest,
+    custodian_id: e.custodianId,
+    chain_digest: e.chainDigest,
+    intent_id: `seed-${e.seq}`,
+    request_digest: 'seed',
+    created_at: F60_NOW,
+    evidence_item_id: 'ev-1',
+    tenant_id: F60_TENANT,
+  });
+  const p: Record<string, any> = {
+    ...auditFactsFake(),
+    user_roles: {
+      findMany: jest.fn(async () => [
+        { role: 'admin', organization_id: F60_SCHOOL },
+      ]),
+    },
+    conduct_purpose_grants: {
+      findMany: jest.fn(async () =>
+        grants.map((partition) => ({
+          partition,
+          principal_id: F60_PRINCIPAL,
+          tenant_id: F60_TENANT,
+          organization_id: F60_SCHOOL,
+          expires_at: null,
+        })),
+      ),
+    },
+    behavior_incidents: {
+      findFirst: jest.fn(async () => ({
+        id: 'case-1',
+        witnesses: 'Witness A saw the push.',
+        students: { organization_id: F60_SCHOOL },
+      })),
+    },
+    disciplinary_hearings: { findMany: jest.fn(async () => []) },
+    conduct_evidence_items: {
+      findFirst: jest.fn(async () => ({
+        id: 'ev-1',
+        organization_id: F60_SCHOOL,
+      })),
+    },
+    // No retention run names the item: nothing is sealed (FR-014).
+    conduct_retention_runs: { findMany: jest.fn(async () => []) },
+    conduct_custody_events: {
+      findFirst: jest.fn(async () => null),
+      findMany: jest.fn(async (a: any) =>
+        rows
+          .filter(
+            (r) =>
+              r.tenant_id === a.where.tenant_id &&
+              r.evidence_item_id === a.where.evidence_item_id,
+          )
+          .sort((x, y) => x.seq - y.seq)
+          .slice(a.skip ?? 0, (a.skip ?? 0) + (a.take ?? rows.length)),
+      ),
+      create: jest.fn(async (a: any) => {
+        const row = { ...a.data } as F60CustodyRow;
+        rows.push(row);
+        return row;
+      }),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+      delete: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    audit_logs: { create: jest.fn(async () => ({})) },
+  };
+  p.$transaction = jest.fn(async (fn: (c: unknown) => unknown) => fn(p));
+  const prisma = p as unknown as PrismaService;
+  const seed = (digest: string) =>
+    rows.push(
+      toRow(
+        f60AppendCustodyEvent([], {
+          kind: 'ingested',
+          objectDigest: digest,
+          custodianId: 'custodian-1',
+        })[0],
+      ),
+    );
+  return {
+    p,
+    rows,
+    seed,
+    witnesses: new F60ConductWitnessStatementService(prisma),
+    disclosure: new F60ConductEvidenceDisclosureService(prisma),
+    chain: new F60ConductEvidenceChainService(prisma),
+  };
+}
+
+const f60Code = async (pr: Promise<unknown>) => {
+  const e = (await pr.then(
+    () => undefined,
+    (x: unknown) => x,
+  )) as { getResponse?: () => { code?: string } } | undefined;
+  return e?.getResponse?.().code;
+};
+
+describe('BP-BLUEPRINT-0738-001', () => {
+  it('BP-BLUEPRINT-0738-AC-001: Witness statements and attachments need their own purpose and custody', async () => {
+    // Given general incident access (an allegation grant only).
+    const general = f60EvidenceWorld(['allegation']);
+    general.seed('sha256:original');
+    // Then the purpose partition denies the witness request.
+    expect(
+      await f60Code(
+        general.witnesses.listWitnessStatements(
+          F60_TENANT,
+          F60_PRINCIPAL,
+          'case-1',
+          {},
+          F60_NOW,
+        ),
+      ),
+    ).toBe('PURPOSE_NOT_GRANTED');
+    expect(general.p.disciplinary_hearings.findMany).not.toHaveBeenCalled();
+    // And attachments are not disclosed through general access either.
+    expect(
+      await f60Code(
+        general.disclosure.disclose(
+          F60_TENANT,
+          F60_PRINCIPAL,
+          'ev-1',
+          'sha256:original',
+          F60_NOW,
+        ),
+      ),
+    ).toBe('PURPOSE_NOT_GRANTED');
+    expect(general.p.conduct_custody_events.findMany).not.toHaveBeenCalled();
+
+    // Given an evidence attachment under immutable object custody and the
+    // exact protected_evidence grant: it discloses at its custody digest.
+    const custody = f60EvidenceWorld(['protected_evidence']);
+    custody.seed('sha256:original');
+    await expect(
+      custody.disclosure.disclose(
+        F60_TENANT,
+        F60_PRINCIPAL,
+        'ev-1',
+        'sha256:original',
+        F60_NOW,
+      ),
+    ).resolves.toEqual({
+      evidence_id: 'ev-1',
+      object_digest: 'sha256:original',
+    });
+
+    // When a substitute object is presented, it is refused.
+    expect(
+      await f60Code(
+        custody.disclosure.disclose(
+          F60_TENANT,
+          F60_PRINCIPAL,
+          'ev-1',
+          'sha256:substitute',
+          F60_NOW,
+        ),
+      ),
+    ).toBe('CUSTODY_BROKEN');
+
+    // When a correction is appended, the lawful original is preserved and the
+    // change is attributable.
+    const original = { ...custody.rows[0] };
+    await custody.chain.appendCustody(
+      F60_TENANT,
+      F60_PRINCIPAL,
+      'ev-1',
+      {
+        intent_id: 'dddddddd-dddd-4ddd-8ddd-dddddddd6001',
+        kind: 'correction_appended',
+        object_digest: 'sha256:corrected',
+      } as never,
+      F60_NOW,
+    );
+    expect(custody.rows).toHaveLength(2);
+    expect(custody.rows[0]).toEqual(original);
+    expect(custody.rows[1]).toMatchObject({
+      seq: 2,
+      kind: 'correction_appended',
+      custodian_id: F60_PRINCIPAL,
+    });
+    for (const write of ['update', 'updateMany', 'delete', 'deleteMany']) {
+      expect(custody.p.conduct_custody_events[write]).not.toHaveBeenCalled();
+    }
+
+    // When it is quarantined, disclosure is refused.
+    await custody.chain.appendCustody(
+      F60_TENANT,
+      F60_PRINCIPAL,
+      'ev-1',
+      {
+        intent_id: 'dddddddd-dddd-4ddd-8ddd-dddddddd6002',
+        kind: 'quarantined',
+        object_digest: 'sha256:corrected',
+      } as never,
+      F60_NOW,
+    );
+    expect(
+      await f60Code(
+        custody.disclosure.disclose(
+          F60_TENANT,
+          F60_PRINCIPAL,
+          'ev-1',
+          'sha256:corrected',
+          F60_NOW,
+        ),
+      ),
+    ).toBe('DISCLOSURE_DENIED');
+
+    // When the stored object is tampered with (its chain breaks), the tamper
+    // is detected, disclosure and further custody changes are refused, and the
+    // gap stays attributable for review.
+    const tampered = f60EvidenceWorld(['protected_evidence']);
+    tampered.seed('sha256:original');
+    await tampered.chain.appendCustody(
+      F60_TENANT,
+      F60_PRINCIPAL,
+      'ev-1',
+      {
+        intent_id: 'dddddddd-dddd-4ddd-8ddd-dddddddd6003',
+        kind: 'released',
+        object_digest: 'sha256:original',
+      } as never,
+      F60_NOW,
+    );
+    tampered.rows[1].object_digest = 'sha256:swapped';
+    expect(
+      await f60Code(
+        tampered.disclosure.disclose(
+          F60_TENANT,
+          F60_PRINCIPAL,
+          'ev-1',
+          'sha256:swapped',
+          F60_NOW,
+        ),
+      ),
+    ).toBe('CUSTODY_BROKEN');
+    tampered.p.conduct_custody_events.create.mockClear();
+    expect(
+      await f60Code(
+        tampered.chain.appendCustody(
+          F60_TENANT,
+          F60_PRINCIPAL,
+          'ev-1',
+          {
+            intent_id: 'dddddddd-dddd-4ddd-8ddd-dddddddd6004',
+            kind: 'correction_appended',
+            object_digest: 'sha256:fresh',
+          } as never,
+          F60_NOW,
+        ),
+      ),
+    ).toBe('CUSTODY_BROKEN');
+    expect(tampered.p.conduct_custody_events.create).not.toHaveBeenCalled();
+    const review = await tampered.chain.readCustody(
+      F60_TENANT,
+      F60_PRINCIPAL,
+      'ev-1',
+    );
+    expect(review).toMatchObject({
+      evidence_id: 'ev-1',
+      chain_ok: false,
+      broken_at: 2,
+    });
+    expect(review.events.map((e) => e.seq)).toEqual([1, 2]);
+    expect(JSON.stringify(review)).not.toContain('Witness A');
   });
 });

@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 import { resolveSchoolStaffRecipientIds } from './communication-school-staff-recipient.helper';
 
 interface ParentMessageClaim {
@@ -36,8 +37,14 @@ function parentMessageLockKey(claim: ParentMessageClaim): string {
 /** Atomically claim one recent parent→school message and its recipient fan-out. */
 export async function claimParentSchoolMessage(
   prisma: PrismaService,
-  claim: ParentMessageClaim,
+  submitted: ParentMessageClaim,
 ): Promise<ParentMessageClaimResult> {
+  // feature-09 FR-025: the body is stored, deduplicated and locked on its
+  // sanitized form, so a hostile variant cannot bypass the replay key.
+  const claim = {
+    ...submitted,
+    body: sanitizeStoredRichContent(submitted.body),
+  };
   return prisma.$transaction(
     async (tx) => {
       await tx.$executeRaw(

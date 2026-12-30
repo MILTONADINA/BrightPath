@@ -44,7 +44,8 @@ export interface FileScanDecisionInput {
  * from RESERVED or move a REJECTED object.
  */
 export function decideFileScan(input: FileScanDecisionInput): FileScanDecision {
-  const currentPolicy = input.currentPolicyVersion ?? FILE_CONTENT_POLICY_VERSION;
+  const currentPolicy =
+    input.currentPolicyVersion ?? FILE_CONTENT_POLICY_VERSION;
   const approved = input.policyApproved ?? FILE_CONTENT_POLICY_APPROVED;
 
   if (input.state !== FileObjectStates.QUARANTINED) {

@@ -20,10 +20,8 @@ part 'api_cohort_export_controller_retrieve201_response.g.dart';
 @BuiltValue()
 abstract class ApiCohortExportControllerRetrieve201Response
     implements
-        Built<
-          ApiCohortExportControllerRetrieve201Response,
-          ApiCohortExportControllerRetrieve201ResponseBuilder
-        > {
+        Built<ApiCohortExportControllerRetrieve201Response,
+            ApiCohortExportControllerRetrieve201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class ApiCohortExportControllerRetrieve201Response
 
   ApiCohortExportControllerRetrieve201Response._();
 
-  factory ApiCohortExportControllerRetrieve201Response([
-    void updates(ApiCohortExportControllerRetrieve201ResponseBuilder b),
-  ]) = _$ApiCohortExportControllerRetrieve201Response;
+  factory ApiCohortExportControllerRetrieve201Response(
+          [void updates(
+              ApiCohortExportControllerRetrieve201ResponseBuilder b)]) =
+      _$ApiCohortExportControllerRetrieve201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ApiCohortExportControllerRetrieve201ResponseBuilder b,
-  ) => b;
+          ApiCohortExportControllerRetrieve201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ApiCohortExportControllerRetrieve201Response>
-  get serializer => _$ApiCohortExportControllerRetrieve201ResponseSerializer();
+      get serializer =>
+          _$ApiCohortExportControllerRetrieve201ResponseSerializer();
 }
 
 class _$ApiCohortExportControllerRetrieve201ResponseSerializer
@@ -58,7 +58,7 @@ class _$ApiCohortExportControllerRetrieve201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ApiCohortExportControllerRetrieve201Response,
-    _$ApiCohortExportControllerRetrieve201Response,
+    _$ApiCohortExportControllerRetrieve201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$ApiCohortExportControllerRetrieve201ResponseSerializer
     ApiCohortExportControllerRetrieve201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

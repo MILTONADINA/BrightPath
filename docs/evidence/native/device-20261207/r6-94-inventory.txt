@@ -1,0 +1,47 @@
+COMMAND: python3 docs/evidence/native/device-20261207/r6-collect-results.py
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 38904
+LEG_INVENTORY: 22 source-bound rows written to r6-leg-results.json
+LEG_RESULT: ADR-012 D1 full_rule=NOT RUN; executed_commands=4
+LEG_RESULT: ADR-012 D2 full_rule=FAIL; executed_commands=3
+LEG_RESULT: ADR-012 D3 full_rule=NOT RUN; executed_commands=3
+LEG_RESULT: ADR-012 D4 full_rule=NOT RUN; executed_commands=1
+LEG_RESULT: ADR-012 D5 full_rule=NOT RUN; executed_commands=2
+LEG_RESULT: ADR-012 D6 full_rule=FAIL; executed_commands=3
+LEG_RESULT: ADR-012 D7 full_rule=NOT RUN; executed_commands=0
+LEG_RESULT: ADR-011 device 9 full_rule=NOT RUN; executed_commands=4
+LEG_RESULT: ADR-011 device 10 full_rule=NOT RUN; executed_commands=0
+LEG_RESULT: ADR-011 device 11 full_rule=NOT RUN; executed_commands=0
+LEG_RESULT: ADR-011 device 12 full_rule=NOT RUN; executed_commands=0
+LEG_RESULT: ADR-011 device 13 full_rule=NOT RUN; executed_commands=0
+LEG_RESULT: ADR-011 device 14 full_rule=NOT RUN; executed_commands=1
+LEG_RESULT: ADR-011 device 15 full_rule=NOT RUN; executed_commands=6
+LEG_RESULT: Flow attendance_flow_test.dart full_rule=FAIL; executed_commands=1
+LEG_RESULT: Flow grade_entry_flow_test.dart full_rule=FAIL; executed_commands=1
+LEG_RESULT: Flow offline_sync_flow_test.dart full_rule=FAIL; executed_commands=1
+LEG_RESULT: G5.4 full_rule=NOT RUN; executed_commands=0
+LEG_RESULT: G5.6 full_rule=NOT RUN; executed_commands=0
+LEG_RESULT: G5.7 full_rule=NOT RUN; executed_commands=0
+LEG_RESULT: Native TLS lab full_rule=NOT RUN; executed_commands=1
+LEG_RESULT: Native target/security matrix full_rule=NOT RUN; executed_commands=1
+DEVICE_TEST_EXIT: r6-21-d4 exit_code=0 timed_out=false
+DEVICE_TEST_EXIT: r6-30-d1-d1-login exit_code=0 timed_out=false
+DEVICE_TEST_EXIT: r6-30-d1-d1-restart exit_code=0 timed_out=false
+DEVICE_TEST_EXIT: r6-30-d1-d1-logout exit_code=0 timed_out=false
+DEVICE_TEST_EXIT: r6-40-attendance-flow exit_code=124 timed_out=true
+DEVICE_TEST_EXIT: r6-41-grade_entry-flow exit_code=124 timed_out=true
+DEVICE_TEST_EXIT: r6-42-offline_sync-flow exit_code=124 timed_out=true
+DEVICE_TEST_EXIT: r6-50-d6-d6-a-offline exit_code=0 timed_out=false
+DEVICE_TEST_EXIT: r6-50-d6-d6-b-signin exit_code=0 timed_out=false
+DEVICE_TEST_EXIT: r6-50-d6-d6-a-again exit_code=0 timed_out=false
+DEVICE_TEST_EXIT: r6-60-d5-d1-login exit_code=0 timed_out=false
+DEVICE_TEST_EXIT: r6-60-d5-d5-extract exit_code=0 timed_out=false
+DEVICE_TEST_EXIT: r6-70-d2-d2-rotate-kill exit_code=79 timed_out=false
+DEVICE_TEST_EXIT: r6-70-d2-d2-after-kill exit_code=0 timed_out=false
+DEVICE_TEST_EXIT: r6-70-d2-d2-verify exit_code=0 timed_out=false
+DEVICE_TEST_EXIT: r6-75-d3-seed exit_code=0 timed_out=false
+DEVICE_TEST_EXIT: r6-75-d3-reinstall exit_code=0 timed_out=false
+DEVICE_TEST_EXIT: r6-77-native-tls exit_code=0 timed_out=false
+DEVICE_TEST_EXIT: r6-78-native-target exit_code=0 timed_out=false
+
+RESULT: r6-94-inventory exit_code=0 timed_out=false

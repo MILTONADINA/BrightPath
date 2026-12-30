@@ -29,7 +29,8 @@ import {
 import type { ApiAuthorityOpenApiDocument } from './api-inventory/api-authority-inventory.types';
 
 const ORIGIN = 'https://portal.brightpath.example';
-const ACCESS_CANARY = 'eyJhbGciOiJIUzI1NiJ9.acceptance-access-canary.c2lnbmF0dXJl';
+const ACCESS_CANARY =
+  'eyJhbGciOiJIUzI1NiJ9.acceptance-access-canary.c2lnbmF0dXJl';
 const REFRESH_CANARY = 'acceptance-refresh-canary-0f1e2d3c4b5a';
 const canaries = [
   { label: 'provider-access-token', value: ACCESS_CANARY },
@@ -37,13 +38,20 @@ const canaries = [
 ];
 
 const crypto = new BffSessionCrypto('k1', [
-  { id: 'k1', handleKey: Buffer.alloc(32, 51), encryptionKey: Buffer.alloc(32, 53) },
+  {
+    id: 'k1',
+    handleKey: Buffer.alloc(32, 51),
+    encryptionKey: Buffer.alloc(32, 53),
+  },
 ]);
 const policy = new BffHttpPolicy(ORIGIN, 3600, crypto);
 const handle = crypto.createHandle().handle;
 
 /** Server-held provider credentials for the session; never sent to the browser. */
-const serverHeldCredentials = { accessToken: ACCESS_CANARY, refreshToken: REFRESH_CANARY };
+const serverHeldCredentials = {
+  accessToken: ACCESS_CANARY,
+  refreshToken: REFRESH_CANARY,
+};
 const principalDerived = jest.fn();
 const effect = jest.fn();
 
@@ -85,7 +93,9 @@ const browserHeaders = (overrides: Record<string, string | undefined> = {}) => {
     ...overrides,
   };
   return Object.fromEntries(
-    Object.entries(all).filter((entry): entry is [string, string] => entry[1] !== undefined),
+    Object.entries(all).filter(
+      (entry): entry is [string, string] => entry[1] !== undefined,
+    ),
   );
 };
 
@@ -113,12 +123,20 @@ describe('BPB-API-AUTHORITY acceptance', () => {
     // More routes than one report page, all schema-present, none evidenced.
     for (let i = 0; i < 120; i += 1) {
       paths[`/v1/acceptance/r${String(i).padStart(3, '0')}`] = {
-        get: { operationId: `AcceptanceRoute${i}_get`, responses: { '200': { description: 'ok' } } },
+        get: {
+          operationId: `AcceptanceRoute${i}_get`,
+          responses: { '200': { description: 'ok' } },
+        },
       };
     }
     const report = buildApiAuthorityInventoryReport({
       document: { paths },
-      evidence: { artifact_digest: digest, behavior: [], release: [], handler_contract_violations: [] },
+      evidence: {
+        artifact_digest: digest,
+        behavior: [],
+        release: [],
+        handler_contract_violations: [],
+      },
       controllerRouteKeys: null,
       decision: null,
     });
@@ -140,16 +158,24 @@ describe('BPB-API-AUTHORITY acceptance', () => {
       document: { paths },
       evidence: {
         artifact_digest: digest,
-        behavior: [{ operation_key: key, passed: true, artifact_digest: digest }],
-        release: [{ operation_key: key, chain_complete: true, artifact_digest: digest }],
+        behavior: [
+          { operation_key: key, passed: true, artifact_digest: digest },
+        ],
+        release: [
+          { operation_key: key, chain_complete: true, artifact_digest: digest },
+        ],
         handler_contract_violations: [key],
       },
       controllerRouteKeys: null,
       decision: null,
     });
     const entry = violated.entries.find((e) => e.operation_key === key);
-    expect(entry?.behavior_evidence_current.reason).toBe('HANDLER_CONTRACT_VIOLATION');
-    expect(entry?.release_evidence_current.reason).toBe('HANDLER_CONTRACT_VIOLATION');
+    expect(entry?.behavior_evidence_current.reason).toBe(
+      'HANDLER_CONTRACT_VIOLATION',
+    );
+    expect(entry?.release_evidence_current.reason).toBe(
+      'HANDLER_CONTRACT_VIOLATION',
+    );
     // Changing the evidence changes the digest: the report is content-bound.
     expect(violated.report_digest).not.toBe(report.report_digest);
   });
@@ -165,7 +191,10 @@ describe('BPB-API-AUTHORITY acceptance', () => {
       status: number,
     ) => {
       urls.push(path);
-      const call = method === 'get' ? request(server).get(path) : request(server).post(path).send({});
+      const call =
+        method === 'get'
+          ? request(server).get(path)
+          : request(server).post(path).send({});
       const result = await call.set(headers).expect(status);
       responses.push(result);
       return result;
@@ -192,11 +221,21 @@ describe('BPB-API-AUTHORITY acceptance', () => {
     expect(effect).toHaveBeenCalledTimes(1);
 
     // Cookie plus Bearer is rejected as ambiguous.
-    await send('post', '/acceptance/write', browserHeaders({ Authorization: 'Bearer native-canary' }), 403);
+    await send(
+      'post',
+      '/acceptance/write',
+      browserHeaders({ Authorization: 'Bearer native-canary' }),
+      403,
+    );
     expect(effect).toHaveBeenCalledTimes(1);
 
     // A same-origin safe read without a browser Origin or CSRF stays permitted.
-    await send('get', '/acceptance/read', browserHeaders({ Origin: undefined, 'X-BP-CSRF': undefined }), 200);
+    await send(
+      'get',
+      '/acceptance/read',
+      browserHeaders({ Origin: undefined, 'X-BP-CSRF': undefined }),
+      200,
+    );
 
     // Credential canaries: nothing the browser can observe carries them.
     const surfaces = {
@@ -211,7 +250,10 @@ describe('BPB-API-AUTHORITY acceptance', () => {
     expect(sweepApiAuthorityCanaries(surfaces, canaries)).toEqual([]);
     // Control: the sweep does detect a leaked canary, by label only.
     expect(
-      sweepApiAuthorityCanaries({ response_body: [JSON.stringify(serverHeldCredentials)] }, canaries),
+      sweepApiAuthorityCanaries(
+        { response_body: [JSON.stringify(serverHeldCredentials)] },
+        canaries,
+      ),
     ).toEqual([
       { surface: 'response_body', index: 0, canary: 'provider-access-token' },
       { surface: 'response_body', index: 0, canary: 'provider-refresh-token' },
@@ -248,7 +290,11 @@ describe('BPB-API-AUTHORITY acceptance', () => {
     expect(effect).not.toHaveBeenCalled();
 
     // Control: the unmodified request derives a principal and runs the effect once.
-    await request(server).post('/acceptance/write').set(browserHeaders()).send({}).expect(201);
+    await request(server)
+      .post('/acceptance/write')
+      .set(browserHeaders())
+      .send({})
+      .expect(201);
     expect(principalDerived).toHaveBeenCalledTimes(1);
     expect(effect).toHaveBeenCalledTimes(1);
   });

@@ -167,7 +167,8 @@ export async function openSelfErasureCase(
     message:
       'Your erasure request has been recorded for review by your school. ' +
       'Nothing is deleted until the school approves it, and records the ' +
-      'school must keep (attendance, grades and financial records) are retained.',
+      'school must keep (attendance, grades and financial records) are retained. ' +
+      'Clinical history is not deleted either: it is kept under restriction.',
     caseRef: caseId,
   };
 }

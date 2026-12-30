@@ -20,10 +20,8 @@ part 'security_keys_trusted_device_check_dto.g.dart';
 @BuiltValue()
 abstract class SecurityKeysTrustedDeviceCheckDto
     implements
-        Built<
-          SecurityKeysTrustedDeviceCheckDto,
-          SecurityKeysTrustedDeviceCheckDtoBuilder
-        > {
+        Built<SecurityKeysTrustedDeviceCheckDto,
+            SecurityKeysTrustedDeviceCheckDtoBuilder> {
   /// Device fingerprint to look up
   @BuiltValueField(wireName: r'fingerprint')
   String get fingerprint;
@@ -50,9 +48,9 @@ abstract class SecurityKeysTrustedDeviceCheckDto
 
   SecurityKeysTrustedDeviceCheckDto._();
 
-  factory SecurityKeysTrustedDeviceCheckDto([
-    void updates(SecurityKeysTrustedDeviceCheckDtoBuilder b),
-  ]) = _$SecurityKeysTrustedDeviceCheckDto;
+  factory SecurityKeysTrustedDeviceCheckDto(
+          [void updates(SecurityKeysTrustedDeviceCheckDtoBuilder b)]) =
+      _$SecurityKeysTrustedDeviceCheckDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityKeysTrustedDeviceCheckDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$SecurityKeysTrustedDeviceCheckDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityKeysTrustedDeviceCheckDto,
-    _$SecurityKeysTrustedDeviceCheckDto,
+    _$SecurityKeysTrustedDeviceCheckDto
   ];
 
   @override
@@ -126,11 +124,9 @@ class _$SecurityKeysTrustedDeviceCheckDtoSerializer
     SecurityKeysTrustedDeviceCheckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -12,7 +12,8 @@ import {
   isSenderAssignedToClass,
 } from './message-class-audience.helper';
 import { RecordBoundariesMessageClassService } from './record-boundaries-message-class.service';
-import * as directModule from './record-boundaries-message-direct.service';
+import { RecordBoundariesMessageDirectService } from './record-boundaries-message-direct.service';
+import { resolveBlockSuppression } from '../../communication/user-block-rules.helper';
 
 jest.mock('../record-boundary-common.helper', () => ({
   ...jest.requireActual('../record-boundary-common.helper'),
@@ -28,8 +29,8 @@ jest.mock('./message-audience-revalidate.helper');
 jest.mock('./message-audience-snapshot.helper');
 jest.mock('./message-attachment-accept.helper');
 jest.mock('./message-class-audience.helper');
+jest.mock('../../communication/user-block-rules.helper');
 
-const { RecordBoundariesMessageDirectService } = directModule;
 const TENANT = 't-1';
 const SCHOOL = 's-1';
 const dispatcher = {} as never;
@@ -47,7 +48,9 @@ beforeEach(() => {
   jest.clearAllMocks();
   (assertMessageSendAdmitted as jest.Mock).mockReset();
   (resolveMessageSenderScope as jest.Mock).mockResolvedValue(scopeOne);
-  (acceptOrReplay as jest.Mock).mockImplementation((_p, _d, _i, accept) => accept());
+  (acceptOrReplay as jest.Mock).mockImplementation((_p, _d, _i, accept) =>
+    accept(),
+  );
   (assertAcceptedAttachments as jest.Mock).mockResolvedValue(['f-1']);
   (insertSnapshot as jest.Mock).mockResolvedValue({ id: 'snap' });
 });
@@ -71,15 +74,23 @@ describe('RecordBoundariesMessageClassService', () => {
       throw new Error('not admitted');
     });
     const prisma = mkPrisma();
-    const svc = new RecordBoundariesMessageClassService(prisma as never, dispatcher);
-    expect(() => svc.send('a', TENANT, ['teacher'], dto)).toThrow('not admitted');
+    const svc = new RecordBoundariesMessageClassService(
+      prisma as never,
+      dispatcher,
+    );
+    expect(() => svc.send('a', TENANT, ['teacher'], dto)).toThrow(
+      'not admitted',
+    );
     expect(resolveMessageSenderScope).not.toHaveBeenCalled();
   });
 
   it('answers 404 for a class outside tenant, school or the active set', async () => {
     const prisma = mkPrisma();
     prisma.classes.findFirst.mockResolvedValue(null);
-    const svc = new RecordBoundariesMessageClassService(prisma as never, dispatcher);
+    const svc = new RecordBoundariesMessageClassService(
+      prisma as never,
+      dispatcher,
+    );
     await expect(svc.send('a', TENANT, [], dto)).rejects.toMatchObject({
       code: ErrorCode.RECORD_BOUNDARY_NOT_FOUND,
     });
@@ -96,20 +107,32 @@ describe('RecordBoundariesMessageClassService', () => {
 
   it('refuses a sender who is not assigned to the class before attachments', async () => {
     const prisma = mkPrisma();
-    prisma.classes.findFirst.mockResolvedValue({ id: 'c-1', organization_id: SCHOOL });
+    prisma.classes.findFirst.mockResolvedValue({
+      id: 'c-1',
+      organization_id: SCHOOL,
+    });
     (isSenderAssignedToClass as jest.Mock).mockResolvedValue(false);
-    const svc = new RecordBoundariesMessageClassService(prisma as never, dispatcher);
+    const svc = new RecordBoundariesMessageClassService(
+      prisma as never,
+      dispatcher,
+    );
     await expect(svc.send('a', TENANT, [], dto)).rejects.toBeDefined();
     expect(assertAcceptedAttachments).not.toHaveBeenCalled();
   });
 
   it('re-checks the assignment inside the transaction and refuses if it was lost', async () => {
     const prisma = mkPrisma();
-    prisma.classes.findFirst.mockResolvedValue({ id: 'c-1', organization_id: SCHOOL });
+    prisma.classes.findFirst.mockResolvedValue({
+      id: 'c-1',
+      organization_id: SCHOOL,
+    });
     (isSenderAssignedToClass as jest.Mock)
       .mockResolvedValueOnce(true)
       .mockResolvedValueOnce(false);
-    const svc = new RecordBoundariesMessageClassService(prisma as never, dispatcher);
+    const svc = new RecordBoundariesMessageClassService(
+      prisma as never,
+      dispatcher,
+    );
     await expect(svc.send('a', TENANT, [], dto)).rejects.toBeDefined();
     expect(insertSnapshot).not.toHaveBeenCalled();
     expect(isSenderAssignedToClass).toHaveBeenLastCalledWith(
@@ -121,10 +144,16 @@ describe('RecordBoundariesMessageClassService', () => {
 
   it('commits the audience derived inside the serializable transaction', async () => {
     const prisma = mkPrisma();
-    prisma.classes.findFirst.mockResolvedValue({ id: 'c-1', organization_id: SCHOOL });
+    prisma.classes.findFirst.mockResolvedValue({
+      id: 'c-1',
+      organization_id: SCHOOL,
+    });
     (isSenderAssignedToClass as jest.Mock).mockResolvedValue(true);
     (deriveClassAudience as jest.Mock).mockResolvedValue(plan);
-    const svc = new RecordBoundariesMessageClassService(prisma as never, dispatcher);
+    const svc = new RecordBoundariesMessageClassService(
+      prisma as never,
+      dispatcher,
+    );
     expect(await svc.send('actor', TENANT, [], dto)).toEqual({ id: 'snap' });
     expect(insertSnapshot).toHaveBeenCalledWith(
       tx,
@@ -148,7 +177,11 @@ describe('RecordBoundariesMessageClassService', () => {
     expect(acceptOrReplay).toHaveBeenCalledWith(
       prisma,
       dispatcher,
-      expect.objectContaining({ tenantId: TENANT, organizationId: SCHOOL, intentId: 'i-1' }),
+      expect.objectContaining({
+        tenantId: TENANT,
+        organizationId: SCHOOL,
+        intentId: 'i-1',
+      }),
       expect.any(Function),
     );
   });
@@ -165,31 +198,27 @@ describe('RecordBoundariesMessageDirectService', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  it('refuses while blocking rules are undefined, after the admission check', () => {
-    const svc = new RecordBoundariesMessageDirectService(mkPrisma() as never, dispatcher);
-    expect(() => svc.send('a', TENANT, ['parent'], dto)).toThrow(
-      expect.objectContaining({ code: ErrorCode.MESSAGE_BLOCKING_RULES_UNDEFINED }),
-    );
-    expect(assertMessageSendAdmitted).toHaveBeenCalled();
-    expect(resolveMessageSenderScope).not.toHaveBeenCalled();
-  });
-
-  describe('once blocking rules are defined', () => {
-    beforeEach(() => {
-      jest.replaceProperty(directModule, 'MESSAGE_BLOCKING_RULES_DEFINED', true);
-    });
-
+  describe('after admission', () => {
     it('answers 404 for a school outside the sender scope', async () => {
-      const svc = new RecordBoundariesMessageDirectService(mkPrisma() as never, dispatcher);
+      const svc = new RecordBoundariesMessageDirectService(
+        mkPrisma() as never,
+        dispatcher,
+      );
       await expect(
-        svc.send('a', TENANT, [], { ...(dto as object), organization_id: 'other' } as never),
+        svc.send('a', TENANT, [], {
+          ...(dto as object),
+          organization_id: 'other',
+        } as never),
       ).rejects.toMatchObject({ code: ErrorCode.RECORD_BOUNDARY_NOT_FOUND });
       expect(acceptOrReplay).not.toHaveBeenCalled();
     });
 
     it('treats an unrelated recipient as absent', async () => {
       (currentRecipients as jest.Mock).mockResolvedValue(new Set());
-      const svc = new RecordBoundariesMessageDirectService(mkPrisma() as never, dispatcher);
+      const svc = new RecordBoundariesMessageDirectService(
+        mkPrisma() as never,
+        dispatcher,
+      );
       await expect(svc.send('a', TENANT, [], dto)).rejects.toMatchObject({
         code: ErrorCode.RECORD_BOUNDARY_NOT_FOUND,
       });
@@ -198,16 +227,25 @@ describe('RecordBoundariesMessageDirectService', () => {
 
     it('refuses a message to oneself even if the directory lists the sender', async () => {
       (currentRecipients as jest.Mock).mockResolvedValue(new Set(['a']));
-      const svc = new RecordBoundariesMessageDirectService(mkPrisma() as never, dispatcher);
+      const svc = new RecordBoundariesMessageDirectService(
+        mkPrisma() as never,
+        dispatcher,
+      );
       await expect(
-        svc.send('a', TENANT, [], { ...(dto as object), recipient_user_id: 'a' } as never),
+        svc.send('a', TENANT, [], {
+          ...(dto as object),
+          recipient_user_id: 'a',
+        } as never),
       ).rejects.toMatchObject({ code: ErrorCode.RECORD_BOUNDARY_NOT_FOUND });
     });
 
     it('commits a two-party snapshot for a currently related recipient', async () => {
       (currentRecipients as jest.Mock).mockResolvedValue(new Set(['u-2']));
       const prisma = mkPrisma();
-      const svc = new RecordBoundariesMessageDirectService(prisma as never, dispatcher);
+      const svc = new RecordBoundariesMessageDirectService(
+        prisma as never,
+        dispatcher,
+      );
       expect(await svc.send('actor', TENANT, [], dto)).toEqual({ id: 'snap' });
       expect(currentRecipients).toHaveBeenCalledWith(
         prisma,
@@ -230,6 +268,12 @@ describe('RecordBoundariesMessageDirectService', () => {
           classId: null,
           excludedCount: 0,
         }),
+      );
+      expect(resolveBlockSuppression).toHaveBeenCalledWith(
+        tx,
+        TENANT,
+        'actor',
+        ['u-2'],
       );
       expect(prisma.$transaction).toHaveBeenCalledWith(
         expect.any(Function),

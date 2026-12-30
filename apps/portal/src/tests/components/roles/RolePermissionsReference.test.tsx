@@ -1,48 +1,85 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { RoleDescription } from '@/lib/api/settings';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+const http = vi.hoisted(() => ({
+  get: vi.fn<(path: string) => Promise<{ data: RoleDescription[] | null }>>(),
+}));
+
+vi.mock('@/lib/api/backendApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/api/backendApi')>();
+  return { ...actual, backendApi: { ...actual.backendApi, get: http.get } };
 });
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/lib/api/settings', () => ({
-  fetchRoleDescriptions: vi.fn()
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/scroll-area', () => ({
-  ScrollArea: ({ children, ...props }: any) => <div data-testid="scrollarea" {...props}>{children}</div>
-}));
 
 import { RolePermissionsReference } from '@/components/roles/RolePermissionsReference';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const principal: RoleDescription = {
+  role_key: 'principal',
+  role_name: 'Principal',
+  description: 'Leads the school',
+  hierarchy_level: 2,
+  permissions: ['approve_reports', 'manage_staff'],
+};
+const teacher: RoleDescription = {
+  role_key: 'teacher',
+  role_name: 'Teacher',
+  description: 'Teaches classes',
+  hierarchy_level: 5,
+  permissions: ['mark_attendance'],
+};
+
+function renderIt() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}><RolePermissionsReference /></QueryClientProvider>);
+}
+
+function roleCard(name: string): HTMLElement {
+  const card = screen.getByText(name).closest('.MuiCard-root, .MuiPaper-root');
+  if (!(card instanceof HTMLElement)) throw new Error(`no card for ${name}`);
+  return card;
+}
+
+beforeEach(() => {
+  http.get.mockReset();
+});
 
 describe('RolePermissionsReference', () => {
-  it('renders RolePermissionsReference without crashing', () => {
-    const { container } = wrap(<RolePermissionsReference />);
-    expect(container).toBeTruthy();
+  it('shows a loading message while role definitions load', () => {
+    http.get.mockReturnValue(new Promise<{ data: RoleDescription[] }>(() => undefined));
+    renderIt();
+    expect(screen.getByText('Loading role definitions...')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Role Definitions/ })).toBeNull();
+  });
+
+  it('reads /settings/role-descriptions and renders one card per role with level and description', async () => {
+    http.get.mockResolvedValue({ data: [principal, teacher] });
+    renderIt();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Role Definitions & Permissions' })).toBeInTheDocument();
+    expect(http.get).toHaveBeenCalledWith('/settings/role-descriptions');
+    const p = roleCard('Leads the school');
+    expect(within(p).getByText('Principal')).toBeInTheDocument();
+    expect(within(p).getByText('Level 2')).toBeInTheDocument();
+    const t = roleCard('Teaches classes');
+    expect(within(t).getByText('Level 5')).toBeInTheDocument();
+  });
+
+  it('humanises each permission key under its own role only', async () => {
+    http.get.mockResolvedValue({ data: [principal, teacher] });
+    renderIt();
+    await screen.findByText('Leads the school');
+    const p = roleCard('Leads the school');
+    expect(within(p).getByText('Approve Reports')).toBeInTheDocument();
+    expect(within(p).getByText('Manage Staff')).toBeInTheDocument();
+    expect(within(p).queryByText('Mark Attendance')).toBeNull();
+    expect(within(roleCard('Teaches classes')).getByText('Mark Attendance')).toBeInTheDocument();
+  });
+
+  it('treats a null payload as no roles while still showing the static multi-role guidance', async () => {
+    http.get.mockResolvedValue({ data: null });
+    renderIt();
+    expect(await screen.findByText('Multi-Role Users')).toBeInTheDocument();
+    expect(screen.queryByText(/^Level /)).toBeNull();
+    expect(screen.getByText('Standalone School Principal')).toBeInTheDocument();
   });
 });

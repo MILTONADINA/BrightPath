@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies iOS native build wiring (Info.plist, AppDelegate, Xcode project and Podfile) that no Dart test can execute.
 import 'dart:io';
 
 // This configuration-only test deliberately runs on the Dart VM; Flutter's
@@ -7,6 +8,20 @@ import 'package:test/test.dart';
 
 void main() {
   group('iOS native configuration', () {
+    test('Firebase never starts before the Dart push gate (ADR-012 D1)', () {
+      final info = File('ios/Runner/Info.plist').readAsStringSync();
+      final appDelegate =
+          File('ios/Runner/AppDelegate.swift').readAsStringSync();
+
+      expect(
+        info,
+        matches(
+          RegExp(r'<key>FirebaseMessagingAutoInitEnabled</key>\s*<false/>'),
+        ),
+      );
+      expect(appDelegate, isNot(contains('FirebaseApp.configure')));
+    });
+
     test('registers background sync with BGTaskScheduler', () {
       final info = File('ios/Runner/Info.plist').readAsStringSync();
       final appDelegate =

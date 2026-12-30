@@ -18,10 +18,8 @@ part 'privacy_telemetry_signal_slo_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyTelemetrySignalSloDto
     implements
-        Built<
-          PrivacyTelemetrySignalSloDto,
-          PrivacyTelemetrySignalSloDtoBuilder
-        > {
+        Built<PrivacyTelemetrySignalSloDto,
+            PrivacyTelemetrySignalSloDtoBuilder> {
   @BuiltValueField(wireName: r'state')
   PrivacyTelemetrySignalSloDtoStateEnum get state;
   // enum stateEnum {  MET,  BREACHED,  UNKNOWN,  };
@@ -35,9 +33,9 @@ abstract class PrivacyTelemetrySignalSloDto
 
   PrivacyTelemetrySignalSloDto._();
 
-  factory PrivacyTelemetrySignalSloDto([
-    void updates(PrivacyTelemetrySignalSloDtoBuilder b),
-  ]) = _$PrivacyTelemetrySignalSloDto;
+  factory PrivacyTelemetrySignalSloDto(
+          [void updates(PrivacyTelemetrySignalSloDtoBuilder b)]) =
+      _$PrivacyTelemetrySignalSloDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyTelemetrySignalSloDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$PrivacyTelemetrySignalSloDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyTelemetrySignalSloDto,
-    _$PrivacyTelemetrySignalSloDto,
+    _$PrivacyTelemetrySignalSloDto
   ];
 
   @override
@@ -90,11 +88,9 @@ class _$PrivacyTelemetrySignalSloDtoSerializer
     PrivacyTelemetrySignalSloDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -112,9 +108,8 @@ class _$PrivacyTelemetrySignalSloDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyTelemetrySignalSloDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyTelemetrySignalSloDtoStateEnum),
           ) as PrivacyTelemetrySignalSloDtoStateEnum;
           result.state = valueDes;
           break;
@@ -128,9 +123,8 @@ class _$PrivacyTelemetrySignalSloDtoSerializer
         case r'reason':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyTelemetrySignalSloDtoReasonEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyTelemetrySignalSloDtoReasonEnum),
           ) as PrivacyTelemetrySignalSloDtoReasonEnum;
           result.reason = valueDes;
           break;

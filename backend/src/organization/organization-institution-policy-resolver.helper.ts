@@ -30,7 +30,9 @@ export type PolicyDraft = Partial<
  */
 export function findMissingPolicyElements(draft: PolicyDraft): string[] {
   const missing: string[] = [];
-  for (const element of Object.keys(REQUIRED_POLICY_FIELDS) as PolicyElement[]) {
+  for (const element of Object.keys(
+    REQUIRED_POLICY_FIELDS,
+  ) as PolicyElement[]) {
     const value = draft[element];
     if (!value) {
       missing.push(element);
@@ -64,7 +66,10 @@ export interface PolicyVersionFacts {
 export interface SubjectRelationshipFacts {
   readonly dateOfBirth: Date | null;
   /** The subject's CURRENT relationship to this leaf (enrolment, staff, ...). */
-  readonly relationship: { readonly kind: string; readonly active: boolean } | null;
+  readonly relationship: {
+    readonly kind: string;
+    readonly active: boolean;
+  } | null;
   /**
    * Current guardian relationship: for a minor, an active guardian link; for
    * an adult, the adult's own explicit grant. Absent means none.
@@ -86,9 +91,7 @@ export type PolicyResolution =
   | {
       readonly resolved: false;
       readonly reason:
-        | 'no_current_relationship'
-        | 'no_effective_policy'
-        | 'age_unknown';
+        'no_current_relationship' | 'no_effective_policy' | 'age_unknown';
     };
 
 /** The version whose window [from, min(to, next.from)) contains `at`. */
@@ -99,7 +102,10 @@ export function effectivePolicyVersion<T extends PolicyVersionFacts>(
   let chosen: T | null = null;
   for (const v of versions) {
     if (v.effective_from.getTime() > at.getTime()) continue;
-    if (!chosen || v.effective_from.getTime() > chosen.effective_from.getTime()) {
+    if (
+      !chosen ||
+      v.effective_from.getTime() > chosen.effective_from.getTime()
+    ) {
       chosen = v;
     }
   }
@@ -134,7 +140,8 @@ export function resolvePolicyForSubject(
   if (!subject.dateOfBirth) return { resolved: false, reason: 'age_unknown' };
 
   const isMinor =
-    ageInYears(subject.dateOfBirth, at) < policy.age_policy.age_of_majority_years;
+    ageInYears(subject.dateOfBirth, at) <
+    policy.age_policy.age_of_majority_years;
   const grantActive = subject.guardianGrant?.active === true;
   const guardianRequired =
     isMinor && policy.guardian_policy.minor_requires_guardian;

@@ -28,9 +28,9 @@ abstract class WebCeremonyProviderStartDto
 
   WebCeremonyProviderStartDto._();
 
-  factory WebCeremonyProviderStartDto([
-    void updates(WebCeremonyProviderStartDtoBuilder b),
-  ]) = _$WebCeremonyProviderStartDto;
+  factory WebCeremonyProviderStartDto(
+          [void updates(WebCeremonyProviderStartDtoBuilder b)]) =
+      _$WebCeremonyProviderStartDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyProviderStartDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$WebCeremonyProviderStartDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyProviderStartDto,
-    _$WebCeremonyProviderStartDto,
+    _$WebCeremonyProviderStartDto
   ];
 
   @override
@@ -74,11 +74,9 @@ class _$WebCeremonyProviderStartDtoSerializer
     WebCeremonyProviderStartDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -96,9 +94,8 @@ class _$WebCeremonyProviderStartDtoSerializer
         case r'ceremony':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WebCeremonyProviderStartDtoCeremonyEnum,
-            ),
+            specifiedType:
+                const FullType(WebCeremonyProviderStartDtoCeremonyEnum),
           ) as WebCeremonyProviderStartDtoCeremonyEnum;
           result.ceremony = valueDes;
           break;

@@ -40,9 +40,8 @@ abstract class UpdateLogbookEntryDto
 
   UpdateLogbookEntryDto._();
 
-  factory UpdateLogbookEntryDto([
-    void updates(UpdateLogbookEntryDtoBuilder b),
-  ]) = _$UpdateLogbookEntryDto;
+  factory UpdateLogbookEntryDto(
+      [void updates(UpdateLogbookEntryDtoBuilder b)]) = _$UpdateLogbookEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateLogbookEntryDtoBuilder b) => b;
@@ -57,7 +56,7 @@ class _$UpdateLogbookEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateLogbookEntryDto,
-    _$UpdateLogbookEntryDto,
+    _$UpdateLogbookEntryDto
   ];
 
   @override
@@ -118,11 +117,9 @@ class _$UpdateLogbookEntryDtoSerializer
     UpdateLogbookEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

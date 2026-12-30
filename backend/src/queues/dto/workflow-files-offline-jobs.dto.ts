@@ -45,11 +45,17 @@ export class WorkflowJobsSchedulePolicyParamDto {
 
 /** POST /platform/job-schedules/:id/versions (FR-007, FR-010). */
 export class WorkflowJobsCreateScheduleVersionDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency)',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 0, description: 'Current version the change is based on (0 = none)' })
+  @ApiProperty({
+    minimum: 0,
+    description: 'Current version the change is based on (0 = none)',
+  })
   @IsInt()
   @Min(0)
   @Max(1_000_000)
@@ -66,14 +72,21 @@ export class WorkflowJobsCreateScheduleVersionDto {
   @Length(1, 128)
   calendar_ref?: string;
 
-  @ApiProperty({ type: [String], example: ['06:30'], description: 'Local wall times HH:MM' })
+  @ApiProperty({
+    type: [String],
+    example: ['06:30'],
+    description: 'Local wall times HH:MM',
+  })
   @ArrayMinSize(1)
   @ArrayMaxSize(48)
   @ArrayUnique()
   @Matches(LOCAL_TIME_PATTERN, { each: true })
   local_times!: string[];
 
-  @ApiProperty({ type: [Number], description: 'ISO weekdays 1..7; empty = every day' })
+  @ApiProperty({
+    type: [Number],
+    description: 'ISO weekdays 1..7; empty = every day',
+  })
   @ArrayMaxSize(7)
   @ArrayUnique()
   @IsInt({ each: true })
@@ -143,7 +156,10 @@ export class WorkflowJobsCreateScheduleVersionDto {
   @IsBoolean()
   enabled!: boolean;
 
-  @ApiPropertyOptional({ format: 'date-time', description: 'Effective instant (>= now; default now)' })
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Effective instant (>= now; default now)',
+  })
   @IsOptional()
   @IsISO8601({ strict: true })
   effective_at?: string;
@@ -176,7 +192,8 @@ export class WorkflowJobsSchedulePolicyResponseDto {
   @ApiProperty() policy_key!: string;
   @ApiProperty() version!: number;
   @ApiProperty() timezone!: string;
-  @ApiPropertyOptional({ type: String, nullable: true }) calendar_ref!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) calendar_ref!:
+    string | null;
   @ApiProperty({ type: [String] }) local_times!: string[];
   @ApiProperty({ type: [Number] }) weekdays!: number[];
   @ApiProperty() gap_rule!: string;
@@ -187,12 +204,15 @@ export class WorkflowJobsSchedulePolicyResponseDto {
   @ApiProperty() max_work!: number;
   @ApiProperty() fairness_rule!: string;
   @ApiPropertyOptional({ nullable: true }) tenant_share_percent!: number | null;
-  @ApiPropertyOptional({ nullable: true }) starvation_bound_seconds!: number | null;
+  @ApiPropertyOptional({ nullable: true }) starvation_bound_seconds!:
+    number | null;
   @ApiProperty() enabled!: boolean;
   @ApiProperty({ format: 'date-time' }) effective_at!: Date;
   @ApiProperty() reason!: string;
-  @ApiPropertyOptional({ nullable: true, format: 'date-time' }) last_run_at!: Date | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) last_run_status!: string | null;
+  @ApiPropertyOptional({ nullable: true, format: 'date-time' })
+  last_run_at!: Date | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) last_run_status!:
+    string | null;
 }
 
 export class WorkflowJobsSchedulePageDto {

@@ -115,7 +115,7 @@ export class ApiReplayDispatchInterceptor implements NestInterceptor {
         async (tx) => {
           request.apiReplayTx = tx;
           try {
-            return await lastValueFrom(next.handle(), {
+            return await lastValueFrom<unknown, undefined>(next.handle(), {
               defaultValue: undefined,
             });
           } finally {

@@ -1,0 +1,6 @@
+COMMAND: git rev-parse HEAD
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 93604
+914aaf734293da2f971747509cf1919c72cf6dba
+
+RESULT: r6-00-head exit_code=0 timed_out=false

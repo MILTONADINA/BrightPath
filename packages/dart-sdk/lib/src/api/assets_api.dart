@@ -13,20 +13,30 @@ import 'package:brightpath_api/src/model/asset_accounting_policy_controller_publ
 import 'package:brightpath_api/src/model/asset_accounting_policy_version_dto.dart';
 import 'package:brightpath_api/src/model/asset_approval_declaration_dto.dart';
 import 'package:brightpath_api/src/model/asset_categories_controller_get_category_policy_status200_response.dart';
+import 'package:brightpath_api/src/model/asset_custody_controller_handover201_response.dart';
 import 'package:brightpath_api/src/model/asset_evidence_condition_event_dto.dart';
 import 'package:brightpath_api/src/model/asset_evidence_controller_acquisitions200_response.dart';
 import 'package:brightpath_api/src/model/asset_evidence_controller_append_condition201_response.dart';
 import 'package:brightpath_api/src/model/asset_evidence_controller_condition_history200_response.dart';
 import 'package:brightpath_api/src/model/asset_maintenance_controller_maintenance200_response.dart';
+import 'package:brightpath_api/src/model/asset_ownership_controller_approve201_response.dart';
+import 'package:brightpath_api/src/model/asset_ownership_controller_request201_response.dart';
 import 'package:brightpath_api/src/model/asset_policy_version_dto.dart';
+import 'package:brightpath_api/src/model/asset_policy_versions_controller_declare_approval201_response.dart';
 import 'package:brightpath_api/src/model/asset_policy_versions_controller_list_approvals200_response.dart';
 import 'package:brightpath_api/src/model/asset_policy_versions_controller_list_versions200_response.dart';
+import 'package:brightpath_api/src/model/asset_policy_versions_controller_publish_version201_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_correction_dto.dart';
 import 'package:brightpath_api/src/model/asset_stock_count_dto.dart';
+import 'package:brightpath_api/src/model/asset_stock_counts_controller_correct_variance201_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_counts_controller_record_count201_response.dart';
+import 'package:brightpath_api/src/model/asset_stock_expired_lot_quarantine_dto.dart';
 import 'package:brightpath_api/src/model/asset_stock_item_class_dto.dart';
+import 'package:brightpath_api/src/model/asset_stock_ledger_controller_append_movement201_response.dart';
+import 'package:brightpath_api/src/model/asset_stock_ledger_controller_apply_reservation201_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_ledger_controller_classify_item200_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_ledger_controller_get_balance200_response.dart';
+import 'package:brightpath_api/src/model/asset_stock_ledger_controller_quarantine_expired_lot201_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_model_controller_custody_history200_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_model_controller_handover200_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_model_controller_record_outcome201_response.dart';
@@ -78,7 +88,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetAccountingPolicyControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetAccountingPolicyControllerPublish201Response>>
-  assetAccountingPolicyControllerPublish({
+      assetAccountingPolicyControllerPublish({
     required String idempotencyKey,
     required AssetAccountingPolicyVersionDto assetAccountingPolicyVersionDto,
     CancelToken? cancelToken,
@@ -97,7 +107,11 @@ class AssetsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -109,13 +123,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(AssetAccountingPolicyVersionDto);
-      _bodyData = _serializers.serialize(
-        assetAccountingPolicyVersionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(assetAccountingPolicyVersionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -140,8 +155,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetAccountingPolicyControllerPublish201Response,
-              ),
+                  AssetAccountingPolicyControllerPublish201Response),
             ) as AssetAccountingPolicyControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -191,10 +205,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/categories';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -206,13 +226,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(CreateAssetCategoryDto);
-      _bodyData = _serializers.serialize(
-        createAssetCategoryDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createAssetCategoryDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -255,17 +276,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/categories/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -307,10 +332,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/categories';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -343,7 +374,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetCategoriesControllerGetCategoryPolicyStatus200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetCategoriesControllerGetCategoryPolicyStatus200Response>>
-  assetCategoriesControllerGetCategoryPolicyStatus({
+      assetCategoriesControllerGetCategoryPolicyStatus({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -353,17 +384,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/categories/{id}/policy-status'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -387,8 +422,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetCategoriesControllerGetCategoryPolicyStatus200Response,
-              ),
+                  AssetCategoriesControllerGetCategoryPolicyStatus200Response),
             ) as AssetCategoriesControllerGetCategoryPolicyStatus200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -401,8 +435,7 @@ class AssetsApi {
     }
 
     return Response<
-      AssetCategoriesControllerGetCategoryPolicyStatus200Response
-    >(
+        AssetCategoriesControllerGetCategoryPolicyStatus200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -440,17 +473,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/categories/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -462,13 +499,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(UpdateAssetCategoryDto);
-      _bodyData = _serializers.serialize(
-        updateAssetCategoryDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateAssetCategoryDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -499,9 +537,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetCustodyControllerHandover201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetCustodyControllerHandover({
+  Future<Response<AssetCustodyControllerHandover201Response>>
+      assetCustodyControllerHandover({
     required CustodyHandoverDto custodyHandoverDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -513,10 +552,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/custody-handovers';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -528,13 +573,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(CustodyHandoverDto);
-      _bodyData = _serializers.serialize(
-        custodyHandoverDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(custodyHandoverDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -550,7 +596,37 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetCustodyControllerHandover201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(AssetCustodyControllerHandover201Response),
+            ) as AssetCustodyControllerHandover201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetCustodyControllerHandover201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Append-only acquisition records (page &lt;&#x3D; 100): exact purchase money with its currency, warranty, evidence as a private file id
@@ -570,7 +646,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetEvidenceControllerAcquisitions200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetEvidenceControllerAcquisitions200Response>>
-  assetEvidenceControllerAcquisitions({
+      assetEvidenceControllerAcquisitions({
     required String id,
     String? cursor,
     num? limit = 25,
@@ -582,17 +658,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/{id}/acquisitions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -601,17 +681,11 @@ class AssetsApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -632,8 +706,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetEvidenceControllerAcquisitions200Response,
-              ),
+                  AssetEvidenceControllerAcquisitions200Response),
             ) as AssetEvidenceControllerAcquisitions200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -674,7 +747,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetEvidenceControllerAppendCondition201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetEvidenceControllerAppendCondition201Response>>
-  assetEvidenceControllerAppendCondition({
+      assetEvidenceControllerAppendCondition({
     required String id,
     required String idempotencyKey,
     required AssetEvidenceConditionEventDto assetEvidenceConditionEventDto,
@@ -686,11 +759,9 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/{id}/condition-events'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -699,7 +770,11 @@ class AssetsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -711,13 +786,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(AssetEvidenceConditionEventDto);
-      _bodyData = _serializers.serialize(
-        assetEvidenceConditionEventDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(assetEvidenceConditionEventDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -742,8 +818,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetEvidenceControllerAppendCondition201Response,
-              ),
+                  AssetEvidenceControllerAppendCondition201Response),
             ) as AssetEvidenceControllerAppendCondition201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -784,7 +859,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetEvidenceControllerConditionHistory200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetEvidenceControllerConditionHistory200Response>>
-  assetEvidenceControllerConditionHistory({
+      assetEvidenceControllerConditionHistory({
     required String id,
     String? cursor,
     num? limit = 25,
@@ -796,17 +871,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/{id}/condition-history'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -815,17 +894,11 @@ class AssetsApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -846,8 +919,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetEvidenceControllerConditionHistory200Response,
-              ),
+                  AssetEvidenceControllerConditionHistory200Response),
             ) as AssetEvidenceControllerConditionHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -897,10 +969,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/inventory';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -912,13 +990,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(CreateInventoryItemDto);
-      _bodyData = _serializers.serialize(
-        createInventoryItemDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createInventoryItemDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -967,10 +1046,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/inventory';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -980,22 +1065,13 @@ class AssetsApi {
     final _queryParameters = <String, dynamic>{
       if (page != null)
         r'page': encodeQueryParameter(
-          _serializers,
-          page,
-          const FullType(JsonObject),
-        ),
+            _serializers, page, const FullType(JsonObject)),
       if (limit != null)
         r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(JsonObject),
-        ),
+            _serializers, limit, const FullType(JsonObject)),
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1034,17 +1110,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/inventory/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1088,17 +1168,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/inventory/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1110,13 +1194,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(UpdateInventoryItemDto);
-      _bodyData = _serializers.serialize(
-        updateInventoryItemDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateInventoryItemDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1152,7 +1237,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetMaintenanceControllerMaintenance200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetMaintenanceControllerMaintenance200Response>>
-  assetMaintenanceControllerMaintenance({
+      assetMaintenanceControllerMaintenance({
     required String id,
     String? cursor,
     num? limit = 25,
@@ -1164,17 +1249,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/{id}/maintenance'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1183,17 +1272,11 @@ class AssetsApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1214,8 +1297,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetMaintenanceControllerMaintenance200Response,
-              ),
+                  AssetMaintenanceControllerMaintenance200Response),
             ) as AssetMaintenanceControllerMaintenance200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1252,9 +1334,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetOwnershipControllerApprove201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetOwnershipControllerApprove({
+  Future<Response<AssetOwnershipControllerApprove201Response>>
+      assetOwnershipControllerApprove({
     required String id,
     required OwnershipApprovalDto ownershipApprovalDto,
     CancelToken? cancelToken,
@@ -1266,21 +1349,21 @@ class AssetsApi {
   }) async {
     final _path = r'/api/v1/assets/ownership-transfers/{id}/approval'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1292,13 +1375,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(OwnershipApprovalDto);
-      _bodyData = _serializers.serialize(
-        ownershipApprovalDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(ownershipApprovalDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1314,7 +1398,37 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetOwnershipControllerApprove201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(AssetOwnershipControllerApprove201Response),
+            ) as AssetOwnershipControllerApprove201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetOwnershipControllerApprove201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Request a legal ownership change (separate from custody handover)
@@ -1329,9 +1443,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetOwnershipControllerRequest201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetOwnershipControllerRequest({
+  Future<Response<AssetOwnershipControllerRequest201Response>>
+      assetOwnershipControllerRequest({
     required OwnershipRequestDto ownershipRequestDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1343,10 +1458,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/ownership-transfers';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1358,13 +1479,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(OwnershipRequestDto);
-      _bodyData = _serializers.serialize(
-        ownershipRequestDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(ownershipRequestDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1380,7 +1502,37 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetOwnershipControllerRequest201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(AssetOwnershipControllerRequest201Response),
+            ) as AssetOwnershipControllerRequest201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetOwnershipControllerRequest201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Declare the approval workflow of one asset class (immutable version)
@@ -1396,9 +1548,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetPolicyVersionsControllerDeclareApproval201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetPolicyVersionsControllerDeclareApproval({
+  Future<Response<AssetPolicyVersionsControllerDeclareApproval201Response>>
+      assetPolicyVersionsControllerDeclareApproval({
     required String classCode,
     required AssetApprovalDeclarationDto assetApprovalDeclarationDto,
     CancelToken? cancelToken,
@@ -1410,21 +1563,22 @@ class AssetsApi {
   }) async {
     final _path = r'/api/v1/assets/classes/{classCode}/approval-declarations'
         .replaceAll(
-          '{'
-          r'classCode'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            classCode,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'classCode' '}',
+            encodeQueryParameter(
+                    _serializers, classCode, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1436,13 +1590,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(AssetApprovalDeclarationDto);
-      _bodyData = _serializers.serialize(
-        assetApprovalDeclarationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(assetApprovalDeclarationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1458,7 +1613,37 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetPolicyVersionsControllerDeclareApproval201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AssetPolicyVersionsControllerDeclareApproval201Response),
+            ) as AssetPolicyVersionsControllerDeclareApproval201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetPolicyVersionsControllerDeclareApproval201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List declared approval workflows of one class
@@ -1479,7 +1664,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetPolicyVersionsControllerListApprovals200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetPolicyVersionsControllerListApprovals200Response>>
-  assetPolicyVersionsControllerListApprovals({
+      assetPolicyVersionsControllerListApprovals({
     required String classCode,
     String? organizationId,
     num? limit = 25,
@@ -1493,21 +1678,22 @@ class AssetsApi {
   }) async {
     final _path = r'/api/v1/assets/classes/{classCode}/approval-declarations'
         .replaceAll(
-          '{'
-          r'classCode'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            classCode,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'classCode' '}',
+            encodeQueryParameter(
+                    _serializers, classCode, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1517,22 +1703,13 @@ class AssetsApi {
     final _queryParameters = <String, dynamic>{
       if (organizationId != null)
         r'organizationId': encodeQueryParameter(
-          _serializers,
-          organizationId,
-          const FullType(String),
-        ),
+            _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (afterVersion != null)
         r'afterVersion': encodeQueryParameter(
-          _serializers,
-          afterVersion,
-          const FullType(num),
-        ),
+            _serializers, afterVersion, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1553,8 +1730,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetPolicyVersionsControllerListApprovals200Response,
-              ),
+                  AssetPolicyVersionsControllerListApprovals200Response),
             ) as AssetPolicyVersionsControllerListApprovals200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1596,7 +1772,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetPolicyVersionsControllerListVersions200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetPolicyVersionsControllerListVersions200Response>>
-  assetPolicyVersionsControllerListVersions({
+      assetPolicyVersionsControllerListVersions({
     required String id,
     String? organizationId,
     num? limit = 25,
@@ -1609,17 +1785,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/categories/{id}/policy-versions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1629,22 +1809,13 @@ class AssetsApi {
     final _queryParameters = <String, dynamic>{
       if (organizationId != null)
         r'organizationId': encodeQueryParameter(
-          _serializers,
-          organizationId,
-          const FullType(String),
-        ),
+            _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (afterVersion != null)
         r'afterVersion': encodeQueryParameter(
-          _serializers,
-          afterVersion,
-          const FullType(num),
-        ),
+            _serializers, afterVersion, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1665,8 +1836,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetPolicyVersionsControllerListVersions200Response,
-              ),
+                  AssetPolicyVersionsControllerListVersions200Response),
             ) as AssetPolicyVersionsControllerListVersions200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1703,9 +1873,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetPolicyVersionsControllerPublishVersion201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetPolicyVersionsControllerPublishVersion({
+  Future<Response<AssetPolicyVersionsControllerPublishVersion201Response>>
+      assetPolicyVersionsControllerPublishVersion({
     required String id,
     required AssetPolicyVersionDto assetPolicyVersionDto,
     CancelToken? cancelToken,
@@ -1716,17 +1887,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/categories/{id}/policy-versions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1738,13 +1913,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(AssetPolicyVersionDto);
-      _bodyData = _serializers.serialize(
-        assetPolicyVersionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(assetPolicyVersionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1760,7 +1936,37 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetPolicyVersionsControllerPublishVersion201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AssetPolicyVersionsControllerPublishVersion201Response),
+            ) as AssetPolicyVersionsControllerPublishVersion201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetPolicyVersionsControllerPublishVersion201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Authorized correction of a variance by an independent approver
@@ -1776,9 +1982,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetStockCountsControllerCorrectVariance201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetStockCountsControllerCorrectVariance({
+  Future<Response<AssetStockCountsControllerCorrectVariance201Response>>
+      assetStockCountsControllerCorrectVariance({
     required String id,
     required AssetStockCorrectionDto assetStockCorrectionDto,
     CancelToken? cancelToken,
@@ -1790,21 +1997,21 @@ class AssetsApi {
   }) async {
     final _path = r'/api/v1/assets/stores/variances/{id}/corrections'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1816,13 +2023,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(AssetStockCorrectionDto);
-      _bodyData = _serializers.serialize(
-        assetStockCorrectionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(assetStockCorrectionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1838,7 +2046,37 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetStockCountsControllerCorrectVariance201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AssetStockCountsControllerCorrectVariance201Response),
+            ) as AssetStockCountsControllerCorrectVariance201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetStockCountsControllerCorrectVariance201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a physical count; opens a variance, never edits on-hand
@@ -1856,7 +2094,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetStockCountsControllerRecordCount201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetStockCountsControllerRecordCount201Response>>
-  assetStockCountsControllerRecordCount({
+      assetStockCountsControllerRecordCount({
     required AssetStockCountDto assetStockCountDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1868,10 +2106,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/stores/counts';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1883,13 +2127,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(AssetStockCountDto);
-      _bodyData = _serializers.serialize(
-        assetStockCountDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(assetStockCountDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1914,8 +2159,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetStockCountsControllerRecordCount201Response,
-              ),
+                  AssetStockCountsControllerRecordCount201Response),
             ) as AssetStockCountsControllerRecordCount201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1951,9 +2195,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetStockLedgerControllerAppendMovement201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetStockLedgerControllerAppendMovement({
+  Future<Response<AssetStockLedgerControllerAppendMovement201Response>>
+      assetStockLedgerControllerAppendMovement({
     required AssetStockMovementDto assetStockMovementDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1965,10 +2210,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/stores/movements';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1980,13 +2231,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(AssetStockMovementDto);
-      _bodyData = _serializers.serialize(
-        assetStockMovementDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(assetStockMovementDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2002,7 +2254,37 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetStockLedgerControllerAppendMovement201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AssetStockLedgerControllerAppendMovement201Response),
+            ) as AssetStockLedgerControllerAppendMovement201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetStockLedgerControllerAppendMovement201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Hold, release or consume a reservation (FR-017)
@@ -2017,9 +2299,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetStockLedgerControllerApplyReservation201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetStockLedgerControllerApplyReservation({
+  Future<Response<AssetStockLedgerControllerApplyReservation201Response>>
+      assetStockLedgerControllerApplyReservation({
     required AssetStockReservationDto assetStockReservationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2031,10 +2314,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/stores/reservations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2046,13 +2335,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(AssetStockReservationDto);
-      _bodyData = _serializers.serialize(
-        assetStockReservationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(assetStockReservationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2068,7 +2358,37 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetStockLedgerControllerApplyReservation201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AssetStockLedgerControllerApplyReservation201Response),
+            ) as AssetStockLedgerControllerApplyReservation201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetStockLedgerControllerApplyReservation201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Classify a stock item; disabled classes are refused
@@ -2087,7 +2407,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetStockLedgerControllerClassifyItem200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetStockLedgerControllerClassifyItem200Response>>
-  assetStockLedgerControllerClassifyItem({
+      assetStockLedgerControllerClassifyItem({
     required String id,
     required AssetStockItemClassDto assetStockItemClassDto,
     CancelToken? cancelToken,
@@ -2098,17 +2418,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/stores/items/{id}/class'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2120,13 +2444,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(AssetStockItemClassDto);
-      _bodyData = _serializers.serialize(
-        assetStockItemClassDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(assetStockItemClassDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2151,8 +2476,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetStockLedgerControllerClassifyItem200Response,
-              ),
+                  AssetStockLedgerControllerClassifyItem200Response),
             ) as AssetStockLedgerControllerClassifyItem200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2191,7 +2515,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetStockLedgerControllerGetBalance200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetStockLedgerControllerGetBalance200Response>>
-  assetStockLedgerControllerGetBalance({
+      assetStockLedgerControllerGetBalance({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2201,17 +2525,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/stores/items/{id}/balance'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2235,8 +2563,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetStockLedgerControllerGetBalance200Response,
-              ),
+                  AssetStockLedgerControllerGetBalance200Response),
             ) as AssetStockLedgerControllerGetBalance200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2249,6 +2576,111 @@ class AssetsApi {
     }
 
     return Response<AssetStockLedgerControllerGetBalance200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Quarantine the on-hand stock of an expired lot
+  ///
+  ///
+  /// Parameters:
+  /// * [assetStockExpiredLotQuarantineDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AssetStockLedgerControllerQuarantineExpiredLot201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AssetStockLedgerControllerQuarantineExpiredLot201Response>>
+      assetStockLedgerControllerQuarantineExpiredLot({
+    required AssetStockExpiredLotQuarantineDto
+        assetStockExpiredLotQuarantineDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/assets/stores/lots/quarantine-expired';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AssetStockExpiredLotQuarantineDto);
+      _bodyData = _serializers.serialize(assetStockExpiredLotQuarantineDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AssetStockLedgerControllerQuarantineExpiredLot201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AssetStockLedgerControllerQuarantineExpiredLot201Response),
+            ) as AssetStockLedgerControllerQuarantineExpiredLot201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetStockLedgerControllerQuarantineExpiredLot201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -2277,7 +2709,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetStockModelControllerCustodyHistory200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetStockModelControllerCustodyHistory200Response>>
-  assetStockModelControllerCustodyHistory({
+      assetStockModelControllerCustodyHistory({
     required String id,
     String? cursor,
     num? limit = 25,
@@ -2289,17 +2721,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/{id}/custody-history'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2308,17 +2744,11 @@ class AssetsApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2339,8 +2769,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetStockModelControllerCustodyHistory200Response,
-              ),
+                  AssetStockModelControllerCustodyHistory200Response),
             ) as AssetStockModelControllerCustodyHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2379,7 +2808,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetStockModelControllerHandover200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetStockModelControllerHandover200Response>>
-  assetStockModelControllerHandover({
+      assetStockModelControllerHandover({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2389,17 +2818,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/custody-handovers/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2422,9 +2855,8 @@ class AssetsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AssetStockModelControllerHandover200Response,
-              ),
+              specifiedType:
+                  const FullType(AssetStockModelControllerHandover200Response),
             ) as AssetStockModelControllerHandover200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2464,7 +2896,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetStockModelControllerRecordOutcome201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetStockModelControllerRecordOutcome201Response>>
-  assetStockModelControllerRecordOutcome({
+      assetStockModelControllerRecordOutcome({
     required String id,
     required AssetStockModelOutcomeDto assetStockModelOutcomeDto,
     CancelToken? cancelToken,
@@ -2475,17 +2907,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/custody-handovers/{id}/outcomes'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2497,13 +2933,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(AssetStockModelOutcomeDto);
-      _bodyData = _serializers.serialize(
-        assetStockModelOutcomeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(assetStockModelOutcomeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2528,8 +2965,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetStockModelControllerRecordOutcome201Response,
-              ),
+                  AssetStockModelControllerRecordOutcome201Response),
             ) as AssetStockModelControllerRecordOutcome201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2571,7 +3007,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetStockModelControllerRegister200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetStockModelControllerRegister200Response>>
-  assetStockModelControllerRegister({
+      assetStockModelControllerRegister({
     String? cursor,
     num? limit = 25,
     String? classCode,
@@ -2586,10 +3022,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/register';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2598,29 +3040,17 @@ class AssetsApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (classCode != null)
         r'classCode': encodeQueryParameter(
-          _serializers,
-          classCode,
-          const FullType(String),
-        ),
+            _serializers, classCode, const FullType(String)),
       if (organizationId != null)
         r'organizationId': encodeQueryParameter(
-          _serializers,
-          organizationId,
-          const FullType(String),
-        ),
+            _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2640,9 +3070,8 @@ class AssetsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AssetStockModelControllerRegister200Response,
-              ),
+              specifiedType:
+                  const FullType(AssetStockModelControllerRegister200Response),
             ) as AssetStockModelControllerRegister200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2682,7 +3111,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetStockModelControllerValuation200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetStockModelControllerValuation200Response>>
-  assetStockModelControllerValuation({
+      assetStockModelControllerValuation({
     required String id,
     required String asOf,
     CancelToken? cancelToken,
@@ -2693,17 +3122,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/{id}/valuation'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2731,9 +3164,8 @@ class AssetsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AssetStockModelControllerValuation200Response,
-              ),
+              specifiedType:
+                  const FullType(AssetStockModelControllerValuation200Response),
             ) as AssetStockModelControllerValuation200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2774,7 +3206,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetStockModelLedgerControllerCounts200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetStockModelLedgerControllerCounts200Response>>
-  assetStockModelLedgerControllerCounts({
+      assetStockModelLedgerControllerCounts({
     required String id,
     String? cursor,
     num? limit = 25,
@@ -2786,17 +3218,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/stores/items/{id}/counts'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2805,17 +3241,11 @@ class AssetsApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2836,8 +3266,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetStockModelLedgerControllerCounts200Response,
-              ),
+                  AssetStockModelLedgerControllerCounts200Response),
             ) as AssetStockModelLedgerControllerCounts200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2878,7 +3307,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetStockModelLedgerControllerMovements200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetStockModelLedgerControllerMovements200Response>>
-  assetStockModelLedgerControllerMovements({
+      assetStockModelLedgerControllerMovements({
     required String id,
     String? cursor,
     num? limit = 25,
@@ -2890,17 +3319,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/stores/items/{id}/movements'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2909,17 +3342,11 @@ class AssetsApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2940,8 +3367,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetStockModelLedgerControllerMovements200Response,
-              ),
+                  AssetStockModelLedgerControllerMovements200Response),
             ) as AssetStockModelLedgerControllerMovements200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2982,7 +3408,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetStockModelLedgerControllerReservations200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetStockModelLedgerControllerReservations200Response>>
-  assetStockModelLedgerControllerReservations({
+      assetStockModelLedgerControllerReservations({
     required String id,
     String? cursor,
     num? limit = 25,
@@ -2994,17 +3420,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/stores/items/{id}/reservations'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3013,17 +3443,11 @@ class AssetsApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3044,8 +3468,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetStockModelLedgerControllerReservations200Response,
-              ),
+                  AssetStockModelLedgerControllerReservations200Response),
             ) as AssetStockModelLedgerControllerReservations200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3086,7 +3509,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetStockModelLedgerControllerVariances200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetStockModelLedgerControllerVariances200Response>>
-  assetStockModelLedgerControllerVariances({
+      assetStockModelLedgerControllerVariances({
     required String id,
     String? cursor,
     num? limit = 25,
@@ -3098,17 +3521,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/stores/items/{id}/variances'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3117,17 +3544,11 @@ class AssetsApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3148,8 +3569,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetStockModelLedgerControllerVariances200Response,
-              ),
+                  AssetStockModelLedgerControllerVariances200Response),
             ) as AssetStockModelLedgerControllerVariances200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3187,7 +3607,7 @@ class AssetsApi {
   /// Returns a [Future] containing a [Response] with a [AssetStockReconciliationControllerReconcile200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssetStockReconciliationControllerReconcile200Response>>
-  assetStockReconciliationControllerReconcile({
+      assetStockReconciliationControllerReconcile({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3198,10 +3618,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/stores/projection/reconcile';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3225,8 +3651,7 @@ class AssetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AssetStockReconciliationControllerReconcile200Response,
-              ),
+                  AssetStockReconciliationControllerReconcile200Response),
             ) as AssetStockReconciliationControllerReconcile200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3276,17 +3701,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/{id}/assign'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3301,7 +3730,10 @@ class AssetsApi {
       _bodyData = _serializers.serialize(assignAssetDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3344,10 +3776,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/stats/overview';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3391,10 +3829,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/transfer';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3406,13 +3850,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(TransferAssetsDto);
-      _bodyData = _serializers.serialize(
-        transferAssetsDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(transferAssetsDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3455,17 +3900,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/{id}/unassign'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3509,10 +3958,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3527,7 +3982,10 @@ class AssetsApi {
       _bodyData = _serializers.serialize(createAssetDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3582,10 +4040,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3595,36 +4059,21 @@ class AssetsApi {
     final _queryParameters = <String, dynamic>{
       if (categoryId != null)
         r'category_id': encodeQueryParameter(
-          _serializers,
-          categoryId,
-          const FullType(String),
-        ),
+            _serializers, categoryId, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
       if (assignedTo != null)
         r'assigned_to': encodeQueryParameter(
-          _serializers,
-          assignedTo,
-          const FullType(String),
-        ),
+            _serializers, assignedTo, const FullType(String)),
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3663,17 +4112,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3715,17 +4168,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3769,17 +4226,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3794,7 +4255,10 @@ class AssetsApi {
       _bodyData = _serializers.serialize(updateAssetDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3839,10 +4303,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/stores/transactions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3854,13 +4324,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(CreateStoreTransactionDto);
-      _bodyData = _serializers.serialize(
-        createStoreTransactionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createStoreTransactionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3903,17 +4374,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/stores/items/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3955,10 +4430,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/stores/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4006,10 +4487,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/stores/items';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4018,17 +4505,11 @@ class AssetsApi {
 
     final _queryParameters = <String, dynamic>{
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
     };
@@ -4071,10 +4552,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/stores/requisitions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4083,11 +4570,8 @@ class AssetsApi {
 
     final _queryParameters = <String, dynamic>{
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4128,10 +4612,16 @@ class AssetsApi {
     final _path = r'/api/v1/assets/stores/transactions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4140,11 +4630,8 @@ class AssetsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4185,17 +4672,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/stores/requisitions/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4207,13 +4698,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(ProcessRequisitionDto);
-      _bodyData = _serializers.serialize(
-        processRequisitionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(processRequisitionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4259,17 +4751,21 @@ class AssetsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/assets/stores/items/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4281,13 +4777,14 @@ class AssetsApi {
 
     try {
       const _type = FullType(UpdateStoreItemDto);
-      _bodyData = _serializers.serialize(
-        updateStoreItemDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateStoreItemDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

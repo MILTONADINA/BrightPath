@@ -77,13 +77,23 @@ describe('feature 25 native offline journeys policy (D2)', () => {
     expect(html.kind).toBe('non_json');
     expect(
       classifyClientAnswer(
-        { status: 502, contentType: 'application/json', body: '{"err', byteLength: 5 },
+        {
+          status: 502,
+          contentType: 'application/json',
+          body: '{"err',
+          byteLength: 5,
+        },
         MAX,
       ).kind,
     ).toBe('malformed');
     expect(
       classifyClientAnswer(
-        { status: 500, contentType: 'application/json', body: '{}', byteLength: MAX + 1 },
+        {
+          status: 500,
+          contentType: 'application/json',
+          body: '{}',
+          byteLength: MAX + 1,
+        },
         MAX,
       ).kind,
     ).toBe('oversized');
@@ -142,12 +152,18 @@ describe('feature 25 native offline journeys policy (D2)', () => {
       providerAccepted: true,
       settlementConfirmed: false,
     });
-    expect(shown).toEqual({ backendReachable: false, read: false, settled: false });
+    expect(shown).toEqual({
+      backendReachable: false,
+      read: false,
+      settled: false,
+    });
   });
 
   it('policy: BP-BLUEPRINT-0371-R01-AC-001: Validation and pre-auth errors retain entered work without revealing account existence', () => {
     // FR-008
-    expect(preAuthFailureMessageKey(true)).toBe(preAuthFailureMessageKey(false));
+    expect(preAuthFailureMessageKey(true)).toBe(
+      preAuthFailureMessageKey(false),
+    );
     const validation = envelope(400, 'VALIDATION.FAILED', {
       details: { fields: ['name'] },
     });
@@ -214,7 +230,10 @@ describe('feature 25 native offline journeys policy (D2)', () => {
     expect(
       identityRetained(identity, { ...identity, idempotency_key: 'key-2' }),
     ).toBe(false);
-    const indeterminate = envelope(409, ErrorCode.IDEMPOTENCY_OUTCOME_INDETERMINATE);
+    const indeterminate = envelope(
+      409,
+      ErrorCode.IDEMPOTENCY_OUTCOME_INDETERMINATE,
+    );
     expect(indeterminate.client_transition).toBe('check_result');
   });
 });

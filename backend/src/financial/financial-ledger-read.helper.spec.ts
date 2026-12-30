@@ -1,4 +1,5 @@
 import { ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   readLegacyInvoicePage,
@@ -32,13 +33,17 @@ function client(generations: string[], model: 'invoices' | 'payments') {
     count: jest.fn().mockResolvedValue(2),
   };
   const tx = {
-    $queryRaw: jest.fn().mockImplementation(async () => [
-      {
-        generation: generations.shift(),
-        poisoned_relation: false,
-        poisoned_invoice_relation: false,
-      },
-    ]),
+    $queryRaw: jest.fn().mockImplementation(async (query: Prisma.Sql) =>
+      query.text.includes('AS net_allocated')
+        ? []
+        : [
+            {
+              generation: generations.shift(),
+              poisoned_relation: false,
+              poisoned_invoice_relation: false,
+            },
+          ],
+    ),
     invoices: model === 'invoices' ? delegate : undefined,
     payments: model === 'payments' ? delegate : undefined,
   };

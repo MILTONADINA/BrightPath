@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ExecutionContext } from '@nestjs/common';
@@ -16,50 +17,73 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { APP_ROLES } from '../../auth/app-roles';
 import { ROLES_KEY } from '../../auth/roles.decorator';
+import { staffedAt } from '../../teacher/teaching-assignee.spec-helper';
 
 describe('ReportCardsController', () => {
   let controller: ReportCardsController;
-  const prisma = {
-    class_sections: {
-      findFirst: jest.fn().mockResolvedValue({
-        id: 'c1',
-        class_id: 'parent-c1',
-        class_teacher_id: null,
-        classes: { organization_id: 'org-a' },
-        programs: null,
-      }),
+  const prisma = staffedAt(
+    {
+      class_sections: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'c1',
+          class_id: 'parent-c1',
+          class_teacher_id: null,
+          classes: { organization_id: 'org-a' },
+          programs: null,
+        }),
+      },
+      staff: { findFirst: jest.fn() },
+      classes: { findFirst: jest.fn() },
+      timetable_entries: { findFirst: jest.fn() },
+      class_subjects: { findFirst: jest.fn() },
+      subject_assignments: { findFirst: jest.fn() },
+      student_enrollments: { findFirst: jest.fn() },
+      terms: {
+        findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'year-1' }),
+      },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'student-1',
+          profile_id: null,
+          organization_id: 'org-a',
+        }),
+      },
+      guardians: { findFirst: jest.fn() },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'admin', organization_id: null },
+          { role: 'teacher', organization_id: null },
+        ]),
+      },
     },
-    staff: { findFirst: jest.fn() },
-    classes: { findFirst: jest.fn() },
-    timetable_entries: { findFirst: jest.fn() },
-    class_subjects: { findFirst: jest.fn() },
-    subject_assignments: { findFirst: jest.fn() },
-    student_enrollments: { findFirst: jest.fn() },
-    terms: {
-      findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'year-1' }),
-    },
-    students: {
-      findFirst: jest.fn().mockResolvedValue({
-        id: 'student-1',
-        profile_id: null,
-        organization_id: 'org-a',
-      }),
-    },
-    guardians: { findFirst: jest.fn() },
-    user_roles: {
-      findMany: jest.fn().mockResolvedValue([
-        { role: 'admin', organization_id: null },
-        { role: 'teacher', organization_id: null },
-      ]),
-    },
-  };
+    'org-a',
+  );
+
+  // One double per method of each service `controller` calls, so the refusal
+  // tests below can assert that none of them ran.
+  // Walks the prototype chain: QueueService declares nothing of its own.
+  const methodNames = (prototype: object | null): string[] =>
+    prototype && prototype !== Object.prototype
+      ? [
+          ...Object.getOwnPropertyNames(prototype),
+          ...methodNames(Reflect.getPrototypeOf(prototype)),
+        ]
+      : [];
+  const doublesOf = (prototype: object): Record<string, jest.Mock> =>
+    Object.fromEntries(
+      methodNames(prototype)
+        .filter((name) => name !== 'constructor')
+        .map((name) => [name, jest.fn()]),
+    );
+  const refusalReports = doublesOf(ReportCardsService.prototype);
+  const refusalQueue = doublesOf(QueueService.prototype);
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ReportCardsController],
       providers: [
-        { provide: ReportCardsService, useValue: {} },
-        { provide: QueueService, useValue: {} },
+        { provide: ReportCardsService, useValue: refusalReports },
+        { provide: QueueService, useValue: refusalQueue },
         { provide: PrismaService, useValue: prisma },
       ],
     })
@@ -74,10 +98,6 @@ describe('ReportCardsController', () => {
       .compile();
 
     controller = module.get<ReportCardsController>(ReportCardsController);
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   it.each(['deputy_academics', 'director_of_studies'])(
@@ -148,26 +168,29 @@ describe('ReportCardsController', () => {
 
     it('denies an unassigned teacher before enqueueing', async () => {
       const queue = { generateBulkReportCards: jest.fn() };
-      const localPrisma = {
-        ...prisma,
-        class_sections: {
-          findFirst: jest.fn().mockResolvedValue({
-            id: 'foreign-section',
-            class_id: 'parent-class',
-            class_teacher_id: null,
-            classes: { organization_id: 'org-a' },
-            programs: null,
-          }),
+      const localPrisma = staffedAt(
+        {
+          ...prisma,
+          class_sections: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'foreign-section',
+              class_id: 'parent-class',
+              class_teacher_id: null,
+              classes: { organization_id: 'org-a' },
+              programs: null,
+            }),
+          },
+          staff: {
+            findFirst: jest.fn().mockResolvedValue({ id: 'staff-other' }),
+          },
+          classes: {
+            findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
+          },
+          timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
+          class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
         },
-        staff: {
-          findFirst: jest.fn().mockResolvedValue({ id: 'staff-other' }),
-        },
-        classes: {
-          findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
-        },
-        timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
-        class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-      };
+        'org-a',
+      );
       const mod = await Test.createTestingModule({
         controllers: [ReportCardsController],
         providers: [
@@ -240,42 +263,54 @@ describe('ReportCardsController', () => {
         'tenant-1',
       );
       // Feature 79 FR-007: headers come from setDownloadHeaders().
-      expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'application/pdf');
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'Content-Type',
+        'application/pdf',
+      );
       expect(res.setHeader).toHaveBeenCalledWith(
         'Content-Disposition',
         'attachment; filename="report-card-student-1.pdf"; ' +
           "filename*=UTF-8''report-card-student-1.pdf",
       );
-      expect(res.setHeader).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
-      expect(res.setHeader).toHaveBeenCalledWith('Content-Length', buffer.length);
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'X-Content-Type-Options',
+        'nosniff',
+      );
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'Content-Length',
+        buffer.length,
+      );
       expect(res.end).toHaveBeenCalledWith(buffer);
     });
 
     it('denies an unrelated teacher before rendering the PDF', async () => {
       const mockSvc = { generateReportCard: jest.fn() };
-      const localPrisma = {
-        ...prisma,
-        student_enrollments: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValue({ class_section_id: 'foreign-section' }),
+      const localPrisma = staffedAt(
+        {
+          ...prisma,
+          student_enrollments: {
+            findFirst: jest
+              .fn()
+              .mockResolvedValue({ class_section_id: 'foreign-section' }),
+          },
+          class_sections: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'foreign-section',
+              class_id: 'foreign-class',
+              class_teacher_id: null,
+              classes: { organization_id: 'org-a' },
+              programs: null,
+            }),
+          },
+          staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-u1' }) },
+          classes: {
+            findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
+          },
+          timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
+          class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
         },
-        class_sections: {
-          findFirst: jest.fn().mockResolvedValue({
-            id: 'foreign-section',
-            class_id: 'foreign-class',
-            class_teacher_id: null,
-            classes: { organization_id: 'org-a' },
-            programs: null,
-          }),
-        },
-        staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-u1' }) },
-        classes: {
-          findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
-        },
-        timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
-        class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-      };
+        'org-a',
+      );
       const mod = await Test.createTestingModule({
         controllers: [ReportCardsController],
         providers: [
@@ -312,35 +347,35 @@ describe('ReportCardsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('generateReportCard — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.generateReportCard(
+  it('generateReportCard — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.generateReportCard, controller, [
           'param1',
-          undefined as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
           {
             status: () => ({ json: () => {} }),
             json: () => {},
             header: () => {},
             setHeader: () => {},
             end: () => {},
-          } as any,
-        ),
-      );
-    } catch (_) {}
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('generateBulkReportCards — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.generateBulkReportCards(
+  it('generateBulkReportCards — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.generateBulkReportCards, controller, [
           'param1',
-          undefined as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+          undefined,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+        ]),
+      ForbiddenException,
+    );
   });
 
   // ========== INPUT VALIDATION: ParseUUIDPipe on ids + termId ==========
@@ -461,6 +496,43 @@ describe('ReportCardsController', () => {
     expect(limit).toBeLessThanOrEqual(30);
     expect(ttl).toBe(60000);
   });
+
+  const serviceMockBags = (): Record<string, object> => ({
+    prisma,
+    refusalReports,
+    refusalQueue,
+  });
+  const mocksIn = (
+    value: object,
+    path: string,
+    depth: number,
+  ): [string, jest.Mock][] =>
+    Object.entries(value).flatMap(([key, v]): [string, jest.Mock][] =>
+      jest.isMockFunction(v)
+        ? [[path + '.' + key, v]]
+        : v && typeof v === 'object' && depth < 2
+          ? mocksIn(v, path + '.' + key, depth + 1)
+          : [],
+    );
+  const allServiceMocks = (): [string, jest.Mock][] =>
+    Object.entries(serviceMockBags()).flatMap(([bag, value]) =>
+      mocksIn(value, bag, 0),
+    );
+  const calledServiceMocks = (): { method: string; args: unknown[][] }[] =>
+    allServiceMocks()
+      .filter(([, m]) => m.mock.calls.length > 0)
+      .map(([method, m]) => ({ method, args: m.mock.calls }));
+  /** The malformed request is refused with `error` and no service (hence no Prisma call) runs. */
+  async function expectRefusedBeforeAnyService(
+    call: () => unknown,
+    error: new (...args: never[]) => Error,
+  ): Promise<void> {
+    // An empty list would make the last line unable to fail.
+    expect(allServiceMocks().length).toBeGreaterThan(0);
+    allServiceMocks().forEach(([, m]) => m.mockClear());
+    await expect(Promise.resolve().then(call)).rejects.toThrow(error);
+    expect(calledServiceMocks()).toEqual([]);
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -478,39 +550,42 @@ describe('BPA-ACADEMIC-STRUCTURE D4', () => {
   const queue = {
     generateBulkReportCards: jest.fn().mockResolvedValue({ id: 'job-02' }),
   };
-  const prismaStub = {
-    class_sections: {
-      findFirst: jest.fn().mockResolvedValue({
-        id: 'c1',
-        class_id: 'parent-c1',
-        class_teacher_id: null,
-        classes: { organization_id: 'org-a' },
-        programs: null,
-      }),
+  const prismaStub = staffedAt(
+    {
+      class_sections: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'c1',
+          class_id: 'parent-c1',
+          class_teacher_id: null,
+          classes: { organization_id: 'org-a' },
+          programs: null,
+        }),
+      },
+      staff: { findFirst: jest.fn() },
+      classes: { findFirst: jest.fn() },
+      timetable_entries: { findFirst: jest.fn() },
+      class_subjects: { findFirst: jest.fn() },
+      subject_assignments: { findFirst: jest.fn() },
+      student_enrollments: { findFirst: jest.fn() },
+      terms: {
+        findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'year-1' }),
+      },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: UUID,
+          profile_id: null,
+          organization_id: 'org-a',
+        }),
+      },
+      guardians: { findFirst: jest.fn() },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
     },
-    staff: { findFirst: jest.fn() },
-    classes: { findFirst: jest.fn() },
-    timetable_entries: { findFirst: jest.fn() },
-    class_subjects: { findFirst: jest.fn() },
-    subject_assignments: { findFirst: jest.fn() },
-    student_enrollments: { findFirst: jest.fn() },
-    terms: {
-      findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'year-1' }),
-    },
-    students: {
-      findFirst: jest.fn().mockResolvedValue({
-        id: UUID,
-        profile_id: null,
-        organization_id: 'org-a',
-      }),
-    },
-    guardians: { findFirst: jest.fn() },
-    user_roles: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
-    },
-  };
+    'org-a',
+  );
 
   beforeAll(async () => {
     const mod = await Test.createTestingModule({

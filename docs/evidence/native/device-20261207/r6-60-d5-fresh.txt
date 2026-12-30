@@ -1,0 +1,6 @@
+COMMAND: adb -s DRGGAM2872506159 uninstall school.brightpath.brightpath
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 85470
+Success
+
+RESULT: r6-60-d5-fresh exit_code=0 timed_out=false

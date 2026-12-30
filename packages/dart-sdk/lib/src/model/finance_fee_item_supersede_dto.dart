@@ -65,9 +65,9 @@ abstract class FinanceFeeItemSupersedeDto
 
   FinanceFeeItemSupersedeDto._();
 
-  factory FinanceFeeItemSupersedeDto([
-    void updates(FinanceFeeItemSupersedeDtoBuilder b),
-  ]) = _$FinanceFeeItemSupersedeDto;
+  factory FinanceFeeItemSupersedeDto(
+          [void updates(FinanceFeeItemSupersedeDtoBuilder b)]) =
+      _$FinanceFeeItemSupersedeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceFeeItemSupersedeDtoBuilder b) => b;
@@ -82,7 +82,7 @@ class _$FinanceFeeItemSupersedeDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceFeeItemSupersedeDto,
-    _$FinanceFeeItemSupersedeDto,
+    _$FinanceFeeItemSupersedeDto
   ];
 
   @override
@@ -151,11 +151,9 @@ class _$FinanceFeeItemSupersedeDtoSerializer
     FinanceFeeItemSupersedeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -194,9 +192,8 @@ class _$FinanceFeeItemSupersedeDtoSerializer
         case r'due_rule':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceFeeItemSupersedeDtoDueRuleEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceFeeItemSupersedeDtoDueRuleEnum),
           ) as FinanceFeeItemSupersedeDtoDueRuleEnum;
           result.dueRule = valueDes;
           break;

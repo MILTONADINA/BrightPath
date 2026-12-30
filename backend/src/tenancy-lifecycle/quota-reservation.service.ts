@@ -82,7 +82,10 @@ export class QuotaReservationService {
       where: { id: reservationId, tenant_id: tenantId },
     });
     if (!row) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Reservation not found');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Reservation not found',
+      );
     }
     if (next === null) {
       throw new DomainException(

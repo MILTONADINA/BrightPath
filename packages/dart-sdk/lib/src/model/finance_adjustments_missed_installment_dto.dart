@@ -17,10 +17,8 @@ part 'finance_adjustments_missed_installment_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsMissedInstallmentDto
     implements
-        Built<
-          FinanceAdjustmentsMissedInstallmentDto,
-          FinanceAdjustmentsMissedInstallmentDtoBuilder
-        > {
+        Built<FinanceAdjustmentsMissedInstallmentDto,
+            FinanceAdjustmentsMissedInstallmentDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -32,9 +30,9 @@ abstract class FinanceAdjustmentsMissedInstallmentDto
 
   FinanceAdjustmentsMissedInstallmentDto._();
 
-  factory FinanceAdjustmentsMissedInstallmentDto([
-    void updates(FinanceAdjustmentsMissedInstallmentDtoBuilder b),
-  ]) = _$FinanceAdjustmentsMissedInstallmentDto;
+  factory FinanceAdjustmentsMissedInstallmentDto(
+          [void updates(FinanceAdjustmentsMissedInstallmentDtoBuilder b)]) =
+      _$FinanceAdjustmentsMissedInstallmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsMissedInstallmentDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$FinanceAdjustmentsMissedInstallmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsMissedInstallmentDto,
-    _$FinanceAdjustmentsMissedInstallmentDto,
+    _$FinanceAdjustmentsMissedInstallmentDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$FinanceAdjustmentsMissedInstallmentDtoSerializer
     FinanceAdjustmentsMissedInstallmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -85,9 +85,9 @@ abstract class CreateInvoiceWithItemsDto
 
   CreateInvoiceWithItemsDto._();
 
-  factory CreateInvoiceWithItemsDto([
-    void updates(CreateInvoiceWithItemsDtoBuilder b),
-  ]) = _$CreateInvoiceWithItemsDto;
+  factory CreateInvoiceWithItemsDto(
+          [void updates(CreateInvoiceWithItemsDtoBuilder b)]) =
+      _$CreateInvoiceWithItemsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateInvoiceWithItemsDtoBuilder b) => b;
@@ -102,7 +102,7 @@ class _$CreateInvoiceWithItemsDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateInvoiceWithItemsDto,
-    _$CreateInvoiceWithItemsDto,
+    _$CreateInvoiceWithItemsDto
   ];
 
   @override
@@ -202,11 +202,9 @@ class _$CreateInvoiceWithItemsDtoSerializer
     CreateInvoiceWithItemsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -308,9 +306,8 @@ class _$CreateInvoiceWithItemsDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InvoiceItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(InvoiceItemDto)]),
           ) as BuiltList<InvoiceItemDto>;
           result.items.replace(valueDes);
           break;

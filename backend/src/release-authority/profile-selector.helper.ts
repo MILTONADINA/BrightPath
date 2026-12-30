@@ -4,7 +4,10 @@
  * is never unioned with another. For one selection context:
  *   1. the one STAGED cohort manifest whose cohort id AND revision exactly
  *      match the current durable assignment;
- *   2. otherwise the one cohort-free ENABLED manifest;
+ *   2. otherwise the one cohort-free ENABLED manifest, "which may only be the
+ *      `PUBLICATION` baseline: no cohort-free `ENABLED` manifest may serve a
+ *      `TENANT` or `SCHOOL` operation (D10-3)": only a row whose verified
+ *      signed scope is PUBLICATION is a tier-2 match;
  *   3. otherwise deny; more than one match at either tier denies.
  * The context is built only from trusted server state. Request headers,
  * query, token claims, paths and callback payloads are never read here.
@@ -33,7 +36,10 @@ export type CohortContext =
   | { kind: 'UNRESOLVED' }
   /** Two distinct current assignments for the scope: always denies. */
   | { kind: 'AMBIGUOUS' }
-  | { kind: 'RESOLVED'; assignment: { cohort_id: string; revision: number } | null };
+  | {
+      kind: 'RESOLVED';
+      assignment: { cohort_id: string; revision: number } | null;
+    };
 
 export interface SelectionContext {
   target_key: string;
@@ -44,7 +50,11 @@ export interface SelectionContext {
 export type SelectionDenial = 'NO_MATCH' | 'AMBIGUOUS' | 'COHORT_UNRESOLVED';
 
 export type SelectionResult =
-  | { selected: true; manifest: SelectableManifest; tier: 'STAGED_COHORT' | 'ENABLED_BASELINE' }
+  | {
+      selected: true;
+      manifest: SelectableManifest;
+      tier: 'STAGED_COHORT' | 'ENABLED_BASELINE';
+    }
   | { selected: false; reason: SelectionDenial };
 
 const within = (now: Date, from: Date, to: Date) =>
@@ -55,23 +65,38 @@ export function selectProfile(
   manifests: readonly SelectableManifest[],
 ): SelectionResult {
   const eligible = manifests.filter(
-    (m) => m.target_key === context.target_key && within(context.now, m.effective_from, m.effective_to),
+    (m) =>
+      m.target_key === context.target_key &&
+      within(context.now, m.effective_from, m.effective_to),
   );
-  const staged = eligible.filter((m) => m.state === 'STAGED' && m.cohort !== null);
-  if (context.cohort.kind === 'AMBIGUOUS') return { selected: false, reason: 'AMBIGUOUS' };
+  const staged = eligible.filter(
+    (m) => m.state === 'STAGED' && m.cohort !== null,
+  );
+  if (context.cohort.kind === 'AMBIGUOUS')
+    return { selected: false, reason: 'AMBIGUOUS' };
   if (context.cohort.kind === 'UNRESOLVED') {
-    if (staged.length > 0) return { selected: false, reason: 'COHORT_UNRESOLVED' };
+    if (staged.length > 0)
+      return { selected: false, reason: 'COHORT_UNRESOLVED' };
   } else if (context.cohort.assignment) {
     const a = context.cohort.assignment;
     const matches = staged.filter(
-      (m) => m.cohort!.cohort_id === a.cohort_id && m.cohort!.revision === a.revision,
+      (m) =>
+        m.cohort!.cohort_id === a.cohort_id &&
+        m.cohort!.revision === a.revision,
     );
     if (matches.length > 1) return { selected: false, reason: 'AMBIGUOUS' };
-    if (matches.length === 1) return { selected: true, manifest: matches[0], tier: 'STAGED_COHORT' };
+    if (matches.length === 1)
+      return { selected: true, manifest: matches[0], tier: 'STAGED_COHORT' };
   }
-  const baseline = eligible.filter((m) => m.state === 'ENABLED' && m.cohort === null);
+  const baseline = eligible.filter(
+    (m) =>
+      m.state === 'ENABLED' &&
+      m.cohort === null &&
+      m.scope_kind === 'PUBLICATION',
+  );
   if (baseline.length > 1) return { selected: false, reason: 'AMBIGUOUS' };
-  if (baseline.length === 1) return { selected: true, manifest: baseline[0], tier: 'ENABLED_BASELINE' };
+  if (baseline.length === 1)
+    return { selected: true, manifest: baseline[0], tier: 'ENABLED_BASELINE' };
   return { selected: false, reason: 'NO_MATCH' };
 }
 
@@ -87,10 +112,15 @@ export function resolveCohort(
   scope: { tenant_id: string; school_id: string | null },
   now: Date,
 ): CohortContext {
-  const current = latestPerScope(assignments.filter((a) => a.tenant_id === scope.tenant_id)).filter(
-    (a) => a.cohort_id !== null && within(now, a.effective_from, a.effective_to),
+  const current = latestPerScope(
+    assignments.filter((a) => a.tenant_id === scope.tenant_id),
+  ).filter(
+    (a) =>
+      a.cohort_id !== null && within(now, a.effective_from, a.effective_to),
   );
-  const school = current.filter((a) => a.school_id !== null && a.school_id === scope.school_id);
+  const school = current.filter(
+    (a) => a.school_id !== null && a.school_id === scope.school_id,
+  );
   const tenantWide = current.filter((a) => a.school_id === null);
   const level = school.length > 0 ? school : tenantWide;
   const distinct = new Set(level.map((a) => `${a.cohort_id}#${a.revision}`));
@@ -98,7 +128,9 @@ export function resolveCohort(
   const pick = level[0];
   return {
     kind: 'RESOLVED',
-    assignment: pick?.cohort_id ? { cohort_id: pick.cohort_id, revision: pick.revision } : null,
+    assignment: pick?.cohort_id
+      ? { cohort_id: pick.cohort_id, revision: pick.revision }
+      : null,
   };
 }
 
@@ -113,5 +145,7 @@ function latestPerScope(rows: readonly CohortAssignment[]): CohortAssignment[] {
     const k = `${a.tenant_id}|${a.school_id ?? '*'}`;
     newest.set(k, Math.max(newest.get(k) ?? -Infinity, a.generation));
   }
-  return rows.filter((a) => a.generation === newest.get(`${a.tenant_id}|${a.school_id ?? '*'}`));
+  return rows.filter(
+    (a) => a.generation === newest.get(`${a.tenant_id}|${a.school_id ?? '*'}`),
+  );
 }

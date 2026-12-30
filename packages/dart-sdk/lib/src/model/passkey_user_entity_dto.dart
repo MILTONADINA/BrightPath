@@ -45,7 +45,7 @@ class _$PasskeyUserEntityDtoSerializer
   @override
   final Iterable<Type> types = const [
     PasskeyUserEntityDto,
-    _$PasskeyUserEntityDto,
+    _$PasskeyUserEntityDto
   ];
 
   @override
@@ -79,11 +79,9 @@ class _$PasskeyUserEntityDtoSerializer
     PasskeyUserEntityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

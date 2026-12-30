@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -47,6 +48,7 @@ function makePrisma() {
       groupBy: jest.fn().mockResolvedValue([]),
       create: jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(),
   };

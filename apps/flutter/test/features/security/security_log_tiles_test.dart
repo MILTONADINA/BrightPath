@@ -5,7 +5,7 @@
 //     type • location, and the empty-title / empty-subtitle fallbacks
 //   - SecurityEmptyState: icon + title + subtitle render
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/features/security/models/security_incident.dart';

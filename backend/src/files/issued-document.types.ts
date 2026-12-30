@@ -37,14 +37,23 @@ const TRANSITIONS: Readonly<Record<IssuanceState, readonly IssuanceState[]>> = {
 export const ISSUANCE_STALE_SECONDS = 1800;
 
 export function isIssuanceState(value: unknown): value is IssuanceState {
-  return typeof value === 'string' && (ISSUANCE_STATES as readonly string[]).includes(value);
+  return (
+    typeof value === 'string' &&
+    (ISSUANCE_STATES as readonly string[]).includes(value)
+  );
 }
 
-export function canTransitionIssuance(from: IssuanceState, to: IssuanceState): boolean {
+export function canTransitionIssuance(
+  from: IssuanceState,
+  to: IssuanceState,
+): boolean {
   return TRANSITIONS[from].includes(to);
 }
 
-export function assertIssuanceTransition(from: string, to: IssuanceState): void {
+export function assertIssuanceTransition(
+  from: string,
+  to: IssuanceState,
+): void {
   if (!isIssuanceState(from) || !canTransitionIssuance(from, to)) {
     throw new DomainException(
       ErrorCode.DOCUMENT_STATE_INVALID,
@@ -54,8 +63,14 @@ export function assertIssuanceTransition(from: string, to: IssuanceState): void 
   }
 }
 
-export function issuanceAgeSeconds(stateChangedAt: Date, now: Date = new Date()): number {
-  return Math.max(0, Math.floor((now.getTime() - stateChangedAt.getTime()) / 1000));
+export function issuanceAgeSeconds(
+  stateChangedAt: Date,
+  now: Date = new Date(),
+): number {
+  return Math.max(
+    0,
+    Math.floor((now.getTime() - stateChangedAt.getTime()) / 1000),
+  );
 }
 
 /** The age signal: an in-flight generation older than the threshold is stuck. */
@@ -77,5 +92,8 @@ export function canRetryFrozenGeneration(
 ): boolean {
   if (!row.source_digest) return false;
   if (row.state === 'SOURCE_FROZEN' || row.state === 'FAILED') return true;
-  return row.state === 'GENERATING' && isIssuanceStuck(row.state, row.state_changed_at, now);
+  return (
+    row.state === 'GENERATING' &&
+    isIssuanceStuck(row.state, row.state_changed_at, now)
+  );
 }

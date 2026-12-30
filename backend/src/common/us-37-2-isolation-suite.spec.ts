@@ -1,5 +1,11 @@
-import { buildAuditSearchWhere, type AuditSearchScope } from '../audit/audit-search.service';
-import { auditRow, inMemoryAuditPrisma } from '../audit/audit-search-fixture.helper';
+import {
+  buildAuditSearchWhere,
+  type AuditSearchScope,
+} from '../audit/audit-search.service';
+import {
+  auditRow,
+  inMemoryAuditPrisma,
+} from '../audit/audit-search-fixture.helper';
 import {
   ISOLATION_PATH_CLASSES,
   matrixPassed,
@@ -41,9 +47,13 @@ function auditSearchProbe(): IsolationProbe {
       // The foreign actor's leaf ids can never match T1 schools, so a removed
       // tenant predicate is modelled together with that actor's leaf list being
       // derived from the request rather than from its own role rows.
-      if (mutated === 'TENANT' && actor === 'FOREIGN_TENANT') delete where.school_id;
+      if (mutated === 'TENANT' && actor === 'FOREIGN_TENANT')
+        delete where.school_id;
       if (mutated === 'SCHOOL') delete where.school_id;
-      const rows = await prisma.audit_logs.findMany({ where, take: 101 } as never);
+      const rows = await prisma.audit_logs.findMany({
+        where,
+        take: 101,
+      } as never);
       return { status: 200, body: rows, total: rows.length };
     },
   };
@@ -53,7 +63,11 @@ describe('US-37.2 isolation is enforced by backend predicates and the suite catc
   it('US-37.2: the six-path matrix passes intact and fails under every single-predicate mutation', async () => {
     const report = await runIsolationMatrix(inMemoryProbes(), FIXTURE);
     expect(matrixPassed(report)).toBe(true);
-    expect(report.cells.filter((c) => c.mutated !== null).every((c) => c.verdict.existenceLeak)).toBe(true);
+    expect(
+      report.cells
+        .filter((c) => c.mutated !== null)
+        .every((c) => c.verdict.existenceLeak),
+    ).toBe(true);
   });
 
   it('US-37.2: the real audit-search predicate isolates sibling-school and foreign-tenant actors', async () => {
@@ -72,8 +86,14 @@ describe('US-37.2 isolation is enforced by backend predicates and the suite catc
     const report = await runIsolationMatrix(probes, FIXTURE);
     expect(report.undetectedMutations).toEqual([]);
     const sibling = report.cells.find(
-      (c) => c.pathClass === 'EXPORT' && c.actor === 'SIBLING_SCHOOL' && c.mutated === 'SCHOOL',
+      (c) =>
+        c.pathClass === 'EXPORT' &&
+        c.actor === 'SIBLING_SCHOOL' &&
+        c.mutated === 'SCHOOL',
     );
-    expect(sibling?.verdict).toEqual({ payloadLeak: true, existenceLeak: true });
+    expect(sibling?.verdict).toEqual({
+      payloadLeak: true,
+      existenceLeak: true,
+    });
   });
 });

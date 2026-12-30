@@ -80,7 +80,10 @@ async function resolveStoredIdentity(
   digest: string,
 ): Promise<TvetPlacementLogSyncResultDto> {
   if (stored.content_digest !== digest) {
-    logPlacementDenial('placement.log.sync', ErrorCode.PLACEMENT_SYNC_DIVERGENT);
+    logPlacementDenial(
+      'placement.log.sync',
+      ErrorCode.PLACEMENT_SYNC_DIVERGENT,
+    );
     throw new DomainException(
       ErrorCode.PLACEMENT_SYNC_DIVERGENT,
       'This entry identity is already stored with different content; correct the stored entry instead',
@@ -91,12 +94,20 @@ async function resolveStoredIdentity(
       },
     );
   }
-  const current = await currentEntryState(prisma, args.ctx, p, stored.logbook_id);
+  const current = await currentEntryState(
+    prisma,
+    args.ctx,
+    p,
+    stored.logbook_id,
+  );
   return syncResult(stored, 'duplicate', current);
 }
 
 function outOfOrder(lastSeq: bigint): DomainException {
-  logPlacementDenial('placement.log.sync', ErrorCode.PLACEMENT_SYNC_OUT_OF_ORDER);
+  logPlacementDenial(
+    'placement.log.sync',
+    ErrorCode.PLACEMENT_SYNC_OUT_OF_ORDER,
+  );
   return new DomainException(
     ErrorCode.PLACEMENT_SYNC_OUT_OF_ORDER,
     'The device sequence is not after the last acknowledged sequence; the entry was not saved',
@@ -154,7 +165,8 @@ export async function syncPlacementLogEntry(
       where: { ...scope, client_entry_id: input.client_entry_id },
     });
   const byIdentity = await findIdentity();
-  if (byIdentity) return resolveStoredIdentity(prisma, args, p, byIdentity, digest);
+  if (byIdentity)
+    return resolveStoredIdentity(prisma, args, p, byIdentity, digest);
 
   // FR-017: a new entry on a suspended/terminated placement is stopped before
   // any write; the replays above return only what the server already holds.

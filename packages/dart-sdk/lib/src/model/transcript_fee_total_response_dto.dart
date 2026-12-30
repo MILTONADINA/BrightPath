@@ -17,10 +17,8 @@ part 'transcript_fee_total_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptFeeTotalResponseDto
     implements
-        Built<
-          TranscriptFeeTotalResponseDto,
-          TranscriptFeeTotalResponseDtoBuilder
-        > {
+        Built<TranscriptFeeTotalResponseDto,
+            TranscriptFeeTotalResponseDtoBuilder> {
   @BuiltValueField(wireName: r'currency')
   String? get currency;
 
@@ -33,9 +31,9 @@ abstract class TranscriptFeeTotalResponseDto
 
   TranscriptFeeTotalResponseDto._();
 
-  factory TranscriptFeeTotalResponseDto([
-    void updates(TranscriptFeeTotalResponseDtoBuilder b),
-  ]) = _$TranscriptFeeTotalResponseDto;
+  factory TranscriptFeeTotalResponseDto(
+          [void updates(TranscriptFeeTotalResponseDtoBuilder b)]) =
+      _$TranscriptFeeTotalResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptFeeTotalResponseDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$TranscriptFeeTotalResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptFeeTotalResponseDto,
-    _$TranscriptFeeTotalResponseDto,
+    _$TranscriptFeeTotalResponseDto
   ];
 
   @override
@@ -88,11 +86,9 @@ class _$TranscriptFeeTotalResponseDtoSerializer
     TranscriptFeeTotalResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,11 +1,17 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  examAssessmentScopeWhere,
+  examPersonScopeWhere,
+} from './exams-scope.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import {
   assertMaterializationWithinLimit,
   materializedPageWeight,
 } from '../common/materialization-limit.helper';
 import { getGradeCompleteness } from './exams-completeness.helper';
+import { requireExamFilters } from './exams-filter-scope.helper';
 
 // Grade-completeness analysis extracted from ExamsReportsService for Q-10.
 // Both methods answer "for these assessments, which students/classes
@@ -17,18 +23,32 @@ import { getGradeCompleteness } from './exams-completeness.helper';
 export class ExamsCompletenessService {
   constructor(private prisma: PrismaService) {}
 
-  async getGradeCompleteness(tenantId: string, termId: string) {
-    return getGradeCompleteness(this.prisma, tenantId, termId);
+  async getGradeCompleteness(
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    termId: string,
+  ) {
+    await requireExamFilters(this.prisma, tenantId, scope, { termId });
+    return getGradeCompleteness(this.prisma, tenantId, scope, termId);
   }
 
   async getMissingGrades(
     tenantId: string,
+    scope: ActorOrganizationScope,
     assessmentId: string,
     subjectId: string,
     classSectionId: string,
   ) {
+    await requireExamFilters(this.prisma, tenantId, scope, {
+      subjectId,
+      sectionId: classSectionId,
+    });
     const assessment = await this.prisma.assessments.findFirst({
-      where: { id: assessmentId, tenant_id: tenantId },
+      where: {
+        id: assessmentId,
+        tenant_id: tenantId,
+        ...examAssessmentScopeWhere(scope),
+      },
       select: { term_id: true },
     });
     if (!assessment?.term_id) {
@@ -46,6 +66,8 @@ export class ExamsCompletenessService {
         assessment_id: assessmentId,
         subject_id: subjectId,
         class_section_id: classSectionId,
+        // Only learners of the caller's schools (a section id is client input).
+        students: { tenant_id: tenantId, ...examPersonScopeWhere(scope) },
       },
     });
     // INV-TRUTH-006 / INV-VERIFY-013: groupBy avoids grade-row duplication but
@@ -83,6 +105,7 @@ export class ExamsCompletenessService {
           term_id: assessment.term_id,
           status: { in: ENROLLED_STATUSES },
           class_section_id: classSectionId,
+          students: { tenant_id: tenantId, ...examPersonScopeWhere(scope) },
         },
         select: {
           id: true,

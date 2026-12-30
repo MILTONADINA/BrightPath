@@ -1,42 +1,65 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const mocks = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  plan: {
+    isLoading: false,
+    canPerformAction: vi.fn(),
+    getParameter: vi.fn(),
+  },
+}));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
+vi.mock('@/hooks/usePlanFeatures', () => ({ usePlanFeatures: () => mocks.plan }));
 vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+  return { ...actual, useNavigate: () => mocks.navigate };
 });
-
-vi.mock('@/hooks/usePlanFeatures', () => ({
-  usePlanFeatures: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/components/ui/alert', () => ({
-  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
-  AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>,
-  AlertTitle: ({ children, ...props }: any) => <div data-testid="alerttitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
 
 import { UsageGate } from '@/components/shared/UsageGate';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+const gate = (usage: number) => (
+  <UsageGate parameterKey="max_students" currentUsage={usage}><span>Add student form</span></UsageGate>
 );
 
 describe('UsageGate', () => {
-  it('renders UsageGate without crashing', () => {
-    const { container } = wrap(<UsageGate parameterKey="max_students" currentUsage={0}><span>content</span></UsageGate>);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    mocks.navigate.mockReset();
+    mocks.plan.isLoading = false;
+    mocks.plan.canPerformAction.mockReset().mockReturnValue({ allowed: true });
+    mocks.plan.getParameter.mockReset().mockReturnValue(100);
+  });
+
+  it('withholds the children while plan features load', () => {
+    mocks.plan.isLoading = true;
+    render(gate(10));
+    expect(screen.queryByText('Add student form')).toBeNull();
+    expect(mocks.plan.canPerformAction).not.toHaveBeenCalled();
+  });
+
+  it('renders the children unchanged well under the limit, checking the given key and usage', () => {
+    render(gate(10));
+    expect(screen.getByText('Add student form')).toBeInTheDocument();
+    expect(screen.queryByText('Approaching Limit')).toBeNull();
+    expect(mocks.plan.canPerformAction).toHaveBeenCalledWith('max_students', 10);
+    expect(mocks.plan.getParameter).toHaveBeenCalledWith('max_students');
+  });
+
+  it('warns at 80% of the limit and still renders the children', () => {
+    render(gate(80));
+    expect(screen.getByText('Approaching Limit')).toBeInTheDocument();
+    expect(screen.getByText(/You're using 80 of 100 max students\./)).toBeInTheDocument();
+    expect(screen.getByText('Add student form')).toBeInTheDocument();
+  });
+
+  it('blocks the children over the limit, shows the reason and usage, and offers an upgrade', () => {
+    mocks.plan.canPerformAction.mockReturnValue({ allowed: false, reason: 'Student limit reached for your plan' });
+    render(gate(100));
+    expect(screen.queryByText('Add student form')).toBeNull();
+    expect(screen.getByText('Usage Limit Reached')).toBeInTheDocument();
+    expect(screen.getByText('Student limit reached for your plan')).toBeInTheDocument();
+    expect(screen.getByText('Current usage: 100 / 100')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Upgrade Plan/ }));
+    expect(mocks.navigate).toHaveBeenCalledWith('/settings');
   });
 });

@@ -5,20 +5,64 @@
  * missing tenant or leaf predicate in the service shows up as a leaked row.
  */
 import { randomUUID } from 'node:crypto';
+import { HttpException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
-type Row = Record<string, any>;
-type Where = Record<string, any>;
+type Row = Record<string, unknown>;
+type Where = Record<string, unknown>;
 
-function matchValue(value: any, cond: any): boolean {
+/** The delegate arguments the authority services send. */
+interface Args {
+  where?: Where;
+  orderBy?: { id?: string };
+  distinct?: string[];
+  take?: number;
+  select?: Record<string, boolean>;
+}
+
+/** Range predicates compare strings, numbers or dates. */
+const rangeKey = (value: unknown) => value as string | number | Date;
+
+function matchValue(value: unknown, cond: unknown): boolean {
   if (cond === null) return value === null || value === undefined;
-  if (cond instanceof Date) return value instanceof Date && value.getTime() === cond.getTime();
+  if (cond instanceof Date)
+    return value instanceof Date && value.getTime() === cond.getTime();
   if (typeof cond === 'object' && !Array.isArray(cond)) {
-    if ('not' in cond && !(cond.not === null ? value !== null && value !== undefined : value !== cond.not)) return false;
-    if ('in' in cond && !cond.in.includes(value)) return false;
-    if ('gt' in cond && !(value !== null && value !== undefined && value > cond.gt)) return false;
-    if ('lt' in cond && !(value !== null && value !== undefined && value < cond.lt)) return false;
-    if ('lte' in cond && !(value !== null && value !== undefined && value <= cond.lte)) return false;
+    if (
+      'not' in cond &&
+      !(cond.not === null
+        ? value !== null && value !== undefined
+        : value !== cond.not)
+    )
+      return false;
+    if ('in' in cond && !(cond.in as unknown[]).includes(value)) return false;
+    if (
+      'gt' in cond &&
+      !(
+        value !== null &&
+        value !== undefined &&
+        rangeKey(value) > rangeKey(cond.gt)
+      )
+    )
+      return false;
+    if (
+      'lt' in cond &&
+      !(
+        value !== null &&
+        value !== undefined &&
+        rangeKey(value) < rangeKey(cond.lt)
+      )
+    )
+      return false;
+    if (
+      'lte' in cond &&
+      !(
+        value !== null &&
+        value !== undefined &&
+        rangeKey(value) <= rangeKey(cond.lte)
+      )
+    )
+      return false;
     return true;
   }
   return value === cond;
@@ -35,17 +79,23 @@ export function matches(row: Row, where: Where = {}): boolean {
 
 function pick(row: Row, select?: Record<string, boolean>): Row {
   if (!select) return { ...row };
-  return Object.fromEntries(Object.keys(select).filter((k) => select[k]).map((k) => [k, row[k] ?? null]));
+  return Object.fromEntries(
+    Object.keys(select)
+      .filter((k) => select[k])
+      .map((k) => [k, row[k] ?? null]),
+  );
 }
 
 function table(rows: Row[], defaults: () => Row = () => ({})) {
-  const ordered = (args: any) => {
+  const ordered = (args?: Args) => {
     let out = rows.filter((r) => matches(r, args?.where));
-    if (args?.orderBy?.id === 'asc') out = [...out].sort((a, b) => (a.id < b.id ? -1 : 1));
-    if (args?.distinct) {
+    if (args?.orderBy?.id === 'asc')
+      out = [...out].sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1));
+    const distinct = args?.distinct;
+    if (distinct) {
       const seen = new Set<string>();
       out = out.filter((r) => {
-        const key = args.distinct.map((k: string) => String(r[k])).join('|');
+        const key = distinct.map((k) => String(r[k])).join('|');
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
@@ -55,25 +105,40 @@ function table(rows: Row[], defaults: () => Row = () => ({})) {
   };
   return {
     rows,
-    findFirst: jest.fn(async (args: any) => {
+    findFirst: jest.fn((args?: Args) => {
       const row = ordered({ ...args, take: 1 })[0];
-      return row ? pick(row, args?.select) : null;
+      return Promise.resolve(row ? pick(row, args?.select) : null);
     }),
-    findMany: jest.fn(async (args: any) => ordered(args).map((r) => pick(r, args?.select))),
-    count: jest.fn(async (args: any) => rows.filter((r) => matches(r, args?.where)).length),
-    create: jest.fn(async (args: any) => {
-      const row = { id: randomUUID(), created_at: new Date(), ...defaults(), ...args.data };
+    findMany: jest.fn((args?: Args) =>
+      Promise.resolve(ordered(args).map((r) => pick(r, args?.select))),
+    ),
+    count: jest.fn((args?: Args) =>
+      Promise.resolve(rows.filter((r) => matches(r, args?.where)).length),
+    ),
+    create: jest.fn((args: Args & { data: Row }) => {
+      const row = {
+        id: randomUUID(),
+        created_at: new Date(),
+        ...defaults(),
+        ...args.data,
+      };
       rows.push(row);
-      return pick(row, args?.select);
+      return Promise.resolve(pick(row, args?.select));
     }),
-    createMany: jest.fn(async (args: any) => {
-      for (const data of args.data) rows.push({ id: randomUUID(), created_at: new Date(), ...defaults(), ...data });
-      return { count: args.data.length };
+    createMany: jest.fn((args: { data: Row[] }) => {
+      for (const data of args.data)
+        rows.push({
+          id: randomUUID(),
+          created_at: new Date(),
+          ...defaults(),
+          ...data,
+        });
+      return Promise.resolve({ count: args.data.length });
     }),
-    updateMany: jest.fn(async (args: any) => {
+    updateMany: jest.fn((args: { where?: Where; data: Row }) => {
       const hit = rows.filter((r) => matches(r, args.where));
       for (const r of hit) Object.assign(r, args.data);
-      return { count: hit.length };
+      return Promise.resolve({ count: hit.length });
     }),
   };
 }
@@ -92,54 +157,116 @@ export function createAuthorityPrisma() {
     { id: LEAF_A, tenant_id: TENANT, name: 'School A', type: 'school' },
     { id: LEAF_B, tenant_id: TENANT, name: 'School B', type: 'school' },
     { id: LEAF_C, tenant_id: TENANT, name: 'School C', type: 'school' },
-    { id: FOREIGN_LEAF, tenant_id: OTHER_TENANT, name: 'Foreign', type: 'school' },
+    {
+      id: FOREIGN_LEAF,
+      tenant_id: OTHER_TENANT,
+      name: 'Foreign',
+      type: 'school',
+    },
   ]);
-  const prisma: any = {
+  const tables = {
     organizations,
     user_roles: table([]),
     staff: table([]),
     staff_leaf_assignments: table([], () => ({
-      effective_to: null, revoked_at: null, revoked_by: null, revocation_reason: null, revocation_intent_id: null,
+      effective_to: null,
+      revoked_at: null,
+      revoked_by: null,
+      revocation_reason: null,
+      revocation_intent_id: null,
     })),
     communication_compositions: table([]),
     communication_audience_snapshots: table([], () => ({
-      denial_reason: null, sandbox_receipt_ref: null, dispatch_intent_id: null, dispatched_by: null, dispatched_at: null,
+      denial_reason: null,
+      sandbox_receipt_ref: null,
+      dispatch_intent_id: null,
+      dispatched_by: null,
+      dispatched_at: null,
     })),
     merchant_bindings: table([], () => ({
-      approved_by: null, approved_at: null, effective_from: null, effective_to: null, revoked_at: null,
-      revoked_by: null, revocation_reason: null, approval_intent_id: null, revocation_intent_id: null,
+      approved_by: null,
+      approved_at: null,
+      effective_from: null,
+      effective_to: null,
+      revoked_at: null,
+      revoked_by: null,
+      revocation_reason: null,
+      approval_intent_id: null,
+      revocation_intent_id: null,
       owner_verification_ref: null,
     })),
     institution_message_consents: table([]),
     audit_logs: table([]),
-    invoices: { groupBy: jest.fn(async () => []) },
+    invoices: { groupBy: jest.fn(() => Promise.resolve([])) },
   };
-  prisma.$transaction = jest.fn(async (fn: (tx: any) => unknown) => fn(prisma));
-  return prisma;
+  // The transaction client is the same object, $transaction included.
+  return Object.assign(tables, {
+    $transaction: jest.fn((fn: (tx: typeof tables) => unknown) =>
+      Promise.resolve(fn(tables)),
+    ),
+  });
 }
 
-export function grantRole(prisma: any, userId: string, organizationId: string | null, role: string, tenantId = TENANT) {
-  prisma.user_roles.rows.push({ id: randomUUID(), user_id: userId, tenant_id: tenantId, organization_id: organizationId, role });
+export type AuthorityPrisma = ReturnType<typeof createAuthorityPrisma>;
+
+export function grantRole(
+  prisma: AuthorityPrisma,
+  userId: string,
+  organizationId: string | null,
+  role: string,
+  tenantId = TENANT,
+) {
+  prisma.user_roles.rows.push({
+    id: randomUUID(),
+    user_id: userId,
+    tenant_id: tenantId,
+    organization_id: organizationId,
+    role,
+  });
 }
 
-export function assignment(prisma: any, row: Row) {
+export function assignment(prisma: AuthorityPrisma, row: Row) {
   prisma.staff_leaf_assignments.rows.push({
-    id: randomUUID(), tenant_id: TENANT, effective_to: null, revoked_at: null, revoked_by: null,
-    revocation_reason: null, revocation_intent_id: null, intent_id: randomUUID(), intent_digest: 'x',
-    created_by: randomUUID(), created_at: new Date(), ...row,
+    id: randomUUID(),
+    tenant_id: TENANT,
+    effective_to: null,
+    revoked_at: null,
+    revoked_by: null,
+    revocation_reason: null,
+    revocation_intent_id: null,
+    intent_id: randomUUID(),
+    intent_digest: 'x',
+    created_by: randomUUID(),
+    created_at: new Date(),
+    ...row,
   });
 }
 
 export function serializationFailure() {
-  return new Prisma.PrismaClientKnownRequestError('serialization failure', { code: 'P2034', clientVersion: 'test' });
+  return new Prisma.PrismaClientKnownRequestError('serialization failure', {
+    code: 'P2034',
+    clientVersion: 'test',
+  });
 }
 
-export async function statusOf(promise: Promise<unknown>): Promise<{ status: number; code?: string }> {
+export async function statusOf(
+  promise: Promise<unknown>,
+): Promise<{ status: number; code?: string }> {
   try {
     await promise;
     return { status: 200 };
-  } catch (error: any) {
-    const body = typeof error?.getResponse === 'function' ? error.getResponse() : {};
-    return { status: typeof error?.getStatus === 'function' ? error.getStatus() : 500, code: body?.code };
+  } catch (error) {
+    if (!(error instanceof HttpException))
+      return { status: 500, code: undefined };
+    const body = error.getResponse();
+    return {
+      status: error.getStatus(),
+      code:
+        typeof body === 'object' &&
+        'code' in body &&
+        typeof body.code === 'string'
+          ? body.code
+          : undefined,
+    };
   }
 }

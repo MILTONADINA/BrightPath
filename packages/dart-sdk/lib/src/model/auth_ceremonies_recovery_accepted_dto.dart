@@ -15,19 +15,17 @@ part 'auth_ceremonies_recovery_accepted_dto.g.dart';
 @BuiltValue()
 abstract class AuthCeremoniesRecoveryAcceptedDto
     implements
-        Built<
-          AuthCeremoniesRecoveryAcceptedDto,
-          AuthCeremoniesRecoveryAcceptedDtoBuilder
-        > {
+        Built<AuthCeremoniesRecoveryAcceptedDto,
+            AuthCeremoniesRecoveryAcceptedDtoBuilder> {
   /// Always true; identical whether or not an account exists
   @BuiltValueField(wireName: r'accepted')
   bool get accepted;
 
   AuthCeremoniesRecoveryAcceptedDto._();
 
-  factory AuthCeremoniesRecoveryAcceptedDto([
-    void updates(AuthCeremoniesRecoveryAcceptedDtoBuilder b),
-  ]) = _$AuthCeremoniesRecoveryAcceptedDto;
+  factory AuthCeremoniesRecoveryAcceptedDto(
+          [void updates(AuthCeremoniesRecoveryAcceptedDtoBuilder b)]) =
+      _$AuthCeremoniesRecoveryAcceptedDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesRecoveryAcceptedDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$AuthCeremoniesRecoveryAcceptedDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesRecoveryAcceptedDto,
-    _$AuthCeremoniesRecoveryAcceptedDto,
+    _$AuthCeremoniesRecoveryAcceptedDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$AuthCeremoniesRecoveryAcceptedDtoSerializer
     AuthCeremoniesRecoveryAcceptedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

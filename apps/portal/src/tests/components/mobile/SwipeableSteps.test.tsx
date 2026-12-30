@@ -30,13 +30,6 @@ const makeSteps = (count: number) =>
 const makeStepIds = (count: number) => Array.from({ length: count }, (_, i) => `step-id-${i}`);
 
 describe('SwipeableSteps', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <SwipeableSteps steps={makeSteps(3)} stepIds={makeStepIds(3)} currentStep={0} onStepChange={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders step content for current step', () => {
     wrap(
       <SwipeableSteps steps={makeSteps(3)} stepIds={makeStepIds(3)} currentStep={0} onStepChange={vi.fn()} />
@@ -130,10 +123,27 @@ describe('SwipeableSteps', () => {
     expect(tabs[1].getAttribute('tabindex')).toBe('-1');
   });
 
-  it('works with single step', () => {
-    const { container } = wrap(
-      <SwipeableSteps steps={makeSteps(1)} stepIds={makeStepIds(1)} currentStep={0} onStepChange={vi.fn()} />
+  it('with a single step shows one tab and arrow keys never change step', () => {
+    const onStepChange = vi.fn();
+    wrap(
+      <SwipeableSteps steps={makeSteps(1)} stepIds={makeStepIds(1)} currentStep={0} onStepChange={onStepChange} />
     );
-    expect(container).toBeTruthy();
+    expect(screen.getAllByRole('tab')).toHaveLength(1);
+    expect(screen.getByRole('tab', { name: 'Go to step 1 of 1' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Step 1 Content')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'ArrowRight' });
+    fireEvent.keyDown(document, { key: 'ArrowLeft' });
+    expect(onStepChange).not.toHaveBeenCalled();
+  });
+
+  it('arrow keys move to the adjacent step from the middle', () => {
+    const onStepChange = vi.fn();
+    wrap(
+      <SwipeableSteps steps={makeSteps(3)} stepIds={makeStepIds(3)} currentStep={1} onStepChange={onStepChange} />
+    );
+    fireEvent.keyDown(document, { key: 'ArrowRight' });
+    expect(onStepChange).toHaveBeenLastCalledWith(2);
+    fireEvent.keyDown(document, { key: 'ArrowLeft' });
+    expect(onStepChange).toHaveBeenLastCalledWith(0);
   });
 });

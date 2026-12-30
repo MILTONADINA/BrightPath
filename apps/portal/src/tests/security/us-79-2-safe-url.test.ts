@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Walks every portal production source and asserts each blank-target link or window.open carries noopener.
 /**
  * US-79.2 (BP-BLUEPRINT-0423-AC-001) - portal output contexts.
  *

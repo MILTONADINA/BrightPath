@@ -1,7 +1,7 @@
 /**
  * Table Components Accessibility Tests
  * Tests table components for WCAG 2.2 AA compliance
- * 
+ *
  * NOTE: Uses real implementations (no mocks) for production readiness
  */
 
@@ -41,11 +41,9 @@ const renderWithProviders = (component: React.ReactElement) => {
       <CssBaseline />
       <ReduxProvider store={store}>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider defaultTheme="system" storageKey="test-theme">
+          <ThemeProvider defaultTheme="system" storageKey="school-hub-theme">
             <BrowserRouter>
-              <AuthProvider>
-                {component}
-              </AuthProvider>
+              <AuthProvider>{component}</AuthProvider>
             </BrowserRouter>
           </ThemeProvider>
         </QueryClientProvider>
@@ -59,12 +57,10 @@ describe('Table Components Accessibility Tests', () => {
   describe('StudentsTable component', () => {
     it('should have accessible table structure', async () => {
       const { StudentsTable } = await import('@/components/students/StudentsTable');
-      const { container } = renderWithProviders(
-        <StudentsTable searchQuery="" />
-      );
+      const { container } = renderWithProviders(<StudentsTable searchQuery="" />);
 
       // Wait for component to fully render
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       const results = await axe(container, {
         rules: {
@@ -78,15 +74,13 @@ describe('Table Components Accessibility Tests', () => {
 
     it('should have accessible action buttons', async () => {
       // Wait for any previous axe run to complete
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
 
       const { StudentsTable } = await import('@/components/students/StudentsTable');
-      const { container } = renderWithProviders(
-        <StudentsTable searchQuery="" />
-      );
+      const { container } = renderWithProviders(<StudentsTable searchQuery="" />);
 
       // Wait for component to fully render
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
 
       const results = await axe(container, {
         rules: {
@@ -106,9 +100,7 @@ describe('Table Components Accessibility Tests', () => {
   describe('PaymentsTable component', () => {
     it('should have accessible table structure', async () => {
       const PaymentsTable = (await import('@/components/finance/PaymentsTable')).default;
-      const { container } = renderWithProviders(
-        <PaymentsTable searchQuery="" />
-      );
+      const { container } = renderWithProviders(<PaymentsTable searchQuery="" />);
 
       const results = await axe(container, {
         rules: {
@@ -124,9 +116,7 @@ describe('Table Components Accessibility Tests', () => {
   describe('GradesTable component', () => {
     it('should have accessible table structure', async () => {
       const GradesTable = (await import('@/components/assessments/GradesTable')).default;
-      const { container } = renderWithProviders(
-        <GradesTable searchQuery="" />
-      );
+      const { container } = renderWithProviders(<GradesTable searchQuery="" />);
 
       const results = await axe(container, {
         rules: {
@@ -141,7 +131,8 @@ describe('Table Components Accessibility Tests', () => {
 
   describe('Table component base', () => {
     it('should have role="table" and aria-label', async () => {
-      const { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } = await import('@/components/ui/table');
+      const { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } =
+        await import('@/components/ui/table');
 
       const { container } = render(
         <Table role="table" aria-label="Test data table">
@@ -193,4 +184,3 @@ describe('Table Components Accessibility Tests', () => {
     });
   });
 });
-

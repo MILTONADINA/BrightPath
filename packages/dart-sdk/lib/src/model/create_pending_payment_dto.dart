@@ -31,9 +31,9 @@ abstract class CreatePendingPaymentDto
 
   CreatePendingPaymentDto._();
 
-  factory CreatePendingPaymentDto([
-    void updates(CreatePendingPaymentDtoBuilder b),
-  ]) = _$CreatePendingPaymentDto;
+  factory CreatePendingPaymentDto(
+          [void updates(CreatePendingPaymentDtoBuilder b)]) =
+      _$CreatePendingPaymentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreatePendingPaymentDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$CreatePendingPaymentDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreatePendingPaymentDto,
-    _$CreatePendingPaymentDto,
+    _$CreatePendingPaymentDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$CreatePendingPaymentDtoSerializer
     CreatePendingPaymentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

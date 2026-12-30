@@ -22,18 +22,33 @@ jest.mock('./consent-scope-grant.helper', () => ({
   sameGrantRequest: jest.fn().mockReturnValue(false),
 }));
 
-const actor = { tenantId: 'tenant-1', userId: 'user-1', organizationId: 'org-1' } as never;
+const actor = {
+  tenantId: 'tenant-1',
+  userId: 'user-1',
+  organizationId: 'org-1',
+} as never;
 
 function dup() {
-  return new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' });
+  return new Prisma.PrismaClientKnownRequestError('dup', {
+    code: 'P2002',
+    clientVersion: 'test',
+  });
 }
 
 describe('consent scope leftover branches', () => {
   it('fails closed when the consent store throws', async () => {
     (checkScopedConsent as jest.Mock).mockRejectedValue(new Error('down'));
-    const service = new ConsentScopeService({} as never, [] as never, {} as never);
+    const service = new ConsentScopeService(
+      {} as never,
+      [] as never,
+      {} as never,
+    );
     await expect(
-      service.check(actor, { operation: 'share', subject_kind: 'student', subject_ref: 'stu-1' } as never),
+      service.check(actor, {
+        operation: 'share',
+        subject_kind: 'student',
+        subject_ref: 'stu-1',
+      } as never),
     ).rejects.toMatchObject({ code: ErrorCode.CONSENT_STORE_UNAVAILABLE });
   });
 
@@ -43,7 +58,11 @@ describe('consent scope leftover branches', () => {
       $transaction: jest.fn().mockRejectedValue(error),
       consent_scope_grants: { findFirst: jest.fn().mockResolvedValue(null) },
     };
-    const service = new ConsentScopeService(prisma as never, [] as never, {} as never);
+    const service = new ConsentScopeService(
+      prisma as never,
+      [] as never,
+      {} as never,
+    );
     await expect(
       service.grant(actor, {
         purpose: 'care',
@@ -61,9 +80,15 @@ describe('consent scope leftover branches', () => {
   it('conflicts when the stored grant is a different request', async () => {
     const prisma = {
       $transaction: jest.fn().mockRejectedValue(dup()),
-      consent_scope_grants: { findFirst: jest.fn().mockResolvedValue({ id: 'grant-1' }) },
+      consent_scope_grants: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'grant-1' }),
+      },
     };
-    const service = new ConsentScopeService(prisma as never, [] as never, {} as never);
+    const service = new ConsentScopeService(
+      prisma as never,
+      [] as never,
+      {} as never,
+    );
     await expect(
       service.grant(actor, {
         purpose: 'care',

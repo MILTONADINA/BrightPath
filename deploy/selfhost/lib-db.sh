@@ -46,6 +46,60 @@ db_exec() {
   docker exec -i "$cid" "$@"
 }
 
+# Storage archives must preserve file-backend metadata (user.* extended attributes).
+# Explicit BP_STORAGE_DIR retains the host-folder path used by existing drills.
+# Otherwise resolve the actual service mount, including a stopped service at restore.
+# BP_STORAGE_CONTAINER selects an isolated target in proofs; never guess a volume name.
+storage_container() {
+  if [ -n "${BP_STORAGE_CONTAINER:-}" ]; then
+    printf '%s\n' "$BP_STORAGE_CONTAINER"
+  else
+    (cd "$SELFHOST_DIR" && docker compose ps --all --quiet storage)
+  fi
+}
+
+storage_check() {
+  local cid
+  if [ -n "${BP_STORAGE_DIR:-}" ]; then
+    [ -d "$BP_STORAGE_DIR" ] && [ -r "$BP_STORAGE_DIR" ] \
+      || { log "BP_STORAGE_DIR is not a readable directory"; return 1; }
+  else
+    cid="$(storage_container)" || return 1
+    [ -n "$cid" ] || { log "no Storage container: create the storage service before backup/restore"; return 1; }
+    docker inspect --format '{{range .Mounts}}{{if eq .Destination "/var/lib/storage"}}{{.Type}}{{end}}{{end}}' "$cid" \
+      | grep -Eq '^(bind|volume)$' || { log "Storage container has no data mount"; return 1; }
+  fi
+}
+
+storage_tar() {
+  local mode="$1" cid image access=ro
+  if [ -n "${BP_STORAGE_DIR:-}" ]; then
+    # GNU tar and macOS bsdtar both support --xattrs; no metadata-dropping fallback.
+    if [ "$mode" = c ]; then
+      tar --xattrs -C "$BP_STORAGE_DIR" -cf - .
+    else
+      tar --xattrs -C "$BP_STORAGE_DIR" -xf -
+    fi
+    return
+  fi
+  cid="$(storage_container)" || return 1
+  [ -n "$cid" ] || { log "no Storage container for archive operation"; return 1; }
+  # The already-pinned gateway image contains GNU tar (Storage's BusyBox tar does not
+  # support xattrs). No new mutable image input and no network or credentials.
+  image="$(awk '/^  api-gw:/{gateway=1; next} gateway && /^  [a-z]/{exit} gateway && /^    image: /{print $2; exit}' "$SELFHOST_DIR/docker-compose.yml")"
+  [[ "$image" =~ ^envoyproxy/envoy:[^@]+@sha256:[0-9a-f]{64}$ ]] || return 1
+  [ "$mode" != x ] || access=rw
+  if [ "$mode" = c ]; then
+    docker run --rm --name "bp-job-storage-archive-$$-$RANDOM" --network none --user 0 \
+      --volumes-from "$cid:$access" --entrypoint tar "$image" \
+      --xattrs --xattrs-include='user.*' -C /var/lib/storage -cf - .
+  else
+    docker run --rm -i --name "bp-job-storage-restore-$$-$RANDOM" --network none --user 0 \
+      --volumes-from "$cid:$access" --entrypoint tar "$image" \
+      --xattrs --xattrs-include='user.*' -C /var/lib/storage -xf -
+  fi
+}
+
 # Waits until the database container answers a query, so a nightly run that starts while the stack is still
 # booting (cron just after a reboot) waits for service order instead of failing the night's backup.
 # BP_DB_WAIT_SECONDS, default 120, `0` to probe once and give up. Bash 3.2 compatible.

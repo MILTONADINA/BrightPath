@@ -116,8 +116,11 @@ describe('FR-026 no product-text surface exposes an unproven transport', () => {
   it('FR-026 marketing page sources state no unproven transport', () => {
     const offenders: string[] = [];
     for (const file of sourceFiles(MARKETING_APP)) {
-      for (const match of transportClaims(readFileSync(file, 'utf8'))) {
-        offenders.push(`${file.slice(MARKETING_APP.length + 1)}: ${match}`);
+      // INV-VERIFY-024: the page text is fed straight to the production claim
+      // analyser, so a regression in findUnsupportedClaims fails this sweep.
+      for (const claim of findUnsupportedClaims(readFileSync(file, 'utf8'))) {
+        if (claim.claimClass !== TRANSPORT) continue;
+        offenders.push(`${file.slice(MARKETING_APP.length + 1)}: ${claim.match}`);
       }
     }
     assert.deepEqual(offenders, []);

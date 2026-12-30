@@ -1,65 +1,58 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+interface Log { id: string; error_type: string; message: string; severity?: string; resolved?: boolean; created_at: string }
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/hooks/useErrorLogs', () => ({
-  useErrorLogs: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const state = vi.hoisted(() => ({
+  value: { errors: [] as Log[] | undefined, isLoading: false, error: null as Error | null, resolveError: vi.fn() },
 }));
 
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
+vi.mock('@/hooks/useErrorLogs', () => ({ useErrorLogs: () => state.value }));
 
 import ErrorLogsDashboard from '@/pages/admin/ErrorLogsDashboard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const stat = (t: string) => screen.getAllByText(t)[0].parentElement?.nextElementSibling?.textContent;
 
 describe('ErrorLogsDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ErrorLogsDashboard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    state.value = { errors: [], isLoading: false, error: null, resolveError: vi.fn() };
+  });
+
+  it('shows a progress indicator while logs load', () => {
+    state.value = { ...state.value, errors: undefined, isLoading: true };
+    render(<ErrorLogsDashboard />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  it('shows the failure title when the logs read fails', () => {
+    state.value = { ...state.value, errors: undefined, error: new Error('down') };
+    render(<ErrorLogsDashboard />);
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.queryByText('Total Errors')).toBeNull();
+  });
+
+  it('shows "No errors" with a zero total when the log is empty', () => {
+    render(<ErrorLogsDashboard />);
+    expect(screen.getByText('No errors')).toBeInTheDocument();
+    expect(stat('Total Errors')).toBe('0');
+  });
+
+  it('counts unresolved/critical/high errors and resolves only open rows, by id', () => {
+    state.value = {
+      ...state.value,
+      errors: [
+        { id: 'e1', error_type: 'DbTimeout', message: 'pool exhausted', severity: 'critical', resolved: false, created_at: '2026-03-01T08:00:00Z' },
+        { id: 'e2', error_type: 'RateLimit', message: 'too many', severity: 'high', resolved: true, created_at: '2026-03-01T09:00:00Z' },
+      ],
+    };
+    render(<ErrorLogsDashboard />);
+    expect(stat('Total Errors')).toBe('2');
+    expect(stat('Unresolved')).toBe('1');
+    expect(stat('Critical')).toBe('1');
+    expect(stat('High')).toBe('1');
+    expect(within(screen.getByRole('row', { name: /RateLimit/ })).getByText('Resolved')).toBeInTheDocument();
+    expect(within(screen.getByRole('row', { name: /RateLimit/ })).queryByRole('button')).toBeNull();
+    fireEvent.click(within(screen.getByRole('row', { name: /DbTimeout/ })).getByRole('button', { name: 'Resolve error' }));
+    expect(state.value.resolveError).toHaveBeenCalledWith('e1');
   });
 });

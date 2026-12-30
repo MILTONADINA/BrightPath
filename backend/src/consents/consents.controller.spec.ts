@@ -48,8 +48,6 @@ describe('ConsentsController', () => {
     controller = module.get(ConsentsController);
   });
 
-  it('is defined', () => expect(controller).toBeDefined());
-
   it('checks consent using the authenticated tenant', async () => {
     prisma.$queryRaw.mockResolvedValueOnce([{ id: 'active-tag' }]);
     await expect(controller.checkConsent(req, 'analytics')).resolves.toEqual({
@@ -174,14 +172,12 @@ describe('ConsentsController', () => {
 describe('ConsentScopeController (feature 83 scoped consent)', () => {
   // Imported lazily so the legacy suite above stays independent of the new
   // module wiring (consent-scope.capabilities is applied by the integrator).
-  /* eslint-disable @typescript-eslint/no-var-requires */
   const { ConsentScopeController } = require('./consent-scope.controller');
   const { ConsentScopeService } = require('./consent-scope.service');
   const {
     ConsentQueuedRecheckService,
     UnregisteredLawfulExceptionVerifier,
   } = require('./consent-queued-recheck.service');
-  /* eslint-enable @typescript-eslint/no-var-requires */
 
   const reflector = new Reflector();
   const proto = ConsentScopeController.prototype;
@@ -226,7 +222,9 @@ describe('ConsentScopeController (feature 83 scoped consent)', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn(),
       },
-      student_guardians: { findFirst: jest.fn().mockResolvedValue({ id: 'l' }) },
+      student_guardians: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'l' }),
+      },
       students: {
         findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
       },
@@ -244,10 +242,16 @@ describe('ConsentScopeController (feature 83 scoped consent)', () => {
   it('FR-007 every scoped consent route is deny-by-default (empty capability grants)', () => {
     for (const handler of ['grant', 'withdraw', 'check'] as const) {
       expect(
-        reflector.getAllAndOverride(ROLES_KEY, [proto[handler], ConsentScopeController]),
+        reflector.getAllAndOverride(ROLES_KEY, [
+          proto[handler],
+          ConsentScopeController,
+        ]),
       ).toEqual([]);
       expect(
-        reflector.getAllAndOverride(SKIP_ROLES_KEY, [proto[handler], ConsentScopeController]),
+        reflector.getAllAndOverride(SKIP_ROLES_KEY, [
+          proto[handler],
+          ConsentScopeController,
+        ]),
       ).toBeUndefined();
     }
   });
@@ -264,7 +268,9 @@ describe('ConsentScopeController (feature 83 scoped consent)', () => {
         subject_ref: 'student-1',
       }),
     ).resolves.toEqual({ valid: true, code: null });
-    expect(db.consent_scope_grants.findFirst.mock.calls[0][0].where).toMatchObject({
+    expect(
+      db.consent_scope_grants.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
       tenant_id: 'tenant-a',
       organization_id: { in: ['school-1'] },
     });
@@ -308,7 +314,10 @@ describe('ConsentScopeController (feature 83 scoped consent)', () => {
       new ConsentScopeService(db, registry, ageResolver),
     );
     await expect(
-      controller.withdraw(user, req, 'g1', { intent_id: 'w-1', expected_version: 1 }),
+      controller.withdraw(user, req, 'g1', {
+        intent_id: 'w-1',
+        expected_version: 1,
+      }),
     ).resolves.toMatchObject({ id: 'g1', version: 2 });
     expect(db.audit_logs.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -347,7 +356,10 @@ describe('ConsentScopeController (feature 83 scoped consent)', () => {
       new ConsentScopeService(db, registry, ageResolver),
     );
     await expect(
-      controller.withdraw(user, req, 'g1', { intent_id: 'w-2', expected_version: 7 }),
+      controller.withdraw(user, req, 'g1', {
+        intent_id: 'w-2',
+        expected_version: 7,
+      }),
     ).rejects.toMatchObject({ code: 'CONSENT.GRANT.VERSION_STALE' });
     expect(db.consent_scope_grants.updateMany).not.toHaveBeenCalled();
     expect(db.audit_logs.create).not.toHaveBeenCalled();
@@ -385,21 +397,29 @@ describe('graph-alumni-directory-mentorship D3 contract', () => {
   function ledgerHarness() {
     const active = new Set<string>();
     const sqlOf = (args: unknown[]): { text: string; values: unknown[] } => {
-      const first = args[0] as { strings?: string[]; values?: unknown[] } | string[];
-      if (Array.isArray(first)) return { text: first.join(' '), values: args.slice(1) };
-      return { text: (first.strings ?? []).join(' '), values: first.values ?? [] };
+      const first = args[0] as
+        { strings?: string[]; values?: unknown[] } | string[];
+      if (Array.isArray(first))
+        return { text: first.join(' '), values: args.slice(1) };
+      return {
+        text: (first.strings ?? []).join(' '),
+        values: first.values ?? [],
+      };
     };
-    const keyOf = (values: unknown[]) => `${values[0]}|${values[1]}|${values[2]}`;
+    const keyOf = (values: unknown[]) =>
+      `${values[0]}|${values[1]}|${values[2]}`;
     const tx = {
       $queryRaw: jest.fn(async (...args: unknown[]) => {
         const { text, values } = sqlOf(args);
-        if (text.includes('granted = true')) return active.has(keyOf(values)) ? [{ id: 'c' }] : [];
+        if (text.includes('granted = true'))
+          return active.has(keyOf(values)) ? [{ id: 'c' }] : [];
         return [];
       }),
       $executeRaw: jest.fn(async (...args: unknown[]) => {
         const { text, values } = sqlOf(args);
         if (text.includes('pg_advisory_xact_lock')) return 0;
-        if (text.includes('UPDATE')) return active.delete(keyOf(values)) ? 1 : 0;
+        if (text.includes('UPDATE'))
+          return active.delete(keyOf(values)) ? 1 : 0;
         if (text.includes('INSERT') && text.includes('granted, granted_at')) {
           // INSERT values order: user, tenant, type -> normalise to tenant|user|type
           active.add(`${values[1]}|${values[0]}|${values[2]}`);
@@ -416,28 +436,47 @@ describe('graph-alumni-directory-mentorship D3 contract', () => {
       $transaction: jest.fn((cb: (t: typeof tx) => unknown) => cb(tx)),
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
     };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const ctrl = new ConsentsController(new ConsentsService(prisma as any));
     return { ctrl, prisma, tx };
   }
 
   it('BP-BLUEPRINT-0715-AC-001 Withdrawal applies to every boundary', async () => {
     const { ctrl, prisma } = ledgerHarness();
-    const alumnus = { user: { sub: '00000000-0000-4000-8000-0000000000a1', tenant_id: '00000000-0000-4000-8000-0000000000f1' } } as any;
-    const other = { user: { sub: '00000000-0000-4000-8000-0000000000a2', tenant_id: alumnus.user.tenant_id } } as any;
+    const alumnus = {
+      user: {
+        sub: '00000000-0000-4000-8000-0000000000a1',
+        tenant_id: '00000000-0000-4000-8000-0000000000f1',
+      },
+    } as any;
+    const other = {
+      user: {
+        sub: '00000000-0000-4000-8000-0000000000a2',
+        tenant_id: alumnus.user.tenant_id,
+      },
+    } as any;
 
     await ctrl.grantConsent(alumnus, { type: 'alumni_directory' } as any);
     await ctrl.grantConsent(other, { type: 'alumni_directory' } as any);
-    await expect(ctrl.checkConsent(alumnus, 'alumni_directory')).resolves.toEqual({ opted_in: true });
+    await expect(
+      ctrl.checkConsent(alumnus, 'alumni_directory'),
+    ).resolves.toEqual({ opted_in: true });
 
     // Withdrawal is self-service and binds to the token identity and tenant.
-    await expect(ctrl.revokeConsent(alumnus, { type: 'alumni_directory' } as any)).resolves.toEqual({ success: true });
+    await expect(
+      ctrl.revokeConsent(alumnus, { type: 'alumni_directory' } as any),
+    ).resolves.toEqual({ success: true });
     // The very next boundary read applies it: no cached opt-in survives.
-    await expect(ctrl.checkConsent(alumnus, 'alumni_directory')).resolves.toEqual({ opted_in: false });
+    await expect(
+      ctrl.checkConsent(alumnus, 'alumni_directory'),
+    ).resolves.toEqual({ opted_in: false });
     // ...and only the withdrawing alumnus is affected.
-    await expect(ctrl.checkConsent(other, 'alumni_directory')).resolves.toEqual({ opted_in: true });
+    await expect(ctrl.checkConsent(other, 'alumni_directory')).resolves.toEqual(
+      { opted_in: true },
+    );
     const calls = prisma.$queryRaw.mock.calls;
-    const checkSql = (calls[calls.length - 1][0] as unknown as string[]).join(' ');
+    const checkSql = (calls[calls.length - 1][0] as unknown as string[]).join(
+      ' ',
+    );
     expect(checkSql).toContain('revoked_at IS NULL');
     expect(checkSql).toContain('tenant_id =');
 
@@ -445,19 +484,80 @@ describe('graph-alumni-directory-mentorship D3 contract', () => {
     // alumni label (STAFF audience on a revoked grant) never re-admits it.
     const at = new Date('2026-11-10T12:00:00Z');
     const withdrawn: FieldGrant = {
-      field: 'EMPLOYER', audience: 'STAFF', purpose: 'DIRECTORY',
-      windowStart: new Date('2026-01-01T00:00:00Z'), windowEnd: null, revokedAt: new Date('2026-11-10T11:59:00Z'),
+      field: 'EMPLOYER',
+      audience: 'STAFF',
+      purpose: 'DIRECTORY',
+      windowStart: new Date('2026-01-01T00:00:00Z'),
+      windowEnd: null,
+      revokedAt: new Date('2026-11-10T11:59:00Z'),
     };
-    const boundaries: BoundaryKind[] = ['LOOKUP', 'SEARCH', 'COUNT', 'EXPORT', 'CACHE', 'QUEUED_COMMUNICATION'];
+    const boundaries: BoundaryKind[] = [
+      'LOOKUP',
+      'SEARCH',
+      'COUNT',
+      'EXPORT',
+      'CACHE',
+      'QUEUED_COMMUNICATION',
+    ];
     for (const b of boundaries) {
       expect(
-        boundaryAllowsField(b, { grants: [withdrawn], discoverySuspended: false, relationshipActive: true }, 'EMPLOYER', 'STAFF', 'DIRECTORY', at),
+        boundaryAllowsField(
+          b,
+          {
+            grants: [withdrawn],
+            discoverySuspended: false,
+            relationshipActive: true,
+          },
+          'EMPLOYER',
+          'STAFF',
+          'DIRECTORY',
+          at,
+        ),
       ).toBe(false);
       // audience change, removed relationship and compromise deny too.
       const live = { ...withdrawn, revokedAt: null };
-      expect(boundaryAllowsField(b, { grants: [live], discoverySuspended: false, relationshipActive: true }, 'EMPLOYER', 'SAME_SCHOOL_ALUMNI', 'DIRECTORY', at)).toBe(false);
-      expect(boundaryAllowsField(b, { grants: [live], discoverySuspended: false, relationshipActive: false }, 'EMPLOYER', 'STAFF', 'DIRECTORY', at)).toBe(false);
-      expect(boundaryAllowsField(b, { grants: [live], discoverySuspended: true, relationshipActive: true }, 'EMPLOYER', 'STAFF', 'DIRECTORY', at)).toBe(false);
+      expect(
+        boundaryAllowsField(
+          b,
+          {
+            grants: [live],
+            discoverySuspended: false,
+            relationshipActive: true,
+          },
+          'EMPLOYER',
+          'SAME_SCHOOL_ALUMNI',
+          'DIRECTORY',
+          at,
+        ),
+      ).toBe(false);
+      expect(
+        boundaryAllowsField(
+          b,
+          {
+            grants: [live],
+            discoverySuspended: false,
+            relationshipActive: false,
+          },
+          'EMPLOYER',
+          'STAFF',
+          'DIRECTORY',
+          at,
+        ),
+      ).toBe(false);
+      expect(
+        boundaryAllowsField(
+          b,
+          {
+            grants: [live],
+            discoverySuspended: true,
+            relationshipActive: true,
+          },
+          'EMPLOYER',
+          'STAFF',
+          'DIRECTORY',
+          at,
+        ),
+      ).toBe(false);
     }
   });
 });

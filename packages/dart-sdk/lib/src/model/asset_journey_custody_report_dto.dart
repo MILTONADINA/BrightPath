@@ -23,10 +23,8 @@ part 'asset_journey_custody_report_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyCustodyReportDto
     implements
-        Built<
-          AssetJourneyCustodyReportDto,
-          AssetJourneyCustodyReportDtoBuilder
-        > {
+        Built<AssetJourneyCustodyReportDto,
+            AssetJourneyCustodyReportDtoBuilder> {
   @BuiltValueField(wireName: r'cohort')
   AssetJourneyCustodyCohortDto get cohort;
 
@@ -41,9 +39,9 @@ abstract class AssetJourneyCustodyReportDto
 
   AssetJourneyCustodyReportDto._();
 
-  factory AssetJourneyCustodyReportDto([
-    void updates(AssetJourneyCustodyReportDtoBuilder b),
-  ]) = _$AssetJourneyCustodyReportDto;
+  factory AssetJourneyCustodyReportDto(
+          [void updates(AssetJourneyCustodyReportDtoBuilder b)]) =
+      _$AssetJourneyCustodyReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyCustodyReportDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$AssetJourneyCustodyReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyCustodyReportDto,
-    _$AssetJourneyCustodyReportDto,
+    _$AssetJourneyCustodyReportDto
   ];
 
   @override
@@ -82,9 +80,8 @@ class _$AssetJourneyCustodyReportDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetJourneyCustodyRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetJourneyCustodyRowDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -99,11 +96,9 @@ class _$AssetJourneyCustodyReportDtoSerializer
     AssetJourneyCustodyReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -135,9 +130,8 @@ class _$AssetJourneyCustodyReportDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetJourneyCustodyRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetJourneyCustodyRowDto)]),
           ) as BuiltList<AssetJourneyCustodyRowDto>;
           result.data.replace(valueDes);
           break;

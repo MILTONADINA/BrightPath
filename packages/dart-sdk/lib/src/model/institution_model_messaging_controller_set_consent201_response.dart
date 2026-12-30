@@ -20,10 +20,8 @@ part 'institution_model_messaging_controller_set_consent201_response.g.dart';
 @BuiltValue()
 abstract class InstitutionModelMessagingControllerSetConsent201Response
     implements
-        Built<
-          InstitutionModelMessagingControllerSetConsent201Response,
-          InstitutionModelMessagingControllerSetConsent201ResponseBuilder
-        > {
+        Built<InstitutionModelMessagingControllerSetConsent201Response,
+            InstitutionModelMessagingControllerSetConsent201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class InstitutionModelMessagingControllerSetConsent201Response
 
   InstitutionModelMessagingControllerSetConsent201Response._();
 
-  factory InstitutionModelMessagingControllerSetConsent201Response([
-    void updates(
-      InstitutionModelMessagingControllerSetConsent201ResponseBuilder b,
-    ),
-  ]) = _$InstitutionModelMessagingControllerSetConsent201Response;
+  factory InstitutionModelMessagingControllerSetConsent201Response(
+      [void updates(
+          InstitutionModelMessagingControllerSetConsent201ResponseBuilder
+              b)]) = _$InstitutionModelMessagingControllerSetConsent201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InstitutionModelMessagingControllerSetConsent201ResponseBuilder b,
-  ) => b;
+          InstitutionModelMessagingControllerSetConsent201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InstitutionModelMessagingControllerSetConsent201Response>
-  get serializer =>
-      _$InstitutionModelMessagingControllerSetConsent201ResponseSerializer();
+      get serializer =>
+          _$InstitutionModelMessagingControllerSetConsent201ResponseSerializer();
 }
 
 class _$InstitutionModelMessagingControllerSetConsent201ResponseSerializer
     implements
         PrimitiveSerializer<
-          InstitutionModelMessagingControllerSetConsent201Response
-        > {
+            InstitutionModelMessagingControllerSetConsent201Response> {
   @override
   final Iterable<Type> types = const [
     InstitutionModelMessagingControllerSetConsent201Response,
-    _$InstitutionModelMessagingControllerSetConsent201Response,
+    _$InstitutionModelMessagingControllerSetConsent201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$InstitutionModelMessagingControllerSetConsent201ResponseSerializer
     InstitutionModelMessagingControllerSetConsent201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$InstitutionModelMessagingControllerSetConsent201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required InstitutionModelMessagingControllerSetConsent201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$InstitutionModelMessagingControllerSetConsent201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelMessageConsentRecordDto,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelMessageConsentRecordDto),
           ) as InstitutionModelMessageConsentRecordDto;
           result.data.replace(valueDes);
           break;

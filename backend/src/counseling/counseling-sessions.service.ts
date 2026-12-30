@@ -179,7 +179,7 @@ export class CounselingSessionsService {
     if (dto.follow_up_date)
       data.follow_up_date = toDateOnly(dto.follow_up_date);
     const row = await this.prisma.counseling_sessions.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data,
     });
     return composeSession(this.prisma, row);

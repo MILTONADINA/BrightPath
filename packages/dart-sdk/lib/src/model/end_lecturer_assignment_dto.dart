@@ -31,9 +31,9 @@ abstract class EndLecturerAssignmentDto
 
   EndLecturerAssignmentDto._();
 
-  factory EndLecturerAssignmentDto([
-    void updates(EndLecturerAssignmentDtoBuilder b),
-  ]) = _$EndLecturerAssignmentDto;
+  factory EndLecturerAssignmentDto(
+          [void updates(EndLecturerAssignmentDtoBuilder b)]) =
+      _$EndLecturerAssignmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EndLecturerAssignmentDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$EndLecturerAssignmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     EndLecturerAssignmentDto,
-    _$EndLecturerAssignmentDto,
+    _$EndLecturerAssignmentDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$EndLecturerAssignmentDtoSerializer
     EndLecturerAssignmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

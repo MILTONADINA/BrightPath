@@ -26,6 +26,7 @@ import {
 } from './boarding-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { BoardingBedAllocationView } from './dto/boarding-residence-response.dto';
 
 /**
  * The /boarding/placements contract (BP-BOARDING-PLACE-001, US-06.2). It runs
@@ -46,7 +47,11 @@ export class BoardingPlacementsController {
     summary:
       'Place a learner in a bed under the school placement policy (idempotent by intent_id); requires BOARDING_PLACE for the dormitory',
   })
-  @ApiResponse({ status: 201, description: 'Placement recorded' })
+  @ApiResponse({
+    status: 201,
+    type: BoardingBedAllocationView,
+    description: 'Placement recorded',
+  })
   @ApiConflictResponse({
     description:
       'BED_TAKEN, CAPACITY_EXCEEDED or PLACEMENT_POLICY_NOT_CONFIGURED',
@@ -77,7 +82,11 @@ export class BoardingPlacementsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'End a placement; its history is retained' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Placement ended' })
+  @ApiResponse({
+    status: 200,
+    type: BoardingBedAllocationView,
+    description: 'Placement ended',
+  })
   endPlacement(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: EndPlacementDto,

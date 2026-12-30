@@ -280,10 +280,14 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       ]),
     );
     // And the claimed journey's traffic is refused (fail closed, unchanged).
-    expect(() => guard.canActivate(context)).toThrow(ServiceUnavailableException);
+    expect(() => guard.canActivate(context)).toThrow(
+      ServiceUnavailableException,
+    );
     expect(() => guard.canActivate(context)).toThrow(
       expect.objectContaining({
-        response: expect.objectContaining({ code: 'RELEASE_AUTHORITY_UNAVAILABLE' }),
+        response: expect.objectContaining({
+          code: 'RELEASE_AUTHORITY_UNAVAILABLE',
+        }),
       }),
     );
     expect(reader.snapshot).toHaveBeenCalledWith(JOURNEY, environment);
@@ -307,7 +311,9 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     );
 
     // Each missing facet alone blocks the completion claim.
-    const complete = (facets: ReleaseEvidenceSnapshot['claim']['evidenced_facets']) => ({
+    const complete = (
+      facets: ReleaseEvidenceSnapshot['claim']['evidenced_facets'],
+    ) => ({
       claim: {
         ...claim,
         evidenced_facets: facets,
@@ -321,7 +327,13 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
         record('OBSERVATION_WINDOW', { environment }),
       ],
     });
-    const all = ['locale', 'state', 'accessibility', 'recovery', 'representative_task'] as const;
+    const all = [
+      'locale',
+      'state',
+      'accessibility',
+      'recovery',
+      'representative_task',
+    ] as const;
     for (const dropped of all) {
       const partial = guard.evaluateJourneyCompletion(
         JOURNEY,
@@ -347,9 +359,15 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       reflectorFor(JOURNEY),
       readerOf(complete(all)),
     );
-    expect(fullGuard.evaluateJourneyCompletion(JOURNEY).release_accepted).toBe(true);
-    expect(() => fullGuard.canActivate(context)).toThrow(ServiceUnavailableException);
-    expect(releaseEvidenceDecision(JOURNEY, complete(all), environment)).toMatchObject({
+    expect(fullGuard.evaluateJourneyCompletion(JOURNEY).release_accepted).toBe(
+      true,
+    );
+    expect(() => fullGuard.canActivate(context)).toThrow(
+      ServiceUnavailableException,
+    );
+    expect(
+      releaseEvidenceDecision(JOURNEY, complete(all), environment),
+    ).toMatchObject({
       serve: false,
       reason: 'SIGNED_PROFILE_AUTHORITY_ABSENT',
       release_accepted: true,
@@ -378,19 +396,40 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       completed_end_to_end: true,
       artifact_digest: digest(7),
     };
-    expect(attendanceNarrowingVerdict({ rows, measurement: measured })).not.toBeNull();
-    expect(attendanceNarrowingVerdict({ rows, measurement: measured }, 'named-phone')).toBeNull();
     expect(
-      attendanceNarrowingVerdict({ rows, measurement: { ...measured, learners: 49 } }, 'named-phone'),
+      attendanceNarrowingVerdict({ rows, measurement: measured }),
+    ).not.toBeNull();
+    expect(
+      attendanceNarrowingVerdict(
+        { rows, measurement: measured },
+        'named-phone',
+      ),
+    ).toBeNull();
+    expect(
+      attendanceNarrowingVerdict(
+        { rows, measurement: { ...measured, learners: 49 } },
+        'named-phone',
+      ),
     ).not.toBeNull();
 
     // No evidence source, or a failing one, is no evidence.
-    expect(new ReleaseAdmissionGuard(reflectorFor(JOURNEY)).evaluateJourneyCompletion(JOURNEY))
-      .toMatchObject({ reason: 'NO_EVIDENCE', release_accepted: false });
-    const throwing = { snapshot: jest.fn(() => { throw new Error('db down'); }) };
+    expect(
+      new ReleaseAdmissionGuard(
+        reflectorFor(JOURNEY),
+      ).evaluateJourneyCompletion(JOURNEY),
+    ).toMatchObject({ reason: 'NO_EVIDENCE', release_accepted: false });
+    const throwing = {
+      snapshot: jest.fn(() => {
+        throw new Error('db down');
+      }),
+    };
     const failing = new ReleaseAdmissionGuard(reflectorFor(JOURNEY), throwing);
-    expect(failing.evaluateJourneyCompletion(JOURNEY).reason).toBe('NO_EVIDENCE');
-    expect(() => failing.canActivate(context)).toThrow(ServiceUnavailableException);
+    expect(failing.evaluateJourneyCompletion(JOURNEY).reason).toBe(
+      'NO_EVIDENCE',
+    );
+    expect(() => failing.canActivate(context)).toThrow(
+      ServiceUnavailableException,
+    );
   });
 });
 
@@ -422,10 +461,18 @@ describe('BPB-API-AUTHORITY journey', () => {
     const evidence = {
       artifact_digest: digest,
       behavior: [
-        { operation_key: 'GET /v1/fixture/present', passed: true, artifact_digest: digest },
+        {
+          operation_key: 'GET /v1/fixture/present',
+          passed: true,
+          artifact_digest: digest,
+        },
       ],
       release: [
-        { operation_key: 'GET /v1/fixture/present', chain_complete: true, artifact_digest: digest },
+        {
+          operation_key: 'GET /v1/fixture/present',
+          chain_complete: true,
+          artifact_digest: digest,
+        },
       ],
       handler_contract_violations: [],
     };
@@ -453,7 +500,9 @@ describe('BPB-API-AUTHORITY journey', () => {
     expect(present?.schema_present.current).toBe(true);
     expect(present?.admission).toBe('DENIED_NO_SIGNED_DECISION');
     expect(
-      unsigned.entries.every((e) => e.admission !== 'ADMITTED_BY_SIGNED_RELEASE_DECISION'),
+      unsigned.entries.every(
+        (e) => e.admission !== 'ADMITTED_BY_SIGNED_RELEASE_DECISION',
+      ),
     ).toBe(true);
 
     // Even under an injected verifier, a route absent from the decision is denied.
@@ -467,10 +516,16 @@ describe('BPB-API-AUTHORITY journey', () => {
     const admissions = Object.fromEntries(
       signed.entries.map((e) => [e.operation_key, e.admission]),
     );
-    expect(admissions['GET /v1/fixture/present']).toBe('DENIED_NOT_IN_RELEASE_DECISION');
-    expect(admissions['GET /v1/fixture/admitted']).toBe('ADMITTED_BY_SIGNED_RELEASE_DECISION');
+    expect(admissions['GET /v1/fixture/present']).toBe(
+      'DENIED_NOT_IN_RELEASE_DECISION',
+    );
+    expect(admissions['GET /v1/fixture/admitted']).toBe(
+      'ADMITTED_BY_SIGNED_RELEASE_DECISION',
+    );
     // No field of the report reads as "available", "works" or "released".
-    expect(JSON.stringify(signed)).not.toMatch(/"(available|works|released|approved)"\s*:/i);
+    expect(JSON.stringify(signed)).not.toMatch(
+      /"(available|works|released|approved)"\s*:/i,
+    );
 
     // At runtime the release-admission boundary denies the unmarked route too.
     process.env.NODE_ENV = 'production';
@@ -481,9 +536,9 @@ describe('BPB-API-AUTHORITY journey', () => {
       getHandler: () => function presentRoute() {},
       getClass: () => class FixtureController {},
     } as unknown as ExecutionContext;
-    expect(() => new ReleaseAdmissionGuard(reflector).canActivate(context)).toThrow(
-      ServiceUnavailableException,
-    );
+    expect(() =>
+      new ReleaseAdmissionGuard(reflector).canActivate(context),
+    ).toThrow(ServiceUnavailableException);
   });
 });
 

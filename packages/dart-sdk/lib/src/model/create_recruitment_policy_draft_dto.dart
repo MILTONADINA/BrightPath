@@ -19,10 +19,8 @@ part 'create_recruitment_policy_draft_dto.g.dart';
 @BuiltValue()
 abstract class CreateRecruitmentPolicyDraftDto
     implements
-        Built<
-          CreateRecruitmentPolicyDraftDto,
-          CreateRecruitmentPolicyDraftDtoBuilder
-        > {
+        Built<CreateRecruitmentPolicyDraftDto,
+            CreateRecruitmentPolicyDraftDtoBuilder> {
   /// Client intent id; a replay returns the same draft.
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -38,14 +36,14 @@ abstract class CreateRecruitmentPolicyDraftDto
   /// The minimum application fields this school requires; empty until the school decides (publication refuses an empty list).
   @BuiltValueField(wireName: r'required_application_fields')
   BuiltList<CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum>
-  get requiredApplicationFields;
+      get requiredApplicationFields;
   // enum requiredApplicationFieldsEnum {  full_name,  contact_email,  contact_phone,  employment_history,  qualifications,  availability,  cv_file_ref,  };
 
   CreateRecruitmentPolicyDraftDto._();
 
-  factory CreateRecruitmentPolicyDraftDto([
-    void updates(CreateRecruitmentPolicyDraftDtoBuilder b),
-  ]) = _$CreateRecruitmentPolicyDraftDto;
+  factory CreateRecruitmentPolicyDraftDto(
+          [void updates(CreateRecruitmentPolicyDraftDtoBuilder b)]) =
+      _$CreateRecruitmentPolicyDraftDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateRecruitmentPolicyDraftDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$CreateRecruitmentPolicyDraftDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateRecruitmentPolicyDraftDto,
-    _$CreateRecruitmentPolicyDraftDto,
+    _$CreateRecruitmentPolicyDraftDto
   ];
 
   @override
@@ -90,7 +88,7 @@ class _$CreateRecruitmentPolicyDraftDtoSerializer
     yield serializers.serialize(
       object.requiredApplicationFields,
       specifiedType: const FullType(BuiltList, [
-        FullType(CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum),
+        FullType(CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum)
       ]),
     );
   }
@@ -101,11 +99,9 @@ class _$CreateRecruitmentPolicyDraftDtoSerializer
     CreateRecruitmentPolicyDraftDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,17 +138,14 @@ class _$CreateRecruitmentPolicyDraftDtoSerializer
           result.policyReference = valueDes;
           break;
         case r'required_application_fields':
-          final valueDes =
-              serializers.deserialize(
-                value,
-                specifiedType: const FullType(BuiltList, [
-                  FullType(
-                    CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum,
-                  ),
-                ]),
-              ) as BuiltList<
-                CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum
-              >;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(
+                  CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum)
+            ]),
+          ) as BuiltList<
+              CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum>;
           result.requiredApplicationFields.replace(valueDes);
           break;
         default:
@@ -188,49 +181,47 @@ class CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'full_name')
   static const CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum
-  fullName =
+      fullName =
       _$createRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum_fullName;
   @BuiltValueEnumConst(wireName: r'contact_email')
   static const CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum
-  contactEmail =
+      contactEmail =
       _$createRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum_contactEmail;
   @BuiltValueEnumConst(wireName: r'contact_phone')
   static const CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum
-  contactPhone =
+      contactPhone =
       _$createRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum_contactPhone;
   @BuiltValueEnumConst(wireName: r'employment_history')
   static const CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum
-  employmentHistory =
+      employmentHistory =
       _$createRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum_employmentHistory;
   @BuiltValueEnumConst(wireName: r'qualifications')
   static const CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum
-  qualifications =
+      qualifications =
       _$createRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum_qualifications;
   @BuiltValueEnumConst(wireName: r'availability')
   static const CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum
-  availability =
+      availability =
       _$createRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum_availability;
   @BuiltValueEnumConst(wireName: r'cv_file_ref')
   static const CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum
-  cvFileRef =
+      cvFileRef =
       _$createRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum_cvFileRef;
 
   static Serializer<
-    CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum
-  >
-  get serializer =>
-      _$createRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnumSerializer;
+          CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum>
+      get serializer =>
+          _$createRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnumSerializer;
 
   const CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum>
-  get values =>
-      _$createRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnumValues;
+      get values =>
+          _$createRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnumValues;
   static CreateRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnum valueOf(
-    String name,
-  ) => _$createRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$createRecruitmentPolicyDraftDtoRequiredApplicationFieldsEnumValueOf(
+          name);
 }

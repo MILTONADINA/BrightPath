@@ -25,7 +25,10 @@ import type { PrismaService } from '../../prisma/prisma.service';
 
 /** The one method this path needs from LmsVideoWebhookService. */
 export interface LmsVideoHeldCallbackReleaser {
-  releaseHeld(account: LmsVideoCallbackAccount, providerSessionRef: string): Promise<number>;
+  releaseHeld(
+    account: LmsVideoCallbackAccount,
+    providerSessionRef: string,
+  ): Promise<number>;
 }
 
 /** Opaque counters (no tenant, account ref, session ref or participant). */
@@ -90,9 +93,17 @@ export async function releaseHeldAfterReconcile(
       },
     });
     if (!row?.provider_session_ref) return 0;
-    const applied = await releaser.releaseHeld(releaseAccountFor(row), row.provider_session_ref);
+    const applied = await releaser.releaseHeld(
+      releaseAccountFor(row),
+      row.provider_session_ref,
+    );
     if (applied > 0) {
-      logger.log(JSON.stringify({ metric: LMS_VIDEO_RELEASE_SIGNALS.released, count: applied }));
+      logger.log(
+        JSON.stringify({
+          metric: LMS_VIDEO_RELEASE_SIGNALS.released,
+          count: applied,
+        }),
+      );
     }
     return applied;
   } catch {
@@ -102,8 +113,17 @@ export async function releaseHeldAfterReconcile(
 }
 
 /** The failure record: no error text, payload, account or provider identifiers. */
-function recordReleaseRetry(audit: AuditService, logger: Logger, session: ReconciledSessionScope): void {
-  logger.warn(JSON.stringify({ metric: LMS_VIDEO_RELEASE_SIGNALS.releaseRetry, reason: 'release_failed' }));
+function recordReleaseRetry(
+  audit: AuditService,
+  logger: Logger,
+  session: ReconciledSessionScope,
+): void {
+  logger.warn(
+    JSON.stringify({
+      metric: LMS_VIDEO_RELEASE_SIGNALS.releaseRetry,
+      reason: 'release_failed',
+    }),
+  );
   try {
     audit.log({
       tenantId: session.tenant_id,
@@ -112,7 +132,10 @@ function recordReleaseRetry(audit: AuditService, logger: Logger, session: Reconc
       resourceType: 'LmsProviderSession',
       resourceId: session.id,
       schoolId: session.organization_id,
-      changes: { event: 'held_callback_release_failed', retry: 'next_reconcile_pass' },
+      changes: {
+        event: 'held_callback_release_failed',
+        retry: 'next_reconcile_pass',
+      },
     });
   } catch {
     // audit.log is fire-and-forget; a synchronous throw must not fail scheduling.

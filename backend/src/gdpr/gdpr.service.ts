@@ -15,8 +15,12 @@ export class GdprService {
     private readonly prisma: PrismaService,
   ) {}
 
-  findConsentsByUser(userId: string, tenantId: string) {
-    return this.consentsService.findConsentsByUser(userId, tenantId);
+  findConsentsByUser(
+    userId: string,
+    tenantId: string,
+    actor?: GdprActorContext,
+  ) {
+    return this.consentsService.findConsentsByUser(userId, tenantId, actor);
   }
 
   upsertConsent(
@@ -24,17 +28,29 @@ export class GdprService {
     consentType: string,
     granted: boolean,
     tenantId: string,
+    actor?: GdprActorContext,
   ) {
     return this.consentsService.upsertConsent(
       userId,
       consentType,
       granted,
       tenantId,
+      actor,
     );
   }
 
-  updateConsent(consentId: string, granted: boolean, tenantId: string) {
-    return this.consentsService.updateConsent(consentId, granted, tenantId);
+  updateConsent(
+    consentId: string,
+    granted: boolean,
+    tenantId: string,
+    actor?: GdprActorContext,
+  ) {
+    return this.consentsService.updateConsent(
+      consentId,
+      granted,
+      tenantId,
+      actor,
+    );
   }
 
   requestDataExport(
@@ -68,7 +84,11 @@ export class GdprService {
    * staff) opens a review case for the school and erases nothing; see
    * gdpr-self-erasure-case.helper.
    */
-  requestSelfDataErasure(userId: string, reason: string | null, tenantId: string) {
+  requestSelfDataErasure(
+    userId: string,
+    reason: string | null,
+    tenantId: string,
+  ) {
     return openSelfErasureCase(this.prisma, userId, tenantId, reason);
   }
 }

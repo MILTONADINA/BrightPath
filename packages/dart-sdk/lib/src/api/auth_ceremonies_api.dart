@@ -51,9 +51,9 @@ class AuthCeremoniesApi {
   /// Returns a [Future] containing a [Response] with a [ApplicationIntakeControllerSubmit202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApplicationIntakeControllerSubmit202Response>>
-  applicationIntakeControllerSubmit({
+      applicationIntakeControllerSubmit({
     required AuthCeremoniesSubmitApplicationDto
-    authCeremoniesSubmitApplicationDto,
+        authCeremoniesSubmitApplicationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -64,10 +64,16 @@ class AuthCeremoniesApi {
     final _path = r'/api/v1/applications';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -79,13 +85,14 @@ class AuthCeremoniesApi {
 
     try {
       const _type = FullType(AuthCeremoniesSubmitApplicationDto);
-      _bodyData = _serializers.serialize(
-        authCeremoniesSubmitApplicationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(authCeremoniesSubmitApplicationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -109,9 +116,8 @@ class AuthCeremoniesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApplicationIntakeControllerSubmit202Response,
-              ),
+              specifiedType:
+                  const FullType(ApplicationIntakeControllerSubmit202Response),
             ) as ApplicationIntakeControllerSubmit202Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -150,7 +156,7 @@ class AuthCeremoniesApi {
   /// Returns a [Future] containing a [Response] with a [IdentityLinkControllerLink200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityLinkControllerLink200Response>>
-  identityLinkControllerLink({
+      identityLinkControllerLink({
     required AuthCeremoniesLinkIdentityDto authCeremoniesLinkIdentityDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -162,10 +168,16 @@ class AuthCeremoniesApi {
     final _path = r'/api/v1/auth/identities/link';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -177,13 +189,14 @@ class AuthCeremoniesApi {
 
     try {
       const _type = FullType(AuthCeremoniesLinkIdentityDto);
-      _bodyData = _serializers.serialize(
-        authCeremoniesLinkIdentityDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(authCeremoniesLinkIdentityDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -207,9 +220,8 @@ class AuthCeremoniesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IdentityLinkControllerLink200Response,
-              ),
+              specifiedType:
+                  const FullType(IdentityLinkControllerLink200Response),
             ) as IdentityLinkControllerLink200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -249,7 +261,7 @@ class AuthCeremoniesApi {
   /// Returns a [Future] containing a [Response] with a [IdentityLinkControllerLink200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityLinkControllerLink200Response>>
-  identityLinkControllerSplit({
+      identityLinkControllerSplit({
     required String id,
     required AuthCeremoniesSplitIdentityDto authCeremoniesSplitIdentityDto,
     CancelToken? cancelToken,
@@ -260,17 +272,21 @@ class AuthCeremoniesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/auth/identities/{id}/split'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -282,13 +298,14 @@ class AuthCeremoniesApi {
 
     try {
       const _type = FullType(AuthCeremoniesSplitIdentityDto);
-      _bodyData = _serializers.serialize(
-        authCeremoniesSplitIdentityDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(authCeremoniesSplitIdentityDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -312,9 +329,8 @@ class AuthCeremoniesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IdentityLinkControllerLink200Response,
-              ),
+              specifiedType:
+                  const FullType(IdentityLinkControllerLink200Response),
             ) as IdentityLinkControllerLink200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -353,7 +369,7 @@ class AuthCeremoniesApi {
   /// Returns a [Future] containing a [Response] with a [IdentityLinkControllerLink200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityLinkControllerLink200Response>>
-  identityLinkControllerUnlink({
+      identityLinkControllerUnlink({
     required AuthCeremoniesUnlinkIdentityDto authCeremoniesUnlinkIdentityDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -365,10 +381,16 @@ class AuthCeremoniesApi {
     final _path = r'/api/v1/auth/identities/unlink';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -380,13 +402,14 @@ class AuthCeremoniesApi {
 
     try {
       const _type = FullType(AuthCeremoniesUnlinkIdentityDto);
-      _bodyData = _serializers.serialize(
-        authCeremoniesUnlinkIdentityDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(authCeremoniesUnlinkIdentityDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -410,9 +433,8 @@ class AuthCeremoniesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IdentityLinkControllerLink200Response,
-              ),
+              specifiedType:
+                  const FullType(IdentityLinkControllerLink200Response),
             ) as IdentityLinkControllerLink200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -451,7 +473,7 @@ class AuthCeremoniesApi {
   /// Returns a [Future] containing a [Response] with a [MfaCeremonyControllerChallenge200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<MfaCeremonyControllerChallenge200Response>>
-  mfaCeremonyControllerChallenge({
+      mfaCeremonyControllerChallenge({
     required AuthCeremoniesMfaChallengeDto authCeremoniesMfaChallengeDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -463,10 +485,16 @@ class AuthCeremoniesApi {
     final _path = r'/api/v1/auth/mfa/challenge';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -478,13 +506,14 @@ class AuthCeremoniesApi {
 
     try {
       const _type = FullType(AuthCeremoniesMfaChallengeDto);
-      _bodyData = _serializers.serialize(
-        authCeremoniesMfaChallengeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(authCeremoniesMfaChallengeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -508,9 +537,8 @@ class AuthCeremoniesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                MfaCeremonyControllerChallenge200Response,
-              ),
+              specifiedType:
+                  const FullType(MfaCeremonyControllerChallenge200Response),
             ) as MfaCeremonyControllerChallenge200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -549,7 +577,7 @@ class AuthCeremoniesApi {
   /// Returns a [Future] containing a [Response] with a [MfaCeremonyControllerEnrol200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<MfaCeremonyControllerEnrol200Response>>
-  mfaCeremonyControllerEnrol({
+      mfaCeremonyControllerEnrol({
     required AuthCeremoniesMfaEnrolDto authCeremoniesMfaEnrolDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -561,10 +589,16 @@ class AuthCeremoniesApi {
     final _path = r'/api/v1/auth/mfa/enroll';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -576,13 +610,14 @@ class AuthCeremoniesApi {
 
     try {
       const _type = FullType(AuthCeremoniesMfaEnrolDto);
-      _bodyData = _serializers.serialize(
-        authCeremoniesMfaEnrolDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(authCeremoniesMfaEnrolDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -606,9 +641,8 @@ class AuthCeremoniesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                MfaCeremonyControllerEnrol200Response,
-              ),
+              specifiedType:
+                  const FullType(MfaCeremonyControllerEnrol200Response),
             ) as MfaCeremonyControllerEnrol200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -646,7 +680,7 @@ class AuthCeremoniesApi {
   /// Returns a [Future] containing a [Response] with a [MfaCeremonyControllerFactors200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<MfaCeremonyControllerFactors200Response>>
-  mfaCeremonyControllerFactors({
+      mfaCeremonyControllerFactors({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -657,10 +691,16 @@ class AuthCeremoniesApi {
     final _path = r'/api/v1/auth/mfa/factors';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -683,9 +723,8 @@ class AuthCeremoniesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                MfaCeremonyControllerFactors200Response,
-              ),
+              specifiedType:
+                  const FullType(MfaCeremonyControllerFactors200Response),
             ) as MfaCeremonyControllerFactors200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -724,7 +763,7 @@ class AuthCeremoniesApi {
   /// Returns a [Future] containing a [Response] with a [MfaCeremonyControllerChallenge200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<MfaCeremonyControllerChallenge200Response>>
-  mfaCeremonyControllerRemove({
+      mfaCeremonyControllerRemove({
     required AuthCeremoniesMfaRemoveDto authCeremoniesMfaRemoveDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -736,10 +775,16 @@ class AuthCeremoniesApi {
     final _path = r'/api/v1/auth/mfa/remove';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -751,13 +796,14 @@ class AuthCeremoniesApi {
 
     try {
       const _type = FullType(AuthCeremoniesMfaRemoveDto);
-      _bodyData = _serializers.serialize(
-        authCeremoniesMfaRemoveDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(authCeremoniesMfaRemoveDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -781,9 +827,8 @@ class AuthCeremoniesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                MfaCeremonyControllerChallenge200Response,
-              ),
+              specifiedType:
+                  const FullType(MfaCeremonyControllerChallenge200Response),
             ) as MfaCeremonyControllerChallenge200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -822,7 +867,7 @@ class AuthCeremoniesApi {
   /// Returns a [Future] containing a [Response] with a [MfaCeremonyControllerChallenge200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<MfaCeremonyControllerChallenge200Response>>
-  mfaCeremonyControllerReplace({
+      mfaCeremonyControllerReplace({
     required AuthCeremoniesMfaReplaceDto authCeremoniesMfaReplaceDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -834,10 +879,16 @@ class AuthCeremoniesApi {
     final _path = r'/api/v1/auth/mfa/replace';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -849,13 +900,14 @@ class AuthCeremoniesApi {
 
     try {
       const _type = FullType(AuthCeremoniesMfaReplaceDto);
-      _bodyData = _serializers.serialize(
-        authCeremoniesMfaReplaceDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(authCeremoniesMfaReplaceDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -879,9 +931,8 @@ class AuthCeremoniesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                MfaCeremonyControllerChallenge200Response,
-              ),
+              specifiedType:
+                  const FullType(MfaCeremonyControllerChallenge200Response),
             ) as MfaCeremonyControllerChallenge200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -931,8 +982,13 @@ class AuthCeremoniesApi {
     final _path = r'/api/v1/auth/oauth/callback';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -941,13 +997,14 @@ class AuthCeremoniesApi {
 
     try {
       const _type = FullType(AuthCeremoniesOAuthCallbackDto);
-      _bodyData = _serializers.serialize(
-        authCeremoniesOAuthCallbackDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(authCeremoniesOAuthCallbackDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -992,8 +1049,13 @@ class AuthCeremoniesApi {
     final _path = r'/api/v1/auth/oauth/start';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -1002,13 +1064,14 @@ class AuthCeremoniesApi {
 
     try {
       const _type = FullType(AuthCeremoniesOAuthStartDto);
-      _bodyData = _serializers.serialize(
-        authCeremoniesOAuthStartDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(authCeremoniesOAuthStartDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1042,7 +1105,7 @@ class AuthCeremoniesApi {
   /// Returns a [Future] containing a [Response] with a [RecoveryControllerCompleteRecovery200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecoveryControllerCompleteRecovery200Response>>
-  recoveryControllerCompleteRecovery({
+      recoveryControllerCompleteRecovery({
     required AuthCeremoniesCompleteLinkDto authCeremoniesCompleteLinkDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1054,8 +1117,13 @@ class AuthCeremoniesApi {
     final _path = r'/api/v1/auth/recovery/complete';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -1064,13 +1132,14 @@ class AuthCeremoniesApi {
 
     try {
       const _type = FullType(AuthCeremoniesCompleteLinkDto);
-      _bodyData = _serializers.serialize(
-        authCeremoniesCompleteLinkDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(authCeremoniesCompleteLinkDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1094,9 +1163,8 @@ class AuthCeremoniesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RecoveryControllerCompleteRecovery200Response,
-              ),
+              specifiedType:
+                  const FullType(RecoveryControllerCompleteRecovery200Response),
             ) as RecoveryControllerCompleteRecovery200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1135,7 +1203,7 @@ class AuthCeremoniesApi {
   /// Returns a [Future] containing a [Response] with a [RecoveryControllerCompleteRecovery200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecoveryControllerCompleteRecovery200Response>>
-  recoveryControllerCompleteSetup({
+      recoveryControllerCompleteSetup({
     required AuthCeremoniesCompleteLinkDto authCeremoniesCompleteLinkDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1147,8 +1215,13 @@ class AuthCeremoniesApi {
     final _path = r'/api/v1/auth/setup/complete';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -1157,13 +1230,14 @@ class AuthCeremoniesApi {
 
     try {
       const _type = FullType(AuthCeremoniesCompleteLinkDto);
-      _bodyData = _serializers.serialize(
-        authCeremoniesCompleteLinkDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(authCeremoniesCompleteLinkDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1187,9 +1261,8 @@ class AuthCeremoniesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RecoveryControllerCompleteRecovery200Response,
-              ),
+              specifiedType:
+                  const FullType(RecoveryControllerCompleteRecovery200Response),
             ) as RecoveryControllerCompleteRecovery200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1228,7 +1301,7 @@ class AuthCeremoniesApi {
   /// Returns a [Future] containing a [Response] with a [RecoveryControllerRequest202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RecoveryControllerRequest202Response>>
-  recoveryControllerRequest({
+      recoveryControllerRequest({
     required AuthCeremoniesRequestRecoveryDto authCeremoniesRequestRecoveryDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1240,8 +1313,13 @@ class AuthCeremoniesApi {
     final _path = r'/api/v1/auth/recovery/request';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -1250,13 +1328,14 @@ class AuthCeremoniesApi {
 
     try {
       const _type = FullType(AuthCeremoniesRequestRecoveryDto);
-      _bodyData = _serializers.serialize(
-        authCeremoniesRequestRecoveryDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(authCeremoniesRequestRecoveryDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1280,9 +1359,8 @@ class AuthCeremoniesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RecoveryControllerRequest202Response,
-              ),
+              specifiedType:
+                  const FullType(RecoveryControllerRequest202Response),
             ) as RecoveryControllerRequest202Response;
     } catch (error, stackTrace) {
       throw DioException(

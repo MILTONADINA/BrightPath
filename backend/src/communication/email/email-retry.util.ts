@@ -96,7 +96,10 @@ export function isTransientEmailError(err: unknown): boolean {
  * INV-SCALE-003): the delay is drawn uniformly below the ceiling so sends that
  * failed together do not retry together.
  */
-export function emailBackoffDelayMs(attempt: number, random: JitterRandom = Math.random): number {
+export function emailBackoffDelayMs(
+  attempt: number,
+  random: JitterRandom = Math.random,
+): number {
   return fullJitterMs(200 * Math.pow(2, attempt - 1), random);
 }
 
@@ -141,7 +144,9 @@ export function classifyThrownEmailError(err: unknown): AttemptOutcome | null {
   if (!isTransientEmailError(err)) return null;
   if (extractStatusCode(err) !== undefined) return 'TRANSIENT_ERROR';
   const message = (
-    err instanceof Error ? err.message : String((err as { message?: unknown })?.message ?? err)
+    err instanceof Error
+      ? err.message
+      : String((err as { message?: unknown })?.message ?? err)
   ).toLowerCase();
   if (
     message.includes('rate limit') ||
@@ -153,7 +158,10 @@ export function classifyThrownEmailError(err: unknown): AttemptOutcome | null {
   return 'TIMEOUT';
 }
 
-const FAILED: EmailSendOutcome = { success: false, error: 'EMAIL_DELIVERY_FAILED' };
+const FAILED: EmailSendOutcome = {
+  success: false,
+  error: 'EMAIL_DELIVERY_FAILED',
+};
 
 /**
  * Invoke `send` and let the catalogued policy decide every retry. The same
@@ -190,7 +198,11 @@ export async function runEmailSendWithRetry(
       outcome = thrown;
     }
 
-    const decision = decideOperationRetry(EMAIL_SEND_OPERATION_ID, attempt, outcome);
+    const decision = decideOperationRetry(
+      EMAIL_SEND_OPERATION_ID,
+      attempt,
+      outcome,
+    );
     if (decision.decision === 'RETRY') {
       logger.warn(
         `Email send never reached the provider (attempt ${attempt}/${EMAIL_SEND_MAX_ATTEMPTS}); retrying`,

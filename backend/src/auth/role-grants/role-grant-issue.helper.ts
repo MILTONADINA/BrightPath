@@ -2,6 +2,15 @@ import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { ErrorCode } from '../../common/errors/error-codes';
 import {
+  canonicalActor,
+  canonicalPersonId,
+  canonicalSchoolId,
+  canonicalTenantId,
+} from '../canonical-ids.helper';
+import { lockPersonDuties } from '../person-duty-lock.helper';
+import { assertNoHeldDutyConflict } from '../principal-grant-issue.helper';
+import { createPrismaGrantStore } from '../principal-grant.store';
+import {
   isSchoolRole,
   ROLE_CAPABILITIES,
   type SchoolRole,
@@ -21,7 +30,10 @@ import {
   sha256,
   toRoleGrantView,
 } from './role-grant-rules.helper';
-import type { RoleGrantIssueDto, RoleGrantViewDto } from './dto/role-grants.dto';
+import type {
+  RoleGrantIssueDto,
+  RoleGrantViewDto,
+} from './dto/role-grants.dto';
 
 /**
  * BP-GRANT-ISSUE-001 (OWNER-GRANT-001): issue exactly one effective-dated role
@@ -73,18 +85,40 @@ export interface RoleGrantWrite {
  */
 export async function writeRoleGrant(
   tx: RoleGrantTx,
-  w: RoleGrantWrite,
+  given: RoleGrantWrite,
 ): Promise<RoleGrantRow> {
+  // One spelling before any comparison, lock key or query (feature-30 FR-034).
+  const w: RoleGrantWrite = {
+    ...given,
+    tenantId: canonicalTenantId(given.tenantId),
+    organizationId: canonicalSchoolId(given.organizationId),
+    principalId: canonicalPersonId(given.principalId),
+    grantedBy: canonicalPersonId(given.grantedBy),
+  };
   if (w.principalId === w.grantedBy) {
-    refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'You cannot grant access to yourself');
+    refuse(
+      ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
+      'You cannot grant access to yourself',
+    );
   }
   await lockSchoolGrants(tx, w.tenantId, w.organizationId);
+  // School first, then person: the order of every grant writer (FR-037).
+  await lockPersonDuties(tx, w.tenantId, w.principalId);
   await assertNoDuplicateOrDutyConflict(tx, {
     tenantId: w.tenantId,
     organizationId: w.organizationId,
     principalId: w.principalId,
     role: w.role,
     now: w.now,
+  });
+  // The role's operations beside every duty held or scheduled, under the same
+  // lock and rules as the other grant writers (feature-30 FR-038).
+  await assertNoHeldDutyConflict(createPrismaGrantStore(tx), {
+    tenantId: w.tenantId,
+    principalId: w.principalId,
+    organizationId: w.organizationId,
+    operations: ROLE_CAPABILITIES[w.role],
+    at: w.now,
   });
   const grant = (await tx.access_grants.create({
     data: {
@@ -107,7 +141,13 @@ export async function writeRoleGrant(
       intent_id: w.intentId,
       request_digest: w.digest,
       grant_key: sha256(
-        JSON.stringify(['role', w.principalId, w.organizationId, w.role, w.intentId]),
+        JSON.stringify([
+          'role',
+          w.principalId,
+          w.organizationId,
+          w.role,
+          w.intentId,
+        ]),
       ),
     },
     select: GRANT_SELECT,
@@ -151,10 +191,16 @@ function window(dto: RoleGrantIssueDto, now: Date) {
   const from = dto.effective_from ? new Date(dto.effective_from) : now;
   const to = dto.effective_to ? new Date(dto.effective_to) : null;
   if (from.getTime() < now.getTime() - BACKDATE_TOLERANCE_MS) {
-    refuse(ErrorCode.VALIDATION_FIELD_INVALID, 'effective_from must not be in the past');
+    refuse(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'effective_from must not be in the past',
+    );
   }
   if (to && to.getTime() <= from.getTime()) {
-    refuse(ErrorCode.VALIDATION_FIELD_INVALID, 'effective_to must be after effective_from');
+    refuse(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'effective_to must be after effective_from',
+    );
   }
   return { from, to };
 }
@@ -180,23 +226,37 @@ async function replay(
     where: { tenant_id: tenantId, grant_id: prior.id },
     select: { revoked_at: true },
   });
-  return toRoleGrantView(prior as RoleGrantRow, revoked?.revoked_at ?? null, true);
+  return toRoleGrantView(prior, revoked?.revoked_at ?? null, true);
 }
 
 export async function issueRoleGrant(
   prisma: RoleGrantRoot,
-  actor: RoleGrantActor,
-  dto: RoleGrantIssueDto,
+  caller: RoleGrantActor,
+  body: RoleGrantIssueDto,
   now: Date = new Date(),
 ): Promise<RoleGrantViewDto> {
+  // One spelling before any comparison, digest or query (feature-30 FR-034).
+  const actor = canonicalActor(caller);
+  const dto: RoleGrantIssueDto = {
+    ...body,
+    organization_id: canonicalSchoolId(body.organization_id),
+    principal_id: canonicalPersonId(body.principal_id),
+    tenant_id: body.tenant_id && canonicalTenantId(body.tenant_id),
+  };
   if (actor.impersonated) {
     refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'Not while impersonating');
   }
   if (dto.principal_id === actor.principalId) {
-    refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'You cannot grant access to yourself');
+    refuse(
+      ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
+      'You cannot grant access to yourself',
+    );
   }
   if (!isSchoolRole(dto.role)) {
-    refuse(ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED, 'This role is not issued here');
+    refuse(
+      ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
+      'This role is not issued here',
+    );
   }
   // No self-grant is enforced once, in writeRoleGrant (shared with invitation
   // acceptance), before any row; the table CHECK principal_id <> granted_by
@@ -218,7 +278,7 @@ export async function issueRoleGrant(
     );
   }
   await assertLeafSchool(prisma, tenantId, dto.organization_id);
-  await assertGranteeInTenant(prisma as never, tenantId, dto.principal_id);
+  await assertGranteeInTenant(prisma, tenantId, dto.principal_id);
   const { from, to } = window(dto, now);
   const digest = roleGrantDigest('role_grant.issue', {
     tenant_id: tenantId,
@@ -254,6 +314,9 @@ export async function issueRoleGrant(
     // A concurrent writer with the same intent won: replay or typed conflict.
     const winner = await replay(prisma, tenantId, dto.intent_id, digest);
     if (winner) return winner;
-    return refuse(ErrorCode.ACCESS_GRANT_DUPLICATE, 'An identical grant already exists');
+    return refuse(
+      ErrorCode.ACCESS_GRANT_DUPLICATE,
+      'An identical grant already exists',
+    );
   }
 }

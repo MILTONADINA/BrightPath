@@ -18,7 +18,8 @@ import { APPEAL_OUTCOMES, newIntentId, recordRestoration, resolveAppeal, type Ap
 import { classifyEmploymentError, type EmploymentErrorKind } from '../../employmentErrors';
 import { ErrorState } from '../PageStates';
 import { ConfirmDialog } from './ConfirmDialog';
-import { RecordListTab, field } from './RecordListTab';
+import { RecordListTab } from './RecordListTab';
+import { field } from './RecordListTab.helpers';
 import { dateOf, shortRef, type Section, type WorkspaceRecord } from './workspaceModel';
 
 type Pending = { appeal: WorkspaceRecord; action: 'resolve' | 'restore' } | null;

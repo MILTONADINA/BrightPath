@@ -29,10 +29,6 @@ describe('UniversityWriteController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('advertises only institution-wide roles for enrollment writes', () => {
     const roles = Reflect.getMetadata(
       ROLES_KEY,

@@ -4,10 +4,11 @@
  * Matches specification: Guided tour for first-time users
  */
 
-import { useState, useEffect } from "react";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import { useState, useEffect } from 'react';
+import { browserStore, type TourPreferenceKey } from '@/lib/auth/durable-auth-storage';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 
 import {
   Dialog,
@@ -16,31 +17,31 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Box } from "@mui/material";
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
+import { Box } from '@mui/material';
 
 interface TourStep {
   id: string;
   title: string;
   description: string;
   target?: string; // CSS selector for element to highlight
-  position?: "top" | "bottom" | "left" | "right" | "center";
+  position?: 'top' | 'bottom' | 'left' | 'right' | 'center';
   action?: () => void; // Action to perform before showing step
 }
 
 interface GuidedTourProps {
   steps: TourStep[];
-  storageKey?: string;
+  storageKey?: TourPreferenceKey;
   onComplete?: () => void;
   onSkip?: () => void;
 }
 
 export function GuidedTour({
   steps,
-  storageKey = "guided-tour-completed",
+  storageKey = 'guided-tour-completed',
   onComplete,
   onSkip,
 }: GuidedTourProps) {
@@ -50,8 +51,8 @@ export function GuidedTour({
 
   useEffect(() => {
     // Check if tour was already completed
-    const completed = localStorage.getItem(storageKey);
-    if (completed === "true") {
+    const completed = browserStore.tour(storageKey).getItem();
+    if (completed === 'true') {
       return;
     }
 
@@ -87,7 +88,7 @@ export function GuidedTour({
   };
 
   const handleSkip = () => {
-    localStorage.setItem(storageKey, "true");
+    browserStore.tour(storageKey).setItem('true');
     setIsOpen(false);
     if (onSkip) {
       onSkip();
@@ -95,7 +96,7 @@ export function GuidedTour({
   };
 
   const handleComplete = () => {
-    localStorage.setItem(storageKey, "true");
+    browserStore.tour(storageKey).setItem('true');
     setIsOpen(false);
     if (onComplete) {
       onComplete();
@@ -121,20 +122,28 @@ export function GuidedTour({
           <Progress value={progress} sx={{ height: 8 }} />
 
           {steps.map((step, index) => (
-            <div
-              key={step.id}
-            >
+            <div key={step.id}>
               {completedSteps.has(index) || index < currentStep ? (
                 <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               ) : (
-                <Box sx={{ height: 16, width: 16, borderRadius: '50%', border: '2px solid', borderColor: 'text.secondary' }} />
+                <Box
+                  sx={{
+                    height: 16,
+                    width: 16,
+                    borderRadius: '50%',
+                    border: '2px solid',
+                    borderColor: 'text.secondary',
+                  }}
+                />
               )}
               <span>{step.title}</span>
             </div>
           ))}
         </Box>
 
-        <DialogFooter sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <DialogFooter
+          sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+        >
           <Button variant="ghost" onClick={handleSkip}>
             Skip Tour
           </Button>
@@ -152,7 +161,7 @@ export function GuidedTour({
                   <ArrowForwardIcon sx={{ height: 16, width: 16, ml: 1 }} />
                 </>
               ) : (
-                "Complete"
+                'Complete'
               )}
             </Button>
           </Box>
@@ -161,4 +170,3 @@ export function GuidedTour({
     </Dialog>
   );
 }
-

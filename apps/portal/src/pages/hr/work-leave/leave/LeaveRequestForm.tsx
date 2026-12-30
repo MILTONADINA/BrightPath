@@ -26,7 +26,7 @@ import {
   type LeavePolicyType,
   type LeaveRequestView,
 } from '@/lib/api/work-leave/leave';
-import { LEAVE_ERROR_COPY, TARGET_SX } from './leave-ui';
+import { LEAVE_ERROR_COPY, TARGET_SX } from './leave-ui.helpers';
 import { useLeaveAction } from './useLeaveAction';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

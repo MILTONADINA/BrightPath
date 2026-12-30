@@ -33,9 +33,9 @@ abstract class CommModerationDecisionDto
 
   CommModerationDecisionDto._();
 
-  factory CommModerationDecisionDto([
-    void updates(CommModerationDecisionDtoBuilder b),
-  ]) = _$CommModerationDecisionDto;
+  factory CommModerationDecisionDto(
+          [void updates(CommModerationDecisionDtoBuilder b)]) =
+      _$CommModerationDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationDecisionDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$CommModerationDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationDecisionDto,
-    _$CommModerationDecisionDto,
+    _$CommModerationDecisionDto
   ];
 
   @override
@@ -84,11 +84,9 @@ class _$CommModerationDecisionDtoSerializer
     CommModerationDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

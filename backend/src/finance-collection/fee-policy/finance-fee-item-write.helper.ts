@@ -154,13 +154,21 @@ export async function createFeeItemInTx(
       created_by: actor.actorId,
     },
   });
-  await writeFinanceCollectionAudit(tx, {
-    tenantId: actor.tenantId,
-    actorId: actor.actorId,
-    resourceType: 'FinanceFeeItem',
-    resourceId: row.id,
-    action: 'finance.fee.drafted',
-  });
+  await writeFinanceCollectionAudit(
+    tx,
+    {
+      tenantId: actor.tenantId,
+      actorId: actor.actorId,
+      resourceType: 'FinanceFeeItem',
+      resourceId: row.id,
+      action: 'finance.fee.drafted',
+    },
+    {
+      organizationId: dto.organization_id,
+      operation: 'finance.fee_item.create',
+      intentId: dto.intent_id,
+    },
+  );
   return toFeeItemResponse(row);
 }
 
@@ -260,12 +268,20 @@ export async function supersedeFeeItemInTx(
       created_by: actor.actorId,
     },
   });
-  await writeFinanceCollectionAudit(tx, {
-    tenantId,
-    actorId: actor.actorId,
-    resourceType: 'FinanceFeeItem',
-    resourceId: row.id,
-    action: 'finance.fee.superseded',
-  });
+  await writeFinanceCollectionAudit(
+    tx,
+    {
+      tenantId,
+      actorId: actor.actorId,
+      resourceType: 'FinanceFeeItem',
+      resourceId: row.id,
+      action: 'finance.fee.superseded',
+    },
+    {
+      organizationId: prior.organization_id,
+      operation: 'finance.fee_item.supersede',
+      intentId: dto.intent_id,
+    },
+  );
   return toFeeItemResponse(row);
 }

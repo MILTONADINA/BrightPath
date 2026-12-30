@@ -17,10 +17,8 @@ part 'support_plan_under_grant_response_dto.g.dart';
 @BuiltValue()
 abstract class SupportPlanUnderGrantResponseDto
     implements
-        Built<
-          SupportPlanUnderGrantResponseDto,
-          SupportPlanUnderGrantResponseDtoBuilder
-        > {
+        Built<SupportPlanUnderGrantResponseDto,
+            SupportPlanUnderGrantResponseDtoBuilder> {
   @BuiltValueField(wireName: r'grant_id')
   String get grantId;
 
@@ -32,9 +30,9 @@ abstract class SupportPlanUnderGrantResponseDto
 
   SupportPlanUnderGrantResponseDto._();
 
-  factory SupportPlanUnderGrantResponseDto([
-    void updates(SupportPlanUnderGrantResponseDtoBuilder b),
-  ]) = _$SupportPlanUnderGrantResponseDto;
+  factory SupportPlanUnderGrantResponseDto(
+          [void updates(SupportPlanUnderGrantResponseDtoBuilder b)]) =
+      _$SupportPlanUnderGrantResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SupportPlanUnderGrantResponseDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$SupportPlanUnderGrantResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     SupportPlanUnderGrantResponseDto,
-    _$SupportPlanUnderGrantResponseDto,
+    _$SupportPlanUnderGrantResponseDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$SupportPlanUnderGrantResponseDtoSerializer
     SupportPlanUnderGrantResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

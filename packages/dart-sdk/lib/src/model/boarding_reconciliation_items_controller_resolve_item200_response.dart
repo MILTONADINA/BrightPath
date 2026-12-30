@@ -20,10 +20,8 @@ part 'boarding_reconciliation_items_controller_resolve_item200_response.g.dart';
 @BuiltValue()
 abstract class BoardingReconciliationItemsControllerResolveItem200Response
     implements
-        Built<
-          BoardingReconciliationItemsControllerResolveItem200Response,
-          BoardingReconciliationItemsControllerResolveItem200ResponseBuilder
-        > {
+        Built<BoardingReconciliationItemsControllerResolveItem200Response,
+            BoardingReconciliationItemsControllerResolveItem200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class BoardingReconciliationItemsControllerResolveItem200Response
 
   BoardingReconciliationItemsControllerResolveItem200Response._();
 
-  factory BoardingReconciliationItemsControllerResolveItem200Response([
-    void updates(
-      BoardingReconciliationItemsControllerResolveItem200ResponseBuilder b,
-    ),
-  ]) = _$BoardingReconciliationItemsControllerResolveItem200Response;
+  factory BoardingReconciliationItemsControllerResolveItem200Response(
+          [void updates(
+              BoardingReconciliationItemsControllerResolveItem200ResponseBuilder
+                  b)]) =
+      _$BoardingReconciliationItemsControllerResolveItem200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    BoardingReconciliationItemsControllerResolveItem200ResponseBuilder b,
-  ) => b;
+          BoardingReconciliationItemsControllerResolveItem200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<BoardingReconciliationItemsControllerResolveItem200Response>
-  get serializer =>
-      _$BoardingReconciliationItemsControllerResolveItem200ResponseSerializer();
+      get serializer =>
+          _$BoardingReconciliationItemsControllerResolveItem200ResponseSerializer();
 }
 
 class _$BoardingReconciliationItemsControllerResolveItem200ResponseSerializer
     implements
         PrimitiveSerializer<
-          BoardingReconciliationItemsControllerResolveItem200Response
-        > {
+            BoardingReconciliationItemsControllerResolveItem200Response> {
   @override
   final Iterable<Type> types = const [
     BoardingReconciliationItemsControllerResolveItem200Response,
-    _$BoardingReconciliationItemsControllerResolveItem200Response,
+    _$BoardingReconciliationItemsControllerResolveItem200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$BoardingReconciliationItemsControllerResolveItem200ResponseSerializer
     BoardingReconciliationItemsControllerResolveItem200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$BoardingReconciliationItemsControllerResolveItem200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required BoardingReconciliationItemsControllerResolveItem200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +133,8 @@ class _$BoardingReconciliationItemsControllerResolveItem200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              BoardingReconciliationResolutionFactDto,
-            ),
+            specifiedType:
+                const FullType(BoardingReconciliationResolutionFactDto),
           ) as BoardingReconciliationResolutionFactDto;
           result.data.replace(valueDes);
           break;

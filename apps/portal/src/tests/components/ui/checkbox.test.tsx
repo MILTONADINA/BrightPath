@@ -26,11 +26,6 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('Checkbox', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Checkbox />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders as checked when checked=true', () => {
     wrap(<Checkbox checked={true} />);
     const checkbox = document.querySelector('input[type="checkbox"]');
@@ -69,9 +64,11 @@ describe('Checkbox', () => {
     expect(checkbox.disabled).toBe(true);
   });
 
-  it('accepts className prop', () => {
-    const { container } = wrap(<Checkbox className="my-checkbox" />);
-    expect(container).toBeTruthy();
+  it('applies className to the checkbox root that wraps the input', () => {
+    wrap(<Checkbox className="my-checkbox" />);
+    const root = document.querySelector('.my-checkbox');
+    expect(root).not.toBeNull();
+    expect(root).toContainElement(screen.getByRole('checkbox'));
   });
 
   it('accepts id prop', () => {

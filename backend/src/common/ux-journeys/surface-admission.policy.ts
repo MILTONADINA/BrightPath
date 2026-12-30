@@ -117,7 +117,5 @@ export function unadmittedExposures(
   navigationEntries: readonly string[],
   input: AdmissionInput,
 ): string[] {
-  return navigationEntries.filter(
-    (id) => !decideOperation(id, input).admitted,
-  );
+  return navigationEntries.filter((id) => !decideOperation(id, input).admitted);
 }

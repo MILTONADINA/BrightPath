@@ -27,6 +27,7 @@ import { AttendanceCorrectionService } from './attendance-correction.service';
 import { CorrectAttendanceMarkDto } from './dto/attendance-correction.dto';
 import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
 import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
+import { AttendanceCorrectionViewDto } from './dto/attendance-commit-response.dto';
 
 /** Appended, reasoned corrections of a committed attendance mark (BP-ATTENDANCE-CORRECT-001). */
 @ApiTags('Attendance')
@@ -47,6 +48,7 @@ export class AttendanceCorrectionController {
   })
   @ApiResponse({
     status: 201,
+    type: AttendanceCorrectionViewDto,
     description: 'Correction appended (or replayed)',
   })
   @ApiResponse({

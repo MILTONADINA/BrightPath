@@ -28,10 +28,8 @@ part 'placement_result_version_response_dto.g.dart';
 @BuiltValue()
 abstract class PlacementResultVersionResponseDto
     implements
-        Built<
-          PlacementResultVersionResponseDto,
-          PlacementResultVersionResponseDtoBuilder
-        > {
+        Built<PlacementResultVersionResponseDto,
+            PlacementResultVersionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -76,9 +74,9 @@ abstract class PlacementResultVersionResponseDto
 
   PlacementResultVersionResponseDto._();
 
-  factory PlacementResultVersionResponseDto([
-    void updates(PlacementResultVersionResponseDtoBuilder b),
-  ]) = _$PlacementResultVersionResponseDto;
+  factory PlacementResultVersionResponseDto(
+          [void updates(PlacementResultVersionResponseDtoBuilder b)]) =
+      _$PlacementResultVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlacementResultVersionResponseDtoBuilder b) => b;
@@ -93,7 +91,7 @@ class _$PlacementResultVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementResultVersionResponseDto,
-    _$PlacementResultVersionResponseDto,
+    _$PlacementResultVersionResponseDto
   ];
 
   @override
@@ -127,9 +125,8 @@ class _$PlacementResultVersionResponseDtoSerializer
     yield r'outcome_kind';
     yield serializers.serialize(
       object.outcomeKind,
-      specifiedType: const FullType(
-        PlacementResultVersionResponseDtoOutcomeKindEnum,
-      ),
+      specifiedType:
+          const FullType(PlacementResultVersionResponseDtoOutcomeKindEnum),
     );
     yield r'basis';
     yield serializers.serialize(
@@ -149,8 +146,7 @@ class _$PlacementResultVersionResponseDtoSerializer
         : serializers.serialize(
             object.appealDecision,
             specifiedType: const FullType.nullable(
-              PlacementResultVersionResponseDtoAppealDecisionEnum,
-            ),
+                PlacementResultVersionResponseDtoAppealDecisionEnum),
           );
     yield r'reason';
     yield serializers.serialize(
@@ -187,11 +183,9 @@ class _$PlacementResultVersionResponseDtoSerializer
     PlacementResultVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -238,17 +232,15 @@ class _$PlacementResultVersionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              PlacementResultVersionResponseDtoOutcomeKindEnum,
-            ),
+                PlacementResultVersionResponseDtoOutcomeKindEnum),
           ) as PlacementResultVersionResponseDtoOutcomeKindEnum;
           result.outcomeKind = valueDes;
           break;
         case r'basis':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlacementResultVersionResponseDtoBasisEnum,
-            ),
+            specifiedType:
+                const FullType(PlacementResultVersionResponseDtoBasisEnum),
           ) as PlacementResultVersionResponseDtoBasisEnum;
           result.basis = valueDes;
           break;
@@ -264,8 +256,7 @@ class _$PlacementResultVersionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              PlacementResultVersionResponseDtoAppealDecisionEnum,
-            ),
+                PlacementResultVersionResponseDtoAppealDecisionEnum),
           ) as PlacementResultVersionResponseDtoAppealDecisionEnum?;
           if (valueDes == null) continue;
           result.appealDecision = valueDes;
@@ -350,17 +341,17 @@ class PlacementResultVersionResponseDtoOutcomeKindEnum extends EnumClass {
       _$placementResultVersionResponseDtoOutcomeKindEnum_terminated;
 
   static Serializer<PlacementResultVersionResponseDtoOutcomeKindEnum>
-  get serializer =>
-      _$placementResultVersionResponseDtoOutcomeKindEnumSerializer;
+      get serializer =>
+          _$placementResultVersionResponseDtoOutcomeKindEnumSerializer;
 
   const PlacementResultVersionResponseDtoOutcomeKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PlacementResultVersionResponseDtoOutcomeKindEnum>
-  get values => _$placementResultVersionResponseDtoOutcomeKindEnumValues;
+      get values => _$placementResultVersionResponseDtoOutcomeKindEnumValues;
   static PlacementResultVersionResponseDtoOutcomeKindEnum valueOf(
-    String name,
-  ) => _$placementResultVersionResponseDtoOutcomeKindEnumValueOf(name);
+          String name) =>
+      _$placementResultVersionResponseDtoOutcomeKindEnumValueOf(name);
 }
 
 class PlacementResultVersionResponseDtoBasisEnum extends EnumClass {
@@ -372,7 +363,7 @@ class PlacementResultVersionResponseDtoBasisEnum extends EnumClass {
       _$placementResultVersionResponseDtoBasisEnum_appealResolution;
 
   static Serializer<PlacementResultVersionResponseDtoBasisEnum>
-  get serializer => _$placementResultVersionResponseDtoBasisEnumSerializer;
+      get serializer => _$placementResultVersionResponseDtoBasisEnumSerializer;
 
   const PlacementResultVersionResponseDtoBasisEnum._(String name) : super(name);
 
@@ -391,15 +382,15 @@ class PlacementResultVersionResponseDtoAppealDecisionEnum extends EnumClass {
       _$placementResultVersionResponseDtoAppealDecisionEnum_varied;
 
   static Serializer<PlacementResultVersionResponseDtoAppealDecisionEnum>
-  get serializer =>
-      _$placementResultVersionResponseDtoAppealDecisionEnumSerializer;
+      get serializer =>
+          _$placementResultVersionResponseDtoAppealDecisionEnumSerializer;
 
   const PlacementResultVersionResponseDtoAppealDecisionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PlacementResultVersionResponseDtoAppealDecisionEnum>
-  get values => _$placementResultVersionResponseDtoAppealDecisionEnumValues;
+      get values => _$placementResultVersionResponseDtoAppealDecisionEnumValues;
   static PlacementResultVersionResponseDtoAppealDecisionEnum valueOf(
-    String name,
-  ) => _$placementResultVersionResponseDtoAppealDecisionEnumValueOf(name);
+          String name) =>
+      _$placementResultVersionResponseDtoAppealDecisionEnumValueOf(name);
 }

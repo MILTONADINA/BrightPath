@@ -1,13 +1,16 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NotificationDeviceTokensService } from './notification-device-tokens.service';
 import { DevicePlatform } from './dto/device-token.dto';
 import * as admin from 'firebase-admin';
 import { minimumWakeData } from '../common/custody/push-wake-hint.helper';
+import { NotificationPushAdmission } from './notification-push-admission.helper';
 
 export interface Notification {
   id: string;
   tenantId: string;
+  /** Trusted producer's leaf school; absent scope never admits a push. */
+  organizationId?: string;
   userId: string;
   title: string;
   message: string;
@@ -36,6 +39,8 @@ export class NotificationPushService implements OnModuleInit {
   constructor(
     private readonly configService: ConfigService,
     private readonly deviceTokens: NotificationDeviceTokensService,
+    @Optional()
+    private readonly admission?: NotificationPushAdmission,
   ) {}
 
   onModuleInit() {
@@ -59,7 +64,9 @@ export class NotificationPushService implements OnModuleInit {
           });
         }
         this.fcmEnabled = true;
-        this.logger.log('Firebase Admin SDK initialized — FCM push enabled');
+        this.logger.log(
+          'Firebase Admin SDK initialized — FCM transport configured',
+        );
       } catch (error) {
         this.logger.warn(
           `Firebase initialization failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -70,15 +77,24 @@ export class NotificationPushService implements OnModuleInit {
     }
   }
 
-  // R17-07: the push channel must REJECT when delivery did not actually happen,
-  // so NotificationDeliveryService.reconcile() records 'sent' only on a real
-  // provider success (mirroring the email/SMS reject-on-failure invariant from
-  // R7-18). Resolving unconditionally — as the previous implementation did when
-  // FCM was disabled, had no device tokens, or the FCM send threw — recorded a
-  // false 'sent'/sent_at for a push-only notification that was never delivered.
-  async sendPushNotification(notification: Notification): Promise<void> {
+  // R17-07: only void is a provider success. Expected channel refusals are
+  // non-fatal outcomes; delivery converts them to failed attempts before
+  // reconcile(), never a false 'sent'/sent_at. Transport failures still reject.
+  async sendPushNotification(
+    notification: Notification,
+  ): Promise<void | 'PUSH_NOT_CONFIGURED' | 'PUSH_NOT_ADMITTED'> {
     if (!this.fcmEnabled) {
-      throw new Error('Push channel unavailable (FCM not configured)');
+      return 'PUSH_NOT_CONFIGURED';
+    }
+    // Same exact-channel, tenant/school decision source as SMS. Credentials
+    // configure a transport; they never confer admission or sibling fallback.
+    const admitted = await this.admission?.admit(
+      notification,
+      this.configService.get<string>('FIREBASE_PROJECT_ID') ?? '',
+    );
+    if (admitted !== true) {
+      this.logger.warn('push.admission.denied');
+      return 'PUSH_NOT_ADMITTED';
     }
     await this.sendFcmNotification(notification);
     this.logger.log(`Push notification sent to user ${notification.userId}`);

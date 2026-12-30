@@ -53,14 +53,17 @@ describe('principal-transfer-transition.helper', () => {
     // every other raw read walks the per-test queue.
     const $queryRaw = jest.fn((query: { strings?: readonly string[] }) => {
       const text = (query?.strings ?? []).join('?');
-      if (text.includes('authority_generations')) return Promise.resolve([{ generation: 1n }]);
+      if (text.includes('authority_generations'))
+        return Promise.resolve([{ generation: 1n }]);
       if (text.includes('to_regclass') || text.includes('to_regprocedure')) {
         return Promise.resolve([{ installed: false }]);
       }
       return inner(query);
     });
     return {
-      session_elevations: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      session_elevations: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
       user_sessions: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn(),

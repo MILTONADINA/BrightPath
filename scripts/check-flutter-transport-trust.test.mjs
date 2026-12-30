@@ -1,14 +1,16 @@
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from "node:assert/strict";
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 transport disk fixture rejects trust overrides and restores', (t) => {
+  const clean = [...fixture()];
+  const violating = new Map(clean);
+  violating.set(client, violating.get(client) + '\nbadCertificateCallback');
+  fixtureRestoreProof(t, 'flutter-transport-trust', [...violating], clean,
+    (entries) => transportTrustProblems(new Map(entries)));
+});
 import { spawnSync } from "node:child_process";
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { copyFileSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";

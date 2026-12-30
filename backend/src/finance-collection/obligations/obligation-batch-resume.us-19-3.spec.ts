@@ -42,12 +42,16 @@ function batchRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function harness(opts: { replay?: Record<string, unknown> | null; pending?: string[] } = {}) {
+function harness(
+  opts: { replay?: Record<string, unknown> | null; pending?: string[] } = {},
+) {
   const decided = new Set<string>();
   const db: Record<string, any> = {
     $executeRaw: jest.fn().mockResolvedValue(1),
     $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
-    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }) },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     fee_policy_versions: {
       findFirst: jest.fn().mockResolvedValue({
         id: VERSION,
@@ -60,13 +64,17 @@ function harness(opts: { replay?: Record<string, unknown> | null; pending?: stri
         currency: 'KES',
         due_rule: 'days_after_issue',
         due_offset: 30,
-        lines: [{ fee_structure_id: 'fee-a', name: 'Tuition', amount: '1500.00' }],
+        lines: [
+          { fee_structure_id: 'fee-a', name: 'Tuition', amount: '1500.00' },
+        ],
       }),
     },
     finance_obligation_batches: {
-      findFirst: jest.fn().mockResolvedValue(
-        opts.replay === undefined ? batchRow() : opts.replay,
-      ),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          opts.replay === undefined ? batchRow() : opts.replay,
+        ),
       create: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
@@ -88,9 +96,9 @@ function harness(opts: { replay?: Record<string, unknown> | null; pending?: stri
         return Promise.resolve({ count: 1 });
       }),
       count: jest.fn(() => Promise.resolve(0)),
-      groupBy: jest.fn().mockResolvedValue([
-        { outcome: 'issued', _count: { _all: 3 } },
-      ]),
+      groupBy: jest
+        .fn()
+        .mockResolvedValue([{ outcome: 'issued', _count: { _all: 3 } }]),
       createMany: jest.fn(),
     },
     student_enrollments: {
@@ -123,10 +131,12 @@ describe('US-19.3 issue a cohort exactly once and resume after a crash', () => {
   });
 
   it('refuses the same intent reused for a different version', async () => {
-    const { service } = harness({ replay: batchRow({ semantic_digest: 'f'.repeat(64) }) });
-    await expect(service.create(TENANT, scope, ACTOR, dto)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    const { service } = harness({
+      replay: batchRow({ semantic_digest: 'f'.repeat(64) }),
+    });
+    await expect(
+      service.create(TENANT, scope, ACTOR, dto),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('resumes only the unfinished items, one invoice each, then completes', async () => {
@@ -148,7 +158,9 @@ describe('US-19.3 issue a cohort exactly once and resume after a crash', () => {
   it('a second resume of the same items creates nothing more', async () => {
     const { service, db } = harness({ pending: ['i2'] });
     await service.resume(BATCH, TENANT, scope, ACTOR);
-    db.finance_obligation_batch_items.findMany.mockResolvedValue([{ id: 'i2' }]);
+    db.finance_obligation_batch_items.findMany.mockResolvedValue([
+      { id: 'i2' },
+    ]);
     await service.resume(BATCH, TENANT, scope, ACTOR);
     expect(db.invoices.create).toHaveBeenCalledTimes(1);
   });
@@ -164,7 +176,10 @@ describe('US-19.3 issue a cohort exactly once and resume after a crash', () => {
   it('lists unfinished items with a bounded cursor page', async () => {
     const { service, db } = harness();
     db.finance_obligation_batch_items.findMany.mockResolvedValue([]);
-    const page = await service.items(BATCH, TENANT, scope, { outcome: 'pending', limit: 500 });
+    const page = await service.items(BATCH, TENANT, scope, {
+      outcome: 'pending',
+      limit: 500,
+    });
     const args = db.finance_obligation_batch_items.findMany.mock.calls[0][0];
     expect(args.where).toMatchObject({
       tenant_id: TENANT,

@@ -18,10 +18,8 @@ part 'cohort_export_physical_issue_request_dto.g.dart';
 @BuiltValue()
 abstract class CohortExportPhysicalIssueRequestDto
     implements
-        Built<
-          CohortExportPhysicalIssueRequestDto,
-          CohortExportPhysicalIssueRequestDtoBuilder
-        > {
+        Built<CohortExportPhysicalIssueRequestDto,
+            CohortExportPhysicalIssueRequestDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -39,9 +37,9 @@ abstract class CohortExportPhysicalIssueRequestDto
 
   CohortExportPhysicalIssueRequestDto._();
 
-  factory CohortExportPhysicalIssueRequestDto([
-    void updates(CohortExportPhysicalIssueRequestDtoBuilder b),
-  ]) = _$CohortExportPhysicalIssueRequestDto;
+  factory CohortExportPhysicalIssueRequestDto(
+          [void updates(CohortExportPhysicalIssueRequestDtoBuilder b)]) =
+      _$CohortExportPhysicalIssueRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortExportPhysicalIssueRequestDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$CohortExportPhysicalIssueRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortExportPhysicalIssueRequestDto,
-    _$CohortExportPhysicalIssueRequestDto,
+    _$CohortExportPhysicalIssueRequestDto
   ];
 
   @override
@@ -95,11 +93,9 @@ class _$CohortExportPhysicalIssueRequestDtoSerializer
     CohortExportPhysicalIssueRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

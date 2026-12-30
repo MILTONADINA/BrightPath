@@ -1,5 +1,4 @@
 import { AuditService } from '../audit/audit.service';
-import { NotificationService } from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bulkPolicy from './attendance-bulk-policy.helper';
 import { AttendanceMarkService } from './attendance-mark.service';
@@ -247,11 +246,9 @@ describe('bulk attendance commit atomicity', () => {
         }
       }),
     } as unknown as PrismaService;
-    const service = new AttendanceMarkService(
-      prisma,
-      { notifyAbsence: jest.fn() } as unknown as NotificationService,
-      { log: jest.fn() } as unknown as AuditService,
-    );
+    const audit = new AuditService(prisma);
+    jest.spyOn(audit, 'log').mockImplementation(() => undefined);
+    const service = new AttendanceMarkService(prisma, audit);
 
     return {
       service,

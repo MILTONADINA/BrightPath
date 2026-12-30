@@ -20,19 +20,31 @@ export const TERTIARY_ATTENDANCE_REMARK_CLASS = /^[a-z][a-z0-9_.-]{0,63}$/;
  * unless a separately authorised sensitive field exists (none does in Release 1).
  */
 export class TertiaryAttendanceCaptureRemarkDto {
-  @ApiProperty({ format: 'uuid', description: 'ADR-006 leaf school of the record' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'ADR-006 leaf school of the record',
+  })
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ description: 'Approved purpose class', pattern: TERTIARY_ATTENDANCE_REMARK_CLASS.source })
+  @ApiProperty({
+    description: 'Approved purpose class',
+    pattern: TERTIARY_ATTENDANCE_REMARK_CLASS.source,
+  })
   @Matches(TERTIARY_ATTENDANCE_REMARK_CLASS)
   purpose!: string;
 
-  @ApiProperty({ description: 'Approved audience class', pattern: TERTIARY_ATTENDANCE_REMARK_CLASS.source })
+  @ApiProperty({
+    description: 'Approved audience class',
+    pattern: TERTIARY_ATTENDANCE_REMARK_CLASS.source,
+  })
   @Matches(TERTIARY_ATTENDANCE_REMARK_CLASS)
   audience!: string;
 
-  @ApiProperty({ maxLength: 1000, description: 'Minimum necessary remark text' })
+  @ApiProperty({
+    maxLength: 1000,
+    description: 'Minimum necessary remark text',
+  })
   @IsString()
   @Matches(/\S/, { message: 'text must not be blank' })
   @MaxLength(1000)
@@ -43,7 +55,8 @@ export class TertiaryAttendanceCaptureRemarkDto {
     type: Number,
     nullable: true,
     minimum: 0,
-    description: 'Current remark version the writer saw; null when no remark exists yet',
+    description:
+      'Current remark version the writer saw; null when no remark exists yet',
   })
   @ValidateIf((o: { prior_version?: unknown }) => o.prior_version !== null)
   @IsInt()
@@ -69,10 +82,16 @@ export class TertiaryAttendanceCaptureRemarkViewDto {
   @ApiProperty({ minimum: 1 })
   version!: number;
 
-  @ApiProperty({ minimum: 1, description: 'Approved retention for this purpose, in days' })
+  @ApiProperty({
+    minimum: 1,
+    description: 'Approved retention for this purpose, in days',
+  })
   retention_days!: number;
 
-  @ApiProperty({ format: 'uuid', description: 'Attributable author of this version' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Attributable author of this version',
+  })
   author_id!: string;
 }
 
@@ -80,7 +99,9 @@ export class TertiaryAttendanceCaptureRemarkResultDto {
   @ApiProperty({ format: 'uuid' })
   record_id!: string;
 
-  @ApiProperty({ description: 'False when the viewer may not read this purpose class' })
+  @ApiProperty({
+    description: 'False when the viewer may not read this purpose class',
+  })
   visible!: boolean;
 
   @ApiProperty({ type: TertiaryAttendanceCaptureRemarkViewDto, nullable: true })

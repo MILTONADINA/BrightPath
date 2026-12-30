@@ -375,14 +375,20 @@ it('policy: BP-RECRUITMENT-HUMAN-DECISION-AC-002: An authorized conflict-checked
       { actorHasDecideCapability: false },
       RECRUITMENT_REFUSAL.DECISION_NOT_AUTHORIZED,
     ],
-    [{ actorConflicted: true }, RECRUITMENT_REFUSAL.DECISION_REVIEWER_CONFLICTED],
+    [
+      { actorConflicted: true },
+      RECRUITMENT_REFUSAL.DECISION_REVIEWER_CONFLICTED,
+    ],
     [{ applicationVersion: 1 }, RECRUITMENT_REFUSAL.DECISION_STALE_EVIDENCE],
     [
       { currentEvidenceDigest: 'digest-ev-2' },
       RECRUITMENT_REFUSAL.DECISION_STALE_EVIDENCE,
     ],
     [{ criteriaVersion: 3 }, RECRUITMENT_REFUSAL.DECISION_STALE_EVIDENCE],
-    [{ decisionAlreadyRecorded: true }, RECRUITMENT_REFUSAL.DECISION_CONCURRENT],
+    [
+      { decisionAlreadyRecorded: true },
+      RECRUITMENT_REFUSAL.DECISION_CONCURRENT,
+    ],
     [{ reasons: [] }, RECRUITMENT_REFUSAL.DECISION_REASONS_REQUIRED],
   ];
   for (const [overrides, reason] of refusals) {
@@ -393,7 +399,10 @@ it('policy: BP-RECRUITMENT-HUMAN-DECISION-AC-002: An authorized conflict-checked
   }
   // An appeal never replaces the original decision or its evidence digest.
   expect(
-    appealRetainsOriginal({ decisionId: 'dec-1', evidenceDigest: 'digest-ev-1' }),
+    appealRetainsOriginal({
+      decisionId: 'dec-1',
+      evidenceDigest: 'digest-ev-1',
+    }),
   ).toEqual({
     originalRetained: true,
     decisionId: 'dec-1',

@@ -40,7 +40,9 @@ export interface JobOperationPolicy {
 const CARRIED_OVER_LEASE_MS = 15 * 60 * 1000;
 
 /** Closed catalogue. A queue absent from it is never dispatched (blocked). */
-export const JOB_OPERATION_POLICIES: Readonly<Record<string, JobOperationPolicy>> = {
+export const JOB_OPERATION_POLICIES: Readonly<
+  Record<string, JobOperationPolicy>
+> = {
   [QUEUE_NAMES.EMAIL]: {
     queue: QUEUE_NAMES.EMAIL,
     maxAttempts: 3,
@@ -77,6 +79,23 @@ export const JOB_OPERATION_POLICIES: Readonly<Record<string, JobOperationPolicy>
     leaseMs: CARRIED_OVER_LEASE_MS,
     backoffMs: () => 2000,
   },
+  /**
+   * Feature 42 FR-015/FR-016: the provider-session revoke a recovery or a
+   * password change owes. A bounded delete of the identity's provider
+   * sessions that signed in at or before the fence: re-running it is
+   * idempotent and can never end a session opened after the fence, so it is
+   * rerun_idempotent. job_queue's default ceiling (3) bounds the attempts;
+   * when they are spent the job is dead-lettered (MAX_ATTEMPTS_EXHAUSTED).
+   */
+  [QUEUE_NAMES.PROVIDER_SESSION_REVOKE]: {
+    queue: QUEUE_NAMES.PROVIDER_SESSION_REVOKE,
+    maxAttempts: 3,
+    external: false,
+    provider: null,
+    reconcile: 'rerun_idempotent',
+    leaseMs: CARRIED_OVER_LEASE_MS,
+    backoffMs: (n) => 2000 * Math.pow(2, Math.max(0, n - 1)),
+  },
 };
 
 /**
@@ -104,7 +123,9 @@ export function nextAttemptAt(
   random: JitterRandom = Math.random,
 ): Date {
   // SCALE-4 (INV-SCALE-003): backoffMs is the ceiling; the delay is full jitter over it.
-  return new Date(now.getTime() + fullJitterMs(policy.backoffMs(attempts), random));
+  return new Date(
+    now.getTime() + fullJitterMs(policy.backoffMs(attempts), random),
+  );
 }
 
 /** Outcome a reconciler reports for one effect id. */
@@ -112,7 +133,10 @@ export type ReconcileOutcome = 'applied' | 'not_applied' | 'unknown';
 
 export interface JobEffectReconciler {
   queue: string;
-  reconcile(effectId: string, tenantId: string | null): Promise<ReconcileOutcome>;
+  reconcile(
+    effectId: string,
+    tenantId: string | null,
+  ): Promise<ReconcileOutcome>;
 }
 
 /** True when an error means "we do not know whether the effect happened". */

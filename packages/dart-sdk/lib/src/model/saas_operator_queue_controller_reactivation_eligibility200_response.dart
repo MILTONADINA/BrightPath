@@ -20,10 +20,8 @@ part 'saas_operator_queue_controller_reactivation_eligibility200_response.g.dart
 @BuiltValue()
 abstract class SaasOperatorQueueControllerReactivationEligibility200Response
     implements
-        Built<
-          SaasOperatorQueueControllerReactivationEligibility200Response,
-          SaasOperatorQueueControllerReactivationEligibility200ResponseBuilder
-        > {
+        Built<SaasOperatorQueueControllerReactivationEligibility200Response,
+            SaasOperatorQueueControllerReactivationEligibility200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class SaasOperatorQueueControllerReactivationEligibility200Response
 
   SaasOperatorQueueControllerReactivationEligibility200Response._();
 
-  factory SaasOperatorQueueControllerReactivationEligibility200Response([
-    void updates(
-      SaasOperatorQueueControllerReactivationEligibility200ResponseBuilder b,
-    ),
-  ]) = _$SaasOperatorQueueControllerReactivationEligibility200Response;
+  factory SaasOperatorQueueControllerReactivationEligibility200Response(
+          [void updates(
+              SaasOperatorQueueControllerReactivationEligibility200ResponseBuilder
+                  b)]) =
+      _$SaasOperatorQueueControllerReactivationEligibility200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SaasOperatorQueueControllerReactivationEligibility200ResponseBuilder b,
-  ) => b;
+          SaasOperatorQueueControllerReactivationEligibility200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    SaasOperatorQueueControllerReactivationEligibility200Response
-  >
-  get serializer =>
-      _$SaasOperatorQueueControllerReactivationEligibility200ResponseSerializer();
+          SaasOperatorQueueControllerReactivationEligibility200Response>
+      get serializer =>
+          _$SaasOperatorQueueControllerReactivationEligibility200ResponseSerializer();
 }
 
 class _$SaasOperatorQueueControllerReactivationEligibility200ResponseSerializer
     implements
         PrimitiveSerializer<
-          SaasOperatorQueueControllerReactivationEligibility200Response
-        > {
+            SaasOperatorQueueControllerReactivationEligibility200Response> {
   @override
   final Iterable<Type> types = const [
     SaasOperatorQueueControllerReactivationEligibility200Response,
-    _$SaasOperatorQueueControllerReactivationEligibility200Response,
+    _$SaasOperatorQueueControllerReactivationEligibility200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$SaasOperatorQueueControllerReactivationEligibility200ResponseSerializer
     SaasOperatorQueueControllerReactivationEligibility200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$SaasOperatorQueueControllerReactivationEligibility200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required SaasOperatorQueueControllerReactivationEligibility200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$SaasOperatorQueueControllerReactivationEligibility200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SaasLifecycleReactivationEligibilityDto,
-            ),
+            specifiedType:
+                const FullType(SaasLifecycleReactivationEligibilityDto),
           ) as SaasLifecycleReactivationEligibilityDto;
           result.data.replace(valueDes);
           break;

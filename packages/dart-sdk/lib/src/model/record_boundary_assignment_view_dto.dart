@@ -25,10 +25,8 @@ part 'record_boundary_assignment_view_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryAssignmentViewDto
     implements
-        Built<
-          RecordBoundaryAssignmentViewDto,
-          RecordBoundaryAssignmentViewDtoBuilder
-        > {
+        Built<RecordBoundaryAssignmentViewDto,
+            RecordBoundaryAssignmentViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -62,9 +60,9 @@ abstract class RecordBoundaryAssignmentViewDto
 
   RecordBoundaryAssignmentViewDto._();
 
-  factory RecordBoundaryAssignmentViewDto([
-    void updates(RecordBoundaryAssignmentViewDtoBuilder b),
-  ]) = _$RecordBoundaryAssignmentViewDto;
+  factory RecordBoundaryAssignmentViewDto(
+          [void updates(RecordBoundaryAssignmentViewDtoBuilder b)]) =
+      _$RecordBoundaryAssignmentViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryAssignmentViewDtoBuilder b) => b;
@@ -79,7 +77,7 @@ class _$RecordBoundaryAssignmentViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryAssignmentViewDto,
-    _$RecordBoundaryAssignmentViewDto,
+    _$RecordBoundaryAssignmentViewDto
   ];
 
   @override
@@ -150,11 +148,9 @@ class _$RecordBoundaryAssignmentViewDtoSerializer
     RecordBoundaryAssignmentViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -229,9 +225,8 @@ class _$RecordBoundaryAssignmentViewDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundaryAssignmentViewDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundaryAssignmentViewDtoStatusEnum),
           ) as RecordBoundaryAssignmentViewDtoStatusEnum;
           result.status = valueDes;
           break;

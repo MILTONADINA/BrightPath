@@ -1,3 +1,4 @@
+import { withGradingSystemsFindMany } from '../../grades/grading-systems-findmany.spec-helper';
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReportCardsService } from './report-cards.service';
@@ -33,7 +34,9 @@ describe('ReportCardsService — invalid term must 404, never render', () => {
       terms: { findFirst: jest.fn().mockResolvedValue(term) },
       grades: { findMany: jest.fn().mockResolvedValue([]) },
       attendance_entries: { findMany: jest.fn().mockResolvedValue([]) },
-      grading_systems: { findFirst: jest.fn().mockResolvedValue(null) },
+      grading_systems: withGradingSystemsFindMany({
+        findFirst: jest.fn().mockResolvedValue(null),
+      }),
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
       },

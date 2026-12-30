@@ -18,6 +18,7 @@ import {
   ClinicalEffectCardinality,
   ZERO_OR_ONE,
 } from '../clinical-effects/clinical-effect.contract';
+import { ClinicalEmergencyActionView } from './dto/clinical-emergency-response.dto';
 
 type EmergencyRequest = Request & RoleScopedRequest;
 
@@ -38,7 +39,11 @@ export class ClinicalEmergencyController {
   @ApiResponse({ status: 403, description: 'No current emergency window' })
   @ApiResponse({ status: 404, description: 'Learner not found' })
   @ApiResponse({ status: 409, description: 'Intent used for another action' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: ClinicalEmergencyActionView,
+    description: 'Created',
+  })
   record(@Body() dto: RecordEmergencyActionDto, @Req() req: EmergencyRequest) {
     return this.actions.record(
       requireTenantId(req.user?.tenant_id),

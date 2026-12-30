@@ -21,9 +21,8 @@ part 'owner_organization_schools_controller_find_school_provisioning200_response
 abstract class OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response
     implements
         Built<
-          OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response,
-          OwnerOrganizationSchoolsControllerFindSchoolProvisioning200ResponseBuilder
-        > {
+            OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response,
+            OwnerOrganizationSchoolsControllerFindSchoolProvisioning200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Respon
 
   OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response._();
 
-  factory OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response([
-    void updates(
-      OwnerOrganizationSchoolsControllerFindSchoolProvisioning200ResponseBuilder
-      b,
-    ),
-  ]) = _$OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response;
+  factory OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response(
+          [void updates(
+              OwnerOrganizationSchoolsControllerFindSchoolProvisioning200ResponseBuilder
+                  b)]) =
+      _$OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OwnerOrganizationSchoolsControllerFindSchoolProvisioning200ResponseBuilder
-    b,
-  ) => b;
+          OwnerOrganizationSchoolsControllerFindSchoolProvisioning200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response
-  >
-  get serializer =>
-      _$OwnerOrganizationSchoolsControllerFindSchoolProvisioning200ResponseSerializer();
+          OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response>
+      get serializer =>
+          _$OwnerOrganizationSchoolsControllerFindSchoolProvisioning200ResponseSerializer();
 }
 
 class _$OwnerOrganizationSchoolsControllerFindSchoolProvisioning200ResponseSerializer
     implements
         PrimitiveSerializer<
-          OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response
-        > {
+            OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response> {
   @override
   final Iterable<Type> types = const [
     OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response,
-    _$OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response,
+    _$OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$OwnerOrganizationSchoolsControllerFindSchoolProvisioning200ResponseSeria
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$OwnerOrganizationSchoolsControllerFindSchoolProvisioning200ResponseSeria
   Object serialize(
     Serializers serializers,
     OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$OwnerOrganizationSchoolsControllerFindSchoolProvisioning200ResponseSeria
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required OwnerOrganizationSchoolsControllerFindSchoolProvisioning200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -171,7 +165,7 @@ class _$OwnerOrganizationSchoolsControllerFindSchoolProvisioning200ResponseSeria
 
   @override
   OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

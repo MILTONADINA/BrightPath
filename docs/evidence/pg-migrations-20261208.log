@@ -1,0 +1,135 @@
+TAP version 13
+# Subtest: connection admission rejects remote, shared, query-overridden and non-PG targets before networking
+ok 1 - connection admission rejects remote, shared, query-overridden and non-PG targets before networking
+  ---
+  duration_ms: 9.358292
+  type: 'test'
+  ...
+# Subtest: engine admission requires real PostgreSQL major version 17
+ok 2 - engine admission requires real PostgreSQL major version 17
+  ---
+  duration_ms: 0.900375
+  type: 'test'
+  ...
+# Subtest: structural comparison refuses missing tables, stale exceptions and new reverse tables
+ok 3 - structural comparison refuses missing tables, stale exceptions and new reverse tables
+  ---
+  duration_ms: 8.443916
+  type: 'test'
+  ...
+# Subtest: migration replay refuses a nonempty database before bootstrap
+ok 4 - migration replay refuses a nonempty database before bootstrap
+  ---
+  duration_ms: 0.211125
+  type: 'test'
+  ...
+# Subtest: migration replay requires the exact ordered names and source checksums, not just a count
+ok 5 - migration replay requires the exact ordered names and source checksums, not just a count
+  ---
+  duration_ms: 0.33525
+  type: 'test'
+  ...
+# Subtest: migration-class result guard rejects missing, failed, cancelled, skipped and todo evidence
+ok 6 - migration-class result guard rejects missing, failed, cancelled, skipped and todo evidence
+  ---
+  duration_ms: 0.602125
+  type: 'test'
+  ...
+# Subtest: whole-chain admission retains the existing 200-file PG floor and unique version/order checks
+ok 7 - whole-chain admission retains the existing 200-file PG floor and unique version/order checks
+  ---
+  duration_ms: 125.565042
+  type: 'test'
+  ...
+# Subtest: PostgreSQL mode dispatches without using the shared Supabase lifecycle
+ok 8 - PostgreSQL mode dispatches without using the shared Supabase lifecycle
+  ---
+  duration_ms: 380.857917
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 991.447334
+SOURCE: HEAD=744c0648c6eae4f773729a9765290713aed15eec migration_manifest_sha256=e0c4e7aee935c576576c9344c2c91d7bcfb2f9ef0bf431d21ac5690a875b6196 proof_inputs_sha256=9ab596d93aec7c2a1ed338d10d73566d2dc1c88e37c90204f5881d5a07e4e0e1
+OWNED: bp-job-pg-migrations-358c15d5fc7abdc7 id=371a5f89a6bb06c6e1adae40e34ed047b7b283e0d6aab078042f1736027d3555
+ENGINE: postgres:17-alpine sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+PASS: real PG empty replay (708/708 migrations; exact ordered SHA-256 ledger; seed.sql executed)
+PASS: real PG public Prisma comparison (1294 models, 16222 columns, 0 mismatches; provider auth excluded)
+STRUCTURAL: blocking=0 stale_allow=0 new_reverse_tables=0 stale_reverse=0; diagnostics=/Users/milto/.hermes/cache/scratch/pg-migration-prisma-WPWuVr
+PASS: real PG public Prisma structural comparison (3745 catalog FK actions; canonical shrink-only allowlists)
+TAP version 13
+# Subtest: expand: two tenants and sibling schools retain old-client values; new clients can omit unknown facts
+ok 1 - expand: two tenants and sibling schools retain old-client values; new clients can omit unknown facts
+  ---
+  duration_ms: 1656.28525
+  type: 'test'
+  ...
+# Subtest: rollback refusal: NOT NULL cannot erase new-client unknowns or change either tenant
+ok 2 - rollback refusal: NOT NULL cannot erase new-client unknowns or change either tenant
+  ---
+  duration_ms: 397.03675
+  type: 'test'
+  ...
+# PASS: real PG public Prisma comparison (1294 models, 16222 columns, 0 mismatches; provider auth excluded)
+# Subtest: transaction loss: disconnect rolls back partial DDL/data; reconnect and forward-upgrade preserve all scopes
+ok 3 - transaction loss: disconnect rolls back partial DDL/data; reconnect and forward-upgrade preserve all scopes
+  ---
+  duration_ms: 1399.177084
+  type: 'test'
+  ...
+# Subtest: backfill: only same-tenant starter and organization resolve; sibling leaves and unknowns stay distinct
+ok 4 - backfill: only same-tenant starter and organization resolve; sibling leaves and unknowns stay distinct
+  ---
+  duration_ms: 572.308834
+  type: 'test'
+  ...
+# Subtest: nontransactional partial failure: committed ADD COLUMN is safely resumed after reconnect
+ok 5 - nontransactional partial failure: committed ADD COLUMN is safely resumed after reconnect
+  ---
+  duration_ms: 435.717583
+  type: 'test'
+  ...
+# Subtest: lost response: retry of committed backfill preserves scoped facts and does not duplicate effects
+ok 6 - lost response: retry of committed backfill preserves scoped facts and does not duplicate effects
+  ---
+  duration_ms: 537.836833
+  type: 'test'
+  ...
+# Subtest: concurrent recovery: a known sibling scope survives a committed profile change while retry waits on DDL
+ok 7 - concurrent recovery: a known sibling scope survives a committed profile change while retry waits on DDL
+  ---
+  duration_ms: 500.339042
+  type: 'test'
+  ...
+# PASS: real PG public Prisma comparison (1294 models, 16222 columns, 0 mismatches; provider auth excluded)
+# Subtest: populated upgrade: remaining ordered migrations and reconnect retain both tenants and every sibling scope
+ok 8 - populated upgrade: remaining ordered migrations and reconnect retain both tenants and every sibling scope
+  ---
+  duration_ms: 744.812666
+  type: 'test'
+  ...
+# STRUCTURAL: blocking=25 stale_allow=4 new_reverse_tables=0 stale_reverse=0; diagnostics=/Users/milto/.hermes/cache/scratch/pg-migration-prisma-fH7avN
+# Subtest: Prisma selftest: a committed missing public table fails both scalar and catalog-backed structural comparisons
+ok 9 - Prisma selftest: a committed missing public table fails both scalar and catalog-backed structural comparisons
+  ---
+  duration_ms: 5936.405084
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12939.187042
+PASS: real PG migration classes (9/9; two tenants, sibling schools, concurrent recovery, upgrade, rollback refusal, retry and planted drift)
+CLEANUP: removed owned container bp-job-pg-migrations-358c15d5fc7abdc7
+PG-MIGRATIONS FINAL-LOCAL exit=0

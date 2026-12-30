@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +13,10 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const gen = vi.hoisted(() => ({ single: vi.fn(), bulk: vi.fn() }));
 vi.mock('@/hooks/useReportCards', () => ({
-  useGenerateReportCard: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useGenerateBulkReportCards: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useGenerateReportCard: () => ({ mutate: gen.single, isPending: false }),
+  useGenerateBulkReportCards: () => ({ mutate: gen.bulk, isPending: false }),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -28,18 +29,6 @@ vi.mock('@/components/ui/card', () => ({
   CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
   CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
   CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
@@ -57,8 +46,29 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ReportCardsGenerator', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ReportCardsGenerator />);
-    expect(container).toBeTruthy();
+  it('enables single generation only with student and term IDs and sends exactly those IDs', () => {
+    gen.single.mockClear();
+    wrap(<ReportCardsGenerator />);
+    expect(screen.getByText('Ready')).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: /Generate & Download/ });
+    expect(button).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText('Enter student ID...'), { target: { value: 'stu-7' } });
+    expect(button).toBeDisabled();
+    fireEvent.change(screen.getAllByPlaceholderText('Enter term ID...')[0], { target: { value: 'term-2' } });
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(gen.single).toHaveBeenCalledExactlyOnceWith({ studentId: 'stu-7', termId: 'term-2' });
+    expect(gen.bulk).not.toHaveBeenCalled();
+  });
+
+  it('sends the class and bulk term IDs to bulk generation', () => {
+    gen.bulk.mockClear();
+    wrap(<ReportCardsGenerator />);
+    const button = screen.getByRole('button', { name: /Generate All Report Cards/ });
+    expect(button).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText('Enter class ID...'), { target: { value: 'class-4B' } });
+    fireEvent.change(screen.getAllByPlaceholderText('Enter term ID...')[1], { target: { value: 'term-3' } });
+    fireEvent.click(button);
+    expect(gen.bulk).toHaveBeenCalledExactlyOnceWith({ classId: 'class-4B', termId: 'term-3' });
   });
 });

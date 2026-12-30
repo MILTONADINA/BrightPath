@@ -7,11 +7,19 @@ import { randomUUID } from 'crypto';
 import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 import { buildRequestAuthorizationSnapshot } from './request-authorization-snapshot.helper';
 import { decideMfaPolicy } from './mfa-policy.guard';
-import { ADMIN, TENANT_A, grantStoreFake, seedGrant } from './role-grants/role-grants.spec-helper';
+import {
+  ADMIN,
+  TENANT_A,
+  grantStoreFake,
+  seedGrant,
+} from './role-grants/role-grants.spec-helper';
 
 async function snapshotFor(revoked: boolean) {
   const store = grantStoreFake();
-  const grant = seedGrant(store, { principal_id: ADMIN, role: 'school_administrator' });
+  const grant = seedGrant(store, {
+    principal_id: ADMIN,
+    role: 'school_administrator',
+  });
   if (revoked) {
     store.access_grant_revocations.rows.push({
       id: randomUUID(),
@@ -21,11 +29,18 @@ async function snapshotFor(revoked: boolean) {
     });
   }
   const prisma = {
-    ...requestSnapshotReads({ tenantId: TENANT_A, requireMfa: false, roles: [] }),
+    ...requestSnapshotReads({
+      tenantId: TENANT_A,
+      requireMfa: false,
+      roles: [],
+    }),
     access_grants: store.access_grants,
     access_grant_revocations: store.access_grant_revocations,
   };
-  return buildRequestAuthorizationSnapshot(prisma as never, { subjectId: ADMIN, sessionId: 'session-1' });
+  return buildRequestAuthorizationSnapshot(prisma as never, {
+    subjectId: ADMIN,
+    sessionId: 'session-1',
+  });
 }
 
 describe('BP-IDENTITY-MFA-001 snapshot reads role grants for the TOTP population', () => {

@@ -1,4 +1,20 @@
 import assert from 'node:assert/strict';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 lifecycle disk fixture rejects drift and accepts restoration', (t) => {
+  const value = fixture();
+  const clean = { contract: value.contract, documents: [...value.documents] };
+  const violating = structuredClone(clean);
+  violating.contract.permanent_question = 'Did it compile?';
+  fixtureRestoreProof(t, 'lifecycle', violating, clean, (input) => {
+    try {
+      validateLifecycleData(input.contract, new Map(input.documents));
+      return [];
+    } catch (error) {
+      return [error.message];
+    }
+  });
+});
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';

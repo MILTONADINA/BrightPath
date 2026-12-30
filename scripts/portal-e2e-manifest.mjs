@@ -1,5 +1,9 @@
-// Exact gate-[32] inventory. The third field is either `pass` or the precise
+// Exact gate-[32] inventory: every spec file the gate's full Chromium run
+// executes. The third field is `pass`, a pinned annotated pass
+// (`pass_bff_build_unconfirmed`, `pass_ux_responsive_report`), or the precise
 // NOT-VERIFIED precondition whose annotation the report must carry.
+// Since b80a69716c, selfhost-headers.spec.ts runs only under gate [71]'s
+// dedicated config and 12-pass floor, not this default-discovery inventory.
 export const EXPECTED_E2E_TESTS = Object.freeze([
   Object.freeze([
     'academic.spec.ts',
@@ -63,6 +67,61 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
     'pass',
   ]),
   Object.freeze([
+    'auth-mfa-totp.spec.ts',
+    'BPA-AUTH-CEREMONIES D4 › BP-IDENTITY-MFA-AC-001: MFA factor: factor material stays out of logs; replay, downgrade, loss and removal revoke elevation',
+    'admin',
+  ]),
+  Object.freeze([
+    'auth-mfa-totp.spec.ts',
+    'BPA-AUTH-CEREMONIES D4 › BP-BLUEPRINT-0101-R03-AC-001: MFA factor: Provider credentials and browser ceremony orchestration have distinct owners',
+    'admin',
+  ]),
+  Object.freeze([
+    'auth-mfa-totp.spec.ts',
+    'BPA-AUTH-CEREMONIES D4 › BP-BLUEPRINT-0149-R01-AC-001: MFA factor: Factor loss cannot silently downgrade assurance',
+    'admin',
+  ]),
+  Object.freeze([
+    'auth-mfa-totp.spec.ts',
+    'BPA-AUTH-CEREMONIES D4 › factor removal ends the browser session › BP-BLUEPRINT-0150-R01-AC-001: MFA factor: Factor changes bind fresh intent to the current principal/session',
+    'admin',
+  ]),
+  Object.freeze([
+    'auth-password-signin.spec.ts',
+    'BPA-AUTH-CEREMONIES D4 › BP-IDENTITY-PASSWORD-AC-001: Password sign-in: success, unknown or disabled subjects, enumeration, budgets, replay and outage without BrightPath password storage',
+    'pass',
+  ]),
+  Object.freeze([
+    'auth-password-signin.spec.ts',
+    'BPA-AUTH-CEREMONIES D4 › password sign-in budget and outage answers stay generic (supports BP-IDENTITY-PASSWORD-AC-001)',
+    'pass',
+  ]),
+  Object.freeze([
+    'auth-password-signin.spec.ts',
+    'BPA-AUTH-CEREMONIES D4 › BP-BLUEPRINT-0145-R01-AC-001: Password sign-in: Password handling is usable and resists unsafe local rules',
+    'pass',
+  ]),
+  Object.freeze([
+    'auth-recovery.spec.ts',
+    'BPA-AUTH-CEREMONIES D4 › BP-IDENTITY-RECOVERY-AC-001: Recovery: enumeration, stolen or replayed artifacts and competing recoveries expose no account',
+    'pass',
+  ]),
+  Object.freeze([
+    'auth-recovery.spec.ts',
+    'BPA-AUTH-CEREMONIES D4 › BP-BLUEPRINT-0116-R01-AC-001: Recovery: Failed ceremonies have explicit safe recovery',
+    'pass',
+  ]),
+  Object.freeze([
+    'auth-recovery.spec.ts',
+    'BPA-AUTH-CEREMONIES D4 › BP-BLUEPRINT-0146-R01-AC-001: Recovery: Recovery cannot enumerate accounts or bind the wrong subject',
+    'pass',
+  ]),
+  Object.freeze([
+    'auth-recovery.spec.ts',
+    'BPA-AUTH-CEREMONIES D4 › BP-BLUEPRINT-0147-R01-AC-001: Recovery: Password recovery produces a coherent session transition',
+    'pass',
+  ]),
+  Object.freeze([
     'auth.spec.ts',
     'Authentication › login page renders with email and password fields',
     'pass',
@@ -96,7 +155,7 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
   ]),
   Object.freeze([
     'auth.spec.ts',
-    'Authenticated session journeys › AUTH-02 uses the product sign-out action and loses protected access',
+    'Authenticated session journeys › AUTH-02 sign-out › AUTH-02 uses the product sign-out action and loses protected access',
     'default',
   ]),
   Object.freeze([
@@ -108,6 +167,11 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
     'auth.spec.ts',
     'Authenticated session journeys › AUTH-07 session rehydrates after a page reload',
     'default',
+  ]),
+  Object.freeze([
+    'bff-credential-canary.spec.ts',
+    'BFF credential canary sweep › US-51.2 sign-in leaves no canary in browser state and sends no Bearer or Supabase call',
+    'pass_bff_build_unconfirmed',
   ]),
   Object.freeze([
     'communications.spec.ts',
@@ -175,6 +239,16 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
     'pass',
   ]),
   Object.freeze([
+    'full-commercial-platform.spec.ts',
+    'P7 self-serve sign-up (release 1: off) › NOT_PROVEN: OWNER-IDENTITY-001 self-service sign-up enablement is undecided; every sign-up URL is denied to /auth',
+    'pass',
+  ]),
+  Object.freeze([
+    'full-commercial-platform.spec.ts',
+    'P7 self-serve sign-up (release 1: off) › feature 05 release-1 decision (OWNER-IDENTITY-001): the only account-creation path the sign-in page offers is invitation activation',
+    'pass',
+  ]),
+  Object.freeze([
     'marketing-to-portal.spec.ts',
     'Marketing Site to Portal Flow › marketing homepage loads without crashing',
     'pass',
@@ -227,7 +301,7 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
   Object.freeze([
     'multi-role-dashboard.spec.ts',
     'Multi-Role Dashboard Stability › admin dashboard › renders for a real admin session',
-    'admin',
+    'seededAdmin',
   ]),
   Object.freeze([
     'multi-role-dashboard.spec.ts',
@@ -315,8 +389,33 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
     'pass',
   ]),
   Object.freeze([
+    'portal-session-custody.spec.ts',
+    'SEC-097 navigation mid-refresh keeps the successor cookie; true replay is refused',
+    'pass',
+  ]),
+  Object.freeze([
+    'portal-session-custody.spec.ts',
+    'SEC-071 sign-out removes tenant residue from real browser storage',
+    'pass',
+  ]),
+  Object.freeze([
+    'portal-session-custody.spec.ts',
+    'SEC-071 same-tab principal switch purges the previous onboarding draft before admission',
+    'pass',
+  ]),
+  Object.freeze([
     'pwa-disabled.spec.ts',
     '/sw.js is not served as a JavaScript service worker',
+    'pass',
+  ]),
+  Object.freeze([
+    'pwa-offline-boundary.spec.ts',
+    'US-27.3 PWA offline boundary (release 1: PWA mode off) › journey: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent',
+    'pass',
+  ]),
+  Object.freeze([
+    'pwa-offline-boundary.spec.ts',
+    'US-27.3 PWA offline boundary (release 1: PWA mode off) › acceptance: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent',
     'pass',
   ]),
   Object.freeze([
@@ -488,17 +587,17 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
   Object.freeze([
     'student-enrollment.spec.ts',
     'Student Enrollment Flow (authenticated backend) › add student button is visible on students page',
-    'admin_backend',
+    'admin',
   ]),
   Object.freeze([
     'student-enrollment.spec.ts',
     'Student Enrollment Flow (authenticated backend) › student enrollment form renders required fields',
-    'admin_backend',
+    'admin',
   ]),
   Object.freeze([
     'student-enrollment.spec.ts',
     'Student Enrollment Flow (authenticated backend) › student enrollment form validates required fields',
-    'admin_backend',
+    'admin',
   ]),
   Object.freeze([
     'tenant-isolation.spec.ts',
@@ -514,5 +613,70 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
     'tenant-isolation.spec.ts',
     'Tenant Isolation › API call with auth token to wrong tenant student returns 403 or 404',
     'api',
+  ]),
+  Object.freeze([
+    'ux-accessibility-critical-journeys.spec.ts',
+    'BPA-UX-ACCESSIBILITY D3 › BP-UX-ACCESSIBILITY-AC-001: automated and manual checks catch focus, chart-only, gesture-only and target-size defects',
+    'ux_harness',
+  ]),
+  Object.freeze([
+    'ux-accessibility-critical-journeys.spec.ts',
+    'BPA-UX-ACCESSIBILITY D3 real portal routes › public sign-in journey is scanned at 360, 768 and 1280 px',
+    'ux_audit',
+  ]),
+  Object.freeze([
+    'ux-accessibility-critical-journeys.spec.ts',
+    'BPA-UX-ACCESSIBILITY D3 real portal routes › teacher principal › teacher attendance journey is scanned at 360, 768 and 1280 px',
+    'ux_audit_teacher',
+  ]),
+  Object.freeze([
+    'ux-attendance-lowend-usability.spec.ts',
+    'BPA-UX-ACCESSIBILITY D3 › BP-UX-ATTENDANCE-RESEARCH-AC-001: independent teacher sessions on the target low-end device cover gloves, text scale, screen reader, bulk confirmation and roster drift',
+    'ux_harness',
+  ]),
+  Object.freeze([
+    'ux-attendance-lowend-usability.spec.ts',
+    'BPA-UX-ACCESSIBILITY D3 emulated 50-learner register commit › a 50-learner register commit over the constrained profile is measured as EMULATED evidence only',
+    'teacher_attendance_class',
+  ]),
+  Object.freeze([
+    'ux-deployed-journey-synthetics.spec.ts',
+    'BPA-UX-ACCESSIBILITY D3 › BP-UX-OUTCOME-OBSERVATION-AC-001: green component test cannot claim user success; deployed synthetics and observation support only their environment',
+    'ux_harness',
+  ]),
+  Object.freeze([
+    'ux-deployed-journey-synthetics.spec.ts',
+    'BPA-UX-ACCESSIBILITY D3 › a deployed-journey synthetic binds the artifact it ran against and alone supports no claim',
+    'ux_harness',
+  ]),
+  Object.freeze([
+    'ux-effect-confirmation.spec.ts',
+    'BPA-UX-ACCESSIBILITY D3 › BP-UX-EFFECT-CONFIRMATION-AC-001: stale confirmation for another amount or subject cannot commit; destructive check stays keyboard-accessible',
+    'ux_harness',
+  ]),
+  Object.freeze([
+    'ux-effect-confirmation.spec.ts',
+    'BPA-UX-ACCESSIBILITY D3 › an unknown outcome inside the dialog offers check status by the original reference and no retry',
+    'ux_harness',
+  ]),
+  Object.freeze([
+    'ux-release-gate-evidence.spec.ts',
+    'BPA-UX-ACCESSIBILITY D3 › BP-UX-DESIGN-RELEASE-GATES-AC-001: reviewed wireflow cannot close release acceptance',
+    'ux_harness',
+  ]),
+  Object.freeze([
+    'ux-release-gate-evidence.spec.ts',
+    'BPA-UX-ACCESSIBILITY D3 › recorded release evidence (when supplied) is evaluated by the same gate',
+    'ux_harness',
+  ]),
+  Object.freeze([
+    'ux-responsive-layout.spec.ts',
+    'BPA-UX-ACCESSIBILITY D3 › BP-UX-RESPONSIVE-LAYOUT-AC-001: data reachable at every approved width and text scale; no hover-only action or undersized target',
+    'ux_harness',
+  ]),
+  Object.freeze([
+    'ux-responsive-layout.spec.ts',
+    'BPA-UX-ACCESSIBILITY D3 real portal routes (responsive) › public sign-in page reflows at every approved width and text scale',
+    'pass_ux_responsive_report',
   ]),
 ]);

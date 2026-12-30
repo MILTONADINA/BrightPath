@@ -9,7 +9,10 @@ import {
   PAYROLL_EXPORT_RETRIEVE,
   retrieveBankExport,
 } from './payroll-documents';
-import { PayrollProfileService, PayrollRuntimeProfile } from './payroll-profile';
+import {
+  PayrollProfileService,
+  PayrollRuntimeProfile,
+} from './payroll-profile';
 import { RELEASE_OPERATION_DISABLED } from './payroll-profile-gate';
 import {
   capabilitiesOf,
@@ -101,11 +104,6 @@ export class PayrollExportService {
       run: { ...ref, currency: run.currency },
       approvals: run.approvals,
       netLines: run.calculation.lines,
-      payees: run.members.map((m) => ({
-        employeeId: m.employeeId,
-        payeeAccountId: m.payeeAccountId,
-        accountMask: `****${m.payeeAccountId.slice(-4)}`,
-      })),
       members: run.members.map((m) => m.employeeId),
     });
     if (!outcome.ok) throw refuse(409, outcome.code);

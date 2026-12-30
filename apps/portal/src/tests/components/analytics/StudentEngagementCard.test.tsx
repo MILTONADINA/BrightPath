@@ -57,9 +57,11 @@ describe('StudentEngagementCard', () => {
     engagementState.error = null;
   });
 
-  it('renders StudentEngagementCard without crashing', () => {
-    const { container } = wrap(<StudentEngagementCard />);
-    expect(container).toBeTruthy();
+  it('shows only the loading spinner while engagement loads', () => {
+    wrap(<StudentEngagementCard />);
+    expect(screen.getByTestId('loadingspinner')).toBeInTheDocument();
+    expect(screen.queryByText('Participation')).not.toBeInTheDocument();
+    expect(screen.queryByText('Student engagement unavailable')).not.toBeInTheDocument();
   });
 
   it('shows a failure instead of an empty engagement result', () => {

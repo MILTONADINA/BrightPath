@@ -93,11 +93,12 @@ describe('BPA-ACADEMIC-STRUCTURE D4', () => {
       expect(base).not.toMatch(forbidden);
       for (const name of Object.getOwnPropertyNames(controller.prototype)) {
         if (name === 'constructor') continue;
-        const handler = (controller.prototype as unknown as Record<string, unknown>)[name];
+        const handler = (
+          controller.prototype as unknown as Record<string, unknown>
+        )[name];
         if (typeof handler !== 'function') continue;
         const path = Reflect.getMetadata(PATH_METADATA, handler) as
-          | string
-          | undefined;
+          string | undefined;
         if (path !== undefined) expect(String(path)).not.toMatch(forbidden);
       }
     }

@@ -14,7 +14,7 @@ import { useLibraryFineAppeals, useLibraryFineObligations } from '@/hooks/useLib
 import type { LibraryFineAppealRead, LibraryFineObligation } from '@/lib/api/library/reads';
 import { formatLibraryDate } from '@/lib/api/library/library-request';
 import { LibraryListSection } from './LibraryListSection';
-import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX } from './LibraryViewStates.helpers';
 
 const FINE_STATUS: Record<string, string> = {
   pending: 'Pending',

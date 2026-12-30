@@ -11,6 +11,17 @@ import { ORG_ID, UUID_RE, apiError, getStub, renderWithProviders, setOnline } fr
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { get: vi.fn(), post: vi.fn(), patch: vi.fn() },
 }));
+// No backend communication capability projection exists, so the real function asks
+// nothing and grants nothing (comm-safety-capabilities.test.ts). Stand in for the
+// future projection with the list each case hands to getStub.
+vi.mock('@/lib/api/comm-safety', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/comm-safety')>()),
+  fetchCommCapabilities: async () => {
+    const { backendApi } = await import('@/lib/api/backendApi');
+    const { data } = await backendApi.get<{ capabilities: string[] }>('/communication/capabilities');
+    return new Set(data.capabilities);
+  },
+}));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'me' }, getCurrentOrganizationId: () => ORG_ID }),
 }));
@@ -105,7 +116,9 @@ describe('US-09.1 report and block', () => {
     await userEvent.click(screen.getByLabelText(/Abuse or misuse/));
     await userEvent.click(screen.getByLabelText('Harassment or bullying'));
     await userEvent.click(screen.getByRole('button', { name: 'Send report' }));
-    expect(await screen.findByText('You are offline. Nothing was saved.')).toBeInTheDocument();
+    // INV-VERIFY-191: a lost answer is an unconfirmed save, never "Nothing was saved".
+    expect(await screen.findByText(/We could not confirm whether this was saved/)).toBeInTheDocument();
+    expect(screen.queryByText('You are offline. Nothing was saved.')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Send report' }));
     const ids = vi.mocked(backendApi.post).mock.calls.map(([, b]) => (b as { intent_id: string }).intent_id);
     expect(ids[0]).toBe(ids[1]);

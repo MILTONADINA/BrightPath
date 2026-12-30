@@ -47,7 +47,10 @@ const period = (over: Record<string, unknown> = {}) => ({
 
 function tables(over: Partial<Tables> = {}): Tables {
   return {
-    tertiary_offering_publications: [publication('off-a'), publication('off-b')],
+    tertiary_offering_publications: [
+      publication('off-a'),
+      publication('off-b'),
+    ],
     tertiary_academic_period_versions: [period()],
     ...over,
   };
@@ -128,7 +131,9 @@ describe('FR-003 effective period window (university-registration-period-window.
   });
 
   it('FR-003 a mix of published and unpublished offerings is closed (deny by default)', async () => {
-    const t = tables({ tertiary_offering_publications: [publication('off-a')] });
+    const t = tables({
+      tertiary_offering_publications: [publication('off-a')],
+    });
     expect((await resolve(t, '2026-11-15T09:00:00Z')).open).toBe(false);
   });
 
@@ -174,8 +179,13 @@ describe('FR-003 effective period window (university-registration-period-window.
       periodVersion: null,
     });
     expect((await resolve(t, '2026-11-25T09:00:00Z')).open).toBe(false);
-    expect(await resolve(t, '2026-11-15T09:00:00Z', 'registration', null)).toEqual(
-      { open: false, source: 'semester', periodKey: null, periodVersion: null },
-    );
+    expect(
+      await resolve(t, '2026-11-15T09:00:00Z', 'registration', null),
+    ).toEqual({
+      open: false,
+      source: 'semester',
+      periodKey: null,
+      periodVersion: null,
+    });
   });
 });

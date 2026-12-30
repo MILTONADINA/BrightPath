@@ -32,10 +32,8 @@ part 'create_academic_period_version_dto.g.dart';
 @BuiltValue()
 abstract class CreateAcademicPeriodVersionDto
     implements
-        Built<
-          CreateAcademicPeriodVersionDto,
-          CreateAcademicPeriodVersionDtoBuilder
-        > {
+        Built<CreateAcademicPeriodVersionDto,
+            CreateAcademicPeriodVersionDtoBuilder> {
   /// Idempotency key for this version intent
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -97,9 +95,9 @@ abstract class CreateAcademicPeriodVersionDto
 
   CreateAcademicPeriodVersionDto._();
 
-  factory CreateAcademicPeriodVersionDto([
-    void updates(CreateAcademicPeriodVersionDtoBuilder b),
-  ]) = _$CreateAcademicPeriodVersionDto;
+  factory CreateAcademicPeriodVersionDto(
+          [void updates(CreateAcademicPeriodVersionDtoBuilder b)]) =
+      _$CreateAcademicPeriodVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAcademicPeriodVersionDtoBuilder b) => b;
@@ -114,7 +112,7 @@ class _$CreateAcademicPeriodVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateAcademicPeriodVersionDto,
-    _$CreateAcademicPeriodVersionDto,
+    _$CreateAcademicPeriodVersionDto
   ];
 
   @override
@@ -244,11 +242,9 @@ class _$CreateAcademicPeriodVersionDtoSerializer
     CreateAcademicPeriodVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -294,9 +290,8 @@ class _$CreateAcademicPeriodVersionDtoSerializer
         case r'model':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateAcademicPeriodVersionDtoModelEnum,
-            ),
+            specifiedType:
+                const FullType(CreateAcademicPeriodVersionDtoModelEnum),
           ) as CreateAcademicPeriodVersionDtoModelEnum;
           result.model = valueDes;
           break;

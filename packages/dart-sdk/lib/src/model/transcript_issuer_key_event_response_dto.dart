@@ -25,10 +25,8 @@ part 'transcript_issuer_key_event_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuerKeyEventResponseDto
     implements
-        Built<
-          TranscriptIssuerKeyEventResponseDto,
-          TranscriptIssuerKeyEventResponseDtoBuilder
-        > {
+        Built<TranscriptIssuerKeyEventResponseDto,
+            TranscriptIssuerKeyEventResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -62,9 +60,9 @@ abstract class TranscriptIssuerKeyEventResponseDto
 
   TranscriptIssuerKeyEventResponseDto._();
 
-  factory TranscriptIssuerKeyEventResponseDto([
-    void updates(TranscriptIssuerKeyEventResponseDtoBuilder b),
-  ]) = _$TranscriptIssuerKeyEventResponseDto;
+  factory TranscriptIssuerKeyEventResponseDto(
+          [void updates(TranscriptIssuerKeyEventResponseDtoBuilder b)]) =
+      _$TranscriptIssuerKeyEventResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptIssuerKeyEventResponseDtoBuilder b) => b;
@@ -79,7 +77,7 @@ class _$TranscriptIssuerKeyEventResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptIssuerKeyEventResponseDto,
-    _$TranscriptIssuerKeyEventResponseDto,
+    _$TranscriptIssuerKeyEventResponseDto
   ];
 
   @override
@@ -113,9 +111,8 @@ class _$TranscriptIssuerKeyEventResponseDtoSerializer
     yield r'event_kind';
     yield serializers.serialize(
       object.eventKind,
-      specifiedType: const FullType(
-        TranscriptIssuerKeyEventResponseDtoEventKindEnum,
-      ),
+      specifiedType:
+          const FullType(TranscriptIssuerKeyEventResponseDtoEventKindEnum),
     );
     yield r'superseded_by_version';
     yield object.supersededByVersion == null
@@ -152,11 +149,9 @@ class _$TranscriptIssuerKeyEventResponseDtoSerializer
     TranscriptIssuerKeyEventResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -203,8 +198,7 @@ class _$TranscriptIssuerKeyEventResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TranscriptIssuerKeyEventResponseDtoEventKindEnum,
-            ),
+                TranscriptIssuerKeyEventResponseDtoEventKindEnum),
           ) as TranscriptIssuerKeyEventResponseDtoEventKindEnum;
           result.eventKind = valueDes;
           break;
@@ -282,15 +276,15 @@ class TranscriptIssuerKeyEventResponseDtoEventKindEnum extends EnumClass {
       _$transcriptIssuerKeyEventResponseDtoEventKindEnum_superseded;
 
   static Serializer<TranscriptIssuerKeyEventResponseDtoEventKindEnum>
-  get serializer =>
-      _$transcriptIssuerKeyEventResponseDtoEventKindEnumSerializer;
+      get serializer =>
+          _$transcriptIssuerKeyEventResponseDtoEventKindEnumSerializer;
 
   const TranscriptIssuerKeyEventResponseDtoEventKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptIssuerKeyEventResponseDtoEventKindEnum>
-  get values => _$transcriptIssuerKeyEventResponseDtoEventKindEnumValues;
+      get values => _$transcriptIssuerKeyEventResponseDtoEventKindEnumValues;
   static TranscriptIssuerKeyEventResponseDtoEventKindEnum valueOf(
-    String name,
-  ) => _$transcriptIssuerKeyEventResponseDtoEventKindEnumValueOf(name);
+          String name) =>
+      _$transcriptIssuerKeyEventResponseDtoEventKindEnumValueOf(name);
 }

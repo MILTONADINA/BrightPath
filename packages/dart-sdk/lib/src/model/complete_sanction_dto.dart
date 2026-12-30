@@ -37,7 +37,7 @@ class _$CompleteSanctionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CompleteSanctionDto,
-    _$CompleteSanctionDto,
+    _$CompleteSanctionDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$CompleteSanctionDtoSerializer
     CompleteSanctionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

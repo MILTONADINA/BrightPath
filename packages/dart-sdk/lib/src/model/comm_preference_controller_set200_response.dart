@@ -20,10 +20,8 @@ part 'comm_preference_controller_set200_response.g.dart';
 @BuiltValue()
 abstract class CommPreferenceControllerSet200Response
     implements
-        Built<
-          CommPreferenceControllerSet200Response,
-          CommPreferenceControllerSet200ResponseBuilder
-        > {
+        Built<CommPreferenceControllerSet200Response,
+            CommPreferenceControllerSet200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class CommPreferenceControllerSet200Response
 
   CommPreferenceControllerSet200Response._();
 
-  factory CommPreferenceControllerSet200Response([
-    void updates(CommPreferenceControllerSet200ResponseBuilder b),
-  ]) = _$CommPreferenceControllerSet200Response;
+  factory CommPreferenceControllerSet200Response(
+          [void updates(CommPreferenceControllerSet200ResponseBuilder b)]) =
+      _$CommPreferenceControllerSet200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommPreferenceControllerSet200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$CommPreferenceControllerSet200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CommPreferenceControllerSet200Response,
-    _$CommPreferenceControllerSet200Response,
+    _$CommPreferenceControllerSet200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$CommPreferenceControllerSet200ResponseSerializer
     CommPreferenceControllerSet200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

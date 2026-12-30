@@ -14,12 +14,12 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import type { CorrectionListPage, CorrectionSummary } from '@/lib/api/financial/finance-adjustments/types';
 import { EmptyState, LoadingState } from '../AdjustmentsStatus';
-import { formatIso, formatMoney } from '../money-format-helper';
+import { formatIso, formatLedgerMoney } from '../money-format-helper';
 import { kindLabel } from './approval-view-helper';
 
 function OpenButton(props: { row: CorrectionSummary; disabled: boolean; onOpen: (id: string) => void }) {
   const { row } = props;
-  const name = `Open ${kindLabel(row.kind).toLowerCase()} correction of ${formatMoney(row.money)}`;
+  const name = `Open ${kindLabel(row.kind).toLowerCase()} correction of ${formatLedgerMoney(row.money)}`;
   return (
     <Button
       variant="outlined"
@@ -74,7 +74,7 @@ export function PendingCorrectionsList(props: {
               {page.items.map((row) => (
                 <TableRow key={row.id}>
                   <TableCell component="th" scope="row">{kindLabel(row.kind)}</TableCell>
-                  <TableCell align="right">{formatMoney(row.money)}</TableCell>
+                  <TableCell align="right">{formatLedgerMoney(row.money)}</TableCell>
                   <TableCell>{formatIso(row.created_at)}</TableCell>
                   <TableCell sx={{ overflowWrap: 'anywhere' }}>
                     {row.caller_is_preparer ? 'You (a different person must approve)' : row.prepared_by}

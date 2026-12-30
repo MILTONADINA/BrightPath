@@ -36,9 +36,9 @@ abstract class LmsDiscussionReportDto
 
   LmsDiscussionReportDto._();
 
-  factory LmsDiscussionReportDto([
-    void updates(LmsDiscussionReportDtoBuilder b),
-  ]) = _$LmsDiscussionReportDto;
+  factory LmsDiscussionReportDto(
+          [void updates(LmsDiscussionReportDtoBuilder b)]) =
+      _$LmsDiscussionReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionReportDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$LmsDiscussionReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionReportDto,
-    _$LmsDiscussionReportDto,
+    _$LmsDiscussionReportDto
   ];
 
   @override
@@ -94,11 +94,9 @@ class _$LmsDiscussionReportDtoSerializer
     LmsDiscussionReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

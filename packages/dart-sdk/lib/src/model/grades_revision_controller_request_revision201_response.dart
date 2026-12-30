@@ -20,10 +20,8 @@ part 'grades_revision_controller_request_revision201_response.g.dart';
 @BuiltValue()
 abstract class GradesRevisionControllerRequestRevision201Response
     implements
-        Built<
-          GradesRevisionControllerRequestRevision201Response,
-          GradesRevisionControllerRequestRevision201ResponseBuilder
-        > {
+        Built<GradesRevisionControllerRequestRevision201Response,
+            GradesRevisionControllerRequestRevision201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class GradesRevisionControllerRequestRevision201Response
 
   GradesRevisionControllerRequestRevision201Response._();
 
-  factory GradesRevisionControllerRequestRevision201Response([
-    void updates(GradesRevisionControllerRequestRevision201ResponseBuilder b),
-  ]) = _$GradesRevisionControllerRequestRevision201Response;
+  factory GradesRevisionControllerRequestRevision201Response(
+          [void updates(
+              GradesRevisionControllerRequestRevision201ResponseBuilder b)]) =
+      _$GradesRevisionControllerRequestRevision201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    GradesRevisionControllerRequestRevision201ResponseBuilder b,
-  ) => b;
+          GradesRevisionControllerRequestRevision201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<GradesRevisionControllerRequestRevision201Response>
-  get serializer =>
-      _$GradesRevisionControllerRequestRevision201ResponseSerializer();
+      get serializer =>
+          _$GradesRevisionControllerRequestRevision201ResponseSerializer();
 }
 
 class _$GradesRevisionControllerRequestRevision201ResponseSerializer
     implements
         PrimitiveSerializer<
-          GradesRevisionControllerRequestRevision201Response
-        > {
+            GradesRevisionControllerRequestRevision201Response> {
   @override
   final Iterable<Type> types = const [
     GradesRevisionControllerRequestRevision201Response,
-    _$GradesRevisionControllerRequestRevision201Response,
+    _$GradesRevisionControllerRequestRevision201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$GradesRevisionControllerRequestRevision201ResponseSerializer
     GradesRevisionControllerRequestRevision201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -23,7 +23,8 @@ import {
 } from '@/lib/api/admissions-api';
 import { ADMISSIONS_MESSAGES } from './admissions-messages';
 import { isAuthorityRefusal } from './admissions-errors';
-import { MutationOutcome, admissionsTargetSx } from './AdmissionsStatus';
+import { MutationOutcome } from './AdmissionsStatus';
+import { admissionsTargetSx } from './AdmissionsStatus.helpers';
 import { useAdmissionsIntent } from './useAdmissionsIntent';
 
 type Kind = RespondOfferBody['response'];
@@ -84,7 +85,7 @@ export function RecordResponseForm({
         </RadioGroup>
       </FormControl>
       <Box>
-        <Button variant="contained" onClick={submit} disabled={intent.busy} sx={admissionsTargetSx}>
+        <Button variant="contained" onClick={() => { void submit(); }} disabled={intent.busy} sx={admissionsTargetSx}>
           {intent.busy ? 'Saving…' : 'Record response'}
         </Button>
       </Box>

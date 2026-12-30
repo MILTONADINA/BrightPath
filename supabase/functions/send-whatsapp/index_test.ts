@@ -248,3 +248,14 @@ Deno.test("REGRESSION: WhatsApp responses do not echo recipient phone PII", () =
     "raw provider errors must not be reflected to the caller",
   );
 });
+
+Deno.test("INV-SEC-044: the Graph URL is built by the encoding builder, never by raw interpolation", () => {
+  assert(
+    src.includes("buildWhatsAppMessagesUrl(apiVersion, phoneNumberId)"),
+    "send-whatsapp must build the messages URL with buildWhatsAppMessagesUrl",
+  );
+  assert(
+    !/graph\.facebook\.com\/\$\{[^}]*\}\/\$\{phoneNumberId\}/.test(src),
+    "phoneNumberId must never be interpolated raw into the Graph path",
+  );
+});

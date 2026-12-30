@@ -17,10 +17,8 @@ part 'entitlements_increment_usage_dto.g.dart';
 @BuiltValue()
 abstract class EntitlementsIncrementUsageDto
     implements
-        Built<
-          EntitlementsIncrementUsageDto,
-          EntitlementsIncrementUsageDtoBuilder
-        > {
+        Built<EntitlementsIncrementUsageDto,
+            EntitlementsIncrementUsageDtoBuilder> {
   /// Usage counter key to increment
   @BuiltValueField(wireName: r'counterKey')
   EntitlementsIncrementUsageDtoCounterKeyEnum get counterKey;
@@ -32,9 +30,9 @@ abstract class EntitlementsIncrementUsageDto
 
   EntitlementsIncrementUsageDto._();
 
-  factory EntitlementsIncrementUsageDto([
-    void updates(EntitlementsIncrementUsageDtoBuilder b),
-  ]) = _$EntitlementsIncrementUsageDto;
+  factory EntitlementsIncrementUsageDto(
+          [void updates(EntitlementsIncrementUsageDtoBuilder b)]) =
+      _$EntitlementsIncrementUsageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EntitlementsIncrementUsageDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$EntitlementsIncrementUsageDtoSerializer
   @override
   final Iterable<Type> types = const [
     EntitlementsIncrementUsageDto,
-    _$EntitlementsIncrementUsageDto,
+    _$EntitlementsIncrementUsageDto
   ];
 
   @override
@@ -63,9 +61,8 @@ class _$EntitlementsIncrementUsageDtoSerializer
     yield r'counterKey';
     yield serializers.serialize(
       object.counterKey,
-      specifiedType: const FullType(
-        EntitlementsIncrementUsageDtoCounterKeyEnum,
-      ),
+      specifiedType:
+          const FullType(EntitlementsIncrementUsageDtoCounterKeyEnum),
     );
     if (object.incrementBy != null) {
       yield r'incrementBy';
@@ -82,11 +79,9 @@ class _$EntitlementsIncrementUsageDtoSerializer
     EntitlementsIncrementUsageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -104,9 +99,8 @@ class _$EntitlementsIncrementUsageDtoSerializer
         case r'counterKey':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EntitlementsIncrementUsageDtoCounterKeyEnum,
-            ),
+            specifiedType:
+                const FullType(EntitlementsIncrementUsageDtoCounterKeyEnum),
           ) as EntitlementsIncrementUsageDtoCounterKeyEnum;
           result.counterKey = valueDes;
           break;
@@ -223,10 +217,10 @@ class EntitlementsIncrementUsageDtoCounterKeyEnum extends EnumClass {
       _$entitlementsIncrementUsageDtoCounterKeyEnum_smsSent;
 
   static Serializer<EntitlementsIncrementUsageDtoCounterKeyEnum>
-  get serializer => _$entitlementsIncrementUsageDtoCounterKeyEnumSerializer;
+      get serializer => _$entitlementsIncrementUsageDtoCounterKeyEnumSerializer;
 
   const EntitlementsIncrementUsageDtoCounterKeyEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<EntitlementsIncrementUsageDtoCounterKeyEnum> get values =>
       _$entitlementsIncrementUsageDtoCounterKeyEnumValues;

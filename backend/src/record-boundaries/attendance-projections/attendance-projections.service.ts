@@ -40,23 +40,44 @@ export class RecordBoundariesAttendanceProjectionsService {
     query: RecordBoundariesAttendanceProjectionQueryDto,
   ): Promise<RecordBoundariesAttendanceCourseProjectionPageDto> {
     const period = parseProjectionPeriod(query.from, query.to);
-    const scope = await resolveOwnLearner(this.prisma, tenantId, actorId, studentId);
+    const scope = await resolveOwnLearner(
+      this.prisma,
+      tenantId,
+      actorId,
+      studentId,
+    );
     const limit = Math.min(query.limit ?? 20, RECORD_BOUNDARY_PAGE_MAX);
     const { policy, result } = await withPolicyBoundRead(
       this.prisma,
       tenantId,
       scope.organizationId,
       async (tx) => {
-        const cohorts = await learnerCohortPage(tx, scope, studentId, query.cursor, limit);
+        const cohorts = await learnerCohortPage(
+          tx,
+          scope,
+          studentId,
+          query.cursor,
+          limit,
+        );
         const page = cohorts.slice(0, limit);
-        const rows = await loadProjectionMarks(tx, scope, page.map((c) => c.id), [studentId], period);
+        const rows = await loadProjectionMarks(
+          tx,
+          scope,
+          page.map((c) => c.id),
+          [studentId],
+          period,
+        );
         return { cohorts, page, rows };
       },
     );
     const ctx = await this.context(scope, query, policy);
     return this.page(
-      result.page.map((c) => toCourseProjection(c, studentId, result.rows, ctx)),
-      result.cohorts.length > limit ? (result.page[result.page.length - 1]?.id ?? null) : null,
+      result.page.map((c) =>
+        toCourseProjection(c, studentId, result.rows, ctx),
+      ),
+      result.cohorts.length > limit
+        ? (result.page[result.page.length - 1]?.id ?? null)
+        : null,
       ctx,
     );
   }
@@ -83,16 +104,32 @@ export class RecordBoundariesAttendanceProjectionsService {
       tenantId,
       scope.organizationId,
       async (tx) => {
-        const learners = await cohortLearnerPage(tx, scope, cohortId, query.cursor, limit);
+        const learners = await cohortLearnerPage(
+          tx,
+          scope,
+          cohortId,
+          query.cursor,
+          limit,
+        );
         const page = learners.slice(0, limit);
-        const rows = await loadProjectionMarks(tx, scope, [cohortId], page, period);
+        const rows = await loadProjectionMarks(
+          tx,
+          scope,
+          [cohortId],
+          page,
+          period,
+        );
         return { learners, page, rows };
       },
     );
     const ctx = await this.context(scope, query, policy);
     return this.page(
-      result.page.map((learnerId) => toCourseProjection(cohort, learnerId, result.rows, ctx)),
-      result.learners.length > limit ? (result.page[result.page.length - 1] ?? null) : null,
+      result.page.map((learnerId) =>
+        toCourseProjection(cohort, learnerId, result.rows, ctx),
+      ),
+      result.learners.length > limit
+        ? (result.page[result.page.length - 1] ?? null)
+        : null,
       ctx,
     );
   }
@@ -113,7 +150,9 @@ export class RecordBoundariesAttendanceProjectionsService {
   private page(
     items: RecordBoundariesAttendanceCourseProjectionDto[],
     nextCursor: string | null,
-    ctx: Awaited<ReturnType<RecordBoundariesAttendanceProjectionsService['context']>>,
+    ctx: Awaited<
+      ReturnType<RecordBoundariesAttendanceProjectionsService['context']>
+    >,
   ): RecordBoundariesAttendanceCourseProjectionPageDto {
     return {
       items,

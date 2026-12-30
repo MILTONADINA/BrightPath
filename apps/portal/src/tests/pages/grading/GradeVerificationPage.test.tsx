@@ -66,10 +66,18 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GradeVerificationPage', () => {
-  it('renders without crashing', () => {
+  it('shows the "No assessments" empty state when there is nothing to verify', () => {
     mockUseAssessments.mockReturnValue({ data: [], isLoading: false, error: null });
-    const { container } = wrap(<GradeVerificationPage />);
-    expect(container).toBeTruthy();
+    const { getByText, queryByTestId } = wrap(<GradeVerificationPage />);
+    expect(getByText('No assessments')).toBeInTheDocument();
+    expect(queryByTestId('errorstate')).not.toBeInTheDocument();
+  });
+
+  it('shows the load-failure state instead of an empty list when assessments fail to load', () => {
+    mockUseAssessments.mockReturnValue({ data: undefined, isLoading: false, error: new Error('grades offline') });
+    const { getByTestId, queryByText } = wrap(<GradeVerificationPage />);
+    expect(getByTestId('errorstate')).toBeInTheDocument();
+    expect(queryByText('No assessments')).not.toBeInTheDocument();
   });
 
   it('keeps an actionable assessment visible after fifteen released rows', () => {

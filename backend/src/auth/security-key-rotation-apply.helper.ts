@@ -73,7 +73,10 @@ export async function applyRotationInTx(
   }));
   const plan = planRotation(views, purpose, request.requested_key_id, now);
   if (!plan.ok)
-    throw new DomainException(ErrorCode.SECURITY_KEY_VERSION_UNAVAILABLE, plan.reason);
+    throw new DomainException(
+      ErrorCode.SECURITY_KEY_VERSION_UNAVAILABLE,
+      plan.reason,
+    );
   if (!plan.replay) {
     await tx.encryption_key_versions.updateMany({
       where: { purpose, state: 'ACTIVE' },

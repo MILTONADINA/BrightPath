@@ -88,6 +88,7 @@ describe('mapCreateAnnouncementToDto', () => {
   it('produces a body whose keys are all DTO-whitelisted', () => {
     const dto = mapCreateAnnouncementToDto({ title: 't', message: 'm', is_published: true });
     const allowed = new Set(['title', 'content', 'target_audience', 'class_id', 'priority', 'expires_at']);
+    expect(Object.keys(dto).length).toBeGreaterThan(0);
     for (const key of Object.keys(dto)) expect(allowed.has(key)).toBe(true);
   });
 });
@@ -128,6 +129,7 @@ describe('mapUpdateAnnouncementToDto', () => {
       is_published: true,
     });
     const allowed = new Set(['title', 'content', 'target_audience', 'is_published']);
+    expect(Object.keys(dto).length).toBeGreaterThan(0);
     for (const key of Object.keys(dto)) expect(allowed.has(key)).toBe(true);
   });
 });

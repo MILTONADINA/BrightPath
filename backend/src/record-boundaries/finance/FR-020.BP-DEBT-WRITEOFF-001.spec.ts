@@ -1,3 +1,4 @@
+import { emptyObligationHeadroomTables } from '../../common/testing/empty-obligation-headroom.spec-helper';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -45,6 +46,7 @@ describe('BP-DEBT-WRITEOFF-001 FR-020 racing refund, credit and reversal never e
 
   it('BP-DEBT-WRITEOFF-001 FR-020: headroom is exact decimal total minus settled minus other approved write-offs and a cent over is refused', async () => {
     const tx = {
+      ...emptyObligationHeadroomTables(),
       $queryRaw: jest.fn().mockResolvedValue([{ approved: '1000.25' }]),
     };
     const headroom = await writeoffHeadroom(

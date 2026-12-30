@@ -9,6 +9,7 @@ import {
   approvalView,
   transitionDigest,
 } from './university-research-ethics.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -82,7 +83,7 @@ export async function applyEthicsTransition(
       const updated = await tx.research_ethics_approvals.findFirstOrThrow({
         where: { id: current.id, tenant_id: tenantId },
       });
-      await tx.audit_logs.create({
+      await writeAuditWithFact(tx, {
         data: {
           tenant_id: tenantId,
           user_id: userId,

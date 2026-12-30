@@ -45,6 +45,23 @@ export interface JsonExtensionRegistration {
   migrationCases: string | null;
 }
 
+const WAVE_CASES =
+  'backend/src/common/domain-persistence-contract/wave-c1-json-extensions.spec.ts';
+
+function wave(
+  rows: readonly (readonly [string, string, string, string])[],
+): JsonExtensionRegistration[] {
+  return rows.map(([column, keys, validator, indexName]) => ({
+    column,
+    schemaVersion: 1,
+    keys: keys.split(' '),
+    queriedKeys: [],
+    validator,
+    indexName,
+    migrationCases: WAVE_CASES,
+  }));
+}
+
 /**
  * Versioned extension registry. Only entries the feature specs name are
  * listed. `tenant_config_versions.value` is the spec's validated extension
@@ -59,10 +76,28 @@ export const JSON_EXTENSION_REGISTRY: readonly JsonExtensionRegistration[] = [
     schemaVersion: 1,
     keys: [],
     queriedKeys: [],
-    validator: 'backend/src/domain-persistence/tenant-config-registry.helper.ts',
+    validator:
+      'backend/src/domain-persistence/tenant-config-registry.helper.ts',
     indexName: 'idx_tenant_config_versions_lookup',
     migrationCases: null,
   },
+  // Features 49 and 91: each value list is the writer's declared keys. No
+  // key holds money, an id or a state, and no query filters on a key; those are
+  // typed columns.
+  ...wave([
+    [
+      'alumni_evidence_submissions.payload',
+      'account_ownership_ref callback_reconciliation_ref compliance_ref fees_fx_ref refund_recovery_ref',
+      'backend/src/alumni-outcomes/governed-evidence/evidence-stored-shape.ts',
+      'alumni_evidence_submissions_author_key',
+    ],
+    [
+      'tvet_producer_submissions.payload',
+      'accreditorRef definition evidenceRef mappingEvidenceRef reason',
+      'backend/src/tvet/competency/tvet-producer-submission-stored.ts',
+      'tvet_producer_submissions_scope_page',
+    ],
+  ]),
 ];
 
 export interface JsonBoundaryEvidence {
@@ -70,7 +105,9 @@ export interface JsonBoundaryEvidence {
 }
 
 export function isTypedStateColumnName(column: string): boolean {
-  return JSON_TYPED_STATE_COLUMN_PATTERNS.some((pattern) => pattern.test(column));
+  return JSON_TYPED_STATE_COLUMN_PATTERNS.some((pattern) =>
+    pattern.test(column),
+  );
 }
 
 function reviewRegistered(
@@ -84,11 +121,13 @@ function reviewRegistered(
     keys: entry.keys,
     queriedKeys: entry.queriedKeys,
     schemaVersion: entry.schemaVersion,
-    hasValidator: entry.validator !== null && evidence.fileExists(entry.validator),
+    hasValidator:
+      entry.validator !== null && evidence.fileExists(entry.validator),
     hasIndexOrQueryPlan:
       entry.indexName !== null && model.indexNames.includes(entry.indexName),
     hasMigrationCases:
-      entry.migrationCases !== null && evidence.fileExists(entry.migrationCases),
+      entry.migrationCases !== null &&
+      evidence.fileExists(entry.migrationCases),
   });
   return review.reasons.map((reason) => ({
     rule: 'FR-008' as const,
@@ -125,13 +164,15 @@ export function reviewJsonColumns(
               rule: 'FR-008',
               subject,
               reason: 'TYPED_STATE_IN_UNREGISTERED_JSON',
-              detail: 'column name marks amounts, authority, status or a queried relationship; use typed columns',
+              detail:
+                'column name marks amounts, authority, status or a queried relationship; use typed columns',
             }
           : {
               rule: 'FR-008',
               subject,
               reason: 'UNREGISTERED_JSON_EXTENSION',
-              detail: 'no versioned extension registration (validator, index plan, migration cases)',
+              detail:
+                'no versioned extension registration (validator, index plan, migration cases)',
             },
       );
     }

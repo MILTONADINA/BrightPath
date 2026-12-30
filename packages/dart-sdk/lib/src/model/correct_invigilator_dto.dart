@@ -36,9 +36,8 @@ abstract class CorrectInvigilatorDto
 
   CorrectInvigilatorDto._();
 
-  factory CorrectInvigilatorDto([
-    void updates(CorrectInvigilatorDtoBuilder b),
-  ]) = _$CorrectInvigilatorDto;
+  factory CorrectInvigilatorDto(
+      [void updates(CorrectInvigilatorDtoBuilder b)]) = _$CorrectInvigilatorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CorrectInvigilatorDtoBuilder b) => b;
@@ -53,7 +52,7 @@ class _$CorrectInvigilatorDtoSerializer
   @override
   final Iterable<Type> types = const [
     CorrectInvigilatorDto,
-    _$CorrectInvigilatorDto,
+    _$CorrectInvigilatorDto
   ];
 
   @override
@@ -92,11 +91,9 @@ class _$CorrectInvigilatorDtoSerializer
     CorrectInvigilatorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

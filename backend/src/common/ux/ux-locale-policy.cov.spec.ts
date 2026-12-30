@@ -1,6 +1,8 @@
 import * as locale from './ux-locale-policy.helper';
 
-const goodReceipt = (over: Partial<locale.UxTranslationReceipt> = {}): locale.UxTranslationReceipt => ({
+const goodReceipt = (
+  over: Partial<locale.UxTranslationReceipt> = {},
+): locale.UxTranslationReceipt => ({
   locale: 'sw',
   reviewer_id: 'rev-1',
   reviewed_at: '2026-11-01',
@@ -48,7 +50,12 @@ describe('ux locale policy coverage gaps', () => {
 
   it('activates a non-English locale only with a defect-free receipt in a profile that lists it', () => {
     jest.replaceProperty(locale, 'UX_PROFILE_LOCALES', { P: ['en', 'sw'] });
-    expect(locale.localeActivation('P', 'sw-KE', goodReceipt({ locale: 'sw-KE' }))).toEqual({ active: true });
-    expect(locale.localeActivation('P', 'sw-KE', null)).toEqual({ active: false, reason: 'receipt_missing' });
+    expect(
+      locale.localeActivation('P', 'sw-KE', goodReceipt({ locale: 'sw-KE' })),
+    ).toEqual({ active: true });
+    expect(locale.localeActivation('P', 'sw-KE', null)).toEqual({
+      active: false,
+      reason: 'receipt_missing',
+    });
   });
 });

@@ -19,10 +19,8 @@ part 'onboarding_state_list_response_dto.g.dart';
 @BuiltValue()
 abstract class OnboardingStateListResponseDto
     implements
-        Built<
-          OnboardingStateListResponseDto,
-          OnboardingStateListResponseDtoBuilder
-        > {
+        Built<OnboardingStateListResponseDto,
+            OnboardingStateListResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<OnboardingStateRowResponseDto> get data;
 
@@ -31,9 +29,9 @@ abstract class OnboardingStateListResponseDto
 
   OnboardingStateListResponseDto._();
 
-  factory OnboardingStateListResponseDto([
-    void updates(OnboardingStateListResponseDtoBuilder b),
-  ]) = _$OnboardingStateListResponseDto;
+  factory OnboardingStateListResponseDto(
+          [void updates(OnboardingStateListResponseDtoBuilder b)]) =
+      _$OnboardingStateListResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OnboardingStateListResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$OnboardingStateListResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     OnboardingStateListResponseDto,
-    _$OnboardingStateListResponseDto,
+    _$OnboardingStateListResponseDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$OnboardingStateListResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(OnboardingStateRowResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(OnboardingStateRowResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$OnboardingStateListResponseDtoSerializer
     OnboardingStateListResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$OnboardingStateListResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(OnboardingStateRowResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(OnboardingStateRowResponseDto)]),
           ) as BuiltList<OnboardingStateRowResponseDto>;
           result.data.replace(valueDes);
           break;

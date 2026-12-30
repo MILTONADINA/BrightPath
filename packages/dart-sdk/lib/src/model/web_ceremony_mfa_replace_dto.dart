@@ -26,9 +26,9 @@ abstract class WebCeremonyMfaReplaceDto
 
   WebCeremonyMfaReplaceDto._();
 
-  factory WebCeremonyMfaReplaceDto([
-    void updates(WebCeremonyMfaReplaceDtoBuilder b),
-  ]) = _$WebCeremonyMfaReplaceDto;
+  factory WebCeremonyMfaReplaceDto(
+          [void updates(WebCeremonyMfaReplaceDtoBuilder b)]) =
+      _$WebCeremonyMfaReplaceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyMfaReplaceDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$WebCeremonyMfaReplaceDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyMfaReplaceDto,
-    _$WebCeremonyMfaReplaceDto,
+    _$WebCeremonyMfaReplaceDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$WebCeremonyMfaReplaceDtoSerializer
     WebCeremonyMfaReplaceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

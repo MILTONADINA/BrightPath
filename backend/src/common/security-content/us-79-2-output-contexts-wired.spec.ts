@@ -4,8 +4,14 @@ import { Logger } from '@nestjs/common';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { RedirectAllowlistService } from './redirect-allowlist.service';
-import { admitPortalReturnTarget, isRedirectRefusal } from './return-target.helper';
-import { setDownloadHeaders, setValidatedHeader } from './download-headers.helper';
+import {
+  admitPortalReturnTarget,
+  isRedirectRefusal,
+} from './return-target.helper';
+import {
+  setDownloadHeaders,
+  setValidatedHeader,
+} from './download-headers.helper';
 import { SECURITY_CONTENT_SIGNALS } from './security-content.signals';
 import {
   deliverPendingAccountSetup,
@@ -25,9 +31,9 @@ const SRC = join(__dirname, '..', '..');
 const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
 
 function allowlist(rows: { origin: string; path_prefix: string }[]) {
-  const findMany = jest.fn().mockResolvedValue(
-    rows.map((r) => ({ surface: 'portal', ...r })),
-  );
+  const findMany = jest
+    .fn()
+    .mockResolvedValue(rows.map((r) => ({ surface: 'portal', ...r })));
   const prisma = { redirect_allowlist: { findMany } };
   return { service: new RedirectAllowlistService(prisma as never), findMany };
 }
@@ -48,7 +54,9 @@ const metadata: AttemptMetadata = {
 describe('US-79.2 output contexts are wired into business paths', () => {
   let warn: jest.SpyInstance;
   beforeEach(() => {
-    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => warn.mockRestore());
 
@@ -56,7 +64,10 @@ describe('US-79.2 output contexts are wired into business paths', () => {
     it('an empty allowlist refuses the recovery redirect before any provider link is minted', async () => {
       const { service } = allowlist([]);
       const generateLink = jest.fn();
-      const client = { auth: { admin: { generateLink } }, functions: { invoke: jest.fn() } };
+      const client = {
+        auth: { admin: { generateLink } },
+        functions: { invoke: jest.fn() },
+      };
       const refusal = await deliverPendingAccountSetup(
         client as never,
         metadata,
@@ -65,7 +76,9 @@ describe('US-79.2 output contexts are wired into business paths', () => {
         (t) => service.assertRedirectAllowed(t, 'portal', new Date()),
       ).catch((e: unknown) => e);
       expect(refusal).toBeInstanceOf(DomainException);
-      expect((refusal as DomainException).code).toBe(ErrorCode.SECURITY_REDIRECT_NOT_ALLOWED);
+      expect((refusal as DomainException).code).toBe(
+        ErrorCode.SECURITY_REDIRECT_NOT_ALLOWED,
+      );
       expect((refusal as DomainException).getStatus()).toBe(400);
       expect(generateLink).not.toHaveBeenCalled();
       // The refusal signal carries no payload: no target URL, no email.
@@ -77,16 +90,31 @@ describe('US-79.2 output contexts are wired into business paths', () => {
 
     it('an exact allowlist entry admits the recovery redirect; a look-alike origin is refused', async () => {
       const { service } = allowlist([
-        { origin: 'https://portal.example.test', path_prefix: '/reset-password' },
+        {
+          origin: 'https://portal.example.test',
+          path_prefix: '/reset-password',
+        },
       ]);
       const generateLink = jest.fn().mockResolvedValue({
         data: { properties: { action_link: 'https://setup.test/link' } },
         error: null,
       });
-      const invoke = jest.fn().mockResolvedValue({ data: { success: true }, error: null });
-      const client = { auth: { admin: { generateLink } }, functions: { invoke } };
-      const admit = (t: string) => service.assertRedirectAllowed(t, 'portal', new Date());
-      await deliverPendingAccountSetup(client as never, metadata, 'tenant-a', 'k', admit);
+      const invoke = jest
+        .fn()
+        .mockResolvedValue({ data: { success: true }, error: null });
+      const client = {
+        auth: { admin: { generateLink } },
+        functions: { invoke },
+      };
+      const admit = (t: string) =>
+        service.assertRedirectAllowed(t, 'portal', new Date());
+      await deliverPendingAccountSetup(
+        client as never,
+        metadata,
+        'tenant-a',
+        'k',
+        admit,
+      );
       expect(generateLink.mock.calls[0][0].options.redirectTo).toBe(
         'https://portal.example.test/reset-password',
       );
@@ -95,7 +123,10 @@ describe('US-79.2 output contexts are wired into business paths', () => {
       await expect(
         deliverPendingAccountSetup(
           client as never,
-          { ...metadata, frontend_url: 'https://portal.example.test.evil.example' },
+          {
+            ...metadata,
+            frontend_url: 'https://portal.example.test.evil.example',
+          },
           'tenant-a',
           'k',
           admit,
@@ -107,21 +138,30 @@ describe('US-79.2 output contexts are wired into business paths', () => {
     it('invitation and resume targets are admitted before the secret token is appended', async () => {
       const assertRedirectAllowed = jest.fn(async (t: string) => t);
       await expect(
-        admitPortalReturnTarget({ assertRedirectAllowed }, 'https://portal.example.test///', '/accept-invitation'),
+        admitPortalReturnTarget(
+          { assertRedirectAllowed },
+          'https://portal.example.test///',
+          '/accept-invitation',
+        ),
       ).resolves.toBe('https://portal.example.test/accept-invitation');
       expect(assertRedirectAllowed.mock.calls[0][0]).not.toContain('token');
       expect(assertRedirectAllowed.mock.calls[0][1]).toBe('portal');
 
       const { service } = allowlist([]);
-      const refused = await admitPortalReturnTarget(service, 'https://portal.example.test', '/resume-signup').catch(
-        (e: unknown) => e,
-      );
+      const refused = await admitPortalReturnTarget(
+        service,
+        'https://portal.example.test',
+        '/resume-signup',
+      ).catch((e: unknown) => e);
       expect(isRedirectRefusal(refused)).toBe(true);
       expect(isRedirectRefusal(new Error('db down'))).toBe(false);
     });
 
     it.each([
-      ['queues/provisioning-attempt-reconciliation.service.ts', 'assertRedirectAllowed'],
+      [
+        'queues/provisioning-attempt-reconciliation.service.ts',
+        'assertRedirectAllowed',
+      ],
       ['auth/signup-intents.service.ts', 'admitPortalReturnTarget'],
       ['onboarding/onboarding.service.ts', 'admitPortalReturnTarget'],
     ])('%s routes its return target through the allowlist', (file, call) => {
@@ -132,14 +172,19 @@ describe('US-79.2 output contexts are wired into business paths', () => {
   describe('(2) FR-007 header context on download responses', () => {
     it('builds an attachment disposition, nosniff and a validated type', () => {
       const setHeader = jest.fn();
-      setDownloadHeaders({ setHeader }, {
-        contentType: 'application/pdf',
-        filename: 'report "a";\r\nSet-Cookie: x=1.pdf',
-        contentLength: 10,
-      });
+      setDownloadHeaders(
+        { setHeader },
+        {
+          contentType: 'application/pdf',
+          filename: 'report "a";\r\nSet-Cookie: x=1.pdf',
+          contentLength: 10,
+        },
+      );
       const headers = Object.fromEntries(setHeader.mock.calls);
       expect(headers['Content-Type']).toBe('application/pdf');
-      expect(headers['Content-Disposition']).toMatch(/^attachment; filename="[^"\r\n]*"; filename\*=UTF-8''/);
+      expect(headers['Content-Disposition']).toMatch(
+        /^attachment; filename="[^"\r\n]*"; filename\*=UTF-8''/,
+      );
       expect(headers['Content-Disposition']).not.toMatch(/[\r\n]/);
       expect(headers['X-Content-Type-Options']).toBe('nosniff');
       expect(headers['Content-Length']).toBe(10);
@@ -148,11 +193,19 @@ describe('US-79.2 output contexts are wired into business paths', () => {
     it('refuses (never strips) a control character in any dynamic header value', () => {
       const setHeader = jest.fn();
       expect(() =>
-        setDownloadHeaders({ setHeader }, { contentType: 'text/csv\r\nX-Evil: 1', filename: 'a.csv' }),
+        setDownloadHeaders(
+          { setHeader },
+          { contentType: 'text/csv\r\nX-Evil: 1', filename: 'a.csv' },
+        ),
       ).toThrow(DomainException);
-      expect(() => setValidatedHeader({ setHeader }, 'X-Trace', 'a\nb')).toThrow(DomainException);
       expect(() =>
-        setDownloadHeaders({ setHeader }, { contentType: 'text/csv', filename: 'a.csv', contentLength: -1 }),
+        setValidatedHeader({ setHeader }, 'X-Trace', 'a\nb'),
+      ).toThrow(DomainException);
+      expect(() =>
+        setDownloadHeaders(
+          { setHeader },
+          { contentType: 'text/csv', filename: 'a.csv', contentLength: -1 },
+        ),
       ).toThrow(DomainException);
       expect(setHeader).not.toHaveBeenCalled();
       setValidatedHeader({ setHeader }, 'X-Trace', 'abc');
@@ -177,12 +230,18 @@ describe('US-79.2 output contexts are wired into business paths', () => {
         readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
           const full = join(dir, entry.name);
           if (entry.isDirectory()) return walk(full);
-          return entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts') ? [full] : [];
+          return entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts')
+            ? [full]
+            : [];
         });
       const hits = walk(SRC)
-        .filter((f) => readFileSync(f, 'utf8').includes('attachment; filename='))
+        .filter((f) =>
+          readFileSync(f, 'utf8').includes('attachment; filename='),
+        )
         .map((f) => relative(SRC, f).split(sep).join('/'));
-      expect(hits).toEqual(['common/security-content/context-encoders.helper.ts']);
+      expect(hits).toEqual([
+        'common/security-content/context-encoders.helper.ts',
+      ]);
     });
   });
 });

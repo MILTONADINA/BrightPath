@@ -435,6 +435,10 @@ describe('Feature 18 requirement proofs', () => {
       prisma.$queryRaw.mockResolvedValue([{ id: DECISION }]);
       prisma.aid_decisions.findFirst.mockResolvedValue(decisionRow());
       prisma.invoices.findFirst.mockResolvedValue({
+        id: INVOICE,
+        students: { organization_id: SCHOOL },
+        total_amount: '1000.00',
+        amount_paid: '0.00',
         student_id: STUDENT,
         currency: 'KES',
         status: 'issued',

@@ -27,10 +27,8 @@ part 'provider_custody_decision_view_dto.g.dart';
 @BuiltValue()
 abstract class ProviderCustodyDecisionViewDto
     implements
-        Built<
-          ProviderCustodyDecisionViewDto,
-          ProviderCustodyDecisionViewDtoBuilder
-        > {
+        Built<ProviderCustodyDecisionViewDto,
+            ProviderCustodyDecisionViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -71,9 +69,9 @@ abstract class ProviderCustodyDecisionViewDto
 
   ProviderCustodyDecisionViewDto._();
 
-  factory ProviderCustodyDecisionViewDto([
-    void updates(ProviderCustodyDecisionViewDtoBuilder b),
-  ]) = _$ProviderCustodyDecisionViewDto;
+  factory ProviderCustodyDecisionViewDto(
+          [void updates(ProviderCustodyDecisionViewDtoBuilder b)]) =
+      _$ProviderCustodyDecisionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderCustodyDecisionViewDtoBuilder b) => b;
@@ -88,7 +86,7 @@ class _$ProviderCustodyDecisionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCustodyDecisionViewDto,
-    _$ProviderCustodyDecisionViewDto,
+    _$ProviderCustodyDecisionViewDto
   ];
 
   @override
@@ -139,9 +137,8 @@ class _$ProviderCustodyDecisionViewDtoSerializer
     yield r'environment';
     yield serializers.serialize(
       object.environment,
-      specifiedType: const FullType(
-        ProviderCustodyDecisionViewDtoEnvironmentEnum,
-      ),
+      specifiedType:
+          const FullType(ProviderCustodyDecisionViewDtoEnvironmentEnum),
     );
     yield r'status';
     yield serializers.serialize(
@@ -173,11 +170,9 @@ class _$ProviderCustodyDecisionViewDtoSerializer
     ProviderCustodyDecisionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -202,9 +197,8 @@ class _$ProviderCustodyDecisionViewDtoSerializer
         case r'scope':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderCustodyDecisionViewDtoScopeEnum,
-            ),
+            specifiedType:
+                const FullType(ProviderCustodyDecisionViewDtoScopeEnum),
           ) as ProviderCustodyDecisionViewDtoScopeEnum;
           result.scope = valueDes;
           break;
@@ -247,9 +241,8 @@ class _$ProviderCustodyDecisionViewDtoSerializer
         case r'environment':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderCustodyDecisionViewDtoEnvironmentEnum,
-            ),
+            specifiedType:
+                const FullType(ProviderCustodyDecisionViewDtoEnvironmentEnum),
           ) as ProviderCustodyDecisionViewDtoEnvironmentEnum;
           result.environment = valueDes;
           break;
@@ -339,10 +332,11 @@ class ProviderCustodyDecisionViewDtoEnvironmentEnum extends EnumClass {
       _$providerCustodyDecisionViewDtoEnvironmentEnum_live;
 
   static Serializer<ProviderCustodyDecisionViewDtoEnvironmentEnum>
-  get serializer => _$providerCustodyDecisionViewDtoEnvironmentEnumSerializer;
+      get serializer =>
+          _$providerCustodyDecisionViewDtoEnvironmentEnumSerializer;
 
   const ProviderCustodyDecisionViewDtoEnvironmentEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderCustodyDecisionViewDtoEnvironmentEnum> get values =>
       _$providerCustodyDecisionViewDtoEnvironmentEnumValues;

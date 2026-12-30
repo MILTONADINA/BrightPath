@@ -24,7 +24,10 @@ import {
   refuseLegacyFileRoute,
 } from './file-lifecycle-admission';
 import { FILE_LIFECYCLE_OPERATIONS as OPS } from './file-lifecycle-policy';
-import { canTransitionFileObject, FILE_OBJECT_STATES } from './file-object-state';
+import {
+  canTransitionFileObject,
+  FILE_OBJECT_STATES,
+} from './file-object-state';
 import {
   FakeLifecycleDb,
   FakeObjectStore,
@@ -41,11 +44,16 @@ jest.mock('./file-lifecycle-policy', () => ({
   FILE_OPERATIONS_ENABLED: true,
   FILE_TENANT_BYTE_QUOTA: BigInt(1_000_000_000),
 }));
-jest.mock('../../common/capabilities/durable-process-files-intake.capabilities', () => ({
-  ...jest.requireActual('../../common/capabilities/durable-process-files-intake.capabilities'),
-  isDurableProcessFilesIntakeGranted: (_op: string, roles: string[]) =>
-    roles.includes('teacher'),
-}));
+jest.mock(
+  '../../common/capabilities/durable-process-files-intake.capabilities',
+  () => ({
+    ...jest.requireActual(
+      '../../common/capabilities/durable-process-files-intake.capabilities',
+    ),
+    isDurableProcessFilesIntakeGranted: (_op: string, roles: string[]) =>
+      roles.includes('teacher'),
+  }),
+);
 
 /** Code of the exception a synchronous call throws (undefined if none). */
 const codeOf = (fn: () => unknown): unknown => {
@@ -70,8 +78,11 @@ describe('US-15.3 reserve, transfer and confirm into quarantine only', () => {
 
     const reserved = await reservations.reserve(
       Object.assign(new DurableProcessReserveFileDto(), {
-        purpose: 'document', scope_ref: SCHOOL_A, expected_bytes: BYTES.byteLength,
-        content_type: 'application/pdf', checksum: SHA,
+        purpose: 'document',
+        scope_ref: SCHOOL_A,
+        expected_bytes: BYTES.byteLength,
+        content_type: 'application/pdf',
+        checksum: SHA,
         intent_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       }),
       callerFor(),
@@ -79,15 +90,23 @@ describe('US-15.3 reserve, transfer and confirm into quarantine only', () => {
 
     // Client killed: only the opaque ref survives (FR-007).
     const persistedByClient = { ref: reserved.reservation_ref, offset: 0 };
-    const resumed = await reservations.reacquire(persistedByClient.ref, { offset: 0 }, callerFor());
+    const resumed = await reservations.reacquire(
+      persistedByClient.ref,
+      { offset: 0 },
+      callerFor(),
+    );
     expect(resumed.capability.url).not.toBe(reserved.capability.url);
 
     // Bytes arrive at the exact server-assigned path only.
     store.stored.set(db.objects[0].server_path, {
-      bytes: BYTES.byteLength, sha256: SHA, head: new Uint8Array(BYTES.subarray(0, 16)),
+      bytes: BYTES.byteLength,
+      sha256: SHA,
+      head: new Uint8Array(BYTES.subarray(0, 16)),
     });
     const confirmed = await confirmations.confirm(
-      persistedByClient.ref, { bytes: BYTES.byteLength, checksum: SHA }, callerFor(),
+      persistedByClient.ref,
+      { bytes: BYTES.byteLength, checksum: SHA },
+      callerFor(),
     );
     expect(confirmed.state).toBe('QUARANTINED');
     expect(db.objects[0].state).toBe('QUARANTINED');
@@ -100,7 +119,12 @@ describe('US-15.3 reserve, transfer and confirm into quarantine only', () => {
     expect(canTransitionFileObject('USABLE', 'REJECTED')).toBe(false);
     expect(canTransitionFileObject('PURGED', 'RESERVED')).toBe(false);
     expect(FILE_OBJECT_STATES).toEqual([
-      'RESERVED', 'QUARANTINED', 'USABLE', 'REJECTED', 'EXPIRED', 'PURGED',
+      'RESERVED',
+      'QUARANTINED',
+      'USABLE',
+      'REJECTED',
+      'EXPIRED',
+      'PURGED',
     ]);
   });
 
@@ -118,7 +142,10 @@ describe('US-15.3 reserve, transfer and confirm into quarantine only', () => {
         canActivate: (c: {
           switchToHttp: () => { getRequest: () => Record<string, unknown> };
         }) => {
-          c.switchToHttp().getRequest().user = { sub: STAFF, tenant_id: TENANT };
+          c.switchToHttp().getRequest().user = {
+            sub: STAFF,
+            tenant_id: TENANT,
+          };
           return true;
         },
       })
@@ -152,9 +179,9 @@ describe('US-15.3 reserve, transfer and confirm into quarantine only', () => {
     try {
       new LegacyFilePathGuard().canActivate();
     } catch (error) {
-      expect(JSON.stringify((error as { getResponse: () => unknown }).getResponse())).toContain(
-        ErrorCode.FILE_LIFECYCLE_REQUIRED,
-      );
+      expect(
+        JSON.stringify((error as { getResponse: () => unknown }).getResponse()),
+      ).toContain(ErrorCode.FILE_LIFECYCLE_REQUIRED);
     }
   });
 
@@ -168,9 +195,9 @@ describe('US-15.3 reserve, transfer and confirm into quarantine only', () => {
   );
 
   it('FR-018: legacy routes answer the disabled code first, never the lifecycle pointer', () => {
-    expect(codeOf(() => refuseLegacyFileRoute(OPS.LEGACY_UPLOAD_URL, false))).toBe(
-      ErrorCode.RELEASE_OPERATION_DISABLED,
-    );
+    expect(
+      codeOf(() => refuseLegacyFileRoute(OPS.LEGACY_UPLOAD_URL, false)),
+    ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
     expect(codeOf(() => refuseLegacyFileRoute(OPS.LEGACY_CONFIRM, true))).toBe(
       ErrorCode.FILE_LIFECYCLE_REQUIRED,
     );

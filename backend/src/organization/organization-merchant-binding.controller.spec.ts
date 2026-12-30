@@ -88,19 +88,39 @@ it('BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-MERCHANT-CONFIGUR
     proposeBody({ merchant_account_ref: 'acct-99998888' }),
   );
   expect(
-    await statusOf(controller.approve(approverReq, substitute.id, approvalBody(reviewed.binding_digest))),
+    await statusOf(
+      controller.approve(
+        approverReq,
+        substitute.id,
+        approvalBody(reviewed.binding_digest),
+      ),
+    ),
   ).toEqual({ status: 409, code: 'MERCHANT.BINDING.SUBSTITUTED' });
 
   // The maker cannot approve through the route either.
   expect(
-    (await statusOf(controller.approve(makerReq, reviewed.id, approvalBody(reviewed.binding_digest)))).status,
+    (
+      await statusOf(
+        controller.approve(
+          makerReq,
+          reviewed.id,
+          approvalBody(reviewed.binding_digest),
+        ),
+      )
+    ).status,
   ).toBe(403);
 
-  const active = await controller.approve(approverReq, reviewed.id, approvalBody(reviewed.binding_digest));
-  expect(active).toMatchObject({ state: 'active', approved_by: APPROVER });
-  expect(prisma.merchant_bindings.rows.filter((r: any) => r.state === 'active').map((r: any) => r.id)).toEqual([
+  const active = await controller.approve(
+    approverReq,
     reviewed.id,
-  ]);
+    approvalBody(reviewed.binding_digest),
+  );
+  expect(active).toMatchObject({ state: 'active', approved_by: APPROVER });
+  expect(
+    prisma.merchant_bindings.rows
+      .filter((r: any) => r.state === 'active')
+      .map((r: any) => r.id),
+  ).toEqual([reviewed.id]);
 
   // The list shows only explicitly authorized leaves, references masked.
   prisma.merchant_bindings.rows.push({
@@ -126,11 +146,17 @@ it('BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-MERCHANT-CONFIGUR
   );
   expect(badDigest.map((e) => e.property)).toContain('reviewed_digest');
   const badEnvironment = await validate(
-    plainToInstance(InstitutionModelMerchantBindingProposeDto, proposeBody({ environment: 'live' })),
+    plainToInstance(
+      InstitutionModelMerchantBindingProposeDto,
+      proposeBody({ environment: 'live' }),
+    ),
   );
   expect(badEnvironment.map((e) => e.property)).toContain('environment');
   const groupLabel = await validate(
-    plainToInstance(InstitutionModelMerchantBindingProposeDto, proposeBody({ organization_id: 'group-root' })),
+    plainToInstance(
+      InstitutionModelMerchantBindingProposeDto,
+      proposeBody({ organization_id: 'group-root' }),
+    ),
   );
   expect(groupLabel.map((e) => e.property)).toContain('organization_id');
 });
@@ -138,7 +164,11 @@ it('BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-MERCHANT-CONFIGUR
 it('BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-FRESH013-AC-002: Payment initiation is bound to the exact verified merchant', async () => {
   const { prisma, controller } = setup();
   const proposed = await controller.propose(makerReq, proposeBody());
-  await controller.approve(approverReq, proposed.id, approvalBody(proposed.binding_digest));
+  await controller.approve(
+    approverReq,
+    proposed.id,
+    approvalBody(proposed.binding_digest),
+  );
 
   const request = (extra: Record<string, unknown> = {}) =>
     ({
@@ -150,7 +180,9 @@ it('BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-FRESH013-AC-002: 
       merchantAccountRef: 'acct-11112222',
       ...extra,
     }) as any;
-  await expect(assertPaymentInitiationBinding(prisma, request())).resolves.toMatchObject({
+  await expect(
+    assertPaymentInitiationBinding(prisma, request()),
+  ).resolves.toMatchObject({
     binding_id: proposed.id,
     organization_id: LEAF_A,
   });
@@ -159,7 +191,11 @@ it('BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-FRESH013-AC-002: 
     { organizationId: LEAF_B },
     { merchantAccountRef: 'acct-99998888' },
   ]) {
-    expect(await statusOf(assertPaymentInitiationBinding(prisma, request(substituted)))).toEqual({
+    expect(
+      await statusOf(
+        assertPaymentInitiationBinding(prisma, request(substituted)),
+      ),
+    ).toEqual({
       status: 403,
       code: 'MERCHANT.BINDING.INITIATION_DENIED',
     });
@@ -170,5 +206,7 @@ it('BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-BLUEPRINT-0501-FRESH013-AC-002: 
     intent_id: uuid(),
     reason: 'closed account',
   } as any);
-  expect((await statusOf(assertPaymentInitiationBinding(prisma, request()))).status).toBe(403);
+  expect(
+    (await statusOf(assertPaymentInitiationBinding(prisma, request()))).status,
+  ).toBe(403);
 });

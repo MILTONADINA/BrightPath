@@ -23,6 +23,7 @@ import type {
   CreateReviewCorrectionDto,
   ListReviewCorrectionsQueryDto,
 } from './dto/university-research-review-correction.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -123,7 +124,7 @@ export class UniversityResearchReviewCorrectionService {
             intent_digest: digest,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: userId,

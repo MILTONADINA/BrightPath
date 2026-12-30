@@ -17,27 +17,48 @@ describe('FR-006 identity link', () => {
   });
 
   it('requires a fresh verified proof', () => {
-    expect(decideLink({ principalId: P1, subjectHeldBy: null, freshProofVerified: false })).toEqual({
+    expect(
+      decideLink({
+        principalId: P1,
+        subjectHeldBy: null,
+        freshProofVerified: false,
+      }),
+    ).toEqual({
       ok: false,
       reason: 'PROOF_REQUIRED',
     });
   });
 
   it('treats a subject held by another principal as a collision, never a merge', () => {
-    expect(decideLink({ principalId: P1, subjectHeldBy: P2, freshProofVerified: true })).toEqual({
+    expect(
+      decideLink({
+        principalId: P1,
+        subjectHeldBy: P2,
+        freshProofVerified: true,
+      }),
+    ).toEqual({
       ok: false,
       reason: 'COLLISION',
     });
   });
 
   it('refuses re-linking an already linked subject', () => {
-    expect(decideLink({ principalId: P1, subjectHeldBy: P1, freshProofVerified: true })).toMatchObject({
+    expect(
+      decideLink({
+        principalId: P1,
+        subjectHeldBy: P1,
+        freshProofVerified: true,
+      }),
+    ).toMatchObject({
       reason: 'ALREADY_LINKED',
     });
   });
 
   it('has no email input anywhere in the link decision or service', () => {
-    for (const f of ['identity-link-policy.helper.ts', 'identity-link.service.ts']) {
+    for (const f of [
+      'identity-link-policy.helper.ts',
+      'identity-link.service.ts',
+    ]) {
       // Code only: the policy's doc comment explains why no email is accepted.
       const code = readFileSync(join(__dirname, f), 'utf8')
         .replace(/\/\*[\s\S]*?\*\//g, '')

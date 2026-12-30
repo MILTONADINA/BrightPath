@@ -27,10 +27,8 @@ part 'principal_capabilities_issue_grant_dto.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesIssueGrantDto
     implements
-        Built<
-          PrincipalCapabilitiesIssueGrantDto,
-          PrincipalCapabilitiesIssueGrantDtoBuilder
-        > {
+        Built<PrincipalCapabilitiesIssueGrantDto,
+            PrincipalCapabilitiesIssueGrantDtoBuilder> {
   /// Client intent; a retry with the same body returns the same grant
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -79,9 +77,9 @@ abstract class PrincipalCapabilitiesIssueGrantDto
 
   PrincipalCapabilitiesIssueGrantDto._();
 
-  factory PrincipalCapabilitiesIssueGrantDto([
-    void updates(PrincipalCapabilitiesIssueGrantDtoBuilder b),
-  ]) = _$PrincipalCapabilitiesIssueGrantDto;
+  factory PrincipalCapabilitiesIssueGrantDto(
+          [void updates(PrincipalCapabilitiesIssueGrantDtoBuilder b)]) =
+      _$PrincipalCapabilitiesIssueGrantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalCapabilitiesIssueGrantDtoBuilder b) => b;
@@ -96,7 +94,7 @@ class _$PrincipalCapabilitiesIssueGrantDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesIssueGrantDto,
-    _$PrincipalCapabilitiesIssueGrantDto,
+    _$PrincipalCapabilitiesIssueGrantDto
   ];
 
   @override
@@ -120,9 +118,8 @@ class _$PrincipalCapabilitiesIssueGrantDtoSerializer
     yield r'scope_kind';
     yield serializers.serialize(
       object.scopeKind,
-      specifiedType: const FullType(
-        PrincipalCapabilitiesIssueGrantDtoScopeKindEnum,
-      ),
+      specifiedType:
+          const FullType(PrincipalCapabilitiesIssueGrantDtoScopeKindEnum),
     );
     if (object.organizationId != null) {
       yield r'organization_id';
@@ -153,9 +150,8 @@ class _$PrincipalCapabilitiesIssueGrantDtoSerializer
     yield r'mfa_condition';
     yield serializers.serialize(
       object.mfaCondition,
-      specifiedType: const FullType(
-        PrincipalCapabilitiesIssueGrantDtoMfaConditionEnum,
-      ),
+      specifiedType:
+          const FullType(PrincipalCapabilitiesIssueGrantDtoMfaConditionEnum),
     );
     if (object.delegable != null) {
       yield r'delegable';
@@ -191,11 +187,9 @@ class _$PrincipalCapabilitiesIssueGrantDtoSerializer
     PrincipalCapabilitiesIssueGrantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -227,9 +221,8 @@ class _$PrincipalCapabilitiesIssueGrantDtoSerializer
         case r'scope_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrincipalCapabilitiesIssueGrantDtoScopeKindEnum,
-            ),
+            specifiedType:
+                const FullType(PrincipalCapabilitiesIssueGrantDtoScopeKindEnum),
           ) as PrincipalCapabilitiesIssueGrantDtoScopeKindEnum;
           result.scopeKind = valueDes;
           break;
@@ -265,8 +258,7 @@ class _$PrincipalCapabilitiesIssueGrantDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              PrincipalCapabilitiesIssueGrantDtoMfaConditionEnum,
-            ),
+                PrincipalCapabilitiesIssueGrantDtoMfaConditionEnum),
           ) as PrincipalCapabilitiesIssueGrantDtoMfaConditionEnum;
           result.mfaCondition = valueDes;
           break;
@@ -336,10 +328,11 @@ class PrincipalCapabilitiesIssueGrantDtoScopeKindEnum extends EnumClass {
       _$principalCapabilitiesIssueGrantDtoScopeKindEnum_TENANT;
 
   static Serializer<PrincipalCapabilitiesIssueGrantDtoScopeKindEnum>
-  get serializer => _$principalCapabilitiesIssueGrantDtoScopeKindEnumSerializer;
+      get serializer =>
+          _$principalCapabilitiesIssueGrantDtoScopeKindEnumSerializer;
 
   const PrincipalCapabilitiesIssueGrantDtoScopeKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PrincipalCapabilitiesIssueGrantDtoScopeKindEnum> get values =>
       _$principalCapabilitiesIssueGrantDtoScopeKindEnumValues;
@@ -356,15 +349,15 @@ class PrincipalCapabilitiesIssueGrantDtoMfaConditionEnum extends EnumClass {
       _$principalCapabilitiesIssueGrantDtoMfaConditionEnum_REQUIRED;
 
   static Serializer<PrincipalCapabilitiesIssueGrantDtoMfaConditionEnum>
-  get serializer =>
-      _$principalCapabilitiesIssueGrantDtoMfaConditionEnumSerializer;
+      get serializer =>
+          _$principalCapabilitiesIssueGrantDtoMfaConditionEnumSerializer;
 
   const PrincipalCapabilitiesIssueGrantDtoMfaConditionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PrincipalCapabilitiesIssueGrantDtoMfaConditionEnum>
-  get values => _$principalCapabilitiesIssueGrantDtoMfaConditionEnumValues;
+      get values => _$principalCapabilitiesIssueGrantDtoMfaConditionEnumValues;
   static PrincipalCapabilitiesIssueGrantDtoMfaConditionEnum valueOf(
-    String name,
-  ) => _$principalCapabilitiesIssueGrantDtoMfaConditionEnumValueOf(name);
+          String name) =>
+      _$principalCapabilitiesIssueGrantDtoMfaConditionEnumValueOf(name);
 }

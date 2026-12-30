@@ -3,7 +3,7 @@
 // Offline entry lands on OfflineSectionScreen; the entry has a 48 dp touch
 // target and a screen-reader label.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

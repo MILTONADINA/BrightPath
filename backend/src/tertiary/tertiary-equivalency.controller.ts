@@ -23,10 +23,8 @@ import { rolesForTertiaryCapability } from '../common/capabilities/tertiary-admi
 import { TertiaryEquivalencyDecisionDto } from './dto/tertiary-admission.dto';
 import { TertiaryEquivalencyService } from './tertiary-equivalency.service';
 import { tertiaryActor } from './tertiary-scope.helper';
-import {
-  TERTIARY_RESPONDER_THROTTLE,
-  TERTIARY_STAFF_THROTTLE,
-} from './tertiary-throttle';
+import { TERTIARY_STAFF_THROTTLE } from './tertiary-throttle';
+import { TertiaryEquivalencyDecisionView } from './dto/tertiary-admission-response.dto';
 
 /** Credential equivalency decisions (FR-004); corrections append, never edit. */
 @ApiTags('Tertiary')
@@ -47,6 +45,7 @@ export class TertiaryEquivalencyController {
       'Record or correct a credential equivalency decision (append-only)',
   })
   @ApiCreatedResponse({
+    type: TertiaryEquivalencyDecisionView,
     description: 'Equivalency decision appended (or replayed)',
   })
   evaluate(

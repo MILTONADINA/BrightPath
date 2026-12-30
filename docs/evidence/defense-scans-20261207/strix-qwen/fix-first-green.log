@@ -1,0 +1,16 @@
+PASS src/common/errors/error-contract-v1-reachable.spec.ts
+PASS src/common/errors/error-contract-v1-detail-sweep.spec.ts
+[33m[Nest] 3300  - [39m12/07/2026, 6:40:21 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=EXCHANGE.CONNECTION.NOT_ADMITTED status=409 correlation_id=cbae30b4-59f0-4f52-9ffb-dff5aacccd0b[39m
+[33m[Nest] 3300  - [39m12/07/2026, 6:40:21 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=EXCHANGE.SCHEMA.VERSION_EXPIRED status=422 correlation_id=3f5f1c18-563b-4387-a27f-4f54e242cf83[39m
+[33m[Nest] 3300  - [39m12/07/2026, 6:40:21 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=EXCHANGE.IDENTITY.AMBIGUOUS status=409 correlation_id=a5f95439-eaec-4457-a737-af39af6d58a4[39m
+[33m[Nest] 3300  - [39m12/07/2026, 6:40:21 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=EXCHANGE.IDENTIFIER_MAPPING.NOT_EFFECTIVE status=422 correlation_id=6ed3ca8d-9d1e-4dbb-a7d0-d9cca65359a7[39m
+[33m[Nest] 3300  - [39m12/07/2026, 6:40:21 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=EXCHANGE.IDENTITY.MAPPING_REQUIRED status=422 correlation_id=6e36ad89-5321-4c26-84aa-2ba05ac63fed[39m
+PASS src/common/guards/rate-limit-retry.SEC-029.http.spec.ts
+PASS src/auth/bff-error-catalogue.SEC-028.http.spec.ts
+PASS src/auth/bff-error-reachability.SEC-028.spec.ts (11.344 s)
+
+Test Suites: 5 passed, 5 total
+Tests:       38 passed, 38 total
+Snapshots:   0 total
+Time:        13.728 s
+Ran all test suites within paths "src/auth/bff-error-reachability.SEC-028.spec.ts", "src/auth/bff-error-catalogue.SEC-028.http.spec.ts", "src/common/guards/rate-limit-retry.SEC-029.http.spec.ts", "src/common/errors/error-contract-v1-reachable.spec.ts", "src/common/errors/error-contract-v1-detail-sweep.spec.ts".

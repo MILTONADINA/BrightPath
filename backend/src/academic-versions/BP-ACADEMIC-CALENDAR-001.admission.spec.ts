@@ -1,4 +1,8 @@
-import { ForbiddenException, type Type } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  type Type,
+} from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
@@ -151,6 +155,6 @@ describe('BP-ACADEMIC-CALENDAR-001 admission by catalogue grant', () => {
     };
     await expect(
       guardFor(db).canActivate(ctx(C.prototype.list, request)),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

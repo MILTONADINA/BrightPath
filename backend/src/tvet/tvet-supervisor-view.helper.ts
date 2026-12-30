@@ -7,7 +7,10 @@ import {
   TvetPlacementSupervisorViewDto,
 } from './dto/logbook-sync.dto';
 import { AttachmentOwnershipContext } from './tvet-attachments.helpers';
-import { pageOf, PLACEMENT_LOG_PAGE_MAX } from './tvet-logbook-sync-read.helper';
+import {
+  pageOf,
+  PLACEMENT_LOG_PAGE_MAX,
+} from './tvet-logbook-sync-read.helper';
 import { attachmentOrganizationWhere } from './tvet-organization-scope.helper';
 import { logPlacementDenial } from './tvet-placement-conflict.helper';
 import { countEntryAttestations } from './tvet-supervisor-view-count.helper';
@@ -26,7 +29,10 @@ async function loadSupervisedPlacement(
   placementId: string,
 ) {
   if (!ctx.organizationScope) {
-    logPlacementDenial('placement.supervisor.view', 'ORGANIZATION_SCOPE_MISSING');
+    logPlacementDenial(
+      'placement.supervisor.view',
+      'ORGANIZATION_SCOPE_MISSING',
+    );
     throw new ForbiddenException('School scope required');
   }
   const placement = await prisma.industry_attachments.findFirst({
@@ -62,7 +68,11 @@ async function loadSupervisedPlacement(
     },
   });
   const current = assignments.find((a) => a.valid_to === null);
-  if (!current || current.kind !== 'staff' || current.staff_user_id !== ctx.userId) {
+  if (
+    !current ||
+    current.kind !== 'staff' ||
+    current.staff_user_id !== ctx.userId
+  ) {
     logPlacementDenial(
       'placement.supervisor.view',
       ErrorCode.PLACEMENT_SUPERVISOR_NOT_CURRENT,
@@ -175,7 +185,9 @@ export async function supervisorPlacementView(
             ? ('attested' as const)
             : ('unverified_claim' as const),
         evidence: evidence
-          .filter((x) => x.logbook_id === e.id && x.entry_version === e.entry_version)
+          .filter(
+            (x) => x.logbook_id === e.id && x.entry_version === e.entry_version,
+          )
           .map((x) => ({
             id: x.id,
             entry_version: x.entry_version,

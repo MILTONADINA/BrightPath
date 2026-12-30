@@ -15,19 +15,17 @@ part 'feature96_invitation_preview_dto.g.dart';
 @BuiltValue()
 abstract class Feature96InvitationPreviewDto
     implements
-        Built<
-          Feature96InvitationPreviewDto,
-          Feature96InvitationPreviewDtoBuilder
-        > {
+        Built<Feature96InvitationPreviewDto,
+            Feature96InvitationPreviewDtoBuilder> {
   /// Invitation token from the e-mailed link
   @BuiltValueField(wireName: r'token')
   String get token;
 
   Feature96InvitationPreviewDto._();
 
-  factory Feature96InvitationPreviewDto([
-    void updates(Feature96InvitationPreviewDtoBuilder b),
-  ]) = _$Feature96InvitationPreviewDto;
+  factory Feature96InvitationPreviewDto(
+          [void updates(Feature96InvitationPreviewDtoBuilder b)]) =
+      _$Feature96InvitationPreviewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96InvitationPreviewDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$Feature96InvitationPreviewDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96InvitationPreviewDto,
-    _$Feature96InvitationPreviewDto,
+    _$Feature96InvitationPreviewDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$Feature96InvitationPreviewDtoSerializer
     Feature96InvitationPreviewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

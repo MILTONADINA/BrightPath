@@ -89,7 +89,6 @@ def _context(intent):
 
 
 def _run(root, directory, intent):
-    from scripts.masterpiece import engineering_graph_runtime as runtime
     results = []
     for name, declared in c.MANDATORY_CENTRAL_COMMANDS:
         argv = list(declared)
@@ -98,8 +97,7 @@ def _run(root, directory, intent):
         with log.open('xb') as stream:
             stream.write(_prefix(intent['context_sha256'], name, argv)); stream.flush()
             result = subprocess.run([executable, *argv[1:]], cwd=root, env=_env(),
-                stdout=stream, stderr=subprocess.STDOUT, check=False,
-                pass_fds=runtime.INHERITED_LEASES)
+                stdout=stream, stderr=subprocess.STDOUT, check=False)
         item = {'id': name, 'argv': argv, 'exit_code': result.returncode,
                 'log': {'path': log.name, **_file(log)}}
         c.atomic_json_new(directory / ('central-' + name + '.result.json'), item)

@@ -1,0 +1,4 @@
+$ (cd /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207 && pnpm exec tsc -p docs/evidence/defense-regression-review-b60-20261207.tsconfig.json && printf "REVIEW_TYPECHECK_PASS: six regression specs and their imported production paths
+")
+REVIEW_TYPECHECK_PASS: six regression specs and their imported production paths
+EXIT_CODE=0

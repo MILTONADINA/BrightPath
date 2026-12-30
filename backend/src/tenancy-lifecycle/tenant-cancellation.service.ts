@@ -36,7 +36,8 @@ import {
 export class TenantCancellationService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(TENANT_BILLING_STOP) private readonly billing: TenantBillingStopPort,
+    @Inject(TENANT_BILLING_STOP)
+    private readonly billing: TenantBillingStopPort,
   ) {}
 
   async cancel(
@@ -57,7 +58,10 @@ export class TenantCancellationService {
       const replay = replayOrRefuse(
         await tx.tenant_cancellations.findUnique({
           where: {
-            tenant_id_intent_id: { tenant_id: tenantId, intent_id: dto.intent_id },
+            tenant_id_intent_id: {
+              tenant_id: tenantId,
+              intent_id: dto.intent_id,
+            },
           },
         }),
         digest,

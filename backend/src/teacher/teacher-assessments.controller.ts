@@ -37,6 +37,7 @@ import {
   AssessmentRosterResponseDto,
 } from './dto/assessment-roster.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { gradeVerifierPrincipalId } from '../hod/hod-grade-verify-capability.helper';
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -112,11 +113,13 @@ export class TeacherAssessmentsController {
     @Param('assessmentId', ParseUUIDPipe) assessmentId: string,
     @Body() dto: SaveGradesDto,
   ) {
+    const tenantId = requireTenantId(req.tenantId);
+    // The non-impersonated principal: an impersonator never borrows a grant.
     return this.teacherService.saveGrades(
       assessmentId,
       dto.grades,
-      req.user.sub,
-      requireTenantId(req.tenantId),
+      gradeVerifierPrincipalId(req),
+      tenantId,
       teacherCallerFromRequest(req).roles,
     );
   }

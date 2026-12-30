@@ -26,9 +26,11 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import type { AlumniFeeClearance } from '@/lib/api/alumni-event-operations';
 import { useAlumniOperationsView } from '@/hooks/useAlumniEventOperations';
 import { AccommodationFormDialog, RestrictedBasisDialog } from './AccommodationDialogs';
-import { KeysetPager, useKeysetCursor } from './KeysetPager';
+import { KeysetPager } from './KeysetPager';
+import { useKeysetCursor } from './KeysetPager.helpers';
 import { classifyAlumniError } from './operation-state';
-import { EmptyState, LoadingState, OperationNotice, ReservationStateChip, ShortId, TARGET_SX } from './OperationsUi';
+import { EmptyState, LoadingState, OperationNotice, ReservationStateChip, ShortId } from './OperationsUi';
+import { TARGET_SX } from './OperationsUi.helpers';
 
 const FEE: Record<AlumniFeeClearance | 'HIDDEN', { label: string; icon: ReactElement }> = {
   CLEARED: { label: 'Fee cleared (finance)', icon: <CheckCircleIcon /> },

@@ -53,25 +53,47 @@ describe('US-92.5 assess through approved assessor roles and schemas (BP-BLUEPRI
     const g = grants();
     const { assessment } = services(w, g.source);
 
-    const details = await detailsOf(assessment.record(PLACEMENT, TENANT, SITE_ASSESSOR, singleScore, SCOPE));
+    const details = await detailsOf(
+      assessment.record(PLACEMENT, TENANT, SITE_ASSESSOR, singleScore, SCOPE),
+    );
 
     expect(details).toEqual({
-      missing_components: ['practical_skill', 'professional_conduct', 'workplace_safety'],
+      missing_components: [
+        'practical_skill',
+        'professional_conduct',
+        'workplace_safety',
+      ],
       unknown_components: ['overall_score'],
       duplicate_components: [],
       invalid_outcomes: [],
       required: [
-        { component_key: 'practical_skill', required_roles: ['site_supervisor'] },
-        { component_key: 'professional_conduct', required_roles: ['site_supervisor'] },
-        { component_key: 'workplace_safety', required_roles: ['site_supervisor', 'institution_assessor'] },
+        {
+          component_key: 'practical_skill',
+          required_roles: ['site_supervisor'],
+        },
+        {
+          component_key: 'professional_conduct',
+          required_roles: ['site_supervisor'],
+        },
+        {
+          component_key: 'workplace_safety',
+          required_roles: ['site_supervisor', 'institution_assessor'],
+        },
       ],
     });
-    expect(await codeOf(assessment.record(PLACEMENT, TENANT, SITE_ASSESSOR, singleScore, SCOPE))).toBe(
-      ErrorCode.PLACEMENT_SCHEMA_MISMATCH,
-    );
+    expect(
+      await codeOf(
+        assessment.record(PLACEMENT, TENANT, SITE_ASSESSOR, singleScore, SCOPE),
+      ),
+    ).toBe(ErrorCode.PLACEMENT_SCHEMA_MISMATCH);
     expect(w.state.components).toEqual([]);
     expect(w.audit.logAwait).not.toHaveBeenCalled();
-    expect(g.queries[0]).toEqual({ tenantId: TENANT, actorId: SITE_ASSESSOR, organizationId: ORG, scope: 'site_supervisor' });
+    expect(g.queries[0]).toEqual({
+      tenantId: TENANT,
+      actorId: SITE_ASSESSOR,
+      organizationId: ORG,
+      scope: 'site_supervisor',
+    });
     expectTenantAndSchoolScoped(w);
   });
 
@@ -79,19 +101,48 @@ describe('US-92.5 assess through approved assessor roles and schemas (BP-BLUEPRI
     const w = world();
     const { assessment } = services(w);
 
-    const site = await assessment.record(PLACEMENT, TENANT, SITE_ASSESSOR, SITE_FULL, SCOPE);
-    const institution = await assessment.record(PLACEMENT, TENANT, INSTITUTION_ASSESSOR, INSTITUTION_FULL, SCOPE);
+    const site = await assessment.record(
+      PLACEMENT,
+      TENANT,
+      SITE_ASSESSOR,
+      SITE_FULL,
+      SCOPE,
+    );
+    const institution = await assessment.record(
+      PLACEMENT,
+      TENANT,
+      INSTITUTION_ASSESSOR,
+      INSTITUTION_FULL,
+      SCOPE,
+    );
 
     expect(site.outcomes).toHaveLength(3);
     expect(institution.outcomes).toHaveLength(1);
-    expect(w.state.components.map((c) => [c.component_key, c.role, c.assessor_id, c.outcome])).toEqual([
+    expect(
+      w.state.components.map((c) => [
+        c.component_key,
+        c.role,
+        c.assessor_id,
+        c.outcome,
+      ]),
+    ).toEqual([
       ['practical_skill', 'site_supervisor', SITE_ASSESSOR, '4'],
       ['professional_conduct', 'site_supervisor', SITE_ASSESSOR, 'competent'],
       ['workplace_safety', 'site_supervisor', SITE_ASSESSOR, 'competent'],
-      ['workplace_safety', 'institution_assessor', INSTITUTION_ASSESSOR, 'competent'],
+      [
+        'workplace_safety',
+        'institution_assessor',
+        INSTITUTION_ASSESSOR,
+        'competent',
+      ],
     ]);
     for (const c of w.state.components) {
-      expect(c).toMatchObject({ tenant_id: TENANT, organization_id: ORG, schema_id: SCHEMA_V2, schema_version: 2 });
+      expect(c).toMatchObject({
+        tenant_id: TENANT,
+        organization_id: ORG,
+        schema_id: SCHEMA_V2,
+        schema_version: 2,
+      });
     }
     expect(w.audit.logAwait).toHaveBeenCalledTimes(2);
     expectTenantAndSchoolScoped(w);
@@ -101,14 +152,34 @@ describe('US-92.5 assess through approved assessor roles and schemas (BP-BLUEPRI
     const w = world();
     const { assessment, outcome } = services(w);
     await assessment.record(PLACEMENT, TENANT, SITE_ASSESSOR, SITE_FULL, SCOPE);
-    await assessment.record(PLACEMENT, TENANT, INSTITUTION_ASSESSOR, {
-      ...INSTITUTION_FULL,
-      outcomes: [{ component_key: 'workplace_safety', outcome: 'not_yet_competent' }],
-    }, SCOPE);
+    await assessment.record(
+      PLACEMENT,
+      TENANT,
+      INSTITUTION_ASSESSOR,
+      {
+        ...INSTITUTION_FULL,
+        outcomes: [
+          { component_key: 'workplace_safety', outcome: 'not_yet_competent' },
+        ],
+      },
+      SCOPE,
+    );
 
-    const details = await detailsOf(outcome.record(PLACEMENT, TENANT, OUTCOME_AUTHORITY, outcomeInput('completed', 3), SCOPE));
+    const details = await detailsOf(
+      outcome.record(
+        PLACEMENT,
+        TENANT,
+        OUTCOME_AUTHORITY,
+        outcomeInput('completed', 3),
+        SCOPE,
+      ),
+    );
     expect(details.unmet).toEqual([
-      { component_key: 'workplace_safety', role: 'institution_assessor', reason: 'not_passing' },
+      {
+        component_key: 'workplace_safety',
+        role: 'institution_assessor',
+        reason: 'not_passing',
+      },
     ]);
     expectNoCompletion(w);
   });
@@ -117,13 +188,29 @@ describe('US-92.5 assess through approved assessor roles and schemas (BP-BLUEPRI
     const w = world();
     const { assessment, outcome } = services(w);
     await assessment.record(PLACEMENT, TENANT, SITE_ASSESSOR, SITE_FULL, SCOPE);
-    await assessment.record(PLACEMENT, TENANT, INSTITUTION_ASSESSOR, INSTITUTION_FULL, SCOPE);
+    await assessment.record(
+      PLACEMENT,
+      TENANT,
+      INSTITUTION_ASSESSOR,
+      INSTITUTION_FULL,
+      SCOPE,
+    );
 
-    const row = await outcome.record(PLACEMENT, TENANT, OUTCOME_AUTHORITY, outcomeInput('completed', 3), SCOPE);
+    const row = await outcome.record(
+      PLACEMENT,
+      TENANT,
+      OUTCOME_AUTHORITY,
+      outcomeInput('completed', 3),
+      SCOPE,
+    );
     expect(row).toMatchObject({
       outcome_kind: 'completed',
       schema_version: 2,
-      rule_snapshot: { schema_version: 2, accreditor_ref: 'accreditor-rule-v2', recorded_outcomes: 4 },
+      rule_snapshot: {
+        schema_version: 2,
+        accreditor_ref: 'accreditor-rule-v2',
+        recorded_outcomes: 4,
+      },
     });
     expect(Object.keys(row)).not.toContain('final_score');
   });
@@ -132,10 +219,20 @@ describe('US-92.5 assess through approved assessor roles and schemas (BP-BLUEPRI
     const w = world();
     const { assessment } = services(w);
     await assessment.record(PLACEMENT, TENANT, SITE_ASSESSOR, SITE_FULL, SCOPE);
-    expect(await codeOf(assessment.record(PLACEMENT, TENANT, SITE_ASSESSOR, INSTITUTION_FULL, SCOPE))).toBe(
-      ErrorCode.PLACEMENT_ACTOR_CONFLICTED,
-    );
-    expect(w.state.components.filter((c) => c.role === 'institution_assessor')).toEqual([]);
+    expect(
+      await codeOf(
+        assessment.record(
+          PLACEMENT,
+          TENANT,
+          SITE_ASSESSOR,
+          INSTITUTION_FULL,
+          SCOPE,
+        ),
+      ),
+    ).toBe(ErrorCode.PLACEMENT_ACTOR_CONFLICTED);
+    expect(
+      w.state.components.filter((c) => c.role === 'institution_assessor'),
+    ).toEqual([]);
   });
 
   it('each role is authorized independently: a grant for one role does not authorize the other', async () => {
@@ -146,22 +243,44 @@ describe('US-92.5 assess through approved assessor roles and schemas (BP-BLUEPRI
     };
     const { assessment } = services(w, siteOnly);
     await assessment.record(PLACEMENT, TENANT, SITE_ASSESSOR, SITE_FULL, SCOPE);
-    expect(await codeOf(assessment.record(PLACEMENT, TENANT, INSTITUTION_ASSESSOR, INSTITUTION_FULL, SCOPE))).toBe(
-      ErrorCode.PLACEMENT_CAPABILITY_UNGRANTED,
-    );
+    expect(
+      await codeOf(
+        assessment.record(
+          PLACEMENT,
+          TENANT,
+          INSTITUTION_ASSESSOR,
+          INSTITUTION_FULL,
+          SCOPE,
+        ),
+      ),
+    ).toBe(ErrorCode.PLACEMENT_CAPABILITY_UNGRANTED);
     expect(w.state.components).toHaveLength(3);
   });
 
   it('the learner and a declared conflicted actor cannot assess', async () => {
     const w = world();
-    w.state.conflicts.push({ tenant_id: TENANT, placement_id: PLACEMENT, declared_actor_id: INSTITUTION_ASSESSOR });
+    w.state.conflicts.push({
+      tenant_id: TENANT,
+      placement_id: PLACEMENT,
+      declared_actor_id: INSTITUTION_ASSESSOR,
+    });
     const { assessment } = services(w);
-    expect(await codeOf(assessment.record(PLACEMENT, TENANT, LEARNER, SITE_FULL, SCOPE))).toBe(
-      ErrorCode.PLACEMENT_ACTOR_CONFLICTED,
-    );
-    expect(await codeOf(assessment.record(PLACEMENT, TENANT, INSTITUTION_ASSESSOR, INSTITUTION_FULL, SCOPE))).toBe(
-      ErrorCode.PLACEMENT_ACTOR_CONFLICTED,
-    );
+    expect(
+      await codeOf(
+        assessment.record(PLACEMENT, TENANT, LEARNER, SITE_FULL, SCOPE),
+      ),
+    ).toBe(ErrorCode.PLACEMENT_ACTOR_CONFLICTED);
+    expect(
+      await codeOf(
+        assessment.record(
+          PLACEMENT,
+          TENANT,
+          INSTITUTION_ASSESSOR,
+          INSTITUTION_FULL,
+          SCOPE,
+        ),
+      ),
+    ).toBe(ErrorCode.PLACEMENT_ACTOR_CONFLICTED);
     expect(w.state.components).toEqual([]);
   });
 
@@ -169,7 +288,15 @@ describe('US-92.5 assess through approved assessor roles and schemas (BP-BLUEPRI
     const w = world();
     const { assessment } = services(w);
     expect(
-      await codeOf(assessment.record(PLACEMENT, TENANT, SITE_ASSESSOR, { ...SITE_FULL, schema_version: 1 }, SCOPE)),
+      await codeOf(
+        assessment.record(
+          PLACEMENT,
+          TENANT,
+          SITE_ASSESSOR,
+          { ...SITE_FULL, schema_version: 1 },
+          SCOPE,
+        ),
+      ),
     ).toBe(ErrorCode.WORKFLOW_VERSION_STALE);
     expect(w.state.components).toEqual([]);
   });
@@ -178,17 +305,27 @@ describe('US-92.5 assess through approved assessor roles and schemas (BP-BLUEPRI
     const w = world();
     w.state.schemas = [];
     const { assessment } = services(w);
-    expect(await codeOf(assessment.record(PLACEMENT, TENANT, SITE_ASSESSOR, SITE_FULL, SCOPE))).toBe(
-      ErrorCode.PLACEMENT_SCHEMA_UNCONFIGURED,
-    );
+    expect(
+      await codeOf(
+        assessment.record(PLACEMENT, TENANT, SITE_ASSESSOR, SITE_FULL, SCOPE),
+      ),
+    ).toBe(ErrorCode.PLACEMENT_SCHEMA_UNCONFIGURED);
   });
 
   it('an assessor of another school cannot reach the placement', async () => {
     const w = world();
     const { assessment } = services(w);
-    expect(await codeOf(assessment.record(PLACEMENT, TENANT, SITE_ASSESSOR, SITE_FULL, FOREIGN_SCOPE))).toBe(
-      'NotFoundException',
-    );
+    expect(
+      await codeOf(
+        assessment.record(
+          PLACEMENT,
+          TENANT,
+          SITE_ASSESSOR,
+          SITE_FULL,
+          FOREIGN_SCOPE,
+        ),
+      ),
+    ).toBe('NotFoundException');
     expect(w.state.components).toEqual([]);
   });
 });

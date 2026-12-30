@@ -588,9 +588,7 @@ describe('BPA-ACTIVITIES D5', () => {
       ).toBe(code);
       expect(store.rows('activity_participation_records')).toEqual([]);
     }
-    expect(
-      store.rows('audit_logs').map((a) => [a.action, a.status]),
-    ).toEqual([
+    expect(store.rows('audit_logs').map((a) => [a.action, a.status])).toEqual([
       ['activity.participation.refused', 'refused'],
       ['activity.participation.refused', 'refused'],
       ['activity.participation.refused', 'refused'],

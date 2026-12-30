@@ -26,9 +26,8 @@ abstract class AssignInvestigatorDto
 
   AssignInvestigatorDto._();
 
-  factory AssignInvestigatorDto([
-    void updates(AssignInvestigatorDtoBuilder b),
-  ]) = _$AssignInvestigatorDto;
+  factory AssignInvestigatorDto(
+      [void updates(AssignInvestigatorDtoBuilder b)]) = _$AssignInvestigatorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignInvestigatorDtoBuilder b) => b;
@@ -43,7 +42,7 @@ class _$AssignInvestigatorDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssignInvestigatorDto,
-    _$AssignInvestigatorDto,
+    _$AssignInvestigatorDto
   ];
 
   @override
@@ -72,11 +71,9 @@ class _$AssignInvestigatorDtoSerializer
     AssignInvestigatorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

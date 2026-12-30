@@ -29,6 +29,7 @@ const OTHER_SECTION = 'section-other-fx';
 const TARGET_YEAR = 'year-2027-fx';
 const SOURCE_YEAR = 'year-2026-fx';
 const GRADE = 'grade-fx';
+const SCHOOL = 'school-fx';
 
 const row = (over: Partial<Row> & { id: string; student_id: string }): Row => ({
   tenant_id: TENANT,
@@ -37,6 +38,7 @@ const row = (over: Partial<Row> & { id: string; student_id: string }): Row => ({
   grade_level_id: GRADE,
   status: 'enrolled',
   deleted_at: null,
+  students: { tenant_id: TENANT, organization_id: SCHOOL },
   ...over,
 });
 
@@ -49,6 +51,8 @@ function harness(rows: Row[]) {
         id,
         grade_level_id: null,
         academic_year_id: null,
+        // Learner status for the PROFILE-R2 3b promotion gate.
+        current_status: 'active',
       })),
     );
   const student_enrollments = {
@@ -87,6 +91,8 @@ function harness(rows: Row[]) {
     count: jest.fn(async () => 0),
   };
   const prisma = {
+    $executeRaw: jest.fn().mockResolvedValue(0),
+    organizations: { findFirst: jest.fn().mockResolvedValue({ id: SCHOOL }) },
     student_enrollments,
     class_sections: {
       findFirst: jest.fn(async ({ where }: { where: { id: string } }) => ({
@@ -94,6 +100,7 @@ function harness(rows: Row[]) {
         grade_level_id: null,
         academic_year_id: null,
         capacity: null,
+        classes: { organization_id: SCHOOL },
       })),
       findMany: jest.fn(
         async ({ where }: { where: { id: { in: string[] } } }) =>
@@ -111,9 +118,19 @@ function harness(rows: Row[]) {
     },
     academic_years: {
       findMany: jest.fn(echo),
-      findFirst: jest.fn(async () => ({ id: TARGET_YEAR })),
+      findFirst: jest.fn(async () => ({
+        id: TARGET_YEAR,
+        status: 'active',
+        end_date: new Date('2099-12-31'),
+      })),
     },
     students: { findMany: jest.fn(echo), findFirst: jest.fn() },
+    enrolment_prerequisite_policy_versions: {
+      findFirst: jest.fn(async () => ({
+        id: 'policy-v1-fx',
+        configuration: { prerequisite_kinds: ['admission_decision'] },
+      })),
+    },
     tenants: {
       findUnique: jest.fn(async () => ({ timezone: 'Africa/Nairobi' })),
     },
@@ -151,6 +168,8 @@ describe('c1r2/c2r2-c2r4 repro: a skipped student keeps their source enrolment (
       TO_SECTION,
       GRADE,
       TARGET_YEAR,
+      null,
+      SOURCE_YEAR,
     );
     expect(table.find((r) => r.id === 'src-1-fx')?.status).toBe('enrolled');
   });
@@ -189,6 +208,8 @@ describe('c1r1/c1r2 repro: the promotion back-link write is tenant-scoped (INV-T
       TO_SECTION,
       GRADE,
       TARGET_YEAR,
+      null,
+      SOURCE_YEAR,
     );
     const foreign = table.find((r) => r.tenant_id === 'other-tenant-fx');
     expect(foreign?.promoted_to).toBeUndefined();

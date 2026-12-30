@@ -5,6 +5,7 @@
 import axios from 'axios';
 import { backendApi } from '../backendApi';
 import { fetchAllRows } from '../pagination';
+import { fetchAcademicYearRows } from '../academic-list-pages';
 import { readCommunicationSettings } from '../communication/tenant-wide-refusal';
 
 /** Return a fallback when the backend responds 404 (endpoint not implemented). */
@@ -83,8 +84,7 @@ export async function updateSchoolProfile(schoolId: string, profile: Partial<Sch
  * Academic years have no organization/school key in the canonical schema.
  */
 export async function fetchAcademicYearsForSettings() {
-    const { data } = await backendApi.get('/academic/years');
-    return data;
+    return fetchAcademicYearRows<Record<string, unknown>>();
 }
 
 /**

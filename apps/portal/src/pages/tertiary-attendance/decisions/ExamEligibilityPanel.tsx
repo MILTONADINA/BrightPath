@@ -23,10 +23,9 @@ import {
 import type { TertiaryDecisionContext } from './decision-context';
 import { DecisionHistoryDialog } from './DecisionHistoryDialog';
 import {
-  ELIGIBILITY_SOURCE_TEXT,
-  ELIGIBILITY_STATE_DISPLAY,
   EligibilityStateChip,
 } from './EligibilityStateChip';
+import { ELIGIBILITY_SOURCE_TEXT, ELIGIBILITY_STATE_DISPLAY } from './EligibilityStateChip.helpers';
 import { PanelEmpty, PanelError, PanelSkeleton } from './TertiaryPanelStates';
 import { examContextReady, useExamEligibility } from './useDecisionChain';
 

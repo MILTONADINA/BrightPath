@@ -14,6 +14,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
+import '../../../helpers/isolated_sync_queue.dart';
 
 const _t0 = 1767225600000; // 2026-01-01T00:00:00Z
 
@@ -27,23 +28,24 @@ SyncOperation _op(
   String userId = 'user-a',
   String tenantId = 'tenant-1',
   Map<String, dynamic>? data,
-}) => SyncOperation(
-  id: id,
-  type: type,
-  table: table,
-  entityId: 'entity-$id',
-  data: data ?? {'id': 'entity-$id', 'checkpoint': 'Gate A'},
-  tenantId: tenantId,
-  userId: userId,
-  status: status,
-  timestamp: timestamp,
-  indeterminateReconciliation: reconciliation,
-);
+}) =>
+    SyncOperation(
+      id: id,
+      type: type,
+      table: table,
+      entityId: 'entity-$id',
+      data: data ?? {'id': 'entity-$id', 'checkpoint': 'Gate A'},
+      tenantId: tenantId,
+      userId: userId,
+      status: status,
+      timestamp: timestamp,
+      indeterminateReconciliation: reconciliation,
+    );
 
 /// Simulates process death: the next boot is a brand-new manager that only
 /// sees what the previous process persisted.
 Future<SyncQueueManager> _relaunch(FakeSecureStorage storage) async {
-  final queue = SyncQueueManager(storage: storage);
+  final queue = isolatedSyncQueue(storage: storage);
   await queue.init();
   return queue;
 }
@@ -141,10 +143,13 @@ void main() {
     });
 
     test('a revoked principal quarantines unsaved work but not committed', () {
-      final plan = planIntentStatusRestore([
-        _op('p'),
-        _op('c', status: SyncStatus.committed),
-      ], principalRevoked: true,);
+      final plan = planIntentStatusRestore(
+        [
+          _op('p'),
+          _op('c', status: SyncStatus.committed),
+        ],
+        principalRevoked: true,
+      );
       final byId = {for (final r in plan.records) r.intentId: r};
       expect(byId['p']!.statusKey, IntentStatusKey.quarantined);
       expect(
@@ -201,7 +206,7 @@ void main() {
         catalogueOperationIdFor(
           _op('c', table: 'clinic_visits', data: {'id': 'v'}),
         ),
-        'backend:POST /api/v1/clinic-visits',
+        isNull, // feature 07 FR-009: no clinic visit is ever replayed
       );
     });
 

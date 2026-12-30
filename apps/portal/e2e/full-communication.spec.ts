@@ -10,15 +10,24 @@ import {
   localInput,
   rowsOf,
 } from './full-communication.helpers';
+import { UNUSED_ID, errorCodeOf } from './full-school-ops-a-helpers';
+import { TEACHER_HOME, expectRefused, expectSentHome } from './not-proven-refusal';
 
 /**
  * P7 #48 communication journeys (features/feature-09 communication, safety and moderation; feature-15 US-15.5
  * announcements and message versions). Authored, not run: they need the staging stack (test-mode build).
  *
  * What the specs DECIDE and what they do not:
- *  - FR-001 BP-ANNOUNCEMENT-001 / BP-MESSAGE-EDIT-001 / BP-MESSAGE-RETRACT-001 (feature-15) are decided and are
- *    role-gated (admin, principal, teacher); they need the portal built with VITE_COMMS_VERSIONS_ENABLED=true and
- *    the announcement/message operations admitted (feature-15 FR-018, LB-07-COMMS).
+ *  - FR-001 BP-ANNOUNCEMENT-001 / BP-MESSAGE-EDIT-001 / BP-MESSAGE-RETRACT-001 (feature-15) are role-gated (admin,
+ *    principal, teacher) and need the portal built with VITE_COMMS_VERSIONS_ENABLED=true AND the announcement/message
+ *    operations admitted (feature-15 FR-018, LB-07-COMMS). FIRST_SCHOOL_PORTAL_V1 admits none of them:
+ *    durable-process-release-comms.capabilities.ts DURABLE_PROCESS_COMMS_ADMITTED_OPERATIONS is EMPTY ("keeps
+ *    announcements disabled (LB-07-COMMS) and message edit/retract are full-scope rows"), and
+ *    DurableProcessAdmissionGuard answers every one 404 RELEASE.OPERATION.DISABLED before any domain read. So these
+ *    journeys are NOT_PROVEN and prove that refusal: the administrator reaches the screen (its route is owned by the
+ *    `admin` label) and the publish/history answer is the disabled code; the teacher's label owns no
+ *    /communication/announcement-versions route, so the teacher is sent home (the 2026-11-26 re-record observed
+ *    both).
  *  - FR-024 (feature-09): every report, block, preference, moderation and emergency act needs an explicit
  *    capability; the grant source is undecided (OWNER-GRANT-001, communication/outbox/comm-capability-grants.ts
  *    denies all) and GET /communication/capabilities is not built. The decided half, deny by default, is asserted;
@@ -30,8 +39,7 @@ import {
  * `teacherPage` (seed.sh's teacher) and the guardian journeys `guardianPage` (the synthetic P3 guardian).
  *
  * Sign-in budget (5 per 900 s per identifier): one worker runs the file and uses only the shared-session fixtures,
- * so it costs at most one sign-in each for the seeded administrator, teacher and guardian. Only the announcement
- * lifecycle is SERIAL (the correction reads the id the publish journey recorded); every other journey is
+ * so it costs at most one sign-in each for the seeded administrator, teacher and guardian. Every journey is
  * independent, so one failure never hides the rest.
  *
  * Required MUI fields carry a "*" in their accessible name, so fields are found by role and `fieldName`, which
@@ -43,14 +51,11 @@ const HOME_ANNOUNCEMENTS = '/communication/announcement-versions';
 const run = Date.now().toString(36);
 const TITLE = `E2E notice ${run}`;
 const BODY = `Synthetic announcement ${run}`;
-const CORRECTED = `Corrected announcement ${run}`;
-let announcementId = '';
+const DISABLED = 'RELEASE.OPERATION.DISABLED';
 
 declareCommunicationJourney('announcement lifecycle (admin)', ['seededAdmin'], {}, () =>
   test.describe('communication: announcements by staff', () => {
-    test.describe.configure({ mode: 'serial' });
-
-    test('FR-001 BP-ANNOUNCEMENT-001: the administrator publishes one ordinary announcement; the server holds version 1', async ({
+    test('NOT_PROVEN: FR-001 BP-ANNOUNCEMENT-001 publishing an ordinary announcement as version 1 (FIRST_SCHOOL_PORTAL_V1 keeps announcements disabled, LB-07-COMMS: no announcement operation is admitted). Proven here only: the administrator composes and presses Publish, the server answers the publish 404 RELEASE.OPERATION.DISABLED, the page shows that code and no "Published as version 1." notice, and the history read is refused the same way', async ({
       seededAdminPage: page,
     }) => {
       await page.goto(HOME_ANNOUNCEMENTS, { waitUntil: 'domcontentloaded' });
@@ -65,82 +70,53 @@ declareCommunicationJourney('announcement lifecycle (admin)', ['seededAdmin'], {
       await compose.getByRole('textbox', { name: fieldName('Title') }).fill(TITLE);
       await compose.getByRole('textbox', { name: fieldName('Announcement') }).fill(BODY);
       await compose.getByLabel(fieldName('Effective from')).fill(localInput(new Date(Date.now() - 60_000)));
+      const publishAnswer = page.waitForResponse(
+        (response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/announcements',
+      );
       await compose.getByRole('button', { name: 'Publish', exact: true }).click();
 
-      const notice = page.getByRole('alert').filter({ hasText: 'Published as version 1.' });
-      await expect(notice).toBeVisible({ timeout: 15_000 });
-      const found = /Announcement ID:\s*([0-9a-f-]{36})/i.exec((await notice.textContent()) ?? '');
-      expect(found, 'the success notice names the announcement id').not.toBeNull();
-      announcementId = found?.[1] ?? '';
+      const answer = await publishAnswer;
+      expect(answer.status(), 'the publish is refused before any domain write').toBe(404);
+      expect(errorCodeOf(await answer.json().catch(() => null))).toBe(DISABLED);
+      await expect(page.getByRole('alert').filter({ hasText: `Error code: ${DISABLED}` })).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole('alert').filter({ hasText: 'Published as version 1.' })).toHaveCount(0);
       // No emergency privilege, recipient list or priority is offered (FR-001).
       await expect(page.getByText('It never carries emergency priority.')).toBeVisible();
 
-      const read = await bffGet(page, `/announcements/${announcementId}/versions`);
-      expect(read.status, 'the author reads the version history back').toBe(200);
-      const rows = rowsOf(read.json);
-      expect(rows).toHaveLength(1);
-      expect(rows[0]).toMatchObject({ version: 1, kind: 'PUBLISH', title: TITLE, audience_ref: 'all' });
+      await expectRefused(page, `/announcements/${UNUSED_ID}/versions`, 404, DISABLED);
     });
 
-    test('FR-001 BP-ANNOUNCEMENT-001: a correction appends version 2 and a withdrawal version 3; version 1 stays', async ({
+    test('NOT_PROVEN: FR-001 BP-ANNOUNCEMENT-001 a correction appending version 2 and a withdrawal version 3 (no announcement can be published on FIRST_SCHOOL_PORTAL_V1, LB-07-COMMS, so none exists to correct). Proven here only: opening an announcement history answers RELEASE.OPERATION.DISABLED in the dialog with no Correct or Withdraw control, and the server refuses the history read the same way', async ({
       seededAdminPage: page,
     }) => {
-      expect(announcementId, 'the publish journey ran first').not.toBe('');
       await page.goto(HOME_ANNOUNCEMENTS, { waitUntil: 'domcontentloaded' });
       await skipToursLikeAUser(page);
       await expectAuthenticatedView(page, HOME_ANNOUNCEMENTS, /announcements and messages/i);
-      await page.getByRole('textbox', { name: fieldName('Announcement ID') }).fill(announcementId);
+      await page.getByRole('textbox', { name: fieldName('Announcement ID') }).fill(UNUSED_ID);
       await page.getByRole('button', { name: 'Open history', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Announcement history' });
-      await expect(dialog.getByText('Current: version 1 (Published)')).toBeVisible({ timeout: 15_000 });
+      await expect(dialog.getByRole('alert').filter({ hasText: `Error code: ${DISABLED}` })).toBeVisible({ timeout: 20_000 });
+      await expect(dialog.getByText(/^Current: version \d+/)).toHaveCount(0);
+      await expect(dialog.getByRole('button', { name: 'Correct', exact: true })).toHaveCount(0);
+      await expect(dialog.getByRole('button', { name: 'Withdraw', exact: true })).toHaveCount(0);
 
-      await dialog.getByRole('button', { name: 'Correct', exact: true }).click();
-      await dialog.getByRole('textbox', { name: fieldName('Corrected announcement') }).fill(CORRECTED);
-      await dialog.getByRole('button', { name: 'Save correction', exact: true }).click();
-      await expect(dialog.getByText('Corrected. This is now version 2.')).toBeVisible({ timeout: 15_000 });
-      // The withdrawal names the version it is based on: wait for the refetched history to make version 2 current,
-      // otherwise the click would send base_version 1 and be refused as a stale base.
-      await expect(dialog.getByText('Current: version 2 (Corrected)')).toBeVisible({ timeout: 15_000 });
-
-      await dialog.getByRole('button', { name: 'Withdraw', exact: true }).click();
-      await dialog.getByRole('button', { name: 'Confirm withdraw' }).click();
-      await expect(dialog.getByText('Withdrawn. This is now version 3.')).toBeVisible({ timeout: 15_000 });
-
-      const rows = rowsOf((await bffGet(page, `/announcements/${announcementId}/versions`)).json);
-      expect(rows.map((r) => r.version).sort()).toEqual([1, 2, 3]);
-      expect(rows.find((r) => r.version === 1)).toMatchObject({ kind: 'PUBLISH', title: TITLE });
-      expect(rows.find((r) => r.version === 3)).toMatchObject({ kind: 'WITHDRAWAL' });
+      await expectRefused(page, `/announcements/${UNUSED_ID}/versions`, 404, DISABLED);
     });
   }),
 );
 
 declareCommunicationJourney('message edit history and retraction (teacher)', ['teacher'], { E2E_COMM_MESSAGE_ID: MESSAGE_ID }, () =>
   test.describe('communication: a teacher retracts their own message', () => {
-    test('FR-013 BP-MESSAGE-EDIT-001 FR-014 BP-MESSAGE-RETRACT-001: the author sees the original version and retracts; the server keeps both', async ({
+    test('NOT_PROVEN: FR-013 BP-MESSAGE-EDIT-001 FR-014 BP-MESSAGE-RETRACT-001 the author reading the original version and retracting the seeded message (message edit and retract are full-scope rows FIRST_SCHOOL_PORTAL_V1 does not admit, LB-07-COMMS; the teacher label owns no announcements and messages route). Proven here only: the teacher is sent to the teacher home without the screen or a Retract control, and the server answers the message history read 404 RELEASE.OPERATION.DISABLED', async ({
       teacherPage: page,
     }) => {
-      await page.goto(HOME_ANNOUNCEMENTS, { waitUntil: 'domcontentloaded' });
       await skipToursLikeAUser(page);
-      await expectAuthenticatedView(page, HOME_ANNOUNCEMENTS, /announcements and messages/i);
-      await page.getByRole('textbox', { name: fieldName('Message ID') }).fill(MESSAGE_ID);
+      await expectSentHome(page, HOME_ANNOUNCEMENTS, TEACHER_HOME, /announcements and messages/i);
+      await expect(page.getByRole('button', { name: 'Retract', exact: true })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Edit history', exact: true })).toHaveCount(0);
 
-      await page.getByRole('button', { name: 'Edit history', exact: true }).click();
-      const history = page.getByRole('dialog', { name: 'Message history' });
-      await expect(history).toBeVisible();
-      await history.getByRole('button', { name: 'Close', exact: true }).click();
-      await expect(history).toHaveCount(0);
-
-      await page.getByRole('button', { name: 'Retract', exact: true }).click();
-      const dialog = page.getByRole('dialog', { name: 'Retract this message?' });
-      await dialog.getByRole('button', { name: 'Retract', exact: true }).click();
-      await expect(dialog.getByText(/Message retracted\.|This message was already retracted\./)).toBeVisible({
-        timeout: 15_000,
-      });
-
-      const kinds = rowsOf((await bffGet(page, `/messages/${MESSAGE_ID}/versions`)).json).map((r) => r.kind);
-      expect(kinds, 'retraction appends a version, it never deletes the original').toEqual(
-        expect.arrayContaining(['ORIGINAL', 'RETRACTION']),
-      );
+      const history = await expectRefused(page, `/messages/${MESSAGE_ID}/versions`, 404, DISABLED);
+      expect(rowsOf(history.json), 'a refused history read carries no version').toHaveLength(0);
     });
   }),
 );

@@ -51,13 +51,20 @@ export interface AdmittedEnvelopeSummary {
   };
   versions: { dataset_version: string; operation_versions: string[] };
   limits: { max_items: number; max_bytes: number };
-  stale_state: { max_age_seconds: number; on_stale: 'LOCK' | 'READ_ONLY_LABELLED' };
+  stale_state: {
+    max_age_seconds: number;
+    on_stale: 'LOCK' | 'READ_ONLY_LABELLED';
+  };
   /** Local intent is pending, never server-committed (FR-002). */
   local_result_label: 'LOCAL_PENDING';
   device_loss_rpo_statement: string;
 }
 
-function partitionKey(journeyId: string, principalId: string, tenantId: string): string {
+function partitionKey(
+  journeyId: string,
+  principalId: string,
+  tenantId: string,
+): string {
   return `${journeyId}\u0000${principalId}\u0000${tenantId}`;
 }
 
@@ -69,22 +76,33 @@ function partitionKey(journeyId: string, principalId: string, tenantId: string):
 export function admitOfflineEnvelope(
   registry: ReadonlyMap<string, OfflineEnvelope>,
   env: OfflineEnvelope,
-): { registry: ReadonlyMap<string, OfflineEnvelope>; result: EnvelopeAdmissionResult } {
+): {
+  registry: ReadonlyMap<string, OfflineEnvelope>;
+  result: EnvelopeAdmissionResult;
+} {
   const journeyId = typeof env?.journey_id === 'string' ? env.journey_id : '';
   const verdict = validateOfflineEnvelope(env);
   if (verdict.admitted !== true || journeyId.trim() === '') {
     const missing = verdict.admitted === true ? [] : [...verdict.missing];
     const invalid = verdict.admitted === true ? [] : [...verdict.invalid];
     if (journeyId.trim() === '') invalid.push('journey_id');
-    return { registry, result: { admitted: false, journey_id: journeyId, missing, invalid } };
+    return {
+      registry,
+      result: { admitted: false, journey_id: journeyId, missing, invalid },
+    };
   }
   const partition = env.partition as NonNullable<OfflineEnvelope['partition']>;
   const next = new Map(registry);
-  next.set(partitionKey(journeyId, partition.principal_id, partition.tenant_id), env);
+  next.set(
+    partitionKey(journeyId, partition.principal_id, partition.tenant_id),
+    env,
+  );
   return { registry: next, result: { admitted: true, journey_id: journeyId } };
 }
 
-export function summarizeEnvelope(env: OfflineEnvelope): AdmittedEnvelopeSummary {
+export function summarizeEnvelope(
+  env: OfflineEnvelope,
+): AdmittedEnvelopeSummary {
   const p = env.partition as NonNullable<OfflineEnvelope['partition']>;
   const v = env.versions as NonNullable<OfflineEnvelope['versions']>;
   const l = env.limits as NonNullable<OfflineEnvelope['limits']>;
@@ -92,8 +110,11 @@ export function summarizeEnvelope(env: OfflineEnvelope): AdmittedEnvelopeSummary
   return {
     journey_id: env.journey_id,
     preload_authority: {
-      catalogue_operation_id: (env.preload_authority as NonNullable<OfflineEnvelope['preload_authority']>)
-        .catalogue_operation_id,
+      catalogue_operation_id: (
+        env.preload_authority as NonNullable<
+          OfflineEnvelope['preload_authority']
+        >
+      ).catalogue_operation_id,
     },
     partition: {
       principal_id: p.principal_id,
@@ -101,7 +122,10 @@ export function summarizeEnvelope(env: OfflineEnvelope): AdmittedEnvelopeSummary
       school_id: p.school_id,
       schema_profile_version: p.schema_profile_version,
     },
-    versions: { dataset_version: v.dataset_version, operation_versions: [...v.operation_versions] },
+    versions: {
+      dataset_version: v.dataset_version,
+      operation_versions: [...v.operation_versions],
+    },
     limits: { max_items: l.max_items, max_bytes: l.max_bytes },
     stale_state: { max_age_seconds: s.max_age_seconds, on_stale: s.on_stale },
     local_result_label: 'LOCAL_PENDING',
@@ -142,9 +166,14 @@ export class OfflineEnvelopeAdmissionHelper {
     tenantId: string | undefined,
   ): AdmittedEnvelopeSummary {
     const env =
-      principalId && tenantId ? this.registry.get(partitionKey(journeyId, principalId, tenantId)) : undefined;
+      principalId && tenantId
+        ? this.registry.get(partitionKey(journeyId, principalId, tenantId))
+        : undefined;
     if (!env || validateOfflineEnvelope(env).admitted !== true) {
-      throw new DomainException(ErrorCode.RELEASE_OPERATION_DISABLED, 'This operation is not available.');
+      throw new DomainException(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
+        'This operation is not available.',
+      );
     }
     return summarizeEnvelope(env);
   }

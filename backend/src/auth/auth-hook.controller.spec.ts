@@ -121,7 +121,10 @@ describe('AuthHookSecretGuard', () => {
  */
 describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
   it('BP-BLUEPRINT-0421-AC-001 Expired support elevation and an unauthenticated provider callback each fail their own contract', () => {
-    const guards = Reflect.getMetadata('__guards__', AuthHookController) as unknown[];
+    const guards = Reflect.getMetadata(
+      '__guards__',
+      AuthHookController,
+    ) as unknown[];
     expect(guards).toContain(AuthHookSecretGuard);
 
     const previous = process.env[AUTH_HOOK_SECRET_ENV];
@@ -179,7 +182,10 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
     let expired: unknown;
     try {
       assertSupportElevationNotExpired(
-        { started_at: new Date(now.getTime() - 61 * 60_000), expires_at: new Date(now.getTime() - 60_000) },
+        {
+          started_at: new Date(now.getTime() - 61 * 60_000),
+          expires_at: new Date(now.getTime() - 60_000),
+        },
         now,
       );
     } catch (error) {
@@ -210,7 +216,10 @@ describe('US-82.5 provider callback carries no wildcard authority', () => {
     }) as unknown as ExecutionContext;
 
   it('US-82.5 an unauthenticated callback fails its own contract and a correlated one passes', () => {
-    const guards = Reflect.getMetadata('__guards__', AuthHookController) as unknown[];
+    const guards = Reflect.getMetadata(
+      '__guards__',
+      AuthHookController,
+    ) as unknown[];
     // FR-002 (feature 05): the ceremony release gate precedes both.
     expect(guards).toEqual([
       CeremonyReleaseGuard,
@@ -228,9 +237,9 @@ describe('US-82.5 provider callback carries no wildcard authority', () => {
       { 'webhook-id': 'msg_1', 'webhook-timestamp': fresh },
       body,
     );
-    expect(() => new AuthHookSecretGuard().canActivate(unauthenticated)).toThrow(
-      UnauthorizedException,
-    );
+    expect(() =>
+      new AuthHookSecretGuard().canActivate(unauthenticated),
+    ).toThrow(UnauthorizedException);
     let contractError: unknown;
     try {
       new AuthHookCallbackContractGuard().canActivate(unauthenticated);
@@ -249,7 +258,9 @@ describe('US-82.5 provider callback carries no wildcard authority', () => {
       { authorization: 'Bearer us-82-5-secret', 'webhook-timestamp': fresh },
       body,
     );
-    expect(() => new AuthHookCallbackContractGuard().canActivate(uncorrelated)).toThrow(
+    expect(() =>
+      new AuthHookCallbackContractGuard().canActivate(uncorrelated),
+    ).toThrow(
       expect.objectContaining({
         response: expect.objectContaining({
           code: 'AUTH.CALLBACK.CORRELATION_MISSING',

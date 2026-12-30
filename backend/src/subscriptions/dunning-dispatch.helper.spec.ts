@@ -144,6 +144,28 @@ describe('dispatchDunningNotifications', () => {
     expect(states).not.toHaveLength(0);
     expect(states).toContain('failed');
     expect(states).toContain('sent');
+    // INV-TENANCY-001: the outcome writes (failed, then sent) and the retry
+    // reservation are each predicated on the episode tenant.
+    const wheres = prisma.dunning_dispatches.updateMany.mock.calls.map(
+      ([arg]) => arg.where,
+    );
+    const outcomeWhere = {
+      id: 'dispatch-retry',
+      tenant_id: 'tenant-dunning',
+      status: 'dispatching',
+    };
+    expect(wheres).toEqual([
+      outcomeWhere,
+      {
+        id: 'dispatch-retry',
+        tenant_id: 'tenant-dunning',
+        OR: [
+          { status: 'failed' },
+          { status: 'dispatching', updated_at: { lt: expect.any(Date) } },
+        ],
+      },
+      outcomeWhere,
+    ]);
   });
 
   it('preserves idempotency after a confirmed sent dispatch [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]', async () => {

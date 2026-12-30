@@ -1,0 +1,49 @@
+$ (cd /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207 && git log --oneline 90e4486ce5..744c0648c6)
+warning: unable to find all commit-graph files
+744c0648c6 Merge pull request #860 from MILTONADINA/fix/batch60-security-20261206
+634f86f404 test(batch60): make two new backend tests assert their outcome (vacuous ratchet 28 -> 26)
+3d9742b3ef fix(batch60): refresh session-revoke guard catalogue; 23 operation catalogue tests pass
+c73c22f425 test(auth): AUTH-028/AUTH-030 PGlite attack tests for durable BFF session store (squash of fix/cw-c19-bff-session-sql-handles-20261204)
+3deaf122e8 fix(auth): AUTH-011 invitation setup looks up the canonical contact (INV-SEC-119) (squash of fix/cw-c17-invitation-setup-preaccount-20261204)
+9f43159ad8 test(idempotency): cite INV-CONC-008 as the clause the isolation guards protect (squash of fix/cw-c15-idempotency-isolation-20261204)
+30b3aa4567 test(security): AZ-041/AUTH-056/AUTH-057 regression guards for session admin scope (squash of fix/cw-c14-session-admin-scope-20261204)
+412e3ea3b6 fix(disciplinary): AZ-037 scope conduct intake learner to the caller school leaf (squash of fix/cw-c13-medical-disciplinary-scope-20261204)
+bb519bde26 fix(finance): AZ-036 household link resolves the learner inside the caller's schools (squash of fix/cw-c12-finance-history-household-20261204)
+e5ef40f608 test(grades): AZ-033/AZ-034/AZ-050 attack regression guards (C11) (squash of fix/cw-c11-grades-scope-withdrawn-20261204)
+50f09602e3 test(users): make AZ-040 role-row tenant and school predicates load-bearing (squash of fix/cw-c10-users-mass-assign-directory-20261204)
+0cdf4686eb fix(auth): AZ-024 add INV-AUTHZ-059 support-elevation start opacity clause (squash of fix/cw-c09-impersonation-scope-20261204)
+37aafd8df1 test(users): type the AZ-021 fake-Prisma $transaction so the spec type-checks (squash of fix/cw-c08-role-assignment-ceiling-20261204)
+4f77146924 test(authz): IFE-64 compiled-guard census for non-public routes (C06 H1 refuted) (squash of fix/cw-c06-unguarded-route-census-20261204)
+a01ea02711 fix(onboarding): add INV-SEC-117 for escaped system email interpolation (IFE-36, IFE-30) (squash of fix/cw-c04-invitation-email-escape-20261204)
+85d0f537b9 fix(finance): cap by-invoices id list at 100 (IFE-63); guard PATCH whitelist (IFE-09) (squash of fix/cw-c03-payment-patch-idlist-20261204)
+9d4a16992a test(files): IFE-42 use the canonical asPrisma helper instead of a double cast (squash of fix/cw-c02-file-attach-target-20261204)
+0ef5f11a13 fix(security): school-scope audit-event resolve (AZ-010, INV-TENANCY-035) (squash of fix/cw-c01-audit-resolve-scope-20261204)
+5ffa0132fd Merge pull request #858 from MILTONADINA/fix/batch59-selftests-20261206b
+1dca234fe9 test(batch59): fix UUID redaction flake and skipped row proof
+28a9a70252 test(gates): in-gate --selftest mutation proofs for gates [94] and [95 (squash of test/g62-selftest-mutation-score-securitytxt-20261204)
+c880077800 test(rows): feature 01 FR-014 grade lifecycle row proof, clause by cla (squash of test/row-01-fr014-grade-lifecycle-20261204)
+8cd6ed506a test(gates): add unbounded-queries --selftest and run it first in gate (squash of test/g62-selftest-unbounded-queries-20261204)
+81050409ee test(gates): add --selftest mutation proof to schema-validation guards (squash of test/g62-selftest-schema-validation-guards-20261204)
+3a8df9fc14 test(gates): add --selftest mutation proof to Flutter workflow guards  (squash of test/g62-selftest-flutter-workflow-guards-20261204)
+9bec8626b6 test(gates): mutation-prove validate-mpesa-allowlist in gate [12] (squash of test/g62-selftest-mpesa-allowlist-20261204)
+1db9d2fc33 test(gates): in-gate mutation proof for the portal typecheck ratchet ( (squash of test/g62-selftest-portal-typecheck-ratchet-20261204)
+376bb9e62f test(gate-93): add --selftest mutation proof to wire-contract checker (squash of test/g62-selftest-wire-roundtrip-20261204)
+b638a8e40d test(G6.2): in-gate --selftest mutation proof for the skip ratchet (ga (squash of test/g62-selftest-skip-ratchet-20261204)
+4665c38e97 test(gate-81): add --selftest mutation proof to container/IaC scan che (squash of test/g62-selftest-container-iac-20261204)
+2183196926 test(sbom): add --selftest mutation proof to gate [79] (INV-VERIFY-001 (squash of test/g62-selftest-sbom-20261204)
+ac4efdd607 test(gate-77): add --selftest mutation proof to check-supply-chain-exc (squash of test/g62-selftest-supply-chain-exceptions-20261204)
+265d6eafe9 test(G6.2): add --selftest mutation proof to secret-canary-scan (gate  (squash of test/g62-selftest-secret-canary-20261204)
+00751dbd8f test(G6.2): add in-gate --selftest to edge unchecked-write scanner (ga (squash of test/g62-selftest-edge-unchecked-writes-20261204)
+83e543c90c test(G6.2): in-gate --selftest mutation proof for masterpiece lifecycl (squash of test/g62-selftest-masterpiece-lifecycle-20261204)
+f6c382cbaa Merge pull request #857 from MILTONADINA/fix/batch58-security-20261204-sq
+500838a621 fix(import): restore absolute download deadline; trickle and cleanup regressions prove bounded egress
+1f25af865f fix(security-content): review SEC-005 SQL site omitted from closed allowlist
+5ef69a7f9a test(batch58): repair stale MFA and school-scope fixtures; 94 module suites pass
+5797364d3f test(auth): repair stale impersonation doubles after SEC-005 assurance reads; 380 suites pass
+94b10bd5b8 test(settings): repair stale SEC-005 snapshot doubles; 120 module suites pass
+041c1261cb fix(selfhost): pipefail-safe grep -q in seven places (ShellCheck 0.12 SC2337)
+704646407b fix(batch58): pre-accept repairs - triage citations, vacuous tests, census writer set
+df09abb527 fix(auth): fold the passkey identifier budget key through the shared normaliser (INV-SEC-106)
+85f0fa5987 fix(auth): budget the web recovery routes and fold budget identifiers through one normaliser (F7/F8)
+31e7bc674e fix(security): batch 58 - security findings SEC-002..SEC-018 and fixes
+EXIT_CODE=0

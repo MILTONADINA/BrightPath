@@ -11,6 +11,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { DISCIPLINE_MANAGE_ROLES } from '../disciplinary-access';
 import { RecordConflictCheckDto } from '../dto/conduct-conflict-check.dto';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 const CONFLICT_CHECK_REUSED_MESSAGE =
   'intent_id was already used for another conflict check';
@@ -96,7 +97,7 @@ export class ConductConflictCheckService {
             checked_by: actorId,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

@@ -14,7 +14,7 @@ import Typography from '@mui/material/Typography';
 import HistoryIcon from '@mui/icons-material/History';
 import type { LedgerReport } from '@/lib/api/financial/finance-adjustments/types';
 import { ValueList } from './AdjustmentsStatus';
-import { formatMoney } from './money-format-helper';
+import { formatLedgerMoney } from './money-format-helper';
 
 export function ReportSummary({ report, pageNumber }: { report: LedgerReport; pageNumber: number }) {
   const complete = report.completeness === 'COMPLETE';
@@ -70,7 +70,7 @@ export function ReportRowsTable({ report }: { report: LedgerReport }) {
           <TableRow>
             <TableCell component="th" scope="col">Reference</TableCell>
             <TableCell component="th" scope="col">Method</TableCell>
-            <TableCell component="th" scope="col">Payer ID</TableCell>
+            <TableCell component="th" scope="col">Payer</TableCell>
             <TableCell component="th" scope="col">Date received</TableCell>
             <TableCell component="th" scope="col" align="right">Amount</TableCell>
           </TableRow>
@@ -80,9 +80,9 @@ export function ReportRowsTable({ report }: { report: LedgerReport }) {
             <TableRow key={row.settlement_id}>
               <TableCell>{row.reference}</TableCell>
               <TableCell>{row.kind}</TableCell>
-              <TableCell>{row.payer_ref}</TableCell>
+              <TableCell>{row.payer_text ?? row.payer_ref}</TableCell>
               <TableCell>{row.captured_on}</TableCell>
-              <TableCell align="right">{formatMoney(row.money)}</TableCell>
+              <TableCell align="right">{formatLedgerMoney(row.money)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

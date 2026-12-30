@@ -100,9 +100,15 @@ describe('SMSBroadcast', () => {
     mockSendBulk.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SMSBroadcast />);
-    expect(container).toBeTruthy();
+  it('shows the page header, recipient group options defaulting to All Parents, and the message box', () => {
+    const { getByTestId, getByText, getByPlaceholderText } = wrap(<SMSBroadcast />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'SMS Broadcast');
+    expect(getByText('Recipient Group')).toBeInTheDocument();
+    expect(getByTestId('select')).toHaveValue('all_parents');
+    expect(getByText('By Class')).toBeInTheDocument();
+    expect(getByText('By Grade Level')).toBeInTheDocument();
+    expect(getByPlaceholderText('Type your message here... (160 chars = 1 SMS)')).toHaveValue('');
+    expect(mockSendBulk).not.toHaveBeenCalled();
   });
 
   it('clicking Send calls sendBulk with the recipient group + message', () => {

@@ -35,9 +35,9 @@ abstract class TertiaryDecideAppealDto
 
   TertiaryDecideAppealDto._();
 
-  factory TertiaryDecideAppealDto([
-    void updates(TertiaryDecideAppealDtoBuilder b),
-  ]) = _$TertiaryDecideAppealDto;
+  factory TertiaryDecideAppealDto(
+          [void updates(TertiaryDecideAppealDtoBuilder b)]) =
+      _$TertiaryDecideAppealDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryDecideAppealDtoBuilder b) => b;
@@ -52,7 +52,7 @@ class _$TertiaryDecideAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryDecideAppealDto,
-    _$TertiaryDecideAppealDto,
+    _$TertiaryDecideAppealDto
   ];
 
   @override
@@ -91,11 +91,9 @@ class _$TertiaryDecideAppealDtoSerializer
     TertiaryDecideAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

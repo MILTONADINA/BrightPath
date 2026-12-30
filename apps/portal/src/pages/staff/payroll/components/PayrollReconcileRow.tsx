@@ -30,11 +30,12 @@ import {
   type PayrollRecoveryInstruction,
 } from '../payrollReconcileApi';
 import { PayrollRefusal } from './PayrollInputErrors';
-import { PayrollPaymentStateChip, paymentStateLabelKey } from './PayrollPaymentBoard';
+import { PayrollPaymentStateChip } from './PayrollPaymentBoard';
+import { paymentStateLabelKey } from './PayrollPaymentBoard.helpers';
 import { PayrollErrorState, PayrollMoney } from './PayrollStates';
+import { PAYROLL_RECONCILABLE_STATES } from './PayrollReconcileRow.helpers';
 
 /** States the panel may reconcile from evidence; UNRESOLVED is listed but never recordable. */
-export const PAYROLL_RECONCILABLE_STATES: readonly string[] = ['INDETERMINATE', 'ACCEPTED'];
 
 export function PayrollReconcileRow(props: {
   runId: string;
@@ -162,7 +163,7 @@ export function PayrollReconcileRow(props: {
           </Alert>
         ) : null}
         {error ? (
-          error.kind === 'input_invalid' ? <PayrollRefusal error={error} /> : <PayrollErrorState error={error} />
+          error.kind === 'input_invalid' ? <PayrollRefusal error={error} /> : <PayrollErrorState error={error} save />
         ) : null}
         {result ? (
           <Alert severity="info" data-testid="payroll-reconcile-result">

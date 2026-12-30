@@ -90,8 +90,16 @@ describe('role grant target scope (INV-TENANCY-002)', () => {
 });
 
 describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () => {
-  it('a tenant-A school admin deprovisioning a user never re-points the profile to another tenant', async () => {
+  it('a tenant-A school admin leaves only the proven surviving tenant context', async () => {
+    // The leaver and the admin hold role rows only: the grant tables are empty,
+    // so ending grants finds nothing and no grant keeps the identity.
+    const grants: Row[] = [];
     const client: Record<string, any> = {
+      access_grants: {
+        findMany: jest.fn(async ({ where }: { where: Where }) =>
+          grants.filter((row) => matches(row, where)),
+        ),
+      },
       user_roles: {
         findMany: jest.fn(async ({ where }: { where: { user_id: string } }) =>
           where.user_id === 'admin-a'
@@ -107,13 +115,19 @@ describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () 
           .fn()
           .mockResolvedValue({ tenant_id: 't2', organization_id: 'school-c' }),
       },
-      profiles: { update: jest.fn().mockResolvedValue({ id: 'u-target' }) },
+      profiles: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'u-target' }),
+        update: jest.fn().mockResolvedValue({ id: 'u-target' }),
+      },
       user_sessions: {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         upsert: jest.fn().mockResolvedValue({}),
         create: jest.fn().mockResolvedValue({}),
       },
       ...assuranceTxModels(),
+      // INV-AUTHZ-355: a removal ends any operator grant and records it.
+      control_plane_audit_facts: { create: jest.fn() },
+      session_elevations: { updateMany: jest.fn() },
       $executeRaw: jest.fn().mockResolvedValue(1),
       $queryRaw: authorityAwareQueryRaw([
         { target_is_owner: false, owner_would_remain: true },
@@ -136,9 +150,9 @@ describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () 
 
     expect(result).toEqual({ id: 'u-target', removed: true });
     const data = client.profiles.update.mock.calls[0][0].data as Row;
-    expect(data.tenant_id).toBeNull();
-    expect(data.organization_id).toBeNull();
-    expect(data.school_id).toBeNull();
+    expect(data.tenant_id).toBe('t2');
+    expect(data.organization_id).toBe('school-c');
+    expect(data.school_id).toBe('school-c');
   });
 });
 
@@ -150,6 +164,8 @@ describe('school-scoped create is readable by its creator (INV-TENANCY-002)', ()
       auth_users: {
         findUnique: jest.fn().mockResolvedValue({ email: 'new@x.test' }),
       },
+      // INV-SEC-109: the provider confirmed the account's address.
+      $queryRaw: jest.fn().mockResolvedValue([{ email: 'new@x.test' }]),
       user_invitations_v2: {
         findFirst: jest.fn().mockResolvedValue({ id: 'inv-1' }),
       },

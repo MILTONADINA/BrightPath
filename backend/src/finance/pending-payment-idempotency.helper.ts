@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import { chargeableBalance } from './finance-chargeable-balance.helper';
 import { ConflictException } from '@nestjs/common';
 import {
   lockAndAssertInvoiceRelations,
@@ -146,42 +147,57 @@ export async function releaseInvoiceCreditArbiter(
   }
 }
 
-function chargeMatchesObligation(
-  invoice: {
-    status: string;
-    total_amount: Prisma.Decimal.Value | null;
-    amount_paid: Prisma.Decimal.Value | null;
-  } | null,
+/**
+ * Runs under the tenant finance writer lock and the invoice row lock: the
+ * charge must fit the shared obligation headroom (aid, credits, waivers and
+ * ledger allocations included), not just total minus amount_paid.
+ */
+async function chargeMatchesObligation(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  invoiceId: string,
+  invoice: LockedObligation | null,
   amount: Prisma.Decimal.Value,
-): boolean {
+): Promise<boolean> {
   if (!invoice || !OUTSTANDING_INVOICE_STATUS_SET.has(invoice.status)) {
     return false;
   }
-  const outstanding = new Prisma.Decimal(invoice.total_amount ?? 0).minus(
-    invoice.amount_paid ?? 0,
-  );
+  const outstanding = await chargeableBalance(tx, {
+    tenantId,
+    invoiceId,
+    organizationId: invoice.organization_id,
+    totalAmount: invoice.total_amount,
+    amountPaid: invoice.amount_paid,
+  });
   const requested = new Prisma.Decimal(amount);
   return requested.greaterThan(0) && requested.lessThanOrEqualTo(outstanding);
 }
+
+type LockedObligation = {
+  status: string;
+  total_amount: Prisma.Decimal.Value | null;
+  amount_paid: Prisma.Decimal.Value | null;
+  organization_id: string | null;
+};
 
 async function lockInvoiceObligation(
   tx: Prisma.TransactionClient,
   tenantId: string,
   invoiceId: string,
 ) {
-  const rows = await tx.$queryRaw<
-    Array<{
-      status: string;
-      total_amount: Prisma.Decimal.Value | null;
-      amount_paid: Prisma.Decimal.Value | null;
-    }>
-  >(Prisma.sql`
-    SELECT status, total_amount, amount_paid
+  const rows = await tx.$queryRaw<LockedObligation[]>(Prisma.sql`
+    SELECT status, total_amount, amount_paid,
+      COALESCE(
+        invoices.organization_id,
+        (SELECT student.organization_id FROM students student
+          WHERE student.id = invoices.student_id
+            AND student.tenant_id = invoices.tenant_id)
+      ) AS organization_id
     FROM invoices
     WHERE id = ${invoiceId}::uuid
       AND tenant_id = ${tenantId}::uuid
       AND deleted_at IS NULL
-    FOR UPDATE
+    FOR UPDATE OF invoices
   `);
   return rows[0] ?? null;
 }
@@ -286,7 +302,16 @@ export async function reserveInvoicePaymentAttempt(
       tenantId: args.tenantId,
       requestState: 'reserved',
     };
-    if (livePayment || !chargeMatchesObligation(invoice, args.amount)) {
+    if (
+      livePayment ||
+      !(await chargeMatchesObligation(
+        tx,
+        args.tenantId,
+        args.invoiceId,
+        invoice,
+        args.amount,
+      ))
+    ) {
       if (created) {
         await tx.idempotency_keys.deleteMany({
           where: {
@@ -461,7 +486,16 @@ export async function resumeIndeterminateStripePaymentAttempt(
       args.tenantId,
       args.invoiceId,
     );
-    if (livePayment || !chargeMatchesObligation(invoice, args.amount)) {
+    if (
+      livePayment ||
+      !(await chargeMatchesObligation(
+        tx,
+        args.tenantId,
+        args.invoiceId,
+        invoice,
+        args.amount,
+      ))
+    ) {
       return null;
     }
     const key = invoicePaymentAttemptKey(args.tenantId, args.invoiceId);

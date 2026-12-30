@@ -41,7 +41,9 @@ export function describeLmsFailure(error: unknown): LmsFailure {
     return { kind: 'unavailable', code, message: UNAVAILABLE_MESSAGE, details: d };
   }
   switch (code) {
+    // RolesGuard role refusal (OPERATION.NOT_PERMITTED, registered code, BP-ERROR-CONTRACT-001).
     case LMS_ERROR_CODE.FORBIDDEN:
+    case 'OPERATION.NOT_PERMITTED':
     case LMS_ERROR_CODE.NOT_FOUND:
     case 'NOT_FOUND':
       return { kind: 'unavailable', code, message: UNAVAILABLE_MESSAGE, details: d };

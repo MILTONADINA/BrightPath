@@ -19,10 +19,8 @@ part 'alumni_jc_handoff_notice_text_dto.g.dart';
 @BuiltValue()
 abstract class AlumniJcHandoffNoticeTextDto
     implements
-        Built<
-          AlumniJcHandoffNoticeTextDto,
-          AlumniJcHandoffNoticeTextDtoBuilder
-        > {
+        Built<AlumniJcHandoffNoticeTextDto,
+            AlumniJcHandoffNoticeTextDtoBuilder> {
   @BuiltValueField(wireName: r'version')
   String get version;
 
@@ -40,9 +38,9 @@ abstract class AlumniJcHandoffNoticeTextDto
 
   AlumniJcHandoffNoticeTextDto._();
 
-  factory AlumniJcHandoffNoticeTextDto([
-    void updates(AlumniJcHandoffNoticeTextDtoBuilder b),
-  ]) = _$AlumniJcHandoffNoticeTextDto;
+  factory AlumniJcHandoffNoticeTextDto(
+          [void updates(AlumniJcHandoffNoticeTextDtoBuilder b)]) =
+      _$AlumniJcHandoffNoticeTextDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJcHandoffNoticeTextDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$AlumniJcHandoffNoticeTextDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJcHandoffNoticeTextDto,
-    _$AlumniJcHandoffNoticeTextDto,
+    _$AlumniJcHandoffNoticeTextDto
   ];
 
   @override
@@ -101,11 +99,9 @@ class _$AlumniJcHandoffNoticeTextDtoSerializer
     AlumniJcHandoffNoticeTextDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

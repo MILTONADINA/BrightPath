@@ -31,7 +31,6 @@ import RecognitionReviewPanel from './RecognitionReviewPanel';
 import ResultsPanel from './ResultsPanel';
 import type { ReviewFactsLoader } from './publicationReview';
 
-export { fetchActivityPage } from './ActivityRegister';
 export type { ActivityPage, ActivitySummary } from './ActivityRegister';
 
 const TABS = ['Register', 'Schedule', 'Participation', 'Results', 'Recognition review'] as const;

@@ -23,7 +23,8 @@ import {
   newIntentId,
   type StaffAssignment,
 } from "./networkAuthorityApi";
-import { AuthorityQueryState, LeafScopeField, OnlineOnlyNote, isLeafId } from "./AuthorityStates";
+import { AuthorityQueryState, LeafScopeField, OnlineOnlyNote } from "./AuthorityStates";
+import { isLeafId } from "./AuthorityStates.helpers";
 
 function stateOf(row: StaffAssignment): string {
   if (row.revoked_at) return "Revoked";

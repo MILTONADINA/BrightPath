@@ -25,6 +25,17 @@ const PROVIDER_METHODS = new Set([
 const isProviderMethod = (value: unknown): boolean =>
   typeof value === 'string' && PROVIDER_METHODS.has(value.trim().toLowerCase());
 
+/** Staff receipt review cannot establish or overwrite provider settlement. */
+export function assertReceiptVerificationMethod(
+  paymentMethod: string | null | undefined,
+): void {
+  if (isProviderMethod(paymentMethod)) {
+    throw new ConflictException(
+      'Provider payment status requires the provider reconciliation workflow',
+    );
+  }
+}
+
 /**
  * Generic payment PATCH may correct manual data, but cannot alter provider
  * provenance. A manual row with no external identity may receive its first

@@ -20,6 +20,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PublishOfferingDto } from './dto/tertiary-offering-publication.dto';
 import { UniversityOfferingPublicationService } from './university-offering-publication.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityTertiaryOfferingPublicationView } from './dto/university-tertiary-response.dto';
 
 /** Route access only; the TERTIARY_OFFERING_CREATE capability is the authority. */
 const OFFERING_ROUTE_ROLES = [
@@ -51,7 +52,11 @@ export class TertiaryOfferingPublicationController {
     summary:
       'Publish one offering bound to the exact catalogue, programme and period versions (FR-016)',
   })
-  @ApiResponse({ status: 200, description: 'Offering published or replayed' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityTertiaryOfferingPublicationView,
+    description: 'Offering published or replayed',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
     status: 403,

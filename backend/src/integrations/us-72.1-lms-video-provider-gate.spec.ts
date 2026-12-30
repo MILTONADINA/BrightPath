@@ -20,7 +20,10 @@ import {
   type VideoApprovalInput,
 } from '../common/graph-lms-video-provider-policy-helper';
 import { LmsVideoProviderProfileService } from './lms-video-provider-profile.service';
-import type { LmsVideoActor, ProfileFactRow } from './lms-video-provider.helper';
+import type {
+  LmsVideoActor,
+  ProfileFactRow,
+} from './lms-video-provider.helper';
 import { LmsVideoLessonsController } from '../lms/video/lms-video-lessons.controller';
 import { LmsVideoOperationGuard } from '../lms/video/lms-video-lessons.helper';
 import { VideoRecordingAuthority } from '../lms/video-recording/video-recording-authority.helper';
@@ -35,7 +38,10 @@ const actor: LmsVideoActor = {
   operation: 'lms-video-provider.profile.read',
 };
 
-const FIELD: Record<Exclude<VideoApprovalInput, 'release_profile'>, keyof ProfileFactRow> = {
+const FIELD: Record<
+  Exclude<VideoApprovalInput, 'release_profile'>,
+  keyof ProfileFactRow
+> = {
   provider: 'provider_ref',
   account: 'account_ref',
   country: 'country_code',
@@ -72,7 +78,9 @@ function fullRow(operation: string): ProfileFactRow {
 
 async function view(rows: ProfileFactRow[]) {
   const findMany = jest.fn().mockResolvedValue(rows);
-  const service = new LmsVideoProviderProfileService({ lms_video_provider_profiles: { findMany } } as never);
+  const service = new LmsVideoProviderProfileService({
+    lms_video_provider_profiles: { findMany },
+  } as never);
   const result = await service.readProfile(actor);
   return { result, findMany };
 }
@@ -94,18 +102,32 @@ describe('US-72.1 Approve each video operation independently', () => {
       accessibility_evidence_ref: null,
     }));
     const { result, findMany } = await view(rows);
-    expect(findMany.mock.calls[0][0].where).toMatchObject({ tenant_id: TENANT, organization_id: ORG });
+    expect(findMany.mock.calls[0][0].where).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+    });
     for (const op of result.operations) {
       expect(op.enabled).toBe(false);
-      expect(op.missing).toEqual(['release_profile', 'account', 'privacy', 'accessibility']);
+      expect(op.missing).toEqual([
+        'release_profile',
+        'account',
+        'privacy',
+        'accessibility',
+      ]);
     }
   });
 
-  it.each(VIDEO_OPERATIONS.flatMap((operation) => STORED_INPUTS.map((input) => [operation, input] as const)))(
+  it.each(
+    VIDEO_OPERATIONS.flatMap((operation) =>
+      STORED_INPUTS.map((input) => [operation, input] as const),
+    ),
+  )(
     'US-72.1: omitting %s evidence input %s in turn keeps it disabled and names it',
     async (operation, input) => {
       const rows = VIDEO_OPERATIONS.map((op) =>
-        op === operation ? { ...fullRow(op), [FIELD[input]]: null } : fullRow(op),
+        op === operation
+          ? { ...fullRow(op), [FIELD[input]]: null }
+          : fullRow(op),
       );
       const { result } = await view(rows);
       const target = result.operations.find((o) => o.operation === operation);
@@ -114,7 +136,9 @@ describe('US-72.1 Approve each video operation independently', () => {
       expect(target?.missing).toEqual(['release_profile', input]);
       expect(target?.present).not.toContain(input);
       // The other operations are unaffected by this omission.
-      for (const other of result.operations.filter((o) => o.operation !== operation)) {
+      for (const other of result.operations.filter(
+        (o) => o.operation !== operation,
+      )) {
         expect(other.missing).toEqual(['release_profile']);
       }
     },
@@ -122,7 +146,9 @@ describe('US-72.1 Approve each video operation independently', () => {
 
   it("US-72.1: one operation's evidence never enables another", async () => {
     const { result } = await view([fullRow('schedule')]);
-    const byOp = Object.fromEntries(result.operations.map((o) => [o.operation, o]));
+    const byOp = Object.fromEntries(
+      result.operations.map((o) => [o.operation, o]),
+    );
     expect(byOp.schedule.evidence_recorded).toBe(true);
     expect(byOp.join.evidence_recorded).toBe(false);
     expect(byOp.record.evidence_recorded).toBe(false);
@@ -133,7 +159,10 @@ describe('US-72.1 Approve each video operation independently', () => {
   it('US-72.1: listed provider brands enable nothing', async () => {
     for (const brand of ['Zoom', 'Google Meet', 'Microsoft Teams', 'Jitsi']) {
       const brandRow = Object.fromEntries(
-        Object.entries(fullRow('join')).map(([k, v]) => [k, typeof v === 'string' && k !== 'operation' ? null : v]),
+        Object.entries(fullRow('join')).map(([k, v]) => [
+          k,
+          typeof v === 'string' && k !== 'operation' ? null : v,
+        ]),
       ) as unknown as ProfileFactRow;
       const { result } = await view([{ ...brandRow, provider_ref: brand }]);
       const join = result.operations.find((o) => o.operation === 'join');
@@ -145,7 +174,10 @@ describe('US-72.1 Approve each video operation independently', () => {
 
   it('US-72.1: the dependent schedule, join and record entry points stay disabled', async () => {
     const guard = new LmsVideoOperationGuard(new Reflector());
-    for (const handler of [LmsVideoLessonsController.prototype.schedule, LmsVideoLessonsController.prototype.join]) {
+    for (const handler of [
+      LmsVideoLessonsController.prototype.schedule,
+      LmsVideoLessonsController.prototype.join,
+    ]) {
       let code: string | undefined;
       try {
         guard.canActivate(operationContext(handler));
@@ -160,12 +192,21 @@ describe('US-72.1 Approve each video operation independently', () => {
       { grantedScope: () => Promise.resolve(null) },
       {
         recordOperationFacts: () =>
-          Promise.resolve({ ...fullRow('record'), operation: 'record' as const, release_profile_lists_operation: false }),
+          Promise.resolve({
+            ...fullRow('record'),
+            operation: 'record' as const,
+            release_profile_lists_operation: false,
+          }),
       },
     );
     const verdict = await authority.recordOperation(TENANT);
-    expect(verdict).toMatchObject({ enabled: false, missing: ['release_profile'] });
-    await expect(authority.assertRecordOperationEnabled(TENANT)).rejects.toMatchObject({
+    expect(verdict).toMatchObject({
+      enabled: false,
+      missing: ['release_profile'],
+    });
+    await expect(
+      authority.assertRecordOperationEnabled(TENANT),
+    ).rejects.toMatchObject({
       code: ErrorCode.LMS_VIDEO_RECORDING_NOT_AUTHORIZED,
     });
   });

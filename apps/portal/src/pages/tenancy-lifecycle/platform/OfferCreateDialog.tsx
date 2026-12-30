@@ -84,7 +84,7 @@ export default function OfferCreateDialog({ open, onClose, onDone }: OfferCreate
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby="offer-create-title" fullWidth maxWidth="md">
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={(event) => { void handleSubmit(event); }} noValidate>
         <DialogTitle id="offer-create-title">Draft a commercial offer</DialogTitle>
         <DialogContent>
           <DialogContentText sx={{ mb: 2 }}>

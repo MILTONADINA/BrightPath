@@ -15,19 +15,17 @@ part 'institution_model_age_policy_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelAgePolicyDto
     implements
-        Built<
-          InstitutionModelAgePolicyDto,
-          InstitutionModelAgePolicyDtoBuilder
-        > {
+        Built<InstitutionModelAgePolicyDto,
+            InstitutionModelAgePolicyDtoBuilder> {
   /// No default: the institution supplies it.
   @BuiltValueField(wireName: r'age_of_majority_years')
   num? get ageOfMajorityYears;
 
   InstitutionModelAgePolicyDto._();
 
-  factory InstitutionModelAgePolicyDto([
-    void updates(InstitutionModelAgePolicyDtoBuilder b),
-  ]) = _$InstitutionModelAgePolicyDto;
+  factory InstitutionModelAgePolicyDto(
+          [void updates(InstitutionModelAgePolicyDtoBuilder b)]) =
+      _$InstitutionModelAgePolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelAgePolicyDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$InstitutionModelAgePolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelAgePolicyDto,
-    _$InstitutionModelAgePolicyDto,
+    _$InstitutionModelAgePolicyDto
   ];
 
   @override
@@ -68,11 +66,9 @@ class _$InstitutionModelAgePolicyDtoSerializer
     InstitutionModelAgePolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

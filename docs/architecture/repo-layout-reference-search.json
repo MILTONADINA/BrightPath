@@ -1,0 +1,911 @@
+{
+  "source": "2e45658698",
+  "command": "git grep --threads=2 -I -l -F -e <pattern> HEAD -- . (environment and credential files excluded)",
+  "note": "First four filename-only candidate hits; directory patterns include the trailing slash. Counts include self references and same-name nested paths. REPO_LAYOUT.md distinguishes active root readers.",
+  "entries": [
+    {
+      "path": ".agent",
+      "type": "tree",
+      "pattern": ".agent/",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": ".agents",
+      "type": "tree",
+      "pattern": ".agents/",
+      "reference_file_count": 1,
+      "references": ["docs/audit/ASTRA_INSTRUCTION_MIGRATION.md"]
+    },
+    {
+      "path": ".backend_routes.txt",
+      "type": "blob",
+      "pattern": ".backend_routes.txt",
+      "reference_file_count": 1,
+      "references": ["docs/audit/_round31_findings.json"]
+    },
+    {
+      "path": ".claude",
+      "type": "tree",
+      "pattern": ".claude/",
+      "reference_file_count": 168,
+      "references": [
+        ".claude/agents/pentest-operator.md",
+        ".claude/hooks/checkout-path.mjs",
+        ".claude/hooks/checkout-path.test.mjs",
+        ".claude/hooks/god-files-guard.mjs"
+      ]
+    },
+    {
+      "path": ".codex",
+      "type": "tree",
+      "pattern": ".codex/",
+      "reference_file_count": 10,
+      "references": [
+        ".codex/hooks.json",
+        "docs/audit/ASTRA_INSTRUCTION_MIGRATION.md",
+        "docs/evidence/batch64-picklist-20261208.md",
+        "docs/evidence/batch64-verification-20261208.json"
+      ]
+    },
+    {
+      "path": ".commitlintrc.js",
+      "type": "blob",
+      "pattern": ".commitlintrc.js",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": ".cursor",
+      "type": "tree",
+      "pattern": ".cursor/",
+      "reference_file_count": 10,
+      "references": [
+        ".cursorrules",
+        ".github/branch-governance-root.json",
+        ".gitignore",
+        "docs/architecture/MASTERPIECE_WORKFLOW.md"
+      ]
+    },
+    {
+      "path": ".cursorrules",
+      "type": "blob",
+      "pattern": ".cursorrules",
+      "reference_file_count": 9,
+      "references": [
+        ".cursorrules",
+        "docs/dev/SETUP.md",
+        "docs/evidence/fixq-preflight-g0-20261129.md",
+        "docs/evidence/preflight-v1-rows-20261129.json"
+      ]
+    },
+    {
+      "path": ".deno-test-baseline",
+      "type": "blob",
+      "pattern": ".deno-test-baseline",
+      "reference_file_count": 10,
+      "references": [
+        ".github/workflows/code-quality-gates.yml",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "docs/audit/findings/verification-log.md"
+      ]
+    },
+    {
+      "path": ".deno-version",
+      "type": "blob",
+      "pattern": ".deno-version",
+      "reference_file_count": 17,
+      "references": [
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/VERIFICATION.md",
+        "docs/audit/findings/verification-log.md",
+        "docs/evidence/b67-ledger-reclose-20261208.json"
+      ]
+    },
+    {
+      "path": ".dockerignore",
+      "type": "blob",
+      "pattern": ".dockerignore",
+      "reference_file_count": 10,
+      "references": [
+        "apps/portal/Dockerfile.e2e.dockerignore",
+        "backend/Dockerfile.selfhost",
+        "deploy/selfhost/README.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+      ]
+    },
+    {
+      "path": ".editorconfig",
+      "type": "blob",
+      "pattern": ".editorconfig",
+      "reference_file_count": 1,
+      "references": ["docs/evidence/backend-lint-debt-20261126.md"]
+    },
+    {
+      "path": ".env",
+      "type": "blob",
+      "pattern": ".env",
+      "reference_file_count": 1390,
+      "references": [
+        ".claude/hooks/checkout-path.test.mjs",
+        ".claude/hooks/guard-dangerous-bash.mjs",
+        ".claude/hooks/guard-dangerous-bash.test.mjs",
+        ".claude/hooks/lint-on-edit.mjs"
+      ]
+    },
+    {
+      "path": ".env.example",
+      "type": "blob",
+      "pattern": ".env.example",
+      "reference_file_count": 52,
+      "references": [
+        ".dockerignore",
+        ".gitleaks.toml",
+        ".vercelignore",
+        "apps/portal/.dockerignore"
+      ]
+    },
+    {
+      "path": ".env.payment.example",
+      "type": "blob",
+      "pattern": ".env.payment.example",
+      "reference_file_count": 3,
+      "references": [
+        "docs/DEVELOPER_HANDOVER.md",
+        "docs/evidence/provider-callback-contradictions-verification-20261128.md",
+        "docs/evidence/provider-callback-ingress-20261128.md"
+      ]
+    },
+    {
+      "path": ".env.vercel.example",
+      "type": "blob",
+      "pattern": ".env.vercel.example",
+      "reference_file_count": 5,
+      "references": [
+        "docs/DEVELOPER_HANDOVER.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/security/SECRET_HISTORY_PURGE.md",
+        "scripts/check-public-secret-prefix.mjs"
+      ]
+    },
+    {
+      "path": ".gitattributes",
+      "type": "blob",
+      "pattern": ".gitattributes",
+      "reference_file_count": 2,
+      "references": [".dockerignore", "apps/portal/.dockerignore"]
+    },
+    {
+      "path": ".github",
+      "type": "tree",
+      "pattern": ".github/",
+      "reference_file_count": 228,
+      "references": [
+        ".claude/agents/code-quality-auditor.md",
+        ".claude/agents/rls-migration-reviewer.md",
+        ".claude/hooks/god-files-guard.mjs",
+        ".claude/hooks/openapi-staleness.mjs"
+      ]
+    },
+    {
+      "path": ".gitignore",
+      "type": "blob",
+      "pattern": ".gitignore",
+      "reference_file_count": 30,
+      "references": [
+        ".dockerignore",
+        ".husky/pre-commit",
+        ".loki/state/orchestrator.json",
+        "apps/flutter/android/app/FIREBASE_CONFIG_NOTES.md"
+      ]
+    },
+    {
+      "path": ".gitleaks.toml",
+      "type": "blob",
+      "pattern": ".gitleaks.toml",
+      "reference_file_count": 11,
+      "references": [
+        ".github/branch-governance-root.json",
+        ".github/workflows/gitleaks.yml",
+        "PR-NOTES.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+      ]
+    },
+    {
+      "path": ".gitleaksignore",
+      "type": "blob",
+      "pattern": ".gitleaksignore",
+      "reference_file_count": 7,
+      "references": [
+        ".github/branch-governance-root.json",
+        "docs/evidence/defense-f03-trufflehog-triage-20261206.md",
+        "docs/ops/INITIAL_GOVERNANCE_BOOTSTRAP_PROPOSAL.md",
+        "scripts/check-governance-bootstrap-source.mjs"
+      ]
+    },
+    {
+      "path": ".husky",
+      "type": "tree",
+      "pattern": ".husky/",
+      "reference_file_count": 8,
+      "references": [
+        "CODEX.md",
+        "docs/CODEX_LOOP_HANDOFF.md",
+        "docs/LOOP_FINDINGS.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+      ]
+    },
+    {
+      "path": ".lighthouserc.json",
+      "type": "blob",
+      "pattern": ".lighthouserc.json",
+      "reference_file_count": 5,
+      "references": [
+        ".github/workflows/performance.yml",
+        "docs/CTO_AUDIT.md",
+        "docs/TECH_DEBT.md",
+        "scripts/lighthouse-ci.test.mjs"
+      ]
+    },
+    {
+      "path": ".loki",
+      "type": "tree",
+      "pattern": ".loki/",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": ".mcp.json",
+      "type": "blob",
+      "pattern": ".mcp.json",
+      "reference_file_count": 9,
+      "references": [
+        "docs/evidence/batch64-picklist-20261208.md",
+        "docs/evidence/batch64-verification-20261208.json",
+        "docs/evidence/security-agent-20261208.commands.json",
+        "docs/security/AGENT_RUNNER_REVIEW.md"
+      ]
+    },
+    {
+      "path": ".npmrc",
+      "type": "blob",
+      "pattern": ".npmrc",
+      "reference_file_count": 5,
+      "references": [
+        "apps/portal/Dockerfile.e2e",
+        "apps/portal/Dockerfile.e2e.dockerignore",
+        "docs/product/PRODUCT_DEVELOPMENT_TASKS.json",
+        "docs/product/PRODUCT_TASK_BOUNDARIES.json"
+      ]
+    },
+    {
+      "path": ".nvmrc",
+      "type": "blob",
+      "pattern": ".nvmrc",
+      "reference_file_count": 1,
+      "references": ["docs/dev/TROUBLESHOOTING.md"]
+    },
+    {
+      "path": ".prettierignore",
+      "type": "blob",
+      "pattern": ".prettierignore",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": ".prettierrc.json",
+      "type": "blob",
+      "pattern": ".prettierrc.json",
+      "reference_file_count": 4,
+      "references": [
+        "docs/evidence/preflight-b3-portal-storage-20261128.md",
+        "docs/evidence/preflight-g6-2-revert-proofs-20261130.md",
+        "docs/evidence/triage-open-findings-a-20261129.json",
+        "docs/evidence/triage-open-findings-a-20261129.md"
+      ]
+    },
+    {
+      "path": ".semgrep-baseline",
+      "type": "blob",
+      "pattern": ".semgrep-baseline",
+      "reference_file_count": 105,
+      "references": [
+        "AGENTS.md",
+        "CLAUDE.md",
+        "docs/architecture/MASTERPIECE_WORKFLOW.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+      ]
+    },
+    {
+      "path": ".semgrep-registry-baseline",
+      "type": "blob",
+      "pattern": ".semgrep-registry-baseline",
+      "reference_file_count": 2,
+      "references": [
+        ".github/workflows/security.yml",
+        "scripts/tests/semgrep-gates-regression.sh"
+      ]
+    },
+    {
+      "path": ".semgrep",
+      "type": "tree",
+      "pattern": ".semgrep/",
+      "reference_file_count": 1,
+      "references": ["GAP_CLOSURE.md"]
+    },
+    {
+      "path": ".sentryclirc",
+      "type": "blob",
+      "pattern": ".sentryclirc",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": ".vercelignore",
+      "type": "blob",
+      "pattern": ".vercelignore",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": ".vscode",
+      "type": "tree",
+      "pattern": ".vscode/",
+      "reference_file_count": 5,
+      "references": [
+        ".dockerignore",
+        ".gitignore",
+        ".vercelignore",
+        "apps/flutter/.gitignore"
+      ]
+    },
+    {
+      "path": ".wf-round2.js",
+      "type": "blob",
+      "pattern": ".wf-round2.js",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": "AGENTS.md",
+      "type": "blob",
+      "pattern": "AGENTS.md",
+      "reference_file_count": 105,
+      "references": [
+        ".codex/agents/backend-db-auditor.toml",
+        ".codex/agents/code-quality-auditor.toml",
+        ".codex/agents/docs-reconciler.toml",
+        ".codex/agents/flutter-native-auditor.toml"
+      ]
+    },
+    {
+      "path": "BLUEPRINT.md",
+      "type": "blob",
+      "pattern": "BLUEPRINT.md",
+      "reference_file_count": 230,
+      "references": [
+        ".claude/skills/reconcile-docs/SKILL.md",
+        ".gitleaksignore",
+        "AGENTS.md",
+        "BLUEPRINT.md"
+      ]
+    },
+    {
+      "path": "BrightPath-Launch-Budget.pdf",
+      "type": "blob",
+      "pattern": "BrightPath-Launch-Budget.pdf",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": "CHANGELOG.md",
+      "type": "blob",
+      "pattern": "CHANGELOG.md",
+      "reference_file_count": 11,
+      "references": [
+        ".vercelignore",
+        "docs/evidence/batch62-dependencies-r2-20261206.md",
+        "docs/ops/RELEASE_PROCESS.md",
+        "features/feature-81-security-operations-incidents.md"
+      ]
+    },
+    {
+      "path": "CLAUDE.md",
+      "type": "blob",
+      "pattern": "CLAUDE.md",
+      "reference_file_count": 319,
+      "references": [
+        ".claude/agents/backend-db-auditor.md",
+        ".claude/agents/code-quality-auditor.md",
+        ".claude/agents/docs-reconciler.md",
+        ".claude/agents/flutter-native-auditor.md"
+      ]
+    },
+    {
+      "path": "CODEX.md",
+      "type": "blob",
+      "pattern": "CODEX.md",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": "CODE_OF_CONDUCT.md",
+      "type": "blob",
+      "pattern": "CODE_OF_CONDUCT.md",
+      "reference_file_count": 1,
+      "references": [".vercelignore"]
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "type": "blob",
+      "pattern": "CONTRIBUTING.md",
+      "reference_file_count": 5,
+      "references": [
+        ".github/branch-governance-root.json",
+        ".vercelignore",
+        "apps/portal/.dockerignore",
+        "scripts/check-pr-spec-contract.mjs"
+      ]
+    },
+    {
+      "path": "DOCKER_GUIDE.md",
+      "type": "blob",
+      "pattern": "DOCKER_GUIDE.md",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": "Dockerfile",
+      "type": "blob",
+      "pattern": "Dockerfile",
+      "reference_file_count": 52,
+      "references": [
+        ".claude/agents/pentest-operator.md",
+        ".codex/agents/pentest-operator.toml",
+        ".github/CODEOWNERS",
+        ".github/workflows/security.yml"
+      ]
+    },
+    {
+      "path": "GAP_CLOSURE.md",
+      "type": "blob",
+      "pattern": "GAP_CLOSURE.md",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": "LICENSE",
+      "type": "blob",
+      "pattern": "LICENSE",
+      "reference_file_count": 16,
+      "references": [
+        ".github/workflows/gitleaks.yml",
+        ".vercelignore",
+        "README.md",
+        "apps/marketing/package.json"
+      ]
+    },
+    {
+      "path": "LOOP_ENGINE.md",
+      "type": "blob",
+      "pattern": "LOOP_ENGINE.md",
+      "reference_file_count": 1,
+      "references": ["scripts/masterpiece/test_loop_learning.py"]
+    },
+    {
+      "path": "PR-NOTES.md",
+      "type": "blob",
+      "pattern": "PR-NOTES.md",
+      "reference_file_count": 5,
+      "references": [
+        "backend/src/admissions/admissions-expiry-hold.ts",
+        "backend/src/grades/gpa-rule-completeness.helper.ts",
+        "backend/src/university/tertiary-examination.helper.ts",
+        "backend/src/university/university-exam-adverse-cases.spec.ts"
+      ]
+    },
+    {
+      "path": "README.md",
+      "type": "blob",
+      "pattern": "README.md",
+      "reference_file_count": 486,
+      "references": [
+        ".claude/agents/verification-gatekeeper.md",
+        ".claude/skills/masterpiece-round/SKILL.md",
+        ".codex/agents/verification-gatekeeper.toml",
+        ".github/workflows/workflow-guard-tests.yml"
+      ]
+    },
+    {
+      "path": "RULES.md",
+      "type": "blob",
+      "pattern": "RULES.md",
+      "reference_file_count": 11,
+      "references": [
+        ".claude/agents/code-quality-auditor.md",
+        ".claude/agents/docs-reconciler.md",
+        ".claude/agents/recon-cartographer.md",
+        ".claude/agents/security-auditor.md"
+      ]
+    },
+    {
+      "path": "SECURITY.md",
+      "type": "blob",
+      "pattern": "SECURITY.md",
+      "reference_file_count": 5,
+      "references": [
+        ".vercelignore",
+        "README.md",
+        "docs/evidence/defense-p05-gap-items-20261207.md",
+        "docs/evidence/defense-scans-20261207/strix-qwen/report/findings.sarif"
+      ]
+    },
+    {
+      "path": "SUPPORT.md",
+      "type": "blob",
+      "pattern": "SUPPORT.md",
+      "reference_file_count": 1,
+      "references": ["docs/dev/TROUBLESHOOTING.md"]
+    },
+    {
+      "path": "SYSTEM_EXPLORATION_AND_FIXES.md",
+      "type": "blob",
+      "pattern": "SYSTEM_EXPLORATION_AND_FIXES.md",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": "_test.txt",
+      "type": "blob",
+      "pattern": "_test.txt",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": "apps",
+      "type": "tree",
+      "pattern": "apps/",
+      "reference_file_count": 956,
+      "references": [
+        ".claude/agents/code-quality-auditor.md",
+        ".claude/agents/flutter-native-auditor.md",
+        ".claude/agents/frontend-surface-auditor.md",
+        ".claude/agents/god-file-splitter.md"
+      ]
+    },
+    {
+      "path": "audit_scan.txt",
+      "type": "blob",
+      "pattern": "audit_scan.txt",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": "backend",
+      "type": "tree",
+      "pattern": "backend/",
+      "reference_file_count": 1786,
+      "references": [
+        ".claude/agents/backend-db-auditor.md",
+        ".claude/agents/code-quality-auditor.md",
+        ".claude/agents/docs-reconciler.md",
+        ".claude/agents/god-file-splitter.md"
+      ]
+    },
+    {
+      "path": "bruno",
+      "type": "tree",
+      "pattern": "bruno/",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": "cspell.json",
+      "type": "blob",
+      "pattern": "cspell.json",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": "dash-admin.jpeg",
+      "type": "blob",
+      "pattern": "dash-admin.jpeg",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": "dash-wide.jpeg",
+      "type": "blob",
+      "pattern": "dash-wide.jpeg",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": "deno.lock",
+      "type": "blob",
+      "pattern": "deno.lock",
+      "reference_file_count": 18,
+      "references": [
+        ".claude/agents/edge-function-auditor.md",
+        "CLAUDE.md",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/audit/SECURITY_HARDENING_2026-06-12.md"
+      ]
+    },
+    {
+      "path": "deploy",
+      "type": "tree",
+      "pattern": "deploy/",
+      "reference_file_count": 174,
+      "references": [
+        "apps/portal/e2e/auth-principals.ts",
+        "apps/portal/e2e/auth-recovery.spec.ts",
+        "apps/portal/e2e/auth.fixture.ts",
+        "apps/portal/e2e/full-commercial-platform.spec.ts"
+      ]
+    },
+    {
+      "path": "docker-compose.production.yml",
+      "type": "blob",
+      "pattern": "docker-compose.production.yml",
+      "reference_file_count": 5,
+      "references": [
+        "deploy/selfhost/tests/staging-release-root.test.mjs",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "docs/evidence/trivy-pin-077-20261208/comparison.txt",
+        "scripts/check-container-iac-scan.mjs"
+      ]
+    },
+    {
+      "path": "docker-compose.yml",
+      "type": "blob",
+      "pattern": "docker-compose.yml",
+      "reference_file_count": 49,
+      "references": [
+        ".github/CODEOWNERS",
+        "DOCKER_GUIDE.md",
+        "backend/Dockerfile.selfhost",
+        "deploy/selfhost/Caddyfile"
+      ]
+    },
+    {
+      "path": "docs",
+      "type": "tree",
+      "pattern": "docs/",
+      "reference_file_count": 1116,
+      "references": [
+        ".claude/agents/backend-db-auditor.md",
+        ".claude/agents/code-quality-auditor.md",
+        ".claude/agents/docs-reconciler.md",
+        ".claude/agents/flutter-native-auditor.md"
+      ]
+    },
+    {
+      "path": "features",
+      "type": "tree",
+      "pattern": "features/",
+      "reference_file_count": 1520,
+      "references": [
+        ".claude/agents/god-file-splitter.md",
+        ".claude/hooks/god-files-guard.test.mjs",
+        ".claude/hooks/guard-invariants.test.mjs",
+        ".codex/hooks/god-files-guard.test.mjs"
+      ]
+    },
+    {
+      "path": "infra",
+      "type": "tree",
+      "pattern": "infra/",
+      "reference_file_count": 0,
+      "references": []
+    },
+    {
+      "path": "k6",
+      "type": "tree",
+      "pattern": "k6/",
+      "reference_file_count": 46,
+      "references": [
+        ".gitignore",
+        "deno.lock",
+        "docs/STACK_GAPS.md",
+        "docs/audit/FINDINGS_REGISTER.md"
+      ]
+    },
+    {
+      "path": "load-tests",
+      "type": "tree",
+      "pattern": "load-tests/",
+      "reference_file_count": 19,
+      "references": [
+        ".gitleaks.toml",
+        "features/feature-09-communication-moderation.md",
+        "features/feature-10-counseling.md",
+        "features/feature-11-country-profiles.md"
+      ]
+    },
+    {
+      "path": "monitoring",
+      "type": "tree",
+      "pattern": "monitoring/",
+      "reference_file_count": 118,
+      "references": [
+        ".claude/semgrep/brightpath-invariants.yml",
+        ".github/workflows/flutter-ci.yml",
+        "BLUEPRINT.md",
+        "apps/flutter/lib/core/api/auth_interceptor.dart"
+      ]
+    },
+    {
+      "path": "netlify.toml",
+      "type": "blob",
+      "pattern": "netlify.toml",
+      "reference_file_count": 2,
+      "references": [".vercelignore", "docs/ops/DEPLOYMENT.md"]
+    },
+    {
+      "path": "next-env.d.ts",
+      "type": "blob",
+      "pattern": "next-env.d.ts",
+      "reference_file_count": 2,
+      "references": [
+        "apps/marketing/eslint.config.mjs",
+        "apps/marketing/tsconfig.json"
+      ]
+    },
+    {
+      "path": "null",
+      "type": "blob",
+      "pattern": "null",
+      "reference_file_count": 20018,
+      "references": [
+        ".claude/agents/prisma-schema-verifier.md",
+        ".claude/hooks/checkout-path.mjs",
+        ".claude/hooks/god-files-guard.mjs",
+        ".claude/hooks/guard-dangerous-bash.mjs"
+      ]
+    },
+    {
+      "path": "openapitools.json",
+      "type": "blob",
+      "pattern": "openapitools.json",
+      "reference_file_count": 2,
+      "references": [
+        ".github/workflows/flutter-ci.yml",
+        "scripts/test-flutter-workflow-guards.sh"
+      ]
+    },
+    {
+      "path": "package.json",
+      "type": "blob",
+      "pattern": "package.json",
+      "reference_file_count": 186,
+      "references": [
+        ".github/CODEOWNERS",
+        ".github/dependabot.yml",
+        ".github/workflows/accessibility.yml",
+        ".github/workflows/backend-deploy.yml"
+      ]
+    },
+    {
+      "path": "packages",
+      "type": "tree",
+      "pattern": "packages/",
+      "reference_file_count": 338,
+      "references": [
+        ".claude/hooks/god-files-guard.test.mjs",
+        ".claude/semgrep/brightpath-invariants.yml",
+        ".codex/hooks/god-files-guard.test.mjs",
+        ".dockerignore"
+      ]
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "type": "blob",
+      "pattern": "pnpm-lock.yaml",
+      "reference_file_count": 58,
+      "references": [
+        ".github/workflows/accessibility.yml",
+        ".github/workflows/bundle-size.yml",
+        ".github/workflows/ci-comprehensive.yml",
+        ".github/workflows/deploy-production.yml"
+      ]
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "type": "blob",
+      "pattern": "pnpm-workspace.yaml",
+      "reference_file_count": 32,
+      "references": [
+        ".github/workflows/accessibility.yml",
+        ".github/workflows/bundle-size.yml",
+        ".github/workflows/ci-comprehensive.yml",
+        ".github/workflows/marketing-ci.yml"
+      ]
+    },
+    {
+      "path": "scripts",
+      "type": "tree",
+      "pattern": "scripts/",
+      "reference_file_count": 1596,
+      "references": [
+        ".claude/agents/backend-db-auditor.md",
+        ".claude/agents/edge-function-auditor.md",
+        ".claude/agents/flutter-native-auditor.md",
+        ".claude/agents/frontend-surface-auditor.md"
+      ]
+    },
+    {
+      "path": "security",
+      "type": "tree",
+      "pattern": "security/",
+      "reference_file_count": 557,
+      "references": [
+        ".backend_routes.txt",
+        ".claude/agents/pentest-operator.md",
+        ".codex/agents/pentest-operator.toml",
+        ".github/workflows/security-scan.yml"
+      ]
+    },
+    {
+      "path": "sharp",
+      "type": "blob",
+      "pattern": "sharp",
+      "reference_file_count": 11,
+      "references": [
+        "apps/portal/src/theme/motion.ts",
+        "backend/package-lock.json",
+        "docs/evidence/adr007-preprincipal-amendment-draft-20261128.md",
+        "package.json"
+      ]
+    },
+    {
+      "path": "stryker.conf.js",
+      "type": "blob",
+      "pattern": "stryker.conf.js",
+      "reference_file_count": 4,
+      "references": [
+        "docs/evidence/gate-a5-mutation-score-20261129.md",
+        "docs/evidence/masterpiece-scorecard-status-20261129.json",
+        "docs/evidence/masterpiece-scorecard-status-20261129.md",
+        "features/feature-93-workflow-account-release-recovery.md"
+      ]
+    },
+    {
+      "path": "supabase",
+      "type": "tree",
+      "pattern": "supabase/",
+      "reference_file_count": 1124,
+      "references": [
+        ".claude/agents/backend-db-auditor.md",
+        ".claude/agents/edge-function-auditor.md",
+        ".claude/agents/rls-migration-reviewer.md",
+        ".claude/agents/security-auditor.md"
+      ]
+    },
+    {
+      "path": "tests",
+      "type": "tree",
+      "pattern": "tests/",
+      "reference_file_count": 517,
+      "references": [
+        ".agent/workflows/GUIDE.md",
+        ".claude/agents/god-file-splitter.md",
+        ".claude/agents/verification-gatekeeper.md",
+        ".claude/hooks/god-files-guard.mjs"
+      ]
+    },
+    {
+      "path": "vercel.json",
+      "type": "blob",
+      "pattern": "vercel.json",
+      "reference_file_count": 122,
+      "references": [
+        ".claude/agents/pentest-operator.md",
+        ".codex/agents/pentest-operator.toml",
+        ".github/CODEOWNERS",
+        ".github/workflows/workflow-guard-tests.yml"
+      ]
+    }
+  ]
+}

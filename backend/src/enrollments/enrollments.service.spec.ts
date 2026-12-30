@@ -1,8 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { openPeriodReads } from '../enrolment-create/enrolment-period.spec-helper';
 import {
   NotFoundException,
   ConflictException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { EnrollmentsService } from './enrollments.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
@@ -29,10 +31,18 @@ const READ_RELATION = {
   is: { tenant_id: 'tenant-1', deleted_at: null, ...READ_SCOPE },
 };
 
+/** PROFILE-R2 3b: a published policy v1 (enrolment-prerequisite-policy.helper.ts). */
+const PUBLISHED_PREREQUISITE_POLICY = {
+  id: 'policy-v1',
+  configuration: { prerequisite_kinds: ['admission_decision'] },
+};
+
 describe('EnrollmentsService', () => {
   let service: EnrollmentsService;
 
   const mockPrismaService: any = {
+    organizations: openPeriodReads().organizations,
+    $executeRaw: jest.fn().mockResolvedValue(0),
     student_enrollments: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -45,6 +55,7 @@ describe('EnrollmentsService', () => {
       deleteMany: jest.fn(),
       count: jest.fn(),
     },
+    enrolment_prerequisite_policy_versions: { findFirst: jest.fn() },
     class_sections: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -72,8 +83,26 @@ describe('EnrollmentsService', () => {
   // cross-tenant reject path override these with a short/empty array.
   const echoIds = ({ where }: any) =>
     Promise.resolve((where.id.in as string[]).map((id) => ({ id })));
-  const withUnlimitedPromotionCapacity = (tx: any) => ({
+  // Learner rows carry the status the promotion gate reads (PROFILE-R2 3b).
+  const activeStudentsEcho = ({ where }: any) =>
+    Promise.resolve(
+      (where.id.in as string[]).map((id) => ({
+        id,
+        current_status: 'active',
+      })),
+    );
+  // PROFILE-R2 3b: a promotion transaction also reads the published policy and
+  // each learner's status. Test-specific keys in `tx` win over these defaults.
+  const withPromotionGate = (tx: any) => ({
+    ...openPeriodReads(),
+    enrolment_prerequisite_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue(PUBLISHED_PREREQUISITE_POLICY),
+    },
+    students: { findMany: jest.fn(activeStudentsEcho) },
     ...tx,
+  });
+  const withUnlimitedPromotionCapacity = (tx: any) => ({
+    ...withPromotionGate(tx),
     class_sections: {
       findMany: jest
         .fn()
@@ -109,6 +138,7 @@ describe('EnrollmentsService', () => {
     // individual tests override to exercise the cross-tenant reject path.
     mockPrismaService.class_sections.findFirst.mockResolvedValue({
       id: 'cs-t',
+      classes: { organization_id: 'org-t' },
     });
     mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl-t' });
     mockPrismaService.class_sections.findMany.mockImplementation(echoIds);
@@ -117,14 +147,22 @@ describe('EnrollmentsService', () => {
     // validates student/section/grade/year via findMany — default echoes the
     // supplied ids so every FK resolves as in-tenant; cross-tenant reject tests
     // override a specific findMany with a short/empty array.
-    mockPrismaService.students.findMany.mockImplementation(echoIds);
+    mockPrismaService.students.findMany.mockImplementation(activeStudentsEcho);
     mockPrismaService.academic_years.findMany.mockImplementation(echoIds);
+    // PROFILE-R2 3b: promotion reads the published prerequisite policy and each
+    // learner's status before any claim. Default: a published policy and active
+    // learners; the refusal tests override these.
+    mockPrismaService.enrolment_prerequisite_policy_versions.findFirst.mockResolvedValue(
+      PUBLISHED_PREREQUISITE_POLICY,
+    );
     // R9-02: single-create / transfer FK guard defaults — every supplied
     // student/section/grade/year resolves as in-tenant; the cross-tenant reject
     // tests below override a specific findFirst with null.
     mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-t' });
     mockPrismaService.academic_years.findFirst.mockResolvedValue({
       id: 'ay-t',
+      status: 'active',
+      end_date: new Date('2099-12-31'),
     });
     // Restore the canonical pass-through $transaction before every test: some
     // bulk-enroll tests reassign it to a stripped tx inside their own body, and
@@ -137,10 +175,6 @@ describe('EnrollmentsService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('findAll', () => {
@@ -1474,7 +1508,9 @@ describe('EnrollmentsService', () => {
             .mockResolvedValue([{ id: 'to-class', capacity: 40 }]),
         },
       };
-      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn(withPromotionGate(mockTx)),
+      );
 
       await expect(
         service.promote(
@@ -1539,6 +1575,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       expect(results).toEqual(
@@ -1610,6 +1648,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       expect(mockTx.student_enrollments.createMany).toHaveBeenCalledWith({
@@ -1670,6 +1710,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       const inserts =
@@ -1706,6 +1748,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       expect(results).toEqual([
@@ -1726,6 +1770,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       expect(results).toEqual([]);
@@ -1752,6 +1798,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       expect(results).toHaveLength(2);
@@ -1793,6 +1841,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       expect(results).toEqual([
@@ -1853,6 +1903,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       // Consistent partition: exactly one result, the promoted success — the
@@ -1906,6 +1958,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       // Neither the existing-id lookup nor the re-query may cap rows.
@@ -1961,6 +2015,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       // No second target enrollment is created and no back-link runs.
@@ -2053,6 +2109,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       // Only the non-overlapping student-2 is inserted; student-1 is skipped.
@@ -2081,6 +2139,8 @@ describe('EnrollmentsService', () => {
           'to-class',
           'grade-2',
           'foreign-ay',
+          null,
+          'src-year',
         ),
       ).rejects.toThrow('Target academic year not found');
       expect(createMany).not.toHaveBeenCalled();
@@ -3329,6 +3389,8 @@ describe('EnrollmentsService', () => {
         'to-cs',
         'gl-1',
         'ay-1',
+        null,
+        'src-year',
       );
       // Line 559: if (!newId) return Promise.resolve()
       expect(result).toBeDefined();
@@ -3338,41 +3400,91 @@ describe('EnrollmentsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // Called without its tenant (or another required) argument, a service method
+  // must fail closed before any service_role Prisma query: Prisma drops an
+  // `undefined` predicate, so a query that ran would be unscoped.
+  function prismaMockFns(value: unknown): jest.Mock[] {
+    if (jest.isMockFunction(value)) return [value];
+    if (value !== null && typeof value === 'object') {
+      return Object.values(value).flatMap(prismaMockFns);
+    }
+    return [];
+  }
+  async function expectFailsClosedBeforePrisma(
+    invoke: () => unknown,
+    refusal: new (...args: never[]) => Error = ForbiddenException,
+  ): Promise<void> {
+    await expect((async () => invoke())()).rejects.toThrow(refusal);
+    for (const fn of prismaMockFns(mockPrismaService)) {
+      expect(fn).not.toHaveBeenCalled();
+    }
+  }
+
   it('findAll — branch edge cases', async () => {
-    try {
-      await service.findAll();
-    } catch (_) {}
+    await expectFailsClosedBeforePrisma(() => service.findAll(), TypeError);
   });
 
   it('transfer — branch edge cases', async () => {
-    try {
-      await service.transfer();
-    } catch (_) {}
-  });
-
-  it('batchWithdraw — branch edge cases', async () => {
-    try {
-      await service.batchWithdraw();
-    } catch (_) {}
+    // Refusal path: an enrolment outside the caller's tenant is not found by
+    // the tenant-scoped ownership check, and nothing is written.
+    mockPrismaService.student_enrollments.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      service.transfer('tenant-1', 'enr-foreign', 'cs-2'),
+    ).rejects.toThrow(NotFoundException);
+    expect(
+      mockPrismaService.student_enrollments.findFirst,
+    ).toHaveBeenCalledWith({
+      where: { deleted_at: null, id: 'enr-foreign', tenant_id: 'tenant-1' },
+    });
+    expect(mockPrismaService.student_enrollments.update).not.toHaveBeenCalled();
+    expect(mockPrismaService.student_enrollments.create).not.toHaveBeenCalled();
   });
 
   it('getStats — branch edge cases', async () => {
-    try {
-      await service.getStats();
-    } catch (_) {}
+    await expectFailsClosedBeforePrisma(() => service.getStats(), TypeError);
   });
 
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('bulkEnroll catches non-Error (L596 arm1)', async () => {
-      try {
-        (await service.bulkEnroll?.(
-          [{ student_id: 's1' }] as any,
-          'tn1',
-          'u1',
-        )) ?? true;
-      } catch (_) {}
+  it('batchWithdraw — omitted arguments rejects before any enrollment query or write', async () => {
+    await expect(
+      Reflect.apply(service.batchWithdraw, service, []),
+    ).rejects.toThrow(TypeError);
+    expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+    expect(
+      mockPrismaService.student_enrollments.findMany,
+    ).not.toHaveBeenCalled();
+    expect(
+      mockPrismaService.student_enrollments.updateManyAndReturn,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('bulkEnroll — propagates a non-Error target lookup rejection without inserting', async () => {
+    const failure = 'string error';
+    mockPrismaService.students.findMany.mockRejectedValueOnce(failure);
+
+    await expect(
+      service.bulkEnroll([
+        {
+          student_id: 'student-1',
+          class_section_id: 'class-1',
+          grade_level_id: 'grade-1',
+          academic_year_id: 'year-1',
+          tenant_id: 'tenant-1',
+        },
+      ]),
+    ).rejects.toBe(failure);
+    expect(mockPrismaService.students.findMany).toHaveBeenCalledWith({
+      where: {
+        id: { in: ['student-1'] },
+        tenant_id: 'tenant-1',
+        deleted_at: null,
+      },
+      select: { id: true },
+      take: 1,
     });
+    expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    expect(
+      mockPrismaService.student_enrollments.createMany,
+    ).not.toHaveBeenCalled();
   });
 
   // ====================================================================
@@ -3402,21 +3514,6 @@ describe('EnrollmentsService', () => {
         },
         { enrollmentId: 'e2', success: false, error: 'Enrollment not found' },
       ]);
-    });
-  });
-
-  // Branch coverage: L596 arm=1 — error not instanceof Error in bulk enroll
-  describe('bulkEnroll branch: non-Error thrown', () => {
-    it('should handle non-Error during bulk enrollment', async () => {
-      mockPrismaService.class_enrollments = {
-        create: jest.fn().mockRejectedValue('string error'),
-      };
-      try {
-        await service.bulkEnroll('t1', {
-          class_id: 'c1',
-          student_ids: ['s1'],
-        } as any);
-      } catch (_) {}
     });
   });
 
@@ -3532,7 +3629,15 @@ describe('EnrollmentsService', () => {
       (mockPrismaService as any).$transaction = jest.fn((fn: any) =>
         fn(withUnlimitedPromotionCapacity(mockTx)),
       );
-      await service.batchPromote('t1', ['e1'], 'cs', 'gl', 'ay');
+      await service.batchPromote(
+        't1',
+        ['e1'],
+        'cs',
+        'gl',
+        'ay',
+        null,
+        'src-year',
+      );
       const arg = mockTx.student_enrollments.createMany.mock.calls[0][0];
       expect(arg.data[0].enrollment_date.toISOString()).toBe(EXPECTED_LOCAL);
       const claimArg =

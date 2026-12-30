@@ -35,14 +35,26 @@ function harness(opts: { current: bigint; grant?: boolean }) {
     .mockResolvedValue(opts.grant === false ? null : { id: 'role-1' });
   const prisma = { job_queue: { update, create }, user_roles: { findFirst } };
   const generations = {
-    assertCurrentAuthority: jest.fn(async (_p: unknown, _s: unknown, observed?: ReturnType<typeof snapshot>) => {
-      if (observed && observed.principalGeneration !== opts.current) {
-        throw new DomainException(ErrorCode.AUTHORITY_GENERATION_STALE, 'stale');
-      }
-      return snapshot(opts.current);
-    }),
+    assertCurrentAuthority: jest.fn(
+      async (
+        _p: unknown,
+        _s: unknown,
+        observed?: ReturnType<typeof snapshot>,
+      ) => {
+        if (observed && observed.principalGeneration !== opts.current) {
+          throw new DomainException(
+            ErrorCode.AUTHORITY_GENERATION_STALE,
+            'stale',
+          );
+        }
+        return snapshot(opts.current);
+      },
+    ),
   };
-  const gate = new QueuedIntentAuthorityGate(prisma as never, generations as never);
+  const gate = new QueuedIntentAuthorityGate(
+    prisma as never,
+    generations as never,
+  );
   return { gate, prisma, update, create, findFirst, generations };
 }
 
@@ -68,7 +80,12 @@ describe('FR-003 queued intent authority (revocation between queue and effect)',
     const h = harness({ current: 4n });
     const payload = await h.gate.stampPayload({ userId: USER }, TENANT);
     await expect(
-      h.gate.admit({ id: 'job-1', queue: 'import', payload, tenant_id: TENANT }),
+      h.gate.admit({
+        id: 'job-1',
+        queue: 'import',
+        payload,
+        tenant_id: TENANT,
+      }),
     ).resolves.toBe('execute');
     expect(h.update).not.toHaveBeenCalled();
   });
@@ -78,7 +95,12 @@ describe('FR-003 queued intent authority (revocation between queue and effect)',
     const payload = await h.gate.stampPayload({ userId: USER }, TENANT);
     const revoked = harness({ current: 5n }); // principal generation bumped
     await expect(
-      revoked.gate.admit({ id: 'job-1', queue: 'import', payload, tenant_id: TENANT }),
+      revoked.gate.admit({
+        id: 'job-1',
+        queue: 'import',
+        payload,
+        tenant_id: TENANT,
+      }),
     ).resolves.toBe('denied');
     const data = revoked.update.mock.calls[0][0].data;
     expect(data.status).toBe('failed');
@@ -90,15 +112,28 @@ describe('FR-003 queued intent authority (revocation between queue and effect)',
     const h = harness({ current: 4n, grant: false });
     const payload = await h.gate.stampPayload({ userId: USER }, TENANT);
     await expect(
-      h.gate.admit({ id: 'job-1', queue: 'report', payload, tenant_id: TENANT }),
+      h.gate.admit({
+        id: 'job-1',
+        queue: 'report',
+        payload,
+        tenant_id: TENANT,
+      }),
     ).resolves.toBe('denied');
-    expect(h.findFirst.mock.calls[0][0].where).toMatchObject({ user_id: USER, tenant_id: TENANT });
+    expect(h.findFirst.mock.calls[0][0].where).toMatchObject({
+      user_id: USER,
+      tenant_id: TENANT,
+    });
   });
 
   it('a principal job with no stamp is denied (missing stamp)', async () => {
     const h = harness({ current: 4n });
     await expect(
-      h.gate.admit({ id: 'job-1', queue: 'import', payload: { userId: USER }, tenant_id: TENANT }),
+      h.gate.admit({
+        id: 'job-1',
+        queue: 'import',
+        payload: { userId: USER },
+        tenant_id: TENANT,
+      }),
     ).resolves.toBe('denied');
   });
 
@@ -114,7 +149,10 @@ describe('FR-003 queued intent authority (revocation between queue and effect)',
       },
     };
     await expect(
-      h.gate.admit({ id: 'job-1', queue: 'email', payload, tenant_id: TENANT }, 'initiated'),
+      h.gate.admit(
+        { id: 'job-1', queue: 'email', payload, tenant_id: TENANT },
+        'initiated',
+      ),
     ).resolves.toBe('reconcile_only');
     expect(h.update.mock.calls[0][0].data.status).toBe('dispatching');
     expect(h.generations.assertCurrentAuthority).not.toHaveBeenCalled();
@@ -122,9 +160,16 @@ describe('FR-003 queued intent authority (revocation between queue and effect)',
 
   it('system jobs without a principal keep their existing path', async () => {
     const h = harness({ current: 4n });
-    expect(queuedPrincipalOf({ governance: { actorKind: 'otp', actorId: USER } })).toBeNull();
+    expect(
+      queuedPrincipalOf({ governance: { actorKind: 'otp', actorId: USER } }),
+    ).toBeNull();
     await expect(
-      h.gate.admit({ id: 'job-1', queue: 'sms', payload: { to: '+1' }, tenant_id: TENANT }),
+      h.gate.admit({
+        id: 'job-1',
+        queue: 'sms',
+        payload: { to: '+1' },
+        tenant_id: TENANT,
+      }),
     ).resolves.toBe('execute');
   });
 
@@ -132,10 +177,18 @@ describe('FR-003 queued intent authority (revocation between queue and effect)',
     const h = harness({ current: 4n });
     const payload = await h.gate.stampPayload({ userId: USER }, TENANT);
     h.generations.assertCurrentAuthority.mockRejectedValueOnce(
-      new DomainException(ErrorCode.AUTHORITY_GENERATION_UNAVAILABLE, 'unavailable'),
+      new DomainException(
+        ErrorCode.AUTHORITY_GENERATION_UNAVAILABLE,
+        'unavailable',
+      ),
     );
     await expect(
-      h.gate.admit({ id: 'job-1', queue: 'import', payload, tenant_id: TENANT }),
+      h.gate.admit({
+        id: 'job-1',
+        queue: 'import',
+        payload,
+        tenant_id: TENANT,
+      }),
     ).rejects.toBeInstanceOf(DomainException);
     expect(h.update).not.toHaveBeenCalled();
   });

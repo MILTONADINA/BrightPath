@@ -20,10 +20,8 @@ part 'finance_ledger_credit_controller_request201_response.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerCreditControllerRequest201Response
     implements
-        Built<
-          FinanceLedgerCreditControllerRequest201Response,
-          FinanceLedgerCreditControllerRequest201ResponseBuilder
-        > {
+        Built<FinanceLedgerCreditControllerRequest201Response,
+            FinanceLedgerCreditControllerRequest201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class FinanceLedgerCreditControllerRequest201Response
 
   FinanceLedgerCreditControllerRequest201Response._();
 
-  factory FinanceLedgerCreditControllerRequest201Response([
-    void updates(FinanceLedgerCreditControllerRequest201ResponseBuilder b),
-  ]) = _$FinanceLedgerCreditControllerRequest201Response;
+  factory FinanceLedgerCreditControllerRequest201Response(
+          [void updates(
+              FinanceLedgerCreditControllerRequest201ResponseBuilder b)]) =
+      _$FinanceLedgerCreditControllerRequest201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceLedgerCreditControllerRequest201ResponseBuilder b,
-  ) => b;
+          FinanceLedgerCreditControllerRequest201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceLedgerCreditControllerRequest201Response>
-  get serializer =>
-      _$FinanceLedgerCreditControllerRequest201ResponseSerializer();
+      get serializer =>
+          _$FinanceLedgerCreditControllerRequest201ResponseSerializer();
 }
 
 class _$FinanceLedgerCreditControllerRequest201ResponseSerializer
@@ -59,7 +58,7 @@ class _$FinanceLedgerCreditControllerRequest201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerCreditControllerRequest201Response,
-    _$FinanceLedgerCreditControllerRequest201Response,
+    _$FinanceLedgerCreditControllerRequest201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$FinanceLedgerCreditControllerRequest201ResponseSerializer
     FinanceLedgerCreditControllerRequest201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

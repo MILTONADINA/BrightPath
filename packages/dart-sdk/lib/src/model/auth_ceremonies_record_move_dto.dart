@@ -33,9 +33,9 @@ abstract class AuthCeremoniesRecordMoveDto
 
   AuthCeremoniesRecordMoveDto._();
 
-  factory AuthCeremoniesRecordMoveDto([
-    void updates(AuthCeremoniesRecordMoveDtoBuilder b),
-  ]) = _$AuthCeremoniesRecordMoveDto;
+  factory AuthCeremoniesRecordMoveDto(
+          [void updates(AuthCeremoniesRecordMoveDtoBuilder b)]) =
+      _$AuthCeremoniesRecordMoveDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesRecordMoveDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$AuthCeremoniesRecordMoveDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesRecordMoveDto,
-    _$AuthCeremoniesRecordMoveDto,
+    _$AuthCeremoniesRecordMoveDto
   ];
 
   @override
@@ -91,11 +91,9 @@ class _$AuthCeremoniesRecordMoveDtoSerializer
     AuthCeremoniesRecordMoveDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

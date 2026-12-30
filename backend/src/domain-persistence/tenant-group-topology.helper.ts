@@ -56,15 +56,16 @@ export type TopologyRejection =
   | 'NO_LEAF';
 
 export type TopologyVerdict =
-  | { ok: true; leafIds: string[] }
-  | { ok: false; reason: TopologyRejection };
+  { ok: true; leafIds: string[] } | { ok: false; reason: TopologyRejection };
 
 function reject(reason: TopologyRejection): TopologyVerdict {
   return { ok: false, reason };
 }
 
 /** Validate a whole topology; the first violated rule is returned. */
-export function validateTenantTopology(input: TenantTopologyInput): TopologyVerdict {
+export function validateTenantTopology(
+  input: TenantTopologyInput,
+): TopologyVerdict {
   const byId = new Map(input.organizations.map((org) => [org.id, org]));
   const root = byId.get(input.rootId);
   if (!root) return reject('ROOT_MISSING');
@@ -72,14 +73,16 @@ export function validateTenantTopology(input: TenantTopologyInput): TopologyVerd
     return reject('CROSS_TENANT_ORGANIZATION');
   }
   if (root.parent_organization_id !== null) return reject('ROOT_NOT_TOP_LEVEL');
-  const expectedRootKind: TopologyOrganizationKind = input.topology === 'GROUP' ? 'GROUP' : 'SCHOOL';
+  const expectedRootKind: TopologyOrganizationKind =
+    input.topology === 'GROUP' ? 'GROUP' : 'SCHOOL';
   if (root.kind !== expectedRootKind) return reject('ROOT_KIND_MISMATCH');
 
   for (const org of input.organizations) {
     if (org.id === root.id) continue;
     if (input.topology === 'STANDALONE') return reject('LEAF_NOT_DIRECT_CHILD');
     if (org.kind === 'GROUP') return reject('NESTED_GROUP');
-    if (org.parent_organization_id !== root.id) return reject('LEAF_NOT_DIRECT_CHILD');
+    if (org.parent_organization_id !== root.id)
+      return reject('LEAF_NOT_DIRECT_CHILD');
   }
 
   const seenLeaves = new Set<string>();
@@ -87,7 +90,10 @@ export function validateTenantTopology(input: TenantTopologyInput): TopologyVerd
   for (const pair of input.pairs) {
     const leaf = byId.get(pair.organization_id);
     if (!leaf) return reject('UNKNOWN_PAIR_ORGANIZATION');
-    if (pair.tenant_id !== input.tenantId || leaf.tenant_id !== pair.tenant_id) {
+    if (
+      pair.tenant_id !== input.tenantId ||
+      leaf.tenant_id !== pair.tenant_id
+    ) {
       return reject('CROSS_TENANT_PAIR');
     }
     if (leaf.kind === 'GROUP') return reject('GROUP_ROOT_AS_LEAF');
@@ -136,5 +142,8 @@ export function listRootSchoolPairs(
   const root = organizations.find((org) => org.id === rootId);
   if (!root) return [];
   const leaves = new Set(listDirectSchoolLeaves(rootId, organizations));
-  return pairs.filter((pair) => leaves.has(pair.organization_id) && pair.tenant_id === root.tenant_id);
+  return pairs.filter(
+    (pair) =>
+      leaves.has(pair.organization_id) && pair.tenant_id === root.tenant_id,
+  );
 }

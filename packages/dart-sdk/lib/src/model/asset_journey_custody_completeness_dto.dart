@@ -17,10 +17,8 @@ part 'asset_journey_custody_completeness_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyCustodyCompletenessDto
     implements
-        Built<
-          AssetJourneyCustodyCompletenessDto,
-          AssetJourneyCustodyCompletenessDtoBuilder
-        > {
+        Built<AssetJourneyCustodyCompletenessDto,
+            AssetJourneyCustodyCompletenessDtoBuilder> {
   @BuiltValueField(wireName: r'rowsWithMissingFields')
   num get rowsWithMissingFields;
 
@@ -32,9 +30,9 @@ abstract class AssetJourneyCustodyCompletenessDto
 
   AssetJourneyCustodyCompletenessDto._();
 
-  factory AssetJourneyCustodyCompletenessDto([
-    void updates(AssetJourneyCustodyCompletenessDtoBuilder b),
-  ]) = _$AssetJourneyCustodyCompletenessDto;
+  factory AssetJourneyCustodyCompletenessDto(
+          [void updates(AssetJourneyCustodyCompletenessDtoBuilder b)]) =
+      _$AssetJourneyCustodyCompletenessDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyCustodyCompletenessDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$AssetJourneyCustodyCompletenessDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyCustodyCompletenessDto,
-    _$AssetJourneyCustodyCompletenessDto,
+    _$AssetJourneyCustodyCompletenessDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$AssetJourneyCustodyCompletenessDtoSerializer
     AssetJourneyCustodyCompletenessDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

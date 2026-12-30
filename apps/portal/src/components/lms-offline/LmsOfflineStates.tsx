@@ -9,24 +9,15 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
-import type { SxProps, Theme } from '@mui/material/styles';
 import { LMS_OFFLINE_COPY } from './lms-offline-copy';
 import type { LmsOfflineError } from './lms-offline-errors';
+import { lmsTouchTarget } from './LmsOfflineStates.helpers';
 
 /**
  * Touch/switch target: at least 48 x 48 CSS px (UX_SPEC section 7, above the
  * WCAG 2.2 24 px floor), with a visible focus ring and text that may wrap at
  * 200 percent text size instead of clipping.
  */
-export const lmsTouchTarget = {
-  minHeight: 48,
-  minWidth: 48,
-  px: 2,
-  whiteSpace: 'normal',
-  textAlign: 'start',
-  lineHeight: 1.4,
-  '&:focus-visible': { outline: '3px solid', outlineOffset: 2 },
-} satisfies SxProps<Theme>;
 
 export function LmsOfflineSkeleton({ label, rows = 3 }: { label: string; rows?: number }) {
   return (

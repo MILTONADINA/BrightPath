@@ -9,6 +9,10 @@ import { assertPromotionTargetInTenant } from './enrollment-promotion-fk-guard';
 import { partitionAlreadyActiveInYear } from './enrollment-active-year-guard';
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
 import { batchPromoteEnrollments } from './enrollment-batch-promote.helper';
+import {
+  permittedPromotionStudentIds,
+  promotionTargetSchoolId,
+} from './enrollment-promotion-prerequisite.helper';
 
 // Promotion flows extracted from EnrollmentsMutationsService for Q-10.
 // Single-class and batch promotion both move enrollments from one class
@@ -56,13 +60,29 @@ export class EnrollmentsPromotionsService {
     const enrollmentDate = new Date(
       await resolveTenantLocalDate(this.prisma, tenantId),
     );
+    const organizationId = await promotionTargetSchoolId(
+      this.prisma,
+      tenantId,
+      toClassSectionId,
+    );
     return runEnrollmentSerializableTransaction(this.prisma, async (tx) => {
+      // PROFILE-R2 3b: the prerequisite gate runs before any claim. A roster
+      // student whose status does not permit a membership in the target school
+      // is counted failed and keeps the source row enrolled.
+      const permitted = await permittedPromotionStudentIds(
+        tx,
+        tenantId,
+        organizationId,
+        enrollments.map((e) => e.student_id),
+        academicYearId,
+      );
+      const eligible = enrollments.filter((e) => permitted.has(e.student_id));
       // INV-CONC-017: already-active students are not claimed (source stays enrolled).
       const { free } = await partitionAlreadyActiveInYear(
         tx,
         tenantId,
         { academicYearId, toClassSectionId },
-        enrollments,
+        eligible,
       );
       if (free.length === 0) return { promoted: 0, failed: enrollments.length };
       const oldIds = free.map((e) => e.id);
@@ -112,6 +132,7 @@ export class EnrollmentsPromotionsService {
     toGradeLevelId: string,
     academicYearId: string,
     actorId?: string | null,
+    sourceAcademicYearId?: string,
   ) {
     return batchPromoteEnrollments(
       this.prisma,
@@ -122,6 +143,7 @@ export class EnrollmentsPromotionsService {
       toGradeLevelId,
       academicYearId,
       actorId ?? null,
+      sourceAcademicYearId,
     );
   }
 }

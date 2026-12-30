@@ -28,10 +28,8 @@ part 'security_ops_legacy_visitor_log_dto.g.dart';
 @BuiltValue()
 abstract class SecurityOpsLegacyVisitorLogDto
     implements
-        Built<
-          SecurityOpsLegacyVisitorLogDto,
-          SecurityOpsLegacyVisitorLogDtoBuilder
-        > {
+        Built<SecurityOpsLegacyVisitorLogDto,
+            SecurityOpsLegacyVisitorLogDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -83,9 +81,9 @@ abstract class SecurityOpsLegacyVisitorLogDto
 
   SecurityOpsLegacyVisitorLogDto._();
 
-  factory SecurityOpsLegacyVisitorLogDto([
-    void updates(SecurityOpsLegacyVisitorLogDtoBuilder b),
-  ]) = _$SecurityOpsLegacyVisitorLogDto;
+  factory SecurityOpsLegacyVisitorLogDto(
+          [void updates(SecurityOpsLegacyVisitorLogDtoBuilder b)]) =
+      _$SecurityOpsLegacyVisitorLogDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityOpsLegacyVisitorLogDtoBuilder b) => b;
@@ -100,7 +98,7 @@ class _$SecurityOpsLegacyVisitorLogDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityOpsLegacyVisitorLogDto,
-    _$SecurityOpsLegacyVisitorLogDto,
+    _$SecurityOpsLegacyVisitorLogDto
   ];
 
   @override
@@ -196,11 +194,9 @@ class _$SecurityOpsLegacyVisitorLogDtoSerializer
     SecurityOpsLegacyVisitorLogDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -262,9 +258,8 @@ class _$SecurityOpsLegacyVisitorLogDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SecurityOpsLegacyVisitorLogDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(SecurityOpsLegacyVisitorLogDtoStatusEnum),
           ) as SecurityOpsLegacyVisitorLogDtoStatusEnum;
           result.status = valueDes;
           break;

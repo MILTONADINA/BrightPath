@@ -2,6 +2,7 @@
 
 import {
   copyFileSync,
+  existsSync,
   lstatSync,
   mkdirSync,
   readFileSync,
@@ -33,7 +34,7 @@ function slash(path) {
   return sep === '/' ? path : path.split(sep).join('/');
 }
 
-function walkDartSources(root, directory = join(root, 'lib')) {
+function walkDartSources(root, directory = join(root, 'lib'), includeParts = false) {
   const paths = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const absolute = join(directory, entry.name);
@@ -41,16 +42,42 @@ function walkDartSources(root, directory = join(root, 'lib')) {
       fail(`generated Dart surface contains a symlink: ${slash(relative(root, absolute))}`);
     }
     if (entry.isDirectory()) {
-      paths.push(...walkDartSources(root, absolute));
+      paths.push(...walkDartSources(root, absolute, includeParts));
     } else if (
       entry.isFile() &&
       entry.name.endsWith('.dart') &&
-      !entry.name.endsWith('.g.dart')
+      (includeParts || !entry.name.endsWith('.g.dart'))
     ) {
       paths.push(slash(relative(root, absolute)));
     }
   }
   return paths.sort();
+}
+
+// Preserve legacy digest inputs while accounting for both SDKs and every part.
+export function inspectDigestCoverage(root) {
+  const absoluteRoot = resolve(root);
+  const paths = walkDartSources(absoluteRoot, join(absoluteRoot, 'lib'), true);
+  const mobile = join(absoluteRoot, 'mobile/lib');
+  if (existsSync(mobile)) paths.push(...walkDartSources(absoluteRoot, mobile, true));
+  const all = new Set(paths);
+  const covered = [];
+  const exclusions = [];
+  for (const path of paths.sort()) {
+    if (path.endsWith('.g.dart')) {
+      if (!all.has(path.replace(/\.g\.dart$/, '.dart'))) {
+        fail(`uncovered generated Dart part: ${path}`);
+      }
+      exclusions.push({ path, reason: path.startsWith('mobile/')
+        ? 'Mobile build_runner part: byte-checked by scripts/mobile-dart-sdk.sh --check'
+        : 'Legacy build_runner part: rebuilt and analyzed by tool/regenerate_contract_apis.sh' });
+    } else if (path.startsWith('mobile/')) {
+      exclusions.push({ path, reason: 'Mobile source: byte-checked by scripts/mobile-dart-sdk.sh --check' });
+    } else {
+      covered.push(path);
+    }
+  }
+  return { covered, exclusions, total: paths.length };
 }
 
 function sha256(path) {
@@ -280,11 +307,12 @@ export function verifySurface({ generatedRoot, specPath, targetRoot }) {
   const openApi = inspectOpenApi(specPath);
   const generated = inspectSurface(generatedRoot, openApi);
   const target = inspectTarget(targetRoot);
+  const digestCoverage = inspectDigestCoverage(targetRoot);
   const diff = differences(generated, target);
   if (diff.missing.length || diff.extra.length || diff.stale.length) {
     fail(`committed legacy Dart SDK runtime surface is stale:\n${renderDifferences(diff)}`);
   }
-  return { ...openApi, ...generated };
+  return { ...openApi, ...generated, digestCoverage };
 }
 
 function atomicCopy(source, destination) {
@@ -318,8 +346,7 @@ export function writeSurface({ generatedRoot, specPath, targetRoot }) {
     if (!generatedModels.has(sourcePath)) rmSync(join(targetModelDirectory, name));
   }
 
-  verifySurface({ generatedRoot, specPath, targetRoot });
-  return { ...openApi, ...generated };
+  return verifySurface({ generatedRoot, specPath, targetRoot });
 }
 
 function parseArgs(argv) {
@@ -374,6 +401,12 @@ function main() {
         `${result.modelCount} models, and ${result.sourceCount} generated sources ` +
         `for ${result.operationCount} OpenAPI operations`,
     );
+    console.log(`Digest coverage: ${result.digestCoverage.covered.length} covered, ` +
+      `${result.digestCoverage.exclusions.length} explicitly excluded, ` +
+      `${result.digestCoverage.total} Dart sources inventoried across lib/ and mobile/lib/`);
+    for (const { path, reason } of result.digestCoverage.exclusions) {
+      console.log(`Digest exclusion: ${path}: ${reason}`);
+    }
   } catch (error) {
     console.error(`FAIL: ${error.message}`);
     process.exitCode = 1;

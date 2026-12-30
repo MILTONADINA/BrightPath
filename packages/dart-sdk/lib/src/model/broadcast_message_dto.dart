@@ -54,7 +54,7 @@ class _$BroadcastMessageDtoSerializer
   @override
   final Iterable<Type> types = const [
     BroadcastMessageDto,
-    _$BroadcastMessageDto,
+    _$BroadcastMessageDto
   ];
 
   @override
@@ -97,11 +97,9 @@ class _$BroadcastMessageDtoSerializer
     BroadcastMessageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -36,8 +36,7 @@ export const DURABLE_PROCESS_CONTRACT_EXCLUSIONS: readonly DurableContractExclus
   ]);
 
 export type DurableExternalEffect =
-  | { kind: 'NONE'; reason: string }
-  | { kind: 'PREATTEMPT'; operation: string };
+  { kind: 'NONE'; reason: string } | { kind: 'PREATTEMPT'; operation: string };
 
 /**
  * External effects initiated by each declared mutation. Every in-scope
@@ -59,24 +58,34 @@ export const DURABLE_PROCESS_EXTERNAL_EFFECTS: Readonly<
   },
   'file.reserve.reacquire': {
     kind: 'NONE',
-    reason: 'Offset CAS commits; the fresh credential is never stored or replayed.',
+    reason:
+      'Offset CAS commits; the fresh credential is never stored or replayed.',
   },
   'file.confirm': {
     kind: 'NONE',
-    reason: 'Reads stored bytes from storage, then commits QUARANTINED in one transaction.',
+    reason:
+      'Reads stored bytes from storage, then commits QUARANTINED in one transaction.',
   },
-  'file.attach': { kind: 'NONE', reason: 'Database-only link under the intent claim.' },
+  'file.attach': {
+    kind: 'NONE',
+    reason: 'Database-only link under the intent claim.',
+  },
   'announcement.publish': {
     kind: 'NONE',
-    reason: 'Appends a version row; delivery fan-out is not wired (LB-07-COMMS).',
+    reason:
+      'Appends a version row; delivery fan-out is not wired (LB-07-COMMS).',
   },
   'announcement.correct': { kind: 'NONE', reason: 'Appends a version row.' },
-  'announcement.withdraw': { kind: 'NONE', reason: 'Appends a WITHDRAWAL version row.' },
+  'announcement.withdraw': {
+    kind: 'NONE',
+    reason: 'Appends a WITHDRAWAL version row.',
+  },
   'announcement.republish': { kind: 'NONE', reason: 'Appends a version row.' },
   'message.edit': { kind: 'NONE', reason: 'Appends a message version row.' },
   'message.retract': {
     kind: 'NONE',
-    reason: 'Hides the projection; provider cancellation is never attempted or claimed.',
+    reason:
+      'Hides the projection; provider cancellation is never attempted or claimed.',
   },
   'release.activation.transition': {
     kind: 'NONE',

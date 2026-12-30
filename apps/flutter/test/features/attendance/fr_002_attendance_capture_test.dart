@@ -2,7 +2,7 @@
 // native app. Every learner starts unmarked; a row tap, scroll or drag marks
 // nothing; each enabled status is a labelled choice with a revert to unmarked;
 // the commit carries intent, roster and policy versions; offline save refuses.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/attendance/data/attendance_configured_commit.dart';
 import 'package:brightpath/features/attendance/data/attendance_configured_roster.dart';

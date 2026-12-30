@@ -52,12 +52,12 @@ export class LearnerOnboardController {
   @SchoolCapability('BP-LEARNER-ONBOARD-001')
   @ApiOperation({
     summary:
-      'Validate or commit one learner onboarding: create or reconcile by school learner number, then enrol (idempotent by intent_id)',
+      'Validate or commit one learner onboarding: create the learner by school learner number (no membership; idempotent by intent_id)',
   })
   @ProjectedResponse(LearnerOnboardResultDto)
   @ApiConflictResponse({
     description:
-      'Coded refusal: LEARNER_ONBOARD_NUMBER_CONFLICT, LEARNER_ONBOARD_STATUS_NOT_ENROLLABLE, LEARNER_ONBOARD_INTENT_REUSED, ENROLMENT_PREREQUISITE_NOT_CONFIGURED, ENROLMENT_PREREQUISITE_KIND_NOT_CONFIGURED, ENROLMENT_DUPLICATE_ACTIVE, ENROLMENT_COHORT_NOT_CURRENT, ENROLMENT_COHORT_FULL or ENROLMENT_CONFLICT',
+      'Coded refusal: LEARNER_ONBOARD_NUMBER_CONFLICT, LEARNER_ONBOARD_DUPLICATE_NUMBER, LEARNER_ONBOARD_CONSENT_AGE_UNKNOWN, LEARNER_ONBOARD_INTENT_REUSED, ENROLMENT_PREREQUISITE_NOT_CONFIGURED or ENROLMENT_PREREQUISITE_KIND_NOT_CONFIGURED',
   })
   @ApiNotFoundResponse({
     description: 'Cohort version not found at this school',

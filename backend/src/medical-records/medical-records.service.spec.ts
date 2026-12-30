@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
+import { UpdateMedicalRecordDto } from './dto/update-medical-record.dto';
 import { MedicalRecordsService } from './medical-records.service';
 import { MedicalRecordsEncryptionService } from './medical-records-encryption.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -62,10 +64,6 @@ describe('MedicalRecordsService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('create', () => {
@@ -575,9 +573,10 @@ describe('MedicalRecordsService', () => {
 
       const callData = (mockPrismaService as any).student_medical_records.create
         .mock.calls[0][0].data;
-      // Encrypted values should differ from plain text (unless encryption returns same)
-      expect(callData.blood_group).toBeDefined();
-      expect(callData.genotype).toBeDefined();
+      // Both clinical fields are stored only as encrypted envelopes.
+      expect(callData.blood_group).toBe('bpenc:v1:s:enc_O+');
+      expect(callData.genotype).toBe('bpenc:v1:s:enc_AA');
+      expect(JSON.stringify(callData)).not.toContain('"O+"');
     });
   });
 
@@ -667,9 +666,11 @@ describe('MedicalRecordsService', () => {
 
       const callData = (mockPrismaService as any).student_medical_records.create
         .mock.calls[0][0].data;
-      expect(callData.immunization_status).toBeDefined();
+      expect(callData.immunization_status).toBe(
+        'bpenc:v1:j:enc_{"bcg":true,"measles":true,"polio":true}',
+      );
       // insurance_policy_number is an ENCRYPTED_FIELD
-      expect(callData.insurance_policy_number).toBeDefined();
+      expect(callData.insurance_policy_number).toBe('bpenc:v1:s:enc_AAR-456');
     });
   });
 
@@ -692,7 +693,7 @@ describe('MedicalRecordsService', () => {
       const callData = (mockPrismaService as any).student_medical_records.create
         .mock.calls[0][0].data;
       // Should be JsonNull when immunization_status is undefined
-      expect(callData.immunization_status).toBeDefined();
+      expect(callData.immunization_status).toBe(Prisma.JsonNull);
     });
   });
 
@@ -742,43 +743,71 @@ describe('MedicalRecordsService', () => {
     });
   });
 
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('update with blood_group undefined (L153 if arm1)', async () => {
-      mockPrismaService.medical_records = {
-        ...mockPrismaService.medical_records,
-        findFirst: jest.fn().mockResolvedValue({ id: 'm1' }),
-        update: jest.fn().mockResolvedValue({}),
-      };
-      try {
-        await service.update(
-          'm1',
-          'u1',
-          { known_allergies: 'peanuts' } as any,
-          tenantWideScope,
-        );
-      } catch (_) {}
+  // update writes only supplied fields, encrypted, under the tenant predicate
+  // on both the record and its joined student (Prisma bypasses RLS).
+  describe('update — field presence and tenant predicate', () => {
+    const expectedWhere = (studentId: string, tenantId: string) => ({
+      student_id: studentId,
+      tenant_id: tenantId,
+      students: { tenant_id: tenantId },
     });
-  });
 
-  // ====================================================================
-  // BRANCH COVERAGE: update — blood_group defined (L153 arm=1)
-  // ====================================================================
-  describe('update — blood_group defined', () => {
-    it('should set blood_group when provided (L153)', async () => {
-      (mockPrismaService as any).student_medical_records = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'm1', student_id: 's1' }),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-      };
+    it('update with blood_group undefined writes no blood_group key', async () => {
+      const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+      Object.assign(mockPrismaService, {
+        student_medical_records: {
+          findFirst: jest.fn().mockResolvedValue({ student_id: 'm1' }),
+          updateMany,
+        },
+      });
+      await service.update(
+        'm1',
+        'u1',
+        Object.assign(new UpdateMedicalRecordDto(), {
+          known_allergies: 'peanuts',
+        }),
+        tenantWideScope,
+      );
+      const call = updateMany.mock.calls[0][0];
+      expect(call.where).toEqual(expectedWhere('m1', 'u1'));
+      expect(call.data).not.toHaveProperty('blood_group');
+      expect(call.data.known_allergies).toBe('bpenc:v1:s:enc_peanuts');
+    });
 
-      try {
-        await service.update(
+    it('should set blood_group, encrypted, when provided', async () => {
+      const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+      Object.assign(mockPrismaService, {
+        student_medical_records: {
+          findFirst: jest.fn().mockResolvedValue({ student_id: 's1' }),
+          updateMany,
+        },
+      });
+      await service.update(
+        's1',
+        'tn1',
+        Object.assign(new UpdateMedicalRecordDto(), { blood_group: 'A+' }),
+        tenantWideScope,
+      );
+      const call = updateMany.mock.calls[0][0];
+      expect(call.where).toEqual(expectedWhere('s1', 'tn1'));
+      expect(call.data.blood_group).toBe('bpenc:v1:s:enc_A+');
+    });
+
+    it('refuses with NotFound when no row in the tenant matched', async () => {
+      Object.assign(mockPrismaService, {
+        student_medical_records: {
+          findFirst: jest.fn(),
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        },
+      });
+      await expect(
+        service.update(
           's1',
           'tn1',
-          { blood_group: 'A+' } as any,
+          Object.assign(new UpdateMedicalRecordDto(), { blood_group: 'A+' }),
           tenantWideScope,
-        );
-      } catch (_) {}
+        ),
+      ).rejects.toThrow('Medical record for student s1 not found');
     });
   });
 });

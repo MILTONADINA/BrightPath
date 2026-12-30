@@ -35,9 +35,9 @@ abstract class ApiReplayIntentStatusDto
 
   ApiReplayIntentStatusDto._();
 
-  factory ApiReplayIntentStatusDto([
-    void updates(ApiReplayIntentStatusDtoBuilder b),
-  ]) = _$ApiReplayIntentStatusDto;
+  factory ApiReplayIntentStatusDto(
+          [void updates(ApiReplayIntentStatusDtoBuilder b)]) =
+      _$ApiReplayIntentStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiReplayIntentStatusDtoBuilder b) => b;
@@ -52,7 +52,7 @@ class _$ApiReplayIntentStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiReplayIntentStatusDto,
-    _$ApiReplayIntentStatusDto,
+    _$ApiReplayIntentStatusDto
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$ApiReplayIntentStatusDtoSerializer
     ApiReplayIntentStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

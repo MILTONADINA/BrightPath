@@ -2,8 +2,9 @@
 
 const { existsSync, readFileSync, readdirSync, statSync } = require('node:fs');
 const { createRequire } = require('node:module');
-const { dirname, extname, join, relative, resolve, sep } = require('node:path');
+const { extname, join, relative, resolve, sep } = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { spawnSync } = require('node:child_process');
 
 const MINIMUM_SOURCE_MODULES = 2500;
 
@@ -69,10 +70,20 @@ function verifyBuildArtifact({
   const sourceRoot = join(backendRoot, 'src');
   const distRoot = join(backendRoot, 'dist');
   const errors = [];
-  // tsconfig.build.json excludes src/**/testing/** (test-only support code).
+  // tsconfig.build.json excludes src/**/testing/** (test-only support code) and
+  // src/common/fixtures/adverse-persistence/** (a harness only specs import).
+  const adversePersistence = ['common', 'fixtures', 'adverse-persistence'].join(
+    sep,
+  );
   const sourceFiles = walkFiles(sourceRoot)
     .filter(isProductionTypeScript)
-    .filter((file) => !relative(sourceRoot, file).split(sep).includes('testing'));
+    .filter(
+      (file) => !relative(sourceRoot, file).split(sep).includes('testing'),
+    )
+    .filter(
+      (file) =>
+        !relative(sourceRoot, file).startsWith(adversePersistence + sep),
+    );
   const javascriptFiles = walkFiles(distRoot).filter(
     (file) => extname(file) === '.js',
   );
@@ -109,6 +120,16 @@ function verifyBuildArtifact({
 }
 
 function main() {
+  const edgeGuard = spawnSync(
+    process.execPath,
+    [resolve(__dirname, 'check-first-release-no-edge.mjs')],
+    { stdio: 'inherit' },
+  );
+  if (edgeGuard.error || edgeGuard.status !== 0) {
+    console.error('FAIL: first-release no-Edge build guard');
+    process.exitCode = 1;
+    return;
+  }
   const result = verifyBuildArtifact();
   if (!result.ok) {
     console.error('FAIL: backend build artifact is incomplete:');

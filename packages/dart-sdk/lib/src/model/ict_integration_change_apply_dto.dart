@@ -16,10 +16,8 @@ part 'ict_integration_change_apply_dto.g.dart';
 @BuiltValue()
 abstract class IctIntegrationChangeApplyDto
     implements
-        Built<
-          IctIntegrationChangeApplyDto,
-          IctIntegrationChangeApplyDtoBuilder
-        > {
+        Built<IctIntegrationChangeApplyDto,
+            IctIntegrationChangeApplyDtoBuilder> {
   /// Client intent id (ZERO_OR_ONE)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -30,9 +28,9 @@ abstract class IctIntegrationChangeApplyDto
 
   IctIntegrationChangeApplyDto._();
 
-  factory IctIntegrationChangeApplyDto([
-    void updates(IctIntegrationChangeApplyDtoBuilder b),
-  ]) = _$IctIntegrationChangeApplyDto;
+  factory IctIntegrationChangeApplyDto(
+          [void updates(IctIntegrationChangeApplyDtoBuilder b)]) =
+      _$IctIntegrationChangeApplyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctIntegrationChangeApplyDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$IctIntegrationChangeApplyDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctIntegrationChangeApplyDto,
-    _$IctIntegrationChangeApplyDto,
+    _$IctIntegrationChangeApplyDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$IctIntegrationChangeApplyDtoSerializer
     IctIntegrationChangeApplyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

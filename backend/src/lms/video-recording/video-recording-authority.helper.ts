@@ -42,9 +42,7 @@ export interface VideoRecordingOperationSource {
 }
 
 /** OWNER-GRANT-001 is open: every recording capability is denied. */
-export class NoVideoRecordingCapabilityGrants
-  implements VideoRecordingCapabilityGrantSource
-{
+export class NoVideoRecordingCapabilityGrants implements VideoRecordingCapabilityGrantSource {
   grantedScope(): Promise<ActorOrganizationScope | null> {
     return Promise.resolve(null);
   }
@@ -54,9 +52,7 @@ export class NoVideoRecordingCapabilityGrants
  * OWNER-PROVIDER-001 / O-72-1 / LB-08: no provider and no recording in release
  * 1, so no release profile lists `record`. The verdict is therefore disabled.
  */
-export class NoAdmittedRecordingOperation
-  implements VideoRecordingOperationSource
-{
+export class NoAdmittedRecordingOperation implements VideoRecordingOperationSource {
   recordOperationFacts(): Promise<VideoProviderProfileFacts | null> {
     return Promise.resolve(null);
   }

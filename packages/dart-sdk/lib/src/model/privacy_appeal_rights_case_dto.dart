@@ -26,9 +26,9 @@ abstract class PrivacyAppealRightsCaseDto
 
   PrivacyAppealRightsCaseDto._();
 
-  factory PrivacyAppealRightsCaseDto([
-    void updates(PrivacyAppealRightsCaseDtoBuilder b),
-  ]) = _$PrivacyAppealRightsCaseDto;
+  factory PrivacyAppealRightsCaseDto(
+          [void updates(PrivacyAppealRightsCaseDtoBuilder b)]) =
+      _$PrivacyAppealRightsCaseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyAppealRightsCaseDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$PrivacyAppealRightsCaseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyAppealRightsCaseDto,
-    _$PrivacyAppealRightsCaseDto,
+    _$PrivacyAppealRightsCaseDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$PrivacyAppealRightsCaseDtoSerializer
     PrivacyAppealRightsCaseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

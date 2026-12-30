@@ -15,19 +15,17 @@ part 'lms_assignment_journey_retry_delivery_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyRetryDeliveryDto
     implements
-        Built<
-          LmsAssignmentJourneyRetryDeliveryDto,
-          LmsAssignmentJourneyRetryDeliveryDtoBuilder
-        > {
+        Built<LmsAssignmentJourneyRetryDeliveryDto,
+            LmsAssignmentJourneyRetryDeliveryDtoBuilder> {
   /// Stable client intent id; a retry reuses it
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   LmsAssignmentJourneyRetryDeliveryDto._();
 
-  factory LmsAssignmentJourneyRetryDeliveryDto([
-    void updates(LmsAssignmentJourneyRetryDeliveryDtoBuilder b),
-  ]) = _$LmsAssignmentJourneyRetryDeliveryDto;
+  factory LmsAssignmentJourneyRetryDeliveryDto(
+          [void updates(LmsAssignmentJourneyRetryDeliveryDtoBuilder b)]) =
+      _$LmsAssignmentJourneyRetryDeliveryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentJourneyRetryDeliveryDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$LmsAssignmentJourneyRetryDeliveryDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyRetryDeliveryDto,
-    _$LmsAssignmentJourneyRetryDeliveryDto,
+    _$LmsAssignmentJourneyRetryDeliveryDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$LmsAssignmentJourneyRetryDeliveryDtoSerializer
     LmsAssignmentJourneyRetryDeliveryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

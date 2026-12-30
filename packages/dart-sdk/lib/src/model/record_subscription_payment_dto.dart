@@ -18,10 +18,8 @@ part 'record_subscription_payment_dto.g.dart';
 @BuiltValue()
 abstract class RecordSubscriptionPaymentDto
     implements
-        Built<
-          RecordSubscriptionPaymentDto,
-          RecordSubscriptionPaymentDtoBuilder
-        > {
+        Built<RecordSubscriptionPaymentDto,
+            RecordSubscriptionPaymentDtoBuilder> {
   @BuiltValueField(wireName: r'amount')
   String get amount;
 
@@ -35,9 +33,9 @@ abstract class RecordSubscriptionPaymentDto
 
   RecordSubscriptionPaymentDto._();
 
-  factory RecordSubscriptionPaymentDto([
-    void updates(RecordSubscriptionPaymentDtoBuilder b),
-  ]) = _$RecordSubscriptionPaymentDto;
+  factory RecordSubscriptionPaymentDto(
+          [void updates(RecordSubscriptionPaymentDtoBuilder b)]) =
+      _$RecordSubscriptionPaymentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordSubscriptionPaymentDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$RecordSubscriptionPaymentDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordSubscriptionPaymentDto,
-    _$RecordSubscriptionPaymentDto,
+    _$RecordSubscriptionPaymentDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$RecordSubscriptionPaymentDtoSerializer
     RecordSubscriptionPaymentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -115,9 +111,8 @@ class _$RecordSubscriptionPaymentDtoSerializer
         case r'method':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordSubscriptionPaymentDtoMethodEnum,
-            ),
+            specifiedType:
+                const FullType(RecordSubscriptionPaymentDtoMethodEnum),
           ) as RecordSubscriptionPaymentDtoMethodEnum;
           result.method = valueDes;
           break;

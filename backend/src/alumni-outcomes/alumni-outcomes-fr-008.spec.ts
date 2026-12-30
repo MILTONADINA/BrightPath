@@ -30,11 +30,20 @@ describe('FR-008 wire settlement independently disabled', () => {
   });
 
   it('every prerequisite present still denies with WIRE_SETTLEMENT_DISABLED only', () => {
-    expect(evaluateWirePrerequisites(REQUEST, FULL, NOW)).toEqual(['WIRE_SETTLEMENT_DISABLED']);
+    expect(evaluateWirePrerequisites(REQUEST, FULL, NOW)).toEqual([
+      'WIRE_SETTLEMENT_DISABLED',
+    ]);
   });
 
-  it.each(WIRE_PREREQUISITE_ELEMENTS.map((e) => [e]))('missing %s is named', (element) => {
-    const reasons = evaluateWirePrerequisites(REQUEST, { ...FULL, [element]: null }, NOW);
-    expect(reasons).toContain(`MISSING_${element.toUpperCase()}`);
-  });
+  it.each(WIRE_PREREQUISITE_ELEMENTS.map((e) => [e]))(
+    'missing %s is named',
+    (element) => {
+      const reasons = evaluateWirePrerequisites(
+        REQUEST,
+        { ...FULL, [element]: null },
+        NOW,
+      );
+      expect(reasons).toContain(`MISSING_${element.toUpperCase()}`);
+    },
+  );
 });

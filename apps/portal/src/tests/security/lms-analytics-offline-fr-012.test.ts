@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every analytics, cue, recognition and contest source and asserts none writes device storage.
 /**
  * FR-012 (feature-63 LMS analytics and recognition): analytics collection and
  * support cues are online-only server projections. No participation indicator,

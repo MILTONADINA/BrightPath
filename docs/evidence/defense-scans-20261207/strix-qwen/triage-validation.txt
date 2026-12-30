@@ -1,0 +1,33 @@
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+LOGIN_EVIDENCE: missing Fetch Metadata -> 403/error.unregistered; valid browser metadata plus {} -> 400/VALIDATION.FIELD_INVALID/error.unregistered
+RATE_STAGING: 40 requests to one status route; 40 HTTP 401, zero HTTP 429; no second burst
+CLEARED_SPOTS: CORS null-origin grant absent; static CSP/nosniff/DENY present; 404 has matching request id and no sampled internals; API CSP uniformity claim does not hold
+EXPECTED_RED: 6 failed, 2 passed, 8 total; all failures marked EXPECTED-FAIL; zero runtime-error suites or pending tests
+RATE_SOURCE_HTTP: short/medium/long and release pre-gate lack plain Retry-After; named Retry-After and earlier tier headers survive the shipped filter
+EXISTING_CONTROLS: 4 suites passed; 138 tests passed; zero failed or pending
+PRODUCTION_UNCHANGED: only the two SEC-028/SEC-029 HTTP spec additions differ under backend/src
+ORIGIN_SOURCE: d95aae0fe8b99130b51a79e6cb9e3adb2c2005b8; inspected production source and contracts unchanged from 744c0648c6
+TRIAGE_DOCUMENT: SEC-028 LOW and SEC-029 LOW proposals plus replacement T02 text present; no production fix claimed
+TRIAGE_EVIDENCE_VERIFIED

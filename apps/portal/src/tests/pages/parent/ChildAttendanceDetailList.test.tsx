@@ -47,11 +47,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ChildAttendanceDetailList', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('tells the parent there are no records this month, with no skeletons or rows', () => {
+    const { getByText, queryByTestId } = wrap(
       <ChildAttendanceDetailList attendanceRecords={[]} isLoading={false} />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('Attendance Details')).toBeTruthy();
+    expect(getByText('No attendance records found for this month.')).toBeTruthy();
+    expect(queryByTestId('skeleton')).toBeNull();
+    expect(queryByTestId('badge')).toBeNull();
   });
 
   it('shows skeletons when loading', () => {

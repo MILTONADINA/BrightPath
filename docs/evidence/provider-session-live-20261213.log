@@ -1,0 +1,71 @@
+$ python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && BP_PROVIDER_MEMORY_GUARD="$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/provider-session-logout.test.mjs
+OK level=1 swap_rate=0p/s available=78.1GB swap_used=0.7GB
+OK level=1 swap_rate=0p/s available=78.8GB swap_used=0.7GB
+PROVIDER_DOCKER up attempt=1 exit=0
+PROVIDER_DOCKER_STDERR up: Volume bp-job-fb-psess-63561_proof-data Creating
+ Volume bp-job-fb-psess-63561_db-config Creating
+ Network bp-job-fb-psess-63561_app Creating
+ Network bp-job-fb-psess-63561_data Creating
+ Volume bp-job-fb-psess-63561_db-config Created
+ Volume bp-job-fb-psess-63561_proof-data Created
+ Network bp-job-fb-psess-63561_app Created
+ Network bp-job-fb-psess-63561_data Created
+ Container bp-job-fb-psess-63561-db-1 Creating
+ Container bp-job-fb-psess-63561-db-1 Created
+ Container bp-job-fb-psess-63561-auth-1 Creating
+ Container bp-job-fb-psess-63561-auth-1 Created
+ Container bp-job-fb-psess-63561-db-1 Starting
+ Container bp-job-fb-psess-63561-db-1 Started
+ Container bp-job-fb-psess-63561-db-1 Waiting
+ Container bp-job-fb-psess-63561-db-1 Healthy
+ Container bp-job-fb-psess-63561-auth-1 Starting
+ Container bp-job-fb-psess-63561-auth-1 Started
+ Container bp-job-fb-psess-63561-db-1 Waiting
+ Container bp-job-fb-psess-63561-auth-1 Waiting
+ Container bp-job-fb-psess-63561-db-1 Healthy
+ Container bp-job-fb-psess-63561-auth-1 Healthy
+OK level=1 swap_rate=0p/s available=75.9GB swap_used=0.7GB
+PROVIDER_DOCKER port attempt=1 exit=0
+PROVIDER_DOCKER_STDERR port: (empty)
+OK level=1 swap_rate=0p/s available=75.4GB swap_used=0.7GB
+PROVIDER_DOCKER db-port attempt=1 exit=0
+PROVIDER_DOCKER_STDERR db-port: (empty)
+PROVIDER_READY pinned=O10 isolated=true
+SEC-059 provider_logout=204 unchanged_unexpired_bearer=401 next_request_ms=2 global_snapshot=401 local_revocations=0
+✔ SEC-059 provider-only logout refuses the unchanged unexpired bearer on the next NestJS request (3469.947ms)
+SEC-065 NOT REPRODUCED short_password_11=422 exact_minimum_12=200 readback=200
+OK level=1 swap_rate=0p/s available=75.5GB swap_used=0.7GB
+PROVIDER_DOCKER down attempt=1 exit=0
+PROVIDER_DOCKER_STDERR down: Container bp-job-fb-psess-63561-auth-1 Stopping
+ Container bp-job-fb-psess-63561-auth-1 Stopped
+ Container bp-job-fb-psess-63561-auth-1 Removing
+ Container bp-job-fb-psess-63561-auth-1 Removed
+ Container bp-job-fb-psess-63561-db-1 Stopping
+ Container bp-job-fb-psess-63561-db-1 Stopped
+ Container bp-job-fb-psess-63561-db-1 Removing
+ Container bp-job-fb-psess-63561-db-1 Removed
+ Network bp-job-fb-psess-63561_app Removing
+ Network bp-job-fb-psess-63561_data Removing
+ Volume bp-job-fb-psess-63561_proof-data Removing
+ Volume bp-job-fb-psess-63561_db-config Removing
+ Volume bp-job-fb-psess-63561_db-config Removed
+ Volume bp-job-fb-psess-63561_proof-data Removed
+ Network bp-job-fb-psess-63561_app Removed
+ Network bp-job-fb-psess-63561_data Removed
+OK level=1 swap_rate=0p/s available=74.3GB swap_used=0.7GB
+PROVIDER_DOCKER remaining attempt=1 exit=0
+PROVIDER_DOCKER_STDERR remaining: (empty)
+OK level=1 swap_rate=0p/s available=75.1GB swap_used=0.7GB
+PROVIDER_DOCKER volumes attempt=1 exit=0
+PROVIDER_DOCKER_STDERR volumes: (empty)
+PROVIDER_CLEANUP own_containers=0 own_volumes_removed=true
+✔ SEC-065 NOT REPRODUCED: provider refuses eleven characters and accepts twelve on the base settings (301.563667ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29967.175
+exit_code=0

@@ -43,18 +43,17 @@ part 'sync_record_controller_sync_record_create_request.g.dart';
 @BuiltValue()
 abstract class SyncRecordControllerSyncRecordCreateRequest
     implements
-        Built<
-          SyncRecordControllerSyncRecordCreateRequest,
-          SyncRecordControllerSyncRecordCreateRequestBuilder
-        > {
+        Built<SyncRecordControllerSyncRecordCreateRequest,
+            SyncRecordControllerSyncRecordCreateRequestBuilder> {
   /// One Of [SyncPushAttendanceDto], [SyncPushGradeDto], [SyncPushSecurityRoundDto]
   OneOf get oneOf;
 
   SyncRecordControllerSyncRecordCreateRequest._();
 
-  factory SyncRecordControllerSyncRecordCreateRequest([
-    void updates(SyncRecordControllerSyncRecordCreateRequestBuilder b),
-  ]) = _$SyncRecordControllerSyncRecordCreateRequest;
+  factory SyncRecordControllerSyncRecordCreateRequest(
+          [void updates(
+              SyncRecordControllerSyncRecordCreateRequestBuilder b)]) =
+      _$SyncRecordControllerSyncRecordCreateRequest;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncRecordControllerSyncRecordCreateRequestBuilder b) =>
@@ -62,7 +61,8 @@ abstract class SyncRecordControllerSyncRecordCreateRequest
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SyncRecordControllerSyncRecordCreateRequest>
-  get serializer => _$SyncRecordControllerSyncRecordCreateRequestSerializer();
+      get serializer =>
+          _$SyncRecordControllerSyncRecordCreateRequestSerializer();
 }
 
 class _$SyncRecordControllerSyncRecordCreateRequestSerializer
@@ -71,7 +71,7 @@ class _$SyncRecordControllerSyncRecordCreateRequestSerializer
   @override
   final Iterable<Type> types = const [
     SyncRecordControllerSyncRecordCreateRequest,
-    _$SyncRecordControllerSyncRecordCreateRequest,
+    _$SyncRecordControllerSyncRecordCreateRequest
   ];
 
   @override
@@ -90,10 +90,8 @@ class _$SyncRecordControllerSyncRecordCreateRequestSerializer
     FullType specifiedType = FullType.unspecified,
   }) {
     final oneOf = object.oneOf;
-    return serializers.serialize(
-      oneOf.value,
-      specifiedType: FullType(oneOf.valueType),
-    )!;
+    return serializers.serialize(oneOf.value,
+        specifiedType: FullType(oneOf.valueType))!;
   }
 
   @override
@@ -110,10 +108,8 @@ class _$SyncRecordControllerSyncRecordCreateRequestSerializer
       FullType(SyncPushSecurityRoundDto),
     ]);
     oneOfDataSrc = serialized;
-    result.oneOf = serializers.deserialize(
-      oneOfDataSrc,
-      specifiedType: targetType,
-    ) as OneOf;
+    result.oneOf = serializers.deserialize(oneOfDataSrc,
+        specifiedType: targetType) as OneOf;
     return result.build();
   }
 }
@@ -127,17 +123,18 @@ class SyncRecordControllerSyncRecordCreateRequestStatusEnum extends EnumClass {
       _$syncRecordControllerSyncRecordCreateRequestStatusEnum_issue;
 
   static Serializer<SyncRecordControllerSyncRecordCreateRequestStatusEnum>
-  get serializer =>
-      _$syncRecordControllerSyncRecordCreateRequestStatusEnumSerializer;
+      get serializer =>
+          _$syncRecordControllerSyncRecordCreateRequestStatusEnumSerializer;
 
   const SyncRecordControllerSyncRecordCreateRequestStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SyncRecordControllerSyncRecordCreateRequestStatusEnum>
-  get values => _$syncRecordControllerSyncRecordCreateRequestStatusEnumValues;
+      get values =>
+          _$syncRecordControllerSyncRecordCreateRequestStatusEnumValues;
   static SyncRecordControllerSyncRecordCreateRequestStatusEnum valueOf(
-    String name,
-  ) => _$syncRecordControllerSyncRecordCreateRequestStatusEnumValueOf(name);
+          String name) =>
+      _$syncRecordControllerSyncRecordCreateRequestStatusEnumValueOf(name);
 }
 
 class SyncRecordControllerSyncRecordCreateRequestClientIntentEnum
@@ -145,28 +142,28 @@ class SyncRecordControllerSyncRecordCreateRequestClientIntentEnum
   /// Explicit client write intent; omitted payloads retain strict replay semantics
   @BuiltValueEnumConst(wireName: r'overwrite')
   static const SyncRecordControllerSyncRecordCreateRequestClientIntentEnum
-  overwrite =
+      overwrite =
       _$syncRecordControllerSyncRecordCreateRequestClientIntentEnum_overwrite;
 
   /// Explicit client write intent; omitted payloads retain strict replay semantics
   @BuiltValueEnumConst(wireName: r'create')
   static const SyncRecordControllerSyncRecordCreateRequestClientIntentEnum
-  create = _$syncRecordControllerSyncRecordCreateRequestClientIntentEnum_create;
+      create =
+      _$syncRecordControllerSyncRecordCreateRequestClientIntentEnum_create;
 
   static Serializer<SyncRecordControllerSyncRecordCreateRequestClientIntentEnum>
-  get serializer =>
-      _$syncRecordControllerSyncRecordCreateRequestClientIntentEnumSerializer;
+      get serializer =>
+          _$syncRecordControllerSyncRecordCreateRequestClientIntentEnumSerializer;
 
   const SyncRecordControllerSyncRecordCreateRequestClientIntentEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<SyncRecordControllerSyncRecordCreateRequestClientIntentEnum>
-  get values =>
-      _$syncRecordControllerSyncRecordCreateRequestClientIntentEnumValues;
+      get values =>
+          _$syncRecordControllerSyncRecordCreateRequestClientIntentEnumValues;
   static SyncRecordControllerSyncRecordCreateRequestClientIntentEnum valueOf(
-    String name,
-  ) => _$syncRecordControllerSyncRecordCreateRequestClientIntentEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$syncRecordControllerSyncRecordCreateRequestClientIntentEnumValueOf(
+          name);
 }

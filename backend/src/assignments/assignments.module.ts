@@ -67,7 +67,10 @@ import {
     LmsAssignmentLegacyPathDeniedGuard,
     // No signed release profile exists (ADR-007 Proposed): the journey stays disabled.
     { provide: LMS_JOURNEY_PROFILE_RESOLVER, useValue: () => undefined },
-    { provide: LMS_JOURNEY_FILE_STATE_PORT, useClass: DisabledJourneyFileStatePort },
+    {
+      provide: LMS_JOURNEY_FILE_STATE_PORT,
+      useClass: DisabledJourneyFileStatePort,
+    },
   ],
   exports: [
     AssignmentsService,

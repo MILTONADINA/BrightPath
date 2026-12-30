@@ -22,6 +22,28 @@ import {
   emitSupportElevationStartedAlert,
 } from './security-principal-threat.helper';
 
+/** Shared native/browser ceiling, applied only after scoped capability checks. */
+export function assertImpersonationRoleCeiling(
+  impersonatorRoles: readonly { role: string }[],
+  targetRoles: readonly { role: string }[],
+  logger: Pick<Logger, 'warn'>,
+): void {
+  const impersonatorLevel = Math.min(
+    ...impersonatorRoles.map((r) => getRoleLevel(r.role)),
+    Infinity,
+  );
+  const targetLevel = Math.min(
+    ...targetRoles.map((r) => getRoleLevel(r.role)),
+    Infinity,
+  );
+  if (targetLevel <= impersonatorLevel) {
+    logger.warn('Impersonation blocked: target has equal or higher authority');
+    throw new ForbiddenException(
+      'Cannot impersonate a user with equal or higher authority than your own role',
+    );
+  }
+}
+
 @Injectable()
 export class ImpersonationService {
   private readonly logger = new Logger(ImpersonationService.name);
@@ -45,22 +67,11 @@ export class ImpersonationService {
         tenantId,
         allowGlobalPlatformAdmin,
       );
-      const impersonatorLevel = Math.min(
-        ...impersonatorRoles.map((r) => getRoleLevel(r.role)),
-        Infinity,
+      assertImpersonationRoleCeiling(
+        impersonatorRoles,
+        targetRoles,
+        this.logger,
       );
-      const targetLevel = Math.min(
-        ...targetRoles.map((r) => getRoleLevel(r.role)),
-        Infinity,
-      );
-      if (targetLevel <= impersonatorLevel) {
-        this.logger.warn(
-          `Impersonation blocked: admin ${adminId} (level ${impersonatorLevel}) attempted to impersonate ${data.targetUserId} (level ${targetLevel})`,
-        );
-        throw new ForbiddenException(
-          'Cannot impersonate a user with equal or higher authority than your own role',
-        );
-      }
       // Feature 82 FR-011: expiry is mandatory, server-clocked and capped.
       const startedAt = new Date();
       const expiresAt = computeSupportElevationExpiry(startedAt);
@@ -70,7 +81,9 @@ export class ImpersonationService {
         RETURNING id
       `;
       const sessionId = result?.[0]?.id;
-      emitSupportElevationStartedAlert(this.logger, sessionId, expiresAt);
+      // The start signal is emitted before the session is handed out; with a bound
+      // delivery seam a failed delivery fails the request (FR-011), never silently.
+      await emitSupportElevationStartedAlert(this.logger, sessionId, expiresAt);
       return {
         session: {
           id: sessionId,

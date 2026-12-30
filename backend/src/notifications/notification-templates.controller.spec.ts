@@ -44,10 +44,6 @@ describe('NotificationTemplatesController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('createNotification maps the dto to a single notification using JWT tenant', () => {
     notifications.createSingle.mockReturnValue({ id: 'n-1' });
     const user = { sub: 'u-1', tenant_id: 't-1' };

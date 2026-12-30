@@ -21,6 +21,8 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ResubmitCorrectionDto } from './dto/university-research-correction.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
+import { UniversityResearchCorrectionCycleView } from './dto/university-research-examination-response.dto';
 
 /**
  * UniversityResearchCorrectionController - FR-015 / US-77.8. The enrolled student
@@ -36,6 +38,7 @@ export class UniversityResearchCorrectionController {
 
   @Post(':id/corrections')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Resubmit corrections against the examined version (enrolled student)',
@@ -43,6 +46,7 @@ export class UniversityResearchCorrectionController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: UniversityResearchCorrectionCycleView,
     description: 'Correction cycle created or replayed',
   })
   @ApiResponse({ status: 400, description: 'Validation failed' })

@@ -6,6 +6,7 @@ import {
   RecognitionScope,
   RecognitionStore,
 } from './lms-analytics-recognition.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /** Audience permitted for every recognition award version (FR-008 / FR-009). */
 export const RECOGNITION_AUDIENCE = 'learner_and_authorised_staff';
@@ -122,8 +123,8 @@ export class RecognitionPrismaStore implements RecognitionStore {
    * current. Publication is therefore denied (CONSENT_STALE) until a consent
    * source exists; this fails closed rather than trusting a flag.
    */
-  async isConsentCurrent(): Promise<boolean> {
-    return false;
+  isConsentCurrent(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 
   async insertAwardVersion(
@@ -157,7 +158,7 @@ export class RecognitionPrismaStore implements RecognitionStore {
             permitted_from: permittedFrom,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: scope.tenantId,
             user_id: row.createdBy,

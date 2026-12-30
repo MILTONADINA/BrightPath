@@ -18,10 +18,8 @@ part 'update_accessibility_preferences_dto.g.dart';
 @BuiltValue()
 abstract class UpdateAccessibilityPreferencesDto
     implements
-        Built<
-          UpdateAccessibilityPreferencesDto,
-          UpdateAccessibilityPreferencesDtoBuilder
-        > {
+        Built<UpdateAccessibilityPreferencesDto,
+            UpdateAccessibilityPreferencesDtoBuilder> {
   /// Enable high contrast mode
   @BuiltValueField(wireName: r'high_contrast')
   bool? get highContrast;
@@ -40,9 +38,9 @@ abstract class UpdateAccessibilityPreferencesDto
 
   UpdateAccessibilityPreferencesDto._();
 
-  factory UpdateAccessibilityPreferencesDto([
-    void updates(UpdateAccessibilityPreferencesDtoBuilder b),
-  ]) = _$UpdateAccessibilityPreferencesDto;
+  factory UpdateAccessibilityPreferencesDto(
+          [void updates(UpdateAccessibilityPreferencesDtoBuilder b)]) =
+      _$UpdateAccessibilityPreferencesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateAccessibilityPreferencesDtoBuilder b) => b
@@ -61,7 +59,7 @@ class _$UpdateAccessibilityPreferencesDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateAccessibilityPreferencesDto,
-    _$UpdateAccessibilityPreferencesDto,
+    _$UpdateAccessibilityPreferencesDto
   ];
 
   @override
@@ -108,11 +106,9 @@ class _$UpdateAccessibilityPreferencesDtoSerializer
     UpdateAccessibilityPreferencesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

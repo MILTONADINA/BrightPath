@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertGradeDraftsAuthorable } from './grades-write-authority.helper';
 import { GradesCreateAssessmentDto } from './dto/create-assessment.dto';
 import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
@@ -16,7 +17,7 @@ import {
 import { assertAssessmentUpdatable } from './grades-assessment-update.guard';
 import { buildAssessmentUpdateData } from './grades-assessment-update-data.helper';
 import { aggregateAssessmentStatistics } from './assessment-stats.util';
-import { importAssessmentGradeRows } from './grades-import.helper';
+import { importAssessmentGrades } from './grades-import.helper';
 import { deleteGradesAssessment } from './grades-assessment-delete.helper';
 import { updateAssessmentWithGradeFloor } from '../assessments/assessment-grade-floor-update.helper';
 import { resolveTenantCalendarDateInput } from '../common/tenant-timezone.util';
@@ -189,10 +190,10 @@ export class GradesAssessmentsService {
     userId: string,
     roles?: string[],
   ) {
+    await assertGradeDraftsAuthorable(this.prisma, tenantId, userId, [id]);
     const caller = roles === undefined ? undefined : { userId, roles };
     const assessment = await this.findAssessmentById(id, tenantId, caller);
-    const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
-    const ctx = { assessment, tenantId, userId, gradeRanges, roles };
-    return importAssessmentGradeRows(this.gradesCrud, grades, ctx);
+    const ctx = { assessment, tenantId, userId, roles };
+    return importAssessmentGrades(this.gradesCrud, grades, ctx);
   }
 }

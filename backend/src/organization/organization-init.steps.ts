@@ -2,6 +2,8 @@ import { Prisma } from '@prisma/client';
 import { NotFoundException } from '@nestjs/common';
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
 import { mergeJsonbColumn } from '../common/jsonb-merge.util';
+import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
+import { ensureAcceptedInviteeMirror } from '../identity/identity-invitation-accept-user-mirror.helper';
 
 export interface PostRpcParams {
   userId: string;
@@ -59,6 +61,10 @@ export async function applyPostRpcConfiguration(
     throw new NotFoundException('Root organization not found in tenant');
   }
 
+  // Feature 30 FR-075: the founder is the actor of every later write, and
+  // audit_logs.user_id references public.users. Idempotent on a resume.
+  await ensureAcceptedInviteeMirror(tx, userId, tenantId);
+
   await tx.organizations.update({
     where: { id: organization.id },
     data: {
@@ -94,6 +100,7 @@ export async function applyPostRpcConfiguration(
     },
   });
 
+  await declareProfileTenantBinding(tx, 'tenant_onboarding');
   await tx.profiles.upsert({
     where: { id: userId },
     create: {

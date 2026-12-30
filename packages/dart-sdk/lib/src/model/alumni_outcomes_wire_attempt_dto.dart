@@ -22,10 +22,8 @@ part 'alumni_outcomes_wire_attempt_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesWireAttemptDto
     implements
-        Built<
-          AlumniOutcomesWireAttemptDto,
-          AlumniOutcomesWireAttemptDtoBuilder
-        > {
+        Built<AlumniOutcomesWireAttemptDto,
+            AlumniOutcomesWireAttemptDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -51,9 +49,9 @@ abstract class AlumniOutcomesWireAttemptDto
 
   AlumniOutcomesWireAttemptDto._();
 
-  factory AlumniOutcomesWireAttemptDto([
-    void updates(AlumniOutcomesWireAttemptDtoBuilder b),
-  ]) = _$AlumniOutcomesWireAttemptDto;
+  factory AlumniOutcomesWireAttemptDto(
+          [void updates(AlumniOutcomesWireAttemptDtoBuilder b)]) =
+      _$AlumniOutcomesWireAttemptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesWireAttemptDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$AlumniOutcomesWireAttemptDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesWireAttemptDto,
-    _$AlumniOutcomesWireAttemptDto,
+    _$AlumniOutcomesWireAttemptDto
   ];
 
   @override
@@ -124,11 +122,9 @@ class _$AlumniOutcomesWireAttemptDtoSerializer
     AlumniOutcomesWireAttemptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -153,9 +149,8 @@ class _$AlumniOutcomesWireAttemptDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOutcomesWireAttemptDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniOutcomesWireAttemptDtoStateEnum),
           ) as AlumniOutcomesWireAttemptDtoStateEnum;
           result.state = valueDes;
           break;

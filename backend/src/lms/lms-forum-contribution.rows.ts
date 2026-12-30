@@ -32,7 +32,9 @@ type Db = PrismaService | Prisma.TransactionClient;
  * School predicate for typed queries: the caller's scoped schools, or every
  * school of the tenant for a tenant-wide grant. Always paired with tenant_id.
  */
-export function schoolWhere(actor: LmsForumActor): { in: string[] } | undefined {
+export function schoolWhere(
+  actor: LmsForumActor,
+): { in: string[] } | undefined {
   return actor.roleScope.tenantWide
     ? undefined
     : { in: actor.roleScope.organizationIds };
@@ -68,7 +70,10 @@ export async function loadActiveForum(
   });
   if (!gate.ok) {
     if (gate.refusal !== 'FORUM_NOT_ACTIVE') return forumNotFound();
-    throw new DomainException(ErrorCode.FORUM_NOT_ACTIVE, 'The forum is not active');
+    throw new DomainException(
+      ErrorCode.FORUM_NOT_ACTIVE,
+      'The forum is not active',
+    );
   }
   return { forum, organizationId: forum.organization_id as string, roles };
 }

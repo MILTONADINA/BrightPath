@@ -27,9 +27,9 @@ abstract class InstitutionRulesGradingDto
 
   InstitutionRulesGradingDto._();
 
-  factory InstitutionRulesGradingDto([
-    void updates(InstitutionRulesGradingDtoBuilder b),
-  ]) = _$InstitutionRulesGradingDto;
+  factory InstitutionRulesGradingDto(
+          [void updates(InstitutionRulesGradingDtoBuilder b)]) =
+      _$InstitutionRulesGradingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesGradingDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$InstitutionRulesGradingDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesGradingDto,
-    _$InstitutionRulesGradingDto,
+    _$InstitutionRulesGradingDto
   ];
 
   @override
@@ -66,9 +66,8 @@ class _$InstitutionRulesGradingDtoSerializer
       yield r'bands';
       yield serializers.serialize(
         object.bands,
-        specifiedType: const FullType.nullable(BuiltList, [
-          FullType(InstitutionRulesGradeBandDto),
-        ]),
+        specifiedType: const FullType.nullable(
+            BuiltList, [FullType(InstitutionRulesGradeBandDto)]),
       );
     }
   }
@@ -79,11 +78,9 @@ class _$InstitutionRulesGradingDtoSerializer
     InstitutionRulesGradingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -109,9 +106,8 @@ class _$InstitutionRulesGradingDtoSerializer
         case r'bands':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(InstitutionRulesGradeBandDto),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltList, [FullType(InstitutionRulesGradeBandDto)]),
           ) as BuiltList<InstitutionRulesGradeBandDto>?;
           if (valueDes == null) continue;
           result.bands.replace(valueDes);

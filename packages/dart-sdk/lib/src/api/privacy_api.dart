@@ -9,7 +9,6 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'dart:typed_data';
-
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/privacy_appeal_rights_case_dto.dart';
 import 'package:brightpath_api/src/model/privacy_append_correction_dto.dart';
@@ -23,9 +22,16 @@ import 'package:brightpath_api/src/model/privacy_prepare_rights_export_dto.dart'
 import 'package:brightpath_api/src/model/privacy_record_work_item_attempt_dto.dart';
 import 'package:brightpath_api/src/model/privacy_redeem_rights_export_dto.dart';
 import 'package:brightpath_api/src/model/privacy_verify_rights_case_dto.dart';
+import 'package:brightpath_api/src/model/processing_restrictions_controller_apply201_response.dart';
 import 'package:brightpath_api/src/model/processing_restrictions_controller_check200_response.dart';
+import 'package:brightpath_api/src/model/processing_restrictions_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/rights_case_export_controller_issue201_response.dart';
 import 'package:brightpath_api/src/model/rights_case_export_controller_prepare200_response.dart';
+import 'package:brightpath_api/src/model/rights_case_fulfilment_controller_append_correction201_response.dart';
+import 'package:brightpath_api/src/model/rights_case_fulfilment_controller_close200_response.dart';
+import 'package:brightpath_api/src/model/rights_case_fulfilment_controller_record_attempt200_response.dart';
+import 'package:brightpath_api/src/model/rights_cases_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/rights_cases_controller_verify200_response.dart';
 import 'package:brightpath_api/src/model/telemetry_signal_health_controller_get_health200_response.dart';
 
 class PrivacyApi {
@@ -48,9 +54,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProcessingRestrictionsControllerApply201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> processingRestrictionsControllerApply({
+  Future<Response<ProcessingRestrictionsControllerApply201Response>>
+      processingRestrictionsControllerApply({
     required String idempotencyKey,
     required PrivacyApplyRestrictionDto privacyApplyRestrictionDto,
     CancelToken? cancelToken,
@@ -67,7 +74,10 @@ class PrivacyApi {
         r'Idempotency-Key': idempotencyKey,
         ...?headers,
       },
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -76,13 +86,14 @@ class PrivacyApi {
 
     try {
       const _type = FullType(PrivacyApplyRestrictionDto);
-      _bodyData = _serializers.serialize(
-        privacyApplyRestrictionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyApplyRestrictionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -98,7 +109,37 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProcessingRestrictionsControllerApply201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ProcessingRestrictionsControllerApply201Response),
+            ) as ProcessingRestrictionsControllerApply201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProcessingRestrictionsControllerApply201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Would this dependent operation stop at the restriction boundary?
@@ -116,7 +157,7 @@ class PrivacyApi {
   /// Returns a [Future] containing a [Response] with a [ProcessingRestrictionsControllerCheck200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProcessingRestrictionsControllerCheck200Response>>
-  processingRestrictionsControllerCheck({
+      processingRestrictionsControllerCheck({
     required PrivacyCheckRestrictionDto privacyCheckRestrictionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -128,8 +169,13 @@ class PrivacyApi {
     final _path = r'/api/v1/privacy/restrictions/check';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -138,13 +184,14 @@ class PrivacyApi {
 
     try {
       const _type = FullType(PrivacyCheckRestrictionDto);
-      _bodyData = _serializers.serialize(
-        privacyCheckRestrictionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyCheckRestrictionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -169,8 +216,7 @@ class PrivacyApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProcessingRestrictionsControllerCheck200Response,
-              ),
+                  ProcessingRestrictionsControllerCheck200Response),
             ) as ProcessingRestrictionsControllerCheck200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -208,9 +254,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProcessingRestrictionsControllerApply201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> processingRestrictionsControllerLift({
+  Future<Response<ProcessingRestrictionsControllerApply201Response>>
+      processingRestrictionsControllerLift({
     required String id,
     required String idempotencyKey,
     required PrivacyLiftRestrictionDto privacyLiftRestrictionDto,
@@ -222,18 +269,19 @@ class PrivacyApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/privacy/restrictions/{id}/lift'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
         r'Idempotency-Key': idempotencyKey,
         ...?headers,
       },
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -242,13 +290,14 @@ class PrivacyApi {
 
     try {
       const _type = FullType(PrivacyLiftRestrictionDto);
-      _bodyData = _serializers.serialize(
-        privacyLiftRestrictionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyLiftRestrictionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -264,7 +313,37 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProcessingRestrictionsControllerApply201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ProcessingRestrictionsControllerApply201Response),
+            ) as ProcessingRestrictionsControllerApply201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProcessingRestrictionsControllerApply201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List restrictions in the caller scope (keyset, at most 100)
@@ -282,9 +361,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProcessingRestrictionsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> processingRestrictionsControllerList({
+  Future<Response<ProcessingRestrictionsControllerList200Response>>
+      processingRestrictionsControllerList({
     num? limit = 25,
     String? cursor,
     String? subjectRef,
@@ -299,36 +379,29 @@ class PrivacyApi {
     final _path = r'/api/v1/privacy/restrictions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (subjectRef != null)
         r'subject_ref': encodeQueryParameter(
-          _serializers,
-          subjectRef,
-          const FullType(String),
-        ),
+            _serializers, subjectRef, const FullType(String)),
       if (activeOnly != null)
         r'active_only': encodeQueryParameter(
-          _serializers,
-          activeOnly,
-          const FullType(bool),
-        ),
+            _serializers, activeOnly, const FullType(bool)),
     };
 
     final _response = await _dio.request<Object>(
@@ -340,7 +413,37 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProcessingRestrictionsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ProcessingRestrictionsControllerList200Response),
+            ) as ProcessingRestrictionsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProcessingRestrictionsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Issue the single-use, short-lived export capability bound to requester and case
@@ -359,10 +462,10 @@ class PrivacyApi {
   /// Returns a [Future] containing a [Response] with a [RightsCaseExportControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RightsCaseExportControllerIssue201Response>>
-  rightsCaseExportControllerIssue({
+      rightsCaseExportControllerIssue({
     required String id,
     required PrivacyIssueRightsExportCapabilityDto
-    privacyIssueRightsExportCapabilityDto,
+        privacyIssueRightsExportCapabilityDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -373,19 +476,18 @@ class PrivacyApi {
     final _path =
         r'/api/v1/privacy/rights-cases/{id}/access-export/capabilities'
             .replaceAll(
-              '{'
-              r'id'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                id,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -394,13 +496,14 @@ class PrivacyApi {
 
     try {
       const _type = FullType(PrivacyIssueRightsExportCapabilityDto);
-      _bodyData = _serializers.serialize(
-        privacyIssueRightsExportCapabilityDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyIssueRightsExportCapabilityDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -424,9 +527,8 @@ class PrivacyApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RightsCaseExportControllerIssue201Response,
-              ),
+              specifiedType:
+                  const FullType(RightsCaseExportControllerIssue201Response),
             ) as RightsCaseExportControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -467,7 +569,7 @@ class PrivacyApi {
   /// Returns a [Future] containing a [Response] with a [RightsCaseExportControllerPrepare200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RightsCaseExportControllerPrepare200Response>>
-  rightsCaseExportControllerPrepare({
+      rightsCaseExportControllerPrepare({
     required String id,
     required String idempotencyKey,
     required PrivacyPrepareRightsExportDto privacyPrepareRightsExportDto,
@@ -479,18 +581,19 @@ class PrivacyApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/privacy/rights-cases/{id}/access-export'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
         r'Idempotency-Key': idempotencyKey,
         ...?headers,
       },
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -499,13 +602,14 @@ class PrivacyApi {
 
     try {
       const _type = FullType(PrivacyPrepareRightsExportDto);
-      _bodyData = _serializers.serialize(
-        privacyPrepareRightsExportDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyPrepareRightsExportDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -529,9 +633,8 @@ class PrivacyApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                RightsCaseExportControllerPrepare200Response,
-              ),
+              specifiedType:
+                  const FullType(RightsCaseExportControllerPrepare200Response),
             ) as RightsCaseExportControllerPrepare200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -582,8 +685,13 @@ class PrivacyApi {
     final _options = Options(
       method: r'POST',
       responseType: ResponseType.bytes,
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -592,13 +700,14 @@ class PrivacyApi {
 
     try {
       const _type = FullType(PrivacyRedeemRightsExportDto);
-      _bodyData = _serializers.serialize(
-        privacyRedeemRightsExportDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyRedeemRightsExportDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -655,9 +764,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RightsCaseFulfilmentControllerAppendCorrection201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rightsCaseFulfilmentControllerAppendCorrection({
+  Future<Response<RightsCaseFulfilmentControllerAppendCorrection201Response>>
+      rightsCaseFulfilmentControllerAppendCorrection({
     required String id,
     required String idempotencyKey,
     required PrivacyAppendCorrectionDto privacyAppendCorrectionDto,
@@ -669,18 +779,19 @@ class PrivacyApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/privacy/rights-cases/{id}/corrections'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
         r'Idempotency-Key': idempotencyKey,
         ...?headers,
       },
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -689,13 +800,14 @@ class PrivacyApi {
 
     try {
       const _type = FullType(PrivacyAppendCorrectionDto);
-      _bodyData = _serializers.serialize(
-        privacyAppendCorrectionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyAppendCorrectionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -711,7 +823,37 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RightsCaseFulfilmentControllerAppendCorrection201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  RightsCaseFulfilmentControllerAppendCorrection201Response),
+            ) as RightsCaseFulfilmentControllerAppendCorrection201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RightsCaseFulfilmentControllerAppendCorrection201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Close the case with an immutable copy-by-copy receipt
@@ -728,9 +870,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RightsCaseFulfilmentControllerClose200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rightsCaseFulfilmentControllerClose({
+  Future<Response<RightsCaseFulfilmentControllerClose200Response>>
+      rightsCaseFulfilmentControllerClose({
     required String id,
     required String idempotencyKey,
     required PrivacyCloseRightsCaseDto privacyCloseRightsCaseDto,
@@ -742,18 +885,19 @@ class PrivacyApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/privacy/rights-cases/{id}/close'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
         r'Idempotency-Key': idempotencyKey,
         ...?headers,
       },
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -762,13 +906,14 @@ class PrivacyApi {
 
     try {
       const _type = FullType(PrivacyCloseRightsCaseDto);
-      _bodyData = _serializers.serialize(
-        privacyCloseRightsCaseDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyCloseRightsCaseDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -784,7 +929,37 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RightsCaseFulfilmentControllerClose200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  RightsCaseFulfilmentControllerClose200Response),
+            ) as RightsCaseFulfilmentControllerClose200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RightsCaseFulfilmentControllerClose200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record one work-item attempt (idempotent per attempt id)
@@ -802,9 +977,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RightsCaseFulfilmentControllerRecordAttempt200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rightsCaseFulfilmentControllerRecordAttempt({
+  Future<Response<RightsCaseFulfilmentControllerRecordAttempt200Response>>
+      rightsCaseFulfilmentControllerRecordAttempt({
     required String id,
     required String store,
     required String idempotencyKey,
@@ -819,32 +995,24 @@ class PrivacyApi {
     final _path =
         r'/api/v1/privacy/rights-cases/{id}/work-items/{store}/attempts'
             .replaceAll(
-              '{'
-              r'id'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                id,
-                const FullType(String),
-              ).toString(),
-            )
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString())
             .replaceAll(
-              '{'
-              r'store'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                store,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'store' '}',
+                encodeQueryParameter(
+                        _serializers, store, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
         r'Idempotency-Key': idempotencyKey,
         ...?headers,
       },
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -853,13 +1021,14 @@ class PrivacyApi {
 
     try {
       const _type = FullType(PrivacyRecordWorkItemAttemptDto);
-      _bodyData = _serializers.serialize(
-        privacyRecordWorkItemAttemptDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyRecordWorkItemAttemptDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -875,7 +1044,37 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RightsCaseFulfilmentControllerRecordAttempt200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  RightsCaseFulfilmentControllerRecordAttempt200Response),
+            ) as RightsCaseFulfilmentControllerRecordAttempt200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RightsCaseFulfilmentControllerRecordAttempt200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record an appeal against a decision or closure
@@ -892,9 +1091,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RightsCasesControllerVerify200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rightsCasesControllerAppeal({
+  Future<Response<RightsCasesControllerVerify200Response>>
+      rightsCasesControllerAppeal({
     required String id,
     required String idempotencyKey,
     required PrivacyAppealRightsCaseDto privacyAppealRightsCaseDto,
@@ -906,18 +1106,19 @@ class PrivacyApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/privacy/rights-cases/{id}/appeal'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
         r'Idempotency-Key': idempotencyKey,
         ...?headers,
       },
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -926,13 +1127,14 @@ class PrivacyApi {
 
     try {
       const _type = FullType(PrivacyAppealRightsCaseDto);
-      _bodyData = _serializers.serialize(
-        privacyAppealRightsCaseDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyAppealRightsCaseDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -948,7 +1150,37 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RightsCasesControllerVerify200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(RightsCasesControllerVerify200Response),
+            ) as RightsCasesControllerVerify200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RightsCasesControllerVerify200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Decide the case and plan its per-store work items
@@ -965,9 +1197,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RightsCasesControllerVerify200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rightsCasesControllerDecide({
+  Future<Response<RightsCasesControllerVerify200Response>>
+      rightsCasesControllerDecide({
     required String id,
     required String idempotencyKey,
     required PrivacyDecideRightsCaseDto privacyDecideRightsCaseDto,
@@ -979,18 +1212,19 @@ class PrivacyApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/privacy/rights-cases/{id}/decide'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
         r'Idempotency-Key': idempotencyKey,
         ...?headers,
       },
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -999,13 +1233,14 @@ class PrivacyApi {
 
     try {
       const _type = FullType(PrivacyDecideRightsCaseDto);
-      _bodyData = _serializers.serialize(
-        privacyDecideRightsCaseDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyDecideRightsCaseDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1021,7 +1256,37 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RightsCasesControllerVerify200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(RightsCasesControllerVerify200Response),
+            ) as RightsCasesControllerVerify200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RightsCasesControllerVerify200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List rights cases in the caller scope (keyset, at most 100)
@@ -1039,9 +1304,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RightsCasesControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rightsCasesControllerList({
+  Future<Response<RightsCasesControllerList200Response>>
+      rightsCasesControllerList({
     num? limit = 25,
     String? cursor,
     String? status,
@@ -1056,36 +1322,29 @@ class PrivacyApi {
     final _path = r'/api/v1/privacy/rights-cases';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
       if (caseType != null)
         r'case_type': encodeQueryParameter(
-          _serializers,
-          caseType,
-          const FullType(String),
-        ),
+            _serializers, caseType, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1097,7 +1356,37 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RightsCasesControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(RightsCasesControllerList200Response),
+            ) as RightsCasesControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RightsCasesControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record identity and authority; unrelated requesters are denied without disclosure
@@ -1114,9 +1403,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RightsCasesControllerVerify200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rightsCasesControllerVerify({
+  Future<Response<RightsCasesControllerVerify200Response>>
+      rightsCasesControllerVerify({
     required String id,
     required String idempotencyKey,
     required PrivacyVerifyRightsCaseDto privacyVerifyRightsCaseDto,
@@ -1128,18 +1418,19 @@ class PrivacyApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/privacy/rights-cases/{id}/verify'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
         r'Idempotency-Key': idempotencyKey,
         ...?headers,
       },
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -1148,13 +1439,14 @@ class PrivacyApi {
 
     try {
       const _type = FullType(PrivacyVerifyRightsCaseDto);
-      _bodyData = _serializers.serialize(
-        privacyVerifyRightsCaseDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(privacyVerifyRightsCaseDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1170,7 +1462,37 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RightsCasesControllerVerify200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(RightsCasesControllerVerify200Response),
+            ) as RightsCasesControllerVerify200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RightsCasesControllerVerify200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Missing-signal and SLO state per inventoried signal
@@ -1187,7 +1509,7 @@ class PrivacyApi {
   /// Returns a [Future] containing a [Response] with a [TelemetrySignalHealthControllerGetHealth200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TelemetrySignalHealthControllerGetHealth200Response>>
-  telemetrySignalHealthControllerGetHealth({
+      telemetrySignalHealthControllerGetHealth({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1198,8 +1520,13 @@ class PrivacyApi {
     final _path = r'/api/v1/privacy/telemetry/signals/health';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
@@ -1220,8 +1547,7 @@ class PrivacyApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TelemetrySignalHealthControllerGetHealth200Response,
-              ),
+                  TelemetrySignalHealthControllerGetHealth200Response),
             ) as TelemetrySignalHealthControllerGetHealth200Response;
     } catch (error, stackTrace) {
       throw DioException(

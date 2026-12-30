@@ -13,6 +13,7 @@ import {
   LEGACY_PROMPT_ADMISSION_KEY,
   LegacyPromptAdmissionGuard,
 } from './legacy-prompt-admission.guard';
+import type { PromptDispatchAdmission } from './prompt-dispatch-admission.helper';
 
 const T = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -200,13 +201,29 @@ describe('FR-005 (BP-BLUEPRINT-0450-PROMPT-001) legacy prompt routes are their o
       });
     });
 
-    it('an exact current PROMPT decision admits and records only the decision id', async () => {
+    it('an exact current PROMPT decision records its id and immutable non-secret dispatch facts', async () => {
       const h = harness(route, [
         decisionRow(route, 'COLLECTION'),
         decisionRow(route, 'PROMPT'),
       ]);
       await expect(h.guard.canActivate(h.context)).resolves.toBe(true);
       expect(h.request.promptAdmissionDecisionId).toBe('dec-prompt');
+      const bound = h.request
+        .promptDispatchAdmission as PromptDispatchAdmission;
+      expect(bound).toEqual({
+        tenantId: T,
+        invoiceId: INVOICE,
+        decisionId: 'dec-prompt',
+        context: {
+          organizationId: SCHOOL,
+          accountRef: route.account,
+          environment: 'SANDBOX',
+          country: route.country,
+          currency: route.currency,
+        },
+      });
+      expect(Object.isFrozen(bound)).toBe(true);
+      expect(Object.isFrozen(bound.context)).toBe(true);
       expect(h.prisma.audit_logs.create).not.toHaveBeenCalled();
       // Decisions are read with explicit tenant AND school predicates.
       expect(

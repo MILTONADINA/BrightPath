@@ -106,9 +106,9 @@ export type VersionHistory = Record<string, Record<number, SchedulePolicy>>;
 
 export function recordVersions(history: VersionHistory, policies: SchedulePolicy[]): VersionHistory {
   if (!policies.length) return history;
-  const next: VersionHistory = { ...history };
+  let next: VersionHistory = { ...history };
   for (const p of policies) {
-    next[p.policy_key] = { ...(next[p.policy_key] ?? {}), [p.version]: p };
+    next = { ...next, [p.policy_key]: { ...(next[p.policy_key] ?? {}), [p.version]: p } };
   }
   return next;
 }

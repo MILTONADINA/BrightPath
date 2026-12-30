@@ -33,6 +33,7 @@ function matches(row: Row, where: Row): boolean {
     if (value && typeof value === 'object' && !(value instanceof Date)) {
       const op = value as Record<string, unknown>;
       if ('in' in op) return (op.in as unknown[]).includes(actual);
+      if ('not' in op) return actual !== op.not;
       if ('lte' in op) return (actual as Date) <= (op.lte as Date);
       if ('gt' in op) return (actual as Date) > (op.gt as Date);
       if ('gte' in op || 'lt' in op) {
@@ -173,6 +174,9 @@ export function buildFake(options: FakeOptions = {}): Fake {
           released_at: null,
           // FR-013: the nullable column defaults to null, as in the database.
           delivery_state: null,
+          // effect_id defaults to gen_random_uuid() in the database (@db.Uuid):
+          // unique per row and UUID-shaped, as a provider echoes it back.
+          effect_id: `00000000-0000-4000-8000-${String(seq).padStart(12, '0')}`,
           created_at: new Date(),
           ...data,
         });

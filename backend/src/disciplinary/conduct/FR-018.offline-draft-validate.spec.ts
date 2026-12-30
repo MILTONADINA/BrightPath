@@ -38,7 +38,11 @@ describe('FR-018 offline draft validation (server contract)', () => {
   const service = new ConductOfflineDraftService();
 
   it('accepts a well-formed typed draft intent', async () => {
-    expect(await shapeErrors({ items: [draft({ studentRef: INTENT_B, reporterContact: 'staff room' })] })).toEqual([]);
+    expect(
+      await shapeErrors({
+        items: [draft({ studentRef: INTENT_B, reporterContact: 'staff room' })],
+      }),
+    ).toEqual([]);
   });
 
   it.each([
@@ -53,14 +57,22 @@ describe('FR-018 offline draft validation (server contract)', () => {
   });
 
   it('bounds the batch and refuses an empty one', async () => {
-    const many = Array.from({ length: CONDUCT_OFFLINE_DRAFT_MAX_ITEMS + 1 }, () => draft());
+    const many = Array.from(
+      { length: CONDUCT_OFFLINE_DRAFT_MAX_ITEMS + 1 },
+      () => draft(),
+    );
     expect((await shapeErrors({ items: many })).length).toBeGreaterThan(0);
     expect((await shapeErrors({ items: [] })).length).toBeGreaterThan(0);
   });
 
   it('refuses a non-uuid intent and a malformed instant', async () => {
-    expect((await shapeErrors({ items: [draft({ intent_id: 'abc' })] })).length).toBeGreaterThan(0);
-    expect((await shapeErrors({ items: [draft({ occurredAt: 'yesterday' })] })).length).toBeGreaterThan(0);
+    expect(
+      (await shapeErrors({ items: [draft({ intent_id: 'abc' })] })).length,
+    ).toBeGreaterThan(0);
+    expect(
+      (await shapeErrors({ items: [draft({ occurredAt: 'yesterday' })] }))
+        .length,
+    ).toBeGreaterThan(0);
   });
 
   it('answers one result per item with cross-field issues', () => {
@@ -90,7 +102,9 @@ describe('FR-018 offline draft validation (server contract)', () => {
   });
 
   it('flags a report instant beyond clock skew and a duplicated intent', () => {
-    const future = new Date(NOW.getTime() + CONDUCT_DRAFT_CLOCK_SKEW_MS + 60_000).toISOString();
+    const future = new Date(
+      NOW.getTime() + CONDUCT_DRAFT_CLOCK_SKEW_MS + 60_000,
+    ).toISOString();
     const result = service.validate(
       {
         items: [draft({ reportedAt: future }), draft()],
@@ -98,7 +112,10 @@ describe('FR-018 offline draft validation (server contract)', () => {
       NOW,
     );
     expect(result.results[0].issues).toEqual(
-      expect.arrayContaining(['REPORTED_IN_FUTURE', 'DUPLICATE_INTENT_IN_BATCH']),
+      expect.arrayContaining([
+        'REPORTED_IN_FUTURE',
+        'DUPLICATE_INTENT_IN_BATCH',
+      ]),
     );
     expect(result.results[1].issues).toEqual(['DUPLICATE_INTENT_IN_BATCH']);
   });
@@ -106,7 +123,9 @@ describe('FR-018 offline draft validation (server contract)', () => {
   it('a small clock skew is not a future report', () => {
     const skewed = new Date(NOW.getTime() + 60_000).toISOString();
     const result = service.validate(
-      { items: [draft({ reportedAt: skewed })] } as ConductOfflineDraftValidateDto,
+      {
+        items: [draft({ reportedAt: skewed })],
+      } as ConductOfflineDraftValidateDto,
       NOW,
     );
     expect(result.results[0].valid).toBe(true);

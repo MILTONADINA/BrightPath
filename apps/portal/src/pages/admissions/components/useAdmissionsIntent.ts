@@ -2,8 +2,9 @@
  * One user intent = one stable `intent_id` (also sent as `Idempotency-Key`).
  *
  * - The id is generated once, the first time the user submits a given body.
- * - A retry after a lost response reuses the SAME id and the SAME body, so the
- *   backend replays the original outcome instead of creating a second effect.
+ * - A retry after a lost response, a 408 or a 5xx with no known refusal code
+ *   (INV-VERIFY-191) reuses the SAME id and the SAME body, so the backend
+ *   replays the original outcome instead of creating a second effect.
  * - While an attempt is unconfirmed, a different body is refused until the user
  *   retries or discards it, so an edit can never silently become a duplicate.
  * - After a confirmed success or a definitive refusal the next submit is a new intent.
@@ -12,6 +13,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { classifyAdmissionsError, type AdmissionsErrorInfo } from './admissions-errors';
 import { ADMISSIONS_MESSAGES } from './admissions-messages';
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 export type AdmissionsIntentStatus = 'idle' | 'submitting' | 'succeeded' | 'unconfirmed' | 'failed';
 
@@ -28,6 +30,13 @@ function newIntentId(): string {
   }
   // Fallback keeps the id unique per device session; the server still binds it to actor and scope.
   return `intent-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/** A save failure: a known refusal stays a refusal; an unknown 408/5xx is ambiguous. */
+function classifySaveFailure(error: unknown): AdmissionsErrorInfo {
+  const info = classifyAdmissionsError(error);
+  if (info.kind !== 'failed' || !isSaveOutcomeUnknown(error)) return info;
+  return { kind: 'ambiguous', code: info.code, message: ADMISSIONS_MESSAGES.notConfirmed };
 }
 
 const sameBody = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -49,7 +58,7 @@ export function useAdmissionsIntent<B, R>(send: (intentId: string, body: B) => P
         setState({ status: 'succeeded', result, error: null, intentId: id });
         return result;
       } catch (error) {
-        const info = classifyAdmissionsError(error);
+        const info = classifySaveFailure(error);
         // Only an ambiguous failure keeps the intent for a same-id retry.
         if (info.kind !== 'ambiguous') intent.current = null;
         setState({

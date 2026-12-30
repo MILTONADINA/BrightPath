@@ -3,6 +3,19 @@
 Status: PROPOSAL — design only; no implementation, scope exception, provider
 activation or release approval is established by this document.
 
+## CTO-MAIL-ADMISSION-001 implementation checkpoint (not approval)
+
+| Requirement | Implemented boundary and verification | Remaining prerequisite |
+| --- | --- | --- |
+| ESE-01 / ESE-05 | Exact signed child admission before source reads and before initiation; `production-mail-admission.spec.ts` exercises both states with in-memory practice signatures | Accepted ADR-007 amendment, real parent/child catalogue bindings, tenant invitation funding and complete admitted route proof |
+| ESE-02 / ESE-03 | Existing durable issuance/effect/CAS identity retained; stable Resend effect key; bounded pre-send retries; definitive non-delivery recorded as FAILED; timeout and HTTP 408/409 stay INDETERMINATE | Crash-recoverable delivery outbox is NOT implemented by process-local secret custody; encrypted payload/retention and atomic source/enqueue remain required before that claim |
+| ESE-04 | Default production refusal is registered RELEASE.OPERATION.DISABLED; no SMTP fallback; Resend selection checked against signed transport admission | Live delivery, authenticated provider reconciliation and deployment evidence |
+
+This checkpoint does not change the proposal's authority. The draft amendment is
+`docs/architecture/ADR/ADR-007-AMENDMENT-3-PRE-PRINCIPAL-CEREMONIES.draft.md`.
+No accepted ADR, signed profile, catalogue admission or production activation is
+changed. Guardians and emailed MFA/OTP are not enabled by this work.
+
 ## Problem and source boundary
 
 `backend/src/communication/email/email-sender.service.ts:40` accepts optional

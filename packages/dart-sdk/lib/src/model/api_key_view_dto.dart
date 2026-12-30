@@ -152,11 +152,9 @@ class _$ApiKeyViewDtoSerializer implements PrimitiveSerializer<ApiKeyViewDto> {
     ApiKeyViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

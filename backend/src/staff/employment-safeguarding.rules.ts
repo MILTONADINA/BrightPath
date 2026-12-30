@@ -74,7 +74,10 @@ export function assertEscalatorIsNotReporter(
 export function custodyColumns(input: {
   evidence_custody_ref?: string;
   evidence_custodian_user_id?: string;
-}): { evidence_custody_ref: string | null; evidence_custodian_user_id: string | null } {
+}): {
+  evidence_custody_ref: string | null;
+  evidence_custodian_user_id: string | null;
+} {
   const ref = input.evidence_custody_ref ?? null;
   const custodian = input.evidence_custodian_user_id ?? null;
   if ((ref === null) !== (custodian === null)) {

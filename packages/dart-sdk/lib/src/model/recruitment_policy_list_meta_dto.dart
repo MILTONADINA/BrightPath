@@ -18,10 +18,8 @@ part 'recruitment_policy_list_meta_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentPolicyListMetaDto
     implements
-        Built<
-          RecruitmentPolicyListMetaDto,
-          RecruitmentPolicyListMetaDtoBuilder
-        > {
+        Built<RecruitmentPolicyListMetaDto,
+            RecruitmentPolicyListMetaDtoBuilder> {
   @BuiltValueField(wireName: r'total')
   num get total;
 
@@ -36,9 +34,9 @@ abstract class RecruitmentPolicyListMetaDto
 
   RecruitmentPolicyListMetaDto._();
 
-  factory RecruitmentPolicyListMetaDto([
-    void updates(RecruitmentPolicyListMetaDtoBuilder b),
-  ]) = _$RecruitmentPolicyListMetaDto;
+  factory RecruitmentPolicyListMetaDto(
+          [void updates(RecruitmentPolicyListMetaDtoBuilder b)]) =
+      _$RecruitmentPolicyListMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentPolicyListMetaDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$RecruitmentPolicyListMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentPolicyListMetaDto,
-    _$RecruitmentPolicyListMetaDto,
+    _$RecruitmentPolicyListMetaDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$RecruitmentPolicyListMetaDtoSerializer
     RecruitmentPolicyListMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

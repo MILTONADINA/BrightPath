@@ -35,7 +35,8 @@ export class AssetAccountingPolicyVersionDto {
   @ApiProperty({
     example: 'FIXED-ASSETS-2026',
     maxLength: 120,
-    description: 'The policy name class policies reference (accountingPolicyRef)',
+    description:
+      'The policy name class policies reference (accountingPolicyRef)',
   })
   @IsString()
   @IsNotEmpty()

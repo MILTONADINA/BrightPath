@@ -31,9 +31,9 @@ abstract class ConfigureLeavePolicyDto
 
   ConfigureLeavePolicyDto._();
 
-  factory ConfigureLeavePolicyDto([
-    void updates(ConfigureLeavePolicyDtoBuilder b),
-  ]) = _$ConfigureLeavePolicyDto;
+  factory ConfigureLeavePolicyDto(
+          [void updates(ConfigureLeavePolicyDtoBuilder b)]) =
+      _$ConfigureLeavePolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConfigureLeavePolicyDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$ConfigureLeavePolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConfigureLeavePolicyDto,
-    _$ConfigureLeavePolicyDto,
+    _$ConfigureLeavePolicyDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$ConfigureLeavePolicyDtoSerializer
     ConfigureLeavePolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

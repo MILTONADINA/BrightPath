@@ -20,10 +20,8 @@ part 'conduct_measure_review_controller_review201_response.g.dart';
 @BuiltValue()
 abstract class ConductMeasureReviewControllerReview201Response
     implements
-        Built<
-          ConductMeasureReviewControllerReview201Response,
-          ConductMeasureReviewControllerReview201ResponseBuilder
-        > {
+        Built<ConductMeasureReviewControllerReview201Response,
+            ConductMeasureReviewControllerReview201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ConductMeasureReviewControllerReview201Response
 
   ConductMeasureReviewControllerReview201Response._();
 
-  factory ConductMeasureReviewControllerReview201Response([
-    void updates(ConductMeasureReviewControllerReview201ResponseBuilder b),
-  ]) = _$ConductMeasureReviewControllerReview201Response;
+  factory ConductMeasureReviewControllerReview201Response(
+          [void updates(
+              ConductMeasureReviewControllerReview201ResponseBuilder b)]) =
+      _$ConductMeasureReviewControllerReview201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductMeasureReviewControllerReview201ResponseBuilder b,
-  ) => b;
+          ConductMeasureReviewControllerReview201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductMeasureReviewControllerReview201Response>
-  get serializer =>
-      _$ConductMeasureReviewControllerReview201ResponseSerializer();
+      get serializer =>
+          _$ConductMeasureReviewControllerReview201ResponseSerializer();
 }
 
 class _$ConductMeasureReviewControllerReview201ResponseSerializer
@@ -59,7 +58,7 @@ class _$ConductMeasureReviewControllerReview201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ConductMeasureReviewControllerReview201Response,
-    _$ConductMeasureReviewControllerReview201Response,
+    _$ConductMeasureReviewControllerReview201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ConductMeasureReviewControllerReview201ResponseSerializer
     ConductMeasureReviewControllerReview201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

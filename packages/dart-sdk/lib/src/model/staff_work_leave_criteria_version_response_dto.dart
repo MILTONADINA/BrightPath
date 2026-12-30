@@ -28,10 +28,8 @@ part 'staff_work_leave_criteria_version_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveCriteriaVersionResponseDto
     implements
-        Built<
-          StaffWorkLeaveCriteriaVersionResponseDto,
-          StaffWorkLeaveCriteriaVersionResponseDtoBuilder
-        > {
+        Built<StaffWorkLeaveCriteriaVersionResponseDto,
+            StaffWorkLeaveCriteriaVersionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -70,9 +68,9 @@ abstract class StaffWorkLeaveCriteriaVersionResponseDto
 
   StaffWorkLeaveCriteriaVersionResponseDto._();
 
-  factory StaffWorkLeaveCriteriaVersionResponseDto([
-    void updates(StaffWorkLeaveCriteriaVersionResponseDtoBuilder b),
-  ]) = _$StaffWorkLeaveCriteriaVersionResponseDto;
+  factory StaffWorkLeaveCriteriaVersionResponseDto(
+          [void updates(StaffWorkLeaveCriteriaVersionResponseDtoBuilder b)]) =
+      _$StaffWorkLeaveCriteriaVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveCriteriaVersionResponseDtoBuilder b) => b;
@@ -87,7 +85,7 @@ class _$StaffWorkLeaveCriteriaVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveCriteriaVersionResponseDto,
-    _$StaffWorkLeaveCriteriaVersionResponseDto,
+    _$StaffWorkLeaveCriteriaVersionResponseDto
   ];
 
   @override
@@ -144,8 +142,7 @@ class _$StaffWorkLeaveCriteriaVersionResponseDtoSerializer
         : serializers.serialize(
             object.criteria,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveCriteriaVersionResponseDtoCriteria,
-            ),
+                StaffWorkLeaveCriteriaVersionResponseDtoCriteria),
           );
     yield r'permitted_sources';
     yield serializers.serialize(
@@ -170,11 +167,9 @@ class _$StaffWorkLeaveCriteriaVersionResponseDtoSerializer
     StaffWorkLeaveCriteriaVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -249,8 +244,7 @@ class _$StaffWorkLeaveCriteriaVersionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveCriteriaVersionResponseDtoCriteria,
-            ),
+                StaffWorkLeaveCriteriaVersionResponseDtoCriteria),
           ) as StaffWorkLeaveCriteriaVersionResponseDtoCriteria?;
           if (valueDes == null) continue;
           result.criteria.replace(valueDes);

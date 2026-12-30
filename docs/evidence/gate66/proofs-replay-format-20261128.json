@@ -1,0 +1,196 @@
+[
+ {
+  "ledger_index": 111,
+  "finding_id": "grades-2",
+  "regression_test": "backend/src/grades/grade-upsert-one.helper.spec.ts",
+  "pinned_hash_in_state": "9660087a6c6737e1b2691f224914878284d77bdd5a757763b4dbd22a9c4731a1",
+  "current_hash": "75f724f527db01c1ab6fc48b1ccdb9661d7aa0a744274a32c1a5c0965edd1f95",
+  "spec_changed_by": "ed37c5a073 (prettier, gate 15a): whitespace/line-wrap only, `git diff -w --ignore-blank-lines ed37c5a073^ ed37c5a073` changes no assertion",
+  "mutation": {
+   "file": "backend/src/grades/grade-upsert-one.helper.ts",
+   "change": "deleted the subject_id and term_id lines from the existing-grade findFirst lookup"
+  },
+  "fail_line": "Tests:       2 failed, 5 passed, 7 total",
+  "failed_tests": [
+   "● grade-upsert-one.helper.ts:26 existing lookup ignores subject and term › does not change a subject-A grade when a subject-B write arrives for the same assessment",
+   "● grade-upsert-one.helper.ts controls for INV-TENANCY-023 and INV-DATA-007 › control: a write for the same student and assessment in another term creates a row, not an update"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total"
+  ],
+  "pass_scope": "all five pinned specs in one jest run per fresh process (7+9+20+5+7 tests)",
+  "verdict": "REPIN_OK"
+ },
+ {
+  "ledger_index": 117,
+  "finding_id": "grades-8",
+  "regression_test": "backend/src/grades/grades-upsert-audit.spec.ts",
+  "pinned_hash_in_state": "44320e8bf3ffd90f2af0d2cc115fc0f93fa9babcc44d22ade1ce8d69c9744c4a",
+  "current_hash": "059a1e12fafafb68770abca89155ce4945222debda652b047f9837ebf7fe0212",
+  "spec_changed_by": "ed37c5a073 (prettier, gate 15a): whitespace/line-wrap only, `git diff -w --ignore-blank-lines ed37c5a073^ ed37c5a073` changes no assertion",
+  "mutation": {
+   "file": "backend/src/grades/grade-upsert-one.helper.ts",
+   "change": "update branch returns action 'CREATE' instead of 'UPDATE'"
+  },
+  "fail_line": "Tests:       1 failed, 8 passed, 9 total",
+  "failed_tests": [
+   "● grade-audit.helper.ts:66 upsert of an existing grade is audited as CREATE › audits a correction of an existing grade as UPDATE"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total"
+  ],
+  "pass_scope": "all five pinned specs in one jest run per fresh process (7+9+20+5+7 tests)",
+  "verdict": "REPIN_OK"
+ },
+ {
+  "ledger_index": 126,
+  "finding_id": "grades-17",
+  "regression_test": "backend/src/grades/grade-upsert-one.helper.spec.ts",
+  "pinned_hash_in_state": "9660087a6c6737e1b2691f224914878284d77bdd5a757763b4dbd22a9c4731a1",
+  "current_hash": "75f724f527db01c1ab6fc48b1ccdb9661d7aa0a744274a32c1a5c0965edd1f95",
+  "spec_changed_by": "ed37c5a073 (prettier, gate 15a): whitespace/line-wrap only, `git diff -w --ignore-blank-lines ed37c5a073^ ed37c5a073` changes no assertion",
+  "mutation": {
+   "file": "backend/src/grades/grade-upsert-one.helper.ts",
+   "change": "removed the letter_grade and points recompute lines from the update branch data"
+  },
+  "fail_line": "Tests:       2 failed, 5 passed, 7 total",
+  "failed_tests": [
+   "● grade-upsert-one.helper.ts:50 update branch keeps derived letter and points stale › does not keep the previous letter or points after a re-save changes the marks",
+   "● grade-upsert-one.helper.ts controls for INV-TENANCY-023 and INV-DATA-007 › control: a re-save with an explicit letter keeps that letter and stores the supplied points"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total"
+  ],
+  "pass_scope": "all five pinned specs in one jest run per fresh process (7+9+20+5+7 tests)",
+  "verdict": "REPIN_OK"
+ },
+ {
+  "ledger_index": 128,
+  "finding_id": "grades-19",
+  "regression_test": "backend/src/grades/grade-upsert-one.helper.spec.ts",
+  "pinned_hash_in_state": "9660087a6c6737e1b2691f224914878284d77bdd5a757763b4dbd22a9c4731a1",
+  "current_hash": "75f724f527db01c1ab6fc48b1ccdb9661d7aa0a744274a32c1a5c0965edd1f95",
+  "spec_changed_by": "ed37c5a073 (prettier, gate 15a): whitespace/line-wrap only, `git diff -w --ignore-blank-lines ed37c5a073^ ed37c5a073` changes no assertion",
+  "mutation": {
+   "file": "backend/src/grades/grade-upsert-one.helper.ts",
+   "change": "removed verified_by: null and verified_at: null from the update branch data"
+  },
+  "fail_line": "Tests:       1 failed, 6 passed, 7 total",
+  "failed_tests": [
+   "● grade-upsert-one.helper.ts:43 restores a soft-deleted verified grade and keeps its stamp › does not keep the verifier stamp on a restored row whose marks changed"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total"
+  ],
+  "pass_scope": "all five pinned specs in one jest run per fresh process (7+9+20+5+7 tests)",
+  "verdict": "REPIN_OK"
+ },
+ {
+  "ledger_index": 135,
+  "finding_id": "onboarding-4",
+  "regression_test": "backend/src/onboarding/onboarding.controller.spec.ts",
+  "pinned_hash_in_state": "ae608df4b7ef8e6ff9990b99c6295f3e0797ffee61a730a5f8a538c49670ddf2",
+  "current_hash": "dc882c81979a1aeb64e1e17ab8d288a882c9594966d846187b64bec320485f6a",
+  "spec_changed_by": "ac14362e32 (prettier, gate 15a): whitespace/line-wrap only, `git diff -w --ignore-blank-lines ac14362e32^ ac14362e32` changes no assertion",
+  "mutation": {
+   "file": "backend/src/onboarding/onboarding.controller.ts",
+   "change": "wrapped the getProfileStatus findUnique in try/catch returning {tenant_id:null, school_id:null}"
+  },
+  "fail_line": "Tests:       1 failed, 19 passed, 20 total",
+  "failed_tests": [
+   "● OnboardingController › getProfileStatus — edge cases › surfaces a database error instead of 200 nulls (INV-TRUTH-001)"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total"
+  ],
+  "pass_scope": "all five pinned specs in one jest run per fresh process (7+9+20+5+7 tests)",
+  "verdict": "REPIN_OK"
+ },
+ {
+  "ledger_index": 149,
+  "finding_id": "students-3",
+  "regression_test": "backend/src/students/students-school-import.spec.ts",
+  "pinned_hash_in_state": "73b4f83e8ca6fb19d45748fd2373ff39ead7a655a65cf2a40ac64b0bffe05051",
+  "current_hash": "f6c15c2a0dd08f46a9b6c59c7de3395e70923849c38d6eec532c6d41d46edb11",
+  "spec_changed_by": "8f125ac2a2 (prettier, gate 15a): whitespace/line-wrap only, `git diff -w --ignore-blank-lines 8f125ac2a2^ 8f125ac2a2` changes no assertion",
+  "mutation": {
+   "file": "backend/src/students/legacy-student-import-scope.helper.ts",
+   "change": "removed the organization_id: { in: scope.organizationIds } school-scope spread from the profile lookup"
+  },
+  "fail_line": "Tests:       1 failed, 4 passed, 5 total",
+  "failed_tests": [
+   "● students repro: school and role scope on student writes (INV-TENANCY-002 / 013) › legacy import (StudentsEnrollOpsService.importRecord) › refuses a profile that belongs to a sibling school, as it would a missing one"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total"
+  ],
+  "pass_scope": "all five pinned specs in one jest run per fresh process (7+9+20+5+7 tests)",
+  "verdict": "REPIN_OK"
+ },
+ {
+  "ledger_index": 150,
+  "finding_id": "students-4",
+  "regression_test": "backend/src/students/students-school-import.spec.ts",
+  "pinned_hash_in_state": "73b4f83e8ca6fb19d45748fd2373ff39ead7a655a65cf2a40ac64b0bffe05051",
+  "current_hash": "f6c15c2a0dd08f46a9b6c59c7de3395e70923849c38d6eec532c6d41d46edb11",
+  "spec_changed_by": "8f125ac2a2 (prettier, gate 15a): whitespace/line-wrap only, `git diff -w --ignore-blank-lines 8f125ac2a2^ 8f125ac2a2` changes no assertion",
+  "mutation": {
+   "file": "backend/src/students/legacy-student-import-scope.helper.ts",
+   "change": "removed if (!studentRow) throw new ForbiddenException(...)"
+  },
+  "fail_line": "Tests:       1 failed, 4 passed, 5 total",
+  "failed_tests": [
+   "● students repro: school and role scope on student writes (INV-TENANCY-002 / 013) › legacy import (StudentsEnrollOpsService.importRecord) › refuses a profile whose only role is parent (no student role row)"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total"
+  ],
+  "pass_scope": "all five pinned specs in one jest run per fresh process (7+9+20+5+7 tests)",
+  "verdict": "REPIN_OK"
+ },
+ {
+  "ledger_index": 151,
+  "finding_id": "students-5",
+  "regression_test": "backend/src/students/students-mutations-import.service.spec.ts",
+  "pinned_hash_in_state": "5bb9d7cc943d596eafbd054b09c227a78804c10148f81740fc1962376f2b3736",
+  "current_hash": "949b0d05ecde959816037e1ed36556262235efa4ad28b7f7a9b9fc8981668301",
+  "spec_changed_by": "8f125ac2a2 (prettier, gate 15a): whitespace/line-wrap only, `git diff -w --ignore-blank-lines 8f125ac2a2^ 8f125ac2a2` changes no assertion",
+  "mutation": {
+   "file": "backend/src/students/students-mutations.service.ts",
+   "change": "replaced resolveCreateOrganizationId(...) with the pre-fix options.organizationId ?? user?.organization_id"
+  },
+  "fail_line": "Tests:       1 failed, 6 passed, 7 total",
+  "failed_tests": [
+   "● StudentsMutationsService import options [PENDING MIGRATION — NOT DEPLOYED: bulk_import_row_effects] › writes under the school of the authorizing role row, not the profile home school (students-5, INV-TENANCY-002)"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total",
+   "Tests:       48 passed, 48 total"
+  ],
+  "pass_scope": "all five pinned specs in one jest run per fresh process (7+9+20+5+7 tests)",
+  "verdict": "REPIN_OK"
+ }
+]

@@ -1,22 +1,18 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { expandSyncRoles } from './sync-role-expansion.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertRowInTenant } from './sync-tenant-scope.helper';
 import { assertAttendanceRecordMutable } from '../attendance/attendance-record-authz.helper';
 import { SyncableTable } from './sync-helper.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
-import {
-  isHodDeptBound,
-  assertHodOwnsSubject,
-} from '../grades/hod-department-guard';
+import { refuseGradeDelete } from '../grades/grades-write-authority.helper';
 import { ATTENDANCE_WRITE_ROLES } from '../attendance/attendance-access';
 import { GRADE_WRITE_ROLES } from '../grades/grades-access';
 import { admitTenantLocalClient } from '../domain-persistence/tenant-archive-admission.helper';
+import { refuseSecurityRoundRewrite } from './sync-security-round.runner';
+import {
+  assertSyncClassDeletable,
+  assertSyncStudentDeletable,
+} from './sync-record-delete-scope.helper';
 
 /**
  * Object-level authorization for the offline-sync DELETE path
@@ -33,30 +29,21 @@ import { admitTenantLocalClient } from '../domain-persistence/tenant-archive-adm
  *
  * Per-table rules (mirrored from the online controllers):
  *  - attendance_records → canonical online attendance writers
- *  - grades             → admin|school_admin|principal|hod|owner|exam_officer,
- *                         or a plain teacher ONLY for grades they entered
- *                         (grades-ownership.service)
- *  - students           → ADMIN                     (students.controller @Delete)
- *  - classes            → ADMIN                     (classes.controller @Delete)
- *  - security_rounds    → SECURITY | ADMIN | PRINCIPAL (no online DELETE exists;
- *                         mirrors the rounds create roles), and a plain SECURITY
- *                         officer may delete ONLY their own rounds (officer_id)
+ *  - grades             → refused for everyone, as DELETE /grades/:id
+ *                         (refuseGradeDelete: no capability is named)
+ *  - students           → ADMIN, and a live student in the caller's schools
+ *                         (students-lifecycle.controller @Delete +
+ *                         StudentSchoolScopeGuard: assertSyncStudentDeletable)
+ *  - classes            → ADMIN (narrower than the route's CLASSES_WRITE_ROLES),
+ *                         and a class in the caller's schools
+ *                         (assertClassInOrganizationScope: assertSyncClassDeletable)
+ *  - security_rounds    → refused for everyone: no online DELETE exists
+ *                         (refuseSecurityRoundRewrite)
  *
  * Tenant scoping: every lookup is by (id, tenant_id) with tenant_id derived from
  * the JWT, so a foreign-tenant id resolves to no row → NotFoundException (never a
  * cross-tenant delete).
  */
-
-// Roles that may delete ANY grade in the tenant. `hod` is NOT here (R76): a
-// plain HOD is dept-bound to their department's subjects. A plain teacher is
-// confined to grades they entered. Mirrors grades-ownership.service.
-const PRIVILEGED_GRADE_ROLES = [
-  'admin',
-  'school_admin',
-  'principal',
-  'owner',
-  'exam_officer',
-];
 
 // Per-table role allowlists mirroring each online REST DELETE handler. A table
 // whose entry includes a role here is the SAME set @Roles guards that endpoint.
@@ -95,6 +82,14 @@ export class SyncDeleteAuthzService {
     userId: string | undefined,
     roles: string[] | undefined,
   ): Promise<void> {
+    // grades: DELETE /grades/:id is refused for everyone (feature 01 names no
+    // capability for erasing a grade), so the sync delete is too, before any
+    // read: no role label and no grant admits it (refuseGradeDelete).
+    if (table === 'grades') return refuseGradeDelete();
+    // security_rounds: no direct route deletes a patrol round (feature 33
+    // FR-012: "a replay never overwrites a later correction"), so the sync
+    // delete is refused for everyone before any read.
+    if (table === 'security_rounds') throw refuseSecurityRoundRewrite();
     // (a) per-table role gate — the SAME allowlist as the online DELETE.
     if (!this.hasAnyRole(roles, DELETE_ROLE_MAP[table])) {
       throw new ForbiddenException(
@@ -104,10 +99,6 @@ export class SyncDeleteAuthzService {
     await admitTenantLocalClient(this.prisma, tenantId); // FR-011: archived => no replay
     // (b) tenant-scope + (c) per-record ownership per table.
     switch (table) {
-      case 'grades':
-        return this.assertGrade(id, tenantId, userId, roles);
-      case 'security_rounds':
-        return this.assertSecurityRound(id, tenantId, userId, roles);
       case 'attendance_records':
         // The comment that used to sit below claimed the online DELETE has no
         // per-record ownership. It does: attendance-records.service.ts
@@ -126,71 +117,29 @@ export class SyncDeleteAuthzService {
           userId,
           roles,
         );
+      case 'students':
+        // DELETE /students/:id: a live student in the caller's schools
+        // (StudentSchoolScopeGuard), not merely in the tenant.
+        return assertSyncStudentDeletable(
+          this.prisma,
+          id,
+          tenantId,
+          userId,
+          DELETE_ROLE_MAP.students,
+        );
+      case 'classes':
+        // DELETE /classes/:id: a class in the caller's schools
+        // (assertClassInOrganizationScope), not merely in the tenant.
+        return assertSyncClassDeletable(
+          this.prisma,
+          id,
+          tenantId,
+          userId,
+          DELETE_ROLE_MAP.classes,
+        );
       default:
-        // students | classes | clinic_visits: the online DELETE enforces no
-        // per-record ownership, only tenant scope.
+        // clinic_visits (never admitted by the sync DTOs): tenant scope only.
         return assertRowInTenant(this.prisma, table, id, tenantId);
-    }
-  }
-
-  /** grades: privileged roles bypass; a plain teacher only their own entries. */
-  private async assertGrade(
-    id: string,
-    tenantId: string,
-    userId: string | undefined,
-    roles: string[] | undefined,
-  ): Promise<void> {
-    const grade = await this.prisma.grades.findFirst({
-      where: { id, tenant_id: tenantId },
-      select: {
-        entered_by: true,
-        subject_id: true,
-        verified_at: true,
-        deleted_at: true,
-      },
-    });
-    if (!grade) throw new NotFoundException('Record not found');
-    // A LIVE verified/published grade is LOCKED for EVERYONE — mirror the online
-    // DELETE /grades/:id lock (grades-crud.remove → GRADE_LOCKED), so the sync
-    // route can't soft-delete a published transcript entry the online path blocks.
-    if (grade.verified_at && !grade.deleted_at) {
-      throw new DomainException(
-        ErrorCode.GRADE_LOCKED,
-        `Grade ${id} is verified and cannot be deleted`,
-        { gradeId: id },
-      );
-    }
-    if (this.hasAnyRole(roles, PRIVILEGED_GRADE_ROLES)) return;
-    // R76: a plain HOD may delete only their own department's subject grades.
-    if (isHodDeptBound(roles) && userId) {
-      await assertHodOwnsSubject(this.prisma, {
-        userId,
-        tenantId,
-        subjectId: grade.subject_id,
-        roles,
-      });
-      return;
-    }
-    if (userId && grade.entered_by !== userId) {
-      throw new ForbiddenException('You can only delete grades you entered');
-    }
-  }
-
-  /** security_rounds: ADMIN/PRINCIPAL any; a plain SECURITY only their own. */
-  private async assertSecurityRound(
-    id: string,
-    tenantId: string,
-    userId: string | undefined,
-    roles: string[] | undefined,
-  ): Promise<void> {
-    const round = await this.prisma.security_rounds.findFirst({
-      where: { id, tenant_id: tenantId },
-      select: { officer_id: true },
-    });
-    if (!round) throw new NotFoundException('Record not found');
-    if (this.hasAnyRole(roles, ['admin', 'principal'])) return;
-    if (userId && round.officer_id !== userId) {
-      throw new ForbiddenException('You can only delete your own rounds');
     }
   }
 }

@@ -12,10 +12,11 @@ import { useEntitlements } from "../useEntitlements";
 import type { RoleCapabilities } from "./types";
 import { capabilityRouteOwnsPath, isUniversalAuthenticatedRoute, ROLE_CAPABILITIES } from "./capability-route-policy";
 import { useCapabilityProjection } from "@/components/navigation/capability-projection/useCapabilityProjection";
-import { grantHomeRoute, routeAdmittedByGrant } from "@/components/navigation/capability-projection/grantRouting";
+import { grantHomeRoute, isGrantOnlyRoute, routeAdmittedByGrant } from "@/components/navigation/capability-projection/grantRouting";
+import { portalRouteInBuild } from '@/routes/release-profile-routes';
 
 export function useCapabilities() {
-  const { roles, hasRole } = useAuth();
+  const { roles, hasRole, profile } = useAuth();
   const { hasFeature } = useEntitlements();
   const isTeacher = roles.some((role) => role.role === "teacher");
   const delegatedHod = useQuery({
@@ -27,9 +28,12 @@ export function useCapabilities() {
   });
   // OWNER-GRANT-001 A: a principal with no legacy role may hold live access
   // grants; only the capability projection (never a role label) admits its
-  // bound routes. Role holders read the shared store without fetching.
-  const grantOnly = roles.length === 0;
-  const projection = useCapabilityProjection(grantOnly);
+  // bound routes. A tenant-less principal may hold a live platform grant beside
+  // a role label (INV-AUTHZ-343), so its projection is read too. Other role
+  // holders read the shared store without fetching.
+  // Tenant-less is read as the root guard reads it: absent, empty or null.
+  const readsProjection = roles.length === 0 || (!!profile && !profile.tenant_id);
+  const projection = useCapabilityProjection(readsProjection);
 
   const capabilities = useMemo(() => {
     const userRoles = [...new Set(roles.map((r) => r.role))];
@@ -63,8 +67,10 @@ export function useCapabilities() {
   }, [roles, delegatedHod.data?.verifyGrades]);
 
   const canAccessRoute = (route: string): boolean => {
+    if (!portalRouteInBuild(route)) return false;
     if (isUniversalAuthenticatedRoute(route)) return true;
-    if (capabilities.routes.some((allowedRoute) => capabilityRouteOwnsPath(allowedRoute, route))) return true;
+    if (!isGrantOnlyRoute(route)
+      && capabilities.routes.some((allowedRoute) => capabilityRouteOwnsPath(allowedRoute, route))) return true;
     return routeAdmittedByGrant(route, projection);
   };
 
@@ -79,7 +85,7 @@ export function useCapabilities() {
     return capabilities.actions.includes(action);
   };
 
-  const getHomeRoute = (): string => {
+  const selectHomeRoute = (): string => {
     if (hasRole("platform_admin")) return "/platform-admin";
     if (hasRole("vendor")) return "/vendor/dashboard";
     if (hasRole("school_owner") || hasRole("owner")) return "/owner/dashboard";
@@ -128,12 +134,17 @@ export function useCapabilities() {
     return grantHomeRoute(projection) ?? "/dashboard";
   };
 
+  const getHomeRoute = (): string => {
+    const candidate = selectHomeRoute();
+    return portalRouteInBuild(candidate) ? candidate : grantHomeRoute(projection) ?? '/dashboard';
+  };
+
   return {
     capabilities,
     canAccessRoute,
     canUseFeature,
     canPerformAction,
     getHomeRoute,
-    isCapabilityLoading: (isTeacher && delegatedHod.isLoading) || (grantOnly && projection.status === "loading"),
+    isCapabilityLoading: (isTeacher && delegatedHod.isLoading) || (readsProjection && projection.status === "loading"),
   };
 }

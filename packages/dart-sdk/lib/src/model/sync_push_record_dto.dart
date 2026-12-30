@@ -276,9 +276,8 @@ class _$SyncPushRecordDtoSerializer
       yield r'entries';
       yield serializers.serialize(
         object.entries,
-        specifiedType: const FullType(BuiltList, [
-          FullType(SyncAttendanceEntryDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(SyncAttendanceEntryDto)]),
       );
     }
     if (object.marksObtained != null) {
@@ -429,11 +428,9 @@ class _$SyncPushRecordDtoSerializer
     SyncPushRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -542,9 +539,8 @@ class _$SyncPushRecordDtoSerializer
         case r'entries':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SyncAttendanceEntryDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(SyncAttendanceEntryDto)]),
           ) as BuiltList<SyncAttendanceEntryDto>;
           result.entries.replace(valueDes);
           break;

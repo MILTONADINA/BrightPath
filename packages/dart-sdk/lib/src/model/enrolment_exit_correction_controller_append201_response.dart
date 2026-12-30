@@ -20,10 +20,8 @@ part 'enrolment_exit_correction_controller_append201_response.g.dart';
 @BuiltValue()
 abstract class EnrolmentExitCorrectionControllerAppend201Response
     implements
-        Built<
-          EnrolmentExitCorrectionControllerAppend201Response,
-          EnrolmentExitCorrectionControllerAppend201ResponseBuilder
-        > {
+        Built<EnrolmentExitCorrectionControllerAppend201Response,
+            EnrolmentExitCorrectionControllerAppend201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class EnrolmentExitCorrectionControllerAppend201Response
 
   EnrolmentExitCorrectionControllerAppend201Response._();
 
-  factory EnrolmentExitCorrectionControllerAppend201Response([
-    void updates(EnrolmentExitCorrectionControllerAppend201ResponseBuilder b),
-  ]) = _$EnrolmentExitCorrectionControllerAppend201Response;
+  factory EnrolmentExitCorrectionControllerAppend201Response(
+          [void updates(
+              EnrolmentExitCorrectionControllerAppend201ResponseBuilder b)]) =
+      _$EnrolmentExitCorrectionControllerAppend201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EnrolmentExitCorrectionControllerAppend201ResponseBuilder b,
-  ) => b;
+          EnrolmentExitCorrectionControllerAppend201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EnrolmentExitCorrectionControllerAppend201Response>
-  get serializer =>
-      _$EnrolmentExitCorrectionControllerAppend201ResponseSerializer();
+      get serializer =>
+          _$EnrolmentExitCorrectionControllerAppend201ResponseSerializer();
 }
 
 class _$EnrolmentExitCorrectionControllerAppend201ResponseSerializer
     implements
         PrimitiveSerializer<
-          EnrolmentExitCorrectionControllerAppend201Response
-        > {
+            EnrolmentExitCorrectionControllerAppend201Response> {
   @override
   final Iterable<Type> types = const [
     EnrolmentExitCorrectionControllerAppend201Response,
-    _$EnrolmentExitCorrectionControllerAppend201Response,
+    _$EnrolmentExitCorrectionControllerAppend201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$EnrolmentExitCorrectionControllerAppend201ResponseSerializer
     EnrolmentExitCorrectionControllerAppend201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

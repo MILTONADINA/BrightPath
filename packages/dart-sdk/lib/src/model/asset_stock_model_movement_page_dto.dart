@@ -20,10 +20,8 @@ part 'asset_stock_model_movement_page_dto.g.dart';
 @BuiltValue()
 abstract class AssetStockModelMovementPageDto
     implements
-        Built<
-          AssetStockModelMovementPageDto,
-          AssetStockModelMovementPageDtoBuilder
-        > {
+        Built<AssetStockModelMovementPageDto,
+            AssetStockModelMovementPageDtoBuilder> {
   @BuiltValueField(wireName: r'item_id')
   String get itemId;
 
@@ -38,9 +36,9 @@ abstract class AssetStockModelMovementPageDto
 
   AssetStockModelMovementPageDto._();
 
-  factory AssetStockModelMovementPageDto([
-    void updates(AssetStockModelMovementPageDtoBuilder b),
-  ]) = _$AssetStockModelMovementPageDto;
+  factory AssetStockModelMovementPageDto(
+          [void updates(AssetStockModelMovementPageDtoBuilder b)]) =
+      _$AssetStockModelMovementPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelMovementPageDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$AssetStockModelMovementPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelMovementPageDto,
-    _$AssetStockModelMovementPageDto,
+    _$AssetStockModelMovementPageDto
   ];
 
   @override
@@ -86,9 +84,8 @@ class _$AssetStockModelMovementPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetStockModelMovementDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetStockModelMovementDto)]),
     );
   }
 
@@ -98,11 +95,9 @@ class _$AssetStockModelMovementPageDtoSerializer
     AssetStockModelMovementPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,9 +137,8 @@ class _$AssetStockModelMovementPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetStockModelMovementDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetStockModelMovementDto)]),
           ) as BuiltList<AssetStockModelMovementDto>;
           result.items.replace(valueDes);
           break;

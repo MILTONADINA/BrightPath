@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { applyStockReservation } from './asset-stock-reservation.helper';
 import { stockBalance } from './asset-stock-balance.helper';
@@ -17,6 +18,10 @@ jest.mock('./asset-stock-balance.helper', () => {
   const actual = jest.requireActual('./asset-stock-balance.helper');
   return { ...actual, stockBalance: jest.fn() };
 });
+// The expiry rule has its own spec (asset-stock-expiry.helper.spec.ts).
+jest.mock('./asset-stock-expiry.helper', () => ({
+  assertNotIssuingExpiredStock: jest.fn().mockResolvedValue(undefined),
+}));
 jest.mock('./asset-stock-reconciliation.helper', () => ({
   refreshStockProjection: jest.fn(),
 }));
@@ -49,6 +54,7 @@ function fake() {
         ...data,
       })),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({ id: 'aud' }) },
     $transaction: jest.fn(),
   };
@@ -133,10 +139,5 @@ describe('FR-016 NOT_PROVEN (register cells await the LB-06 decision) (BP-BLUEPR
       .quantity as Prisma.Decimal;
     expect(q).toBeInstanceOf(Prisma.Decimal);
     expect(q.toString()).toBe('-0.125');
-  });
-
-  it('NOT_PROVEN: register cells BP_GLOBAL_AC_001..012 PENDING until the LB-06 review decision', () => {
-    // Register status is a review decision held outside the backend mount; AC-011 and AC-012 are not asserted here.
-    expect(true).toBe(true);
   });
 });

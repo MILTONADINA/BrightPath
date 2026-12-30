@@ -19,7 +19,8 @@ import type {
   StorySubjectAuthority,
   StoryWithdrawal,
 } from '@/lib/api/alumni-success-stories';
-import { OfflineNotice, TARGET_SX, useFocusReturn } from '../mentorship/mentorship-ui';
+import { OfflineNotice } from '../mentorship/mentorship-ui';
+import { TARGET_SX, useFocusReturn } from '../mentorship/mentorship-ui.helpers';
 import StoryAuthorityStep from './StoryAuthorityStep';
 import StoryClaimStep from './StoryClaimStep';
 import StoryDraftStep from './StoryDraftStep';

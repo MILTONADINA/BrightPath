@@ -114,6 +114,7 @@ describe('BP-ACADEMIC-LEVEL-001 / BP-ACADEMIC-SUBJECT-001 wire shapes', () => {
     await user.type(screen.getByLabelText('Subject code'), 'MATH');
     await user.type(screen.getByLabelText('Subject name'), 'Mathematics');
     await user.type(screen.getByLabelText('Curriculum version'), '2026');
+    await user.type(screen.getByLabelText('Effective from (YYYY-MM-DD)'), '2026-01-01');
     await user.click(screen.getByLabelText('Adopted variant'));
     await user.click(await screen.findByRole('option', { name: 'School variant (version 1)' }));
     await user.click(screen.getByRole('button', { name: 'Create subject' }));
@@ -127,6 +128,7 @@ describe('BP-ACADEMIC-LEVEL-001 / BP-ACADEMIC-SUBJECT-001 wire shapes', () => {
       name: 'Mathematics',
       curriculum_version: '2026',
       schema_variant_id: VARIANT,
+      effective_from: '2026-01-01',
     });
     expect(config).toEqual({ headers: { 'Idempotency-Key': body.intent_id } });
   });

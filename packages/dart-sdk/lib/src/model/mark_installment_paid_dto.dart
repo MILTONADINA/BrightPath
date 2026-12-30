@@ -23,9 +23,9 @@ abstract class MarkInstallmentPaidDto
 
   MarkInstallmentPaidDto._();
 
-  factory MarkInstallmentPaidDto([
-    void updates(MarkInstallmentPaidDtoBuilder b),
-  ]) = _$MarkInstallmentPaidDto;
+  factory MarkInstallmentPaidDto(
+          [void updates(MarkInstallmentPaidDtoBuilder b)]) =
+      _$MarkInstallmentPaidDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MarkInstallmentPaidDtoBuilder b) => b;
@@ -40,7 +40,7 @@ class _$MarkInstallmentPaidDtoSerializer
   @override
   final Iterable<Type> types = const [
     MarkInstallmentPaidDto,
-    _$MarkInstallmentPaidDto,
+    _$MarkInstallmentPaidDto
   ];
 
   @override
@@ -64,11 +64,9 @@ class _$MarkInstallmentPaidDtoSerializer
     MarkInstallmentPaidDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

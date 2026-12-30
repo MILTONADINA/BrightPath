@@ -23,3 +23,9 @@ export class AcademicPublicationPolicyResponseDto extends AcademicPublicationPol
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   superseded_at!: Date | null;
 }
+
+/** Null is a successful empty read, never the template and never a 404. */
+export class AcademicPublicationPolicyCurrentDto {
+  @ApiProperty({ type: AcademicPublicationPolicyResponseDto, nullable: true })
+  policy!: AcademicPublicationPolicyResponseDto | null;
+}

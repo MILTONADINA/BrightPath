@@ -31,9 +31,9 @@ abstract class TertiaryDecideExceptionDto
 
   TertiaryDecideExceptionDto._();
 
-  factory TertiaryDecideExceptionDto([
-    void updates(TertiaryDecideExceptionDtoBuilder b),
-  ]) = _$TertiaryDecideExceptionDto;
+  factory TertiaryDecideExceptionDto(
+          [void updates(TertiaryDecideExceptionDtoBuilder b)]) =
+      _$TertiaryDecideExceptionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryDecideExceptionDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$TertiaryDecideExceptionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryDecideExceptionDto,
-    _$TertiaryDecideExceptionDto,
+    _$TertiaryDecideExceptionDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$TertiaryDecideExceptionDtoSerializer
     TertiaryDecideExceptionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -111,9 +109,8 @@ class _$TertiaryDecideExceptionDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryDecideExceptionDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryDecideExceptionDtoOutcomeEnum),
           ) as TertiaryDecideExceptionDtoOutcomeEnum;
           result.outcome = valueDes;
           break;

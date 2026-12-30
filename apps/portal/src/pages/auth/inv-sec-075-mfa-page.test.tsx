@@ -11,7 +11,7 @@ import MfaCeremonyPage from './MfaCeremonyPage';
 import { __resetWebSessionForTests } from '@/lib/api/auth/web-session';
 import { WEB_SESSION_BASE } from '@/lib/api/auth/web-session-helpers';
 import { MFA_MESSAGES } from '@/components/auth-ceremonies/mfa/mfa-messages';
-import { SIGN_IN_MFA_COPY } from '@/components/auth-ceremonies/mfa/SignInMfaStep';
+import { SIGN_IN_MFA_COPY } from '@/components/auth-ceremonies/mfa/SignInMfaStep.helpers';
 
 const REF = '0b8f6a52-3c1e-4c5a-9d55-8f0f2b1c7a10';
 let paths: string[];

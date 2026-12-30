@@ -20,10 +20,8 @@ part 'transcript_issuer_controller_approve_schema201_response.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuerControllerApproveSchema201Response
     implements
-        Built<
-          TranscriptIssuerControllerApproveSchema201Response,
-          TranscriptIssuerControllerApproveSchema201ResponseBuilder
-        > {
+        Built<TranscriptIssuerControllerApproveSchema201Response,
+            TranscriptIssuerControllerApproveSchema201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TranscriptIssuerControllerApproveSchema201Response
 
   TranscriptIssuerControllerApproveSchema201Response._();
 
-  factory TranscriptIssuerControllerApproveSchema201Response([
-    void updates(TranscriptIssuerControllerApproveSchema201ResponseBuilder b),
-  ]) = _$TranscriptIssuerControllerApproveSchema201Response;
+  factory TranscriptIssuerControllerApproveSchema201Response(
+          [void updates(
+              TranscriptIssuerControllerApproveSchema201ResponseBuilder b)]) =
+      _$TranscriptIssuerControllerApproveSchema201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptIssuerControllerApproveSchema201ResponseBuilder b,
-  ) => b;
+          TranscriptIssuerControllerApproveSchema201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptIssuerControllerApproveSchema201Response>
-  get serializer =>
-      _$TranscriptIssuerControllerApproveSchema201ResponseSerializer();
+      get serializer =>
+          _$TranscriptIssuerControllerApproveSchema201ResponseSerializer();
 }
 
 class _$TranscriptIssuerControllerApproveSchema201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TranscriptIssuerControllerApproveSchema201Response
-        > {
+            TranscriptIssuerControllerApproveSchema201Response> {
   @override
   final Iterable<Type> types = const [
     TranscriptIssuerControllerApproveSchema201Response,
-    _$TranscriptIssuerControllerApproveSchema201Response,
+    _$TranscriptIssuerControllerApproveSchema201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$TranscriptIssuerControllerApproveSchema201ResponseSerializer
     TranscriptIssuerControllerApproveSchema201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

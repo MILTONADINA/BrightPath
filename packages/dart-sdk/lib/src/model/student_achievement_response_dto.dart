@@ -30,14 +30,14 @@ part 'student_achievement_response_dto.g.dart';
 /// * [isPublic]
 /// * [createdAt]
 /// * [updatedAt]
+/// * [sourceVersionId] - Version a governed record in force was read from
+/// * [sourceVersion]
 /// * [students]
 @BuiltValue()
 abstract class StudentAchievementResponseDto
     implements
-        Built<
-          StudentAchievementResponseDto,
-          StudentAchievementResponseDtoBuilder
-        > {
+        Built<StudentAchievementResponseDto,
+            StudentAchievementResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -92,14 +92,21 @@ abstract class StudentAchievementResponseDto
   @BuiltValueField(wireName: r'updated_at')
   DateTime get updatedAt;
 
+  /// Version a governed record in force was read from
+  @BuiltValueField(wireName: r'source_version_id')
+  String? get sourceVersionId;
+
+  @BuiltValueField(wireName: r'source_version')
+  int? get sourceVersion;
+
   @BuiltValueField(wireName: r'students')
   StudentRecordOwnerResponseDto get students;
 
   StudentAchievementResponseDto._();
 
-  factory StudentAchievementResponseDto([
-    void updates(StudentAchievementResponseDtoBuilder b),
-  ]) = _$StudentAchievementResponseDto;
+  factory StudentAchievementResponseDto(
+          [void updates(StudentAchievementResponseDtoBuilder b)]) =
+      _$StudentAchievementResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentAchievementResponseDtoBuilder b) => b;
@@ -114,7 +121,7 @@ class _$StudentAchievementResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentAchievementResponseDto,
-    _$StudentAchievementResponseDto,
+    _$StudentAchievementResponseDto
   ];
 
   @override
@@ -235,6 +242,20 @@ class _$StudentAchievementResponseDtoSerializer
       object.updatedAt,
       specifiedType: const FullType(DateTime),
     );
+    if (object.sourceVersionId != null) {
+      yield r'source_version_id';
+      yield serializers.serialize(
+        object.sourceVersionId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.sourceVersion != null) {
+      yield r'source_version';
+      yield serializers.serialize(
+        object.sourceVersion,
+        specifiedType: const FullType(int),
+      );
+    }
     yield r'students';
     yield serializers.serialize(
       object.students,
@@ -248,11 +269,9 @@ class _$StudentAchievementResponseDtoSerializer
     StudentAchievementResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -402,6 +421,20 @@ class _$StudentAchievementResponseDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.updatedAt = valueDes;
+          break;
+        case r'source_version_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.sourceVersionId = valueDes;
+          break;
+        case r'source_version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.sourceVersion = valueDes;
           break;
         case r'students':
           final valueDes = serializers.deserialize(

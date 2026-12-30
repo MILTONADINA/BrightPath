@@ -16,7 +16,11 @@ const INTENT_C = '33333333-3333-4333-8333-333333333333';
 const INTENT_D = '44444444-4444-4444-8444-444444444444';
 
 function item(intent: string): SyncOperationRecordDto {
-  return { intent_id: intent } as SyncOperationRecordDto;
+  // A catalogue operation: an unknown one is refused before submit (F-2).
+  return {
+    intent_id: intent,
+    operation_id: 'attendance_records.upsert',
+  } as SyncOperationRecordDto;
 }
 
 describe('FR-012 batch typed per-item result', () => {

@@ -21,7 +21,7 @@ console.log('📦 Building application...');
 try {
   execSync('npm run build', { stdio: 'inherit' });
   console.log('✅ Build successful\n');
-} catch (error) {
+} catch {
   console.error('❌ Build failed');
   process.exit(1);
 }
@@ -98,7 +98,7 @@ try {
   const dependencies = { ...packageJson.dependencies, ...packageJson.devDependencies };
 
   console.log(`Total dependencies: ${Object.keys(dependencies).length}`);
-} catch (error) {
+} catch {
   console.error('Could not analyze dependencies');
 }
 

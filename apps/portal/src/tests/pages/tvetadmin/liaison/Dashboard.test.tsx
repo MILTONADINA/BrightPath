@@ -84,11 +84,6 @@ describe('LiaisonDashboard', () => {
     readState.placementsError = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<LiaisonDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Industrial Liaison Dashboard heading', () => {
     const { getByText } = wrap(<LiaisonDashboard />);
     expect(getByText('Industrial Liaison Dashboard')).toBeTruthy();

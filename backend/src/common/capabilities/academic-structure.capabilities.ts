@@ -9,9 +9,10 @@
  *   authority that still applies is the pre-existing ACADEMIC_POLICY_ROLES /
  *   ACADEMIC_DEFINE_ROLES checks on each route plus the live-assignment checks.
  * - Operation ids are WORKING ids; LB-09 assigns the final catalogue_operation_id values.
- * - The admitted set of FIRST_SCHOOL_PORTAL_V1 is a static, reviewed constant and is EMPTY until
- *   the school's written assessment policy (LB-07-ACADEMIC) is supplied and the profile is
- *   approved. No environment variable can add to it.
+ * - Admission in a deployment is the signed ADR-007 manifest alone (INV-AUTHZ-190); profile
+ *   membership is the LB-07-ACADEMIC kill switch. The register cells of each row
+ *   (academic/academic-structure-applicability.ts) still refuse while any is PENDING. No
+ *   environment variable can admit an operation.
  */
 
 export const ACADEMIC_STRUCTURE_CAPABILITIES = [
@@ -46,10 +47,13 @@ export const ACADEMIC_CATALOGUE_OPERATIONS = Object.freeze({
   'academic.assessment_policy.supersede': 'academic_structure.policy.supersede',
   'academic.assessment_policy.list': 'academic_structure.policy.read',
   'academic.assessment_policy.get': 'academic_structure.policy.read',
-  'academic.assessment_definition.define': 'academic_structure.definition.define',
-  'academic.assessment_definition.change': 'academic_structure.definition.change',
+  'academic.assessment_definition.define':
+    'academic_structure.definition.define',
+  'academic.assessment_definition.change':
+    'academic_structure.definition.change',
   'academic.assessment_definition.list': 'academic_structure.definition.read',
-  'academic.assessment_definition.versions': 'academic_structure.definition.read',
+  'academic.assessment_definition.versions':
+    'academic_structure.definition.read',
   'academic.assessment_definition.preview':
     'academic_structure.definition.preview',
   'academic.assessment_assignment.list_mine':
@@ -71,10 +75,3 @@ export function isAcademicCatalogueOperationId(
     Object.prototype.hasOwnProperty.call(ACADEMIC_CATALOGUE_OPERATIONS, value)
   );
 }
-
-/**
- * Operations the active release profile admits. FIRST_SCHOOL_PORTAL_V1 (draft) admits none of
- * them until LB-07-ACADEMIC is supplied. Changing this set is a reviewed code change.
- */
-export const FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS: ReadonlySet<AcademicCatalogueOperationId> =
-  new Set<AcademicCatalogueOperationId>();

@@ -63,11 +63,6 @@ function checkRequiredVars() {
       placeholder: 'your-supabase-anon-key',
       description: 'Supabase anon/public key'
     },
-    {
-      name: 'VITE_STORAGE_ENCRYPTION_KEY',
-      placeholder: 'default-dev-key-change-in-production',
-      description: 'Storage encryption key'
-    },
   ];
 
   let allValid = true;
@@ -100,7 +95,7 @@ function checkOptionalVars() {
     { name: 'VITE_ENABLE_PWA', description: 'PWA features' },
     { name: 'VITE_ENABLE_WEB_VITALS', description: 'Performance monitoring' },
     { name: 'VITE_SENTRY_DSN', description: 'Error tracking' },
-    { name: 'VITE_RECAPTCHA_SITE_KEY', description: 'Bot protection' },
+    { name: 'VITE_RECAPTCHA_SITE_PUBLIC_KEY', description: 'Bot protection' },
   ];
 
   optional.forEach(({ name, description }) => {
@@ -131,7 +126,6 @@ function provideSummary(hasEnvFile, varsValid) {
     log('\n👉 Update these in your .env file:', colors.cyan);
     log('   1. VITE_SUPABASE_URL (get from Supabase dashboard)', colors.cyan);
     log('   2. VITE_SUPABASE_PUBLISHABLE_KEY (get from Supabase dashboard)', colors.cyan);
-    log('   3. VITE_STORAGE_ENCRYPTION_KEY (generate with: openssl rand -base64 32)', colors.cyan);
     log('\n📚 Guide: https://supabase.com/dashboard → Your Project → Settings → API\n', colors.blue);
     return;
   }

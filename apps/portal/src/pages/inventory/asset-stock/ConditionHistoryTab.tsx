@@ -15,7 +15,8 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import { appendConditionEvent, CONDITION_STALE, fetchConditionHistory } from "@/lib/api/assetEvidence";
 import { errorCode, newIntentId } from "@/lib/api/assetStockModel";
-import { deniedKind, DeniedState, EmptyState, LoadingRows, QueryError } from "./AssetStockStates";
+import { DeniedState, EmptyState, LoadingRows, QueryError } from "./AssetStockStates";
+import { deniedKind } from "./AssetStockStates.helpers";
 
 function RecordConditionDialog({
   assetId,

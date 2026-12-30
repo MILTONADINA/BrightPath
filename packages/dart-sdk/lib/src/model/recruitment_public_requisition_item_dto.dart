@@ -22,10 +22,8 @@ part 'recruitment_public_requisition_item_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentPublicRequisitionItemDto
     implements
-        Built<
-          RecruitmentPublicRequisitionItemDto,
-          RecruitmentPublicRequisitionItemDtoBuilder
-        > {
+        Built<RecruitmentPublicRequisitionItemDto,
+            RecruitmentPublicRequisitionItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -49,9 +47,9 @@ abstract class RecruitmentPublicRequisitionItemDto
 
   RecruitmentPublicRequisitionItemDto._();
 
-  factory RecruitmentPublicRequisitionItemDto([
-    void updates(RecruitmentPublicRequisitionItemDtoBuilder b),
-  ]) = _$RecruitmentPublicRequisitionItemDto;
+  factory RecruitmentPublicRequisitionItemDto(
+          [void updates(RecruitmentPublicRequisitionItemDtoBuilder b)]) =
+      _$RecruitmentPublicRequisitionItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentPublicRequisitionItemDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$RecruitmentPublicRequisitionItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentPublicRequisitionItemDto,
-    _$RecruitmentPublicRequisitionItemDto,
+    _$RecruitmentPublicRequisitionItemDto
   ];
 
   @override
@@ -126,11 +124,9 @@ class _$RecruitmentPublicRequisitionItemDtoSerializer
     RecruitmentPublicRequisitionItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,8 +1,6 @@
-import { ForbiddenException, Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import {
   PROVIDER_OPERATION_GRANTS,
   type ProviderOperationGrantTable,
@@ -26,11 +24,7 @@ import {
   type ProviderEntitlementPorts,
   dispatchOnce,
 } from './provider-operation-dispatch.helper';
-import {
-  auditOperation,
-  findEffect,
-  findScopedIntent,
-} from './provider-operation-store.helper';
+import { approveProviderPayout } from './provider-payout-approval.helper';
 import type {
   ProviderMandateCreateDto,
   ProviderOperationBaseDto,
@@ -99,46 +93,13 @@ export class ProviderMoneyMessagesIdentityService {
     id: string,
     _dto: ProviderPayoutApproveDto,
   ): Promise<ProviderOperationView> {
-    const scope = actor.scope.tenantWide ? 'tenant-wide' : actor.scope.organizationIds;
-    const intent = await findScopedIntent(this.prisma, actor.tenantId, scope, id);
-    if (intent.operation !== 'PAYOUT') {
-      throw new DomainException(ErrorCode.PROVIDER_OPERATION_NOT_FOUND, 'Operation not found');
-    }
-    assertCapabilityInSchool(actor, this.grants, 'finance.payout.approve', intent.organization_id);
-    if (intent.requested_by === actor.userId) {
-      throw new ForbiddenException('The preparer of a payout cannot approve it');
-    }
-    const effect = await findEffect(this.prisma, intent);
-    if (!effect) {
-      throw new DomainException(ErrorCode.PROVIDER_OPERATION_NOT_FOUND, 'Operation not found');
-    }
-    if (intent.state === 'REQUESTED' && intent.approved_by === null) {
-      const marked = await this.prisma.operation_intents.updateMany({
-        where: {
-          id: intent.id,
-          tenant_id: intent.tenant_id,
-          organization_id: intent.organization_id,
-          approved_by: null,
-        },
-        data: { approved_by: actor.userId },
-      });
-      if (marked.count === 1) {
-        intent.approved_by = actor.userId;
-        await auditOperation(this.prisma, {
-          tenantId: intent.tenant_id,
-          organizationId: intent.organization_id,
-          actorId: actor.userId,
-          action: 'payout.approved',
-          intentRef: intent.id,
-          operation: 'PAYOUT',
-          decisionId: intent.decision_id,
-          outcome: 'APPROVED',
-        });
-        // Delayed effect: dispatchOnce re-derives authority first (FR-014).
-        await dispatchOnce(this.deps(), intent, effect, actor.userId, new Date());
-      }
-    }
-    return toOperationView(intent, effect);
+    return approveProviderPayout(
+      this.prisma,
+      this.grants,
+      () => this.deps(),
+      actor,
+      id,
+    );
   }
 
   private async submit(
@@ -148,11 +109,20 @@ export class ProviderMoneyMessagesIdentityService {
     money: Partial<
       Pick<
         ProviderOperationCommand,
-        'amountMinor' | 'currency' | 'payerId' | 'recipientRef' | 'obligationRef'
+        | 'amountMinor'
+        | 'currency'
+        | 'payerId'
+        | 'recipientRef'
+        | 'obligationRef'
       >
     >,
   ): Promise<ProviderOperationView> {
-    assertCapabilityInSchool(actor, this.grants, CAPABILITY_FOR[operation], dto.organization_id);
+    assertCapabilityInSchool(
+      actor,
+      this.grants,
+      CAPABILITY_FOR[operation],
+      dto.organization_id,
+    );
     const command: ProviderOperationCommand = {
       operation,
       intentId: dto.intent_id,
@@ -179,7 +149,13 @@ export class ProviderMoneyMessagesIdentityService {
     if (operation === 'PAYOUT' || (replayed && intent.state !== 'REQUESTED')) {
       return toOperationView(intent, effect);
     }
-    const { hostedEntryRef } = await dispatchOnce(this.deps(), intent, effect, actor.userId, now);
+    const { hostedEntryRef } = await dispatchOnce(
+      this.deps(),
+      intent,
+      effect,
+      actor.userId,
+      now,
+    );
     return toOperationView(
       intent,
       effect,

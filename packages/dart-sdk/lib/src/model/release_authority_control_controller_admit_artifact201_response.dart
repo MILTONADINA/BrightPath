@@ -20,10 +20,8 @@ part 'release_authority_control_controller_admit_artifact201_response.g.dart';
 @BuiltValue()
 abstract class ReleaseAuthorityControlControllerAdmitArtifact201Response
     implements
-        Built<
-          ReleaseAuthorityControlControllerAdmitArtifact201Response,
-          ReleaseAuthorityControlControllerAdmitArtifact201ResponseBuilder
-        > {
+        Built<ReleaseAuthorityControlControllerAdmitArtifact201Response,
+            ReleaseAuthorityControlControllerAdmitArtifact201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class ReleaseAuthorityControlControllerAdmitArtifact201Response
 
   ReleaseAuthorityControlControllerAdmitArtifact201Response._();
 
-  factory ReleaseAuthorityControlControllerAdmitArtifact201Response([
-    void updates(
-      ReleaseAuthorityControlControllerAdmitArtifact201ResponseBuilder b,
-    ),
-  ]) = _$ReleaseAuthorityControlControllerAdmitArtifact201Response;
+  factory ReleaseAuthorityControlControllerAdmitArtifact201Response(
+          [void updates(
+              ReleaseAuthorityControlControllerAdmitArtifact201ResponseBuilder
+                  b)]) =
+      _$ReleaseAuthorityControlControllerAdmitArtifact201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ReleaseAuthorityControlControllerAdmitArtifact201ResponseBuilder b,
-  ) => b;
+          ReleaseAuthorityControlControllerAdmitArtifact201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ReleaseAuthorityControlControllerAdmitArtifact201Response>
-  get serializer =>
-      _$ReleaseAuthorityControlControllerAdmitArtifact201ResponseSerializer();
+      get serializer =>
+          _$ReleaseAuthorityControlControllerAdmitArtifact201ResponseSerializer();
 }
 
 class _$ReleaseAuthorityControlControllerAdmitArtifact201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ReleaseAuthorityControlControllerAdmitArtifact201Response
-        > {
+            ReleaseAuthorityControlControllerAdmitArtifact201Response> {
   @override
   final Iterable<Type> types = const [
     ReleaseAuthorityControlControllerAdmitArtifact201Response,
-    _$ReleaseAuthorityControlControllerAdmitArtifact201Response,
+    _$ReleaseAuthorityControlControllerAdmitArtifact201Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$ReleaseAuthorityControlControllerAdmitArtifact201ResponseSerializer
     ReleaseAuthorityControlControllerAdmitArtifact201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$ReleaseAuthorityControlControllerAdmitArtifact201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ReleaseAuthorityControlControllerAdmitArtifact201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

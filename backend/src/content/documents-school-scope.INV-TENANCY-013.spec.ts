@@ -36,7 +36,7 @@ const SCHOOL_B_DOC = {
   description: null,
   file_name: 'medical.pdf',
   file_url:
-    'http://127.0.0.1:54321/storage/v1/object/public/uploads/tenant-1/documents/medical.pdf',
+    'http://127.0.0.1:54321/storage/v1/object/public/file-promoted/tenant-1/documents/medical.pdf',
   file_size: BigInt(10),
   file_type: 'application/pdf',
   category: 'hr',

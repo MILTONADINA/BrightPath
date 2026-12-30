@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { FileResponseDto } from './dto';
+import { PROMOTED_BUCKET } from './file-object-store.port';
 import {
   assertSafeTenantPath,
   assertStoredObjectAllowed,
@@ -15,6 +16,7 @@ import {
   registerConfirmedFile,
 } from './file-confirmation.helper';
 import { inspectForQuarantine } from './file-quarantine.helper';
+import { verifyLegacyReservedContent } from './upload-content-policy.helper';
 import {
   FileRecord,
   SIGNED_DOWNLOAD_TTL_SECONDS,
@@ -94,6 +96,18 @@ export class FilesStorageService {
       dto.path,
       fileList,
     );
+    await verifyLegacyReservedContent(
+      this.prisma,
+      {
+        tenantId,
+        requestedBy: userId,
+        path: dto.path,
+        category: dto.category,
+        intentId: dto.intentId,
+      },
+      staged.bytes,
+      { mimeType: resolvedMime, sizeBytes: resolvedSize },
+    );
     // The DB transaction consumes the caller-bound one-use intent and claims
     // the path permanently. Deleted rows are tombstones, never new uploads.
     const record = await registerConfirmedFile(this.prisma, {
@@ -145,8 +159,10 @@ export class FilesStorageService {
     path: string,
     fileName?: string,
     category?: string | null,
-    bucket: string = STORAGE_BUCKET,
+    bucket: string = PROMOTED_BUCKET,
   ): Promise<string | undefined> {
+    // SEC-014: uploads is mutable staging, even its legacy promoted/ prefix.
+    if (bucket !== PROMOTED_BUCKET) return undefined;
     try {
       const client = this.supabase.getClient();
       const { data, error } = await client.storage

@@ -25,7 +25,9 @@ const dec = (v: Prisma.Decimal.Value | null | undefined) =>
 export function ledgerOrganizationWhere(scope: ActorOrganizationScope): {
   organization_id?: { in: string[] };
 } {
-  return scope.tenantWide ? {} : { organization_id: { in: scope.organizationIds } };
+  return scope.tenantWide
+    ? {}
+    : { organization_id: { in: scope.organizationIds } };
 }
 
 export interface LedgerObligation {
@@ -42,7 +44,7 @@ export interface LedgerObligation {
   netAllocated: Prisma.Decimal;
   credited: Prisma.Decimal;
   waived: Prisma.Decimal;
-  /** One remaining headroom shared by allocation, credit and waiver. */
+  /** One remaining headroom shared by allocation, credit, waiver and aid. */
   headroom: Prisma.Decimal;
   /** True when committed and reserved value already exceeds the total. */
   overcommitted: boolean;
@@ -52,7 +54,7 @@ export interface LedgerObligation {
  * Load one obligation inside the caller's school scope with its exact shared
  * headroom: total − legacy recorded paid − net ledger allocations − credits
  * (applied or pending) − waivers (applied or pending, both ledger and
- * finance_waivers). The obligation row is never edited (FR-018).
+ * finance_waivers) − aid credits. The obligation row is never edited (FR-018).
  */
 export async function loadLedgerObligation(
   tx: Tx,
@@ -87,7 +89,8 @@ export async function loadLedgerObligation(
   const organizationId = invoice.students?.organization_id;
   if (
     !organizationId ||
-    (!args.scope.tenantWide && !args.scope.organizationIds.includes(organizationId))
+    (!args.scope.tenantWide &&
+      !args.scope.organizationIds.includes(organizationId))
   ) {
     throw new NotFoundException('Obligation not found');
   }
@@ -109,8 +112,14 @@ export async function loadLedgerObligation(
     excludeAdjustmentId: args.excludeAdjustmentId,
     excludeWaiverId: args.excludeWaiverId,
   });
-  const { total, legacyRecordedPaid, netAllocated, credited, waived, headroom } =
-    shared;
+  const {
+    total,
+    legacyRecordedPaid,
+    netAllocated,
+    credited,
+    waived,
+    headroom,
+  } = shared;
   return {
     id: invoice.id,
     studentId: invoice.student_id,
@@ -142,8 +151,8 @@ export interface ObligationHeadroomParts {
  * US-19.5: the ONE remaining headroom of an obligation, shared by allocation,
  * credit (ledger_adjustments kind=credit) and waiver (ledger kind=waiver and
  * finance_waivers): total − legacy recorded paid − net allocations − credits
- * − waivers, requested and applied alike. Every reader (allocation, credit,
- * waiver) uses this one computation, so racing adjusters serialised by the
+ * − waivers − aid credits, requested and applied alike. Every reader uses this
+ * one computation, so racing adjusters serialised by the
  * tenant finance writer lock conserve outstanding value.
  */
 export async function computeObligationHeadroom(
@@ -162,10 +171,14 @@ export async function computeObligationHeadroom(
     tenant_id: args.tenantId,
     organization_id: args.organizationId,
   };
-  const [allocated, unwound, credits, ledgerWaivers, waivers] =
+  const [allocated, unwound, credits, ledgerWaivers, waivers, aidCredits] =
     await Promise.all([
       tx.ledger_allocations.aggregate({
-        where: { ...scoped, obligation_id: args.obligationId, kind: 'allocate' },
+        where: {
+          ...scoped,
+          obligation_id: args.obligationId,
+          kind: 'allocate',
+        },
         _sum: { amount: true },
       }),
       tx.ledger_allocations.aggregate({
@@ -201,9 +214,16 @@ export async function computeObligationHeadroom(
           ...scoped,
           invoice_id: args.obligationId,
           status: { in: LEDGER_HEADROOM_HOLDING_STATUSES },
-          ...(args.excludeWaiverId ? { id: { not: args.excludeWaiverId } } : {}),
+          ...(args.excludeWaiverId
+            ? { id: { not: args.excludeWaiverId } }
+            : {}),
         },
         _sum: { amount: true },
+      }),
+      tx.aid_credits.groupBy({
+        by: ['currency'],
+        where: { ...scoped, obligation_id: args.obligationId },
+        _sum: { amount_minor: true },
       }),
     ]);
   const total = dec(args.total);
@@ -211,7 +231,17 @@ export async function computeObligationHeadroom(
   const netAllocated = dec(allocated._sum.amount).minus(
     dec(unwound._sum.amount),
   );
-  const credited = dec(credits._sum.amount);
+  // Aid stores integer minor units; ledger/invoice money stores major-unit
+  // Decimal. Convert via the fact's explicit currency, never Number or /100.
+  const credited = aidCredits.reduce(
+    (sum, row) =>
+      sum.plus(
+        dec((row._sum.amount_minor ?? 0n).toString()).div(
+          dec(10).pow(minorExponent(row.currency)),
+        ),
+      ),
+    dec(credits._sum.amount),
+  );
   const waived = dec(ledgerWaivers._sum.amount).plus(dec(waivers._sum.amount));
   return {
     total,

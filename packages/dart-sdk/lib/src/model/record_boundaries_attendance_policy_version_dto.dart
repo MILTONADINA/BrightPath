@@ -16,10 +16,8 @@ part 'record_boundaries_attendance_policy_version_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesAttendancePolicyVersionDto
     implements
-        Built<
-          RecordBoundariesAttendancePolicyVersionDto,
-          RecordBoundariesAttendancePolicyVersionDtoBuilder
-        > {
+        Built<RecordBoundariesAttendancePolicyVersionDto,
+            RecordBoundariesAttendancePolicyVersionDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -28,9 +26,9 @@ abstract class RecordBoundariesAttendancePolicyVersionDto
 
   RecordBoundariesAttendancePolicyVersionDto._();
 
-  factory RecordBoundariesAttendancePolicyVersionDto([
-    void updates(RecordBoundariesAttendancePolicyVersionDtoBuilder b),
-  ]) = _$RecordBoundariesAttendancePolicyVersionDto;
+  factory RecordBoundariesAttendancePolicyVersionDto(
+          [void updates(RecordBoundariesAttendancePolicyVersionDtoBuilder b)]) =
+      _$RecordBoundariesAttendancePolicyVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesAttendancePolicyVersionDtoBuilder b) =>
@@ -38,7 +36,8 @@ abstract class RecordBoundariesAttendancePolicyVersionDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecordBoundariesAttendancePolicyVersionDto>
-  get serializer => _$RecordBoundariesAttendancePolicyVersionDtoSerializer();
+      get serializer =>
+          _$RecordBoundariesAttendancePolicyVersionDtoSerializer();
 }
 
 class _$RecordBoundariesAttendancePolicyVersionDtoSerializer
@@ -46,7 +45,7 @@ class _$RecordBoundariesAttendancePolicyVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesAttendancePolicyVersionDto,
-    _$RecordBoundariesAttendancePolicyVersionDto,
+    _$RecordBoundariesAttendancePolicyVersionDto
   ];
 
   @override
@@ -75,11 +74,9 @@ class _$RecordBoundariesAttendancePolicyVersionDtoSerializer
     RecordBoundariesAttendancePolicyVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

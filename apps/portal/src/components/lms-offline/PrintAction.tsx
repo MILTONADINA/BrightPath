@@ -23,7 +23,8 @@ import {
 } from '@/hooks/useLmsOfflineContent';
 import { LMS_OFFLINE_COPY } from './lms-offline-copy';
 import { toLmsOfflineError } from './lms-offline-errors';
-import { LmsOfflineErrorState, lmsTouchTarget } from './LmsOfflineStates';
+import { LmsOfflineErrorState } from './LmsOfflineStates';
+import { lmsTouchTarget } from './LmsOfflineStates.helpers';
 
 export interface PrintActionProps {
   materialId: string;

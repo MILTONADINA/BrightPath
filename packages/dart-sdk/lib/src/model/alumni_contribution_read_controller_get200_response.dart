@@ -20,10 +20,8 @@ part 'alumni_contribution_read_controller_get200_response.g.dart';
 @BuiltValue()
 abstract class AlumniContributionReadControllerGet200Response
     implements
-        Built<
-          AlumniContributionReadControllerGet200Response,
-          AlumniContributionReadControllerGet200ResponseBuilder
-        > {
+        Built<AlumniContributionReadControllerGet200Response,
+            AlumniContributionReadControllerGet200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AlumniContributionReadControllerGet200Response
 
   AlumniContributionReadControllerGet200Response._();
 
-  factory AlumniContributionReadControllerGet200Response([
-    void updates(AlumniContributionReadControllerGet200ResponseBuilder b),
-  ]) = _$AlumniContributionReadControllerGet200Response;
+  factory AlumniContributionReadControllerGet200Response(
+          [void updates(
+              AlumniContributionReadControllerGet200ResponseBuilder b)]) =
+      _$AlumniContributionReadControllerGet200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniContributionReadControllerGet200ResponseBuilder b,
-  ) => b;
+          AlumniContributionReadControllerGet200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniContributionReadControllerGet200Response>
-  get serializer =>
-      _$AlumniContributionReadControllerGet200ResponseSerializer();
+      get serializer =>
+          _$AlumniContributionReadControllerGet200ResponseSerializer();
 }
 
 class _$AlumniContributionReadControllerGet200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AlumniContributionReadControllerGet200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionReadControllerGet200Response,
-    _$AlumniContributionReadControllerGet200Response,
+    _$AlumniContributionReadControllerGet200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AlumniContributionReadControllerGet200ResponseSerializer
     AlumniContributionReadControllerGet200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

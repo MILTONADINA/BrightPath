@@ -11,7 +11,16 @@ describe('ExamsSeatingService read caps', () => {
 
   const mockPrismaService = {
     exam_seating: { findMany: jest.fn() },
+    exam_sessions: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'session-1' }),
+    },
+    // SEC-009: the entry / learner are resolved inside the caller's school first.
+    exam_timetable_entries: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'entry-1' }),
+    },
+    students: { findFirst: jest.fn().mockResolvedValue({ id: 'student-1' }) },
   };
+  const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -29,14 +38,15 @@ describe('ExamsSeatingService read caps', () => {
     it('reads the whole plan up to the DTO cohort cap, not just 100 seats', async () => {
       mockPrismaService.exam_seating.findMany.mockResolvedValue([]);
 
-      await service.getSeating('entry-1', 'tenant-1');
+      await service.getSeating('entry-1', 'tenant-1', TENANT_WIDE);
 
       expect(mockPrismaService.exam_seating.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
             exam_timetable_entry_id: 'entry-1',
             tenant_id: 'tenant-1',
-            students: { deleted_at: null },
+            exam_timetable_entries: { exam_sessions: {} },
+            students: { tenant_id: 'tenant-1', deleted_at: null },
           },
           take: 2000,
         }),
@@ -48,15 +58,23 @@ describe('ExamsSeatingService read caps', () => {
     it('bounds at the plan cap and returns newest sittings first', async () => {
       mockPrismaService.exam_seating.findMany.mockResolvedValue([]);
 
-      await service.getStudentSeating('student-1', undefined, 'tenant-1');
+      await service.getStudentSeating(
+        'student-1',
+        undefined,
+        'tenant-1',
+        TENANT_WIDE,
+      );
 
       expect(mockPrismaService.exam_seating.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
             student_id: 'student-1',
             tenant_id: 'tenant-1',
-            students: { deleted_at: null },
-            exam_timetable_entries: { exam_session_id: undefined },
+            students: { tenant_id: 'tenant-1', deleted_at: null },
+            exam_timetable_entries: {
+              exam_session_id: undefined,
+              AND: [{ exam_sessions: {} }, {}],
+            },
           },
           take: 2000,
           orderBy: { created_at: 'desc' },
@@ -71,6 +89,7 @@ describe('ExamsSeatingService read caps', () => {
         'student-1',
         'session-1',
         'tenant-1',
+        TENANT_WIDE,
         true,
       );
 
@@ -79,9 +98,14 @@ describe('ExamsSeatingService read caps', () => {
           where: expect.objectContaining({
             exam_timetable_entries: {
               exam_session_id: 'session-1',
-              exam_sessions: {
-                status: { in: ['published', 'ongoing', 'completed'] },
-              },
+              AND: [
+                { exam_sessions: {} },
+                {
+                  exam_sessions: {
+                    status: { in: ['published', 'ongoing', 'completed'] },
+                  },
+                },
+              ],
             },
           }),
         }),

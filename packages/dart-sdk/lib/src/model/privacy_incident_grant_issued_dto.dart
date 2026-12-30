@@ -16,10 +16,8 @@ part 'privacy_incident_grant_issued_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyIncidentGrantIssuedDto
     implements
-        Built<
-          PrivacyIncidentGrantIssuedDto,
-          PrivacyIncidentGrantIssuedDtoBuilder
-        > {
+        Built<PrivacyIncidentGrantIssuedDto,
+            PrivacyIncidentGrantIssuedDtoBuilder> {
   @BuiltValueField(wireName: r'grantId')
   String get grantId;
 
@@ -28,9 +26,9 @@ abstract class PrivacyIncidentGrantIssuedDto
 
   PrivacyIncidentGrantIssuedDto._();
 
-  factory PrivacyIncidentGrantIssuedDto([
-    void updates(PrivacyIncidentGrantIssuedDtoBuilder b),
-  ]) = _$PrivacyIncidentGrantIssuedDto;
+  factory PrivacyIncidentGrantIssuedDto(
+          [void updates(PrivacyIncidentGrantIssuedDtoBuilder b)]) =
+      _$PrivacyIncidentGrantIssuedDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyIncidentGrantIssuedDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$PrivacyIncidentGrantIssuedDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyIncidentGrantIssuedDto,
-    _$PrivacyIncidentGrantIssuedDto,
+    _$PrivacyIncidentGrantIssuedDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$PrivacyIncidentGrantIssuedDtoSerializer
     PrivacyIncidentGrantIssuedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

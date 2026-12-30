@@ -24,10 +24,8 @@ part 'finance_ledger_obligation_balance_dto.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerObligationBalanceDto
     implements
-        Built<
-          FinanceLedgerObligationBalanceDto,
-          FinanceLedgerObligationBalanceDtoBuilder
-        > {
+        Built<FinanceLedgerObligationBalanceDto,
+            FinanceLedgerObligationBalanceDtoBuilder> {
   @BuiltValueField(wireName: r'obligation_id')
   String get obligationId;
 
@@ -59,9 +57,9 @@ abstract class FinanceLedgerObligationBalanceDto
 
   FinanceLedgerObligationBalanceDto._();
 
-  factory FinanceLedgerObligationBalanceDto([
-    void updates(FinanceLedgerObligationBalanceDtoBuilder b),
-  ]) = _$FinanceLedgerObligationBalanceDto;
+  factory FinanceLedgerObligationBalanceDto(
+          [void updates(FinanceLedgerObligationBalanceDtoBuilder b)]) =
+      _$FinanceLedgerObligationBalanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerObligationBalanceDtoBuilder b) => b;
@@ -76,7 +74,7 @@ class _$FinanceLedgerObligationBalanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerObligationBalanceDto,
-    _$FinanceLedgerObligationBalanceDto,
+    _$FinanceLedgerObligationBalanceDto
   ];
 
   @override
@@ -132,9 +130,8 @@ class _$FinanceLedgerObligationBalanceDtoSerializer
     yield r'settlement_state';
     yield serializers.serialize(
       object.settlementState,
-      specifiedType: const FullType(
-        FinanceLedgerObligationBalanceDtoSettlementStateEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceLedgerObligationBalanceDtoSettlementStateEnum),
     );
   }
 
@@ -144,11 +141,9 @@ class _$FinanceLedgerObligationBalanceDtoSerializer
     FinanceLedgerObligationBalanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -224,8 +219,7 @@ class _$FinanceLedgerObligationBalanceDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceLedgerObligationBalanceDtoSettlementStateEnum,
-            ),
+                FinanceLedgerObligationBalanceDtoSettlementStateEnum),
           ) as FinanceLedgerObligationBalanceDtoSettlementStateEnum;
           result.settlementState = valueDes;
           break;
@@ -264,26 +258,27 @@ class FinanceLedgerObligationBalanceDtoSettlementStateEnum extends EnumClass {
       _$financeLedgerObligationBalanceDtoSettlementStateEnum_unsettled;
   @BuiltValueEnumConst(wireName: r'partially_settled')
   static const FinanceLedgerObligationBalanceDtoSettlementStateEnum
-  partiallySettled =
+      partiallySettled =
       _$financeLedgerObligationBalanceDtoSettlementStateEnum_partiallySettled;
   @BuiltValueEnumConst(wireName: r'settled')
   static const FinanceLedgerObligationBalanceDtoSettlementStateEnum settled =
       _$financeLedgerObligationBalanceDtoSettlementStateEnum_settled;
   @BuiltValueEnumConst(wireName: r'discharged_without_payment')
   static const FinanceLedgerObligationBalanceDtoSettlementStateEnum
-  dischargedWithoutPayment =
+      dischargedWithoutPayment =
       _$financeLedgerObligationBalanceDtoSettlementStateEnum_dischargedWithoutPayment;
 
   static Serializer<FinanceLedgerObligationBalanceDtoSettlementStateEnum>
-  get serializer =>
-      _$financeLedgerObligationBalanceDtoSettlementStateEnumSerializer;
+      get serializer =>
+          _$financeLedgerObligationBalanceDtoSettlementStateEnumSerializer;
 
   const FinanceLedgerObligationBalanceDtoSettlementStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceLedgerObligationBalanceDtoSettlementStateEnum>
-  get values => _$financeLedgerObligationBalanceDtoSettlementStateEnumValues;
+      get values =>
+          _$financeLedgerObligationBalanceDtoSettlementStateEnumValues;
   static FinanceLedgerObligationBalanceDtoSettlementStateEnum valueOf(
-    String name,
-  ) => _$financeLedgerObligationBalanceDtoSettlementStateEnumValueOf(name);
+          String name) =>
+      _$financeLedgerObligationBalanceDtoSettlementStateEnumValueOf(name);
 }

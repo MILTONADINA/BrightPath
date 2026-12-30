@@ -104,7 +104,7 @@ export function PayrollApprovalDialog(props: PayrollApprovalDialogProps) {
           }
           label={t('payroll.approve.confirmCheck')}
         />
-        {error ? <Box sx={{ mt: 1.5 }}><PayrollErrorState error={error} /></Box> : null}
+        {error ? <Box sx={{ mt: 1.5 }}><PayrollErrorState error={error} save /></Box> : null}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={pending}>{t('payroll.approve.cancel')}</Button>

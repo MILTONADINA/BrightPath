@@ -20,10 +20,8 @@ part 'clinical_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class ClinicalControllerCreate201Response
     implements
-        Built<
-          ClinicalControllerCreate201Response,
-          ClinicalControllerCreate201ResponseBuilder
-        > {
+        Built<ClinicalControllerCreate201Response,
+            ClinicalControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class ClinicalControllerCreate201Response
 
   ClinicalControllerCreate201Response._();
 
-  factory ClinicalControllerCreate201Response([
-    void updates(ClinicalControllerCreate201ResponseBuilder b),
-  ]) = _$ClinicalControllerCreate201Response;
+  factory ClinicalControllerCreate201Response(
+          [void updates(ClinicalControllerCreate201ResponseBuilder b)]) =
+      _$ClinicalControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalControllerCreate201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$ClinicalControllerCreate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalControllerCreate201Response,
-    _$ClinicalControllerCreate201Response,
+    _$ClinicalControllerCreate201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$ClinicalControllerCreate201ResponseSerializer
     ClinicalControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

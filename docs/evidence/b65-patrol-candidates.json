@@ -1,0 +1,46 @@
+{
+  "review_target": "53b0e7047607585c6148363c22f7169f61ea6f30",
+  "execution_base": "a634c8accdf2206dfa2b30511b3a39d1c9e3259e",
+  "state": "CANDIDATES_ONLY_EXTERNAL_LEDGER_UNCHANGED",
+  "candidates": [
+    {
+      "id": "B65-C1",
+      "state": "CANDIDATE",
+      "original_fix": "36de6fa813",
+      "related_ledger_id": "SEC-023",
+      "shape": "A generic bill write accepts a client-authored collected total without an associated payment or transactional audit fact.",
+      "source": ["backend/src/boarding/mess-bill-payment-state.ts:64", "backend/src/boarding/mess-bill-payment-state.ts:86", "backend/src/boarding/dto/boarding.dto.ts:537", "backend/src/boarding/dto/boarding.dto.ts:579"],
+      "test": "backend/src/boarding/b65-review-mess-bill-collection.spec.ts",
+      "expected_failed_tests": 3,
+      "clause": "INV-MONEY-018; generalize the SEC-023 collection-custody decision to mess bills during triage",
+      "observed": "Real DTO validation and service calls accept initial collection and both increasing and decreasing amount_paid; synthetic payment and audit delegates are not called.",
+      "reachability": "POST/PATCH boarding mess-bill controller paths traced in source; DTO/service proof only, no mounted-profile or live exploit claim"
+    },
+    {
+      "id": "B65-C2",
+      "state": "CANDIDATE",
+      "original_fix": "f916817126",
+      "related_ledger_id": "SEC-026",
+      "shape": "A competing obligation headroom reader subtracts legacy paid and its own write-offs but omits committed aid.",
+      "source": ["backend/src/record-boundaries/finance/finance-writeoff-headroom.helper.ts:120", "backend/src/record-boundaries/finance/finance-writeoff-headroom.helper.ts:132", "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:143", "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:234"],
+      "test": "backend/src/record-boundaries/finance/b65-review-writeoff-aid-headroom.spec.ts",
+      "expected_failed_tests": 1,
+      "clause": "INV-MONEY-043 class sweep; BP-DEBT-WRITEOFF-001 FR-019/020 headroom contract",
+      "observed": "With 80.00 aid against 100.00, the real helper reports 100.00 headroom and accepts a 21.00 write-off; the unchanged legacy-paid basis also passes.",
+      "reachability": "Contained activation defect: write-off profile and approved-policy resolution both deny; no write-off commit or current live exploit demonstrated"
+    },
+    {
+      "id": "B65-C3",
+      "state": "CANDIDATE",
+      "original_fix": "f916817126",
+      "related_ledger_id": "SEC-026",
+      "shape": "Provider PROMPT/MANDATE invoice reservations use a separate headroom equation that ignores committed aid.",
+      "source": ["backend/src/finance/provider-operation-reservation.helper.ts:192", "backend/src/finance/provider-operation-reservation.helper.ts:214", "backend/src/finance/provider-operation-reservation.helper.ts:228"],
+      "test": "backend/src/finance/b65-review-provider-reservation-aid-headroom.spec.ts",
+      "expected_failed_tests": 2,
+      "clause": "INV-MONEY-043 class sweep; feature-75 FR-014 authoritative invoice entitlement",
+      "observed": "After 80.00 aid against a 100.00 invoice, both PROMPT and invoice-backed MANDATE reserve 21.00 and call the reservation insert instead of denying.",
+      "reachability": "Real reservation unit boundary only; no adapter invoked, no claim of an admitted current profile, successful provider charge or database over-credit commit"
+    }
+  ]
+}

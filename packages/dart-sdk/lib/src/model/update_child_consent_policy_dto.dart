@@ -38,9 +38,9 @@ abstract class UpdateChildConsentPolicyDto
 
   UpdateChildConsentPolicyDto._();
 
-  factory UpdateChildConsentPolicyDto([
-    void updates(UpdateChildConsentPolicyDtoBuilder b),
-  ]) = _$UpdateChildConsentPolicyDto;
+  factory UpdateChildConsentPolicyDto(
+          [void updates(UpdateChildConsentPolicyDtoBuilder b)]) =
+      _$UpdateChildConsentPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateChildConsentPolicyDtoBuilder b) => b;
@@ -55,7 +55,7 @@ class _$UpdateChildConsentPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateChildConsentPolicyDto,
-    _$UpdateChildConsentPolicyDto,
+    _$UpdateChildConsentPolicyDto
   ];
 
   @override
@@ -84,9 +84,8 @@ class _$UpdateChildConsentPolicyDtoSerializer
       yield r'consent_basis';
       yield serializers.serialize(
         object.consentBasis,
-        specifiedType: const FullType(
-          UpdateChildConsentPolicyDtoConsentBasisEnum,
-        ),
+        specifiedType:
+            const FullType(UpdateChildConsentPolicyDtoConsentBasisEnum),
       );
     }
     if (object.requireGuardianForMinor != null) {
@@ -104,11 +103,9 @@ class _$UpdateChildConsentPolicyDtoSerializer
     UpdateChildConsentPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -140,9 +137,8 @@ class _$UpdateChildConsentPolicyDtoSerializer
         case r'consent_basis':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UpdateChildConsentPolicyDtoConsentBasisEnum,
-            ),
+            specifiedType:
+                const FullType(UpdateChildConsentPolicyDtoConsentBasisEnum),
           ) as UpdateChildConsentPolicyDtoConsentBasisEnum;
           result.consentBasis = valueDes;
           break;
@@ -188,14 +184,14 @@ class UpdateChildConsentPolicyDtoConsentBasisEnum extends EnumClass {
       _$updateChildConsentPolicyDtoConsentBasisEnum_schoolAuthorization;
   @BuiltValueEnumConst(wireName: r'verifiable_parental_consent')
   static const UpdateChildConsentPolicyDtoConsentBasisEnum
-  verifiableParentalConsent =
+      verifiableParentalConsent =
       _$updateChildConsentPolicyDtoConsentBasisEnum_verifiableParentalConsent;
 
   static Serializer<UpdateChildConsentPolicyDtoConsentBasisEnum>
-  get serializer => _$updateChildConsentPolicyDtoConsentBasisEnumSerializer;
+      get serializer => _$updateChildConsentPolicyDtoConsentBasisEnumSerializer;
 
   const UpdateChildConsentPolicyDtoConsentBasisEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UpdateChildConsentPolicyDtoConsentBasisEnum> get values =>
       _$updateChildConsentPolicyDtoConsentBasisEnumValues;

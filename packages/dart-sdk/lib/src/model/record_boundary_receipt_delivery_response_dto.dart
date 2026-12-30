@@ -21,10 +21,8 @@ part 'record_boundary_receipt_delivery_response_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryReceiptDeliveryResponseDto
     implements
-        Built<
-          RecordBoundaryReceiptDeliveryResponseDto,
-          RecordBoundaryReceiptDeliveryResponseDtoBuilder
-        > {
+        Built<RecordBoundaryReceiptDeliveryResponseDto,
+            RecordBoundaryReceiptDeliveryResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -48,9 +46,9 @@ abstract class RecordBoundaryReceiptDeliveryResponseDto
 
   RecordBoundaryReceiptDeliveryResponseDto._();
 
-  factory RecordBoundaryReceiptDeliveryResponseDto([
-    void updates(RecordBoundaryReceiptDeliveryResponseDtoBuilder b),
-  ]) = _$RecordBoundaryReceiptDeliveryResponseDto;
+  factory RecordBoundaryReceiptDeliveryResponseDto(
+          [void updates(RecordBoundaryReceiptDeliveryResponseDtoBuilder b)]) =
+      _$RecordBoundaryReceiptDeliveryResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryReceiptDeliveryResponseDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$RecordBoundaryReceiptDeliveryResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryReceiptDeliveryResponseDto,
-    _$RecordBoundaryReceiptDeliveryResponseDto,
+    _$RecordBoundaryReceiptDeliveryResponseDto
   ];
 
   @override
@@ -94,16 +92,14 @@ class _$RecordBoundaryReceiptDeliveryResponseDtoSerializer
     yield r'channel';
     yield serializers.serialize(
       object.channel,
-      specifiedType: const FullType(
-        RecordBoundaryReceiptDeliveryResponseDtoChannelEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundaryReceiptDeliveryResponseDtoChannelEnum),
     );
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        RecordBoundaryReceiptDeliveryResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundaryReceiptDeliveryResponseDtoStateEnum),
     );
     yield r'requested_at';
     yield serializers.serialize(
@@ -118,11 +114,9 @@ class _$RecordBoundaryReceiptDeliveryResponseDtoSerializer
     RecordBoundaryReceiptDeliveryResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -162,8 +156,7 @@ class _$RecordBoundaryReceiptDeliveryResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundaryReceiptDeliveryResponseDtoChannelEnum,
-            ),
+                RecordBoundaryReceiptDeliveryResponseDtoChannelEnum),
           ) as RecordBoundaryReceiptDeliveryResponseDtoChannelEnum;
           result.channel = valueDes;
           break;
@@ -171,8 +164,7 @@ class _$RecordBoundaryReceiptDeliveryResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundaryReceiptDeliveryResponseDtoStateEnum,
-            ),
+                RecordBoundaryReceiptDeliveryResponseDtoStateEnum),
           ) as RecordBoundaryReceiptDeliveryResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -218,17 +210,17 @@ class RecordBoundaryReceiptDeliveryResponseDtoChannelEnum extends EnumClass {
       _$recordBoundaryReceiptDeliveryResponseDtoChannelEnum_portal;
 
   static Serializer<RecordBoundaryReceiptDeliveryResponseDtoChannelEnum>
-  get serializer =>
-      _$recordBoundaryReceiptDeliveryResponseDtoChannelEnumSerializer;
+      get serializer =>
+          _$recordBoundaryReceiptDeliveryResponseDtoChannelEnumSerializer;
 
   const RecordBoundaryReceiptDeliveryResponseDtoChannelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundaryReceiptDeliveryResponseDtoChannelEnum>
-  get values => _$recordBoundaryReceiptDeliveryResponseDtoChannelEnumValues;
+      get values => _$recordBoundaryReceiptDeliveryResponseDtoChannelEnumValues;
   static RecordBoundaryReceiptDeliveryResponseDtoChannelEnum valueOf(
-    String name,
-  ) => _$recordBoundaryReceiptDeliveryResponseDtoChannelEnumValueOf(name);
+          String name) =>
+      _$recordBoundaryReceiptDeliveryResponseDtoChannelEnumValueOf(name);
 }
 
 class RecordBoundaryReceiptDeliveryResponseDtoStateEnum extends EnumClass {
@@ -238,15 +230,15 @@ class RecordBoundaryReceiptDeliveryResponseDtoStateEnum extends EnumClass {
       _$recordBoundaryReceiptDeliveryResponseDtoStateEnum_QUEUED;
 
   static Serializer<RecordBoundaryReceiptDeliveryResponseDtoStateEnum>
-  get serializer =>
-      _$recordBoundaryReceiptDeliveryResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$recordBoundaryReceiptDeliveryResponseDtoStateEnumSerializer;
 
   const RecordBoundaryReceiptDeliveryResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundaryReceiptDeliveryResponseDtoStateEnum>
-  get values => _$recordBoundaryReceiptDeliveryResponseDtoStateEnumValues;
+      get values => _$recordBoundaryReceiptDeliveryResponseDtoStateEnumValues;
   static RecordBoundaryReceiptDeliveryResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$recordBoundaryReceiptDeliveryResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$recordBoundaryReceiptDeliveryResponseDtoStateEnumValueOf(name);
 }

@@ -36,9 +36,8 @@ abstract class UpdateProfileAdminDto
 
   UpdateProfileAdminDto._();
 
-  factory UpdateProfileAdminDto([
-    void updates(UpdateProfileAdminDtoBuilder b),
-  ]) = _$UpdateProfileAdminDto;
+  factory UpdateProfileAdminDto(
+      [void updates(UpdateProfileAdminDtoBuilder b)]) = _$UpdateProfileAdminDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateProfileAdminDtoBuilder b) => b;
@@ -53,7 +52,7 @@ class _$UpdateProfileAdminDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateProfileAdminDto,
-    _$UpdateProfileAdminDto,
+    _$UpdateProfileAdminDto
   ];
 
   @override
@@ -100,11 +99,9 @@ class _$UpdateProfileAdminDtoSerializer
     UpdateProfileAdminDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

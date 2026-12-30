@@ -13,7 +13,9 @@ describe('transfer open dto', () => {
       counterpart_ref: 'school-b',
       intent_id: INTENT,
     });
-    expect(validateSync(inbound).map((error) => error.property)).not.toContain('learner_id');
+    expect(validateSync(inbound).map((error) => error.property)).not.toContain(
+      'learner_id',
+    );
     const outbound = plainToInstance(LearnerMembershipTransferOpenDto, {
       direction: 'out',
       counterpart_ref: 'school-b',

@@ -4,6 +4,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ForbiddenException } from '@nestjs/common';
 import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
 import { upsertAttendance } from './sync-upsert.runners';
+import {
+  capturingTeacher,
+  ORGANIZATION_1_TEACHER_CAPTURE,
+} from '../attendance/attendance-capture-grant.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 type AttendanceRecord = {
   id: string;
@@ -139,66 +144,71 @@ describe('offline attendance object identity', () => {
       ),
       create: jest.fn(),
     };
-    const tx = {
-      attendance_records: attendanceRecords,
-      students: {
-        findMany: jest.fn(async ({ where }: any) =>
-          (where.id.in as string[]).map((id) => ({ id })),
-        ),
-      },
-      class_sections: {
-        findMany: jest.fn(async ({ where }: any) => {
-          const section = {
-            id: where.class_id === CLASS_A ? 'section-a' : 'section-b',
-            class_teacher_id: where.class_id === CLASS_A ? STAFF : 'staff-b',
-          };
-          // INV-TRUTH-004 moved the ownership filter into SQL; model that
-          // predicate so this stateful fake cannot invent a matching section.
-          return !where.class_teacher_id ||
-            section.class_teacher_id === where.class_teacher_id
-            ? [section]
-            : [];
-        }),
-      },
-      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-      // The caller IS staff in this tenant; ownership is then decided by
-      // whether that staff id matches the class/section class_teacher_id.
-      staff: { findFirst: jest.fn().mockResolvedValue({ id: STAFF }) },
-      student_enrollments: {
-        findMany: jest.fn(async ({ where }: any) =>
-          (where.student_id.in as string[]).map((student_id) => ({
-            student_id,
-          })),
-        ),
-      },
-      attendance_entries: {
-        findMany: jest.fn(async ({ where }: any) =>
-          entries
-            .filter(
-              (entry) =>
-                entry.attendance_record_id === where.attendance_record_id &&
-                entry.tenant_id === where.tenant_id,
-            )
-            .map((entry, index) => ({
-              id: `entry-${index}`,
-              student_id: entry.student_id,
-            })),
-        ),
-        update: jest.fn(),
-        createMany: jest.fn(async ({ data }: { data: AttendanceEntry[] }) => {
-          entries.push(...data);
-          return { count: data.length };
-        }),
-      },
-      classes: {
-        findFirst: jest.fn(async ({ where }: any) =>
-          classes.find(
-            (row) => row.id === where.id && row.tenant_id === where.tenant_id,
+    const tx = staffedAt(
+      {
+        ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
+        attendance_records: attendanceRecords,
+        students: {
+          findMany: jest.fn(async ({ where }: any) =>
+            (where.id.in as string[]).map((id) => ({ id })),
           ),
-        ),
+        },
+        class_sections: {
+          findMany: jest.fn(async ({ where }: any) => {
+            const section = {
+              id: where.class_id === CLASS_A ? 'section-a' : 'section-b',
+              class_teacher_id: where.class_id === CLASS_A ? STAFF : 'staff-b',
+            };
+            // INV-TRUTH-004 moved the ownership filter into SQL; model that
+            // predicate so this stateful fake cannot invent a matching section.
+            return !where.class_teacher_id ||
+              section.class_teacher_id === where.class_teacher_id
+              ? [section]
+              : [];
+          }),
+        },
+        class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+        // The caller IS staff in this tenant; ownership is then decided by
+        // whether that staff id matches the class/section class_teacher_id.
+        staff: { findFirst: jest.fn().mockResolvedValue({ id: STAFF }) },
+        student_enrollments: {
+          findMany: jest.fn(async ({ where }: any) =>
+            (where.student_id.in as string[]).map((student_id) => ({
+              student_id,
+            })),
+          ),
+        },
+        attendance_entries: {
+          findMany: jest.fn(async ({ where }: any) =>
+            entries
+              .filter(
+                (entry) =>
+                  entry.attendance_record_id === where.attendance_record_id &&
+                  entry.tenant_id === where.tenant_id,
+              )
+              .map((entry, index) => ({
+                id: `entry-${index}`,
+                student_id: entry.student_id,
+              })),
+          ),
+          update: jest.fn(),
+          createMany: jest.fn(async ({ data }: { data: AttendanceEntry[] }) => {
+            entries.push(...data);
+            return { count: data.length };
+          }),
+        },
+        classes: {
+          findFirst: jest.fn(async ({ where }: any) =>
+            classes.find(
+              (row) => row.id === where.id && row.tenant_id === where.tenant_id,
+            ),
+          ),
+        },
       },
-    };
+      'organization-1',
+    );
     const prisma = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       ...tx,
       user_roles: {
         findMany: jest.fn().mockResolvedValue([
@@ -269,10 +279,27 @@ describe('offline attendance object identity', () => {
   it('rejects an id/class identity mismatch even for a tenant-wide attendance role', async () => {
     const db = statefulPrisma();
 
+    // FR-002: the admin row no longer bypasses the assignment, so class B's
+    // register is first refused by authorization (not assigned to class B).
     await expect(
       upsertAttendance(
         db.prisma,
-        { log: jest.fn() } as unknown as AuditService,
+        { log: jest.fn() } as never,
+        dto(RECORD_B, CLASS_A, DATE_A, 'CLASS-A-ADMIN-ATTACK-NOTES'),
+        USER,
+        TENANT,
+        ['admin'],
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    // Assigned to class B as well (a live subject assignment): the identity
+    // mismatch itself is still refused, with both registers unchanged.
+    jest
+      .mocked(db.prisma.class_subjects.findFirst)
+      .mockResolvedValue({ id: 'assignment-b' } as never);
+    await expect(
+      upsertAttendance(
+        db.prisma,
+        { log: jest.fn() } as never,
         dto(RECORD_B, CLASS_A, DATE_A, 'CLASS-A-ADMIN-ATTACK-NOTES'),
         USER,
         TENANT,

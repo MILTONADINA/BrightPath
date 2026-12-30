@@ -139,18 +139,24 @@ describe('InitializeOrgDto', () => {
   });
 
   it('rejects a negative capacity and one above the cap', async () => {
-    for (const value of [-1, 100001]) {
+    for (const [value, rule] of [
+      [-1, 'min'],
+      [100001, 'max'],
+    ] as const) {
       const dto = plainToInstance(InitializeOrgDto, {
         ...baseValid,
         capacity: value,
       });
       const err = (await validate(dto)).find((e) => e.property === 'capacity');
-      expect(err?.constraints).toBeDefined();
+      expect(Object.keys(err?.constraints ?? {})).toEqual([rule]);
     }
   });
 
   it('rejects an establishedYear outside 1800..2100', async () => {
-    for (const value of [1799, 2101]) {
+    for (const [value, rule] of [
+      [1799, 'min'],
+      [2101, 'max'],
+    ] as const) {
       const dto = plainToInstance(InitializeOrgDto, {
         ...baseValid,
         establishedYear: value,
@@ -158,7 +164,7 @@ describe('InitializeOrgDto', () => {
       const err = (await validate(dto)).find(
         (e) => e.property === 'establishedYear',
       );
-      expect(err?.constraints).toBeDefined();
+      expect(Object.keys(err?.constraints ?? {})).toEqual([rule]);
     }
   });
 });

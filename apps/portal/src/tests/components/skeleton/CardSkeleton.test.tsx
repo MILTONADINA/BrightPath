@@ -31,8 +31,15 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CardSkeleton', () => {
-  it('renders CardSkeleton without crashing', () => {
-    const { container } = wrap(<CardSkeleton />);
-    expect(container).toBeTruthy();
+  it('renders two header placeholders plus three line placeholders by default', () => {
+    const { getAllByTestId, getByTestId } = wrap(<CardSkeleton />);
+    expect(getByTestId('cardheader')).toBeInTheDocument();
+    expect(getAllByTestId('skeleton')).toHaveLength(5);
+  });
+
+  it('renders exactly the requested number of lines and no header when showHeader is false', () => {
+    const { getAllByTestId, queryByTestId } = wrap(<CardSkeleton showHeader={false} lines={6} />);
+    expect(queryByTestId('cardheader')).toBeNull();
+    expect(getAllByTestId('skeleton')).toHaveLength(6);
   });
 });

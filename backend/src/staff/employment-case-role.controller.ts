@@ -53,7 +53,8 @@ export class EmploymentCaseRoleController {
   @ApiCreatedResponse({ type: EmploymentCaseRoleResultDto })
   @ApiResponse({ status: 400, description: 'Invalid input' })
   @ApiNotFoundResponse({
-    description: 'Case not found in scope, or the assignee is not staff of the case school',
+    description:
+      'Case not found in scope, or the assignee is not staff of the case school',
   })
   @ApiResponse({
     status: 409,

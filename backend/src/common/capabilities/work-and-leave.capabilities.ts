@@ -58,5 +58,5 @@ export const WORK_LEAVE_GRANTS = Symbol('WORK_LEAVE_GRANTS');
 
 /** Deny-by-default: no grant source is approved (OWNER-GRANT-001). */
 export const DENY_ALL_WORK_LEAVE_GRANTS: WorkLeaveGrantPort = {
-  scopeFor: async () => null,
+  scopeFor: () => Promise.resolve(null),
 };

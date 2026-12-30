@@ -11,19 +11,9 @@
  * generic refusal. A fragment is never sent to a server.
  */
 import { Navigate, useLocation, useParams } from "react-router-dom";
+import { readInvitationLinkToken } from "./AcceptInvitation.helpers";
 
 export const IDENTITY_ACCEPT_PATH = "/identity/accept";
-
-/** Token from `#t=`, then the legacy `?token=` query, then a `/:token` path. */
-export function readInvitationLinkToken(
-  hash: string,
-  search: string,
-  pathToken: string | undefined,
-): string | null {
-  const fromHash = new URLSearchParams(hash.replace(/^#/, "")).get("t");
-  const fromQuery = new URLSearchParams(search).get("token");
-  return fromHash || fromQuery || pathToken || null;
-}
 
 /**
  * The ACCOUNT_SETUP marker the emailed invitation link carries

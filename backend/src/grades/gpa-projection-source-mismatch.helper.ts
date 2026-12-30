@@ -42,8 +42,7 @@ export interface GpaGeneration {
 }
 
 export type GpaGenerationResult =
-  | { generation: GpaGeneration }
-  | { refusal: Record<string, unknown> };
+  { generation: GpaGeneration } | { refusal: Record<string, unknown> };
 
 /**
  * Freeze one generation: scale in force (FR-010), published results only (FR-007), the

@@ -1,172 +1,28 @@
 # Security Policy
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-The BrightPath team takes security bugs seriously. We appreciate your efforts to responsibly disclose your findings.
+Report security issues privately to security@brightpath.education. This is the existing contact published in `apps/portal/public/.well-known/security.txt`. Do not open a public issue containing vulnerability details or credentials.
 
-### Where to Report
+Include the affected surface and version or commit, reproduction steps, expected and observed behaviour, and a description of impact. Use synthetic data where possible. Do not send live tokens, private keys, passwords or personal learner records. Coordinate sensitive evidence transfer with the team before sharing it.
 
-**DO NOT** file a public GitHub issue for security vulnerabilities.
+Please allow time for investigation and remediation before public disclosure. Ask whether you wish to be credited or remain anonymous. This policy does not promise a reward or a fixed response deadline.
 
-Instead, please report security issues to:
-- **Email:** security@brightpath.education
-- **PGP Key:** [Available on request]
+## Supported versions and release scope
 
-### What to Include
+The local git tag inventory reviewed for this record contains archive tags and `pre-audit-baseline`, not a numbered product release. `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` is explicitly DRAFT, unapproved and NOT_LISTED; it does not enable a release. No supported numbered product release is established by those records. Package versions, development branches and archive tags are not a security-support commitment.
 
-Please include the following information:
-- Type of vulnerability
-- Full paths of source files related to the manifestation of the vulnerability
-- Step-by-step instructions to reproduce the issue
-- Proof-of-concept or exploit code (if possible)
-- Impact of the issue, including how an attacker might exploit it
+A supported release must name the approved release profile and exact artifact under `docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md`. Report issues against the exact artifact or commit you used; this policy does not imply that all countries, institution types, surfaces or catalogued journeys are available.
 
-### Response Timeline
+## Verification status
 
-- **24 hours:** We will acknowledge receipt of your vulnerability report
-- **7 days:** We will provide a detailed response indicating next steps
-- **30 days:** We aim to disclose the vulnerability publicly after a fix is released
+Security evidence for item 46 is internally verified, not independently verified. This is the owner's closure basis for the evidence pack, not an independent audit, penetration-test completion, ASVS certification, legal-compliance declaration or release approval. Source mappings distinguish controls, partial evidence, missing controls and applicability assessments; they do not establish deployed protection or fresh passing receipts for every referenced test.
 
-### Disclosure Policy
+The evidence pack consists of:
 
-- Please give us reasonable time to address the issue before public disclosure
-- We will credit you in our security advisories (unless you prefer to remain anonymous)
-- We may offer a reward for significant findings (case-by-case basis)
+- [ASVS 5.0 Level 2 mapping](docs/security/ASVS_L2_MAPPING.md): every level 1 and 2 requirement, internal status and concrete evidence references.
+- [WSTG v4.2 test map](docs/security/WSTG_TEST_MAP.md): each unique case id, focused repository checks and uncovered procedures.
+- [Required key custody](docs/security/KEY_CUSTODY.md): required signing, web-session, native-session and offline-key boundaries, with explicit evidence limits and the recorded historical agent-signing exception.
+- [Secret history scan](docs/security/SECRET_HISTORY_SCAN.md): the retained internal scan record, classification and unresolved rotation/revocation limitations.
 
----
-
-## Security Best Practices
-
-### For Administrators
-
-1. **Access Control**
-   - Use strong, unique passwords (minimum 12 characters)
-   - Enable 2FA for all admin accounts
-   - Review user permissions quarterly
-   - Immediately revoke access for terminated staff
-
-2. **Data Protection**
-   - Enable at-rest encryption for databases
-   - Use HTTPS for all connections
-   - Regularly backup data (daily automated + weekly manual verification)
-   - Store backups in geographically separate location
-
-3. **Monitoring**
-   - Enable audit logging
-   - Review access logs weekly
-   - Set up alerts for suspicious activity
-   - Monitor failed login attempts
-
-4. **Updates**
-   - Apply security patches within 48 hours
-   - Test updates in staging before production
-   - Subscribe to security advisories
-   - Keep dependencies up to date
-
-### For Developers
-
-1. **Code Security**
-   - Never commit secrets to version control
-   - Use environment variables for configuration
-   - Validate all user input
-   - Sanitize data before database queries
-   - Follow OWASP Top 10 guidelines
-
-2. **Authentication**
-   - Implement proper session management
-   - Use secure password hashing (bcrypt, Argon2)
-   - Enforce strong password policies
-   - Implement rate limiting on auth endpoints
-
-3. **Database**
-   - Use parameterized queries (no string concatenation)
-   - Implement Row-Level Security (RLS)
-   - Encrypt sensitive columns
-   - Regular security audits of policies
-
-4. **Dependencies**
-   - Run `npm audit` before each deployment
-   - Use Dependabot for automatic updates
-   - Pin dependency versions in production
-   - Review dependency licenses
-
----
-
-## Supported Versions
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 2.x     | ✅ Full support    |
-| 1.x     | ⚠️ Security fixes only |
-| < 1.0   | ❌ Not supported   |
-
----
-
-## Known Security Measures
-
-### Implemented Protections
-
-- ✅ Row-Level Security (RLS) for multi-tenancy
-- ✅ Role-Based Access Control (RBAC)
-- ✅ Input sanitization and validation
-- ✅ CSRF protection
-- ✅ Rate limiting
-- ✅ XSS prevention (Content Security Policy)
-- ✅ SQL injection prevention (parameterized queries)
-- ✅ PII-safe logging
-- ✅ Secure password storage (bcrypt)
-- ✅ Session encryption
-- ✅ Audit logging
-- ✅ Two-factor authentication (2FA)
-
-### Security Headers
-
-```
-Content-Security-Policy: default-src 'self'
-X-Frame-Options: DENY
-X-Content-Type-Options: nosniff
-Strict-Transport-Security: max-age=31536000; includeSubDomains
-Referrer-Policy: no-referrer
-```
-
----
-
-## Compliance
-
-BrightPath complies with:
-- ✅ **GDPR** (General Data Protection Regulation)
-- ✅ **Kenya DPA 2019** (Data Protection Act)
-- ✅ **Nigeria NDPR** (Nigeria Data Protection Regulation)
-- ✅ **South Africa POPIA** (Protection of Personal Information Act)
-- ✅ **FERPA** (Family Educational Rights and Privacy Act)
-- ✅ **COPPA** (Children's Online Privacy Protection Act)
-
----
-
-## Security Audit History
-
-| Date | Type | Findings | Status |
-|------|------|----------|--------|
-| 2025-01-19 | Internal Code Review | 0 critical, 2 medium | ✅ Resolved |
-| 2025-Q1 | Penetration Test | Scheduled | Pending |
-
----
-
-## Security Contact
-
-- **General Inquiries:** security@brightpath.education
-- **Urgent Issues:** +254-XXX-XXXX-XXX (24/7 hotline)
-- **Bug Bounty:** [Coming soon]
-
----
-
-## Hall of Fame
-
-We would like to thank the following individuals for responsibly disclosing security vulnerabilities:
-
-- [Your name could be here!]
-
----
-
-**Last Updated:** January 19, 2025  
-**Next Review:** April 19, 2025
+No Snyk upload or history scrub is authorized by this pack. Its history scan is not evidence that historical credentials have been revoked or rotated. Independent review, target-bound scans, provider configuration and human/device custody evidence remain separate work.

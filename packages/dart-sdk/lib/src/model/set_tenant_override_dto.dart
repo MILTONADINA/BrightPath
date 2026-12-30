@@ -42,7 +42,7 @@ class _$SetTenantOverrideDtoSerializer
   @override
   final Iterable<Type> types = const [
     SetTenantOverrideDto,
-    _$SetTenantOverrideDto,
+    _$SetTenantOverrideDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$SetTenantOverrideDtoSerializer
     SetTenantOverrideDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

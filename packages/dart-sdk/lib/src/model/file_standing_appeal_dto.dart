@@ -26,9 +26,8 @@ abstract class FileStandingAppealDto
 
   FileStandingAppealDto._();
 
-  factory FileStandingAppealDto([
-    void updates(FileStandingAppealDtoBuilder b),
-  ]) = _$FileStandingAppealDto;
+  factory FileStandingAppealDto(
+      [void updates(FileStandingAppealDtoBuilder b)]) = _$FileStandingAppealDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FileStandingAppealDtoBuilder b) => b;
@@ -43,7 +42,7 @@ class _$FileStandingAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     FileStandingAppealDto,
-    _$FileStandingAppealDto,
+    _$FileStandingAppealDto
   ];
 
   @override
@@ -74,11 +73,9 @@ class _$FileStandingAppealDtoSerializer
     FileStandingAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

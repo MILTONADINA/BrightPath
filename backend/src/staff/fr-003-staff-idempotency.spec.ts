@@ -53,17 +53,27 @@ describe('FR-003 staff mutation idempotency contract', () => {
       reuseCode: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
       indeterminateCode: 'IDEMPOTENCY_OUTCOME_INDETERMINATE',
     });
-    expect(declared.binding).toEqual(['operation', 'actor', 'tenant', 'school', 'digest']);
+    expect(declared.binding).toEqual([
+      'operation',
+      'actor',
+      'tenant',
+      'school',
+      'digest',
+    ]);
   });
 
   it('denies a mutation without an Idempotency-Key (428)', () => {
     const { context } = ctx({});
-    expect(codeOf(() => guard.canActivate(context))).toBe('STAFF.IDEMPOTENCY.KEY_REQUIRED');
+    expect(codeOf(() => guard.canActivate(context))).toBe(
+      'STAFF.IDEMPOTENCY.KEY_REQUIRED',
+    );
   });
 
   it('denies a key that is not a UUID', () => {
     const { context } = ctx({ 'idempotency-key': 'staff-123' });
-    expect(codeOf(() => guard.canActivate(context))).toBe('STAFF.IDEMPOTENCY.KEY_INVALID');
+    expect(codeOf(() => guard.canActivate(context))).toBe(
+      'STAFF.IDEMPOTENCY.KEY_INVALID',
+    );
   });
 
   it('denies a body intent_id that names a different intent', () => {
@@ -71,11 +81,16 @@ describe('FR-003 staff mutation idempotency contract', () => {
       { 'idempotency-key': INTENT },
       { intent_id: '5a1d2c3b-4e5f-4a6b-8c7d-9e0f1a2b3c4d' },
     );
-    expect(codeOf(() => guard.canActivate(context))).toBe('STAFF.IDEMPOTENCY.KEY_INVALID');
+    expect(codeOf(() => guard.canActivate(context))).toBe(
+      'STAFF.IDEMPOTENCY.KEY_INVALID',
+    );
   });
 
   it('binds the header intent (and an equal body intent_id) to the request', () => {
-    const { context, req } = ctx({ 'idempotency-key': INTENT }, { intent_id: INTENT });
+    const { context, req } = ctx(
+      { 'idempotency-key': INTENT },
+      { intent_id: INTENT },
+    );
     expect(guard.canActivate(context)).toBe(true);
     expect(req.staffMutationIntent).toBe(INTENT);
   });

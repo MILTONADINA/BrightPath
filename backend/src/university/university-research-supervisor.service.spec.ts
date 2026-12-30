@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { UniversityResearchSupervisorService } from './university-research-supervisor.service';
@@ -72,6 +73,7 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
     supervisor_conflict_declarations: { findMany: jest.fn() },
     supervisor_assignments: { count: jest.fn(), create: jest.fn() },
     research_proposal_versions: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 
@@ -79,6 +81,7 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
     research_projects: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     supervisor_assignments: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -107,7 +110,10 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
       async (fn: (tx: unknown) => unknown) => fn(mockTx),
     );
     mockTx.$queryRaw.mockResolvedValue([{ id: SUPERVISOR }]);
-    mockTx.staff.findFirst.mockResolvedValue({ id: SUPERVISOR });
+    mockTx.staff.findFirst.mockResolvedValue({
+      id: SUPERVISOR,
+      user_id: 'user-supervisor',
+    });
     mockTx.supervision_rules.findFirst.mockResolvedValue(ruleRow());
     mockTx.staff_research_qualifications.findMany.mockResolvedValue([
       {
@@ -125,6 +131,47 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
         created_at: new Date('2026-11-10T12:00:00Z'),
         ...data,
       }),
+    );
+  });
+
+  // Feature 30 FR-069 / AS-R4-AC8. Ids with letters, so case can differ; the
+  // fake staff read ignores case as a uuid column does.
+  describe('N2 nobody appoints themselves', () => {
+    const ACCOUNT = 'dddddddd-1111-4111-8111-111111111111';
+    const OWN_STAFF = 'eeeeeeee-2222-4222-8222-222222222222';
+
+    beforeEach(() => {
+      mockTx.staff.findFirst.mockImplementation(
+        async ({ where }: { where: { id: string } }) =>
+          where.id.toLowerCase() === OWN_STAFF
+            ? { id: OWN_STAFF, user_id: ACCOUNT }
+            : null,
+      );
+    });
+
+    it.each([
+      ['their own staff row', OWN_STAFF, ACCOUNT],
+      ['their own staff row in capitals', OWN_STAFF.toUpperCase(), ACCOUNT],
+      [
+        'their own staff row from a session in capitals',
+        OWN_STAFF,
+        ACCOUNT.toUpperCase(),
+      ],
+    ])(
+      'N2 refuses an assigner who names %s as supervisor',
+      async (_name, supervisorId, account) => {
+        await expect(
+          service.assign(
+            universityTestContext(TENANT, account, 'registrar', ORG),
+            PROJECT,
+            dto({ supervisor_id: supervisorId }),
+          ),
+        ).rejects.toMatchObject({
+          code: ErrorCode.RESEARCH_SUPERVISOR_NOT_ELIGIBLE,
+        });
+        expect(mockTx.supervisor_assignments.create).not.toHaveBeenCalled();
+        expect(mockTx.audit_logs.create).toHaveBeenCalledTimes(1);
+      },
     );
   });
 

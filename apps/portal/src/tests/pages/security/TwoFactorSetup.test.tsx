@@ -76,9 +76,13 @@ describe('TwoFactorSetup', () => {
     mfaMethods = [];
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<TwoFactorSetup />);
-    expect(container).toBeTruthy();
+  it('titles the page Two-step sign-in and starts no provider call before the user acts', () => {
+    wrap(<TwoFactorSetup />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Two-step sign-in' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Authenticator name/)).toBeInTheDocument();
+    expect(bffMfaTransport.enroll).not.toHaveBeenCalled();
+    expect(bffMfaTransport.verify).not.toHaveBeenCalled();
+    expect(bffMfaTransport.remove).not.toHaveBeenCalled();
   });
 
   it('shows visit-scoped progress and a named authenticator setup action', () => {
@@ -102,8 +106,8 @@ describe('TwoFactorSetup', () => {
     fireEvent.change(input, { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: 'Verify code' }));
     await screen.findByText('Work phone');
-    expect(bffMfaTransport.challenge).toHaveBeenCalledTimes(1);
-    expect(bffMfaTransport.challenge).toHaveBeenCalledWith('factor-1', '123456', expect.any(String));
+    expect(bffMfaTransport.verify).toHaveBeenCalledTimes(1);
+    expect(bffMfaTransport.verify).toHaveBeenCalledWith('factor-1', '123456', expect.any(String));
   });
 
   it('removes only a provider-verified factor after explicit confirmation, never a retired method record', async () => {

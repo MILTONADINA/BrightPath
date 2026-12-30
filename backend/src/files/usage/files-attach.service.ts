@@ -65,7 +65,14 @@ export class FilesAttachService {
       created_by: caller.userId,
     });
 
-    const replay = await findIntentReplay(this.prisma, object, caller, dto);
+    const authority = { grants: this.grants, resolvers: this.resolvers };
+    const replay = await findIntentReplay(
+      this.prisma,
+      object,
+      caller,
+      dto,
+      authority,
+    );
     if (replay) return toAttachmentResponse(replay, true);
 
     assertAttachPreconditions(object, dto);
@@ -126,7 +133,13 @@ export class FilesAttachService {
     } catch (e) {
       if (isUniqueViolation(e)) {
         // A concurrent identical intent may have won the race: replay it.
-        const raced = await findIntentReplay(this.prisma, object, caller, dto);
+        const raced = await findIntentReplay(
+          this.prisma,
+          object,
+          caller,
+          dto,
+          authority,
+        );
         if (raced) return toAttachmentResponse(raced, true);
         throw new DomainException(
           ErrorCode.FILE_ATTACH_DUPLICATE,
@@ -161,7 +174,9 @@ export class FilesAttachService {
       existing.record_id === dto.record_ref.id &&
       existing.purpose === dto.purpose;
     throw new DomainException(
-      same ? ErrorCode.FILE_ATTACH_DUPLICATE : ErrorCode.FILE_ATTACH_ALREADY_LINKED,
+      same
+        ? ErrorCode.FILE_ATTACH_DUPLICATE
+        : ErrorCode.FILE_ATTACH_ALREADY_LINKED,
       same
         ? 'This file is already linked to that record for that purpose'
         : 'This file is already linked to another record',

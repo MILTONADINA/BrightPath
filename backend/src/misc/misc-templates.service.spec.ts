@@ -123,6 +123,10 @@ describe('MiscSmsTemplatesService', () => {
       is_active: false,
     });
 
+    expect(prisma.sms_templates.update.mock.calls[0][0].where).toEqual({
+      id: 's1',
+      tenant_id: 't1',
+    });
     const data = prisma.sms_templates.update.mock.calls[0][0].data;
     expect(data.name).toBe('Renamed');
     expect(data.category).toBe('fees');
@@ -172,6 +176,7 @@ describe('MiscSmsTemplatesService', () => {
     expect(res).toEqual({ success: true });
     expect(prisma.sms_templates.update).toHaveBeenCalledWith(
       expect.objectContaining({
+        where: { id: 's1', tenant_id: 't1' },
         data: expect.objectContaining({ is_active: false }),
       }),
     );

@@ -10,6 +10,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('./attendance-grant-cohort.helper', () => ({
   ...jest.requireActual('./attendance-grant-cohort.helper'),
@@ -63,6 +64,9 @@ describe('BP-ATTENDANCE-COMMIT-001 enabled statuses on commit', () => {
     $transaction: jest.fn(),
   };
   const tx = {
+    schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    ...auditFactsFake(),
     attendance_session_marks: { updateMany: jest.fn() },
     attendance_commits: { create: jest.fn() },
     attendance_commit_marks: { createMany: jest.fn() },
@@ -82,9 +86,7 @@ describe('BP-ATTENDANCE-COMMIT-001 enabled statuses on commit', () => {
       ],
     }).compile();
     service = module.get(AttendanceConfiguredCommitService);
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
     prisma.attendance_sessions.findFirst.mockResolvedValue(sessionRow());
     prisma.attendance_commits.findFirst.mockResolvedValue(null);
     // The published policy this session was opened against enables two statuses only.

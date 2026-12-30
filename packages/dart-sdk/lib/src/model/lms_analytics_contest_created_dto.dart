@@ -15,18 +15,16 @@ part 'lms_analytics_contest_created_dto.g.dart';
 @BuiltValue()
 abstract class LmsAnalyticsContestCreatedDto
     implements
-        Built<
-          LmsAnalyticsContestCreatedDto,
-          LmsAnalyticsContestCreatedDtoBuilder
-        > {
+        Built<LmsAnalyticsContestCreatedDto,
+            LmsAnalyticsContestCreatedDtoBuilder> {
   @BuiltValueField(wireName: r'contestId')
   String get contestId;
 
   LmsAnalyticsContestCreatedDto._();
 
-  factory LmsAnalyticsContestCreatedDto([
-    void updates(LmsAnalyticsContestCreatedDtoBuilder b),
-  ]) = _$LmsAnalyticsContestCreatedDto;
+  factory LmsAnalyticsContestCreatedDto(
+          [void updates(LmsAnalyticsContestCreatedDtoBuilder b)]) =
+      _$LmsAnalyticsContestCreatedDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAnalyticsContestCreatedDtoBuilder b) => b;
@@ -41,7 +39,7 @@ class _$LmsAnalyticsContestCreatedDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAnalyticsContestCreatedDto,
-    _$LmsAnalyticsContestCreatedDto,
+    _$LmsAnalyticsContestCreatedDto
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$LmsAnalyticsContestCreatedDtoSerializer
     LmsAnalyticsContestCreatedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

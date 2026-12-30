@@ -34,8 +34,7 @@ export function resolveLegacyFinanceRoute(
   handler: object,
 ): LegacyFinanceRoute | null {
   const methodCode = Reflect.getMetadata(METHOD_METADATA, handler) as
-    | RequestMethod
-    | undefined;
+    RequestMethod | undefined;
   const classPath = singlePath(Reflect.getMetadata(PATH_METADATA, controller));
   const handlerPath = singlePath(Reflect.getMetadata(PATH_METADATA, handler));
   if (methodCode === undefined || classPath === null || handlerPath === null) {

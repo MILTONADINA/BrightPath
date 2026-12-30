@@ -262,9 +262,7 @@ describe('FR-004 BP-COUNSEL-REFERRAL-001: one minimum referral per intent, from 
           }),
         }),
       );
-      expect(JSON.stringify(h.audit.log.mock.calls)).not.toContain(
-        'withdrawn',
-      );
+      expect(JSON.stringify(h.audit.log.mock.calls)).not.toContain('withdrawn');
     }
     for (const body of bodies) expect(body).toEqual(bodies[0]);
   });

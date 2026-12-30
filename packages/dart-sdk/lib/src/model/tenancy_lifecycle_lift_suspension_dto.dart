@@ -17,10 +17,8 @@ part 'tenancy_lifecycle_lift_suspension_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleLiftSuspensionDto
     implements
-        Built<
-          TenancyLifecycleLiftSuspensionDto,
-          TenancyLifecycleLiftSuspensionDtoBuilder
-        > {
+        Built<TenancyLifecycleLiftSuspensionDto,
+            TenancyLifecycleLiftSuspensionDtoBuilder> {
   @BuiltValueField(wireName: r'effective_at')
   DateTime get effectiveAt;
 
@@ -33,9 +31,9 @@ abstract class TenancyLifecycleLiftSuspensionDto
 
   TenancyLifecycleLiftSuspensionDto._();
 
-  factory TenancyLifecycleLiftSuspensionDto([
-    void updates(TenancyLifecycleLiftSuspensionDtoBuilder b),
-  ]) = _$TenancyLifecycleLiftSuspensionDto;
+  factory TenancyLifecycleLiftSuspensionDto(
+          [void updates(TenancyLifecycleLiftSuspensionDtoBuilder b)]) =
+      _$TenancyLifecycleLiftSuspensionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleLiftSuspensionDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$TenancyLifecycleLiftSuspensionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleLiftSuspensionDto,
-    _$TenancyLifecycleLiftSuspensionDto,
+    _$TenancyLifecycleLiftSuspensionDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$TenancyLifecycleLiftSuspensionDtoSerializer
     TenancyLifecycleLiftSuspensionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -6,7 +6,6 @@
  * refusing office actions because the server rechecks the fact on every
  * request. Online-only (LB-18); read through the NestJS backend only.
  */
-import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -20,27 +19,12 @@ import { errorCode } from '../structure-versions/structureVersionsApi';
 import {
   STATUS_TEXT,
   appointmentStatus,
-  fetchAppointmentFacts,
   officeLabel,
   type AppointmentFact,
 } from './appointmentFactsApi';
+import { useAppointmentFacts } from './AppointmentFactsPanel.helpers';
 
 export const GRANT_SCREEN_PATH = '/admin/users-roles';
-
-export function appointmentFactsQueryKey(organizationId: string | null) {
-  return ['university', 'appointments', organizationId] as const;
-}
-
-/** All loaded appointment facts for one school, keyset-paged by the server. */
-export function useAppointmentFacts(organizationId: string | null) {
-  return useInfiniteQuery({
-    queryKey: appointmentFactsQueryKey(organizationId),
-    queryFn: ({ pageParam }) => fetchAppointmentFacts(organizationId as string, pageParam),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last) => (last.meta.hasMore ? last.meta.nextCursor : null),
-    enabled: !!organizationId,
-  });
-}
 
 export function NoGrantNotice() {
   return (

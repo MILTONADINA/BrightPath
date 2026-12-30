@@ -120,7 +120,9 @@ function tenantPrisma(countryCode: string, institutionType: string) {
     schools: {
       findMany: jest
         .fn()
-        .mockResolvedValue([{ organization_id: 'org-1', type: institutionType }]),
+        .mockResolvedValue([
+          { organization_id: 'org-1', type: institutionType },
+        ]),
     },
   };
 }
@@ -151,7 +153,9 @@ describe('offline pack profile admission journey (feature 28)', () => {
     // Kenyan primary-day teacher: admitted, and admission narrows only; the
     // role table gate still withholds the admin-only staff directory.
     const kenya = tenantPrisma('KE', 'primary_day');
-    await expect(offlinePackJourney(kenya, 't-ke', ['teacher'])).resolves.toEqual({
+    await expect(
+      offlinePackJourney(kenya, 't-ke', ['teacher']),
+    ).resolves.toEqual({
       tables: ['classes', 'subjects', 'students'],
     });
 
@@ -174,9 +178,11 @@ describe('offline pack profile admission journey (feature 28)', () => {
     }
 
     // The Kenyan claim stays valid and unchanged after the refusals.
-    await expect(offlinePackJourney(kenya, 't-ke', ['admin'])).resolves.toEqual({
-      tables: ['classes', 'subjects', 'students', 'staff'],
-    });
+    await expect(offlinePackJourney(kenya, 't-ke', ['admin'])).resolves.toEqual(
+      {
+        tables: ['classes', 'subjects', 'students', 'staff'],
+      },
+    );
   });
 });
 
@@ -189,7 +195,9 @@ describe('feature 25 native offline journeys anchors', () => {
       F25ErrorCode.APP_VERSION_UNSUPPORTED,
       F25ErrorCode.PROVIDER_SERVICE_DEGRADED,
     ].map((code) =>
-      f25Policy.sideStateFor(f25Classify(f25Filter(new F25DomainException(code, 'x')))),
+      f25Policy.sideStateFor(
+        f25Classify(f25Filter(new F25DomainException(code, 'x'))),
+      ),
     );
     expect(new Set(states).size).toBe(5);
     expect(states).not.toContain(null);
@@ -227,31 +235,57 @@ describe('feature 27 FR-003/FR-005: native offline admission of sync record type
     const attendanceOnly: OfflineBoundaryProfile = {
       ...v1,
       nativeOperations: [
-        { catalogueOperationId: 'attendance.capture.commit', offline: true, effectfulProvider: false },
-        { catalogueOperationId: 'payment.settlement.initiate', offline: false, effectfulProvider: true },
+        {
+          catalogueOperationId: 'attendance.capture.commit',
+          offline: true,
+          effectfulProvider: false,
+        },
+        {
+          catalogueOperationId: 'payment.settlement.initiate',
+          offline: false,
+          effectfulProvider: true,
+        },
       ],
     };
     // Attendance queues an allowlisted operation record...
     expect(syncReplayAdmitted('attendance_records', attendanceOnly)).toBe(true);
-    expect(() => assertSyncReplayAdmitted('attendance_records', attendanceOnly)).not.toThrow();
+    expect(() =>
+      assertSyncReplayAdmitted('attendance_records', attendanceOnly),
+    ).not.toThrow();
     // ...and installing the app enables no other offline route.
-    const enabled = ALLOWED_SYNC_TABLES.filter((t) => syncReplayAdmitted(t, attendanceOnly));
+    const enabled = ALLOWED_SYNC_TABLES.filter((t) =>
+      syncReplayAdmitted(t, attendanceOnly),
+    );
     expect(enabled).toEqual(['attendance_records']);
     // The settlement operation is never an offline replay target: no record
     // type maps to it and it is not in the offline operation set.
-    expect(Object.values(SYNC_RECORD_OPERATION_IDS)).not.toContain('payment.settlement.initiate');
-    expect(nativeOfflineOperationIds(attendanceOnly)).toEqual(['attendance.capture.commit']);
+    expect(Object.values(SYNC_RECORD_OPERATION_IDS)).not.toContain(
+      'payment.settlement.initiate',
+    );
+    expect(nativeOfflineOperationIds(attendanceOnly)).toEqual([
+      'attendance.capture.commit',
+    ]);
 
     // Attendance admitted online only (no offline evidence) is not queued.
     const onlineOnly: OfflineBoundaryProfile = {
       ...v1,
       nativeOperations: [
-        { catalogueOperationId: 'attendance.capture.commit', offline: false, effectfulProvider: false },
+        {
+          catalogueOperationId: 'attendance.capture.commit',
+          offline: false,
+          effectfulProvider: false,
+        },
       ],
     };
     expect(syncReplayAdmitted('attendance_records', onlineOnly)).toBe(false);
     // Unmapped or prototype-key record types are never admitted.
-    for (const t of ['messages', 'payments', 'constructor', '__proto__', 'hasOwnProperty']) {
+    for (const t of [
+      'messages',
+      'payments',
+      'constructor',
+      '__proto__',
+      'hasOwnProperty',
+    ]) {
       expect(syncReplayAdmitted(t, attendanceOnly)).toBe(false);
     }
   });

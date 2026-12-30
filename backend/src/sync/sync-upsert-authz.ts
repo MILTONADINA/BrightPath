@@ -21,10 +21,10 @@ import { ATTENDANCE_WRITE_ROLES } from '../attendance/attendance-access';
  *  - attendance_records → ADMIN | TEACHER            (POST /attendance/records)
  *  - security_rounds    → SECURITY | ADMIN | PRINCIPAL (POST /security-ops/rounds)
  *
- * grades is intentionally absent: its object-level authorization (privileged
- * roles bypass; a plain teacher only their assigned class/subject) is already
- * enforced inside upsertGrade via assertSyncGradeAuthorized, so a flat role
- * allowlist here would be redundant (and weaker).
+ * grades is intentionally absent: it is admitted by the direct routes'
+ * BP-GRADE-DRAFT-001 grant and narrowing inside upsertGrade
+ * (sync-grade-authority.helper), so a flat role allowlist here would be
+ * redundant (and weaker).
  */
 const UPSERT_ROLE_MAP: Partial<Record<SyncableTable, string[]>> = {
   attendance_records: ATTENDANCE_WRITE_ROLES,

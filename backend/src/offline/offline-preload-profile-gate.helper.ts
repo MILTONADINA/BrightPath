@@ -35,5 +35,6 @@ export function isOfflinePreloadBundleListed(
 export function assertOfflinePreloadBundleListed(
   profile: SyncOfflineProfile = SYNC_OFFLINE_RELEASE_PROFILE,
 ): void {
-  if (!isOfflinePreloadBundleListed(profile)) throw offlineRecoveryUnavailable();
+  if (!isOfflinePreloadBundleListed(profile))
+    throw offlineRecoveryUnavailable();
 }

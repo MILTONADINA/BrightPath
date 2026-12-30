@@ -7,11 +7,19 @@ import type { Prisma } from '@prisma/client';
  */
 export async function currentRetentionPolicy(
   tx: Pick<Prisma.TransactionClient, 'webhook_retention_policies'>,
-): Promise<{ version: number; outbox_retention_days: number; history_retention_days: number } | null> {
+): Promise<{
+  version: number;
+  outbox_retention_days: number;
+  history_retention_days: number;
+} | null> {
   return tx.webhook_retention_policies.findFirst({
     where: { approved_at: { not: null } },
     orderBy: { version: 'desc' },
-    select: { version: true, outbox_retention_days: true, history_retention_days: true },
+    select: {
+      version: true,
+      outbox_retention_days: true,
+      history_retention_days: true,
+    },
   });
 }
 

@@ -64,9 +64,7 @@ export const EMPLOYMENT_CAPABILITY_GRANTS: Readonly<
 };
 
 /** Roles granted a capability; an unknown capability yields no role (deny). */
-export function rolesForEmploymentCapability(
-  capability: string,
-): AppRole[] {
+export function rolesForEmploymentCapability(capability: string): AppRole[] {
   const roles = (
     EMPLOYMENT_CAPABILITY_GRANTS as Record<string, readonly AppRole[]>
   )[capability];

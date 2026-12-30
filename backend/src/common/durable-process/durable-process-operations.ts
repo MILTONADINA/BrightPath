@@ -40,18 +40,33 @@ export const DURABLE_PROCESS_GATED_OPERATIONS = Object.freeze({
   'file.attach': { family: 'FILE_USE', use: 'attach' },
   'file.read': { family: 'FILE_USE', use: 'read' },
   'file.cleanup': { family: 'FILE_USE', use: 'cleanup' },
-  'announcement.publish': { family: 'COMMS', capability: COMMS.ANNOUNCEMENT_PUBLISH },
-  'announcement.correct': { family: 'COMMS', capability: COMMS.ANNOUNCEMENT_CORRECT },
-  'announcement.withdraw': { family: 'COMMS', capability: COMMS.ANNOUNCEMENT_WITHDRAW },
+  'announcement.publish': {
+    family: 'COMMS',
+    capability: COMMS.ANNOUNCEMENT_PUBLISH,
+  },
+  'announcement.correct': {
+    family: 'COMMS',
+    capability: COMMS.ANNOUNCEMENT_CORRECT,
+  },
+  'announcement.withdraw': {
+    family: 'COMMS',
+    capability: COMMS.ANNOUNCEMENT_WITHDRAW,
+  },
   // Republish is authorised by the publish capability (service contract).
-  'announcement.republish': { family: 'COMMS', capability: COMMS.ANNOUNCEMENT_PUBLISH },
+  'announcement.republish': {
+    family: 'COMMS',
+    capability: COMMS.ANNOUNCEMENT_PUBLISH,
+  },
   'announcement.history.read': {
     family: 'COMMS',
     capability: COMMS.ANNOUNCEMENT_HISTORY_READ,
   },
   'message.edit': { family: 'COMMS', capability: COMMS.MESSAGE_EDIT },
   'message.retract': { family: 'COMMS', capability: COMMS.MESSAGE_RETRACT },
-  'message.history.read': { family: 'COMMS', capability: COMMS.MESSAGE_HISTORY_READ },
+  'message.history.read': {
+    family: 'COMMS',
+    capability: COMMS.MESSAGE_HISTORY_READ,
+  },
 } as const satisfies Record<string, DurableProcessOperationGate>);
 
 export type DurableProcessGatedOperation =
@@ -60,7 +75,10 @@ export type DurableProcessGatedOperation =
 export function isDurableProcessGatedOperation(
   op: string,
 ): op is DurableProcessGatedOperation {
-  return Object.prototype.hasOwnProperty.call(DURABLE_PROCESS_GATED_OPERATIONS, op);
+  return Object.prototype.hasOwnProperty.call(
+    DURABLE_PROCESS_GATED_OPERATIONS,
+    op,
+  );
 }
 
 /** What the active release profile admits for the gated families. */
@@ -93,7 +111,8 @@ export function isDurableProcessOperationAdmitted(
   profile: DurableProcessAdmissionProfile = DURABLE_PROCESS_COMPILED_PROFILE,
 ): boolean {
   if (!isDurableProcessGatedOperation(op)) return false;
-  const gate: DurableProcessOperationGate = DURABLE_PROCESS_GATED_OPERATIONS[op];
+  const gate: DurableProcessOperationGate =
+    DURABLE_PROCESS_GATED_OPERATIONS[op];
   switch (gate.family) {
     case 'FILE_LIFECYCLE':
       return profile.fileLifecycle === true;

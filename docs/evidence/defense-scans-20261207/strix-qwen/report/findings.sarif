@@ -1,0 +1,685 @@
+{
+  "version": "2.1.0",
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Strix",
+          "informationUri": "https://strix.ai",
+          "rules": [
+            {
+              "id": "CWE-306",
+              "name": "Web-session login surface refuses every request, so no session can be established on this origin",
+              "shortDescription": {
+                "text": "Web-session login surface refuses every request, so no session can be established on this origin"
+              },
+              "fullDescription": {
+                "text": "The only credential entry point on `https://bp-staging-b.localhost:19443`, `POST /api/v1/auth/web-session/login`, answers `403 FORBIDDEN` for every request tested — with or without a session origin, body, or content type — and its error carries `message_key: \"error.unregistered\"`. No `Set-Cookie` is returned on any response anywhere on the origin, so the session model the rest of the API advertises (`AUTH.SESSION.REQUIRED` with `client_transition: \"sign_in_again\"`) has no reachable way to satisfy it."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "help": {
+                "text": "The only credential entry point on `https://bp-staging-b.localhost:19443`, `POST /api/v1/auth/web-session/login`, answers `403 FORBIDDEN` for every request tested — with or without a session origin, body, or content type — and its error carries `message_key: \"error.unregistered\"`. No `Set-Cookie` is returned on any response anywhere on the origin, so the session model the rest of the API advertises (`AUTH.SESSION.REQUIRED` with `client_transition: \"sign_in_again\"`) has no reachable way to satisfy it.\n\nAn unauthenticated visitor cannot obtain a session on this origin. Every protected resource returns `401 AUTH.SESSION.REQUIRED` with `retryability: \"after_user_action\"` and `client_transition: \"sign_in_again\"`, but the sign-in route that is supposed to clear that state returns `403 FORBIDDEN` unconditionally. The consequence is that the authentication boundary is effectively terminal for anonymous traffic: no credential path leads to an authenticated state, and no cookie is ever issued to carry one. Availability of the authentication capability only — no confidentiality or integrity consequence was demonstrated, since no protected data was ever reached anonymously.\n\nRegister the web-session surface on this origin so that `POST /api/v1/auth/web-session/login` reaches its handler instead of the registration gate, and confirm the route returns a success status with a session cookie for a valid credential pair. If the surface is genuinely not meant to be served here, make that explicit rather than implicit: return a registered error message key instead of the `error.unregistered` placeholder, and align `retryability` and `client_transition` with the `sign_in_again` transition the protected resources advertise, so a client is not told to sign in again on a route that refuses to sign it in. Finally, register the `error.unregistered` key itself so any future fall-through produces legible text.",
+                "markdown": "The only credential entry point on `https://bp-staging-b.localhost:19443`, `POST /api/v1/auth/web-session/login`, answers `403 FORBIDDEN` for every request tested — with or without a session origin, body, or content type — and its error carries `message_key: \"error.unregistered\"`. No `Set-Cookie` is returned on any response anywhere on the origin, so the session model the rest of the API advertises (`AUTH.SESSION.REQUIRED` with `client_transition: \"sign_in_again\"`) has no reachable way to satisfy it.\n\nAn unauthenticated visitor cannot obtain a session on this origin. Every protected resource returns `401 AUTH.SESSION.REQUIRED` with `retryability: \"after_user_action\"` and `client_transition: \"sign_in_again\"`, but the sign-in route that is supposed to clear that state returns `403 FORBIDDEN` unconditionally. The consequence is that the authentication boundary is effectively terminal for anonymous traffic: no credential path leads to an authenticated state, and no cookie is ever issued to carry one. Availability of the authentication capability only — no confidentiality or integrity consequence was demonstrated, since no protected data was ever reached anonymously.\n\nRegister the web-session surface on this origin so that `POST /api/v1/auth/web-session/login` reaches its handler instead of the registration gate, and confirm the route returns a success status with a session cookie for a valid credential pair. If the surface is genuinely not meant to be served here, make that explicit rather than implicit: return a registered error message key instead of the `error.unregistered` placeholder, and align `retryability` and `client_transition` with the `sign_in_again` transition the protected resources advertise, so a client is not told to sign in again on a route that refuses to sign it in. Finally, register the `error.unregistered` key itself so any future fall-through produces legible text."
+              },
+              "properties": {
+                "security-severity": "5.3",
+                "tags": [
+                  "security",
+                  "CWE-306",
+                  "stride:S",
+                  "stride:E"
+                ]
+              },
+              "helpUri": "https://cwe.mitre.org/data/definitions/306.html"
+            },
+            {
+              "id": "CWE-319",
+              "name": "Rate-limited API responses drop every rate-limit header and the declared Retry-After",
+              "shortDescription": {
+                "text": "Rate-limited API responses drop every rate-limit header and the declared Retry-After"
+              },
+              "fullDescription": {
+                "text": "The JSON API advertises a three-tier rate limiter (5 / 30 / 120 requests) on successful and 401 responses through `x-ratelimit-limit-short|medium|long`, `x-ratelimit-remaining-*` and `x-ratelimit-reset-*`, and its own throttled error envelope declares `retryability: \"after_retry_after\"`. In the responses where throttling actually happens — HTTP 429 — all of those headers are absent: no `x-ratelimit-*` at all, no `Retry-After`, and no limit or reset information. A client following the contract the API publishes cannot tell when the window reopens."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "help": {
+                "text": "The JSON API advertises a three-tier rate limiter (5 / 30 / 120 requests) on successful and 401 responses through `x-ratelimit-limit-short|medium|long`, `x-ratelimit-remaining-*` and `x-ratelimit-reset-*`, and its own throttled error envelope declares `retryability: \"after_retry_after\"`. In the responses where throttling actually happens — HTTP 429 — all of those headers are absent: no `x-ratelimit-*` at all, no `Retry-After`, and no limit or reset information. A client following the contract the API publishes cannot tell when the window reopens.\n\nAn unauthenticated client that respects the published rate-limit contract has no machine-readable way to back off on the response where backing off matters. The limiter itself works — the fifth request in each ~1 s short window is refused and the window demonstrably recharges — so no request is lost and no availability effect is shown beyond the refused request itself; the gap is that the throttled response discards the very headers, and the `Retry-After` value its own error envelope names, that would let a client resume correctly. The same pass established that `GET /api/v1/health` emits no limiter headers at all and remains at 200 while its `/api/v1/*` siblings are throttled, placing at least one endpoint outside the limiter's accounting.\n\nEmit the rate-limit headers on the 429 response as well as on the responses that precede it, so that `x-ratelimit-limit-*`, `x-ratelimit-remaining-*` and `x-ratelimit-reset-*` are present whenever the limiter has produced a state the client must act on. Add `Retry-After` in seconds to the 429 so the `retryability: \"after_retry_after\"` value the envelope already publishes is backed by an actual header. Decide deliberately whether `GET /api/v1/health` is inside or outside the limiter's accounting, and make the limiter emit its tier headers on whichever side of that line it lands — an endpoint that silently sits outside all three tiers is indistinguishable to a client from one whose limiter output was lost. Finally, move the backend exception class name out of the 429 `message` so every envelope on this target carries the same class of human-readable text.",
+                "markdown": "The JSON API advertises a three-tier rate limiter (5 / 30 / 120 requests) on successful and 401 responses through `x-ratelimit-limit-short|medium|long`, `x-ratelimit-remaining-*` and `x-ratelimit-reset-*`, and its own throttled error envelope declares `retryability: \"after_retry_after\"`. In the responses where throttling actually happens — HTTP 429 — all of those headers are absent: no `x-ratelimit-*` at all, no `Retry-After`, and no limit or reset information. A client following the contract the API publishes cannot tell when the window reopens.\n\nAn unauthenticated client that respects the published rate-limit contract has no machine-readable way to back off on the response where backing off matters. The limiter itself works — the fifth request in each ~1 s short window is refused and the window demonstrably recharges — so no request is lost and no availability effect is shown beyond the refused request itself; the gap is that the throttled response discards the very headers, and the `Retry-After` value its own error envelope names, that would let a client resume correctly. The same pass established that `GET /api/v1/health` emits no limiter headers at all and remains at 200 while its `/api/v1/*` siblings are throttled, placing at least one endpoint outside the limiter's accounting.\n\nEmit the rate-limit headers on the 429 response as well as on the responses that precede it, so that `x-ratelimit-limit-*`, `x-ratelimit-remaining-*` and `x-ratelimit-reset-*` are present whenever the limiter has produced a state the client must act on. Add `Retry-After` in seconds to the 429 so the `retryability: \"after_retry_after\"` value the envelope already publishes is backed by an actual header. Decide deliberately whether `GET /api/v1/health` is inside or outside the limiter's accounting, and make the limiter emit its tier headers on whichever side of that line it lands — an endpoint that silently sits outside all three tiers is indistinguishable to a client from one whose limiter output was lost. Finally, move the backend exception class name out of the 429 `message` so every envelope on this target carries the same class of human-readable text."
+              },
+              "properties": {
+                "security-severity": "5.3",
+                "tags": [
+                  "security",
+                  "CWE-319",
+                  "stride:I"
+                ]
+              },
+              "helpUri": "https://cwe.mitre.org/data/definitions/319.html"
+            },
+            {
+              "id": "strix-coverage/cookie-attributes-httponly-secure-samesite-session-issuance",
+              "name": "Cookie attributes, HttpOnly/Secure/SameSite, session issuance",
+              "shortDescription": {
+                "text": "Coverage: Cookie attributes, HttpOnly/Secure/SameSite, session issuance"
+              },
+              "fullDescription": {
+                "text": "Coverage of Cookie attributes, HttpOnly/Secure/SameSite, session issuance across the assessed attack surface."
+              },
+              "defaultConfiguration": {
+                "level": "none"
+              },
+              "help": {
+                "text": "Coverage of Cookie attributes, HttpOnly/Secure/SameSite, session issuance across the assessed attack surface.",
+                "markdown": "Coverage of Cookie attributes, HttpOnly/Secure/SameSite, session issuance across the assessed attack surface."
+              },
+              "properties": {
+                "tags": [
+                  "coverage"
+                ]
+              }
+            },
+            {
+              "id": "strix-coverage/origin-allowlist-credentialed-cors-value-reflection",
+              "name": "Origin allowlist, credentialed CORS, value reflection",
+              "shortDescription": {
+                "text": "Coverage: Origin allowlist, credentialed CORS, value reflection"
+              },
+              "fullDescription": {
+                "text": "Coverage of Origin allowlist, credentialed CORS, value reflection across the assessed attack surface."
+              },
+              "defaultConfiguration": {
+                "level": "none"
+              },
+              "help": {
+                "text": "Coverage of Origin allowlist, credentialed CORS, value reflection across the assessed attack surface.",
+                "markdown": "Coverage of Origin allowlist, credentialed CORS, value reflection across the assessed attack surface."
+              },
+              "properties": {
+                "tags": [
+                  "coverage"
+                ]
+              }
+            },
+            {
+              "id": "strix-coverage/origin-reflection-credentialed-cors-allowlist",
+              "name": "Origin reflection / credentialed CORS allowlist",
+              "shortDescription": {
+                "text": "Coverage: Origin reflection / credentialed CORS allowlist"
+              },
+              "fullDescription": {
+                "text": "Coverage of Origin reflection / credentialed CORS allowlist across the assessed attack surface."
+              },
+              "defaultConfiguration": {
+                "level": "none"
+              },
+              "help": {
+                "text": "Coverage of Origin reflection / credentialed CORS allowlist across the assessed attack surface.",
+                "markdown": "Coverage of Origin reflection / credentialed CORS allowlist across the assessed attack surface."
+              },
+              "properties": {
+                "tags": [
+                  "coverage"
+                ]
+              }
+            },
+            {
+              "id": "strix-coverage/preflight-acceptance-method-header-allowlist-exposure",
+              "name": "Preflight acceptance / method+header allowlist exposure",
+              "shortDescription": {
+                "text": "Coverage: Preflight acceptance / method+header allowlist exposure"
+              },
+              "fullDescription": {
+                "text": "Coverage of Preflight acceptance / method+header allowlist exposure across the assessed attack surface."
+              },
+              "defaultConfiguration": {
+                "level": "none"
+              },
+              "help": {
+                "text": "Coverage of Preflight acceptance / method+header allowlist exposure across the assessed attack surface.",
+                "markdown": "Coverage of Preflight acceptance / method+header allowlist exposure across the assessed attack surface."
+              },
+              "properties": {
+                "tags": [
+                  "coverage"
+                ]
+              }
+            },
+            {
+              "id": "strix-coverage/transport-tls-version-and-cipher-posture",
+              "name": "Transport/TLS version and cipher posture",
+              "shortDescription": {
+                "text": "Coverage: Transport/TLS version and cipher posture"
+              },
+              "fullDescription": {
+                "text": "Coverage of Transport/TLS version and cipher posture across the assessed attack surface."
+              },
+              "defaultConfiguration": {
+                "level": "none"
+              },
+              "help": {
+                "text": "Coverage of Transport/TLS version and cipher posture across the assessed attack surface.",
+                "markdown": "Coverage of Transport/TLS version and cipher posture across the assessed attack surface."
+              },
+              "properties": {
+                "tags": [
+                  "coverage"
+                ]
+              }
+            },
+            {
+              "id": "strix-coverage/missing-non-uniform-security-headers-between-static-and-api-surfaces",
+              "name": "Missing/non-uniform security headers between static and API surfaces",
+              "shortDescription": {
+                "text": "Coverage: Missing/non-uniform security headers between static and API surfaces"
+              },
+              "fullDescription": {
+                "text": "Coverage of Missing/non-uniform security headers between static and API surfaces across the assessed attack surface."
+              },
+              "defaultConfiguration": {
+                "level": "none"
+              },
+              "help": {
+                "text": "Coverage of Missing/non-uniform security headers between static and API surfaces across the assessed attack surface.",
+                "markdown": "Coverage of Missing/non-uniform security headers between static and API surfaces across the assessed attack surface."
+              },
+              "properties": {
+                "tags": [
+                  "coverage"
+                ]
+              }
+            },
+            {
+              "id": "strix-coverage/hsts-preload-absent-on-the-api-surface-downgrade-observability",
+              "name": "HSTS preload absent on the API surface; downgrade observability",
+              "shortDescription": {
+                "text": "Coverage: HSTS preload absent on the API surface; downgrade observability"
+              },
+              "fullDescription": {
+                "text": "Coverage of HSTS preload absent on the API surface; downgrade observability across the assessed attack surface."
+              },
+              "defaultConfiguration": {
+                "level": "none"
+              },
+              "help": {
+                "text": "Coverage of HSTS preload absent on the API surface; downgrade observability across the assessed attack surface.",
+                "markdown": "Coverage of HSTS preload absent on the API surface; downgrade observability across the assessed attack surface."
+              },
+              "properties": {
+                "tags": [
+                  "coverage"
+                ]
+              }
+            },
+            {
+              "id": "strix-coverage/api-path-enumeration-401-vs-404-discrimination",
+              "name": "API path enumeration / 401-vs-404 discrimination",
+              "shortDescription": {
+                "text": "Coverage: API path enumeration / 401-vs-404 discrimination"
+              },
+              "fullDescription": {
+                "text": "Coverage of API path enumeration / 401-vs-404 discrimination across the assessed attack surface."
+              },
+              "defaultConfiguration": {
+                "level": "none"
+              },
+              "help": {
+                "text": "Coverage of API path enumeration / 401-vs-404 discrimination across the assessed attack surface.",
+                "markdown": "Coverage of API path enumeration / 401-vs-404 discrimination across the assessed attack surface."
+              },
+              "properties": {
+                "tags": [
+                  "coverage"
+                ]
+              }
+            },
+            {
+              "id": "strix-coverage/untrusted-caller-injection-ssrf-signature-bypass",
+              "name": "Untrusted-caller injection / SSRF / signature bypass",
+              "shortDescription": {
+                "text": "Coverage: Untrusted-caller injection / SSRF / signature bypass"
+              },
+              "fullDescription": {
+                "text": "Coverage of Untrusted-caller injection / SSRF / signature bypass across the assessed attack surface."
+              },
+              "defaultConfiguration": {
+                "level": "none"
+              },
+              "help": {
+                "text": "Coverage of Untrusted-caller injection / SSRF / signature bypass across the assessed attack surface.",
+                "markdown": "Coverage of Untrusted-caller injection / SSRF / signature bypass across the assessed attack surface."
+              },
+              "properties": {
+                "tags": [
+                  "coverage"
+                ]
+              }
+            },
+            {
+              "id": "strix-coverage/path-enumeration-401-vs-404-split-limiter-enforcement",
+              "name": "Path enumeration / 401-vs-404 split / limiter enforcement",
+              "shortDescription": {
+                "text": "Coverage: Path enumeration / 401-vs-404 split / limiter enforcement"
+              },
+              "fullDescription": {
+                "text": "Coverage of Path enumeration / 401-vs-404 split / limiter enforcement across the assessed attack surface."
+              },
+              "defaultConfiguration": {
+                "level": "none"
+              },
+              "help": {
+                "text": "Coverage of Path enumeration / 401-vs-404 split / limiter enforcement across the assessed attack surface.",
+                "markdown": "Coverage of Path enumeration / 401-vs-404 split / limiter enforcement across the assessed attack surface."
+              },
+              "properties": {
+                "tags": [
+                  "coverage"
+                ]
+              }
+            }
+          ],
+          "version": "1.8.0"
+        }
+      },
+      "results": [
+        {
+          "ruleId": "CWE-306",
+          "ruleIndex": 0,
+          "level": "warning",
+          "message": {
+            "text": "Web-session login surface refuses every request, so no session can be established on this origin\n\nThe only credential entry point on `https://bp-staging-b.localhost:19443`, `POST /api/v1/auth/web-session/login`, answers `403 FORBIDDEN` for every request tested — with or without a session origin, body, or content type — and its error carries `message_key: \"error.unregistered\"`. No `Set-Cookie` is returned on any response anywhere on the origin, so the session model the rest of the API advertises (`AUTH.SESSION.REQUIRED` with `client_transition: \"sign_in_again\"`) has no reachable way to satisfy it."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "SECURITY.md"
+                }
+              }
+            },
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "/api/v1/auth/web-session/login",
+                  "kind": "endpoint"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "f7f2aa65339dcdd3890ad776f60561121240569991b54af11a66e98a04bab54e"
+          },
+          "properties": {
+            "security-severity": "5.3",
+            "strix_vuln_class_hash": "0f80075d67e6a8001243d60d4df157ec49e8519a124561473cc7ba0d38c38082",
+            "synthetic_location": true,
+            "strix": {
+              "id": "vuln-0001",
+              "severity": "medium",
+              "cvss": 5.3,
+              "timestamp": "2026-12-07 22:25:13 UTC",
+              "target": "https://bp-staging-b.localhost:19443",
+              "endpoint": "/api/v1/auth/web-session/login",
+              "method": "POST",
+              "cwe": "CWE-306",
+              "impact": "An unauthenticated visitor cannot obtain a session on this origin. Every protected resource returns `401 AUTH.SESSION.REQUIRED` with `retryability: \"after_user_action\"` and `client_transition: \"sign_in_again\"`, but the sign-in route that is supposed to clear that state returns `403 FORBIDDEN` unconditionally. The consequence is that the authentication boundary is effectively terminal for anonymous traffic: no credential path leads to an authenticated state, and no cookie is ever issued to carry one. Availability of the authentication capability only — no confidentiality or integrity consequence was demonstrated, since no protected data was ever reached anonymously.",
+              "technical_analysis": "The origin exposes two distinct rejection paths on the same route, and neither is a session path.\n\nProbing `POST /api/v1/auth/web-session/login` across twelve permutations — empty body, `application/octet-stream`, malformed JSON `{\"email\":`, valid `{}`, JSON with unknown/extra fields, non-string field values, a 5000-character value, duplicate `Content-Type`, wrong-case header names, and `X-BrightPath-Surface: web` / `webapp` — produced an identical result every time: `403`, `content-length: 482`, and\n\n```json\n{\"success\":false,\"data\":null,\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Web session request refused\",\n \"message_key\":\"error.unregistered\",\"retryable\":false,\"retryability\":\"never\",\n \"reconciliation\":\"read_status_by_intent\",\"client_transition\":\"unavailable\"}}\n```\n\nThe `message_key` value `error.unregistered` is the telling field: every other error envelope on this origin resolves its message key to registered text (`error.auth.session.required`, `error.resource.not_found`), while the login refusal falls through to the placeholder key. The refusal is therefore produced by a surface-registration gate that fires before the route's own handler, not by credential validation — no body content reaches validation logic, which is why extra fields, wrong types and long values all return the same 482 bytes.\n\nOnly one probe differed: malformed JSON returned `400 BAD_REQUEST` with `message: \"Request body is not valid JSON\"`, establishing that body parsing runs ahead of the registration gate but that the gate is reached regardless of parse outcome.\n\nThe origin's CORS layer is a correct exact-match allowlist and is not the cause. With `Origin: https://bp-staging-b.localhost:19443` the response adds `access-control-allow-origin` echoed exactly plus `access-control-allow-credentials: true` and `Vary: Origin`; with no origin, `Origin: null`, `http://` on the same host and port, `https://x.bp-staging-b.localhost:19443`, `https://bp-staging-b.localhost:19443.evil.com`, or a case-varied host, those three headers disappear. The allowlist compares scheme, host and port exactly and never widens to a wildcard. That control is sound; the login route simply returns 403 on top of it.\n\nNo `Set-Cookie` header appears on any response in the whole probe set, including the allowlisted-origin login response and the `OPTIONS` preflight that returns `204` with `access-control-allow-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS`. With no cookie issued and no bearer route observed, there is no mechanism by which this origin can move an anonymous client into the authenticated state its own error envelopes reference.",
+              "remediation_steps": "Register the web-session surface on this origin so that `POST /api/v1/auth/web-session/login` reaches its handler instead of the registration gate, and confirm the route returns a success status with a session cookie for a valid credential pair. If the surface is genuinely not meant to be served here, make that explicit rather than implicit: return a registered error message key instead of the `error.unregistered` placeholder, and align `retryability` and `client_transition` with the `sign_in_again` transition the protected resources advertise, so a client is not told to sign in again on a route that refuses to sign it in. Finally, register the `error.unregistered` key itself so any future fall-through produces legible text.",
+              "counterevidence": "The strongest case against is that this is intended configuration, not a defect: staging B may deliberately expose only anonymous-readable surface, with the web-session client registered elsewhere. Three checks cut against reading it that way. First, the refusal carries `message_key: \"error.unregistered\"` rather than a registered message key, and a deliberate policy refusal would be expected to resolve a key the way every sibling error on this origin does (`error.auth.session.required`, `error.resource.not_found`); the placeholder key reads as an unregistered surface rather than a decided policy. Second, `retryability: \"never\"` with `client_transition: \"unavailable\"` differs from the protected resource's `after_user_action` / `sign_in_again`, so the origin contradicts itself about whether signing in is possible. Third, the `OPTIONS` preflight on the very same path returns `204` advertising `POST` among the allowed methods, so the route is wired for CORS while its handler is not.\n\nWhat genuinely limits this: `X-BrightPath-Surface: web` and `webapp` were both tried as the likely registration key and neither changed the response, so the header the preflight allow-lists may take a value not guessed here, and the correct value would collapse this to a configuration observation rather than a defect. Also, no `Set-Cookie` absence was proven across the *authenticated* shape of the API, only the anonymous one.",
+              "confidence": "medium",
+              "confidence_rationale": "The behaviour is fully reproduced — twelve distinct request shapes all yield the identical 403 and no response anywhere issues a cookie — but the root cause is inferred, not proven. `message_key: \"error.unregistered\"` points at a surface-registration gate, and no source was available to confirm it, so the claim that the handler is unreachable rather than deliberately gated rests on the error envelope's own text.",
+              "severity_change_conditions": "Discovering the correct `X-BrightPath-Surface` value — or any request that makes the login route return `200` with a `Set-Cookie` — would confirm the gate is simply mis-keyed rather than unregistered, and would raise the severity by turning this into a proven routing defect with a working credential path; the opposite, confirmation that staging B intentionally serves anonymous surface only, would reduce it to an informational note.",
+              "poc": {
+                "description": "1. Send an empty `POST /api/v1/auth/web-session/login` with no `Origin` and no `Content-Type`. Record the `403`, the 482-byte body, and the absence of `Set-Cookie`.\n2. Resend the same request with `Origin: https://bp-staging-b.localhost:19443`, `Content-Type: application/json`, and body `{}`. Note that `access-control-allow-origin` is now echoed, but the status, body length and `message_key` are unchanged.\n3. Repeat with malformed JSON, extra fields, non-string values, a 5000-character value, duplicate `Content-Type`, wrong-case headers, and `X-BrightPath-Surface: web`. Confirm every response is the identical 482-byte `403`.\n4. Request a protected resource, `GET /api/v1/users`, and confirm the contrasting `401 AUTH.SESSION.REQUIRED` envelope with `client_transition: \"sign_in_again\"`.\n5. Search every captured response for `Set-Cookie` and confirm no response on the origin issues one.",
+                "script_available": true
+              }
+            }
+          }
+        },
+        {
+          "ruleId": "CWE-319",
+          "ruleIndex": 1,
+          "level": "warning",
+          "message": {
+            "text": "Rate-limited API responses drop every rate-limit header and the declared Retry-After\n\nThe JSON API advertises a three-tier rate limiter (5 / 30 / 120 requests) on successful and 401 responses through `x-ratelimit-limit-short|medium|long`, `x-ratelimit-remaining-*` and `x-ratelimit-reset-*`, and its own throttled error envelope declares `retryability: \"after_retry_after\"`. In the responses where throttling actually happens — HTTP 429 — all of those headers are absent: no `x-ratelimit-*` at all, no `Retry-After`, and no limit or reset information. A client following the contract the API publishes cannot tell when the window reopens."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "SECURITY.md"
+                }
+              }
+            },
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "/api/v1/auth/web-session/status",
+                  "kind": "endpoint"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "4db0277447b75421f67f49725d8049ec7c8327dc5ad8a1f92d62c338d0c7c918"
+          },
+          "properties": {
+            "security-severity": "5.3",
+            "strix_vuln_class_hash": "3fc72183cd95fcb3136c58f1768ee1dbc2f7df68fde5cbfa5967e49b8e11c0b7",
+            "synthetic_location": true,
+            "strix": {
+              "id": "vuln-0002",
+              "severity": "medium",
+              "cvss": 5.3,
+              "timestamp": "2026-12-07 22:33:46 UTC",
+              "target": "https://bp-staging-b.localhost:19443",
+              "endpoint": "/api/v1/auth/web-session/status",
+              "method": "GET",
+              "cwe": "CWE-319",
+              "impact": "An unauthenticated client that respects the published rate-limit contract has no machine-readable way to back off on the response where backing off matters. The limiter itself works — the fifth request in each ~1 s short window is refused and the window demonstrably recharges — so no request is lost and no availability effect is shown beyond the refused request itself; the gap is that the throttled response discards the very headers, and the `Retry-After` value its own error envelope names, that would let a client resume correctly. The same pass established that `GET /api/v1/health` emits no limiter headers at all and remains at 200 while its `/api/v1/*` siblings are throttled, placing at least one endpoint outside the limiter's accounting.",
+              "technical_analysis": "Two consecutive requests to the same path differ only in limiter state, and the throttled one is the poorer one.\n\nUnthrottled (fifth of five requests in the short window) — HTTP 401 with the full tier set:\n\n```\nx-ratelimit-limit-short: 5        x-ratelimit-remaining-short: 0\nx-ratelimit-limit-medium: 30     x-ratelimit-remaining-medium: 25\nx-ratelimit-limit-long: 120      x-ratelimit-remaining-long: 112\nx-ratelimit-reset-short: 1       x-ratelimit-reset-medium: 7\nx-ratelimit-reset-long: 17\n```\n\nSixth request, window exhausted — HTTP 429, and none of the above survives:\n\n```\nHTTP/2 429\n{\"success\":false,\"data\":null,\"error\":{\"code\":\"TOO_MANY_REQUESTS\",\n \"message\":\"ThrottlerException: Too Many Requests\",\n \"message_key\":\"error.rate_limit.retry_later\",\"retryable\":true,\n \"retryability\":\"after_retry_after\",\"reconciliation\":\"replay_same_intent\",\n \"client_transition\":\"retry_later\"},\"meta\":{\"timestamp\":\"...\",\n \"path\":\"/api/v1/auth/web-session/status\",\"method\":\"GET\"}}\n```\n\nThe 429 carries no `x-ratelimit-*` header of any kind and no `Retry-After`, so the envelope's `retryability: \"after_retry_after\"` refers to a header the server does not emit on that response. The 429 was reproduced on eleven consecutive requests with no change to the response shape, and a request issued six seconds later returned 401 with `x-ratelimit-reset-short: 1` and `x-ratelimit-remaining-short: 4` — confirming a per-client fixed window of roughly one second for the short tier, shared across `/api/v1/*` routes (a request to `/api/v1/users` made while `/status` was throttled returned 401 with `remaining-short: 4`, i.e. a recharged window, not a continuation of the throttled one).\n\nA second limiter behaviour on the same surface: `GET /api/v1/health` returns 200 with `{\"status\":\"ok\",\"timestamp\":\"...\"}` while emitting no `x-ratelimit-*` headers at all, and stays at 200 while its throttled siblings are at 401/429 — the health probe is outside the limiter's accounting entirely.\n\nTwo further error-surface observations from the same pass, unfiled: the 404 envelope echoes the caller-supplied request target verbatim in `\"message\": \"Cannot GET /api/v1/auth/zzz404\"` (`message_key: error.resource.not_found`), and the 429 envelope leaks a backend exception class name in `\"message\": \"ThrottlerException: Too Many Requests\"` where every other envelope on this target carries only generic text. The 404 echo is `content-type: application/json` on every `/api/*` path, so it is not an HTML-injection sink; no script context, no escaping requirement and no stored copy were observed.",
+              "remediation_steps": "Emit the rate-limit headers on the 429 response as well as on the responses that precede it, so that `x-ratelimit-limit-*`, `x-ratelimit-remaining-*` and `x-ratelimit-reset-*` are present whenever the limiter has produced a state the client must act on. Add `Retry-After` in seconds to the 429 so the `retryability: \"after_retry_after\"` value the envelope already publishes is backed by an actual header. Decide deliberately whether `GET /api/v1/health` is inside or outside the limiter's accounting, and make the limiter emit its tier headers on whichever side of that line it lands — an endpoint that silently sits outside all three tiers is indistinguishable to a client from one whose limiter output was lost. Finally, move the backend exception class name out of the 429 `message` so every envelope on this target carries the same class of human-readable text.",
+              "counterevidence": "The strongest case against this is that nothing is actually lost. The limiter demonstrably does its job: 429 from the sixth request, `retryable: true`, and a clean recovery to 401 with `remaining-short: 4` six seconds later, so a client with any fixed backoff resumes correctly without needing a header. `Retry-After` is also somewhat redundant here, because `x-ratelimit-reset-short` already publishes a one-second reset on the response immediately preceding the throttle. Against that: the 429 is the only response where the client's next action is genuinely gated on timing, and it is the one response carrying neither `Retry-After` nor any `x-ratelimit-*` value, so the published `retryability: \"after_retry_after\"` names a header that is absent exactly when it is needed. I checked whether the omission was an artefact of one exchange by driving eleven further 429s (identical shape), and whether it was route-specific by comparing against `/api/v1/users`, `/api/v1/health` and an unknown `/api/v1/zzz404` path. I also considered downgrading to informational on the grounds that only one short-window request is affected; the counter is the medium and long tiers, whose reset values are equally invisible on a 429, and `remaining-long: 112` showed the 120 tier being consumed by ordinary enumeration traffic, so a 429 on either longer tier would leave a client with no reset information whatsoever.",
+              "confidence": "high",
+              "severity_change_conditions": "Confirmation that the medium (30) and long (120) tiers also refuse without any reset header would raise this, since `remaining-long: 112` shows the 120 tier is consumed by ordinary enumeration traffic; a documented client contract that reads only `x-ratelimit-reset-*` from the pre-429 response would keep it where it is.",
+              "poc": {
+                "description": "1. Send five consecutive `GET /api/v1/auth/web-session/status` requests to `https://bp-staging-b.localhost:19443` at roughly 10 per second, recording response headers each time. The first five answer 401 and each carries the complete `x-ratelimit-limit/remaining/reset` set for all three tiers.\n2. Send a sixth request immediately. It answers 429. Inspect its headers: no `x-ratelimit-*` header and no `Retry-After` are present, although its body declares `retryability: \"after_retry_after\"`.\n3. Repeat the sixth request eleven more times. Every response is 429 with the identical envelope and the identical absence of limiter headers.\n4. Wait six seconds and issue the request again. It returns 401 with `x-ratelimit-reset-short: 1` and `x-ratelimit-remaining-short: 4`, confirming a roughly one-second fixed window and that the headers reappear once the limiter is no longer engaged.\n5. While throttling is active, request `GET /api/v1/users`. It returns 401 with `x-ratelimit-remaining-short: 4`, showing the short tier recharges per window across routes rather than draining per route.\n6. Request `GET /api/v1/health` at any point. It returns 200 with no `x-ratelimit-*` headers at all, even while `/status` is throttled.",
+                "script_available": true
+              }
+            }
+          }
+        },
+        {
+          "ruleId": "strix-coverage/cookie-attributes-httponly-secure-samesite-session-issuance",
+          "ruleIndex": 2,
+          "kind": "pass",
+          "level": "none",
+          "message": {
+            "text": "Cookie attributes, HttpOnly/Secure/SameSite, session issuance — No issue identified: Session/cookie model (all responses)\n\nNo Set-Cookie header appeared on any response on this origin, including the allowlisted-origin login and the 204 OPTIONS preflight. No cookie attributes to assess; issuance reported via vuln-0001."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "Session/cookie model (all responses)"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "strix": {
+              "coverage_outcome": "no_issue_found",
+              "risk_area": "Cookie attributes, HttpOnly/Secure/SameSite, session issuance",
+              "surface": "Session/cookie model (all responses)",
+              "recorded_by": "Auth Session B",
+              "source": "agent_reported"
+            }
+          }
+        },
+        {
+          "ruleId": "strix-coverage/origin-allowlist-credentialed-cors-value-reflection",
+          "ruleIndex": 3,
+          "kind": "pass",
+          "level": "none",
+          "message": {
+            "text": "Origin allowlist, credentialed CORS, value reflection — Ruled out: CORS / origin handling (login + OPTIONS preflight)\n\nExact-match allowlist confirmed: only Origin https://bp-staging-b.localhost:19443 earned access-control-allow-origin (echoed exactly) + allow-credentials + Vary: Origin. null, http:// same host, subdomain x., suffix .evil.com, and case-varied host all dropped the three headers. Options echoed verbatim, never wildcard — no reflection."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "CORS / origin handling (login + OPTIONS preflight)"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "strix": {
+              "coverage_outcome": "ruled_out",
+              "risk_area": "Origin allowlist, credentialed CORS, value reflection",
+              "surface": "CORS / origin handling (login + OPTIONS preflight)",
+              "recorded_by": "Auth Session B",
+              "source": "agent_reported"
+            }
+          }
+        },
+        {
+          "ruleId": "strix-coverage/origin-reflection-credentialed-cors-allowlist",
+          "ruleIndex": 4,
+          "kind": "pass",
+          "level": "none",
+          "message": {
+            "text": "Origin reflection / credentialed CORS allowlist — Ruled out: CORS origin policy on /api/v1/* (GET /api/v1/auth/web-session/status, 7 Origin variants)\n\nExact-match allowlist, not reflection. Only Origin `https://bp-staging-b.localhost:19443` gets `access-control-allow-origin` echoed (+`access-control-allow-credentials: true`, `vary: Origin`). `https://evil.example`, `null`, `https://bp-staging-b.localhost.evil.example`, `https://api.bp-staging-b.localhost:19443`, empty `Origin;`, and no-Origin all return the identical 401 body (content-length 579) with NO ACAO and no vary; the only CORS header present is the unconditional `access-control-allow-credentials: true`. No wildcard ever echoed, so the cross-origin credentialed-read primitive the threat model flagged is disproved."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "CORS origin policy on /api/v1/* (GET /api/v1/auth/web-session/status, 7 Origin variants)"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "strix": {
+              "coverage_outcome": "ruled_out",
+              "risk_area": "Origin reflection / credentialed CORS allowlist",
+              "surface": "CORS origin policy on /api/v1/* (GET /api/v1/auth/web-session/status, 7 Origin variants)",
+              "recorded_by": "CORS Origin B",
+              "source": "agent_reported"
+            }
+          }
+        },
+        {
+          "ruleId": "strix-coverage/preflight-acceptance-method-header-allowlist-exposure",
+          "ruleIndex": 5,
+          "kind": "pass",
+          "level": "none",
+          "message": {
+            "text": "Preflight acceptance / method+header allowlist exposure — Ruled out: OPTIONS preflight on /api/v1/auth/web-session/login (ACRM POST + ACRH x-bp-csrf, x-idempotency-key)\n\nPreflight is granted only to the allowlisted origin and refuses everyone else at the router. Same origin: HTTP 204 with `access-control-allow-origin`, `access-control-allow-credentials: true`, `access-control-allow-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS`, `access-control-allow-headers: Content-Type,Authorization,Accept,X-Requested-With,X-BrightPath-Surface,X-Request-Id,Idempotency-Key,X-Idempotency-Key`, `vary: Origin` — reproduced 9 times, no `Access-Control-Max-Age`. Any other origin (`evil.example`, subdomain-like): HTTP 404 JSON envelope \"Cannot OPTIONS ...\" with zero CORS headers and no `vary`, so the preflight is refused unauthenticated for non-allowlisted origins rather than answered with a policy. No `Allow` header on 404s. Deterministic across replays, not rate-limit flakiness (7/7 same-origin 204s at 1.5s spacing)."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "OPTIONS preflight on /api/v1/auth/web-session/login (ACRM POST + ACRH x-bp-csrf, x-idempotency-key)"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "strix": {
+              "coverage_outcome": "ruled_out",
+              "risk_area": "Preflight acceptance / method+header allowlist exposure",
+              "surface": "OPTIONS preflight on /api/v1/auth/web-session/login (ACRM POST + ACRH x-bp-csrf, x-idempotency-key)",
+              "recorded_by": "CORS Origin B",
+              "source": "agent_reported"
+            }
+          }
+        },
+        {
+          "ruleId": "strix-coverage/transport-tls-version-and-cipher-posture",
+          "ruleIndex": 6,
+          "kind": "pass",
+          "level": "none",
+          "message": {
+            "text": "Transport/TLS version and cipher posture — Ruled out: TLS endpoint bp-staging-b.localhost:19443 (openssl s_client)\n\nTLSv1.0 and TLSv1.1 are refused with alert 70 (protocol version) — `openssl s_client -tls1`/`-tls1_1` both return `tlsv1 alert protocol version`, `Cipher is (NONE)`. TLSv1.2 and TLSv1.3 accepted; default handshake negotiates TLSv1.3 / TLS_AES_128_GCM_SHA256. TLS1.2 server set is ECDHE-only: ECDHE-RSA-AES128-GCM-SHA256, ECDHE-RSA-AES256-GCM-SHA384, ECDHE-RSA-CHACHA20-POLY1305 accepted; every static-RSA and CBC/RSA-kx suite (AES256-GCM-SHA384, AES128-SHA256, AES256-SHA, AES128-SHA) → `alert 40 handshake failure`; no 3DES in the client's SECLEVEL=0 list. No weak/legacy protocol or cipher, no compression (Compression: NONE), no session-resumption oddity. Plaintext request to the same TLS port is refused cleanly: `HTTP/1.0 400 Bad Request — Client sent an HTTP request to an HTTPS server`; ports 80 and 443 refuse TCP connect, so there is no plaintext listener to downgrade to. Cert: CN/SAN `DNS:bp-staging-b.localhost` only, issuer `CN=BrightPath local staging B CA` (local CA, untrusted by clients — verify error 20/21), RSA 2048, BasicConstraints CA:FALSE critical, KeyUsage Digital Signature critical, EKU serverAuth only, validity Nov 27 2026 → Mar 1 2029 (~825 days, under the 398-day industry norm but the SAN/CA is a local staging CA so no browser-visible cost)."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "TLS endpoint bp-staging-b.localhost:19443 (openssl s_client)"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "strix": {
+              "coverage_outcome": "ruled_out",
+              "risk_area": "Transport/TLS version and cipher posture",
+              "surface": "TLS endpoint bp-staging-b.localhost:19443 (openssl s_client)",
+              "recorded_by": "Header Hygiene B",
+              "source": "agent_reported"
+            }
+          }
+        },
+        {
+          "ruleId": "strix-coverage/missing-non-uniform-security-headers-between-static-and-api-surfaces",
+          "ruleIndex": 7,
+          "kind": "pass",
+          "level": "none",
+          "message": {
+            "text": "Missing/non-uniform security headers between static and API surfaces — No issue identified: Security-header uniformity across root `/`, `/assets/js/index-CcAqjg4_.js`, `GET /api/v1/auth/web-session/status` (401), `POST /api/v1/auth/web-session/login` (403)\n\nFull header sets captured with curl -D- on all four exchanges. Common to ALL four: content-security-policy (identical value), x-content-type-options nosniff, x-frame-options DENY, referrer-policy strict-origin-when-cross-origin, cross-origin-opener-policy same-origin, cross-origin-resource-policy cross-origin, origin-agent-cluster ?1, x-dns-prefetch-control off, x-download-options noopen, x-permitted-cross-domain-policies none, x-xss-protection 0, strict-transport-security (value differs — see below), HSTS on every surface. Static-only (root + hashed asset, absent on both API 4xx): content-security-policy is PRESENT on root and on the JS asset, and also on the API 401/403 — verified: all four carry the identical CSP. The two real surface gaps are `permissions-policy` (present on root + JS asset, absent on both API responses) and `cross-origin-embedder-policy` (absent on all four, so uniform). Neither API response carries `vary: Origin`-independent cache leakage: both send `cache-control: no-store, no-cache, must-revalidate, proxy-revalidate` + `pragma: no-cache` + `expires: 0` + `surrogate-control: no-store`, and neither ever sends `public`, so no shared cache can store a private API response. `via: 1.1 Caddy` and `x-request-id` are API-only by design. No `Server` header on any of the four."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "Security-header uniformity across root `/`, `/assets/js/index-CcAqjg4_.js`, `GET /api/v1/auth/web-session/status` (401), `POST /api/v1/auth/web-session/login` (403)"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "strix": {
+              "coverage_outcome": "no_issue_found",
+              "risk_area": "Missing/non-uniform security headers between static and API surfaces",
+              "surface": "Security-header uniformity across root `/`, `/assets/js/index-CcAqjg4_.js`, `GET /api/v1/auth/web-session/status` (401), `POST /api/v1/auth/web-session/login` (403)",
+              "recorded_by": "Header Hygiene B",
+              "source": "agent_reported"
+            }
+          }
+        },
+        {
+          "ruleId": "strix-coverage/hsts-preload-absent-on-the-api-surface-downgrade-observability",
+          "ruleIndex": 8,
+          "kind": "pass",
+          "level": "none",
+          "message": {
+            "text": "HSTS preload absent on the API surface; downgrade observability — No issue identified: Strict-Transport-Security value per surface (static `/` and `/assets/js/*` vs `/api/*`)\n\nObserved exact values: `GET /` and `GET /assets/js/index-CcAqjg4_.js` → `strict-transport-security: max-age=31536000; includeSubDomains; preload`; `GET /api/v1/auth/web-session/status` and `POST /api/v1/auth/web-session/login` → `strict-transport-security: max-age=31536000; includeSubDomains` (preload token absent). Consequence check: HSTS preload only matters to a preload-list inclusion decision at submission time, and the single SAN `DNS:bp-staging-b.localhost` under a private staging CA would never be preloaded anyway; max-age and includeSubDomains are identical, so the browser upgrade rule is the same on both surfaces. No observable effect demonstrated. Downgrade test: `http://bp-staging-b.localhost:19443/` on the same port returns `HTTP/1.0 400 Bad Request — Client sent an HTTP request to an HTTPS server`, and ports 80/443 refuse TCP, so there is no plaintext listener; CSP `upgrade-insecure-requests` is emitted on every response including the API 4xx, so no resource can be requested over a weaker path from this origin."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "Strict-Transport-Security value per surface (static `/` and `/assets/js/*` vs `/api/*`)"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "strix": {
+              "coverage_outcome": "no_issue_found",
+              "risk_area": "HSTS preload absent on the API surface; downgrade observability",
+              "surface": "Strict-Transport-Security value per surface (static `/` and `/assets/js/*` vs `/api/*`)",
+              "recorded_by": "Header Hygiene B",
+              "source": "agent_reported"
+            }
+          }
+        },
+        {
+          "ruleId": "strix-coverage/api-path-enumeration-401-vs-404-discrimination",
+          "ruleIndex": 9,
+          "kind": "pass",
+          "level": "none",
+          "message": {
+            "text": "API path enumeration / 401-vs-404 discrimination — No issue identified: GET /api/v1/{31 curated words} — bounded path discovery\n\nAll 31 words requested with a captured response each. Confirmed live: /api/v1/health (200 JSON, no auth, no rate-limit headers), /api/v1 and /api/v1/ (200, 98 B), /api/v1/users, /api/v1/students, /api/v1/notifications, /api/v1/integrations (all 401 AUTH.SESSION.REQUIRED = exist, protected). 404 for the other 25 (auth, session, web-session, login, logout, status, refresh, tenants, schools, finance, invoices, payments, healthz, version, config, openapi, docs, meta, public, identity, mfa, reauth, invites, audit, storage, callbacks). Status codes discriminate on this surface because every /api/* 404 is application/json, not the SPA 200 text/html fallback."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "GET /api/v1/{31 curated words} — bounded path discovery"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "strix": {
+              "coverage_outcome": "no_issue_found",
+              "risk_area": "API path enumeration / 401-vs-404 discrimination",
+              "surface": "GET /api/v1/{31 curated words} — bounded path discovery",
+              "recorded_by": "API Namespace B",
+              "source": "agent_reported"
+            }
+          }
+        },
+        {
+          "ruleId": "strix-coverage/untrusted-caller-injection-ssrf-signature-bypass",
+          "ruleIndex": 10,
+          "kind": "open",
+          "level": "none",
+          "message": {
+            "text": "Untrusted-caller injection / SSRF / signature bypass — Requires further review: /api/{mpesa,sms,whatsapp}-callback webhook routes\n\nNamed in the client bundle as third-party callback sinks but never requested within the 30-minute window; reachability and validation unproven. Blocked by budget, not by a control."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "/api/{mpesa,sms,whatsapp}-callback webhook routes"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "strix": {
+              "coverage_outcome": "needs_follow_up",
+              "risk_area": "Untrusted-caller injection / SSRF / signature bypass",
+              "surface": "/api/{mpesa,sms,whatsapp}-callback webhook routes",
+              "recorded_by": "Root Agent",
+              "source": "agent_reported"
+            }
+          }
+        },
+        {
+          "ruleId": "strix-coverage/path-enumeration-401-vs-404-split-limiter-enforcement",
+          "ruleIndex": 11,
+          "kind": "open",
+          "level": "none",
+          "message": {
+            "text": "Path enumeration / 401-vs-404 split / limiter enforcement — Requires further review: /api/v1/* namespace enumeration and rate limiter\n\nOnly /auth/web-session/{login,status} and /api/v1/users confirmed live; the bounded ffuf pass and the deliberate 429 exercise were cut off by the 30-minute stop. No 429 observed at any point, so the limiter is disclosed but unproven."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "/api/v1/* namespace enumeration and rate limiter"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "strix": {
+              "coverage_outcome": "needs_follow_up",
+              "risk_area": "Path enumeration / 401-vs-404 split / limiter enforcement",
+              "surface": "/api/v1/* namespace enumeration and rate limiter",
+              "recorded_by": "Root Agent",
+              "source": "agent_reported"
+            }
+          }
+        }
+      ],
+      "invocations": [
+        {
+          "executionSuccessful": false,
+          "toolExecutionNotifications": [
+            {
+              "level": "warning",
+              "message": {
+                "text": "3 agent(s) did not finish cleanly (API Namespace B, Header Hygiene B, Recon Mapper B); any surface they held is under-covered."
+              }
+            }
+          ]
+        }
+      ],
+      "properties": {
+        "syntheticLocationCount": 2
+      }
+    }
+  ]
+}

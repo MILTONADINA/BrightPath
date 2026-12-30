@@ -62,7 +62,12 @@ function forgedInput(): OfflineRecoveryPolicyInput {
   const forged: OfflineRecoveryAdmissionTuple[] = [
     { ...base, countryCode: 'UG', operation: 'offline.pack.list' },
     { ...base, institutionType: 'UNIVERSITY', operation: 'offline.pack.list' },
-    { ...base, countryCode: 'UG', evidenceCohortId: '', operation: 'offline.preload' },
+    {
+      ...base,
+      countryCode: 'UG',
+      evidenceCohortId: '',
+      operation: 'offline.preload',
+    },
     { ...base, countryCode: 'UG', operation: '' as never },
     { ...base, countryCode: 'UG', evidenceCohortId: 'cohort-unknown' },
   ];
@@ -78,12 +83,18 @@ function forgedInput(): OfflineRecoveryPolicyInput {
 
 function prisma(countryCode: string, type: string) {
   return {
-    tenants: { findUnique: jest.fn().mockResolvedValue({ country_code: countryCode }) },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ country_code: countryCode }),
+    },
     user_roles: {
-      findMany: jest.fn().mockResolvedValue([{ role: 'teacher', organization_id: 'org-1' }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'teacher', organization_id: 'org-1' }]),
     },
     schools: {
-      findMany: jest.fn().mockResolvedValue([{ organization_id: 'org-1', type }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ organization_id: 'org-1', type }]),
       findFirst: jest.fn().mockResolvedValue({ type }),
     },
   };
@@ -92,7 +103,11 @@ function prisma(countryCode: string, type: string) {
 async function denial(policy: ProfileAdmissionPolicy) {
   return policy.assertForActor('tenant-2', 'actor-2', 'offline.pack.list').then(
     () => null,
-    (e: { code?: string; getStatus?: () => number; getResponse?: () => unknown }) => e,
+    (e: {
+      code?: string;
+      getStatus?: () => number;
+      getResponse?: () => unknown;
+    }) => e,
   );
 }
 
@@ -118,19 +133,26 @@ describe('US-28.1 claim refused at admission', () => {
     expect(
       tupleClaimRefusal({ ...kenya, institutionType: 'university' }, [KENYA]),
     ).toBe('cohort_institution_mismatch');
-    expect(tupleClaimRefusal({ ...kenya, evidenceCohortId: ' ' }, [KENYA])).toBe(
-      'cohort_missing',
-    );
     expect(
-      tupleClaimRefusal({ ...kenya, operation: 'grades.write' as never }, [KENYA]),
+      tupleClaimRefusal({ ...kenya, evidenceCohortId: ' ' }, [KENYA]),
+    ).toBe('cohort_missing');
+    expect(
+      tupleClaimRefusal({ ...kenya, operation: 'grades.write' as never }, [
+        KENYA,
+      ]),
     ).toBe('operation_unknown');
-    expect(
-      tupleClaimRefusal(kenya, [{ ...KENYA, limitations: '' }]),
-    ).toBe('cohort_incomplete');
+    expect(tupleClaimRefusal(kenya, [{ ...KENYA, limitations: '' }])).toBe(
+      'cohort_incomplete',
+    );
   });
 
   it('the operator read lists only the Kenyan tuples', () => {
-    const page = pageOfflineRecoveryAdmissions(forgedInput(), 100, undefined, NOW);
+    const page = pageOfflineRecoveryAdmissions(
+      forgedInput(),
+      100,
+      undefined,
+      NOW,
+    );
     expect(page.next_cursor).toBeNull();
     expect(page.data).toHaveLength(kenyaTuples().length);
     for (const row of page.data) {
@@ -148,11 +170,17 @@ describe('US-28.1 claim refused at admission', () => {
       ['KE', 'university'],
     ] as const) {
       const error = await denial(
-        new ProfileAdmissionPolicy(prisma(country, type) as never, input, () => NOW),
+        new ProfileAdmissionPolicy(
+          prisma(country, type) as never,
+          input,
+          () => NOW,
+        ),
       );
       expect(error?.code).toBe(OFFLINE_RECOVERY_UNAVAILABLE.code);
       expect(error?.getStatus?.()).toBe(404);
-      expect(JSON.stringify(error?.getResponse?.())).not.toContain(KENYA.cohortId);
+      expect(JSON.stringify(error?.getResponse?.())).not.toContain(
+        KENYA.cohortId,
+      );
     }
     await expect(
       new ProfileAdmissionPolicy(
@@ -175,10 +203,34 @@ describe('US-28.1 claim refused at admission', () => {
     const result = admitOfflineRecoverySupportClaims(
       before,
       [
-        { profileId: 'UG_V1', countryCode: 'UG', institutionType: 'primary_day', operations: ['offline.preload'], evidenceCohortId: KENYA.cohortId },
-        { profileId: 'KE_UNI_V1', countryCode: 'KE', institutionType: 'university', operations: ['offline.preload'], evidenceCohortId: KENYA.cohortId },
-        { profileId: PROFILE, countryCode: 'KE', institutionType: 'primary_day', operations: [], evidenceCohortId: KENYA.cohortId },
-        { profileId: PROFILE, countryCode: 'KE', institutionType: 'primary_day', operations: ['offline.preload'], evidenceCohortId: '' },
+        {
+          profileId: 'UG_V1',
+          countryCode: 'UG',
+          institutionType: 'primary_day',
+          operations: ['offline.preload'],
+          evidenceCohortId: KENYA.cohortId,
+        },
+        {
+          profileId: 'KE_UNI_V1',
+          countryCode: 'KE',
+          institutionType: 'university',
+          operations: ['offline.preload'],
+          evidenceCohortId: KENYA.cohortId,
+        },
+        {
+          profileId: PROFILE,
+          countryCode: 'KE',
+          institutionType: 'primary_day',
+          operations: [],
+          evidenceCohortId: KENYA.cohortId,
+        },
+        {
+          profileId: PROFILE,
+          countryCode: 'KE',
+          institutionType: 'primary_day',
+          operations: ['offline.preload'],
+          evidenceCohortId: '',
+        },
       ],
       FROM,
       NOW,
@@ -204,7 +256,15 @@ describe('US-28.1 claim refused at admission', () => {
     };
     const result = admitOfflineRecoverySupportClaims(
       before,
-      [{ profileId: PROFILE, countryCode: 'KE', institutionType: 'primary_day', operations: ['offline.preload', 'sync.conflict_read'], evidenceCohortId: KENYA.cohortId }],
+      [
+        {
+          profileId: PROFILE,
+          countryCode: 'KE',
+          institutionType: 'primary_day',
+          operations: ['offline.preload', 'sync.conflict_read'],
+          evidenceCohortId: KENYA.cohortId,
+        },
+      ],
       NOW,
       NOW,
     );
@@ -212,7 +272,9 @@ describe('US-28.1 claim refused at admission', () => {
       accepted: true,
       operations: ['offline.preload', 'sync.conflict_read'],
     });
-    expect(result.input.tuples.slice(0, kenyaTuples().length)).toEqual(kenyaTuples());
+    expect(result.input.tuples.slice(0, kenyaTuples().length)).toEqual(
+      kenyaTuples(),
+    );
     expect(result.input.tuples.map((t) => t.operation)).toEqual([
       'offline.pack.list',
       'offline.preload',
@@ -241,7 +303,10 @@ describe('US-28.1 claim refused at admission', () => {
       () => NOW,
     )
       .assertForActor('tenant-1', 'actor-1', 'offline.pack.list')
-      .then(() => null, (e: { code?: string }) => e);
+      .then(
+        () => null,
+        (e: { code?: string }) => e,
+      );
     expect(error?.code).toBe(OFFLINE_RECOVERY_UNAVAILABLE.code);
   });
 
@@ -251,11 +316,15 @@ describe('US-28.1 claim refused at admission', () => {
       ...forgedInput(),
       tuples: [{ ...base, countryCode: 'UG', operation: 'sync.conflict_read' }],
     };
-    expect(offlineRecoveryDenialReason(input, 'sync.conflict_read', 'tuple_absent')).toBe(
-      'claim_refused_cohort_country_mismatch',
-    );
-    expect(offlineRecoveryDenialReason(forgedInput(), 'offline.pack.list', 'tuple_absent')).toBe(
-      'tuple_absent',
-    );
+    expect(
+      offlineRecoveryDenialReason(input, 'sync.conflict_read', 'tuple_absent'),
+    ).toBe('claim_refused_cohort_country_mismatch');
+    expect(
+      offlineRecoveryDenialReason(
+        forgedInput(),
+        'offline.pack.list',
+        'tuple_absent',
+      ),
+    ).toBe('tuple_absent');
   });
 });

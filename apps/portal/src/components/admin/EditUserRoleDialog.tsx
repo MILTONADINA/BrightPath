@@ -2,21 +2,25 @@ import { useState, useEffect } from 'react';
 import ErrorIcon from '@mui/icons-material/Error';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import { z } from 'zod';
+import { userEditSchema } from './edit-user-role-schema';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
 import { withStepUp } from '@/lib/web-session/step-up-broker';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { USER_ROLES } from '@/lib/constants/roles';
 import { Box } from '@mui/material';
-import { canonicalRoleNames, canActorManageRole } from './edit-user-role-policy';
+import { canActorManageRole } from './edit-user-role-policy';
 import { OfflineFormBoundary } from "@/components/offline/OfflineFormBoundary";
+import { RoleChangeUnconfirmed } from '@/components/staff/RoleChangeUnconfirmed';
+import { useRoleChangeOutcome } from '@/components/staff/useRoleChangeOutcome';
+import { useEditUserRoleTicks } from './useEditUserRoleTicks';
+import { EditUserRolesReadStatus } from './EditUserRolesReadStatus';
+import { EditUserRoleChoices } from './EditUserRoleChoices';
 
 interface EditUserRoleDialogProps {
   open: boolean;
@@ -31,37 +35,27 @@ interface EditUserRoleDialogProps {
   } | null;
 }
 
-const userEditSchema = z.object({
-  full_name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name too long'),
-  // The email is the sign-in identity and is read-only here (INV-TENANCY-026);
-  // an empty value (a profile without an email) is sent as no change.
-  email: z.union([
-    z.literal(''),
-    z.string().trim().email('Invalid email address').max(255, 'Email too long'),
-  ]),
-  phone: z
-    .string()
-    .trim()
-    .optional()
-    .refine((value) => {
-      if (!value) return true;
-      return /^\+?[1-9]\d{1,14}$/.test(value);
-    }, 'Invalid phone number format'),
-});
+interface RoleAccountSave {
+  userId: string;
+  roles: string[];
+  shownRoles: string[];
+  profileData: { full_name: string; email: string; phone: string };
+}
 
 export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDialogProps) {
   const { profile, roles: actorRoles } = useAuth();
   const queryClient = useQueryClient();
-  const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [formData, setFormData] = useState({
     full_name: '',
     email: '',
     phone: '',
   });
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const outcome = useRoleChangeOutcome(user?.id, open);
+  const ticks = useEditUserRoleTicks(user, open);
+  const { selectedRoles } = ticks;
   useEffect(() => {
     if (user) {
-      setSelectedRoles(canonicalRoleNames(user.user_roles));
       setFormData({
         full_name: user.full_name || '',
         email: user.email || '',
@@ -71,7 +65,7 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
     }
   }, [user]);
   const updateUserMutation = useMutation({
-    mutationFn: async ({ roles, profileData }: { roles: string[]; profileData: typeof formData }) => {
+    mutationFn: async ({ roles, shownRoles, profileData }: RoleAccountSave) => {
       if (!user || !profile?.tenant_id) {
         throw new Error('Required information missing');
       }
@@ -81,33 +75,43 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
         email: profileData.email || undefined,
         phone: profileData.phone || undefined,
         roles,
+        // Without it the server cannot tell a tick the person made from one only shown back.
+        shown_roles: shownRoles,
         organization_id: user.organization_id || undefined,
-      }));
+      }, { ownOutcomeNotice: true }));
     },
+    onMutate: outcome.reset,
     onSuccess: () => {
       toast.success('User updated successfully');
       void queryClient.invalidateQueries({ queryKey: ['tenant-users'] });
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
       onOpenChange(false);
     },
-    onError: async (error: unknown) => {
+    onError: async (error: unknown, saved) => {
+      ticks.markSaveFailed(saved.userId);
+      if (outcome.handleUnknown(error, [['tenant-users'], ['profile']])) return;
       const errorMessage = (error as Error).message || 'Failed to update user';
       toast.error(errorMessage);
       const { prodConsole } = await import('@/lib/production-logger');
       prodConsole.error('Update user error:', error);
     },
   });
-  const handleToggleRole = (role: string) => {
-    setSelectedRoles((prev) => (prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]));
-  };
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setValidationErrors({});
+    // Checked before mutate: a save that was never sent has no unknown outcome.
+    if (!user || !ticks.isReady) return;
+    if (!profile?.tenant_id) {
+      toast.error('Required information missing');
+      return;
+    }
     // Validate form data
     try {
       userEditSchema.parse(formData);
       updateUserMutation.mutate({
+        userId: user.id,
         roles: selectedRoles,
+        shownRoles: ticks.shownRoles,
         profileData: formData,
       });
     } catch (error) {
@@ -239,57 +243,20 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
               )}
             </Box>
 
-            <Box
-              sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 1.5,
-                pt: 2,
-                borderTop: 1,
-                borderColor: 'divider',
-              }}
-            >
-              <Label>Assigned Roles</Label>
-              {USER_ROLES.filter((role) => canActorManageRole(actorRoles, role.value) || selectedRoles.includes(role.value)).map((role) => {
-                const canManage = canActorManageRole(actorRoles, role.value);
-                return (
-                  <Box
-                    key={role.value}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      flexDirection: 'row',
-                      gap: 1,
-                    }}
-                  >
-                    <Checkbox
-                      id={`role-${role.value}`}
-                      checked={selectedRoles.includes(role.value)}
-                      onCheckedChange={() => handleToggleRole(role.value)}
-                      disabled={!canManage}
-                    />
-                    <Box
-                      component="label"
-                      htmlFor={`role-${role.value}`}
-                      sx={{
-                        fontSize: '0.875rem',
-                        fontWeight: 500,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {role.label}
-                      {!canManage ? ' (protected)' : ''}
-                    </Box>
-                  </Box>
-                );
-              })}
-            </Box>
+            <EditUserRoleChoices
+              selectedRoles={selectedRoles}
+              canManage={(role) => canActorManageRole(actorRoles, role)}
+              locked={!ticks.isReady}
+              onToggle={ticks.toggleRole}
+            />
           </Box>
+          <RoleChangeUnconfirmed show={outcome.unconfirmed} />
+          <EditUserRolesReadStatus ticks={ticks} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <OfflineFormBoundary workflowId="users.account.edit" dataClass="user_account"><Button type="submit" disabled={updateUserMutation.isPending}>
+            <OfflineFormBoundary workflowId="users.account.edit" dataClass="user_account"><Button type="submit" disabled={updateUserMutation.isPending || outcome.unconfirmed || !ticks.isReady}>
               {updateUserMutation.isPending ? 'Saving...' : 'Save Changes'}
             </Button></OfflineFormBoundary>
           </DialogFooter>

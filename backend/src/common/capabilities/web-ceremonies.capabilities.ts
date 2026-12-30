@@ -21,19 +21,21 @@ export type WebCeremonyOperation =
   (typeof WEB_CEREMONY_OPERATIONS)[keyof typeof WEB_CEREMONY_OPERATIONS];
 
 /** Scope class of each operation (closed). */
-export const WEB_CEREMONY_SCOPE: Readonly<Record<WebCeremonyOperation, 'PRE_PRINCIPAL' | 'SELF_SESSION'>> =
-  Object.freeze({
-    'auth.web_ceremony.recovery.start': 'PRE_PRINCIPAL',
-    'auth.web_ceremony.recovery.complete': 'PRE_PRINCIPAL',
-    'auth.web_ceremony.setup.complete': 'PRE_PRINCIPAL',
-    'auth.web_ceremony.mfa.enroll': 'SELF_SESSION',
-    'auth.web_ceremony.mfa.verify': 'SELF_SESSION',
-    'auth.web_ceremony.mfa.replace': 'SELF_SESSION',
-    'auth.web_ceremony.elevate': 'SELF_SESSION',
-    'auth.web_ceremony.provider.start': 'PRE_PRINCIPAL',
-    'auth.web_ceremony.provider.callback': 'PRE_PRINCIPAL',
-  });
+export const WEB_CEREMONY_SCOPE: Readonly<
+  Record<WebCeremonyOperation, 'PRE_PRINCIPAL' | 'SELF_SESSION'>
+> = Object.freeze({
+  'auth.web_ceremony.recovery.start': 'PRE_PRINCIPAL',
+  'auth.web_ceremony.recovery.complete': 'PRE_PRINCIPAL',
+  'auth.web_ceremony.setup.complete': 'PRE_PRINCIPAL',
+  'auth.web_ceremony.mfa.enroll': 'SELF_SESSION',
+  'auth.web_ceremony.mfa.verify': 'SELF_SESSION',
+  'auth.web_ceremony.mfa.replace': 'SELF_SESSION',
+  'auth.web_ceremony.elevate': 'SELF_SESSION',
+  'auth.web_ceremony.provider.start': 'PRE_PRINCIPAL',
+  'auth.web_ceremony.provider.callback': 'PRE_PRINCIPAL',
+});
 
 /** Role grants: none (deny-by-default). */
-export const WEB_CEREMONY_ROLE_GRANTS: Readonly<Record<string, readonly WebCeremonyOperation[]>> =
-  Object.freeze({});
+export const WEB_CEREMONY_ROLE_GRANTS: Readonly<
+  Record<string, readonly WebCeremonyOperation[]>
+> = Object.freeze({});

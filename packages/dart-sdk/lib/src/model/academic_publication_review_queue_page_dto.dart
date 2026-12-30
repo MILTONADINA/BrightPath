@@ -21,10 +21,8 @@ part 'academic_publication_review_queue_page_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationReviewQueuePageDto
     implements
-        Built<
-          AcademicPublicationReviewQueuePageDto,
-          AcademicPublicationReviewQueuePageDtoBuilder
-        > {
+        Built<AcademicPublicationReviewQueuePageDto,
+            AcademicPublicationReviewQueuePageDtoBuilder> {
   @BuiltValueField(wireName: r'policy')
   AcademicPublicationReviewPolicyDto? get policy;
 
@@ -40,9 +38,9 @@ abstract class AcademicPublicationReviewQueuePageDto
 
   AcademicPublicationReviewQueuePageDto._();
 
-  factory AcademicPublicationReviewQueuePageDto([
-    void updates(AcademicPublicationReviewQueuePageDtoBuilder b),
-  ]) = _$AcademicPublicationReviewQueuePageDto;
+  factory AcademicPublicationReviewQueuePageDto(
+          [void updates(AcademicPublicationReviewQueuePageDtoBuilder b)]) =
+      _$AcademicPublicationReviewQueuePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationReviewQueuePageDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$AcademicPublicationReviewQueuePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationReviewQueuePageDto,
-    _$AcademicPublicationReviewQueuePageDto,
+    _$AcademicPublicationReviewQueuePageDto
   ];
 
   @override
@@ -73,23 +71,20 @@ class _$AcademicPublicationReviewQueuePageDtoSerializer
         ? null
         : serializers.serialize(
             object.policy,
-            specifiedType: const FullType.nullable(
-              AcademicPublicationReviewPolicyDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AcademicPublicationReviewPolicyDto),
           );
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AcademicPublicationReviewQueueItemDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AcademicPublicationReviewQueueItemDto)]),
     );
     yield r'pagination';
     yield serializers.serialize(
       object.pagination,
-      specifiedType: const FullType(
-        AcademicPublicationReviewQueuePageDtoPaginationEnum,
-      ),
+      specifiedType:
+          const FullType(AcademicPublicationReviewQueuePageDtoPaginationEnum),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -106,11 +101,9 @@ class _$AcademicPublicationReviewQueuePageDtoSerializer
     AcademicPublicationReviewQueuePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,9 +121,8 @@ class _$AcademicPublicationReviewQueuePageDtoSerializer
         case r'policy':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AcademicPublicationReviewPolicyDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AcademicPublicationReviewPolicyDto),
           ) as AcademicPublicationReviewPolicyDto?;
           if (valueDes == null) continue;
           result.policy.replace(valueDes);
@@ -138,9 +130,8 @@ class _$AcademicPublicationReviewQueuePageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AcademicPublicationReviewQueueItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AcademicPublicationReviewQueueItemDto)]),
           ) as BuiltList<AcademicPublicationReviewQueueItemDto>;
           result.items.replace(valueDes);
           break;
@@ -148,8 +139,7 @@ class _$AcademicPublicationReviewQueuePageDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AcademicPublicationReviewQueuePageDtoPaginationEnum,
-            ),
+                AcademicPublicationReviewQueuePageDtoPaginationEnum),
           ) as AcademicPublicationReviewQueuePageDtoPaginationEnum;
           result.pagination = valueDes;
           break;
@@ -196,15 +186,15 @@ class AcademicPublicationReviewQueuePageDtoPaginationEnum extends EnumClass {
       _$academicPublicationReviewQueuePageDtoPaginationEnum_LIVE_KEYSET;
 
   static Serializer<AcademicPublicationReviewQueuePageDtoPaginationEnum>
-  get serializer =>
-      _$academicPublicationReviewQueuePageDtoPaginationEnumSerializer;
+      get serializer =>
+          _$academicPublicationReviewQueuePageDtoPaginationEnumSerializer;
 
   const AcademicPublicationReviewQueuePageDtoPaginationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AcademicPublicationReviewQueuePageDtoPaginationEnum>
-  get values => _$academicPublicationReviewQueuePageDtoPaginationEnumValues;
+      get values => _$academicPublicationReviewQueuePageDtoPaginationEnumValues;
   static AcademicPublicationReviewQueuePageDtoPaginationEnum valueOf(
-    String name,
-  ) => _$academicPublicationReviewQueuePageDtoPaginationEnumValueOf(name);
+          String name) =>
+      _$academicPublicationReviewQueuePageDtoPaginationEnumValueOf(name);
 }

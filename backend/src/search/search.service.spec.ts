@@ -76,10 +76,6 @@ describe('SearchService', () => {
     } else process.env.VERCEL_ENV = originalRuntimeEnvironment.vercelEnv;
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('INDEXES', () => {
     it('should have predefined index names', () => {
       expect(service.INDEXES.STUDENTS).toBe('students');
@@ -235,9 +231,10 @@ describe('SearchService', () => {
   // ========== STUDENT SEARCH ==========
 
   describe('searchStudents', () => {
+    const wide = { tenantWide: true, organizationIds: [] as string[] };
     it('should search students scoped by tenantId', async () => {
       mockIndex.search.mockResolvedValue({ hits: [] });
-      await service.searchStudents('tenant-1', 'Alice');
+      await service.searchStudents('tenant-1', wide, 'Alice');
       expect(mockIndex.search).toHaveBeenCalledWith(
         'Alice',
         expect.objectContaining({
@@ -248,7 +245,9 @@ describe('SearchService', () => {
 
     it('should append status filter when provided (allow-listed)', async () => {
       mockIndex.search.mockResolvedValue({ hits: [] });
-      await service.searchStudents('tenant-1', 'Alice', { status: 'enrolled' });
+      await service.searchStudents('tenant-1', wide, 'Alice', {
+        status: 'enrolled',
+      });
       expect(mockIndex.search).toHaveBeenCalledWith(
         'Alice',
         expect.objectContaining({
@@ -260,7 +259,7 @@ describe('SearchService', () => {
     it('should reject a status not on the allow-list (filter injection)', async () => {
       mockIndex.search.mockResolvedValue({ hits: [] });
       await expect(
-        service.searchStudents('tenant-1', 'Alice', {
+        service.searchStudents('tenant-1', wide, 'Alice', {
           status: 'active" OR tenant_id = "other',
         }),
       ).rejects.toThrow(BadRequestException);
@@ -269,7 +268,7 @@ describe('SearchService', () => {
 
     it('should escape quotes/backslashes in the tenantId filter value', async () => {
       mockIndex.search.mockResolvedValue({ hits: [] });
-      await service.searchStudents('a"b\\c', 'Alice');
+      await service.searchStudents('a"b\\c', wide, 'Alice');
       expect(mockIndex.search).toHaveBeenCalledWith(
         'Alice',
         expect.objectContaining({
@@ -280,7 +279,10 @@ describe('SearchService', () => {
 
     it('should pass limit and offset', async () => {
       mockIndex.search.mockResolvedValue({ hits: [] });
-      await service.searchStudents('tenant-1', 'Bob', { limit: 5, offset: 10 });
+      await service.searchStudents('tenant-1', wide, 'Bob', {
+        limit: 5,
+        offset: 10,
+      });
       expect(mockIndex.search).toHaveBeenCalledWith(
         'Bob',
         expect.objectContaining({
@@ -377,6 +379,7 @@ describe('SearchService', () => {
       ]);
       expect(mockIndex.updateFilterableAttributes).toHaveBeenCalledWith([
         'tenant_id',
+        'organization_id',
         'current_status',
         'grade_level',
       ]);
@@ -398,10 +401,30 @@ describe('SearchService', () => {
     });
   });
 
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('constructor handles missing config (L30 arm1)', () => {
-      expect(service).toBeDefined();
+  // ── Missing configuration ──
+  describe('missing Meilisearch configuration', () => {
+    it('onModuleInit falls back to the local default host and sends no API key', async () => {
+      // Neither key configured: ConfigService answers only the default.
+      const unconfigured = (_key: string, defaultValue?: string) =>
+        defaultValue;
+      mockConfigService.get
+        .mockImplementationOnce(unconfigured)
+        .mockImplementationOnce(unconfigured);
+      // A restricted runtime withholds index bootstrap, so no network call.
+      const previous = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        await service.onModuleInit();
+      } finally {
+        process.env.NODE_ENV = previous;
+      }
+
+      expect(mockConfigService.get).toHaveBeenCalledWith(
+        'MEILISEARCH_HOST',
+        'http://localhost:7700',
+      );
+      expect(service.getClient().config.host).toBe('http://localhost:7700');
+      expect(service.getClient().config.apiKey).toBeUndefined();
     });
   });
 });

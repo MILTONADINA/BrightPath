@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -25,8 +25,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('BankTransfersPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<BankTransfersPage />);
-    expect(container).toBeTruthy();
+  it('hosts the bank-transfer verification panel', () => {
+    wrap(<BankTransfersPage />);
+    expect(screen.getByTestId('banktransferverification')).toBeInTheDocument();
   });
 });

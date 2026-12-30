@@ -91,7 +91,9 @@ export function evidenceSummary(
   evidence: unknown,
 ): TertiaryProgressionEvidenceSummaryView {
   const body =
-    evidence !== null && typeof evidence === 'object' && !Array.isArray(evidence)
+    evidence !== null &&
+    typeof evidence === 'object' &&
+    !Array.isArray(evidence)
       ? (evidence as Record<string, unknown>)
       : {};
   return {
@@ -103,7 +105,9 @@ export function evidenceSummary(
 
 /** Appeal window state at `now`; no appeal-lodging operation exists yet. */
 export function appealState(appealUntil: Date, now: Date): string {
-  return appealUntil.getTime() > now.getTime() ? 'WINDOW_OPEN' : 'WINDOW_CLOSED';
+  return appealUntil.getTime() > now.getTime()
+    ? 'WINDOW_OPEN'
+    : 'WINDOW_CLOSED';
 }
 
 export function progressionReadView(
@@ -183,7 +187,8 @@ export function deferralSuccessorIndex(
 ): Map<string, { id: string; kind: string }> {
   const index = new Map<string, { id: string; kind: string }>();
   for (const row of rows) {
-    if (row.supersedes_id) index.set(row.supersedes_id, { id: row.id, kind: row.kind });
+    if (row.supersedes_id)
+      index.set(row.supersedes_id, { id: row.id, kind: row.kind });
   }
   return index;
 }

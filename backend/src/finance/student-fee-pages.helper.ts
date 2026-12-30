@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
 import { Prisma } from '@prisma/client';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
 
 export async function readStudentInvoicePage(
   prisma: PrismaService,
@@ -33,8 +34,8 @@ export async function readStudentInvoicePage(
       actorScope,
       invoiceFilter: Prisma.sql`AND integrity_base_invoice.student_id = ${studentId}::uuid`,
     },
-    (tx) =>
-      Promise.all([
+    async (tx) => {
+      const [invoices, count] = await Promise.all([
         tx.invoices.findMany({
           where,
           ...createdAtCursorArgs(cursor),
@@ -42,7 +43,12 @@ export async function readStudentInvoicePage(
           take: safeLimit + 1,
         }),
         tx.invoices.count({ where }),
-      ]),
+      ]);
+      return [
+        await projectInvoiceLedgerMoney(tx, tenantId, invoices, actorScope),
+        count,
+      ] as const;
+    },
   );
   return toCursorPage(rows, safeLimit, total);
 }

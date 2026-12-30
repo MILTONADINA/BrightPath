@@ -8,13 +8,19 @@ import {
   isCeremonyToken,
   pkceChallenge,
 } from './ceremony-digest.helper';
-import { ceremonyAttemptInvalid, ceremonyDisabled } from './ceremony-errors.helper';
+import {
+  ceremonyAttemptInvalid,
+  ceremonyDisabled,
+} from './ceremony-errors.helper';
 import type { ProviderCeremonyAdapter } from './ceremony-provider.port';
 import {
   createCeremonySession,
   type CeremonySessionDeps,
 } from './ceremony-session.helper';
-import { CEREMONY_SIGNALS, type CeremonySignalSink } from './ceremony-signals.helper';
+import {
+  CEREMONY_SIGNALS,
+  type CeremonySignalSink,
+} from './ceremony-signals.helper';
 import {
   decideProviderCallback,
   isSafeRedirectPath,
@@ -76,8 +82,17 @@ export class ProviderCeremonyFlow {
     throw ceremonyDisabled();
   }
 
-  private refuse(ceremony: ProviderCeremony, reason: string, ref?: string): never {
-    this.deps.signals.emit({ signal: CEREMONY_SIGNALS.CEREMONY_DENIED, ceremony, reason, ref });
+  private refuse(
+    ceremony: ProviderCeremony,
+    reason: string,
+    ref?: string,
+  ): never {
+    this.deps.signals.emit({
+      signal: CEREMONY_SIGNALS.CEREMONY_DENIED,
+      ceremony,
+      reason,
+      ref,
+    });
     throw ceremonyAttemptInvalid();
   }
 
@@ -89,8 +104,10 @@ export class ProviderCeremonyFlow {
   ): Promise<{ authorizeUrl: string; state: string; verifier: string }> {
     const adapter = this.live(ceremony);
     if (!adapter) return this.disabled(ceremony);
-    if (!isSafeRedirectPath(redirect)) return this.refuse(ceremony, 'REDIRECT_REFUSED');
-    if (requestOrigin !== this.deps.origin) return this.refuse(ceremony, 'ORIGIN_MISMATCH');
+    if (!isSafeRedirectPath(redirect))
+      return this.refuse(ceremony, 'REDIRECT_REFUSED');
+    if (requestOrigin !== this.deps.origin)
+      return this.refuse(ceremony, 'ORIGIN_MISMATCH');
     const nowMs = this.now();
     const state = createCeremonyToken();
     const verifier = createCeremonyToken();
@@ -105,7 +122,12 @@ export class ProviderCeremonyFlow {
     });
     if (id === null) {
       // A concurrent attempt: neither the old nor the new one may complete.
-      await this.deps.attempts.invalidateFlight(ceremony, flightKey, 'CONCURRENT_ATTEMPT', nowMs);
+      await this.deps.attempts.invalidateFlight(
+        ceremony,
+        flightKey,
+        'CONCURRENT_ATTEMPT',
+        nowMs,
+      );
       return this.refuse(ceremony, 'CONCURRENT_ATTEMPT');
     }
     const authorizeUrl = adapter.authorizeUrl({
@@ -123,16 +145,25 @@ export class ProviderCeremonyFlow {
   ) {
     const nowMs = this.now();
     const attempt = isCeremonyToken(presented.state)
-      ? await this.deps.attempts.findByState(presented.ceremony, presented.state)
+      ? await this.deps.attempts.findByState(
+          presented.ceremony,
+          presented.state,
+        )
       : null;
     const adapter = this.live(presented.ceremony);
     if (!adapter) {
-      if (attempt) await this.deps.attempts.invalidate(attempt.id, 'CEREMONY_DISABLED', nowMs);
+      if (attempt)
+        await this.deps.attempts.invalidate(
+          attempt.id,
+          'CEREMONY_DISABLED',
+          nowMs,
+        );
       return this.disabled(presented.ceremony, attempt?.id);
     }
     const decision = decideProviderCallback(attempt, presented, nowMs);
     if (!decision.ok) {
-      if (attempt) await this.deps.attempts.invalidate(attempt.id, decision.reason, nowMs);
+      if (attempt)
+        await this.deps.attempts.invalidate(attempt.id, decision.reason, nowMs);
       return this.refuse(presented.ceremony, decision.reason, attempt?.id);
     }
     const id = attempt!.id;
@@ -148,14 +179,23 @@ export class ProviderCeremonyFlow {
         verifier: presented.verifier,
         redirect: presented.redirect,
       });
-      subject = (await session.strategy.validateProviderAccessToken(credentials.accessToken)).userId;
+      subject = (
+        await session.strategy.validateProviderAccessToken(
+          credentials.accessToken,
+        )
+      ).userId;
     } catch {
       return this.refuse(presented.ceremony, 'PROVIDER_EXCHANGE_FAILED', id);
     }
     return createCeremonySession(
       session,
       presented.ceremony,
-      { ...request, ceremonyEnabled: true, attemptWon: true, ceremonyUserId: subject },
+      {
+        ...request,
+        ceremonyEnabled: true,
+        attemptWon: true,
+        ceremonyUserId: subject,
+      },
       credentials,
       id,
     );

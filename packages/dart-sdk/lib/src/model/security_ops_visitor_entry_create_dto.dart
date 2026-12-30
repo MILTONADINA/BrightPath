@@ -21,10 +21,8 @@ part 'security_ops_visitor_entry_create_dto.g.dart';
 @BuiltValue()
 abstract class SecurityOpsVisitorEntryCreateDto
     implements
-        Built<
-          SecurityOpsVisitorEntryCreateDto,
-          SecurityOpsVisitorEntryCreateDtoBuilder
-        > {
+        Built<SecurityOpsVisitorEntryCreateDto,
+            SecurityOpsVisitorEntryCreateDtoBuilder> {
   /// Client id; the intent_id
   @BuiltValueField(wireName: r'id')
   String get id;
@@ -53,9 +51,9 @@ abstract class SecurityOpsVisitorEntryCreateDto
 
   SecurityOpsVisitorEntryCreateDto._();
 
-  factory SecurityOpsVisitorEntryCreateDto([
-    void updates(SecurityOpsVisitorEntryCreateDtoBuilder b),
-  ]) = _$SecurityOpsVisitorEntryCreateDto;
+  factory SecurityOpsVisitorEntryCreateDto(
+          [void updates(SecurityOpsVisitorEntryCreateDtoBuilder b)]) =
+      _$SecurityOpsVisitorEntryCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityOpsVisitorEntryCreateDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$SecurityOpsVisitorEntryCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityOpsVisitorEntryCreateDto,
-    _$SecurityOpsVisitorEntryCreateDto,
+    _$SecurityOpsVisitorEntryCreateDto
   ];
 
   @override
@@ -132,11 +130,9 @@ class _$SecurityOpsVisitorEntryCreateDtoSerializer
     SecurityOpsVisitorEntryCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

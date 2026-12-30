@@ -1,0 +1,102 @@
+{
+  "baseline_head": "dbe16042636c7db990567db602825b6da2dc961d",
+  "origin_dev": "d95aae0fe8b99130b51a79e6cb9e3adb2c2005b8",
+  "production_source_unchanged_from_baseline": true,
+  "origin_source_unchanged_from_744c0648c6": true,
+  "inputs": [
+    {
+      "path": "backend/src/auth/bff-http-policy.helper.ts",
+      "sha256": "f160b5a48bbfe257ffb6208923e0073ec8165a9038e26d17c7b62e44d2a57e71"
+    },
+    {
+      "path": "backend/src/auth/bff-intake.gate.ts",
+      "sha256": "6900db51c833fc4042b3c3448c18019b465a477369d3e9814710b5bd2168e6d1"
+    },
+    {
+      "path": "backend/src/auth/bff-web-session.controller.ts",
+      "sha256": "4999b6978532be0934d8aa58ce57a6279a6162fd8ec6ed5709f45989189481d0"
+    },
+    {
+      "path": "backend/src/auth/bff-preprincipal-unavailable.filter.ts",
+      "sha256": "ea2b7da607b1a184967e5e66a7850655345984d28fca1abd453b5eb75c96046c"
+    },
+    {
+      "path": "backend/src/common/filters/side-state-code.helper.ts",
+      "sha256": "75c2235816254a41728aad2b8b27cc2d565872a715b213031a3186491a82612a"
+    },
+    {
+      "path": "backend/src/common/filters/error-envelope.helper.ts",
+      "sha256": "de2fb3cf32bc4f4ce9874d655e04b5cddd5ce17b4696c098da6a3187fad1dbbd"
+    },
+    {
+      "path": "backend/src/common/filters/http-exception.filter.ts",
+      "sha256": "5e7cbf5f6b940c0939ef46ac64cca06f0cbabceeea760b5f02e4fc6bea495567"
+    },
+    {
+      "path": "backend/src/common/errors/error-contract.registry.ts",
+      "sha256": "8f8a789c05d871d3e9a3a50dd0541e00049dd0b4fbc1dc30eaee0a9c49d9d448"
+    },
+    {
+      "path": "backend/src/common/errors/error-contract-v1-rows.ts",
+      "sha256": "93c6018b27652fc4b92997e3513eb790b3b4f930f14f4e0176a58feeb19dc7de"
+    },
+    {
+      "path": "backend/src/common/guards/app-throttler.guard.ts",
+      "sha256": "965aaa90746fbde79acc3e14d1c3d7b2fb7503bb82cc7ba249bf044c79074cae"
+    },
+    {
+      "path": "backend/src/common/guards/release-pregate-throttler.guard.ts",
+      "sha256": "a913101a33992c5384fb53c4eeb726959c69060c9117efe44eddaf0008bd2bd9"
+    },
+    {
+      "path": "backend/src/common/guards/throttler-tiers.helper.ts",
+      "sha256": "b6925d7925a44dcd955510f98c1904ea33df411e9d7fc39ecf1e780a91a10b45"
+    },
+    {
+      "path": "backend/src/app.module.ts",
+      "sha256": "659b32e527bd59ed7d519823b6fa3766e6a2fb23eee4278db95af1c3b05765f8"
+    },
+    {
+      "path": "backend/src/app-setup.ts",
+      "sha256": "0505b4a40b1625247fda26a861c026c80cbe72b81fad4d05d4fc25b0aba631bf"
+    },
+    {
+      "path": "docs/architecture/specs/SECURITY_SPEC.md",
+      "sha256": "e95257df5a980172759a0aef7f9c7645781b00122fb9aea881ee24e9bb241ba0"
+    },
+    {
+      "path": "docs/architecture/specs/API_DESIGN_SPEC.md",
+      "sha256": "92536500a3419966f314b079a3e7b1e8bcba98e35f461744973a39365847e44e"
+    },
+    {
+      "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "sha256": "9eeddd3835b114bdcbad603821f754986f45d23e08cca593efe7204b60bda109"
+    },
+    {
+      "path": "docs/architecture/ADR/ADR-005-WEB-SESSION-BFF.md",
+      "sha256": "4a99c90c57cfa4df9d5a79bcced2bb4e2cfced375ea0a81a30244ad304b40587"
+    },
+    {
+      "path": "docs/product/PRODUCT_SPEC.md",
+      "sha256": "1fcd65e4d1b8a04827a30799403a3200fddef40e0a05233a8ff6bb41041fe9fb"
+    },
+    {
+      "path": "features/README.md",
+      "sha256": "93a0da30a9691e1bc29582bcbcaf4d8339fb52bcac8689aa590b15e8a4aa59e9"
+    },
+    {
+      "path": "features/feature-25-native-offline-journeys.md",
+      "sha256": "55cb3cb2148bce269aec56aec6d58bc5922671af15d471c91394ef3080f06317"
+    },
+    {
+      "path": "backend/src/auth/bff-error-catalogue.SEC-028.http.spec.ts",
+      "sha256": "c37e1599bfa8ed743c03b00d4fdeddd9d2ac2eaaec87401e56e134ec8e98e6fb"
+    },
+    {
+      "path": "backend/src/common/guards/rate-limit-retry.SEC-029.http.spec.ts",
+      "sha256": "a32d973cffef936215572f08e4e8c349ada4569c598e5e1457cc7c4aef07cd55"
+    }
+  ],
+  "installed_throttler_version": "6.7.1",
+  "installed_throttler_guard_sha256": "93a25d9072756a4c95eedfee4208ba406f8fc9b112131630d0179762356e0463"
+}

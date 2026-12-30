@@ -26,6 +26,10 @@ import { UniversityExamAttemptsService } from './university-exam-attempts.servic
 import { RecordRegistrationDecisionDto } from './dto/university-exam-decision.dto';
 import { RecordExamAttemptDto } from './dto/university-exam-attempt.dto';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import {
+  UniversityExamAttemptView,
+  UniversityExamRegistrationDecisionView,
+} from './dto/university-exam-registration-response.dto';
 
 /** FR-004 registration decisions and FR-006 attempt history. */
 @ApiTags('University')
@@ -45,7 +49,11 @@ export class UniversityExamDecisionsController {
   @ApiOperation({
     summary: 'Record a supplementary, retake or deferred attempt',
   })
-  @ApiResponse({ status: 201, description: 'Attempt recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamAttemptView,
+    description: 'Attempt recorded',
+  })
   @ApiResponse({
     status: 409,
     description: 'Registration not approved or intent reused',
@@ -69,7 +77,11 @@ export class UniversityExamDecisionsController {
   @ApiOperation({
     summary: 'Record an approval, denial, cancellation, expiry or correction',
   })
-  @ApiResponse({ status: 201, description: 'Decision recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamRegistrationDecisionView,
+    description: 'Decision recorded',
+  })
   @ApiResponse({ status: 404, description: 'Registration not found' })
   @ApiResponse({
     status: 409,

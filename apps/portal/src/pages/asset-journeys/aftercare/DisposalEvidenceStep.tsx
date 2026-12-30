@@ -17,7 +17,8 @@ import {
   type DisposalEvidenceRecord,
   type DisposalMethod,
 } from '@/lib/api/asset-journeys-aftercare';
-import { MutationOutcome, useStableIntent } from './AftercareStates';
+import { MutationOutcome } from './AftercareStates';
+import { useStableIntent } from './AftercareStates.helpers';
 import { DISPOSAL_METHOD_LABEL, type DisposalContext } from './disposal-context';
 
 export function DisposalEvidenceStep({

@@ -20,10 +20,8 @@ part 'lms_unlocking_read_controller_prerequisites200_response.g.dart';
 @BuiltValue()
 abstract class LmsUnlockingReadControllerPrerequisites200Response
     implements
-        Built<
-          LmsUnlockingReadControllerPrerequisites200Response,
-          LmsUnlockingReadControllerPrerequisites200ResponseBuilder
-        > {
+        Built<LmsUnlockingReadControllerPrerequisites200Response,
+            LmsUnlockingReadControllerPrerequisites200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class LmsUnlockingReadControllerPrerequisites200Response
 
   LmsUnlockingReadControllerPrerequisites200Response._();
 
-  factory LmsUnlockingReadControllerPrerequisites200Response([
-    void updates(LmsUnlockingReadControllerPrerequisites200ResponseBuilder b),
-  ]) = _$LmsUnlockingReadControllerPrerequisites200Response;
+  factory LmsUnlockingReadControllerPrerequisites200Response(
+          [void updates(
+              LmsUnlockingReadControllerPrerequisites200ResponseBuilder b)]) =
+      _$LmsUnlockingReadControllerPrerequisites200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsUnlockingReadControllerPrerequisites200ResponseBuilder b,
-  ) => b;
+          LmsUnlockingReadControllerPrerequisites200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsUnlockingReadControllerPrerequisites200Response>
-  get serializer =>
-      _$LmsUnlockingReadControllerPrerequisites200ResponseSerializer();
+      get serializer =>
+          _$LmsUnlockingReadControllerPrerequisites200ResponseSerializer();
 }
 
 class _$LmsUnlockingReadControllerPrerequisites200ResponseSerializer
     implements
         PrimitiveSerializer<
-          LmsUnlockingReadControllerPrerequisites200Response
-        > {
+            LmsUnlockingReadControllerPrerequisites200Response> {
   @override
   final Iterable<Type> types = const [
     LmsUnlockingReadControllerPrerequisites200Response,
-    _$LmsUnlockingReadControllerPrerequisites200Response,
+    _$LmsUnlockingReadControllerPrerequisites200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$LmsUnlockingReadControllerPrerequisites200ResponseSerializer
     LmsUnlockingReadControllerPrerequisites200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -31,14 +31,21 @@ import {
   ALUMNI_OEC_GRANT_RESOLVER,
   type AlumniOecGrantResolver,
 } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
-import { AlumniOecFlagGate, AlumniOecReleaseGuard } from '../alumni/alumni-oec-release.guard';
+import {
+  AlumniOecFlagGate,
+  AlumniOecReleaseGuard,
+} from '../alumni/alumni-oec-release.guard';
 import { resolveStaffActor } from '../alumni/alumni-onboarding-events-contribution.helper';
-import { allocateToRestrictedFund, correctFundAllocation } from './restricted-fund-allocation.helper';
+import {
+  allocateToRestrictedFund,
+  correctFundAllocation,
+} from './restricted-fund-allocation.helper';
 import {
   RestrictedFundAllocationCorrectionDto,
   RestrictedFundAllocationCreateDto,
   RestrictedFundAllocationIdParamDto,
 } from './dto/restricted-fund-allocation.dto';
+import { RestrictedFundAllocationView } from './dto/restricted-fund-allocation-response.dto';
 
 /**
  * Feature 48 FR-005 / FR-006: restricted-fund allocation of settled money.
@@ -49,9 +56,15 @@ import {
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
-@ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED or out of scope' })
-@ApiConflictResponse({ description: 'FINANCE.FUND.HEADROOM_EXCEEDED or stale version' })
-@ApiUnprocessableEntityResponse({ description: 'Wrong fund, purpose, currency or settlement' })
+@ApiNotFoundResponse({
+  description: 'RELEASE.OPERATION.DISABLED or out of scope',
+})
+@ApiConflictResponse({
+  description: 'FINANCE.FUND.HEADROOM_EXCEEDED or stale version',
+})
+@ApiUnprocessableEntityResponse({
+  description: 'Wrong fund, purpose, currency or settlement',
+})
 @Controller('finance/fund-allocations')
 @UseGuards(SupabaseGuard, RolesGuard, AlumniOecReleaseGuard)
 @AlumniOecFlagGate('alumni.fundalloc.enabled')
@@ -59,32 +72,67 @@ export class RestrictedFundAllocationsController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    @Inject(ALUMNI_OEC_GRANT_RESOLVER) private readonly grants: AlumniOecGrantResolver,
+    @Inject(ALUMNI_OEC_GRANT_RESOLVER)
+    private readonly grants: AlumniOecGrantResolver,
   ) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Allocate a settled contribution to a restricted fund (finance.fund.allocate)' })
-  @ApiResponse({ status: 201, description: 'Allocation appended' })
-  async allocate(@Body() body: RestrictedFundAllocationCreateDto, @Req() req: RoleScopedRequest) {
-    const actor = await resolveStaffActor(req, body.organization_id, this.grants);
-    return allocateToRestrictedFund({ prisma: this.prisma, audit: this.audit }, actor, body);
+  @ApiOperation({
+    summary:
+      'Allocate a settled contribution to a restricted fund (finance.fund.allocate)',
+  })
+  @ApiResponse({
+    status: 201,
+    type: RestrictedFundAllocationView,
+    description: 'Allocation appended',
+  })
+  async allocate(
+    @Body() body: RestrictedFundAllocationCreateDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    const actor = await resolveStaffActor(
+      req,
+      body.organization_id,
+      this.grants,
+    );
+    return allocateToRestrictedFund(
+      { prisma: this.prisma, audit: this.audit },
+      actor,
+      body,
+    );
   }
 
   @Post(':id/corrections')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Append a linked correction to an allocation (finance.fund.correct)' })
-  @ApiResponse({ status: 201, description: 'Correction appended' })
+  @ApiOperation({
+    summary:
+      'Append a linked correction to an allocation (finance.fund.correct)',
+  })
+  @ApiResponse({
+    status: 201,
+    type: RestrictedFundAllocationView,
+    description: 'Correction appended',
+  })
   async correct(
     @Param() params: RestrictedFundAllocationIdParamDto,
     @Body() body: RestrictedFundAllocationCorrectionDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await resolveStaffActor(req, body.organization_id, this.grants);
-    return correctFundAllocation({ prisma: this.prisma, audit: this.audit }, actor, params.id, body);
+    const actor = await resolveStaffActor(
+      req,
+      body.organization_id,
+      this.grants,
+    );
+    return correctFundAllocation(
+      { prisma: this.prisma, audit: this.audit },
+      actor,
+      params.id,
+      body,
+    );
   }
 }

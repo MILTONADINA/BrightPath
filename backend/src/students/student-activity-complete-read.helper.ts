@@ -53,33 +53,38 @@ async function exhaustSource<T extends { id: string }>(
 export async function loadCompleteStudentActivitySources(
   prisma: PrismaService,
   scope: ActivityScope,
+  learnerOnly = false,
 ) {
   // INV-TRUTH-004: independent 50-row source caps cannot prove the merged top
   // 100; each stable cursor is exhausted before the final timestamp ordering.
+  // F-1 containment: a learner-only session reads no legacy grade row (feature
+  // 01 FR-014, O-01-2); attendance and payments are unchanged.
   const [grades, attendance, payments] = await Promise.all([
-    exhaustSource(
-      (page) =>
-        prisma.grades.findMany({
-          // prisma-scan-allow-unbounded: `...page` supplies take:50 + id cursor.
-          where: {
-            ...scope,
-            deleted_at: null,
-            // Prisma runs with service_role, so a legacy FK pointing at a
-            // subject from another tenant must not become a name oracle.
-            subjects: { is: { tenant_id: scope.tenant_id } },
-          },
-          select: {
-            id: true,
-            marks_obtained: true,
-            max_marks: true,
-            letter_grade: true,
-            created_at: true,
-            subjects: { select: { name: true } },
-          },
-          ...page,
-        }),
-      (row) => Number(Boolean(row.subjects)),
-    ),
+    learnerOnly
+      ? Promise.resolve([])
+      : exhaustSource(
+          (page) =>
+            prisma.grades.findMany({
+              // prisma-scan-allow-unbounded: `...page` supplies take:50 + id cursor.
+              where: {
+                ...scope,
+                deleted_at: null,
+                // Prisma runs with service_role, so a legacy FK pointing at a
+                // subject from another tenant must not become a name oracle.
+                subjects: { is: { tenant_id: scope.tenant_id } },
+              },
+              select: {
+                id: true,
+                marks_obtained: true,
+                max_marks: true,
+                letter_grade: true,
+                created_at: true,
+                subjects: { select: { name: true } },
+              },
+              ...page,
+            }),
+          (row) => Number(Boolean(row.subjects)),
+        ),
     exhaustSource((page) =>
       prisma.attendance.findMany({
         // prisma-scan-allow-unbounded: `...page` supplies take:50 + id cursor.

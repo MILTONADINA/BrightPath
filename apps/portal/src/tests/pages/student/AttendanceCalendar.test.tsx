@@ -31,15 +31,17 @@ const selectedMonth = new Date(2025, 3, 1); // April 2025
 const calendarDays = Array.from({ length: 30 }, (_, i) => new Date(2025, 3, i + 1));
 
 describe('AttendanceCalendar', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('renders every day of the month and no status badge when there are no records', () => {
+    const { getByText, queryAllByTestId } = wrap(
       <AttendanceCalendar
         selectedMonth={selectedMonth}
         calendarDays={calendarDays}
         attendanceRecords={[]}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('1')).toBeInTheDocument();
+    expect(getByText('30')).toBeInTheDocument();
+    expect(queryAllByTestId('badge')).toHaveLength(0);
   });
 
   it('renders the month header', () => {
@@ -65,18 +67,22 @@ describe('AttendanceCalendar', () => {
     expect(getByText('Fri')).toBeTruthy();
   });
 
-  it('renders with attendance records', () => {
+  it('badges only the day that has a record, with its status label', () => {
     const records = [
       { id: '1', date: '2025-04-02', status: 'present' as const, student_id: 's1' }
     ];
-    const { container } = wrap(
+    const { getAllByTestId, getByText } = wrap(
       <AttendanceCalendar
         selectedMonth={selectedMonth}
         calendarDays={calendarDays}
         attendanceRecords={records}
       />
     );
-    expect(container).toBeTruthy();
+    const badges = getAllByTestId('badge');
+    expect(badges).toHaveLength(1);
+    expect(badges[0]).toHaveTextContent('present');
+    // The badge sits in the 2 April cell.
+    expect(getByText('2').closest('div')?.parentElement).toContainElement(badges[0]);
   });
 
   it('labels a half_day record\'s badge "Half day", not the raw enum', () => {
@@ -96,15 +102,17 @@ describe('AttendanceCalendar', () => {
     expect(queryByText('half_day')).toBeNull();
   });
 
-  it('renders with undefined attendanceRecords', () => {
-    const { container } = wrap(
+  it('renders the month grid with no badges while attendanceRecords is undefined', () => {
+    const { getByText, queryAllByTestId } = wrap(
       <AttendanceCalendar
         selectedMonth={selectedMonth}
         calendarDays={calendarDays}
         attendanceRecords={undefined}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByText(/April 2025/)).toBeInTheDocument();
+    expect(getByText('15')).toBeInTheDocument();
+    expect(queryAllByTestId('badge')).toHaveLength(0);
   });
 
   it('renders legend', () => {

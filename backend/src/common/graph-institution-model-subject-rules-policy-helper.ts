@@ -23,9 +23,7 @@ import {
 // ------------------------------- FR-005 policy follows the subject (0497)
 
 export type SubjectPolicyRefusal =
-  | 'no_current_relationship'
-  | 'no_effective_policy'
-  | 'age_unknown';
+  'no_current_relationship' | 'no_effective_policy' | 'age_unknown';
 
 export interface SubjectPolicyVerdict {
   readonly allowed: boolean;
@@ -50,7 +48,8 @@ export function evaluateSubjectPolicy(
   return { allowed: true, refusal: null, resolution };
 }
 
-export type GuardianAccessRefusal = SubjectPolicyRefusal | 'guardian_access_denied';
+export type GuardianAccessRefusal =
+  SubjectPolicyRefusal | 'guardian_access_denied';
 
 export interface GuardianAccessVerdict {
   readonly allowed: boolean;
@@ -183,7 +182,9 @@ export interface CertificationBindingRequest {
   readonly selectedRegulatorVersionId: string | null;
   readonly selectedVocabularyVersionId: string | null;
   /** Per-component result already judged against the bound vocabulary. */
-  readonly componentResults: Readonly<Record<string, ComponentResult | undefined>>;
+  readonly componentResults: Readonly<
+    Record<string, ComponentResult | undefined>
+  >;
 }
 
 export type CertificationBindingRefusal =
@@ -213,7 +214,9 @@ export function evaluateCertificationBinding(
   request: CertificationBindingRequest,
 ): CertificationBindingVerdict {
   const rule = request.rule;
-  const deny = (refusal: CertificationBindingRefusal): CertificationBindingVerdict => ({
+  const deny = (
+    refusal: CertificationBindingRefusal,
+  ): CertificationBindingVerdict => ({
     allowed: false,
     refusal,
     outcome: null,
@@ -223,11 +226,14 @@ export function evaluateCertificationBinding(
     regulatorAuthorityVersionId: null,
   });
   if (!rule) return deny('certification_rule_not_selected');
-  if (!request.selectedRegulatorVersionId) return deny('regulator_not_selected');
+  if (!request.selectedRegulatorVersionId)
+    return deny('regulator_not_selected');
   if (request.selectedRegulatorVersionId !== rule.regulatorAuthorityVersionId) {
     return deny('regulator_mismatch');
   }
-  if (request.selectedVocabularyVersionId !== rule.accreditorVocabularyVersionId) {
+  if (
+    request.selectedVocabularyVersionId !== rule.accreditorVocabularyVersionId
+  ) {
     return deny('vocabulary_mismatch');
   }
   const composition = rule.composition;
@@ -339,7 +345,11 @@ export function evaluateCurriculumGrade(
   if (selected.programmeId !== request.programmeId) {
     return deny('rule_programme_mismatch');
   }
-  if (!selected.duration || !selected.grading || selected.grading.bands.length === 0) {
+  if (
+    !selected.duration ||
+    !selected.grading ||
+    selected.grading.bands.length === 0
+  ) {
     return deny('rule_incomplete');
   }
   const score = decimalOrNull(request.score);

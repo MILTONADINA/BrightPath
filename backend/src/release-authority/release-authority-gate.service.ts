@@ -2,6 +2,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  Optional,
   type ExecutionContext,
 } from '@nestjs/common';
 import type { ReleaseOperationAdmitter } from '../common/decorators/release-operation.decorator';
@@ -21,35 +22,35 @@ import {
   type ReleaseAuthorityBootSource,
 } from './release-authority-gate.helper';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
-import { decideAdmission } from './release-authority-decision.helper';
+import { ControlPlanePrerequisiteAdmission } from './control-plane-prerequisite-admission.helper';
+import { prerequisiteFailure } from './control-plane-boot-admission.helper';
+import {
+  completeHttpAdmission,
+  recheckAdmissionFence,
+  type GateRequest,
+} from './release-authority-http-completion.helper';
+import {
+  decideAdmission,
+  profileOpensOperation,
+} from './release-authority-decision.helper';
 import {
   resolveExecutionBoundary,
   type ResolvedExecution,
 } from './release-authority-execution-boundary.helper';
-
-type GateRequest = {
-  method?: string;
-  route?: { path?: string };
-  user?: { tenant_id?: unknown; school_id?: unknown };
-  [RELEASE_AUTHORITY_ADMISSION]?: ReleaseAuthorityAdmission;
-};
+import {
+  admitScheduledIngress,
+  scheduledJobForContext,
+  scheduledRequestAdmitted,
+  scheduledOperationDisabled,
+} from './scheduled-control-plane-admission.helper';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-/**
- * ADR-007 section 7 operation gate (INV-AUTHZ-043), consulted by the global
- * ReleaseAdmissionGuard in a release-restricted runtime for every non-probe
- * route. It admits only when: the boot policy verifies against its installed
- * anchor; the handler's catalogue operation id is in the deployed catalogue;
- * exactly one manifest is selected from state still trusted by this boot
- * (review F3); and that manifest enables the operation and dependencies for
- * the resolved scope/channel. Raw response/provider/byte paths remain denied.
- * Exact selection is always resolved after authentication by
- * `completeAdmission`. Durable state is read on every call (no
- * positive cache), timed by the database clock. Every refusal is the single
- * registered RELEASE_AUTHORITY_UNAVAILABLE response and logs only a reason
- * code (CLAUDE.md rule 8).
- */
+/** ADR-007 / INV-AUTHZ-043: HTTP admission uses verified boot, exact catalogue,
+ * current manifest, resolved scope/channel and durable fence, without a positive
+ * cache. Amendment 6 schedules instead use the new boot version's closed TCB
+ * list and exact-job scheduler credential (INV-AUTHZ-156); old versions refuse.
+ * Raw response, provider and byte paths still need independent adapters. */
 @Injectable()
 export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
   private readonly logger = new Logger(ReleaseAuthorityGate.name);
@@ -58,10 +59,13 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
     private readonly store: ReleaseAuthorityStore,
     @Inject(RELEASE_AUTHORITY_BOOT)
     private readonly boot: ReleaseAuthorityBootSource,
+    @Optional()
+    private readonly prerequisites?: ControlPlanePrerequisiteAdmission,
   ) {}
 
   async admitRestricted(context: ExecutionContext): Promise<boolean> {
     if (context.getType() !== 'http') return this.deny('NON_HTTP_TRANSPORT');
+    if (admitScheduledIngress(this.boot, context)) return true;
     const request = context.switchToHttp().getRequest<GateRequest>();
     const operationId = catalogueOperationIdForRoute(
       request.method,
@@ -71,19 +75,43 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
       context.getClass(),
       context.getHandler(),
     );
+    if (
+      await this.prerequisites
+        ?.admitRestricted(context, operationId)
+        .catch((error: unknown) =>
+          prerequisiteFailure(error, (r) => this.deny(r)),
+        )
+    )
+      return true;
     const outcome = await this.decide(operationId, rawResponse, null);
     request[RELEASE_AUTHORITY_ADMISSION] = outcome;
     return true;
   }
 
-  /**
-   * Called after authentication and before the handler. Every ingress result
-   * is provisional: installed authenticators/current relationship resolvers,
-   * not user claims, determine exact scope and credential channel afresh.
-   */
+  /** After authentication: installed resolvers, never user claims, determine
+   * exact scope and channel afresh. Scheduler attestations are server-only. */
   async completeAdmission(context: ExecutionContext): Promise<void> {
+    if (
+      scheduledJobForContext(context) &&
+      isReleaseRestrictedRuntime(process.env)
+    ) {
+      if (
+        !admitScheduledIngress(this.boot, context) ||
+        !scheduledRequestAdmitted(context)
+      )
+        return scheduledOperationDisabled();
+      return;
+    }
     const request = context.switchToHttp().getRequest<GateRequest>();
     const admission = request[RELEASE_AUTHORITY_ADMISSION];
+    if (
+      await this.prerequisites
+        ?.completeAdmission(context)
+        .catch((error: unknown) =>
+          prerequisiteFailure(error, (r) => this.deny(r)),
+        )
+    )
+      return;
     if (!admission) {
       if (!isReleaseRestrictedRuntime(process.env)) return;
       if (
@@ -95,24 +123,13 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
         return;
       return this.deny('ADMISSION_MISSING');
     }
-    const rawResponse = usesRawResponse(
-      context.getClass(),
-      context.getHandler(),
-    );
-    const execution = await resolveExecutionBoundary(
-      this.boot.execution,
-      context.getHandler(),
-      request,
-    ).catch(() => this.deny(EXECUTION_IDENTITY_UNRESOLVED));
-    if (
-      execution.definition.kind !== 'HTTP' ||
-      execution.definition.operation_id !== admission.operation_id
-    )
-      this.deny('BINDING_MISMATCH');
-    request[RELEASE_AUTHORITY_ADMISSION] = await this.decide(
-      admission.operation_id,
-      rawResponse,
-      execution,
+    request[RELEASE_AUTHORITY_ADMISSION] = await completeHttpAdmission(
+      this.boot,
+      context,
+      admission,
+      (id, raw, execution) => this.decide(id, raw, execution),
+      (reason) => this.deny(reason),
+      this.prerequisites,
     );
   }
 
@@ -131,24 +148,25 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
     return this.decide(execution.definition.operation_id, false, execution);
   }
 
-  /**
-   * ADR-007 section 7: immediately before the first response byte of a safe
-   * (read) operation, the durable generation must still equal the admission
-   * generation; otherwise the result is discarded. Unknown or unreadable
-   * state discards too. Mutations are fenced inside their own transaction
-   * (admitEffectOnFence) and are not discarded after commit (review F7).
-   */
+  /** Before a safe response's first byte, discard on an advanced/unreadable
+   * fence. Mutations use admitEffectOnFence and are not discarded after commit. */
   async recheckBeforeFirstByte(request: GateRequest): Promise<void> {
-    const admission = request[RELEASE_AUTHORITY_ADMISSION];
-    if (!admission) return;
-    if (admission.manifest_digest === null) this.deny('COHORT_UNRESOLVED');
-    let current: bigint;
-    try {
-      current = await this.store.generation(admission.target_key);
-    } catch {
-      this.deny('AUTHORITY_STORE_UNAVAILABLE');
-    }
-    if (current !== admission.generation) this.deny('FENCE_ADVANCED');
+    await recheckAdmissionFence(
+      request[RELEASE_AUTHORITY_ADMISSION],
+      this.store,
+      (r) => this.deny(r),
+    );
+  }
+
+  /** Amendment 4 point 10: admitted by more than the boot baseline (a development/test runtime gates nothing; else the ENABLED signed profile). */
+  admitsBeyondBaseline(id: string, context?: ExecutionContext) {
+    if (!isReleaseRestrictedRuntime(process.env)) return Promise.resolve(true);
+    const asked = context && {
+      handler: context.getHandler(),
+      request: context.switchToHttp().getRequest<GateRequest>(),
+    };
+    const deps = { boot: this.boot, store: this.store };
+    return profileOpensOperation(deps, id, asked);
   }
 
   isSafeMethod(request: GateRequest): boolean {
@@ -164,6 +182,7 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
       {
         boot: this.boot,
         store: this.store,
+        control_plane_installed: this.prerequisites !== undefined,
         deny: (reason) => this.deny(reason),
       },
       operationId,

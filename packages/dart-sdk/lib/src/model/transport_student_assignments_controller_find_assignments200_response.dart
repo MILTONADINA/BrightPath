@@ -20,10 +20,8 @@ part 'transport_student_assignments_controller_find_assignments200_response.g.da
 @BuiltValue()
 abstract class TransportStudentAssignmentsControllerFindAssignments200Response
     implements
-        Built<
-          TransportStudentAssignmentsControllerFindAssignments200Response,
-          TransportStudentAssignmentsControllerFindAssignments200ResponseBuilder
-        > {
+        Built<TransportStudentAssignmentsControllerFindAssignments200Response,
+            TransportStudentAssignmentsControllerFindAssignments200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TransportStudentAssignmentsControllerFindAssignments200Response
 
   TransportStudentAssignmentsControllerFindAssignments200Response._();
 
-  factory TransportStudentAssignmentsControllerFindAssignments200Response([
-    void updates(
-      TransportStudentAssignmentsControllerFindAssignments200ResponseBuilder b,
-    ),
-  ]) = _$TransportStudentAssignmentsControllerFindAssignments200Response;
+  factory TransportStudentAssignmentsControllerFindAssignments200Response(
+          [void updates(
+              TransportStudentAssignmentsControllerFindAssignments200ResponseBuilder
+                  b)]) =
+      _$TransportStudentAssignmentsControllerFindAssignments200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TransportStudentAssignmentsControllerFindAssignments200ResponseBuilder b,
-  ) => b;
+          TransportStudentAssignmentsControllerFindAssignments200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TransportStudentAssignmentsControllerFindAssignments200Response
-  >
-  get serializer =>
-      _$TransportStudentAssignmentsControllerFindAssignments200ResponseSerializer();
+          TransportStudentAssignmentsControllerFindAssignments200Response>
+      get serializer =>
+          _$TransportStudentAssignmentsControllerFindAssignments200ResponseSerializer();
 }
 
 class _$TransportStudentAssignmentsControllerFindAssignments200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TransportStudentAssignmentsControllerFindAssignments200Response
-        > {
+            TransportStudentAssignmentsControllerFindAssignments200Response> {
   @override
   final Iterable<Type> types = const [
     TransportStudentAssignmentsControllerFindAssignments200Response,
-    _$TransportStudentAssignmentsControllerFindAssignments200Response,
+    _$TransportStudentAssignmentsControllerFindAssignments200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TransportStudentAssignmentsControllerFindAssignments200ResponseSerialize
     TransportStudentAssignmentsControllerFindAssignments200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TransportStudentAssignmentsControllerFindAssignments200ResponseSerialize
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TransportStudentAssignmentsControllerFindAssignments200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -27,9 +27,9 @@ abstract class WebCeremonyMfaChallengeDto
 
   WebCeremonyMfaChallengeDto._();
 
-  factory WebCeremonyMfaChallengeDto([
-    void updates(WebCeremonyMfaChallengeDtoBuilder b),
-  ]) = _$WebCeremonyMfaChallengeDto;
+  factory WebCeremonyMfaChallengeDto(
+          [void updates(WebCeremonyMfaChallengeDtoBuilder b)]) =
+      _$WebCeremonyMfaChallengeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyMfaChallengeDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$WebCeremonyMfaChallengeDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyMfaChallengeDto,
-    _$WebCeremonyMfaChallengeDto,
+    _$WebCeremonyMfaChallengeDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$WebCeremonyMfaChallengeDtoSerializer
     WebCeremonyMfaChallengeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

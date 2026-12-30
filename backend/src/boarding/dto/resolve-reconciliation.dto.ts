@@ -36,7 +36,8 @@ export function resolutionClosesItem(
   resolution: BoardingReconciliationResolution,
 ): boolean {
   return (
-    resolution !== BOARDING_RECONCILIATION_RESOLUTION.ESCALATED_TO_PHYSICAL_PROCEDURE
+    resolution !==
+    BOARDING_RECONCILIATION_RESOLUTION.ESCALATED_TO_PHYSICAL_PROCEDURE
   );
 }
 
@@ -50,7 +51,9 @@ export class BoardingResolveReconciliationDto {
     description: 'Resolution from the closed set',
     enum: [...BOARDING_RECONCILIATION_RESOLUTIONS],
   })
-  @IsIn(BOARDING_RECONCILIATION_RESOLUTIONS as BoardingReconciliationResolution[])
+  @IsIn(
+    BOARDING_RECONCILIATION_RESOLUTIONS as BoardingReconciliationResolution[],
+  )
   resolution!: BoardingReconciliationResolution;
 
   @ApiProperty({
@@ -96,13 +99,18 @@ export class BoardingReconciliationResolutionFactDto {
   })
   item_source!: string;
 
-  @ApiProperty({ description: 'Item version after this resolution', minimum: 1 })
+  @ApiProperty({
+    description: 'Item version after this resolution',
+    minimum: 1,
+  })
   version!: number;
 
   @ApiProperty({ enum: [...BOARDING_RECONCILIATION_RESOLUTIONS] })
   resolution!: string;
 
-  @ApiProperty({ description: 'True when the item is no longer listed as open' })
+  @ApiProperty({
+    description: 'True when the item is no longer listed as open',
+  })
   closes_item!: boolean;
 
   @ApiProperty({ format: 'uuid' })

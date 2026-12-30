@@ -22,6 +22,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -34,6 +35,7 @@ import {
 } from './dto/school-move.dto';
 import { SchoolMoveService } from './school-move.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+import { AdmitsRecordedTenantOwner } from '../auth/role-grants/recorded-owner-route.helper';
 
 /**
  * BP-SCHOOL-MOVE-001 (feature 36 FR-015): move a leaf school between group
@@ -48,10 +50,13 @@ import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
   description:
     'LIFECYCLE.OPERATION.NOT_GRANTED, or authority over the leaf, source or destination is missing',
 })
-@ApiNotFoundResponse({ description: 'School or destination group not found in the caller tenant' })
+@ApiNotFoundResponse({
+  description: 'School or destination group not found in the caller tenant',
+})
 @Controller('organization')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
+@AdmitsRecordedTenantOwner()
 export class SchoolMoveController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,
@@ -66,14 +71,16 @@ export class SchoolMoveController {
   @ApiOkResponse({ type: TenancyLifecycleSchoolTopologyPageDto })
   async topology(
     @Query() query: TenancyLifecycleSchoolTopologyQueryDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleSchoolTopologyPageDto> {
     const actor = requestGrantPrincipalId(req);
     // Part of the move and transfer operations: readable only with one of
     // their grants (both deny-by-default).
     await this.authority
-      .assertGranted(actor, 'school.move')
-      .catch(() => this.authority.assertGranted(actor, 'staff.school.transfer'));
+      .assertGranted(actor, 'school.move', req)
+      .catch(() =>
+        this.authority.assertGranted(actor, 'staff.school.transfer', req),
+      );
     return this.moves.topology(
       requireTenantId(req.user?.tenant_id),
       req.organizationScope,
@@ -83,12 +90,16 @@ export class SchoolMoveController {
   }
 
   @Post('schools/:id/move')
-  @ApiOperation({ summary: 'Move a leaf school to another group root in the same tenant (SCHOOL_MOVE)' })
+  @ApiOperation({
+    summary:
+      'Move a leaf school to another group root in the same tenant (SCHOOL_MOVE)',
+  })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Leaf organization id' })
   @ApiResponse({
     status: 201,
     type: TenancyLifecycleSchoolMoveResponseDto,
-    description: 'Move committed (a replay of the same intent returns the same move)',
+    description:
+      'Move committed (a replay of the same intent returns the same move)',
   })
   @ApiConflictResponse({
     description:
@@ -97,10 +108,10 @@ export class SchoolMoveController {
   async move(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TenancyLifecycleMoveSchoolDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleSchoolMoveResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assertGranted(actor, 'school.move');
+    await this.authority.assertGranted(actor, 'school.move', req);
     return this.moves.move(
       requireTenantId(req.user?.tenant_id),
       id,

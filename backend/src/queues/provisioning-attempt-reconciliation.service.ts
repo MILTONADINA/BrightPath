@@ -1,18 +1,20 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
+import * as ownership from './provisioning-identity-ownership.helper';
 import {
   type AttemptEvent,
   type AttemptMetadata,
   deliverPendingAccountSetup,
   parseAttemptMetadata,
   PROVISIONING_ATTEMPT_EVENT,
-  PROVISIONING_CLEANUP_EVENT,
-  resolveAttemptAuthIdentity,
 } from './provisioning-attempt-reconciliation.helper';
+import {
+  delegateAttemptCleanup,
+  json,
+} from './provisioning-attempt-cleanup.helper';
 
 const MAX_BATCH = 100;
 const STALE_AFTER_MS = 10 * 60 * 1000;
@@ -21,10 +23,6 @@ export interface ProvisioningAttemptReconciliationResult {
   reconciled: number;
   failed: number;
   remaining: number;
-}
-
-function json(value: unknown): Prisma.InputJsonValue {
-  return value as Prisma.InputJsonValue;
 }
 
 /** Reconciles stale Edge/backend account sagas without an operator action. */
@@ -67,7 +65,9 @@ export class ProvisioningAttemptReconciliationService {
       } catch (error) {
         failed++;
         const message = error instanceof Error ? error.message : String(error);
-        this.logger.error(`Provisioning attempt ${event.id} failed: ${message}`);
+        this.logger.error(
+          `Provisioning attempt ${event.id} failed: ${message}`,
+        );
       }
     }
     const remaining = await this.prisma.security_audit_events.count({
@@ -78,29 +78,55 @@ export class ProvisioningAttemptReconciliationService {
 
   private async reconcileOne(event: AttemptEvent): Promise<void> {
     const metadata = parseAttemptMetadata(event.metadata);
+    if (
+      metadata.source === 'backend-staff-import' &&
+      metadata.stage !== 'reserved' &&
+      metadata.identity_custody !== 'verified'
+    ) {
+      throw new Error(
+        'Imported staff create receipt requires operator reconciliation',
+      );
+    }
     if (metadata.stage === 'reserved') {
       await this.resolve(event, metadata, 'failed');
       return;
     }
     if (metadata.stage === 'auth_dispatching') {
-      const identity = await resolveAttemptAuthIdentity(
-        this.supabaseService.getClient(),
-        metadata,
-        event.id,
-      );
-      if (identity.status === 'own') {
-        await this.delegateCleanup(event, metadata, identity.user.id);
-      } else {
-        await this.resolve(event, metadata, 'failed');
-      }
-      return;
+      const changed = await this.prisma.security_audit_events.updateMany({
+        where: {
+          id: event.id,
+          tenant_id: event.tenant_id,
+          event_type: PROVISIONING_ATTEMPT_EVENT,
+          resolved: false,
+          AND: [
+            {
+              metadata: { path: ['owner_token'], equals: metadata.owner_token },
+            },
+            { metadata: { path: ['stage'], equals: 'auth_dispatching' } },
+          ],
+        },
+        data: {
+          metadata: json({ ...metadata, stage: 'auth_indeterminate' }),
+          updated_at: new Date(),
+        },
+      });
+      if (changed.count !== 1)
+        throw new Error('Indeterminate receipt CAS lost');
+      throw new Error(ownership.OWNERSHIP_UNPROVEN);
     }
+    if (metadata.stage === 'auth_indeterminate')
+      throw new Error(ownership.OWNERSHIP_UNPROVEN);
     if (
       metadata.stage === 'auth_created' ||
       metadata.stage === 'cleanup_pending'
     ) {
       if (!metadata.auth_user_id) throw new Error('Auth identity is missing');
-      await this.delegateCleanup(event, metadata, metadata.auth_user_id);
+      await delegateAttemptCleanup(
+        this.prisma,
+        event,
+        metadata,
+        metadata.auth_user_id,
+      );
       return;
     }
     if (
@@ -138,40 +164,10 @@ export class ProvisioningAttemptReconciliationService {
       metadata,
       event.tenant_id,
       this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY') ?? '',
-      (target) => this.redirects.assertRedirectAllowed(target, 'portal', new Date()),
+      (target) =>
+        this.redirects.assertRedirectAllowed(target, 'portal', new Date()),
     );
     await this.resolve(event, metadata, 'completed');
-  }
-
-  private async delegateCleanup(
-    event: AttemptEvent,
-    metadata: AttemptMetadata,
-    authUserId: string,
-  ): Promise<void> {
-    const changed = await this.prisma.security_audit_events.updateMany({
-      where: {
-        id: event.id,
-        tenant_id: event.tenant_id,
-        event_type: PROVISIONING_ATTEMPT_EVENT,
-        resolved: false,
-      },
-      data: {
-        event_type: PROVISIONING_CLEANUP_EVENT,
-        severity: 'high',
-        description:
-          'Provisioned account cleanup requires completion or reconciliation',
-        metadata: json({
-          ...metadata,
-          auth_user_id: authUserId,
-          resources: metadata.expected_resources,
-          stage: 'cleanup_pending',
-          updated_at: new Date().toISOString(),
-        }),
-        updated_at: new Date(),
-      },
-    });
-    if (changed.count !== 1)
-      throw new Error('Cleanup delegation was not stored');
   }
 
   private async resolve(
@@ -186,6 +182,10 @@ export class ProvisioningAttemptReconciliationService {
         tenant_id: event.tenant_id,
         event_type: PROVISIONING_ATTEMPT_EVENT,
         resolved: false,
+        AND: [
+          { metadata: { path: ['owner_token'], equals: metadata.owner_token } },
+          { metadata: { path: ['stage'], equals: metadata.stage } },
+        ],
       },
       data: {
         resolved: true,

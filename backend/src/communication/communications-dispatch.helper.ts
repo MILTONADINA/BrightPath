@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { EmailService } from './email/email.service';
 import { edgeInvocationAdmitted } from '../common/edge-function-registry.helper';
+import { refuseFirstReleaseEdgeOperation } from '../common/first-release-edge-refusal.helper';
 import {
   consumePaidCommunicationDispatchPermit,
   isPaidCommunicationChannel,
@@ -30,6 +31,9 @@ export async function dispatchCommunicationRecipients(
   communication: DispatchCommunication,
   paidPermit?: PaidCommunicationDispatchPermit,
 ): Promise<{ sent: number; total: number }> {
+  if (communication.type === 'sms' || communication.type === 'whatsapp') {
+    refuseFirstReleaseEdgeOperation();
+  }
   if (isPaidCommunicationChannel(communication.type)) {
     if (
       !consumePaidCommunicationDispatchPermit(

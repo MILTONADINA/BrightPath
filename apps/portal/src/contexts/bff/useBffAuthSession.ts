@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { prodConsole } from "@/lib/production-logger";
-import { getBffAuthAdapter, type BffAuthAdapter } from "@/lib/bff/web-session/auth-adapter";
+import { BFF_NOT_ENABLED_MESSAGE, getBffAuthAdapter, type BffAuthAdapter } from "@/lib/bff/web-session/auth-adapter";
 import type { BffWebPrincipal } from "@/lib/bff/web-session/contract";
 import { flushClientSessionData } from "../auth-helpers";
 import type { Profile, UserRole } from "../auth-types";
@@ -122,6 +122,8 @@ export function useBffAuthSession(options: BffAuthSessionOptions) {
   const signIn = useCallback(
     async (email: string, password: string): Promise<{ error: Error | null }> => {
       const result = await adapter.signIn(email, password);
+      // ADR-007 §7: the session stands but no principal is readable; show the plain state, not a failure.
+      if (result.operationsNotEnabled) return { error: new Error(BFF_NOT_ENABLED_MESSAGE) };
       if (result.error || !result.principal) return { error: result.error ?? new Error("Sign-in failed") };
       await acceptPrincipal(result.principal);
       // Lets a later server-side revocation be handled again in this tab.
@@ -143,7 +145,7 @@ export function useBffAuthSession(options: BffAuthSessionOptions) {
 
   const refreshToken = useCallback(async (): Promise<void> => {
     const principal = await adapter.refresh();
-    if (principal.userId !== activeUserId.current) await acceptPrincipal(principal);
+    if (principal && principal.userId !== activeUserId.current) await acceptPrincipal(principal);
   }, [acceptPrincipal, adapter]);
 
   const principalUserId = useCallback(async (): Promise<string | null> => {

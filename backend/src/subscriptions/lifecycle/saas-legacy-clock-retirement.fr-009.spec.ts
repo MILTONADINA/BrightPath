@@ -7,6 +7,13 @@ import {
   LEGACY_CLOCK_PAST_DUE_RETIRED,
   reportClockOnlyPastDueRetired,
 } from './saas-legacy-clock-retirement.helper';
+import { SubscriptionLifecycleService } from '../subscription-lifecycle.service';
+
+// The lifecycle run ends with the principal-transfer activation, proved in its
+// own spec; it is isolated here so the run reaches every billing write.
+jest.mock('../../organization/principal-transfer-transition.helper', () => ({
+  activateDuePrincipalTransfers: jest.fn(async () => undefined),
+}));
 
 const NOW = new Date('2027-02-01T00:00:00Z');
 
@@ -55,6 +62,41 @@ describe('FR-009 legacy clock-only past-due is retired', () => {
     );
     expect(logger.warn).not.toHaveBeenCalled();
     expect(prisma.tenant_subscription.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('FR-009 behaviour: the hourly lifecycle run counts overdue actives and never writes past_due', async () => {
+    const prisma = {
+      tenant_subscription: {
+        count: jest.fn().mockResolvedValue(3),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        update: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+    };
+    const statusService = {
+      invalidateSubscriptionCaches: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new SubscriptionLifecycleService(
+      prisma as never,
+      {} as never,
+      statusService as never,
+      {} as never,
+    );
+    await service.handleExpiration();
+    expect(prisma.tenant_subscription.count).toHaveBeenCalledWith({
+      where: {
+        status: 'active',
+        current_period_end: expect.objectContaining({ lt: expect.any(Date) }),
+      },
+    });
+    const written = prisma.tenant_subscription.updateMany.mock.calls.map(
+      ([args]: [{ data: { status: string } }]) => args.data.status,
+    );
+    expect(written.length).toBeGreaterThan(0);
+    expect(written).not.toContain('past_due');
+    expect(written.every((status: string) => status === 'expired')).toBe(true);
+    expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
+    expect(statusService.invalidateSubscriptionCaches).toHaveBeenCalled();
   });
 
   it('FR-009 the lifecycle cron source holds no clock-only past_due write', () => {

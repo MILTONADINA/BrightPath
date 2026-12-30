@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A durable upload is waiting for connectivity; it is not a retry action.
 class QueuedBox extends StatelessWidget {

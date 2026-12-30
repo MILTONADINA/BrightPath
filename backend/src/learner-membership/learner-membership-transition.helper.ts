@@ -27,10 +27,7 @@ export const SUPPORTED_PROGRAMME_TYPES: ReadonlySet<string> = new Set([
 
 /** Membership closure reasons; each is a distinct transition (FR-009). */
 export type MembershipClosedReason =
-  | 'promoted'
-  | 'repeated'
-  | 'graduated'
-  | 'transferred_out';
+  'promoted' | 'repeated' | 'graduated' | 'transferred_out';
 
 export function localDate(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
@@ -65,6 +62,11 @@ export async function loadPolicyInForce(
   policyVersionId: string,
   effectiveFrom: Date,
 ): Promise<{ id: string; requiredEvidence: string[] }> {
+  // Shared with the publisher: a policy cannot change between validation and effect.
+  const policyLock = `progression-policy-school:${JSON.stringify([scope.tenantId, scope.organizationId])}`;
+  await tx.$executeRaw(
+    Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${policyLock}, 0))`,
+  );
   const policy = await tx.progression_policy_versions.findFirst({
     where: {
       id: policyVersionId,
@@ -76,6 +78,7 @@ export async function loadPolicyInForce(
       status: true,
       programme_type: true,
       effective_from: true,
+      effective_to: true,
       required_evidence: true,
     },
   });
@@ -83,10 +86,20 @@ export async function loadPolicyInForce(
   if (!SUPPORTED_PROGRAMME_TYPES.has(policy.programme_type)) {
     throw programmeUnavailable();
   }
-  if (policy.status !== 'approved' || policy.effective_from > effectiveFrom) {
+  const eligibleStatus =
+    policy.status === 'approved' ||
+    (policy.status === 'superseded' && policy.effective_to != null);
+  if (
+    !eligibleStatus ||
+    policy.effective_from > effectiveFrom ||
+    (policy.effective_to != null && policy.effective_to <= effectiveFrom)
+  ) {
     throw policyNotCurrent();
   }
-  return { id: policy.id, requiredEvidence: parseKeys(policy.required_evidence) };
+  return {
+    id: policy.id,
+    requiredEvidence: parseKeys(policy.required_evidence),
+  };
 }
 
 function parseKeys(value: unknown): string[] {
@@ -184,7 +197,12 @@ export async function loadCohortWithCapacity(
       tenant_id: scope.tenantId,
       organization_id: scope.organizationId,
     },
-    select: { id: true, status: true, capacity: true, calendar_version_id: true },
+    select: {
+      id: true,
+      status: true,
+      capacity: true,
+      calendar_version_id: true,
+    },
   });
   if (!cohort || cohort.status !== 'published') throw cohortUnavailable();
   const lockKey = `learner-membership-cohort:${scope.tenantId}:${cohort.id}`;
@@ -286,13 +304,33 @@ export async function applyDecisionEffect(
 ): Promise<{ sourceMembershipId: string; effectId: string }> {
   const source = decision.sourceMembershipId;
   if (decision.kind === 'graduate') {
-    await closeMembership(tx, scope, source, 'graduated', decision.effectiveFrom, decision.id, decision.learnerId);
+    await closeMembership(
+      tx,
+      scope,
+      source,
+      'graduated',
+      decision.effectiveFrom,
+      decision.id,
+      decision.learnerId,
+    );
     return { sourceMembershipId: source, effectId: source };
   }
   if (!decision.targetCohortId) throw cohortUnavailable();
-  const cohort = await loadCohortWithCapacity(tx, scope, decision.targetCohortId);
+  const cohort = await loadCohortWithCapacity(
+    tx,
+    scope,
+    decision.targetCohortId,
+  );
   const reason = decision.kind === 'promote' ? 'promoted' : 'repeated';
-  await closeMembership(tx, scope, source, reason, decision.effectiveFrom, decision.id, decision.learnerId);
+  await closeMembership(
+    tx,
+    scope,
+    source,
+    reason,
+    decision.effectiveFrom,
+    decision.id,
+    decision.learnerId,
+  );
   const effectId = await openMembership(tx, scope, {
     learnerId: decision.learnerId,
     cohort,

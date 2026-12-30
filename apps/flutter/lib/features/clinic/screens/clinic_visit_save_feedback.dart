@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n_context.dart';
 import 'clinic_visit_save_service.dart' show ClinicVisitSaveResult;
@@ -10,23 +10,16 @@ void showClinicVisitSaveSnackBar(
 }) {
   if (!context.mounted) return;
 
-  if (result.success && !result.savedOffline) {
+  if (result.success) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(context.l10n.clinicVisitSaved)),
-    );
-  } else if (result.success && result.savedOffline) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(context.l10n.savedOfflineWillSync),
-        backgroundColor: Colors.orange.shade700,
-      ),
     );
   } else {
     debugPrint('[ClinicVisit] save failed: ${result.errorMessage}');
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          context.l10n.couldNotSaveClinicVisit,
+          result.notice ?? context.l10n.couldNotSaveClinicVisit,
         ),
       ),
     );

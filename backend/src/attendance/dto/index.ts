@@ -23,3 +23,7 @@ export {
   MarkableAttendanceClassesQueryDto,
   MarkableAttendanceClassesResponseDto,
 } from './markable-attendance-classes.dto';
+export {
+  AttendanceRecordResponseDto,
+  AttendanceRegisterDiscardResponseDto,
+} from './attendance-record-response.dto';

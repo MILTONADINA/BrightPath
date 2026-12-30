@@ -51,7 +51,7 @@ describe('TourOverlay', () => {
     expect(onClickOverlay).toBeDefined();
   });
 
-  it('renders SVG overlay when target element exists', () => {
+  it('renders an SVG mask whose cutout is the target rect padded by 8px', () => {
     const targetEl = document.createElement('div');
     targetEl.id = 'tour-target';
     Object.defineProperty(targetEl, 'getBoundingClientRect', {
@@ -59,9 +59,13 @@ describe('TourOverlay', () => {
     });
     document.body.appendChild(targetEl);
 
-    wrap(<TourOverlay visible={true} targetSelector="#tour-target" onClickOverlay={vi.fn()} />);
-    // Component renders without error
-    expect(document.body).toBeTruthy();
+    const { container } = wrap(<TourOverlay visible={true} targetSelector="#tour-target" onClickOverlay={vi.fn()} />);
+    const cutout = container.querySelector('mask#tour-overlay-mask rect[fill="black"]');
+    expect(cutout).toHaveAttribute('x', '92');
+    expect(cutout).toHaveAttribute('y', '92');
+    expect(cutout).toHaveAttribute('width', '216');
+    expect(cutout).toHaveAttribute('height', '66');
+    targetEl.remove();
   });
 
   it('renders simple backdrop when targetSelector not found in DOM', () => {

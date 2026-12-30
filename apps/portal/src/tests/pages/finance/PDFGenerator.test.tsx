@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +13,13 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const pdf = vi.hoisted(() => ({
+  receipt: { mutate: vi.fn(), isPending: false },
+  invoice: { mutate: vi.fn(), isPending: false },
+}));
 vi.mock('@/hooks/usePdf', () => ({
-  useGenerateReceiptPDF: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useGenerateInvoicePDF: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useGenerateReceiptPDF: () => pdf.receipt,
+  useGenerateInvoicePDF: () => pdf.invoice,
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -31,7 +35,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -39,7 +43,9 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, onClick, disabled }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean }) => (
+    <button data-testid="button" onClick={onClick} disabled={disabled}>{children}</button>
+  )
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
@@ -57,8 +63,41 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PDFGenerator', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<PDFGenerator />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    pdf.receipt.mutate.mockClear();
+    pdf.invoice.mutate.mockClear();
+    pdf.receipt.isPending = false;
+    pdf.invoice.isPending = false;
+  });
+
+  it('keeps both generate buttons disabled until an id is entered', () => {
+    wrap(<PDFGenerator />);
+    expect(screen.getByTestId('pageheader').getAttribute('title')).toBe('PDF Generator');
+    expect(screen.getByRole('button', { name: /generate receipt pdf/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /generate invoice pdf/i })).toBeDisabled();
+  });
+
+  it('generates a receipt PDF for the typed payment id', () => {
+    wrap(<PDFGenerator />);
+    fireEvent.change(screen.getByPlaceholderText('Enter payment ID...'), { target: { value: 'pay-42' } });
+    fireEvent.click(screen.getByRole('button', { name: /generate receipt pdf/i }));
+    expect(pdf.receipt.mutate).toHaveBeenCalledWith({ paymentId: 'pay-42' });
+    expect(pdf.invoice.mutate).not.toHaveBeenCalled();
+  });
+
+  it('generates an invoice PDF for the typed invoice id', () => {
+    wrap(<PDFGenerator />);
+    fireEvent.change(screen.getByPlaceholderText('Enter invoice ID...'), { target: { value: 'inv-7' } });
+    fireEvent.click(screen.getByRole('button', { name: /generate invoice pdf/i }));
+    expect(pdf.invoice.mutate).toHaveBeenCalledWith('inv-7');
+    expect(pdf.receipt.mutate).not.toHaveBeenCalled();
+  });
+
+  it('disables the receipt button and shows progress while a receipt is generating', () => {
+    pdf.receipt.isPending = true;
+    wrap(<PDFGenerator />);
+    fireEvent.change(screen.getByPlaceholderText('Enter payment ID...'), { target: { value: 'pay-42' } });
+    expect(screen.getByRole('button', { name: /generate receipt pdf/i })).toBeDisabled();
+    expect(screen.getByRole('progressbar')).toBeTruthy();
   });
 });

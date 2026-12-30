@@ -49,9 +49,9 @@ abstract class PrivacyIncidentDecisionDto
 
   PrivacyIncidentDecisionDto._();
 
-  factory PrivacyIncidentDecisionDto([
-    void updates(PrivacyIncidentDecisionDtoBuilder b),
-  ]) = _$PrivacyIncidentDecisionDto;
+  factory PrivacyIncidentDecisionDto(
+          [void updates(PrivacyIncidentDecisionDtoBuilder b)]) =
+      _$PrivacyIncidentDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyIncidentDecisionDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$PrivacyIncidentDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyIncidentDecisionDto,
-    _$PrivacyIncidentDecisionDto,
+    _$PrivacyIncidentDecisionDto
   ];
 
   @override
@@ -122,11 +122,9 @@ class _$PrivacyIncidentDecisionDtoSerializer
     PrivacyIncidentDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -165,9 +163,8 @@ class _$PrivacyIncidentDecisionDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyIncidentDecisionDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyIncidentDecisionDtoDecisionEnum),
           ) as PrivacyIncidentDecisionDtoDecisionEnum;
           result.decision = valueDes;
           break;

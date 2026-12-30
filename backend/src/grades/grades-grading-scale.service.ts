@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { GradeRange, loadGradeRanges } from './grades-scale.helper';
+import { effectiveScaleSchool } from './grades-effective-scale-school.helper';
 
 export interface GradeScaleBand {
   grade: string;
@@ -42,7 +44,9 @@ export class GradesGradingScaleService {
   }
 
   /**
-   * The bands the server ACTUALLY stamps letters with.
+   * The bands the server ACTUALLY stamps letters with, for one school
+   * (CTO-GRADE-SCALE-SCOPE-002: `organizationId` is the record's school, or
+   * null for tenant-wide systems only).
    *
    * getScale() reads the `system_type: 'letter'` row; every letter the backend
    * writes comes from loadGradeRanges(), which reads the `is_active +
@@ -56,8 +60,11 @@ export class GradesGradingScaleService {
    * which already appears on every report card, so learners and guardians may
    * read it.
    */
-  async getEffectiveScale(tenantId: string): Promise<GradeScaleBand[]> {
-    const ranges = await loadGradeRanges(this.prisma, tenantId);
+  async getEffectiveScale(
+    tenantId: string,
+    organizationId: string | null,
+  ): Promise<GradeScaleBand[]> {
+    const ranges = await loadGradeRanges(this.prisma, tenantId, organizationId);
     if (!ranges?.length) return [];
     return ranges.map((r: GradeRange) => ({
       grade: r.letter ?? r.grade ?? '',
@@ -70,6 +77,15 @@ export class GradesGradingScaleService {
       is_active:
         (r as { is_active?: boolean }).is_active === false ? false : true,
     }));
+  }
+
+  /** The school the effective ladder is read for (see effectiveScaleSchool). */
+  resolveEffectiveScaleSchool(
+    tenantId: string,
+    req: RoleScopedRequest,
+    studentId?: string,
+  ): Promise<string | null> {
+    return effectiveScaleSchool(this.prisma, tenantId, req, studentId);
   }
 
   /** Upsert a single grade band into the scale, merging by grade label. */

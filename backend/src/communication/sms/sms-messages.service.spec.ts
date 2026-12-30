@@ -115,9 +115,28 @@ describe('SmsMessagesService', () => {
       ).toContain('failed_count');
     });
 
-    it.each(['delivered', 'sent', 'pending'] as const)(
+    const deliveredNotPositive = {
+      OR: [{ delivered_count: null }, { delivered_count: { lte: 0 } }],
+    };
+    const sentNotPositive = {
+      OR: [{ sent_count: null }, { sent_count: { lte: 0 } }],
+    };
+    it.each([
+      ['delivered', { delivered_count: { gt: 0 } }],
+      ['sent', { AND: [deliveredNotPositive, { sent_count: { gt: 0 } }] }],
+      [
+        'pending',
+        {
+          AND: [
+            deliveredNotPositive,
+            sentNotPositive,
+            { OR: [{ failed_count: null }, { failed_count: { lte: 0 } }] },
+          ],
+        },
+      ],
+    ] as const)(
       'pushes the derived %s predicate into the capped database query',
-      async (status) => {
+      async (status, predicate) => {
         withTenant('t1');
         prisma.broadcast_logs.findMany.mockResolvedValue([]);
 
@@ -125,7 +144,7 @@ describe('SmsMessagesService', () => {
 
         const where =
           prisma.broadcast_logs.findMany.mock.calls[0][0].where.AND[0];
-        expect(where).toBeDefined();
+        expect(where).toEqual(predicate);
       },
     );
 

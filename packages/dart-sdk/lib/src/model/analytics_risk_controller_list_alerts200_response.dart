@@ -20,10 +20,8 @@ part 'analytics_risk_controller_list_alerts200_response.g.dart';
 @BuiltValue()
 abstract class AnalyticsRiskControllerListAlerts200Response
     implements
-        Built<
-          AnalyticsRiskControllerListAlerts200Response,
-          AnalyticsRiskControllerListAlerts200ResponseBuilder
-        > {
+        Built<AnalyticsRiskControllerListAlerts200Response,
+            AnalyticsRiskControllerListAlerts200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class AnalyticsRiskControllerListAlerts200Response
 
   AnalyticsRiskControllerListAlerts200Response._();
 
-  factory AnalyticsRiskControllerListAlerts200Response([
-    void updates(AnalyticsRiskControllerListAlerts200ResponseBuilder b),
-  ]) = _$AnalyticsRiskControllerListAlerts200Response;
+  factory AnalyticsRiskControllerListAlerts200Response(
+          [void updates(
+              AnalyticsRiskControllerListAlerts200ResponseBuilder b)]) =
+      _$AnalyticsRiskControllerListAlerts200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AnalyticsRiskControllerListAlerts200ResponseBuilder b,
-  ) => b;
+          AnalyticsRiskControllerListAlerts200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AnalyticsRiskControllerListAlerts200Response>
-  get serializer => _$AnalyticsRiskControllerListAlerts200ResponseSerializer();
+      get serializer =>
+          _$AnalyticsRiskControllerListAlerts200ResponseSerializer();
 }
 
 class _$AnalyticsRiskControllerListAlerts200ResponseSerializer
@@ -58,7 +58,7 @@ class _$AnalyticsRiskControllerListAlerts200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AnalyticsRiskControllerListAlerts200Response,
-    _$AnalyticsRiskControllerListAlerts200Response,
+    _$AnalyticsRiskControllerListAlerts200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$AnalyticsRiskControllerListAlerts200ResponseSerializer
     AnalyticsRiskControllerListAlerts200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

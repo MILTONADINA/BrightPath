@@ -43,8 +43,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StockAdjustmentDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(
+  it('renders no dialog content when closed', () => {
+    const { queryByTestId, queryByText } = wrap(
       <StockAdjustmentDialog
         open={false}
         onOpenChange={vi.fn()}
@@ -56,7 +56,8 @@ describe('StockAdjustmentDialog', () => {
         isPending={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByTestId('dialog')).toBeNull();
+    expect(queryByText('Stock In')).toBeNull();
   });
 
   it('renders stock in dialog when open', () => {

@@ -4,6 +4,10 @@ import {
   type LmsQuizPublishReason,
 } from '../common/graph-lms-quiz-journey-policy-helper';
 import type { LmsQuizDraft } from './lms-quiz-journey-ports';
+import {
+  liveAssignmentOnly,
+  type AssignmentReaderClient,
+} from '../teacher/teaching-assignee.helper';
 
 /**
  * Publication reads for BPB-LMS-QUIZ-JOURNEY (FR-001). Every query carries tenant and leaf
@@ -24,7 +28,7 @@ function today(serverNow: Date): Date {
 
 /** Live assignment: this actor teaches this subject in this active section of this school. */
 export async function findLiveQuizAssignment(
-  tx: Pick<Tx, 'class_subjects'>,
+  tx: Pick<Tx, 'class_subjects'> & AssignmentReaderClient,
   tenantId: string,
   organizationId: string,
   actorId: string,
@@ -36,6 +40,7 @@ export async function findLiveQuizAssignment(
     where: {
       tenant_id: tenantId,
       teacher_id: actorId,
+      ...(await liveAssignmentOnly(tx, tenantId, actorId)),
       class_section_id: classSectionId,
       subject_id: subjectId,
       OR: [{ effective_to: null }, { effective_to: { gte: today(serverNow) } }],
@@ -52,7 +57,7 @@ export async function findLiveQuizAssignment(
 
 /** All live (section, subject) assignments of the actor in one school, bounded. */
 export async function listLiveQuizAssignments(
-  tx: Pick<Tx, 'class_subjects'>,
+  tx: Pick<Tx, 'class_subjects'> & AssignmentReaderClient,
   tenantId: string,
   organizationId: string,
   actorId: string,
@@ -62,6 +67,7 @@ export async function listLiveQuizAssignments(
     where: {
       tenant_id: tenantId,
       teacher_id: actorId,
+      ...(await liveAssignmentOnly(tx, tenantId, actorId)),
       OR: [{ effective_to: null }, { effective_to: { gte: today(serverNow) } }],
       class_sections: {
         tenant_id: tenantId,
@@ -108,7 +114,10 @@ export async function deriveQuizCohort(
     if (!unique.has(r.student_id)) unique.set(r.student_id, r.id);
   }
   return {
-    members: [...unique].map(([learnerId, enrolmentRef]) => ({ learnerId, enrolmentRef })),
+    members: [...unique].map(([learnerId, enrolmentRef]) => ({
+      learnerId,
+      enrolmentRef,
+    })),
     overflow: rows.length > LMS_COHORT_READ_LIMIT,
   };
 }
@@ -117,13 +126,25 @@ export async function deriveQuizCohort(
 export function checkPolicyValues(draft: LmsQuizDraft): LmsQuizPublishReason[] {
   const reasons: LmsQuizPublishReason[] = [];
   if (!draft.durationSeconds || draft.durationSeconds <= 0) {
-    reasons.push({ class: 'policy', detail: 'POLICY_VALUE_MISSING', ref: 'timing' });
+    reasons.push({
+      class: 'policy',
+      detail: 'POLICY_VALUE_MISSING',
+      ref: 'timing',
+    });
   }
   if (draft.capAtWindowClose === null) {
-    reasons.push({ class: 'policy', detail: 'POLICY_VALUE_MISSING', ref: 'timing' });
+    reasons.push({
+      class: 'policy',
+      detail: 'POLICY_VALUE_MISSING',
+      ref: 'timing',
+    });
   }
   if (!draft.attemptAllowance || draft.attemptAllowance <= 0) {
-    reasons.push({ class: 'policy', detail: 'POLICY_VALUE_MISSING', ref: 'attempt' });
+    reasons.push({
+      class: 'policy',
+      detail: 'POLICY_VALUE_MISSING',
+      ref: 'attempt',
+    });
   }
   return reasons;
 }
@@ -145,7 +166,11 @@ export async function nextPublicationVersion(
   quizId: string,
 ): Promise<number> {
   const last = await tx.lms_quiz_publications.findFirst({
-    where: { tenant_id: tenantId, organization_id: organizationId, quiz_id: quizId },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      quiz_id: quizId,
+    },
     orderBy: { version_no: 'desc' },
     select: { version_no: true },
   });
@@ -164,7 +189,10 @@ export function questionSnapshot(draft: LmsQuizDraft): Prisma.InputJsonValue {
 }
 
 export function policySnapshot(draft: LmsQuizDraft): Prisma.InputJsonValue {
-  return draft.policies.map((p) => ({ kind: p.kind, policy_version_id: p.policyVersionId }));
+  return draft.policies.map((p) => ({
+    kind: p.kind,
+    policy_version_id: p.policyVersionId,
+  }));
 }
 
 export function isUniqueViolation(error: unknown): boolean {

@@ -1,0 +1,26 @@
+$ env -i PATH="$PATH" HOME="$HOME" TMPDIR="$TMPDIR" NODE_ENV=test pnpm --filter backend exec jest --runTestsByPath src/common/security-content/artex-body-cap-envelope.http.spec.ts --maxWorkers=3 --no-cache --colors=false
+FAIL src/common/security-content/artex-body-cap-envelope.http.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'tslib' from 'common/security-content/artex-body-cap-envelope.http.spec.ts'
+
+      1 | import 'reflect-metadata';
+      2 | import {
+    > 3 |   BadRequestException,
+        |                 ^
+      4 |   Controller,
+      5 |   Post,
+      6 |   type INestApplication,
+
+      at Resolver._throwModNotFoundError (../../node_modules/.pnpm/jest-resolve@30.5.1/node_modules/jest-resolve/build/index.js:1031:11)
+      at Object.<anonymous> (common/security-content/artex-body-cap-envelope.http.spec.ts:3:17)
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        0.496 s
+Ran all test suites within paths "src/common/security-content/artex-body-cap-envelope.http.spec.ts".
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/backend:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --runTestsByPath src/common/security-content/artex-body-cap-envelope.http.spec.ts --maxWorkers=3 --no-cache --colors=false
+regression_exit_code=1

@@ -37,7 +37,11 @@ function kenyaInput(): OfflineRecoveryPolicyInput {
       profileId: PROFILE,
       countryCode: 'KE',
       institutionType: 'primary_day',
-      operations: ['offline.pack.list', 'offline.pack.download', 'offline.preload'],
+      operations: [
+        'offline.pack.list',
+        'offline.pack.download',
+        'offline.preload',
+      ],
       evidenceCohortId: COHORT.cohortId,
     },
     [COHORT],
@@ -59,13 +63,23 @@ function kenyaInput(): OfflineRecoveryPolicyInput {
 /** A Ugandan tenant with one primary-day school: OP-X is Kenya-only. */
 function ugandaPrisma() {
   return {
-    profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't-ug' }) },
-    tenants: { findUnique: jest.fn().mockResolvedValue({ country_code: 'UG' }) },
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue({ tenant_id: 't-ug' }),
+    },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ country_code: 'UG' }),
+    },
     user_roles: {
-      findMany: jest.fn().mockResolvedValue([{ role: 'teacher', organization_id: 'org-ug' }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'teacher', organization_id: 'org-ug' }]),
     },
     schools: {
-      findMany: jest.fn().mockResolvedValue([{ organization_id: 'org-ug', type: 'primary_day' }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { organization_id: 'org-ug', type: 'primary_day' },
+        ]),
     },
     $queryRaw: jest.fn(),
     $executeRaw: jest.fn(),
@@ -89,11 +103,15 @@ async function responseOf(promise: Promise<unknown>): Promise<unknown> {
 
 /** The outcome the real guard gives a handler naming an unknown operation. */
 async function unknownOperationOutcome(): Promise<unknown> {
-  const reflector = { get: () => 'offline.not_a_real_operation' } as unknown as Reflector;
+  const reflector = {
+    get: () => 'offline.not_a_real_operation',
+  } as unknown as Reflector;
   const guard = new OfflineRecoveryAdmissionGuard(reflector, {} as ModuleRef);
   const context = {
     getHandler: () => undefined,
-    switchToHttp: () => ({ getRequest: () => ({ user: { sub: 'u', tenant_id: 't' } }) }),
+    switchToHttp: () => ({
+      getRequest: () => ({ user: { sub: 'u', tenant_id: 't' } }),
+    }),
   } as unknown as ExecutionContext;
   return responseOf(guard.canActivate(context));
 }
@@ -101,18 +119,30 @@ async function unknownOperationOutcome(): Promise<unknown> {
 describe('US-28.2 unsupported-profile operations are undiscoverable', () => {
   it('answers manifest, deep link and preload exactly as an unknown operation, with no domain read', async () => {
     const db = ugandaPrisma();
-    const issuance = new OfflineRecoveryIssuancePolicy(db as never, kenyaInput(), () => NOW);
+    const issuance = new OfflineRecoveryIssuancePolicy(
+      db as never,
+      kenyaInput(),
+      () => NOW,
+    );
     const packs = new OfflinePacksService(db as never, issuance);
     const preload = new OfflinePreloadService(db as never, issuance);
     const unknown = await unknownOperationOutcome();
     expect(unknown).toEqual({
       status: 404,
-      body: { code: 'RELEASE.OPERATION.DISABLED', message: 'This operation is not available.', details: null },
+      body: {
+        code: 'RELEASE.OPERATION.DISABLED',
+        message: 'This operation is not available.',
+        details: null,
+      },
     });
 
     for (const attempt of [
       packs.list('t-ug', 'org-ug', {}, 'u-ug'),
-      packs.assertDownloadAdmitted('t-ug', 'u-ug', '33333333-3333-4333-8333-333333333333'),
+      packs.assertDownloadAdmitted(
+        't-ug',
+        'u-ug',
+        '33333333-3333-4333-8333-333333333333',
+      ),
       preload.preload('u-ug'),
     ]) {
       await expect(responseOf(attempt)).resolves.toEqual(unknown);
@@ -126,7 +156,13 @@ describe('US-28.2 unsupported-profile operations are undiscoverable', () => {
   it('omits the Kenya-only operations from the Ugandan generated route projection', () => {
     expect(
       admittedOfflineRecoveryRoutes(
-        [{ countryCode: 'UG', institutionType: 'primary_day', profileId: PROFILE }],
+        [
+          {
+            countryCode: 'UG',
+            institutionType: 'primary_day',
+            profileId: PROFILE,
+          },
+        ],
         NOW,
         kenyaInput(),
       ),

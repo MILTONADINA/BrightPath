@@ -44,7 +44,7 @@ export function departmentsServiceSpies(): DepartmentsServiceSpies {
 
 /** Every service call the harness could observe, summed. */
 export function serviceCallCount(spies: DepartmentsServiceSpies): number {
-  return Object.values(spies).reduce(
+  return Object.values(spies).reduce<number>(
     (total: number, spy: jest.Mock) => total + spy.mock.calls.length,
     0,
   );
@@ -67,7 +67,10 @@ export async function createDepartmentsContractApp(
         const req = context
           .switchToHttp()
           .getRequest<{ user?: { sub: string; tenant_id: string } }>();
-        req.user = { sub: 'user-departments-1', tenant_id: DEPARTMENTS_FIXTURE_TENANT };
+        req.user = {
+          sub: 'user-departments-1',
+          tenant_id: DEPARTMENTS_FIXTURE_TENANT,
+        };
         return true;
       },
     })

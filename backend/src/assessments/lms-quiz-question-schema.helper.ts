@@ -27,7 +27,12 @@ export const LMS_QUIZ_MAX_QUESTIONS_PER_VERSION = 200;
 
 export type SchemaVerdict =
   | { ok: true }
-  | { ok: false; code: 'QUESTION_SCHEMA_INVALID'; path: string; reason: string };
+  | {
+      ok: false;
+      code: 'QUESTION_SCHEMA_INVALID';
+      path: string;
+      reason: string;
+    };
 
 type Json = Record<string, unknown>;
 interface Labeled {
@@ -48,7 +53,11 @@ function nonEmpty(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-function onlyKeys(obj: Json, allowed: readonly string[], path: string): SchemaVerdict {
+function onlyKeys(
+  obj: Json,
+  allowed: readonly string[],
+  path: string,
+): SchemaVerdict {
   for (const key of Object.keys(obj)) {
     if (!allowed.includes(key)) return fail(`${path}.${key}`, 'TYPE_CONFUSION');
   }
@@ -56,9 +65,15 @@ function onlyKeys(obj: Json, allowed: readonly string[], path: string): SchemaVe
 }
 
 /** A list of `{id, text}` entries with unique ids and unique non-empty text. */
-function labeledList(value: unknown, path: string, min: number, max: number): SchemaVerdict {
+function labeledList(
+  value: unknown,
+  path: string,
+  min: number,
+  max: number,
+): SchemaVerdict {
   if (!Array.isArray(value)) return fail(path, 'MISSING');
-  if (value.length < min || value.length > max) return fail(path, 'COUNT_OUT_OF_RANGE');
+  if (value.length < min || value.length > max)
+    return fail(path, 'COUNT_OUT_OF_RANGE');
   const ids = new Set<string>();
   const texts = new Set<string>();
   for (let i = 0; i < value.length; i += 1) {
@@ -78,22 +93,33 @@ function labeledList(value: unknown, path: string, min: number, max: number): Sc
   return ok;
 }
 
-function boundedInt(value: unknown, path: string, min: number, max: number): SchemaVerdict {
-  if (typeof value !== 'number' || !Number.isInteger(value)) return fail(path, 'NOT_AN_INTEGER');
+function boundedInt(
+  value: unknown,
+  path: string,
+  min: number,
+  max: number,
+): SchemaVerdict {
+  if (typeof value !== 'number' || !Number.isInteger(value))
+    return fail(path, 'NOT_AN_INTEGER');
   if (value < min || value > max) return fail(path, 'OUT_OF_RANGE');
   return ok;
 }
 
 /** `{{blank_id}}` tokens in a fill-in-the-blank template. */
 export function templateBlankIds(template: string): string[] {
-  return [...template.matchAll(/\{\{([A-Za-z0-9_-]{1,64})\}\}/g)].map((m) => m[1]);
+  return [...template.matchAll(/\{\{([A-Za-z0-9_-]{1,64})\}\}/g)].map(
+    (m) => m[1],
+  );
 }
 
 const VALIDATORS: Record<LmsQuestionType, (p: Json) => SchemaVerdict> = {
   MULTIPLE_CHOICE: (p) => {
     const shape = onlyKeys(p, ['options', 'allow_multiple'], 'payload');
     if (!shape.ok) return shape;
-    if (p.allow_multiple !== undefined && typeof p.allow_multiple !== 'boolean') {
+    if (
+      p.allow_multiple !== undefined &&
+      typeof p.allow_multiple !== 'boolean'
+    ) {
       return fail('payload.allow_multiple', 'NOT_A_BOOLEAN');
     }
     return labeledList(p.options, 'payload.options', 2, 20);
@@ -128,21 +154,28 @@ const VALIDATORS: Record<LmsQuestionType, (p: Json) => SchemaVerdict> = {
     const shape = onlyKeys(p, ['template', 'blanks'], 'payload');
     if (!shape.ok) return shape;
     if (!nonEmpty(p.template)) return fail('payload.template', 'EMPTY');
-    if (!Array.isArray(p.blanks) || p.blanks.length < 1 || p.blanks.length > 50) {
+    if (
+      !Array.isArray(p.blanks) ||
+      p.blanks.length < 1 ||
+      p.blanks.length > 50
+    ) {
       return fail('payload.blanks', 'COUNT_OUT_OF_RANGE');
     }
     const declared = new Set<string>();
     for (let i = 0; i < p.blanks.length; i += 1) {
       const blank: unknown = p.blanks[i];
-      if (!isObject(blank)) return fail(`payload.blanks[${i}]`, 'NOT_AN_OBJECT');
+      if (!isObject(blank))
+        return fail(`payload.blanks[${i}]`, 'NOT_AN_OBJECT');
       const bShape = onlyKeys(blank, ['id'], `payload.blanks[${i}]`);
       if (!bShape.ok) return bShape;
       if (!nonEmpty(blank.id)) return fail(`payload.blanks[${i}].id`, 'EMPTY');
-      if (declared.has(blank.id)) return fail(`payload.blanks[${i}].id`, 'DUPLICATE');
+      if (declared.has(blank.id))
+        return fail(`payload.blanks[${i}].id`, 'DUPLICATE');
       declared.add(blank.id);
     }
     const used = templateBlankIds(p.template);
-    if (new Set(used).size !== used.length) return fail('payload.template', 'DUPLICATE_BLANK');
+    if (new Set(used).size !== used.length)
+      return fail('payload.template', 'DUPLICATE_BLANK');
     if (used.length !== declared.size || used.some((id) => !declared.has(id))) {
       return fail('payload.template', 'BLANK_MISMATCH');
     }
@@ -161,17 +194,25 @@ export function validateQuestionPayload(
   }
   if (!nonEmpty(prompt)) return fail('prompt', 'EMPTY');
   if (!isObject(payload)) return fail('payload', 'NOT_AN_OBJECT');
-  if (Buffer.byteLength(JSON.stringify(payload), 'utf8') > LMS_QUESTION_PAYLOAD_MAX_BYTES) {
+  if (
+    Buffer.byteLength(JSON.stringify(payload), 'utf8') >
+    LMS_QUESTION_PAYLOAD_MAX_BYTES
+  ) {
     return fail('payload', 'TOO_LARGE');
   }
   return VALIDATORS[type as LmsQuestionType](payload);
 }
 
 /** Identifier sets that a localized variant must preserve exactly. */
-export function questionIdentitySets(type: LmsQuestionType, payload: Json): Record<string, string[]> {
-  const ids = (list: unknown) => (Array.isArray(list) ? (list as Labeled[]).map((e) => e.id).sort() : []);
+export function questionIdentitySets(
+  type: LmsQuestionType,
+  payload: Json,
+): Record<string, string[]> {
+  const ids = (list: unknown) =>
+    Array.isArray(list) ? (list as Labeled[]).map((e) => e.id).sort() : [];
   if (type === 'MULTIPLE_CHOICE') return { options: ids(payload.options) };
-  if (type === 'MATCHING') return { left: ids(payload.left), right: ids(payload.right) };
+  if (type === 'MATCHING')
+    return { left: ids(payload.left), right: ids(payload.right) };
   if (type === 'FILL_IN_THE_BLANK') return { blanks: ids(payload.blanks) };
   return {};
 }
@@ -187,23 +228,40 @@ export function validateAccessibility(
   accessibility: unknown,
 ): SchemaVerdict {
   if (!isObject(accessibility)) return fail('accessibility', 'MISSING');
-  const shape = onlyKeys(accessibility, ['text_alternative', 'locales'], 'accessibility');
+  const shape = onlyKeys(
+    accessibility,
+    ['text_alternative', 'locales'],
+    'accessibility',
+  );
   if (!shape.ok) return shape;
   if (!nonEmpty(accessibility.text_alternative)) {
     return fail('accessibility.text_alternative', 'EMPTY');
   }
   if (accessibility.locales === undefined) return ok;
-  if (!isObject(accessibility.locales)) return fail('accessibility.locales', 'NOT_AN_OBJECT');
+  if (!isObject(accessibility.locales))
+    return fail('accessibility.locales', 'NOT_AN_OBJECT');
   const base = JSON.stringify(questionIdentitySets(type, payload));
   for (const [locale, variant] of Object.entries(accessibility.locales)) {
     const at = `accessibility.locales.${locale}`;
-    if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(locale)) return fail(at, 'INVALID_LOCALE');
+    if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(locale))
+      return fail(at, 'INVALID_LOCALE');
     if (!isObject(variant)) return fail(at, 'NOT_AN_OBJECT');
-    const vShape = onlyKeys(variant, ['prompt', 'payload', 'text_alternative'], at);
+    const vShape = onlyKeys(
+      variant,
+      ['prompt', 'payload', 'text_alternative'],
+      at,
+    );
     if (!vShape.ok) return vShape;
-    const inner = validateQuestionPayload(type, variant.prompt, variant.payload ?? {});
+    const inner = validateQuestionPayload(
+      type,
+      variant.prompt,
+      variant.payload ?? {},
+    );
     if (!inner.ok) return fail(`${at}.${inner.path}`, inner.reason);
-    if (JSON.stringify(questionIdentitySets(type, variant.payload as Json)) !== base) {
+    if (
+      JSON.stringify(questionIdentitySets(type, variant.payload as Json)) !==
+      base
+    ) {
       return fail(`${at}.payload`, 'SEMANTICS_DIFFER');
     }
   }

@@ -4,6 +4,7 @@
  * Tests checkStudentExists, checkStaffExists, generateErrorsCsv, downloadErrorsCsv.
  */
 
+import { buildCsv, parseCsvRows } from '@/lib/csv/serializeCsv';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // ---------- mocks ----------
@@ -78,7 +79,9 @@ describe('lib/import/idempotency.ts', () => {
 
     it('re-throws non-404 errors', async () => {
       mockGet.mockRejectedValue({ response: { status: 500 }, message: 'server error' });
-      await expect(checkStudentExists('ADM001', 'tenant-1')).rejects.toMatchObject({ response: { status: 500 } });
+      await expect(checkStudentExists('ADM001', 'tenant-1')).rejects.toMatchObject({
+        response: { status: 500 },
+      });
     });
 
     it('sends admissionNumber and tenantId as params', async () => {
@@ -112,7 +115,9 @@ describe('lib/import/idempotency.ts', () => {
 
     it('re-throws non-404 errors', async () => {
       mockGet.mockRejectedValue({ response: { status: 503 } });
-      await expect(checkStaffExists('a@b.com')).rejects.toMatchObject({ response: { status: 503 } });
+      await expect(checkStaffExists('a@b.com')).rejects.toMatchObject({
+        response: { status: 503 },
+      });
     });
 
     it('returns { exists: false } when API returns null data', async () => {
@@ -183,12 +188,18 @@ describe('lib/import/idempotency.ts', () => {
   // ===== downloadErrorsCsv =====
   describe('downloadErrorsCsv', () => {
     it('creates a link element and clicks it', () => {
-      downloadErrorsCsv('header\nrow1,val1', 'errors.csv');
+      downloadErrorsCsv(
+        buildCsv(parseCsvRows('header\nrow1,val1'), { lineEnding: '\n' }),
+        'errors.csv'
+      );
       expect(mockLink.click).toHaveBeenCalled();
     });
 
     it('sets download filename correctly', () => {
-      downloadErrorsCsv('header\nrow', 'import-errors-2024.csv');
+      downloadErrorsCsv(
+        buildCsv([['header'], ['row']], { lineEnding: '\n' }),
+        'import-errors-2024.csv'
+      );
       expect(mockLink.download).toBe('import-errors-2024.csv');
     });
 
@@ -198,7 +209,7 @@ describe('lib/import/idempotency.ts', () => {
     });
 
     it('creates object URL from blob', () => {
-      downloadErrorsCsv('data', 'test.csv');
+      downloadErrorsCsv(buildCsv([['data']]), 'test.csv');
       expect(URL.createObjectURL).toHaveBeenCalled();
     });
   });

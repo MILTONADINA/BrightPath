@@ -140,13 +140,19 @@ export class AttendanceStatsService {
       },
     };
 
-    return labelledEntryProjection(this.prisma, {
+    const projection = await labelledEntryProjection(this.prisma, {
       tenantId,
       organizationId,
       where,
       from: date,
       to: date,
     });
+    // INV-TENANCY-020: no marked entries is no data, never a 0% school rate.
+    return {
+      ...projection,
+      attendanceRate:
+        projection.denominator > 0 ? projection.attendanceRate : null,
+    };
   }
 
   async getTeacherStats(

@@ -18,10 +18,8 @@ part 'asset_journey_disposal_approval_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyDisposalApprovalDto
     implements
-        Built<
-          AssetJourneyDisposalApprovalDto,
-          AssetJourneyDisposalApprovalDtoBuilder
-        > {
+        Built<AssetJourneyDisposalApprovalDto,
+            AssetJourneyDisposalApprovalDtoBuilder> {
   /// School-leaf organization id
   @BuiltValueField(wireName: r'organizationId')
   String get organizationId;
@@ -36,9 +34,9 @@ abstract class AssetJourneyDisposalApprovalDto
 
   AssetJourneyDisposalApprovalDto._();
 
-  factory AssetJourneyDisposalApprovalDto([
-    void updates(AssetJourneyDisposalApprovalDtoBuilder b),
-  ]) = _$AssetJourneyDisposalApprovalDto;
+  factory AssetJourneyDisposalApprovalDto(
+          [void updates(AssetJourneyDisposalApprovalDtoBuilder b)]) =
+      _$AssetJourneyDisposalApprovalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyDisposalApprovalDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AssetJourneyDisposalApprovalDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyDisposalApprovalDto,
-    _$AssetJourneyDisposalApprovalDto,
+    _$AssetJourneyDisposalApprovalDto
   ];
 
   @override
@@ -77,9 +75,8 @@ class _$AssetJourneyDisposalApprovalDtoSerializer
     yield r'decision';
     yield serializers.serialize(
       object.decision,
-      specifiedType: const FullType(
-        AssetJourneyDisposalApprovalDtoDecisionEnum,
-      ),
+      specifiedType:
+          const FullType(AssetJourneyDisposalApprovalDtoDecisionEnum),
     );
   }
 
@@ -89,11 +86,9 @@ class _$AssetJourneyDisposalApprovalDtoSerializer
     AssetJourneyDisposalApprovalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,9 +120,8 @@ class _$AssetJourneyDisposalApprovalDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetJourneyDisposalApprovalDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(AssetJourneyDisposalApprovalDtoDecisionEnum),
           ) as AssetJourneyDisposalApprovalDtoDecisionEnum;
           result.decision = valueDes;
           break;
@@ -169,10 +163,10 @@ class AssetJourneyDisposalApprovalDtoDecisionEnum extends EnumClass {
       _$assetJourneyDisposalApprovalDtoDecisionEnum_REFUSE;
 
   static Serializer<AssetJourneyDisposalApprovalDtoDecisionEnum>
-  get serializer => _$assetJourneyDisposalApprovalDtoDecisionEnumSerializer;
+      get serializer => _$assetJourneyDisposalApprovalDtoDecisionEnumSerializer;
 
   const AssetJourneyDisposalApprovalDtoDecisionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AssetJourneyDisposalApprovalDtoDecisionEnum> get values =>
       _$assetJourneyDisposalApprovalDtoDecisionEnumValues;

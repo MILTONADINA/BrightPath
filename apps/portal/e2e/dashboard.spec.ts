@@ -2,6 +2,7 @@ import { authRequirements, test, expect } from './auth.fixture';
 import { expectAuthenticatedView, realPageErrors } from './authenticated-view';
 
 test.describe('Dashboard & App Shell', () => {
+  // skip-ledger: users-S1
   test.skip(!authRequirements.default.available, authRequirements.default.notVerified);
 
   test('app shell renders navigation sidebar', async ({ authedPage }) => {

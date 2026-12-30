@@ -27,10 +27,6 @@ describe('TvetLogbookEntriesController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('createLogbookEntry forwards the caller ownership context and dto', () => {
     logbook.createLogbookEntry.mockReturnValue({ id: 'le-1' });
     const req = {

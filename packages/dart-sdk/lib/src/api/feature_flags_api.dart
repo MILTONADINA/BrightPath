@@ -46,10 +46,16 @@ class FeatureFlagsApi {
     final _path = r'/api/v1/feature-flags';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -61,13 +67,14 @@ class FeatureFlagsApi {
 
     try {
       const _type = FullType(CreateFeatureFlagDto);
-      _bodyData = _serializers.serialize(
-        createFeatureFlagDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createFeatureFlagDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -110,10 +117,16 @@ class FeatureFlagsApi {
     final _path = r'/api/v1/feature-flags';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -155,21 +168,21 @@ class FeatureFlagsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/feature-flags/{key}/override'.replaceAll(
-      '{'
-      r'key'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        key,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'key' '}',
+        encodeQueryParameter(_serializers, key, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -213,21 +226,21 @@ class FeatureFlagsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/feature-flags/{key}/override'.replaceAll(
-      '{'
-      r'key'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        key,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'key' '}',
+        encodeQueryParameter(_serializers, key, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -239,13 +252,14 @@ class FeatureFlagsApi {
 
     try {
       const _type = FullType(SetTenantOverrideDto);
-      _bodyData = _serializers.serialize(
-        setTenantOverrideDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(setTenantOverrideDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -290,21 +304,21 @@ class FeatureFlagsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/feature-flags/{key}'.replaceAll(
-      '{'
-      r'key'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        key,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'key' '}',
+        encodeQueryParameter(_serializers, key, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -316,13 +330,14 @@ class FeatureFlagsApi {
 
     try {
       const _type = FullType(UpdateFeatureFlagDto);
-      _bodyData = _serializers.serialize(
-        updateFeatureFlagDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateFeatureFlagDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

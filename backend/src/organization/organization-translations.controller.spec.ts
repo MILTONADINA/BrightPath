@@ -38,10 +38,6 @@ describe('OrganizationTranslationsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('create delegates with sub, dto and jwt tenant', () => {
     const dto = { key: 'hello', language: 'sw', value: 'jambo' };
     const rec = { id: 't1', ...dto };

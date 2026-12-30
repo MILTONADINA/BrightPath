@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { DomainException } from '../../common/errors/domain.exception';
 import { BffConfigError } from '../bff-config.helper';
+import { BffSubjectReference } from '../bff-subject-reference.helper';
 import {
   attemptDigests,
   type ProviderAttemptRecord,
@@ -295,6 +296,7 @@ describe('RecoveryCeremony remaining branches', () => {
           outcome: 'CLAIMED',
           userId: USER,
           linkId: 'link-1',
+          generation: 1,
         }),
         failClaim: jest.fn().mockResolvedValue(undefined),
         complete: jest.fn().mockResolvedValue(true),
@@ -304,6 +306,9 @@ describe('RecoveryCeremony remaining branches', () => {
         setPassword: jest.fn().mockResolvedValue(undefined),
       },
       sessions: { revokeAll: jest.fn().mockResolvedValue(undefined) },
+      revokeBearerSessions: jest.fn().mockResolvedValue({}),
+      revokeProviderSessions: jest.fn().mockResolvedValue(0),
+      reconcileProviderSessions: jest.fn().mockResolvedValue(0),
       signals: { emit: jest.fn() },
       origin: ORIGIN,
       now: () => NOW,
@@ -329,6 +334,9 @@ describe('RecoveryCeremony remaining branches', () => {
       ),
     ).resolves.toBeUndefined();
     expect(replay.deps.provider.setPassword).not.toHaveBeenCalled();
+    // FR-015: the replay retries the owed provider revokes, nothing else.
+    expect(replay.deps.reconcileProviderSessions).toHaveBeenCalledWith(USER);
+    expect(replay.deps.revokeBearerSessions).not.toHaveBeenCalled();
 
     const invalid = recovery();
     invalid.deps.links.claim.mockResolvedValue({
@@ -421,8 +429,16 @@ describe('RecoveryCeremony remaining branches', () => {
       .complete('PASSWORD_RECOVERY', STATE, PASSWORD, 'idem-test-1', ORIGIN)
       .catch((e) => e);
     expect(error).toBeInstanceOf(DomainException);
-    expect(deps.links.failClaim).toHaveBeenCalledWith('link-1', NOW);
-    expect(deps.sessions.revokeAll).not.toHaveBeenCalled();
+    expect(deps.links.failClaim).toHaveBeenCalledWith(
+      'link-1',
+      NOW,
+      'idem-test-1',
+      1,
+    );
+    // FR-016 fence first: the sessions already ended before the write failed,
+    // and the link was not consumed, so the user simply retries.
+    expect(deps.sessions.revokeAll).toHaveBeenCalledTimes(1);
+    expect(deps.links.complete).not.toHaveBeenCalled();
   });
 
   it('rejects when a concurrent completion already spent the link', async () => {
@@ -432,7 +448,10 @@ describe('RecoveryCeremony remaining branches', () => {
       .complete('ACCOUNT_SETUP', STATE, PASSWORD, 'idem-test-1', ORIGIN)
       .catch((e) => e);
     expect(error).toBeInstanceOf(DomainException);
-    expect(deps.sessions.revokeAll).not.toHaveBeenCalled();
+    // The fences ran before the link was consumed (FR-016 fence first); the
+    // losing call ends nothing at the provider: the winner does.
+    expect(deps.sessions.revokeAll).toHaveBeenCalledTimes(2);
+    expect(deps.revokeProviderSessions).not.toHaveBeenCalled();
   });
 
   it('refuses success when session revocation fails', async () => {
@@ -445,7 +464,7 @@ describe('RecoveryCeremony remaining branches', () => {
     expect(deps.sessions.revokeAll).toHaveBeenCalledWith(USER);
   });
 
-  it('FR-016 a replay after a consumed link whose revocation failed re-runs the revocation', async () => {
+  it('FR-016 a revocation failure leaves the link unconsumed and the same intent retries to completion', async () => {
     const { deps, ceremony } = recovery();
     deps.sessions.revokeAll.mockRejectedValueOnce(new Error('store'));
     await expect(
@@ -457,12 +476,11 @@ describe('RecoveryCeremony remaining branches', () => {
         ORIGIN,
       ),
     ).rejects.toBeInstanceOf(DomainException);
-    // The link was consumed by the first call; the same intent now replays.
-    deps.links.claim.mockResolvedValue({
-      outcome: 'REPLAYED',
-      linkId: 'link-1',
-      userId: USER,
-    });
+    // Fence first: the failed revocation came before the password write and
+    // before the link was consumed, so nothing changed and the link is still
+    // claimable by the same intent.
+    expect(deps.provider.setPassword).not.toHaveBeenCalled();
+    expect(deps.links.complete).not.toHaveBeenCalled();
     await expect(
       ceremony.complete(
         'PASSWORD_RECOVERY',
@@ -472,7 +490,7 @@ describe('RecoveryCeremony remaining branches', () => {
         ORIGIN,
       ),
     ).resolves.toBeUndefined();
-    expect(deps.sessions.revokeAll).toHaveBeenCalledTimes(2);
+    expect(deps.sessions.revokeAll).toHaveBeenCalledTimes(3);
     expect(deps.provider.setPassword).toHaveBeenCalledTimes(1);
   });
 
@@ -484,6 +502,7 @@ describe('RecoveryCeremony remaining branches', () => {
         outcome: 'CLAIMED',
         userId: USER,
         linkId: 'link-1',
+        generation: 1,
       })
       .mockResolvedValueOnce({
         outcome: 'REPLAYED',
@@ -500,6 +519,8 @@ describe('RecoveryCeremony remaining branches', () => {
       ),
     ).resolves.toBeUndefined();
     expect(deps.sessions.revokeAll).toHaveBeenCalledWith(USER);
+    // The winning call of the same intent ends the provider sessions.
+    expect(deps.revokeProviderSessions).not.toHaveBeenCalled();
   });
 });
 
@@ -668,7 +689,13 @@ describe('ProviderCeremonyController origin and issued session', () => {
           assertAnonymousUnsafe: () => undefined,
         },
       } as never,
-      { policy, idleMs: 5_000 } as never,
+      {
+        policy,
+        idleMs: 5_000,
+        subjectReference: BffSubjectReference.fromEnv({
+          BFF_SUBJECT_REFERENCE_KEY: Buffer.alloc(32, 5).toString('base64url'),
+        }),
+      } as never,
     );
     const body = await controller.callback(
       { ceremony: 'OAUTH', state: STATE, code: 'c', redirect: '/' },
@@ -676,6 +703,9 @@ describe('ProviderCeremonyController origin and issued session', () => {
       res as never,
     );
     expect(body.csrfToken).toBe('csrf-1');
+    // ADR-007 §7: the session answer is the subject reference and the CSRF
+    // value only.
+    expect(Object.keys(body).sort()).toEqual(['csrfToken', 'subjectReference']);
     expect(res.setHeader).toHaveBeenCalledWith('Set-Cookie', 'cookie=1');
     expect(providerFlow.callback).toHaveBeenCalledWith(
       expect.objectContaining({ origin: ORIGIN, verifier: '', flightKey: '' }),

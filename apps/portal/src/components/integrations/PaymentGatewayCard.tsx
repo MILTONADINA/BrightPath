@@ -166,7 +166,7 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box>
             <CardTitle>{gateway.name}</CardTitle>
-            <CardDescription sx={{ textTransform: 'capitalize' }}>{gateway.type.replace('_', ' ')}</CardDescription>
+            <CardDescription sx={{ textTransform: 'capitalize' }}>{gateway.type.replace(/_/g, ' ')}</CardDescription>
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             {isConfigured ? (
@@ -229,7 +229,7 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
               <Box component="p" sx={{ fontWeight: 500, mb: 1 }}>Features:</Box>
               <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, color: 'text.secondary' }}>
                 {gateway.features.map(feature => (
-                  <Box component="li" key={feature} sx={{ textTransform: 'capitalize' }}>{feature.replace('_', ' ')}</Box>
+                  <Box component="li" key={feature} sx={{ textTransform: 'capitalize' }}>{feature.replace(/_/g, ' ')}</Box>
                 ))}
               </Box>
             </Box>

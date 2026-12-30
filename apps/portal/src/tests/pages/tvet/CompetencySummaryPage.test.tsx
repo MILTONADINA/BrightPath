@@ -80,11 +80,6 @@ describe('CompetencySummaryPage', () => {
     mockGet.mockReset();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<CompetencySummaryPage />);
-    expect(container).toBeTruthy();
-  });
-
   it('splits units into core/elective buckets and sums total hours from the real catalogue fields', () => {
     // Rows match the real GET /tvet/competency-units shape (competency_units table):
     // unit_code, unit_title, level, is_core, total_hours. No assessment/completion state.

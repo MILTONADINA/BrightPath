@@ -18,11 +18,9 @@
  * This spec does not move any cell to APPLIES; it proves conformance only.
  */
 import 'reflect-metadata';
-import { Body, Controller, Logger, Post } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { existsSync, readFileSync } from 'fs';
 import { resolve } from 'path';
-import { AuthorityFieldPolicy } from './authority-field.guard';
-import { RedirectAllowlistService } from './redirect-allowlist.service';
 import {
   SECURITY_CONTENT_RUNBOOK,
   SECURITY_CONTENT_SIGNALS,
@@ -33,7 +31,6 @@ import {
 
 /* ------------------------------------------------------------------ fixtures */
 
-const NOW = new Date('2026-11-12T00:00:00Z');
 const ALLOWLIST_ROW = {
   surface: 'portal',
   origin: 'https://portal.example.org',
@@ -49,32 +46,6 @@ const findMany = jest.fn();
  * Load `load()` in an isolated module registry where `target` is replaced by
  * `factory()`: the mutant has the rule removed, everything else is real.
  */
-
-/* ------------------------------------------------- a real Nest probe app */
-
-@Controller('f79-ac002')
-class Fr017ProbeController {
-  constructor(private readonly redirects: RedirectAllowlistService) {}
-
-  @Post('profile')
-  @AuthorityFieldPolicy({ reviewedExemptions: [] })
-  updateProfile(@Body() body: Record<string, unknown>) {
-    domain.updateProfile(body);
-    return { ok: true };
-  }
-
-  @Post('return')
-  async followReturn(@Body() body: Record<string, unknown>) {
-    const target = typeof body.returnTo === 'string' ? body.returnTo : '';
-    const url = await this.redirects.assertRedirectAllowed(
-      target,
-      'portal',
-      NOW,
-    );
-    domain.followReturn(url);
-    return { ok: true };
-  }
-}
 
 /** Same order as production: body cap before the parser, guard before handler. */
 

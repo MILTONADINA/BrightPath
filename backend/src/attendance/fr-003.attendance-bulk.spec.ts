@@ -7,14 +7,14 @@ import { AcademicPublicationBulkController } from '../academic-publication/acade
 import type { AcademicPublicationRequest } from '../academic-publication/academic-publication-actor.helper';
 import { AcademicPublicationAttendanceBulkMarkDto } from '../academic-publication/dto/academic-publication-bulk.dto';
 import type { GradeBulkDraftService } from '../academic-publication/grade-bulk-draft.service';
-import type { AuditService } from '../audit/audit.service';
+import { AuditService } from '../audit/audit.service';
 import {
   ACADEMIC_PUBLICATION_OPERATIONS as OPS,
   ACADEMIC_PUBLICATION_PROFILE_DENIED,
   isAcademicPublicationGranted,
 } from '../common/capabilities/academic-publication.capabilities';
 import { ErrorCode } from '../common/errors/error-codes';
-import type { NotificationService } from '../notifications/notification.service';
+import * as absenceAlert from './attendance-absence-alert.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { isAttendanceBulkMarkingApproved } from './attendance-bulk-policy.helper';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
@@ -52,12 +52,10 @@ describe('FR-003 attendance bulk marking', () => {
 
   it('refuses POST /attendance/records/bulk before any read or write', async () => {
     const { touched, client } = untouchablePrisma();
-    const notify = { notifyAbsence: jest.fn() };
-    const service = new AttendanceMarkService(
-      client,
-      notify as unknown as NotificationService,
-      { log: jest.fn() } as unknown as AuditService,
-    );
+    const alerts = jest.spyOn(absenceAlert, 'enqueueAbsenceAlerts');
+    const audit = new AuditService(client);
+    jest.spyOn(audit, 'log').mockImplementation(() => undefined);
+    const service = new AttendanceMarkService(client, audit);
     await expect(
       service.markBulkAttendance(
         createAttendanceMarkAuthorization({
@@ -75,7 +73,7 @@ describe('FR-003 attendance bulk marking', () => {
       code: ErrorCode.ATTENDANCE_BULK_MARKING_NOT_APPROVED,
     });
     expect(touched).toEqual([]);
-    expect(notify.notifyAbsence).not.toHaveBeenCalled();
+    expect(alerts).not.toHaveBeenCalled();
   });
 
   it('refuses the academic-publication bulk-mark before any read or write', async () => {
@@ -114,11 +112,10 @@ describe('FR-003 attendance bulk marking', () => {
     'BP-ATTENDANCE-BULK-001 FR-003: bulk-applying the status %s is refused 403 with a typed reason and nothing is read, written or notified',
     async (status) => {
       const { touched, client } = untouchablePrisma();
-      const notify = { notifyAbsence: jest.fn() };
+      const alerts = jest.spyOn(absenceAlert, 'enqueueAbsenceAlerts');
       const audit = { log: jest.fn() };
       const service = new AttendanceMarkService(
         client,
-        notify as unknown as NotificationService,
         audit as unknown as AuditService,
       );
       const thrown = await service
@@ -140,7 +137,7 @@ describe('FR-003 attendance bulk marking', () => {
       });
       expect((thrown as { getStatus(): number }).getStatus()).toBe(403);
       expect(touched).toEqual([]);
-      expect(notify.notifyAbsence).not.toHaveBeenCalled();
+      expect(alerts).not.toHaveBeenCalled();
       expect(audit.log).not.toHaveBeenCalled();
     },
   );

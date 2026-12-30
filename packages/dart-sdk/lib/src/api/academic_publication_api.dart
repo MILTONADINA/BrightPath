@@ -9,18 +9,25 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/academic_publication_appeals_controller_file201_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_attendance_bulk_mark_dto.dart';
+import 'package:brightpath_api/src/model/academic_publication_bulk_controller_preview201_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_bulk_draft_confirm_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_bulk_draft_preview_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_correct_grade_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_decide_grade_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_file_appeal_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_grades_controller_draft_cohort200_response.dart';
+import 'package:brightpath_api/src/model/academic_publication_grades_controller_save_draft200_response.dart';
+import 'package:brightpath_api/src/model/academic_publication_grades_controller_submit201_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_moderate_grade_dto.dart';
+import 'package:brightpath_api/src/model/academic_publication_policy_controller_current200_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_controller_draft201_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_controller_template200_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_draft_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_publish_grade_dto.dart';
+import 'package:brightpath_api/src/model/academic_publication_reads_controller_history200_response.dart';
+import 'package:brightpath_api/src/model/academic_publication_reads_controller_list_published200_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_reads_controller_list_review_queue200_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_resolve_appeal_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_save_grade_draft_dto.dart';
@@ -47,9 +54,10 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationAppealsControllerFile201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationAppealsControllerFile({
+  Future<Response<AcademicPublicationAppealsControllerFile201Response>>
+      academicPublicationAppealsControllerFile({
     required String versionId,
     required AcademicPublicationFileAppealDto academicPublicationFileAppealDto,
     CancelToken? cancelToken,
@@ -61,21 +69,22 @@ class AcademicPublicationApi {
   }) async {
     final _path = r'/api/v1/academic-publication/grades/{versionId}/appeals'
         .replaceAll(
-          '{'
-          r'versionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            versionId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'versionId' '}',
+            encodeQueryParameter(
+                    _serializers, versionId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -87,13 +96,14 @@ class AcademicPublicationApi {
 
     try {
       const _type = FullType(AcademicPublicationFileAppealDto);
-      _bodyData = _serializers.serialize(
-        academicPublicationFileAppealDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(academicPublicationFileAppealDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -109,7 +119,37 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationAppealsControllerFile201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationAppealsControllerFile201Response),
+            ) as AcademicPublicationAppealsControllerFile201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationAppealsControllerFile201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Confirm, remand or correct an appeal with reason and next-path notice
@@ -125,12 +165,13 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationAppealsControllerFile201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationAppealsControllerResolve({
+  Future<Response<AcademicPublicationAppealsControllerFile201Response>>
+      academicPublicationAppealsControllerResolve({
     required String appealId,
     required AcademicPublicationResolveAppealDto
-    academicPublicationResolveAppealDto,
+        academicPublicationResolveAppealDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -141,21 +182,22 @@ class AcademicPublicationApi {
     final _path =
         r'/api/v1/academic-publication/grades/appeals/{appealId}/resolution'
             .replaceAll(
-              '{'
-              r'appealId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                appealId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'appealId' '}',
+                encodeQueryParameter(
+                        _serializers, appealId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -167,13 +209,14 @@ class AcademicPublicationApi {
 
     try {
       const _type = FullType(AcademicPublicationResolveAppealDto);
-      _bodyData = _serializers.serialize(
-        academicPublicationResolveAppealDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(academicPublicationResolveAppealDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -189,7 +232,37 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationAppealsControllerFile201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationAppealsControllerFile201Response),
+            ) as AcademicPublicationAppealsControllerFile201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationAppealsControllerFile201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Apply one status to remaining unmarked learners (disabled)
@@ -210,7 +283,7 @@ class AcademicPublicationApi {
   Future<Response<void>> academicPublicationBulkControllerBulkMark({
     required String sessionId,
     required AcademicPublicationAttendanceBulkMarkDto
-    academicPublicationAttendanceBulkMarkDto,
+        academicPublicationAttendanceBulkMarkDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -218,23 +291,25 @@ class AcademicPublicationApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/academic-publication/attendance/sessions/{sessionId}/bulk-mark'
-        .replaceAll(
-          '{'
-          r'sessionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            sessionId,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/academic-publication/attendance/sessions/{sessionId}/bulk-mark'
+            .replaceAll(
+                '{' r'sessionId' '}',
+                encodeQueryParameter(
+                        _serializers, sessionId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -247,12 +322,14 @@ class AcademicPublicationApi {
     try {
       const _type = FullType(AcademicPublicationAttendanceBulkMarkDto);
       _bodyData = _serializers.serialize(
-        academicPublicationAttendanceBulkMarkDto,
-        specifiedType: _type,
-      );
+          academicPublicationAttendanceBulkMarkDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -284,12 +361,13 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationGradesControllerSubmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationBulkControllerConfirm({
+  Future<Response<AcademicPublicationGradesControllerSubmit201Response>>
+      academicPublicationBulkControllerConfirm({
     required String assessmentId,
     required AcademicPublicationBulkDraftConfirmDto
-    academicPublicationBulkDraftConfirmDto,
+        academicPublicationBulkDraftConfirmDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -297,23 +375,25 @@ class AcademicPublicationApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/academic-publication/grades/drafts/{assessmentId}/bulk-transform'
-        .replaceAll(
-          '{'
-          r'assessmentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            assessmentId,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/academic-publication/grades/drafts/{assessmentId}/bulk-transform'
+            .replaceAll(
+                '{' r'assessmentId' '}',
+                encodeQueryParameter(
+                        _serializers, assessmentId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -325,13 +405,14 @@ class AcademicPublicationApi {
 
     try {
       const _type = FullType(AcademicPublicationBulkDraftConfirmDto);
-      _bodyData = _serializers.serialize(
-        academicPublicationBulkDraftConfirmDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(academicPublicationBulkDraftConfirmDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -347,7 +428,37 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationGradesControllerSubmit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationGradesControllerSubmit201Response),
+            ) as AcademicPublicationGradesControllerSubmit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationGradesControllerSubmit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Preview exact before/after values of a bulk draft change (disabled)
@@ -363,12 +474,13 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationBulkControllerPreview201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationBulkControllerPreview({
+  Future<Response<AcademicPublicationBulkControllerPreview201Response>>
+      academicPublicationBulkControllerPreview({
     required String assessmentId,
     required AcademicPublicationBulkDraftPreviewDto
-    academicPublicationBulkDraftPreviewDto,
+        academicPublicationBulkDraftPreviewDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -376,23 +488,25 @@ class AcademicPublicationApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/academic-publication/grades/drafts/{assessmentId}/bulk-transform/preview'
-        .replaceAll(
-          '{'
-          r'assessmentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            assessmentId,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/academic-publication/grades/drafts/{assessmentId}/bulk-transform/preview'
+            .replaceAll(
+                '{' r'assessmentId' '}',
+                encodeQueryParameter(
+                        _serializers, assessmentId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -404,13 +518,14 @@ class AcademicPublicationApi {
 
     try {
       const _type = FullType(AcademicPublicationBulkDraftPreviewDto);
-      _bodyData = _serializers.serialize(
-        academicPublicationBulkDraftPreviewDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(academicPublicationBulkDraftPreviewDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -426,7 +541,37 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationBulkControllerPreview201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationBulkControllerPreview201Response),
+            ) as AcademicPublicationBulkControllerPreview201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationBulkControllerPreview201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Roster and newest version per learner for one assessment (BP-GRADE-DRAFT-001 supporting read, INV-AUTHZ-046)
@@ -444,7 +589,7 @@ class AcademicPublicationApi {
   /// Returns a [Future] containing a [Response] with a [AcademicPublicationGradesControllerDraftCohort200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AcademicPublicationGradesControllerDraftCohort200Response>>
-  academicPublicationGradesControllerDraftCohort({
+      academicPublicationGradesControllerDraftCohort({
     required String assessmentId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -456,21 +601,22 @@ class AcademicPublicationApi {
     final _path =
         r'/api/v1/academic-publication/grades/drafts/{assessmentId}/cohort'
             .replaceAll(
-              '{'
-              r'assessmentId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                assessmentId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'assessmentId' '}',
+                encodeQueryParameter(
+                        _serializers, assessmentId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -494,8 +640,7 @@ class AcademicPublicationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AcademicPublicationGradesControllerDraftCohort200Response,
-              ),
+                  AcademicPublicationGradesControllerDraftCohort200Response),
             ) as AcademicPublicationGradesControllerDraftCohort200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -533,13 +678,14 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationGradesControllerSaveDraft200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationGradesControllerSaveDraft({
+  Future<Response<AcademicPublicationGradesControllerSaveDraft200Response>>
+      academicPublicationGradesControllerSaveDraft({
     required String assessmentId,
     required String learnerId,
     required AcademicPublicationSaveGradeDraftDto
-    academicPublicationSaveGradeDraftDto,
+        academicPublicationSaveGradeDraftDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -550,31 +696,27 @@ class AcademicPublicationApi {
     final _path =
         r'/api/v1/academic-publication/grades/drafts/{assessmentId}/{learnerId}'
             .replaceAll(
-              '{'
-              r'assessmentId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                assessmentId,
-                const FullType(String),
-              ).toString(),
-            )
+                '{' r'assessmentId' '}',
+                encodeQueryParameter(
+                        _serializers, assessmentId, const FullType(String))
+                    .toString())
             .replaceAll(
-              '{'
-              r'learnerId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                learnerId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'learnerId' '}',
+                encodeQueryParameter(
+                        _serializers, learnerId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -586,13 +728,14 @@ class AcademicPublicationApi {
 
     try {
       const _type = FullType(AcademicPublicationSaveGradeDraftDto);
-      _bodyData = _serializers.serialize(
-        academicPublicationSaveGradeDraftDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(academicPublicationSaveGradeDraftDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -608,7 +751,37 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationGradesControllerSaveDraft200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationGradesControllerSaveDraft200Response),
+            ) as AcademicPublicationGradesControllerSaveDraft200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationGradesControllerSaveDraft200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Submit a complete cohort of drafts (BP-GRADE-SUBMIT-001)
@@ -623,11 +796,12 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationGradesControllerSubmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationGradesControllerSubmit({
+  Future<Response<AcademicPublicationGradesControllerSubmit201Response>>
+      academicPublicationGradesControllerSubmit({
     required AcademicPublicationSubmitGradesDto
-    academicPublicationSubmitGradesDto,
+        academicPublicationSubmitGradesDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -638,10 +812,16 @@ class AcademicPublicationApi {
     final _path = r'/api/v1/academic-publication/grades/submissions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -653,13 +833,14 @@ class AcademicPublicationApi {
 
     try {
       const _type = FullType(AcademicPublicationSubmitGradesDto);
-      _bodyData = _serializers.serialize(
-        academicPublicationSubmitGradesDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(academicPublicationSubmitGradesDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -675,7 +856,119 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationGradesControllerSubmit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationGradesControllerSubmit201Response),
+            ) as AcademicPublicationGradesControllerSubmit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationGradesControllerSubmit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Read the current signed school publication policy, or explicit null
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationPolicyControllerCurrent200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AcademicPublicationPolicyControllerCurrent200Response>>
+      academicPublicationPolicyControllerCurrent({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/academic-publication/policy/current';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AcademicPublicationPolicyControllerCurrent200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationPolicyControllerCurrent200Response),
+            ) as AcademicPublicationPolicyControllerCurrent200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationPolicyControllerCurrent200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record an unsigned school assessment policy version (BP-ASSESSMENT-POLICY-001)
@@ -693,9 +986,9 @@ class AcademicPublicationApi {
   /// Returns a [Future] containing a [Response] with a [AcademicPublicationPolicyControllerDraft201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AcademicPublicationPolicyControllerDraft201Response>>
-  academicPublicationPolicyControllerDraft({
+      academicPublicationPolicyControllerDraft({
     required AcademicPublicationPolicyDraftDto
-    academicPublicationPolicyDraftDto,
+        academicPublicationPolicyDraftDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -706,10 +999,16 @@ class AcademicPublicationApi {
     final _path = r'/api/v1/academic-publication/policy/drafts';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -721,13 +1020,14 @@ class AcademicPublicationApi {
 
     try {
       const _type = FullType(AcademicPublicationPolicyDraftDto);
-      _bodyData = _serializers.serialize(
-        academicPublicationPolicyDraftDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(academicPublicationPolicyDraftDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -752,8 +1052,7 @@ class AcademicPublicationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AcademicPublicationPolicyControllerDraft201Response,
-              ),
+                  AcademicPublicationPolicyControllerDraft201Response),
             ) as AcademicPublicationPolicyControllerDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -792,7 +1091,7 @@ class AcademicPublicationApi {
   /// Returns a [Future] containing a [Response] with a [AcademicPublicationPolicyControllerDraft201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AcademicPublicationPolicyControllerDraft201Response>>
-  academicPublicationPolicyControllerSign({
+      academicPublicationPolicyControllerSign({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -803,21 +1102,21 @@ class AcademicPublicationApi {
   }) async {
     final _path = r'/api/v1/academic-publication/policy/drafts/{id}/sign'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -841,8 +1140,7 @@ class AcademicPublicationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AcademicPublicationPolicyControllerDraft201Response,
-              ),
+                  AcademicPublicationPolicyControllerDraft201Response),
             ) as AcademicPublicationPolicyControllerDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -880,7 +1178,7 @@ class AcademicPublicationApi {
   /// Returns a [Future] containing a [Response] with a [AcademicPublicationPolicyControllerTemplate200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AcademicPublicationPolicyControllerTemplate200Response>>
-  academicPublicationPolicyControllerTemplate({
+      academicPublicationPolicyControllerTemplate({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -891,10 +1189,16 @@ class AcademicPublicationApi {
     final _path = r'/api/v1/academic-publication/policy/template';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -918,8 +1222,7 @@ class AcademicPublicationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AcademicPublicationPolicyControllerTemplate200Response,
-              ),
+                  AcademicPublicationPolicyControllerTemplate200Response),
             ) as AcademicPublicationPolicyControllerTemplate200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -956,12 +1259,13 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationGradesControllerSaveDraft200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationPublicationControllerCorrect({
+  Future<Response<AcademicPublicationGradesControllerSaveDraft200Response>>
+      academicPublicationPublicationControllerCorrect({
     required String versionId,
     required AcademicPublicationCorrectGradeDto
-    academicPublicationCorrectGradeDto,
+        academicPublicationCorrectGradeDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -971,21 +1275,22 @@ class AcademicPublicationApi {
   }) async {
     final _path = r'/api/v1/academic-publication/grades/{versionId}/corrections'
         .replaceAll(
-          '{'
-          r'versionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            versionId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'versionId' '}',
+            encodeQueryParameter(
+                    _serializers, versionId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -997,13 +1302,14 @@ class AcademicPublicationApi {
 
     try {
       const _type = FullType(AcademicPublicationCorrectGradeDto);
-      _bodyData = _serializers.serialize(
-        academicPublicationCorrectGradeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(academicPublicationCorrectGradeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1019,7 +1325,37 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationGradesControllerSaveDraft200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationGradesControllerSaveDraft200Response),
+            ) as AcademicPublicationGradesControllerSaveDraft200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationGradesControllerSaveDraft200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish one approved version to authorized staff (BP-GRADE-PUBLISH-001)
@@ -1035,12 +1371,13 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationGradesControllerSaveDraft200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationPublicationControllerPublish({
+  Future<Response<AcademicPublicationGradesControllerSaveDraft200Response>>
+      academicPublicationPublicationControllerPublish({
     required String versionId,
     required AcademicPublicationPublishGradeDto
-    academicPublicationPublishGradeDto,
+        academicPublicationPublishGradeDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1050,21 +1387,22 @@ class AcademicPublicationApi {
   }) async {
     final _path = r'/api/v1/academic-publication/grades/{versionId}/publication'
         .replaceAll(
-          '{'
-          r'versionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            versionId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'versionId' '}',
+            encodeQueryParameter(
+                    _serializers, versionId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1076,13 +1414,14 @@ class AcademicPublicationApi {
 
     try {
       const _type = FullType(AcademicPublicationPublishGradeDto);
-      _bodyData = _serializers.serialize(
-        academicPublicationPublishGradeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(academicPublicationPublishGradeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1098,7 +1437,37 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationGradesControllerSaveDraft200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationGradesControllerSaveDraft200Response),
+            ) as AcademicPublicationGradesControllerSaveDraft200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationGradesControllerSaveDraft200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Withdraw a published grade from the current projection (BP-GRADE-WITHDRAW-001)
@@ -1114,12 +1483,13 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationGradesControllerSaveDraft200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationPublicationControllerWithdraw({
+  Future<Response<AcademicPublicationGradesControllerSaveDraft200Response>>
+      academicPublicationPublicationControllerWithdraw({
     required String versionId,
     required AcademicPublicationWithdrawGradeDto
-    academicPublicationWithdrawGradeDto,
+        academicPublicationWithdrawGradeDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1129,21 +1499,22 @@ class AcademicPublicationApi {
   }) async {
     final _path = r'/api/v1/academic-publication/grades/{versionId}/withdrawal'
         .replaceAll(
-          '{'
-          r'versionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            versionId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'versionId' '}',
+            encodeQueryParameter(
+                    _serializers, versionId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1155,13 +1526,14 @@ class AcademicPublicationApi {
 
     try {
       const _type = FullType(AcademicPublicationWithdrawGradeDto);
-      _bodyData = _serializers.serialize(
-        academicPublicationWithdrawGradeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(academicPublicationWithdrawGradeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1177,7 +1549,37 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationGradesControllerSaveDraft200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationGradesControllerSaveDraft200Response),
+            ) as AcademicPublicationGradesControllerSaveDraft200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationGradesControllerSaveDraft200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Authorized version history of one learner grade
@@ -1195,9 +1597,10 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationReadsControllerHistory200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationReadsControllerHistory({
+  Future<Response<AcademicPublicationReadsControllerHistory200Response>>
+      academicPublicationReadsControllerHistory({
     required String learnerId,
     required String assessmentId,
     num? beforeVersion,
@@ -1211,21 +1614,22 @@ class AcademicPublicationApi {
   }) async {
     final _path = r'/api/v1/academic-publication/grades/history/{learnerId}'
         .replaceAll(
-          '{'
-          r'learnerId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            learnerId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'learnerId' '}',
+            encodeQueryParameter(
+                    _serializers, learnerId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1234,22 +1638,13 @@ class AcademicPublicationApi {
 
     final _queryParameters = <String, dynamic>{
       r'assessment_id': encodeQueryParameter(
-        _serializers,
-        assessmentId,
-        const FullType(String),
-      ),
+          _serializers, assessmentId, const FullType(String)),
       if (beforeVersion != null)
         r'before_version': encodeQueryParameter(
-          _serializers,
-          beforeVersion,
-          const FullType(num),
-        ),
+            _serializers, beforeVersion, const FullType(num)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1261,7 +1656,37 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationReadsControllerHistory200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationReadsControllerHistory200Response),
+            ) as AcademicPublicationReadsControllerHistory200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationReadsControllerHistory200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Current published projection for one assessment (staff only; no rank fields)
@@ -1278,9 +1703,10 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationReadsControllerListPublished200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationReadsControllerListPublished({
+  Future<Response<AcademicPublicationReadsControllerListPublished200Response>>
+      academicPublicationReadsControllerListPublished({
     required String assessmentId,
     String? cursor,
     num? limit = 25,
@@ -1294,10 +1720,16 @@ class AcademicPublicationApi {
     final _path = r'/api/v1/academic-publication/grades/published';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1306,22 +1738,13 @@ class AcademicPublicationApi {
 
     final _queryParameters = <String, dynamic>{
       r'assessment_id': encodeQueryParameter(
-        _serializers,
-        assessmentId,
-        const FullType(String),
-      ),
+          _serializers, assessmentId, const FullType(String)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1333,7 +1756,37 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationReadsControllerListPublished200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationReadsControllerListPublished200Response),
+            ) as AcademicPublicationReadsControllerListPublished200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationReadsControllerListPublished200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Grade versions routed to reviewers for one assessment (staff only; no drafts, no rank fields)
@@ -1353,7 +1806,7 @@ class AcademicPublicationApi {
   /// Returns a [Future] containing a [Response] with a [AcademicPublicationReadsControllerListReviewQueue200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AcademicPublicationReadsControllerListReviewQueue200Response>>
-  academicPublicationReadsControllerListReviewQueue({
+      academicPublicationReadsControllerListReviewQueue({
     required String assessmentId,
     String? cursor,
     num? limit = 25,
@@ -1367,10 +1820,16 @@ class AcademicPublicationApi {
     final _path = r'/api/v1/academic-publication/grades/review-queue';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1379,22 +1838,13 @@ class AcademicPublicationApi {
 
     final _queryParameters = <String, dynamic>{
       r'assessment_id': encodeQueryParameter(
-        _serializers,
-        assessmentId,
-        const FullType(String),
-      ),
+          _serializers, assessmentId, const FullType(String)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1415,8 +1865,7 @@ class AcademicPublicationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AcademicPublicationReadsControllerListReviewQueue200Response,
-              ),
+                  AcademicPublicationReadsControllerListReviewQueue200Response),
             ) as AcademicPublicationReadsControllerListReviewQueue200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1429,8 +1878,7 @@ class AcademicPublicationApi {
     }
 
     return Response<
-      AcademicPublicationReadsControllerListReviewQueue200Response
-    >(
+        AcademicPublicationReadsControllerListReviewQueue200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1455,12 +1903,13 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationGradesControllerSaveDraft200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationReviewsControllerDecide({
+  Future<Response<AcademicPublicationGradesControllerSaveDraft200Response>>
+      academicPublicationReviewsControllerDecide({
     required String versionId,
     required AcademicPublicationDecideGradeDto
-    academicPublicationDecideGradeDto,
+        academicPublicationDecideGradeDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1470,21 +1919,22 @@ class AcademicPublicationApi {
   }) async {
     final _path = r'/api/v1/academic-publication/grades/{versionId}/decision'
         .replaceAll(
-          '{'
-          r'versionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            versionId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'versionId' '}',
+            encodeQueryParameter(
+                    _serializers, versionId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1496,13 +1946,14 @@ class AcademicPublicationApi {
 
     try {
       const _type = FullType(AcademicPublicationDecideGradeDto);
-      _bodyData = _serializers.serialize(
-        academicPublicationDecideGradeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(academicPublicationDecideGradeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1518,7 +1969,37 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationGradesControllerSaveDraft200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationGradesControllerSaveDraft200Response),
+            ) as AcademicPublicationGradesControllerSaveDraft200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationGradesControllerSaveDraft200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record one moderation outcome (BP-GRADE-MODERATE-001)
@@ -1534,12 +2015,13 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationGradesControllerSaveDraft200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationReviewsControllerModerate({
+  Future<Response<AcademicPublicationGradesControllerSaveDraft200Response>>
+      academicPublicationReviewsControllerModerate({
     required String versionId,
     required AcademicPublicationModerateGradeDto
-    academicPublicationModerateGradeDto,
+        academicPublicationModerateGradeDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1549,21 +2031,22 @@ class AcademicPublicationApi {
   }) async {
     final _path = r'/api/v1/academic-publication/grades/{versionId}/moderation'
         .replaceAll(
-          '{'
-          r'versionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            versionId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'versionId' '}',
+            encodeQueryParameter(
+                    _serializers, versionId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1575,13 +2058,14 @@ class AcademicPublicationApi {
 
     try {
       const _type = FullType(AcademicPublicationModerateGradeDto);
-      _bodyData = _serializers.serialize(
-        academicPublicationModerateGradeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(academicPublicationModerateGradeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1597,6 +2081,36 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationGradesControllerSaveDraft200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationGradesControllerSaveDraft200Response),
+            ) as AcademicPublicationGradesControllerSaveDraft200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationGradesControllerSaveDraft200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

@@ -8,7 +8,11 @@ import {
 } from './invitation-preview-response.dto';
 
 const props = (cls: new () => object, key: string) =>
-  Reflect.getMetadata(DECORATORS.API_MODEL_PROPERTIES, cls.prototype, key) as Record<string, unknown>;
+  Reflect.getMetadata(
+    DECORATORS.API_MODEL_PROPERTIES,
+    cls.prototype,
+    key,
+  ) as Record<string, unknown>;
 
 describe('invitation response DTO contracts', () => {
   it('create response documents delivery fields and never a token field', () => {
@@ -16,16 +20,23 @@ describe('invitation response DTO contracts', () => {
     expect(props(c, 'success')).toMatchObject({ example: true });
     expect(props(c, 'invitation_id')).toBeDefined();
     expect(props(c, 'recipient_email')).toBeDefined();
-    expect(props(c, 'expires_at')).toMatchObject({ type: String, format: 'date-time' });
+    expect(props(c, 'expires_at')).toMatchObject({
+      type: String,
+      format: 'date-time',
+    });
     expect(props(c, 'notification_sent')).toBeDefined();
     expect(props(c, 'notification_error')).toMatchObject({ nullable: true });
-    expect(Reflect.getMetadata(DECORATORS.API_MODEL_PROPERTIES_ARRAY, c.prototype)).not.toContain(':token');
+    expect(
+      Reflect.getMetadata(DECORATORS.API_MODEL_PROPERTIES_ARRAY, c.prototype),
+    ).not.toContain(':token');
     expect(new c()).toBeInstanceOf(CreateInvitationResponseDto);
   });
 
   it('preview response exposes only lookup fields with the right nullability', () => {
     const c = InvitationPreviewResponseDto;
-    expect(Reflect.getMetadata(DECORATORS.API_MODEL_PROPERTIES_ARRAY, c.prototype)).toEqual([
+    expect(
+      Reflect.getMetadata(DECORATORS.API_MODEL_PROPERTIES_ARRAY, c.prototype),
+    ).toEqual([
       ':username',
       ':display_name',
       ':email',
@@ -43,6 +54,8 @@ describe('invitation response DTO contracts', () => {
     const c = AcceptInvitationResponseDto;
     expect(props(c, 'success').required).not.toBe(false);
     expect(props(c, 'error').required).toBe(false);
-    expect(props(c, 'error')).toMatchObject({ description: 'Reason the invitation could not be accepted' });
+    expect(props(c, 'error')).toMatchObject({
+      description: 'Reason the invitation could not be accepted',
+    });
   });
 });

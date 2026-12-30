@@ -95,28 +95,37 @@ describe('FR-001 schema contract', () => {
     expect(verdictsFor([conforming], inputs())[0].status).toBe('IMPLEMENTED');
 
     const dtoOnly = { ...ENTITY, fields: ['id'] };
-    expect(reviewSchemaContract([dtoOnly], inputs()).map((f) => f.reason)).toEqual([
-      'NOT_IN_DTO_OPENAPI',
-    ]);
+    expect(
+      reviewSchemaContract([dtoOnly], inputs()).map((f) => f.reason),
+    ).toEqual(['NOT_IN_DTO_OPENAPI']);
   });
 
   it('follows the ordered migration: a dropped column is not applied', () => {
     const legacy = { ...ENTITY, fields: ['legacy'] };
-    const reasons = reviewSchemaContract([legacy], inputs()).map((f) => f.reason);
+    const reasons = reviewSchemaContract([legacy], inputs()).map(
+      (f) => f.reason,
+    );
     expect(reasons).toContain('NOT_IN_ORDERED_MIGRATION');
   });
 
   it('uses database names (@map / @@map), not Prisma field names', () => {
     const applied = appliedContractFor(ENTITY, inputs());
     expect(applied?.prismaFields).toEqual(['id', 'tenant_id', 'display_label']);
-    expect(applied?.migrationFields).toEqual(['id', 'tenant_id', 'display_label']);
+    expect(applied?.migrationFields).toEqual([
+      'id',
+      'tenant_id',
+      'display_label',
+    ]);
   });
 
   it('reports ENTITY_NOT_APPLIED when no model or migration table exists', () => {
     const missing = { ...ENTITY, entity: 'fixture_absent' };
     const findings = reviewSchemaContract([missing], inputs());
     expect(findings).toEqual([
-      expect.objectContaining({ subject: 'fixture_absent', reason: 'ENTITY_NOT_APPLIED' }),
+      expect.objectContaining({
+        subject: 'fixture_absent',
+        reason: 'ENTITY_NOT_APPLIED',
+      }),
     ]);
     expect(verdictsFor([missing], inputs())[0].status).toBe('PROPOSAL');
   });
@@ -130,11 +139,19 @@ describe('FR-001 schema contract', () => {
 
   it('accepts OpenAPI component properties as the DTO/OpenAPI source', () => {
     const openapi = {
-      components: { schemas: { FixtureWidgetView: { properties: { illustrative_colour: {} } } } },
+      components: {
+        schemas: {
+          FixtureWidgetView: { properties: { illustrative_colour: {} } },
+        },
+      },
     };
-    expect(openApiSchemaFields(openapi, 'FixtureWidgetView')).toEqual(['illustrative_colour']);
+    expect(openApiSchemaFields(openapi, 'FixtureWidgetView')).toEqual([
+      'illustrative_colour',
+    ]);
     expect(openApiSchemaFields(undefined, 'FixtureWidgetView')).toEqual([]);
-    const reasons = reviewSchemaContract([ENTITY], inputs(openapi)).map((f) => f.reason);
+    const reasons = reviewSchemaContract([ENTITY], inputs(openapi)).map(
+      (f) => f.reason,
+    );
     expect(reasons).not.toContain('NOT_IN_DTO_OPENAPI');
   });
 

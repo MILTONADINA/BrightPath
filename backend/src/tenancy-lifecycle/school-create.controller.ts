@@ -11,6 +11,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -21,6 +22,7 @@ import {
 } from './dto/school-create.dto';
 import { SchoolCreateService } from './school-create.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+import { AdmitsRecordedTenantOwner } from '../auth/role-grants/recorded-owner-route.helper';
 
 /**
  * BP-SCHOOL-CREATE-001 (feature 36 FR-014): atomic leaf/profile create under a
@@ -39,6 +41,7 @@ import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 @Controller('organization/schools')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.OWNER, UserRole.ORG_ADMIN)
+@AdmitsRecordedTenantOwner()
 export class SchoolCreateController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,
@@ -47,16 +50,19 @@ export class SchoolCreateController {
 
   @Post()
   @ApiOperation({
-    summary: 'Create a school leaf and its single profile in one transaction (SCHOOL_CREATE)',
+    summary:
+      'Create a school leaf and its single profile in one transaction (SCHOOL_CREATE)',
   })
   @ApiHeader({
     name: 'Idempotency-Key',
     required: true,
-    description: 'Bound to the body intent_id by the shared IdempotencyInterceptor',
+    description:
+      'Bound to the body intent_id by the shared IdempotencyInterceptor',
   })
   @ApiCreatedResponse({
     type: TenancyLifecycleSchoolCreateResponseDto,
-    description: 'Pair created (a replay of the same intent returns the same creation)',
+    description:
+      'Pair created (a replay of the same intent returns the same creation)',
   })
   @ApiConflictResponse({
     description:
@@ -64,10 +70,10 @@ export class SchoolCreateController {
   })
   async create(
     @Body() dto: TenancyLifecycleCreateSchoolDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleSchoolCreateResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'school.create');
+    await this.authority.assert(actor, 'school.create', req);
     return this.creates.create(
       requireTenantId(req.user?.tenant_id),
       actor,

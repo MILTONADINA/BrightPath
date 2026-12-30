@@ -23,7 +23,9 @@ import { activateDuePrincipalTransfers } from './principal-transfer-transition.h
  */
 function assuranceTx() {
   return {
-    session_elevations: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    session_elevations: {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
     user_sessions: {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       create: jest.fn(),
@@ -38,16 +40,18 @@ function assuranceTx() {
  * the same transaction; every other raw read is answered by `inner`.
  */
 function assuranceRaw(inner: jest.Mock): jest.Mock {
-  return jest.fn((query: { strings?: readonly string[] }, ...rest: unknown[]) => {
-    const text = (query?.strings ?? []).join('?');
-    if (text.includes('authority_generations')) return Promise.resolve([{ generation: 1n }]);
-    if (text.includes('to_regclass') || text.includes('to_regprocedure')) {
-      return Promise.resolve([{ installed: false }]);
-    }
-    return inner(query, ...rest);
-  });
+  return jest.fn(
+    (query: { strings?: readonly string[] }, ...rest: unknown[]) => {
+      const text = (query?.strings ?? []).join('?');
+      if (text.includes('authority_generations'))
+        return Promise.resolve([{ generation: 1n }]);
+      if (text.includes('to_regclass') || text.includes('to_regprocedure')) {
+        return Promise.resolve([{ installed: false }]);
+      }
+      return inner(query, ...rest);
+    },
+  );
 }
-
 
 describe('OrganizationTransferWriteService', () => {
   let service: OrganizationTransferWriteService;
@@ -250,7 +254,9 @@ describe('OrganizationTransferWriteService', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({ id: 'new-principal-role' }),
       },
-      $queryRaw: assuranceRaw(jest.fn().mockResolvedValue([{ id: 'target-staff' }])),
+      $queryRaw: assuranceRaw(
+        jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
+      ),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
     const res = await service.decideTransferRequest('r1', 't1', 'rev', true);
@@ -304,7 +310,9 @@ describe('OrganizationTransferWriteService', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({ id: 'illicit-principal-grant' }),
       },
-      $queryRaw: assuranceRaw(jest.fn().mockResolvedValue([{ id: 'target-staff' }])),
+      $queryRaw: assuranceRaw(
+        jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
+      ),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(illicitTx));
 
@@ -341,7 +349,9 @@ describe('OrganizationTransferWriteService', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({ id: 'new-tvet-role' }),
       },
-      $queryRaw: assuranceRaw(jest.fn().mockResolvedValue([{ id: 'target-staff' }])),
+      $queryRaw: assuranceRaw(
+        jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
+      ),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
 
@@ -383,11 +393,13 @@ describe('OrganizationTransferWriteService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
-      $queryRaw: assuranceRaw(jest
-        .fn()
-        .mockResolvedValueOnce([{ is_future: false }])
-        .mockResolvedValueOnce([{ id: 'school-claimed' }])
-        .mockResolvedValueOnce([])),
+      $queryRaw: assuranceRaw(
+        jest
+          .fn()
+          .mockResolvedValueOnce([{ is_future: false }])
+          .mockResolvedValueOnce([{ id: 'school-claimed' }])
+          .mockResolvedValueOnce([]),
+      ),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
 
@@ -413,7 +425,9 @@ describe('OrganizationTransferWriteService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
-      $queryRaw: assuranceRaw(jest.fn().mockResolvedValue([{ is_future: false }])),
+      $queryRaw: assuranceRaw(
+        jest.fn().mockResolvedValue([{ is_future: false }]),
+      ),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
     await expect(
@@ -482,7 +496,9 @@ describe('OrganizationTransferWriteService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
-      $queryRaw: assuranceRaw(jest.fn().mockResolvedValue([{ is_future: true }])),
+      $queryRaw: assuranceRaw(
+        jest.fn().mockResolvedValue([{ is_future: true }]),
+      ),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
 
@@ -531,10 +547,12 @@ describe('OrganizationTransferWriteService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
-      $queryRaw: assuranceRaw(jest
-        .fn()
-        .mockResolvedValueOnce([{ is_future: false }])
-        .mockResolvedValueOnce([])),
+      $queryRaw: assuranceRaw(
+        jest
+          .fn()
+          .mockResolvedValueOnce([{ is_future: false }])
+          .mockResolvedValueOnce([]),
+      ),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
 
@@ -570,10 +588,12 @@ describe('OrganizationTransferWriteService', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({ id: 'due-new-role' }),
       },
-      $queryRaw: assuranceRaw(jest
-        .fn()
-        .mockResolvedValueOnce([{ id: 'school-due' }])
-        .mockResolvedValueOnce([{ id: 'target-due' }])),
+      $queryRaw: assuranceRaw(
+        jest
+          .fn()
+          .mockResolvedValueOnce([{ id: 'school-due' }])
+          .mockResolvedValueOnce([{ id: 'target-due' }]),
+      ),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
 
@@ -646,12 +666,18 @@ it('BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only t
       intent_id: '8e000000-0000-4000-8000-0000000000a2',
       reason: 'moved to school B',
     });
-    const actions = prisma.audit_logs.rows.map((r: { action: string }) => r.action);
+    const actions = prisma.audit_logs.rows.map(
+      (r: { action: string }) => r.action,
+    );
     expect(actions.length).toBe(3);
 
     const at = new Date('2026-06-01T00:00:00Z');
     const verdict = async (leaf: string, op: string) =>
-      (await F62A.statusOf(f62AssertCurrentAssignment(prisma, staff, leaf, op as never, at))).status;
+      (
+        await F62A.statusOf(
+          f62AssertCurrentAssignment(prisma, staff, leaf, op as never, at),
+        )
+      ).status;
     expect(await verdict(F62A.LEAF_A, F62OPS.COMMUNICATION_COMPOSE)).toBe(403);
     expect(await verdict(F62A.LEAF_B, F62OPS.COMMUNICATION_COMPOSE)).toBe(200);
     expect(await verdict(F62A.LEAF_B, F62OPS.COMMUNICATION_DISPATCH)).toBe(403);
@@ -661,7 +687,13 @@ it('BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only t
     F62A.grantRole(prisma, STAFF, F62A.LEAF_C, 'principal');
     await expect(
       F62A.statusOf(
-        f62AssertLeafAuthority(prisma, staff, F62A.LEAF_C, F62OPS.COMMUNICATION_COMPOSE, at),
+        f62AssertLeafAuthority(
+          prisma,
+          staff,
+          F62A.LEAF_C,
+          F62OPS.COMMUNICATION_COMPOSE,
+          at,
+        ),
       ),
     ).resolves.toEqual({
       status: 403,
@@ -670,7 +702,13 @@ it('BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only t
     // The group directory entry grants nothing either.
     await expect(
       F62A.statusOf(
-        f62AssertLeafAuthority(prisma, staff, F62A.GROUP_ROOT, F62OPS.COMMUNICATION_COMPOSE, at),
+        f62AssertLeafAuthority(
+          prisma,
+          staff,
+          F62A.GROUP_ROOT,
+          F62OPS.COMMUNICATION_COMPOSE,
+          at,
+        ),
       ),
     ).resolves.toMatchObject({ status: 404 });
 

@@ -30,9 +30,9 @@ abstract class MaintenanceMeterReadingDto
 
   MaintenanceMeterReadingDto._();
 
-  factory MaintenanceMeterReadingDto([
-    void updates(MaintenanceMeterReadingDtoBuilder b),
-  ]) = _$MaintenanceMeterReadingDto;
+  factory MaintenanceMeterReadingDto(
+          [void updates(MaintenanceMeterReadingDtoBuilder b)]) =
+      _$MaintenanceMeterReadingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MaintenanceMeterReadingDtoBuilder b) => b;
@@ -47,7 +47,7 @@ class _$MaintenanceMeterReadingDtoSerializer
   @override
   final Iterable<Type> types = const [
     MaintenanceMeterReadingDto,
-    _$MaintenanceMeterReadingDto,
+    _$MaintenanceMeterReadingDto
   ];
 
   @override
@@ -81,11 +81,9 @@ class _$MaintenanceMeterReadingDtoSerializer
     MaintenanceMeterReadingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -69,7 +69,12 @@ export async function recordManualObservation(
   body: WorkLeaveManualObservationDto,
 ) {
   const scope = await requireGrant(deps, actor, CAP.CLOCK_MANUAL);
-  const staff = await findStaffInScope(deps.prisma, actor.tenantId, body.staff_id, scope);
+  const staff = await findStaffInScope(
+    deps.prisma,
+    actor.tenantId,
+    body.staff_id,
+    scope,
+  );
   const digest = requestDigest(body);
   const prior = await deps.prisma.time_observations.findFirst({
     where: { tenant_id: actor.tenantId, intent_id: body.intent_id },
@@ -80,7 +85,12 @@ export async function recordManualObservation(
   }
   if (body.corrects_id) {
     const original = await deps.prisma.time_observations.findFirst({
-      where: { id: body.corrects_id, tenant_id: actor.tenantId, organization_id: staff.organization_id, staff_id: staff.id },
+      where: {
+        id: body.corrects_id,
+        tenant_id: actor.tenantId,
+        organization_id: staff.organization_id,
+        staff_id: staff.id,
+      },
       select: { id: true },
     });
     if (!original) throw notFound();
@@ -110,7 +120,9 @@ export async function recordManualObservation(
           tenantId: actor.tenantId,
           userId: actor.actorUserId,
           action: 'CREATE',
-          resourceType: body.corrects_id ? 'time.observation.corrected' : 'time.observation.recorded',
+          resourceType: body.corrects_id
+            ? 'time.observation.corrected'
+            : 'time.observation.recorded',
           resourceId: row.id,
           schoolId: staff.organization_id,
         },
@@ -121,8 +133,16 @@ export async function recordManualObservation(
   } catch (error) {
     if (isUniqueViolation(error)) {
       // The original was already corrected: correct the latest version instead.
-      await auditRefusal(deps, actor, 'time.observation', ErrorCode.WORK_LEAVE_VERSION_STALE);
-      throw new DomainException(ErrorCode.WORK_LEAVE_VERSION_STALE, 'This observation already has a correction');
+      await auditRefusal(
+        deps,
+        actor,
+        'time.observation',
+        ErrorCode.WORK_LEAVE_VERSION_STALE,
+      );
+      throw new DomainException(
+        ErrorCode.WORK_LEAVE_VERSION_STALE,
+        'This observation already has a correction',
+      );
     }
     throw error;
   }
@@ -146,14 +166,28 @@ export async function readDays(
   query: WorkLeaveDayQueryDto,
 ) {
   const scope = await requireGrant(deps, actor, CAP.TIME_READ);
-  const staff = await findStaffInScope(deps.prisma, actor.tenantId, query.staff_id, scope);
+  const staff = await findStaffInScope(
+    deps.prisma,
+    actor.tenantId,
+    query.staff_id,
+    scope,
+  );
   const from = toDateOnly(query.from);
   const to = toDateOnly(query.to);
   const span = (to.getTime() - from.getTime()) / DAY_MS;
   if (span < 0 || span > 30) {
-    return refuse(deps, actor, 'time.days', ErrorCode.WORK_LEAVE_DECISION_INVALID);
+    return refuse(
+      deps,
+      actor,
+      'time.days',
+      ErrorCode.WORK_LEAVE_DECISION_INVALID,
+    );
   }
-  const base = { tenant_id: actor.tenantId, organization_id: staff.organization_id, staff_id: staff.id };
+  const base = {
+    tenant_id: actor.tenantId,
+    organization_id: staff.organization_id,
+    staff_id: staff.id,
+  };
   const [observations, schedules, leave] = await Promise.all([
     deps.prisma.time_observations.findMany({
       where: { ...base, work_date: { gte: from, lte: to } },
@@ -167,14 +201,23 @@ export async function readDays(
       select: { id: true, effective_from: true },
     }),
     deps.prisma.leave_requests.findMany({
-      where: { ...base, state: { in: ['APPROVED', 'PARTLY_APPROVED'] }, start_date: { lte: to }, end_date: { gte: from } },
+      where: {
+        ...base,
+        state: { in: ['APPROVED', 'PARTLY_APPROVED'] },
+        start_date: { lte: to },
+        end_date: { gte: from },
+      },
       take: 31,
       select: { start_date: true, end_date: true },
     }),
   ]);
   const shifts = schedules.length
     ? await deps.prisma.scheduled_shifts.findMany({
-        where: { tenant_id: actor.tenantId, organization_id: staff.organization_id, schedule_version_id: { in: schedules.map((s) => s.id) } },
+        where: {
+          tenant_id: actor.tenantId,
+          organization_id: staff.organization_id,
+          schedule_version_id: { in: schedules.map((s) => s.id) },
+        },
         select: { schedule_version_id: true, day_of_week: true },
         take: 21 * schedules.length,
       })
@@ -182,17 +225,37 @@ export async function readDays(
   const days = [];
   for (let t = from.getTime(); t <= to.getTime(); t += DAY_MS) {
     const day = new Date(t).toISOString().slice(0, 10);
-    const effective = schedules.find((s) => dateOnlyString(s.effective_from) <= day);
-    const scheduled = !!effective && shifts.some((s) => s.schedule_version_id === effective.id && s.day_of_week === isoWeekday(day));
-    const onLeave = leave.some((l) => dateOnlyString(l.start_date) <= day && dateOnlyString(l.end_date) >= day);
-    const dayObs = observations.filter((o) => dateOnlyString(o.work_date) === day);
+    const effective = schedules.find(
+      (s) => dateOnlyString(s.effective_from) <= day,
+    );
+    const scheduled =
+      !!effective &&
+      shifts.some(
+        (s) =>
+          s.schedule_version_id === effective.id &&
+          s.day_of_week === isoWeekday(day),
+      );
+    const onLeave = leave.some(
+      (l) =>
+        dateOnlyString(l.start_date) <= day &&
+        dateOnlyString(l.end_date) >= day,
+    );
+    const dayObs = observations.filter(
+      (o) => dateOnlyString(o.work_date) === day,
+    );
     // A corrected observation is superseded but stays visible in the list.
-    const superseded = new Set(dayObs.map((o) => o.corrects_id).filter(Boolean));
+    const superseded = new Set(
+      dayObs.map((o) => o.corrects_id).filter(Boolean),
+    );
     const live = dayObs.filter((o) => !superseded.has(o.id));
     days.push({
       date: day,
       scheduled,
-      state: classifyDay({ scheduled, onLeave, observationStates: live.map((o) => o.state) }),
+      state: classifyDay({
+        scheduled,
+        onLeave,
+        observationStates: live.map((o) => o.state),
+      }),
       observations: dayObs.map(projectObservation),
     });
   }

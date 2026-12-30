@@ -20,10 +20,8 @@ part 'api_dto_errors_contract_controller_report200_response.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsContractControllerReport200Response
     implements
-        Built<
-          ApiDtoErrorsContractControllerReport200Response,
-          ApiDtoErrorsContractControllerReport200ResponseBuilder
-        > {
+        Built<ApiDtoErrorsContractControllerReport200Response,
+            ApiDtoErrorsContractControllerReport200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ApiDtoErrorsContractControllerReport200Response
 
   ApiDtoErrorsContractControllerReport200Response._();
 
-  factory ApiDtoErrorsContractControllerReport200Response([
-    void updates(ApiDtoErrorsContractControllerReport200ResponseBuilder b),
-  ]) = _$ApiDtoErrorsContractControllerReport200Response;
+  factory ApiDtoErrorsContractControllerReport200Response(
+          [void updates(
+              ApiDtoErrorsContractControllerReport200ResponseBuilder b)]) =
+      _$ApiDtoErrorsContractControllerReport200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ApiDtoErrorsContractControllerReport200ResponseBuilder b,
-  ) => b;
+          ApiDtoErrorsContractControllerReport200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ApiDtoErrorsContractControllerReport200Response>
-  get serializer =>
-      _$ApiDtoErrorsContractControllerReport200ResponseSerializer();
+      get serializer =>
+          _$ApiDtoErrorsContractControllerReport200ResponseSerializer();
 }
 
 class _$ApiDtoErrorsContractControllerReport200ResponseSerializer
@@ -59,7 +58,7 @@ class _$ApiDtoErrorsContractControllerReport200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsContractControllerReport200Response,
-    _$ApiDtoErrorsContractControllerReport200Response,
+    _$ApiDtoErrorsContractControllerReport200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ApiDtoErrorsContractControllerReport200ResponseSerializer
     ApiDtoErrorsContractControllerReport200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

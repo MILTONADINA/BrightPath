@@ -17,10 +17,8 @@ part 'auth_ceremonies_mfa_challenge_dto.g.dart';
 @BuiltValue()
 abstract class AuthCeremoniesMfaChallengeDto
     implements
-        Built<
-          AuthCeremoniesMfaChallengeDto,
-          AuthCeremoniesMfaChallengeDtoBuilder
-        > {
+        Built<AuthCeremoniesMfaChallengeDto,
+            AuthCeremoniesMfaChallengeDtoBuilder> {
   @BuiltValueField(wireName: r'factor_id')
   String get factorId;
 
@@ -32,9 +30,9 @@ abstract class AuthCeremoniesMfaChallengeDto
 
   AuthCeremoniesMfaChallengeDto._();
 
-  factory AuthCeremoniesMfaChallengeDto([
-    void updates(AuthCeremoniesMfaChallengeDtoBuilder b),
-  ]) = _$AuthCeremoniesMfaChallengeDto;
+  factory AuthCeremoniesMfaChallengeDto(
+          [void updates(AuthCeremoniesMfaChallengeDtoBuilder b)]) =
+      _$AuthCeremoniesMfaChallengeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesMfaChallengeDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$AuthCeremoniesMfaChallengeDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesMfaChallengeDto,
-    _$AuthCeremoniesMfaChallengeDto,
+    _$AuthCeremoniesMfaChallengeDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$AuthCeremoniesMfaChallengeDtoSerializer
     AuthCeremoniesMfaChallengeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

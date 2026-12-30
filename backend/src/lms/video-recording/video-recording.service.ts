@@ -55,7 +55,12 @@ export class VideoRecordingService {
     dto: LmsVideoRecordingIntentDto,
   ): Promise<LmsVideoRecordingStateResponseDto> {
     await this.authority.assertRecordOperationEnabled(id.tenantId);
-    const scope = await lessonInHostScope(this.prisma, this.authority, id, lessonId);
+    const scope = await lessonInHostScope(
+      this.prisma,
+      this.authority,
+      id,
+      lessonId,
+    );
     const grant = await latestAuthorization(this.prisma, scope);
     const replay = await this.prisma.lms_recordings.findFirst({
       where: { ...lessonRowWhere(scope), start_intent_id: dto.intent_id },
@@ -83,13 +88,18 @@ export class VideoRecordingService {
           data: { updated_at: new Date() },
         });
         if (held.count !== 1) {
-          throw recordingNotAuthorized('Recording cannot start for this lesson.', {
-            missing: ['lawful_basis'],
-            withdrawn: true,
-          });
+          throw recordingNotAuthorized(
+            'Recording cannot start for this lesson.',
+            {
+              missing: ['lawful_basis'],
+              withdrawn: true,
+            },
+          );
         }
         if (await activeRecording(tx, scope)) {
-          throw new ConflictException('A recording is already active for this lesson');
+          throw new ConflictException(
+            'A recording is already active for this lesson',
+          );
         }
         const row = await tx.lms_recordings.create({
           data: {
@@ -122,14 +132,23 @@ export class VideoRecordingService {
     lessonId: string,
     dto: LmsVideoRecordingIntentDto,
   ): Promise<LmsVideoRecordingStateResponseDto> {
-    const scope = await lessonInHostScope(this.prisma, this.authority, id, lessonId);
+    const scope = await lessonInHostScope(
+      this.prisma,
+      this.authority,
+      id,
+      lessonId,
+    );
     await requireCurrentHost(this.authority, id, scope);
     return this.prisma.$transaction(async (tx) => {
       const grant = await latestAuthorization(tx, scope);
       const active = await activeRecording(tx, scope);
       if (!active) {
         // Already stopped (a replay or a lost race): report, change nothing.
-        return toRecordingStateView(scope, await latestRecording(tx, scope), grant);
+        return toRecordingStateView(
+          scope,
+          await latestRecording(tx, scope),
+          grant,
+        );
       }
       const next = nextRecordingState('recording', 'stop');
       const moved =
@@ -160,7 +179,12 @@ export class VideoRecordingService {
     lessonId: string,
     dto: LmsVideoRecordingEmergencyStopDto,
   ): Promise<LmsVideoRecordingStateResponseDto> {
-    const scope = await lessonForEmergencyStop(this.prisma, this.authority, id, lessonId);
+    const scope = await lessonForEmergencyStop(
+      this.prisma,
+      this.authority,
+      id,
+      lessonId,
+    );
     return this.prisma.$transaction(async (tx) => {
       const recording = await emergencyStopActive(tx, scope, {
         actorId: id.actorId,

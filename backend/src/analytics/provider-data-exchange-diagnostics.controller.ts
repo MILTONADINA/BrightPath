@@ -23,6 +23,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { requestActorId } from '../common/request-identity';
 import { ProviderDataExchangeDiagnosticsEnvironmentDto } from '../export/dto/provider-data-exchange.dto';
 import { ProviderDataExchangeDiagnosticsService } from './provider-data-exchange-diagnostics.service';
+import {
+  DiagnosticsAdmissionView,
+  DiagnosticsKillSwitchView,
+} from './dto/provider-data-exchange-diagnostics-response.dto';
 
 /** Platform-operator diagnostics controls (BP-CRASH-DIAGNOSTICS-001). No school-facing control. */
 @ApiTags('Diagnostics')
@@ -48,6 +52,7 @@ export class ProviderDataExchangeDiagnosticsController {
   })
   @ApiResponse({
     status: 200,
+    type: DiagnosticsAdmissionView,
     description: 'Itemised admission result; never enables transmission',
   })
   @ApiNotFoundResponse({ description: 'DIAGNOSTICS_PROFILE_NOT_FOUND' })
@@ -68,7 +73,11 @@ export class ProviderDataExchangeDiagnosticsController {
     summary:
       'Engage the diagnostics kill switch for an environment (no redeploy)',
   })
-  @ApiResponse({ status: 200, description: 'Kill switch engaged' })
+  @ApiResponse({
+    status: 200,
+    type: DiagnosticsKillSwitchView,
+    description: 'Kill switch engaged',
+  })
   @ApiNotFoundResponse({ description: 'DIAGNOSTICS_PROFILE_NOT_FOUND' })
   engageKillSwitch(
     @Req() req: AuthenticatedRequest,

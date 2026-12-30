@@ -22,13 +22,12 @@ part 'finance_adjustments_prepare_correction_dto.g.dart';
 /// * [reason]
 /// * [evidenceRef] - Opaque evidence reference
 /// * [destinationRef] - Required for refunds: verified destination reference
+/// * [payerText] - Payer as written; omitted, the source settlement's payer
 @BuiltValue()
 abstract class FinanceAdjustmentsPrepareCorrectionDto
     implements
-        Built<
-          FinanceAdjustmentsPrepareCorrectionDto,
-          FinanceAdjustmentsPrepareCorrectionDtoBuilder
-        > {
+        Built<FinanceAdjustmentsPrepareCorrectionDto,
+            FinanceAdjustmentsPrepareCorrectionDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -66,11 +65,15 @@ abstract class FinanceAdjustmentsPrepareCorrectionDto
   @BuiltValueField(wireName: r'destination_ref')
   String? get destinationRef;
 
+  /// Payer as written; omitted, the source settlement's payer
+  @BuiltValueField(wireName: r'payer_text')
+  String? get payerText;
+
   FinanceAdjustmentsPrepareCorrectionDto._();
 
-  factory FinanceAdjustmentsPrepareCorrectionDto([
-    void updates(FinanceAdjustmentsPrepareCorrectionDtoBuilder b),
-  ]) = _$FinanceAdjustmentsPrepareCorrectionDto;
+  factory FinanceAdjustmentsPrepareCorrectionDto(
+          [void updates(FinanceAdjustmentsPrepareCorrectionDtoBuilder b)]) =
+      _$FinanceAdjustmentsPrepareCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsPrepareCorrectionDtoBuilder b) => b;
@@ -85,7 +88,7 @@ class _$FinanceAdjustmentsPrepareCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsPrepareCorrectionDto,
-    _$FinanceAdjustmentsPrepareCorrectionDto,
+    _$FinanceAdjustmentsPrepareCorrectionDto
   ];
 
   @override
@@ -116,9 +119,8 @@ class _$FinanceAdjustmentsPrepareCorrectionDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        FinanceAdjustmentsPrepareCorrectionDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsPrepareCorrectionDtoKindEnum),
     );
     yield r'amount';
     yield serializers.serialize(
@@ -128,9 +130,8 @@ class _$FinanceAdjustmentsPrepareCorrectionDtoSerializer
     yield r'currency';
     yield serializers.serialize(
       object.currency,
-      specifiedType: const FullType(
-        FinanceAdjustmentsPrepareCorrectionDtoCurrencyEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsPrepareCorrectionDtoCurrencyEnum),
     );
     yield r'base_version';
     yield serializers.serialize(
@@ -154,6 +155,13 @@ class _$FinanceAdjustmentsPrepareCorrectionDtoSerializer
         specifiedType: const FullType(String),
       );
     }
+    if (object.payerText != null) {
+      yield r'payer_text';
+      yield serializers.serialize(
+        object.payerText,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -162,11 +170,9 @@ class _$FinanceAdjustmentsPrepareCorrectionDtoSerializer
     FinanceAdjustmentsPrepareCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -205,9 +211,8 @@ class _$FinanceAdjustmentsPrepareCorrectionDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsPrepareCorrectionDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsPrepareCorrectionDtoKindEnum),
           ) as FinanceAdjustmentsPrepareCorrectionDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -222,8 +227,7 @@ class _$FinanceAdjustmentsPrepareCorrectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceAdjustmentsPrepareCorrectionDtoCurrencyEnum,
-            ),
+                FinanceAdjustmentsPrepareCorrectionDtoCurrencyEnum),
           ) as FinanceAdjustmentsPrepareCorrectionDtoCurrencyEnum;
           result.currency = valueDes;
           break;
@@ -254,6 +258,13 @@ class _$FinanceAdjustmentsPrepareCorrectionDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.destinationRef = valueDes;
+          break;
+        case r'payer_text':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.payerText = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -302,10 +313,11 @@ class FinanceAdjustmentsPrepareCorrectionDtoKindEnum extends EnumClass {
       _$financeAdjustmentsPrepareCorrectionDtoKindEnum_writeOff;
 
   static Serializer<FinanceAdjustmentsPrepareCorrectionDtoKindEnum>
-  get serializer => _$financeAdjustmentsPrepareCorrectionDtoKindEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsPrepareCorrectionDtoKindEnumSerializer;
 
   const FinanceAdjustmentsPrepareCorrectionDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsPrepareCorrectionDtoKindEnum> get values =>
       _$financeAdjustmentsPrepareCorrectionDtoKindEnumValues;
@@ -451,15 +463,15 @@ class FinanceAdjustmentsPrepareCorrectionDtoCurrencyEnum extends EnumClass {
       _$financeAdjustmentsPrepareCorrectionDtoCurrencyEnum_ZWG;
 
   static Serializer<FinanceAdjustmentsPrepareCorrectionDtoCurrencyEnum>
-  get serializer =>
-      _$financeAdjustmentsPrepareCorrectionDtoCurrencyEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsPrepareCorrectionDtoCurrencyEnumSerializer;
 
   const FinanceAdjustmentsPrepareCorrectionDtoCurrencyEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsPrepareCorrectionDtoCurrencyEnum>
-  get values => _$financeAdjustmentsPrepareCorrectionDtoCurrencyEnumValues;
+      get values => _$financeAdjustmentsPrepareCorrectionDtoCurrencyEnumValues;
   static FinanceAdjustmentsPrepareCorrectionDtoCurrencyEnum valueOf(
-    String name,
-  ) => _$financeAdjustmentsPrepareCorrectionDtoCurrencyEnumValueOf(name);
+          String name) =>
+      _$financeAdjustmentsPrepareCorrectionDtoCurrencyEnumValueOf(name);
 }

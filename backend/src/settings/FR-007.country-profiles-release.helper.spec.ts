@@ -36,7 +36,9 @@ describe('FR-007 country profile release admission', () => {
     const throwing: ActiveReleaseProfileSource = () => {
       throw new Error('store down');
     };
-    expect(evaluateCountryProfileRelease(OPS.SELECT, NOW, throwing)).toMatchObject({
+    expect(
+      evaluateCountryProfileRelease(OPS.SELECT, NOW, throwing),
+    ).toMatchObject({
       executable: false,
       refusal: 'RELEASE_PROFILE_SOURCE_ERROR',
       authority_unavailable: true,
@@ -50,13 +52,19 @@ describe('FR-007 country profile release admission', () => {
       controlPlane: { status: 'REACHABLE', anti_rollback_high_water_mark: 1 },
       verifier: VERIFIER_NOT_CONFIGURED,
     });
-    const verdict = evaluateCountryProfileRelease(OPS.CATALOGUE_PUBLISH, NOW, source);
+    const verdict = evaluateCountryProfileRelease(
+      OPS.CATALOGUE_PUBLISH,
+      NOW,
+      source,
+    );
     expect(verdict.executable).toBe(false);
     expect(verdict.authority_unavailable).toBe(true);
   });
 
   it('maps an outage to 503 RELEASE.AUTHORITY.UNAVAILABLE and a disabled operation to 404', () => {
-    const outage = countryProfileReleaseException(evaluateCountryProfileRelease(OPS.SELECT, NOW));
+    const outage = countryProfileReleaseException(
+      evaluateCountryProfileRelease(OPS.SELECT, NOW),
+    );
     expect(outage).toBeInstanceOf(DomainException);
     expect(outage.code).toBe('RELEASE.AUTHORITY.UNAVAILABLE');
     expect(outage.getStatus()).toBe(HttpStatus.SERVICE_UNAVAILABLE);
@@ -77,7 +85,12 @@ describe('FR-007 country profile release admission', () => {
   it('US-11.3: the assertion throws and logs only operation, refusal and metric', () => {
     const logger = { warn: jest.fn() };
     expect(() =>
-      assertCountryProfileOperationReleased(logger, OPS.SELECT, NOW, RELEASE_PROFILE_SOURCE_NOT_CONFIGURED),
+      assertCountryProfileOperationReleased(
+        logger,
+        OPS.SELECT,
+        NOW,
+        RELEASE_PROFILE_SOURCE_NOT_CONFIGURED,
+      ),
     ).toThrow(DomainException);
     expect(logger.warn).toHaveBeenCalledTimes(1);
     const line = String(logger.warn.mock.calls[0][0]);
@@ -104,7 +117,10 @@ describe('FR-007 country profile release admission', () => {
       operations: [OPS.SELECT, OPS.CATALOGUE_PUBLISH],
       signature_ref: 'sig-1',
     };
-    const healthy = (over: Partial<ReturnType<ActiveReleaseProfileSource>> = {}): ActiveReleaseProfileSource =>
+    const healthy =
+      (
+        over: Partial<ReturnType<ActiveReleaseProfileSource>> = {},
+      ): ActiveReleaseProfileSource =>
       () => ({
         envelope,
         artifact,
@@ -112,42 +128,85 @@ describe('FR-007 country profile release admission', () => {
         verifier: () => ({ valid: true, verifier_ref: 'test-verifier' }),
         ...over,
       });
-    const transition = { intent_id: 'intent-1', profile_id: 'profile-1', prior_state: 'ENABLED' as const, requested_state: 'SUSPENDED' as const };
+    const transition = {
+      intent_id: 'intent-1',
+      profile_id: 'profile-1',
+      prior_state: 'ENABLED' as const,
+      requested_state: 'SUSPENDED' as const,
+    };
 
     it('control: the healthy source admits both operations', () => {
-      expect(evaluateCountryProfileRelease(OPS.SELECT, NOW, healthy()).executable).toBe(true);
-      expect(evaluateCountryProfileRelease(OPS.CATALOGUE_PUBLISH, NOW, healthy()).executable).toBe(true);
+      expect(
+        evaluateCountryProfileRelease(OPS.SELECT, NOW, healthy()).executable,
+      ).toBe(true);
+      expect(
+        evaluateCountryProfileRelease(OPS.CATALOGUE_PUBLISH, NOW, healthy())
+          .executable,
+      ).toBe(true);
     });
 
     it('a lost suspension response resolved to SUSPENDED denies with 404, never reapplied', () => {
       const source = healthy({
         pendingTransition: {
           request: transition,
-          observation: { profile_id: 'profile-1', committed_state: 'SUSPENDED', last_transition_intent_id: 'intent-1', last_effect_id: 'effect-1', intent_in_flight: false },
+          observation: {
+            profile_id: 'profile-1',
+            committed_state: 'SUSPENDED',
+            last_transition_intent_id: 'intent-1',
+            last_effect_id: 'effect-1',
+            intent_in_flight: false,
+          },
         },
       });
       const verdict = evaluateCountryProfileRelease(OPS.SELECT, NOW, source);
-      expect(verdict).toMatchObject({ executable: false, refusal: 'ACTIVATION_COMMITTED_NOT_ENABLED', authority_unavailable: false });
-      expect(countryProfileReleaseException(verdict).code).toBe('RELEASE.OPERATION.DISABLED');
+      expect(verdict).toMatchObject({
+        executable: false,
+        refusal: 'ACTIVATION_COMMITTED_NOT_ENABLED',
+        authority_unavailable: false,
+      });
+      expect(countryProfileReleaseException(verdict).code).toBe(
+        'RELEASE.OPERATION.DISABLED',
+      );
     });
 
     it('a lost response resolved to the prior ENABLED state leaves ordinary admission in charge', () => {
       const source = healthy({
         pendingTransition: {
           request: transition,
-          observation: { profile_id: 'profile-1', committed_state: 'ENABLED', last_transition_intent_id: 'intent-0', last_effect_id: 'effect-0', intent_in_flight: false },
+          observation: {
+            profile_id: 'profile-1',
+            committed_state: 'ENABLED',
+            last_transition_intent_id: 'intent-0',
+            last_effect_id: 'effect-0',
+            intent_in_flight: false,
+          },
         },
       });
-      expect(evaluateCountryProfileRelease(OPS.SELECT, NOW, source).executable).toBe(true);
+      expect(
+        evaluateCountryProfileRelease(OPS.SELECT, NOW, source).executable,
+      ).toBe(true);
     });
 
     it('an in-flight or unreadable lost response is indeterminate and 503', () => {
       for (const observation of [
         null,
-        { profile_id: 'profile-1', committed_state: 'ENABLED' as const, last_transition_intent_id: null, last_effect_id: null, intent_in_flight: true },
+        {
+          profile_id: 'profile-1',
+          committed_state: 'ENABLED' as const,
+          last_transition_intent_id: null,
+          last_effect_id: null,
+          intent_in_flight: true,
+        },
       ]) {
-        const verdict = evaluateCountryProfileRelease(OPS.SELECT, NOW, healthy({ pendingTransition: { request: transition, observation } }));
-        expect(verdict).toMatchObject({ refusal: 'ACTIVATION_RESPONSE_INDETERMINATE', authority_unavailable: true });
+        const verdict = evaluateCountryProfileRelease(
+          OPS.SELECT,
+          NOW,
+          healthy({ pendingTransition: { request: transition, observation } }),
+        );
+        expect(verdict).toMatchObject({
+          refusal: 'ACTIVATION_RESPONSE_INDETERMINATE',
+          authority_unavailable: true,
+        });
       }
     });
 
@@ -162,14 +221,25 @@ describe('FR-007 country profile release admission', () => {
         reason_code: 'INCIDENT',
       };
       const source = healthy({ emergencyAction: emergency });
-      expect(evaluateCountryProfileRelease(OPS.SELECT, NOW, source).executable).toBe(true);
-      expect(evaluateCountryProfileRelease(OPS.CATALOGUE_PUBLISH, NOW, source)).toMatchObject({
+      expect(
+        evaluateCountryProfileRelease(OPS.SELECT, NOW, source).executable,
+      ).toBe(true);
+      expect(
+        evaluateCountryProfileRelease(OPS.CATALOGUE_PUBLISH, NOW, source),
+      ).toMatchObject({
         executable: false,
         refusal: 'OPERATION_EMERGENCY_DISABLED',
         authority_unavailable: false,
       });
-      const adding = healthy({ emergencyAction: { ...emergency, operations_to_add: ['platform.new.operation'] } });
-      expect(evaluateCountryProfileRelease(OPS.SELECT, NOW, adding)).toMatchObject({
+      const adding = healthy({
+        emergencyAction: {
+          ...emergency,
+          operations_to_add: ['platform.new.operation'],
+        },
+      });
+      expect(
+        evaluateCountryProfileRelease(OPS.SELECT, NOW, adding),
+      ).toMatchObject({
         executable: false,
         refusal: 'EMERGENCY_ACTION_UNDECIDABLE',
         authority_unavailable: true,
@@ -187,17 +257,34 @@ describe('FR-007 country profile release admission', () => {
           reason_code: 'INCIDENT',
         },
       });
-      expect(evaluateCountryProfileRelease(OPS.SELECT, NOW, source).executable).toBe(false);
+      expect(
+        evaluateCountryProfileRelease(OPS.SELECT, NOW, source).executable,
+      ).toBe(false);
     });
 
     it('the denial log names the catalogued failure kind', () => {
       const logger = { warn: jest.fn() };
-      const outage = healthy({ controlPlane: { status: 'UNREACHABLE', anti_rollback_high_water_mark: 3 } });
-      expect(() => assertCountryProfileOperationReleased(logger, OPS.SELECT, NOW, outage)).toThrow(DomainException);
-      expect(String(logger.warn.mock.calls[0][0])).toContain('failure=CONTROL_PLANE_OUTAGE');
-      expect(releaseFailureForRefusal('PROFILE_MISSING').failure).toBe('MANIFEST_OR_KEY_COMPROMISE');
-      expect(releaseFailureForRefusal('SIGNATURE_INVALID').failure).toBe('MANIFEST_OR_KEY_COMPROMISE');
-      expect(releaseFailureForRefusal('PROFILE_SCHEMA_INCOMPATIBLE').receipt_kind).toBe('DEPLOYMENT_RECOVERY_RECEIPT');
+      const outage = healthy({
+        controlPlane: {
+          status: 'UNREACHABLE',
+          anti_rollback_high_water_mark: 3,
+        },
+      });
+      expect(() =>
+        assertCountryProfileOperationReleased(logger, OPS.SELECT, NOW, outage),
+      ).toThrow(DomainException);
+      expect(String(logger.warn.mock.calls[0][0])).toContain(
+        'failure=CONTROL_PLANE_OUTAGE',
+      );
+      expect(releaseFailureForRefusal('PROFILE_MISSING').failure).toBe(
+        'MANIFEST_OR_KEY_COMPROMISE',
+      );
+      expect(releaseFailureForRefusal('SIGNATURE_INVALID').failure).toBe(
+        'MANIFEST_OR_KEY_COMPROMISE',
+      );
+      expect(
+        releaseFailureForRefusal('PROFILE_SCHEMA_INCOMPATIBLE').receipt_kind,
+      ).toBe('DEPLOYMENT_RECOVERY_RECEIPT');
     });
   });
 });

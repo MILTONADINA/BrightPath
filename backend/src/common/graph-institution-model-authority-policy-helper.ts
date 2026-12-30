@@ -37,7 +37,10 @@ export interface NetworkScopedRow {
   readonly currency?: string | null;
 }
 
-function leafAuthorized(organizationId: string, grant: NetworkScopeGrant): boolean {
+function leafAuthorized(
+  organizationId: string,
+  grant: NetworkScopeGrant,
+): boolean {
   return (
     !grant.groupRootIds.includes(organizationId) &&
     grant.authorizedLeafIds.includes(organizationId)
@@ -63,7 +66,8 @@ export function exposeNetworkScopes<T extends NetworkScopedRow>(
   });
 }
 
-export type NetworkScopeRefusal = 'group_root_not_operational' | 'leaf_not_authorized';
+export type NetworkScopeRefusal =
+  'group_root_not_operational' | 'leaf_not_authorized';
 
 export interface NetworkScopeVerdict {
   readonly allowed: boolean;
@@ -103,8 +107,7 @@ export interface StaffAssignmentRequest {
 }
 
 export type StaffAssignmentRefusal =
-  | 'group_root_not_operational'
-  | 'assignment_not_current';
+  'group_root_not_operational' | 'assignment_not_current';
 
 export interface StaffAssignmentVerdict {
   readonly allowed: boolean;
@@ -112,7 +115,10 @@ export interface StaffAssignmentVerdict {
 }
 
 /** True when the assignment is unrevoked and its window contains `at`. */
-export function isAssignmentCurrent(a: StaffAssignmentFacts, at: Date): boolean {
+export function isAssignmentCurrent(
+  a: StaffAssignmentFacts,
+  at: Date,
+): boolean {
   if (a.revokedAt) return false;
   if (a.effectiveFrom.getTime() > at.getTime()) return false;
   return a.effectiveTo === null || a.effectiveTo.getTime() > at.getTime();
@@ -171,7 +177,8 @@ export interface AudienceEntry {
   readonly recipientId: string;
 }
 
-export type AudienceRefusal = 'client_recipients_not_accepted' | 'no_authorized_leaf';
+export type AudienceRefusal =
+  'client_recipients_not_accepted' | 'no_authorized_leaf';
 
 export interface AudienceVerdict {
   readonly allowed: boolean;
@@ -180,9 +187,15 @@ export interface AudienceVerdict {
 }
 
 /** Only consented, enabled (subject, recipient) pairs in authorized leaves. */
-export function deriveServerAudience(request: AudienceDerivationRequest): AudienceVerdict {
+export function deriveServerAudience(
+  request: AudienceDerivationRequest,
+): AudienceVerdict {
   if (request.clientSuppliedRecipients) {
-    return { allowed: false, refusal: 'client_recipients_not_accepted', audience: [] };
+    return {
+      allowed: false,
+      refusal: 'client_recipients_not_accepted',
+      audience: [],
+    };
   }
   if (request.authorizedLeafIds.length === 0) {
     return { allowed: false, refusal: 'no_authorized_leaf', audience: [] };
@@ -232,23 +245,24 @@ export interface DispatchAuthorityVerdict {
 export function evaluateDispatchAuthority(
   facts: DispatchAuthorityFacts,
 ): DispatchAuthorityVerdict {
-  const deny = (refusal: DispatchAuthorityRefusal): DispatchAuthorityVerdict => ({
+  const deny = (
+    refusal: DispatchAuthorityRefusal,
+  ): DispatchAuthorityVerdict => ({
     allowed: false,
     refusal,
   });
   if (!facts.dispatcherGrantedLeafIds.includes(facts.compositionLeafId)) {
     return deny('dispatcher_not_granted');
   }
-  if (!facts.dispatcherAssignmentCurrent) return deny('dispatcher_assignment_not_current');
+  if (!facts.dispatcherAssignmentCurrent)
+    return deny('dispatcher_assignment_not_current');
   if (!facts.contentDigestMatches) return deny('content_altered');
   if (!facts.authorAssignmentCurrent) return deny('author_not_current');
   return { allowed: true, refusal: null };
 }
 
 export type RecipientRecheckRefusal =
-  | 'consent_withdrawn'
-  | 'purpose_or_channel_disabled'
-  | 'recipient_changed';
+  'consent_withdrawn' | 'purpose_or_channel_disabled' | 'recipient_changed';
 
 export interface RecipientRecheckVerdict {
   readonly allowed: boolean;
@@ -338,15 +352,18 @@ export function evaluateMerchantBindingApproval(
     return deny('authority_not_merchant_capability');
   }
   if (!facts.approverGranted) return deny('approver_not_granted');
-  if (!facts.providerOperationAdmitted) return deny('provider_operation_not_admitted');
+  if (!facts.providerOperationAdmitted)
+    return deny('provider_operation_not_admitted');
   const binding = facts.binding;
   if (!binding) return deny('binding_not_found');
   if (binding.proposedBy === facts.approverId) return deny('self_approval');
-  if (binding.state !== 'proposed' || binding.revoked) return deny('binding_not_proposed');
+  if (binding.state !== 'proposed' || binding.revoked)
+    return deny('binding_not_proposed');
   if (facts.reviewedDigest !== binding.bindingDigest || !binding.digestIntact) {
     return deny('binding_substituted');
   }
-  if (!facts.ownerVerified || !facts.ownerVerificationRef) return deny('owner_unverified');
+  if (!facts.ownerVerified || !facts.ownerVerificationRef)
+    return deny('owner_unverified');
   return { allowed: true, refusal: null };
 }
 
@@ -399,13 +416,15 @@ export interface PaymentInitiationFacts {
   /** The requested organization is a non-group leaf of the caller's tenant. */
   readonly organizationIsLeaf: boolean;
   /** The binding found by id inside the requested tenant AND leaf, or null. */
-  readonly binding: (VerifiedMerchantIdentity & {
-    readonly state: 'proposed' | 'active' | 'superseded' | 'revoked';
-    readonly revokedAt: Date | null;
-    readonly effectiveFrom: Date | null;
-    readonly effectiveTo: Date | null;
-    readonly digestIntact: boolean;
-  }) | null;
+  readonly binding:
+    | (VerifiedMerchantIdentity & {
+        readonly state: 'proposed' | 'active' | 'superseded' | 'revoked';
+        readonly revokedAt: Date | null;
+        readonly effectiveFrom: Date | null;
+        readonly effectiveTo: Date | null;
+        readonly digestIntact: boolean;
+      })
+    | null;
   readonly request: {
     readonly organizationId: string;
     readonly bindingId: string;
@@ -438,7 +457,9 @@ export interface PaymentInitiationVerdict {
 export function evaluatePaymentInitiation(
   facts: PaymentInitiationFacts,
 ): PaymentInitiationVerdict {
-  const deny = (refusal: PaymentInitiationRefusal): PaymentInitiationVerdict => ({
+  const deny = (
+    refusal: PaymentInitiationRefusal,
+  ): PaymentInitiationVerdict => ({
     allowed: false,
     refusal,
     identity: null,
@@ -452,8 +473,12 @@ export function evaluatePaymentInitiation(
   ) {
     return deny('binding_not_in_leaf');
   }
-  if (binding.state !== 'active' || binding.revokedAt) return deny('binding_not_active');
-  if (!binding.effectiveFrom || binding.effectiveFrom.getTime() > at.getTime()) {
+  if (binding.state !== 'active' || binding.revokedAt)
+    return deny('binding_not_active');
+  if (
+    !binding.effectiveFrom ||
+    binding.effectiveFrom.getTime() > at.getTime()
+  ) {
     return deny('binding_not_effective');
   }
   if (binding.effectiveTo && binding.effectiveTo.getTime() <= at.getTime()) {
@@ -462,8 +487,10 @@ export function evaluatePaymentInitiation(
   if (binding.providerOperationId !== request.providerOperationId) {
     return deny('operation_mismatch');
   }
-  if (binding.environment !== request.environment) return deny('environment_mismatch');
-  if (binding.merchantAccountRef !== request.merchantAccountRef) return deny('account_mismatch');
+  if (binding.environment !== request.environment)
+    return deny('environment_mismatch');
+  if (binding.merchantAccountRef !== request.merchantAccountRef)
+    return deny('account_mismatch');
   if (!binding.digestIntact) return deny('digest_mismatch');
   return {
     allowed: true,
@@ -550,9 +577,11 @@ export function evaluateScopedRecordAccess(
   }
   const record = request.record;
   if (!record) return deny('record_not_found');
-  if (record.tenantId !== request.caller.tenantId) return deny('tenant_mismatch');
+  if (record.tenantId !== request.caller.tenantId)
+    return deny('tenant_mismatch');
   if (!leaves.includes(record.organizationId)) return deny('leaf_not_in_scope');
-  if (record.resourceId !== request.requestedResourceId) return deny('resource_mismatch');
+  if (record.resourceId !== request.requestedResourceId)
+    return deny('resource_mismatch');
   return { allowed: true, refusal: null };
 }
 
@@ -568,5 +597,9 @@ export function scopedRecordWhere(
 ): { id: string; tenant_id: string; organization_id: { in: string[] } } | null {
   const leaves = operationalLeaves({ caller: { leafIds }, groupRootIds });
   if (!tenantId || !resourceId || leaves.length === 0) return null;
-  return { id: resourceId, tenant_id: tenantId, organization_id: { in: leaves } };
+  return {
+    id: resourceId,
+    tenant_id: tenantId,
+    organization_id: { in: leaves },
+  };
 }

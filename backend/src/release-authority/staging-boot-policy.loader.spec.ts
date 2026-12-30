@@ -1,5 +1,6 @@
+import { mkdtempSync } from '../../test/temp-root';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
+import { writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -137,9 +138,21 @@ describe('INV-AUTHZ-045 staging boot verifier', () => {
             result.cellOverrides,
           ),
         ).not.toThrow();
+        // BP-INVITATION-ISSUE-001 005 is APPLIES in the register since the owner
+        // receipt OWNER-CELLS-FIRST-SCHOOL-20261218, so its staged override is
+        // redundant there; a staged override still decides a PENDING cell.
         expect(() =>
           assertRequirementAdmitted(requirement, result.admitted),
+        ).not.toThrow();
+        const accept = new Set(['BP-INVITATION-ACCEPT-001'] as const);
+        expect(() =>
+          assertRequirementAdmitted('BP-INVITATION-ACCEPT-001', accept),
         ).toThrow();
+        expect(() =>
+          assertRequirementAdmitted('BP-INVITATION-ACCEPT-001', accept, {
+            'BP-INVITATION-ACCEPT-001': { '005': 'APPLIES' },
+          }),
+        ).not.toThrow();
         expect(
           isRequirementAdmitted('BP-INVITATION-ACCEPT-001', result.admitted, {
             'BP-INVITATION-ACCEPT-001': { '005': 'APPLIES' },

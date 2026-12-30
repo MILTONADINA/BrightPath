@@ -33,13 +33,22 @@
  *   node scripts/check-container-iac-scan.mjs \
  *     --trivy-report <trivy-config.json> --trivy-status <exit> \
  *     [--threshold HIGH] [--root <dir>]
+ *   node scripts/check-container-iac-scan.mjs --selftest
+ *
+ * `--selftest` (INV-VERIFY-001) builds a synthetic git-tracked tree, exception
+ * register, Trivy config report and exit status in a temp dir for each hostile
+ * case (an uncovered HIGH/CRITICAL, an expired or reasonless exception, a
+ * failed or uncaptured scan status, a missing or empty report, an unscanned
+ * Dockerfile, ...) and for clean cases, runs the real runCheck over each, and
+ * exits non-zero on any misclassification.
  *
  * Wired as gate [81] in scripts/ci-local-gates.sh and as the container-iac-scan
  * job of .github/workflows/security.yml. Register:
  * security/supply-chain-exceptions.json (shared with gate [77]).
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -49,7 +58,7 @@ import { DEFAULT_THRESHOLD, REGISTER, SEVERITIES, exceptionProblem, loadRegister
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** The exact Trivy release CI installs and the local gate requires. */
-export const TRIVY_VERSION = '0.71.2';
+export const TRIVY_VERSION = '0.77.0';
 
 /**
  * Targets that existed when this gate was introduced. A target leaving the
@@ -80,6 +89,9 @@ export const CLASSES = ['dockerfile', 'compose', 'workflow'];
 export function classify(file) {
   const base = file.split('/').pop();
   if (/^\.github\/workflows\/[^/]+\.ya?ml$/.test(file)) return 'workflow';
+  // BuildKit's per-Dockerfile ignore file (<Dockerfile>.dockerignore) is a path
+  // list, not a Dockerfile; Trivy has nothing to evaluate in it.
+  if (/\.dockerignore$/i.test(base)) return null;
   if (/^(Dockerfile|Containerfile)(\..+)?$/.test(base) || /\.(dockerfile|containerfile)$/i.test(base)) return 'dockerfile';
   if (/^(docker-)?compose([.-][^/]*)?\.ya?ml$/.test(base)) return 'compose';
   return null;
@@ -216,6 +228,23 @@ export function blockingFindings(findings, exceptions, threshold, now) {
   return errors;
 }
 
+/**
+ * The live exceptions that actually suppressed a finding at or above the
+ * threshold, so a covered finding is reported by name, owner and expiry and is
+ * never a silent pass.
+ */
+export function appliedExceptions(findings, exceptions, threshold, now) {
+  const t = SEVERITIES.indexOf(threshold);
+  if (t < 0) return [];
+  const live = new Map(exceptions.filter((e) => exceptionProblem(e, now) === null).map((e) => [e.finding_id, e]));
+  const applied = new Map();
+  for (const f of findings) {
+    const rank = SEVERITIES.indexOf(f.severity);
+    if (rank >= t && live.has(f.id)) applied.set(f.id, { ...live.get(f.id), severity: f.severity });
+  }
+  return [...applied.values()];
+}
+
 function readJson(file) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
@@ -282,7 +311,156 @@ export function runCheck(args, now = new Date()) {
     }
   }
   errors.push(...blockingFindings(findings, exceptions, threshold, now));
-  return { errors, population: total, scanned: trivy.scanned + ruleScanned, findings: findings.length };
+  const applied = appliedExceptions(findings, exceptions, threshold, now);
+  return { errors, population: total, scanned: trivy.scanned + ruleScanned, findings: findings.length, applied };
+}
+
+const SELFTEST_NOW = new Date('2026-06-01T00:00:00Z');
+const FUTURE = '2027-01-01T00:00:00Z';
+const PAST = '2026-01-01T00:00:00Z';
+const HIGH_ID = 'trivy:DS-0002:backend/Dockerfile';
+
+function fixtureFile(file) {
+  const cls = classify(file);
+  if (cls === 'dockerfile') return 'FROM node:22-alpine\nUSER node\n';
+  if (cls === 'compose') return 'services:\n  app:\n    image: app\n';
+  return 'name: ci\non: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n';
+}
+
+function cleanReport(dockerfiles, extra = {}) {
+  return {
+    SchemaVersion: 2,
+    Results: dockerfiles.map((f) => ({
+      Target: f,
+      Class: 'config',
+      MisconfSummary: { Successes: 5, Failures: extra[f] ? extra[f].length : 0 },
+      Misconfigurations: extra[f] ?? [],
+    })),
+  };
+}
+
+const misconf = (ID, Severity, Status = 'FAIL') => ({ ID, Severity, Status });
+const exception = (over = {}) => ({
+  finding_id: HIGH_ID,
+  owner: 'selftest-owner',
+  compensation: 'selftest compensating control',
+  expires_at: FUTURE,
+  ...over,
+});
+const highOnBackend = (severity = 'HIGH') => ({ 'backend/Dockerfile': [misconf('DS-0002', severity)] });
+
+/**
+ * Each case: { name, expected: RegExp | null, report?(dockerfiles), status?,
+ * register?, files?, drop?, rawReport?, noReport? }. `expected: null` is a
+ * clean case that MUST pass; a RegExp is a hostile case whose errors MUST match.
+ */
+export const SELFTEST_CASES = [
+  { name: 'clean report, all targets scanned', expected: null },
+  { name: 'MEDIUM/LOW misconfigurations stay below the HIGH threshold', expected: null,
+    report: (d) => cleanReport(d, { 'backend/Dockerfile': [misconf('DS-0001', 'MEDIUM'), misconf('DS-0026', 'LOW')] }) },
+  { name: 'HIGH misconfiguration covered by a live exception', expected: null,
+    report: (d) => cleanReport(d, highOnBackend()), register: [exception()] },
+  { name: 'a non-FAIL (PASS) HIGH result is not a finding', expected: null,
+    report: (d) => cleanReport(d, { 'backend/Dockerfile': [misconf('DS-0002', 'HIGH', 'PASS')] }) },
+  { name: 'HIGH misconfiguration without an exception', expected: /FINDING_ABOVE_THRESHOLD trivy:DS-0002:backend\/Dockerfile \(HIGH\)/,
+    report: (d) => cleanReport(d, highOnBackend()) },
+  { name: 'CRITICAL misconfiguration without an exception', expected: /FINDING_ABOVE_THRESHOLD trivy:DS-0002:backend\/Dockerfile \(CRITICAL\)/,
+    report: (d) => cleanReport(d, highOnBackend('CRITICAL')) },
+  { name: 'an exception for a different file does not cover the finding', expected: /FINDING_ABOVE_THRESHOLD trivy:DS-0002:backend\/Dockerfile/,
+    report: (d) => cleanReport(d, highOnBackend()), register: [exception({ finding_id: 'trivy:DS-0002:Dockerfile' })] },
+  { name: 'expired exception fails and no longer covers', expected: /EXCEPTION_EXPIRED[\s\S]*FINDING_ABOVE_THRESHOLD/,
+    report: (d) => cleanReport(d, highOnBackend()), register: [exception({ expires_at: PAST })] },
+  { name: 'expired exception fails even with nothing to cover', expected: /EXCEPTION_EXPIRED/, register: [exception({ expires_at: PAST })] },
+  { name: 'reasonless exception (no compensation)', expected: /EXCEPTION_INVALID/,
+    report: (d) => cleanReport(d, highOnBackend()), register: [exception({ compensation: '  ' })] },
+  { name: 'ownerless exception', expected: /EXCEPTION_INVALID/, register: [exception({ owner: undefined })] },
+  { name: 'exception with an unparsable expiry', expected: /EXCEPTION_INVALID/, register: [exception({ expires_at: 'someday' })] },
+  { name: 'failed scan status is never a pass', expected: /SCANNER_ERROR trivy exited 1/, status: '1' },
+  { name: 'missing scan status is never a pass', expected: /SCANNER_ERROR trivy exit status was not captured/, status: null },
+  { name: 'non-numeric scan status is never a pass', expected: /SCANNER_ERROR trivy exit status was not captured/, status: 'ok' },
+  { name: 'missing report file', expected: /SCANNER_ERROR trivy report missing or unparsable/, noReport: true },
+  { name: 'unparsable report', expected: /SCANNER_ERROR trivy report missing or unparsable/, rawReport: '{"SchemaVersion": 2, "Results": [' },
+  { name: 'empty report (no Results)', expected: /EMPTY_REPORT/, report: () => ({ SchemaVersion: 2, Results: [] }) },
+  { name: 'report without a Results key', expected: /EMPTY_REPORT/, report: () => ({ SchemaVersion: 2 }) },
+  { name: 'wrong report schema version', expected: /SCANNER_ERROR trivy report SchemaVersion 1/, report: (d) => ({ ...cleanReport(d), SchemaVersion: 1 }) },
+  { name: 'a tracked Dockerfile absent from the report', expected: /TARGET_NOT_SCANNED trivy:backend\/Dockerfile/,
+    report: (d) => cleanReport(d.filter((f) => f !== 'backend/Dockerfile')) },
+  { name: 'a Dockerfile evaluated with zero checks', expected: /ZERO_POPULATION trivy evaluated no checks for Dockerfile/,
+    report: (d) => {
+      const r = cleanReport(d);
+      r.Results[0].MisconfSummary = { Successes: 0, Failures: 0 };
+      return r;
+    } },
+  { name: 'an unknown severity never ranks below the threshold', expected: /SCANNER_ERROR severity BOGUS/,
+    report: (d) => cleanReport(d, highOnBackend('BOGUS')) },
+  { name: 'privileged compose service', expected: /FINDING_ABOVE_THRESHOLD bp-iac:BP-IAC-C001:docker-compose\.yml/,
+    files: { 'docker-compose.yml': 'services:\n  app:\n    image: app\n    privileged: true\n' } },
+  { name: 'workflow step masked with || true', expected: /FINDING_ABOVE_THRESHOLD bp-iac:BP-IAC-W001:\.github\/workflows\/security\.yml/,
+    files: { '.github/workflows/security.yml': 'name: s\non: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: semgrep scan || true\n' } },
+  { name: 'an expected target no longer tracked', expected: /TARGET_MISSING backend\/Dockerfile\.selfhost/, drop: ['backend/Dockerfile.selfhost'] },
+];
+
+function buildFixture(dir, testCase) {
+  const files = EXPECTED_TARGETS.filter((f) => !(testCase.drop ?? []).includes(f));
+  for (const f of files) {
+    mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+    writeFileSync(path.join(dir, f), testCase.files?.[f] ?? fixtureFile(f));
+  }
+  mkdirSync(path.join(dir, path.dirname(REGISTER)), { recursive: true });
+  writeFileSync(path.join(dir, REGISTER), JSON.stringify({ version: 1, exceptions: testCase.register ?? [] }));
+  const init = spawnSync('git', ['-C', dir, 'init', '-q'], { encoding: 'utf8' });
+  const add = spawnSync('git', ['-C', dir, 'add', '-A'], { encoding: 'utf8' });
+  if (init.status !== 0 || add.status !== 0) throw new Error(`git fixture failed: ${init.stderr}${add.stderr}`);
+  const dockerfiles = files.filter((f) => classify(f) === 'dockerfile');
+  const args = ['--root', dir, '--threshold', 'HIGH'];
+  const reportFile = path.join(dir, '..', `${path.basename(dir)}-trivy.json`);
+  if (!testCase.noReport) {
+    const body = testCase.rawReport ?? JSON.stringify((testCase.report ?? cleanReport)(dockerfiles));
+    writeFileSync(reportFile, body);
+  }
+  args.push('--trivy-report', reportFile);
+  const status = 'status' in testCase ? testCase.status : '0';
+  if (status !== null) args.push('--trivy-status', status);
+  return args;
+}
+
+export function runSelftest() {
+  const scratch = mkdtempSync(path.join(os.tmpdir(), 'container-iac-selftest-'));
+  const failures = [];
+  let passed = 0;
+  try {
+    SELFTEST_CASES.forEach((testCase, i) => {
+      const dir = path.join(scratch, `case-${i}`);
+      mkdirSync(dir, { recursive: true });
+      let errors;
+      try {
+        errors = runCheck(buildFixture(dir, testCase), SELFTEST_NOW).errors;
+      } catch (error) {
+        errors = [`THREW ${error.message}`];
+      }
+      const text = errors.join('\n');
+      if (testCase.expected === null) {
+        if (errors.length) failures.push(`${testCase.name}: clean case rejected — ${text}`);
+        else passed += 1;
+      } else if (!testCase.expected.test(text)) {
+        failures.push(`${testCase.name}: expected ${testCase.expected} — got "${text || 'PASS'}"`);
+      } else passed += 1;
+    });
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+  if (failures.length) {
+    console.error(`container-iac-scan: FAIL self-test (${failures.length} of ${SELFTEST_CASES.length} misclassified)`);
+    for (const f of failures) console.error(`  ${f}`);
+    return 1;
+  }
+  const clean = SELFTEST_CASES.filter((c) => c.expected === null).length;
+  console.log(`container-iac-scan: PASS self-test — ${passed} cases (${passed - clean} rejected, ${clean} clean accepted)`);
+  return 0;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]) && process.argv.includes('--selftest')) {
+  process.exit(runSelftest());
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
@@ -291,5 +469,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     for (const e of r.errors) console.error(`container-iac-scan: FAIL ${e}`);
     process.exit(1);
   }
-  console.log(`container-iac-scan: PASS population=${r.population} scanned=${r.scanned} findings_below_threshold_or_excepted=${r.findings}`);
+  const now = Date.now();
+  for (const e of r.applied) {
+    const days = Math.floor((Date.parse(e.expires_at) - now) / 86400000);
+    console.log(`container-iac-scan: EXCEPTION_LIVE ${e.finding_id} (${e.severity}) owner=${e.owner} expires_at=${e.expires_at} days_left=${days}`);
+  }
+  console.log(`container-iac-scan: PASS population=${r.population} scanned=${r.scanned} findings_below_threshold_or_excepted=${r.findings} excepted=${r.applied.length}`);
 }

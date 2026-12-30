@@ -95,9 +95,9 @@
 ### Cross-cutting Requirements
 
 - **FR-022**: In-app, push, SMS, email, WhatsApp and voice MUST be independent capabilities with their own provider, legal, privacy, accessibility, cost and outcome semantics; installing an SDK or naming a provider MUST NOT enable a channel or make it a fallback (BLUEPRINT.md chapter 10 preamble).
-- **FR-023**: Message and audience acceptance, with its audit and outbox rows, MUST commit durably before dispatch; dispatch workers claim with lease and compare-and-set, use operation-specific retry and reconciliation, and recheck every mutable gate (relationship, preference, quiet hours, budget, entitlement, block, restriction) before the effect.
+- **FR-023** (`BP-BLUEPRINT-0301-R02-AC-001`, `BP-BLUEPRINT-0478-R04-AC-001`): Message and audience acceptance, with its audit and outbox rows, MUST commit durably before dispatch; dispatch workers claim with lease and compare-and-set, use operation-specific retry and reconciliation, and recheck every mutable gate (relationship, preference, quiet hours, budget, entitlement, block, restriction) before the effect.
 - **FR-024**: Every send, block, report, moderation step, preference change and emergency action MUST be authorized by an explicit capability plus current relationship, resource and purpose (never a role label); the legacy `communication_role_permissions` role matrix MUST NOT be the authority.
-- **FR-025**: Rich content MUST pass an allowlisted versioned sanitizer; attachments MUST use the file lifecycle of [Feature 15](feature-15-durable-process.md), never a public or provider URL.
+- **FR-025** (`BP-COMMS-MESSAGE-LIFECYCLE-001`, `BP-FILE-ATTACH-001`): Rich content MUST pass an allowlisted versioned sanitizer; attachments MUST use the file lifecycle of [Feature 15](feature-15-durable-process.md), never a public or provider URL.
 - **FR-026** (all 21 rows; `BP-GLOBAL-AC-013`): Register applicability differs per row and MUST be honoured: the six atomic rows `BP-COMMS-BLOCK-001`, `BP-COMMS-EMERGENCY-001`, `BP-COMMS-PREFERENCE-001`, `BP-COMMS-PROVIDER-CHANNEL-001`, `BP-COMMS-READ-ACK-001` and `BP-COMMS-REPORT-001` have `BP_GLOBAL_AC_005` (offline/degraded states) and `BP_GLOBAL_AC_006` (school timezone, exact money for channel cost) `PENDING` and every other cell `APPLIES`; the remaining fifteen rows have `BP_GLOBAL_AC_001` to `012` `PENDING` and `013` `APPLIES`. A `PENDING` cell blocks activation of its row; the implementation MUST still meet AC-001 to AC-012 (notably AC-004 one `intent_id` per send/dispatch/moderation step, AC-006 quiet hours evaluated in the school timezone and cost as exact minor units with currency, AC-007 minimised previews, AC-011 signals with owner, threshold and runbook, AC-012 mutation proof) so the LB-06 review can mark them `APPLIES` or `N/A:<decision-receipt-ref>` without rework.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
@@ -129,6 +129,8 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 - Report is malicious or duplicated: one case per reporter and target; an abusive report is not a finding; reporter identity stays minimized.
 - Moderator is the reported person's line manager or the original decider: conflicted; cannot view or hear.
 - Hostile rich content (script, tracking pixel, oversize table) is edited, retracted and moderated: sanitized versions retained; unauthorized viewers see only the permitted projection.
+- A `javascript:`, `vbscript:` or `data:` scheme not preceded by a letter is split by a tag, bracket or other scheme the sanitizer removes: it is not reassembled on any surface, removal is bounded and linear, a second pass changes nothing, and the length cap leaves no half tag or half entity (FR-025; finding SEC-132). Proven by `backend/src/common/security-content/G3.6.rich-text-property.spec.ts`.
+- A caller holding only an allowed role label emails a report card, requests a message approval or reviews one: refused until the capability is granted (`communication.message.send` for the report card and the request, `communication.broadcast.send` for the review), asked for the session's tenant, actor and single school (FR-024; finding SEC-135). Proven by `backend/src/communication/fr-024-outside-census-send-steps.spec.ts` and the send-step census.
 - High priority flag set on an ordinary message: no emergency override, no moderation power, no safeguarding disclosure.
 - Emergency: false alert, absent confirmer, unreachable recipient, feature-phone or offline recipient: documented cancel, exception and manual fallback paths; no claim of safety from provider acceptance.
 - Relationship revoked or opt-out recorded while the job is queued: provider effect suppressed unless a mandatory or emergency basis applies to that exact purpose.
@@ -213,7 +215,7 @@ All operations are NestJS-only with class-validator DTOs and OpenAPI; mutations 
 | `POST` | `/moderation/decisions/{id}/restorations` | `RestoreDto {remedies[]}` | `201` | `moderation.restore`; rechecks audience, file access and purpose |
 | `PUT` | `/communication/preferences` | `PreferenceDto {purpose, channel, state, effective_at, base_version}` | `200` | the person (or authorized relationship) |
 | `POST` | `/communication/dispatches` | `DispatchDto {message_ref, audience_ref, channels[], intent_id}` | `202 {operation_refs[]}` | `communication.dispatch` per channel; entitlement and budget |
-| `GET` | `/communication/dispatches/{id}` | none | `200 {states per recipient and channel}` | sender or authorized reviewer |
+| `GET` | `/communication/dispatches/{id}` | none | `200 {states per recipient and channel; verified cost_minor as exact integer text with ISO currency, both null when unverified}` | sender or authorized reviewer |
 | `POST` | `/emergency/incidents` and `/emergency/incidents/{id}/{escalate\|acknowledge\|cancel\|close}` | `IncidentDto` etc. | `201`/`200` | `emergency.initiate` etc.; two-person confirmation or recorded exception |
 | `POST` | `/internal/communication/provider-callback/{provider}` | provider payload | `200` | provider signature, account provenance and replay protection only |
 
@@ -393,8 +395,126 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 - **O-81-3** (DECIDED-PENDING-EVIDENCE). Are RTO 4 h / RPO 24 h approved? **Decided value:** Evidence-gated targets only: no RPO or RTO statement until 7 green backup nights and one real-artifact restore on the production project; then claimable only while the heartbeat is green (<= 26 h) and the restore receipt is <= 35 days old with paper dual-running; RTO replaced by the measured drill value plus 50 percent. Evidence that changes it: the 7 nights and the restore receipt (earliest about 2026-12-01).
 - **OWNER-ONLY-ACTIONS** (OWNER-ONLY). Owner-only actions these decisions depend on (not decidable by an agent). **Decided value:** Money, contracts, counsel, secrets, merges, GitHub billing, naming the school and per-change GE approvals stay the owner's acts, with the dates in the record (first: off-site dump copy by 2026-10-10 21:17 CDT; country by 2026-10-16; legal identity by 2026-10-23; TRUST-R1 by 2026-10-30). Stays open, owner-only.
 
+### Decisions applied 2026-11-27
+
+- **FR-022..FR-025 REQUIREMENT IDS** (DECIDED, delegated CTO decision (owner delegation 2026-11-25), reported to the owner). Which existing registered requirement ids may the cross-cutting rows FR-022 to FR-025 cite? **Decided value:** cite an existing registered id only where its acceptance text covers the whole row; no new id is created and `docs/product/PRODUCT_SPEC.md` and the register are unchanged. Applied: none (no row was found fully covered).
+  - **Stays open:** FR-023 (candidate ids `BP-COMMS-PROVIDER-CHANNEL-001` with `BP-BLUEPRINT-0301-R02-AC-001` and `BP-BLUEPRINT-0478-R04-AC-001`; `backend/src/communication/outbox/fr-023-gate-recheck.spec.ts` covers durable acceptance, lease/CAS claim, retry recheck, the relationship, preference, quiet-hours, budget, entitlement and block gates and, since round 2, the reconciliation of an indeterminate row by an authenticated provider status of the same operation, with mutation proofs in `docs/evidence/comms-row-proofs-20261127.md`; the restriction gate is reached only on a hand-set outbox `message_id`, because the spec's outbox row names no message id and the only enqueue path is a non-conversation SMS batch with no message to carry (a conversation dispatch, `POST /communication/dispatches {message_ref}`, is not built); its test stays `NOT_PROVEN`; ids added under SUMMARY ROW IDS below); FR-022 (the cited `BP-BLUEPRINT-0281-R01-AC-001` and `BP-BLUEPRINT-0289-R01-AC-001` name only SMS, push and email and do not cover the row's per-channel provider, legal, privacy, accessibility, cost and outcome semantics; in-app, WhatsApp and voice are not covered; its tests stay `NOT_PROVEN`); FR-024 (no registered id covers it fully); FR-025 (closed by SUMMARY ROW IDS below: ids added, every write path sanitized and the attachment lifecycle enforced, whole-row proof `backend/src/communication/fr-025-whole-row.spec.ts`); FR-016 (the restored-version projection is an undecided design).
+- **SUMMARY ROW IDS** (DECIDED, CTO decision 2026-11-27, supersedes the whole-row coverage test above for summary rows). A summary row whose line carried no id now carries the ids of every requirement it restates, only ids already in this spec or the one the row itself names for the file lifecycle; a row with any sentence that maps to no registered id keeps no ids. **Applied:** FR-025 carries `BP-COMMS-MESSAGE-LIFECYCLE-001` (sentence 1, sanitizer) and `BP-FILE-ATTACH-001` (sentence 2, the [Feature 15](feature-15-durable-process.md) FR-006 file-lifecycle attach requirement the row names); its whole-row proof is `backend/src/communication/fr-025-whole-row.spec.ts`. FR-023 carries `BP-BLUEPRINT-0301-R02-AC-001` and `BP-BLUEPRINT-0478-R04-AC-001` (both restated); it stays `NOT_PROVEN` because the conversation dispatch operation `POST /communication/dispatches` listed in this spec's API table is not built. FR-022 and FR-024 carry no ids: FR-022 sentence 1 (in-app, email, WhatsApp and voice as independent capabilities with their own provider, legal, privacy, accessibility, cost and outcome semantics) and FR-024 sentence 1 (every send, block, report, preference change and moderation step authorized by capability plus relationship, resource and purpose) and sentence 2 (retirement of `communication_role_permissions` as authority) map to no registered id. Mapping: `docs/evidence/rows-rows-b-comms-20261127.md` (Part 2).
+
 
 ---
+
+### FR-006 every reader of a restricted message 2026-12-23
+
+While a message-scope moderation restriction is in force on a conversation
+message, or cannot be decided, every read that returns that message MUST give
+only the permitted projection, its author's reads included: an empty body, no
+attachment file identity or download capability, and `moderated` where the shape
+carries a content type. This covers history and detail reads, every list's last
+message (the parent-teacher list included), a replayed send (the same
+`Idempotency-Key` or `clientMessageId`), the response to an edit and to a
+retried edit, and retained version history.
+
+A stored idempotent response is projected when it is read back. The stored row,
+the replay identity and the single effect do not change: a retry never runs the
+send or edit again, and a failed projection returns an error, never the stored
+body. Lifting the restriction restores the ordinary view.
+
+A moderation capability gives no wider view on these conversation routes;
+evidence is read under the moderation case and evidence-hold operations (FR-004).
+Stored content, versions and held evidence are not changed.
+
+The new-message notification stored for a recipient at send time keeps a preview
+of the body, so it is one of these reads. While the restriction is in force, or
+cannot be decided, the notification list (both routes) and both data exports
+MUST give that notification an empty body. A notification of an unrestricted
+message keeps its preview. The notification records the id of its message, so
+only that message's notification is withheld. A notification stored before it
+did records only its conversation: it is withheld while any message of that
+conversation is under a message-scope restriction in force, because which
+message it previews cannot be decided. Nothing stored is rewritten, so lifting
+the restriction restores the preview. A lookup that fails answers with an error,
+never the stored preview. The push itself carries no message text.
+
+An export answered again from a stored idempotent response (the same
+`Idempotency-Key`) is one of these reads. Its notification bodies are projected
+by the same rule as a first export, the body of a notification that can no
+longer be found is empty, and a lookup that fails answers with an error.
+
+### FR-023 bounded implementation evidence 2026-12-06
+
+The current-state gaps recorded in the 2026-11-27 decisions above are historical,
+not authorization to keep the recovered raw-body request contract. The dispatch
+boundary now accepts `message_ref` and `audience_ref` as the API table requires.
+An immutable backend-held `comm_dispatch_audiences` definition binds its sender,
+tenant, leaf school, conversation, purpose and reviewed locale;
+`comm_dispatch_audience_members` names stored purpose-specific relationships.
+No public definition writer or automatic prototype import is introduced.
+Acceptance reads the canonical `conversation_messages` source, checks current
+sender/recipient participation, derives current recipients and commits its
+sanitized `comm_messages` snapshot, recipient operations, audit and outbox in one
+transaction. The snapshot uses the source message id, so the moderation gate
+is exercised through actual acceptance rather than a hand-set outbox id.
+Under INV-DATA-033, reference-dispatch outbox rows MUST retain only content
+references, never a message body. The forward queue-privacy migration makes
+`body` nullable and enforces NULL for rows naming a recipient operation; legacy raw-SMS batches
+retain their separate non-null body contract. Rechecks resolve content from the
+accepted message scoped by tenant, school, sender and purpose; the worker checks
+the current source against that snapshot and sends the resolved content without
+writing it back to the queue. The controlling privacy cases are in the reference
+acceptance suite and `scripts/comm-dispatch-queue-privacy.pglite.test.mjs` (gate
+`[73]`). Its concurrency fixture locks only when the advisory intent-lock SQL
+actually runs; removal of that lock must fail the concurrent replay proof.
+
+The typed catalogue registers `communication.dispatch.accept`; O-09-1 still
+keeps it disabled, with the registered disabled refusal when unadmitted.
+The portal component remains unmounted under ROUTE_CLASSIFICATION's APP
+composition families. Its contradictory generic portal screen paragraph above
+does not widen that boundary. No grant source, provider or profile is enabled.
+
+**FR-023 effect-time gate meaning (2026-12-23).** For the `restriction` and
+`budget` gates of FR-023:
+
+- `restriction` MUST cover both FR-010 scopes in force: a `message` restriction on
+  the dispatched message, and a `conversation_send` restriction on the sender in
+  the dispatched conversation. Acceptance MUST refuse either with the generic
+  dispatch refusal and write nothing; a queued operation MUST be suppressed as
+  `MODERATION_RESTRICTED` before any provider effect.
+- `budget` MUST mean that the version covering now admits the message's bytes and
+  segments. Budget versions are append-only, so when the covering version is not
+  the one a row was reserved under, the row MUST be sent only if the segments
+  accepted inside the covering period, the segments held by every other unsettled
+  row (queued, leased, dispatching or indeterminate) whenever it was queued, and
+  its own segments together fit the period allowance. A row that settles while the
+  count is read MUST be counted at least once. A dispatching row's segments may
+  already be among the accepted ones, so a refusal that rests only on dispatching
+  rows MUST NOT suppress: nothing is sent, the row returns to the queue with its
+  reservation and is rechecked after the lease period. Any other overflow MUST
+  suppress and release the row as `BUDGET_NOT_CURRENT`, so a lowered allowance or
+  a new period releases queued rows until the remainder fits. Under the reserving
+  version the locked reservation already proves the fit and MUST NOT be counted
+  again.
+
+**PROVISIONAL (owner questions, 2026-12-29).** Three choices in the `budget`
+rule are safe defaults that move no money and await an owner decision: every
+unsettled row, whenever queued, counts at a dispatch-time recount; a refusal that
+rests only on dispatching rows requeues and does not suppress; and concurrent
+workers over an over-committed allowance are neither locked nor ordered, so both
+may suppress. The reservation-time count is unchanged and still counts only rows
+created inside the period, so a row carried over from an earlier period is not
+seen when a new batch reserves.
+
+Local row proofs are
+`backend/src/communication/outbox/comm-dispatch-effect-gates.fr-023.spec.ts`,
+`comm-dispatch-effect-budget.fr-023.spec.ts`,
+`backend/src/communication/outbox/comm-dispatch-reference.fr-023.spec.ts`,
+`comm-dispatch-accept.row-proof-feature-09-fr-023.spec.ts` and
+`fr-023-gate-recheck.spec.ts` in that directory, with real-PostgreSQL and
+separate-process worker-death cases in
+`comm-outbox-worker-death.postgres.integration.spec.ts`. The database/provider
+doubles and isolated migration fixture are not canonical backend, live-provider,
+graph-convergence or release evidence. Whole-feature FR-022/FR-024 coverage is
+not claimed by this bounded FR-023 change.
 
 ## Testing Strategy & Quality Gates
 

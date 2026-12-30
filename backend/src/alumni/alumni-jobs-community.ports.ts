@@ -1,9 +1,16 @@
-import { ConflictException, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  Logger,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../prisma/prisma.service';
+import type { AlumniPolicyPorts } from './governed-policies/governed-policy.ports';
 import { DomainException, ErrorCode } from '../common/errors';
 import { requireTenantId } from '../common/require-tenant-id';
+import { isImpersonatedRequest } from '../common/request-identity';
 import type {
   AlumniJobsCommunityCapability,
   AlumniJobsCommunityFlag,
@@ -27,45 +34,67 @@ import type {
  *  - no messaging provider is approved (O-09-1, OWNER-PROVIDER-001).
  */
 export interface AlumniJobsCommunityPorts {
-  flagEnabled(tenantId: string, flag: AlumniJobsCommunityFlag): Promise<boolean>;
+  flagEnabled(
+    tenantId: string,
+    flag: AlumniJobsCommunityFlag,
+  ): Promise<boolean>;
   hasCapability(
     tenantId: string,
     userId: string,
     organizationId: string,
     capability: AlumniJobsCommunityCapability,
   ): Promise<boolean>;
-  posterVerified(tenantId: string, userId: string, organizationId: string): Promise<boolean>;
-  viewerAudience(tenantId: string, userId: string): Promise<ViewerAudience | null>;
+  posterVerified(
+    tenantId: string,
+    userId: string,
+    organizationId: string,
+  ): Promise<boolean>;
+  viewerAudience(
+    tenantId: string,
+    userId: string,
+  ): Promise<ViewerAudience | null>;
   /** The alumni record the signed-in principal is bound to, if any. */
   viewerAlumniId(tenantId: string, userId: string): Promise<string | null>;
   destinationHostPolicy(
     tenantId: string,
     organizationId: string,
   ): Promise<DestinationHostPolicy | null>;
-  forumBinding(tenantId: string, organizationId: string): Promise<ForumBindingFacts | null>;
+  forumBinding(
+    tenantId: string,
+    organizationId: string,
+  ): Promise<ForumBindingFacts | null>;
   providerApproved(tenantId: string, channel: string): Promise<boolean>;
   /** Provider adapter (sandbox only); a timeout answers INDETERMINATE, never SENT. */
-  deliver(tenantId: string, dispatchId: string, channel: string): Promise<'SENT' | 'INDETERMINATE'>;
+  deliver(
+    tenantId: string,
+    dispatchId: string,
+    channel: string,
+  ): Promise<'SENT' | 'INDETERMINATE'>;
 }
 
-export const ALUMNI_JOBS_COMMUNITY_PORTS = Symbol('ALUMNI_JOBS_COMMUNITY_PORTS');
+export const ALUMNI_JOBS_COMMUNITY_PORTS = Symbol(
+  'ALUMNI_JOBS_COMMUNITY_PORTS',
+);
 
-export const UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS: AlumniJobsCommunityPorts = {
-  flagEnabled: async () => false,
-  hasCapability: async () => false,
-  posterVerified: async () => false,
-  viewerAudience: async () => null,
-  viewerAlumniId: async () => null,
-  destinationHostPolicy: async () => null,
-  forumBinding: async () => null,
-  providerApproved: async () => false,
-  deliver: async () => 'INDETERMINATE',
-};
+export const UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS: AlumniJobsCommunityPorts =
+  {
+    flagEnabled: () => Promise.resolve(false),
+    hasCapability: () => Promise.resolve(false),
+    posterVerified: () => Promise.resolve(false),
+    viewerAudience: () => Promise.resolve(null),
+    viewerAlumniId: () => Promise.resolve(null),
+    destinationHostPolicy: () => Promise.resolve(null),
+    forumBinding: () => Promise.resolve(null),
+    providerApproved: () => Promise.resolve(false),
+    deliver: () => Promise.resolve('INDETERMINATE'),
+  };
 
 export interface AlumniJcDeps {
   prisma: PrismaService;
   audit: AuditService;
   ports: AlumniJobsCommunityPorts;
+  /** Governed quiet-hours access for dispatch; absent means refused. */
+  policyPorts?: AlumniPolicyPorts;
 }
 
 export interface AlumniJcActor {
@@ -76,7 +105,11 @@ export interface AlumniJcActor {
 const signalLogger = new Logger('AlumniJobsCommunitySignals');
 
 /** Signals carry only the signal name and the opaque tenant id (LB-26). */
-export function emitAlumniSignal(signal: AlumniSignal, tenantId: string, value = 1): void {
+export function emitAlumniSignal(
+  signal: AlumniSignal,
+  tenantId: string,
+  value = 1,
+): void {
   signalLogger.warn(JSON.stringify({ signal, tenantId, value }));
 }
 
@@ -107,7 +140,10 @@ export async function requireCapability(
     capability,
   );
   if (!granted) {
-    throw new DomainException(ErrorCode.ALUMNI_CAPABILITY_DENIED, 'Not permitted');
+    throw new DomainException(
+      ErrorCode.ALUMNI_CAPABILITY_DENIED,
+      'Not permitted',
+    );
   }
 }
 
@@ -165,8 +201,17 @@ export function replayOrRefuse<T extends { intent_digest: string }>(
 
 /** Tenant and principal from the authenticated request; never from the body. */
 export function alumniJcActorFrom(req: {
-  user?: { tenant_id?: string | null; sub?: string; userId?: string } | null;
+  user?: {
+    tenant_id?: string | null;
+    sub?: string;
+    userId?: string;
+    actorSub?: string | null;
+    impersonationSessionId?: string | null;
+  } | null;
 }): AlumniJcActor {
+  // `sub` is the impersonated person; their grants are never read.
+  if (isImpersonatedRequest({ user: req.user ?? undefined }))
+    throw new ForbiddenException();
   const userId = req.user?.sub ?? req.user?.userId;
   if (!userId) throw new UnauthorizedException();
   return { tenantId: requireTenantId(req.user?.tenant_id), userId };

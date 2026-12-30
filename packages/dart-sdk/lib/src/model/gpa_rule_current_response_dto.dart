@@ -26,9 +26,9 @@ abstract class GpaRuleCurrentResponseDto
 
   GpaRuleCurrentResponseDto._();
 
-  factory GpaRuleCurrentResponseDto([
-    void updates(GpaRuleCurrentResponseDtoBuilder b),
-  ]) = _$GpaRuleCurrentResponseDto;
+  factory GpaRuleCurrentResponseDto(
+          [void updates(GpaRuleCurrentResponseDtoBuilder b)]) =
+      _$GpaRuleCurrentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GpaRuleCurrentResponseDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$GpaRuleCurrentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     GpaRuleCurrentResponseDto,
-    _$GpaRuleCurrentResponseDto,
+    _$GpaRuleCurrentResponseDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$GpaRuleCurrentResponseDtoSerializer
     GpaRuleCurrentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

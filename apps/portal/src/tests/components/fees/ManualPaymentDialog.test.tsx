@@ -135,11 +135,6 @@ describe('ManualPaymentDialog', () => {
     vi.useRealTimers();
   });
 
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<ManualPaymentDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Record Manual Payment title', () => {
     wrap(<ManualPaymentDialog {...defaultProps} />);
     expect(screen.getByText('Record Manual Payment')).toBeInTheDocument();

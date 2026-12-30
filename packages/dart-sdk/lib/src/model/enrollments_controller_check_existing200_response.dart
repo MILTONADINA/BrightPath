@@ -20,10 +20,8 @@ part 'enrollments_controller_check_existing200_response.g.dart';
 @BuiltValue()
 abstract class EnrollmentsControllerCheckExisting200Response
     implements
-        Built<
-          EnrollmentsControllerCheckExisting200Response,
-          EnrollmentsControllerCheckExisting200ResponseBuilder
-        > {
+        Built<EnrollmentsControllerCheckExisting200Response,
+            EnrollmentsControllerCheckExisting200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class EnrollmentsControllerCheckExisting200Response
 
   EnrollmentsControllerCheckExisting200Response._();
 
-  factory EnrollmentsControllerCheckExisting200Response([
-    void updates(EnrollmentsControllerCheckExisting200ResponseBuilder b),
-  ]) = _$EnrollmentsControllerCheckExisting200Response;
+  factory EnrollmentsControllerCheckExisting200Response(
+          [void updates(
+              EnrollmentsControllerCheckExisting200ResponseBuilder b)]) =
+      _$EnrollmentsControllerCheckExisting200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EnrollmentsControllerCheckExisting200ResponseBuilder b,
-  ) => b;
+          EnrollmentsControllerCheckExisting200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EnrollmentsControllerCheckExisting200Response>
-  get serializer => _$EnrollmentsControllerCheckExisting200ResponseSerializer();
+      get serializer =>
+          _$EnrollmentsControllerCheckExisting200ResponseSerializer();
 }
 
 class _$EnrollmentsControllerCheckExisting200ResponseSerializer
@@ -58,7 +58,7 @@ class _$EnrollmentsControllerCheckExisting200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EnrollmentsControllerCheckExisting200Response,
-    _$EnrollmentsControllerCheckExisting200Response,
+    _$EnrollmentsControllerCheckExisting200Response
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$EnrollmentsControllerCheckExisting200ResponseSerializer
     EnrollmentsControllerCheckExisting200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

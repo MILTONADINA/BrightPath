@@ -14,26 +14,29 @@ part 'web_ceremony_mfa_verify_result_dto.g.dart';
 /// Properties:
 /// * [status]
 /// * [sessionsRevoked] - True when every session was revoked (replacement); sign in again.
+/// * [csrfToken] - Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.
 @BuiltValue()
 abstract class WebCeremonyMfaVerifyResultDto
     implements
-        Built<
-          WebCeremonyMfaVerifyResultDto,
-          WebCeremonyMfaVerifyResultDtoBuilder
-        > {
+        Built<WebCeremonyMfaVerifyResultDto,
+            WebCeremonyMfaVerifyResultDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   WebCeremonyMfaVerifyResultDtoStatusEnum get status;
-  // enum statusEnum {  ACTIVATED,  REPLACED,  };
+  // enum statusEnum {  ACTIVATED,  REPLACED,  VERIFIED,  };
 
   /// True when every session was revoked (replacement); sign in again.
   @BuiltValueField(wireName: r'sessions_revoked')
   bool get sessionsRevoked;
 
+  /// Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.
+  @BuiltValueField(wireName: r'csrfToken')
+  String? get csrfToken;
+
   WebCeremonyMfaVerifyResultDto._();
 
-  factory WebCeremonyMfaVerifyResultDto([
-    void updates(WebCeremonyMfaVerifyResultDtoBuilder b),
-  ]) = _$WebCeremonyMfaVerifyResultDto;
+  factory WebCeremonyMfaVerifyResultDto(
+          [void updates(WebCeremonyMfaVerifyResultDtoBuilder b)]) =
+      _$WebCeremonyMfaVerifyResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyMfaVerifyResultDtoBuilder b) => b;
@@ -48,7 +51,7 @@ class _$WebCeremonyMfaVerifyResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyMfaVerifyResultDto,
-    _$WebCeremonyMfaVerifyResultDto,
+    _$WebCeremonyMfaVerifyResultDto
   ];
 
   @override
@@ -69,6 +72,13 @@ class _$WebCeremonyMfaVerifyResultDtoSerializer
       object.sessionsRevoked,
       specifiedType: const FullType(bool),
     );
+    if (object.csrfToken != null) {
+      yield r'csrfToken';
+      yield serializers.serialize(
+        object.csrfToken,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -77,11 +87,9 @@ class _$WebCeremonyMfaVerifyResultDtoSerializer
     WebCeremonyMfaVerifyResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,9 +107,8 @@ class _$WebCeremonyMfaVerifyResultDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WebCeremonyMfaVerifyResultDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(WebCeremonyMfaVerifyResultDtoStatusEnum),
           ) as WebCeremonyMfaVerifyResultDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -111,6 +118,13 @@ class _$WebCeremonyMfaVerifyResultDtoSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.sessionsRevoked = valueDes;
+          break;
+        case r'csrfToken':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.csrfToken = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -148,6 +162,9 @@ class WebCeremonyMfaVerifyResultDtoStatusEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'REPLACED')
   static const WebCeremonyMfaVerifyResultDtoStatusEnum REPLACED =
       _$webCeremonyMfaVerifyResultDtoStatusEnum_REPLACED;
+  @BuiltValueEnumConst(wireName: r'VERIFIED')
+  static const WebCeremonyMfaVerifyResultDtoStatusEnum VERIFIED =
+      _$webCeremonyMfaVerifyResultDtoStatusEnum_VERIFIED;
 
   static Serializer<WebCeremonyMfaVerifyResultDtoStatusEnum> get serializer =>
       _$webCeremonyMfaVerifyResultDtoStatusEnumSerializer;

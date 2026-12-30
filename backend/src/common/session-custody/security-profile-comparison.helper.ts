@@ -72,7 +72,7 @@ export function compareWithApprovedProfile(
       unbound.push(key);
     } else if (!configured && rule !== undefined) {
       unconfigured.push(key);
-    } else if (configured && rule && !valueSatisfiesRule(eff.value!, rule)) {
+    } else if (configured && rule && !valueSatisfiesRule(eff.value, rule)) {
       outOfSet.push(key);
     }
   }
@@ -84,7 +84,11 @@ export function compareWithApprovedProfile(
   const unsupportedFeatures = (
     profile?.parameters.required_provider_features ?? []
   ).filter((f) => !supported.has(f));
-  const evidenceStale = isEvidenceStale(profile, input.evidenceCreatedAt, input.now);
+  const evidenceStale = isEvidenceStale(
+    profile,
+    input.evidenceCreatedAt,
+    input.now,
+  );
   const profileMissing = profile === null;
   return {
     ok:

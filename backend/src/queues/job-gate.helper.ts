@@ -8,7 +8,11 @@ import {
 } from '../common/graph-workflow-files-offline-jobs-policy-helper';
 import { operationPolicyFor, type JobProvider } from './job-operation-policy';
 import { QUEUE_NAMES } from './queue.constants';
-import { fencedJobUpdate, RELEASED_LEASE, type LeasedJob } from './job-lease.helper';
+import {
+  fencedJobUpdate,
+  RELEASED_LEASE,
+  type LeasedJob,
+} from './job-lease.helper';
 
 /**
  * FR-004: pre-effect gate recheck. Before any external or irreversible effect
@@ -59,7 +63,10 @@ export function isProviderAdmitted(
   return RESTRICTED_PROFILE_PROVIDERS.includes(provider);
 }
 
-async function authorityCurrent(prisma: PrismaService, job: GateJob): Promise<boolean> {
+async function authorityCurrent(
+  prisma: PrismaService,
+  job: GateJob,
+): Promise<boolean> {
   if (!job.tenant_id) {
     // Global jobs are a closed catalogue class: no school scope, no actor.
     return job.organization_id === null && job.actor_user_id === null;
@@ -82,7 +89,12 @@ async function authorityCurrent(prisma: PrismaService, job: GateJob): Promise<bo
         user_id: job.actor_user_id,
         tenant_id: job.tenant_id,
         ...(job.organization_id
-          ? { OR: [{ organization_id: null }, { organization_id: job.organization_id }] }
+          ? {
+              OR: [
+                { organization_id: null },
+                { organization_id: job.organization_id },
+              ],
+            }
           : {}),
       },
       select: { id: true },
@@ -105,7 +117,9 @@ async function entitlementOpen(
   if (!sub) return false;
   if (OPEN_SUBSCRIPTION_STATUSES.has(sub.status)) return true;
   if (sub.status === 'past_due' && sub.current_period_end) {
-    return now.getTime() - sub.current_period_end.getTime() <= PAST_DUE_GRACE_MS;
+    return (
+      now.getTime() - sub.current_period_end.getTime() <= PAST_DUE_GRACE_MS
+    );
   }
   return false;
 }

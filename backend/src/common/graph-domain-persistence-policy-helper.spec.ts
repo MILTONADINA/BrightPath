@@ -65,7 +65,10 @@ describe('graph BPA-DOMAIN-PERSISTENCE D2 policy helper', () => {
       { roles: ['teacher'], settlementState: null },
       intent,
     );
-    expect(out.authority).toEqual({ roles: ['teacher'], settlementState: null });
+    expect(out.authority).toEqual({
+      roles: ['teacher'],
+      settlementState: null,
+    });
     expect(out.intent).toBe(intent);
     expect(out.revalidate).toBe(true);
   });
@@ -73,13 +76,25 @@ describe('graph BPA-DOMAIN-PERSISTENCE D2 policy helper', () => {
   it('BP-BLUEPRINT-0031-001: foreign UUID, null scope and forged class are denied', () => {
     const principal = { tenantId: T_A, organizationIds: [S1] };
     expect(
-      evaluateScopedAccess(principal, { tenantId: T_B, organizationId: S1 }, true),
+      evaluateScopedAccess(
+        principal,
+        { tenantId: T_B, organizationId: S1 },
+        true,
+      ),
     ).toBe('DENY_OPAQUE');
     expect(
-      evaluateScopedAccess(principal, { tenantId: null, organizationId: S1 }, true),
+      evaluateScopedAccess(
+        principal,
+        { tenantId: null, organizationId: S1 },
+        true,
+      ),
     ).toBe('DENY_OPAQUE');
     expect(
-      evaluateScopedAccess(principal, { tenantId: T_A, organizationId: null }, true),
+      evaluateScopedAccess(
+        principal,
+        { tenantId: T_A, organizationId: null },
+        true,
+      ),
     ).toBe('DENY_OPAQUE');
     expect(
       evaluateScopedAccess(
@@ -89,7 +104,11 @@ describe('graph BPA-DOMAIN-PERSISTENCE D2 policy helper', () => {
       ),
     ).toBe('DENY_OPAQUE');
     expect(
-      evaluateScopedAccess(principal, { tenantId: T_A, organizationId: S1 }, true),
+      evaluateScopedAccess(
+        principal,
+        { tenantId: T_A, organizationId: S1 },
+        true,
+      ),
     ).toBe('ALLOW');
   });
 
@@ -100,9 +119,9 @@ describe('graph BPA-DOMAIN-PERSISTENCE D2 policy helper', () => {
     expect(
       sumExactMoney([a, parseExactMoney({ amount: '0.2', currency: 'KES' })]),
     ).toEqual({ amount: '0.3000', currency: 'KES' });
-    expect(
-      sumExactMoney([a, { amount: '1.00', currency: 'UGX' }]),
-    ).toEqual({ error: 'CURRENCY_MIX_REJECTED' });
+    expect(sumExactMoney([a, { amount: '1.00', currency: 'UGX' }])).toEqual({
+      error: 'CURRENCY_MIX_REJECTED',
+    });
     expect(displayCurrency(a, 'NGN')).toBe('KES');
   });
 
@@ -113,9 +132,9 @@ describe('graph BPA-DOMAIN-PERSISTENCE D2 policy helper', () => {
     expect(
       schoolCivilDay(new Date('2026-03-08T07:30:00Z'), 'America/New_York'),
     ).toBe('2026-03-08');
-    expect(schoolCivilDay(new Date('2026-03-08T22:30:00Z'), 'Africa/Nairobi')).toBe(
-      '2026-03-09',
-    );
+    expect(
+      schoolCivilDay(new Date('2026-03-08T22:30:00Z'), 'Africa/Nairobi'),
+    ).toBe('2026-03-09');
     expect(isOffsetInstant('2026-03-08T10:00:00+03:00')).toBe(true);
     expect(isOffsetInstant('2026-03-08T10:00:00')).toBe(false);
     expect(
@@ -160,13 +179,19 @@ describe('graph BPA-DOMAIN-PERSISTENCE D2 policy helper', () => {
       accessPaths: ['tenant_id,enrolment_id'],
       indexedAccessPaths: ['tenant_id,enrolment_id'],
       hasRestorePath: true,
-      scope: { table: 'enrolment_exits', hasTenantId: true, hasOrganizationId: true },
+      scope: {
+        table: 'enrolment_exits',
+        hasTenantId: true,
+        hasOrganizationId: true,
+      },
     };
     expect(reviewMigrationTable(ok)).toEqual([]);
-    expect(reviewMigrationTable({ ...ok, rlsEnabled: false })).toContain('RLS_DISABLED');
-    expect(reviewMigrationTable({ ...ok, hasWithCheckPolicy: false })).toContain(
-      'WITH_CHECK_MISSING',
+    expect(reviewMigrationTable({ ...ok, rlsEnabled: false })).toContain(
+      'RLS_DISABLED',
     );
+    expect(
+      reviewMigrationTable({ ...ok, hasWithCheckPolicy: false }),
+    ).toContain('WITH_CHECK_MISSING');
     expect(reviewMigrationTable({ ...ok, indexedAccessPaths: [] })).toContain(
       'INDEX_MISSING',
     );
@@ -208,19 +233,24 @@ describe('graph BPA-DOMAIN-PERSISTENCE D2 policy helper', () => {
       hasMigrationCases: true,
     };
     expect(reviewJsonExtension(base).ok).toBe(true);
-    const bad = reviewJsonExtension({ ...base, keys: ['amount', 'status', 'role'] });
+    const bad = reviewJsonExtension({
+      ...base,
+      keys: ['amount', 'status', 'role'],
+    });
     expect(bad.ok).toBe(false);
     expect(bad.forbiddenKeys).toEqual(['amount', 'status', 'role']);
-    expect(reviewJsonExtension({ ...base, hasValidator: false }).reasons).toContain(
-      'VALIDATOR_MISSING',
-    );
-    expect(reviewJsonExtension({ ...base, schemaVersion: null }).reasons).toContain(
-      'UNVERSIONED',
-    );
+    expect(
+      reviewJsonExtension({ ...base, hasValidator: false }).reasons,
+    ).toContain('VALIDATOR_MISSING');
+    expect(
+      reviewJsonExtension({ ...base, schemaVersion: null }).reasons,
+    ).toContain('UNVERSIONED');
   });
 
   it('BP-NATIVE-DISTRIBUTION-001: a local green artifact cannot be labelled release-ready', () => {
-    expect(evaluateReleaseLabel('RELEASE_READY', ['signing']).allowed).toBe(false);
+    expect(evaluateReleaseLabel('RELEASE_READY', ['signing']).allowed).toBe(
+      false,
+    );
     expect(evaluateReleaseLabel('PRODUCTION_COMPLETE', []).missing).toEqual([
       'signing',
       'domain',
@@ -239,7 +269,8 @@ describe('graph BPA-DOMAIN-PERSISTENCE D2 policy helper', () => {
     ).toBe(true);
     expect(evaluateReleaseLabel('LOCAL_GREEN', []).allowed).toBe(true);
     expect(
-      authorityFromClientSignal({ kind: 'certificate', valid: true }).grantsAuthority,
+      authorityFromClientSignal({ kind: 'certificate', valid: true })
+        .grantsAuthority,
     ).toBe(false);
   });
 
@@ -265,7 +296,10 @@ describe('graph BPA-DOMAIN-PERSISTENCE D2 policy helper', () => {
         'withdrawal',
         're-entry',
       ]),
-    ).toEqual({ complete: false, missing: ['standing', 'probation', 'deferral'] });
+    ).toEqual({
+      complete: false,
+      missing: ['standing', 'probation', 'deferral'],
+    });
     expect(impliedDecisions('graduation')).not.toContain('probation');
   });
 
@@ -310,14 +344,28 @@ describe('graph BPA-DOMAIN-PERSISTENCE D2 policy helper', () => {
       },
     ];
     expect(
-      resolveTenantOverride({ tenantId: null, organizationId: S1 }, 'k', '2026-07-01', rows),
+      resolveTenantOverride(
+        { tenantId: null, organizationId: S1 },
+        'k',
+        '2026-07-01',
+        rows,
+      ),
     ).toBeNull();
     expect(
-      resolveTenantOverride({ tenantId: T_A, organizationId: S1 }, 'k', '2026-03-01', rows)
-        ?.version,
+      resolveTenantOverride(
+        { tenantId: T_A, organizationId: S1 },
+        'k',
+        '2026-03-01',
+        rows,
+      )?.version,
     ).toBe(1);
     expect(
-      resolveTenantOverride({ tenantId: T_B, organizationId: S1 }, 'k', '2026-07-01', rows),
+      resolveTenantOverride(
+        { tenantId: T_B, organizationId: S1 },
+        'k',
+        '2026-07-01',
+        rows,
+      ),
     ).toBeNull();
   });
 
@@ -327,7 +375,9 @@ describe('graph BPA-DOMAIN-PERSISTENCE D2 policy helper', () => {
     expect(
       decideProvisioning({ state: 'COMMITTED', ...incoming }, incoming),
     ).toEqual({ action: 'REPLAY', state: 'COMMITTED' });
-    expect(decideProvisioning({ state: 'PENDING', ...incoming }, incoming)).toEqual({
+    expect(
+      decideProvisioning({ state: 'PENDING', ...incoming }, incoming),
+    ).toEqual({
       action: 'RESUME',
     });
     expect(
@@ -336,8 +386,8 @@ describe('graph BPA-DOMAIN-PERSISTENCE D2 policy helper', () => {
         { subjectHash: 'h2', requestDigest: 'd1' },
       ),
     ).toEqual({ action: 'REFUSE', reason: 'SUBJECT_MISMATCH' });
-    expect(findPrivilegeInjection({ role: 'owner', country_code: 'KE' })).toEqual([
-      'role',
-    ]);
+    expect(
+      findPrivilegeInjection({ role: 'owner', country_code: 'KE' }),
+    ).toEqual(['role']);
   });
 });

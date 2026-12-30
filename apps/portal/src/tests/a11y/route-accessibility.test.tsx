@@ -1,7 +1,7 @@
 /**
  * Route-level Accessibility Tests
  * Tests critical routes for WCAG 2.2 AA compliance using axe-core
- * 
+ *
  * NOTE: Uses real implementations (no mocks) for production readiness
  */
 
@@ -47,11 +47,9 @@ const renderWithProviders = (component: React.ReactElement) => {
       <CssBaseline />
       <ReduxProvider store={store}>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider defaultTheme="system" storageKey="test-theme">
+          <ThemeProvider defaultTheme="system" storageKey="school-hub-theme">
             <BrowserRouter>
-              <AuthProvider>
-                {component}
-              </AuthProvider>
+              <AuthProvider>{component}</AuthProvider>
             </BrowserRouter>
           </ThemeProvider>
         </QueryClientProvider>
@@ -73,7 +71,7 @@ describe('Route Accessibility Tests', () => {
       const { container } = renderWithProviders(<Auth />);
 
       // Wait for component to fully render
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       const results = await axe(container, {
         rules: {
@@ -91,12 +89,15 @@ describe('Route Accessibility Tests', () => {
 
       // Log violations for debugging
       if (criticalViolations.length > 0) {
-        console.log('Critical violations found:', criticalViolations.map(v => ({
-          id: v.id,
-          impact: v.impact,
-          description: v.description,
-          nodes: v.nodes.length
-        })));
+        console.log(
+          'Critical violations found:',
+          criticalViolations.map((v) => ({
+            id: v.id,
+            impact: v.impact,
+            description: v.description,
+            nodes: v.nodes.length,
+          }))
+        );
       }
 
       expect(criticalViolations.length).toBe(0);
@@ -108,7 +109,7 @@ describe('Route Accessibility Tests', () => {
 
       const results = await axe(container, {
         rules: {
-          'label': { enabled: true },
+          label: { enabled: true },
           'color-contrast': { enabled: false },
         },
       });
@@ -127,7 +128,7 @@ describe('Route Accessibility Tests', () => {
       const results = await axe(container, {
         rules: {
           'focus-order-semantics': { enabled: true },
-          'tabindex': { enabled: true },
+          tabindex: { enabled: true },
           'button-name': { enabled: true },
           'link-name': { enabled: true },
           'color-contrast': { enabled: false },
@@ -135,17 +136,24 @@ describe('Route Accessibility Tests', () => {
       });
 
       const keyboardViolations: AxeViolation[] = results.violations.filter(
-        (v: AxeViolation) => v.id === 'focus-order-semantics' || v.id === 'tabindex' || v.id === 'button-name' || v.id === 'link-name'
+        (v: AxeViolation) =>
+          v.id === 'focus-order-semantics' ||
+          v.id === 'tabindex' ||
+          v.id === 'button-name' ||
+          v.id === 'link-name'
       );
 
       // Log violations for debugging
       if (keyboardViolations.length > 0) {
-        console.log('Keyboard violations found:', keyboardViolations.map(v => ({
-          id: v.id,
-          impact: v.impact,
-          description: v.description,
-          nodes: v.nodes.length
-        })));
+        console.log(
+          'Keyboard violations found:',
+          keyboardViolations.map((v) => ({
+            id: v.id,
+            impact: v.impact,
+            description: v.description,
+            nodes: v.nodes.length,
+          }))
+        );
       }
 
       expect(keyboardViolations.length).toBe(0);
@@ -274,7 +282,7 @@ describe('Route Accessibility Tests', () => {
 
       const results = await axe(container, {
         rules: {
-          'label': { enabled: true },
+          label: { enabled: true },
           'color-contrast': { enabled: false },
         },
       });
@@ -311,7 +319,7 @@ describe('Route Accessibility Tests', () => {
 
       const results = await axe(container, {
         rules: {
-          'label': { enabled: true },
+          label: { enabled: true },
           'color-contrast': { enabled: false },
         },
       });
@@ -326,10 +334,14 @@ describe('Route Accessibility Tests', () => {
   describe('Icon-only buttons', () => {
     it('should detect missing aria-labels on icon buttons', async () => {
       const { container } = render(
-
         <button>
           <svg viewBox="0 0 24 24" width="16" height="16">
-            <path d="M6 18L18 6M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            <path
+              d="M6 18L18 6M6 6l12 12"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
           </svg>
         </button>
       );
@@ -404,13 +416,14 @@ describe('Route Accessibility Tests', () => {
 
       const results = await axe(container, {
         rules: {
-          'label': { enabled: true },
+          label: { enabled: true },
           'color-contrast': { enabled: false },
         },
       });
 
       const formViolations = results.violations.filter(
-        (v: AxeViolation) => v.id === 'label' || v.id === 'select-name' || v.id === 'input-button-name'
+        (v: AxeViolation) =>
+          v.id === 'label' || v.id === 'select-name' || v.id === 'input-button-name'
       );
       expect(formViolations.length).toBe(0);
     });
@@ -430,7 +443,7 @@ describe('Route Accessibility Tests', () => {
       const results = await axe(container, {
         rules: {
           'focus-order-semantics': { enabled: true },
-          'tabindex': { enabled: true },
+          tabindex: { enabled: true },
           'color-contrast': { enabled: false },
         },
       });
@@ -459,7 +472,7 @@ describe('Route Accessibility Tests', () => {
         open: true,
         onOpenChange: vi.fn(),
         invoice: mockInvoice,
-        balance: "1000.00",
+        balance: '1000.00',
       };
       const { baseElement } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
       expect(baseElement.querySelector('[role="dialog"]')).not.toBeNull();
@@ -468,7 +481,7 @@ describe('Route Accessibility Tests', () => {
         rules: {
           'color-contrast': { enabled: false },
           // Disable form label rules for mocked components that don't have full ARIA support
-          'label': { enabled: false },
+          label: { enabled: false },
         },
         tags: ['wcag2a', 'wcag2aa', 'wcag21aa'],
       });
@@ -497,20 +510,21 @@ describe('Route Accessibility Tests', () => {
         open: true,
         onOpenChange: vi.fn(),
         invoice: mockInvoice,
-        balance: "1000.00",
+        balance: '1000.00',
       };
       const { baseElement } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
       expect(baseElement.querySelector('[role="dialog"]')).not.toBeNull();
 
       const results = await axe(baseElement, {
         rules: {
-          'label': { enabled: true },
+          label: { enabled: true },
           'color-contrast': { enabled: false },
         },
       });
 
       const formViolations = results.violations.filter(
-        (v: AxeViolation) => v.id === 'label' || v.id === 'select-name' || v.id === 'input-button-name'
+        (v: AxeViolation) =>
+          v.id === 'label' || v.id === 'select-name' || v.id === 'input-button-name'
       );
       expect(formViolations.length).toBe(0);
     });
@@ -531,7 +545,7 @@ describe('Route Accessibility Tests', () => {
         open: true,
         onOpenChange: vi.fn(),
         invoice: mockInvoice,
-        balance: "1000.00",
+        balance: '1000.00',
       };
       const { baseElement } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
       expect(baseElement.querySelector('[role="dialog"]')).not.toBeNull();
@@ -602,7 +616,10 @@ describe('Route Accessibility Tests', () => {
       });
 
       const tableViolations = results.violations.filter(
-        (v: AxeViolation) => v.id === 'table-fake-caption' || v.id === 'th-has-data-cells' || v.id === 'scope-attr-valid'
+        (v: AxeViolation) =>
+          v.id === 'table-fake-caption' ||
+          v.id === 'th-has-data-cells' ||
+          v.id === 'scope-attr-valid'
       );
       expect(tableViolations.length).toBe(0);
     });

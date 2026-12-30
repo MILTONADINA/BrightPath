@@ -57,11 +57,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CountryPresets', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CountryPresets />);
-    expect(container).toBeTruthy();
-  });
-
   it('lists country presets read-only', () => {
     const { getByText } = wrap(<CountryPresets />);
     expect(getByText('Kenya')).toBeTruthy();

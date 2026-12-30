@@ -6,6 +6,9 @@ import {
   PENDING_MIGRATION,
   requireAppliedSchema,
 } from '../common/pending-schema.helper';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
+import { governedMemberships } from '../departments/school-records/department-membership.readers';
+import { governedSubjectStaffIds } from './subject-assignments/subject-assignment.readers';
 
 /**
  * INV-CONTRACT-008: department-scoped announcements need THREE objects that the
@@ -35,7 +38,14 @@ async function recipientIds(
   tx: Prisma.TransactionClient,
   input: HodAnnouncementInput,
   departmentName: string,
+  governedStaffIds: readonly string[],
 ) {
+  // feature-62 SR-004: governed members and teachers in force, if any.
+  const governed = governedStaffIds.length
+    ? Prisma.sql`OR s.id IN (${Prisma.join(
+        governedStaffIds.map((id) => Prisma.sql`${id}::uuid`),
+      )})`
+    : Prisma.empty;
   const staff =
     input.targetAudience === 'staff' || input.targetAudience === 'all';
   const students =
@@ -63,6 +73,7 @@ async function recipientIds(
             SELECT head_of_department_id FROM public.departments
             WHERE id = ${input.departmentId}::uuid
           )
+          ${governed}
         )
       UNION
       SELECT st.profile_id AS user_id
@@ -116,7 +127,18 @@ export async function createDepartmentAnnouncement(
     PENDING_MIGRATION.HOD_AUTHORITY_AND_SCOPING,
     () =>
       prisma.$transaction(async (tx) => {
-        const recipients = await recipientIds(tx, input, department.name);
+        const members = await governedMemberships(tx, {
+          tenantId: input.tenantId,
+          departmentId: department.id,
+        });
+        const teachers = await governedSubjectStaffIds(
+          tx,
+          input.tenantId,
+          department.id,
+        );
+        const recipients = await recipientIds(tx, input, department.name, [
+          ...new Set([...members.map((m) => m.staff_id), ...teachers]),
+        ]);
         const announcement = await tx.announcements.create({
           data: {
             tenant_id: input.tenantId,
@@ -124,7 +146,8 @@ export async function createDepartmentAnnouncement(
             organization_id: department.organization_id,
             author_id: input.authorId,
             title: input.title,
-            content: input.content,
+            // feature-09 FR-025: the shared allowlisted versioned sanitizer.
+            content: sanitizeStoredRichContent(input.content),
             target_audience: input.targetAudience,
             is_published: true,
             publish_at: new Date(),

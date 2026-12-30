@@ -41,12 +41,26 @@ import 'package:brightpath_api/src/model/publish_placement_requirement_dto.dart'
 import 'package:brightpath_api/src/model/publish_plan_obligations_dto.dart';
 import 'package:brightpath_api/src/model/record_placement_evidence_dto.dart';
 import 'package:brightpath_api/src/model/start_attachment_dto.dart';
+import 'package:brightpath_api/src/model/tvet_assessor_qualification_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/tvet_assessor_qualification_controller_review200_response.dart';
+import 'package:brightpath_api/src/model/tvet_assessor_qualification_controller_submit201_response.dart';
+import 'package:brightpath_api/src/model/tvet_assessor_qualification_request_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_approve_accommodation_dto.dart';
+import 'package:brightpath_api/src/model/tvet_competency_attempts_controller_approve_accommodation201_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_attempts_controller_open_attempt201_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_attempts_controller_record_outcome201_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_award_decision_dto.dart';
+import 'package:brightpath_api/src/model/tvet_competency_awards_controller_decide201_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_awards_controller_get_eligibility200_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_awards_controller_get_progress200_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_create_programme_reference_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_create_unit_version_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_open_attempt_dto.dart';
+import 'package:brightpath_api/src/model/tvet_competency_programmes_controller_create_reference201_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_record_outcome_dto.dart';
+import 'package:brightpath_api/src/model/tvet_competency_units_controller_create_version201_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_units_controller_list_unit_versions200_response.dart';
+import 'package:brightpath_api/src/model/tvet_governed_review_dto.dart';
 import 'package:brightpath_api/src/model/tvet_logbook_attest_controller_attest_entry201_response.dart';
 import 'package:brightpath_api/src/model/tvet_logbook_evidence_controller_attach_evidence201_response.dart';
 import 'package:brightpath_api/src/model/tvet_logbook_evidence_controller_correct_entry201_response.dart';
@@ -68,6 +82,7 @@ import 'package:brightpath_api/src/model/tvet_placement_evidence_controller_reco
 import 'package:brightpath_api/src/model/tvet_placement_log_sync_entry_dto.dart';
 import 'package:brightpath_api/src/model/tvet_placement_outcome_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_outcome_controller_record201_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_record_request_dto.dart';
 import 'package:brightpath_api/src/model/tvet_placement_result_appeal_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_result_appeal_controller_open201_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_result_controller_history200_response.dart';
@@ -119,10 +134,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/equipment';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -134,13 +155,14 @@ class TVETApi {
 
     try {
       const _type = FullType(CreateTvetEquipmentDto);
-      _bodyData = _serializers.serialize(
-        createTvetEquipmentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createTvetEquipmentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -185,10 +207,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/equipment';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -198,10 +226,7 @@ class TVETApi {
     final _queryParameters = <String, dynamic>{
       if (workshopId != null)
         r'workshopId': encodeQueryParameter(
-          _serializers,
-          workshopId,
-          const FullType(String),
-        ),
+            _serializers, workshopId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -243,21 +268,22 @@ class TVETApi {
   }) async {
     final _path = r'/api/v1/tvet/equipment/{equipmentId}/maintenance'
         .replaceAll(
-          '{'
-          r'equipmentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            equipmentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'equipmentId' '}',
+            encodeQueryParameter(
+                    _serializers, equipmentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -269,13 +295,14 @@ class TVETApi {
 
     try {
       const _type = FullType(LogEquipmentMaintenanceDto);
-      _bodyData = _serializers.serialize(
-        logEquipmentMaintenanceDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(logEquipmentMaintenanceDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -320,10 +347,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/assessments';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -335,13 +368,14 @@ class TVETApi {
 
     try {
       const _type = FullType(CreateCompetencyAssessmentDto);
-      _bodyData = _serializers.serialize(
-        createCompetencyAssessmentDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createCompetencyAssessmentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -385,17 +419,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/assessments/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -449,10 +487,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/assessments';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -462,40 +506,22 @@ class TVETApi {
     final _queryParameters = <String, dynamic>{
       if (studentId != null)
         r'studentId': encodeQueryParameter(
-          _serializers,
-          studentId,
-          const FullType(String),
-        ),
+            _serializers, studentId, const FullType(String)),
       if (unitId != null)
-        r'unitId': encodeQueryParameter(
-          _serializers,
-          unitId,
-          const FullType(String),
-        ),
+        r'unitId':
+            encodeQueryParameter(_serializers, unitId, const FullType(String)),
       if (assessorId != null)
         r'assessorId': encodeQueryParameter(
-          _serializers,
-          assessorId,
-          const FullType(String),
-        ),
+            _serializers, assessorId, const FullType(String)),
       if (result != null)
-        r'result': encodeQueryParameter(
-          _serializers,
-          result,
-          const FullType(String),
-        ),
+        r'result':
+            encodeQueryParameter(_serializers, result, const FullType(String)),
       if (fromDate != null)
         r'fromDate': encodeQueryParameter(
-          _serializers,
-          fromDate,
-          const FullType(String),
-        ),
+            _serializers, fromDate, const FullType(String)),
       if (toDate != null)
-        r'toDate': encodeQueryParameter(
-          _serializers,
-          toDate,
-          const FullType(String),
-        ),
+        r'toDate':
+            encodeQueryParameter(_serializers, toDate, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -536,21 +562,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/students/{studentId}/progress'.replaceAll(
-      '{'
-      r'studentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'studentId' '}',
+        encodeQueryParameter(_serializers, studentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -558,11 +584,8 @@ class TVETApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'programId': encodeQueryParameter(
-        _serializers,
-        programId,
-        const FullType(String),
-      ),
+      r'programId':
+          encodeQueryParameter(_serializers, programId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -604,17 +627,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/assessments/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -626,13 +653,14 @@ class TVETApi {
 
     try {
       const _type = FullType(UpdateCompetencyAssessmentDto);
-      _bodyData = _serializers.serialize(
-        updateCompetencyAssessmentDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateCompetencyAssessmentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -649,6 +677,327 @@ class TVETApi {
     );
 
     return _response;
+  }
+
+  /// List assessor qualification requests
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId]
+  /// * [afterId]
+  /// * [limit]
+  /// * [own]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetAssessorQualificationControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetAssessorQualificationControllerList200Response>>
+      tvetAssessorQualificationControllerList({
+    required String organizationId,
+    String? afterId,
+    num? limit,
+    String? own,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tvet/assessor-qualification-requests';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'organization_id': encodeQueryParameter(
+          _serializers, organizationId, const FullType(String)),
+      if (afterId != null)
+        r'after_id':
+            encodeQueryParameter(_serializers, afterId, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (own != null)
+        r'own': encodeQueryParameter(_serializers, own, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetAssessorQualificationControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetAssessorQualificationControllerList200Response),
+            ) as TvetAssessorQualificationControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetAssessorQualificationControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Publish or reject a qualification request
+  ///
+  ///
+  /// Parameters:
+  /// * [requestId]
+  /// * [tvetGovernedReviewDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetAssessorQualificationControllerReview200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetAssessorQualificationControllerReview200Response>>
+      tvetAssessorQualificationControllerReview({
+    required String requestId,
+    required TvetGovernedReviewDto tvetGovernedReviewDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/tvet/assessor-qualification-requests/{requestId}/review'
+            .replaceAll(
+                '{' r'requestId' '}',
+                encodeQueryParameter(
+                        _serializers, requestId, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(TvetGovernedReviewDto);
+      _bodyData =
+          _serializers.serialize(tvetGovernedReviewDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetAssessorQualificationControllerReview200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetAssessorQualificationControllerReview200Response),
+            ) as TvetAssessorQualificationControllerReview200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetAssessorQualificationControllerReview200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Draft an assessor qualification change
+  ///
+  ///
+  /// Parameters:
+  /// * [tvetAssessorQualificationRequestDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetAssessorQualificationControllerSubmit201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetAssessorQualificationControllerSubmit201Response>>
+      tvetAssessorQualificationControllerSubmit({
+    required TvetAssessorQualificationRequestDto
+        tvetAssessorQualificationRequestDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tvet/assessor-qualification-requests';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(TvetAssessorQualificationRequestDto);
+      _bodyData = _serializers.serialize(tvetAssessorQualificationRequestDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetAssessorQualificationControllerSubmit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetAssessorQualificationControllerSubmit201Response),
+            ) as TvetAssessorQualificationControllerSubmit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetAssessorQualificationControllerSubmit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Approve an attachment placement (idempotent by intent_id; checks base_version and proposer)
@@ -677,17 +1026,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/approve'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -699,13 +1052,14 @@ class TVETApi {
 
     try {
       const _type = FullType(ApproveAttachmentDto);
-      _bodyData = _serializers.serialize(
-        approveAttachmentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(approveAttachmentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -751,17 +1105,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/complete'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -773,13 +1131,14 @@ class TVETApi {
 
     try {
       const _type = FullType(CompleteAttachmentDto);
-      _bodyData = _serializers.serialize(
-        completeAttachmentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(completeAttachmentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -825,17 +1184,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/grade'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -847,13 +1210,14 @@ class TVETApi {
 
     try {
       const _type = FullType(GradeAttachmentDto);
-      _bodyData = _serializers.serialize(
-        gradeAttachmentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(gradeAttachmentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -898,17 +1262,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/start'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -920,13 +1288,14 @@ class TVETApi {
 
     try {
       const _type = FullType(StartAttachmentDto);
-      _bodyData = _serializers.serialize(
-        startAttachmentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(startAttachmentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -971,10 +1340,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/attachments';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -986,13 +1361,14 @@ class TVETApi {
 
     try {
       const _type = FullType(CreateAttachmentDto);
-      _bodyData = _serializers.serialize(
-        createAttachmentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createAttachmentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1035,17 +1411,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1097,10 +1477,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/attachments';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1110,34 +1496,19 @@ class TVETApi {
     final _queryParameters = <String, dynamic>{
       if (studentId != null)
         r'studentId': encodeQueryParameter(
-          _serializers,
-          studentId,
-          const FullType(String),
-        ),
+            _serializers, studentId, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
       if (supervisorId != null)
         r'supervisorId': encodeQueryParameter(
-          _serializers,
-          supervisorId,
-          const FullType(String),
-        ),
+            _serializers, supervisorId, const FullType(String)),
       if (upcoming != null)
         r'upcoming': encodeQueryParameter(
-          _serializers,
-          upcoming,
-          const FullType(String),
-        ),
+            _serializers, upcoming, const FullType(String)),
       if (ongoing != null)
-        r'ongoing': encodeQueryParameter(
-          _serializers,
-          ongoing,
-          const FullType(String),
-        ),
+        r'ongoing':
+            encodeQueryParameter(_serializers, ongoing, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1178,17 +1549,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1200,13 +1575,14 @@ class TVETApi {
 
     try {
       const _type = FullType(UpdateAttachmentDto);
-      _bodyData = _serializers.serialize(
-        updateAttachmentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateAttachmentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1237,11 +1613,14 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyAttemptsControllerApproveAccommodation201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyAttemptsControllerApproveAccommodation({
+  Future<
+          Response<
+              TvetCompetencyAttemptsControllerApproveAccommodation201Response>>
+      tvetCompetencyAttemptsControllerApproveAccommodation({
     required TvetCompetencyApproveAccommodationDto
-    tvetCompetencyApproveAccommodationDto,
+        tvetCompetencyApproveAccommodationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1252,10 +1631,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/accommodations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1267,13 +1652,14 @@ class TVETApi {
 
     try {
       const _type = FullType(TvetCompetencyApproveAccommodationDto);
-      _bodyData = _serializers.serialize(
-        tvetCompetencyApproveAccommodationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tvetCompetencyApproveAccommodationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1289,7 +1675,39 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyAttemptsControllerApproveAccommodation201Response?
+        _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetCompetencyAttemptsControllerApproveAccommodation201Response),
+            ) as TvetCompetencyAttemptsControllerApproveAccommodation201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+        TvetCompetencyAttemptsControllerApproveAccommodation201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Open an assessment attempt under the reassessment policy
@@ -1306,9 +1724,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyAttemptsControllerOpenAttempt201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyAttemptsControllerOpenAttempt({
+  Future<Response<TvetCompetencyAttemptsControllerOpenAttempt201Response>>
+      tvetCompetencyAttemptsControllerOpenAttempt({
     required String studentId,
     required String unitKey,
     required TvetCompetencyOpenAttemptDto tvetCompetencyOpenAttemptDto,
@@ -1321,31 +1740,26 @@ class TVETApi {
   }) async {
     final _path = r'/api/v1/tvet/students/{studentId}/units/{unitKey}/attempts'
         .replaceAll(
-          '{'
-          r'studentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            studentId,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'studentId' '}',
+            encodeQueryParameter(
+                    _serializers, studentId, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'unitKey'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            unitKey,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'unitKey' '}',
+            encodeQueryParameter(_serializers, unitKey, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1357,13 +1771,14 @@ class TVETApi {
 
     try {
       const _type = FullType(TvetCompetencyOpenAttemptDto);
-      _bodyData = _serializers.serialize(
-        tvetCompetencyOpenAttemptDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tvetCompetencyOpenAttemptDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1379,7 +1794,37 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyAttemptsControllerOpenAttempt201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetCompetencyAttemptsControllerOpenAttempt201Response),
+            ) as TvetCompetencyAttemptsControllerOpenAttempt201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyAttemptsControllerOpenAttempt201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record one immutable component outcome in the rule vocabulary
@@ -1395,9 +1840,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyAttemptsControllerRecordOutcome201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyAttemptsControllerRecordOutcome({
+  Future<Response<TvetCompetencyAttemptsControllerRecordOutcome201Response>>
+      tvetCompetencyAttemptsControllerRecordOutcome({
     required String attemptId,
     required TvetCompetencyRecordOutcomeDto tvetCompetencyRecordOutcomeDto,
     CancelToken? cancelToken,
@@ -1408,21 +1854,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attempts/{attemptId}/components'.replaceAll(
-      '{'
-      r'attemptId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        attemptId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'attemptId' '}',
+        encodeQueryParameter(_serializers, attemptId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1434,13 +1880,14 @@ class TVETApi {
 
     try {
       const _type = FullType(TvetCompetencyRecordOutcomeDto);
-      _bodyData = _serializers.serialize(
-        tvetCompetencyRecordOutcomeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tvetCompetencyRecordOutcomeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1456,7 +1903,37 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyAttemptsControllerRecordOutcome201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetCompetencyAttemptsControllerRecordOutcome201Response),
+            ) as TvetCompetencyAttemptsControllerRecordOutcome201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyAttemptsControllerRecordOutcome201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a human award decision; corrections and withdrawals supersede
@@ -1472,9 +1949,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyAwardsControllerDecide201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyAwardsControllerDecide({
+  Future<Response<TvetCompetencyAwardsControllerDecide201Response>>
+      tvetCompetencyAwardsControllerDecide({
     required String studentId,
     required TvetCompetencyAwardDecisionDto tvetCompetencyAwardDecisionDto,
     CancelToken? cancelToken,
@@ -1486,21 +1964,22 @@ class TVETApi {
   }) async {
     final _path = r'/api/v1/tvet/students/{studentId}/awards/decisions'
         .replaceAll(
-          '{'
-          r'studentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            studentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'studentId' '}',
+            encodeQueryParameter(
+                    _serializers, studentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1512,13 +1991,14 @@ class TVETApi {
 
     try {
       const _type = FullType(TvetCompetencyAwardDecisionDto);
-      _bodyData = _serializers.serialize(
-        tvetCompetencyAwardDecisionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tvetCompetencyAwardDecisionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1534,7 +2014,37 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyAwardsControllerDecide201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetCompetencyAwardsControllerDecide201Response),
+            ) as TvetCompetencyAwardsControllerDecide201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyAwardsControllerDecide201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Award eligibility under the rule in force, or no_rule (never issues)
@@ -1553,9 +2063,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyAwardsControllerGetEligibility200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyAwardsControllerGetEligibility({
+  Future<Response<TvetCompetencyAwardsControllerGetEligibility200Response>>
+      tvetCompetencyAwardsControllerGetEligibility({
     required String studentId,
     required String organizationId,
     required String programId,
@@ -1570,21 +2081,22 @@ class TVETApi {
   }) async {
     final _path = r'/api/v1/tvet/students/{studentId}/awards/eligibility'
         .replaceAll(
-          '{'
-          r'studentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            studentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'studentId' '}',
+            encodeQueryParameter(
+                    _serializers, studentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1593,23 +2105,14 @@ class TVETApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
-      r'program_id': encodeQueryParameter(
-        _serializers,
-        programId,
-        const FullType(String),
-      ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      r'program_id':
+          encodeQueryParameter(_serializers, programId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1621,7 +2124,37 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyAwardsControllerGetEligibility200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetCompetencyAwardsControllerGetEligibility200Response),
+            ) as TvetCompetencyAwardsControllerGetEligibility200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyAwardsControllerGetEligibility200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Competency projection: denominator, rule versions, per-state counts, formula
@@ -1640,9 +2173,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyAwardsControllerGetProgress200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyAwardsControllerGetProgress({
+  Future<Response<TvetCompetencyAwardsControllerGetProgress200Response>>
+      tvetCompetencyAwardsControllerGetProgress({
     required String studentId,
     required String organizationId,
     required String programId,
@@ -1657,21 +2191,22 @@ class TVETApi {
   }) async {
     final _path = r'/api/v1/tvet/students/{studentId}/competency-progress'
         .replaceAll(
-          '{'
-          r'studentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            studentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'studentId' '}',
+            encodeQueryParameter(
+                    _serializers, studentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1680,23 +2215,14 @@ class TVETApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
-      r'program_id': encodeQueryParameter(
-        _serializers,
-        programId,
-        const FullType(String),
-      ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      r'program_id':
+          encodeQueryParameter(_serializers, programId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1708,7 +2234,37 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyAwardsControllerGetProgress200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetCompetencyAwardsControllerGetProgress200Response),
+            ) as TvetCompetencyAwardsControllerGetProgress200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyAwardsControllerGetProgress200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Reference an exact unit version from a programme
@@ -1724,12 +2280,13 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyProgrammesControllerCreateReference201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyProgrammesControllerCreateReference({
+  Future<Response<TvetCompetencyProgrammesControllerCreateReference201Response>>
+      tvetCompetencyProgrammesControllerCreateReference({
     required String programId,
     required TvetCompetencyCreateProgrammeReferenceDto
-    tvetCompetencyCreateProgrammeReferenceDto,
+        tvetCompetencyCreateProgrammeReferenceDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1739,21 +2296,22 @@ class TVETApi {
   }) async {
     final _path = r'/api/v1/tvet/programs/{programId}/unit-references'
         .replaceAll(
-          '{'
-          r'programId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            programId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'programId' '}',
+            encodeQueryParameter(
+                    _serializers, programId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1766,12 +2324,14 @@ class TVETApi {
     try {
       const _type = FullType(TvetCompetencyCreateProgrammeReferenceDto);
       _bodyData = _serializers.serialize(
-        tvetCompetencyCreateProgrammeReferenceDto,
-        specifiedType: _type,
-      );
+          tvetCompetencyCreateProgrammeReferenceDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1787,7 +2347,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyProgrammesControllerCreateReference201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetCompetencyProgrammesControllerCreateReference201Response),
+            ) as TvetCompetencyProgrammesControllerCreateReference201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+        TvetCompetencyProgrammesControllerCreateReference201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create or supersede an immutable competency-unit version
@@ -1803,12 +2394,13 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyUnitsControllerCreateVersion201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyUnitsControllerCreateVersion({
+  Future<Response<TvetCompetencyUnitsControllerCreateVersion201Response>>
+      tvetCompetencyUnitsControllerCreateVersion({
     required String unitKey,
     required TvetCompetencyCreateUnitVersionDto
-    tvetCompetencyCreateUnitVersionDto,
+        tvetCompetencyCreateUnitVersionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1818,21 +2410,21 @@ class TVETApi {
   }) async {
     final _path = r'/api/v1/tvet/competency-units/{unitKey}/versions'
         .replaceAll(
-          '{'
-          r'unitKey'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            unitKey,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'unitKey' '}',
+            encodeQueryParameter(_serializers, unitKey, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1844,13 +2436,14 @@ class TVETApi {
 
     try {
       const _type = FullType(TvetCompetencyCreateUnitVersionDto);
-      _bodyData = _serializers.serialize(
-        tvetCompetencyCreateUnitVersionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tvetCompetencyCreateUnitVersionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1866,7 +2459,37 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyUnitsControllerCreateVersion201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetCompetencyUnitsControllerCreateVersion201Response),
+            ) as TvetCompetencyUnitsControllerCreateVersion201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyUnitsControllerCreateVersion201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List the versions of one competency unit (paged, max 100)
@@ -1884,9 +2507,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyUnitsControllerListUnitVersions200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyUnitsControllerListUnitVersions({
+  Future<Response<TvetCompetencyUnitsControllerListUnitVersions200Response>>
+      tvetCompetencyUnitsControllerListUnitVersions({
     required String unitKey,
     required String organizationId,
     num? page = 1,
@@ -1900,21 +2524,21 @@ class TVETApi {
   }) async {
     final _path = r'/api/v1/tvet/competency-units/{unitKey}/versions'
         .replaceAll(
-          '{'
-          r'unitKey'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            unitKey,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'unitKey' '}',
+            encodeQueryParameter(_serializers, unitKey, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1923,18 +2547,12 @@ class TVETApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1946,7 +2564,37 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyUnitsControllerListUnitVersions200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetCompetencyUnitsControllerListUnitVersions200Response),
+            ) as TvetCompetencyUnitsControllerListUnitVersions200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyUnitsControllerListUnitVersions200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List competency-unit versions of a school (empty catalogue is valid)
@@ -1963,9 +2611,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyUnitsControllerListUnitVersions200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyUnitsControllerListVersions({
+  Future<Response<TvetCompetencyUnitsControllerListUnitVersions200Response>>
+      tvetCompetencyUnitsControllerListVersions({
     required String organizationId,
     num? page = 1,
     num? limit = 50,
@@ -1979,10 +2628,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/competency-unit-versions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1991,18 +2646,12 @@ class TVETApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2014,7 +2663,37 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyUnitsControllerListUnitVersions200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetCompetencyUnitsControllerListUnitVersions200Response),
+            ) as TvetCompetencyUnitsControllerListUnitVersions200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyUnitsControllerListUnitVersions200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a competency unit
@@ -2043,10 +2722,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/competency-units';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2058,13 +2743,14 @@ class TVETApi {
 
     try {
       const _type = FullType(CreateCompetencyUnitDto);
-      _bodyData = _serializers.serialize(
-        createCompetencyUnitDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createCompetencyUnitDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2108,17 +2794,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/competency-units/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2170,10 +2860,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/competency-units';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2182,35 +2878,20 @@ class TVETApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (programId != null)
         r'programId': encodeQueryParameter(
-          _serializers,
-          programId,
-          const FullType(String),
-        ),
+            _serializers, programId, const FullType(String)),
       if (level != null)
-        r'level': encodeQueryParameter(
-          _serializers,
-          level,
-          const FullType(String),
-        ),
+        r'level':
+            encodeQueryParameter(_serializers, level, const FullType(String)),
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2249,17 +2930,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/competency-units/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2304,17 +2989,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/competency-units/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2326,13 +3015,14 @@ class TVETApi {
 
     try {
       const _type = FullType(UpdateCompetencyUnitDto);
-      _bodyData = _serializers.serialize(
-        updateCompetencyUnitDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateCompetencyUnitDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2377,21 +3067,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/equipment/{equipmentId}'.replaceAll(
-      '{'
-      r'equipmentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        equipmentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'equipmentId' '}',
+        encodeQueryParameter(_serializers, equipmentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2403,13 +3093,14 @@ class TVETApi {
 
     try {
       const _type = FullType(UpdateTvetEquipmentDto);
-      _bodyData = _serializers.serialize(
-        updateTvetEquipmentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateTvetEquipmentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2454,10 +3145,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/partners';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2469,13 +3166,14 @@ class TVETApi {
 
     try {
       const _type = FullType(CreatePartnerDto);
-      _bodyData = _serializers.serialize(
-        createPartnerDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createPartnerDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2520,10 +3218,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/trades';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2538,7 +3242,10 @@ class TVETApi {
       _bodyData = _serializers.serialize(createTradeDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2581,17 +3288,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/partners/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2633,17 +3344,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/trades/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2685,17 +3400,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/partners/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2741,10 +3460,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/partners';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2753,17 +3478,11 @@ class TVETApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2802,17 +3521,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/trades/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2858,10 +3581,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/trades';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2870,17 +3599,11 @@ class TVETApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2921,17 +3644,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/partners/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2943,13 +3670,14 @@ class TVETApi {
 
     try {
       const _type = FullType(UpdatePartnerDto);
-      _bodyData = _serializers.serialize(
-        updatePartnerDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updatePartnerDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2994,17 +3722,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/trades/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3019,7 +3751,10 @@ class TVETApi {
       _bodyData = _serializers.serialize(updateTradeDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3062,10 +3797,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/instructors/workload';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3113,10 +3854,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/placements';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3125,23 +3872,14 @@ class TVETApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3172,7 +3910,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetLogbookAttestControllerAttestEntry201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetLogbookAttestControllerAttestEntry201Response>>
-  tvetLogbookAttestControllerAttestEntry({
+      tvetLogbookAttestControllerAttestEntry({
     required String id,
     required AttestLogbookEntryDto attestLogbookEntryDto,
     CancelToken? cancelToken,
@@ -3183,17 +3921,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/logbook/{id}/attest'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3205,13 +3947,14 @@ class TVETApi {
 
     try {
       const _type = FullType(AttestLogbookEntryDto);
-      _bodyData = _serializers.serialize(
-        attestLogbookEntryDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(attestLogbookEntryDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3236,8 +3979,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetLogbookAttestControllerAttestEntry201Response,
-              ),
+                  TvetLogbookAttestControllerAttestEntry201Response),
             ) as TvetLogbookAttestControllerAttestEntry201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3287,21 +4029,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{attachmentId}/logbook'.replaceAll(
-      '{'
-      r'attachmentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        attachmentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'attachmentId' '}',
+        encodeQueryParameter(_serializers, attachmentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3313,13 +4055,14 @@ class TVETApi {
 
     try {
       const _type = FullType(CreateLogbookEntryDto);
-      _bodyData = _serializers.serialize(
-        createLogbookEntryDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createLogbookEntryDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3362,17 +4105,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/logbook/{id}/approve'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3414,21 +4161,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{attachmentId}/logbook'.replaceAll(
-      '{'
-      r'attachmentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        attachmentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'attachmentId' '}',
+        encodeQueryParameter(_serializers, attachmentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3470,10 +4217,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/instructor/trainee-count';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3515,10 +4268,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/instructor/units';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3560,10 +4319,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/instructor/pending-assessments';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3605,10 +4370,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/logbooks/pending-count';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3652,17 +4423,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/logbook/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3674,13 +4449,14 @@ class TVETApi {
 
     try {
       const _type = FullType(UpdateLogbookEntryDto);
-      _bodyData = _serializers.serialize(
-        updateLogbookEntryDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateLogbookEntryDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3725,10 +4501,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/logbook-entries';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3740,13 +4522,14 @@ class TVETApi {
 
     try {
       const _type = FullType(CreateLogbookEntriesDto);
-      _bodyData = _serializers.serialize(
-        createLogbookEntriesDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createLogbookEntriesDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3781,7 +4564,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetLogbookEvidenceControllerAttachEvidence201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetLogbookEvidenceControllerAttachEvidence201Response>>
-  tvetLogbookEvidenceControllerAttachEvidence({
+      tvetLogbookEvidenceControllerAttachEvidence({
     required String id,
     required AttachLogbookEvidenceDto attachLogbookEvidenceDto,
     CancelToken? cancelToken,
@@ -3792,17 +4575,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/logbook/{id}/evidence'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3814,13 +4601,14 @@ class TVETApi {
 
     try {
       const _type = FullType(AttachLogbookEvidenceDto);
-      _bodyData = _serializers.serialize(
-        attachLogbookEvidenceDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(attachLogbookEvidenceDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3845,8 +4633,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetLogbookEvidenceControllerAttachEvidence201Response,
-              ),
+                  TvetLogbookEvidenceControllerAttachEvidence201Response),
             ) as TvetLogbookEvidenceControllerAttachEvidence201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3886,7 +4673,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetLogbookEvidenceControllerCorrectEntry201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetLogbookEvidenceControllerCorrectEntry201Response>>
-  tvetLogbookEvidenceControllerCorrectEntry({
+      tvetLogbookEvidenceControllerCorrectEntry({
     required String id,
     required CorrectLogbookEntryDto correctLogbookEntryDto,
     CancelToken? cancelToken,
@@ -3897,17 +4684,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/logbook/{id}/correct'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3919,13 +4710,14 @@ class TVETApi {
 
     try {
       const _type = FullType(CorrectLogbookEntryDto);
-      _bodyData = _serializers.serialize(
-        correctLogbookEntryDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(correctLogbookEntryDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3950,8 +4742,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetLogbookEvidenceControllerCorrectEntry201Response,
-              ),
+                  TvetLogbookEvidenceControllerCorrectEntry201Response),
             ) as TvetLogbookEvidenceControllerCorrectEntry201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3992,7 +4783,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetLogbookSyncControllerDeviceAcks200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetLogbookSyncControllerDeviceAcks200Response>>
-  tvetLogbookSyncControllerDeviceAcks({
+      tvetLogbookSyncControllerDeviceAcks({
     required String attachmentId,
     num? page = 1,
     num? limit = 100,
@@ -4005,21 +4796,22 @@ class TVETApi {
   }) async {
     final _path = r'/api/v1/tvet/attachments/{attachmentId}/log-sync/devices'
         .replaceAll(
-          '{'
-          r'attachmentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            attachmentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'attachmentId' '}',
+            encodeQueryParameter(
+                    _serializers, attachmentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4030,11 +4822,8 @@ class TVETApi {
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4055,8 +4844,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetLogbookSyncControllerDeviceAcks200Response,
-              ),
+                  TvetLogbookSyncControllerDeviceAcks200Response),
             ) as TvetLogbookSyncControllerDeviceAcks200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4096,7 +4884,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetLogbookSyncControllerSync200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetLogbookSyncControllerSync200Response>>
-  tvetLogbookSyncControllerSync({
+      tvetLogbookSyncControllerSync({
     required String attachmentId,
     required TvetPlacementLogSyncEntryDto tvetPlacementLogSyncEntryDto,
     CancelToken? cancelToken,
@@ -4108,21 +4896,22 @@ class TVETApi {
   }) async {
     final _path = r'/api/v1/tvet/attachments/{attachmentId}/log-sync'
         .replaceAll(
-          '{'
-          r'attachmentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            attachmentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'attachmentId' '}',
+            encodeQueryParameter(
+                    _serializers, attachmentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4134,13 +4923,14 @@ class TVETApi {
 
     try {
       const _type = FullType(TvetPlacementLogSyncEntryDto);
-      _bodyData = _serializers.serialize(
-        tvetPlacementLogSyncEntryDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tvetPlacementLogSyncEntryDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4164,9 +4954,8 @@ class TVETApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TvetLogbookSyncControllerSync200Response,
-              ),
+              specifiedType:
+                  const FullType(TvetLogbookSyncControllerSync200Response),
             ) as TvetLogbookSyncControllerSync200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4206,7 +4995,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementAssessmentControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementAssessmentControllerRecord201Response>>
-  tvetPlacementAssessmentControllerRecord({
+      tvetPlacementAssessmentControllerRecord({
     required String id,
     required PlacementAssessmentSubmissionDto placementAssessmentSubmissionDto,
     CancelToken? cancelToken,
@@ -4217,17 +5006,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/assessments'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4239,13 +5032,14 @@ class TVETApi {
 
     try {
       const _type = FullType(PlacementAssessmentSubmissionDto);
-      _bodyData = _serializers.serialize(
-        placementAssessmentSubmissionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(placementAssessmentSubmissionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4270,8 +5064,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementAssessmentControllerRecord201Response,
-              ),
+                  TvetPlacementAssessmentControllerRecord201Response),
             ) as TvetPlacementAssessmentControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4310,7 +5103,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementAssessmentSchemaControllerCurrent200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementAssessmentSchemaControllerCurrent200Response>>
-  tvetPlacementAssessmentSchemaControllerCurrent({
+      tvetPlacementAssessmentSchemaControllerCurrent({
     required String programId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4319,23 +5112,25 @@ class TVETApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/tvet/programs/{programId}/placement-assessment-schemas/current'
-        .replaceAll(
-          '{'
-          r'programId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            programId,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/tvet/programs/{programId}/placement-assessment-schemas/current'
+            .replaceAll(
+                '{' r'programId' '}',
+                encodeQueryParameter(
+                        _serializers, programId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4359,8 +5154,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementAssessmentSchemaControllerCurrent200Response,
-              ),
+                  TvetPlacementAssessmentSchemaControllerCurrent200Response),
             ) as TvetPlacementAssessmentSchemaControllerCurrent200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4400,7 +5194,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementAssessmentSchemaControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementAssessmentSchemaControllerPublish201Response>>
-  tvetPlacementAssessmentSchemaControllerPublish({
+      tvetPlacementAssessmentSchemaControllerPublish({
     required String programId,
     required PlacementAssessmentSchemaDto placementAssessmentSchemaDto,
     CancelToken? cancelToken,
@@ -4413,21 +5207,22 @@ class TVETApi {
     final _path =
         r'/api/v1/tvet/programs/{programId}/placement-assessment-schemas'
             .replaceAll(
-              '{'
-              r'programId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                programId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'programId' '}',
+                encodeQueryParameter(
+                        _serializers, programId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4439,13 +5234,14 @@ class TVETApi {
 
     try {
       const _type = FullType(PlacementAssessmentSchemaDto);
-      _bodyData = _serializers.serialize(
-        placementAssessmentSchemaDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(placementAssessmentSchemaDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4470,8 +5266,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementAssessmentSchemaControllerPublish201Response,
-              ),
+                  TvetPlacementAssessmentSchemaControllerPublish201Response),
             ) as TvetPlacementAssessmentSchemaControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4510,9 +5305,9 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementAssessmentSchemaControllerRequirements200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<TvetPlacementAssessmentSchemaControllerRequirements200Response>
-  >
-  tvetPlacementAssessmentSchemaControllerRequirements({
+          Response<
+              TvetPlacementAssessmentSchemaControllerRequirements200Response>>
+      tvetPlacementAssessmentSchemaControllerRequirements({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4523,21 +5318,21 @@ class TVETApi {
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/assessment-requirements'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4553,7 +5348,7 @@ class TVETApi {
     );
 
     TvetPlacementAssessmentSchemaControllerRequirements200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -4562,8 +5357,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementAssessmentSchemaControllerRequirements200Response,
-              ),
+                  TvetPlacementAssessmentSchemaControllerRequirements200Response),
             ) as TvetPlacementAssessmentSchemaControllerRequirements200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4576,8 +5370,7 @@ class TVETApi {
     }
 
     return Response<
-      TvetPlacementAssessmentSchemaControllerRequirements200Response
-    >(
+        TvetPlacementAssessmentSchemaControllerRequirements200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -4603,7 +5396,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementCaseControllerCatalogue200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementCaseControllerCatalogue200Response>>
-  tvetPlacementCaseControllerCatalogue({
+      tvetPlacementCaseControllerCatalogue({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -4614,10 +5407,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/placement-cases/catalogue';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4641,8 +5440,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementCaseControllerCatalogue200Response,
-              ),
+                  TvetPlacementCaseControllerCatalogue200Response),
             ) as TvetPlacementCaseControllerCatalogue200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4683,7 +5481,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementCaseControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementCaseControllerList200Response>>
-  tvetPlacementCaseControllerList({
+      tvetPlacementCaseControllerList({
     required String id,
     num? limit = 20,
     String? cursor,
@@ -4695,17 +5493,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/cases'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4714,17 +5516,11 @@ class TVETApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4744,9 +5540,8 @@ class TVETApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementCaseControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(TvetPlacementCaseControllerList200Response),
             ) as TvetPlacementCaseControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4786,7 +5581,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementCaseControllerOpen201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementCaseControllerOpen201Response>>
-  tvetPlacementCaseControllerOpen({
+      tvetPlacementCaseControllerOpen({
     required String id,
     required PlacementCaseOpenDto placementCaseOpenDto,
     CancelToken? cancelToken,
@@ -4797,17 +5592,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/cases'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4819,13 +5618,14 @@ class TVETApi {
 
     try {
       const _type = FullType(PlacementCaseOpenDto);
-      _bodyData = _serializers.serialize(
-        placementCaseOpenDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(placementCaseOpenDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4849,9 +5649,8 @@ class TVETApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementCaseControllerOpen201Response,
-              ),
+              specifiedType:
+                  const FullType(TvetPlacementCaseControllerOpen201Response),
             ) as TvetPlacementCaseControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4890,7 +5689,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementCaseControllerOpen201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementCaseControllerOpen201Response>>
-  tvetPlacementCaseControllerRead({
+      tvetPlacementCaseControllerRead({
     required String caseId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4900,21 +5699,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/placement-cases/{caseId}'.replaceAll(
-      '{'
-      r'caseId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        caseId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'caseId' '}',
+        encodeQueryParameter(_serializers, caseId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4937,9 +5736,8 @@ class TVETApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementCaseControllerOpen201Response,
-              ),
+              specifiedType:
+                  const FullType(TvetPlacementCaseControllerOpen201Response),
             ) as TvetPlacementCaseControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4979,7 +5777,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementCaseControllerRoute201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementCaseControllerRoute201Response>>
-  tvetPlacementCaseControllerRoute({
+      tvetPlacementCaseControllerRoute({
     required String caseId,
     required PlacementCaseRouteDto placementCaseRouteDto,
     CancelToken? cancelToken,
@@ -4990,21 +5788,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/placement-cases/{caseId}/routes'.replaceAll(
-      '{'
-      r'caseId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        caseId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'caseId' '}',
+        encodeQueryParameter(_serializers, caseId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -5016,13 +5814,14 @@ class TVETApi {
 
     try {
       const _type = FullType(PlacementCaseRouteDto);
-      _bodyData = _serializers.serialize(
-        placementCaseRouteDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(placementCaseRouteDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -5046,9 +5845,8 @@ class TVETApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementCaseControllerRoute201Response,
-              ),
+              specifiedType:
+                  const FullType(TvetPlacementCaseControllerRoute201Response),
             ) as TvetPlacementCaseControllerRoute201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -5088,7 +5886,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementConflictControllerDeclareConflict201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementConflictControllerDeclareConflict201Response>>
-  tvetPlacementConflictControllerDeclareConflict({
+      tvetPlacementConflictControllerDeclareConflict({
     required String id,
     required DeclarePlacementConflictDto declarePlacementConflictDto,
     CancelToken? cancelToken,
@@ -5100,21 +5898,21 @@ class TVETApi {
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/conflict-declarations'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -5126,13 +5924,14 @@ class TVETApi {
 
     try {
       const _type = FullType(DeclarePlacementConflictDto);
-      _bodyData = _serializers.serialize(
-        declarePlacementConflictDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(declarePlacementConflictDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -5157,8 +5956,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementConflictControllerDeclareConflict201Response,
-              ),
+                  TvetPlacementConflictControllerDeclareConflict201Response),
             ) as TvetPlacementConflictControllerDeclareConflict201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -5197,7 +5995,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementEvidenceControllerEvidenceGaps200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementEvidenceControllerEvidenceGaps200Response>>
-  tvetPlacementEvidenceControllerEvidenceGaps({
+      tvetPlacementEvidenceControllerEvidenceGaps({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -5207,17 +6005,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/evidence-gaps'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -5241,8 +6043,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementEvidenceControllerEvidenceGaps200Response,
-              ),
+                  TvetPlacementEvidenceControllerEvidenceGaps200Response),
             ) as TvetPlacementEvidenceControllerEvidenceGaps200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -5282,9 +6083,9 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementEvidenceControllerPublishPlanObligations201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<TvetPlacementEvidenceControllerPublishPlanObligations201Response>
-  >
-  tvetPlacementEvidenceControllerPublishPlanObligations({
+          Response<
+              TvetPlacementEvidenceControllerPublishPlanObligations201Response>>
+      tvetPlacementEvidenceControllerPublishPlanObligations({
     required String id,
     required PublishPlanObligationsDto publishPlanObligationsDto,
     CancelToken? cancelToken,
@@ -5295,17 +6096,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/plan-obligations'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -5317,13 +6122,14 @@ class TVETApi {
 
     try {
       const _type = FullType(PublishPlanObligationsDto);
-      _bodyData = _serializers.serialize(
-        publishPlanObligationsDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(publishPlanObligationsDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -5340,7 +6146,7 @@ class TVETApi {
     );
 
     TvetPlacementEvidenceControllerPublishPlanObligations201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -5349,8 +6155,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementEvidenceControllerPublishPlanObligations201Response,
-              ),
+                  TvetPlacementEvidenceControllerPublishPlanObligations201Response),
             ) as TvetPlacementEvidenceControllerPublishPlanObligations201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -5363,8 +6168,7 @@ class TVETApi {
     }
 
     return Response<
-      TvetPlacementEvidenceControllerPublishPlanObligations201Response
-    >(
+        TvetPlacementEvidenceControllerPublishPlanObligations201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -5391,7 +6195,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementEvidenceControllerPublishRequirement201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementEvidenceControllerPublishRequirement201Response>>
-  tvetPlacementEvidenceControllerPublishRequirement({
+      tvetPlacementEvidenceControllerPublishRequirement({
     required PublishPlacementRequirementDto publishPlacementRequirementDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -5403,10 +6207,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/placement-requirements';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -5418,13 +6228,14 @@ class TVETApi {
 
     try {
       const _type = FullType(PublishPlacementRequirementDto);
-      _bodyData = _serializers.serialize(
-        publishPlacementRequirementDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(publishPlacementRequirementDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -5449,8 +6260,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementEvidenceControllerPublishRequirement201Response,
-              ),
+                  TvetPlacementEvidenceControllerPublishRequirement201Response),
             ) as TvetPlacementEvidenceControllerPublishRequirement201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -5463,8 +6273,7 @@ class TVETApi {
     }
 
     return Response<
-      TvetPlacementEvidenceControllerPublishRequirement201Response
-    >(
+        TvetPlacementEvidenceControllerPublishRequirement201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -5491,7 +6300,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementEvidenceControllerRecordEvidence201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementEvidenceControllerRecordEvidence201Response>>
-  tvetPlacementEvidenceControllerRecordEvidence({
+      tvetPlacementEvidenceControllerRecordEvidence({
     required RecordPlacementEvidenceDto recordPlacementEvidenceDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -5503,10 +6312,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/placement-evidence';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -5518,13 +6333,14 @@ class TVETApi {
 
     try {
       const _type = FullType(RecordPlacementEvidenceDto);
-      _bodyData = _serializers.serialize(
-        recordPlacementEvidenceDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(recordPlacementEvidenceDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -5549,8 +6365,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementEvidenceControllerRecordEvidence201Response,
-              ),
+                  TvetPlacementEvidenceControllerRecordEvidence201Response),
             ) as TvetPlacementEvidenceControllerRecordEvidence201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -5591,7 +6406,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementOutcomeControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementOutcomeControllerList200Response>>
-  tvetPlacementOutcomeControllerList({
+      tvetPlacementOutcomeControllerList({
     required String id,
     num? limit = 25,
     String? cursor,
@@ -5603,17 +6418,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/outcomes'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -5622,17 +6441,11 @@ class TVETApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -5652,9 +6465,8 @@ class TVETApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementOutcomeControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(TvetPlacementOutcomeControllerList200Response),
             ) as TvetPlacementOutcomeControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -5694,7 +6506,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementOutcomeControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementOutcomeControllerRecord201Response>>
-  tvetPlacementOutcomeControllerRecord({
+      tvetPlacementOutcomeControllerRecord({
     required String id,
     required PlacementOutcomeDto placementOutcomeDto,
     CancelToken? cancelToken,
@@ -5705,17 +6517,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/outcomes'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -5727,13 +6543,14 @@ class TVETApi {
 
     try {
       const _type = FullType(PlacementOutcomeDto);
-      _bodyData = _serializers.serialize(
-        placementOutcomeDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(placementOutcomeDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -5758,8 +6575,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementOutcomeControllerRecord201Response,
-              ),
+                  TvetPlacementOutcomeControllerRecord201Response),
             ) as TvetPlacementOutcomeControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -5772,6 +6588,325 @@ class TVETApi {
     }
 
     return Response<TvetPlacementOutcomeControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List placement record requests
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId]
+  /// * [afterId]
+  /// * [limit]
+  /// * [own]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetAssessorQualificationControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetAssessorQualificationControllerList200Response>>
+      tvetPlacementRecordControllerList({
+    required String organizationId,
+    String? afterId,
+    num? limit,
+    String? own,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tvet/placement-record-requests';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'organization_id': encodeQueryParameter(
+          _serializers, organizationId, const FullType(String)),
+      if (afterId != null)
+        r'after_id':
+            encodeQueryParameter(_serializers, afterId, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (own != null)
+        r'own': encodeQueryParameter(_serializers, own, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetAssessorQualificationControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetAssessorQualificationControllerList200Response),
+            ) as TvetAssessorQualificationControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetAssessorQualificationControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Publish or reject a placement record request
+  ///
+  ///
+  /// Parameters:
+  /// * [requestId]
+  /// * [tvetGovernedReviewDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetAssessorQualificationControllerReview200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetAssessorQualificationControllerReview200Response>>
+      tvetPlacementRecordControllerReview({
+    required String requestId,
+    required TvetGovernedReviewDto tvetGovernedReviewDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tvet/placement-record-requests/{requestId}/review'
+        .replaceAll(
+            '{' r'requestId' '}',
+            encodeQueryParameter(
+                    _serializers, requestId, const FullType(String))
+                .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(TvetGovernedReviewDto);
+      _bodyData =
+          _serializers.serialize(tvetGovernedReviewDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetAssessorQualificationControllerReview200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetAssessorQualificationControllerReview200Response),
+            ) as TvetAssessorQualificationControllerReview200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetAssessorQualificationControllerReview200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Draft a placement record version
+  ///
+  ///
+  /// Parameters:
+  /// * [tvetPlacementRecordRequestDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TvetAssessorQualificationControllerSubmit201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TvetAssessorQualificationControllerSubmit201Response>>
+      tvetPlacementRecordControllerSubmit({
+    required TvetPlacementRecordRequestDto tvetPlacementRecordRequestDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tvet/placement-record-requests';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(TvetPlacementRecordRequestDto);
+      _bodyData = _serializers.serialize(tvetPlacementRecordRequestDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TvetAssessorQualificationControllerSubmit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  TvetAssessorQualificationControllerSubmit201Response),
+            ) as TvetAssessorQualificationControllerSubmit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetAssessorQualificationControllerSubmit201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -5800,7 +6935,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementResultAppealControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementResultAppealControllerList200Response>>
-  tvetPlacementResultAppealControllerList({
+      tvetPlacementResultAppealControllerList({
     required String id,
     num? limit = 25,
     String? cursor,
@@ -5812,17 +6947,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/results/appeals'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -5831,17 +6970,11 @@ class TVETApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -5862,8 +6995,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementResultAppealControllerList200Response,
-              ),
+                  TvetPlacementResultAppealControllerList200Response),
             ) as TvetPlacementResultAppealControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -5905,7 +7037,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementResultAppealControllerOpen201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementResultAppealControllerOpen201Response>>
-  tvetPlacementResultAppealControllerOpen({
+      tvetPlacementResultAppealControllerOpen({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
@@ -5918,11 +7050,9 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/results/appeals'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -5932,7 +7062,11 @@ class TVETApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -5944,13 +7078,14 @@ class TVETApi {
 
     try {
       const _type = FullType(PlacementResultAppealOpenDto);
-      _bodyData = _serializers.serialize(
-        placementResultAppealOpenDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(placementResultAppealOpenDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -5975,8 +7110,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementResultAppealControllerOpen201Response,
-              ),
+                  TvetPlacementResultAppealControllerOpen201Response),
             ) as TvetPlacementResultAppealControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -6019,7 +7153,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementResultControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementResultControllerPublish201Response>>
-  tvetPlacementResultAppealControllerResolve({
+      tvetPlacementResultAppealControllerResolve({
     required String id,
     required String appealId,
     required String idempotencyKey,
@@ -6035,25 +7169,14 @@ class TVETApi {
     final _path =
         r'/api/v1/tvet/attachments/{id}/results/appeals/{appealId}/resolve'
             .replaceAll(
-              '{'
-              r'id'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                id,
-                const FullType(String),
-              ).toString(),
-            )
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString())
             .replaceAll(
-              '{'
-              r'appealId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                appealId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'appealId' '}',
+                encodeQueryParameter(
+                        _serializers, appealId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -6063,7 +7186,11 @@ class TVETApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -6075,13 +7202,14 @@ class TVETApi {
 
     try {
       const _type = FullType(PlacementResultAppealResolveDto);
-      _bodyData = _serializers.serialize(
-        placementResultAppealResolveDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(placementResultAppealResolveDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -6106,8 +7234,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementResultControllerPublish201Response,
-              ),
+                  TvetPlacementResultControllerPublish201Response),
             ) as TvetPlacementResultControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -6148,7 +7275,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementResultControllerHistory200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementResultControllerHistory200Response>>
-  tvetPlacementResultControllerHistory({
+      tvetPlacementResultControllerHistory({
     required String id,
     num? limit = 25,
     num? beforeVersion,
@@ -6160,17 +7287,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/results'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -6179,17 +7310,11 @@ class TVETApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (beforeVersion != null)
         r'before_version': encodeQueryParameter(
-          _serializers,
-          beforeVersion,
-          const FullType(num),
-        ),
+            _serializers, beforeVersion, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -6210,8 +7335,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementResultControllerHistory200Response,
-              ),
+                  TvetPlacementResultControllerHistory200Response),
             ) as TvetPlacementResultControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -6250,7 +7374,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementResultControllerProjection200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementResultControllerProjection200Response>>
-  tvetPlacementResultControllerProjection({
+      tvetPlacementResultControllerProjection({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -6261,21 +7385,21 @@ class TVETApi {
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/results/projection'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -6299,8 +7423,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementResultControllerProjection200Response,
-              ),
+                  TvetPlacementResultControllerProjection200Response),
             ) as TvetPlacementResultControllerProjection200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -6342,7 +7465,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementResultControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementResultControllerPublish201Response>>
-  tvetPlacementResultControllerPublish({
+      tvetPlacementResultControllerPublish({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
@@ -6355,11 +7478,9 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/results'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -6369,7 +7490,11 @@ class TVETApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -6381,13 +7506,14 @@ class TVETApi {
 
     try {
       const _type = FullType(PlacementResultPublishDto);
-      _bodyData = _serializers.serialize(
-        placementResultPublishDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(placementResultPublishDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -6412,8 +7538,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementResultControllerPublish201Response,
-              ),
+                  TvetPlacementResultControllerPublish201Response),
             ) as TvetPlacementResultControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -6453,9 +7578,9 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementSupervisionControllerAssignSupervisor201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<TvetPlacementSupervisionControllerAssignSupervisor201Response>
-  >
-  tvetPlacementSupervisionControllerAssignSupervisor({
+          Response<
+              TvetPlacementSupervisionControllerAssignSupervisor201Response>>
+      tvetPlacementSupervisionControllerAssignSupervisor({
     required String id,
     required PlacementSupervisorAssignmentDto placementSupervisorAssignmentDto,
     CancelToken? cancelToken,
@@ -6466,17 +7591,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/attachments/{id}/supervisor'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -6488,13 +7617,14 @@ class TVETApi {
 
     try {
       const _type = FullType(PlacementSupervisorAssignmentDto);
-      _bodyData = _serializers.serialize(
-        placementSupervisorAssignmentDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(placementSupervisorAssignmentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -6511,7 +7641,7 @@ class TVETApi {
     );
 
     TvetPlacementSupervisionControllerAssignSupervisor201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -6520,8 +7650,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementSupervisionControllerAssignSupervisor201Response,
-              ),
+                  TvetPlacementSupervisionControllerAssignSupervisor201Response),
             ) as TvetPlacementSupervisionControllerAssignSupervisor201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -6534,8 +7663,7 @@ class TVETApi {
     }
 
     return Response<
-      TvetPlacementSupervisionControllerAssignSupervisor201Response
-    >(
+        TvetPlacementSupervisionControllerAssignSupervisor201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -6563,7 +7691,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetLogbookAttestControllerAttestEntry201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetLogbookAttestControllerAttestEntry201Response>>
-  tvetPlacementSupervisionControllerAttestAsSupervisor({
+      tvetPlacementSupervisionControllerAttestAsSupervisor({
     required String id,
     required AttestLogbookEntryDto attestLogbookEntryDto,
     CancelToken? cancelToken,
@@ -6574,17 +7702,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/logbook/{id}/attest-supervisor'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -6596,13 +7728,14 @@ class TVETApi {
 
     try {
       const _type = FullType(AttestLogbookEntryDto);
-      _bodyData = _serializers.serialize(
-        attestLogbookEntryDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(attestLogbookEntryDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -6627,8 +7760,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetLogbookAttestControllerAttestEntry201Response,
-              ),
+                  TvetLogbookAttestControllerAttestEntry201Response),
             ) as TvetLogbookAttestControllerAttestEntry201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -6667,7 +7799,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementSupervisionControllerClaimState200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementSupervisionControllerClaimState200Response>>
-  tvetPlacementSupervisionControllerClaimState({
+      tvetPlacementSupervisionControllerClaimState({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -6677,17 +7809,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/logbook/{id}/claim-state'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -6711,8 +7847,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementSupervisionControllerClaimState200Response,
-              ),
+                  TvetPlacementSupervisionControllerClaimState200Response),
             ) as TvetPlacementSupervisionControllerClaimState200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -6752,7 +7887,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementSupervisionControllerRaiseDispute201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementSupervisionControllerRaiseDispute201Response>>
-  tvetPlacementSupervisionControllerRaiseDispute({
+      tvetPlacementSupervisionControllerRaiseDispute({
     required String id,
     required PlacementLogDisputeDto placementLogDisputeDto,
     CancelToken? cancelToken,
@@ -6763,17 +7898,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/logbook/{id}/dispute'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -6785,13 +7924,14 @@ class TVETApi {
 
     try {
       const _type = FullType(PlacementLogDisputeDto);
-      _bodyData = _serializers.serialize(
-        placementLogDisputeDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(placementLogDisputeDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -6816,8 +7956,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementSupervisionControllerRaiseDispute201Response,
-              ),
+                  TvetPlacementSupervisionControllerRaiseDispute201Response),
             ) as TvetPlacementSupervisionControllerRaiseDispute201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -6857,7 +7996,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetPlacementSupervisionControllerResolveDispute201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetPlacementSupervisionControllerResolveDispute201Response>>
-  tvetPlacementSupervisionControllerResolveDispute({
+      tvetPlacementSupervisionControllerResolveDispute({
     required String disputeId,
     required PlacementLogDisputeResolutionDto placementLogDisputeResolutionDto,
     CancelToken? cancelToken,
@@ -6869,21 +8008,22 @@ class TVETApi {
   }) async {
     final _path = r'/api/v1/tvet/logbook-disputes/{disputeId}/resolve'
         .replaceAll(
-          '{'
-          r'disputeId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            disputeId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'disputeId' '}',
+            encodeQueryParameter(
+                    _serializers, disputeId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -6895,13 +8035,14 @@ class TVETApi {
 
     try {
       const _type = FullType(PlacementLogDisputeResolutionDto);
-      _bodyData = _serializers.serialize(
-        placementLogDisputeResolutionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(placementLogDisputeResolutionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -6926,8 +8067,7 @@ class TVETApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TvetPlacementSupervisionControllerResolveDispute201Response,
-              ),
+                  TvetPlacementSupervisionControllerResolveDispute201Response),
             ) as TvetPlacementSupervisionControllerResolveDispute201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -6940,8 +8080,7 @@ class TVETApi {
     }
 
     return Response<
-      TvetPlacementSupervisionControllerResolveDispute201Response
-    >(
+        TvetPlacementSupervisionControllerResolveDispute201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -6977,10 +8116,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/stats/hod';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -7022,10 +8167,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/stats/liaison';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -7067,10 +8218,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/stats/pass-rates';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -7112,10 +8269,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/stats/principal';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -7157,10 +8320,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -7202,10 +8371,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/stats/workshop';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -7240,7 +8415,7 @@ class TVETApi {
   /// Returns a [Future] containing a [Response] with a [TvetSupervisorViewControllerView200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TvetSupervisorViewControllerView200Response>>
-  tvetSupervisorViewControllerView({
+      tvetSupervisorViewControllerView({
     required String id,
     num? page = 1,
     num? limit = 100,
@@ -7252,17 +8427,21 @@ class TVETApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tvet/supervisor/placements/{id}/view'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -7273,11 +8452,8 @@ class TVETApi {
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -7297,9 +8473,8 @@ class TVETApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TvetSupervisorViewControllerView200Response,
-              ),
+              specifiedType:
+                  const FullType(TvetSupervisorViewControllerView200Response),
             ) as TvetSupervisorViewControllerView200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -7349,10 +8524,16 @@ class TVETApi {
     final _path = r'/api/v1/tvet/competency-units/assign';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -7364,13 +8545,14 @@ class TVETApi {
 
     try {
       const _type = FullType(AssignCompetencyInstructorDto);
-      _bodyData = _serializers.serialize(
-        assignCompetencyInstructorDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(assignCompetencyInstructorDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

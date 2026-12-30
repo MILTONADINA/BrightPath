@@ -7,6 +7,12 @@
  */
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Controller, Get, Post } from '@nestjs/common';
+import {
+  selectionAssignment,
+  selectionBaseline,
+  selectionProfileBody as testProfileBody,
+  TEST_SELECTION_COHORT,
+} from './testing/receipted-selection.fixtures';
 import { APP_ROLES } from '../auth/app-roles';
 import {
   attachAuthorizationSnapshot,
@@ -18,6 +24,14 @@ import {
   type AuthorizationSnapshot,
 } from '../auth-ceremonies/authorization-snapshot.helper';
 import { deriveCredentialChannel } from '../auth/web-credentials/credential-channel';
+import { PlatformAdministratorInvitationsController } from '../identity/platform-administrator-invitations.controller';
+import { IdentityInvitationsController } from '../identity/identity-invitations.controller';
+import { RecoveryCeremonyController } from '../auth/web-ceremonies/recovery-ceremony.controller';
+import { ElevationCeremonyController } from '../auth/web-ceremonies/elevation-ceremony.controller';
+import {
+  decideCatalogueGate,
+  buildGateIndex,
+} from '../release-catalogue/release-catalogue-gate.helper';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
@@ -46,7 +60,6 @@ import {
   signEnvelope,
   testObservation,
   testPolicy,
-  testProfileBody,
   testSigner,
 } from './testing/release-authority.fixtures';
 
@@ -194,6 +207,147 @@ const denied = (result: Promise<unknown>) =>
   });
 
 describe('RELEASE-AUTH-AC-006 stage-two execution registry', () => {
+  it('resolves TENANT business HTTP from the live tenant without requiring a school or trusting caller scope', async () => {
+    const registry = buildExecutionRegistry(
+      [catalogueEntry('GET /api/v1/widgets', { scope_kind: 'TENANT' })],
+      CONTROLLERS,
+    );
+    const request = attestedRequest(
+      {
+        query: { tenant_id: 'foreign', school_id: OTHER_SCHOOL },
+        body: { tenant_id: 'foreign' },
+      },
+      true,
+      { leafSchoolId: null, named: [] },
+    );
+    const resolved = await resolveExecutionBoundary(
+      registry,
+      WidgetsController.prototype.list,
+      request,
+    );
+    expect(resolved.definition.scope_kind).toBe('TENANT');
+    expect(resolved.identity.scope).toEqual({
+      kind: 'TENANT',
+      tenant_id: TENANT,
+    });
+    expect(resolved.channel).toBe('BFF_SESSION');
+    for (const principal of [
+      { tenantId: null },
+      { revoked: true },
+      { userActive: false },
+    ]) {
+      await denied(
+        resolveExecutionBoundary(
+          registry,
+          WidgetsController.prototype.list,
+          attestedRequest({}, true, principal),
+        ),
+      );
+    }
+  });
+  it('INV-AUTHZ-170: first-school adapters are exact, publication-bound, and remain disabled without a signed admitted manifest', async () => {
+    const controllers = discoverReleaseControllers([
+      PlatformAdministratorInvitationsController,
+      IdentityInvitationsController,
+      RecoveryCeremonyController,
+    ]);
+    const platform = PlatformAdministratorInvitationsController.prototype.issue;
+    const setup = RecoveryCeremonyController.prototype.completeSetup;
+    const absent = buildExecutionRegistry(
+      RELEASE_CATALOGUE_ENTRIES,
+      controllers,
+    );
+    expect(absent.definitions.has(platform)).toBe(false);
+    expect(absent.definitions.has(setup)).toBe(false);
+    const registry = buildExecutionRegistry(
+      RELEASE_CATALOGUE_ENTRIES,
+      controllers,
+      TARGET_KEY,
+    );
+    const definition = registry.definitions.get(platform);
+    expect(definition).toBeDefined();
+    expect(
+      await definition?.resolve(
+        attestedRequest({}, true, { tenantId: null, leafSchoolId: null }),
+      ),
+    ).toMatchObject({
+      scope: { kind: 'PUBLICATION', publication_id: TARGET_KEY },
+      authentication: 'USER',
+    });
+    expect(await definition?.resolve({})).toBeNull();
+    for (const principal of [
+      { absent: true },
+      { userActive: false },
+      { revoked: true },
+    ]) {
+      expect(
+        await definition?.resolve(attestedRequest({}, true, principal)),
+      ).toBeNull();
+    }
+    expect(await definition?.resolve(attestedRequest({}, false))).toBeNull();
+    expect(
+      await registry.definitions.get(setup)?.resolve({
+        tenant_id: 'foreign',
+        body: { school_id: 'foreign' },
+      }),
+    ).toMatchObject({
+      scope: { kind: 'PUBLICATION', publication_id: TARGET_KEY },
+      authentication: 'PUBLIC',
+    });
+    expect(
+      registry.definitions.has(IdentityInvitationsController.prototype.accept),
+    ).toBe(false);
+    for (const binding of [
+      'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
+      'POST /api/v1/auth/web-session/setup/complete',
+    ]) {
+      expect(
+        decideCatalogueGate({
+          binding,
+          index: buildGateIndex(RELEASE_CATALOGUE_ENTRIES),
+          admitted: new Set(),
+        }),
+      ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
+    }
+    const entry = RELEASE_CATALOGUE_ENTRIES.find((row) =>
+      row.binding.endsWith('/administrator-invitations'),
+    );
+    if (!entry) throw new Error('missing platform invitation entry');
+    const forged = buildExecutionRegistry(
+      [{ ...entry, catalogue_operation_id: 'identity.other.invitation_issue' }],
+      controllers,
+      TARGET_KEY,
+    );
+    expect(forged.definitions.has(platform)).toBe(false);
+  });
+
+  it('INV-SEC-265 school-user elevation keeps TENANT_SCHOOL resolution, never PUBLICATION', async () => {
+    const registry = buildExecutionRegistry(
+      RELEASE_CATALOGUE_ENTRIES,
+      discoverReleaseControllers([ElevationCeremonyController]),
+      TARGET_KEY,
+    );
+    const entry = RELEASE_CATALOGUE_ENTRIES.find(
+      (row) => row.catalogue_operation_id === 'auth.bff.web_session_elevate',
+    );
+    // INV-SEC-265 / Amendment 7, Closed policy version: SCHOOL profile,
+    // never PUBLICATION; operator prerequisites use the closed policy table.
+    expect(entry?.scope_kind).toBe('TENANT_SCHOOL');
+    expect(entry?.operation_class).toBe('AUTHENTICATION_BFF');
+    const definition = registry.definitions.get(
+      ElevationCeremonyController.prototype.elevate,
+    );
+    expect(definition?.scope_kind).toBe('SCHOOL');
+    expect(await definition?.resolve(attestedRequest())).toMatchObject({
+      scope: { kind: 'SCHOOL', tenant_id: TENANT, leaf_school_id: SCHOOL },
+    });
+    expect(
+      await definition?.resolve(
+        attestedRequest({}, true, { tenantId: null, leafSchoolId: null }),
+      ),
+    ).toBeNull();
+  });
+
   it('declares only handlers the typed catalogue binds and translates their dependencies', () => {
     const registry = buildExecutionRegistry(ENTRIES, CONTROLLERS);
     expect(
@@ -394,6 +548,7 @@ describe('RELEASE-AUTH-AC-006 stage-two execution registry', () => {
   describe('installed authority and the gate', () => {
     function gateWorld() {
       const body = testProfileBody(ARTIFACT, {
+        cohort: TEST_SELECTION_COHORT,
         enabled_operations: [ROOT],
         dependencies: {},
         scope: { kind: 'SCHOOL', tenant_id: TENANT, leaf_school_id: SCHOOL },
@@ -402,8 +557,8 @@ describe('RELEASE-AUTH-AC-006 stage-two execution registry', () => {
       const row: SelectableManifest = {
         manifest_digest: manifestDigest(body),
         target_key: TARGET_KEY,
-        state: 'ENABLED',
-        cohort: null,
+        state: 'STAGED',
+        cohort: body.cohort,
         effective_from: new Date(body.effective_from),
         effective_to: new Date(body.effective_to),
         enabled_operations: body.enabled_operations,
@@ -418,11 +573,14 @@ describe('RELEASE-AUTH-AC-006 stage-two execution registry', () => {
           snapshot: async (target_key: string) => ({
             target_key,
             generation: 1n,
-            manifests: [row],
+            manifests: [
+              selectionBaseline(ARTIFACT, sha256Digest(policyBytes), owner),
+              row,
+            ],
             now: new Date('2026-06-02T00:00:00Z'),
           }),
           generation: async () => 1n,
-          cohortAssignments: async () => [],
+          cohortAssignments: async () => [selectionAssignment(body.scope)],
         },
       );
       expect(

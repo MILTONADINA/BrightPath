@@ -5,7 +5,7 @@
 // Biometric unlock is disabled by default ([activeBiometricUnlockPolicy]),
 // so with the shipped policy every raw result is presented as
 // "unavailable" and nothing is ever unlocked by a biometric signal.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/security/transport_trust.dart';
 import 'biometric_unlock_policy.dart';

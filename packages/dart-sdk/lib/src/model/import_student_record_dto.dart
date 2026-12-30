@@ -79,9 +79,9 @@ abstract class ImportStudentRecordDto
 
   ImportStudentRecordDto._();
 
-  factory ImportStudentRecordDto([
-    void updates(ImportStudentRecordDtoBuilder b),
-  ]) = _$ImportStudentRecordDto;
+  factory ImportStudentRecordDto(
+          [void updates(ImportStudentRecordDtoBuilder b)]) =
+      _$ImportStudentRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ImportStudentRecordDtoBuilder b) => b;
@@ -96,7 +96,7 @@ class _$ImportStudentRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     ImportStudentRecordDto,
-    _$ImportStudentRecordDto,
+    _$ImportStudentRecordDto
   ];
 
   @override
@@ -189,11 +189,9 @@ class _$ImportStudentRecordDtoSerializer
     ImportStudentRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

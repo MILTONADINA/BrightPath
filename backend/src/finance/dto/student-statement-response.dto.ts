@@ -113,7 +113,8 @@ export class StudentStatementMetaResponseDto {
   @ApiProperty({
     type: String,
     format: 'date-time',
-    description: 'The single as-of point the cohort was read at (equals generatedAt)',
+    description:
+      'The single as-of point the cohort was read at (equals generatedAt)',
   })
   asOf!: string;
   @ApiProperty({

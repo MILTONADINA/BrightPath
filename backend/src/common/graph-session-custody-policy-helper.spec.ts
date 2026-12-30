@@ -62,7 +62,9 @@ describe('BPA-SESSION-CUSTODY D2 policy helper', () => {
       operations: [
         { operationId: 'attendance.mark', channels: ['BEARER'], enabled: true },
       ],
-      rows: [{ id: 'sdk:attendance', kind: 'sdk', native: true, enabled: true }],
+      rows: [
+        { id: 'sdk:attendance', kind: 'sdk', native: true, enabled: true },
+      ],
     });
     expect(channels.ok).toBe(false);
     expect(channels.violations.map((v) => v.reason).sort()).toEqual([
@@ -149,7 +151,12 @@ describe('BPA-SESSION-CUSTODY D2 policy helper', () => {
       tableRlsEnabled: true,
       canaries: [canary],
       facts: [
-        { column: 'password_hash', present: true, nonNullCount: 3, privileges: [] },
+        {
+          column: 'password_hash',
+          present: true,
+          nonNullCount: 3,
+          privileges: [],
+        },
         {
           column: 'two_factor_secret',
           present: true,
@@ -180,7 +187,10 @@ describe('BPA-SESSION-CUSTODY D2 policy helper', () => {
 
     expect(
       scanSourcesForRetiredFields([
-        { path: 'backend/src/users/users.service.ts', content: 'select: { password_hash: true }' },
+        {
+          path: 'backend/src/users/users.service.ts',
+          content: 'select: { password_hash: true }',
+        },
       ]),
     ).toHaveLength(1);
   });

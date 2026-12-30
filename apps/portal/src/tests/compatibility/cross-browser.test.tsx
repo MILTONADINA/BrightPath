@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import Box from '@mui/material/Box';
 import { lightTheme } from '@/theme/muiTheme';
 import { Input } from '@/components/ui/input';
 
@@ -42,18 +43,22 @@ describe('Compatibility Tests - Cross-Browser and Device', () => {
       expect(typeof localStorage).toBe('object');
     });
 
-    it('should handle CSS Grid and Flexbox', () => {
-      const { container } = render(
+    it('lays out an MUI grid with three columns and theme-variable spacing', () => {
+      render(
         <TestWrapper>
-          <div className="grid grid-cols-3 gap-4">
+          <Box data-testid="grid" sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>
             <div>Item 1</div>
             <div>Item 2</div>
             <div>Item 3</div>
-          </div>
+          </Box>
         </TestWrapper>
       );
 
-      expect(container).toBeInTheDocument();
+      const grid = screen.getByTestId('grid');
+      expect(getComputedStyle(grid).display).toBe('grid');
+      expect(getComputedStyle(grid).gridTemplateColumns).toBe('repeat(3, 1fr)');
+      expect(getComputedStyle(grid).gap).toBe('calc(2 * var(--mui-spacing))');
+      expect(grid.children).toHaveLength(3);
     });
 
     it('should support ES6+ features', () => {
@@ -93,13 +98,13 @@ describe('Compatibility Tests - Cross-Browser and Device', () => {
     });
 
     it('should support responsive units', () => {
-      const { container } = render(
+      render(
         <TestWrapper>
           <div style={{ width: '100vw', height: '100vh' }}>Full Viewport</div>
         </TestWrapper>
       );
 
-      expect(container).toBeInTheDocument();
+      expect(screen.getByText('Full Viewport')).toHaveStyle({ width: '100vw', height: '100vh' });
     });
   });
 
@@ -159,7 +164,7 @@ describe('Compatibility Tests - Cross-Browser and Device', () => {
 
   describe('CSS Compatibility', () => {
     it('should support CSS custom properties', () => {
-      const { container } = render(
+      render(
         <TestWrapper>
           <div style={{ '--primary-color': '#000000' } as React.CSSProperties}>
             Test
@@ -167,19 +172,22 @@ describe('Compatibility Tests - Cross-Browser and Device', () => {
         </TestWrapper>
       );
 
-      expect(container).toBeInTheDocument();
+      expect(screen.getByText('Test').style.getPropertyValue('--primary-color')).toBe('#000000');
     });
 
-    it('should support Tailwind CSS classes', () => {
-      const { container } = render(
+    it('applies the light theme body background through CssBaseline', () => {
+      render(
         <TestWrapper>
-          <div className="flex items-center justify-between p-4 bg-white rounded-lg shadow">
-            Content
-          </div>
+          <div>Content</div>
         </TestWrapper>
       );
 
-      expect(container).toBeInTheDocument();
+      expect(screen.getByText('Content')).toBeInTheDocument();
+      const baseline = Array.from(document.styleSheets)
+        .flatMap((sheet) => Array.from(sheet.cssRules))
+        .map((rule) => rule.cssText)
+        .join('\n');
+      expect(baseline).toContain(lightTheme.palette.background.default);
     });
   });
 

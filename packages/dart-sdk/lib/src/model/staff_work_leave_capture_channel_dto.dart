@@ -18,10 +18,8 @@ part 'staff_work_leave_capture_channel_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveCaptureChannelDto
     implements
-        Built<
-          StaffWorkLeaveCaptureChannelDto,
-          StaffWorkLeaveCaptureChannelDtoBuilder
-        > {
+        Built<StaffWorkLeaveCaptureChannelDto,
+            StaffWorkLeaveCaptureChannelDtoBuilder> {
   @BuiltValueField(wireName: r'channel')
   StaffWorkLeaveCaptureChannelDtoChannelEnum get channel;
   // enum channelEnum {  MANUAL,  QR,  CARD,  LOCATION,  BIOMETRIC,  };
@@ -34,9 +32,9 @@ abstract class StaffWorkLeaveCaptureChannelDto
 
   StaffWorkLeaveCaptureChannelDto._();
 
-  factory StaffWorkLeaveCaptureChannelDto([
-    void updates(StaffWorkLeaveCaptureChannelDtoBuilder b),
-  ]) = _$StaffWorkLeaveCaptureChannelDto;
+  factory StaffWorkLeaveCaptureChannelDto(
+          [void updates(StaffWorkLeaveCaptureChannelDtoBuilder b)]) =
+      _$StaffWorkLeaveCaptureChannelDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveCaptureChannelDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$StaffWorkLeaveCaptureChannelDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveCaptureChannelDto,
-    _$StaffWorkLeaveCaptureChannelDto,
+    _$StaffWorkLeaveCaptureChannelDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$StaffWorkLeaveCaptureChannelDtoSerializer
     StaffWorkLeaveCaptureChannelDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -109,9 +105,8 @@ class _$StaffWorkLeaveCaptureChannelDtoSerializer
         case r'channel':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffWorkLeaveCaptureChannelDtoChannelEnum,
-            ),
+            specifiedType:
+                const FullType(StaffWorkLeaveCaptureChannelDtoChannelEnum),
           ) as StaffWorkLeaveCaptureChannelDtoChannelEnum;
           result.channel = valueDes;
           break;
@@ -177,7 +172,7 @@ class StaffWorkLeaveCaptureChannelDtoChannelEnum extends EnumClass {
       _$staffWorkLeaveCaptureChannelDtoChannelEnum_BIOMETRIC;
 
   static Serializer<StaffWorkLeaveCaptureChannelDtoChannelEnum>
-  get serializer => _$staffWorkLeaveCaptureChannelDtoChannelEnumSerializer;
+      get serializer => _$staffWorkLeaveCaptureChannelDtoChannelEnumSerializer;
 
   const StaffWorkLeaveCaptureChannelDtoChannelEnum._(String name) : super(name);
 

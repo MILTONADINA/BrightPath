@@ -82,10 +82,6 @@ describe('LibraryCirculationService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ===========================================================================
   // R46-01: cancelReservation object-level authz
   // ===========================================================================

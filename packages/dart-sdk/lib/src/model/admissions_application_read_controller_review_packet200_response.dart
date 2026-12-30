@@ -20,10 +20,8 @@ part 'admissions_application_read_controller_review_packet200_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsApplicationReadControllerReviewPacket200Response
     implements
-        Built<
-          AdmissionsApplicationReadControllerReviewPacket200Response,
-          AdmissionsApplicationReadControllerReviewPacket200ResponseBuilder
-        > {
+        Built<AdmissionsApplicationReadControllerReviewPacket200Response,
+            AdmissionsApplicationReadControllerReviewPacket200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class AdmissionsApplicationReadControllerReviewPacket200Response
 
   AdmissionsApplicationReadControllerReviewPacket200Response._();
 
-  factory AdmissionsApplicationReadControllerReviewPacket200Response([
-    void updates(
-      AdmissionsApplicationReadControllerReviewPacket200ResponseBuilder b,
-    ),
-  ]) = _$AdmissionsApplicationReadControllerReviewPacket200Response;
+  factory AdmissionsApplicationReadControllerReviewPacket200Response(
+          [void updates(
+              AdmissionsApplicationReadControllerReviewPacket200ResponseBuilder
+                  b)]) =
+      _$AdmissionsApplicationReadControllerReviewPacket200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsApplicationReadControllerReviewPacket200ResponseBuilder b,
-  ) => b;
+          AdmissionsApplicationReadControllerReviewPacket200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsApplicationReadControllerReviewPacket200Response>
-  get serializer =>
-      _$AdmissionsApplicationReadControllerReviewPacket200ResponseSerializer();
+      get serializer =>
+          _$AdmissionsApplicationReadControllerReviewPacket200ResponseSerializer();
 }
 
 class _$AdmissionsApplicationReadControllerReviewPacket200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AdmissionsApplicationReadControllerReviewPacket200Response
-        > {
+            AdmissionsApplicationReadControllerReviewPacket200Response> {
   @override
   final Iterable<Type> types = const [
     AdmissionsApplicationReadControllerReviewPacket200Response,
-    _$AdmissionsApplicationReadControllerReviewPacket200Response,
+    _$AdmissionsApplicationReadControllerReviewPacket200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$AdmissionsApplicationReadControllerReviewPacket200ResponseSerializer
     AdmissionsApplicationReadControllerReviewPacket200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$AdmissionsApplicationReadControllerReviewPacket200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AdmissionsApplicationReadControllerReviewPacket200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

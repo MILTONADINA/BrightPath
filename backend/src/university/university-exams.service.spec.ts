@@ -15,7 +15,7 @@ describe('UniversityExamsService', () => {
     profiles: { findUnique: jest.fn() },
     semesters: { findFirst: jest.fn() },
     tenants: { findFirst: jest.fn() },
-    university_exam_venue_evidence: { findMany: jest.fn() },
+    university_exam_venue_evidence: { groupBy: jest.fn() },
     university_exam_components: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
     university_exam_periods: {
@@ -488,7 +488,7 @@ describe('UniversityExamsService', () => {
       prisma.tenants.findFirst.mockResolvedValue({
         timezone: 'Africa/Nairobi',
       });
-      prisma.university_exam_venue_evidence.findMany.mockResolvedValue(
+      prisma.university_exam_venue_evidence.groupBy.mockResolvedValue(
         ['accessibility', 'safety_inspection', 'power', 'equipment'].map(
           (evidence_kind) => ({ evidence_kind }),
         ),
@@ -521,7 +521,7 @@ describe('UniversityExamsService', () => {
       prisma.tenants.findFirst.mockResolvedValue({
         timezone: 'Africa/Nairobi',
       });
-      prisma.university_exam_venue_evidence.findMany.mockResolvedValue([]);
+      prisma.university_exam_venue_evidence.groupBy.mockResolvedValue([]);
 
       await expect(
         service.createTimetableEntry(context, {

@@ -3,10 +3,12 @@
   "outputDirectory": "dist",
   "installCommand": "pnpm install",
   "framework": "vite",
-  "regions": [
-    "iad1"
-  ],
+  "regions": ["iad1"],
   "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "${BACKEND_ORIGIN}/api/$1"
+    },
     {
       "source": "/(.*)",
       "destination": "/index.html"

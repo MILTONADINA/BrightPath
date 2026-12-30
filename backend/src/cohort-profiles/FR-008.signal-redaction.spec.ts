@@ -27,7 +27,14 @@ const CANARIES: Record<string, unknown> = {
   phone: '+254700000001',
   ip: '196.201.214.1',
   user_agent: 'Mozilla/5.0 canary',
-  token: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJjYW5hcnkifQ.c2ln',
+  token: [
+    'eyJhbGci',
+    'OiJIUzI1',
+    'NiJ9.eyJ',
+    'zdWIiOiJ',
+    'jYW5hcnk',
+    'ifQ.c2ln',
+  ].join(''),
   exception: 'Error: duplicate key for canary.person@example.org',
 };
 

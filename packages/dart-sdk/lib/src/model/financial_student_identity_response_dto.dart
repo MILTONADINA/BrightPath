@@ -20,10 +20,8 @@ part 'financial_student_identity_response_dto.g.dart';
 @BuiltValue()
 abstract class FinancialStudentIdentityResponseDto
     implements
-        Built<
-          FinancialStudentIdentityResponseDto,
-          FinancialStudentIdentityResponseDtoBuilder
-        > {
+        Built<FinancialStudentIdentityResponseDto,
+            FinancialStudentIdentityResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -41,9 +39,9 @@ abstract class FinancialStudentIdentityResponseDto
 
   FinancialStudentIdentityResponseDto._();
 
-  factory FinancialStudentIdentityResponseDto([
-    void updates(FinancialStudentIdentityResponseDtoBuilder b),
-  ]) = _$FinancialStudentIdentityResponseDto;
+  factory FinancialStudentIdentityResponseDto(
+          [void updates(FinancialStudentIdentityResponseDtoBuilder b)]) =
+      _$FinancialStudentIdentityResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinancialStudentIdentityResponseDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$FinancialStudentIdentityResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinancialStudentIdentityResponseDto,
-    _$FinancialStudentIdentityResponseDto,
+    _$FinancialStudentIdentityResponseDto
   ];
 
   @override
@@ -94,9 +92,8 @@ class _$FinancialStudentIdentityResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.profiles,
-            specifiedType: const FullType.nullable(
-              FinancialStudentProfileResponseDto,
-            ),
+            specifiedType:
+                const FullType.nullable(FinancialStudentProfileResponseDto),
           );
   }
 
@@ -106,11 +103,9 @@ class _$FinancialStudentIdentityResponseDtoSerializer
     FinancialStudentIdentityResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,9 +151,8 @@ class _$FinancialStudentIdentityResponseDtoSerializer
         case r'profiles':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              FinancialStudentProfileResponseDto,
-            ),
+            specifiedType:
+                const FullType.nullable(FinancialStudentProfileResponseDto),
           ) as FinancialStudentProfileResponseDto?;
           if (valueDes == null) continue;
           result.profiles.replace(valueDes);

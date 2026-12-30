@@ -20,10 +20,8 @@ part 'organization_institutions_controller_operation_access200_response.g.dart';
 @BuiltValue()
 abstract class OrganizationInstitutionsControllerOperationAccess200Response
     implements
-        Built<
-          OrganizationInstitutionsControllerOperationAccess200Response,
-          OrganizationInstitutionsControllerOperationAccess200ResponseBuilder
-        > {
+        Built<OrganizationInstitutionsControllerOperationAccess200Response,
+            OrganizationInstitutionsControllerOperationAccess200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class OrganizationInstitutionsControllerOperationAccess200Response
 
   OrganizationInstitutionsControllerOperationAccess200Response._();
 
-  factory OrganizationInstitutionsControllerOperationAccess200Response([
-    void updates(
-      OrganizationInstitutionsControllerOperationAccess200ResponseBuilder b,
-    ),
-  ]) = _$OrganizationInstitutionsControllerOperationAccess200Response;
+  factory OrganizationInstitutionsControllerOperationAccess200Response(
+          [void updates(
+              OrganizationInstitutionsControllerOperationAccess200ResponseBuilder
+                  b)]) =
+      _$OrganizationInstitutionsControllerOperationAccess200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OrganizationInstitutionsControllerOperationAccess200ResponseBuilder b,
-  ) => b;
+          OrganizationInstitutionsControllerOperationAccess200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    OrganizationInstitutionsControllerOperationAccess200Response
-  >
-  get serializer =>
-      _$OrganizationInstitutionsControllerOperationAccess200ResponseSerializer();
+          OrganizationInstitutionsControllerOperationAccess200Response>
+      get serializer =>
+          _$OrganizationInstitutionsControllerOperationAccess200ResponseSerializer();
 }
 
 class _$OrganizationInstitutionsControllerOperationAccess200ResponseSerializer
     implements
         PrimitiveSerializer<
-          OrganizationInstitutionsControllerOperationAccess200Response
-        > {
+            OrganizationInstitutionsControllerOperationAccess200Response> {
   @override
   final Iterable<Type> types = const [
     OrganizationInstitutionsControllerOperationAccess200Response,
-    _$OrganizationInstitutionsControllerOperationAccess200Response,
+    _$OrganizationInstitutionsControllerOperationAccess200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$OrganizationInstitutionsControllerOperationAccess200ResponseSerializer
     OrganizationInstitutionsControllerOperationAccess200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$OrganizationInstitutionsControllerOperationAccess200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required OrganizationInstitutionsControllerOperationAccess200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$OrganizationInstitutionsControllerOperationAccess200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelOperationAccessResponseDto,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelOperationAccessResponseDto),
           ) as InstitutionModelOperationAccessResponseDto;
           result.data.replace(valueDes);
           break;

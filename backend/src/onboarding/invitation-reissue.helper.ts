@@ -2,7 +2,13 @@ import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { isCustomInvitationRoleSupported } from './custom-invitation-role.policy';
 import type { Feature96InvitationReissueDto } from './dto/invitation-reissue.dto';
-import { invitationVersion, type RevocableInvitation, type RevokeActor } from './invitation-revoke.helper';
+import {
+  assertActorMayRevoke,
+  loadRevocableInvitation,
+  invitationVersion,
+  type RevocableInvitation,
+  type RevokeActor,
+} from './invitation-revoke.helper';
 import { notRevocable } from './invitation-revoke.policy';
 import {
   InvitationAcceptanceGuardError,
@@ -153,6 +159,20 @@ export interface ReissueReplayFact {
   actor_id: string;
   reason_class: string;
   reissued_invitation_id: string | null;
+}
+
+/** A caller-selected intent may name another invitation: authorize that too. */
+export async function assertReissueReplayAuthority(
+  prisma: Pick<Prisma.TransactionClient, 'user_roles' | 'user_invitations_v2'>,
+  actor: RevokeActor,
+  fact: ReissueReplayFact,
+): Promise<void> {
+  const invitation = await loadRevocableInvitation(
+    prisma,
+    actor,
+    fact.invitation_id,
+  );
+  await assertActorMayRevoke(prisma, actor, invitation);
 }
 
 /**

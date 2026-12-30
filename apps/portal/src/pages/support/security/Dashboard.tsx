@@ -75,7 +75,7 @@ export default function SecurityDashboard() {
             <AssignmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Reports
           </Button>
-          <Button onClick={() => navigate("/security/visitor-entries")} title="Opens the purpose-limited visitor register">
+          <Button onClick={() => { void navigate("/security/visitor-entries"); }} title="Opens the purpose-limited visitor register">
             <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Check In Visitor
           </Button>

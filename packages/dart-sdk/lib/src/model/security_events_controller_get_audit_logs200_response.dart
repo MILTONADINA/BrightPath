@@ -20,10 +20,8 @@ part 'security_events_controller_get_audit_logs200_response.g.dart';
 @BuiltValue()
 abstract class SecurityEventsControllerGetAuditLogs200Response
     implements
-        Built<
-          SecurityEventsControllerGetAuditLogs200Response,
-          SecurityEventsControllerGetAuditLogs200ResponseBuilder
-        > {
+        Built<SecurityEventsControllerGetAuditLogs200Response,
+            SecurityEventsControllerGetAuditLogs200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class SecurityEventsControllerGetAuditLogs200Response
 
   SecurityEventsControllerGetAuditLogs200Response._();
 
-  factory SecurityEventsControllerGetAuditLogs200Response([
-    void updates(SecurityEventsControllerGetAuditLogs200ResponseBuilder b),
-  ]) = _$SecurityEventsControllerGetAuditLogs200Response;
+  factory SecurityEventsControllerGetAuditLogs200Response(
+          [void updates(
+              SecurityEventsControllerGetAuditLogs200ResponseBuilder b)]) =
+      _$SecurityEventsControllerGetAuditLogs200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityEventsControllerGetAuditLogs200ResponseBuilder b,
-  ) => b;
+          SecurityEventsControllerGetAuditLogs200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityEventsControllerGetAuditLogs200Response>
-  get serializer =>
-      _$SecurityEventsControllerGetAuditLogs200ResponseSerializer();
+      get serializer =>
+          _$SecurityEventsControllerGetAuditLogs200ResponseSerializer();
 }
 
 class _$SecurityEventsControllerGetAuditLogs200ResponseSerializer
@@ -59,7 +58,7 @@ class _$SecurityEventsControllerGetAuditLogs200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SecurityEventsControllerGetAuditLogs200Response,
-    _$SecurityEventsControllerGetAuditLogs200Response,
+    _$SecurityEventsControllerGetAuditLogs200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$SecurityEventsControllerGetAuditLogs200ResponseSerializer
     SecurityEventsControllerGetAuditLogs200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -284,10 +284,6 @@ describe('IdempotencyInterceptor', () => {
     interceptor = new IdempotencyInterceptor(prisma);
   });
 
-  it('should be defined', () => {
-    expect(interceptor).toBeDefined();
-  });
-
   describe('passthrough (no caching)', () => {
     it('a route marked SkipIdempotency never reads or writes the cache, even with a key', async () => {
       class SessionController {
@@ -381,7 +377,10 @@ describe('IdempotencyInterceptor', () => {
         // Completion update stores the real response under the namespaced key.
         expect(update).toHaveBeenCalledWith(
           expect.objectContaining({
-            where: { key: `__none__:${method}:/api/v1/things:key-${method}` },
+            where: {
+              key: `__none__:${method}:/api/v1/things:key-${method}`,
+              tenant_id: null,
+            },
             data: expect.objectContaining({
               response: completed({ created: true }),
             }),
@@ -407,6 +406,50 @@ describe('IdempotencyInterceptor', () => {
       expect(handleSpy).not.toHaveBeenCalled();
       expect(update).not.toHaveBeenCalled();
     });
+
+    it.each([false, true])(
+      'R3-money-01 marks a cached response replayed without changing its result (stored flag %s)',
+      async (replayed) => {
+        const stored = { id: 'allocation-1', amount: '30.00', replayed };
+        create.mockRejectedValueOnce(P2002);
+        findFirst.mockResolvedValueOnce({
+          response: completed(stored),
+          expires_at: future(),
+        });
+        const handle = jest.fn(() => of({ id: 'second-effect' }));
+        const result = await lastValueFrom(
+          interceptor.intercept(
+            mockExecutionContext('POST', { 'idempotency-key': 'idem-0001' }),
+            { handle },
+          ),
+        );
+        expect(result).toEqual({ ...stored, replayed: true });
+        expect(stored.replayed).toBe(replayed);
+        expect(handle).not.toHaveBeenCalled();
+        expect(update).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([null, undefined, 'result', 7, false, [], { replayed: 'false' }])(
+      'preserves a cached response without a boolean replay marker: %p',
+      async (stored) => {
+        create.mockRejectedValueOnce(P2002);
+        findFirst.mockResolvedValueOnce({
+          response: completed(stored),
+          expires_at: future(),
+        });
+        const handle = jest.fn(() => of('second-effect'));
+        expect(
+          await lastValueFrom(
+            interceptor.intercept(
+              mockExecutionContext('POST', { 'idempotency-key': 'idem-0001' }),
+              { handle },
+            ),
+          ),
+        ).toEqual(stored);
+        expect(handle).not.toHaveBeenCalled();
+      },
+    );
 
     it('replays only the exact actor/scope/body/query/params tuple', async () => {
       installStatefulStore();
@@ -1049,7 +1092,10 @@ describe('IdempotencyInterceptor', () => {
       // Completion update targets the same namespaced key.
       expect(update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { key: 'tenant-a:POST:/api/v1/invoices:invoice-123' },
+          where: {
+            key: 'tenant-a:POST:/api/v1/invoices:invoice-123',
+            tenant_id: 'tenant-a',
+          },
         }),
       );
     });
@@ -1147,6 +1193,56 @@ describe('IdempotencyInterceptor', () => {
       );
     });
 
+    it('never replays a row under the same storage key that belongs to another tenant', async () => {
+      // The row's tenant_id, not only the key namespace, scopes the lookup: a
+      // row written under this key for a different tenant is invisible to the
+      // caller, so its cached body can never be returned.
+      const rows = [
+        {
+          key: 'tenant-a:POST:/api/v1/invoices:invoice-123',
+          tenant_id: 'tenant-b',
+          response: completed({ id: 'B-secret' }, AUTH_USER),
+          expires_at: future(),
+        },
+      ];
+      create.mockRejectedValue(P2002);
+      findFirst.mockImplementation(
+        ({ where }: { where: { key: string; tenant_id?: string | null } }) =>
+          Promise.resolve(
+            rows.find(
+              (row) =>
+                row.key === where.key &&
+                (where.tenant_id === undefined ||
+                  row.tenant_id === where.tenant_id),
+            ) ?? null,
+          ),
+      );
+      const handleSpy = jest.fn().mockReturnValue(of({ id: 'fresh' }));
+      const outcome = await lastValueFrom(
+        interceptor.intercept(
+          mockExecutionContext(
+            'POST',
+            { 'x-idempotency-key': 'invoice-123' },
+            '/api/v1/invoices',
+            'tenant-a',
+          ),
+          { handle: handleSpy },
+        ),
+      ).catch((e: unknown) => e);
+
+      expect(outcome).not.toEqual({ id: 'B-secret' });
+      expect(outcome).toBeInstanceOf(Error);
+      expect(handleSpy).not.toHaveBeenCalled();
+      expect(findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            key: 'tenant-a:POST:/api/v1/invoices:invoice-123',
+            tenant_id: 'tenant-a',
+          },
+        }),
+      );
+    });
+
     it('refuses a lapsed tenant-scoped COMPLETED row without rewriting it', async () => {
       create.mockRejectedValueOnce(P2002);
       findFirst.mockResolvedValueOnce({
@@ -1170,7 +1266,10 @@ describe('IdempotencyInterceptor', () => {
       );
       expect(findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { key: 'tenant-a:POST:/api/v1/invoices:invoice-123' },
+          where: {
+            key: 'tenant-a:POST:/api/v1/invoices:invoice-123',
+            tenant_id: 'tenant-a',
+          },
         }),
       );
       expect(updateMany).not.toHaveBeenCalled();
@@ -1193,6 +1292,7 @@ describe('IdempotencyInterceptor', () => {
       expect(updateMany).toHaveBeenCalledWith({
         where: {
           key: '__none__:POST:/api/v1/things:boom',
+          tenant_id: null,
           response: { equals: pending() },
         },
         data: expect.objectContaining({
@@ -1328,7 +1428,7 @@ describe('IdempotencyInterceptor', () => {
       await flush();
 
       expect(deleteMany).toHaveBeenCalledWith({
-        where: { key: KEY, response: { equals: pending() } },
+        where: { key: KEY, tenant_id: null, response: { equals: pending() } },
       });
       expect(store.has(KEY)).toBe(false);
       expect(updateMany).not.toHaveBeenCalledWith(
@@ -1357,7 +1457,7 @@ describe('IdempotencyInterceptor', () => {
       await flush();
 
       expect(updateMany).toHaveBeenCalledWith({
-        where: { key: KEY, response: { equals: pending() } },
+        where: { key: KEY, tenant_id: null, response: { equals: pending() } },
         data: expect.objectContaining({
           response: indeterminate(),
           status_code: 409,
@@ -1563,25 +1663,35 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     const digestShown = computeEffectDigest(shown);
     const digestOtherAmount = computeEffectDigest(otherAmount);
     const digestOtherSubject = computeEffectDigest(otherSubject);
-    expect(new Set([digestShown, digestOtherAmount, digestOtherSubject]).size).toBe(3);
+    expect(
+      new Set([digestShown, digestOtherAmount, digestOtherSubject]).size,
+    ).toBe(3);
 
     // Server-side effect ledger: the handler recomputes the digest from
     // CURRENT state inside its transaction and commits only on a match.
     let serverState: UxEffectSubject = shown;
     const effects: string[] = [];
-    const commit = (body: { confirmed_effect_digest?: string | null }) => () => {
-      const digest = assertConfirmationFresh({
-        confirmed_effect_digest: body.confirmed_effect_digest,
-        current: serverState,
-        authority_rechecked_in_transaction: true,
-      });
-      effects.push(digest);
-      return { payment_id: `pay-${effects.length}`, effect_digest: digest };
-    };
+    const commit =
+      (body: { confirmed_effect_digest?: string | null }) => () => {
+        const digest = assertConfirmationFresh({
+          confirmed_effect_digest: body.confirmed_effect_digest,
+          current: serverState,
+          authority_rechecked_in_transaction: true,
+        });
+        effects.push(digest);
+        return { payment_id: `pay-${effects.length}`, effect_digest: digest };
+      };
 
     // 1. The confirmation issued for the shown amount and subject commits once.
-    const firstBody = { amount_minor: '150000', confirmed_effect_digest: digestShown };
-    const first = await run(interceptor, context(path, 'pay-key-1', firstBody), commit(firstBody));
+    const firstBody = {
+      amount_minor: '150000',
+      confirmed_effect_digest: digestShown,
+    };
+    const first = await run(
+      interceptor,
+      context(path, 'pay-key-1', firstBody),
+      commit(firstBody),
+    );
     expect(first).toEqual({ payment_id: 'pay-1', effect_digest: digestShown });
     expect(effects).toHaveLength(1);
 
@@ -1617,7 +1727,10 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     //    is a request mismatch: 409, the handler never runs, no new effect,
     //    and the cached first response is not served as if it confirmed it.
     for (const digest of [digestOtherAmount, digestOtherSubject]) {
-      const staleBody = { amount_minor: '150000', confirmed_effect_digest: digest };
+      const staleBody = {
+        amount_minor: '150000',
+        confirmed_effect_digest: digest,
+      };
       const handler = jest.fn(commit(staleBody));
       await expect(
         run(interceptor, context(path, 'pay-key-1', staleBody), handler),
@@ -1637,9 +1750,16 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     //    preview) cannot commit under a NEW key either: 409
     //    UX.CONFIRMATION.STALE, no effect.
     serverState = otherAmount;
-    const staleFresh = { amount_minor: '150000', confirmed_effect_digest: digestShown };
+    const staleFresh = {
+      amount_minor: '150000',
+      confirmed_effect_digest: digestShown,
+    };
     await expect(
-      run(interceptor, context(path, 'pay-key-2', staleFresh), commit(staleFresh)),
+      run(
+        interceptor,
+        context(path, 'pay-key-2', staleFresh),
+        commit(staleFresh),
+      ),
     ).rejects.toMatchObject({ code: 'UX.CONFIRMATION.STALE', status: 409 });
     expect(effects).toHaveLength(1);
 
@@ -1654,7 +1774,11 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       confirmed_effect_digest: null,
     };
     await expect(
-      run(interceptor, context(path, 'pay-key-3', biometricOnly), commit(biometricOnly)),
+      run(
+        interceptor,
+        context(path, 'pay-key-3', biometricOnly),
+        commit(biometricOnly),
+      ),
     ).rejects.toMatchObject({ code: 'UX.CONFIRMATION.STALE' });
     expect(effects).toHaveLength(1);
 
@@ -1700,7 +1824,11 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       return { session_id: 'sess-1', committed: body.marks.length };
     });
 
-    const first = await run(interceptor, context(path, 'register-1', body), handler);
+    const first = await run(
+      interceptor,
+      context(path, 'register-1', body),
+      handler,
+    );
     expect(first).toEqual({ session_id: 'sess-1', committed: 50 });
 
     // A slow-network client retries the same bulk confirmation three times.

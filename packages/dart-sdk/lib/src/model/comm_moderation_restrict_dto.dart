@@ -48,9 +48,9 @@ abstract class CommModerationRestrictDto
 
   CommModerationRestrictDto._();
 
-  factory CommModerationRestrictDto([
-    void updates(CommModerationRestrictDtoBuilder b),
-  ]) = _$CommModerationRestrictDto;
+  factory CommModerationRestrictDto(
+          [void updates(CommModerationRestrictDtoBuilder b)]) =
+      _$CommModerationRestrictDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationRestrictDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$CommModerationRestrictDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationRestrictDto,
-    _$CommModerationRestrictDto,
+    _$CommModerationRestrictDto
   ];
 
   @override
@@ -114,11 +114,9 @@ class _$CommModerationRestrictDtoSerializer
     CommModerationRestrictDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

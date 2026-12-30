@@ -24,10 +24,8 @@ part 'alumni_profile_consent_own_profile_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentOwnProfileDto
     implements
-        Built<
-          AlumniProfileConsentOwnProfileDto,
-          AlumniProfileConsentOwnProfileDtoBuilder
-        > {
+        Built<AlumniProfileConsentOwnProfileDto,
+            AlumniProfileConsentOwnProfileDtoBuilder> {
   @BuiltValueField(wireName: r'alumni_id')
   String get alumniId;
 
@@ -45,9 +43,9 @@ abstract class AlumniProfileConsentOwnProfileDto
 
   AlumniProfileConsentOwnProfileDto._();
 
-  factory AlumniProfileConsentOwnProfileDto([
-    void updates(AlumniProfileConsentOwnProfileDtoBuilder b),
-  ]) = _$AlumniProfileConsentOwnProfileDto;
+  factory AlumniProfileConsentOwnProfileDto(
+          [void updates(AlumniProfileConsentOwnProfileDtoBuilder b)]) =
+      _$AlumniProfileConsentOwnProfileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentOwnProfileDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$AlumniProfileConsentOwnProfileDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentOwnProfileDto,
-    _$AlumniProfileConsentOwnProfileDto,
+    _$AlumniProfileConsentOwnProfileDto
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$AlumniProfileConsentOwnProfileDtoSerializer
     yield r'grants';
     yield serializers.serialize(
       object.grants,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniProfileConsentPurposeGrantResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AlumniProfileConsentPurposeGrantResponseDto)]),
     );
     yield r'directory';
     yield serializers.serialize(
@@ -93,16 +90,14 @@ class _$AlumniProfileConsentOwnProfileDtoSerializer
     yield r'contacts';
     yield serializers.serialize(
       object.contacts,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniProfileConsentContactStateDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AlumniProfileConsentContactStateDto)]),
     );
     yield r'awards';
     yield serializers.serialize(
       object.awards,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniProfileConsentAwardProjectionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AlumniProfileConsentAwardProjectionDto)]),
     );
   }
 
@@ -112,11 +107,9 @@ class _$AlumniProfileConsentOwnProfileDtoSerializer
     AlumniProfileConsentOwnProfileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -141,36 +134,32 @@ class _$AlumniProfileConsentOwnProfileDtoSerializer
         case r'grants':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniProfileConsentPurposeGrantResponseDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(AlumniProfileConsentPurposeGrantResponseDto)]),
           ) as BuiltList<AlumniProfileConsentPurposeGrantResponseDto>;
           result.grants.replace(valueDes);
           break;
         case r'directory':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentDirectoryStatusDto,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentDirectoryStatusDto),
           ) as AlumniProfileConsentDirectoryStatusDto;
           result.directory.replace(valueDes);
           break;
         case r'contacts':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniProfileConsentContactStateDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AlumniProfileConsentContactStateDto)]),
           ) as BuiltList<AlumniProfileConsentContactStateDto>;
           result.contacts.replace(valueDes);
           break;
         case r'awards':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniProfileConsentAwardProjectionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AlumniProfileConsentAwardProjectionDto)]),
           ) as BuiltList<AlumniProfileConsentAwardProjectionDto>;
           result.awards.replace(valueDes);
           break;

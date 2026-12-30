@@ -16,7 +16,10 @@ import {
   testPolicy,
   testProfileBody,
   testProfileContract,
+  testPublicationScope,
   testSigner,
+  withPrePrincipalContract,
+  withPrePrincipalOps,
 } from './testing/release-authority.fixtures';
 
 const signer = testSigner('disposable-owner');
@@ -330,17 +333,26 @@ it.each([
 );
 
 it.each<TaggedProfileScope>([
-  { kind: 'PUBLICATION', publication_id: 'publication-1' },
+  testPublicationScope(),
   { kind: 'TENANT', tenant_id: 'tenant-1' },
   { kind: 'SCHOOL', tenant_id: 'tenant-1', leaf_school_id: 'school-1' },
 ])(
   'RELEASE-AUTH-AC-004 admits only the exact independently bound scope %j',
   (scope) => {
-    const contract = testProfileContract();
+    const contract = withPrePrincipalContract(testProfileContract());
     contract.scope = scope;
-    contract.operation_scope_kinds = Object.fromEntries(
-      TEST_OPS.map((op) => [op, scope.kind]),
-    );
-    expect(admit({ scope }, context(contract)).ok).toBe(true);
+    contract.operation_scope_kinds = {
+      ...contract.operation_scope_kinds,
+      ...Object.fromEntries(TEST_OPS.map((op) => [op, scope.kind])),
+    };
+    // A cohort-free PUBLICATION manifest is the baseline: it lists the three
+    // pre-principal operations (ADR-007 section 6, T3 (ii)).
+    const listed =
+      scope.kind === 'PUBLICATION'
+        ? withPrePrincipalOps(
+            testProfileBody(testProfileContract().artifact_manifest_digest),
+          )
+        : {};
+    expect(admit({ ...listed, scope }, context(contract)).ok).toBe(true);
   },
 );

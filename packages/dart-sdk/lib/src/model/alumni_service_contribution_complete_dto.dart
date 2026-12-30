@@ -19,10 +19,8 @@ part 'alumni_service_contribution_complete_dto.g.dart';
 @BuiltValue()
 abstract class AlumniServiceContributionCompleteDto
     implements
-        Built<
-          AlumniServiceContributionCompleteDto,
-          AlumniServiceContributionCompleteDtoBuilder
-        > {
+        Built<AlumniServiceContributionCompleteDto,
+            AlumniServiceContributionCompleteDtoBuilder> {
   /// Logical mutation id (replay returns the committed fact)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -41,9 +39,9 @@ abstract class AlumniServiceContributionCompleteDto
 
   AlumniServiceContributionCompleteDto._();
 
-  factory AlumniServiceContributionCompleteDto([
-    void updates(AlumniServiceContributionCompleteDtoBuilder b),
-  ]) = _$AlumniServiceContributionCompleteDto;
+  factory AlumniServiceContributionCompleteDto(
+          [void updates(AlumniServiceContributionCompleteDtoBuilder b)]) =
+      _$AlumniServiceContributionCompleteDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniServiceContributionCompleteDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$AlumniServiceContributionCompleteDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniServiceContributionCompleteDto,
-    _$AlumniServiceContributionCompleteDto,
+    _$AlumniServiceContributionCompleteDto
   ];
 
   @override
@@ -87,9 +85,8 @@ class _$AlumniServiceContributionCompleteDtoSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        AlumniServiceContributionCompleteDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniServiceContributionCompleteDtoOutcomeEnum),
     );
   }
 
@@ -99,11 +96,9 @@ class _$AlumniServiceContributionCompleteDtoSerializer
     AlumniServiceContributionCompleteDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,9 +137,8 @@ class _$AlumniServiceContributionCompleteDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniServiceContributionCompleteDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniServiceContributionCompleteDtoOutcomeEnum),
           ) as AlumniServiceContributionCompleteDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -189,10 +183,11 @@ class AlumniServiceContributionCompleteDtoOutcomeEnum extends EnumClass {
       _$alumniServiceContributionCompleteDtoOutcomeEnum_UNPROVED;
 
   static Serializer<AlumniServiceContributionCompleteDtoOutcomeEnum>
-  get serializer => _$alumniServiceContributionCompleteDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$alumniServiceContributionCompleteDtoOutcomeEnumSerializer;
 
   const AlumniServiceContributionCompleteDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniServiceContributionCompleteDtoOutcomeEnum> get values =>
       _$alumniServiceContributionCompleteDtoOutcomeEnumValues;

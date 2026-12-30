@@ -64,7 +64,8 @@ export function assertCompetencyUsableForNewAssessment(
   latest: SelectedVocabulary | null | undefined,
   competencyCode: string,
 ): VocabularyCompetency {
-  if (!latest) authorityRequired('No accreditor vocabulary version is selected');
+  if (!latest)
+    authorityRequired('No accreditor vocabulary version is selected');
   const found = latest.competencies.find((c) => c.code === competencyCode);
   if (!found || found.status !== 'active') {
     throw new DomainException(
@@ -86,8 +87,12 @@ export function competencyInRecordedVersion(
 
 const absent = (evidence: ComponentEvidence | null | undefined): boolean =>
   !evidence ||
-  ((evidence.term === undefined || evidence.term === null || evidence.term === '') &&
-    (evidence.score === undefined || evidence.score === null || evidence.score === ''));
+  ((evidence.term === undefined ||
+    evidence.term === null ||
+    evidence.term === '') &&
+    (evidence.score === undefined ||
+      evidence.score === null ||
+      evidence.score === ''));
 
 function componentSatisfied(
   component: CompositionComponent,
@@ -129,7 +134,9 @@ export function evaluateCertification(input: {
     !regulatorAuthorityVersionId ||
     regulatorAuthorityVersionId !== rule.regulator_authority_version_id
   ) {
-    authorityRequired('The regulator authority version is not the one the rule binds');
+    authorityRequired(
+      'The regulator authority version is not the one the rule binds',
+    );
   }
   const terms = new Set(vocabulary.result_terms.map((t) => t.term));
   const missing: string[] = [];
@@ -140,7 +147,9 @@ export function evaluateCertification(input: {
       missing.push(component.evidence);
       continue;
     }
-    results.push(componentSatisfied(component, evidence as ComponentEvidence, terms));
+    results.push(
+      componentSatisfied(component, evidence as ComponentEvidence, terms),
+    );
   }
   const base = {
     certification_rule_version_id: rule.id,
@@ -150,13 +159,19 @@ export function evaluateCertification(input: {
   };
   const anySatisfied = results.some(Boolean);
   if (rule.composition.operator === 'any_of' && anySatisfied) {
-    return { ...base, outcome: 'awarded', result_term: rule.composition.award_term };
+    return {
+      ...base,
+      outcome: 'awarded',
+      result_term: rule.composition.award_term,
+    };
   }
   if (missing.length > 0) {
     return { ...base, outcome: 'evidence_missing', result_term: null };
   }
   const awarded =
-    rule.composition.operator === 'all_of' ? results.every(Boolean) : anySatisfied;
+    rule.composition.operator === 'all_of'
+      ? results.every(Boolean)
+      : anySatisfied;
   return {
     ...base,
     outcome: awarded ? 'awarded' : 'not_awarded',

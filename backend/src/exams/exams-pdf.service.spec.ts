@@ -60,3 +60,83 @@ describe('ExamsPdfService generated date', () => {
     expect(line).toBe('Generated: 2026-01-16');
   });
 });
+
+describe('ExamsPdfService grade rows', () => {
+  let service: ExamsPdfService;
+  const grade = (
+    over: Partial<ExamPdfData['grades'][number]>,
+  ): ExamPdfData['grades'][number] => ({
+    marks_obtained: 40,
+    assessment_id: 'a1',
+    students: {
+      id: 's1',
+      admission_number: 'ADM-1',
+      profiles: { full_name: 'Ada' },
+    },
+    subjects: { id: 'sub1', name: 'Math' },
+    assessments: { id: 'a1', name: 'Quiz', max_marks: 50 },
+    ...over,
+  });
+
+  beforeEach(() => {
+    service = new ExamsPdfService();
+  });
+
+  it('renders "Unknown" / "-" for a missing student, admission no. and subject, and 0.0% when max_marks is 0', async () => {
+    const texts = await captureText(() =>
+      service.createExamPdf({
+        ...baseData,
+        grades: [
+          grade({
+            marks_obtained: null,
+            students: null,
+            subjects: null,
+            assessments: { id: 'a1', name: 'Quiz', max_marks: 0 },
+          }),
+        ],
+      }),
+    );
+    const row = texts.slice(texts.indexOf('%') + 1);
+    expect(row).toEqual(['Unknown', '-', '-', '0', '0.0%', expect.any(String)]);
+  });
+
+  it('defaults a null max_marks to 100 when computing the percentage', async () => {
+    const texts = await captureText(() =>
+      service.createExamPdf({
+        ...baseData,
+        grades: [
+          grade({
+            marks_obtained: 80,
+            assessments: { id: 'a1', name: 'Quiz', max_marks: null },
+          }),
+        ],
+      }),
+    );
+    expect(texts).toContain('80.0%');
+    expect(texts).toContain('Ada');
+    expect(texts).toContain('ADM-1');
+  });
+
+  it('rejects with an Error wrapping a non-Error thrown while rendering', async () => {
+    const spy = jest
+      .spyOn(PDFDocument.prototype, 'moveDown')
+      .mockImplementation(() => {
+        throw 'string error';
+      });
+    await expect(service.createExamPdf(baseData)).rejects.toEqual(
+      new Error('string error'),
+    );
+    spy.mockRestore();
+  });
+
+  it('rejects with the same Error instance thrown while rendering', async () => {
+    const boom = new Error('render failed');
+    const spy = jest
+      .spyOn(PDFDocument.prototype, 'moveDown')
+      .mockImplementation(() => {
+        throw boom;
+      });
+    await expect(service.createExamPdf(baseData)).rejects.toBe(boom);
+    spy.mockRestore();
+  });
+});

@@ -24,9 +24,9 @@ abstract class UpdateAssessmentStatusDto
 
   UpdateAssessmentStatusDto._();
 
-  factory UpdateAssessmentStatusDto([
-    void updates(UpdateAssessmentStatusDtoBuilder b),
-  ]) = _$UpdateAssessmentStatusDto;
+  factory UpdateAssessmentStatusDto(
+          [void updates(UpdateAssessmentStatusDtoBuilder b)]) =
+      _$UpdateAssessmentStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateAssessmentStatusDtoBuilder b) => b;
@@ -41,7 +41,7 @@ class _$UpdateAssessmentStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateAssessmentStatusDto,
-    _$UpdateAssessmentStatusDto,
+    _$UpdateAssessmentStatusDto
   ];
 
   @override
@@ -65,11 +65,9 @@ class _$UpdateAssessmentStatusDtoSerializer
     UpdateAssessmentStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

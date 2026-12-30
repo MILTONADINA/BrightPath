@@ -60,7 +60,7 @@ const newRow = (digest: string) => ({
   intent_digest: digest,
 });
 
-describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038 in-use resource change', () => {
+describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038 NOT_PROVEN (no booking or timetable-reference consumer exists to report invalidated future bookings; feature 31 defers room booking to feature 89) in-use resource change', () => {
   it('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038 NOT_PROVEN (no booking or timetable-reference consumer exists to report invalidated future bookings; feature 31 defers room booking to feature 89)', async () => {
     const digest = academicIntentDigest(dto);
     const create = jest.fn();

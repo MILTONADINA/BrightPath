@@ -35,10 +35,8 @@ part 'enrollment_list_item_response_dto.g.dart';
 @BuiltValue()
 abstract class EnrollmentListItemResponseDto
     implements
-        Built<
-          EnrollmentListItemResponseDto,
-          EnrollmentListItemResponseDtoBuilder
-        > {
+        Built<EnrollmentListItemResponseDto,
+            EnrollmentListItemResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -92,9 +90,9 @@ abstract class EnrollmentListItemResponseDto
 
   EnrollmentListItemResponseDto._();
 
-  factory EnrollmentListItemResponseDto([
-    void updates(EnrollmentListItemResponseDtoBuilder b),
-  ]) = _$EnrollmentListItemResponseDto;
+  factory EnrollmentListItemResponseDto(
+          [void updates(EnrollmentListItemResponseDtoBuilder b)]) =
+      _$EnrollmentListItemResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrollmentListItemResponseDtoBuilder b) => b;
@@ -109,7 +107,7 @@ class _$EnrollmentListItemResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     EnrollmentListItemResponseDto,
-    _$EnrollmentListItemResponseDto,
+    _$EnrollmentListItemResponseDto
   ];
 
   @override
@@ -186,10 +184,8 @@ class _$EnrollmentListItemResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.transferDetails,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
     yield r'created_at';
     yield serializers.serialize(
@@ -226,11 +222,9 @@ class _$EnrollmentListItemResponseDtoSerializer
     EnrollmentListItemResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -328,10 +322,8 @@ class _$EnrollmentListItemResponseDtoSerializer
         case r'transfer_details':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.transferDetails.replace(valueDes);

@@ -1,64 +1,144 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ children, ...props }: any) => <div data-testid="textarea" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,
-  TabsContent: ({ children, ...props }: any) => <div data-testid="tabscontent" {...props}>{children}</div>,
-  TabsList: ({ children, ...props }: any) => <div data-testid="tabslist" {...props}>{children}</div>,
-  TabsTrigger: ({ children, ...props }: any) => <div data-testid="tabstrigger" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
-  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
-  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
-  SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/alert', () => ({
-  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
-  AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
-}));
-
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { BulkOperationsTabs } from '@/pages/platform/BulkOperationsTabs';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+type Props = ComponentProps<typeof BulkOperationsTabs>;
+
+const handlers = {
+  onEmailSubjectChange: vi.fn<(v: string) => void>(),
+  onEmailBodyChange: vi.fn<(v: string) => void>(),
+  onTargetPlanChange: vi.fn<(v: string) => void>(),
+  onSelectedFeatureChange: vi.fn<(v: string) => void>(),
+  onSendEmail: vi.fn<() => void>(),
+  onUpgradePlan: vi.fn<() => void>(),
+  onRolloutFeature: vi.fn<() => void>(),
+};
+
+function renderTabs(overrides: Partial<Props> = {}) {
+  const props: Props = {
+    selectedCount: 3,
+    emailSubject: '',
+    emailBody: '',
+    targetPlan: '',
+    selectedFeature: '',
+    isSendingEmail: false,
+    isUpgrading: false,
+    isRollingOut: false,
+    ...handlers,
+    ...overrides,
+  };
+  return render(<BulkOperationsTabs {...props} />);
+}
+
+beforeEach(() => {
+  Object.values(handlers).forEach((fn) => fn.mockReset());
+});
 
 describe('BulkOperationsTabs', () => {
-  it('renders BulkOperationsTabs without crashing', () => {
-    const { container } = wrap(<BulkOperationsTabs selectedCount={undefined as any} emailSubject={undefined as any} emailBody={undefined as any} targetPlan={undefined as any} selectedFeature={undefined as any} onEmailSubjectChange={undefined as any} onEmailBodyChange={undefined as any} onTargetPlanChange={undefined as any} onSelectedFeatureChange={undefined as any} onSendEmail={undefined as any} onUpgradePlan={undefined as any} onRolloutFeature={undefined as any} isSendingEmail={undefined as any} isUpgrading={undefined as any} isRollingOut={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('opens on the Mass Email panel with all three operation tabs available', () => {
+    renderTabs();
+    expect(screen.getByRole('tab', { name: /mass email/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /plan upgrade/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /feature rollout/i })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Email subject')).toBeInTheDocument();
+    expect(screen.getByText('This will send an email to all admin users of the 3 selected tenant(s).')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /upgrade 3 tenant/i })).toBeNull();
+  });
+
+  it('forwards typed subject and body to their change handlers', () => {
+    renderTabs();
+    fireEvent.change(screen.getByPlaceholderText('Email subject'), { target: { value: 'Term dates' } });
+    fireEvent.change(screen.getByPlaceholderText('Email content...'), { target: { value: 'School opens Monday' } });
+    expect(handlers.onEmailSubjectChange).toHaveBeenCalledWith('Term dates');
+    expect(handlers.onEmailBodyChange).toHaveBeenCalledWith('School opens Monday');
+  });
+
+  it('keeps Send disabled until tenants, subject and body are all present', () => {
+    renderTabs({ emailSubject: 'Subject only' });
+    expect(screen.getByRole('button', { name: /send to 3 tenant/i })).toBeDisabled();
+  });
+
+  it('keeps Send disabled when no tenant is selected even with a full email', () => {
+    renderTabs({ selectedCount: 0, emailSubject: 'S', emailBody: 'B' });
+    expect(screen.getByRole('button', { name: /send to 0 tenant/i })).toBeDisabled();
+  });
+
+  it('keeps Send disabled while an email is already sending', () => {
+    renderTabs({ emailSubject: 'S', emailBody: 'B', isSendingEmail: true });
+    expect(screen.getByRole('button', { name: /send to 3 tenant/i })).toBeDisabled();
+  });
+
+  it('sends exactly once when the email is complete', () => {
+    renderTabs({ emailSubject: 'S', emailBody: 'B' });
+    const send = screen.getByRole('button', { name: /send to 3 tenant/i });
+    expect(send).toBeEnabled();
+    fireEvent.click(send);
+    expect(handlers.onSendEmail).toHaveBeenCalledTimes(1);
+    expect(handlers.onUpgradePlan).not.toHaveBeenCalled();
+    expect(handlers.onRolloutFeature).not.toHaveBeenCalled();
+  });
+
+  it('plan upgrade: forwards the chosen plan and upgrades only once a plan is set', async () => {
+    const { rerender } = renderTabs();
+    fireEvent.click(screen.getByRole('tab', { name: /plan upgrade/i }));
+    expect(screen.getByRole('button', { name: /upgrade 3 tenant/i })).toBeDisabled();
+    expect(screen.getByText(/This will upgrade 3 tenant\(s\) to the selected plan\./)).toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    fireEvent.click(await screen.findByRole('option', { name: 'Enterprise' }));
+    expect(handlers.onTargetPlanChange).toHaveBeenCalledWith('enterprise');
+
+    rerender(
+      <BulkOperationsTabs
+        selectedCount={3}
+        emailSubject=""
+        emailBody=""
+        targetPlan="enterprise"
+        selectedFeature=""
+        isSendingEmail={false}
+        isUpgrading={false}
+        isRollingOut={false}
+        {...handlers}
+      />,
+    );
+    expect(screen.getByText(/This will upgrade 3 tenant\(s\) to the enterprise plan\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /upgrade 3 tenant/i }));
+    expect(handlers.onUpgradePlan).toHaveBeenCalledTimes(1);
+  });
+
+  it('feature rollout: forwards the chosen feature and enables only once a feature is set', async () => {
+    const { rerender } = renderTabs();
+    fireEvent.click(screen.getByRole('tab', { name: /feature rollout/i }));
+    expect(screen.getByRole('button', { name: /enable for 3 tenant/i })).toBeDisabled();
+
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    fireEvent.click(await screen.findByRole('option', { name: 'SMS Notifications' }));
+    expect(handlers.onSelectedFeatureChange).toHaveBeenCalledWith('sms_notifications');
+
+    rerender(
+      <BulkOperationsTabs
+        selectedCount={3}
+        emailSubject=""
+        emailBody=""
+        targetPlan=""
+        selectedFeature="sms_notifications"
+        isSendingEmail={false}
+        isUpgrading={false}
+        isRollingOut={false}
+        {...handlers}
+      />,
+    );
+    expect(screen.getByText('This will enable the sms notifications feature for 3 tenant(s).')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /enable for 3 tenant/i }));
+    expect(handlers.onRolloutFeature).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps Upgrade and Enable disabled while their operation is in flight', () => {
+    renderTabs({ targetPlan: 'basic', selectedFeature: 'api_access', isUpgrading: true, isRollingOut: true });
+    fireEvent.click(screen.getByRole('tab', { name: /plan upgrade/i }));
+    expect(screen.getByRole('button', { name: /upgrade 3 tenant/i })).toBeDisabled();
+    fireEvent.click(screen.getByRole('tab', { name: /feature rollout/i }));
+    expect(screen.getByRole('button', { name: /enable for 3 tenant/i })).toBeDisabled();
   });
 });

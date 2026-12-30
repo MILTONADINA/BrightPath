@@ -20,10 +20,8 @@ part 'alumni_contribution_custody_controller_complete200_response.g.dart';
 @BuiltValue()
 abstract class AlumniContributionCustodyControllerComplete200Response
     implements
-        Built<
-          AlumniContributionCustodyControllerComplete200Response,
-          AlumniContributionCustodyControllerComplete200ResponseBuilder
-        > {
+        Built<AlumniContributionCustodyControllerComplete200Response,
+            AlumniContributionCustodyControllerComplete200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AlumniContributionCustodyControllerComplete200Response
 
   AlumniContributionCustodyControllerComplete200Response._();
 
-  factory AlumniContributionCustodyControllerComplete200Response([
-    void updates(
-      AlumniContributionCustodyControllerComplete200ResponseBuilder b,
-    ),
-  ]) = _$AlumniContributionCustodyControllerComplete200Response;
+  factory AlumniContributionCustodyControllerComplete200Response(
+      [void updates(
+          AlumniContributionCustodyControllerComplete200ResponseBuilder
+              b)]) = _$AlumniContributionCustodyControllerComplete200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniContributionCustodyControllerComplete200ResponseBuilder b,
-  ) => b;
+          AlumniContributionCustodyControllerComplete200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniContributionCustodyControllerComplete200Response>
-  get serializer =>
-      _$AlumniContributionCustodyControllerComplete200ResponseSerializer();
+      get serializer =>
+          _$AlumniContributionCustodyControllerComplete200ResponseSerializer();
 }
 
 class _$AlumniContributionCustodyControllerComplete200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniContributionCustodyControllerComplete200Response
-        > {
+            AlumniContributionCustodyControllerComplete200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniContributionCustodyControllerComplete200Response,
-    _$AlumniContributionCustodyControllerComplete200Response,
+    _$AlumniContributionCustodyControllerComplete200Response
   ];
 
   @override
@@ -84,8 +80,7 @@ class _$AlumniContributionCustodyControllerComplete200ResponseSerializer
     yield serializers.serialize(
       object.data,
       specifiedType: const FullType(
-        AlumniContributionCustodyControllerComplete200ResponseData,
-      ),
+          AlumniContributionCustodyControllerComplete200ResponseData),
     );
     if (object.message != null) {
       yield r'message';
@@ -109,11 +104,9 @@ class _$AlumniContributionCustodyControllerComplete200ResponseSerializer
     AlumniContributionCustodyControllerComplete200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +115,7 @@ class _$AlumniContributionCustodyControllerComplete200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniContributionCustodyControllerComplete200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -140,8 +133,7 @@ class _$AlumniContributionCustodyControllerComplete200ResponseSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniContributionCustodyControllerComplete200ResponseData,
-            ),
+                AlumniContributionCustodyControllerComplete200ResponseData),
           ) as AlumniContributionCustodyControllerComplete200ResponseData;
           result.data.replace(valueDes);
           break;

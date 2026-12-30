@@ -36,9 +36,9 @@ abstract class LmsDiscussionEndorseDto
 
   LmsDiscussionEndorseDto._();
 
-  factory LmsDiscussionEndorseDto([
-    void updates(LmsDiscussionEndorseDtoBuilder b),
-  ]) = _$LmsDiscussionEndorseDto;
+  factory LmsDiscussionEndorseDto(
+          [void updates(LmsDiscussionEndorseDtoBuilder b)]) =
+      _$LmsDiscussionEndorseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionEndorseDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$LmsDiscussionEndorseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionEndorseDto,
-    _$LmsDiscussionEndorseDto,
+    _$LmsDiscussionEndorseDto
   ];
 
   @override
@@ -94,11 +94,9 @@ class _$LmsDiscussionEndorseDtoSerializer
     LmsDiscussionEndorseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

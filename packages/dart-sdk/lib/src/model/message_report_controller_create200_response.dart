@@ -20,10 +20,8 @@ part 'message_report_controller_create200_response.g.dart';
 @BuiltValue()
 abstract class MessageReportControllerCreate200Response
     implements
-        Built<
-          MessageReportControllerCreate200Response,
-          MessageReportControllerCreate200ResponseBuilder
-        > {
+        Built<MessageReportControllerCreate200Response,
+            MessageReportControllerCreate200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class MessageReportControllerCreate200Response
 
   MessageReportControllerCreate200Response._();
 
-  factory MessageReportControllerCreate200Response([
-    void updates(MessageReportControllerCreate200ResponseBuilder b),
-  ]) = _$MessageReportControllerCreate200Response;
+  factory MessageReportControllerCreate200Response(
+          [void updates(MessageReportControllerCreate200ResponseBuilder b)]) =
+      _$MessageReportControllerCreate200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MessageReportControllerCreate200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$MessageReportControllerCreate200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     MessageReportControllerCreate200Response,
-    _$MessageReportControllerCreate200Response,
+    _$MessageReportControllerCreate200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$MessageReportControllerCreate200ResponseSerializer
     MessageReportControllerCreate200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

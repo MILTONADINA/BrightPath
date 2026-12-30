@@ -21,9 +21,9 @@ abstract class WithdrawParticipationDto
 
   WithdrawParticipationDto._();
 
-  factory WithdrawParticipationDto([
-    void updates(WithdrawParticipationDtoBuilder b),
-  ]) = _$WithdrawParticipationDto;
+  factory WithdrawParticipationDto(
+          [void updates(WithdrawParticipationDtoBuilder b)]) =
+      _$WithdrawParticipationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WithdrawParticipationDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$WithdrawParticipationDtoSerializer
   @override
   final Iterable<Type> types = const [
     WithdrawParticipationDto,
-    _$WithdrawParticipationDto,
+    _$WithdrawParticipationDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$WithdrawParticipationDtoSerializer
     WithdrawParticipationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

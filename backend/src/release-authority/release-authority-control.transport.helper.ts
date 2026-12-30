@@ -6,6 +6,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { bffSessionIdOf } from '../auth/bff-session-authenticator';
 import { requestGrantPrincipalId } from '../common/request-identity';
 import type { ReleaseActivationState } from '../release-activation/release-activation-states';
 import { isPlainObject } from './release-authority-canonical.helper';
@@ -39,13 +40,15 @@ const INVALID_REFUSALS = new Set([
 ]);
 
 /**
- * The server-owned session reference. The web surface proves the session on
- * every request (SupabaseGuard); the reference is only an opaque handle the
- * installed ControlAuthority resolves again server-side. No reference, no
- * request.
+ * The server-owned session reference: the id of the server-side web (BFF)
+ * session the BFF intake authenticated THIS request's principal from
+ * (`bffSessionIdOf`, never a request field, header or claim). A bearer or
+ * anonymous principal has none: release control is a web-session act
+ * (ADR-007 Amendment 4, ruling R1). The installed ControlAuthority resolves
+ * the reference again server-side. No reference, no request.
  */
 export function operatorSession(req: AuthenticatedRequest): string {
-  const reference = req.user?.sessionId;
+  const reference = bffSessionIdOf(req.user);
   if (typeof reference !== 'string' || reference.length === 0) {
     throw new ForbiddenException({
       statusCode: 403,

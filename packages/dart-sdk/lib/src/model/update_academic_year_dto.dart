@@ -41,9 +41,8 @@ abstract class UpdateAcademicYearDto
 
   UpdateAcademicYearDto._();
 
-  factory UpdateAcademicYearDto([
-    void updates(UpdateAcademicYearDtoBuilder b),
-  ]) = _$UpdateAcademicYearDto;
+  factory UpdateAcademicYearDto(
+      [void updates(UpdateAcademicYearDtoBuilder b)]) = _$UpdateAcademicYearDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateAcademicYearDtoBuilder b) => b;
@@ -58,7 +57,7 @@ class _$UpdateAcademicYearDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateAcademicYearDto,
-    _$UpdateAcademicYearDto,
+    _$UpdateAcademicYearDto
   ];
 
   @override
@@ -112,11 +111,9 @@ class _$UpdateAcademicYearDtoSerializer
     UpdateAcademicYearDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

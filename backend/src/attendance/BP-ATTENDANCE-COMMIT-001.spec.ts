@@ -10,10 +10,10 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { AttendanceConfiguredCommitService } from './attendance-configured-commit.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 jest.mock('./attendance-grant-cohort.helper', () => ({
   ...jest.requireActual('./attendance-grant-cohort.helper'),
@@ -90,6 +90,9 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
     $transaction: jest.fn(),
   };
   const tx = {
+    schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    ...auditFactsFake(),
     attendance_session_marks: { updateMany: jest.fn() },
     attendance_commits: { create: jest.fn() },
     attendance_commit_marks: { createMany: jest.fn() },
@@ -109,9 +112,7 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
       ],
     }).compile();
     service = module.get(AttendanceConfiguredCommitService);
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
     prisma.attendance_sessions.findFirst.mockResolvedValue(sessionRow());
     prisma.attendance_commits.findFirst.mockResolvedValue(null);
     prisma.attendance_policy_versions.findFirst.mockResolvedValue({
@@ -283,9 +284,9 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
   });
 
   it('refuses a session whose school is not the actor authorized school', async () => {
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValueOnce('99999999-9999-4999-8999-000000000000');
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValueOnce(
+      '99999999-9999-4999-8999-000000000000',
+    );
 
     await expect(
       service.commit(ACTOR, TENANT, [], SESSION, dtoFor()),

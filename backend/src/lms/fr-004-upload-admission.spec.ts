@@ -17,14 +17,26 @@ import { LmsMaterialsCreateService } from './lms-materials-create.service';
  */
 
 const TENANT = 'tenant-secret-7f3a';
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01]);
-const PE = Buffer.concat([Buffer.from('MZ'), Buffer.from('SECRETBYTES-payload')]);
-const MACHO = Buffer.concat([Buffer.from([0xcf, 0xfa, 0xed, 0xfe]), Buffer.from('SECRETBYTES')]);
+const PNG = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01,
+]);
+const PE = Buffer.concat([
+  Buffer.from('MZ'),
+  Buffer.from('SECRETBYTES-payload'),
+]);
+const MACHO = Buffer.concat([
+  Buffer.from([0xcf, 0xfa, 0xed, 0xfe]),
+  Buffer.from('SECRETBYTES'),
+]);
 const SHEBANG = Buffer.from('#!/bin/sh\necho SECRETBYTES');
 const SVG = Buffer.from('<svg onload=alert(1)></svg>');
 const PDF = Buffer.from('%PDF-1.7\n1 0 obj');
 
-const file = (mimetype: string, buffer: Buffer, originalname = 'lesson-notes.png') => ({
+const file = (
+  mimetype: string,
+  buffer: Buffer,
+  originalname = 'lesson-notes.png',
+) => ({
   originalname,
   mimetype,
   buffer,
@@ -33,7 +45,9 @@ const file = (mimetype: string, buffer: Buffer, originalname = 'lesson-notes.png
 
 function clientDouble() {
   const upload = jest.fn().mockResolvedValue({ error: null });
-  const getPublicUrl = jest.fn().mockReturnValue({ data: { publicUrl: 'https://cdn/obj' } });
+  const getPublicUrl = jest
+    .fn()
+    .mockReturnValue({ data: { publicUrl: 'https://cdn/obj' } });
   const remove = jest.fn().mockResolvedValue({ data: [], error: null });
   const client = {
     storage: { from: () => ({ upload, getPublicUrl, remove }) },
@@ -46,7 +60,9 @@ const logger = new Logger('fr-004-lms');
 describe('FR-004 LMS material upload admission by detected type', () => {
   let warn: jest.SpyInstance;
   beforeEach(() => {
-    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => warn.mockRestore());
 
@@ -54,42 +70,85 @@ describe('FR-004 LMS material upload admission by detected type', () => {
     ['image/png', PE],
     ['image/png', MACHO],
     ['text/plain', SHEBANG],
-  ])('refuses a %p-labelled executable with 415 before storage', async (label, bytes) => {
-    const { client, upload } = clientDouble();
-    await expect(
-      storeMaterialObject({ client, logger, tenantId: TENANT, file: file(label, bytes) }),
-    ).rejects.toMatchObject({ status: 415, response: { code: 'SECURITY.CONTENT_TYPE.UNSUPPORTED' } });
-    expect(upload).not.toHaveBeenCalled();
-  });
+  ])(
+    'refuses a %p-labelled executable with 415 before storage',
+    async (label, bytes) => {
+      const { client, upload } = clientDouble();
+      await expect(
+        storeMaterialObject({
+          client,
+          logger,
+          tenantId: TENANT,
+          file: file(label, bytes),
+        }),
+      ).rejects.toMatchObject({
+        status: 415,
+        response: { code: 'SECURITY.CONTENT_TYPE.UNSUPPORTED' },
+      });
+      expect(upload).not.toHaveBeenCalled();
+    },
+  );
 
   it('stores a matching label as the DETECTED type under a server-minted key', async () => {
     const { client, upload } = clientDouble();
-    const key = await storeMaterialObject({ client, logger, tenantId: TENANT, file: file('image/png', PNG) });
+    const key = await storeMaterialObject({
+      client,
+      logger,
+      tenantId: TENANT,
+      file: file('image/png', PNG),
+    });
     expect(key.startsWith(`${TENANT}/lms-materials/`)).toBe(true);
-    expect(upload.mock.calls[0][2]).toEqual({ contentType: 'image/png', upsert: false });
+    expect(upload.mock.calls[0][2]).toEqual({
+      contentType: 'image/png',
+      upsert: false,
+    });
   });
 
   it.each([
     ['image/jpeg', PNG],
     ['image/png', PDF],
     ['application/msword', PNG],
-  ])('stores a %p label over mismatched bytes as octet-stream', async (label, bytes) => {
-    const { client, upload } = clientDouble();
-    await storeMaterialObject({ client, logger, tenantId: TENANT, file: file(label, bytes) });
-    expect(upload.mock.calls[0][2]).toEqual({ contentType: 'application/octet-stream', upsert: false });
-  });
+  ])(
+    'stores a %p label over mismatched bytes as octet-stream',
+    async (label, bytes) => {
+      const { client, upload } = clientDouble();
+      await storeMaterialObject({
+        client,
+        logger,
+        tenantId: TENANT,
+        file: file(label, bytes),
+      });
+      expect(upload.mock.calls[0][2]).toEqual({
+        contentType: 'application/octet-stream',
+        upsert: false,
+      });
+    },
+  );
 
   it('neutralizes SVG/HTML markup labelled as an image to octet-stream', async () => {
     const { client, upload } = clientDouble();
-    await storeMaterialObject({ client, logger, tenantId: TENANT, file: file('image/svg+xml', SVG) });
-    expect(upload.mock.calls[0][2].contentType).toBe('application/octet-stream');
+    await storeMaterialObject({
+      client,
+      logger,
+      tenantId: TENANT,
+      file: file('image/svg+xml', SVG),
+    });
+    expect(upload.mock.calls[0][2].contentType).toBe(
+      'application/octet-stream',
+    );
   });
 
   it('withStoredMaterialFile (academic course-materials write) persists nothing for a refused executable', async () => {
     const { client, upload, remove } = clientDouble();
     const persist = jest.fn();
     await expect(
-      withStoredMaterialFile({ client, logger, tenantId: TENANT, file: file('image/png', PE), persist }),
+      withStoredMaterialFile({
+        client,
+        logger,
+        tenantId: TENANT,
+        file: file('image/png', PE),
+        persist,
+      }),
     ).rejects.toMatchObject({ status: 415 });
     expect(upload).not.toHaveBeenCalled();
     expect(persist).not.toHaveBeenCalled();
@@ -101,9 +160,18 @@ describe('FR-004 LMS material upload admission by detected type', () => {
   // response before any read, admission or storage call; no URL is returned.
   it('LmsMaterialsCreateService.uploadFile refuses a PNG-labelled executable and returns no URL', async () => {
     const { client, upload, getPublicUrl } = clientDouble();
-    const prisma = { profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }) } };
-    const service = new LmsMaterialsCreateService(prisma as never, { getClient: () => client } as never);
-    await expect(service.uploadFile('u1', file('image/png', PE))).rejects.toMatchObject({
+    const prisma = {
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
+      },
+    };
+    const service = new LmsMaterialsCreateService(
+      prisma as never,
+      { getClient: () => client } as never,
+    );
+    await expect(
+      service.uploadFile('u1', file('image/png', PE)),
+    ).rejects.toMatchObject({
       status: 404,
       code: 'RELEASE.OPERATION.DISABLED',
     });
@@ -115,7 +183,12 @@ describe('FR-004 LMS material upload admission by detected type', () => {
   it('logs the rejection class only: no filename, bytes or tenant', async () => {
     const { client } = clientDouble();
     await expect(
-      storeMaterialObject({ client, logger, tenantId: TENANT, file: file('image/png', PE, 'term-plan-final.png') }),
+      storeMaterialObject({
+        client,
+        logger,
+        tenantId: TENANT,
+        file: file('image/png', PE, 'term-plan-final.png'),
+      }),
     ).rejects.toBeDefined();
     const logged = JSON.stringify(warn.mock.calls);
     expect(logged).toContain('file.rejected');

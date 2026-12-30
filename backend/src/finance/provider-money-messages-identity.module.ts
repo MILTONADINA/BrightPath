@@ -49,8 +49,14 @@ import { ProviderMandateLapseGuard } from './provider-mandate-lapse.helper';
     ProviderMandateRevoker,
     ProviderMandateLapseGuard,
     { provide: PROVIDER_OPERATION_ADAPTER, useClass: NoLiveProviderAdapter },
-    { provide: PAYOUT_ENTITLEMENT_RESERVER, useClass: UnresolvedPayoutEntitlementReserver },
-    { provide: MANDATE_ENTITLEMENT_CHECKER, useClass: UnresolvedMandateEntitlementChecker },
+    {
+      provide: PAYOUT_ENTITLEMENT_RESERVER,
+      useClass: UnresolvedPayoutEntitlementReserver,
+    },
+    {
+      provide: MANDATE_ENTITLEMENT_CHECKER,
+      useClass: UnresolvedMandateEntitlementChecker,
+    },
     {
       provide: PROVIDER_ENTITLEMENT_PORTS,
       useFactory: (
@@ -59,7 +65,10 @@ import { ProviderMandateLapseGuard } from './provider-mandate-lapse.helper';
       ): ProviderEntitlementPorts => ({ payout, mandate }),
       inject: [PAYOUT_ENTITLEMENT_RESERVER, MANDATE_ENTITLEMENT_CHECKER],
     },
-    { provide: PROVIDER_OPERATION_GRANTS, useValue: DEFAULT_PROVIDER_OPERATION_GRANTS },
+    {
+      provide: PROVIDER_OPERATION_GRANTS,
+      useValue: DEFAULT_PROVIDER_OPERATION_GRANTS,
+    },
   ],
 })
 export class ProviderMoneyMessagesIdentityModule {}

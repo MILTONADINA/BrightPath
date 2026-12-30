@@ -3,7 +3,10 @@ import {
   type SecurityScanResult,
 } from './graph-security-operations-incidents-policy-helper';
 
-const ALLOWLIST = { id: 'dast-staging', origins: ['https://staging.example.test'] };
+const ALLOWLIST = {
+  id: 'dast-staging',
+  origins: ['https://staging.example.test'],
+};
 const GOOD: SecurityScanResult = {
   scanner: 'zap',
   target: 'https://staging.example.test/',
@@ -44,7 +47,11 @@ describe('FR-007 a security scan passes only on a captured, parsed result for an
   });
 
   it('FR-007 an unbound result (no report or artifact digest) cannot be cited by a release', () => {
-    expect(reasonsFor({ reportDigest: null }).reasons).toContain('report_digest_missing');
-    expect(reasonsFor({ artifactDigest: null }).reasons).toContain('artifact_digest_missing');
+    expect(reasonsFor({ reportDigest: null }).reasons).toContain(
+      'report_digest_missing',
+    );
+    expect(reasonsFor({ artifactDigest: null }).reasons).toContain(
+      'artifact_digest_missing',
+    );
   });
 });

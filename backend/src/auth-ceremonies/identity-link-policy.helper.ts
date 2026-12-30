@@ -4,7 +4,8 @@
  * provider subjects are one person (BP-BLUEPRINT-0115, 0453), so it cannot
  * be used to link or merge.
  */
-export type PolicyResult<R extends string> = { ok: true } | { ok: false; reason: R };
+export type PolicyResult<R extends string> =
+  { ok: true } | { ok: false; reason: R };
 
 export interface LinkFacts {
   principalId: string;
@@ -18,7 +19,8 @@ export function decideLink(
   f: LinkFacts,
 ): PolicyResult<'PROOF_REQUIRED' | 'ALREADY_LINKED' | 'COLLISION'> {
   if (!f.freshProofVerified) return { ok: false, reason: 'PROOF_REQUIRED' };
-  if (f.subjectHeldBy === f.principalId) return { ok: false, reason: 'ALREADY_LINKED' };
+  if (f.subjectHeldBy === f.principalId)
+    return { ok: false, reason: 'ALREADY_LINKED' };
   // Held by another principal: a conflict for review, never a merge.
   if (f.subjectHeldBy !== null) return { ok: false, reason: 'COLLISION' };
   return { ok: true };
@@ -67,8 +69,15 @@ export interface SplitFacts {
 
 export function decideSplit(
   f: SplitFacts,
-): PolicyResult<'EVIDENCE_REQUIRED' | 'EMPTY_PLAN' | 'DUPLICATE_RECORD' | 'SETTLED_HISTORY' | 'SELF_REVIEW'> {
-  if (f.evidenceRefs.length === 0) return { ok: false, reason: 'EVIDENCE_REQUIRED' };
+): PolicyResult<
+  | 'EVIDENCE_REQUIRED'
+  | 'EMPTY_PLAN'
+  | 'DUPLICATE_RECORD'
+  | 'SETTLED_HISTORY'
+  | 'SELF_REVIEW'
+> {
+  if (f.evidenceRefs.length === 0)
+    return { ok: false, reason: 'EVIDENCE_REQUIRED' };
   if (f.moves.length === 0) return { ok: false, reason: 'EMPTY_PLAN' };
   if (f.reviewerPrincipalId === f.sourcePrincipalId) {
     return { ok: false, reason: 'SELF_REVIEW' };

@@ -31,7 +31,7 @@ import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useCapabilities } from '@/hooks/useCapabilities';
 import { AssignmentAuthoringForm } from '@/components/lms/assignment-model/AssignmentAuthoringForm';
-import { TOUCH_TARGET_SX } from '@/components/lms/assignment-model/LmsModelStates';
+import { TOUCH_TARGET_SX } from '@/components/lms/assignment-model/LmsModelStates.helpers';
 import type { JourneyPublication } from '@/hooks/queries/useLmsAssignmentJourney';
 import { PublishConfirmDialog, type PublishTarget } from '@/components/lms/assignment-journey/PublishConfirmDialog';
 import { DeliveryStatusPanel } from '@/components/lms/assignment-journey/DeliveryStatusPanel';

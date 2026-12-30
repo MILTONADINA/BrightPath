@@ -210,9 +210,9 @@ describe('BP-FINANCE-VERIFICATION-001 FR-027 the finance matrix cannot claim an 
     for (const boundary of FINANCE_ACCEPTANCE_MATRIX.filter(
       (b) => b.spec.endsWith('.spec.ts') && !b.spec.includes('/'),
     )) {
-      const file = path.join(__dirname, 'rows', boundary.spec);
-      expect(existsSync(file)).toBe(true);
-      expect(readFileSync(file, 'utf8')).toMatch(/\bit\(/);
+      const rowSpecPath = path.join(__dirname, 'rows', boundary.spec);
+      expect(existsSync(rowSpecPath)).toBe(true);
+      expect(readFileSync(rowSpecPath, 'utf8')).toMatch(/\bit\(/);
     }
     // Nothing may claim settlement evidence today: no receipt exists, and the
     // shipped matrix is therefore not complete (BLUEPRINT 9.9).

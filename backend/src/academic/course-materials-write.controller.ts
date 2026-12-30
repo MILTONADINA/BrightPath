@@ -76,7 +76,8 @@ export class CourseMaterialsWriteController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({
     status: 415,
-    description: 'SECURITY.CONTENT_TYPE.UNSUPPORTED: executable, empty or unrecognised content; nothing stored',
+    description:
+      'SECURITY.CONTENT_TYPE.UNSUPPORTED: executable, empty or unrecognised content; nothing stored',
   })
   create(
     @Body() dto: AcademicCreateCourseMaterialDto,

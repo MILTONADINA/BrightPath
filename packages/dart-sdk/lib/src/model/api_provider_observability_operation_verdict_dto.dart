@@ -21,10 +21,8 @@ part 'api_provider_observability_operation_verdict_dto.g.dart';
 @BuiltValue()
 abstract class ApiProviderObservabilityOperationVerdictDto
     implements
-        Built<
-          ApiProviderObservabilityOperationVerdictDto,
-          ApiProviderObservabilityOperationVerdictDtoBuilder
-        > {
+        Built<ApiProviderObservabilityOperationVerdictDto,
+            ApiProviderObservabilityOperationVerdictDtoBuilder> {
   @BuiltValueField(wireName: r'operation_id')
   String get operationId;
 
@@ -39,12 +37,12 @@ abstract class ApiProviderObservabilityOperationVerdictDto
   /// Status per chain link (requirement, acceptance, decision, implementation, evidence, signal, recovery)
   @BuiltValueField(wireName: r'links')
   BuiltMap<String, ApiProviderObservabilityOperationVerdictDtoLinksEnum>
-  get links;
+      get links;
   // enum linksEnum {  present,  missing,  stale,  };
 
   @BuiltValueField(wireName: r'evidence')
   BuiltMap<String, ApiProviderObservabilityOperationVerdictDtoEvidenceEnum>
-  get evidence;
+      get evidence;
   // enum evidenceEnum {  present,  missing,  stale,  };
 
   @BuiltValueField(wireName: r'reasons')
@@ -52,9 +50,10 @@ abstract class ApiProviderObservabilityOperationVerdictDto
 
   ApiProviderObservabilityOperationVerdictDto._();
 
-  factory ApiProviderObservabilityOperationVerdictDto([
-    void updates(ApiProviderObservabilityOperationVerdictDtoBuilder b),
-  ]) = _$ApiProviderObservabilityOperationVerdictDto;
+  factory ApiProviderObservabilityOperationVerdictDto(
+          [void updates(
+              ApiProviderObservabilityOperationVerdictDtoBuilder b)]) =
+      _$ApiProviderObservabilityOperationVerdictDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiProviderObservabilityOperationVerdictDtoBuilder b) =>
@@ -62,7 +61,8 @@ abstract class ApiProviderObservabilityOperationVerdictDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ApiProviderObservabilityOperationVerdictDto>
-  get serializer => _$ApiProviderObservabilityOperationVerdictDtoSerializer();
+      get serializer =>
+          _$ApiProviderObservabilityOperationVerdictDtoSerializer();
 }
 
 class _$ApiProviderObservabilityOperationVerdictDtoSerializer
@@ -71,7 +71,7 @@ class _$ApiProviderObservabilityOperationVerdictDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiProviderObservabilityOperationVerdictDto,
-    _$ApiProviderObservabilityOperationVerdictDto,
+    _$ApiProviderObservabilityOperationVerdictDto
   ];
 
   @override
@@ -91,22 +91,20 @@ class _$ApiProviderObservabilityOperationVerdictDtoSerializer
     yield serializers.serialize(
       object.acceptance,
       specifiedType: const FullType(
-        ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum,
-      ),
+          ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum),
     );
     yield r'completion';
     yield serializers.serialize(
       object.completion,
       specifiedType: const FullType(
-        ApiProviderObservabilityOperationVerdictDtoCompletionEnum,
-      ),
+          ApiProviderObservabilityOperationVerdictDtoCompletionEnum),
     );
     yield r'links';
     yield serializers.serialize(
       object.links,
       specifiedType: const FullType(BuiltMap, [
         FullType(String),
-        FullType(ApiProviderObservabilityOperationVerdictDtoLinksEnum),
+        FullType(ApiProviderObservabilityOperationVerdictDtoLinksEnum)
       ]),
     );
     yield r'evidence';
@@ -114,7 +112,7 @@ class _$ApiProviderObservabilityOperationVerdictDtoSerializer
       object.evidence,
       specifiedType: const FullType(BuiltMap, [
         FullType(String),
-        FullType(ApiProviderObservabilityOperationVerdictDtoEvidenceEnum),
+        FullType(ApiProviderObservabilityOperationVerdictDtoEvidenceEnum)
       ]),
     );
     yield r'reasons';
@@ -130,11 +128,9 @@ class _$ApiProviderObservabilityOperationVerdictDtoSerializer
     ApiProviderObservabilityOperationVerdictDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -160,8 +156,7 @@ class _$ApiProviderObservabilityOperationVerdictDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum,
-            ),
+                ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum),
           ) as ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum;
           result.acceptance = valueDes;
           break;
@@ -169,41 +164,30 @@ class _$ApiProviderObservabilityOperationVerdictDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ApiProviderObservabilityOperationVerdictDtoCompletionEnum,
-            ),
+                ApiProviderObservabilityOperationVerdictDtoCompletionEnum),
           ) as ApiProviderObservabilityOperationVerdictDtoCompletionEnum;
           result.completion = valueDes;
           break;
         case r'links':
-          final valueDes =
-              serializers.deserialize(
-                value,
-                specifiedType: const FullType(BuiltMap, [
-                  FullType(String),
-                  FullType(
-                    ApiProviderObservabilityOperationVerdictDtoLinksEnum,
-                  ),
-                ]),
-              ) as BuiltMap<
-                String,
-                ApiProviderObservabilityOperationVerdictDtoLinksEnum
-              >;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType(ApiProviderObservabilityOperationVerdictDtoLinksEnum)
+            ]),
+          ) as BuiltMap<String,
+              ApiProviderObservabilityOperationVerdictDtoLinksEnum>;
           result.links.replace(valueDes);
           break;
         case r'evidence':
-          final valueDes =
-              serializers.deserialize(
-                value,
-                specifiedType: const FullType(BuiltMap, [
-                  FullType(String),
-                  FullType(
-                    ApiProviderObservabilityOperationVerdictDtoEvidenceEnum,
-                  ),
-                ]),
-              ) as BuiltMap<
-                String,
-                ApiProviderObservabilityOperationVerdictDtoEvidenceEnum
-              >;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType(ApiProviderObservabilityOperationVerdictDtoEvidenceEnum)
+            ]),
+          ) as BuiltMap<String,
+              ApiProviderObservabilityOperationVerdictDtoEvidenceEnum>;
           result.evidence.replace(valueDes);
           break;
         case r'reasons':
@@ -246,52 +230,52 @@ class ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'accepted')
   static const ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum
-  accepted =
+      accepted =
       _$apiProviderObservabilityOperationVerdictDtoAcceptanceEnum_accepted;
   @BuiltValueEnumConst(wireName: r'incomplete')
   static const ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum
-  incomplete =
+      incomplete =
       _$apiProviderObservabilityOperationVerdictDtoAcceptanceEnum_incomplete;
 
   static Serializer<ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum>
-  get serializer =>
-      _$apiProviderObservabilityOperationVerdictDtoAcceptanceEnumSerializer;
+      get serializer =>
+          _$apiProviderObservabilityOperationVerdictDtoAcceptanceEnumSerializer;
 
   const ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum>
-  get values =>
-      _$apiProviderObservabilityOperationVerdictDtoAcceptanceEnumValues;
+      get values =>
+          _$apiProviderObservabilityOperationVerdictDtoAcceptanceEnumValues;
   static ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum valueOf(
-    String name,
-  ) => _$apiProviderObservabilityOperationVerdictDtoAcceptanceEnumValueOf(name);
+          String name) =>
+      _$apiProviderObservabilityOperationVerdictDtoAcceptanceEnumValueOf(name);
 }
 
 class ApiProviderObservabilityOperationVerdictDtoCompletionEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'complete')
   static const ApiProviderObservabilityOperationVerdictDtoCompletionEnum
-  complete =
+      complete =
       _$apiProviderObservabilityOperationVerdictDtoCompletionEnum_complete;
   @BuiltValueEnumConst(wireName: r'incomplete')
   static const ApiProviderObservabilityOperationVerdictDtoCompletionEnum
-  incomplete =
+      incomplete =
       _$apiProviderObservabilityOperationVerdictDtoCompletionEnum_incomplete;
 
   static Serializer<ApiProviderObservabilityOperationVerdictDtoCompletionEnum>
-  get serializer =>
-      _$apiProviderObservabilityOperationVerdictDtoCompletionEnumSerializer;
+      get serializer =>
+          _$apiProviderObservabilityOperationVerdictDtoCompletionEnumSerializer;
 
   const ApiProviderObservabilityOperationVerdictDtoCompletionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ApiProviderObservabilityOperationVerdictDtoCompletionEnum>
-  get values =>
-      _$apiProviderObservabilityOperationVerdictDtoCompletionEnumValues;
+      get values =>
+          _$apiProviderObservabilityOperationVerdictDtoCompletionEnumValues;
   static ApiProviderObservabilityOperationVerdictDtoCompletionEnum valueOf(
-    String name,
-  ) => _$apiProviderObservabilityOperationVerdictDtoCompletionEnumValueOf(name);
+          String name) =>
+      _$apiProviderObservabilityOperationVerdictDtoCompletionEnumValueOf(name);
 }
 
 class ApiProviderObservabilityOperationVerdictDtoLinksEnum extends EnumClass {
@@ -306,17 +290,18 @@ class ApiProviderObservabilityOperationVerdictDtoLinksEnum extends EnumClass {
       _$apiProviderObservabilityOperationVerdictDtoLinksEnum_stale;
 
   static Serializer<ApiProviderObservabilityOperationVerdictDtoLinksEnum>
-  get serializer =>
-      _$apiProviderObservabilityOperationVerdictDtoLinksEnumSerializer;
+      get serializer =>
+          _$apiProviderObservabilityOperationVerdictDtoLinksEnumSerializer;
 
   const ApiProviderObservabilityOperationVerdictDtoLinksEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ApiProviderObservabilityOperationVerdictDtoLinksEnum>
-  get values => _$apiProviderObservabilityOperationVerdictDtoLinksEnumValues;
+      get values =>
+          _$apiProviderObservabilityOperationVerdictDtoLinksEnumValues;
   static ApiProviderObservabilityOperationVerdictDtoLinksEnum valueOf(
-    String name,
-  ) => _$apiProviderObservabilityOperationVerdictDtoLinksEnumValueOf(name);
+          String name) =>
+      _$apiProviderObservabilityOperationVerdictDtoLinksEnumValueOf(name);
 }
 
 class ApiProviderObservabilityOperationVerdictDtoEvidenceEnum
@@ -332,15 +317,16 @@ class ApiProviderObservabilityOperationVerdictDtoEvidenceEnum
       _$apiProviderObservabilityOperationVerdictDtoEvidenceEnum_stale;
 
   static Serializer<ApiProviderObservabilityOperationVerdictDtoEvidenceEnum>
-  get serializer =>
-      _$apiProviderObservabilityOperationVerdictDtoEvidenceEnumSerializer;
+      get serializer =>
+          _$apiProviderObservabilityOperationVerdictDtoEvidenceEnumSerializer;
 
   const ApiProviderObservabilityOperationVerdictDtoEvidenceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ApiProviderObservabilityOperationVerdictDtoEvidenceEnum>
-  get values => _$apiProviderObservabilityOperationVerdictDtoEvidenceEnumValues;
+      get values =>
+          _$apiProviderObservabilityOperationVerdictDtoEvidenceEnumValues;
   static ApiProviderObservabilityOperationVerdictDtoEvidenceEnum valueOf(
-    String name,
-  ) => _$apiProviderObservabilityOperationVerdictDtoEvidenceEnumValueOf(name);
+          String name) =>
+      _$apiProviderObservabilityOperationVerdictDtoEvidenceEnumValueOf(name);
 }

@@ -52,10 +52,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('HouseholdsManager', () => {
-  it('renders without crashing', () => {
+  it('shows the "No households" empty state and a zero count when the list is empty', () => {
     householdsRef.current = [];
-    const { container } = wrap(<HouseholdsManager />);
-    expect(container).toBeTruthy();
+    wrap(<HouseholdsManager />);
+    expect(screen.getByText('No households')).toBeInTheDocument();
+    expect(screen.getByText('0 households')).toBeInTheDocument();
+    expect(screen.queryByTestId('table')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('errorstate')).not.toBeInTheDocument();
   });
 
   it('renders canonical household response fields (name, phone, email) and stat counts', () => {

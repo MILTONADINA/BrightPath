@@ -16,7 +16,8 @@ vi.mock('@/hooks/useTvet/logbookAttest', () => ({
   useResolveLogbookDispute: () => ({ mutate, isPending: false, error: null }),
 }));
 
-import { SupervisorEntryCard, attestBlockReason, type EntryContext } from '../SupervisorEntryCard';
+import { SupervisorEntryCard, type EntryContext } from '../SupervisorEntryCard';
+import { attestBlockReason } from '../SupervisorEntryCard.helpers';
 import { AttestEntryDialog } from '../AttestEntryDialog';
 import { ResolveDisputeDialog } from '../DisputeDialogs';
 import { ClaimStateChip } from '../ClaimStateChip';

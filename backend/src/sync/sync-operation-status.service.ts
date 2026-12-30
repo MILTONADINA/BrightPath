@@ -7,10 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CHANGED_AUTHORITY_INTENT_STATUS } from './sync-operation-authority.helper';
 
 export type SyncIntentStatus =
-  | 'COMMITTED'
-  | 'PENDING'
-  | 'CONFLICTED'
-  | 'CHANGED_AUTHORITY';
+  'COMMITTED' | 'PENDING' | 'CONFLICTED' | 'CHANGED_AUTHORITY';
 
 /** Stored intent status → authenticated answer; anything unknown stays PENDING. */
 function intentStatusOf(stored: string): SyncIntentStatus {

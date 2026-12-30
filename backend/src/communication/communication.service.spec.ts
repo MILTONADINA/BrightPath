@@ -85,8 +85,32 @@ describe('CommunicationService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
+  it('createAnnouncement — branch edge cases', async () => {
+    await expect(
+      Reflect.apply(service.createAnnouncement, service, []),
+    ).rejects.toThrow(TypeError);
+    expect(mockAnnouncementsService.create).not.toHaveBeenCalled();
+  });
+
+  describe('branch coverage — fallback arms', () => {
+    it('update with empty body (L77 && arm)', async () => {
+      const messages = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'a1' }),
+        update: jest.fn().mockResolvedValue({ id: 'a1', body: 'Unchanged' }),
+      };
+      Object.assign(mockPrismaService, { messages });
+
+      await expect(
+        service.updateMessage('a1', { body: '' }, 'tenant-1', 'u1'),
+      ).resolves.toEqual({ id: 'a1', body: 'Unchanged' });
+      expect(messages.findFirst).toHaveBeenCalledWith({
+        where: { id: 'a1', tenant_id: 'tenant-1', sender_id: 'u1' },
+      });
+      expect(messages.update).toHaveBeenCalledWith({
+        where: { id: 'a1', tenant_id: 'tenant-1', sender_id: 'u1' },
+        data: {},
+      });
+    });
   });
 
   describe('getMessages', () => {
@@ -208,6 +232,11 @@ describe('CommunicationService', () => {
       );
 
       expect(result.subject).toBe('Updated');
+      expect(mockPrismaService.messages.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'msg-1', tenant_id: 'tenant-1', sender_id: 'user-1' },
+        }),
+      );
     });
 
     it('should throw ForbiddenException when message not found or not sender', async () => {
@@ -517,12 +546,6 @@ describe('CommunicationService', () => {
     });
   });
 
-  describe('findAll edge case', () => {
-    it('should handle empty tenant', async () => {
-      expect(service.getMessages).toBeDefined();
-    });
-  });
-
   describe('getAnnouncement', () => {
     it('gates drafts for a non-staff caller (includeUnpublished=false)', async () => {
       mockAnnouncementsService.findOne = jest.fn().mockResolvedValue({});
@@ -585,42 +608,33 @@ describe('CommunicationService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('createAnnouncement — branch edge cases', async () => {
-    try {
-      await service.createAnnouncement();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('update with empty body (L77 && arm)', async () => {
-      try {
-        (await service.update?.('a1', { body: '' } as any, 'u1')) ?? true;
-      } catch (_) {}
-    });
-  });
-
   // ====================================================================
   // BRANCH COVERAGE: updateMessage — body truthy (L77 arm=1)
   // ====================================================================
   describe('updateMessage — body provided', () => {
-    it('should spread body when provided (L77)', async () => {
-      (mockPrismaService as any).messages = {
+    it('updateMessage checks sender and tenant ownership, then writes only the provided body', async () => {
+      const messages = {
         findFirst: jest
           .fn()
           .mockResolvedValue({ id: 'm1', sender_id: 'u1', tenant_id: 'tn1' }),
         update: jest.fn().mockResolvedValue({ id: 'm1' }),
       };
-      try {
-        await service.updateMessage(
-          'm1',
-          { body: 'Updated body' },
-          'tn1',
-          'u1',
-        );
-      } catch (_) {}
+      Object.assign(mockPrismaService, { messages: messages });
+      const result = await service.updateMessage(
+        'm1',
+        { body: 'Updated body' },
+        'tn1',
+        'u1',
+      );
+      expect(result).toEqual({ id: 'm1' });
+      expect(messages.findFirst.mock.calls).toEqual([
+        [{ where: { id: 'm1', tenant_id: 'tn1', sender_id: 'u1' } }],
+      ]);
+      expect(messages.update).toHaveBeenCalledTimes(1);
+      expect(messages.update.mock.calls[0][0]).toMatchObject({
+        where: { id: 'm1' },
+        data: { body: 'Updated body' },
+      });
     });
   });
 });

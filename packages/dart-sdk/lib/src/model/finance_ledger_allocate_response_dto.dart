@@ -20,10 +20,8 @@ part 'finance_ledger_allocate_response_dto.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerAllocateResponseDto
     implements
-        Built<
-          FinanceLedgerAllocateResponseDto,
-          FinanceLedgerAllocateResponseDtoBuilder
-        > {
+        Built<FinanceLedgerAllocateResponseDto,
+            FinanceLedgerAllocateResponseDtoBuilder> {
   @BuiltValueField(wireName: r'allocations')
   BuiltList<FinanceLedgerAllocationResponseDto> get allocations;
 
@@ -36,9 +34,9 @@ abstract class FinanceLedgerAllocateResponseDto
 
   FinanceLedgerAllocateResponseDto._();
 
-  factory FinanceLedgerAllocateResponseDto([
-    void updates(FinanceLedgerAllocateResponseDtoBuilder b),
-  ]) = _$FinanceLedgerAllocateResponseDto;
+  factory FinanceLedgerAllocateResponseDto(
+          [void updates(FinanceLedgerAllocateResponseDtoBuilder b)]) =
+      _$FinanceLedgerAllocateResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerAllocateResponseDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$FinanceLedgerAllocateResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerAllocateResponseDto,
-    _$FinanceLedgerAllocateResponseDto,
+    _$FinanceLedgerAllocateResponseDto
   ];
 
   @override
@@ -67,9 +65,8 @@ class _$FinanceLedgerAllocateResponseDtoSerializer
     yield r'allocations';
     yield serializers.serialize(
       object.allocations,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceLedgerAllocationResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(FinanceLedgerAllocationResponseDto)]),
     );
     yield r'settlement';
     yield serializers.serialize(
@@ -89,11 +86,9 @@ class _$FinanceLedgerAllocateResponseDtoSerializer
     FinanceLedgerAllocateResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -111,9 +106,8 @@ class _$FinanceLedgerAllocateResponseDtoSerializer
         case r'allocations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceLedgerAllocationResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinanceLedgerAllocationResponseDto)]),
           ) as BuiltList<FinanceLedgerAllocationResponseDto>;
           result.allocations.replace(valueDes);
           break;

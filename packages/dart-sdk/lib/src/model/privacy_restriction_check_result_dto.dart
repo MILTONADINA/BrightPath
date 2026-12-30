@@ -15,18 +15,16 @@ part 'privacy_restriction_check_result_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyRestrictionCheckResultDto
     implements
-        Built<
-          PrivacyRestrictionCheckResultDto,
-          PrivacyRestrictionCheckResultDtoBuilder
-        > {
+        Built<PrivacyRestrictionCheckResultDto,
+            PrivacyRestrictionCheckResultDtoBuilder> {
   @BuiltValueField(wireName: r'proceed')
   bool get proceed;
 
   PrivacyRestrictionCheckResultDto._();
 
-  factory PrivacyRestrictionCheckResultDto([
-    void updates(PrivacyRestrictionCheckResultDtoBuilder b),
-  ]) = _$PrivacyRestrictionCheckResultDto;
+  factory PrivacyRestrictionCheckResultDto(
+          [void updates(PrivacyRestrictionCheckResultDtoBuilder b)]) =
+      _$PrivacyRestrictionCheckResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyRestrictionCheckResultDtoBuilder b) => b;
@@ -41,7 +39,7 @@ class _$PrivacyRestrictionCheckResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyRestrictionCheckResultDto,
-    _$PrivacyRestrictionCheckResultDto,
+    _$PrivacyRestrictionCheckResultDto
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$PrivacyRestrictionCheckResultDtoSerializer
     PrivacyRestrictionCheckResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

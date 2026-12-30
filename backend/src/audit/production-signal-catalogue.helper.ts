@@ -100,7 +100,15 @@ export const PRODUCTION_SIGNAL_CATALOGUE: readonly ProductionSignalClass[] =
       runbook: 'Budget false positives behind a shared network',
       labels: {
         operation_class: BUDGET_CLASSES,
-        dimension: ['origin', 'principal', 'tenant', 'origin_target', 'target'],
+        // `global` is the sign-in circuit breaker (INV-SEC-123).
+        dimension: [
+          'origin',
+          'principal',
+          'tenant',
+          'origin_target',
+          'target',
+          'global',
+        ],
       },
     },
     {

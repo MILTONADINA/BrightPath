@@ -23,6 +23,7 @@ import { PayrollReconciliationService } from './payroll/payroll-reconciliation.s
 import { PayrollLogInterceptor } from './payroll/payroll-log.interceptor';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollStepUpGuard } from './payroll/payroll-step-up';
+import { StaffPayrollReconciliationResponseDto } from './dto/staff-payroll-command-response.dto';
 
 /**
  * Restricted payment reconciliation (FR-008, FR-017). The payroll.reconcile
@@ -45,6 +46,7 @@ export class PayrollReconciliationController {
   })
   @ApiResponse({
     status: 201,
+    type: StaffPayrollReconciliationResponseDto,
     description: 'Reconciliation recorded or replayed',
   })
   @ApiResponse({

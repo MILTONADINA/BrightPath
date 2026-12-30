@@ -1,8 +1,6 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import {
-  renderWorkflowContractJson,
-} from './workflow-contract.export';
+import { renderWorkflowContractJson } from './workflow-contract.export';
 import {
   PUBLISHED_WORKFLOW_CONTRACT,
   WORKFLOW_CONTRACT_DEFINITION,
@@ -22,7 +20,6 @@ describe('workflow contract freshness (FR-006 / FR-008)', () => {
       renderWorkflowContractJson(PUBLISHED_WORKFLOW_CONTRACT),
     );
   });
-
 
   it('FR-006 removing an entry makes the export stale, so the freshness check fails', () => {
     const removed = buildWorkflowTransitionContract({

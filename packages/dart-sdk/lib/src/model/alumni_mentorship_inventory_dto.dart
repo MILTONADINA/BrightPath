@@ -23,10 +23,8 @@ part 'alumni_mentorship_inventory_dto.g.dart';
 @BuiltValue()
 abstract class AlumniMentorshipInventoryDto
     implements
-        Built<
-          AlumniMentorshipInventoryDto,
-          AlumniMentorshipInventoryDtoBuilder
-        > {
+        Built<AlumniMentorshipInventoryDto,
+            AlumniMentorshipInventoryDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -54,9 +52,9 @@ abstract class AlumniMentorshipInventoryDto
 
   AlumniMentorshipInventoryDto._();
 
-  factory AlumniMentorshipInventoryDto([
-    void updates(AlumniMentorshipInventoryDtoBuilder b),
-  ]) = _$AlumniMentorshipInventoryDto;
+  factory AlumniMentorshipInventoryDto(
+          [void updates(AlumniMentorshipInventoryDtoBuilder b)]) =
+      _$AlumniMentorshipInventoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniMentorshipInventoryDtoBuilder b) => b;
@@ -71,7 +69,7 @@ class _$AlumniMentorshipInventoryDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipInventoryDto,
-    _$AlumniMentorshipInventoryDto,
+    _$AlumniMentorshipInventoryDto
   ];
 
   @override
@@ -95,9 +93,8 @@ class _$AlumniMentorshipInventoryDtoSerializer
     yield r'measure_kinds';
     yield serializers.serialize(
       object.measureKinds,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniMentorshipInventoryDtoMeasureKindsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AlumniMentorshipInventoryDtoMeasureKindsEnum)]),
     );
     yield r'denominator_rule';
     yield serializers.serialize(
@@ -134,11 +131,9 @@ class _$AlumniMentorshipInventoryDtoSerializer
     AlumniMentorshipInventoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -170,9 +165,8 @@ class _$AlumniMentorshipInventoryDtoSerializer
         case r'measure_kinds':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniMentorshipInventoryDtoMeasureKindsEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(AlumniMentorshipInventoryDtoMeasureKindsEnum)]),
           ) as BuiltList<AlumniMentorshipInventoryDtoMeasureKindsEnum>;
           result.measureKinds.replace(valueDes);
           break;
@@ -255,10 +249,11 @@ class AlumniMentorshipInventoryDtoMeasureKindsEnum extends EnumClass {
       _$alumniMentorshipInventoryDtoMeasureKindsEnum_OUTCOME;
 
   static Serializer<AlumniMentorshipInventoryDtoMeasureKindsEnum>
-  get serializer => _$alumniMentorshipInventoryDtoMeasureKindsEnumSerializer;
+      get serializer =>
+          _$alumniMentorshipInventoryDtoMeasureKindsEnumSerializer;
 
   const AlumniMentorshipInventoryDtoMeasureKindsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniMentorshipInventoryDtoMeasureKindsEnum> get values =>
       _$alumniMentorshipInventoryDtoMeasureKindsEnumValues;

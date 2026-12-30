@@ -25,10 +25,8 @@ part 'institution_model_composition_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelCompositionDto
     implements
-        Built<
-          InstitutionModelCompositionDto,
-          InstitutionModelCompositionDtoBuilder
-        > {
+        Built<InstitutionModelCompositionDto,
+            InstitutionModelCompositionDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -64,9 +62,9 @@ abstract class InstitutionModelCompositionDto
 
   InstitutionModelCompositionDto._();
 
-  factory InstitutionModelCompositionDto([
-    void updates(InstitutionModelCompositionDtoBuilder b),
-  ]) = _$InstitutionModelCompositionDto;
+  factory InstitutionModelCompositionDto(
+          [void updates(InstitutionModelCompositionDtoBuilder b)]) =
+      _$InstitutionModelCompositionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelCompositionDtoBuilder b) => b;
@@ -81,7 +79,7 @@ class _$InstitutionModelCompositionDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelCompositionDto,
-    _$InstitutionModelCompositionDto,
+    _$InstitutionModelCompositionDto
   ];
 
   @override
@@ -157,11 +155,9 @@ class _$InstitutionModelCompositionDtoSerializer
     InstitutionModelCompositionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

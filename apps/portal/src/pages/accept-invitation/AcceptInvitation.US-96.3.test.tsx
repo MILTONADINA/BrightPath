@@ -47,7 +47,8 @@ vi.mock("@/lib/api/identity/identity-api", async (importOriginal) => {
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ refreshUserData: auth.refreshUserData }) }));
 vi.mock("@/hooks/useOnlineStatus", () => ({ useOnlineStatus: () => true }));
 
-import AcceptInvitation, { readInvitationLinkToken } from "@/pages/AcceptInvitation";
+import AcceptInvitation from "@/pages/AcceptInvitation";
+import { readInvitationLinkToken } from "@/pages/AcceptInvitation.helpers";
 import IdentityAcceptInvitationPage from "@/pages/identity/IdentityAcceptInvitationPage";
 import { IDENTITY_COPY } from "@/components/identity/identity-copy";
 import { IDENTITY_INVITATION_REFUSAL_COPY } from "@/lib/api/identity/identity-error-map";
@@ -208,9 +209,12 @@ describe("AcceptInvitation US-96.3 (BP-INVITATION-REVOKE-001)", () => {
     renderAt(`/accept#t=${TOKEN}`);
     fireEvent.click(await screen.findByRole("button", { name: /accept invitation/i }));
 
-    expect(await screen.findByText(IDENTITY_COPY.accept.pending)).toBeInTheDocument();
+    // The pending copy also shows while the request is in flight; only the
+    // retry action marks that the request has failed, so wait for that first.
+    const retry = await screen.findByRole("button", { name: /try again/i });
+    expect(screen.getByText(IDENTITY_COPY.accept.pending)).toBeInTheDocument();
     expect(screen.queryByText(IDENTITY_INVITATION_REFUSAL_COPY)).toBeNull();
-    expect(screen.getByRole("button", { name: /try again/i })).toBeInTheDocument();
+    expect(retry).toBeInTheDocument();
   });
 
   it("reads the token from the fragment first, then the legacy query, then the path", () => {

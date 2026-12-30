@@ -10,7 +10,13 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -32,6 +38,7 @@ import {
   SecurityAuditApproveGrantDto,
   SecurityAuditRequestGrantDto,
 } from './dto/security-audit.dto';
+import { AuditAccessGrantView } from './dto/security-audit-response.dto';
 
 /**
  * FR-010 exceptional support disclosure: request, second-person approval
@@ -41,7 +48,10 @@ import {
  */
 @ApiTags('Audit')
 @ApiBearerAuth('supabase-jwt')
-@ApiResponse({ status: 403, description: 'AUDIT.EXPORT.NOT_AUTHORIZED (identity-opaque)' })
+@ApiResponse({
+  status: 403,
+  description: 'AUDIT.EXPORT.NOT_AUTHORIZED (identity-opaque)',
+})
 @Controller('audit-logs/access-grants')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.PLATFORM_ADMIN)
@@ -67,11 +77,23 @@ export class AuditAccessGrantsController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Request a time-limited exceptional disclosure grant' })
-  @ApiResponse({ status: 201, description: 'Grant pending second-person approval' })
+  @ApiOperation({
+    summary: 'Request a time-limited exceptional disclosure grant',
+  })
+  @ApiResponse({
+    status: 201,
+    type: AuditAccessGrantView,
+    description: 'Grant pending second-person approval',
+  })
   @ApiResponse({ status: 409, description: 'AUDIT.INTENT.CONFLICT' })
-  request(@Body() dto: SecurityAuditRequestGrantDto, @Req() req: AuditRequestLike) {
-    const actor = this.actor(req, SECURITY_AUDIT_CAPABILITIES.EXCEPTIONAL_DISCLOSURE_REQUEST);
+  request(
+    @Body() dto: SecurityAuditRequestGrantDto,
+    @Req() req: AuditRequestLike,
+  ) {
+    const actor = this.actor(
+      req,
+      SECURITY_AUDIT_CAPABILITIES.EXCEPTIONAL_DISCLOSURE_REQUEST,
+    );
     return this.grants.request(actor, dto);
   }
 
@@ -80,15 +102,25 @@ export class AuditAccessGrantsController {
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Approve a grant (a second, distinct principal)' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Grant active until its expiry' })
+  @ApiResponse({
+    status: 200,
+    type: AuditAccessGrantView,
+    description: 'Grant active until its expiry',
+  })
   @ApiResponse({ status: 404, description: 'AUDIT.GRANT.NOT_FOUND' })
-  @ApiResponse({ status: 422, description: 'AUDIT.GRANT.INVALID (self-approval, expired or revoked)' })
+  @ApiResponse({
+    status: 422,
+    description: 'AUDIT.GRANT.INVALID (self-approval, expired or revoked)',
+  })
   approve(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SecurityAuditApproveGrantDto,
     @Req() req: AuditRequestLike,
   ) {
-    const actor = this.actor(req, SECURITY_AUDIT_CAPABILITIES.EXCEPTIONAL_DISCLOSURE_APPROVE);
+    const actor = this.actor(
+      req,
+      SECURITY_AUDIT_CAPABILITIES.EXCEPTIONAL_DISCLOSURE_APPROVE,
+    );
     return this.grants.approve(actor, id, dto);
   }
 
@@ -97,14 +129,21 @@ export class AuditAccessGrantsController {
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Revoke a grant; delivered bytes are not recalled' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Grant revoked' })
+  @ApiResponse({
+    status: 200,
+    type: AuditAccessGrantView,
+    description: 'Grant revoked',
+  })
   @ApiResponse({ status: 404, description: 'AUDIT.GRANT.NOT_FOUND' })
   revoke(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SecurityAuditApproveGrantDto,
     @Req() req: AuditRequestLike,
   ) {
-    const actor = this.actor(req, SECURITY_AUDIT_CAPABILITIES.EXCEPTIONAL_DISCLOSURE_APPROVE);
+    const actor = this.actor(
+      req,
+      SECURITY_AUDIT_CAPABILITIES.EXCEPTIONAL_DISCLOSURE_APPROVE,
+    );
     return this.grants.revoke(actor, id, dto.tenant_id);
   }
 }

@@ -13,6 +13,7 @@ import type {
   CreateReminderRuleDto,
   RecordReminderConsentDto,
 } from './dto/university-research-reminders.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -86,7 +87,7 @@ export class UniversityResearchReminderRuleService {
             created_by: userId,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: userId,
@@ -143,7 +144,7 @@ export class UniversityResearchReminderRuleService {
             intent_digest: digest,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: userId,

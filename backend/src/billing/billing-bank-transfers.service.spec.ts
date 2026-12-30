@@ -41,13 +41,27 @@ describe('BillingBankTransfersService', () => {
       },
       bank_accounts: { findMany: jest.fn().mockResolvedValue([]) },
       invoices: {
+        // a school-fee invoice always belongs to a learner in a school: the service scopes this path by
+        // students.organization_id, and the shared credit helper reads it to compute the obligation headroom
         findFirst: jest.fn().mockResolvedValue({
           amount_paid: new Prisma.Decimal('1500.50'),
           total_amount: new Prisma.Decimal('1500.50'),
+          students: { organization_id: 'school-a' },
         }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       payment_events: { create: jest.fn().mockResolvedValue({ id: 'pe-1' }) },
+      // the shared-obligation headroom the credit helper computes after the increment (no other credit on this invoice)
+      ledger_allocations: {
+        aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
+      },
+      ledger_adjustments: {
+        aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
+      },
+      finance_waivers: {
+        aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
+      },
+      aid_credits: { groupBy: jest.fn().mockResolvedValue([]) },
     };
     prisma.$queryRaw = jest.fn().mockImplementation((query) => {
       const sql = query?.strings?.join(' ') ?? '';
@@ -166,6 +180,16 @@ describe('BillingBankTransfersService', () => {
     const result = await service.list(U, { limit: 50 });
     expect(prisma.bank_accounts.findMany).not.toHaveBeenCalled();
     expect(result.data[0].destination_account).toBeNull();
+  });
+
+  it('refuses the credit when another held credit already consumes the shared obligation headroom (SEC-026)', async () => {
+    // paid == total, plus a held ledger credit of 100.00 on the same obligation: headroom is negative
+    prisma.ledger_adjustments.aggregate.mockResolvedValue({
+      _sum: { amount: new Prisma.Decimal('100.00') },
+    });
+    await expect(
+      service.review(U, PAYMENT, 'verify', { notes: 'seen' }),
+    ).rejects.toThrow(/over-credit the invoice shared obligation headroom/);
   });
 
   it('verifies inside one transaction, credits the invoice, and audits exact data', async () => {

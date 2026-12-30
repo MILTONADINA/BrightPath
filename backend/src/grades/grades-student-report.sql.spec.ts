@@ -39,14 +39,17 @@ describe('student report SQL tombstone predicates (INV-CONTRACT-031)', () => {
     }
   });
 
-  it('learner statements filter tombstones in BOTH EXISTS clauses', async () => {
+  // F-1 containment: the learner statement no longer carries the legacy
+  // verified-or-released EXISTS; its visibility predicate matches nothing.
+  it('learner statements filter tombstones and match no legacy grade row', async () => {
     const statements = await capture(true);
     expect(statements.length).toBeGreaterThan(0);
     for (const sql of statements) {
       const blocks = existsBlocks(sql);
-      expect(blocks).toHaveLength(2);
+      expect(blocks).toHaveLength(1);
       for (const block of blocks) expect(block).toContain(TOMBSTONE);
-      expect(sql.split(TOMBSTONE)).toHaveLength(3);
+      expect(sql.split(TOMBSTONE)).toHaveLength(2);
+      expect(sql).toMatch(/AND\s+FALSE/);
     }
   });
 });

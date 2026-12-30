@@ -20,10 +20,8 @@ part 'tvet_placement_supervision_controller_raise_dispute201_response.g.dart';
 @BuiltValue()
 abstract class TvetPlacementSupervisionControllerRaiseDispute201Response
     implements
-        Built<
-          TvetPlacementSupervisionControllerRaiseDispute201Response,
-          TvetPlacementSupervisionControllerRaiseDispute201ResponseBuilder
-        > {
+        Built<TvetPlacementSupervisionControllerRaiseDispute201Response,
+            TvetPlacementSupervisionControllerRaiseDispute201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class TvetPlacementSupervisionControllerRaiseDispute201Response
 
   TvetPlacementSupervisionControllerRaiseDispute201Response._();
 
-  factory TvetPlacementSupervisionControllerRaiseDispute201Response([
-    void updates(
-      TvetPlacementSupervisionControllerRaiseDispute201ResponseBuilder b,
-    ),
-  ]) = _$TvetPlacementSupervisionControllerRaiseDispute201Response;
+  factory TvetPlacementSupervisionControllerRaiseDispute201Response(
+          [void updates(
+              TvetPlacementSupervisionControllerRaiseDispute201ResponseBuilder
+                  b)]) =
+      _$TvetPlacementSupervisionControllerRaiseDispute201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementSupervisionControllerRaiseDispute201ResponseBuilder b,
-  ) => b;
+          TvetPlacementSupervisionControllerRaiseDispute201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementSupervisionControllerRaiseDispute201Response>
-  get serializer =>
-      _$TvetPlacementSupervisionControllerRaiseDispute201ResponseSerializer();
+      get serializer =>
+          _$TvetPlacementSupervisionControllerRaiseDispute201ResponseSerializer();
 }
 
 class _$TvetPlacementSupervisionControllerRaiseDispute201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetPlacementSupervisionControllerRaiseDispute201Response
-        > {
+            TvetPlacementSupervisionControllerRaiseDispute201Response> {
   @override
   final Iterable<Type> types = const [
     TvetPlacementSupervisionControllerRaiseDispute201Response,
-    _$TvetPlacementSupervisionControllerRaiseDispute201Response,
+    _$TvetPlacementSupervisionControllerRaiseDispute201Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$TvetPlacementSupervisionControllerRaiseDispute201ResponseSerializer
     TvetPlacementSupervisionControllerRaiseDispute201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$TvetPlacementSupervisionControllerRaiseDispute201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TvetPlacementSupervisionControllerRaiseDispute201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

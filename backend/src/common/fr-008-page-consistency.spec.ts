@@ -56,13 +56,15 @@ describe('FR-008 page consistency: declared semantics, max 100, bound opaque cur
     expect(codeOf(() => decodeBoundCursor(expired, binding, NOW))).toBe(
       ErrorCode.PAGE_CURSOR_INVALID,
     );
-    expect(codeOf(() => decodeBoundCursor('not-base64-json', binding, NOW))).toBe(
-      ErrorCode.PAGE_CURSOR_INVALID,
-    );
-    expect(codeOf(() => decodeBoundCursor('x'.repeat(3000), binding, NOW))).toBe(
-      ErrorCode.PAGE_CURSOR_INVALID,
-    );
-    const legacy = Buffer.from(JSON.stringify({ version: 2, id: 'row-9' })).toString('base64url');
+    expect(
+      codeOf(() => decodeBoundCursor('not-base64-json', binding, NOW)),
+    ).toBe(ErrorCode.PAGE_CURSOR_INVALID);
+    expect(
+      codeOf(() => decodeBoundCursor('x'.repeat(3000), binding, NOW)),
+    ).toBe(ErrorCode.PAGE_CURSOR_INVALID);
+    const legacy = Buffer.from(
+      JSON.stringify({ version: 2, id: 'row-9' }),
+    ).toString('base64url');
     expect(codeOf(() => decodeBoundCursor(legacy, binding, NOW))).toBe(
       ErrorCode.PAGE_CURSOR_INVALID,
     );

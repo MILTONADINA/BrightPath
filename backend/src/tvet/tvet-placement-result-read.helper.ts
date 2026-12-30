@@ -78,7 +78,12 @@ export async function readPlacementResultProjection(
   placementId: string,
   organizationScope: ActorOrganizationScope | undefined,
 ): Promise<PlacementResultProjection> {
-  const p = await loadResultPlacement(prisma, tenantId, placementId, organizationScope);
+  const p = await loadResultPlacement(
+    prisma,
+    tenantId,
+    placementId,
+    organizationScope,
+  );
   return explainPlacementResultProjection(prisma, {
     tenantId,
     organizationId: p.organizationId,

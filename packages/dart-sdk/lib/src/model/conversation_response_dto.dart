@@ -58,9 +58,9 @@ abstract class ConversationResponseDto
 
   ConversationResponseDto._();
 
-  factory ConversationResponseDto([
-    void updates(ConversationResponseDtoBuilder b),
-  ]) = _$ConversationResponseDto;
+  factory ConversationResponseDto(
+          [void updates(ConversationResponseDtoBuilder b)]) =
+      _$ConversationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConversationResponseDtoBuilder b) => b;
@@ -75,7 +75,7 @@ class _$ConversationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConversationResponseDto,
-    _$ConversationResponseDto,
+    _$ConversationResponseDto
   ];
 
   @override
@@ -140,11 +140,9 @@ class _$ConversationResponseDtoSerializer
     ConversationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -27,9 +27,9 @@ abstract class RecordIncidentResponseDto
 
   RecordIncidentResponseDto._();
 
-  factory RecordIncidentResponseDto([
-    void updates(RecordIncidentResponseDtoBuilder b),
-  ]) = _$RecordIncidentResponseDto;
+  factory RecordIncidentResponseDto(
+          [void updates(RecordIncidentResponseDtoBuilder b)]) =
+      _$RecordIncidentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordIncidentResponseDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$RecordIncidentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordIncidentResponseDto,
-    _$RecordIncidentResponseDto,
+    _$RecordIncidentResponseDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$RecordIncidentResponseDtoSerializer
     RecordIncidentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

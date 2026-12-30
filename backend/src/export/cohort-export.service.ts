@@ -11,6 +11,7 @@ import { catalogueOperationIdFor } from './api-cohort-export.helper';
 import {
   COHORT_EXPORT_GRANT_TABLE,
   COHORT_EXPORT_POLICY,
+  isCustodyBound,
   type CohortExportActor,
   type CohortExportGrantTable,
   type CohortExportPolicy,
@@ -59,7 +60,7 @@ export class CohortExportService {
       throw exportNotFound();
     }
     const policy = this.policy.forPurpose(dto.purpose);
-    if (!policy) {
+    if (!policy || !isCustodyBound(policy)) {
       throw new DomainException(
         ErrorCode.EXPORT_PURPOSE_DISABLED,
         'This export purpose is not enabled',
@@ -102,6 +103,8 @@ export class CohortExportService {
           filters: dto.filters,
           row_limit: policy.row_limit,
           byte_limit: policy.byte_limit,
+          data_classes: [...policy.data_classes],
+          key_custody_ref: policy.key_custody_ref,
         },
         select: COHORT_EXPORT_JOB_SELECT,
       });

@@ -16,10 +16,8 @@ part 'employment_restoration_remedy_reconcile_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentRestorationRemedyReconcileDto
     implements
-        Built<
-          EmploymentRestorationRemedyReconcileDto,
-          EmploymentRestorationRemedyReconcileDtoBuilder
-        > {
+        Built<EmploymentRestorationRemedyReconcileDto,
+            EmploymentRestorationRemedyReconcileDtoBuilder> {
   /// Client-generated intent id; a replay returns the same reconciled remedy
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -30,9 +28,9 @@ abstract class EmploymentRestorationRemedyReconcileDto
 
   EmploymentRestorationRemedyReconcileDto._();
 
-  factory EmploymentRestorationRemedyReconcileDto([
-    void updates(EmploymentRestorationRemedyReconcileDtoBuilder b),
-  ]) = _$EmploymentRestorationRemedyReconcileDto;
+  factory EmploymentRestorationRemedyReconcileDto(
+          [void updates(EmploymentRestorationRemedyReconcileDtoBuilder b)]) =
+      _$EmploymentRestorationRemedyReconcileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentRestorationRemedyReconcileDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$EmploymentRestorationRemedyReconcileDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRestorationRemedyReconcileDto,
-    _$EmploymentRestorationRemedyReconcileDto,
+    _$EmploymentRestorationRemedyReconcileDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$EmploymentRestorationRemedyReconcileDtoSerializer
     EmploymentRestorationRemedyReconcileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

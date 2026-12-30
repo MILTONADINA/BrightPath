@@ -48,7 +48,7 @@ class _$DecideFineAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     DecideFineAppealDto,
-    _$DecideFineAppealDto,
+    _$DecideFineAppealDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$DecideFineAppealDtoSerializer
     DecideFineAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'research_projects_controller_find_all200_response.g.dart';
 @BuiltValue()
 abstract class ResearchProjectsControllerFindAll200Response
     implements
-        Built<
-          ResearchProjectsControllerFindAll200Response,
-          ResearchProjectsControllerFindAll200ResponseBuilder
-        > {
+        Built<ResearchProjectsControllerFindAll200Response,
+            ResearchProjectsControllerFindAll200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class ResearchProjectsControllerFindAll200Response
 
   ResearchProjectsControllerFindAll200Response._();
 
-  factory ResearchProjectsControllerFindAll200Response([
-    void updates(ResearchProjectsControllerFindAll200ResponseBuilder b),
-  ]) = _$ResearchProjectsControllerFindAll200Response;
+  factory ResearchProjectsControllerFindAll200Response(
+          [void updates(
+              ResearchProjectsControllerFindAll200ResponseBuilder b)]) =
+      _$ResearchProjectsControllerFindAll200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ResearchProjectsControllerFindAll200ResponseBuilder b,
-  ) => b;
+          ResearchProjectsControllerFindAll200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ResearchProjectsControllerFindAll200Response>
-  get serializer => _$ResearchProjectsControllerFindAll200ResponseSerializer();
+      get serializer =>
+          _$ResearchProjectsControllerFindAll200ResponseSerializer();
 }
 
 class _$ResearchProjectsControllerFindAll200ResponseSerializer
@@ -58,7 +58,7 @@ class _$ResearchProjectsControllerFindAll200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ResearchProjectsControllerFindAll200Response,
-    _$ResearchProjectsControllerFindAll200Response,
+    _$ResearchProjectsControllerFindAll200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$ResearchProjectsControllerFindAll200ResponseSerializer
     ResearchProjectsControllerFindAll200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

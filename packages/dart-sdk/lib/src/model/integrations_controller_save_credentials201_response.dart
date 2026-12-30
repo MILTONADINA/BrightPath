@@ -20,10 +20,8 @@ part 'integrations_controller_save_credentials201_response.g.dart';
 @BuiltValue()
 abstract class IntegrationsControllerSaveCredentials201Response
     implements
-        Built<
-          IntegrationsControllerSaveCredentials201Response,
-          IntegrationsControllerSaveCredentials201ResponseBuilder
-        > {
+        Built<IntegrationsControllerSaveCredentials201Response,
+            IntegrationsControllerSaveCredentials201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class IntegrationsControllerSaveCredentials201Response
 
   IntegrationsControllerSaveCredentials201Response._();
 
-  factory IntegrationsControllerSaveCredentials201Response([
-    void updates(IntegrationsControllerSaveCredentials201ResponseBuilder b),
-  ]) = _$IntegrationsControllerSaveCredentials201Response;
+  factory IntegrationsControllerSaveCredentials201Response(
+          [void updates(
+              IntegrationsControllerSaveCredentials201ResponseBuilder b)]) =
+      _$IntegrationsControllerSaveCredentials201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IntegrationsControllerSaveCredentials201ResponseBuilder b,
-  ) => b;
+          IntegrationsControllerSaveCredentials201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<IntegrationsControllerSaveCredentials201Response>
-  get serializer =>
-      _$IntegrationsControllerSaveCredentials201ResponseSerializer();
+      get serializer =>
+          _$IntegrationsControllerSaveCredentials201ResponseSerializer();
 }
 
 class _$IntegrationsControllerSaveCredentials201ResponseSerializer
@@ -59,7 +58,7 @@ class _$IntegrationsControllerSaveCredentials201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IntegrationsControllerSaveCredentials201Response,
-    _$IntegrationsControllerSaveCredentials201Response,
+    _$IntegrationsControllerSaveCredentials201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$IntegrationsControllerSaveCredentials201ResponseSerializer
     IntegrationsControllerSaveCredentials201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

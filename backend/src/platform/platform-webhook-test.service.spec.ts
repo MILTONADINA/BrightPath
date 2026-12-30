@@ -93,6 +93,7 @@ describe('PlatformWebhookTestService', () => {
       webhook.url,
       expect.any(Function),
       false,
+      expect.any(Number),
     );
     const [init] = fetchMock.mock.calls[0];
     // Feature 76 FR-004: the connection is pinned to the address vetted for this probe.

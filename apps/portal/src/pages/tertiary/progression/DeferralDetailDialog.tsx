@@ -25,7 +25,7 @@ import {
   type DeferralReason,
 } from './progression-api';
 import { DeniedState, RetryError } from './ProgressionStates';
-import { canReinstate } from './ReinstatementDialog';
+import { canReinstate } from './ReinstatementDialog.helpers';
 
 export interface DetailRequest {
   kind: 'consequences' | 'reason';
@@ -138,7 +138,7 @@ export function DeferralDetailDialog({
               <DeniedState message="You may not view consequences for this record." />
             )}
             {consequences.phase === 'error' && (
-              <RetryError message="Consequences could not be loaded." onRetry={loadConsequences} />
+              <RetryError message="Consequences could not be loaded." onRetry={() => { void loadConsequences(); }} />
             )}
             {consequences.phase === 'done' && (
               <>
@@ -169,7 +169,7 @@ export function DeferralDetailDialog({
               <DeniedState message="You do not hold the protected-reason permission." />
             )}
             {reason.phase === 'error' && (
-              <RetryError message="The reason could not be loaded." onRetry={loadReason} />
+              <RetryError message="The reason could not be loaded." onRetry={() => { void loadReason(); }} />
             )}
             {reason.phase === 'done' && (
               <>

@@ -17,7 +17,7 @@ import {
 import { ExamErrorAlert } from './ExamScreenStates';
 import { ResultsIntentButton } from './ResultsIntentButton';
 
-export const MODE_LABEL: Record<TertiaryExamMode, string> = {
+const MODE_LABEL: Record<TertiaryExamMode, string> = {
   written: 'Written (paper)',
   practical: 'Practical',
   oral: 'Oral',

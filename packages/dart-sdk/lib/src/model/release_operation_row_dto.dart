@@ -53,9 +53,9 @@ abstract class ReleaseOperationRowDto
 
   ReleaseOperationRowDto._();
 
-  factory ReleaseOperationRowDto([
-    void updates(ReleaseOperationRowDtoBuilder b),
-  ]) = _$ReleaseOperationRowDto;
+  factory ReleaseOperationRowDto(
+          [void updates(ReleaseOperationRowDtoBuilder b)]) =
+      _$ReleaseOperationRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseOperationRowDtoBuilder b) => b;
@@ -70,7 +70,7 @@ class _$ReleaseOperationRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseOperationRowDto,
-    _$ReleaseOperationRowDto,
+    _$ReleaseOperationRowDto
   ];
 
   @override
@@ -106,9 +106,8 @@ class _$ReleaseOperationRowDtoSerializer
         ? null
         : serializers.serialize(
             object.method,
-            specifiedType: const FullType.nullable(
-              ReleaseOperationRowDtoMethodEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(ReleaseOperationRowDtoMethodEnum),
           );
     yield r'path';
     yield object.path == null
@@ -125,9 +124,8 @@ class _$ReleaseOperationRowDtoSerializer
     yield r'refusals';
     yield serializers.serialize(
       object.refusals,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ReleaseOperationRowDtoRefusalsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ReleaseOperationRowDtoRefusalsEnum)]),
     );
   }
 
@@ -137,11 +135,9 @@ class _$ReleaseOperationRowDtoSerializer
     ReleaseOperationRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -187,9 +183,8 @@ class _$ReleaseOperationRowDtoSerializer
         case r'method':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              ReleaseOperationRowDtoMethodEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(ReleaseOperationRowDtoMethodEnum),
           ) as ReleaseOperationRowDtoMethodEnum?;
           if (valueDes == null) continue;
           result.method = valueDes;
@@ -212,9 +207,8 @@ class _$ReleaseOperationRowDtoSerializer
         case r'refusals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ReleaseOperationRowDtoRefusalsEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ReleaseOperationRowDtoRefusalsEnum)]),
           ) as BuiltList<ReleaseOperationRowDtoRefusalsEnum>;
           result.refusals.replace(valueDes);
           break;

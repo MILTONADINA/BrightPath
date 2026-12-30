@@ -51,9 +51,16 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentPaymentHistory', () => {
-  it('renders StudentPaymentHistory without crashing', () => {
-    const { container } = wrap(<StudentPaymentHistory payments={undefined} fallbackCurrency={undefined} />);
-    expect(container).toBeTruthy();
+  it('shows "No payment history found." and no table when payments have not loaded', () => {
+    const { getByText, queryByTestId } = wrap(<StudentPaymentHistory payments={undefined} fallbackCurrency={undefined} />);
+    expect(getByText('No payment history found.')).toBeTruthy();
+    expect(queryByTestId('table')).toBeNull();
+  });
+
+  it('shows the same empty state for an empty payment list', () => {
+    const { getByText, queryByTestId } = wrap(<StudentPaymentHistory payments={[]} fallbackCurrency="KES" />);
+    expect(getByText('No payment history found.')).toBeTruthy();
+    expect(queryByTestId('tablerow')).toBeNull();
   });
 
   it('renders invoice number, invoice notes and the payment_date (not created_at)', () => {

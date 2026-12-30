@@ -1,4 +1,8 @@
-import { minorUnitExponent, parseProviderCost, toExactMinorUnits } from './comm-channel-cost.helper';
+import {
+  minorUnitExponent,
+  parseProviderCost,
+  toExactMinorUnits,
+} from './comm-channel-cost.helper';
 
 describe('comm channel cost edge cases', () => {
   afterEach(() => jest.restoreAllMocks());

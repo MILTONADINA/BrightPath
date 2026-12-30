@@ -20,10 +20,8 @@ part 'transcript_retrieval_controller_record_custody201_response.g.dart';
 @BuiltValue()
 abstract class TranscriptRetrievalControllerRecordCustody201Response
     implements
-        Built<
-          TranscriptRetrievalControllerRecordCustody201Response,
-          TranscriptRetrievalControllerRecordCustody201ResponseBuilder
-        > {
+        Built<TranscriptRetrievalControllerRecordCustody201Response,
+            TranscriptRetrievalControllerRecordCustody201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TranscriptRetrievalControllerRecordCustody201Response
 
   TranscriptRetrievalControllerRecordCustody201Response._();
 
-  factory TranscriptRetrievalControllerRecordCustody201Response([
-    void updates(
-      TranscriptRetrievalControllerRecordCustody201ResponseBuilder b,
-    ),
-  ]) = _$TranscriptRetrievalControllerRecordCustody201Response;
+  factory TranscriptRetrievalControllerRecordCustody201Response(
+      [void updates(
+          TranscriptRetrievalControllerRecordCustody201ResponseBuilder
+              b)]) = _$TranscriptRetrievalControllerRecordCustody201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptRetrievalControllerRecordCustody201ResponseBuilder b,
-  ) => b;
+          TranscriptRetrievalControllerRecordCustody201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptRetrievalControllerRecordCustody201Response>
-  get serializer =>
-      _$TranscriptRetrievalControllerRecordCustody201ResponseSerializer();
+      get serializer =>
+          _$TranscriptRetrievalControllerRecordCustody201ResponseSerializer();
 }
 
 class _$TranscriptRetrievalControllerRecordCustody201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TranscriptRetrievalControllerRecordCustody201Response
-        > {
+            TranscriptRetrievalControllerRecordCustody201Response> {
   @override
   final Iterable<Type> types = const [
     TranscriptRetrievalControllerRecordCustody201Response,
-    _$TranscriptRetrievalControllerRecordCustody201Response,
+    _$TranscriptRetrievalControllerRecordCustody201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TranscriptRetrievalControllerRecordCustody201ResponseSerializer
     TranscriptRetrievalControllerRecordCustody201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TranscriptRetrievalControllerRecordCustody201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TranscriptRetrievalControllerRecordCustody201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

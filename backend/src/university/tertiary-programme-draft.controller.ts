@@ -20,6 +20,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateProgrammeDraftVersionDto } from './dto/tertiary-programme-draft.dto';
 import { UniversityProgrammeDraftService } from './university-programme-draft.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityTertiaryProgrammeDraftView } from './dto/university-tertiary-response.dto';
 
 const PROGRAMME_DRAFT_ROLES = [
   UserRole.ADMIN,
@@ -47,7 +48,11 @@ export class TertiaryProgrammeDraftController {
     summary:
       'Create or supersede one immutable same-leaf programme draft version (FR-019)',
   })
-  @ApiResponse({ status: 200, description: 'Version applied or replayed' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityTertiaryProgrammeDraftView,
+    description: 'Version applied or replayed',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({

@@ -5,7 +5,7 @@
 // the full width (so either thumb reaches it in left-to-right and
 // right-to-left layouts), is at least 48 dp tall and grows with text scale
 // instead of clipping its label.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'motion_and_targets.dart';
 

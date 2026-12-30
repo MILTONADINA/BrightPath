@@ -78,9 +78,12 @@ describe('StudentStatsDashboard', () => {
     h.statsResult.data = [];
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<StudentStatsDashboard />);
-    expect(container).toBeTruthy();
+  it('before a student ID is entered, prompts for one and shows no statistics or error', () => {
+    const { getByTestId, getByRole, queryByText, queryByTestId } = wrap(<StudentStatsDashboard />);
+    expect(getByTestId('input')).toHaveValue('');
+    expect(getByRole('heading', { level: 3, name: 'Enter Student ID' })).toBeInTheDocument();
+    expect(queryByText('Assessments')).toBeNull();
+    expect(queryByTestId('error-state')).toBeNull();
   });
 
   it('renders a retryable error instead of zero statistics when the read fails', () => {

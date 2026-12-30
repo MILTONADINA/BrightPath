@@ -30,9 +30,9 @@ abstract class LmsVideoWebhookRejectedDto
 
   LmsVideoWebhookRejectedDto._();
 
-  factory LmsVideoWebhookRejectedDto([
-    void updates(LmsVideoWebhookRejectedDtoBuilder b),
-  ]) = _$LmsVideoWebhookRejectedDto;
+  factory LmsVideoWebhookRejectedDto(
+          [void updates(LmsVideoWebhookRejectedDtoBuilder b)]) =
+      _$LmsVideoWebhookRejectedDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoWebhookRejectedDtoBuilder b) => b;
@@ -47,7 +47,7 @@ class _$LmsVideoWebhookRejectedDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoWebhookRejectedDto,
-    _$LmsVideoWebhookRejectedDto,
+    _$LmsVideoWebhookRejectedDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$LmsVideoWebhookRejectedDtoSerializer
     LmsVideoWebhookRejectedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

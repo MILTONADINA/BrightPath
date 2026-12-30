@@ -17,11 +17,19 @@ import {
 } from './lms-assignment-notification.helper';
 
 export type ResultState = 'DRAFT' | 'RETURNED' | 'PUBLISHED';
-export const LEARNER_VISIBLE_RESULT_STATES: readonly string[] = ['RETURNED', 'PUBLISHED'];
+export const LEARNER_VISIBLE_RESULT_STATES: readonly string[] = [
+  'RETURNED',
+  'PUBLISHED',
+];
 
 export interface ScopedAttempt {
   scope: JourneyAssignmentScope;
-  attempt: { id: string; student_id: string; organization_id: string; policy_version: number };
+  attempt: {
+    id: string;
+    student_id: string;
+    organization_id: string;
+    policy_version: number;
+  };
 }
 
 /**
@@ -35,11 +43,25 @@ export async function resolveScopedAttempt(
   attemptId: string,
 ): Promise<ScopedAttempt> {
   const row = await prisma.lms_assignment_attempts.findFirst({
-    where: { id: attemptId, tenant_id: tenantId, state: { in: [...GRADER_VISIBLE_ATTEMPT_STATES] } },
-    select: { id: true, assignment_id: true, student_id: true, organization_id: true, policy_version: true },
+    where: {
+      id: attemptId,
+      tenant_id: tenantId,
+      state: { in: [...GRADER_VISIBLE_ATTEMPT_STATES] },
+    },
+    select: {
+      id: true,
+      assignment_id: true,
+      student_id: true,
+      organization_id: true,
+      policy_version: true,
+    },
   });
   if (!row?.organization_id) throw journeyNotFound();
-  const scope = await resolveJourneyAssignment(prisma, tenantId, row.assignment_id);
+  const scope = await resolveJourneyAssignment(
+    prisma,
+    tenantId,
+    row.assignment_id,
+  );
   if (scope.organizationId !== row.organization_id) throw journeyNotFound();
   const attempt = {
     id: row.id,
@@ -61,7 +83,8 @@ export function resultStateFor(
 ): ResultState {
   if (action === 'SAVE') return 'DRAFT';
   const policy = resolveEffectiveAssessmentPolicy(scope, now);
-  const allowed = action === 'RETURN' ? policy?.allowsReturn : policy?.allowsPublish;
+  const allowed =
+    action === 'RETURN' ? policy?.allowsReturn : policy?.allowsPublish;
   if (!allowed) {
     throw new DomainException(
       ErrorCode.LMS_ASSIGNMENT_POLICY_REQUIRED,
@@ -72,7 +95,10 @@ export function resultStateFor(
 }
 
 /** FR-009: exact decimal bounded by the maximum of the attempt's policy version. */
-export function boundedScore(raw: string, maxScore: Prisma.Decimal): Prisma.Decimal {
+export function boundedScore(
+  raw: string,
+  maxScore: Prisma.Decimal,
+): Prisma.Decimal {
   const score = new Prisma.Decimal(raw);
   if (score.isNegative() || score.gt(maxScore)) {
     throw new DomainException(
@@ -102,7 +128,10 @@ export interface WriteResultInput {
  * never updated. In-app is the only channel (O-64-2): a released result is DELIVERED in-app
  * on commit, a draft stays PENDING. Read state lives elsewhere (FR-010).
  */
-export async function writeResult(tx: Prisma.TransactionClient, input: WriteResultInput) {
+export async function writeResult(
+  tx: Prisma.TransactionClient,
+  input: WriteResultInput,
+) {
   const { scope, attempt } = input.scoped;
   const released = LEARNER_VISIBLE_RESULT_STATES.includes(input.state);
   const row = await tx.assignment_results.create({
@@ -131,7 +160,11 @@ export async function writeResult(tx: Prisma.TransactionClient, input: WriteResu
     action: 'LMS_ASSIGNMENT_RECORD_RESULT',
     resourceType: 'assignment_result',
     resourceId: row.id,
-    changes: { result_version: row.result_version, state: row.state, supersedes_id: input.supersedesId },
+    changes: {
+      result_version: row.result_version,
+      state: row.state,
+      supersedes_id: input.supersedesId,
+    },
   });
   return row;
 }
@@ -147,7 +180,11 @@ export async function recordResultDeliveryEvent(
 ): Promise<JourneyDeliveryState> {
   const state = deliveryStateFromProvider(outcome);
   await prisma.assignment_results.updateMany({
-    where: { id: ref.resultId, tenant_id: ref.tenantId, organization_id: ref.organizationId },
+    where: {
+      id: ref.resultId,
+      tenant_id: ref.tenantId,
+      organization_id: ref.organizationId,
+    },
     data: { delivery_state: state, delivery_updated_at: new Date() },
   });
   return state;

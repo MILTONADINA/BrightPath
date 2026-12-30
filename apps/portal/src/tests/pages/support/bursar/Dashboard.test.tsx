@@ -120,11 +120,6 @@ describe('BursarDashboard', () => {
     expect(queryByText('Total Expected')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<BursarDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the heading', () => {
     const { getByText } = wrap(<BursarDashboard />);
     expect(getByText('Bursar Dashboard')).toBeTruthy();

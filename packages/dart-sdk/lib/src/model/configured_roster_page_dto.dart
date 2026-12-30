@@ -14,11 +14,21 @@ part 'configured_roster_page_dto.g.dart';
 /// ConfiguredRosterPageDto
 ///
 /// Properties:
+/// * [pagination]
+/// * [pagingMode]
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class ConfiguredRosterPageDto
     implements Built<ConfiguredRosterPageDto, ConfiguredRosterPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  ConfiguredRosterPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
+  @BuiltValueField(wireName: r'paging_mode')
+  ConfiguredRosterPageDtoPagingModeEnum get pagingMode;
+  // enum pagingModeEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<ConfiguredRosterEntryDto> get data;
 
@@ -27,9 +37,9 @@ abstract class ConfiguredRosterPageDto
 
   ConfiguredRosterPageDto._();
 
-  factory ConfiguredRosterPageDto([
-    void updates(ConfiguredRosterPageDtoBuilder b),
-  ]) = _$ConfiguredRosterPageDto;
+  factory ConfiguredRosterPageDto(
+          [void updates(ConfiguredRosterPageDtoBuilder b)]) =
+      _$ConfiguredRosterPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConfiguredRosterPageDtoBuilder b) => b;
@@ -44,7 +54,7 @@ class _$ConfiguredRosterPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConfiguredRosterPageDto,
-    _$ConfiguredRosterPageDto,
+    _$ConfiguredRosterPageDto
   ];
 
   @override
@@ -55,12 +65,21 @@ class _$ConfiguredRosterPageDtoSerializer
     ConfiguredRosterPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(ConfiguredRosterPageDtoPaginationEnum),
+    );
+    yield r'paging_mode';
+    yield serializers.serialize(
+      object.pagingMode,
+      specifiedType: const FullType(ConfiguredRosterPageDtoPagingModeEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConfiguredRosterEntryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ConfiguredRosterEntryDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -75,11 +94,9 @@ class _$ConfiguredRosterPageDtoSerializer
     ConfiguredRosterPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -94,12 +111,27 @@ class _$ConfiguredRosterPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(ConfiguredRosterPageDtoPaginationEnum),
+          ) as ConfiguredRosterPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
+        case r'paging_mode':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(ConfiguredRosterPageDtoPagingModeEnum),
+          ) as ConfiguredRosterPageDtoPagingModeEnum;
+          result.pagingMode = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConfiguredRosterEntryDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ConfiguredRosterEntryDto)]),
           ) as BuiltList<ConfiguredRosterEntryDto>;
           result.data.replace(valueDes);
           break;
@@ -137,4 +169,36 @@ class _$ConfiguredRosterPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class ConfiguredRosterPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const ConfiguredRosterPageDtoPaginationEnum LIVE_KEYSET =
+      _$configuredRosterPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<ConfiguredRosterPageDtoPaginationEnum> get serializer =>
+      _$configuredRosterPageDtoPaginationEnumSerializer;
+
+  const ConfiguredRosterPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<ConfiguredRosterPageDtoPaginationEnum> get values =>
+      _$configuredRosterPageDtoPaginationEnumValues;
+  static ConfiguredRosterPageDtoPaginationEnum valueOf(String name) =>
+      _$configuredRosterPageDtoPaginationEnumValueOf(name);
+}
+
+class ConfiguredRosterPageDtoPagingModeEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const ConfiguredRosterPageDtoPagingModeEnum LIVE_KEYSET =
+      _$configuredRosterPageDtoPagingModeEnum_LIVE_KEYSET;
+
+  static Serializer<ConfiguredRosterPageDtoPagingModeEnum> get serializer =>
+      _$configuredRosterPageDtoPagingModeEnumSerializer;
+
+  const ConfiguredRosterPageDtoPagingModeEnum._(String name) : super(name);
+
+  static BuiltSet<ConfiguredRosterPageDtoPagingModeEnum> get values =>
+      _$configuredRosterPageDtoPagingModeEnumValues;
+  static ConfiguredRosterPageDtoPagingModeEnum valueOf(String name) =>
+      _$configuredRosterPageDtoPagingModeEnumValueOf(name);
 }

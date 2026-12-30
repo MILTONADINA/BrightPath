@@ -39,9 +39,9 @@ abstract class GrantResourcePermissionDto
 
   GrantResourcePermissionDto._();
 
-  factory GrantResourcePermissionDto([
-    void updates(GrantResourcePermissionDtoBuilder b),
-  ]) = _$GrantResourcePermissionDto;
+  factory GrantResourcePermissionDto(
+          [void updates(GrantResourcePermissionDtoBuilder b)]) =
+      _$GrantResourcePermissionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GrantResourcePermissionDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$GrantResourcePermissionDtoSerializer
   @override
   final Iterable<Type> types = const [
     GrantResourcePermissionDto,
-    _$GrantResourcePermissionDto,
+    _$GrantResourcePermissionDto
   ];
 
   @override
@@ -99,11 +99,9 @@ class _$GrantResourcePermissionDtoSerializer
     GrantResourcePermissionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,9 +126,8 @@ class _$GrantResourcePermissionDtoSerializer
         case r'access_level':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              GrantResourcePermissionDtoAccessLevelEnum,
-            ),
+            specifiedType:
+                const FullType(GrantResourcePermissionDtoAccessLevelEnum),
           ) as GrantResourcePermissionDtoAccessLevelEnum;
           result.accessLevel = valueDes;
           break;

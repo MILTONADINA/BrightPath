@@ -13,6 +13,7 @@ import {
   DISCIPLINE_READ_ROLES,
 } from '../disciplinary-access';
 import { ConductGateError } from './conduct-errors';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 const RESTORATION_REUSED_MESSAGE =
   'intent_id was already used for another request';
@@ -103,7 +104,7 @@ export class ConductRestorationService {
             recorded_by: actorId,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

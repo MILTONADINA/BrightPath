@@ -28,6 +28,10 @@ import {
 } from './dto/university-research-proposal-version.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { PANEL_ROLES } from './university-research-review.controller';
+import {
+  UniversityResearchProposalVersionPageView,
+  UniversityResearchProposalVersionView,
+} from './dto/university-research-examination-response.dto';
 
 /**
  * UniversityResearchProposalVersionController - FR-003 / US-77.2. Immutable
@@ -50,7 +54,11 @@ export class UniversityResearchProposalVersionController {
       'Append an immutable proposal version (the assigned supervisor or a live panel member only)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Proposal version appended' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchProposalVersionView,
+    description: 'Proposal version appended',
+  })
   @ApiResponse({
     status: 400,
     description: 'Validation failed or RESEARCH.PROPOSAL.INVALID',
@@ -77,7 +85,11 @@ export class UniversityResearchProposalVersionController {
   @Roles(...PANEL_ROLES)
   @ApiOperation({ summary: 'List proposal versions (paginated, max 100)' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Proposal versions in order' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityResearchProposalVersionPageView,
+    description: 'Proposal versions in order',
+  })
   @ApiResponse({ status: 404, description: 'Research project not found' })
   listVersions(
     @Param('id', ParseUUIDPipe) id: string,
@@ -98,7 +110,11 @@ export class UniversityResearchProposalVersionController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'version', type: 'integer', example: 1 })
-  @ApiResponse({ status: 200, description: 'The proposal version' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityResearchProposalVersionView,
+    description: 'The proposal version',
+  })
   @ApiResponse({
     status: 404,
     description: 'Research project or proposal version not found',

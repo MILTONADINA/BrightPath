@@ -42,7 +42,7 @@ interface AttendanceTableProps {
   disabled?: boolean;
 }
 
-export function learnerName(enrollment: Enrollment): string {
+function learnerName(enrollment: Enrollment): string {
   return enrollment.students?.profiles?.full_name?.trim() || "Name not recorded";
 }
 

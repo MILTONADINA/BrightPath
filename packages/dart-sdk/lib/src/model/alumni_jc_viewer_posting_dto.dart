@@ -45,9 +45,9 @@ abstract class AlumniJcViewerPostingDto
 
   AlumniJcViewerPostingDto._();
 
-  factory AlumniJcViewerPostingDto([
-    void updates(AlumniJcViewerPostingDtoBuilder b),
-  ]) = _$AlumniJcViewerPostingDto;
+  factory AlumniJcViewerPostingDto(
+          [void updates(AlumniJcViewerPostingDtoBuilder b)]) =
+      _$AlumniJcViewerPostingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJcViewerPostingDtoBuilder b) => b;
@@ -62,7 +62,7 @@ class _$AlumniJcViewerPostingDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJcViewerPostingDto,
-    _$AlumniJcViewerPostingDto,
+    _$AlumniJcViewerPostingDto
   ];
 
   @override
@@ -116,11 +116,9 @@ class _$AlumniJcViewerPostingDtoSerializer
     AlumniJcViewerPostingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

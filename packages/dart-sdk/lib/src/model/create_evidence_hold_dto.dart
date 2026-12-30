@@ -47,9 +47,8 @@ abstract class CreateEvidenceHoldDto
 
   CreateEvidenceHoldDto._();
 
-  factory CreateEvidenceHoldDto([
-    void updates(CreateEvidenceHoldDtoBuilder b),
-  ]) = _$CreateEvidenceHoldDto;
+  factory CreateEvidenceHoldDto(
+      [void updates(CreateEvidenceHoldDtoBuilder b)]) = _$CreateEvidenceHoldDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEvidenceHoldDtoBuilder b) => b;
@@ -64,7 +63,7 @@ class _$CreateEvidenceHoldDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateEvidenceHoldDto,
-    _$CreateEvidenceHoldDto,
+    _$CreateEvidenceHoldDto
   ];
 
   @override
@@ -115,11 +114,9 @@ class _$CreateEvidenceHoldDtoSerializer
     CreateEvidenceHoldDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

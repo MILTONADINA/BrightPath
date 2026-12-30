@@ -16,10 +16,8 @@ part 'auth_ceremonies_application_received_dto.g.dart';
 @BuiltValue()
 abstract class AuthCeremoniesApplicationReceivedDto
     implements
-        Built<
-          AuthCeremoniesApplicationReceivedDto,
-          AuthCeremoniesApplicationReceivedDtoBuilder
-        > {
+        Built<AuthCeremoniesApplicationReceivedDto,
+            AuthCeremoniesApplicationReceivedDtoBuilder> {
   /// Always true; identical for duplicates
   @BuiltValueField(wireName: r'received')
   bool get received;
@@ -30,9 +28,9 @@ abstract class AuthCeremoniesApplicationReceivedDto
 
   AuthCeremoniesApplicationReceivedDto._();
 
-  factory AuthCeremoniesApplicationReceivedDto([
-    void updates(AuthCeremoniesApplicationReceivedDtoBuilder b),
-  ]) = _$AuthCeremoniesApplicationReceivedDto;
+  factory AuthCeremoniesApplicationReceivedDto(
+          [void updates(AuthCeremoniesApplicationReceivedDtoBuilder b)]) =
+      _$AuthCeremoniesApplicationReceivedDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesApplicationReceivedDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AuthCeremoniesApplicationReceivedDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesApplicationReceivedDto,
-    _$AuthCeremoniesApplicationReceivedDto,
+    _$AuthCeremoniesApplicationReceivedDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$AuthCeremoniesApplicationReceivedDtoSerializer
     AuthCeremoniesApplicationReceivedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

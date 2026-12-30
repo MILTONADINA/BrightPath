@@ -20,10 +20,8 @@ part 'staff_controller_update200_response.g.dart';
 @BuiltValue()
 abstract class StaffControllerUpdate200Response
     implements
-        Built<
-          StaffControllerUpdate200Response,
-          StaffControllerUpdate200ResponseBuilder
-        > {
+        Built<StaffControllerUpdate200Response,
+            StaffControllerUpdate200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class StaffControllerUpdate200Response
 
   StaffControllerUpdate200Response._();
 
-  factory StaffControllerUpdate200Response([
-    void updates(StaffControllerUpdate200ResponseBuilder b),
-  ]) = _$StaffControllerUpdate200Response;
+  factory StaffControllerUpdate200Response(
+          [void updates(StaffControllerUpdate200ResponseBuilder b)]) =
+      _$StaffControllerUpdate200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffControllerUpdate200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$StaffControllerUpdate200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     StaffControllerUpdate200Response,
-    _$StaffControllerUpdate200Response,
+    _$StaffControllerUpdate200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$StaffControllerUpdate200ResponseSerializer
     StaffControllerUpdate200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

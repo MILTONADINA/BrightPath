@@ -1,3 +1,5 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies AppModule APP_GUARD registration order puts the release guard first.
+// INV-VERIFY-024-CLASS: Enumerates every backend controller and asserts each clinical-routed controller is on the release-guarded list.
 import { RELEASE_AUTHORITY_GATE } from '../release-authority/release-authority-gate.helper';
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
@@ -248,6 +250,10 @@ describe('FR-009 clinical release gate', () => {
       'ReleasePreGateThrottlerGuard',
       'ReleaseAdmissionGuard',
     ]);
+    // The first-registered release guard is the class this spec exercises.
+    expect(appModule).toContain(
+      "import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';",
+    );
     // The guard holds no Prisma or domain dependency of its own: besides the
     // Reflector it takes only the three optional ADR-007 release-authority ports.
     expect(ReleaseAdmissionGuard.length).toBe(4);
@@ -349,18 +355,24 @@ describe('FR-009 clinical release gate', () => {
       code: ErrorCode.RELEASE_OPERATION_DISABLED,
     });
     await expect(
-      controller.syncRecordCreate(req as never, 'clinic_visits', payload),
-    ).rejects.toEqual(disabled);
-    await expect(
-      controller.syncRecordUpdate(
+      controller.syncRecordCreate(
         req as never,
-        'clinic_visits',
-        'v-1',
+        { table: 'clinic_visits' },
         payload,
       ),
     ).rejects.toEqual(disabled);
     await expect(
-      controller.syncRecordDelete(req as never, 'clinic_visits', 'v-1'),
+      controller.syncRecordUpdate(
+        req as never,
+        { table: 'clinic_visits', id: 'v-1' },
+        payload,
+      ),
+    ).rejects.toEqual(disabled);
+    await expect(
+      controller.syncRecordDelete(req as never, {
+        table: 'clinic_visits',
+        id: 'v-1',
+      }),
     ).rejects.toEqual(disabled);
     expect(upsert.upsert).not.toHaveBeenCalled();
     expect(deleteAuthz.assertCanDelete).not.toHaveBeenCalled();
@@ -394,7 +406,7 @@ describe('FR-009 clinical release gate', () => {
     }
   });
 
-  it('BP-RELEASE-AC-001 FR-009: no clinical operation has a reachable success path: every clinical route is denied at the server and clinic_visits is out of the sync envelope', async () => {
+  it('feature 07 BP-RELEASE-AC-001 FR-009: no clinical operation has a reachable success path: every clinical route is denied at the server and clinic_visits is out of the sync envelope', async () => {
     process.env.NODE_ENV = 'production';
     const guard = new ReleaseAdmissionGuard(new Reflector());
     let handlerCount = 0;
@@ -446,7 +458,7 @@ describe('FR-009 clinical release gate', () => {
     await expect(
       records.syncRecordCreate(
         { user: { sub: 'u', tenant_id: 't' }, userRoles: ['nurse'] } as never,
-        'clinic_visits',
+        { table: 'clinic_visits' },
         { id: 'v-1', treatment: 'x' } as never,
       ),
     ).rejects.toEqual(

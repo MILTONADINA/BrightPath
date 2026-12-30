@@ -59,5 +59,40 @@
       "generic_title": "Payment failed",
       "generic_description": "We couldn't process your payment. Please try again or contact support if the problem persists."
     }
+  },
+  "payer_view": {
+    "title": "Your payment",
+    "loading": "Loading your payment",
+    "amount_label": "Fee amount",
+    "status_label": "Payment status",
+    "status": {
+      "reconciliation_pending": {
+        "label": "Reconciliation pending",
+        "guidance": "We are checking this payment. This can take a few minutes. Do not pay again."
+      },
+      "reserved": {
+        "label": "Waiting for the provider",
+        "guidance": "This payment has been started and is waiting for the provider. Do not pay again."
+      },
+      "settled": {
+        "label": "Settled",
+        "guidance": "This payment is recorded in the school ledger."
+      },
+      "failed": {
+        "label": "Not completed",
+        "guidance": "The provider reported that this payment did not complete. Ask the school office before paying again."
+      },
+      "unknown": {
+        "label": "Status unavailable",
+        "guidance": "We cannot show this status right now. Do not pay again; ask the school office."
+      }
+    },
+    "alternatives_title": "Other ways to get help",
+    "alternative_office": "Ask the school office about other ways to pay.",
+    "alternative_help": "Ask a person at the school office for help. You do not need to read this screen to get help.",
+    "check_again": "Check again",
+    "finish": "Finish and clear this screen",
+    "cleared_title": "This screen is cleared",
+    "cleared_body": "Nothing about your payment is kept on this device."
   }
 }

@@ -18,10 +18,8 @@ part 'transport_officer_stats_response_dto.g.dart';
 @BuiltValue()
 abstract class TransportOfficerStatsResponseDto
     implements
-        Built<
-          TransportOfficerStatsResponseDto,
-          TransportOfficerStatsResponseDtoBuilder
-        > {
+        Built<TransportOfficerStatsResponseDto,
+            TransportOfficerStatsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'totalVehicles')
   num get totalVehicles;
 
@@ -38,9 +36,9 @@ abstract class TransportOfficerStatsResponseDto
 
   TransportOfficerStatsResponseDto._();
 
-  factory TransportOfficerStatsResponseDto([
-    void updates(TransportOfficerStatsResponseDtoBuilder b),
-  ]) = _$TransportOfficerStatsResponseDto;
+  factory TransportOfficerStatsResponseDto(
+          [void updates(TransportOfficerStatsResponseDtoBuilder b)]) =
+      _$TransportOfficerStatsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportOfficerStatsResponseDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$TransportOfficerStatsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportOfficerStatsResponseDto,
-    _$TransportOfficerStatsResponseDto,
+    _$TransportOfficerStatsResponseDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$TransportOfficerStatsResponseDtoSerializer
     TransportOfficerStatsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

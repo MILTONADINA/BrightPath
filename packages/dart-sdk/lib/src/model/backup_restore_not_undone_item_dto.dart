@@ -19,10 +19,8 @@ part 'backup_restore_not_undone_item_dto.g.dart';
 @BuiltValue()
 abstract class BackupRestoreNotUndoneItemDto
     implements
-        Built<
-          BackupRestoreNotUndoneItemDto,
-          BackupRestoreNotUndoneItemDtoBuilder
-        > {
+        Built<BackupRestoreNotUndoneItemDto,
+            BackupRestoreNotUndoneItemDtoBuilder> {
   @BuiltValueField(wireName: r'effectClass')
   BackupRestoreNotUndoneItemDtoEffectClassEnum get effectClass;
   // enum effectClassEnum {  PROVIDER_EFFECTS,  DELIVERED_MESSAGES,  AUDIT_AND_IDEMPOTENCY_RECORDS,  TABLES_OUTSIDE_RESTORE_ALLOWLIST,  };
@@ -40,9 +38,9 @@ abstract class BackupRestoreNotUndoneItemDto
 
   BackupRestoreNotUndoneItemDto._();
 
-  factory BackupRestoreNotUndoneItemDto([
-    void updates(BackupRestoreNotUndoneItemDtoBuilder b),
-  ]) = _$BackupRestoreNotUndoneItemDto;
+  factory BackupRestoreNotUndoneItemDto(
+          [void updates(BackupRestoreNotUndoneItemDtoBuilder b)]) =
+      _$BackupRestoreNotUndoneItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BackupRestoreNotUndoneItemDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$BackupRestoreNotUndoneItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     BackupRestoreNotUndoneItemDto,
-    _$BackupRestoreNotUndoneItemDto,
+    _$BackupRestoreNotUndoneItemDto
   ];
 
   @override
@@ -71,9 +69,8 @@ class _$BackupRestoreNotUndoneItemDtoSerializer
     yield r'effectClass';
     yield serializers.serialize(
       object.effectClass,
-      specifiedType: const FullType(
-        BackupRestoreNotUndoneItemDtoEffectClassEnum,
-      ),
+      specifiedType:
+          const FullType(BackupRestoreNotUndoneItemDtoEffectClassEnum),
     );
     yield r'description';
     yield serializers.serialize(
@@ -100,11 +97,9 @@ class _$BackupRestoreNotUndoneItemDtoSerializer
     BackupRestoreNotUndoneItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,9 +117,8 @@ class _$BackupRestoreNotUndoneItemDtoSerializer
         case r'effectClass':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              BackupRestoreNotUndoneItemDtoEffectClassEnum,
-            ),
+            specifiedType:
+                const FullType(BackupRestoreNotUndoneItemDtoEffectClassEnum),
           ) as BackupRestoreNotUndoneItemDtoEffectClassEnum;
           result.effectClass = valueDes;
           break;
@@ -145,9 +139,8 @@ class _$BackupRestoreNotUndoneItemDtoSerializer
         case r'remedy':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              BackupRestoreNotUndoneItemDtoRemedyEnum,
-            ),
+            specifiedType:
+                const FullType(BackupRestoreNotUndoneItemDtoRemedyEnum),
           ) as BackupRestoreNotUndoneItemDtoRemedyEnum;
           result.remedy = valueDes;
           break;
@@ -189,18 +182,19 @@ class BackupRestoreNotUndoneItemDtoEffectClassEnum extends EnumClass {
       _$backupRestoreNotUndoneItemDtoEffectClassEnum_DELIVERED_MESSAGES;
   @BuiltValueEnumConst(wireName: r'AUDIT_AND_IDEMPOTENCY_RECORDS')
   static const BackupRestoreNotUndoneItemDtoEffectClassEnum
-  AUDIT_AND_IDEMPOTENCY_RECORDS =
+      AUDIT_AND_IDEMPOTENCY_RECORDS =
       _$backupRestoreNotUndoneItemDtoEffectClassEnum_AUDIT_AND_IDEMPOTENCY_RECORDS;
   @BuiltValueEnumConst(wireName: r'TABLES_OUTSIDE_RESTORE_ALLOWLIST')
   static const BackupRestoreNotUndoneItemDtoEffectClassEnum
-  TABLES_OUTSIDE_RESTORE_ALLOWLIST =
+      TABLES_OUTSIDE_RESTORE_ALLOWLIST =
       _$backupRestoreNotUndoneItemDtoEffectClassEnum_TABLES_OUTSIDE_RESTORE_ALLOWLIST;
 
   static Serializer<BackupRestoreNotUndoneItemDtoEffectClassEnum>
-  get serializer => _$backupRestoreNotUndoneItemDtoEffectClassEnumSerializer;
+      get serializer =>
+          _$backupRestoreNotUndoneItemDtoEffectClassEnumSerializer;
 
   const BackupRestoreNotUndoneItemDtoEffectClassEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<BackupRestoreNotUndoneItemDtoEffectClassEnum> get values =>
       _$backupRestoreNotUndoneItemDtoEffectClassEnumValues;
@@ -211,7 +205,7 @@ class BackupRestoreNotUndoneItemDtoEffectClassEnum extends EnumClass {
 class BackupRestoreNotUndoneItemDtoRemedyEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'RECONCILE_BY_ORIGINAL_IDENTITY')
   static const BackupRestoreNotUndoneItemDtoRemedyEnum
-  RECONCILE_BY_ORIGINAL_IDENTITY =
+      RECONCILE_BY_ORIGINAL_IDENTITY =
       _$backupRestoreNotUndoneItemDtoRemedyEnum_RECONCILE_BY_ORIGINAL_IDENTITY;
   @BuiltValueEnumConst(wireName: r'MANUAL_REVIEW')
   static const BackupRestoreNotUndoneItemDtoRemedyEnum MANUAL_REVIEW =

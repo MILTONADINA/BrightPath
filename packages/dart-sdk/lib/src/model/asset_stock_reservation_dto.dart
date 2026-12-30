@@ -58,9 +58,9 @@ abstract class AssetStockReservationDto
 
   AssetStockReservationDto._();
 
-  factory AssetStockReservationDto([
-    void updates(AssetStockReservationDtoBuilder b),
-  ]) = _$AssetStockReservationDto;
+  factory AssetStockReservationDto(
+          [void updates(AssetStockReservationDtoBuilder b)]) =
+      _$AssetStockReservationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockReservationDtoBuilder b) => b;
@@ -75,7 +75,7 @@ class _$AssetStockReservationDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockReservationDto,
-    _$AssetStockReservationDto,
+    _$AssetStockReservationDto
   ];
 
   @override
@@ -146,11 +146,9 @@ class _$AssetStockReservationDtoSerializer
     AssetStockReservationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

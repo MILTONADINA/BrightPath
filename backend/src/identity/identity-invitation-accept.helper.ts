@@ -1,4 +1,9 @@
 import type { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { invitationAlreadyAcceptedByCaller } from './identity-invitation-replay.helper';
+import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
+import { readConfirmedProviderEmail } from '../auth/confirmed-provider-email.helper';
 import { operationDisabled } from './identity-requirement-gate';
 import {
   refuseInvitation,
@@ -9,20 +14,19 @@ import {
   hashInvitationToken,
 } from './identity-invitation-token.helper';
 import { tenantAcceptsInvitations } from './identity-invitation-tenant-open.helper';
+import { lockAndAssertNotPlatformAccount } from '../auth/role-grants/platform-account-refusal.helper';
 import { ensureAcceptedInviteeMirror } from './identity-invitation-accept-user-mirror.helper';
 import { bindGuardianInvitationParty } from './identity-invitation-guardian-binding.helper';
+import { recordBootstrapOwner } from './identity-invitation-owner-record.helper';
 import type { InvitationPolicyPorts } from './identity-invitation.ports';
 import type { IdentityInvitationAcceptDto } from './dto/identity-invitation.dto';
 
 /**
  * US-21.3 / FR-019 / FR-026: accept one still-current pending invitation once.
  *
- * The hash-bound secret is the only lookup key. Expiry, revocation, replay,
- * wrong subject, wrong tenant and a narrowed inviter all end in the one
- * generic refusal (reason class only in the internal audit label). The
- * consumption is a compare-and-set on (state = pending, version), so of a
- * concurrent acceptance and revocation exactly one wins. The grant is written
- * in the same transaction through the grant port (OWNER-GRANT-001 role-grant
+ * Only the consuming school-grant holder learns ALREADY_ACCEPTED on replay.
+ * Other refusals stay generic; a consumption/revocation CAS has one winner.
+ * The grant is written atomically through the grant port (OWNER-GRANT-001 role-grant
  * template); a ceiling naming no first-school role, or a refused grant rule,
  * writes nothing and the whole acceptance rolls back.
  *
@@ -36,7 +40,10 @@ export interface InvitationAcceptSession {
   subjectId: string;
   /** Tenant the session is bound to. */
   tenantId: string | null;
-  /** Verified email of the session subject, if the provider supplied one. */
+  /**
+   * The token's email claim: a hint only (AUTH-004). Acceptance re-reads the
+   * provider-confirmed address for the subject inside its transaction.
+   */
   verifiedEmail: string | null;
   now: Date;
 }
@@ -214,7 +221,22 @@ export async function acceptIdentityInvitation(
       capabilityCeilingRef: row.capability_ceiling_ref,
     })
     .catch(() => false);
-  if (reason) return refuse(reason);
+  if (reason) {
+    const alreadyAccepted =
+      reason === 'replayed' &&
+      (await invitationAlreadyAcceptedByCaller(deps.prisma, row, session));
+    try {
+      return await refuse(reason);
+    } catch (error) {
+      if (alreadyAccepted) {
+        throw new DomainException(
+          ErrorCode.IDENTITY_INVITATION_ALREADY_ACCEPTED,
+          'You have already accepted this invitation.',
+        );
+      }
+      throw error;
+    }
+  }
   if (!inviterStillAuthorized) return refuse('inviter_narrowed');
   // A withdrawn guardian release row makes the invitation unusable: the same
   // generic refusal, labelled 'revoked' internally (the authority is gone).
@@ -222,8 +244,18 @@ export async function acceptIdentityInvitation(
 
   const outcome = await deps.prisma
     .$transaction(async (tx) => {
+      // INV-AUTHZ-356: the caller is locked and read before any write; the
+      // throw rolls the transaction back.
+      await lockAndAssertNotPlatformAccount(tx, session.subjectId);
       if (!(await tenantAcceptsInvitations(tx, row.tenant_id, session.now))) {
         return { unavailable: true as const };
+      }
+      // AUTH-004: the claim proves nothing about the mailbox. The provider's
+      // confirmed address for this subject must exist and match the contact.
+      const confirmed = await readConfirmedProviderEmail(tx, session.subjectId);
+      if (confirmed === null) return { unconfirmed: true as const };
+      if (digestInvitationContact(confirmed) !== row.intended_contact_digest) {
+        return { mismatch: true as const };
       }
       const consumed = await tx.identity_invitations.updateMany({
         where: {
@@ -247,6 +279,7 @@ export async function acceptIdentityInvitation(
       // grant, or not at all. A profile bound to another tenant meanwhile rolls
       // everything back into the generic refusal.
       if (session.tenantId === null) {
+        await declareProfileTenantBinding(tx, 'invitation_accept');
         const bound = await tx.profiles.updateMany({
           where: {
             id: session.subjectId,
@@ -255,6 +288,15 @@ export async function acceptIdentityInvitation(
           data: { tenant_id: row.tenant_id, updated_at: session.now },
         });
         if (bound.count !== 1) throw new TenantMembershipLost();
+      } else {
+        // INV-TENANCY: the session claim is not the authority. The stored
+        // profile must already belong to the invitation's tenant, or nothing
+        // is granted and the generic refusal answers.
+        const member = await tx.profiles.findFirst({
+          where: { id: session.subjectId, tenant_id: row.tenant_id },
+          select: { id: true },
+        });
+        if (!member) throw new TenantMembershipLost();
       }
       const isGuardian = row.purpose === 'guardian';
       // P3 G-10: a guardian invitation binds exactly one unbound guardian
@@ -284,6 +326,14 @@ export async function acceptIdentityInvitation(
         // roll the consumption back, never a bare accept.
         if (!granted) throw operationDisabled();
         grantId = granted;
+        // Feature 30 FR-075: the provisioned owner is recorded with the grant.
+        await recordBootstrapOwner(tx, {
+          tenantId: row.tenant_id,
+          capabilityCeilingRef: row.capability_ceiling_ref,
+          contactDigest: row.intended_contact_digest,
+          ownerPersonId: session.subjectId,
+          now: session.now,
+        });
       }
       const auditActor = await ensureAcceptedInviteeMirror(
         tx,
@@ -316,6 +366,8 @@ export async function acceptIdentityInvitation(
     });
   if ('wrongTenant' in outcome) return refuse('wrong_tenant');
   if ('unavailable' in outcome) return refuse('inviter_narrowed');
+  if ('unconfirmed' in outcome) return refuse('unconfirmed_contact');
+  if ('mismatch' in outcome) return refuse('wrong_subject');
   if ('guardianLost' in outcome) {
     // The relationship is gone (revoked/disputed/ended/superseded) or another
     // acceptance already bound the party: one generic refusal either way.

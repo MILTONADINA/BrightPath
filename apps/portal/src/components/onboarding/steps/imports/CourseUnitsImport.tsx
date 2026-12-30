@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { createCsvBlob } from '@/lib/exports/portal-export';
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -21,6 +22,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { exportAOAToExcel, readExcelFile } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
+import { buildCsv } from '@/lib/csv/serializeCsv';
 import { Box } from "@mui/material";
 
 import type { ParsedCourseUnit, ImportResult } from "./courseUnitsTypes";
@@ -63,8 +65,8 @@ export function CourseUnitsImport({
       if (format === "xlsx") {
         await exportAOAToExcel(data, "course_units_template", "Course Units");
       } else {
-        const csv = data.map((row) => row.join(",")).join("\n");
-        const blob = new Blob([csv], { type: "text/csv" });
+        const csv = buildCsv(data, { lineEnding: '\n' });
+        const blob = createCsvBlob(csv);
         downloadBlob(blob, "course_units_template.csv");
       }
     } catch (error: unknown) {

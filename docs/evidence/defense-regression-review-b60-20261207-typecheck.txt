@@ -1,0 +1,131 @@
+$ (cd /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207 && pnpm exec tsc -p docs/evidence/defense-regression-review-b60-20261207.tsconfig.json && printf "REVIEW_TYPECHECK_PASS: five regression specs and their imported production paths
+")
+backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts(9,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts(10,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts(14,5): error TS2304: Cannot find name 'expect'.
+backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts(15,5): error TS2304: Cannot find name 'expect'.
+backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts(18,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts(23,5): error TS2304: Cannot find name 'expect'.
+backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts(24,5): error TS2304: Cannot find name 'expect'.
+backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts(27,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts(33,5): error TS2304: Cannot find name 'expect'.
+backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts(34,5): error TS2304: Cannot find name 'expect'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(20,1): error TS2304: Cannot find name 'jest'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(21,18): error TS2304: Cannot find name 'jest'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(32,10): error TS7006: Parameter 'options' implicitly has an 'any' type.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(32,19): error TS7006: Parameter 'respond' implicitly has an 'any' type.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(79,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(80,3): error TS2304: Cannot find name 'beforeEach'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(81,5): error TS2304: Cannot find name 'jest'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(87,3): error TS2304: Cannot find name 'afterEach'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(89,5): error TS2304: Cannot find name 'jest'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(92,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(94,12): error TS7006: Parameter '_provider' implicitly has an 'any' type.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(94,23): error TS7006: Parameter 'query' implicitly has an 'any' type.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(106,15): error TS2304: Cannot find name 'jest'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(107,9): error TS2304: Cannot find name 'expect'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(108,9): error TS2304: Cannot find name 'expect'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(109,9): error TS2304: Cannot find name 'expect'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(123,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(125,12): error TS7006: Parameter '_provider' implicitly has an 'any' type.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(125,23): error TS7006: Parameter 'query' implicitly has an 'any' type.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(126,13): error TS2304: Cannot find name 'expect'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(130,7): error TS2304: Cannot find name 'expect'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(131,7): error TS2304: Cannot find name 'expect'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(132,7): error TS2304: Cannot find name 'expect'.
+backend/src/finance/b60-review-provider-query-deadline.spec.ts(132,14): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(66,17): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(71,18): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(77,18): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(82,19): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(84,21): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(96,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(97,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(99,11): error TS2304: Cannot find name 'expect'.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(104,5): error TS2304: Cannot find name 'expect'.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(105,5): error TS2304: Cannot find name 'expect'.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(108,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(113,11): error TS2304: Cannot find name 'expect'.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(120,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(125,11): error TS2304: Cannot find name 'expect'.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(130,5): error TS2304: Cannot find name 'expect'.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(133,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(135,11): error TS2304: Cannot find name 'expect'.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(142,5): error TS2304: Cannot find name 'expect'.
+backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts(143,5): error TS2304: Cannot find name 'expect'.
+backend/src/onboarding/invitation-revoke.spec-helper.ts(39,16): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/invitation-revoke.spec-helper.ts(46,39): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/invitation-revoke.spec-helper.ts(47,27): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/invitation-revoke.spec-helper.ts(48,27): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/invitation-revoke.spec-helper.ts(48,46): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/invitation-revoke.spec-helper.ts(48,69): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/invitation-revoke.spec-helper.ts(49,25): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/invitation-revoke.spec-helper.ts(53,17): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/invitation-revoke.spec-helper.ts(60,18): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/invitation-revoke.spec-helper.ts(67,18): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/invitation-revoke.spec-helper.ts(69,27): error TS2304: Cannot find name 'jest'.
+backend/src/onboarding/invitation-revoke.spec-helper.ts(70,19): error TS2304: Cannot find name 'jest'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(79,13): error TS2304: Cannot find name 'jest'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(82,10): error TS2304: Cannot find name 'jest'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(86,14): error TS2304: Cannot find name 'jest'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(97,13): error TS2304: Cannot find name 'jest'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(107,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(110,3): error TS2304: Cannot find name 'beforeAll'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(169,3): error TS2304: Cannot find name 'afterAll'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(170,3): error TS2304: Cannot find name 'beforeEach'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(170,20): error TS2304: Cannot find name 'jest'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(172,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(174,12): error TS7006: Parameter 'path' implicitly has an 'any' type.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(174,18): error TS7006: Parameter 'localId' implicitly has an 'any' type.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(176,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(178,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(179,44): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(183,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(187,5): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(188,5): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(191,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(193,12): error TS7006: Parameter 'path' implicitly has an 'any' type.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(193,18): error TS7006: Parameter 'localId' implicitly has an 'any' type.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(193,27): error TS7006: Parameter 'siblingId' implicitly has an 'any' type.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(197,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(199,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(200,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(201,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-audit-read-school-scope.spec.ts(203,9): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(35,17): error TS2304: Cannot find name 'jest'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(36,16): error TS2304: Cannot find name 'jest'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(38,33): error TS2304: Cannot find name 'jest'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(39,32): error TS2304: Cannot find name 'jest'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(40,17): error TS2304: Cannot find name 'jest'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(53,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(56,3): error TS2304: Cannot find name 'beforeAll'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(93,3): error TS2304: Cannot find name 'afterAll'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(94,3): error TS2304: Cannot find name 'beforeEach'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(94,20): error TS2304: Cannot find name 'jest'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(112,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(114,12): error TS7006: Parameter 'action' implicitly has an 'any' type.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(114,20): error TS7006: Parameter 'method' implicitly has an 'any' type.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(119,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(120,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(121,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(122,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(123,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(124,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(128,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(130,12): error TS7006: Parameter 'action' implicitly has an 'any' type.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(130,20): error TS7006: Parameter 'method' implicitly has an 'any' type.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(134,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(135,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(136,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(137,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(138,7): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(142,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(144,5): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(145,5): error TS2304: Cannot find name 'expect'.
+backend/src/security/b60-review-session-alias-opacity.spec.ts(146,5): error TS2304: Cannot find name 'expect'.
+backend/src/security/security-events.controller.ts(63,33): error TS2339: Property 'tenant_id' does not exist on type 'User'.
+backend/src/security/security-events.controller.ts(96,33): error TS2339: Property 'tenant_id' does not exist on type 'User'.
+backend/src/settings/settings-admin.controller.ts(53,48): error TS2339: Property 'tenant_id' does not exist on type 'User'.
+backend/src/settings/settings-admin.controller.ts(71,48): error TS2339: Property 'tenant_id' does not exist on type 'User'.
+backend/src/settings/settings-admin.controller.ts(83,48): error TS2339: Property 'tenant_id' does not exist on type 'User'.
+EXIT_CODE=2

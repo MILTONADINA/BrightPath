@@ -19,10 +19,12 @@ import {
 } from './conversation-write-concurrency.helper';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
 import { updateOwnMessageWithHistory } from './conversation-message-history.helper';
+import { sanitizeMessageForHistory } from './conversation-message-sanitizer.helper';
 import {
   projectMessagesForViewer,
   visibleConversationHistoryWhere,
 } from './message-visibility.helper';
+import { messageView } from './message-restricted-view.helper';
 
 /** Direct-messaging CRUD for `/conversations/*`. Tenant = caller JWT. */
 @Injectable()
@@ -130,6 +132,7 @@ export class ConversationsCrudService {
         ? (dto.message_type as unknown as ContentType)
         : ContentType.TEXT,
       attachmentUrl: dto.attachment_url,
+      attachmentFileId: dto.attachment_file_id,
       clientMessageId: dto.clientMessageId,
     };
     return this.sendService.sendMessage(payload, senderId, tenantId);
@@ -169,13 +172,13 @@ export class ConversationsCrudService {
       tenantId,
       'edited',
       (msg) => ({
-        content: dto.content,
+        content: sanitizeMessageForHistory(dto.content), // FR-025
         is_edited: true,
         updated_at: new Date(),
         attachments: (msg.attachments as Prisma.JsonObject | null) ?? {},
       }),
     );
-    return this.conversations.toMessageResponse(updated, tenantId);
+    return messageView(this.prisma, this.conversations, updated, tenantId);
   }
 
   async deleteMessage(

@@ -25,9 +25,9 @@ abstract class AssetStockCorrectionDto
 
   AssetStockCorrectionDto._();
 
-  factory AssetStockCorrectionDto([
-    void updates(AssetStockCorrectionDtoBuilder b),
-  ]) = _$AssetStockCorrectionDto;
+  factory AssetStockCorrectionDto(
+          [void updates(AssetStockCorrectionDtoBuilder b)]) =
+      _$AssetStockCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockCorrectionDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$AssetStockCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockCorrectionDto,
-    _$AssetStockCorrectionDto,
+    _$AssetStockCorrectionDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$AssetStockCorrectionDtoSerializer
     AssetStockCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

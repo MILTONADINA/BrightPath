@@ -1,32 +1,19 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+import { render, screen } from '@testing-library/react';
 
 vi.mock('@/components/platform/PlatformPaymentSettings', () => ({
-  PlatformPaymentSettings: ({ children, ...props }: any) => <div data-testid="platformpaymentsettings" {...props}>{children}</div>
+  PlatformPaymentSettings: () => <section aria-label="Platform payment settings">Payment settings</section>,
 }));
 
 import PlatformPaymentSettingsPage from '@/pages/platform/PlatformPaymentSettings';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('PlatformPaymentSettingsPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<PlatformPaymentSettingsPage />);
-    expect(container).toBeTruthy();
+  it('renders the platform payment settings panel as the only content of a centred container', () => {
+    const { container } = render(<PlatformPaymentSettingsPage />);
+    const panel = screen.getByRole('region', { name: 'Platform payment settings' });
+    const wrapper = container.firstElementChild;
+    expect(wrapper?.children).toHaveLength(1);
+    expect(wrapper?.firstElementChild).toBe(panel);
+    expect(wrapper).toHaveClass('MuiBox-root');
   });
 });

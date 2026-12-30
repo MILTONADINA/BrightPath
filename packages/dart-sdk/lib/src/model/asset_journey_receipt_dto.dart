@@ -65,9 +65,9 @@ abstract class AssetJourneyReceiptDto
 
   AssetJourneyReceiptDto._();
 
-  factory AssetJourneyReceiptDto([
-    void updates(AssetJourneyReceiptDtoBuilder b),
-  ]) = _$AssetJourneyReceiptDto;
+  factory AssetJourneyReceiptDto(
+          [void updates(AssetJourneyReceiptDtoBuilder b)]) =
+      _$AssetJourneyReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyReceiptDtoBuilder b) => b
@@ -83,7 +83,7 @@ class _$AssetJourneyReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyReceiptDto,
-    _$AssetJourneyReceiptDto,
+    _$AssetJourneyReceiptDto
   ];
 
   @override
@@ -165,11 +165,9 @@ class _$AssetJourneyReceiptDtoSerializer
     AssetJourneyReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -243,9 +241,8 @@ class _$AssetJourneyReceiptDtoSerializer
         case r'excessPolicy':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetJourneyReceiptDtoExcessPolicyEnum,
-            ),
+            specifiedType:
+                const FullType(AssetJourneyReceiptDtoExcessPolicyEnum),
           ) as AssetJourneyReceiptDtoExcessPolicyEnum;
           result.excessPolicy = valueDes;
           break;

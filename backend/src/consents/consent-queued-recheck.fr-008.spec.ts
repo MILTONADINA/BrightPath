@@ -50,7 +50,9 @@ function makeService(
 ) {
   const db: any = {
     consent_scope_grants: { findFirst: jest.fn().mockResolvedValue(row) },
-    student_guardians: { findFirst: jest.fn().mockResolvedValue({ id: 'link' }) },
+    student_guardians: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'link' }),
+    },
   };
   return { db, service: new ConsentQueuedRecheckService(db, verifier) };
 }
@@ -87,7 +89,10 @@ describe('FR-008 queued processing re-check at the declared boundary', () => {
   });
 
   it('FR-008 stops when the authority changed after enqueue', async () => {
-    const { service } = makeService({ ...baseRow, grantor_ref: 'other-guardian' });
+    const { service } = makeService({
+      ...baseRow,
+      grantor_ref: 'other-guardian',
+    });
     await expect(service.recheck(scope, item, now)).resolves.toEqual({
       run: false,
       code: 'CONSENT.QUEUE.SCOPE_CHANGED',
@@ -125,7 +130,11 @@ describe('FR-008 queued processing re-check at the declared boundary', () => {
       withdrawn_at: new Date('2026-11-10T00:00:00Z'),
     });
     await expect(
-      service.recheck(scope, { ...item, lawfulExceptionRef: 'legal-hold-7' }, now),
+      service.recheck(
+        scope,
+        { ...item, lawfulExceptionRef: 'legal-hold-7' },
+        now,
+      ),
     ).resolves.toEqual({ run: false, code: 'CONSENT.GRANT.WITHDRAWN' });
   });
 
@@ -142,13 +151,21 @@ describe('FR-008 queued processing re-check at the declared boundary', () => {
       verifier,
     );
     await expect(
-      service.recheck(scope, { ...item, lawfulExceptionRef: 'legal-hold-7' }, now),
+      service.recheck(
+        scope,
+        { ...item, lawfulExceptionRef: 'legal-hold-7' },
+        now,
+      ),
     ).resolves.toEqual({
       run: true,
       basis: 'LAWFUL_EXCEPTION',
       exceptionRef: 'legal-hold-7',
     });
-    expect(verifier.verify).toHaveBeenCalledWith(scope, 'legal-hold-7', 'report_sharing');
+    expect(verifier.verify).toHaveBeenCalledWith(
+      scope,
+      'legal-hold-7',
+      'report_sharing',
+    );
   });
 
   it('FR-008 fails closed when the ledger read fails', async () => {

@@ -27,37 +27,22 @@ describe('FilesStorageService — delete is recoverable, not destructive', () =>
   let service: FilesStorageService;
   let remove: jest.Mock;
   let bucketFrom: jest.Mock;
-  let findFirst: jest.Mock;
+  let updateMany: jest.Mock;
   let update: jest.Mock;
-
-  const record = {
-    id: 'file-1',
-    tenant_id: TENANT,
-    path: PATH,
-    file_name: 'abc.pdf',
-    mime_type: 'application/pdf',
-    size_bytes: BigInt(10),
-    category: 'document',
-    url: '',
-    entity_type: null,
-    entity_id: null,
-    uploaded_by: 'user-1',
-    created_at: new Date(),
-    deleted_at: null,
-  };
+  let findMany: jest.Mock;
 
   beforeEach(async () => {
     remove = jest
       .fn()
       .mockResolvedValue({ data: [{ name: PATH }], error: null });
     bucketFrom = jest.fn().mockReturnValue({ remove });
-    // First lookup = the record being deleted; second = the "still referenced
-    // by a live row?" guard, which finds nothing here.
-    findFirst = jest
+    // AZ-012: one conditional updateMany (tenant + school + not deleted).
+    updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    update = jest.fn();
+    // A tenant-wide admin: the school predicate is empty for this caller.
+    findMany = jest
       .fn()
-      .mockResolvedValueOnce(record)
-      .mockResolvedValueOnce(null);
-    update = jest.fn().mockResolvedValue({ ...record, deleted_at: new Date() });
+      .mockResolvedValue([{ role: 'admin', organization_id: null }]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -72,7 +57,10 @@ describe('FilesStorageService — delete is recoverable, not destructive', () =>
         },
         {
           provide: PrismaService,
-          useValue: { file_records: { findFirst, update } },
+          useValue: {
+            file_records: { updateMany, update },
+            user_roles: { findMany },
+          },
         },
       ],
     }).compile();
@@ -90,8 +78,8 @@ describe('FilesStorageService — delete is recoverable, not destructive', () =>
   it('still soft-deletes the row (audit trail retained, not a hard delete)', async () => {
     await service.deleteFile('file-1', TENANT, 'user-1');
 
-    expect(update).toHaveBeenCalledWith({
-      where: { id: 'file-1', tenant_id: TENANT },
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'file-1', tenant_id: TENANT, deleted_at: null },
       data: { deleted_at: expect.any(Date) },
     });
     // The row itself is never destroyed.
@@ -107,22 +95,23 @@ describe('FilesStorageService — delete is recoverable, not destructive', () =>
     await expect(
       service.deleteFile('file-1', TENANT, 'user-1'),
     ).resolves.toBeUndefined();
-    expect(update).toHaveBeenCalledTimes(1);
+    expect(updateMany).toHaveBeenCalledTimes(1);
   });
 
   it('never touches storage for a file that is not in the caller tenant', async () => {
-    findFirst.mockReset();
-    findFirst.mockResolvedValue(null);
+    updateMany.mockResolvedValue({ count: 0 });
 
     await expect(
       service.deleteFile('file-1', 'other-tenant', 'user-1'),
     ).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_FOUND });
 
-    expect(findFirst).toHaveBeenCalledWith({
+    expect(updateMany).toHaveBeenCalledWith({
       where: { id: 'file-1', tenant_id: 'other-tenant', deleted_at: null },
-      select: { id: true },
+      data: { deleted_at: expect.any(Date) },
     });
     expect(remove).not.toHaveBeenCalled();
+    // The only write is the conditional one, which matched nothing.
+    expect(updateMany).toHaveBeenCalledTimes(1);
     expect(update).not.toHaveBeenCalled();
   });
 });

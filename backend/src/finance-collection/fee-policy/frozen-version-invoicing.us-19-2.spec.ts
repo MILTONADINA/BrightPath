@@ -26,8 +26,18 @@ function version(overrides: Record<string, unknown> = {}) {
     cohort_grade_level_id: 'g-1',
     fee_structure_ids: [FEE_A, FEE_B],
     lines: [
-      { fee_structure_id: FEE_A, name: 'Tuition', category: 't', amount: '1500.00' },
-      { fee_structure_id: FEE_B, name: 'Meals', category: 'm', amount: '300.00' },
+      {
+        fee_structure_id: FEE_A,
+        name: 'Tuition',
+        category: 't',
+        amount: '1500.00',
+      },
+      {
+        fee_structure_id: FEE_B,
+        name: 'Meals',
+        category: 'm',
+        amount: '300.00',
+      },
     ],
     ...overrides,
   };
@@ -61,16 +71,30 @@ describe('US-19.2 invoicing consumes the frozen published version', () => {
   });
 
   it('uses the latest published version of the policy, with its frozen amounts and currency', async () => {
-    const prisma = prismaWith([version(), version({ id: 'v-1', version_no: 1, currency: 'UGX' })]);
-    const frozen = await resolveFrozenFeeVersion(prisma as never, TENANT, scope, args);
+    const prisma = prismaWith([
+      version(),
+      version({ id: 'v-1', version_no: 1, currency: 'UGX' }),
+    ]);
+    const frozen = await resolveFrozenFeeVersion(
+      prisma as never,
+      TENANT,
+      scope,
+      args,
+    );
     expect(frozen.id).toBe('v-2');
     expect(frozen.currency).toBe('KES');
-    expect(frozen.lines.get(FEE_A)).toEqual({ name: 'Tuition', amount: '1500.00' });
+    expect(frozen.lines.get(FEE_A)).toEqual({
+      name: 'Tuition',
+      amount: '1500.00',
+    });
     expect(frozen.cohortGradeLevelId).toBe('g-1');
   });
 
   it('refuses when two different policies cover the same fees (ambiguous)', async () => {
-    const prisma = prismaWith([version(), version({ id: 'v-9', policy_id: 'p-2' })]);
+    const prisma = prismaWith([
+      version(),
+      version({ id: 'v-9', policy_id: 'p-2' }),
+    ]);
     await expect(
       resolveFrozenFeeVersion(prisma as never, TENANT, scope, args),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -78,7 +102,13 @@ describe('US-19.2 invoicing consumes the frozen published version', () => {
 
   it('refuses a version that covers more fees than selected', async () => {
     const prisma = prismaWith([
-      version({ fee_structure_ids: [FEE_A, FEE_B, 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'] }),
+      version({
+        fee_structure_ids: [
+          FEE_A,
+          FEE_B,
+          'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        ],
+      }),
     ]);
     await expect(
       resolveFrozenFeeVersion(prisma as never, TENANT, scope, args),

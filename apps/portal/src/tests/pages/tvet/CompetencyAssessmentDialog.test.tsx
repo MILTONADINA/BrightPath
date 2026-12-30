@@ -58,11 +58,12 @@ const wrap = (ui: React.ReactElement) => render(
 // form (formData, units, onSubmit, isPending) and its Save Assessment button
 // are gone.
 describe('CompetencyAssessmentDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(
+  it('renders no dialog while closed', () => {
+    const { queryByTestId, queryAllByRole } = wrap(
       <CompetencyAssessmentDialog open={false} onOpenChange={vi.fn()} />
     );
-    expect(container).toBeTruthy();
+    expect(queryByTestId('dialog')).toBeNull();
+    expect(queryAllByRole('dialog')).toHaveLength(0);
   });
 
   it('renders dialog content when open', () => {

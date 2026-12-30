@@ -20,10 +20,8 @@ part 'record_boundaries_report_card_issues_controller_issue201_response.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesReportCardIssuesControllerIssue201Response
     implements
-        Built<
-          RecordBoundariesReportCardIssuesControllerIssue201Response,
-          RecordBoundariesReportCardIssuesControllerIssue201ResponseBuilder
-        > {
+        Built<RecordBoundariesReportCardIssuesControllerIssue201Response,
+            RecordBoundariesReportCardIssuesControllerIssue201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class RecordBoundariesReportCardIssuesControllerIssue201Response
 
   RecordBoundariesReportCardIssuesControllerIssue201Response._();
 
-  factory RecordBoundariesReportCardIssuesControllerIssue201Response([
-    void updates(
-      RecordBoundariesReportCardIssuesControllerIssue201ResponseBuilder b,
-    ),
-  ]) = _$RecordBoundariesReportCardIssuesControllerIssue201Response;
+  factory RecordBoundariesReportCardIssuesControllerIssue201Response(
+          [void updates(
+              RecordBoundariesReportCardIssuesControllerIssue201ResponseBuilder
+                  b)]) =
+      _$RecordBoundariesReportCardIssuesControllerIssue201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecordBoundariesReportCardIssuesControllerIssue201ResponseBuilder b,
-  ) => b;
+          RecordBoundariesReportCardIssuesControllerIssue201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecordBoundariesReportCardIssuesControllerIssue201Response>
-  get serializer =>
-      _$RecordBoundariesReportCardIssuesControllerIssue201ResponseSerializer();
+      get serializer =>
+          _$RecordBoundariesReportCardIssuesControllerIssue201ResponseSerializer();
 }
 
 class _$RecordBoundariesReportCardIssuesControllerIssue201ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecordBoundariesReportCardIssuesControllerIssue201Response
-        > {
+            RecordBoundariesReportCardIssuesControllerIssue201Response> {
   @override
   final Iterable<Type> types = const [
     RecordBoundariesReportCardIssuesControllerIssue201Response,
-    _$RecordBoundariesReportCardIssuesControllerIssue201Response,
+    _$RecordBoundariesReportCardIssuesControllerIssue201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$RecordBoundariesReportCardIssuesControllerIssue201ResponseSerializer
     RecordBoundariesReportCardIssuesControllerIssue201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$RecordBoundariesReportCardIssuesControllerIssue201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RecordBoundariesReportCardIssuesControllerIssue201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

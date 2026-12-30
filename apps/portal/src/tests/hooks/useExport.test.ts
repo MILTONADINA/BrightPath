@@ -6,6 +6,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import { createCsvBlob } from '@/lib/exports/portal-export';
 
 // ---------- mocks ----------
 
@@ -75,7 +76,7 @@ describe('useExport', () => {
   describe('exportStudents', () => {
     it('should download CSV via backend', async () => {
       const { links } = setupDOM();
-      mockGet.mockResolvedValue({ data: 'csv-blob-data' });
+      mockGet.mockResolvedValue({ data: createCsvBlob([['csv-blob-data']]) });
 
       const { result } = renderHook(() => useExport());
       await result.current.exportStudents('csv');
@@ -142,7 +143,7 @@ describe('useExport', () => {
 
     it('should download grades without filters', async () => {
       setupDOM();
-      mockGet.mockResolvedValue({ data: 'grades-csv' });
+      mockGet.mockResolvedValue({ data: createCsvBlob([['grades-csv']]) });
 
       const { result } = renderHook(() => useExport());
       await result.current.exportGrades('csv');

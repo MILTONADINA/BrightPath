@@ -28,8 +28,12 @@ function question(n: number, accessible = true): LmsQuizDraftQuestion {
   };
 }
 
-function policies(overrides: Partial<Record<string, Partial<LmsQuizDraftPolicy>>> = {}): LmsQuizDraftPolicy[] {
-  return (['timing', 'attempt', 'scoring', 'accommodation', 'integrity'] as const).map((kind) => ({
+function policies(
+  overrides: Partial<Record<string, Partial<LmsQuizDraftPolicy>>> = {},
+): LmsQuizDraftPolicy[] {
+  return (
+    ['timing', 'attempt', 'scoring', 'accommodation', 'integrity'] as const
+  ).map((kind) => ({
     kind,
     policyVersionId: `policy-version-${kind}`,
     approved: true,
@@ -38,7 +42,9 @@ function policies(overrides: Partial<Record<string, Partial<LmsQuizDraftPolicy>>
   }));
 }
 
-function publishInput(overrides: Partial<LmsQuizPublishInput> = {}): LmsQuizPublishInput {
+function publishInput(
+  overrides: Partial<LmsQuizPublishInput> = {},
+): LmsQuizPublishInput {
   return {
     questions: [question(1), question(2), question(3), question(4)],
     policies: policies(),
@@ -69,7 +75,11 @@ describe('graph-lms-quiz-journey policy helper', () => {
     expect(failing.ok).toBe(false);
     expect(failing.reasons).toEqual(
       expect.arrayContaining([
-        { class: 'accessibility', detail: 'MISSING_ACCESSIBLE_ALTERNATIVE', ref: question(4).questionId },
+        {
+          class: 'accessibility',
+          detail: 'MISSING_ACCESSIBLE_ALTERNATIVE',
+          ref: question(4).questionId,
+        },
         { class: 'policy', detail: 'POLICY_NOT_APPROVED', ref: 'timing' },
       ]),
     );
@@ -89,7 +99,9 @@ describe('graph-lms-quiz-journey policy helper', () => {
         cohortSize: 0,
       }),
     );
-    const classes = stale.reasons.map((r) => `${r.class}:${r.detail}:${r.ref ?? ''}`);
+    const classes = stale.reasons.map(
+      (r) => `${r.class}:${r.detail}:${r.ref ?? ''}`,
+    );
     expect(classes).toEqual(
       expect.arrayContaining([
         'authority:ASSIGNMENT_STALE:',
@@ -104,7 +116,10 @@ describe('graph-lms-quiz-journey policy helper', () => {
     );
 
     // A complete approved version passes, and no unapproved mode is ever enabled.
-    expect(evaluatePublication(publishInput())).toEqual({ ok: true, reasons: [] });
+    expect(evaluatePublication(publishInput())).toEqual({
+      ok: true,
+      reasons: [],
+    });
     expect(checkModes(['online', 'proctored', 'offline'])).toEqual([
       { class: 'mode', detail: 'MODE_NOT_APPROVED', ref: 'proctored' },
       { class: 'mode', detail: 'MODE_NOT_APPROVED', ref: 'offline' },
@@ -127,10 +142,25 @@ describe('graph-lms-quiz-journey policy helper', () => {
     // device clock moved back one hour cannot move D. A disconnection until after D finds the
     // save refused (O-70-2) and the submit finalized at D, never later.
     const afterD = new Date(deadline.getTime() + 60_000);
-    expect(decideAnswerSave({ status: 'in_progress', serverNow: afterD, deadline, lastSequence: 3, sequence: 4 })).toEqual({
+    expect(
+      decideAnswerSave({
+        status: 'in_progress',
+        serverNow: afterD,
+        deadline,
+        lastSequence: 3,
+        sequence: 4,
+      }),
+    ).toEqual({
       kind: 'expired',
     });
-    expect(decideSubmit({ status: 'in_progress', serverNow: afterD, deadline, acknowledgedAnswers: 3 })).toEqual({
+    expect(
+      decideSubmit({
+        status: 'in_progress',
+        serverNow: afterD,
+        deadline,
+        acknowledgedAnswers: 3,
+      }),
+    ).toEqual({
       kind: 'finalize',
       status: 'auto_submitted',
       finalAt: deadline,
@@ -142,7 +172,14 @@ describe('graph-lms-quiz-journey policy helper', () => {
     // Scores and explanations stay unpublished until the policy permits.
     expect(resultsVisible(false)).toBe(false);
     // Reconnect replays return the existing final outcome, never a second attempt.
-    expect(decideSubmit({ status: 'auto_submitted', serverNow: afterD, deadline, acknowledgedAnswers: 3 })).toEqual({
+    expect(
+      decideSubmit({
+        status: 'auto_submitted',
+        serverNow: afterD,
+        deadline,
+        acknowledgedAnswers: 3,
+      }),
+    ).toEqual({
       kind: 'existing',
       status: 'auto_submitted',
     });
@@ -159,11 +196,16 @@ describe('graph-lms-quiz-journey policy helper', () => {
         capAtWindowClose: true,
       });
       const serverNow = new Date(baseline.getTime() + 5_000);
-      const baselineFinal = decideSubmit({ status: 'in_progress', serverNow, deadline: baseline, acknowledgedAnswers: 2 });
+      const baselineFinal = decideSubmit({
+        status: 'in_progress',
+        serverNow,
+        deadline: baseline,
+        acknowledgedAnswers: 2,
+      });
       let seed = 7;
       for (let run = 0; run < 200; run += 1) {
         seed = (seed * 1103515245 + 12345) % 2 ** 31;
-        const clientOffsetMs = ((seed % 172_800_001) - 86_400_000);
+        const clientOffsetMs = (seed % 172_800_001) - 86_400_000;
         // The client value is recorded as evidence only.
         const samples = appendMonotonicSample([], {
           serverAt: serverNow.toISOString(),
@@ -178,7 +220,14 @@ describe('graph-lms-quiz-journey policy helper', () => {
           capAtWindowClose: true,
         });
         expect(deadline.getTime()).toBe(baseline.getTime());
-        expect(decideSubmit({ status: 'in_progress', serverNow, deadline, acknowledgedAnswers: 2 })).toEqual(baselineFinal);
+        expect(
+          decideSubmit({
+            status: 'in_progress',
+            serverNow,
+            deadline,
+            acknowledgedAnswers: 2,
+          }),
+        ).toEqual(baselineFinal);
       }
     });
   });
@@ -186,10 +235,21 @@ describe('graph-lms-quiz-journey policy helper', () => {
   it('caps the deadline at the window end only when the policy says so', () => {
     const start = new Date('2026-11-20T16:50:00.000Z');
     const closes = new Date('2026-11-20T17:00:00.000Z');
-    const base = { serverStartedAt: start, durationSeconds: 1800, accommodationExtraSeconds: 600, windowClosesAt: closes };
-    expect(computeBaseDeadline({ ...base, capAtWindowClose: true })).toEqual(closes);
-    expect(computeBaseDeadline({ ...base, capAtWindowClose: false }).toISOString()).toBe('2026-11-20T17:30:00.000Z');
-    expect(applyExtensions(closes, [300, 60]).toISOString()).toBe('2026-11-20T17:06:00.000Z');
+    const base = {
+      serverStartedAt: start,
+      durationSeconds: 1800,
+      accommodationExtraSeconds: 600,
+      windowClosesAt: closes,
+    };
+    expect(computeBaseDeadline({ ...base, capAtWindowClose: true })).toEqual(
+      closes,
+    );
+    expect(
+      computeBaseDeadline({ ...base, capAtWindowClose: false }).toISOString(),
+    ).toBe('2026-11-20T17:30:00.000Z');
+    expect(applyExtensions(closes, [300, 60]).toISOString()).toBe(
+      '2026-11-20T17:06:00.000Z',
+    );
   });
 
   it('authorizes only the exact version, window and remaining allowance', () => {
@@ -205,37 +265,83 @@ describe('graph-lms-quiz-journey policy helper', () => {
       attemptsUsed: 0,
       hasActiveAttempt: false,
     };
-    expect(authorizeAttempt(base)).toEqual({ ok: true, attemptNo: 1, allowanceRemaining: 1 });
-    expect(authorizeAttempt({ ...base, relationshipCurrent: false })).toEqual({ ok: false, refusal: 'RELATIONSHIP_NOT_CURRENT' });
-    expect(authorizeAttempt({ ...base, inCohort: false })).toEqual({ ok: false, refusal: 'NOT_IN_COHORT' });
-    expect(authorizeAttempt({ ...base, requestedVersionNo: 1 })).toEqual({ ok: false, refusal: 'VERSION_MISMATCH' });
-    expect(authorizeAttempt({ ...base, now: new Date('2026-11-20T07:59:59.000Z') })).toEqual({ ok: false, refusal: 'WINDOW_NOT_OPEN' });
-    expect(authorizeAttempt({ ...base, now: base.closesAt })).toEqual({ ok: false, refusal: 'WINDOW_CLOSED' });
-    expect(authorizeAttempt({ ...base, hasActiveAttempt: true })).toEqual({ ok: false, refusal: 'ACTIVE_ATTEMPT_EXISTS' });
-    expect(authorizeAttempt({ ...base, attemptsUsed: 2 })).toEqual({ ok: false, refusal: 'ALLOWANCE_EXHAUSTED' });
+    expect(authorizeAttempt(base)).toEqual({
+      ok: true,
+      attemptNo: 1,
+      allowanceRemaining: 1,
+    });
+    expect(authorizeAttempt({ ...base, relationshipCurrent: false })).toEqual({
+      ok: false,
+      refusal: 'RELATIONSHIP_NOT_CURRENT',
+    });
+    expect(authorizeAttempt({ ...base, inCohort: false })).toEqual({
+      ok: false,
+      refusal: 'NOT_IN_COHORT',
+    });
+    expect(authorizeAttempt({ ...base, requestedVersionNo: 1 })).toEqual({
+      ok: false,
+      refusal: 'VERSION_MISMATCH',
+    });
+    expect(
+      authorizeAttempt({ ...base, now: new Date('2026-11-20T07:59:59.000Z') }),
+    ).toEqual({ ok: false, refusal: 'WINDOW_NOT_OPEN' });
+    expect(authorizeAttempt({ ...base, now: base.closesAt })).toEqual({
+      ok: false,
+      refusal: 'WINDOW_CLOSED',
+    });
+    expect(authorizeAttempt({ ...base, hasActiveAttempt: true })).toEqual({
+      ok: false,
+      refusal: 'ACTIVE_ATTEMPT_EXISTS',
+    });
+    expect(authorizeAttempt({ ...base, attemptsUsed: 2 })).toEqual({
+      ok: false,
+      refusal: 'ALLOWANCE_EXHAUSTED',
+    });
   });
 
   it('checks answer-save sequence, finality and deadline', () => {
     const deadline = new Date('2026-11-20T09:30:00.000Z');
     const before = new Date('2026-11-20T09:10:00.000Z');
-    const save = (status: string, lastSequence: number, sequence: number, serverNow = before) =>
+    const save = (
+      status: string,
+      lastSequence: number,
+      sequence: number,
+      serverNow = before,
+    ) =>
       decideAnswerSave({ status, serverNow, deadline, lastSequence, sequence });
     expect(save('in_progress', 2, 3)).toEqual({ kind: 'accept' });
     expect(save('in_progress', 2, 2)).toEqual({ kind: 'replay' });
-    expect(save('in_progress', 2, 5)).toEqual({ kind: 'gap', expectedSequence: 3 });
+    expect(save('in_progress', 2, 5)).toEqual({
+      kind: 'gap',
+      expectedSequence: 3,
+    });
     expect(save('submitted', 2, 3)).toEqual({ kind: 'final' });
     expect(save('in_progress', 2, 3, deadline)).toEqual({ kind: 'expired' });
   });
 
   it('finalizes as expired when no durable answer exists at the deadline', () => {
     const deadline = new Date('2026-11-20T09:30:00.000Z');
-    expect(decideSubmit({ status: 'in_progress', serverNow: deadline, deadline, acknowledgedAnswers: 0 })).toEqual({
+    expect(
+      decideSubmit({
+        status: 'in_progress',
+        serverNow: deadline,
+        deadline,
+        acknowledgedAnswers: 0,
+      }),
+    ).toEqual({
       kind: 'finalize',
       status: 'expired',
       finalAt: deadline,
     });
     const before = new Date('2026-11-20T09:00:00.000Z');
-    expect(decideSubmit({ status: 'in_progress', serverNow: before, deadline, acknowledgedAnswers: 1 })).toEqual({
+    expect(
+      decideSubmit({
+        status: 'in_progress',
+        serverNow: before,
+        deadline,
+        acknowledgedAnswers: 1,
+      }),
+    ).toEqual({
       kind: 'finalize',
       status: 'submitted',
       finalAt: before,
@@ -245,7 +351,10 @@ describe('graph-lms-quiz-journey policy helper', () => {
   it('bounds monotonic evidence samples', () => {
     let samples: { serverAt: string; clientElapsedMs: number }[] = [];
     for (let i = 0; i < LMS_MONOTONIC_SAMPLE_LIMIT + 5; i += 1) {
-      samples = appendMonotonicSample(samples, { serverAt: `t${i}`, clientElapsedMs: i });
+      samples = appendMonotonicSample(samples, {
+        serverAt: `t${i}`,
+        clientElapsedMs: i,
+      });
     }
     expect(samples).toHaveLength(LMS_MONOTONIC_SAMPLE_LIMIT);
     expect(samples[0].clientElapsedMs).toBe(5);
@@ -253,16 +362,32 @@ describe('graph-lms-quiz-journey policy helper', () => {
 
   it('refuses inverted or already-closed windows', () => {
     const tz = 'Africa/Nairobi';
-    expect(checkWindow({ opensAt: new Date('2026-11-20T10:00:00Z'), closesAt: new Date('2026-11-20T09:00:00Z'), timezone: tz }, NOW)).toEqual([
-      { class: 'window', detail: 'WINDOW_INVERTED' },
-    ]);
-    expect(checkWindow({ opensAt: new Date('2026-11-19T01:00:00Z'), closesAt: new Date('2026-11-19T02:00:00Z'), timezone: tz }, NOW)).toEqual([
-      { class: 'window', detail: 'WINDOW_CLOSED' },
-    ]);
+    expect(
+      checkWindow(
+        {
+          opensAt: new Date('2026-11-20T10:00:00Z'),
+          closesAt: new Date('2026-11-20T09:00:00Z'),
+          timezone: tz,
+        },
+        NOW,
+      ),
+    ).toEqual([{ class: 'window', detail: 'WINDOW_INVERTED' }]);
+    expect(
+      checkWindow(
+        {
+          opensAt: new Date('2026-11-19T01:00:00Z'),
+          closesAt: new Date('2026-11-19T02:00:00Z'),
+          timezone: tz,
+        },
+        NOW,
+      ),
+    ).toEqual([{ class: 'window', detail: 'WINDOW_CLOSED' }]);
   });
 
   it('converts school-local wall time and refuses ambiguous or skipped local times', () => {
-    expect(localToInstant('2026-11-20T08:00', 'Africa/Nairobi')?.toISOString()).toBe('2026-11-20T05:00:00.000Z');
+    expect(
+      localToInstant('2026-11-20T08:00', 'Africa/Nairobi')?.toISOString(),
+    ).toBe('2026-11-20T05:00:00.000Z');
     expect(localToInstant('2026-11-20T08:00', 'Not/AZone')).toBeNull();
     expect(localToInstant('2026-02-30T08:00', 'Africa/Nairobi')).toBeNull();
     expect(localToInstant('20261120T0800', 'Africa/Nairobi')).toBeNull();

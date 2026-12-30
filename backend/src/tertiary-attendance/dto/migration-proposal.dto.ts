@@ -71,7 +71,9 @@ export class TertiaryAttendanceMigrationProposalDto {
   @IsString({ each: true })
   reviewed_aggregates!: string[];
 
-  @ApiProperty({ description: 'BP-BLUEPRINT-0520-001 reconciliation decision accepted' })
+  @ApiProperty({
+    description: 'BP-BLUEPRINT-0520-001 reconciliation decision accepted',
+  })
   @IsBoolean()
   reconciliation_decision_accepted!: boolean;
 }

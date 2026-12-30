@@ -16,6 +16,7 @@ import {
   smtpSinkConfig,
 } from './email-smtp-sink.helper';
 import { assertResendTransportAdmitted } from './email-resend-transport.helper';
+import { SystemEmailReleaseAdmission } from './system-email/system-email-release-admission.helper';
 
 /**
  * BPB-API-REPLAY FR-006 / FR-007 / US-56.2: transactional email is the one V1
@@ -39,11 +40,12 @@ export class EmailSenderService {
     private readonly prisma: PrismaService,
     @Optional() private readonly effects?: ApiReplayEffectBoundaryService,
     @Optional() private readonly systemEmails?: SystemEmailBoundaryService,
+    @Optional() admission?: SystemEmailReleaseAdmission,
   ) {
     assertMailSinkAdmitted(process.env);
-    // The sandbox Resend transport (system-email provider only) is likewise
-    // forbidden in a release-restricted runtime (INV-SEC-057).
-    assertResendTransportAdmitted(process.env);
+    // EmailModule's async boundary factory checks the signed transport admission.
+    // Direct construction without that provider retains the fail-closed boot guard.
+    if (!admission) assertResendTransportAdmitted(process.env);
     this.defaultFrom =
       process.env.MAIL_FROM ||
       process.env.EMAIL_FROM ||

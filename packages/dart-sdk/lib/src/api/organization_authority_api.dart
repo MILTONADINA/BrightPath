@@ -49,9 +49,9 @@ class OrganizationAuthorityApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationCommunicationCompositionsControllerAudience200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<OrganizationCommunicationCompositionsControllerAudience200Response>
-  >
-  organizationCommunicationCompositionsControllerAudience({
+          Response<
+              OrganizationCommunicationCompositionsControllerAudience200Response>>
+      organizationCommunicationCompositionsControllerAudience({
     required String id,
     required String organizationId,
     String? after,
@@ -66,21 +66,21 @@ class OrganizationAuthorityApi {
     final _path =
         r'/api/v1/organization/communication-compositions/{id}/audience'
             .replaceAll(
-              '{'
-              r'id'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                id,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -89,22 +89,13 @@ class OrganizationAuthorityApi {
 
     final _queryParameters = <String, dynamic>{
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -117,7 +108,7 @@ class OrganizationAuthorityApi {
     );
 
     OrganizationCommunicationCompositionsControllerAudience200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -126,8 +117,7 @@ class OrganizationAuthorityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationCommunicationCompositionsControllerAudience200Response,
-              ),
+                  OrganizationCommunicationCompositionsControllerAudience200Response),
             ) as OrganizationCommunicationCompositionsControllerAudience200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -140,8 +130,7 @@ class OrganizationAuthorityApi {
     }
 
     return Response<
-      OrganizationCommunicationCompositionsControllerAudience200Response
-    >(
+        OrganizationCommunicationCompositionsControllerAudience200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -169,12 +158,12 @@ class OrganizationAuthorityApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationCommunicationCompositionsControllerCompose201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<OrganizationCommunicationCompositionsControllerCompose201Response>
-  >
-  organizationCommunicationCompositionsControllerCompose({
+          Response<
+              OrganizationCommunicationCompositionsControllerCompose201Response>>
+      organizationCommunicationCompositionsControllerCompose({
     required String idempotencyKey,
     required InstitutionModelCompositionCreateDto
-    institutionModelCompositionCreateDto,
+        institutionModelCompositionCreateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -191,7 +180,11 @@ class OrganizationAuthorityApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -203,13 +196,14 @@ class OrganizationAuthorityApi {
 
     try {
       const _type = FullType(InstitutionModelCompositionCreateDto);
-      _bodyData = _serializers.serialize(
-        institutionModelCompositionCreateDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(institutionModelCompositionCreateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -226,7 +220,7 @@ class OrganizationAuthorityApi {
     );
 
     OrganizationCommunicationCompositionsControllerCompose201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -235,8 +229,7 @@ class OrganizationAuthorityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationCommunicationCompositionsControllerCompose201Response,
-              ),
+                  OrganizationCommunicationCompositionsControllerCompose201Response),
             ) as OrganizationCommunicationCompositionsControllerCompose201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -249,8 +242,7 @@ class OrganizationAuthorityApi {
     }
 
     return Response<
-      OrganizationCommunicationCompositionsControllerCompose201Response
-    >(
+        OrganizationCommunicationCompositionsControllerCompose201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -279,9 +271,9 @@ class OrganizationAuthorityApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationCommunicationCompositionsControllerDispatch201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<OrganizationCommunicationCompositionsControllerDispatch201Response>
-  >
-  organizationCommunicationCompositionsControllerDispatch({
+          Response<
+              OrganizationCommunicationCompositionsControllerDispatch201Response>>
+      organizationCommunicationCompositionsControllerDispatch({
     required String id,
     required String idempotencyKey,
     required InstitutionModelDispatchDto institutionModelDispatchDto,
@@ -295,15 +287,9 @@ class OrganizationAuthorityApi {
     final _path =
         r'/api/v1/organization/communication-compositions/{id}/dispatches'
             .replaceAll(
-              '{'
-              r'id'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                id,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -312,7 +298,11 @@ class OrganizationAuthorityApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -324,13 +314,14 @@ class OrganizationAuthorityApi {
 
     try {
       const _type = FullType(InstitutionModelDispatchDto);
-      _bodyData = _serializers.serialize(
-        institutionModelDispatchDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(institutionModelDispatchDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -347,7 +338,7 @@ class OrganizationAuthorityApi {
     );
 
     OrganizationCommunicationCompositionsControllerDispatch201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -356,8 +347,7 @@ class OrganizationAuthorityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationCommunicationCompositionsControllerDispatch201Response,
-              ),
+                  OrganizationCommunicationCompositionsControllerDispatch201Response),
             ) as OrganizationCommunicationCompositionsControllerDispatch201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -370,8 +360,7 @@ class OrganizationAuthorityApi {
     }
 
     return Response<
-      OrganizationCommunicationCompositionsControllerDispatch201Response
-    >(
+        OrganizationCommunicationCompositionsControllerDispatch201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -400,11 +389,11 @@ class OrganizationAuthorityApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationMerchantBindingsControllerPropose201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationMerchantBindingsControllerPropose201Response>>
-  organizationMerchantBindingsControllerApprove({
+      organizationMerchantBindingsControllerApprove({
     required String id,
     required String idempotencyKey,
     required InstitutionModelMerchantBindingApproveDto
-    institutionModelMerchantBindingApproveDto,
+        institutionModelMerchantBindingApproveDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -414,15 +403,9 @@ class OrganizationAuthorityApi {
   }) async {
     final _path = r'/api/v1/organization/merchant-bindings/{id}/approval'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -431,7 +414,11 @@ class OrganizationAuthorityApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -444,12 +431,14 @@ class OrganizationAuthorityApi {
     try {
       const _type = FullType(InstitutionModelMerchantBindingApproveDto);
       _bodyData = _serializers.serialize(
-        institutionModelMerchantBindingApproveDto,
-        specifiedType: _type,
-      );
+          institutionModelMerchantBindingApproveDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -474,8 +463,7 @@ class OrganizationAuthorityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationMerchantBindingsControllerPropose201Response,
-              ),
+                  OrganizationMerchantBindingsControllerPropose201Response),
             ) as OrganizationMerchantBindingsControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -516,7 +504,7 @@ class OrganizationAuthorityApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationMerchantBindingsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationMerchantBindingsControllerList200Response>>
-  organizationMerchantBindingsControllerList({
+      organizationMerchantBindingsControllerList({
     String? after,
     num? limit = 25,
     String? organizationId,
@@ -530,10 +518,16 @@ class OrganizationAuthorityApi {
     final _path = r'/api/v1/organization/merchant-bindings';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -542,23 +536,14 @@ class OrganizationAuthorityApi {
 
     final _queryParameters = <String, dynamic>{
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (organizationId != null)
         r'organization_id': encodeQueryParameter(
-          _serializers,
-          organizationId,
-          const FullType(String),
-        ),
+            _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -579,8 +564,7 @@ class OrganizationAuthorityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationMerchantBindingsControllerList200Response,
-              ),
+                  OrganizationMerchantBindingsControllerList200Response),
             ) as OrganizationMerchantBindingsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -620,10 +604,10 @@ class OrganizationAuthorityApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationMerchantBindingsControllerPropose201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationMerchantBindingsControllerPropose201Response>>
-  organizationMerchantBindingsControllerPropose({
+      organizationMerchantBindingsControllerPropose({
     required String idempotencyKey,
     required InstitutionModelMerchantBindingProposeDto
-    institutionModelMerchantBindingProposeDto,
+        institutionModelMerchantBindingProposeDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -640,7 +624,11 @@ class OrganizationAuthorityApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -653,12 +641,14 @@ class OrganizationAuthorityApi {
     try {
       const _type = FullType(InstitutionModelMerchantBindingProposeDto);
       _bodyData = _serializers.serialize(
-        institutionModelMerchantBindingProposeDto,
-        specifiedType: _type,
-      );
+          institutionModelMerchantBindingProposeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -683,8 +673,7 @@ class OrganizationAuthorityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationMerchantBindingsControllerPropose201Response,
-              ),
+                  OrganizationMerchantBindingsControllerPropose201Response),
             ) as OrganizationMerchantBindingsControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -725,7 +714,7 @@ class OrganizationAuthorityApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationMerchantBindingsControllerPropose201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationMerchantBindingsControllerPropose201Response>>
-  organizationMerchantBindingsControllerRevoke({
+      organizationMerchantBindingsControllerRevoke({
     required String id,
     required String idempotencyKey,
     required InstitutionModelRevocationDto institutionModelRevocationDto,
@@ -738,15 +727,9 @@ class OrganizationAuthorityApi {
   }) async {
     final _path = r'/api/v1/organization/merchant-bindings/{id}/revocation'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -755,7 +738,11 @@ class OrganizationAuthorityApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -767,13 +754,14 @@ class OrganizationAuthorityApi {
 
     try {
       const _type = FullType(InstitutionModelRevocationDto);
-      _bodyData = _serializers.serialize(
-        institutionModelRevocationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(institutionModelRevocationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -798,8 +786,7 @@ class OrganizationAuthorityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationMerchantBindingsControllerPropose201Response,
-              ),
+                  OrganizationMerchantBindingsControllerPropose201Response),
             ) as OrganizationMerchantBindingsControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -840,7 +827,7 @@ class OrganizationAuthorityApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationNetworkReportsControllerReport200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationNetworkReportsControllerReport200Response>>
-  organizationNetworkReportsControllerReport({
+      organizationNetworkReportsControllerReport({
     String? after,
     num? limit = 25,
     String? organizationId,
@@ -854,30 +841,26 @@ class OrganizationAuthorityApi {
     final _path = r'/api/v1/organization/network/reports';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
     final _queryParameters = <String, dynamic>{
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (organizationId != null)
         r'organization_id': encodeQueryParameter(
-          _serializers,
-          organizationId,
-          const FullType(String),
-        ),
+            _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -898,8 +881,7 @@ class OrganizationAuthorityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationNetworkReportsControllerReport200Response,
-              ),
+                  OrganizationNetworkReportsControllerReport200Response),
             ) as OrganizationNetworkReportsControllerReport200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -939,10 +921,10 @@ class OrganizationAuthorityApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationStaffAssignmentsControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationStaffAssignmentsControllerCreate201Response>>
-  organizationStaffAssignmentsControllerCreate({
+      organizationStaffAssignmentsControllerCreate({
     required String idempotencyKey,
     required InstitutionModelStaffAssignmentCreateDto
-    institutionModelStaffAssignmentCreateDto,
+        institutionModelStaffAssignmentCreateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -959,7 +941,11 @@ class OrganizationAuthorityApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -972,12 +958,14 @@ class OrganizationAuthorityApi {
     try {
       const _type = FullType(InstitutionModelStaffAssignmentCreateDto);
       _bodyData = _serializers.serialize(
-        institutionModelStaffAssignmentCreateDto,
-        specifiedType: _type,
-      );
+          institutionModelStaffAssignmentCreateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1002,8 +990,7 @@ class OrganizationAuthorityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationStaffAssignmentsControllerCreate201Response,
-              ),
+                  OrganizationStaffAssignmentsControllerCreate201Response),
             ) as OrganizationStaffAssignmentsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1044,7 +1031,7 @@ class OrganizationAuthorityApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationStaffAssignmentsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationStaffAssignmentsControllerList200Response>>
-  organizationStaffAssignmentsControllerList({
+      organizationStaffAssignmentsControllerList({
     required String organizationId,
     String? after,
     num? limit = 25,
@@ -1058,10 +1045,16 @@ class OrganizationAuthorityApi {
     final _path = r'/api/v1/organization/staff-assignments';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1070,22 +1063,13 @@ class OrganizationAuthorityApi {
 
     final _queryParameters = <String, dynamic>{
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1106,8 +1090,7 @@ class OrganizationAuthorityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationStaffAssignmentsControllerList200Response,
-              ),
+                  OrganizationStaffAssignmentsControllerList200Response),
             ) as OrganizationStaffAssignmentsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1148,7 +1131,7 @@ class OrganizationAuthorityApi {
   /// Returns a [Future] containing a [Response] with a [OrganizationStaffAssignmentsControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OrganizationStaffAssignmentsControllerCreate201Response>>
-  organizationStaffAssignmentsControllerRevoke({
+      organizationStaffAssignmentsControllerRevoke({
     required String id,
     required String idempotencyKey,
     required InstitutionModelRevocationDto institutionModelRevocationDto,
@@ -1161,15 +1144,9 @@ class OrganizationAuthorityApi {
   }) async {
     final _path = r'/api/v1/organization/staff-assignments/{id}/revocation'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1178,7 +1155,11 @@ class OrganizationAuthorityApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1190,13 +1171,14 @@ class OrganizationAuthorityApi {
 
     try {
       const _type = FullType(InstitutionModelRevocationDto);
-      _bodyData = _serializers.serialize(
-        institutionModelRevocationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(institutionModelRevocationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1221,8 +1203,7 @@ class OrganizationAuthorityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                OrganizationStaffAssignmentsControllerCreate201Response,
-              ),
+                  OrganizationStaffAssignmentsControllerCreate201Response),
             ) as OrganizationStaffAssignmentsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(

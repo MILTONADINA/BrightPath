@@ -54,10 +54,11 @@ export interface ProviderEntitlementPorts {
 }
 
 /** Fail-closed defaults when no port is supplied: every payout and mandate denies. */
-export const UNRESOLVED_ENTITLEMENT_PORTS: ProviderEntitlementPorts = Object.freeze({
-  payout: new UnresolvedPayoutEntitlementReserver(),
-  mandate: new UnresolvedMandateEntitlementChecker(),
-});
+export const UNRESOLVED_ENTITLEMENT_PORTS: ProviderEntitlementPorts =
+  Object.freeze({
+    payout: new UnresolvedPayoutEntitlementReserver(),
+    mandate: new UnresolvedMandateEntitlementChecker(),
+  });
 
 export interface DispatchDeps {
   prisma: PrismaService;
@@ -78,7 +79,8 @@ export function dispatchRequestFor(
     accountRef: intent.account_ref,
     environment: intent.environment as ProviderDispatchRequest['environment'],
     country: intent.country,
-    amountMinor: intent.amount_minor === null ? null : String(intent.amount_minor),
+    amountMinor:
+      intent.amount_minor === null ? null : String(intent.amount_minor),
     currency: intent.currency,
     counterpartyRef: intent.recipient_ref ?? intent.payer_id,
   };
@@ -103,7 +105,8 @@ export async function dispatchOnce(
   actorId: string,
   now: Date,
 ): Promise<{ hostedEntryRef: string | null }> {
-  if (!mayDispatch(intent.state as OperationState)) return { hostedEntryRef: null };
+  if (!mayDispatch(intent.state as OperationState))
+    return { hostedEntryRef: null };
   const command = commandFromIntent(intent);
   const decisions = await loadExactDecisions(
     deps.prisma,
@@ -122,14 +125,24 @@ export async function dispatchOnce(
     await deps.prisma.$transaction(async (tx) => {
       await transitionOperation(tx, intent, effect, 'FAILED', { actorId });
       await recordOperationRecordStatus(tx, intent);
-      await auditOperation(tx, audit(intent, actorId, 'operation.admission.denied', verdict.reason));
+      await auditOperation(
+        tx,
+        audit(intent, actorId, 'operation.admission.denied', verdict.reason),
+      );
     });
     throw denialException(verdict.reason);
   }
   let claim: ClaimOutcome;
   try {
     claim = await deps.prisma.$transaction((tx) =>
-      reserveAndClaim(tx, deps.entitlements ?? UNRESOLVED_ENTITLEMENT_PORTS, intent, effect, actorId, now),
+      reserveAndClaim(
+        tx,
+        deps.entitlements ?? UNRESOLVED_ENTITLEMENT_PORTS,
+        intent,
+        effect,
+        actorId,
+        now,
+      ),
     );
   } catch (error) {
     // Another request moved the intent first; our hold was rolled back.
@@ -173,20 +186,38 @@ async function reserveAndClaim(
 ): Promise<ClaimOutcome> {
   let denial: EntitlementDenialReason | null = null;
   if (intent.operation === 'MANDATE') {
-    denial = mandateEntitlementDenial(await ports.mandate.check(tx, intent, now));
+    denial = mandateEntitlementDenial(
+      await ports.mandate.check(tx, intent, now),
+    );
   }
   if (denial === null) {
-    const reserved = await reserveEntitlementBeforeDispatch(tx, ports.payout, intent, effect);
+    const reserved = await reserveEntitlementBeforeDispatch(
+      tx,
+      ports.payout,
+      intent,
+      effect,
+    );
     if (reserved.outcome === 'deny') denial = reserved.reason;
   }
   if (denial !== null) {
-    const failed = await transitionOperation(tx, intent, effect, 'FAILED', { actorId });
+    const failed = await transitionOperation(tx, intent, effect, 'FAILED', {
+      actorId,
+    });
     if (!failed) throw new ClaimLost();
     await recordOperationRecordStatus(tx, intent);
-    await auditOperation(tx, audit(intent, actorId, 'operation.admission.denied', denial));
+    await auditOperation(
+      tx,
+      audit(intent, actorId, 'operation.admission.denied', denial),
+    );
     return { outcome: 'deny', reason: denial };
   }
-  const claimed = await transitionOperation(tx, intent, effect, 'AWAITING_PROVIDER', { actorId });
+  const claimed = await transitionOperation(
+    tx,
+    intent,
+    effect,
+    'AWAITING_PROVIDER',
+    { actorId },
+  );
   if (!claimed) throw new ClaimLost();
   return { outcome: 'claimed' };
 }
@@ -212,7 +243,8 @@ export async function applyProviderResult(
         { accountRef: intent.account_ref, currency: intent.currency },
         { accountRef: result.accountRef ?? '', currency: result.currency },
       )) ||
-    (tokenDigest !== null && (await tokenAlreadyBound(deps, intent, tokenDigest)));
+    (tokenDigest !== null &&
+      (await tokenAlreadyBound(deps, intent, tokenDigest)));
   const from = intent.state as OperationState;
   const target = quarantine ? 'FAILED' : targetState(from, result, mode);
   await deps.prisma.$transaction(async (tx) => {
@@ -227,8 +259,20 @@ export async function applyProviderResult(
     if (target === 'FAILED' && target !== from && !quarantine) {
       await releaseReservation(tx, intent);
     }
-    if (!quarantine && target === 'SUCCEEDED' && tokenDigest && result.providerToken) {
-      await bindToken(deps, tx, intent, result.providerToken, tokenDigest, result);
+    if (
+      !quarantine &&
+      target === 'SUCCEEDED' &&
+      tokenDigest &&
+      result.providerToken
+    ) {
+      await bindToken(
+        deps,
+        tx,
+        intent,
+        result.providerToken,
+        tokenDigest,
+        result,
+      );
     }
     await recordOperationRecordStatus(tx, intent);
     const action = quarantine
@@ -262,7 +306,8 @@ function targetState(
   if (result.outcome === 'FAILED') return 'FAILED';
   if (mode === 'query') return from; // unknown stays unknown; never resent
   if (result.outcome === 'ACCEPTED') return from;
-  if (result.outcome === 'TIMEOUT_AFTER_SEND') return stateAfterPostSendTimeout();
+  if (result.outcome === 'TIMEOUT_AFTER_SEND')
+    return stateAfterPostSendTimeout();
   // NOT_SENT (no adapter) and THROTTLED: the provider did not act.
   return 'FAILED';
 }
@@ -309,7 +354,12 @@ async function bindToken(
   });
 }
 
-function audit(intent: IntentRow, actorId: string | null, action: string, outcome: string) {
+function audit(
+  intent: IntentRow,
+  actorId: string | null,
+  action: string,
+  outcome: string,
+) {
   return {
     tenantId: intent.tenant_id,
     organizationId: intent.organization_id,

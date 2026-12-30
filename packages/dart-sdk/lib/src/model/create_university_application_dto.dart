@@ -23,10 +23,8 @@ part 'create_university_application_dto.g.dart';
 @BuiltValue()
 abstract class CreateUniversityApplicationDto
     implements
-        Built<
-          CreateUniversityApplicationDto,
-          CreateUniversityApplicationDtoBuilder
-        > {
+        Built<CreateUniversityApplicationDto,
+            CreateUniversityApplicationDtoBuilder> {
   /// Client-generated replay identifier
   @BuiltValueField(wireName: r'id')
   String get id;
@@ -62,9 +60,9 @@ abstract class CreateUniversityApplicationDto
 
   CreateUniversityApplicationDto._();
 
-  factory CreateUniversityApplicationDto([
-    void updates(CreateUniversityApplicationDtoBuilder b),
-  ]) = _$CreateUniversityApplicationDto;
+  factory CreateUniversityApplicationDto(
+          [void updates(CreateUniversityApplicationDtoBuilder b)]) =
+      _$CreateUniversityApplicationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateUniversityApplicationDtoBuilder b) => b;
@@ -79,7 +77,7 @@ class _$CreateUniversityApplicationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateUniversityApplicationDto,
-    _$CreateUniversityApplicationDto,
+    _$CreateUniversityApplicationDto
   ];
 
   @override
@@ -150,11 +148,9 @@ class _$CreateUniversityApplicationDtoSerializer
     CreateUniversityApplicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -214,9 +210,8 @@ class _$CreateUniversityApplicationDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateUniversityApplicationDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(CreateUniversityApplicationDtoStatusEnum),
           ) as CreateUniversityApplicationDtoStatusEnum;
           result.status = valueDes;
           break;

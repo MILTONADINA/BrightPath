@@ -19,7 +19,7 @@ import type {
 } from "@/hooks/queries/useLmsForumModel";
 
 /** The activation step the caller may take now, if any (server flags only). */
-export function activationActionFor(
+function activationActionFor(
   forum: LmsForumItem,
 ): { action: ForumLifecycleAction; label: string } | null {
   const caps = forum.capabilities;
@@ -33,7 +33,7 @@ export function activationActionFor(
   return null;
 }
 
-export const STATE_LABEL: Record<string, string> = {
+const STATE_LABEL: Record<string, string> = {
   draft: "Draft",
   reviewed: "Draft",
   active: "Active",

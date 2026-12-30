@@ -12,6 +12,7 @@ import {
   TENANT,
   VARIANT,
   withSchoolAndVariant,
+  pinToday,
 } from './locale-policy-fixtures.spec-helper';
 import { LocalePolicyRefusalException } from './locale-policy-request';
 import { LocalePolicySubjectService } from './locale-policy-subject.service';
@@ -28,6 +29,7 @@ const createBody = (over: Record<string, unknown> = {}) => ({
   name: 'Mathematics',
   curriculum_version: '2027',
   schema_variant_id: VARIANT,
+  effective_from: '2027-01-01',
   ...over,
 });
 
@@ -36,6 +38,8 @@ const refusalOf = async (promise: Promise<unknown>) => {
   expect(error).toBeInstanceOf(LocalePolicyRefusalException);
   return (error as LocalePolicyRefusalException).refusal;
 };
+
+pinToday();
 
 describe('FR-013 school-scoped, versioned subject definitions', () => {
   it('[BP-ACADEMIC-SUBJECT-001 FR-013] normalises code case and surrounding whitespace before the uniqueness check', () => {
@@ -104,6 +108,7 @@ describe('FR-013 school-scoped, versioned subject definitions', () => {
       name: 'Mathematics',
       curriculum_version: '2028',
       schema_variant_id: VARIANT,
+      effective_from: '2028-01-01',
     });
     expect(db.academic_subject_versions.updateMany).toHaveBeenCalledWith({
       where: {
@@ -113,7 +118,10 @@ describe('FR-013 school-scoped, versioned subject definitions', () => {
         status: 'active',
         version_no: 1,
       },
-      data: { status: 'superseded' },
+      data: {
+        status: 'superseded',
+        effective_to: new Date('2028-01-01T00:00:00.000Z'),
+      },
     });
     expect(db.academic_subject_versions.create.mock.calls[0][0].data).toEqual(
       expect.objectContaining({

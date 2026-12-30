@@ -24,6 +24,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/services/file_upload_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 /// ApiClient whose POSTs are answered from a per-path lookup table instead of
 /// the network. Used to serve step 1 (`/files/upload-url`) and step 3
@@ -92,7 +93,7 @@ void main() {
     required Map<String, Map<String, dynamic>? Function()> bodies,
     Map<String, Object> errors = const {},
   }) async {
-    final queue = SyncQueueManager(storage: FakeSecureStorage());
+    final queue = isolatedSyncQueue(storage: FakeSecureStorage());
     await queue.init();
     final outboxDirectory =
         await Directory.systemTemp.createTemp('fus_cov2_outbox_');

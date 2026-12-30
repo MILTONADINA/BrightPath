@@ -2,7 +2,7 @@
  * Shared feature-43 status surfaces: denied, offline and inline error states.
  * Status is always text plus icon (WCAG 2.2 AA; spec "Accessibility").
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
@@ -13,22 +13,6 @@ import CloudOffOutlined from '@mui/icons-material/CloudOffOutlined';
 import { workLeaveErrorMessage, type WorkLeaveError } from './workLeaveErrors';
 
 /** Tracks browser connectivity. Feature 43 is connected-only (nothing saved locally). */
-export function useOnlineStatus(): boolean {
-  const [online, setOnline] = useState<boolean>(
-    typeof navigator === 'undefined' ? true : navigator.onLine !== false,
-  );
-  useEffect(() => {
-    const up = () => setOnline(true);
-    const down = () => setOnline(false);
-    window.addEventListener('online', up);
-    window.addEventListener('offline', down);
-    return () => {
-      window.removeEventListener('online', up);
-      window.removeEventListener('offline', down);
-    };
-  }, []);
-  return online;
-}
 
 export function OfflineBanner() {
   return (

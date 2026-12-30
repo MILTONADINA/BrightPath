@@ -37,9 +37,10 @@ const defaultProps = {
 };
 
 describe('ConfirmationDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(<ConfirmationDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
+  it('renders no dialog or title when closed', () => {
+    wrap(<ConfirmationDialog {...defaultProps} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Delete Item')).not.toBeInTheDocument();
   });
 
   it('shows title when open', () => {

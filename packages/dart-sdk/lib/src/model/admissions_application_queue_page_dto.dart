@@ -19,10 +19,8 @@ part 'admissions_application_queue_page_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsApplicationQueuePageDto
     implements
-        Built<
-          AdmissionsApplicationQueuePageDto,
-          AdmissionsApplicationQueuePageDtoBuilder
-        > {
+        Built<AdmissionsApplicationQueuePageDto,
+            AdmissionsApplicationQueuePageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<AdmissionsApplicationQueueItemDto> get data;
 
@@ -31,9 +29,9 @@ abstract class AdmissionsApplicationQueuePageDto
 
   AdmissionsApplicationQueuePageDto._();
 
-  factory AdmissionsApplicationQueuePageDto([
-    void updates(AdmissionsApplicationQueuePageDtoBuilder b),
-  ]) = _$AdmissionsApplicationQueuePageDto;
+  factory AdmissionsApplicationQueuePageDto(
+          [void updates(AdmissionsApplicationQueuePageDtoBuilder b)]) =
+      _$AdmissionsApplicationQueuePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsApplicationQueuePageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$AdmissionsApplicationQueuePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsApplicationQueuePageDto,
-    _$AdmissionsApplicationQueuePageDto,
+    _$AdmissionsApplicationQueuePageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$AdmissionsApplicationQueuePageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AdmissionsApplicationQueueItemDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AdmissionsApplicationQueueItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$AdmissionsApplicationQueuePageDtoSerializer
     AdmissionsApplicationQueuePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$AdmissionsApplicationQueuePageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AdmissionsApplicationQueueItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AdmissionsApplicationQueueItemDto)]),
           ) as BuiltList<AdmissionsApplicationQueueItemDto>;
           result.data.replace(valueDes);
           break;

@@ -300,6 +300,8 @@ describe('FR-001 conversation list previews and unread counts', () => {
       comm_moderation_restrictions: {
         findMany: jest.fn().mockResolvedValue([]),
       },
+      // FR-016: no report, so no restored version is projected.
+      comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
       comm_moderation_steps: { findMany: jest.fn().mockResolvedValue([]) },
     };
   }

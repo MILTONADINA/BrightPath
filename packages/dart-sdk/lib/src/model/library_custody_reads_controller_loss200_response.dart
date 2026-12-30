@@ -20,10 +20,8 @@ part 'library_custody_reads_controller_loss200_response.g.dart';
 @BuiltValue()
 abstract class LibraryCustodyReadsControllerLoss200Response
     implements
-        Built<
-          LibraryCustodyReadsControllerLoss200Response,
-          LibraryCustodyReadsControllerLoss200ResponseBuilder
-        > {
+        Built<LibraryCustodyReadsControllerLoss200Response,
+            LibraryCustodyReadsControllerLoss200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LibraryCustodyReadsControllerLoss200Response
 
   LibraryCustodyReadsControllerLoss200Response._();
 
-  factory LibraryCustodyReadsControllerLoss200Response([
-    void updates(LibraryCustodyReadsControllerLoss200ResponseBuilder b),
-  ]) = _$LibraryCustodyReadsControllerLoss200Response;
+  factory LibraryCustodyReadsControllerLoss200Response(
+          [void updates(
+              LibraryCustodyReadsControllerLoss200ResponseBuilder b)]) =
+      _$LibraryCustodyReadsControllerLoss200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryCustodyReadsControllerLoss200ResponseBuilder b,
-  ) => b;
+          LibraryCustodyReadsControllerLoss200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryCustodyReadsControllerLoss200Response>
-  get serializer => _$LibraryCustodyReadsControllerLoss200ResponseSerializer();
+      get serializer =>
+          _$LibraryCustodyReadsControllerLoss200ResponseSerializer();
 }
 
 class _$LibraryCustodyReadsControllerLoss200ResponseSerializer
@@ -58,7 +58,7 @@ class _$LibraryCustodyReadsControllerLoss200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LibraryCustodyReadsControllerLoss200Response,
-    _$LibraryCustodyReadsControllerLoss200Response,
+    _$LibraryCustodyReadsControllerLoss200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LibraryCustodyReadsControllerLoss200ResponseSerializer
     LibraryCustodyReadsControllerLoss200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

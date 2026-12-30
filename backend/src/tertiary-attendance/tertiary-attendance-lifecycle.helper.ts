@@ -6,7 +6,13 @@ import { ErrorCode } from '../common/errors/error-codes';
  * policy allows nothing. Correcting a completed or cancelled session appends a new
  * version that preserves every prior version and its provenance.
  */
-export const SESSION_STATES = ['draft', 'published', 'completed', 'cancelled', 'corrected'] as const;
+export const SESSION_STATES = [
+  'draft',
+  'published',
+  'completed',
+  'cancelled',
+  'corrected',
+] as const;
 export type SessionState = (typeof SESSION_STATES)[number];
 
 export type SessionTransitionPolicy = Readonly<
@@ -23,10 +29,17 @@ export function sessionTransition(
   from: string,
   to: string,
 ): TransitionVerdict {
-  const known = (s: string): s is SessionState => (SESSION_STATES as readonly string[]).includes(s);
+  const known = (s: string): s is SessionState =>
+    (SESSION_STATES as readonly string[]).includes(s);
   const ok =
-    known(from) && known(to) && (policy?.[from] ?? []).includes(to) && from !== to;
-  return { allowed: ok, code: ok ? null : ErrorCode.TERTIARY_ATTENDANCE_TRANSITION_INVALID };
+    known(from) &&
+    known(to) &&
+    (policy?.[from] ?? []).includes(to) &&
+    from !== to;
+  return {
+    allowed: ok,
+    code: ok ? null : ErrorCode.TERTIARY_ATTENDANCE_TRANSITION_INVALID,
+  };
 }
 
 export interface SessionVersion {
@@ -59,7 +72,10 @@ export function correctSession(
   if (!current || req.reason.trim() === '') {
     return {
       history: [...history],
-      verdict: { allowed: false, code: ErrorCode.TERTIARY_ATTENDANCE_TRANSITION_INVALID },
+      verdict: {
+        allowed: false,
+        code: ErrorCode.TERTIARY_ATTENDANCE_TRANSITION_INVALID,
+      },
     };
   }
   const verdict = sessionTransition(policy, current.state, req.toState);

@@ -61,9 +61,9 @@ abstract class UpdateInventoryItemDto
 
   UpdateInventoryItemDto._();
 
-  factory UpdateInventoryItemDto([
-    void updates(UpdateInventoryItemDtoBuilder b),
-  ]) = _$UpdateInventoryItemDto;
+  factory UpdateInventoryItemDto(
+          [void updates(UpdateInventoryItemDtoBuilder b)]) =
+      _$UpdateInventoryItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateInventoryItemDtoBuilder b) => b;
@@ -78,7 +78,7 @@ class _$UpdateInventoryItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateInventoryItemDto,
-    _$UpdateInventoryItemDto,
+    _$UpdateInventoryItemDto
   ];
 
   @override
@@ -160,11 +160,9 @@ class _$UpdateInventoryItemDtoSerializer
     UpdateInventoryItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

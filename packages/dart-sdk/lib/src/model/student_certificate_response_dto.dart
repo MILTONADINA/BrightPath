@@ -30,14 +30,14 @@ part 'student_certificate_response_dto.g.dart';
 /// * [metadata]
 /// * [createdAt]
 /// * [updatedAt]
+/// * [sourceVersionId] - Version a governed record in force was read from
+/// * [sourceVersion]
 /// * [students]
 @BuiltValue()
 abstract class StudentCertificateResponseDto
     implements
-        Built<
-          StudentCertificateResponseDto,
-          StudentCertificateResponseDtoBuilder
-        > {
+        Built<StudentCertificateResponseDto,
+            StudentCertificateResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -86,14 +86,21 @@ abstract class StudentCertificateResponseDto
   @BuiltValueField(wireName: r'updated_at')
   DateTime get updatedAt;
 
+  /// Version a governed record in force was read from
+  @BuiltValueField(wireName: r'source_version_id')
+  String? get sourceVersionId;
+
+  @BuiltValueField(wireName: r'source_version')
+  int? get sourceVersion;
+
   @BuiltValueField(wireName: r'students')
   StudentRecordOwnerResponseDto get students;
 
   StudentCertificateResponseDto._();
 
-  factory StudentCertificateResponseDto([
-    void updates(StudentCertificateResponseDtoBuilder b),
-  ]) = _$StudentCertificateResponseDto;
+  factory StudentCertificateResponseDto(
+          [void updates(StudentCertificateResponseDtoBuilder b)]) =
+      _$StudentCertificateResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentCertificateResponseDtoBuilder b) => b;
@@ -108,7 +115,7 @@ class _$StudentCertificateResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentCertificateResponseDto,
-    _$StudentCertificateResponseDto,
+    _$StudentCertificateResponseDto
   ];
 
   @override
@@ -203,10 +210,8 @@ class _$StudentCertificateResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.metadata,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
     yield r'created_at';
     yield serializers.serialize(
@@ -218,6 +223,20 @@ class _$StudentCertificateResponseDtoSerializer
       object.updatedAt,
       specifiedType: const FullType(DateTime),
     );
+    if (object.sourceVersionId != null) {
+      yield r'source_version_id';
+      yield serializers.serialize(
+        object.sourceVersionId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.sourceVersion != null) {
+      yield r'source_version';
+      yield serializers.serialize(
+        object.sourceVersion,
+        specifiedType: const FullType(int),
+      );
+    }
     yield r'students';
     yield serializers.serialize(
       object.students,
@@ -231,11 +250,9 @@ class _$StudentCertificateResponseDtoSerializer
     StudentCertificateResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -351,10 +368,8 @@ class _$StudentCertificateResponseDtoSerializer
         case r'metadata':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.metadata.replace(valueDes);
@@ -372,6 +387,20 @@ class _$StudentCertificateResponseDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.updatedAt = valueDes;
+          break;
+        case r'source_version_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.sourceVersionId = valueDes;
+          break;
+        case r'source_version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.sourceVersion = valueDes;
           break;
         case r'students':
           final valueDes = serializers.deserialize(

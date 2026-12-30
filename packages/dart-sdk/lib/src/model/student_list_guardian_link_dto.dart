@@ -26,9 +26,9 @@ abstract class StudentListGuardianLinkDto
 
   StudentListGuardianLinkDto._();
 
-  factory StudentListGuardianLinkDto([
-    void updates(StudentListGuardianLinkDtoBuilder b),
-  ]) = _$StudentListGuardianLinkDto;
+  factory StudentListGuardianLinkDto(
+          [void updates(StudentListGuardianLinkDtoBuilder b)]) =
+      _$StudentListGuardianLinkDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentListGuardianLinkDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$StudentListGuardianLinkDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentListGuardianLinkDto,
-    _$StudentListGuardianLinkDto,
+    _$StudentListGuardianLinkDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$StudentListGuardianLinkDtoSerializer
     StudentListGuardianLinkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

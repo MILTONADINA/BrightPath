@@ -21,11 +21,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FeesSummaryStats', () => {
-  it('renders FeesSummaryStats without crashing', () => {
-    const { container } = wrap(<FeesSummaryStats stats={undefined as any} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders missing measurements as unavailable instead of plausible zeroes', () => {
     wrap(<FeesSummaryStats stats={undefined} />);
     expect(screen.getAllByText('—')).toHaveLength(4);

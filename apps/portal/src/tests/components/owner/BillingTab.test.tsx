@@ -133,9 +133,14 @@ describe('BillingTab', () => {
     } as never);
   });
 
-  it('renders BillingTab without crashing', () => {
-    const { container } = wrap(<BillingTab />);
-    expect(container).toBeTruthy();
+  it('with an empty ledger shows the billing header and Export sends an empty invoice list', () => {
+    wrap(<BillingTab />);
+    expect(screen.getByText('Subscription Billing')).toBeTruthy();
+    expect(screen.queryByText('Loading billing data...')).toBeNull();
+    expect(exportInvoices.mutate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Export'));
+    expect(exportInvoices.mutate).toHaveBeenCalledTimes(1);
+    expect(exportInvoices.mutate).toHaveBeenCalledWith([]);
   });
 
   it('blocks analytics and export when the billing ledger read failed', () => {

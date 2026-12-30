@@ -21,10 +21,8 @@ part 'export_controller_get_students_json200_response.g.dart';
 @BuiltValue()
 abstract class ExportControllerGetStudentsJson200Response
     implements
-        Built<
-          ExportControllerGetStudentsJson200Response,
-          ExportControllerGetStudentsJson200ResponseBuilder
-        > {
+        Built<ExportControllerGetStudentsJson200Response,
+            ExportControllerGetStudentsJson200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,9 +37,9 @@ abstract class ExportControllerGetStudentsJson200Response
 
   ExportControllerGetStudentsJson200Response._();
 
-  factory ExportControllerGetStudentsJson200Response([
-    void updates(ExportControllerGetStudentsJson200ResponseBuilder b),
-  ]) = _$ExportControllerGetStudentsJson200Response;
+  factory ExportControllerGetStudentsJson200Response(
+          [void updates(ExportControllerGetStudentsJson200ResponseBuilder b)]) =
+      _$ExportControllerGetStudentsJson200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ExportControllerGetStudentsJson200ResponseBuilder b) =>
@@ -49,7 +47,8 @@ abstract class ExportControllerGetStudentsJson200Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ExportControllerGetStudentsJson200Response>
-  get serializer => _$ExportControllerGetStudentsJson200ResponseSerializer();
+      get serializer =>
+          _$ExportControllerGetStudentsJson200ResponseSerializer();
 }
 
 class _$ExportControllerGetStudentsJson200ResponseSerializer
@@ -57,7 +56,7 @@ class _$ExportControllerGetStudentsJson200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ExportControllerGetStudentsJson200Response,
-    _$ExportControllerGetStudentsJson200Response,
+    _$ExportControllerGetStudentsJson200Response
   ];
 
   @override
@@ -77,7 +76,7 @@ class _$ExportControllerGetStudentsJson200ResponseSerializer
     yield serializers.serialize(
       object.data,
       specifiedType: const FullType(BuiltList, [
-        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
       ]),
     );
     if (object.message != null) {
@@ -102,11 +101,9 @@ class _$ExportControllerGetStudentsJson200ResponseSerializer
     ExportControllerGetStudentsJson200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -132,10 +129,8 @@ class _$ExportControllerGetStudentsJson200ResponseSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(BuiltMap, [
-                FullType(String),
-                FullType.nullable(JsonObject),
-              ]),
+              FullType(
+                  BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
             ]),
           ) as BuiltList<BuiltMap<String, JsonObject?>>;
           result.data.replace(valueDes);

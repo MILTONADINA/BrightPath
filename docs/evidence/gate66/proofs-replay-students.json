@@ -1,0 +1,45 @@
+[
+ {
+  "ledger_index": 162,
+  "finding_id": "students-16",
+  "regression_test": "backend/src/students/students-read-bounds.spec.ts",
+  "previous_regression_test": "backend/src/students/students-profile.controller.spec.ts",
+  "pinned_hash_in_state": "b9641ddcbfa5e475b311115cdf8df6215c5af4705f7e53c39154d24f914935a5",
+  "previous_test_current_hash": "1a2e5cb7b713 (prefix; changed by 099f7dc17c and cabe23e640, PR #814 ece696d166)",
+  "current_hash": "335a8a9453d304fc1e2df9f873ba79e4ff9dc173317ab597c2a0bacb1ff38ed6",
+  "spec_changed_by": "none: students-read-bounds.spec.ts is unchanged since the fix commit 5cddd3f269",
+  "fix_commit": "5cddd3f269 (PR #495, merge fea22de62d)",
+  "fix_location_today": "backend/src/students/student-by-profile-select.ts (allowlist) used by backend/src/students/students-profile.service.ts getByProfile",
+  "expect_calls_now": 21,
+  "mutations": [
+   {
+    "file": "backend/src/students/student-by-profile-select.ts",
+    "change": "added `notes: true,` after `profile_id: true,` in studentByProfileSelect",
+    "fail_line": "Tests:       1 failed, 4 passed, 5 total",
+    "failed_tests": [
+     "\u25cf student record reads are bounded pages (INV-TRUTH-004 / INV-TRUTH-022) \u203a by-profile read is an explicit allowlist: no legacy students.notes (INV-TENANCY-013)"
+    ],
+    "previous_pin_under_same_mutation": "Tests:       35 passed, 35 total"
+   },
+   {
+    "file": "backend/src/students/students-profile.service.ts",
+    "change": "getByProfile `select: studentByProfileSelect(tenantId)` -> `include: { student_enrollments: ... }` (the pre-fix include form)",
+    "fail_line": "Tests:       1 failed, 4 passed, 5 total",
+    "failure_detail": [
+     "Expected path: not \"notes\"",
+     "Received value: \"legacy free-text note\""
+    ],
+    "previous_pin_under_same_mutation": "Tests:       35 passed, 35 total"
+   }
+  ],
+  "restore": "git show HEAD:path > path for each mutated file; git diff clean",
+  "pass_lines": [
+   "Tests:       5 passed, 5 total",
+   "Tests:       5 passed, 5 total",
+   "Tests:       5 passed, 5 total"
+  ],
+  "test_commit": null,
+  "verdict": "RE-PINNED_TO_DETECTING_SPEC",
+  "notes": "The ledger pinned a controller wiring spec whose pinned version (b9641ddc at 5cddd3f269) contains no getByProfile reference; with either mutation it still passes, so it never proved this fix. The fix commit's own message names students-read-bounds.spec.ts 'by-profile read is an explicit allowlist' as the proof; that test fails under both mutations and passes restored. Replayed on dev 4dfb101826."
+ }
+]

@@ -25,10 +25,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import {
-  requestActorId,
-  requestTenantId,
-} from '../common/request-identity';
+import { requestActorId, requestTenantId } from '../common/request-identity';
 import {
   NativeOfflineJourneysErrorEnvelopeDto,
   NativeOfflineJourneysIntentScopeQueryDto,
@@ -79,10 +76,7 @@ export class NativeOfflineJourneysController {
     @Req() req: AuthenticatedRequest,
     @Body() dto: NativeOfflineJourneysRegisterIntentDto,
   ): Promise<NativeOfflineJourneysIntentStatusDto> {
-    return this.helper.registerIntent(
-      scopeOf(req, dto.organization_id),
-      dto,
-    );
+    return this.helper.registerIntent(scopeOf(req, dto.organization_id), dto);
   }
 
   @Get('intents/:intentId')

@@ -8,6 +8,10 @@ import {
   atTimestampVersion,
   timestampMatchesVersion,
 } from '../common/timestamp-version';
+import {
+  capturingTeacher,
+  ORGANIZATION_1_TEACHER_CAPTURE,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 describe('offline attendance version replay', () => {
   const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -94,6 +98,7 @@ describe('offline attendance version replay', () => {
       create: jest.fn(),
     };
     const tx = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       attendance_records: attendanceRecords,
       attendance_entries: {
         findMany: jest.fn(async () => [
@@ -113,6 +118,7 @@ describe('offline attendance version replay', () => {
       },
     };
     const prisma = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       ...tx,
       classes: {
         findFirst: jest.fn(async () => ({
@@ -208,9 +214,11 @@ describe('offline attendance version replay', () => {
       }),
     );
     const tx = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       attendance_records: { findFirst, create },
     };
     const prisma = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       attendance_records: { findFirst },
       classes: {
         findFirst: jest.fn().mockResolvedValue({

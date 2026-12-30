@@ -18,10 +18,8 @@ part 'record_boundary_receipt_deliver_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryReceiptDeliverDto
     implements
-        Built<
-          RecordBoundaryReceiptDeliverDto,
-          RecordBoundaryReceiptDeliverDtoBuilder
-        > {
+        Built<RecordBoundaryReceiptDeliverDto,
+            RecordBoundaryReceiptDeliverDtoBuilder> {
   /// Client intent; a replay returns the same delivery operation
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -36,9 +34,9 @@ abstract class RecordBoundaryReceiptDeliverDto
 
   RecordBoundaryReceiptDeliverDto._();
 
-  factory RecordBoundaryReceiptDeliverDto([
-    void updates(RecordBoundaryReceiptDeliverDtoBuilder b),
-  ]) = _$RecordBoundaryReceiptDeliverDto;
+  factory RecordBoundaryReceiptDeliverDto(
+          [void updates(RecordBoundaryReceiptDeliverDtoBuilder b)]) =
+      _$RecordBoundaryReceiptDeliverDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryReceiptDeliverDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$RecordBoundaryReceiptDeliverDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryReceiptDeliverDto,
-    _$RecordBoundaryReceiptDeliverDto,
+    _$RecordBoundaryReceiptDeliverDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$RecordBoundaryReceiptDeliverDtoSerializer
     RecordBoundaryReceiptDeliverDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +119,8 @@ class _$RecordBoundaryReceiptDeliverDtoSerializer
         case r'channel':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundaryReceiptDeliverDtoChannelEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundaryReceiptDeliverDtoChannelEnum),
           ) as RecordBoundaryReceiptDeliverDtoChannelEnum;
           result.channel = valueDes;
           break;
@@ -164,7 +159,7 @@ class RecordBoundaryReceiptDeliverDtoChannelEnum extends EnumClass {
       _$recordBoundaryReceiptDeliverDtoChannelEnum_portal;
 
   static Serializer<RecordBoundaryReceiptDeliverDtoChannelEnum>
-  get serializer => _$recordBoundaryReceiptDeliverDtoChannelEnumSerializer;
+      get serializer => _$recordBoundaryReceiptDeliverDtoChannelEnumSerializer;
 
   const RecordBoundaryReceiptDeliverDtoChannelEnum._(String name) : super(name);
 

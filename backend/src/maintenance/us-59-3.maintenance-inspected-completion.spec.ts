@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertPatchDoesNotComplete,
@@ -67,6 +68,7 @@ function world() {
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(db)),
   };

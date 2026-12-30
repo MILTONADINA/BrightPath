@@ -44,7 +44,11 @@ export class AttendancePolicyConfigurationDto {
   @Type(() => PolicySessionDto)
   sessions!: PolicySessionDto[];
 
-  @ApiProperty({ enum: POLICY_STATUSES, isArray: true, maxItems: POLICY_STATUSES.length })
+  @ApiProperty({
+    enum: POLICY_STATUSES,
+    isArray: true,
+    maxItems: POLICY_STATUSES.length,
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayUnique()

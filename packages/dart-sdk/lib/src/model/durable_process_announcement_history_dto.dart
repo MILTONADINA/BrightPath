@@ -18,10 +18,8 @@ part 'durable_process_announcement_history_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessAnnouncementHistoryDto
     implements
-        Built<
-          DurableProcessAnnouncementHistoryDto,
-          DurableProcessAnnouncementHistoryDtoBuilder
-        > {
+        Built<DurableProcessAnnouncementHistoryDto,
+            DurableProcessAnnouncementHistoryDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<DurableProcessAnnouncementVersionDto> get data;
 
@@ -30,9 +28,9 @@ abstract class DurableProcessAnnouncementHistoryDto
 
   DurableProcessAnnouncementHistoryDto._();
 
-  factory DurableProcessAnnouncementHistoryDto([
-    void updates(DurableProcessAnnouncementHistoryDtoBuilder b),
-  ]) = _$DurableProcessAnnouncementHistoryDto;
+  factory DurableProcessAnnouncementHistoryDto(
+          [void updates(DurableProcessAnnouncementHistoryDtoBuilder b)]) =
+      _$DurableProcessAnnouncementHistoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessAnnouncementHistoryDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$DurableProcessAnnouncementHistoryDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessAnnouncementHistoryDto,
-    _$DurableProcessAnnouncementHistoryDto,
+    _$DurableProcessAnnouncementHistoryDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$DurableProcessAnnouncementHistoryDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(DurableProcessAnnouncementVersionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(DurableProcessAnnouncementVersionDto)]),
     );
     if (object.nextBeforeVersion != null) {
       yield r'next_before_version';
@@ -80,11 +77,9 @@ class _$DurableProcessAnnouncementHistoryDtoSerializer
     DurableProcessAnnouncementHistoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$DurableProcessAnnouncementHistoryDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(DurableProcessAnnouncementVersionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(DurableProcessAnnouncementVersionDto)]),
           ) as BuiltList<DurableProcessAnnouncementVersionDto>;
           result.data.replace(valueDes);
           break;

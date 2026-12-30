@@ -1,3 +1,4 @@
+import { buildCsv, parseCsvRows } from '@/lib/csv/serializeCsv';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
@@ -6,7 +7,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return {
+    ...actual,
+    useNavigate: () => vi.fn(),
+    useParams: () => ({}),
+    useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }),
+  };
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -101,7 +107,11 @@ describe('UploadStep', () => {
       </Wrapper>
     );
     const dropZone = screen.getByText(/drag and drop/i).closest('div') || document.body;
-    const file = new File(['name,id\nAlice,1'], 'test.csv', { type: 'text/csv' });
+    const file = new File(
+      [buildCsv(parseCsvRows('name,id\nAlice,1'), { lineEnding: '\n' })],
+      'test.csv',
+      { type: 'text/csv' }
+    );
     const dropEvent = new Event('drop', { bubbles: true }) as any;
     dropEvent.dataTransfer = { files: [file] };
     dropEvent.preventDefault = vi.fn();

@@ -57,7 +57,12 @@ function expectMalformed(run: () => void, problem: string): void {
 describe('department acceptance malformed input', () => {
   it('rejects an empty acceptance id list and a blank author', () => {
     expectMalformed(
-      () => assertDepartmentAcceptance([{ ...ROW, acceptance_ids: [] }], [], REGISTER),
+      () =>
+        assertDepartmentAcceptance(
+          [{ ...ROW, acceptance_ids: [] }],
+          [],
+          REGISTER,
+        ),
       'acceptance_ids is missing',
     );
     expectMalformed(
@@ -83,9 +88,11 @@ describe('department acceptance malformed input', () => {
   it('rejects an unknown applicability decision', () => {
     expectMalformed(
       () =>
-        assertDepartmentAcceptance( [ROW], [], [
-          { ...REGISTER[0], decision: 'MAYBE' as 'APPLIES' },
-        ]),
+        assertDepartmentAcceptance(
+          [ROW],
+          [],
+          [{ ...REGISTER[0], decision: 'MAYBE' as 'APPLIES' }],
+        ),
       'unknown applicability decision',
     );
   });
@@ -113,7 +120,12 @@ describe('department acceptance malformed input', () => {
       () =>
         assertDepartmentAcceptance(
           [ROW],
-          [evidence({ success_or_adverse: 'ADVERSE', category: 'success_path' })],
+          [
+            evidence({
+              success_or_adverse: 'ADVERSE',
+              category: 'success_path',
+            }),
+          ],
           REGISTER,
         ),
       'unknown category',
@@ -146,7 +158,8 @@ describe('department acceptance malformed input', () => {
       'author_authority must be ACTIVE or REVOKED',
     );
     expectMalformed(
-      () => assertDepartmentAcceptance([ROW], [evidence({ author: '' })], REGISTER),
+      () =>
+        assertDepartmentAcceptance([ROW], [evidence({ author: '' })], REGISTER),
       'author is missing',
     );
     expectMalformed(
@@ -162,7 +175,11 @@ describe('department acceptance malformed input', () => {
       () =>
         assertDepartmentAcceptance(
           [ROW],
-          [evidence({ catalogue_operation_ids: undefined as unknown as string[] })],
+          [
+            evidence({
+              catalogue_operation_ids: undefined as unknown as string[],
+            }),
+          ],
           REGISTER,
         ),
       'operation ids and acceptance ids are required',

@@ -123,23 +123,82 @@ export function calculateLetterGrade(
 }
 
 /**
- * Load the tenant's active default grade ranges (falls back to any active).
+ * The grade ranges of ONE school (ADR-006, CTO-GRADE-SCALE-SCOPE-001).
+ *
+ * `organizationId` is required: an omitted school must never mean "any school".
+ * `null` = the record has no school, so only tenant-wide systems
+ * (organization_id null) are eligible. A string = tenant-wide OR that school's
+ * own system; a sibling school's system is never read.
+ *
+ * Same eligibility as resolveSchoolPassMark: the default+active system when
+ * exactly one is eligible, else the sole active system; any other count is
+ * "not configured" (null). Never findFirst over an ambiguous set.
  * Takes only the delegate it reads, so a transaction client can call it too.
  */
 export async function loadGradeRanges(
   prisma: Pick<PrismaService, 'grading_systems'>,
   tenantId: string,
+  organizationId: string | null,
 ): Promise<GradeRange[] | null> {
-  const gradingSystem = await prisma.grading_systems.findFirst({
-    where: { tenant_id: tenantId, is_active: true, is_default: true },
+  const scope =
+    organizationId === null
+      ? { organization_id: null }
+      : {
+          OR: [{ organization_id: null }, { organization_id: organizationId }],
+        };
+  const defaults = await prisma.grading_systems.findMany({
+    where: { tenant_id: tenantId, ...scope, is_active: true, is_default: true },
+    select: { grade_ranges: true },
+    take: 2,
   });
-  const system =
-    gradingSystem ??
-    (await prisma.grading_systems.findFirst({
-      where: { tenant_id: tenantId, is_active: true },
-    }));
-  if (!system?.grade_ranges) return null;
-  const ranges = system.grade_ranges as unknown;
+  const candidates =
+    defaults.length === 0
+      ? await prisma.grading_systems.findMany({
+          where: { tenant_id: tenantId, ...scope, is_active: true },
+          select: { grade_ranges: true },
+          take: 2,
+        })
+      : defaults;
+  if (candidates.length !== 1) return null;
+  const ranges = candidates[0].grade_ranges as unknown;
   if (Array.isArray(ranges)) return ranges as GradeRange[];
   return null;
+}
+
+/**
+ * The school of a learner, read with `{ id, tenant_id }`. A learner that is not
+ * found in the tenant has no school here, so only tenant-wide systems apply.
+ */
+export async function learnerOrganizationId(
+  prisma: Pick<PrismaService, 'students'>,
+  tenantId: string,
+  studentId: string,
+): Promise<string | null> {
+  const student = await prisma.students.findFirst({
+    where: { id: studentId, tenant_id: tenantId },
+    select: { organization_id: true },
+  });
+  return student?.organization_id ?? null;
+}
+
+/**
+ * One scale per distinct school of a read that spans several schools; each
+ * entry is loaded by loadGradeRanges with that school's id (null = tenant-wide).
+ */
+export async function loadGradeRangesByOrganization(
+  prisma: Pick<PrismaService, 'grading_systems'>,
+  tenantId: string,
+  organizationIds: ReadonlyArray<string | null>,
+): Promise<Map<string | null, GradeRange[] | null>> {
+  const distinct = [...new Set(organizationIds)];
+  const entries = await Promise.all(
+    distinct.map(
+      async (organizationId) =>
+        [
+          organizationId,
+          await loadGradeRanges(prisma, tenantId, organizationId),
+        ] as const,
+    ),
+  );
+  return new Map(entries);
 }

@@ -29,7 +29,9 @@ const snapshot = {
   target_class_id: 'c1',
 };
 
-function dispatchPrisma(claimedRows: Array<{ id: string; recipient_user_id: string }>) {
+function dispatchPrisma(
+  claimedRows: Array<{ id: string; recipient_user_id: string }>,
+) {
   const tx = {
     message_recipient_operations: { updateMany: jest.fn() },
     audit_logs: { create: jest.fn() },
@@ -60,8 +62,12 @@ describe('FR-026 dispatch-time revalidation', () => {
     ]);
     (senderStillAuthorized as jest.Mock).mockResolvedValue(true);
     (currentRecipients as jest.Mock).mockResolvedValue(new Set(['parent-a']));
-    await new RecordBoundariesMessageDispatchService(prisma as never).resume(snapshot as never);
-    const calls = tx.message_recipient_operations.updateMany.mock.calls.map((c) => c[0]);
+    await new RecordBoundariesMessageDispatchService(prisma as never).resume(
+      snapshot as never,
+    );
+    const calls = tx.message_recipient_operations.updateMany.mock.calls.map(
+      (c) => c[0],
+    );
     expect(calls[0].where.id).toEqual({ in: ['op-current'] });
     expect(calls[0].data.dispatch_state).toBe('dispatched');
     expect(calls[1].where.id).toEqual({ in: ['op-former'] });
@@ -73,11 +79,17 @@ describe('FR-026 dispatch-time revalidation', () => {
   });
 
   it('withholds everyone when the sender lost the assignment or grant', async () => {
-    const { prisma, tx } = dispatchPrisma([{ id: 'op1', recipient_user_id: 'parent-a' }]);
+    const { prisma, tx } = dispatchPrisma([
+      { id: 'op1', recipient_user_id: 'parent-a' },
+    ]);
     (senderStillAuthorized as jest.Mock).mockResolvedValue(false);
-    await new RecordBoundariesMessageDispatchService(prisma as never).resume(snapshot as never);
+    await new RecordBoundariesMessageDispatchService(prisma as never).resume(
+      snapshot as never,
+    );
     expect(currentRecipients).not.toHaveBeenCalled();
-    expect(tx.message_recipient_operations.updateMany.mock.calls[0][0].data).toMatchObject({
+    expect(
+      tx.message_recipient_operations.updateMany.mock.calls[0][0].data,
+    ).toMatchObject({
       dispatch_state: 'withheld',
       withheld_reason: 'sender_authority_revoked',
     });
@@ -90,14 +102,23 @@ describe('FR-026 dispatch-time revalidation', () => {
       },
     };
     await expect(
-      new RecordBoundariesMessageDispatchService(prisma as never).resume(snapshot as never),
+      new RecordBoundariesMessageDispatchService(prisma as never).resume(
+        snapshot as never,
+      ),
     ).resolves.toBeUndefined();
   });
 
   it('a duplicate send with the same intent resumes the same snapshot', async () => {
-    const stored = { ...snapshot, intent_digest: 'd1', accepted_at: new Date(), attachment_file_ids: [] };
+    const stored = {
+      ...snapshot,
+      intent_digest: 'd1',
+      accepted_at: new Date(),
+      attachment_file_ids: [],
+    };
     const prisma = {
-      message_audience_snapshots: { findFirst: jest.fn().mockResolvedValue(stored) },
+      message_audience_snapshots: {
+        findFirst: jest.fn().mockResolvedValue(stored),
+      },
     };
     const dispatcher = { resume: jest.fn() };
     const accept = jest.fn();
@@ -115,7 +136,9 @@ describe('FR-026 dispatch-time revalidation', () => {
   it('refuses the same intent with a different body', async () => {
     const prisma = {
       message_audience_snapshots: {
-        findFirst: jest.fn().mockResolvedValue({ ...snapshot, intent_digest: 'other' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ ...snapshot, intent_digest: 'other' }),
       },
     };
     await expect(
@@ -125,14 +148,20 @@ describe('FR-026 dispatch-time revalidation', () => {
         { tenantId: 't1', organizationId: 'o1', intentId: 'i1', digest: 'd1' },
         jest.fn(),
       ),
-    ).rejects.toMatchObject({ code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST });
+    ).rejects.toMatchObject({
+      code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    });
   });
 
   it('refuses an attachment that is not an accepted object id', async () => {
-    const db = { file_records: { findMany: jest.fn().mockResolvedValue([{ id: 'f1' }]) } };
+    const db = {
+      file_records: { findMany: jest.fn().mockResolvedValue([{ id: 'f1' }]) },
+    };
     await expect(
       assertAcceptedAttachments(db as never, 't1', 'teacher', ['f1', 'f2']),
-    ).rejects.toMatchObject({ code: ErrorCode.MESSAGE_ATTACHMENT_NOT_ACCEPTED });
+    ).rejects.toMatchObject({
+      code: ErrorCode.MESSAGE_ATTACHMENT_NOT_ACCEPTED,
+    });
   });
 
   it('keeps dispatch, provider and read states as separate fields', () => {

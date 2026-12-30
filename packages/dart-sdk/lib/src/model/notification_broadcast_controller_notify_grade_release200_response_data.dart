@@ -15,43 +15,40 @@ part 'notification_broadcast_controller_notify_grade_release200_response_data.g.
 @BuiltValue()
 abstract class NotificationBroadcastControllerNotifyGradeRelease200ResponseData
     implements
-        Built<
-          NotificationBroadcastControllerNotifyGradeRelease200ResponseData,
-          NotificationBroadcastControllerNotifyGradeRelease200ResponseDataBuilder
-        > {
+        Built<NotificationBroadcastControllerNotifyGradeRelease200ResponseData,
+            NotificationBroadcastControllerNotifyGradeRelease200ResponseDataBuilder> {
   @BuiltValueField(wireName: r'notifiedCount')
   num? get notifiedCount;
 
   NotificationBroadcastControllerNotifyGradeRelease200ResponseData._();
 
-  factory NotificationBroadcastControllerNotifyGradeRelease200ResponseData([
-    void updates(
-      NotificationBroadcastControllerNotifyGradeRelease200ResponseDataBuilder b,
-    ),
-  ]) = _$NotificationBroadcastControllerNotifyGradeRelease200ResponseData;
+  factory NotificationBroadcastControllerNotifyGradeRelease200ResponseData(
+          [void updates(
+              NotificationBroadcastControllerNotifyGradeRelease200ResponseDataBuilder
+                  b)]) =
+      _$NotificationBroadcastControllerNotifyGradeRelease200ResponseData;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    NotificationBroadcastControllerNotifyGradeRelease200ResponseDataBuilder b,
-  ) => b;
+          NotificationBroadcastControllerNotifyGradeRelease200ResponseDataBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    NotificationBroadcastControllerNotifyGradeRelease200ResponseData
-  >
-  get serializer =>
-      _$NotificationBroadcastControllerNotifyGradeRelease200ResponseDataSerializer();
+          NotificationBroadcastControllerNotifyGradeRelease200ResponseData>
+      get serializer =>
+          _$NotificationBroadcastControllerNotifyGradeRelease200ResponseDataSerializer();
 }
 
 class _$NotificationBroadcastControllerNotifyGradeRelease200ResponseDataSerializer
     implements
         PrimitiveSerializer<
-          NotificationBroadcastControllerNotifyGradeRelease200ResponseData
-        > {
+            NotificationBroadcastControllerNotifyGradeRelease200ResponseData> {
   @override
   final Iterable<Type> types = const [
     NotificationBroadcastControllerNotifyGradeRelease200ResponseData,
-    _$NotificationBroadcastControllerNotifyGradeRelease200ResponseData,
+    _$NotificationBroadcastControllerNotifyGradeRelease200ResponseData
   ];
 
   @override
@@ -78,11 +75,9 @@ class _$NotificationBroadcastControllerNotifyGradeRelease200ResponseDataSerializ
     NotificationBroadcastControllerNotifyGradeRelease200ResponseData object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -91,7 +86,7 @@ class _$NotificationBroadcastControllerNotifyGradeRelease200ResponseDataSerializ
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required NotificationBroadcastControllerNotifyGradeRelease200ResponseDataBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

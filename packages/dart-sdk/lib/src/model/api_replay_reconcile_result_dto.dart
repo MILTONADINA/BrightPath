@@ -23,9 +23,9 @@ abstract class ApiReplayReconcileResultDto
 
   ApiReplayReconcileResultDto._();
 
-  factory ApiReplayReconcileResultDto([
-    void updates(ApiReplayReconcileResultDtoBuilder b),
-  ]) = _$ApiReplayReconcileResultDto;
+  factory ApiReplayReconcileResultDto(
+          [void updates(ApiReplayReconcileResultDtoBuilder b)]) =
+      _$ApiReplayReconcileResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiReplayReconcileResultDtoBuilder b) => b;
@@ -40,7 +40,7 @@ class _$ApiReplayReconcileResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiReplayReconcileResultDto,
-    _$ApiReplayReconcileResultDto,
+    _$ApiReplayReconcileResultDto
   ];
 
   @override
@@ -64,11 +64,9 @@ class _$ApiReplayReconcileResultDtoSerializer
     ApiReplayReconcileResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

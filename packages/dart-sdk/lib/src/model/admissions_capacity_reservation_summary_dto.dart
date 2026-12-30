@@ -20,10 +20,8 @@ part 'admissions_capacity_reservation_summary_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsCapacityReservationSummaryDto
     implements
-        Built<
-          AdmissionsCapacityReservationSummaryDto,
-          AdmissionsCapacityReservationSummaryDtoBuilder
-        > {
+        Built<AdmissionsCapacityReservationSummaryDto,
+            AdmissionsCapacityReservationSummaryDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -42,9 +40,9 @@ abstract class AdmissionsCapacityReservationSummaryDto
 
   AdmissionsCapacityReservationSummaryDto._();
 
-  factory AdmissionsCapacityReservationSummaryDto([
-    void updates(AdmissionsCapacityReservationSummaryDtoBuilder b),
-  ]) = _$AdmissionsCapacityReservationSummaryDto;
+  factory AdmissionsCapacityReservationSummaryDto(
+          [void updates(AdmissionsCapacityReservationSummaryDtoBuilder b)]) =
+      _$AdmissionsCapacityReservationSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsCapacityReservationSummaryDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$AdmissionsCapacityReservationSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsCapacityReservationSummaryDto,
-    _$AdmissionsCapacityReservationSummaryDto,
+    _$AdmissionsCapacityReservationSummaryDto
   ];
 
   @override
@@ -83,9 +81,8 @@ class _$AdmissionsCapacityReservationSummaryDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        AdmissionsCapacityReservationSummaryDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(AdmissionsCapacityReservationSummaryDtoStateEnum),
     );
     yield r'expires_at';
     yield serializers.serialize(
@@ -107,11 +104,9 @@ class _$AdmissionsCapacityReservationSummaryDtoSerializer
     AdmissionsCapacityReservationSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -144,8 +139,7 @@ class _$AdmissionsCapacityReservationSummaryDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AdmissionsCapacityReservationSummaryDtoStateEnum,
-            ),
+                AdmissionsCapacityReservationSummaryDtoStateEnum),
           ) as AdmissionsCapacityReservationSummaryDtoStateEnum;
           result.state = valueDes;
           break;
@@ -205,15 +199,15 @@ class AdmissionsCapacityReservationSummaryDtoStateEnum extends EnumClass {
       _$admissionsCapacityReservationSummaryDtoStateEnum_EXPIRED;
 
   static Serializer<AdmissionsCapacityReservationSummaryDtoStateEnum>
-  get serializer =>
-      _$admissionsCapacityReservationSummaryDtoStateEnumSerializer;
+      get serializer =>
+          _$admissionsCapacityReservationSummaryDtoStateEnumSerializer;
 
   const AdmissionsCapacityReservationSummaryDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsCapacityReservationSummaryDtoStateEnum>
-  get values => _$admissionsCapacityReservationSummaryDtoStateEnumValues;
+      get values => _$admissionsCapacityReservationSummaryDtoStateEnumValues;
   static AdmissionsCapacityReservationSummaryDtoStateEnum valueOf(
-    String name,
-  ) => _$admissionsCapacityReservationSummaryDtoStateEnumValueOf(name);
+          String name) =>
+      _$admissionsCapacityReservationSummaryDtoStateEnumValueOf(name);
 }

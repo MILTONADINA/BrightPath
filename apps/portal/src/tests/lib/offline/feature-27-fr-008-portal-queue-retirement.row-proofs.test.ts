@@ -1,3 +1,5 @@
+// INV-VERIFY-024-TOPOLOGY: Entry point main.tsx import wiring loads retire-legacy-sw first, runs the purge and registers no worker.
+// INV-VERIFY-024-CLASS: Enumerates every portal production source and asserts none imports the retired queue, replay or IndexedDB modules.
 /**
  * Feature 27 row proofs for the portal boundary
  * (BP-PORTAL-OFFLINE-BOUNDARY-001, FR-008).

@@ -1,0 +1,4 @@
+COMMAND: git diff --exit-code -- packages/dart-sdk apps/flutter; git diff --cached --exit-code -- packages/dart-sdk apps/flutter
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+warning: unable to find all commit-graph files
+RESULT: r4-11-generation-scope exit_code=0

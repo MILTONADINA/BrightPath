@@ -29,6 +29,8 @@ import {
   LmsDiscussionCapabilityGuard,
   RequiresLmsDiscussionCapability,
 } from './lms-discussion-capability.guard';
+import { LmsDiscussionRetentionRunViewDto } from './dto/lms-discussion-response.dto';
+import { ApiDiscussionTransitionCreated } from './lms-discussion-docs.helper';
 import { LmsDiscussionCurationService } from './lms-discussion-curation.service';
 import { LmsDiscussionLockService } from './lms-discussion-lock.service';
 import { RequiresRemovedForumAuthorRole } from './lms-forum-route-merge.helper';
@@ -57,7 +59,7 @@ export class LmsDiscussionCurationController {
   @RequiresLmsDiscussionCapability(CAP.PIN)
   @ApiOperation({ summary: 'Pin one contribution version' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Pin transition recorded' })
+  @ApiDiscussionTransitionCreated('Pin transition recorded')
   pin(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsDiscussionPinDto,
@@ -72,7 +74,7 @@ export class LmsDiscussionCurationController {
   @RequiresLmsDiscussionCapability(CAP.LOCK)
   @ApiOperation({ summary: 'Lock one thread' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Lock transition recorded' })
+  @ApiDiscussionTransitionCreated('Lock transition recorded')
   lock(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsDiscussionLockDto,
@@ -86,7 +88,7 @@ export class LmsDiscussionCurationController {
   @RequiresLmsDiscussionCapability(CAP.REOPEN)
   @ApiOperation({ summary: 'Reopen one locked thread (separate authority)' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Unlock transition recorded' })
+  @ApiDiscussionTransitionCreated('Unlock transition recorded')
   reopen(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsDiscussionLockDto,
@@ -100,7 +102,7 @@ export class LmsDiscussionCurationController {
   @RequiresLmsDiscussionCapability(CAP.ENDORSE)
   @ApiOperation({ summary: 'Endorse one exact answer version' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Endorse transition recorded' })
+  @ApiDiscussionTransitionCreated('Endorse transition recorded')
   endorse(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsDiscussionEndorseDto,
@@ -118,6 +120,7 @@ export class LmsDiscussionCurationController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 200,
+    type: LmsDiscussionRetentionRunViewDto,
     description: 'Per-copy outcome counts for this run',
   })
   execute(

@@ -248,6 +248,7 @@ describe('FR-011 legacy clinic-visit intent binding', () => {
         tenant_id: TENANT,
         organization_id: SCHOOL_A,
         deleted_at: null,
+        restricted_at: null,
       },
       data: { deleted_at: expect.any(Date) },
     });

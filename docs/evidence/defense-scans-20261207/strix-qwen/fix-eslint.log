@@ -1,0 +1,7 @@
+npm notice run backend@0.0.1 npx
+npm notice run 'eslint' src/auth/bff-error-catalogue.SEC-028.http.spec.ts src/auth/bff-error-reachability.SEC-028.spec.ts src/auth/bff-error-reachability.spec-helper.ts src/common/guards/rate-limit-retry.SEC-029.http.spec.ts src/common/guards/app-throttler.guard.ts src/common/guards/release-pregate-throttler.guard.ts src/common/errors/error-contract.registry.ts src/common/errors/error-contract-v1-rows.ts src/common/errors/error-contract.redaction.ts src/common/errors/error-contract-structured-details.ts src/common/errors/error-contract-structured-details.SEC-028.spec.ts src/common/errors/error-contract-v1-reachable.spec.ts src/common/errors/error-contract-v1-detail-sweep.spec.ts --max-warnings=0
+
+/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend/src/common/errors/error-contract-structured-details.ts
+  35:5  error  The two values in this comparison do not have a shared enum type  @typescript-eslint/no-unsafe-enum-comparison
+
+✖ 1 problem (1 error, 0 warnings)

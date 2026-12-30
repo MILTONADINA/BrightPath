@@ -35,7 +35,7 @@ const CONFLICT_CODES = new Set(["ASSET.CUSTODY.STALE", "ASSET.HANDOVER.CONFLICT"
 const staffName = (s: Staff) =>
   s.profiles?.full_name || [s.users?.first_name, s.users?.last_name].filter(Boolean).join(" ") || s.staff_number;
 
-export const TRANSITION_OUTCOME_COPY: Record<NonNullable<AsjTransition["outcome"]>, string> = {
+const TRANSITION_OUTCOME_COPY: Record<NonNullable<AsjTransition["outcome"]>, string> = {
   APPLIED: "Recorded. The asset's custody was updated.",
   PENDING: "Recorded as pending: the handover is still awaiting acknowledgement. Nothing changed yet.",
   CONFLICT: "This asset changed hands since you loaded it. The attempt was recorded as a conflict; nothing changed.",
@@ -119,7 +119,7 @@ export default function AssignmentsPanel({ organizationId, online }: Props) {
         {assets.isLoading && <Skeleton variant="rectangular" height={56} aria-label="Loading assets" />}
         {assets.isError && (isAsjDisabled(assets.error)
           ? <Alert severity="info">Asset assignment is not enabled for your school.</Alert>
-          : <Alert severity="error" action={<Button color="inherit" onClick={() => assets.refetch()}>Retry</Button>}>
+          : <Alert severity="error" action={<Button color="inherit" onClick={() => { void assets.refetch(); }}>Retry</Button>}>
               Assets could not load. {asjErrorMessage(assets.error)}
             </Alert>)}
         {assets.isSuccess && assets.data.length === 0 && (
@@ -201,7 +201,7 @@ function TransitionForm({ organizationId, online }: Props) {
       {assigned.isLoading && <Skeleton variant="rectangular" height={56} aria-label="Loading assigned assets" />}
       {assigned.isError && (isAsjDisabled(assigned.error)
         ? <Alert severity="info">Assignment changes are not enabled for your school.</Alert>
-        : <Alert severity="error" action={<Button color="inherit" onClick={() => assigned.refetch()}>Retry</Button>}>
+        : <Alert severity="error" action={<Button color="inherit" onClick={() => { void assigned.refetch(); }}>Retry</Button>}>
             Assigned assets could not load. {asjErrorMessage(assigned.error)}
           </Alert>)}
       {assigned.isSuccess && assigned.data.length === 0 && <Typography color="text.secondary">No asset is assigned.</Typography>}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createCsvBlob } from '@/lib/exports/portal-export';
 import DownloadIcon from "@mui/icons-material/Download";
 import UploadIcon from "@mui/icons-material/Upload";
 import {
@@ -30,6 +31,7 @@ import {
 } from "@/lib/csvParser";
 import { useAuth } from "@/contexts/AuthContext";
 import { downloadBlob } from "@/lib/utils/download";
+import { serializeCsvTemplate } from '@/lib/csv/serializeCsv';
 import { tenantToday } from "@/lib/date/tenant-day";
 import { CSVImportResult } from "./CSVImportResult";
 
@@ -206,16 +208,16 @@ export function CSVImportWizard() {
   const downloadTemplate = () => {
     const templates = {
       students:
-        "full_name,email,phone,date_of_birth,gender,admission_number,admission_date,guardian_name,guardian_phone,guardian_email,guardian_relationship,medical_info\nJohn Doe,john@example.com,+254712345678,2010-01-15,male,STU-2025-001,2025-01-17,Jane Doe,+254723456789,jane@example.com,Mother,No known allergies",
+        'full_name,email,phone,date_of_birth,gender,admission_number,admission_date,guardian_name,guardian_phone,guardian_email,guardian_relationship,medical_info\nJohn Doe,john@example.com,+254712345678,2010-01-15,male,STU-2025-001,2025-01-17,Jane Doe,+254723456789,jane@example.com,Mother,No known allergies',
       staff:
-        "full_name,role,email,phone,department_name,username\nJohn Smith,teacher,john.smith@school.com,+254712345678,Mathematics,john.smith",
+        'full_name,role,email,phone,department_name,username\nJohn Smith,teacher,john.smith@school.com,+254712345678,Mathematics,john.smith',
       courses:
-        "code,name,program,department,credits,description\nMATH101,Introduction to Algebra,Form 1,Mathematics,4,Basic algebraic concepts\nPHYS101,Physics Fundamentals,Form 1,Science,4,Introduction to physics principles",
-      fees: "name,description,amount,due_date,category,is_mandatory\nTuition Fees,Annual tuition fees,50000,2025-09-01,tuition,true\nActivity Fees,School activities and events,5000,2025-09-01,activities,false",
+        'code,name,program,department,credits,description\nMATH101,Introduction to Algebra,Form 1,Mathematics,4,Basic algebraic concepts\nPHYS101,Physics Fundamentals,Form 1,Science,4,Introduction to physics principles',
+      fees: 'name,description,amount,due_date,category,is_mandatory\nTuition Fees,Annual tuition fees,50000,2025-09-01,tuition,true\nActivity Fees,School activities and events,5000,2025-09-01,activities,false',
     };
 
-    const content = templates[entityType];
-    const blob = new Blob([content], { type: "text/csv" });
+    const content = serializeCsvTemplate(templates[entityType]);
+    const blob = createCsvBlob(content);
     downloadBlob(blob, `${entityType}_template.csv`);
 
     toast({

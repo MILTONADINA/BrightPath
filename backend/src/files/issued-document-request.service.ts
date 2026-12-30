@@ -24,10 +24,16 @@ export interface IssuanceRequest {
 }
 
 /** Resolve the producer for a purpose or refuse: no producer, no operation. */
-export function producerFor(producers: readonly DocumentProducer[], purpose: string): DocumentProducer {
+export function producerFor(
+  producers: readonly DocumentProducer[],
+  purpose: string,
+): DocumentProducer {
   const producer = producers.find((p) => p.purpose === purpose);
   if (!producer) {
-    throw new DomainException(ErrorCode.RELEASE_OPERATION_DISABLED, 'This document type is not enabled.');
+    throw new DomainException(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+      'This document type is not enabled.',
+    );
   }
   return producer;
 }
@@ -41,21 +47,39 @@ export function producerFor(producers: readonly DocumentProducer[], purpose: str
 export class IssuedDocumentRequestService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(DOCUMENT_PRODUCERS) private readonly producers: readonly DocumentProducer[],
+    @Inject(DOCUMENT_PRODUCERS)
+    private readonly producers: readonly DocumentProducer[],
   ) {}
 
-  async request(scope: FileLifecycleScope, input: IssuanceRequest): Promise<IssuedDocumentView> {
+  async request(
+    scope: FileLifecycleScope,
+    input: IssuanceRequest,
+  ): Promise<IssuedDocumentView> {
     await assertFileLifecycleAuthority(this.prisma, scope, 'document.request');
     const producer = producerFor(this.producers, input.purpose);
     const replay = await this.prisma.issued_documents.findFirst({
-      where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, intent_id: input.intentId },
+      where: {
+        tenant_id: scope.tenantId,
+        organization_id: scope.organizationId,
+        intent_id: input.intentId,
+      },
     });
     if (replay) return this.replayOrRefuse(replay, input, producer);
     if (input.supersedesId) {
-      const prior = await findScopedDocument(this.prisma, scope, input.supersedesId);
-      if (prior.purpose !== input.purpose || prior.subject_id !== input.subjectId ||
-          (prior.state !== 'ISSUED' && prior.state !== 'CONFLICT')) {
-        throw new DomainException(ErrorCode.DOCUMENT_STATE_INVALID, 'Only an issued or conflicted document of the same subject can be corrected.');
+      const prior = await findScopedDocument(
+        this.prisma,
+        scope,
+        input.supersedesId,
+      );
+      if (
+        prior.purpose !== input.purpose ||
+        prior.subject_id !== input.subjectId ||
+        (prior.state !== 'ISSUED' && prior.state !== 'CONFLICT')
+      ) {
+        throw new DomainException(
+          ErrorCode.DOCUMENT_STATE_INVALID,
+          'Only an issued or conflicted document of the same subject can be corrected.',
+        );
       }
     }
     const created = await this.prisma.issued_documents.create({
@@ -86,7 +110,9 @@ export class IssuedDocumentRequestService {
     row: IssuedDocumentRow,
     producer: DocumentProducer,
   ): Promise<IssuedDocumentView> {
-    const sources = freezeSources(await producer.readSources(scope, row.subject_id));
+    const sources = freezeSources(
+      await producer.readSources(scope, row.subject_id),
+    );
     const digest = sourceDigest({
       purpose: row.purpose,
       subjectType: row.subject_type,
@@ -98,23 +124,48 @@ export class IssuedDocumentRequestService {
     });
     let frozen: boolean;
     try {
-      frozen = await transitionDocument(this.prisma, scope, row, 'SOURCE_FROZEN', 'document.source_frozen', {
-        source_digest: digest,
-        source_set: sources as Prisma.InputJsonValue,
-      });
+      frozen = await transitionDocument(
+        this.prisma,
+        scope,
+        row,
+        'SOURCE_FROZEN',
+        'document.source_frozen',
+        {
+          source_digest: digest,
+          source_set: sources as Prisma.InputJsonValue,
+        },
+      );
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        await transitionDocument(this.prisma, scope, row, 'FAILED', 'document.failed', {
-          failure_reason: 'SOURCE_ALREADY_ISSUED',
-        });
-        throw new DomainException(ErrorCode.DOCUMENT_STATE_INVALID, 'A document for this exact source already exists.');
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        await transitionDocument(
+          this.prisma,
+          scope,
+          row,
+          'FAILED',
+          'document.failed',
+          {
+            failure_reason: 'SOURCE_ALREADY_ISSUED',
+          },
+        );
+        throw new DomainException(
+          ErrorCode.DOCUMENT_STATE_INVALID,
+          'A document for this exact source already exists.',
+        );
       }
       throw error;
     }
     if (!frozen) {
-      throw new DomainException(ErrorCode.DOCUMENT_STATE_INVALID, 'The document changed while its source was being frozen.');
+      throw new DomainException(
+        ErrorCode.DOCUMENT_STATE_INVALID,
+        'The document changed while its source was being frozen.',
+      );
     }
-    return toIssuedDocumentView(await findScopedDocument(this.prisma, scope, row.id));
+    return toIssuedDocumentView(
+      await findScopedDocument(this.prisma, scope, row.id),
+    );
   }
 
   private replayOrRefuse(

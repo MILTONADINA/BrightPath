@@ -9,16 +9,35 @@ import {
   type JourneyFileState,
   assertAllFilesUsable,
 } from './lms-assignment-file-state.port';
-import { INTENT, LEARNER, ORG, TENANT } from './lms-assignment-journey.spec-helper';
+import {
+  INTENT,
+  LEARNER,
+  ORG,
+  TENANT,
+} from './lms-assignment-journey.spec-helper';
 
 const FILE = '00000000-0000-4000-8000-0000000000f1';
 
 describe('FR-005 only USABLE files attach; file state never changes submission state', () => {
   it('refuses every non-USABLE state with FILE_NOT_USABLE naming the state', () => {
-    for (const state of ['RESERVED', 'TRANSFERRED', 'SCANNING', 'QUARANTINED', 'REJECTED', 'UNKNOWN'] as JourneyFileState[]) {
-      expect(() => assertAllFilesUsable([FILE], new Map([[FILE, state]]))).toThrow();
+    for (const state of [
+      'RESERVED',
+      'TRANSFERRED',
+      'SCANNING',
+      'QUARANTINED',
+      'REJECTED',
+      'UNKNOWN',
+    ] as JourneyFileState[]) {
+      expect(() =>
+        assertAllFilesUsable([FILE], new Map([[FILE, state]])),
+      ).toThrow();
     }
-    expect(() => assertAllFilesUsable([FILE], new Map([[FILE, 'USABLE' as JourneyFileState]]))).not.toThrow();
+    expect(() =>
+      assertAllFilesUsable(
+        [FILE],
+        new Map([[FILE, 'USABLE' as JourneyFileState]]),
+      ),
+    ).not.toThrow();
   });
 
   it('the disabled port reports UNKNOWN while no BP-FILE row is enabled', async () => {
@@ -36,10 +55,21 @@ describe('FR-005 only USABLE files attach; file state never changes submission s
     // accepted (USABLE) state cannot be attached: refused before any attempt is written.
     const { prisma, tables } = buildFakePrisma();
     seedPublishedAssignment(tables, { submission_format: 'file_upload' });
-    const service = new LmsAttemptSubmitService(prisma as never, { filePurposesEnabled: true } as never);
+    const service = new LmsAttemptSubmitService(
+      prisma as never,
+      { filePurposesEnabled: true } as never,
+    );
     const error = await service
-      .submit('u-student', 'asg-1', { intent_id: INTENT, file_id: FILE } as never, 'idem-1')
-      .then(() => undefined, (e: unknown) => e as { code?: string });
+      .submit(
+        'u-student',
+        'asg-1',
+        { intent_id: INTENT, file_id: FILE } as never,
+        'idem-1',
+      )
+      .then(
+        () => undefined,
+        (e: unknown) => e as { code?: string },
+      );
     // feature-64 FR-005 L67 / API table L167 and BLUEPRINT L526: attaching a non-USABLE file at submit is LMS.ASSIGNMENT.FILE_NOT_USABLE; FILE.NOT_ACCEPTED stays on the upload-object boundary.
     expect(error).toMatchObject({ code: 'LMS.ASSIGNMENT.FILE_NOT_USABLE' });
     expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -51,10 +81,21 @@ describe('FR-005 only USABLE files attach; file state never changes submission s
     // spec-first: features 64/73/79 and BLUEPRINT L526 name it; FILE.NOT_ACCEPTED is upload-only).
     const { prisma, tables } = buildFakePrisma();
     seedPublishedAssignment(tables, { submission_format: 'file_upload' });
-    const service = new LmsAttemptSubmitService(prisma as never, { filePurposesEnabled: true } as never);
+    const service = new LmsAttemptSubmitService(
+      prisma as never,
+      { filePurposesEnabled: true } as never,
+    );
     const error = await service
-      .submit('u-student', 'asg-1', { intent_id: INTENT, file_id: FILE } as never, 'idem-1')
-      .then(() => undefined, (e: unknown) => e as { code?: string });
+      .submit(
+        'u-student',
+        'asg-1',
+        { intent_id: INTENT, file_id: FILE } as never,
+        'idem-1',
+      )
+      .then(
+        () => undefined,
+        (e: unknown) => e as { code?: string },
+      );
     expect(error).toMatchObject({ code: 'LMS.ASSIGNMENT.FILE_NOT_USABLE' });
   });
 });

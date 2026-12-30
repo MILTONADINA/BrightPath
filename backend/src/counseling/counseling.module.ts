@@ -31,10 +31,16 @@ import { CounselingSafetyActionService } from './counseling-safety-action.servic
 import { CounselingCaseSummaryController } from './counseling-case-summary.controller';
 import { CounselingCaseSummaryService } from './counseling-case-summary.service';
 import { CounselingShareRecheckService } from './counseling-share-recheck.service';
+import { familyControllersInBuild } from '../common/department-family-release.helper';
 
-@Module({
-  imports: [PrismaModule],
-  controllers: [
+/**
+ * Feature 13 FR-003 (LB-06-F15): the counseling family (BP-DEPT-COUNSEL-001) is
+ * absent from FIRST_SCHOOL_PORTAL_V1, so a release-restricted runtime
+ * registers none of these controllers (router 404, no OpenAPI path).
+ */
+export const COUNSELING_CONTROLLERS = familyControllersInBuild(
+  'BP-DEPT-COUNSEL-001',
+  [
     CounselingController,
     CounselingQueriesController,
     CounselingActionsController,
@@ -50,6 +56,11 @@ import { CounselingShareRecheckService } from './counseling-share-recheck.servic
     CounselingSafetyActionController,
     CounselingCaseSummaryController,
   ],
+);
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [...COUNSELING_CONTROLLERS],
   providers: [
     CounselingSessionsService,
     CounselingSessionActionsService,

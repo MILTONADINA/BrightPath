@@ -32,7 +32,7 @@ export interface AcademicPerformance {
   average: number;
   averageGrade: string;
   totalSubjects: number;
-  passedSubjects: number;
+  passedSubjects: number | null;
   rank?: number;
   classAverage?: number;
 }

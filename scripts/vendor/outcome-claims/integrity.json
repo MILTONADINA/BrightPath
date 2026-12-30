@@ -1,0 +1,10 @@
+{
+  "mdx.bundle.mjs": {
+    "url": "https://esm.sh/@mdx-js/mdx@3.1.1/node/mdx.bundle.mjs",
+    "sha256": "2c717e486be4aa22739e5af220773a1ebbf75009099c3c72db29ea7610886459"
+  },
+  "gfm.bundle.mjs": {
+    "url": "https://esm.sh/remark-gfm@4.0.1/node/remark-gfm.bundle.mjs",
+    "sha256": "88d5da5c83900e1a8650915bec365421d54073dd4f374ade7d4b9a53a2c03ffd"
+  }
+}

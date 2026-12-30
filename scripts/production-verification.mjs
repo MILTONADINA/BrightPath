@@ -6,7 +6,6 @@
 
 import { execSync } from 'child_process';
 import fs from 'fs';
-import path from 'path';
 
 const CHECKS = {
   CRITICAL: [],
@@ -15,7 +14,6 @@ const CHECKS = {
 };
 
 function log(level, message, details = '') {
-  const timestamp = new Date().toISOString();
   const levelColors = {
     PASS: '\x1b[32m✅',
     WARN: '\x1b[33m⚠️ ',
@@ -74,11 +72,12 @@ runCheck('Environment Variables', () => {
 // Check 2: Dependencies
 runCheck('Dependencies Check', () => {
   try {
-    const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-    const lockFile = fs.readFileSync('package-lock.json', 'utf8');
+    // The reads and the audit are the check: each throws into the catch below.
+    JSON.parse(fs.readFileSync('package.json', 'utf8'));
+    fs.readFileSync('package-lock.json', 'utf8');
 
     // Check for security vulnerabilities
-    const auditResult = execSync('npm audit --audit-level=high', { encoding: 'utf8', stdio: 'pipe' });
+    execSync('npm audit --audit-level=high', { encoding: 'utf8', stdio: 'pipe' });
 
     return {
       passed: true,
@@ -107,7 +106,7 @@ runCheck('TypeScript Compilation', () => {
       passed: true,
       message: 'TypeScript compilation successful'
     };
-  } catch (error) {
+  } catch {
     return {
       passed: false,
       critical: true,
@@ -124,7 +123,7 @@ runCheck('Code Quality (ESLint)', () => {
       passed: true,
       message: 'ESLint passed with zero warnings'
     };
-  } catch (error) {
+  } catch {
     return {
       passed: false,
       critical: false,
@@ -163,7 +162,7 @@ runCheck('Production Build', () => {
       passed: true,
       message: 'Production build successful'
     };
-  } catch (error) {
+  } catch {
     return {
       passed: false,
       critical: true,
@@ -206,7 +205,7 @@ runCheck('Security Configuration', () => {
       passed: true,
       message: 'Security headers properly configured'
     };
-  } catch (error) {
+  } catch {
     return {
       passed: false,
       critical: false,
@@ -252,7 +251,7 @@ runCheck('PWA Configuration', () => {
       passed: true,
       message: 'PWA configuration complete'
     };
-  } catch (error) {
+  } catch {
     return {
       passed: false,
       critical: false,

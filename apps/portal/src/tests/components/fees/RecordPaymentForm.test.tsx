@@ -127,19 +127,6 @@ describe('RecordPaymentForm', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <RecordPaymentForm
-        invoice={mockInvoice}
-        balance="8000.00"
-        currency="KES"
-        formData={mockFormData}
-        onFormDataChange={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows Invoice Details card', () => {
     wrap(
       <RecordPaymentForm

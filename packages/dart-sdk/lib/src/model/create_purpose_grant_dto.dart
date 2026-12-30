@@ -15,6 +15,7 @@ part 'create_purpose_grant_dto.g.dart';
 /// * [intentId] - Idempotency key
 /// * [holderUserId] - User the grant is for
 /// * [purpose] - The single purpose granted; purposes never inherit
+/// * [validTo] - FR-024: instant the grant stops satisfying its purpose (ISO 8601, in the future). Required: every research data grant expires
 @BuiltValue()
 abstract class CreatePurposeGrantDto
     implements Built<CreatePurposeGrantDto, CreatePurposeGrantDtoBuilder> {
@@ -31,11 +32,14 @@ abstract class CreatePurposeGrantDto
   CreatePurposeGrantDtoPurposeEnum get purpose;
   // enum purposeEnum {  draft_access,  participant_data,  public_disclosure,  };
 
+  /// FR-024: instant the grant stops satisfying its purpose (ISO 8601, in the future). Required: every research data grant expires
+  @BuiltValueField(wireName: r'valid_to')
+  DateTime get validTo;
+
   CreatePurposeGrantDto._();
 
-  factory CreatePurposeGrantDto([
-    void updates(CreatePurposeGrantDtoBuilder b),
-  ]) = _$CreatePurposeGrantDto;
+  factory CreatePurposeGrantDto(
+      [void updates(CreatePurposeGrantDtoBuilder b)]) = _$CreatePurposeGrantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreatePurposeGrantDtoBuilder b) => b;
@@ -50,7 +54,7 @@ class _$CreatePurposeGrantDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreatePurposeGrantDto,
-    _$CreatePurposeGrantDto,
+    _$CreatePurposeGrantDto
   ];
 
   @override
@@ -76,6 +80,11 @@ class _$CreatePurposeGrantDtoSerializer
       object.purpose,
       specifiedType: const FullType(CreatePurposeGrantDtoPurposeEnum),
     );
+    yield r'valid_to';
+    yield serializers.serialize(
+      object.validTo,
+      specifiedType: const FullType(DateTime),
+    );
   }
 
   @override
@@ -84,11 +93,9 @@ class _$CreatePurposeGrantDtoSerializer
     CreatePurposeGrantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,6 +130,13 @@ class _$CreatePurposeGrantDtoSerializer
             specifiedType: const FullType(CreatePurposeGrantDtoPurposeEnum),
           ) as CreatePurposeGrantDtoPurposeEnum;
           result.purpose = valueDes;
+          break;
+        case r'valid_to':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.validTo = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -37,12 +37,18 @@ export interface IdentityInvitationIssueBody {
   capability_ceiling_ref: string;
 }
 
-/** IdentityInvitationIssuedDto. `expires_at` is server-issued, never a client constant. */
+/**
+ * IdentityInvitationIssuedWithLinkDto. `expires_at` is server-issued, never a
+ * client constant. `setup_link` is the one-time link (INV-SEC-218): present only
+ * on the first issue of an intent, held in component state, never persisted.
+ */
 export interface IdentityInvitationIssued {
   id: string;
   state: string;
   expires_at: string;
   version: number;
+  setup_link?: string;
+  link_shown?: boolean;
 }
 
 /** IdentityInvitationAcceptDto. The token never enters a query key or storage. */
@@ -56,6 +62,28 @@ export interface IdentityInvitationRevokeBody {
   expected_version: number;
 }
 
+/** IdentityInvitationReissueDto (POST /identity/invitations/:id/reissue, INV-SEC-221). */
+export interface IdentityInvitationReissueBody {
+  intent_id: string;
+  expected_version: number;
+}
+
+/** IdentityRecoveryLinkIssueDto (POST /identity/users/:userId/recovery-link, INV-SEC-220). */
+export interface IdentityRecoveryLinkBody {
+  intent_id: string;
+}
+
+/**
+ * IdentityRecoveryLinkIssuedDto. `recovery_link` is the one-time reset link:
+ * present only on the first call of an intent, held in component state, never
+ * persisted.
+ */
+export interface IdentityRecoveryLinkIssued {
+  user_id: string;
+  recovery_link?: string;
+  link_shown: boolean;
+}
+
 /** IdentityContextDto: ids only today; `display_name` is not yet emitted. */
 export interface IdentityContext {
   tenant_id: string;
@@ -65,7 +93,10 @@ export interface IdentityContext {
 
 export interface IdentityContextList {
   items: IdentityContext[];
+  /** False when the server holds more contexts than this page (at most 100). */
   complete: boolean;
+  /** School id to pass as the next cursor; null on the last page. */
+  next_cursor: string | null;
 }
 
 export interface IdentityContextSelectBody {

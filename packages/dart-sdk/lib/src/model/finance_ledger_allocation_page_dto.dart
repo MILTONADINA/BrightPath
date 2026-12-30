@@ -15,19 +15,18 @@ part 'finance_ledger_allocation_page_dto.g.dart';
 ///
 /// Properties:
 /// * [data]
-/// * [nextCursor]
+/// * [nextCursor] - Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
 /// * [complete]
 /// * [settlement]
 @BuiltValue()
 abstract class FinanceLedgerAllocationPageDto
     implements
-        Built<
-          FinanceLedgerAllocationPageDto,
-          FinanceLedgerAllocationPageDtoBuilder
-        > {
+        Built<FinanceLedgerAllocationPageDto,
+            FinanceLedgerAllocationPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<FinanceLedgerAllocationResponseDto> get data;
 
+  /// Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
 
@@ -39,9 +38,9 @@ abstract class FinanceLedgerAllocationPageDto
 
   FinanceLedgerAllocationPageDto._();
 
-  factory FinanceLedgerAllocationPageDto([
-    void updates(FinanceLedgerAllocationPageDtoBuilder b),
-  ]) = _$FinanceLedgerAllocationPageDto;
+  factory FinanceLedgerAllocationPageDto(
+          [void updates(FinanceLedgerAllocationPageDtoBuilder b)]) =
+      _$FinanceLedgerAllocationPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerAllocationPageDtoBuilder b) => b;
@@ -56,7 +55,7 @@ class _$FinanceLedgerAllocationPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerAllocationPageDto,
-    _$FinanceLedgerAllocationPageDto,
+    _$FinanceLedgerAllocationPageDto
   ];
 
   @override
@@ -70,9 +69,8 @@ class _$FinanceLedgerAllocationPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceLedgerAllocationResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(FinanceLedgerAllocationResponseDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -99,11 +97,9 @@ class _$FinanceLedgerAllocationPageDtoSerializer
     FinanceLedgerAllocationPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -121,9 +117,8 @@ class _$FinanceLedgerAllocationPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceLedgerAllocationResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinanceLedgerAllocationResponseDto)]),
           ) as BuiltList<FinanceLedgerAllocationResponseDto>;
           result.data.replace(valueDes);
           break;

@@ -19,14 +19,13 @@ import {
   isStandingPolicyBody,
   policyUnusable,
 } from './tertiary-policy-narrow.helper';
+import { toJsonObject } from './tertiary-json.helper';
 import { requireTransitionPolicies } from './tertiary-policy-store.helper';
 import {
   addCalendarDays,
   dateOnly,
   schoolLocalDate,
   standingDecisionAllowed,
-  type StandingEvidence,
-  type StandingRule,
 } from './tertiary-progression-rules.helper';
 import {
   resolveTertiaryCtx,
@@ -118,11 +117,7 @@ export class TertiaryProgressionService {
     );
     const rule = policies.standing.body;
     if (!isStandingPolicyBody(rule)) throw policyUnusable('standing');
-    const verdict = standingDecisionAllowed(
-      rule,
-      dto.evidence as Partial<StandingEvidence>,
-      dto,
-    );
+    const verdict = standingDecisionAllowed(rule, dto.evidence, dto);
     if (!verdict.ok) {
       await auditTertiaryRefusal(
         this.audit,
@@ -163,7 +158,7 @@ export class TertiaryProgressionService {
           outcome_code: dto.outcome_code,
           rule_version_id: policies.standing.id,
           calculation_version: rule.calculation_version,
-          evidence: dto.evidence as object,
+          evidence: toJsonObject(dto.evidence),
           reason: dto.reason,
           decided_by: ctx.actorId,
           support_start: dto.kind === 'PROBATION' ? dateOnly(today) : null,

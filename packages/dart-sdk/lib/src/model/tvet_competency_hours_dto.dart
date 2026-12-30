@@ -34,9 +34,9 @@ abstract class TvetCompetencyHoursDto
 
   TvetCompetencyHoursDto._();
 
-  factory TvetCompetencyHoursDto([
-    void updates(TvetCompetencyHoursDtoBuilder b),
-  ]) = _$TvetCompetencyHoursDto;
+  factory TvetCompetencyHoursDto(
+          [void updates(TvetCompetencyHoursDtoBuilder b)]) =
+      _$TvetCompetencyHoursDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyHoursDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$TvetCompetencyHoursDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyHoursDto,
-    _$TvetCompetencyHoursDto,
+    _$TvetCompetencyHoursDto
   ];
 
   @override
@@ -90,11 +90,9 @@ class _$TvetCompetencyHoursDtoSerializer
     TvetCompetencyHoursDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

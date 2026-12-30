@@ -20,10 +20,8 @@ part 'organization_communication_compositions_controller_compose201_response.g.d
 @BuiltValue()
 abstract class OrganizationCommunicationCompositionsControllerCompose201Response
     implements
-        Built<
-          OrganizationCommunicationCompositionsControllerCompose201Response,
-          OrganizationCommunicationCompositionsControllerCompose201ResponseBuilder
-        > {
+        Built<OrganizationCommunicationCompositionsControllerCompose201Response,
+            OrganizationCommunicationCompositionsControllerCompose201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,35 +36,33 @@ abstract class OrganizationCommunicationCompositionsControllerCompose201Response
 
   OrganizationCommunicationCompositionsControllerCompose201Response._();
 
-  factory OrganizationCommunicationCompositionsControllerCompose201Response([
-    void updates(
-      OrganizationCommunicationCompositionsControllerCompose201ResponseBuilder
-      b,
-    ),
-  ]) = _$OrganizationCommunicationCompositionsControllerCompose201Response;
+  factory OrganizationCommunicationCompositionsControllerCompose201Response(
+          [void updates(
+              OrganizationCommunicationCompositionsControllerCompose201ResponseBuilder
+                  b)]) =
+      _$OrganizationCommunicationCompositionsControllerCompose201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OrganizationCommunicationCompositionsControllerCompose201ResponseBuilder b,
-  ) => b;
+          OrganizationCommunicationCompositionsControllerCompose201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    OrganizationCommunicationCompositionsControllerCompose201Response
-  >
-  get serializer =>
-      _$OrganizationCommunicationCompositionsControllerCompose201ResponseSerializer();
+          OrganizationCommunicationCompositionsControllerCompose201Response>
+      get serializer =>
+          _$OrganizationCommunicationCompositionsControllerCompose201ResponseSerializer();
 }
 
 class _$OrganizationCommunicationCompositionsControllerCompose201ResponseSerializer
     implements
         PrimitiveSerializer<
-          OrganizationCommunicationCompositionsControllerCompose201Response
-        > {
+            OrganizationCommunicationCompositionsControllerCompose201Response> {
   @override
   final Iterable<Type> types = const [
     OrganizationCommunicationCompositionsControllerCompose201Response,
-    _$OrganizationCommunicationCompositionsControllerCompose201Response,
+    _$OrganizationCommunicationCompositionsControllerCompose201Response
   ];
 
   @override
@@ -110,11 +106,9 @@ class _$OrganizationCommunicationCompositionsControllerCompose201ResponseSeriali
     OrganizationCommunicationCompositionsControllerCompose201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +117,7 @@ class _$OrganizationCommunicationCompositionsControllerCompose201ResponseSeriali
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required OrganizationCommunicationCompositionsControllerCompose201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

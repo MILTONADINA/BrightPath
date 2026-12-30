@@ -96,7 +96,8 @@ function createStore() {
     Object.entries(where).every(([key, value]) => {
       if (value === undefined) return true;
       if (value !== null && typeof value === 'object') {
-        if ('in' in value) return (value as { in: unknown[] }).in.includes(row[key]);
+        if ('in' in value)
+          return (value as { in: unknown[] }).in.includes(row[key]);
         if ('not' in value) return row[key] !== (value as { not: unknown }).not;
       }
       return row[key] === value;
@@ -283,7 +284,11 @@ describe('US-32.2 application primitives (BP-RECRUITMENT-DATA-MINIMIZATION)', ()
       status: 'usable',
     });
     files.states.set('file-ok', { authorized: true, status: 'usable' });
-    for (const ref of ['file-quarantined', 'file-unauthorized', 'file-missing']) {
+    for (const ref of [
+      'file-quarantined',
+      'file-unauthorized',
+      'file-missing',
+    ]) {
       expect(
         await codeOf(
           withFiles.submit(
@@ -364,11 +369,7 @@ describe('US-32.2 application primitives (BP-RECRUITMENT-DATA-MINIMIZATION)', ()
     for (const id of [SUPERSEDED_REQUISITION, WITHDRAWN_REQUISITION]) {
       expect(
         await codeOf(
-          submit.submit(
-            actor,
-            id,
-            submission({ intent_id: randomUUID() }),
-          ),
+          submit.submit(actor, id, submission({ intent_id: randomUUID() })),
         ),
       ).toBe(ErrorCode.RECRUITMENT_REQUISITION_NOT_PUBLISHED);
     }
@@ -444,7 +445,8 @@ describe('US-32.2 application primitives (BP-RECRUITMENT-DATA-MINIMIZATION)', ()
     expect(
       new Set(
         audit.logAwait.mock.calls.map(
-          (call: unknown[]) => (call[0] as { resourceType: string }).resourceType,
+          (call: unknown[]) =>
+            (call[0] as { resourceType: string }).resourceType,
         ),
       ),
     ).toEqual(new Set(['recruitment_application']));

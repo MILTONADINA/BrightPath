@@ -19,9 +19,7 @@
  */
 
 export type AuditTreatment =
-  | 'ATOMIC_WITH_MUTATION'
-  | 'PRE_ATTEMPT_REQUIRED'
-  | 'PROFILE_ROUTINE';
+  'ATOMIC_WITH_MUTATION' | 'PRE_ATTEMPT_REQUIRED' | 'PROFILE_ROUTINE';
 
 export interface AuditClassDeclaration {
   /** Stable class id written to audit_logs.resource_type. */

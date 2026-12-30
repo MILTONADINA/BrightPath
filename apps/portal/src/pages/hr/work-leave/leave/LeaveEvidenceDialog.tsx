@@ -19,7 +19,7 @@ import {
   ListItemText,
 } from '@mui/material';
 import { classifyLeaveError, getLeaveEvidence, type LeaveErrorKind, type LeaveEvidenceView } from '@/lib/api/work-leave/leave';
-import { LEAVE_ERROR_COPY, TARGET_SX, dayOf } from './leave-ui';
+import { LEAVE_ERROR_COPY, TARGET_SX, dayOf } from './leave-ui.helpers';
 
 type EvidenceState =
   | { status: 'confirm' }

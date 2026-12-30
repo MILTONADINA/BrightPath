@@ -14,7 +14,8 @@ import {
   type HrEmploymentVersionRecord,
 } from '@/lib/api/hr-employments';
 import { classifyEmploymentError, type EmploymentError } from './employmentErrors';
-import { EmploymentEmpty, EmploymentErrorAlert, isoDate, wrapTextSx } from './EmploymentStatePanels';
+import { EmploymentEmpty, EmploymentErrorAlert } from './EmploymentStatePanels';
+import { isoDate, wrapTextSx } from './EmploymentStatePanels.helpers';
 import { useDraftIntent } from './useDraftIntent';
 import { validatePeriod, validateProof, validateReason, type FieldErrors } from './employmentForm';
 

@@ -25,6 +25,8 @@ import { UpdateConsentDto } from './dto/update-consent.dto';
 import { RequestDataExportDto } from './dto/request-data-export.dto';
 import { RequestDataErasureDto } from './dto/request-data-erasure.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { exportReplayView } from './gdpr-export-replay-view.helper';
 import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('GDPR')
@@ -48,7 +50,10 @@ export class GdprController {
     @Request() req: RoleScopedRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.gdprService.findConsentsByUser(userId, tenantId);
+    return this.gdprService.findConsentsByUser(userId, tenantId, {
+      actorUserId: requireActorId(req.user?.sub),
+      organizationScope: req.organizationScope,
+    });
   }
 
   @Post('consents')
@@ -64,6 +69,10 @@ export class GdprController {
       dto.consentType,
       dto.granted,
       tenantId,
+      {
+        actorUserId: requireActorId(req.user?.sub),
+        organizationScope: req.organizationScope,
+      },
     );
   }
 
@@ -76,7 +85,10 @@ export class GdprController {
     @Request() req: RoleScopedRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.gdprService.updateConsent(consentId, dto.granted, tenantId);
+    return this.gdprService.updateConsent(consentId, dto.granted, tenantId, {
+      actorUserId: requireActorId(req.user?.sub),
+      organizationScope: req.organizationScope,
+    });
   }
 
   // ============================================
@@ -86,6 +98,7 @@ export class GdprController {
   @Post('data-export')
   @ApiOperation({ summary: 'Request a data export for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ReplayedThrough(exportReplayView)
   async requestDataExport(
     @Body() dto: RequestDataExportDto,
     @Request() req: RoleScopedRequest,

@@ -14,14 +14,15 @@ export interface ProjectionRow {
 }
 
 export type MismatchDirection =
-  | 'projection_above_ledger'
-  | 'projection_below_ledger';
+  'projection_above_ledger' | 'projection_below_ledger';
 
 /**
  * FR-009: the projection must equal the signed ON_HAND ledger sum exactly.
  * Compared as decimals, never as floats, so 7.00 and 7 agree and 7.004 does not.
  */
-export function compareProjection(row: ProjectionRow): MismatchDirection | null {
+export function compareProjection(
+  row: ProjectionRow,
+): MismatchDirection | null {
   const projection = new Prisma.Decimal(row.projection);
   const ledger = new Prisma.Decimal(row.ledger);
   if (projection.eq(ledger)) return null;

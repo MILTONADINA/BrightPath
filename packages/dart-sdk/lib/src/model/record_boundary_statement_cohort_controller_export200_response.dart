@@ -20,10 +20,8 @@ part 'record_boundary_statement_cohort_controller_export200_response.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryStatementCohortControllerExport200Response
     implements
-        Built<
-          RecordBoundaryStatementCohortControllerExport200Response,
-          RecordBoundaryStatementCohortControllerExport200ResponseBuilder
-        > {
+        Built<RecordBoundaryStatementCohortControllerExport200Response,
+            RecordBoundaryStatementCohortControllerExport200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class RecordBoundaryStatementCohortControllerExport200Response
 
   RecordBoundaryStatementCohortControllerExport200Response._();
 
-  factory RecordBoundaryStatementCohortControllerExport200Response([
-    void updates(
-      RecordBoundaryStatementCohortControllerExport200ResponseBuilder b,
-    ),
-  ]) = _$RecordBoundaryStatementCohortControllerExport200Response;
+  factory RecordBoundaryStatementCohortControllerExport200Response(
+      [void updates(
+          RecordBoundaryStatementCohortControllerExport200ResponseBuilder
+              b)]) = _$RecordBoundaryStatementCohortControllerExport200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecordBoundaryStatementCohortControllerExport200ResponseBuilder b,
-  ) => b;
+          RecordBoundaryStatementCohortControllerExport200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecordBoundaryStatementCohortControllerExport200Response>
-  get serializer =>
-      _$RecordBoundaryStatementCohortControllerExport200ResponseSerializer();
+      get serializer =>
+          _$RecordBoundaryStatementCohortControllerExport200ResponseSerializer();
 }
 
 class _$RecordBoundaryStatementCohortControllerExport200ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecordBoundaryStatementCohortControllerExport200Response
-        > {
+            RecordBoundaryStatementCohortControllerExport200Response> {
   @override
   final Iterable<Type> types = const [
     RecordBoundaryStatementCohortControllerExport200Response,
-    _$RecordBoundaryStatementCohortControllerExport200Response,
+    _$RecordBoundaryStatementCohortControllerExport200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$RecordBoundaryStatementCohortControllerExport200ResponseSerializer
     RecordBoundaryStatementCohortControllerExport200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$RecordBoundaryStatementCohortControllerExport200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RecordBoundaryStatementCohortControllerExport200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$RecordBoundaryStatementCohortControllerExport200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundaryStatementExportResponseDto,
-            ),
+            specifiedType:
+                const FullType(RecordBoundaryStatementExportResponseDto),
           ) as RecordBoundaryStatementExportResponseDto;
           result.data.replace(valueDes);
           break;

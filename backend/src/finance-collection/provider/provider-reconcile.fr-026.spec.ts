@@ -285,6 +285,91 @@ describe('FR-026 provider intent reconciliation', () => {
     expect(check[check.length - 1].error_message).toBe('quarantined');
   });
 
+  it.each([
+    ['admitted scope', {}],
+    ['another tenant', { tenant_id: '77777777-7777-4777-8777-777777777777' }],
+    ['another school', { organization_id: SIBLING }],
+  ])(
+    'INV-MONEY-027: conflicting event attached to another intent respects %s',
+    async (_label, priorScope) => {
+      const h = reconcileHarness();
+      const prior = await indeterminate(h);
+      const eventId = 'status-repointed';
+      withStatus(h, () =>
+        Promise.resolve({
+          authenticated: true,
+          event: statusEvent(prior.effect_id, { provider_event_id: eventId }),
+        }),
+      );
+      await run(h, prior.id);
+      const priorRow = h.db.provider_intents.rows.find(
+        (r) => r.id === prior.id,
+      );
+      h.db.invoices.rows[0].total_amount = new Prisma.Decimal('3000.00');
+      const current = await indeterminate(h);
+      Object.assign(priorRow ?? {}, priorScope);
+      withStatus(h, () =>
+        Promise.resolve({
+          authenticated: true,
+          event: statusEvent(current.effect_id, { provider_event_id: eventId }),
+        }),
+      );
+      const out = await run(h, current.id);
+      expect(priorRow).toMatchObject({
+        state: 'settled',
+        evidence_conflict:
+          _label === 'admitted scope' ? 'contradictory_evidence' : null,
+      });
+      expect(h.db.provider_intents.updateMany).toHaveBeenLastCalledWith({
+        where: {
+          id: { in: [prior.id, current.id] },
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+        },
+        data: {
+          evidence_conflict: 'contradictory_evidence',
+          version: { increment: 1 },
+          updated_at: expect.any(Date),
+        },
+      });
+      expect(out.intent).toMatchObject({
+        state: 'indeterminate',
+        evidence_conflict: 'contradictory_evidence',
+        reserved: { amount: '1500.00', currency: 'KES' },
+      });
+      expect(out.conclusive).toBe(false);
+      expect(h.db.provider_evidence.rows).toHaveLength(1);
+      expect(h.db.provider_evidence.rows[0].provider_intent_id).toBe(prior.id);
+      expect(h.db.provider_settlements.rows).toHaveLength(1);
+      expect(h.db.provider_settlements.rows[0].provider_intent_id).toBe(
+        prior.id,
+      );
+      expect(h.initiateSpy).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('INV-MONEY-027: a rejected conflict write fails reconciliation instead of reporting success', async () => {
+    const h = reconcileHarness();
+    const res = await indeterminate(h);
+    const event = statusEvent(res.effect_id, { status: 'pending' });
+    withStatus(h, () => Promise.resolve({ authenticated: true, event }));
+    await run(h, res.id);
+    withStatus(h, () =>
+      Promise.resolve({
+        authenticated: true,
+        event: { ...event, status: 'succeeded' },
+      }),
+    );
+    h.db.provider_intents.updateMany.mockRejectedValueOnce(
+      new Error('conflict write failed'),
+    );
+    const auditCount = h.db.audit_logs.rows.length;
+    await expect(run(h, res.id)).rejects.toThrow('conflict write failed');
+    expect(h.db.audit_logs.rows).toHaveLength(auditCount);
+    expect(h.db.provider_evidence.rows).toHaveLength(1);
+    expect(h.db.provider_settlements.rows).toHaveLength(0);
+  });
+
   it('recorded success and failure evidence together stay quarantined, never settled or released', async () => {
     const h = reconcileHarness();
     const res = await indeterminate(h);

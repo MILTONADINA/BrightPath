@@ -14,22 +14,27 @@ part 'web_ceremony_elevation_dto.g.dart';
 /// Properties:
 /// * [purpose]
 /// * [expiresAt] - End of the 15-minute window.
+/// * [csrfToken] - Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.
 @BuiltValue()
 abstract class WebCeremonyElevationDto
     implements Built<WebCeremonyElevationDto, WebCeremonyElevationDtoBuilder> {
   @BuiltValueField(wireName: r'purpose')
   WebCeremonyElevationDtoPurposeEnum get purpose;
-  // enum purposeEnum {  ROLE_GRANT,  FACTOR_CHANGE,  TENANT_LIFECYCLE,  PLATFORM_ROLE_GRANT,  PLATFORM_TENANT_LIFECYCLE,  };
+  // enum purposeEnum {  ROLE_GRANT,  FACTOR_CHANGE,  TENANT_LIFECYCLE,  PLATFORM_ROLE_GRANT,  PLATFORM_TENANT_LIFECYCLE,  PLATFORM_RELEASE_CONTROL,  };
 
   /// End of the 15-minute window.
   @BuiltValueField(wireName: r'expires_at')
   DateTime get expiresAt;
 
+  /// Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.
+  @BuiltValueField(wireName: r'csrfToken')
+  String? get csrfToken;
+
   WebCeremonyElevationDto._();
 
-  factory WebCeremonyElevationDto([
-    void updates(WebCeremonyElevationDtoBuilder b),
-  ]) = _$WebCeremonyElevationDto;
+  factory WebCeremonyElevationDto(
+          [void updates(WebCeremonyElevationDtoBuilder b)]) =
+      _$WebCeremonyElevationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyElevationDtoBuilder b) => b;
@@ -44,7 +49,7 @@ class _$WebCeremonyElevationDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyElevationDto,
-    _$WebCeremonyElevationDto,
+    _$WebCeremonyElevationDto
   ];
 
   @override
@@ -65,6 +70,13 @@ class _$WebCeremonyElevationDtoSerializer
       object.expiresAt,
       specifiedType: const FullType(DateTime),
     );
+    if (object.csrfToken != null) {
+      yield r'csrfToken';
+      yield serializers.serialize(
+        object.csrfToken,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -73,11 +85,9 @@ class _$WebCeremonyElevationDtoSerializer
     WebCeremonyElevationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -105,6 +115,13 @@ class _$WebCeremonyElevationDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.expiresAt = valueDes;
+          break;
+        case r'csrfToken':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.csrfToken = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -151,6 +168,9 @@ class WebCeremonyElevationDtoPurposeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'PLATFORM_TENANT_LIFECYCLE')
   static const WebCeremonyElevationDtoPurposeEnum PLATFORM_TENANT_LIFECYCLE =
       _$webCeremonyElevationDtoPurposeEnum_PLATFORM_TENANT_LIFECYCLE;
+  @BuiltValueEnumConst(wireName: r'PLATFORM_RELEASE_CONTROL')
+  static const WebCeremonyElevationDtoPurposeEnum PLATFORM_RELEASE_CONTROL =
+      _$webCeremonyElevationDtoPurposeEnum_PLATFORM_RELEASE_CONTROL;
 
   static Serializer<WebCeremonyElevationDtoPurposeEnum> get serializer =>
       _$webCeremonyElevationDtoPurposeEnumSerializer;

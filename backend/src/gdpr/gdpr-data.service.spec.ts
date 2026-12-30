@@ -77,7 +77,12 @@ function makePrisma() {
     tenant_settings: { ...empty },
     parental_consents: { ...empty },
     student_medical_records: { findMany: jest.fn(medicalFindMany) },
-    security_audit_events: { create: jest.fn().mockResolvedValue({}) },
+    security_audit_events: {
+      create: jest.fn().mockResolvedValue({}),
+      // FR-015: no completed erasure holds restricted copies.
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    clinic_visits: { count: jest.fn().mockResolvedValue(0) },
   };
 }
 

@@ -6,8 +6,10 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -15,10 +17,6 @@ import {
   ChildConsentPolicyService,
 } from './child-consent-policy.service';
 import { UpdateChildConsentPolicyDto } from './dto/update-child-consent-policy.dto';
-
-interface AuthenticatedRequest {
-  user?: { sub?: string; tenant_id?: string };
-}
 
 /**
  * Tenant-admin configuration for the COPPA / GDPR-K child-consent policy. The
@@ -32,7 +30,7 @@ interface AuthenticatedRequest {
 export class ChildConsentPolicyController {
   constructor(private readonly service: ChildConsentPolicyService) {}
 
-  private tenantId(req: AuthenticatedRequest): string {
+  private tenantId(req: RoleScopedRequest): string {
     const tenantId = req.user?.tenant_id;
     if (!tenantId) {
       throw new DomainException(
@@ -44,15 +42,11 @@ export class ChildConsentPolicyController {
   }
 
   @Get()
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.ORG_ADMIN,
-  )
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.ORG_ADMIN)
   @ApiOperation({ summary: "Get the tenant's child-consent policy" })
   @ApiResponse({ status: 200, description: 'Policy returned' })
   async getPolicy(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ): Promise<ChildConsentPolicy> {
     return this.service.getPolicy(this.tenantId(req));
   }
@@ -62,9 +56,14 @@ export class ChildConsentPolicyController {
   @ApiOperation({ summary: "Update the tenant's child-consent policy" })
   @ApiResponse({ status: 200, description: 'Updated policy returned' })
   async updatePolicy(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() dto: UpdateChildConsentPolicyDto,
   ): Promise<ChildConsentPolicy> {
-    return this.service.updatePolicy(this.tenantId(req), dto);
+    assertTenantWideOrganizationScope(req.organizationScope);
+    return this.service.updatePolicy(
+      this.tenantId(req),
+      dto,
+      requireActorId(req.user?.sub),
+    );
   }
 }

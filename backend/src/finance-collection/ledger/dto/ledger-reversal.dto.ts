@@ -17,7 +17,10 @@ import {
 
 /** One explicit allocation to unwind as an appended fact. */
 export class FinanceLedgerUnwindLineDto {
-  @ApiProperty({ format: 'uuid', description: 'Obligation whose allocation is unwound' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Obligation whose allocation is unwound',
+  })
   @IsUUID()
   obligation_id!: string;
 
@@ -35,7 +38,10 @@ export class FinanceLedgerUnwindLineDto {
  * authenticated evidence through the provider seam, never through this DTO.
  */
 export class FinanceLedgerReversalRequestDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (ZERO_OR_ONE)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (ZERO_OR_ONE)',
+  })
   @IsUUID()
   intent_id!: string;
 

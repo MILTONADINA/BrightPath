@@ -194,6 +194,9 @@ describe('FR-011 invigilator lifecycle, replacement and policy', () => {
         invigilator_id: INV,
         to_status: 'assigned',
         operation: 'transition',
+        actor_user_id: ACTOR,
+        reason: 'Office allocation',
+        base_version: 1,
       };
       prisma.university_exam_invigilator_transitions.findFirst.mockResolvedValue(
         original,
@@ -453,13 +456,36 @@ describe('FR-011 invigilator lifecycle, replacement and policy', () => {
         id: TRANSITION,
         invigilator_id: INV,
         operation: 'replace',
+        to_status: 'replaced',
+        actor_user_id: ACTOR,
+        reason: 'Staff on leave',
+        base_version: 1,
       };
+      const successor = row({
+        id: REPLACEMENT,
+        staff_id: REPLACEMENT,
+        lifecycle_status: 'assigned',
+        replaces_invigilator_id: INV,
+      });
       prisma.university_exam_invigilator_transitions.findFirst.mockResolvedValue(
         recorded,
       );
+      prisma.university_exam_invigilators.findFirst.mockResolvedValueOnce(
+        successor,
+      );
+      // The replay answers the first write's body, rebuilt from the stored rows.
       await expect(
         replacement.replace(context, INV, replaceBody),
-      ).resolves.toBe(recorded);
+      ).resolves.toEqual({ replaced: recorded, replacement: successor });
+      expect(
+        prisma.university_exam_invigilators.findFirst.mock.calls.at(-1)?.[0],
+      ).toMatchObject({
+        where: { tenant_id: TENANT, replaces_invigilator_id: INV },
+      });
+      prisma.university_exam_invigilators.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        replacement.replace(context, INV, replaceBody),
+      ).rejects.toBeInstanceOf(NotFoundException);
       prisma.university_exam_invigilator_transitions.findFirst.mockResolvedValue(
         { ...recorded, operation: 'transition' },
       );

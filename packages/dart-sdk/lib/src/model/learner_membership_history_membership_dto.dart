@@ -24,10 +24,8 @@ part 'learner_membership_history_membership_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipHistoryMembershipDto
     implements
-        Built<
-          LearnerMembershipHistoryMembershipDto,
-          LearnerMembershipHistoryMembershipDtoBuilder
-        > {
+        Built<LearnerMembershipHistoryMembershipDto,
+            LearnerMembershipHistoryMembershipDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -60,9 +58,9 @@ abstract class LearnerMembershipHistoryMembershipDto
 
   LearnerMembershipHistoryMembershipDto._();
 
-  factory LearnerMembershipHistoryMembershipDto([
-    void updates(LearnerMembershipHistoryMembershipDtoBuilder b),
-  ]) = _$LearnerMembershipHistoryMembershipDto;
+  factory LearnerMembershipHistoryMembershipDto(
+          [void updates(LearnerMembershipHistoryMembershipDtoBuilder b)]) =
+      _$LearnerMembershipHistoryMembershipDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipHistoryMembershipDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$LearnerMembershipHistoryMembershipDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipHistoryMembershipDto,
-    _$LearnerMembershipHistoryMembershipDto,
+    _$LearnerMembershipHistoryMembershipDto
   ];
 
   @override
@@ -106,9 +104,8 @@ class _$LearnerMembershipHistoryMembershipDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        LearnerMembershipHistoryMembershipDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipHistoryMembershipDtoStatusEnum),
     );
     yield r'closed_reason';
     yield object.closedReason == null
@@ -116,8 +113,7 @@ class _$LearnerMembershipHistoryMembershipDtoSerializer
         : serializers.serialize(
             object.closedReason,
             specifiedType: const FullType.nullable(
-              LearnerMembershipHistoryMembershipDtoClosedReasonEnum,
-            ),
+                LearnerMembershipHistoryMembershipDtoClosedReasonEnum),
           );
     yield r'effective_from';
     yield serializers.serialize(
@@ -141,9 +137,8 @@ class _$LearnerMembershipHistoryMembershipDtoSerializer
     yield r'origin';
     yield serializers.serialize(
       object.origin,
-      specifiedType: const FullType(
-        LearnerMembershipHistoryMembershipDtoOriginEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipHistoryMembershipDtoOriginEnum),
     );
   }
 
@@ -153,11 +148,9 @@ class _$LearnerMembershipHistoryMembershipDtoSerializer
     LearnerMembershipHistoryMembershipDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -196,9 +189,8 @@ class _$LearnerMembershipHistoryMembershipDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipHistoryMembershipDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipHistoryMembershipDtoStatusEnum),
           ) as LearnerMembershipHistoryMembershipDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -206,8 +198,7 @@ class _$LearnerMembershipHistoryMembershipDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              LearnerMembershipHistoryMembershipDtoClosedReasonEnum,
-            ),
+                LearnerMembershipHistoryMembershipDtoClosedReasonEnum),
           ) as LearnerMembershipHistoryMembershipDtoClosedReasonEnum?;
           if (valueDes == null) continue;
           result.closedReason = valueDes;
@@ -238,9 +229,8 @@ class _$LearnerMembershipHistoryMembershipDtoSerializer
         case r'origin':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipHistoryMembershipDtoOriginEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipHistoryMembershipDtoOriginEnum),
           ) as LearnerMembershipHistoryMembershipDtoOriginEnum;
           result.origin = valueDes;
           break;
@@ -282,10 +272,11 @@ class LearnerMembershipHistoryMembershipDtoStatusEnum extends EnumClass {
       _$learnerMembershipHistoryMembershipDtoStatusEnum_closed;
 
   static Serializer<LearnerMembershipHistoryMembershipDtoStatusEnum>
-  get serializer => _$learnerMembershipHistoryMembershipDtoStatusEnumSerializer;
+      get serializer =>
+          _$learnerMembershipHistoryMembershipDtoStatusEnumSerializer;
 
   const LearnerMembershipHistoryMembershipDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipHistoryMembershipDtoStatusEnum> get values =>
       _$learnerMembershipHistoryMembershipDtoStatusEnumValues;
@@ -308,21 +299,22 @@ class LearnerMembershipHistoryMembershipDtoClosedReasonEnum extends EnumClass {
       _$learnerMembershipHistoryMembershipDtoClosedReasonEnum_withdrawn;
   @BuiltValueEnumConst(wireName: r'transferred_out')
   static const LearnerMembershipHistoryMembershipDtoClosedReasonEnum
-  transferredOut =
+      transferredOut =
       _$learnerMembershipHistoryMembershipDtoClosedReasonEnum_transferredOut;
 
   static Serializer<LearnerMembershipHistoryMembershipDtoClosedReasonEnum>
-  get serializer =>
-      _$learnerMembershipHistoryMembershipDtoClosedReasonEnumSerializer;
+      get serializer =>
+          _$learnerMembershipHistoryMembershipDtoClosedReasonEnumSerializer;
 
   const LearnerMembershipHistoryMembershipDtoClosedReasonEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipHistoryMembershipDtoClosedReasonEnum>
-  get values => _$learnerMembershipHistoryMembershipDtoClosedReasonEnumValues;
+      get values =>
+          _$learnerMembershipHistoryMembershipDtoClosedReasonEnumValues;
   static LearnerMembershipHistoryMembershipDtoClosedReasonEnum valueOf(
-    String name,
-  ) => _$learnerMembershipHistoryMembershipDtoClosedReasonEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipHistoryMembershipDtoClosedReasonEnumValueOf(name);
 }
 
 class LearnerMembershipHistoryMembershipDtoOriginEnum extends EnumClass {
@@ -340,10 +332,11 @@ class LearnerMembershipHistoryMembershipDtoOriginEnum extends EnumClass {
       _$learnerMembershipHistoryMembershipDtoOriginEnum_transferIn;
 
   static Serializer<LearnerMembershipHistoryMembershipDtoOriginEnum>
-  get serializer => _$learnerMembershipHistoryMembershipDtoOriginEnumSerializer;
+      get serializer =>
+          _$learnerMembershipHistoryMembershipDtoOriginEnumSerializer;
 
   const LearnerMembershipHistoryMembershipDtoOriginEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipHistoryMembershipDtoOriginEnum> get values =>
       _$learnerMembershipHistoryMembershipDtoOriginEnumValues;

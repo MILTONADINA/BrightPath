@@ -5,12 +5,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuditLogs } from "@/hooks/useAuditLogs";
 import { formatDistanceToNow } from "date-fns";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function AuditLogViewer() {
   const [action, setAction] = useState<string>();
   const [entityType, setEntityType] = useState<string>();
   
-  const { logs, isLoading } = useAuditLogs({ action, entity_type: entityType });
+  const { logs, isLoading, error } = useAuditLogs({ action, entity_type: entityType });
 
   return (
     <Card>
@@ -52,8 +53,12 @@ export function AuditLogViewer() {
             </Select>
           </Box>
 
-          {isLoading ? (
+          {error ? (
+            <ErrorState error={error} title="Audit logs unavailable" />
+          ) : isLoading ? (
             <div>Loading audit logs...</div>
+          ) : !logs || logs.length === 0 ? (
+            <Box component="p" sx={{ color: 'text.secondary' }}>No audit logs match these filters</Box>
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               {logs?.map((log) => (

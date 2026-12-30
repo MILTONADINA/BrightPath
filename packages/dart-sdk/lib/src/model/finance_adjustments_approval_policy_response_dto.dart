@@ -23,10 +23,8 @@ part 'finance_adjustments_approval_policy_response_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsApprovalPolicyResponseDto
     implements
-        Built<
-          FinanceAdjustmentsApprovalPolicyResponseDto,
-          FinanceAdjustmentsApprovalPolicyResponseDtoBuilder
-        > {
+        Built<FinanceAdjustmentsApprovalPolicyResponseDto,
+            FinanceAdjustmentsApprovalPolicyResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -54,9 +52,10 @@ abstract class FinanceAdjustmentsApprovalPolicyResponseDto
 
   FinanceAdjustmentsApprovalPolicyResponseDto._();
 
-  factory FinanceAdjustmentsApprovalPolicyResponseDto([
-    void updates(FinanceAdjustmentsApprovalPolicyResponseDtoBuilder b),
-  ]) = _$FinanceAdjustmentsApprovalPolicyResponseDto;
+  factory FinanceAdjustmentsApprovalPolicyResponseDto(
+          [void updates(
+              FinanceAdjustmentsApprovalPolicyResponseDtoBuilder b)]) =
+      _$FinanceAdjustmentsApprovalPolicyResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsApprovalPolicyResponseDtoBuilder b) =>
@@ -64,7 +63,8 @@ abstract class FinanceAdjustmentsApprovalPolicyResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceAdjustmentsApprovalPolicyResponseDto>
-  get serializer => _$FinanceAdjustmentsApprovalPolicyResponseDtoSerializer();
+      get serializer =>
+          _$FinanceAdjustmentsApprovalPolicyResponseDtoSerializer();
 }
 
 class _$FinanceAdjustmentsApprovalPolicyResponseDtoSerializer
@@ -73,7 +73,7 @@ class _$FinanceAdjustmentsApprovalPolicyResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsApprovalPolicyResponseDto,
-    _$FinanceAdjustmentsApprovalPolicyResponseDto,
+    _$FinanceAdjustmentsApprovalPolicyResponseDto
   ];
 
   @override
@@ -117,9 +117,8 @@ class _$FinanceAdjustmentsApprovalPolicyResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        FinanceAdjustmentsApprovalPolicyResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsApprovalPolicyResponseDtoStateEnum),
     );
     yield r'replayed';
     yield serializers.serialize(
@@ -134,11 +133,9 @@ class _$FinanceAdjustmentsApprovalPolicyResponseDtoSerializer
     FinanceAdjustmentsApprovalPolicyResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -199,8 +196,7 @@ class _$FinanceAdjustmentsApprovalPolicyResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceAdjustmentsApprovalPolicyResponseDtoStateEnum,
-            ),
+                FinanceAdjustmentsApprovalPolicyResponseDtoStateEnum),
           ) as FinanceAdjustmentsApprovalPolicyResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -243,22 +239,23 @@ class _$FinanceAdjustmentsApprovalPolicyResponseDtoSerializer
 class FinanceAdjustmentsApprovalPolicyResponseDtoStateEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'pending_approval')
   static const FinanceAdjustmentsApprovalPolicyResponseDtoStateEnum
-  pendingApproval =
+      pendingApproval =
       _$financeAdjustmentsApprovalPolicyResponseDtoStateEnum_pendingApproval;
   @BuiltValueEnumConst(wireName: r'approved')
   static const FinanceAdjustmentsApprovalPolicyResponseDtoStateEnum approved =
       _$financeAdjustmentsApprovalPolicyResponseDtoStateEnum_approved;
 
   static Serializer<FinanceAdjustmentsApprovalPolicyResponseDtoStateEnum>
-  get serializer =>
-      _$financeAdjustmentsApprovalPolicyResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsApprovalPolicyResponseDtoStateEnumSerializer;
 
   const FinanceAdjustmentsApprovalPolicyResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsApprovalPolicyResponseDtoStateEnum>
-  get values => _$financeAdjustmentsApprovalPolicyResponseDtoStateEnumValues;
+      get values =>
+          _$financeAdjustmentsApprovalPolicyResponseDtoStateEnumValues;
   static FinanceAdjustmentsApprovalPolicyResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$financeAdjustmentsApprovalPolicyResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$financeAdjustmentsApprovalPolicyResponseDtoStateEnumValueOf(name);
 }

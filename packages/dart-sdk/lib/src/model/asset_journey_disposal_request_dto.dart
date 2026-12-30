@@ -23,10 +23,8 @@ part 'asset_journey_disposal_request_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyDisposalRequestDto
     implements
-        Built<
-          AssetJourneyDisposalRequestDto,
-          AssetJourneyDisposalRequestDtoBuilder
-        > {
+        Built<AssetJourneyDisposalRequestDto,
+            AssetJourneyDisposalRequestDtoBuilder> {
   /// School-leaf organization id
   @BuiltValueField(wireName: r'organizationId')
   String get organizationId;
@@ -53,9 +51,9 @@ abstract class AssetJourneyDisposalRequestDto
 
   AssetJourneyDisposalRequestDto._();
 
-  factory AssetJourneyDisposalRequestDto([
-    void updates(AssetJourneyDisposalRequestDtoBuilder b),
-  ]) = _$AssetJourneyDisposalRequestDto;
+  factory AssetJourneyDisposalRequestDto(
+          [void updates(AssetJourneyDisposalRequestDtoBuilder b)]) =
+      _$AssetJourneyDisposalRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyDisposalRequestDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$AssetJourneyDisposalRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyDisposalRequestDto,
-    _$AssetJourneyDisposalRequestDto,
+    _$AssetJourneyDisposalRequestDto
   ];
 
   @override
@@ -124,11 +122,9 @@ class _$AssetJourneyDisposalRequestDtoSerializer
     AssetJourneyDisposalRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -167,9 +163,8 @@ class _$AssetJourneyDisposalRequestDtoSerializer
         case r'method':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetJourneyDisposalRequestDtoMethodEnum,
-            ),
+            specifiedType:
+                const FullType(AssetJourneyDisposalRequestDtoMethodEnum),
           ) as AssetJourneyDisposalRequestDtoMethodEnum;
           result.method = valueDes;
           break;

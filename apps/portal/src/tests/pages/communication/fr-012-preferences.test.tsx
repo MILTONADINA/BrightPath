@@ -126,7 +126,9 @@ describe('FR-012 CommunicationPreferencesPage', () => {
     renderPage();
     const toggle = await screen.findByRole('switch', { name: /Messages from the school/ });
     fireEvent.click(toggle);
-    expect(await screen.findByText('You are offline. Nothing was saved.')).toBeInTheDocument();
+    // INV-VERIFY-191: a lost answer is an unconfirmed save, never "Nothing was saved".
+    expect(await screen.findByText(/We could not confirm whether this was saved/)).toBeInTheDocument();
+    expect(screen.queryByText('You are offline. Nothing was saved.')).not.toBeInTheDocument();
     vi.mocked(setPreference).mockResolvedValueOnce(pref({ state: 'opted_out', version: 2 }));
     fireEvent.click(await screen.findByRole('switch', { name: /Messages from the school/ }));
     await waitFor(() => expect(setPreference).toHaveBeenCalledTimes(2));

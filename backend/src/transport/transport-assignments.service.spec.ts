@@ -84,8 +84,6 @@ describe('TransportAssignmentsService [PENDING MIGRATION — NOT DEPLOYED: trans
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => expect(service).toBeDefined());
-
   describe('assignStudentToRoute', () => {
     const ok = () => {
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });

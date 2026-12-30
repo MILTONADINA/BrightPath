@@ -46,6 +46,7 @@ import {
   requireExplicitCurrency,
   sameExplicitCurrency,
 } from '../../finance/currency-default';
+import { auditFactsTableFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 
 const uid = (prefix: number, n: number) =>
   `${String(prefix).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -400,6 +401,7 @@ describe('BP-FEE-ITEM-001 FR-014 create or supersede one fee item with exact cur
         count: jest.fn().mockResolvedValue(opts.inUse ?? 0),
       },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      ...auditFactsTableFake(),
     };
     const prisma = {
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),

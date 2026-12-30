@@ -49,9 +49,9 @@ abstract class LearnerMembershipHistoryDto
 
   LearnerMembershipHistoryDto._();
 
-  factory LearnerMembershipHistoryDto([
-    void updates(LearnerMembershipHistoryDtoBuilder b),
-  ]) = _$LearnerMembershipHistoryDto;
+  factory LearnerMembershipHistoryDto(
+          [void updates(LearnerMembershipHistoryDtoBuilder b)]) =
+      _$LearnerMembershipHistoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipHistoryDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$LearnerMembershipHistoryDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipHistoryDto,
-    _$LearnerMembershipHistoryDto,
+    _$LearnerMembershipHistoryDto
   ];
 
   @override
@@ -80,9 +80,8 @@ class _$LearnerMembershipHistoryDtoSerializer
     yield r'memberships';
     yield serializers.serialize(
       object.memberships,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LearnerMembershipHistoryMembershipDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LearnerMembershipHistoryMembershipDto)]),
     );
     yield r'memberships_complete';
     yield serializers.serialize(
@@ -92,16 +91,14 @@ class _$LearnerMembershipHistoryDtoSerializer
     yield r'decisions';
     yield serializers.serialize(
       object.decisions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LearnerMembershipDecisionViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LearnerMembershipDecisionViewDto)]),
     );
     yield r'corrections';
     yield serializers.serialize(
       object.corrections,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LearnerMembershipCorrectionViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LearnerMembershipCorrectionViewDto)]),
     );
     yield r'corrections_complete';
     yield serializers.serialize(
@@ -128,11 +125,9 @@ class _$LearnerMembershipHistoryDtoSerializer
     LearnerMembershipHistoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -150,9 +145,8 @@ class _$LearnerMembershipHistoryDtoSerializer
         case r'memberships':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LearnerMembershipHistoryMembershipDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LearnerMembershipHistoryMembershipDto)]),
           ) as BuiltList<LearnerMembershipHistoryMembershipDto>;
           result.memberships.replace(valueDes);
           break;
@@ -166,18 +160,16 @@ class _$LearnerMembershipHistoryDtoSerializer
         case r'decisions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LearnerMembershipDecisionViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LearnerMembershipDecisionViewDto)]),
           ) as BuiltList<LearnerMembershipDecisionViewDto>;
           result.decisions.replace(valueDes);
           break;
         case r'corrections':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LearnerMembershipCorrectionViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LearnerMembershipCorrectionViewDto)]),
           ) as BuiltList<LearnerMembershipCorrectionViewDto>;
           result.corrections.replace(valueDes);
           break;

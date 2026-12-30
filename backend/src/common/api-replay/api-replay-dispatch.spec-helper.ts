@@ -97,11 +97,7 @@ export function interceptor(
   db: FakeReplayDb,
   config: object = admitted,
 ): ApiReplayDispatchInterceptor {
-  return new ApiReplayDispatchInterceptor(
-    db as never,
-    new Reflector(),
-    config as never,
-  );
+  return new ApiReplayDispatchInterceptor(db as never, new Reflector(), config);
 }
 
 export async function run(

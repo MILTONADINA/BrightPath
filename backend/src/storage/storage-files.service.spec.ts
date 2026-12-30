@@ -1,5 +1,9 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
 import { StorageFilesService } from './storage-files.service';
+import { servableStorageRecord } from './storage-servable.spec-helper';
 import {
   StorageTransferErrorCode,
   StorageTransferException,
@@ -11,13 +15,30 @@ describe('StorageFilesService', () => {
   const download = jest.fn();
   const getPublicUrl = jest.fn();
   const from = jest.fn(() => ({ upload, download, getPublicUrl }));
-  const prisma = { profiles: { findUnique: jest.fn() } };
+  const prisma = {
+    profiles: { findUnique: jest.fn() },
+    file_upload_intents: { findFirst: jest.fn() },
+    file_records: {
+      findFirst: async () =>
+        servableStorageRecord('tenant-1/attachment/2026/x.pdf'),
+    },
+  };
   const supabase = { getClient: () => ({ storage: { from } }) };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks();
-    service = new StorageFilesService(prisma as never, supabase as never);
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        StorageFilesService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: SupabaseService, useValue: supabase },
+      ],
+    }).compile();
+    service = moduleRef.get(StorageFilesService);
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    prisma.file_upload_intents.findFirst.mockResolvedValue({
+      path: 'tenant-1/attachment/2026/x.pdf',
+    });
   });
 
   describe('upload (FR-012: disabled legacy client-path route)', () => {
@@ -38,53 +59,92 @@ describe('StorageFilesService', () => {
     });
   });
 
-  describe('download', () => {
+  describe('download (INV-AUTHZ-055: reservation-derived key)', () => {
+    const RID = '6f1d2c4e-8a9b-4c3d-9e2f-1a2b3c4d5e6f';
+    const CALLER = {
+      tenantId: 'tenant-1',
+      scope: { tenantWide: false, organizationIds: ['school-1'] },
+    };
     const blob = {
       arrayBuffer: async () => new TextEncoder().encode('data').buffer,
       type: 'application/pdf',
     };
 
-    it('rejects an unsupported bucket', async () => {
-      await expect(
-        service.download('u1', 'evil', 'tenant-1/x'),
-      ).rejects.toBeInstanceOf(BadRequestException);
-    });
+    it.each(['evil', 'uploads', 'shared-resources'])(
+      'rejects a caller-supplied bucket %s even with a valid reservation identifier',
+      async (bucket) => {
+        await expect(
+          service.download(CALLER, { reservationId: RID, bucket }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(prisma.file_upload_intents.findFirst).not.toHaveBeenCalled();
+        expect(from).not.toHaveBeenCalled();
+        expect(download).not.toHaveBeenCalled();
+      },
+    );
 
-    it('refuses a path outside the caller tenant prefix (cross-tenant)', async () => {
-      await expect(
-        service.download('u1', 'shared-resources', 'tenant-2/secret.pdf'),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(download).not.toHaveBeenCalled();
-    });
+    it.each([
+      'tenant-2/secret.pdf',
+      'tenant-1/attachment/2026/x.pdf',
+      'tenant-1/../tenant-2/secret.pdf',
+      'tenant-1/%2e%2e/tenant-2/secret.pdf',
+      'tenant-1/%2f../tenant-2/secret.pdf',
+      'tenant-1//secret.pdf',
+      '/tenant-1/secret.pdf',
+      'tenant-1/..\\tenant-2/secret.pdf',
+    ])(
+      'rejects a caller-supplied path %s before lookup or storage',
+      async (path) => {
+        await expect(
+          service.download(CALLER, { reservationId: RID, path }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(prisma.file_upload_intents.findFirst).not.toHaveBeenCalled();
+        expect(from).not.toHaveBeenCalled();
+        expect(download).not.toHaveBeenCalled();
+      },
+    );
 
-    it('rejects a `..` path-traversal that would escape the tenant prefix', async () => {
-      // tenant-1/../tenant-2/obj passes startsWith('tenant-1/') but normalizes
-      // to tenant-2/obj — must be blocked before it reaches storage.
-      await expect(
-        service.download(
-          'u1',
-          'shared-resources',
-          'tenant-1/../tenant-2/secret.pdf',
-        ),
-      ).rejects.toBeInstanceOf(BadRequestException);
+    it.each([
+      'tenant-2/secret.pdf',
+      'tenant-1/../tenant-2/secret.pdf',
+      'tenant-1/%2e%2e/tenant-2/secret.pdf',
+      'tenant-1/%2f../tenant-2/secret.pdf',
+      'tenant-1//secret.pdf',
+      '/tenant-1/secret.pdf',
+      'tenant-1/..\\tenant-2/secret.pdf',
+    ])(
+      '404s a reservation containing an unsafe stored path %s',
+      async (path) => {
+        prisma.file_upload_intents.findFirst.mockResolvedValue({ path });
+        await expect(service.download(CALLER, RID)).rejects.toBeInstanceOf(
+          NotFoundException,
+        );
+        expect(from).not.toHaveBeenCalled();
+        expect(download).not.toHaveBeenCalled();
+      },
+    );
+
+    it('404s and never reads storage when no in-scope reservation matches', async () => {
+      prisma.file_upload_intents.findFirst.mockResolvedValue(null);
+      await expect(service.download(CALLER, RID)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
       expect(download).not.toHaveBeenCalled();
     });
 
     it('404s when the object is missing', async () => {
       download.mockResolvedValue({ data: null, error: { message: 'nope' } });
-      await expect(
-        service.download('u1', 'shared-resources', 'tenant-1/x.pdf'),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.download(CALLER, RID)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
 
-    it('streams a tenant-owned object with a safe content type', async () => {
+    it('streams the reservation object from the server bucket with a safe type', async () => {
       download.mockResolvedValue({ data: blob, error: null });
-      const res = await service.download(
-        'u1',
-        'shared-resources',
-        'tenant-1/resources/x.pdf',
+      const res = await service.download(CALLER, RID);
+      expect(from).toHaveBeenCalledWith('file-promoted');
+      expect(download).toHaveBeenCalledWith(
+        'tenant-1/attachment/2026/x.pdf/promoted',
       );
-      expect(download).toHaveBeenCalledWith('tenant-1/resources/x.pdf');
       expect(Buffer.isBuffer(res.buffer)).toBe(true);
       expect(res.contentType).toBe('application/pdf');
     });
@@ -96,9 +156,9 @@ describe('StorageFilesService', () => {
         data: { ...blob, size: 51 * 1024 * 1024 },
         error: null,
       });
-      await expect(
-        service.download('u1', 'shared-resources', 'tenant-1/huge.bin'),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(service.download(CALLER, RID)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
     });
 
     it('neutralises a stored text/html type (stored-XSS guard)', async () => {
@@ -109,11 +169,7 @@ describe('StorageFilesService', () => {
         },
         error: null,
       });
-      const res = await service.download(
-        'u1',
-        'shared-resources',
-        'tenant-1/evil.html',
-      );
+      const res = await service.download(CALLER, RID);
       expect(res.contentType).toBe('application/octet-stream');
     });
   });

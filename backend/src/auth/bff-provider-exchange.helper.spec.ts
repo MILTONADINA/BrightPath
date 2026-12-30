@@ -1,3 +1,4 @@
+import { releaseAuthorityUnavailable } from '../common/guards/release-admission.guard';
 import { createServer, type Server } from 'node:http';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
@@ -156,7 +157,7 @@ describe('BFF provider exchange through a disposable local HTTP transport fixtur
   ])('fails closed without leaking or repeating after %s', async (failure) => {
     mode = failure;
     await expect(exchange.refresh('private-old-refresh')).rejects.toMatchObject(
-      { status: 503, message: 'Identity provider is unavailable' },
+      { status: 503, message: releaseAuthorityUnavailable().message },
     );
     expect(transport).toHaveBeenCalledTimes(1);
     expect(seen).toHaveLength(1);
@@ -200,7 +201,7 @@ describe('BFF provider exchange through a disposable local HTTP transport fixtur
     transport.mockRejectedValue(new Error('private-refresh-secret'));
     await expect(
       exchange.refresh('private-refresh-secret'),
-    ).rejects.toMatchObject({ message: 'Identity provider is unavailable' });
+    ).rejects.toMatchObject({ message: releaseAuthorityUnavailable().message });
     expect(transport).toHaveBeenCalledTimes(1);
   });
 

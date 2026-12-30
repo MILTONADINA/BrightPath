@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -48,6 +48,7 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { ConsentDialog } from '@/pages/parent/ConsentDialog';
+import type { ConsentRecordWithStudent } from '@/hooks/useParentalConsent';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -60,20 +61,31 @@ const consentTypes = [
 ];
 
 describe('ConsentDialog', () => {
-  it('renders without crashing with open=false', () => {
-    const { container } = wrap(
+  it('submits every consent type for the student with its current grant, then closes', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const onOpenChange = vi.fn();
+    const granted: ConsentRecordWithStudent = {
+      id: 'c1', student_id: 's1', parent_id: 'u1', consent_type: 'data', granted: true, document_version: 'v1',
+    };
+    const { getByText, queryByText } = wrap(
       <ConsentDialog
-        open={false}
-        onOpenChange={vi.fn()}
+        open={true}
+        onOpenChange={onOpenChange}
         studentId="s1"
         studentName="Jane Doe"
-        currentConsents={[]}
+        currentConsents={[granted]}
         consentTypes={consentTypes}
-        onSubmit={vi.fn()}
+        onSubmit={onSubmit}
         isLoading={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByText(/Required consents must be granted/i)).toBeNull();
+    fireEvent.click(getByText('Save Preferences'));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(onSubmit).toHaveBeenCalledWith([
+      { student_id: 's1', consent_type: 'photo', granted: false },
+      { student_id: 's1', consent_type: 'data', granted: true },
+    ]);
   });
 
   it('renders dialog with student name in title when open', () => {

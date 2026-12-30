@@ -9,6 +9,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 import 'sync_queue_extended_helpers.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 void main() {
   late FakeSecureStorage storage;
@@ -16,7 +17,7 @@ void main() {
 
   setUp(() async {
     storage = FakeSecureStorage();
-    manager = SyncQueueManager(storage: storage);
+    manager = isolatedSyncQueue(storage: storage);
     await manager.init();
   });
 
@@ -48,7 +49,7 @@ void main() {
       await manager.enqueue(makeOp(id: 'op-2', entityId: 'ent-2'));
       await manager.markConflicted('op-2', 'conflict reason');
 
-      final manager2 = SyncQueueManager(storage: storage);
+      final manager2 = isolatedSyncQueue(storage: storage);
       await manager2.init();
 
       expect(manager2.failedCount, 1);

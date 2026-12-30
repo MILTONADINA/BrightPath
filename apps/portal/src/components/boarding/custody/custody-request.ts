@@ -12,6 +12,7 @@
  * codes may arrive flat (`BED_TAKEN`) or dotted (`BOARDING.ROLL_CALL.STALE_ROSTER`);
  * `codeIs` matches on the final segment so both forms work.
  */
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 export interface CustodyIntent {
   intentId: string;
@@ -58,7 +59,14 @@ export type CustodyErrorKind =
   | 'unavailable'
   | 'refused';
 
-const DENIED = ['FORBIDDEN', 'NOT_FOUND', 'UNAUTHORIZED', 'BOARDING_CAPABILITY_REQUIRED'];
+// OPERATION.NOT_PERMITTED: the registered RolesGuard role refusal (BP-ERROR-CONTRACT-001).
+const DENIED = [
+  'FORBIDDEN',
+  'OPERATION.NOT_PERMITTED',
+  'NOT_FOUND',
+  'UNAUTHORIZED',
+  'BOARDING_CAPABILITY_REQUIRED',
+];
 const UNAVAILABLE = [
   'RELEASE_AUTHORITY_UNAVAILABLE',
   'RELEASE.AUTHORITY.UNAVAILABLE',
@@ -87,6 +95,8 @@ export function classifyCustodyError(error: unknown): { kind: CustodyErrorKind; 
   if (NOT_CONFIRMED.includes(code)) return { kind: 'not_confirmed', code };
   if (DENIED.includes(code)) return { kind: 'denied', code };
   if (UNAVAILABLE.includes(code)) return { kind: 'unavailable', code };
+  // INV-VERIFY-191: a 408 or a 5xx with an unregistered code may have landed.
+  if (isSaveOutcomeUnknown(error)) return { kind: 'not_confirmed', code };
   return { kind: 'refused', code };
 }
 

@@ -1,7 +1,10 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { FinanceAdjustmentsOperation, type FinanceAdjustmentsPrincipal } from './finance-adjustments-admission.guard';
+import {
+  FinanceAdjustmentsOperation,
+  type FinanceAdjustmentsPrincipal,
+} from './finance-adjustments-admission.guard';
 import { FinanceAdjustmentsActor } from './finance-adjustments-principal.decorator';
 import { FinanceAdjustmentsControllerDocs } from './finance-adjustments-swagger.helper';
 import { FinanceCorrectionsReadService } from './finance-corrections-read.service';
@@ -26,7 +29,10 @@ export class FinanceCorrectionsController {
   @Get('corrections')
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
   @FinanceAdjustmentsOperation('finance.correction.list')
-  @ApiOperation({ summary: 'List corrections in the caller school (keyset page, limit 1..100)' })
+  @ApiOperation({
+    summary:
+      'List corrections in the caller school (keyset page, limit 1..100)',
+  })
   @ApiOkResponse({ type: FinanceAdjustmentsCorrectionListResponseDto })
   list(
     @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,
@@ -38,7 +44,10 @@ export class FinanceCorrectionsController {
   @Get('corrections/:id')
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
   @FinanceAdjustmentsOperation('finance.correction.get')
-  @ApiOperation({ summary: 'Read one correction in the caller school, with its source remaining value' })
+  @ApiOperation({
+    summary:
+      'Read one correction in the caller school, with its source remaining value',
+  })
   @ApiOkResponse({ type: FinanceAdjustmentsCorrectionDetailDto })
   get(
     @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,

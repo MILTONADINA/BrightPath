@@ -28,9 +28,9 @@ abstract class RoleGrantListResponseDto
 
   RoleGrantListResponseDto._();
 
-  factory RoleGrantListResponseDto([
-    void updates(RoleGrantListResponseDtoBuilder b),
-  ]) = _$RoleGrantListResponseDto;
+  factory RoleGrantListResponseDto(
+          [void updates(RoleGrantListResponseDtoBuilder b)]) =
+      _$RoleGrantListResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RoleGrantListResponseDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$RoleGrantListResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     RoleGrantListResponseDto,
-    _$RoleGrantListResponseDto,
+    _$RoleGrantListResponseDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$RoleGrantListResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RoleGrantListItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(RoleGrantListItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$RoleGrantListResponseDtoSerializer
     RoleGrantListResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$RoleGrantListResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RoleGrantListItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(RoleGrantListItemDto)]),
           ) as BuiltList<RoleGrantListItemDto>;
           result.data.replace(valueDes);
           break;

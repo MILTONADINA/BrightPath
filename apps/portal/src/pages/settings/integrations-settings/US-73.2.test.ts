@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies the backend OAuth return route is the route the portal route table mounts and the app has no basename.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

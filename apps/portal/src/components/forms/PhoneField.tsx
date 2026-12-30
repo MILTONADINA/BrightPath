@@ -77,6 +77,7 @@ export const PhoneField = forwardRef<HTMLInputElement, PhoneFieldProps>(
             placeholder={selectedCountry.format}
             className={className}
             aria-invalid={!!error}
+            aria-required={required || undefined}
             aria-describedby={error ? `${props.id}-error` : hint ? `${props.id}-hint` : undefined}
             {...props}
           />

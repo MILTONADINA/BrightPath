@@ -20,10 +20,8 @@ part 'transfers_controller_admit201_response.g.dart';
 @BuiltValue()
 abstract class TransfersControllerAdmit201Response
     implements
-        Built<
-          TransfersControllerAdmit201Response,
-          TransfersControllerAdmit201ResponseBuilder
-        > {
+        Built<TransfersControllerAdmit201Response,
+            TransfersControllerAdmit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class TransfersControllerAdmit201Response
 
   TransfersControllerAdmit201Response._();
 
-  factory TransfersControllerAdmit201Response([
-    void updates(TransfersControllerAdmit201ResponseBuilder b),
-  ]) = _$TransfersControllerAdmit201Response;
+  factory TransfersControllerAdmit201Response(
+          [void updates(TransfersControllerAdmit201ResponseBuilder b)]) =
+      _$TransfersControllerAdmit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransfersControllerAdmit201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$TransfersControllerAdmit201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TransfersControllerAdmit201Response,
-    _$TransfersControllerAdmit201Response,
+    _$TransfersControllerAdmit201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$TransfersControllerAdmit201ResponseSerializer
     TransfersControllerAdmit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +123,8 @@ class _$TransfersControllerAdmit201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipTransferAdmitResultDto,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipTransferAdmitResultDto),
           ) as LearnerMembershipTransferAdmitResultDto;
           result.data.replace(valueDes);
           break;

@@ -1,4 +1,5 @@
 ﻿import { useState } from "react";
+import { downloadCsv } from '@/lib/exports/portal-export';
 import { useNavigate } from "react-router-dom";
 import { downloadDayLabel } from "@/lib/utils/download";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -19,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
 import { useBursarStats, useRecentPayments, useOutstandingAccounts, useSendPaymentReminder, Invoice, Payment } from "@/hooks/useBursar";
-import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { buildCsv } from '@/lib/csv/serializeCsv';
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { isPastDueDay, tenantToday } from "@/lib/date/tenant-day";
 import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
@@ -77,18 +78,8 @@ export default function BursarDashboard() {
     // Currency is a column, not an assumption: an amount without its unit is not a
     // sum of money, and this file is opened in a spreadsheet away from the UI.
       const header = ["Student", "Admission", "Method", "Reference", "Amount", "Currency", "Date"];
-      const csv = [header, ...rows]
-        .map((r) => r.map((c) => `"${String(neutralizeSpreadsheetValue(c)).replace(/"/g, '""')}"`).join(","))
-        .join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `bursar-payments-${downloadDayLabel()}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      const csv = buildCsv([header, ...rows], { lineEnding: '\n' });
+      downloadCsv(csv, `bursar-payments-${downloadDayLabel()}.csv`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Payment export failed");
     } finally {

@@ -83,6 +83,34 @@ may be written by SQL.
    (FR-005), so the case can only prove the client denial (redirect away from `/it/dashboard`).
 4. Alumni and billing: rerun and record the path that `route_access` names; the table at this head admits both.
 
+## Journey changes applied (2026-11-27, test and seed side only)
+
+Driven by the 2026-11-26 re-record on dev d069a2e2a2 (class (b) failures). No product code changed.
+
+- Transport (`full-school-ops-b-transport.ts`), asset journeys and stock advisories (`full-school-ops-b-assets.ts`)
+  and ICT (`full-school-ops-b-ict.ts`): titled `NOT_PROVEN`; each asserts the user is sent to `/admin/dashboard`
+  without the product screen, and the server refusal (`e2e/not-proven-refusal.ts`). Asset journey reads answer
+  404 `RELEASE.OPERATION.DISABLED` in every runtime (AssetJourneyAdmissionGuard). Transport and ICT reads are
+  asserted to answer the registered disabled response the specs name; a runtime whose release gate only reports an
+  unlisted binding serves them, and that run fails the server half (the enforcing-gate item handled elsewhere).
+- Operator commercial offers (`full-commercial-platform.spec.ts`): `NOT_PROVEN: BP-SAAS-CATALOG-001`, asserts 403.
+  The re-record logged the 403 from `RolesGuard` (`ROLE_INSUFFICIENT`), before the `saas.catalog.manage` check this
+  document traced; either way no operator holds the read in release 1.
+- Alumni: the re-record answered recommendation 4 above. No `route_access` denial: the route table admits `admin`, and the
+  bounce is the server's events capability refusal (403 `ALUMNI.EVENT.CAPABILITY_REQUIRED`). The journey is
+  `NOT_PROVEN: BP-BLUEPRINT-0700-001` and pins what the user sees. Portal finding (not fixed, product code):
+  `apps/portal/src/pages/alumni/AlumniManager.tsx:47-55` shows the generic "Failed to load" error state for that
+  refusal, with a retry that cannot succeed, instead of a clear denied state; the code is also unregistered in the
+  error envelope (`backend/src/alumni/alumni-event-capability.guard.ts:94`, logged as `registry_unknown_code`).
+- Announcements and message edit/retract (`full-communication.spec.ts`): `NOT_PROVEN`; the administrator's publish
+  and history reads answer 404 `RELEASE.OPERATION.DISABLED` (DurableProcessAdmissionGuard, no comms operation is
+  admitted); the teacher is sent to `/teacher/home`.
+- Seed: `deploy/selfhost/seed/e2e-principals-p7.sql` kinds 40-44 add conduct, library, transport, asset and stock
+  fixtures (data only: still no grant, role, purpose grant or capability is written, as "Seed" above requires).
+  The conduct case list shows only leaves where the caller holds a conduct purpose grant (feature 60 FR-008) and no
+  product route issues one to the administrator, so the conduct journeys are declared but are expected to find no
+  case until that grant source is decided.
+
 ## Open questions
 
 1. Feature 45 FR-002 / feature 50: the `admin` and `school_admin` labels own the whole `/alumni` tree (directory,

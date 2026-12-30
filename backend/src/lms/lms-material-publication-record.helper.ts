@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { LMS_AUDIENCE_RULE_VERSION } from './lms-content.helper';
 import type { PublicationState } from './lms-content.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 interface MaterialAnchorRow {
   id: string;
@@ -56,7 +57,7 @@ export async function recordPublicationVersion(
       intent_id: input.intentId ?? randomUUID(),
     },
   });
-  await tx.audit_logs.create({
+  await writeAuditWithFact(tx, {
     data: {
       tenant_id: material.tenant_id,
       user_id: input.actorId,

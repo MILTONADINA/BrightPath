@@ -39,9 +39,9 @@ abstract class AlumniEventOpsFeedbackDto
 
   AlumniEventOpsFeedbackDto._();
 
-  factory AlumniEventOpsFeedbackDto([
-    void updates(AlumniEventOpsFeedbackDtoBuilder b),
-  ]) = _$AlumniEventOpsFeedbackDto;
+  factory AlumniEventOpsFeedbackDto(
+          [void updates(AlumniEventOpsFeedbackDtoBuilder b)]) =
+      _$AlumniEventOpsFeedbackDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventOpsFeedbackDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$AlumniEventOpsFeedbackDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventOpsFeedbackDto,
-    _$AlumniEventOpsFeedbackDto,
+    _$AlumniEventOpsFeedbackDto
   ];
 
   @override
@@ -85,9 +85,8 @@ class _$AlumniEventOpsFeedbackDtoSerializer
     yield r'answers';
     yield serializers.serialize(
       object.answers,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniEventOpsFeedbackAnswerDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AlumniEventOpsFeedbackAnswerDto)]),
     );
   }
 
@@ -97,11 +96,9 @@ class _$AlumniEventOpsFeedbackDtoSerializer
     AlumniEventOpsFeedbackDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -140,9 +137,8 @@ class _$AlumniEventOpsFeedbackDtoSerializer
         case r'answers':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniEventOpsFeedbackAnswerDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AlumniEventOpsFeedbackAnswerDto)]),
           ) as BuiltList<AlumniEventOpsFeedbackAnswerDto>;
           result.answers.replace(valueDes);
           break;

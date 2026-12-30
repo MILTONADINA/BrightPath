@@ -3,8 +3,8 @@
 // BFF_SESSION is rejected before any handler (business effect) runs.
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { DomainException } from '../../common/errors/domain.exception';
-import { ErrorCode } from '../../common/errors/error-codes';
+import { ServiceUnavailableException } from '@nestjs/common';
+import { releaseAuthorityUnavailable } from '../../common/guards/release-admission.guard';
 import {
   CredentialChannelGuard,
   CREDENTIAL_CHANNEL_OPERATION_KEY,
@@ -49,10 +49,10 @@ describe('BP-BLUEPRINT-0008-001 FR-010 credential channel guard', () => {
     } catch (e) {
       thrown = e;
     }
-    expect(thrown).toBeInstanceOf(DomainException);
-    expect((thrown as DomainException).getStatus()).toBe(503);
-    expect((thrown as DomainException).code).toBe(
-      ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE,
+    expect(thrown).toBeInstanceOf(ServiceUnavailableException);
+    expect((thrown as ServiceUnavailableException).getStatus()).toBe(503);
+    expect((thrown as ServiceUnavailableException).getResponse()).toEqual(
+      releaseAuthorityUnavailable().getResponse(),
     );
 
     // A spoofed channel header/claim cannot turn a Bearer into BFF_SESSION.
@@ -61,7 +61,7 @@ describe('BP-BLUEPRINT-0008-001 FR-010 credential channel guard', () => {
       headers: { 'x-credential-channel': 'BFF_SESSION' },
     };
     expect(() => guard.canActivate(ctx(spoof, 'students.list'))).toThrow(
-      DomainException,
+      ServiceUnavailableException,
     );
 
     // The validated cookie session is admitted.

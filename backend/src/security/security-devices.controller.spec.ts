@@ -73,12 +73,9 @@ describe('SecurityDevicesController', () => {
       req,
     );
     expect(r).toEqual({ isTrusted: true });
-    expect(devices.check).toHaveBeenCalledWith(
-      'user-1',
-      'fp-1',
-      'tenant-1',
-      { fingerprint: 'fp-1' },
-    );
+    expect(devices.check).toHaveBeenCalledWith('user-1', 'fp-1', 'tenant-1', {
+      fingerprint: 'fp-1',
+    });
   });
 
   // Feature 80 FR-019 / BP-NATIVE-SECURITY-AC-001 (D4 anchor).
@@ -88,7 +85,9 @@ describe('SecurityDevicesController', () => {
         upsert: jest.fn().mockResolvedValue({ id: 'd-9', user_id: 'user-1' }),
         findFirst: jest.fn().mockResolvedValue(null),
       },
-      profiles: { findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1' }) },
+      profiles: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1' }),
+      },
       client_claims: { create: jest.fn().mockResolvedValue({}) },
     };
     const real: TestingModule = await Test.createTestingModule({
@@ -108,22 +107,42 @@ describe('SecurityDevicesController', () => {
       .useValue({ canActivate: () => true })
       .compile();
     const ctl = real.get(SecurityDevicesController);
-    const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
 
     // HTTP boundary: a client field naming authority is refused outright.
-    for (const authority of [{ trusted: true }, { tenant_id: 'tenant-x' }, { roles: ['admin'] }, { telemetry_consent: true }, { available: true }]) {
+    for (const authority of [
+      { trusted: true },
+      { tenant_id: 'tenant-x' },
+      { roles: ['admin'] },
+      { telemetry_consent: true },
+      { available: true },
+    ]) {
       await expect(
-        pipe.transform({ fingerprint: 'fp-1', ...authority }, { type: 'body', metatype: SecurityKeysTrustedDeviceCheckDto }),
+        pipe.transform(
+          { fingerprint: 'fp-1', ...authority },
+          { type: 'body', metatype: SecurityKeysTrustedDeviceCheckDto },
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     }
 
     // Presence, integrity and distribution claims are accepted as telemetry ...
     const checkBody = await pipe.transform(
-      { fingerprint: 'fp-unknown', biometric_presence: 'PRESENT', device_integrity: 'STRONG', distribution_channel: 'app_store' },
+      {
+        fingerprint: 'fp-unknown',
+        biometric_presence: 'PRESENT',
+        device_integrity: 'STRONG',
+        distribution_channel: 'app_store',
+      },
       { type: 'body', metatype: SecurityKeysTrustedDeviceCheckDto },
     );
     // ... yet an unregistered device stays untrusted whatever it asserts.
-    await expect(ctl.checkTrustedDevice('user-1', checkBody, req)).resolves.toEqual({ isTrusted: false });
+    await expect(
+      ctl.checkTrustedDevice('user-1', checkBody, req),
+    ).resolves.toEqual({ isTrusted: false });
     expect(prisma.trusted_devices.findFirst).toHaveBeenCalledWith({
       where: { user_id: 'user-1', device_fingerprint: 'fp-unknown' },
       select: { id: true },
@@ -132,19 +151,43 @@ describe('SecurityDevicesController', () => {
     // Registration persists device metadata only; claims become telemetry rows
     // under the JWT tenant and the server-read organization.
     const registerBody = await pipe.transform(
-      { device_fingerprint: 'fp-2', device_name: 'Tablet', root_jailbreak: 'NOT_ROOTED', app_signature: 'official' },
+      {
+        device_fingerprint: 'fp-2',
+        device_name: 'Tablet',
+        root_jailbreak: 'NOT_ROOTED',
+        app_signature: 'official',
+      },
       { type: 'body', metatype: SecurityKeysTrustedDeviceRegisterDto },
     );
-    await expect(ctl.addTrustedDevice('user-1', registerBody, req)).resolves.toEqual({ id: 'd-9', user_id: 'user-1' });
+    await expect(
+      ctl.addTrustedDevice('user-1', registerBody, req),
+    ).resolves.toEqual({ id: 'd-9', user_id: 'user-1' });
     const upsert = prisma.trusted_devices.upsert.mock.calls[0][0];
-    expect(Object.keys(upsert.create).sort()).toEqual(
-      ['browser', 'device_fingerprint', 'device_name', 'device_type', 'ip_address', 'last_used_at', 'os', 'user_id'],
-    );
-    const kinds = prisma.client_claims.create.mock.calls.map((c: any[]) => c[0].data);
-    expect(kinds.map((d: any) => d.claim_kind).sort()).toEqual([
-      'APP_SIGNATURE', 'BIOMETRIC_PRESENCE', 'DEVICE_INTEGRITY', 'DISTRIBUTION_CHANNEL', 'ROOT_JAILBREAK',
+    expect(Object.keys(upsert.create).sort()).toEqual([
+      'browser',
+      'device_fingerprint',
+      'device_name',
+      'device_type',
+      'ip_address',
+      'last_used_at',
+      'os',
+      'user_id',
     ]);
-    for (const d of kinds) expect(d).toMatchObject({ tenant_id: 'tenant-1', organization_id: 'org-1' });
+    const kinds = prisma.client_claims.create.mock.calls.map(
+      (c: any[]) => c[0].data,
+    );
+    expect(kinds.map((d: any) => d.claim_kind).sort()).toEqual([
+      'APP_SIGNATURE',
+      'BIOMETRIC_PRESENCE',
+      'DEVICE_INTEGRITY',
+      'DISTRIBUTION_CHANNEL',
+      'ROOT_JAILBREAK',
+    ]);
+    for (const d of kinds)
+      expect(d).toMatchObject({
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      });
     expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
       where: { id: 'user-1', tenant_id: 'tenant-1' },
       select: { organization_id: true },

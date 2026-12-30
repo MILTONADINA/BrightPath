@@ -41,6 +41,10 @@ import { nextPullCheckpoint } from './sync-pull-cursor.helper';
 import { SyncPullCursorService } from './sync-pull-cursor.service';
 import { schoolPullPredicate } from './sync-pull.util';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const CLASS_ID = '22222222-2222-4222-8222-222222222222';
@@ -128,21 +132,24 @@ function resolutionService(
 ) {
   const prisma = withOperationDefaults(
     {
-      sync_conflicts: {
-        findFirst: jest.fn().mockResolvedValue(conflictRow()),
+      ...captureGrantStore(ANY_TEACHER_CAPTURE),
+      ...{
+        sync_conflicts: {
+          findFirst: jest.fn().mockResolvedValue(conflictRow()),
+        },
+        sync_conflict_resolutions: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          findMany: jest.fn().mockResolvedValue([]),
+          count: jest.fn().mockResolvedValue(0),
+          create: jest.fn((args: { data: Record<string, unknown> }) =>
+            Promise.resolve({
+              ...args.data,
+              created_at: new Date('2026-11-10T11:00:00.000Z'),
+            }),
+          ),
+        },
+        ...models,
       },
-      sync_conflict_resolutions: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        findMany: jest.fn().mockResolvedValue([]),
-        count: jest.fn().mockResolvedValue(0),
-        create: jest.fn((args: { data: Record<string, unknown> }) =>
-          Promise.resolve({
-            ...args.data,
-            created_at: new Date('2026-11-10T11:00:00.000Z'),
-          }),
-        ),
-      },
-      ...models,
     },
     roleRows,
   );
@@ -227,11 +234,14 @@ describe('feature 57 conflict rows FR-020..FR-022', () => {
       }),
     );
     const prisma = withOperationDefaults({
-      sync_operation_intents: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        createMany: jest.fn().mockResolvedValue({ count: 1 }),
-        count: jest.fn().mockResolvedValue(0),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      ...captureGrantStore(ANY_TEACHER_CAPTURE),
+      ...{
+        sync_operation_intents: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          count: jest.fn().mockResolvedValue(0),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
       },
     });
     const error = await operationService(prisma)
@@ -456,11 +466,14 @@ describe('feature 57 conflict rows FR-020..FR-022', () => {
     const errors = await validate(dto, { whitelist: true });
     expect(errors.map((e) => e.property)).toContain('operation_id');
     const prisma = withOperationDefaults({
-      sync_operation_intents: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        createMany: jest.fn().mockResolvedValue({ count: 1 }),
-        count: jest.fn().mockResolvedValue(0),
-        updateMany: jest.fn(),
+      ...captureGrantStore(ANY_TEACHER_CAPTURE),
+      ...{
+        sync_operation_intents: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          count: jest.fn().mockResolvedValue(0),
+          updateMany: jest.fn(),
+        },
       },
     });
     await expect(
@@ -861,11 +874,14 @@ describe('feature 57 verification and cross-cutting rows FR-027..FR-029', () => 
       status: 'COMMITTED',
     };
     const replayPrisma = withOperationDefaults({
-      sync_operation_intents: {
-        findFirst: jest.fn().mockResolvedValue(stored),
-        createMany: jest.fn().mockResolvedValue({ count: 0 }),
-        count: jest.fn().mockResolvedValue(0),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      ...captureGrantStore(ANY_TEACHER_CAPTURE),
+      ...{
+        sync_operation_intents: {
+          findFirst: jest.fn().mockResolvedValue(stored),
+          createMany: jest.fn().mockResolvedValue({ count: 0 }),
+          count: jest.fn().mockResolvedValue(0),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
       },
     });
     upsert.upsert.mockReset();
@@ -900,7 +916,7 @@ describe('feature 57 verification and cross-cutting rows FR-027..FR-029', () => 
     expect(upsert.upsert).not.toHaveBeenCalled();
   });
 
-  it(`${ALL_REQUIREMENTS} FR-029 (row NOT_PROVEN: portal queue/service-worker purge not backend-provable): the portal is online-only and the server refuses offline operations the signed profile does not list`, () => {
+  it(`${ALL_REQUIREMENTS} FR-029: the portal and a PWA are not admitted offline surfaces and the server refuses offline operations the release profile does not list (portal purge and signed-profile halves: FR-029.portal-offline-purge.test.ts, offline-signed-profile-refusal.row-proof-57.spec.ts)`, () => {
     // The portal and a PWA are not admitted offline surfaces; the native app is.
     for (const surface of ['portal', 'pwa'] as const) {
       expect(

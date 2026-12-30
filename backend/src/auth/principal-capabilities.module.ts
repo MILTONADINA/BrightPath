@@ -18,7 +18,11 @@ import {
  * no live provider is wired here (feature 09 owns delivery providers).
  */
 @Module({
-  controllers: [PrincipalCapabilitiesController, PrincipalAccessController, PrincipalExitFenceCronController],
+  controllers: [
+    PrincipalCapabilitiesController,
+    PrincipalAccessController,
+    PrincipalExitFenceCronController,
+  ],
   providers: [
     PrincipalCapabilityGuard,
     CronSecretGuard,

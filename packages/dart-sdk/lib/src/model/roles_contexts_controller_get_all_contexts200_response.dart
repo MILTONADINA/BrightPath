@@ -20,10 +20,8 @@ part 'roles_contexts_controller_get_all_contexts200_response.g.dart';
 @BuiltValue()
 abstract class RolesContextsControllerGetAllContexts200Response
     implements
-        Built<
-          RolesContextsControllerGetAllContexts200Response,
-          RolesContextsControllerGetAllContexts200ResponseBuilder
-        > {
+        Built<RolesContextsControllerGetAllContexts200Response,
+            RolesContextsControllerGetAllContexts200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class RolesContextsControllerGetAllContexts200Response
 
   RolesContextsControllerGetAllContexts200Response._();
 
-  factory RolesContextsControllerGetAllContexts200Response([
-    void updates(RolesContextsControllerGetAllContexts200ResponseBuilder b),
-  ]) = _$RolesContextsControllerGetAllContexts200Response;
+  factory RolesContextsControllerGetAllContexts200Response(
+          [void updates(
+              RolesContextsControllerGetAllContexts200ResponseBuilder b)]) =
+      _$RolesContextsControllerGetAllContexts200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RolesContextsControllerGetAllContexts200ResponseBuilder b,
-  ) => b;
+          RolesContextsControllerGetAllContexts200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RolesContextsControllerGetAllContexts200Response>
-  get serializer =>
-      _$RolesContextsControllerGetAllContexts200ResponseSerializer();
+      get serializer =>
+          _$RolesContextsControllerGetAllContexts200ResponseSerializer();
 }
 
 class _$RolesContextsControllerGetAllContexts200ResponseSerializer
@@ -59,7 +58,7 @@ class _$RolesContextsControllerGetAllContexts200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     RolesContextsControllerGetAllContexts200Response,
-    _$RolesContextsControllerGetAllContexts200Response,
+    _$RolesContextsControllerGetAllContexts200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$RolesContextsControllerGetAllContexts200ResponseSerializer
     RolesContextsControllerGetAllContexts200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$RolesContextsControllerGetAllContexts200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiDtoErrorsRoleContextPageResponseDto,
-            ),
+            specifiedType:
+                const FullType(ApiDtoErrorsRoleContextPageResponseDto),
           ) as ApiDtoErrorsRoleContextPageResponseDto;
           result.data.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'principal_access_controller_list_exits200_response.g.dart';
 @BuiltValue()
 abstract class PrincipalAccessControllerListExits200Response
     implements
-        Built<
-          PrincipalAccessControllerListExits200Response,
-          PrincipalAccessControllerListExits200ResponseBuilder
-        > {
+        Built<PrincipalAccessControllerListExits200Response,
+            PrincipalAccessControllerListExits200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class PrincipalAccessControllerListExits200Response
 
   PrincipalAccessControllerListExits200Response._();
 
-  factory PrincipalAccessControllerListExits200Response([
-    void updates(PrincipalAccessControllerListExits200ResponseBuilder b),
-  ]) = _$PrincipalAccessControllerListExits200Response;
+  factory PrincipalAccessControllerListExits200Response(
+          [void updates(
+              PrincipalAccessControllerListExits200ResponseBuilder b)]) =
+      _$PrincipalAccessControllerListExits200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PrincipalAccessControllerListExits200ResponseBuilder b,
-  ) => b;
+          PrincipalAccessControllerListExits200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PrincipalAccessControllerListExits200Response>
-  get serializer => _$PrincipalAccessControllerListExits200ResponseSerializer();
+      get serializer =>
+          _$PrincipalAccessControllerListExits200ResponseSerializer();
 }
 
 class _$PrincipalAccessControllerListExits200ResponseSerializer
@@ -58,7 +58,7 @@ class _$PrincipalAccessControllerListExits200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalAccessControllerListExits200Response,
-    _$PrincipalAccessControllerListExits200Response,
+    _$PrincipalAccessControllerListExits200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$PrincipalAccessControllerListExits200ResponseSerializer
     PrincipalAccessControllerListExits200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

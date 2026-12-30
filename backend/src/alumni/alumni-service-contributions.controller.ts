@@ -1,4 +1,14 @@
-import { Body, Controller, HttpCode, HttpStatus, Inject, Param, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
@@ -19,7 +29,10 @@ import {
   ALUMNI_OEC_GRANT_RESOLVER,
   type AlumniOecGrantResolver,
 } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
-import { AlumniOecFlagGate, AlumniOecReleaseGuard } from './alumni-oec-release.guard';
+import {
+  AlumniOecFlagGate,
+  AlumniOecReleaseGuard,
+} from './alumni-oec-release.guard';
 import { resolveStaffActor } from './alumni-onboarding-events-contribution.helper';
 import {
   acceptServiceOffer,
@@ -32,6 +45,7 @@ import {
   AlumniServiceContributionIntentDto,
   AlumniServiceContributionScheduleDto,
 } from './dto/alumni-service-contribution.dto';
+import * as docs from './alumni-service-contributions.swagger';
 
 /**
  * Feature 48 FR-007: the engagement (non-financial) service lifecycle. The
@@ -43,7 +57,9 @@ import {
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
-@ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED or out of scope' })
+@ApiNotFoundResponse({
+  description: 'RELEASE.OPERATION.DISABLED or out of scope',
+})
 @Controller('alumni/contributions')
 @UseGuards(SupabaseGuard, RolesGuard, AlumniOecReleaseGuard)
 @AlumniOecFlagGate('alumni.eventops.enabled')
@@ -52,7 +68,8 @@ export class AlumniServiceContributionsController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    @Inject(ALUMNI_OEC_GRANT_RESOLVER) private readonly grants: AlumniOecGrantResolver,
+    @Inject(ALUMNI_OEC_GRANT_RESOLVER)
+    private readonly grants: AlumniOecGrantResolver,
   ) {}
 
   private get deps() {
@@ -62,42 +79,63 @@ export class AlumniServiceContributionsController {
   @Post(':id/engagement/accept')
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Accept an engagement offer as a conflict-checked actor (alumni.contribution.accept)' })
-  @ApiResponse({ status: 200, description: 'Acceptance recorded; offer remains not yet scheduled' })
+  @ApiOperation({
+    summary:
+      'Accept an engagement offer as a conflict-checked actor (alumni.contribution.accept)',
+  })
+  @ApiResponse(docs.ACCEPT_RESPONSE)
   async accept(
     @Param() params: AlumniServiceContributionIdParamDto,
     @Body() body: AlumniServiceContributionIntentDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await resolveStaffActor(req, body.organization_id, this.grants);
+    const actor = await resolveStaffActor(
+      req,
+      body.organization_id,
+      this.grants,
+    );
     return acceptServiceOffer(this.deps, actor, params.id, body);
   }
 
   @Post(':id/engagement/schedule')
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Schedule an accepted engagement offer (alumni.contribution.schedule)' })
-  @ApiResponse({ status: 200, description: 'Scheduled' })
+  @ApiOperation({
+    summary:
+      'Schedule an accepted engagement offer (alumni.contribution.schedule)',
+  })
+  @ApiResponse(docs.SCHEDULE_RESPONSE)
   async schedule(
     @Param() params: AlumniServiceContributionIdParamDto,
     @Body() body: AlumniServiceContributionScheduleDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await resolveStaffActor(req, body.organization_id, this.grants);
+    const actor = await resolveStaffActor(
+      req,
+      body.organization_id,
+      this.grants,
+    );
     return scheduleServiceOffer(this.deps, actor, params.id, body);
   }
 
   @Post(':id/engagement/complete')
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Record independent completion evidence (alumni.contribution.verify)' })
-  @ApiResponse({ status: 200, description: 'Evidence recorded; only PERFORMED completes' })
+  @ApiOperation({
+    summary:
+      'Record independent completion evidence (alumni.contribution.verify)',
+  })
+  @ApiResponse(docs.COMPLETE_RESPONSE)
   async complete(
     @Param() params: AlumniServiceContributionIdParamDto,
     @Body() body: AlumniServiceContributionCompleteDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await resolveStaffActor(req, body.organization_id, this.grants);
+    const actor = await resolveStaffActor(
+      req,
+      body.organization_id,
+      this.grants,
+    );
     return completeServiceOffer(this.deps, actor, params.id, body);
   }
 }

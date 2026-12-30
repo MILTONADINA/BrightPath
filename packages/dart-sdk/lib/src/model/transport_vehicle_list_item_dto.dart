@@ -105,13 +105,13 @@ abstract class TransportVehicleListItemDto
 
   @BuiltValueField(wireName: r'driver_vehicle_assignments')
   BuiltList<TransportVehicleAssignmentWithDriverDto>
-  get driverVehicleAssignments;
+      get driverVehicleAssignments;
 
   TransportVehicleListItemDto._();
 
-  factory TransportVehicleListItemDto([
-    void updates(TransportVehicleListItemDtoBuilder b),
-  ]) = _$TransportVehicleListItemDto;
+  factory TransportVehicleListItemDto(
+          [void updates(TransportVehicleListItemDtoBuilder b)]) =
+      _$TransportVehicleListItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportVehicleListItemDtoBuilder b) => b;
@@ -126,7 +126,7 @@ class _$TransportVehicleListItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportVehicleListItemDto,
-    _$TransportVehicleListItemDto,
+    _$TransportVehicleListItemDto
   ];
 
   @override
@@ -269,9 +269,8 @@ class _$TransportVehicleListItemDtoSerializer
     yield r'driver_vehicle_assignments';
     yield serializers.serialize(
       object.driverVehicleAssignments,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TransportVehicleAssignmentWithDriverDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TransportVehicleAssignmentWithDriverDto)]),
     );
   }
 
@@ -281,11 +280,9 @@ class _$TransportVehicleListItemDtoSerializer
     TransportVehicleListItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -462,9 +459,8 @@ class _$TransportVehicleListItemDtoSerializer
         case r'driver_vehicle_assignments':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TransportVehicleAssignmentWithDriverDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TransportVehicleAssignmentWithDriverDto)]),
           ) as BuiltList<TransportVehicleAssignmentWithDriverDto>;
           result.driverVehicleAssignments.replace(valueDes);
           break;

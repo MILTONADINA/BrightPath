@@ -7,6 +7,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { tertiaryOrganizationWhere } from './university-tertiary-scope.helper';
 import { assertDepartmentChairInOrganization } from './university-department-fk.helper';
+import {
+  createdDepartmentView,
+  updatedDepartmentView,
+} from './university-departments-view.helper';
 
 @Injectable()
 export class UniversityDepartmentsMutationsService {
@@ -27,7 +31,11 @@ export class UniversityDepartmentsMutationsService {
       where: {
         id: data.faculty_id,
         tenant_id: tenantId,
-        ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.write')),
+        ...(await tertiaryOrganizationWhere(
+          this.prisma,
+          context,
+          'department.write',
+        )),
       },
       select: { id: true, organization_id: true },
     });
@@ -60,21 +68,7 @@ export class UniversityDepartmentsMutationsService {
       },
       include: { faculties: { select: { faculty_name: true } } },
     });
-    return {
-      id: department.id,
-      name: department.name,
-      code: department.code,
-      description: department.description,
-      faculty_id: department.faculty_id,
-      chair_id: department.chair_id,
-      is_active: department.is_active,
-      faculty: department.faculties
-        ? { name: department.faculties.faculty_name }
-        : null,
-      chair: null,
-      created_at: department.created_at,
-      updated_at: department.updated_at,
-    };
+    return createdDepartmentView(department);
   }
 
   async updateDepartment(
@@ -96,7 +90,11 @@ export class UniversityDepartmentsMutationsService {
         tenant_id: tenantId,
         faculties: {
           tenant_id: tenantId,
-          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.write')),
+          ...(await tertiaryOrganizationWhere(
+            this.prisma,
+            context,
+            'department.write',
+          )),
         },
       },
       include: { faculties: { select: { organization_id: true } } },
@@ -109,7 +107,11 @@ export class UniversityDepartmentsMutationsService {
         where: {
           id: data.faculty_id,
           tenant_id: tenantId,
-          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.write')),
+          ...(await tertiaryOrganizationWhere(
+            this.prisma,
+            context,
+            'department.write',
+          )),
         },
         select: { id: true, organization_id: true },
       });
@@ -144,7 +146,10 @@ export class UniversityDepartmentsMutationsService {
       where: {
         id,
         tenant_id: tenantId,
-        faculties: { tenant_id: tenantId, organization_id: existing.faculties.organization_id },
+        faculties: {
+          tenant_id: tenantId,
+          organization_id: existing.faculties.organization_id,
+        },
       },
       data: {
         ...(data.name && { name: data.name.trim() }),
@@ -164,29 +169,6 @@ export class UniversityDepartmentsMutationsService {
         },
       },
     });
-    return {
-      id: updated.id,
-      name: updated.name,
-      code: updated.code,
-      description: updated.description,
-      faculty_id: updated.faculty_id,
-      chair_id: updated.chair_id,
-      is_active: updated.is_active,
-      faculty: updated.faculties
-        ? { name: updated.faculties.faculty_name }
-        : null,
-      chair: updated.users_academic_departments_chair_idTousers
-        ? {
-            first_name:
-              updated.users_academic_departments_chair_idTousers.first_name ??
-              '',
-            last_name:
-              updated.users_academic_departments_chair_idTousers.last_name ??
-              '',
-          }
-        : null,
-      created_at: updated.created_at,
-      updated_at: updated.updated_at,
-    };
+    return updatedDepartmentView(updated);
   }
 }

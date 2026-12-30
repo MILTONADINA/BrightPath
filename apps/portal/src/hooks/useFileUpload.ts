@@ -94,9 +94,9 @@ export function useFileUpload() {
     }
   };
 
-  const downloadFile = async (bucket: string, path: string): Promise<Blob | null> => {
+  const downloadFile = async (reference: storageApi.StorageReference): Promise<Blob | null> => {
     try {
-      const data = await storageApi.downloadFile(bucket, path);
+      const data = await storageApi.downloadFile(reference);
       return data;
     } catch (error: unknown) {
       toast.error(`Download failed: ${(error instanceof Error ? error.message : String(error))}`);

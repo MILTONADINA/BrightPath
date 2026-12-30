@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { ConsistencyChip, consistencyChipText } from '@/components/tenant-isolation/ConsistencyChip';
+import { ConsistencyChip } from '@/components/tenant-isolation/ConsistencyChip';
+import { consistencyChipText } from '@/components/tenant-isolation/ConsistencyChip.helpers';
 import { CohortTotal } from '@/components/tenant-isolation/CohortTotal';
 import type { ReportConsistency } from '@/lib/api/tenant-isolation-reports';
 

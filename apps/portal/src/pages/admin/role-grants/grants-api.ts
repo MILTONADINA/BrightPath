@@ -1,5 +1,6 @@
 import { backendApi } from '@/lib/api/backend-api-client';
 import { retryOnceWhenThrottled } from '@/lib/api/throttle-retry';
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 import type { GrantStaff } from './grant-staff';
 
 // Local projection of role-grants.dto.ts; generated clients are not modified.
@@ -55,14 +56,19 @@ export function grantError(error: unknown): string {
   const value = error as { response?: { data?: { code?: string; error?: { code?: string; correlation_id?: string }; correlationId?: string; correlation_id?: string } } };
   const data = value?.response?.data;
   const code = data?.error?.code ?? data?.code;
-  const message = (code && DENIALS[code]) || 'The outcome could not be confirmed. Retry the same request before starting another.';
+  const unknown = 'The outcome could not be confirmed. Retry the same request before starting another.';
+  const message = isSaveOutcomeUnknown(error) ? unknown : (code && DENIALS[code]) || unknown;
   const reference = data?.error?.correlation_id ?? data?.correlationId ?? data?.correlation_id;
   return reference ? `${message} Reference: ${reference}` : message;
 }
 
-/** Only known pre-effect refusals permit replacing the frozen intent. */
+/**
+ * Only known pre-effect refusals permit replacing the frozen intent. No answer,
+ * a 408 or any 5xx is never one, whatever its body says (INV-VERIFY-191).
+ */
 export function isDefiniteGrantRefusal(error: unknown): boolean {
   if (error instanceof Error && error.message === 'VERIFICATION_CANCELLED') return true;
+  if (isSaveOutcomeUnknown(error)) return false;
   const data = (error as { response?: { data?: { error?: { code?: string }; code?: string } } })?.response?.data;
   const code = data?.error?.code ?? data?.code;
   return !!code && Object.prototype.hasOwnProperty.call(DENIALS, code);

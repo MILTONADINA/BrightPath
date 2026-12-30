@@ -25,7 +25,6 @@
  */
 import {
   readFileSync,
-  writeFileSync,
   existsSync,
   readdirSync,
   statSync,
@@ -528,7 +527,7 @@ export function prismaModelsIn(schema) {
   const modelNames = new Set(blocks.map((match) => match[1]));
   const models = new Map();
   for (const match of blocks) {
-    const [_, delegate, body] = match;
+    const [, delegate, body] = match;
     const mappedTable = body.match(/@@map\(\s*"([^"]+)"\s*\)/)?.[1];
     const schemaName =
       body.match(/@@schema\(\s*"([^"]+)"\s*\)/)?.[1] ?? 'public';
@@ -1228,7 +1227,7 @@ export function pendingFixtureIssues(src, missingTables) {
       `(?:^|[^A-Za-z0-9_])${escapedRegex(table)}(?:$|[^A-Za-z0-9_])`,
     );
     const assertionRegex = new RegExp(
-      `\\.(?:toContain|includes)\\(\\s*['\"]${escapedRegex(table)}['\"]`,
+      `\\.(?:toContain|includes)\\(\\s*['"]${escapedRegex(table)}['"]`,
     );
     const rawReference = rawSqlSnippetsIn(fixtureSource).some((snippet) =>
       rawSqlTableRefsIn(snippet.sql).some((ref) => ref.name === table),
@@ -1254,7 +1253,7 @@ export function pendingFixtureIssues(src, missingTables) {
       `(?:^|[^A-Za-z0-9_])${escapedRegex(table)}(?:$|[^A-Za-z0-9_])`,
     );
     const assertionRegex = new RegExp(
-      `\\.(?:toContain|includes)\\(\\s*['\"]${escapedRegex(table)}['\"]`,
+      `\\.(?:toContain|includes)\\(\\s*['"]${escapedRegex(table)}['"]`,
     );
     const rawReference = rawSqlSnippetsIn(fixtureSource).some((snippet) =>
       rawSqlTableRefsIn(snippet.sql).some((ref) => ref.name === table),

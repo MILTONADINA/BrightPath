@@ -9,7 +9,7 @@
 import { LEDGER_MINOR_EXPONENT, minorToDecimal } from '@/lib/api/financial/finance-adjustments/money';
 import type { FinanceAdjustmentsMoney } from '@/lib/api/financial/finance-adjustments/types';
 
-export function formatMoney(money: FinanceAdjustmentsMoney): string {
+export function formatLedgerMoney(money: FinanceAdjustmentsMoney): string {
   return `${money.currency} ${minorToDecimal(money.amount_minor, money.exponent)}`;
 }
 

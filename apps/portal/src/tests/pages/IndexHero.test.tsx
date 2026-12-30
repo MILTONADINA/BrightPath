@@ -1,40 +1,57 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import type { ReactNode } from 'react';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const h = vi.hoisted(() => ({ navigate: vi.fn() }));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
+vi.mock('react-router-dom', () => ({ useNavigate: () => h.navigate }));
 vi.mock('@/components/shared/NavBar', () => ({
-  NavBar: ({ children, ...props }: any) => <div data-testid="navbar" {...props}>{children}</div>
+  NavBar: ({ children, scrolled }: { children: ReactNode; scrolled: boolean }) => <nav data-scrolled={String(scrolled)}>{children}</nav>,
 }));
-
-vi.mock('@/components/setup/EnvironmentSetupBanner', () => ({
-  EnvironmentSetupBanner: ({ children, ...props }: any) => <div data-testid="environmentsetupbanner" {...props}>{children}</div>
-}));
+vi.mock('@/components/setup/EnvironmentSetupBanner', () => ({ EnvironmentSetupBanner: () => null }));
 
 import { IndexHero } from '@/pages/IndexHero';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('IndexHero', () => {
-  it('renders IndexHero without crashing', () => {
-    const { container } = wrap(<IndexHero scrolled={false} mobileMenuOpen={false} setMobileMenuOpen={vi.fn()} />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('announces the product in a level-1 heading and passes the scroll state to the nav bar', () => {
+    render(<IndexHero scrolled mobileMenuOpen={false} setMobileMenuOpen={vi.fn()} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'BrightPath - Modern School Management for Africa' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation')).toHaveAttribute('data-scrolled', 'true');
+  });
+
+  it('nav and hero Sign in go to /auth; Sign up and Get Started Free go to the school signup', () => {
+    render(<IndexHero scrolled={false} mobileMenuOpen={false} setMobileMenuOpen={vi.fn()} />);
+    const signIns = screen.getAllByRole('button', { name: 'Sign in' });
+    expect(signIns).toHaveLength(2);
+    signIns.forEach((b) => fireEvent.click(b));
+    expect(h.navigate.mock.calls).toEqual([['/auth'], ['/auth']]);
+    h.navigate.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+    fireEvent.click(screen.getByRole('button', { name: /Get Started Free/ }));
+    expect(h.navigate.mock.calls).toEqual([['/school-admin/signup'], ['/school-admin/signup']]);
+  });
+
+  it('the menu toggle opens a closed mobile menu', () => {
+    const setMobileMenuOpen = vi.fn();
+    render(<IndexHero scrolled={false} mobileMenuOpen={false} setMobileMenuOpen={setMobileMenuOpen} />);
+    expect(screen.getAllByRole('link', { name: 'Features' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle menu' }));
+    expect(setMobileMenuOpen).toHaveBeenCalledWith(true);
+  });
+
+  it('the open mobile menu duplicates the links, and choosing one closes the menu', () => {
+    const setMobileMenuOpen = vi.fn();
+    render(<IndexHero scrolled={false} mobileMenuOpen setMobileMenuOpen={setMobileMenuOpen} />);
+    const features = screen.getAllByRole('link', { name: 'Features' });
+    expect(features).toHaveLength(2);
+    fireEvent.click(features[1]);
+    expect(setMobileMenuOpen).toHaveBeenCalledWith(false);
+    const signUps = screen.getAllByRole('button', { name: 'Sign up' });
+    fireEvent.click(signUps[1]);
+    expect(h.navigate).toHaveBeenCalledWith('/school-admin/signup');
   });
 });

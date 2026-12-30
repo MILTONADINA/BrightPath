@@ -45,9 +45,9 @@ abstract class OfflineRecoveryBoundaryDto
 
   OfflineRecoveryBoundaryDto._();
 
-  factory OfflineRecoveryBoundaryDto([
-    void updates(OfflineRecoveryBoundaryDtoBuilder b),
-  ]) = _$OfflineRecoveryBoundaryDto;
+  factory OfflineRecoveryBoundaryDto(
+          [void updates(OfflineRecoveryBoundaryDtoBuilder b)]) =
+      _$OfflineRecoveryBoundaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OfflineRecoveryBoundaryDtoBuilder b) => b;
@@ -62,7 +62,7 @@ class _$OfflineRecoveryBoundaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     OfflineRecoveryBoundaryDto,
-    _$OfflineRecoveryBoundaryDto,
+    _$OfflineRecoveryBoundaryDto
   ];
 
   @override
@@ -86,23 +86,20 @@ class _$OfflineRecoveryBoundaryDtoSerializer
     yield r'offline_capable_portion';
     yield serializers.serialize(
       object.offlineCapablePortion,
-      specifiedType: const FullType(
-        OfflineRecoveryBoundaryDtoOfflineCapablePortion,
-      ),
+      specifiedType:
+          const FullType(OfflineRecoveryBoundaryDtoOfflineCapablePortion),
     );
     yield r'recovery_point';
     yield serializers.serialize(
       object.recoveryPoint,
-      specifiedType: const FullType(
-        OfflineRecoveryBoundaryDtoRecoveryPointEnum,
-      ),
+      specifiedType:
+          const FullType(OfflineRecoveryBoundaryDtoRecoveryPointEnum),
     );
     yield r'attention_states_owner';
     yield serializers.serialize(
       object.attentionStatesOwner,
-      specifiedType: const FullType(
-        OfflineRecoveryBoundaryDtoAttentionStatesOwnerEnum,
-      ),
+      specifiedType:
+          const FullType(OfflineRecoveryBoundaryDtoAttentionStatesOwnerEnum),
     );
     yield r'evidence_cohort_ids';
     yield serializers.serialize(
@@ -117,11 +114,9 @@ class _$OfflineRecoveryBoundaryDtoSerializer
     OfflineRecoveryBoundaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -153,18 +148,16 @@ class _$OfflineRecoveryBoundaryDtoSerializer
         case r'offline_capable_portion':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              OfflineRecoveryBoundaryDtoOfflineCapablePortion,
-            ),
+            specifiedType:
+                const FullType(OfflineRecoveryBoundaryDtoOfflineCapablePortion),
           ) as OfflineRecoveryBoundaryDtoOfflineCapablePortion;
           result.offlineCapablePortion.replace(valueDes);
           break;
         case r'recovery_point':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              OfflineRecoveryBoundaryDtoRecoveryPointEnum,
-            ),
+            specifiedType:
+                const FullType(OfflineRecoveryBoundaryDtoRecoveryPointEnum),
           ) as OfflineRecoveryBoundaryDtoRecoveryPointEnum;
           result.recoveryPoint = valueDes;
           break;
@@ -172,8 +165,7 @@ class _$OfflineRecoveryBoundaryDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              OfflineRecoveryBoundaryDtoAttentionStatesOwnerEnum,
-            ),
+                OfflineRecoveryBoundaryDtoAttentionStatesOwnerEnum),
           ) as OfflineRecoveryBoundaryDtoAttentionStatesOwnerEnum;
           result.attentionStatesOwner = valueDes;
           break;
@@ -219,14 +211,14 @@ class OfflineRecoveryBoundaryDtoRecoveryPointEnum extends EnumClass {
       _$offlineRecoveryBoundaryDtoRecoveryPointEnum_none;
   @BuiltValueEnumConst(wireName: r'server_acknowledged_only')
   static const OfflineRecoveryBoundaryDtoRecoveryPointEnum
-  serverAcknowledgedOnly =
+      serverAcknowledgedOnly =
       _$offlineRecoveryBoundaryDtoRecoveryPointEnum_serverAcknowledgedOnly;
 
   static Serializer<OfflineRecoveryBoundaryDtoRecoveryPointEnum>
-  get serializer => _$offlineRecoveryBoundaryDtoRecoveryPointEnumSerializer;
+      get serializer => _$offlineRecoveryBoundaryDtoRecoveryPointEnumSerializer;
 
   const OfflineRecoveryBoundaryDtoRecoveryPointEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<OfflineRecoveryBoundaryDtoRecoveryPointEnum> get values =>
       _$offlineRecoveryBoundaryDtoRecoveryPointEnumValues;
@@ -240,15 +232,15 @@ class OfflineRecoveryBoundaryDtoAttentionStatesOwnerEnum extends EnumClass {
       _$offlineRecoveryBoundaryDtoAttentionStatesOwnerEnum_BPB_API_SYNC;
 
   static Serializer<OfflineRecoveryBoundaryDtoAttentionStatesOwnerEnum>
-  get serializer =>
-      _$offlineRecoveryBoundaryDtoAttentionStatesOwnerEnumSerializer;
+      get serializer =>
+          _$offlineRecoveryBoundaryDtoAttentionStatesOwnerEnumSerializer;
 
   const OfflineRecoveryBoundaryDtoAttentionStatesOwnerEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<OfflineRecoveryBoundaryDtoAttentionStatesOwnerEnum>
-  get values => _$offlineRecoveryBoundaryDtoAttentionStatesOwnerEnumValues;
+      get values => _$offlineRecoveryBoundaryDtoAttentionStatesOwnerEnumValues;
   static OfflineRecoveryBoundaryDtoAttentionStatesOwnerEnum valueOf(
-    String name,
-  ) => _$offlineRecoveryBoundaryDtoAttentionStatesOwnerEnumValueOf(name);
+          String name) =>
+      _$offlineRecoveryBoundaryDtoAttentionStatesOwnerEnumValueOf(name);
 }

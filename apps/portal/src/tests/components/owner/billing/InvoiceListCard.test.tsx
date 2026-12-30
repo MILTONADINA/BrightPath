@@ -109,11 +109,6 @@ const mockInvoices: BillingInvoice[] = [
 ];
 
 describe('InvoiceListCard', () => {
-  it('renders without crashing with empty invoices', () => {
-    const { container } = wrap(<InvoiceListCard invoices={[]} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows empty state message when no invoices', () => {
     const { getByText } = wrap(<InvoiceListCard invoices={[]} />);
     expect(getByText('No invoices found')).toBeTruthy();

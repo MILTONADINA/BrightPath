@@ -45,6 +45,22 @@ export const PRIVATE_BY_CUSTODY: Record<string, typeof first.privateKey> = {
   'transcript.issuer.v2': second.privateKey,
 };
 
+/**
+ * The stored signed bytes of one issuance. The issue answer never carries them
+ * (TranscriptIssuanceResponseDto); a spec reads them from the stored row, as
+ * the FR-019 download does.
+ */
+export function storedArtifactBytes(
+  issuances: readonly Record<string, unknown>[],
+  issuanceId: string,
+): Buffer {
+  const row = issuances.find((candidate) => candidate.id === issuanceId);
+  if (!row || !(row.artifact_bytes instanceof Uint8Array)) {
+    throw new Error(`no stored artifact bytes for issuance ${issuanceId}`);
+  }
+  return Buffer.from(row.artifact_bytes);
+}
+
 export async function issuanceFixture(
   opts: {
     /** Replaces the signer: receives the custody ref and the exact bytes. */

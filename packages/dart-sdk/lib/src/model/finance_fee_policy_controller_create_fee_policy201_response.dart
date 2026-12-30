@@ -20,10 +20,8 @@ part 'finance_fee_policy_controller_create_fee_policy201_response.g.dart';
 @BuiltValue()
 abstract class FinanceFeePolicyControllerCreateFeePolicy201Response
     implements
-        Built<
-          FinanceFeePolicyControllerCreateFeePolicy201Response,
-          FinanceFeePolicyControllerCreateFeePolicy201ResponseBuilder
-        > {
+        Built<FinanceFeePolicyControllerCreateFeePolicy201Response,
+            FinanceFeePolicyControllerCreateFeePolicy201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class FinanceFeePolicyControllerCreateFeePolicy201Response
 
   FinanceFeePolicyControllerCreateFeePolicy201Response._();
 
-  factory FinanceFeePolicyControllerCreateFeePolicy201Response([
-    void updates(FinanceFeePolicyControllerCreateFeePolicy201ResponseBuilder b),
-  ]) = _$FinanceFeePolicyControllerCreateFeePolicy201Response;
+  factory FinanceFeePolicyControllerCreateFeePolicy201Response(
+          [void updates(
+              FinanceFeePolicyControllerCreateFeePolicy201ResponseBuilder b)]) =
+      _$FinanceFeePolicyControllerCreateFeePolicy201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceFeePolicyControllerCreateFeePolicy201ResponseBuilder b,
-  ) => b;
+          FinanceFeePolicyControllerCreateFeePolicy201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceFeePolicyControllerCreateFeePolicy201Response>
-  get serializer =>
-      _$FinanceFeePolicyControllerCreateFeePolicy201ResponseSerializer();
+      get serializer =>
+          _$FinanceFeePolicyControllerCreateFeePolicy201ResponseSerializer();
 }
 
 class _$FinanceFeePolicyControllerCreateFeePolicy201ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinanceFeePolicyControllerCreateFeePolicy201Response
-        > {
+            FinanceFeePolicyControllerCreateFeePolicy201Response> {
   @override
   final Iterable<Type> types = const [
     FinanceFeePolicyControllerCreateFeePolicy201Response,
-    _$FinanceFeePolicyControllerCreateFeePolicy201Response,
+    _$FinanceFeePolicyControllerCreateFeePolicy201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$FinanceFeePolicyControllerCreateFeePolicy201ResponseSerializer
     FinanceFeePolicyControllerCreateFeePolicy201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -18,10 +18,8 @@ part 'restricted_fund_allocation_correction_dto.g.dart';
 @BuiltValue()
 abstract class RestrictedFundAllocationCorrectionDto
     implements
-        Built<
-          RestrictedFundAllocationCorrectionDto,
-          RestrictedFundAllocationCorrectionDtoBuilder
-        > {
+        Built<RestrictedFundAllocationCorrectionDto,
+            RestrictedFundAllocationCorrectionDtoBuilder> {
   /// Logical mutation id
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -40,9 +38,9 @@ abstract class RestrictedFundAllocationCorrectionDto
 
   RestrictedFundAllocationCorrectionDto._();
 
-  factory RestrictedFundAllocationCorrectionDto([
-    void updates(RestrictedFundAllocationCorrectionDtoBuilder b),
-  ]) = _$RestrictedFundAllocationCorrectionDto;
+  factory RestrictedFundAllocationCorrectionDto(
+          [void updates(RestrictedFundAllocationCorrectionDtoBuilder b)]) =
+      _$RestrictedFundAllocationCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RestrictedFundAllocationCorrectionDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$RestrictedFundAllocationCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     RestrictedFundAllocationCorrectionDto,
-    _$RestrictedFundAllocationCorrectionDto,
+    _$RestrictedFundAllocationCorrectionDto
   ];
 
   @override
@@ -96,11 +94,9 @@ class _$RestrictedFundAllocationCorrectionDtoSerializer
     RestrictedFundAllocationCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

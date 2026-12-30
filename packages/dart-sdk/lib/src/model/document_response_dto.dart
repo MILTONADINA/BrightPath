@@ -118,7 +118,7 @@ class _$DocumentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     DocumentResponseDto,
-    _$DocumentResponseDto,
+    _$DocumentResponseDto
   ];
 
   @override
@@ -254,11 +254,9 @@ class _$DocumentResponseDtoSerializer
     DocumentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

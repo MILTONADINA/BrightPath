@@ -20,10 +20,8 @@ part 'tertiary_programme_controller_publish201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryProgrammeControllerPublish201Response
     implements
-        Built<
-          TertiaryProgrammeControllerPublish201Response,
-          TertiaryProgrammeControllerPublish201ResponseBuilder
-        > {
+        Built<TertiaryProgrammeControllerPublish201Response,
+            TertiaryProgrammeControllerPublish201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TertiaryProgrammeControllerPublish201Response
 
   TertiaryProgrammeControllerPublish201Response._();
 
-  factory TertiaryProgrammeControllerPublish201Response([
-    void updates(TertiaryProgrammeControllerPublish201ResponseBuilder b),
-  ]) = _$TertiaryProgrammeControllerPublish201Response;
+  factory TertiaryProgrammeControllerPublish201Response(
+          [void updates(
+              TertiaryProgrammeControllerPublish201ResponseBuilder b)]) =
+      _$TertiaryProgrammeControllerPublish201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryProgrammeControllerPublish201ResponseBuilder b,
-  ) => b;
+          TertiaryProgrammeControllerPublish201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryProgrammeControllerPublish201Response>
-  get serializer => _$TertiaryProgrammeControllerPublish201ResponseSerializer();
+      get serializer =>
+          _$TertiaryProgrammeControllerPublish201ResponseSerializer();
 }
 
 class _$TertiaryProgrammeControllerPublish201ResponseSerializer
@@ -58,7 +58,7 @@ class _$TertiaryProgrammeControllerPublish201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryProgrammeControllerPublish201Response,
-    _$TertiaryProgrammeControllerPublish201Response,
+    _$TertiaryProgrammeControllerPublish201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TertiaryProgrammeControllerPublish201ResponseSerializer
     TertiaryProgrammeControllerPublish201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

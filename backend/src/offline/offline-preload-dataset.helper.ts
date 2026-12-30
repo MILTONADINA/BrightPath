@@ -75,7 +75,9 @@ export function preloadDatasetStatus(
   reasons: readonly PreloadDatasetReason[],
 ): PreloadDatasetStatus {
   if (
-    reasons.some((r) => (PRELOAD_STALE_REASONS as readonly string[]).includes(r))
+    reasons.some((r) =>
+      (PRELOAD_STALE_REASONS as readonly string[]).includes(r),
+    )
   ) {
     return 'STALE';
   }

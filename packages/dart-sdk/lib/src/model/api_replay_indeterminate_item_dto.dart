@@ -18,10 +18,8 @@ part 'api_replay_indeterminate_item_dto.g.dart';
 @BuiltValue()
 abstract class ApiReplayIndeterminateItemDto
     implements
-        Built<
-          ApiReplayIndeterminateItemDto,
-          ApiReplayIndeterminateItemDtoBuilder
-        > {
+        Built<ApiReplayIndeterminateItemDto,
+            ApiReplayIndeterminateItemDtoBuilder> {
   @BuiltValueField(wireName: r'effect_id')
   String get effectId;
 
@@ -36,9 +34,9 @@ abstract class ApiReplayIndeterminateItemDto
 
   ApiReplayIndeterminateItemDto._();
 
-  factory ApiReplayIndeterminateItemDto([
-    void updates(ApiReplayIndeterminateItemDtoBuilder b),
-  ]) = _$ApiReplayIndeterminateItemDto;
+  factory ApiReplayIndeterminateItemDto(
+          [void updates(ApiReplayIndeterminateItemDtoBuilder b)]) =
+      _$ApiReplayIndeterminateItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiReplayIndeterminateItemDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$ApiReplayIndeterminateItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiReplayIndeterminateItemDto,
-    _$ApiReplayIndeterminateItemDto,
+    _$ApiReplayIndeterminateItemDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$ApiReplayIndeterminateItemDtoSerializer
     ApiReplayIndeterminateItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

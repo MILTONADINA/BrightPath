@@ -20,10 +20,8 @@ part 'security_keys_supply_chain_controller_release_evidence200_response.g.dart'
 @BuiltValue()
 abstract class SecurityKeysSupplyChainControllerReleaseEvidence200Response
     implements
-        Built<
-          SecurityKeysSupplyChainControllerReleaseEvidence200Response,
-          SecurityKeysSupplyChainControllerReleaseEvidence200ResponseBuilder
-        > {
+        Built<SecurityKeysSupplyChainControllerReleaseEvidence200Response,
+            SecurityKeysSupplyChainControllerReleaseEvidence200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class SecurityKeysSupplyChainControllerReleaseEvidence200Response
 
   SecurityKeysSupplyChainControllerReleaseEvidence200Response._();
 
-  factory SecurityKeysSupplyChainControllerReleaseEvidence200Response([
-    void updates(
-      SecurityKeysSupplyChainControllerReleaseEvidence200ResponseBuilder b,
-    ),
-  ]) = _$SecurityKeysSupplyChainControllerReleaseEvidence200Response;
+  factory SecurityKeysSupplyChainControllerReleaseEvidence200Response(
+          [void updates(
+              SecurityKeysSupplyChainControllerReleaseEvidence200ResponseBuilder
+                  b)]) =
+      _$SecurityKeysSupplyChainControllerReleaseEvidence200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityKeysSupplyChainControllerReleaseEvidence200ResponseBuilder b,
-  ) => b;
+          SecurityKeysSupplyChainControllerReleaseEvidence200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityKeysSupplyChainControllerReleaseEvidence200Response>
-  get serializer =>
-      _$SecurityKeysSupplyChainControllerReleaseEvidence200ResponseSerializer();
+      get serializer =>
+          _$SecurityKeysSupplyChainControllerReleaseEvidence200ResponseSerializer();
 }
 
 class _$SecurityKeysSupplyChainControllerReleaseEvidence200ResponseSerializer
     implements
         PrimitiveSerializer<
-          SecurityKeysSupplyChainControllerReleaseEvidence200Response
-        > {
+            SecurityKeysSupplyChainControllerReleaseEvidence200Response> {
   @override
   final Iterable<Type> types = const [
     SecurityKeysSupplyChainControllerReleaseEvidence200Response,
-    _$SecurityKeysSupplyChainControllerReleaseEvidence200Response,
+    _$SecurityKeysSupplyChainControllerReleaseEvidence200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$SecurityKeysSupplyChainControllerReleaseEvidence200ResponseSerializer
     SecurityKeysSupplyChainControllerReleaseEvidence200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$SecurityKeysSupplyChainControllerReleaseEvidence200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required SecurityKeysSupplyChainControllerReleaseEvidence200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -1,5 +1,9 @@
-jest.mock('../enrollment-batch-withdraw.helper', () => ({ batchWithdrawActiveEnrollments: jest.fn() }));
-jest.mock('./learner-batch-audit.helper', () => ({ writeLearnerBatchAudit: jest.fn().mockResolvedValue(undefined) }));
+jest.mock('../enrollment-batch-withdraw.helper', () => ({
+  batchWithdrawActiveEnrollments: jest.fn(),
+}));
+jest.mock('./learner-batch-audit.helper', () => ({
+  writeLearnerBatchAudit: jest.fn().mockResolvedValue(undefined),
+}));
 
 import { ErrorCode } from '../../common/errors/error-codes';
 import { batchWithdrawActiveEnrollments } from '../enrollment-batch-withdraw.helper';
@@ -9,13 +13,25 @@ import { appendLearnerBatchSupersession } from './learner-batch-supersede.helper
 
 const ACTOR = { tenantId: 'ten-1', actorId: 'act-1' } as never;
 const BATCH = { id: 'batch-1', organization_id: 'org-1' } as never;
-const SCOPE = { tenant_id: 'ten-1', organization_id: 'org-1', batch_id: 'batch-1' };
+const SCOPE = {
+  tenant_id: 'ten-1',
+  organization_id: 'org-1',
+  batch_id: 'batch-1',
+};
 const AUDIT = {} as never;
 
 const dto = (over: Record<string, unknown> = {}) =>
-  ({ kind: 'correction', reason_class: 'data_error', outcome: 'withdrawn', intent_id: 'i1', ...over }) as never;
+  ({
+    kind: 'correction',
+    reason_class: 'data_error',
+    outcome: 'withdrawn',
+    intent_id: 'i1',
+    ...over,
+  }) as never;
 const item = (over: Record<string, unknown> = {}) => ({
-  outcome: LEARNER_BATCH_OUTCOMES.COMMITTED, enrollment_id: 'enr-1', ...over,
+  outcome: LEARNER_BATCH_OUTCOMES.COMMITTED,
+  enrollment_id: 'enr-1',
+  ...over,
 });
 
 function build(i: unknown, previous: unknown = null) {
@@ -23,13 +39,22 @@ function build(i: unknown, previous: unknown = null) {
     learner_batch_items: { findFirst: jest.fn().mockResolvedValue(i) },
     learner_batch_item_supersessions: {
       findFirst: jest.fn().mockResolvedValue(previous),
-      create: jest.fn().mockImplementation(async ({ data }) => ({ id: 'sup-1', ...data })),
+      create: jest
+        .fn()
+        .mockImplementation(async ({ data }) => ({ id: 'sup-1', ...data })),
     },
   };
 }
 
 const refusal = (tx: unknown, d: unknown) =>
-  appendLearnerBatchSupersession(tx as never, AUDIT, ACTOR, BATCH, 4, d as never).catch((e) => e);
+  appendLearnerBatchSupersession(
+    tx as never,
+    AUDIT,
+    ACTOR,
+    BATCH,
+    4,
+    d as never,
+  ).catch((e) => e);
 
 describe('appendLearnerBatchSupersession refusals and paths', () => {
   beforeEach(() => jest.clearAllMocks());
@@ -38,11 +63,16 @@ describe('appendLearnerBatchSupersession refusals and paths', () => {
     const tx = build(null);
     const err = await refusal(tx, dto());
     expect(err.code).toBe(ErrorCode.ENROLMENT_BATCH_ITEM_NOT_SUPERSEDABLE);
-    expect(tx.learner_batch_items.findFirst).toHaveBeenCalledWith({ where: { ...SCOPE, item_index: 4 } });
+    expect(tx.learner_batch_items.findFirst).toHaveBeenCalledWith({
+      where: { ...SCOPE, item_index: 4 },
+    });
   });
 
   it('refuses an undecided (pending) item', async () => {
-    const err = await refusal(build(item({ outcome: LEARNER_BATCH_OUTCOMES.PENDING })), dto());
+    const err = await refusal(
+      build(item({ outcome: LEARNER_BATCH_OUTCOMES.PENDING })),
+      dto(),
+    );
     expect(err.code).toBe(ErrorCode.ENROLMENT_BATCH_ITEM_NOT_SUPERSEDABLE);
   });
 
@@ -66,7 +96,9 @@ describe('appendLearnerBatchSupersession refusals and paths', () => {
   });
 
   it('refuses when the membership is no longer active', async () => {
-    (batchWithdrawActiveEnrollments as jest.Mock).mockResolvedValue([{ success: false }]);
+    (batchWithdrawActiveEnrollments as jest.Mock).mockResolvedValue([
+      { success: false },
+    ]);
     const tx = build(item());
     const err = await refusal(tx, dto());
     expect(err.code).toBe(ErrorCode.ENROLMENT_BATCH_ITEM_NOT_SUPERSEDABLE);
@@ -74,22 +106,63 @@ describe('appendLearnerBatchSupersession refusals and paths', () => {
   });
 
   it('withdraws the committed membership, appends the next sequence and audits', async () => {
-    (batchWithdrawActiveEnrollments as jest.Mock).mockResolvedValue([{ success: true }]);
+    (batchWithdrawActiveEnrollments as jest.Mock).mockResolvedValue([
+      { success: true },
+    ]);
     const tx = build(item(), { outcome: 'corrected', sequence: 2 });
-    const out = await appendLearnerBatchSupersession(tx as never, AUDIT, ACTOR, BATCH, 4, dto());
+    const out = await appendLearnerBatchSupersession(
+      tx as never,
+      AUDIT,
+      ACTOR,
+      BATCH,
+      4,
+      dto(),
+    );
     expect(batchWithdrawActiveEnrollments).toHaveBeenCalledWith(
-      tx, 'ten-1', ['enr-1'], 'learner_batch_correction:data_error', AUDIT, 'act-1',
+      tx,
+      'ten-1',
+      ['enr-1'],
+      'learner_batch_correction:data_error',
+      AUDIT,
+      'act-1',
     );
-    expect(tx.learner_batch_item_supersessions.create.mock.calls[0][0].data).toEqual(
-      expect.objectContaining({ ...SCOPE, item_index: 4, sequence: 3, prior_outcome: 'corrected', withdrawn_enrollment_id: 'enr-1' }),
+    expect(
+      tx.learner_batch_item_supersessions.create.mock.calls[0][0].data,
+    ).toEqual(
+      expect.objectContaining({
+        ...SCOPE,
+        item_index: 4,
+        sequence: 3,
+        prior_outcome: 'corrected',
+        withdrawn_enrollment_id: 'enr-1',
+      }),
     );
-    expect(writeLearnerBatchAudit).toHaveBeenCalledWith(tx, expect.objectContaining({ action: 'learner_batch.item_superseded', tenantId: 'ten-1' }));
-    expect(out).toEqual(expect.objectContaining({ supersession_id: 'sup-1', sequence: 3, withdrawn_enrollment_id: 'enr-1' }));
+    expect(writeLearnerBatchAudit).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        action: 'learner_batch.item_superseded',
+        tenantId: 'ten-1',
+      }),
+    );
+    expect(out).toEqual(
+      expect.objectContaining({
+        supersession_id: 'sup-1',
+        sequence: 3,
+        withdrawn_enrollment_id: 'enr-1',
+      }),
+    );
   });
 
   it('a non-withdrawal supersession starts at sequence 1 against the item outcome', async () => {
     const tx = build(item());
-    const out = await appendLearnerBatchSupersession(tx as never, AUDIT, ACTOR, BATCH, 4, dto({ outcome: 'committed', kind: 'reversal' }));
+    const out = await appendLearnerBatchSupersession(
+      tx as never,
+      AUDIT,
+      ACTOR,
+      BATCH,
+      4,
+      dto({ outcome: 'committed', kind: 'reversal' }),
+    );
     expect(out.sequence).toBe(1);
     expect(out.prior_outcome).toBe(LEARNER_BATCH_OUTCOMES.COMMITTED);
     expect(out.withdrawn_enrollment_id).toBeNull();

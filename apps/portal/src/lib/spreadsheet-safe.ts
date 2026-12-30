@@ -1,8 +1,8 @@
 /**
  * Spreadsheet / CSV formula-injection neutralization.
  *
- * A string cell beginning with one of `= + - @` or a leading TAB (0x09) /
- * carriage-return (0x0d) is treated as an executable formula by Excel,
+ * A string cell beginning with one of `= + - @` (also after whitespace),
+ * or a leading TAB, CR or LF can be treated as executable syntax by Excel,
  * LibreOffice Calc, Google Sheets, etc. when the victim opens the file.
  * The standard mitigation (OWASP) is to prefix such a value with a single
  * quote so the engine renders it as literal text.
@@ -11,10 +11,11 @@
  * any other type pass through unchanged so we never corrupt real data.
  */
 
-const DANGEROUS_LEADING = /^[=+\-@\t\r]/;
+// Keep aligned with backend/src/export/spreadsheet-injection.util.ts.
+const DANGEROUS_LEADING = /^(?:[\t\r\n]|\s*[=+\-@])/;
 
 export function neutralizeSpreadsheetValue<T>(value: T): T | string {
-  if (typeof value === "string" && DANGEROUS_LEADING.test(value)) {
+  if (typeof value === 'string' && DANGEROUS_LEADING.test(value)) {
     return `'${value}`;
   }
   return value;

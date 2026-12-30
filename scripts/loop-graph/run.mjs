@@ -28,7 +28,6 @@ import {
   defaultStatePath,
   ensureRound,
   finalizeRoundState,
-  graphFingerprint,
   invalidateNodeAndDescendants,
   readState,
   renderRoundReport,
@@ -311,7 +310,7 @@ async function terminateStaleProcessGroups(round, nodes) {
   }
 }
 
-function spawnExecutionHandle({ node, invocation, attempt }) {
+function spawnExecutionHandle({ node, invocation }) {
   const logFd = openSync(node.logPath, 'a');
   const devNullFd = openSync('/dev/null', 'r');
   let child;

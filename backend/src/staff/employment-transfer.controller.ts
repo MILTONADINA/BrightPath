@@ -50,8 +50,13 @@ export class EmploymentTransferController {
       'Record an attributable employment transfer under current source and destination authority; moves no terms or pay',
   })
   @ApiCreatedResponse({ type: EmploymentTransferResultDto })
-  @ApiResponse({ status: 400, description: 'Invalid input or the destination equals the source' })
-  @ApiNotFoundResponse({ description: 'Staff member or destination school not found' })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid input or the destination equals the source',
+  })
+  @ApiNotFoundResponse({
+    description: 'Staff member or destination school not found',
+  })
   @ApiResponse({ status: 409, description: 'Intent id reuse conflict' })
   @ApiResponse({
     status: 422,

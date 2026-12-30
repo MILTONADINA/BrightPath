@@ -20,10 +20,8 @@ part 'surface_contracts_release_health_identity_dto.g.dart';
 @BuiltValue()
 abstract class SurfaceContractsReleaseHealthIdentityDto
     implements
-        Built<
-          SurfaceContractsReleaseHealthIdentityDto,
-          SurfaceContractsReleaseHealthIdentityDtoBuilder
-        > {
+        Built<SurfaceContractsReleaseHealthIdentityDto,
+            SurfaceContractsReleaseHealthIdentityDtoBuilder> {
   @BuiltValueField(wireName: r'artifactTreeHash')
   String? get artifactTreeHash;
 
@@ -39,14 +37,14 @@ abstract class SurfaceContractsReleaseHealthIdentityDto
 
   @BuiltValueField(wireName: r'releaseAuthority')
   SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum
-  get releaseAuthority;
+      get releaseAuthority;
   // enum releaseAuthorityEnum {  down,  };
 
   SurfaceContractsReleaseHealthIdentityDto._();
 
-  factory SurfaceContractsReleaseHealthIdentityDto([
-    void updates(SurfaceContractsReleaseHealthIdentityDtoBuilder b),
-  ]) = _$SurfaceContractsReleaseHealthIdentityDto;
+  factory SurfaceContractsReleaseHealthIdentityDto(
+          [void updates(SurfaceContractsReleaseHealthIdentityDtoBuilder b)]) =
+      _$SurfaceContractsReleaseHealthIdentityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SurfaceContractsReleaseHealthIdentityDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$SurfaceContractsReleaseHealthIdentityDtoSerializer
   @override
   final Iterable<Type> types = const [
     SurfaceContractsReleaseHealthIdentityDto,
-    _$SurfaceContractsReleaseHealthIdentityDto,
+    _$SurfaceContractsReleaseHealthIdentityDto
   ];
 
   @override
@@ -96,16 +94,14 @@ class _$SurfaceContractsReleaseHealthIdentityDtoSerializer
     yield r'readiness';
     yield serializers.serialize(
       object.readiness,
-      specifiedType: const FullType(
-        SurfaceContractsReleaseHealthIdentityDtoReadinessEnum,
-      ),
+      specifiedType:
+          const FullType(SurfaceContractsReleaseHealthIdentityDtoReadinessEnum),
     );
     yield r'releaseAuthority';
     yield serializers.serialize(
       object.releaseAuthority,
       specifiedType: const FullType(
-        SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum,
-      ),
+          SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum),
     );
   }
 
@@ -115,11 +111,9 @@ class _$SurfaceContractsReleaseHealthIdentityDtoSerializer
     SurfaceContractsReleaseHealthIdentityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -162,8 +156,7 @@ class _$SurfaceContractsReleaseHealthIdentityDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              SurfaceContractsReleaseHealthIdentityDtoReadinessEnum,
-            ),
+                SurfaceContractsReleaseHealthIdentityDtoReadinessEnum),
           ) as SurfaceContractsReleaseHealthIdentityDtoReadinessEnum;
           result.readiness = valueDes;
           break;
@@ -171,8 +164,7 @@ class _$SurfaceContractsReleaseHealthIdentityDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum,
-            ),
+                SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum),
           ) as SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum;
           result.releaseAuthority = valueDes;
           break;
@@ -217,41 +209,41 @@ class SurfaceContractsReleaseHealthIdentityDtoReadinessEnum extends EnumClass {
       _$surfaceContractsReleaseHealthIdentityDtoReadinessEnum_ready;
 
   static Serializer<SurfaceContractsReleaseHealthIdentityDtoReadinessEnum>
-  get serializer =>
-      _$surfaceContractsReleaseHealthIdentityDtoReadinessEnumSerializer;
+      get serializer =>
+          _$surfaceContractsReleaseHealthIdentityDtoReadinessEnumSerializer;
 
   const SurfaceContractsReleaseHealthIdentityDtoReadinessEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SurfaceContractsReleaseHealthIdentityDtoReadinessEnum>
-  get values => _$surfaceContractsReleaseHealthIdentityDtoReadinessEnumValues;
+      get values =>
+          _$surfaceContractsReleaseHealthIdentityDtoReadinessEnumValues;
   static SurfaceContractsReleaseHealthIdentityDtoReadinessEnum valueOf(
-    String name,
-  ) => _$surfaceContractsReleaseHealthIdentityDtoReadinessEnumValueOf(name);
+          String name) =>
+      _$surfaceContractsReleaseHealthIdentityDtoReadinessEnumValueOf(name);
 }
 
 class SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'down')
   static const SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum
-  down = _$surfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum_down;
+      down =
+      _$surfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum_down;
 
   static Serializer<
-    SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum
-  >
-  get serializer =>
-      _$surfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnumSerializer;
+          SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum>
+      get serializer =>
+          _$surfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnumSerializer;
 
   const SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum>
-  get values =>
-      _$surfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnumValues;
+      get values =>
+          _$surfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnumValues;
   static SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum valueOf(
-    String name,
-  ) => _$surfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$surfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnumValueOf(
+          name);
 }

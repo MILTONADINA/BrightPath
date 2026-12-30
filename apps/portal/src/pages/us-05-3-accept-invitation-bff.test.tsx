@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies the invitation pages, helpers and setup client keep no import wiring to provider Auth or supabase-js.
 /**
  * US-05.3 (BP-IDENTITY-RECOVERY-001), FR-003, FR-011, FR-002, ADR-005 /
  * OWNER-INVITE-001 Option A: the email an invitation sends carries the
@@ -105,13 +106,17 @@ function storedText(): string {
 beforeEach(() => {
   vi.clearAllMocks();
   ceremonies.completeInvitationSetup.mockResolvedValue({ ok: true, value: null });
-  session.webSessionLogin.mockResolvedValue({ userId: "u1" });
+  // A subject setup created: setup granted, so the fresh session is tenant-bound.
+  session.webSessionLogin.mockResolvedValue({ userId: "u1", tenantId: "t1" });
   identity.acceptIdentityInvitation.mockResolvedValue({ invitation_id: "i1", grant_id: "g1" });
   auth.refreshUserData.mockResolvedValue(undefined);
 });
 
 describe("US-05.3 invitation acceptance through the BFF", () => {
-  it("setup link: ceremony, BFF sign-in, backend acceptance, role refresh, dashboard — in that order", async () => {
+  it("setup link: ceremony, sign-in, already-accepted check, role refresh, dashboard in order", async () => {
+    identity.acceptIdentityInvitation.mockRejectedValueOnce({
+      response: { status: 409, data: { error: { code: "IDENTITY.INVITATION.ALREADY_ACCEPTED" } } },
+    });
     renderAt(`/accept#t=${TOKEN}&purpose=setup`);
     expect(
       await screen.findByRole("heading", { name: /set your password and join/i }),
@@ -137,11 +142,10 @@ describe("US-05.3 invitation acceptance through the BFF", () => {
       undefined,
       expect.any(String),
     );
+    expect(session.webSessionLogin).toHaveBeenCalledTimes(1);
     expect(session.webSessionLogin).toHaveBeenCalledWith(EMAIL, PASSWORD);
-    expect(identity.acceptIdentityInvitation).toHaveBeenCalledWith({
-      intent_id: expect.any(String),
-      token: TOKEN,
-    });
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledTimes(1);
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledWith({ intent_id: expect.any(String), token: TOKEN });
     expect(auth.refreshUserData).toHaveBeenCalledTimes(1);
     const order = [
       ceremonies.completeInvitationSetup.mock.invocationCallOrder[0],
@@ -236,6 +240,8 @@ describe("US-05.3 invitation acceptance through the BFF", () => {
       const source = readFileSync(path.join(dir, file), "utf8");
       expect(source).not.toMatch(/supabase\.auth\./);
       expect(source).not.toMatch(/supabase-client/);
+      // A direct supabase-js import would bypass the supabase-client alias above.
+      expect(source).not.toMatch(/import[^;]*['"]@supabase\/supabase-js['"]/);
     }
   });
 });

@@ -42,9 +42,9 @@ abstract class TertiaryOfferVersionView
 
   TertiaryOfferVersionView._();
 
-  factory TertiaryOfferVersionView([
-    void updates(TertiaryOfferVersionViewBuilder b),
-  ]) = _$TertiaryOfferVersionView;
+  factory TertiaryOfferVersionView(
+          [void updates(TertiaryOfferVersionViewBuilder b)]) =
+      _$TertiaryOfferVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryOfferVersionViewBuilder b) => b;
@@ -59,7 +59,7 @@ class _$TertiaryOfferVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryOfferVersionView,
-    _$TertiaryOfferVersionView,
+    _$TertiaryOfferVersionView
   ];
 
   @override
@@ -110,11 +110,9 @@ class _$TertiaryOfferVersionViewSerializer
     TertiaryOfferVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

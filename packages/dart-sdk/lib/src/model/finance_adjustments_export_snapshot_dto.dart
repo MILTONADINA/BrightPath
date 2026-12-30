@@ -27,10 +27,8 @@ part 'finance_adjustments_export_snapshot_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsExportSnapshotDto
     implements
-        Built<
-          FinanceAdjustmentsExportSnapshotDto,
-          FinanceAdjustmentsExportSnapshotDtoBuilder
-        > {
+        Built<FinanceAdjustmentsExportSnapshotDto,
+            FinanceAdjustmentsExportSnapshotDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -64,9 +62,9 @@ abstract class FinanceAdjustmentsExportSnapshotDto
 
   FinanceAdjustmentsExportSnapshotDto._();
 
-  factory FinanceAdjustmentsExportSnapshotDto([
-    void updates(FinanceAdjustmentsExportSnapshotDtoBuilder b),
-  ]) = _$FinanceAdjustmentsExportSnapshotDto;
+  factory FinanceAdjustmentsExportSnapshotDto(
+          [void updates(FinanceAdjustmentsExportSnapshotDtoBuilder b)]) =
+      _$FinanceAdjustmentsExportSnapshotDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsExportSnapshotDtoBuilder b) => b;
@@ -81,7 +79,7 @@ class _$FinanceAdjustmentsExportSnapshotDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsExportSnapshotDto,
-    _$FinanceAdjustmentsExportSnapshotDto,
+    _$FinanceAdjustmentsExportSnapshotDto
   ];
 
   @override
@@ -100,9 +98,8 @@ class _$FinanceAdjustmentsExportSnapshotDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        FinanceAdjustmentsExportSnapshotDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsExportSnapshotDtoStateEnum),
     );
     yield r'as_of';
     yield serializers.serialize(
@@ -137,16 +134,14 @@ class _$FinanceAdjustmentsExportSnapshotDtoSerializer
     yield r'currency_groups';
     yield serializers.serialize(
       object.currencyGroups,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceAdjustmentsCurrencyGroupDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(FinanceAdjustmentsCurrencyGroupDto)]),
     );
     yield r'rows';
     yield serializers.serialize(
       object.rows,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceAdjustmentsReportRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(FinanceAdjustmentsReportRowDto)]),
     );
   }
 
@@ -156,11 +151,9 @@ class _$FinanceAdjustmentsExportSnapshotDtoSerializer
     FinanceAdjustmentsExportSnapshotDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -185,9 +178,8 @@ class _$FinanceAdjustmentsExportSnapshotDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsExportSnapshotDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsExportSnapshotDtoStateEnum),
           ) as FinanceAdjustmentsExportSnapshotDtoStateEnum;
           result.state = valueDes;
           break;
@@ -236,18 +228,16 @@ class _$FinanceAdjustmentsExportSnapshotDtoSerializer
         case r'currency_groups':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceAdjustmentsCurrencyGroupDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinanceAdjustmentsCurrencyGroupDto)]),
           ) as BuiltList<FinanceAdjustmentsCurrencyGroupDto>;
           result.currencyGroups.replace(valueDes);
           break;
         case r'rows':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceAdjustmentsReportRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinanceAdjustmentsReportRowDto)]),
           ) as BuiltList<FinanceAdjustmentsReportRowDto>;
           result.rows.replace(valueDes);
           break;
@@ -292,10 +282,11 @@ class FinanceAdjustmentsExportSnapshotDtoStateEnum extends EnumClass {
       _$financeAdjustmentsExportSnapshotDtoStateEnum_revoked;
 
   static Serializer<FinanceAdjustmentsExportSnapshotDtoStateEnum>
-  get serializer => _$financeAdjustmentsExportSnapshotDtoStateEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsExportSnapshotDtoStateEnumSerializer;
 
   const FinanceAdjustmentsExportSnapshotDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsExportSnapshotDtoStateEnum> get values =>
       _$financeAdjustmentsExportSnapshotDtoStateEnumValues;

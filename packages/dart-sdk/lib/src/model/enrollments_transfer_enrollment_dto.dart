@@ -16,10 +16,8 @@ part 'enrollments_transfer_enrollment_dto.g.dart';
 @BuiltValue()
 abstract class EnrollmentsTransferEnrollmentDto
     implements
-        Built<
-          EnrollmentsTransferEnrollmentDto,
-          EnrollmentsTransferEnrollmentDtoBuilder
-        > {
+        Built<EnrollmentsTransferEnrollmentDto,
+            EnrollmentsTransferEnrollmentDtoBuilder> {
   /// Target class section identifier
   @BuiltValueField(wireName: r'newClassSectionId')
   String get newClassSectionId;
@@ -30,9 +28,9 @@ abstract class EnrollmentsTransferEnrollmentDto
 
   EnrollmentsTransferEnrollmentDto._();
 
-  factory EnrollmentsTransferEnrollmentDto([
-    void updates(EnrollmentsTransferEnrollmentDtoBuilder b),
-  ]) = _$EnrollmentsTransferEnrollmentDto;
+  factory EnrollmentsTransferEnrollmentDto(
+          [void updates(EnrollmentsTransferEnrollmentDtoBuilder b)]) =
+      _$EnrollmentsTransferEnrollmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrollmentsTransferEnrollmentDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$EnrollmentsTransferEnrollmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     EnrollmentsTransferEnrollmentDto,
-    _$EnrollmentsTransferEnrollmentDto,
+    _$EnrollmentsTransferEnrollmentDto
   ];
 
   @override
@@ -78,11 +76,9 @@ class _$EnrollmentsTransferEnrollmentDtoSerializer
     EnrollmentsTransferEnrollmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -4,8 +4,8 @@
 //   - a dedicated school administrator ("step-up principal", synthetic.stepup@example.org) that comes into
 //     existence ONLY through the product path, exactly as staging-proofs/bff-invitation.test.mjs proves it for an
 //     invitee: the operator issues the administrator invitation (FR-020 refuses one to an existing account, so
-//     no SQL pre-creates it), the invitation mail is read from the local mail sink, the setup ceremony creates the
-//     account and sets its password, the principal signs in and accepts (live school_administrator grant), then
+//     no SQL pre-creates it), the one-time link comes only from the operator's in-app response. Setup creates the
+//     account, sets its password and accepts the invitation; the principal signs in (live school_administrator grant), then
 //     enrols ONE provider TOTP factor; plus a grant-less synthetic staff member it grants and revokes
 //     (seed/e2e-principals.sql);
 //   - one enrolled TOTP factor for seed.sh's platform operator (its live PLATFORM grant comes from seed.sh);
@@ -68,16 +68,17 @@
 //   node seed/e2e-principals.mjs
 //   E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY=true node seed/e2e-principals.mjs   # also signs the synthetic policy
 // Environment: BP_STAGING_ORIGIN (default https://bp-staging.localhost:18443), BP_SEED_CREDENTIALS,
-// BP_BACKEND_CONTAINER, BP_INVITATION_CAPTURE_FILE, BP_DB_CONTAINER (see lib-db.sh), BP_DB_ADMIN,
+// BP_DB_CONTAINER (see lib-db.sh), BP_DB_ADMIN,
 // E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY (opt-in, default off; only "true" enables it).
 import { spawnSync } from 'node:child_process';
-import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import http from 'node:http';
 import https from 'node:https';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { P7_FIXTURE_KEYS, P7_FIXTURE_SQL, readP7Sql } from './e2e-principals-p7.mjs';
+import { webSessionClient } from './web-session-client.mjs';
+import { firstSchoolOnboarding } from './first-school-onboarding.mjs';
 
 const SELFHOST = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = process.env.BP_STAGING_ORIGIN ?? 'https://bp-staging.localhost:18443';
@@ -136,8 +137,7 @@ const GUARDIAN_RECORD_ID = p3Uuid(36, 1);
  */
 const SYNTHETIC_RELATIONSHIP_PROOF = 'synthetic:e2e-p3-seed-not-a-proof';
 const FIXTURES = process.env.BP_E2E_FIXTURES ?? join(SELFHOST, 'e2e-fixtures.local.env');
-// Released copy of the setup ceremony success body (backend ceremony-catalogue).
-const LINK_COMPLETED = 'Your password is set. Sign in with your new password.';
+
 // The school role grants the list A teacher and finance journeys need (OWNER-GRANT-001: a school administrator of
 // the school grants teacher and finance roles; backend/src/auth/role-grants/first-school-role.catalogue.ts
 // ROLE_GRANTORS). Principals are seed.sh's accounts (synthetic-seed.sql profiles pg_temp.bp_uuid(13, 3..5)).
@@ -205,16 +205,21 @@ function writeCredentials(entries) {
 //                                         "Synthetic Grade 7 A" (grade level set), as /students/roster-batch lists them
 //   E2E_WITHDRAW_ENROLMENT_ID             learner 60's still-enrolled enrolment (8, 60), class section C, so the
 //                                         withdrawal never shrinks the class A roster the other journeys use
-//   E2E_TEACHER_GRADE_ASSESSMENT_ID       "Synthetic Grade 7B Mathematics CAT 1" (21, 7): taught by the seeded
-//                                         teacher (class_subjects), max 30, and only while no grade version exists
+//   E2E_TEACHER_GRADE_ASSESSMENT_ID       the first class 7B assessment of synthetic-seed.sql, in the fixed order
+//                                         (21, 7) Mathematics CAT 1, (21, 9) English CAT 1, (21, 11) Kiswahili CAT 1,
+//                                         (21, 8), (21, 10), (21, 12) End-Term Exams, that is taught by the seeded
+//                                         teacher (class_subjects), has max >= 1 and has no grade version yet. A grades
+//                                         run consumes one (it writes grade versions), so a reseed after a run names
+//                                         the next one instead of leaving the journey undeclared; a reseed with no run
+//                                         in between names the same one (run 5b, docs/evidence)
 //   E2E_GRADE_ASSESSMENT_ID / _NAME       the SAME assessment and its name: the grade review journey consumes the
 //                                         teacher journey's submission (both run serially in list-a-grades.spec.ts,
 //                                         teacher first), so the review never needs pre-seeded grade versions
 //   E2E_GRADE_CORRECT_LEARNER_ID /        the two lowest student ids on that assessment's roster (enrolled learners of
 //   E2E_GRADE_WITHDRAW_LEARNER_ID         class 7B, the backend's grade-target roster rule), one each
 //   E2E_SESSION_TARGET_NAME               the seeded teacher's profile name (13, 3), the staff lookup's display_name
-//   E2E_PLATFORM_GRANTEE_ID               the grant-less synthetic grantee (13, 7) of e2e-principals.sql, active and
-//                                         holding no live PLATFORM grant (never the operator)
+//   E2E_PLATFORM_GRANTEE_ID               the dedicated tenant-less synthetic account (13, 11) created by
+//                                         platform-grantee.sql, active with no live grant or role label
 //   E2E_STATEMENT_ADMISSION_NUMBER        the lowest admission number of a still-enrolled learner of the school
 //                                         (never learner 60, whom the withdrawal journey withdraws) holding an issued,
 //                                         owing invoice; the invoices come only from the preparer's obligation batch
@@ -263,13 +268,15 @@ WITH ids AS (
          '5e1f0003-0000-4000-8000-000000000001'::uuid AS year_id,
          '5e1f0006-0000-4000-8000-000000000001'::uuid AS section_id,
          '5e1f0008-0000-4000-8000-00000000003c'::uuid AS enrolment_id,
-         '5e1f0015-0000-4000-8000-000000000007'::uuid AS assessment_id,
+         ARRAY['5e1f0015-0000-4000-8000-000000000007', '5e1f0015-0000-4000-8000-000000000009',
+               '5e1f0015-0000-4000-8000-00000000000b', '5e1f0015-0000-4000-8000-000000000008',
+               '5e1f0015-0000-4000-8000-00000000000a', '5e1f0015-0000-4000-8000-00000000000c']::uuid[] AS assessment_ids,
          '5e1f000d-0000-4000-8000-000000000003'::uuid AS teacher_id,
-         '5e1f000d-0000-4000-8000-000000000007'::uuid AS grantee_id
+         '5e1f000d-0000-4000-8000-00000000000b'::uuid AS grantee_id
 ),
 grade_assessment AS (
   SELECT a.id, a.name, a.class_section_id AS class_id FROM ids JOIN public.assessments a
-    ON a.id = ids.assessment_id AND a.tenant_id = ids.t AND a.organization_id = ids.s AND a.deleted_at IS NULL
+    ON a.id = ANY (ids.assessment_ids) AND a.tenant_id = ids.t AND a.organization_id = ids.s AND a.deleted_at IS NULL
    AND a.max_marks_exact >= 1
    WHERE EXISTS (SELECT 1 FROM public.class_subjects cs JOIN public.class_sections sec
                    ON sec.id = cs.class_section_id AND sec.tenant_id = ids.t
@@ -277,6 +284,8 @@ grade_assessment AS (
                     AND sec.class_id = a.class_section_id)
      AND NOT EXISTS (SELECT 1 FROM public.grade_versions g
                       WHERE g.tenant_id = ids.t AND g.organization_id = ids.s AND g.assessment_id = a.id)
+   ORDER BY array_position(ids.assessment_ids, a.id)
+   LIMIT 1
 ),
 grade_learners AS (
   SELECT r.student_id, row_number() OVER (ORDER BY r.student_id) AS n FROM (
@@ -317,10 +326,18 @@ SELECT 'E2E_SESSION_TARGET_NAME=' || p.full_name FROM ids JOIN public.profiles p
  AND p.archived_at IS NULL
 UNION ALL
 SELECT 'E2E_PLATFORM_GRANTEE_ID=' || p.id FROM ids JOIN public.profiles p
-  ON p.id = ids.grantee_id AND p.tenant_id = ids.t AND p.status = 'active' AND p.archived_at IS NULL
- WHERE NOT EXISTS (SELECT 1 FROM public.access_grants g
+  ON p.id = ids.grantee_id AND p.tenant_id IS NULL AND p.school_id IS NULL AND p.organization_id IS NULL
+ AND p.status = 'active' AND p.archived_at IS NULL
+ WHERE NOT EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id = p.id)
+ AND NOT EXISTS (SELECT 1 FROM public.access_grants g
+                  WHERE g.principal_id = p.id AND g.scope_kind <> 'PLATFORM')
+ AND NOT EXISTS (SELECT 1 FROM public.access_grants g
                     WHERE g.principal_id = p.id AND g.scope_kind = 'PLATFORM' AND g.status = 'ACTIVE'
-                      AND (g.effective_to IS NULL OR g.effective_to > now()))
+                      AND (g.effective_to IS NULL OR g.effective_to > now())
+                      -- A PLATFORM grant is revoked by a platform_grant_revocations fact and its row is never
+                      -- rewritten (backend platform-grant-revoke.helper.ts; livePlatformRoleGrants honours it), so a
+                      -- grant the operator journey issued and revoked is not live and the grantee fits a rerun.
+                      AND NOT EXISTS (SELECT 1 FROM public.platform_grant_revocations r WHERE r.grant_id = g.id))
 UNION ALL
 (SELECT 'E2E_STATEMENT_ADMISSION_NUMBER=' || st.admission_number FROM ids JOIN public.students st
    ON st.tenant_id = ids.t AND st.organization_id = ids.s AND st.deleted_at IS NULL
@@ -392,11 +409,23 @@ function writeFixtures(container) {
     if (at < 1 || !FIXTURE_KEYS.includes(key) || !value || value.includes('\n')) continue;
     entries.push([key, value]);
   }
+  // The compose project the stack runs under (a non-secret name), so apps/portal/e2e/list-p3-bff.ts can find this
+  // stack's backend container without the runner exporting it. Written only when this run was given one.
+  const project = (process.env.COMPOSE_PROJECT_NAME ?? '').trim();
+  const projectLine = /^[a-z0-9][a-z0-9_-]*$/.test(project) ? [`COMPOSE_PROJECT_NAME=${project}`] : [];
   const tmp = `${FIXTURES}.${process.pid}.tmp`;
   const header = '# List A seeded values (seed/e2e-principals.mjs). Non-secret ids and names only; never a credential.';
-  writeFileSync(tmp, `${[header, ...entries.map(([k, v]) => `${k}=${v}`)].join('\n')}\n`, { mode: 0o644, flag: 'wx' });
+  writeFileSync(tmp, `${[header, ...entries.map(([k, v]) => `${k}=${v}`), ...projectLine].join('\n')}\n`, { mode: 0o644, flag: 'wx' });
   renameSync(tmp, FIXTURES);
   return entries.map(([key]) => key);
+}
+
+/** Step 1b, also on resume: seed.sh's synthetic operator account pattern,
+ * without bootstrap or any grant (CTO 2026-12-18). Insert-only SQL never
+ * rehomes an existing school account or exports a sign-in credential. */
+function seedPlatformGrantee(container) {
+  psql(container, readFileSync(join(SELFHOST, 'seed', 'platform-grantee.sql'), 'utf8'));
+  log('step 1b: dedicated tenant-less platform grantee account seeded without authority; eligible public id is recorded as E2E_PLATFORM_GRANTEE_ID');
 }
 
 // ---- database (exec into the db container, as lib-db.sh does) ----------------------------------------------
@@ -467,7 +496,7 @@ function feeVersionPublished(container) {
 // ---- BFF client (same shape as staging-proofs/bff-invitation.test.mjs) -------------------------------------
 
 const origin = new URL(ORIGIN);
-const ca = readFileSync(join(SELFHOST, 'staging', 'certs', 'ca.pem'));
+const ca = readFileSync(process.env.BP_STAGING_CA ?? join(SELFHOST, 'staging', 'certs', 'ca.pem'));
 const sameOrigin = { Origin: ORIGIN, 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty' };
 
 function request(method, path, { headers = {}, body } = {}) {
@@ -542,18 +571,17 @@ async function nextStep(after) {
 }
 
 async function signIn(email, password) {
-  const res = await request('POST', '/api/v1/auth/web-session/login', { headers: sameOrigin, body: { email, password } });
+  const session = webSessionClient(request, sameOrigin, { email });
+  const res = await session.request('POST', '/api/v1/auth/web-session/login', { body: { email, password } });
   expectStatus(res, 200, 'login');
   const cookie = (res.headers['set-cookie'] ?? []).find((c) => c.startsWith(`${COOKIE}=`));
   if (!cookie || typeof res.json?.data?.csrfToken !== 'string') fail('login set no session cookie or CSRF value');
-  const session = { email, cookie: cookie.split(';')[0], csrf: res.json.data.csrfToken };
-  session.write = () => ({ ...sameOrigin, Cookie: session.cookie, 'x-bp-csrf': session.csrf });
   return session;
 }
 
 /** Enrols, activates and challenges one TOTP factor; returns the base32 secret (kept in memory only). */
 async function enrolTotp(session, password) {
-  const enrol = await request('POST', '/api/v1/auth/web-session/mfa/enroll', { headers: session.write(), body: { intent_id: randomUUID() } });
+  const enrol = await session.request('POST', '/api/v1/auth/web-session/mfa/enroll', { body: { intent_id: randomUUID() } });
   expectStatus(enrol, 200, 'mfa enroll');
   factorEnrolled = true;
   const { factor_ref: factorRef, otpauth_uri: uri } = enrol.json?.data ?? {};
@@ -561,14 +589,17 @@ async function enrolTotp(session, password) {
   if (typeof factorRef !== 'string' || !secret) fail('enrolment returned no factor reference or secret');
   const key = base32(secret);
   const activateStep = currentStep();
-  const verify = await request('POST', '/api/v1/auth/web-session/mfa/verify', {
+  const verify = await session.request('POST', '/api/v1/auth/web-session/mfa/verify', {
     headers: session.write(),
     body: { factor_ref: factorRef, code: totp(key, activateStep) },
   });
   expectStatus(verify, 200, 'mfa verify');
-  if (verify.json?.data?.sessions_revoked) Object.assign(session, await signIn(session.email, password));
+  if (verify.json?.data?.sessions_revoked) {
+    const login = await session.request('POST', '/api/v1/auth/web-session/login', { body: { email: session.email, password } });
+    expectStatus(login, 200, 'login after factor replacement');
+  }
   const challengeStep = await nextStep(activateStep);
-  const challenge = await request('POST', '/api/v1/auth/web-session/mfa/challenge', {
+  const challenge = await session.request('POST', '/api/v1/auth/web-session/mfa/challenge', {
     headers: session.write(),
     body: { factor_ref: factorRef, code: totp(key, challengeStep) },
   });
@@ -577,66 +608,23 @@ async function enrolTotp(session, password) {
   return secret;
 }
 
-async function elevate(session, purpose, password) {
+async function elevate(session, purpose, password, binding = {}) {
   const step = await nextStep(session.lastStep);
   session.lastStep = step;
-  const res = await request('POST', '/api/v1/auth/web-session/elevate', {
+  const res = await session.request('POST', '/api/v1/auth/web-session/elevate', {
     headers: session.write(),
-    body: { purpose, password, factor_ref: session.factorRef, code: totp(session.key, step) },
+    body: { purpose, password, factor_ref: session.factorRef, code: totp(session.key, step), ...binding },
   });
   expectStatus(res, 200, `elevate ${purpose}`);
 }
 
 
-// Local staging delivers invitations to the backend's capture file (INVITATION_CAPTURE_ENABLED, set by
-// docker-compose.staging.yml): tenant invitation mail uses the tenant email branch, which stays denied until a signed
-// release profile and provider headroom exist (ADR-007). The token is read in-process, never printed.
-const CAPTURE_FILE = process.env.BP_INVITATION_CAPTURE_FILE ?? '/tmp/bp-invitations.jsonl';
-
-function backendContainer() {
-  if (process.env.BP_BACKEND_CONTAINER) return process.env.BP_BACKEND_CONTAINER;
-  const ps = spawnSync('docker', ['compose', 'ps', '-q', 'backend'], { cwd: SELFHOST, encoding: 'utf8' });
-  const id = (ps.stdout ?? '').split('\n')[0].trim();
-  if (ps.status !== 0 || !id) fail('no backend container: compose service backend is not running');
-  return id;
-}
-
-async function invitationTokenFor(address, invitationId) {
-  const recipientHash = createHash('sha256').update(address.trim().toLowerCase()).digest('hex');
-  const container = backendContainer();
-  const until = Date.now() + 20_000;
-  while (Date.now() < until) {
-    const res = spawnSync('docker', ['exec', container, 'cat', CAPTURE_FILE], { encoding: 'utf8' });
-    if (res.status === 0) {
-      const lines = res.stdout.split('\n').filter(Boolean).reverse();
-      for (const line of lines) {
-        let row;
-        try { row = JSON.parse(line); } catch { continue; }
-        if (row.recipient_hash !== recipientHash || row.tenant_id !== TENANT_ID) continue;
-        if (invitationId && row.invitation_id !== invitationId) continue;
-        if (/^[0-9a-f]{64}$/.test(String(row.token ?? ''))) return row.token;
-      }
-    }
-    await new Promise((r) => setTimeout(r, 250));
-  }
-  return fail('no captured invitation for the step-up principal (is INVITATION_CAPTURE_ENABLED set, as docker-compose.staging.yml does?)');
-}
-
-/** The setup ceremony: creates the invited account and sets its password (no account existed at issue time). */
-async function completeSetup(token, contactEmail, password) {
-  const res = await request('POST', '/api/v1/auth/web-session/setup/complete', {
-    headers: sameOrigin,
-    body: { token, contact_email: contactEmail, new_password: password, intent_id: randomUUID() },
-  });
-  expectStatus(res, 200, 'setup complete');
-  if (res.json?.data?.message !== LINK_COMPLETED) fail('the setup ceremony answered 200 without its completion message');
-}
 
 // ---- school role grants (product route only; never SQL) -----------------------------------------------------
 
 /** The live grants of one principal at the seeded school, read through GET /access/role-grants (status=active). */
 async function liveSchoolRoles(session, principalId) {
-  const res = await request('GET', `/api/v1/access/role-grants?principalId=${principalId}&status=active&limit=100`, {
+  const res = await session.request('GET', `/api/v1/access/role-grants?principalId=${principalId}&status=active&limit=100`, {
     headers: { ...sameOrigin, Cookie: session.cookie },
   });
   expectStatus(res, 200, 'role grant list');
@@ -664,7 +652,7 @@ async function issueSchoolGrants(session, password) {
       continue;
     }
     await elevate(session, 'ROLE_GRANT', password);
-    const res = await request('POST', '/api/v1/access/role-grants', {
+    const res = await session.request('POST', '/api/v1/access/role-grants', {
       headers: session.write(),
       body: { intent_id: randomUUID(), principal_id: grant.principalId, role: grant.role, organization_id: SCHOOL_ID },
     });
@@ -689,7 +677,7 @@ async function issueSchoolGrants(session, password) {
 async function issueObligations(email, password) {
   const preparer = await signIn(email, password);
   const idempotent = () => ({ ...preparer.write(), 'Idempotency-Key': randomUUID() });
-  const create = await request('POST', '/api/v1/finance/obligation-batches', {
+  const create = await preparer.request('POST', '/api/v1/finance/obligation-batches', {
     headers: idempotent(),
     body: { intent_id: randomUUID(), fee_policy_version_id: FEE_POLICY_VERSION_ID },
   });
@@ -699,7 +687,7 @@ async function issueObligations(email, password) {
   }
   let batch = create.json?.data ?? create.json;
   for (let round = 0; round < 50 && batch?.status === 'running' && batch?.counts?.pending > 0; round += 1) {
-    const resume = await request('POST', `/api/v1/finance/obligation-batches/${batch.id}/resume`, {
+    const resume = await preparer.request('POST', `/api/v1/finance/obligation-batches/${batch.id}/resume`, {
       headers: idempotent(),
       body: { intent_id: randomUUID() },
     });
@@ -741,7 +729,7 @@ async function linkGuardianLegacyRecord(session, container) {
     log('the guardian legacy link already exists; skipped');
     return true;
   }
-  const res = await request('POST', '/api/v1/guardians/link', {
+  const res = await session.request('POST', '/api/v1/guardians/link', {
     headers: session.write(),
     body: { student_id: P3_LEARNER_ID, guardian_id: GUARDIAN_RECORD_ID, relationship: 'guardian' },
   });
@@ -799,7 +787,7 @@ async function establishP3Relationships(session, container) {
       log(`the ${rel.label} relationship of ${rel.email} is already live; skipped`);
       continue;
     }
-    const res = await request('POST', '/api/v1/relationships', {
+    const res = await session.request('POST', '/api/v1/relationships', {
       headers: { ...session.write(), 'Idempotency-Key': randomUUID() },
       body: {
         intent_id: randomUUID(),
@@ -835,7 +823,7 @@ async function establishP3Relationships(session, container) {
 async function reproveSession(session) {
   if (!session?.factorRef || !session?.key) return;
   const step = await nextStep(session.lastStep);
-  const res = await request('POST', '/api/v1/auth/web-session/mfa/challenge', {
+  const res = await session.request('POST', '/api/v1/auth/web-session/mfa/challenge', {
     headers: session.write(),
     body: { factor_ref: session.factorRef, code: totp(session.key, step) },
   });
@@ -900,7 +888,7 @@ async function signSyntheticPolicy(session, container) {
     log(`${SYNTHETIC_POLICY_LABEL}: a signed version already exists at this school; nothing signed`);
     return null;
   }
-  const draft = await request('POST', '/api/v1/academic-publication/policy/drafts', {
+  const draft = await session.request('POST', '/api/v1/academic-publication/policy/drafts', {
     headers: session.write(),
     body: SYNTHETIC_POLICY,
   });
@@ -909,7 +897,7 @@ async function signSyntheticPolicy(session, container) {
   if (typeof unsigned?.id !== 'string' || unsigned?.signed_at !== null || unsigned?.superseded_at !== null) {
     fail('the synthetic assessment policy draft answered 201 without exactly one unsigned version');
   }
-  const sign = await request('POST', `/api/v1/academic-publication/policy/drafts/${unsigned.id}/sign`, {
+  const sign = await session.request('POST', `/api/v1/academic-publication/policy/drafts/${unsigned.id}/sign`, {
     headers: session.write(),
     body: {},
   });
@@ -931,14 +919,14 @@ async function signSyntheticPolicy(session, container) {
  * only). The factor reference is read from the product route; the secret stays in memory and nothing is printed.
  */
 async function challengeEnrolled(session, secret) {
-  const res = await request('GET', '/api/v1/auth/web-session/mfa/factors', { headers: { ...sameOrigin, Cookie: session.cookie } });
+  const res = await session.request('GET', '/api/v1/auth/web-session/mfa/factors');
   expectStatus(res, 200, 'mfa factors');
   const list = res.json?.data ?? res.json;
   const refs = Array.isArray(list) ? list.map((f) => f?.factor_ref).filter((r) => typeof r === 'string') : [];
   if (refs.length !== 1) fail('resume expects exactly one enrolled factor for the step-up principal');
   const key = base32(secret);
   const step = await nextStep(currentStep());
-  const challenge = await request('POST', '/api/v1/auth/web-session/mfa/challenge', {
+  const challenge = await session.request('POST', '/api/v1/auth/web-session/mfa/challenge', {
     headers: session.write(),
     body: { factor_ref: refs[0], code: totp(key, step) },
   });
@@ -978,25 +966,17 @@ async function finishGrantsAndObligations(stepup, stepupPassword, container, fix
 
 /**
  * The operator (aal2, PLATFORM_ROLE_GRANT elevation) invites one school administrator for the synthetic school; the
- * captured token drives the setup ceremony and the acceptance, which must leave exactly one live school_administrator
+ * in-app one-time response drives setup/complete, which accepts and must leave exactly one live school_administrator
  * grant for that address. Returns the generated password (kept in memory, written only to the accounts file).
  */
 async function inviteAdministrator(operator, email, prefix, container) {
-  const invite = await request('POST', `/api/v1/platform/tenants/${TENANT_ID}/administrator-invitations`, {
-    headers: operator.write(),
-    body: { intent_id: randomUUID(), leaf_school_id: SCHOOL_ID, contact_email: email },
-  });
-  expectStatus(invite, 201, `administrator invitation (${prefix.toLowerCase()})`);
-  const token = await invitationTokenFor(email, invite.json?.data?.id ?? invite.json?.id);
   const password = `${prefix}-${randomBytes(18).toString('base64url')}!9a`;
-  await completeSetup(token, email, password);
-  const invitee = await signIn(email, password);
-  const accept = await request('POST', '/api/v1/identity/invitations/accept', {
-    headers: invitee.write(),
-    body: { intent_id: randomUUID(), token },
+  await firstSchoolOnboarding({
+    operator, request, signIn, portalOrigin: ORIGIN, tenantId: TENANT_ID,
+    elevate: (purpose, bound_operation, binding) => elevate(operator, purpose, operatorPassword, { bound_operation, ...binding }),
+    schoolId: SCHOOL_ID, email, password, sameOrigin,
+    issueIntentId: randomUUID(), setupIntentId: randomUUID(),
   });
-  expectStatus(accept, 200, `invitation acceptance (${prefix.toLowerCase()})`);
-  if (typeof accept.json?.data?.grant_id !== 'string') fail(`the ${prefix.toLowerCase()} acceptance returned no grant`);
   if (liveAdminGrants(container, email) !== 1) {
     fail(`the ${prefix.toLowerCase()} acceptance answered 200 but that account holds no single live school_administrator grant`);
   }
@@ -1016,10 +996,15 @@ const preparerEmail = creds.get('SYNTH_PREPARER_EMAIL');
 const preparerPassword = creds.get('SYNTH_PREPARER_PASSWORD');
 if (!preparerEmail || !preparerPassword) fail('the finance preparer credentials are missing from the accounts file; run seed.sh first');
 
-// Resume (BP_SEED_RESUME=grants): steps 1-5 already completed on this stack, so the accounts file holds the step-up
+// A completed seed resumes automatically; a partial seed still hits the fresh-stack
+// refusals below rather than enrolling another factor or inventing missing secrets.
+const seededFactors = ['OPERATOR', 'ADMIN', 'STEPUP', 'GRADE_APPROVER', 'GUARDIAN', 'PAYER', 'LEARNER'];
+const completedSeed = seededFactors.every((key) => creds.get(`SYNTH_${key}_EMAIL`) &&
+  creds.get(`SYNTH_${key}_PASSWORD`) && creds.get(`SYNTH_${key}_TOTP_SECRET`));
+// Resume (BP_SEED_RESUME=grants or a completed seed): steps 1-5 already completed on this stack, so the accounts file holds the step-up
 // principal and its enrolled factor. Only steps 6-9 run, through the same product routes; no account, factor,
 // invitation or credential is created or changed, and the accounts file is not rewritten.
-if (process.env.BP_SEED_RESUME === 'grants') {
+if (process.env.BP_SEED_RESUME === 'grants' || completedSeed) {
   const email = creds.get('SYNTH_STEPUP_EMAIL');
   const password = creds.get('SYNTH_STEPUP_PASSWORD');
   const secret = creds.get('SYNTH_STEPUP_TOTP_SECRET');
@@ -1030,6 +1015,7 @@ if (process.env.BP_SEED_RESUME === 'grants') {
   if (liveAdminGrants(container) !== 1) fail('resume needs the step-up principal to hold exactly one live school_administrator grant');
   if (!grantTargetsPresent(container)) fail('the seeded teacher, finance preparer or finance approver profile is missing or inactive; run seed.sh first');
   psql(container, readP7Sql(join(SELFHOST, 'seed'))); // idempotent, credential-free: safe on a stack seeded before P7
+  seedPlatformGrantee(container);
   const fixtureKeys = writeFixtures(container);
   const stepup = await signIn(email, password);
   await challengeEnrolled(stepup, secret);
@@ -1057,7 +1043,8 @@ psql(
 ${readFileSync(SQL_FILE, 'utf8')}`,
 );
 psql(container, readP7Sql(join(SELFHOST, 'seed')));
-log('P7 journey fixtures (admission application, dormitory, teacher-guardian conversation and message) written');
+log('P7 journey fixtures (admission application, dormitory, teacher-guardian conversation and message; conduct case and hearing, library copy, transport route and trip, asset, stock item) written');
+seedPlatformGrantee(container);
 log('synthetic grantee, P3 guardian/payer/learner accounts and scope fixtures written; preconditions hold (no factor, no step-up account, no pending administrator invitation)');
 if (!grantTargetsPresent(container)) fail('the seeded teacher, finance preparer or finance approver profile is missing or inactive; run seed.sh first');
 if (!feeVersionPublished(container)) fail('the seeded fee-policy version is missing or not published; run seed.sh first');
@@ -1065,18 +1052,16 @@ if (!feeVersionPublished(container)) fail('the seeded fee-policy version is miss
 const fixtureKeys = writeFixtures(container);
 const absent = FIXTURE_KEYS.filter((key) => !fixtureKeys.includes(key));
 log(`list A fixture values written to e2e-fixtures.local.env: ${fixtureKeys.join(', ') || 'none'}${absent.length ? `; not available: ${absent.join(', ')}` : ''}`);
-// Refuse before any factor is enrolled if invitations would not be captured (no secret is ever stranded).
-const capture = spawnSync('docker', ['exec', backendContainer(), 'printenv', 'INVITATION_CAPTURE_ENABLED'], { encoding: 'utf8' });
-if ((capture.stdout ?? '').trim() !== 'true') fail('invitation capture is off: bring the backend up with docker-compose.staging.yml (INVITATION_CAPTURE_ENABLED), then reseed a fresh stack');
+// OWNER-INVITE-002: no staging capture prerequisite; links use the authenticated
+// one-time in-app response in both staging and release-restricted rehearsals.
 const operator = await signIn(operatorEmail, operatorPassword);
 const admin = await signIn(adminEmail, adminPassword);
 
 // 2. The operator's factor: the administrator invitation requires an aal2 operator with a recent step-up.
 const operatorSecret = await enrolTotp(operator, operatorPassword);
-await elevate(operator, 'PLATFORM_ROLE_GRANT', operatorPassword);
 
 // 3. Invitation, setup ceremony and acceptance: the only way the step-up account and the independent grade approver
-//    come into existence (one PLATFORM_ROLE_GRANT elevation covers both invitations).
+//    come into existence (each invitation consumes its own operation-bound step-up).
 const stepupPassword = await inviteAdministrator(operator, STEPUP_EMAIL, 'Stepup', container);
 log('the step-up principal was invited, set its password through the setup ceremony and holds a live school_administrator grant');
 const approverPassword = await inviteAdministrator(operator, GRADE_APPROVER_EMAIL, 'Approver', container);

@@ -41,11 +41,6 @@ const defaultProps = {
 };
 
 describe('CreateAssignmentAttachments', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CreateAssignmentAttachments {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders attachments card title', () => {
     const { getByText } = wrap(<CreateAssignmentAttachments {...defaultProps} />);
     expect(getByText('Attachments')).toBeTruthy();

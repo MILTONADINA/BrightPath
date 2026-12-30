@@ -1,0 +1,394 @@
+{
+  "target": "2e45658698",
+  "production_source_files": 7890,
+  "queries": [
+    {
+      "name": "collection_writers",
+      "pattern": "amount_paid:|amountPaid:",
+      "total_hits": 106,
+      "sample_limit": 10,
+      "sample_hits": [
+        {
+          "path": "backend/src/analytics/advanced-analytics-overview.helper.ts",
+          "line": 205,
+          "content": "_sum: { total_amount: true, amount_paid: true },"
+        },
+        {
+          "path": "backend/src/analytics/analytics-dashboard-stats.helper.ts",
+          "line": 141,
+          "content": "_sum: { total_amount: true, amount_paid: true },"
+        },
+        {
+          "path": "backend/src/analytics/insights-tenant-data.helper.ts",
+          "line": 67,
+          "content": "_sum: { total_amount: true, amount_paid: true },"
+        },
+        {
+          "path": "backend/src/analytics/stats-trends.service.ts",
+          "line": 117,
+          "content": "select: { created_at: true, total_amount: true, amount_paid: true },"
+        },
+        {
+          "path": "backend/src/boarding/boarding-exeat.service.ts",
+          "line": 188,
+          "content": "amount_paid: existing.amount_paid,"
+        },
+        {
+          "path": "backend/src/boarding/mess-bill-payment-state.ts",
+          "line": 19,
+          "content": "amountPaid: unknown,"
+        },
+        {
+          "path": "backend/src/boarding/mess-bill-payment-state.ts",
+          "line": 104,
+          "content": "existing: { total_amount: unknown; amount_paid: unknown },"
+        },
+        {
+          "path": "backend/src/finance-collection/due-policy/finance-due-policy-read.helper.ts",
+          "line": 84,
+          "content": "amount_paid: Prisma.Decimal | null;"
+        },
+        {
+          "path": "backend/src/finance-collection/due-policy/finance-due-policy-read.helper.ts",
+          "line": 158,
+          "content": "amount_paid: true,"
+        },
+        {
+          "path": "backend/src/finance-collection/finance-waiver-ledger.helper.ts",
+          "line": 56,
+          "content": "amount_paid: true,"
+        }
+      ],
+      "samples_truncated": true
+    },
+    {
+      "name": "headroom_siblings",
+      "pattern": "minus\\(.*amount_paid|total_amount - COALESCE|loadProviderObligation|validateReconcileAmount",
+      "total_hits": 18,
+      "sample_limit": 10,
+      "sample_hits": [
+        {
+          "path": "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts",
+          "line": 48,
+          "content": "export async function loadProviderObligation("
+        },
+        {
+          "path": "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts",
+          "line": 95,
+          "content": ".minus(invoice.amount_paid ?? 0)"
+        },
+        {
+          "path": "backend/src/finance-collection/provider/provider-intent-reserve.helper.ts",
+          "line": 17,
+          "content": "loadProviderObligation,"
+        },
+        {
+          "path": "backend/src/finance-collection/provider/provider-intent-reserve.helper.ts",
+          "line": 58,
+          "content": "const obligation = await loadProviderObligation(tx, {"
+        },
+        {
+          "path": "backend/src/finance/finance-invoice-ops.service.ts",
+          "line": 141,
+          "content": ".minus(i.amount_paid ?? 0)"
+        },
+        {
+          "path": "backend/src/finance/finance-organization-scope.helper.ts",
+          "line": 856,
+          "content": "AND i.balance = i.total_amount - COALESCE(i.amount_paid, 0)"
+        },
+        {
+          "path": "backend/src/finance/finance-reminder-delivery.helper.ts",
+          "line": 614,
+          "content": ".minus(invoice.amount_paid ?? 0)"
+        },
+        {
+          "path": "backend/src/finance/invoices-analytics.service.ts",
+          "line": 70,
+          "content": "COALESCE(SUM(i.total_amount - COALESCE(i.amount_paid, 0)) FILTER ("
+        },
+        {
+          "path": "backend/src/finance/mobile-money-settlement.queries.ts",
+          "line": 470,
+          "content": "invoice.total_amount - COALESCE(invoice.amount_paid, 0) <= 0 AS no_balance,"
+        },
+        {
+          "path": "backend/src/finance/mobile-money-settlement.queries.ts",
+          "line": 472,
+          "content": "invoice.total_amount - COALESCE(invoice.amount_paid, 0) AS exceeds_balance,"
+        }
+      ],
+      "samples_truncated": true
+    },
+    {
+      "name": "credential_writers",
+      "pattern": "setPassword\\(|claim_intent_id|async claim\\(",
+      "total_hits": 24,
+      "sample_limit": 10,
+      "sample_hits": [
+        {
+          "path": "backend/src/auth-ceremonies/auth-ceremony.store.ts",
+          "line": 10,
+          "content": "claim_intent_id: string | null;"
+        },
+        {
+          "path": "backend/src/auth-ceremonies/auth-ceremony.store.ts",
+          "line": 67,
+          "content": "SELECT id, subject_user_id, claim_intent_id, claimed_at, outcome"
+        },
+        {
+          "path": "backend/src/auth-ceremonies/auth-ceremony.store.ts",
+          "line": 90,
+          "content": "RETURNING id, subject_user_id, claim_intent_id, claimed_at, outcome`);"
+        },
+        {
+          "path": "backend/src/auth-ceremonies/auth-ceremony.store.ts",
+          "line": 95,
+          "content": "async claim(id: string, intentId: string): Promise<boolean> {"
+        },
+        {
+          "path": "backend/src/auth-ceremonies/auth-ceremony.store.ts",
+          "line": 98,
+          "content": "SET claimed_at = clock_timestamp(), claim_intent_id = ${intentId}"
+        },
+        {
+          "path": "backend/src/auth-ceremonies/auth-ceremony.store.ts",
+          "line": 107,
+          "content": "UPDATE public.auth_ceremonies SET claimed_at = NULL, claim_intent_id = NULL"
+        },
+        {
+          "path": "backend/src/auth-ceremonies/auth-ceremony.store.ts",
+          "line": 108,
+          "content": "WHERE id = ${id}::uuid AND claim_intent_id = ${intentId}"
+        },
+        {
+          "path": "backend/src/auth-ceremonies/auth-ceremony.store.ts",
+          "line": 122,
+          "content": "WHERE id = ${id}::uuid AND claim_intent_id = ${intentId}"
+        },
+        {
+          "path": "backend/src/auth-ceremonies/ceremony-effect.helper.ts",
+          "line": 11,
+          "content": "* the artifact CAS (auth_ceremonies.claim_intent_id); the operations below use"
+        },
+        {
+          "path": "backend/src/auth-ceremonies/identity-provider.adapter.ts",
+          "line": 36,
+          "content": "setPassword(subjectId: string, newPassword: string): Promise<ProviderOutcome>;"
+        }
+      ],
+      "samples_truncated": true
+    },
+    {
+      "name": "budget_dispatch",
+      "pattern": "chargeOrdered\\(|budgets\\.charge\\(|releaseCharges\\(|LoginBudgetReleaseInterceptor",
+      "total_hits": 14,
+      "sample_limit": 10,
+      "sample_hits": [
+        {
+          "path": "backend/src/auth-ceremonies/auth-abuse-budget.service.ts",
+          "line": 61,
+          "content": "return (await this.chargeOrdered(config, charges)).allowed;"
+        },
+        {
+          "path": "backend/src/auth-ceremonies/auth-abuse-budget.service.ts",
+          "line": 65,
+          "content": "async chargeOrdered("
+        },
+        {
+          "path": "backend/src/auth-ceremonies/password-login-budget.helper.ts",
+          "line": 233,
+          "content": "outcome = await this.budgets.chargeOrdered("
+        },
+        {
+          "path": "backend/src/auth-ceremonies/password-login-budget.helper.ts",
+          "line": 258,
+          "content": "await releaseCharges(req, refusedRank);"
+        },
+        {
+          "path": "backend/src/auth-ceremonies/recovery-completion.service.ts",
+          "line": 80,
+          "content": "const allowed = await this.budgets.charge(config, ["
+        },
+        {
+          "path": "backend/src/auth-ceremonies/recovery.service.ts",
+          "line": 111,
+          "content": "const allowed = await this.budgets.charge(config, ["
+        },
+        {
+          "path": "backend/src/auth/bff-web-session.controller.ts",
+          "line": 26,
+          "content": "import { LoginBudgetReleaseInterceptor } from '../common/session-custody/login-budget-release.interceptor';"
+        },
+        {
+          "path": "backend/src/auth/bff-web-session.controller.ts",
+          "line": 88,
+          "content": "@UseInterceptors(LoginBudgetReleaseInterceptor)"
+        },
+        {
+          "path": "backend/src/auth/web-ceremonies/ceremony-link.store.ts",
+          "line": 108,
+          "content": "return this.pair.budgets.charge(this.pair.config, ["
+        },
+        {
+          "path": "backend/src/common/abuse-budget/abuse-budget.guard.ts",
+          "line": 72,
+          "content": "await releaseCharges(req, 'pair');"
+        }
+      ],
+      "samples_truncated": true
+    },
+    {
+      "name": "bounded_audiences",
+      "pattern": "take: (100|500|1000),|guardiansForStudents",
+      "total_hits": 276,
+      "sample_limit": 10,
+      "sample_hits": [
+        {
+          "path": "backend/src/academic-publication/grade-version-store.helper.ts",
+          "line": 191,
+          "content": "take: 100,"
+        },
+        {
+          "path": "backend/src/academic-versions/academic-assignment-current.guard.ts",
+          "line": 62,
+          "content": "take: 1000,"
+        },
+        {
+          "path": "backend/src/academic-versions/academic-cohort-version.helper.ts",
+          "line": 118,
+          "content": "take: 1000,"
+        },
+        {
+          "path": "backend/src/activities/activities-facts.reader.ts",
+          "line": 103,
+          "content": "take: 100,"
+        },
+        {
+          "path": "backend/src/activities/activities-house-points.service.ts",
+          "line": 153,
+          "content": "take: 100,"
+        },
+        {
+          "path": "backend/src/activities/activities-houses.service.ts",
+          "line": 81,
+          "content": "take: 100,"
+        },
+        {
+          "path": "backend/src/activities/activities-participation.helpers.ts",
+          "line": 150,
+          "content": "take: 100,"
+        },
+        {
+          "path": "backend/src/activities/activities-sports.service.ts",
+          "line": 38,
+          "content": "take: 100,"
+        },
+        {
+          "path": "backend/src/alumni/alumni-events-read.helper.ts",
+          "line": 36,
+          "content": "take: 100,"
+        },
+        {
+          "path": "backend/src/alumni/alumni-events-tenant-guard.ts",
+          "line": 252,
+          "content": "take: 500,"
+        }
+      ],
+      "samples_truncated": true
+    },
+    {
+      "name": "control_authority",
+      "pattern": "controlAuthorityFrom\\(|runtimeControlAuthority\\(|OperatorSessionControlAuthority\\(",
+      "total_hits": 5,
+      "sample_limit": 10,
+      "sample_hits": [
+        {
+          "path": "backend/src/release-authority/release-authority-control.providers.ts",
+          "line": 49,
+          "content": "export function controlAuthorityFrom("
+        },
+        {
+          "path": "backend/src/release-authority/release-authority-control.providers.ts",
+          "line": 54,
+          "content": "? new OperatorSessionControlAuthority(sessions, contexts)"
+        },
+        {
+          "path": "backend/src/release-authority/release-authority-control.providers.ts",
+          "line": 65,
+          "content": "export function runtimeControlAuthority("
+        },
+        {
+          "path": "backend/src/release-authority/release-authority-control.providers.ts",
+          "line": 72,
+          "content": "? controlAuthorityFrom(sessions, contexts)"
+        },
+        {
+          "path": "backend/src/release-authority/release-authority-control.providers.ts",
+          "line": 111,
+          "content": ") => runtimeControlAuthority(sessions, contexts, boot),"
+        }
+      ],
+      "samples_truncated": false
+    },
+    {
+      "name": "bounded_events",
+      "pattern": "recordLockoutEvent\\(|writeControlAudit\\(|AUTH_BUDGET_ADDRESS_MEASUREMENT_ID",
+      "total_hits": 20,
+      "sample_limit": 10,
+      "sample_hits": [
+        {
+          "path": "backend/src/auth/role-grants/platform-grant-issue.helper.ts",
+          "line": 180,
+          "content": "await writeControlAudit(tx, {"
+        },
+        {
+          "path": "backend/src/auth/role-grants/platform-grant-revoke.helper.ts",
+          "line": 169,
+          "content": "await writeControlAudit(tx, {"
+        },
+        {
+          "path": "backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts",
+          "line": 135,
+          "content": "await writeControlAudit(tx, {"
+        },
+        {
+          "path": "backend/src/auth/web-ceremonies/web-ceremonies.runtime.ts",
+          "line": 181,
+          "content": "platformAudit: (fact) => writeControlAudit(prisma, fact),"
+        },
+        {
+          "path": "backend/src/cohort-profiles/control-plane-audit.helper.ts",
+          "line": 20,
+          "content": "export async function writeControlAudit("
+        },
+        {
+          "path": "backend/src/cohort-profiles/ops-signals.service.ts",
+          "line": 92,
+          "content": "await writeControlAudit(tx, {"
+        },
+        {
+          "path": "backend/src/cohort-profiles/profile-budgets.service.ts",
+          "line": 93,
+          "content": "await writeControlAudit(tx, {"
+        },
+        {
+          "path": "backend/src/cohort-profiles/profile-claims.service.ts",
+          "line": 102,
+          "content": "await writeControlAudit(this.prisma, {"
+        },
+        {
+          "path": "backend/src/cohort-profiles/profile-locale-admission.service.ts",
+          "line": 59,
+          "content": "await writeControlAudit(this.prisma, {"
+        },
+        {
+          "path": "backend/src/cohort-profiles/profile-locale-admission.service.ts",
+          "line": 107,
+          "content": "await writeControlAudit(tx, {"
+        }
+      ],
+      "samples_truncated": true
+    }
+  ]
+}

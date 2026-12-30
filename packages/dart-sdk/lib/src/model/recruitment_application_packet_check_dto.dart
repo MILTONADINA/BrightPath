@@ -17,10 +17,8 @@ part 'recruitment_application_packet_check_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentApplicationPacketCheckDto
     implements
-        Built<
-          RecruitmentApplicationPacketCheckDto,
-          RecruitmentApplicationPacketCheckDtoBuilder
-        > {
+        Built<RecruitmentApplicationPacketCheckDto,
+            RecruitmentApplicationPacketCheckDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -30,9 +28,9 @@ abstract class RecruitmentApplicationPacketCheckDto
 
   RecruitmentApplicationPacketCheckDto._();
 
-  factory RecruitmentApplicationPacketCheckDto([
-    void updates(RecruitmentApplicationPacketCheckDtoBuilder b),
-  ]) = _$RecruitmentApplicationPacketCheckDto;
+  factory RecruitmentApplicationPacketCheckDto(
+          [void updates(RecruitmentApplicationPacketCheckDtoBuilder b)]) =
+      _$RecruitmentApplicationPacketCheckDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentApplicationPacketCheckDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$RecruitmentApplicationPacketCheckDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentApplicationPacketCheckDto,
-    _$RecruitmentApplicationPacketCheckDto,
+    _$RecruitmentApplicationPacketCheckDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$RecruitmentApplicationPacketCheckDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        RecruitmentApplicationPacketCheckDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(RecruitmentApplicationPacketCheckDtoKindEnum),
     );
   }
 
@@ -78,11 +75,9 @@ class _$RecruitmentApplicationPacketCheckDtoSerializer
     RecruitmentApplicationPacketCheckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +102,8 @@ class _$RecruitmentApplicationPacketCheckDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentApplicationPacketCheckDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(RecruitmentApplicationPacketCheckDtoKindEnum),
           ) as RecruitmentApplicationPacketCheckDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -154,10 +148,11 @@ class RecruitmentApplicationPacketCheckDtoKindEnum extends EnumClass {
       _$recruitmentApplicationPacketCheckDtoKindEnum_safeguarding;
 
   static Serializer<RecruitmentApplicationPacketCheckDtoKindEnum>
-  get serializer => _$recruitmentApplicationPacketCheckDtoKindEnumSerializer;
+      get serializer =>
+          _$recruitmentApplicationPacketCheckDtoKindEnumSerializer;
 
   const RecruitmentApplicationPacketCheckDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecruitmentApplicationPacketCheckDtoKindEnum> get values =>
       _$recruitmentApplicationPacketCheckDtoKindEnumValues;

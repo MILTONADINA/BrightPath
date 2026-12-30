@@ -25,10 +25,8 @@ part 'feature96_learner_batch_summary_dto.g.dart';
 @BuiltValue()
 abstract class Feature96LearnerBatchSummaryDto
     implements
-        Built<
-          Feature96LearnerBatchSummaryDto,
-          Feature96LearnerBatchSummaryDtoBuilder
-        > {
+        Built<Feature96LearnerBatchSummaryDto,
+            Feature96LearnerBatchSummaryDtoBuilder> {
   @BuiltValueField(wireName: r'batch_id')
   String get batchId;
 
@@ -60,9 +58,9 @@ abstract class Feature96LearnerBatchSummaryDto
 
   Feature96LearnerBatchSummaryDto._();
 
-  factory Feature96LearnerBatchSummaryDto([
-    void updates(Feature96LearnerBatchSummaryDtoBuilder b),
-  ]) = _$Feature96LearnerBatchSummaryDto;
+  factory Feature96LearnerBatchSummaryDto(
+          [void updates(Feature96LearnerBatchSummaryDtoBuilder b)]) =
+      _$Feature96LearnerBatchSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96LearnerBatchSummaryDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$Feature96LearnerBatchSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96LearnerBatchSummaryDto,
-    _$Feature96LearnerBatchSummaryDto,
+    _$Feature96LearnerBatchSummaryDto
   ];
 
   @override
@@ -141,11 +139,9 @@ class _$Feature96LearnerBatchSummaryDtoSerializer
     Feature96LearnerBatchSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -191,9 +187,8 @@ class _$Feature96LearnerBatchSummaryDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              Feature96LearnerBatchSummaryDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(Feature96LearnerBatchSummaryDtoStateEnum),
           ) as Feature96LearnerBatchSummaryDtoStateEnum;
           result.state = valueDes;
           break;

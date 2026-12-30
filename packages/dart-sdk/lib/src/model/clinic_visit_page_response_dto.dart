@@ -32,9 +32,9 @@ abstract class ClinicVisitPageResponseDto
 
   ClinicVisitPageResponseDto._();
 
-  factory ClinicVisitPageResponseDto([
-    void updates(ClinicVisitPageResponseDtoBuilder b),
-  ]) = _$ClinicVisitPageResponseDto;
+  factory ClinicVisitPageResponseDto(
+          [void updates(ClinicVisitPageResponseDtoBuilder b)]) =
+      _$ClinicVisitPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicVisitPageResponseDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$ClinicVisitPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClinicVisitPageResponseDto,
-    _$ClinicVisitPageResponseDto,
+    _$ClinicVisitPageResponseDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$ClinicVisitPageResponseDtoSerializer
     ClinicVisitPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -32,7 +32,9 @@ function validTimezone(tz: string): boolean {
   }
 }
 
-export function buildCaptureTime(input: CaptureTimeInput): CaptureTimeRecord | null {
+export function buildCaptureTime(
+  input: CaptureTimeInput,
+): CaptureTimeRecord | null {
   const captured = Date.parse(input.capturedAtIso);
   const received = Date.parse(input.receivedAtIso);
   if (
@@ -45,8 +47,13 @@ export function buildCaptureTime(input: CaptureTimeInput): CaptureTimeRecord | n
   }
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: input.timezone,
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
   }).formatToParts(new Date(captured));
   const p = (t: string) => parts.find((x) => x.type === t)?.value ?? '';
   return {
@@ -78,13 +85,31 @@ export interface RemarkInput {
 export function evaluateRemark(
   approval: RemarkApproval | null | undefined,
   r: RemarkInput,
-): { allowed: boolean; version: number; retentionDays: number | null; reason: string | null } {
-  const deny = (reason: string) => ({ allowed: false, version: r.priorVersion ?? 0, retentionDays: null, reason });
+): {
+  allowed: boolean;
+  version: number;
+  retentionDays: number | null;
+  reason: string | null;
+} {
+  const deny = (reason: string) => ({
+    allowed: false,
+    version: r.priorVersion ?? 0,
+    retentionDays: null,
+    reason,
+  });
   if (!approval) return deny('no_approval');
-  if (!approval.purposes.includes(r.purpose)) return deny('purpose_not_approved');
-  if (!approval.audiences.includes(r.audience)) return deny('audience_not_approved');
+  if (!approval.purposes.includes(r.purpose))
+    return deny('purpose_not_approved');
+  if (!approval.audiences.includes(r.audience))
+    return deny('audience_not_approved');
   const days = approval.retentionDays[r.purpose];
   if (typeof days !== 'number' || days <= 0) return deny('retention_missing');
-  if (r.text.trim() === '' || r.authorId === '') return deny('attribution_or_text_missing');
-  return { allowed: true, version: (r.priorVersion ?? 0) + 1, retentionDays: days, reason: null };
+  if (r.text.trim() === '' || r.authorId === '')
+    return deny('attribution_or_text_missing');
+  return {
+    allowed: true,
+    version: (r.priorVersion ?? 0) + 1,
+    retentionDays: days,
+    reason: null,
+  };
 }

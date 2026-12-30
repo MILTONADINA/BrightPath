@@ -28,9 +28,8 @@ abstract class AdmissionsPageMetaDto
 
   AdmissionsPageMetaDto._();
 
-  factory AdmissionsPageMetaDto([
-    void updates(AdmissionsPageMetaDtoBuilder b),
-  ]) = _$AdmissionsPageMetaDto;
+  factory AdmissionsPageMetaDto(
+      [void updates(AdmissionsPageMetaDtoBuilder b)]) = _$AdmissionsPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsPageMetaDtoBuilder b) => b;
@@ -45,7 +44,7 @@ class _$AdmissionsPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsPageMetaDto,
-    _$AdmissionsPageMetaDto,
+    _$AdmissionsPageMetaDto
   ];
 
   @override
@@ -81,11 +80,9 @@ class _$AdmissionsPageMetaDtoSerializer
     AdmissionsPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

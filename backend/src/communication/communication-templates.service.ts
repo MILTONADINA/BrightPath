@@ -1,6 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 import {
   CreateCommunicationTemplateDto,
   SetupDefaultTemplatesDto,
@@ -44,7 +45,7 @@ export class CommunicationTemplatesService {
             template_name: template.name,
             template_type: template.category,
             subject_template: template.subject ?? null,
-            body_template: template.body,
+            body_template: sanitizeStoredRichContent(template.body),
             variables: template.variables,
             default_channels: template.channel,
             requires_approval: false,
@@ -95,7 +96,7 @@ export class CommunicationTemplatesService {
           template_name: dto.template_name,
           template_type: dto.template_type,
           subject_template: dto.subject_template ?? null,
-          body_template: dto.body_template,
+          body_template: sanitizeStoredRichContent(dto.body_template),
           variables: dto.variables ?? [],
           default_channels: dto.default_channels,
           requires_approval: dto.requires_approval ?? false,

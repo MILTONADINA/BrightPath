@@ -18,8 +18,8 @@ import {
   BlockedNotice,
   MessageSafetyActions,
   RetractedMessage,
-  isRetracted,
 } from "@/components/communication-safety/ThreadSafetyNotices";
+import { isRetracted } from "@/components/communication-safety/ThreadSafetyNotices.helpers";
 import { OfflineBanner } from "@/components/communication-safety/SafetyStates";
 import { useOnline } from "@/components/communication-safety/hooks";
 

@@ -29,9 +29,9 @@ abstract class AlumniMentorshipRequestDto
 
   AlumniMentorshipRequestDto._();
 
-  factory AlumniMentorshipRequestDto([
-    void updates(AlumniMentorshipRequestDtoBuilder b),
-  ]) = _$AlumniMentorshipRequestDto;
+  factory AlumniMentorshipRequestDto(
+          [void updates(AlumniMentorshipRequestDtoBuilder b)]) =
+      _$AlumniMentorshipRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniMentorshipRequestDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$AlumniMentorshipRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipRequestDto,
-    _$AlumniMentorshipRequestDto,
+    _$AlumniMentorshipRequestDto
   ];
 
   @override
@@ -84,11 +84,9 @@ class _$AlumniMentorshipRequestDtoSerializer
     AlumniMentorshipRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

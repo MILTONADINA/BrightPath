@@ -29,9 +29,9 @@ abstract class AlumniJcModerationResultDto
 
   AlumniJcModerationResultDto._();
 
-  factory AlumniJcModerationResultDto([
-    void updates(AlumniJcModerationResultDtoBuilder b),
-  ]) = _$AlumniJcModerationResultDto;
+  factory AlumniJcModerationResultDto(
+          [void updates(AlumniJcModerationResultDtoBuilder b)]) =
+      _$AlumniJcModerationResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJcModerationResultDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$AlumniJcModerationResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJcModerationResultDto,
-    _$AlumniJcModerationResultDto,
+    _$AlumniJcModerationResultDto
   ];
 
   @override
@@ -80,11 +80,9 @@ class _$AlumniJcModerationResultDtoSerializer
     AlumniJcModerationResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

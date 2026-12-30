@@ -78,9 +78,13 @@ describe('EmailSmsConfiguration', () => {
     platformSettingsCalls.save.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<EmailSmsConfiguration />);
-    expect(container).toBeTruthy();
+  it('shows the Email & SMS Configuration heading with Email and SMS tabs and both settings panels', () => {
+    wrap(<EmailSmsConfiguration />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Email & SMS Configuration' })).toBeInTheDocument();
+    expect(screen.getAllByTestId('tabstrigger').map((t) => t.getAttribute('value'))).toEqual(['email', 'sms']);
+    expect(screen.getByTestId('EmailSettingsTab')).toBeInTheDocument();
+    expect(screen.getByTestId('SmsSettingsTab')).toBeInTheDocument();
+    expect(testIntegrationConnection).not.toHaveBeenCalled();
   });
 
   it('calls the real email connection-probe endpoint and toasts the verified result', async () => {

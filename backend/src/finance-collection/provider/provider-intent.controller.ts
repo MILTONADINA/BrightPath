@@ -79,11 +79,17 @@ export class ProviderIntentController {
     summary:
       'Reserve and initiate one provider payment (ZERO_OR_ONE); never reports settled from initiation',
   })
-  @ApiResponse({ status: 201, type: FinanceCollectionProviderIntentResponseDto })
+  @ApiResponse({
+    status: 201,
+    type: FinanceCollectionProviderIntentResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'Invalid input or refused data' })
   @ApiResponse({ status: 404, description: 'Obligation not found in scope' })
   @ApiResponse({ status: 409, description: 'No headroom or intent conflict' })
-  @ApiResponse({ status: 422, description: 'Currency mismatch or closed obligation' })
+  @ApiResponse({
+    status: 422,
+    description: 'Currency mismatch or closed obligation',
+  })
   initiate(
     @Body() dto: FinanceCollectionProviderIntentDto,
     @Headers('idempotency-key') idempotencyKey: string | undefined,
@@ -101,8 +107,14 @@ export class ProviderIntentController {
   @Get(':id')
   @RequiresFinanceCollectionCapability('finance.provider.initiate')
   @ApiOperation({ summary: 'Read one payment intent state in scope' })
-  @ApiResponse({ status: 200, type: FinanceCollectionProviderIntentResponseDto })
-  @ApiResponse({ status: 404, description: 'Payment intent not found in scope' })
+  @ApiResponse({
+    status: 200,
+    type: FinanceCollectionProviderIntentResponseDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Payment intent not found in scope',
+  })
   read(
     @Param() params: FinanceCollectionProviderIntentParamDto,
     @Req() req: RoleScopedRequest,

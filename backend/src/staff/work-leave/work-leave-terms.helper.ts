@@ -45,7 +45,12 @@ export async function recordRelationship(
   body: WorkLeaveRecordRelationshipDto,
 ) {
   const scope = await requireGrant(deps, actor, CAP.RELATIONSHIP_RECORD);
-  const staff = await findStaffInScope(deps.prisma, actor.tenantId, staffId, scope);
+  const staff = await findStaffInScope(
+    deps.prisma,
+    actor.tenantId,
+    staffId,
+    scope,
+  );
   const digest = requestDigest({ staffId, ...body });
   const prior = await deps.prisma.employment_relationships.findFirst({
     where: { tenant_id: actor.tenantId, intent_id: body.intent_id },
@@ -55,7 +60,12 @@ export async function recordRelationship(
     return prior;
   }
   if (body.ends_on && body.ends_on < body.starts_on) {
-    return refuse(deps, actor, 'employment.relationship', ErrorCode.WORK_LEAVE_EFFECTIVE_OVERLAP);
+    return refuse(
+      deps,
+      actor,
+      'employment.relationship',
+      ErrorCode.WORK_LEAVE_EFFECTIVE_OVERLAP,
+    );
   }
   const existing = await deps.prisma.employment_relationships.findMany({
     where: {
@@ -66,15 +76,26 @@ export async function recordRelationship(
     select: { starts_on: true, ends_on: true },
     take: 100,
   });
-  const candidate = { starts_on: body.starts_on, ends_on: body.ends_on ?? null };
+  const candidate = {
+    starts_on: body.starts_on,
+    ends_on: body.ends_on ?? null,
+  };
   const overlaps = existing.some((r) =>
     rangesOverlap(
-      { starts_on: dateOnlyString(r.starts_on), ends_on: r.ends_on ? dateOnlyString(r.ends_on) : null },
+      {
+        starts_on: dateOnlyString(r.starts_on),
+        ends_on: r.ends_on ? dateOnlyString(r.ends_on) : null,
+      },
       candidate,
     ),
   );
   if (overlaps) {
-    return refuse(deps, actor, 'employment.relationship', ErrorCode.WORK_LEAVE_EFFECTIVE_OVERLAP);
+    return refuse(
+      deps,
+      actor,
+      'employment.relationship',
+      ErrorCode.WORK_LEAVE_EFFECTIVE_OVERLAP,
+    );
   }
   return deps.prisma.$transaction(async (tx) => {
     const row = await tx.employment_relationships.create({
@@ -92,7 +113,14 @@ export async function recordRelationship(
       },
     });
     await deps.audit.logAwait(
-      { tenantId: actor.tenantId, userId: actor.actorUserId, action: 'CREATE', resourceType: 'employment.relationship.recorded', resourceId: row.id, schoolId: staff.organization_id },
+      {
+        tenantId: actor.tenantId,
+        userId: actor.actorUserId,
+        action: 'CREATE',
+        resourceType: 'employment.relationship.recorded',
+        resourceId: row.id,
+        schoolId: staff.organization_id,
+      },
       { tx },
     );
     return row;
@@ -106,7 +134,12 @@ export async function changeTerms(
   body: WorkLeaveChangeTermsDto,
 ) {
   const scope = await requireGrant(deps, actor, CAP.TERMS_CHANGE);
-  const staff = await findStaffInScope(deps.prisma, actor.tenantId, staffId, scope);
+  const staff = await findStaffInScope(
+    deps.prisma,
+    actor.tenantId,
+    staffId,
+    scope,
+  );
   const digest = requestDigest({ staffId, ...body });
   const prior = await deps.prisma.employment_term_versions.findFirst({
     where: { tenant_id: actor.tenantId, intent_id: body.intent_id },
@@ -115,38 +148,79 @@ export async function changeTerms(
     assertSameDigest(prior.request_digest, digest);
     return projectTerms(prior);
   }
-  if (!body.schedule_ref && !body.location_ref && !body.compensation_ref && !body.benefits_ref) {
-    return refuse(deps, actor, 'employment.terms', ErrorCode.WORK_LEAVE_DECISION_INVALID);
+  if (
+    !body.schedule_ref &&
+    !body.location_ref &&
+    !body.compensation_ref &&
+    !body.benefits_ref
+  ) {
+    return refuse(
+      deps,
+      actor,
+      'employment.terms',
+      ErrorCode.WORK_LEAVE_DECISION_INVALID,
+    );
   }
   const employment = await deps.prisma.employment_relationships.findFirst({
-    where: { id: body.employment_id, tenant_id: actor.tenantId, organization_id: staff.organization_id, staff_id: staff.id },
+    where: {
+      id: body.employment_id,
+      tenant_id: actor.tenantId,
+      organization_id: staff.organization_id,
+      staff_id: staff.id,
+    },
     select: { id: true, starts_on: true, ends_on: true },
   });
   if (!employment) throw notFound();
   const latest = await deps.prisma.employment_term_versions.findFirst({
-    where: { tenant_id: actor.tenantId, organization_id: staff.organization_id, employment_id: employment.id },
+    where: {
+      tenant_id: actor.tenantId,
+      organization_id: staff.organization_id,
+      employment_id: employment.id,
+    },
     orderBy: { version: 'desc' },
     select: { id: true, version: true, effective_from: true },
   });
   const current = latest?.version ?? 0;
   if (!checkExpectedVersion(current, body.expected_version).ok) {
-    await auditRefusal(deps, actor, 'employment.terms', ErrorCode.WORK_LEAVE_VERSION_STALE);
-    throw new DomainException(ErrorCode.WORK_LEAVE_VERSION_STALE, 'Terms changed since this edit was based', {
-      current_version: current,
-      expected_version: body.expected_version,
-    });
+    await auditRefusal(
+      deps,
+      actor,
+      'employment.terms',
+      ErrorCode.WORK_LEAVE_VERSION_STALE,
+    );
+    throw new DomainException(
+      ErrorCode.WORK_LEAVE_VERSION_STALE,
+      'Terms changed since this edit was based',
+      {
+        current_version: current,
+        expected_version: body.expected_version,
+      },
+    );
   }
   const inRange =
     body.effective_from >= dateOnlyString(employment.starts_on) &&
-    (!employment.ends_on || body.effective_from <= dateOnlyString(employment.ends_on));
-  const after = checkEffectiveAfter(latest ? dateOnlyString(latest.effective_from) : null, body.effective_from);
+    (!employment.ends_on ||
+      body.effective_from <= dateOnlyString(employment.ends_on));
+  const after = checkEffectiveAfter(
+    latest ? dateOnlyString(latest.effective_from) : null,
+    body.effective_from,
+  );
   if (!inRange || !after.ok) {
     // Signal `conflicting effective terms` (opaque: operation + code only).
-    return refuse(deps, actor, 'employment.terms.conflicting_effective_terms', ErrorCode.WORK_LEAVE_EFFECTIVE_OVERLAP);
+    return refuse(
+      deps,
+      actor,
+      'employment.terms.conflicting_effective_terms',
+      ErrorCode.WORK_LEAVE_EFFECTIVE_OVERLAP,
+    );
   }
   if (body.corrects_version_id) {
     const target = await deps.prisma.employment_term_versions.findFirst({
-      where: { id: body.corrects_version_id, tenant_id: actor.tenantId, employment_id: employment.id },
+      where: {
+        id: body.corrects_version_id,
+        tenant_id: actor.tenantId,
+        employment_id: employment.id,
+      },
       select: { id: true },
     });
     if (!target) throw notFound();
@@ -175,7 +249,14 @@ export async function changeTerms(
         },
       });
       await deps.audit.logAwait(
-        { tenantId: actor.tenantId, userId: actor.actorUserId, action: 'CREATE', resourceType: 'employment.terms.versioned', resourceId: created.id, schoolId: staff.organization_id },
+        {
+          tenantId: actor.tenantId,
+          userId: actor.actorUserId,
+          action: 'CREATE',
+          resourceType: 'employment.terms.versioned',
+          resourceId: created.id,
+          schoolId: staff.organization_id,
+        },
         { tx },
       );
       return created;
@@ -184,10 +265,19 @@ export async function changeTerms(
   } catch (error) {
     // A concurrent writer took version n+1 first: the loser is stale.
     if (isUniqueViolation(error)) {
-      await auditRefusal(deps, actor, 'employment.terms', ErrorCode.WORK_LEAVE_VERSION_STALE);
-      throw new DomainException(ErrorCode.WORK_LEAVE_VERSION_STALE, 'Terms changed since this edit was based', {
-        expected_version: body.expected_version,
-      });
+      await auditRefusal(
+        deps,
+        actor,
+        'employment.terms',
+        ErrorCode.WORK_LEAVE_VERSION_STALE,
+      );
+      throw new DomainException(
+        ErrorCode.WORK_LEAVE_VERSION_STALE,
+        'Terms changed since this edit was based',
+        {
+          expected_version: body.expected_version,
+        },
+      );
     }
     throw error;
   }
@@ -219,13 +309,20 @@ export async function listTerms(
   query: WorkLeaveVersionPageQueryDto,
 ) {
   const scope = await requireGrant(deps, actor, CAP.TERMS_READ);
-  const staff = await findStaffInScope(deps.prisma, actor.tenantId, staffId, scope);
+  const staff = await findStaffInScope(
+    deps.prisma,
+    actor.tenantId,
+    staffId,
+    scope,
+  );
   const rows = await deps.prisma.employment_term_versions.findMany({
     where: {
       tenant_id: actor.tenantId,
       organization_id: staff.organization_id,
       staff_id: staff.id,
-      ...(query.before_version ? { version: { lt: query.before_version } } : {}),
+      ...(query.before_version
+        ? { version: { lt: query.before_version } }
+        : {}),
     },
     orderBy: { version: 'desc' },
     take: pageSize(query.limit),
@@ -252,16 +349,31 @@ export async function acknowledgeNotice(
           await requireGrant(deps, actor, CAP.TERMS_NOTICE),
         );
   const term = await deps.prisma.employment_term_versions.findFirst({
-    where: { tenant_id: actor.tenantId, organization_id: staff.organization_id, staff_id: staff.id, version },
+    where: {
+      tenant_id: actor.tenantId,
+      organization_id: staff.organization_id,
+      staff_id: staff.id,
+      version,
+    },
     select: { id: true, notice_requirement: true },
   });
   if (!term) throw notFound();
-  const expected = term.notice_requirement === 'ACCEPTANCE' ? 'ACCEPTED' : 'ACKNOWLEDGED';
+  const expected =
+    term.notice_requirement === 'ACCEPTANCE' ? 'ACCEPTED' : 'ACKNOWLEDGED';
   if (term.notice_requirement === 'NONE' || body.kind !== expected) {
-    return refuse(deps, actor, 'employment.notice', ErrorCode.WORK_LEAVE_DECISION_INVALID);
+    return refuse(
+      deps,
+      actor,
+      'employment.notice',
+      ErrorCode.WORK_LEAVE_DECISION_INVALID,
+    );
   }
   const existing = await deps.prisma.employment_term_notices.findFirst({
-    where: { tenant_id: actor.tenantId, term_version_id: term.id, kind: body.kind },
+    where: {
+      tenant_id: actor.tenantId,
+      term_version_id: term.id,
+      kind: body.kind,
+    },
   });
   if (existing) return existing;
   return deps.prisma.$transaction(async (tx) => {
@@ -277,7 +389,14 @@ export async function acknowledgeNotice(
       },
     });
     await deps.audit.logAwait(
-      { tenantId: actor.tenantId, userId: actor.actorUserId, action: 'CREATE', resourceType: 'employment.notice.acknowledged', resourceId: row.id, schoolId: staff.organization_id },
+      {
+        tenantId: actor.tenantId,
+        userId: actor.actorUserId,
+        action: 'CREATE',
+        resourceType: 'employment.notice.acknowledged',
+        resourceId: row.id,
+        schoolId: staff.organization_id,
+      },
       { tx },
     );
     return row;

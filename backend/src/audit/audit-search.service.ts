@@ -6,11 +6,9 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  createdAtCursorArgs,
-  decodeCreatedAtCursor,
-  toCursorPage,
-} from '../common/keyset-pagination.helper';
+import { AuditService } from './audit.service';
+import { createdAtCursorArgs } from '../common/keyset-pagination.helper';
+import { auditSearchContinuation } from './audit-search-bound-cursor.helper';
 import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from './audit-search.constants';
 import {
   AUDIT_SEARCH_CONTROL_PLANE_OPERATION,
@@ -18,11 +16,14 @@ import {
   GlobalQueryClass,
 } from '../common/custody/global-query-catalogue';
 import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
+import { authorizedAuditSearchWhere } from './audit-search-denial.helper';
 
 /** Who is searching, resolved server-side from the JWT and role rows. */
 export interface AuditSearchCaller {
   /** Caller's tenant from the JWT. Null for a global platform operator. */
   tenantId: string | null;
+  /** Acting user from the JWT; recorded on a denial fact (FR-013). */
+  actorId?: string | null;
   /** Platform operator (LB-06-F09): control-plane facts only, across tenants. */
   operator: boolean;
   /** Organization ids the caller holds a role in (user_roles.organization_id). */
@@ -129,16 +130,17 @@ export function buildAuditSearchWhere(
 
 @Injectable()
 export class AuditSearchService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   /**
    * Map the caller's organization ids to the school ids audit_logs stores.
    * schools.organization_id is UNIQUE (schema.prisma), so each organization
    * yields at most one school and `take` is bounded by the caller's roles.
    */
-  async resolveScope(
-    caller: AuditSearchCaller,
-  ): Promise<AuditSearchScope> {
+  async resolveScope(caller: AuditSearchCaller): Promise<AuditSearchScope> {
     if (caller.operator || !caller.tenantId || !caller.organizationIds.length) {
       return {
         tenantId: caller.tenantId,
@@ -162,9 +164,13 @@ export class AuditSearchService {
   }
 
   async search(caller: AuditSearchCaller, query: AuditSearchQueryDto) {
-    const where = buildAuditSearchWhere(await this.resolveScope(caller), query);
+    const where = await authorizedAuditSearchWhere(
+      this.audit,
+      caller,
+      async () => buildAuditSearchWhere(await this.resolveScope(caller), query),
+    );
     const limit = query.limit ?? 50;
-    const cursor = decodeCreatedAtCursor(query.after);
+    const continuation = auditSearchContinuation(caller, query, where);
 
     const [rows, total] = await Promise.all([
       this.prisma.audit_logs.findMany({
@@ -172,10 +178,10 @@ export class AuditSearchService {
         select: AUDIT_SEARCH_SELECT,
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         take: limit + 1,
-        ...createdAtCursorArgs(cursor),
+        ...createdAtCursorArgs(continuation.cursor),
       }),
       this.prisma.audit_logs.count({ where }),
     ]);
-    return toCursorPage(rows, limit, total);
+    return continuation.toPage(rows, limit, total);
   }
 }

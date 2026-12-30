@@ -30,10 +30,15 @@ export class LmsVideoProviderOperationStatusDto {
   })
   enabled!: boolean;
 
-  @ApiProperty({ description: 'False when no evidence row exists (every input missing).' })
+  @ApiProperty({
+    description: 'False when no evidence row exists (every input missing).',
+  })
   evidence_recorded!: boolean;
 
-  @ApiProperty({ description: 'Whether the admitted signed release profile lists this operation.' })
+  @ApiProperty({
+    description:
+      'Whether the admitted signed release profile lists this operation.',
+  })
   release_profile_listed!: boolean;
 
   @ApiProperty()
@@ -55,7 +60,11 @@ export class LmsVideoProviderProfileResponseDto {
   @ApiProperty({ format: 'uuid' })
   organization_id!: string;
 
-  @ApiProperty({ type: [LmsVideoProviderOperationStatusDto], minItems: 3, maxItems: 3 })
+  @ApiProperty({
+    type: [LmsVideoProviderOperationStatusDto],
+    minItems: 3,
+    maxItems: 3,
+  })
   operations!: LmsVideoProviderOperationStatusDto[];
 }
 

@@ -126,11 +126,6 @@ describe('MTNMobileMoneyPaymentDialog', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<MTNMobileMoneyPaymentDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows MTN Mobile Money Payment title', () => {
     wrap(<MTNMobileMoneyPaymentDialog {...defaultProps} />);
     expect(screen.getByText('MTN Mobile Money Payment')).toBeInTheDocument();

@@ -23,10 +23,8 @@ part 'tertiary_attendance_roster_response_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceRosterResponseDto
     implements
-        Built<
-          TertiaryAttendanceRosterResponseDto,
-          TertiaryAttendanceRosterResponseDtoBuilder
-        > {
+        Built<TertiaryAttendanceRosterResponseDto,
+            TertiaryAttendanceRosterResponseDtoBuilder> {
   @BuiltValueField(wireName: r'session_id')
   String get sessionId;
 
@@ -47,9 +45,9 @@ abstract class TertiaryAttendanceRosterResponseDto
 
   TertiaryAttendanceRosterResponseDto._();
 
-  factory TertiaryAttendanceRosterResponseDto([
-    void updates(TertiaryAttendanceRosterResponseDtoBuilder b),
-  ]) = _$TertiaryAttendanceRosterResponseDto;
+  factory TertiaryAttendanceRosterResponseDto(
+          [void updates(TertiaryAttendanceRosterResponseDtoBuilder b)]) =
+      _$TertiaryAttendanceRosterResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceRosterResponseDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$TertiaryAttendanceRosterResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceRosterResponseDto,
-    _$TertiaryAttendanceRosterResponseDto,
+    _$TertiaryAttendanceRosterResponseDto
   ];
 
   @override
@@ -102,9 +100,8 @@ class _$TertiaryAttendanceRosterResponseDtoSerializer
     yield r'learners';
     yield serializers.serialize(
       object.learners,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryAttendanceRosterLearnerDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryAttendanceRosterLearnerDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -119,11 +116,9 @@ class _$TertiaryAttendanceRosterResponseDtoSerializer
     TertiaryAttendanceRosterResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -171,9 +166,8 @@ class _$TertiaryAttendanceRosterResponseDtoSerializer
         case r'learners':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryAttendanceRosterLearnerDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryAttendanceRosterLearnerDto)]),
           ) as BuiltList<TertiaryAttendanceRosterLearnerDto>;
           result.learners.replace(valueDes);
           break;

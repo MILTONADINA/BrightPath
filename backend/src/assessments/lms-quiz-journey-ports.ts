@@ -46,9 +46,7 @@ export interface LmsQuizDraftSource {
 }
 
 export type LmsAnswerStoreOutcome =
-  | { kind: 'saved' }
-  | { kind: 'replayed' }
-  | { kind: 'conflict' };
+  { kind: 'saved' } | { kind: 'replayed' } | { kind: 'conflict' };
 
 export interface LmsAnswerEntryInput {
   attemptId: string;

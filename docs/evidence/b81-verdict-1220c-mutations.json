@@ -1,0 +1,154 @@
+{
+  "scope": "Working-tree mutation evidence run in this worker session; expected failures are not passing test runs. All mutations restored before the final named checks. Not convergence, release admission, owner approval or deployment evidence.",
+  "reviewed_head": "d462af970a005387e497477cbbd1efb57d3fd85a",
+  "mutations": [
+    {
+      "id": "M01",
+      "sources": [
+        "backend/src/release-authority/production-boot-probe.helper.ts"
+      ],
+      "mutation": "Remove account-access-status from FENCE_READER_OPERATION_GATE; leaf membership and unlisted value-import closure both fail.",
+      "evidence_command": "nice -n 10 pnpm --filter backend exec jest src/release-authority/tcb-import-closure.spec.ts --maxWorkers=3",
+      "expected_exit_status": 1,
+      "observed_exit_status": 1,
+      "evidence_log_line": "Tests:       2 failed, 4 passed, 6 total",
+      "restored_evidence_log_line": "FINAL_NAMED_BACKEND_EXIT=0"
+    },
+    {
+      "id": "M02",
+      "sources": [
+        "deploy/selfhost/practice/first-school-smoke.mjs"
+      ],
+      "mutation": "Replace the independent current-policy GET with the old attendance-policy-readback GAP call.",
+      "evidence_command": "nice -n 10 node --test --test-concurrency=1 --test-name-pattern='real DTO sequence' deploy/selfhost/tests/first-school-smoke.test.mjs",
+      "expected_exit_status": 1,
+      "observed_exit_status": 1,
+      "evidence_log_line": "  Error: STEP14_GAP_UNCATALOGUED",
+      "restored_evidence_log_line": "RESTORED_SMOKE_EXIT=0"
+    },
+    {
+      "id": "M03",
+      "sources": [
+        "deploy/selfhost/practice/step14-gaps.mjs"
+      ],
+      "mutation": "Reinstate the obsolete attendance-policy-readback GAP entry (and old roster reason; M05 isolates the reason).",
+      "evidence_command": "nice -n 10 node --test --test-concurrency=1 --test-name-pattern='policy readback replaces' deploy/selfhost/tests/first-school-smoke.test.mjs",
+      "expected_exit_status": 1,
+      "observed_exit_status": 1,
+      "evidence_log_line": "MUTATION_GAP_CATALOGUE_EXIT=1",
+      "restored_evidence_log_line": "RESTORED_SMOKE_EXIT=0"
+    },
+    {
+      "id": "M04",
+      "sources": [
+        "deploy/selfhost/practice/first-school-smoke.mjs"
+      ],
+      "mutation": "Remove current-policy response validation; a mismatched policy would otherwise allow the excluded-GAP fixture to PASS.",
+      "evidence_command": "nice -n 10 node --test --test-concurrency=1 --test-name-pattern='policy readback replaces' deploy/selfhost/tests/first-school-smoke.test.mjs",
+      "expected_exit_status": 1,
+      "observed_exit_status": 1,
+      "evidence_log_line": "  AssertionError [ERR_ASSERTION]: Missing expected rejection.",
+      "restored_evidence_log_line": "RESTORED_SMOKE_EXIT=0"
+    },
+    {
+      "id": "M05",
+      "sources": [
+        "deploy/selfhost/practice/step14-gaps.mjs"
+      ],
+      "mutation": "Restore only the obsolete no-catalogued-configured-session-roster-read reason.",
+      "evidence_command": "nice -n 10 node --test --test-concurrency=1 --test-name-pattern='policy readback replaces' deploy/selfhost/tests/first-school-smoke.test.mjs",
+      "expected_exit_status": 1,
+      "observed_exit_status": 1,
+      "evidence_log_line": "MUTATION_ROSTER_REASON_EXIT=1",
+      "restored_evidence_log_line": "RESTORED_SMOKE_EXIT=0"
+    },
+    {
+      "id": "M06",
+      "sources": [
+        "backend/src/auth/request-authorization-snapshot.helper.ts",
+        "backend/src/auth-ceremonies/authorization-snapshot.service.ts",
+        "backend/src/auth/impersonation-authority.helper.ts",
+        "backend/src/auth/passkey-authentication.helper.ts",
+        "backend/src/auth/passkey-registration.helper.ts"
+      ],
+      "mutation": "Class-wide mutation: restore all five old access-ending list copies. The exhaustive AST assertion enumerates all five files; independent request snapshot, impersonation, public_users and passkey sign-in behaviour also fails. This is a compound class proof, not five isolated runs.",
+      "evidence_command": "nice -n 10 pnpm --filter backend exec jest src/auth/account-access-status.INV-AUTHZ-195.spec.ts src/auth/passkey-authentication.helper.spec.ts src/auth/fr-014-snapshot-across-guards.spec.ts --maxWorkers=3",
+      "expected_exit_status": 1,
+      "observed_exit_status": 1,
+      "evidence_log_line": "Tests:       5 failed, 21 passed, 26 total",
+      "restored_evidence_log_line": "FINAL_NAMED_BACKEND_EXIT=0"
+    },
+    {
+      "id": "M07",
+      "sources": [
+        "backend/src/enrolment-create/enrolment-policy.controller.ts"
+      ],
+      "mutation": "Remove SchoolCapabilityGuard from the policy controller covering draft and publish. The per-controller metadata proof fails.",
+      "evidence_command": "nice -n 10 pnpm --filter backend exec jest src/institution/services/jss-assessments.service.spec.ts src/enrolment-create/enrolment-grant-scope.helper.spec.ts --maxWorkers=3",
+      "expected_exit_status": 1,
+      "observed_exit_status": 1,
+      "evidence_log_line": "    Received array: [[Function SupabaseGuard]]",
+      "restored_evidence_log_line": "FINAL_NAMED_BACKEND_EXIT=0"
+    },
+    {
+      "id": "M08",
+      "sources": [
+        "backend/src/enrolment-create/enrolment-grant-scope.helper.ts"
+      ],
+      "mutation": "Bypass no-grant refusal and return tenant-wide scope; policy draft sibling-school/no-grant and publish no-grant tests all fail.",
+      "evidence_command": "nice -n 10 pnpm --filter backend exec jest src/enrolment-create/BP-ENROLMENT-CREATE-001.policy.spec.ts --maxWorkers=3",
+      "expected_exit_status": 1,
+      "observed_exit_status": 1,
+      "evidence_log_line": "Tests:       3 failed, 14 passed, 17 total",
+      "restored_evidence_log_line": "FINAL_NAMED_BACKEND_EXIT=0"
+    },
+    {
+      "id": "M09",
+      "sources": [
+        "backend/src/institution/services/jss-tenant-guard.ts"
+      ],
+      "mutation": "Remove the extracted missing-tenant refusal. All eight entry-path cases and the original no-tenant test fail. Exact message checks distinguish the first identity guard from later independent refusals.",
+      "evidence_command": "nice -n 10 pnpm --filter backend exec jest src/institution/services/jss-assessments.service.spec.ts --maxWorkers=3",
+      "expected_exit_status": 1,
+      "observed_exit_status": 1,
+      "evidence_log_line": "Tests:       9 failed, 2 passed, 11 total",
+      "restored_evidence_log_line": "FINAL_NAMED_BACKEND_EXIT=0"
+    },
+    {
+      "id": "M10",
+      "sources": [
+        "backend/src/release-authority/native-execution-policy.helper.ts"
+      ],
+      "mutation": "Revert the three attendance reads to the old default-denied native set; each newly admitted read fails its signed-BEARER HTTP case.",
+      "evidence_command": "nice -n 10 pnpm --filter backend exec jest src/release-authority/native-bearer.http.spec.ts --testNamePattern='admits .*attendance.*(commit|roster|policies/current)' --maxWorkers=3",
+      "expected_exit_status": 1,
+      "observed_exit_status": 1,
+      "evidence_log_line": "Tests:       3 failed, 720 skipped, 2 passed, 725 total",
+      "restored_evidence_log_line": "FINAL_NAMED_BACKEND_EXIT=0"
+    },
+    {
+      "id": "M11",
+      "sources": [
+        "backend/src/release-catalogue/release-catalogue.entries.ts"
+      ],
+      "mutation": "Class-wide mutation: comment out the three contiguous new blocks (3 enrolment operations, 6 attendance reads, 3 grade writes), reverting all twelve bindings to uncatalogued/default-denied. Named row specs identify every omitted operation and missing execution binding.",
+      "evidence_command": "nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-rows15-22.spec.ts src/release-catalogue/release-catalogue-rows23-28.spec.ts src/release-catalogue/release-catalogue-rows-grade-writes.spec.ts --maxWorkers=3",
+      "expected_exit_status": 1,
+      "observed_exit_status": 1,
+      "evidence_log_line": "Tests:       38 failed, 81 passed, 119 total",
+      "restored_evidence_log_line": "FINAL_NAMED_BACKEND_EXIT=0"
+    }
+  ],
+  "restored_runs": [
+    {
+      "evidence_command": "nice -n 10 pnpm --filter backend exec jest src/release-authority/tcb-import-closure.spec.ts src/auth/account-access-status.INV-AUTHZ-195.spec.ts src/auth/passkey-authentication.helper.spec.ts src/auth/fr-014-snapshot-across-guards.spec.ts src/institution/services/jss-assessments.service.spec.ts src/enrolment-create/enrolment-grant-scope.helper.spec.ts src/enrolment-create/BP-ENROLMENT-CREATE-001.policy.spec.ts src/release-catalogue/release-catalogue-rows15-22.spec.ts src/release-catalogue/release-catalogue-rows23-28.spec.ts src/release-catalogue/release-catalogue-rows-grade-writes.spec.ts src/release-authority/native-bearer.http.spec.ts src/release-authority/production-mode-admission-census.spec.ts --maxWorkers=3",
+      "exit_status": 0,
+      "evidence_log_line": "Tests:       924 passed, 924 total"
+    },
+    {
+      "evidence_command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/tests/first-school-smoke.test.mjs deploy/selfhost/tests/first-school-handoff.test.mjs deploy/selfhost/tests/setup-grant-contract.test.mjs",
+      "exit_status": 0,
+      "evidence_log_line": "\u2139 pass 28"
+    }
+  ]
+}

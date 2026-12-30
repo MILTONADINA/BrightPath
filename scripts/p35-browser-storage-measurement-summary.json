@@ -1,0 +1,603 @@
+{
+  "source_commit": "0943708f5498904feafb65dbc3ed1c881a3a1e85",
+  "semgrep_version": "1.188.0",
+  "findings": 126,
+  "files": 40,
+  "scanned_files": 4916,
+  "scan_errors": [],
+  "groups": {
+    "apps/portal/src/components/CookieConsent.tsx": [
+      {
+        "line": 22,
+        "column": 25
+      },
+      {
+        "line": 47,
+        "column": 9
+      }
+    ],
+    "apps/portal/src/components/accessibility/HighContrastToggle.tsx": [
+      {
+        "line": 12,
+        "column": 19
+      },
+      {
+        "line": 25,
+        "column": 7
+      },
+      {
+        "line": 32,
+        "column": 7
+      }
+    ],
+    "apps/portal/src/components/dashboard/SetupChecklist.tsx": [
+      {
+        "line": 86,
+        "column": 25
+      },
+      {
+        "line": 107,
+        "column": 7
+      }
+    ],
+    "apps/portal/src/components/gdpr/CookieConsent.tsx": [
+      {
+        "line": 32,
+        "column": 26
+      },
+      {
+        "line": 39,
+        "column": 26
+      },
+      {
+        "line": 75,
+        "column": 5
+      },
+      {
+        "line": 76,
+        "column": 5
+      },
+      {
+        "line": 264,
+        "column": 24
+      },
+      {
+        "line": 280,
+        "column": 22
+      }
+    ],
+    "apps/portal/src/components/help/GuidedTour.tsx": [
+      {
+        "line": 53,
+        "column": 23
+      },
+      {
+        "line": 90,
+        "column": 5
+      },
+      {
+        "line": 98,
+        "column": 5
+      }
+    ],
+    "apps/portal/src/components/import/bulk-import/useImportWizard/useBulkImportJob.ts": [
+      {
+        "line": 52,
+        "column": 25
+      },
+      {
+        "line": 60,
+        "column": 9
+      },
+      {
+        "line": 88,
+        "column": 5
+      },
+      {
+        "line": 124,
+        "column": 7
+      }
+    ],
+    "apps/portal/src/components/onboarding/ContinueSetupBanner.tsx": [
+      {
+        "line": 45,
+        "column": 5
+      },
+      {
+        "line": 52,
+        "column": 16
+      }
+    ],
+    "apps/portal/src/components/onboarding/FeatureTour.tsx": [
+      {
+        "line": 35,
+        "column": 30
+      },
+      {
+        "line": 78,
+        "column": 5
+      }
+    ],
+    "apps/portal/src/components/onboarding/TourProvider.tsx": [
+      {
+        "line": 32,
+        "column": 17
+      },
+      {
+        "line": 41,
+        "column": 3
+      },
+      {
+        "line": 188,
+        "column": 5
+      }
+    ],
+    "apps/portal/src/components/onboarding/steps/user/PreferencesStep.tsx": [
+      {
+        "line": 71,
+        "column": 22
+      },
+      {
+        "line": 77,
+        "column": 7
+      }
+    ],
+    "apps/portal/src/components/platform/SupportElevationBanner.helpers.ts": [
+      {
+        "line": 22,
+        "column": 12
+      },
+      {
+        "line": 29,
+        "column": 3
+      },
+      {
+        "line": 30,
+        "column": 3
+      },
+      {
+        "line": 32,
+        "column": 5
+      },
+      {
+        "line": 34,
+        "column": 3
+      },
+      {
+        "line": 36,
+        "column": 5
+      },
+      {
+        "line": 38,
+        "column": 5
+      },
+      {
+        "line": 46,
+        "column": 60
+      },
+      {
+        "line": 58,
+        "column": 18
+      },
+      {
+        "line": 61,
+        "column": 5
+      }
+    ],
+    "apps/portal/src/components/setup/EnvironmentSetupBanner.tsx": [
+      {
+        "line": 33,
+        "column": 26
+      },
+      {
+        "line": 70,
+        "column": 5
+      }
+    ],
+    "apps/portal/src/components/theme-provider.tsx": [
+      {
+        "line": 32,
+        "column": 11
+      }
+    ],
+    "apps/portal/src/contexts/auth-helpers.ts": [
+      {
+        "line": 79,
+        "column": 18
+      },
+      {
+        "line": 80,
+        "column": 19
+      },
+      {
+        "line": 82,
+        "column": 9
+      },
+      {
+        "line": 85,
+        "column": 5
+      },
+      {
+        "line": 132,
+        "column": 5
+      },
+      {
+        "line": 133,
+        "column": 5
+      },
+      {
+        "line": 134,
+        "column": 5
+      },
+      {
+        "line": 140,
+        "column": 18
+      },
+      {
+        "line": 141,
+        "column": 19
+      },
+      {
+        "line": 143,
+        "column": 9
+      }
+    ],
+    "apps/portal/src/contexts/useProfileManager.roles.ts": [
+      {
+        "line": 28,
+        "column": 7
+      },
+      {
+        "line": 31,
+        "column": 18
+      },
+      {
+        "line": 32,
+        "column": 17
+      },
+      {
+        "line": 33,
+        "column": 47
+      }
+    ],
+    "apps/portal/src/contexts/useSessionManager.ts": [
+      {
+        "line": 170,
+        "column": 24
+      },
+      {
+        "line": 171,
+        "column": 23
+      },
+      {
+        "line": 173,
+        "column": 15
+      }
+    ],
+    "apps/portal/src/hooks/finance-query-state.ts": [
+      {
+        "line": 28,
+        "column": 14
+      },
+      {
+        "line": 30,
+        "column": 12
+      }
+    ],
+    "apps/portal/src/hooks/onboarding-state-helper.ts": [
+      {
+        "line": 8,
+        "column": 17
+      },
+      {
+        "line": 18,
+        "column": 5
+      }
+    ],
+    "apps/portal/src/hooks/useAccessibility.ts": [
+      {
+        "line": 40,
+        "column": 20
+      },
+      {
+        "line": 77,
+        "column": 7
+      }
+    ],
+    "apps/portal/src/hooks/useColorMode.ts": [
+      {
+        "line": 23,
+        "column": 18
+      },
+      {
+        "line": 49,
+        "column": 5
+      }
+    ],
+    "apps/portal/src/integrations/supabase/client.ts": [
+      {
+        "line": 25,
+        "column": 46
+      },
+      {
+        "line": 25,
+        "column": 79
+      },
+      {
+        "line": 33,
+        "column": 24
+      },
+      {
+        "line": 58,
+        "column": 9
+      },
+      {
+        "line": 68,
+        "column": 9
+      }
+    ],
+    "apps/portal/src/lib/analytics/AnalyticsService.ts": [
+      {
+        "line": 17,
+        "column": 21
+      },
+      {
+        "line": 20,
+        "column": 7
+      }
+    ],
+    "apps/portal/src/lib/api/student-import.ts": [
+      {
+        "line": 36,
+        "column": 19
+      },
+      {
+        "line": 46,
+        "column": 17
+      },
+      {
+        "line": 47,
+        "column": 10
+      }
+    ],
+    "apps/portal/src/lib/auth/durable-auth-storage.ts": [
+      {
+        "line": 31,
+        "column": 48
+      }
+    ],
+    "apps/portal/src/lib/auth/impersonation.ts": [
+      {
+        "line": 40,
+        "column": 14
+      },
+      {
+        "line": 42,
+        "column": 35
+      }
+    ],
+    "apps/portal/src/lib/auth/securityAuditQueue.ts": [
+      {
+        "line": 17,
+        "column": 41
+      },
+      {
+        "line": 20,
+        "column": 10
+      }
+    ],
+    "apps/portal/src/lib/bff/legacy-session-purge.ts": [
+      {
+        "line": 45,
+        "column": 19
+      },
+      {
+        "line": 45,
+        "column": 62
+      },
+      {
+        "line": 46,
+        "column": 21
+      },
+      {
+        "line": 46,
+        "column": 66
+      }
+    ],
+    "apps/portal/src/lib/offline/offline-purge.ts": [
+      {
+        "line": 74,
+        "column": 28
+      },
+      {
+        "line": 74,
+        "column": 68
+      },
+      {
+        "line": 87,
+        "column": 16
+      },
+      {
+        "line": 89,
+        "column": 25
+      },
+      {
+        "line": 90,
+        "column": 19
+      },
+      {
+        "line": 95,
+        "column": 31
+      },
+      {
+        "line": 111,
+        "column": 28
+      },
+      {
+        "line": 111,
+        "column": 68
+      },
+      {
+        "line": 126,
+        "column": 28
+      },
+      {
+        "line": 126,
+        "column": 68
+      }
+    ],
+    "apps/portal/src/lib/offline/portal-offline-custody.ts": [
+      {
+        "line": 91,
+        "column": 19
+      },
+      {
+        "line": 91,
+        "column": 62
+      }
+    ],
+    "apps/portal/src/lib/payments/stripe-refund-operation.ts": [
+      {
+        "line": 13,
+        "column": 20
+      },
+      {
+        "line": 34,
+        "column": 5
+      },
+      {
+        "line": 48,
+        "column": 5
+      }
+    ],
+    "apps/portal/src/lib/tertiary-exams-cache/view-cache.ts": [
+      {
+        "line": 74,
+        "column": 45
+      },
+      {
+        "line": 74,
+        "column": 67
+      }
+    ],
+    "apps/portal/src/lib/utils/correlationId.ts": [
+      {
+        "line": 21,
+        "column": 22
+      },
+      {
+        "line": 28,
+        "column": 5
+      },
+      {
+        "line": 41,
+        "column": 5
+      },
+      {
+        "line": 50,
+        "column": 5
+      }
+    ],
+    "apps/portal/src/lib/web-session/custody-quarantine.ts": [
+      {
+        "line": 98,
+        "column": 17
+      },
+      {
+        "line": 141,
+        "column": 5
+      }
+    ],
+    "apps/portal/src/lib/web-session/local-private-state.ts": [
+      {
+        "line": 81,
+        "column": 45
+      },
+      {
+        "line": 81,
+        "column": 60
+      },
+      {
+        "line": 102,
+        "column": 47
+      },
+      {
+        "line": 102,
+        "column": 62
+      }
+    ],
+    "apps/portal/src/lib/web-session/pending-logout.ts": [
+      {
+        "line": 6,
+        "column": 20
+      },
+      {
+        "line": 11,
+        "column": 20
+      },
+      {
+        "line": 12,
+        "column": 14
+      }
+    ],
+    "apps/portal/src/pages/AccessibilitySettings.tsx": [
+      {
+        "line": 23,
+        "column": 22
+      },
+      {
+        "line": 44,
+        "column": 7
+      }
+    ],
+    "apps/portal/src/pages/attendance/configured/commit-intent-store.ts": [
+      {
+        "line": 14,
+        "column": 44
+      }
+    ],
+    "apps/portal/src/pages/employment/components/exit/resumeKeys.ts": [
+      {
+        "line": 16,
+        "column": 44
+      }
+    ],
+    "apps/portal/src/pages/students/roster-batch/roster-batch-session.ts": [
+      {
+        "line": 23,
+        "column": 5
+      },
+      {
+        "line": 32,
+        "column": 17
+      },
+      {
+        "line": 50,
+        "column": 5
+      }
+    ],
+    "apps/portal/src/utils/lazyWithRetry.tsx": [
+      {
+        "line": 21,
+        "column": 7
+      },
+      {
+        "line": 26,
+        "column": 7
+      },
+      {
+        "line": 42,
+        "column": 9
+      }
+    ]
+  },
+  "measurement_command": "semgrep scan --project-root . --disable-version-check --no-git-ignore --metrics=off --jobs=3 --quiet --config scripts/p35-browser-storage-measurement.yml --json-output=scripts/p35-browser-storage-measurement.json --exclude apps/portal/src/integrations/supabase/types.ts --exclude apps/portal/src/types/database.types.ts apps/portal/src",
+  "measurement_exit_code": 0,
+  "measurement_duration_seconds": 19,
+  "existing_exception_path": "apps/portal/src/integrations/supabase/client.ts",
+  "existing_exception_path_references": 5,
+  "references_excluding_entire_existing_exception_file": 121,
+  "threshold": 40,
+  "decision": "STOP: measurement only; do not enable the sink rule or alter a baseline",
+  "summary": "P35_MEASUREMENT_SUMMARY findings=126 files=40 scanned=4916 scan_errors=0"
+}

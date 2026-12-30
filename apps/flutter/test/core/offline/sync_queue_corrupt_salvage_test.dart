@@ -11,6 +11,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 /// Records Sentry captures so we can assert telemetry fired.
 class _CaptureSpy {
@@ -50,7 +51,7 @@ void main() {
 
       final persistence =
           SyncQueuePersistence(storage: storage, capture: spy.call);
-      final queue = SyncQueueManager(persistence: persistence);
+      final queue = isolatedSyncQueue(persistence: persistence);
       await queue.init();
 
       // The two valid ops survived — NOT wiped.
@@ -75,13 +76,13 @@ void main() {
       ]);
       await storage.write(key: SyncQueuePersistence.storageKey, value: blob);
 
-      await SyncQueueManager(
+      await isolatedSyncQueue(
         persistence: SyncQueuePersistence(storage: storage),
       ).init();
 
       // A second boot reads the cleaned blob → 1 op, no corruption.
       final spy2 = _CaptureSpy();
-      final q2 = SyncQueueManager(
+      final q2 = isolatedSyncQueue(
         persistence: SyncQueuePersistence(storage: storage, capture: spy2.call),
       );
       await q2.init();
@@ -112,7 +113,7 @@ void main() {
         ]),
       );
 
-      final queue = SyncQueueManager(storage: storage);
+      final queue = isolatedSyncQueue(storage: storage);
       await queue.init();
 
       expect(
@@ -140,7 +141,7 @@ void main() {
         value: backup,
       );
 
-      final recovered = SyncQueueManager(storage: storage);
+      final recovered = isolatedSyncQueue(storage: storage);
       await recovered.init();
 
       expect(recovered.pending, hasLength(1));
@@ -153,7 +154,7 @@ void main() {
 
     test('a torn current blob recovers the last complete generation', () async {
       final storage = FakeSecureStorage();
-      final writer = SyncQueueManager(storage: storage);
+      final writer = isolatedSyncQueue(storage: storage);
       await writer.init();
       await writer.enqueue(
         SyncFieldPayloads.securityRoundOp(
@@ -174,7 +175,7 @@ void main() {
         value: '{truncated',
       );
 
-      final recovered = SyncQueueManager(storage: storage);
+      final recovered = isolatedSyncQueue(storage: storage);
       await recovered.init();
 
       expect(recovered.pending, hasLength(1));
@@ -194,7 +195,7 @@ void main() {
         value: '{not valid json[',
       );
 
-      final queue = SyncQueueManager(
+      final queue = isolatedSyncQueue(
         persistence: SyncQueuePersistence(storage: storage, capture: spy.call),
       );
       await queue.init();
@@ -230,7 +231,7 @@ void main() {
         value: '{"not":"a list"}',
       );
 
-      final queue = SyncQueueManager(
+      final queue = isolatedSyncQueue(
         persistence: SyncQueuePersistence(storage: storage, capture: spy.call),
       );
       await queue.init();

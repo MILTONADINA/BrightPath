@@ -20,10 +20,8 @@ part 'recovery_controller_request202_response.g.dart';
 @BuiltValue()
 abstract class RecoveryControllerRequest202Response
     implements
-        Built<
-          RecoveryControllerRequest202Response,
-          RecoveryControllerRequest202ResponseBuilder
-        > {
+        Built<RecoveryControllerRequest202Response,
+            RecoveryControllerRequest202ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class RecoveryControllerRequest202Response
 
   RecoveryControllerRequest202Response._();
 
-  factory RecoveryControllerRequest202Response([
-    void updates(RecoveryControllerRequest202ResponseBuilder b),
-  ]) = _$RecoveryControllerRequest202Response;
+  factory RecoveryControllerRequest202Response(
+          [void updates(RecoveryControllerRequest202ResponseBuilder b)]) =
+      _$RecoveryControllerRequest202Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecoveryControllerRequest202ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$RecoveryControllerRequest202ResponseSerializer
   @override
   final Iterable<Type> types = const [
     RecoveryControllerRequest202Response,
-    _$RecoveryControllerRequest202Response,
+    _$RecoveryControllerRequest202Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$RecoveryControllerRequest202ResponseSerializer
     RecoveryControllerRequest202Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

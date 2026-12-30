@@ -9,14 +9,17 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Box, Button, FormControlLabel, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
 import { caseworkApi, type CaseworkExceptionView } from '@/lib/api/tertiary-attendance-casework-api';
 import {
-  CaseworkError, StatusLabel, isUuid, useCaseworkAction, useCaseworkIntent, type StatusTone,
+  CaseworkError,
+  StatusLabel,
+  type StatusTone,
 } from './CaseworkStates';
+import { isUuid, useCaseworkAction, useCaseworkIntent } from './CaseworkStates.helpers';
 import { t } from './casework-messages';
 
 const STATE_TONE: Record<string, StatusTone> = { REQUESTED: 'pending', APPROVED: 'ok', REJECTED: 'denied' };
 const STATE_LABEL: Record<string, string> = { REQUESTED: 'Waiting for approval', APPROVED: 'Approved', REJECTED: 'Not approved' };
 
-export function useMinuteClock(): number {
+function useMinuteClock(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60_000);
@@ -25,7 +28,7 @@ export function useMinuteClock(): number {
   return now;
 }
 
-export function formatRemaining(ms: number): string {
+function formatRemaining(ms: number): string {
   const minutes = Math.floor(ms / 60_000);
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);
@@ -104,7 +107,7 @@ export function RequestExceptionForm({ onDone }: { onDone: (e: CaseworkException
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-label={t('exception.request')}>
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-label={t('exception.request')}>
       <Stack spacing={1.5}>
         <TextField label="Learner reference" required value={f.learnerId} onChange={(e) => set('learnerId')(e.target.value)} />
         <TextField label="Exam reference" required value={f.examRef} onChange={(e) => set('examRef')(e.target.value)} />
@@ -142,7 +145,7 @@ export function DecideExceptionForm({ exceptionId, onDone }: { exceptionId?: str
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-label={t('exception.decide')}>
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-label={t('exception.decide')}>
       <Stack spacing={1.5}>
         <TextField label="Exception reference" required value={id} onChange={(e) => { intent.renew(); setId(e.target.value); }} />
         <RadioGroup row value={outcome} aria-label="Decision" onChange={(e) => { intent.renew(); setOutcome(e.target.value as 'APPROVED' | 'REJECTED'); }}>

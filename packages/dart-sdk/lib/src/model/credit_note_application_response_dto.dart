@@ -21,10 +21,8 @@ part 'credit_note_application_response_dto.g.dart';
 @BuiltValue()
 abstract class CreditNoteApplicationResponseDto
     implements
-        Built<
-          CreditNoteApplicationResponseDto,
-          CreditNoteApplicationResponseDtoBuilder
-        > {
+        Built<CreditNoteApplicationResponseDto,
+            CreditNoteApplicationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -47,9 +45,9 @@ abstract class CreditNoteApplicationResponseDto
 
   CreditNoteApplicationResponseDto._();
 
-  factory CreditNoteApplicationResponseDto([
-    void updates(CreditNoteApplicationResponseDtoBuilder b),
-  ]) = _$CreditNoteApplicationResponseDto;
+  factory CreditNoteApplicationResponseDto(
+          [void updates(CreditNoteApplicationResponseDtoBuilder b)]) =
+      _$CreditNoteApplicationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreditNoteApplicationResponseDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$CreditNoteApplicationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreditNoteApplicationResponseDto,
-    _$CreditNoteApplicationResponseDto,
+    _$CreditNoteApplicationResponseDto
   ];
 
   @override
@@ -98,9 +96,8 @@ class _$CreditNoteApplicationResponseDtoSerializer
     yield r'creditNoteStatus';
     yield serializers.serialize(
       object.creditNoteStatus,
-      specifiedType: const FullType(
-        CreditNoteApplicationResponseDtoCreditNoteStatusEnum,
-      ),
+      specifiedType:
+          const FullType(CreditNoteApplicationResponseDtoCreditNoteStatusEnum),
     );
     yield r'replayed';
     yield serializers.serialize(
@@ -115,11 +112,9 @@ class _$CreditNoteApplicationResponseDtoSerializer
     CreditNoteApplicationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -166,8 +161,7 @@ class _$CreditNoteApplicationResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              CreditNoteApplicationResponseDtoCreditNoteStatusEnum,
-            ),
+                CreditNoteApplicationResponseDtoCreditNoteStatusEnum),
           ) as CreditNoteApplicationResponseDtoCreditNoteStatusEnum;
           result.creditNoteStatus = valueDes;
           break;
@@ -216,15 +210,16 @@ class CreditNoteApplicationResponseDtoCreditNoteStatusEnum extends EnumClass {
       _$creditNoteApplicationResponseDtoCreditNoteStatusEnum_used;
 
   static Serializer<CreditNoteApplicationResponseDtoCreditNoteStatusEnum>
-  get serializer =>
-      _$creditNoteApplicationResponseDtoCreditNoteStatusEnumSerializer;
+      get serializer =>
+          _$creditNoteApplicationResponseDtoCreditNoteStatusEnumSerializer;
 
   const CreditNoteApplicationResponseDtoCreditNoteStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CreditNoteApplicationResponseDtoCreditNoteStatusEnum>
-  get values => _$creditNoteApplicationResponseDtoCreditNoteStatusEnumValues;
+      get values =>
+          _$creditNoteApplicationResponseDtoCreditNoteStatusEnumValues;
   static CreditNoteApplicationResponseDtoCreditNoteStatusEnum valueOf(
-    String name,
-  ) => _$creditNoteApplicationResponseDtoCreditNoteStatusEnumValueOf(name);
+          String name) =>
+      _$creditNoteApplicationResponseDtoCreditNoteStatusEnumValueOf(name);
 }

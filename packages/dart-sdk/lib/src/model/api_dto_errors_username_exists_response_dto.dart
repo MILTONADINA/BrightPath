@@ -15,19 +15,17 @@ part 'api_dto_errors_username_exists_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsUsernameExistsResponseDto
     implements
-        Built<
-          ApiDtoErrorsUsernameExistsResponseDto,
-          ApiDtoErrorsUsernameExistsResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsUsernameExistsResponseDto,
+            ApiDtoErrorsUsernameExistsResponseDtoBuilder> {
   /// Whether the username is taken in the tenant
   @BuiltValueField(wireName: r'exists')
   bool get exists;
 
   ApiDtoErrorsUsernameExistsResponseDto._();
 
-  factory ApiDtoErrorsUsernameExistsResponseDto([
-    void updates(ApiDtoErrorsUsernameExistsResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsUsernameExistsResponseDto;
+  factory ApiDtoErrorsUsernameExistsResponseDto(
+          [void updates(ApiDtoErrorsUsernameExistsResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsUsernameExistsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsUsernameExistsResponseDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$ApiDtoErrorsUsernameExistsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsUsernameExistsResponseDto,
-    _$ApiDtoErrorsUsernameExistsResponseDto,
+    _$ApiDtoErrorsUsernameExistsResponseDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$ApiDtoErrorsUsernameExistsResponseDtoSerializer
     ApiDtoErrorsUsernameExistsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'academic_standing_appeal_controller_file201_response.g.dart';
 @BuiltValue()
 abstract class AcademicStandingAppealControllerFile201Response
     implements
-        Built<
-          AcademicStandingAppealControllerFile201Response,
-          AcademicStandingAppealControllerFile201ResponseBuilder
-        > {
+        Built<AcademicStandingAppealControllerFile201Response,
+            AcademicStandingAppealControllerFile201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AcademicStandingAppealControllerFile201Response
 
   AcademicStandingAppealControllerFile201Response._();
 
-  factory AcademicStandingAppealControllerFile201Response([
-    void updates(AcademicStandingAppealControllerFile201ResponseBuilder b),
-  ]) = _$AcademicStandingAppealControllerFile201Response;
+  factory AcademicStandingAppealControllerFile201Response(
+          [void updates(
+              AcademicStandingAppealControllerFile201ResponseBuilder b)]) =
+      _$AcademicStandingAppealControllerFile201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicStandingAppealControllerFile201ResponseBuilder b,
-  ) => b;
+          AcademicStandingAppealControllerFile201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicStandingAppealControllerFile201Response>
-  get serializer =>
-      _$AcademicStandingAppealControllerFile201ResponseSerializer();
+      get serializer =>
+          _$AcademicStandingAppealControllerFile201ResponseSerializer();
 }
 
 class _$AcademicStandingAppealControllerFile201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AcademicStandingAppealControllerFile201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AcademicStandingAppealControllerFile201Response,
-    _$AcademicStandingAppealControllerFile201Response,
+    _$AcademicStandingAppealControllerFile201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AcademicStandingAppealControllerFile201ResponseSerializer
     AcademicStandingAppealControllerFile201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$AcademicStandingAppealControllerFile201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AcademicStandingAppealEventResponseDto,
-            ),
+            specifiedType:
+                const FullType(AcademicStandingAppealEventResponseDto),
           ) as AcademicStandingAppealEventResponseDto;
           result.data.replace(valueDes);
           break;

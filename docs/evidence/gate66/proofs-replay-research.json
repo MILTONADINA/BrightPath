@@ -1,0 +1,60 @@
+[
+ {
+  "ledger_index": 10,
+  "finding_id": "academic-10",
+  "regression_test": "backend/src/academic/research-projects-record-integrity.spec.ts",
+  "pinned_hash_in_state": "17177b1237676f5d4d80a9cf0c80bfc212f5758f91f96f075d74eb7f7235e96d",
+  "current_hash": "a61c61f5a058a48ca10f5fe3cabb54ea808223b4903ca4362b710d109f3f5c84",
+  "spec_changed_by": "8cbf67330f (PR #811, merge f75ac4bce6)",
+  "fix_commit": "b21e4b70d4 (PR #481)",
+  "fix_location_today": "backend/src/academic/research-project-delete.helper.ts:47",
+  "expect_calls_at_pin": 9,
+  "expect_calls_now": 13,
+  "mutation": {
+   "file": "backend/src/academic/research-project-delete.helper.ts",
+   "change": "removed the `tx.audit_logs.create({...})` research_project.delete audit write (and its comment) from the deleteResearchProject transaction"
+  },
+  "fail_line": "Tests:       3 failed, 6 passed, 9 total",
+  "failed_tests": [
+   "\u25cf research register delete leaves an audit record (official record) \u203a removing a research project writes an audit record",
+   "\u25cf research register delete leaves an audit record (official record) \u203a positive control: the audit row names the tenant, actor and deleted project",
+   "\u25cf research register delete leaves an audit record (official record) \u203a a failed audit write is surfaced, not swallowed (INV-SEC-010)"
+  ],
+  "pass_lines": [
+   "Tests:       9 passed, 9 total",
+   "Tests:       9 passed, 9 total",
+   "Tests:       9 passed, 9 total"
+  ],
+  "test_commit": null,
+  "verdict": "REPLAYED_AFTER_SPEC_STRENGTHENED",
+  "notes": "The pinned spec gained two tests for feature 77 (commit 8cbf67330f, merged in PR #811 f75ac4bce6: 'a project with retained results or review receipts is a 409 and writes no audit row' and 'positive control: any other delete failure is surfaced unchanged'); diff 35 insertions, 1 deletion (the @nestjs/common import line gained ConflictException); no assertion removed (expect( calls 9 at pin -> 13 now). Replayed against the strengthened file on dev 683166d734; production file restored with git show HEAD:path (git diff clean) before three fresh-process passes."
+ },
+ {
+  "ledger_index": 24,
+  "finding_id": "academic-24",
+  "regression_test": "backend/src/academic/research-projects-record-integrity.spec.ts",
+  "pinned_hash_in_state": "17177b1237676f5d4d80a9cf0c80bfc212f5758f91f96f075d74eb7f7235e96d",
+  "current_hash": "a61c61f5a058a48ca10f5fe3cabb54ea808223b4903ca4362b710d109f3f5c84",
+  "spec_changed_by": "8cbf67330f (PR #811, merge f75ac4bce6)",
+  "fix_commit": "(PR #481)",
+  "fix_location_today": "backend/src/academic/research-project-read-shape.helper.ts:50",
+  "expect_calls_at_pin": 9,
+  "expect_calls_now": 13,
+  "mutation": {
+   "file": "backend/src/academic/research-project-read-shape.helper.ts",
+   "change": "`return owner === tenantId ? fields : null;` -> `return fields;` (embedded enrollment returned without its tenant ownership check)"
+  },
+  "fail_line": "Tests:       1 failed, 8 passed, 9 total",
+  "failed_tests": [
+   "\u25cf research project read is tenant-proofed on embedded relations (INV-TENANCY-004) \u203a does not return another tenant enrollment embedded through the FK"
+  ],
+  "pass_lines": [
+   "Tests:       9 passed, 9 total",
+   "Tests:       9 passed, 9 total",
+   "Tests:       9 passed, 9 total"
+  ],
+  "test_commit": null,
+  "verdict": "REPLAYED_AFTER_SPEC_STRENGTHENED",
+  "notes": "The pinned spec gained two tests for feature 77 (commit 8cbf67330f, merged in PR #811 f75ac4bce6: 'a project with retained results or review receipts is a 409 and writes no audit row' and 'positive control: any other delete failure is surfaced unchanged'); diff 35 insertions, 1 deletion (the @nestjs/common import line gained ConflictException); no assertion removed (expect( calls 9 at pin -> 13 now). Replayed against the strengthened file on dev 683166d734; production file restored with git show HEAD:path (git diff clean) before three fresh-process passes."
+ }
+]

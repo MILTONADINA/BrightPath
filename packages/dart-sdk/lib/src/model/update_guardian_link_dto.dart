@@ -49,9 +49,8 @@ abstract class UpdateGuardianLinkDto
 
   UpdateGuardianLinkDto._();
 
-  factory UpdateGuardianLinkDto([
-    void updates(UpdateGuardianLinkDtoBuilder b),
-  ]) = _$UpdateGuardianLinkDto;
+  factory UpdateGuardianLinkDto(
+      [void updates(UpdateGuardianLinkDtoBuilder b)]) = _$UpdateGuardianLinkDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateGuardianLinkDtoBuilder b) => b
@@ -69,7 +68,7 @@ class _$UpdateGuardianLinkDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateGuardianLinkDto,
-    _$UpdateGuardianLinkDto,
+    _$UpdateGuardianLinkDto
   ];
 
   @override
@@ -130,11 +129,9 @@ class _$UpdateGuardianLinkDtoSerializer
     UpdateGuardianLinkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -152,9 +149,8 @@ class _$UpdateGuardianLinkDtoSerializer
         case r'relationship':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UpdateGuardianLinkDtoRelationshipEnum,
-            ),
+            specifiedType:
+                const FullType(UpdateGuardianLinkDtoRelationshipEnum),
           ) as UpdateGuardianLinkDtoRelationshipEnum;
           result.relationship = valueDes;
           break;
@@ -182,9 +178,8 @@ class _$UpdateGuardianLinkDtoSerializer
         case r'custody_rights':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UpdateGuardianLinkDtoCustodyRightsEnum,
-            ),
+            specifiedType:
+                const FullType(UpdateGuardianLinkDtoCustodyRightsEnum),
           ) as UpdateGuardianLinkDtoCustodyRightsEnum;
           result.custodyRights = valueDes;
           break;

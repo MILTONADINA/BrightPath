@@ -15,19 +15,17 @@ part 'tenancy_lifecycle_rotate_domain_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleRotateDomainDto
     implements
-        Built<
-          TenancyLifecycleRotateDomainDto,
-          TenancyLifecycleRotateDomainDtoBuilder
-        > {
+        Built<TenancyLifecycleRotateDomainDto,
+            TenancyLifecycleRotateDomainDtoBuilder> {
   /// Stable client intent id (1-128 chars)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   TenancyLifecycleRotateDomainDto._();
 
-  factory TenancyLifecycleRotateDomainDto([
-    void updates(TenancyLifecycleRotateDomainDtoBuilder b),
-  ]) = _$TenancyLifecycleRotateDomainDto;
+  factory TenancyLifecycleRotateDomainDto(
+          [void updates(TenancyLifecycleRotateDomainDtoBuilder b)]) =
+      _$TenancyLifecycleRotateDomainDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleRotateDomainDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$TenancyLifecycleRotateDomainDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleRotateDomainDto,
-    _$TenancyLifecycleRotateDomainDto,
+    _$TenancyLifecycleRotateDomainDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$TenancyLifecycleRotateDomainDtoSerializer
     TenancyLifecycleRotateDomainDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

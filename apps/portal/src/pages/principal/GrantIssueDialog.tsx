@@ -29,17 +29,18 @@ import {
   operationLabel,
   refusalMessage,
   toIsoInstant,
+  isUnconfirmedChange,
 } from "./accessCapabilities";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Unique delegable operation ids, in a stable order. */
-export function delegableOperationIds(set: DelegableSet | undefined): string[] {
+function delegableOperationIds(set: DelegableSet | undefined): string[] {
   return [...new Set((set?.operations ?? []).map((o) => o.operationId))].sort();
 }
 
 /** The resulting scope in plain words, shown before the grant is sent. */
-export function grantScopeSentence(operations: string[], from?: string, to?: string): string {
+function grantScopeSentence(operations: string[], from?: string, to?: string): string {
   if (operations.length === 0) return "Choose at least one thing this person may do.";
   const what = operations.map(operationLabel).join(", ");
   const start = from ? `from ${new Date(from).toLocaleString()}` : "from now";
@@ -105,9 +106,10 @@ export function GrantIssueDialog({ open, organizationId, principalId, onClose, o
       setSelected([]);
       onIssued();
     } catch (error) {
-      const lost = !(error as { response?: unknown })?.response;
+      const lost = isUnconfirmedChange(error);
       // A typed refusal created nothing, so a corrected request is a new intent;
-      // a lost response keeps the intent so a resend cannot create a second grant.
+      // no answer, a 408 or an uncoded 5xx keeps the intent so a resend cannot
+      // create a second grant (INV-VERIFY-191).
       if (!lost) setIntentId(crypto.randomUUID());
       setFailure({
         message: lost
@@ -187,7 +189,7 @@ export function GrantIssueDialog({ open, organizationId, principalId, onClose, o
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={submit} disabled={!ready || sending}>
+        <Button variant="contained" onClick={() => { void submit(); }} disabled={!ready || sending}>
           Grant access
         </Button>
       </DialogActions>

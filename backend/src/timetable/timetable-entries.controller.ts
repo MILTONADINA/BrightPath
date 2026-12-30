@@ -14,7 +14,6 @@ import {
 import {
   ApiTags,
   ApiOperation,
-  ApiResponse,
   ApiParam,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
@@ -30,10 +29,7 @@ import {
   CheckSlotConflictsDto,
   AvailableSlotsQueryDto,
 } from './dto/timetable.dto';
-import {
-  TIMETABLE_READ_ROLES,
-  TIMETABLE_WRITE_ROLES,
-} from './timetable-policy.roles';
+import { TIMETABLE_READ_ROLES } from './timetable-policy.roles';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 @ApiTags('Timetables')

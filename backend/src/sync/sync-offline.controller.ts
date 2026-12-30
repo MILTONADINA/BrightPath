@@ -37,7 +37,6 @@ interface AuthenticatedRequest extends Request {
   userRoles?: AppRole[];
 }
 
-
 /**
  * Sync Offline Pack Controller
  * Handles the offline data pack endpoint for PWA and Flutter.

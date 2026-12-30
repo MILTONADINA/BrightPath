@@ -19,7 +19,10 @@ export interface PayrollPrincipalLimits {
   export: number;
 }
 
-const limitsSchema = Joi.object(PAYROLL_LIMIT_KEYS).unknown(true);
+const limitsSchema =
+  Joi.object<Record<keyof typeof PAYROLL_LIMIT_KEYS, number>>(
+    PAYROLL_LIMIT_KEYS,
+  ).unknown(true);
 
 /** Validates the payroll limit keys read from configuration; defaults come from the schema. */
 export function payrollLimitsFromConfig(
@@ -33,9 +36,9 @@ export function payrollLimitsFromConfig(
     throw new Error(`Config validation error: ${result.error.message}`);
   }
   return {
-    approve: result.value.PAYROLL_APPROVAL_LIMIT_PER_HOUR as number,
-    initiate: result.value.PAYROLL_INITIATION_LIMIT_PER_HOUR as number,
-    export: result.value.PAYROLL_EXPORT_LIMIT_PER_HOUR as number,
+    approve: result.value.PAYROLL_APPROVAL_LIMIT_PER_HOUR,
+    initiate: result.value.PAYROLL_INITIATION_LIMIT_PER_HOUR,
+    export: result.value.PAYROLL_EXPORT_LIMIT_PER_HOUR,
   };
 }
 

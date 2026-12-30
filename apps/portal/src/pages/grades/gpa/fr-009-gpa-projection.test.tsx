@@ -13,7 +13,8 @@ import type { GpaProjection } from '@/lib/api/transcript-gpa-config';
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get, post } }));
 
-import { GpaProjectionViewer, projectionOutcome } from './GpaProjectionViewer';
+import { GpaProjectionViewer } from './GpaProjectionViewer';
+import { projectionOutcome } from './GpaProjectionViewer.helpers';
 
 const STUDENT = '7d0c2f4e-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
 const V1: GpaProjection = {

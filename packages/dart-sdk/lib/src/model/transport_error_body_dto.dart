@@ -38,9 +38,8 @@ abstract class TransportErrorBodyDto
 
   TransportErrorBodyDto._();
 
-  factory TransportErrorBodyDto([
-    void updates(TransportErrorBodyDtoBuilder b),
-  ]) = _$TransportErrorBodyDto;
+  factory TransportErrorBodyDto(
+      [void updates(TransportErrorBodyDtoBuilder b)]) = _$TransportErrorBodyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportErrorBodyDtoBuilder b) => b;
@@ -55,7 +54,7 @@ class _$TransportErrorBodyDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportErrorBodyDto,
-    _$TransportErrorBodyDto,
+    _$TransportErrorBodyDto
   ];
 
   @override
@@ -82,7 +81,7 @@ class _$TransportErrorBodyDtoSerializer
         object.errors,
         specifiedType: const FullType(BuiltMap, [
           FullType(String),
-          FullType(BuiltList, [FullType(String)]),
+          FullType(BuiltList, [FullType(String)])
         ]),
       );
     }
@@ -90,10 +89,8 @@ class _$TransportErrorBodyDtoSerializer
       yield r'details';
       yield serializers.serialize(
         object.details,
-        specifiedType: const FullType(BuiltMap, [
-          FullType(String),
-          FullType.nullable(JsonObject),
-        ]),
+        specifiedType: const FullType(
+            BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
       );
     }
   }
@@ -104,11 +101,9 @@ class _$TransportErrorBodyDtoSerializer
     TransportErrorBodyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,7 +137,7 @@ class _$TransportErrorBodyDtoSerializer
             value,
             specifiedType: const FullType(BuiltMap, [
               FullType(String),
-              FullType(BuiltList, [FullType(String)]),
+              FullType(BuiltList, [FullType(String)])
             ]),
           ) as BuiltMap<String, BuiltList<String>>;
           result.errors.replace(valueDes);
@@ -150,10 +145,8 @@ class _$TransportErrorBodyDtoSerializer
         case r'details':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.details.replace(valueDes);
           break;

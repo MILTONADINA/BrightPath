@@ -41,11 +41,6 @@ const wrap = (ui: React.ReactElement) =>
   );
 
 describe('TableSkeleton (skeleton/TableSkeleton)', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TableSkeleton />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders a table element', () => {
     wrap(<TableSkeleton />);
     expect(screen.getByTestId('table')).toBeTruthy();

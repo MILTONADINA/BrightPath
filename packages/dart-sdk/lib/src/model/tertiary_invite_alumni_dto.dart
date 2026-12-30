@@ -47,9 +47,9 @@ abstract class TertiaryInviteAlumniDto
 
   TertiaryInviteAlumniDto._();
 
-  factory TertiaryInviteAlumniDto([
-    void updates(TertiaryInviteAlumniDtoBuilder b),
-  ]) = _$TertiaryInviteAlumniDto;
+  factory TertiaryInviteAlumniDto(
+          [void updates(TertiaryInviteAlumniDtoBuilder b)]) =
+      _$TertiaryInviteAlumniDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryInviteAlumniDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$TertiaryInviteAlumniDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryInviteAlumniDto,
-    _$TertiaryInviteAlumniDto,
+    _$TertiaryInviteAlumniDto
   ];
 
   @override
@@ -118,11 +118,9 @@ class _$TertiaryInviteAlumniDtoSerializer
     TertiaryInviteAlumniDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -37,7 +37,10 @@ export class AlumniMentorshipOfferDto {
   @MaxLength(120)
   industry?: string;
 
-  @ApiProperty({ maxLength: 200, description: 'Stated availability, e.g. "one hour a month"' })
+  @ApiProperty({
+    maxLength: 200,
+    description: 'Stated availability, e.g. "one hour a month"',
+  })
   @IsString()
   @MinLength(2)
   @MaxLength(200)
@@ -83,7 +86,10 @@ export class AlumniMentorshipProposalQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Keyset cursor: last proposal id' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Keyset cursor: last proposal id',
+  })
   @IsOptional()
   @IsUUID()
   after?: string;
@@ -101,7 +107,11 @@ export class AlumniMentorshipReviewDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Proposal version (compare-and-set)' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Proposal version (compare-and-set)',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -133,7 +143,9 @@ export class AlumniMentorshipReviewDto {
   @MaxLength(500)
   reason!: string;
 
-  @ApiProperty({ description: 'Relationship window end (bounded relationship)' })
+  @ApiProperty({
+    description: 'Relationship window end (bounded relationship)',
+  })
   @IsDateString()
   window_end!: string;
 }
@@ -180,7 +192,21 @@ export class AlumniMentorshipExitDto {
   @IsIn(['EXIT', 'REASSIGN'])
   mode!: 'EXIT' | 'REASSIGN';
 
-  @ApiProperty({ enum: ['PARTICIPANT_WITHDREW', 'CONFLICT_FOUND', 'ELIGIBILITY_CHANGED', 'WINDOW_ENDED', 'OTHER'] })
-  @IsIn(['PARTICIPANT_WITHDREW', 'CONFLICT_FOUND', 'ELIGIBILITY_CHANGED', 'WINDOW_ENDED', 'OTHER'])
+  @ApiProperty({
+    enum: [
+      'PARTICIPANT_WITHDREW',
+      'CONFLICT_FOUND',
+      'ELIGIBILITY_CHANGED',
+      'WINDOW_ENDED',
+      'OTHER',
+    ],
+  })
+  @IsIn([
+    'PARTICIPANT_WITHDREW',
+    'CONFLICT_FOUND',
+    'ELIGIBILITY_CHANGED',
+    'WINDOW_ENDED',
+    'OTHER',
+  ])
   reason_code!: string;
 }

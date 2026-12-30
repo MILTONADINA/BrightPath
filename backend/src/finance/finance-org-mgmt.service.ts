@@ -1,7 +1,6 @@
 import {
   Injectable,
   ConflictException,
-  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,6 +12,7 @@ import {
   type ActorOrganizationScope,
   assertScopeCoversOrganization,
 } from '../common/organization-scope.helper';
+import { financeForbidden } from './finance-refusal';
 
 /**
  * Organization billing-contact + institution-grouping management. Billing
@@ -39,7 +39,7 @@ export class FinanceOrgMgmtService {
     actorScope?: ActorOrganizationScope,
   ) {
     if (!actorScope) {
-      throw new ForbiddenException('Billing-contact school scope is required');
+      throw financeForbidden('Billing-contact school scope is required');
     }
     assertScopeCoversOrganization(actorScope, orgId, 'that school');
     const t = await this.tenant(userId);
@@ -64,11 +64,11 @@ export class FinanceOrgMgmtService {
     actorScope?: ActorOrganizationScope,
   ) {
     if (!actorScope) {
-      throw new ForbiddenException('Billing-contact school scope is required');
+      throw financeForbidden('Billing-contact school scope is required');
     }
     assertScopeCoversOrganization(actorScope, orgId, 'that school');
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const { count } = await this.prisma.organizations.updateMany({
       where: { id: orgId, tenant_id: t },
       data: {

@@ -87,9 +87,9 @@ abstract class ClinicalDetailEncounterDto
 
   ClinicalDetailEncounterDto._();
 
-  factory ClinicalDetailEncounterDto([
-    void updates(ClinicalDetailEncounterDtoBuilder b),
-  ]) = _$ClinicalDetailEncounterDto;
+  factory ClinicalDetailEncounterDto(
+          [void updates(ClinicalDetailEncounterDtoBuilder b)]) =
+      _$ClinicalDetailEncounterDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalDetailEncounterDtoBuilder b) => b;
@@ -104,7 +104,7 @@ class _$ClinicalDetailEncounterDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalDetailEncounterDto,
-    _$ClinicalDetailEncounterDto,
+    _$ClinicalDetailEncounterDto
   ];
 
   @override
@@ -118,9 +118,8 @@ class _$ClinicalDetailEncounterDtoSerializer
     yield r'schema_version';
     yield serializers.serialize(
       object.schemaVersion,
-      specifiedType: const FullType(
-        ClinicalDetailEncounterDtoSchemaVersionEnum,
-      ),
+      specifiedType:
+          const FullType(ClinicalDetailEncounterDtoSchemaVersionEnum),
     );
     yield r'id';
     yield serializers.serialize(
@@ -194,9 +193,8 @@ class _$ClinicalDetailEncounterDtoSerializer
         ? null
         : serializers.serialize(
             object.versions,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(ClinicalDetailEncounterVersionDto),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltList, [FullType(ClinicalDetailEncounterVersionDto)]),
           );
     yield r'versions_truncated';
     yield serializers.serialize(
@@ -211,11 +209,9 @@ class _$ClinicalDetailEncounterDtoSerializer
     ClinicalDetailEncounterDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -233,9 +229,8 @@ class _$ClinicalDetailEncounterDtoSerializer
         case r'schema_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ClinicalDetailEncounterDtoSchemaVersionEnum,
-            ),
+            specifiedType:
+                const FullType(ClinicalDetailEncounterDtoSchemaVersionEnum),
           ) as ClinicalDetailEncounterDtoSchemaVersionEnum;
           result.schemaVersion = valueDes;
           break;
@@ -303,9 +298,8 @@ class _$ClinicalDetailEncounterDtoSerializer
         case r'projection':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ClinicalDetailEncounterDtoProjectionEnum,
-            ),
+            specifiedType:
+                const FullType(ClinicalDetailEncounterDtoProjectionEnum),
           ) as ClinicalDetailEncounterDtoProjectionEnum;
           result.projection = valueDes;
           break;
@@ -327,9 +321,8 @@ class _$ClinicalDetailEncounterDtoSerializer
         case r'versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(ClinicalDetailEncounterVersionDto),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltList, [FullType(ClinicalDetailEncounterVersionDto)]),
           ) as BuiltList<ClinicalDetailEncounterVersionDto>?;
           if (valueDes == null) continue;
           result.versions.replace(valueDes);
@@ -377,10 +370,10 @@ class ClinicalDetailEncounterDtoSchemaVersionEnum extends EnumClass {
       _$clinicalDetailEncounterDtoSchemaVersionEnum_n1;
 
   static Serializer<ClinicalDetailEncounterDtoSchemaVersionEnum>
-  get serializer => _$clinicalDetailEncounterDtoSchemaVersionEnumSerializer;
+      get serializer => _$clinicalDetailEncounterDtoSchemaVersionEnumSerializer;
 
   const ClinicalDetailEncounterDtoSchemaVersionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ClinicalDetailEncounterDtoSchemaVersionEnum> get values =>
       _$clinicalDetailEncounterDtoSchemaVersionEnumValues;

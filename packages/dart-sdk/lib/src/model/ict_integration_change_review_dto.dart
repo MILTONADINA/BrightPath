@@ -21,10 +21,8 @@ part 'ict_integration_change_review_dto.g.dart';
 @BuiltValue()
 abstract class IctIntegrationChangeReviewDto
     implements
-        Built<
-          IctIntegrationChangeReviewDto,
-          IctIntegrationChangeReviewDtoBuilder
-        > {
+        Built<IctIntegrationChangeReviewDto,
+            IctIntegrationChangeReviewDtoBuilder> {
   /// Client intent id (ZERO_OR_ONE)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -51,9 +49,9 @@ abstract class IctIntegrationChangeReviewDto
 
   IctIntegrationChangeReviewDto._();
 
-  factory IctIntegrationChangeReviewDto([
-    void updates(IctIntegrationChangeReviewDtoBuilder b),
-  ]) = _$IctIntegrationChangeReviewDto;
+  factory IctIntegrationChangeReviewDto(
+          [void updates(IctIntegrationChangeReviewDtoBuilder b)]) =
+      _$IctIntegrationChangeReviewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctIntegrationChangeReviewDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$IctIntegrationChangeReviewDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctIntegrationChangeReviewDto,
-    _$IctIntegrationChangeReviewDto,
+    _$IctIntegrationChangeReviewDto
   ];
 
   @override
@@ -117,11 +115,9 @@ class _$IctIntegrationChangeReviewDtoSerializer
     IctIntegrationChangeReviewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -153,9 +149,8 @@ class _$IctIntegrationChangeReviewDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              IctIntegrationChangeReviewDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(IctIntegrationChangeReviewDtoDecisionEnum),
           ) as IctIntegrationChangeReviewDtoDecisionEnum;
           result.decision = valueDes;
           break;

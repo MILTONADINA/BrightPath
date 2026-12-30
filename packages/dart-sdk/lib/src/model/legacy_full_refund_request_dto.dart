@@ -53,9 +53,9 @@ abstract class LegacyFullRefundRequestDto
 
   LegacyFullRefundRequestDto._();
 
-  factory LegacyFullRefundRequestDto([
-    void updates(LegacyFullRefundRequestDtoBuilder b),
-  ]) = _$LegacyFullRefundRequestDto;
+  factory LegacyFullRefundRequestDto(
+          [void updates(LegacyFullRefundRequestDtoBuilder b)]) =
+      _$LegacyFullRefundRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LegacyFullRefundRequestDtoBuilder b) => b;
@@ -70,7 +70,7 @@ class _$LegacyFullRefundRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     LegacyFullRefundRequestDto,
-    _$LegacyFullRefundRequestDto,
+    _$LegacyFullRefundRequestDto
   ];
 
   @override
@@ -95,9 +95,8 @@ class _$LegacyFullRefundRequestDtoSerializer
       yield r'refund_method';
       yield serializers.serialize(
         object.refundMethod,
-        specifiedType: const FullType(
-          LegacyFullRefundRequestDtoRefundMethodEnum,
-        ),
+        specifiedType:
+            const FullType(LegacyFullRefundRequestDtoRefundMethodEnum),
       );
     }
     if (object.currency != null) {
@@ -136,11 +135,9 @@ class _$LegacyFullRefundRequestDtoSerializer
     LegacyFullRefundRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -172,9 +169,8 @@ class _$LegacyFullRefundRequestDtoSerializer
         case r'refund_method':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LegacyFullRefundRequestDtoRefundMethodEnum,
-            ),
+            specifiedType:
+                const FullType(LegacyFullRefundRequestDtoRefundMethodEnum),
           ) as LegacyFullRefundRequestDtoRefundMethodEnum;
           result.refundMethod = valueDes;
           break;
@@ -257,7 +253,7 @@ class LegacyFullRefundRequestDtoRefundMethodEnum extends EnumClass {
       _$legacyFullRefundRequestDtoRefundMethodEnum_creditNote;
 
   static Serializer<LegacyFullRefundRequestDtoRefundMethodEnum>
-  get serializer => _$legacyFullRefundRequestDtoRefundMethodEnumSerializer;
+      get serializer => _$legacyFullRefundRequestDtoRefundMethodEnumSerializer;
 
   const LegacyFullRefundRequestDtoRefundMethodEnum._(String name) : super(name);
 

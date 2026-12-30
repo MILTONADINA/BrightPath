@@ -216,7 +216,12 @@ describe('US-04.8 Record an authorized lead follow-up without hiding failure', (
     );
     expect(
       await codeOf(
-        h.followUps.record(LEAD_TENANT, LEAD_ID, attempt('i-048-e'), LEAD_OWNER),
+        h.followUps.record(
+          LEAD_TENANT,
+          LEAD_ID,
+          attempt('i-048-e'),
+          LEAD_OWNER,
+        ),
       ),
     ).toBe(ErrorCode.ADMISSIONS_LEAD_OPTED_OUT);
     expect(h.tables.admission_lead_followups).toHaveLength(3);
@@ -254,7 +259,9 @@ describe('US-04.8 Record an authorized lead follow-up without hiding failure', (
     const expired = await leadHarness(
       seed({
         leads: [
-          seededLead({ retention_expires_at: new Date('2020-01-01T00:00:00Z') }),
+          seededLead({
+            retention_expires_at: new Date('2020-01-01T00:00:00Z'),
+          }),
         ],
       }),
     );

@@ -39,13 +39,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AfricanCountrySelect', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <AfricanCountrySelect value="" onChange={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders Country label', () => {
     const { getByText } = wrap(
       <AfricanCountrySelect value="" onChange={vi.fn()} />

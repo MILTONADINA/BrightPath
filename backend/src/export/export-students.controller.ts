@@ -8,6 +8,7 @@ import {
   Req,
   Logger,
   InternalServerErrorException,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -46,6 +47,7 @@ import {
 } from '../entitlements/feature-entitlement.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { setDownloadHeaders } from '../common/security-content/download-headers.helper';
+import { LegacyExportQueryDto } from './dto/legacy-export-query.dto';
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
@@ -89,6 +91,7 @@ export class ExportStudentsController {
     @Param('format') format: 'csv' | 'excel' | 'pdf',
     @Req() req: AuthenticatedRequest & ExportLifecycleCarrier,
     @Res() res: Response,
+    @Query() _query: LegacyExportQueryDto,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
     const grant = requireExportLifecycle(req, 'students');

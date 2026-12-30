@@ -78,9 +78,9 @@ abstract class LibraryFineResponseDto
 
   LibraryFineResponseDto._();
 
-  factory LibraryFineResponseDto([
-    void updates(LibraryFineResponseDtoBuilder b),
-  ]) = _$LibraryFineResponseDto;
+  factory LibraryFineResponseDto(
+          [void updates(LibraryFineResponseDtoBuilder b)]) =
+      _$LibraryFineResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryFineResponseDtoBuilder b) => b;
@@ -95,7 +95,7 @@ class _$LibraryFineResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryFineResponseDto,
-    _$LibraryFineResponseDto,
+    _$LibraryFineResponseDto
   ];
 
   @override
@@ -203,11 +203,9 @@ class _$LibraryFineResponseDtoSerializer
     LibraryFineResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -7,8 +7,7 @@ import { BadRequestException } from '@nestjs/common';
  * enrolment are never written from here (FR-003).
  */
 
-const CONTEST_OUTCOMES = ['UPHELD', 'REJECTED', 'NEEDS_INFO'] as const;
-export type ContestOutcome = (typeof CONTEST_OUTCOMES)[number];
+export type ContestOutcome = 'UPHELD' | 'REJECTED' | 'NEEDS_INFO';
 
 export type ContestState = 'OPEN' | 'REVIEWED';
 

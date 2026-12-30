@@ -24,7 +24,7 @@ export class AirtelMoneyProvider implements PaymentProvider {
     try {
       if (!request.phoneNumber) throw new InitiationError("Phone number is required for Airtel Money", this.name);
 
-      const idempotencyKey = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
+      const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
       // INV-MONEY-002: MobileMoneyInitiateDto.amount is @IsExactMoney — a
       // required exact decimal string this body was omitting entirely.
       // NOTE (unrelated, pre-existing): the DTO takes `phone` and `reference`

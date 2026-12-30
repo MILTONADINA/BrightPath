@@ -21,9 +21,8 @@ part 'finance_reconciliation_candidates_controller_quarantine_page200_response.g
 abstract class FinanceReconciliationCandidatesControllerQuarantinePage200Response
     implements
         Built<
-          FinanceReconciliationCandidatesControllerQuarantinePage200Response,
-          FinanceReconciliationCandidatesControllerQuarantinePage200ResponseBuilder
-        > {
+            FinanceReconciliationCandidatesControllerQuarantinePage200Response,
+            FinanceReconciliationCandidatesControllerQuarantinePage200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,35 +37,33 @@ abstract class FinanceReconciliationCandidatesControllerQuarantinePage200Respons
 
   FinanceReconciliationCandidatesControllerQuarantinePage200Response._();
 
-  factory FinanceReconciliationCandidatesControllerQuarantinePage200Response([
-    void updates(
-      FinanceReconciliationCandidatesControllerQuarantinePage200ResponseBuilder
-      b,
-    ),
-  ]) = _$FinanceReconciliationCandidatesControllerQuarantinePage200Response;
+  factory FinanceReconciliationCandidatesControllerQuarantinePage200Response(
+          [void updates(
+              FinanceReconciliationCandidatesControllerQuarantinePage200ResponseBuilder
+                  b)]) =
+      _$FinanceReconciliationCandidatesControllerQuarantinePage200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceReconciliationCandidatesControllerQuarantinePage200ResponseBuilder b,
-  ) => b;
+          FinanceReconciliationCandidatesControllerQuarantinePage200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    FinanceReconciliationCandidatesControllerQuarantinePage200Response
-  >
-  get serializer =>
-      _$FinanceReconciliationCandidatesControllerQuarantinePage200ResponseSerializer();
+          FinanceReconciliationCandidatesControllerQuarantinePage200Response>
+      get serializer =>
+          _$FinanceReconciliationCandidatesControllerQuarantinePage200ResponseSerializer();
 }
 
 class _$FinanceReconciliationCandidatesControllerQuarantinePage200ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinanceReconciliationCandidatesControllerQuarantinePage200Response
-        > {
+            FinanceReconciliationCandidatesControllerQuarantinePage200Response> {
   @override
   final Iterable<Type> types = const [
     FinanceReconciliationCandidatesControllerQuarantinePage200Response,
-    _$FinanceReconciliationCandidatesControllerQuarantinePage200Response,
+    _$FinanceReconciliationCandidatesControllerQuarantinePage200Response
   ];
 
   @override
@@ -110,11 +107,9 @@ class _$FinanceReconciliationCandidatesControllerQuarantinePage200ResponseSerial
     FinanceReconciliationCandidatesControllerQuarantinePage200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +118,7 @@ class _$FinanceReconciliationCandidatesControllerQuarantinePage200ResponseSerial
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required FinanceReconciliationCandidatesControllerQuarantinePage200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -168,7 +163,7 @@ class _$FinanceReconciliationCandidatesControllerQuarantinePage200ResponseSerial
 
   @override
   FinanceReconciliationCandidatesControllerQuarantinePage200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

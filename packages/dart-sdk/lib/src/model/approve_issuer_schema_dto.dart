@@ -32,9 +32,9 @@ abstract class ApproveIssuerSchemaDto
 
   ApproveIssuerSchemaDto._();
 
-  factory ApproveIssuerSchemaDto([
-    void updates(ApproveIssuerSchemaDtoBuilder b),
-  ]) = _$ApproveIssuerSchemaDto;
+  factory ApproveIssuerSchemaDto(
+          [void updates(ApproveIssuerSchemaDtoBuilder b)]) =
+      _$ApproveIssuerSchemaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApproveIssuerSchemaDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$ApproveIssuerSchemaDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApproveIssuerSchemaDto,
-    _$ApproveIssuerSchemaDto,
+    _$ApproveIssuerSchemaDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$ApproveIssuerSchemaDtoSerializer
     ApproveIssuerSchemaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

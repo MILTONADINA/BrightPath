@@ -28,7 +28,12 @@ import {
 const caller = { organizationScope: SCOPE };
 const start = (intent = 'intent-us923-start-01') => ({ intent_id: intent });
 const approvedWorld = () =>
-  world({ status: 'approved', placementVersion: 2, started: false, approved: true });
+  world({
+    status: 'approved',
+    placementVersion: 2,
+    started: false,
+    approved: true,
+  });
 
 /** The site's safeguarding approval is revoked: its newest version has lapsed. */
 function revokeSiteApproval(w: World): void {
@@ -62,22 +67,47 @@ describe('US-92.3 begin a placement only after revalidating authority (BP-BLUEPR
     // The planned start date arrives; the clock is not what decides.
     jest.useFakeTimers({
       now: w.state.placement.start_date as Date,
-      doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate', 'setTimeout', 'setInterval'],
+      doNotFake: [
+        'nextTick',
+        'queueMicrotask',
+        'setImmediate',
+        'setTimeout',
+        'setInterval',
+      ],
     });
     const { attachments } = services(w);
 
-    const details = await detailsOf(attachments.startAttachment(PLACEMENT, TENANT, COORDINATOR, start(), caller));
+    const details = await detailsOf(
+      attachments.startAttachment(
+        PLACEMENT,
+        TENANT,
+        COORDINATOR,
+        start(),
+        caller,
+      ),
+    );
 
     expect(details.gaps).toEqual([
-      expect.objectContaining({ subject_kind: 'site', evidence_class: 'safeguarding', reason: 'expired' }),
+      expect.objectContaining({
+        subject_kind: 'site',
+        evidence_class: 'safeguarding',
+        reason: 'expired',
+      }),
     ]);
     expect(w.state.starts).toEqual([]);
     expect(w.prisma.placement_starts.create).not.toHaveBeenCalled();
-    expect(w.state.placement).toMatchObject({ status: 'approved', placement_version: 2, under_review: true });
+    expect(w.state.placement).toMatchObject({
+      status: 'approved',
+      placement_version: 2,
+      under_review: true,
+    });
     expect(w.audit.logAwait).toHaveBeenCalledWith(
       expect.objectContaining({
         resourceType: 'industry_attachment',
-        changes: expect.objectContaining({ transition: 'start_refused', reason: 'authority_lost' }),
+        changes: expect.objectContaining({
+          transition: 'start_refused',
+          reason: 'authority_lost',
+        }),
       }),
     );
     expect(denials.lines()).toContain(
@@ -90,12 +120,26 @@ describe('US-92.3 begin a placement only after revalidating authority (BP-BLUEPR
     const w = approvedWorld();
     revokeSiteApproval(w);
     const { attachments } = services(w);
-    await expect(attachments.startAttachment(PLACEMENT, TENANT, COORDINATOR, start('intent-refused'), caller)).rejects.toMatchObject({
+    await expect(
+      attachments.startAttachment(
+        PLACEMENT,
+        TENANT,
+        COORDINATOR,
+        start('intent-refused'),
+        caller,
+      ),
+    ).rejects.toMatchObject({
       code: ErrorCode.PLACEMENT_EVIDENCE_MISSING,
     });
 
     restoreSiteApproval(w);
-    const row = await attachments.startAttachment(PLACEMENT, TENANT, COORDINATOR, start(), caller);
+    const row = await attachments.startAttachment(
+      PLACEMENT,
+      TENANT,
+      COORDINATOR,
+      start(),
+      caller,
+    );
 
     expect(row).toMatchObject({
       tenant_id: TENANT,
@@ -110,9 +154,18 @@ describe('US-92.3 begin a placement only after revalidating authority (BP-BLUEPR
       evidence_obligations: ['supervisor sign-off each fortnight'],
       started_by: COORDINATOR,
     });
-    expect(w.state.placement).toMatchObject({ status: 'ongoing', under_review: false, placement_version: 3 });
+    expect(w.state.placement).toMatchObject({
+      status: 'ongoing',
+      under_review: false,
+      placement_version: 3,
+    });
     expect(w.audit.logAwait).toHaveBeenCalledWith(
-      expect.objectContaining({ changes: expect.objectContaining({ transition: 'start', obligations_version: 1 }) }),
+      expect.objectContaining({
+        changes: expect.objectContaining({
+          transition: 'start',
+          obligations_version: 1,
+        }),
+      }),
       expect.objectContaining({ tx: expect.anything() }),
     );
     expectTenantAndSchoolScoped(w);
@@ -121,8 +174,20 @@ describe('US-92.3 begin a placement only after revalidating authority (BP-BLUEPR
   it('a retried start returns the stored transition and creates no second one', async () => {
     const w = approvedWorld();
     const { attachments } = services(w);
-    const first = await attachments.startAttachment(PLACEMENT, TENANT, COORDINATOR, start(), caller);
-    const again = await attachments.startAttachment(PLACEMENT, TENANT, COORDINATOR, start(), caller);
+    const first = await attachments.startAttachment(
+      PLACEMENT,
+      TENANT,
+      COORDINATOR,
+      start(),
+      caller,
+    );
+    const again = await attachments.startAttachment(
+      PLACEMENT,
+      TENANT,
+      COORDINATOR,
+      start(),
+      caller,
+    );
     expect(again.id).toBe(first.id);
     expect(w.state.starts).toHaveLength(1);
     expect(w.state.placement.placement_version).toBe(3);
@@ -134,7 +199,13 @@ describe('US-92.3 begin a placement only after revalidating authority (BP-BLUEPR
       const w = approvedWorld();
       w.state.obligations[0].duration_days = days;
       const { attachments } = services(w);
-      const row = await attachments.startAttachment(PLACEMENT, TENANT, COORDINATOR, start(), caller);
+      const row = await attachments.startAttachment(
+        PLACEMENT,
+        TENANT,
+        COORDINATOR,
+        start(),
+        caller,
+      );
       expect(row.duration_days).toBe(days);
     },
   );
@@ -143,9 +214,17 @@ describe('US-92.3 begin a placement only after revalidating authority (BP-BLUEPR
     const w = approvedWorld();
     w.state.obligations = [];
     const { attachments } = services(w);
-    expect(await codeOf(attachments.startAttachment(PLACEMENT, TENANT, COORDINATOR, start(), caller))).toBe(
-      ErrorCode.PLACEMENT_PLAN_UNCONFIGURED,
-    );
+    expect(
+      await codeOf(
+        attachments.startAttachment(
+          PLACEMENT,
+          TENANT,
+          COORDINATOR,
+          start(),
+          caller,
+        ),
+      ),
+    ).toBe(ErrorCode.PLACEMENT_PLAN_UNCONFIGURED);
     expect(w.state.starts).toEqual([]);
     expect(w.state.placement.status).toBe('approved');
   });
@@ -154,9 +233,17 @@ describe('US-92.3 begin a placement only after revalidating authority (BP-BLUEPR
     const w = approvedWorld();
     w.state.approvals = [];
     const { attachments } = services(w);
-    expect(await codeOf(attachments.startAttachment(PLACEMENT, TENANT, COORDINATOR, start(), caller))).toBe(
-      ErrorCode.PLACEMENT_EVIDENCE_MISSING,
-    );
+    expect(
+      await codeOf(
+        attachments.startAttachment(
+          PLACEMENT,
+          TENANT,
+          COORDINATOR,
+          start(),
+          caller,
+        ),
+      ),
+    ).toBe(ErrorCode.PLACEMENT_EVIDENCE_MISSING);
     expect(w.state.starts).toEqual([]);
   });
 
@@ -164,7 +251,9 @@ describe('US-92.3 begin a placement only after revalidating authority (BP-BLUEPR
     const w = approvedWorld();
     const { attachments } = services(w);
     await expect(
-      attachments.startAttachment(PLACEMENT, TENANT, COORDINATOR, start(), { organizationScope: FOREIGN_SCOPE }),
+      attachments.startAttachment(PLACEMENT, TENANT, COORDINATOR, start(), {
+        organizationScope: FOREIGN_SCOPE,
+      }),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(w.state.starts).toEqual([]);
     expect(w.state.placement.status).toBe('approved');

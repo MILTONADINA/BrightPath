@@ -11,7 +11,14 @@ describe('HodService.getCapabilities', () => {
     const prisma = {};
     const service = new HodService(prisma as never, {} as never);
     const rows = [{ role: 'hod', organization_id: 'sch' }];
-    expect(service.getCapabilities('user-1', 'tenant-1', rows as never)).toEqual(['hod.read']);
-    expect(resolveHodCapabilities).toHaveBeenCalledWith(prisma, 'user-1', 'tenant-1', rows);
+    expect(
+      service.getCapabilities('user-1', 'tenant-1', rows as never),
+    ).toEqual(['hod.read']);
+    expect(resolveHodCapabilities).toHaveBeenCalledWith(
+      prisma,
+      'user-1',
+      'tenant-1',
+      rows,
+    );
   });
 });

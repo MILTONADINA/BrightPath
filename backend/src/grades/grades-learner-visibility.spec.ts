@@ -21,7 +21,14 @@ import { TranscriptRecognitionController } from './transcript-recognition.contro
 import { makeTable } from './transcript-issuer-key-fake.spec-helper';
 import type { Row } from './transcript-issuer-key-fake.spec-helper';
 
+// F-1 containment: a learner-only read matches no legacy grade row; neither
+// `verified_at` (approval evidence) nor the legacy `released` status admits it.
 const LEARNER_VISIBILITY = {
+  assessments: { deleted_at: null },
+  id: { in: [] },
+};
+// Staff report cards keep the legacy verified-or-released selection.
+const STAFF_REPORTED = {
   assessments: { deleted_at: null },
   OR: [{ verified_at: { not: null } }, { assessments: { status: 'released' } }],
 };
@@ -111,7 +118,7 @@ describe('learner grade visibility', () => {
     );
   });
 
-  it('adds both valid publication paths to list and student queries', async () => {
+  it('closes the learner channel on list and student queries', async () => {
     const findMany = jest.fn().mockResolvedValue([]);
     const count = jest.fn().mockResolvedValue(0);
     const service = new GradesReadsService({
@@ -166,6 +173,11 @@ describe('learner grade visibility', () => {
     const prisma = {
       grades: { findMany },
       assessments: { findMany },
+      students: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'student-1', organization_id: 'org-a' }),
+      },
     };
     const grading = new GradesGradingService(
       prisma as any,
@@ -223,6 +235,11 @@ describe('learner grade visibility', () => {
       {
         grades: { findMany: gradeFindMany },
         assessments: { findMany: assessmentFindMany },
+        students: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'student-1', organization_id: 'org-a' }),
+        },
       } as any,
       {
         loadGradeRanges: jest.fn().mockResolvedValue([]),
@@ -260,11 +277,13 @@ describe('learner grade visibility', () => {
       const sql = (query as { strings: string[] }).strings.join(' ');
       expect(sql).toContain('a.deleted_at IS NULL');
     }
+    // The learner variants match nothing: no `verified_at`, no legacy release.
     for (const [query] of queryRaw.mock.calls.slice(0, 2)) {
       const sql = (query as { strings: string[] }).strings.join(' ');
       expect(sql).toContain('a.tenant_id = g.tenant_id');
-      expect(sql).toContain('g.verified_at IS NOT NULL');
-      expect(sql).toContain("a.status = 'released'");
+      expect(sql).not.toContain('g.verified_at IS NOT NULL');
+      expect(sql).not.toContain("a.status = 'released'");
+      expect(sql).toContain('FALSE');
     }
     // The `false` (staff) variants carry no learner-visibility filter.
     for (const [query] of queryRaw.mock.calls.slice(2)) {
@@ -346,7 +365,7 @@ describe('learner grade visibility', () => {
 
     await service.generateReportCard('student-1', 'term-1', 'tenant-1');
 
-    expect(findMany.mock.calls[0][0].where).toMatchObject(LEARNER_VISIBILITY);
+    expect(findMany.mock.calls[0][0].where).toMatchObject(STAFF_REPORTED);
     expect(findMany.mock.calls[0][0].where).toMatchObject({
       tenant_id: 'tenant-1',
       student_id: 'student-1',
@@ -511,13 +530,29 @@ describe('grades learner visibility', () => {
       r.tenant_id === d.tenant_id && r.intent_id === d.intent_id;
     const db: Row = {
       students: makeTable([
-        { id: LEARNER, tenant_id: TENANT, organization_id: SCHOOL, profile_id: null, deleted_at: null },
+        {
+          id: LEARNER,
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          profile_id: null,
+          deleted_at: null,
+        },
       ]),
       user_roles: makeTable([
-        { user_id: REGISTRAR, tenant_id: TENANT, role: 'registrar', organization_id: SCHOOL },
+        {
+          user_id: REGISTRAR,
+          tenant_id: TENANT,
+          role: 'registrar',
+          organization_id: SCHOOL,
+        },
       ]),
       transcript_requests: makeTable([
-        { id: REQUEST, tenant_id: TENANT, organization_id: SCHOOL, student_id: LEARNER },
+        {
+          id: REQUEST,
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          student_id: LEARNER,
+        },
       ]),
       // The learner's GPA is high. Nothing below may read it to recognise anything.
       gpa_projections: makeTable([
@@ -569,29 +604,47 @@ describe('grades learner visibility', () => {
       publication: 'on_approved_decision',
     }) as never;
   const publishDto = () =>
-    ({ intent_id: randomUUID(), student_id: LEARNER, award_code: CODE }) as never;
+    ({
+      intent_id: randomUUID(),
+      student_id: LEARNER,
+      award_code: CODE,
+    }) as never;
   const fields = (issuer: string) => ({ issuer_id: issuer }) as never;
 
   it('BP-BLUEPRINT-0589-AC-001 publishes no recognition without a versioned award and lawful disclosure decision', async () => {
     for (const gpa of ['3.5', '4.0']) {
       const env = setup(gpa);
       // No award rule: nothing is published, automatically or on request.
-      await expect(env.awards.publish(publishDto(), env.req)).rejects.toMatchObject({
+      await expect(
+        env.awards.publish(publishDto(), env.req),
+      ).rejects.toMatchObject({
         response: { code: 'AWARD.RULE.NOT_CONFIGURED' },
       });
       // A versioned rule but no award decision: still nothing.
       await env.awards.activateRule(ruleDto(), env.req);
-      await expect(env.awards.publish(publishDto(), env.req)).rejects.toMatchObject({
+      await expect(
+        env.awards.publish(publishDto(), env.req),
+      ).rejects.toMatchObject({
         response: { code: 'AWARD.DECISION.NONE' },
       });
       expect(env.projections).toHaveLength(0);
 
       // An approved, consented decision, but no issuer disclosure decision yet.
       await env.recognition.recordAwardDecision(
-        { intent_id: randomUUID(), student_id: LEARNER, award_code: CODE, status: 'approved', consent: 'granted' } as never,
+        {
+          intent_id: randomUUID(),
+          student_id: LEARNER,
+          award_code: CODE,
+          status: 'approved',
+          consent: 'granted',
+        } as never,
         env.req,
       );
-      const undisclosed = await env.recognition.recognitionFields(REQUEST, fields(ISSUER), env.req);
+      const undisclosed = await env.recognition.recognitionFields(
+        REQUEST,
+        fields(ISSUER),
+        env.req,
+      );
       expect(undisclosed.published).toEqual([]);
       expect(undisclosed.withheld).toEqual([
         { award_code: CODE, reason: 'policy_not_configured' },
@@ -599,12 +652,24 @@ describe('grades learner visibility', () => {
 
       // Only the issuer whose approved policy names the award may carry it.
       await env.recognition.approveDisclosurePolicy(
-        { intent_id: randomUUID(), issuer_id: ISSUER, disclosed_recognition_fields: [CODE] } as never,
+        {
+          intent_id: randomUUID(),
+          issuer_id: ISSUER,
+          disclosed_recognition_fields: [CODE],
+        } as never,
         env.req,
       );
-      const lawful = await env.recognition.recognitionFields(REQUEST, fields(ISSUER), env.req);
+      const lawful = await env.recognition.recognitionFields(
+        REQUEST,
+        fields(ISSUER),
+        env.req,
+      );
       expect(lawful.published).toEqual([CODE]);
-      const other = await env.recognition.recognitionFields(REQUEST, fields(OTHER_ISSUER), env.req);
+      const other = await env.recognition.recognitionFields(
+        REQUEST,
+        fields(OTHER_ISSUER),
+        env.req,
+      );
       expect(other.published).toEqual([]);
     }
   });

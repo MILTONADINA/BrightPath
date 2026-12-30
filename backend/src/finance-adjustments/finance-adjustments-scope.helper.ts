@@ -47,7 +47,11 @@ export async function assertPayerForLearner(
   payerRef: string,
 ): Promise<void> {
   const link = await db.student_guardians.findFirst({
-    where: { tenant_id: p.tenantId, student_id: studentId, guardian_id: payerRef },
+    where: {
+      tenant_id: p.tenantId,
+      student_id: studentId,
+      guardian_id: payerRef,
+    },
     select: { id: true },
   });
   if (!link) throw scopeMismatch('Payer is not related to this learner');

@@ -85,10 +85,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StaffDirectory', () => {
-  it('renders without crashing', () => {
+  it('shows "No staff members" and a zero member count for an empty directory', () => {
     staffHolder.data = [];
-    const { container } = wrap(<StaffDirectory />);
-    expect(container).toBeTruthy();
+    wrap(<StaffDirectory />);
+    expect(screen.getByText('No staff members')).toBeInTheDocument();
+    expect(screen.getByText('0 members')).toBeInTheDocument();
+    expect(screen.queryByText('Amina Okafor')).not.toBeInTheDocument();
   });
 
   // Regression: the page used to read flat member.first_name[0]/last_name/email/

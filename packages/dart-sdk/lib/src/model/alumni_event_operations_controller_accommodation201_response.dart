@@ -20,10 +20,8 @@ part 'alumni_event_operations_controller_accommodation201_response.g.dart';
 @BuiltValue()
 abstract class AlumniEventOperationsControllerAccommodation201Response
     implements
-        Built<
-          AlumniEventOperationsControllerAccommodation201Response,
-          AlumniEventOperationsControllerAccommodation201ResponseBuilder
-        > {
+        Built<AlumniEventOperationsControllerAccommodation201Response,
+            AlumniEventOperationsControllerAccommodation201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AlumniEventOperationsControllerAccommodation201Response
 
   AlumniEventOperationsControllerAccommodation201Response._();
 
-  factory AlumniEventOperationsControllerAccommodation201Response([
-    void updates(
-      AlumniEventOperationsControllerAccommodation201ResponseBuilder b,
-    ),
-  ]) = _$AlumniEventOperationsControllerAccommodation201Response;
+  factory AlumniEventOperationsControllerAccommodation201Response(
+      [void updates(
+          AlumniEventOperationsControllerAccommodation201ResponseBuilder
+              b)]) = _$AlumniEventOperationsControllerAccommodation201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniEventOperationsControllerAccommodation201ResponseBuilder b,
-  ) => b;
+          AlumniEventOperationsControllerAccommodation201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniEventOperationsControllerAccommodation201Response>
-  get serializer =>
-      _$AlumniEventOperationsControllerAccommodation201ResponseSerializer();
+      get serializer =>
+          _$AlumniEventOperationsControllerAccommodation201ResponseSerializer();
 }
 
 class _$AlumniEventOperationsControllerAccommodation201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniEventOperationsControllerAccommodation201Response
-        > {
+            AlumniEventOperationsControllerAccommodation201Response> {
   @override
   final Iterable<Type> types = const [
     AlumniEventOperationsControllerAccommodation201Response,
-    _$AlumniEventOperationsControllerAccommodation201Response,
+    _$AlumniEventOperationsControllerAccommodation201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AlumniEventOperationsControllerAccommodation201ResponseSerializer
     AlumniEventOperationsControllerAccommodation201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AlumniEventOperationsControllerAccommodation201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniEventOperationsControllerAccommodation201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$AlumniEventOperationsControllerAccommodation201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniEventModelAccommodationResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniEventModelAccommodationResponseDto),
           ) as AlumniEventModelAccommodationResponseDto;
           result.data.replace(valueDes);
           break;

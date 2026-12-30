@@ -138,6 +138,42 @@ test('allow-list entries are still needed', () => {
   }
 });
 
+// A job on the local runner gets the image's system Node before setup-node, and for its whole run
+// when it skips setup-node (2026-12-10: Node 22.20.0 / npm 10.9.3 rejected dev's lockfile). So the
+// image tag, the image's build check and its job-started hook MUST all name the workflows' pin, and
+// the build check and the hook MUST name the same npm.
+const runnerDir = join(dirname(fileURLToPath(import.meta.url)), 'ops', 'runner');
+
+export function runnerPins(dockerfile, hook) {
+  const one = (src, re) => src.match(re)?.[1] ?? null;
+  return {
+    image: one(dockerfile, /^FROM node:(\d+\.\d+\.\d+)-[a-z0-9-]+@sha256:[0-9a-f]{64} AS node$/m),
+    build: one(dockerfile, /\[ "\$\(node --version\)" = "v(\d+\.\d+\.\d+)" \]/),
+    hook: one(hook, /^want_node=v(\d+\.\d+\.\d+)$/m),
+    npmBuild: one(dockerfile, /\[ "\$\(npm --version\)" = "(\d+\.\d+\.\d+)" \]/),
+    npmHook: one(hook, /^want_npm=(\d+\.\d+\.\d+)$/m),
+  };
+}
+
+test('fixture: runner pins are read from the image tag, its build check and the hook', () => {
+  const df = `FROM node:24.21.0-bookworm-slim@sha256:${'a'.repeat(64)} AS node\n`
+    + 'RUN [ "$(node --version)" = "v24.21.0" ] \\\n    && [ "$(npm --version)" = "11.19.0" ]\n';
+  assert.deepEqual(runnerPins(df, 'want_node=v24.21.0\nwant_npm=11.19.0\n'),
+    { image: '24.21.0', build: '24.21.0', hook: '24.21.0', npmBuild: '11.19.0', npmHook: '11.19.0' });
+  assert.equal(runnerPins('FROM node:24-bookworm-slim AS node\n', '').image, null, 'a floating tag is not a pin');
+  assert.equal(runnerPins('FROM node:24.21.0-bookworm-slim AS node\n', '').image, null, 'a tag without a digest is not a pin');
+});
+
+test('the runner image, its build check and its job-started hook pin the workflows\' Node and one npm', () => {
+  const pins = new Set(all.flatMap(({ src }) => setupNodeSteps(src).map((s) => s.value)).filter((v) => v && EXACT.test(v)));
+  assert.equal(pins.size, 1, `workflows pin more than one exact Node: ${[...pins].join(', ')}`);
+  const [pin] = pins;
+  const got = runnerPins(readFileSync(join(runnerDir, 'Dockerfile'), 'utf8'), readFileSync(join(runnerDir, 'job-started.sh'), 'utf8'));
+  assert.deepEqual({ image: got.image, build: got.build, hook: got.hook }, { image: pin, build: pin, hook: pin });
+  assert.ok(got.npmBuild, 'the runner image does not check its npm version');
+  assert.equal(got.npmHook, got.npmBuild, 'the hook and the image build check name different npm versions');
+});
+
 test('accessibility.yml matrix node-version is exactly [20.x] (the disclosed exception)', () => {
   const src = all.find((x) => x.f === 'accessibility.yml')?.src ?? '';
   const lists = [...src.matchAll(/^\s*node-version:\s*\[(.*?)\]\s*$/gm)].map((m) => m[1].split(',').map((s) => s.trim().replace(/^(['"])(.*)\1$/, '$2')));

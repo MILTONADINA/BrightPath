@@ -284,11 +284,14 @@ export const APPROVAL_IS_A_GOVERNED_REGISTER_ACT =
 
 // -------------------------------------------------------------- validation
 
-class InputRejection {
+class InputRejection extends Error {
   constructor(
     readonly code: CanonicalControlsRejectionCode,
     readonly path: string,
-  ) {}
+  ) {
+    super(`${code} at ${path}`);
+    this.name = 'InputRejection';
+  }
 }
 
 const SHA256 = /^[0-9a-f]{64}$/;

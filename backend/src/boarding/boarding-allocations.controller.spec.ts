@@ -45,8 +45,6 @@ describe('BoardingAllocationsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => expect(controller).toBeDefined());
-
   it('BP-BOARDING-PLACE-001: the legacy POST /boarding/allocations is removed; /boarding/placements is the only placement route', () => {
     expect('allocateBed' in BoardingAllocationsController.prototype).toBe(
       false,

@@ -71,7 +71,9 @@ describe('feature 25 error envelope (HttpExceptionFilter + registry)', () => {
     const { status, body } = run(
       new BadRequestException({
         message: 'Validation failed',
-        errors: [{ field: 'date', constraints: { isDate: 'date must be a date' } }],
+        errors: [
+          { field: 'date', constraints: { isDate: 'date must be a date' } },
+        ],
       }),
     );
     expect(status).toBe(400);

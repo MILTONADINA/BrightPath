@@ -16,11 +16,17 @@ describe('timetable version query DTOs', () => {
     expect(dto.limit).toBe(25);
     expect(dto.cursor).toBe(3);
     expect(dto.since_pointer_version).toBe(9);
-    expect(validateSync(dto).filter((e) => ['limit', 'cursor', 'since_pointer_version'].includes(e.property))).toEqual([]);
+    expect(
+      validateSync(dto).filter((e) =>
+        ['limit', 'cursor', 'since_pointer_version'].includes(e.property),
+      ),
+    ).toEqual([]);
   });
 
   it('rejects non-integer numeric fields on the current-view query', () => {
-    const dto = plainToInstance(TimetableVersionCurrentQueryDto, { limit: '2.5' });
+    const dto = plainToInstance(TimetableVersionCurrentQueryDto, {
+      limit: '2.5',
+    });
     expect(validateSync(dto).map((e) => e.property)).toContain('limit');
   });
 

@@ -199,7 +199,9 @@ function readThresholds(
       units.set(threshold.dimension, threshold.unit);
     }
   }
-  if (DEVICE_MEASUREMENT_DIMENSIONS.some((dimension) => !units.has(dimension))) {
+  if (
+    DEVICE_MEASUREMENT_DIMENSIONS.some((dimension) => !units.has(dimension))
+  ) {
     reasons.push('THRESHOLD_MISSING');
   }
   return units;
@@ -261,7 +263,9 @@ function checkMeasurements(
     }
   }
   // Only a measurement on the selected device under Slow 4G or worse counts.
-  if (DEVICE_MEASUREMENT_DIMENSIONS.some((dimension) => !measured.has(dimension))) {
+  if (
+    DEVICE_MEASUREMENT_DIMENSIONS.some((dimension) => !measured.has(dimension))
+  ) {
     reasons.push('MEASUREMENT_MISSING');
   }
 }
@@ -291,7 +295,9 @@ function checkBackgroundDeniedRun(
  * Decides whether the performance budget described by `envelope` may be
  * frozen. Every refusal is reported. `frozen` is true only with no refusal.
  */
-export function validateDeviceEnvelope(envelope: unknown): DeviceEnvelopeVerdict {
+export function validateDeviceEnvelope(
+  envelope: unknown,
+): DeviceEnvelopeVerdict {
   const reasons: DeviceEnvelopeRefusal[] = [];
   const input = asRecord(envelope);
   if (!input) {

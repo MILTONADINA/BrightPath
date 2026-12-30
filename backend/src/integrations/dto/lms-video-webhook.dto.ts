@@ -61,7 +61,7 @@ export class LmsVideoWebhookEventDto {
   event_id!: string;
 
   @ApiProperty({ enum: LMS_VIDEO_SANDBOX_EVENT_TYPES })
-  @IsIn(LMS_VIDEO_SANDBOX_EVENT_TYPES as unknown as string[])
+  @IsIn(LMS_VIDEO_SANDBOX_EVENT_TYPES)
   event_type!: LmsVideoSandboxEventType;
 
   @ApiProperty({
@@ -104,8 +104,13 @@ export class LmsVideoWebhookEventDto {
 }
 
 /** Outcomes an authenticated provider can observe. Rejections are the 401 body. */
-export const LMS_VIDEO_WEBHOOK_OUTCOMES = ['accepted', 'replay', 'held'] as const;
-export type LmsVideoWebhookOutcome = (typeof LMS_VIDEO_WEBHOOK_OUTCOMES)[number];
+export const LMS_VIDEO_WEBHOOK_OUTCOMES = [
+  'accepted',
+  'replay',
+  'held',
+] as const;
+export type LmsVideoWebhookOutcome =
+  (typeof LMS_VIDEO_WEBHOOK_OUTCOMES)[number];
 
 export class LmsVideoWebhookAckDto {
   @ApiProperty({

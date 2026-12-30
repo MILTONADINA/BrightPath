@@ -20,10 +20,8 @@ part 'recovery_controller_complete_recovery200_response.g.dart';
 @BuiltValue()
 abstract class RecoveryControllerCompleteRecovery200Response
     implements
-        Built<
-          RecoveryControllerCompleteRecovery200Response,
-          RecoveryControllerCompleteRecovery200ResponseBuilder
-        > {
+        Built<RecoveryControllerCompleteRecovery200Response,
+            RecoveryControllerCompleteRecovery200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class RecoveryControllerCompleteRecovery200Response
 
   RecoveryControllerCompleteRecovery200Response._();
 
-  factory RecoveryControllerCompleteRecovery200Response([
-    void updates(RecoveryControllerCompleteRecovery200ResponseBuilder b),
-  ]) = _$RecoveryControllerCompleteRecovery200Response;
+  factory RecoveryControllerCompleteRecovery200Response(
+          [void updates(
+              RecoveryControllerCompleteRecovery200ResponseBuilder b)]) =
+      _$RecoveryControllerCompleteRecovery200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecoveryControllerCompleteRecovery200ResponseBuilder b,
-  ) => b;
+          RecoveryControllerCompleteRecovery200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecoveryControllerCompleteRecovery200Response>
-  get serializer => _$RecoveryControllerCompleteRecovery200ResponseSerializer();
+      get serializer =>
+          _$RecoveryControllerCompleteRecovery200ResponseSerializer();
 }
 
 class _$RecoveryControllerCompleteRecovery200ResponseSerializer
@@ -58,7 +58,7 @@ class _$RecoveryControllerCompleteRecovery200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     RecoveryControllerCompleteRecovery200Response,
-    _$RecoveryControllerCompleteRecovery200Response,
+    _$RecoveryControllerCompleteRecovery200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$RecoveryControllerCompleteRecovery200ResponseSerializer
     RecoveryControllerCompleteRecovery200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

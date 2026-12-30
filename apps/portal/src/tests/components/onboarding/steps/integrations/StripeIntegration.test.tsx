@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -82,6 +82,7 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { StripeIntegration } from '@/components/onboarding/steps/integrations/StripeIntegration';
+import { backendApi } from '@/lib/backend-api';
 
 const createQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -95,11 +96,6 @@ const wrap = (ui: React.ReactElement, qc = createQC()) =>
 describe('StripeIntegration', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
-
-  it('renders without crashing', () => {
-    const { container } = wrap(<StripeIntegration />);
-    expect(container).toBeTruthy();
-  });
 
   it('renders the card component', () => {
     wrap(<StripeIntegration />);
@@ -174,9 +170,27 @@ describe('StripeIntegration', () => {
     expect(screen.getByText(/4242 4242 4242 4242/)).toBeTruthy();
   });
 
-  it('accepts onComplete prop', () => {
+  it('does not save or complete when Save & Continue is clicked without both keys', () => {
+    const onComplete = vi.fn();
+    wrap(<StripeIntegration onComplete={onComplete} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Continue' }));
+    expect(backendApi.post).not.toHaveBeenCalled();
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it('saves the entered Stripe credentials to /integrations/credentials and then calls onComplete', async () => {
     const onComplete = vi.fn();
     const { container } = wrap(<StripeIntegration onComplete={onComplete} />);
-    expect(container).toBeTruthy();
+    const field = (id: string) => container.querySelector(`#${id}`) as HTMLInputElement;
+    fireEvent.change(field('stripe-secret-key'), { target: { value: 'sk_test_1' } });
+    fireEvent.change(field('stripe-publishable-key'), { target: { value: 'pk_test_1' } });
+    fireEvent.change(field('stripe-webhook-secret'), { target: { value: 'whsec_1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Continue' }));
+    await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    expect(backendApi.post).toHaveBeenCalledWith('/integrations/credentials', {
+      type: 'stripe',
+      provider: 'stripe',
+      credentials: { secret_key: 'sk_test_1', publishable_key: 'pk_test_1', webhook_secret: 'whsec_1', is_test_mode: true },
+    });
   });
 });

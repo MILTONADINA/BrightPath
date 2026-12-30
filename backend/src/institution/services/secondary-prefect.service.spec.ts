@@ -40,10 +40,6 @@ describe('SecondaryPrefectService', () => {
     ]);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // R16-01 (sweep): appointPrefect writes a client-supplied student_id;
   // getPrefectBoard's students include join leaks PII, so a foreign-tenant id
   // must 404 before the prefect_board row is created.
@@ -241,7 +237,7 @@ describe('SecondaryPrefectService', () => {
         where: { id: 'prefect-1', tenant_id: tenantId },
       });
       expect(mockPrisma.prefect_board.update).toHaveBeenCalledWith({
-        where: { id: 'prefect-1' },
+        where: { id: 'prefect-1', tenant_id: tenantId },
         data: expect.objectContaining({ is_active: false }),
       });
       expect(result.is_active).toBe(false);

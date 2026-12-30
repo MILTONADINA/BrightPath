@@ -160,6 +160,7 @@ export async function updateClinicVisitRecord(
           tenant_id: tenantId,
           organization_id: existing.organization_id,
           deleted_at: null,
+          restricted_at: null,
           student_id: existing.student_id,
         },
         data,

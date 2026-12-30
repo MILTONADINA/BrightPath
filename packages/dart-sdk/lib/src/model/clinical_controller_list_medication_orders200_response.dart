@@ -20,10 +20,8 @@ part 'clinical_controller_list_medication_orders200_response.g.dart';
 @BuiltValue()
 abstract class ClinicalControllerListMedicationOrders200Response
     implements
-        Built<
-          ClinicalControllerListMedicationOrders200Response,
-          ClinicalControllerListMedicationOrders200ResponseBuilder
-        > {
+        Built<ClinicalControllerListMedicationOrders200Response,
+            ClinicalControllerListMedicationOrders200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ClinicalControllerListMedicationOrders200Response
 
   ClinicalControllerListMedicationOrders200Response._();
 
-  factory ClinicalControllerListMedicationOrders200Response([
-    void updates(ClinicalControllerListMedicationOrders200ResponseBuilder b),
-  ]) = _$ClinicalControllerListMedicationOrders200Response;
+  factory ClinicalControllerListMedicationOrders200Response(
+          [void updates(
+              ClinicalControllerListMedicationOrders200ResponseBuilder b)]) =
+      _$ClinicalControllerListMedicationOrders200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ClinicalControllerListMedicationOrders200ResponseBuilder b,
-  ) => b;
+          ClinicalControllerListMedicationOrders200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ClinicalControllerListMedicationOrders200Response>
-  get serializer =>
-      _$ClinicalControllerListMedicationOrders200ResponseSerializer();
+      get serializer =>
+          _$ClinicalControllerListMedicationOrders200ResponseSerializer();
 }
 
 class _$ClinicalControllerListMedicationOrders200ResponseSerializer
@@ -59,7 +58,7 @@ class _$ClinicalControllerListMedicationOrders200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalControllerListMedicationOrders200Response,
-    _$ClinicalControllerListMedicationOrders200Response,
+    _$ClinicalControllerListMedicationOrders200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ClinicalControllerListMedicationOrders200ResponseSerializer
     ClinicalControllerListMedicationOrders200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

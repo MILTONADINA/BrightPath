@@ -31,9 +31,8 @@ abstract class AttestLogbookEntryDto
 
   AttestLogbookEntryDto._();
 
-  factory AttestLogbookEntryDto([
-    void updates(AttestLogbookEntryDtoBuilder b),
-  ]) = _$AttestLogbookEntryDto;
+  factory AttestLogbookEntryDto(
+      [void updates(AttestLogbookEntryDtoBuilder b)]) = _$AttestLogbookEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AttestLogbookEntryDtoBuilder b) => b;
@@ -48,7 +47,7 @@ class _$AttestLogbookEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     AttestLogbookEntryDto,
-    _$AttestLogbookEntryDto,
+    _$AttestLogbookEntryDto
   ];
 
   @override
@@ -82,11 +81,9 @@ class _$AttestLogbookEntryDtoSerializer
     AttestLogbookEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

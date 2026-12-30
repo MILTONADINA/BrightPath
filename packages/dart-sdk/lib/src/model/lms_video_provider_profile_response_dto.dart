@@ -18,10 +18,8 @@ part 'lms_video_provider_profile_response_dto.g.dart';
 @BuiltValue()
 abstract class LmsVideoProviderProfileResponseDto
     implements
-        Built<
-          LmsVideoProviderProfileResponseDto,
-          LmsVideoProviderProfileResponseDtoBuilder
-        > {
+        Built<LmsVideoProviderProfileResponseDto,
+            LmsVideoProviderProfileResponseDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -30,9 +28,9 @@ abstract class LmsVideoProviderProfileResponseDto
 
   LmsVideoProviderProfileResponseDto._();
 
-  factory LmsVideoProviderProfileResponseDto([
-    void updates(LmsVideoProviderProfileResponseDtoBuilder b),
-  ]) = _$LmsVideoProviderProfileResponseDto;
+  factory LmsVideoProviderProfileResponseDto(
+          [void updates(LmsVideoProviderProfileResponseDtoBuilder b)]) =
+      _$LmsVideoProviderProfileResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoProviderProfileResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$LmsVideoProviderProfileResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoProviderProfileResponseDto,
-    _$LmsVideoProviderProfileResponseDto,
+    _$LmsVideoProviderProfileResponseDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$LmsVideoProviderProfileResponseDtoSerializer
     yield r'operations';
     yield serializers.serialize(
       object.operations,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsVideoProviderOperationStatusDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LmsVideoProviderOperationStatusDto)]),
     );
   }
 
@@ -78,11 +75,9 @@ class _$LmsVideoProviderProfileResponseDtoSerializer
     LmsVideoProviderProfileResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +102,8 @@ class _$LmsVideoProviderProfileResponseDtoSerializer
         case r'operations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsVideoProviderOperationStatusDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsVideoProviderOperationStatusDto)]),
           ) as BuiltList<LmsVideoProviderOperationStatusDto>;
           result.operations.replace(valueDes);
           break;

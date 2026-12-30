@@ -22,10 +22,8 @@ part 'staff_updated_record_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffUpdatedRecordResponseDto
     implements
-        Built<
-          StaffUpdatedRecordResponseDto,
-          StaffUpdatedRecordResponseDtoBuilder
-        > {
+        Built<StaffUpdatedRecordResponseDto,
+            StaffUpdatedRecordResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -52,9 +50,9 @@ abstract class StaffUpdatedRecordResponseDto
 
   StaffUpdatedRecordResponseDto._();
 
-  factory StaffUpdatedRecordResponseDto([
-    void updates(StaffUpdatedRecordResponseDtoBuilder b),
-  ]) = _$StaffUpdatedRecordResponseDto;
+  factory StaffUpdatedRecordResponseDto(
+          [void updates(StaffUpdatedRecordResponseDtoBuilder b)]) =
+      _$StaffUpdatedRecordResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffUpdatedRecordResponseDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$StaffUpdatedRecordResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffUpdatedRecordResponseDto,
-    _$StaffUpdatedRecordResponseDto,
+    _$StaffUpdatedRecordResponseDto
   ];
 
   @override
@@ -130,11 +128,9 @@ class _$StaffUpdatedRecordResponseDtoSerializer
     StaffUpdatedRecordResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

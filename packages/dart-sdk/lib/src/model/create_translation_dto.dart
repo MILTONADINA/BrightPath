@@ -47,7 +47,7 @@ class _$CreateTranslationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateTranslationDto,
-    _$CreateTranslationDto,
+    _$CreateTranslationDto
   ];
 
   @override
@@ -81,11 +81,9 @@ class _$CreateTranslationDtoSerializer
     CreateTranslationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

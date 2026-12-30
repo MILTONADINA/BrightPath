@@ -17,10 +17,8 @@ part 'durable_process_edit_message_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessEditMessageDto
     implements
-        Built<
-          DurableProcessEditMessageDto,
-          DurableProcessEditMessageDtoBuilder
-        > {
+        Built<DurableProcessEditMessageDto,
+            DurableProcessEditMessageDtoBuilder> {
   @BuiltValueField(wireName: r'body')
   String get body;
 
@@ -33,9 +31,9 @@ abstract class DurableProcessEditMessageDto
 
   DurableProcessEditMessageDto._();
 
-  factory DurableProcessEditMessageDto([
-    void updates(DurableProcessEditMessageDtoBuilder b),
-  ]) = _$DurableProcessEditMessageDto;
+  factory DurableProcessEditMessageDto(
+          [void updates(DurableProcessEditMessageDtoBuilder b)]) =
+      _$DurableProcessEditMessageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessEditMessageDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$DurableProcessEditMessageDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessEditMessageDto,
-    _$DurableProcessEditMessageDto,
+    _$DurableProcessEditMessageDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$DurableProcessEditMessageDtoSerializer
     DurableProcessEditMessageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

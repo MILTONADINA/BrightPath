@@ -1,4 +1,11 @@
-import { Controller, Get, Logger, Res, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Inject,
+  Logger,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -18,11 +25,15 @@ import { measureReleaseAuthorityInstallation } from './health-release-authority.
 import { ReleaseAuthorityProbe } from './decorators/release-authority-probe.decorator';
 import { isReleaseRestrictedRuntime } from './guards/release-admission.guard';
 import { deploymentIdentity } from './health-deployment.helper';
+import type { CronAuthenticationHealthCheck } from './cron-authentication-health.helper';
 import {
   ProjectResponseOnto,
   ProjectedResponse,
 } from './validation/response-projection';
 import * as R from './dto/health-status-response.dto';
+
+/** Injected so this measured module value-imports no unmeasured helper. */
+export const CRON_AUTHENTICATION_HEALTH = Symbol('CRON_AUTHENTICATION_HEALTH');
 
 @ApiTags('Health')
 @SkipThrottle()
@@ -34,9 +45,10 @@ export class HealthController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: CacheService,
+    @Inject(CRON_AUTHENTICATION_HEALTH)
+    private readonly cronHealth: CronAuthenticationHealthCheck,
   ) {}
 
-  /** Basic health check. */
   @Get()
   @ReleaseAuthorityProbe()
   @ProjectedResponse(R.ApiDtoErrorsHealthStatusResponseDto)
@@ -77,6 +89,7 @@ export class HealthController {
     // it is not release-verifiable. Fail detailed readiness closed while the
     // basic liveness endpoint remains available for diagnosis.
     checks.artifact = { status: deployment.valid ? 'up' : 'down' };
+    checks.cron = this.cronHealth();
     // INV-AUTHZ-028 / RELEASE-AUTH-AC-005: containment reports what it
     // actually holds. The boot verifier re-measures the pinned policy, the
     // eight TCB components, the installation receipt, the build identity and
@@ -123,9 +136,6 @@ export class HealthController {
     }
   }
 
-  /**
-   * Full database health check
-   */
   @Get('database')
   @ApiBearerAuth('supabase-jwt')
   @ApiOperation({ summary: 'Full database health check' })

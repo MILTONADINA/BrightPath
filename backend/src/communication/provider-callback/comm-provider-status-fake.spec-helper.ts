@@ -25,9 +25,9 @@ export interface StatusFake {
 
 export function withProviderStatusTables(fake: Fake): StatusFake {
   const events: Row[] = [];
-  const prisma = fake.prisma as Record<string, unknown>;
+  const prisma = fake.prisma;
   prisma.comm_provider_status_events = {
-    create: jest.fn(async (args: { data: Row }) => {
+    create: jest.fn((args: { data: Row }) => {
       const duplicate = events.some(
         (e) =>
           e.provider === args.data.provider &&
@@ -35,20 +35,22 @@ export function withProviderStatusTables(fake: Fake): StatusFake {
           e.event_ref === args.data.event_ref,
       );
       if (duplicate) {
-        throw new Prisma.PrismaClientKnownRequestError('duplicate event', {
-          code: 'P2002',
-          clientVersion: 'test',
-        });
+        return Promise.reject(
+          new Prisma.PrismaClientKnownRequestError('duplicate event', {
+            code: 'P2002',
+            clientVersion: 'test',
+          }),
+        );
       }
       events.push(args.data);
-      return args.data;
+      return Promise.resolve(args.data);
     }),
   };
   const acceptances = prisma.communication_provider_acceptances as Record<
     string,
     unknown
   >;
-  acceptances.createMany = jest.fn(async (args: { data: Row[] }) => {
+  acceptances.createMany = jest.fn((args: { data: Row[] }) => {
     let count = 0;
     for (const data of args.data) {
       const exists = fake.acceptances.some(
@@ -62,7 +64,7 @@ export function withProviderStatusTables(fake: Fake): StatusFake {
         count += 1;
       }
     }
-    return { count };
+    return Promise.resolve({ count });
   });
   return { events };
 }
@@ -115,5 +117,5 @@ export async function deliver(
   secret: Buffer = SECRET,
 ) {
   const { rawBody, headers } = signed(body, secret);
-  return service.receive(PROVIDER, rawBody, headers, body);
+  return service.receive(PROVIDER, rawBody, headers);
 }

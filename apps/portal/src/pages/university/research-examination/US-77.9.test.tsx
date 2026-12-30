@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { ResultIssuancePanel, awardProjectionText } from './ResultIssuancePanel';
+import { ResultIssuancePanel } from './ResultIssuancePanel';
+import { awardProjectionText } from './ResultIssuancePanel.helpers';
 import { PROJECT, networkLoss } from './examination-test-support';
 
 // US-77.9 (BP-BLUEPRINT-0604-AC-001): research approval is not graduation. Only

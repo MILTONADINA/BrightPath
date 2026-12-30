@@ -115,11 +115,6 @@ describe('OrgInfoForm', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<TestWrapper />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Organization Name label', () => {
     wrap(<TestWrapper />);
     const labels = screen.getAllByTestId('label');

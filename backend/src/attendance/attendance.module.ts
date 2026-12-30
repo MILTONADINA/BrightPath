@@ -12,10 +12,8 @@ import { AttendanceStatsController } from './attendance-stats.controller';
 import { AttendanceSessionsController } from './attendance-sessions.controller';
 import { AttendanceMarkableClassesController } from './attendance-markable-classes.controller';
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
-import { NotificationModule } from '../notifications/notification.module';
 
 @Module({
-  imports: [NotificationModule],
   providers: [
     AttendanceService,
     AttendanceRecordsService,

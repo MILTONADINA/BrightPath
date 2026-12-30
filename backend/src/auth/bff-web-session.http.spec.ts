@@ -1,6 +1,8 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies AppModule APP_GUARD registration order and conditional wiring, which no module can invoke without booting the whole graph.
 import {
   Controller,
   Get,
+  Logger,
   Post,
   Req,
   UseGuards,
@@ -10,9 +12,12 @@ import {
   type ModuleMetadata,
   type Provider,
 } from '@nestjs/common';
-import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
+import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import { PrismaService } from '../prisma/prisma.service';
+import { releaseAuthorityUnavailable } from '../common/guards/release-admission.guard';
 import { Test } from '@nestjs/testing';
 import { PassportModule } from '@nestjs/passport';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -39,10 +44,19 @@ import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service'
 import { AppThrottlerGuard } from '../common/guards/app-throttler.guard';
 import { throttlerTiers } from '../common/guards/throttler-tiers.helper';
 import { PasswordLoginBudgetGuard } from '../auth-ceremonies/password-login-budget.guard';
+import { AuthorityGenerationGuard } from '../tenancy-lifecycle/authority-generation.guard';
+import { AuthorityGenerationService } from '../tenancy-lifecycle/authority-generation.service';
+import { MfaPolicyGuard } from './mfa-policy.guard';
+import { BffMfaChallengeController } from './web-ceremonies/bff-mfa-challenge.controller';
+import { WEB_CEREMONIES_RUNTIME } from './web-ceremonies/web-ceremonies.runtime';
 import {
   BFF_WEB_SESSION_RUNTIME,
   type BffWebSessionRuntime,
 } from './bff-web-session.runtime';
+import {
+  BFF_SUBJECT_REFERENCE_ENV,
+  BffSubjectReference,
+} from './bff-subject-reference.helper';
 
 const origin = 'https://portal.brightpath.example';
 const provider = 'https://identity.brightpath.example';
@@ -51,6 +65,12 @@ const userId = '20000000-0000-4000-8000-000000000001';
 const tenantId = '30000000-0000-4000-8000-000000000001';
 const sessionId = '40000000-0000-4000-8000-000000000001';
 const password = 'correct-horse-battery';
+/** ADR-007 §7 server-held subject-reference key of this harness (test-only). */
+const subjects = BffSubjectReference.fromEnv({
+  [BFF_SUBJECT_REFERENCE_ENV.key]: Buffer.alloc(32, 41).toString('base64url'),
+});
+const unkeyed = BffSubjectReference.fromEnv({});
+const subjectReference = subjects.of(userId);
 const effect = jest.fn();
 const COOKIE_RE = new RegExp(
   `^${BFF_COOKIE}=([A-Za-z0-9_.-]+); Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=\\d+; Expires=[^;]+$`,
@@ -74,6 +94,17 @@ class BoundaryController {
 
 /** Test double for the durable store: same state machine, in memory. */
 class FakeStore {
+  readonly authority = new Map<
+    string,
+    {
+      authority_tenant_generation: bigint | null;
+      authority_principal_generation: bigint | null;
+    }
+  >();
+  authorityAtCreation = () => ({
+    authority_tenant_generation: 0n,
+    authority_principal_generation: 0n,
+  });
   readonly rows = new Map<
     string,
     {
@@ -91,6 +122,8 @@ class FakeStore {
     return randomUUID();
   }
 
+  async probeAvailable(): Promise<void> {}
+
   async create(
     _attempt: string,
     scope: { userId: string; scope: 'tenant'; tenantId: string },
@@ -99,6 +132,7 @@ class FakeStore {
     absoluteExpiresAt: Date,
   ) {
     const binding = { ...scope, sessionId: randomUUID(), generation: 0 };
+    this.authority.set(binding.sessionId, this.authorityAtCreation());
     const { handle } = this.crypto.createHandle();
     this.rows.set(handle, {
       state: 'ACTIVE',
@@ -236,6 +270,8 @@ function prismaDouble() {
     access_grants: { findMany: jest.fn().mockResolvedValue([]) },
     access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     tenant_security_settings: { findUnique: jest.fn() },
+    authority_generations: { findMany: jest.fn().mockResolvedValue([]) },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     user_mfa: { findFirst: jest.fn() },
     // FR-014: the request snapshot also reads live role rows, leaf school and
     // the public user of the authenticated subject.
@@ -282,10 +318,15 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     /** INV-SEC-080: keep the real durable password-login budget guard. */
     realLoginBudget = false,
     intakeGate = true,
+    extraControllers: NonNullable<ModuleMetadata['controllers']> = [],
   ) {
     const builder = Test.createTestingModule({
       imports: [PassportModule, ...imports],
-      controllers: [BffWebSessionController, BoundaryController],
+      controllers: [
+        BffWebSessionController,
+        BoundaryController,
+        ...extraControllers,
+      ],
       providers: [
         { provide: BFF_WEB_SESSION_RUNTIME, useValue: runtime },
         { provide: SupabaseStrategy, useValue: strategy },
@@ -337,12 +378,15 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
   }
 
   /** One shared Prisma double: lifecycle, strategy and account lookups agree. */
-  function liveRuntime(): BffWebSessionRuntime {
+  function liveRuntime(
+    subjectReference: BffSubjectReference = subjects,
+  ): BffWebSessionRuntime {
     const db: Pick<PrismaService, '$queryRaw'> = prisma;
     const authenticator = new BffSessionAuthenticator(store, strategy);
     return {
       policy,
       authenticator,
+      subjectReference,
       idleMs: 900_000,
       lifecycle: new BffSessionLifecycle(
         db,
@@ -368,6 +412,8 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     jest.resetAllMocks();
     effect.mockReset();
     process.env.SUPABASE_JWT_SECRET = secret;
+    // F4: the legacy HS256 secret is admitted only by this explicit opt-in.
+    process.env.AUTH_JWKS_VALIDATION = 'dual';
     process.env.SUPABASE_URL = provider;
     store = new FakeStore(crypto);
     prisma = prismaDouble();
@@ -456,6 +502,221 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     ...extra,
   });
 
+  describe('INV-SEC-166 session-bound authority freshness', () => {
+    async function generationRuntime() {
+      let tenantGeneration = 0n;
+      let principalGeneration = 0n;
+      let authorityUnavailable = false;
+      store.authorityAtCreation = () => ({
+        authority_tenant_generation: tenantGeneration,
+        authority_principal_generation: principalGeneration,
+      });
+      prisma.authority_generations.findMany.mockImplementation(async () => [
+        {
+          subject_kind: 'tenant',
+          subject_id: tenantId,
+          generation: tenantGeneration,
+        },
+        {
+          subject_kind: 'principal',
+          subject_id: userId,
+          generation: principalGeneration,
+        },
+      ]);
+      prisma.$queryRaw.mockImplementation(
+        async (sql: { sql: string; values: unknown[] }) => {
+          if (sql.sql.includes('INSERT INTO public.authority_generations')) {
+            if (sql.values[1] === 'tenant')
+              return [{ generation: ++tenantGeneration }];
+            return [{ generation: ++principalGeneration }];
+          }
+          if (sql.sql.includes('authority_tenant_generation')) {
+            if (authorityUnavailable)
+              throw new Error('session authority unavailable');
+            const stamp = store.authority.get(String(sql.values[0]));
+            return stamp ? [stamp] : [];
+          }
+          return [{ id: userId }];
+        },
+      );
+      const factors = jest.fn(async () => [{ factor_ref: randomUUID() }]);
+      const start = () =>
+        build(
+          liveRuntime(),
+          [
+            AuthorityGenerationService,
+            { provide: APP_GUARD, useClass: MfaPolicyGuard },
+            { provide: APP_GUARD, useClass: AuthorityGenerationGuard },
+            {
+              provide: WEB_CEREMONIES_RUNTIME,
+              useValue: {
+                context: { policy, store, crypto },
+                mfa: { factors },
+              },
+            },
+          ],
+          [],
+          false,
+          true,
+          [BffMfaChallengeController],
+        );
+      await start();
+      const service = app.get(AuthorityGenerationService);
+      const change = async (tenantWide = false) => {
+        // The fixture changes the live role rows and executes the real monotonic
+        // generation writer; generation is not a timestamp or a session rotation.
+        prisma.user_roles.findMany.mockResolvedValue([
+          { role: 'teacher', organization_id: null },
+        ]);
+        prisma.$transaction.mockImplementation(
+          async (body: (tx: typeof prisma) => Promise<unknown>) => body(prisma),
+        );
+        await prisma.$transaction((tx: typeof prisma) =>
+          service.bump(tx, {
+            tenantId,
+            principalId: tenantWide ? null : userId,
+            reason: tenantWide ? 'SUBSCRIPTION' : 'ROLE',
+            actorUserId: userId,
+          }),
+        );
+      };
+      return {
+        change,
+        factors,
+        failAuthorityRead: () => {
+          authorityUnavailable = true;
+        },
+        restart: async () => {
+          await app.close();
+          await start();
+        },
+      };
+    }
+
+    it.each([false, true])(
+      'accepts a fresh sign-in after the last authority change (tenant-wide=%s), including its FIRST factor discovery and authorized read',
+      async (tenantWide) => {
+        const { change, factors } = await generationRuntime();
+        const old = await login();
+        await request(app.getHttpServer())
+          .get('/auth/web-session/mfa/factors')
+          .set(cookieHeaders(old.cookie, old.body.csrfToken))
+          .expect(200);
+        await change(tenantWide);
+        const fresh = await login();
+        expect(fresh.handle).not.toBe(old.handle);
+        const found = await request(app.getHttpServer())
+          .get('/auth/web-session/mfa/factors')
+          .set(cookieHeaders(fresh.cookie, fresh.body.csrfToken))
+          .expect(200);
+        expect(found.body).toHaveLength(1);
+        await request(app.getHttpServer())
+          .get('/bff-fixture/principal')
+          .set(cookieHeaders(fresh.cookie, fresh.body.csrfToken))
+          .expect(200)
+          .expect({ userId, tenantId });
+        expect(factors).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it.each([false, true])(
+      'keeps the pre-change session refused on every retry, even after fresh sign-in (tenant-wide=%s)',
+      async (tenantWide) => {
+        const { change, factors } = await generationRuntime();
+        const old = await login();
+        await request(app.getHttpServer())
+          .get('/auth/web-session/mfa/factors')
+          .set(cookieHeaders(old.cookie, old.body.csrfToken))
+          .expect(200);
+        await change(tenantWide);
+        for (const path of [
+          '/auth/web-session/mfa/factors',
+          '/bff-fixture/principal',
+        ]) {
+          const denied = await request(app.getHttpServer())
+            .get(path)
+            .set(cookieHeaders(old.cookie, old.body.csrfToken))
+            .expect(403);
+          expect(denied.body.code).toBe('AUTHORITY.GENERATION.STALE');
+        }
+        const fresh = await login();
+        await request(app.getHttpServer())
+          .get('/auth/web-session/mfa/factors')
+          .set(cookieHeaders(fresh.cookie, fresh.body.csrfToken))
+          .expect(200);
+        const denied = await request(app.getHttpServer())
+          .get('/bff-fixture/principal')
+          .set(cookieHeaders(old.cookie, old.body.csrfToken))
+          .expect(403);
+        expect(denied.body.code).toBe('AUTHORITY.GENERATION.STALE');
+        expect(factors).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it('refuses the old session on a cold instance and after refresh while a fresh session works', async () => {
+      const { change, restart } = await generationRuntime();
+      const old = await login();
+      await change();
+      await restart();
+      const denied = await request(app.getHttpServer())
+        .get('/auth/web-session/mfa/factors')
+        .set(cookieHeaders(old.cookie, old.body.csrfToken))
+        .expect(403);
+      expect(denied.body.code).toBe('AUTHORITY.GENERATION.STALE');
+      const refreshed = await request(app.getHttpServer())
+        .post('/auth/web-session/refresh')
+        .set(cookieHeaders(old.cookie, old.body.csrfToken))
+        .expect(200);
+      const rotated = setCookies(refreshed)[0].split(';')[0];
+      const stillDenied = await request(app.getHttpServer())
+        .get('/auth/web-session/mfa/factors')
+        .set(cookieHeaders(rotated, refreshed.body.csrfToken))
+        .expect(403);
+      expect(stillDenied.body.code).toBe('AUTHORITY.GENERATION.STALE');
+      const fresh = await login();
+      await request(app.getHttpServer())
+        .get('/auth/web-session/mfa/factors')
+        .set(cookieHeaders(fresh.cookie, fresh.body.csrfToken))
+        .expect(200);
+    });
+
+    it('fails closed for legacy or missing session stamps and unavailable authority storage', async () => {
+      const { factors, failAuthorityRead } = await generationRuntime();
+      const fresh = await login();
+      const id = [...store.authority.keys()][0];
+      for (const stamp of [
+        {
+          authority_tenant_generation: null,
+          authority_principal_generation: null,
+        },
+        {
+          authority_tenant_generation: 0n,
+          authority_principal_generation: null,
+        },
+      ]) {
+        store.authority.set(id, stamp);
+        const denied = await request(app.getHttpServer())
+          .get('/auth/web-session/mfa/factors')
+          .set(cookieHeaders(fresh.cookie, fresh.body.csrfToken))
+          .expect(403);
+        expect(denied.body.code).toBe('AUTHORITY.GENERATION.STALE');
+      }
+      store.authority.delete(id);
+      const missing = await request(app.getHttpServer())
+        .get('/auth/web-session/mfa/factors')
+        .set(cookieHeaders(fresh.cookie, fresh.body.csrfToken))
+        .expect(403);
+      expect(missing.body.code).toBe('AUTHORITY.GENERATION.STALE');
+      failAuthorityRead();
+      const unavailable = await request(app.getHttpServer())
+        .get('/auth/web-session/mfa/factors')
+        .set(cookieHeaders(fresh.cookie, fresh.body.csrfToken))
+        .expect(503);
+      expect(unavailable.body.code).toBe('AUTHORITY.GENERATION.UNAVAILABLE');
+      expect(factors).not.toHaveBeenCalled();
+    });
+  });
+
   describe('switch on', () => {
     beforeEach(async () => {
       await build(liveRuntime());
@@ -472,17 +733,12 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       expect(setCookie[0]).toMatch(COOKIE_RE);
       expect(setCookie[0]).not.toMatch(/Domain=/i);
       expect(res.headers['cache-control']).toBe('private, no-store');
-      // US-05.4 / FR-014: the browser-safe projection also states the
-      // session assurance (no elevation yet: aal1) and whether MFA is owed.
-      expect(res.body.principal).toEqual({
-        userId,
-        tenantId,
-        role: 'authenticated',
-        mustChangePassword: false,
-        assurance: 'aal1',
-        mfaRequired: false,
+      // ADR-007 §7 (TRUST-R4): the answer is the subject reference and the
+      // CSRF token only; assurance and the MFA prompt moved to status.
+      expect(res.body).toEqual({
+        subjectReference,
+        csrfToken: expect.any(String),
       });
-      expect(typeof res.body.csrfToken).toBe('string');
       const text = JSON.stringify(res.body) + setCookie[0];
       expect(text).not.toContain('refresh-canary');
       expect(text).not.toContain('access_token');
@@ -532,7 +788,18 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
         .set({ ...browser, Cookie: session.cookie })
         .expect(200);
       expect(res.body.csrfToken).toBe(policy.csrfToken(session.handle));
-      expect(res.body.principal.userId).toBe(userId);
+      // US-05.4 / FR-014: the stage-two status read states the principal,
+      // the session assurance (no elevation yet: aal1), whether MFA is owed
+      // and the same subject reference the sign-in answered.
+      expect(res.body.principal).toEqual({
+        userId,
+        tenantId,
+        role: 'authenticated',
+        mustChangePassword: false,
+        assurance: 'aal1',
+        mfaRequired: false,
+        subjectReference: session.body.subjectReference,
+      });
       expect(JSON.stringify(res.body)).not.toContain('refresh-canary');
       expect(res.headers['cache-control']).toBe('private, no-store');
     });
@@ -1042,10 +1309,18 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
           if (!(sql?.sql ?? '').includes('auth_abuse_budgets')) {
             return [{ id: userId }];
           }
-          const key = `${String(sql.values?.[1])}|${String(sql.values?.[0])}`;
+          const key = String(sql.values?.[0]);
           const next = (counts.get(key) ?? 0) + 1;
           counts.set(key, next);
           return [{ count: next }];
+        },
+      );
+      // Give-back twin of AuthAbuseBudgetService.release: floor at zero.
+      (prisma as { $executeRaw?: jest.Mock }).$executeRaw = jest.fn(
+        async (sql: { values?: unknown[] }) => {
+          const key = String(sql.values?.[0]);
+          counts.set(key, Math.max(0, (counts.get(key) ?? 0) - 1));
+          return 1;
         },
       );
     }
@@ -1110,10 +1385,12 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     it('the address ceiling is the configured source budget, not a hard-coded tier', async () => {
       bindEnv({ AUTH_PASSWORD_LOGIN_SOURCE_LIMIT: '3' });
       await build(liveRuntime(), [], [], true);
+      // CTO-LOGIN-BUDGET-001 (changed expectation): wrong passwords spend the
+      // address budget; successful sign-ins are handed back.
       for (const email of ['a', 'b', 'c']) {
-        await login(`${email}@school.example`, password).expect(200);
+        await login(`${email}@school.example`, 'wrong-password').expect(401);
       }
-      await login('d@school.example', password).expect(429);
+      await login('d@school.example', 'wrong-password').expect(429);
       expect(providerStub.password).toHaveBeenCalledTimes(3);
     });
 
@@ -1126,14 +1403,484 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       expect(providerStub.password).toHaveBeenCalledTimes(5);
     });
 
-    it('the global login ceiling still applies across distinct identifiers', async () => {
-      bindEnv({ AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT: '3' });
+    // INV-SEC-123 (changed expectation): this single-address harness cannot
+    // reach the global ceiling any more, because the per-address budget is
+    // enforced below it and successes never consume. The multi-source proofs
+    // are in login-budget-abuse.spec.ts and bp-identity-password-001-fr-002.spec.ts;
+    // here the invariant is that a source budget at or above the global one is
+    // unconfigured and refuses every attempt before the provider.
+    it('a source ceiling at or above the global ceiling fails closed before the provider', async () => {
+      bindEnv({
+        AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT: '3',
+        AUTH_PASSWORD_LOGIN_SOURCE_LIMIT: '3',
+      });
       await build(liveRuntime(), [], [], true);
-      for (const email of ['a', 'b', 'c']) {
-        await login(`${email}@school.example`, password).expect(200);
+      await login('a@school.example', password).expect(429);
+      expect(providerStub.password).not.toHaveBeenCalled();
+    });
+
+    it('CTO-LOGIN-BUDGET-001: successful sign-ins never consume the strict budget', async () => {
+      await build(liveRuntime(), [], [], true);
+      const statuses: number[] = [];
+      for (let i = 0; i < 8; i += 1) {
+        const response = await login('teacher@school.example', password);
+        statuses.push(response.status);
       }
-      await login('d@school.example', password).expect(429);
-      expect(providerStub.password).toHaveBeenCalledTimes(3);
+      // Eight successes in a row from one address: none may be refused by the strict budget.
+      expect(statuses).toEqual([200, 200, 200, 200, 200, 200, 200, 200]);
+    });
+  });
+  // ADR-007 §7 (TRUST-R4): "A response of any of the three carries nothing
+  // beyond an opaque per-account subject reference, the CSRF token and the
+  // outcome; it carries no tenant, school or role content." Walked through the
+  // production response interceptor and exception filter, so the bodies and
+  // headers are the ones the portal receives.
+  describe('ADR-007 §7 pre-principal answers of sign-in, refresh and logout', () => {
+    /** Keys of the shipped success and typed-refusal envelopes. */
+    const ENVELOPE_KEYS = new Set([
+      'success',
+      'data',
+      'meta',
+      'timestamp',
+      'message',
+      'error',
+      'code',
+      'message_key',
+      'correlation_id',
+      'envelope_version',
+      'retryable',
+      'retryability',
+      'reconciliation',
+      'client_transition',
+      'request_id',
+      'path',
+      'method',
+      'user_key',
+      'next_action',
+      // 400 only: the validation messages of the submitted fields.
+      'errors',
+      'validation',
+    ]);
+    /** The only answer content §7 admits. */
+    const ANSWER_KEYS = new Set(['subjectReference', 'csrfToken']);
+    /** Every response header a pre-principal answer may carry. */
+    const HEADER_NAMES = new Set([
+      'x-powered-by',
+      'cache-control',
+      // BFF_PRIVATE_HEADERS (bff-http-policy.helper.ts): no shared cache.
+      'cdn-cache-control',
+      'vercel-cdn-cache-control',
+      'pragma',
+      'surrogate-control',
+      'x-content-type-options',
+      'x-request-id',
+      // CTO-LOGIN-BUDGET-001: a throttled answer carries the true time left.
+      'retry-after',
+      'set-cookie',
+      'content-type',
+      'content-length',
+      'etag',
+      'vary',
+      'date',
+      'connection',
+      'keep-alive',
+    ]);
+    const hashKey = Buffer.alloc(32, 7).toString('base64url');
+    const budgetEnv: Record<string, string> = {
+      AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT: '5',
+      AUTH_PASSWORD_LOGIN_IDENTIFIER_WINDOW_SECONDS: '900',
+      AUTH_PASSWORD_LOGIN_SOURCE_LIMIT: '1',
+      AUTH_PASSWORD_LOGIN_SOURCE_WINDOW_SECONDS: '60',
+      AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT: '300',
+      AUTH_PASSWORD_LOGIN_GLOBAL_WINDOW_SECONDS: '60',
+      AUTH_CEREMONY_HASH_KEY: hashKey,
+    };
+    const envBefore = { ...process.env };
+    const walked: string[] = [];
+
+    afterAll(() => {
+      for (const name of Object.keys(budgetEnv)) {
+        if (envBefore[name] === undefined) delete process.env[name];
+        else process.env[name] = envBefore[name];
+      }
+    });
+
+    /** Every object key at any depth, with its path. */
+    function keysOf(value: unknown, path = ''): string[] {
+      if (Array.isArray(value))
+        return value.flatMap((v, i) => keysOf(v, `${path}[${i}]`));
+      if (value === null || typeof value !== 'object') return [];
+      return Object.entries(value).flatMap(([k, v]) => [
+        `${path}.${k}`,
+        ...keysOf(v, `${path}.${k}`),
+      ]);
+    }
+
+    /**
+     * Fails on any key outside the envelope and the §7 answer, on any header
+     * outside the list, and on the account id, tenant id, session id or role
+     * value anywhere in the body or the headers.
+     */
+    function assertPreprincipal(
+      name: string,
+      res: { status: number; body: unknown; headers: Record<string, unknown> },
+    ): void {
+      walked.push(`${name} ${res.status}`);
+      const keys = keysOf(res.body);
+      const foreign = keys.filter((path) => {
+        const key = path.slice(path.lastIndexOf('.') + 1);
+        if (path.startsWith('.data.')) return !ANSWER_KEYS.has(key);
+        if (path.startsWith('.error.errors.')) return false; // validation list
+        return !ENVELOPE_KEYS.has(key);
+      });
+      expect({ name, foreign }).toEqual({ name, foreign: [] });
+      const names = Object.keys(res.headers).filter(
+        (h) => !HEADER_NAMES.has(h.toLowerCase()),
+      );
+      expect({ name, names }).toEqual({ name, names: [] });
+      const text = `${JSON.stringify(res.body ?? null)}\n${JSON.stringify(res.headers)}`;
+      for (const secret of [userId, tenantId, sessionId, '"authenticated"'])
+        expect({ name, leaks: text.includes(secret) }).toEqual({
+          name,
+          leaks: false,
+        });
+      expect(text).not.toMatch(
+        /mustChangePassword|mfaRequired|assurance|tenantId|userId|"role"/,
+      );
+    }
+
+    const production = [
+      { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+      { provide: APP_FILTER, useClass: HttpExceptionFilter },
+    ];
+
+    async function signIn(): Promise<{
+      cookie: string;
+      handle: string;
+      csrf: string;
+    }> {
+      const res = await request(app.getHttpServer())
+        .post('/auth/web-session/login')
+        .set(browser)
+        .send({ email: 'staff@school.example', password })
+        .expect(200);
+      const handle = COOKIE_RE.exec(setCookies(res)[0])![1];
+      return {
+        cookie: `${BFF_COOKIE}=${handle}`,
+        handle,
+        csrf: policy.csrfToken(handle),
+      };
+    }
+
+    it('walks every answer and typed refusal of the three and finds only the subject reference, the CSRF token and the outcome', async () => {
+      await build(liveRuntime(), production);
+      const server = () => request(app.getHttpServer());
+      const ok = await server()
+        .post('/auth/web-session/login')
+        .set(browser)
+        .send({ email: 'staff@school.example', password })
+        .expect(200);
+      assertPreprincipal('login success', ok);
+      expect(ok.body.data).toEqual({
+        subjectReference,
+        csrfToken: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      });
+      assertPreprincipal(
+        'login wrong password',
+        await server()
+          .post('/auth/web-session/login')
+          .set(browser)
+          .send({ email: 'staff@school.example', password: 'wrong' })
+          .expect(401),
+      );
+      prisma.$queryRaw.mockResolvedValueOnce([]);
+      assertPreprincipal(
+        'login unknown account',
+        await server()
+          .post('/auth/web-session/login')
+          .set(browser)
+          .send({ email: 'nobody@school.example', password })
+          .expect(401),
+      );
+      assertPreprincipal(
+        'login malformed body',
+        await server()
+          .post('/auth/web-session/login')
+          .set(browser)
+          .send({ email: 'not-an-email', password })
+          .expect(400),
+      );
+      assertPreprincipal(
+        'login foreign origin',
+        await server()
+          .post('/auth/web-session/login')
+          .set({ ...browser, Origin: 'https://evil.example' })
+          .send({ email: 'staff@school.example', password })
+          .expect(403),
+      );
+      providerStub.password.mockRejectedValueOnce(new Error('provider down'));
+      assertPreprincipal(
+        'login provider unavailable',
+        await server()
+          .post('/auth/web-session/login')
+          .set(browser)
+          .send({ email: 'staff@school.example', password })
+          .expect(503),
+      );
+
+      const session = await signIn();
+      const rotated = await server()
+        .post('/auth/web-session/refresh')
+        .set(cookieHeaders(session.cookie, session.csrf))
+        .expect(200);
+      assertPreprincipal('refresh success', rotated);
+      expect(rotated.body.data.subjectReference).toBe(subjectReference);
+      const next = COOKIE_RE.exec(setCookies(rotated)[0])![1];
+      const live = {
+        cookie: `${BFF_COOKIE}=${next}`,
+        csrf: rotated.body.data.csrfToken as string,
+      };
+      assertPreprincipal(
+        'refresh dead handle',
+        await server()
+          .post('/auth/web-session/refresh')
+          .set(cookieHeaders(session.cookie, session.csrf))
+          .expect(401),
+      );
+      assertPreprincipal(
+        'refresh without cookie',
+        await server()
+          .post('/auth/web-session/refresh')
+          .set(browser)
+          .expect(401),
+      );
+      assertPreprincipal(
+        'refresh without CSRF',
+        await server()
+          .post('/auth/web-session/refresh')
+          .set({ ...browser, Cookie: live.cookie })
+          .expect(403),
+      );
+      assertPreprincipal(
+        'refresh cookie plus Bearer',
+        await server()
+          .post('/auth/web-session/refresh')
+          .set(
+            cookieHeaders(live.cookie, live.csrf, {
+              Authorization: `Bearer ${accessToken()}`,
+            }),
+          )
+          .expect(403),
+      );
+      assertPreprincipal(
+        'logout without CSRF',
+        await server()
+          .post('/auth/web-session/logout')
+          .set({ ...browser, Cookie: live.cookie })
+          .expect(403),
+      );
+      const out = await server()
+        .post('/auth/web-session/logout')
+        .set(cookieHeaders(live.cookie, live.csrf))
+        .expect(204);
+      assertPreprincipal('logout success', out);
+      expect(out.text).toBe('');
+      assertPreprincipal(
+        'logout without cookie',
+        await server()
+          .post('/auth/web-session/logout')
+          .set(browser)
+          .expect(401),
+      );
+
+      const gone = await signIn();
+      prisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+        status: 'active',
+        must_change_password: false,
+      });
+      assertPreprincipal(
+        'refresh tenant link gone',
+        await server()
+          .post('/auth/web-session/refresh')
+          .set(cookieHeaders(gone.cookie, gone.csrf))
+          .expect(401),
+      );
+      expect(walked).toHaveLength(15);
+    });
+
+    it('a missing subject-reference key refuses sign-in and refresh with the typed unavailable answer and creates nothing', async () => {
+      await build(liveRuntime(), production);
+      const session = await signIn();
+      await app.close();
+      await build(liveRuntime(unkeyed), production);
+      const rows = store.rows.size;
+      const login = await request(app.getHttpServer())
+        .post('/auth/web-session/login')
+        .set(browser)
+        .send({ email: 'staff@school.example', password })
+        .expect(503);
+      assertPreprincipal('login without key', login);
+      expect(login.headers['set-cookie']).toBeUndefined();
+      // Refused before any provider call or session write (no orphan session).
+      expect(providerStub.password).toHaveBeenCalledTimes(1);
+      expect(store.rows.size).toBe(rows);
+      const refresh = await request(app.getHttpServer())
+        .post('/auth/web-session/refresh')
+        .set(cookieHeaders(session.cookie, session.csrf))
+        .expect(503);
+      assertPreprincipal('refresh without key', refresh);
+      expect(refresh.headers['set-cookie']).toBeUndefined();
+      // Refused before the handle is claimed: the session is untouched.
+      expect(providerStub.refresh).not.toHaveBeenCalled();
+      expect(store.rows.get(session.handle)?.state).toBe('ACTIVE');
+      expect(login.body.error.code).toBe(refresh.body.error.code);
+    });
+
+    it('a missing subject-reference key answers the status read with the registered 503 (code and message), and sign-in and refresh with the same', async () => {
+      const registered = releaseAuthorityUnavailable().getResponse() as {
+        code: string;
+        message: string;
+      };
+      await build(liveRuntime(), production);
+      const session = await signIn();
+      await app.close();
+      await build(liveRuntime(unkeyed), production);
+      const status = await request(app.getHttpServer())
+        .get('/auth/web-session/status')
+        .set({ ...browser, Cookie: session.cookie })
+        .expect(503);
+      assertPreprincipal('status without key', status);
+      const login = await request(app.getHttpServer())
+        .post('/auth/web-session/login')
+        .set(browser)
+        .send({ email: 'staff@school.example', password })
+        .expect(503);
+      for (const res of [status, login]) {
+        expect(res.body.error.code).toBe(registered.code);
+        expect(res.body.error.message).toBe(registered.message);
+      }
+    });
+
+    it('a throttled sign-in answers only the typed refusal', async () => {
+      Object.assign(process.env, budgetEnv);
+      prisma.$queryRaw.mockImplementation(async (sql: { sql?: string }) =>
+        (sql?.sql ?? '').includes('auth_abuse_budgets')
+          ? [{ count: 2 }]
+          : [{ id: userId }],
+      );
+      await build(liveRuntime(), production, [], true);
+      const res = await request(app.getHttpServer())
+        .post('/auth/web-session/login')
+        .set(browser)
+        .send({ email: 'staff@school.example', password })
+        .expect(429);
+      assertPreprincipal('login throttled', res);
+      expect(providerStub.password).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        'the tenant link removed from the profile',
+        () =>
+          prisma.profiles.findUnique.mockResolvedValue({
+            tenant_id: null,
+            status: 'active',
+            must_change_password: false,
+          }),
+      ],
+      [
+        'the tenant gone',
+        () => prisma.tenants.findUnique.mockResolvedValue(null),
+      ],
+    ])(
+      'refresh with %s is refused and ends the session: server session revoked, cookie cleared',
+      async (_name, unlink) => {
+        await build(liveRuntime(), production);
+        const session = await signIn();
+        unlink();
+        const res = await request(app.getHttpServer())
+          .post('/auth/web-session/refresh')
+          .set(cookieHeaders(session.cookie, session.csrf))
+          .expect(401);
+        const cleared = setCookies(res);
+        expect(cleared).toHaveLength(1);
+        expect(cleared[0]).toContain(`${BFF_COOKIE}=;`);
+        expect(cleared[0]).toContain('Max-Age=0');
+        expect(store.rows.get(session.handle)?.state).toBe('DEAD');
+        expect(
+          [...store.rows.values()].filter((r) => r.state !== 'DEAD'),
+        ).toEqual([]);
+        await request(app.getHttpServer())
+          .get('/auth/web-session/status')
+          .set({ ...browser, Cookie: session.cookie })
+          .expect(401);
+      },
+    );
+
+    it('a refused concurrent refresh that never claimed the handle leaves the winner cookie alone', async () => {
+      await build(liveRuntime(), production);
+      const session = await signIn();
+      const [a, b] = await Promise.all(
+        [0, 1].map(() =>
+          request(app.getHttpServer())
+            .post('/auth/web-session/refresh')
+            .set(cookieHeaders(session.cookie, session.csrf)),
+        ),
+      );
+      const loser = a.status === 401 ? a : b;
+      expect([a.status, b.status].sort()).toEqual([200, 401]);
+      expect(loser.headers['set-cookie']).toBeUndefined();
+    });
+
+    it('no log line carries the subject reference (never beside the account id)', async () => {
+      const lines: string[] = [];
+      const capture =
+        () =>
+        (...args: unknown[]): void => {
+          lines.push(args.map((a) => String(a)).join(' '));
+        };
+      const spies = (['log', 'warn', 'error', 'debug', 'verbose'] as const).map(
+        (level) =>
+          jest.spyOn(Logger.prototype, level).mockImplementation(capture()),
+      );
+      const consoles = (['log', 'warn', 'error', 'info'] as const).map(
+        (level) => jest.spyOn(console, level).mockImplementation(capture()),
+      );
+      try {
+        await build(liveRuntime(), production);
+        const session = await signIn();
+        await request(app.getHttpServer())
+          .get('/auth/web-session/status')
+          .set({ ...browser, Cookie: session.cookie })
+          .expect(200);
+        const rotated = await request(app.getHttpServer())
+          .post('/auth/web-session/refresh')
+          .set(cookieHeaders(session.cookie, session.csrf))
+          .expect(200);
+        expect(rotated.body.data.subjectReference).toBe(subjectReference);
+        // A suspended account makes the strategy log the account id, so the
+        // capture is shown to work on the very path that answered references.
+        prisma.profiles.findUnique.mockResolvedValue({
+          tenant_id: tenantId,
+          status: 'suspended',
+          must_change_password: false,
+        });
+        const next = COOKIE_RE.exec(setCookies(rotated)[0])![1];
+        await request(app.getHttpServer())
+          .post('/auth/web-session/refresh')
+          .set(
+            cookieHeaders(
+              `${BFF_COOKIE}=${next}`,
+              rotated.body.data.csrfToken as string,
+            ),
+          )
+          .expect(401);
+      } finally {
+        for (const spy of [...spies, ...consoles]) spy.mockRestore();
+      }
+      expect(lines.some((l) => l.includes(userId))).toBe(true);
+      expect(lines.filter((l) => l.includes(subjectReference))).toEqual([]);
     });
   });
 });

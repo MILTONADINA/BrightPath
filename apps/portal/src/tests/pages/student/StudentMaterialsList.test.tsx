@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -34,15 +34,44 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 import { StudentMaterialsList } from '@/pages/student/StudentMaterialsList';
+import type { CourseMaterial } from '@/lib/api/student-portal';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const material: CourseMaterial = {
+  id: 'm1',
+  file_name: 'Algebra notes.pdf',
+  file_type: 'application/pdf',
+  file_size: 2048,
+  description: 'Chapter 3 summary',
+  created_at: '2026-10-05T09:00:00Z',
+  course: { id: 'c1', name: 'Mathematics', code: 'MATH101' },
+};
+
 describe('StudentMaterialsList', () => {
-  it('renders StudentMaterialsList without crashing', () => {
-    const { container } = wrap(<StudentMaterialsList materials={undefined as any} searchQuery={undefined as any} courseFilter={undefined as any} onDownload={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('lists each material with name, description, course code and size, and downloads that material', () => {
+    const onDownload = vi.fn();
+    const { getByText } = wrap(<StudentMaterialsList materials={[material]} searchQuery="" courseFilter="all" onDownload={onDownload} />);
+    expect(getByText('Algebra notes.pdf')).toBeInTheDocument();
+    expect(getByText('Chapter 3 summary')).toBeInTheDocument();
+    expect(getByText('MATH101')).toBeInTheDocument();
+    expect(getByText('2.0 KB')).toBeInTheDocument();
+    fireEvent.click(getByText('Download'));
+    expect(onDownload).toHaveBeenCalledTimes(1);
+    expect(onDownload).toHaveBeenCalledWith(material);
+  });
+
+  it('says no materials are available yet when the unfiltered list is empty', () => {
+    const { getByText, queryByText } = wrap(<StudentMaterialsList materials={[]} searchQuery="" courseFilter="all" onDownload={vi.fn()} />);
+    expect(getByText('No course materials available yet')).toBeInTheDocument();
+    expect(queryByText('No materials match your search')).not.toBeInTheDocument();
+  });
+
+  it('says nothing matches when a search or course filter empties the list', () => {
+    const { getByText } = wrap(<StudentMaterialsList materials={[]} searchQuery="" courseFilter="c1" onDownload={vi.fn()} />);
+    expect(getByText('No materials match your search')).toBeInTheDocument();
   });
 });

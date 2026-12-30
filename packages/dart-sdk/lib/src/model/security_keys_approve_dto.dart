@@ -21,9 +21,9 @@ abstract class SecurityKeysApproveDto
 
   SecurityKeysApproveDto._();
 
-  factory SecurityKeysApproveDto([
-    void updates(SecurityKeysApproveDtoBuilder b),
-  ]) = _$SecurityKeysApproveDto;
+  factory SecurityKeysApproveDto(
+          [void updates(SecurityKeysApproveDtoBuilder b)]) =
+      _$SecurityKeysApproveDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityKeysApproveDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$SecurityKeysApproveDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityKeysApproveDto,
-    _$SecurityKeysApproveDto,
+    _$SecurityKeysApproveDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$SecurityKeysApproveDtoSerializer
     SecurityKeysApproveDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

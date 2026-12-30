@@ -20,10 +20,8 @@ part 'alumni_job_moderation_controller_queue200_response.g.dart';
 @BuiltValue()
 abstract class AlumniJobModerationControllerQueue200Response
     implements
-        Built<
-          AlumniJobModerationControllerQueue200Response,
-          AlumniJobModerationControllerQueue200ResponseBuilder
-        > {
+        Built<AlumniJobModerationControllerQueue200Response,
+            AlumniJobModerationControllerQueue200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class AlumniJobModerationControllerQueue200Response
 
   AlumniJobModerationControllerQueue200Response._();
 
-  factory AlumniJobModerationControllerQueue200Response([
-    void updates(AlumniJobModerationControllerQueue200ResponseBuilder b),
-  ]) = _$AlumniJobModerationControllerQueue200Response;
+  factory AlumniJobModerationControllerQueue200Response(
+          [void updates(
+              AlumniJobModerationControllerQueue200ResponseBuilder b)]) =
+      _$AlumniJobModerationControllerQueue200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniJobModerationControllerQueue200ResponseBuilder b,
-  ) => b;
+          AlumniJobModerationControllerQueue200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniJobModerationControllerQueue200Response>
-  get serializer => _$AlumniJobModerationControllerQueue200ResponseSerializer();
+      get serializer =>
+          _$AlumniJobModerationControllerQueue200ResponseSerializer();
 }
 
 class _$AlumniJobModerationControllerQueue200ResponseSerializer
@@ -58,7 +58,7 @@ class _$AlumniJobModerationControllerQueue200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJobModerationControllerQueue200Response,
-    _$AlumniJobModerationControllerQueue200Response,
+    _$AlumniJobModerationControllerQueue200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$AlumniJobModerationControllerQueue200ResponseSerializer
     AlumniJobModerationControllerQueue200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

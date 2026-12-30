@@ -1,3 +1,4 @@
+import { withGradingSystemsFindMany } from './grading-systems-findmany.spec-helper';
 import { GradesAssessmentsListService } from './grades-assessments-list.service';
 import { GradesAssessmentsService } from './grades-assessments.service';
 import { GradesEnrollmentsService } from './grades-enrollments.service';
@@ -70,7 +71,10 @@ describe('capped grades lists return a complete, signalled envelope', () => {
     const prisma = {
       profiles: { findUnique: jest.fn(async () => ({ tenant_id: 't1' })) },
       // FR-002: rows are mapped under the tenant's configured scale (none here).
-      grading_systems: { findFirst: jest.fn(async () => null) },
+      grading_systems: withGradingSystemsFindMany({
+        findFirst: jest.fn(async () => null),
+      }),
+      students: { findMany: jest.fn(async () => []) },
       student_course_enrollments: table(
         ids(1001, {
           student_id: 's1',

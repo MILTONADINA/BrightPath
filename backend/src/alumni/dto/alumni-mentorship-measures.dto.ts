@@ -85,7 +85,9 @@ export class AlumniMentorshipMeasureDto {
   @IsIn(MENTORSHIP_MEASURE_KINDS)
   kind!: MentorshipMeasureKind;
 
-  @ApiProperty({ description: 'Whether the event was observed (false = nonresponse)' })
+  @ApiProperty({
+    description: 'Whether the event was observed (false = nonresponse)',
+  })
   @IsBoolean()
   observed!: boolean;
 

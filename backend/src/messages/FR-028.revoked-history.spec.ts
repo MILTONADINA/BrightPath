@@ -15,7 +15,8 @@ import {
 import { currentlyAllowedSearchRows } from './messages-search-relationship.helper';
 import { MessagesConversationsService } from './messages-conversations.service';
 
-const authorized = listAuthorizedRelationshipConversationRecipientIds as jest.Mock;
+const authorized =
+  listAuthorizedRelationshipConversationRecipientIds as jest.Mock;
 
 /** Parent caller; teacher-a still related, teacher-b relationship revoked. */
 function prisma() {
@@ -31,9 +32,9 @@ function prisma() {
       ),
     },
     conversation_participants: {
-      findMany: jest.fn().mockResolvedValue([
-        { id: 'p1', user_id: 'teacher-b' },
-      ]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ id: 'p1', user_id: 'teacher-b' }]),
       findFirst: jest.fn().mockResolvedValue({ id: 'p0' }),
     },
   };
@@ -76,26 +77,52 @@ describe('FR-028 revoked relationship history', () => {
       message('m2', 'teacher-b', ['parent']),
       message('m3', 'parent', ['teacher-a', 'teacher-b']),
     ];
-    const allowed = await currentlyAllowedSearchRows(prisma() as never, 't1', 'parent', rows);
+    const allowed = await currentlyAllowedSearchRows(
+      prisma() as never,
+      't1',
+      'parent',
+      rows,
+    );
     expect(Array.isArray(allowed)).toBe(true);
     expect(allowed.map((m) => m.id)).toEqual(['m1', 'm3']);
-    expect(allowed[1].message_recipients.map((r) => r.recipient_id)).toEqual(['teacher-a']);
+    expect(allowed[1].message_recipients.map((r) => r.recipient_id)).toEqual([
+      'teacher-a',
+    ]);
   });
 
   it('conversation reload is refused when a participant relationship was revoked', async () => {
     expect(
-      await conversationRelationshipsCurrent(prisma() as never, 'c1', 'parent', 't1'),
+      await conversationRelationshipsCurrent(
+        prisma() as never,
+        'c1',
+        'parent',
+        't1',
+      ),
     ).toBe(false);
-    const service = new MessagesConversationsService(prisma() as never, {} as never);
-    await expect(service.verifyCurrentReader('c1', 'parent', 't1')).rejects.toMatchObject({
+    const service = new MessagesConversationsService(
+      prisma() as never,
+      {} as never,
+    );
+    await expect(
+      service.verifyCurrentReader('c1', 'parent', 't1'),
+    ).rejects.toMatchObject({
       code: ErrorCode.OPERATION_NOT_PERMITTED,
     });
   });
 
   it('a caller without a relationship-bearing role keeps reachability', async () => {
     const p = prisma();
-    p.user_roles.findMany.mockResolvedValue([{ role: 'principal', organization_id: null }]);
-    expect(await conversationRelationshipsCurrent(p as never, 'c1', 'principal', 't1')).toBe(true);
+    p.user_roles.findMany.mockResolvedValue([
+      { role: 'principal', organization_id: null },
+    ]);
+    expect(
+      await conversationRelationshipsCurrent(
+        p as never,
+        'c1',
+        'principal',
+        't1',
+      ),
+    ).toBe(true);
     expect(p.conversation_participants.findMany).not.toHaveBeenCalled();
   });
 });

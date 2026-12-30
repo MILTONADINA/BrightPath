@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -15,6 +16,7 @@ describe('UniversityResearchReminderRuleService', () => {
     programs: { findFirst: jest.fn() },
     research_reminder_rules: { findFirst: jest.fn(), create: jest.fn() },
     research_reminder_consents: { findFirst: jest.fn(), create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
   const service = new UniversityResearchReminderRuleService(

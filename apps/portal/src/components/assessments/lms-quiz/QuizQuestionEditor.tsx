@@ -169,7 +169,7 @@ export default function QuizQuestionEditor({ quizId, disabled, onAdded }: QuizQu
         </Box>
       )}
       <Box>
-        <Button variant="contained" onClick={save} disabled={off} sx={{ minHeight: 48 }}>
+        <Button variant="contained" onClick={() => { void save(); }} disabled={off} sx={{ minHeight: 48 }}>
           {saving ? 'Saving…' : 'Add question'}
         </Button>
       </Box>

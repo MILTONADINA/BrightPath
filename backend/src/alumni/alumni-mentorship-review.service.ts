@@ -7,7 +7,11 @@ import {
   relationshipMayBeCreated,
 } from '../common/graph-alumni-directory-mentorship-policy-helper';
 import type { AlumniDmScope } from './alumni-dm-scope.service';
-import { alumniDmAudit, isUniqueViolation, leafWhere } from './alumni-dm-write.helper';
+import {
+  alumniDmAudit,
+  isUniqueViolation,
+  leafWhere,
+} from './alumni-dm-write.helper';
 import type { AlumniMentorshipReviewDto } from './dto/alumni-mentorship.dto';
 
 /**
@@ -19,7 +23,11 @@ import type { AlumniMentorshipReviewDto } from './dto/alumni-mentorship.dto';
 export class AlumniMentorshipReviewService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async review(scope: AlumniDmScope, proposalId: string, dto: AlumniMentorshipReviewDto) {
+  async review(
+    scope: AlumniDmScope,
+    proposalId: string,
+    dto: AlumniMentorshipReviewDto,
+  ) {
     const replay = await this.replay(scope, dto.intent_id);
     if (replay) return replay;
 
@@ -27,17 +35,33 @@ export class AlumniMentorshipReviewService {
       where: { ...leafWhere(scope), id: proposalId },
     });
     if (!proposal) {
-      throw new DomainException(ErrorCode.MENTORSHIP_NOT_FOUND, 'Proposal not found.');
+      throw new DomainException(
+        ErrorCode.MENTORSHIP_NOT_FOUND,
+        'Proposal not found.',
+      );
     }
-    if (proposal.state !== 'PENDING_REVIEW' || proposal.version !== dto.expected_version) {
-      throw new DomainException(ErrorCode.MENTORSHIP_VERSION_CONFLICT, 'The proposal changed.');
+    if (
+      proposal.state !== 'PENDING_REVIEW' ||
+      proposal.version !== dto.expected_version
+    ) {
+      throw new DomainException(
+        ErrorCode.MENTORSHIP_VERSION_CONFLICT,
+        'The proposal changed.',
+      );
     }
     const [offer, request] = await Promise.all([
-      this.prisma.mentor_offers.findFirst({ where: { ...leafWhere(scope), id: proposal.offer_id } }),
-      this.prisma.mentorship_requests.findFirst({ where: { ...leafWhere(scope), id: proposal.request_id } }),
+      this.prisma.mentor_offers.findFirst({
+        where: { ...leafWhere(scope), id: proposal.offer_id },
+      }),
+      this.prisma.mentorship_requests.findFirst({
+        where: { ...leafWhere(scope), id: proposal.request_id },
+      }),
     ]);
     if (!offer || !request) {
-      throw new DomainException(ErrorCode.MENTORSHIP_NOT_FOUND, 'Proposal not found.');
+      throw new DomainException(
+        ErrorCode.MENTORSHIP_NOT_FOUND,
+        'Proposal not found.',
+      );
     }
     const verdict = evaluateMentorshipReview({
       reviewerId: scope.actorId,
@@ -51,7 +75,10 @@ export class AlumniMentorshipReviewService {
     });
     if (!verdict.ok) {
       throw verdict.reason === 'SELF_REVIEW'
-        ? new DomainException(ErrorCode.MENTORSHIP_SELF_REVIEW, 'A participant cannot review this proposal.')
+        ? new DomainException(
+            ErrorCode.MENTORSHIP_SELF_REVIEW,
+            'A participant cannot review this proposal.',
+          )
         : new DomainException(
             ErrorCode.MENTORSHIP_SAFEGUARDING_BLOCK,
             'Conflict, suitability, disclosure and consent must all pass before approval.',
@@ -66,11 +93,19 @@ export class AlumniMentorshipReviewService {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const cas = await tx.mentorship_proposals.updateMany({
-          where: { ...leafWhere(scope), id: proposal.id, version: dto.expected_version, state: 'PENDING_REVIEW' },
+          where: {
+            ...leafWhere(scope),
+            id: proposal.id,
+            version: dto.expected_version,
+            state: 'PENDING_REVIEW',
+          },
           data: { state: verdict.decision, version: { increment: 1 } },
         });
         if (cas.count !== 1) {
-          throw new DomainException(ErrorCode.MENTORSHIP_VERSION_CONFLICT, 'The proposal changed.');
+          throw new DomainException(
+            ErrorCode.MENTORSHIP_VERSION_CONFLICT,
+            'The proposal changed.',
+          );
         }
         const review = await tx.mentorship_reviews.create({
           data: {
@@ -86,10 +121,22 @@ export class AlumniMentorshipReviewService {
             intent_id: dto.intent_id,
           },
         });
-        await alumniDmAudit(tx, scope, 'mentorship.review.decided', 'mentorship_review', review.id, {
-          decision: verdict.decision,
-        });
-        if (!relationshipMayBeCreated({ decision: verdict.decision, reviewerId: review.reviewer_id })) {
+        await alumniDmAudit(
+          tx,
+          scope,
+          'mentorship.review.decided',
+          'mentorship_review',
+          review.id,
+          {
+            decision: verdict.decision,
+          },
+        );
+        if (
+          !relationshipMayBeCreated({
+            decision: verdict.decision,
+            reviewerId: review.reviewer_id,
+          })
+        ) {
           return { review, relationship: null };
         }
         const relationship = await tx.mentorship_relationships.create({
@@ -108,14 +155,23 @@ export class AlumniMentorshipReviewService {
           where: { ...leafWhere(scope), id: request.id },
           data: { state: 'MATCHED', version: { increment: 1 } },
         });
-        await alumniDmAudit(tx, scope, 'mentorship.relationship.created', 'mentorship_relationship', relationship.id);
+        await alumniDmAudit(
+          tx,
+          scope,
+          'mentorship.relationship.created',
+          'mentorship_relationship',
+          relationship.id,
+        );
         return { review, relationship };
       });
     } catch (e) {
       if (!isUniqueViolation(e)) throw e;
       const winner = await this.replay(scope, dto.intent_id);
       if (winner) return winner;
-      throw new DomainException(ErrorCode.MENTORSHIP_VERSION_CONFLICT, 'The proposal changed.');
+      throw new DomainException(
+        ErrorCode.MENTORSHIP_VERSION_CONFLICT,
+        'The proposal changed.',
+      );
     }
   }
 

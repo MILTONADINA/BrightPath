@@ -20,10 +20,8 @@ part 'integrations_management_controller_get_by_provider200_response.g.dart';
 @BuiltValue()
 abstract class IntegrationsManagementControllerGetByProvider200Response
     implements
-        Built<
-          IntegrationsManagementControllerGetByProvider200Response,
-          IntegrationsManagementControllerGetByProvider200ResponseBuilder
-        > {
+        Built<IntegrationsManagementControllerGetByProvider200Response,
+            IntegrationsManagementControllerGetByProvider200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class IntegrationsManagementControllerGetByProvider200Response
 
   IntegrationsManagementControllerGetByProvider200Response._();
 
-  factory IntegrationsManagementControllerGetByProvider200Response([
-    void updates(
-      IntegrationsManagementControllerGetByProvider200ResponseBuilder b,
-    ),
-  ]) = _$IntegrationsManagementControllerGetByProvider200Response;
+  factory IntegrationsManagementControllerGetByProvider200Response(
+      [void updates(
+          IntegrationsManagementControllerGetByProvider200ResponseBuilder
+              b)]) = _$IntegrationsManagementControllerGetByProvider200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IntegrationsManagementControllerGetByProvider200ResponseBuilder b,
-  ) => b;
+          IntegrationsManagementControllerGetByProvider200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<IntegrationsManagementControllerGetByProvider200Response>
-  get serializer =>
-      _$IntegrationsManagementControllerGetByProvider200ResponseSerializer();
+      get serializer =>
+          _$IntegrationsManagementControllerGetByProvider200ResponseSerializer();
 }
 
 class _$IntegrationsManagementControllerGetByProvider200ResponseSerializer
     implements
         PrimitiveSerializer<
-          IntegrationsManagementControllerGetByProvider200Response
-        > {
+            IntegrationsManagementControllerGetByProvider200Response> {
   @override
   final Iterable<Type> types = const [
     IntegrationsManagementControllerGetByProvider200Response,
-    _$IntegrationsManagementControllerGetByProvider200Response,
+    _$IntegrationsManagementControllerGetByProvider200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$IntegrationsManagementControllerGetByProvider200ResponseSerializer
     IntegrationsManagementControllerGetByProvider200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$IntegrationsManagementControllerGetByProvider200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required IntegrationsManagementControllerGetByProvider200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

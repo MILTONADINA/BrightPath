@@ -116,7 +116,9 @@ export interface ClientOutcome {
 const outcome = (
   kind: ClientOutcomeKind,
   client_transition: ErrorClientTransition,
-  extra: Partial<Pick<ClientOutcome, 'code' | 'correlation_id' | 'details'>> = {},
+  extra: Partial<
+    Pick<ClientOutcome, 'code' | 'correlation_id' | 'details'>
+  > = {},
 ): ClientOutcome => ({
   kind,
   client_transition,
@@ -194,11 +196,7 @@ export function classifyClientAnswer(
 // ------------------------------------------------- intent transitions (FR-006)
 
 export type IntentState =
-  | 'queued'
-  | 'syncing'
-  | 'conflict'
-  | 'indeterminate'
-  | 'attention';
+  'queued' | 'syncing' | 'conflict' | 'indeterminate' | 'attention';
 
 export type IntentNextAction =
   | 'retry_now'

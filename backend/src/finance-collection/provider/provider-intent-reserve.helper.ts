@@ -45,7 +45,12 @@ export async function reserveProviderIntent(
   try {
     return await prisma.$transaction(async (tx) => {
       await lockFinanceTenantWriter(tx, tenantId);
-      const replay = await findIntentReplay(tx, tenantId, args.scope, args.intentId);
+      const replay = await findIntentReplay(
+        tx,
+        tenantId,
+        args.scope,
+        args.intentId,
+      );
       if (replay) {
         assertSameIntent(replay.semantic_digest, args.digest);
         return replay;
@@ -53,7 +58,10 @@ export async function reserveProviderIntent(
       const obligation = await loadProviderObligation(tx, {
         tenantId,
         invoiceId: args.invoiceId,
-        scope: { tenantWide: false, organizationIds: [admission.organization_id] },
+        scope: {
+          tenantWide: false,
+          organizationIds: [admission.organization_id],
+        },
       });
       assertSameCurrency(obligation.currency, admission.currency);
       if (obligation.headroom.lte(0)) {

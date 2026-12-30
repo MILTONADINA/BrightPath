@@ -23,8 +23,8 @@ import { useProfileEvidenceCells } from "@/hooks/cohort-profiles/useProfileEvide
 import {
   OnlineOnlyNotice,
   ProfileEvidenceGate,
-  profileLine,
 } from "@/components/cohort-profiles/ProfileEvidenceGate";
+import { profileLine } from "@/components/cohort-profiles/ProfileEvidenceGate.helpers";
 import { EvidenceStatusChip } from "@/components/cohort-profiles/EvidenceStatusChip";
 import {
   EvidenceCellTable,

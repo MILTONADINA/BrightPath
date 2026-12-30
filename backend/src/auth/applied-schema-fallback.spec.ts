@@ -199,6 +199,9 @@ describe('session-bound re-auth proof survives the unapplied migration [PENDING 
   it('RecentReauthGuard admits a fresh proof and refuses the rest with the typed 403 step-up, never 500', async () => {
     const guard = new RecentReauthGuard(prisma);
     const context = {
+      // Nest always names the controller and handler; the guard routes on both.
+      getClass: () => ({ name: 'ReauthProbeController' }),
+      getHandler: () => ({ name: 'probe' }),
       switchToHttp: () => ({
         getRequest: () => ({
           user: { sub: USER, tenant_id: TENANT, sessionId: SESSION },
@@ -257,7 +260,9 @@ describe('MfaPolicyGuard authorises without user_mfa.version', () => {
       },
     };
     // The elevation table is not applied yet on this database.
-    prisma.$queryRaw.mockRejectedValue(new MissingRelation('auth_mfa_elevations'));
+    prisma.$queryRaw.mockRejectedValue(
+      new MissingRelation('auth_mfa_elevations'),
+    );
     guard = new MfaPolicyGuard(
       {
         getAllAndOverride: jest.fn().mockReturnValue(false),
@@ -321,6 +326,8 @@ describe('SupabaseStrategy auto-unlock survives the dropped profiles.school_id',
     access_grants: { findMany: jest.fn().mockResolvedValue([]) },
     access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     tenant_security_settings: { findUnique: jest.fn().mockResolvedValue(null) },
+    // SEC-005 / F5: the provider factor-existence read; no verified factor.
+    $queryRaw: jest.fn().mockResolvedValue([{ has_verified_factor: false }]),
     user_sessions: {
       findMany: jest.fn().mockResolvedValue([]),
       upsert: jest.fn().mockResolvedValue({}),
@@ -330,7 +337,9 @@ describe('SupabaseStrategy auto-unlock survives the dropped profiles.school_id',
     user_roles: { findMany: jest.fn().mockResolvedValue([]) },
     organizations: { findFirst: jest.fn().mockResolvedValue(null) },
     public_users: {
-      findFirst: jest.fn().mockResolvedValue({ status: 'active', deleted_at: null }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ status: 'active', deleted_at: null }),
     },
   };
 
@@ -378,10 +387,16 @@ describe('BPA-SESSION-CUSTODY D3 retired credential columns on the schema-fallba
   it('BPA-SESSION-CUSTODY D3 BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001: redacted inventory, rehearsed removal and restore, no secret in receipts', () => {
     const files = list34(__dirname)
       .filter((f) => f.endsWith('.ts'))
-      .map((f) => ({ path: `backend/src/auth/${f}`, content: read34(join34(__dirname, f), 'utf8') }));
+      .map((f) => ({
+        path: `backend/src/auth/${f}`,
+        content: read34(join34(__dirname, f), 'utf8'),
+      }));
     files.push({
       path: 'backend/src/common/applied-schema-selects.ts',
-      content: read34(join34(__dirname, '..', 'common', 'applied-schema-selects.ts'), 'utf8'),
+      content: read34(
+        join34(__dirname, '..', 'common', 'applied-schema-selects.ts'),
+        'utf8',
+      ),
     });
     expect(scan34(files)).toEqual([]);
     const canary = 'd3-canary-JBSWY3DPEHPK3PXP';
@@ -391,8 +406,18 @@ describe('BPA-SESSION-CUSTODY D3 retired credential columns on the schema-fallba
       tableRlsEnabled: true,
       canaries: [canary],
       facts: [
-        { column: 'password_hash', present: false, nonNullCount: null, privileges: [] },
-        { column: 'two_factor_secret', present: false, nonNullCount: null, privileges: [] },
+        {
+          column: 'password_hash',
+          present: false,
+          nonNullCount: null,
+          privileges: [],
+        },
+        {
+          column: 'two_factor_secret',
+          present: false,
+          nonNullCount: null,
+          privileges: [],
+        },
       ],
     });
     expect(receipt.threat.assessment).toBe('ABSENT');

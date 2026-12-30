@@ -8,19 +8,17 @@ import { hireEffects } from '../common/graph-employment-relationships-policy-hel
 import {
   type EmploymentTx,
   loadLeafStaff,
-  loadScopedEmployment,
   mapEmploymentWriteError,
   replayOrRefuse,
   SERIALIZABLE,
   writeEmploymentAudit,
 } from './employment-relationships.helper';
 import {
-  appendEmploymentVersion,
   assertEmploymentTerms,
   employmentPeriod,
-  employmentVersionConflict,
   employmentVersionData,
 } from './employment-relationships-terms.helper';
+import { appendVersionIn } from './employment-relationships-version.helper';
 import type {
   EmploymentRelationshipsCreateDto,
   EmploymentRelationshipsVersionDto,
@@ -62,7 +60,8 @@ export class EmploymentRelationshipsTermsService {
   ) {
     try {
       return await this.prisma.$transaction(
-        (tx) => this.versionIn(tx, tenantId, scope, employmentId, dto, actorId),
+        (tx) =>
+          appendVersionIn(tx, tenantId, scope, employmentId, dto, actorId),
         SERIALIZABLE,
       );
     } catch (error) {
@@ -78,7 +77,11 @@ export class EmploymentRelationshipsTermsService {
     actorId: string,
   ) {
     const replay = await tx.hr_employments.findFirst({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id, ...requiredOrganizationRecordScopeWhere(scope) },
+      where: {
+        tenant_id: tenantId,
+        intent_id: dto.intent_id,
+        ...requiredOrganizationRecordScopeWhere(scope),
+      },
     });
     if (replay) {
       return replayOrRefuse(
@@ -87,7 +90,13 @@ export class EmploymentRelationshipsTermsService {
           replay.organization_id === dto.organization_id,
       );
     }
-    const staff = await loadLeafStaff(tx, tenantId, scope, dto.staff_id, dto.organization_id);
+    const staff = await loadLeafStaff(
+      tx,
+      tenantId,
+      scope,
+      dto.staff_id,
+      dto.organization_id,
+    );
     const period = employmentPeriod(dto.effective_from, dto.effective_to);
     await assertEmploymentTerms(tx, {
       tenantId,
@@ -125,7 +134,11 @@ export class EmploymentRelationshipsTermsService {
       }),
     });
     await tx.hr_employments.updateMany({
-      where: { id: employment.id, tenant_id: tenantId, organization_id: employment.organization_id },
+      where: {
+        id: employment.id,
+        tenant_id: tenantId,
+        organization_id: employment.organization_id,
+      },
       data: { current_version_id: version.id },
     });
     await writeEmploymentAudit(tx, {
@@ -142,55 +155,5 @@ export class EmploymentRelationshipsTermsService {
       employment: { ...employment, current_version_id: version.id },
       access_granted: hireEffects(null).grantsCreated.length > 0,
     };
-  }
-
-  private async versionIn(
-    tx: EmploymentTx,
-    tenantId: string,
-    scope: ActorOrganizationScope,
-    employmentId: string,
-    dto: EmploymentRelationshipsVersionDto,
-    actorId: string,
-  ) {
-    const replay = await tx.hr_employment_versions.findFirst({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id, ...requiredOrganizationRecordScopeWhere(scope) },
-    });
-    if (replay) {
-      return replayOrRefuse(
-        replay,
-        replay.employment_id === employmentId &&
-          replay.version === dto.expected_version + 1,
-      );
-    }
-    const employment = await loadScopedEmployment(tx, tenantId, scope, employmentId);
-    if (employment.current_version !== dto.expected_version) {
-      throw employmentVersionConflict();
-    }
-    const period = employmentPeriod(dto.effective_from, dto.effective_to);
-    await assertEmploymentTerms(tx, {
-      tenantId,
-      organizationId: employment.organization_id,
-      staffId: employment.staff_id,
-      period,
-      proof: dto,
-      excludeEmploymentId: employment.id,
-    });
-    const version = await appendEmploymentVersion(tx, {
-      tenantId,
-      employment,
-      period,
-      dto,
-      actorId,
-    });
-    await writeEmploymentAudit(tx, {
-      tenantId,
-      organizationId: employment.organization_id,
-      actorId,
-      action: 'employment.version',
-      resourceType: 'hr_employment',
-      resourceId: employment.id,
-      changes: { version: version.version, prior_version_id: employment.current_version_id },
-    });
-    return version;
   }
 }

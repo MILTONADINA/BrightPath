@@ -91,7 +91,8 @@ export function assertSyncOfflinePackAdmitted(
   profile: OfflineBoundaryProfile = FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY,
 ): void {
   const admitted =
-    pwaRegistrationAllowed(profile) || nativeOfflineOperationIds(profile).length > 0;
+    pwaRegistrationAllowed(profile) ||
+    nativeOfflineOperationIds(profile).length > 0;
   assertOfflineOperationAdmitted(admitted, SYNC_OFFLINE_PACK_OPERATION);
 }
 
@@ -104,7 +105,9 @@ const DISABLED_404 =
  * holds one description, so the push variant documents both meanings and must
  * be placed ABOVE @ApiSyncPushBody() (applied last, so it is the one kept).
  */
-export const ApiSyncOperationDisabled = (route: 'push' | 'plain' = 'plain'): MethodDecorator =>
+export const ApiSyncOperationDisabled = (
+  route: 'push' | 'plain' = 'plain',
+): MethodDecorator =>
   ApiResponse({
     status: 404,
     description:

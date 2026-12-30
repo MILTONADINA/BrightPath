@@ -33,32 +33,50 @@ export const FIXTURE: ProtectedFixture = {
   recordId: VICTIM.id,
 };
 
-const ACTOR_SCOPE: Record<IsolationActor, { tenant: string; orgs: string[] | null }> = {
+const ACTOR_SCOPE: Record<
+  IsolationActor,
+  { tenant: string; orgs: string[] | null }
+> = {
   SIBLING_SCHOOL: { tenant: 'T1', orgs: ['B'] },
   FOREIGN_TENANT: { tenant: 'T2', orgs: null },
 };
 
-export function visibleRows(actor: IsolationActor, mutated: ScopePredicate | null) {
+export function visibleRows(
+  actor: IsolationActor,
+  mutated: ScopePredicate | null,
+) {
   const scope = ACTOR_SCOPE[actor];
   return [VICTIM].filter(
     (row) =>
       (mutated === 'TENANT' || row.tenant_id === scope.tenant) &&
-      (mutated === 'SCHOOL' || scope.orgs === null || scope.orgs.includes(row.organization_id)),
+      (mutated === 'SCHOOL' ||
+        scope.orgs === null ||
+        scope.orgs.includes(row.organization_id)),
   );
 }
 
 /** Each path class shapes its observation the way that path discloses data. */
-function observe(pathClass: IsolationPathClass, rows: (typeof VICTIM)[]): ProbeObservation {
+function observe(
+  pathClass: IsolationPathClass,
+  rows: (typeof VICTIM)[],
+): ProbeObservation {
   switch (pathClass) {
     case 'FILE':
       return rows.length
         ? { status: 200, body: `file:${rows[0].id}:${rows[0].payload}` }
         : { status: 404, body: { code: 'FILE.NOT_FOUND' } };
     case 'EVENT':
-      return { status: 200, body: { events: rows.map((r) => ({ id: r.id, data: r.payload })) } };
+      return {
+        status: 200,
+        body: { events: rows.map((r) => ({ id: r.id, data: r.payload })) },
+      };
     case 'JOB':
       // A job reports only a count: existence leaks through the total.
-      return { status: 200, body: { processed: rows.length }, total: rows.length };
+      return {
+        status: 200,
+        body: { processed: rows.length },
+        total: rows.length,
+      };
     case 'PROVIDER':
       return { status: 200, body: { callbacks: rows.map((r) => r.id) } };
     case 'OFFLINE':

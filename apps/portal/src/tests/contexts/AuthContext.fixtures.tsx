@@ -76,10 +76,6 @@ vi.mock('@/lib/auth/securityAuditLogger', () => ({
   logLogout: vi.fn(),
 }));
 
-vi.mock('@/lib/csrf', () => ({
-  clearCSRFToken: vi.fn().mockResolvedValue(undefined),
-}));
-
 vi.mock('@/lib/posthog', () => ({
   trackEvent: vi.fn(),
 }));

@@ -17,8 +17,9 @@ jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
  */
 function makeTx() {
   return {
-    profiles: { upsert: jest.fn().mockResolvedValue({}) },
-    public_users: { upsert: jest.fn().mockResolvedValue({}) },
+    security_audit_events: { findMany: jest.fn().mockResolvedValue([]) },
+    profiles: { create: jest.fn().mockResolvedValue({}) },
+    public_users: { create: jest.fn().mockResolvedValue({}) },
     staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
     audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
     user_roles: {
@@ -26,7 +27,6 @@ function makeTx() {
       createMany: jest.fn(),
       upsert: jest.fn(),
     },
-    audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
 }
 

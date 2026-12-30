@@ -122,15 +122,17 @@ export interface SensitiveAttachmentDecision {
   defects: { defect: SensitiveAttachmentDefect; field?: string }[];
 }
 
-function declarationComplete(d: SensitiveFieldDeclaration | undefined): boolean {
+function declarationComplete(
+  d: SensitiveFieldDeclaration | undefined,
+): boolean {
   return Boolean(
     d &&
-      d.purpose?.trim() &&
-      d.retention?.trim() &&
-      d.currentAuthorityRead?.trim() &&
-      Array.isArray(d.recipients) &&
-      d.recipients.length > 0 &&
-      d.recipients.every((r) => typeof r === 'string' && r.trim() !== ''),
+    d.purpose?.trim() &&
+    d.retention?.trim() &&
+    d.currentAuthorityRead?.trim() &&
+    Array.isArray(d.recipients) &&
+    d.recipients.length > 0 &&
+    d.recipients.every((r) => typeof r === 'string' && r.trim() !== ''),
   );
 }
 
@@ -140,7 +142,10 @@ function authorizationDefects(
   const auth = req.attachmentAuthorization;
   if (!auth) return [{ defect: 'CONFIRM_ALONE' }];
   const out: SensitiveAttachmentDecision['defects'] = [];
-  if (!req.confirmedAt || auth.issuedAt.getTime() <= req.confirmedAt.getTime()) {
+  if (
+    !req.confirmedAt ||
+    auth.issuedAt.getTime() <= req.confirmedAt.getTime()
+  ) {
     out.push({ defect: 'AUTHORIZATION_NOT_AFTER_CONFIRM' });
   }
   if (

@@ -6,7 +6,8 @@
  * The V1 effectful HTTP routes are derived, not hand-picked: every
  * RELEASE_CATALOGUE_ENTRIES binding whose requirement is a FIRST_SCHOOL list A
  * row and whose effect class is not NONE. The list is pinned below so a new or
- * removed effect fails this spec. For EACH route, the compiled handler is found
+ * removed effect fails this spec. Ceremony bindings are classified separately
+ * below. For EACH V1 principal-fenced route, the compiled handler is found
  * in the real AppModule graph and its own decorator metadata is read with the
  * real Nest Reflector:
  *
@@ -37,12 +38,14 @@ import { APP_GUARD, Reflector } from '@nestjs/core';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { ErrorCode } from '../common/errors/error-codes';
 import { IS_PUBLIC_KEY } from '../auth/public.decorator';
+import { BFF_ROUTE_MODE_KEY } from '../auth/bff-route-mode.decorator';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../common/decorators/release-authority-probe.decorator';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
 import { handlerBindings } from '../release-catalogue/release-catalogue-binding.helper';
 import {
   LIST_A_OPERATION_IDS,
+  STAFF_ASSIST_OPERATION_IDS,
   rolesHolding,
   type RoleCapability,
 } from '../auth/role-grants/first-school-role.catalogue';
@@ -57,6 +60,8 @@ import { FinanceAdjustmentsAdmissionGuard } from '../finance-adjustments/finance
 import { LocalePolicyCapabilityGuard } from '../locale-policy/locale-policy-capability.guard';
 import { LocalePolicyCapabilityService } from '../locale-policy/locale-policy-capability.service';
 import { RoleGrantsController } from '../auth/role-grants/role-grants.controller';
+import { RecoveryCeremonyController } from '../auth/web-ceremonies/recovery-ceremony.controller';
+import { WebSessionMfaCeremonyController } from '../auth/web-ceremonies/mfa-ceremony.controller';
 import { AuditSearchAuthorityGuard } from '../audit/audit-search-authority.guard';
 import {
   LIFECYCLE_BOUNDARY_KEY,
@@ -102,10 +107,24 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
   ],
   ['BP-PAYMENT-REVERSAL-001', 'POST /api/v1/finance/reversals'],
   ['BP-PAYMENT-REVERSAL-001', 'POST /api/v1/finance/reversals/:id/decision'],
+  [
+    'BP-SAAS-ACTIVATE-001',
+    'POST /api/v1/platform/tenants/:tenantId/subscriptions',
+  ],
+  // OWNER-INVITE-002: the platform operator's tenant-administrator invitation.
+  [
+    'BP-INVITATION-ISSUE-001',
+    'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
+  ],
   ['BP-INVITATION-ISSUE-001', 'POST /api/v1/identity/invitations'],
   ['BP-INVITATION-REVOKE-001', 'POST /api/v1/identity/invitations/:id/revoke'],
   ['BP-GRANT-ISSUE-001', 'POST /api/v1/access/role-grants'],
   ['BP-GRANT-REVOKE-001', 'POST /api/v1/access/role-grants/:id/revocations'],
+  [
+    'BP-LEARNER-ONBOARD-001',
+    'POST /api/v1/schools/:organizationId/learner-onboarding',
+  ],
+  ['BP-ACADEMIC-CALENDAR-001', 'POST /api/v1/academic/calendar-years'],
   ['BP-ACADEMIC-CALENDAR-001', 'POST /api/v1/academic/calendars'],
   ['BP-ACADEMIC-CALENDAR-001', 'POST /api/v1/academic/calendars/:id/publish'],
   ['BP-ACADEMIC-LEVEL-001', 'POST /api/v1/academic/level-structures'],
@@ -136,6 +155,13 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
     'BP-ACADEMIC-ASSIGNMENT-001',
     'POST /api/v1/academic/assignments/:assignmentKey/end',
   ],
+  // Row 21 prerequisite authorize, 2026-12-11 delegated decision (not owner-signed).
+  ['BP-ENROLMENT-CREATE-001', 'POST /api/v1/enrolment-prerequisite-policies'],
+  [
+    'BP-ENROLMENT-CREATE-001',
+    'POST /api/v1/enrolment-prerequisite-policies/:id/publish',
+  ],
+  ['BP-ENROLMENT-CREATE-001', 'POST /api/v1/enrolment-prerequisites'],
   ['BP-ENROLMENT-CREATE-001', 'POST /api/v1/enrolment-memberships'],
   ['BP-PROGRESSION-WITHDRAW-001', 'POST /api/v1/enrollments/:id/withdraw'],
   ['BP-ATTENDANCE-POLICY-001', 'POST /api/v1/attendance/policies'],
@@ -163,6 +189,84 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
     'BP-GRADE-WITHDRAW-001',
     'POST /api/v1/academic-publication/grades/:versionId/withdrawal',
   ],
+  // Rows 30, 32, 33: the grade writes behind the listed read-backs.
+  [
+    'BP-GRADE-DRAFT-001',
+    'PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId',
+  ],
+  [
+    'BP-GRADE-APPROVE-001',
+    'POST /api/v1/academic-publication/grades/:versionId/decision',
+  ],
+  [
+    'BP-GRADE-PUBLISH-001',
+    'POST /api/v1/academic-publication/grades/:versionId/publication',
+  ],
+  // Row 55, the separate enrolment batch (PRODUCT_SPEC BP-ENROLMENT-BATCH-001).
+  ['BP-ENROLMENT-BATCH-001', 'POST /api/v1/enrolment-batches'],
+  ['BP-ENROLMENT-BATCH-001', 'POST /api/v1/enrolment-batches/:batchId/commit'],
+  ['BP-ENROLMENT-BATCH-001', 'POST /api/v1/enrolment-batches/:batchId/cancel'],
+  // f72f82cb42 catalogued these existing operator transitions. Including them
+  // here runs every lifecycle/principal fence proof over both handlers too.
+  [
+    'BP-TENANT-RESTRICT-001',
+    'POST /api/v1/platform/tenants/:tenantId/restrictions',
+  ],
+  [
+    'BP-TENANT-RESTRICT-001',
+    'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
+  ],
+];
+
+/**
+ * List A effect-bearing bindings that run BEFORE any principal exists (ADR-007
+ * A5 setup completion from an invitation link). With no principal there is no
+ * tenant for the global LifecycleBoundaryGuard to read, so the route is @Public
+ * by design and is registered only while the BFF ceremony switches are on. Its
+ * lifecycle fence is the acceptance transaction itself: acceptIdentityInvitation
+ * re-reads the invitation tenant through tenantAcceptsInvitations ->
+ * evaluateLifecycleBoundary (the guard's own rule), proven behaviourally by
+ * platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts ("a tenant
+ * restricted after issue refuses acceptance inside the transaction").
+ */
+const PRE_PRINCIPAL_EFFECTFUL_ROUTES: ReadonlyArray<
+  readonly [string, string, typeof RecoveryCeremonyController, 'completeSetup']
+> = [
+  [
+    'BP-INVITATION-ACCEPT-001',
+    'POST /api/v1/auth/web-session/setup/complete',
+    RecoveryCeremonyController,
+    'completeSetup',
+  ],
+];
+
+/**
+ * INV-SEC-269 / ADR-005: authenticated BFF factor ceremonies, registered only
+ * while the ceremony switches are on. Resolve their executable handlers
+ * explicitly rather than through the default AppModule walk. These routes
+ * deliberately skip idempotency: replay safety uses the enrolment intent and
+ * single-use binding CAS, not the V1 principal-fenced route contract.
+ */
+const AUTHENTICATED_BFF_CEREMONY_EFFECTFUL_ROUTES: ReadonlyArray<
+  readonly [
+    string,
+    string,
+    typeof WebSessionMfaCeremonyController,
+    'enroll' | 'replace',
+  ]
+> = [
+  [
+    'BP-IDENTITY-MFA-001',
+    'POST /api/v1/auth/web-session/mfa/enroll',
+    WebSessionMfaCeremonyController,
+    'enroll',
+  ],
+  [
+    'BP-IDENTITY-MFA-001',
+    'POST /api/v1/auth/web-session/mfa/replace',
+    WebSessionMfaCeremonyController,
+    'replace',
+  ],
 ];
 
 /**
@@ -172,8 +276,6 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
  * the catalogue is not yet total for list A (G2.1).
  */
 const UNCATALOGUED_LIST_A_CAPABILITY_ROUTES: readonly string[] = [
-  'POST /api/v1/academic-publication/grades/:versionId/decision',
-  'POST /api/v1/academic-publication/grades/:versionId/publication',
   'POST /api/v1/academic-publication/policy/drafts',
   'POST /api/v1/academic-publication/policy/drafts/:id/sign',
   'POST /api/v1/academic/assessment-policies',
@@ -185,16 +287,26 @@ const UNCATALOGUED_LIST_A_CAPABILITY_ROUTES: readonly string[] = [
   'POST /api/v1/enrollments/batches/:batchId/cancel',
   'POST /api/v1/enrollments/batches/:batchId/commit',
   'POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede',
-  'POST /api/v1/enrolment-prerequisites',
   'POST /api/v1/finance/payment-reversals/:id/approve',
   'POST /api/v1/finance/payment-reversals/:id/reject',
   'POST /api/v1/finance/payments/:id/reversals',
   'POST /api/v1/imports/staff/assign-class-teacher',
-  'POST /api/v1/schools/:organizationId/learner-onboarding',
   'POST /api/v1/security/sessions/:userId/revoke-all',
   'POST /api/v1/timetables/assign-teacher',
-  'PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId',
 ];
+
+/** INV-SEC-221 / INV-AUTHZ-154: not list A, but still subject to every fence. */
+const STAFF_ASSIST_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> =
+  [
+    [
+      'BP-INVITATION-REISSUE-001',
+      'POST /api/v1/identity/invitations/:id/reissue',
+    ],
+    [
+      'BP-IDENTITY-RECOVERY-ASSIST-001',
+      'POST /api/v1/identity/users/:userId/recovery-link',
+    ],
+  ];
 
 /** Guards that decide authority from CURRENT role grants on every request. */
 const CURRENT_GRANT_GUARDS: readonly unknown[] = [
@@ -205,6 +317,30 @@ const CURRENT_GRANT_GUARDS: readonly unknown[] = [
   // Extends SchoolCapabilityGuard for tenant principals; the operator lane
   // reads live platform grants (livePlatformRoleGrants).
   AuditSearchAuthorityGuard,
+];
+
+/**
+ * Platform control-plane effects whose CURRENT-grant decision is made in the
+ * service on every request rather than by a guard. Exact list; each entry names
+ * where the live grant is read and the behavioural proofs.
+ *  - administrator invitation (OWNER-INVITE-002): issue reads livePlatformRoleGrants
+ *    in platform-administrator-invitation.helper.ts; proven by
+ *    platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts FR-025
+ *    (a non-operator is refused before any row) and FR-019 (an operator who lost
+ *    the platform grant cannot complete the invitation).
+ */
+const IN_SERVICE_CURRENT_GRANT_ROUTES: readonly string[] = [
+  // The handler calls TenancyLifecycleAuthority.assert('saas.activate') before
+  // SubscriptionActivationService; tenancy-lifecycle-controllers.cov.spec.ts
+  // asserts the authority call and subscription-activation-entitlement.FR-006
+  // proves missing-grant refusal before any offer read or activation write.
+  'POST /api/v1/platform/tenants/:tenantId/subscriptions',
+  'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
+  // Both handlers call TenancyLifecycleAuthority.assert before the writer;
+  // role-grant-module-adapters.spec.ts proves the live platform grant source,
+  // and tenancy-lifecycle-controllers.cov.spec.ts proves both denial paths.
+  'POST /api/v1/platform/tenants/:tenantId/restrictions',
+  'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
 ];
 
 type Route = {
@@ -277,7 +413,8 @@ beforeAll(() => {
       }
     }
   }
-  const catalogued = V1_EFFECTFUL_ROUTES.map(([requirement, binding]) => {
+  const effectful = [...V1_EFFECTFUL_ROUTES, ...STAFF_ASSIST_EFFECTFUL_ROUTES];
+  const catalogued = effectful.map(([requirement, binding]) => {
     const hits = byBinding.get(binding) ?? [];
     if (hits.length !== 1)
       throw new Error(`${binding}: ${hits.length} compiled handlers`);
@@ -373,7 +510,93 @@ describe('PREFLIGHT G2.6 the V1 effectful route set', () => {
         e.effect_class !== 'NONE' &&
         /^[A-Z]+ \//.test(e.binding),
     ).map((e) => [e.requirement_id, e.binding]);
-    expect(derived).toEqual(V1_EFFECTFUL_ROUTES);
+    // Every derived binding is pinned in exactly one list, in catalogue order.
+    const prePrincipal = new Set(
+      PRE_PRINCIPAL_EFFECTFUL_ROUTES.map((r) => r[1]),
+    );
+    const authenticatedCeremonies = new Set(
+      AUTHENTICATED_BFF_CEREMONY_EFFECTFUL_ROUTES.map((r) => r[1]),
+    );
+    const allPins = [
+      ...V1_EFFECTFUL_ROUTES,
+      ...PRE_PRINCIPAL_EFFECTFUL_ROUTES,
+      ...AUTHENTICATED_BFF_CEREMONY_EFFECTFUL_ROUTES,
+    ];
+    for (const [, binding] of derived) {
+      expect(allPins.filter((r) => r[1] === binding)).toHaveLength(1);
+    }
+    expect(
+      derived.filter(
+        ([, b]) => !prePrincipal.has(b) && !authenticatedCeremonies.has(b),
+      ),
+    ).toEqual(V1_EFFECTFUL_ROUTES);
+    expect(derived.filter(([, b]) => prePrincipal.has(b))).toEqual(
+      PRE_PRINCIPAL_EFFECTFUL_ROUTES.map(([requirement, binding]) => [
+        requirement,
+        binding,
+      ]),
+    );
+    expect(derived.filter(([, b]) => authenticatedCeremonies.has(b))).toEqual(
+      AUTHENTICATED_BFF_CEREMONY_EFFECTFUL_ROUTES.map(
+        ([requirement, binding]) => [requirement, binding],
+      ),
+    );
+  });
+
+  it('each pre-principal effect binding is one public ceremony handler, outside the principal fences by design', () => {
+    for (const [
+      ,
+      binding,
+      controller,
+      method,
+    ] of PRE_PRINCIPAL_EFFECTFUL_ROUTES) {
+      const handler = controller.prototype[method];
+      expect(handlerBindings(controller, handler)).toEqual([binding]);
+      expect(
+        reflector.getAllAndOverride(IS_PUBLIC_KEY, [handler, controller]),
+      ).toBe(true);
+      // Never also pinned as a principal-fenced route.
+      expect(V1_EFFECTFUL_ROUTES.map((r) => r[1])).not.toContain(binding);
+    }
+  });
+
+  it('each authenticated BFF ceremony effect binding is one principal-only handler, separate from the other fence lists', () => {
+    for (const [
+      ,
+      binding,
+      controller,
+      method,
+    ] of AUTHENTICATED_BFF_CEREMONY_EFFECTFUL_ROUTES) {
+      const handler = controller.prototype[method];
+      const handlers = discoverReleaseControllers([controller]).flatMap((d) =>
+        d.handlers.filter((h) =>
+          handlerBindings(d.metatype, h).includes(binding),
+        ),
+      );
+      expect(handlers).toEqual([handler]);
+      expect(handlerBindings(controller, handler)).toEqual([binding]);
+      expect(
+        reflector.getAllAndOverride(BFF_ROUTE_MODE_KEY, [handler, controller]),
+      ).toBe('principal');
+      expect(
+        reflector.getAllAndOverride(IS_PUBLIC_KEY, [handler, controller]),
+      ).not.toBe(true);
+      expect(
+        guardsOf({ requirement: '', binding, controller, handler }),
+      ).toContain(SupabaseGuard);
+      expect(PRE_PRINCIPAL_EFFECTFUL_ROUTES.map((r) => r[1])).not.toContain(
+        binding,
+      );
+      expect(V1_EFFECTFUL_ROUTES.map((r) => r[1])).not.toContain(binding);
+    }
+  });
+
+  it('pins the separate staff-assist bindings without losing their lifecycle and revocation proofs', () => {
+    const staffAssist = new Set<string>(STAFF_ASSIST_OPERATION_IDS);
+    const derived = RELEASE_CATALOGUE_ENTRIES.filter(
+      (e) => staffAssist.has(e.requirement_id) && e.effect_class !== 'NONE',
+    ).map((e) => [e.requirement_id, e.binding]);
+    expect(derived).toEqual(STAFF_ASSIST_EFFECTFUL_ROUTES);
   });
 
   it('the uncatalogued mutating list A capability handlers are pinned and also fenced below', () => {
@@ -381,7 +604,9 @@ describe('PREFLIGHT G2.6 the V1 effectful route set', () => {
       UNCATALOGUED_LIST_A_CAPABILITY_ROUTES,
     );
     expect(routes).toHaveLength(
-      V1_EFFECTFUL_ROUTES.length + UNCATALOGUED_LIST_A_CAPABILITY_ROUTES.length,
+      V1_EFFECTFUL_ROUTES.length +
+        STAFF_ASSIST_EFFECTFUL_ROUTES.length +
+        UNCATALOGUED_LIST_A_CAPABILITY_ROUTES.length,
     );
   });
 
@@ -416,7 +641,10 @@ describe('PREFLIGHT G2.6 the V1 effectful route set', () => {
         !guardsOf(r).some((g) => CURRENT_GRANT_GUARDS.includes(g)),
     );
     expect(unauthenticated.map((r) => r.binding)).toEqual([]);
-    expect(noCurrentGrant.map((r) => r.binding)).toEqual([]);
+    // Without a current-grant guard, only the pinned in-service routes, exactly.
+    expect(noCurrentGrant.map((r) => r.binding)).toEqual(
+      IN_SERVICE_CURRENT_GRANT_ROUTES,
+    );
   });
 });
 
@@ -576,9 +804,9 @@ describe('PREFLIGHT G2.6 grant revocation (BP-GRANT-REVOKE-001)', () => {
     }
   });
 
-  it('the shipped locale-policy capability source grants nothing (no grant can outlive revocation)', async () => {
+  it('the locale-policy capability source answers no school for an unlisted capability', async () => {
     await expect(
-      new LocalePolicyCapabilityService().organizationsWith(
+      new LocalePolicyCapabilityService({} as never).organizationsWith(
         TENANT_A,
         PRINCIPAL_A1,
         'x' as never,

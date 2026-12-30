@@ -20,7 +20,11 @@ describe('mutationResult', () => {
     const out = mutationResult(device as never, null, true);
     expect(out.replayed).toBe(true);
     expect(out.custody_event).toBeNull();
-    expect(out.device).toMatchObject({ id: 'dev-1', asset_tag: 'TAG-1', created_at: when.toISOString() });
+    expect(out.device).toMatchObject({
+      id: 'dev-1',
+      asset_tag: 'TAG-1',
+      created_at: when.toISOString(),
+    });
   });
 
   it('projects the custody event when one was written', () => {
@@ -35,6 +39,10 @@ describe('mutationResult', () => {
       actor_id: 'actor-1',
     };
     const out = mutationResult(device as never, event as never, false);
-    expect(out.custody_event).toMatchObject({ id: 'evt-1', to_custodian_id: 'person-1', effective_at: when.toISOString() });
+    expect(out.custody_event).toMatchObject({
+      id: 'evt-1',
+      to_custodian_id: 'person-1',
+      effective_at: when.toISOString(),
+    });
   });
 });

@@ -1,0 +1,33 @@
+FAIL src/auth/bff-error-catalogue.SEC-028.http.spec.ts
+  SEC-028 BFF refusal error-catalogue regression
+    ✓ control: browser metadata reaches DTO validation without credentials or provider effects (53 ms)
+    ✕ [SEC-028] missing Fetch Metadata stays forbidden but carries a registered error (7 ms)
+    ✓ SEC-028 validation keeps value-free typed fields for {} (8 ms)
+    ✓ SEC-028 validation keeps value-free typed fields for { email: 'staff@school.example', password: 'p', extra: true } (7 ms)
+    ✓ SEC-028 validation keeps value-free typed fields for { email: 'staff@school.example', password: 'p', role: 'ADMIN' } (5 ms)
+    ✓ [SEC-028] credential-less valid browser validation also carries a registered error (6 ms)
+
+  ● SEC-028 BFF refusal error-catalogue regression › [SEC-028] missing Fetch Metadata stays forbidden but carries a registered error
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      61 |     const body = res.body as { error: { code: string; message_key: string } };
+      62 |     const entry = registryEntryFor(body.error.code);
+    > 63 |     expect(entry).not.toBeNull();
+         |                       ^
+      64 |     expect(entry?.status).toBe(res.status);
+      65 |     expect(body.error.message_key).toBe(entry?.message_key);
+      66 |   });
+
+      at Object.<anonymous> (auth/bff-error-catalogue.SEC-028.http.spec.ts:63:23)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 5 passed, 6 total
+Snapshots:   0 total
+Time:        1.822 s
+Ran all test suites within paths "src/auth/bff-error-catalogue.SEC-028.http.spec.ts".
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --maxWorkers=2 --no-cache --runTestsByPath src/auth/bff-error-catalogue.SEC-028.http.spec.ts

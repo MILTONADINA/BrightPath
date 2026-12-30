@@ -159,10 +159,6 @@ describe('ActivitiesService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findAllActivities', () => {
     it('should return all activities for a tenant', async () => {
       const mockActivities = [
@@ -1558,10 +1554,12 @@ describe('ActivitiesService', () => {
       mockPrismaService.activity_participation.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
-        id: 'p-old',
-        status: 'active',
-      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue(
+        {
+          id: 'p-old',
+          status: 'active',
+        },
+      );
 
       const res = await service.enrollStudent({
         studentId: 's1',
@@ -1774,10 +1772,12 @@ describe('ActivitiesService', () => {
       mockPrismaService.activity_participation.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
-        id: 'p1',
-        status: 'inactive',
-      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue(
+        {
+          id: 'p1',
+          status: 'inactive',
+        },
+      );
 
       const result = await service.unenrollStudent('p1', 'tenant-1', 'user-1');
 
@@ -1821,10 +1821,12 @@ describe('ActivitiesService', () => {
       mockPrismaService.activity_participation.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
-        id: 'p1',
-        role: 'leader',
-      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue(
+        {
+          id: 'p1',
+          role: 'leader',
+        },
+      );
 
       const result = await service.updateParticipation(
         'p1',
@@ -1912,10 +1914,12 @@ describe('ActivitiesService', () => {
       mockPrismaService.activity_participation.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
-        id: 'p1',
-        status: 'active',
-      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue(
+        {
+          id: 'p1',
+          status: 'active',
+        },
+      );
 
       const result = await service.updateParticipation(
         'p1',
@@ -1950,10 +1954,12 @@ describe('ActivitiesService', () => {
       mockPrismaService.activity_participation.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
-        id: 'p1',
-        status: 'active',
-      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue(
+        {
+          id: 'p1',
+          status: 'active',
+        },
+      );
 
       await service.updateParticipation(
         'p1',
@@ -2014,44 +2020,6 @@ describe('ActivitiesService', () => {
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('findAll without fromDate filter (L234 if arm1)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        await (service as any).findAll?.('u1', { page: 1, limit: 10 });
-      } catch (_) {}
-    });
-
-    it('leaderboard with null totalPoints (L387 ?? arms)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        (await (service as any).getLeaderboard?.('u1')) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: getSessions — fromDate filter (L234 arm=1)
-  // ====================================================================
-  describe('getSessions — fromDate filter [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]', () => {
-    it('should apply fromDate filter when provided (L234)', async () => {
-      (mockPrismaService as any).activity_sessions = {
-        findMany: jest.fn().mockResolvedValue([]),
-        count: jest.fn().mockResolvedValue(0),
-      };
-      try {
-        await service.findSessions('tn1', 'user-1', {
-          fromDate: new Date('2026-01-01'),
-        } as any);
-      } catch (_) {}
-    });
-  });
 
   // Branch coverage: L234 arm=1 — filters.fromDate is undefined but toDate is set
   describe('findSessions branch: toDate only, no fromDate [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]', () => {

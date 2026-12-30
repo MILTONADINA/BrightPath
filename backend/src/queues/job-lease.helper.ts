@@ -71,7 +71,9 @@ export async function claimLeasedJobs(
   const scan = opts.tenantSharePercent ? Math.min(limit * 4, 400) : limit;
   const leaseSeconds = Math.max(1, Math.ceil(opts.leaseMs / 1000));
   return prisma.$transaction(async (tx) => {
-    const due = await tx.$queryRaw<Array<{ id: string; tenant_id: string | null }>>(Prisma.sql`
+    const due = await tx.$queryRaw<
+      Array<{ id: string; tenant_id: string | null }>
+    >(Prisma.sql`
       SELECT id, tenant_id
       FROM public.job_queue
       WHERE status = 'pending' AND run_after <= now()
@@ -108,17 +110,25 @@ export async function claimLeasedJobs(
 }
 
 /** Lock the row only if the caller still holds a live lease (DB clock). */
-async function assertLeaseInTx(tx: Db, jobId: string, token: string): Promise<void> {
+async function assertLeaseInTx(
+  tx: Db,
+  jobId: string,
+  token: string,
+  beforeEffect = false,
+): Promise<void> {
   const held = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
     SELECT id FROM public.job_queue
     WHERE id = ${jobId}::uuid
       AND lease_token = ${token}::uuid
       AND status IN ('processing', 'dispatching')
+      AND (${beforeEffect} = false OR (status = 'processing' AND (effect_state IS NULL OR effect_state = 'none')))
       AND lease_expires_at > now()
     FOR UPDATE
   `);
   if (held.length === 0) {
-    logger.warn(`metric=job_lease_lost_total job_id=${jobId} lease=${leaseTokenHash(token)}`);
+    logger.warn(
+      `metric=job_lease_lost_total job_id=${jobId} lease=${leaseTokenHash(token)}`,
+    );
     throw new JobLeaseLostError(jobId);
   }
 }
@@ -134,7 +144,11 @@ export async function fencedJobUpdate(
   extra?: (tx: Db) => Promise<void>,
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    await assertLeaseInTx(tx, job.id, job.lease_token);
+    // A live lease alone is not an unused effect marker. Re-entry under the
+    // same token must not send twice after dispatching has already committed.
+    const beforeEffect =
+      data.status === 'dispatching' && data.effect_state === 'dispatched';
+    await assertLeaseInTx(tx, job.id, job.lease_token, beforeEffect);
     await tx.job_queue.update({
       where: { id: job.id },
       data: { ...data, updated_at: new Date() },
@@ -150,7 +164,9 @@ export async function heartbeatLease(
   leaseMs: number,
 ): Promise<Date> {
   const secs = Math.max(1, Math.ceil(leaseMs / 1000));
-  const rows = await prisma.$queryRaw<Array<{ lease_expires_at: Date }>>(Prisma.sql`
+  const rows = await prisma.$queryRaw<
+    Array<{ lease_expires_at: Date }>
+  >(Prisma.sql`
     UPDATE public.job_queue
     SET lease_expires_at = now() + make_interval(secs => ${secs}), updated_at = now()
     WHERE id = ${job.id}::uuid

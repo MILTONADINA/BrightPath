@@ -1,5 +1,8 @@
 import { randomUUID } from 'crypto';
-import { approvedBatchDecisions, crashOnMembershipInsert } from './testing/learner-membership-batch-fixture';
+import {
+  approvedBatchDecisions,
+  crashOnMembershipInsert,
+} from './testing/learner-membership-batch-fixture';
 import { buildLearnerMembershipWorld } from './testing/learner-membership-world';
 
 /**
@@ -14,7 +17,10 @@ describe('US-22.5 batches keep independent per-learner outcomes under interrupti
     const restore = crashOnMembershipInsert(world, 21);
     await expect(
       world.batches.create(world.ids.tenant, world.ids.decider, {
-        items: items.map(({ decision_id, item_intent_id }) => ({ decision_id, item_intent_id })),
+        items: items.map(({ decision_id, item_intent_id }) => ({
+          decision_id,
+          item_intent_id,
+        })),
         intent_id: randomUUID(),
       }),
     ).rejects.toThrow();
@@ -26,12 +32,27 @@ describe('US-22.5 batches keep independent per-learner outcomes under interrupti
       .map((i) => `${i.item_intent_id}:${i.effect_id}`);
     expect(appliedBefore).toHaveLength(20);
 
-    const resumed = await world.batches.resume(world.ids.tenant, world.ids.decider, batchId);
-    expect(resumed.counts).toEqual({ succeeded: 45, failed: 5, skipped: 0, not_applied: 0 });
+    const resumed = await world.batches.resume(
+      world.ids.tenant,
+      world.ids.decider,
+      batchId,
+    );
+    expect(resumed.counts).toEqual({
+      succeeded: 45,
+      failed: 5,
+      skipped: 0,
+      not_applied: 0,
+    });
     expect(resumed.status).toBe('completed_with_failures');
-    const appliedAfter = resumed.items.filter((i) => i.outcome === 'succeeded').map((i) => `${i.item_intent_id}:${i.effect_id}`);
+    const appliedAfter = resumed.items
+      .filter((i) => i.outcome === 'succeeded')
+      .map((i) => `${i.item_intent_id}:${i.effect_id}`);
     expect(appliedAfter.slice(0, 20)).toEqual(appliedBefore);
-    expect(world.prisma.rows('learner_memberships').filter((m) => m.status === 'active')).toHaveLength(50);
+    expect(
+      world.prisma
+        .rows('learner_memberships')
+        .filter((m) => m.status === 'active'),
+    ).toHaveLength(50);
     expect(resumed.invoices_created).toBe(0);
   });
 });

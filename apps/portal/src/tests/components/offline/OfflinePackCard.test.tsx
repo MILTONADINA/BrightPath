@@ -58,13 +58,6 @@ const mockPack = {
 };
 
 describe('OfflinePackCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <OfflinePackCard pack={mockPack} onDownload={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders pack name', () => {
     wrap(<OfflinePackCard pack={mockPack} onDownload={vi.fn()} />);
     expect(screen.getByText('Math Curriculum Pack')).toBeTruthy();

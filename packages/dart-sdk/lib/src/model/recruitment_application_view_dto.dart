@@ -25,10 +25,8 @@ part 'recruitment_application_view_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentApplicationViewDto
     implements
-        Built<
-          RecruitmentApplicationViewDto,
-          RecruitmentApplicationViewDtoBuilder
-        > {
+        Built<RecruitmentApplicationViewDto,
+            RecruitmentApplicationViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -60,9 +58,9 @@ abstract class RecruitmentApplicationViewDto
 
   RecruitmentApplicationViewDto._();
 
-  factory RecruitmentApplicationViewDto([
-    void updates(RecruitmentApplicationViewDtoBuilder b),
-  ]) = _$RecruitmentApplicationViewDto;
+  factory RecruitmentApplicationViewDto(
+          [void updates(RecruitmentApplicationViewDtoBuilder b)]) =
+      _$RecruitmentApplicationViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentApplicationViewDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$RecruitmentApplicationViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentApplicationViewDto,
-    _$RecruitmentApplicationViewDto,
+    _$RecruitmentApplicationViewDto
   ];
 
   @override
@@ -111,10 +109,8 @@ class _$RecruitmentApplicationViewDtoSerializer
     yield r'fields';
     yield serializers.serialize(
       object.fields,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'duplicate_review_flag';
     yield serializers.serialize(
@@ -146,11 +142,9 @@ class _$RecruitmentApplicationViewDtoSerializer
     RecruitmentApplicationViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -196,10 +190,8 @@ class _$RecruitmentApplicationViewDtoSerializer
         case r'fields':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.fields.replace(valueDes);
           break;
@@ -213,9 +205,8 @@ class _$RecruitmentApplicationViewDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentApplicationViewDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(RecruitmentApplicationViewDtoStatusEnum),
           ) as RecruitmentApplicationViewDtoStatusEnum;
           result.status = valueDes;
           break;

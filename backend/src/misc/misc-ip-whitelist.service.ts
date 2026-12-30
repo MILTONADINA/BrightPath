@@ -70,7 +70,7 @@ export class MiscIpWhitelistService {
     });
     if (existing) {
       return this.prisma.ip_whitelist.update({
-        where: { id: existing.id },
+        where: { id: existing.id, tenant_id: tenantId },
         data: {
           description: dto.description ?? null,
           is_active: dto.is_active ?? true,
@@ -100,7 +100,7 @@ export class MiscIpWhitelistService {
       throw new NotFoundException('IP whitelist entry not found');
     }
     await this.prisma.ip_whitelist.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: { is_active: false, updated_at: new Date() },
     });
     return { success: true };

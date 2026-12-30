@@ -51,13 +51,16 @@ import type { ProviderMandateRevokeDto } from './dto/provider-mandate-revoke.dto
  * provider idempotency key, so a repeated revoke is a provider-side no-op.
  */
 export interface ProviderMandateRevokeAdapter {
-  revokeMandate(request: ProviderDispatchRequest): Promise<ProviderDispatchResult>;
+  revokeMandate(
+    request: ProviderDispatchRequest,
+  ): Promise<ProviderDispatchResult>;
 }
 
 export const supportsMandateRevoke = (
   adapter: ProviderOperationAdapter,
 ): adapter is ProviderOperationAdapter & ProviderMandateRevokeAdapter =>
-  typeof (adapter as Partial<ProviderMandateRevokeAdapter>).revokeMandate === 'function';
+  typeof (adapter as Partial<ProviderMandateRevokeAdapter>).revokeMandate ===
+  'function';
 
 const NOT_SENT: ProviderDispatchResult = {
   outcome: 'NOT_SENT',
@@ -67,7 +70,10 @@ const NOT_SENT: ProviderDispatchResult = {
 };
 
 const notFound = (): DomainException =>
-  new DomainException(ErrorCode.PROVIDER_OPERATION_NOT_FOUND, 'Operation not found');
+  new DomainException(
+    ErrorCode.PROVIDER_OPERATION_NOT_FOUND,
+    'Operation not found',
+  );
 
 /**
  * Feature 75 mandate revocation (SUCCEEDED -> REVOKED, the only transition the
@@ -98,10 +104,22 @@ export class ProviderMandateRevoker {
     id: string,
     dto: ProviderMandateRevokeDto,
   ): Promise<ProviderOperationView> {
-    const scope = actor.scope.tenantWide ? 'tenant-wide' : actor.scope.organizationIds;
-    const intent = await findScopedIntent(this.prisma, actor.tenantId, scope, id);
+    const scope = actor.scope.tenantWide
+      ? 'tenant-wide'
+      : actor.scope.organizationIds;
+    const intent = await findScopedIntent(
+      this.prisma,
+      actor.tenantId,
+      scope,
+      id,
+    );
     if (intent.operation !== 'MANDATE') throw notFound();
-    assertCapabilityInSchool(actor, this.grants, 'finance.mandate.revoke', intent.organization_id);
+    assertCapabilityInSchool(
+      actor,
+      this.grants,
+      'finance.mandate.revoke',
+      intent.organization_id,
+    );
     const effect = await findEffect(this.prisma, intent);
     if (!effect) throw notFound();
     if (intent.state === 'REVOKED') return toOperationView(intent, effect);
@@ -127,20 +145,41 @@ export class ProviderMandateRevoker {
       new Date(),
     );
     if (verdict.outcome === 'deny') {
-      await this.audit(this.prisma, intent, actor, dto, 'operation.admission.denied', verdict.reason);
+      await this.audit(
+        this.prisma,
+        intent,
+        actor,
+        dto,
+        'operation.admission.denied',
+        verdict.reason,
+      );
       throw denialException(verdict.reason);
     }
 
     const result = await this.sendRevoke(dispatchRequestFor(intent, effect));
     if (result.outcome === 'THROTTLED') {
-      await this.audit(this.prisma, intent, actor, dto, 'mandate.revoked', 'THROTTLED');
+      await this.audit(
+        this.prisma,
+        intent,
+        actor,
+        dto,
+        'mandate.revoked',
+        'THROTTLED',
+      );
       throw new DomainException(
         ErrorCode.PROVIDER_THROTTLED,
         'The provider is throttling requests; retry the revocation later',
       );
     }
     if (result.outcome !== 'SUCCEEDED') {
-      await this.audit(this.prisma, intent, actor, dto, 'mandate.revoked', 'NOT_CONFIRMED');
+      await this.audit(
+        this.prisma,
+        intent,
+        actor,
+        dto,
+        'mandate.revoked',
+        'NOT_CONFIRMED',
+      );
       throw new DomainException(
         ErrorCode.PROVIDER_REVOKE_UNCONFIRMED,
         'The provider has not confirmed the revocation; the mandate is still active',
@@ -154,7 +193,14 @@ export class ProviderMandateRevoker {
         { accountRef: result.accountRef ?? '', currency: result.currency },
       )
     ) {
-      await this.audit(this.prisma, intent, actor, dto, 'operation.quarantined', 'REVOKE_MISMATCH');
+      await this.audit(
+        this.prisma,
+        intent,
+        actor,
+        dto,
+        'operation.quarantined',
+        'REVOKE_MISMATCH',
+      );
       throw denialException('provider_account_mismatch');
     }
 
@@ -187,7 +233,8 @@ export class ProviderMandateRevoker {
     intent: IntentRow,
     effect: EffectRow,
   ): Promise<'REVOKED' | 'REVOCATION_PENDING'> {
-    if (intent.operation !== 'MANDATE' || intent.state === 'REVOKED') return 'REVOKED';
+    if (intent.operation !== 'MANDATE' || intent.state === 'REVOKED')
+      return 'REVOKED';
     if (!canTransition('MANDATE', intent.state as OperationState, 'REVOKED')) {
       return 'REVOCATION_PENDING';
     }
@@ -200,11 +247,17 @@ export class ProviderMandateRevoker {
         { accountRef: result.accountRef ?? '', currency: result.currency },
       );
     if (!confirmed) {
-      await this.lapseAudit(this.prisma, intent, `NOT_CONFIRMED:${result.outcome}`);
+      await this.lapseAudit(
+        this.prisma,
+        intent,
+        `NOT_CONFIRMED:${result.outcome}`,
+      );
       return 'REVOCATION_PENDING';
     }
     const moved = await this.prisma.$transaction(async (tx) => {
-      const won = await transitionOperation(tx, intent, effect, 'REVOKED', { actorId: null });
+      const won = await transitionOperation(tx, intent, effect, 'REVOKED', {
+        actorId: null,
+      });
       if (!won) return false;
       await recordOperationRecordStatus(tx, intent);
       await releaseReservation(tx, intent);
@@ -214,7 +267,11 @@ export class ProviderMandateRevoker {
     return moved ? 'REVOKED' : 'REVOCATION_PENDING';
   }
 
-  private lapseAudit(db: ProviderOperationDb, intent: IntentRow, outcome: string): Promise<unknown> {
+  private lapseAudit(
+    db: ProviderOperationDb,
+    intent: IntentRow,
+    outcome: string,
+  ): Promise<unknown> {
     return db.audit_logs.create({
       data: {
         tenant_id: intent.tenant_id,
@@ -234,7 +291,9 @@ export class ProviderMandateRevoker {
   }
 
   /** A provider error or post-send timeout is an UNCONFIRMED revoke, never a success. */
-  private async sendRevoke(request: ProviderDispatchRequest): Promise<ProviderDispatchResult> {
+  private async sendRevoke(
+    request: ProviderDispatchRequest,
+  ): Promise<ProviderDispatchResult> {
     if (!supportsMandateRevoke(this.adapter)) return NOT_SENT;
     try {
       return await this.adapter.revokeMandate(request);
@@ -256,7 +315,10 @@ export class ProviderMandateRevoker {
       intent.id,
     );
     if (current.state === 'REVOKED') {
-      return toOperationView(current, (await findEffect(this.prisma, current)) ?? effect);
+      return toOperationView(
+        current,
+        (await findEffect(this.prisma, current)) ?? effect,
+      );
     }
     throw new DomainException(
       ErrorCode.PROVIDER_OPERATION_STATE_INVALID,

@@ -209,9 +209,8 @@ class _$CreateVehicleDtoSerializer
       yield r'evidence';
       yield serializers.serialize(
         object.evidence,
-        specifiedType: const FullType(BuiltList, [
-          FullType(VehicleEvidenceDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(VehicleEvidenceDto)]),
       );
     }
   }
@@ -222,11 +221,9 @@ class _$CreateVehicleDtoSerializer
     CreateVehicleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -342,9 +339,8 @@ class _$CreateVehicleDtoSerializer
         case r'evidence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(VehicleEvidenceDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(VehicleEvidenceDto)]),
           ) as BuiltList<VehicleEvidenceDto>;
           result.evidence.replace(valueDes);
           break;

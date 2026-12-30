@@ -35,9 +35,14 @@ describe('readTenantAuditLogsPage', () => {
   it('keeps an ISO timestamp upper bound exact', async () => {
     findMany.mockResolvedValue([]);
 
-    await readTenantAuditLogsPage(prisma, 'tenant-1', {
-      dateTo: '2026-07-31T12:30:00.000Z',
-    });
+    await readTenantAuditLogsPage(
+      prisma,
+      'tenant-1',
+      {
+        dateTo: '2026-07-31T12:30:00.000Z',
+      },
+      { tenantWide: true, organizationIds: [] },
+    );
 
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({

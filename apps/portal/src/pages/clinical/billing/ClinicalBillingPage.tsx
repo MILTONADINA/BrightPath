@@ -29,7 +29,7 @@ import { isUuid, useIntentFlow, type ClinicalError } from '../emergency/clinical
 import { ClinicalErrorNotice, OutcomeRegion } from '../emergency/ClinicalActionNotices';
 import { ObligationOutcome } from './ObligationOutcome';
 
-export const BILLING_MESSAGES = {
+const BILLING_MESSAGES = {
   title: 'Clinic service charge',
   financeOnly:
     'Only the service item, currency, amount and payer are used here. No clinical details are shown or sent.',

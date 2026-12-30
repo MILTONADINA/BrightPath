@@ -1,61 +1,129 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { PlatformPerformance } from '@/hooks/usePlatformPerformance';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+type Wire = Partial<Omit<PlatformPerformance, 'telemetryAvailable' | 'unavailableReason'>>;
+
+const api = vi.hoisted(() => ({
+  get: vi.fn<(path: string) => Promise<{ data: Wire }>>(),
+}));
+
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: api.get } }));
+
+vi.mock('recharts', () => {
+  const none = () => null;
+  return {
+    ResponsiveContainer: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+    LineChart: none,
+    Line: none,
+    XAxis: none,
+    YAxis: none,
+    CartesianGrid: none,
+    Tooltip: none,
+    Legend: none,
+  };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/hooks/usePlatformPerformance', () => ({
-  usePlatformPerformance: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
 vi.mock('@/components/DashboardLayout', () => ({
-  DashboardLayout: ({ children, ...props }: any) => <div data-testid="dashboardlayout" {...props}>{children}</div>
+  DashboardLayout: ({ children }: { children: ReactNode }) => <div data-testid="layout">{children}</div>,
 }));
 
 import PerformanceMetricsDashboard from '@/pages/platform/PerformanceMetricsDashboard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const telemetry: Wire = {
+  avgLatency: 123.6,
+  totalRequests: 48210,
+  avgErrorRate: 0.256,
+  uptime: 99.95,
+  hourlyData: [],
+  endpoints: [
+    { endpoint: '/attendance', avg_latency_ms: 80, p95_latency_ms: 210, p99_latency_ms: 450, request_count: 12000, error_rate: 0.2 },
+  ],
+  pageLoads: [{ page: 'Dashboard', avg_load_ms: 1400, first_contentful_paint: 600, time_to_interactive: 1900 }],
+};
+
+function httpError(status: number) {
+  return Object.assign(new Error(`HTTP ${status}`), { response: { status } });
+}
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <PerformanceMetricsDashboard />
+    </QueryClientProvider>,
+  );
+}
+
+function stat(title: string) {
+  const el = screen.getByRole('heading', { name: title }).closest('.MuiPaper-root');
+  if (!(el instanceof HTMLElement)) throw new Error(`no card for ${title}`);
+  return el;
+}
+
+beforeEach(() => {
+  api.get.mockReset();
+});
 
 describe('PerformanceMetricsDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<PerformanceMetricsDashboard />);
-    expect(container).toBeTruthy();
+  it('reads GET /platform/performance and shows only a progress indicator meanwhile', async () => {
+    api.get.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/platform/performance'));
+    expect(screen.queryByText('Avg Latency')).toBeNull();
+  });
+
+  it.each([404, 501])('shows "Telemetry unavailable" (no metrics) when the endpoint answers %s', async (status) => {
+    api.get.mockRejectedValue(httpError(status));
+    renderPage();
+    expect(await screen.findByText('Telemetry unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Platform performance telemetry is not configured for this deployment.')).toBeInTheDocument();
+    expect(screen.queryByText('Avg Latency')).toBeNull();
+  });
+
+  it('shows the load-failure state, not "unavailable", for any other failure', async () => {
+    api.get.mockRejectedValue(httpError(500));
+    renderPage();
+    expect(await screen.findByText('Failed to load')).toBeInTheDocument();
+    expect(screen.queryByText('Telemetry unavailable')).toBeNull();
+  });
+
+  it('shows the headline latency, request, error-rate and uptime metrics', async () => {
+    api.get.mockResolvedValue({ data: telemetry });
+    renderPage();
+    await screen.findByRole('heading', { name: 'Avg Latency' });
+    expect(within(stat('Avg Latency')).getByText('124ms')).toBeInTheDocument();
+    expect(within(stat('Total Requests (24h)')).getByText((48210).toLocaleString())).toBeInTheDocument();
+    expect(within(stat('Error Rate')).getByText('0.26%')).toBeInTheDocument();
+    expect(within(stat('Uptime')).getByText('99.95%')).toBeInTheDocument();
+  });
+
+  it('lists endpoint and page-load telemetry rows', async () => {
+    api.get.mockResolvedValue({ data: telemetry });
+    renderPage();
+    const endpointRow = (await screen.findByText('/attendance')).closest('tr');
+    const pageRow = screen.getByText('Dashboard').closest('tr');
+    if (!endpointRow || !pageRow) throw new Error('missing rows');
+    expect(within(endpointRow).getByText('80ms')).toBeInTheDocument();
+    expect(within(endpointRow).getByText('210ms')).toBeInTheDocument();
+    expect(within(endpointRow).getByText('450ms')).toBeInTheDocument();
+    expect(within(endpointRow).getByText((12000).toLocaleString())).toBeInTheDocument();
+    expect(within(endpointRow).getByText('0.2%')).toBeInTheDocument();
+    expect(within(pageRow).getByText('1400ms')).toBeInTheDocument();
+    expect(within(pageRow).getByText('600ms')).toBeInTheDocument();
+    expect(within(pageRow).getByText('1900ms')).toBeInTheDocument();
+  });
+
+  it('shows N/A and the empty-table messages when the endpoint returns no data, never invented numbers', async () => {
+    api.get.mockResolvedValue({ data: {} });
+    renderPage();
+    expect(await screen.findByText('No endpoint telemetry available yet')).toBeInTheDocument();
+    expect(screen.getByText('No page-load telemetry available yet')).toBeInTheDocument();
+    ['Avg Latency', 'Total Requests (24h)', 'Error Rate', 'Uptime'].forEach((title) =>
+      expect(within(stat(title)).getByText('N/A')).toBeInTheDocument(),
+    );
   });
 });

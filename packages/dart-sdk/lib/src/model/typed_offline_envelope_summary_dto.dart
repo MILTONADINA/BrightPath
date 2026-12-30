@@ -28,10 +28,8 @@ part 'typed_offline_envelope_summary_dto.g.dart';
 @BuiltValue()
 abstract class TypedOfflineEnvelopeSummaryDto
     implements
-        Built<
-          TypedOfflineEnvelopeSummaryDto,
-          TypedOfflineEnvelopeSummaryDtoBuilder
-        > {
+        Built<TypedOfflineEnvelopeSummaryDto,
+            TypedOfflineEnvelopeSummaryDtoBuilder> {
   @BuiltValueField(wireName: r'journey_id')
   String get journeyId;
 
@@ -60,9 +58,9 @@ abstract class TypedOfflineEnvelopeSummaryDto
 
   TypedOfflineEnvelopeSummaryDto._();
 
-  factory TypedOfflineEnvelopeSummaryDto([
-    void updates(TypedOfflineEnvelopeSummaryDtoBuilder b),
-  ]) = _$TypedOfflineEnvelopeSummaryDto;
+  factory TypedOfflineEnvelopeSummaryDto(
+          [void updates(TypedOfflineEnvelopeSummaryDtoBuilder b)]) =
+      _$TypedOfflineEnvelopeSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TypedOfflineEnvelopeSummaryDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$TypedOfflineEnvelopeSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     TypedOfflineEnvelopeSummaryDto,
-    _$TypedOfflineEnvelopeSummaryDto,
+    _$TypedOfflineEnvelopeSummaryDto
   ];
 
   @override
@@ -121,9 +119,8 @@ class _$TypedOfflineEnvelopeSummaryDtoSerializer
     yield r'local_result_label';
     yield serializers.serialize(
       object.localResultLabel,
-      specifiedType: const FullType(
-        TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum,
-      ),
+      specifiedType:
+          const FullType(TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum),
     );
     yield r'device_loss_rpo_statement';
     yield serializers.serialize(
@@ -138,11 +135,9 @@ class _$TypedOfflineEnvelopeSummaryDtoSerializer
     TypedOfflineEnvelopeSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -203,8 +198,7 @@ class _$TypedOfflineEnvelopeSummaryDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum,
-            ),
+                TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum),
           ) as TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum;
           result.localResultLabel = valueDes;
           break;
@@ -247,19 +241,19 @@ class _$TypedOfflineEnvelopeSummaryDtoSerializer
 class TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'LOCAL_PENDING')
   static const TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum
-  LOCAL_PENDING =
+      LOCAL_PENDING =
       _$typedOfflineEnvelopeSummaryDtoLocalResultLabelEnum_LOCAL_PENDING;
 
   static Serializer<TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum>
-  get serializer =>
-      _$typedOfflineEnvelopeSummaryDtoLocalResultLabelEnumSerializer;
+      get serializer =>
+          _$typedOfflineEnvelopeSummaryDtoLocalResultLabelEnumSerializer;
 
   const TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum>
-  get values => _$typedOfflineEnvelopeSummaryDtoLocalResultLabelEnumValues;
+      get values => _$typedOfflineEnvelopeSummaryDtoLocalResultLabelEnumValues;
   static TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum valueOf(
-    String name,
-  ) => _$typedOfflineEnvelopeSummaryDtoLocalResultLabelEnumValueOf(name);
+          String name) =>
+      _$typedOfflineEnvelopeSummaryDtoLocalResultLabelEnumValueOf(name);
 }

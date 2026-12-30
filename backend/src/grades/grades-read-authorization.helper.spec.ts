@@ -1,24 +1,29 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertStudentGradeAccess,
   gradeReadScopeWhere,
 } from './grades-read-authorization.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const TENANT = 'tenant-1';
 const STUDENT = 'student-b';
 
 function prismaMock() {
-  return {
-    students: { findFirst: jest.fn() },
-    user_roles: { findMany: jest.fn() },
-    guardians: { findFirst: jest.fn() },
-    staff: { findFirst: jest.fn() },
-    student_enrollments: { findFirst: jest.fn() },
-    class_subjects: { findMany: jest.fn() },
-    class_sections: { findMany: jest.fn() },
-    timetable_entries: { findMany: jest.fn() },
-  };
+  return staffedAt(
+    {
+      students: { findFirst: jest.fn() },
+      user_roles: { findMany: jest.fn() },
+      guardians: { findFirst: jest.fn() },
+      staff: { findFirst: jest.fn() },
+      student_enrollments: { findFirst: jest.fn() },
+      class_subjects: { findMany: jest.fn() },
+      class_sections: { findMany: jest.fn() },
+      timetable_entries: { findMany: jest.fn() },
+    },
+    'school-a',
+    'school-b',
+  );
 }
 
 describe('grade read organization and relationship authorization', () => {
@@ -40,7 +45,7 @@ describe('grade read organization and relationship authorization', () => {
         STUDENT,
         { userId: 'admin-a', roles: ['admin'] },
       ),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.student_enrollments.findFirst).not.toHaveBeenCalled();
   });
 

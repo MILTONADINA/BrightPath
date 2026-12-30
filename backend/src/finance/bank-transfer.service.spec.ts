@@ -2,6 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BankTransferService } from './bank-transfer.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
+import {
+  committedAidHeadroomTables,
+  emptyObligationHeadroomTables,
+} from '../common/testing/empty-obligation-headroom.spec-helper';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -12,6 +16,7 @@ describe('BankTransferService', () => {
 
   beforeEach(async () => {
     prisma = {
+      ...emptyObligationHeadroomTables(),
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       // payment_date is @db.Date; resolveTenantLocalDate reads the tenant tz.
       tenants: {
@@ -102,6 +107,7 @@ describe('BankTransferService', () => {
       student_id: 'stu-1',
       total_amount: 1000,
       amount_paid: 0,
+      organization_id: 'school-1',
       currency: 'USD',
       status: 'sent',
     });
@@ -128,6 +134,7 @@ describe('BankTransferService', () => {
       student_id: 's-1',
       total_amount: 100,
       amount_paid: 80,
+      organization_id: 'school-1',
       currency: 'KES',
       status: 'partial',
     });
@@ -415,5 +422,40 @@ describe('BankTransferService', () => {
       ),
     ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
     expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  // B65 sweep (INV-MONEY-043): 80.00 aid on a 100.00 obligation leaves 20.00.
+  describe('aid-aware chargeable balance (bank transfer)', () => {
+    beforeEach(() => {
+      Object.assign(prisma, committedAidHeadroomTables('KES', 8000n));
+      prisma.invoices.findFirst.mockResolvedValue({
+        student_id: 's-1',
+        total_amount: '100.00',
+        amount_paid: '0.00',
+        currency: 'KES',
+        status: 'pending',
+        organization_id: 'school-1',
+      });
+    });
+
+    it('refuses recording a 100.00 transfer intent after 80.00 aid: no write', async () => {
+      await expect(
+        service.recordBankTransfer(
+          U,
+          { ...dto, amount: '100.00' },
+          1_700_000_000_000,
+        ),
+      ).rejects.toBeInstanceOf(DomainException);
+      expect(prisma.payments.create).not.toHaveBeenCalled();
+    });
+
+    it('still records the remaining 20.00', async () => {
+      await service.recordBankTransfer(
+        U,
+        { ...dto, amount: '20.00' },
+        1_700_000_000_000,
+      );
+      expect(prisma.payments.create).toHaveBeenCalledTimes(1);
+    });
   });
 });

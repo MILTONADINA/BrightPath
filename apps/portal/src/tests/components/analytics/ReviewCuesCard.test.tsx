@@ -44,9 +44,22 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ReviewCuesCard', () => {
-  it('renders ReviewCuesCard without crashing', () => {
-    const { container } = wrap(<ReviewCuesCard />);
-    expect(container).toBeTruthy();
+  it('shows only the loading spinner while cues load', () => {
+    riskState.isLoading = true;
+    riskState.error = null;
+    riskState.data = null;
+    const { getByTestId, queryByText } = wrap(<ReviewCuesCard />);
+    expect(getByTestId('loadingspinner')).toBeInTheDocument();
+    expect(queryByText('Review Cues')).toBeNull();
+  });
+
+  it('states that there are no review cues for a successful empty read', () => {
+    riskState.isLoading = false;
+    riskState.error = null;
+    riskState.data = [];
+    const { getByText, queryByTestId } = wrap(<ReviewCuesCard />);
+    expect(getByText('No review cues right now')).toBeInTheDocument();
+    expect(queryByTestId('loadingspinner')).toBeNull();
   });
 
   it('FR-007 shows a suggested cue with reasons, sources and limits, and no score or risk label', () => {

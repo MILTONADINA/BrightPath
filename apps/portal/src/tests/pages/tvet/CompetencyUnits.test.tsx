@@ -92,11 +92,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CompetencyUnits', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CompetencyUnits />);
-    expect(container).toBeTruthy();
-  });
-
   it('filters the loaded catalogue page by unit key', () => {
     const { getByLabelText, queryByText } = wrap(<CompetencyUnits />);
     expect(queryByText('WIRE-1')).toBeTruthy();

@@ -22,9 +22,8 @@ abstract class RecordUserConsentsDto
 
   RecordUserConsentsDto._();
 
-  factory RecordUserConsentsDto([
-    void updates(RecordUserConsentsDtoBuilder b),
-  ]) = _$RecordUserConsentsDto;
+  factory RecordUserConsentsDto(
+      [void updates(RecordUserConsentsDtoBuilder b)]) = _$RecordUserConsentsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordUserConsentsDtoBuilder b) => b;
@@ -39,7 +38,7 @@ class _$RecordUserConsentsDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordUserConsentsDto,
-    _$RecordUserConsentsDto,
+    _$RecordUserConsentsDto
   ];
 
   @override
@@ -53,9 +52,8 @@ class _$RecordUserConsentsDtoSerializer
     yield r'consents';
     yield serializers.serialize(
       object.consents,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordUserConsentDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(RecordUserConsentDto)]),
     );
   }
 
@@ -65,11 +63,9 @@ class _$RecordUserConsentsDtoSerializer
     RecordUserConsentsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -87,9 +83,8 @@ class _$RecordUserConsentsDtoSerializer
         case r'consents':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordUserConsentDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(RecordUserConsentDto)]),
           ) as BuiltList<RecordUserConsentDto>;
           result.consents.replace(valueDes);
           break;

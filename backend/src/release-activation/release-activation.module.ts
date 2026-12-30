@@ -21,8 +21,14 @@ import {
   controllers: [ReleaseActivationController],
   providers: [
     ReleaseActivationService,
-    { provide: RELEASE_AUTHORITY_VERIFIER, useClass: DenyAllReleaseAuthorityVerifier },
-    { provide: RELEASE_READINESS_EVALUATOR, useClass: DenyAllReleaseReadinessEvaluator },
+    {
+      provide: RELEASE_AUTHORITY_VERIFIER,
+      useClass: DenyAllReleaseAuthorityVerifier,
+    },
+    {
+      provide: RELEASE_READINESS_EVALUATOR,
+      useClass: DenyAllReleaseReadinessEvaluator,
+    },
     {
       provide: RELEASE_REVALIDATION_EVALUATOR,
       useClass: DenyAllReleaseRevalidationEvaluator,

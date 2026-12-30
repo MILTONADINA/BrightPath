@@ -10,6 +10,7 @@ import {
   IsUUID,
   Matches,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -17,6 +18,12 @@ import {
   FINANCE_CURRENCY_PATTERN,
   FINANCE_EXACT_MONEY_PATTERN,
 } from '../../finance-collection-intent.helper';
+import {
+  LIST_CURSOR_ID_DTO_PATTERN,
+  LIST_CURSOR_MAX_LENGTH,
+  LIST_CURSOR_QUERY_DESCRIPTION,
+  LIST_CURSOR_RESPONSE_DESCRIPTION,
+} from '../../../common/bound-list-cursor.helper';
 import { LEDGER_SETTLEMENT_STATES } from '../ledger.constants';
 
 /** One explicit allocation line: an exact amount to one obligation. */
@@ -39,7 +46,8 @@ export class FinanceLedgerAllocationLineDto {
 export class FinanceLedgerAllocateDto {
   @ApiProperty({
     format: 'uuid',
-    description: 'Client intent id (ZERO_OR_ONE); a replay returns the prior allocation',
+    description:
+      'Client intent id (ZERO_OR_ONE); a replay returns the prior allocation',
   })
   @IsUUID()
   intent_id!: string;
@@ -49,7 +57,11 @@ export class FinanceLedgerAllocateDto {
   @Matches(FINANCE_CURRENCY_PATTERN)
   currency!: string;
 
-  @ApiProperty({ type: [FinanceLedgerAllocationLineDto], minItems: 1, maxItems: 20 })
+  @ApiProperty({
+    type: [FinanceLedgerAllocationLineDto],
+    minItems: 1,
+    maxItems: 20,
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(20)
@@ -59,9 +71,14 @@ export class FinanceLedgerAllocateDto {
 }
 
 export class FinanceLedgerAllocationListQueryDto {
-  @ApiPropertyOptional({ format: 'uuid', description: 'Opaque cursor (last id)' })
+  @ApiPropertyOptional({
+    description: LIST_CURSOR_QUERY_DESCRIPTION,
+    maxLength: LIST_CURSOR_MAX_LENGTH,
+  })
   @IsOptional()
-  @IsUUID()
+  @IsString()
+  @MaxLength(LIST_CURSOR_MAX_LENGTH)
+  @Matches(LIST_CURSOR_ID_DTO_PATTERN)
   cursor?: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 50 })
@@ -100,9 +117,15 @@ export class FinanceLedgerSettlementSummaryDto {
   @ApiProperty({ example: 'KES' }) currency!: string;
   @ApiProperty({ example: '5000.00' }) amount!: string;
   @ApiProperty({ example: '1500.00' }) allocated!: string;
-  @ApiProperty({ example: '0.00', description: 'Applied refunds and reversals' })
+  @ApiProperty({
+    example: '0.00',
+    description: 'Applied refunds and reversals',
+  })
   returned!: string;
-  @ApiProperty({ example: '0.00', description: 'Pending refunds and reversals' })
+  @ApiProperty({
+    example: '0.00',
+    description: 'Pending refunds and reversals',
+  })
   reserved!: string;
   @ApiProperty({ example: '3500.00' }) unallocated!: string;
   @ApiProperty({
@@ -118,14 +141,20 @@ export class FinanceLedgerAllocateResponseDto {
   allocations!: FinanceLedgerAllocationResponseDto[];
   @ApiProperty({ type: FinanceLedgerSettlementSummaryDto })
   settlement!: FinanceLedgerSettlementSummaryDto;
-  @ApiProperty({ description: 'True when this response replays a prior intent' })
+  @ApiProperty({
+    description: 'True when this response replays a prior intent',
+  })
   replayed!: boolean;
 }
 
 export class FinanceLedgerAllocationPageDto {
   @ApiProperty({ type: [FinanceLedgerAllocationResponseDto] })
   data!: FinanceLedgerAllocationResponseDto[];
-  @ApiProperty({ format: 'uuid', nullable: true, type: String })
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: LIST_CURSOR_RESPONSE_DESCRIPTION,
+  })
   next_cursor!: string | null;
   @ApiProperty() complete!: boolean;
   @ApiProperty({ type: FinanceLedgerSettlementSummaryDto })

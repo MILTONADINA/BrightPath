@@ -12,9 +12,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesGradingService } from './grades-grading.service';
 
-// Authorization is not under test; the publish audit ordering is.
+// Authorization is not under test; the publish audit ordering is. The
+// APPROVE + PUBLISH grant is proven in hod/grade-release-target.FR-009.spec.ts.
 jest.mock('./grades-assessment-publish-authz.helper', () => ({
   assertAssessmentPublishBatch: jest.fn(async () => ['a1']),
+}));
+jest.mock('../hod/grade-review-target.helper', () => ({
+  assertAssessmentsReviewable: jest.fn(async () => undefined),
 }));
 
 const T1 = 't1';

@@ -20,10 +20,8 @@ part 'saas_operator_queue_controller_renewals_due200_response.g.dart';
 @BuiltValue()
 abstract class SaasOperatorQueueControllerRenewalsDue200Response
     implements
-        Built<
-          SaasOperatorQueueControllerRenewalsDue200Response,
-          SaasOperatorQueueControllerRenewalsDue200ResponseBuilder
-        > {
+        Built<SaasOperatorQueueControllerRenewalsDue200Response,
+            SaasOperatorQueueControllerRenewalsDue200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class SaasOperatorQueueControllerRenewalsDue200Response
 
   SaasOperatorQueueControllerRenewalsDue200Response._();
 
-  factory SaasOperatorQueueControllerRenewalsDue200Response([
-    void updates(SaasOperatorQueueControllerRenewalsDue200ResponseBuilder b),
-  ]) = _$SaasOperatorQueueControllerRenewalsDue200Response;
+  factory SaasOperatorQueueControllerRenewalsDue200Response(
+          [void updates(
+              SaasOperatorQueueControllerRenewalsDue200ResponseBuilder b)]) =
+      _$SaasOperatorQueueControllerRenewalsDue200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SaasOperatorQueueControllerRenewalsDue200ResponseBuilder b,
-  ) => b;
+          SaasOperatorQueueControllerRenewalsDue200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SaasOperatorQueueControllerRenewalsDue200Response>
-  get serializer =>
-      _$SaasOperatorQueueControllerRenewalsDue200ResponseSerializer();
+      get serializer =>
+          _$SaasOperatorQueueControllerRenewalsDue200ResponseSerializer();
 }
 
 class _$SaasOperatorQueueControllerRenewalsDue200ResponseSerializer
@@ -59,7 +58,7 @@ class _$SaasOperatorQueueControllerRenewalsDue200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SaasOperatorQueueControllerRenewalsDue200Response,
-    _$SaasOperatorQueueControllerRenewalsDue200Response,
+    _$SaasOperatorQueueControllerRenewalsDue200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$SaasOperatorQueueControllerRenewalsDue200ResponseSerializer
     SaasOperatorQueueControllerRenewalsDue200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

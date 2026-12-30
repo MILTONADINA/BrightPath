@@ -20,10 +20,8 @@ part 'admin_cost_metrics_controller_cost_metrics200_response.g.dart';
 @BuiltValue()
 abstract class AdminCostMetricsControllerCostMetrics200Response
     implements
-        Built<
-          AdminCostMetricsControllerCostMetrics200Response,
-          AdminCostMetricsControllerCostMetrics200ResponseBuilder
-        > {
+        Built<AdminCostMetricsControllerCostMetrics200Response,
+            AdminCostMetricsControllerCostMetrics200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AdminCostMetricsControllerCostMetrics200Response
 
   AdminCostMetricsControllerCostMetrics200Response._();
 
-  factory AdminCostMetricsControllerCostMetrics200Response([
-    void updates(AdminCostMetricsControllerCostMetrics200ResponseBuilder b),
-  ]) = _$AdminCostMetricsControllerCostMetrics200Response;
+  factory AdminCostMetricsControllerCostMetrics200Response(
+          [void updates(
+              AdminCostMetricsControllerCostMetrics200ResponseBuilder b)]) =
+      _$AdminCostMetricsControllerCostMetrics200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdminCostMetricsControllerCostMetrics200ResponseBuilder b,
-  ) => b;
+          AdminCostMetricsControllerCostMetrics200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdminCostMetricsControllerCostMetrics200Response>
-  get serializer =>
-      _$AdminCostMetricsControllerCostMetrics200ResponseSerializer();
+      get serializer =>
+          _$AdminCostMetricsControllerCostMetrics200ResponseSerializer();
 }
 
 class _$AdminCostMetricsControllerCostMetrics200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AdminCostMetricsControllerCostMetrics200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AdminCostMetricsControllerCostMetrics200Response,
-    _$AdminCostMetricsControllerCostMetrics200Response,
+    _$AdminCostMetricsControllerCostMetrics200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AdminCostMetricsControllerCostMetrics200ResponseSerializer
     AdminCostMetricsControllerCostMetrics200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

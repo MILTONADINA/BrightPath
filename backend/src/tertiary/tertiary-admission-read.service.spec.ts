@@ -26,7 +26,9 @@ function make() {
   const m = (): jest.Mock => jest.fn().mockResolvedValue([]);
   const prisma = {
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: SCHOOL }) },
-    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Lagos' }) },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Lagos' }),
+    },
     tertiary_admission_cases: { findMany: m(), findFirst: jest.fn() },
     tertiary_programme_offerings: { findMany: m() },
     tertiary_enrolments: { findMany: m(), findFirst: jest.fn() },
@@ -114,7 +116,9 @@ describe('TertiaryAdmissionReadService', () => {
           take: 2,
         }),
       );
-      expect(prisma.tertiary_programme_offerings.findMany.mock.calls[0][0].where).toEqual(SCOPE);
+      expect(
+        prisma.tertiary_programme_offerings.findMany.mock.calls[0][0].where,
+      ).toEqual(SCOPE);
     });
 
     it('skips the enrolment read for an empty page', async () => {
@@ -134,7 +138,11 @@ describe('TertiaryAdmissionReadService', () => {
     });
     it('conflicted=true selects the caller conflicts', () => {
       expect(
-        caseQueueWhere(ctx, { conflicted: 'true', offering_id: 'o', status: 'S' } as never),
+        caseQueueWhere(ctx, {
+          conflicted: 'true',
+          offering_id: 'o',
+          status: 'S',
+        } as never),
       ).toEqual({
         ...SCOPE,
         offering_id: 'o',
@@ -182,7 +190,9 @@ describe('TertiaryAdmissionReadService', () => {
         where: { id: 'c1', ...SCOPE },
         select: { id: true, status: true },
       });
-      expect(prisma.tertiary_admission_decisions.findMany).not.toHaveBeenCalled();
+      expect(
+        prisma.tertiary_admission_decisions.findMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('not-found when the case has no offer decision', async () => {
@@ -239,7 +249,9 @@ describe('TertiaryAdmissionReadService', () => {
           take: OFFER_HISTORY_MAX,
         }),
       );
-      expect(prisma.tertiary_offer_responses.findMany.mock.calls[0][0].where).toEqual({
+      expect(
+        prisma.tertiary_offer_responses.findMany.mock.calls[0][0].where,
+      ).toEqual({
         ...SCOPE,
         case_id: 'c1',
       });
@@ -258,9 +270,12 @@ describe('TertiaryAdmissionReadService', () => {
         server_now: NOW.toISOString(),
       });
       expect(
-        prisma.tertiary_admission_waitlist_positions.findMany.mock.calls[0][0].where,
+        prisma.tertiary_admission_waitlist_positions.findMany.mock.calls[0][0]
+          .where,
       ).toEqual({ ...SCOPE, offering_id: 'o1' });
-      expect(prisma.tertiary_admission_waitlist_offers.findMany).not.toHaveBeenCalled();
+      expect(
+        prisma.tertiary_admission_waitlist_offers.findMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('pages by rank and joins the latest offer per position', async () => {
@@ -358,7 +373,9 @@ describe('TertiaryAdmissionReadService', () => {
         where: { id: 'en1', ...SCOPE },
         select: { id: true },
       });
-      expect(prisma.tertiary_admission_identifiers.findFirst).not.toHaveBeenCalled();
+      expect(
+        prisma.tertiary_admission_identifiers.findFirst,
+      ).not.toHaveBeenCalled();
     });
 
     it('returns nulls until allocated', async () => {

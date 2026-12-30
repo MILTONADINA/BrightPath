@@ -22,7 +22,10 @@ import {
 export const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-export const CONTRACT_EVIDENCE_KINDS = ['CONTRACT_REFERENCE', 'PAPER_RECORD'] as const;
+export const CONTRACT_EVIDENCE_KINDS = [
+  'CONTRACT_REFERENCE',
+  'PAPER_RECORD',
+] as const;
 export const NOTICE_REQUIREMENTS = ['NONE', 'NOTICE', 'ACCEPTANCE'] as const;
 export const NOTICE_KINDS = ['ACKNOWLEDGED', 'ACCEPTED'] as const;
 
@@ -36,7 +39,10 @@ export class WorkLeaveRecordRelationshipDto {
   @IsIn(CONTRACT_EVIDENCE_KINDS)
   contract_evidence_kind!: (typeof CONTRACT_EVIDENCE_KINDS)[number];
 
-  @ApiProperty({ description: 'Typed reference; files are disabled (OWNER-FILE-001)', maxLength: 200 })
+  @ApiProperty({
+    description: 'Typed reference; files are disabled (OWNER-FILE-001)',
+    maxLength: 200,
+  })
   @IsString()
   @MinLength(1)
   @MaxLength(200)
@@ -62,7 +68,10 @@ export class WorkLeaveChangeTermsDto {
   @IsUUID()
   employment_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, description: 'Base version the edit was made against (0 = none yet)' })
+  @ApiProperty({
+    maximum: 2147483647,
+    description: 'Base version the edit was made against (0 = none yet)',
+  })
   @IsInt()
   @Min(0)
   @Max(2147483647)
@@ -84,7 +93,10 @@ export class WorkLeaveChangeTermsDto {
   @MaxLength(200)
   location_ref?: string;
 
-  @ApiPropertyOptional({ maxLength: 200, description: 'Reference only; no amount is stored here' })
+  @ApiPropertyOptional({
+    maxLength: 200,
+    description: 'Reference only; no amount is stored here',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(200)
@@ -106,7 +118,10 @@ export class WorkLeaveChangeTermsDto {
   @IsIn(NOTICE_REQUIREMENTS)
   notice_requirement!: (typeof NOTICE_REQUIREMENTS)[number];
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Version this one corrects' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Version this one corrects',
+  })
   @IsOptional()
   @IsUUID()
   corrects_version_id?: string;
@@ -132,7 +147,10 @@ export class WorkLeaveVersionPageQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ maximum: 2147483647, description: 'Return versions below this number' })
+  @ApiPropertyOptional({
+    maximum: 2147483647,
+    description: 'Return versions below this number',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -142,7 +160,11 @@ export class WorkLeaveVersionPageQueryDto {
 }
 
 export class WorkLeaveShiftDto {
-  @ApiProperty({ minimum: 1, maximum: 7, description: 'ISO weekday, 1 = Monday' })
+  @ApiProperty({
+    minimum: 1,
+    maximum: 7,
+    description: 'ISO weekday, 1 = Monday',
+  })
   @IsInt()
   @Min(1)
   @Max(7)
@@ -167,7 +189,10 @@ export class WorkLeaveDraftScheduleDto {
   @IsUUID()
   staff_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, description: 'Latest schedule version the draft is based on (0 = none)' })
+  @ApiProperty({
+    maximum: 2147483647,
+    description: 'Latest schedule version the draft is based on (0 = none)',
+  })
   @IsInt()
   @Min(0)
   @Max(2147483647)

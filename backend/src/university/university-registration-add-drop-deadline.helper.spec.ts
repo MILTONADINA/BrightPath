@@ -19,15 +19,13 @@ describe('isAfterEffectiveAddDropDeadline', () => {
     periods.forEach((p) => findFirst.mockResolvedValueOnce(p));
     const tx = {
       tertiary_offering_publications: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue(
-            publications.map((p) => ({
-              ...p,
-              period_key: 'p',
-              period_version: 1,
-            })),
-          ),
+        findMany: jest.fn().mockResolvedValue(
+          publications.map((p) => ({
+            ...p,
+            period_key: 'p',
+            period_version: 1,
+          })),
+        ),
       },
       tertiary_academic_period_versions: { findFirst },
     };

@@ -16,10 +16,8 @@ part 'asset_stock_model_valuation_source_dto.g.dart';
 @BuiltValue()
 abstract class AssetStockModelValuationSourceDto
     implements
-        Built<
-          AssetStockModelValuationSourceDto,
-          AssetStockModelValuationSourceDtoBuilder
-        > {
+        Built<AssetStockModelValuationSourceDto,
+            AssetStockModelValuationSourceDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   String get kind;
 
@@ -28,9 +26,9 @@ abstract class AssetStockModelValuationSourceDto
 
   AssetStockModelValuationSourceDto._();
 
-  factory AssetStockModelValuationSourceDto([
-    void updates(AssetStockModelValuationSourceDtoBuilder b),
-  ]) = _$AssetStockModelValuationSourceDto;
+  factory AssetStockModelValuationSourceDto(
+          [void updates(AssetStockModelValuationSourceDtoBuilder b)]) =
+      _$AssetStockModelValuationSourceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelValuationSourceDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$AssetStockModelValuationSourceDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelValuationSourceDto,
-    _$AssetStockModelValuationSourceDto,
+    _$AssetStockModelValuationSourceDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$AssetStockModelValuationSourceDtoSerializer
     AssetStockModelValuationSourceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

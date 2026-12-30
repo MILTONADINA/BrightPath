@@ -309,6 +309,7 @@ describe('feature 79 FR-017 row proof (S79)', () => {
       `connect-src 'self' ${API}; img-src 'self' data:; ` +
       "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
     const good: Record<string, string> = {
+      'cross-origin-embedder-policy': 'credentialless',
       'content-security-policy': csp,
       'strict-transport-security': 'max-age=86400',
       'x-content-type-options': 'nosniff',

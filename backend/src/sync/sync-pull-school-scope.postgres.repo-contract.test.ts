@@ -129,6 +129,11 @@ class PgWorker {
   }
 }
 
+// Starting PGlite in the worker process takes seconds (measured 17 s on a loaded
+// host), far past Jest's 5 s default for the beforeAll hook; the sibling PGlite
+// repo-contract suites set the same allowance.
+jest.setTimeout(120_000);
+
 let n = 0;
 const uuid = (): string =>
   `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;

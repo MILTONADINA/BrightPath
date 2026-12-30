@@ -23,10 +23,8 @@ part 'tertiary_registration_late_transition_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRegistrationLateTransitionDto
     implements
-        Built<
-          TertiaryRegistrationLateTransitionDto,
-          TertiaryRegistrationLateTransitionDtoBuilder
-        > {
+        Built<TertiaryRegistrationLateTransitionDto,
+            TertiaryRegistrationLateTransitionDtoBuilder> {
   /// Idempotency key for this transition intent
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -62,9 +60,9 @@ abstract class TertiaryRegistrationLateTransitionDto
 
   TertiaryRegistrationLateTransitionDto._();
 
-  factory TertiaryRegistrationLateTransitionDto([
-    void updates(TertiaryRegistrationLateTransitionDtoBuilder b),
-  ]) = _$TertiaryRegistrationLateTransitionDto;
+  factory TertiaryRegistrationLateTransitionDto(
+          [void updates(TertiaryRegistrationLateTransitionDtoBuilder b)]) =
+      _$TertiaryRegistrationLateTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRegistrationLateTransitionDtoBuilder b) => b;
@@ -79,7 +77,7 @@ class _$TertiaryRegistrationLateTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationLateTransitionDto,
-    _$TertiaryRegistrationLateTransitionDto,
+    _$TertiaryRegistrationLateTransitionDto
   ];
 
   @override
@@ -147,11 +145,9 @@ class _$TertiaryRegistrationLateTransitionDtoSerializer
     TertiaryRegistrationLateTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

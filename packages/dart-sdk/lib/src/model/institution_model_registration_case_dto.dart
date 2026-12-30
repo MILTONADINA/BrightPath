@@ -26,10 +26,8 @@ part 'institution_model_registration_case_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelRegistrationCaseDto
     implements
-        Built<
-          InstitutionModelRegistrationCaseDto,
-          InstitutionModelRegistrationCaseDtoBuilder
-        > {
+        Built<InstitutionModelRegistrationCaseDto,
+            InstitutionModelRegistrationCaseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -67,9 +65,9 @@ abstract class InstitutionModelRegistrationCaseDto
 
   InstitutionModelRegistrationCaseDto._();
 
-  factory InstitutionModelRegistrationCaseDto([
-    void updates(InstitutionModelRegistrationCaseDtoBuilder b),
-  ]) = _$InstitutionModelRegistrationCaseDto;
+  factory InstitutionModelRegistrationCaseDto(
+          [void updates(InstitutionModelRegistrationCaseDtoBuilder b)]) =
+      _$InstitutionModelRegistrationCaseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelRegistrationCaseDtoBuilder b) => b;
@@ -84,7 +82,7 @@ class _$InstitutionModelRegistrationCaseDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelRegistrationCaseDto,
-    _$InstitutionModelRegistrationCaseDto,
+    _$InstitutionModelRegistrationCaseDto
   ];
 
   @override
@@ -140,9 +138,8 @@ class _$InstitutionModelRegistrationCaseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        InstitutionModelRegistrationCaseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelRegistrationCaseDtoStateEnum),
     );
     yield r'stale_reason';
     yield object.staleReason == null
@@ -154,9 +151,8 @@ class _$InstitutionModelRegistrationCaseDtoSerializer
     yield r'label';
     yield serializers.serialize(
       object.label,
-      specifiedType: const FullType(
-        InstitutionModelRegistrationCaseDtoLabelEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelRegistrationCaseDtoLabelEnum),
     );
   }
 
@@ -166,11 +162,9 @@ class _$InstitutionModelRegistrationCaseDtoSerializer
     InstitutionModelRegistrationCaseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -245,9 +239,8 @@ class _$InstitutionModelRegistrationCaseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelRegistrationCaseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelRegistrationCaseDtoStateEnum),
           ) as InstitutionModelRegistrationCaseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -262,9 +255,8 @@ class _$InstitutionModelRegistrationCaseDtoSerializer
         case r'label':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelRegistrationCaseDtoLabelEnum,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelRegistrationCaseDtoLabelEnum),
           ) as InstitutionModelRegistrationCaseDtoLabelEnum;
           result.label = valueDes;
           break;
@@ -306,10 +298,11 @@ class InstitutionModelRegistrationCaseDtoStateEnum extends EnumClass {
       _$institutionModelRegistrationCaseDtoStateEnum_stale;
 
   static Serializer<InstitutionModelRegistrationCaseDtoStateEnum>
-  get serializer => _$institutionModelRegistrationCaseDtoStateEnumSerializer;
+      get serializer =>
+          _$institutionModelRegistrationCaseDtoStateEnumSerializer;
 
   const InstitutionModelRegistrationCaseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelRegistrationCaseDtoStateEnum> get values =>
       _$institutionModelRegistrationCaseDtoStateEnumValues;
@@ -319,17 +312,17 @@ class InstitutionModelRegistrationCaseDtoStateEnum extends EnumClass {
 
 class InstitutionModelRegistrationCaseDtoLabelEnum extends EnumClass {
   @BuiltValueEnumConst(
-    wireName: r'Preparation only - this is not a registration or a licence',
-  )
+      wireName: r'Preparation only - this is not a registration or a licence')
   static const InstitutionModelRegistrationCaseDtoLabelEnum
-  preparationOnlyThisIsNotARegistrationOrALicence =
+      preparationOnlyThisIsNotARegistrationOrALicence =
       _$institutionModelRegistrationCaseDtoLabelEnum_preparationOnlyThisIsNotARegistrationOrALicence;
 
   static Serializer<InstitutionModelRegistrationCaseDtoLabelEnum>
-  get serializer => _$institutionModelRegistrationCaseDtoLabelEnumSerializer;
+      get serializer =>
+          _$institutionModelRegistrationCaseDtoLabelEnumSerializer;
 
   const InstitutionModelRegistrationCaseDtoLabelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelRegistrationCaseDtoLabelEnum> get values =>
       _$institutionModelRegistrationCaseDtoLabelEnumValues;

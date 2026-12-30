@@ -20,10 +20,8 @@ part 'students_transcript_controller_get_history200_response.g.dart';
 @BuiltValue()
 abstract class StudentsTranscriptControllerGetHistory200Response
     implements
-        Built<
-          StudentsTranscriptControllerGetHistory200Response,
-          StudentsTranscriptControllerGetHistory200ResponseBuilder
-        > {
+        Built<StudentsTranscriptControllerGetHistory200Response,
+            StudentsTranscriptControllerGetHistory200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class StudentsTranscriptControllerGetHistory200Response
 
   StudentsTranscriptControllerGetHistory200Response._();
 
-  factory StudentsTranscriptControllerGetHistory200Response([
-    void updates(StudentsTranscriptControllerGetHistory200ResponseBuilder b),
-  ]) = _$StudentsTranscriptControllerGetHistory200Response;
+  factory StudentsTranscriptControllerGetHistory200Response(
+          [void updates(
+              StudentsTranscriptControllerGetHistory200ResponseBuilder b)]) =
+      _$StudentsTranscriptControllerGetHistory200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    StudentsTranscriptControllerGetHistory200ResponseBuilder b,
-  ) => b;
+          StudentsTranscriptControllerGetHistory200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<StudentsTranscriptControllerGetHistory200Response>
-  get serializer =>
-      _$StudentsTranscriptControllerGetHistory200ResponseSerializer();
+      get serializer =>
+          _$StudentsTranscriptControllerGetHistory200ResponseSerializer();
 }
 
 class _$StudentsTranscriptControllerGetHistory200ResponseSerializer
@@ -59,7 +58,7 @@ class _$StudentsTranscriptControllerGetHistory200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     StudentsTranscriptControllerGetHistory200Response,
-    _$StudentsTranscriptControllerGetHistory200Response,
+    _$StudentsTranscriptControllerGetHistory200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$StudentsTranscriptControllerGetHistory200ResponseSerializer
     StudentsTranscriptControllerGetHistory200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

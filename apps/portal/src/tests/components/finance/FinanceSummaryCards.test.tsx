@@ -44,9 +44,20 @@ describe('FinanceSummaryCards', () => {
     });
   });
 
-  it('renders FinanceSummaryCards without crashing', () => {
-    const { container } = wrap(<FinanceSummaryCards />);
-    expect(container).toBeTruthy();
+  it('fetches the summary once and renders four titled cards with the paid and pending counts', async () => {
+    vi.mocked(fetchFinanceSummaryStats).mockResolvedValue({
+      currency: 'KES', totalRevenue: '0.00', totalPending: '0.00',
+      paidCount: 7, pendingCount: 3, overdueCount: 0, totalOutstanding: '0.00',
+    });
+    wrap(<FinanceSummaryCards />);
+    const paid = await screen.findByText('Paid Invoices');
+    expect(fetchFinanceSummaryStats).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByTestId('card').map((c) => c.querySelector('[data-testid="cardtitle"]')?.textContent)).toEqual([
+      'Total Revenue', 'Pending Amount', 'Paid Invoices', 'Pending Invoices',
+    ]);
+    expect(paid.closest('[data-testid="card"]')).toHaveTextContent('7');
+    expect(screen.getByText('Pending Invoices').closest('[data-testid="card"]')).toHaveTextContent('3');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('renders summary amounts in the backend-named currency', async () => {

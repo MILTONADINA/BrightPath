@@ -17,10 +17,8 @@ part 'academic_publication_publish_grade_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationPublishGradeDto
     implements
-        Built<
-          AcademicPublicationPublishGradeDto,
-          AcademicPublicationPublishGradeDtoBuilder
-        > {
+        Built<AcademicPublicationPublishGradeDto,
+            AcademicPublicationPublishGradeDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -30,9 +28,9 @@ abstract class AcademicPublicationPublishGradeDto
 
   AcademicPublicationPublishGradeDto._();
 
-  factory AcademicPublicationPublishGradeDto([
-    void updates(AcademicPublicationPublishGradeDtoBuilder b),
-  ]) = _$AcademicPublicationPublishGradeDto;
+  factory AcademicPublicationPublishGradeDto(
+          [void updates(AcademicPublicationPublishGradeDtoBuilder b)]) =
+      _$AcademicPublicationPublishGradeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationPublishGradeDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AcademicPublicationPublishGradeDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationPublishGradeDto,
-    _$AcademicPublicationPublishGradeDto,
+    _$AcademicPublicationPublishGradeDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$AcademicPublicationPublishGradeDtoSerializer
     yield r'audience';
     yield serializers.serialize(
       object.audience,
-      specifiedType: const FullType(
-        AcademicPublicationPublishGradeDtoAudienceEnum,
-      ),
+      specifiedType:
+          const FullType(AcademicPublicationPublishGradeDtoAudienceEnum),
     );
   }
 
@@ -78,11 +75,9 @@ class _$AcademicPublicationPublishGradeDtoSerializer
     AcademicPublicationPublishGradeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +102,8 @@ class _$AcademicPublicationPublishGradeDtoSerializer
         case r'audience':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AcademicPublicationPublishGradeDtoAudienceEnum,
-            ),
+            specifiedType:
+                const FullType(AcademicPublicationPublishGradeDtoAudienceEnum),
           ) as AcademicPublicationPublishGradeDtoAudienceEnum;
           result.audience = valueDes;
           break;
@@ -148,10 +142,11 @@ class AcademicPublicationPublishGradeDtoAudienceEnum extends EnumClass {
       _$academicPublicationPublishGradeDtoAudienceEnum_AUTHORIZED_STAFF;
 
   static Serializer<AcademicPublicationPublishGradeDtoAudienceEnum>
-  get serializer => _$academicPublicationPublishGradeDtoAudienceEnumSerializer;
+      get serializer =>
+          _$academicPublicationPublishGradeDtoAudienceEnumSerializer;
 
   const AcademicPublicationPublishGradeDtoAudienceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AcademicPublicationPublishGradeDtoAudienceEnum> get values =>
       _$academicPublicationPublishGradeDtoAudienceEnumValues;

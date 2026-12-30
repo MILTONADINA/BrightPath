@@ -42,6 +42,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 import { toast } from 'sonner';
+import { prodConsole } from '@/lib/production-logger';
 import {
   ErrorHandler,
   isBrowserExtensionError,
@@ -223,16 +224,25 @@ describe('shouldIgnoreError — extended', () => {
 describe('safeLogError', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('does not log browser extension errors', () => {
+  it('does not log browser extension errors', async () => {
     const error = new Error('chrome-extension://abc');
     safeLogError(error);
-    // Since it imports production-logger asynchronously, we check it was called
-    // but the function should silently return for extension errors
+    await vi.dynamicImportSettled();
+    await Promise.resolve();
+    expect(prodConsole.error).not.toHaveBeenCalled();
   });
 
-  it('does not log ResizeObserver errors', () => {
+  it('does not log ResizeObserver errors', async () => {
     const error = new Error('ResizeObserver loop completed');
     safeLogError(error);
-    // Should be silently ignored
+    await vi.dynamicImportSettled();
+    await Promise.resolve();
+    expect(prodConsole.error).not.toHaveBeenCalled();
+  });
+
+  it('does log an ordinary error without a context prefix (the positive control)', async () => {
+    const error = new Error('ordinary failure');
+    safeLogError(error);
+    await vi.waitFor(() => expect(prodConsole.error).toHaveBeenCalledWith(error));
   });
 });

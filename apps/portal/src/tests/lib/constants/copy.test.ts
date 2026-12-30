@@ -41,6 +41,7 @@ describe('COPY dictionary', () => {
     });
 
     it('all action labels are non-empty strings', () => {
+      expect(Object.entries(COPY.actions).length).toBeGreaterThan(0);
       for (const [, value] of Object.entries(COPY.actions)) {
         expect(value.trim().length).toBeGreaterThan(0);
       }
@@ -62,6 +63,7 @@ describe('COPY dictionary', () => {
     });
 
     it('all error messages are non-empty', () => {
+      expect(Object.entries(COPY.errors).length).toBeGreaterThan(0);
       for (const [, msg] of Object.entries(COPY.errors)) {
         expect(msg.trim().length).toBeGreaterThan(0);
       }
@@ -85,6 +87,7 @@ describe('COPY dictionary', () => {
     });
 
     it('all loading labels are non-empty', () => {
+      expect(Object.entries(COPY.loading).length).toBeGreaterThan(0);
       for (const [, label] of Object.entries(COPY.loading)) {
         expect(label.trim().length).toBeGreaterThan(0);
       }

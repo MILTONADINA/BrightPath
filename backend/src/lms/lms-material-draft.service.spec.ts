@@ -13,7 +13,12 @@ async function authorityOf(
   const reader: any = {
     user_roles: { findMany: jest.fn().mockResolvedValue(rows) },
   };
-  return currentStaffAuthorityVersion(reader, 't-authority', 'u-authority', school);
+  return currentStaffAuthorityVersion(
+    reader,
+    't-authority',
+    'u-authority',
+    school,
+  );
 }
 const POLICY = {
   id: 'p1',

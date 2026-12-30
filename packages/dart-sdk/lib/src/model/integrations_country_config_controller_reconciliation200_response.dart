@@ -20,10 +20,8 @@ part 'integrations_country_config_controller_reconciliation200_response.g.dart';
 @BuiltValue()
 abstract class IntegrationsCountryConfigControllerReconciliation200Response
     implements
-        Built<
-          IntegrationsCountryConfigControllerReconciliation200Response,
-          IntegrationsCountryConfigControllerReconciliation200ResponseBuilder
-        > {
+        Built<IntegrationsCountryConfigControllerReconciliation200Response,
+            IntegrationsCountryConfigControllerReconciliation200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class IntegrationsCountryConfigControllerReconciliation200Response
 
   IntegrationsCountryConfigControllerReconciliation200Response._();
 
-  factory IntegrationsCountryConfigControllerReconciliation200Response([
-    void updates(
-      IntegrationsCountryConfigControllerReconciliation200ResponseBuilder b,
-    ),
-  ]) = _$IntegrationsCountryConfigControllerReconciliation200Response;
+  factory IntegrationsCountryConfigControllerReconciliation200Response(
+          [void updates(
+              IntegrationsCountryConfigControllerReconciliation200ResponseBuilder
+                  b)]) =
+      _$IntegrationsCountryConfigControllerReconciliation200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IntegrationsCountryConfigControllerReconciliation200ResponseBuilder b,
-  ) => b;
+          IntegrationsCountryConfigControllerReconciliation200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    IntegrationsCountryConfigControllerReconciliation200Response
-  >
-  get serializer =>
-      _$IntegrationsCountryConfigControllerReconciliation200ResponseSerializer();
+          IntegrationsCountryConfigControllerReconciliation200Response>
+      get serializer =>
+          _$IntegrationsCountryConfigControllerReconciliation200ResponseSerializer();
 }
 
 class _$IntegrationsCountryConfigControllerReconciliation200ResponseSerializer
     implements
         PrimitiveSerializer<
-          IntegrationsCountryConfigControllerReconciliation200Response
-        > {
+            IntegrationsCountryConfigControllerReconciliation200Response> {
   @override
   final Iterable<Type> types = const [
     IntegrationsCountryConfigControllerReconciliation200Response,
-    _$IntegrationsCountryConfigControllerReconciliation200Response,
+    _$IntegrationsCountryConfigControllerReconciliation200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$IntegrationsCountryConfigControllerReconciliation200ResponseSerializer
     IntegrationsCountryConfigControllerReconciliation200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$IntegrationsCountryConfigControllerReconciliation200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required IntegrationsCountryConfigControllerReconciliation200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

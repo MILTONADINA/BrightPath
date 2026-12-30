@@ -21,10 +21,6 @@ describe('OrganizationReferenceController', () => {
     );
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('getLocales', () => {
     it('should return the supported locales', () => {
       const result = controller.getLocales();

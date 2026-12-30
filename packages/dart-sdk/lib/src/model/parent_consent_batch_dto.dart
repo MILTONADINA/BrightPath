@@ -22,9 +22,8 @@ abstract class ParentConsentBatchDto
 
   ParentConsentBatchDto._();
 
-  factory ParentConsentBatchDto([
-    void updates(ParentConsentBatchDtoBuilder b),
-  ]) = _$ParentConsentBatchDto;
+  factory ParentConsentBatchDto(
+      [void updates(ParentConsentBatchDtoBuilder b)]) = _$ParentConsentBatchDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ParentConsentBatchDtoBuilder b) => b;
@@ -39,7 +38,7 @@ class _$ParentConsentBatchDtoSerializer
   @override
   final Iterable<Type> types = const [
     ParentConsentBatchDto,
-    _$ParentConsentBatchDto,
+    _$ParentConsentBatchDto
   ];
 
   @override
@@ -53,9 +52,8 @@ class _$ParentConsentBatchDtoSerializer
     yield r'decisions';
     yield serializers.serialize(
       object.decisions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ParentConsentDecisionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ParentConsentDecisionDto)]),
     );
   }
 
@@ -65,11 +63,9 @@ class _$ParentConsentBatchDtoSerializer
     ParentConsentBatchDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -87,9 +83,8 @@ class _$ParentConsentBatchDtoSerializer
         case r'decisions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ParentConsentDecisionDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ParentConsentDecisionDto)]),
           ) as BuiltList<ParentConsentDecisionDto>;
           result.decisions.replace(valueDes);
           break;

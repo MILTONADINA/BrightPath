@@ -31,9 +31,8 @@ abstract class PrincipalAssignHodDto
 
   PrincipalAssignHodDto._();
 
-  factory PrincipalAssignHodDto([
-    void updates(PrincipalAssignHodDtoBuilder b),
-  ]) = _$PrincipalAssignHodDto;
+  factory PrincipalAssignHodDto(
+      [void updates(PrincipalAssignHodDtoBuilder b)]) = _$PrincipalAssignHodDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalAssignHodDtoBuilder b) => b;
@@ -48,7 +47,7 @@ class _$PrincipalAssignHodDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalAssignHodDto,
-    _$PrincipalAssignHodDto,
+    _$PrincipalAssignHodDto
   ];
 
   @override
@@ -84,11 +83,9 @@ class _$PrincipalAssignHodDtoSerializer
     PrincipalAssignHodDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -25,10 +25,8 @@ part 'comm_emergency_incident_response_dto.g.dart';
 @BuiltValue()
 abstract class CommEmergencyIncidentResponseDto
     implements
-        Built<
-          CommEmergencyIncidentResponseDto,
-          CommEmergencyIncidentResponseDtoBuilder
-        > {
+        Built<CommEmergencyIncidentResponseDto,
+            CommEmergencyIncidentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -63,9 +61,9 @@ abstract class CommEmergencyIncidentResponseDto
 
   CommEmergencyIncidentResponseDto._();
 
-  factory CommEmergencyIncidentResponseDto([
-    void updates(CommEmergencyIncidentResponseDtoBuilder b),
-  ]) = _$CommEmergencyIncidentResponseDto;
+  factory CommEmergencyIncidentResponseDto(
+          [void updates(CommEmergencyIncidentResponseDtoBuilder b)]) =
+      _$CommEmergencyIncidentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommEmergencyIncidentResponseDtoBuilder b) => b;
@@ -80,7 +78,7 @@ class _$CommEmergencyIncidentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommEmergencyIncidentResponseDto,
-    _$CommEmergencyIncidentResponseDto,
+    _$CommEmergencyIncidentResponseDto
   ];
 
   @override
@@ -155,11 +153,9 @@ class _$CommEmergencyIncidentResponseDtoSerializer
     CommEmergencyIncidentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -191,9 +187,8 @@ class _$CommEmergencyIncidentResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CommEmergencyIncidentResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(CommEmergencyIncidentResponseDtoStateEnum),
           ) as CommEmergencyIncidentResponseDtoStateEnum;
           result.state = valueDes;
           break;

@@ -21,10 +21,8 @@ part 'institution_model_registration_case_create_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelRegistrationCaseCreateDto
     implements
-        Built<
-          InstitutionModelRegistrationCaseCreateDto,
-          InstitutionModelRegistrationCaseCreateDtoBuilder
-        > {
+        Built<InstitutionModelRegistrationCaseCreateDto,
+            InstitutionModelRegistrationCaseCreateDtoBuilder> {
   /// Leaf school (ADR-006).
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -54,9 +52,9 @@ abstract class InstitutionModelRegistrationCaseCreateDto
 
   InstitutionModelRegistrationCaseCreateDto._();
 
-  factory InstitutionModelRegistrationCaseCreateDto([
-    void updates(InstitutionModelRegistrationCaseCreateDtoBuilder b),
-  ]) = _$InstitutionModelRegistrationCaseCreateDto;
+  factory InstitutionModelRegistrationCaseCreateDto(
+          [void updates(InstitutionModelRegistrationCaseCreateDtoBuilder b)]) =
+      _$InstitutionModelRegistrationCaseCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelRegistrationCaseCreateDtoBuilder b) =>
@@ -72,7 +70,7 @@ class _$InstitutionModelRegistrationCaseCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelRegistrationCaseCreateDto,
-    _$InstitutionModelRegistrationCaseCreateDto,
+    _$InstitutionModelRegistrationCaseCreateDto
   ];
 
   @override
@@ -128,11 +126,9 @@ class _$InstitutionModelRegistrationCaseCreateDtoSerializer
     InstitutionModelRegistrationCaseCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

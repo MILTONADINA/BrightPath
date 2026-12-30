@@ -20,10 +20,8 @@ part 'support_cues_review_controller_review_cue200_response.g.dart';
 @BuiltValue()
 abstract class SupportCuesReviewControllerReviewCue200Response
     implements
-        Built<
-          SupportCuesReviewControllerReviewCue200Response,
-          SupportCuesReviewControllerReviewCue200ResponseBuilder
-        > {
+        Built<SupportCuesReviewControllerReviewCue200Response,
+            SupportCuesReviewControllerReviewCue200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class SupportCuesReviewControllerReviewCue200Response
 
   SupportCuesReviewControllerReviewCue200Response._();
 
-  factory SupportCuesReviewControllerReviewCue200Response([
-    void updates(SupportCuesReviewControllerReviewCue200ResponseBuilder b),
-  ]) = _$SupportCuesReviewControllerReviewCue200Response;
+  factory SupportCuesReviewControllerReviewCue200Response(
+          [void updates(
+              SupportCuesReviewControllerReviewCue200ResponseBuilder b)]) =
+      _$SupportCuesReviewControllerReviewCue200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SupportCuesReviewControllerReviewCue200ResponseBuilder b,
-  ) => b;
+          SupportCuesReviewControllerReviewCue200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SupportCuesReviewControllerReviewCue200Response>
-  get serializer =>
-      _$SupportCuesReviewControllerReviewCue200ResponseSerializer();
+      get serializer =>
+          _$SupportCuesReviewControllerReviewCue200ResponseSerializer();
 }
 
 class _$SupportCuesReviewControllerReviewCue200ResponseSerializer
@@ -59,7 +58,7 @@ class _$SupportCuesReviewControllerReviewCue200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SupportCuesReviewControllerReviewCue200Response,
-    _$SupportCuesReviewControllerReviewCue200Response,
+    _$SupportCuesReviewControllerReviewCue200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$SupportCuesReviewControllerReviewCue200ResponseSerializer
     SupportCuesReviewControllerReviewCue200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$SupportCuesReviewControllerReviewCue200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsAnalyticsSupportCueReviewResultDto,
-            ),
+            specifiedType:
+                const FullType(LmsAnalyticsSupportCueReviewResultDto),
           ) as LmsAnalyticsSupportCueReviewResultDto;
           result.data.replace(valueDes);
           break;

@@ -19,16 +19,10 @@ import {
   type GraduationClearance,
   type GraduationInvitation,
 } from "./graduation-api";
-
-export function formatGraduationDate(value: string | null, withTime = false): string {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return withTime ? date.toLocaleString() : date.toLocaleDateString();
-}
+import { formatGraduationDate } from "./GraduationCards.helpers";
 
 /** Public verification link: hash plus the issuing tenant and school. */
-export function verificationHref(
+function verificationHref(
   hash: string,
   tenantId: string | null,
   organizationId: string | null,

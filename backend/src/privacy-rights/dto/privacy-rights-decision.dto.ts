@@ -132,17 +132,37 @@ export class PrivacyRightsCaseViewDto {
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   organization_id!: string | null;
   @ApiProperty({
-    enum: ['ACCESS', 'PORTABILITY', 'CORRECTION', 'RESTRICTION', 'OBJECTION', 'ERASURE'],
+    enum: [
+      'ACCESS',
+      'PORTABILITY',
+      'CORRECTION',
+      'RESTRICTION',
+      'OBJECTION',
+      'ERASURE',
+    ],
   })
   case_type!: string;
   @ApiProperty({
-    enum: ['RECEIVED', 'IDENTITY_VERIFIED', 'DECIDED', 'FULFILLING', 'CLOSED', 'APPEALED'],
+    enum: [
+      'RECEIVED',
+      'IDENTITY_VERIFIED',
+      'DECIDED',
+      'FULFILLING',
+      'CLOSED',
+      'APPEALED',
+    ],
   })
   status!: string;
   @ApiProperty({ enum: [...RIGHTS_CASE_INTAKE_CHANNELS] })
   intake_channel!: string;
   @ApiProperty({
-    enum: ['SUBJECT', 'REPRESENTATIVE', 'CONTROLLER_INSTRUCTION', 'UNRELATED', 'UNVERIFIED'],
+    enum: [
+      'SUBJECT',
+      'REPRESENTATIVE',
+      'CONTROLLER_INSTRUCTION',
+      'UNRELATED',
+      'UNVERIFIED',
+    ],
   })
   requester_authority!: string;
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
@@ -160,7 +180,8 @@ export class PrivacyRightsCaseViewDto {
   deadline_at!: string | null;
   @ApiProperty({ type: String, enum: [...PRIVACY_DECISIONS], nullable: true })
   decision!: string | null;
-  @ApiProperty({ type: String, nullable: true }) decision_reason!: string | null;
+  @ApiProperty({ type: String, nullable: true }) decision_reason!:
+    string | null;
   @ApiProperty({ type: String, nullable: true }) appeal_reason!: string | null;
   @ApiProperty() version!: number;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;

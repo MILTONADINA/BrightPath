@@ -450,6 +450,7 @@ function scanScheduledJobs(root, routes) {
 export const WITHHELD_CONTROLLERS = new Map([
   ['AuthImpersonationController', 'O-05-2: /auth/impersonation/* is absent from the release-1 build'],
   ['OfflinePreloadController', 'feature 69 FR-001: GET /offline/preload is owned by LmsOfflineManifestController'],
+  ['BrowserSupportElevationController', 'SEC-039 / O-05-2: browser support elevation is deliberately not registered in AuthModule; release-1 support stays absent'],
 ]);
 
 // Sorts by id (code-unit order) and rejects duplicate ids: an accidental
@@ -597,6 +598,18 @@ export function diffCatalogue(expected, catalogueOps) {
 }
 
 function main(argv) {
+  // An unknown flag (for example --help) must not fall through to the write
+  // path: it used to regenerate the tracked catalogue silently (2026-12-17).
+  const unknown = argv.filter(
+    (arg, i) => !(arg === '--check' || arg === '--out' || argv[i - 1] === '--out'),
+  );
+  if (unknown.length > 0 || (argv.includes('--out') && !argv[argv.indexOf('--out') + 1])) {
+    console.error(
+      `usage: generate-operation-catalogue.mjs [--check] [--out <path>]; refused: ${unknown.join(' ') || '--out without a path'}`,
+    );
+    process.exitCode = 2;
+    return;
+  }
   const check = argv.includes('--check');
   const outIndex = argv.indexOf('--out');
   const out =

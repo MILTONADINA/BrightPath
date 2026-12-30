@@ -1,0 +1,24 @@
+# BuildKit reads <Dockerfile>.dockerignore in place of the root .dockerignore
+# for builds of apps/portal/Dockerfile.e2e (context: repository root). The root
+# file excludes apps/ and packages/ because it serves the backend image, which
+# left this image with no portal sources to COPY. This file is an allowlist of
+# exactly what the Dockerfile copies; secrets and host dependency trees stay out.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!apps/portal/package.json
+!apps/portal/playwright.config.ts
+!apps/portal/tsconfig*.json
+!apps/portal/vite.config.ts
+!apps/portal/index.html
+!apps/portal/src
+!apps/portal/public
+!apps/portal/e2e
+!packages/shared
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example

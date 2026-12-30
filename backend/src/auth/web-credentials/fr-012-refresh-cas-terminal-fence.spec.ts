@@ -76,6 +76,8 @@ class FenceDb {
     const r = this.row;
     const op = /bff_[a-z_]+/.exec(text)?.[0] ?? 'other';
     this.log.push({ op, values });
+    // Fresh-token acknowledgement; replay semantics are exercised with real SQL in SEC-061.
+    if (op === 'bff_consume_refresh') return [{ ok: true }];
     if (op === 'bff_read_session')
       return r.handle_hash === values[0] && r.state === 'ACTIVE' && this.live()
         ? [{ ...r }]
@@ -247,7 +249,7 @@ describe('FR-012 refresh CAS and terminal fence', () => {
     expect(claim).toBeGreaterThan(-1);
     expect(exchange).toBeGreaterThan(claim);
     expect(order.indexOf('bff_finish_refresh')).toBeGreaterThan(exchange);
-    expect(provider.refresh).toHaveBeenCalledWith('consumable-refresh');
+    expect(provider.refresh).toHaveBeenCalledWith('consumable-refresh', USER);
   });
 
   it('a lost CAS (row no longer ACTIVE) never reaches the provider', async () => {

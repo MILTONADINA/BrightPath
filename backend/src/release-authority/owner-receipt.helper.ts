@@ -17,7 +17,7 @@ import { parseEnvelope, quorumFindings } from './manifest-admission.helper';
 import type { BootPolicy } from './release-authority.types';
 
 export const OWNER_RECEIPT_SCHEMA = 'brightpath.release-owner-receipt.v1';
-const OWNER_RECEIPT_KEYS = [
+export const OWNER_RECEIPT_KEYS = [
   'schema',
   'action',
   'target_key',

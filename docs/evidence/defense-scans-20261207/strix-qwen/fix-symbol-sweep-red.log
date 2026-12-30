@@ -1,0 +1,338 @@
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.CALLBACK.NOT_PUBLISHED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.CALLBACK.UNAUTHENTICATED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.CALLBACK.INPUT_INVALID status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.CALLBACK.CORRELATION_MISSING status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.CALLBACK.IDEMPOTENCY_MISSING status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.CALLBACK.STALE status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.FIELD_REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.FIELD_INVALID status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=RESOURCE.ALREADY_EXISTS status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=STUDENT.NOT_FOUND status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=STUDENT.ALREADY_EXISTS status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.ROLE.INSUFFICIENT status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.TENANT.MISMATCH status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=ACCESS.OPERATION.UNKNOWN status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=ACCESS.GRANT.NOT_NARROWER status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=ACCESS.OPERATION.NOT_DELEGABLE status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=ACCESS.EXIT.NOT_FOUND status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=ACCESS.GRANT.STALE_GRANTOR status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=SECURITY.KEY_VERSION.UNAVAILABLE status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=SECURITY.ROTATION.SELF_APPROVAL status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=SECURITY.ROTATION.EXPIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=SECURITY.CAPABILITY.DENIED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=SECURITY.STEP_UP.REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=SECURITY.EVIDENCE.MISSING status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=SECURITY.REDIRECT.NOT_ALLOWED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.REF_NOT_FOUND status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.SCOPE_REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.LIST_REASON_REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.INTENT_REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.CURSOR_INVALID status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.REVOCATION_UNAVAILABLE status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=APPLICATION.FIELD.PROTECTED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.IDENTITY.LINK_CONFLICT status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.IDENTITY.LAST_FACTOR status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.FIELD.UNKNOWN status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.FIELD.AUTHORITY_REJECTED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.COLLECTION.TOO_LARGE status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.COMBINATION.INVALID status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=SECURITY.PAYLOAD.TOO_LARGE status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 80847  - [39m12/07/2026, 6:35:28 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=CLIENT.VERSION.UNSUPPORTED status=500 correlation_id=sweep-request-id[39m
+FAIL src/auth/bff-error-reachability.SEC-028.spec.ts (8.503 s)
+  SEC-028 BFF reachable domain errors
+    ✕ every domain code in the BFF route/global-policy import closure is registered (8087 ms)
+
+  ● SEC-028 BFF reachable domain errors › every domain code in the BFF route/global-policy import closure is registered
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -   1
+    + Received  + 267
+
+    - Array []
+    + Array [
+    +   Array [
+    +     "AUTH.CALLBACK.NOT_PUBLISHED",
+    +     Array [
+    +       "auth/auth-hook-callback-contract.helper.ts:169",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.CALLBACK.UNAUTHENTICATED",
+    +     Array [
+    +       "auth/auth-hook-callback-contract.helper.ts:170",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.CALLBACK.INPUT_INVALID",
+    +     Array [
+    +       "auth/auth-hook-callback-contract.helper.ts:171",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.CALLBACK.CORRELATION_MISSING",
+    +     Array [
+    +       "auth/auth-hook-callback-contract.helper.ts:172",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.CALLBACK.IDEMPOTENCY_MISSING",
+    +     Array [
+    +       "auth/auth-hook-callback-contract.helper.ts:173",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.CALLBACK.STALE",
+    +     Array [
+    +       "auth/auth-hook-callback-contract.helper.ts:174",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.FIELD_REQUIRED",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:59",
+    +       "auth/principal-custom-role.helper.ts:39",
+    +       "auth/principal-custom-role.helper.ts:50",
+    +       "common/validation/validation-failure.ts:75",
+    +       "common/validation/validation-failure.ts:101",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.FIELD_INVALID",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:62",
+    +       "auth/principal-capabilities.helper.ts:200",
+    +       "auth/principal-grant-transition.helper.ts:131",
+    +       "auth/principal-custom-role.helper.ts:71",
+    +       "auth/role-grants/role-grant-issue.helper.ts:167",
+    +       "auth/role-grants/role-grant-issue.helper.ts:173",
+    +       "common/validation/brightpath-validation.pipe.ts:103",
+    +       "common/validation/validation-failure.ts:76",
+    +       "common/validation/validation-failure.ts:102",
+    +     ],
+    +   ],
+    +   Array [
+    +     "RESOURCE.ALREADY_EXISTS",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:121",
+    +     ],
+    +   ],
+    +   Array [
+    +     "STUDENT.NOT_FOUND",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:122",
+    +     ],
+    +   ],
+    +   Array [
+    +     "STUDENT.ALREADY_EXISTS",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:123",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.ROLE.INSUFFICIENT",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:127",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.TENANT.MISMATCH",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:128",
+    +     ],
+    +   ],
+    +   Array [
+    +     "ACCESS.OPERATION.UNKNOWN",
+    +     Array [
+    +       "auth/principal-capabilities.helper.ts:242",
+    +     ],
+    +   ],
+    +   Array [
+    +     "ACCESS.GRANT.NOT_NARROWER",
+    +     Array [
+    +       "auth/principal-grant-transition.helper.ts:169",
+    +       "auth/principal-grant-transition.helper.ts:179",
+    +     ],
+    +   ],
+    +   Array [
+    +     "ACCESS.OPERATION.NOT_DELEGABLE",
+    +     Array [
+    +       "auth/principal-custom-role.helper.ts:56",
+    +     ],
+    +   ],
+    +   Array [
+    +     "ACCESS.EXIT.NOT_FOUND",
+    +     Array [
+    +       "auth/principal-exit-read.helper.ts:116",
+    +     ],
+    +   ],
+    +   Array [
+    +     "ACCESS.GRANT.STALE_GRANTOR",
+    +     Array [
+    +       "auth/principal-grant-issue.helper.ts:55",
+    +       "auth/principal-grant-transitions.service.ts:130",
+    +     ],
+    +   ],
+    +   Array [
+    +     "SECURITY.KEY_VERSION.UNAVAILABLE",
+    +     Array [
+    +       "auth/security-key-rotation-apply.helper.ts:38",
+    +       "auth/security-key-rotation-apply.helper.ts:77",
+    +       "auth/security-key-rotation.service.ts:64",
+    +     ],
+    +   ],
+    +   Array [
+    +     "SECURITY.ROTATION.SELF_APPROVAL",
+    +     Array [
+    +       "auth/security-key-rotation-apply.helper.ts:44",
+    +     ],
+    +   ],
+    +   Array [
+    +     "SECURITY.ROTATION.EXPIRED",
+    +     Array [
+    +       "auth/security-key-rotation-apply.helper.ts:57",
+    +     ],
+    +   ],
+    +   Array [
+    +     "SECURITY.CAPABILITY.DENIED",
+    +     Array [
+    +       "auth/security-keys-supply-chain.helper.ts:46",
+    +       "auth/security-keys-supply-chain.helper.ts:59",
+    +     ],
+    +   ],
+    +   Array [
+    +     "SECURITY.STEP_UP.REQUIRED",
+    +     Array [
+    +       "auth/security-keys-supply-chain.helper.ts:70",
+    +       "auth/security-keys-supply-chain.helper.ts:76",
+    +     ],
+    +   ],
+    +   Array [
+    +     "SECURITY.EVIDENCE.MISSING",
+    +     Array [
+    +       "auth/security-keys-supply-chain.helper.ts:171",
+    +       "auth/security-release-evidence.service.ts:65",
+    +     ],
+    +   ],
+    +   Array [
+    +     "SECURITY.REDIRECT.NOT_ALLOWED",
+    +     Array [
+    +       "common/security-content/return-target.helper.ts:27",
+    +       "common/security-content/redirect-allowlist.service.ts:72",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.REF_NOT_FOUND",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:103",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.SCOPE_REQUIRED",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:106",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.LIST_REASON_REQUIRED",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:110",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.INTENT_REQUIRED",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:113",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.CURSOR_INVALID",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:117",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.REVOCATION_UNAVAILABLE",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:121",
+    +     ],
+    +   ],
+    +   Array [
+    +     "APPLICATION.FIELD.PROTECTED",
+    +     Array [
+    +       "auth-ceremonies/application-intake.controller.ts:47",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.IDENTITY.LINK_CONFLICT",
+    +     Array [
+    +       "auth-ceremonies/identity-link.service.ts:89",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.IDENTITY.LAST_FACTOR",
+    +     Array [
+    +       "auth-ceremonies/identity-link.service.ts:137",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.FIELD.UNKNOWN",
+    +     Array [
+    +       "common/validation/brightpath-validation.pipe.ts:110",
+    +       "common/validation/validation-failure.ts:74",
+    +       "common/validation/validation-failure.ts:91",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.FIELD.AUTHORITY_REJECTED",
+    +     Array [
+    +       "common/validation/validation-failure.ts:71",
+    +       "common/validation/validation-failure.ts:90",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.COLLECTION.TOO_LARGE",
+    +     Array [
+    +       "common/validation/validation-failure.ts:72",
+    +       "common/validation/validation-failure.ts:96",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.COMBINATION.INVALID",
+    +     Array [
+    +       "common/validation/validation-failure.ts:73",
+    +       "common/validation/validation-failure.ts:99",
+    +     ],
+    +   ],
+    +   Array [
+    +     "SECURITY.PAYLOAD.TOO_LARGE",
+    +     Array [
+    +       "common/security-content/body-cap.middleware.ts:62",
+    +     ],
+    +   ],
+    +   Array [
+    +     "CLIENT.VERSION.UNSUPPORTED",
+    +     Array [
+    +       "common/interceptors/client-version.interceptor.ts:94",
+    +     ],
+    +   ],
+    + ]
+
+      14 |       return errorContractFields(code, entry?.status ?? 500, 'sweep-request-id').message_key === 'error.unregistered';
+      15 |     });
+    > 16 |     expect(unresolved).toEqual([]);
+         |                        ^
+      17 |   });
+      18 | });
+      19 |
+
+      at Object.<anonymous> (auth/bff-error-reachability.SEC-028.spec.ts:16:24)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 1 total
+Snapshots:   0 total
+Time:        8.992 s
+Ran all test suites within paths "src/auth/bff-error-reachability.SEC-028.spec.ts".
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --maxWorkers=2 --no-cache --runTestsByPath src/auth/bff-error-reachability.SEC-028.spec.ts

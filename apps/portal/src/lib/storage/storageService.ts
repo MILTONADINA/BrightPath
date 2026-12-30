@@ -17,6 +17,7 @@
  */
 
 import { backendApi } from '@/lib/backend-api';
+import { assertPortalFileUploadsInBuild } from '@/lib/files/portal-upload-gate';
 
 // ── Types mirrored from backend DTOs ────────────────────────────────────────
 
@@ -70,6 +71,7 @@ export async function putFileToPresignedUrl(
   uploadUrl: string,
   file: File,
 ): Promise<void> {
+  assertPortalFileUploadsInBuild();
   const response = await fetch(uploadUrl, {
     method: 'PUT',
     headers: { 'Content-Type': file.type },
@@ -108,6 +110,7 @@ export async function uploadFile(
   entityType?: string,
   entityId?: string,
 ): Promise<FileRecord> {
+  assertPortalFileUploadsInBuild();
   const { uploadUrl, intentId } = await requestUploadUrl(file, category);
   await putFileToPresignedUrl(uploadUrl, file);
   return confirmUpload(intentId, category, entityType, entityId);

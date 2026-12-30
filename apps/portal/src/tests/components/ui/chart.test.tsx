@@ -1,97 +1,108 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { BarChart, Bar } from 'recharts';
+import type { LegendPayload } from 'recharts';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}) };
+// jsdom has no layout, so the real ResponsiveContainer measures 0x0 and never
+// renders its children; pass them straight through so legend content is visible.
+vi.mock('recharts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('recharts')>();
+  return { ...actual, ResponsiveContainer: ({ children }: { children: ReactNode }) => <div data-testid="responsive">{children}</div> };
 });
-
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => false, isLoading: false }),
-}));
-
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
-}));
-
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 import {
   ChartContainer,
-  ChartLegend,
   ChartLegendContent,
   useChart,
   getPayloadConfigFromPayload,
+  type ChartConfig,
 } from '@/components/ui/chart';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) =>
-  render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
-
-const chartConfig = {
+const chartConfig: ChartConfig = {
   revenue: { label: 'Revenue', color: '#3b82f6' },
 };
 
+const rootVar = (name: string) => document.documentElement.style.getPropertyValue(name);
+
 describe('ChartContainer', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('wraps the chart in a data-chart root derived from the id prop, with the className', () => {
+    const { container } = render(
+      <ChartContainer id="sales" config={chartConfig} className="my-chart">
+        <BarChart data={[{ revenue: 100 }]}><Bar dataKey="revenue" /></BarChart>
+      </ChartContainer>,
+    );
+    const root = container.querySelector('[data-chart]');
+    expect(root).toHaveAttribute('data-chart', 'chart-sales');
+    expect(root).toHaveClass('my-chart');
+  });
+
+  it('generates a colon-free chart id when no id is given', () => {
+    const { container } = render(
       <ChartContainer config={chartConfig}>
-        <BarChart data={[{ revenue: 100 }]}>
-          <Bar dataKey="revenue" />
-        </BarChart>
-      </ChartContainer>
-    );
-    expect(container).toBeTruthy();
-  });
-
-  it('accepts className prop', () => {
-    const { container } = wrap(
-      <ChartContainer config={chartConfig} className="my-chart">
         <BarChart data={[]}><Bar dataKey="revenue" /></BarChart>
-      </ChartContainer>
+      </ChartContainer>,
     );
-    expect(container).toBeTruthy();
+    const id = container.querySelector('[data-chart]')?.getAttribute('data-chart') ?? '';
+    expect(id).toMatch(/^chart-/);
+    expect(id).not.toContain(':');
+  });
+});
+
+describe('ChartStyle (CSS colour variables)', () => {
+  it('publishes each configured colour as --color-<key> while mounted and removes it on unmount', () => {
+    const { unmount } = render(
+      <ChartContainer config={chartConfig}>
+        <BarChart data={[]}><Bar dataKey="revenue" /></BarChart>
+      </ChartContainer>,
+    );
+    expect(rootVar('--color-revenue')).toBe('#3b82f6');
+    unmount();
+    expect(rootVar('--color-revenue')).toBe('');
   });
 
-  it('renders with theme-based color config', () => {
-    const themedConfig = {
-      sales: { label: 'Sales', theme: { light: '#000', dark: '#fff' } },
-    };
-    const { container } = wrap(
+  it('uses the light theme colour for the default variable of a themed series', () => {
+    const themedConfig: ChartConfig = { sales: { label: 'Sales', theme: { light: '#000', dark: '#fff' } } };
+    const { unmount } = render(
       <ChartContainer config={themedConfig}>
         <BarChart data={[]}><Bar dataKey="sales" /></BarChart>
-      </ChartContainer>
+      </ChartContainer>,
     );
-    expect(container).toBeTruthy();
+    expect(rootVar('--color-sales')).toBe('#000');
+    unmount();
+  });
+
+  it('rejects an unsafe colour value instead of injecting it', () => {
+    const unsafe: ChartConfig = { evil: { label: 'Evil', color: 'url(javascript:alert(1))' } };
+    const { unmount } = render(
+      <ChartContainer config={unsafe}>
+        <BarChart data={[]}><Bar dataKey="evil" /></BarChart>
+      </ChartContainer>,
+    );
+    expect(rootVar('--color-evil')).toBe('');
+    unmount();
   });
 });
 
 describe('ChartLegendContent', () => {
-  it('renders null when no payload', () => {
-    const { container } = wrap(
+  const LegendProbe = ({ payload }: { payload: LegendPayload[] }) => <ChartLegendContent payload={payload} />;
+
+  it('renders nothing for an empty payload', () => {
+    render(
       <ChartContainer config={chartConfig}>
-        <BarChart data={[]}>
-          <ChartLegend content={<ChartLegendContent payload={[]} />} />
-          <Bar dataKey="revenue" />
-        </BarChart>
-      </ChartContainer>
+        <LegendProbe payload={[]} />
+      </ChartContainer>,
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByTestId('responsive')).toBeEmptyDOMElement();
   });
 
-  it('renders with payload items', () => {
-    const { container } = wrap(
+  it('labels each payload item with its configured series label', () => {
+    render(
       <ChartContainer config={chartConfig}>
-        <BarChart data={[]}>
-          <Bar dataKey="revenue" />
-        </BarChart>
-      </ChartContainer>
+        <LegendProbe payload={[{ value: 'revenue', dataKey: 'revenue', color: '#3b82f6', type: 'square' }]} />
+      </ChartContainer>,
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByText('Revenue')).toBeInTheDocument();
   });
 });
 
@@ -118,23 +129,12 @@ describe('getPayloadConfigFromPayload', () => {
   });
 });
 
-describe('ChartStyle', () => {
-  it('renders null (no visible output)', () => {
-    const { container } = wrap(
-      <ChartContainer config={chartConfig}>
-        <BarChart data={[]}><Bar dataKey="revenue" /></BarChart>
-      </ChartContainer>
-    );
-    expect(container).toBeTruthy();
-  });
-});
-
 describe('useChart', () => {
   it('throws when used outside ChartContainer', () => {
     const TestComponent = () => {
       useChart();
       return <div />;
     };
-    expect(() => wrap(<TestComponent />)).toThrow('useChart must be used within a <ChartContainer />');
+    expect(() => render(<TestComponent />)).toThrow('useChart must be used within a <ChartContainer />');
   });
 });

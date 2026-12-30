@@ -1,7 +1,7 @@
 import { Logger, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { DomainException } from '../../common/errors/domain.exception';
-import { ErrorCode } from '../../common/errors/error-codes';
+import { ServiceUnavailableException } from '@nestjs/common';
+import { releaseAuthorityUnavailable } from '../../common/guards/release-admission.guard';
 import { CredentialChannelGuard } from './credential-channel.guard';
 
 jest.mock('../bff-request-intake.guard', () => {
@@ -11,7 +11,6 @@ jest.mock('../bff-request-intake.guard', () => {
     __markBff: (req: object) => validated.add(req),
   };
 });
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { __markBff } = require('../bff-request-intake.guard') as {
   __markBff: (req: object) => void;
 };
@@ -42,7 +41,9 @@ function ctx(req: object): ExecutionContext {
 describe('US-42.2 a Bearer request to an enabled V1 operation is denied by the channel rule with the registered 503', () => {
   let warn: jest.SpyInstance;
   beforeEach(() => {
-    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => warn.mockRestore());
 
@@ -56,10 +57,10 @@ describe('US-42.2 a Bearer request to an enabled V1 operation is denied by the c
       thrown = error;
     }
     expect(handler).not.toHaveBeenCalled();
-    expect(thrown).toBeInstanceOf(DomainException);
-    expect((thrown as DomainException).getStatus()).toBe(503);
-    expect((thrown as DomainException).code).toBe(
-      ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE,
+    expect(thrown).toBeInstanceOf(ServiceUnavailableException);
+    expect((thrown as ServiceUnavailableException).getStatus()).toBe(503);
+    expect((thrown as ServiceUnavailableException).getResponse()).toEqual(
+      releaseAuthorityUnavailable().getResponse(),
     );
   });
 
@@ -68,7 +69,9 @@ describe('US-42.2 a Bearer request to an enabled V1 operation is denied by the c
     const bearer = request('/api/v1/attendance/mark', {
       user: { userId: USER, tenant_id: TENANT },
     });
-    expect(() => guard.canActivate(ctx(bearer))).toThrow(DomainException);
+    expect(() => guard.canActivate(ctx(bearer))).toThrow(
+      ServiceUnavailableException,
+    );
   });
 
   it('admits the same operation for a BFF-session principal', () => {

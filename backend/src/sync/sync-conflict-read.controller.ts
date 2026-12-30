@@ -7,6 +7,7 @@ import {
   Post,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -26,13 +27,21 @@ import {
   SyncConflictParamsDto,
   SyncConflictResolutionDto,
 } from './dto/sync-conflict-resolution.dto';
+import { SyncConflictRowParamsDto } from './dto/sync-params.dto';
 import { SyncConflictReadService } from './sync-conflict-read.service';
 import { SyncConflictResolutionService } from './sync-conflict-resolution.service';
+import {
+  SyncConflictResolutionView,
+  SyncConflictView,
+} from './dto/sync-response.dto';
+import { assertSyncWritePrincipal } from './sync-impersonation.helper';
+import { SyncConflictContentInterceptor } from './sync-conflict-content.interceptor';
 
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
 @Controller('sync/conflicts')
 @UseGuards(SupabaseGuard, RolesGuard)
+@UseInterceptors(SyncConflictContentInterceptor)
 @Roles(...SYNC_WRITE_ROLES)
 export class SyncConflictReadController {
   constructor(
@@ -48,8 +57,7 @@ export class SyncConflictReadController {
   })
   read(
     @Req() req: AuthenticatedRequest,
-    @Param('table') table: string,
-    @Param('id') id: string,
+    @Param() { table, id }: SyncConflictRowParamsDto,
   ) {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
@@ -60,7 +68,11 @@ export class SyncConflictReadController {
   @ApiOperation({
     summary: 'Read a conflict: authored and server versions side by side',
   })
-  @ApiResponse({ status: 200, description: 'Both retained versions (FR-021)' })
+  @ApiResponse({
+    status: 200,
+    type: SyncConflictView,
+    description: 'Both retained versions (FR-021)',
+  })
   @ApiResponse({
     status: 403,
     description: 'Authority for the underlying operation is no longer held',
@@ -84,7 +96,11 @@ export class SyncConflictReadController {
     summary:
       'Append a versioned resolution under the resolver current authority',
   })
-  @ApiResponse({ status: 201, description: 'Resolution appended (FR-021)' })
+  @ApiResponse({
+    status: 201,
+    type: SyncConflictResolutionView,
+    description: 'Resolution appended (FR-021)',
+  })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 403, description: 'Stale resolver authority' })
   @ApiResponse({ status: 404, description: 'Conflict not found' })
@@ -100,6 +116,7 @@ export class SyncConflictReadController {
   ) {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
+    assertSyncWritePrincipal(req); // a resolution may re-apply a domain write
     return this.resolutions.resolve(
       params.conflictId,
       dto,

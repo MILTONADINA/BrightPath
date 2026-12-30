@@ -3,7 +3,7 @@
  * Requirements): loading, empty, error, denied (404-equivalent), offline, a
  * status chip conveyed by text and icon, and a 25-row cursor pager.
  */
-import { useCallback, useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -17,28 +17,9 @@ import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import { classifyCounselingError } from '@/lib/api/counseling-cases';
+import { TOUCH_TARGET } from './counseling-states.shared';
 
 export const OFFLINE_MESSAGE = 'Online required; nothing is saved on this device';
-
-/** Touch targets of at least 48 x 48 CSS px (UX_SPEC section 7). */
-export const TOUCH_TARGET = { minHeight: 48, minWidth: 48 } as const;
-
-export function useOnlineStatus(): boolean {
-  const [online, setOnline] = useState(() =>
-    typeof navigator === 'undefined' ? true : navigator.onLine !== false
-  );
-  useEffect(() => {
-    const up = () => setOnline(true);
-    const down = () => setOnline(false);
-    window.addEventListener('online', up);
-    window.addEventListener('offline', down);
-    return () => {
-      window.removeEventListener('online', up);
-      window.removeEventListener('offline', down);
-    };
-  }, []);
-  return online;
-}
 
 export function OfflineBanner() {
   return (
@@ -164,18 +145,6 @@ export function CounselingStatusChip({ status }: { status: string }) {
       data-testid="counseling-status-chip"
     />
   );
-}
-
-/** Cursor stack for keyset pages: back returns to the previous cursor. */
-export function useCursorPager() {
-  const [stack, setStack] = useState<(string | null)[]>([null]);
-  const cursor = stack[stack.length - 1];
-  const next = useCallback((nextCursor: string | null) => {
-    if (nextCursor) setStack((s) => [...s, nextCursor]);
-  }, []);
-  const back = useCallback(() => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)), []);
-  const reset = useCallback(() => setStack([null]), []);
-  return { cursor, page: stack.length, next, back, reset };
 }
 
 export function CursorPagerControls({

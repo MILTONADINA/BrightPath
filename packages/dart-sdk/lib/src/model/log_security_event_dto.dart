@@ -54,7 +54,7 @@ class _$LogSecurityEventDtoSerializer
   @override
   final Iterable<Type> types = const [
     LogSecurityEventDto,
-    _$LogSecurityEventDto,
+    _$LogSecurityEventDto
   ];
 
   @override
@@ -97,11 +97,9 @@ class _$LogSecurityEventDtoSerializer
     LogSecurityEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

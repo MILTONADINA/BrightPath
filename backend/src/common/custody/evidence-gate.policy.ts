@@ -60,7 +60,10 @@ function defectOf(
   if (matching.length === 0) return 'MISSING';
   if (new Set(matching.map((r) => r.subject)).size > 1) return 'CONTRADICTORY';
   const r = matching[0];
-  if (matching.length > 1 && matching.some((m) => m.environment !== r.environment)) {
+  if (
+    matching.length > 1 &&
+    matching.some((m) => m.environment !== r.environment)
+  ) {
     return 'CONTRADICTORY';
   }
   if (r.subject !== req.subject) return 'SUBJECT_MISMATCH';
@@ -68,8 +71,13 @@ function defectOf(
   if (r.environment !== 'PRODUCTION') return 'SANDBOX_ONLY';
   if (!matching.every((m) => m.verified)) return 'UNVERIFIED';
   if (!matching.every((m) => m.healthy)) return 'UNHEALTHY';
-  if (matching.some((m) => m.validFrom.getTime() > now.getTime())) return 'NOT_YET_VALID';
-  if (matching.some((m) => m.validUntil && m.validUntil.getTime() <= now.getTime())) {
+  if (matching.some((m) => m.validFrom.getTime() > now.getTime()))
+    return 'NOT_YET_VALID';
+  if (
+    matching.some(
+      (m) => m.validUntil && m.validUntil.getTime() <= now.getTime(),
+    )
+  ) {
     return 'EXPIRED';
   }
   return null;

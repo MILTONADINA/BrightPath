@@ -23,7 +23,7 @@ import {
 } from "./coverage-census-api";
 import { CoverageCountsTable, CoverageGateSummary, CoverageOpenReasonsTable } from "./CoverageCensusTables";
 
-export function isEmptyCensus(census: CoverageCensusResponse | undefined | null): boolean {
+function isEmptyCensus(census: CoverageCensusResponse | undefined | null): boolean {
   if (!census || typeof census !== "object" || !census.counts) return true;
   return census.counts.required_cells === 0 && (census.openReasons ?? []).length === 0;
 }

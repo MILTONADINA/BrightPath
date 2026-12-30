@@ -47,9 +47,9 @@ abstract class RecordViewCachePolicyDto
 
   RecordViewCachePolicyDto._();
 
-  factory RecordViewCachePolicyDto([
-    void updates(RecordViewCachePolicyDtoBuilder b),
-  ]) = _$RecordViewCachePolicyDto;
+  factory RecordViewCachePolicyDto(
+          [void updates(RecordViewCachePolicyDtoBuilder b)]) =
+      _$RecordViewCachePolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordViewCachePolicyDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$RecordViewCachePolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordViewCachePolicyDto,
-    _$RecordViewCachePolicyDto,
+    _$RecordViewCachePolicyDto
   ];
 
   @override
@@ -113,11 +113,9 @@ class _$RecordViewCachePolicyDtoSerializer
     RecordViewCachePolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

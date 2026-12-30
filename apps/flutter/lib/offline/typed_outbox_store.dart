@@ -36,10 +36,12 @@ class MemoryTypedOutboxStore implements TypedOutboxStore {
   @override
   final List<QuarantinedOutboxRow> quarantined = [];
 
-  int _find(OutboxOperationRecord r) => _rows.indexWhere((x) =>
-      x.principalId == r.principalId &&
-      x.tenantId == r.tenantId &&
-      x.intentId == r.intentId,);
+  int _find(OutboxOperationRecord r) => _rows.indexWhere(
+        (x) =>
+            x.principalId == r.principalId &&
+            x.tenantId == r.tenantId &&
+            x.intentId == r.intentId,
+      );
 
   @override
   Future<void> insert(OutboxOperationRecord record) async {
@@ -64,11 +66,13 @@ class MemoryTypedOutboxStore implements TypedOutboxStore {
     int limit = kOutboxBatchLimit,
   }) async =>
       _rows
-          .where((r) =>
-              r.principalId == principalId &&
-              r.tenantId == tenantId &&
-              r.schoolId == schoolId &&
-              r.state != OutboxState.done,)
+          .where(
+            (r) =>
+                r.principalId == principalId &&
+                r.tenantId == tenantId &&
+                r.schoolId == schoolId &&
+                r.state != OutboxState.done,
+          )
           .take(limit)
           .toList();
 
@@ -91,15 +95,22 @@ class DriftTypedOutboxStore implements TypedOutboxStore {
   List<Object?> _args(OutboxOperationRecord r) =>
       encodeOutboxRow(r).values.toList();
 
+  /// Plain SQL notifies no drift stream by itself: every write says so, or
+  /// an open screen keeps showing what was there before.
+  Future<void> _write(String sql, List<Object?> args) async {
+    await _db.customStatement(sql, args);
+    _db.notifyUpdates({const TableUpdate('operation_outbox')});
+  }
+
   @override
-  Future<void> insert(OutboxOperationRecord record) => _db.customStatement(
+  Future<void> insert(OutboxOperationRecord record) => _write(
         'INSERT OR IGNORE INTO operation_outbox ($_cols) '
         'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         _args(record),
       );
 
   @override
-  Future<void> save(OutboxOperationRecord record) => _db.customStatement(
+  Future<void> save(OutboxOperationRecord record) => _write(
         'UPDATE operation_outbox SET state = ?, attempts = ?, last_error = ?, '
         'effect_initiated = ? WHERE principal_id = ? AND tenant_id = ? '
         'AND intent_id = ?',

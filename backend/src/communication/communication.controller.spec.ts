@@ -13,7 +13,10 @@ import { PrincipalService } from '../principal/principal.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedRequest } from '../types/express';
-import { CommSendPermissionGuard } from './comm-send-permission.guard';
+import {
+  CommCapabilityRouteGuard,
+  CommSendPermissionGuard,
+} from './comm-send-permission.guard';
 
 describe('CommunicationController', () => {
   let controller: CommunicationController;
@@ -79,6 +82,8 @@ describe('CommunicationController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(CommSendPermissionGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(CommCapabilityRouteGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<CommunicationController>(CommunicationController);
@@ -95,10 +100,6 @@ describe('CommunicationController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   // ========== MESSAGES ==========
@@ -316,13 +317,17 @@ describe('CommunicationController', () => {
   // ========== NOTIFICATIONS — now in CommunicationBroadcastsController ==========
   describe('getNotifications', () => {
     it('should call service with userId and tenant_id', async () => {
-      mockCommunicationService.getNotifications.mockResolvedValue([]);
+      const page = {
+        data: [],
+        meta: { total: 0, limit: 50, hasMore: false, nextCursor: null },
+      };
+      mockCommunicationService.getNotifications.mockResolvedValue(page);
       const result = await broadcastsController.getNotifications(mockReq());
       expect(mockCommunicationService.getNotifications).toHaveBeenCalledWith(
         'user-1',
         'tenant-1',
       );
-      expect(result).toEqual([]);
+      expect(result).toEqual(page);
     });
   });
 
@@ -423,6 +428,10 @@ describe('CommunicationController', () => {
       const req = {
         user: { tenant_id: 'tenant-1', userId: 'uid-1' },
       } as unknown as AuthenticatedRequest;
+      mockCommunicationService.getNotifications.mockResolvedValue({
+        data: [],
+        meta: { total: 0, limit: 50, hasMore: false, nextCursor: null },
+      });
       await broadcastsController.getNotifications(req);
       expect(mockCommunicationService.getNotifications).toHaveBeenCalledWith(
         'uid-1',
@@ -563,56 +572,118 @@ describe('CommunicationController', () => {
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
-  it('getMessages — user absent', async () => {
-    try {
-      await Promise.resolve(
-        messagesReadController.getMessages({} as any, {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('sendMessage — user absent', async () => {
-    try {
-      await Promise.resolve(controller.sendMessage({} as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('getMessage — user absent', async () => {
-    try {
-      await Promise.resolve(
-        messagesReadController.getMessage(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
+  it('getMessages — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(
+          messagesReadController.getMessages,
+          messagesReadController,
+          [{}, {}],
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+    );
   });
 
-  it('getAnnouncements — user absent', async () => {
-    try {
-      await Promise.resolve(
-        announcementsController.getAnnouncements({} as any, {} as any),
-      );
-    } catch (_) {}
+  it('sendMessage — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.sendMessage, controller, [{}, {}]),
+      ForbiddenException,
+    );
   });
 
-  it('getNotifications — user absent', async () => {
-    try {
-      await Promise.resolve(broadcastsController.getNotifications({} as any));
-    } catch (_) {}
+  it('getMessage — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(
+          messagesReadController.getMessage,
+          messagesReadController,
+          [{}, '00000000-0000-0000-0000-000000000001'],
+        ),
+      ForbiddenException,
+    );
   });
 
-  it('sendBroadcast — user absent', async () => {
-    try {
-      await Promise.resolve(
-        broadcastsController.sendBroadcast({} as any, {} as any),
-      );
-    } catch (_) {}
+  it('getAnnouncements — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(
+          announcementsController.getAnnouncements,
+          announcementsController,
+          [{}, {}],
+        ),
+      ForbiddenException,
+    );
   });
 
-  it('getBroadcasts — user absent', async () => {
-    try {
-      await Promise.resolve(broadcastsController.getBroadcasts({} as any));
-    } catch (_) {}
+  it('getNotifications — user absent — refused with UnauthorizedException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(
+          broadcastsController.getNotifications,
+          broadcastsController,
+          [{}],
+        ),
+      UnauthorizedException,
+    );
   });
+
+  it('sendBroadcast — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(
+          broadcastsController.sendBroadcast,
+          broadcastsController,
+          [{}, {}],
+        ),
+      ForbiddenException,
+    );
+  });
+
+  it('getBroadcasts — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(
+          broadcastsController.getBroadcasts,
+          broadcastsController,
+          [{}],
+        ),
+      ForbiddenException,
+    );
+  });
+
+  const serviceMockBags = (): Record<string, object> => ({
+    mockCommunicationService,
+    mockPrincipalService,
+  });
+  const mocksIn = (
+    value: object,
+    path: string,
+    depth: number,
+  ): [string, jest.Mock][] =>
+    Object.entries(value).flatMap(([key, v]): [string, jest.Mock][] =>
+      jest.isMockFunction(v)
+        ? [[path + '.' + key, v]]
+        : v && typeof v === 'object' && depth < 2
+          ? mocksIn(v, path + '.' + key, depth + 1)
+          : [],
+    );
+  const allServiceMocks = (): [string, jest.Mock][] =>
+    Object.entries(serviceMockBags()).flatMap(([bag, value]) =>
+      mocksIn(value, bag, 0),
+    );
+  const calledServiceMocks = (): { method: string; args: unknown[][] }[] =>
+    allServiceMocks()
+      .filter(([, m]) => m.mock.calls.length > 0)
+      .map(([method, m]) => ({ method, args: m.mock.calls }));
+  /** The malformed request is refused with `error` and no service (hence no Prisma call) runs. */
+  async function expectRefusedBeforeAnyService(
+    call: () => unknown,
+    error: new (...args: never[]) => Error,
+  ): Promise<void> {
+    // An empty list would make the last line unable to fail.
+    expect(allServiceMocks().length).toBeGreaterThan(0);
+    allServiceMocks().forEach(([, m]) => m.mockClear());
+    await expect(Promise.resolve().then(call)).rejects.toThrow(error);
+    expect(calledServiceMocks()).toEqual([]);
+  }
 });

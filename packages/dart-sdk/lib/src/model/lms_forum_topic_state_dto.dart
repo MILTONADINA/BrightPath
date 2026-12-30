@@ -43,9 +43,8 @@ abstract class LmsForumTopicStateDto
 
   LmsForumTopicStateDto._();
 
-  factory LmsForumTopicStateDto([
-    void updates(LmsForumTopicStateDtoBuilder b),
-  ]) = _$LmsForumTopicStateDto;
+  factory LmsForumTopicStateDto(
+      [void updates(LmsForumTopicStateDtoBuilder b)]) = _$LmsForumTopicStateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsForumTopicStateDtoBuilder b) => b;
@@ -60,7 +59,7 @@ class _$LmsForumTopicStateDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsForumTopicStateDto,
-    _$LmsForumTopicStateDto,
+    _$LmsForumTopicStateDto
   ];
 
   @override
@@ -109,11 +108,9 @@ class _$LmsForumTopicStateDtoSerializer
     LmsForumTopicStateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

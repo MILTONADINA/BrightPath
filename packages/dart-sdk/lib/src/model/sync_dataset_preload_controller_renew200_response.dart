@@ -20,10 +20,8 @@ part 'sync_dataset_preload_controller_renew200_response.g.dart';
 @BuiltValue()
 abstract class SyncDatasetPreloadControllerRenew200Response
     implements
-        Built<
-          SyncDatasetPreloadControllerRenew200Response,
-          SyncDatasetPreloadControllerRenew200ResponseBuilder
-        > {
+        Built<SyncDatasetPreloadControllerRenew200Response,
+            SyncDatasetPreloadControllerRenew200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class SyncDatasetPreloadControllerRenew200Response
 
   SyncDatasetPreloadControllerRenew200Response._();
 
-  factory SyncDatasetPreloadControllerRenew200Response([
-    void updates(SyncDatasetPreloadControllerRenew200ResponseBuilder b),
-  ]) = _$SyncDatasetPreloadControllerRenew200Response;
+  factory SyncDatasetPreloadControllerRenew200Response(
+          [void updates(
+              SyncDatasetPreloadControllerRenew200ResponseBuilder b)]) =
+      _$SyncDatasetPreloadControllerRenew200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SyncDatasetPreloadControllerRenew200ResponseBuilder b,
-  ) => b;
+          SyncDatasetPreloadControllerRenew200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SyncDatasetPreloadControllerRenew200Response>
-  get serializer => _$SyncDatasetPreloadControllerRenew200ResponseSerializer();
+      get serializer =>
+          _$SyncDatasetPreloadControllerRenew200ResponseSerializer();
 }
 
 class _$SyncDatasetPreloadControllerRenew200ResponseSerializer
@@ -58,7 +58,7 @@ class _$SyncDatasetPreloadControllerRenew200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SyncDatasetPreloadControllerRenew200Response,
-    _$SyncDatasetPreloadControllerRenew200Response,
+    _$SyncDatasetPreloadControllerRenew200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$SyncDatasetPreloadControllerRenew200ResponseSerializer
     SyncDatasetPreloadControllerRenew200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

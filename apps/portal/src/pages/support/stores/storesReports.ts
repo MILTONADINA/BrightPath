@@ -3,11 +3,11 @@
  *
  * Builds CSV exports from data already loaded into the Stores Dashboard
  * (no extra backend round-trip needed). All string cells are run through
- * `neutralizeSpreadsheetValue` to block CSV formula injection (OWASP).
+ * the shared CSV encoder to preserve cells and block formula injection.
  */
 import { format } from "date-fns";
 import { downloadText } from "@/lib/utils/download";
-import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { buildCsv } from '@/lib/csv/serializeCsv';
 import type { StoreItem, StoreTransaction } from "@/lib/api/stores";
 import {
   multiplyExactMoneyByDecimal,
@@ -21,16 +21,8 @@ import {
   suggestedStoreReorderQuantity,
 } from '@/lib/store-quantity';
 
-function escapeCell(value: unknown): string {
-  const safe = neutralizeSpreadsheetValue(value ?? "");
-  const str = String(safe);
-  // Quote when the value contains a comma, quote or newline; escape inner quotes.
-  return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
-}
-
-function toCsv(headers: string[], rows: Array<Array<unknown>>): string {
-  const lines = [headers, ...rows].map((row) => row.map(escapeCell).join(","));
-  return lines.join("\n");
+function reportRows(headers: string[], rows: Array<Array<unknown>>) {
+  return [headers, ...rows];
 }
 
 function stamp(): string {
@@ -76,10 +68,10 @@ export function exportStockValuationReport(
     currency,
     sumExactMoney(itemTotals, 'inventory valuation'),
   ]);
-  const csv = toCsv(
+  const csv = buildCsv(reportRows(
     ["Item", "SKU", "Category", "Quantity", "Unit Cost", "Currency", "Total Value"],
     rows
-  );
+  ), { lineEnding: '\n' });
   downloadText(csv, `stock-valuation_${stamp()}.csv`, "text/csv");
 }
 
@@ -93,10 +85,10 @@ export function exportMovementReport(transactions: StoreTransaction[]): void {
     t.reason ?? "",
     t.reference ?? "",
   ]);
-  const csv = toCsv(
+  const csv = buildCsv(reportRows(
     ["Date", "Item", "Type", "Quantity", "Reason", "Reference"],
     rows
-  );
+  ), { lineEnding: '\n' });
   downloadText(csv, `stock-movement_${stamp()}.csv`, "text/csv");
 }
 
@@ -125,7 +117,7 @@ export function exportReorderReport(inventory: StoreItem[]): void {
       i.location ?? "",
     ]);
   }
-  const csv = toCsv(
+  const csv = buildCsv(reportRows(
     [
       "Item",
       "SKU",
@@ -136,6 +128,6 @@ export function exportReorderReport(inventory: StoreItem[]): void {
       "Location",
     ],
     rows
-  );
+  ), { lineEnding: '\n' });
   downloadText(csv, `reorder-report_${stamp()}.csv`, "text/csv");
 }

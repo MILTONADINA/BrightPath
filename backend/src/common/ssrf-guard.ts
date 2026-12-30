@@ -138,6 +138,12 @@ export async function assertSafeFetchUrl(rawUrl: string): Promise<URL> {
     );
   }
 
+  // Userinfo (`https://public.example@10.0.0.1/`) is a classic parser-confusion
+  // vector and has no legitimate use in a fetched URL.
+  if (url.username || url.password) {
+    throw new Error('Blocked URL: credentials in the URL are not allowed');
+  }
+
   const host = url.hostname.replace(/^\[|\]$/g, '');
 
   // IP literal in the host — block directly without a DNS lookup.

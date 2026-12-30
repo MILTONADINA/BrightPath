@@ -1,0 +1,75 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+vi.mock('@/lib/api/students', () => ({
+  fetchStudentTranscriptInfo: vi.fn(),
+  fetchStudentTranscriptHistory: vi.fn()
+}));
+
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
+  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
+  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
+  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
+  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/ui/badge', () => ({
+  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
+}));
+
+import { StudentTranscript } from '@/components/students/StudentTranscript';
+import { fetchStudentTranscriptInfo, fetchStudentTranscriptHistory } from '@/lib/api/students';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+);
+
+describe('students-F2: StudentTranscript renders the real transcript-history row shape', () => {
+  beforeEach(() => {
+    vi.mocked(fetchStudentTranscriptInfo).mockResolvedValue(null as never);
+  });
+
+  it('does not throw when a history row carries `subjects` as one object (backend students-transcript.service.ts grades select)', async () => {
+    // Row exactly as GET /students/:id/transcript-history returns it:
+    // one grades row with a single related subject object.
+    vi.mocked(fetchStudentTranscriptHistory).mockReset().mockResolvedValue({
+      data: [{
+        id: 'g1', marks_obtained: '70', max_marks: '100', letter_grade: 'B', points: '3',
+        term_id: 't1', subjects: { id: 's1', name: 'Maths', code: 'MTH' }, terms: { id: 't1', name: 'Term 1' },
+      }],
+      meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+    } as never);
+    const errors: unknown[] = [];
+    const onError = (event: ErrorEvent) => { errors.push(event.error); event.preventDefault(); };
+    window.addEventListener('error', onError);
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      wrap(<StudentTranscript studentId="id1" />);
+      await waitFor(() => expect(vi.mocked(fetchStudentTranscriptHistory)).toHaveBeenCalled());
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const thrown = errors.map(String).join(' | ') + spy.mock.calls.map((call) => String(call[0])).join(' | ');
+      expect(thrown).not.toMatch(/subjects\.map is not a function|TypeError/);
+    } finally {
+      window.removeEventListener('error', onError);
+      spy.mockRestore();
+    }
+  });
+});

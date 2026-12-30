@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const visits = vi.hoisted(() => ({ state: { data: [] as unknown[], isLoading: false, error: null as Error | null } }));
 vi.mock('@/hooks/useClinicVisits', () => ({
-  useClinicVisits: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useClinicVisits: () => visits.state
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -54,8 +55,28 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ClinicVisitsPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ClinicVisitsPage />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    Object.assign(visits.state, { data: [], isLoading: false, error: null });
+  });
+
+  it('shows the Clinic Visits header and the empty state when no visits are returned', () => {
+    wrap(<ClinicVisitsPage />);
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'Clinic Visits');
+    expect(screen.getByText('No clinic visits')).toBeInTheDocument();
+    expect(screen.queryByTestId('table')).toBeNull();
+  });
+
+  it('shows a progress indicator and no page content while visits load', () => {
+    visits.state.isLoading = true;
+    wrap(<ClinicVisitsPage />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByTestId('pageheader')).toBeNull();
+  });
+
+  it('shows the load-failure state instead of an empty list when the visits read fails', () => {
+    visits.state.error = new Error('offline');
+    wrap(<ClinicVisitsPage />);
+    expect(screen.getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load');
+    expect(screen.queryByText('No clinic visits')).toBeNull();
   });
 });

@@ -35,9 +35,23 @@ function row(over: Record<string, unknown> = {}) {
 
 describe('RecruitmentRequisitionReadsService', () => {
   it('lists a school-scoped page and projects null money and dates', async () => {
-    const findMany = jest.fn().mockResolvedValue([row(), row({ id: 'req-2', published_at: new Date('2026-11-01T00:00:00.000Z'), compensation_min: new Prisma.Decimal('1') })]);
-    const service = new RecruitmentRequisitionReadsService({ recruitment_requisitions: { findMany } } as never);
-    const page = await service.list(actor, { limit: 1, status: 'draft', requisition_key: 'key-1', after: 'cursor-1' });
+    const findMany = jest.fn().mockResolvedValue([
+      row(),
+      row({
+        id: 'req-2',
+        published_at: new Date('2026-11-01T00:00:00.000Z'),
+        compensation_min: new Prisma.Decimal('1'),
+      }),
+    ]);
+    const service = new RecruitmentRequisitionReadsService({
+      recruitment_requisitions: { findMany },
+    } as never);
+    const page = await service.list(actor, {
+      limit: 1,
+      status: 'draft',
+      requisition_key: 'key-1',
+      after: 'cursor-1',
+    });
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
@@ -61,7 +75,9 @@ describe('RecruitmentRequisitionReadsService', () => {
 
   it('returns an empty page for a tenant-wide caller', async () => {
     const findMany = jest.fn().mockResolvedValue([]);
-    const service = new RecruitmentRequisitionReadsService({ recruitment_requisitions: { findMany } } as never);
+    const service = new RecruitmentRequisitionReadsService({
+      recruitment_requisitions: { findMany },
+    } as never);
     const page = await service.list(
       { ...actor, scope: { tenantWide: true, organizationIds: [] } },
       {},

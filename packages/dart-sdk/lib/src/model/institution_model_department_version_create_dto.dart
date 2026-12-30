@@ -21,10 +21,8 @@ part 'institution_model_department_version_create_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelDepartmentVersionCreateDto
     implements
-        Built<
-          InstitutionModelDepartmentVersionCreateDto,
-          InstitutionModelDepartmentVersionCreateDtoBuilder
-        > {
+        Built<InstitutionModelDepartmentVersionCreateDto,
+            InstitutionModelDepartmentVersionCreateDtoBuilder> {
   /// Client intent id (idempotency).
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -51,9 +49,9 @@ abstract class InstitutionModelDepartmentVersionCreateDto
 
   InstitutionModelDepartmentVersionCreateDto._();
 
-  factory InstitutionModelDepartmentVersionCreateDto([
-    void updates(InstitutionModelDepartmentVersionCreateDtoBuilder b),
-  ]) = _$InstitutionModelDepartmentVersionCreateDto;
+  factory InstitutionModelDepartmentVersionCreateDto(
+          [void updates(InstitutionModelDepartmentVersionCreateDtoBuilder b)]) =
+      _$InstitutionModelDepartmentVersionCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelDepartmentVersionCreateDtoBuilder b) =>
@@ -61,7 +59,8 @@ abstract class InstitutionModelDepartmentVersionCreateDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InstitutionModelDepartmentVersionCreateDto>
-  get serializer => _$InstitutionModelDepartmentVersionCreateDtoSerializer();
+      get serializer =>
+          _$InstitutionModelDepartmentVersionCreateDtoSerializer();
 }
 
 class _$InstitutionModelDepartmentVersionCreateDtoSerializer
@@ -69,7 +68,7 @@ class _$InstitutionModelDepartmentVersionCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelDepartmentVersionCreateDto,
-    _$InstitutionModelDepartmentVersionCreateDto,
+    _$InstitutionModelDepartmentVersionCreateDto
   ];
 
   @override
@@ -131,11 +130,9 @@ class _$InstitutionModelDepartmentVersionCreateDtoSerializer
     InstitutionModelDepartmentVersionCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

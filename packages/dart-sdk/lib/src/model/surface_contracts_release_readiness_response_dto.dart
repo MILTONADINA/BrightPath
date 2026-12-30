@@ -24,10 +24,8 @@ part 'surface_contracts_release_readiness_response_dto.g.dart';
 @BuiltValue()
 abstract class SurfaceContractsReleaseReadinessResponseDto
     implements
-        Built<
-          SurfaceContractsReleaseReadinessResponseDto,
-          SurfaceContractsReleaseReadinessResponseDtoBuilder
-        > {
+        Built<SurfaceContractsReleaseReadinessResponseDto,
+            SurfaceContractsReleaseReadinessResponseDtoBuilder> {
   @BuiltValueField(wireName: r'state')
   SurfaceContractsReleaseReadinessResponseDtoStateEnum get state;
   // enum stateEnum {  empty,  error,  ready,  };
@@ -38,7 +36,7 @@ abstract class SurfaceContractsReleaseReadinessResponseDto
   /// Release authority stays down while ADR-007 is unaccepted
   @BuiltValueField(wireName: r'releaseAuthority')
   SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum
-  get releaseAuthority;
+      get releaseAuthority;
   // enum releaseAuthorityEnum {  down,  };
 
   @BuiltValueField(wireName: r'manifest')
@@ -52,9 +50,10 @@ abstract class SurfaceContractsReleaseReadinessResponseDto
 
   SurfaceContractsReleaseReadinessResponseDto._();
 
-  factory SurfaceContractsReleaseReadinessResponseDto([
-    void updates(SurfaceContractsReleaseReadinessResponseDtoBuilder b),
-  ]) = _$SurfaceContractsReleaseReadinessResponseDto;
+  factory SurfaceContractsReleaseReadinessResponseDto(
+          [void updates(
+              SurfaceContractsReleaseReadinessResponseDtoBuilder b)]) =
+      _$SurfaceContractsReleaseReadinessResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SurfaceContractsReleaseReadinessResponseDtoBuilder b) =>
@@ -62,7 +61,8 @@ abstract class SurfaceContractsReleaseReadinessResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SurfaceContractsReleaseReadinessResponseDto>
-  get serializer => _$SurfaceContractsReleaseReadinessResponseDtoSerializer();
+      get serializer =>
+          _$SurfaceContractsReleaseReadinessResponseDtoSerializer();
 }
 
 class _$SurfaceContractsReleaseReadinessResponseDtoSerializer
@@ -71,7 +71,7 @@ class _$SurfaceContractsReleaseReadinessResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     SurfaceContractsReleaseReadinessResponseDto,
-    _$SurfaceContractsReleaseReadinessResponseDto,
+    _$SurfaceContractsReleaseReadinessResponseDto
   ];
 
   @override
@@ -85,9 +85,8 @@ class _$SurfaceContractsReleaseReadinessResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        SurfaceContractsReleaseReadinessResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(SurfaceContractsReleaseReadinessResponseDtoStateEnum),
     );
     yield r'message';
     yield serializers.serialize(
@@ -98,8 +97,7 @@ class _$SurfaceContractsReleaseReadinessResponseDtoSerializer
     yield serializers.serialize(
       object.releaseAuthority,
       specifiedType: const FullType(
-        SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum,
-      ),
+          SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum),
     );
     yield r'manifest';
     yield object.manifest == null
@@ -107,24 +105,21 @@ class _$SurfaceContractsReleaseReadinessResponseDtoSerializer
         : serializers.serialize(
             object.manifest,
             specifiedType: const FullType.nullable(
-              SurfaceContractsReleaseManifestSummaryDto,
-            ),
+                SurfaceContractsReleaseManifestSummaryDto),
           );
     yield r'members';
     yield serializers.serialize(
       object.members,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SurfaceContractsReleaseMemberDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(SurfaceContractsReleaseMemberDto)]),
     );
     yield r'error';
     yield object.error == null
         ? null
         : serializers.serialize(
             object.error,
-            specifiedType: const FullType.nullable(
-              SurfaceContractsReleaseErrorDto,
-            ),
+            specifiedType:
+                const FullType.nullable(SurfaceContractsReleaseErrorDto),
           );
   }
 
@@ -134,11 +129,9 @@ class _$SurfaceContractsReleaseReadinessResponseDtoSerializer
     SurfaceContractsReleaseReadinessResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -157,8 +150,7 @@ class _$SurfaceContractsReleaseReadinessResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              SurfaceContractsReleaseReadinessResponseDtoStateEnum,
-            ),
+                SurfaceContractsReleaseReadinessResponseDtoStateEnum),
           ) as SurfaceContractsReleaseReadinessResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -173,8 +165,7 @@ class _$SurfaceContractsReleaseReadinessResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum,
-            ),
+                SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum),
           ) as SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum;
           result.releaseAuthority = valueDes;
           break;
@@ -182,8 +173,7 @@ class _$SurfaceContractsReleaseReadinessResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              SurfaceContractsReleaseManifestSummaryDto,
-            ),
+                SurfaceContractsReleaseManifestSummaryDto),
           ) as SurfaceContractsReleaseManifestSummaryDto?;
           if (valueDes == null) continue;
           result.manifest.replace(valueDes);
@@ -191,18 +181,16 @@ class _$SurfaceContractsReleaseReadinessResponseDtoSerializer
         case r'members':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SurfaceContractsReleaseMemberDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SurfaceContractsReleaseMemberDto)]),
           ) as BuiltList<SurfaceContractsReleaseMemberDto>;
           result.members.replace(valueDes);
           break;
         case r'error':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              SurfaceContractsReleaseErrorDto,
-            ),
+            specifiedType:
+                const FullType.nullable(SurfaceContractsReleaseErrorDto),
           ) as SurfaceContractsReleaseErrorDto?;
           if (valueDes == null) continue;
           result.error.replace(valueDes);
@@ -248,17 +236,18 @@ class SurfaceContractsReleaseReadinessResponseDtoStateEnum extends EnumClass {
       _$surfaceContractsReleaseReadinessResponseDtoStateEnum_ready;
 
   static Serializer<SurfaceContractsReleaseReadinessResponseDtoStateEnum>
-  get serializer =>
-      _$surfaceContractsReleaseReadinessResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$surfaceContractsReleaseReadinessResponseDtoStateEnumSerializer;
 
   const SurfaceContractsReleaseReadinessResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SurfaceContractsReleaseReadinessResponseDtoStateEnum>
-  get values => _$surfaceContractsReleaseReadinessResponseDtoStateEnumValues;
+      get values =>
+          _$surfaceContractsReleaseReadinessResponseDtoStateEnumValues;
   static SurfaceContractsReleaseReadinessResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$surfaceContractsReleaseReadinessResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$surfaceContractsReleaseReadinessResponseDtoStateEnumValueOf(name);
 }
 
 class SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum
@@ -266,26 +255,24 @@ class SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum
   /// Release authority stays down while ADR-007 is unaccepted
   @BuiltValueEnumConst(wireName: r'down')
   static const SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum
-  down = _$surfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum_down;
+      down =
+      _$surfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum_down;
 
   static Serializer<
-    SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum
-  >
-  get serializer =>
-      _$surfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnumSerializer;
+          SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum>
+      get serializer =>
+          _$surfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnumSerializer;
 
   const SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<
-    SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum
-  >
-  get values =>
-      _$surfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnumValues;
-  static SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum
-  valueOf(String name) =>
+          SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum>
+      get values =>
+          _$surfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnumValues;
+  static SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum valueOf(
+          String name) =>
       _$surfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnumValueOf(
-        name,
-      );
+          name);
 }

@@ -31,9 +31,9 @@ abstract class TertiaryReleasePlaceDto
 
   TertiaryReleasePlaceDto._();
 
-  factory TertiaryReleasePlaceDto([
-    void updates(TertiaryReleasePlaceDtoBuilder b),
-  ]) = _$TertiaryReleasePlaceDto;
+  factory TertiaryReleasePlaceDto(
+          [void updates(TertiaryReleasePlaceDtoBuilder b)]) =
+      _$TertiaryReleasePlaceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryReleasePlaceDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$TertiaryReleasePlaceDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryReleasePlaceDto,
-    _$TertiaryReleasePlaceDto,
+    _$TertiaryReleasePlaceDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$TertiaryReleasePlaceDtoSerializer
     TertiaryReleasePlaceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

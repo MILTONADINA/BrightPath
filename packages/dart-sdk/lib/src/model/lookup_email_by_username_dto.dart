@@ -27,9 +27,9 @@ abstract class LookupEmailByUsernameDto
 
   LookupEmailByUsernameDto._();
 
-  factory LookupEmailByUsernameDto([
-    void updates(LookupEmailByUsernameDtoBuilder b),
-  ]) = _$LookupEmailByUsernameDto;
+  factory LookupEmailByUsernameDto(
+          [void updates(LookupEmailByUsernameDtoBuilder b)]) =
+      _$LookupEmailByUsernameDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LookupEmailByUsernameDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$LookupEmailByUsernameDtoSerializer
   @override
   final Iterable<Type> types = const [
     LookupEmailByUsernameDto,
-    _$LookupEmailByUsernameDto,
+    _$LookupEmailByUsernameDto
   ];
 
   @override
@@ -75,11 +75,9 @@ class _$LookupEmailByUsernameDtoSerializer
     LookupEmailByUsernameDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

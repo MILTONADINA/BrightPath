@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
@@ -18,13 +23,14 @@ import { notRevocable } from './invitation-revoke.policy';
 import { writeInvitationRevokeAudit } from './invitation-revoke-audit.helper';
 import {
   assertReissuable,
+  assertReissueReplayAuthority,
   assertReplayMatches,
   createReissuedInvitation,
   invitationReissueLogLine,
   loadReissueSource,
   writeInvitationReissueAudit,
-  type ReissuedInvitation,
 } from './invitation-reissue.helper';
+import { reissueResponse } from './invitation-reissue-response.helper';
 import { deliverReissuedInvitation } from './invitation-reissue-delivery.helper';
 import { OnboardingInvitationSetupLinkIssuer } from './onboarding-invitation-setup-link.helper';
 import {
@@ -49,7 +55,8 @@ export class InvitationReissueService {
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
     private readonly configService: ConfigService,
-    @Optional() private readonly setupLinks?: OnboardingInvitationSetupLinkIssuer,
+    @Optional()
+    private readonly setupLinks?: OnboardingInvitationSetupLinkIssuer,
   ) {}
 
   async reissue(
@@ -57,20 +64,23 @@ export class InvitationReissueService {
     invitationId: string,
     dto: Feature96InvitationReissueDto,
   ): Promise<Feature96InvitationReissueResponseDto> {
-    const replay = await this.prisma.invitation_revocations.findFirst({
-      where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
-    });
-    if (replay) {
-      const newId = assertReplayMatches(replay, actor, invitationId, dto);
-      return this.replayed(actor, replay.organization_id, invitationId, newId);
-    }
-
+    // CTO-IDEMPOTENCY-REJECT-001 applies to revoke-plus-reissue as well.
+    // FR-011 / INV-CONC-008: replay is not an authorization grant.
     const invitation = await loadRevocableInvitation(
       this.prisma,
       actor,
       invitationId,
     );
     await assertActorMayRevoke(this.prisma, actor, invitation);
+    const replay = await this.prisma.invitation_revocations.findFirst({
+      where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+    });
+    if (replay) {
+      await assertReissueReplayAuthority(this.prisma, actor, replay);
+      const newId = assertReplayMatches(replay, actor, invitationId, dto);
+      return this.replayed(actor, replay.organization_id, invitationId, newId);
+    }
+
     if (
       invitation.status !== 'pending' ||
       isExpiredInvitation(invitation, new Date())
@@ -151,7 +161,7 @@ export class InvitationReissueService {
         reissued.id,
       ),
     );
-    return this.response(invitation.id, reissued, delivered);
+    return reissueResponse(invitation.id, reissued, delivered);
   }
 
   /** Same intent: answer the same new invitation; no second e-mail. */
@@ -170,7 +180,7 @@ export class InvitationReissueService {
       select: { id: true, expires_at: true, updated_at: true },
     });
     if (!row) throw new NotFoundException('Invitation not found');
-    return this.response(
+    return reissueResponse(
       replacedId,
       {
         id: row.id,
@@ -179,20 +189,5 @@ export class InvitationReissueService {
       },
       null,
     );
-  }
-
-  private response(
-    replacedId: string,
-    reissued: ReissuedInvitation,
-    delivered: boolean | null,
-  ): Feature96InvitationReissueResponseDto {
-    return {
-      invitation_id: reissued.id,
-      replaced_invitation_id: replacedId,
-      status: 'pending',
-      expires_at: reissued.expires_at.toISOString(),
-      version: reissued.version,
-      delivery_confirmed: delivered,
-    };
   }
 }

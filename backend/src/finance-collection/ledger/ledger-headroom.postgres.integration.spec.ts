@@ -1,12 +1,28 @@
+import '../../../test/support/api-replay-env.setup';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { defer, lastValueFrom } from 'rxjs';
+import { IdempotencyInterceptor } from '../../common/interceptors/idempotency.interceptor';
+import { FinanceLedgerAllocationController } from './ledger-allocation.controller';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { FinanceAdjustmentsPrincipal } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { FinanceSettlementsService } from '../../finance-adjustments/finance-settlements.service';
 import type { FinanceAdjustmentsRecordSettlementDto } from '../../finance-adjustments/dto/finance-adjustments-settlement.dto';
 import { FinanceLedgerAllocationService } from './ledger-allocation.service';
 import { FinanceLedgerReversalService } from './ledger-reversal.service';
+import {
+  reserveEntitlementBeforeDispatch,
+  UnresolvedPayoutEntitlementReserver,
+} from '../../finance/provider-operation-reservation.helper';
+import type {
+  EffectRow,
+  IntentRow,
+} from '../../finance/provider-operation-store.helper';
+import { reserveInvoicePaymentAttempt } from '../../finance/pending-payment-idempotency.helper';
+import { writeoffHeadroom } from '../../record-boundaries/finance/finance-writeoff-headroom.helper';
+import { ROLE_CAPABILITIES } from '../../auth/role-grants/first-school-role.catalogue';
 
 /**
  * PREFLIGHT G4.4 (docs/release/V1_PREFLIGHT_EVIDENCE.md): exact money, per-row
@@ -34,6 +50,7 @@ const IDS = {
   profile: ref(3, 441),
   preparer: ref(3, 441),
   approver: ref(3, 442),
+  staff: ref(3, 443),
   student: ref(4, 441),
   guardian: ref(5, 441),
   year: ref(6, 441),
@@ -66,7 +83,13 @@ const principal: FinanceAdjustmentsPrincipal = {
   tenantId: IDS.tenant,
   organizationId: IDS.school,
   actorId: IDS.preparer,
-  operationId: 'BP-FIN-MANUAL-SETTLEMENT-001',
+  operationId: 'finance.settlement.record_manual',
+  authoritySnapshot: {
+    tenantId: IDS.tenant,
+    principalId: IDS.preparer,
+    tenantGeneration: 1n,
+    principalGeneration: 1n,
+  },
 };
 
 async function resetFixture(): Promise<void> {
@@ -105,6 +128,36 @@ async function resetFixture(): Promise<void> {
       `INSERT INTO public.users (id, tenant_id, email, first_name, last_name)
        VALUES ($1, $2, 'ada.ledger@example.test', 'Ada', 'Ledger')`,
       [IDS.preparer, IDS.tenant],
+    );
+    await c.query(
+      `INSERT INTO public.staff (id, tenant_id, organization_id, user_id,
+         staff_number, employee_type, designation, gender, phone, hire_date, employment_status)
+       VALUES ($1, $2, $3, $4, 'LEDGER-STAFF-1', 'administrative', 'Cash custodian',
+         'other', '+254****0000', '2026-01-01', 'active')`,
+      [IDS.staff, IDS.tenant, IDS.school, IDS.preparer],
+    );
+    // Legitimate authority supplied by the admission boundary in production.
+    await c.query(
+      `INSERT INTO public.authority_generations
+        (tenant_id, subject_kind, subject_id, generation, last_reason)
+       VALUES ($1, 'tenant', $1, 1, 'TENANT_RESTRICTION'), ($1, 'principal', $2, 1, 'ROLE')`,
+      [IDS.tenant, IDS.preparer],
+    );
+    await c.query(
+      `INSERT INTO public.access_grants
+        (tenant_id, scope_kind, organization_id, principal_id, operations,
+         effective_from, status, role, granted_by, intent_id, request_digest, grant_key)
+       VALUES ($1, 'SCHOOL', $2, $3, $4, '2026-01-01', 'ACTIVE', 'finance_preparer', $5, $6, $7, $8)`,
+      [
+        IDS.tenant,
+        IDS.school,
+        IDS.preparer,
+        [...ROLE_CAPABILITIES.finance_preparer],
+        IDS.approver,
+        intent(900),
+        '0'.repeat(64),
+        'ledger-proof-current-grant',
+      ],
     );
     await c.query(
       `INSERT INTO public.profiles (id, tenant_id, organization_id, full_name, email)
@@ -184,7 +237,7 @@ function settlementBody(
     amount,
     currency,
     custody_evidence_ref: `custody-${n}`,
-    custody_holder_id: IDS.preparer,
+    custody_holder_id: IDS.staff,
   } as FinanceAdjustmentsRecordSettlementDto;
 }
 
@@ -215,6 +268,71 @@ function allocate(
       })),
     },
   );
+}
+
+/**
+ * B65-C2/C3: commit an 80.00 aid fact against an obligation and N provider
+ * intents of 15.00. FK-checked parents outside this proof (aid decision,
+ * provider decision) are skipped with replica role on this one connection;
+ * the reservation insert itself runs under the real constraints.
+ */
+async function seedAidAndIntents(
+  obligationId: string,
+  count: number,
+): Promise<Array<{ intent: IntentRow; effect: EffectRow }>> {
+  const c = await pool.connect();
+  const rows: Array<{ intent: IntentRow; effect: EffectRow }> = [];
+  try {
+    await c.query('BEGIN');
+    await c.query("SET LOCAL session_replication_role = 'replica'");
+    await c.query(
+      `INSERT INTO public.aid_credits (tenant_id, organization_id, decision_id,
+         obligation_id, amount_minor, currency, applied_by, intent_id, request_digest)
+       VALUES ($1, $2, $3, $4, 8000, 'KES', $5, $6, $7)`,
+      [
+        IDS.tenant,
+        IDS.school,
+        ref(7, 900),
+        obligationId,
+        IDS.preparer,
+        ref(7, 901),
+        'a'.repeat(64),
+      ],
+    );
+    for (let i = 0; i < count; i += 1) {
+      const intentRow = await c.query<IntentRow>(
+        `INSERT INTO public.operation_intents (tenant_id, organization_id, operation,
+           intent_id, input_digest, state, decision_id, provider, account_ref,
+           environment, country, amount_minor, currency, payer_id, obligation_ref,
+           requested_by)
+         VALUES ($1, $2, 'PROMPT', $3, $4, 'REQUESTED', $5, 'mpesa', $8,
+           'SANDBOX', 'KE', 1500, 'KES', $6, $7, $6) RETURNING *`,
+        [
+          IDS.tenant,
+          IDS.school,
+          ref(7, 910 + i),
+          'b'.repeat(64),
+          ref(7, 920),
+          IDS.preparer,
+          obligationId,
+          `acct-${i}`,
+        ],
+      );
+      const effectRow = await c.query<EffectRow>(
+        `INSERT INTO public.operation_effects (tenant_id, organization_id, intent_ref, state)
+         VALUES ($1, $2, $3, 'REQUESTED') RETURNING *`,
+        [IDS.tenant, IDS.school, intentRow.rows[0].id],
+      );
+      rows.push({ intent: intentRow.rows[0], effect: effectRow.rows[0] });
+    }
+    await c.query('COMMIT');
+  } catch (error) {
+    await c.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally {
+    c.release();
+  }
+  return rows;
 }
 
 async function ledgerTotals(settlementId: string) {
@@ -357,6 +475,93 @@ describePg(
         [IDS.tenant],
       );
       expect(count.rows[0].n).toBe('2');
+    });
+
+    it('R3-money-01 sequential keyed allocation replays the original result with one durable money and audit effect', async () => {
+      const s = await recordSettlement(10, '100.00');
+      await insertObligation(obligation(1), '100.00');
+      const body = {
+        intent_id: intent(81),
+        currency: 'KES',
+        lines: [{ obligation_id: obligation(1), amount: '30.00' }],
+      };
+      const request = {
+        method: 'POST',
+        path: `/finance/settlements/${s.id}/allocations`,
+        headers: { 'idempotency-key': 'idem-0001' },
+        user: { sub: IDS.preparer, tenant_id: IDS.tenant },
+        organizationScope: scope,
+        body,
+        params: { id: s.id },
+        query: {},
+      };
+      const context = new ExecutionContextHost(
+        [request],
+        FinanceLedgerAllocationController,
+        FinanceLedgerAllocationController.prototype.allocate,
+      );
+      const controller = new FinanceLedgerAllocationController(
+        new FinanceLedgerAllocationService(db()),
+      );
+      let executions = 0;
+      const invoke = () =>
+        lastValueFrom(
+          new IdempotencyInterceptor(db()).intercept(context, {
+            handle: () =>
+              defer(() => {
+                executions += 1;
+                return controller.allocate(s.id, body, request);
+              }),
+          }),
+        );
+      const invoice = () =>
+        pool.query(
+          'SELECT amount_paid::text, balance::text, status FROM public.invoices WHERE tenant_id = $1 AND id = $2',
+          [IDS.tenant, obligation(1)],
+        );
+      const before = (await invoice()).rows;
+      const first = await invoke();
+      expect(first).toMatchObject({ replayed: false });
+      expect(await ledgerTotals(s.id)).toEqual({
+        net: '30.00',
+        rows: '1',
+        audits: '1',
+      });
+      const replay = await invoke();
+      // Assert effects before the marker so the failing-first run answers
+      // whether the incorrect flag hid a duplicate allocation.
+      expect(executions).toBe(1);
+      expect(await ledgerTotals(s.id)).toEqual({
+        net: '30.00',
+        rows: '1',
+        audits: '1',
+      });
+      expect((await invoice()).rows).toEqual(before);
+      expect(replay).toEqual({ ...first, replayed: true });
+      const cached = await pool.query<{ body: unknown }>(
+        `SELECT response->'response' AS body FROM public.idempotency_keys
+         WHERE tenant_id = $1 AND path = $2`,
+        [IDS.tenant, request.path],
+      );
+      expect(cached.rows).toEqual([{ body: first }]);
+      request.body = {
+        ...body,
+        lines: [{ ...body.lines[0], amount: '31.00' }],
+      };
+      await expect(invoke()).rejects.toMatchObject({
+        response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+      });
+      request.body = body;
+      request.headers['idempotency-key'] = 'idem-0002';
+      expect(await invoke()).toEqual({ ...first, replayed: true });
+      expect(executions).toBe(2);
+      const intentReplay = await controller.allocate(s.id, body, request);
+      expect(intentReplay).toEqual({ ...first, replayed: true });
+      expect(await ledgerTotals(s.id)).toEqual({
+        net: '30.00',
+        rows: '1',
+        audits: '1',
+      });
     });
 
     it('BP-PAYMENT-ALLOCATE-001 concurrent sessions never exceed settlement headroom, even with the deferred backstop disabled', async () => {
@@ -552,8 +757,15 @@ describePg(
       const refused = [rev, alloc].find(
         (r): r is PromiseRejectedResult => r.status === 'rejected',
       );
+      // The lock orders the two writers; the loser's refusal depends on which
+      // one won. An allocation that commits first leaves 300.00 unallocated,
+      // so the 700.00 reversal (no unwind plan) is refused as needing an
+      // unwind; a reversal that commits first leaves no headroom to allocate.
       expect(refused?.reason).toMatchObject({
-        code: 'FINANCE.HEADROOM.EXCEEDED',
+        code:
+          alloc.status === 'fulfilled'
+            ? 'FINANCE.REVERSAL.UNWIND_REQUIRED'
+            : 'FINANCE.HEADROOM.EXCEEDED',
       });
       const used = await pool.query<{ allocated: string; reversed: string }>(
         `SELECT
@@ -567,6 +779,81 @@ describePg(
         used.rows[0].reversed,
       );
       expect(total.toFixed(2)).toBe('700.00');
+    });
+
+    it('B65-C3 racing provider reservations after 80.00 aid reserve at most the remaining 20.00', async () => {
+      await insertObligation(obligation(1), '100.00');
+      const parts = await seedAidAndIntents(obligation(1), 4);
+      const reserver = new UnresolvedPayoutEntitlementReserver();
+      // Four concurrent 15.00 prompts on 20.00 headroom: the tenant finance
+      // lock inside reserveEntitlementBeforeDispatch must admit exactly one.
+      const verdicts = await Promise.all(
+        parts.map(({ intent: i, effect }) =>
+          prisma.$transaction((tx) =>
+            reserveEntitlementBeforeDispatch(tx, reserver, i, effect),
+          ),
+        ),
+      );
+      expect(verdicts.filter((v) => v.outcome === 'reserved')).toHaveLength(1);
+      expect(
+        verdicts.filter(
+          (v) =>
+            v.outcome === 'deny' &&
+            v.reason === 'obligation_headroom_insufficient',
+        ),
+      ).toHaveLength(3);
+      const held = await pool.query<{ held: string }>(
+        `SELECT COALESCE(SUM(amount_minor), 0)::text AS held
+           FROM public.provider_operation_reservations
+          WHERE tenant_id = $1 AND obligation_ref = $2 AND state = 'HELD'`,
+        [IDS.tenant, obligation(1)],
+      );
+      expect(held.rows[0].held).toBe('1500');
+    });
+
+    it('B65-C2 write-off headroom reads committed aid from the real tables', async () => {
+      await insertObligation(obligation(1), '100.00');
+      await seedAidAndIntents(obligation(1), 0);
+      const headroom = await prisma.$transaction((tx) =>
+        writeoffHeadroom(
+          tx,
+          IDS.tenant,
+          {
+            invoiceId: obligation(1),
+            studentId: IDS.student,
+            organizationId: IDS.school,
+            currency: 'KES',
+            totalAmount: new Prisma.Decimal('100.00'),
+            amountPaid: new Prisma.Decimal('0.00'),
+            status: 'pending',
+          },
+          null,
+        ),
+      );
+      expect(headroom.toFixed(2)).toBe('20.00');
+    });
+
+    it('B65 sweep: racing provider charge initiations after 80.00 aid never reserve above the remaining 20.00', async () => {
+      await insertObligation(obligation(1), '100.00');
+      await seedAidAndIntents(obligation(1), 0);
+      const attempt = (paymentMethod: string, amount: string) =>
+        reserveInvoicePaymentAttempt(prisma, {
+          tenantId: IDS.tenant,
+          invoiceId: obligation(1),
+          paymentMethod,
+          amount,
+          nowMs: Date.now(),
+        });
+      // Three 100.00 charges (each valid before aid) race under the tenant
+      // finance lock: every one is refused and leaves no reservation behind.
+      const refused = await Promise.all([
+        attempt('stripe', '100.00'),
+        attempt('mpesa', '100.00'),
+        attempt('momo', '100.00'),
+      ]);
+      expect(refused).toEqual([null, null, null]);
+      // The remaining 20.00 is still chargeable: a refusal never poisoned the key.
+      await expect(attempt('mpesa', '20.00')).resolves.not.toBeNull();
     });
   },
 );

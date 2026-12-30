@@ -17,10 +17,8 @@ part 'alumni_outcomes_correction_receipt_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesCorrectionReceiptDto
     implements
-        Built<
-          AlumniOutcomesCorrectionReceiptDto,
-          AlumniOutcomesCorrectionReceiptDtoBuilder
-        > {
+        Built<AlumniOutcomesCorrectionReceiptDto,
+            AlumniOutcomesCorrectionReceiptDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -32,9 +30,9 @@ abstract class AlumniOutcomesCorrectionReceiptDto
 
   AlumniOutcomesCorrectionReceiptDto._();
 
-  factory AlumniOutcomesCorrectionReceiptDto([
-    void updates(AlumniOutcomesCorrectionReceiptDtoBuilder b),
-  ]) = _$AlumniOutcomesCorrectionReceiptDto;
+  factory AlumniOutcomesCorrectionReceiptDto(
+          [void updates(AlumniOutcomesCorrectionReceiptDtoBuilder b)]) =
+      _$AlumniOutcomesCorrectionReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesCorrectionReceiptDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$AlumniOutcomesCorrectionReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesCorrectionReceiptDto,
-    _$AlumniOutcomesCorrectionReceiptDto,
+    _$AlumniOutcomesCorrectionReceiptDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$AlumniOutcomesCorrectionReceiptDtoSerializer
     AlumniOutcomesCorrectionReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

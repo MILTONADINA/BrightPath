@@ -4,7 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/identity_invitation_issued_dto.dart';
+import 'package:brightpath_api/src/model/identity_invitation_issued_with_link_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -20,15 +20,13 @@ part 'identity_invitations_controller_issue201_response.g.dart';
 @BuiltValue()
 abstract class IdentityInvitationsControllerIssue201Response
     implements
-        Built<
-          IdentityInvitationsControllerIssue201Response,
-          IdentityInvitationsControllerIssue201ResponseBuilder
-        > {
+        Built<IdentityInvitationsControllerIssue201Response,
+            IdentityInvitationsControllerIssue201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  IdentityInvitationIssuedDto get data;
+  IdentityInvitationIssuedWithLinkDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -38,18 +36,20 @@ abstract class IdentityInvitationsControllerIssue201Response
 
   IdentityInvitationsControllerIssue201Response._();
 
-  factory IdentityInvitationsControllerIssue201Response([
-    void updates(IdentityInvitationsControllerIssue201ResponseBuilder b),
-  ]) = _$IdentityInvitationsControllerIssue201Response;
+  factory IdentityInvitationsControllerIssue201Response(
+          [void updates(
+              IdentityInvitationsControllerIssue201ResponseBuilder b)]) =
+      _$IdentityInvitationsControllerIssue201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IdentityInvitationsControllerIssue201ResponseBuilder b,
-  ) => b;
+          IdentityInvitationsControllerIssue201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<IdentityInvitationsControllerIssue201Response>
-  get serializer => _$IdentityInvitationsControllerIssue201ResponseSerializer();
+      get serializer =>
+          _$IdentityInvitationsControllerIssue201ResponseSerializer();
 }
 
 class _$IdentityInvitationsControllerIssue201ResponseSerializer
@@ -58,7 +58,7 @@ class _$IdentityInvitationsControllerIssue201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IdentityInvitationsControllerIssue201Response,
-    _$IdentityInvitationsControllerIssue201Response,
+    _$IdentityInvitationsControllerIssue201Response
   ];
 
   @override
@@ -77,7 +77,7 @@ class _$IdentityInvitationsControllerIssue201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(IdentityInvitationIssuedDto),
+      specifiedType: const FullType(IdentityInvitationIssuedWithLinkDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -101,11 +101,9 @@ class _$IdentityInvitationsControllerIssue201ResponseSerializer
     IdentityInvitationsControllerIssue201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,8 +128,8 @@ class _$IdentityInvitationsControllerIssue201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(IdentityInvitationIssuedDto),
-          ) as IdentityInvitationIssuedDto;
+            specifiedType: const FullType(IdentityInvitationIssuedWithLinkDto),
+          ) as IdentityInvitationIssuedWithLinkDto;
           result.data.replace(valueDes);
           break;
         case r'message':

@@ -27,10 +27,8 @@ part 'academic_create_course_material_dto.g.dart';
 @BuiltValue()
 abstract class AcademicCreateCourseMaterialDto
     implements
-        Built<
-          AcademicCreateCourseMaterialDto,
-          AcademicCreateCourseMaterialDtoBuilder
-        > {
+        Built<AcademicCreateCourseMaterialDto,
+            AcademicCreateCourseMaterialDtoBuilder> {
   /// Material title
   @BuiltValueField(wireName: r'title')
   String get title;
@@ -82,9 +80,9 @@ abstract class AcademicCreateCourseMaterialDto
 
   AcademicCreateCourseMaterialDto._();
 
-  factory AcademicCreateCourseMaterialDto([
-    void updates(AcademicCreateCourseMaterialDtoBuilder b),
-  ]) = _$AcademicCreateCourseMaterialDto;
+  factory AcademicCreateCourseMaterialDto(
+          [void updates(AcademicCreateCourseMaterialDtoBuilder b)]) =
+      _$AcademicCreateCourseMaterialDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicCreateCourseMaterialDtoBuilder b) => b;
@@ -99,7 +97,7 @@ class _$AcademicCreateCourseMaterialDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicCreateCourseMaterialDto,
-    _$AcademicCreateCourseMaterialDto,
+    _$AcademicCreateCourseMaterialDto
   ];
 
   @override
@@ -200,11 +198,9 @@ class _$AcademicCreateCourseMaterialDtoSerializer
     AcademicCreateCourseMaterialDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

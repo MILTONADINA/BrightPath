@@ -19,10 +19,8 @@ part 'institution_model_network_leaf_report_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelNetworkLeafReportDto
     implements
-        Built<
-          InstitutionModelNetworkLeafReportDto,
-          InstitutionModelNetworkLeafReportDtoBuilder
-        > {
+        Built<InstitutionModelNetworkLeafReportDto,
+            InstitutionModelNetworkLeafReportDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -34,9 +32,9 @@ abstract class InstitutionModelNetworkLeafReportDto
 
   InstitutionModelNetworkLeafReportDto._();
 
-  factory InstitutionModelNetworkLeafReportDto([
-    void updates(InstitutionModelNetworkLeafReportDtoBuilder b),
-  ]) = _$InstitutionModelNetworkLeafReportDto;
+  factory InstitutionModelNetworkLeafReportDto(
+          [void updates(InstitutionModelNetworkLeafReportDtoBuilder b)]) =
+      _$InstitutionModelNetworkLeafReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelNetworkLeafReportDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$InstitutionModelNetworkLeafReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelNetworkLeafReportDto,
-    _$InstitutionModelNetworkLeafReportDto,
+    _$InstitutionModelNetworkLeafReportDto
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$InstitutionModelNetworkLeafReportDtoSerializer
     yield r'lines';
     yield serializers.serialize(
       object.lines,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InstitutionModelCurrencyLineDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(InstitutionModelCurrencyLineDto)]),
     );
   }
 
@@ -87,11 +84,9 @@ class _$InstitutionModelNetworkLeafReportDtoSerializer
     InstitutionModelNetworkLeafReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +118,8 @@ class _$InstitutionModelNetworkLeafReportDtoSerializer
         case r'lines':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionModelCurrencyLineDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(InstitutionModelCurrencyLineDto)]),
           ) as BuiltList<InstitutionModelCurrencyLineDto>;
           result.lines.replace(valueDes);
           break;

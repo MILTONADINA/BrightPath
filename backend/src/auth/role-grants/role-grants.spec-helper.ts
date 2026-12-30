@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/require-await -- in-memory async stand-ins for Prisma calls */
 import { randomUUID } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import type { PrismaService } from '../../prisma/prisma.service';
 import type { RoleGrantActor } from './role-grant-rules.helper';
 import type { RoleGrantRoot } from './role-grant-issue.helper';
 
@@ -44,8 +46,18 @@ export function matches(row: Row, where: Where | undefined): boolean {
     if ('not' in c && value === c.not) return false;
     if ('lte' in c && !(value instanceof Date && value <= (c.lte as Date)))
       return false;
-    if ('gt' in c && !(value instanceof Date && value > (c.gt as Date)))
-      return false;
+    // `gt` is a time bound (Date) or the keyset cursor of a paged grant read
+    // (`id > last`, a string): both are modelled, as Prisma applies them.
+    if ('gt' in c) {
+      const bound = c.gt;
+      const above =
+        value instanceof Date && bound instanceof Date
+          ? value > bound
+          : typeof value === 'string' &&
+            typeof bound === 'string' &&
+            value > bound;
+      if (!above) return false;
+    }
     return true;
   });
 }
@@ -72,9 +84,16 @@ export function table(rows: Row[], uniques: string[][]) {
         where?: Where;
         select?: Record<string, boolean>;
         take?: number;
+        orderBy?: { id?: 'asc' };
       }) =>
         rows
           .filter((r) => matches(r, a.where))
+          // A paged read orders by id; the fake honours it as Postgres does.
+          .sort((x, y) =>
+            a.orderBy?.id === 'asc'
+              ? String(x.id).localeCompare(String(y.id))
+              : 0,
+          )
           .slice(0, a.take ?? 1000)
           .map((r) => project(r, a.select)),
     ),
@@ -109,6 +128,30 @@ export function table(rows: Row[], uniques: string[][]) {
         return project(row, a.select);
       },
     ),
+    // Postgres INSERT ... ON CONFLICT DO NOTHING when skipDuplicates is set: a
+    // row clashing with any unique key is skipped (not counted), never thrown.
+    createMany: jest.fn(
+      async (a: { data: Row[]; skipDuplicates?: boolean }) => {
+        let count = 0;
+        for (const data of a.data) {
+          const row: Row = {
+            id: randomUUID(),
+            created_at: new Date(),
+            ...data,
+          };
+          const clash = uniques.some((keys) =>
+            rows.some((r) => keys.every((k) => r[k] === row[k])),
+          );
+          if (clash) {
+            if (a.skipDuplicates) continue;
+            throw duplicate();
+          }
+          rows.push(row);
+          count += 1;
+        }
+        return { count };
+      },
+    ),
   };
 }
 
@@ -126,17 +169,34 @@ export function grantStoreFake() {
       [['grant_id'], ['tenant_id', 'intent_id']],
     ),
     access_grant_events: table([], [['tenant_id', 'intent_id']]),
+    access_duty_conflicts: table([], []),
     platform_grant_revocations: table([], [['grant_id'], ['intent_id']]),
     control_plane_audit_facts: table([], []),
     audit_logs: table([], []),
     organizations: table(organizations, []),
     profiles: table(
       [ADMIN, ADMIN_2, STAFF, STAFF_2]
-        .map((id) => ({ id, tenant_id: TENANT_A }))
-        .concat([{ id: OUTSIDER, tenant_id: TENANT_B }]),
+        .map((id) => ({ id, tenant_id: TENANT_A, email: `${id}@example.test` }))
+        .concat([
+          {
+            id: OUTSIDER,
+            tenant_id: TENANT_B,
+            email: `${OUTSIDER}@example.test`,
+          },
+        ]),
       [],
     ),
+    // INV-AUTHZ-172: the users mirror a tenant-less platform grantee receives.
+    public_users: table([], [['id'], ['email']]),
+    // Provider subjects; empty unless a test makes one by hand.
+    auth_users: table([], [['id']]),
     $executeRaw: jest.fn(async () => 1),
+    $queryRaw: jest.fn(
+      async (query: { sql?: string; values?: unknown[] }): Promise<unknown[]> =>
+        db.profiles.rows
+          .filter((row) => row.id === query.values?.[0])
+          .map((row) => ({ id: row.id })),
+    ),
     $transaction: jest.fn(
       async (fn: (tx: unknown) => unknown): Promise<unknown> => fn(tables),
     ),
@@ -146,6 +206,66 @@ export function grantStoreFake() {
 }
 
 export type GrantStoreFake = ReturnType<typeof grantStoreFake>;
+
+/** Typed Prisma surface backed by the same predicate-aware grant tables. */
+export function grantPrisma(db: GrantStoreFake): PrismaService {
+  const prisma = unitPrisma();
+  const tables = [
+    [prisma.access_grants, db.access_grants],
+    [prisma.platform_grant_revocations, db.platform_grant_revocations],
+    [prisma.profiles, db.profiles],
+    [prisma.public_users, db.public_users],
+    [prisma.control_plane_audit_facts, db.control_plane_audit_facts],
+  ] as const;
+  for (const [delegate, fake] of tables) {
+    jest
+      .spyOn(delegate, 'findMany')
+      .mockImplementation(jest.fn().mockImplementation(fake.findMany));
+    jest
+      .spyOn(delegate, 'findFirst')
+      .mockImplementation(jest.fn().mockImplementation(fake.findFirst));
+    jest
+      .spyOn(delegate, 'findUnique')
+      .mockImplementation(jest.fn().mockImplementation(fake.findUnique));
+    jest
+      .spyOn(delegate, 'create')
+      .mockImplementation(jest.fn().mockImplementation(fake.create));
+    jest
+      .spyOn(delegate, 'createMany')
+      .mockImplementation(jest.fn().mockImplementation(fake.createMany));
+  }
+  jest
+    .spyOn(prisma, '$executeRaw')
+    .mockImplementation(jest.fn().mockImplementation(db.$executeRaw));
+  jest
+    .spyOn(prisma, '$queryRaw')
+    .mockImplementation(jest.fn().mockImplementation(db.$queryRaw));
+  jest.spyOn(prisma, '$transaction').mockImplementation(
+    jest
+      .fn()
+      .mockImplementation(
+        (fn: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
+          return db.$transaction(() => fn(prisma));
+        },
+      ),
+  );
+  return prisma;
+}
+
+/** No ambient credentials and no soft-delete transaction proxy around spies. */
+export function unitPrisma(): PrismaService {
+  return Object.assign(
+    new PrismaClient({
+      adapter: new PrismaPg({
+        connectionString: 'postgresql://test@127.0.0.1:1/test',
+      }),
+    }),
+    {
+      onModuleInit: () => Promise.resolve(),
+      onModuleDestroy: () => Promise.resolve(),
+    },
+  );
+}
 
 export function asRoot(db: GrantStoreFake): RoleGrantRoot {
   return db as unknown as RoleGrantRoot;
@@ -182,7 +302,12 @@ export function seedGrant(db: GrantStoreFake, over: Row): Row {
 export function seedOperator(db: GrantStoreFake, over: Row = {}): Row {
   const principal = (over.principal_id as string | undefined) ?? OPERATOR;
   if (!db.profiles.rows.some((p) => p.id === principal)) {
-    db.profiles.rows.push({ id: principal, tenant_id: null, status: 'active' });
+    db.profiles.rows.push({
+      id: principal,
+      tenant_id: null,
+      status: 'active',
+      email: `${principal}@example.test`,
+    });
   }
   return seedGrant(db, {
     tenant_id: null,

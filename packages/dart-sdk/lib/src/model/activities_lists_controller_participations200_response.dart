@@ -20,10 +20,8 @@ part 'activities_lists_controller_participations200_response.g.dart';
 @BuiltValue()
 abstract class ActivitiesListsControllerParticipations200Response
     implements
-        Built<
-          ActivitiesListsControllerParticipations200Response,
-          ActivitiesListsControllerParticipations200ResponseBuilder
-        > {
+        Built<ActivitiesListsControllerParticipations200Response,
+            ActivitiesListsControllerParticipations200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ActivitiesListsControllerParticipations200Response
 
   ActivitiesListsControllerParticipations200Response._();
 
-  factory ActivitiesListsControllerParticipations200Response([
-    void updates(ActivitiesListsControllerParticipations200ResponseBuilder b),
-  ]) = _$ActivitiesListsControllerParticipations200Response;
+  factory ActivitiesListsControllerParticipations200Response(
+          [void updates(
+              ActivitiesListsControllerParticipations200ResponseBuilder b)]) =
+      _$ActivitiesListsControllerParticipations200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ActivitiesListsControllerParticipations200ResponseBuilder b,
-  ) => b;
+          ActivitiesListsControllerParticipations200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ActivitiesListsControllerParticipations200Response>
-  get serializer =>
-      _$ActivitiesListsControllerParticipations200ResponseSerializer();
+      get serializer =>
+          _$ActivitiesListsControllerParticipations200ResponseSerializer();
 }
 
 class _$ActivitiesListsControllerParticipations200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ActivitiesListsControllerParticipations200Response
-        > {
+            ActivitiesListsControllerParticipations200Response> {
   @override
   final Iterable<Type> types = const [
     ActivitiesListsControllerParticipations200Response,
-    _$ActivitiesListsControllerParticipations200Response,
+    _$ActivitiesListsControllerParticipations200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$ActivitiesListsControllerParticipations200ResponseSerializer
     ActivitiesListsControllerParticipations200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

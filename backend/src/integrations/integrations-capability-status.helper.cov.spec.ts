@@ -44,9 +44,7 @@ function decision(
 
 describe('integrations capability status gaps', () => {
   it('projects a decision with no account contract as CANDIDATE', () => {
-    expect(
-      capabilityState(decision({ evidence: [] }), NOW),
-    ).toBe('CANDIDATE');
+    expect(capabilityState(decision({ evidence: [] }), NOW)).toBe('CANDIDATE');
   });
 
   it('allows enabling a sandbox non-SMS provider', () => {

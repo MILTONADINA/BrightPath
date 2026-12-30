@@ -18,10 +18,8 @@ part 'learner_membership_handover_packet_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipHandoverPacketDto
     implements
-        Built<
-          LearnerMembershipHandoverPacketDto,
-          LearnerMembershipHandoverPacketDtoBuilder
-        > {
+        Built<LearnerMembershipHandoverPacketDto,
+            LearnerMembershipHandoverPacketDtoBuilder> {
   @BuiltValueField(wireName: r'fields')
   BuiltList<String> get fields;
 
@@ -34,9 +32,9 @@ abstract class LearnerMembershipHandoverPacketDto
 
   LearnerMembershipHandoverPacketDto._();
 
-  factory LearnerMembershipHandoverPacketDto([
-    void updates(LearnerMembershipHandoverPacketDtoBuilder b),
-  ]) = _$LearnerMembershipHandoverPacketDto;
+  factory LearnerMembershipHandoverPacketDto(
+          [void updates(LearnerMembershipHandoverPacketDtoBuilder b)]) =
+      _$LearnerMembershipHandoverPacketDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipHandoverPacketDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$LearnerMembershipHandoverPacketDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipHandoverPacketDto,
-    _$LearnerMembershipHandoverPacketDto,
+    _$LearnerMembershipHandoverPacketDto
   ];
 
   @override
@@ -72,10 +70,8 @@ class _$LearnerMembershipHandoverPacketDtoSerializer
         ? null
         : serializers.serialize(
             object.values,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(String),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(String)]),
           );
     yield r'expires_at';
     yield serializers.serialize(
@@ -90,11 +86,9 @@ class _$LearnerMembershipHandoverPacketDtoSerializer
     LearnerMembershipHandoverPacketDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -119,10 +113,8 @@ class _$LearnerMembershipHandoverPacketDtoSerializer
         case r'values':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(String),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(String)]),
           ) as BuiltMap<String, String?>?;
           if (valueDes == null) continue;
           result.values.replace(valueDes);

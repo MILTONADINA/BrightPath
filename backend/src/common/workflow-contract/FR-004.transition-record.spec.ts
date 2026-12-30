@@ -13,6 +13,7 @@ import {
   WORKFLOW_TRANSITION_IDS,
 } from './workflow-contract.registry';
 import {
+  committedTransitionAuditNames,
   recordWorkflowTransition,
   type TransitionRecordTx,
 } from './workflow-transition-record.helper';
@@ -132,9 +133,9 @@ describe('FR-004 durable TransitionRecord', () => {
       recordWorkflowTransition(tx as unknown as TransitionRecordTx, input()),
     ).rejects.toMatchObject({ code: ErrorCode.WORKFLOW_VERSION_STALE });
     expect(tx.transition_records.create).not.toHaveBeenCalled();
-    expect(logs.some((l) => l.startsWith('workflow.transition.conflicted'))).toBe(
-      true,
-    );
+    expect(
+      logs.some((l) => l.startsWith('workflow.transition.conflicted')),
+    ).toBe(true);
   });
 
   it('maps a unique-key race (result version or intent taken) to a typed conflict', async () => {
@@ -171,12 +172,50 @@ describe('FR-004 durable TransitionRecord', () => {
     tx.transition_records.findFirst.mockResolvedValueOnce(null);
     tx.transition_records.create.mockResolvedValueOnce(storedRecord());
 
-    await recordWorkflowTransition(tx as unknown as TransitionRecordTx, input());
+    await recordWorkflowTransition(
+      tx as unknown as TransitionRecordTx,
+      input(),
+    );
 
     const joined = logs.join('\n');
     expect(joined).toContain('workflow.transition.committed');
     for (const secret of [TENANT, ORG, ACTOR, INTENT, 'private reason']) {
       expect(joined).not.toContain(secret);
     }
+  });
+});
+
+// INV-TRUTH-036 / BP-AUDIT-SEARCH-001: the searchable audit_logs names of a
+// committed transition are the ones its contract entry registers.
+describe('committed transition audit names', () => {
+  it('takes the action and resource type from the bound contract entry', () => {
+    expect(committedTransitionAuditNames(entry)).toEqual({
+      action: 'workflow.transition.committed',
+      resourceType: 'attendance_policy_version',
+    });
+    expect(
+      committedTransitionAuditNames({
+        audit_event: 'workflow.transition.committed',
+        aggregate_id: 'another_aggregate',
+      }),
+    ).toEqual({
+      action: 'workflow.transition.committed',
+      resourceType: 'another_aggregate',
+    });
+  });
+
+  it.each([
+    ['a generic verb', { audit_event: 'UPDATE' }],
+    ['a refusal event', { audit_event: 'workflow.transition.refused' }],
+    ['an empty event', { audit_event: '' }],
+    ['an empty aggregate', { aggregate_id: '' }],
+  ])('fails closed on %s', (_label, overrides) => {
+    expect(() =>
+      committedTransitionAuditNames({
+        audit_event: entry.audit_event,
+        aggregate_id: entry.aggregate_id,
+        ...overrides,
+      }),
+    ).toThrow('workflow.transition_audit_names_unregistered');
   });
 });

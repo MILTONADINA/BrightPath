@@ -1,0 +1,5 @@
+COMMAND: adb -s DRGGAM2872506159 shell 'run-as school.brightpath.brightpath /system/bin/sh -c '"'"'test -f app_flutter/brightpath.sqlite'"'"''
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 46061
+
+RESULT: r6-76e-shell-probe exit_code=0 timed_out=false

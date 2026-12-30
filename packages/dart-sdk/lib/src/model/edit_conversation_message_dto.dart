@@ -21,9 +21,9 @@ abstract class EditConversationMessageDto
 
   EditConversationMessageDto._();
 
-  factory EditConversationMessageDto([
-    void updates(EditConversationMessageDtoBuilder b),
-  ]) = _$EditConversationMessageDto;
+  factory EditConversationMessageDto(
+          [void updates(EditConversationMessageDtoBuilder b)]) =
+      _$EditConversationMessageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EditConversationMessageDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$EditConversationMessageDtoSerializer
   @override
   final Iterable<Type> types = const [
     EditConversationMessageDto,
-    _$EditConversationMessageDto,
+    _$EditConversationMessageDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$EditConversationMessageDtoSerializer
     EditConversationMessageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

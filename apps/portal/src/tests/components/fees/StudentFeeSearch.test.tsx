@@ -63,6 +63,7 @@ vi.mock('@/lib/api/financial', () => ({
 }));
 
 import { StudentFeeSearch } from '@/components/fees/StudentFeeSearch';
+import { searchStudentsForFees, fetchStudentFeeInvoices } from '@/lib/api/financial';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -70,9 +71,20 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentFeeSearch', () => {
-  it('renders StudentFeeSearch without crashing', () => {
-    const { container } = wrap(<StudentFeeSearch />);
-    expect(container).toBeTruthy();
+  it('enables Search at two characters, searches the typed term and loads the first student\'s invoices', async () => {
+    wrap(<StudentFeeSearch />);
+    const search = screen.getByText('Search').closest('button') as HTMLButtonElement;
+    const input = screen.getByPlaceholderText(/Enter student name/i);
+    fireEvent.change(input, { target: { value: 'O' } });
+    expect(search.disabled).toBe(true);
+    fireEvent.change(input, { target: { value: 'Obi' } });
+    expect(search.disabled).toBe(false);
+    fireEvent.click(search);
+
+    expect(await screen.findByText('A Student')).toBeTruthy();
+    expect(screen.getByText(/Admission No: A1/)).toBeTruthy();
+    expect(vi.mocked(searchStudentsForFees)).toHaveBeenCalledWith('Obi');
+    await waitFor(() => expect(vi.mocked(fetchStudentFeeInvoices)).toHaveBeenCalledWith('student-1'));
   });
 
   it('fails closed instead of forwarding a cross-currency aggregate', async () => {

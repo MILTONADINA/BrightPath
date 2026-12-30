@@ -9,7 +9,7 @@ SCOPE: backend/src/**, apps/portal/src/**, apps/flutter/lib/**, supabase/functio
 READ FIRST: CLAUDE.md, RULES.md, docs/architecture/specs/SECURITY_SPEC.md,
 docs/STACK_GAPS.md, docs/audit/VERIFICATION.md.
 
-GROUND FACTS: Supabase is the identity provider (not BetterAuth), but credential
+GROUND FACTS: Supabase is the identity provider, but credential
 intake is surface-specific. Flutter uses a short-lived Supabase Bearer token;
 the portal/PWA production target is ADR-005's same-origin BFF with an opaque
 HttpOnly cookie, no browser provider token, and mandatory CSRF controls. The

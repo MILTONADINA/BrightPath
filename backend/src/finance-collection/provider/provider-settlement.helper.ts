@@ -85,7 +85,11 @@ export async function recognizeSettlementInTx(
       state: 'indeterminate',
       evidence_conflict: null,
     },
-    data: { state: 'settled', version: { increment: 1 }, updated_at: new Date() },
+    data: {
+      state: 'settled',
+      version: { increment: 1 },
+      updated_at: new Date(),
+    },
   });
   if (moved.count !== 1) return null;
   const settlement = await tx.provider_settlements.create({

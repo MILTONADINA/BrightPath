@@ -28,12 +28,16 @@ describe('WebhookCapabilityGuard', () => {
       m() {}
     }
     jest.restoreAllMocks();
-    expect(Reflect.getMetadata(WEBHOOK_CAPABILITY_KEY, T.prototype.m)).toBe('webhook.manage');
+    expect(Reflect.getMetadata(WEBHOOK_CAPABILITY_KEY, T.prototype.m)).toBe(
+      'webhook.manage',
+    );
   });
 
   it('passes handlers that declare no capability', async () => {
     required = undefined;
-    await expect(new WebhookCapabilityGuard(reflector).canActivate(ctx())).resolves.toBe(true);
+    await expect(
+      new WebhookCapabilityGuard(reflector).canActivate(ctx()),
+    ).resolves.toBe(true);
   });
 
   it('allows a caller whose grant source names the capability, asking for that tenant and actor', async () => {
@@ -41,13 +45,17 @@ describe('WebhookCapabilityGuard', () => {
       grantedCapabilities: jest.fn().mockResolvedValue(['webhook.manage']),
     };
     const guard = new WebhookCapabilityGuard(reflector, grants);
-    await expect(guard.canActivate(ctx({ tenant_id: 't1', sub: 'u1' }))).resolves.toBe(true);
+    await expect(
+      guard.canActivate(ctx({ tenant_id: 't1', sub: 'u1' })),
+    ).resolves.toBe(true);
     expect(grants.grantedCapabilities).toHaveBeenCalledWith('t1', 'u1');
   });
 
   it('denies when no grant source is bound, even for an admin-looking user', async () => {
     const guard = new WebhookCapabilityGuard(reflector);
-    await expect(guard.canActivate(ctx({ tenant_id: 't1', sub: 'u1', role: 'admin' }))).rejects.toMatchObject({
+    await expect(
+      guard.canActivate(ctx({ tenant_id: 't1', sub: 'u1', role: 'admin' })),
+    ).rejects.toMatchObject({
       code: 'WEBHOOK.CAPABILITY.REQUIRED',
     });
   });
@@ -61,13 +69,26 @@ describe('WebhookCapabilityGuard', () => {
   });
 
   it('denies a caller granted other capabilities and logs only the capability name', async () => {
-    const grants = { grantedCapabilities: jest.fn().mockResolvedValue(['other']) };
+    const grants = {
+      grantedCapabilities: jest.fn().mockResolvedValue(['other']),
+    };
     const guard = new WebhookCapabilityGuard(reflector, grants);
-    const warn = jest.spyOn((guard as unknown as { logger: { warn: () => void } }).logger, 'warn').mockImplementation();
-    await expect(guard.canActivate(ctx({ tenant_id: 'tenant-secret', sub: 'user-secret' }))).rejects.toMatchObject({
+    const warn = jest
+      .spyOn(
+        (guard as unknown as { logger: { warn: () => void } }).logger,
+        'warn',
+      )
+      .mockImplementation();
+    await expect(
+      guard.canActivate(
+        ctx({ tenant_id: 'tenant-secret', sub: 'user-secret' }),
+      ),
+    ).rejects.toMatchObject({
       details: { capability: 'webhook.manage' },
     });
-    expect(warn).toHaveBeenCalledWith('Webhook capability denied: webhook.manage');
+    expect(warn).toHaveBeenCalledWith(
+      'Webhook capability denied: webhook.manage',
+    );
     expect(JSON.stringify(warn.mock.calls)).not.toMatch(/secret/);
   });
 });

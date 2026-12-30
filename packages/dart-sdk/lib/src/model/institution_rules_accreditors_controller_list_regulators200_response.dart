@@ -20,10 +20,8 @@ part 'institution_rules_accreditors_controller_list_regulators200_response.g.dar
 @BuiltValue()
 abstract class InstitutionRulesAccreditorsControllerListRegulators200Response
     implements
-        Built<
-          InstitutionRulesAccreditorsControllerListRegulators200Response,
-          InstitutionRulesAccreditorsControllerListRegulators200ResponseBuilder
-        > {
+        Built<InstitutionRulesAccreditorsControllerListRegulators200Response,
+            InstitutionRulesAccreditorsControllerListRegulators200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class InstitutionRulesAccreditorsControllerListRegulators200Response
 
   InstitutionRulesAccreditorsControllerListRegulators200Response._();
 
-  factory InstitutionRulesAccreditorsControllerListRegulators200Response([
-    void updates(
-      InstitutionRulesAccreditorsControllerListRegulators200ResponseBuilder b,
-    ),
-  ]) = _$InstitutionRulesAccreditorsControllerListRegulators200Response;
+  factory InstitutionRulesAccreditorsControllerListRegulators200Response(
+          [void updates(
+              InstitutionRulesAccreditorsControllerListRegulators200ResponseBuilder
+                  b)]) =
+      _$InstitutionRulesAccreditorsControllerListRegulators200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InstitutionRulesAccreditorsControllerListRegulators200ResponseBuilder b,
-  ) => b;
+          InstitutionRulesAccreditorsControllerListRegulators200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    InstitutionRulesAccreditorsControllerListRegulators200Response
-  >
-  get serializer =>
-      _$InstitutionRulesAccreditorsControllerListRegulators200ResponseSerializer();
+          InstitutionRulesAccreditorsControllerListRegulators200Response>
+      get serializer =>
+          _$InstitutionRulesAccreditorsControllerListRegulators200ResponseSerializer();
 }
 
 class _$InstitutionRulesAccreditorsControllerListRegulators200ResponseSerializer
     implements
         PrimitiveSerializer<
-          InstitutionRulesAccreditorsControllerListRegulators200Response
-        > {
+            InstitutionRulesAccreditorsControllerListRegulators200Response> {
   @override
   final Iterable<Type> types = const [
     InstitutionRulesAccreditorsControllerListRegulators200Response,
-    _$InstitutionRulesAccreditorsControllerListRegulators200Response,
+    _$InstitutionRulesAccreditorsControllerListRegulators200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$InstitutionRulesAccreditorsControllerListRegulators200ResponseSerializer
     InstitutionRulesAccreditorsControllerListRegulators200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$InstitutionRulesAccreditorsControllerListRegulators200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required InstitutionRulesAccreditorsControllerListRegulators200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

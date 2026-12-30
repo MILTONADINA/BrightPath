@@ -1,4 +1,3 @@
-import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   createdAtCursorArgs,
@@ -133,13 +132,14 @@ async function withActiveSeats<T extends { id: string }>(
       licence_id: { in: licences.map((l) => l.id) },
       released_at: null,
       library_licences: {
-        is: requiredOrganizationRecordScopeWhere(
-          scope,
-        ) as Prisma.library_licencesWhereInput,
+        is: requiredOrganizationRecordScopeWhere(scope),
       },
     },
     _count: { _all: true },
   });
   const byLicence = new Map(counts.map((c) => [c.licence_id, c._count._all]));
-  return licences.map((l) => ({ ...l, active_seats: byLicence.get(l.id) ?? 0 }));
+  return licences.map((l) => ({
+    ...l,
+    active_seats: byLicence.get(l.id) ?? 0,
+  }));
 }

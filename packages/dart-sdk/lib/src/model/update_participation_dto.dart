@@ -26,9 +26,9 @@ abstract class UpdateParticipationDto
 
   UpdateParticipationDto._();
 
-  factory UpdateParticipationDto([
-    void updates(UpdateParticipationDtoBuilder b),
-  ]) = _$UpdateParticipationDto;
+  factory UpdateParticipationDto(
+          [void updates(UpdateParticipationDtoBuilder b)]) =
+      _$UpdateParticipationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateParticipationDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$UpdateParticipationDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateParticipationDto,
-    _$UpdateParticipationDto,
+    _$UpdateParticipationDto
   ];
 
   @override
@@ -76,11 +76,9 @@ class _$UpdateParticipationDtoSerializer
     UpdateParticipationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

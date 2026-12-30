@@ -27,7 +27,8 @@ import { ceremonyUnavailable } from './auth-abuse-budget.service';
 
 type Db = Pick<PrismaService, '$queryRaw'>;
 
-const deny = (code: ErrorCode, message: string) => new DomainException(code, message);
+const deny = (code: ErrorCode, message: string) =>
+  new DomainException(code, message);
 
 /** Provider session ids are opaque; bound the text so a hostile claim cannot bloat a row. */
 const SESSION_ID = /^[A-Za-z0-9._:-]{1,128}$/;
@@ -43,7 +44,10 @@ export interface ElevationInput {
  * when the session already holds one (a replayed or concurrent challenge).
  * Must run inside the caller's transaction together with the audit event.
  */
-export async function recordSessionElevation(db: Db, input: ElevationInput): Promise<boolean> {
+export async function recordSessionElevation(
+  db: Db,
+  input: ElevationInput,
+): Promise<boolean> {
   let rows: Array<{ ok: unknown }>;
   try {
     rows = await db.$queryRaw<Array<{ ok: unknown }>>(Prisma.sql`
@@ -52,14 +56,21 @@ export async function recordSessionElevation(db: Db, input: ElevationInput): Pro
   } catch {
     throw ceremonyUnavailable();
   }
-  if (!Array.isArray(rows) || rows.length !== 1 || typeof rows[0]?.ok !== 'boolean') {
+  if (
+    !Array.isArray(rows) ||
+    rows.length !== 1 ||
+    typeof rows[0]?.ok !== 'boolean'
+  ) {
     throw ceremonyUnavailable();
   }
   return rows[0].ok;
 }
 
 /** Revokes every live elevation of the subject (factor removal or replacement). */
-export async function revokeSubjectElevations(db: Db, subjectId: string): Promise<void> {
+export async function revokeSubjectElevations(
+  db: Db,
+  subjectId: string,
+): Promise<void> {
   try {
     await db.$queryRaw(Prisma.sql`
       SELECT public.auth_mfa_drop_elevations(${subjectId}::uuid) AS dropped`);
@@ -77,7 +88,10 @@ type ElevationRequest = { user?: { sub?: unknown; userId?: unknown } };
  * snapshot for another subject is refused BEFORE the provider is called, so a
  * stale session never consumes a code and never gains assurance.
  */
-export function elevationSessionOf(request: ElevationRequest, subjectId: string): string {
+export function elevationSessionOf(
+  request: ElevationRequest,
+  subjectId: string,
+): string {
   let snapshot;
   try {
     snapshot = requireRequestSnapshot(request);
@@ -91,7 +105,10 @@ export function elevationSessionOf(request: ElevationRequest, subjectId: string)
     !SESSION_ID.test(sessionId) ||
     principalLivenessFailure(snapshot) !== null
   ) {
-    throw deny(ErrorCode.AUTH_SESSION_EXPIRED, 'Sign in again before completing two-step sign-in.');
+    throw deny(
+      ErrorCode.AUTH_SESSION_EXPIRED,
+      'Sign in again before completing two-step sign-in.',
+    );
   }
   return sessionId;
 }

@@ -97,7 +97,10 @@ export async function writePublication(
 ): Promise<PublicationBody> {
   const { scope } = input;
   const payload = versionPayload(scope);
-  const scopeCols = { tenant_id: scope.tenantId, organization_id: scope.organizationId };
+  const scopeCols = {
+    tenant_id: scope.tenantId,
+    organization_id: scope.organizationId,
+  };
   const version = await tx.assignment_versions.create({
     data: {
       ...scopeCols,
@@ -105,7 +108,10 @@ export async function writePublication(
       class_id: scope.classId,
       version_no: input.versionNo,
       ...payload,
-      payload_hash: journeyDigest({ ...payload, max_score: payload.max_score.toString() }),
+      payload_hash: journeyDigest({
+        ...payload,
+        max_score: payload.max_score.toString(),
+      }),
       created_by: input.actorId,
       created_at: input.now,
     },
@@ -143,7 +149,11 @@ export async function writePublication(
       recipient_principal_id: m.principalId,
       channel: 'IN_APP',
       state: 'DELIVERED',
-      idempotency_key: deliveryEffectKey(publication.id, m.principalId, 'IN_APP'),
+      idempotency_key: deliveryEffectKey(
+        publication.id,
+        m.principalId,
+        'IN_APP',
+      ),
       updated_at: input.now,
     })),
   });
@@ -158,7 +168,10 @@ export async function writePublication(
     action: 'LMS_ASSIGNMENT_PUBLISH',
     resourceType: 'assignment_publication',
     resourceId: publication.id,
-    changes: { version_no: input.versionNo, audience_count: input.audience.length },
+    changes: {
+      version_no: input.versionNo,
+      audience_count: input.audience.length,
+    },
   });
   return {
     publicationId: publication.id,
@@ -174,7 +187,11 @@ export async function publicationBody(
   row: { id: string; version_id: string; audience_count: number },
 ): Promise<PublicationBody> {
   const version = await prisma.assignment_versions.findFirst({
-    where: { id: row.version_id, tenant_id: scope.tenantId, organization_id: scope.organizationId },
+    where: {
+      id: row.version_id,
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+    },
     select: { version_no: true },
   });
   return {

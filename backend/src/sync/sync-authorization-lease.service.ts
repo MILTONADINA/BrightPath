@@ -32,8 +32,7 @@ export interface SyncLeaseObservation {
 }
 
 type RenewOutcome =
-  | { kind: 'RENEWED'; lease: SyncLeaseRow }
-  | { kind: LeaseRenewRefusal };
+  { kind: 'RENEWED'; lease: SyncLeaseRow } | { kind: LeaseRenewRefusal };
 
 /**
  * Server-issued authorization lease (FR-003, US-57.1). Issue, observe and

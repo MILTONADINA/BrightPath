@@ -49,7 +49,9 @@ export function IsFamilyLabel(options?: ValidationOptions): PropertyDecorator {
   };
 }
 
-export function IsFreeFormAddress(options?: ValidationOptions): PropertyDecorator {
+export function IsFreeFormAddress(
+  options?: ValidationOptions,
+): PropertyDecorator {
   return (target: object, propertyName: string | symbol) => {
     registerDecorator({
       name: 'isFreeFormAddress',
@@ -62,7 +64,10 @@ export function IsFreeFormAddress(options?: ValidationOptions): PropertyDecorato
       validator: {
         validate(value: unknown): boolean {
           if (value === '') return true;
-          return typeof value === 'string' && validateAddressLines(addressLines(value)).ok;
+          return (
+            typeof value === 'string' &&
+            validateAddressLines(addressLines(value)).ok
+          );
         },
       },
     });

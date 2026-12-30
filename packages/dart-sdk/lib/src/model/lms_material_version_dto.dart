@@ -44,9 +44,8 @@ abstract class LmsMaterialVersionDto
 
   LmsMaterialVersionDto._();
 
-  factory LmsMaterialVersionDto([
-    void updates(LmsMaterialVersionDtoBuilder b),
-  ]) = _$LmsMaterialVersionDto;
+  factory LmsMaterialVersionDto(
+      [void updates(LmsMaterialVersionDtoBuilder b)]) = _$LmsMaterialVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsMaterialVersionDtoBuilder b) => b;
@@ -61,7 +60,7 @@ class _$LmsMaterialVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsMaterialVersionDto,
-    _$LmsMaterialVersionDto,
+    _$LmsMaterialVersionDto
   ];
 
   @override
@@ -115,11 +114,9 @@ class _$LmsMaterialVersionDtoSerializer
     LmsMaterialVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

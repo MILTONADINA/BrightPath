@@ -66,7 +66,7 @@ export function evidenceLinksDouble(links: readonly EvidenceLink[]) {
   const calls: FindManyArgs[] = [];
   const prisma = {
     operation_evidence_links: {
-      findMany: async (args: FindManyArgs) => {
+      findMany: (args: FindManyArgs) => {
         calls.push(args);
         const where = args.where?.operation_id;
         let out = rows.filter(
@@ -87,7 +87,7 @@ export function evidenceLinksDouble(links: readonly EvidenceLink[]) {
             return true;
           });
         }
-        return out.slice(0, args.take ?? out.length);
+        return Promise.resolve(out.slice(0, args.take ?? out.length));
       },
     },
   };

@@ -1,12 +1,24 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { listBatchItems, loadScopedBatch } from './finance-obligation-read.helper';
+import {
+  listBatchItems,
+  loadScopedBatch,
+} from './finance-obligation-read.helper';
 
 describe('obligation read gaps', () => {
   it('refuses a batch outside the caller schools', async () => {
-    const db = { finance_obligation_batches: { findFirst: jest.fn().mockResolvedValue(null) } };
+    const db = {
+      finance_obligation_batches: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+    };
     await expect(
-      loadScopedBatch(db as never, 't1', { tenantWide: false, organizationIds: ['org-1'] } as never, 'batch-1'),
+      loadScopedBatch(
+        db as never,
+        't1',
+        { tenantWide: false, organizationIds: ['org-1'] } as never,
+        'batch-1',
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -28,7 +40,16 @@ describe('obligation read gaps', () => {
         ]),
       },
     };
-    const page = await listBatchItems(db as never, 't1', { id: 'batch-1', organization_id: 'org-1' }, {});
-    expect(page.data[0]).toMatchObject({ amount: '10.50', currency: 'KES', outcome: 'issued' });
+    const page = await listBatchItems(
+      db as never,
+      't1',
+      { id: 'batch-1', organization_id: 'org-1' },
+      {},
+    );
+    expect(page.data[0]).toMatchObject({
+      amount: '10.50',
+      currency: 'KES',
+      outcome: 'issued',
+    });
   });
 });

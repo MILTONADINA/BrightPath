@@ -11,6 +11,10 @@ import {
 } from './sync-operation-conflict-contract';
 import { SYNC_OPERATION_IDS } from './sync-operation-catalogue';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';
@@ -69,7 +73,10 @@ describe('FR-020 per-operation conflict contracts', () => {
       mockHelper as unknown as SyncHelperService,
       mockUpsert as unknown as SyncUpsertService,
       mockAuthz as unknown as SyncDeleteAuthzService,
-      withOperationDefaults(mockPrisma),
+      withOperationDefaults({
+        ...captureGrantStore(ANY_TEACHER_CAPTURE),
+        ...mockPrisma,
+      }),
     );
   });
 

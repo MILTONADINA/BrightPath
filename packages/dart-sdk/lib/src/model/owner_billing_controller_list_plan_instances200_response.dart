@@ -21,10 +21,8 @@ part 'owner_billing_controller_list_plan_instances200_response.g.dart';
 @BuiltValue()
 abstract class OwnerBillingControllerListPlanInstances200Response
     implements
-        Built<
-          OwnerBillingControllerListPlanInstances200Response,
-          OwnerBillingControllerListPlanInstances200ResponseBuilder
-        > {
+        Built<OwnerBillingControllerListPlanInstances200Response,
+            OwnerBillingControllerListPlanInstances200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,30 +37,30 @@ abstract class OwnerBillingControllerListPlanInstances200Response
 
   OwnerBillingControllerListPlanInstances200Response._();
 
-  factory OwnerBillingControllerListPlanInstances200Response([
-    void updates(OwnerBillingControllerListPlanInstances200ResponseBuilder b),
-  ]) = _$OwnerBillingControllerListPlanInstances200Response;
+  factory OwnerBillingControllerListPlanInstances200Response(
+          [void updates(
+              OwnerBillingControllerListPlanInstances200ResponseBuilder b)]) =
+      _$OwnerBillingControllerListPlanInstances200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OwnerBillingControllerListPlanInstances200ResponseBuilder b,
-  ) => b;
+          OwnerBillingControllerListPlanInstances200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OwnerBillingControllerListPlanInstances200Response>
-  get serializer =>
-      _$OwnerBillingControllerListPlanInstances200ResponseSerializer();
+      get serializer =>
+          _$OwnerBillingControllerListPlanInstances200ResponseSerializer();
 }
 
 class _$OwnerBillingControllerListPlanInstances200ResponseSerializer
     implements
         PrimitiveSerializer<
-          OwnerBillingControllerListPlanInstances200Response
-        > {
+            OwnerBillingControllerListPlanInstances200Response> {
   @override
   final Iterable<Type> types = const [
     OwnerBillingControllerListPlanInstances200Response,
-    _$OwnerBillingControllerListPlanInstances200Response,
+    _$OwnerBillingControllerListPlanInstances200Response
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$OwnerBillingControllerListPlanInstances200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(OwnerPlanInstanceDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(OwnerPlanInstanceDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -107,11 +104,9 @@ class _$OwnerBillingControllerListPlanInstances200ResponseSerializer
     OwnerBillingControllerListPlanInstances200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,9 +131,8 @@ class _$OwnerBillingControllerListPlanInstances200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(OwnerPlanInstanceDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(OwnerPlanInstanceDto)]),
           ) as BuiltList<OwnerPlanInstanceDto>;
           result.data.replace(valueDes);
           break;

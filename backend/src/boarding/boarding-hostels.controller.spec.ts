@@ -45,10 +45,6 @@ describe('BoardingHostelsController + Service', () => {
     organizationScope: schoolAScope,
   } as unknown as Request;
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('lists hostels scoped to the JWT tenant with type/status filters', async () => {
     mockPrisma.university_hostels.findMany.mockResolvedValue([{ id: 'h-1' }]);
 

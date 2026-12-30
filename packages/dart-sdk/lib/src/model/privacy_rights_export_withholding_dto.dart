@@ -17,10 +17,8 @@ part 'privacy_rights_export_withholding_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyRightsExportWithholdingDto
     implements
-        Built<
-          PrivacyRightsExportWithholdingDto,
-          PrivacyRightsExportWithholdingDtoBuilder
-        > {
+        Built<PrivacyRightsExportWithholdingDto,
+            PrivacyRightsExportWithholdingDtoBuilder> {
   /// Source the field comes from
   @BuiltValueField(wireName: r'source')
   String get source_;
@@ -35,9 +33,9 @@ abstract class PrivacyRightsExportWithholdingDto
 
   PrivacyRightsExportWithholdingDto._();
 
-  factory PrivacyRightsExportWithholdingDto([
-    void updates(PrivacyRightsExportWithholdingDtoBuilder b),
-  ]) = _$PrivacyRightsExportWithholdingDto;
+  factory PrivacyRightsExportWithholdingDto(
+          [void updates(PrivacyRightsExportWithholdingDtoBuilder b)]) =
+      _$PrivacyRightsExportWithholdingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyRightsExportWithholdingDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$PrivacyRightsExportWithholdingDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyRightsExportWithholdingDto,
-    _$PrivacyRightsExportWithholdingDto,
+    _$PrivacyRightsExportWithholdingDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$PrivacyRightsExportWithholdingDtoSerializer
     PrivacyRightsExportWithholdingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

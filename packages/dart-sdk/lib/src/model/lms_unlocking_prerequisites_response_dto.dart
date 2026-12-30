@@ -22,10 +22,8 @@ part 'lms_unlocking_prerequisites_response_dto.g.dart';
 @BuiltValue()
 abstract class LmsUnlockingPrerequisitesResponseDto
     implements
-        Built<
-          LmsUnlockingPrerequisitesResponseDto,
-          LmsUnlockingPrerequisitesResponseDtoBuilder
-        > {
+        Built<LmsUnlockingPrerequisitesResponseDto,
+            LmsUnlockingPrerequisitesResponseDtoBuilder> {
   @BuiltValueField(wireName: r'course_id')
   String get courseId;
 
@@ -49,9 +47,9 @@ abstract class LmsUnlockingPrerequisitesResponseDto
 
   LmsUnlockingPrerequisitesResponseDto._();
 
-  factory LmsUnlockingPrerequisitesResponseDto([
-    void updates(LmsUnlockingPrerequisitesResponseDtoBuilder b),
-  ]) = _$LmsUnlockingPrerequisitesResponseDto;
+  factory LmsUnlockingPrerequisitesResponseDto(
+          [void updates(LmsUnlockingPrerequisitesResponseDtoBuilder b)]) =
+      _$LmsUnlockingPrerequisitesResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsUnlockingPrerequisitesResponseDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$LmsUnlockingPrerequisitesResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsUnlockingPrerequisitesResponseDto,
-    _$LmsUnlockingPrerequisitesResponseDto,
+    _$LmsUnlockingPrerequisitesResponseDto
   ];
 
   @override
@@ -95,9 +93,8 @@ class _$LmsUnlockingPrerequisitesResponseDtoSerializer
     yield r'edges';
     yield serializers.serialize(
       object.edges,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsUnlockingEdgeResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LmsUnlockingEdgeResponseDto)]),
     );
     yield r'saved_by';
     yield object.savedBy == null
@@ -121,11 +118,9 @@ class _$LmsUnlockingPrerequisitesResponseDtoSerializer
     LmsUnlockingPrerequisitesResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -164,9 +159,8 @@ class _$LmsUnlockingPrerequisitesResponseDtoSerializer
         case r'edges':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsUnlockingEdgeResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsUnlockingEdgeResponseDto)]),
           ) as BuiltList<LmsUnlockingEdgeResponseDto>;
           result.edges.replace(valueDes);
           break;

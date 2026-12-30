@@ -193,11 +193,6 @@ describe('GroupConfigurationStep', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<GroupConfigurationStep {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows GroupCountStep by default', () => {
     wrap(<GroupConfigurationStep {...defaultProps} />);
     expect(screen.getByTestId('group-count-step')).toBeTruthy();
@@ -273,11 +268,10 @@ describe('GroupConfigurationStep', () => {
     );
   });
 
-  it('renders without onSkip prop', () => {
+  it('omits the Skip control on the count step when no onSkip prop is given', () => {
     const { onSkip: _, ...propsWithoutSkip } = defaultProps;
-    const { container } = wrap(
-      <GroupConfigurationStep {...propsWithoutSkip} />,
-    );
-    expect(container).toBeTruthy();
+    wrap(<GroupConfigurationStep {...propsWithoutSkip} />);
+    expect(screen.getByTestId('group-count-step')).toBeInTheDocument();
+    expect(screen.queryByTestId('skip-count-step')).toBeNull();
   });
 });

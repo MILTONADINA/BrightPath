@@ -20,10 +20,8 @@ part 'finance_payment_gateways_controller_list_gateways200_response.g.dart';
 @BuiltValue()
 abstract class FinancePaymentGatewaysControllerListGateways200Response
     implements
-        Built<
-          FinancePaymentGatewaysControllerListGateways200Response,
-          FinancePaymentGatewaysControllerListGateways200ResponseBuilder
-        > {
+        Built<FinancePaymentGatewaysControllerListGateways200Response,
+            FinancePaymentGatewaysControllerListGateways200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class FinancePaymentGatewaysControllerListGateways200Response
 
   FinancePaymentGatewaysControllerListGateways200Response._();
 
-  factory FinancePaymentGatewaysControllerListGateways200Response([
-    void updates(
-      FinancePaymentGatewaysControllerListGateways200ResponseBuilder b,
-    ),
-  ]) = _$FinancePaymentGatewaysControllerListGateways200Response;
+  factory FinancePaymentGatewaysControllerListGateways200Response(
+      [void updates(
+          FinancePaymentGatewaysControllerListGateways200ResponseBuilder
+              b)]) = _$FinancePaymentGatewaysControllerListGateways200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinancePaymentGatewaysControllerListGateways200ResponseBuilder b,
-  ) => b;
+          FinancePaymentGatewaysControllerListGateways200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinancePaymentGatewaysControllerListGateways200Response>
-  get serializer =>
-      _$FinancePaymentGatewaysControllerListGateways200ResponseSerializer();
+      get serializer =>
+          _$FinancePaymentGatewaysControllerListGateways200ResponseSerializer();
 }
 
 class _$FinancePaymentGatewaysControllerListGateways200ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinancePaymentGatewaysControllerListGateways200Response
-        > {
+            FinancePaymentGatewaysControllerListGateways200Response> {
   @override
   final Iterable<Type> types = const [
     FinancePaymentGatewaysControllerListGateways200Response,
-    _$FinancePaymentGatewaysControllerListGateways200Response,
+    _$FinancePaymentGatewaysControllerListGateways200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$FinancePaymentGatewaysControllerListGateways200ResponseSerializer
     FinancePaymentGatewaysControllerListGateways200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$FinancePaymentGatewaysControllerListGateways200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required FinancePaymentGatewaysControllerListGateways200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

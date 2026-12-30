@@ -10,7 +10,8 @@ Status labels: [V] = run locally in this repository state (see Verified below). 
 
 - docker-compose.yml: the stack. Image tags are pinned, and every one is published for linux/arm64.
   No host ports are published. Cloudflare Tunnel is the only ingress. Studio, Realtime, analytics,
-  imgproxy, Supavisor and edge-runtime are omitted by design.
+  imgproxy and Supavisor are omitted by design. The edge runtime is an optional profile, off by default
+  (see Edge Functions (optional profile)).
 - .env.example and generate-secrets.sh: the secrets. generate-secrets.sh writes .env (mode 600),
   refuses to overwrite it, and never prints values.
 - Caddyfile: path routing and the Helmet-equivalent security headers.
@@ -19,6 +20,9 @@ Status labels: [V] = run locally in this repository state (see Verified below). 
 - migrate.sh: applies supabase/migrations in filename order. It refuses a non-empty target.
 - seed.sh and seed/: synthetic local test data (see Synthetic seed). seed.sh writes seed-credentials.local.env, which is git-ignored.
 - backup/: hourly pg_dump, offsite copy, restore, restore drill, and WAL-G template (not wired in).
+- intrusion/: opt-in fail2ban observation rules, redacted log projection and offline proof.
+  All jails are OFF and the action never blocks an address; see intrusion/README.md
+  for shared-school-NAT safety, activation prerequisites and host-only checks (T16).
 - tests/regression.sh: regression checks for the config and backup fixes. It runs with docker and stubs
   rclone and docker for the backup script. Run it as: bash tests/regression.sh all
 - tests/backup-restore.test.mjs: backup -> fresh-restore proof against the running local stack
@@ -45,17 +49,16 @@ Business data goes through NestJS.
 ## Portal build [U]
 
 The portal is built on the Mac, like the images. The VM never builds it. Caddy serves the copy in
-deploy/selfhost/portal-dist, read-only, and the directory is git-ignored. Build with the public origin baked in,
-so the SPA calls /api/v1 on the same origin:
+deploy/selfhost/portal-dist, read-only, and the directory is git-ignored. The SPA always calls
+/api/v1 on the same origin; no backend origin is baked into the browser:
 
-  VITE_API_URL=/api/v1 VITE_STORAGE_ENCRYPTION_KEY=<at least 32 characters> \
-    pnpm --filter @brightpath/portal build
+  pnpm --filter @brightpath/portal build
   rsync -a --delete apps/portal/dist/ deploy/selfhost/portal-dist/
 
-VITE_STORAGE_ENCRYPTION_KEY is required, not optional: a production build that omits it, or passes fewer than 32
-characters, fails environment validation at runtime (apps/portal/src/lib/env/schema.ts) and the page shows only
-"could not load". `openssl rand -base64 32` gives a local value. It protects what the portal keeps in browser
-storage, so treat it as a per-surface secret, not a placeholder.
+The build takes no secret. The portal used to require VITE_STORAGE_ENCRYPTION_KEY and "encrypt" browser storage
+with it; a key shipped inside the bundle is readable by every visitor and protected nothing, so the variable and
+that storage layer were removed (gate [75]). Nothing sensitive is kept in browser storage: the session is an
+HttpOnly cookie held by the BFF.
 
 No Supabase client variables are needed, and none should be baked in. The portal is BFF-only (ADR-005): the
 browser carries the backend's opaque HttpOnly session cookie, so it calls /api on the same origin and never holds
@@ -73,7 +76,7 @@ This is local development/test authority only (ADR-007 section 2a,
 INV-AUTHZ-045), not production approval. Choose an explicit output directory
 outside the git tree; no default directory or checked-in key is provided:
 
-    bash deploy/selfhost/staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY ENVIRONMENT_ID BP-INVITATION-ISSUE-001
+    bash deploy/selfhost/staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY ENVIRONMENT_ID BP-INVITATION-ISSUE-001 BP-INVITATION-ACCEPT-001
 
 The request list accepts the identity rows and, for the local FIRST_SCHOOL_PORTAL_V1
 exercise, the finance rows BP-FEE-ITEM-001, BP-FEE-POLICY-DRAFT-001,
@@ -129,7 +132,58 @@ global criterion APPLIES for the explicitly requested local exercise rows;
 these signed local overrides are not product approval or production evidence.
 Restart to load a new manifest: admission resolves once per Nest startup.
 
+## Release-restricted prerequisites (before bring-up)
+
+The base compose file runs `NODE_ENV=production`. Starting its containers does
+not install release authority or enable product routes. Before provisioning a
+release-restricted target, arrange the protected boot policy, boot-installation
+receipt and pins, artifact admission, and the target's owner-receipted `ENABLED`
+`PUBLICATION` baseline. Sign-in, refresh and logout depend on that baseline;
+other product operations additionally need their admitted cohort/profile. JWT
+signing keys and `AUTH_JWKS_VALIDATION=enforce` do not supply release authority.
+
+The read-only diagnostic, run from the repository root, is:
+
+    NODE_ENV=production node deploy/selfhost/production/release-authority-preflight.mjs
+
+It deliberately exits 1 even for a valid candidate: it cannot observe the
+running build or durably record installation. With no boot configuration it
+prints `RELEASE_AUTHORITY_DENIED:BOOT_POLICY_NOT_INSTALLED`. Do not treat it as
+a health check, signer or activation command.
+
+There is currently no unattended release-restricted product bring-up in this
+guide. The hosted-bootstrap integration supplies a protected, production-mode
+first-operator CLI and public boot/artifact shipping tooling; see
+`docs/deployment/HOSTED_BOOTSTRAP.md`. It does not supply profile activation.
+The practice generator and overlay in `practice/README.md` can rehearse boot
+installation and refusals. The ENABLED-baseline contract tests use test-held
+practice signers and supplied session/context authorities, not runtime ingress.
+
+After that integration the control-plane provider still defaults to no operator
+session and no verified context
+(`backend/src/release-authority/release-authority-control.providers.ts:37-51`);
+neither optional source is registered. The controller's `/release-authority/`
+routes also differ from the typed catalogue's `/release-control/` routes.
+An operator grant or a signed boot receipt alone cannot activate a baseline.
+First-school provisioning additionally lacks a typed runtime catalogue binding,
+and the invitation delivery factory explicitly refuses production mode, including
+a marked practice target. These are missing code paths, not missing operator
+parameters. See `practice/RELEASE_RESTRICTED_REHEARSAL.md` for the post-merge
+source trace, owner-only command boundary and NOT RUN inventory.
+
+Never insert activation/grant rows by SQL, turn a test authority into a runtime
+session, weaken the practice-target refusals, enable development captures or
+select `dual` to work around this boundary. The existing `seed.sh` still skips
+its local-only platform-grant bootstrap in production; it does not invoke the
+new protected CLI or complete the first-school invitation ceremony. The five
+seed passwords and a development seeding phase are not evidence of an
+all-production-mode rehearsal. See ADR-007 D-CP-2/D-CP-4 and
+`docs/evidence/release-restricted-stack-20261208.md` for the blocked rehearsal.
+
 ## Bring-up [U]
+
+These steps start infrastructure; they do not satisfy the release-restricted
+prerequisites above or constitute a release/profile installation procedure.
 
 1. cd deploy/selfhost && ./generate-secrets.sh
 2. Edit .env: set API_EXTERNAL_URL, SUPABASE_PUBLIC_URL, SITE_URL, FRONTEND_URL, MARKETING_URL,
@@ -153,12 +207,147 @@ Restart to load a new manifest: admission resolves once per Nest startup.
 6. Check the API from inside the network (no host port):
    docker compose exec backend wget -qO- http://localhost:3000/api/v1/health
    and through the tunnel: https://API_EXTERNAL_URL/auth/v1/health
+7. Before any file journey is enabled, provision and probe all private buckets
+   from a trusted operations workstation at the repository root (Node.js 20+
+   and prepared workspace dependencies). Have the owner's secret manager inject
+   SUPABASE_SERVICE_ROLE_KEY for this exact stack; never copy or print its value:
 
-Known constraint: the backend's SUPABASE_URL must equal API_EXTERNAL_URL. It verifies
-iss = SUPABASE_URL + "/auth/v1", and GoTrue issues tokens with that iss. So the backend's own calls
-to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypass. [U]
+   `STORAGE_URL='https://<owner-domain>/storage/v1' node scripts/bootstrap-file-buckets.mjs`
+
+   Expected on an empty target: `PASS bootstrap: buckets=7 created=7 probes=21`;
+   rerun immediately: `PASS bootstrap: buckets=7 created=0 probes=21`, exit 0
+   both times. On any failure keep files disabled and follow
+   `docs/ops/RUNBOOKS/FILE_BUCKET_PROVISIONING.md` (source authority, exact runtime
+   environment, failure/cleanup steps and isolated local rehearsal). Do not use
+   SQL to write Storage metadata. This provisions infrastructure only;
+   OWNER-FILE-001 still disables files for FIRST_SCHOOL_PORTAL_V1.
+
+Known constraint: the backend's SUPABASE_URL must equal API_EXTERNAL_URL. It
+verifies iss = SUPABASE_URL + "/auth/v1", and GoTrue issues tokens with that
+iss. Backend Auth and REST calls use SUPABASE_INTERNAL_URL without changing that
+issuer. SEC-087 attributes private Auth limiter keys per account with a
+domain-separated HMAC under AUTH_CEREMONY_HASH_KEY; never restore the
+public-proxy hairpin or one constant key for backend sign-in/refresh. [U]
 
 ## Upgrade [U]
+
+### Asymmetric identity-provider signing (P5)
+
+Fresh secrets generated by `generate-secrets.sh` include `JWT_KEYS` (one
+ES256/P-256 private signing JWK plus a verify-only HS256 service-key JWK) and
+`JWT_JWKS` (the corresponding EC public key plus the same HMAC verifier).
+Node.js 20+ is required in addition to bash and openssl. Both variables are
+written directly into the private mode-600 stack env, including when the
+destination is outside the repository; temporary private files stay beside that
+destination. Neither value is printed. Never publish `JWT_JWKS`: its symmetric
+entry is secret material, despite the variable's name.
+
+Only GoTrue receives `JWT_KEYS`, as `GOTRUE_JWT_KEYS`. It selects the single
+`key_ops=sign` EC key and publishes only asymmetric public verification material
+at `/auth/v1/.well-known/jwks.json`. PostgREST receives the internal `JWT_JWKS`
+through `PGRST_JWT_SECRET`; Storage receives it through `JWT_JWKS`. The backend
+receives neither the private signer nor `SUPABASE_JWT_SECRET` and explicitly
+uses `AUTH_JWKS_VALIDATION=enforce`. Missing sets produce invalid configuration,
+not an empty signing array that would silently select the legacy signer.
+
+`ANON_KEY` and `SERVICE_ROLE_KEY` remain HS256 role JWTs signed with the generated
+`JWT_SECRET`. GoTrue retains that secret and a verify-only HMAC entry for service
+authentication. REST and Storage verify these with the internal HMAC JWK while
+also verifying ES256 user sessions with the EC public JWK. Envoy compares the
+configured API keys, without acquiring the private EC signer; its existing
+public JWKS route forwards to GoTrue. These service credentials are not backend
+user-token verification authority. Production's refusal of HS256 and `dual`
+is unchanged (INV-SEC-104).
+
+#### Public verification-key transport (P5b)
+
+The backend fetches the configured public issuer's JWKS with an ordinary
+server-side request, without `CF-Connecting-IP`. Caddy therefore admits only
+`GET /auth/v1/.well-known/jwks.json` before the client-address requirement.
+Foreign/null Origin refusal still runs first. The exception proxies GoTrue's
+public endpoint, never the internal `JWT_JWKS`. This is smaller than introducing
+a second backend transport and leaves issuer/key validation unchanged.
+
+The matcher is an anchored, case-sensitive regular expression (Caddy's plain
+`path` matcher is case-insensitive). A trailing slash, uppercase `JWKS.json`,
+suffix or non-GET method is not exempt: without a valid edge address it returns
+403; with one it falls to the existing 404 allowlist refusal. Query parameters
+are not part of the matched path: `jwks.json?x=1` returns the same public keys.
+Every other `/auth/v1/*` request still requires an IP-shaped edge header, and
+every request reaching a limited provider endpoint retains its limiter key.
+Settings, user, token, recovery, admin and factor boundaries are not widened.
+
+Run
+`node --test --test-concurrency=1 deploy/selfhost/tests/public-jwks.test.mjs`
+for the public-proxy proof (gate [71], six-test floor). It builds this
+checkout's backend image, creates an isolated `bp-job-p5b-` project with private
+named volumes and free loopback ports, and uses the production Caddyfile with
+only a local TLS listener substitution. A real provider password grant issues an
+ES256 session; the compiled backend verifier discovers keys through that public
+listener without an edge header. The proof also demands HS256 refusal and
+exercises origin, method, case, suffix, admin/factor and client-address
+boundaries. It generates its own secrets in memory, does not inspect environment
+files/containers or render Compose configuration, applies no application
+migrations, and verifies removal of only its own containers/volumes/networks.
+Provider initialization and synthetic account API calls are test-only.
+
+This proof does not establish an operator BFF login, bootstrap baseline or
+application factor binding. Those require the migrated application and the
+ordered hosted runbook. The older `asymmetric-jwt-proof.mjs` diagnostic below
+fetches JWKS privately; it is not evidence of public discovery.
+
+Option-name review is bound to the images already pinned in Compose:
+
+- GoTrue v2.197.0: upstream
+  [JWT configuration](https://github.com/supabase/auth/blob/v2.197.0/internal/conf/configuration.go),
+  [JWK decoder and signing-key selection](https://github.com/supabase/auth/blob/v2.197.0/internal/conf/jwk.go),
+  and [public JWKS handler](https://github.com/supabase/auth/blob/v2.197.0/internal/api/jwks.go).
+  `GOTRUE_JWT_KEYS` is an array, not a JWKS object; exactly one entry may sign.
+- PostgREST v14.18:
+  [jwt-secret configuration](https://github.com/PostgREST/postgrest/blob/v14.18/docs/references/configuration.rst)
+  accepts a JWK set in `PGRST_JWT_SECRET`.
+- Storage v1.89.12:
+  [configuration reader](https://github.com/supabase/storage/blob/v1.89.12/src/config.ts)
+  reads `JWT_JWKS`, not `AUTH_JWT_JWKS`; `AUTH_JWT_SECRET` remains the service/URL
+  signing root.
+- Envoy v1.39.6: no new environment option or JWT verifier is introduced. The
+  pinned upstream [Compose configuration](https://github.com/supabase/supabase/blob/1fcd420530924ac653816f5a5211085e67959f5d/docker/docker-compose.yml)
+  and the vendored `volumes/api/envoy/lds.template.yaml` already expose the JWKS
+  route and compare the configured legacy service API keys.
+
+Existing-stack migration is an operator-controlled credential rotation, not a
+database migration. Stop ingress/writers first and back up. Generate a candidate
+env into a NEW private directory with `generate-secrets.sh <private-path>`;
+never overwrite the running env or print either env. Through the owner's secret
+manager, transfer ONLY the matching five JWT values (`JWT_SECRET`, `ANON_KEY`,
+`SERVICE_ROLE_KEY`, `JWT_KEYS`, `JWT_JWKS`) into the existing stack configuration.
+Keep its database password, encryption/session roots, subject-reference key,
+provider credentials and all other policy settings unchanged. A wholesale env
+replacement would rotate unrelated roots and can make stored data inaccessible.
+
+Recreate auth, rest, storage, api-gw and backend together so no verifier retains
+the old service-key configuration. Restart optional functions if they were
+running, because their HMAC service credentials rotate too; do not enable them
+as part of this change. Caddy needs no key/configuration change. The database
+does not restart and existing application migrations are not replayed. Revoke
+existing application/provider sessions through the approved incident/session
+procedure; users must sign in again. Retire old asymmetric keys only after the
+configured token lifetime and the backend's ten-minute JWKS cache have elapsed,
+or immediately under incident containment. Retain no old HMAC verifier when
+rotating a compromised secret. Probe public JWKS for absence of private/HMAC
+material, both service credentials, fresh ES256 sign-in, REST and Storage, then
+the admitted BFF journey; keep ingress closed on failure. Never use `dual` as a
+rollback. Release installation/activation remains a separate owner act under
+ADR-007 and Amendment 4.
+
+Contract checks: `node --test --test-concurrency=2 deploy/selfhost/tests/asymmetric-jwt.test.mjs`
+(registered in self-host gate [71]). The isolated integration diagnostic is
+`BP_P5_IMAGE=<own-bp-job-p5-image> node deploy/selfhost/tests/asymmetric-jwt-proof.mjs`.
+It creates a fresh `bp-job-p5-<random>` project, invokes `migrate.sh` only on its
+own measured-empty database, creates one synthetic provider account and reports
+statuses only. It always removes that project's containers, networks and
+volumes. It demands BFF HTTP 200 and exits nonzero if release authority still
+refuses the journey; provider success alone does not satisfy that demand.
 
 1. Back up first: backup/pg-dump-hourly.sh (or run it by hand).
 2. Change one image tag in docker-compose.yml. Check the tag exists for linux/arm64 with
@@ -173,10 +362,38 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
   which drops and replaces everything the dump contains. Stop the API and the Supabase services
   first, as restore.sh describes.
 
+## Storage data volumes
+
+The file backend stores object metadata in Linux extended attributes. Linux hosts
+keep the existing bind mount by default:
+`${STORAGE_DATA_VOLUME:-./volumes/storage}:/var/lib/storage:z`. Compose accepts
+`:z` with either source form; it requests shared SELinux relabeling for a bind,
+and does not turn a named volume into a bind. Docker Desktop for Mac bind mounts
+do not support the required attributes. On a Mac, set `STORAGE_DATA_VOLUME=storage-data`
+in the stack's operator-managed Compose environment before creating Storage.
+The declared named volume is project-scoped (`<compose-project>_storage-data`)
+and lives in Docker's Linux filesystem, not `./volumes/storage`.
+
+Use the same project and setting for every subsequent Compose command. Verify
+with `docker compose config --format json` privately: the Storage mount target
+is `/var/lib/storage`, type `bind` by default and `volume` when selected. Do not
+publish the whole config: it can contain injected credentials. Bring-up step 7's
+bucket bootstrap performs a control upload/read before refusal probes. A failed
+upload exits non-zero with an extended-attribute prerequisite and the named-volume
+remedy on one line; keep files disabled until every preflight passes. This is not
+a diagnosis of every HTTP 500 (check provider health and credentials too).
+
+Changing the source does not migrate existing files. Before switching a populated
+host, stop writers and take a verified backup of the old mount. Create/recreate
+only Storage with the new source in the same project, then restore through the
+procedure below while writers remain stopped. Never remove the old folder/volume
+until restored bytes and metadata pass the control read; never use `down -v` on
+an operator stack. These are owner-controlled operations, not automatic migration.
+
 ## Backup [U]
 
 - backup/pg-dump-hourly.sh runs from host cron. It dumps the database in custom format, writes a
-  row-count manifest, archives the local Storage directory (volumes/storage, STORAGE_BACKEND=file),
+  row-count manifest, archives the actual Storage data mount (bind or named volume, STORAGE_BACKEND=file),
   packs them into one archive, encrypts it with AES-256-CBC and PBKDF2 (600k iterations), authenticates
   the ciphertext with HMAC-SHA256 (encrypt-then-MAC, sidecar <archive>.hmac), and copies all three files
   to two targets.
@@ -190,9 +407,23 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
   matches the dump even while writes continue. Storage bytes are copied after the snapshot ends, so an
   object uploaded or deleted during the run can differ from the database; the restored metadata decides
   which objects are referenced.
-- Storage: with BP_STORAGE_BACKEND=file (default) the Storage directory is archived as storage.tar, and
-  restore.sh unpacks it into BP_STORAGE_DIR (default volumes/storage). With s3 the bytes live in the
-  external backend and are not in the archive; protect that backend separately.
+- Storage: with BP_STORAGE_BACKEND=file (default), `backup/pg-dump-hourly.sh` is
+  the volume backup command for BOTH forms, and `backup/restore.sh <archive> --force`
+  restores BOTH forms. Leave `BP_STORAGE_DIR` unset: these commands resolve the
+  actual Storage container mount (including a stopped container during restore),
+  not a guessed volume name or host folder. The already-pinned gateway image runs
+  GNU tar with `--xattrs` over that mount, read-only for backup, read-write for
+  restore, without network access or Storage credentials. A named volume is NOT
+  backed up by copying `./volumes/storage`; that would silently omit its objects.
+  Archive and restore `storage.tar` with its `user.*` extended attributes intact.
+  The same Compose project/environment must be selected for cron and restore;
+  keep the Storage container created (stop it, do not remove it) for restore.
+  `BP_STORAGE_CONTAINER` explicitly selects a container in isolated proofs.
+  `BP_STORAGE_DIR` is an explicit host-folder override for existing drills/custom
+  Linux paths; use a tar supporting `--xattrs`, never set it for a named-volume
+  stack. With s3 the bytes live in the external backend and are not in the archive;
+  protect that backend separately. Old archives that dropped attributes cannot
+  reconstruct file-backend metadata: retain the original data and take a new backup.
 - Key: openssl rand -hex 32 > ~/.config/brightpath/backup.key, then chmod 600. Keep a copy outside
   the VM. Without it the backups cannot be decrypted.
 - Targets: rclone.conf.example has Cloudflare R2 and Oracle Object Storage. Set RCLONE_CONFIG in
@@ -226,6 +457,11 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
   restores into a second throwaway database, compares per-table row counts and drops both. Synthetic data
   only; it never writes to the stack's own databases and skips with a printed reason when Docker or the
   stack is not running.
+  Gate [71]'s `bash scripts/run-selfhost-backup-restore-proof.sh deploy/selfhost/tests/backup-restore.test.mjs`
+  (from the repository root) owns a disposable database and additionally archives,
+  deletes and restores synthetic Storage bytes through both real mount forms;
+  the named-volume test also compares extended attributes. A Mac bind's byte-only
+  archive test does not certify that its file backend can upload objects.
 - backup-drill.sh seeds synthetic rows (drill_* tables, known counts) into a throwaway container, runs
   pg-dump-hourly.sh against it, restores into a second, fresh container with restore.sh --force, and compares
   per-table row counts with the seed. It prints the table and a PASS or FAIL line, and exits non-zero on any
@@ -296,26 +532,40 @@ Development/local staging only: set INVITATION_CAPTURE_ENABLED=true and INVITATI
 
 Local only, on this Mac. Own compose project (COMPOSE_PROJECT_NAME=bp-par-v1synth); never the bp-m3-staging stack.
 docker-compose.staging.yml overlays the base file. It adds a private-CA TLS terminator (staging/Caddyfile.staging on
-127.0.0.1:18443, origin https://bp-staging.localhost:18443), runs the backend in NODE_ENV=development (the only mode the
-release guard lets serve product routes; P2 / ADR-007 lifts it), adds Meilisearch, and enables the BFF from a generated config.
+127.0.0.1:18443, origin https://bp-staging.localhost:18443), runs the backend in NODE_ENV=development (local staging
+admission, not proof of production boot/profile activation), adds Meilisearch, and enables the BFF from a generated config.
 
 Three things the bring-up needs that the base .env does not supply by itself (all documented above in this file):
 
 - staging/gen-staging-bff-env.sh writes BFF_WEB_SESSION_ENABLED=true and BFF_CEREMONIES_ENABLED=true. Both are
   required: with the ceremony switch off, /auth/web-session/mfa/* is not registered (404), so a seeded admin or
   operator can never enrol MFA and never reaches a dashboard, and elevation refuses (ceremony-config.helper.ts).
-  It also writes the AUTH-CEREMONY-LIFETIMES values the invitation routes read
-  (BFF_INVITATION_EXPIRY_SECONDS/BFF_SETUP_LINK_SECONDS 259200, BFF_CEREMONY_ISSUE_LIMIT 3,
-  BFF_CEREMONY_ISSUE_WINDOW_SECONDS 3600, BFF_CEREMONY_CLAIM_ATTEMPTS 3, BFF_VERIFICATION_LIMIT 3,
-  BFF_VERIFICATION_WINDOW_SECONDS 900). Backend code has no defaults for them: unset, issuing an
-  invitation answers 503 IDENTITY.CONFIG.UNAVAILABLE (identity-ceremony.config.ts).
+  It also writes the AUTH-CEREMONY-LIFETIMES values the invitation and web-ceremony routes read
+  (BFF_RECOVERY_LINK_SECONDS 1800, BFF_INVITATION_EXPIRY_SECONDS/BFF_SETUP_LINK_SECONDS 259200,
+  BFF_CEREMONY_ISSUE_LIMIT 3, BFF_CEREMONY_ISSUE_WINDOW_SECONDS 3600, BFF_CEREMONY_CLAIM_ATTEMPTS 3,
+  BFF_VERIFICATION_LIMIT 3, BFF_VERIFICATION_WINDOW_SECONDS 900). Backend code has no defaults for
+  them: unset, issuing an invitation answers 503 IDENTITY.CONFIG.UNAVAILABLE
+  (identity-ceremony.config.ts) and recovery/setup links and MFA verification answer the generic 503
+  AUTH.CEREMONY.UNAVAILABLE (web-ceremonies/ceremony-limits.config.ts). docker-compose.yml passes the
+  same names value-less, so the self-host and practice stacks take them from .env (.env.example sets
+  the approved values); docker-compose.staging.yml resets those entries so bff.env supplies them here.
+  tests/ceremony-settings.test.mjs fails if any name the reader's WEB_CEREMONY_ENV map lists is
+  missing from the generated bff.env, the compose files, .env.example or this README.
+  It also writes BFF_SUBJECT_REFERENCE_KEY, a new 32-byte base64url secret per generation (ADR-007 §7: the
+  server-held key of the opaque per-account subject reference that sign-in and refresh answer;
+  backend/src/auth/bff-subject-reference.helper.ts names it in BFF_SUBJECT_REFERENCE_ENV). The backend never
+  generates, defaults or borrows it: missing or shorter than 32 bytes, every sign-in and refresh answers a generic
+  503 and the portal cannot sign in. It reaches the container through env_file (./staging/bff.env) only; do not add
+  it to the backend `environment:` mapping of docker-compose.yml (a value-less entry there overrides env_file).
+  Regenerating it (BP_STAGING_FORCE=1) changes every subject reference, so each portal wipes its local data once.
+  The base stack does not enable the BFF, so it does not read this key; a practice stack that enables the BFF from
+  an out-of-tree overlay must supply it there the same way.
 - .env: BP_API_REPLAY_RETENTION_MS, TRANSCRIPT_RETENTION_MS and TRANSCRIPT_RETRIEVAL_TTL_MS have no default in
   backend/src and this directory ships no numbers for them; generate-secrets.sh names them and leaves the value to
   you. Each is a positive integer of milliseconds (the replay retention strictly longer than the replay window,
   which defaults to its 24 h floor). Unset, an idempotent write refuses 503 IDEMPOTENCY.WINDOW.NOT_CONFIGURED and
   transcript issue/retrieval refuses 422 TRANSCRIPT.TTL.NOT_CONFIGURED.
-- The portal build needs VITE_STORAGE_ENCRYPTION_KEY of at least 32 characters ("Portal build" above). No Supabase
-  client variables are needed: the SPA is BFF-only.
+- The portal build needs no secret and no Supabase client variables ("Portal build" above): the SPA is BFF-only.
 
   cd deploy/selfhost
   bash staging/gen-staging-certs.sh     # private CA + leaf (refuses to overwrite)
@@ -333,8 +583,8 @@ cookie principal, logs out, and confirms the revoked cookie gets 401. Credential
 No step here needs a hand edit of the database or of staging/bff.env: seed.sh finishes by bootstrapping the seeded
 platform operator's live PLATFORM grant through the product CLI in the backend container (see "Synthetic seed").
 
-Not in this proof: the portal SPA is not built or served (portal-dist needs VITE_STORAGE_ENCRYPTION_KEY from the
-build), so the proofs drive the same BFF routes the portal calls rather than the rendered pages. The BFF
+Not in this proof: the portal SPA is not built or served (portal-dist comes from the
+Mac-side build), so the proofs drive the same BFF routes the portal calls rather than the rendered pages. The BFF
 principal.role is the JWT claim, not the business role.
 
 ### Password recovery proof
@@ -366,8 +616,12 @@ role. It stores the hashed single-use invitation (72 h) and emails ONE ACCOUNT_S
 operation, carrying the invitation's own token (`/accept#t=<token>&purpose=setup`). The setup step
 (`POST /api/v1/auth/web-session/setup/complete` with the typed address) creates the invited subject on the
 provider when none exists, with the password set in the same call; when a subject already exists it sets nothing
-and answers the same body. Acceptance then binds the signed-in subject, revalidates the inviter's live ceiling,
-grants the role atomically, and the portal refreshes the session's roles before the dashboard.
+and answers the same body. For a created subject the setup step itself then runs the atomic acceptance
+(binds that subject, revalidates the inviter's live ceiling, consumes the invitation and grants the role), so
+the invitee only signs in afterwards. A replay by the consuming subject, with a session bound to the
+invitation tenant, before expiry and with its school grant still present, answers 409
+IDENTITY.INVITATION.ALREADY_ACCEPTED; other callers or failed ownership checks receive the generic
+409 IDENTITY.INVITATION.REFUSED.
 
   cd deploy/selfhost
   bash staging/gen-staging-certs.sh
@@ -388,9 +642,12 @@ grants the role atomically, and the portal refreshes the session's roles before 
 The proof chains the first-administrator path: the seeded platform operator signs in with TOTP step-up and
 invites the seeded admin as the leaf school's administrator; the admin accepts, steps up, and issues a TEACHER
 invitation for a fresh synthetic address; the invitee's setup link is read from Mailpit, the setup step creates
-the subject, the invitee signs in through the BFF and accepts, and `GET /api/v1/auth/roles` carries `teacher`.
-The spent setup link answers 400 AUTH.CEREMONY.LINK_INVALID and the spent invitation answers 409
-IDENTITY.INVITATION.REFUSED. A second test invites an address that already has an account and proves the setup
+the subject and grants the role, the invitee signs in through the BFF and `GET /api/v1/auth/roles` carries
+`teacher` before any accept call. A repeat accept by that consuming subject, in the invitation tenant,
+before expiry and with its school grant still present, answers 409 IDENTITY.INVITATION.ALREADY_ACCEPTED;
+other callers or failed ownership checks receive the generic 409 IDENTITY.INVITATION.REFUSED. The setup link replayed
+by its own subject with another password answers the same 200 body and changes nothing, and the same link under
+another address answers 400 AUTH.CEREMONY.LINK_INVALID. A second test invites an address that already has an account and proves the setup
 answer is byte-identical and that the existing password still signs in. Nothing prints an address, password,
 TOTP secret or token. Run it on a freshly seeded stack: it enrols TOTP factors and spends invitation budgets.
 
@@ -422,6 +679,37 @@ supabase/postgres:17.6.1.136 containers, removed afterwards.
 - Backup, restore drill and restore: a backup of a seeded database restores into a fresh
   container, and the row counts match. A tampered manifest and a corrupted archive both fail.
   restore.sh refuses without --force.
+
+## Edge Functions (optional profile) [V on local staging B, 2026-11-27]
+
+Off by default: `docker compose up -d` starts no edge runtime. The profile adds three services:
+
+- `functions`: `supabase/edge-runtime:v1.77.9` (the tag upstream pins at the vendored commit), pinned by
+  digest. It serves `../../supabase/functions` read-only with the vendored `main` router
+  (`volumes/functions/main`, see `volumes/VENDORED.md`). `/functions/v1/*` reaches it through the existing
+  gateway (`api-gw`, route `functions-v1-all`).
+- `functions-loopback`: owns the runtime's network namespace and joins only the internal `functions`
+  network, so the runtime has no route out. It forwards the runtime's `127.0.0.1:8000` to `api-gw:8000`.
+  The runtime needs a loopback `SUPABASE_URL` because every function refuses with 503 otherwise
+  (`supabase/functions/_shared/release-contained-serve.ts`).
+- `functions-warm` (profile `functions-warm`): a one-shot cache fill with internet, no secret and no
+  `SUPABASE_URL`, run only by `./functions-warm-cache.sh`.
+
+JWT secret, anon and service keys come from the stack's existing env (`JWT_SECRET`, `ANON_KEY`,
+`SERVICE_ROLE_KEY`). No provider key is passed. The one change to the default stack: `api-gw` also joins
+the internal `functions` network, which has no other member until the profile runs.
+
+```bash
+./functions-warm-cache.sh                                   # fills functions-deno-cache; expects 67/67
+docker compose --profile functions up -d --no-deps functions-loopback functions
+# On a stack whose api-gw was created before this change, attach it once instead of recreating it:
+docker network connect --alias api-gw <project>_functions <project>-api-gw-1
+docker compose --profile functions stop functions functions-loopback
+sh ../../scripts/edge-function-digests.sh                   # source digests to compare a deploy against
+```
+
+Measured on stack B: `docs/evidence/edge-functions-local-runtime-20261127.md`. Which functions a launch
+should deploy at all: `docs/evidence/edge-functions-inventory-20261127.md`.
 
 ## Open items
 

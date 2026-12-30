@@ -85,7 +85,12 @@ export async function deliverGrantNotification(
       tenant_id: notification.tenantId,
       organization_id: notification.organizationId,
     },
-    data: { state, failure_code: code, attempted_at: new Date(), updated_at: new Date() },
+    data: {
+      state,
+      failure_code: code,
+      attempted_at: new Date(),
+      updated_at: new Date(),
+    },
   });
   return {
     id: pending.id,
@@ -105,7 +110,11 @@ export async function listGrantDeliveries(
   grantId: string,
 ): Promise<GrantDeliveryView[]> {
   const rows = await client.access_grant_deliveries.findMany({
-    where: { tenant_id: tenantId, organization_id: organizationId, grant_id: grantId },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      grant_id: grantId,
+    },
     orderBy: { created_at: 'desc' },
     take: 20,
   });

@@ -25,10 +25,8 @@ part 'finance_ledger_settlement_summary_dto.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerSettlementSummaryDto
     implements
-        Built<
-          FinanceLedgerSettlementSummaryDto,
-          FinanceLedgerSettlementSummaryDtoBuilder
-        > {
+        Built<FinanceLedgerSettlementSummaryDto,
+            FinanceLedgerSettlementSummaryDtoBuilder> {
   @BuiltValueField(wireName: r'settlement_id')
   String get settlementId;
 
@@ -66,9 +64,9 @@ abstract class FinanceLedgerSettlementSummaryDto
 
   FinanceLedgerSettlementSummaryDto._();
 
-  factory FinanceLedgerSettlementSummaryDto([
-    void updates(FinanceLedgerSettlementSummaryDtoBuilder b),
-  ]) = _$FinanceLedgerSettlementSummaryDto;
+  factory FinanceLedgerSettlementSummaryDto(
+          [void updates(FinanceLedgerSettlementSummaryDtoBuilder b)]) =
+      _$FinanceLedgerSettlementSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerSettlementSummaryDtoBuilder b) => b;
@@ -83,7 +81,7 @@ class _$FinanceLedgerSettlementSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerSettlementSummaryDto,
-    _$FinanceLedgerSettlementSummaryDto,
+    _$FinanceLedgerSettlementSummaryDto
   ];
 
   @override
@@ -154,11 +152,9 @@ class _$FinanceLedgerSettlementSummaryDtoSerializer
     FinanceLedgerSettlementSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -183,9 +179,8 @@ class _$FinanceLedgerSettlementSummaryDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceLedgerSettlementSummaryDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceLedgerSettlementSummaryDtoStateEnum),
           ) as FinanceLedgerSettlementSummaryDtoStateEnum;
           result.state = valueDes;
           break;
@@ -293,7 +288,7 @@ class FinanceLedgerSettlementSummaryDtoStateEnum extends EnumClass {
       _$financeLedgerSettlementSummaryDtoStateEnum_failed;
 
   static Serializer<FinanceLedgerSettlementSummaryDtoStateEnum>
-  get serializer => _$financeLedgerSettlementSummaryDtoStateEnumSerializer;
+      get serializer => _$financeLedgerSettlementSummaryDtoStateEnumSerializer;
 
   const FinanceLedgerSettlementSummaryDtoStateEnum._(String name) : super(name);
 

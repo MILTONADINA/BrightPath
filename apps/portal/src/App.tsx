@@ -8,6 +8,8 @@ import { StepUpProvider } from '@/components/auth/StepUpProvider';
 import Index from '@/pages/Index';
 import { purgeLegacyBrowserSession } from '@/lib/bff/legacy-session-purge';
 import { SkipToContent } from '@/components/accessibility/SkipToContent';
+import { UnsavedInputGuardProvider } from '@/components/unsaved-input/UnsavedInputGuardProvider';
+import { Toaster as SonnerToaster } from '@/components/ui/sonner';
 
 const AuthenticatedApplication = lazy(() => import('@/AuthenticatedApplication'));
 
@@ -51,10 +53,16 @@ function RoutedApplication() {
 // CSP-compatible cache, so the portal CSP needs no style-src 'unsafe-inline'.
 const App = () => (
   <CacheProvider value={cspEmotionCache}>
+    {/* Forced teardown unmounts the authenticated branch; its loss notice must survive. */}
+    <SonnerToaster />
     <BrowserRouter>
-      <LauncherErrorBoundary>
-        <StepUpProvider><RoutedApplication /></StepUpProvider>
-      </LauncherErrorBoundary>
+      <UnsavedInputGuardProvider>
+        <LauncherErrorBoundary>
+          <StepUpProvider>
+            <RoutedApplication />
+          </StepUpProvider>
+        </LauncherErrorBoundary>
+      </UnsavedInputGuardProvider>
     </BrowserRouter>
   </CacheProvider>
 );

@@ -20,10 +20,8 @@ part 'lms_assignment_journey_controller_retry_delivery201_response.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyControllerRetryDelivery201Response
     implements
-        Built<
-          LmsAssignmentJourneyControllerRetryDelivery201Response,
-          LmsAssignmentJourneyControllerRetryDelivery201ResponseBuilder
-        > {
+        Built<LmsAssignmentJourneyControllerRetryDelivery201Response,
+            LmsAssignmentJourneyControllerRetryDelivery201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class LmsAssignmentJourneyControllerRetryDelivery201Response
 
   LmsAssignmentJourneyControllerRetryDelivery201Response._();
 
-  factory LmsAssignmentJourneyControllerRetryDelivery201Response([
-    void updates(
-      LmsAssignmentJourneyControllerRetryDelivery201ResponseBuilder b,
-    ),
-  ]) = _$LmsAssignmentJourneyControllerRetryDelivery201Response;
+  factory LmsAssignmentJourneyControllerRetryDelivery201Response(
+      [void updates(
+          LmsAssignmentJourneyControllerRetryDelivery201ResponseBuilder
+              b)]) = _$LmsAssignmentJourneyControllerRetryDelivery201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsAssignmentJourneyControllerRetryDelivery201ResponseBuilder b,
-  ) => b;
+          LmsAssignmentJourneyControllerRetryDelivery201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsAssignmentJourneyControllerRetryDelivery201Response>
-  get serializer =>
-      _$LmsAssignmentJourneyControllerRetryDelivery201ResponseSerializer();
+      get serializer =>
+          _$LmsAssignmentJourneyControllerRetryDelivery201ResponseSerializer();
 }
 
 class _$LmsAssignmentJourneyControllerRetryDelivery201ResponseSerializer
     implements
         PrimitiveSerializer<
-          LmsAssignmentJourneyControllerRetryDelivery201Response
-        > {
+            LmsAssignmentJourneyControllerRetryDelivery201Response> {
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyControllerRetryDelivery201Response,
-    _$LmsAssignmentJourneyControllerRetryDelivery201Response,
+    _$LmsAssignmentJourneyControllerRetryDelivery201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$LmsAssignmentJourneyControllerRetryDelivery201ResponseSerializer
     LmsAssignmentJourneyControllerRetryDelivery201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$LmsAssignmentJourneyControllerRetryDelivery201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required LmsAssignmentJourneyControllerRetryDelivery201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$LmsAssignmentJourneyControllerRetryDelivery201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsAssignmentJourneyDeliveryRetryResultDto,
-            ),
+            specifiedType:
+                const FullType(LmsAssignmentJourneyDeliveryRetryResultDto),
           ) as LmsAssignmentJourneyDeliveryRetryResultDto;
           result.data.replace(valueDes);
           break;

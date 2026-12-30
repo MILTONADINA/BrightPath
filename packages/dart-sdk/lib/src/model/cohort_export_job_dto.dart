@@ -128,9 +128,8 @@ class _$CohortExportJobDtoSerializer
       yield r'completeness';
       yield serializers.serialize(
         object.completeness,
-        specifiedType: const FullType.nullable(
-          CohortExportJobDtoCompletenessEnum,
-        ),
+        specifiedType:
+            const FullType.nullable(CohortExportJobDtoCompletenessEnum),
       );
     }
     if (object.cohortRowCount != null) {
@@ -186,11 +185,9 @@ class _$CohortExportJobDtoSerializer
     CohortExportJobDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -244,9 +241,8 @@ class _$CohortExportJobDtoSerializer
         case r'completeness':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              CohortExportJobDtoCompletenessEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(CohortExportJobDtoCompletenessEnum),
           ) as CohortExportJobDtoCompletenessEnum?;
           if (valueDes == null) continue;
           result.completeness = valueDes;

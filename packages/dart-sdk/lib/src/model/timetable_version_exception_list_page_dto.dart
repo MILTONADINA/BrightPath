@@ -14,15 +14,19 @@ part 'timetable_version_exception_list_page_dto.g.dart';
 /// TimetableVersionExceptionListPageDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class TimetableVersionExceptionListPageDto
     implements
-        Built<
-          TimetableVersionExceptionListPageDto,
-          TimetableVersionExceptionListPageDtoBuilder
-        > {
+        Built<TimetableVersionExceptionListPageDto,
+            TimetableVersionExceptionListPageDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueField(wireName: r'pagination')
+  TimetableVersionExceptionListPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<TimetableVersionExceptionListItemDto> get data;
 
@@ -31,9 +35,9 @@ abstract class TimetableVersionExceptionListPageDto
 
   TimetableVersionExceptionListPageDto._();
 
-  factory TimetableVersionExceptionListPageDto([
-    void updates(TimetableVersionExceptionListPageDtoBuilder b),
-  ]) = _$TimetableVersionExceptionListPageDto;
+  factory TimetableVersionExceptionListPageDto(
+          [void updates(TimetableVersionExceptionListPageDtoBuilder b)]) =
+      _$TimetableVersionExceptionListPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionExceptionListPageDtoBuilder b) => b;
@@ -48,7 +52,7 @@ class _$TimetableVersionExceptionListPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionExceptionListPageDto,
-    _$TimetableVersionExceptionListPageDto,
+    _$TimetableVersionExceptionListPageDto
   ];
 
   @override
@@ -59,12 +63,17 @@ class _$TimetableVersionExceptionListPageDtoSerializer
     TimetableVersionExceptionListPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(TimetableVersionExceptionListPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TimetableVersionExceptionListItemDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TimetableVersionExceptionListItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +88,9 @@ class _$TimetableVersionExceptionListPageDtoSerializer
     TimetableVersionExceptionListPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,12 +105,19 @@ class _$TimetableVersionExceptionListPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                TimetableVersionExceptionListPageDtoPaginationEnum),
+          ) as TimetableVersionExceptionListPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TimetableVersionExceptionListItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TimetableVersionExceptionListItemDto)]),
           ) as BuiltList<TimetableVersionExceptionListItemDto>;
           result.data.replace(valueDes);
           break;
@@ -141,4 +155,24 @@ class _$TimetableVersionExceptionListPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class TimetableVersionExceptionListPageDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const TimetableVersionExceptionListPageDtoPaginationEnum LIVE_KEYSET =
+      _$timetableVersionExceptionListPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<TimetableVersionExceptionListPageDtoPaginationEnum>
+      get serializer =>
+          _$timetableVersionExceptionListPageDtoPaginationEnumSerializer;
+
+  const TimetableVersionExceptionListPageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<TimetableVersionExceptionListPageDtoPaginationEnum>
+      get values => _$timetableVersionExceptionListPageDtoPaginationEnumValues;
+  static TimetableVersionExceptionListPageDtoPaginationEnum valueOf(
+          String name) =>
+      _$timetableVersionExceptionListPageDtoPaginationEnumValueOf(name);
 }

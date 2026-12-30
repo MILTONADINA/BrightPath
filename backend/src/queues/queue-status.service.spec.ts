@@ -1,3 +1,4 @@
+import { liveOperatorReads } from '../auth/live-operator.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { QueueStatusService } from './queue-status.service';
@@ -38,6 +39,8 @@ describe('QueueStatusService', () => {
         .map(({ role, organization_id }) => ({ role, organization_id })),
   );
   const mockPrisma = {
+    // INV-AUTHZ-350: the platform principals here are live operators.
+    ...liveOperatorReads('u-platform', 'u-super'),
     job_queue: { count, findMany },
     user_roles: { findMany: roleFindMany },
   };
@@ -79,10 +82,6 @@ describe('QueueStatusService', () => {
     }).compile();
 
     service = module.get<QueueStatusService>(QueueStatusService);
-  });
-
-  it('is defined', () => {
-    expect(service).toBeDefined();
   });
 
   it('returns pending/processing/failed/blocked counts + recent failures', async () => {
@@ -128,7 +127,7 @@ describe('QueueStatusService', () => {
   });
 
   it('tenant scope wins even for a platform admin who has a tenant', async () => {
-    grant('u-platform', APP_ROLES.PLATFORM_ADMIN, 'tenant-1');
+    grant('u-platform', APP_ROLES.ADMIN, 'tenant-1');
     grant('u-platform', APP_ROLES.PLATFORM_ADMIN, null);
     await service.getStatus({ tenantId: 'tenant-1', userId: 'u-platform' });
     expect(count).toHaveBeenCalled();
@@ -137,6 +136,14 @@ describe('QueueStatusService', () => {
         expect.objectContaining({ tenant_id: 'tenant-1' }),
       );
     }
+  });
+
+  it('a platform label on a school account gives no queue view (INV-AUTHZ-350)', async () => {
+    grant('u-school', APP_ROLES.PLATFORM_ADMIN, 'tenant-1');
+    await expect(
+      service.getStatus({ tenantId: 'tenant-1', userId: 'u-school' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(count).not.toHaveBeenCalled();
   });
 
   // Global scope is granted by a GLOBAL platform-admin capability row, never
@@ -157,10 +164,18 @@ describe('QueueStatusService', () => {
   it('SCALE-4-dead-letter-listing: dead letters are listed in the caller scope, bounded and newest first', async () => {
     grant('u1', APP_ROLES.ADMIN, 'tenant-1');
     await service.getStatus({ tenantId: 'tenant-1', userId: 'u1' }, 10_000);
-    const dead = findMany.mock.calls.find((c) => c[0].where.dead_lettered_at)![0];
-    expect(dead.where).toEqual({ tenant_id: 'tenant-1', dead_lettered_at: { not: null } });
+    const dead = findMany.mock.calls.find(
+      (c) => c[0].where.dead_lettered_at,
+    )![0];
+    expect(dead.where).toEqual({
+      tenant_id: 'tenant-1',
+      dead_lettered_at: { not: null },
+    });
     expect(dead.take).toBe(100);
-    expect(dead.orderBy).toEqual([{ dead_lettered_at: 'desc' }, { id: 'desc' }]);
+    expect(dead.orderBy).toEqual([
+      { dead_lettered_at: 'desc' },
+      { id: 'desc' },
+    ]);
   });
 
   it('accepts the super_admin alias as platform admin (role normalization)', async () => {

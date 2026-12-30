@@ -76,13 +76,17 @@ describe('FR-005 BP-BLUEPRINT-0751-001: evidence is a private file id, never a U
   it('exposes evidence only as { file_id } and no URL anywhere in the view', () => {
     const view = toAcquisitionView(acquisitionRow());
     expect(view.evidence).toEqual({ file_id: FILE });
-    const keys = JSON.stringify(Object.keys(view)) + JSON.stringify(Object.keys(view.evidence!));
+    const keys =
+      JSON.stringify(Object.keys(view)) +
+      JSON.stringify(Object.keys(view.evidence!));
     expect(keys).not.toMatch(URLISH);
     expect(JSON.stringify(view)).not.toMatch(/https?:/);
   });
 
   it('shows absent evidence as null rather than a placeholder link', () => {
-    expect(toAcquisitionView(acquisitionRow({ evidence_file_id: null })).evidence).toBeNull();
+    expect(
+      toAcquisitionView(acquisitionRow({ evidence_file_id: null })).evidence,
+    ).toBeNull();
   });
 
   it('returns money as the exact decimal string with its own currency; unknown currency stays null', () => {
@@ -91,17 +95,28 @@ describe('FR-005 BP-BLUEPRINT-0751-001: evidence is a private file id, never a U
       currency: 'KES',
     });
     expect(
-      toAcquisitionView(acquisitionRow({ currency: null, source: 'BACKFILL' })).purchase,
+      toAcquisitionView(acquisitionRow({ currency: null, source: 'BACKFILL' }))
+        .purchase,
     ).toEqual({ amount: '25000.5', currency: null });
   });
 
   it('reads acquisitions only for an asset in the caller tenant and school leaf (404 otherwise)', async () => {
     const prisma = db([acquisitionRow()]);
-    const page = await readAcquisitions(prisma, ctxA, ASSET, {} as AssetEvidencePageQueryDto);
+    const page = await readAcquisitions(
+      prisma,
+      ctxA,
+      ASSET,
+      {} as AssetEvidencePageQueryDto,
+    );
     expect(page.items).toHaveLength(1);
     expect(page.items[0].evidence).toEqual({ file_id: FILE });
     await expect(
-      readAcquisitions(prisma, { tenantId: TENANT, leafIds: [SCHOOL_B] }, ASSET, {}),
+      readAcquisitions(
+        prisma,
+        { tenantId: TENANT, leafIds: [SCHOOL_B] },
+        ASSET,
+        {},
+      ),
     ).rejects.toMatchObject({ response: { code: 'ASSET.REGISTER.NOT_FOUND' } });
   });
 });
@@ -110,16 +125,27 @@ describe('FR-005 BP-BLUEPRINT-0751-001: carrying value and public photo are not 
   it.each([
     ['CreateAssetDto', CreateAssetDto, { asset_name: 'Projector' }],
     ['UpdateAssetDto', UpdateAssetDto, {}],
-  ])('%s refuses current_value, photo_url and evidence_url', async (_n, metatype, base) => {
-    for (const key of ['current_value', 'photo_url', 'evidence_url']) {
-      await expect(
-        pipe.transform({ ...base, [key]: 'https://example.com/x.jpg' }, { type: 'body', metatype }),
-      ).rejects.toBeDefined();
-    }
-  });
+  ])(
+    '%s refuses current_value, photo_url and evidence_url',
+    async (_n, metatype, base) => {
+      for (const key of ['current_value', 'photo_url', 'evidence_url']) {
+        await expect(
+          pipe.transform(
+            { ...base, [key]: 'https://example.com/x.jpg' },
+            { type: 'body', metatype },
+          ),
+        ).rejects.toBeDefined();
+      }
+    },
+  );
 
   it('a condition event cannot smuggle a URL or a value field', async () => {
-    for (const key of ['photo_url', 'evidence_url', 'current_value', 'evidence_file_id']) {
+    for (const key of [
+      'photo_url',
+      'evidence_url',
+      'current_value',
+      'evidence_file_id',
+    ]) {
       await expect(
         pipe.transform(
           {

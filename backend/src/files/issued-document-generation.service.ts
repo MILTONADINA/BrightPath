@@ -2,7 +2,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { FILE_OBJECT_STORE, FileObjectStorePort, ISSUED_BUCKET } from './file-object-store.port';
+import {
+  FILE_OBJECT_STORE,
+  FileObjectStorePort,
+  ISSUED_BUCKET,
+} from './file-object-store.port';
 import { sha256Hex } from './file-byte-verification.helper';
 import { assertFileLifecycleAuthority } from './file-lifecycle-authority.helper';
 import type { FileLifecycleScope } from './file-lifecycle.types';
@@ -19,7 +23,10 @@ import {
 } from './issued-document-record.helper';
 
 /** Content address of an issued artifact: tenant-partitioned, digest-named. */
-export function artifactAddress(tenantId: string, artifactDigest: string): string {
+export function artifactAddress(
+  tenantId: string,
+  artifactDigest: string,
+): string {
   return `${tenantId}/${artifactDigest}`;
 }
 
@@ -35,27 +42,51 @@ export class IssuedDocumentGenerationService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(FILE_OBJECT_STORE) private readonly store: FileObjectStorePort,
-    @Inject(DOCUMENT_PRODUCERS) private readonly producers: readonly DocumentProducer[],
+    @Inject(DOCUMENT_PRODUCERS)
+    private readonly producers: readonly DocumentProducer[],
   ) {}
 
-  async generate(scope: FileLifecycleScope, id: string): Promise<IssuedDocumentView> {
+  async generate(
+    scope: FileLifecycleScope,
+    id: string,
+  ): Promise<IssuedDocumentView> {
     await assertFileLifecycleAuthority(this.prisma, scope, 'document.generate');
     const row = await findScopedDocument(this.prisma, scope, id);
-    if (row.state === 'VERIFIED' || row.state === 'ISSUED') return toIssuedDocumentView(row);
+    if (row.state === 'VERIFIED' || row.state === 'ISSUED')
+      return toIssuedDocumentView(row);
     if (!canRetryFrozenGeneration(row)) {
-      throw new DomainException(ErrorCode.DOCUMENT_STATE_INVALID, 'This generation cannot be started now.');
+      throw new DomainException(
+        ErrorCode.DOCUMENT_STATE_INVALID,
+        'This generation cannot be started now.',
+      );
     }
     const producer = producerFor(this.producers, row.purpose);
-    if (producer.templateVersion !== row.template_version || producer.templateId !== row.template_id) {
+    if (
+      producer.templateVersion !== row.template_version ||
+      producer.templateId !== row.template_id
+    ) {
       // The frozen generation can no longer be reproduced: a corrected issue is required.
-      throw new DomainException(ErrorCode.DOCUMENT_STATE_INVALID, 'The template changed; request a corrected issue.');
+      throw new DomainException(
+        ErrorCode.DOCUMENT_STATE_INVALID,
+        'The template changed; request a corrected issue.',
+      );
     }
-    const claimed = await transitionDocument(this.prisma, scope, row, 'GENERATING', 'document.generating', {
-      attempt_count: row.attempt_count + 1,
-      failure_reason: null,
-    });
+    const claimed = await transitionDocument(
+      this.prisma,
+      scope,
+      row,
+      'GENERATING',
+      'document.generating',
+      {
+        attempt_count: row.attempt_count + 1,
+        failure_reason: null,
+      },
+    );
     if (!claimed) {
-      throw new DomainException(ErrorCode.DOCUMENT_STATE_INVALID, 'Another generation is in progress.');
+      throw new DomainException(
+        ErrorCode.DOCUMENT_STATE_INVALID,
+        'Another generation is in progress.',
+      );
     }
     const generating = await findScopedDocument(this.prisma, scope, id);
     return this.renderVerify(scope, generating, producer);
@@ -69,7 +100,10 @@ export class IssuedDocumentGenerationService {
     let bytes: Buffer;
     let contentType: string;
     try {
-      ({ bytes, contentType } = await producer.render(row.source_set as Record<string, unknown>, row.locale));
+      ({ bytes, contentType } = await producer.render(
+        row.source_set as Record<string, unknown>,
+        row.locale,
+      ));
     } catch {
       return this.fail(scope, row, 'RENDER_FAILED');
     }
@@ -81,7 +115,9 @@ export class IssuedDocumentGenerationService {
       return this.fail(scope, row, 'ARTIFACT_STORE_MISMATCH');
     }
 
-    const live = freezeSources(await producer.readSources(scope, row.subject_id));
+    const live = freezeSources(
+      await producer.readSources(scope, row.subject_id),
+    );
     const liveDigest = sourceDigest({
       purpose: row.purpose,
       subjectType: row.subject_type,
@@ -92,24 +128,55 @@ export class IssuedDocumentGenerationService {
       sources: live,
     });
     if (liveDigest !== row.source_digest) {
-      await transitionDocument(this.prisma, scope, row, 'CONFLICT', 'document.conflict', {
-        conflict_reason: 'SOURCE_CHANGED_DURING_GENERATION',
-      });
+      await transitionDocument(
+        this.prisma,
+        scope,
+        row,
+        'CONFLICT',
+        'document.conflict',
+        {
+          conflict_reason: 'SOURCE_CHANGED_DURING_GENERATION',
+        },
+      );
       throw new DomainException(
         ErrorCode.DOCUMENT_SOURCE_CONFLICT,
         'The source changed during generation; a corrected issue is needed.',
         { documentId: row.id },
       );
     }
-    await transitionDocument(this.prisma, scope, row, 'VERIFIED', 'document.verified', {
-      artifact_digest: artifactDigest,
-      artifact_ref: ref,
-    });
-    return toIssuedDocumentView(await findScopedDocument(this.prisma, scope, row.id));
+    await transitionDocument(
+      this.prisma,
+      scope,
+      row,
+      'VERIFIED',
+      'document.verified',
+      {
+        artifact_digest: artifactDigest,
+        artifact_ref: ref,
+      },
+    );
+    return toIssuedDocumentView(
+      await findScopedDocument(this.prisma, scope, row.id),
+    );
   }
 
-  private async fail(scope: FileLifecycleScope, row: IssuedDocumentRow, reason: string): Promise<never> {
-    await transitionDocument(this.prisma, scope, row, 'FAILED', 'document.failed', { failure_reason: reason });
-    throw new DomainException(ErrorCode.DOCUMENT_STATE_INVALID, 'Generation failed; it can be retried.', { reason });
+  private async fail(
+    scope: FileLifecycleScope,
+    row: IssuedDocumentRow,
+    reason: string,
+  ): Promise<never> {
+    await transitionDocument(
+      this.prisma,
+      scope,
+      row,
+      'FAILED',
+      'document.failed',
+      { failure_reason: reason },
+    );
+    throw new DomainException(
+      ErrorCode.DOCUMENT_STATE_INVALID,
+      'Generation failed; it can be retried.',
+      { reason },
+    );
   }
 }

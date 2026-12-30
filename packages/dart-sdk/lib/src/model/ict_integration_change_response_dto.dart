@@ -33,10 +33,8 @@ part 'ict_integration_change_response_dto.g.dart';
 @BuiltValue()
 abstract class IctIntegrationChangeResponseDto
     implements
-        Built<
-          IctIntegrationChangeResponseDto,
-          IctIntegrationChangeResponseDtoBuilder
-        > {
+        Built<IctIntegrationChangeResponseDto,
+            IctIntegrationChangeResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -95,9 +93,9 @@ abstract class IctIntegrationChangeResponseDto
 
   IctIntegrationChangeResponseDto._();
 
-  factory IctIntegrationChangeResponseDto([
-    void updates(IctIntegrationChangeResponseDtoBuilder b),
-  ]) = _$IctIntegrationChangeResponseDto;
+  factory IctIntegrationChangeResponseDto(
+          [void updates(IctIntegrationChangeResponseDtoBuilder b)]) =
+      _$IctIntegrationChangeResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctIntegrationChangeResponseDtoBuilder b) => b;
@@ -112,7 +110,7 @@ class _$IctIntegrationChangeResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctIntegrationChangeResponseDto,
-    _$IctIntegrationChangeResponseDto,
+    _$IctIntegrationChangeResponseDto
   ];
 
   @override
@@ -237,11 +235,9 @@ class _$IctIntegrationChangeResponseDtoSerializer
     IctIntegrationChangeResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -301,9 +297,8 @@ class _$IctIntegrationChangeResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              IctIntegrationChangeResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(IctIntegrationChangeResponseDtoStateEnum),
           ) as IctIntegrationChangeResponseDtoStateEnum;
           result.state = valueDes;
           break;

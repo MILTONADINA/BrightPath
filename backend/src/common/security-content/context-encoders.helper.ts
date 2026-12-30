@@ -26,8 +26,7 @@ export type OutputContext =
   | 'header';
 
 export type EncodeResult =
-  | { ok: true; value: string }
-  | { ok: false; reason: EncodeRefusal };
+  { ok: true; value: string } | { ok: false; reason: EncodeRefusal };
 
 export type EncodeRefusal =
   | 'control_character'
@@ -125,7 +124,8 @@ export function encodeCsvCell(value: string): EncodeResult {
  */
 export function validateHeaderValue(raw: string): EncodeResult {
   if (typeof raw !== 'string') return { ok: false, reason: 'malformed' };
-  if (CONTROL_CHARS.test(raw)) return { ok: false, reason: 'control_character' };
+  if (CONTROL_CHARS.test(raw))
+    return { ok: false, reason: 'control_character' };
   return { ok: true, value: raw };
 }
 

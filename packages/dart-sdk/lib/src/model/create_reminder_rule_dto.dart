@@ -38,9 +38,8 @@ abstract class CreateReminderRuleDto
 
   CreateReminderRuleDto._();
 
-  factory CreateReminderRuleDto([
-    void updates(CreateReminderRuleDtoBuilder b),
-  ]) = _$CreateReminderRuleDto;
+  factory CreateReminderRuleDto(
+      [void updates(CreateReminderRuleDtoBuilder b)]) = _$CreateReminderRuleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateReminderRuleDtoBuilder b) => b;
@@ -55,7 +54,7 @@ class _$CreateReminderRuleDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateReminderRuleDto,
-    _$CreateReminderRuleDto,
+    _$CreateReminderRuleDto
   ];
 
   @override
@@ -94,11 +93,9 @@ class _$CreateReminderRuleDtoSerializer
     CreateReminderRuleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

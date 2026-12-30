@@ -19,10 +19,8 @@ part 'university_research_assigned_project_page_dto.g.dart';
 @BuiltValue()
 abstract class UniversityResearchAssignedProjectPageDto
     implements
-        Built<
-          UniversityResearchAssignedProjectPageDto,
-          UniversityResearchAssignedProjectPageDtoBuilder
-        > {
+        Built<UniversityResearchAssignedProjectPageDto,
+            UniversityResearchAssignedProjectPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<UniversityResearchAssignedProjectViewDto> get items;
 
@@ -35,9 +33,9 @@ abstract class UniversityResearchAssignedProjectPageDto
 
   UniversityResearchAssignedProjectPageDto._();
 
-  factory UniversityResearchAssignedProjectPageDto([
-    void updates(UniversityResearchAssignedProjectPageDtoBuilder b),
-  ]) = _$UniversityResearchAssignedProjectPageDto;
+  factory UniversityResearchAssignedProjectPageDto(
+          [void updates(UniversityResearchAssignedProjectPageDtoBuilder b)]) =
+      _$UniversityResearchAssignedProjectPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchAssignedProjectPageDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$UniversityResearchAssignedProjectPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchAssignedProjectPageDto,
-    _$UniversityResearchAssignedProjectPageDto,
+    _$UniversityResearchAssignedProjectPageDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$UniversityResearchAssignedProjectPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityResearchAssignedProjectViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityResearchAssignedProjectViewDto)]),
     );
     yield r'limit';
     yield serializers.serialize(
@@ -90,11 +87,9 @@ class _$UniversityResearchAssignedProjectPageDtoSerializer
     UniversityResearchAssignedProjectPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -112,9 +107,8 @@ class _$UniversityResearchAssignedProjectPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityResearchAssignedProjectViewDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(UniversityResearchAssignedProjectViewDto)]),
           ) as BuiltList<UniversityResearchAssignedProjectViewDto>;
           result.items.replace(valueDes);
           break;

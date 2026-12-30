@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -89,9 +89,13 @@ const mockResources = [
 const mockSchools = [{ id: 's1', name: 'Sunrise Academy' }];
 
 describe('ComparisonTab', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ComparisonTab isLoading={false} schoolComparison={[]} onExport={vi.fn()} />);
-    expect(container).toBeTruthy();
+  it('with an empty comparison renders the eight column headers and no school rows or spinner', () => {
+    wrap(<ComparisonTab isLoading={false} schoolComparison={[]} onExport={vi.fn()} />);
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'School', 'Students', 'Staff', 'Revenue', 'Collection Rate', 'Attendance', 'Avg GPA', 'Plan',
+    ]);
+    expect(screen.getAllByRole('row')).toHaveLength(1);
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
   it('renders table heading', () => {
@@ -114,9 +118,12 @@ describe('ComparisonTab', () => {
 describe('AggregatedTab', () => {
   const dateRange = { start: '2026-01-01', end: '2026-04-11' };
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<AggregatedTab isLoading={false} aggregatedReport={mockAggregatedReport} dateRange={dateRange} onExport={vi.fn()} />);
-    expect(container).toBeTruthy();
+  it('clicking Export Report calls onExport exactly once', () => {
+    const onExport = vi.fn();
+    wrap(<AggregatedTab isLoading={false} aggregatedReport={mockAggregatedReport} dateRange={dateRange} onExport={onExport} />);
+    expect(onExport).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /Export Report/ }));
+    expect(onExport).toHaveBeenCalledTimes(1);
   });
 
   it('renders stat cards', () => {
@@ -162,9 +169,11 @@ describe('AggregatedTab', () => {
 });
 
 describe('ResourcesTab', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ResourcesTab resourcesLoading={false} sharedResources={[]} schools={[]} />);
-    expect(container).toBeTruthy();
+  it('while loading shows a progress indicator and neither rows nor the empty message', () => {
+    wrap(<ResourcesTab resourcesLoading={true} sharedResources={mockResources} schools={mockSchools} />);
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+    expect(screen.queryByText('Math Syllabus')).toBeNull();
+    expect(screen.queryByText('No shared resources found')).toBeNull();
   });
 
   it('shows empty state when no resources', () => {

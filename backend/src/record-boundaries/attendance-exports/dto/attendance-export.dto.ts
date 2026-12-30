@@ -7,7 +7,10 @@ const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Generate one attendance export from one as-of cohort (FR-016). */
 export class RecordBoundariesGenerateAttendanceExportDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same export' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a replay returns the same export',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -37,7 +40,8 @@ export class RecordBoundariesAttendanceExportRetrieveQueryDto {
 
 export class RecordBoundariesAttendanceExportDisclosureDto {
   @ApiProperty({
-    description: 'Always false: retrieval never claims that bytes already disclosed can be recalled',
+    description:
+      'Always false: retrieval never claims that bytes already disclosed can be recalled',
   })
   recall_claimed!: boolean;
 }
@@ -48,16 +52,47 @@ export class RecordBoundariesAttendanceExportDto {
   @ApiProperty({ enum: ATTENDANCE_EXPORT_PURPOSES }) purpose!: string;
   @ApiProperty({ format: 'date' }) period_from!: string;
   @ApiProperty({ format: 'date' }) period_to!: string;
-  @ApiProperty({ format: 'date-time', description: 'The one as-of point the cohort was read at' }) as_of!: string;
-  @ApiProperty({ type: [String], description: 'Exact attendance policy version(s) the marks were committed under' }) policy_version_ids!: string[];
-  @ApiProperty({ description: 'sha256 of the exact sessions, commits and corrections read' }) source_digest!: string;
-  @ApiProperty({ description: 'sha256 of the artifact' }) artifact_digest!: string;
-  @ApiProperty({ enum: ['COMPLETE'], description: 'Only a complete input produces an artifact' }) completeness!: string;
-  @ApiProperty({ description: 'True when the cohort is below the suppression floor (no rows, no counts)' }) suppressed!: boolean;
+  @ApiProperty({
+    format: 'date-time',
+    description: 'The one as-of point the cohort was read at',
+  })
+  as_of!: string;
+  @ApiProperty({
+    type: [String],
+    description:
+      'Exact attendance policy version(s) the marks were committed under',
+  })
+  policy_version_ids!: string[];
+  @ApiProperty({
+    description: 'sha256 of the exact sessions, commits and corrections read',
+  })
+  source_digest!: string;
+  @ApiProperty({ description: 'sha256 of the artifact' })
+  artifact_digest!: string;
+  @ApiProperty({
+    enum: ['COMPLETE'],
+    description: 'Only a complete input produces an artifact',
+  })
+  completeness!: string;
+  @ApiProperty({
+    description:
+      'True when the cohort is below the suppression floor (no rows, no counts)',
+  })
+  suppressed!: boolean;
   @ApiProperty() suppression_floor!: number;
   @ApiProperty() session_count!: number;
-  @ApiProperty({ type: Number, nullable: true, description: 'Null when suppressed' }) numerator!: number | null;
-  @ApiProperty({ type: Number, nullable: true, description: 'Null when suppressed' }) denominator!: number | null;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Null when suppressed',
+  })
+  numerator!: number | null;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Null when suppressed',
+  })
+  denominator!: number | null;
   @ApiProperty() rate_basis!: string;
   @ApiProperty({
     type: 'object',
@@ -66,5 +101,6 @@ export class RecordBoundariesAttendanceExportDto {
   })
   artifact!: Record<string, unknown>;
   @ApiProperty({ format: 'date-time' }) generated_at!: string;
-  @ApiProperty({ type: RecordBoundariesAttendanceExportDisclosureDto }) disclosure!: RecordBoundariesAttendanceExportDisclosureDto;
+  @ApiProperty({ type: RecordBoundariesAttendanceExportDisclosureDto })
+  disclosure!: RecordBoundariesAttendanceExportDisclosureDto;
 }

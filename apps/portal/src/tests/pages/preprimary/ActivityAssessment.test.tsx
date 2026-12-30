@@ -90,11 +90,6 @@ describe('ActivityAssessment', () => {
     expect(queryByText('Total Observations')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ActivityAssessment />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the authoritative today and high-engagement counts without passing a fake student filter', async () => {
     getActivityAssessmentStatsMock.mockClear();
     const { findByText } = wrap(<ActivityAssessment />);

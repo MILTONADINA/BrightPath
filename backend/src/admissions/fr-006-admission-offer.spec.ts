@@ -66,6 +66,7 @@ function createPrismaDouble(seed: Seed = {}) {
   };
   let loseSupersession = seed.loseNextSupersession === true;
   const reads = { anyRead: 0 };
+  const offerUpdateWheres: Row[] = [];
   let nextId = 1;
 
   const prisma = {
@@ -122,6 +123,7 @@ function createPrismaDouble(seed: Seed = {}) {
         return tables.admission_offers.find((row) => matches(row, args.where));
       },
       updateMany: async (args: { where?: Row; data: Row }) => {
+        offerUpdateWheres.push({ ...args.where });
         if (loseSupersession) {
           loseSupersession = false;
           return { count: 0 };
@@ -172,7 +174,7 @@ function createPrismaDouble(seed: Seed = {}) {
       }
     },
   };
-  return { prisma, tables, reads };
+  return { prisma, tables, reads, offerUpdateWheres };
 }
 
 function baseSeed(): Seed {
@@ -386,6 +388,29 @@ describe('BP-ADMISSION-OFFER-ISSUE-001 (FR-006)', () => {
     ]);
     expect(versions[0].terms_version).toBe(TERMS);
     expect(versions[0].superseded_at).toBeInstanceOf(Date);
+  });
+
+  it('supersedes only the current version of the caller tenant and school (INV-TENANCY-001)', async () => {
+    const { controller, double } = await buildHandler(baseSeed());
+    const first = await controller.issueOffer(
+      requestAs(TENANT),
+      DECISION,
+      dto(),
+    );
+    await controller.issueOffer(
+      requestAs(TENANT),
+      DECISION,
+      dto({ intent_id: 'intent-offer-f006-02', base_offer_version: 1 }),
+    );
+
+    expect(double.offerUpdateWheres).toEqual([
+      {
+        id: first.id,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        offer_state: 'ISSUED',
+      },
+    ]);
   });
 
   it('releases the place held by a superseded offer in the same transaction (FR-005)', async () => {

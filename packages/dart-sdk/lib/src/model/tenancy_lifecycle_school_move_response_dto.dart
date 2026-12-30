@@ -23,10 +23,8 @@ part 'tenancy_lifecycle_school_move_response_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleSchoolMoveResponseDto
     implements
-        Built<
-          TenancyLifecycleSchoolMoveResponseDto,
-          TenancyLifecycleSchoolMoveResponseDtoBuilder
-        > {
+        Built<TenancyLifecycleSchoolMoveResponseDto,
+            TenancyLifecycleSchoolMoveResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -57,9 +55,9 @@ abstract class TenancyLifecycleSchoolMoveResponseDto
 
   TenancyLifecycleSchoolMoveResponseDto._();
 
-  factory TenancyLifecycleSchoolMoveResponseDto([
-    void updates(TenancyLifecycleSchoolMoveResponseDtoBuilder b),
-  ]) = _$TenancyLifecycleSchoolMoveResponseDto;
+  factory TenancyLifecycleSchoolMoveResponseDto(
+          [void updates(TenancyLifecycleSchoolMoveResponseDtoBuilder b)]) =
+      _$TenancyLifecycleSchoolMoveResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleSchoolMoveResponseDtoBuilder b) => b;
@@ -74,7 +72,7 @@ class _$TenancyLifecycleSchoolMoveResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleSchoolMoveResponseDto,
-    _$TenancyLifecycleSchoolMoveResponseDto,
+    _$TenancyLifecycleSchoolMoveResponseDto
   ];
 
   @override
@@ -138,11 +136,9 @@ class _$TenancyLifecycleSchoolMoveResponseDtoSerializer
     TenancyLifecycleSchoolMoveResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

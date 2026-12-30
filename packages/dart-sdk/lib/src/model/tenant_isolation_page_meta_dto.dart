@@ -50,9 +50,9 @@ abstract class TenantIsolationPageMetaDto
 
   TenantIsolationPageMetaDto._();
 
-  factory TenantIsolationPageMetaDto([
-    void updates(TenantIsolationPageMetaDtoBuilder b),
-  ]) = _$TenantIsolationPageMetaDto;
+  factory TenantIsolationPageMetaDto(
+          [void updates(TenantIsolationPageMetaDtoBuilder b)]) =
+      _$TenantIsolationPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenantIsolationPageMetaDtoBuilder b) => b;
@@ -67,7 +67,7 @@ class _$TenantIsolationPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenantIsolationPageMetaDto,
-    _$TenantIsolationPageMetaDto,
+    _$TenantIsolationPageMetaDto
   ];
 
   @override
@@ -125,11 +125,9 @@ class _$TenantIsolationPageMetaDtoSerializer
     TenantIsolationPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -147,9 +145,8 @@ class _$TenantIsolationPageMetaDtoSerializer
         case r'consistency':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenantIsolationPageMetaDtoConsistencyEnum,
-            ),
+            specifiedType:
+                const FullType(TenantIsolationPageMetaDtoConsistencyEnum),
           ) as TenantIsolationPageMetaDtoConsistencyEnum;
           result.consistency = valueDes;
           break;
@@ -192,9 +189,8 @@ class _$TenantIsolationPageMetaDtoSerializer
         case r'integrity':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenantIsolationPageMetaDtoIntegrityEnum,
-            ),
+            specifiedType:
+                const FullType(TenantIsolationPageMetaDtoIntegrityEnum),
           ) as TenantIsolationPageMetaDtoIntegrityEnum;
           result.integrity = valueDes;
           break;

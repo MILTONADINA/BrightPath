@@ -34,7 +34,10 @@ export async function resolveLearnerScope(
     where: { id: studentId, tenant_id: tenantId },
     select: { organization_id: true },
   });
-  if (!student || !scopeCoversOrganization(callerScope, student.organization_id)) {
+  if (
+    !student ||
+    !scopeCoversOrganization(callerScope, student.organization_id)
+  ) {
     throw recordNotFound();
   }
   return { tenantId, organizationId: student.organization_id };

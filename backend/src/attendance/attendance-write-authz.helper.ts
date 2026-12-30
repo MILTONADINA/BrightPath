@@ -13,6 +13,7 @@ import {
   requireAttendanceClassLeaf,
 } from './attendance-leaf-scope.helper';
 import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
+import { requireAttendanceCaptureGrants } from './attendance-capture-grant.helper';
 
 /**
  * POST /attendance/records — full authz + insert (extracted so the records
@@ -35,6 +36,9 @@ export async function createAttendanceRecord(
   });
   if (!user || !user.tenant_id)
     throw new ForbiddenException('User not found or no tenant associated');
+  // FR-002: the capture grant before any class or day read (same refusal for
+  // every class); the class-level grant check runs in assertCanMarkClass.
+  await requireAttendanceCaptureGrants(prisma, userId, user.tenant_id);
   // The `YYYY-MM-DD` the DTO guarantees, as the UTC-midnight instant that IS
   // that calendar day. Parsed once here so the day guard below and the insert
   // below cannot disagree about which day was actually submitted.
@@ -145,6 +149,9 @@ export async function assertCanMarkEntries(
   roles?: string[],
 ): Promise<void> {
   if (!userId || entries.length === 0) return;
+  // FR-002: the capture grant before any register read; the class-level grant
+  // check runs in resolveAuthorizedAttendanceClassOrganization.
+  await requireAttendanceCaptureGrants(prisma, userId, tenantId);
   const recordIds = [...new Set(entries.map((e) => e.attendance_record_id))];
   const records = await prisma.attendance_records.findMany({
     where: { id: { in: recordIds }, tenant_id: tenantId },

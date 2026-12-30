@@ -44,9 +44,9 @@ abstract class CreateFeeReminderRuleDto
 
   CreateFeeReminderRuleDto._();
 
-  factory CreateFeeReminderRuleDto([
-    void updates(CreateFeeReminderRuleDtoBuilder b),
-  ]) = _$CreateFeeReminderRuleDto;
+  factory CreateFeeReminderRuleDto(
+          [void updates(CreateFeeReminderRuleDtoBuilder b)]) =
+      _$CreateFeeReminderRuleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateFeeReminderRuleDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$CreateFeeReminderRuleDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateFeeReminderRuleDto,
-    _$CreateFeeReminderRuleDto,
+    _$CreateFeeReminderRuleDto
   ];
 
   @override
@@ -98,9 +98,8 @@ class _$CreateFeeReminderRuleDtoSerializer
       yield r'channels';
       yield serializers.serialize(
         object.channels,
-        specifiedType: const FullType(BuiltList, [
-          FullType(CreateFeeReminderRuleDtoChannelsEnum),
-        ]),
+        specifiedType: const FullType(
+            BuiltList, [FullType(CreateFeeReminderRuleDtoChannelsEnum)]),
       );
     }
     if (object.isEnabled != null) {
@@ -118,11 +117,9 @@ class _$CreateFeeReminderRuleDtoSerializer
     CreateFeeReminderRuleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -147,9 +144,8 @@ class _$CreateFeeReminderRuleDtoSerializer
         case r'trigger_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateFeeReminderRuleDtoTriggerTypeEnum,
-            ),
+            specifiedType:
+                const FullType(CreateFeeReminderRuleDtoTriggerTypeEnum),
           ) as CreateFeeReminderRuleDtoTriggerTypeEnum;
           result.triggerType = valueDes;
           break;
@@ -170,9 +166,8 @@ class _$CreateFeeReminderRuleDtoSerializer
         case r'channels':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CreateFeeReminderRuleDtoChannelsEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CreateFeeReminderRuleDtoChannelsEnum)]),
           ) as BuiltList<CreateFeeReminderRuleDtoChannelsEnum>;
           result.channels.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'audit_search_snapshot_controller_search200_response.g.dart';
 @BuiltValue()
 abstract class AuditSearchSnapshotControllerSearch200Response
     implements
-        Built<
-          AuditSearchSnapshotControllerSearch200Response,
-          AuditSearchSnapshotControllerSearch200ResponseBuilder
-        > {
+        Built<AuditSearchSnapshotControllerSearch200Response,
+            AuditSearchSnapshotControllerSearch200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AuditSearchSnapshotControllerSearch200Response
 
   AuditSearchSnapshotControllerSearch200Response._();
 
-  factory AuditSearchSnapshotControllerSearch200Response([
-    void updates(AuditSearchSnapshotControllerSearch200ResponseBuilder b),
-  ]) = _$AuditSearchSnapshotControllerSearch200Response;
+  factory AuditSearchSnapshotControllerSearch200Response(
+          [void updates(
+              AuditSearchSnapshotControllerSearch200ResponseBuilder b)]) =
+      _$AuditSearchSnapshotControllerSearch200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AuditSearchSnapshotControllerSearch200ResponseBuilder b,
-  ) => b;
+          AuditSearchSnapshotControllerSearch200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AuditSearchSnapshotControllerSearch200Response>
-  get serializer =>
-      _$AuditSearchSnapshotControllerSearch200ResponseSerializer();
+      get serializer =>
+          _$AuditSearchSnapshotControllerSearch200ResponseSerializer();
 }
 
 class _$AuditSearchSnapshotControllerSearch200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AuditSearchSnapshotControllerSearch200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AuditSearchSnapshotControllerSearch200Response,
-    _$AuditSearchSnapshotControllerSearch200Response,
+    _$AuditSearchSnapshotControllerSearch200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AuditSearchSnapshotControllerSearch200ResponseSerializer
     AuditSearchSnapshotControllerSearch200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$AuditSearchSnapshotControllerSearch200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenantIsolationAuditSearchResponseDto,
-            ),
+            specifiedType:
+                const FullType(TenantIsolationAuditSearchResponseDto),
           ) as TenantIsolationAuditSearchResponseDto;
           result.data.replace(valueDes);
           break;

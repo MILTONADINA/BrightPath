@@ -74,11 +74,6 @@ const defaultProps = {
 describe('PreferencesStep', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PreferencesStep {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Notification Preferences title', () => {
     wrap(<PreferencesStep {...defaultProps} />);
     expect(screen.getByText('Notification Preferences')).toBeTruthy();

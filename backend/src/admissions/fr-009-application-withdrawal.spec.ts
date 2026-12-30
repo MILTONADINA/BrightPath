@@ -18,7 +18,6 @@ import {
 } from './admissions-respondent-authority';
 import { AdmissionsOfferResponseService } from './admissions-offer-response.service';
 import { AdmissionsWithdrawalService } from './admissions-withdrawal.service';
-import { AdmissionsRespondOfferDto } from './dto/respond-offer.dto';
 import { AdmissionsWithdrawApplicationDto } from './dto/withdraw-application.dto';
 import { AdmissionsWithdrawalController } from './admissions-withdrawal.controller';
 import { AdmissionsIdempotencyKeyGuard } from './admissions-idempotency-key.guard';
@@ -244,7 +243,6 @@ const PAYER = '50000000-0000-0000-0000-0000000000b2';
 const REGISTRAR = '50000000-0000-0000-0000-0000000000c1';
 const NOW = new Date('2026-11-12T09:00:00.000Z');
 const FUTURE = new Date('2099-12-31T00:00:00.000Z');
-const PAST = new Date('2026-11-01T00:00:00.000Z');
 
 /**
  * Stand-in grant source: every listed capability in SCHOOL of TENANT only.
@@ -384,18 +382,6 @@ function build(
   return { db, audit, scope, responses, withdrawals };
 }
 
-function respondDto(
-  overrides: Partial<AdmissionsRespondOfferDto> = {},
-): AdmissionsRespondOfferDto {
-  return Object.assign(new AdmissionsRespondOfferDto(), {
-    intent_id: 'intent-respond-f007-01',
-    organization_id: SCHOOL,
-    response: 'ACCEPTED',
-    offer_version: 2,
-    ...overrides,
-  });
-}
-
 function withdrawDto(
   overrides: Partial<AdmissionsWithdrawApplicationDto> = {},
 ): AdmissionsWithdrawApplicationDto {
@@ -468,7 +454,13 @@ describe('BPA-ADMISSIONS FR-009 application withdrawal (BP-APPLICATION-WITHDRAW-
     for (const principal of [GUARDIAN, PAYER, REGISTRAR]) {
       const { db, withdrawals } = build();
       await expect(
-        withdrawals.withdraw(TENANT, APPLICATION, withdrawDto(), principal, NOW),
+        withdrawals.withdraw(
+          TENANT,
+          APPLICATION,
+          withdrawDto(),
+          principal,
+          NOW,
+        ),
       ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
       expect(db.rows('admission_applications')[0].state).toBe('OFFERED');
       expect(db.rows('admission_withdrawals')).toHaveLength(0);
@@ -513,7 +505,13 @@ describe('BPA-ADMISSIONS FR-009 application withdrawal (BP-APPLICATION-WITHDRAW-
 
   it('BP-APPLICATION-WITHDRAW-AC-001: the same intent for another principal is IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST', async () => {
     const { db, withdrawals } = build();
-    await withdrawals.withdraw(TENANT, APPLICATION, withdrawDto(), APPLICANT, NOW);
+    await withdrawals.withdraw(
+      TENANT,
+      APPLICATION,
+      withdrawDto(),
+      APPLICANT,
+      NOW,
+    );
 
     await expect(
       withdrawals.withdraw(
@@ -557,7 +555,13 @@ describe('BPA-ADMISSIONS FR-009 application withdrawal (BP-APPLICATION-WITHDRAW-
     for (const state of ['DRAFT', 'DECLINED', 'EXPIRED']) {
       const { db, withdrawals } = build(seed({ applicationState: state }));
       await expect(
-        withdrawals.withdraw(TENANT, APPLICATION, withdrawDto(), APPLICANT, NOW),
+        withdrawals.withdraw(
+          TENANT,
+          APPLICATION,
+          withdrawDto(),
+          APPLICANT,
+          NOW,
+        ),
       ).rejects.toMatchObject({
         code: ErrorCode.ADMISSIONS_APPLICATION_STATE_CONFLICT,
       });
@@ -598,7 +602,9 @@ describe('BPA-ADMISSIONS FR-009 application withdrawal (BP-APPLICATION-WITHDRAW-
           state: 'WITHDRAWN',
           version: 4,
         });
-        Object.assign(rows('admission_offers')[0], { offer_state: 'WITHDRAWN' });
+        Object.assign(rows('admission_offers')[0], {
+          offer_state: 'WITHDRAWN',
+        });
         Object.assign(rows('admission_capacity_reservations')[0], {
           state: 'RELEASED',
           released_at: NOW,

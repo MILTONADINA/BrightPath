@@ -20,10 +20,8 @@ part 'comm_outbox_controller_enqueue200_response.g.dart';
 @BuiltValue()
 abstract class CommOutboxControllerEnqueue200Response
     implements
-        Built<
-          CommOutboxControllerEnqueue200Response,
-          CommOutboxControllerEnqueue200ResponseBuilder
-        > {
+        Built<CommOutboxControllerEnqueue200Response,
+            CommOutboxControllerEnqueue200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class CommOutboxControllerEnqueue200Response
 
   CommOutboxControllerEnqueue200Response._();
 
-  factory CommOutboxControllerEnqueue200Response([
-    void updates(CommOutboxControllerEnqueue200ResponseBuilder b),
-  ]) = _$CommOutboxControllerEnqueue200Response;
+  factory CommOutboxControllerEnqueue200Response(
+          [void updates(CommOutboxControllerEnqueue200ResponseBuilder b)]) =
+      _$CommOutboxControllerEnqueue200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommOutboxControllerEnqueue200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$CommOutboxControllerEnqueue200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CommOutboxControllerEnqueue200Response,
-    _$CommOutboxControllerEnqueue200Response,
+    _$CommOutboxControllerEnqueue200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$CommOutboxControllerEnqueue200ResponseSerializer
     CommOutboxControllerEnqueue200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -59,12 +59,18 @@ describe('US-68.1 a created forum is an undiscoverable draft until published', (
   it('the participant listing is scoped to tenant, school and active state', async () => {
     const prisma = prismaMock();
     prisma.$queryRaw.mockResolvedValue([]);
-    const out = await listLmsForums(prisma as any, LMS_FORUM_CAPABILITY_GRANTS, peer, {
-      limit: 500,
-    });
+    const out = await listLmsForums(
+      prisma as any,
+      LMS_FORUM_CAPABILITY_GRANTS,
+      peer,
+      {
+        limit: 500,
+      },
+    );
     expect(out).toEqual({ items: [], next_cursor: null });
     const [sql, ...values] = prisma.$queryRaw.mock.calls[0];
-    const text = (sql as { strings?: string[] }).strings?.join('?') ?? String(sql);
+    const text =
+      (sql as { strings?: string[] }).strings?.join('?') ?? String(sql);
     expect(text).toContain("lifecycle_state = 'active'");
     expect(values).toEqual(expect.arrayContaining([T, PEER, 101]));
   });
@@ -73,17 +79,26 @@ describe('US-68.1 a created forum is an undiscoverable draft until published', (
     const prisma = prismaMock();
     prisma.$queryRaw.mockResolvedValueOnce([row()]);
     await expect(
-      applyForumTransition(prisma as any, LMS_FORUM_CAPABILITY_GRANTS, peer, 'publish', FORUM, {
-        base_version: 1,
-        reason: 'go live',
-        intent_id: 'intent-1001',
-      }),
+      applyForumTransition(
+        prisma as any,
+        LMS_FORUM_CAPABILITY_GRANTS,
+        peer,
+        'publish',
+        FORUM,
+        {
+          base_version: 1,
+          reason: 'go live',
+          intent_id: 'intent-1001',
+        },
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('the author is denied activation without the publish capability', async () => {
     const prisma = prismaMock();
-    prisma.$queryRaw.mockResolvedValueOnce([row({ lifecycle_state: 'reviewed' })]);
+    prisma.$queryRaw.mockResolvedValueOnce([
+      row({ lifecycle_state: 'reviewed' }),
+    ]);
     const author = { ...peer, actorId: AUTHOR };
     const err = await applyForumTransition(
       prisma as any,
@@ -94,9 +109,9 @@ describe('US-68.1 a created forum is an undiscoverable draft until published', (
       { base_version: 1, reason: 'go live', intent_id: 'intent-1002' },
     ).catch((e) => e);
     expect((err as DomainException).code).toBe(ErrorCode.CAPABILITY_REQUIRED);
-    expect(JSON.stringify((err as DomainException).getResponse())).not.toContain(
-      'secret draft text',
-    );
+    expect(
+      JSON.stringify((err as DomainException).getResponse()),
+    ).not.toContain('secret draft text');
   });
 
   it('a replayed suspend returns the existing outcome with no new write', async () => {
@@ -109,9 +124,18 @@ describe('US-68.1 a created forum is an undiscoverable draft until published', (
       reason: 'pause',
     });
     prisma.$queryRaw
-      .mockResolvedValueOnce([row({ lifecycle_state: 'suspended', lifecycle_version: 3 })])
+      .mockResolvedValueOnce([
+        row({ lifecycle_state: 'suspended', lifecycle_version: 3 }),
+      ])
       .mockResolvedValueOnce([{ effect_digest: digest }]);
-    const out = await applyForumTransition(prisma as any, MANAGE_ONLY, peer, 'suspend', FORUM, dto);
+    const out = await applyForumTransition(
+      prisma as any,
+      MANAGE_ONLY,
+      peer,
+      'suspend',
+      FORUM,
+      dto,
+    );
     expect(out.lifecycle_state).toBe('suspended');
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -119,13 +143,22 @@ describe('US-68.1 a created forum is an undiscoverable draft until published', (
   it('reusing an intent for a different request is refused', async () => {
     const prisma = prismaMock();
     prisma.$queryRaw
-      .mockResolvedValueOnce([row({ lifecycle_state: 'active', lifecycle_version: 2 })])
+      .mockResolvedValueOnce([
+        row({ lifecycle_state: 'active', lifecycle_version: 2 }),
+      ])
       .mockResolvedValueOnce([{ effect_digest: 'f'.repeat(64) }]);
-    const err = await applyForumTransition(prisma as any, MANAGE_ONLY, peer, 'close', FORUM, {
-      base_version: 2,
-      reason: 'other',
-      intent_id: 'intent-1004',
-    }).catch((e) => e);
+    const err = await applyForumTransition(
+      prisma as any,
+      MANAGE_ONLY,
+      peer,
+      'close',
+      FORUM,
+      {
+        base_version: 2,
+        reason: 'other',
+        intent_id: 'intent-1004',
+      },
+    ).catch((e) => e);
     expect((err as DomainException).code).toBe(
       ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
     );
@@ -134,14 +167,25 @@ describe('US-68.1 a created forum is an undiscoverable draft until published', (
   it('an invalid transition from closed is refused without a write', async () => {
     const prisma = prismaMock();
     prisma.$queryRaw
-      .mockResolvedValueOnce([row({ lifecycle_state: 'closed', lifecycle_version: 4 })])
+      .mockResolvedValueOnce([
+        row({ lifecycle_state: 'closed', lifecycle_version: 4 }),
+      ])
       .mockResolvedValueOnce([]);
-    const err = await applyForumTransition(prisma as any, MANAGE_ONLY, peer, 'suspend', FORUM, {
-      base_version: 4,
-      reason: 'again',
-      intent_id: 'intent-1005',
-    }).catch((e) => e);
-    expect((err as DomainException).code).toBe(ErrorCode.FORUM_TRANSITION_INVALID);
+    const err = await applyForumTransition(
+      prisma as any,
+      MANAGE_ONLY,
+      peer,
+      'suspend',
+      FORUM,
+      {
+        base_version: 4,
+        reason: 'again',
+        intent_id: 'intent-1005',
+      },
+    ).catch((e) => e);
+    expect((err as DomainException).code).toBe(
+      ErrorCode.FORUM_TRANSITION_INVALID,
+    );
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });

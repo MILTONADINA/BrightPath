@@ -4,10 +4,11 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 let assignmentsError: Error | null = null;
+const assignmentsHook = vi.hoisted(() => ({ calls: [] as unknown[] }));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/hooks/useAssignments', () => ({
-  useTeacherAssignments: () => ({ data: [], isLoading: false, error: assignmentsError, refetch: vi.fn() }),
+  useTeacherAssignments: (filters: unknown) => { assignmentsHook.calls.push(filters); return { data: [], isLoading: false, error: assignmentsError, refetch: vi.fn() }; },
   usePublishAssignment: () => ({ mutateAsync: vi.fn() }), useCloseAssignment: () => ({ mutateAsync: vi.fn() }), useDeleteAssignment: () => ({ mutateAsync: vi.fn() }),
 }));
 vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
@@ -59,8 +60,12 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('TeacherAssignments', () => {
   it('INV-TRUTH-001: distinguishes an assignments outage from zero assignments', () => { assignmentsError = new Error('offline'); const { getByTestId, queryByText } = wrap(<TeacherAssignments />); expect(getByTestId('read-error')).toBeTruthy(); expect(queryByText('Assignments')).toBeNull(); assignmentsError = null; });
-  it('renders without crashing', () => {
-    const { container } = wrap(<TeacherAssignments />);
-    expect(container).toBeTruthy();
+  it('requests unfiltered assignments and shows the no-assignments state with a create action', () => {
+    assignmentsHook.calls.length = 0;
+    const { getByText, queryByTestId } = wrap(<TeacherAssignments />);
+    expect(assignmentsHook.calls[0]).toEqual({ status: undefined, courseId: undefined });
+    expect(getByText('No assignments found')).toBeInTheDocument();
+    expect(getByText('Create Your First Assignment')).toBeInTheDocument();
+    expect(queryByTestId('read-error')).toBeNull();
   });
 });

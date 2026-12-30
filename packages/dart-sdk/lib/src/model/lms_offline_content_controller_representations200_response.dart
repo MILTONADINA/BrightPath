@@ -20,10 +20,8 @@ part 'lms_offline_content_controller_representations200_response.g.dart';
 @BuiltValue()
 abstract class LmsOfflineContentControllerRepresentations200Response
     implements
-        Built<
-          LmsOfflineContentControllerRepresentations200Response,
-          LmsOfflineContentControllerRepresentations200ResponseBuilder
-        > {
+        Built<LmsOfflineContentControllerRepresentations200Response,
+            LmsOfflineContentControllerRepresentations200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class LmsOfflineContentControllerRepresentations200Response
 
   LmsOfflineContentControllerRepresentations200Response._();
 
-  factory LmsOfflineContentControllerRepresentations200Response([
-    void updates(
-      LmsOfflineContentControllerRepresentations200ResponseBuilder b,
-    ),
-  ]) = _$LmsOfflineContentControllerRepresentations200Response;
+  factory LmsOfflineContentControllerRepresentations200Response(
+      [void updates(
+          LmsOfflineContentControllerRepresentations200ResponseBuilder
+              b)]) = _$LmsOfflineContentControllerRepresentations200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsOfflineContentControllerRepresentations200ResponseBuilder b,
-  ) => b;
+          LmsOfflineContentControllerRepresentations200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsOfflineContentControllerRepresentations200Response>
-  get serializer =>
-      _$LmsOfflineContentControllerRepresentations200ResponseSerializer();
+      get serializer =>
+          _$LmsOfflineContentControllerRepresentations200ResponseSerializer();
 }
 
 class _$LmsOfflineContentControllerRepresentations200ResponseSerializer
     implements
         PrimitiveSerializer<
-          LmsOfflineContentControllerRepresentations200Response
-        > {
+            LmsOfflineContentControllerRepresentations200Response> {
   @override
   final Iterable<Type> types = const [
     LmsOfflineContentControllerRepresentations200Response,
-    _$LmsOfflineContentControllerRepresentations200Response,
+    _$LmsOfflineContentControllerRepresentations200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$LmsOfflineContentControllerRepresentations200ResponseSerializer
     LmsOfflineContentControllerRepresentations200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$LmsOfflineContentControllerRepresentations200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required LmsOfflineContentControllerRepresentations200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

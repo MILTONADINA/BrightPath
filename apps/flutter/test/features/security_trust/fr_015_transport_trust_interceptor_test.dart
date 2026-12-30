@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies ApiClient and interceptor wiring keep the platform HTTP adapter and import no dio io adapter.
 // Feature 80 FR-015 (BP-NATIVE-TRANSPORT-TRUST-001): the real ApiClient
 // transport maps handshake, certificate and connection failures to typed
 // unavailable / indeterminate outcomes, forwards the original error
@@ -190,6 +191,11 @@ void main() {
 
   test('ApiClient source keeps the unmodified platform adapter', () {
     final source = File('lib/core/api/api_client.dart').readAsStringSync();
+    // The client wires the trust interceptor from its own module.
+    expect(
+      source,
+      contains("import '../security/transport_trust_interceptor.dart';"),
+    );
     final interceptor = File(
       'lib/core/security/transport_trust_interceptor.dart',
     ).readAsStringSync();

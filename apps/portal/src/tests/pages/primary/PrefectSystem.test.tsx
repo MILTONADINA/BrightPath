@@ -110,11 +110,6 @@ describe('PrefectSystem', () => {
     prefectState.error = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PrefectSystem />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Prefect System heading', () => {
     const { getByText } = wrap(<PrefectSystem />);
     expect(getByText('Prefect System')).toBeTruthy();

@@ -23,10 +23,8 @@ part 'alumni_event_ops_media_version_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventOpsMediaVersionResponseDto
     implements
-        Built<
-          AlumniEventOpsMediaVersionResponseDto,
-          AlumniEventOpsMediaVersionResponseDtoBuilder
-        > {
+        Built<AlumniEventOpsMediaVersionResponseDto,
+            AlumniEventOpsMediaVersionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -55,9 +53,9 @@ abstract class AlumniEventOpsMediaVersionResponseDto
 
   AlumniEventOpsMediaVersionResponseDto._();
 
-  factory AlumniEventOpsMediaVersionResponseDto([
-    void updates(AlumniEventOpsMediaVersionResponseDtoBuilder b),
-  ]) = _$AlumniEventOpsMediaVersionResponseDto;
+  factory AlumniEventOpsMediaVersionResponseDto(
+          [void updates(AlumniEventOpsMediaVersionResponseDtoBuilder b)]) =
+      _$AlumniEventOpsMediaVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventOpsMediaVersionResponseDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$AlumniEventOpsMediaVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventOpsMediaVersionResponseDto,
-    _$AlumniEventOpsMediaVersionResponseDto,
+    _$AlumniEventOpsMediaVersionResponseDto
   ];
 
   @override
@@ -111,9 +109,8 @@ class _$AlumniEventOpsMediaVersionResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        AlumniEventOpsMediaVersionResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniEventOpsMediaVersionResponseDtoStateEnum),
     );
     yield r'subject_count';
     yield serializers.serialize(
@@ -135,11 +132,9 @@ class _$AlumniEventOpsMediaVersionResponseDtoSerializer
     AlumniEventOpsMediaVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -192,9 +187,8 @@ class _$AlumniEventOpsMediaVersionResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniEventOpsMediaVersionResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniEventOpsMediaVersionResponseDtoStateEnum),
           ) as AlumniEventOpsMediaVersionResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -251,10 +245,11 @@ class AlumniEventOpsMediaVersionResponseDtoStateEnum extends EnumClass {
       _$alumniEventOpsMediaVersionResponseDtoStateEnum_PUBLISHED;
 
   static Serializer<AlumniEventOpsMediaVersionResponseDtoStateEnum>
-  get serializer => _$alumniEventOpsMediaVersionResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$alumniEventOpsMediaVersionResponseDtoStateEnumSerializer;
 
   const AlumniEventOpsMediaVersionResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniEventOpsMediaVersionResponseDtoStateEnum> get values =>
       _$alumniEventOpsMediaVersionResponseDtoStateEnumValues;

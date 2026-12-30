@@ -20,7 +20,8 @@ export interface RegulatorSchema {
   authority_ref: string;
 }
 
-export const APPROVED_REGULATOR_SCHEMAS: readonly RegulatorSchema[] = Object.freeze([]);
+export const APPROVED_REGULATOR_SCHEMAS: readonly RegulatorSchema[] =
+  Object.freeze([]);
 
 export interface RegulatorSubmissionInput {
   regulator: string;
@@ -48,14 +49,16 @@ export function regulatorRejections(
     reasons.push('SCHEMA_REGULATOR_MISMATCH');
   }
   const schema = registry.find(
-    (s) => s.regulator === input.regulator && s.version === input.schema_version,
+    (s) =>
+      s.regulator === input.regulator && s.version === input.schema_version,
   );
   if (!schema) {
     reasons.push('SCHEMA_NOT_APPROVED');
     return reasons;
   }
   if (!schema.current) reasons.push('SCHEMA_VERSION_NOT_CURRENT');
-  if (schema.authority_ref !== input.authority_ref) reasons.push('AUTHORITY_MISMATCH');
+  if (schema.authority_ref !== input.authority_ref)
+    reasons.push('AUTHORITY_MISMATCH');
   if (input.dataset_fields.some((f) => !schema.minimum_dataset.includes(f))) {
     reasons.push('FIELDS_OUTSIDE_MINIMUM_DATASET');
   }

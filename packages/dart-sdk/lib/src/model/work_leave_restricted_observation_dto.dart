@@ -19,10 +19,8 @@ part 'work_leave_restricted_observation_dto.g.dart';
 @BuiltValue()
 abstract class WorkLeaveRestrictedObservationDto
     implements
-        Built<
-          WorkLeaveRestrictedObservationDto,
-          WorkLeaveRestrictedObservationDtoBuilder
-        > {
+        Built<WorkLeaveRestrictedObservationDto,
+            WorkLeaveRestrictedObservationDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -39,9 +37,9 @@ abstract class WorkLeaveRestrictedObservationDto
 
   WorkLeaveRestrictedObservationDto._();
 
-  factory WorkLeaveRestrictedObservationDto([
-    void updates(WorkLeaveRestrictedObservationDtoBuilder b),
-  ]) = _$WorkLeaveRestrictedObservationDto;
+  factory WorkLeaveRestrictedObservationDto(
+          [void updates(WorkLeaveRestrictedObservationDtoBuilder b)]) =
+      _$WorkLeaveRestrictedObservationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveRestrictedObservationDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$WorkLeaveRestrictedObservationDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveRestrictedObservationDto,
-    _$WorkLeaveRestrictedObservationDto,
+    _$WorkLeaveRestrictedObservationDto
   ];
 
   @override
@@ -80,9 +78,8 @@ class _$WorkLeaveRestrictedObservationDtoSerializer
     yield r'direction';
     yield serializers.serialize(
       object.direction,
-      specifiedType: const FullType(
-        WorkLeaveRestrictedObservationDtoDirectionEnum,
-      ),
+      specifiedType:
+          const FullType(WorkLeaveRestrictedObservationDtoDirectionEnum),
     );
     yield r'work_date';
     yield serializers.serialize(
@@ -97,11 +94,9 @@ class _$WorkLeaveRestrictedObservationDtoSerializer
     WorkLeaveRestrictedObservationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +128,8 @@ class _$WorkLeaveRestrictedObservationDtoSerializer
         case r'direction':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WorkLeaveRestrictedObservationDtoDirectionEnum,
-            ),
+            specifiedType:
+                const FullType(WorkLeaveRestrictedObservationDtoDirectionEnum),
           ) as WorkLeaveRestrictedObservationDtoDirectionEnum;
           result.direction = valueDes;
           break;
@@ -184,10 +178,11 @@ class WorkLeaveRestrictedObservationDtoDirectionEnum extends EnumClass {
       _$workLeaveRestrictedObservationDtoDirectionEnum_OUT;
 
   static Serializer<WorkLeaveRestrictedObservationDtoDirectionEnum>
-  get serializer => _$workLeaveRestrictedObservationDtoDirectionEnumSerializer;
+      get serializer =>
+          _$workLeaveRestrictedObservationDtoDirectionEnumSerializer;
 
   const WorkLeaveRestrictedObservationDtoDirectionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<WorkLeaveRestrictedObservationDtoDirectionEnum> get values =>
       _$workLeaveRestrictedObservationDtoDirectionEnumValues;

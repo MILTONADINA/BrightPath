@@ -27,9 +27,9 @@ abstract class IctCustodyEventPageDto
 
   IctCustodyEventPageDto._();
 
-  factory IctCustodyEventPageDto([
-    void updates(IctCustodyEventPageDtoBuilder b),
-  ]) = _$IctCustodyEventPageDto;
+  factory IctCustodyEventPageDto(
+          [void updates(IctCustodyEventPageDtoBuilder b)]) =
+      _$IctCustodyEventPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctCustodyEventPageDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$IctCustodyEventPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctCustodyEventPageDto,
-    _$IctCustodyEventPageDto,
+    _$IctCustodyEventPageDto
   ];
 
   @override
@@ -58,9 +58,8 @@ class _$IctCustodyEventPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(IctCustodyEventViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(IctCustodyEventViewDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -75,11 +74,9 @@ class _$IctCustodyEventPageDtoSerializer
     IctCustodyEventPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -97,9 +94,8 @@ class _$IctCustodyEventPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IctCustodyEventViewDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(IctCustodyEventViewDto)]),
           ) as BuiltList<IctCustodyEventViewDto>;
           result.data.replace(valueDes);
           break;

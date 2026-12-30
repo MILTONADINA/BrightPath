@@ -8,6 +8,10 @@ import { SyncUpsertService } from './sync-upsert.service';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 // FR-007 / CTO 09:18 ordering rule: authorization and the school predicate run
 // BEFORE any base-version check. A record in another school answers the
@@ -69,7 +73,10 @@ describe('FR-007 school scope runs before the base-version check', () => {
       },
     );
     const prisma = withOperationDefaults(
-      { attendance_records: { findFirst: attendanceFindFirst } },
+      {
+        ...captureGrantStore(ANY_TEACHER_CAPTURE),
+        ...{ attendance_records: { findFirst: attendanceFindFirst } },
+      },
       roleRows,
     );
     const service = new SyncOperationService(
@@ -167,9 +174,14 @@ describe('FR-007 school scope runs before the base-version check', () => {
   it('FR-007: a new record created against a class in another school is refused with the identical 404', async () => {
     const prisma = withOperationDefaults(
       {
-        attendance_records: { findFirst: jest.fn().mockResolvedValue(null) },
-        classes: {
-          findFirst: jest.fn().mockResolvedValue({ organization_id: SCHOOL_B }),
+        ...captureGrantStore(ANY_TEACHER_CAPTURE),
+        ...{
+          attendance_records: { findFirst: jest.fn().mockResolvedValue(null) },
+          classes: {
+            findFirst: jest
+              .fn()
+              .mockResolvedValue({ organization_id: SCHOOL_B }),
+          },
         },
       },
       [{ role: 'teacher', organization_id: SCHOOL_A }],

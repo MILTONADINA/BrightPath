@@ -26,7 +26,11 @@ export class UniversityDepartmentsService {
         is_active: true,
         faculties: {
           tenant_id: tenantId,
-          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.read')),
+          ...(await tertiaryOrganizationWhere(
+            this.prisma,
+            context,
+            'department.read',
+          )),
         },
       },
       include: {
@@ -68,7 +72,11 @@ export class UniversityDepartmentsService {
         tenant_id: tenantId,
         faculties: {
           tenant_id: tenantId,
-          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.read')),
+          ...(await tertiaryOrganizationWhere(
+            this.prisma,
+            context,
+            'department.read',
+          )),
         },
       },
       include: {
@@ -120,7 +128,11 @@ export class UniversityDepartmentsService {
         tenant_id: tenantId,
         faculties: {
           tenant_id: tenantId,
-          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.write')),
+          ...(await tertiaryOrganizationWhere(
+            this.prisma,
+            context,
+            'department.write',
+          )),
         },
       },
       select: { id: true },

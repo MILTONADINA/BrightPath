@@ -22,8 +22,6 @@ const documented = (target: object): string[] =>
 const BASE_NO_2XX = [
   'post /api/v1/attendance/records',
   'get /api/v1/attendance/records/{id}',
-  'patch /api/v1/attendance/records/{id}',
-  'delete /api/v1/attendance/records/{id}',
   'get /api/v1/institution/junior-secondary/club-memberships',
   'get /api/v1/exams/student/{studentId}/seating',
 ];
@@ -45,6 +43,16 @@ const PAUSED_NO_2XX = [
   // Feature 26/54: the legacy client-path upload is always refused with 403
   // STORAGE.TRANSFER.LEGACY_UPLOAD_DISABLED; uploads use a NestJS reservation.
   'post /api/v1/storage/upload',
+  // Feature 60: the retention run refuses before any read with 503
+  // CONDUCT.RETENTION.CONCURRENCY_UNAVAILABLE until the per-tenant single-run
+  // guard exists, and the spec names no result fields, so no 2xx is published
+  // (gate 56 residuals B stopped documenting a success the build never sends).
+  // Remove this entry in the change that builds the guard and the run.
+  'post /api/v1/disciplinary/conduct/retention-runs',
+  // Feature 74 (O-74-3): provider data import is refusal-only in release 1
+  // (Promise<never>; the exchange.import.create grant set is empty) and the
+  // spec defines no import success body. Remove this entry when import is built.
+  'post /api/v1/exchange/imports',
 ];
 
 describe('read routes behind the assessment migration gate', () => {
@@ -118,15 +126,22 @@ describe('committed openapi.json success responses', () => {
    */
   const declaredRefusalOnly = (op: string): boolean => {
     const [method, path] = op.split(' ');
-    const operation = document.paths[path]?.[method as (typeof METHODS)[number]] as
-      | { responses?: Record<string, { description?: string }>; deprecated?: boolean; summary?: string }
+    const operation = document.paths[path]?.[
+      method as (typeof METHODS)[number]
+    ] as
+      | {
+          responses?: Record<string, { description?: string }>;
+          deprecated?: boolean;
+          summary?: string;
+        }
       | undefined;
     const responses = operation?.responses ?? {};
     const notFound = responses['404']?.description ?? '';
     // A retired legacy route (deprecated + "Retired:" summary) always refuses
     // with its declared 4xx; publishing a 2xx for it would be a false contract.
     const retired =
-      operation?.deprecated === true && /^Retired:/.test(operation.summary ?? '');
+      operation?.deprecated === true &&
+      /^Retired:/.test(operation.summary ?? '');
     return (
       '410' in responses ||
       /^(RELEASE\.OPERATION\.DISABLED|Disabled operation)/.test(notFound) ||
@@ -162,12 +177,37 @@ describe('committed openapi.json success responses', () => {
     expect(BASE_NO_2XX.filter((op) => !without2xx.includes(op))).toEqual([]);
   });
 
+  it('keeps the paused list tight: every entry publishes no 2xx and documents its typed refusal', () => {
+    // A typed refusal code such as CONTACT_FORM_PAUSED or RELEASE.OPERATION.DISABLED;
+    // the generic 401/403/503 boilerplate carries none.
+    const typedCode = /\b[A-Z][A-Z0-9]*(?:[._][A-Z0-9]+)+\b/;
+    const refusals = (op: string): string[] => {
+      const [method, path] = op.split(' ');
+      const operation = document.paths[path]?.[
+        method as (typeof METHODS)[number]
+      ] as { responses?: Record<string, { description?: string }> } | undefined;
+      return Object.entries(operation?.responses ?? {})
+        .filter(([code]) => /^[45]/.test(code))
+        .filter(([, response]) => typedCode.test(response.description ?? ''))
+        .map(([code]) => code);
+    };
+    // An entry whose route gained a 2xx (or left the contract) must be removed.
+    expect(PAUSED_NO_2XX.filter((op) => !without2xx.includes(op))).toEqual([]);
+    // An entry that no longer says why nothing succeeds is a silent lie.
+    expect(PAUSED_NO_2XX.filter((op) => refusals(op).length === 0)).toEqual([]);
+  });
+
   it('documents the paused contact route as 503 CONTACT_FORM_PAUSED with no 2xx', () => {
     const contact = document.paths['/api/v1/contact'].post;
-    const responses = (contact?.responses ?? {}) as Record<string, { description?: string }>;
+    const responses = (contact?.responses ?? {}) as Record<
+      string,
+      { description?: string }
+    >;
     expect(Object.keys(responses)).toContain('503');
     expect(responses['503'].description).toContain('CONTACT_FORM_PAUSED');
-    expect(without2xx).toEqual(expect.arrayContaining(['post /api/v1/contact']));
+    expect(without2xx).toEqual(
+      expect.arrayContaining(['post /api/v1/contact']),
+    );
   });
 
   it('documents the reachable 404 but no write-only 409 on GET grade detail', () => {

@@ -17,9 +17,11 @@ import {
   type TertiaryIncidentKind,
   type TertiaryIntegrityIncident,
 } from '@/lib/api/tertiary-exams-results';
-import { asExamError, ExamEmptyState, ExamErrorAlert, ExamLoadingSkeleton } from './ExamScreenStates';
+import { ExamEmptyState, ExamErrorAlert, ExamLoadingSkeleton } from './ExamScreenStates';
+import { asExamError } from './ExamScreenStates.helpers';
 import { ResultsIntentButton } from './ResultsIntentButton';
 import { isUuid } from './results-state';
+import { incidentStatusLabel } from './CustodyIntegrityTab.helpers';
 
 const KIND_LABEL: Record<TertiaryIncidentKind, string> = {
   suspicion: 'Integrity suspicion',
@@ -27,12 +29,6 @@ const KIND_LABEL: Record<TertiaryIncidentKind, string> = {
   learner_substitution: 'Learner substitution attempt',
   exam_version_substitution: 'Exam version substitution attempt',
 };
-
-export function incidentStatusLabel(status: string): string {
-  if (status === 'suspected') return 'Suspicion under review (not a finding)';
-  if (status === 'denied') return 'Substitution refused';
-  return 'Status not recognised';
-}
 
 export function CustodyIntegrityTab() {
   const [timetableId, setTimetableId] = useState('');
@@ -68,7 +64,7 @@ export function CustodyIntegrityTab() {
       </Alert>
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems="flex-start">
         <TextField label="Exam slot id" value={timetableId} onChange={(e) => setTimetableId(e.target.value)} size="small" />
-        <Button variant="outlined" onClick={load} disabled={!isUuid(timetableId) || loading}>
+        <Button variant="outlined" onClick={() => { void load(); }} disabled={!isUuid(timetableId) || loading}>
           Load incidents
         </Button>
       </Stack>

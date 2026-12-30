@@ -8,7 +8,7 @@ import 'package:brightpath/features/security_trust/biometric_outcome_view.dart';
 import 'package:brightpath/features/security_trust/biometric_unlock_policy.dart';
 import 'package:brightpath/features/security_trust/device_integrity_notice_card.dart';
 import 'package:brightpath/features/security_trust/security_trust_copy.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _host(Widget child) => MaterialApp(

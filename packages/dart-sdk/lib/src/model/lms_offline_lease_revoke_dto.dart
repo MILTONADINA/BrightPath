@@ -27,9 +27,9 @@ abstract class LmsOfflineLeaseRevokeDto
 
   LmsOfflineLeaseRevokeDto._();
 
-  factory LmsOfflineLeaseRevokeDto([
-    void updates(LmsOfflineLeaseRevokeDtoBuilder b),
-  ]) = _$LmsOfflineLeaseRevokeDto;
+  factory LmsOfflineLeaseRevokeDto(
+          [void updates(LmsOfflineLeaseRevokeDtoBuilder b)]) =
+      _$LmsOfflineLeaseRevokeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsOfflineLeaseRevokeDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$LmsOfflineLeaseRevokeDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsOfflineLeaseRevokeDto,
-    _$LmsOfflineLeaseRevokeDto,
+    _$LmsOfflineLeaseRevokeDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$LmsOfflineLeaseRevokeDtoSerializer
     LmsOfflineLeaseRevokeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

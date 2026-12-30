@@ -63,7 +63,12 @@ describe('FR-004 integrity evidence in the manifest', () => {
   });
 
   it('detects a forged manifest head or count', () => {
-    expect(auditManifestIntact({ ...manifest, head_hash: 'f'.repeat(64) }, testVerify)).toBe(false);
+    expect(
+      auditManifestIntact(
+        { ...manifest, head_hash: 'f'.repeat(64) },
+        testVerify,
+      ),
+    ).toBe(false);
     const opts = {
       chainScope: TEST_TENANT,
       mode: 'ARTIFACT' as const,
@@ -72,15 +77,31 @@ describe('FR-004 integrity evidence in the manifest', () => {
       expectedHeadHash: 'f'.repeat(64),
       verifySignature: testVerify,
     };
-    expect(verifyAuditChain(chain, opts)).toMatchObject({ status: 'BROKEN', break_class: 'MANIFEST_MISMATCH' });
+    expect(verifyAuditChain(chain, opts)).toMatchObject({
+      status: 'BROKEN',
+      break_class: 'MANIFEST_MISMATCH',
+    });
   });
 
   it('rejects a fact from another chain scope spliced into the artifact', () => {
     const foreign = buildTestChain(4, '22222222-2222-4222-8222-222222222222');
-    const spliced = [chain[0], { ...foreign[1], prev_hash: chain[0].event_hash }, ...chain.slice(2)];
+    const spliced = [
+      chain[0],
+      { ...foreign[1], prev_hash: chain[0].event_hash },
+      ...chain.slice(2),
+    ];
     expect(
-      verifyAuditChain(spliced, { chainScope: TEST_TENANT, mode: 'ARTIFACT', expectedFirstSequence: 1, verifySignature: testVerify }),
-    ).toMatchObject({ status: 'BROKEN', break_class: 'INSERTION', sequence: 2 });
+      verifyAuditChain(spliced, {
+        chainScope: TEST_TENANT,
+        mode: 'ARTIFACT',
+        expectedFirstSequence: 1,
+        verifySignature: testVerify,
+      }),
+    ).toMatchObject({
+      status: 'BROKEN',
+      break_class: 'INSERTION',
+      sequence: 2,
+    });
   });
 });
 
@@ -113,14 +134,21 @@ describe('FR-004 platform chain integrity evidence', () => {
         sequence: s,
         prev_hash: prev,
       };
-      row.event_hash = computeAuditEventHash(prev, auditFactHashInput(row as never, s));
+      row.event_hash = computeAuditEventHash(
+        prev,
+        auditFactHashInput(row as never, s),
+      );
       prev = row.event_hash;
       rows.push(row);
     }
     return rows;
   }
 
-  function world(rows: Row[], headSequence = rows.length, checkpointThrough = rows.length) {
+  function world(
+    rows: Row[],
+    headSequence = rows.length,
+    checkpointThrough = rows.length,
+  ) {
     const head = rows[headSequence - 1];
     const body = {
       chain_scope: 'platform',
@@ -129,11 +157,19 @@ describe('FR-004 platform chain integrity evidence', () => {
       created_at: CREATED,
     };
     const signature = testSign(checkpointSigningPayload(body));
-    const held = new Map([[`platform:${checkpointThrough}`, JSON.stringify({ ...body, signature, key_ref: 'k1' })]]);
+    const held = new Map([
+      [
+        `platform:${checkpointThrough}`,
+        JSON.stringify({ ...body, signature, key_ref: 'k1' }),
+      ],
+    ]);
     const pages: unknown[][] = [];
     const prisma = {
       audit_chain_heads: {
-        findFirst: jest.fn().mockResolvedValue({ last_sequence: BigInt(headSequence), last_hash: head.event_hash }),
+        findFirst: jest.fn().mockResolvedValue({
+          last_sequence: BigInt(headSequence),
+          last_hash: head.event_hash,
+        }),
       },
       audit_chain_checkpoints: {
         findFirst: jest.fn().mockResolvedValue({
@@ -147,22 +183,56 @@ describe('FR-004 platform chain integrity evidence', () => {
       },
       $queryRaw: jest.fn((s: TemplateStringsArray, ...v: unknown[]) => {
         pages.push([s.join('?'), ...v]);
-        const [, , from, through, limit] = v as [unknown, string, number, number, number];
-        return Promise.resolve(rows.filter((r) => r.sequence >= from && r.sequence <= through).slice(0, limit));
+        const [, , from, through, limit] = v as [
+          unknown,
+          string,
+          number,
+          number,
+          number,
+        ];
+        return Promise.resolve(
+          rows
+            .filter((r) => r.sequence >= from && r.sequence <= through)
+            .slice(0, limit),
+        );
       }),
     };
     const signer = { keyRef: 'k1', sign: testSign, verify: testVerify };
-    const mirror = { put: jest.fn(), get: jest.fn(async (scope: string, seq: number) => held.get(`${scope}:${seq}`) ?? null) };
-    return { prisma: prisma as unknown as PrismaService, raw: prisma, signer, mirror, held, pages };
+    const mirror = {
+      put: jest.fn(),
+      get: jest.fn(
+        async (scope: string, seq: number) =>
+          held.get(`${scope}:${seq}`) ?? null,
+      ),
+    };
+    return {
+      prisma: prisma as unknown as PrismaService,
+      raw: prisma,
+      signer,
+      mirror,
+      held,
+      pages,
+    };
   }
 
   it('verifies an intact platform chain against the mirrored checkpoint with platform-only predicates', async () => {
     const w = world(platformChain(4));
-    const out = await verifyPlatformLiveRange(w.prisma, w.signer, w.mirror, 1, 100);
+    const out = await verifyPlatformLiveRange(
+      w.prisma,
+      w.signer,
+      w.mirror,
+      1,
+      100,
+    );
     expect(out.result).toMatchObject({ status: 'VERIFIED', fact_count: 4 });
     expect(out.range).toEqual({ from: 1, through: 4 });
-    expect(w.raw.audit_chain_heads.findFirst.mock.calls[0][0].where).toEqual({ chain_scope: 'platform', tenant_id: null });
-    expect(w.raw.audit_chain_checkpoints.findFirst.mock.calls[0][0].where).toEqual({ chain_scope: 'platform', tenant_id: null });
+    expect(w.raw.audit_chain_heads.findFirst.mock.calls[0][0].where).toEqual({
+      chain_scope: 'platform',
+      tenant_id: null,
+    });
+    expect(
+      w.raw.audit_chain_checkpoints.findFirst.mock.calls[0][0].where,
+    ).toEqual({ chain_scope: 'platform', tenant_id: null });
     expect(String(w.pages[0][0])).toContain('public.platform_audit_log');
     expect(String(w.pages[0][0])).toContain('chain_scope =');
     expect(w.pages[0][2]).toBe('platform');
@@ -172,22 +242,58 @@ describe('FR-004 platform chain integrity evidence', () => {
     const rows = platformChain(4);
     rows[2] = { ...rows[2], changes: { op: 'forged' } };
     const w = world(rows);
-    const out = await verifyPlatformLiveRange(w.prisma, w.signer, w.mirror, 1, 100);
-    expect(out.result).toMatchObject({ status: 'BROKEN', break_class: 'MUTATION', sequence: 3 });
+    const out = await verifyPlatformLiveRange(
+      w.prisma,
+      w.signer,
+      w.mirror,
+      1,
+      100,
+    );
+    expect(out.result).toMatchObject({
+      status: 'BROKEN',
+      break_class: 'MUTATION',
+      sequence: 3,
+    });
   });
 
   it('detects deletion inside the range and a rollback behind the checkpoint', async () => {
     const rows = platformChain(5);
     const gap = world(rows.filter((r) => r.sequence !== 3));
-    gap.raw.audit_chain_heads.findFirst.mockResolvedValue({ last_sequence: BigInt(5), last_hash: rows[4].event_hash });
-    expect((await verifyPlatformLiveRange(gap.prisma, gap.signer, gap.mirror, 1, 100)).result).toMatchObject({
+    gap.raw.audit_chain_heads.findFirst.mockResolvedValue({
+      last_sequence: BigInt(5),
+      last_hash: rows[4].event_hash,
+    });
+    expect(
+      (
+        await verifyPlatformLiveRange(
+          gap.prisma,
+          gap.signer,
+          gap.mirror,
+          1,
+          100,
+        )
+      ).result,
+    ).toMatchObject({
       status: 'BROKEN',
       break_class: 'DELETION',
       sequence: 3,
     });
     const rolled = world(rows, 5, 5);
-    rolled.raw.audit_chain_heads.findFirst.mockResolvedValue({ last_sequence: BigInt(3), last_hash: rows[2].event_hash });
-    expect((await verifyPlatformLiveRange(rolled.prisma, rolled.signer, rolled.mirror, 1, 100)).result).toMatchObject({
+    rolled.raw.audit_chain_heads.findFirst.mockResolvedValue({
+      last_sequence: BigInt(3),
+      last_hash: rows[2].event_hash,
+    });
+    expect(
+      (
+        await verifyPlatformLiveRange(
+          rolled.prisma,
+          rolled.signer,
+          rolled.mirror,
+          1,
+          100,
+        )
+      ).result,
+    ).toMatchObject({
       status: 'BROKEN',
       break_class: 'ROLLBACK',
       sequence: 4,
@@ -197,7 +303,10 @@ describe('FR-004 platform chain integrity evidence', () => {
   it('treats a missing or different independent checkpoint copy as CHECKPOINT_INVALID', async () => {
     const w = world(platformChain(3));
     w.held.clear();
-    expect((await verifyPlatformLiveRange(w.prisma, w.signer, w.mirror, 1, 100)).result).toMatchObject({
+    expect(
+      (await verifyPlatformLiveRange(w.prisma, w.signer, w.mirror, 1, 100))
+        .result,
+    ).toMatchObject({
       status: 'BROKEN',
       break_class: 'CHECKPOINT_INVALID',
     });

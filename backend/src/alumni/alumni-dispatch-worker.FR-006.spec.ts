@@ -1,4 +1,10 @@
-import { APPROVER, T, activeConsent, newsletterRow, setup } from './alumni-dispatch-worker-fixture.spec-helper';
+import {
+  APPROVER,
+  T,
+  activeConsent,
+  newsletterRow,
+  setup,
+} from './alumni-dispatch-worker-fixture.spec-helper';
 
 /**
  * FR-006 (BP-BLUEPRINT-0722-001): a purpose or recipient permission withdrawn
@@ -16,11 +22,19 @@ describe('FR-006 withdrawal before queued dispatch denies the stale message', ()
     expect(models.alumni_newsletter_dispatches.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ id: 'd1', status: 'QUEUED' }),
-        data: expect.objectContaining({ status: 'DROPPED', dropped_reason: 'consent_withdrawn' }),
+        data: expect.objectContaining({
+          status: 'DROPPED',
+          dropped_reason: 'consent_withdrawn',
+        }),
       }),
     );
     expect(audit.logAwait).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: T, userId: APPROVER, resourceType: 'alumni.dispatch.dropped', resourceId: 'd1' }),
+      expect.objectContaining({
+        tenantId: T,
+        userId: APPROVER,
+        resourceType: 'alumni.dispatch.dropped',
+        resourceId: 'd1',
+      }),
       expect.objectContaining({ tx: expect.anything() }),
     );
     expect(deliver).not.toHaveBeenCalled();
@@ -32,7 +46,9 @@ describe('FR-006 withdrawal before queued dispatch denies the stale message', ()
     const summary = await run();
     expect(summary).toMatchObject({ dropped: 1, sent: 0 });
     expect(models.alumni_newsletter_dispatches.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ dropped_reason: 'consent_missing' }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({ dropped_reason: 'consent_missing' }),
+      }),
     );
     expect(deliver).not.toHaveBeenCalled();
   });
@@ -54,7 +70,9 @@ describe('FR-006 withdrawal before queued dispatch denies the stale message', ()
     models.alumni_purpose_consents.findFirst.mockResolvedValue(
       activeConsent({ withdrawn_at: new Date('2026-11-10T11:00:00Z') }),
     );
-    models.alumni_newsletter_dispatches.updateMany.mockResolvedValue({ count: 0 });
+    models.alumni_newsletter_dispatches.updateMany.mockResolvedValue({
+      count: 0,
+    });
     const summary = await run();
     expect(summary).toMatchObject({ dropped: 0, skipped: 1 });
     expect(audit.logAwait).not.toHaveBeenCalledWith(

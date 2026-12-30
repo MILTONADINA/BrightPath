@@ -126,11 +126,6 @@ describe('AirtelMoneyPaymentDialog', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<AirtelMoneyPaymentDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows the dialog title', () => {
     wrap(<AirtelMoneyPaymentDialog {...defaultProps} />);
     expect(screen.getByText('Airtel Money Payment')).toBeInTheDocument();

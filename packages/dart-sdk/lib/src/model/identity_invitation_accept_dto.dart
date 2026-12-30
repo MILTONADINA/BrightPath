@@ -26,9 +26,9 @@ abstract class IdentityInvitationAcceptDto
 
   IdentityInvitationAcceptDto._();
 
-  factory IdentityInvitationAcceptDto([
-    void updates(IdentityInvitationAcceptDtoBuilder b),
-  ]) = _$IdentityInvitationAcceptDto;
+  factory IdentityInvitationAcceptDto(
+          [void updates(IdentityInvitationAcceptDtoBuilder b)]) =
+      _$IdentityInvitationAcceptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityInvitationAcceptDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$IdentityInvitationAcceptDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityInvitationAcceptDto,
-    _$IdentityInvitationAcceptDto,
+    _$IdentityInvitationAcceptDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$IdentityInvitationAcceptDtoSerializer
     IdentityInvitationAcceptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

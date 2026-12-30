@@ -22,14 +22,16 @@ export class AlumniOutcomesGeographyQueryDto {
 
   @ApiProperty({
     enum: GEOGRAPHY_LEVELS,
-    description: 'CITY and PRECISE are accepted only to be refused with a typed code',
+    description:
+      'CITY and PRECISE are accepted only to be refused with a typed code',
   })
   @IsIn(GEOGRAPHY_LEVELS)
   level!: (typeof GEOGRAPHY_LEVELS)[number];
 
   @ApiPropertyOptional({
     maxLength: 100,
-    description: 'Precomputed intersecting-filter key (for example an industry); judged by its own size',
+    description:
+      'Precomputed intersecting-filter key (for example an industry); judged by its own size',
   })
   @IsOptional()
   @IsString()
@@ -42,7 +44,10 @@ export class AlumniOutcomesCreateChapterDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'One intent per chapter creation' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'One intent per chapter creation',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -55,11 +60,16 @@ export class AlumniOutcomesCreateChapterDto {
   @IsIn(['COUNTRY', 'REGION'])
   region_level!: 'COUNTRY' | 'REGION';
 
-  @ApiProperty({ maxLength: 20, description: 'ISO 3166 country or subdivision code' })
+  @ApiProperty({
+    maxLength: 20,
+    description: 'ISO 3166 country or subdivision code',
+  })
   @Matches(/^[A-Z]{2}(-[A-Z0-9]{1,3})?$/)
   region_code!: string;
 
-  @ApiProperty({ description: 'International chapter (outside the school country)' })
+  @ApiProperty({
+    description: 'International chapter (outside the school country)',
+  })
   @IsBoolean()
   international!: boolean;
 
@@ -79,7 +89,10 @@ export class AlumniOutcomesApproveChapterDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ maxLength: 200, description: 'Separate approval record reference' })
+  @ApiProperty({
+    maxLength: 200,
+    description: 'Separate approval record reference',
+  })
   @IsString()
   @Length(1, 200)
   approval_ref!: string;
@@ -98,7 +111,10 @@ export class AlumniOutcomesChapterListQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Keyset cursor (last id)' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Keyset cursor (last id)',
+  })
   @IsOptional()
   @IsUUID()
   after?: string;

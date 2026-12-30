@@ -46,7 +46,9 @@ function prismaFor(gradeId: string | null, enrolledGrade?: string) {
     tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
     // US-19.2: preflight resolves the published version covering the fee.
     ...publishedFeeVersions({
-      lines: [{ feeStructureId: 'fee-1', name: 'Grade tuition', amount: '100.00' }],
+      lines: [
+        { feeStructureId: 'fee-1', name: 'Grade tuition', amount: '100.00' },
+      ],
     }),
   } as never;
 }

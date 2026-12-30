@@ -75,11 +75,6 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('AcademicDataManager', () => {
   it('INV-TRUTH-001: distinguishes an academic outage from empty years', () => { academicState.error = new Error('offline'); wrap(<AcademicDataManager />); expect(screen.getByTestId('errorstate')).toBeTruthy(); expect(screen.queryByText('Academic Years')).toBeNull(); academicState.error = null; });
-  it('renders without crashing', () => {
-    const { container } = wrap(<AcademicDataManager />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the Decimal duration_years value returned for programs', () => {
     wrap(<AcademicDataManager />);
 

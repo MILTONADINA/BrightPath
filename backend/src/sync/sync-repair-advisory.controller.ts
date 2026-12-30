@@ -19,6 +19,7 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SyncRepairAdvisoryDto } from './dto/sync-repair-advisory.dto';
+import { SyncRepairAdvisoryView } from './dto/sync-response.dto';
 import {
   SyncRepairAdvisoryResult,
   SyncRepairAdvisoryService,
@@ -39,7 +40,11 @@ export class SyncRepairAdvisoryController {
     summary:
       'Acknowledge a client repair/reset with the disclosed unsynced count and recovery point',
   })
-  @ApiResponse({ status: 201, description: 'First (or replayed) advisory' })
+  @ApiResponse({
+    status: 201,
+    type: SyncRepairAdvisoryView,
+    description: 'First (or replayed) advisory',
+  })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({
     status: 409,

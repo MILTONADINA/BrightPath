@@ -18,16 +18,16 @@ export function effectHarness(
   const match = (r: Record<string, unknown>, w: Record<string, unknown>) =>
     Object.entries(w).every(([k, v]) => r[k] === v);
   const base = {
-    user_roles: { findMany: jest.fn(async () => roles) },
+    user_roles: { findMany: jest.fn(() => Promise.resolve(roles)) },
     api_replay_external_effects: {
-      create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
         if (
           effects.some(
             (e) =>
               e.tenant_id === data.tenant_id && e.intent_id === data.intent_id,
           )
         ) {
-          throw new Error('unique(tenant_id, intent_id)');
+          return Promise.reject(new Error('unique(tenant_id, intent_id)'));
         }
         const row = {
           id: `effect-${effects.length + 1}`,
@@ -35,14 +35,13 @@ export function effectHarness(
           ...data,
         };
         effects.push(row);
-        return { id: row.id };
+        return Promise.resolve({ id: row.id });
       }),
-      findFirst: jest.fn(
-        async ({ where }: { where: Record<string, unknown> }) =>
-          effects.find((e) => match(e, where)) ?? null,
+      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+        Promise.resolve(effects.find((e) => match(e, where)) ?? null),
       ),
       updateMany: jest.fn(
-        async ({
+        ({
           where,
           data,
         }: {
@@ -51,13 +50,15 @@ export function effectHarness(
         }) => {
           const hits = effects.filter((e) => match(e, where));
           hits.forEach((e) => Object.assign(e, data));
-          return { count: hits.length };
+          return Promise.resolve({ count: hits.length });
         },
       ),
     },
     api_replay_effect_events: {
-      create: jest.fn(async ({ data }: { data: { event: string } }) => {
+      create: jest.fn(({ data }: { data: { event: string } }) => {
         events.push(data.event);
+
+        return Promise.resolve();
       }),
     },
   };
@@ -67,16 +68,20 @@ export function effectHarness(
     ),
   });
   const provider = {
-    initiate: jest.fn(async () => ({ reference: 'sandbox-ref' })),
-    status: jest.fn(async (): Promise<ProviderEffectStatus> => 'CONFIRMED'),
+    initiate: jest.fn(() => Promise.resolve({ reference: 'sandbox-ref' })),
+    status: jest.fn((): Promise<ProviderEffectStatus> =>
+      Promise.resolve('CONFIRMED'),
+    ),
   };
   const headroom = {
-    reserve: jest.fn(async () =>
-      opts.headroom === undefined ? 'headroom-1' : opts.headroom,
+    reserve: jest.fn(() =>
+      Promise.resolve(
+        opts.headroom === undefined ? 'headroom-1' : opts.headroom,
+      ),
     ),
   };
   const profile = {
-    isOperationEnabled: jest.fn(async () => opts.profile ?? true),
+    isOperationEnabled: jest.fn(() => Promise.resolve(opts.profile ?? true)),
   };
   const service = new ApiReplayEffectBoundaryService(
     prisma as never,

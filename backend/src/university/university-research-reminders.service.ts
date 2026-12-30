@@ -24,6 +24,7 @@ import {
   type ResearchReminderProvider,
 } from './research-reminder-provider';
 import type { CreateReminderDto } from './dto/university-research-reminders.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -128,7 +129,7 @@ export class UniversityResearchReminderService {
           created_by: userId,
         },
       });
-      await tx.audit_logs.create({
+      await writeAuditWithFact(tx, {
         data: {
           tenant_id: tenantId,
           user_id: userId,
@@ -171,10 +172,14 @@ export class UniversityResearchReminderService {
     }
     return this.prisma.$transaction(async (tx: Db) => {
       const updated = await tx.research_reminders.update({
-        where: { id: reminderId },
+        where: {
+          id: reminderId,
+          tenant_id: context.tenantId,
+          organization_id: organizationId,
+        },
         data: { delivery_state: state },
       });
-      await tx.audit_logs.create({
+      await writeAuditWithFact(tx, {
         data: {
           tenant_id: context.tenantId,
           user_id: context.userId,

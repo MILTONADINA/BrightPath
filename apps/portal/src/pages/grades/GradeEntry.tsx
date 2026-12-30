@@ -14,6 +14,9 @@
  * cap is refused, never silently shortened: a submission needs the complete
  * cohort. The assessment read only supplies the display name, and its failure
  * never blocks entry.
+ *
+ * The teacher picks from their own assigned assessments (BP-GRADE-DRAFT-001);
+ * the typed id stays for records that list does not hold.
  */
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -29,19 +32,38 @@ import { fetchAssessmentById } from '@/lib/api/grades/assessments';
 import { fetchGradeDraftCohort } from '@/lib/api/academic-publication/grade-drafts';
 import { GradeLifecycleEntry } from '@/components/grades/lifecycle-entry/GradeLifecycleEntry';
 import { resolveBulkDraftAvailability } from '@/components/grades/lifecycle-entry/bulk-draft-availability';
-import { toExactMaximum, type LifecycleLearner } from '@/components/grades/lifecycle-entry/grade-entry-model';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  AssignedAssessmentPicker,
+  type PickedAssessment,
+} from '@/components/grades/lifecycle-entry/AssignedAssessmentPicker';
+import {
+  toExactMaximum,
+  type LifecycleLearner,
+} from '@/components/grades/lifecycle-entry/grade-entry-model';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function GradeEntry() {
   const [assessmentInput, setAssessmentInput] = useState('');
   const [assessmentId, setAssessmentId] = useState('');
+  const [picked, setPicked] = useState<PickedAssessment | null>(null);
+  const guardedLeave = useGuardedLeave();
+  const organizationId = useAuth().getCurrentOrganizationId();
+  const pickedName = picked?.id === assessmentId ? picked?.label : undefined;
+  const openAssessment = (nextAssessmentId: string) => {
+    if (nextAssessmentId !== assessmentId) {
+      void guardedLeave(async () => setAssessmentId(nextAssessmentId));
+    }
+  };
   const inputValid = UUID_PATTERN.test(assessmentInput.trim());
 
   const assessment = useQuery({
     queryKey: ['academic-publication', 'grade-entry-assessment', assessmentId],
     queryFn: () => fetchAssessmentById(assessmentId),
-    enabled: assessmentId !== '',
+    // A picked definition already has its name, and this legacy read does not hold it.
+    enabled: assessmentId !== '' && pickedName === undefined,
   });
   const cohort = useQuery({
     queryKey: ['academic-publication', 'grade-draft-cohort', assessmentId],
@@ -58,7 +80,7 @@ export default function GradeEntry() {
         learnerId: learner.learner_id,
         label: learner.label,
       })),
-    [cohort.data],
+    [cohort.data]
   );
   const maxValue = toExactMaximum(cohort.data?.max_value);
   const bulkAvailability = resolveBulkDraftAvailability(null);
@@ -67,9 +89,11 @@ export default function GradeEntry() {
     if (!assessmentId) {
       return (
         <Paper variant="outlined" sx={{ py: 6, textAlign: 'center' }}>
-          <Typography component="h2" variant="h6">Choose an assessment</Typography>
+          <Typography component="h2" variant="h6">
+            Choose an assessment
+          </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Enter the assessment to draft and submit grades for its current roster.
+            Pick one of your assessments to draft and submit grades for its current roster.
           </Typography>
         </Paper>
       );
@@ -104,7 +128,7 @@ export default function GradeEntry() {
       <GradeLifecycleEntry
         key={assessmentId}
         assessmentId={assessmentId}
-        assessmentName={assessment.data?.name ?? 'Assessment'}
+        assessmentName={pickedName ?? assessment.data?.name ?? 'Assessment'}
         maxValue={maxValue}
         learners={learners}
         latestVersions={cohort.data?.latest_versions ?? []}
@@ -118,12 +142,22 @@ export default function GradeEntry() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Grade Entry" description="Draft grades and submit them for review" />
+      {organizationId && (
+        <AssignedAssessmentPicker
+          organizationId={organizationId}
+          selectedId={assessmentId}
+          onPick={(assessmentPicked) => {
+            setPicked(assessmentPicked);
+            openAssessment(assessmentPicked.id);
+          }}
+        />
+      )}
       <Box
         component="form"
         sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}
         onSubmit={(event) => {
           event.preventDefault();
-          if (inputValid) setAssessmentId(assessmentInput.trim());
+          if (inputValid) openAssessment(assessmentInput.trim());
         }}
       >
         <TextField

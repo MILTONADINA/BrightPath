@@ -1,0 +1,615 @@
+{
+  "verdict": "DONE",
+  "authority": "DRAFT - NOT SIGNED",
+  "scope": "Bounded pass-2 metadata/pin repair and handover disposition only. Not code convergence, release admission, canonical backend coverage or live proof.",
+  "branch": "feature/catalogue-owner-pass1-20261221",
+  "base_commit": "d1f49ce14ae36c90ac4731539ae2c206cb675b54",
+  "inherited_base": "7f92c3c9d43ec8bbc4dce826f84792519215db7b",
+  "commits": [
+    {
+      "ref": "the single commit containing this report",
+      "id_resolution": "git log -1 --format=%H -- docs/evidence/catalogue-owner-pass2-20261222-report.json",
+      "message": "fix(catalogue): classify five omitted actors and stale pins; census and owner regressions pass"
+    }
+  ],
+  "files": [
+    "backend/src/common/separation-of-duty.census.spec.ts",
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs",
+    "scripts/run-preflight-g3-4-postgres.mjs",
+    "docs/evidence/catalogue-owner-pass2-measure-20261222.mjs",
+    "docs/evidence/catalogue-owner-pass2-20261222-report.json"
+  ],
+  "census": [
+    {
+      "id": "identity.self.roles.read",
+      "requirement_id": "BP-SESSION-CREATE-001",
+      "single_actor": "yes",
+      "lines_cited": [
+        "features/feature-42-web-native-credentials.md:100,174-179",
+        "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md:94"
+      ],
+      "why": "Own live session authority read, not a grant change or approval.",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts --maxWorkers=2",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "id": "identity.self.password_status.read",
+      "requirement_id": "BP-SESSION-CREATE-001",
+      "single_actor": "yes",
+      "lines_cited": [
+        "features/feature-42-web-native-credentials.md:100,174-179",
+        "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md:94"
+      ],
+      "why": "Own password-change gate read, not a password ceremony.",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts --maxWorkers=2",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "id": "platform.tenant.restrict",
+      "requirement_id": "BP-TENANT-RESTRICT-001",
+      "single_actor": "yes",
+      "lines_cited": [
+        "features/feature-36-tenancy-lifecycle.md:99,199,228",
+        "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md:89"
+      ],
+      "why": "Operator with its own tenant.restrict grant and fresh elevation; no requirement for a second approving principal.",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts --maxWorkers=2",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "id": "platform.tenant.restriction_lift",
+      "requirement_id": "BP-TENANT-RESTRICT-001",
+      "single_actor": "yes",
+      "lines_cited": [
+        "features/feature-36-tenancy-lifecycle.md:99,199,229",
+        "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md:89"
+      ],
+      "why": "Separate transition and tenant.restrict.lift capability, not a distinct principal. The commercial-offer second-operator rule at feature-36:236 does not govern restriction/lift.",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts --maxWorkers=2",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "id": "operations.signal.journey.read",
+      "requirement_id": "BP-OPS-SIGNAL-001",
+      "single_actor": "yes",
+      "lines_cited": [
+        "features/feature-08-cohort-profiles.md:74,154,185-186",
+        "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md:133"
+      ],
+      "why": "Read the redacted aggregate, not approve a signal inventory or author/approve a manifest. Feature-08:157 concerns manifest duties, not this read.",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts --maxWorkers=2",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    }
+  ],
+  "pins": [
+    {
+      "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs",
+      "old": 170,
+      "new": 175,
+      "command": "node docs/evidence/catalogue-owner-pass2-measure-20261222.mjs",
+      "evidence_log_line": "PIN supabase/migrations/tests/preflight-g3-4.helper.mjs operations=175 tables=307 measured_operations=175",
+      "tables_unchanged": 307
+    },
+    {
+      "file": "scripts/run-preflight-g3-4-postgres.mjs",
+      "old": 170,
+      "new": 175,
+      "command": "node docs/evidence/catalogue-owner-pass2-measure-20261222.mjs",
+      "evidence_log_line": "PIN scripts/run-preflight-g3-4-postgres.mjs operations=175 tables=308 measured_operations=175",
+      "tables_unchanged": 308
+    }
+  ],
+  "measurement": {
+    "command": "node docs/evidence/catalogue-owner-pass2-measure-20261222.mjs",
+    "evidence_log_line": "MEASURED release_catalogue_operations=175 method=loadCatalogueEntries",
+    "method": "Repository checker loader, read-only; no generated file written.",
+    "table_census": "Not measured: retained inventory lacks asset quarantine, so censusSources refuses before counting tables. Preserve 307/308 pins rather than guess or lower either one; orchestrator must measure after canonical refresh."
+  },
+  "tests": [
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts --maxWorkers=2",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-own-catalogue-1221",
+      "runs": 1,
+      "exit_code": 0,
+      "last_line": "Ran all test suites matching src/common/separation-of-duty.census.spec.ts.",
+      "result_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/release-catalogue/release-catalogue-list-paging.census.spec.ts --maxWorkers=2",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-own-catalogue-1221",
+      "runs": 1,
+      "exit_code": 1,
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest src/release-catalogue/release-catalogue-list-paging.census.spec.ts --maxWorkers=2",
+      "result_line": "Tests:       1 failed, 16 passed, 17 total",
+      "classification": "INHERITED: reproduced on 7f92c3c9d4",
+      "failure_line": "    +   \"GET /api/v1/attendance/configured-sessions: NO_MODE\","
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 /Users/milton/Projects/BrightPath-runtime/work/w-own-catalogue-1221/backend/node_modules/.bin/jest src/release-catalogue/release-catalogue-list-paging.census.spec.ts --maxWorkers=2",
+      "cwd": "/Users/milton/.hermes/cache/scratch/catalogue-owner-pass2-base.kjWZPz/backend",
+      "runs": 1,
+      "exit_code": 1,
+      "last_line": "Ran all test suites matching src/release-catalogue/release-catalogue-list-paging.census.spec.ts.",
+      "result_line": "Tests:       1 failed, 16 passed, 17 total",
+      "classification": "7f92c3c9d4 archived base",
+      "failure_line": "    +   \"GET /api/v1/attendance/configured-sessions: NO_MODE\","
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/release-authority/production-mode-admission-census.spec.ts --maxWorkers=2",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-own-catalogue-1221",
+      "runs": 1,
+      "exit_code": 1,
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest src/release-authority/production-mode-admission-census.spec.ts --maxWorkers=2",
+      "result_line": "Tests:       3 failed, 3 total",
+      "classification": "INHERITED: reproduced on 7f92c3c9d4",
+      "failure_line": "    missing build operation asset.stock.lot.quarantine_expired"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 /Users/milton/Projects/BrightPath-runtime/work/w-own-catalogue-1221/backend/node_modules/.bin/jest src/release-authority/production-mode-admission-census.spec.ts --maxWorkers=2",
+      "cwd": "/Users/milton/.hermes/cache/scratch/catalogue-owner-pass2-base.kjWZPz/backend",
+      "runs": 1,
+      "exit_code": 1,
+      "last_line": "Ran all test suites matching src/release-authority/production-mode-admission-census.spec.ts.",
+      "result_line": "Tests:       3 failed, 3 total",
+      "classification": "7f92c3c9d4 archived base",
+      "failure_line": "    missing build operation asset.stock.lot.quarantine_expired"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/release-catalogue/catalogue-shell-own.http.spec.ts src/release-catalogue/catalogue-owner-boundaries.spec.ts src/release-authority/first-school-platform-execution.spec.ts src/release-catalogue/release-catalogue-fr-007.spec.ts src/common/guards/release-operation-disabled.census.G5.5.spec.ts --maxWorkers=2",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-own-catalogue-1221",
+      "runs": 1,
+      "exit_code": 0,
+      "last_line": "Ran all test suites matching src/release-catalogue/catalogue-shell-own.http.spec.ts|src/release-catalogue/catalogue-owner-boundaries.spec.ts|src/release-authority/first-school-platform-execution.spec.ts|src/release-catalogue/release-catalogue-fr-007.spec.ts|src/common/guards/release-operation-disabled.census.G5.5.spec.ts.",
+      "result_line": "Tests:       40 passed, 40 total",
+      "suite_line": "Test Suites: 5 passed, 5 total"
+    },
+    {
+      "command": "node --test scripts/preflight-g3-4-postgres.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-own-catalogue-1221",
+      "runs": 1,
+      "exit_code": 0,
+      "last_line": "\u2139 duration_ms 432.128667",
+      "result_line": "\u2139 pass 5",
+      "note": "Pure runner/census-maintenance unit tests; no PostgreSQL or Docker executed."
+    },
+    {
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-own-catalogue-1221",
+      "runs": 1,
+      "exit_code": 0,
+      "last_line": "\u2139 duration_ms 125.8675",
+      "result_line": "\u2139 pass 15"
+    }
+  ],
+  "checks": [
+    {
+      "command": "CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline",
+      "exit_code": 0,
+      "evidence_log_line": "Lockfile is up to date, resolution step is skipped",
+      "last_line": "Done in 2m 14.4s"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec eslint src/common/separation-of-duty.census.spec.ts --max-warnings=0",
+      "exit_code": 0,
+      "evidence_log_line": "PASS changed backend ESLint"
+    },
+    {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: 7059 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 npx tsc --noEmit --incremental false -p tsconfig.json",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-own-catalogue-1221/backend",
+      "runs": 1,
+      "exit_code": 0,
+      "evidence_log_line": "PASS backend tsc --noEmit --incremental false -p tsconfig.json"
+    },
+    {
+      "command": "node --check docs/evidence/catalogue-owner-pass2-measure-20261222.mjs && node --check scripts/run-preflight-g3-4-postgres.mjs && node --check supabase/migrations/tests/preflight-g3-4.helper.mjs",
+      "exit_code": 0,
+      "note": "All syntax checks executed in the successful runner-unit-test command; no syntax diagnostic."
+    }
+  ],
+  "inherited_proof": {
+    "command": "git diff --exit-code 7f92c3c9d4 -- backend/src/release-authority/production-mode-admission-census.spec.ts backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts backend/openapi.json backend/operation-catalogue.json",
+    "evidence_log_line": "INHERITED_INPUTS production census, paging census, OpenAPI and retained operation inventory unchanged from 7f92c3c9d4",
+    "base_archive": "/Users/milton/.hermes/cache/scratch/catalogue-owner-pass2-base.kjWZPz/backend",
+    "explanation": "Each previously red module spec executed once here and once on the archived base. Same four failing tests and exact failures; neither spec nor its generated inventory/OpenAPI input changed."
+  },
+  "freshness": [
+    {
+      "command": "node scripts/generate-operation-catalogue.mjs --check",
+      "exit_code": 1,
+      "evidence_log_line": "STALE: backend/operation-catalogue.json does not match source"
+    },
+    {
+      "command": "node scripts/check-release-catalogue.mjs",
+      "exit_code": 1,
+      "evidence_log_line": "release-catalogue: entries=175 failures=1 catalogue_unmapped_binding_total=3066 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)"
+    },
+    {
+      "command": "node scripts/lib/preflight-g3-4-census.mjs --check",
+      "exit_code": 1,
+      "evidence_log_line": "AssertionError [ERR_ASSERTION]: POST /api/v1/assets/stores/lots/quarantine-expired"
+    }
+  ],
+  "handover": [
+    {
+      "line": 2,
+      "entry": "operator step-up (ba00f79fe4, docs/evidence/operator-step-up-20261221.md)",
+      "target": "POST /api/v1/auth/web-session/mfa/enroll",
+      "operation": "auth.bff.web_session_mfa_enroll",
+      "classification": "c",
+      "why": "ADR-007 Amendment 8 exact-route dual-principal admission. Existing enrollment handler is present, but its catalogue scope is TENANT_SCHOOL; do not relabel a route that also serves school principals.",
+      "sources": [
+        "backend/src/release-catalogue/release-catalogue.entries.ts:5568-5569",
+        "docs/evidence/catalogue-owner-pass1-20261221.md:47-54"
+      ]
+    },
+    {
+      "line": 3,
+      "entry": "operator step-up",
+      "target": "POST /api/v1/auth/web-session/mfa/verify",
+      "operation": "auth.bff.web_session_mfa_verify",
+      "classification": "c",
+      "why": "ADR-007 Amendment 8; preserve exact session/enrollment subject binding and school admission.",
+      "sources": [
+        "docs/evidence/catalogue-owner-pass1-20261221.md:47-54"
+      ]
+    },
+    {
+      "line": 4,
+      "entry": "operator step-up",
+      "target": "POST /api/v1/auth/web-session/mfa/challenge",
+      "operation": "auth.bff.web_session_mfa_challenge",
+      "classification": "c",
+      "why": "ADR-007 Amendment 8; operator own-factor challenge is not an unbounded bootstrap exemption.",
+      "sources": [
+        "docs/evidence/catalogue-owner-pass1-20261221.md:47-54"
+      ]
+    },
+    {
+      "line": 5,
+      "entry": "operator step-up",
+      "target": "POST /api/v1/auth/web-session/elevate",
+      "operation": "auth.bff.web_session_elevate",
+      "classification": "c",
+      "why": "ADR-007 Amendment 8; distinguish unbound PLATFORM_TENANT_LIFECYCLE elevation from operation-bound bootstrap prerequisites.",
+      "sources": [
+        "docs/evidence/catalogue-owner-pass1-20261221.md:47-54"
+      ]
+    },
+    {
+      "line": 6,
+      "entry": "operator step-up",
+      "target": "GET /api/v1/auth/web-session/mfa/factors",
+      "operation": "auth.bff.web_session_mfa_factors",
+      "classification": "c",
+      "why": "ADR-007 Amendment 8; factors GET also serves school principals and remains school-scoped.",
+      "sources": [
+        "backend/src/release-catalogue/release-catalogue.entries.ts:1795-1814",
+        "docs/evidence/catalogue-owner-pass1-20261221.md:52-54"
+      ]
+    },
+    {
+      "line": 7,
+      "entry": "A2 (supervisor 21:38)",
+      "target": "GET /api/v1/me/capabilities; GET+PATCH /api/v1/users/me/profile; GET /api/v1/users/me/password-status; /api/v1/auth/roles (10 baseline lines)",
+      "operation": "shell reads",
+      "classification": "c",
+      "why": "Mixed bundle: own roles and password-status reads are already catalogued and their HTTP/boundary regressions pass here. GET profile still upserts a missing row; its read-only repair is reserved for pass 3 by this brief. Capabilities needs Amendment 8 plus a declared pagination mode. PATCH profile is disabled BP-ACCOUNT-CONTACT-001, requiring the owner profile decision; the other nine /auth/roles bindings are not own reads.",
+      "sources": [
+        "backend/src/users/users-profile.service.ts:26-49",
+        "backend/src/ux-journeys/ux-journeys-capabilities.controller.ts:28-47",
+        "backend/src/ux-journeys/dto/ux-journeys-capabilities.dto.ts:69-87",
+        "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md:148",
+        "backend/src/release-catalogue/release-catalogue.entries.ts:5571-5624"
+      ]
+    },
+    {
+      "line": 8,
+      "entry": "A5 (5ecf7f9121, docs/evidence/a5-publication-policy-screen-20261221.md)",
+      "target": "GET /api/v1/academic-publication/policy/current",
+      "operation": "BP-ASSESSMENT-POLICY-001",
+      "classification": "b",
+      "why": "New current-policy handler is absent here (controller has template/draft/sign only). Builder feature/a5-publication-policy-screen-20261221, commit 5ecf7f9121, has not joined; do not catalogue its absent route. Existing row-20 writes separately need durable intent/replay, not a guessed effect-free classification.",
+      "sources": [
+        "backend/src/academic-publication/academic-publication-policy.controller.ts:57-98",
+        "5ecf7f9121:docs/evidence/a5-publication-policy-screen-20261221.md",
+        "docs/audit/DELEGATED_CATALOGUE_DECISIONS_20261211.md:62-71"
+      ]
+    },
+    {
+      "line": 9,
+      "entry": "A4 (61a70ab1d4)",
+      "target": "platform/commercial-offers create, approve",
+      "operation": "BP-SAAS-CATALOG-001 (+ :APPROVE)",
+      "classification": "c",
+      "why": "Owner decision on two-person commercial-offer catalogue and BP-SAAS-CATALOG-001 enablement; feature/a4-offer-authority-20261221 (61a70ab1d4) is a proposal, not joined or authorized activation.",
+      "sources": [
+        "features/feature-36-tenancy-lifecycle.md:236,367",
+        "61a70ab1d4:docs/evidence/a4-verification-20261221.json"
+      ]
+    },
+    {
+      "line": 10,
+      "entry": "order 6",
+      "target": "scripts/check-portal-release-calls.test.mjs and its inventory",
+      "operation": "-",
+      "classification": "c",
+      "why": "Non-route handoff: orchestrator/gate owner must integrate the requested release-mode refusal ratchet and refreshed inventory after shell prerequisites join. This lane cannot edit scripts/check-portal-release-calls.test.mjs; no additional catalogue entry is implied.",
+      "sources": [
+        "docs/evidence/catalogue-owner-pass1-20261221.md:134-142"
+      ]
+    },
+    {
+      "line": 11,
+      "entry": "regeneration",
+      "target": "10 generated outputs listed in docs/evidence/b84-integration-round2-20261221.json (regen_needed)",
+      "operation": "-",
+      "classification": "c",
+      "why": "Non-route handoff: orchestrator owns canonical regeneration of the ten retained outputs; expressly forbidden in this pass. No catalogue entry to add.",
+      "sources": [
+        "docs/evidence/b84-integration-round2-20261221.json:1449-1467"
+      ]
+    },
+    {
+      "line": 12,
+      "entry": "rows 45/28/2/46 trace (622a9c4fa1, docs/evidence/rows-45-28-2-46-20261221-trace.json)",
+      "target": "audit search: school and operator lanes; restrict, lift; operations-signal reads",
+      "operation": "BP-AUDIT-SEARCH-001, BP-TENANT-RESTRICT-001, BP-OPS-SIGNAL-001",
+      "classification": "c",
+      "why": "Mixed bundle: restrict, lift and signal journey read were already catalogued by pass 1 and their real-grant/operator boundary tests pass here. Audit search/snapshot still need the delegated school/platform route split and coordinated callers before catalogue admission; Amendment 8 is not presumed to authorize audit.",
+      "sources": [
+        "backend/src/release-catalogue/release-catalogue.entries.ts:5629-5727",
+        "docs/audit/DELEGATED_CATALOGUE_DECISIONS_20261211.md:55",
+        "docs/evidence/catalogue-owner-pass1-20261221.md:60-63"
+      ]
+    },
+    {
+      "line": 13,
+      "entry": "rows 45/28/2/46 trace",
+      "target": "course-percentage projection routes (intentionally disabled)",
+      "operation": "BP-ATTENDANCE-PROJECTION-001",
+      "classification": "c",
+      "why": "Keep course-percentage projections out. The delegated decision admits configured-session reads only; capability rebinding and explicit admission of the disabled projection routes are prerequisites, not permission to enable them now.",
+      "sources": [
+        "docs/audit/DELEGATED_CATALOGUE_DECISIONS_20261211.md:44",
+        "docs/evidence/catalogue-owner-pass1-20261221.md:63"
+      ]
+    },
+    {
+      "line": 14,
+      "entry": "admin invitation page (a6cfcacfa7)",
+      "target": "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+      "operation": "-",
+      "classification": "c",
+      "why": "Non-route navigation pin: integration owner must review and append the page/operation pair on join. The underlying invitation operation already exists; do not invent another catalogue operation to change a portal test outside this lane.",
+      "sources": [
+        "backend/src/common/separation-of-duty.census.spec.ts:97-101",
+        "docs/evidence/catalogue-owner-pass1-20261221-report.json:405-414"
+      ]
+    },
+    {
+      "line": 15,
+      "entry": "admin invitation page",
+      "target": "docs/security/inventories/crypto-inventory.json",
+      "operation": "-",
+      "classification": "c",
+      "why": "Non-route handoff: orchestrator-owned crypto inventory regeneration; no route or new catalogue entry.",
+      "sources": [
+        "docs/evidence/b84-integration-round2-20261221.json:1455,1466"
+      ]
+    },
+    {
+      "line": 16,
+      "entry": "portal pickers (ab7acdcfe4, docs/evidence/portal-pickers-*)",
+      "target": "selector reads: academic years, published calendars, cohorts, staff",
+      "operation": "list-A academic structure operations",
+      "classification": "c",
+      "why": "Owner must choose the authoritative academic-year/staff selector contracts and selector grant policy (calendar versus cohort, cohort versus assignment), then the handler owner must implement those exact predicates. Existing calendar/cohort reads cannot silently confer cross-operation authority; legacy years/staff are not a substitute.",
+      "sources": [
+        "ab7acdcfe4:docs/evidence/portal-pickers-20261221.md",
+        "backend/src/release-catalogue/release-catalogue.entries.ts:3555-3577"
+      ]
+    },
+    {
+      "line": 17,
+      "entry": "portal pickers",
+      "target": "locale level and subject reads",
+      "operation": "-",
+      "classification": "c",
+      "why": "Level/subject in-force reads are already catalogued. The capability provider returns []; owner must authorize the grant-source bridge and assignment-date eligibility contract, not duplicate entries or widen role-label admission.",
+      "sources": [
+        "backend/src/locale-policy/locale-policy-capability.service.ts:4-18",
+        "ab7acdcfe4:docs/evidence/portal-pickers-20261221.md"
+      ]
+    },
+    {
+      "line": 18,
+      "entry": "portal pickers",
+      "target": "allocation invoice read",
+      "operation": "-",
+      "classification": "c",
+      "why": "Allocation picker handler exists and checks the school grant, but returns a bare array (isArray:true), without a page-size/cursor contract. Owner must settle the paginated single-school selector contract and handler repair before listing; no new bare-array paging exception.",
+      "sources": [
+        "backend/src/finance/finance-student-unpaid-invoices.controller.ts:30-63",
+        "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:55-59,133-154"
+      ]
+    },
+    {
+      "line": 19,
+      "entry": "Flutter approvals and notifications (6f3b5ff577)",
+      "target": "generated mobile SDK: NotificationController_getNotifications, NotificationController_markAsRead",
+      "operation": "-",
+      "classification": "c",
+      "why": "Native notification admission/profile decision plus projected read/effect contracts are missing. Do not catalogue a native operation by inference from the existing tenant-own controller. markAsRead has no intent DTO; the list has no projected Swagger response. Canonical mobile generation alone cannot authorize them.",
+      "sources": [
+        "backend/src/notifications/notification.controller.ts:60-93",
+        "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md:209",
+        "6f3b5ff577:docs/evidence/flutter-approvals-notifications-20261221.md"
+      ]
+    },
+    {
+      "line": 20,
+      "entry": "release journey round 2 (4091ae4c8a, docs/evidence/release-mode-journey-20261221-r2.md)",
+      "target": "GET /api/v1/auth/web-session/status; POST /api/v1/auth/web-session/elevate",
+      "operation": "-",
+      "classification": "c",
+      "why": "ADR-007 Amendment 8 tenantless execution identity decision; preserve school status/elevation paths and do not catalogue a new exemption to bypass EXECUTION_IDENTITY_UNRESOLVED.",
+      "sources": [
+        "docs/evidence/catalogue-owner-pass1-20261221.md:47-54"
+      ]
+    },
+    {
+      "line": 21,
+      "entry": "release journey round 2",
+      "target": "GET /api/v1/audit-logs",
+      "operation": "BP-AUDIT-SEARCH-001",
+      "classification": "c",
+      "why": "Delegated audit-lane split first, including the legacy /audit-logs caller and both transports. Legacy GET is role-label gated and shares operator/school behavior, so listing it as a school-only read would misstate current authority.",
+      "sources": [
+        "backend/src/audit/audit.controller.ts:107-135",
+        "docs/audit/DELEGATED_CATALOGUE_DECISIONS_20261211.md:55"
+      ]
+    },
+    {
+      "line": 22,
+      "entry": "release journey round 2",
+      "target": "scripts/ci-local-gates.sh section [71]",
+      "operation": "-",
+      "classification": "c",
+      "why": "Non-route gate ownership handoff: orchestrator must integrate/register practice-password.test.mjs in gate [71] at builder join with floor 2. scripts/ci-local-gates.sh is outside this lane; no catalogue candidate.",
+      "sources": [
+        "/Users/milton/Library/Application Support/BrightPath/tools/session-20261127/relaunch-20261206-2135/notes/catalogue-handover-1221.tsv:22"
+      ]
+    },
+    {
+      "line": 23,
+      "entry": "rows 41/43 (5ccf6de619)",
+      "target": "GET /api/v1/finance/students/list-for-statements; GET /api/v1/finance/students/:studentId/statement; GET /api/v1/reports/:projection",
+      "operation": "BP-STATEMENT-VIEW-001, BP-REPORT-VIEW-001",
+      "classification": "b",
+      "why": "Legacy statement grant-only repair lives on unjoined feature/rows-41-43-20261221 (5ccf6de619); this tree still has Roles metadata on both routes. Report handler already exists here, but still spans granted schools and its response has no pagination discriminant; delegated own-school admission and response-contract repair must precede listing.",
+      "sources": [
+        "backend/src/finance/finance-students.controller.ts:60-109",
+        "5ccf6de619:docs/evidence/rows-41-43-20261221.json",
+        "backend/src/reports/report-projection.controller.ts:69-78",
+        "backend/src/reports/dto/tenant-isolation-report.dto.ts:70-87",
+        "docs/audit/DELEGATED_CATALOGUE_DECISIONS_20261211.md:54"
+      ]
+    },
+    {
+      "line": 24,
+      "entry": "portal grade-list route (6ca7ebfce7)",
+      "target": "GET /api/v1/grades (legacy reader behind the portal's grade list)",
+      "operation": "-",
+      "classification": "c",
+      "why": "Explicit supervising/owner decision required to admit legacy GET /grades; the handover says it is not admitted. Keep it absent from the enabled screen list and catalogue.",
+      "sources": [
+        "/Users/milton/Library/Application Support/BrightPath/tools/session-20261127/relaunch-20261206-2135/notes/catalogue-handover-1221.tsv:24"
+      ]
+    },
+    {
+      "line": 25,
+      "entry": "money/admin findings (1dea828890)",
+      "target": "SEC-119: manual settlement accepts any UUID as custody holder",
+      "operation": "-",
+      "classification": "c",
+      "why": "SEC-119 is a writer/DTO repair, not a catalogue mapping. The same-tenant/school current-staff custody-holder requirement is already specified by the handover; orchestrator must assign/authorize the writer lane. No product decision is reopened and no metadata can repair the transaction predicate.",
+      "sources": [
+        "/Users/milton/Library/Application Support/BrightPath/tools/session-20261127/relaunch-20261206-2135/notes/catalogue-handover-1221.tsv:25"
+      ]
+    }
+  ],
+  "handover_count": 24,
+  "handover_taxonomy_note": "a = safe to catalogue now (none newly qualify; the five pass-1 mappings are already present and tested). b = named unjoined builder. c = named owner/integration decision or code prerequisite. The TSV also contains non-route maintenance handoffs; those are explicitly labeled rather than fabricated into operation candidates. Settled requirements are not reopened as product decisions.",
+  "catalogue_delta": {
+    "added": 0,
+    "removed": 0,
+    "retained_operations": 175
+  },
+  "baseline_delta": {
+    "removed": 0,
+    "added": 0,
+    "command": "git diff --exit-code d1f49ce14a -- backend/release-catalogue-unmapped.baseline",
+    "evidence_log_line": "BASELINE_DELTA removed=0 added=0 unchanged_from=d1f49ce14a"
+  },
+  "regen_needed": [
+    "backend/operation-catalogue.json",
+    "backend/openapi.json",
+    "packages/shared/src/api/generated/**",
+    "packages/dart-sdk/lib/src/**",
+    "packages/dart-sdk/mobile/lib/src/**",
+    "docs/security/inventories/crypto-inventory.json",
+    "docs/security/inventories/portal-release-calls.json",
+    "docs/security/inventories/portal-release-calls.md",
+    "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json",
+    "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md"
+  ],
+  "regen_note": "Carry-forward integration/pass-1 handoff, not a claim that this test-and-pin-only delta newly stales all ten files. No canonical generated output was refreshed.",
+  "coverage": "Not run: no backend non-test module statement/function changed in pass 2. Only five classifier data literals/comments and two test-runner cardinality pins changed. Whole-backend coverage remains orchestrator-owned; no threshold/exclusion override used.",
+  "open_questions": [
+    "ADR-007 Amendment 8 exact-route dual-principal admission remains owner-controlled; no tenantless scope fallback introduced.",
+    "Join A5 and row-41 builder changes before cataloguing their repaired/new handlers; retain durable intent, pagination and one-school constraints.",
+    "Audit school/operator split and both callers need their owner lane; commercial-offer two-person catalogue decision remains pending.",
+    "Canonical retained-inventory refresh is required before G3.4 can measure tables; current helper/PG table pins are 307/308 and deliberately not guessed.",
+    "Selector grant/contract repairs, native notification admission and non-route gate/inventory handoffs remain assigned as specified in handover."
+  ],
+  "unrun": [
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/run-preflight-g3-4-postgres.mjs",
+      "owner": "orchestrator",
+      "why": "Explicit real-PostgreSQL ownership; Docker and migration application prohibited to this worker."
+    },
+    {
+      "command": "node scripts/lib/preflight-g3-4-census.mjs --write",
+      "owner": "orchestrator after canonical regeneration",
+      "why": "Only after retained operation inventory refresh; measure whole import closure and review both table pins, never copy a failure count."
+    },
+    {
+      "command": "env -u G34_POSTGRES_URL -u G34_POSTGRES_CONTAINER nice -n 10 node --test --test-concurrency=1 supabase/migrations/tests/preflight_g3_4_academic.test.mjs supabase/migrations/tests/preflight_g3_4_finance.test.mjs supabase/migrations/tests/preflight_g3_4_identity_platform.test.mjs",
+      "owner": "orchestrator after canonical regeneration",
+      "why": "No catalogue entry, query, schema or write changed here; known missing retained binding blocks source census before table proof. Do not represent runner unit tests as chain/RLS proof."
+    },
+    {
+      "command": "node scripts/canonical-backend-verification.mjs run && node scripts/canonical-backend-verification.mjs check",
+      "owner": "orchestrator",
+      "why": "Whole backend and Docker explicitly forbidden in this job."
+    },
+    {
+      "command": "bash scripts/run-r124-finance-postgres-regression.sh",
+      "owner": "orchestrator",
+      "why": "Real PostgreSQL/Docker prohibition; this delta changes no migration SQL or database write."
+    },
+    {
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js --maxWorkers=2",
+      "owner": "orchestrator",
+      "why": "No entry/route/DTO/runtime change; this job restricts tests to named spec files, once each."
+    }
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "Five catalogued operations omitted from closed actor census",
+      "instance_fix": "Add exactly five requirement-cited single-actor ids; do not confuse distinct capability with distinct person.",
+      "tool_cause": "backend/src/common/separation-of-duty.census.spec.ts:325-330 exact-once assertion detects an unclassified addition.",
+      "class_check": "Existing exact-once census retained unchanged; prior report red is not reused as this-session evidence.",
+      "proof": "Tests:       6 passed, 6 total"
+    },
+    {
+      "anomaly": "Two stale operation pins and conflicting table pins",
+      "instance_fix": "Print repository-loader measurement, raise only both operation pins to 175; preserve table pins pending source refresh.",
+      "tool_cause": "scripts/lib/preflight-g3-4-census.mjs:24-25 requires one retained route per entry before table traversal.",
+      "class_check": "Existing census maintenance unit tests reject shrinking, invalid and duplicate pins; no guard/floor weakened.",
+      "proof": "\u2139 pass 5"
+    },
+    {
+      "anomaly": "Inherited module reds from retained generated inputs",
+      "instance_fix": "Reproduce each exact failure once on 7f92c3c9d4 and current tree; retain assertions and hand off canonical regeneration.",
+      "tool_cause": "production-mode-admission-census.spec.ts:697-703 and release-catalogue-list-paging.census.spec.ts:147-154 use retained inventories.",
+      "class_check": "Same four failures on each tree, with input equality from git diff.",
+      "proof": "INHERITED_INPUTS production census, paging census, OpenAPI and retained operation inventory unchanged from 7f92c3c9d4"
+    }
+  ]
+}

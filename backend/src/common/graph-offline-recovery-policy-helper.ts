@@ -153,8 +153,8 @@ export const OFFLINE_RECOVERY_POLICY_INPUT: OfflineRecoveryPolicyInput =
     profileId: FIRST_SCHOOL_PORTAL_V1,
     activating: false,
     profileGeneration: 1,
-    tuples: Object.freeze([]) as readonly OfflineRecoveryAdmissionTuple[],
-    cohorts: Object.freeze([]) as readonly OfflineRecoveryEvidenceCohort[],
+    tuples: Object.freeze([]),
+    cohorts: Object.freeze([]),
   });
 
 /**
@@ -207,7 +207,12 @@ function structuralClaimCheck(
   cohorts: readonly OfflineRecoveryEvidenceCohort[],
 ):
   | { readonly cohort: OfflineRecoveryEvidenceCohort }
-  | { readonly reason: Exclude<OfflineRecoveryClaimRefusal, 'cohort_superseded'> } {
+  | {
+      readonly reason: Exclude<
+        OfflineRecoveryClaimRefusal,
+        'cohort_superseded'
+      >;
+    } {
   if (!claim.operations || claim.operations.length === 0) {
     return { reason: 'operations_missing' };
   }
@@ -373,10 +378,12 @@ export function resolveOperationLink(
   cohorts: readonly OfflineRecoveryEvidenceCohort[],
   key: OfflineRecoveryProfileKey,
   now: Date,
-): { readonly available: true; readonly operation: OfflineRecoveryOperation } | {
-  readonly available: false;
-  readonly outcome: typeof OFFLINE_RECOVERY_UNAVAILABLE;
-} {
+):
+  | { readonly available: true; readonly operation: OfflineRecoveryOperation }
+  | {
+      readonly available: false;
+      readonly outcome: typeof OFFLINE_RECOVERY_UNAVAILABLE;
+    } {
   if (
     isOfflineRecoveryOperation(target) &&
     decideAdmission(tuples, cohorts, key, target, now).admitted
@@ -461,7 +468,8 @@ export function offlineBoundaryStatementForKeys(
   for (const s of statements) {
     if (s.offlineCapablePortion === 'none') return none;
     const ops: readonly OfflineRecoveryOperation[] = s.offlineCapablePortion;
-    portion = portion === null ? [...ops] : portion.filter((op) => ops.includes(op));
+    portion =
+      portion === null ? [...ops] : portion.filter((op) => ops.includes(op));
   }
   if (!portion || portion.length === 0) return none;
   return {

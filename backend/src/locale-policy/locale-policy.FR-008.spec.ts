@@ -30,10 +30,15 @@ describe('FR-008 applicability register and backend-owned vocabulary', () => {
   });
 
   it('copies the generated register: atomic rows PENDING on 005..006, the control row APPLIES only 013', () => {
+    // BP-ACADEMIC-LEVEL-001 005..006 settled APPLIES by the owner's signed receipt
+    // OWNER-CELLS-FIRST-SCHOOL-20261218; the other atomic rows stay PENDING there.
     const level = LOCALE_POLICY_APPLICABILITY['BP-ACADEMIC-LEVEL-001'];
-    expect(level['BP-GLOBAL-AC-005']).toBe('PENDING');
-    expect(level['BP-GLOBAL-AC-006']).toBe('PENDING');
+    expect(level['BP-GLOBAL-AC-005']).toBe('APPLIES');
+    expect(level['BP-GLOBAL-AC-006']).toBe('APPLIES');
     expect(level['BP-GLOBAL-AC-001']).toBe('APPLIES');
+    const subject = LOCALE_POLICY_APPLICABILITY['BP-ACADEMIC-SUBJECT-001'];
+    expect(subject['BP-GLOBAL-AC-005']).toBe('PENDING');
+    expect(subject['BP-GLOBAL-AC-006']).toBe('PENDING');
     const control =
       LOCALE_POLICY_APPLICABILITY['BP-SAFEGUARDING-DOMAIN-BOUNDARY-001'];
     expect(
@@ -45,7 +50,14 @@ describe('FR-008 applicability register and backend-owned vocabulary', () => {
 
   it('blocks activation of every row while any cell is PENDING', () => {
     for (const requirement of Object.keys(LOCALE_POLICY_APPLICABILITY)) {
-      expect(requirementActivatable(requirement)).toBe(false);
+      const pending = Object.values(
+        LOCALE_POLICY_APPLICABILITY[requirement],
+      ).includes('PENDING');
+      expect({ requirement, pending }).toEqual({
+        requirement,
+        pending: requirement !== 'BP-ACADEMIC-LEVEL-001',
+      });
+      expect(requirementActivatable(requirement)).toBe(!pending);
     }
     expect(requirementActivatable('BP-UNKNOWN-001')).toBe(false);
   });

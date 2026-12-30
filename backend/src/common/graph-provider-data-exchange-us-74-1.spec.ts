@@ -35,13 +35,11 @@ function makePrisma(
   const created: any[] = [];
   const prisma: any = {
     exchange_connections: {
-      findUnique: jest
-        .fn()
-        .mockResolvedValue({
-          connection: 'moe-returns',
-          kind: 'government_exam',
-          evidence: over.evidence ?? fullEvidence,
-        }),
+      findUnique: jest.fn().mockResolvedValue({
+        connection: 'moe-returns',
+        kind: 'government_exam',
+        evidence: over.evidence ?? fullEvidence,
+      }),
     },
     exchange_schema_versions: {
       findUnique: jest.fn().mockResolvedValue({
@@ -59,20 +57,18 @@ function makePrisma(
       }),
     },
     identifier_mappings: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue(
-          over.mappings ?? [
-            {
-              internal_id: L1,
-              external_id: 'EXT-1',
-              connection: 'moe-returns',
-              effective_from: day('2026-01-01'),
-              effective_to: null,
-              provenance: 'registry',
-            },
-          ],
-        ),
+      findMany: jest.fn().mockResolvedValue(
+        over.mappings ?? [
+          {
+            internal_id: L1,
+            external_id: 'EXT-1',
+            connection: 'moe-returns',
+            effective_from: day('2026-01-01'),
+            effective_to: null,
+            provenance: 'registry',
+          },
+        ],
+      ),
     },
     exchange_submissions: {
       findFirst: jest.fn().mockResolvedValue(null),

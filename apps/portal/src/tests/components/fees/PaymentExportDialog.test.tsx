@@ -128,9 +128,15 @@ describe('PaymentExportDialog', () => {
     vi.mocked(exportPayments).mockResolvedValue(true);
   });
 
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<PaymentExportDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
+  it('tells the user no payments matched and writes no file when the export endpoint returns nothing', async () => {
+    const onOpenChange = vi.fn();
+    wrap(<PaymentExportDialog open onOpenChange={onOpenChange} />);
+    fireEvent.click(screen.getByText('Export'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('No payments found with the selected filters'));
+    expect(mockFetchPaymentsForExport).toHaveBeenCalledTimes(1);
+    expect(exportPayments).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByText('Export')).not.toBeDisabled();
   });
 
   it('shows Export Payments title', () => {

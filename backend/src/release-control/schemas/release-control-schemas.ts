@@ -1,5 +1,9 @@
 import { ADMISSION_RECEIPT_JSON_SCHEMA } from './admission-receipt.schema';
-import { assertSupportedSchema, SchemaViolation, validateJsonSchema } from './json-schema-subset';
+import {
+  assertSupportedSchema,
+  SchemaViolation,
+  validateJsonSchema,
+} from './json-schema-subset';
 import { PROFILE_MANIFEST_JSON_SCHEMA } from './profile-manifest.schema';
 import { RELEASE_MANIFEST_JSON_SCHEMA } from './release-manifest.schema';
 
@@ -16,7 +20,8 @@ export const RELEASE_CONTROL_SCHEMAS = {
 
 export type ReleaseControlSchemaName = keyof typeof RELEASE_CONTROL_SCHEMAS;
 
-for (const schema of Object.values(RELEASE_CONTROL_SCHEMAS)) assertSupportedSchema(schema);
+for (const schema of Object.values(RELEASE_CONTROL_SCHEMAS))
+  assertSupportedSchema(schema);
 
 export function validateReleaseControlDocument(
   name: ReleaseControlSchemaName,
@@ -25,7 +30,9 @@ export function validateReleaseControlDocument(
   return validateJsonSchema(RELEASE_CONTROL_SCHEMAS[name], value);
 }
 
-export function releaseManifestSchemaViolations(value: unknown): SchemaViolation[] {
+export function releaseManifestSchemaViolations(
+  value: unknown,
+): SchemaViolation[] {
   return validateReleaseControlDocument('release_manifest', value);
 }
 

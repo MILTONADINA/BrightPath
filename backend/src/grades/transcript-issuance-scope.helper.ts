@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
+import { transcriptRequestSchoolWhere } from './transcript-request-scope.helper';
 
 /**
  * ADR-006 staff scope for a transcript request's student: the student must be enrolled
@@ -23,6 +24,34 @@ export async function assertRequestStudentInScope(
     select: { id: true },
   });
   if (!enrolled) throw new NotFoundException('Transcript request not found');
+}
+
+/**
+ * The issue route's authorization of a request (ADR-006): the request in one of
+ * the caller's schools and its student enrolled in the caller's scope. A first
+ * write and an intent replay both pass it, so a caller outside the school gets
+ * the same 404 whether or not the intent exists.
+ */
+export async function findIssuableRequest(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  requestId: string,
+) {
+  const request = await prisma.transcript_requests.findFirst({
+    where: {
+      id: requestId,
+      ...(await transcriptRequestSchoolWhere(prisma, tenantId, userId)),
+    },
+  });
+  if (!request) throw new NotFoundException('Transcript request not found');
+  await assertRequestStudentInScope(
+    prisma,
+    tenantId,
+    userId,
+    request.student_id,
+  );
+  return request;
 }
 
 /** The issuance in this tenant, or the same 404 as an issuance that does not exist. */

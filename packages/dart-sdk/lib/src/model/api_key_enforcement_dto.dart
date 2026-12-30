@@ -53,7 +53,7 @@ class _$ApiKeyEnforcementDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiKeyEnforcementDto,
-    _$ApiKeyEnforcementDto,
+    _$ApiKeyEnforcementDto
   ];
 
   @override
@@ -97,11 +97,9 @@ class _$ApiKeyEnforcementDtoSerializer
     ApiKeyEnforcementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

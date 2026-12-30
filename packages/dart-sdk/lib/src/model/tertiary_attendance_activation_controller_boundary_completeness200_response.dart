@@ -21,9 +21,8 @@ part 'tertiary_attendance_activation_controller_boundary_completeness200_respons
 abstract class TertiaryAttendanceActivationControllerBoundaryCompleteness200Response
     implements
         Built<
-          TertiaryAttendanceActivationControllerBoundaryCompleteness200Response,
-          TertiaryAttendanceActivationControllerBoundaryCompleteness200ResponseBuilder
-        > {
+            TertiaryAttendanceActivationControllerBoundaryCompleteness200Response,
+            TertiaryAttendanceActivationControllerBoundaryCompleteness200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class TertiaryAttendanceActivationControllerBoundaryCompleteness200Resp
 
   TertiaryAttendanceActivationControllerBoundaryCompleteness200Response._();
 
-  factory TertiaryAttendanceActivationControllerBoundaryCompleteness200Response([
-    void updates(
-      TertiaryAttendanceActivationControllerBoundaryCompleteness200ResponseBuilder
-      b,
-    ),
-  ]) = _$TertiaryAttendanceActivationControllerBoundaryCompleteness200Response;
+  factory TertiaryAttendanceActivationControllerBoundaryCompleteness200Response(
+          [void updates(
+              TertiaryAttendanceActivationControllerBoundaryCompleteness200ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendanceActivationControllerBoundaryCompleteness200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceActivationControllerBoundaryCompleteness200ResponseBuilder
-    b,
-  ) => b;
+          TertiaryAttendanceActivationControllerBoundaryCompleteness200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TertiaryAttendanceActivationControllerBoundaryCompleteness200Response
-  >
-  get serializer =>
-      _$TertiaryAttendanceActivationControllerBoundaryCompleteness200ResponseSerializer();
+          TertiaryAttendanceActivationControllerBoundaryCompleteness200Response>
+      get serializer =>
+          _$TertiaryAttendanceActivationControllerBoundaryCompleteness200ResponseSerializer();
 }
 
 class _$TertiaryAttendanceActivationControllerBoundaryCompleteness200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceActivationControllerBoundaryCompleteness200Response
-        > {
+            TertiaryAttendanceActivationControllerBoundaryCompleteness200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceActivationControllerBoundaryCompleteness200Response,
-    _$TertiaryAttendanceActivationControllerBoundaryCompleteness200Response,
+    _$TertiaryAttendanceActivationControllerBoundaryCompleteness200Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$TertiaryAttendanceActivationControllerBoundaryCompleteness200ResponseSer
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     TertiaryAttendanceActivationControllerBoundaryCompleteness200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$TertiaryAttendanceActivationControllerBoundaryCompleteness200ResponseSer
   Object serialize(
     Serializers serializers,
     TertiaryAttendanceActivationControllerBoundaryCompleteness200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$TertiaryAttendanceActivationControllerBoundaryCompleteness200ResponseSer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendanceActivationControllerBoundaryCompleteness200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -171,7 +165,7 @@ class _$TertiaryAttendanceActivationControllerBoundaryCompleteness200ResponseSer
 
   @override
   TertiaryAttendanceActivationControllerBoundaryCompleteness200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

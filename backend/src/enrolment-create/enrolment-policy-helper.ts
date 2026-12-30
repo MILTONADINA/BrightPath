@@ -1,18 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
-import { UserRole } from '../auth/roles.decorator';
 import type { EnrolmentTx } from './enrolment-create-helper';
 import { CreateEnrolmentPolicyDraftDto } from './dto/create-enrolment-policy-draft.dto';
-
-/**
- * Who may draft and publish a school's enrolment-prerequisite policy. Creating
- * an enrolment is wider (ACADEMIC_ENROLLMENT_WRITE_ROLES); configuring the
- * prerequisite is a school-administration act (LB-07-ACADEMIC).
- */
-export const ENROLMENT_POLICY_WRITE_ROLES = [
-  UserRole.ADMIN,
-  UserRole.PRINCIPAL,
-] as const;
 
 export interface PolicyVersionRow {
   id: string;

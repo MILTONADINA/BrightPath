@@ -1,5 +1,13 @@
 import { requestGrantPrincipalId } from '../../common/request-identity';
-import { Body, Controller, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -11,6 +19,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import type { RoleScopedRequest } from '../../auth/roles.guard';
@@ -26,6 +35,7 @@ import {
   TenancyLifecycleRotateDomainDto,
   TenancyLifecycleVerifyDomainDto,
 } from './dto/domain-claim.dto';
+import { AdmitsRecordedTenantOwner } from '../../auth/role-grants/recorded-owner-route.helper';
 
 /**
  * BP-TENANT-DOMAIN-VERIFY-001 (feature 36 FR-021). Caller's own tenant only
@@ -38,40 +48,50 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'LIFECYCLE.OPERATION.NOT_GRANTED' })
 @ApiNotFoundResponse({
-  description: 'TENANT.NOT_FOUND, TENANT.CLAIM.NOT_FOUND or RELEASE.OPERATION.DISABLED',
+  description:
+    'TENANT.NOT_FOUND, TENANT.CLAIM.NOT_FOUND or RELEASE.OPERATION.DISABLED',
 })
-@ApiConflictResponse({ description: 'DOMAIN_PROOF_INVALID or LIFECYCLE.INTENT.CONFLICT' })
+@ApiConflictResponse({
+  description: 'DOMAIN_PROOF_INVALID or LIFECYCLE.INTENT.CONFLICT',
+})
 @Controller('platform/tenants/:tenantId/domain-claims')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.OWNER)
+@AdmitsRecordedTenantOwner()
 export class DomainClaimController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,
     private readonly domains: DomainClaimService,
   ) {}
 
-  private async caller(req: RoleScopedRequest, tenantId: string) {
+  private async caller(req: RoleScopedRequest & Request, tenantId: string) {
     const actor = requestGrantPrincipalId(req);
     assertOwnTenant(tenantId, requireTenantId(req.user?.tenant_id));
-    await this.authority.assertGranted(actor, 'tenant.domain.claim');
+    await this.authority.assertGranted(actor, 'tenant.domain.claim', req);
     return actor;
   }
 
   @Post()
-  @ApiOperation({ summary: 'Open a domain claim and issue its provider challenge (TENANT_DOMAIN_REQUEST)' })
+  @ApiOperation({
+    summary:
+      'Open a domain claim and issue its provider challenge (TENANT_DOMAIN_REQUEST)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleDomainClaimResponseDto })
   async request(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Body() dto: TenancyLifecycleRequestDomainClaimDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleDomainClaimResponseDto> {
     const actor = await this.caller(req, tenantId);
     return this.domains.request(tenantId, actor, dto);
   }
 
   @Post(':claimId/verify')
-  @ApiOperation({ summary: 'Verify against the exact provider challenge (TENANT_DOMAIN_VERIFY)' })
+  @ApiOperation({
+    summary:
+      'Verify against the exact provider challenge (TENANT_DOMAIN_VERIFY)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'claimId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleDomainClaimResponseDto })
@@ -79,14 +99,16 @@ export class DomainClaimController {
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Param('claimId', ParseUUIDPipe) claimId: string,
     @Body() dto: TenancyLifecycleVerifyDomainDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleDomainClaimResponseDto> {
     const actor = await this.caller(req, tenantId);
     return this.domains.verify(tenantId, claimId, actor, dto);
   }
 
   @Post(':claimId/rotate')
-  @ApiOperation({ summary: 'Rotate the outstanding challenge (TENANT_DOMAIN_ROTATE)' })
+  @ApiOperation({
+    summary: 'Rotate the outstanding challenge (TENANT_DOMAIN_ROTATE)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'claimId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleDomainClaimResponseDto })
@@ -94,14 +116,16 @@ export class DomainClaimController {
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Param('claimId', ParseUUIDPipe) claimId: string,
     @Body() dto: TenancyLifecycleRotateDomainDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleDomainClaimResponseDto> {
     const actor = await this.caller(req, tenantId);
     return this.domains.rotate(tenantId, claimId, actor, dto);
   }
 
   @Post(':claimId/remove')
-  @ApiOperation({ summary: 'Remove a claim; also the domain-loss path (TENANT_DOMAIN_REMOVE)' })
+  @ApiOperation({
+    summary: 'Remove a claim; also the domain-loss path (TENANT_DOMAIN_REMOVE)',
+  })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'claimId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleDomainClaimResponseDto })
@@ -109,7 +133,7 @@ export class DomainClaimController {
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Param('claimId', ParseUUIDPipe) claimId: string,
     @Body() dto: TenancyLifecycleRemoveDomainDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleDomainClaimResponseDto> {
     const actor = await this.caller(req, tenantId);
     return this.domains.remove(tenantId, claimId, actor, dto);

@@ -56,9 +56,9 @@ abstract class LegacyRefundRequestDto
 
   LegacyRefundRequestDto._();
 
-  factory LegacyRefundRequestDto([
-    void updates(LegacyRefundRequestDtoBuilder b),
-  ]) = _$LegacyRefundRequestDto;
+  factory LegacyRefundRequestDto(
+          [void updates(LegacyRefundRequestDtoBuilder b)]) =
+      _$LegacyRefundRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LegacyRefundRequestDtoBuilder b) => b;
@@ -73,7 +73,7 @@ class _$LegacyRefundRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     LegacyRefundRequestDto,
-    _$LegacyRefundRequestDto,
+    _$LegacyRefundRequestDto
   ];
 
   @override
@@ -142,11 +142,9 @@ class _$LegacyRefundRequestDtoSerializer
     LegacyRefundRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -185,9 +183,8 @@ class _$LegacyRefundRequestDtoSerializer
         case r'refund_method':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LegacyRefundRequestDtoRefundMethodEnum,
-            ),
+            specifiedType:
+                const FullType(LegacyRefundRequestDtoRefundMethodEnum),
           ) as LegacyRefundRequestDtoRefundMethodEnum;
           result.refundMethod = valueDes;
           break;

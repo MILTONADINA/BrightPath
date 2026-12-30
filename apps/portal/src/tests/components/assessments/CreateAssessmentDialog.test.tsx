@@ -78,11 +78,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CreateAssessmentDialog', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CreateAssessmentDialog />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the dialog trigger', () => {
     const { getByTestId } = wrap(<CreateAssessmentDialog />);
     expect(getByTestId('dialog-trigger')).toBeTruthy();

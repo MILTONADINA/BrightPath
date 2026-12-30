@@ -17,7 +17,10 @@ import {
   MinLength,
 } from 'class-validator';
 import { queryInt } from '../../common/dto/query-int.transform';
-import { CONTACT_KINDS, LABEL_SET_KINDS } from '../country-profiles-locale.helper';
+import {
+  CONTACT_KINDS,
+  LABEL_SET_KINDS,
+} from '../country-profiles-locale.helper';
 import {
   COUNTRY_PROFILE_CATALOGUE_STATUSES,
   TEXT_DIRECTIONS,
@@ -36,7 +39,12 @@ const ALPHA2 = /^[A-Z]{2}$/;
 
 /** PageQueryDto for the catalogue list: keyset, default 25, max 100. */
 export class CountryProfilePageQueryDto {
-  @ApiPropertyOptional({ type: 'integer', default: 25, minimum: 1, maximum: 100 })
+  @ApiPropertyOptional({
+    type: 'integer',
+    default: 25,
+    minimum: 1,
+    maximum: 100,
+  })
   @IsOptional()
   @Transform(({ value }) => queryInt(value))
   @IsInt()
@@ -44,13 +52,18 @@ export class CountryProfilePageQueryDto {
   @Max(100)
   limit?: number = 25;
 
-  @ApiPropertyOptional({ description: 'Opaque keyset cursor from next_cursor.' })
+  @ApiPropertyOptional({
+    description: 'Opaque keyset cursor from next_cursor.',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(200)
   after?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by ISO 3166-1 alpha-2 code.', example: 'GH' })
+  @ApiPropertyOptional({
+    description: 'Filter by ISO 3166-1 alpha-2 code.',
+    example: 'GH',
+  })
   @IsOptional()
   @Matches(ALPHA2)
   country_code?: string;
@@ -77,7 +90,11 @@ export class CountryProfileSelectDto {
   @IsUUID()
   base_version?: string | null;
 
-  @ApiProperty({ format: 'uuid', description: 'Client intent id; a retry with the same id returns the stored selection.' })
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'Client intent id; a retry with the same id returns the stored selection.',
+  })
   @IsUUID()
   intent_id!: string;
 }
@@ -105,7 +122,10 @@ export class CountryProfileValidateContactDto {
 }
 
 export class CountryProfileValidateNameDto {
-  @ApiProperty({ maxLength: 4000, description: 'Full name exactly as written; never split or folded.' })
+  @ApiProperty({
+    maxLength: 4000,
+    description: 'Full name exactly as written; never split or folded.',
+  })
   @IsString()
   @MaxLength(4000)
   value!: string;
@@ -116,7 +136,10 @@ export class CountryProfileUpdateLabelSetDto {
   @IsIn(LABEL_SET_KINDS)
   label_set!: (typeof LABEL_SET_KINDS)[number];
 
-  @ApiProperty({ type: [String], description: 'Configured values; must include NOT_RECORDED.' })
+  @ApiProperty({
+    type: [String],
+    description: 'Configured values; must include NOT_RECORDED.',
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(50)
@@ -124,13 +147,21 @@ export class CountryProfileUpdateLabelSetDto {
   @MaxLength(100, { each: true })
   values!: string[];
 
-  @ApiProperty({ description: 'Reference to the approved purpose for collecting this label.', maxLength: 200 })
+  @ApiProperty({
+    description: 'Reference to the approved purpose for collecting this label.',
+    maxLength: 200,
+  })
   @IsString()
   @MinLength(1)
   @MaxLength(200)
   purpose_ref!: string;
 
-  @ApiPropertyOptional({ maximum: 2147483647, type: 'integer', nullable: true, description: 'Version the caller last read; stale answers 409.' })
+  @ApiPropertyOptional({
+    maximum: 2147483647,
+    type: 'integer',
+    nullable: true,
+    description: 'Version the caller last read; stale answers 409.',
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -149,7 +180,10 @@ export class CountryProfileUpsertDto {
   @Max(2147483647)
   version!: number;
 
-  @ApiProperty({ enum: COUNTRY_PROFILE_STATUSES, description: 'ENABLED is never accepted.' })
+  @ApiProperty({
+    enum: COUNTRY_PROFILE_STATUSES,
+    description: 'ENABLED is never accepted.',
+  })
   @IsString()
   @MaxLength(32)
   status!: string;
@@ -187,7 +221,11 @@ export class CountryProfileUpsertDto {
   @IsObject()
   calendar_policy!: Record<string, unknown>;
 
-  @ApiProperty({ type: 'object', additionalProperties: true, description: 'phone/address/name/label_sets rule sets only.' })
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description: 'phone/address/name/label_sets rule sets only.',
+  })
   @IsObject()
   rules!: Record<string, unknown>;
 
@@ -197,7 +235,12 @@ export class CountryProfileUpsertDto {
   @Matches(/^[A-Z]{3}$/, { each: true })
   currencies!: string[];
 
-  @ApiPropertyOptional({ type: String, nullable: true, description: 'Content-addressed device envelope ref `<path>@sha256:<hex>`; required for EVIDENCED.' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'Content-addressed device envelope ref `<path>@sha256:<hex>`; required for EVIDENCED.',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -206,7 +249,8 @@ export class CountryProfileUpsertDto {
   @ApiProperty({
     type: 'object',
     additionalProperties: { type: 'array', items: { type: 'string' } },
-    description: 'Per-claim content-addressed evidence refs; every claim needs evidence for EVIDENCED.',
+    description:
+      'Per-claim content-addressed evidence refs; every claim needs evidence for EVIDENCED.',
   })
   @IsObject()
   evidence_refs!: Record<string, string[]>;
@@ -221,10 +265,12 @@ export class CountryProfileUpsertDto {
 export class CountryProfileSummaryDto {
   @ApiProperty({ example: 'GH' }) country_code!: string;
   @ApiProperty({ type: 'integer' }) version!: number;
-  @ApiProperty({ enum: COUNTRY_PROFILE_STATUSES }) status!: CountryProfileStatus;
+  @ApiProperty({ enum: COUNTRY_PROFILE_STATUSES })
+  status!: CountryProfileStatus;
   @ApiProperty({ type: [String] }) locales!: string[];
   @ApiProperty({ type: [String] }) currencies!: string[];
-  @ApiProperty({ type: String, format: 'date-time', nullable: true }) evidenced_at!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  evidenced_at!: string | null;
 }
 
 export class CountryProfilePageDto {
@@ -239,16 +285,29 @@ export class CountryProfileVersionDto extends CountryProfileSummaryDto {
   @ApiProperty({ type: [String] }) institution_types!: string[];
   @ApiProperty({ type: [String] }) scripts!: string[];
   @ApiProperty({ enum: TEXT_DIRECTIONS }) direction!: string;
-  @ApiProperty({ type: 'object', additionalProperties: true }) timezone_policy!: Record<string, unknown>;
-  @ApiProperty({ type: 'object', additionalProperties: true }) calendar_policy!: Record<string, unknown>;
-  @ApiProperty({ type: 'object', additionalProperties: true }) rules!: Record<string, unknown>;
-  @ApiProperty({ type: String, nullable: true }) device_envelope_ref!: string | null;
-  @ApiProperty({ type: 'object', additionalProperties: { type: 'array', items: { type: 'string' } } })
+  @ApiProperty({ type: 'object', additionalProperties: true })
+  timezone_policy!: Record<string, unknown>;
+  @ApiProperty({ type: 'object', additionalProperties: true })
+  calendar_policy!: Record<string, unknown>;
+  @ApiProperty({ type: 'object', additionalProperties: true }) rules!: Record<
+    string,
+    unknown
+  >;
+  @ApiProperty({ type: String, nullable: true }) device_envelope_ref!:
+    string | null;
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { type: 'array', items: { type: 'string' } },
+  })
   evidence_refs!: Record<string, string[]>;
 }
 
 export class CountryProfileSelectionDto {
-  @ApiProperty({ format: 'uuid', description: 'Also the base_version for the next change.' }) id!: string;
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Also the base_version for the next change.',
+  })
+  id!: string;
   @ApiProperty({ format: 'uuid' }) organization_id!: string;
   @ApiProperty() country_code!: string;
   @ApiProperty({ type: 'integer' }) version!: number;
@@ -270,14 +329,28 @@ export class CountryProfileSelectionResponseDto {
 export class CountryProfileReasonDto {
   @ApiProperty() code!: string;
   @ApiProperty() rule_id!: string;
-  @ApiProperty({ description: 'Plain-language guidance; never echoes the value.' }) message!: string;
+  @ApiProperty({
+    description: 'Plain-language guidance; never echoes the value.',
+  })
+  message!: string;
 }
 
 export class CountryProfileContactValidationDto {
   @ApiProperty() valid!: boolean;
-  @ApiProperty({ type: String, nullable: true, description: 'Canonical identity (E.164 or entered text).' }) canonical!: string | null;
-  @ApiProperty({ type: String, nullable: true, description: 'Display rendering; never identity.' }) display!: string | null;
-  @ApiProperty({ type: [CountryProfileReasonDto] }) reasons!: CountryProfileReasonDto[];
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Canonical identity (E.164 or entered text).',
+  })
+  canonical!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Display rendering; never identity.',
+  })
+  display!: string | null;
+  @ApiProperty({ type: [CountryProfileReasonDto] })
+  reasons!: CountryProfileReasonDto[];
   @ApiProperty({ example: 'GH' }) profile_country_code!: string;
   @ApiProperty({ type: 'integer' }) profile_version!: number;
 }
@@ -285,7 +358,8 @@ export class CountryProfileContactValidationDto {
 export class CountryProfileNameValidationDto {
   @ApiProperty() valid!: boolean;
   @ApiProperty({ enum: [true] }) preserved!: true;
-  @ApiProperty({ type: [CountryProfileReasonDto] }) reasons!: CountryProfileReasonDto[];
+  @ApiProperty({ type: [CountryProfileReasonDto] })
+  reasons!: CountryProfileReasonDto[];
 }
 
 export class CountryProfileLabelSetDto {

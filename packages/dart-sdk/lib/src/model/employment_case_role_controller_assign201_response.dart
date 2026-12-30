@@ -20,10 +20,8 @@ part 'employment_case_role_controller_assign201_response.g.dart';
 @BuiltValue()
 abstract class EmploymentCaseRoleControllerAssign201Response
     implements
-        Built<
-          EmploymentCaseRoleControllerAssign201Response,
-          EmploymentCaseRoleControllerAssign201ResponseBuilder
-        > {
+        Built<EmploymentCaseRoleControllerAssign201Response,
+            EmploymentCaseRoleControllerAssign201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class EmploymentCaseRoleControllerAssign201Response
 
   EmploymentCaseRoleControllerAssign201Response._();
 
-  factory EmploymentCaseRoleControllerAssign201Response([
-    void updates(EmploymentCaseRoleControllerAssign201ResponseBuilder b),
-  ]) = _$EmploymentCaseRoleControllerAssign201Response;
+  factory EmploymentCaseRoleControllerAssign201Response(
+          [void updates(
+              EmploymentCaseRoleControllerAssign201ResponseBuilder b)]) =
+      _$EmploymentCaseRoleControllerAssign201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentCaseRoleControllerAssign201ResponseBuilder b,
-  ) => b;
+          EmploymentCaseRoleControllerAssign201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentCaseRoleControllerAssign201Response>
-  get serializer => _$EmploymentCaseRoleControllerAssign201ResponseSerializer();
+      get serializer =>
+          _$EmploymentCaseRoleControllerAssign201ResponseSerializer();
 }
 
 class _$EmploymentCaseRoleControllerAssign201ResponseSerializer
@@ -58,7 +58,7 @@ class _$EmploymentCaseRoleControllerAssign201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentCaseRoleControllerAssign201Response,
-    _$EmploymentCaseRoleControllerAssign201Response,
+    _$EmploymentCaseRoleControllerAssign201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$EmploymentCaseRoleControllerAssign201ResponseSerializer
     EmploymentCaseRoleControllerAssign201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

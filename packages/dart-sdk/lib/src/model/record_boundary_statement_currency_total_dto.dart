@@ -18,10 +18,8 @@ part 'record_boundary_statement_currency_total_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryStatementCurrencyTotalDto
     implements
-        Built<
-          RecordBoundaryStatementCurrencyTotalDto,
-          RecordBoundaryStatementCurrencyTotalDtoBuilder
-        > {
+        Built<RecordBoundaryStatementCurrencyTotalDto,
+            RecordBoundaryStatementCurrencyTotalDtoBuilder> {
   @BuiltValueField(wireName: r'currency')
   String get currency;
 
@@ -36,9 +34,9 @@ abstract class RecordBoundaryStatementCurrencyTotalDto
 
   RecordBoundaryStatementCurrencyTotalDto._();
 
-  factory RecordBoundaryStatementCurrencyTotalDto([
-    void updates(RecordBoundaryStatementCurrencyTotalDtoBuilder b),
-  ]) = _$RecordBoundaryStatementCurrencyTotalDto;
+  factory RecordBoundaryStatementCurrencyTotalDto(
+          [void updates(RecordBoundaryStatementCurrencyTotalDtoBuilder b)]) =
+      _$RecordBoundaryStatementCurrencyTotalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryStatementCurrencyTotalDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$RecordBoundaryStatementCurrencyTotalDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryStatementCurrencyTotalDto,
-    _$RecordBoundaryStatementCurrencyTotalDto,
+    _$RecordBoundaryStatementCurrencyTotalDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$RecordBoundaryStatementCurrencyTotalDtoSerializer
     RecordBoundaryStatementCurrencyTotalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

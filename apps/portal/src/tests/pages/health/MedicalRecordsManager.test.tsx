@@ -58,10 +58,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MedicalRecordsManager', () => {
-  it('renders without crashing', () => {
+  it('shows the Medical Records Manager header and a "No medical records" empty state when there are none', () => {
     recordsMock.current = [];
-    const { container } = wrap(<MedicalRecordsManager />);
-    expect(container).toBeTruthy();
+    const { getByTestId, getByText, queryByTestId } = wrap(<MedicalRecordsManager />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Medical Records Manager');
+    expect(getByText('No medical records')).toBeInTheDocument();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   // R25-01: render the REAL Prisma columns. Before the fix the Manager read

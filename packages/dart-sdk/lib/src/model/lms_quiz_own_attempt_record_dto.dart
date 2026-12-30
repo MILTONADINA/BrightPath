@@ -51,9 +51,9 @@ abstract class LmsQuizOwnAttemptRecordDto
 
   LmsQuizOwnAttemptRecordDto._();
 
-  factory LmsQuizOwnAttemptRecordDto([
-    void updates(LmsQuizOwnAttemptRecordDtoBuilder b),
-  ]) = _$LmsQuizOwnAttemptRecordDto;
+  factory LmsQuizOwnAttemptRecordDto(
+          [void updates(LmsQuizOwnAttemptRecordDtoBuilder b)]) =
+      _$LmsQuizOwnAttemptRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizOwnAttemptRecordDtoBuilder b) => b;
@@ -68,7 +68,7 @@ class _$LmsQuizOwnAttemptRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizOwnAttemptRecordDto,
-    _$LmsQuizOwnAttemptRecordDto,
+    _$LmsQuizOwnAttemptRecordDto
   ];
 
   @override
@@ -127,11 +127,9 @@ class _$LmsQuizOwnAttemptRecordDtoSerializer
     LmsQuizOwnAttemptRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

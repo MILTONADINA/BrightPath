@@ -1,0 +1,16 @@
+COMMAND: shasum -a 256 apps/flutter/pubspec.yaml apps/flutter/pubspec.lock packages/dart-sdk/pubspec.yaml packages/dart-sdk/pubspec.lock apps/flutter/integration_test/adr012_device_custody_test.dart apps/flutter/integration_test/helpers/adr012_device_support.dart apps/flutter/integration_test/attendance_flow_test.dart apps/flutter/integration_test/grade_entry_flow_test.dart apps/flutter/integration_test/offline_sync_flow_test.dart docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 44829
+0d93d9d92ab4096c330a1278ded0df3c045ccbd8fc7d1aba7f420c0749de8c5c  apps/flutter/pubspec.yaml
+72a553d6b2388795d1216f5337f874f9993e05a8e11664e6544f2f4fb16a46b5  apps/flutter/pubspec.lock
+b49fa627c29cb5ea797a7b97eb980826891922394557210f2351a587a53a2312  packages/dart-sdk/pubspec.yaml
+ffb634eafdf0d4fbade926bfbe104f8acd349ee4031fb4ba87b7154b20781f79  packages/dart-sdk/pubspec.lock
+89a31f2246eac56af1c6e55c0227be1f8dea9e4fffe24e228dbec23274c652f0  apps/flutter/integration_test/adr012_device_custody_test.dart
+8c7a2e7ce380ab91661be468f24b2c4e571ddcd2aba17459fddc6f994bd8a838  apps/flutter/integration_test/helpers/adr012_device_support.dart
+37ad8ad0cc434fc862d0a64d8c71de18a183c565fc0ef35bddc0186b92287d4b  apps/flutter/integration_test/attendance_flow_test.dart
+40df6e19bf4ea476ff6dd03268a7b5824e60749b9afa2de1af6baf818f6a71d9  apps/flutter/integration_test/grade_entry_flow_test.dart
+4120288bfac17b857b3f511b254ff81caf243ec2080f80bd8e157d9f698cec37  apps/flutter/integration_test/offline_sync_flow_test.dart
+27859e197162e55cdae331ebe08a783965521fa0c8cd6e6019743f166580414e  docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md
+303fa6ba2faba9ee1180334d8e270c4c8e343584cb8e4c3a25cbd374bf4271fe  docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md
+
+RESULT: r6-06-input-hashes exit_code=0 timed_out=false

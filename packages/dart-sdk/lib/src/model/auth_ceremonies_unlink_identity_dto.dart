@@ -16,10 +16,8 @@ part 'auth_ceremonies_unlink_identity_dto.g.dart';
 @BuiltValue()
 abstract class AuthCeremoniesUnlinkIdentityDto
     implements
-        Built<
-          AuthCeremoniesUnlinkIdentityDto,
-          AuthCeremoniesUnlinkIdentityDtoBuilder
-        > {
+        Built<AuthCeremoniesUnlinkIdentityDto,
+            AuthCeremoniesUnlinkIdentityDtoBuilder> {
   @BuiltValueField(wireName: r'link_id')
   String get linkId;
 
@@ -28,9 +26,9 @@ abstract class AuthCeremoniesUnlinkIdentityDto
 
   AuthCeremoniesUnlinkIdentityDto._();
 
-  factory AuthCeremoniesUnlinkIdentityDto([
-    void updates(AuthCeremoniesUnlinkIdentityDtoBuilder b),
-  ]) = _$AuthCeremoniesUnlinkIdentityDto;
+  factory AuthCeremoniesUnlinkIdentityDto(
+          [void updates(AuthCeremoniesUnlinkIdentityDtoBuilder b)]) =
+      _$AuthCeremoniesUnlinkIdentityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesUnlinkIdentityDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$AuthCeremoniesUnlinkIdentityDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesUnlinkIdentityDto,
-    _$AuthCeremoniesUnlinkIdentityDto,
+    _$AuthCeremoniesUnlinkIdentityDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$AuthCeremoniesUnlinkIdentityDtoSerializer
     AuthCeremoniesUnlinkIdentityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -24,7 +24,8 @@ import {
   type MentorshipCheckInStatus,
 } from '@/lib/api/alumni-mentorship';
 import type { MentorshipError } from './mentorship-errors';
-import { CONTROL_SX, MentorshipErrorAlert, TARGET_SX } from './mentorship-ui';
+import { MentorshipErrorAlert } from './mentorship-ui';
+import { CONTROL_SX, TARGET_SX } from './mentorship-ui.helpers';
 import { useMentorshipIntent } from './useMentorshipIntent';
 
 interface Props {
@@ -126,12 +127,12 @@ export default function MentorshipCheckInForm({ relationshipId, disabled, onReco
             <Button
               variant="contained"
               sx={TARGET_SX}
-              onClick={async () => handle(await intent.checkStatus())}
+              onClick={() => { void intent.checkStatus().then(handle); }}
             >
               Check status
             </Button>
           ) : (
-            <Button variant="contained" sx={TARGET_SX} disabled={!canSubmit} onClick={submit}>
+            <Button variant="contained" sx={TARGET_SX} disabled={!canSubmit} onClick={() => { void submit(); }}>
               Record check-in
             </Button>
           )}

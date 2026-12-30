@@ -13,6 +13,7 @@ import {
   issuanceFixture,
   pem,
   second,
+  storedArtifactBytes,
 } from './transcript-issuance-fixture.spec-helper';
 
 // FR-026: open the activation gate so these cases exercise issuance past it;
@@ -73,7 +74,7 @@ describe('US-90.10 (BP-BLUEPRINT-0588-AC-001) rotation, correction, retrieval an
       issueDto(),
       env.as(HOLDER),
     );
-    const originalBytes = Buffer.from(original.artifact_bytes);
+    const originalBytes = storedArtifactBytes(env.issuances, original.id);
 
     // The issuer key is rotated (version 2), then a source grade is corrected: a new
     // frozen projection exists and the registrar reissues.
@@ -161,9 +162,10 @@ describe('US-90.10 (BP-BLUEPRINT-0588-AC-001) rotation, correction, retrieval an
         issuer_id: ISSUER,
         key_version: 1,
         algorithm: 'ed25519',
-        document_base64: Buffer.from(original.artifact_bytes).toString(
-          'base64',
-        ),
+        document_base64: storedArtifactBytes(
+          env.issuances,
+          original.id,
+        ).toString('base64'),
         signature_base64: original.signature,
       }),
     ).rejects.toMatchObject({
@@ -217,7 +219,9 @@ describe('US-90.10 (BP-BLUEPRINT-0588-AC-001) rotation, correction, retrieval an
       env.as(HOLDER),
     );
     expect(
-      (await readStream(file)).equals(Buffer.from(issued.artifact_bytes)),
+      (await readStream(file)).equals(
+        storedArtifactBytes(env.issuances, issued.id),
+      ),
     ).toBe(true);
   });
 });
@@ -288,7 +292,7 @@ describe('BP-BLUEPRINT-0588-001 FR-020 / US-90.10 fee, rotation and historical v
       public_key_pem: pem(second.publicKey),
       custody_ref: 'transcript.issuer.v2',
     });
-    const good = Buffer.from(original.artifact_bytes);
+    const good = storedArtifactBytes(env.issuances, original.id);
     const input = (bytes: Buffer) => ({
       issuer_id: ISSUER,
       key_version: 1,

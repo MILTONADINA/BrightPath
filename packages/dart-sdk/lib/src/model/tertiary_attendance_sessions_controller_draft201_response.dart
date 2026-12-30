@@ -20,10 +20,8 @@ part 'tertiary_attendance_sessions_controller_draft201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceSessionsControllerDraft201Response
     implements
-        Built<
-          TertiaryAttendanceSessionsControllerDraft201Response,
-          TertiaryAttendanceSessionsControllerDraft201ResponseBuilder
-        > {
+        Built<TertiaryAttendanceSessionsControllerDraft201Response,
+            TertiaryAttendanceSessionsControllerDraft201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TertiaryAttendanceSessionsControllerDraft201Response
 
   TertiaryAttendanceSessionsControllerDraft201Response._();
 
-  factory TertiaryAttendanceSessionsControllerDraft201Response([
-    void updates(TertiaryAttendanceSessionsControllerDraft201ResponseBuilder b),
-  ]) = _$TertiaryAttendanceSessionsControllerDraft201Response;
+  factory TertiaryAttendanceSessionsControllerDraft201Response(
+          [void updates(
+              TertiaryAttendanceSessionsControllerDraft201ResponseBuilder b)]) =
+      _$TertiaryAttendanceSessionsControllerDraft201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceSessionsControllerDraft201ResponseBuilder b,
-  ) => b;
+          TertiaryAttendanceSessionsControllerDraft201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAttendanceSessionsControllerDraft201Response>
-  get serializer =>
-      _$TertiaryAttendanceSessionsControllerDraft201ResponseSerializer();
+      get serializer =>
+          _$TertiaryAttendanceSessionsControllerDraft201ResponseSerializer();
 }
 
 class _$TertiaryAttendanceSessionsControllerDraft201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceSessionsControllerDraft201Response
-        > {
+            TertiaryAttendanceSessionsControllerDraft201Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceSessionsControllerDraft201Response,
-    _$TertiaryAttendanceSessionsControllerDraft201Response,
+    _$TertiaryAttendanceSessionsControllerDraft201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TertiaryAttendanceSessionsControllerDraft201ResponseSerializer
     TertiaryAttendanceSessionsControllerDraft201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$TertiaryAttendanceSessionsControllerDraft201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryAttendanceSessionBatchResponseDto,
-            ),
+            specifiedType:
+                const FullType(TertiaryAttendanceSessionBatchResponseDto),
           ) as TertiaryAttendanceSessionBatchResponseDto;
           result.data.replace(valueDes);
           break;

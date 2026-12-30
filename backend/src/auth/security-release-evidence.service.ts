@@ -56,7 +56,9 @@ export class SecurityReleaseEvidenceService {
     });
     const summary = summariseEvidence(query.surface, rows);
     const deployment = rows.find(
-      (r) => r.kind === 'DEPLOYMENT' && r.artifact_digest === rows[0].artifact_digest,
+      (r) =>
+        r.kind === 'DEPLOYMENT' &&
+        r.artifact_digest === rows[0].artifact_digest,
     );
     if (!deployment)
       throw new DomainException(

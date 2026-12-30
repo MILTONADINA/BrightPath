@@ -3,6 +3,9 @@ import type { LearnerMembershipScope } from './learner-membership-scope.service'
 
 /** Audit event names of feature 22 (Security, Privacy & Offline). */
 export const LEARNER_MEMBERSHIP_AUDIT_EVENTS = [
+  'progression.policy.drafted',
+  'progression.policy.approved',
+  'progression.policy.approver.issued',
   'progression.decision.recorded',
   'progression.decision.corrected',
   'progression.batch.item.applied',
@@ -31,7 +34,10 @@ export type OpaqueAuditFacts = Record<string, string | number | boolean | null>;
  */
 export async function writeLearnerMembershipAudit(
   tx: Prisma.TransactionClient,
-  scope: Pick<LearnerMembershipScope, 'tenantId' | 'organizationId' | 'actorId'>,
+  scope: Pick<
+    LearnerMembershipScope,
+    'tenantId' | 'organizationId' | 'actorId'
+  >,
   event: LearnerMembershipAuditEvent,
   resourceType: string,
   resourceId: string,
@@ -45,7 +51,7 @@ export async function writeLearnerMembershipAudit(
       action: event,
       resource_type: resourceType,
       resource_id: resourceId,
-      changes: facts as Prisma.InputJsonValue,
+      changes: facts,
       status: 'success',
     },
   });

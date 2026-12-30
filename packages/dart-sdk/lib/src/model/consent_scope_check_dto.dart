@@ -47,7 +47,7 @@ class _$ConsentScopeCheckDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConsentScopeCheckDto,
-    _$ConsentScopeCheckDto,
+    _$ConsentScopeCheckDto
   ];
 
   @override
@@ -81,11 +81,9 @@ class _$ConsentScopeCheckDtoSerializer
     ConsentScopeCheckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

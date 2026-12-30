@@ -20,10 +20,8 @@ part 'alumni_self_consent_controller_profile200_response.g.dart';
 @BuiltValue()
 abstract class AlumniSelfConsentControllerProfile200Response
     implements
-        Built<
-          AlumniSelfConsentControllerProfile200Response,
-          AlumniSelfConsentControllerProfile200ResponseBuilder
-        > {
+        Built<AlumniSelfConsentControllerProfile200Response,
+            AlumniSelfConsentControllerProfile200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class AlumniSelfConsentControllerProfile200Response
 
   AlumniSelfConsentControllerProfile200Response._();
 
-  factory AlumniSelfConsentControllerProfile200Response([
-    void updates(AlumniSelfConsentControllerProfile200ResponseBuilder b),
-  ]) = _$AlumniSelfConsentControllerProfile200Response;
+  factory AlumniSelfConsentControllerProfile200Response(
+          [void updates(
+              AlumniSelfConsentControllerProfile200ResponseBuilder b)]) =
+      _$AlumniSelfConsentControllerProfile200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniSelfConsentControllerProfile200ResponseBuilder b,
-  ) => b;
+          AlumniSelfConsentControllerProfile200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniSelfConsentControllerProfile200Response>
-  get serializer => _$AlumniSelfConsentControllerProfile200ResponseSerializer();
+      get serializer =>
+          _$AlumniSelfConsentControllerProfile200ResponseSerializer();
 }
 
 class _$AlumniSelfConsentControllerProfile200ResponseSerializer
@@ -58,7 +58,7 @@ class _$AlumniSelfConsentControllerProfile200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniSelfConsentControllerProfile200Response,
-    _$AlumniSelfConsentControllerProfile200Response,
+    _$AlumniSelfConsentControllerProfile200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$AlumniSelfConsentControllerProfile200ResponseSerializer
     AlumniSelfConsentControllerProfile200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -27,9 +27,9 @@ abstract class PrivacyIncidentPageDto
 
   PrivacyIncidentPageDto._();
 
-  factory PrivacyIncidentPageDto([
-    void updates(PrivacyIncidentPageDtoBuilder b),
-  ]) = _$PrivacyIncidentPageDto;
+  factory PrivacyIncidentPageDto(
+          [void updates(PrivacyIncidentPageDtoBuilder b)]) =
+      _$PrivacyIncidentPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyIncidentPageDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$PrivacyIncidentPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyIncidentPageDto,
-    _$PrivacyIncidentPageDto,
+    _$PrivacyIncidentPageDto
   ];
 
   @override
@@ -58,9 +58,8 @@ class _$PrivacyIncidentPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrivacyIncidentViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PrivacyIncidentViewDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -75,11 +74,9 @@ class _$PrivacyIncidentPageDtoSerializer
     PrivacyIncidentPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -97,9 +94,8 @@ class _$PrivacyIncidentPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyIncidentViewDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PrivacyIncidentViewDto)]),
           ) as BuiltList<PrivacyIncidentViewDto>;
           result.data.replace(valueDes);
           break;

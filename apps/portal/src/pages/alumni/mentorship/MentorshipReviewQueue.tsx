@@ -24,10 +24,8 @@ import {
   MentorshipErrorAlert,
   OfflineNotice,
   ReleaseDisabledNotice,
-  TARGET_SX,
-  formatDate,
-  useFocusReturn,
 } from './mentorship-ui';
+import { TARGET_SX, formatDate, useFocusReturn } from './mentorship-ui.helpers';
 
 type Notice =
   | { kind: 'decided'; outcome: MentorshipReviewOutcome }

@@ -5,10 +5,12 @@ import { resolveAssetCapability } from './asset-capability.helper';
 import { assertAssetClassEnabled } from './asset-class-enablement.helper';
 import { stockBalance } from './asset-stock-balance.helper';
 import { appendStockMovementAtomic } from './asset-stock-movement.helper';
+import { quarantineExpiredLotAtomic } from './asset-stock-quarantine.helper';
 import { applyStockReservation } from './asset-stock-reservation.helper';
 import { withNegativeAttemptSignal } from './asset-stock-signals.helper';
 import { lockStockItem, readStockItem } from './asset-stock-item.helper';
 import {
+  AssetStockExpiredLotQuarantineDto,
   AssetStockMovementDto,
   AssetStockReservationDto,
 } from './dto/asset-stock-ledger.dto';
@@ -29,6 +31,19 @@ export class AssetStockLedgerService {
       'asset.stock.movement.append',
     );
     return appendStockMovementAtomic(this.prisma, ctx, userId, dto);
+  }
+
+  /** FR-012 lot expiry: one expired lot's on-hand moves to QUARANTINED. */
+  async quarantineExpiredLot(
+    userId: string,
+    dto: AssetStockExpiredLotQuarantineDto,
+  ) {
+    const ctx = await resolveAssetCapability(
+      this.prisma,
+      userId,
+      'asset.stock.movement.append',
+    );
+    return quarantineExpiredLotAtomic(this.prisma, ctx, userId, dto);
   }
 
   async applyReservation(userId: string, dto: AssetStockReservationDto) {

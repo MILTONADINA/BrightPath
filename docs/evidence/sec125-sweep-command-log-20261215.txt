@@ -1,0 +1,422 @@
+COMMAND: node scripts/check-runtime-toolchain.mjs
+EXIT: 1
+<ref *1> Error: spawnSync git ENOBUFS
+  code: 'ENOBUFS',
+
+COMMAND: node --test scripts/runtime-toolchain.test.mjs
+EXIT: 1
+✖ closed classification covers the current git ls-files Dockerfile set exactly (11.481042ms)
+✖ an unclassified new Dockerfile path fails closed with its path (10.323208ms)
+✔ backend/Dockerfile ships pinned Node 24 without a package-manager toolchain (0.62775ms)
+✔ backend/Dockerfile.selfhost ships pinned Node 24 without a package-manager toolchain (0.1375ms)
+✔ deploy/selfhost/provider-edge/Dockerfile ships pinned Node 24 without a package-manager toolchain (0.28075ms)
+✔ Dockerfile ships pinned Node 24 without a package-manager toolchain (0.217708ms)
+✔ deploy/selfhost/provider-edge/Dockerfile refuses deleted runtime removal (0.10975ms)
+✔ deploy/selfhost/provider-edge/Dockerfile refuses its previous vulnerable base (0.104625ms)
+✔ Dockerfile refuses deleted runtime removal (0.330375ms)
+✔ Dockerfile refuses its previous vulnerable base (0.138125ms)
+✔ removing the guard fails closed (0.061875ms)
+✔ every manager directory and bin link must be removed (0.286083ms)
+✔ comments and echo commands cannot masquerade as removal (0.071292ms)
+✔ later installs, copies, triggers and execution-environment changes are rejected (0.166667ms)
+✔ every external stage must use the approved immutable Node 24 base (0.2485ms)
+✔ removal in a build stage does not protect a new final stage (0.038084ms)
+✔ runtime startup and health checks cannot invoke or reinstall managers (0.37775ms)
+✔ logical instructions handle continuations and reject unparsed FROM syntax (0.096666ms)
+✔ gate 71 retains the nineteen-test floor and the specification clause (0.586709ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 17
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 82.2825
+✖ failing tests:
+✖ closed classification covers the current git ls-files Dockerfile set exactly (11.481042ms)
+  Error: spawnSync git ENOBUFS
+    code: 'ENOBUFS',
+    error: Error: spawnSync git ENOBUFS
+✖ an unclassified new Dockerfile path fails closed with its path (10.323208ms)
+  'Error: spawnSync git ENOBUFS'
+    actual: Error: spawnSync git ENOBUFS
+
+COMMAND: node --test scripts/sec-ops-hardening.test.mjs
+EXIT: 0
+✔ SEC-F7/F17: monitoring and data services publish on 127.0.0.1 only (1.623ms)
+✔ SEC-F7: Grafana admin password and service secrets have no default value (0.48975ms)
+✔ SEC-F17: Loki stays unauthenticated only behind a loopback-bound port (0.309709ms)
+✔ SEC-F23: deploy.sh creates .env owner-only with a generated Grafana password (16.289541ms)
+✔ SEC-F23: deploy.sh refuses an existing .env readable by group or others (9.364958ms)
+✔ SEC-F10/F11: only the age ciphertext is uploaded, after an encrypt step, with short retention (0.668084ms)
+✔ SEC-F10/F11: without a recipient the dump is deleted and nothing is offered for upload (19.197084ms)
+✔ SEC-F10/F11: with a recipient only the .age file remains and is the upload path (201.001625ms)
+✔ compose reader sees the services it checks (11.457125ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 312.102583
+
+COMMAND: node scripts/check-container-iac-scan.mjs
+EXIT: 1
+container-iac-scan: FAIL SCANNER_ERROR trivy exit status was not captured
+
+COMMAND: node --test deploy/selfhost/tests/image-pins.test.mjs
+EXIT: 1
+✖ gate [71] registers the image pin suite with an executed non-empty floor (307.754292ms)
+✔ every third-party self-host image, including staging and optional profiles, is digest pinned (1.198042ms)
+✔ the gate [71] backup runner accepts the immutable database image before Docker runs (8.725583ms)
+✔ a version tag without a digest or with a malformed digest is rejected (0.306042ms)
+✔ an additional quoted and commented Compose image cannot escape discovery (0.82075ms)
+✔ an additional platform-qualified external FROM cannot escape discovery (0.382958ms)
+✔ Compose image discovery accepts quoted pins and refuses unsupported declarations (0.339542ms)
+✔ FROM discovery accepts instruction variants and refuses unsupported forms (0.138625ms)
+✔ all three backend base stages share the scanned Node 24 digest (0.088ms)
+✔ backend npm production resolutions retain all five F02 own-layer fixes (4.701791ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 374.764459
+
+✖ failing tests:
+
+test at deploy/selfhost/tests/image-pins.test.mjs:47:1
+✖ gate [71] registers the image pin suite with an executed non-empty floor (307.754292ms)
+  AssertionError [ERR_ASSERTION]: [71] Self-host deploy tests run, and the set they run is non-empty (INV-VERIFY-086).
+  FAIL: self-host portal production build (exit 1)
+
+  > @brightpath/portal@1.0.0 build /Users/milto/Projects/BrightPath-runtime/work/w-b80-floors-1215/apps/portal
+  > node ../../scripts/portal-production-build.mjs
+
+  node:internal/modules/cjs/loader:1607
+    throw err;
+    ^
+
+  Error: Cannot find module '/Users/milto/Projects/BrightPath-runtime/work/w-b80-floors-1215/apps/portal/node_modules/vite/bin/vite.js'
+      at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)
+      at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)
+      at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)
+      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)
+      at Module._load (node:internal/modules/cjs/loader:1370:5)
+      at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+      at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:173:5)
+      at node:internal/main/run_main_module:33:47 {
+    code: 'MODULE_NOT_FOUND',
+    requireStack: []
+  }
+
+  Node.js v26.14.0
+  /Users/milto/Projects/BrightPath-runtime/work/w-b80-floors-1215/apps/portal:
+   ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @brightpath/portal@1.0.0 build: `node ../../scripts/portal-production-build.mjs`
+  Exit status 1
+   WARN   Local package.json exists, but node_modules missing, did you mean to install?
+       deploy/selfhost/tests is run by no other gate. Each test file runs here by its
+       literal path, and a file in the directory that no line below names FAILS, so a
+       new test cannot sit unrun. A missing or emptied tree FAILS: a find over a missing
+       directory returns nothing, which must not read as nothing wrong (gate [35]).
+
+
+  1 !== 0
+
+      at TestContext.<anonymous> (file:///Users/milto/Projects/BrightPath-runtime/work/w-b80-floors-1215/deploy/selfhost/tests/image-pins.test.mjs:63:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.start (node:internal/test_runner/test:1307:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+COMMAND: node scripts/check-runtime-toolchain.mjs
+EXIT: 0
+PASS Dockerfile classification: 7 tracked; 4 CHECKED; 3 EXEMPT
+PASS backend/Dockerfile: pinned Node 24 stages; terminal runtime toolchain removal
+PASS backend/Dockerfile.selfhost: pinned Node 24 stages; terminal runtime toolchain removal
+PASS deploy/selfhost/provider-edge/Dockerfile: pinned Node 24 stages; terminal runtime toolchain removal
+PASS Dockerfile: pinned Node 24 stages; terminal runtime toolchain removal
+
+COMMAND: node --test scripts/runtime-toolchain.test.mjs
+EXIT: 0
+✔ closed classification covers the current git ls-files Dockerfile set exactly (29.111584ms)
+✔ an unclassified new Dockerfile path fails closed with its path (14.175167ms)
+✔ backend/Dockerfile ships pinned Node 24 without a package-manager toolchain (0.418375ms)
+✔ backend/Dockerfile.selfhost ships pinned Node 24 without a package-manager toolchain (0.146625ms)
+✔ deploy/selfhost/provider-edge/Dockerfile ships pinned Node 24 without a package-manager toolchain (0.059792ms)
+✔ Dockerfile ships pinned Node 24 without a package-manager toolchain (0.061958ms)
+✔ deploy/selfhost/provider-edge/Dockerfile refuses deleted runtime removal (0.084292ms)
+✔ deploy/selfhost/provider-edge/Dockerfile refuses its previous vulnerable base (0.091083ms)
+✔ Dockerfile refuses deleted runtime removal (0.087041ms)
+✔ Dockerfile refuses its previous vulnerable base (0.129958ms)
+✔ removing the guard fails closed (0.05025ms)
+✔ every manager directory and bin link must be removed (0.264ms)
+✔ comments and echo commands cannot masquerade as removal (0.077167ms)
+✔ later installs, copies, triggers and execution-environment changes are rejected (0.137833ms)
+✔ every external stage must use the approved immutable Node 24 base (0.201709ms)
+✔ removal in a build stage does not protect a new final stage (0.049625ms)
+✔ runtime startup and health checks cannot invoke or reinstall managers (0.313042ms)
+✔ logical instructions handle continuations and reject unparsed FROM syntax (0.07725ms)
+✔ gate 71 retains the nineteen-test floor and the specification clause (1.483542ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 101.026375
+
+COMMAND: python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py"
+EXIT: 0
+OK level=1 swap_rate=0p/s available=69.3GB swap_used=3.8GB
+
+COMMAND: ps -axo pid,comm,args | python3 -c 'import sys; rows=[s.rstrip() for s in sys.stdin if "docker build" in s and "python3 -c" not in s]; print("\n".join(rows) if rows else "No other docker build process found")'
+EXIT: 0
+No other docker build process found
+
+COMMAND: docker build --progress=plain -t bp-job-sec125s-provider-edge:candidate deploy/selfhost/provider-edge
+EXIT: 0
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 911B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/5] FROM docker.io/library/node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
+#4 resolve docker.io/library/node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 done
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 8.17kB done
+#5 DONE 0.0s
+
+#6 [2/5] WORKDIR /guard
+#6 DONE 0.0s
+
+#7 [3/5] COPY server.mjs budget.mjs ./
+#7 DONE 0.0s
+
+#8 [4/5] RUN mkdir /state && chown node:node /state
+#8 DONE 0.1s
+
+#9 [5/5] RUN rm -r /usr/local/lib/node_modules/npm     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/pnpm /usr/local/bin/pnpx     && for path in /usr/local/lib/node_modules/corepack /usr/local/lib/node_modules/yarn /usr/local/lib/node_modules/pnpm /opt/yarn*; do if [ -e "$path" ]; then rm -r "$path"; fi; done
+#9 DONE 0.3s
+
+#10 exporting to image
+#10 exporting layers 0.0s done
+#10 exporting manifest sha256:942c30d5241a1555cf838fabb2f2b2b8347485e4339bc896f68b2157799ce517 done
+#10 exporting config sha256:a1240523c4b96e75389589878ba2b06667600c1d1e4126a7c9ebee256e3234f9 done
+#10 exporting attestation manifest sha256:5e43d344109fc68a8929217b9b178bb6d3d2ad7ebe53ff64f170698aafcee54c done
+#10 exporting manifest list sha256:ee11c6263da0c54e6002c9035bb265d34e4d6da1472099af31eb636403c0d9d3 done
+#10 naming to docker.io/library/bp-job-sec125s-provider-edge:candidate done
+#10 unpacking to docker.io/library/bp-job-sec125s-provider-edge:candidate 0.0s done
+#10 DONE 0.1s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/pgk8rvjjeaods44nszb4hzglx
+
+COMMAND: python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py"
+EXIT: 0
+OK level=1 swap_rate=14p/s available=69.5GB swap_used=3.8GB
+
+COMMAND: ps -axo pid,comm,args | python3 -c 'import sys; rows=[s.rstrip() for s in sys.stdin if "docker build" in s and "python3 -c" not in s]; print("\n".join(rows) if rows else "No other docker build process found")'
+EXIT: 0
+No other docker build process found
+
+COMMAND: node --test scripts/runtime-toolchain.test.mjs
+EXIT: 1
+✔ closed classification covers the current git ls-files Dockerfile set exactly (36.773667ms)
+✖ an unclassified new Dockerfile path fails closed with its path (14.235792ms)
+✔ backend/Dockerfile ships pinned Node 24 without a package-manager toolchain (0.614459ms)
+✔ backend/Dockerfile.selfhost ships pinned Node 24 without a package-manager toolchain (0.151375ms)
+✔ deploy/selfhost/provider-edge/Dockerfile ships pinned Node 24 without a package-manager toolchain (0.248709ms)
+✔ Dockerfile ships pinned Node 24 without a package-manager toolchain (0.195833ms)
+✔ deploy/selfhost/provider-edge/Dockerfile refuses deleted runtime removal (0.144084ms)
+✔ deploy/selfhost/provider-edge/Dockerfile refuses its previous vulnerable base (0.0965ms)
+✔ Dockerfile refuses deleted runtime removal (0.086209ms)
+✔ Dockerfile refuses its previous vulnerable base (0.126292ms)
+✔ removing the guard fails closed (0.059958ms)
+✔ every manager directory and bin link must be removed (0.262834ms)
+✔ comments and echo commands cannot masquerade as removal (0.073291ms)
+✔ later installs, copies, triggers and execution-environment changes are rejected (0.139625ms)
+✔ every external stage must use the approved immutable Node 24 base (0.198542ms)
+✔ removal in a build stage does not protect a new final stage (0.037667ms)
+✔ runtime startup and health checks cannot invoke or reinstall managers (0.301417ms)
+✔ logical instructions handle continuations and reject unparsed FROM syntax (0.076125ms)
+✔ gate 71 retains the nineteen-test floor and the specification clause (1.530459ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 18
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 112.855125
+
+✖ failing tests:
+
+test at scripts/runtime-toolchain.test.mjs:24:1
+✖ an unclassified new Dockerfile path fails closed with its path (14.235792ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///Users/milto/Projects/BrightPath-runtime/work/w-b80-floors-1215/scripts/runtime-toolchain.test.mjs:25:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Unclassified Dockerfile: new\/Dockerfile\.runtime/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+COMMAND: node --test scripts/runtime-toolchain.test.mjs
+EXIT: 0
+✔ closed classification covers the current git ls-files Dockerfile set exactly (43.885209ms)
+✔ an unclassified new Dockerfile path fails closed with its path (18.181166ms)
+✔ backend/Dockerfile ships pinned Node 24 without a package-manager toolchain (0.605333ms)
+✔ backend/Dockerfile.selfhost ships pinned Node 24 without a package-manager toolchain (0.197792ms)
+✔ deploy/selfhost/provider-edge/Dockerfile ships pinned Node 24 without a package-manager toolchain (0.380875ms)
+✔ Dockerfile ships pinned Node 24 without a package-manager toolchain (0.299375ms)
+✔ deploy/selfhost/provider-edge/Dockerfile refuses deleted runtime removal (0.149792ms)
+✔ deploy/selfhost/provider-edge/Dockerfile refuses its previous vulnerable base (0.16175ms)
+✔ Dockerfile refuses deleted runtime removal (0.099375ms)
+✔ Dockerfile refuses its previous vulnerable base (0.13025ms)
+✔ removing the guard fails closed (0.091084ms)
+✔ every manager directory and bin link must be removed (0.434584ms)
+✔ comments and echo commands cannot masquerade as removal (0.130792ms)
+✔ later installs, copies, triggers and execution-environment changes are rejected (0.215416ms)
+✔ every external stage must use the approved immutable Node 24 base (0.243916ms)
+✔ removal in a build stage does not protect a new final stage (0.044542ms)
+✔ runtime startup and health checks cannot invoke or reinstall managers (0.385833ms)
+✔ logical instructions handle continuations and reject unparsed FROM syntax (0.142542ms)
+✔ gate 71 retains the nineteen-test floor and the specification clause (1.716167ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 153.240959
+
+COMMAND: node scripts/check-runtime-toolchain.mjs
+EXIT: 0
+PASS Dockerfile classification: 7 tracked; 4 CHECKED; 3 EXEMPT
+PASS backend/Dockerfile: pinned Node 24 stages; terminal runtime toolchain removal
+PASS backend/Dockerfile.selfhost: pinned Node 24 stages; terminal runtime toolchain removal
+PASS deploy/selfhost/provider-edge/Dockerfile: pinned Node 24 stages; terminal runtime toolchain removal
+PASS Dockerfile: pinned Node 24 stages; terminal runtime toolchain removal
+
+COMMAND: docker run --rm --network none --entrypoint sh bp-job-sec125s-provider-edge:candidate -c 'found=$(command -v npm npx corepack yarn pnpm); printf "%s" "$found"; test -z "$found" && printf "PASS provider-edge: command -v npm npx corepack yarn pnpm produced no paths\n"'
+EXIT: 0
+PASS provider-edge: command -v npm npx corepack yarn pnpm produced no paths
+
+COMMAND: trivy image --scanners vuln --severity HIGH,CRITICAL --format json --output docs/evidence/sec125-provider-edge-trivy-20261215.json bp-job-sec125s-provider-edge:candidate
+EXIT: 0
+2026-12-15T00:32:47-06:00	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-15T00:32:47-06:00	INFO	Detected OS	family="alpine" version="3.25.0"
+2026-12-15T00:32:47-06:00	WARN	This OS version is not on the EOL list	family="alpine" version="3.25"
+2026-12-15T00:32:47-06:00	INFO	[alpine] Detecting vulnerabilities...	os_version="3.25" repository="" pkg_num=19
+2026-12-15T00:32:47-06:00	INFO	Number of language-specific files	num=0
+
+COMMAND: python3 -c 'import json; p="docs/evidence/sec125-provider-edge-trivy-20261215.json"; d=json.load(open(p)); vs=[v for r in d["Results"] for v in r.get("Vulnerabilities",[])]; print("PASS provider-edge Trivy: HIGH="+str(sum(v["Severity"]=="HIGH" for v in vs))+" CRITICAL="+str(sum(v["Severity"]=="CRITICAL" for v in vs))+" classes="+",".join(r["Class"] for r in d["Results"])); assert not vs'
+EXIT: 0
+PASS provider-edge Trivy: HIGH=0 CRITICAL=0 classes=os-pkgs
+
+COMMAND: trivy --version
+EXIT: 0
+Version: 0.77.0
+Vulnerability DB:
+  Version: 2
+  UpdatedAt: 2026-12-15 01:13:46.649904606 +0000 UTC
+  NextUpdate: 2026-12-16 01:13:46.649904345 +0000 UTC
+  DownloadedAt: 2026-12-15 05:59:34.414815 +0000 UTC
+Check Bundle:
+  Digest: sha256:b591e9190cff4aa4e385b1a25bccfd9ecf178d3c77fd194e1410b7ce7e1df058
+  DownloadedAt: 2026-12-06 21:57:26.614089 +0000 UTC
+
+COMMAND: scan_dir=$(mktemp -d scripts/sec125-sweep-iac.XXXXXX); trivy --cache-dir "$scan_dir/cache" config --skip-check-update --quiet --format json --output docs/evidence/sec125-sweep-iac-trivy-20261215.json --skip-dirs '**/node_modules' .; scan_status=$?; printf 'Trivy config exit=%s\n' "$scan_status"; node scripts/check-container-iac-scan.mjs --trivy-report docs/evidence/sec125-sweep-iac-trivy-20261215.json --trivy-status "$scan_status" --threshold HIGH
+EXIT: 0
+Trivy config exit=0
+container-iac-scan: EXCEPTION_LIVE trivy:DS-0002:scripts/ops/runner/Dockerfile (HIGH) owner=platform-ops (local CI runner bp-local; CTO decision 2026-11-27, roadmap decision log) expires_at=2026-12-18 days_left=2
+container-iac-scan: PASS population=45 scanned=45 findings_below_threshold_or_excepted=7 excepted=1
+
+COMMAND: docker run --rm --network none --entrypoint sh bp-job-sec125s-root:candidate -c 'found=$(command -v npm npx corepack yarn pnpm); printf "%s" "$found"; test -z "$found" && printf "PASS root: command -v npm npx corepack yarn pnpm produced no paths\n"'
+EXIT: 0
+PASS root: command -v npm npx corepack yarn pnpm produced no paths
+
+COMMAND: trivy image --scanners vuln --severity HIGH,CRITICAL --format json --output docs/evidence/sec125-root-trivy-20261215.json bp-job-sec125s-root:candidate
+EXIT: 0
+2026-12-15T00:34:45-06:00	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-15T00:34:50-06:00	INFO	Detected OS	family="alpine" version="3.25.0"
+2026-12-15T00:34:50-06:00	WARN	This OS version is not on the EOL list	family="alpine" version="3.25"
+2026-12-15T00:34:50-06:00	INFO	[alpine] Detecting vulnerabilities...	os_version="3.25" repository="" pkg_num=19
+2026-12-15T00:34:50-06:00	INFO	Number of language-specific files	num=1
+2026-12-15T00:34:50-06:00	INFO	[node-pkg] Detecting vulnerabilities...
+
+COMMAND: python3 -c 'import json; d=json.load(open("docs/evidence/sec125-root-trivy-20261215.json")); vs=[v for r in d["Results"] for v in r.get("Vulnerabilities",[])]; print("root Trivy: HIGH="+str(sum(v["Severity"]=="HIGH" for v in vs))+" CRITICAL="+str(sum(v["Severity"]=="CRITICAL" for v in vs))+" classes="+",".join(r["Class"] for r in d["Results"])); [print(v["VulnerabilityID"],v["PkgName"],v.get("FixedVersion","NO FIX")) for v in vs]; assert not vs'
+EXIT: 0
+root Trivy: HIGH=0 CRITICAL=0 classes=os-pkgs,lang-pkgs
+
+COMMAND: docker image inspect bp-job-sec125s-provider-edge:candidate bp-job-sec125s-root:candidate --format '{{json .RepoTags}} user={{.Config.User}} ports={{json .Config.ExposedPorts}} health={{json .Config.Healthcheck.Test}} cmd={{json .Config.Cmd}}'
+EXIT: 0
+["bp-job-sec125s-provider-edge:candidate"] user=node ports={"8081/tcp":{}} health=["CMD-SHELL","node -e \"fetch('http://127.0.0.1:8081/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""] cmd=["node","/guard/server.mjs"]
+["bp-job-sec125s-root:candidate"] user=appuser ports={"3000/tcp":{}} health=["CMD-SHELL","wget -qO- http://localhost:3000/api/v1/health || exit 1"] cmd=["node","dist/main.js"]
+
+COMMAND: docker image rm bp-job-sec125s-provider-edge:candidate bp-job-sec125s-root:candidate
+EXIT: 0
+Untagged: bp-job-sec125s-provider-edge:candidate
+Deleted: sha256:ee11c6263da0c54e6002c9035bb265d34e4d6da1472099af31eb636403c0d9d3
+Untagged: bp-job-sec125s-root:candidate
+Deleted: sha256:39f4a7089818255c6f1895bd2e90f8965002301f3e263b76a964f1fc9afe86ef
+
+COMMAND: python3 -c 'import subprocess; tags=["bp-job-sec125s-provider-edge:candidate","bp-job-sec125s-root:candidate"]; results=[subprocess.run(["docker","image","inspect",t],capture_output=True,text=True) for t in tags]; [print(r.stderr.strip()) for r in results]; assert all(r.returncode != 0 and "No such image" in r.stderr for r in results); print("PASS candidate cleanup: both bp-job-sec125s candidate images are absent")'
+EXIT: 0
+Error response from daemon: No such image: bp-job-sec125s-provider-edge:candidate
+Error response from daemon: No such image: bp-job-sec125s-root:candidate
+PASS candidate cleanup: both bp-job-sec125s candidate images are absent
+
+COMMAND: git diff --check; git diff --stat; git status --short
+EXIT: 0
+Dockerfile                                         | 17 ++++++---
+ deploy/selfhost/provider-edge/Dockerfile           |  6 +++-
+ .../architecture/specs/PLATFORM_INVARIANTS_SPEC.md | 25 ++++++++-----
+ scripts/check-runtime-toolchain.mjs                | 30 +++++++++++++++-
+ scripts/ci-local-gates.sh                          |  2 +-
+ scripts/runtime-toolchain.test.mjs                 | 41 +++++++++++++++++++---
+ 6 files changed, 102 insertions(+), 19 deletions(-)
+ M Dockerfile
+ M deploy/selfhost/provider-edge/Dockerfile
+ M docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md
+ M scripts/check-runtime-toolchain.mjs
+ M scripts/ci-local-gates.sh
+ M scripts/runtime-toolchain.test.mjs
+?? docs/evidence/sec125-provider-edge-trivy-20261215.json
+?? docs/evidence/sec125-root-trivy-20261215.json
+?? docs/evidence/sec125-sweep-iac-trivy-20261215.json
+
+COMMAND: docker build --progress=plain -t bp-job-sec125s-root:candidate .
+EXIT: 0 (process_manage wait, PID 39248)
+#24 naming to docker.io/library/bp-job-sec125s-root:candidate done
+#24 DONE 17.9s

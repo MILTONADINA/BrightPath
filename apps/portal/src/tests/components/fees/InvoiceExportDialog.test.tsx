@@ -97,11 +97,6 @@ describe('InvoiceExportDialog', () => {
     fetchInvoiceRows.mockResolvedValue([]);
   });
 
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<InvoiceExportDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Export Invoices title', () => {
     wrap(<InvoiceExportDialog {...defaultProps} />);
     expect(screen.getByText('Export Invoices')).toBeInTheDocument();

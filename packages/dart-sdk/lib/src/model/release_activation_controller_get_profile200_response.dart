@@ -20,10 +20,8 @@ part 'release_activation_controller_get_profile200_response.g.dart';
 @BuiltValue()
 abstract class ReleaseActivationControllerGetProfile200Response
     implements
-        Built<
-          ReleaseActivationControllerGetProfile200Response,
-          ReleaseActivationControllerGetProfile200ResponseBuilder
-        > {
+        Built<ReleaseActivationControllerGetProfile200Response,
+            ReleaseActivationControllerGetProfile200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ReleaseActivationControllerGetProfile200Response
 
   ReleaseActivationControllerGetProfile200Response._();
 
-  factory ReleaseActivationControllerGetProfile200Response([
-    void updates(ReleaseActivationControllerGetProfile200ResponseBuilder b),
-  ]) = _$ReleaseActivationControllerGetProfile200Response;
+  factory ReleaseActivationControllerGetProfile200Response(
+          [void updates(
+              ReleaseActivationControllerGetProfile200ResponseBuilder b)]) =
+      _$ReleaseActivationControllerGetProfile200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ReleaseActivationControllerGetProfile200ResponseBuilder b,
-  ) => b;
+          ReleaseActivationControllerGetProfile200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ReleaseActivationControllerGetProfile200Response>
-  get serializer =>
-      _$ReleaseActivationControllerGetProfile200ResponseSerializer();
+      get serializer =>
+          _$ReleaseActivationControllerGetProfile200ResponseSerializer();
 }
 
 class _$ReleaseActivationControllerGetProfile200ResponseSerializer
@@ -59,7 +58,7 @@ class _$ReleaseActivationControllerGetProfile200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseActivationControllerGetProfile200Response,
-    _$ReleaseActivationControllerGetProfile200Response,
+    _$ReleaseActivationControllerGetProfile200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ReleaseActivationControllerGetProfile200ResponseSerializer
     ReleaseActivationControllerGetProfile200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

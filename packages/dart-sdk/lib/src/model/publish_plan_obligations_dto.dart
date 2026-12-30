@@ -53,9 +53,9 @@ abstract class PublishPlanObligationsDto
 
   PublishPlanObligationsDto._();
 
-  factory PublishPlanObligationsDto([
-    void updates(PublishPlanObligationsDtoBuilder b),
-  ]) = _$PublishPlanObligationsDto;
+  factory PublishPlanObligationsDto(
+          [void updates(PublishPlanObligationsDtoBuilder b)]) =
+      _$PublishPlanObligationsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PublishPlanObligationsDtoBuilder b) => b;
@@ -70,7 +70,7 @@ class _$PublishPlanObligationsDtoSerializer
   @override
   final Iterable<Type> types = const [
     PublishPlanObligationsDto,
-    _$PublishPlanObligationsDto,
+    _$PublishPlanObligationsDto
   ];
 
   @override
@@ -124,11 +124,9 @@ class _$PublishPlanObligationsDtoSerializer
     PublishPlanObligationsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

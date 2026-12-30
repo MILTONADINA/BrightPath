@@ -1,3 +1,4 @@
+import { ledgerHeadroomMocks } from './ledger-obligation.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ForbiddenException,
@@ -51,7 +52,7 @@ describe('FinanceInvoiceActionsService', () => {
   const reminderPolicy = withApprovedReminderPolicy();
   let audit: { log: jest.Mock };
   let relayInvoke: jest.Mock;
-  let prisma: {
+  let prisma: ReturnType<typeof ledgerHeadroomMocks> & {
     profiles: { findUnique: jest.Mock; findMany: jest.Mock };
     tenants: { findFirst: jest.Mock };
     students: { findFirst: jest.Mock };
@@ -85,6 +86,7 @@ describe('FinanceInvoiceActionsService', () => {
       .mocked(lockAndAssertInvoiceRelations)
       .mockImplementation(retainInvoiceLock);
     prisma = {
+      ...ledgerHeadroomMocks({}),
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: T }),
         findMany: jest.fn().mockResolvedValue([]),
@@ -110,6 +112,7 @@ describe('FinanceInvoiceActionsService', () => {
           invoice_number: 'INV-1',
           // Ledger fields: the reminder recomputes outstanding rather than
           // trusting the unmaintained `balance` column.
+          students: { organization_id: 'school-1' },
           total_amount: '100.00',
           amount_paid: '0.00',
           currency: 'KES',
@@ -144,6 +147,7 @@ describe('FinanceInvoiceActionsService', () => {
       $executeRaw: jest.fn().mockResolvedValue(1),
       $queryRaw: jest.fn().mockImplementation((query) => {
         const sql = query?.strings?.join(' ') ?? '';
+        if (sql.includes('AS net_allocated')) return Promise.resolve([]);
         if (sql.includes('locked_tenant AS MATERIALIZED')) {
           return Promise.resolve([{ tenants: 1, poisoned_contacts: false }]);
         }
@@ -762,6 +766,7 @@ describe('FinanceInvoiceActionsService', () => {
     // sibling): 0 + 250 = 250 of 250 → paid.
     prisma.invoices.findFirst.mockResolvedValueOnce({
       amount_paid: 250,
+      students: { organization_id: 'school-1' },
       total_amount: 250,
     });
     const res = await service.verifyReceipt(U, 'pay-1', {
@@ -824,6 +829,7 @@ describe('FinanceInvoiceActionsService', () => {
       .mockResolvedValueOnce({ status: 'completed' });
     prisma.invoices.findFirst.mockResolvedValue({
       amount_paid: 250,
+      students: { organization_id: 'school-1' },
       total_amount: 250,
     });
     // 1st claim wins (count 1), 2nd claim loses (count 0).
@@ -914,6 +920,7 @@ describe('FinanceInvoiceActionsService', () => {
     prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
     prisma.invoices.findFirst.mockResolvedValueOnce({
       amount_paid: 250,
+      students: { organization_id: 'school-1' },
       total_amount: 250,
     });
 
@@ -951,6 +958,7 @@ describe('FinanceInvoiceActionsService', () => {
     // creditInvoice re-reads the post-decrement total: 250 - 250 = 0 of 250.
     prisma.invoices.findFirst.mockResolvedValueOnce({
       amount_paid: 0,
+      students: { organization_id: 'school-1' },
       total_amount: 250,
     });
     const res = await service.verifyReceipt(U, 'pay-1', {
@@ -993,6 +1001,7 @@ describe('FinanceInvoiceActionsService', () => {
     });
     prisma.invoices.findFirst.mockResolvedValueOnce({
       amount_paid: 20,
+      students: { organization_id: 'school-1' },
       total_amount: 100,
     });
     await service.verifyReceipt(U, 'pay-1', { status: 'failed' });
@@ -1073,6 +1082,7 @@ describe('FinanceInvoiceActionsService', () => {
     prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
     prisma.invoices.findFirst.mockResolvedValueOnce({
       amount_paid: 250,
+      students: { organization_id: 'school-1' },
       total_amount: 250,
     });
     await service.verifyReceipt(U, 'pay-1', { status: 'completed' });
@@ -1120,6 +1130,7 @@ describe('FinanceInvoiceActionsService', () => {
     });
     prisma.invoices.findFirst.mockResolvedValueOnce({
       amount_paid: 0,
+      students: { organization_id: 'school-1' },
       total_amount: 250,
     });
     await service.verifyReceipt(U, 'pay-1', {
@@ -1205,7 +1216,10 @@ describe('FinanceInvoiceActionsService', () => {
     reminderPolicy.withdraw();
     await expect(
       service.sendReminder(U, 'inv-1', { channel: 'sms' }),
-    ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED', status: 404 });
+    ).rejects.toMatchObject({
+      code: 'RELEASE.OPERATION.DISABLED',
+      status: 404,
+    });
     expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
     expect(prisma.invoices.findFirst).not.toHaveBeenCalled();
     expect(prisma.fee_reminder_logs.create).not.toHaveBeenCalled();

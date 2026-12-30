@@ -22,7 +22,11 @@ import {
  */
 describe('FR-030 report card is one content-addressed projection of exact published sources', () => {
   async function render(rows = [gradeRow(GRADE_1), gradeRow(GRADE_2)]) {
-    const sources = await loadReportCardSources(sourceDb(rows) as never, SCOPE, TARGET);
+    const sources = await loadReportCardSources(
+      sourceDb(rows) as never,
+      SCOPE,
+      TARGET,
+    );
     return renderReportCard({
       target: TARGET,
       sources,
@@ -55,13 +59,20 @@ describe('FR-030 report card is one content-addressed projection of exact publis
 
   it('a changed grade version produces a different content address', async () => {
     const before = await render();
-    const after = await render([gradeRow(GRADE_1, { marks: '80.00' }), gradeRow(GRADE_2)]);
+    const after = await render([
+      gradeRow(GRADE_1, { marks: '80.00' }),
+      gradeRow(GRADE_2),
+    ]);
     expect(after.contentDigest).not.toBe(before.contentDigest);
   });
 
   it('a source filed under another school is answered as not found (cross-scope)', async () => {
     const code = await domainCode(() =>
-      loadReportCardSources(sourceDb([gradeRow(GRADE_1, { org: SCHOOL_B })]) as never, SCOPE, TARGET),
+      loadReportCardSources(
+        sourceDb([gradeRow(GRADE_1, { org: SCHOOL_B })]) as never,
+        SCOPE,
+        TARGET,
+      ),
     );
     expect(code).toBe(ErrorCode.RECORD_BOUNDARY_NOT_FOUND);
   });
@@ -111,7 +122,13 @@ describe('FR-030 report card is one content-addressed projection of exact publis
 
   it('a first issue writes the issue and its audit row in the same transaction', async () => {
     const rendered = await render();
-    const created = { id: 'new-issue', content_digest: rendered.contentDigest, supersedes_id: null, template_hash: rendered.templateHash, locale: 'en' };
+    const created = {
+      id: 'new-issue',
+      content_digest: rendered.contentDigest,
+      supersedes_id: null,
+      template_hash: rendered.templateHash,
+      locale: 'en',
+    };
     const tx = {
       ...sourceDb([gradeRow(GRADE_1), gradeRow(GRADE_2)]),
       report_card_issues: {

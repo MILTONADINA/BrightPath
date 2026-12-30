@@ -82,7 +82,8 @@ export class TvetCertificationDecisionService {
           },
           data: {
             certification_organization_id: ctx.organizationId,
-            certification_rule_version_id: decision.certification_rule_version_id,
+            certification_rule_version_id:
+              decision.certification_rule_version_id,
             certification_outcome: decision.outcome,
             certification_result_term: decision.result_term,
             certification_missing_evidence: decision.missing_evidence,
@@ -100,7 +101,13 @@ export class TvetCertificationDecisionService {
           assessmentId,
           { ...decision },
         );
-        return toDecisionResponse(assessmentId, ctx.organizationId, decision, decidedAt, false);
+        return toDecisionResponse(
+          assessmentId,
+          ctx.organizationId,
+          decision,
+          decidedAt,
+          false,
+        );
       });
     } catch (error) {
       if (

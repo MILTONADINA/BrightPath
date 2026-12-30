@@ -53,8 +53,18 @@ export class MiscHouseholdStudentsService {
         `);
         if (!household[0]) throw new NotFoundException('Household not found');
 
+        // INV-TENANCY-039 (AZ-036): the caller's school scope is in the
+        // learner predicate, so a learner of a school the caller does not
+        // cover is indistinguishable from a missing or withdrawn one (404).
         const student = await tx.students.findFirst({
-          where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+          where: {
+            id: studentId,
+            tenant_id: tenantId,
+            deleted_at: null,
+            ...(scope.tenantWide
+              ? {}
+              : { organization_id: { in: scope.organizationIds } }),
+          },
           select: { id: true, organization_id: true },
         });
         if (!student) throw new NotFoundException('Student not found');

@@ -36,9 +36,8 @@ abstract class NotifyGradeReleaseDto
 
   NotifyGradeReleaseDto._();
 
-  factory NotifyGradeReleaseDto([
-    void updates(NotifyGradeReleaseDtoBuilder b),
-  ]) = _$NotifyGradeReleaseDto;
+  factory NotifyGradeReleaseDto(
+      [void updates(NotifyGradeReleaseDtoBuilder b)]) = _$NotifyGradeReleaseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(NotifyGradeReleaseDtoBuilder b) => b;
@@ -53,7 +52,7 @@ class _$NotifyGradeReleaseDtoSerializer
   @override
   final Iterable<Type> types = const [
     NotifyGradeReleaseDto,
-    _$NotifyGradeReleaseDto,
+    _$NotifyGradeReleaseDto
   ];
 
   @override
@@ -92,11 +91,9 @@ class _$NotifyGradeReleaseDtoSerializer
     NotifyGradeReleaseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

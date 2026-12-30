@@ -53,6 +53,16 @@ export class UpsertAttendanceEntryDto {
     message: 'arrival_time must be HH:mm or HH:mm:ss',
   })
   arrival_time?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Required to change an existing mark on a committed register (a correction): why the mark changes. The prior value is kept.',
+    maxLength: 500,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  correction_reason?: string;
 }
 
 /**

@@ -163,7 +163,10 @@ export function ceremonyEligibility(
   }
   const admitted = isCeremonyRowAdmitted(row, env, profile);
   if (admitted) return { admitted, reason: 'admitted' };
-  if (row === undefined || !(CEREMONY_ROW_IDS as readonly string[]).includes(row)) {
+  if (
+    row === undefined ||
+    !(CEREMONY_ROW_IDS as readonly string[]).includes(row)
+  ) {
     return { admitted, reason: 'not_catalogued' };
   }
   const flagsOn = ceremonyFlagsOn(env);
@@ -199,7 +202,8 @@ const AUTHORITY_CHANGING_ROWS: ReadonlySet<string> = new Set([
   'BP-SUPPORT-EXCEPTIONAL-ACCESS-001',
 ]);
 
-export type OperationClass = 'PRE_PRINCIPAL' | 'PRINCIPAL' | 'AUTHORITY_CHANGING';
+export type OperationClass =
+  'PRE_PRINCIPAL' | 'PRINCIPAL' | 'AUTHORITY_CHANGING';
 
 export function operationClass(row: CeremonyRowId): OperationClass {
   if (PRE_PRINCIPAL_ROWS.has(row)) return 'PRE_PRINCIPAL';
@@ -225,7 +229,10 @@ export function authorityDecision(
 const RANK: Readonly<Record<Assurance, number>> = { aal1: 1, aal2: 2 };
 
 /** Assurance never upgrades from a client claim; unknown values fail. */
-export function assuranceSatisfied(actual: unknown, minimum: Assurance): boolean {
+export function assuranceSatisfied(
+  actual: unknown,
+  minimum: Assurance,
+): boolean {
   return (
     (actual === 'aal1' || actual === 'aal2') && RANK[actual] >= RANK[minimum]
   );
@@ -246,7 +253,8 @@ export type StepUpVerdict =
   | { readonly ok: true }
   | {
       readonly ok: false;
-      readonly reason: 'ASSURANCE' | 'NO_STEP_UP' | 'PURPOSE' | 'STALE' | 'UNCONFIGURED';
+      readonly reason:
+        'ASSURANCE' | 'NO_STEP_UP' | 'PURPOSE' | 'STALE' | 'UNCONFIGURED';
     };
 
 export function stepUpSatisfied(input: StepUpInput): StepUpVerdict {
@@ -258,7 +266,8 @@ export function stepUpSatisfied(input: StepUpInput): StepUpVerdict {
     return { ok: false, reason: 'ASSURANCE' };
   }
   if (!input.stepUp) return { ok: false, reason: 'NO_STEP_UP' };
-  if (input.stepUp.purpose !== input.purpose) return { ok: false, reason: 'PURPOSE' };
+  if (input.stepUp.purpose !== input.purpose)
+    return { ok: false, reason: 'PURPOSE' };
   const age = input.nowMs - input.stepUp.atMs;
   // A future-dated proof is not fresher; it is untrustworthy.
   if (!Number.isFinite(age) || age < 0 || age > max) {
@@ -282,15 +291,20 @@ export function ceremonyTargetVerdict(input: {
   stepUp?: Omit<StepUpInput, 'assurance'>;
 }): { allowed: true } | { allowed: false; reason: string } {
   const eligibility = ceremonyEligibility(input.row, input.env, input.profile);
-  if (!eligibility.admitted) return { allowed: false, reason: eligibility.reason };
+  if (!eligibility.admitted)
+    return { allowed: false, reason: eligibility.reason };
   const cls = operationClass(input.row);
   if (cls === 'PRE_PRINCIPAL') return { allowed: true };
   if (!input.need) return { allowed: false, reason: 'NO_REQUIREMENT' };
   const decision = authorityDecision(input.snapshot, input.need);
   if (!decision.allowed) return decision;
   if (cls === 'AUTHORITY_CHANGING') {
-    if (!input.stepUp || !input.snapshot) return { allowed: false, reason: 'NO_STEP_UP' };
-    const step = stepUpSatisfied({ ...input.stepUp, assurance: input.snapshot.assurance });
+    if (!input.stepUp || !input.snapshot)
+      return { allowed: false, reason: 'NO_STEP_UP' };
+    const step = stepUpSatisfied({
+      ...input.stepUp,
+      assurance: input.snapshot.assurance,
+    });
     if (!step.ok) return { allowed: false, reason: step.reason };
   }
   return { allowed: true };

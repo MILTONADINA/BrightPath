@@ -44,7 +44,9 @@ export function assertNotCrossTenantSupport(req: ScopedRequest): void {
 }
 
 /** A tenant-scoped mutation actor: domainPersistenceActor minus any support identity. */
-export function domainPersistenceMutationActor(req: ScopedRequest): DomainPersistenceActor {
+export function domainPersistenceMutationActor(
+  req: ScopedRequest,
+): DomainPersistenceActor {
   assertNotCrossTenantSupport(req);
   return domainPersistenceActor(req);
 }

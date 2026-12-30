@@ -61,7 +61,9 @@ describe('offline recovery admission remaining branches', () => {
 
   it('denies a single-school assert when the school type cannot be resolved', async () => {
     const prisma = {
-      tenants: { findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }) },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }),
+      },
       schools: { findFirst: jest.fn().mockResolvedValue({ type: '  ' }) },
     };
     const policy = new ProfileAdmissionPolicy(
@@ -113,7 +115,10 @@ describe('offline recovery admission remaining branches', () => {
       }),
     } as unknown as ExecutionContext;
     await expectDisabled(guard.canActivate(context));
-    expect(reflector.get).toHaveBeenCalledWith(OFFLINE_RECOVERY_OPERATION_KEY, 'handler');
+    expect(reflector.get).toHaveBeenCalledWith(
+      OFFLINE_RECOVERY_OPERATION_KEY,
+      'handler',
+    );
     expect(moduleRef.get).toHaveBeenCalled();
   });
 });

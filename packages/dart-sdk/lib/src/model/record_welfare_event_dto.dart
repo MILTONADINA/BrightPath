@@ -38,9 +38,8 @@ abstract class RecordWelfareEventDto
 
   RecordWelfareEventDto._();
 
-  factory RecordWelfareEventDto([
-    void updates(RecordWelfareEventDtoBuilder b),
-  ]) = _$RecordWelfareEventDto;
+  factory RecordWelfareEventDto(
+      [void updates(RecordWelfareEventDtoBuilder b)]) = _$RecordWelfareEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordWelfareEventDtoBuilder b) => b;
@@ -55,7 +54,7 @@ class _$RecordWelfareEventDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordWelfareEventDto,
-    _$RecordWelfareEventDto,
+    _$RecordWelfareEventDto
   ];
 
   @override
@@ -94,11 +93,9 @@ class _$RecordWelfareEventDtoSerializer
     RecordWelfareEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

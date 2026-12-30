@@ -97,15 +97,12 @@ describe('PlanSelectionStep', () => {
     (getMyOnboardingState as ReturnType<typeof vi.fn>).mockResolvedValue({ metadata: {} });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PlanSelectionStep onNext={vi.fn()} onBack={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
-  it('shows loading spinner initially', () => {
+  it('shows loading spinner initially, and no plan controls until plans load', async () => {
     wrap(<PlanSelectionStep onNext={vi.fn()} onBack={vi.fn()} />);
-    // loading is shown while plans are being fetched
-    expect(document.body).toBeTruthy();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    expect(await screen.findByText('Choose Your Plan')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
   it('shows Choose Your Plan heading after load', async () => {
@@ -144,39 +141,17 @@ describe('PlanSelectionStep', () => {
   it('calls onBack when Back button is clicked', async () => {
     const onBack = vi.fn();
     wrap(<PlanSelectionStep onNext={vi.fn()} onBack={onBack} />);
-    // Wait for the page to be either loading or loaded
-    await new Promise(r => setTimeout(r, 300));
-    // Find Back / outline button in the DOM
-    const allButtons = Array.from(document.querySelectorAll('button'));
-    const backBtn = allButtons.find(b =>
-      b.getAttribute('data-variant') === 'outline' ||
-      b.textContent?.trim() === 'Back' ||
-      b.textContent?.includes('Back')
-    );
-    if (backBtn) {
-      fireEvent.click(backBtn);
-      expect(onBack).toHaveBeenCalled();
-    } else {
-      // Component may still be loading — test that it doesn't crash
-      expect(document.body).toBeTruthy();
-    }
+    fireEvent.click(await screen.findByRole('button', { name: 'Back' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it('Continue button is disabled when no plan selected', async () => {
-    wrap(<PlanSelectionStep onNext={vi.fn()} onBack={vi.fn()} />);
-    await new Promise(r => setTimeout(r, 300));
-    const allButtons = Array.from(document.querySelectorAll('button'));
-    // Either loading (no buttons) or has a disabled Continue button
-    const continueBtn = allButtons.find(b =>
-      b.textContent?.includes('Continue') || b.textContent?.includes('Processing')
-    );
-    if (continueBtn) {
-      // If rendered, it should be disabled since no plan is selected
-      expect(continueBtn.disabled).toBe(true);
-    } else {
-      // Still loading state is acceptable
-      expect(document.body).toBeTruthy();
-    }
+    const onNext = vi.fn();
+    wrap(<PlanSelectionStep onNext={onNext} onBack={vi.fn()} />);
+    const continueBtn = await screen.findByRole('button', { name: 'Continue' });
+    expect(continueBtn).toBeDisabled();
+    fireEvent.click(continueBtn);
+    expect(onNext).not.toHaveBeenCalled();
   });
 
   it('calls onNext with plan id when plan selected and Continue clicked', async () => {

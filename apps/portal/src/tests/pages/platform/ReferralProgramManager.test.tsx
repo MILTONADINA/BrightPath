@@ -110,9 +110,21 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('ReferralProgramManager', () => {
   beforeEach(() => { spies.failedKey = ''; });
-  it('renders without crashing', () => {
-    const { container } = wrap(<ReferralProgramManager />);
-    expect(container).toBeTruthy();
+  it('shows the Referral Program heading and hands every loaded partner to the partners table', () => {
+    const partner = (id: string, name: string) => ({
+      id, name, email: `${id}@partner.example`, referral_code: id.toUpperCase(), commission_rate: 10,
+      currency: 'KES', total_referrals: 0, successful_conversions: 0, total_earned: '0.00',
+      pending_payout: '0.00', created_at: '2026-01-01T00:00:00Z', is_active: true,
+    });
+    spies.partners = [partner('p1', 'Alpha Partners'), partner('p2', 'Beta Partners')];
+    spies.referrals = [];
+    wrap(<ReferralProgramManager />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Referral Program' })).toBeInTheDocument();
+    expect(screen.getByText('Referral Partners')).toBeInTheDocument();
+    expect(screen.getByTestId('payout-p1')).toBeInTheDocument();
+    expect(screen.getByTestId('payout-p2')).toBeInTheDocument();
+    expect(screen.queryByTestId('errorstate')).not.toBeInTheDocument();
+    expect(spies.save).not.toHaveBeenCalled();
   });
 
   it('surfaces a referrals outage instead of zero referral KPIs', () => {

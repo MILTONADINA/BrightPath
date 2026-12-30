@@ -64,7 +64,7 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { PaymentGatewayCard } from '@/components/integrations/PaymentGatewayCard';
-import { upsertPaymentGateway } from '@/lib/api/settings';
+import { fetchPaymentGateway, upsertPaymentGateway } from '@/lib/api/settings';
 
 const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -92,9 +92,22 @@ const bankGateway = {
 describe('PaymentGatewayCard', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PaymentGatewayCard gateway={stripeGateway} countryCode="KE" />);
-    expect(container).toBeTruthy();
+  it('reads the stripe settings and, when none exist, shows Not Configured with a disabled toggle and a Configure button', async () => {
+    wrap(<PaymentGatewayCard gateway={stripeGateway} countryCode="KE" />);
+    expect(screen.getByTestId('card-title')).toHaveTextContent('Stripe');
+    expect(screen.getByTestId('card-description')).toHaveTextContent('card payment');
+    expect(await screen.findByText('Configure Gateway')).toBeInTheDocument();
+    expect(fetchPaymentGateway).toHaveBeenCalledWith('stripe');
+    expect(screen.getByText('Not Configured')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox')).toBeDisabled();
+    expect(screen.getByText('subscriptions')).toBeInTheDocument();
+    expect(upsertPaymentGateway).not.toHaveBeenCalled();
+  });
+
+  it('replaces every underscore in a multi-word feature name', async () => {
+    wrap(<PaymentGatewayCard gateway={stripeGateway} countryCode="KE" />);
+    expect(await screen.findByText('one time payments')).toBeInTheDocument();
+    expect(screen.queryByText('one time_payments')).toBeNull();
   });
 
   it('renders gateway name in card title', () => {
@@ -116,9 +129,16 @@ describe('PaymentGatewayCard', () => {
     expect(screen.getByTestId('card')).toBeDefined();
   });
 
-  it('renders with bank_transfer gateway', () => {
-    const { container } = wrap(<PaymentGatewayCard gateway={bankGateway} countryCode="KE" />);
-    expect(container).toBeTruthy();
+  it('shows bank transfer as always configured, lists its banks and offers no toggle or credential form', async () => {
+    wrap(<PaymentGatewayCard gateway={bankGateway} countryCode="KE" />);
+    expect(await screen.findByText('Supported Banks:')).toBeInTheDocument();
+    expect(fetchPaymentGateway).toHaveBeenCalledWith('bank_transfer');
+    expect(screen.getByText('Configured')).toBeInTheDocument();
+    expect(screen.getByText('KCB')).toBeInTheDocument();
+    expect(screen.getByText('Equity Bank')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByText('Configure Gateway')).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Enter API key')).not.toBeInTheDocument();
   });
 
   it('shows bank list for bank_transfer gateway when configured', () => {

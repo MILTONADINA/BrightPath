@@ -36,10 +36,10 @@ export interface ResultsPanelProps {
   sessionOutcome?: PlacementOutcomeRecord | null;
 }
 
-export const latestOutcomeKey = (id: string) => [...placementDetailKeys.all(id), 'outcomes', 'latest'] as const;
+const latestOutcomeKey = (id: string) => [...placementDetailKeys.all(id), 'outcomes', 'latest'] as const;
 
 /** Visible reason publication is unavailable, or null. */
-export function publishBlockReason(
+function publishBlockReason(
   state: string | undefined,
   outcome: PlacementOutcomeRecord | null,
   outcomeReadDenied = false,

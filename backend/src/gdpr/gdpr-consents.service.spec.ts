@@ -9,6 +9,12 @@ describe('GdprConsentsService — version compare-and-set', () => {
 
   const tenantId = 'tenant-uuid-456';
   const consentId = 'consent-uuid-1';
+  const subjectId = '20000000-0000-4000-8000-000000000001';
+  const actor = {
+    actorUserId: subjectId,
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  };
+  const settingCategory = `user_consent_${subjectId}_marketing`;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -17,6 +23,9 @@ describe('GdprConsentsService — version compare-and-set', () => {
         {
           provide: PrismaService,
           useValue: {
+            user_roles: {
+              findFirst: jest.fn().mockResolvedValue({ id: 'role' }),
+            },
             tenant_settings: {
               findFirst: jest.fn(),
               create: jest.fn(),
@@ -36,6 +45,7 @@ describe('GdprConsentsService — version compare-and-set', () => {
     prisma.tenant_settings.findFirst.mockResolvedValueOnce({
       id: consentId,
       tenant_id: tenantId,
+      setting_category: settingCategory,
       settings: { granted: true, version: 3 },
     });
     // Simulate a concurrent writer having already bumped version past 3:
@@ -43,7 +53,7 @@ describe('GdprConsentsService — version compare-and-set', () => {
     prisma.tenant_settings.updateMany.mockResolvedValueOnce({ count: 0 });
 
     await expect(
-      service.updateConsent(consentId, false, tenantId),
+      service.updateConsent(consentId, false, tenantId, actor),
     ).rejects.toBeInstanceOf(ConflictException);
 
     // The stale write must scope its WHERE by the version it read (3).
@@ -65,6 +75,7 @@ describe('GdprConsentsService — version compare-and-set', () => {
       .mockResolvedValueOnce({
         id: consentId,
         tenant_id: tenantId,
+        setting_category: settingCategory,
         settings: { granted: true, version: 3 },
       })
       .mockResolvedValueOnce({
@@ -74,7 +85,12 @@ describe('GdprConsentsService — version compare-and-set', () => {
       });
     prisma.tenant_settings.updateMany.mockResolvedValueOnce({ count: 1 });
 
-    const result = await service.updateConsent(consentId, false, tenantId);
+    const result = await service.updateConsent(
+      consentId,
+      false,
+      tenantId,
+      actor,
+    );
 
     expect(prisma.tenant_settings.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -83,7 +99,7 @@ describe('GdprConsentsService — version compare-and-set', () => {
         }),
       }),
     );
-    expect((result!.settings as any).version).toBe(4);
+    expect(result.version).toBe(4);
   });
 
   it('upsertConsent CASes on the existing version for the update path', async () => {
@@ -101,7 +117,7 @@ describe('GdprConsentsService — version compare-and-set', () => {
     prisma.tenant_settings.updateMany.mockResolvedValueOnce({ count: 0 });
 
     await expect(
-      service.upsertConsent('user-1', 'marketing', true, tenantId),
+      service.upsertConsent(subjectId, 'marketing', true, tenantId, actor),
     ).rejects.toBeInstanceOf(ConflictException);
 
     expect(prisma.tenant_settings.updateMany).toHaveBeenCalledWith(

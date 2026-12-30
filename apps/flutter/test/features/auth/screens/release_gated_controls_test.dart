@@ -1,6 +1,6 @@
 // Feature 93 US-93.2 D4 anchor (BP-BLUEPRINT-0488-AC-001), native half.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/auth/auth_service.dart';

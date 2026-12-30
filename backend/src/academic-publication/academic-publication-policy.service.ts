@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DomainException, ErrorCode } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
+import { appendAuditFact } from '../audit/integrity/audit-fact-writer.helper';
+import { userMutationFact } from '../audit/integrity/user-mutation-fact.helper';
 import type { AcademicPolicyActor } from './academic-publication-policy-actor.helper';
 import { AcademicPublicationPolicyDraftDto } from './dto/academic-publication-policy.dto';
 
@@ -50,11 +52,36 @@ async function audit(
       status: 'success',
     },
   });
+  // The chained fact, in the same transaction (feature 15 FR-003).
+  await appendAuditFact(
+    db,
+    userMutationFact({
+      tenantId: actor.tenantId,
+      organizationId: actor.organizationId,
+      operation: action,
+      actorId: actor.actorId,
+      targetRef: `academic_publication_policies:${id}`,
+    }),
+  );
 }
 
 @Injectable()
 export class AcademicPublicationPolicyService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Never substitutes template values for a school's signed policy. */
+  async current(actor: AcademicPolicyActor) {
+    const policy = await this.prisma.academic_publication_policies.findFirst({
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+        signed_at: { not: null },
+        superseded_at: null,
+      },
+      orderBy: { version: 'desc' },
+    });
+    return { policy };
+  }
 
   /** D3/LB-07: prefill only. Never persists or signs a school policy. */
   template() {

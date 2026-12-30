@@ -1,7 +1,9 @@
 /**
  * US-14.4 (BP-TENANT-PROVISION-001): provisioning status screen. The intent
  * state chip has text, Retry resends the same intent, the form has no role or
- * owner field, and the empty, denied and offline states are shown.
+ * owner principal field, the committed tenant shows its owner as invited and
+ * not yet accepted (OWNER-INVITE-001), and the empty, denied and offline
+ * states are shown.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -21,7 +23,7 @@ const pending = {
 };
 
 function fillForm() {
-  fireEvent.change(screen.getByLabelText(/Owner identity proof/), { target: { value: 'proof-0123456789abcdef' } });
+  fireEvent.change(screen.getByLabelText(/Owner work email/), { target: { value: 'principal@example-hill.example' } });
   fireEvent.change(screen.getByLabelText(/Country code/), { target: { value: 'ke' } });
   fireEvent.change(screen.getByLabelText(/Institution type/), { target: { value: 'secondary_school' } });
   fireEvent.change(screen.getByLabelText(/School name/), { target: { value: 'Example Hill School' } });
@@ -72,6 +74,38 @@ describe('US-14.4 provisioning status', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
     expect(api.post.mock.calls[1][1].intent_id).toBe(api.post.mock.calls[0][1].intent_id);
+  });
+
+  it('BP-TENANT-PROVISION-001: a committed tenant shows the owner as invited, not yet accepted, from the server answer', async () => {
+    api.post.mockResolvedValue({
+      data: {
+        tenant_id: '0a000000-0000-4000-8000-00000000000a',
+        organization_ids: ['1a000000-0000-4000-8000-00000000001a'],
+        state: 'COMMITTED',
+        recovery_hint: null,
+        owner_state: 'INVITED_NOT_ACCEPTED',
+        owner_invitation_expires_at: '2026-12-01T12:00:00.000Z',
+      },
+    });
+    render(<ProvisioningStatusPanel />);
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+    expect(await screen.findByText(/Owner invited, not yet accepted/)).toBeInTheDocument();
+    expect(screen.getByText('Invitation expires: 2026-12-01T12:00:00.000Z')).toBeInTheDocument();
+    expect(api.post.mock.calls[0][1].owner_contact_email).toBe('principal@example-hill.example');
+    expect(screen.queryByText(/has access/)).toBeNull();
+  });
+
+  it('an owner state the server did not send is never shown', async () => {
+    api.post.mockResolvedValue({
+      data: { tenant_id: 't', organization_ids: ['o'], state: 'COMMITTED', recovery_hint: null, owner_state: 'MADE_UP' },
+    });
+    render(<ProvisioningStatusPanel />);
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+    expect(await screen.findByText('Committed')).toBeInTheDocument();
+    expect(screen.queryByText(/Owner invited/)).toBeNull();
+    expect(screen.queryByText(/accepted the invitation/)).toBeNull();
   });
 
   it('looks up a reference and shows FAILED with a text label', async () => {

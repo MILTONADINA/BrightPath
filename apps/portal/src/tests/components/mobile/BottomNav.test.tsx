@@ -52,11 +52,6 @@ describe('BottomNav', () => {
   afterEach(() => {
     Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: originalInnerWidth });
   });
-  it('renders without crashing', () => {
-    const { container } = wrap(<BottomNav />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders nav with aria-label', () => {
     wrap(<BottomNav />);
     expect(screen.getByRole('navigation')).toBeTruthy();
@@ -109,11 +104,6 @@ describe('BottomNav', () => {
   it('renders Reports nav item for admin', () => {
     wrap(<BottomNav />);
     expect(screen.getByText('Reports')).toBeTruthy();
-  });
-
-  it('MobileNavSpacer renders without crashing', () => {
-    const { container } = wrap(<MobileNavSpacer />);
-    expect(container).toBeTruthy();
   });
 
   it('MobileNavSpacer has aria-hidden', () => {

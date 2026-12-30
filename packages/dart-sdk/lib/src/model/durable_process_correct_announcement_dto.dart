@@ -18,10 +18,8 @@ part 'durable_process_correct_announcement_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessCorrectAnnouncementDto
     implements
-        Built<
-          DurableProcessCorrectAnnouncementDto,
-          DurableProcessCorrectAnnouncementDtoBuilder
-        > {
+        Built<DurableProcessCorrectAnnouncementDto,
+            DurableProcessCorrectAnnouncementDtoBuilder> {
   @BuiltValueField(wireName: r'title')
   String? get title;
 
@@ -36,9 +34,9 @@ abstract class DurableProcessCorrectAnnouncementDto
 
   DurableProcessCorrectAnnouncementDto._();
 
-  factory DurableProcessCorrectAnnouncementDto([
-    void updates(DurableProcessCorrectAnnouncementDtoBuilder b),
-  ]) = _$DurableProcessCorrectAnnouncementDto;
+  factory DurableProcessCorrectAnnouncementDto(
+          [void updates(DurableProcessCorrectAnnouncementDtoBuilder b)]) =
+      _$DurableProcessCorrectAnnouncementDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessCorrectAnnouncementDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$DurableProcessCorrectAnnouncementDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessCorrectAnnouncementDto,
-    _$DurableProcessCorrectAnnouncementDto,
+    _$DurableProcessCorrectAnnouncementDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$DurableProcessCorrectAnnouncementDtoSerializer
     DurableProcessCorrectAnnouncementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -39,7 +39,12 @@ export async function assembleOfflinePack(
   userRoles: readonly AppRole[],
 ): Promise<OfflinePackResult> {
   const scope = await helper.resolvePullScope(tenantId, userId, data.school_id);
-  const { binding, since } = resolvePullRequest(cursors, data, userId, tenantId);
+  const { binding, since } = resolvePullRequest(
+    cursors,
+    data,
+    userId,
+    tenantId,
+  );
   const result: Record<string, unknown[]> = {};
   const deletes: Record<string, string[]> = {};
   const failedTables: string[] = [];
@@ -52,11 +57,16 @@ export async function assembleOfflinePack(
     // SECURITY (sync-push-authz): gate roster tables (students/staff) to the
     // same roles the online list endpoints allow. A caller without the role
     // gets the table omitted (no roster, no directory) rather than a dump.
-    if (!canReadOfflineTable(table, userRoles as AppRole[])) {
+    if (!canReadOfflineTable(table, userRoles)) {
       continue;
     }
     try {
-      result[table] = await helper.queryTableSafe(table, tenantId, since, scope);
+      result[table] = await helper.queryTableSafe(
+        table,
+        tenantId,
+        since,
+        scope,
+      );
       // Incremental pulls also need soft-deletions (tombstones): a row deleted
       // after the device's checkpoint is excluded by the live-only predicate,
       // so without this the device keeps withdrawn students / deactivated

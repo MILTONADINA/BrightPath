@@ -44,22 +44,37 @@ describe('error-contract redaction coverage gaps', () => {
 
   it('passes caller-scoped evidence verbatim only when allowlisted', () => {
     const rec = { id: 'abc' };
-    expect(redactDetails({ server_record: rec, server_id: 's1' }, entry(['server_record', 'server_id']))).toEqual({
+    expect(
+      redactDetails(
+        { server_record: rec, server_id: 's1' },
+        entry(['server_record', 'server_id']),
+      ),
+    ).toEqual({
       server_record: rec,
       server_id: 's1',
     });
-    expect(redactDetails({ server_record: rec }, entry(['server_id']))).toBeNull();
+    expect(
+      redactDetails({ server_record: rec }, entry(['server_id'])),
+    ).toBeNull();
   });
 
   it('accepts a tombstone token only when exactly 64 hex characters', () => {
     const token = 'a'.repeat(64);
-    expect(redactDetails({ tombstone_token: token }, entry(['tombstone_token']))).toEqual({ tombstone_token: token });
-    expect(redactDetails({ tombstone_token: 'short' }, entry(['tombstone_token']))).toBeNull();
-    expect(redactDetails({ tombstone_token: 5 }, entry(['tombstone_token']))).toBeNull();
+    expect(
+      redactDetails({ tombstone_token: token }, entry(['tombstone_token'])),
+    ).toEqual({ tombstone_token: token });
+    expect(
+      redactDetails({ tombstone_token: 'short' }, entry(['tombstone_token'])),
+    ).toBeNull();
+    expect(
+      redactDetails({ tombstone_token: 5 }, entry(['tombstone_token'])),
+    ).toBeNull();
   });
 
   it('prefers a well-formed request id, then header, else generates one', () => {
-    expect(correlationIdFor('req-12345678', 'hdr-12345678')).toBe('req-12345678');
+    expect(correlationIdFor('req-12345678', 'hdr-12345678')).toBe(
+      'req-12345678',
+    );
     expect(correlationIdFor('bad id', 'hdr-12345678')).toBe('hdr-12345678');
     const generated = correlationIdFor(undefined, 'x');
     expect(generated).toMatch(/^[0-9a-f-]{36}$/);

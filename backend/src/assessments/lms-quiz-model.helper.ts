@@ -5,8 +5,14 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { LmsQuizCapability } from '../common/capabilities/lms-quiz-model.capabilities';
 import { loadEffectiveTeachingAssignments } from '../teacher/teacher-effective-assignment.helper';
-import { verifyQuizAnchor, type AnchorVerdict } from '../common/graph-lms-quiz-model-policy-helper';
-import type { LmsQuizAnchorRef, LmsQuizCapabilityGrantPort } from './lms-quiz-model-ports';
+import {
+  verifyQuizAnchor,
+  type AnchorVerdict,
+} from '../common/graph-lms-quiz-model-policy-helper';
+import type {
+  LmsQuizAnchorRef,
+  LmsQuizCapabilityGrantPort,
+} from './lms-quiz-model-ports';
 import { decimalToWire } from './lms-quiz-exact-decimal.helper';
 import { LMS_OPERATION } from '../lms/lms-provenance-operations';
 
@@ -27,12 +33,15 @@ export interface QuizScope {
 }
 
 /** Tenant always comes from the caller's profile, never from the client. */
-export async function resolveQuizTenant(prisma: PrismaService, userId: string): Promise<string> {
+export async function resolveQuizTenant(
+  prisma: PrismaService,
+  userId: string,
+): Promise<string> {
   const profile = await prisma.profiles.findUnique({
     where: { id: userId },
     select: { tenant_id: true },
   });
-  if (!profile?.tenant_id) throw new DomainException(ErrorCode.QUIZ_NOT_FOUND, 'Quiz not found');
+  if (!profile?.tenant_id) throw quizNotFound();
   return profile.tenant_id;
 }
 
@@ -65,23 +74,53 @@ export async function resolveQuizAnchor(
   });
 }
 
-/** The leaf school in which the capability is currently granted, or a denial. */
+/** The capability held at that school, or a denial. */
 export async function requireQuizCapability(
   grants: LmsQuizCapabilityGrantPort,
-  tenantId: string,
+  scope: { tenantId: string; organizationId: string },
   userId: string,
   capability: LmsQuizCapability,
   signal = 'quiz_authority_denied',
-): Promise<string> {
-  const organizationId = await grants.grantedOrganizationId(tenantId, userId, capability);
-  if (!organizationId) {
-    logger.warn({ signal, capability });
-    throw new DomainException(
-      capability === 'lms.quiz.author' ? ErrorCode.QUIZ_AUTHORITY_DENIED : ErrorCode.KEY_ACCESS_DENIED,
-      'Not authorized for this quiz operation',
-    );
-  }
-  return organizationId;
+): Promise<void> {
+  if (await grants.holds(scope, userId, capability)) return;
+  throw quizCapabilityDenied(capability, signal);
+}
+
+/** The one refusal of a quiz capability, said the same for a quiz that is absent. */
+/** An absent quiz, and a quiz the caller does not hold, answer alike. */
+export function quizNotFound(): DomainException {
+  return new DomainException(ErrorCode.QUIZ_NOT_FOUND, 'Quiz not found');
+}
+
+/** What a draft create answers a caller without the authoring grant. */
+export function quizCreateDenied(): DomainException {
+  return quizCapabilityDenied('lms.quiz.author');
+}
+
+export function quizCapabilityDenied(
+  capability: LmsQuizCapability,
+  signal = 'quiz_authority_denied',
+): DomainException {
+  logger.warn({ signal, capability });
+  return new DomainException(
+    capability === 'lms.quiz.author'
+      ? ErrorCode.QUIZ_AUTHORITY_DENIED
+      : ErrorCode.KEY_ACCESS_DENIED,
+    'Not authorized for this quiz operation',
+  );
+}
+
+/** The school of a stored quiz of this tenant, or null. */
+export async function quizSchool(
+  prisma: PrismaService,
+  tenantId: string,
+  quizId: string,
+): Promise<string | null> {
+  const quiz = await prisma.lms_quizzes.findFirst({
+    where: { id: quizId, tenant_id: tenantId },
+    select: { organization_id: true },
+  });
+  return quiz?.organization_id ?? null;
 }
 
 /** Current (effective-dated) teaching assignment on the exact class + subject. */
@@ -90,12 +129,18 @@ export async function hasCurrentTeachingAssignment(
   scope: QuizScope,
   anchor: LmsQuizAnchorRef,
 ): Promise<boolean> {
-  const assignments = await loadEffectiveTeachingAssignments(prisma, scope.tenantId, scope.userId, {
-    tenantWide: false,
-    organizationIds: [scope.organizationId],
-  });
+  const assignments = await loadEffectiveTeachingAssignments(
+    prisma,
+    scope.tenantId,
+    scope.userId,
+    {
+      tenantWide: false,
+      organizationIds: [scope.organizationId],
+    },
+  );
   return assignments.some(
-    (a) => a.subjectId === anchor.subjectId && a.parentClassId === anchor.classId,
+    (a) =>
+      a.subjectId === anchor.subjectId && a.parentClassId === anchor.classId,
   );
 }
 
@@ -115,12 +160,20 @@ const QUIZ_SELECT = {
 } as const;
 
 /** Tenant + school scoped quiz read; a foreign quiz answers 404, never 403. */
-export async function loadScopedQuiz(prisma: PrismaService | QuizTx, scope: QuizScope, quizId: string) {
+export async function loadScopedQuiz(
+  prisma: PrismaService | QuizTx,
+  scope: QuizScope,
+  quizId: string,
+) {
   const quiz = await prisma.lms_quizzes.findFirst({
-    where: { id: quizId, tenant_id: scope.tenantId, organization_id: scope.organizationId },
+    where: {
+      id: quizId,
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+    },
     select: QUIZ_SELECT,
   });
-  if (!quiz) throw new DomainException(ErrorCode.QUIZ_NOT_FOUND, 'Quiz not found');
+  if (!quiz) throw quizNotFound();
   return quiz;
 }
 
@@ -170,7 +223,8 @@ export function isUniqueViolation(error: unknown): boolean {
   return (
     typeof error === 'object' &&
     error !== null &&
-    ((error as { code?: string }).code === 'P2002' || (error as { code?: string }).code === 'P2034')
+    ((error as { code?: string }).code === 'P2002' ||
+      (error as { code?: string }).code === 'P2034')
   );
 }
 

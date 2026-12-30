@@ -16,10 +16,8 @@ part 'provider_custody_o_auth_start_response_dto.g.dart';
 @BuiltValue()
 abstract class ProviderCustodyOAuthStartResponseDto
     implements
-        Built<
-          ProviderCustodyOAuthStartResponseDto,
-          ProviderCustodyOAuthStartResponseDtoBuilder
-        > {
+        Built<ProviderCustodyOAuthStartResponseDto,
+            ProviderCustodyOAuthStartResponseDtoBuilder> {
   /// Provider authorization redirect only
   @BuiltValueField(wireName: r'redirect_url')
   String get redirectUrl;
@@ -29,9 +27,9 @@ abstract class ProviderCustodyOAuthStartResponseDto
 
   ProviderCustodyOAuthStartResponseDto._();
 
-  factory ProviderCustodyOAuthStartResponseDto([
-    void updates(ProviderCustodyOAuthStartResponseDtoBuilder b),
-  ]) = _$ProviderCustodyOAuthStartResponseDto;
+  factory ProviderCustodyOAuthStartResponseDto(
+          [void updates(ProviderCustodyOAuthStartResponseDtoBuilder b)]) =
+      _$ProviderCustodyOAuthStartResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderCustodyOAuthStartResponseDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$ProviderCustodyOAuthStartResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCustodyOAuthStartResponseDto,
-    _$ProviderCustodyOAuthStartResponseDto,
+    _$ProviderCustodyOAuthStartResponseDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$ProviderCustodyOAuthStartResponseDtoSerializer
     ProviderCustodyOAuthStartResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

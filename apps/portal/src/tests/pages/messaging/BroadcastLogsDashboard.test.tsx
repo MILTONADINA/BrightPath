@@ -59,9 +59,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('BroadcastLogsDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<BroadcastLogsDashboard />);
-    expect(container).toBeTruthy();
+  it('shows the no-broadcasts empty state when the log window is empty', () => {
+    broadcastState.logs = [];
+    wrap(<BroadcastLogsDashboard />);
+    expect(screen.getByText('No broadcasts')).toBeInTheDocument();
+    expect(screen.queryByTestId('errorstate')).toBeNull();
   });
 
   it('labels aggregates as the capped 50-broadcast window (INV-TRUTH-004)', () => {

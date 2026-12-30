@@ -68,7 +68,11 @@ const CODE_SHAPE = /^[A-Z][A-Z0-9_]*(?:\.[A-Z0-9_]+)*$/;
  */
 export function errorCodeOf(err: unknown): string | null {
   if (!err || typeof err !== 'object') return null;
-  const e = err as { code?: unknown; getResponse?: unknown; response?: unknown };
+  const e = err as {
+    code?: unknown;
+    getResponse?: unknown;
+    response?: unknown;
+  };
   const candidates: unknown[] = [e.code];
   let body: unknown = e.response;
   if (typeof e.getResponse === 'function') {

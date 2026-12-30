@@ -56,7 +56,10 @@ export async function staffSeatOutcomeProof(
     return INDETERMINATE;
   }
   if (stage === 'failed') {
-    return { kind: 'not_effected', proof_ref: `provisioning-saga:${sagaId}:failed` };
+    return {
+      kind: 'not_effected',
+      proof_ref: `provisioning-saga:${sagaId}:failed`,
+    };
   }
   if ((stage === 'completed' || stage === 'setup_in_doubt') && authUserId) {
     const staff = await db.staff.findFirst({
@@ -106,7 +109,10 @@ export interface QuotaReconcileResult {
  */
 export async function reconcileHeldQuotaReservations(
   deps: {
-    prisma: Pick<PrismaClient, 'quota_reservations' | 'security_audit_events' | 'staff'>;
+    prisma: Pick<
+      PrismaClient,
+      'quota_reservations' | 'security_audit_events' | 'staff'
+    >;
     reservations: Pick<QuotaReservationService, 'recordOutcome'>;
   },
   tenantId: string,
@@ -121,7 +127,10 @@ export async function reconcileHeldQuotaReservations(
   };
   if (!result.enabled) return result;
   const take = Math.min(
-    Math.max(1, Math.floor(options.limit ?? QUOTA_RESERVATION_RECONCILE_MAX_BATCH)),
+    Math.max(
+      1,
+      Math.floor(options.limit ?? QUOTA_RESERVATION_RECONCILE_MAX_BATCH),
+    ),
     QUOTA_RESERVATION_RECONCILE_MAX_BATCH,
   );
   const rows = await deps.prisma.quota_reservations.findMany({
@@ -132,7 +141,11 @@ export async function reconcileHeldQuotaReservations(
   });
   for (const row of rows) {
     result.scanned += 1;
-    const proof = await outcomeProofForIntent(deps.prisma, tenantId, row.intent_id);
+    const proof = await outcomeProofForIntent(
+      deps.prisma,
+      tenantId,
+      row.intent_id,
+    );
     if (proof.kind === 'indeterminate') {
       result.held += 1;
       continue;

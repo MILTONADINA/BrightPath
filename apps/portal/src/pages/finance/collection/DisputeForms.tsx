@@ -17,7 +17,8 @@ import { useState, type FormEvent } from 'react';
 import { openDispute, resolveDispute } from './collection-adjustments-api';
 import { isCurrencyCode, isExactDecimal } from './collection-money';
 import type { DisputeOutcome, DisputeRecord } from './collection-types';
-import { CollectionFailureNotice, TARGET_SX } from './CollectionStates';
+import { CollectionFailureNotice } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { useCollectionAction } from './use-collection-action';
 
 const OUTCOME_TEXT: Record<DisputeOutcome, string> = {
@@ -53,7 +54,7 @@ export function DisputeOpenForm({ onDone }: { onDone: (row: DisputeRecord) => vo
   };
 
   return (
-    <Box component="form" noValidate onSubmit={submit} aria-label="Open a dispute" sx={{ display: 'grid', gap: 2, mb: 2 }}>
+    <Box component="form" noValidate onSubmit={(event) => { void submit(event); }} aria-label="Open a dispute" sx={{ display: 'grid', gap: 2, mb: 2 }}>
       <TextField
         label="Payment reference"
         value={paymentId}
@@ -133,7 +134,7 @@ export function DisputeResolveForm({
   };
 
   return (
-    <Box component="form" noValidate onSubmit={submit} aria-label="Record the dispute outcome" sx={{ display: 'grid', gap: 2, py: 1 }}>
+    <Box component="form" noValidate onSubmit={(event) => { void submit(event); }} aria-label="Record the dispute outcome" sx={{ display: 'grid', gap: 2, py: 1 }}>
       <FormControl error={touched && outcome === ''}>
         <FormLabel id={`outcome-${dispute.id}`}>Outcome</FormLabel>
         <RadioGroup

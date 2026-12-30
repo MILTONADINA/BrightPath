@@ -8,6 +8,7 @@ import {
   findingsDetailJson,
   schoolLocalInstant,
 } from './maintenance-asset-binding.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 function refuse(code: ErrorCode, message: string): never {
   throw new DomainException(code, message);
@@ -156,7 +157,7 @@ export async function correctCompletionAtomic(
         created_by: actorId,
       },
     });
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: tenantId,
         school_id: organizationId,

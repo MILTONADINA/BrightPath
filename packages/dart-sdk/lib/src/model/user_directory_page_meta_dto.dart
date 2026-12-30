@@ -33,9 +33,9 @@ abstract class UserDirectoryPageMetaDto
 
   UserDirectoryPageMetaDto._();
 
-  factory UserDirectoryPageMetaDto([
-    void updates(UserDirectoryPageMetaDtoBuilder b),
-  ]) = _$UserDirectoryPageMetaDto;
+  factory UserDirectoryPageMetaDto(
+          [void updates(UserDirectoryPageMetaDtoBuilder b)]) =
+      _$UserDirectoryPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UserDirectoryPageMetaDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$UserDirectoryPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     UserDirectoryPageMetaDto,
-    _$UserDirectoryPageMetaDto,
+    _$UserDirectoryPageMetaDto
   ];
 
   @override
@@ -91,11 +91,9 @@ class _$UserDirectoryPageMetaDtoSerializer
     UserDirectoryPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

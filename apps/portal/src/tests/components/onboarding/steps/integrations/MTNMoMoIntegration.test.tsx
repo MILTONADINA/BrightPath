@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -65,7 +65,9 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: (props: any) => <input data-testid="input" {...props} />,
+  Input: React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>((props, ref) => (
+    <input data-testid="input" ref={ref} {...props} />
+  )),
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -79,6 +81,7 @@ vi.mock('@/components/ui/alert', () => ({
 
 import { MTNMoMoIntegration } from '@/components/onboarding/steps/integrations/MTNMoMoIntegration';
 import { backendApi } from '@/lib/backend-api';
+import { Analytics } from '@/lib/analytics';
 
 const createQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -92,13 +95,6 @@ const wrap = (ui: React.ReactElement, qc = createQC()) =>
 describe('MTNMoMoIntegration', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
-
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <MTNMoMoIntegration onComplete={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
 
   it('renders the card component', () => {
     wrap(<MTNMoMoIntegration onComplete={vi.fn()} />);
@@ -170,10 +166,42 @@ describe('MTNMoMoIntegration', () => {
     expect(mtmDesc).toBeTruthy();
   });
 
-  it('accepts correlationId prop', () => {
+  it('saves the entered sandbox collection credentials, tracks the step under the given correlationId, then completes', async () => {
+    const onComplete = vi.fn();
     const { container } = wrap(
-      <MTNMoMoIntegration onComplete={vi.fn()} correlationId="corr-456" />
+      <MTNMoMoIntegration onComplete={onComplete} correlationId="corr-456" />
     );
-    expect(container).toBeTruthy();
+    fireEvent.change(container.querySelector('#subscriptionKey') as HTMLInputElement, { target: { value: 'sub-key' } });
+    fireEvent.change(container.querySelector('#apiUser') as HTMLInputElement, { target: { value: 'api-user' } });
+    fireEvent.change(container.querySelector('#apiKey') as HTMLInputElement, { target: { value: 'api-key' } });
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+
+    await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    expect(backendApi.post).toHaveBeenCalledWith('/integrations/credentials', {
+      type: 'payment',
+      provider: 'mtn_momo',
+      credentials: {
+        product: 'collection',
+        environment: 'sandbox',
+        subscription_key: 'sub-key',
+        api_user: 'api-user',
+        api_key: 'api-key',
+      },
+    });
+    expect(Analytics.trackOnboardingStepCompleted).toHaveBeenCalledWith(
+      'integrations_mtn_momo',
+      expect.any(Number),
+      0,
+      'corr-456',
+    );
+  });
+
+  it('does not save or complete when required credentials are missing', async () => {
+    const onComplete = vi.fn();
+    const { container, findByText } = wrap(<MTNMoMoIntegration onComplete={onComplete} />);
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+    expect(await findByText('Subscription Key is required')).toBeInTheDocument();
+    expect(backendApi.post).not.toHaveBeenCalled();
+    expect(onComplete).not.toHaveBeenCalled();
   });
 });

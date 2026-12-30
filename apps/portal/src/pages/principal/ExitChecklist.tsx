@@ -30,29 +30,13 @@ import {
   correlationId,
   type ExitChecklist as ExitChecklistData,
   type ExitItemState,
-  type ExitWorkItem,
   getExit,
   refusalMessage,
   scheduleExit,
   toIsoInstant,
+  isUnconfirmedChange,
 } from "./accessCapabilities";
-
-export const EXIT_ITEM_LABEL: Record<ExitWorkItem["kind"], string> = {
-  GRANTS: "Access grants",
-  SESSIONS: "Signed-in sessions",
-  ASSETS: "Assets",
-  HANDOVER: "Handover",
-  RETENTION: "Records retention",
-  PAYROLL_RECOVERY: "Payslip access and payroll recovery",
-};
-
-export const EXIT_STATE_TEXT: Record<ExitItemState, string> = {
-  PENDING: "Waiting",
-  DONE: "Done",
-  FAILED: "Failed - will be retried",
-  PRESERVED: "Kept - authorized access stays",
-  OPEN_ELSEWHERE: "Open - tracked outside access",
-};
+import { EXIT_ITEM_LABEL, EXIT_STATE_TEXT } from "./exit-checklist-labels";
 
 const STATE_ICON: Record<ExitItemState, typeof CheckCircleOutline> = {
   PENDING: HourglassEmpty,
@@ -121,9 +105,9 @@ function ScheduleExitForm({ organizationId }: { organizationId: string }) {
         organization_id: organizationId,
         effective_at: effectiveAt,
       });
-      navigate(`/principal/access/exits/${result.fence.id}`);
+      void navigate(`/principal/access/exits/${result.fence.id}`);
     } catch (error) {
-      const lost = !(error as { response?: unknown })?.response;
+      const lost = isUnconfirmedChange(error);
       if (!lost) setIntentId(crypto.randomUUID());
       const ref = correlationId(error);
       setFailure(
@@ -149,7 +133,7 @@ function ScheduleExitForm({ organizationId }: { organizationId: string }) {
       />
       {failure && <Alert severity="error" role="alert">{failure}</Alert>}
       <Box>
-        <Button variant="contained" onClick={submit} disabled={!ready || sending}>Schedule exit</Button>
+        <Button variant="contained" onClick={() => { void submit(); }} disabled={!ready || sending}>Schedule exit</Button>
       </Box>
     </Stack>
   );

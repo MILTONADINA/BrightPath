@@ -20,10 +20,8 @@ part 'payments_gateway_controller_by_reference200_response.g.dart';
 @BuiltValue()
 abstract class PaymentsGatewayControllerByReference200Response
     implements
-        Built<
-          PaymentsGatewayControllerByReference200Response,
-          PaymentsGatewayControllerByReference200ResponseBuilder
-        > {
+        Built<PaymentsGatewayControllerByReference200Response,
+            PaymentsGatewayControllerByReference200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class PaymentsGatewayControllerByReference200Response
 
   PaymentsGatewayControllerByReference200Response._();
 
-  factory PaymentsGatewayControllerByReference200Response([
-    void updates(PaymentsGatewayControllerByReference200ResponseBuilder b),
-  ]) = _$PaymentsGatewayControllerByReference200Response;
+  factory PaymentsGatewayControllerByReference200Response(
+          [void updates(
+              PaymentsGatewayControllerByReference200ResponseBuilder b)]) =
+      _$PaymentsGatewayControllerByReference200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PaymentsGatewayControllerByReference200ResponseBuilder b,
-  ) => b;
+          PaymentsGatewayControllerByReference200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PaymentsGatewayControllerByReference200Response>
-  get serializer =>
-      _$PaymentsGatewayControllerByReference200ResponseSerializer();
+      get serializer =>
+          _$PaymentsGatewayControllerByReference200ResponseSerializer();
 }
 
 class _$PaymentsGatewayControllerByReference200ResponseSerializer
@@ -59,7 +58,7 @@ class _$PaymentsGatewayControllerByReference200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PaymentsGatewayControllerByReference200Response,
-    _$PaymentsGatewayControllerByReference200Response,
+    _$PaymentsGatewayControllerByReference200Response
   ];
 
   @override
@@ -80,9 +79,8 @@ class _$PaymentsGatewayControllerByReference200ResponseSerializer
         ? null
         : serializers.serialize(
             object.data,
-            specifiedType: const FullType.nullable(
-              PaymentByReferenceResponseDto,
-            ),
+            specifiedType:
+                const FullType.nullable(PaymentByReferenceResponseDto),
           );
     if (object.message != null) {
       yield r'message';
@@ -106,11 +104,9 @@ class _$PaymentsGatewayControllerByReference200ResponseSerializer
     PaymentsGatewayControllerByReference200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -135,9 +131,8 @@ class _$PaymentsGatewayControllerByReference200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              PaymentByReferenceResponseDto,
-            ),
+            specifiedType:
+                const FullType.nullable(PaymentByReferenceResponseDto),
           ) as PaymentByReferenceResponseDto?;
           if (valueDes == null) continue;
           result.data.replace(valueDes);

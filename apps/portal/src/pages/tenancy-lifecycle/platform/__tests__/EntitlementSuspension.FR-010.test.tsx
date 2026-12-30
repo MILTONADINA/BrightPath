@@ -10,7 +10,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 const mockPost = vi.fn();
 vi.mock('@/lib/backend-api', () => ({ backendApi: { get: vi.fn(), post: (...a: unknown[]) => mockPost(...a) } }));
 
-import EntitlementSuspensionDialog, { parseEntitlementKeys } from '../EntitlementSuspensionDialog';
+import EntitlementSuspensionDialog from '../EntitlementSuspensionDialog';
+import { parseEntitlementKeys } from '../EntitlementSuspensionDialog.helpers';
 import { SUBSCRIPTION_ID, SUSPENSION_ID, TENANT_ID, TENANT_NAME, refusal, renderWithClient } from './render-helpers';
 
 function fillCommon() {

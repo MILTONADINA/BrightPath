@@ -20,7 +20,12 @@ describe('typed offline record version', () => {
         state: 'pending',
         recovery: 'RETRY_SAME_INTENT',
       },
-      new Map([['grades.upsert', { catalogue_operation_id: 'grades.upsert', payload_keys: [] }]]),
+      new Map([
+        [
+          'grades.upsert',
+          { catalogue_operation_id: 'grades.upsert', payload_keys: [] },
+        ],
+      ]),
     );
     expect(refusals).toContain('MISSING_VERSION');
   });
@@ -87,7 +92,12 @@ describe('typed offline record state', () => {
         state: 'bogus' as unknown as 'pending',
         recovery: 'RETRY_SAME_INTENT',
       },
-      new Map([['grades.upsert', { catalogue_operation_id: 'grades.upsert', payload_keys: [] }]]),
+      new Map([
+        [
+          'grades.upsert',
+          { catalogue_operation_id: 'grades.upsert', payload_keys: [] },
+        ],
+      ]),
     );
     expect(refusals).toEqual(['UNKNOWN_STATE']);
   });

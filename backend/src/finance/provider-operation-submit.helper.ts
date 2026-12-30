@@ -51,16 +51,29 @@ export async function submitProviderOperation(
 ): Promise<SubmittedOperation> {
   // FR-011: a card number or provider credential is never an opaque reference.
   // Refuse before any row, audit fact, or provider call.
-  const refs = [command.accountRef, command.recipientRef, command.obligationRef];
-  const isUuid = (ref: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ref);
+  const refs = [
+    command.accountRef,
+    command.recipientRef,
+    command.obligationRef,
+  ];
+  const isUuid = (ref: string) =>
+    /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ref);
   if (refs.some((ref) => typeof ref === 'string' && /credential/i.test(ref))) {
     throw new DomainException(
       ErrorCode.PROVIDER_ACCOUNT_MISMATCH,
       'The provider or account is not the one this operation is admitted for',
     );
   }
-  if (refs.some((ref) => typeof ref === 'string' && !isUuid(ref) && containsCardNumber(ref))) {
-    throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'Reference is not opaque');
+  if (
+    refs.some(
+      (ref) =>
+        typeof ref === 'string' && !isUuid(ref) && containsCardNumber(ref),
+    )
+  ) {
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'Reference is not opaque',
+    );
   }
   const amount = exactAmount(command);
   const digest = operationInputDigest(digestInputs(command));
@@ -132,7 +145,12 @@ export async function submitProviderOperation(
   } catch (error) {
     // A concurrent request with the same intent_id won the unique insert.
     if (isUniqueViolation(error)) {
-      const raced = await replayIfKnown(prisma, actor.tenantId, command, digest);
+      const raced = await replayIfKnown(
+        prisma,
+        actor.tenantId,
+        command,
+        digest,
+      );
       if (raced) return raced;
       if (command.operation === 'PROMPT') throw pendingPrompt();
     }
@@ -146,9 +164,15 @@ async function replayIfKnown(
   command: ProviderOperationCommand,
   digest: string,
 ): Promise<SubmittedOperation | null> {
-  const existing = await findIntentByIntentId(prisma, tenantId, command.intentId);
+  const existing = await findIntentByIntentId(
+    prisma,
+    tenantId,
+    command.intentId,
+  );
   const verdict = classifyIntentReplay(
-    existing ? { inputDigest: existing.input_digest, operation: existing.operation } : null,
+    existing
+      ? { inputDigest: existing.input_digest, operation: existing.operation }
+      : null,
     digest,
     command.operation,
   );
@@ -161,7 +185,10 @@ async function replayIfKnown(
   }
   const effect = await findEffect(prisma, existing);
   if (!effect) {
-    throw new DomainException(ErrorCode.PROVIDER_OPERATION_NOT_FOUND, 'Operation not found');
+    throw new DomainException(
+      ErrorCode.PROVIDER_OPERATION_NOT_FOUND,
+      'Operation not found',
+    );
   }
   return { intent: existing, effect, replayed: true };
 }
@@ -196,6 +223,7 @@ const pendingPrompt = (): DomainException =>
 
 function isUniqueViolation(error: unknown): boolean {
   return (
-    error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
   );
 }

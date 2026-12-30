@@ -19,7 +19,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { InstitutionLevelSelect } from '@/components/institution/InstitutionLevelSelect';
 import type { InstitutionLevel } from '@/lib/constants/institution-levels';
-import { OFFLINE_COPY, isOnline, newIntentId, type TopologyNode } from '../lifecycle-screen-shared';
+import { OFFLINE_COPY, isOnline, newIntentId, type TopologyNode, saveFailureMessage } from '../lifecycle-screen-shared';
 import {
   SCHOOL_TYPE_OPTIONS,
   organizationRefusalMessage,
@@ -85,7 +85,7 @@ export default function SchoolCreateDialog({ open, groups, onClose, onCreated }:
       onCreated(creation);
     } catch (err) {
       // Input and intent are preserved so the same request can be retried.
-      setError(organizationRefusalMessage(err));
+      setError(saveFailureMessage(err, organizationRefusalMessage));
     } finally {
       setSaving(false);
     }

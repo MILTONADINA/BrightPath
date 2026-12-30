@@ -12,7 +12,9 @@ const SCOPE = { tenantWide: false, organizationIds: [ORG] };
 function tx(overrides: Record<string, unknown> = {}) {
   const base: Record<string, { findFirst: jest.Mock; create: jest.Mock }> = {
     staff: {
-      findFirst: jest.fn().mockResolvedValue({ id: STAFF, organization_id: ORG }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: STAFF, organization_id: ORG }),
       create: jest.fn(),
     },
     employment_responses: {
@@ -21,7 +23,9 @@ function tx(overrides: Record<string, unknown> = {}) {
     },
     employment_response_waivers: {
       findFirst: jest.fn().mockResolvedValue(null),
-      create: jest.fn(({ data }) => Promise.resolve({ id: 'waiver-1', ...data })),
+      create: jest.fn(({ data }) =>
+        Promise.resolve({ id: 'waiver-1', ...data }),
+      ),
     },
     employment_findings: {
       findFirst: jest.fn().mockResolvedValue({ id: 'finding-1' }),
@@ -56,7 +60,13 @@ const responseDto = {
 describe('submitResponseInTransaction', () => {
   it('stores the subject response against the school and audits the kind only', async () => {
     const db = tx();
-    const saved = await submitResponseInTransaction(db, STAFF, TENANT, responseDto, ACTOR);
+    const saved = await submitResponseInTransaction(
+      db,
+      STAFF,
+      TENANT,
+      responseDto,
+      ACTOR,
+    );
     expect(saved).toMatchObject({
       tenant_id: TENANT,
       organization_id: ORG,
@@ -67,12 +77,20 @@ describe('submitResponseInTransaction', () => {
     });
     expect(db.staff.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ id: STAFF, tenant_id: TENANT, user_id: ACTOR }),
+        where: expect.objectContaining({
+          id: STAFF,
+          tenant_id: TENANT,
+          user_id: ACTOR,
+        }),
       }),
     );
     expect(db.employment_findings.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: TENANT, organization_id: ORG, id: 'finding-1' }),
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          organization_id: ORG,
+          id: 'finding-1',
+        }),
       }),
     );
     expect(db.audit_logs.create).toHaveBeenCalledWith(
@@ -92,7 +110,12 @@ describe('submitResponseInTransaction', () => {
       db,
       STAFF,
       TENANT,
-      { intent_id: 'idem-test-1', redundancy_proposal_id: 'prop-1', response_kind: 'written', response_ref: 'ref-1' } as never,
+      {
+        intent_id: 'idem-test-1',
+        redundancy_proposal_id: 'prop-1',
+        response_kind: 'written',
+        response_ref: 'ref-1',
+      } as never,
       ACTOR,
     );
     expect(db.employment_redundancy_proposals.findFirst).toHaveBeenCalledWith(
@@ -112,23 +135,34 @@ describe('submitResponseInTransaction', () => {
     };
     const replay = tx();
     replay.employment_responses.findFirst.mockResolvedValue(stored);
-    await expect(submitResponseInTransaction(replay, STAFF, TENANT, responseDto, ACTOR)).resolves.toBe(stored);
+    await expect(
+      submitResponseInTransaction(replay, STAFF, TENANT, responseDto, ACTOR),
+    ).resolves.toBe(stored);
 
     const clash = tx();
-    clash.employment_responses.findFirst.mockResolvedValue({ ...stored, response_ref: 'other' });
-    await expect(submitResponseInTransaction(clash, STAFF, TENANT, responseDto, ACTOR)).rejects.toMatchObject({
+    clash.employment_responses.findFirst.mockResolvedValue({
+      ...stored,
+      response_ref: 'other',
+    });
+    await expect(
+      submitResponseInTransaction(clash, STAFF, TENANT, responseDto, ACTOR),
+    ).rejects.toMatchObject({
       response: { code: 'EMPLOYMENT.INTENT.CONFLICT' },
     });
 
     const missing = tx();
     missing.staff.findFirst.mockResolvedValue(null);
-    await expect(submitResponseInTransaction(missing, STAFF, TENANT, responseDto, ACTOR)).rejects.toMatchObject({
+    await expect(
+      submitResponseInTransaction(missing, STAFF, TENANT, responseDto, ACTOR),
+    ).rejects.toMatchObject({
       response: { code: 'EMPLOYMENT.RECORD.NOT_FOUND' },
     });
 
     const noMatter = tx();
     noMatter.employment_findings.findFirst.mockResolvedValue(null);
-    await expect(submitResponseInTransaction(noMatter, STAFF, TENANT, responseDto, ACTOR)).rejects.toMatchObject({
+    await expect(
+      submitResponseInTransaction(noMatter, STAFF, TENANT, responseDto, ACTOR),
+    ).rejects.toMatchObject({
       response: { code: 'EMPLOYMENT.RECORD.NOT_FOUND' },
     });
   });
@@ -147,7 +181,14 @@ describe('recordWaiverInTransaction', () => {
     db.staff.findFirst
       .mockResolvedValueOnce({ id: STAFF, organization_id: ORG })
       .mockResolvedValueOnce({ id: 'other-staff' });
-    const saved = await recordWaiverInTransaction(db, STAFF, TENANT, SCOPE, waiverDto, ACTOR);
+    const saved = await recordWaiverInTransaction(
+      db,
+      STAFF,
+      TENANT,
+      SCOPE,
+      waiverDto,
+      ACTOR,
+    );
     expect(saved).toMatchObject({
       tenant_id: TENANT,
       organization_id: ORG,
@@ -165,7 +206,10 @@ describe('recordWaiverInTransaction', () => {
     );
     expect(db.audit_logs.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ action: 'employment_response.waived', school_id: ORG }),
+        data: expect.objectContaining({
+          action: 'employment_response.waived',
+          school_id: ORG,
+        }),
       }),
     );
   });
@@ -178,16 +222,25 @@ describe('recordWaiverInTransaction', () => {
     };
     const replay = tx();
     replay.employment_response_waivers.findFirst.mockResolvedValue(stored);
-    await expect(recordWaiverInTransaction(replay, STAFF, TENANT, SCOPE, waiverDto, ACTOR)).resolves.toBe(stored);
+    await expect(
+      recordWaiverInTransaction(replay, STAFF, TENANT, SCOPE, waiverDto, ACTOR),
+    ).resolves.toBe(stored);
 
     const clash = tx();
-    clash.employment_response_waivers.findFirst.mockResolvedValue({ ...stored, finding_id: 'other' });
-    await expect(recordWaiverInTransaction(clash, STAFF, TENANT, SCOPE, waiverDto, ACTOR)).rejects.toMatchObject({
+    clash.employment_response_waivers.findFirst.mockResolvedValue({
+      ...stored,
+      finding_id: 'other',
+    });
+    await expect(
+      recordWaiverInTransaction(clash, STAFF, TENANT, SCOPE, waiverDto, ACTOR),
+    ).rejects.toMatchObject({
       response: { code: 'EMPLOYMENT.INTENT.CONFLICT' },
     });
 
     const self = tx();
-    await expect(recordWaiverInTransaction(self, STAFF, TENANT, SCOPE, waiverDto, ACTOR)).rejects.toMatchObject({
+    await expect(
+      recordWaiverInTransaction(self, STAFF, TENANT, SCOPE, waiverDto, ACTOR),
+    ).rejects.toMatchObject({
       response: { code: 'EMPLOYMENT.ACTOR.CONFLICTED' },
     });
 
@@ -199,13 +252,17 @@ describe('recordWaiverInTransaction', () => {
       id: 'policy-1',
       rules: { response_waiver_step: false },
     });
-    await expect(recordWaiverInTransaction(closed, STAFF, TENANT, SCOPE, waiverDto, ACTOR)).rejects.toMatchObject({
+    await expect(
+      recordWaiverInTransaction(closed, STAFF, TENANT, SCOPE, waiverDto, ACTOR),
+    ).rejects.toMatchObject({
       response: { code: 'EMPLOYMENT.WAIVER.NOT_DEFINED' },
     });
 
     const gone = tx();
     gone.staff.findFirst.mockResolvedValueOnce(null);
-    await expect(recordWaiverInTransaction(gone, STAFF, TENANT, SCOPE, waiverDto, ACTOR)).rejects.toMatchObject({
+    await expect(
+      recordWaiverInTransaction(gone, STAFF, TENANT, SCOPE, waiverDto, ACTOR),
+    ).rejects.toMatchObject({
       response: { code: 'EMPLOYMENT.RECORD.NOT_FOUND' },
     });
   });

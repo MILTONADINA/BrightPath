@@ -66,11 +66,6 @@ const defaultProps = {
 describe('BrandingPreview', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<BrandingPreview {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Preview title', () => {
     wrap(<BrandingPreview {...defaultProps} />);
     expect(screen.getByText('Preview')).toBeTruthy();
@@ -127,11 +122,10 @@ describe('BrandingPreview', () => {
     expect(secondaryBtn?.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('renders with activeFilled=secondary', () => {
-    const { container } = wrap(
-      <BrandingPreview {...defaultProps} activeFilled="secondary" />
-    );
-    expect(container).toBeTruthy();
+  it('marks Secondary Button pressed and Primary Button unpressed when activeFilled=secondary', () => {
+    wrap(<BrandingPreview {...defaultProps} activeFilled="secondary" />);
+    expect(screen.getByText('Secondary Button').closest('button')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Primary Button').closest('button')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('shows card container', () => {

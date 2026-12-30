@@ -17,10 +17,8 @@ part 'finance_collection_provider_intent_dto.g.dart';
 @BuiltValue()
 abstract class FinanceCollectionProviderIntentDto
     implements
-        Built<
-          FinanceCollectionProviderIntentDto,
-          FinanceCollectionProviderIntentDtoBuilder
-        > {
+        Built<FinanceCollectionProviderIntentDto,
+            FinanceCollectionProviderIntentDtoBuilder> {
   /// Client intent id (ZERO_OR_ONE charge effect)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -35,9 +33,9 @@ abstract class FinanceCollectionProviderIntentDto
 
   FinanceCollectionProviderIntentDto._();
 
-  factory FinanceCollectionProviderIntentDto([
-    void updates(FinanceCollectionProviderIntentDtoBuilder b),
-  ]) = _$FinanceCollectionProviderIntentDto;
+  factory FinanceCollectionProviderIntentDto(
+          [void updates(FinanceCollectionProviderIntentDtoBuilder b)]) =
+      _$FinanceCollectionProviderIntentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceCollectionProviderIntentDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$FinanceCollectionProviderIntentDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceCollectionProviderIntentDto,
-    _$FinanceCollectionProviderIntentDto,
+    _$FinanceCollectionProviderIntentDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$FinanceCollectionProviderIntentDtoSerializer
     FinanceCollectionProviderIntentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

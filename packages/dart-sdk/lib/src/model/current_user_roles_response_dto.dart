@@ -33,9 +33,9 @@ abstract class CurrentUserRolesResponseDto
 
   CurrentUserRolesResponseDto._();
 
-  factory CurrentUserRolesResponseDto([
-    void updates(CurrentUserRolesResponseDtoBuilder b),
-  ]) = _$CurrentUserRolesResponseDto;
+  factory CurrentUserRolesResponseDto(
+          [void updates(CurrentUserRolesResponseDtoBuilder b)]) =
+      _$CurrentUserRolesResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CurrentUserRolesResponseDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$CurrentUserRolesResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CurrentUserRolesResponseDto,
-    _$CurrentUserRolesResponseDto,
+    _$CurrentUserRolesResponseDto
   ];
 
   @override
@@ -84,11 +84,9 @@ class _$CurrentUserRolesResponseDtoSerializer
     CurrentUserRolesResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

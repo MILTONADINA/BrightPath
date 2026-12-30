@@ -20,10 +20,8 @@ part 'owner_organization_schools_controller_create_school201_response.g.dart';
 @BuiltValue()
 abstract class OwnerOrganizationSchoolsControllerCreateSchool201Response
     implements
-        Built<
-          OwnerOrganizationSchoolsControllerCreateSchool201Response,
-          OwnerOrganizationSchoolsControllerCreateSchool201ResponseBuilder
-        > {
+        Built<OwnerOrganizationSchoolsControllerCreateSchool201Response,
+            OwnerOrganizationSchoolsControllerCreateSchool201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class OwnerOrganizationSchoolsControllerCreateSchool201Response
 
   OwnerOrganizationSchoolsControllerCreateSchool201Response._();
 
-  factory OwnerOrganizationSchoolsControllerCreateSchool201Response([
-    void updates(
-      OwnerOrganizationSchoolsControllerCreateSchool201ResponseBuilder b,
-    ),
-  ]) = _$OwnerOrganizationSchoolsControllerCreateSchool201Response;
+  factory OwnerOrganizationSchoolsControllerCreateSchool201Response(
+          [void updates(
+              OwnerOrganizationSchoolsControllerCreateSchool201ResponseBuilder
+                  b)]) =
+      _$OwnerOrganizationSchoolsControllerCreateSchool201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OwnerOrganizationSchoolsControllerCreateSchool201ResponseBuilder b,
-  ) => b;
+          OwnerOrganizationSchoolsControllerCreateSchool201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OwnerOrganizationSchoolsControllerCreateSchool201Response>
-  get serializer =>
-      _$OwnerOrganizationSchoolsControllerCreateSchool201ResponseSerializer();
+      get serializer =>
+          _$OwnerOrganizationSchoolsControllerCreateSchool201ResponseSerializer();
 }
 
 class _$OwnerOrganizationSchoolsControllerCreateSchool201ResponseSerializer
     implements
         PrimitiveSerializer<
-          OwnerOrganizationSchoolsControllerCreateSchool201Response
-        > {
+            OwnerOrganizationSchoolsControllerCreateSchool201Response> {
   @override
   final Iterable<Type> types = const [
     OwnerOrganizationSchoolsControllerCreateSchool201Response,
-    _$OwnerOrganizationSchoolsControllerCreateSchool201Response,
+    _$OwnerOrganizationSchoolsControllerCreateSchool201Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$OwnerOrganizationSchoolsControllerCreateSchool201ResponseSerializer
     OwnerOrganizationSchoolsControllerCreateSchool201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$OwnerOrganizationSchoolsControllerCreateSchool201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required OwnerOrganizationSchoolsControllerCreateSchool201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

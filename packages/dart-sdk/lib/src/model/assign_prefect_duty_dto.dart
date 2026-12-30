@@ -62,7 +62,7 @@ class _$AssignPrefectDutyDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssignPrefectDutyDto,
-    _$AssignPrefectDutyDto,
+    _$AssignPrefectDutyDto
   ];
 
   @override
@@ -115,11 +115,9 @@ class _$AssignPrefectDutyDtoSerializer
     AssignPrefectDutyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

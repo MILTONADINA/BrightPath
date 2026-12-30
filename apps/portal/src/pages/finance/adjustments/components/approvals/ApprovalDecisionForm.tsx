@@ -5,6 +5,7 @@
  * possible. The server decides in every case (FR-019).
  */
 import { useState, type FormEvent } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -28,6 +29,7 @@ export function ApprovalDecisionForm(props: {
 }) {
   const [decision, setDecision] = useState<'' | CorrectionDecision>('');
   const [note, setNote] = useState('');
+  useUnsavedDraft({ decision, note }, props.pending);
   const [error, setError] = useState<string | undefined>();
   const blocked = props.approveBlockedReason;
 

@@ -1,6 +1,10 @@
-import { GoTrueMfaProvider, type MfaTokenValidator } from './gotrue-mfa-provider.helper';
+import {
+  GoTrueMfaProvider,
+  type MfaTokenValidator,
+} from './gotrue-mfa-provider.helper';
 import type { BffMfaCustody } from './bff-mfa-custody.helper';
 import type { CeremonyContext } from './ceremony-context.helper';
+import { providerRequestPrincipal } from '../provider-principal-request.helper';
 
 // TOTP enrolment against the real GoTrue reply shape. Measured on
 // supabase/gotrue v2.197 (local staging, 2026-11-19): the enrolment reply is
@@ -27,9 +31,11 @@ const custody = {
   }),
 } as unknown as BffMfaCustody;
 const validator: MfaTokenValidator = {
-  validateProviderAccessToken: jest
-    .fn()
-    .mockResolvedValue({ userId: USER, sessionId: 'provider-session', tenant_id: null }),
+  validateProviderAccessToken: jest.fn().mockResolvedValue({
+    userId: USER,
+    sessionId: 'provider-session',
+    tenant_id: null,
+  }),
 } as never;
 
 function reply(body: unknown, status = 200): Response {
@@ -38,14 +44,27 @@ function reply(body: unknown, status = 200): Response {
     headers: { 'content-type': 'application/json' },
   });
 }
-const enrolment = (qrBytes: number, uri = 'otpauth://totp/BrightPath:admin?secret=JBSWY3DPEHPK3PXP') => ({
+const enrolment = (
+  qrBytes: number,
+  uri = 'otpauth://totp/BrightPath:admin?secret=JBSWY3DPEHPK3PXP',
+) => ({
   id: FACTOR,
   type: 'totp',
-  totp: { qr_code: 'data:image/svg+xml;utf-8,' + 'x'.repeat(qrBytes), secret: 'JBSWY3DPEHPK3PXP', uri },
+  totp: {
+    qr_code: 'data:image/svg+xml;utf-8,' + 'x'.repeat(qrBytes),
+    secret: 'JBSWY3DPEHPK3PXP',
+    uri,
+  },
 });
 
 function provider(transport: jest.Mock) {
-  return new GoTrueMfaProvider(ORIGIN, 'anon-key', custody, validator, transport as unknown as typeof fetch);
+  return new GoTrueMfaProvider(
+    ORIGIN,
+    'anon-key',
+    custody,
+    validator,
+    transport as unknown as typeof fetch,
+  );
 }
 
 describe('GoTrue TOTP enrolment', () => {
@@ -55,11 +74,16 @@ describe('GoTrue TOTP enrolment', () => {
       factorId: FACTOR,
       otpauthUri: expect.stringMatching(/^otpauth:\/\/totp\//),
     });
+    expect(providerRequestPrincipal(transport.mock.calls[0][1])).toEqual({
+      userId: USER,
+    });
   });
 
   it('still refuses an enrolment reply over 1 MiB', async () => {
     const transport = jest.fn().mockResolvedValue(reply(enrolment(1_100_000)));
-    await expect(provider(transport).enrollTotp(USER, CTX)).rejects.toMatchObject({
+    await expect(
+      provider(transport).enrollTotp(USER, CTX),
+    ).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'AUTH.CEREMONY.UNAVAILABLE' }),
     });
   });
@@ -72,7 +96,8 @@ describe('GoTrue TOTP enrolment', () => {
     await p.enrollTotp(USER, CTX);
     await p.enrollTotp(USER, CTX);
     const names = transport.mock.calls.map(
-      ([, init]: [string, RequestInit]) => JSON.parse(String(init.body)).friendly_name,
+      ([, init]: [string, RequestInit]) =>
+        JSON.parse(String(init.body)).friendly_name,
     );
     expect(names).toHaveLength(2);
     expect(names[0]).toMatch(/^brightpath-[0-9a-f-]{36}$/);
@@ -84,7 +109,9 @@ describe('GoTrue TOTP enrolment', () => {
       .fn()
       .mockResolvedValueOnce(reply(enrolment(10, 'https://not-an-otpauth-uri')))
       .mockResolvedValueOnce(new Response(null, { status: 200 }));
-    await expect(provider(transport).enrollTotp(USER, CTX)).rejects.toMatchObject({
+    await expect(
+      provider(transport).enrollTotp(USER, CTX),
+    ).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'AUTH.CEREMONY.UNAVAILABLE' }),
     });
     expect(transport).toHaveBeenCalledTimes(2);

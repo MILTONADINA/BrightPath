@@ -80,9 +80,9 @@ abstract class VersionCheckErrorDetailDto
 
   VersionCheckErrorDetailDto._();
 
-  factory VersionCheckErrorDetailDto([
-    void updates(VersionCheckErrorDetailDtoBuilder b),
-  ]) = _$VersionCheckErrorDetailDto;
+  factory VersionCheckErrorDetailDto(
+          [void updates(VersionCheckErrorDetailDtoBuilder b)]) =
+      _$VersionCheckErrorDetailDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(VersionCheckErrorDetailDtoBuilder b) => b;
@@ -97,7 +97,7 @@ class _$VersionCheckErrorDetailDtoSerializer
   @override
   final Iterable<Type> types = const [
     VersionCheckErrorDetailDto,
-    _$VersionCheckErrorDetailDto,
+    _$VersionCheckErrorDetailDto
   ];
 
   @override
@@ -190,11 +190,9 @@ class _$VersionCheckErrorDetailDtoSerializer
     VersionCheckErrorDetailDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

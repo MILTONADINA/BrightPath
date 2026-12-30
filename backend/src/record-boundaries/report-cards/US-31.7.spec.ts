@@ -31,7 +31,9 @@ describe('US-31.7 report cards are default-off and deny-by-default', () => {
       {},
       {
         get: () => {
-          throw new Error('no domain read may happen before the profile refusal');
+          throw new Error(
+            'no domain read may happen before the profile refusal',
+          );
         },
       },
     );
@@ -39,8 +41,12 @@ describe('US-31.7 report cards are default-off and deny-by-default', () => {
   it('issue and reissue are not approved by the profile', () => {
     expect(isReportCardIssueApproved()).toBe(false);
     expect(isReportCardReissueApproved()).toBe(false);
-    expect(RECORD_BOUNDARY_PROFILE_DENIED.has(OPS.REPORT_CARD_ISSUE)).toBe(true);
-    expect(RECORD_BOUNDARY_PROFILE_DENIED.has(OPS.REPORT_CARD_REISSUE)).toBe(true);
+    expect(RECORD_BOUNDARY_PROFILE_DENIED.has(OPS.REPORT_CARD_ISSUE)).toBe(
+      true,
+    );
+    expect(RECORD_BOUNDARY_PROFILE_DENIED.has(OPS.REPORT_CARD_REISSUE)).toBe(
+      true,
+    );
   });
 
   it('no role is granted issue, reissue or read', () => {
@@ -50,7 +56,9 @@ describe('US-31.7 report cards are default-off and deny-by-default', () => {
   });
 
   it('issue refuses with REPORT_CARD.ISSUE.NOT_APPROVED before touching the database', async () => {
-    const service = new RecordBoundariesReportCardIssuesService(prismaTrap() as never);
+    const service = new RecordBoundariesReportCardIssuesService(
+      prismaTrap() as never,
+    );
     const scope = { tenantWide: false, organizationIds: [SCHOOL_A] };
     const code = await domainCode(() =>
       service.issue(ACTOR, TENANT, scope, {
@@ -66,14 +74,22 @@ describe('US-31.7 report cards are default-off and deny-by-default', () => {
   });
 
   it('reissue refuses with REPORT_CARD.ISSUE.NOT_APPROVED before touching the database', async () => {
-    const service = new RecordBoundariesReportCardIssuesService(prismaTrap() as never);
+    const service = new RecordBoundariesReportCardIssuesService(
+      prismaTrap() as never,
+    );
     const scope = { tenantWide: true, organizationIds: [] };
     const code = await domainCode(() =>
-      service.reissue(ACTOR, TENANT, scope, '00000000-0000-4000-8000-000000000602', {
-        intent_id: '00000000-0000-4000-8000-000000000603',
-        reason: 'Correction',
-        locale: 'en',
-      }),
+      service.reissue(
+        ACTOR,
+        TENANT,
+        scope,
+        '00000000-0000-4000-8000-000000000602',
+        {
+          intent_id: '00000000-0000-4000-8000-000000000603',
+          reason: 'Correction',
+          locale: 'en',
+        },
+      ),
     );
     expect(code).toBe(ErrorCode.REPORT_CARD_ISSUE_NOT_APPROVED);
   });

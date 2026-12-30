@@ -53,7 +53,9 @@ export class BoardingStatsService {
       }),
       this.prisma.exeat_requests.count({
         where: {
-          status: 'approved',
+          // Away on exeat means departed and not yet signed back in; an
+          // approved leave that has not departed is still in custody.
+          status: 'departed',
           sign_in_time: null,
           tenant_id: tenantId,
           students: liveStudentWhere,

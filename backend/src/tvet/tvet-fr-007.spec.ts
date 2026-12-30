@@ -48,22 +48,38 @@ describe('FR-007 TVET certification claims come only from the bound rule decisio
       certification_organization_id: rules62.SCHOOL,
     };
     expect(
-      unitCertificationClaim({ ...bound, certification_outcome: 'awarded', certification_result_term: 'certified' }),
+      unitCertificationClaim({
+        ...bound,
+        certification_outcome: 'awarded',
+        certification_result_term: 'certified',
+      }),
     ).toEqual({
       status: 'competent',
-      certification: { certification_rule_version_id: RULE, outcome: 'awarded', result_term: 'certified' },
+      certification: {
+        certification_rule_version_id: RULE,
+        outcome: 'awarded',
+        result_term: 'certified',
+      },
     });
     expect(
-      unitCertificationClaim({ ...bound, certification_outcome: 'not_awarded', certification_result_term: 'not_certified' })
-        .status,
+      unitCertificationClaim({
+        ...bound,
+        certification_outcome: 'not_awarded',
+        certification_result_term: 'not_certified',
+      }).status,
     ).toBe('not_yet_competent');
   });
 
   it('the summary SQL predicates tenant and leaf on the bound rule and never reads overall_result', async () => {
-    const queryRaw = jest.fn().mockResolvedValue([{ awarded: 2, not_awarded: 1, assessed: 5 }]);
+    const queryRaw = jest
+      .fn()
+      .mockResolvedValue([{ awarded: 2, not_awarded: 1, assessed: 5 }]);
     const count = jest.fn().mockResolvedValue(9);
     const counts = await queryCompetencyProgressCounts(
-      { competency_units: { count }, $queryRaw: queryRaw } as unknown as PrismaService,
+      {
+        competency_units: { count },
+        $queryRaw: queryRaw,
+      } as unknown as PrismaService,
       rules62.TENANT,
       ASSESSMENT,
     );
@@ -74,13 +90,19 @@ describe('FR-007 TVET certification claims come only from the bound rule decisio
       uncertifiedUnits: 2,
       notAssessed: 4,
     });
-    expect(count).toHaveBeenCalledWith({ where: { tenant_id: rules62.TENANT } });
+    expect(count).toHaveBeenCalledWith({
+      where: { tenant_id: rules62.TENANT },
+    });
     const sql = queryRaw.mock.calls[0][0] as Prisma.Sql;
     expect(sql.sql).not.toMatch(/overall_result/);
     expect(sql.sql).toMatch(/LEFT JOIN certification_rule_versions crv/);
-    expect(sql.sql).toMatch(/crv\.organization_id = ca\.certification_organization_id/);
+    expect(sql.sql).toMatch(
+      /crv\.organization_id = ca\.certification_organization_id/,
+    );
     expect(sql.sql).toMatch(/crv\.programme_id = cu\.program_id/);
-    expect(sql.values).toEqual(expect.arrayContaining([rules62.TENANT, ASSESSMENT]));
+    expect(sql.values).toEqual(
+      expect.arrayContaining([rules62.TENANT, ASSESSMENT]),
+    );
   });
 
   it('a decision is looked up only inside the caller tenant AND leaf, and a reused intent is 409', async () => {
@@ -100,10 +122,15 @@ describe('FR-007 TVET certification claims come only from the bound rule decisio
     const prisma = {
       competency_assessments: { findFirst },
       $transaction: jest.fn().mockRejectedValue(
-        new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'spec' }),
+        new Prisma.PrismaClientKnownRequestError('unique', {
+          code: 'P2002',
+          clientVersion: 'spec',
+        }),
       ),
     };
-    const service = new TvetCertificationDecisionService(prisma as unknown as PrismaService);
+    const service = new TvetCertificationDecisionService(
+      prisma as unknown as PrismaService,
+    );
     await rules62.expectCode(
       service.record(rules62.ctx, ASSESSMENT, {
         organization_id: rules62.SCHOOL,
@@ -118,7 +145,10 @@ describe('FR-007 TVET certification claims come only from the bound rule decisio
       tenant_id: rules62.TENANT,
       competency_units: {
         tenant_id: rules62.TENANT,
-        programs: { tenant_id: rules62.TENANT, organization_id: rules62.SCHOOL },
+        programs: {
+          tenant_id: rules62.TENANT,
+          organization_id: rules62.SCHOOL,
+        },
       },
     });
   });

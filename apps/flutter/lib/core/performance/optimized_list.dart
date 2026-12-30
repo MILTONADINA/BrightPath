@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:material_ui/material_ui.dart';
 import 'optimized_list_states.dart';
 
 // Re-export helpers so callers importing optimized_list.dart keep working.

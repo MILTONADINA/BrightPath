@@ -40,15 +40,29 @@ export async function applyEndorsement(
   dto: LmsForumEndorseDto,
 ) {
   const reply = await prisma.lms_replies.findFirst({
-    where: { id: replyId, tenant_id: actor.tenantId, organization_id: schoolWhere(actor) },
+    where: {
+      id: replyId,
+      tenant_id: actor.tenantId,
+      organization_id: schoolWhere(actor),
+    },
   });
-  if (!reply || !isContributionVisible(reply.moderation_state)) return topicNotFound();
+  if (!reply || !isContributionVisible(reply.moderation_state))
+    return topicNotFound();
   const topic = await prisma.lms_topics.findFirst({
-    where: { id: reply.topic_id, tenant_id: actor.tenantId, organization_id: reply.organization_id },
+    where: {
+      id: reply.topic_id,
+      tenant_id: actor.tenantId,
+      organization_id: reply.organization_id,
+    },
     select: { forum_id: true, moderation_state: true },
   });
-  if (!topic || !isContributionVisible(topic.moderation_state)) return topicNotFound();
-  const { organizationId, roles } = await loadActiveForum(prisma, actor, topic.forum_id);
+  if (!topic || !isContributionVisible(topic.moderation_state))
+    return topicNotFound();
+  const { organizationId, roles } = await loadActiveForum(
+    prisma,
+    actor,
+    topic.forum_id,
+  );
   requireCapability(grants, LMS_FORUM_CAPABILITY.REPLY_ENDORSE, roles);
   const digest = forumEffectDigest({
     op: `reply.${transition}`,
@@ -83,7 +97,12 @@ export async function applyEndorsement(
   if (reply.state_version !== dto.base_version) versionConflict();
   const updated = await prisma.$transaction(async (tx) => {
     const res = await tx.lms_replies.updateMany({
-      where: { ...scope, id: replyId, state_version: dto.base_version, endorsement_state: from },
+      where: {
+        ...scope,
+        id: replyId,
+        state_version: dto.base_version,
+        endorsement_state: from,
+      },
       data: {
         endorsement_state: to,
         endorsed_version: to === 'endorsed' ? dto.reply_version : null,

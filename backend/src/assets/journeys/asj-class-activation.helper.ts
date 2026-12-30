@@ -24,7 +24,9 @@ export type ClassActivationRow = Partial<
   Record<ClassActivationInput, string | number | boolean | null>
 >;
 
-export function missingActivationInputs(row: ClassActivationRow | null): ClassActivationInput[] {
+export function missingActivationInputs(
+  row: ClassActivationRow | null,
+): ClassActivationInput[] {
   if (!row) return [...CLASS_ACTIVATION_INPUTS];
   return CLASS_ACTIVATION_INPUTS.filter((name) => {
     const value = row[name];
@@ -37,11 +39,7 @@ export function missingActivationInputs(row: ClassActivationRow | null): ClassAc
 
 /** Operations that depend on an activated class, and their extra needs. */
 export type ClassDependentOperation =
-  | 'acquisition'
-  | 'assignment'
-  | 'maintenance'
-  | 'disposal'
-  | 'scan';
+  'acquisition' | 'assignment' | 'maintenance' | 'disposal' | 'scan';
 
 export function assertClassActivatedFor(
   row: ClassActivationRow | null,

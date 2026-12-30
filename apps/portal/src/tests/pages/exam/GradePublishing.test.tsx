@@ -78,10 +78,22 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GradePublishing', () => {
-  it('renders without crashing', () => {
+  it('counts verified, released and draft/submitted/pending/unset assessments into the three stat tiles', () => {
+    h.assessments = [
+      { id: 'v1', name: 'V1', status: 'verified' },
+      { id: 'v2', name: 'V2', status: 'verified' },
+      { id: 'r1', name: 'R1', status: 'released' },
+      { id: 'd1', name: 'D1', status: 'draft' },
+      { id: 's1', name: 'S1', status: 'submitted' },
+      { id: 'n1', name: 'N1' },
+    ];
+    const { getByText, queryByText } = wrap(<GradePublishing />);
+    const tile = (label: string) => getByText(label).closest('.MuiPaper-root')?.textContent;
+    expect(tile('Ready to Publish')).toBe('Ready to Publish2');
+    expect(tile('Published')).toBe('Published1');
+    expect(tile('Still Pending')).toBe('Still Pending3');
+    expect(queryByText(/Publish Selected/)).toBeNull();
     h.assessments = [];
-    const { container } = wrap(<GradePublishing />);
-    expect(container).toBeTruthy();
   });
 
   it('sends the subject name as courseName in the grade-release notification', async () => {

@@ -77,7 +77,10 @@ export interface VideoProviderProfileFacts {
 }
 
 const INPUT_FIELD: Readonly<
-  Record<Exclude<VideoApprovalInput, 'release_profile'>, keyof VideoProviderProfileFacts>
+  Record<
+    Exclude<VideoApprovalInput, 'release_profile'>,
+    keyof VideoProviderProfileFacts
+  >
 > = {
   provider: 'provider_ref',
   account: 'account_ref',
@@ -177,7 +180,10 @@ export function lessonVersionKey(facts: LessonIntervalFacts): string {
 }
 
 /** Provider correlation id: derived, never random, so a retry finds the room. */
-export function providerCorrelationKey(lessonId: string, version: number): string {
+export function providerCorrelationKey(
+  lessonId: string,
+  version: number,
+): string {
   return `lesson:${lessonId}:v${version}`;
 }
 
@@ -233,10 +239,7 @@ export function decideScheduleReplay(
 }
 
 export type ProviderSessionState =
-  | 'pending'
-  | 'indeterminate'
-  | 'reconciled'
-  | 'failed';
+  'pending' | 'indeterminate' | 'reconciled' | 'failed';
 
 export type ProviderCallOutcome =
   | { readonly kind: 'created'; readonly providerSessionRef: string }
@@ -290,7 +293,8 @@ export function evaluateJoin(facts: {
   if (!facts.operationEnabled) return 'operation_disabled';
   if (!facts.isCurrentParticipant) return 'not_a_participant';
   if (facts.sessionState !== 'reconciled') return 'session_not_reconciled';
-  if (facts.now.getTime() >= facts.lessonEndsAt.getTime()) return 'lesson_ended';
+  if (facts.now.getTime() >= facts.lessonEndsAt.getTime())
+    return 'lesson_ended';
   return null;
 }
 
@@ -319,10 +323,7 @@ export interface CallbackSecrets {
 }
 
 export type CallbackAuthRefusal =
-  | 'no_secret'
-  | 'no_raw_body'
-  | 'bad_signature'
-  | 'stale_timestamp';
+  'no_secret' | 'no_raw_body' | 'bad_signature' | 'stale_timestamp';
 
 /** Recommended default tolerance (OPEN under BPB-PROVIDER-WEBHOOK-DELIVERY). */
 export const CALLBACK_TOLERANCE_MS = 5 * 60 * 1000;
@@ -339,7 +340,11 @@ export function authenticateCallback(input: {
   readonly secrets: CallbackSecrets | null;
   readonly now: Date;
   readonly toleranceMs?: number;
-  readonly mac: (secret: string, payload: Buffer, timestampSeconds: number) => string;
+  readonly mac: (
+    secret: string,
+    payload: Buffer,
+    timestampSeconds: number,
+  ) => string;
 }): CallbackAuthRefusal | null {
   if (!input.secrets || !present(input.secrets.current)) return 'no_secret';
   if (!input.rawBody || input.rawBody.length === 0) return 'no_raw_body';
@@ -347,13 +352,19 @@ export function authenticateCallback(input: {
     return 'bad_signature';
   }
   const tolerance = input.toleranceMs ?? CALLBACK_TOLERANCE_MS;
-  const skew = Math.abs(input.now.getTime() - Number(input.timestampSeconds) * 1000);
+  const skew = Math.abs(
+    input.now.getTime() - Number(input.timestampSeconds) * 1000,
+  );
   const candidates = [input.secrets.current, input.secrets.previous].filter(
     (secret): secret is string => present(secret),
   );
   const matched = candidates.some((secret) =>
     constantTimeEqual(
-      input.mac(secret, input.rawBody as Buffer, Number(input.timestampSeconds)),
+      input.mac(
+        secret,
+        input.rawBody as Buffer,
+        Number(input.timestampSeconds),
+      ),
       String(input.signature),
     ),
   );
@@ -448,7 +459,8 @@ export function evaluateRecordingStart(
   const withdrawn = facts.withdrawn_at instanceof Date;
   const missing: RecordingRequirement[] = [];
   if (!facts.hostAuthorityCurrent) missing.push('host_authority');
-  if (!present(facts.lawful_basis_ref) || withdrawn) missing.push('lawful_basis');
+  if (!present(facts.lawful_basis_ref) || withdrawn)
+    missing.push('lawful_basis');
   if (!present(facts.notice_ref)) missing.push('participant_notice');
   if (facts.audienceHasMinor && !present(facts.minor_protection_ref)) {
     missing.push('minor_protection');
@@ -466,11 +478,7 @@ export function evaluateRecordingStart(
 }
 
 export type RecordingState =
-  | 'recording'
-  | 'stopped'
-  | 'emergency_stopped'
-  | 'quarantined'
-  | 'released';
+  'recording' | 'stopped' | 'emergency_stopped' | 'quarantined' | 'released';
 
 export type RecordingEvent =
   | 'stop'
@@ -565,7 +573,8 @@ export interface ContractViolation {
   readonly reason: 'forbidden_key' | 'secret_url';
 }
 
-const normalizeKey = (key: string): string => key.toLowerCase().replace(/-/g, '_');
+const normalizeKey = (key: string): string =>
+  key.toLowerCase().replace(/-/g, '_');
 
 function isSecretBearingUrl(value: string): boolean {
   let url: URL;
@@ -602,15 +611,21 @@ export function findProviderSecretViolations(
   }
   if (typeof record !== 'object' || record instanceof Date) return [];
   const violations: ContractViolation[] = [];
-  for (const [key, value] of Object.entries(record as Record<string, unknown>)) {
+  for (const [key, value] of Object.entries(
+    record as Record<string, unknown>,
+  )) {
     const childPath = `${path}.${key}`;
     const carriesValue =
-      value !== null && value !== undefined && !(typeof value === 'string' && value.trim() === '');
+      value !== null &&
+      value !== undefined &&
+      !(typeof value === 'string' && value.trim() === '');
     if (carriesValue && FORBIDDEN_PROVIDER_KEYS.includes(normalizeKey(key))) {
       violations.push({ path: childPath, reason: 'forbidden_key' });
       continue;
     }
-    violations.push(...findProviderSecretViolations(value, childPath, depth + 1));
+    violations.push(
+      ...findProviderSecretViolations(value, childPath, depth + 1),
+    );
   }
   return violations;
 }

@@ -23,10 +23,6 @@ describe('TeacherStatsService', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('returns zeroed stats when tenant is missing', async () => {
     const result = await service.getAssignmentStats('teacher-1', '');
     expect(result).toEqual({

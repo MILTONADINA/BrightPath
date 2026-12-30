@@ -20,10 +20,8 @@ part 'tertiary_admission_read_controller_offering_waitlist200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAdmissionReadControllerOfferingWaitlist200Response
     implements
-        Built<
-          TertiaryAdmissionReadControllerOfferingWaitlist200Response,
-          TertiaryAdmissionReadControllerOfferingWaitlist200ResponseBuilder
-        > {
+        Built<TertiaryAdmissionReadControllerOfferingWaitlist200Response,
+            TertiaryAdmissionReadControllerOfferingWaitlist200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class TertiaryAdmissionReadControllerOfferingWaitlist200Response
 
   TertiaryAdmissionReadControllerOfferingWaitlist200Response._();
 
-  factory TertiaryAdmissionReadControllerOfferingWaitlist200Response([
-    void updates(
-      TertiaryAdmissionReadControllerOfferingWaitlist200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAdmissionReadControllerOfferingWaitlist200Response;
+  factory TertiaryAdmissionReadControllerOfferingWaitlist200Response(
+          [void updates(
+              TertiaryAdmissionReadControllerOfferingWaitlist200ResponseBuilder
+                  b)]) =
+      _$TertiaryAdmissionReadControllerOfferingWaitlist200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAdmissionReadControllerOfferingWaitlist200ResponseBuilder b,
-  ) => b;
+          TertiaryAdmissionReadControllerOfferingWaitlist200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAdmissionReadControllerOfferingWaitlist200Response>
-  get serializer =>
-      _$TertiaryAdmissionReadControllerOfferingWaitlist200ResponseSerializer();
+      get serializer =>
+          _$TertiaryAdmissionReadControllerOfferingWaitlist200ResponseSerializer();
 }
 
 class _$TertiaryAdmissionReadControllerOfferingWaitlist200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAdmissionReadControllerOfferingWaitlist200Response
-        > {
+            TertiaryAdmissionReadControllerOfferingWaitlist200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAdmissionReadControllerOfferingWaitlist200Response,
-    _$TertiaryAdmissionReadControllerOfferingWaitlist200Response,
+    _$TertiaryAdmissionReadControllerOfferingWaitlist200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$TertiaryAdmissionReadControllerOfferingWaitlist200ResponseSerializer
     TertiaryAdmissionReadControllerOfferingWaitlist200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$TertiaryAdmissionReadControllerOfferingWaitlist200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAdmissionReadControllerOfferingWaitlist200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

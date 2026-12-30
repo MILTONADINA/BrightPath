@@ -15,6 +15,7 @@ import type {
   SectionAllocationRefusal,
   SectionPlacementMode,
 } from '../academic/tertiary-registration.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /** Maps each allocateSection refusal to its coded HTTP error. */
 export const SECTION_ALLOCATION_REFUSALS: Record<
@@ -176,7 +177,7 @@ export async function commitSectionAllocation(
       actor_id: context.userId,
     },
   });
-  await tx.audit_logs.create({
+  await writeAuditWithFact(tx, {
     data: {
       tenant_id: context.tenantId,
       user_id: context.userId,

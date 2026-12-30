@@ -18,6 +18,7 @@ import { WEB_SESSION_BASE } from './auth/web-session-helpers';
 import { applyBffSessionCredentials, BffCrossOriginRequestError } from '@/lib/bff/bff-transport';
 import { isBffSessionMode } from '@/lib/web-session/session-mode';
 import { MFA_CEREMONY_PATH } from '@/lib/web-session/mfa-requirement';
+import { isSentAsAnotherPrincipal } from '@/lib/auth/sent-as-principal';
 
 const config = getConfig();
 
@@ -74,6 +75,13 @@ function isSubscriptionInactive(error: unknown): boolean {
         (envelopeError as { code?: unknown }).code === SUBSCRIPTION_INACTIVE_CODE;
 }
 
+declare module 'axios' {
+    interface AxiosRequestConfig {
+        /** The screen states a 5xx outcome itself (INV-VERIFY-191): no generic toast. */
+        ownOutcomeNotice?: boolean;
+    }
+}
+
 export const backendApi = createAuthenticatedApiClient({
     baseURL: finalBaseURL,
     timeout: config.api.timeout,
@@ -91,6 +99,14 @@ export const backendApi = createAuthenticatedApiClient({
         refreshSession: async () => {
             const principal = await webSessionRefresh();
             return principal !== null;
+        },
+        // A request sent as P is never replayed as Q (lib/auth/sent-as-principal.ts): the original 401 stands.
+        mayReplay: (requestConfig) => !isSentAsAnotherPrincipal(requestConfig),
+        // ADR-005: another tab may have rotated the shared cookie's handle; the
+        // status read returns the proof bound to the handle now held.
+        rederiveCsrfToken: async () => {
+            await webSessionStatus();
+            return currentCsrfToken();
         },
     },
     // Feature 25 FR-005: a captive-portal/proxy 200 HTML body is a typed
@@ -110,12 +126,12 @@ export const backendApi = createAuthenticatedApiClient({
             redirectToMfa();
         },
         serverError: (error) => {
-            const { method, url } = error.config || {};
+            const { method, url, ownOutcomeNotice } = error.config || {};
             prodConsole.error(
                 `[BackendAPI] Server error: ${method?.toUpperCase()} ${url} → ${error.response?.status}`,
                 error.response?.data,
             );
-            toast.error('Something went wrong. Our team has been notified.');
+            if (!ownOutcomeNotice) toast.error('Something went wrong. Our team has been notified.');
         },
         coldStartRetry: () => {
             prodConsole.warn('[BackendAPI] Server unreachable — retrying in 5s (cold start?)');

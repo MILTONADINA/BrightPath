@@ -56,6 +56,12 @@ class QueueStore implements SupportCueStore {
   }
 }
 
+/** The reviewer holds an administrator role grant: the whole school leaf. */
+const administrator = {
+  access_grants: { findMany: async () => [{ id: 'grant-1' }] },
+  access_grant_revocations: { findMany: async () => [] },
+};
+
 function cue(id: string): SupportCueRow {
   return {
     id,
@@ -74,16 +80,16 @@ describe('FR-005 GET /analytics/support-cues (spec path)', () => {
   const proto = SupportCuesReviewController.prototype;
 
   it('FR-005 is mounted at the controller root as a GET with the review capability', () => {
-    expect(Reflect.getMetadata(PATH_METADATA, SupportCuesReviewController)).toBe(
-      'analytics/support-cues',
-    );
+    expect(
+      Reflect.getMetadata(PATH_METADATA, SupportCuesReviewController),
+    ).toBe('analytics/support-cues');
     expect(Reflect.getMetadata(PATH_METADATA, proto.listQueue)).toBe('/');
     expect(Reflect.getMetadata(METHOD_METADATA, proto.listQueue)).toBe(
       RequestMethod.GET,
     );
-    expect(Reflect.getMetadata(ANALYTICS_CAPABILITY_KEY, proto.listQueue)).toEqual(
-      ['analytics.support_cue.review'],
-    );
+    expect(
+      Reflect.getMetadata(ANALYTICS_CAPABILITY_KEY, proto.listQueue),
+    ).toEqual(['analytics.support_cue.review']);
   });
 
   it('FR-005 keeps /review-queue working under the same capability', () => {
@@ -99,15 +105,25 @@ describe('FR-005 GET /analytics/support-cues (spec path)', () => {
     const store = new QueueStore([cue('c1'), cue('c2')]);
     const controller = new SupportCuesReviewController(
       new SupportCuesService(store),
-      {} as never,
+      administrator as never,
     );
     const query = { organization_id: SCHOOL, limit: 1 };
     const spec = await controller.listQueue(query, request([SCHOOL]) as never);
-    const legacy = await controller.reviewQueue(query, request([SCHOOL]) as never);
+    const legacy = await controller.reviewQueue(
+      query,
+      request([SCHOOL]) as never,
+    );
     expect(spec).toEqual(legacy);
     expect(spec.rows).toHaveLength(1);
     expect(Object.keys(spec.rows[0]).sort()).toEqual(
-      ['cueId', 'limits', 'missingSources', 'reasonCodes', 'sources', 'state'].sort(),
+      [
+        'cueId',
+        'limits',
+        'missingSources',
+        'reasonCodes',
+        'sources',
+        'state',
+      ].sort(),
     );
     expect(spec.rows[0]).not.toHaveProperty('studentId');
     expect(spec.nextCursor).toBe('c1');
@@ -140,17 +156,16 @@ describe('FR-005 GET /analytics/support-cues (spec path)', () => {
       {} as never,
     );
     expect(() =>
-      controller.listQueue(
-        { organization_id: SCHOOL },
-        { user: { sub: REVIEWER, tenant_id: TENANT } } as never,
-      ),
+      controller.listQueue({ organization_id: SCHOOL }, {
+        user: { sub: REVIEWER, tenant_id: TENANT },
+      } as never),
     ).toThrow(ForbiddenException);
   });
 
   it('FR-005 rejects a page larger than 100', async () => {
     const controller = new SupportCuesReviewController(
       new SupportCuesService(new QueueStore([])),
-      {} as never,
+      administrator as never,
     );
     await expect(
       controller.listQueue(

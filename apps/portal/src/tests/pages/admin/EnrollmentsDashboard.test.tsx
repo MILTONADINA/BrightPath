@@ -59,10 +59,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('EnrollmentsDashboard', () => {
-  it('renders without crashing', () => {
+  it('shows the Enrollments Dashboard header and the no-enrollments empty state for an empty read', () => {
     mockEnrollments.current = [];
-    const { container } = wrap(<EnrollmentsDashboard />);
-    expect(container).toBeTruthy();
+    const { getByTestId, getByText, queryByTestId } = wrap(<EnrollmentsDashboard />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Enrollments Dashboard');
+    expect(getByText('No enrollments')).toBeInTheDocument();
+    expect(queryByTestId('table')).toBeNull();
   });
 
   it('counts canonical "enrolled" AND legacy "active" rows in the Active KPI', () => {

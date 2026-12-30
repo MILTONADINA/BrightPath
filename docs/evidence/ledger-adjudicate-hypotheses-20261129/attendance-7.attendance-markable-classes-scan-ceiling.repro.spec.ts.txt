@@ -1,0 +1,49 @@
+import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
+
+/**
+ * Reproduces attendance-7 (INV-TRUTH-006): the markable-classes scan is an
+ * exhaustive pager whose length is a function of tenant size, with no ceiling.
+ * A caller with no authorized class walks every class of the tenant. The
+ * clause gives no number, so this spec uses 1000 batches of 100 (100,000
+ * classes) as the most any ceiling could allow; the mock tenant never ends.
+ */
+describe('attendance-7: markable-classes scan has a ceiling whose excess is an error', () => {
+  const BATCH_LIMIT = 1000;
+  const prisma = {
+    classes: { findMany: jest.fn(), findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
+    staff: { findFirst: jest.fn() },
+    class_sections: { findMany: jest.fn() },
+    class_subjects: { findFirst: jest.fn() },
+  };
+
+  it('stops with an error instead of walking an unbounded tenant', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: 'school-a' },
+    ]);
+    prisma.staff.findFirst.mockResolvedValue({ id: 'staff-a' });
+    prisma.class_sections.findMany.mockResolvedValue([]);
+    prisma.class_subjects.findFirst.mockResolvedValue(null);
+    prisma.classes.findFirst.mockResolvedValue({
+      class_teacher_id: 'staff-other',
+      organization_id: 'school-b',
+    });
+    let batches = 0;
+    prisma.classes.findMany.mockImplementation(() => {
+      batches += 1;
+      if (batches > BATCH_LIMIT) throw new Error('SCAN_UNBOUNDED');
+      return Promise.resolve(
+        Array.from({ length: 100 }, (_, i) => ({ id: `c-${batches}-${i}` })),
+      );
+    });
+    const service = new AttendanceMarkableClassesService(prisma as never);
+
+    const outcome = await service
+      .findPage('teacher-a', 'tenant-a', ['teacher'], 1, 100)
+      .then(() => 'resolved', (error: Error) => error.message);
+
+    expect(outcome).not.toBe('SCAN_UNBOUNDED');
+    expect(outcome).not.toBe('resolved');
+    expect(batches).toBeLessThanOrEqual(BATCH_LIMIT);
+  });
+});

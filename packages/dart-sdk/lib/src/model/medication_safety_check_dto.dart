@@ -27,9 +27,9 @@ abstract class MedicationSafetyCheckDto
 
   MedicationSafetyCheckDto._();
 
-  factory MedicationSafetyCheckDto([
-    void updates(MedicationSafetyCheckDtoBuilder b),
-  ]) = _$MedicationSafetyCheckDto;
+  factory MedicationSafetyCheckDto(
+          [void updates(MedicationSafetyCheckDtoBuilder b)]) =
+      _$MedicationSafetyCheckDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MedicationSafetyCheckDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$MedicationSafetyCheckDtoSerializer
   @override
   final Iterable<Type> types = const [
     MedicationSafetyCheckDto,
-    _$MedicationSafetyCheckDto,
+    _$MedicationSafetyCheckDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$MedicationSafetyCheckDtoSerializer
     MedicationSafetyCheckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

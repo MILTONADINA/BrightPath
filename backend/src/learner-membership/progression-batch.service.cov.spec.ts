@@ -24,7 +24,10 @@ describe('progression batch list and replay', () => {
       },
     };
     const scopes = { resolve: jest.fn().mockResolvedValue(scope) };
-    const service = new ProgressionBatchService(prisma as never, scopes as never);
+    const service = new ProgressionBatchService(
+      prisma as never,
+      scopes as never,
+    );
     const page = await service.list('t1', 'actor-1', { limit: 1 });
     expect(page.next_cursor).toBe('b1');
     expect(page.complete).toBe(false);
@@ -52,10 +55,15 @@ describe('progression batch list and replay', () => {
       },
     };
     const prisma = {
-      $transaction: jest.fn(async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
+      $transaction: jest.fn(
+        async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+      ),
     };
     const scopes = { resolve: jest.fn().mockResolvedValue(scope) };
-    const service = new ProgressionBatchService(prisma as never, scopes as never);
+    const service = new ProgressionBatchService(
+      prisma as never,
+      scopes as never,
+    );
     await expect(
       service.create('t1', 'actor-1', {
         intent_id: '00000000-0000-4000-8000-0000000000e1',

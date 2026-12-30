@@ -42,9 +42,11 @@ export const ALUMNI_RECOVERY_MATRIX: Readonly<Record<string, JourneyMatrix>> =
   Object.freeze({
     EVENT_REGISTRATION: {
       EVENT_CAPACITY_RACE: {
-        expected: 'one reservation retained; the other answers ALUMNI.EVENT.CAPACITY_CONFLICT with state CONFLICT',
+        expected:
+          'one reservation retained; the other answers ALUMNI.EVENT.CAPACITY_CONFLICT with state CONFLICT',
         signal: 'alumni_event_capacity_conflict_total',
-        containment: 'no fabricated attendance; the losing request creates no row',
+        containment:
+          'no fabricated attendance; the losing request creates no row',
         recovery: 'retry with a new registration once capacity frees',
         proof_ref: 'backend/src/alumni-outcomes/alumni-outcomes-fr-015.spec.ts',
       },
@@ -53,12 +55,14 @@ export const ALUMNI_RECOVERY_MATRIX: Readonly<Record<string, JourneyMatrix>> =
         signal: 'alumni_access_denied_total',
         containment: 'tenant and leaf predicates in the query',
         recovery: 'none needed; caller uses an authorized scope',
-        proof_ref: 'backend/src/alumni/alumni-events-tenant-guard.coverage-r124.spec.ts',
+        proof_ref:
+          'backend/src/alumni/alumni-events-tenant-guard.coverage-r124.spec.ts',
       },
     },
     CONTRIBUTION: {
       IDENTITY_REPLAY: {
-        expected: 'same intent returns the same contribution; different payload refused',
+        expected:
+          'same intent returns the same contribution; different payload refused',
         signal: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
         containment: 'one exact-money operation per intent',
         recovery: 'reconcile the original identity',
@@ -75,7 +79,14 @@ export function matrixGaps(
   const rows = matrix[journey] ?? {};
   return RECOVERY_CASES.filter((c) => {
     const p = rows[c];
-    return !p || !p.expected || !p.signal || !p.containment || !p.recovery || !p.proof_ref;
+    return (
+      !p ||
+      !p.expected ||
+      !p.signal ||
+      !p.containment ||
+      !p.recovery ||
+      !p.proof_ref
+    );
   });
 }
 

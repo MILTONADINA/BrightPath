@@ -24,10 +24,8 @@ part 'tertiary_record_boundary_case_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRecordBoundaryCaseDto
     implements
-        Built<
-          TertiaryRecordBoundaryCaseDto,
-          TertiaryRecordBoundaryCaseDtoBuilder
-        > {
+        Built<TertiaryRecordBoundaryCaseDto,
+            TertiaryRecordBoundaryCaseDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -60,9 +58,9 @@ abstract class TertiaryRecordBoundaryCaseDto
 
   TertiaryRecordBoundaryCaseDto._();
 
-  factory TertiaryRecordBoundaryCaseDto([
-    void updates(TertiaryRecordBoundaryCaseDtoBuilder b),
-  ]) = _$TertiaryRecordBoundaryCaseDto;
+  factory TertiaryRecordBoundaryCaseDto(
+          [void updates(TertiaryRecordBoundaryCaseDtoBuilder b)]) =
+      _$TertiaryRecordBoundaryCaseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRecordBoundaryCaseDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$TertiaryRecordBoundaryCaseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRecordBoundaryCaseDto,
-    _$TertiaryRecordBoundaryCaseDto,
+    _$TertiaryRecordBoundaryCaseDto
   ];
 
   @override
@@ -141,11 +139,9 @@ class _$TertiaryRecordBoundaryCaseDtoSerializer
     TertiaryRecordBoundaryCaseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -177,9 +173,8 @@ class _$TertiaryRecordBoundaryCaseDtoSerializer
         case r'case_name':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryRecordBoundaryCaseDtoCaseNameEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryRecordBoundaryCaseDtoCaseNameEnum),
           ) as TertiaryRecordBoundaryCaseDtoCaseNameEnum;
           result.caseName = valueDes;
           break;
@@ -269,56 +264,55 @@ class TertiaryRecordBoundaryCaseDtoCaseNameEnum extends EnumClass {
       _$tertiaryRecordBoundaryCaseDtoCaseNameEnum_wrongOffering;
   @BuiltValueEnumConst(wireName: r'stale_catalogue_or_policy')
   static const TertiaryRecordBoundaryCaseDtoCaseNameEnum
-  staleCatalogueOrPolicy =
+      staleCatalogueOrPolicy =
       _$tertiaryRecordBoundaryCaseDtoCaseNameEnum_staleCatalogueOrPolicy;
   @BuiltValueEnumConst(wireName: r'invalid_waiver_or_appeal_authority')
   static const TertiaryRecordBoundaryCaseDtoCaseNameEnum
-  invalidWaiverOrAppealAuthority =
+      invalidWaiverOrAppealAuthority =
       _$tertiaryRecordBoundaryCaseDtoCaseNameEnum_invalidWaiverOrAppealAuthority;
   @BuiltValueEnumConst(wireName: r'same_key_different_payload')
   static const TertiaryRecordBoundaryCaseDtoCaseNameEnum
-  sameKeyDifferentPayload =
+      sameKeyDifferentPayload =
       _$tertiaryRecordBoundaryCaseDtoCaseNameEnum_sameKeyDifferentPayload;
   @BuiltValueEnumConst(wireName: r'last_seat_and_waitlist_race')
   static const TertiaryRecordBoundaryCaseDtoCaseNameEnum
-  lastSeatAndWaitlistRace =
+      lastSeatAndWaitlistRace =
       _$tertiaryRecordBoundaryCaseDtoCaseNameEnum_lastSeatAndWaitlistRace;
   @BuiltValueEnumConst(wireName: r'add_drop_swap_interruption')
   static const TertiaryRecordBoundaryCaseDtoCaseNameEnum
-  addDropSwapInterruption =
+      addDropSwapInterruption =
       _$tertiaryRecordBoundaryCaseDtoCaseNameEnum_addDropSwapInterruption;
   @BuiltValueEnumConst(wireName: r'room_staff_cohort_reservation_race')
   static const TertiaryRecordBoundaryCaseDtoCaseNameEnum
-  roomStaffCohortReservationRace =
+      roomStaffCohortReservationRace =
       _$tertiaryRecordBoundaryCaseDtoCaseNameEnum_roomStaffCohortReservationRace;
   @BuiltValueEnumConst(
-    wireName: r'cancelled_or_corrected_session_during_projection',
-  )
+      wireName: r'cancelled_or_corrected_session_during_projection')
   static const TertiaryRecordBoundaryCaseDtoCaseNameEnum
-  cancelledOrCorrectedSessionDuringProjection =
+      cancelledOrCorrectedSessionDuringProjection =
       _$tertiaryRecordBoundaryCaseDtoCaseNameEnum_cancelledOrCorrectedSessionDuringProjection;
   @BuiltValueEnumConst(wireName: r'zero_or_incomplete_denominator')
   static const TertiaryRecordBoundaryCaseDtoCaseNameEnum
-  zeroOrIncompleteDenominator =
+      zeroOrIncompleteDenominator =
       _$tertiaryRecordBoundaryCaseDtoCaseNameEnum_zeroOrIncompleteDenominator;
   @BuiltValueEnumConst(wireName: r'offline_queue_exhaustion')
   static const TertiaryRecordBoundaryCaseDtoCaseNameEnum
-  offlineQueueExhaustion =
+      offlineQueueExhaustion =
       _$tertiaryRecordBoundaryCaseDtoCaseNameEnum_offlineQueueExhaustion;
   @BuiltValueEnumConst(wireName: r'schema_or_key_interruption')
   static const TertiaryRecordBoundaryCaseDtoCaseNameEnum
-  schemaOrKeyInterruption =
+      schemaOrKeyInterruption =
       _$tertiaryRecordBoundaryCaseDtoCaseNameEnum_schemaOrKeyInterruption;
   @BuiltValueEnumConst(wireName: r'device_loss')
   static const TertiaryRecordBoundaryCaseDtoCaseNameEnum deviceLoss =
       _$tertiaryRecordBoundaryCaseDtoCaseNameEnum_deviceLoss;
   @BuiltValueEnumConst(wireName: r'duplicate_or_conflicting_roster_replay')
   static const TertiaryRecordBoundaryCaseDtoCaseNameEnum
-  duplicateOrConflictingRosterReplay =
+      duplicateOrConflictingRosterReplay =
       _$tertiaryRecordBoundaryCaseDtoCaseNameEnum_duplicateOrConflictingRosterReplay;
   @BuiltValueEnumConst(wireName: r'provider_or_evidence_outage')
   static const TertiaryRecordBoundaryCaseDtoCaseNameEnum
-  providerOrEvidenceOutage =
+      providerOrEvidenceOutage =
       _$tertiaryRecordBoundaryCaseDtoCaseNameEnum_providerOrEvidenceOutage;
 
   static Serializer<TertiaryRecordBoundaryCaseDtoCaseNameEnum> get serializer =>

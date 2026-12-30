@@ -1,0 +1,142 @@
+$ (cd backend && pnpm exec jest --maxWorkers=3 --no-cache --runTestsByPath src/security/b60-review-session-alias-opacity.spec.ts src/security/b60-review-audit-read-school-scope.spec.ts src/finance/b60-review-provider-query-deadline.spec.ts src/onboarding/b60-review-invitation-reissue-replay.spec.ts src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts)
+FAIL src/onboarding/b60-review-invitation-reissue-replay.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'tslib' from 'prisma/prisma.service.ts'
+
+    Require stack:
+      prisma/prisma.service.ts
+      onboarding/b60-review-invitation-reissue-replay.spec.ts
+
+      3 |   Logger,
+      4 |   OnModuleInit,
+    > 5 |   OnModuleDestroy,
+        |                 ^
+      6 | } from '@nestjs/common';
+      7 | import { PrismaClient } from '@prisma/client';
+      8 | import { Pool } from 'pg';
+
+      at Resolver._throwModNotFoundError (../../node_modules/.pnpm/jest-resolve@30.5.1/node_modules/jest-resolve/build/index.js:1031:11)
+      at Object.<anonymous> (prisma/prisma.service.ts:5:17)
+      at Object.<anonymous> (onboarding/b60-review-invitation-reissue-replay.spec.ts:3:1)
+
+FAIL src/security/b60-review-audit-read-school-scope.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'tslib' from 'audit/audit-disclosure.guard.ts'
+
+    Require stack:
+      audit/audit-disclosure.guard.ts
+      security/b60-review-audit-read-school-scope.spec.ts
+
+      3 |   ExecutionContext,
+      4 |   Inject,
+    > 5 |   Injectable,
+        |              ^
+      6 |   SetMetadata,
+      7 | } from '@nestjs/common';
+      8 | import { Reflector } from '@nestjs/core';
+
+      at Resolver._throwModNotFoundError (../../node_modules/.pnpm/jest-resolve@30.5.1/node_modules/jest-resolve/build/index.js:1031:11)
+      at Object.<anonymous> (audit/audit-disclosure.guard.ts:5:17)
+      at Object.<anonymous> (security/b60-review-audit-read-school-scope.spec.ts:4:1)
+
+FAIL src/security/b60-review-session-alias-opacity.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'tslib' from 'auth/supabase.guard.ts'
+
+    Require stack:
+      auth/supabase.guard.ts
+      security/b60-review-session-alias-opacity.spec.ts
+
+      4 | import type { Request } from 'express';
+      5 | import { IS_PUBLIC_KEY } from './public.decorator';
+    > 6 | import { AuthenticatedRequest } from './authenticated-request.interface';
+        |                 ^
+      7 | import { DomainException } from '../common/errors/domain.exception';
+      8 | import { ErrorCode } from '../common/errors/error-codes';
+      9 | import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
+
+      at Resolver._throwModNotFoundError (../../node_modules/.pnpm/jest-resolve@30.5.1/node_modules/jest-resolve/build/index.js:1031:11)
+      at Object.<anonymous> (auth/supabase.guard.ts:6:17)
+      at Object.<anonymous> (security/b60-review-session-alias-opacity.spec.ts:4:1)
+
+FAIL src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts
+  ● B60-R5 signup-resume email escapes every interpolated string › B60-R5: the resume URL must not break out of the href attribute
+
+    expect(received).not.toContain(expected) // indexOf
+
+    Expected substring: not "\"><img src=x"
+    Received string:        "
+          <p>Hello Synthetic User,</p>
+          <p>You started creating your BrightPath account but didn't finish.</p>
+          <p><a href=\"https://portal.example/resume-signup?t=fixture\"><img src=x onerror=synthetic()>\">Resume your signup</a></p>
+          <p>If you didn't request this, you can safely ignore this email.</p>
+        "
+
+      12 |       'https://portal.example/resume-signup?t=fixture"><img src=x onerror=synthetic()>';
+      13 |     const { html } = signupResumeLinkContent('Synthetic User', hostileUrl);
+    > 14 |     expect(html).not.toContain('"><img src=x');
+         |                      ^
+      15 |     expect(html).toContain('&quot;&gt;&lt;img src=x');
+      16 |   });
+      17 |
+
+      at Object.<anonymous> (communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts:14:22)
+
+FAIL src/finance/b60-review-provider-query-deadline.spec.ts
+  ● B60-R3 payment-query siblings have an absolute egress deadline › B60-R3: MTN must end a trickling tenant gateway request within its 8-second bound
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "destroyed": true,
+    -   "settled": true,
+    +   "destroyed": false,
+    +   "settled": false,
+      }
+
+      107 |         expect(wire.calls).toHaveLength(1);
+      108 |         expect(wire.calls[0].timeout).toBe(8000);
+    > 109 |         expect({ settled, destroyed: wire.destroyed.length > 0 }).toEqual({
+          |                                                                   ^
+      110 |           settled: true,
+      111 |           destroyed: true,
+      112 |         });
+
+      at finance/b60-review-provider-query-deadline.spec.ts:109:67
+
+  ● B60-R3 payment-query siblings have an absolute egress deadline › B60-R3: Airtel must end a trickling tenant gateway request within its 8-second bound
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "destroyed": true,
+    -   "settled": true,
+    +   "destroyed": false,
+    +   "settled": false,
+      }
+
+      107 |         expect(wire.calls).toHaveLength(1);
+      108 |         expect(wire.calls[0].timeout).toBe(8000);
+    > 109 |         expect({ settled, destroyed: wire.destroyed.length > 0 }).toEqual({
+          |                                                                   ^
+      110 |           settled: true,
+      111 |           destroyed: true,
+      112 |         });
+
+      at finance/b60-review-provider-query-deadline.spec.ts:109:67
+
+Test Suites: 5 failed, 5 total
+Tests:       3 failed, 4 passed, 7 total
+Snapshots:   0 total
+Time:        2.004 s
+Ran all test suites within paths "src/security/b60-review-session-alias-opacity.spec.ts", "src/security/b60-review-audit-read-school-scope.spec.ts", "src/finance/b60-review-provider-query-deadline.spec.ts", "src/onboarding/b60-review-invitation-reissue-replay.spec.ts", "src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts".
+EXIT_CODE=1

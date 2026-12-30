@@ -32,9 +32,16 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FeesSummaryStats', () => {
-  it('renders FeesSummaryStats without crashing', () => {
-    const { container } = wrap(<FeesSummaryStats totalOutstanding="0.00" totalPaid="0.00" invoiceCount={0} currencyResolution={{ kind: 'empty' }} />);
-    expect(container).toBeTruthy();
+  it('shows a plain 0 under each card title for a parent with no invoices', () => {
+    wrap(<FeesSummaryStats totalOutstanding="0.00" totalPaid="0.00" invoiceCount={0} currencyResolution={{ kind: 'empty' }} />);
+    const cards = screen.getAllByTestId('card').map((c) => c.textContent);
+    expect(cards).toEqual(['Total Outstanding0', 'Total Paid0', 'Total Invoices0']);
+  });
+
+  it('says Currency unavailable rather than a unit when a non-zero total has no resolved currency', () => {
+    wrap(<FeesSummaryStats totalOutstanding="10.00" totalPaid="0.00" invoiceCount={1} currencyResolution={{ kind: 'unavailable' }} />);
+    const cards = screen.getAllByTestId('card').map((c) => c.textContent);
+    expect(cards).toEqual(['Total OutstandingCurrency unavailable', 'Total PaidCurrency unavailable', 'Total Invoices1']);
   });
 
   it('labels mixed-currency aggregates instead of stamping them with one unit', () => {

@@ -14,6 +14,12 @@ import {
   reclaimExpiredLeases,
 } from './comm-outbox-transition.helper';
 import { runOutboxEffect } from './comm-outbox-effect.helper';
+import { currentDispatchAuthority } from './comm-dispatch-effect-authority.helper';
+import {
+  COMM_CAPABILITY_GRANTS,
+  DenyAllCommCapabilityGrants,
+  type CommCapabilityGrantSource,
+} from './comm-capability-grants';
 
 export const COMM_SMS_OUTBOX_ADAPTER = Symbol('COMM_SMS_OUTBOX_ADAPTER');
 
@@ -50,7 +56,10 @@ const EMPTY: OutboxDrainResult = {
   providerConfigured: false,
 };
 
-type RowOutcome = Exclude<keyof OutboxDrainResult, 'claimed' | 'providerConfigured'>;
+type RowOutcome = Exclude<
+  keyof OutboxDrainResult,
+  'claimed' | 'providerConfigured'
+>;
 
 /**
  * features/feature-09 FR-013 + FR-023 (BP-COMMS-PROVIDER-CHANNEL-001). The dispatch
@@ -69,6 +78,8 @@ export class CommOutboxWorkerService {
     private readonly prisma: PrismaService,
     @Inject(COMM_SMS_OUTBOX_ADAPTER)
     private readonly adapters: CommSmsOutboxAdapterSource,
+    @Inject(COMM_CAPABILITY_GRANTS)
+    private readonly grants: CommCapabilityGrantSource = new DenyAllCommCapabilityGrants(),
   ) {}
 
   async drain(limit = 50): Promise<OutboxDrainResult> {
@@ -96,6 +107,23 @@ export class CommOutboxWorkerService {
     const leased = { state: OUTBOX_LEASED, generation: row.generation };
     try {
       const check = await recheckOutboxRow(this.prisma, row, new Date());
+      if (
+        check.ok &&
+        !(await currentDispatchAuthority(this.prisma, this.grants, row))
+      ) {
+        const done = await finishOutboxRow(
+          this.prisma,
+          row,
+          leased,
+          {
+            state: OUTBOX_SUPPRESSED,
+            reason: 'AUTHORITY_NOT_CURRENT',
+            releases: true,
+          },
+          new Date(),
+        );
+        return done ? 'suppressed' : 'lostLease';
+      }
       if (!check.ok && check.deferUntil) {
         const moved = await deferOutboxRow(
           this.prisma,
@@ -128,6 +156,7 @@ export class CommOutboxWorkerService {
         row,
         check.phone,
         generation,
+        check.body,
       );
     } catch {
       // A gate or store error before the effect marker leaves the lease to expire

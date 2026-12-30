@@ -2,6 +2,13 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ACCOUNT_PROBE_EMAIL } from './bff-account-probe.helper';
+import {
+  expectPrivateAnswer,
+  freezeEnvelopeTime,
+  uniformApp,
+  uniformPost,
+} from './security-uniform-http.spec-helper';
 import {
   BffSessionLifecycle,
   type BffLifetimePolicy,
@@ -36,6 +43,7 @@ function harness(rows: Array<{ id: string }>) {
   };
   const store = {
     beginLogin: jest.fn().mockResolvedValue('login-attempt'),
+    probeAvailable: jest.fn().mockResolvedValue(undefined),
     create: jest.fn(),
     load: jest.fn(),
     claimRefresh: jest.fn(),
@@ -44,18 +52,22 @@ function harness(rows: Array<{ id: string }>) {
     revoke: jest.fn(),
   };
   const provider = {
-    password: jest.fn(async () => {
-      clock += PROVIDER_MS;
-      throw new UnauthorizedException('Authentication failed');
-    }),
+    password: jest.fn(
+      async (): Promise<{ accessToken: string; refreshToken: string }> => {
+        clock += PROVIDER_MS;
+        throw new UnauthorizedException('Authentication failed');
+      },
+    ),
     refresh: jest.fn(),
   };
+  const strategy = { validateProviderAccessToken: jest.fn() };
+  const authenticator = { authenticate: jest.fn() };
   const lifecycle = new BffSessionLifecycle(
     db,
     store,
     provider,
-    { validateProviderAccessToken: jest.fn() },
-    { authenticate: jest.fn() },
+    strategy,
+    authenticator,
     policy,
     () => Date.parse('2026-09-06T12:00:00Z'),
     {
@@ -72,6 +84,9 @@ function harness(rows: Array<{ id: string }>) {
     lifecycle,
     provider,
     db,
+    store,
+    strategy,
+    authenticator,
     sleeps,
     sleepFor: async (ms: number) => {
       clock += ms;
@@ -81,12 +96,90 @@ function harness(rows: Array<{ id: string }>) {
 }
 
 describe('BFF password login refusal timing (INV-SEC-082)', () => {
+  it('INV-SEC-020 INV-SEC-082 HTTP bytes and bounded clock agree for unknown, wrong, locked, revoked and expired accounts', async () => {
+    const frozen = freezeEnvelopeTime();
+    const bytes: string[] = [];
+    try {
+      for (const variant of [
+        'unknown',
+        'wrong',
+        'locked',
+        'revoked',
+        'expired',
+      ]) {
+        const h = harness(variant === 'unknown' ? [] : [{ id: userId }]);
+        if (variant === 'locked') {
+          h.provider.password.mockRejectedValueOnce(
+            new UnauthorizedException('private-diagnostic: account locked'),
+          );
+        }
+        if (variant === 'revoked' || variant === 'expired') {
+          h.provider.password.mockImplementationOnce(async () => ({
+            accessToken: 'a',
+            refreshToken: 'r',
+          }));
+          h.strategy.validateProviderAccessToken.mockRejectedValueOnce(
+            new UnauthorizedException(`private-diagnostic: account ${variant}`),
+          );
+        }
+        const app = await uniformApp({ lifecycle: h.lifecycle });
+        try {
+          const response = await uniformPost(app, 'login', {
+            email: 'teacher@example.test',
+            password: 'incorrect',
+          });
+          expect(response.status).toBe(401);
+          expectPrivateAnswer(response);
+          expect(h.elapsed()).toBe(FLOOR_MS);
+          expect(h.provider.password).toHaveBeenCalledTimes(1);
+          expect(h.store.create).not.toHaveBeenCalled();
+          bytes.push(response.text);
+        } finally {
+          await app.close();
+        }
+      }
+      expect(bytes).toHaveLength(5);
+      for (const body of bytes) expect(body).toBe(bytes[0]);
+    } finally {
+      frozen.mockRestore();
+    }
+  });
+
+  it('BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001 BP-GLOBAL-AC-003 unknown, wrong-password and provider-locked accounts share the refusal floor and body', async () => {
+    const outcomes: unknown[] = [];
+    for (const variant of ['unknown', 'wrong-password', 'locked']) {
+      const h = harness(variant === 'unknown' ? [] : [{ id: userId }]);
+      if (variant === 'locked')
+        h.provider.password.mockRejectedValueOnce(
+          new UnauthorizedException('Account locked'),
+        );
+      try {
+        await h.lifecycle.passwordLogin('teacher@example.test', 'incorrect');
+        throw new Error('Expected a refusal');
+      } catch (error) {
+        expect(error).toBeInstanceOf(UnauthorizedException);
+        if (!(error instanceof UnauthorizedException)) throw error;
+        outcomes.push(error.getResponse());
+      }
+      expect(h.elapsed()).toBe(FLOOR_MS);
+      expect(h.provider.password).toHaveBeenCalledTimes(1);
+    }
+    expect(outcomes[1]).toEqual(outcomes[0]);
+    expect(outcomes[2]).toEqual(outcomes[0]);
+  });
+
   it('pads an unknown-address refusal to the same floor as a wrong password', async () => {
     const unknown = harness([]);
     await expect(
       unknown.lifecycle.passwordLogin('nobody@example.test', 'password'),
     ).rejects.toMatchObject({ status: 401, message: 'Authentication failed' });
-    expect(unknown.provider.password).not.toHaveBeenCalled();
+    // The unknown address pays the same provider call, against the fixed one.
+    expect(unknown.provider.password).toHaveBeenCalledTimes(1);
+    expect(unknown.provider.password).toHaveBeenCalledWith(
+      ACCOUNT_PROBE_EMAIL,
+      expect.any(String),
+      { identifier: 'nobody@example.test' },
+    );
 
     const known = harness([{ id: userId }]);
     await expect(
@@ -124,15 +217,23 @@ describe('BFF password login refusal timing (INV-SEC-082)', () => {
       slow.lifecycle.passwordLogin('a@example.test', 'password'),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(slow.sleeps).toEqual([]);
-    expect(slow.elapsed()).toBe(FLOOR_MS + 1);
+    // The lookup alone passed the floor; the unknown address then also pays
+    // the provider call a known one pays (review F2), and nothing more.
+    expect(slow.elapsed()).toBe(FLOOR_MS + 1 + PROVIDER_MS);
   });
 
   it('pads with the real monotonic clock and timer by default', async () => {
     const db = { $queryRaw: jest.fn().mockResolvedValue([]) };
     const lifecycle = new BffSessionLifecycle(
       db,
-      {} as never,
-      {} as never,
+      { probeAvailable: jest.fn().mockResolvedValue(undefined) } as never,
+      {
+        password: jest
+          .fn()
+          .mockRejectedValue(
+            new UnauthorizedException('Authentication failed'),
+          ),
+      } as never,
       {} as never,
       {} as never,
       policy,

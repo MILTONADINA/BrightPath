@@ -24,7 +24,8 @@ import {
 import Box from "@mui/material/Box";
 import Alert from "@mui/material/Alert";
 import { useAuth } from "@/contexts/AuthContext";
-import { AppointmentFactLine, AppointmentFactsPanel, useAppointmentFacts } from "./AppointmentFactsPanel";
+import { AppointmentFactLine, AppointmentFactsPanel } from "./AppointmentFactsPanel";
+import { useAppointmentFacts } from "./AppointmentFactsPanel.helpers";
 import { officeRefusalMessage } from "./appointmentFactsApi";
 
 interface SectionOption {

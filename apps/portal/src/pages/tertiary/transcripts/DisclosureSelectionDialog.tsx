@@ -20,7 +20,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import type { TranscriptAuthenticity, TranscriptSelection } from '@/lib/api/transcript-issuance';
 import { useIntentId, useSelectTranscriptRequest } from '@/hooks/useTranscriptIssuance';
-import { classifyTranscriptError } from './transcript-errors';
+import { classifyTranscriptSaveError } from './transcript-errors';
 import { PURPOSE_NOTE, RECIPIENT_CHANGE_NOTE, recipientChanged } from './transcript-labels';
 import { TranscriptStateAlert } from './TranscriptQueueStates';
 
@@ -94,7 +94,7 @@ export function DisclosureSelectionDialog({ open, requestId, previous, disabled,
               <FormControlLabel value="unofficial" control={<Radio />} label="Unofficial" />
             </RadioGroup>
           </FormControl>
-          {mutation.isError && <TranscriptStateAlert error={classifyTranscriptError(mutation.error)} />}
+          {mutation.isError && <TranscriptStateAlert error={classifyTranscriptSaveError(mutation.error)} />}
         </Stack>
       </DialogContent>
       <DialogActions>

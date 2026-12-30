@@ -20,10 +20,8 @@ part 'saas_renewal_platform_controller_list_terms200_response.g.dart';
 @BuiltValue()
 abstract class SaasRenewalPlatformControllerListTerms200Response
     implements
-        Built<
-          SaasRenewalPlatformControllerListTerms200Response,
-          SaasRenewalPlatformControllerListTerms200ResponseBuilder
-        > {
+        Built<SaasRenewalPlatformControllerListTerms200Response,
+            SaasRenewalPlatformControllerListTerms200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class SaasRenewalPlatformControllerListTerms200Response
 
   SaasRenewalPlatformControllerListTerms200Response._();
 
-  factory SaasRenewalPlatformControllerListTerms200Response([
-    void updates(SaasRenewalPlatformControllerListTerms200ResponseBuilder b),
-  ]) = _$SaasRenewalPlatformControllerListTerms200Response;
+  factory SaasRenewalPlatformControllerListTerms200Response(
+          [void updates(
+              SaasRenewalPlatformControllerListTerms200ResponseBuilder b)]) =
+      _$SaasRenewalPlatformControllerListTerms200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SaasRenewalPlatformControllerListTerms200ResponseBuilder b,
-  ) => b;
+          SaasRenewalPlatformControllerListTerms200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SaasRenewalPlatformControllerListTerms200Response>
-  get serializer =>
-      _$SaasRenewalPlatformControllerListTerms200ResponseSerializer();
+      get serializer =>
+          _$SaasRenewalPlatformControllerListTerms200ResponseSerializer();
 }
 
 class _$SaasRenewalPlatformControllerListTerms200ResponseSerializer
@@ -59,7 +58,7 @@ class _$SaasRenewalPlatformControllerListTerms200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SaasRenewalPlatformControllerListTerms200Response,
-    _$SaasRenewalPlatformControllerListTerms200Response,
+    _$SaasRenewalPlatformControllerListTerms200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$SaasRenewalPlatformControllerListTerms200ResponseSerializer
     SaasRenewalPlatformControllerListTerms200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

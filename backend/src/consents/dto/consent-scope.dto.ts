@@ -35,7 +35,10 @@ const DEFECT_CODES = [
 
 /** FR-007: a grant for one exact purpose, field set, audience and notice. */
 export class ConsentScopeGrantDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (replay-safe)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (replay-safe)',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -103,11 +106,18 @@ export class ConsentScopeGrantDto {
 }
 
 export class ConsentScopeWithdrawDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (replay-safe)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (replay-safe)',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version read before withdrawing' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Version read before withdrawing',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)

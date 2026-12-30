@@ -91,9 +91,18 @@ describe('INV-SEC-054 telemetry-off (LB-26 / OWNER-TELEMETRY-001)', () => {
   it('the entry point initialises no PostHog, Sentry, or web-vitals reporter', () => {
     const main = readFileSync(path.join(SRC_ROOT, 'main.tsx'), 'utf8');
     expect(main).not.toMatch(/initSentry|initPostHog|initWebVitals/);
-    expect(main).not.toMatch(/VITE_SENTRY_DSN|VITE_POSTHOG_KEY/);
+    // Any Sentry or PostHog env read at all (DSN, key, host), not one spelling.
+    expect(main).not.toMatch(/VITE_(?:SENTRY|POSTHOG)_\w*/);
     expect(main).not.toMatch(/lib\/monitoring\/sentry|lib\/posthog|lib\/web-vitals-reporting/);
     expect(main).not.toMatch(/^import .*(?:posthog|sentry|web-vitals)/im);
+  });
+
+  // Setting a PostHog key in the build environment cannot turn analytics on:
+  // the only analytics call surface imports nothing and reads no env at all.
+  it('the analytics call surface reads no build env and imports nothing, so no key enables it', () => {
+    const surface = readFileSync(path.join(SRC_ROOT, 'lib', 'posthog.ts'), 'utf8');
+    expect(surface).not.toMatch(/import\.meta\.env|process\.env/);
+    expect(importsOf(surface)).toEqual([]);
   });
 
   it('the production CSP allows no PostHog or Sentry host', () => {

@@ -66,7 +66,8 @@ export const COMM_SIGNAL_CATALOGUE: readonly CommSignalDefinition[] = [
   {
     id: 'COMM-SIG-UNTRIAGED-REPORTS',
     metric: 'moderation_open_age_seconds{state="untriaged"}',
-    description: 'An untriaged report has been open for more than 2 school days.',
+    description:
+      'An untriaged report has been open for more than 2 school days.',
     severity: 'ticket',
     threshold: 2,
     unit: 'school_days',
@@ -104,7 +105,11 @@ export function evaluateCommSignals(
     return {
       id: signal.id,
       severity: signal.severity,
-      status: !measured ? 'unknown' : value > signal.threshold ? 'firing' : 'ok',
+      status: !measured
+        ? 'unknown'
+        : value > signal.threshold
+          ? 'firing'
+          : 'ok',
       value: measured ? value : null,
       threshold: signal.threshold,
       unit: signal.unit,

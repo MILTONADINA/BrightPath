@@ -21,6 +21,8 @@ export function findResultVersionByIntent(
       value: true,
       source_ref: true,
       recorded_by: true,
+      corrects_version: true,
+      reason: true,
     },
   });
 }
@@ -34,6 +36,8 @@ export interface ResultReplayBinding {
   participationId: string | null;
   /** Correction replay: the result being corrected; record replay: null. */
   resultId: string | null;
+  /** Correction replay: the base_version and reason the caller sent. */
+  correction?: { baseVersion: number; reason: string };
 }
 
 function intentConflict() {
@@ -57,6 +61,8 @@ export async function replayResultRecord(
     value: string;
     source_ref: string;
     recorded_by: string;
+    corrects_version?: number | null;
+    reason?: string | null;
   },
   bound: ResultReplayBinding,
 ) {
@@ -64,7 +70,10 @@ export async function replayResultRecord(
     row.recorded_by !== bound.actorUserId ||
     row.value !== bound.value ||
     row.source_ref !== bound.source_ref ||
-    (bound.resultId !== null && row.result_id !== bound.resultId)
+    (bound.resultId !== null && row.result_id !== bound.resultId) ||
+    (bound.correction !== undefined &&
+      (row.corrects_version !== bound.correction.baseVersion ||
+        row.reason !== bound.correction.reason))
   ) {
     throw intentConflict();
   }
@@ -86,6 +95,25 @@ export async function replayResultRecord(
     result_id: row.result_id,
     version: row.version,
     recognition: 'WITHHELD' as const,
+  };
+}
+
+/**
+ * The correction body, built from the activity_result_versions row the
+ * correction wrote (or a same-intent replay found), so a replay answers the
+ * first write's body (feature 03: "server returns the original outcome").
+ * A version that corrects nothing was a recording, not this correction.
+ */
+export function resultCorrectionView(row: {
+  result_id: string;
+  version: number;
+  corrects_version: number | null;
+}) {
+  if (row.corrects_version === null) throw intentConflict();
+  return {
+    result_id: row.result_id,
+    version: row.version,
+    corrects_version: row.corrects_version,
   };
 }
 

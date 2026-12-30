@@ -32,9 +32,9 @@ abstract class RecordRecruitmentAppealDto
 
   RecordRecruitmentAppealDto._();
 
-  factory RecordRecruitmentAppealDto([
-    void updates(RecordRecruitmentAppealDtoBuilder b),
-  ]) = _$RecordRecruitmentAppealDto;
+  factory RecordRecruitmentAppealDto(
+          [void updates(RecordRecruitmentAppealDtoBuilder b)]) =
+      _$RecordRecruitmentAppealDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordRecruitmentAppealDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$RecordRecruitmentAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordRecruitmentAppealDto,
-    _$RecordRecruitmentAppealDto,
+    _$RecordRecruitmentAppealDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$RecordRecruitmentAppealDtoSerializer
     RecordRecruitmentAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

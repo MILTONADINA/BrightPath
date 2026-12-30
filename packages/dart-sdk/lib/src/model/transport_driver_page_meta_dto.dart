@@ -33,9 +33,9 @@ abstract class TransportDriverPageMetaDto
 
   TransportDriverPageMetaDto._();
 
-  factory TransportDriverPageMetaDto([
-    void updates(TransportDriverPageMetaDtoBuilder b),
-  ]) = _$TransportDriverPageMetaDto;
+  factory TransportDriverPageMetaDto(
+          [void updates(TransportDriverPageMetaDtoBuilder b)]) =
+      _$TransportDriverPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportDriverPageMetaDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$TransportDriverPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportDriverPageMetaDto,
-    _$TransportDriverPageMetaDto,
+    _$TransportDriverPageMetaDto
   ];
 
   @override
@@ -89,11 +89,9 @@ class _$TransportDriverPageMetaDtoSerializer
     TransportDriverPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

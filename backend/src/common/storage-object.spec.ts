@@ -137,8 +137,15 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
 
     // The four post-transfer states are distinct and ordered; only the last
     // one reports attached, and only its label says attached.
-    const walk = [quarantined, scanned, authorized, attached].map(reportStorageObject);
-    expect(walk.map((r) => r.state)).toEqual(['QUARANTINED', 'SCANNED', 'AUTHORIZED', 'ATTACHED']);
+    const walk = [quarantined, scanned, authorized, attached].map(
+      reportStorageObject,
+    );
+    expect(walk.map((r) => r.state)).toEqual([
+      'QUARANTINED',
+      'SCANNED',
+      'AUTHORIZED',
+      'ATTACHED',
+    ]);
     expect(walk.map((r) => r.attached)).toEqual([false, false, false, true]);
     expect(walk.map((r) => r.label_key)).toEqual([
       'files.state.checking',
@@ -146,7 +153,11 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       'files.state.checking',
       'files.state.attached',
     ]);
-    expect(walk.every((r) => r.inconsistent === false && r.progress_percent === null)).toBe(true);
+    expect(
+      walk.every(
+        (r) => r.inconsistent === false && r.progress_percent === null,
+      ),
+    ).toBe(true);
 
     // A recorded attachment without its prerequisites is never reported
     // attached: missing scan, pending scan, scan without scanner digest, scan
@@ -156,13 +167,25 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       { ...quarantined, attached_at: attached.attached_at },
       { ...attached, scan: { ...scanned.scan, verdict: 'PENDING' } },
       { ...attached, scan: { ...scanned.scan, scanner_digest: null } },
-      { ...attached, scan: { ...scanned.scan, scanned_at: '2026-11-12T07:59:00.000Z' } },
+      {
+        ...attached,
+        scan: { ...scanned.scan, scanned_at: '2026-11-12T07:59:00.000Z' },
+      },
       { ...scanned, attached_at: attached.attached_at },
       {
         ...attached,
-        use_authorization: { operation_id: 'documents.attach', authorized_at: '2026-11-12T08:00:01.000Z' },
+        use_authorization: {
+          operation_id: 'documents.attach',
+          authorized_at: '2026-11-12T08:00:01.000Z',
+        },
       },
-      { ...attached, use_authorization: { operation_id: '', authorized_at: '2026-11-12T08:00:06.000Z' } },
+      {
+        ...attached,
+        use_authorization: {
+          operation_id: '',
+          authorized_at: '2026-11-12T08:00:06.000Z',
+        },
+      },
       { ...attached, attached_at: '2026-11-12T08:00:05.500Z' },
     ];
     for (const facts of claimedEarly) {
@@ -174,32 +197,62 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     }
     // A failed scan rejects the object even if an attachment was recorded.
     for (const verdict of ['INFECTED', 'UNSCANNABLE'] as const) {
-      const rejected = reportStorageObject({ ...attached, scan: { ...scanned.scan, verdict } });
-      expect(rejected).toMatchObject({ state: 'REJECTED', attached: false, label_key: 'files.state.rejected' });
+      const rejected = reportStorageObject({
+        ...attached,
+        scan: { ...scanned.scan, verdict },
+      });
+      expect(rejected).toMatchObject({
+        state: 'REJECTED',
+        attached: false,
+        label_key: 'files.state.rejected',
+      });
     }
 
     // No step may be skipped.
-    expect(advanceStorageLifecycle('UPLOADING', 'QUARANTINED')).toBe('QUARANTINED');
-    expect(() => advanceStorageLifecycle('UPLOADING', 'ATTACHED')).toThrow(TypeError);
-    expect(() => advanceStorageLifecycle('QUARANTINED', 'AUTHORIZED')).toThrow(TypeError);
-    expect(() => advanceStorageLifecycle('SCANNED', 'ATTACHED')).toThrow(TypeError);
-    expect(() => advanceStorageLifecycle('ATTACHED', 'QUARANTINED')).toThrow(TypeError);
+    expect(advanceStorageLifecycle('UPLOADING', 'QUARANTINED')).toBe(
+      'QUARANTINED',
+    );
+    expect(() => advanceStorageLifecycle('UPLOADING', 'ATTACHED')).toThrow(
+      TypeError,
+    );
+    expect(() => advanceStorageLifecycle('QUARANTINED', 'AUTHORIZED')).toThrow(
+      TypeError,
+    );
+    expect(() => advanceStorageLifecycle('SCANNED', 'ATTACHED')).toThrow(
+      TypeError,
+    );
+    expect(() => advanceStorageLifecycle('ATTACHED', 'QUARANTINED')).toThrow(
+      TypeError,
+    );
     expect(STORAGE_LIFECYCLE_STATES).toEqual(
-      expect.arrayContaining(['QUARANTINED', 'SCANNED', 'AUTHORIZED', 'ATTACHED']),
+      expect.arrayContaining([
+        'QUARANTINED',
+        'SCANNED',
+        'AUTHORIZED',
+        'ATTACHED',
+      ]),
     );
 
     // FR-007: FIRST_SCHOOL_PORTAL_V1 enables no uploads (OWNER-FILE-001):
     // the denial path is a typed 403, not a silent no-op.
-    expect(() => assertStorageUploadAdmitted(FIRST_SCHOOL_PORTAL_V1)).toThrow(DomainException);
+    expect(() => assertStorageUploadAdmitted(FIRST_SCHOOL_PORTAL_V1)).toThrow(
+      DomainException,
+    );
     expect(() => assertStorageUploadAdmitted(FIRST_SCHOOL_PORTAL_V1)).toThrow(
       expect.objectContaining({ code: 'OPERATION.NOT_PERMITTED' }),
     );
-    expect(() => assertStorageUploadAdmitted('UNKNOWN_PROFILE')).toThrow(DomainException);
+    expect(() => assertStorageUploadAdmitted('UNKNOWN_PROFILE')).toThrow(
+      DomainException,
+    );
 
     // After a restart only a PROMISED encrypted partitioned draft is
     // restored; V1 promises no draft journey, so even an encrypted draft of
     // the same principal, tenant and school is not restored (absence case).
-    const partition = { principal_id: 'p-1', tenant_id: 't-1', school_id: 's-1' };
+    const partition = {
+      principal_id: 'p-1',
+      tenant_id: 't-1',
+      school_id: 's-1',
+    };
     expect(
       draftRestoreVerdict(
         FIRST_SCHOOL_PORTAL_V1,

@@ -23,7 +23,10 @@ export class WorkLeaveCriterionDto {
   @Matches(CODE)
   code!: string;
 
-  @ApiProperty({ maxLength: 300, description: 'Published job-related description' })
+  @ApiProperty({
+    maxLength: 300,
+    description: 'Published job-related description',
+  })
   @IsString()
   @MinLength(1)
   @MaxLength(300)
@@ -40,7 +43,10 @@ export class WorkLeavePublishCriteriaDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ example: 'DEVELOPMENT', description: 'Purpose the criteria are limited to' })
+  @ApiProperty({
+    example: 'DEVELOPMENT',
+    description: 'Purpose the criteria are limited to',
+  })
   @Matches(CODE)
   purpose!: string;
 
@@ -51,7 +57,11 @@ export class WorkLeavePublishCriteriaDto {
   @ArrayMaxSize(30)
   criteria!: WorkLeaveCriterionDto[];
 
-  @ApiProperty({ type: [String], example: ['LESSON_OBSERVATION'], description: 'Source kinds an assessment may cite' })
+  @ApiProperty({
+    type: [String],
+    example: ['LESSON_OBSERVATION'],
+    description: 'Source kinds an assessment may cite',
+  })
   @Matches(CODE, { each: true })
   @ArrayMaxSize(20)
   permitted_sources!: string[];
@@ -128,12 +138,18 @@ export class WorkLeaveRecordAssessmentDto {
   @MaxLength(2000)
   reasons!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Existing assessment to correct' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Existing assessment to correct',
+  })
   @IsOptional()
   @IsUUID()
   assessment_id?: string;
 
-  @ApiPropertyOptional({ maximum: 2147483647, description: 'Current version when correcting' })
+  @ApiPropertyOptional({
+    maximum: 2147483647,
+    description: 'Current version when correcting',
+  })
   @IsOptional()
   @IsInt()
   @Min(1)

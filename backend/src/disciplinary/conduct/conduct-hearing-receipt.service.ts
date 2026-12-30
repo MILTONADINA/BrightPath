@@ -11,6 +11,7 @@ import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
 import { assertConductCaseInActorSchool } from './conduct-case-scope.helper';
 import { DISCIPLINE_MANAGE_ROLES } from '../disciplinary-access';
 import { toPartyRole, toReceiptKind } from './conduct-hearing-receipt.gate';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 export const RECEIPT_REUSED_MESSAGE =
   'intent_id was already used for another request';
@@ -119,7 +120,7 @@ export class ConductHearingReceiptService {
             recorded_by: actorId,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

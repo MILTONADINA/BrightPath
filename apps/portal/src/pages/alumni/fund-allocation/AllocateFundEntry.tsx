@@ -15,7 +15,7 @@ import Button from '@mui/material/Button';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import { useAuth } from '@/contexts/AuthContext';
 import FundAllocationDialog from '../FundAllocationDialog';
-import { TOUCH_TARGET_SX } from './AlumniOutcomeAlert';
+import { TOUCH_TARGET_SX } from './AlumniOutcomeAlert.helpers';
 import { useAlumniOnboardingCapabilities } from '../capabilities';
 
 function AllocateFundAction() {

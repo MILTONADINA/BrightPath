@@ -56,10 +56,6 @@ describe('AnalyticsOnboardingController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('getOnboardingStats', () => {
     it('should return onboarding stats', async () => {
       mockStatsService.getOnboardingStats.mockResolvedValue({});

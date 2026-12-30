@@ -39,7 +39,10 @@ const _conflictFields = <String, OfflineFieldKind>{
   '_base_updated_at': OfflineFieldKind.text,
   '_version': OfflineFieldKind.integer,
   '_tombstone_token': OfflineFieldKind.text,
+  '_conflict_id': OfflineFieldKind.text,
 };
+
+const offlinePureAppendTables = <String>{'security_round_observations'};
 
 const _t = OfflineFieldKind.text;
 const _n = OfflineFieldKind.number;
@@ -81,23 +84,6 @@ const Map<String, OfflineRecordSchema> offlineRecordSchemas = {
       '_client_created_at': _t,
     },
   ),
-  NativeCatalogueOperation.clinicVisitRecord: OfflineRecordSchema(
-    required: {'id': _t, 'student_id': _t, 'complaint': _t},
-    optional: {
-      'visit_date': _t,
-      'visit_time': _t,
-      'diagnosis': _t,
-      'treatment': _t,
-      'prescription': _t,
-      'temperature': _n,
-      'blood_pressure': _t,
-      'weight': _n,
-      'referred_to': _t,
-      'return_to_class': _f,
-      'notes': _t,
-      'status': _t,
-    },
-  ),
   NativeCatalogueOperation.securityRoundRecord: OfflineRecordSchema(
     required: {'id': _t, 'checkpoint': _t},
     optional: {'round_time': _t, 'status': _t, 'notes': _t},
@@ -128,7 +114,7 @@ const Map<String, OfflineRecordSchema> offlineRecordSchemas = {
       'clientMessageId': _t,
       'contentType': _t,
     },
-    optional: {'attachmentUrl': _t, 'replyToId': _t},
+    optional: {'attachmentFileId': _t, 'replyToId': _t},
   ),
   NativeCatalogueOperation.fileUploadTransfer: OfflineRecordSchema(
     required: {'filePath': _t},

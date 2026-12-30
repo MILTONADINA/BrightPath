@@ -20,10 +20,8 @@ part 'platform_revenue_controller_get_payment_issues200_response.g.dart';
 @BuiltValue()
 abstract class PlatformRevenueControllerGetPaymentIssues200Response
     implements
-        Built<
-          PlatformRevenueControllerGetPaymentIssues200Response,
-          PlatformRevenueControllerGetPaymentIssues200ResponseBuilder
-        > {
+        Built<PlatformRevenueControllerGetPaymentIssues200Response,
+            PlatformRevenueControllerGetPaymentIssues200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class PlatformRevenueControllerGetPaymentIssues200Response
 
   PlatformRevenueControllerGetPaymentIssues200Response._();
 
-  factory PlatformRevenueControllerGetPaymentIssues200Response([
-    void updates(PlatformRevenueControllerGetPaymentIssues200ResponseBuilder b),
-  ]) = _$PlatformRevenueControllerGetPaymentIssues200Response;
+  factory PlatformRevenueControllerGetPaymentIssues200Response(
+          [void updates(
+              PlatformRevenueControllerGetPaymentIssues200ResponseBuilder b)]) =
+      _$PlatformRevenueControllerGetPaymentIssues200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformRevenueControllerGetPaymentIssues200ResponseBuilder b,
-  ) => b;
+          PlatformRevenueControllerGetPaymentIssues200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformRevenueControllerGetPaymentIssues200Response>
-  get serializer =>
-      _$PlatformRevenueControllerGetPaymentIssues200ResponseSerializer();
+      get serializer =>
+          _$PlatformRevenueControllerGetPaymentIssues200ResponseSerializer();
 }
 
 class _$PlatformRevenueControllerGetPaymentIssues200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PlatformRevenueControllerGetPaymentIssues200Response
-        > {
+            PlatformRevenueControllerGetPaymentIssues200Response> {
   @override
   final Iterable<Type> types = const [
     PlatformRevenueControllerGetPaymentIssues200Response,
-    _$PlatformRevenueControllerGetPaymentIssues200Response,
+    _$PlatformRevenueControllerGetPaymentIssues200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$PlatformRevenueControllerGetPaymentIssues200ResponseSerializer
     PlatformRevenueControllerGetPaymentIssues200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$PlatformRevenueControllerGetPaymentIssues200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlatformDashboardPaymentIssuesResponseDto,
-            ),
+            specifiedType:
+                const FullType(PlatformDashboardPaymentIssuesResponseDto),
           ) as PlatformDashboardPaymentIssuesResponseDto;
           result.data.replace(valueDes);
           break;

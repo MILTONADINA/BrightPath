@@ -20,10 +20,8 @@ part 'tvet_placement_supervision_controller_claim_state200_response.g.dart';
 @BuiltValue()
 abstract class TvetPlacementSupervisionControllerClaimState200Response
     implements
-        Built<
-          TvetPlacementSupervisionControllerClaimState200Response,
-          TvetPlacementSupervisionControllerClaimState200ResponseBuilder
-        > {
+        Built<TvetPlacementSupervisionControllerClaimState200Response,
+            TvetPlacementSupervisionControllerClaimState200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TvetPlacementSupervisionControllerClaimState200Response
 
   TvetPlacementSupervisionControllerClaimState200Response._();
 
-  factory TvetPlacementSupervisionControllerClaimState200Response([
-    void updates(
-      TvetPlacementSupervisionControllerClaimState200ResponseBuilder b,
-    ),
-  ]) = _$TvetPlacementSupervisionControllerClaimState200Response;
+  factory TvetPlacementSupervisionControllerClaimState200Response(
+      [void updates(
+          TvetPlacementSupervisionControllerClaimState200ResponseBuilder
+              b)]) = _$TvetPlacementSupervisionControllerClaimState200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementSupervisionControllerClaimState200ResponseBuilder b,
-  ) => b;
+          TvetPlacementSupervisionControllerClaimState200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementSupervisionControllerClaimState200Response>
-  get serializer =>
-      _$TvetPlacementSupervisionControllerClaimState200ResponseSerializer();
+      get serializer =>
+          _$TvetPlacementSupervisionControllerClaimState200ResponseSerializer();
 }
 
 class _$TvetPlacementSupervisionControllerClaimState200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetPlacementSupervisionControllerClaimState200Response
-        > {
+            TvetPlacementSupervisionControllerClaimState200Response> {
   @override
   final Iterable<Type> types = const [
     TvetPlacementSupervisionControllerClaimState200Response,
-    _$TvetPlacementSupervisionControllerClaimState200Response,
+    _$TvetPlacementSupervisionControllerClaimState200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TvetPlacementSupervisionControllerClaimState200ResponseSerializer
     TvetPlacementSupervisionControllerClaimState200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TvetPlacementSupervisionControllerClaimState200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TvetPlacementSupervisionControllerClaimState200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$TvetPlacementSupervisionControllerClaimState200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementLogClaimStateResponseDto,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementLogClaimStateResponseDto),
           ) as TvetPlacementLogClaimStateResponseDto;
           result.data.replace(valueDes);
           break;

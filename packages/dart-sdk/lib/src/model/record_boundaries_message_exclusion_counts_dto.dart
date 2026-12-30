@@ -17,10 +17,8 @@ part 'record_boundaries_message_exclusion_counts_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesMessageExclusionCountsDto
     implements
-        Built<
-          RecordBoundariesMessageExclusionCountsDto,
-          RecordBoundariesMessageExclusionCountsDtoBuilder
-        > {
+        Built<RecordBoundariesMessageExclusionCountsDto,
+            RecordBoundariesMessageExclusionCountsDtoBuilder> {
   /// Guardians without a receiving account
   @BuiltValueField(wireName: r'no_account')
   num get noAccount;
@@ -35,9 +33,9 @@ abstract class RecordBoundariesMessageExclusionCountsDto
 
   RecordBoundariesMessageExclusionCountsDto._();
 
-  factory RecordBoundariesMessageExclusionCountsDto([
-    void updates(RecordBoundariesMessageExclusionCountsDtoBuilder b),
-  ]) = _$RecordBoundariesMessageExclusionCountsDto;
+  factory RecordBoundariesMessageExclusionCountsDto(
+          [void updates(RecordBoundariesMessageExclusionCountsDtoBuilder b)]) =
+      _$RecordBoundariesMessageExclusionCountsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesMessageExclusionCountsDtoBuilder b) =>
@@ -53,7 +51,7 @@ class _$RecordBoundariesMessageExclusionCountsDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesMessageExclusionCountsDto,
-    _$RecordBoundariesMessageExclusionCountsDto,
+    _$RecordBoundariesMessageExclusionCountsDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$RecordBoundariesMessageExclusionCountsDtoSerializer
     RecordBoundariesMessageExclusionCountsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

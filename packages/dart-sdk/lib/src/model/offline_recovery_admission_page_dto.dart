@@ -18,10 +18,8 @@ part 'offline_recovery_admission_page_dto.g.dart';
 @BuiltValue()
 abstract class OfflineRecoveryAdmissionPageDto
     implements
-        Built<
-          OfflineRecoveryAdmissionPageDto,
-          OfflineRecoveryAdmissionPageDtoBuilder
-        > {
+        Built<OfflineRecoveryAdmissionPageDto,
+            OfflineRecoveryAdmissionPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<OfflineRecoveryAdmissionTupleDto> get data;
 
@@ -30,9 +28,9 @@ abstract class OfflineRecoveryAdmissionPageDto
 
   OfflineRecoveryAdmissionPageDto._();
 
-  factory OfflineRecoveryAdmissionPageDto([
-    void updates(OfflineRecoveryAdmissionPageDtoBuilder b),
-  ]) = _$OfflineRecoveryAdmissionPageDto;
+  factory OfflineRecoveryAdmissionPageDto(
+          [void updates(OfflineRecoveryAdmissionPageDtoBuilder b)]) =
+      _$OfflineRecoveryAdmissionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OfflineRecoveryAdmissionPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$OfflineRecoveryAdmissionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     OfflineRecoveryAdmissionPageDto,
-    _$OfflineRecoveryAdmissionPageDto,
+    _$OfflineRecoveryAdmissionPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$OfflineRecoveryAdmissionPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(OfflineRecoveryAdmissionTupleDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(OfflineRecoveryAdmissionTupleDto)]),
     );
     if (object.nextCursor != null) {
       yield r'next_cursor';
@@ -80,11 +77,9 @@ class _$OfflineRecoveryAdmissionPageDtoSerializer
     OfflineRecoveryAdmissionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$OfflineRecoveryAdmissionPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(OfflineRecoveryAdmissionTupleDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(OfflineRecoveryAdmissionTupleDto)]),
           ) as BuiltList<OfflineRecoveryAdmissionTupleDto>;
           result.data.replace(valueDes);
           break;

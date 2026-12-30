@@ -8,7 +8,7 @@ import 'package:brightpath/core/capabilities/capability_projection_source.dart';
 import 'package:brightpath/core/capabilities/capability_providers.dart';
 import 'package:brightpath/core/corrections/correct_with_reason_button.dart';
 import 'package:brightpath/core/corrections/correction_models.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

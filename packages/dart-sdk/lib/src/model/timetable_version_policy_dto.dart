@@ -60,9 +60,9 @@ abstract class TimetableVersionPolicyDto
 
   TimetableVersionPolicyDto._();
 
-  factory TimetableVersionPolicyDto([
-    void updates(TimetableVersionPolicyDtoBuilder b),
-  ]) = _$TimetableVersionPolicyDto;
+  factory TimetableVersionPolicyDto(
+          [void updates(TimetableVersionPolicyDtoBuilder b)]) =
+      _$TimetableVersionPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionPolicyDtoBuilder b) => b;
@@ -77,7 +77,7 @@ class _$TimetableVersionPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionPolicyDto,
-    _$TimetableVersionPolicyDto,
+    _$TimetableVersionPolicyDto
   ];
 
   @override
@@ -96,9 +96,8 @@ class _$TimetableVersionPolicyDtoSerializer
     yield r'allocation_model';
     yield serializers.serialize(
       object.allocationModel,
-      specifiedType: const FullType(
-        TimetableVersionPolicyDtoAllocationModelEnum,
-      ),
+      specifiedType:
+          const FullType(TimetableVersionPolicyDtoAllocationModelEnum),
     );
     yield r'collision_rule';
     yield serializers.serialize(
@@ -148,11 +147,9 @@ class _$TimetableVersionPolicyDtoSerializer
     TimetableVersionPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -177,18 +174,16 @@ class _$TimetableVersionPolicyDtoSerializer
         case r'allocation_model':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TimetableVersionPolicyDtoAllocationModelEnum,
-            ),
+            specifiedType:
+                const FullType(TimetableVersionPolicyDtoAllocationModelEnum),
           ) as TimetableVersionPolicyDtoAllocationModelEnum;
           result.allocationModel = valueDes;
           break;
         case r'collision_rule':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TimetableVersionPolicyDtoCollisionRuleEnum,
-            ),
+            specifiedType:
+                const FullType(TimetableVersionPolicyDtoCollisionRuleEnum),
           ) as TimetableVersionPolicyDtoCollisionRuleEnum;
           result.collisionRule = valueDes;
           break;
@@ -273,17 +268,18 @@ class _$TimetableVersionPolicyDtoSerializer
 class TimetableVersionPolicyDtoAllocationModelEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'personal_registration')
   static const TimetableVersionPolicyDtoAllocationModelEnum
-  personalRegistration =
+      personalRegistration =
       _$timetableVersionPolicyDtoAllocationModelEnum_personalRegistration;
   @BuiltValueEnumConst(wireName: r'fixed_cohort')
   static const TimetableVersionPolicyDtoAllocationModelEnum fixedCohort =
       _$timetableVersionPolicyDtoAllocationModelEnum_fixedCohort;
 
   static Serializer<TimetableVersionPolicyDtoAllocationModelEnum>
-  get serializer => _$timetableVersionPolicyDtoAllocationModelEnumSerializer;
+      get serializer =>
+          _$timetableVersionPolicyDtoAllocationModelEnumSerializer;
 
   const TimetableVersionPolicyDtoAllocationModelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TimetableVersionPolicyDtoAllocationModelEnum> get values =>
       _$timetableVersionPolicyDtoAllocationModelEnumValues;
@@ -300,7 +296,7 @@ class TimetableVersionPolicyDtoCollisionRuleEnum extends EnumClass {
       _$timetableVersionPolicyDtoCollisionRuleEnum_exceptionAllowed;
 
   static Serializer<TimetableVersionPolicyDtoCollisionRuleEnum>
-  get serializer => _$timetableVersionPolicyDtoCollisionRuleEnumSerializer;
+      get serializer => _$timetableVersionPolicyDtoCollisionRuleEnumSerializer;
 
   const TimetableVersionPolicyDtoCollisionRuleEnum._(String name) : super(name);
 

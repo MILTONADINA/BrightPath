@@ -29,14 +29,18 @@ describe('Feature 96 FR-010 (BP-INVITATION-REVOKE-001): revocation audit and log
       resource_id: INVITATION,
       user_id: actor.actorId,
     });
-    expect(Object.keys(row.changes).sort()).toEqual([...INVITATION_REVOKE_AUDIT_KEYS].sort());
+    expect(Object.keys(row.changes).sort()).toEqual(
+      [...INVITATION_REVOKE_AUDIT_KEYS].sort(),
+    );
     expect(row.changes.intended_grant).toBe('teacher');
     expect(row.changes.reason_class).toBe('wrong_recipient');
   });
 
   it('PII scan: no audit row, revocation fact or log line contains e-mail, name or token (SC-005)', async () => {
     const logs: string[] = [];
-    jest.spyOn(Logger.prototype, 'log').mockImplementation((m) => void logs.push(String(m)));
+    jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation((m) => void logs.push(String(m)));
     const { service, tx } = revokePrisma({
       invitation: pendingInvitation({
         email: INVITEE_EMAIL,

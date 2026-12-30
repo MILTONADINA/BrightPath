@@ -32,9 +32,8 @@ abstract class CreateConversationDto
 
   CreateConversationDto._();
 
-  factory CreateConversationDto([
-    void updates(CreateConversationDtoBuilder b),
-  ]) = _$CreateConversationDto;
+  factory CreateConversationDto(
+      [void updates(CreateConversationDtoBuilder b)]) = _$CreateConversationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateConversationDtoBuilder b) =>
@@ -50,7 +49,7 @@ class _$CreateConversationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateConversationDto,
-    _$CreateConversationDto,
+    _$CreateConversationDto
   ];
 
   @override
@@ -86,11 +85,9 @@ class _$CreateConversationDtoSerializer
     CreateConversationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -63,11 +63,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ErasureDialog', () => {
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<ErasureDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('does not render when open is false', () => {
     wrap(<ErasureDialog {...defaultProps} open={false} />);
     expect(screen.queryByTestId('dialog')).toBeNull();

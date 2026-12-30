@@ -53,9 +53,9 @@ abstract class LmsQuizQuestionCreateDto
 
   LmsQuizQuestionCreateDto._();
 
-  factory LmsQuizQuestionCreateDto([
-    void updates(LmsQuizQuestionCreateDtoBuilder b),
-  ]) = _$LmsQuizQuestionCreateDto;
+  factory LmsQuizQuestionCreateDto(
+          [void updates(LmsQuizQuestionCreateDtoBuilder b)]) =
+      _$LmsQuizQuestionCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizQuestionCreateDtoBuilder b) => b;
@@ -70,7 +70,7 @@ class _$LmsQuizQuestionCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizQuestionCreateDto,
-    _$LmsQuizQuestionCreateDto,
+    _$LmsQuizQuestionCreateDto
   ];
 
   @override
@@ -104,18 +104,14 @@ class _$LmsQuizQuestionCreateDtoSerializer
     yield r'payload';
     yield serializers.serialize(
       object.payload,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'accessibility';
     yield serializers.serialize(
       object.accessibility,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     if (object.explanation != null) {
       yield r'explanation';
@@ -132,11 +128,9 @@ class _$LmsQuizQuestionCreateDtoSerializer
     LmsQuizQuestionCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -161,9 +155,8 @@ class _$LmsQuizQuestionCreateDtoSerializer
         case r'question_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsQuizQuestionCreateDtoQuestionTypeEnum,
-            ),
+            specifiedType:
+                const FullType(LmsQuizQuestionCreateDtoQuestionTypeEnum),
           ) as LmsQuizQuestionCreateDtoQuestionTypeEnum;
           result.questionType = valueDes;
           break;
@@ -184,20 +177,16 @@ class _$LmsQuizQuestionCreateDtoSerializer
         case r'payload':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.payload.replace(valueDes);
           break;
         case r'accessibility':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.accessibility.replace(valueDes);
           break;

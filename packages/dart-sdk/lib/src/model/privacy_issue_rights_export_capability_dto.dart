@@ -16,10 +16,8 @@ part 'privacy_issue_rights_export_capability_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyIssueRightsExportCapabilityDto
     implements
-        Built<
-          PrivacyIssueRightsExportCapabilityDto,
-          PrivacyIssueRightsExportCapabilityDtoBuilder
-        > {
+        Built<PrivacyIssueRightsExportCapabilityDto,
+            PrivacyIssueRightsExportCapabilityDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -29,9 +27,9 @@ abstract class PrivacyIssueRightsExportCapabilityDto
 
   PrivacyIssueRightsExportCapabilityDto._();
 
-  factory PrivacyIssueRightsExportCapabilityDto([
-    void updates(PrivacyIssueRightsExportCapabilityDtoBuilder b),
-  ]) = _$PrivacyIssueRightsExportCapabilityDto;
+  factory PrivacyIssueRightsExportCapabilityDto(
+          [void updates(PrivacyIssueRightsExportCapabilityDtoBuilder b)]) =
+      _$PrivacyIssueRightsExportCapabilityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyIssueRightsExportCapabilityDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$PrivacyIssueRightsExportCapabilityDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyIssueRightsExportCapabilityDto,
-    _$PrivacyIssueRightsExportCapabilityDto,
+    _$PrivacyIssueRightsExportCapabilityDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$PrivacyIssueRightsExportCapabilityDtoSerializer
     PrivacyIssueRightsExportCapabilityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

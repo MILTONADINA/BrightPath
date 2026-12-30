@@ -37,11 +37,19 @@ export async function deleteRoleContextWithContinuity(
     }
     // Feature 42 FR-016: role removal ends the tenant-scope assurance.
     if (target?.user_id) {
-      await endTenantAssuranceInTransaction(tx, { userId: target.user_id, tenantId });
+      await endTenantAssuranceInTransaction(tx, {
+        userId: target.user_id,
+        tenantId,
+      });
     }
     // FR-003: the removed role must stop authorizing at the next request.
     if (principalId) {
-      await bumpPrincipalAuthority(tx, { tenantId, principalId, reason: 'ROLE', actorUserId: null });
+      await bumpPrincipalAuthority(tx, {
+        tenantId,
+        principalId,
+        reason: 'ROLE',
+        actorUserId: null,
+      });
     }
     return { success: true };
   });

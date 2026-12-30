@@ -20,10 +20,8 @@ part 'health_admin_checks_controller_check_security200_response.g.dart';
 @BuiltValue()
 abstract class HealthAdminChecksControllerCheckSecurity200Response
     implements
-        Built<
-          HealthAdminChecksControllerCheckSecurity200Response,
-          HealthAdminChecksControllerCheckSecurity200ResponseBuilder
-        > {
+        Built<HealthAdminChecksControllerCheckSecurity200Response,
+            HealthAdminChecksControllerCheckSecurity200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class HealthAdminChecksControllerCheckSecurity200Response
 
   HealthAdminChecksControllerCheckSecurity200Response._();
 
-  factory HealthAdminChecksControllerCheckSecurity200Response([
-    void updates(HealthAdminChecksControllerCheckSecurity200ResponseBuilder b),
-  ]) = _$HealthAdminChecksControllerCheckSecurity200Response;
+  factory HealthAdminChecksControllerCheckSecurity200Response(
+          [void updates(
+              HealthAdminChecksControllerCheckSecurity200ResponseBuilder b)]) =
+      _$HealthAdminChecksControllerCheckSecurity200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    HealthAdminChecksControllerCheckSecurity200ResponseBuilder b,
-  ) => b;
+          HealthAdminChecksControllerCheckSecurity200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<HealthAdminChecksControllerCheckSecurity200Response>
-  get serializer =>
-      _$HealthAdminChecksControllerCheckSecurity200ResponseSerializer();
+      get serializer =>
+          _$HealthAdminChecksControllerCheckSecurity200ResponseSerializer();
 }
 
 class _$HealthAdminChecksControllerCheckSecurity200ResponseSerializer
     implements
         PrimitiveSerializer<
-          HealthAdminChecksControllerCheckSecurity200Response
-        > {
+            HealthAdminChecksControllerCheckSecurity200Response> {
   @override
   final Iterable<Type> types = const [
     HealthAdminChecksControllerCheckSecurity200Response,
-    _$HealthAdminChecksControllerCheckSecurity200Response,
+    _$HealthAdminChecksControllerCheckSecurity200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$HealthAdminChecksControllerCheckSecurity200ResponseSerializer
     HealthAdminChecksControllerCheckSecurity200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' show Random;
 import 'dart:ui' show IsolateNameServer;
 
 import 'package:brightpath/core/api/native_session_refresh.dart';
@@ -61,10 +62,19 @@ String seededEntry(String refresh, String generation) => jsonEncode({
 
 /// Platform secure storage stand-in shared by every isolate of the process:
 /// one JSON file, as the Keychain/Keystore entry is one OS item.
+///
+/// Like a Keychain item operation, each write is atomic (a private temporary
+/// file renamed over the store, so a concurrent reader in another isolate or
+/// process sees the old or the new map, never a truncated file) and deleting
+/// an absent key touches nothing. Every engine runs the single-custody
+/// migration (absent-key deletes) OUTSIDE the refresh lock at the go barrier;
+/// an in-place truncate-and-rewrite there let one engine read an empty file
+/// and turn the refresh into `unavailable` depending on isolate scheduling.
 class FileSecureStorage extends Fake implements FlutterSecureStorage {
   FileSecureStorage(this.path);
 
   final String path;
+  static final _tempSuffix = Random.secure();
 
   Map<String, dynamic> _load() {
     final file = File(path);
@@ -72,8 +82,12 @@ class FileSecureStorage extends Fake implements FlutterSecureStorage {
     return (jsonDecode(file.readAsStringSync()) as Map).cast();
   }
 
-  void _save(Map<String, dynamic> m) =>
-      File(path).writeAsStringSync(jsonEncode(m), flush: true);
+  void _save(Map<String, dynamic> m) {
+    final temp = File(
+      '$path.$pid.${_tempSuffix.nextInt(1 << 32).toRadixString(16)}.tmp',
+    )..writeAsStringSync(jsonEncode(m), flush: true);
+    temp.renameSync(path);
+  }
 
   @override
   Future<String?> read({
@@ -113,8 +127,9 @@ class FileSecureStorage extends Fake implements FlutterSecureStorage {
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
   }) async {
-    final m = _load()..remove(key);
-    _save(m);
+    final m = _load();
+    if (!m.containsKey(key)) return;
+    _save(m..remove(key));
   }
 }
 
@@ -183,6 +198,15 @@ class ReuseDetectingProvider {
   Future<void> close() => _server.close(force: true);
 }
 
+/// How long a waiting engine's mutex attempt waits for its grant while the
+/// holder finishes its refresh (one provider round trip behind a 400 ms
+/// fake delay). Waiting is event-driven (the grant arrives on release); this
+/// bound only decides when a waiter gives up as `unavailable`, so it is far
+/// above the holder's section even on a loaded host, and two attempts stay
+/// inside the 30 s [refreshInIsolatesTogether] bound. Tests about silent or
+/// dead coordinators pass their own short timeout.
+const f3WaiterAttempt = Duration(seconds: 10);
+
 /// A background engine's authority: no SDK, its own memory, the shared
 /// storage file, the named mutex and the lock file; HTTP to the loopback.
 NativeSessionAuthority backgroundAuthority({
@@ -190,7 +214,7 @@ NativeSessionAuthority backgroundAuthority({
   required String lockPath,
   required String mutexName,
   required int providerPort,
-  Duration attemptTimeout = const Duration(seconds: 3),
+  Duration attemptTimeout = f3WaiterAttempt,
   Duration reclaimSilence = NativeSessionIsolateMutex.leaseTimeout,
   GoTrueClient? sdk,
 }) {

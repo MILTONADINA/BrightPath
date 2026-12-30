@@ -20,10 +20,8 @@ part 'roles_permissions_controller_check_permission201_response.g.dart';
 @BuiltValue()
 abstract class RolesPermissionsControllerCheckPermission201Response
     implements
-        Built<
-          RolesPermissionsControllerCheckPermission201Response,
-          RolesPermissionsControllerCheckPermission201ResponseBuilder
-        > {
+        Built<RolesPermissionsControllerCheckPermission201Response,
+            RolesPermissionsControllerCheckPermission201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class RolesPermissionsControllerCheckPermission201Response
 
   RolesPermissionsControllerCheckPermission201Response._();
 
-  factory RolesPermissionsControllerCheckPermission201Response([
-    void updates(RolesPermissionsControllerCheckPermission201ResponseBuilder b),
-  ]) = _$RolesPermissionsControllerCheckPermission201Response;
+  factory RolesPermissionsControllerCheckPermission201Response(
+          [void updates(
+              RolesPermissionsControllerCheckPermission201ResponseBuilder b)]) =
+      _$RolesPermissionsControllerCheckPermission201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RolesPermissionsControllerCheckPermission201ResponseBuilder b,
-  ) => b;
+          RolesPermissionsControllerCheckPermission201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RolesPermissionsControllerCheckPermission201Response>
-  get serializer =>
-      _$RolesPermissionsControllerCheckPermission201ResponseSerializer();
+      get serializer =>
+          _$RolesPermissionsControllerCheckPermission201ResponseSerializer();
 }
 
 class _$RolesPermissionsControllerCheckPermission201ResponseSerializer
     implements
         PrimitiveSerializer<
-          RolesPermissionsControllerCheckPermission201Response
-        > {
+            RolesPermissionsControllerCheckPermission201Response> {
   @override
   final Iterable<Type> types = const [
     RolesPermissionsControllerCheckPermission201Response,
-    _$RolesPermissionsControllerCheckPermission201Response,
+    _$RolesPermissionsControllerCheckPermission201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$RolesPermissionsControllerCheckPermission201ResponseSerializer
     RolesPermissionsControllerCheckPermission201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$RolesPermissionsControllerCheckPermission201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiDtoErrorsRolePermissionCheckResponseDto,
-            ),
+            specifiedType:
+                const FullType(ApiDtoErrorsRolePermissionCheckResponseDto),
           ) as ApiDtoErrorsRolePermissionCheckResponseDto;
           result.data.replace(valueDes);
           break;

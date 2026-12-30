@@ -20,10 +20,8 @@ part 'report_datasets_controller_class_performance200_response.g.dart';
 @BuiltValue()
 abstract class ReportDatasetsControllerClassPerformance200Response
     implements
-        Built<
-          ReportDatasetsControllerClassPerformance200Response,
-          ReportDatasetsControllerClassPerformance200ResponseBuilder
-        > {
+        Built<ReportDatasetsControllerClassPerformance200Response,
+            ReportDatasetsControllerClassPerformance200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ReportDatasetsControllerClassPerformance200Response
 
   ReportDatasetsControllerClassPerformance200Response._();
 
-  factory ReportDatasetsControllerClassPerformance200Response([
-    void updates(ReportDatasetsControllerClassPerformance200ResponseBuilder b),
-  ]) = _$ReportDatasetsControllerClassPerformance200Response;
+  factory ReportDatasetsControllerClassPerformance200Response(
+          [void updates(
+              ReportDatasetsControllerClassPerformance200ResponseBuilder b)]) =
+      _$ReportDatasetsControllerClassPerformance200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ReportDatasetsControllerClassPerformance200ResponseBuilder b,
-  ) => b;
+          ReportDatasetsControllerClassPerformance200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ReportDatasetsControllerClassPerformance200Response>
-  get serializer =>
-      _$ReportDatasetsControllerClassPerformance200ResponseSerializer();
+      get serializer =>
+          _$ReportDatasetsControllerClassPerformance200ResponseSerializer();
 }
 
 class _$ReportDatasetsControllerClassPerformance200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ReportDatasetsControllerClassPerformance200Response
-        > {
+            ReportDatasetsControllerClassPerformance200Response> {
   @override
   final Iterable<Type> types = const [
     ReportDatasetsControllerClassPerformance200Response,
-    _$ReportDatasetsControllerClassPerformance200Response,
+    _$ReportDatasetsControllerClassPerformance200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$ReportDatasetsControllerClassPerformance200ResponseSerializer
     ReportDatasetsControllerClassPerformance200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

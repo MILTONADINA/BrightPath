@@ -87,7 +87,7 @@ class _$CreateAttachmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateAttachmentDto,
-    _$CreateAttachmentDto,
+    _$CreateAttachmentDto
   ];
 
   @override
@@ -175,11 +175,9 @@ class _$CreateAttachmentDtoSerializer
     CreateAttachmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

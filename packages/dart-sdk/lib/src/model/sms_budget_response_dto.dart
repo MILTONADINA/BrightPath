@@ -56,7 +56,7 @@ class _$SmsBudgetResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     SmsBudgetResponseDto,
-    _$SmsBudgetResponseDto,
+    _$SmsBudgetResponseDto
   ];
 
   @override
@@ -105,11 +105,9 @@ class _$SmsBudgetResponseDtoSerializer
     SmsBudgetResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -28,24 +28,12 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ClassSectionBasic } from "@/types/database";
-import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { buildCsv } from '@/lib/csv/serializeCsv';
 import { downloadText } from "@/lib/utils/download";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantToday } from "@/lib/date/tenant-day";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { fetchAttendanceReportRows } from "./attendance-report-data";
-
-/**
- * RFC-4180 CSV cell: neutralize formula-injection first, then quote/escape any
- * value containing a comma, double-quote, or newline (doubling embedded quotes).
- */
-function toCsvCell(value: string | number): string {
-  const safe = neutralizeSpreadsheetValue(String(value));
-  if (typeof safe === "string" && /[",\n\r]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return String(safe);
-}
 
 export function AttendanceReports() {
   const { locale } = useTenantConfig();
@@ -84,9 +72,7 @@ export function AttendanceReports() {
       s.total,
       s.attendanceRate,
     ]);
-    const csv = [header, ...rows]
-      .map((row) => row.map(toCsvCell).join(","))
-      .join("\n");
+    const csv = buildCsv([header, ...rows], { lineEnding: '\n' });
     downloadText(
       csv,
       `attendance-report-${tenantToday(locale.timezone)}.csv`,

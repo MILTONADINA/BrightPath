@@ -18,9 +18,15 @@ describe('BP-GRANT-ISSUE-001 / BP-GRANT-REVOKE-001 DTOs', () => {
   };
 
   it('accepts the declared authority inputs (role, organization_id, tenant_id)', async () => {
-    await expect(body(RoleGrantIssueDto, valid)).resolves.toMatchObject({ role: 'teacher' });
+    await expect(body(RoleGrantIssueDto, valid)).resolves.toMatchObject({
+      role: 'teacher',
+    });
     await expect(
-      body(RoleGrantRevokeDto, { intent_id: valid.intent_id, tenant_id: TENANT_A, reason: 'left' }),
+      body(RoleGrantRevokeDto, {
+        intent_id: valid.intent_id,
+        tenant_id: TENANT_A,
+        reason: 'left',
+      }),
     ).resolves.toBeDefined();
   });
 
@@ -31,10 +37,14 @@ describe('BP-GRANT-ISSUE-001 / BP-GRANT-REVOKE-001 DTOs', () => {
     [{ organization_id: undefined }],
     [{ effective_to: 'tomorrow' }],
   ])('rejects %p', async (over) => {
-    await expect(body(RoleGrantIssueDto, { ...valid, ...over })).rejects.toBeDefined();
+    await expect(
+      body(RoleGrantIssueDto, { ...valid, ...over }),
+    ).rejects.toBeDefined();
   });
 
   it('rejects an undeclared authority field (roles, permissions)', async () => {
-    await expect(body(RoleGrantIssueDto, { ...valid, permissions: ['*'] })).rejects.toBeDefined();
+    await expect(
+      body(RoleGrantIssueDto, { ...valid, permissions: ['*'] }),
+    ).rejects.toBeDefined();
   });
 });

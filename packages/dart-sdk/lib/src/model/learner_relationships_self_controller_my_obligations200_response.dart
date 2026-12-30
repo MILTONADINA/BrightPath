@@ -20,10 +20,8 @@ part 'learner_relationships_self_controller_my_obligations200_response.g.dart';
 @BuiltValue()
 abstract class LearnerRelationshipsSelfControllerMyObligations200Response
     implements
-        Built<
-          LearnerRelationshipsSelfControllerMyObligations200Response,
-          LearnerRelationshipsSelfControllerMyObligations200ResponseBuilder
-        > {
+        Built<LearnerRelationshipsSelfControllerMyObligations200Response,
+            LearnerRelationshipsSelfControllerMyObligations200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class LearnerRelationshipsSelfControllerMyObligations200Response
 
   LearnerRelationshipsSelfControllerMyObligations200Response._();
 
-  factory LearnerRelationshipsSelfControllerMyObligations200Response([
-    void updates(
-      LearnerRelationshipsSelfControllerMyObligations200ResponseBuilder b,
-    ),
-  ]) = _$LearnerRelationshipsSelfControllerMyObligations200Response;
+  factory LearnerRelationshipsSelfControllerMyObligations200Response(
+          [void updates(
+              LearnerRelationshipsSelfControllerMyObligations200ResponseBuilder
+                  b)]) =
+      _$LearnerRelationshipsSelfControllerMyObligations200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LearnerRelationshipsSelfControllerMyObligations200ResponseBuilder b,
-  ) => b;
+          LearnerRelationshipsSelfControllerMyObligations200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LearnerRelationshipsSelfControllerMyObligations200Response>
-  get serializer =>
-      _$LearnerRelationshipsSelfControllerMyObligations200ResponseSerializer();
+      get serializer =>
+          _$LearnerRelationshipsSelfControllerMyObligations200ResponseSerializer();
 }
 
 class _$LearnerRelationshipsSelfControllerMyObligations200ResponseSerializer
     implements
         PrimitiveSerializer<
-          LearnerRelationshipsSelfControllerMyObligations200Response
-        > {
+            LearnerRelationshipsSelfControllerMyObligations200Response> {
   @override
   final Iterable<Type> types = const [
     LearnerRelationshipsSelfControllerMyObligations200Response,
-    _$LearnerRelationshipsSelfControllerMyObligations200Response,
+    _$LearnerRelationshipsSelfControllerMyObligations200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$LearnerRelationshipsSelfControllerMyObligations200ResponseSerializer
     LearnerRelationshipsSelfControllerMyObligations200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$LearnerRelationshipsSelfControllerMyObligations200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required LearnerRelationshipsSelfControllerMyObligations200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

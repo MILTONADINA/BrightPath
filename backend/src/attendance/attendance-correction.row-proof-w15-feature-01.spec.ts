@@ -21,6 +21,7 @@ import {
   TENANT,
   commitRow,
 } from './attendance-commit-fixture.spec-helper';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 const COHORT = '33333333-3333-4333-8333-333333333333';
 
@@ -38,6 +39,48 @@ function recordedArgs(client: Record<string, any>) {
   return out;
 }
 
+function assertSchoolScope(calls: ReturnType<typeof recordedArgs>) {
+  for (const { model, method, arg } of calls) {
+    const scope = (arg.where ?? arg.data) as Record<string, unknown>;
+    expect({ model, tenant: scope.tenant_id }).toEqual({
+      model,
+      tenant: TENANT,
+    });
+    // Only the tenant-wide chain head is exempt, not arbitrary audit reads.
+    if (
+      model !== 'attendance_commits' &&
+      model !== 'classes' &&
+      !(
+        model === 'audit_facts' &&
+        method === 'findFirst' &&
+        JSON.stringify(arg) ===
+          JSON.stringify({
+            where: { tenant_id: TENANT },
+            orderBy: { sequence: 'desc' },
+            select: { sequence: true, hash: true },
+          })
+      )
+    ) {
+      expect({
+        model,
+        org: model === 'audit_logs' ? scope.school_id : scope.organization_id,
+      }).toEqual({
+        model,
+        org: model === 'audit_logs' ? 'school-1' : ORG,
+      });
+    }
+  }
+}
+
+it('rejects an injected tenant-only non-head audit lookup', () => {
+  const prisma = auditFactsFake();
+  prisma.audit_facts.findFirst({
+    where: { tenant_id: TENANT, audit_event_id: 'audit-1' },
+    select: { audit_event_id: true },
+  });
+  expect(() => assertSchoolScope(recordedArgs(prisma))).toThrow();
+});
+
 /**
  * features/feature-01 FR-016 (INV-TENANCY-001, INV-AUTHZ-022) over the real
  * attendance correction service: every attendance query and write carries the
@@ -46,6 +89,12 @@ function recordedArgs(client: Record<string, any>) {
 describe('feature 01 FR-016 row proof', () => {
   it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured attendance path; the legacy attendance_records/attendance_entries half is proven in FR-016.legacy-attendance-leaf.spec.ts): an attendance correction resolves commit, session, class, policy and mark inside the tenant and school, appends with both predicates, and consumes one frozen authorization snapshot', async () => {
     const prisma = {
+      audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+      ...auditFactsFake(),
+      schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
+      $transaction: jest.fn(async (work: (tx: object) => Promise<unknown>) =>
+        work(prisma),
+      ),
       attendance_commits: {
         findFirst: jest
           .fn()
@@ -119,23 +168,7 @@ describe('feature 01 FR-016 row proof', () => {
 
     const calls = recordedArgs(prisma);
     expect(calls.length).toBeGreaterThanOrEqual(6);
-    for (const { model, arg } of calls) {
-      const scope = (arg.where ?? arg.data) as Record<string, unknown>;
-      expect({ model, tenant: scope.tenant_id }).toEqual({
-        model,
-        tenant: TENANT,
-      });
-      // attendance_commits is keyed by (id, tenant) and carries the leaf on
-      // the row itself; `classes` is the lookup that RESOLVES the leaf, so it
-      // is tenant-predicated and returns the school. Every other read and
-      // write names both predicates explicitly.
-      if (model !== 'attendance_commits' && model !== 'classes') {
-        expect({ model, org: scope.organization_id }).toEqual({
-          model,
-          org: ORG,
-        });
-      }
-    }
+    assertSchoolScope(calls);
     expect(
       prisma.attendance_corrections.create.mock.calls[0][0].data,
     ).toMatchObject({

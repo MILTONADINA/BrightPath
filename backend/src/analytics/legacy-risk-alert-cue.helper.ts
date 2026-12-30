@@ -48,7 +48,9 @@ export const RISK_ALERT_STATUS_FOR_STATE: Record<RiskAlertCueState, string> = {
   DISMISSED: 'resolved',
 };
 
-export function toRiskAlertCueRow(record: LegacyRiskAlertRecord): RiskAlertCueRow {
+export function toRiskAlertCueRow(
+  record: LegacyRiskAlertRecord,
+): RiskAlertCueRow {
   return {
     alertId: record.id,
     studentId: record.student_id,

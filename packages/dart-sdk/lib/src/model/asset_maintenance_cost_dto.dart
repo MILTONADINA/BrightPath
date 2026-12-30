@@ -24,9 +24,9 @@ abstract class AssetMaintenanceCostDto
 
   AssetMaintenanceCostDto._();
 
-  factory AssetMaintenanceCostDto([
-    void updates(AssetMaintenanceCostDtoBuilder b),
-  ]) = _$AssetMaintenanceCostDto;
+  factory AssetMaintenanceCostDto(
+          [void updates(AssetMaintenanceCostDtoBuilder b)]) =
+      _$AssetMaintenanceCostDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetMaintenanceCostDtoBuilder b) => b;
@@ -41,7 +41,7 @@ class _$AssetMaintenanceCostDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetMaintenanceCostDto,
-    _$AssetMaintenanceCostDto,
+    _$AssetMaintenanceCostDto
   ];
 
   @override
@@ -74,11 +74,9 @@ class _$AssetMaintenanceCostDtoSerializer
     AssetMaintenanceCostDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

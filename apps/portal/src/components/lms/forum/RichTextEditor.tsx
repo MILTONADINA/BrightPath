@@ -5,7 +5,7 @@
  * counter shows the serialized size against the provisional bound, and the
  * preview renders through the same ForumRichText readers use.
  */
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
@@ -18,11 +18,8 @@ import FormatListNumberedIcon from "@mui/icons-material/FormatListNumbered";
 import { ForumRichText } from "./ForumRichText";
 import {
   FORUM_RICH_TEXT_LIMITS,
-  checkForumDoc,
-  forumDocBytes,
-  textToForumDoc,
-  type RichTextNode,
 } from "./richTextDoc";
+import { useForumDoc } from "./RichTextEditor.helpers";
 
 type Tool = { key: string; label: string; icon: ReactElement; apply: (sel: string) => string };
 
@@ -49,15 +46,6 @@ export interface RichTextEditorProps {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
-}
-
-/** The document the editor's text produces, plus its early client check. */
-export function useForumDoc(value: string): { doc: RichTextNode; bytes: number; problem: string | null } {
-  return useMemo(() => {
-    const doc = textToForumDoc(value);
-    const check = checkForumDoc(doc);
-    return { doc, bytes: forumDocBytes(doc), problem: check.ok ? null : check.reason };
-  }, [value]);
 }
 
 export function RichTextEditor({ id, label, value, onChange, disabled }: RichTextEditorProps) {

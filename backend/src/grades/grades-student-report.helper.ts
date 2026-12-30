@@ -15,6 +15,12 @@ import { requireAssessmentSoftDeleteSchema } from '../assessments/assessment-sof
 // COALESCE + the CASE reproduce the exact per-row value the JS helper used.
 const PCT = Prisma.sql`COALESCE(g.percentage, CASE WHEN g.max_marks > 0 THEN (g.marks_obtained / g.max_marks) * 100 ELSE 0 END)`;
 
+// F-1 containment: a learner-only read matches no legacy grade row. Learner
+// visibility never keys on `verified_at` (approval evidence only) or on the
+// legacy `released` status (feature 01 FR-014, O-01-2); the route refuses the
+// learner first (LearnerGradeChannelClosedGuard), this is defence in depth.
+const LEARNER_CHANNEL_CLOSED_SQL = Prisma.sql`FALSE`;
+
 export interface GradeCardRow {
   subject_id: string;
   name: string | null;
@@ -49,19 +55,7 @@ export function queryGradeCardAverages(
           AND a.tenant_id = g.tenant_id
           AND a.deleted_at IS NULL
       )
-      AND ${
-        learnerOnly
-          ? Prisma.sql`(
-        g.verified_at IS NOT NULL OR EXISTS (
-          SELECT 1 FROM assessments a
-          WHERE a.id = g.assessment_id
-            AND a.tenant_id = g.tenant_id
-            AND a.deleted_at IS NULL
-            AND a.status = 'released'
-        )
-      )`
-          : Prisma.sql`TRUE`
-      }
+      AND ${learnerOnly ? LEARNER_CHANNEL_CLOSED_SQL : Prisma.sql`TRUE`}
     GROUP BY g.subject_id, s.name
   `),
   );
@@ -109,19 +103,7 @@ export function querySubjectTermCells(
           AND a.tenant_id = g.tenant_id
           AND a.deleted_at IS NULL
       )
-      AND ${
-        learnerOnly
-          ? Prisma.sql`(
-        g.verified_at IS NOT NULL OR EXISTS (
-          SELECT 1 FROM assessments a
-          WHERE a.id = g.assessment_id
-            AND a.tenant_id = g.tenant_id
-            AND a.deleted_at IS NULL
-            AND a.status = 'released'
-        )
-      )`
-          : Prisma.sql`TRUE`
-      }
+      AND ${learnerOnly ? LEARNER_CHANNEL_CLOSED_SQL : Prisma.sql`TRUE`}
     GROUP BY g.subject_id, g.term_id, g.class_section_id, s.name
   `),
   );

@@ -20,10 +20,8 @@ part 'country_profiles_controller_get_selection200_response.g.dart';
 @BuiltValue()
 abstract class CountryProfilesControllerGetSelection200Response
     implements
-        Built<
-          CountryProfilesControllerGetSelection200Response,
-          CountryProfilesControllerGetSelection200ResponseBuilder
-        > {
+        Built<CountryProfilesControllerGetSelection200Response,
+            CountryProfilesControllerGetSelection200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class CountryProfilesControllerGetSelection200Response
 
   CountryProfilesControllerGetSelection200Response._();
 
-  factory CountryProfilesControllerGetSelection200Response([
-    void updates(CountryProfilesControllerGetSelection200ResponseBuilder b),
-  ]) = _$CountryProfilesControllerGetSelection200Response;
+  factory CountryProfilesControllerGetSelection200Response(
+          [void updates(
+              CountryProfilesControllerGetSelection200ResponseBuilder b)]) =
+      _$CountryProfilesControllerGetSelection200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CountryProfilesControllerGetSelection200ResponseBuilder b,
-  ) => b;
+          CountryProfilesControllerGetSelection200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CountryProfilesControllerGetSelection200Response>
-  get serializer =>
-      _$CountryProfilesControllerGetSelection200ResponseSerializer();
+      get serializer =>
+          _$CountryProfilesControllerGetSelection200ResponseSerializer();
 }
 
 class _$CountryProfilesControllerGetSelection200ResponseSerializer
@@ -59,7 +58,7 @@ class _$CountryProfilesControllerGetSelection200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CountryProfilesControllerGetSelection200Response,
-    _$CountryProfilesControllerGetSelection200Response,
+    _$CountryProfilesControllerGetSelection200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$CountryProfilesControllerGetSelection200ResponseSerializer
     CountryProfilesControllerGetSelection200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

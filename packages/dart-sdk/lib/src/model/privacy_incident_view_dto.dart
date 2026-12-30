@@ -62,9 +62,9 @@ abstract class PrivacyIncidentViewDto
 
   PrivacyIncidentViewDto._();
 
-  factory PrivacyIncidentViewDto([
-    void updates(PrivacyIncidentViewDtoBuilder b),
-  ]) = _$PrivacyIncidentViewDto;
+  factory PrivacyIncidentViewDto(
+          [void updates(PrivacyIncidentViewDtoBuilder b)]) =
+      _$PrivacyIncidentViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyIncidentViewDtoBuilder b) => b;
@@ -79,7 +79,7 @@ class _$PrivacyIncidentViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyIncidentViewDto,
-    _$PrivacyIncidentViewDto,
+    _$PrivacyIncidentViewDto
   ];
 
   @override
@@ -108,9 +108,8 @@ class _$PrivacyIncidentViewDtoSerializer
     yield r'suspectedOrConfirmed';
     yield serializers.serialize(
       object.suspectedOrConfirmed,
-      specifiedType: const FullType(
-        PrivacyIncidentViewDtoSuspectedOrConfirmedEnum,
-      ),
+      specifiedType:
+          const FullType(PrivacyIncidentViewDtoSuspectedOrConfirmedEnum),
     );
     yield r'scopeUncertain';
     yield serializers.serialize(
@@ -130,9 +129,8 @@ class _$PrivacyIncidentViewDtoSerializer
     yield r'unresolvedItems';
     yield serializers.serialize(
       object.unresolvedItems,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrivacyIncidentViewDtoUnresolvedItemsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PrivacyIncidentViewDtoUnresolvedItemsEnum)]),
     );
     yield r'open';
     yield serializers.serialize(
@@ -152,11 +150,9 @@ class _$PrivacyIncidentViewDtoSerializer
     PrivacyIncidentViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -195,9 +191,8 @@ class _$PrivacyIncidentViewDtoSerializer
         case r'suspectedOrConfirmed':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyIncidentViewDtoSuspectedOrConfirmedEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyIncidentViewDtoSuspectedOrConfirmedEnum),
           ) as PrivacyIncidentViewDtoSuspectedOrConfirmedEnum;
           result.suspectedOrConfirmed = valueDes;
           break;
@@ -218,18 +213,16 @@ class _$PrivacyIncidentViewDtoSerializer
         case r'deadlineState':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyIncidentViewDtoDeadlineStateEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyIncidentViewDtoDeadlineStateEnum),
           ) as PrivacyIncidentViewDtoDeadlineStateEnum;
           result.deadlineState = valueDes;
           break;
         case r'unresolvedItems':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyIncidentViewDtoUnresolvedItemsEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(PrivacyIncidentViewDtoUnresolvedItemsEnum)]),
           ) as BuiltList<PrivacyIncidentViewDtoUnresolvedItemsEnum>;
           result.unresolvedItems.replace(valueDes);
           break;
@@ -328,10 +321,11 @@ class PrivacyIncidentViewDtoSuspectedOrConfirmedEnum extends EnumClass {
       _$privacyIncidentViewDtoSuspectedOrConfirmedEnum_CONFIRMED;
 
   static Serializer<PrivacyIncidentViewDtoSuspectedOrConfirmedEnum>
-  get serializer => _$privacyIncidentViewDtoSuspectedOrConfirmedEnumSerializer;
+      get serializer =>
+          _$privacyIncidentViewDtoSuspectedOrConfirmedEnumSerializer;
 
   const PrivacyIncidentViewDtoSuspectedOrConfirmedEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PrivacyIncidentViewDtoSuspectedOrConfirmedEnum> get values =>
       _$privacyIncidentViewDtoSuspectedOrConfirmedEnumValues;

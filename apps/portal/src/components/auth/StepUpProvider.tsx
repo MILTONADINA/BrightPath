@@ -89,7 +89,7 @@ export function StepUpProvider({ children, reauth = providerReauth }: StepUpProv
 
   const handleStartMfa = useCallback(() => {
     setState(CLOSED);
-    navigate(MFA_STEP_UP_PATH);
+    void navigate(MFA_STEP_UP_PATH);
   }, [navigate]);
 
   const handleConfirmed = useCallback(() => {

@@ -31,9 +31,8 @@ abstract class RequestDataErasureDto
 
   RequestDataErasureDto._();
 
-  factory RequestDataErasureDto([
-    void updates(RequestDataErasureDtoBuilder b),
-  ]) = _$RequestDataErasureDto;
+  factory RequestDataErasureDto(
+      [void updates(RequestDataErasureDtoBuilder b)]) = _$RequestDataErasureDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RequestDataErasureDtoBuilder b) => b;
@@ -48,7 +47,7 @@ class _$RequestDataErasureDtoSerializer
   @override
   final Iterable<Type> types = const [
     RequestDataErasureDto,
-    _$RequestDataErasureDto,
+    _$RequestDataErasureDto
   ];
 
   @override
@@ -84,11 +83,9 @@ class _$RequestDataErasureDtoSerializer
     RequestDataErasureDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

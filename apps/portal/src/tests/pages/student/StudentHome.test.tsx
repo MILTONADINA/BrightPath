@@ -102,9 +102,12 @@ describe('StudentHome', () => {
     state.timetableProps = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<StudentHome />);
-    expect(container).toBeTruthy();
+  it('tells an account with no linked student profile to contact the administrator', () => {
+    state.profile = null;
+    const { getByText, getByTestId } = wrap(<StudentHome />);
+    expect(getByText('Student profile not found')).toBeTruthy();
+    expect(getByText(/contact your administrator/)).toBeTruthy();
+    expect(getByTestId('pageheader').getAttribute('data-description')).toBe('Your academic progress and schedule');
   });
 
   it('normalizes @db.Time ISO strings and resolves the current period', () => {

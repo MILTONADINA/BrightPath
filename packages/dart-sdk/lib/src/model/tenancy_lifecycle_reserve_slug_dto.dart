@@ -16,10 +16,8 @@ part 'tenancy_lifecycle_reserve_slug_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleReserveSlugDto
     implements
-        Built<
-          TenancyLifecycleReserveSlugDto,
-          TenancyLifecycleReserveSlugDtoBuilder
-        > {
+        Built<TenancyLifecycleReserveSlugDto,
+            TenancyLifecycleReserveSlugDtoBuilder> {
   /// Lower-case DNS label (3-63 chars). Not normalised: send it exact.
   @BuiltValueField(wireName: r'slug')
   String get slug;
@@ -30,9 +28,9 @@ abstract class TenancyLifecycleReserveSlugDto
 
   TenancyLifecycleReserveSlugDto._();
 
-  factory TenancyLifecycleReserveSlugDto([
-    void updates(TenancyLifecycleReserveSlugDtoBuilder b),
-  ]) = _$TenancyLifecycleReserveSlugDto;
+  factory TenancyLifecycleReserveSlugDto(
+          [void updates(TenancyLifecycleReserveSlugDtoBuilder b)]) =
+      _$TenancyLifecycleReserveSlugDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleReserveSlugDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$TenancyLifecycleReserveSlugDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleReserveSlugDto,
-    _$TenancyLifecycleReserveSlugDto,
+    _$TenancyLifecycleReserveSlugDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$TenancyLifecycleReserveSlugDtoSerializer
     TenancyLifecycleReserveSlugDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

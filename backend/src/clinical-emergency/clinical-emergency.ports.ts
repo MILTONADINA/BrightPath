@@ -18,8 +18,8 @@ export interface EmergencyWindowPort {
 /** Fail closed: no emergency authority policy is configured. */
 @Injectable()
 export class UnconfiguredEmergencyWindow implements EmergencyWindowPort {
-  async currentWindow(): Promise<{ windowId: string } | null> {
-    return null;
+  currentWindow(): Promise<{ windowId: string } | null> {
+    return Promise.resolve(null);
   }
 }
 
@@ -44,7 +44,7 @@ export interface EmergencyDispatchPort {
 /** Fail closed: no dispatch adapter means the outcome is unknown, never sent. */
 @Injectable()
 export class UnconfiguredEmergencyDispatch implements EmergencyDispatchPort {
-  async dispatch(): Promise<EmergencyDispatchState> {
-    return 'indeterminate';
+  dispatch(): Promise<EmergencyDispatchState> {
+    return Promise.resolve('indeterminate');
   }
 }

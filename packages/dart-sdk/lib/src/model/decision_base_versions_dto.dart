@@ -31,9 +31,9 @@ abstract class DecisionBaseVersionsDto
 
   DecisionBaseVersionsDto._();
 
-  factory DecisionBaseVersionsDto([
-    void updates(DecisionBaseVersionsDtoBuilder b),
-  ]) = _$DecisionBaseVersionsDto;
+  factory DecisionBaseVersionsDto(
+          [void updates(DecisionBaseVersionsDtoBuilder b)]) =
+      _$DecisionBaseVersionsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DecisionBaseVersionsDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$DecisionBaseVersionsDtoSerializer
   @override
   final Iterable<Type> types = const [
     DecisionBaseVersionsDto,
-    _$DecisionBaseVersionsDto,
+    _$DecisionBaseVersionsDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$DecisionBaseVersionsDtoSerializer
     DecisionBaseVersionsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

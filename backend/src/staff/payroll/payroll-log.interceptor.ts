@@ -43,7 +43,7 @@ export class PayrollLogInterceptor implements NestInterceptor {
           const body = err instanceof HttpException ? err.getResponse() : null;
           const code =
             body && typeof body === 'object' && 'code' in body
-              ? String((body as { code: unknown }).code)
+              ? String(body.code)
               : 'ERROR';
           write(`REFUSED:${code}`);
         },

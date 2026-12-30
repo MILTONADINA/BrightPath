@@ -21,7 +21,8 @@ import {
   type MessageVersion,
   type VersionsError,
 } from "./versionsApi";
-import { VersionsErrorAlert, formatTime } from "./versionsShared";
+import { VersionsErrorAlert } from "./versionsShared";
+import { formatTime } from "./versionsShared.helpers";
 
 const KIND_LABEL: Record<string, string> = {
   ORIGINAL: "Original",
@@ -91,7 +92,7 @@ export function MessageHistoryDialog({ open, messageId, onClose }: Props) {
       void history.refetch();
     },
     onError: (err) => {
-      const parsed = versionsError(err);
+      const parsed = versionsError(err, true);
       setError(parsed);
       if (parsed.code && (STALE_BASE_CODES.has(parsed.code) || parsed.code === "MESSAGE.INTENT.CONFLICT")) {
         intent.current = null;

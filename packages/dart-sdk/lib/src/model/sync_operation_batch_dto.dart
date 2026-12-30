@@ -13,19 +13,18 @@ part 'sync_operation_batch_dto.g.dart';
 /// SyncOperationBatchDto
 ///
 /// Properties:
-/// * [items] - Generated operation records, processed independently
+/// * [items] - Generated operation records, processed independently. An item whose operation_id is not in the catalogue gets UNSUPPORTED_VERSION alone; its neighbours are processed
 @BuiltValue()
 abstract class SyncOperationBatchDto
     implements Built<SyncOperationBatchDto, SyncOperationBatchDtoBuilder> {
-  /// Generated operation records, processed independently
+  /// Generated operation records, processed independently. An item whose operation_id is not in the catalogue gets UNSUPPORTED_VERSION alone; its neighbours are processed
   @BuiltValueField(wireName: r'items')
   BuiltList<SyncOperationRecordDto> get items;
 
   SyncOperationBatchDto._();
 
-  factory SyncOperationBatchDto([
-    void updates(SyncOperationBatchDtoBuilder b),
-  ]) = _$SyncOperationBatchDto;
+  factory SyncOperationBatchDto(
+      [void updates(SyncOperationBatchDtoBuilder b)]) = _$SyncOperationBatchDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncOperationBatchDtoBuilder b) => b;
@@ -40,7 +39,7 @@ class _$SyncOperationBatchDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncOperationBatchDto,
-    _$SyncOperationBatchDto,
+    _$SyncOperationBatchDto
   ];
 
   @override
@@ -54,9 +53,8 @@ class _$SyncOperationBatchDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SyncOperationRecordDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(SyncOperationRecordDto)]),
     );
   }
 
@@ -66,11 +64,9 @@ class _$SyncOperationBatchDtoSerializer
     SyncOperationBatchDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -88,9 +84,8 @@ class _$SyncOperationBatchDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SyncOperationRecordDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(SyncOperationRecordDto)]),
           ) as BuiltList<SyncOperationRecordDto>;
           result.items.replace(valueDes);
           break;

@@ -61,10 +61,17 @@ async function resolveParticipant(
     select: { id: true },
   });
   if (!reservation) {
-    throw refusal(ErrorCode.ALUMNI_CHECKIN_PARTICIPANT_INVALID, 'Participant is not registered for this event');
+    throw refusal(
+      ErrorCode.ALUMNI_CHECKIN_PARTICIPANT_INVALID,
+      'Participant is not registered for this event',
+    );
   }
   if (!guestId) {
-    return { reservationId: reservation.id, guestId: null, participantKey: reservation.id };
+    return {
+      reservationId: reservation.id,
+      guestId: null,
+      participantKey: reservation.id,
+    };
   }
   const guest = await tx.alumni_event_guests.findFirst({
     where: {
@@ -77,9 +84,16 @@ async function resolveParticipant(
     select: { id: true },
   });
   if (!guest) {
-    throw refusal(ErrorCode.ALUMNI_CHECKIN_PARTICIPANT_INVALID, 'Guest is not reserved for this event');
+    throw refusal(
+      ErrorCode.ALUMNI_CHECKIN_PARTICIPANT_INVALID,
+      'Guest is not reserved for this event',
+    );
   }
-  return { reservationId: reservation.id, guestId: guest.id, participantKey: guest.id };
+  return {
+    reservationId: reservation.id,
+    guestId: guest.id,
+    participantKey: guest.id,
+  };
 }
 
 /** Evidence rows for the participant that no correction has voided. */
@@ -90,7 +104,12 @@ async function validEvidence(
   participantKey: string,
 ) {
   const evidence = await tx.alumni_event_check_ins.findMany({
-    where: { tenant_id: ctx.tenantId, event_id: eventId, participant_key: participantKey, kind: 'EVIDENCE' },
+    where: {
+      tenant_id: ctx.tenantId,
+      event_id: eventId,
+      participant_key: participantKey,
+      kind: 'EVIDENCE',
+    },
     select: { id: true, event_version: true },
     take: 50,
   });
@@ -136,7 +155,12 @@ function checkInView(row: {
   };
 }
 
-async function priorCheckIn(tx: AlumniEventTx, ctx: AlumniEventContext, intentId: string, digest: string) {
+async function priorCheckIn(
+  tx: AlumniEventTx,
+  ctx: AlumniEventContext,
+  intentId: string,
+  digest: string,
+) {
   const prior = await tx.alumni_event_check_ins.findFirst({
     where: { tenant_id: ctx.tenantId, intent_id: intentId },
   });
@@ -157,16 +181,35 @@ export async function recordCheckIn(
     const event = await loadScopedEvent(tx, ctx, eventId);
     const version = await loadPublishedVersion(tx, ctx, event);
     if (version.version !== body.event_version) {
-      throw refusal(ErrorCode.ALUMNI_CHECKIN_VERSION_MISMATCH, 'Check-in names a different event version', {
-        published_version: version.version,
-      });
+      throw refusal(
+        ErrorCode.ALUMNI_CHECKIN_VERSION_MISMATCH,
+        'Check-in names a different event version',
+        {
+          published_version: version.version,
+        },
+      );
     }
-    const participant = await resolveParticipant(tx, ctx, event, body.reservation_id, body.guest_id);
-    const existing = await validEvidence(tx, ctx, event.id, participant.participantKey);
+    const participant = await resolveParticipant(
+      tx,
+      ctx,
+      event,
+      body.reservation_id,
+      body.guest_id,
+    );
+    const existing = await validEvidence(
+      tx,
+      ctx,
+      event.id,
+      participant.participantKey,
+    );
     if (existing.length > 0) {
-      throw refusal(ErrorCode.ALUMNI_CHECKIN_ALREADY_RECORDED, 'Valid check-in evidence already exists', {
-        check_in_id: existing[0].id,
-      });
+      throw refusal(
+        ErrorCode.ALUMNI_CHECKIN_ALREADY_RECORDED,
+        'Valid check-in evidence already exists',
+        {
+          check_in_id: existing[0].id,
+        },
+      );
     }
     const now = nowOf(deps);
     const row = await tx.alumni_event_check_ins.create({
@@ -220,14 +263,24 @@ export async function correctCheckIn(
     });
     if (!original) throw notFound();
     const already = await tx.alumni_event_check_ins.findFirst({
-      where: { tenant_id: ctx.tenantId, kind: 'CORRECTION', corrects_id: original.id },
+      where: {
+        tenant_id: ctx.tenantId,
+        kind: 'CORRECTION',
+        corrects_id: original.id,
+      },
       select: { id: true },
     });
     if (already) {
-      throw refusal(ErrorCode.ALUMNI_CHECKIN_ALREADY_CORRECTED, 'Evidence already corrected');
+      throw refusal(
+        ErrorCode.ALUMNI_CHECKIN_ALREADY_CORRECTED,
+        'Evidence already corrected',
+      );
     }
     const now = nowOf(deps);
-    const timezone = original.timezone_calendar_version.split('/').slice(1).join('/');
+    const timezone = original.timezone_calendar_version
+      .split('/')
+      .slice(1)
+      .join('/');
     const row = await tx.alumni_event_check_ins.create({
       data: {
         tenant_id: ctx.tenantId,
@@ -277,26 +330,47 @@ export async function decideAttendance(
     if (prior) return prior;
     const event = await loadScopedEvent(tx, ctx, eventId);
     const version = await loadPublishedVersion(tx, ctx, event);
-    const participant = await resolveParticipant(tx, ctx, event, body.reservation_id, body.guest_id);
+    const participant = await resolveParticipant(
+      tx,
+      ctx,
+      event,
+      body.reservation_id,
+      body.guest_id,
+    );
     const latest = await tx.alumni_event_attendance_decisions.findFirst({
-      where: { tenant_id: ctx.tenantId, event_id: event.id, participant_key: participant.participantKey },
+      where: {
+        tenant_id: ctx.tenantId,
+        event_id: event.id,
+        participant_key: participant.participantKey,
+      },
       orderBy: { version: 'desc' },
       select: { version: true },
     });
-    const evidence = await validEvidence(tx, ctx, event.id, participant.participantKey);
+    const evidence = await validEvidence(
+      tx,
+      ctx,
+      event.id,
+      participant.participantKey,
+    );
     const cited = body.evidence_check_in_id
       ? evidence.find((row) => row.id === body.evidence_check_in_id)
       : evidence[0];
     if (body.evidence_check_in_id && !cited) {
-      throw refusal(ErrorCode.ALUMNI_ATTENDANCE_REFUSED, 'Cited evidence is not valid for this participant', {
-        reason: 'attendance_evidence_required',
-      });
+      throw refusal(
+        ErrorCode.ALUMNI_ATTENDANCE_REFUSED,
+        'Cited evidence is not valid for this participant',
+        {
+          reason: 'attendance_evidence_required',
+        },
+      );
     }
     const now = nowOf(deps);
     const verdict = attendanceVerdict({
       decision: body.decision,
       hasValidEvidence: evidence.length > 0,
-      eventEnded: Boolean(version.end_utc && version.end_utc.getTime() <= now.getTime()),
+      eventEnded: Boolean(
+        version.end_utc && version.end_utc.getTime() <= now.getTime(),
+      ),
       expectedVersion: body.expected_version,
       currentVersion: latest?.version ?? 0,
     });
@@ -305,7 +379,9 @@ export async function decideAttendance(
         verdict.code === 'attendance_version_stale'
           ? ErrorCode.ALUMNI_ATTENDANCE_VERSION_STALE
           : ErrorCode.ALUMNI_ATTENDANCE_REFUSED;
-      throw refusal(code, 'Attendance decision refused', { reason: verdict.code });
+      throw refusal(code, 'Attendance decision refused', {
+        reason: verdict.code,
+      });
     }
     const row = await tx.alumni_event_attendance_decisions.create({
       data: {
@@ -318,7 +394,8 @@ export async function decideAttendance(
         participant_key: participant.participantKey,
         decision: body.decision,
         reason: body.reason,
-        evidence_check_in_id: body.decision === 'ATTENDED' ? (cited?.id ?? null) : null,
+        evidence_check_in_id:
+          body.decision === 'ATTENDED' ? (cited?.id ?? null) : null,
         version: body.expected_version + 1,
         decided_by: ctx.actorUserId,
         decided_at: now,

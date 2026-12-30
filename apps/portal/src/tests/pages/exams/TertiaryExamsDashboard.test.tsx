@@ -68,9 +68,16 @@ beforeEach(() => {
 });
 
 describe('TertiaryExamsDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TertiaryExamsDashboard />);
-    expect(container).toBeTruthy();
+  it('shows zero KPI tiles and the No exam periods / No venues empty states when both reads are empty', () => {
+    const { getByText, getAllByText, queryByTestId } = wrap(<TertiaryExamsDashboard />);
+    expect(getByText('Total Capacity').closest('[data-testid="card"]')).toHaveTextContent(/^Total Capacity0$/);
+    expect(getByText('Active').closest('[data-testid="card"]')).toHaveTextContent(/^Active0$/);
+    expect(getByText('0 periods')).toBeInTheDocument();
+    expect(getByText('0 venues')).toBeInTheDocument();
+    expect(getByText('No exam periods')).toBeInTheDocument();
+    expect(getByText('No venues')).toBeInTheDocument();
+    expect(getAllByText('Exam Periods').length).toBeGreaterThan(0);
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it.each(['periodsError', 'venuesError'] as const)('renders an error instead of zero exam KPIs when %s is set', (read) => {

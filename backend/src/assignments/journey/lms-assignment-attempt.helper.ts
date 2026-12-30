@@ -11,7 +11,13 @@ import { classifyLateness } from './lms-assignment-lateness.policy';
  */
 
 /** Feature 65 attempt states; a draft is learner-private and never graded. */
-export const LMS_ATTEMPT_STATES = ['draft', 'submitted', 'withdrawn', 'superseded', 'corrected'] as const;
+export const LMS_ATTEMPT_STATES = [
+  'draft',
+  'submitted',
+  'withdrawn',
+  'superseded',
+  'corrected',
+] as const;
 export type LmsAttemptState = (typeof LMS_ATTEMPT_STATES)[number];
 export const GRADER_VISIBLE_ATTEMPT_STATES: readonly LmsAttemptState[] = [
   'submitted',
@@ -65,7 +71,11 @@ export async function latestLatenessClassification(
   scope: LeafScope,
   attemptId: string,
 ): Promise<string | null> {
-  const where = { tenant_id: scope.tenantId, organization_id: scope.organizationId, attempt_id: attemptId };
+  const where = {
+    tenant_id: scope.tenantId,
+    organization_id: scope.organizationId,
+    attempt_id: attemptId,
+  };
   const reviewed = await prisma.assignment_lateness_facts.findFirst({
     where,
     orderBy: { fact_version: 'desc' },
@@ -81,7 +91,11 @@ export async function latestLatenessClassification(
   if (!derived.is_late || !derived.deadline_instant) return 'ON_TIME';
   const receipt = derived.receipt_id
     ? await prisma.lms_submission_receipts.findFirst({
-        where: { id: derived.receipt_id, tenant_id: scope.tenantId, attempt_id: attemptId },
+        where: {
+          id: derived.receipt_id,
+          tenant_id: scope.tenantId,
+          attempt_id: attemptId,
+        },
         select: { received_at: true, client_captured_at: true },
       })
     : null;
@@ -93,7 +107,9 @@ export async function latestLatenessClassification(
     receiptAt: new Date(receipt.received_at),
     dueAt: deadline,
     extensionDueAt: deadline,
-    transferStartedAt: receipt.client_captured_at ? new Date(receipt.client_captured_at) : null,
+    transferStartedAt: receipt.client_captured_at
+      ? new Date(receipt.client_captured_at)
+      : null,
   });
   return classification === 'REVIEW_REQUIRED' ? classification : 'LATE';
 }
@@ -104,7 +120,11 @@ export async function attemptFacts(
   scope: LeafScope,
   attemptId: string,
 ): Promise<AttemptFacts> {
-  const where = { tenant_id: scope.tenantId, organization_id: scope.organizationId, attempt_id: attemptId };
+  const where = {
+    tenant_id: scope.tenantId,
+    organization_id: scope.organizationId,
+    attempt_id: attemptId,
+  };
   const [receipt, version, lateness] = await Promise.all([
     prisma.lms_submission_receipts.findFirst({
       where,
@@ -131,9 +151,15 @@ export async function attemptFacts(
  */
 export async function attemptMaxScore(
   prisma: PrismaService | Prisma.TransactionClient,
-  scope: Pick<JourneyAssignmentScope, 'tenantId' | 'organizationId' | 'assignmentId' | 'maxScore'>,
+  scope: Pick<
+    JourneyAssignmentScope,
+    'tenantId' | 'organizationId' | 'assignmentId' | 'maxScore'
+  >,
   policyVersion: number,
-): Promise<{ policyVersionId: string | null; maxScore: Prisma.Decimal | null }> {
+): Promise<{
+  policyVersionId: string | null;
+  maxScore: Prisma.Decimal | null;
+}> {
   const policy = await prisma.lms_assignment_policy_versions.findFirst({
     where: {
       tenant_id: scope.tenantId,

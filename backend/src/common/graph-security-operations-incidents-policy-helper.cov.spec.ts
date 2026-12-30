@@ -58,14 +58,21 @@ describe('security operations incidents policy coverage', () => {
       { ...ctx, heartbeatAt: null },
     );
     expect(v.verdict).toBe('MISSED');
-    expect(v.reasons).toEqual(['rto_exceeded', 'rpo_exceeded', 'heartbeat_red']);
+    expect(v.reasons).toEqual([
+      'rto_exceeded',
+      'rpo_exceeded',
+      'heartbeat_red',
+    ]);
   });
 
   it('records policy_incomplete for a device policy without a response ref', () => {
-    const v = evaluateDeviceSignal(
-      { rooted: true },
-      { policyId: 'p', policyVersion: '1', falsePositivePath: 'fp', recovery: 'r', responseRef: '' } as never,
-    );
+    const v = evaluateDeviceSignal({ rooted: true }, {
+      policyId: 'p',
+      policyVersion: '1',
+      falsePositivePath: 'fp',
+      recovery: 'r',
+      responseRef: '',
+    } as never);
     expect(v.policyRefusal).toBe('policy_incomplete');
     expect(v.deny).toBe(false);
     expect(v.response).toBeNull();
@@ -103,10 +110,30 @@ describe('security operations incidents policy coverage', () => {
       artifactDigest: DIGEST,
       profileId: 'P',
       decisions: [
-        { decisionId: 'D-1', severity: 'CRITICAL', kind: 'THREAT', resolution: 'UNRESOLVED' },
-        { decisionId: 'D-2', severity: 'CRITICAL', kind: 'THREAT', resolution: 'EXCEPTED' },
-        { decisionId: 'D-3', severity: 'CRITICAL', kind: 'PRIVACY', resolution: 'EXCEPTED' },
-        { decisionId: 'D-4', severity: 'LOW', kind: 'THREAT', resolution: 'UNRESOLVED' },
+        {
+          decisionId: 'D-1',
+          severity: 'CRITICAL',
+          kind: 'THREAT',
+          resolution: 'UNRESOLVED',
+        },
+        {
+          decisionId: 'D-2',
+          severity: 'CRITICAL',
+          kind: 'THREAT',
+          resolution: 'EXCEPTED',
+        },
+        {
+          decisionId: 'D-3',
+          severity: 'CRITICAL',
+          kind: 'PRIVACY',
+          resolution: 'EXCEPTED',
+        },
+        {
+          decisionId: 'D-4',
+          severity: 'LOW',
+          kind: 'THREAT',
+          resolution: 'UNRESOLVED',
+        },
       ],
       exceptions: [
         {
@@ -123,8 +150,16 @@ describe('security operations incidents policy coverage', () => {
       controls: [],
       signals: [],
       recoveryPaths: [{ pathId: 'r1', ownerRef: null, available: false }],
-      scans: [{ ...scan, artifactDigest: 'sha256:other' }, { ...scan, scanner: 'nmap', verdict: 'FAILED' }],
-      required: { controlIds: [], signalIds: [], recoveryPathIds: [], scanners: [] },
+      scans: [
+        { ...scan, artifactDigest: 'sha256:other' },
+        { ...scan, scanner: 'nmap', verdict: 'FAILED' },
+      ],
+      required: {
+        controlIds: [],
+        signalIds: [],
+        recoveryPathIds: [],
+        scanners: [],
+      },
       now: NOW,
     };
     const v = evaluateReleaseSecurity(input);
@@ -154,7 +189,12 @@ describe('security operations incidents policy coverage', () => {
       signals: [],
       recoveryPaths: [],
       scans: [],
-      required: { controlIds: ['c'], signalIds: ['s'], recoveryPathIds: ['p'], scanners: ['z'] },
+      required: {
+        controlIds: ['c'],
+        signalIds: ['s'],
+        recoveryPathIds: ['p'],
+        scanners: ['z'],
+      },
       now: NOW,
     });
     expect(v.reasons.map((r) => r.code)).toEqual([
@@ -182,7 +222,11 @@ describe('security operations incidents policy coverage', () => {
       harm: 'CONFIRMED',
       clockOriginAt: null,
     });
-    expect(d).toMatchObject({ basis: 'UNDECIDED', deadlineAt: null, reason: 'clock_origin_unresolved' });
+    expect(d).toMatchObject({
+      basis: 'UNDECIDED',
+      deadlineAt: null,
+      reason: 'clock_origin_unresolved',
+    });
   });
 
   it('requires an exact content scope for school content access', () => {
@@ -196,18 +240,50 @@ describe('security operations incidents policy coverage', () => {
       expiresAt: new Date(NOW.getTime() + HOUR),
       revokedAt: null,
     };
-    const base = { actorId: 'h', incidentId: 'inc', purpose: 'READ_SCHOOL_CONTENT' as const, grants: [grant], now: NOW };
-    expect(evaluateIncidentAccess({ ...base, resourceScope: { tenantId: 't1', organizationId: 'o1' } })).toMatchObject({ allowed: true, denial: null });
+    const base = {
+      actorId: 'h',
+      incidentId: 'inc',
+      purpose: 'READ_SCHOOL_CONTENT' as const,
+      grants: [grant],
+      now: NOW,
+    };
+    expect(
+      evaluateIncidentAccess({
+        ...base,
+        resourceScope: { tenantId: 't1', organizationId: 'o1' },
+      }),
+    ).toMatchObject({ allowed: true, denial: null });
     expect(evaluateIncidentAccess({ ...base }).allowed).toBe(false);
-    expect(evaluateIncidentAccess({ ...base, resourceScope: { tenantId: 't2', organizationId: 'o1' } }).denial).toBe('NOT_FOUND');
-    expect(evaluateIncidentAccess({ ...base, resourceScope: { tenantId: 't1', organizationId: 'o2' } }).allowed).toBe(false);
-    expect(evaluateIncidentAccess({ ...base, resourceScope: { tenantId: 't1', organizationId: 'o1' }, grants: [{ ...grant, contentScope: null }] }).allowed).toBe(false);
+    expect(
+      evaluateIncidentAccess({
+        ...base,
+        resourceScope: { tenantId: 't2', organizationId: 'o1' },
+      }).denial,
+    ).toBe('NOT_FOUND');
+    expect(
+      evaluateIncidentAccess({
+        ...base,
+        resourceScope: { tenantId: 't1', organizationId: 'o2' },
+      }).allowed,
+    ).toBe(false);
+    expect(
+      evaluateIncidentAccess({
+        ...base,
+        resourceScope: { tenantId: 't1', organizationId: 'o1' },
+        grants: [{ ...grant, contentScope: null }],
+      }).allowed,
+    ).toBe(false);
   });
 
   it('keeps non-plain instances by identity while scrubbing plain records', () => {
     const when = new Date(NOW);
     const err = new Error('boom');
-    const out = scrubDeviceStatusFields({ when, err, rooted: true, nested: { ok: 1 } });
+    const out = scrubDeviceStatusFields({
+      when,
+      err,
+      rooted: true,
+      nested: { ok: 1 },
+    });
     expect(out.when).toBe(when);
     expect(out.err).toBe(err);
     expect(out).not.toHaveProperty('rooted');

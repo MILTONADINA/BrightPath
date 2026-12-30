@@ -49,9 +49,9 @@ abstract class CreateStoreTransactionDto
 
   CreateStoreTransactionDto._();
 
-  factory CreateStoreTransactionDto([
-    void updates(CreateStoreTransactionDtoBuilder b),
-  ]) = _$CreateStoreTransactionDto;
+  factory CreateStoreTransactionDto(
+          [void updates(CreateStoreTransactionDtoBuilder b)]) =
+      _$CreateStoreTransactionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateStoreTransactionDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$CreateStoreTransactionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateStoreTransactionDto,
-    _$CreateStoreTransactionDto,
+    _$CreateStoreTransactionDto
   ];
 
   @override
@@ -119,11 +119,9 @@ class _$CreateStoreTransactionDtoSerializer
     CreateStoreTransactionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

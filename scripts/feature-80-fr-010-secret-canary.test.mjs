@@ -1,9 +1,10 @@
 // Feature 80 FR-010 (INV-SEC-066, gate [76]): client builds with server-secret
 // canaries leak no canary, and an empty or missing scan target never passes.
 // Run: node --test scripts/feature-80-fr-010-secret-canary.test.mjs
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';

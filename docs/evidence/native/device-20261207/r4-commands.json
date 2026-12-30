@@ -1,0 +1,58 @@
+{
+  "r4-00-source": {
+    "command": "git rev-parse HEAD; git branch --show-current; git diff --name-only; git diff --cached --name-only",
+    "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207",
+    "output": "ef62a9afbd7b842efc0a5d99f43826f7a5bb8cbf\ndocs/device-android-nokia-20261207\nwarning: unable to find all commit-graph files",
+    "exit_code": 0,
+    "error": null
+  },
+  "r4-01-device-facts": {
+    "command": "adb -s DRGGAM2872506159 get-state; adb -s DRGGAM2872506159 shell 'for p in ro.product.model ro.build.version.release ro.build.version.sdk ro.product.cpu.abi ro.board.platform ro.hardware ro.hardware.keystore ro.hardware.gatekeeper ro.boot.strongbox; do printf \"%s=\" \"$p\"; getprop \"$p\"; done; toybox grep MemTotal /proc/meminfo; toybox grep -E \"Hardware|Processor|processor\" /proc/cpuinfo; df -k /data; printf \"STRONGBOX_FEATURE=\"; pm has-feature android.hardware.strongbox_keystore; printf \"HARDWARE_KEYSTORE_FEATURE=\"; pm has-feature android.hardware.hardware_keystore; printf \"BRIGHTPATH_PACKAGES_BEGIN\\n\"; pm list packages school.brightpath.brightpath; printf \"BRIGHTPATH_PACKAGES_END\\n\"'; adb -s DRGGAM2872506159 reverse --list",
+    "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207",
+    "output": "device\nro.product.model=Nokia 6.1 Plus\nro.build.version.release=10\nro.build.version.sdk=29\nro.product.cpu.abi=arm64-v8a\nro.board.platform=sdm660\nro.hardware=qcom\nro.hardware.keystore=\nro.hardware.gatekeeper=\nro.boot.strongbox=\nMemTotal:        5870700 kB\nProcessor\t: AArch64 Processor rev 4 (aarch64)\nprocessor\t: 0\nprocessor\t: 1\nprocessor\t: 2\nprocessor\t: 3\nprocessor\t: 4\nprocessor\t: 5\nprocessor\t: 6\nprocessor\t: 7\nHardware\t: Qualcomm Technologies, Inc SDM636\nFilesystem            1K-blocks    Used Available Use% Mounted on\n/dev/block/mmcblk0p85  52625944 6225860  46252628  12% /data\nSTRONGBOX_FEATURE=false\nHARDWARE_KEYSTORE_FEATURE=false\nBRIGHTPATH_PACKAGES_BEGIN\nBRIGHTPATH_PACKAGES_END",
+    "exit_code": 0,
+    "error": null
+  },
+  "r4-10-generate-sdk": {
+    "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/dart run build_runner build",
+    "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/packages/dart-sdk",
+    "output": "../../runtime/bin/snapshot_utils.cc: 269: error: Failed to resolve symbol 'kDartIsolateSnapshotData'\n\nversion=3.12.2 (stable) (Tue Jun 9 01:11:39 2026 -0700) on \"macos_arm64\"\npid=70385, thread=259, isolate_group=(nil)(0x0), isolate=(nil)(0x0)\nos=macos, arch=arm64, comp=no, sim=no\nisolate_instructions=0, vm_instructions=0\nfp=16fc38d10, sp=16fc38cf0, pc=1003ed564\n  pc 0x00000001003ed564 fp 0x000000016fc38d10 Dart_IsolateRunnableLatencyMetric+0x1f42d0\n  pc 0x00000001001f27f8 fp 0x000000016fc38d30 Dart_SetEmbedderInformationCallback+0x3c28\n  pc 0x00000001001ee70c fp 0x000000016fc395a0 /Users/milto/development/flutter-3.44.2/bin/cache/dart-sdk/bin/dartaotruntime+0x2a70c\n  pc 0x00000001001eded4 fp 0x000000016fc39620 /Users/milto/development/flutter-3.44.2/bin/cache/dart-sdk/bin/dartaotruntime+0x29ed4\n  pc 0x00000001001ee2dc fp 0x000000016fc39660 /Users/milto/development/flutter-3.44.2/bin/cache/dart-sdk/bin/dartaotruntime+0x2a2dc\n  pc 0x00000001001ef688 fp 0x000000016fc39bc0 Dart_SetEmbedderInformationCallback+0xab8\n  pc 0x00000001001eebe4 fp 0x000000016fc39be0 Dart_SetEmbedderInformationCallback+0x14\n  pc 0x000000019a578d7c fp 0x000000016fc3a260 start+0x19fc\n-- End of DumpStackTrace",
+    "exit_code": 250,
+    "error": null
+  },
+  "r4-03-sdk": {
+    "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter --version",
+    "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207",
+    "output": "Flutter 3.44.2 • channel [user-branch] • unknown source\nFramework • revision c9a6c48423 (6 months ago) • 2026-06-10 15:52:41 -0700\nEngine • hash 04efd7c093d4e9281d5526ebcad6ecc60ba8badf (revision 77e2e94772) (5 months ago) • 2026-06-10 19:59:06.000Z\nTools • Dart 3.12.2 • DevTools 2.57.0",
+    "exit_code": 0,
+    "error": null
+  },
+  "r4-11-generation-scope": {
+    "command": "git diff --exit-code -- packages/dart-sdk apps/flutter; git diff --cached --exit-code -- packages/dart-sdk apps/flutter",
+    "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207",
+    "output": "warning: unable to find all commit-graph files",
+    "exit_code": 0,
+    "error": null
+  },
+  "r4-90-final-device-state": {
+    "command": "adb -s DRGGAM2872506159 get-state",
+    "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207",
+    "output": "device",
+    "exit_code": 0,
+    "error": null
+  },
+  "r4-91-final-package": {
+    "command": "adb -s DRGGAM2872506159 shell pm list packages school.brightpath.brightpath",
+    "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207",
+    "output": "",
+    "exit_code": 0,
+    "error": null
+  },
+  "r4-92-final-reverse": {
+    "command": "adb -s DRGGAM2872506159 reverse --list",
+    "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207",
+    "output": "",
+    "exit_code": 0,
+    "error": null
+  }
+}

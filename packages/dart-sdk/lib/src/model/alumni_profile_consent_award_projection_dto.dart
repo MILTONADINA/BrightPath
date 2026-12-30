@@ -19,10 +19,8 @@ part 'alumni_profile_consent_award_projection_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentAwardProjectionDto
     implements
-        Built<
-          AlumniProfileConsentAwardProjectionDto,
-          AlumniProfileConsentAwardProjectionDtoBuilder
-        > {
+        Built<AlumniProfileConsentAwardProjectionDto,
+            AlumniProfileConsentAwardProjectionDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -38,9 +36,9 @@ abstract class AlumniProfileConsentAwardProjectionDto
 
   AlumniProfileConsentAwardProjectionDto._();
 
-  factory AlumniProfileConsentAwardProjectionDto([
-    void updates(AlumniProfileConsentAwardProjectionDtoBuilder b),
-  ]) = _$AlumniProfileConsentAwardProjectionDto;
+  factory AlumniProfileConsentAwardProjectionDto(
+          [void updates(AlumniProfileConsentAwardProjectionDtoBuilder b)]) =
+      _$AlumniProfileConsentAwardProjectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentAwardProjectionDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$AlumniProfileConsentAwardProjectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentAwardProjectionDto,
-    _$AlumniProfileConsentAwardProjectionDto,
+    _$AlumniProfileConsentAwardProjectionDto
   ];
 
   @override
@@ -86,9 +84,8 @@ class _$AlumniProfileConsentAwardProjectionDtoSerializer
         ? null
         : serializers.serialize(
             object.projection,
-            specifiedType: const FullType.nullable(
-              AlumniProfileConsentAwardLabelDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniProfileConsentAwardLabelDto),
           );
   }
 
@@ -98,11 +95,9 @@ class _$AlumniProfileConsentAwardProjectionDtoSerializer
     AlumniProfileConsentAwardProjectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -141,9 +136,8 @@ class _$AlumniProfileConsentAwardProjectionDtoSerializer
         case r'projection':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AlumniProfileConsentAwardLabelDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniProfileConsentAwardLabelDto),
           ) as AlumniProfileConsentAwardLabelDto?;
           if (valueDes == null) continue;
           result.projection.replace(valueDes);

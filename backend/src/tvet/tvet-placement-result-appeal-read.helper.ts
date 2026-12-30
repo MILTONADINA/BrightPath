@@ -88,7 +88,11 @@ export async function listPlacementResultAppeals(
   );
   const data: TvetPlacementResultAppealItemDto[] = page.map((appeal) => {
     const resolved = resolvedBy.get(appeal.id) ?? null;
-    return { ...appeal, pending: resolved === null, resolved_by_version_id: resolved };
+    return {
+      ...appeal,
+      pending: resolved === null,
+      resolved_by_version_id: resolved,
+    };
   });
   return {
     data,

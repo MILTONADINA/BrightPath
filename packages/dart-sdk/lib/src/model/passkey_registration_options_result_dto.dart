@@ -17,10 +17,8 @@ part 'passkey_registration_options_result_dto.g.dart';
 @BuiltValue()
 abstract class PasskeyRegistrationOptionsResultDto
     implements
-        Built<
-          PasskeyRegistrationOptionsResultDto,
-          PasskeyRegistrationOptionsResultDtoBuilder
-        > {
+        Built<PasskeyRegistrationOptionsResultDto,
+            PasskeyRegistrationOptionsResultDtoBuilder> {
   @BuiltValueField(wireName: r'ceremonyId')
   String get ceremonyId;
 
@@ -29,9 +27,9 @@ abstract class PasskeyRegistrationOptionsResultDto
 
   PasskeyRegistrationOptionsResultDto._();
 
-  factory PasskeyRegistrationOptionsResultDto([
-    void updates(PasskeyRegistrationOptionsResultDtoBuilder b),
-  ]) = _$PasskeyRegistrationOptionsResultDto;
+  factory PasskeyRegistrationOptionsResultDto(
+          [void updates(PasskeyRegistrationOptionsResultDtoBuilder b)]) =
+      _$PasskeyRegistrationOptionsResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PasskeyRegistrationOptionsResultDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$PasskeyRegistrationOptionsResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     PasskeyRegistrationOptionsResultDto,
-    _$PasskeyRegistrationOptionsResultDto,
+    _$PasskeyRegistrationOptionsResultDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$PasskeyRegistrationOptionsResultDtoSerializer
     PasskeyRegistrationOptionsResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -104,9 +100,8 @@ class _$PasskeyRegistrationOptionsResultDtoSerializer
         case r'options':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PasskeyRegistrationCreationOptionsDto,
-            ),
+            specifiedType:
+                const FullType(PasskeyRegistrationCreationOptionsDto),
           ) as PasskeyRegistrationCreationOptionsDto;
           result.options.replace(valueDes);
           break;

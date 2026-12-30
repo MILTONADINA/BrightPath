@@ -59,6 +59,8 @@ export class StudentIndexer {
     return {
       id: student.id,
       tenant_id: student.tenant_id,
+      // INV-AUTHZ-054: the school filter and the row re-check read this field.
+      organization_id: student.organization_id,
       first_name: student.first_name,
       last_name: student.last_name,
       admission_number: student.admission_number,

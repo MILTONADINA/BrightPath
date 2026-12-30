@@ -26,9 +26,9 @@ abstract class GenerateVerificationDto
 
   GenerateVerificationDto._();
 
-  factory GenerateVerificationDto([
-    void updates(GenerateVerificationDtoBuilder b),
-  ]) = _$GenerateVerificationDto;
+  factory GenerateVerificationDto(
+          [void updates(GenerateVerificationDtoBuilder b)]) =
+      _$GenerateVerificationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GenerateVerificationDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$GenerateVerificationDtoSerializer
   @override
   final Iterable<Type> types = const [
     GenerateVerificationDto,
-    _$GenerateVerificationDto,
+    _$GenerateVerificationDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$GenerateVerificationDtoSerializer
     GenerateVerificationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

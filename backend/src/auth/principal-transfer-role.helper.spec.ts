@@ -3,7 +3,10 @@ import {
   resolveTransferablePrincipalAssignment,
   transferResolvedPrincipalAssignment,
 } from './principal-transfer-role.helper';
-import { authorityBumps, authoritySinkTx } from './authority-sink-tx.spec-helper';
+import {
+  authorityBumps,
+  authoritySinkTx,
+} from './authority-sink-tx.spec-helper';
 
 describe('principal transfer role helpers', () => {
   it.each([
@@ -101,12 +104,19 @@ describe('principal transfer role helpers', () => {
     // FR-016: the source principal's tenant-scope elevations end ...
     expect(tx.session_elevations.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: 'tenant-1', user_id: 'source-user', revoked_at: null },
+        where: {
+          tenant_id: 'tenant-1',
+          user_id: 'source-user',
+          revoked_at: null,
+        },
       }),
     );
     // ... and FR-003: its authority generation is bumped in the same tx.
     expect(authorityBumps(tx)).toEqual([
-      expect.objectContaining({ tenant_id: 'tenant-1', resource_id: 'source-user' }),
+      expect.objectContaining({
+        tenant_id: 'tenant-1',
+        resource_id: 'source-user',
+      }),
     ]);
   });
 

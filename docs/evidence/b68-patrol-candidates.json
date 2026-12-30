@@ -1,0 +1,39 @@
+{
+  "review_target": "2e456586982a3d591b2623a23ca203b8b59878e3",
+  "pull_request": 867,
+  "execution_base": "33d91f6398",
+  "ledger_policy": "Candidates only; external ledger and tracker are read-only. Do not allocate SEC IDs here.",
+  "candidates": [
+    {
+      "id": "B68-C1",
+      "state": "REPRODUCED_UNIT_CONTAINED",
+      "parent_findings": ["SEC-076", "SEC-079"],
+      "parent_commits": ["0e1b53198e", "6e61c97317"],
+      "clause": "INV-MONEY-043",
+      "site": "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts:84-97",
+      "caller": "backend/src/finance-collection/provider/provider-intent-reserve.helper.ts:58-96",
+      "shape": "A separate provider-intent writer reserves total minus recorded paid minus its own waivers and holds, omitting committed aid from the shared obligation headroom.",
+      "test": "backend/src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts",
+      "expected_failed_tests": 3,
+      "expected_passed_controls": 3,
+      "observed": "80.00 committed aid against 100.00 still yields and reserves 100.00; full aid coverage still produces a reservation write.",
+      "containment": "Shipped PROVIDER_OPERATION_ADMISSIONS is empty; the test explicitly supplies synthetic unit admission. No enabled provider operation, external charge, real database commit or race is proved.",
+      "triage": "Deduplicate against SEC-076/079 and import as a feature-19 sibling or subfinding; no live High severity asserted. Orchestrator owns any per-candidate branch split."
+    },
+    {
+      "id": "B68-C2",
+      "state": "REPRODUCED_UNIT_PROVIDER_DOUBLED",
+      "parent_commits": ["ac5eca912d"],
+      "clause": "INV-SEC-165",
+      "site": "backend/src/auth-ceremonies/recovery-completion.service.ts:96-112,128-135",
+      "store": "backend/src/auth-ceremonies/auth-ceremony.store.ts:36-58,103-110",
+      "shape": "A credential-changing alias claims only the individual artifact, so issuing another link while the first is inside the provider admits a second completion for the same account and purpose.",
+      "test": "backend/src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts",
+      "expected_failed_tests": 2,
+      "expected_passed_controls": 3,
+      "observed": "Both recovery and setup admit a second provider call while the first call is held at a deterministic barrier.",
+      "containment": "The real legacy completion service runs over the existing MemoryCeremonyStore and SandboxProvider. The shipped legacy provider binding is UnavailableIdentityProvider. No HTTP release admission, real provider or PostgreSQL exclusion proof is claimed.",
+      "triage": "Import as the auth_ceremonies sibling of the B68 bff_ceremony_links fix, not as a failed retest of that fixed store. Orchestrator owns any per-candidate branch split."
+    }
+  ]
+}

@@ -42,7 +42,14 @@ export class LmsForumLifecycleService {
     dto: LmsForumTransitionDto,
   ) {
     return requireAppliedSchema(FEATURE, LMS_FORUM_LIFECYCLE_MIGRATION, () =>
-      applyForumTransition(this.prisma, this.grants, actor, transition, forumId, dto),
+      applyForumTransition(
+        this.prisma,
+        this.grants,
+        actor,
+        transition,
+        forumId,
+        dto,
+      ),
     );
   }
 

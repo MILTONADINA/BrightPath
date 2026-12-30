@@ -28,59 +28,129 @@ interface SourceFacts {
   isCurrent: boolean;
 }
 
-async function timesheetSource(deps: WorkLeaveFullDeps, tenantId: string, staff: ScopedStaff, versionId: string): Promise<SourceFacts> {
+async function timesheetSource(
+  deps: WorkLeaveFullDeps,
+  tenantId: string,
+  staff: ScopedStaff,
+  versionId: string,
+): Promise<SourceFacts> {
   const version = await deps.prisma.timesheet_versions.findFirst({
-    where: { id: versionId, tenant_id: tenantId, organization_id: staff.organization_id },
+    where: {
+      id: versionId,
+      tenant_id: tenantId,
+      organization_id: staff.organization_id,
+    },
     select: { timesheet_id: true, version: true, state: true },
   });
   if (!version) throw notFound();
   const sheet = await deps.prisma.timesheets.findFirst({
-    where: { id: version.timesheet_id, tenant_id: tenantId, organization_id: staff.organization_id, staff_id: staff.id },
+    where: {
+      id: version.timesheet_id,
+      tenant_id: tenantId,
+      organization_id: staff.organization_id,
+      staff_id: staff.id,
+    },
     select: { current_version: true },
   });
   if (!sheet) throw notFound();
-  return { state: version.state, isCurrent: sheet.current_version === version.version };
+  return {
+    state: version.state,
+    isCurrent: sheet.current_version === version.version,
+  };
 }
 
-async function leaveSource(deps: WorkLeaveFullDeps, tenantId: string, staff: ScopedStaff, decisionId: string): Promise<SourceFacts> {
+async function leaveSource(
+  deps: WorkLeaveFullDeps,
+  tenantId: string,
+  staff: ScopedStaff,
+  decisionId: string,
+): Promise<SourceFacts> {
   const decision = await deps.prisma.leave_decisions.findFirst({
-    where: { id: decisionId, tenant_id: tenantId, organization_id: staff.organization_id },
+    where: {
+      id: decisionId,
+      tenant_id: tenantId,
+      organization_id: staff.organization_id,
+    },
     select: { leave_request_id: true, request_version: true, outcome: true },
   });
   if (!decision) throw notFound();
   const request = await deps.prisma.leave_requests.findFirst({
-    where: { id: decision.leave_request_id, tenant_id: tenantId, organization_id: staff.organization_id, staff_id: staff.id },
+    where: {
+      id: decision.leave_request_id,
+      tenant_id: tenantId,
+      organization_id: staff.organization_id,
+      staff_id: staff.id,
+    },
     select: { version: true },
   });
   if (!request) throw notFound();
   // A decision moves the request from version v to v+1; any later change
   // (cancellation, appeal decision) makes this decision non-current.
-  return { state: decision.outcome, isCurrent: request.version === decision.request_version + 1 };
+  return {
+    state: decision.outcome,
+    isCurrent: request.version === decision.request_version + 1,
+  };
 }
 
-export async function admitPayrollTimeInput(deps: WorkLeaveFullDeps, actor: WorkLeaveActor, body: WorkLeavePayrollTimeInputDto) {
+export async function admitPayrollTimeInput(
+  deps: WorkLeaveFullDeps,
+  actor: WorkLeaveActor,
+  body: WorkLeavePayrollTimeInputDto,
+) {
   const scope = await requireGrant(deps, actor, CAP.PAYROLL_INPUT_ADMIT);
-  const staff = await findStaffInScope(deps.prisma, actor.tenantId, body.staff_id, scope);
+  const staff = await findStaffInScope(
+    deps.prisma,
+    actor.tenantId,
+    body.staff_id,
+    scope,
+  );
   const digest = requestDigest(body);
-  const prior = await deps.prisma.payroll_time_inputs.findFirst({ where: { tenant_id: actor.tenantId, intent_id: body.intent_id } });
+  const prior = await deps.prisma.payroll_time_inputs.findFirst({
+    where: { tenant_id: actor.tenantId, intent_id: body.intent_id },
+  });
   if (prior) {
     assertSameDigest(prior.request_digest, digest);
     return prior;
   }
-  const cohort = await deps.ports.payroll.cohort(actor.tenantId, body.cohort_id);
-  if (cohort && cohort.organization_id !== staff.organization_id) throw notFound();
+  const cohort = await deps.ports.payroll.cohort(
+    actor.tenantId,
+    body.cohort_id,
+  );
+  if (cohort && cohort.organization_id !== staff.organization_id)
+    throw notFound();
   const source =
     body.source_kind === 'TIMESHEET'
-      ? await timesheetSource(deps, actor.tenantId, staff, body.source_timesheet_version_id as string)
-      : await leaveSource(deps, actor.tenantId, staff, body.source_leave_decision_id as string);
-  const base = { tenant_id: actor.tenantId, organization_id: staff.organization_id, staff_id: staff.id };
+      ? await timesheetSource(
+          deps,
+          actor.tenantId,
+          staff,
+          body.source_timesheet_version_id as string,
+        )
+      : await leaveSource(
+          deps,
+          actor.tenantId,
+          staff,
+          body.source_leave_decision_id as string,
+        );
+  const base = {
+    tenant_id: actor.tenantId,
+    organization_id: staff.organization_id,
+    staff_id: staff.id,
+  };
   const existing = await deps.prisma.payroll_time_inputs.findFirst({
-    where: { ...base, cohort_id: body.cohort_id, source_kind: body.source_kind },
+    where: {
+      ...base,
+      cohort_id: body.cohort_id,
+      source_kind: body.source_kind,
+    },
     orderBy: { created_at: 'desc' },
     select: { id: true },
   });
   if (body.adjusts_id) {
-    const target = await deps.prisma.payroll_time_inputs.findFirst({ where: { ...base, id: body.adjusts_id }, select: { id: true } });
+    const target = await deps.prisma.payroll_time_inputs.findFirst({
+      where: { ...base, id: body.adjusts_id },
+      select: { id: true },
+    });
     if (!target) throw notFound();
   }
   const verdict = payrollAdmission({
@@ -97,8 +167,14 @@ export async function admitPayrollTimeInput(deps: WorkLeaveFullDeps, actor: Work
         ...base,
         cohort_id: body.cohort_id,
         source_kind: body.source_kind,
-        source_timesheet_version_id: body.source_kind === 'TIMESHEET' ? (body.source_timesheet_version_id ?? null) : null,
-        source_leave_decision_id: body.source_kind === 'LEAVE' ? (body.source_leave_decision_id ?? null) : null,
+        source_timesheet_version_id:
+          body.source_kind === 'TIMESHEET'
+            ? (body.source_timesheet_version_id ?? null)
+            : null,
+        source_leave_decision_id:
+          body.source_kind === 'LEAVE'
+            ? (body.source_leave_decision_id ?? null)
+            : null,
         adjusts_id: body.adjusts_id ?? null,
         admitted_by: actor.actorUserId,
         intent_id: body.intent_id,
@@ -106,7 +182,16 @@ export async function admitPayrollTimeInput(deps: WorkLeaveFullDeps, actor: Work
       },
     });
     await deps.audit.logAwait(
-      { tenantId: actor.tenantId, userId: actor.actorUserId, action: 'CREATE', resourceType: body.adjusts_id ? 'payroll.input.adjusted' : 'payroll.input.admitted', resourceId: row.id, schoolId: staff.organization_id },
+      {
+        tenantId: actor.tenantId,
+        userId: actor.actorUserId,
+        action: 'CREATE',
+        resourceType: body.adjusts_id
+          ? 'payroll.input.adjusted'
+          : 'payroll.input.admitted',
+        resourceId: row.id,
+        schoolId: staff.organization_id,
+      },
       { tx },
     );
     return row;

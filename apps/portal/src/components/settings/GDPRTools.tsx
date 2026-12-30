@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createJsonBlob } from '@/lib/exports/portal-export';
 import Box from "@mui/material/Box";
 import DeleteIcon from "@mui/icons-material/Delete";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -59,13 +60,7 @@ export function GDPRTools() {
       return exportTenantBackup();
     },
     onSuccess: (data) => {
-      const blob = new Blob([JSON.stringify(data, null, 2)], {
-        type: "application/json",
-      });
-      downloadBlob(
-        blob,
-        `data-export-${downloadDayLabel()}.json`
-      );
+      downloadBlob(createJsonBlob(data), `data-export-${downloadDayLabel()}.json`);
       toast.success("Data exported successfully");
     },
     onError: (error: Error) => {

@@ -1,0 +1,322 @@
+{
+  "verdict": "PARTIAL",
+  "scope_limit": "This commit closes the form families below, not every mapped screen or every enabled form. The separate direct-source census is a starting inventory, not transitive conformance or release admission.",
+  "parts": [
+    {
+      "name": "staff invitations",
+      "confirmed_before": "apps/portal/src/components/identity/InviteStaffForm.tsx:94-99 (initial checkout)",
+      "changed": "Register the full draft including school/access choices with the existing shared guard. A server-confirmed boolean acknowledges only the submitted snapshot. Keep the existing void hook entry point for callers; the page uses the explicit receipt-returning entry point."
+    },
+    {
+      "name": "grade moderation and approval",
+      "confirmed_before": "apps/portal/src/components/grades/lifecycle-review/ModerationForm.tsx:35-39; ApprovalDecisionForm.tsx:31-34 (initial checkout)",
+      "changed": "Register conflict/outcome/note/reason drafts, retain dirty state on refusal, acknowledge only server receipts, and guard review-queue pagination."
+    },
+    {
+      "name": "grade correction and withdrawal dialogs",
+      "confirmed_before": "apps/portal/src/components/grades/lifecycle-publication/CorrectGradeDialog.tsx:43-61,83,135; WithdrawGradeDialog.tsx:42-60,84,135 (initial checkout)",
+      "changed": "Use the existing shared registration and guarded leave for Close, Escape/backdrop, and route/unload protection. Pending and indeterminate attempts stay guarded; a confirmed receipt releases the registration."
+    },
+    {
+      "name": "assessment policy and definition",
+      "confirmed_before": "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:50-55,83-84; AssessmentDefinitionForm.tsx:44-50,82 (initial checkout)",
+      "changed": "Register drafts with the existing guard. Do not clear newer values when an older save completes. Guard subject/cohort and period replacements that reset dependent selections."
+    },
+    {
+      "name": "enrolment prerequisite policy",
+      "confirmed_before": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:46-52 (initial checkout)",
+      "changed": "Register kinds input, guard pending requests, and acknowledge the sent text only after a draft receipt."
+    },
+    {
+      "name": "learner withdrawal",
+      "confirmed_before": "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPanel.tsx:48-55 (initial checkout)",
+      "changed": "Register date/reason values, include pending/unconfirmed states, release after the recorded withdrawal receipt."
+    },
+    {
+      "name": "payment reversal request",
+      "confirmed_before": "apps/portal/src/pages/finance/collection/ReversalRequestForm.tsx:36-38 (initial checkout)",
+      "changed": "Register all fields against the initial/acknowledged snapshot, including pending/indeterminate requests."
+    },
+    {
+      "name": "automated accessibility",
+      "confirmed_before": "apps/portal/src/tests/a11y/ contained no direct page imports for the newly tested identity, assessment policy/definition, withdrawal and reversal surfaces; see scope census for per-route direct references. Review/publication coverage here is explicitly panel/dialog scope.",
+      "changed": "Add WCAG A/AA axe, keyboard reachability and focus checks for the identity page and its empty/loading/denied/offline states, assessment policy and definition forms, grade review panels and publication dialogs with nested warning, withdrawal route body and reversal page. Shared DashboardLayout is replaced only in the withdrawal route-body check; no shell claim is made."
+    },
+    {
+      "name": "already registered families",
+      "already_built_by": "6a0705bbc9",
+      "confirmed_at": [
+        "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:84",
+        "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:65",
+        "apps/portal/src/pages/admin/role-grants/GrantIssueDialog.tsx:42",
+        "apps/portal/src/pages/finance/adjustments/RecordSettlementPage.tsx:51",
+        "apps/portal/src/pages/finance/collection/use-versioned-collection-editor.ts:25"
+      ],
+      "changed": "Skipped these existing registrations; no blanket claim for their siblings."
+    }
+  ],
+  "tests": [
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/grade-review-forms.test.tsx --maxWorkers=2",
+      "runs": [
+        {
+          "phase": "before",
+          "result_line": "      Tests  4 failed | 2 passed (6)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/invitation-form.test.tsx --maxWorkers=2",
+      "runs": [
+        {
+          "phase": "before",
+          "result_line": "      Tests  4 failed | 1 passed (5)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/grade-publication-dialogs.test.tsx --maxWorkers=2",
+      "runs": [
+        {
+          "phase": "before",
+          "result_line": "      Tests  4 failed | 2 passed (6)",
+          "note": "Also exposed a queued mock receipt leaking between cases; isolated with mockReset."
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/academic-forms.test.tsx --maxWorkers=2",
+      "runs": [
+        {
+          "phase": "before",
+          "result_line": "      Tests  4 failed | 2 passed (6)",
+          "note": "Definition fixture initially had the wrong periods shape; corrected from the source type before its separate failing-first run."
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/academic-forms.test.tsx --maxWorkers=2 -t 'assessment definition draft'",
+      "runs": [
+        {
+          "phase": "before with corrected fixture",
+          "result_line": "      Tests  1 failed | 1 passed | 4 skipped (6)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/withdrawal-and-reversal.test.tsx --maxWorkers=2",
+      "runs": [
+        {
+          "phase": "before",
+          "result_line": "      Tests  3 failed | 1 passed (4)",
+          "note": "Withdrawal query initially used the help text rather than the actual label; corrected before its separate failing-first run."
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/withdrawal-and-reversal.test.tsx --maxWorkers=2 -t 'learner withdrawal'",
+      "runs": [
+        {
+          "phase": "before with corrected label",
+          "result_line": "      Tests  1 failed | 1 passed | 2 skipped (4)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input --maxWorkers=2",
+      "runs": [
+        {
+          "phase": "mutation",
+          "mutation": "Disable new dirty registrations in the shared snapshot adapter, assessment forms and grade dialogs; remove Next guarded-leave interception.",
+          "result_line": "      Tests  22 failed | 11 passed (33)"
+        },
+        {
+          "phase": "restored, first run",
+          "result_line": "      Tests  5 failed | 28 passed (33)",
+          "note": "All remaining failures were test interactions during the real MUI exit animation. The mock reset and an explicit wait for warning removal fixed the tests; assertions were retained."
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/grade-review-forms.test.tsx src/tests/unsaved-input/grade-publication-dialogs.test.tsx src/tests/unsaved-input/review-queue-replacement.test.tsx --maxWorkers=2 -t 'warns on navigation|guards dirty Close|does not replace'",
+      "runs": [
+        {
+          "phase": "restored focused verification of the five remaining cases",
+          "result_line": "      Tests  5 passed | 11 skipped (16)",
+          "last_line": "   Duration  7.24s (transform 673ms, setup 977ms, import 2.99s, tests 4.51s, environment 2.02s)",
+          "note": "Only the previously failing cases were rerun; selectors account for skipped cases, no test was marked skip."
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-academic.a11y.test.tsx --maxWorkers=2",
+      "runs": [
+        {
+          "phase": "pass",
+          "result_line": "      Tests  6 passed (6)",
+          "last_line": "   Duration  14.48s (transform 1.16s, setup 692ms, import 3.17s, tests 8.80s, environment 1.53s)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-identity.a11y.test.tsx --maxWorkers=2",
+      "runs": [
+        {
+          "phase": "mutation",
+          "mutation": "Remove the email label in InviteStaffForm.",
+          "result_line": "      Tests  1 failed | 4 passed (5)",
+          "violation_line": "\"Form elements must have labels (label)\""
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-identity.a11y.test.tsx src/tests/a11y/first-school-withdrawal-reversal.a11y.test.tsx --maxWorkers=2",
+      "runs": [
+        {
+          "phase": "restored identity plus new withdrawal/reversal checks",
+          "result_line": "      Tests  7 passed (7)",
+          "last_line": "   Duration  8.91s (transform 2.14s, setup 1.25s, import 6.45s, tests 6.78s, environment 1.92s)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage --maxWorkers=2 src/pages/academic/AssessmentDefinitionForm.test.tsx src/pages/academic/AssessmentPolicyManager.test.tsx src/pages/academic/EnrolmentPolicyPanel.test.tsx src/pages/finance/collection/ReversalRequestForm.g52-commit-receipt.test.tsx src/pages/identity/__tests__/useInviteStaff.reissue.test.tsx src/pages/identity/__tests__/useInviteStaff.link-state.test.tsx src/pages/identity/__tests__/BP-INVITATION-ISSUE-001.AC-005.degraded.test.tsx src/components/identity/__tests__/identity-FR-007.test.tsx src/tests/domain-persistence/US-14.5.withdraw-learner.test.tsx src/tests/pages/grades/fr-007.grade-moderation.test.tsx src/tests/pages/grades/fr-008.grade-approval.test.tsx src/tests/pages/grades/fr-010.grade-correction.test.tsx src/tests/pages/grades/fr-011.grade-withdrawal.test.tsx src/tests/pages/grades/us-01.7.grade-moderation.test.tsx src/tests/pages/grades/us-01.8.grade-approval.test.tsx src/tests/pages/grades/us-01.10.grade-correction.test.tsx src/tests/pages/grades/us-01.11.grade-withdrawal.test.tsx src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx",
+      "runs": [
+        {
+          "phase": "regression",
+          "result_line": "      Tests  14 failed | 135 passed (149)",
+          "note": "Own regression: changing the legacy void submit to return a promise caused unawaited act scopes in hook tests. Kept that entry point void and added explicit submitConfirmed for the page."
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage --maxWorkers=2 src/pages/identity/__tests__/useInviteStaff.link-state.test.tsx src/pages/identity/__tests__/BP-INVITATION-ISSUE-001.AC-005.degraded.test.tsx src/pages/identity/__tests__/BP-ACCOUNT-MULTITENANT-001.invitations-grant-school.test.tsx",
+      "runs": [
+        {
+          "phase": "regression repaired plus updated page mock",
+          "result_line": "      Tests  16 passed (16)",
+          "last_line": "   Duration  4.14s (transform 854ms, setup 617ms, import 2.00s, tests 2.11s, environment 1.39s)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/invitation-receipt.test.tsx --maxWorkers=2",
+      "runs": [
+        {
+          "phase": "mutation",
+          "mutation": "Revert the page to its legacy void submit callback.",
+          "result_line": "      Tests  2 failed (2)"
+        },
+        {
+          "phase": "restored transport handoff",
+          "result_line": "      Tests  2 passed (2)",
+          "last_line": "   Duration  2.67s (transform 494ms, setup 243ms, import 857ms, tests 790ms, environment 511ms)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal typecheck",
+      "runs": [
+        {
+          "phase": "initial",
+          "result_line": "portal typecheck: 1 errors (baseline 0, syntax-class 0)",
+          "note": "Own new exported helper required an explicit portable RenderResult return type."
+        }
+      ]
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal typecheck",
+      "runs": [
+        {
+          "phase": "repaired final",
+          "result_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+          "last_line": "PASS"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 node scripts/check-backend-jest-mount-scope.mjs",
+      "result_line": "PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "command": "nice -n 10 node --test scripts/script-tests-registered.test.mjs",
+      "result_line": "\u2139 pass 15",
+      "last_line": "\u2139 duration_ms 314.162584"
+    }
+  ],
+  "catalogue_entries_needed": [],
+  "regen_needed": [],
+  "baseline_changes_needed": [],
+  "follow_ups": [
+    {
+      "owner_boundary": "other active jobs, do not modify here",
+      "paths": [
+        "apps/portal/src/pages/attendance/**",
+        "apps/portal/src/components/attendance/**",
+        "apps/portal/src/components/grades/lifecycle-entry/**",
+        "apps/portal/src/pages/grades/GradeEntry*",
+        "apps/portal/src/pages/platform/BackupRestore*",
+        "apps/portal/src/components/corrections/**",
+        "apps/portal/src/pages/communication/**",
+        "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts"
+      ],
+      "reason": "Explicit task exclusion; guard and accessibility closure must be reconciled on the assembled branch."
+    },
+    {
+      "owner_boundary": "raw-id replacement job",
+      "forms": [
+        "calendar",
+        "cohort",
+        "assignment",
+        "settlement"
+      ],
+      "reason": "Explicitly reserved; no edits in these forms here."
+    },
+    {
+      "owner_boundary": "remaining in-lane work, not implemented in this commit",
+      "forms": [
+        "platform grants",
+        "operator tenant provisioning",
+        "tenant restriction/lift",
+        "subscription activation and other admitted lifecycle actions",
+        "roster grid, paste buffer, supersede dialog and context replacement",
+        "locale level/subject version forms",
+        "correction source and both correction decision forms",
+        "principal session-revoke panel",
+        "assessment-definition change dialog",
+        "grade-manager scale/GPA and any enabled appeal/context replacement siblings"
+      ],
+      "reason": "These are not covered by the new registrations. Source-reviewed candidates include the historical open inventory and direct-page census; activation and transitive form closure still need review."
+    },
+    {
+      "owner_boundary": "remaining accessibility work",
+      "inventory": "docs/evidence/portal-unsaved-a11y-scope-20261221.json: missing_direct_a11y_screen_references",
+      "reason": "Every listed route lacks a direct page reference in the scanned a11y tests. Panel tests in this commit do not silently turn those routes into whole-screen coverage. Remaining screens require real tests and state coverage, not import-only claims."
+    },
+    {
+      "owner_boundary": "out of lane: apps/portal/e2e/list-a-unsaved-input.ts",
+      "reason": "Add real-browser dirty/clean reload, close, history and sign-out checks for each newly guarded family. Existing journeys cover only onboarding/fee drafts; jsdom event cancellation is not native browser proof."
+    }
+  ],
+  "unrun": [
+    {
+      "command": "pnpm --filter @brightpath/portal exec playwright test e2e/list-a-learners.spec.ts e2e/list-a-finance.spec.ts --workers=2 -g 'list A unsaved input journeys'",
+      "reason": "Browser/real local stack forbidden in this lane. Existing scenarios do not cover the new families; extend in the e2e owner lane."
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y --maxWorkers=2",
+      "reason": "Only the three named new a11y files were run, not the whole accessibility suite. Use pnpm exec vitest to avoid the pnpm shorthand option-parsing anomaly noted below."
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal build",
+      "reason": "Not run; typecheck and named runtime tests only. No production-build claim."
+    }
+  ],
+  "verification_limits": [
+    "No full portal suite, backend suite, browser/device/manual screen reader, deployment, release-readiness or live-service claim.",
+    "Axe in jsdom reports unavailable HTMLCanvasElement.getContext; no axe rule or threshold was disabled. Real rendered contrast and scaling still require a browser.",
+    "No existing assertion, floor, baseline, ratchet, inventory or generated contract was changed.",
+    "The evidence JSON direct-source scan is partial by construction; it is not an exhaustive transitive form inventory."
+  ],
+  "invariant_changes": []
+}

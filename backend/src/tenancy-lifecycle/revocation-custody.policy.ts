@@ -44,7 +44,12 @@ export interface CustodyDecision {
   policyRef: string | null;
 }
 
-const CACHED_ACTIONS: readonly string[] = ['lock', 'quarantine', 'export', 'purge'];
+const CACHED_ACTIONS: readonly string[] = [
+  'lock',
+  'quarantine',
+  'export',
+  'purge',
+];
 const INTENT_ACTIONS: readonly string[] = ['quarantine', 'export', 'purge'];
 
 function policyInForce(
@@ -53,12 +58,17 @@ function policyInForce(
   now: Date,
 ): policy is CustodyPolicyRow {
   if (!policy) return false;
-  if (typeof policy.approved_ref !== 'string' || policy.approved_ref.trim() === '') return false;
+  if (
+    typeof policy.approved_ref !== 'string' ||
+    policy.approved_ref.trim() === ''
+  )
+    return false;
   if (policy.data_class !== subject.dataClass) return false;
   if (!CACHED_ACTIONS.includes(policy.cached_data_action)) return false;
   if (!INTENT_ACTIONS.includes(policy.unsynced_intent_action)) return false;
   if (policy.valid_from.getTime() > now.getTime()) return false;
-  if (policy.valid_to && policy.valid_to.getTime() <= now.getTime()) return false;
+  if (policy.valid_to && policy.valid_to.getTime() <= now.getTime())
+    return false;
   return true;
 }
 
@@ -77,7 +87,9 @@ export function decideRevocationCustody(
   }
   return {
     cachedData: policy.cached_data_action,
-    unsyncedIntent: subject.hasUnsyncedIntent ? policy.unsynced_intent_action : null,
+    unsyncedIntent: subject.hasUnsyncedIntent
+      ? policy.unsynced_intent_action
+      : null,
     policyRef: policy.policy_ref,
   };
 }
@@ -85,7 +97,10 @@ export function decideRevocationCustody(
 /** Where approved custody policy rows come from; none exist yet (open question). */
 export const CUSTODY_POLICY_SOURCE = Symbol('CUSTODY_POLICY_SOURCE');
 export interface CustodyPolicySourcePort {
-  policyFor(tenantId: string, dataClass: string): Promise<CustodyPolicyRow | null>;
+  policyFor(
+    tenantId: string,
+    dataClass: string,
+  ): Promise<CustodyPolicyRow | null>;
 }
 @Injectable()
 export class NoCustodyPolicy implements CustodyPolicySourcePort {
@@ -97,7 +112,11 @@ export class NoCustodyPolicy implements CustodyPolicySourcePort {
 /** Separate grant for the exceptional export/purge paths (deny-all default). */
 export const CUSTODY_EXCEPTION_GRANTS = Symbol('CUSTODY_EXCEPTION_GRANTS');
 export interface CustodyExceptionGrantPort {
-  isGranted(actorUserId: string, tenantId: string, action: 'export' | 'purge'): Promise<boolean>;
+  isGranted(
+    actorUserId: string,
+    tenantId: string,
+    action: 'export' | 'purge',
+  ): Promise<boolean>;
 }
 @Injectable()
 export class DenyAllCustodyExceptionGrants implements CustodyExceptionGrantPort {
@@ -124,19 +143,29 @@ export async function authorizeCustodyAction(
   grants: CustodyExceptionGrantPort,
   subject: CustodySubject,
   decision: CustodyDecision,
-  requested: { action: CachedDataAction | UnsyncedIntentAction; target: 'cached_data' | 'unsynced_intent' },
+  requested: {
+    action: CachedDataAction | UnsyncedIntentAction;
+    target: 'cached_data' | 'unsynced_intent';
+  },
   actor: { userId: string; tenantId: string | null | undefined } | null,
 ): Promise<void> {
-  const decided = requested.target === 'cached_data' ? decision.cachedData : decision.unsyncedIntent;
-  if (decided === null || decided !== requested.action) throw denied('not_decided');
+  const decided =
+    requested.target === 'cached_data'
+      ? decision.cachedData
+      : decision.unsyncedIntent;
+  if (decided === null || decided !== requested.action)
+    throw denied('not_decided');
   if (requested.action === 'lock' || requested.action === 'quarantine') return;
   if (decision.policyRef === null) throw denied('no_policy');
   if (!actor) throw denied('no_actor');
-  if (actor.userId === subject.revokedPrincipalId) throw denied('revoked_actor');
+  if (actor.userId === subject.revokedPrincipalId)
+    throw denied('revoked_actor');
   if (!actor.tenantId || actor.tenantId !== subject.tenantId) {
     throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
   }
-  if (!(await grants.isGranted(actor.userId, subject.tenantId, requested.action))) {
+  if (
+    !(await grants.isGranted(actor.userId, subject.tenantId, requested.action))
+  ) {
     throw denied('not_granted');
   }
 }
@@ -151,9 +180,17 @@ export const ALL_CUSTODY_DATA_CLASSES = '*';
  * by RevocationCustodyService.decide. Unsynced intent is unknown on the server
  * at revocation time, so it is assumed present (quarantine, never dropped).
  */
-export function revocationCustodyAuditFact(tenantId: string, revokedPrincipalId: string) {
+export function revocationCustodyAuditFact(
+  tenantId: string,
+  revokedPrincipalId: string,
+) {
   const decision = decideRevocationCustody(
-    { tenantId, revokedPrincipalId, dataClass: ALL_CUSTODY_DATA_CLASSES, hasUnsyncedIntent: true },
+    {
+      tenantId,
+      revokedPrincipalId,
+      dataClass: ALL_CUSTODY_DATA_CLASSES,
+      hasUnsyncedIntent: true,
+    },
     null,
   );
   return {

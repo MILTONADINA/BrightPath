@@ -1,4 +1,6 @@
 // Feature 62 anchor imports (FR-006 BP-BLUEPRINT-0498-001; D3).
+import { expectRefusal } from '../auth/refusal-proof.spec-helper';
+import { ForbiddenException } from '@nestjs/common';
 import * as rules62 from '../institution-rules/institution-rules.spec-fixture';
 import {
   assertCompetencyUsableForNewAssessment,
@@ -86,6 +88,9 @@ describe('TvetService', () => {
     attachment_placements: {
       count: jest.fn(),
     },
+    tvet_placement_record_versions: {
+      count: jest.fn().mockResolvedValue(0),
+    },
     programs: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -156,10 +161,6 @@ describe('TvetService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   // FR-014 / FR-009 (feature-91): legacy in-place unit and assessment writes
@@ -1635,9 +1636,14 @@ describe('TvetService', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('getStudentCompetencyProgress — branch edge cases', async () => {
-    try {
-      await (service as any).getStudentCompetencyProgress();
-    } catch (_) {}
+    // No caller scope, tenant or student: the target check refuses before any
+    // competency unit or assessment is read.
+    await expectRefusal(
+      { mockPrismaService },
+      () => service.getStudentCompetencyProgress('', ''),
+      ForbiddenException,
+      'Cannot resolve the caller organization scope',
+    );
   });
 
   describe('updateCompetencyAssessment — null theory_result fallback', () => {

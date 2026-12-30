@@ -190,5 +190,6 @@ describe('assessment edit/release compare-and-set', () => {
  * and asserts every sentence of its Gherkin scenario.
  */
 describe('BPB-LMS-QUIZ-MODEL D3 server primitives', () => {
-  it('BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version', () => ac0647(serviceDriver));
+  it('BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version', () =>
+    ac0647(serviceDriver));
 });

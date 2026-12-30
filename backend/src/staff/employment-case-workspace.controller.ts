@@ -45,10 +45,15 @@ export class EmploymentCaseWorkspaceController {
 
   @Get('employment-complaints/mine')
   @SkipRoles()
-  @ApiOperation({ summary: "The caller's own complaints: status only, at most 100 per page" })
+  @ApiOperation({
+    summary: "The caller's own complaints: status only, at most 100 per page",
+  })
   @ApiOkResponse({ type: EmploymentCaseStatusPageDto })
   @ApiResponse({ status: 400, description: 'Invalid pagination' })
-  mine(@Query() query: EmploymentCaseWorkspacePageQueryDto, @Req() req: RoleScopedRequest) {
+  mine(
+    @Query() query: EmploymentCaseWorkspacePageQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     return this.cases.mine(
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
@@ -59,11 +64,17 @@ export class EmploymentCaseWorkspaceController {
   @Get('employment-complaints/:id/workspace')
   @SkipRoles()
   @ApiOperation({
-    summary: "Case workspace filtered by the caller's current case role; conflict-checked at read",
+    summary:
+      "Case workspace filtered by the caller's current case role; conflict-checked at read",
   })
   @ApiOkResponse({ type: EmploymentCaseWorkspaceDto })
-  @ApiNotFoundResponse({ description: 'No current case role, conflicted, or case not found' })
-  workspace(@Param('id', ParseUUIDPipe) id: string, @Req() req: RoleScopedRequest) {
+  @ApiNotFoundResponse({
+    description: 'No current case role, conflicted, or case not found',
+  })
+  workspace(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleScopedRequest,
+  ) {
     return this.cases.workspace(
       id,
       requireTenantId(req.user?.tenant_id),
@@ -79,7 +90,9 @@ export class EmploymentCaseWorkspaceController {
   })
   @ApiOkResponse({ type: EmploymentCaseEvidencePageDto })
   @ApiResponse({ status: 400, description: 'Invalid pagination' })
-  @ApiNotFoundResponse({ description: 'No case role or subject relationship, or case not found' })
+  @ApiNotFoundResponse({
+    description: 'No case role or subject relationship, or case not found',
+  })
   evidence(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: EmploymentCaseWorkspacePageQueryDto,

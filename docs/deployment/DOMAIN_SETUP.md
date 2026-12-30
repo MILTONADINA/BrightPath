@@ -22,9 +22,11 @@
 3. DNS: Add CNAME record:
    - Host: `app`
    - Value: `cname.vercel-dns.com`
-4. Update Vercel env var:
-   - `VITE_API_BASE_URL` = `https://brightpath-backend-delta.vercel.app`
-5. Redeploy portal
+4. Record the approved backend HTTPS origin as deployment-day `BACKEND_ORIGIN`
+   and export it in the deployment shell (no `/api` suffix).
+5. Generate configuration and deploy with `--local-config` using
+   `docs/deployment/DEPLOYMENT_GUIDE.md` section 5.2. Do not submit the template
+   directly or interpolate it in the build command.
 
 ## 3. brightpath-backend-delta.vercel.app → Backend (Vercel)
 
@@ -41,8 +43,10 @@
 
 After all domains are live:
 - Backend `FRONTEND_URL` → `https://bright-path-ten.vercel.app`
-- Portal CSP `connect-src` → add `https://brightpath-backend-delta.vercel.app`
-- Portal `VITE_API_URL` → `https://brightpath-backend-delta.vercel.app/api/v1`
+- Portal browser calls remain relative `/api/v1`; no public backend URL setting
+- Regenerate routing with `BACKEND_ORIGIN` and run deployment guide section 5.4.
+  Expected: `PASS: same-origin API returns JSON, not the SPA`. Stop promotion on
+  failure; do not bypass BFF or widen CSP to repair routing.
 
 ## 5. Flutter App Update
 

@@ -20,10 +20,8 @@ part 'attendance_policy_controller_create_draft201_response.g.dart';
 @BuiltValue()
 abstract class AttendancePolicyControllerCreateDraft201Response
     implements
-        Built<
-          AttendancePolicyControllerCreateDraft201Response,
-          AttendancePolicyControllerCreateDraft201ResponseBuilder
-        > {
+        Built<AttendancePolicyControllerCreateDraft201Response,
+            AttendancePolicyControllerCreateDraft201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AttendancePolicyControllerCreateDraft201Response
 
   AttendancePolicyControllerCreateDraft201Response._();
 
-  factory AttendancePolicyControllerCreateDraft201Response([
-    void updates(AttendancePolicyControllerCreateDraft201ResponseBuilder b),
-  ]) = _$AttendancePolicyControllerCreateDraft201Response;
+  factory AttendancePolicyControllerCreateDraft201Response(
+          [void updates(
+              AttendancePolicyControllerCreateDraft201ResponseBuilder b)]) =
+      _$AttendancePolicyControllerCreateDraft201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AttendancePolicyControllerCreateDraft201ResponseBuilder b,
-  ) => b;
+          AttendancePolicyControllerCreateDraft201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AttendancePolicyControllerCreateDraft201Response>
-  get serializer =>
-      _$AttendancePolicyControllerCreateDraft201ResponseSerializer();
+      get serializer =>
+          _$AttendancePolicyControllerCreateDraft201ResponseSerializer();
 }
 
 class _$AttendancePolicyControllerCreateDraft201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AttendancePolicyControllerCreateDraft201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AttendancePolicyControllerCreateDraft201Response,
-    _$AttendancePolicyControllerCreateDraft201Response,
+    _$AttendancePolicyControllerCreateDraft201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AttendancePolicyControllerCreateDraft201ResponseSerializer
     AttendancePolicyControllerCreateDraft201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

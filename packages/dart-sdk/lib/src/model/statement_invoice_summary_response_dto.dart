@@ -16,10 +16,8 @@ part 'statement_invoice_summary_response_dto.g.dart';
 @BuiltValue()
 abstract class StatementInvoiceSummaryResponseDto
     implements
-        Built<
-          StatementInvoiceSummaryResponseDto,
-          StatementInvoiceSummaryResponseDtoBuilder
-        > {
+        Built<StatementInvoiceSummaryResponseDto,
+            StatementInvoiceSummaryResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -28,9 +26,9 @@ abstract class StatementInvoiceSummaryResponseDto
 
   StatementInvoiceSummaryResponseDto._();
 
-  factory StatementInvoiceSummaryResponseDto([
-    void updates(StatementInvoiceSummaryResponseDtoBuilder b),
-  ]) = _$StatementInvoiceSummaryResponseDto;
+  factory StatementInvoiceSummaryResponseDto(
+          [void updates(StatementInvoiceSummaryResponseDtoBuilder b)]) =
+      _$StatementInvoiceSummaryResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StatementInvoiceSummaryResponseDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$StatementInvoiceSummaryResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StatementInvoiceSummaryResponseDto,
-    _$StatementInvoiceSummaryResponseDto,
+    _$StatementInvoiceSummaryResponseDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$StatementInvoiceSummaryResponseDtoSerializer
     StatementInvoiceSummaryResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -2,9 +2,16 @@ import { Prisma } from '@prisma/client';
 import { CounselingCaseOpenService } from './counseling-case-open.service';
 import { CounselingSupportPlanService } from './counseling-support-plan.service';
 import { CounselingSafetyActionService } from './counseling-safety-action.service';
-import { intentConflict, versionConflict } from './counseling-case-notes.helper';
+import {
+  intentConflict,
+  versionConflict,
+} from './counseling-case-notes.helper';
 
-const unique = () => new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' });
+const unique = () =>
+  new Prisma.PrismaClientKnownRequestError('dup', {
+    code: 'P2002',
+    clientVersion: 'test',
+  });
 const actor = { tenantId: 't1', actorId: 'a1' };
 const dto = {
   intent_id: 'i1',
@@ -22,38 +29,68 @@ const dto = {
 
 type Case = {
   name: string;
-  build: () => { run: () => Promise<unknown>; writer: jest.Mock; restore: () => void };
+  build: () => {
+    run: () => Promise<unknown>;
+    writer: jest.Mock;
+    restore: () => void;
+  };
   conflict: () => Error;
 };
 
-const spy = (svc: object, method: string) => jest.spyOn(svc as never, method as never) as unknown as jest.Mock;
+const spy = (svc: object, method: string) =>
+  jest.spyOn(svc as never, method as never) as unknown as jest.Mock;
 
 const cases: Case[] = [
   {
     name: 'case open',
     conflict: versionConflict,
     build: () => {
-      const svc = new CounselingCaseOpenService({} as never, {} as never, {} as never);
+      const svc = new CounselingCaseOpenService(
+        {} as never,
+        {} as never,
+        {} as never,
+      );
       const writer = spy(svc, 'writeOpen');
-      return { run: () => svc.openCase(actor, 'ref-1', dto), writer, restore: () => writer.mockRestore() };
+      return {
+        run: () => svc.openCase(actor, 'ref-1', dto),
+        writer,
+        restore: () => writer.mockRestore(),
+      };
     },
   },
   {
     name: 'support plan upsert',
     conflict: versionConflict,
     build: () => {
-      const svc = new CounselingSupportPlanService({} as never, {} as never, {} as never, {} as never);
+      const svc = new CounselingSupportPlanService(
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
       const writer = spy(svc, 'writePlan');
-      return { run: () => svc.upsertPlan(actor, 'case-1', dto), writer, restore: () => writer.mockRestore() };
+      return {
+        run: () => svc.upsertPlan(actor, 'case-1', dto),
+        writer,
+        restore: () => writer.mockRestore(),
+      };
     },
   },
   {
     name: 'safety action',
     conflict: intentConflict,
     build: () => {
-      const svc = new CounselingSafetyActionService({} as never, {} as never, {} as never);
+      const svc = new CounselingSafetyActionService(
+        {} as never,
+        {} as never,
+        {} as never,
+      );
       const writer = spy(svc, 'write');
-      return { run: () => svc.record(actor, 'case-1', dto), writer, restore: () => writer.mockRestore() };
+      return {
+        run: () => svc.record(actor, 'case-1', dto),
+        writer,
+        restore: () => writer.mockRestore(),
+      };
     },
   },
 ];

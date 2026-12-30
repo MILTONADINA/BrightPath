@@ -1,55 +1,79 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { Entitlement } from '@/lib/entitlements/entitlementsService';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+const h = vi.hoisted(() => ({
+  getTenantEntitlements: vi.fn(),
+  subscription: { status: 'active' } as { status: string } | null,
+  planCatalog: { tier_name: 'premium' } as { tier_name: string } | null,
+}));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/hooks/useEntitlements', () => ({ useEntitlements: () => ({ isLoading: false, hasEntitlement: () => true, entitlements: [] }) }));
-
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' } }) }));
+vi.mock('@/hooks/useEntitlements', () => ({
+  useEntitlements: () => ({ subscription: h.subscription, planCatalog: h.planCatalog }),
+}));
+vi.mock('@/lib/entitlements/entitlementsService', () => ({
+  getTenantEntitlements: (tenantId: string) => h.getTenantEntitlements(tenantId),
+}));
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => <button onClick={retry}>{title}</button>,
 }));
-
 vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
+  PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
 
 import EntitlementsPage from '@/pages/admin/EntitlementsPage';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = () => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={qc}><EntitlementsPage /></QueryClientProvider>);
+};
+
+const rows: Entitlement[] = [
+  { feature_key: 'sms_broadcast', is_enabled: true, limit_value: 5000 },
+  { feature_key: 'ai_reports', is_enabled: false, limit_value: null },
+];
 
 describe('EntitlementsPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<EntitlementsPage />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    h.getTenantEntitlements.mockReset();
+    h.subscription = { status: 'active' };
+    h.planCatalog = { tier_name: 'premium' };
+  });
+
+  it("reads the tenant's entitlements and lists each feature with its limit, plan and status", async () => {
+    h.getTenantEntitlements.mockResolvedValue(rows);
+    wrap();
+    expect(await screen.findByText('sms broadcast')).toBeInTheDocument();
+    expect(h.getTenantEntitlements).toHaveBeenCalledWith('t1');
+    expect(screen.getByRole('heading', { name: 'Entitlements' })).toBeInTheDocument();
+    expect(screen.getByText('2 entitlements')).toBeInTheDocument();
+    expect(screen.getByText('sms broadcast').closest('tr')).toHaveTextContent((5000).toLocaleString());
+    expect(screen.getByText('ai reports').closest('tr')).toHaveTextContent('∞');
+    expect(screen.getByText('premium')).toBeInTheDocument();
+    expect(screen.getByText('active')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('shows plan and status as unknown, with a warning, when the subscription cannot be confirmed', async () => {
+    h.getTenantEntitlements.mockResolvedValue([]);
+    h.subscription = null;
+    h.planCatalog = null;
+    wrap();
+    expect(await screen.findByText('No entitlements')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Your subscription could not be confirmed');
+    expect(screen.getAllByText('\u2014')).toHaveLength(2);
+    expect(screen.queryByText(/free/i)).toBeNull();
+  });
+
+  it('shows a retryable error instead of plan facts when the entitlements read fails', async () => {
+    h.getTenantEntitlements.mockRejectedValue(new Error('offline'));
+    wrap();
+    const err = await screen.findByRole('button', { name: 'Failed to load entitlements' });
+    expect(screen.queryByText('No entitlements')).toBeNull();
+    expect(h.getTenantEntitlements).toHaveBeenCalledTimes(1);
+    fireEvent.click(err);
+    await waitFor(() => expect(h.getTenantEntitlements).toHaveBeenCalledTimes(2));
   });
 });

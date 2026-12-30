@@ -20,10 +20,8 @@ part 'processing_restrictions_controller_check200_response.g.dart';
 @BuiltValue()
 abstract class ProcessingRestrictionsControllerCheck200Response
     implements
-        Built<
-          ProcessingRestrictionsControllerCheck200Response,
-          ProcessingRestrictionsControllerCheck200ResponseBuilder
-        > {
+        Built<ProcessingRestrictionsControllerCheck200Response,
+            ProcessingRestrictionsControllerCheck200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ProcessingRestrictionsControllerCheck200Response
 
   ProcessingRestrictionsControllerCheck200Response._();
 
-  factory ProcessingRestrictionsControllerCheck200Response([
-    void updates(ProcessingRestrictionsControllerCheck200ResponseBuilder b),
-  ]) = _$ProcessingRestrictionsControllerCheck200Response;
+  factory ProcessingRestrictionsControllerCheck200Response(
+          [void updates(
+              ProcessingRestrictionsControllerCheck200ResponseBuilder b)]) =
+      _$ProcessingRestrictionsControllerCheck200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProcessingRestrictionsControllerCheck200ResponseBuilder b,
-  ) => b;
+          ProcessingRestrictionsControllerCheck200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProcessingRestrictionsControllerCheck200Response>
-  get serializer =>
-      _$ProcessingRestrictionsControllerCheck200ResponseSerializer();
+      get serializer =>
+          _$ProcessingRestrictionsControllerCheck200ResponseSerializer();
 }
 
 class _$ProcessingRestrictionsControllerCheck200ResponseSerializer
@@ -59,7 +58,7 @@ class _$ProcessingRestrictionsControllerCheck200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProcessingRestrictionsControllerCheck200Response,
-    _$ProcessingRestrictionsControllerCheck200Response,
+    _$ProcessingRestrictionsControllerCheck200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ProcessingRestrictionsControllerCheck200ResponseSerializer
     ProcessingRestrictionsControllerCheck200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

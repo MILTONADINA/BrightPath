@@ -20,10 +20,8 @@ part 'identity_invitations_controller_accept200_response.g.dart';
 @BuiltValue()
 abstract class IdentityInvitationsControllerAccept200Response
     implements
-        Built<
-          IdentityInvitationsControllerAccept200Response,
-          IdentityInvitationsControllerAccept200ResponseBuilder
-        > {
+        Built<IdentityInvitationsControllerAccept200Response,
+            IdentityInvitationsControllerAccept200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class IdentityInvitationsControllerAccept200Response
 
   IdentityInvitationsControllerAccept200Response._();
 
-  factory IdentityInvitationsControllerAccept200Response([
-    void updates(IdentityInvitationsControllerAccept200ResponseBuilder b),
-  ]) = _$IdentityInvitationsControllerAccept200Response;
+  factory IdentityInvitationsControllerAccept200Response(
+          [void updates(
+              IdentityInvitationsControllerAccept200ResponseBuilder b)]) =
+      _$IdentityInvitationsControllerAccept200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IdentityInvitationsControllerAccept200ResponseBuilder b,
-  ) => b;
+          IdentityInvitationsControllerAccept200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<IdentityInvitationsControllerAccept200Response>
-  get serializer =>
-      _$IdentityInvitationsControllerAccept200ResponseSerializer();
+      get serializer =>
+          _$IdentityInvitationsControllerAccept200ResponseSerializer();
 }
 
 class _$IdentityInvitationsControllerAccept200ResponseSerializer
@@ -59,7 +58,7 @@ class _$IdentityInvitationsControllerAccept200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IdentityInvitationsControllerAccept200Response,
-    _$IdentityInvitationsControllerAccept200Response,
+    _$IdentityInvitationsControllerAccept200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$IdentityInvitationsControllerAccept200ResponseSerializer
     IdentityInvitationsControllerAccept200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

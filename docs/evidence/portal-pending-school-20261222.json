@@ -1,0 +1,151 @@
+{
+  "verdict": "PARTIAL",
+  "scope": "Authorized portal fallback implemented and locally verified. Not release readiness or a live activation rehearsal.",
+  "base": "63fd42fbbc838dca07fa69c922eed210e3ab95d2",
+  "branch": "feature/portal-pending-school-notice-20261222",
+  "files": [
+    "apps/portal/src/components/auth/pending-school/PendingSchoolNotice.tsx",
+    "apps/portal/src/contexts/AuthContext.tsx",
+    "apps/portal/src/contexts/auth-helpers.ts",
+    "apps/portal/src/contexts/portal-pending-school.test.tsx",
+    "apps/portal/src/lib/web-session/PendingSchoolBoundary.tsx",
+    "backend/src/auth/bff-web-session.pending-school.spec.ts",
+    "docs/evidence/portal-pending-school-20261222.json",
+    "docs/evidence/portal-pending-school-source-check-20261222.mjs"
+  ],
+  "contradictions": [
+    {
+      "point": "Preferred lifecycle field",
+      "source": "docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md:762-776; backend/src/auth/dto/bff-web-session.dto.ts:65-84",
+      "finding": "Sign-in may bind the subject's own tenant link but its answer cannot carry tenant or school content. No lifecycle field was added and no extra tenant read was introduced. The brief explicitly authorizes the fallback for this conflict."
+    },
+    {
+      "point": "Activation before administrator access",
+      "source": "backend/src/domain-persistence/tenant-provisioning-aggregate.helper.ts:56-62; backend/src/tenancy-lifecycle/subscription-entitlement.helper.ts:100-103; backend/src/auth-ceremonies/authorization-snapshot.service.ts:28-42",
+      "finding": "Provisioning writes status=pending. The activation helper's tenant update sets subscription_status only, leaving status=pending; the snapshot still computes active=false. The existing entitlement fixture starts status=active (backend/src/tenancy-lifecycle/testing/offer-db.fixture.ts:78), so that fixture does not establish pending-to-active tenant liveness.",
+      "evidence_command": "node --check docs/evidence/portal-pending-school-source-check-20261222.mjs && node docs/evidence/portal-pending-school-source-check-20261222.mjs",
+      "evidence_log_line": "ACTIVATION_SOURCE provisioned_status=pending activation_tenant_update=subscription_status_only snapshot_active_after_source_update=false",
+      "limit": "Source-function probe only, not a persisted activation or a claim about database triggers. No activation, migration or release-gate changes are made here."
+    }
+  ],
+  "today": {
+    "failed_call": "GET /api/v1/auth/web-session/status immediately following successful POST /api/v1/auth/web-session/login",
+    "call_source": "apps/portal/src/lib/bff/web-session/client.ts:129-136",
+    "current_render": "The registered status refusal produces operations_not_enabled, then web-session-core.ts:52 throws not-enabled. The real Auth page's usernameAuth.ts:207 maps that to generic credential failure; Auth.tsx:91-98 renders the generic inline error and schedules its error toast. It does not literally render the number 503 in that path.",
+    "evidence_command": "node --check docs/evidence/portal-pending-school-source-check-20261222.mjs && node docs/evidence/portal-pending-school-source-check-20261222.mjs",
+    "evidence_log_line": "CURRENT_PORTAL_SOURCE status release refusal becomes not-enabled at web-session-core.ts:52, generic failure at usernameAuth.ts:207 and Auth.tsx:91-98"
+  },
+  "signal": {
+    "kind": "fallback",
+    "response_field": null,
+    "why": "ADR-007 forbids the preferred response content. Reuse the existing typed operations_not_enabled state from the exact registered RELEASE_AUTHORITY_UNAVAILABLE status refusal after successful sign-in in this tab.",
+    "title": "School access not available yet",
+    "meaning": "Successful sign-in, but no school access. Activation by the platform operator may be outstanding, or the service may be temporarily unavailable. This is not an authoritative pending lifecycle assertion and does not identify any tenant.",
+    "implementation": "apps/portal/src/contexts/AuthContext.tsx:258-263 mounts PendingSchoolBoundary around the actual signed-in application subtree, including StepUpProvider/routes/navigation/toaster. Context-driven sign-in recognizes not-enabled without a business audit write. Retry reads status; sign-out uses the existing cookie/CSRF revocation path. Active principals follow the existing profile/roles lifecycle. An unrelated 503 does not enter this notice.",
+    "custody": "No durable lifecycle hint, new browser credential, tenant identifier or route. A cold release-refused status read is not relabelled successful sign-in. A late retry cannot overwrite sign-out or rotation. Unconfirmed sign-out is visibly unconfirmed."
+  },
+  "activation_prerequisites": {
+    "reviewed": "tenant-subscription-terms.controller.ts:112-122, subscription-activation.service.ts:52-147, offer-verdict.helper.ts:14-56 and subscription-entitlement.helper.ts:29-108",
+    "finding": "The reviewed activation path requires the operator's authority/step-up, an approved current tenant-addressed offer and future entitlement end, plus conclusive collection evidence for charged terms. No administrator sign-in/setup step is checked in these reviewed activation functions. This is source review, not a successful operator ceremony or activation. The separate tenant-status gap above remains open."
+  },
+  "tests": [
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/auth/bff-web-session.pending-school.spec.ts src/auth/bff-web-session.http.spec.ts src/auth/bff-web-session.runtime.spec.ts --maxWorkers=2",
+      "result": "pass",
+      "evidence_log_line": "Tests:       63 passed, 63 total",
+      "last_line": "Ran all test suites matching src/auth/bff-web-session.pending-school.spec.ts|src/auth/bff-web-session.http.spec.ts|src/auth/bff-web-session.runtime.spec.ts.",
+      "coverage": "New response tests preserve opaque answers for school A pending, school B active and a tenant-less operator, including foreign-school input. Exact HTTP answer keys, cookie and credential handoff are asserted. These are response-boundary doubles, not durable lifecycle reads."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/contexts/portal-pending-school.test.tsx src/contexts/BP-ACCOUNT-MULTITENANT-001.mounted-provider-grant-school.test.tsx src/lib/web-session/adr-007-subject-reference.test.ts src/lib/web-session/journey-429-stage-two-status.test.ts --maxWorkers=2",
+      "result": "pass",
+      "evidence_log_line": "      Tests  29 passed (29)",
+      "last_line": "   Duration  3.62s (transform 1.01s, setup 685ms, import 2.50s, tests 1.44s, environment 1.58s)",
+      "coverage": "Mounted production AuthProvider, actual Auth form/toaster and real session transport with synthetic response seam; pending notice/no extra calls/no business navigation; active path; other 503; retry; CSRF sign-out; unconfirmed sign-out; cold status; retry after logout and after refresh rotation."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/auth/bff-web-session.pending-school.spec.ts --maxWorkers=2 -t 'school A pending'",
+      "kind": "mutation",
+      "mutation": "Temporarily add tenantId to issueSession's answer; remove it after the expected refusal test failure.",
+      "evidence_log_line": "    +   \"tenantId\",",
+      "restored_by": "The 63-test backend passing command above. backend/src/auth/bff-web-session.response.ts has no final diff.",
+      "attempt_note": "The first harness attempt used a malformed synthetic cookie handle and failed at 403 before the mutation assertion; the fixture was corrected to canonical low-entropy encoded bytes. Only subsequent unexpected tenantId failure is mutation evidence. The key allowlist assertion now precedes value comparison to avoid printing synthetic CSRF values."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/contexts/portal-pending-school.test.tsx --maxWorkers=2 -t 'registered first status refusal'",
+      "kind": "mutation",
+      "mutation": "Temporarily return children instead of PendingSchoolNotice in PendingSchoolBoundary, then restore the notice.",
+      "evidence_log_line": "TestingLibraryElementError: Unable to find role=\"heading\" and name \"School access not available yet\"",
+      "restored_by": "The 29-test portal passing command above."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 pnpm --filter backend exec tsc --noEmit --incremental false && printf 'PASS backend tsc --noEmit --incremental false\\n'",
+      "result": "pass",
+      "last_line": "PASS backend tsc --noEmit --incremental false"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal typecheck",
+      "result": "pass",
+      "evidence_log_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+      "last_line": "PASS",
+      "attempt_note": "The initial run rejected five test-only exact:true options on role queries (TS2769). Removing the unsupported option keeps exact string-role matching and every assertion; the final script reports zero errors without a baseline change."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal exec eslint src/contexts/AuthContext.tsx src/contexts/auth-helpers.ts src/contexts/portal-pending-school.test.tsx src/lib/web-session/PendingSchoolBoundary.tsx src/components/auth/pending-school/PendingSchoolNotice.tsx --no-warn-ignored --max-warnings=0 && printf 'PASS portal changed-file eslint\\n'",
+      "result": "pass",
+      "last_line": "PASS portal changed-file eslint"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec eslint src/auth/bff-web-session.pending-school.spec.ts --max-warnings=0 && printf 'PASS backend changed-file eslint\\n'",
+      "result": "pass",
+      "last_line": "PASS backend changed-file eslint"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 npm run lint:ci && printf 'PASS backend lint:ci\\n'",
+      "cwd": "backend",
+      "result": "timeout; not a pass",
+      "last_line": "[Command timed out after 600s]",
+      "alternative": "The changed backend test file passed package-local ESLint separately."
+    },
+    {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "result": "pass",
+      "last_line": "PASS: 7057 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 15",
+      "last_line": "ℹ duration_ms 201.894417"
+    },
+    {
+      "command": "node --check docs/evidence/portal-pending-school-source-check-20261222.mjs && node docs/evidence/portal-pending-school-source-check-20261222.mjs",
+      "result": "source evidence and an out-of-lane finding",
+      "last_line": "OUT-OF-LANE: backend/src/tenancy-lifecycle/subscription-entitlement.helper.ts:100-103 does not transition tenants.status; operator activation ownership must resolve this separately"
+    }
+  ],
+  "catalogue_entries_needed": [],
+  "catalogue_projection_review": "No new response field, route, execution identity or catalogue scope is proposed by this fallback. If the catalogue owner later wants an authoritative lifecycle hint, first review/amend ADR-007's opaque projection boundary; review caller-only tenant lifecycle, tenant-less omission, supported states and disclosure scope before any generation. Do not silently broaden the existing entry.",
+  "regen_needed": [],
+  "regen_reason": "No backend runtime/DTO/OpenAPI contract changed; no generated file is stale because of this fallback. The requested field-based staleness list is not applicable. Nothing was regenerated.",
+  "follow_ups": [
+    "OUT-OF-LANE: backend/src/tenancy-lifecycle/subscription-entitlement.helper.ts:100-103 — activation owner must resolve the pending tenants.status transition and prove provisioning-to-activation-to-status with the actual pending durable row, without changing the release gate here.",
+    "The real Auth page's unchanged usernameAuth.ts:207 / Auth.tsx:94-98 can enqueue its generic failure toast after the form has been unmounted. The mounted notice hides that subtree, as tested, but normalizing the page's non-principal accepted outcome to avoid a stale toast after later recovery is an out-of-lane caller follow-up.",
+    "Run the full backend lint gate in the integration lane; the local package-wide attempt timed out after 600 seconds.",
+    "Operator restrict/lift/activate step-up and a production-mode practice journey remain with their owning lanes. Only the owner signs."
+  ],
+  "unrun": [
+    "Whole backend suite, canonical Docker runner, browser/Playwright, port 8080 and live services: prohibited for this bounded lane.",
+    "Whole-auth module coverage/base comparison: no backend production statements/functions changed; bounded response tests only. No coverage percentage is claimed.",
+    "OpenAPI/projection generation and contract-change census batteries: no endpoint/DTO/catalogue contract changed and the brief says not to regenerate.",
+    "Real database activation/trigger/migration proof: no persistence writes or schema changes in this lane; activation finding is source-bound only."
+  ],
+  "LESSONS": [
+    "Malformed test handle caused HTTP 403 before the intended assertion | encode fixed low-entropy bytes using the actual v1 handle format | bff-session-crypto.helper.ts:148-155 requires canonical encoding | response-key allowlist assertion precedes value assertion | tenantId mutation fails and restored backend suite passes.",
+    "Successive mounted-provider fixtures lost session events | reset the shared compatibility subscription between tests | web-session-core.ts:33-43 owns one module-wide subscription | active and retry-to-active tests cover the real mounted provider | initial two navigation failures repaired; final portal suite passes.",
+    "Role query exact:true compiled only under transpile-only tests | remove the unsupported option, retaining every exact-name assertion | Testing Library role options do not support exact | run the portal's real typecheck, not test transpilation alone | five TS2769 errors become zero, with no baseline edit.",
+    "Provisioning and activation do not establish the same tenant status | no unauthorized instance fix; handed off to activation owner | subscription-entitlement.helper.ts:100-103 changes subscription_status only while offer-db.fixture.ts:78 starts status=active | source probe applies the actual update shape to pending input | snapshot active=false while subscriptionActive=true."
+  ],
+  "commits": "The containing single unsigned feature-branch commit; obtain its exact id with git log -1 after commit.",
+  "completion_boundary": "Portal fallback is implemented. PARTIAL is retained for the unresolved activation source contradiction and package-wide backend lint timeout. No production, release or activation success is claimed."
+}

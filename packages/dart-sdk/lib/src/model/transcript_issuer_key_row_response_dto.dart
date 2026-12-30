@@ -24,10 +24,8 @@ part 'transcript_issuer_key_row_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuerKeyRowResponseDto
     implements
-        Built<
-          TranscriptIssuerKeyRowResponseDto,
-          TranscriptIssuerKeyRowResponseDtoBuilder
-        > {
+        Built<TranscriptIssuerKeyRowResponseDto,
+            TranscriptIssuerKeyRowResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -60,9 +58,9 @@ abstract class TranscriptIssuerKeyRowResponseDto
 
   TranscriptIssuerKeyRowResponseDto._();
 
-  factory TranscriptIssuerKeyRowResponseDto([
-    void updates(TranscriptIssuerKeyRowResponseDtoBuilder b),
-  ]) = _$TranscriptIssuerKeyRowResponseDto;
+  factory TranscriptIssuerKeyRowResponseDto(
+          [void updates(TranscriptIssuerKeyRowResponseDtoBuilder b)]) =
+      _$TranscriptIssuerKeyRowResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptIssuerKeyRowResponseDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$TranscriptIssuerKeyRowResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptIssuerKeyRowResponseDto,
-    _$TranscriptIssuerKeyRowResponseDto,
+    _$TranscriptIssuerKeyRowResponseDto
   ];
 
   @override
@@ -146,11 +144,9 @@ class _$TranscriptIssuerKeyRowResponseDtoSerializer
     TranscriptIssuerKeyRowResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

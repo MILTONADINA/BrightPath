@@ -22,10 +22,8 @@ part 'platform_revenue_by_plan_response_dto.g.dart';
 @BuiltValue()
 abstract class PlatformRevenueByPlanResponseDto
     implements
-        Built<
-          PlatformRevenueByPlanResponseDto,
-          PlatformRevenueByPlanResponseDtoBuilder
-        > {
+        Built<PlatformRevenueByPlanResponseDto,
+            PlatformRevenueByPlanResponseDtoBuilder> {
   @BuiltValueField(wireName: r'name')
   String get name;
 
@@ -53,9 +51,9 @@ abstract class PlatformRevenueByPlanResponseDto
 
   PlatformRevenueByPlanResponseDto._();
 
-  factory PlatformRevenueByPlanResponseDto([
-    void updates(PlatformRevenueByPlanResponseDtoBuilder b),
-  ]) = _$PlatformRevenueByPlanResponseDto;
+  factory PlatformRevenueByPlanResponseDto(
+          [void updates(PlatformRevenueByPlanResponseDtoBuilder b)]) =
+      _$PlatformRevenueByPlanResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformRevenueByPlanResponseDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$PlatformRevenueByPlanResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformRevenueByPlanResponseDto,
-    _$PlatformRevenueByPlanResponseDto,
+    _$PlatformRevenueByPlanResponseDto
   ];
 
   @override
@@ -129,11 +127,9 @@ class _$PlatformRevenueByPlanResponseDtoSerializer
     PlatformRevenueByPlanResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

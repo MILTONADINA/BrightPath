@@ -22,10 +22,8 @@ part 'institution_rules_certification_version_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesCertificationVersionDto
     implements
-        Built<
-          InstitutionRulesCertificationVersionDto,
-          InstitutionRulesCertificationVersionDtoBuilder
-        > {
+        Built<InstitutionRulesCertificationVersionDto,
+            InstitutionRulesCertificationVersionDtoBuilder> {
   /// Leaf school (ADR-006).
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -53,9 +51,9 @@ abstract class InstitutionRulesCertificationVersionDto
 
   InstitutionRulesCertificationVersionDto._();
 
-  factory InstitutionRulesCertificationVersionDto([
-    void updates(InstitutionRulesCertificationVersionDtoBuilder b),
-  ]) = _$InstitutionRulesCertificationVersionDto;
+  factory InstitutionRulesCertificationVersionDto(
+          [void updates(InstitutionRulesCertificationVersionDtoBuilder b)]) =
+      _$InstitutionRulesCertificationVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesCertificationVersionDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$InstitutionRulesCertificationVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesCertificationVersionDto,
-    _$InstitutionRulesCertificationVersionDto,
+    _$InstitutionRulesCertificationVersionDto
   ];
 
   @override
@@ -119,9 +117,8 @@ class _$InstitutionRulesCertificationVersionDtoSerializer
       yield r'composition_rule';
       yield serializers.serialize(
         object.compositionRule,
-        specifiedType: const FullType.nullable(
-          InstitutionRulesCompositionRuleDto,
-        ),
+        specifiedType:
+            const FullType.nullable(InstitutionRulesCompositionRuleDto),
       );
     }
   }
@@ -132,11 +129,9 @@ class _$InstitutionRulesCertificationVersionDtoSerializer
     InstitutionRulesCertificationVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -198,9 +193,8 @@ class _$InstitutionRulesCertificationVersionDtoSerializer
         case r'composition_rule':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              InstitutionRulesCompositionRuleDto,
-            ),
+            specifiedType:
+                const FullType.nullable(InstitutionRulesCompositionRuleDto),
           ) as InstitutionRulesCompositionRuleDto?;
           if (valueDes == null) continue;
           result.compositionRule.replace(valueDes);

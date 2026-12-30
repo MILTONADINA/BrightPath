@@ -20,8 +20,12 @@ let paymentsResult: { data: any; isLoading: boolean; error: Error | null; refetc
   error: null,
   refetch: refetchPayments,
 };
+const paymentHookIds: string[] = [];
 vi.mock('@/hooks/useMpesa', () => ({
-  useInvoicePayments: () => paymentsResult,
+  useInvoicePayments: (invoiceId: string) => {
+    paymentHookIds.push(invoiceId);
+    return paymentsResult;
+  },
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -48,9 +52,22 @@ describe('PaymentHistoryCard', () => {
     paymentsResult = { data: null, isLoading: true, error: null, refetch: refetchPayments };
   });
 
-  it('renders PaymentHistoryCard without crashing', () => {
-    const { container } = wrap(<PaymentHistoryCard invoiceId="id1" />);
-    expect(container).toBeTruthy();
+  it('reads payments for the given invoice and shows only a spinner while loading', () => {
+    paymentHookIds.length = 0;
+    wrap(<PaymentHistoryCard invoiceId="id1" />);
+    expect(paymentHookIds).toContain('id1');
+    expect(paymentHookIds.every((id) => id === 'id1')).toBe(true);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('Payment History')).toBeNull();
+    expect(screen.queryByText('No payments recorded yet')).toBeNull();
+  });
+
+  it('shows No payments recorded yet when the invoice has no payments', () => {
+    paymentsResult = { data: [], isLoading: false, error: null, refetch: refetchPayments };
+    wrap(<PaymentHistoryCard invoiceId="id1" />);
+    expect(screen.getByText('Payment History')).toBeInTheDocument();
+    expect(screen.getByText('No payments recorded yet')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
   it('renders a Decimal-string payment in its stored currency', () => {

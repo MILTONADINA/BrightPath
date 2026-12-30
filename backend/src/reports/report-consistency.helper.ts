@@ -45,7 +45,8 @@ const STATEMENTS: Record<ReportConsistencyLabel, string> = {
   LIVE: 'Live view - not a frozen cohort',
   SNAPSHOT: 'Snapshot',
   CAPPED: 'First rows of a larger cohort - not complete',
-  SOURCE_CHANGED: 'Source changed while this report was produced - not complete',
+  SOURCE_CHANGED:
+    'Source changed while this report was produced - not complete',
   SCOPE_CHANGED: 'Filters or your access changed - run the report again',
   TIMED_OUT: 'Timed out - partial result, not complete',
   ESTIMATE: 'Estimate - not an exact count',
@@ -76,7 +77,13 @@ export function labelReport(facts: ReportRunFacts): ReportConsistency {
   const ordered = PRECEDENCE.filter((l) => labels.has(l));
   const label = ordered[0];
   const qualified = ordered.some((l) =>
-    ['CAPPED', 'SOURCE_CHANGED', 'SCOPE_CHANGED', 'TIMED_OUT', 'ESTIMATE'].includes(l),
+    [
+      'CAPPED',
+      'SOURCE_CHANGED',
+      'SCOPE_CHANGED',
+      'TIMED_OUT',
+      'ESTIMATE',
+    ].includes(l),
   );
   const asOf = facts.asOf.toISOString();
   return {
@@ -84,8 +91,7 @@ export function labelReport(facts: ReportRunFacts): ReportConsistency {
     labels: ordered,
     complete_exact_cohort: labels.has('SNAPSHOT') && !qualified,
     as_of: asOf,
-    statement:
-      label === 'SNAPSHOT' ? `Snapshot of ${asOf}` : STATEMENTS[label],
+    statement: label === 'SNAPSHOT' ? `Snapshot of ${asOf}` : STATEMENTS[label],
   };
 }
 

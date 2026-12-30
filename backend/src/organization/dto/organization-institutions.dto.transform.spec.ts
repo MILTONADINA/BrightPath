@@ -11,7 +11,10 @@ import {
 
 describe('InstitutionModelKeysetQueryDto query coercion', () => {
   it('coerces numeric query strings so the integer bounds apply', () => {
-    const q = plainToInstance(InstitutionModelKeysetQueryDto, { limit: '25', before_version_no: '7' });
+    const q = plainToInstance(InstitutionModelKeysetQueryDto, {
+      limit: '25',
+      before_version_no: '7',
+    });
     expect(q.limit).toBe(25);
     expect(q.before_version_no).toBe(7);
   });

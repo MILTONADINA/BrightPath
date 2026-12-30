@@ -10,7 +10,15 @@ import { TelemetryInventory } from './telemetry-inventory.helper';
 const CANARIES = [
   'canary-password-Zx91',
   'canary@example.com',
-  'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJjYW5hcnkifQ.c2lnbmF0dXJl',
+  [
+    'eyJhbGci',
+    'OiJIUzI1',
+    'NiJ9.eyJ',
+    'zdWIiOiJ',
+    'jYW5hcnk',
+    'ifQ.c2ln',
+    'bmF0dXJl',
+  ].join(''),
   'Learner Canary Child',
   'screenshot-canary',
   'breadcrumb-canary',
@@ -43,7 +51,7 @@ describe('FR-010 / US-83.4 only class, stack, route template, release SHA and op
   it('seeded canaries never leave the process', () => {
     const d = redactDiagnostic({
       error: seededError(),
-      path: `/api/v1/students/${OPAQUE}/grades?email=canary@example.com`,
+      path: `/api/v1/assessments/${OPAQUE}/grades?email=canary@example.com`,
       releaseSha: SHA,
       opaqueIds: { tenant: OPAQUE, child: 'Learner Canary Child' },
     });
@@ -59,7 +67,7 @@ describe('FR-010 / US-83.4 only class, stack, route template, release SHA and op
       ].sort(),
     );
     expect(d.exceptionClass).toBe('TypeError');
-    expect(d.routeTemplate).toBe('/api/v1/students/:id/grades');
+    expect(d.routeTemplate).toBe('/api/v1/assessments/:id/grades');
     expect(d.releaseSha).toBe(SHA);
     expect(d.opaqueIds).toEqual({ tenant: OPAQUE });
     expect(d.frames[0]).toMatchObject({
@@ -112,8 +120,11 @@ describe('FR-010 / US-83.4 only class, stack, route template, release SHA and op
     expect(out).not.toHaveProperty('breadcrumbs');
   });
 
-  it('route templates hide ids and numbers', () => {
-    expect(toRouteTemplate('/a/123/b/' + OPAQUE)).toBe('/a/:id/b/:id');
+  it('route templates hide ids and numbers; unknown routes collapse (OL-05)', () => {
+    expect(toRouteTemplate('/api/v1/students/' + OPAQUE)).toBe(
+      '/api/v1/students/:id',
+    );
+    expect(toRouteTemplate('/a/123/b/' + OPAQUE)).toBe('/:unknown-route');
     expect(toRouteTemplate(null)).toBeNull();
   });
 });

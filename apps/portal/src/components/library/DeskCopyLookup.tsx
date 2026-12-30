@@ -14,7 +14,8 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { findLibraryCopyByIdentifier, type LibraryCopy } from '@/lib/api/library/copies-licences';
 import { findOpenLoanForCopy, type LibraryDeskLoan } from '@/lib/api/library/reads';
 import { classifyLibraryError } from '@/lib/api/library/library-request';
-import { LIBRARY_TARGET_SX, LibraryFailureMessage, LibraryOutcome } from './LibraryViewStates';
+import { LibraryFailureMessage, LibraryOutcome } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX } from './LibraryViewStates.helpers';
 
 export interface DeskLookupResult {
   copy: LibraryCopy | null;

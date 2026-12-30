@@ -23,10 +23,8 @@ part 'tertiary_attendance_qr_response_view_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceQrResponseViewDto
     implements
-        Built<
-          TertiaryAttendanceQrResponseViewDto,
-          TertiaryAttendanceQrResponseViewDtoBuilder
-        > {
+        Built<TertiaryAttendanceQrResponseViewDto,
+            TertiaryAttendanceQrResponseViewDtoBuilder> {
   /// Attributable evidence row; retained for every outcome
   @BuiltValueField(wireName: r'signal_id')
   String get signalId;
@@ -60,9 +58,9 @@ abstract class TertiaryAttendanceQrResponseViewDto
 
   TertiaryAttendanceQrResponseViewDto._();
 
-  factory TertiaryAttendanceQrResponseViewDto([
-    void updates(TertiaryAttendanceQrResponseViewDtoBuilder b),
-  ]) = _$TertiaryAttendanceQrResponseViewDto;
+  factory TertiaryAttendanceQrResponseViewDto(
+          [void updates(TertiaryAttendanceQrResponseViewDtoBuilder b)]) =
+      _$TertiaryAttendanceQrResponseViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceQrResponseViewDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$TertiaryAttendanceQrResponseViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceQrResponseViewDto,
-    _$TertiaryAttendanceQrResponseViewDto,
+    _$TertiaryAttendanceQrResponseViewDto
   ];
 
   @override
@@ -96,9 +94,8 @@ class _$TertiaryAttendanceQrResponseViewDtoSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        TertiaryAttendanceQrResponseViewDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryAttendanceQrResponseViewDtoOutcomeEnum),
     );
     yield r'code';
     yield object.code == null
@@ -146,11 +143,9 @@ class _$TertiaryAttendanceQrResponseViewDtoSerializer
     TertiaryAttendanceQrResponseViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -175,9 +170,8 @@ class _$TertiaryAttendanceQrResponseViewDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryAttendanceQrResponseViewDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryAttendanceQrResponseViewDtoOutcomeEnum),
           ) as TertiaryAttendanceQrResponseViewDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -268,10 +262,11 @@ class TertiaryAttendanceQrResponseViewDtoOutcomeEnum extends EnumClass {
       _$tertiaryAttendanceQrResponseViewDtoOutcomeEnum_rejected;
 
   static Serializer<TertiaryAttendanceQrResponseViewDtoOutcomeEnum>
-  get serializer => _$tertiaryAttendanceQrResponseViewDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$tertiaryAttendanceQrResponseViewDtoOutcomeEnumSerializer;
 
   const TertiaryAttendanceQrResponseViewDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryAttendanceQrResponseViewDtoOutcomeEnum> get values =>
       _$tertiaryAttendanceQrResponseViewDtoOutcomeEnumValues;

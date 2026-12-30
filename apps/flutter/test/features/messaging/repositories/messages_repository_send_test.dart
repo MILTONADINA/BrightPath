@@ -73,7 +73,7 @@ void main() {
         content: '',
         clientMessageId: 'img-client',
         contentType: 'image',
-        attachmentUrl: 'https://cdn.example.com/img.jpg',
+        attachmentFileId: '5b1c0c1e-6a4e-4d3c-9d0e-0a1b2c3d4e5f',
       );
 
       expect(msg.id, 'img-msg');

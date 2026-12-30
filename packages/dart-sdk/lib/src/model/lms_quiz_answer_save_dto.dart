@@ -51,7 +51,7 @@ class _$LmsQuizAnswerSaveDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizAnswerSaveDto,
-    _$LmsQuizAnswerSaveDto,
+    _$LmsQuizAnswerSaveDto
   ];
 
   @override
@@ -80,10 +80,8 @@ class _$LmsQuizAnswerSaveDtoSerializer
     yield r'response';
     yield serializers.serialize(
       object.response,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
   }
 
@@ -93,11 +91,9 @@ class _$LmsQuizAnswerSaveDtoSerializer
     LmsQuizAnswerSaveDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,10 +132,8 @@ class _$LmsQuizAnswerSaveDtoSerializer
         case r'response':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.response.replace(valueDes);
           break;

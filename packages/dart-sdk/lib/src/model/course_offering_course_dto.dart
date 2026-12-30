@@ -32,9 +32,9 @@ abstract class CourseOfferingCourseDto
 
   CourseOfferingCourseDto._();
 
-  factory CourseOfferingCourseDto([
-    void updates(CourseOfferingCourseDtoBuilder b),
-  ]) = _$CourseOfferingCourseDto;
+  factory CourseOfferingCourseDto(
+          [void updates(CourseOfferingCourseDtoBuilder b)]) =
+      _$CourseOfferingCourseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CourseOfferingCourseDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$CourseOfferingCourseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CourseOfferingCourseDto,
-    _$CourseOfferingCourseDto,
+    _$CourseOfferingCourseDto
   ];
 
   @override
@@ -88,11 +88,9 @@ class _$CourseOfferingCourseDtoSerializer
     CourseOfferingCourseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

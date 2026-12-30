@@ -26,6 +26,8 @@ export const ADMISSIONS_DENIED_CODES: readonly string[] = [
   'RELEASE.AUTHORITY.UNAVAILABLE',
   'RELEASE_AUTHORITY_UNAVAILABLE',
   'FORBIDDEN',
+  // RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001).
+  'OPERATION.NOT_PERMITTED',
   'NOT_FOUND',
 ];
 
@@ -95,5 +97,8 @@ export function classifyAdmissionsError(error: unknown): AdmissionsErrorInfo {
 
 /** True for refusals whose meaning depends on the respondent's authority. */
 export function isAuthorityRefusal(info: AdmissionsErrorInfo): boolean {
-  return info.kind === 'denied' && info.code === 'FORBIDDEN';
+  return (
+    info.kind === 'denied' &&
+    (info.code === 'FORBIDDEN' || info.code === 'OPERATION.NOT_PERMITTED')
+  );
 }

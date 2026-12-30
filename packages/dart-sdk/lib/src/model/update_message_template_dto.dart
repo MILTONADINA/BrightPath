@@ -47,9 +47,9 @@ abstract class UpdateMessageTemplateDto
 
   UpdateMessageTemplateDto._();
 
-  factory UpdateMessageTemplateDto([
-    void updates(UpdateMessageTemplateDtoBuilder b),
-  ]) = _$UpdateMessageTemplateDto;
+  factory UpdateMessageTemplateDto(
+          [void updates(UpdateMessageTemplateDtoBuilder b)]) =
+      _$UpdateMessageTemplateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateMessageTemplateDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$UpdateMessageTemplateDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateMessageTemplateDto,
-    _$UpdateMessageTemplateDto,
+    _$UpdateMessageTemplateDto
   ];
 
   @override
@@ -132,11 +132,9 @@ class _$UpdateMessageTemplateDtoSerializer
     UpdateMessageTemplateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

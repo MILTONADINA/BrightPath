@@ -1,52 +1,63 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+interface Metrics {
+  monthlyRecurringRevenue?: string | null;
+  growthRate?: number | null;
+  activeTenants?: number | null;
+  totalTenants?: number | null;
+  churnRate?: number | null;
+}
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/hooks/useVendor', () => ({
-  useVendorMetrics: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const state = vi.hoisted(() => ({
+  query: { data: undefined as Metrics | undefined, isLoading: false, error: null as Error | null },
 }));
 
-vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/LoadingSpinner', () => ({
-  LoadingSpinner: ({ children, ...props }: any) => <div data-testid="loadingspinner" {...props}>{children}</div>
-}));
+vi.mock('@/hooks/useVendor', () => ({ useVendorMetrics: () => state.query }));
 
 import VendorDashboard from '@/pages/vendor/VendorDashboard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const valueUnder = (title: string) =>
+  screen.getByText(title).parentElement?.nextElementSibling?.textContent;
 
 describe('VendorDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<VendorDashboard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    state.query = { data: undefined, isLoading: false, error: null };
+  });
+
+  it('shows the loading status while metrics load', () => {
+    state.query = { data: undefined, isLoading: true, error: null };
+    render(<VendorDashboard />);
+    expect(screen.getByRole('status', { name: 'Loading...' })).toBeInTheDocument();
+    expect(screen.queryByText('Monthly Revenue')).toBeNull();
+  });
+
+  it('shows the failure message and no metric cards when metrics fail', () => {
+    state.query = { data: undefined, isLoading: false, error: new Error('down') };
+    render(<VendorDashboard />);
+    expect(screen.getByText('Failed to load metrics. Please try again.')).toBeInTheDocument();
+    expect(screen.queryByText('Monthly Revenue')).toBeNull();
+  });
+
+  it('renders measured revenue, growth, tenants, churn and revenue per tenant', () => {
+    state.query = {
+      data: { monthlyRecurringRevenue: '1000.00', growthRate: 12.5, activeTenants: 4, totalTenants: 5, churnRate: 0 },
+      isLoading: false,
+      error: null,
+    };
+    render(<VendorDashboard />);
+    expect(valueUnder('Monthly Revenue')).toBe('$ 1,000+12.5% from last month');
+    expect(valueUnder('Active Tenants')).toBe('4of 5 total tenants');
+    expect(valueUnder('Churn Rate')).toBe('0.0%Healthy retention');
+    expect(valueUnder('Avg Revenue/Tenant')).toBe('$ 250per month');
+  });
+
+  it('shows placeholders, never zeros, when the API returns no measurements', () => {
+    state.query = { data: {}, isLoading: false, error: null };
+    render(<VendorDashboard />);
+    expect(valueUnder('Monthly Revenue')).toBe('—— from last month');
+    expect(valueUnder('Active Tenants')).toBe('—of — total tenants');
+    expect(valueUnder('Churn Rate')).toBe('——');
+    expect(valueUnder('Avg Revenue/Tenant')).toBe('—per month');
   });
 });

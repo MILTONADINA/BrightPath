@@ -57,9 +57,10 @@ describe('ErrorLogsTable', () => {
     errorsState.current = { errors: undefined, isLoading: true, error: null, refetch: vi.fn(), logError: vi.fn(), resolveError: vi.fn() };
   });
 
-  it('renders ErrorLogsTable without crashing', () => {
-    const { container } = wrap(<ErrorLogsTable />);
-    expect(container).toBeTruthy();
+  it('shows a "Loading error logs..." status, and no empty state, while logs load', () => {
+    wrap(<ErrorLogsTable />);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading error logs...');
+    expect(screen.queryByText('No errors logged')).toBeNull();
   });
 
   // R16-09 regression: empty-state must render when errors is undefined,

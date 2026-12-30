@@ -18,10 +18,8 @@ part 'platform_subscription_invoice_page_meta_response_dto.g.dart';
 @BuiltValue()
 abstract class PlatformSubscriptionInvoicePageMetaResponseDto
     implements
-        Built<
-          PlatformSubscriptionInvoicePageMetaResponseDto,
-          PlatformSubscriptionInvoicePageMetaResponseDtoBuilder
-        > {
+        Built<PlatformSubscriptionInvoicePageMetaResponseDto,
+            PlatformSubscriptionInvoicePageMetaResponseDtoBuilder> {
   @BuiltValueField(wireName: r'total')
   num get total;
 
@@ -36,19 +34,20 @@ abstract class PlatformSubscriptionInvoicePageMetaResponseDto
 
   PlatformSubscriptionInvoicePageMetaResponseDto._();
 
-  factory PlatformSubscriptionInvoicePageMetaResponseDto([
-    void updates(PlatformSubscriptionInvoicePageMetaResponseDtoBuilder b),
-  ]) = _$PlatformSubscriptionInvoicePageMetaResponseDto;
+  factory PlatformSubscriptionInvoicePageMetaResponseDto(
+          [void updates(
+              PlatformSubscriptionInvoicePageMetaResponseDtoBuilder b)]) =
+      _$PlatformSubscriptionInvoicePageMetaResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformSubscriptionInvoicePageMetaResponseDtoBuilder b,
-  ) => b;
+          PlatformSubscriptionInvoicePageMetaResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformSubscriptionInvoicePageMetaResponseDto>
-  get serializer =>
-      _$PlatformSubscriptionInvoicePageMetaResponseDtoSerializer();
+      get serializer =>
+          _$PlatformSubscriptionInvoicePageMetaResponseDtoSerializer();
 }
 
 class _$PlatformSubscriptionInvoicePageMetaResponseDtoSerializer
@@ -57,7 +56,7 @@ class _$PlatformSubscriptionInvoicePageMetaResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformSubscriptionInvoicePageMetaResponseDto,
-    _$PlatformSubscriptionInvoicePageMetaResponseDto,
+    _$PlatformSubscriptionInvoicePageMetaResponseDto
   ];
 
   @override
@@ -96,11 +95,9 @@ class _$PlatformSubscriptionInvoicePageMetaResponseDtoSerializer
     PlatformSubscriptionInvoicePageMetaResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

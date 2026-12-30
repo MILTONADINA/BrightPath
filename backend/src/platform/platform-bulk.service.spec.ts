@@ -32,7 +32,9 @@ describe('PlatformBulkService', () => {
       $transaction: jest.fn(),
     };
     // FR-001: every tenant's job commits in one outbox transaction.
-    prisma.$transaction.mockImplementation((fn: (tx: typeof prisma) => unknown) => fn(prisma));
+    prisma.$transaction.mockImplementation(
+      (fn: (tx: typeof prisma) => unknown) => fn(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PlatformBulkService,
@@ -108,7 +110,9 @@ describe('PlatformBulkService', () => {
       const res = await service.sendBulkEmail(['t1'], 'S', 'B', 'actor-1');
       expect(res).toEqual({ tenantsTargeted: 1, recipients: 1, queued: 1 });
       const payload = prisma.job_queue.create.mock.calls[0][0].data.payload;
-      expect(payload.recipients).toEqual([{ email: 'named@x.test', name: undefined }]);
+      expect(payload.recipients).toEqual([
+        { email: 'named@x.test', name: undefined },
+      ]);
     });
 
     // Locking test: the audience must come from the FULL cursor-paged role set —

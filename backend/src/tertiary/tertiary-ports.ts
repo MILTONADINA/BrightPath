@@ -46,24 +46,28 @@ export class UnconfiguredIssuerSigner implements TertiaryIssuerSigner {
     return this.sign();
   }
 
-  async sign(): Promise<never> {
-    throw new DomainException(
-      ErrorCode.TERTIARY_ISSUER_UNCONFIGURED,
-      'No approved certificate issuer is configured',
+  sign(): Promise<never> {
+    return Promise.reject(
+      new DomainException(
+        ErrorCode.TERTIARY_ISSUER_UNCONFIGURED,
+        'No approved certificate issuer is configured',
+      ),
     );
   }
 
-  async assess(): Promise<IssuerStatus> {
-    return 'unknown';
+  assess(): Promise<IssuerStatus> {
+    return Promise.resolve('unknown');
   }
 }
 
 @Injectable()
 export class UnconfiguredInvitationDispatcher implements TertiaryInvitationDispatcher {
-  async send(): Promise<never> {
-    throw new DomainException(
-      ErrorCode.TERTIARY_PROVIDER_UNCONFIGURED,
-      'No approved invitation channel is configured',
+  send(): Promise<never> {
+    return Promise.reject(
+      new DomainException(
+        ErrorCode.TERTIARY_PROVIDER_UNCONFIGURED,
+        'No approved invitation channel is configured',
+      ),
     );
   }
 }

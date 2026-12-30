@@ -7,10 +7,7 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import type { LmsPolicyVersion } from "@/lib/api/lmsAssignmentModel";
 import { LMS_POLICY_RULE_FIELDS } from "./policy-inputs";
-
-export function formatLocalWallClock(local: string): string {
-  return local.replace("T", " ");
-}
+import { formatLocalWallClock } from "./PublishedPolicySummary.helpers";
 
 export function PublishedPolicySummary({ policy }: { policy: LmsPolicyVersion }) {
   const rows: Array<[string, string]> = [

@@ -13,13 +13,18 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const mockState = vi.hoisted(() => ({ events: [] as Array<Record<string, unknown>> }));
+const mockState = vi.hoisted(() => ({
+  events: [] as Array<Record<string, unknown>>,
+  sessions: [] as Array<Record<string, unknown>>,
+  resolveEvent: vi.fn(),
+  revokeSession: vi.fn(),
+}));
 vi.mock('@/hooks/useSecurityEvents', () => ({
-  useSecurityEvents: () => ({ events: mockState.events, isLoading: false, error: null, resolveEvent: vi.fn(), createEvent: vi.fn() })
+  useSecurityEvents: () => ({ events: mockState.events, isLoading: false, error: null, resolveEvent: mockState.resolveEvent, createEvent: vi.fn() })
 }));
 
 vi.mock('@/hooks/useUserSessions', () => ({
-  useUserSessions: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useUserSessions: () => ({ sessions: mockState.sessions, isLoading: false, error: null, revokeSession: mockState.revokeSession, revokeAllSessions: vi.fn() })
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -62,10 +67,29 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SecurityDashboard', () => {
-  it('renders without crashing', () => {
-    mockState.events = [];
-    const { container } = wrap(<SecurityDashboard />);
-    expect(container).toBeTruthy();
+  it('counts events, sessions and unresolved critical alerts and wires Resolve/Revoke to the row id', () => {
+    mockState.resolveEvent.mockClear();
+    mockState.revokeSession.mockClear();
+    mockState.events = [
+      { id: 'ev-1', event_type: 'brute_force', severity: 'critical', description: 'Many failed logins', resolved: false },
+      { id: 'ev-2', event_type: 'login', severity: 'critical', description: 'Old incident', resolved: true },
+    ];
+    mockState.sessions = [
+      { id: 'sess-9', ip_address: '10.0.0.7', user_agent: 'Mozilla/5.0', last_active_at: '2026-12-01T10:00:00Z' },
+    ];
+    wrap(<SecurityDashboard />);
+    expect(screen.getByRole('heading', { level: 1, name: /security dashboard/i })).toBeInTheDocument();
+    const counts = screen.getAllByTestId('cardcontent').slice(0, 3).map((el) => el.textContent);
+    expect(counts).toEqual(['2Total events logged', '1Currently active', '1Require attention']);
+    expect(screen.getByText('Many failed logins')).toBeInTheDocument();
+    expect(screen.getByText('10.0.0.7')).toBeInTheDocument();
+    // Only the unresolved event offers Resolve.
+    const resolve = screen.getAllByText('Resolve');
+    expect(resolve).toHaveLength(1);
+    resolve[0].click();
+    expect(mockState.resolveEvent).toHaveBeenCalledWith('ev-1');
+    screen.getByText('Revoke').click();
+    expect(mockState.revokeSession).toHaveBeenCalledWith('sess-9');
   });
 
   it('maps each backend severity to a distinct badge variant', () => {

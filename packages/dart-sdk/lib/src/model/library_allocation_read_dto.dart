@@ -53,9 +53,9 @@ abstract class LibraryAllocationReadDto
 
   LibraryAllocationReadDto._();
 
-  factory LibraryAllocationReadDto([
-    void updates(LibraryAllocationReadDtoBuilder b),
-  ]) = _$LibraryAllocationReadDto;
+  factory LibraryAllocationReadDto(
+          [void updates(LibraryAllocationReadDtoBuilder b)]) =
+      _$LibraryAllocationReadDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryAllocationReadDtoBuilder b) => b;
@@ -70,7 +70,7 @@ class _$LibraryAllocationReadDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryAllocationReadDto,
-    _$LibraryAllocationReadDto,
+    _$LibraryAllocationReadDto
   ];
 
   @override
@@ -146,11 +146,9 @@ class _$LibraryAllocationReadDtoSerializer
     LibraryAllocationReadDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

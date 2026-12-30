@@ -13,6 +13,7 @@ import {
   waitlistEligibility,
   writeWaitlistOffer,
 } from './university-waitlist.helper';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 /**
  * FR-015 / US-88.7 (BP-BLUEPRINT-0509-001) waitlist offer response and expiry.
@@ -150,7 +151,7 @@ export async function closeOffer(
     },
     data: { status: close.positionStatus },
   });
-  await tx.audit_logs.create({
+  await writeAuditWithFact(tx, {
     data: {
       tenant_id: leaf.tenant_id,
       user_id: context.userId,

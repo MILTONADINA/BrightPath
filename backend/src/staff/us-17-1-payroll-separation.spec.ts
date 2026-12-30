@@ -36,31 +36,41 @@ function moduleControllers(root: Ctor): Ctor[] {
     if (entry && typeof entry === 'object' && 'forwardRef' in entry) {
       entry = (entry as { forwardRef: () => unknown }).forwardRef();
     }
-    const mod = (typeof entry === 'function' ? entry : (entry as { module?: unknown } | null)?.module) as
-      | Ctor
-      | undefined;
+    const mod = (
+      typeof entry === 'function'
+        ? entry
+        : (entry as { module?: unknown } | null)?.module
+    ) as Ctor | undefined;
     if (!mod || seen.has(mod)) continue;
     seen.add(mod);
-    out.push(...((Reflect.getMetadata('controllers', mod) as Ctor[] | undefined) ?? []));
+    out.push(
+      ...((Reflect.getMetadata('controllers', mod) as Ctor[] | undefined) ??
+        []),
+    );
     if (entry && typeof entry === 'object') {
-      out.push(...(((entry as { controllers?: Ctor[] }).controllers) ?? []));
-      queue.push(...(((entry as { imports?: unknown[] }).imports) ?? []));
+      out.push(...((entry as { controllers?: Ctor[] }).controllers ?? []));
+      queue.push(...((entry as { imports?: unknown[] }).imports ?? []));
     }
-    queue.push(...((Reflect.getMetadata('imports', mod) as unknown[] | undefined) ?? []));
+    queue.push(
+      ...((Reflect.getMetadata('imports', mod) as unknown[] | undefined) ?? []),
+    );
   }
   return out;
 }
 
 function routes(controller: Ctor): string[] {
-  const raw = Reflect.getMetadata(PATH_METADATA, controller) as string | string[] | undefined;
+  const raw = Reflect.getMetadata(PATH_METADATA, controller) as
+    string | string[] | undefined;
   const bases = raw === undefined ? [''] : Array.isArray(raw) ? raw : [raw];
   const proto = controller.prototype as Record<string, unknown>;
   const out: string[] = [];
   for (const name of Object.getOwnPropertyNames(proto)) {
     if (name === 'constructor' || typeof proto[name] !== 'function') continue;
-    const p = Reflect.getMetadata(PATH_METADATA, proto[name] as object) as string | string[] | undefined;
+    const p = Reflect.getMetadata(PATH_METADATA, proto[name] as object) as
+      string | string[] | undefined;
     if (p === undefined) continue;
-    for (const path of Array.isArray(p) ? p : [p]) for (const base of bases) out.push(`${base}/${path}`);
+    for (const path of Array.isArray(p) ? p : [p])
+      for (const base of bases) out.push(`${base}/${path}`);
   }
   return out;
 }
@@ -87,16 +97,24 @@ function modelBlock(schema: string, model: string): string {
 /** A transaction client that fails the test on ANY payroll-family table access. */
 function payrollTrippingTx() {
   const tables: Record<string, unknown> = {
-    staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1', organization_id: 'leaf-1' }) },
+    staff: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: 'staff-1', organization_id: 'leaf-1' }),
+    },
     hr_employments: {
       findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn().mockResolvedValue([]),
-      create: jest.fn(({ data }: { data: Record<string, unknown> }) => Promise.resolve({ id: 'emp-1', ...data })),
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: 'emp-1', ...data }),
+      ),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     hr_employment_versions: {
       findFirst: jest.fn().mockResolvedValue(null),
-      create: jest.fn(({ data }: { data: Record<string, unknown> }) => Promise.resolve({ id: 'ver-1', ...data })),
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: 'ver-1', ...data }),
+      ),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
@@ -105,7 +123,9 @@ function payrollTrippingTx() {
     get(target, prop) {
       if (typeof prop === 'string') touched.push(prop);
       if (typeof prop === 'string' && PAYROLL.test(prop)) {
-        throw new Error(`payroll-family table reached through a staff record: ${prop}`);
+        throw new Error(
+          `payroll-family table reached through a staff record: ${prop}`,
+        );
       }
       return target[prop as string];
     },
@@ -117,16 +137,28 @@ describe('US-17.1 an HR staff record or subscription cannot enable payroll', () 
   it('HR staff and employment controllers expose no payroll route', () => {
     const controllers = moduleControllers(StaffModule as Ctor);
     expect(controllers.map((c) => c.name)).toEqual(
-      expect.arrayContaining(['StaffController', 'EmploymentRelationshipsController', 'EmploymentRelationshipsBoundaryController']),
+      expect.arrayContaining([
+        'StaffController',
+        'EmploymentRelationshipsController',
+        'EmploymentRelationshipsBoundaryController',
+      ]),
     );
-    const hr = controllers.filter((c) => c.name.startsWith('Staff') || c.name.startsWith('Employment'));
-    const offending = hr.flatMap((c) => routes(c).filter((p) => PAYROLL.test(p)).map((p) => `${c.name} ${p}`));
+    const hr = controllers.filter(
+      (c) => c.name.startsWith('Staff') || c.name.startsWith('Employment'),
+    );
+    const offending = hr.flatMap((c) =>
+      routes(c)
+        .filter((p) => PAYROLL.test(p))
+        .map((p) => `${c.name} ${p}`),
+    );
     expect(offending).toEqual([]);
   });
 
   it('creating an employment for a staff record under a payroll-mentioning plan touches no payroll table and grants nothing', async () => {
     const { tx, touched, tables } = payrollTrippingTx();
-    const prisma = { $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)) };
+    const prisma = {
+      $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
+    };
     const service = new EmploymentRelationshipsTermsService(prisma as never);
     const result = await service.create(
       'tenant-1',
@@ -147,25 +179,45 @@ describe('US-17.1 an HR staff record or subscription cannot enable payroll', () 
     expect(Object.keys(tables).filter((t) => PAYROLL.test(t))).toEqual([]);
     expect(touched).not.toContain('user_roles');
 
-    const entitlements = planFeaturesToEntitlements({ payroll: true, payslips: 50, payee_exports: 'yes' });
+    const entitlements = planFeaturesToEntitlements({
+      payroll: true,
+      payslips: 50,
+      payee_exports: 'yes',
+    });
     const hrRecordAndPlan = {
       hrStaffRecordExists: true,
-      subscriptionMentionsPayroll: entitlements.some((e) => PAYROLL.test(e.feature_key) && e.is_enabled),
+      subscriptionMentionsPayroll: entitlements.some(
+        (e) => PAYROLL.test(e.feature_key) && e.is_enabled,
+      ),
       payrollProfileRowApproved: false,
     };
     expect(hrRecordAndPlan.subscriptionMentionsPayroll).toBe(true);
     expect(payrollFamilyEnabled(hrRecordAndPlan)).toBe(false);
-    expect(payrollFamilyEnabled({ ...hrRecordAndPlan, payrollProfileRowApproved: true })).toBe(false);
+    expect(
+      payrollFamilyEnabled({
+        ...hrRecordAndPlan,
+        payrollProfileRowApproved: true,
+      }),
+    ).toBe(false);
   });
 
   it('a plan entitlement named payroll reaches no backend gate and does not open the portal or native payroll surface', () => {
-    const gate = /(@RequireEntitlement|@FeatureFlag|\.isEnabled|hasFeature|requireFeature)\(\s*['"`][^'"`]*(payroll|payslip|payee)/i;
-    const backend = files(join(BACKEND_ROOT, 'src'), (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'));
-    expect(backend.filter((f) => gate.test(readFileSync(f, 'utf8')))).toEqual([]);
+    const gate =
+      /(@RequireEntitlement|@FeatureFlag|\.isEnabled|hasFeature|requireFeature)\(\s*['"`][^'"`]*(payroll|payslip|payee)/i;
+    const backend = files(
+      join(BACKEND_ROOT, 'src'),
+      (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'),
+    );
+    expect(backend.filter((f) => gate.test(readFileSync(f, 'utf8')))).toEqual(
+      [],
+    );
   });
 
   it('no payroll, payee or payslip table is reachable from the staff or employment models', () => {
-    const schema = readFileSync(join(BACKEND_ROOT, 'prisma/schema.prisma'), 'utf8');
+    const schema = readFileSync(
+      join(BACKEND_ROOT, 'prisma/schema.prisma'),
+      'utf8',
+    );
     const models = [...schema.matchAll(/^model\s+(\w+)/gm)].map((m) => m[1]);
     const payrollModels = models.filter((m) => PAYROLL.test(m));
     expect(payrollModels.length).toBeGreaterThan(0);

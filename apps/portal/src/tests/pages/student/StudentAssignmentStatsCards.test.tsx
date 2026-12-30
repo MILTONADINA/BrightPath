@@ -25,11 +25,6 @@ const wrap = (ui: React.ReactElement) => render(
 const sampleStats = { total: 10, pending: 3, submitted: 4, graded: 3, overdue: 1 };
 
 describe('StudentAssignmentStatsCards', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<StudentAssignmentStatsCards stats={sampleStats} />);
-    expect(container).toBeTruthy();
-  });
-
   it('displays total assignments', () => {
     const { getByText } = wrap(<StudentAssignmentStatsCards stats={sampleStats} />);
     expect(getByText('10')).toBeTruthy();

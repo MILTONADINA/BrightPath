@@ -28,7 +28,13 @@ export interface WebhookRetentionPurger {
 }
 
 export type WebhookCronResult =
-  | { admitted: false; reason: 'not_admitted'; attempted: 0; batches: 0; retention: null }
+  | {
+      admitted: false;
+      reason: 'not_admitted';
+      attempted: 0;
+      batches: 0;
+      retention: null;
+    }
   | {
       admitted: true;
       attempted: number;
@@ -44,14 +50,22 @@ export interface WebhookCronOptions {
   clock?: () => number;
 }
 
-function boundedInt(raw: string | undefined, fallback: number, min: number, max: number): number {
+function boundedInt(
+  raw: string | undefined,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
   const n = Number(raw);
-  if (raw === undefined || raw.trim() === '' || !Number.isFinite(n)) return fallback;
+  if (raw === undefined || raw.trim() === '' || !Number.isFinite(n))
+    return fallback;
   return Math.min(max, Math.max(min, Math.floor(n)));
 }
 
 /** Read WEBHOOK_DRAIN_BUDGET_MS / WEBHOOK_DRAIN_BATCH with safe, clamped defaults. */
-export function webhookCronOptionsFromEnv(env: NodeJS.ProcessEnv = process.env): WebhookCronOptions {
+export function webhookCronOptionsFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): WebhookCronOptions {
   return {
     budgetMs: boundedInt(
       env.WEBHOOK_DRAIN_BUDGET_MS,
@@ -59,7 +73,12 @@ export function webhookCronOptionsFromEnv(env: NodeJS.ProcessEnv = process.env):
       1_000,
       WEBHOOK_DRAIN_MAX_BUDGET_MS,
     ),
-    batch: boundedInt(env.WEBHOOK_DRAIN_BATCH, WEBHOOK_DRAIN_DEFAULT_BATCH, 1, WEBHOOK_DRAIN_MAX_BATCH),
+    batch: boundedInt(
+      env.WEBHOOK_DRAIN_BATCH,
+      WEBHOOK_DRAIN_DEFAULT_BATCH,
+      1,
+      WEBHOOK_DRAIN_MAX_BATCH,
+    ),
   };
 }
 
@@ -76,7 +95,13 @@ export async function runWebhookCron(
   opts: WebhookCronOptions,
 ): Promise<WebhookCronResult> {
   if (!admitted()) {
-    return { admitted: false, reason: 'not_admitted', attempted: 0, batches: 0, retention: null };
+    return {
+      admitted: false,
+      reason: 'not_admitted',
+      attempted: 0,
+      batches: 0,
+      retention: null,
+    };
   }
   const clock = opts.clock ?? Date.now;
   const workerId = opts.workerId ?? randomUUID();
@@ -101,5 +126,11 @@ export async function runWebhookCron(
   const purge = admitted()
     ? await retention.purgeExpired(new Date(clock()))
     : { purged: false, reason: 'not_admitted' };
-  return { admitted: true, attempted, batches, budget_exhausted: budgetExhausted, retention: purge };
+  return {
+    admitted: true,
+    attempted,
+    batches,
+    budget_exhausted: budgetExhausted,
+    retention: purge,
+  };
 }

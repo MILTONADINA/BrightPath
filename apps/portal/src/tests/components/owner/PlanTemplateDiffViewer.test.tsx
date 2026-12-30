@@ -1,48 +1,90 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/scroll-area', () => ({
-  ScrollArea: ({ children, ...props }: any) => <div data-testid="scrollarea" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/separator', () => ({
-  Separator: ({ children, ...props }: any) => <div data-testid="separator" {...props}>{children}</div>
-}));
 
 import { PlanTemplateDiffViewer } from '@/components/owner/PlanTemplateDiffViewer';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+type VersionData = React.ComponentProps<typeof PlanTemplateDiffViewer>['oldVersion'];
+
+const v1: VersionData = {
+  name: 'Standard',
+  version: 1,
+  features: { attendance: true, sms: false, exams: true },
+  parameters: { max_students: 500, max_staff: 40 },
+  pricing: { monthly: '100.00' },
+};
+const v2: VersionData = {
+  name: 'Standard',
+  version: 2,
+  features: { attendance: true, sms: true, hostel: true },
+  parameters: { max_students: 800, max_staff: 40 },
+  pricing: { monthly: '120.00' },
+};
+
+function entry(field: string): HTMLElement {
+  const label = screen.getByText(field);
+  const block = label.parentElement?.parentElement?.parentElement;
+  if (!block) throw new Error(`diff entry ${field} not found`);
+  return block;
+}
 
 describe('PlanTemplateDiffViewer', () => {
-  it('renders PlanTemplateDiffViewer without crashing', () => {
-    const { container } = wrap(<PlanTemplateDiffViewer oldVersion={undefined as any} newVersion={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows "No Changes" when both versions are identical', () => {
+    render(<PlanTemplateDiffViewer oldVersion={v1} newVersion={{ ...v1 }} />);
+    expect(screen.getByText('No Changes')).toBeInTheDocument();
+    expect(screen.getByText('The versions are identical')).toBeInTheDocument();
+    expect(screen.queryByText('Version Comparison')).toBeNull();
+  });
+
+  it('shows "No Changes" for two empty versions', () => {
+    render(<PlanTemplateDiffViewer oldVersion={{}} newVersion={{}} />);
+    expect(screen.getByText('No Changes')).toBeInTheDocument();
+  });
+
+  it('lists exactly the changed, added and removed features, parameters and pricing in order', () => {
+    render(<PlanTemplateDiffViewer oldVersion={v1} newVersion={v2} />);
+    expect(screen.getByText('Version Comparison')).toBeInTheDocument();
+    expect(screen.getByText('Comparing Standard v1 -> v2')).toBeInTheDocument();
+    const fields = screen.getAllByText(/^(features|parameters)\.|^pricing$/).map((el) => el.textContent);
+    expect(fields).toEqual(['features.sms', 'features.exams', 'features.hostel', 'parameters.max_students', 'pricing']);
+    expect(screen.queryByText('features.attendance')).toBeNull();
+    expect(screen.queryByText('parameters.max_staff')).toBeNull();
+  });
+
+  it('labels each diff with its change type and shows only the values that exist', () => {
+    render(<PlanTemplateDiffViewer oldVersion={v1} newVersion={v2} />);
+    const sms = entry('features.sms');
+    expect(sms).toHaveTextContent('changed');
+    expect(sms).toHaveTextContent('Old Valuefalse');
+    expect(sms).toHaveTextContent('New Valuetrue');
+
+    const exams = entry('features.exams');
+    expect(exams).toHaveTextContent('removed');
+    expect(exams).toHaveTextContent('Old Value');
+    expect(exams).not.toHaveTextContent('New Value');
+
+    const hostel = entry('features.hostel');
+    expect(hostel).toHaveTextContent('added');
+    expect(hostel).not.toHaveTextContent('Old Value');
+    expect(hostel).toHaveTextContent('New Valuetrue');
+
+    const students = entry('parameters.max_students');
+    expect(students).toHaveTextContent('Old Value500');
+    expect(students).toHaveTextContent('New Value800');
+
+    const pricing = entry('pricing');
+    expect(pricing).toHaveTextContent('changed');
+    expect(pricing).toHaveTextContent('"monthly": "100.00"');
+    expect(pricing).toHaveTextContent('"monthly": "120.00"');
+  });
+
+  it('treats structurally equal nested values as unchanged', () => {
+    render(
+      <PlanTemplateDiffViewer
+        oldVersion={{ version: 1, parameters: { limits: { a: 1 } } }}
+        newVersion={{ version: 2, parameters: { limits: { a: 1 } } }}
+      />,
+    );
+    expect(screen.getByText('No Changes')).toBeInTheDocument();
   });
 });

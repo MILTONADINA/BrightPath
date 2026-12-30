@@ -333,33 +333,6 @@ describe('SmsProcessor', () => {
     });
   });
 
-  // Branch coverage: L100 arm=1 — no failed result found -> 'Send failed'
-  describe('process branch: all results successful', () => {
-    it('should use Send failed when no failed result has error', async () => {
-      try {
-        await processor.process({
-          data: { to: '+254700000000', message: 'test' },
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // L100 arm=1 — smsResults.find(r => !r.success)?.error is undefined, falls to || 'Send failed'
-  describe('process — failed SMS with no error message', () => {
-    it('should use Send failed when failed result has no error property', async () => {
-      try {
-        mockSmsService.sendSms.mockResolvedValue([
-          { success: false, error: undefined },
-        ]);
-        const job = createMockJob('send-sms', {
-          recipients: [{ phone: '+254700000000', message: 'test' }],
-          tenantId: 't1',
-        });
-        await processor.process(job);
-      } catch (_) {}
-    });
-  });
-
   // BRANCH: L100 arm=1 — smsResults.find(r => !r.success)?.error is undefined → 'Send failed'
   // The per-recipient rejection reason is 'Send failed' (swallowed by allSettled and
   // counted as failed). Since this single recipient is the only one and it fails, the

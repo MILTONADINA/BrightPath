@@ -17,18 +17,16 @@ part 'lms_content_source_rules_response_dto.g.dart';
 @BuiltValue()
 abstract class LmsContentSourceRulesResponseDto
     implements
-        Built<
-          LmsContentSourceRulesResponseDto,
-          LmsContentSourceRulesResponseDtoBuilder
-        > {
+        Built<LmsContentSourceRulesResponseDto,
+            LmsContentSourceRulesResponseDtoBuilder> {
   @BuiltValueField(wireName: r'rules')
   BuiltList<LmsContentSourceRuleDto> get rules;
 
   LmsContentSourceRulesResponseDto._();
 
-  factory LmsContentSourceRulesResponseDto([
-    void updates(LmsContentSourceRulesResponseDtoBuilder b),
-  ]) = _$LmsContentSourceRulesResponseDto;
+  factory LmsContentSourceRulesResponseDto(
+          [void updates(LmsContentSourceRulesResponseDtoBuilder b)]) =
+      _$LmsContentSourceRulesResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsContentSourceRulesResponseDtoBuilder b) => b;
@@ -43,7 +41,7 @@ class _$LmsContentSourceRulesResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsContentSourceRulesResponseDto,
-    _$LmsContentSourceRulesResponseDto,
+    _$LmsContentSourceRulesResponseDto
   ];
 
   @override
@@ -57,9 +55,8 @@ class _$LmsContentSourceRulesResponseDtoSerializer
     yield r'rules';
     yield serializers.serialize(
       object.rules,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsContentSourceRuleDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LmsContentSourceRuleDto)]),
     );
   }
 
@@ -69,11 +66,9 @@ class _$LmsContentSourceRulesResponseDtoSerializer
     LmsContentSourceRulesResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -91,9 +86,8 @@ class _$LmsContentSourceRulesResponseDtoSerializer
         case r'rules':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsContentSourceRuleDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LmsContentSourceRuleDto)]),
           ) as BuiltList<LmsContentSourceRuleDto>;
           result.rules.replace(valueDes);
           break;

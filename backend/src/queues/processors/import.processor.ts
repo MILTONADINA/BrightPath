@@ -6,8 +6,14 @@ import {
 } from '@nestjs/common';
 import { QueueJob } from './queue-job.interface';
 import { PrismaService } from '../../prisma/prisma.service';
-import { assertSafeFetchUrl } from '../../common/ssrf-guard';
-import { readBoundedText } from './bounded-download.helper';
+import {
+  providerEgressGet,
+  ProviderEgressRefusedError,
+} from '../../common/provider-egress-deadline.helper';
+import {
+  MAX_IMPORT_FILE_BYTES,
+  readBoundedText,
+} from './bounded-download.helper';
 
 /** Job data type for import processing */
 interface ImportJobData {
@@ -68,26 +74,28 @@ export class ImportProcessor {
     let csvContent = '';
 
     if (data.fileUrl.startsWith('http')) {
-      // SSRF guard: require https + reject hosts that resolve to internal /
-      // loopback / link-local / cloud-metadata (169.254.169.254) addresses
-      // BEFORE fetching the caller-supplied URL.
-      let safeUrl: URL;
-      try {
-        safeUrl = await assertSafeFetchUrl(data.fileUrl);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Blocked URL';
-        throw new InternalServerErrorException(message);
-      }
+      // INV-SEC-081 egress: the caller-supplied URL is resolved once, refused
+      // unless every answer is public unicast https, and the connection is
+      // pinned to the vetted address. A redirect is a refusal (never a hop),
+      // so a public host cannot bounce the worker to an internal address.
       let response: Response;
       try {
         // Bound the download: a hung/slow file host must not stall the import
         // queue worker indefinitely. 30s allows for larger CSV files.
-        response = await fetch(safeUrl, {
-          signal: AbortSignal.timeout(30000),
+        response = await providerEgressGet(data.fileUrl, {
+          headers: {},
+          timeoutMs: 30000,
+          deadlineMs: 30000,
+          maxBytes: MAX_IMPORT_FILE_BYTES,
         });
       } catch (err) {
+        if (err instanceof ProviderEgressRefusedError) {
+          throw new InternalServerErrorException(
+            err.message.replace('Blocked provider egress', 'Blocked URL'),
+          );
+        }
         const message =
-          err instanceof Error && err.name === 'TimeoutError'
+          err instanceof Error && /timed out/.test(err.message)
             ? 'File download timed out after 30s'
             : `File download failed: ${err instanceof Error ? err.message : String(err)}`;
         throw new InternalServerErrorException(message);

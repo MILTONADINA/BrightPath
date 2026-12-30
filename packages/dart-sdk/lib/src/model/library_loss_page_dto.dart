@@ -54,9 +54,8 @@ class _$LibraryLossPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LibraryLossRecordDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LibraryLossRecordDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -71,11 +70,9 @@ class _$LibraryLossPageDtoSerializer
     LibraryLossPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -93,9 +90,8 @@ class _$LibraryLossPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LibraryLossRecordDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LibraryLossRecordDto)]),
           ) as BuiltList<LibraryLossRecordDto>;
           result.data.replace(valueDes);
           break;

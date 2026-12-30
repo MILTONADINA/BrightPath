@@ -52,9 +52,8 @@ abstract class TertiaryAppealViewDto
 
   TertiaryAppealViewDto._();
 
-  factory TertiaryAppealViewDto([
-    void updates(TertiaryAppealViewDtoBuilder b),
-  ]) = _$TertiaryAppealViewDto;
+  factory TertiaryAppealViewDto(
+      [void updates(TertiaryAppealViewDtoBuilder b)]) = _$TertiaryAppealViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAppealViewDtoBuilder b) => b;
@@ -69,7 +68,7 @@ class _$TertiaryAppealViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAppealViewDto,
-    _$TertiaryAppealViewDto,
+    _$TertiaryAppealViewDto
   ];
 
   @override
@@ -115,9 +114,8 @@ class _$TertiaryAppealViewDtoSerializer
         ? null
         : serializers.serialize(
             object.outcome,
-            specifiedType: const FullType.nullable(
-              TertiaryAppealViewDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(TertiaryAppealViewDtoOutcomeEnum),
           );
     yield r'outcome_version';
     yield serializers.serialize(
@@ -132,11 +130,9 @@ class _$TertiaryAppealViewDtoSerializer
     TertiaryAppealViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -196,9 +192,8 @@ class _$TertiaryAppealViewDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              TertiaryAppealViewDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(TertiaryAppealViewDtoOutcomeEnum),
           ) as TertiaryAppealViewDtoOutcomeEnum?;
           if (valueDes == null) continue;
           result.outcome = valueDes;

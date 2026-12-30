@@ -73,12 +73,8 @@ describe('finance PDFs name the currency', () => {
       invoices: { findFirst: jest.fn() },
       payments: { findFirst: jest.fn() },
       subscription_invoices: { findFirst: jest.fn() },
-      $queryRaw: jest.fn().mockResolvedValue([
-        {
-          poisoned_invoice_relation: false,
-          poisoned_payment_relation: false,
-        },
-      ]),
+      // No poisoned relations and no ledger allocations in these fixtures.
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -145,7 +141,10 @@ describe('finance PDFs name the currency', () => {
     });
     await expect(
       service.subscriptionInvoicePdf(U, 'sub-1'),
-    ).rejects.toMatchObject({ code: 'FINANCE.CURRENCY.UNRESOLVED', status: 422 });
+    ).rejects.toMatchObject({
+      code: 'FINANCE.CURRENCY.UNRESOLVED',
+      status: 422,
+    });
 
     // A recorded platform currency is stated as-is.
     prisma.subscription_invoices.findFirst.mockResolvedValue({

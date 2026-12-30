@@ -12,10 +12,14 @@ import {
 } from './alumni-metric-definition.helper';
 
 import { COMPLETE_DEFINITION, CTX } from './alumni-outcomes.spec-helper';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
+import { unboundEvidence } from './governed-evidence/evidence-double.spec-helper';
 
 function prismaMock() {
   const tx = {
-    alumni_metric_definitions: { create: jest.fn().mockResolvedValue({ id: 'm-1', version: 1 }) },
+    alumni_metric_definitions: {
+      create: jest.fn().mockResolvedValue({ id: 'm-1', version: 1 }),
+    },
     audit_logs: { create: jest.fn() },
   };
   return {
@@ -25,9 +29,22 @@ function prismaMock() {
   };
 }
 
+/** The service over the mock's delegates; `tx` is only what a write receives. */
+function serviceOver(prisma: ReturnType<typeof prismaMock>) {
+  return new AlumniMetricsService(
+    prismaClientDouble({
+      alumni_metric_definitions: prisma.alumni_metric_definitions,
+      $transaction: prisma.$transaction,
+    }),
+    unboundEvidence(),
+  );
+}
+
 describe('FR-001 metric definition completeness', () => {
   it('lists every element when nothing is defined (no default collection)', () => {
-    expect(missingDefinitionElements({})).toEqual([...METRIC_DEFINITION_ELEMENTS]);
+    expect(missingDefinitionElements({})).toEqual([
+      ...METRIC_DEFINITION_ELEMENTS,
+    ]);
     expect(collectionAllowed(null)).toBe(false);
   });
 
@@ -37,29 +54,41 @@ describe('FR-001 metric definition completeness', () => {
       const def = { ...COMPLETE_DEFINITION, [element]: null };
       expect(missingDefinitionElements(def)).toContain(element);
       expect(
-        collectionAllowed({ ...def, state: 'ACTIVE', kill_switch_engaged: false }),
+        collectionAllowed({
+          ...def,
+          state: 'ACTIVE',
+          kill_switch_engaged: false,
+        }),
       ).toBe(false);
     },
   );
 
   it('a minimum cohort below the platform floor is treated as missing', () => {
-    expect(missingDefinitionElements({ ...COMPLETE_DEFINITION, min_cohort: 3 })).toEqual([
-      'min_cohort',
-    ]);
+    expect(
+      missingDefinitionElements({ ...COMPLETE_DEFINITION, min_cohort: 3 }),
+    ).toEqual(['min_cohort']);
   });
 
   it('an engaged kill switch denies collection even when complete', () => {
     expect(
-      collectionAllowed({ ...COMPLETE_DEFINITION, state: 'ACTIVE', kill_switch_engaged: true }),
+      collectionAllowed({
+        ...COMPLETE_DEFINITION,
+        state: 'ACTIVE',
+        kill_switch_engaged: true,
+      }),
     ).toBe(false);
     expect(
-      collectionAllowed({ ...COMPLETE_DEFINITION, state: 'ACTIVE', kill_switch_engaged: false }),
+      collectionAllowed({
+        ...COMPLETE_DEFINITION,
+        state: 'ACTIVE',
+        kill_switch_engaged: false,
+      }),
     ).toBe(true);
   });
 
   it('activation with a missing element is refused and writes nothing', async () => {
     const prisma = prismaMock();
-    const service = new AlumniMetricsService(prisma as never);
+    const service = serviceOver(prisma);
     const dto = {
       organization_id: 'o-1',
       intent_id: 'i-1',
@@ -76,7 +105,7 @@ describe('FR-001 metric definition completeness', () => {
 
   it('a complete activation is scoped to tenant and leaf and audited in-transaction', async () => {
     const prisma = prismaMock();
-    const service = new AlumniMetricsService(prisma as never);
+    const service = serviceOver(prisma);
     const res = await service.activate(CTX, {
       organization_id: 'o-1',
       intent_id: 'i-1',
@@ -84,8 +113,13 @@ describe('FR-001 metric definition completeness', () => {
       ...COMPLETE_DEFINITION,
     } as never);
     expect(res).toEqual({ id: 'm-1', state: 'ACTIVE', version: 1 });
-    const data = prisma.tx.alumni_metric_definitions.create.mock.calls[0][0].data;
-    expect(data).toMatchObject({ tenant_id: 't-1', organization_id: 'o-1', state: 'ACTIVE' });
+    const data =
+      prisma.tx.alumni_metric_definitions.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      tenant_id: 't-1',
+      organization_id: 'o-1',
+      state: 'ACTIVE',
+    });
     expect(prisma.tx.audit_logs.create.mock.calls[0][0].data.action).toBe(
       'alumni.metric.activated',
     );
@@ -98,7 +132,7 @@ describe('FR-001 metric definition completeness', () => {
       version: 1,
       request_digest: 'different',
     });
-    const service = new AlumniMetricsService(prisma as never);
+    const service = serviceOver(prisma);
     await expect(
       service.activate(CTX, {
         organization_id: 'o-1',
@@ -112,6 +146,11 @@ describe('FR-001 metric definition completeness', () => {
   });
 
   it('typed errors are DomainExceptions', () => {
-    expect(new DomainException(ErrorCode.ALUMNI_METRIC_NOT_MEASURED, 'x').getStatus()).toBe(400);
+    expect(
+      new DomainException(
+        ErrorCode.ALUMNI_METRIC_NOT_MEASURED,
+        'x',
+      ).getStatus(),
+    ).toBe(400);
   });
 });

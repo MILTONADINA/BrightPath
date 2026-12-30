@@ -67,7 +67,7 @@ export default function OfferApprovalDialog({ open, offer, onClose, onDone }: Of
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby="offer-approval-title" fullWidth maxWidth="sm">
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={(event) => { void handleSubmit(event); }} noValidate>
         <DialogTitle id="offer-approval-title">Approve offer {literal}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>

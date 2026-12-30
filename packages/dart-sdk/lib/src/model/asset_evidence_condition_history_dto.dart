@@ -20,10 +20,8 @@ part 'asset_evidence_condition_history_dto.g.dart';
 @BuiltValue()
 abstract class AssetEvidenceConditionHistoryDto
     implements
-        Built<
-          AssetEvidenceConditionHistoryDto,
-          AssetEvidenceConditionHistoryDtoBuilder
-        > {
+        Built<AssetEvidenceConditionHistoryDto,
+            AssetEvidenceConditionHistoryDtoBuilder> {
   @BuiltValueField(wireName: r'asset_id')
   String get assetId;
 
@@ -40,9 +38,9 @@ abstract class AssetEvidenceConditionHistoryDto
 
   AssetEvidenceConditionHistoryDto._();
 
-  factory AssetEvidenceConditionHistoryDto([
-    void updates(AssetEvidenceConditionHistoryDtoBuilder b),
-  ]) = _$AssetEvidenceConditionHistoryDto;
+  factory AssetEvidenceConditionHistoryDto(
+          [void updates(AssetEvidenceConditionHistoryDtoBuilder b)]) =
+      _$AssetEvidenceConditionHistoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetEvidenceConditionHistoryDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$AssetEvidenceConditionHistoryDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetEvidenceConditionHistoryDto,
-    _$AssetEvidenceConditionHistoryDto,
+    _$AssetEvidenceConditionHistoryDto
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$AssetEvidenceConditionHistoryDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetEvidenceConditionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetEvidenceConditionDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -100,11 +97,9 @@ class _$AssetEvidenceConditionHistoryDtoSerializer
     AssetEvidenceConditionHistoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,9 +131,8 @@ class _$AssetEvidenceConditionHistoryDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetEvidenceConditionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetEvidenceConditionDto)]),
           ) as BuiltList<AssetEvidenceConditionDto>;
           result.items.replace(valueDes);
           break;

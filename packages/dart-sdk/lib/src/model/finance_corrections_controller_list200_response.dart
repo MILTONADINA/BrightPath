@@ -20,10 +20,8 @@ part 'finance_corrections_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class FinanceCorrectionsControllerList200Response
     implements
-        Built<
-          FinanceCorrectionsControllerList200Response,
-          FinanceCorrectionsControllerList200ResponseBuilder
-        > {
+        Built<FinanceCorrectionsControllerList200Response,
+            FinanceCorrectionsControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,10 @@ abstract class FinanceCorrectionsControllerList200Response
 
   FinanceCorrectionsControllerList200Response._();
 
-  factory FinanceCorrectionsControllerList200Response([
-    void updates(FinanceCorrectionsControllerList200ResponseBuilder b),
-  ]) = _$FinanceCorrectionsControllerList200Response;
+  factory FinanceCorrectionsControllerList200Response(
+          [void updates(
+              FinanceCorrectionsControllerList200ResponseBuilder b)]) =
+      _$FinanceCorrectionsControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceCorrectionsControllerList200ResponseBuilder b) =>
@@ -48,7 +47,8 @@ abstract class FinanceCorrectionsControllerList200Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceCorrectionsControllerList200Response>
-  get serializer => _$FinanceCorrectionsControllerList200ResponseSerializer();
+      get serializer =>
+          _$FinanceCorrectionsControllerList200ResponseSerializer();
 }
 
 class _$FinanceCorrectionsControllerList200ResponseSerializer
@@ -57,7 +57,7 @@ class _$FinanceCorrectionsControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceCorrectionsControllerList200Response,
-    _$FinanceCorrectionsControllerList200Response,
+    _$FinanceCorrectionsControllerList200Response
   ];
 
   @override
@@ -76,9 +76,8 @@ class _$FinanceCorrectionsControllerList200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        FinanceAdjustmentsCorrectionListResponseDto,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsCorrectionListResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -102,11 +101,9 @@ class _$FinanceCorrectionsControllerList200ResponseSerializer
     FinanceCorrectionsControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$FinanceCorrectionsControllerList200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsCorrectionListResponseDto,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsCorrectionListResponseDto),
           ) as FinanceAdjustmentsCorrectionListResponseDto;
           result.data.replace(valueDes);
           break;

@@ -4,7 +4,10 @@ import {
   type CatalogueEntry,
 } from '../common/release-operation-catalogue.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
-import { buildGateIndex, decideCatalogueGate } from './release-catalogue-gate.helper';
+import {
+  buildGateIndex,
+  decideCatalogueGate,
+} from './release-catalogue-gate.helper';
 import { evaluateCatalogueTotality } from './release-catalogue-startup.helper';
 
 /**
@@ -15,19 +18,94 @@ import { evaluateCatalogueTotality } from './release-catalogue-startup.helper';
  */
 
 const index = buildGateIndex(RELEASE_CATALOGUE_ENTRIES);
-const compiled = RELEASE_CATALOGUE_ENTRIES.map((e) => ({ binding: e.binding, artifact_member: e.artifact_member }));
-const gate = (binding: string | null, admitted: ReadonlySet<string> | null = new Set(), entries = RELEASE_CATALOGUE_ENTRIES, tenantDisabled?: ReadonlySet<string>) =>
-  decideCatalogueGate({ binding, index: entries === RELEASE_CATALOGUE_ENTRIES ? index : buildGateIndex(entries), admitted, tenant_disabled: tenantDisabled });
+const compiled = RELEASE_CATALOGUE_ENTRIES.map((e) => ({
+  binding: e.binding,
+  artifact_member: e.artifact_member,
+}));
+const gate = (
+  binding: string | null,
+  admitted: ReadonlySet<string> | null = new Set(),
+  entries = RELEASE_CATALOGUE_ENTRIES,
+  tenantDisabled?: ReadonlySet<string>,
+) =>
+  decideCatalogueGate({
+    binding,
+    index:
+      entries === RELEASE_CATALOGUE_ENTRIES ? index : buildGateIndex(entries),
+    admitted,
+    tenant_disabled: tenantDisabled,
+  });
 
 const VERSION = 'GET /api/v1/app/version-check';
 const VERSION_ID = 'meta.version_policy.check';
 
 describe('US-39.3 only individually declared operations can be executed', () => {
+  it.each(
+    RELEASE_CATALOGUE_ENTRIES.filter((e) => e.control_plane !== undefined),
+  )(
+    'P2 $catalogue_operation_id refuses a missing binding and a profile that does not enable it',
+    (entry) => {
+      expect(gate(entry.binding)).toMatchObject({
+        allow: false,
+        code: 'RELEASE.OPERATION.DISABLED',
+        reason: 'NOT_ADMITTED',
+      });
+      const remaining = RELEASE_CATALOGUE_ENTRIES.filter((e) => e !== entry);
+      expect(
+        gate(entry.binding, new Set([entry.catalogue_operation_id]), remaining),
+      ).toMatchObject({
+        allow: false,
+        code: 'RELEASE.OPERATION.DISABLED',
+        reason: 'UNLISTED_BINDING',
+      });
+    },
+  );
+
+  it('P2 retained feature-39 control entries are deny-only even if mistakenly admitted', () => {
+    const retained = RELEASE_CATALOGUE_ENTRIES.filter(
+      (e) => e.deny_only === true,
+    );
+    // Named, not counted: a row turning deny-only, or ceasing to be, shows which.
+    // The two drafts and the named-tenant claims read stay disabled until they
+    // have execution definitions.
+    expect(retained.map((e) => e.catalogue_operation_id).sort()).toEqual([
+      // Feature 30 FR-052, ledger BM-237; supervisor ruling 2026-12-23, owner
+      // confirms before main; merge-receipts/verifier-983-reds-fix.json.
+      'profile.claims.tenant_read',
+      'profile.locale.evidence_submit',
+      'release.control.activate_manifest',
+      'release.control.admit_manifest',
+      'release.control.emergency_disable',
+      'release.control.list_receipts',
+      'release.control.rollback_manifest',
+      'release.manifest.draft',
+    ]);
+    for (const entry of retained) {
+      expect(
+        gate(entry.binding, new Set([entry.catalogue_operation_id])),
+      ).toMatchObject({
+        allow: false,
+        code: 'RELEASE.OPERATION.DISABLED',
+      });
+    }
+    expect(
+      supportedOperationList(
+        retained,
+        new Set(retained.map((e) => e.catalogue_operation_id)),
+      ),
+    ).toEqual([]);
+  });
+
   it('US-39.3 BP-RELEASE-AC-005: every operation class is catalogued; neighbouring routes grant nothing', () => {
     // Listed and admitted: served.
-    expect(gate(VERSION, new Set([VERSION_ID]))).toMatchObject({ allow: true, catalogue_operation_id: VERSION_ID });
+    expect(gate(VERSION, new Set([VERSION_ID]))).toMatchObject({
+      allow: true,
+      catalogue_operation_id: VERSION_ID,
+    });
     // Unlisted neighbours of listed routes, even with everything admitted: denied.
-    const everything = new Set(RELEASE_CATALOGUE_ENTRIES.map((e) => e.catalogue_operation_id));
+    const everything = new Set(
+      RELEASE_CATALOGUE_ENTRIES.map((e) => e.catalogue_operation_id),
+    );
     for (const neighbour of [
       'GET /api/v1/app/version-check/extra',
       'GET /api/v1/health/database',
@@ -35,85 +113,175 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'POST /api/v1/release-control/admissions/:id',
       'GET /api/v1/auth/web-session',
     ]) {
-      expect(gate(neighbour, everything)).toMatchObject({ allow: false, reason: 'UNLISTED_BINDING', code: 'RELEASE.OPERATION.DISABLED' });
+      expect(gate(neighbour, everything)).toMatchObject({
+        allow: false,
+        reason: 'UNLISTED_BINDING',
+        code: 'RELEASE.OPERATION.DISABLED',
+      });
     }
     // Unresolvable binding identity fails closed.
-    expect(gate(null, everything)).toMatchObject({ allow: false, reason: 'UNLISTED_BINDING' });
+    expect(gate(null, everything)).toMatchObject({
+      allow: false,
+      reason: 'UNLISTED_BINDING',
+    });
     // Defective catalogues refuse at startup: duplicate, family-only, wrong artifact, dependency-incomplete.
     const base = RELEASE_CATALOGUE_ENTRIES[0];
     const defects: CatalogueEntry[][] = [
-      [...RELEASE_CATALOGUE_ENTRIES, { ...base, catalogue_operation_id: 'meta.health.liveness_dup' }],
-      RELEASE_CATALOGUE_ENTRIES.map((e) => (e === base ? { ...e, binding: 'GET /api/v1/health/*' } : e)),
-      RELEASE_CATALOGUE_ENTRIES.map((e) => (e === base ? { ...e, artifact_member: 'portal' } : e)),
-      RELEASE_CATALOGUE_ENTRIES.map((e) => (e === base ? { ...e, dependencies: ['missing.op.id'] } : e)),
+      [
+        ...RELEASE_CATALOGUE_ENTRIES,
+        { ...base, catalogue_operation_id: 'meta.health.liveness_dup' },
+      ],
+      RELEASE_CATALOGUE_ENTRIES.map((e) =>
+        e === base ? { ...e, binding: 'GET /api/v1/health/*' } : e,
+      ),
+      RELEASE_CATALOGUE_ENTRIES.map((e) =>
+        e === base ? { ...e, artifact_member: 'portal' } : e,
+      ),
+      RELEASE_CATALOGUE_ENTRIES.map((e) =>
+        e === base ? { ...e, dependencies: ['missing.op.id'] } : e,
+      ),
     ];
-    for (const entries of defects) expect(evaluateCatalogueTotality(entries, compiled, ['backend']).ok).toBe(false);
+    for (const entries of defects)
+      expect(evaluateCatalogueTotality(entries, compiled, ['backend']).ok).toBe(
+        false,
+      );
   });
 
   it('US-39.3 BP-BLUEPRINT-0020-R01-AC-001: deleted catalogue mapping rejects admission (operations)', () => {
-    for (const binding of ['GET /api/v1/health', 'POST /api/v1/release-control/activations', 'GET /api/v1/sync/conflicts/:table/:id']) {
-      const entries = RELEASE_CATALOGUE_ENTRIES.filter((e) => e.binding !== binding);
-      expect(evaluateCatalogueTotality(entries, compiled, ['backend']).findings).toContainEqual({ defect: 'MISSING_MAPPING', subject: binding });
-      expect(gate(binding, new Set(RELEASE_CATALOGUE_ENTRIES.map((e) => e.catalogue_operation_id)), entries).allow).toBe(false);
+    for (const binding of [
+      'GET /api/v1/health',
+      'POST /api/v1/release-control/activations',
+      'GET /api/v1/sync/conflicts/:table/:id',
+    ]) {
+      const entries = RELEASE_CATALOGUE_ENTRIES.filter(
+        (e) => e.binding !== binding,
+      );
+      expect(
+        evaluateCatalogueTotality(entries, compiled, ['backend']).findings,
+      ).toContainEqual({ defect: 'MISSING_MAPPING', subject: binding });
+      expect(
+        gate(
+          binding,
+          new Set(
+            RELEASE_CATALOGUE_ENTRIES.map((e) => e.catalogue_operation_id),
+          ),
+          entries,
+        ).allow,
+      ).toBe(false);
     }
   });
 
-  it.each(['purpose', 'resource_scope', 'duty_separation', 'projection'] as const)(
+  it.each([
+    'purpose',
+    'resource_scope',
+    'duty_separation',
+    'projection',
+  ] as const)(
     'US-39.3 BP-BLUEPRINT-0129-R01-AC-001: entry missing %s is refused and inherits no wildcard',
     (field) => {
-      const entries = RELEASE_CATALOGUE_ENTRIES.map((e) => (e.binding === VERSION ? ({ ...e, [field]: '' } as CatalogueEntry) : e));
+      const entries = RELEASE_CATALOGUE_ENTRIES.map((e) =>
+        e.binding === VERSION ? ({ ...e, [field]: '' } as CatalogueEntry) : e,
+      );
       const broken = entries.find((e) => e.binding === VERSION)!;
-      expect(validateCatalogueEntry(broken)).toContainEqual(expect.objectContaining({ defect: 'MISSING_AUTHORIZATION_CONTRACT', detail: field }));
-      expect(evaluateCatalogueTotality(entries, compiled, ['backend']).ok).toBe(false);
-      expect(gate(VERSION, new Set([VERSION_ID]), entries)).toMatchObject({ allow: false, reason: 'METADATA_MISSING' });
+      expect(validateCatalogueEntry(broken)).toContainEqual(
+        expect.objectContaining({
+          defect: 'MISSING_AUTHORIZATION_CONTRACT',
+          detail: field,
+        }),
+      );
+      expect(evaluateCatalogueTotality(entries, compiled, ['backend']).ok).toBe(
+        false,
+      );
+      expect(gate(VERSION, new Set([VERSION_ID]), entries)).toMatchObject({
+        allow: false,
+        reason: 'METADATA_MISSING',
+      });
     },
   );
 
   it('US-39.3 BP-BLUEPRINT-0129-R01-AC-001: entry missing effect-time revalidation is refused', () => {
-    const entries = RELEASE_CATALOGUE_ENTRIES.map((e) => (e.binding === VERSION ? { ...e, effect_time_revalidation: [] } : e));
-    expect(gate(VERSION, new Set([VERSION_ID]), entries)).toMatchObject({ allow: false, reason: 'METADATA_MISSING' });
+    const entries = RELEASE_CATALOGUE_ENTRIES.map((e) =>
+      e.binding === VERSION ? { ...e, effect_time_revalidation: [] } : e,
+    );
+    expect(gate(VERSION, new Set([VERSION_ID]), entries)).toMatchObject({
+      allow: false,
+      reason: 'METADATA_MISSING',
+    });
   });
 
   it('US-39.3 BP-BLUEPRINT-0137-R01-AC-001: tenant-disabled or metadata-missing published operation is denied', () => {
-    expect(gate(VERSION, new Set([VERSION_ID]), RELEASE_CATALOGUE_ENTRIES, new Set([VERSION_ID]))).toMatchObject({
+    expect(
+      gate(
+        VERSION,
+        new Set([VERSION_ID]),
+        RELEASE_CATALOGUE_ENTRIES,
+        new Set([VERSION_ID]),
+      ),
+    ).toMatchObject({
       allow: false,
       reason: 'TENANT_DISABLED',
     });
-    const entries = RELEASE_CATALOGUE_ENTRIES.map((e) => (e.binding === VERSION ? { ...e, audit_policy: '' } : e));
-    expect(gate(VERSION, new Set([VERSION_ID]), entries)).toMatchObject({ allow: false, reason: 'METADATA_MISSING' });
+    const entries = RELEASE_CATALOGUE_ENTRIES.map((e) =>
+      e.binding === VERSION ? { ...e, audit_policy: '' } : e,
+    );
+    expect(gate(VERSION, new Set([VERSION_ID]), entries)).toMatchObject({
+      allow: false,
+      reason: 'METADATA_MISSING',
+    });
   });
 
   it('US-39.3 BP-BLUEPRINT-0141-R02-AC-001: public webhook still needs provider authentication, tenant correlation and idempotency', () => {
     const callback = 'POST /api/v1/auth/oauth/callback';
-    expect(gate(callback)).toMatchObject({ allow: false, reason: 'NOT_ADMITTED' });
+    expect(gate(callback)).toMatchObject({
+      allow: false,
+      reason: 'NOT_ADMITTED',
+    });
     const entries = RELEASE_CATALOGUE_ENTRIES.map((e) =>
-      e.binding === callback ? { ...e, gates: e.gates.filter((g) => g !== 'tenant-correlation') } : e,
+      e.binding === callback
+        ? { ...e, gates: e.gates.filter((g) => g !== 'tenant-correlation') }
+        : e,
     );
-    expect(gate(callback, new Set(['auth.oauth.provider_callback']), entries)).toMatchObject({ allow: false, reason: 'METADATA_MISSING' });
+    expect(
+      gate(callback, new Set(['auth.oauth.provider_callback']), entries),
+    ).toMatchObject({ allow: false, reason: 'METADATA_MISSING' });
   });
 
   it('US-39.3 BP-BLUEPRINT-0247-R01-AC-001: finance parent, route or SDK does not enable invoicing, settlement or a provider operation', () => {
-    const parentLabels = new Set(['finance', 'finance.*', 'finance.invoicing', 'provider.mpesa']);
+    const parentLabels = new Set([
+      'finance',
+      'finance.*',
+      'finance.invoicing',
+      'provider.mpesa',
+    ]);
     for (const binding of [
       'POST /api/v1/finance/mpesa/initiate',
       'POST /api/v1/finance/stripe/create-intent',
       'POST /api/v1/internal/stripe/apply-financial-effect',
     ]) {
-      expect(gate(binding, parentLabels)).toMatchObject({ allow: false, reason: 'UNLISTED_BINDING' });
+      expect(gate(binding, parentLabels)).toMatchObject({
+        allow: false,
+        reason: 'UNLISTED_BINDING',
+      });
     }
   });
 
   it('US-39.3 BP-BLUEPRINT-0321-R01-AC-001: documentation row for an offline timetable is not a supported operation', () => {
     const admitted = new Set(['timetable.offline.view', VERSION_ID]);
-    expect(supportedOperationList(RELEASE_CATALOGUE_ENTRIES, admitted)).toEqual([VERSION_ID]);
+    expect(supportedOperationList(RELEASE_CATALOGUE_ENTRIES, admitted)).toEqual(
+      [VERSION_ID],
+    );
     expect(supportedOperationList(RELEASE_CATALOGUE_ENTRIES, null)).toEqual([]);
   });
 
   it("US-39.3 BP-BLUEPRINT-0356-R01-AC-001: search, deep link or SDK cannot expose an unsupported country's operation", () => {
     // The profile for this cohort admits nothing country-specific: every path is denied and listed nowhere.
     const admitted = new Set<string>();
-    expect(supportedOperationList(RELEASE_CATALOGUE_ENTRIES, admitted)).toEqual([]);
-    expect(gate('POST /api/v1/finance/mpesa/initiate', admitted).allow).toBe(false);
+    expect(supportedOperationList(RELEASE_CATALOGUE_ENTRIES, admitted)).toEqual(
+      [],
+    );
+    expect(gate('POST /api/v1/finance/mpesa/initiate', admitted).allow).toBe(
+      false,
+    );
     expect(gate(VERSION, admitted).allow).toBe(false);
   });
 
@@ -125,14 +293,30 @@ describe('US-39.3 only individually declared operations can be executed', () => 
         ),
       ).length,
     ).toBeGreaterThan(0);
-    for (const e of RELEASE_CATALOGUE_ENTRIES.filter((x) => x.operation_class === 'GENERIC_SYNC')) {
-      expect(gate(e.binding)).toMatchObject({ allow: false, reason: 'NOT_ADMITTED' });
-      const asBoot = RELEASE_CATALOGUE_ENTRIES.map((x) => (x === e ? { ...x, boot_rule: 'TCB_ONLY' as const, boot_route_kind: 'BOOTSTRAP' as const } : x));
+    for (const e of RELEASE_CATALOGUE_ENTRIES.filter(
+      (x) => x.operation_class === 'GENERIC_SYNC',
+    )) {
+      expect(gate(e.binding)).toMatchObject({
+        allow: false,
+        reason: 'NOT_ADMITTED',
+      });
+      const asBoot = RELEASE_CATALOGUE_ENTRIES.map((x) =>
+        x === e
+          ? {
+              ...x,
+              boot_rule: 'TCB_ONLY' as const,
+              boot_route_kind: 'BOOTSTRAP' as const,
+            }
+          : x,
+      );
       expect(gate(e.binding, new Set(), asBoot).allow).toBe(false);
     }
   });
 
   it('US-39.3 an unreadable admission store answers 503 RELEASE.AUTHORITY.UNAVAILABLE, never an allow', () => {
-    expect(gate(VERSION, null)).toMatchObject({ allow: false, code: 'RELEASE.AUTHORITY.UNAVAILABLE' });
+    expect(gate(VERSION, null)).toMatchObject({
+      allow: false,
+      code: 'RELEASE.AUTHORITY.UNAVAILABLE',
+    });
   });
 });

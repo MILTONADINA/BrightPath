@@ -46,6 +46,7 @@ import {
   PublishAssessmentPolicyDto,
   SupersedeAssessmentPolicyDto,
 } from './dto/academic-structure.dto';
+import { ApiAssessmentPolicyPageOk } from './academic-assessment-docs.helper';
 
 /**
  * BP-ASSESSMENT-POLICY-001 routes (US-02.1, FR-001). Admission is feature-02's catalogue grant
@@ -116,7 +117,7 @@ export class AcademicAssessmentPolicyController {
   @ApiOperation({
     summary: 'List policy versions of a school (keyset, limit <= 100)',
   })
-  @ApiOkResponse({ description: 'Keyset page of AssessmentPolicyVersionDto' })
+  @ApiAssessmentPolicyPageOk()
   @ApiBadRequestResponse({ description: 'Invalid cursor or limit' })
   listPolicies(
     @Request() req: AcademicRequest,

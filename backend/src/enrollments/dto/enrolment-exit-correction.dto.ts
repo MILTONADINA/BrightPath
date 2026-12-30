@@ -40,7 +40,7 @@ export class EnrolmentExitCorrectionDto {
       'Corrected reason code; a correction can never turn a voluntary withdrawal into an involuntary exclusion',
   })
   @IsOptional()
-  @IsIn(WITHDRAW_REASON_CODES as unknown as string[])
+  @IsIn(WITHDRAW_REASON_CODES)
   reason_code?: (typeof WITHDRAW_REASON_CODES)[number];
 
   @ApiPropertyOptional({
@@ -65,7 +65,10 @@ export class EnrolmentExitCorrectionView {
   @ApiProperty({ format: 'uuid' })
   correction_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'The exit this correction links to' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'The exit this correction links to',
+  })
   corrects_exit_id!: string;
 
   @ApiProperty({ format: 'uuid' })
@@ -74,7 +77,11 @@ export class EnrolmentExitCorrectionView {
   @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
   effective_at!: string | null;
 
-  @ApiPropertyOptional({ type: String, enum: WITHDRAW_REASON_CODES, nullable: true })
+  @ApiPropertyOptional({
+    type: String,
+    enum: WITHDRAW_REASON_CODES,
+    nullable: true,
+  })
   reason_code!: string | null;
 
   @ApiPropertyOptional({ type: String, nullable: true })

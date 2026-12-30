@@ -63,9 +63,34 @@ beforeEach(() => {
 });
 
 describe('MessagingChannelsPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<MessagingChannelsPage />);
-    expect(container).toBeTruthy();
+  it('shows "No channels" and 0% coverage when nothing is configured', () => {
+    const { getByText } = wrap(<MessagingChannelsPage />);
+    expect(getByText('No channels')).toBeInTheDocument();
+    expect(getByText('Coverage').parentElement?.nextElementSibling?.textContent).toBe('0%');
+  });
+
+  it('counts channels, active channels and opt-ins, and lists each channel row', () => {
+    messaging.current = {
+      ...messaging.current,
+      channels: [
+        { id: 'c1', channel_type: 'sms', provider: 'Africas Talking', is_active: true },
+        { id: 'c2', channel_type: 'email', is_active: false },
+      ],
+      optIns: [
+        { id: 'o1', channel_type: 'sms', opted_in: true },
+        { id: 'o2', channel_type: 'push', opted_in: false },
+        { id: 'o3', channel_type: 'whatsapp', opted_in: true },
+      ],
+    };
+    const { getAllByTestId } = wrap(<MessagingChannelsPage />);
+    const stat = (t: string) =>
+      getAllByTestId('cardtitle').find((el) => el.textContent === t)?.parentElement?.nextElementSibling?.textContent;
+    expect(stat('Channels')).toBe('2');
+    expect(stat('Active')).toBe('1');
+    expect(stat('Opt-Ins')).toBe('2');
+    expect(stat('Coverage')).toBe('67%');
+    const rows = getAllByTestId('tablerow').map((r) => r.textContent);
+    expect(rows).toEqual(['ChannelProviderStatus', ' smsAfricas TalkingActive', ' email-Inactive']);
   });
 
   it.each(['channelsError', 'optInsError'])('does not render zero messaging facts when %s is set', (key) => {

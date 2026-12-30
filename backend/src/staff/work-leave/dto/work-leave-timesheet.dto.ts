@@ -33,7 +33,10 @@ export class WorkLeavePrepareTimesheetDto {
   @Matches(DAY)
   period_start!: string;
 
-  @ApiProperty({ example: '2026-03-31', description: 'At most 31 days after period_start' })
+  @ApiProperty({
+    example: '2026-03-31',
+    description: 'At most 31 days after period_start',
+  })
   @Matches(DAY)
   period_end!: string;
 }
@@ -50,7 +53,11 @@ export class WorkLeaveApproveTimesheetDto {
   @Max(2147483647)
   expected_version!: number;
 
-  @ApiProperty({ type: [String], description: 'Disputed, unresolved and leave-overlap entries explicitly reviewed' })
+  @ApiProperty({
+    type: [String],
+    description:
+      'Disputed, unresolved and leave-overlap entries explicitly reviewed',
+  })
   @IsArray()
   @ArrayMaxSize(62)
   @IsUUID('all', { each: true })
@@ -133,7 +140,9 @@ export class WorkLeavePayrollTimeInputDto {
   source_kind!: (typeof PAYROLL_SOURCE_KINDS)[number];
 
   @ApiPropertyOptional({ format: 'uuid' })
-  @ValidateIf((o: WorkLeavePayrollTimeInputDto) => o.source_kind === 'TIMESHEET')
+  @ValidateIf(
+    (o: WorkLeavePayrollTimeInputDto) => o.source_kind === 'TIMESHEET',
+  )
   @IsUUID()
   source_timesheet_version_id?: string;
 
@@ -142,7 +151,10 @@ export class WorkLeavePayrollTimeInputDto {
   @IsUUID()
   source_leave_decision_id?: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Existing input this attributable adjustment corrects' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Existing input this attributable adjustment corrects',
+  })
   @IsOptional()
   @IsUUID()
   adjusts_id?: string;

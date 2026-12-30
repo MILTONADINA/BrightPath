@@ -20,10 +20,8 @@ part 'alumni_communications_controller_approve200_response.g.dart';
 @BuiltValue()
 abstract class AlumniCommunicationsControllerApprove200Response
     implements
-        Built<
-          AlumniCommunicationsControllerApprove200Response,
-          AlumniCommunicationsControllerApprove200ResponseBuilder
-        > {
+        Built<AlumniCommunicationsControllerApprove200Response,
+            AlumniCommunicationsControllerApprove200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AlumniCommunicationsControllerApprove200Response
 
   AlumniCommunicationsControllerApprove200Response._();
 
-  factory AlumniCommunicationsControllerApprove200Response([
-    void updates(AlumniCommunicationsControllerApprove200ResponseBuilder b),
-  ]) = _$AlumniCommunicationsControllerApprove200Response;
+  factory AlumniCommunicationsControllerApprove200Response(
+          [void updates(
+              AlumniCommunicationsControllerApprove200ResponseBuilder b)]) =
+      _$AlumniCommunicationsControllerApprove200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniCommunicationsControllerApprove200ResponseBuilder b,
-  ) => b;
+          AlumniCommunicationsControllerApprove200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniCommunicationsControllerApprove200Response>
-  get serializer =>
-      _$AlumniCommunicationsControllerApprove200ResponseSerializer();
+      get serializer =>
+          _$AlumniCommunicationsControllerApprove200ResponseSerializer();
 }
 
 class _$AlumniCommunicationsControllerApprove200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AlumniCommunicationsControllerApprove200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniCommunicationsControllerApprove200Response,
-    _$AlumniCommunicationsControllerApprove200Response,
+    _$AlumniCommunicationsControllerApprove200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AlumniCommunicationsControllerApprove200ResponseSerializer
     AlumniCommunicationsControllerApprove200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

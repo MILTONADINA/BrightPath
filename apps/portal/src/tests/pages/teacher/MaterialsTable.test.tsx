@@ -61,19 +61,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MaterialsTable', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <MaterialsTable
-        materials={[makeMaterial()]}
-        onPublish={vi.fn()}
-        onDownload={vi.fn()}
-        onDelete={vi.fn()}
-        onUploadClick={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders All Materials heading', () => {
     const { getByText } = wrap(
       <MaterialsTable

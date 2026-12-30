@@ -1,3 +1,4 @@
+import { buildCsv, parseCsvRows } from '@/lib/csv/serializeCsv';
 import { describe, expect, it } from 'vitest';
 import {
   normalizeCourseRow,
@@ -36,7 +37,11 @@ describe('normalizeStaffRow', () => {
   });
 
   it('falls back to their columns for name, department and hire date', () => {
-    const out = normalizeStaffRow({ name: 'Esi Mensah', dept: 'Science', date_hired: '2020-01-06' });
+    const out = normalizeStaffRow({
+      name: 'Esi Mensah',
+      dept: 'Science',
+      date_hired: '2020-01-06',
+    });
     expect(out.full_name).toBe('Esi Mensah');
     expect(out.department_name).toBe('Science');
     expect(out.hire_date).toBe('2020-01-06');
@@ -46,7 +51,12 @@ describe('normalizeStaffRow', () => {
 
 describe('normalizeCourseRow and normalizeFeeStructureRow', () => {
   it('renames course aliases to code, name, department and keeps unknown columns', () => {
-    const out = normalizeCourseRow({ Code: 'MTH101', Title: 'Mathematics', Dept: 'Science', room: 'L2' });
+    const out = normalizeCourseRow({
+      Code: 'MTH101',
+      Title: 'Mathematics',
+      Dept: 'Science',
+      room: 'L2',
+    });
     expect(out.code).toBe('MTH101');
     expect(out.name).toBe('Mathematics');
     expect(out.department).toBe('Science');
@@ -62,7 +72,11 @@ describe('normalizeCourseRow and normalizeFeeStructureRow', () => {
 
 describe('parseCSV', () => {
   it('parses data rows into keyed records with 1-based sheet row numbers', async () => {
-    const file = new File(['name,age\nAma,10\nKofi,12\n'], 'students.csv', { type: 'text/csv' });
+    const file = new File(
+      [buildCsv(parseCsvRows('name,age\nAma,10\nKofi,12\n'), { lineEnding: '\n' })],
+      'students.csv',
+      { type: 'text/csv' }
+    );
     await expect(parseCSV(file)).resolves.toEqual([
       { _rowNumber: 2, name: 'Ama', age: '10' },
       { _rowNumber: 3, name: 'Kofi', age: '12' },
@@ -70,7 +84,13 @@ describe('parseCSV', () => {
   });
 
   it('rejects a file with only a header row', async () => {
-    const file = new File(['name,age\n'], 'empty.csv', { type: 'text/csv' });
-    await expect(parseCSV(file)).rejects.toThrow('CSV file must have header and at least one data row');
+    const file = new File(
+      [buildCsv(parseCsvRows('name,age\n'), { lineEnding: '\n' })],
+      'empty.csv',
+      { type: 'text/csv' }
+    );
+    await expect(parseCSV(file)).rejects.toThrow(
+      'CSV file must have header and at least one data row'
+    );
   });
 });

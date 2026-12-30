@@ -20,10 +20,8 @@ part 'support_handoffs_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class SupportHandoffsControllerList200Response
     implements
-        Built<
-          SupportHandoffsControllerList200Response,
-          SupportHandoffsControllerList200ResponseBuilder
-        > {
+        Built<SupportHandoffsControllerList200Response,
+            SupportHandoffsControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class SupportHandoffsControllerList200Response
 
   SupportHandoffsControllerList200Response._();
 
-  factory SupportHandoffsControllerList200Response([
-    void updates(SupportHandoffsControllerList200ResponseBuilder b),
-  ]) = _$SupportHandoffsControllerList200Response;
+  factory SupportHandoffsControllerList200Response(
+          [void updates(SupportHandoffsControllerList200ResponseBuilder b)]) =
+      _$SupportHandoffsControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SupportHandoffsControllerList200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$SupportHandoffsControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SupportHandoffsControllerList200Response,
-    _$SupportHandoffsControllerList200Response,
+    _$SupportHandoffsControllerList200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$SupportHandoffsControllerList200ResponseSerializer
     SupportHandoffsControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

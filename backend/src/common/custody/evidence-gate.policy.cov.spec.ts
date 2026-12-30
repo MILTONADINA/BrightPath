@@ -1,4 +1,7 @@
-import { evaluateEvidenceGate, type EvidenceRecord } from './evidence-gate.policy';
+import {
+  evaluateEvidenceGate,
+  type EvidenceRecord,
+} from './evidence-gate.policy';
 
 describe('evidence gate contradictions', () => {
   it('rejects two records for one requirement that name different environments', () => {
@@ -21,6 +24,8 @@ describe('evidence gate contradictions', () => {
       now,
     );
     expect(decision.newEffectsAllowed).toBe(false);
-    expect(decision.defects).toEqual([{ requirementId: 'req-1', defect: 'CONTRADICTORY' }]);
+    expect(decision.defects).toEqual([
+      { requirementId: 'req-1', defect: 'CONTRADICTORY' },
+    ]);
   });
 });

@@ -413,11 +413,7 @@ export function decideGpa(input: {
       missing: [],
     };
   }
-  const applied = applyGpaRule(
-    input.rows,
-    rule.treatments as Record<string, unknown>,
-    input.scale,
-  );
+  const applied = applyGpaRule(input.rows, rule.treatments, input.scale);
   const { unmapped } = freezeSourceRows(
     applied.selected,
     input.scale,
@@ -531,7 +527,7 @@ export function decideTranscriptMinimization(input: {
   | Refusal<'TRANSCRIPT.ISSUER.NOT_CONFIGURED' | 'TRANSCRIPT.SCHEMA.INVALID'> {
   try {
     const minimized = minimizeTranscriptDocument({
-      source: input.source as Record<string, unknown>,
+      source: input.source,
       approvedSchema: input.approvedSchema,
       requestedFields: input.requestedFields,
     });
@@ -618,7 +614,9 @@ export function decideOfficialVerification(
       'the signing key version is revoked',
     );
   }
-  if (!verifyEd25519Signature(claim.bytes, claim.signature, key.public_key_pem)) {
+  if (
+    !verifyEd25519Signature(claim.bytes, claim.signature, key.public_key_pem)
+  ) {
     return invalid();
   }
   return {
@@ -787,7 +785,11 @@ export interface StandingDecisionFacts {
 }
 
 export type StandingVerdict =
-  | { ok: true; standing: StandingCode | typeof NO_DECISION; appealable: boolean }
+  | {
+      ok: true;
+      standing: StandingCode | typeof NO_DECISION;
+      appealable: boolean;
+    }
   | Refusal<
       | 'STANDING.DECISION.REQUIRED'
       | 'STANDING.ACTOR.UNAUTHORIZED'
@@ -909,7 +911,9 @@ export function decideAppealAdmission(input: {
   /** The learner the filer is currently permitted to act for. */
   filerPermittedStudentIds: readonly string[];
   reviewerId: string;
-}): AppealAdmission | Refusal<'APPEAL.IDENTITY.MISMATCH' | 'APPEAL.REVIEWER.CONFLICT'> {
+}):
+  | AppealAdmission
+  | Refusal<'APPEAL.IDENTITY.MISMATCH' | 'APPEAL.REVIEWER.CONFLICT'> {
   if (!input.filerPermittedStudentIds.includes(input.decisionStudentId)) {
     return refuse(
       'APPEAL.IDENTITY.MISMATCH',

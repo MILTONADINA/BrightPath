@@ -18,10 +18,8 @@ part 'enrollment_class_section_ref_dto.g.dart';
 @BuiltValue()
 abstract class EnrollmentClassSectionRefDto
     implements
-        Built<
-          EnrollmentClassSectionRefDto,
-          EnrollmentClassSectionRefDtoBuilder
-        > {
+        Built<EnrollmentClassSectionRefDto,
+            EnrollmentClassSectionRefDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -33,9 +31,9 @@ abstract class EnrollmentClassSectionRefDto
 
   EnrollmentClassSectionRefDto._();
 
-  factory EnrollmentClassSectionRefDto([
-    void updates(EnrollmentClassSectionRefDtoBuilder b),
-  ]) = _$EnrollmentClassSectionRefDto;
+  factory EnrollmentClassSectionRefDto(
+          [void updates(EnrollmentClassSectionRefDtoBuilder b)]) =
+      _$EnrollmentClassSectionRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrollmentClassSectionRefDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$EnrollmentClassSectionRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     EnrollmentClassSectionRefDto,
-    _$EnrollmentClassSectionRefDto,
+    _$EnrollmentClassSectionRefDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$EnrollmentClassSectionRefDtoSerializer
     EnrollmentClassSectionRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

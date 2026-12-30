@@ -25,17 +25,39 @@ describe('alumni directory and mentorship policy coverage gaps', () => {
       grant({ field: 'REVOKED', revokedAt: new Date('2026-05-01T00:00:00Z') }),
       grant({ field: 'CURRENT' }),
     ];
-    expect([...activeGrantedFields(grants, 'ALUMNI' as never, 'NETWORKING' as never, AT)]).toEqual(['CURRENT']);
+    expect([
+      ...activeGrantedFields(
+        grants,
+        'ALUMNI' as never,
+        'NETWORKING' as never,
+        AT,
+      ),
+    ]).toEqual(['CURRENT']);
   });
 
   it('ignores empty filters and never matches a granted field whose value is missing', () => {
     const granted = new Set(['EMPLOYER', 'CITY']) as never;
-    expect(matchesDirectoryFilters({ EMPLOYER: 'Acme' } as never, granted, { CITY: [], EMPLOYER: undefined } as never)).toBe(
-      true,
-    );
-    expect(matchesDirectoryFilters({ CITY: null } as never, granted, { CITY: ['Nairobi'] } as never)).toBe(false);
-    expect(matchesDirectoryFilters({} as never, granted, { CITY: ['Nairobi'] } as never)).toBe(false);
-    expect(matchesDirectoryFilters({ CITY: ' NAIROBI ' } as never, granted, { CITY: ['nairobi'] } as never)).toBe(true);
+    expect(
+      matchesDirectoryFilters({ EMPLOYER: 'Acme' } as never, granted, {
+        CITY: [],
+        EMPLOYER: undefined,
+      } as never),
+    ).toBe(true);
+    expect(
+      matchesDirectoryFilters({ CITY: null } as never, granted, {
+        CITY: ['Nairobi'],
+      } as never),
+    ).toBe(false);
+    expect(
+      matchesDirectoryFilters({} as never, granted, {
+        CITY: ['Nairobi'],
+      } as never),
+    ).toBe(false);
+    expect(
+      matchesDirectoryFilters({ CITY: ' NAIROBI ' } as never, granted, {
+        CITY: ['nairobi'],
+      } as never),
+    ).toBe(true);
   });
 
   it('collects a measure only inside the inventory window', () => {
@@ -49,8 +71,20 @@ describe('alumni directory and mentorship policy coverage gaps', () => {
       ...over,
     });
     expect(measureCollectable(inv(), kind, AT)).toBe(true);
-    expect(measureCollectable(inv({ effectiveFrom: new Date('2027-01-01T00:00:00Z') }), kind, AT)).toBe(false);
-    expect(measureCollectable(inv({ effectiveTo: new Date('2026-05-01T00:00:00Z') }), kind, AT)).toBe(false);
+    expect(
+      measureCollectable(
+        inv({ effectiveFrom: new Date('2027-01-01T00:00:00Z') }),
+        kind,
+        AT,
+      ),
+    ).toBe(false);
+    expect(
+      measureCollectable(
+        inv({ effectiveTo: new Date('2026-05-01T00:00:00Z') }),
+        kind,
+        AT,
+      ),
+    ).toBe(false);
     expect(measureCollectable(inv({ measureKinds: [] }), kind, AT)).toBe(false);
   });
 });

@@ -17,10 +17,8 @@ part 'tvet_competency_create_programme_reference_dto.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyCreateProgrammeReferenceDto
     implements
-        Built<
-          TvetCompetencyCreateProgrammeReferenceDto,
-          TvetCompetencyCreateProgrammeReferenceDtoBuilder
-        > {
+        Built<TvetCompetencyCreateProgrammeReferenceDto,
+            TvetCompetencyCreateProgrammeReferenceDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -32,9 +30,9 @@ abstract class TvetCompetencyCreateProgrammeReferenceDto
 
   TvetCompetencyCreateProgrammeReferenceDto._();
 
-  factory TvetCompetencyCreateProgrammeReferenceDto([
-    void updates(TvetCompetencyCreateProgrammeReferenceDtoBuilder b),
-  ]) = _$TvetCompetencyCreateProgrammeReferenceDto;
+  factory TvetCompetencyCreateProgrammeReferenceDto(
+          [void updates(TvetCompetencyCreateProgrammeReferenceDtoBuilder b)]) =
+      _$TvetCompetencyCreateProgrammeReferenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyCreateProgrammeReferenceDtoBuilder b) =>
@@ -50,7 +48,7 @@ class _$TvetCompetencyCreateProgrammeReferenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyCreateProgrammeReferenceDto,
-    _$TvetCompetencyCreateProgrammeReferenceDto,
+    _$TvetCompetencyCreateProgrammeReferenceDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$TvetCompetencyCreateProgrammeReferenceDtoSerializer
     TvetCompetencyCreateProgrammeReferenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -50,7 +50,7 @@ export function crashBeforeSend(
   gate: CrashCaptureGate,
 ): (event: SentryEvent) => SentryEvent | null {
   return (event) => {
-    const masked = gateDiagnosticsEvent(event as DiagnosticsEventIn);
+    const masked = gateDiagnosticsEvent(event);
     if (!masked) return null;
     // The feature-74 allowlist drops `user` and `transaction`; the feature-83
     // minimiser keeps only a UUID user id and a route template from them
@@ -58,7 +58,8 @@ export function crashBeforeSend(
     // a consent withdrawal (US-83.4) can stop the subject's events.
     const subject: SentryEvent = { ...(masked as unknown as SentryEvent) };
     if (event.user !== undefined) subject.user = event.user;
-    if (event.transaction !== undefined) subject.transaction = event.transaction;
+    if (event.transaction !== undefined)
+      subject.transaction = event.transaction;
     const kept = gate.filterEvent(subject);
     return kept ? scrubCrashEventDeviceStatus(kept) : null;
   };

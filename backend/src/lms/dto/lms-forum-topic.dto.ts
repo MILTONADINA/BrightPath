@@ -24,7 +24,9 @@ function LmsForumMaxJsonBytes(max: number, options?: ValidationOptions) {
         validate: (value: unknown) => {
           try {
             const text = JSON.stringify(value);
-            return typeof text === 'string' && Buffer.byteLength(text, 'utf8') <= max;
+            return (
+              typeof text === 'string' && Buffer.byteLength(text, 'utf8') <= max
+            );
           } catch {
             return false;
           }
@@ -85,7 +87,11 @@ export class LmsForumReplyCreateDto {
 
 /** Body for pin/unpin/lock/unlock: an attributable, versioned transition. */
 export class LmsForumContributionTransitionDto {
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'state_version the caller last read' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'state_version the caller last read',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -142,7 +148,8 @@ export class LmsForumReplyStateDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) topic_id!: string;
   @ApiProperty() topic_version!: number;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) parent_reply_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  parent_reply_id!: string | null;
   @ApiProperty() current_version!: number;
   @ApiProperty({ enum: ['none', 'endorsed'] }) endorsement_state!: string;
   @ApiProperty({ nullable: true }) endorsed_version!: number | null;
@@ -151,15 +158,21 @@ export class LmsForumReplyStateDto {
 
 export class LmsForumReplyReadDto extends LmsForumReplyStateDto {
   @ApiProperty({ format: 'uuid' }) author_id!: string;
-  @ApiProperty({ ...RICH_TEXT_DOC, description: 'Validated allowlist document' })
+  @ApiProperty({
+    ...RICH_TEXT_DOC,
+    description: 'Validated allowlist document',
+  })
   body!: Record<string, unknown>;
-  @ApiProperty({ description: 'Inert HTML from the safe renderer' }) body_html!: string;
+  @ApiProperty({ description: 'Inert HTML from the safe renderer' })
+  body_html!: string;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
 }
 
 export class LmsForumCountersDto {
-  @ApiProperty({ description: 'Telemetry only; never grants access' }) views!: number;
-  @ApiProperty({ description: 'Telemetry only; never grants access' }) replies!: number;
+  @ApiProperty({ description: 'Telemetry only; never grants access' })
+  views!: number;
+  @ApiProperty({ description: 'Telemetry only; never grants access' })
+  replies!: number;
 }
 
 export class LmsForumTopicCapabilitiesDto {
@@ -170,14 +183,20 @@ export class LmsForumTopicCapabilitiesDto {
 
 export class LmsForumTopicReadDto extends LmsForumTopicStateDto {
   @ApiProperty() title!: string;
-  @ApiProperty({ ...RICH_TEXT_DOC, description: 'Validated allowlist document' })
+  @ApiProperty({
+    ...RICH_TEXT_DOC,
+    description: 'Validated allowlist document',
+  })
   body!: Record<string, unknown>;
-  @ApiProperty({ description: 'Inert HTML from the safe renderer' }) body_html!: string;
+  @ApiProperty({ description: 'Inert HTML from the safe renderer' })
+  body_html!: string;
   @ApiProperty({ format: 'uuid' }) author_id!: string;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
   @ApiProperty({ type: LmsForumCountersDto }) counters!: LmsForumCountersDto;
   @ApiProperty({ type: LmsForumTopicCapabilitiesDto })
   capabilities!: LmsForumTopicCapabilitiesDto;
-  @ApiProperty({ type: [LmsForumReplyReadDto] }) replies!: LmsForumReplyReadDto[];
-  @ApiProperty({ type: String, nullable: true }) next_reply_cursor!: string | null;
+  @ApiProperty({ type: [LmsForumReplyReadDto] })
+  replies!: LmsForumReplyReadDto[];
+  @ApiProperty({ type: String, nullable: true }) next_reply_cursor!:
+    string | null;
 }

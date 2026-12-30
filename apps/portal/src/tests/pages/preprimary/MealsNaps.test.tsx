@@ -102,11 +102,6 @@ describe('MealsNaps', () => {
     mealsState.error = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<MealsNaps />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Meals & Naps heading', () => {
     const { getByText } = wrap(<MealsNaps />);
     expect(getByText('Meals & Naps')).toBeTruthy();

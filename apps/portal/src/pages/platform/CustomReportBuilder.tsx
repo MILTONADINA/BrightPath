@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import { downloadCsv } from '@/lib/exports/portal-export';
 import { downloadDayLabel } from "@/lib/utils/download";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -25,7 +26,6 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { format } from "date-fns";
 import { useCustomReports, useCustomReportMutations } from "@/hooks/usePlatform";
 import { fromReportDefinition, toReportDefinition, toRunParameters, type BuilderReport } from "./custom-report-model";
-import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { ReportBuilderDialog } from "./ReportBuilderDialog";
 
 import Box from "@mui/material/Box";
@@ -97,17 +97,9 @@ export default function CustomReportBuilder() {
     if (!previewData || previewData.length === 0) return;
 
     const headers = Object.keys(previewData[0]);
-    const csv = [
-      headers.join(","),
-      ...previewData.map(row => headers.map(h => `"${String(neutralizeSpreadsheetValue(row[h as keyof typeof row] ?? "")).replace(/"/g, '""')}"`).join(","))
-    ].join("\n");
-
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `report-${downloadDayLabel()}.csv`;
-    a.click();
+    const rows = previewData.map((row) => headers.map((h) => row[h]));
+    // Preserve local cell types; serialized text is reserved for exact server artifacts.
+    downloadCsv([headers, ...rows], `report-${downloadDayLabel()}.csv`, { lineEnding: '\n' });
   };
 
   if (isLoading) {

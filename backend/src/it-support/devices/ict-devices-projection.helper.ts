@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
+import { scalarText } from '../../common/scalar-text.helper';
 
 /**
  * Response allowlists (SC-005, OWASP API3). Only these columns are ever
@@ -101,13 +102,20 @@ export function encodeSequenceCursor(sequenceNo: number): string {
 
 export function decodeSequenceCursor(after?: string): number {
   if (!after) return 0;
-  if (after.length > 256) throw new BadRequestException('Invalid pagination cursor');
+  if (after.length > 256)
+    throw new BadRequestException('Invalid pagination cursor');
   try {
-    const parsed = JSON.parse(Buffer.from(after, 'base64url').toString('utf8')) as {
+    const parsed = JSON.parse(
+      Buffer.from(after, 'base64url').toString('utf8'),
+    ) as {
       v?: unknown;
       seq?: unknown;
     };
-    if (parsed.v === 1 && Number.isSafeInteger(parsed.seq) && (parsed.seq as number) >= 1) {
+    if (
+      parsed.v === 1 &&
+      Number.isSafeInteger(parsed.seq) &&
+      (parsed.seq as number) >= 1
+    ) {
       return parsed.seq as number;
     }
   } catch {
@@ -120,6 +128,6 @@ export function isUniqueViolationOn(error: unknown, column: string): boolean {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
   if (error.code !== 'P2002') return false;
   const target = (error.meta as { target?: unknown } | undefined)?.target;
-  const text = Array.isArray(target) ? target.join(',') : String(target ?? '');
+  const text = Array.isArray(target) ? target.join(',') : scalarText(target);
   return text.includes(column);
 }

@@ -20,10 +20,8 @@ part 'tvet_placement_result_appeal_controller_open201_response.g.dart';
 @BuiltValue()
 abstract class TvetPlacementResultAppealControllerOpen201Response
     implements
-        Built<
-          TvetPlacementResultAppealControllerOpen201Response,
-          TvetPlacementResultAppealControllerOpen201ResponseBuilder
-        > {
+        Built<TvetPlacementResultAppealControllerOpen201Response,
+            TvetPlacementResultAppealControllerOpen201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TvetPlacementResultAppealControllerOpen201Response
 
   TvetPlacementResultAppealControllerOpen201Response._();
 
-  factory TvetPlacementResultAppealControllerOpen201Response([
-    void updates(TvetPlacementResultAppealControllerOpen201ResponseBuilder b),
-  ]) = _$TvetPlacementResultAppealControllerOpen201Response;
+  factory TvetPlacementResultAppealControllerOpen201Response(
+          [void updates(
+              TvetPlacementResultAppealControllerOpen201ResponseBuilder b)]) =
+      _$TvetPlacementResultAppealControllerOpen201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementResultAppealControllerOpen201ResponseBuilder b,
-  ) => b;
+          TvetPlacementResultAppealControllerOpen201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementResultAppealControllerOpen201Response>
-  get serializer =>
-      _$TvetPlacementResultAppealControllerOpen201ResponseSerializer();
+      get serializer =>
+          _$TvetPlacementResultAppealControllerOpen201ResponseSerializer();
 }
 
 class _$TvetPlacementResultAppealControllerOpen201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetPlacementResultAppealControllerOpen201Response
-        > {
+            TvetPlacementResultAppealControllerOpen201Response> {
   @override
   final Iterable<Type> types = const [
     TvetPlacementResultAppealControllerOpen201Response,
-    _$TvetPlacementResultAppealControllerOpen201Response,
+    _$TvetPlacementResultAppealControllerOpen201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$TvetPlacementResultAppealControllerOpen201ResponseSerializer
     TvetPlacementResultAppealControllerOpen201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -28,6 +28,10 @@ import {
   CreateExitCustodyItemDto,
   ListExitCustodyItemsQueryDto,
 } from './dto/employment-exit-custody.dto';
+import {
+  EmploymentExitWorkItemPageView,
+  EmploymentExitWorkItemView,
+} from './dto/employment-transition-response.dto';
 
 /**
  * feature-16 US-16.6: exit custody work items (asset return, handover, retention,
@@ -52,7 +56,11 @@ export class EmploymentExitCustodyController {
   @ApiResponse({ status: 400, description: 'Invalid input or unknown record' })
   @ApiResponse({ status: 422, description: 'The exit is not yet effective' })
   @ApiResponse({ status: 409, description: 'Intent id reuse conflict' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: EmploymentExitWorkItemView,
+    description: 'Created',
+  })
   openItem(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('transitionId', ParseUUIDPipe) transitionId: string,
@@ -79,7 +87,11 @@ export class EmploymentExitCustodyController {
     status: 400,
     description: 'Invalid pagination or unknown record',
   })
-  @ApiResponse({ status: 200, description: 'OK' })
+  @ApiResponse({
+    status: 200,
+    type: EmploymentExitWorkItemPageView,
+    description: 'OK',
+  })
   listItems(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('transitionId', ParseUUIDPipe) transitionId: string,
@@ -102,7 +114,11 @@ export class EmploymentExitCustodyController {
   })
   @ApiResponse({ status: 400, description: 'Unknown work item' })
   @ApiResponse({ status: 409, description: 'Concurrent completion' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: EmploymentExitWorkItemView,
+    description: 'Created',
+  })
   completeItem(
     @Param('itemId', ParseUUIDPipe) itemId: string,
     @Req() req: RoleScopedRequest,

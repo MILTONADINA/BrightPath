@@ -50,13 +50,16 @@ describe('DisabledTertiaryAttendanceStore', () => {
     expect([...own].sort()).toEqual([...METHODS].sort());
   });
 
-  it.each(METHODS)('%s refuses with the disabled code and reveals nothing', async (name) => {
-    const call = (store[name] as () => Promise<unknown>).bind(store);
-    await expect(call()).rejects.toMatchObject({
-      message: 'Tertiary course attendance is not enabled',
-      response: expect.objectContaining({
-        code: ErrorCode.TERTIARY_ATTENDANCE_DISABLED,
-      }),
-    });
-  });
+  it.each(METHODS)(
+    '%s refuses with the disabled code and reveals nothing',
+    async (name) => {
+      const call = (store[name] as () => Promise<unknown>).bind(store);
+      await expect(call()).rejects.toMatchObject({
+        message: 'Tertiary course attendance is not enabled',
+        response: expect.objectContaining({
+          code: ErrorCode.TERTIARY_ATTENDANCE_DISABLED,
+        }),
+      });
+    },
+  );
 });

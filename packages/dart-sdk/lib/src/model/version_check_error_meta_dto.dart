@@ -29,9 +29,9 @@ abstract class VersionCheckErrorMetaDto
 
   VersionCheckErrorMetaDto._();
 
-  factory VersionCheckErrorMetaDto([
-    void updates(VersionCheckErrorMetaDtoBuilder b),
-  ]) = _$VersionCheckErrorMetaDto;
+  factory VersionCheckErrorMetaDto(
+          [void updates(VersionCheckErrorMetaDtoBuilder b)]) =
+      _$VersionCheckErrorMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(VersionCheckErrorMetaDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$VersionCheckErrorMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     VersionCheckErrorMetaDto,
-    _$VersionCheckErrorMetaDto,
+    _$VersionCheckErrorMetaDto
   ];
 
   @override
@@ -80,11 +80,9 @@ class _$VersionCheckErrorMetaDtoSerializer
     VersionCheckErrorMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

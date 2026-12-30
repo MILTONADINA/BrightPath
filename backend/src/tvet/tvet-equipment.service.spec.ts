@@ -45,7 +45,7 @@ describe('TvetEquipmentService', () => {
       updated,
     );
     expect(prisma.tvet_equipment.update).toHaveBeenCalledWith({
-      where: { id: 'eq1' },
+      where: { id: 'eq1', tenant_id: 't1' },
       data: expect.objectContaining({ status: 'maintenance' }),
     });
   });

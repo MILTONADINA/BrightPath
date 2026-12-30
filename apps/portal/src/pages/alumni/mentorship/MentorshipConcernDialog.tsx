@@ -24,7 +24,8 @@ import {
   type MentorshipComplaintRecord,
 } from '@/lib/api/alumni-mentorship';
 import type { MentorshipError } from './mentorship-errors';
-import { MentorshipErrorAlert, TARGET_SX } from './mentorship-ui';
+import { MentorshipErrorAlert } from './mentorship-ui';
+import { TARGET_SX } from './mentorship-ui.helpers';
 import { useMentorshipIntent } from './useMentorshipIntent';
 
 const SUMMARY_MIN = 3;
@@ -147,7 +148,7 @@ export default function MentorshipConcernDialog(props: Props) {
             <Button
               variant="contained"
               sx={TARGET_SX}
-              onClick={async () => handle(await intent.checkStatus())}
+              onClick={() => { void intent.checkStatus().then(handle); }}
             >
               Check status
             </Button>
@@ -157,7 +158,7 @@ export default function MentorshipConcernDialog(props: Props) {
               color="error"
               sx={TARGET_SX}
               disabled={!valid || busy}
-              onClick={submit}
+              onClick={() => { void submit(); }}
             >
               Send to safeguarding
             </Button>

@@ -1,4 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto';
+import { normalizeMailboxIdentifier } from '../common/session-custody/budget-identifier.helper';
 
 /**
  * Keyed hashes for ceremony artifacts and budget keys. Tokens, mailboxes and
@@ -19,11 +20,10 @@ export function newCeremonyToken(): string {
 }
 
 /**
- * Mailbox normalization for keyed lookup only. Never used to link or merge
- * identities (BP-BLUEPRINT-0453): equality of a normalized mailbox is not
- * evidence that two provider subjects are one person.
+ * Mailbox spelling for exact lookup and delivery; preserve the local-part tag.
+ * Never used to link or merge identities (BP-BLUEPRINT-0453): equality of a
+ * normalized mailbox is not evidence that two provider subjects are one person.
  */
 export function normalizeMailbox(email: string): string {
-  return email.normalize('NFKC').trim().toLowerCase();
+  return normalizeMailboxIdentifier(email);
 }
-

@@ -45,7 +45,11 @@ export class TvetPlacementResultService {
     };
   }
 
-  publish(placementId: string, caller: Caller, input: PlacementResultPublishDto) {
+  publish(
+    placementId: string,
+    caller: Caller,
+    input: PlacementResultPublishDto,
+  ) {
     return publishPlacementResult(this.prisma, this.audit, this.grants, {
       placementId,
       ...caller,

@@ -46,10 +46,6 @@ describe('MessagesController (communication)', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('GET stats', () => {
     it('passes the caller sub + tenant from the JWT to the service', async () => {
       const stats = { sent: 12, received: 34, unread: 5, total: 46 };

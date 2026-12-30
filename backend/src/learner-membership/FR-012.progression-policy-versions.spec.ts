@@ -11,7 +11,11 @@ describe('FR-012 versioned policy and no automatic consequence', () => {
   it('keeps a prior decision bound to its version after a new version is approved', async () => {
     const world = buildLearnerMembershipWorld();
     const { learnerId } = world.addLearner();
-    const first = await world.decisions.record(world.ids.tenant, world.ids.decider, world.decisionDto(learnerId));
+    const first = await world.decisions.record(
+      world.ids.tenant,
+      world.ids.decider,
+      world.decisionDto(learnerId),
+    );
     world.policy.status = 'superseded';
     world.prisma.seed('progression_policy_versions', {
       tenant_id: world.ids.tenant,
@@ -23,7 +27,9 @@ describe('FR-012 versioned policy and no automatic consequence', () => {
       rule_ref: 'school-policy/progression/v2',
       required_evidence: ['final_results', 'moderation'],
     });
-    const stored = world.prisma.rows('progression_decisions').find((d) => d.id === first.id);
+    const stored = world.prisma
+      .rows('progression_decisions')
+      .find((d) => d.id === first.id);
     expect(stored?.policy_version_id).toBe(world.policy.id);
   });
 
@@ -32,9 +38,15 @@ describe('FR-012 versioned policy and no automatic consequence', () => {
     const { learnerId } = world.addLearner();
     world.policy.status = 'superseded';
     await expect(
-      world.decisions.record(world.ids.tenant, world.ids.decider, world.decisionDto(learnerId)),
+      world.decisions.record(
+        world.ids.tenant,
+        world.ids.decider,
+        world.decisionDto(learnerId),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.PROGRESSION_POLICY_NOT_CURRENT });
-    expect(world.activeMemberships(learnerId)[0].cohort_id).toBe(world.currentCohort.id);
+    expect(world.activeMemberships(learnerId)[0].cohort_id).toBe(
+      world.currentCohort.id,
+    );
   });
 
   it('refuses without any approved policy (no default policy value exists)', async () => {
@@ -42,7 +54,11 @@ describe('FR-012 versioned policy and no automatic consequence', () => {
     const { learnerId } = world.addLearner();
     world.prisma.tables.progression_policy_versions = [];
     await expect(
-      world.decisions.record(world.ids.tenant, world.ids.decider, world.decisionDto(learnerId)),
+      world.decisions.record(
+        world.ids.tenant,
+        world.ids.decider,
+        world.decisionDto(learnerId),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.PROGRESSION_POLICY_MISSING });
   });
 
@@ -53,8 +69,14 @@ describe('FR-012 versioned policy and no automatic consequence', () => {
       const { learnerId } = world.addLearner();
       world.policy.programme_type = programmeType;
       await expect(
-        world.decisions.record(world.ids.tenant, world.ids.decider, world.decisionDto(learnerId)),
-      ).rejects.toMatchObject({ code: ErrorCode.PROGRESSION_PROGRAMME_UNAVAILABLE });
+        world.decisions.record(
+          world.ids.tenant,
+          world.ids.decider,
+          world.decisionDto(learnerId),
+        ),
+      ).rejects.toMatchObject({
+        code: ErrorCode.PROGRESSION_PROGRAMME_UNAVAILABLE,
+      });
     },
   );
 
@@ -63,7 +85,13 @@ describe('FR-012 versioned policy and no automatic consequence', () => {
     const { learnerId, membershipId } = world.addLearner();
     world.policy.required_evidence = [];
     world.policy.rule_ref = 'school-policy/progression/v1-threshold-lowered';
-    await world.decisions.record(world.ids.tenant, world.ids.decider, world.decisionDto(learnerId, { apply_mode: 'batch' }));
-    expect(world.activeMemberships(learnerId).map((m) => m.id)).toEqual([membershipId]);
+    await world.decisions.record(
+      world.ids.tenant,
+      world.ids.decider,
+      world.decisionDto(learnerId, { apply_mode: 'batch' }),
+    );
+    expect(world.activeMemberships(learnerId).map((m) => m.id)).toEqual([
+      membershipId,
+    ]);
   });
 });

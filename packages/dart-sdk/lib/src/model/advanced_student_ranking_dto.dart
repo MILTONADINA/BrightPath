@@ -33,9 +33,9 @@ abstract class AdvancedStudentRankingDto
 
   AdvancedStudentRankingDto._();
 
-  factory AdvancedStudentRankingDto([
-    void updates(AdvancedStudentRankingDtoBuilder b),
-  ]) = _$AdvancedStudentRankingDto;
+  factory AdvancedStudentRankingDto(
+          [void updates(AdvancedStudentRankingDtoBuilder b)]) =
+      _$AdvancedStudentRankingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdvancedStudentRankingDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$AdvancedStudentRankingDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdvancedStudentRankingDto,
-    _$AdvancedStudentRankingDto,
+    _$AdvancedStudentRankingDto
   ];
 
   @override
@@ -89,11 +89,9 @@ class _$AdvancedStudentRankingDtoSerializer
     AdvancedStudentRankingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

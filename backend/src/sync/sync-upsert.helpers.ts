@@ -9,6 +9,7 @@ import {
   assertHodOwnsSubject,
 } from '../grades/hod-department-guard';
 import { canonicalizeAssessmentGradeRefs } from '../grades/grades-assessment-context.helper';
+import { liveAssignmentOnly } from '../teacher/teaching-assignee.helper';
 
 // Roles that may write ANY grade in the tenant via sync — a plain teacher is
 // confined to (class_section, subject) pairs they are assigned to. Mirrors
@@ -48,18 +49,31 @@ export async function validateSyncDto<T extends object>(
   return instance;
 }
 
-/** Server-authoritative last-write-wins: throw 409 (with the server record)
- *  when the server's row is newer than the client's known base version. */
+/** Stale-base check: throw 409 (with the server record) when the server's row
+ *  is newer than the client's known base version. */
 export function assertNoConflict(
   serverUpdatedAt: Date | null | undefined,
   baseUpdatedAt: string | undefined,
   serverRecord: Record<string, unknown>,
 ): void {
-  // No base version supplied ⇒ conflict detection is opt-in; client write wins.
+  // Without a base there is nothing to compare, and this check admits nothing:
+  // every write over a stored row refuses a missing base itself (FR-032).
   if (!serverUpdatedAt || !baseUpdatedAt) return;
   if (serverUpdatedAt.getTime() > new Date(baseUpdatedAt).getTime()) {
     throwSyncConflict(serverRecord);
   }
+}
+
+/** FR-032: true only when the base names the stored version. A string that does
+ *  not parse, or names any other instant (a later one included), is no base. */
+export function isStoredVersion(
+  updatedAt: Date,
+  baseUpdatedAt: string | undefined,
+): boolean {
+  return (
+    baseUpdatedAt !== undefined &&
+    new Date(baseUpdatedAt).getTime() === updatedAt.getTime()
+  );
 }
 
 /** Return the standard sync conflict after an atomic compare-and-swap loses.
@@ -183,6 +197,10 @@ export async function assertGradeRefsOwned(
 }
 
 /**
+ * Not on the grade write path any more: a synced grade create is admitted by
+ * the BP-GRADE-DRAFT-001 grant and GradesOwnershipService.assertCanImport
+ * (sync-grade-authority.helper); this label-first check never admits a write.
+ *
  * Object-level authorization for a synced grade WRITE, mirroring the online POST
  * /grades path (GradesOwnershipService.assertCanImport). The coarse
  * @Roles(...SYNC_WRITE_ROLES) allowlist is NOT authorization for THIS
@@ -219,6 +237,7 @@ export async function assertSyncGradeAuthorized(
       class_section_id: dto.class_section_id,
       subject_id: dto.subject_id,
       teacher_id: userId,
+      ...(await liveAssignmentOnly(prisma, tenantId, userId)),
     },
     select: { id: true },
   });
@@ -230,6 +249,9 @@ export async function assertSyncGradeAuthorized(
 }
 
 /**
+ * Used only for a tombstone revival, after the grant and the assignment check
+ * (sync-grade-authority.helper): it narrows, it never admits.
+ *
  * Object-level authorization for a synced grade UPDATE-by-id, mirroring the
  * online PATCH /grades/:id path (GradesOwnershipService.assertCanMutate). The
  * assignment gate (assertSyncGradeAuthorized) is NOT enough on UPDATE: a teacher

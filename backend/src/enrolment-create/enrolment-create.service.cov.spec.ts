@@ -1,7 +1,12 @@
+import { openPeriodReads } from './enrolment-period.spec-helper';
 const tx = {
+  ...openPeriodReads(),
   enrolment_memberships: {
     findFirst: jest.fn().mockResolvedValue(null),
     create: jest.fn(),
+  },
+  students: {
+    findFirst: jest.fn().mockResolvedValue({ current_status: 'active' }),
   },
   enrolment_prerequisite_records: {
     updateMany: jest.fn().mockResolvedValue({ count: 0 }),

@@ -31,7 +31,7 @@
  *   node scripts/check-attendance-day-resolution.mjs --selftest
  *   node scripts/check-attendance-day-resolution.mjs --screens-dir <dir>
  */
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

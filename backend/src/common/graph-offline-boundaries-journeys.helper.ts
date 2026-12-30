@@ -117,7 +117,9 @@ export function pwaReplayViolations(
 ): ReplayInventoryEntry[] {
   if (!pwaRegistrationAllowed(profile)) return [...entries];
   return entries.filter((e) => {
-    const journey = profile.pwaJourneys.find((j) => j.journeyId === e.journeyId);
+    const journey = profile.pwaJourneys.find(
+      (j) => j.journeyId === e.journeyId,
+    );
     return !journey || !journey.intentTypes.includes(e.intentType);
   });
 }

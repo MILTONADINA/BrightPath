@@ -37,8 +37,8 @@ import {
   TransferFailureView,
   TransferLoading,
   TransferOfflineBanner,
-  WRAP_ANYWHERE_SX,
 } from './TransferStateViews';
+import { WRAP_ANYWHERE_SX } from './TransferStateViews.helpers';
 import { useTransferLoad } from './useTransferRequest';
 
 interface MorePages { rows: TransferSaga[]; next: string | null; complete: boolean }
@@ -198,7 +198,7 @@ export function TransferSagaListPage() {
           online={online}
           initialLearnerId={searchParams.get('learner_id') ?? undefined}
           onClose={() => setDialogOpen(false)}
-          onOpened={(saga) => navigate(transferDetailPath(saga.id))}
+          onOpened={(saga) => { void navigate(transferDetailPath(saga.id)); }}
         />
       ) : null}
     </Box>

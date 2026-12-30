@@ -25,7 +25,8 @@ vi.mock('@/lib/api/backend-api-client', () => ({
   },
 }));
 
-import DisclosureDialog, { disclosureReady } from './workspace/DisclosureDialog';
+import DisclosureDialog from './workspace/DisclosureDialog';
+import { disclosureReady } from './workspace/disclosure-fields';
 
 const CASE_ID = '60000000-0000-4000-8000-000000000001';
 const BASES = ['vital_interests', 'legal_obligation'] as const;

@@ -59,7 +59,7 @@ class _$GenerateHomeworkDtoSerializer
   @override
   final Iterable<Type> types = const [
     GenerateHomeworkDto,
-    _$GenerateHomeworkDto,
+    _$GenerateHomeworkDto
   ];
 
   @override
@@ -105,11 +105,9 @@ class _$GenerateHomeworkDtoSerializer
     GenerateHomeworkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

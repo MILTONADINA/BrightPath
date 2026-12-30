@@ -18,10 +18,8 @@ part 'admissions_verify_evidence_item_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsVerifyEvidenceItemDto
     implements
-        Built<
-          AdmissionsVerifyEvidenceItemDto,
-          AdmissionsVerifyEvidenceItemDtoBuilder
-        > {
+        Built<AdmissionsVerifyEvidenceItemDto,
+            AdmissionsVerifyEvidenceItemDtoBuilder> {
   /// Client-generated stable intent identifier for replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -36,9 +34,9 @@ abstract class AdmissionsVerifyEvidenceItemDto
 
   AdmissionsVerifyEvidenceItemDto._();
 
-  factory AdmissionsVerifyEvidenceItemDto([
-    void updates(AdmissionsVerifyEvidenceItemDtoBuilder b),
-  ]) = _$AdmissionsVerifyEvidenceItemDto;
+  factory AdmissionsVerifyEvidenceItemDto(
+          [void updates(AdmissionsVerifyEvidenceItemDtoBuilder b)]) =
+      _$AdmissionsVerifyEvidenceItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsVerifyEvidenceItemDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AdmissionsVerifyEvidenceItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsVerifyEvidenceItemDto,
-    _$AdmissionsVerifyEvidenceItemDto,
+    _$AdmissionsVerifyEvidenceItemDto
   ];
 
   @override
@@ -77,9 +75,8 @@ class _$AdmissionsVerifyEvidenceItemDtoSerializer
     yield r'verification_state';
     yield serializers.serialize(
       object.verificationState,
-      specifiedType: const FullType(
-        AdmissionsVerifyEvidenceItemDtoVerificationStateEnum,
-      ),
+      specifiedType:
+          const FullType(AdmissionsVerifyEvidenceItemDtoVerificationStateEnum),
     );
   }
 
@@ -89,11 +86,9 @@ class _$AdmissionsVerifyEvidenceItemDtoSerializer
     AdmissionsVerifyEvidenceItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,8 +121,7 @@ class _$AdmissionsVerifyEvidenceItemDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AdmissionsVerifyEvidenceItemDtoVerificationStateEnum,
-            ),
+                AdmissionsVerifyEvidenceItemDtoVerificationStateEnum),
           ) as AdmissionsVerifyEvidenceItemDtoVerificationStateEnum;
           result.verificationState = valueDes;
           break;
@@ -166,19 +160,20 @@ class AdmissionsVerifyEvidenceItemDtoVerificationStateEnum extends EnumClass {
       _$admissionsVerifyEvidenceItemDtoVerificationStateEnum_VERIFIED;
   @BuiltValueEnumConst(wireName: r'NOT_VERIFIED')
   static const AdmissionsVerifyEvidenceItemDtoVerificationStateEnum
-  NOT_VERIFIED =
+      NOT_VERIFIED =
       _$admissionsVerifyEvidenceItemDtoVerificationStateEnum_NOT_VERIFIED;
 
   static Serializer<AdmissionsVerifyEvidenceItemDtoVerificationStateEnum>
-  get serializer =>
-      _$admissionsVerifyEvidenceItemDtoVerificationStateEnumSerializer;
+      get serializer =>
+          _$admissionsVerifyEvidenceItemDtoVerificationStateEnumSerializer;
 
   const AdmissionsVerifyEvidenceItemDtoVerificationStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsVerifyEvidenceItemDtoVerificationStateEnum>
-  get values => _$admissionsVerifyEvidenceItemDtoVerificationStateEnumValues;
+      get values =>
+          _$admissionsVerifyEvidenceItemDtoVerificationStateEnumValues;
   static AdmissionsVerifyEvidenceItemDtoVerificationStateEnum valueOf(
-    String name,
-  ) => _$admissionsVerifyEvidenceItemDtoVerificationStateEnumValueOf(name);
+          String name) =>
+      _$admissionsVerifyEvidenceItemDtoVerificationStateEnumValueOf(name);
 }

@@ -1,51 +1,70 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+interface DeliveryFixture {
+  channel?: string;
+  status?: string;
+  deliveredAt?: string | null;
+  readAt?: string | null;
+  errorMessage?: string | null;
+}
+
+const h = vi.hoisted(() => ({
+  deliveryStatus: undefined as DeliveryFixture | undefined,
+  isLoading: false,
+  error: null as Error | null,
+  useDeliveryTracking: vi.fn(),
+}));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
 vi.mock('@/hooks/useDeliveryTracking', () => ({
-  useDeliveryTracking: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
+  useDeliveryTracking: (messageId?: string) => {
+    h.useDeliveryTracking(messageId);
+    return { deliveryStatus: h.deliveryStatus, isLoading: h.isLoading, error: h.error };
+  },
 }));
 
 import DeliveryTrackingPage from '@/pages/messaging/DeliveryTrackingPage';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (url = '/messaging/delivery') =>
+  render(<MemoryRouter initialEntries={[url]}><DeliveryTrackingPage /></MemoryRouter>);
 
 describe('DeliveryTrackingPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<DeliveryTrackingPage />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    h.deliveryStatus = undefined;
+    h.isLoading = false;
+    h.error = null;
+    h.useDeliveryTracking.mockReset();
+  });
+
+  it('asks for a message ID and does not pass one to the tracking hook when the URL has none', () => {
+    wrap();
+    expect(screen.getByText('Enter a message ID to track')).toBeInTheDocument();
+    expect(h.useDeliveryTracking).toHaveBeenCalledWith(undefined);
+  });
+
+  it('tracks the ?id= message and shows its channel, status and provider error', () => {
+    h.deliveryStatus = { channel: 'sms', status: 'failed', deliveredAt: null, readAt: null, errorMessage: 'Number unreachable' };
+    wrap('/messaging/delivery?id=msg-77');
+    expect(h.useDeliveryTracking).toHaveBeenCalledWith('msg-77');
+    expect(screen.getByText('Message: msg-77')).toBeInTheDocument();
+    expect(screen.getByText('sms')).toBeInTheDocument();
+    expect(screen.getByText('failed')).toBeInTheDocument();
+    expect(screen.getByText('Number unreachable')).toBeInTheDocument();
+  });
+
+  it('shows a progress indicator while loading', () => {
+    h.isLoading = true;
+    wrap('/messaging/delivery?id=msg-77');
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('Channel')).not.toBeInTheDocument();
+  });
+
+  it('shows "Failed to load" when the delivery read fails', () => {
+    h.error = new Error('denied');
+    wrap('/messaging/delivery?id=msg-77');
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.queryByText('Channel')).not.toBeInTheDocument();
   });
 });

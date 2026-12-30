@@ -1,3 +1,4 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import {
   AnalyticsCollectionPolicyPrismaStore,
@@ -18,13 +19,18 @@ function build() {
       deleteMany: jest.fn().mockResolvedValue({ count: 4 }),
     },
     $executeRaw: jest.fn().mockResolvedValue(5),
+    ...auditFactsTableFake(),
     audit_logs: { create: jest.fn() },
   };
   const prisma: Record<string, any> = {
     analytics_collection_policy_versions: { findFirst: jest.fn() },
     $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
   };
-  return { tx, prisma, store: new AnalyticsCollectionPolicyPrismaStore(prisma as never) };
+  return {
+    tx,
+    prisma,
+    store: new AnalyticsCollectionPolicyPrismaStore(prisma as never),
+  };
 }
 
 const rec = {
@@ -48,7 +54,9 @@ const row = {
 describe('AnalyticsCollectionPolicyPrismaStore', () => {
   it('findLatest scopes by tenant+leaf and maps', async () => {
     const { prisma, store } = build();
-    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValue(rec);
+    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValue(
+      rec,
+    );
     const v = await store.findLatest(scope, 'C1');
     expect(v).toEqual({
       id: 'v1',
@@ -68,21 +76,31 @@ describe('AnalyticsCollectionPolicyPrismaStore', () => {
 
   it('findLatest returns null; non-ACTIVE maps to WITHDRAWN', async () => {
     const { prisma, store } = build();
-    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValueOnce(null);
+    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValueOnce(
+      null,
+    );
     expect(await store.findLatest(scope, 'C1')).toBeNull();
-    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValueOnce({
-      ...rec,
-      state: 'X',
-    });
-    expect((await store.findByIntent(scope, 'idem-test-1'))?.state).toBe('WITHDRAWN');
+    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValueOnce(
+      {
+        ...rec,
+        state: 'X',
+      },
+    );
+    expect((await store.findByIntent(scope, 'idem-test-1'))?.state).toBe(
+      'WITHDRAWN',
+    );
     expect(
       prisma.analytics_collection_policy_versions.findFirst,
-    ).toHaveBeenLastCalledWith({ where: { ...leaf, intent_id: 'idem-test-1' } });
+    ).toHaveBeenLastCalledWith({
+      where: { ...leaf, intent_id: 'idem-test-1' },
+    });
   });
 
   it('findByIntent returns null when absent', async () => {
     const { prisma, store } = build();
-    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValue(null);
+    prisma.analytics_collection_policy_versions.findFirst.mockResolvedValue(
+      null,
+    );
     expect(await store.findByIntent(scope, 'x')).toBeNull();
   });
 
@@ -115,7 +133,12 @@ describe('AnalyticsCollectionPolicyPrismaStore', () => {
   it('commitVersion with empty plan purges nothing', async () => {
     const { tx, store } = build();
     expect(await store.commitVersion(scope, row, [])).toEqual({});
-    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    // Only the chained audit fact's per-tenant lock (feature 15 FR-003) runs.
+    const purges = tx.$executeRaw.mock.calls.filter(
+      ([sql]: [TemplateStringsArray]) =>
+        !sql.join('').includes('pg_advisory_xact_lock'),
+    );
+    expect(purges).toHaveLength(0);
     const { tx: tx2, store: s2 } = build();
     await s2.commitVersion(scope, row, [
       { projection: 'recognition_audience_history' },
@@ -135,8 +158,12 @@ describe('AnalyticsCollectionPolicyPrismaStore', () => {
       tx.analytics_collection_policy_versions.create.mockRejectedValue(err);
       return store.commitVersion(scope, row, []);
     };
-    await expect(run(mk(['intent_id']))).rejects.toThrow('INTENT_ALREADY_RECORDED');
-    await expect(run(mk('version_no'))).rejects.toThrow('COLLECTION_VERSION_RACE');
+    await expect(run(mk(['intent_id']))).rejects.toThrow(
+      'INTENT_ALREADY_RECORDED',
+    );
+    await expect(run(mk('version_no'))).rejects.toThrow(
+      'COLLECTION_VERSION_RACE',
+    );
     await expect(run(mk(['other']))).rejects.toThrow('x');
     await expect(run(mk(undefined))).rejects.toThrow('x');
     await expect(run(mk('intent', 'P2003'))).rejects.toThrow('x');

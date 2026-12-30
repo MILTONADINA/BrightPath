@@ -47,7 +47,7 @@ import {
 } from './ResearchStates';
 import { SupervisionProjectPanel } from './SupervisionProjectPanel';
 
-export const SUPERVISION_PROJECTS_KEY = ['research-supervision', 'assigned'] as const;
+const SUPERVISION_PROJECTS_KEY = ['research-supervision', 'assigned'] as const;
 
 function ProjectList({
   projects,

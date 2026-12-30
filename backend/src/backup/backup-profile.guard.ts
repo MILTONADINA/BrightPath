@@ -11,9 +11,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 
 /** Closed catalogue of the tenant-facing /backup/* operation ids. */
 export type BackupOperationId =
-  | 'backup.status'
-  | 'backup.export'
-  | 'backup.restore';
+  'backup.status' | 'backup.export' | 'backup.restore';
 
 /**
  * Feature 81 FR-003 / O-81-1 (DECIDED): tenant-facing /backup/* operations

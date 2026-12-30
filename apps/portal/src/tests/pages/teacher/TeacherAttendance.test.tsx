@@ -103,9 +103,11 @@ afterEach(() => {
 });
 
 describe('TeacherAttendance', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TeacherAttendance />);
-    expect(container).toBeTruthy();
+  it('shows the Attendance header and the no-classes state when the teacher has no timetable slots', () => {
+    const { getByTestId, getByText } = wrap(<TeacherAttendance />);
+    expect(getByTestId('pageheader').getAttribute('title')).toBe('Attendance');
+    expect(getByText('No classes scheduled for this date')).toBeTruthy();
+    expect(getByText(/^No classes scheduled for [A-Z][a-z]+ \d{1,2}, \d{4}$/)).toBeTruthy();
   });
 
   /**

@@ -68,7 +68,9 @@ export class RecordBoundaryWriteoffService {
     assertWriteoffProfileApproved();
     return withRecordSchema(WRITEOFFS_MIGRATION, () =>
       this.prisma.$transaction(async (tx) => {
-        const row = await scopedWriteoff(tx, tenantId, scope, { id: writeoffId });
+        const row = await scopedWriteoff(tx, tenantId, scope, {
+          id: writeoffId,
+        });
         const approval = await tx.finance_writeoff_approvals.findFirst({
           where: {
             tenant_id: tenantId,
@@ -91,7 +93,14 @@ export class RecordBoundaryWriteoffService {
     const limit = Math.min(query.limit ?? 25, RECORD_BOUNDARY_PAGE_MAX);
     return withRecordSchema(WRITEOFFS_MIGRATION, () =>
       this.prisma.$transaction((tx) =>
-        listWriteoffs(tx, tenantId, scope, query.invoice_id, query.after, limit),
+        listWriteoffs(
+          tx,
+          tenantId,
+          scope,
+          query.invoice_id,
+          query.after,
+          limit,
+        ),
       ),
     );
   }

@@ -5,6 +5,8 @@ import { AttendanceSessionsService } from './attendance-sessions.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { captureGrantStore } from './attendance-capture-grant.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const knownRequestError = (code: string) =>
   new Prisma.PrismaClientKnownRequestError(code, {
@@ -15,43 +17,48 @@ const knownRequestError = (code: string) =>
 describe('AttendanceSessionsService', () => {
   let service: AttendanceSessionsService;
 
-  const prisma = {
-    profiles: {
-      findUnique: jest.fn(),
-      findMany: jest.fn(),
+  const prisma = staffedAt(
+    {
+      // FR-002: callers hold the capture grant in the classes' school.
+      ...captureGrantStore([{ organizationId: 'org-s' }]),
+      profiles: {
+        findUnique: jest.fn(),
+        findMany: jest.fn(),
+      },
+      attendance_records: {
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
+        create: jest.fn(),
+      },
+      attendance_entries: {
+        groupBy: jest.fn(),
+      },
+      class_sections: {
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+      },
+      class_subjects: {
+        findFirst: jest.fn(),
+      },
+      staff: {
+        findFirst: jest.fn(),
+      },
+      classes: {
+        findFirst: jest.fn(),
+      },
+      user_roles: {
+        findMany: jest.fn(),
+      },
+      // R113-37 (completion): createSession now rejects a day that is future on
+      // the TENANT's calendar (assertNotFutureTenantDay → resolveTenantLocalDate),
+      // so the tenant's IANA zone has to resolve on every create.
+      tenants: {
+        findUnique: jest.fn(),
+      },
     },
-    attendance_records: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      count: jest.fn().mockResolvedValue(0),
-      create: jest.fn(),
-    },
-    attendance_entries: {
-      groupBy: jest.fn(),
-    },
-    class_sections: {
-      findFirst: jest.fn(),
-      findMany: jest.fn(),
-    },
-    class_subjects: {
-      findFirst: jest.fn(),
-    },
-    staff: {
-      findFirst: jest.fn(),
-    },
-    classes: {
-      findFirst: jest.fn(),
-    },
-    user_roles: {
-      findMany: jest.fn(),
-    },
-    // R113-37 (completion): createSession now rejects a day that is future on
-    // the TENANT's calendar (assertNotFutureTenantDay → resolveTenantLocalDate),
-    // so the tenant's IANA zone has to resolve on every create.
-    tenants: {
-      findUnique: jest.fn(),
-    },
-  };
+    'org-s',
+  );
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -198,7 +205,10 @@ describe('AttendanceSessionsService', () => {
         name: 'Stream A',
         class_id: 'class-1',
       });
-      prisma.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+      prisma.classes.findFirst.mockResolvedValue({
+        id: 'class-1',
+        organization_id: 'org-s',
+      });
       prisma.attendance_records.create.mockResolvedValue({
         id: 'rec-new',
         date: new Date('2026-03-20T00:00:00Z'),
@@ -207,6 +217,8 @@ describe('AttendanceSessionsService', () => {
         status: 'draft',
       });
 
+      // FR-002: the admin also teaches the class (no label bypass).
+      prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-admin' });
       await service.createSession('admin-a', 'sec-1', '2026-03-20', ['admin']);
 
       expect(prisma.attendance_records.create).toHaveBeenCalledWith({
@@ -243,13 +255,18 @@ describe('AttendanceSessionsService', () => {
           name: 'Stream A',
           class_id: 'class-1',
         });
-        prisma.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+        prisma.classes.findFirst.mockResolvedValue({
+          id: 'class-1',
+          organization_id: 'org-s',
+        });
         prisma.attendance_records.create.mockResolvedValue({
           id: 'rec-tenant-today',
           date: new Date('2026-03-21T00:00:00Z'),
           created_at: new Date('2026-03-21T01:00:00Z'),
         });
 
+        // FR-002: the admin also teaches the class (no label bypass).
+        prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-admin' });
         const result = await service.createSession(
           'admin-a',
           'sec-1',
@@ -275,7 +292,10 @@ describe('AttendanceSessionsService', () => {
           name: 'Stream A',
           class_id: 'class-1',
         });
-        prisma.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+        prisma.classes.findFirst.mockResolvedValue({
+          id: 'class-1',
+          organization_id: 'org-s',
+        });
 
         const error = await service
           .createSession('admin-a', 'sec-1', '2026-03-22', ['admin'])
@@ -309,7 +329,10 @@ describe('AttendanceSessionsService', () => {
         name: 'Victim Stream',
         class_id: 'class-victim',
       });
-      prisma.classes.findFirst.mockResolvedValue({ id: 'class-victim' });
+      prisma.classes.findFirst.mockResolvedValue({
+        id: 'class-victim',
+        organization_id: 'org-s',
+      });
       prisma.class_sections.findMany.mockResolvedValue([
         { id: 'sec-victim', class_teacher_id: 'teacher-b' },
       ]);
@@ -339,6 +362,7 @@ describe('AttendanceSessionsService', () => {
       prisma.classes.findFirst.mockResolvedValue({
         id: 'class-home',
         class_teacher_id: 'staff-home-tag',
+        organization_id: 'org-s',
       });
       prisma.class_sections.findMany.mockResolvedValue([
         { id: 'sec-home', class_teacher_id: 'staff-home-tag' },
@@ -369,7 +393,10 @@ describe('AttendanceSessionsService', () => {
         name: 'Subject Stream',
         class_id: 'class-subject',
       });
-      prisma.classes.findFirst.mockResolvedValue({ id: 'class-subject' });
+      prisma.classes.findFirst.mockResolvedValue({
+        id: 'class-subject',
+        organization_id: 'org-s',
+      });
       prisma.class_sections.findMany.mockResolvedValue([
         { id: 'sec-subject', class_teacher_id: 'teacher-home' },
       ]);
@@ -398,25 +425,51 @@ describe('AttendanceSessionsService', () => {
             class_id: 'class-subject',
             tenant_id: 'tenant-1',
           },
+          AND: [
+            {
+              class_sections: {
+                OR: [
+                  { classes: { organization_id: { in: ['org-s'] } } },
+                  { programs: { organization_id: { in: ['org-s'] } } },
+                ],
+              },
+            },
+          ],
+          OR: [
+            { effective_to: null },
+            { effective_to: { gte: expect.any(Date) } },
+          ],
         },
         select: { id: true },
       });
       expect(prisma.attendance_records.create).toHaveBeenCalledTimes(1);
     });
 
-    it('preserves tenant-wide session creation by an admin', async () => {
+    it('FR-002: an admin creates a session only for a class they teach (no tenant-wide label bypass)', async () => {
       prisma.class_sections.findFirst.mockResolvedValue({
         id: 'sec-admin',
         name: 'Admin Stream',
         class_id: 'class-admin',
       });
-      prisma.classes.findFirst.mockResolvedValue({ id: 'class-admin' });
+      prisma.classes.findFirst.mockResolvedValue({
+        id: 'class-admin',
+        organization_id: 'org-s',
+      });
       prisma.attendance_records.create.mockResolvedValue({
         id: 'session-admin',
         date: new Date('2026-03-20T00:00:00Z'),
         created_at: new Date('2026-03-20T08:00:00Z'),
       });
 
+      // FR-002: the admin row no longer creates a session tenant-wide by its
+      // label: unassigned, it is refused before any write...
+      await expect(
+        service.createSession('admin-a', 'sec-admin', '2026-03-20', ['admin']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.class_subjects.findFirst).toHaveBeenCalledTimes(1);
+      expect(prisma.attendance_records.create).toHaveBeenCalledTimes(0);
+      // ...and assigned to the class (holding the capture grant), it creates.
+      prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-admin' });
       const result = await service.createSession(
         'admin-a',
         'sec-admin',
@@ -425,8 +478,6 @@ describe('AttendanceSessionsService', () => {
       );
 
       expect(result.id).toBe('session-admin');
-      expect(prisma.class_sections.findMany).toHaveBeenCalledTimes(0);
-      expect(prisma.class_subjects.findFirst).toHaveBeenCalledTimes(0);
       expect(prisma.attendance_records.create).toHaveBeenCalledTimes(1);
     });
 
@@ -436,7 +487,10 @@ describe('AttendanceSessionsService', () => {
         name: 'Stream A',
         class_id: 'class-1',
       });
-      prisma.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+      prisma.classes.findFirst.mockResolvedValue({
+        id: 'class-1',
+        organization_id: 'org-s',
+      });
       prisma.class_subjects.findFirst.mockResolvedValue({
         id: 'subject-assignment-preservation-tag',
       });
@@ -480,7 +534,10 @@ describe('AttendanceSessionsService', () => {
         name: 'Stream A',
         class_id: 'class-1',
       });
-      prisma.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+      prisma.classes.findFirst.mockResolvedValue({
+        id: 'class-1',
+        organization_id: 'org-s',
+      });
       prisma.class_subjects.findFirst.mockResolvedValue({
         id: 'subject-assignment-preservation-tag',
       });
@@ -505,6 +562,8 @@ describe('AttendanceSessionsService', () => {
         expect.objectContaining({
           where: {
             tenant_id: 'tenant-1',
+            // FR-016: the class's school leaf, now that the fixture has one.
+            organization_id: 'org-s',
             class_id: 'class-1',
             date: new Date('2026-03-20T00:00:00Z'),
           },
@@ -546,7 +605,12 @@ describe('AttendanceSessionsService', () => {
           name: 'Race Stream',
           class_id: 'class-race',
         });
-        prisma.classes.findFirst.mockResolvedValue({ id: 'class-race' });
+        prisma.classes.findFirst.mockResolvedValue({
+          id: 'class-race',
+          organization_id: 'org-s',
+        });
+        // FR-002: the admin also teaches the class (no label bypass).
+        prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-admin' });
       };
 
       it('returns the winning session on a P2002 instead of surfacing a 500', async () => {

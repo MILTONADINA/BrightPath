@@ -1,3 +1,4 @@
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { ConversationsParentTeacherService } from './conversations-parent-teacher.service';
@@ -11,6 +12,8 @@ describe('ConversationsParentTeacherService', () => {
     conversations: { findMany: jest.Mock; updateMany: jest.Mock };
     conversation_participants: { findFirst: jest.Mock; findMany: jest.Mock };
     comm_user_blocks: { findMany: jest.Mock };
+    comm_moderation_restrictions: { findMany: jest.Mock };
+    comm_message_reports: { findMany: jest.Mock };
     $queryRaw: jest.Mock;
     $executeRaw: jest.Mock;
   };
@@ -33,9 +36,15 @@ describe('ConversationsParentTeacherService', () => {
       },
       // FR-001 hidden counterparts: no active block in either direction.
       comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+      // FR-006: nothing is restricted or restored here.
+      comm_moderation_restrictions: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
       $queryRaw: jest.fn().mockResolvedValue([{ unread: 0 }]),
       $executeRaw: jest.fn().mockResolvedValue(1),
     };
+    staffedAt(prisma, 'school-a');
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ConversationsParentTeacherService,
@@ -118,7 +127,11 @@ describe('ConversationsParentTeacherService', () => {
         { role: 'parent', organization_id: 'school-a' },
       ]);
       prisma.$queryRaw.mockResolvedValueOnce([
-        { id: 'teacher-1', full_name: 'Jane Teacher' },
+        {
+          id: 'teacher-1',
+          full_name: 'Jane Teacher',
+          organization_id: 'school-a',
+        },
       ]);
 
       const res = await service.availableTeachers('u-1');
@@ -191,7 +204,13 @@ describe('ConversationsParentTeacherService', () => {
         { role: 'parent', organization_id: 'school-b' },
       ]);
       prisma.$queryRaw
-        .mockResolvedValueOnce([{ id: 'teacher-b', full_name: 'Teacher B' }])
+        .mockResolvedValueOnce([
+          {
+            id: 'teacher-b',
+            full_name: 'Teacher B',
+            organization_id: 'school-b',
+          },
+        ])
         .mockResolvedValueOnce([{ id: 'parent-a', full_name: 'Parent A' }]);
 
       const res = await service.availableTeachers('u-1');

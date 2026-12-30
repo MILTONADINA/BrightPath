@@ -20,10 +20,8 @@ part 'security_api_keys_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class SecurityApiKeysControllerList200Response
     implements
-        Built<
-          SecurityApiKeysControllerList200Response,
-          SecurityApiKeysControllerList200ResponseBuilder
-        > {
+        Built<SecurityApiKeysControllerList200Response,
+            SecurityApiKeysControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class SecurityApiKeysControllerList200Response
 
   SecurityApiKeysControllerList200Response._();
 
-  factory SecurityApiKeysControllerList200Response([
-    void updates(SecurityApiKeysControllerList200ResponseBuilder b),
-  ]) = _$SecurityApiKeysControllerList200Response;
+  factory SecurityApiKeysControllerList200Response(
+          [void updates(SecurityApiKeysControllerList200ResponseBuilder b)]) =
+      _$SecurityApiKeysControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityApiKeysControllerList200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$SecurityApiKeysControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SecurityApiKeysControllerList200Response,
-    _$SecurityApiKeysControllerList200Response,
+    _$SecurityApiKeysControllerList200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$SecurityApiKeysControllerList200ResponseSerializer
     SecurityApiKeysControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'transfers_controller_get200_response.g.dart';
 @BuiltValue()
 abstract class TransfersControllerGet200Response
     implements
-        Built<
-          TransfersControllerGet200Response,
-          TransfersControllerGet200ResponseBuilder
-        > {
+        Built<TransfersControllerGet200Response,
+            TransfersControllerGet200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class TransfersControllerGet200Response
 
   TransfersControllerGet200Response._();
 
-  factory TransfersControllerGet200Response([
-    void updates(TransfersControllerGet200ResponseBuilder b),
-  ]) = _$TransfersControllerGet200Response;
+  factory TransfersControllerGet200Response(
+          [void updates(TransfersControllerGet200ResponseBuilder b)]) =
+      _$TransfersControllerGet200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransfersControllerGet200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$TransfersControllerGet200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TransfersControllerGet200Response,
-    _$TransfersControllerGet200Response,
+    _$TransfersControllerGet200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$TransfersControllerGet200ResponseSerializer
     TransfersControllerGet200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

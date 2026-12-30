@@ -46,7 +46,9 @@ describe('FinanceGatewaySettingsService', () => {
       },
       // Feature 75: the safe view reports current provider-operation
       // decisions; none exist here, so every operation is unadmitted.
-      provider_operation_decisions: { findMany: jest.fn().mockResolvedValue([]) },
+      provider_operation_decisions: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -79,7 +81,7 @@ describe('FinanceGatewaySettingsService', () => {
       is_configured: true,
       is_sandbox: true,
       business_shortcode: '174379',
-     operation_admission: emptyAdmissionStatus(),
+      operation_admission: emptyAdmissionStatus(),
     });
     // The decrypted secrets must NOT appear in the client-facing payload.
     const serialized = JSON.stringify(res);
@@ -112,7 +114,7 @@ describe('FinanceGatewaySettingsService', () => {
       is_configured: true,
       is_test_mode: false,
       publishable_key: 'pk_live_1',
-     operation_admission: emptyAdmissionStatus(),
+      operation_admission: emptyAdmissionStatus(),
     });
     expect(JSON.stringify(res)).not.toContain('sk_live_secret');
   });
@@ -136,7 +138,7 @@ describe('FinanceGatewaySettingsService', () => {
       is_enabled: false,
       is_configured: false,
       is_test_mode: true,
-     operation_admission: emptyAdmissionStatus(),
+      operation_admission: emptyAdmissionStatus(),
     });
     expect(JSON.stringify(safe)).not.toContain(swappedSecret);
 

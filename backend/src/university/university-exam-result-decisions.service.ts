@@ -26,21 +26,26 @@ export class UniversityExamResultDecisionsService {
   ) {
     assertTenantWideOrganizationScope(context.organizationScope);
     const { tenantId, userId } = context;
-    const replay = await this.prisma.university_exam_result_decisions.findFirst({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id },
-    });
+    const replay = await this.prisma.university_exam_result_decisions.findFirst(
+      {
+        where: { tenant_id: tenantId, intent_id: dto.intent_id },
+      },
+    );
     if (replay) return replay;
-    const version = await this.prisma.university_exam_result_versions.findFirst({
-      where: { id: versionId, tenant_id: tenantId },
-      select: { id: true, registration_id: true },
-    });
+    const version = await this.prisma.university_exam_result_versions.findFirst(
+      {
+        where: { id: versionId, tenant_id: tenantId },
+        select: { id: true, registration_id: true },
+      },
+    );
     if (!version) {
       throw new NotFoundException('Result version not found for this tenant');
     }
-    const superseded = await this.prisma.university_exam_result_versions.findFirst({
-      where: { tenant_id: tenantId, supersedes_id: versionId },
-      select: { id: true },
-    });
+    const superseded =
+      await this.prisma.university_exam_result_versions.findFirst({
+        where: { tenant_id: tenantId, supersedes_id: versionId },
+        select: { id: true },
+      });
     if (superseded) {
       throw new DomainException(
         ErrorCode.STATE_CONFLICT,

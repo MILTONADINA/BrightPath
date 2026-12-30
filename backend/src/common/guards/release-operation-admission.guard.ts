@@ -92,10 +92,7 @@ export class ReleaseOperationAdmissionGuard
       const request = context.switchToHttp().getRequest<{
         headers?: unknown;
       }>();
-      const tenantId = await resolveAuthenticatedTenantId(
-        this.prisma,
-        request,
-      );
+      const tenantId = await resolveAuthenticatedTenantId(this.prisma, request);
       if (typeof tenantId !== 'string' || tenantId.length === 0) {
         return 'TENANT_UNVERIFIED';
       }

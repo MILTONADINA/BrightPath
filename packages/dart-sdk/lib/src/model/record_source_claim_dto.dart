@@ -66,7 +66,7 @@ class _$RecordSourceClaimDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordSourceClaimDto,
-    _$RecordSourceClaimDto,
+    _$RecordSourceClaimDto
   ];
 
   @override
@@ -124,11 +124,9 @@ class _$RecordSourceClaimDtoSerializer
     RecordSourceClaimDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -181,9 +179,8 @@ class _$RecordSourceClaimDtoSerializer
         case r'requested_status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordSourceClaimDtoRequestedStatusEnum,
-            ),
+            specifiedType:
+                const FullType(RecordSourceClaimDtoRequestedStatusEnum),
           ) as RecordSourceClaimDtoRequestedStatusEnum;
           result.requestedStatus = valueDes;
           break;

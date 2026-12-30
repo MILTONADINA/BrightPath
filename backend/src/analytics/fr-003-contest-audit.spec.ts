@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ParticipationContestPrismaStore } from './participation-contest-prisma.store';
 import { reviewContestState } from './participation-contest.helper';
 import { ContestRow } from './participation-contests.service';
@@ -39,6 +40,7 @@ describe('FR-003 contest and review audit rows commit atomically', () => {
         create: jest.fn().mockResolvedValue({}),
         updateMany: jest.fn().mockResolvedValue({ count: updatedCount }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
     const prisma = {
@@ -49,6 +51,7 @@ describe('FR-003 contest and review audit rows commit atomically', () => {
         create: jest.fn(),
         updateMany: jest.fn(),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn() },
     };
     return { prisma, tx };
@@ -71,6 +74,14 @@ describe('FR-003 contest and review audit rows commit atomically', () => {
         resource_id: CONTEST_ID,
         status: 'success',
       }),
+    });
+    // Feature 15 FR-002: the chained audit fact lands in the same transaction.
+    expect(tx.audit_facts.create).toHaveBeenCalledTimes(1);
+    expect(tx.audit_facts.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      catalogue_operation_id: 'participation.indicator.contested',
+      target_ref: `participation_contest:${CONTEST_ID}`,
     });
     // Writes go through the transaction client only, never the root client.
     expect(prisma.participation_contests.create).not.toHaveBeenCalled();

@@ -13,6 +13,9 @@ export const RESEARCH_CAPABILITY_IDS = [
   'research.supervisor.assign',
   'research.result.issue',
   'research.examiner.appoint',
+  // Feature 77 FR-024 / FR-022: issuing or revoking a research data purpose
+  // grant. Admitted by the CHECK in 20261129120000_research_grant_issue_capability.
+  'research.grant.issue',
 ] as const;
 
 export type ResearchCapabilityId = (typeof RESEARCH_CAPABILITY_IDS)[number];

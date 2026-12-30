@@ -27,5 +27,40 @@
   "process_payment": "Ṣiṣẹ́ Ìsanwó",
   "refund": "Dá owó padà",
   "receipt": "Ìwé-ẹ̀rí",
-  "invoice": "Ìwé-owó"
+  "invoice": "Ìwé-owó",
+  "payer_view": {
+    "title": "Ìsanwó rẹ",
+    "loading": "Ń gbé ìsanwó rẹ wọlé",
+    "amount_label": "Iye owó ilé-ìwé",
+    "status_label": "Ipò ìsanwó",
+    "status": {
+      "reconciliation_pending": {
+        "label": "A ń dúró de ìfọwọ́sí",
+        "guidance": "A ń ṣàyẹ̀wò ìsanwó yìí. Èyí lè gba ìṣẹ́jú díẹ̀. Má ṣe sanwó lẹ́ẹ̀kan sí i."
+      },
+      "reserved": {
+        "label": "Ń dúró de olùpèsè",
+        "guidance": "A ti bẹ̀rẹ̀ ìsanwó yìí, ó sì ń dúró de olùpèsè. Má ṣe sanwó lẹ́ẹ̀kan sí i."
+      },
+      "settled": {
+        "label": "Ti parí",
+        "guidance": "A ti kọ ìsanwó yìí sínú ìwé owó ilé-ìwé."
+      },
+      "failed": {
+        "label": "Kò parí",
+        "guidance": "Olùpèsè sọ pé ìsanwó yìí kò parí. Béèrè ní ọ́fíìsì ilé-ìwé kí o tó tún sanwó."
+      },
+      "unknown": {
+        "label": "Ipò kò sí",
+        "guidance": "A kò lè fi ipò yìí hàn báyìí. Má ṣe sanwó lẹ́ẹ̀kan sí i; béèrè ní ọ́fíìsì ilé-ìwé."
+      }
+    },
+    "alternatives_title": "Àwọn ọ̀nà míì láti rí ìrànlọ́wọ́",
+    "alternative_office": "Béèrè ní ọ́fíìsì ilé-ìwé nípa àwọn ọ̀nà míì láti sanwó.",
+    "alternative_help": "Béèrè ìrànlọ́wọ́ lọ́wọ́ ẹni kan ní ọ́fíìsì ilé-ìwé. O kò nílò láti kà àwòrán yìí kí o tó rí ìrànlọ́wọ́.",
+    "check_again": "Ṣàyẹ̀wò lẹ́ẹ̀kan sí i",
+    "finish": "Parí kí o sì pa àwòrán yìí rẹ́",
+    "cleared_title": "A ti pa àwòrán yìí rẹ́",
+    "cleared_body": "A kò fi nǹkan kan nípa ìsanwó rẹ pamọ́ sórí ẹ̀rọ yìí."
+  }
 }

@@ -21,10 +21,8 @@ part 'tertiary_excuse_outcome_view_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryExcuseOutcomeViewDto
     implements
-        Built<
-          TertiaryExcuseOutcomeViewDto,
-          TertiaryExcuseOutcomeViewDtoBuilder
-        > {
+        Built<TertiaryExcuseOutcomeViewDto,
+            TertiaryExcuseOutcomeViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -46,9 +44,9 @@ abstract class TertiaryExcuseOutcomeViewDto
 
   TertiaryExcuseOutcomeViewDto._();
 
-  factory TertiaryExcuseOutcomeViewDto([
-    void updates(TertiaryExcuseOutcomeViewDtoBuilder b),
-  ]) = _$TertiaryExcuseOutcomeViewDto;
+  factory TertiaryExcuseOutcomeViewDto(
+          [void updates(TertiaryExcuseOutcomeViewDtoBuilder b)]) =
+      _$TertiaryExcuseOutcomeViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryExcuseOutcomeViewDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$TertiaryExcuseOutcomeViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryExcuseOutcomeViewDto,
-    _$TertiaryExcuseOutcomeViewDto,
+    _$TertiaryExcuseOutcomeViewDto
   ];
 
   @override
@@ -114,11 +112,9 @@ class _$TertiaryExcuseOutcomeViewDtoSerializer
     TertiaryExcuseOutcomeViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -157,9 +153,8 @@ class _$TertiaryExcuseOutcomeViewDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryExcuseOutcomeViewDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryExcuseOutcomeViewDtoOutcomeEnum),
           ) as TertiaryExcuseOutcomeViewDtoOutcomeEnum;
           result.outcome = valueDes;
           break;

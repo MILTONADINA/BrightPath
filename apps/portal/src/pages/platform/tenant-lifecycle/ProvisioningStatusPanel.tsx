@@ -8,6 +8,8 @@
  * loading, empty, error, denied, offline ("Online required").
  */
 import { useEffect, useRef, useState } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -18,6 +20,8 @@ import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import CloudOffOutlinedIcon from '@mui/icons-material/CloudOffOutlined';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import { useNetworkStatus } from '@/hooks/useOffline';
+import { useStepUp } from '@/components/web-session/useStepUp';
+import { provisioningStepUpBinding } from '@/lib/web-session/provisioning-step-up-binding';
 import {
   UUID_PATTERN,
   getProvisioningIntent,
@@ -28,17 +32,17 @@ import {
 import { intentFor, type IntentSlot } from '@/lib/domain-persistence/intent-id';
 import { COPY, classifyFailure, type LifecycleFailure } from './tenant-lifecycle-copy';
 import {
-  EMPTY_PROVISIONING_FORM,
   ProvisioningRequestForm,
   type ProvisioningFormValues,
 } from './ProvisioningRequestForm';
-import { ProvisioningStatusCard } from './ProvisioningStatusCard';
+import { EMPTY_PROVISIONING_FORM } from './ProvisioningRequestForm.helpers';
+import { ProvisioningStatusCard, type ProvisioningStatusCardProps } from './ProvisioningStatusCard';
 
 const BLOCKING: readonly LifecycleFailure['kind'][] = ['denied', 'session'];
 
 function requestFrom(values: ProvisioningFormValues, intentId: string): ProvisionTenantRequest {
   return {
-    provider_subject_proof: values.providerSubjectProof,
+    owner_contact_email: values.ownerContactEmail.trim(),
     country_code: values.countryCode,
     institution_type: values.institutionType,
     institution_name: values.institutionName.trim(),
@@ -48,9 +52,12 @@ function requestFrom(values: ProvisioningFormValues, intentId: string): Provisio
   };
 }
 
-export function ProvisioningStatusPanel() {
+type CommittedLinks = ProvisioningStatusCardProps['committedLinks'];
+
+export function ProvisioningStatusPanel({ committedLinks }: { committedLinks?: CommittedLinks }) {
   const T = COPY.provisioning;
   const { isOnline } = useNetworkStatus();
+  const { runWithStepUp } = useStepUp();
   const [values, setValues] = useState<ProvisioningFormValues>(EMPTY_PROVISIONING_FORM);
   const [lookup, setLookup] = useState('');
   const [result, setResult] = useState<ProvisionResultView | null>(null);
@@ -58,6 +65,10 @@ export function ProvisioningStatusPanel() {
   const [failure, setFailure] = useState<LifecycleFailure | null>(null);
   /** Request last sent; Retry resends exactly this. Null after a look-up (details unknown). */
   const [sent, setSent] = useState<ProvisionTenantRequest | null>(null);
+  const submittedValues = useRef(values);
+  const markSaved = useUnsavedDraft(values, busy === 'sending');
+  const markLookupSaved = useUnsavedDraft(lookup, busy === 'loading');
+  const leave = useGuardedLeave();
   const intent = useRef<IntentSlot | null>(null);
   /** Intent adopted from a look-up; the next send with re-entered details resumes it. */
   const adopted = useRef<string | null>(null);
@@ -81,7 +92,12 @@ export function ProvisioningStatusPanel() {
     setFailure(null);
     setSent(request);
     try {
-      setResult(await provisionTenant(request));
+      // Provisioning needs a step-up bound to this exact request (ADR-007
+      // Amendment 4 point 7): the dialog sends the request's own digests.
+      const binding = await provisioningStepUpBinding(request);
+      const receipt = await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () => provisionTenant(request), binding);
+      setResult(receipt);
+      if (receipt.state === 'COMMITTED') markSaved(submittedValues.current);
     } catch (error) {
       fail(error);
     } finally {
@@ -90,6 +106,7 @@ export function ProvisioningStatusPanel() {
   };
 
   const submitForm = () => {
+    submittedValues.current = values;
     const digest = JSON.stringify(requestFrom(values, ''));
     // An abandoned intent cannot be resumed; any further send needs a new one.
     if (result?.state === 'ABANDONED') {
@@ -113,7 +130,10 @@ export function ProvisioningStatusPanel() {
     setBusy('loading');
     setFailure(null);
     try {
-      setResult(await getProvisioningIntent(intentId));
+      const receipt = await getProvisioningIntent(intentId);
+      setResult(receipt);
+      markLookupSaved(lookup);
+      if (receipt.state === 'COMMITTED' && sent?.intent_id === intentId) markSaved(submittedValues.current);
     } catch (error) {
       setResult(null);
       fail(error);
@@ -186,13 +206,14 @@ export function ProvisioningStatusPanel() {
 
       {result && currentIntent ? (
         <ProvisioningStatusCard
+          committedLinks={committedLinks}
           intentId={currentIntent}
           result={result}
           canRetry={sent !== null && isOnline}
           busy={busy !== null}
           onRetry={() => sent && void send(sent)}
           onRefresh={() => void readStatus(currentIntent)}
-          onStartNew={startNew}
+          onStartNew={() => { void leave(async () => { startNew(); markSaved(EMPTY_PROVISIONING_FORM); }); }}
         />
       ) : (
         !busy && !failure && <Typography variant="body2">{T.empty}</Typography>
@@ -210,7 +231,10 @@ export function ProvisioningStatusPanel() {
         />
         <Button
           variant="outlined"
-          onClick={lookUp}
+          onClick={() => {
+            if (JSON.stringify(values) === JSON.stringify(EMPTY_PROVISIONING_FORM)) lookUp();
+            else void leave(async () => lookUp());
+          }}
           disabled={busy !== null || !isOnline || !UUID_PATTERN.test(lookup.trim())}
           sx={{ minHeight: 56 }}
         >

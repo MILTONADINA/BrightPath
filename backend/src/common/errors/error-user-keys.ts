@@ -124,7 +124,8 @@ export const UX_NEXT_ACTION_COPY_EN: Readonly<Record<UxNextAction, string>> =
     CORRECT_FIELDS:
       'Some details need another look. The highlighted fields say what to change; everything else you entered is kept.',
     SIGN_IN_AGAIN: 'Please sign in again to continue.',
-    COMPLETE_MFA: 'Confirm it is you with your second sign-in step to continue.',
+    COMPLETE_MFA:
+      'Confirm it is you with your second sign-in step to continue.',
     REQUEST_ACCESS:
       'This needs a permission your account does not have yet. Ask your school administrator for access.',
     CHECK_STATUS:
@@ -133,7 +134,8 @@ export const UX_NEXT_ACTION_COPY_EN: Readonly<Record<UxNextAction, string>> =
       'Something changed since you confirmed. Review the details and confirm again.',
     RELOAD_AND_REVIEW:
       'This record has changed or moved. Reload it and review before you continue.',
-    WAIT_AND_RETRY: 'This is taking longer than usual. Wait a moment and try again.',
+    WAIT_AND_RETRY:
+      'This is taking longer than usual. Wait a moment and try again.',
     CONTACT_ADMINISTRATOR:
       'This needs your school administrator. Contact them with the reference shown.',
     NONE: 'No action is needed.',

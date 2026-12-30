@@ -17,7 +17,8 @@ import { fetchCourseOfferingPage } from "@/lib/api/course-offering-api";
 import { fetchClasses } from "@/lib/api/classes";
 import { getSubjectCatalog } from "@/lib/subjects";
 import type { LmsAssignmentAnchorInput } from "@/lib/api/lmsAssignmentModel";
-import { TOUCH_TARGET_SX } from "./LmsModelStates";
+import { TOUCH_TARGET_SX } from "./LmsModelStates.helpers";
+import { EMPTY_ANCHOR } from "./AnchorChooser.helpers";
 
 export type AnchorKind = LmsAssignmentAnchorInput["kind"];
 
@@ -26,18 +27,6 @@ export interface AnchorDraft {
   course_offering_id: string;
   class_id: string;
   subject_id: string;
-}
-
-export const EMPTY_ANCHOR: AnchorDraft = { kind: "class_subject", course_offering_id: "", class_id: "", subject_id: "" };
-
-/** The single anchor the body carries, or null while it is incomplete. */
-export function toAnchorInput(draft: AnchorDraft): LmsAssignmentAnchorInput | null {
-  if (draft.kind === "course_offering") {
-    return draft.course_offering_id ? { kind: "course_offering", course_offering_id: draft.course_offering_id } : null;
-  }
-  return draft.class_id && draft.subject_id
-    ? { kind: "class_subject", class_id: draft.class_id, subject_id: draft.subject_id }
-    : null;
 }
 
 interface Props {

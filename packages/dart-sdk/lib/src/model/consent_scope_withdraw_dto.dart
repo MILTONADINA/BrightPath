@@ -26,9 +26,9 @@ abstract class ConsentScopeWithdrawDto
 
   ConsentScopeWithdrawDto._();
 
-  factory ConsentScopeWithdrawDto([
-    void updates(ConsentScopeWithdrawDtoBuilder b),
-  ]) = _$ConsentScopeWithdrawDto;
+  factory ConsentScopeWithdrawDto(
+          [void updates(ConsentScopeWithdrawDtoBuilder b)]) =
+      _$ConsentScopeWithdrawDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConsentScopeWithdrawDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$ConsentScopeWithdrawDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConsentScopeWithdrawDto,
-    _$ConsentScopeWithdrawDto,
+    _$ConsentScopeWithdrawDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$ConsentScopeWithdrawDtoSerializer
     ConsentScopeWithdrawDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -52,8 +52,8 @@ export async function resolveBulkInvoicePreflight(args: {
         userId,
         BULK_INVOICE_ROLES,
       );
-  const [academicYear, term, structures, students, version] =
-    await Promise.all([
+  const [academicYear, term, structures, students, version] = await Promise.all(
+    [
       prisma.academic_years.findFirst({
         where: { id: dto.academicYearId, tenant_id: tenantId },
         select: { id: true },
@@ -98,7 +98,8 @@ export async function resolveBulkInvoicePreflight(args: {
         academicYearId: dto.academicYearId,
         feeIds,
       }),
-    ]);
+    ],
+  );
 
   if (!academicYear) throw new NotFoundException('Academic year not found');
   if (dto.termId && !term) {
@@ -195,7 +196,8 @@ export async function resolveFrozenFeeVersion(
   const wanted = [...args.feeIds].sort().join(',');
   const latestByPolicy = new Map<string, (typeof rows)[number]>();
   for (const row of rows) {
-    if (!latestByPolicy.has(row.policy_id)) latestByPolicy.set(row.policy_id, row);
+    if (!latestByPolicy.has(row.policy_id))
+      latestByPolicy.set(row.policy_id, row);
   }
   const matches = [...latestByPolicy.values()].filter(
     (row) => [...row.fee_structure_ids].sort().join(',') === wanted,
@@ -208,7 +210,11 @@ export async function resolveFrozenFeeVersion(
     );
   }
   const row = matches[0];
-  if (!row.organization_id || !row.currency || !/^[A-Z]{3}$/.test(row.currency)) {
+  if (
+    !row.organization_id ||
+    !row.currency ||
+    !/^[A-Z]{3}$/.test(row.currency)
+  ) {
     refuseVersion('The published fee-policy version has no school or currency');
   }
   const lines = new Map<string, { name: string; amount: string }>();
@@ -220,17 +226,27 @@ export async function resolveFrozenFeeVersion(
       typeof line.amount === 'string' &&
       EXACT_MONEY.test(line.amount)
     ) {
-      lines.set(line.fee_structure_id, { name: line.name, amount: line.amount });
+      lines.set(line.fee_structure_id, {
+        name: line.name,
+        amount: line.amount,
+      });
     }
   }
-  if (lines.size !== args.feeIds.length || args.feeIds.some((id) => !lines.has(id))) {
-    refuseVersion('The published fee-policy version has no frozen line for a selected fee');
+  if (
+    lines.size !== args.feeIds.length ||
+    args.feeIds.some((id) => !lines.has(id))
+  ) {
+    refuseVersion(
+      'The published fee-policy version has no frozen line for a selected fee',
+    );
   }
   return {
     id: row.id,
     organizationId: row.organization_id,
     currency: row.currency,
-    cohortGradeLevelId: row.cohort_all_grades ? null : row.cohort_grade_level_id,
+    cohortGradeLevelId: row.cohort_all_grades
+      ? null
+      : row.cohort_grade_level_id,
     lines,
   };
 }
@@ -240,7 +256,9 @@ function assertStudentsInVersionSchool(
   version: FrozenBulkFeeVersion,
 ) {
   if (students.some((s) => s.organization_id !== version.organizationId)) {
-    refuseVersion('A selected student is outside the fee-policy version school');
+    refuseVersion(
+      'A selected student is outside the fee-policy version school',
+    );
   }
 }
 
@@ -257,7 +275,9 @@ function assertVersionCohort(
       grades.length !== 1 ||
       grades[0].grade_level_id !== version.cohortGradeLevelId
     ) {
-      refuseVersion('A selected student is outside the fee-policy version cohort');
+      refuseVersion(
+        'A selected student is outside the fee-policy version cohort',
+      );
     }
   }
 }

@@ -58,7 +58,8 @@ export function missingMatrixFields(e: JurisdictionMatrixEntry): string[] {
     return typeof v !== 'string' || v.trim() === '';
   }).map(String);
   for (const [k, v] of Object.entries(e.rightsHandling ?? {})) {
-    if (typeof v !== 'string' || v.trim() === '') missing.push(`rightsHandling.${k}`);
+    if (typeof v !== 'string' || v.trim() === '')
+      missing.push(`rightsHandling.${k}`);
   }
   if (!e.rightsHandling) missing.push('rightsHandling');
   if (!Array.isArray(e.minimumFields) || e.minimumFields.length === 0) {
@@ -91,7 +92,10 @@ export function resolveMatrixEntry(
     )
     .sort((a, b) => b.version - a.version);
   if (candidates.length === 0) return null;
-  if (candidates.length > 1 && candidates[0].version === candidates[1].version) {
+  if (
+    candidates.length > 1 &&
+    candidates[0].version === candidates[1].version
+  ) {
     return null; // two effective entries with the same version contradict
   }
   return candidates[0];

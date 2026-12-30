@@ -19,7 +19,11 @@ describe('US-05.4 enrol, lose, replay, fallback and remove', () => {
     const store = new MemoryCeremonyStore();
     const provider = new SandboxProvider();
     const { db, queries } = prismaDouble();
-    const mfa = new MfaCeremonyService(db as unknown as PrismaService, store.asStore(), provider);
+    const mfa = new MfaCeremonyService(
+      db as unknown as PrismaService,
+      store.asStore(),
+      provider,
+    );
 
     const one = await mfa.enrol(USER, 'totp', 'phone');
     await mfa.challenge(USER, one.factor_id, '111111', 'sess-1');
@@ -27,11 +31,15 @@ describe('US-05.4 enrol, lose, replay, fallback and remove', () => {
     await mfa.challenge(USER, two.factor_id, '222222', 'sess-1');
 
     // Lose factor one: the holder removes it with the other still verified.
-    await expect(mfa.remove(USER, one.factor_id)).resolves.toMatchObject({ status: 'removed' });
+    await expect(mfa.remove(USER, one.factor_id)).resolves.toMatchObject({
+      status: 'removed',
+    });
 
     // Replay of a used code is the provider's rejection, surfaced as refusal.
     provider.verifyOutcome = 'rejected';
-    await expect(mfa.challenge(USER, two.factor_id, '222222', 'sess-1')).rejects.toMatchObject({
+    await expect(
+      mfa.challenge(USER, two.factor_id, '222222', 'sess-1'),
+    ).rejects.toMatchObject({
       response: { code: ErrorCode.AUTH_CEREMONY_REFUSED },
     });
 

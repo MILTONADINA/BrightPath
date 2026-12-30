@@ -75,13 +75,15 @@ export class GlobalQueryCatalogue {
  * CONTROL_PLANE_AUDIT_RESOURCE_TYPES allowlist (audit/audit-search.constants.ts),
  * never a caller-supplied tenant.
  */
-export const AUDIT_SEARCH_CONTROL_PLANE_OPERATION = 'audit.search.control_plane';
+export const AUDIT_SEARCH_CONTROL_PLANE_OPERATION =
+  'audit.search.control_plane';
 
 export const GLOBAL_QUERY_CATALOGUE = new GlobalQueryCatalogue([
   {
     operationId: AUDIT_SEARCH_CONTROL_PLANE_OPERATION,
     queryClass: GlobalQueryClass.CONTROL_PLANE,
     authorization: 'AuditSearchCaller.operator (LB-06-F09 platform operator)',
-    scopeDerivation: 'CONTROL_PLANE_AUDIT_RESOURCE_TYPES allowlist (audit-search.constants.ts)',
+    scopeDerivation:
+      'CONTROL_PLANE_AUDIT_RESOURCE_TYPES allowlist (audit-search.constants.ts)',
   },
 ]);

@@ -29,7 +29,9 @@ abstract class RecordBoundariesMessageSendBaseDto {
 
   @ApiProperty({ minLength: 1, maxLength: 5000 })
   @IsString()
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @MinLength(1)
   @MaxLength(5000)
   body!: string;
@@ -61,7 +63,8 @@ export class RecordBoundariesMessageClassSendDto extends RecordBoundariesMessage
 export class RecordBoundariesMessageDirectSendDto extends RecordBoundariesMessageSendBaseDto {
   @ApiProperty({
     format: 'uuid',
-    description: 'The school leaf the relationship belongs to (verified server-side)',
+    description:
+      'The school leaf the relationship belongs to (verified server-side)',
   })
   @IsUUID()
   organization_id!: string;

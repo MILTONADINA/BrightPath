@@ -22,10 +22,8 @@ part 'lms_video_recording_state_response_dto.g.dart';
 @BuiltValue()
 abstract class LmsVideoRecordingStateResponseDto
     implements
-        Built<
-          LmsVideoRecordingStateResponseDto,
-          LmsVideoRecordingStateResponseDtoBuilder
-        > {
+        Built<LmsVideoRecordingStateResponseDto,
+            LmsVideoRecordingStateResponseDtoBuilder> {
   @BuiltValueField(wireName: r'lesson_id')
   String get lessonId;
 
@@ -49,9 +47,9 @@ abstract class LmsVideoRecordingStateResponseDto
 
   LmsVideoRecordingStateResponseDto._();
 
-  factory LmsVideoRecordingStateResponseDto([
-    void updates(LmsVideoRecordingStateResponseDtoBuilder b),
-  ]) = _$LmsVideoRecordingStateResponseDto;
+  factory LmsVideoRecordingStateResponseDto(
+          [void updates(LmsVideoRecordingStateResponseDtoBuilder b)]) =
+      _$LmsVideoRecordingStateResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoRecordingStateResponseDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$LmsVideoRecordingStateResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoRecordingStateResponseDto,
-    _$LmsVideoRecordingStateResponseDto,
+    _$LmsVideoRecordingStateResponseDto
   ];
 
   @override
@@ -117,11 +115,9 @@ class _$LmsVideoRecordingStateResponseDtoSerializer
     LmsVideoRecordingStateResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -154,9 +150,8 @@ class _$LmsVideoRecordingStateResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsVideoRecordingStateResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsVideoRecordingStateResponseDtoStateEnum),
           ) as LmsVideoRecordingStateResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -231,7 +226,7 @@ class LmsVideoRecordingStateResponseDtoStateEnum extends EnumClass {
       _$lmsVideoRecordingStateResponseDtoStateEnum_released;
 
   static Serializer<LmsVideoRecordingStateResponseDtoStateEnum>
-  get serializer => _$lmsVideoRecordingStateResponseDtoStateEnumSerializer;
+      get serializer => _$lmsVideoRecordingStateResponseDtoStateEnumSerializer;
 
   const LmsVideoRecordingStateResponseDtoStateEnum._(String name) : super(name);
 

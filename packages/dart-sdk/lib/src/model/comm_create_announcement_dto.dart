@@ -50,15 +50,14 @@ abstract class CommCreateAnnouncementDto
 
   CommCreateAnnouncementDto._();
 
-  factory CommCreateAnnouncementDto([
-    void updates(CommCreateAnnouncementDtoBuilder b),
-  ]) = _$CommCreateAnnouncementDto;
+  factory CommCreateAnnouncementDto(
+          [void updates(CommCreateAnnouncementDtoBuilder b)]) =
+      _$CommCreateAnnouncementDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommCreateAnnouncementDtoBuilder b) => b
-    ..targetAudience = CommCreateAnnouncementDtoTargetAudienceEnum.valueOf(
-      'all',
-    )
+    ..targetAudience =
+        CommCreateAnnouncementDtoTargetAudienceEnum.valueOf('all')
     ..priority = CommCreateAnnouncementDtoPriorityEnum.valueOf('normal');
 
   @BuiltValueSerializer(custom: true)
@@ -71,7 +70,7 @@ class _$CommCreateAnnouncementDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommCreateAnnouncementDto,
-    _$CommCreateAnnouncementDto,
+    _$CommCreateAnnouncementDto
   ];
 
   @override
@@ -96,9 +95,8 @@ class _$CommCreateAnnouncementDtoSerializer
       yield r'target_audience';
       yield serializers.serialize(
         object.targetAudience,
-        specifiedType: const FullType(
-          CommCreateAnnouncementDtoTargetAudienceEnum,
-        ),
+        specifiedType:
+            const FullType(CommCreateAnnouncementDtoTargetAudienceEnum),
       );
     }
     if (object.classId != null) {
@@ -130,11 +128,9 @@ class _$CommCreateAnnouncementDtoSerializer
     CommCreateAnnouncementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -166,9 +162,8 @@ class _$CommCreateAnnouncementDtoSerializer
         case r'target_audience':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CommCreateAnnouncementDtoTargetAudienceEnum,
-            ),
+            specifiedType:
+                const FullType(CommCreateAnnouncementDtoTargetAudienceEnum),
           ) as CommCreateAnnouncementDtoTargetAudienceEnum;
           result.targetAudience = valueDes;
           break;
@@ -182,9 +177,8 @@ class _$CommCreateAnnouncementDtoSerializer
         case r'priority':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CommCreateAnnouncementDtoPriorityEnum,
-            ),
+            specifiedType:
+                const FullType(CommCreateAnnouncementDtoPriorityEnum),
           ) as CommCreateAnnouncementDtoPriorityEnum;
           result.priority = valueDes;
           break;
@@ -256,10 +250,10 @@ class CommCreateAnnouncementDtoTargetAudienceEnum extends EnumClass {
       _$commCreateAnnouncementDtoTargetAudienceEnum_class_;
 
   static Serializer<CommCreateAnnouncementDtoTargetAudienceEnum>
-  get serializer => _$commCreateAnnouncementDtoTargetAudienceEnumSerializer;
+      get serializer => _$commCreateAnnouncementDtoTargetAudienceEnumSerializer;
 
   const CommCreateAnnouncementDtoTargetAudienceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CommCreateAnnouncementDtoTargetAudienceEnum> get values =>
       _$commCreateAnnouncementDtoTargetAudienceEnumValues;

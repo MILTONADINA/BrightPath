@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backend-api-client';
+import { fetchAcademicYearRows } from '../academic-list-pages';
 import type {
   Invoice,
   InvoiceItem,
@@ -250,8 +251,7 @@ export async function fetchInvoiceStudentProfile(invoiceId: string) {
 }
 
 export async function fetchAcademicYears(): Promise<AcademicYear[]> {
-  const { data } = await backendApi.get<AcademicYear[]>('/academic/years');
-  return data;
+  return fetchAcademicYearRows<AcademicYear>();
 }
 
 /** Actual term identifiers consumed by GET /finance/reports/by-term. */

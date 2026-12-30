@@ -102,10 +102,6 @@ describe('JssService', () => {
     ]);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('findAllAssessments scopes to tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.jss_practical_assessments.findMany.mockResolvedValue([]);
@@ -1859,13 +1855,5 @@ describe('JssService', () => {
         ]),
       );
     });
-  });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('VALUES — branch edge cases', async () => {
-    try {
-      await service.VALUES();
-    } catch (_) {}
   });
 });

@@ -17,10 +17,8 @@ part 'lms_forum_topic_capabilities_dto.g.dart';
 @BuiltValue()
 abstract class LmsForumTopicCapabilitiesDto
     implements
-        Built<
-          LmsForumTopicCapabilitiesDto,
-          LmsForumTopicCapabilitiesDtoBuilder
-        > {
+        Built<LmsForumTopicCapabilitiesDto,
+            LmsForumTopicCapabilitiesDtoBuilder> {
   @BuiltValueField(wireName: r'can_pin')
   bool get canPin;
 
@@ -32,9 +30,9 @@ abstract class LmsForumTopicCapabilitiesDto
 
   LmsForumTopicCapabilitiesDto._();
 
-  factory LmsForumTopicCapabilitiesDto([
-    void updates(LmsForumTopicCapabilitiesDtoBuilder b),
-  ]) = _$LmsForumTopicCapabilitiesDto;
+  factory LmsForumTopicCapabilitiesDto(
+          [void updates(LmsForumTopicCapabilitiesDtoBuilder b)]) =
+      _$LmsForumTopicCapabilitiesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsForumTopicCapabilitiesDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$LmsForumTopicCapabilitiesDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsForumTopicCapabilitiesDto,
-    _$LmsForumTopicCapabilitiesDto,
+    _$LmsForumTopicCapabilitiesDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$LmsForumTopicCapabilitiesDtoSerializer
     LmsForumTopicCapabilitiesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

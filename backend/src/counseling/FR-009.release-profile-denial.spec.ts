@@ -83,15 +83,16 @@ describe('FR-009: the release profile denies every compiled-but-not-enabled coun
     for (const controller of controllers) {
       const guards = (Reflect.getMetadata(GUARDS_METADATA, controller) ??
         []) as unknown[];
-      expect({ controller: controller.name, first: guards.slice(0, 2) }).toEqual(
-        {
-          controller: controller.name,
-          first: [SupabaseGuard, CounselingProfileGuard],
-        },
+      expect({
+        controller: controller.name,
+        first: guards.slice(0, 2),
+      }).toEqual({
+        controller: controller.name,
+        first: [SupabaseGuard, CounselingProfileGuard],
+      });
+      expect(Reflect.getMetadata(COUNSELING_OPERATION_KEY, controller)).toMatch(
+        /^counseling\./,
       );
-      expect(
-        Reflect.getMetadata(COUNSELING_OPERATION_KEY, controller),
-      ).toMatch(/^counseling\./);
     }
   });
 
@@ -148,8 +149,10 @@ describe('FR-009: the release profile denies every compiled-but-not-enabled coun
   });
 
   it('the denial happens before any domain read: the guard has no data dependency', () => {
-    const params = (Reflect.getMetadata('design:paramtypes', CounselingProfileGuard) ??
-      []) as unknown[];
+    const params = (Reflect.getMetadata(
+      'design:paramtypes',
+      CounselingProfileGuard,
+    ) ?? []) as unknown[];
     expect(params).not.toContain(PrismaService);
     expect(params).toEqual([Reflector, AuditService]);
   });

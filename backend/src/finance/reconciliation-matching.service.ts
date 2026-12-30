@@ -1,4 +1,4 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 // prettier-ignore
@@ -20,6 +20,7 @@ import {
   ReconciliationResult,
 } from './reconciliation-matching.types';
 import { planFullPaymentAllocation } from './reconciliation-match-allocation.helper';
+import { financeForbidden } from './finance-refusal';
 @Injectable()
 export class ReconciliationMatchingService {
   constructor(private prisma: PrismaService) {}
@@ -152,7 +153,7 @@ export class ReconciliationMatchingService {
     actorScope?: ActorOrganizationScope,
     completeStagedGraph?: () => Promise<void>,
   ): Promise<boolean> {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
+    if (!tenantId) throw financeForbidden('Tenant context required');
 
     const run = (tx: Prisma.TransactionClient) =>
       applyPaymentToInvoiceRun(tx, {

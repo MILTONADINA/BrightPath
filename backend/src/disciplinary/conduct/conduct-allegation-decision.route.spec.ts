@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import {
   ConflictException,
   NotFoundException,
@@ -147,6 +148,7 @@ function prismaWith(opts: {
       findFirst: jest.fn().mockResolvedValue({ organization_id: ORG_ID }),
     },
     conduct_protective_measures: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
   };

@@ -42,9 +42,9 @@ abstract class CreateAttendanceRecordDto
 
   CreateAttendanceRecordDto._();
 
-  factory CreateAttendanceRecordDto([
-    void updates(CreateAttendanceRecordDtoBuilder b),
-  ]) = _$CreateAttendanceRecordDto;
+  factory CreateAttendanceRecordDto(
+          [void updates(CreateAttendanceRecordDtoBuilder b)]) =
+      _$CreateAttendanceRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAttendanceRecordDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$CreateAttendanceRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateAttendanceRecordDto,
-    _$CreateAttendanceRecordDto,
+    _$CreateAttendanceRecordDto
   ];
 
   @override
@@ -109,11 +109,9 @@ class _$CreateAttendanceRecordDtoSerializer
     CreateAttendanceRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

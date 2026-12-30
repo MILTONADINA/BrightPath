@@ -19,10 +19,8 @@ part 'durable_process_audit_events_page_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessAuditEventsPageDto
     implements
-        Built<
-          DurableProcessAuditEventsPageDto,
-          DurableProcessAuditEventsPageDtoBuilder
-        > {
+        Built<DurableProcessAuditEventsPageDto,
+            DurableProcessAuditEventsPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<DurableProcessAuditFactDto> get data;
 
@@ -31,9 +29,9 @@ abstract class DurableProcessAuditEventsPageDto
 
   DurableProcessAuditEventsPageDto._();
 
-  factory DurableProcessAuditEventsPageDto([
-    void updates(DurableProcessAuditEventsPageDtoBuilder b),
-  ]) = _$DurableProcessAuditEventsPageDto;
+  factory DurableProcessAuditEventsPageDto(
+          [void updates(DurableProcessAuditEventsPageDtoBuilder b)]) =
+      _$DurableProcessAuditEventsPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessAuditEventsPageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$DurableProcessAuditEventsPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessAuditEventsPageDto,
-    _$DurableProcessAuditEventsPageDto,
+    _$DurableProcessAuditEventsPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$DurableProcessAuditEventsPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(DurableProcessAuditFactDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(DurableProcessAuditFactDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$DurableProcessAuditEventsPageDtoSerializer
     DurableProcessAuditEventsPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$DurableProcessAuditEventsPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(DurableProcessAuditFactDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(DurableProcessAuditFactDto)]),
           ) as BuiltList<DurableProcessAuditFactDto>;
           result.data.replace(valueDes);
           break;

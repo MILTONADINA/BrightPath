@@ -1,0 +1,2 @@
+npm notice run backend@0.0.1 npx
+npm notice run 'eslint' src/auth/roles-guard-registered-code.spec.ts src/common/guards/release-pregate-shared-nat.spec.ts src/common/guards/release-pregate-throttler.cov.spec.ts --max-warnings=0

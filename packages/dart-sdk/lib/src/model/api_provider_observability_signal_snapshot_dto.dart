@@ -20,10 +20,8 @@ part 'api_provider_observability_signal_snapshot_dto.g.dart';
 @BuiltValue()
 abstract class ApiProviderObservabilitySignalSnapshotDto
     implements
-        Built<
-          ApiProviderObservabilitySignalSnapshotDto,
-          ApiProviderObservabilitySignalSnapshotDtoBuilder
-        > {
+        Built<ApiProviderObservabilitySignalSnapshotDto,
+            ApiProviderObservabilitySignalSnapshotDtoBuilder> {
   @BuiltValueField(wireName: r'signals')
   BuiltList<ApiProviderObservabilitySignalSeriesDto> get signals;
 
@@ -32,7 +30,7 @@ abstract class ApiProviderObservabilitySignalSnapshotDto
 
   @BuiltValueField(wireName: r'budget_config_status')
   ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum
-  get budgetConfigStatus;
+      get budgetConfigStatus;
   // enum budgetConfigStatusEnum {  approved,  provisional,  };
 
   @BuiltValueField(wireName: r'budget_config_version')
@@ -40,9 +38,9 @@ abstract class ApiProviderObservabilitySignalSnapshotDto
 
   ApiProviderObservabilitySignalSnapshotDto._();
 
-  factory ApiProviderObservabilitySignalSnapshotDto([
-    void updates(ApiProviderObservabilitySignalSnapshotDtoBuilder b),
-  ]) = _$ApiProviderObservabilitySignalSnapshotDto;
+  factory ApiProviderObservabilitySignalSnapshotDto(
+          [void updates(ApiProviderObservabilitySignalSnapshotDtoBuilder b)]) =
+      _$ApiProviderObservabilitySignalSnapshotDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiProviderObservabilitySignalSnapshotDtoBuilder b) =>
@@ -58,7 +56,7 @@ class _$ApiProviderObservabilitySignalSnapshotDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiProviderObservabilitySignalSnapshotDto,
-    _$ApiProviderObservabilitySignalSnapshotDto,
+    _$ApiProviderObservabilitySignalSnapshotDto
   ];
 
   @override
@@ -72,9 +70,8 @@ class _$ApiProviderObservabilitySignalSnapshotDtoSerializer
     yield r'signals';
     yield serializers.serialize(
       object.signals,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ApiProviderObservabilitySignalSeriesDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ApiProviderObservabilitySignalSeriesDto)]),
     );
     yield r'refused_total';
     yield serializers.serialize(
@@ -85,8 +82,7 @@ class _$ApiProviderObservabilitySignalSnapshotDtoSerializer
     yield serializers.serialize(
       object.budgetConfigStatus,
       specifiedType: const FullType(
-        ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum,
-      ),
+          ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum),
     );
     yield r'budget_config_version';
     yield serializers.serialize(
@@ -101,11 +97,9 @@ class _$ApiProviderObservabilitySignalSnapshotDtoSerializer
     ApiProviderObservabilitySignalSnapshotDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +117,8 @@ class _$ApiProviderObservabilitySignalSnapshotDtoSerializer
         case r'signals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ApiProviderObservabilitySignalSeriesDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ApiProviderObservabilitySignalSeriesDto)]),
           ) as BuiltList<ApiProviderObservabilitySignalSeriesDto>;
           result.signals.replace(valueDes);
           break;
@@ -140,8 +133,7 @@ class _$ApiProviderObservabilitySignalSnapshotDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum,
-            ),
+                ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum),
           ) as ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum;
           result.budgetConfigStatus = valueDes;
           break;
@@ -185,31 +177,28 @@ class ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'approved')
   static const ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum
-  approved =
+      approved =
       _$apiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum_approved;
   @BuiltValueEnumConst(wireName: r'provisional')
   static const ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum
-  provisional =
+      provisional =
       _$apiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum_provisional;
 
   static Serializer<
-    ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum
-  >
-  get serializer =>
-      _$apiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnumSerializer;
+          ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum>
+      get serializer =>
+          _$apiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnumSerializer;
 
   const ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<
-    ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum
-  >
-  get values =>
-      _$apiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnumValues;
-  static ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum
-  valueOf(String name) =>
+          ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum>
+      get values =>
+          _$apiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnumValues;
+  static ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum valueOf(
+          String name) =>
       _$apiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnumValueOf(
-        name,
-      );
+          name);
 }

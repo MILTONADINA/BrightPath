@@ -74,6 +74,7 @@ describe('US-44.1 contribution families are separate lifecycles', () => {
     renderWithQuery(<ContributionFamilyTabs />);
     await openTab('Service');
     await screen.findByText('Offered');
+    expect(api.get.mock.calls.length).toBeGreaterThan(0);
     for (const call of api.get.mock.calls) {
       expect(call[0]).toBe('/alumni/contributions');
       expect(call[1].params.limit).toBeLessThanOrEqual(100);

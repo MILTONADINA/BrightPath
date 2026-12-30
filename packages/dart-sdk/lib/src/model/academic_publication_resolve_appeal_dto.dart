@@ -21,10 +21,8 @@ part 'academic_publication_resolve_appeal_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationResolveAppealDto
     implements
-        Built<
-          AcademicPublicationResolveAppealDto,
-          AcademicPublicationResolveAppealDtoBuilder
-        > {
+        Built<AcademicPublicationResolveAppealDto,
+            AcademicPublicationResolveAppealDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -49,9 +47,9 @@ abstract class AcademicPublicationResolveAppealDto
 
   AcademicPublicationResolveAppealDto._();
 
-  factory AcademicPublicationResolveAppealDto([
-    void updates(AcademicPublicationResolveAppealDtoBuilder b),
-  ]) = _$AcademicPublicationResolveAppealDto;
+  factory AcademicPublicationResolveAppealDto(
+          [void updates(AcademicPublicationResolveAppealDtoBuilder b)]) =
+      _$AcademicPublicationResolveAppealDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationResolveAppealDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$AcademicPublicationResolveAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationResolveAppealDto,
-    _$AcademicPublicationResolveAppealDto,
+    _$AcademicPublicationResolveAppealDto
   ];
 
   @override
@@ -85,9 +83,8 @@ class _$AcademicPublicationResolveAppealDtoSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        AcademicPublicationResolveAppealDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(AcademicPublicationResolveAppealDtoOutcomeEnum),
     );
     yield r'reason';
     yield serializers.serialize(
@@ -119,11 +116,9 @@ class _$AcademicPublicationResolveAppealDtoSerializer
     AcademicPublicationResolveAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -148,9 +143,8 @@ class _$AcademicPublicationResolveAppealDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AcademicPublicationResolveAppealDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(AcademicPublicationResolveAppealDtoOutcomeEnum),
           ) as AcademicPublicationResolveAppealDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -223,10 +217,11 @@ class AcademicPublicationResolveAppealDtoOutcomeEnum extends EnumClass {
       _$academicPublicationResolveAppealDtoOutcomeEnum_CORRECT;
 
   static Serializer<AcademicPublicationResolveAppealDtoOutcomeEnum>
-  get serializer => _$academicPublicationResolveAppealDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$academicPublicationResolveAppealDtoOutcomeEnumSerializer;
 
   const AcademicPublicationResolveAppealDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AcademicPublicationResolveAppealDtoOutcomeEnum> get values =>
       _$academicPublicationResolveAppealDtoOutcomeEnumValues;

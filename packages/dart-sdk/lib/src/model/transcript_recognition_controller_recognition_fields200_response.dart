@@ -20,10 +20,8 @@ part 'transcript_recognition_controller_recognition_fields200_response.g.dart';
 @BuiltValue()
 abstract class TranscriptRecognitionControllerRecognitionFields200Response
     implements
-        Built<
-          TranscriptRecognitionControllerRecognitionFields200Response,
-          TranscriptRecognitionControllerRecognitionFields200ResponseBuilder
-        > {
+        Built<TranscriptRecognitionControllerRecognitionFields200Response,
+            TranscriptRecognitionControllerRecognitionFields200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class TranscriptRecognitionControllerRecognitionFields200Response
 
   TranscriptRecognitionControllerRecognitionFields200Response._();
 
-  factory TranscriptRecognitionControllerRecognitionFields200Response([
-    void updates(
-      TranscriptRecognitionControllerRecognitionFields200ResponseBuilder b,
-    ),
-  ]) = _$TranscriptRecognitionControllerRecognitionFields200Response;
+  factory TranscriptRecognitionControllerRecognitionFields200Response(
+          [void updates(
+              TranscriptRecognitionControllerRecognitionFields200ResponseBuilder
+                  b)]) =
+      _$TranscriptRecognitionControllerRecognitionFields200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptRecognitionControllerRecognitionFields200ResponseBuilder b,
-  ) => b;
+          TranscriptRecognitionControllerRecognitionFields200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptRecognitionControllerRecognitionFields200Response>
-  get serializer =>
-      _$TranscriptRecognitionControllerRecognitionFields200ResponseSerializer();
+      get serializer =>
+          _$TranscriptRecognitionControllerRecognitionFields200ResponseSerializer();
 }
 
 class _$TranscriptRecognitionControllerRecognitionFields200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TranscriptRecognitionControllerRecognitionFields200Response
-        > {
+            TranscriptRecognitionControllerRecognitionFields200Response> {
   @override
   final Iterable<Type> types = const [
     TranscriptRecognitionControllerRecognitionFields200Response,
-    _$TranscriptRecognitionControllerRecognitionFields200Response,
+    _$TranscriptRecognitionControllerRecognitionFields200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$TranscriptRecognitionControllerRecognitionFields200ResponseSerializer
     TranscriptRecognitionControllerRecognitionFields200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$TranscriptRecognitionControllerRecognitionFields200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TranscriptRecognitionControllerRecognitionFields200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +133,8 @@ class _$TranscriptRecognitionControllerRecognitionFields200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptRecognitionFieldsResponseDto,
-            ),
+            specifiedType:
+                const FullType(TranscriptRecognitionFieldsResponseDto),
           ) as TranscriptRecognitionFieldsResponseDto;
           result.data.replace(valueDes);
           break;

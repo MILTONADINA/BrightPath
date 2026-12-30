@@ -55,9 +55,9 @@ abstract class SaveRegistrationDraftDto
 
   SaveRegistrationDraftDto._();
 
-  factory SaveRegistrationDraftDto([
-    void updates(SaveRegistrationDraftDtoBuilder b),
-  ]) = _$SaveRegistrationDraftDto;
+  factory SaveRegistrationDraftDto(
+          [void updates(SaveRegistrationDraftDtoBuilder b)]) =
+      _$SaveRegistrationDraftDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaveRegistrationDraftDtoBuilder b) => b;
@@ -72,7 +72,7 @@ class _$SaveRegistrationDraftDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaveRegistrationDraftDto,
-    _$SaveRegistrationDraftDto,
+    _$SaveRegistrationDraftDto
   ];
 
   @override
@@ -131,11 +131,9 @@ class _$SaveRegistrationDraftDtoSerializer
     SaveRegistrationDraftDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -188,9 +186,8 @@ class _$SaveRegistrationDraftDtoSerializer
         case r'choice_mode':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SaveRegistrationDraftDtoChoiceModeEnum,
-            ),
+            specifiedType:
+                const FullType(SaveRegistrationDraftDtoChoiceModeEnum),
           ) as SaveRegistrationDraftDtoChoiceModeEnum;
           result.choiceMode = valueDes;
           break;
@@ -204,9 +201,8 @@ class _$SaveRegistrationDraftDtoSerializer
         case r'selections':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(DraftSelectionDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(DraftSelectionDto)]),
           ) as BuiltList<DraftSelectionDto>;
           result.selections.replace(valueDes);
           break;

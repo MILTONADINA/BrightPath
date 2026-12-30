@@ -1,14 +1,21 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { RecruitmentAppealsService } from './recruitment-appeals.service';
-import { intentDigest, type RequisitionActor } from './recruitment-requisition-model.helper';
+import {
+  intentDigest,
+  type RequisitionActor,
+} from './recruitment-requisition-model.helper';
 
 const actor: RequisitionActor = {
   tenantId: 'tenant-1',
   userId: 'user-1',
   scope: { tenantWide: true, organizationIds: [] },
 };
-const dto = { intent_id: 'idem-test-1', kind: 'appeal', statement: 'Please review the evidence again' };
+const dto = {
+  intent_id: 'idem-test-1',
+  kind: 'appeal',
+  statement: 'Please review the evidence again',
+};
 const p2002 = Object.assign(new Error('unique'), { code: 'P2002' });
 
 describe('RecruitmentAppealsService unique race', () => {
@@ -20,11 +27,16 @@ describe('RecruitmentAppealsService unique race', () => {
       } as never,
       { logAwait: jest.fn() } as never,
     );
-    await expect(service.record(actor, 'dec-1', dto as never)).rejects.toBe(p2002);
+    await expect(service.record(actor, 'dec-1', dto as never)).rejects.toBe(
+      p2002,
+    );
   });
 
   it('projects the appeal the winning intent recorded', async () => {
-    const digest = intentDigest('appeal.record', 'dec-1', { kind: dto.kind, statement: dto.statement });
+    const digest = intentDigest('appeal.record', 'dec-1', {
+      kind: dto.kind,
+      statement: dto.statement,
+    });
     const recorded = new Date('2026-11-10T12:00:00.000Z');
     const service = new RecruitmentAppealsService(
       {
@@ -49,7 +61,9 @@ describe('RecruitmentAppealsService unique race', () => {
     expect(out.id).toBe('apl-1');
     expect(out.decision_id).toBe('dec-1');
     expect(out.original_retained).toBe(true);
-    expect((out as { recorded_at: string }).recorded_at).toBe(recorded.toISOString());
+    expect((out as { recorded_at: string }).recorded_at).toBe(
+      recorded.toISOString(),
+    );
   });
 
   it('refuses a winner that belongs to a different decision', async () => {
@@ -67,8 +81,12 @@ describe('RecruitmentAppealsService unique race', () => {
       } as never,
       { logAwait: jest.fn() } as never,
     );
-    const error = await service.record(actor, 'dec-1', dto as never).catch((e: unknown) => e);
+    const error = await service
+      .record(actor, 'dec-1', dto as never)
+      .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(DomainException);
-    expect((error as DomainException).code).toBe(ErrorCode.RECRUITMENT_INTENT_CONFLICT);
+    expect((error as DomainException).code).toBe(
+      ErrorCode.RECRUITMENT_INTENT_CONFLICT,
+    );
   });
 });

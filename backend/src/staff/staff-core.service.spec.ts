@@ -7,6 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { StaffCoreService } from './staff-core.service';
 import { BackendProvisioningPending } from '../common/provisioning-saga.helper';
+import { creationFromInviteFixture } from '../common/provisioning-receipt.spec-helper';
 
 // Feature 36 FR-002: the staff seat is held/committed through the quota
 // reservation helper inside the staff transaction; this spec fakes the seat
@@ -21,33 +22,43 @@ jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
 const passThroughSeats = {
   holdOrCloseSaga: jest.fn().mockResolvedValue('seat-held-1'),
   guardEffect: jest.fn(
-    (_tenantId: string, _reservationId: string, _sagaId: string, effect: () => Promise<unknown>) =>
-      effect(),
+    (
+      _tenantId: string,
+      _reservationId: string,
+      _sagaId: string,
+      effect: () => Promise<unknown>,
+    ) => effect(),
   ),
   settleQuietly: jest.fn().mockResolvedValue(undefined),
 };
 
 describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask)', () => {
   const $transaction = jest.fn();
+  const findProfile = jest.fn();
+  const findSaga = jest.fn();
   const prisma = {
     $transaction,
-    profiles: { findUnique: jest.fn() },
+    profiles: { findUnique: findProfile },
+    public_users: { findUnique: jest.fn().mockResolvedValue(null) },
     organizations: { findFirst: jest.fn() },
     user_roles: { findMany: jest.fn() },
     staff: { findFirst: jest.fn() },
     security_audit_events: {
       create: jest.fn().mockResolvedValue({}),
-      findFirst: jest.fn(),
+      findFirst: findSaga,
+      findMany: jest.fn().mockResolvedValue([]),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
   } as never;
   const inviteUserByEmail = jest.fn();
   const deleteUser = jest.fn();
   const listUsers = jest.fn();
+  const createUser = creationFromInviteFixture(inviteUserByEmail);
   const supabase = {
     auth: {
       admin: {
         inviteUserByEmail,
+        createUser,
         deleteUser,
         listUsers,
       },
@@ -80,23 +91,37 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     auditLog.mockReset();
     (prisma as any).security_audit_events.create.mockClear();
     (prisma as any).security_audit_events.findFirst.mockReset();
+    findSaga.mockResolvedValue({ id: 'held-claim' });
     (prisma as any).security_audit_events.updateMany.mockClear();
     (prisma as any).security_audit_events.updateMany.mockResolvedValue({
       count: 1,
     });
-    inviteUserByEmail.mockResolvedValue({
-      data: { user: { id: 'u1' } },
-      error: null,
-    });
+    inviteUserByEmail.mockImplementation(
+      async (email: string, options: { data: Record<string, unknown> }) => ({
+        data: {
+          user: {
+            id: 'u1',
+            email,
+            created_at: new Date().toISOString(),
+            user_metadata: options.data,
+          },
+        },
+        error: null,
+      }),
+    );
     listUsers.mockResolvedValue({
       data: { users: [], nextPage: null },
       error: null,
     });
-    (prisma as any).profiles.findUnique.mockResolvedValue({
-      tenant_id: 'tenant-1',
-      organization_id: 'org-1',
-      school_id: null,
-    });
+    findProfile.mockImplementation(({ where }: { where: { id: string } }) =>
+      where.id === 'u1'
+        ? null
+        : {
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
+            school_id: null,
+          },
+    );
     (prisma as any).organizations.findFirst.mockResolvedValue({ id: 'org-1' });
     (prisma as any).user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
     deleteUser.mockResolvedValue({
@@ -113,8 +138,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     $transaction.mockImplementation(async (operation) =>
       operation({
         security_audit_events: (prisma as any).security_audit_events,
-        profiles: { upsert: profileUpsert },
-        public_users: { upsert: publicUserUpsert },
+        profiles: { create: profileUpsert },
+        public_users: { create: publicUserUpsert },
         staff: { create: staffCreate },
         audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: roleCreate },
@@ -133,7 +158,13 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       },
     });
     expect((prisma as any).organizations.findFirst).toHaveBeenCalledWith({
-      where: { id: 'org-1', tenant_id: 'tenant-1' },
+      where: {
+        id: 'org-1',
+        tenant_id: 'tenant-1',
+        type: 'school',
+        is_active: true,
+        archived_at: null,
+      },
       select: { id: true },
     });
     expect((prisma as any).user_roles.findMany).toHaveBeenCalledWith({
@@ -152,11 +183,15 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     });
     expect(profileUpsert).toHaveBeenCalledWith(
       expect.objectContaining({
-        create: expect.objectContaining({
+        data: expect.objectContaining({
           tenant_id: 'tenant-1',
           school_id: 'org-1',
           organization_id: 'org-1',
         }),
+      }),
+    );
+    expect(profileUpsert).not.toHaveBeenCalledWith(
+      expect.objectContaining({
         update: expect.objectContaining({
           tenant_id: 'tenant-1',
           school_id: 'org-1',
@@ -165,8 +200,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       }),
     );
     expect(publicUserUpsert).toHaveBeenCalledWith({
-      where: { id: 'u1' },
-      create: expect.objectContaining({
+      data: expect.objectContaining({
         id: 'u1',
         tenant_id: 'tenant-1',
         email: 'a@b.c',
@@ -174,15 +208,19 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         last_name: 'B',
         status: 'active',
       }),
-      update: expect.objectContaining({
-        tenant_id: 'tenant-1',
-        email: 'a@b.c',
-        first_name: 'A',
-        last_name: 'B',
-        status: 'active',
-        deleted_at: null,
-      }),
     });
+    expect(publicUserUpsert).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          email: 'a@b.c',
+          first_name: 'A',
+          last_name: 'B',
+          status: 'active',
+          deleted_at: null,
+        }),
+      }),
+    );
     expect(publicUserUpsert.mock.invocationCallOrder[0]).toBeLessThan(
       staffCreate.mock.invocationCallOrder[0],
     );
@@ -207,8 +245,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     $transaction.mockImplementation(async (operation) =>
       operation({
         security_audit_events: (prisma as any).security_audit_events,
-        profiles: { upsert: jest.fn().mockResolvedValue({}) },
-        public_users: { upsert: jest.fn().mockResolvedValue({}) },
+        profiles: { create: jest.fn().mockResolvedValue({}) },
+        public_users: { create: jest.fn().mockResolvedValue({}) },
         staff: { create: jest.fn().mockResolvedValue({ id: 'staff-2' }) },
         audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: roleCreate },
@@ -218,9 +256,21 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     await expect(
       svc.create({ ...(dto as any), organizationId }, 'creator-1', 'tenant-1'),
     ).resolves.toEqual({ id: 'staff-2' });
-    expect((prisma as any).profiles.findUnique).not.toHaveBeenCalled();
+    expect(findProfile).not.toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'creator-1' } }),
+    );
+    expect(findProfile).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      select: { id: true },
+    });
     expect((prisma as any).organizations.findFirst).toHaveBeenCalledWith({
-      where: { id: organizationId, tenant_id: 'tenant-1' },
+      where: {
+        id: organizationId,
+        tenant_id: 'tenant-1',
+        type: 'school',
+        is_active: true,
+        archived_at: null,
+      },
       select: { id: true },
     });
     // FR-013: hiring creates no user_roles row in any school.
@@ -252,7 +302,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     });
 
     await expect(svc.create(dto, 'creator-1', 'tenant-1')).rejects.toThrow(
-      'Failed to create auth user',
+      'Backend Provisioning Pending',
     );
     expect($transaction).not.toHaveBeenCalled();
     expect(deleteUser).not.toHaveBeenCalled();
@@ -265,7 +315,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     });
 
     await expect(svc.create(dto, 'creator-1', 'tenant-1')).rejects.toThrow(
-      'Failed to create auth user',
+      'Backend Provisioning Pending',
     );
     expect($transaction).not.toHaveBeenCalled();
     expect(deleteUser).not.toHaveBeenCalled();
@@ -293,8 +343,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     $transaction.mockImplementation(async (operation) =>
       operation({
         security_audit_events: (prisma as any).security_audit_events,
-        profiles: { upsert: jest.fn().mockResolvedValue({}) },
-        public_users: { upsert: jest.fn().mockResolvedValue({}) },
+        profiles: { create: jest.fn().mockResolvedValue({}) },
+        public_users: { create: jest.fn().mockResolvedValue({}) },
         staff: {
           create: jest.fn().mockRejectedValue(staffError),
         },
@@ -311,8 +361,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     $transaction.mockImplementation(async (operation) => {
       await operation({
         security_audit_events: (prisma as any).security_audit_events,
-        profiles: { upsert: jest.fn().mockResolvedValue({}) },
-        public_users: { upsert: jest.fn().mockResolvedValue({}) },
+        profiles: { create: jest.fn().mockResolvedValue({}) },
+        public_users: { create: jest.fn().mockResolvedValue({}) },
         staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
         audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: jest.fn().mockResolvedValue({}) },
@@ -325,7 +375,10 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     ).rejects.toBeInstanceOf(InternalServerErrorException);
     const cleanup = (prisma as any).security_audit_events.updateMany.mock.calls
       .map(([arg]: any[]) => arg)
-      .find((arg: any) => arg.data.metadata.stage === 'cleanup_pending');
+      .find(
+        (arg: { data: { metadata?: { stage: string } } }) =>
+          arg.data.metadata?.stage === 'cleanup_pending',
+      );
     expect(cleanup.where.AND).toContainEqual({
       metadata: { path: ['stage'], equals: 'auth_created' },
     });
@@ -409,7 +462,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
   });
 
   it('does not bind fallback staff-number randomness into retry intent', async () => {
-    inviteUserByEmail.mockRejectedValueOnce(new Error('invite response lost'));
+    createUser.mockRejectedValueOnce(new Error('create response lost'));
     const first = await svc
       .create(dto, 'creator-1', 'tenant-1', 'stable-staff-operation')
       .catch((caught: unknown) => caught);
@@ -434,10 +487,10 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     expect(retried.getResponse()).toEqual(
       expect.objectContaining({
         reconciliation_id: inserted.id,
-        stage: 'auth_dispatching',
+        stage: 'auth_indeterminate',
       }),
     );
-    expect(inviteUserByEmail).toHaveBeenCalledTimes(1);
+    expect(inviteUserByEmail).toHaveBeenCalledTimes(0);
   });
 
   it('replays a completed provisioning receipt without inviting twice', async () => {
@@ -445,8 +498,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     $transaction.mockImplementation(async (operation) =>
       operation({
         security_audit_events: (prisma as any).security_audit_events,
-        profiles: { upsert: jest.fn().mockResolvedValue({}) },
-        public_users: { upsert: jest.fn().mockResolvedValue({}) },
+        profiles: { create: jest.fn().mockResolvedValue({}) },
+        public_users: { create: jest.fn().mockResolvedValue({}) },
         staff: { create: jest.fn().mockResolvedValue({ id: 'staff-replay' }) },
         audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: jest.fn().mockResolvedValue({}) },
@@ -484,8 +537,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     $transaction.mockImplementation(async (operation) =>
       operation({
         security_audit_events: (prisma as any).security_audit_events,
-        profiles: { upsert: jest.fn().mockResolvedValue({}) },
-        public_users: { upsert: jest.fn().mockResolvedValue({}) },
+        profiles: { create: jest.fn().mockResolvedValue({}) },
+        public_users: { create: jest.fn().mockResolvedValue({}) },
         staff: { create: jest.fn().mockResolvedValue({ id: 'staff-missing' }) },
         audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: jest.fn().mockResolvedValue({}) },

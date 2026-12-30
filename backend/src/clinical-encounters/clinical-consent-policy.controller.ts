@@ -19,6 +19,7 @@ import {
   ZERO_OR_ONE,
 } from '../clinical-effects/clinical-effect.contract';
 import { CLINICAL_CAPABILITY_ROLES } from './clinical-capability.catalogue';
+import { ClinicalConsentPolicyVersionView } from './dto/clinical-encounters-response.dto';
 
 type ConsentPolicyRequest = Request & RoleScopedRequest;
 
@@ -37,7 +38,11 @@ export class ClinicalConsentPolicyController {
   @Roles(...CLINICAL_CAPABILITY_ROLES.CLINICAL_POLICY_PUBLISH)
   @ClinicalEffectCardinality(ZERO_OR_ONE)
   @ApiOperation({ summary: 'Publish a school consent/assent policy version' })
-  @ApiResponse({ status: 201, description: 'Policy version published' })
+  @ApiResponse({
+    status: 201,
+    type: ClinicalConsentPolicyVersionView,
+    description: 'Policy version published',
+  })
   @ApiResponse({ status: 403, description: 'Organization outside actor scope' })
   @ApiResponse({
     status: 409,

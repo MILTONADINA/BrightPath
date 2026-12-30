@@ -20,7 +20,9 @@ describe('US-96.2 BP-INVITATION-REVOKE-AC-001: revoke races accept and exactly o
 
   it('accept wins first: revoke fails generically and leaves no revocation', async () => {
     const { service, tx } = revokePrisma({ casWins: false });
-    await expect(service.revoke(actor, INVITATION, revokeBody)).rejects.toMatchObject({
+    await expect(
+      service.revoke(actor, INVITATION, revokeBody),
+    ).rejects.toMatchObject({
       code: 'INVITATION.NOT_REVOCABLE',
     });
     expect(tx.invitation_revocations.create).not.toHaveBeenCalled();
@@ -30,7 +32,9 @@ describe('US-96.2 BP-INVITATION-REVOKE-AC-001: revoke races accept and exactly o
     const { service, tx } = revokePrisma({
       invitation: pendingInvitation({ status: 'accepted' }),
     });
-    await expect(service.revoke(actor, INVITATION, revokeBody)).rejects.toMatchObject({
+    await expect(
+      service.revoke(actor, INVITATION, revokeBody),
+    ).rejects.toMatchObject({
       code: 'INVITATION.NOT_REVOCABLE',
     });
     expect(tx.$queryRaw).not.toHaveBeenCalled();
@@ -38,9 +42,13 @@ describe('US-96.2 BP-INVITATION-REVOKE-AC-001: revoke races accept and exactly o
 
   it('revoking an expired invitation is a no-op with the same generic response, and the no-op is audited', async () => {
     const { service, prisma, tx } = revokePrisma({
-      invitation: pendingInvitation({ expires_at: new Date(Date.now() - 1000) }),
+      invitation: pendingInvitation({
+        expires_at: new Date(Date.now() - 1000),
+      }),
     });
-    await expect(service.revoke(actor, INVITATION, revokeBody)).rejects.toMatchObject({
+    await expect(
+      service.revoke(actor, INVITATION, revokeBody),
+    ).rejects.toMatchObject({
       code: 'INVITATION.NOT_REVOCABLE',
     });
     expect(tx.$queryRaw).not.toHaveBeenCalled();
@@ -54,9 +62,10 @@ describe('US-96.2 BP-INVITATION-REVOKE-AC-001: revoke races accept and exactly o
     for (let run = 0; run < 50; run += 1) {
       const acceptFirst = Math.random() < 0.5;
       const { service } = revokePrisma({ casWins: !acceptFirst });
-      const revoked = await service
-        .revoke(actor, INVITATION, revokeBody)
-        .then(() => true, () => false);
+      const revoked = await service.revoke(actor, INVITATION, revokeBody).then(
+        () => true,
+        () => false,
+      );
       const accepted = acceptFirst;
       expect(Number(revoked) + Number(accepted)).toBe(1);
     }

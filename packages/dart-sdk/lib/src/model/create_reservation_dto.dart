@@ -42,7 +42,7 @@ class _$CreateReservationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateReservationDto,
-    _$CreateReservationDto,
+    _$CreateReservationDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$CreateReservationDtoSerializer
     CreateReservationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

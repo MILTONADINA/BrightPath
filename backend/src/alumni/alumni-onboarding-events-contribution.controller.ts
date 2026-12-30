@@ -31,23 +31,18 @@ import {
   ALUMNI_OEC_GRANT_RESOLVER,
   type AlumniOecGrantResolver,
 } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
-import { AlumniOecFlagGate, AlumniOecReleaseGuard } from './alumni-oec-release.guard';
-import { principalId, resolveStaffActor } from './alumni-onboarding-events-contribution.helper';
-import { issueInvitation, UNCONFIGURED_ONBOARDING_PORTS } from './alumni-onboarding-invitation.helper';
 import {
-  acceptInvitation,
-  putFieldPublication,
-  UNCONFIGURED_PROFILE_CONSENT_PORTS,
-} from './alumni-onboarding-binding.helper';
+  AlumniOecFlagGate,
+  AlumniOecReleaseGuard,
+} from './alumni-oec-release.guard';
+import * as routes from './alumni-onboarding-events-contribution-routes.helper';
 import {
   AlumniOnboardAcceptInvitationDto,
-  AlumniOnboardBindingResultDto,
   AlumniOnboardFieldParamDto,
   AlumniOnboardFieldPublicationDto,
-  AlumniOnboardInvitationResultDto,
   AlumniOnboardIssueInvitationDto,
 } from './dto/alumni-onboarding-events-contribution.dto';
-import { requireTenantId } from '../common/require-tenant-id';
+import * as docs from './alumni-onboarding-events-contribution.swagger';
 
 /**
  * Feature 48 onboarding (FR-001..FR-004). Every route is compiled but
@@ -59,7 +54,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
-@ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED or out of scope' })
+@ApiNotFoundResponse(docs.NOT_FOUND)
 @Controller('alumni')
 @UseGuards(SupabaseGuard, RolesGuard, AlumniOecReleaseGuard)
 @AlumniOecFlagGate('alumni.onboarding.enabled')
@@ -67,61 +62,46 @@ export class AlumniOnboardingEventsContributionController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    @Inject(ALUMNI_OEC_GRANT_RESOLVER) private readonly grants: AlumniOecGrantResolver,
+    @Inject(ALUMNI_OEC_GRANT_RESOLVER)
+    private readonly grants: AlumniOecGrantResolver,
   ) {}
 
   @Post('invitations')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Issue an alumni invitation to a verified destination (alumni.invite)' })
-  @ApiResponse({ status: 201, type: AlumniOnboardInvitationResultDto })
-  async issue(@Body() body: AlumniOnboardIssueInvitationDto, @Req() req: RoleScopedRequest) {
-    const actor = await resolveStaffActor(req, body.organization_id, this.grants);
-    return issueInvitation(
-      { prisma: this.prisma, audit: this.audit },
-      UNCONFIGURED_ONBOARDING_PORTS,
-      actor,
-      body,
-    );
+  @ApiOperation(docs.ISSUE_OPERATION)
+  @ApiResponse(docs.ISSUE_RESPONSE)
+  async issue(
+    @Body() body: AlumniOnboardIssueInvitationDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return routes.issueRoute(this.prisma, this.audit, this.grants, body, req);
   }
 
   @Post('invitations/accept')
   @HttpCode(HttpStatus.OK)
   @SkipRoles()
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Accept an invitation through the identity ceremony and bind identity' })
-  @ApiResponse({ status: 200, type: AlumniOnboardBindingResultDto })
-  accept(@Body() body: AlumniOnboardAcceptInvitationDto, @Req() req: RoleScopedRequest) {
-    return acceptInvitation({ prisma: this.prisma, audit: this.audit }, UNCONFIGURED_ONBOARDING_PORTS, {
-      tenantId: requireTenantId(req.user?.tenant_id),
-      principalId: principalId(req),
-      secret: body.invitation_secret,
-      ceremonyEvidenceRef: body.ceremony_evidence_ref,
-      intentId: body.intent_id,
-    });
+  @ApiOperation(docs.ACCEPT_OPERATION)
+  @ApiResponse(docs.ACCEPT_RESPONSE)
+  accept(
+    @Body() body: AlumniOnboardAcceptInvitationDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return routes.acceptRoute(this.prisma, this.audit, body, req);
   }
 
   @Put('me/field-publications/:field')
   @SkipRoles()
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Supply one field with its audience and purpose choices (default private)' })
-  @ApiResponse({ status: 200, description: 'Choice recorded; exposure beyond PRIVATE awaits review' })
+  @ApiOperation(docs.PUT_FIELD_OPERATION)
+  @ApiResponse(docs.PUT_FIELD_RESPONSE)
   putField(
     @Param() params: AlumniOnboardFieldParamDto,
     @Body() body: AlumniOnboardFieldPublicationDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return putFieldPublication({ prisma: this.prisma, audit: this.audit }, UNCONFIGURED_PROFILE_CONSENT_PORTS, {
-      tenantId: requireTenantId(req.user?.tenant_id),
-      organizationId: body.organization_id,
-      principalId: principalId(req),
-      field: params.field,
-      value: body.value,
-      audience: body.audience,
-      purposes: body.purposes,
-      intentId: body.intent_id,
-      expectedVersion: body.expected_version ?? 0,
-    });
+    return routes.putFieldRoute(this.prisma, this.audit, params, body, req);
   }
 }

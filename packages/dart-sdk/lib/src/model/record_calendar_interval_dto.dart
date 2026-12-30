@@ -39,9 +39,9 @@ abstract class RecordCalendarIntervalDto
 
   RecordCalendarIntervalDto._();
 
-  factory RecordCalendarIntervalDto([
-    void updates(RecordCalendarIntervalDtoBuilder b),
-  ]) = _$RecordCalendarIntervalDto;
+  factory RecordCalendarIntervalDto(
+          [void updates(RecordCalendarIntervalDtoBuilder b)]) =
+      _$RecordCalendarIntervalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordCalendarIntervalDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$RecordCalendarIntervalDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordCalendarIntervalDto,
-    _$RecordCalendarIntervalDto,
+    _$RecordCalendarIntervalDto
   ];
 
   @override
@@ -95,11 +95,9 @@ class _$RecordCalendarIntervalDtoSerializer
     RecordCalendarIntervalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

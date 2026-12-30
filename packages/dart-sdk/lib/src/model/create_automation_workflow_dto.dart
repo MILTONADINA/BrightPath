@@ -49,9 +49,9 @@ abstract class CreateAutomationWorkflowDto
 
   CreateAutomationWorkflowDto._();
 
-  factory CreateAutomationWorkflowDto([
-    void updates(CreateAutomationWorkflowDtoBuilder b),
-  ]) = _$CreateAutomationWorkflowDto;
+  factory CreateAutomationWorkflowDto(
+          [void updates(CreateAutomationWorkflowDtoBuilder b)]) =
+      _$CreateAutomationWorkflowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAutomationWorkflowDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$CreateAutomationWorkflowDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateAutomationWorkflowDto,
-    _$CreateAutomationWorkflowDto,
+    _$CreateAutomationWorkflowDto
   ];
 
   @override
@@ -123,11 +123,9 @@ class _$CreateAutomationWorkflowDtoSerializer
     CreateAutomationWorkflowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -159,9 +157,8 @@ class _$CreateAutomationWorkflowDtoSerializer
         case r'trigger_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateAutomationWorkflowDtoTriggerTypeEnum,
-            ),
+            specifiedType:
+                const FullType(CreateAutomationWorkflowDtoTriggerTypeEnum),
           ) as CreateAutomationWorkflowDtoTriggerTypeEnum;
           result.triggerType = valueDes;
           break;
@@ -227,7 +224,7 @@ class CreateAutomationWorkflowDtoTriggerTypeEnum extends EnumClass {
       _$createAutomationWorkflowDtoTriggerTypeEnum_manual;
 
   static Serializer<CreateAutomationWorkflowDtoTriggerTypeEnum>
-  get serializer => _$createAutomationWorkflowDtoTriggerTypeEnumSerializer;
+      get serializer => _$createAutomationWorkflowDtoTriggerTypeEnumSerializer;
 
   const CreateAutomationWorkflowDtoTriggerTypeEnum._(String name) : super(name);
 

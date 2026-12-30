@@ -46,7 +46,7 @@ export async function assertAssessmentPublishBatch(
         { userId: params.userId, roles: params.roles },
       );
     }
-    await assertHodAuthorityAudited(tx as unknown as PrismaService, audit, {
+    await assertHodAuthorityAudited(tx, audit, {
       assessmentId,
       tenantId: params.tenantId,
       userId: params.userId,

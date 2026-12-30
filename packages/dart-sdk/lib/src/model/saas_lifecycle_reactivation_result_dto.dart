@@ -20,10 +20,8 @@ part 'saas_lifecycle_reactivation_result_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleReactivationResultDto
     implements
-        Built<
-          SaasLifecycleReactivationResultDto,
-          SaasLifecycleReactivationResultDtoBuilder
-        > {
+        Built<SaasLifecycleReactivationResultDto,
+            SaasLifecycleReactivationResultDtoBuilder> {
   @BuiltValueField(wireName: r'subscription_id')
   String get subscriptionId;
 
@@ -39,9 +37,9 @@ abstract class SaasLifecycleReactivationResultDto
 
   SaasLifecycleReactivationResultDto._();
 
-  factory SaasLifecycleReactivationResultDto([
-    void updates(SaasLifecycleReactivationResultDtoBuilder b),
-  ]) = _$SaasLifecycleReactivationResultDto;
+  factory SaasLifecycleReactivationResultDto(
+          [void updates(SaasLifecycleReactivationResultDtoBuilder b)]) =
+      _$SaasLifecycleReactivationResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleReactivationResultDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$SaasLifecycleReactivationResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleReactivationResultDto,
-    _$SaasLifecycleReactivationResultDto,
+    _$SaasLifecycleReactivationResultDto
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$SaasLifecycleReactivationResultDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        SaasLifecycleReactivationResultDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(SaasLifecycleReactivationResultDtoStatusEnum),
     );
     yield r'term';
     yield serializers.serialize(
@@ -97,11 +94,9 @@ class _$SaasLifecycleReactivationResultDtoSerializer
     SaasLifecycleReactivationResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,9 +121,8 @@ class _$SaasLifecycleReactivationResultDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SaasLifecycleReactivationResultDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(SaasLifecycleReactivationResultDtoStatusEnum),
           ) as SaasLifecycleReactivationResultDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -178,14 +172,15 @@ class _$SaasLifecycleReactivationResultDtoSerializer
 class SaasLifecycleReactivationResultDtoStatusEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'reactivation_pending')
   static const SaasLifecycleReactivationResultDtoStatusEnum
-  reactivationPending =
+      reactivationPending =
       _$saasLifecycleReactivationResultDtoStatusEnum_reactivationPending;
 
   static Serializer<SaasLifecycleReactivationResultDtoStatusEnum>
-  get serializer => _$saasLifecycleReactivationResultDtoStatusEnumSerializer;
+      get serializer =>
+          _$saasLifecycleReactivationResultDtoStatusEnumSerializer;
 
   const SaasLifecycleReactivationResultDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SaasLifecycleReactivationResultDtoStatusEnum> get values =>
       _$saasLifecycleReactivationResultDtoStatusEnumValues;

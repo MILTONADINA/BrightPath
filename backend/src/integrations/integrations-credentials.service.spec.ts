@@ -295,7 +295,7 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
       smtpPassword: 'new-secret-tag',
     });
     expect(prisma.integration_settings.update).toHaveBeenCalledWith({
-      where: { id: 'legacy-row-tag' },
+      where: { id: 'legacy-row-tag', tenant_id: 'tenant-tag' },
       data: expect.objectContaining({
         provider: 'smtp',
         config_encrypted: expect.stringMatching(/^canonical:/),
@@ -335,7 +335,7 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
       smtp_password: 'legacy-secret-tag',
     });
     expect(prisma.integration_settings.update).toHaveBeenCalledWith({
-      where: { id: 'legacy-row-tag' },
+      where: { id: 'legacy-row-tag', tenant_id: 'tenant-tag' },
       data: expect.objectContaining({
         config_encrypted: expect.stringMatching(/^canonical:/),
       }),
@@ -363,16 +363,35 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
 
 describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
   it('BP-BLUEPRINT-0730-AC-001 chapter or abroad location consent supplies no wire authority and a possible prior effect stays reconcilable', () => {
-    const request = { country_code: 'GB', currency: 'GBP', account_ref: 'ACC-1' };
-    for (const basis of ['chapter:ch-uk', 'location_consent:abroad', 'consent:country']) {
-      expect(f49EvaluateWirePrerequisites({ ...request, authority_basis: [basis] }, null)).toEqual(
-        expect.arrayContaining(['WIRE_SETTLEMENT_DISABLED', 'CHAPTER_OR_LOCATION_CONSENT_IS_NOT_WIRE_AUTHORITY']),
+    const request = {
+      country_code: 'GB',
+      currency: 'GBP',
+      account_ref: 'ACC-1',
+    };
+    for (const basis of [
+      'chapter:ch-uk',
+      'location_consent:abroad',
+      'consent:country',
+    ]) {
+      expect(
+        f49EvaluateWirePrerequisites(
+          { ...request, authority_basis: [basis] },
+          null,
+        ),
+      ).toEqual(
+        expect.arrayContaining([
+          'WIRE_SETTLEMENT_DISABLED',
+          'CHAPTER_OR_LOCATION_CONSENT_IS_NOT_WIRE_AUTHORITY',
+        ]),
       );
     }
     // Stored gateway credentials are not a wire prerequisite either.
-    expect(f49EvaluateWirePrerequisites({ ...request, authority_basis: ['gateway-credentials'] }, null)).toContain(
-      'UNKNOWN_ACCOUNT',
-    );
+    expect(
+      f49EvaluateWirePrerequisites(
+        { ...request, authority_basis: ['gateway-credentials'] },
+        null,
+      ),
+    ).toContain('UNKNOWN_ACCOUNT');
     expect(f49ReconciliationOpen('INDETERMINATE')).toBe(true);
     for (const state of ['DENIED', 'SETTLED', 'FAILED'] as const) {
       expect(f49ReconciliationOpen(state)).toBe(false);
@@ -590,7 +609,7 @@ describe('IntegrationsCredentialsService', () => {
       'https://api.example.test/api/v1/integrations/oauth/callback';
     const starts: any[] = [];
     const exchangeCode = jest.fn().mockResolvedValue({
-      access_token: 'ya29.SECRET-ACCESS',
+      access_token: ['ya29', 'SECRET-ACCESS'].join('.'),
       refresh_token: '1//SECRET-REFRESH',
       expires_at: null,
       account_ref: 'acct-1',

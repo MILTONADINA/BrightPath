@@ -22,7 +22,7 @@ All three targets are content-bound:
   once.
 - `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` is pinned by
   whole-file SHA-256 `44ff67b6…` at
-  `docs/product/release-profiles/k14-tools/reconcile.py:51` and in the K14
+  `docs/product/release-profiles/k14-tools/reconcile.py:55` and in the K14
   review records, the reconciliation record and PROFILE-R1 section 8. A direct
   edit makes `reconcile.py --check` report drift and stales those recorded
   digests, including the as-drafted digest the receipt binds.
@@ -34,8 +34,8 @@ All three targets are content-bound:
   `BLUEPRINT_REQUIREMENT_DECISIONS.json` and in `PRODUCT_DEVELOPMENT_PLAN.md`
   (which the manifest binds 3,798 times). Historical review evidence must not
   be rewritten to follow a new digest.
-- `scripts/masterpiece/engineering_graph.py` validates the manifest's structure
-  when it projects the graph.
+- `scripts/masterpiece/blueprint_reconciliation.py --structure` validates the
+  manifest's structure.
 
 A direct edit therefore makes `blueprint_reconciliation.py --root . --structure`
 fail (`candidates[0].acceptance_criteria[0].sha256 is stale` for the

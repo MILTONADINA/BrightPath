@@ -17,6 +17,7 @@ import {
   lifecycleRequestDigest,
   replayOrRefuse,
 } from './tenancy-lifecycle-intent.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 export type TenantOfferView =
   | { status: 'unavailable' }
@@ -37,13 +38,27 @@ export class CommercialOfferService {
   constructor(private readonly prisma: PrismaService) {}
 
   async createDraft(actorUserId: string, dto: TenancyLifecycleCreateOfferDto) {
-    if (new Date(dto.valid_to).getTime() <= new Date(dto.valid_from).getTime()) {
+    if (
+      new Date(dto.valid_to).getTime() <= new Date(dto.valid_from).getTime()
+    ) {
       throw new DomainException(
         ErrorCode.VALIDATION_FIELD_INVALID,
         'valid_to must be after valid_from',
       );
     }
-    if ((dto.trial_days === undefined) !== (dto.trial_conversion === undefined)) {
+    const endsAt = dto.entitlement_ends_at
+      ? new Date(dto.entitlement_ends_at)
+      : null;
+    if (endsAt && endsAt.getTime() <= new Date(dto.valid_from).getTime()) {
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_INVALID,
+        'entitlement_ends_at must be after valid_from',
+      );
+    }
+    if (
+      (dto.trial_days === undefined) !==
+      (dto.trial_conversion === undefined)
+    ) {
       throw new DomainException(
         ErrorCode.VALIDATION_FIELD_INVALID,
         'trial_days and trial_conversion are approved together or not at all',
@@ -73,6 +88,7 @@ export class CommercialOfferService {
             trial_conversion: terms.trial_conversion ?? null,
             valid_from: new Date(terms.valid_from),
             valid_to: new Date(terms.valid_to),
+            entitlement_ends_at: endsAt,
             version: (latest?.version ?? 0) + 1,
             state: 'draft',
             authored_by: actorUserId,
@@ -95,7 +111,10 @@ export class CommercialOfferService {
       where: { id: offerId },
     });
     if (!offer) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Offer not found');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Offer not found',
+      );
     }
     if (offer.state === 'approved' && offer.approved_by === actorUserId) {
       return offer; // replay of the same approval
@@ -117,7 +136,9 @@ export class CommercialOfferService {
         { state: offer.state },
       );
     }
-    return this.prisma.commercial_offers.findUniqueOrThrow({ where: { id: offerId } });
+    return this.prisma.commercial_offers.findUniqueOrThrow({
+      where: { id: offerId },
+    });
   }
 
   async listForOperator(query: TenancyLifecycleListOffersQueryDto) {
@@ -125,7 +146,7 @@ export class CommercialOfferService {
     const rows = await this.prisma.commercial_offers.findMany({
       orderBy: { id: 'asc' },
       take: take + 1,
-      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      ...callerCursorArgs(query.cursor),
     });
     const page = rows.slice(0, take);
     return {
@@ -135,7 +156,10 @@ export class CommercialOfferService {
   }
 
   /** FR-009: tenant view; absence of a live, addressed offer is "unavailable". */
-  async offersForTenant(tenantId: string, now = new Date()): Promise<TenantOfferView> {
+  async offersForTenant(
+    tenantId: string,
+    now = new Date(),
+  ): Promise<TenantOfferView> {
     const tenant = await this.prisma.tenants.findUnique({
       where: { id: tenantId },
       select: { country_code: true, currency: true },
@@ -156,12 +180,17 @@ export class CommercialOfferService {
       take: 100,
     });
     const latestPerKey = candidates.filter(
-      (o, i) => isOfferLive(o, now) && (i === 0 || candidates[i - 1].offer_key !== o.offer_key),
+      (o, i) =>
+        isOfferLive(o, now) &&
+        (i === 0 || candidates[i - 1].offer_key !== o.offer_key),
     );
     if (latestPerKey.length === 0) return { status: 'unavailable' };
     return {
       status: 'available',
-      offers: latestPerKey.map((offer) => ({ offer, terms_digest: offerTermsDigest(offer) })),
+      offers: latestPerKey.map((offer) => ({
+        offer,
+        terms_digest: offerTermsDigest(offer),
+      })),
     };
   }
 }

@@ -56,11 +56,6 @@ const defaultFormData = {
 };
 
 describe('AfricasTalkingFields', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AfricasTalkingFields formData={defaultFormData} setFormData={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders username input', () => {
     wrap(<AfricasTalkingFields formData={defaultFormData} setFormData={vi.fn()} />);
     expect(screen.getByTestId('input-username')).toBeDefined();
@@ -97,11 +92,6 @@ describe('AfricasTalkingFields', () => {
 });
 
 describe('TwilioFields', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TwilioFields formData={defaultFormData} setFormData={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders account_sid input', () => {
     wrap(<TwilioFields formData={defaultFormData} setFormData={vi.fn()} />);
     expect(screen.getByTestId('input-account_sid')).toBeDefined();

@@ -26,6 +26,7 @@ describe('FR-002 operator control-plane audit search', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={qc}><MemoryRouter><OperatorControlPlaneAuditSearch /></MemoryRouter></QueryClientProvider>);
     await screen.findByText('No authorized records match');
+    expect(mockGet.mock.calls.length).toBeGreaterThan(0);
     for (const call of mockGet.mock.calls) expect(call[0]).toBe('/audit/search');
   });
 

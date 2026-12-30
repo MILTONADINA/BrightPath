@@ -4,7 +4,10 @@ import {
   PAYROLL_CAPABILITY_MISSING,
   PAYROLL_SELF_APPROVAL_DENIED,
 } from './payroll-approval';
-import { PayrollProfileService, PayrollRuntimeProfile } from './payroll-profile';
+import {
+  PayrollProfileService,
+  PayrollRuntimeProfile,
+} from './payroll-profile';
 import {
   capabilitiesOf,
   findVisibleRun,

@@ -23,6 +23,7 @@ import {
   type UtilizationReport as Report,
 } from "@/hooks/useTimetablePublication";
 import { completenessReason, resourceKindLabel } from "./labels";
+import { isReportComplete } from "./UtilizationReport.helpers";
 
 export interface UtilizationReportProps {
   periodId: string;
@@ -30,11 +31,6 @@ export interface UtilizationReportProps {
   defaultFrom?: string;
   defaultTo?: string;
   onReport?: (report: Report) => void;
-}
-
-/** True only for the server's explicit `true`; never inferred from an empty reason list. */
-export function isReportComplete(report: Report | null | undefined): boolean {
-  return report?.completeness?.complete === true;
 }
 
 function hours(minutes: number): string {

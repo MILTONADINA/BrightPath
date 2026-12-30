@@ -21,9 +21,8 @@ abstract class GenerateSupportCueDto
 
   GenerateSupportCueDto._();
 
-  factory GenerateSupportCueDto([
-    void updates(GenerateSupportCueDtoBuilder b),
-  ]) = _$GenerateSupportCueDto;
+  factory GenerateSupportCueDto(
+      [void updates(GenerateSupportCueDtoBuilder b)]) = _$GenerateSupportCueDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GenerateSupportCueDtoBuilder b) => b;
@@ -38,7 +37,7 @@ class _$GenerateSupportCueDtoSerializer
   @override
   final Iterable<Type> types = const [
     GenerateSupportCueDto,
-    _$GenerateSupportCueDto,
+    _$GenerateSupportCueDto
   ];
 
   @override
@@ -62,11 +61,9 @@ class _$GenerateSupportCueDtoSerializer
     GenerateSupportCueDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

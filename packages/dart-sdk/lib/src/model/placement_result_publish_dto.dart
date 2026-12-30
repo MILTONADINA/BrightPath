@@ -36,9 +36,9 @@ abstract class PlacementResultPublishDto
 
   PlacementResultPublishDto._();
 
-  factory PlacementResultPublishDto([
-    void updates(PlacementResultPublishDtoBuilder b),
-  ]) = _$PlacementResultPublishDto;
+  factory PlacementResultPublishDto(
+          [void updates(PlacementResultPublishDtoBuilder b)]) =
+      _$PlacementResultPublishDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlacementResultPublishDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$PlacementResultPublishDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementResultPublishDto,
-    _$PlacementResultPublishDto,
+    _$PlacementResultPublishDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$PlacementResultPublishDtoSerializer
     PlacementResultPublishDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

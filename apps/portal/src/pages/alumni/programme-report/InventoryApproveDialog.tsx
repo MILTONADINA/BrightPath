@@ -26,8 +26,9 @@ import {
   type ProgrammeMeasureKind,
 } from '@/lib/api/alumni-programme-report';
 import { useMentorshipIntent } from '../mentorship/useMentorshipIntent';
-import { CONTROL_SX, TARGET_SX } from '../mentorship/mentorship-ui';
-import { MEASURE_LABEL, REPORT_ERROR_TEXT, type ReportError } from './programme-report-ui';
+import { CONTROL_SX, TARGET_SX } from '../mentorship/mentorship-ui.helpers';
+import type { ReportError } from './programme-report-ui';
+import { MEASURE_LABEL, REPORT_ERROR_TEXT } from './programme-report-ui.helpers';
 
 const TEXT_FIELDS = [
   ['purpose', 'Purpose', 'Why these measures are collected'],

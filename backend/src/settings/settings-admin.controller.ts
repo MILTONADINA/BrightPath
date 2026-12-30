@@ -14,7 +14,11 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SettingsAuditLogsQueryDto } from './dto/settings-audit-logs-query.dto';
 import { requireTenantId } from '../common/require-tenant-id';
-import { AuditDisclosureGuard, AuditDisclosureRoute } from '../audit/audit-disclosure.guard';
+import { auditReadOrganizationScope } from '../audit/audit-school-scope.helper';
+import {
+  AuditDisclosureGuard,
+  AuditDisclosureRoute,
+} from '../audit/audit-disclosure.guard';
 
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')
@@ -51,6 +55,7 @@ export class SettingsAdminController {
     return this.settingsService.findSecurityAuditLogs(
       tenantId,
       limit ? parseInt(limit, 10) : 100,
+      auditReadOrganizationScope(req),
     );
   }
 
@@ -66,7 +71,11 @@ export class SettingsAdminController {
     @Query() query: SettingsAuditLogsQueryDto = {},
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.settingsService.findAuditLogs(tenantId, query);
+    return this.settingsService.findAuditLogs(
+      tenantId,
+      query,
+      auditReadOrganizationScope(req),
+    );
   }
 
   // ========== ACADEMIC YEARS ==========

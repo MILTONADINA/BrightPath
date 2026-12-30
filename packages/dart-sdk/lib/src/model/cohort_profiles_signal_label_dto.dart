@@ -17,10 +17,8 @@ part 'cohort_profiles_signal_label_dto.g.dart';
 @BuiltValue()
 abstract class CohortProfilesSignalLabelDto
     implements
-        Built<
-          CohortProfilesSignalLabelDto,
-          CohortProfilesSignalLabelDtoBuilder
-        > {
+        Built<CohortProfilesSignalLabelDto,
+            CohortProfilesSignalLabelDtoBuilder> {
   @BuiltValueField(wireName: r'name')
   String get name;
 
@@ -30,9 +28,9 @@ abstract class CohortProfilesSignalLabelDto
 
   CohortProfilesSignalLabelDto._();
 
-  factory CohortProfilesSignalLabelDto([
-    void updates(CohortProfilesSignalLabelDtoBuilder b),
-  ]) = _$CohortProfilesSignalLabelDto;
+  factory CohortProfilesSignalLabelDto(
+          [void updates(CohortProfilesSignalLabelDtoBuilder b)]) =
+      _$CohortProfilesSignalLabelDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesSignalLabelDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$CohortProfilesSignalLabelDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesSignalLabelDto,
-    _$CohortProfilesSignalLabelDto,
+    _$CohortProfilesSignalLabelDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$CohortProfilesSignalLabelDtoSerializer
     CohortProfilesSignalLabelDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

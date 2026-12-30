@@ -30,7 +30,8 @@ import {
 } from '@/lib/api/alumni-community';
 import { sanitizeUrl } from '@/lib/security';
 import { COMMUNITY_MESSAGES, NO_ENDORSEMENT_TEXT, messageForCode, type CodedMessage } from './community-copy';
-import { StatusNotice, TARGET_SX, useIntent } from './community-ui';
+import { StatusNotice } from './community-ui';
+import { TARGET_SX, useIntent } from './community-ui.helpers';
 
 type Action = 'report' | 'withdraw';
 

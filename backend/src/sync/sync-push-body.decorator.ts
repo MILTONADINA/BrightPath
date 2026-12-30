@@ -11,6 +11,11 @@ import {
   ASSESSMENT_NOT_FOUND_DESCRIPTION,
 } from '../assessments/assessment-delete-responses.decorator';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
+import {
+  SyncBatchItemView,
+  SyncIntentStatusView,
+  SyncOperationResultView,
+} from './dto/sync-response.dto';
 import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
 import { SyncPushGradeDto } from './dto/sync-push-grade.dto';
 import { SyncPushRecordDto } from './dto/sync-push-record.dto';
@@ -58,3 +63,43 @@ export function ApiSyncPushBody(options: { legacyRecord?: boolean } = {}) {
     ApiBody({ required: true, schema }),
   );
 }
+
+/**
+ * INV-CONTRACT-023: the 201 of POST /sync/intents, the operation result
+ * `SyncOperationService.submit` returns. Composed here so the controller keeps
+ * its 150-line cap.
+ */
+export function ApiSyncCreated() {
+  return ApiResponse({
+    status: 201,
+    type: SyncOperationResultView,
+    description: 'Operation applied',
+  });
+}
+
+/** POST /sync/intents/batch: a typed result per item (FR-012) and its refusals. */
+export const ApiSyncBatchCreated = () =>
+  applyDecorators(
+    ApiResponse({
+      status: 201,
+      type: [SyncBatchItemView],
+      description: 'Per-item SyncBatchItemResult (FR-012)',
+    }),
+    ApiResponse({ status: 400, description: 'Validation failed' }),
+    ApiResponse({ status: 401, description: 'Unauthorized' }),
+  );
+
+/** GET /sync/intents/:intentId/status: the INDETERMINATE recovery read. */
+export const ApiSyncIntentStatusOk = () =>
+  applyDecorators(
+    ApiResponse({
+      status: 200,
+      type: SyncIntentStatusView,
+      description: 'COMMITTED, PENDING, CONFLICTED or CHANGED_AUTHORITY',
+    }),
+    ApiResponse({
+      status: 404,
+      description:
+        'Unknown, another principal, tenant or school: always the identical 404',
+    }),
+  );

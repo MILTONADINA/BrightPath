@@ -94,7 +94,9 @@ describe('GradesTranscriptService completeness', () => {
       },
     };
     const prisma = {
-      transcript_label_records: { findFirst: jest.fn().mockResolvedValue(null) },
+      transcript_label_records: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
     };
     const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
@@ -149,7 +151,9 @@ describe('GradesTranscriptService completeness', () => {
         results,
         issuance,
       }),
-    ).toThrow(expect.objectContaining({ code: 'TRANSCRIPT.SCOPE.FINAL_NOT_PERMITTED' }));
+    ).toThrow(
+      expect.objectContaining({ code: 'TRANSCRIPT.SCOPE.FINAL_NOT_PERMITTED' }),
+    );
     // A complete transcript is not official without an issuance.
     expect(() =>
       labelTranscript({
@@ -160,7 +164,11 @@ describe('GradesTranscriptService completeness', () => {
         results: [],
         issuance: null,
       }),
-    ).toThrow(expect.objectContaining({ code: 'TRANSCRIPT.AUTHENTICITY.ISSUANCE_REQUIRED' }));
+    ).toThrow(
+      expect.objectContaining({
+        code: 'TRANSCRIPT.AUTHENTICITY.ISSUANCE_REQUIRED',
+      }),
+    );
     // An unofficial transcript never carries a seal reference.
     expect(() =>
       labelTranscript({
@@ -171,11 +179,20 @@ describe('GradesTranscriptService completeness', () => {
         results,
         issuance,
       }),
-    ).toThrow(expect.objectContaining({ code: 'TRANSCRIPT.AUTHENTICITY.SEAL_ON_UNOFFICIAL' }));
+    ).toThrow(
+      expect.objectContaining({
+        code: 'TRANSCRIPT.AUTHENTICITY.SEAL_ON_UNOFFICIAL',
+      }),
+    );
 
     // The service persists an interim unofficial label naming each open result.
     const env = labelService();
-    const row = await env.service.recordLabels(REQUEST, TENANT, 'registrar-1', dto({}));
+    const row = await env.service.recordLabels(
+      REQUEST,
+      TENANT,
+      'registrar-1',
+      dto({}),
+    );
     expect(row).toMatchObject({
       tenant_id: TENANT,
       request_id: REQUEST,
@@ -189,13 +206,29 @@ describe('GradesTranscriptService completeness', () => {
 
     // Forbidden combinations are refused before any write.
     for (const [over, code] of [
-      [{ scope: 'final', as_of: null, completeness_rule_satisfied: false }, 'TRANSCRIPT.SCOPE.FINAL_NOT_PERMITTED'],
+      [
+        { scope: 'final', as_of: null, completeness_rule_satisfied: false },
+        'TRANSCRIPT.SCOPE.FINAL_NOT_PERMITTED',
+      ],
       [{ scope: 'interim', as_of: null }, 'TRANSCRIPT.SCOPE.AS_OF_REQUIRED'],
-      [{ scope: 'final', as_of: null, completeness_rule_satisfied: true, authenticity: 'official' }, 'TRANSCRIPT.AUTHENTICITY.ISSUANCE_REQUIRED'],
+      [
+        {
+          scope: 'final',
+          as_of: null,
+          completeness_rule_satisfied: true,
+          authenticity: 'official',
+        },
+        'TRANSCRIPT.AUTHENTICITY.ISSUANCE_REQUIRED',
+      ],
     ] as const) {
       const refused = labelService();
       await expect(
-        refused.service.recordLabels(REQUEST, TENANT, 'registrar-1', dto(over as Partial<RecordTranscriptLabelDto>)),
+        refused.service.recordLabels(
+          REQUEST,
+          TENANT,
+          'registrar-1',
+          dto(over as Partial<RecordTranscriptLabelDto>),
+        ),
       ).rejects.toMatchObject({ response: { code } });
       expect(refused.written).toHaveLength(0);
     }

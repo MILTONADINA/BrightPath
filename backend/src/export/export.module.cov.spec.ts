@@ -18,11 +18,14 @@ import {
 import { COHORT_EXPORT_GRANTS } from '../common/capabilities/api-cohort-export.capabilities';
 
 const providers: any[] = Reflect.getMetadata('providers', ExportModule);
-const find = (token: unknown) => providers.find((p) => p && typeof p === 'object' && p.provide === token);
+const find = (token: unknown) =>
+  providers.find((p) => p && typeof p === 'object' && p.provide === token);
 
 describe('ExportModule wiring', () => {
   it('exposes only the legacy data export service', () => {
-    expect(Reflect.getMetadata('exports', ExportModule)).toEqual([DataExportService]);
+    expect(Reflect.getMetadata('exports', ExportModule)).toEqual([
+      DataExportService,
+    ]);
   });
 
   it('registers every exchange controller and service', () => {
@@ -38,16 +41,25 @@ describe('ExportModule wiring', () => {
   });
 
   it('binds cohort export ports to refuse-by-default implementations', () => {
-    expect(find(COHORT_EXPORT_POLICY).useValue).toBe(UNDECIDED_COHORT_EXPORT_POLICY);
+    expect(find(COHORT_EXPORT_POLICY).useValue).toBe(
+      UNDECIDED_COHORT_EXPORT_POLICY,
+    );
     expect(find(COHORT_EXPORT_GRANT_TABLE).useValue).toBe(COHORT_EXPORT_GRANTS);
-    expect(find(COHORT_EXPORT_ARTIFACT_STORE).useClass).toBe(UnavailableCohortExportArtifactStore);
-    expect(find(COHORT_EXPORT_ISSUER).useClass).toBe(UnavailableCohortExportIssuer);
+    expect(find(COHORT_EXPORT_ARTIFACT_STORE).useClass).toBe(
+      UnavailableCohortExportArtifactStore,
+    );
+    expect(find(COHORT_EXPORT_ISSUER).useClass).toBe(
+      UnavailableCohortExportIssuer,
+    );
   });
 
   it('collects the four sources, in injection order, through the factory', () => {
     const p = find(COHORT_EXPORT_SOURCES);
     expect(p.inject).toHaveLength(4);
-    const a = {}, b = {}, c = {}, d = {};
+    const a = {},
+      b = {},
+      c = {},
+      d = {};
     expect(p.useFactory(a, b, c, d)).toEqual([a, b, c, d]);
     expect(p.useFactory(a, b, c, d)[2]).toBe(c);
   });

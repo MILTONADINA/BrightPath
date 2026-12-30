@@ -1,3 +1,4 @@
+import { releaseAuthorityUnavailable } from '../common/guards/release-admission.guard';
 import { randomBytes } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import {
@@ -138,11 +139,12 @@ describe('BFF typed custody/store adapter', () => {
     db.$queryRaw.mockImplementationOnce(async (sql: Prisma.Sql) => [
       { ...row(), state: 'REFRESHING', refresh_attempt: sql.values[1] },
     ]);
+    db.$queryRaw.mockResolvedValueOnce([{ ok: true }]);
     const claim = await store.claimRefresh(handle, future());
     expect(claim.binding).toEqual(binding);
     db.$queryRaw.mockResolvedValueOnce([{ ok: true }]);
     const result = await store.finishRefresh(claim, tokens, future());
-    const statement = db.$queryRaw.mock.calls[1][0] as Prisma.Sql;
+    const statement = db.$queryRaw.mock.calls[2][0] as Prisma.Sql;
     expect(statement.values.slice(0, 4)).toEqual([
       binding.sessionId,
       binding.userId,
@@ -156,7 +158,7 @@ describe('BFF typed custody/store adapter', () => {
     ).toEqual(tokens);
     db.$queryRaw.mockResolvedValueOnce([{ ok: true }]);
     expect(await store.failRefresh(claim)).toBe(true);
-    expect((db.$queryRaw.mock.calls[2][0] as Prisma.Sql).values).toEqual([
+    expect((db.$queryRaw.mock.calls[3][0] as Prisma.Sql).values).toEqual([
       binding.sessionId,
       binding.userId,
       claim.attemptId,
@@ -239,13 +241,35 @@ describe('BFF typed custody/store adapter', () => {
     );
   });
 
+  it('probeAvailable is one read-only RPC keyed to no session and no account', async () => {
+    db.$queryRaw.mockResolvedValue([]);
+    await expect(store.probeAvailable()).resolves.toBeUndefined();
+    expect(db.$queryRaw).toHaveBeenCalledTimes(1);
+    const statement = db.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+    expect(statement.text).toContain('public.bff_read_session');
+    expect(statement.text).not.toMatch(/INSERT|UPDATE|DELETE|begin_login/i);
+    expect(statement.values).toHaveLength(1);
+    expect(statement.values).not.toContain(binding.userId);
+  });
+
+  it('probeAvailable refuses a non-array answer and a storage failure with the registered 503', async () => {
+    db.$queryRaw.mockResolvedValue(undefined);
+    await expect(store.probeAvailable()).rejects.toThrow(
+      releaseAuthorityUnavailable().message,
+    );
+    db.$queryRaw.mockRejectedValue(new Error('private storage detail'));
+    await expect(store.probeAvailable()).rejects.toThrow(
+      releaseAuthorityUnavailable().message,
+    );
+  });
+
   it('attempts generated-handle cleanup on a lost creation acknowledgement, including cleanup outage', async () => {
     db.$queryRaw.mockRejectedValue(
       new Error('private acknowledgement failure'),
     );
     await expect(
       store.create('attempt', binding, tokens, future(), future()),
-    ).rejects.toThrow('BFF session storage is unavailable');
+    ).rejects.toThrow(releaseAuthorityUnavailable().message);
     expect(db.$queryRaw).toHaveBeenCalledTimes(2);
     expect((db.$queryRaw.mock.calls[1][0] as Prisma.Sql).text).toContain(
       'bff_revoke_session',
@@ -264,6 +288,11 @@ describe('BFF typed custody/store adapter', () => {
       name: 'beginLogin',
       method: store.beginLogin.bind(store),
       args: [binding.userId, future()],
+    },
+    {
+      name: 'probeAvailable',
+      method: store.probeAvailable.bind(store),
+      args: [],
     },
     {
       name: 'create',
@@ -356,7 +385,7 @@ describe('BFF typed custody/store adapter', () => {
       new Error('provider-refresh-canary SQL input'),
     );
     await expect(store.load(handle)).rejects.toThrow(
-      'BFF session storage is unavailable',
+      releaseAuthorityUnavailable().message,
     );
     expect(db.$queryRaw).toHaveBeenCalledTimes(1);
   });

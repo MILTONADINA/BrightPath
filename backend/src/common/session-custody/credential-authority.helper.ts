@@ -15,10 +15,7 @@
 // ---------------------------------------------------------------- FR-002
 
 export type CredentialPresentationKind =
-  | 'none'
-  | 'bff_session'
-  | 'bearer'
-  | 'ambiguous';
+  'none' | 'bff_session' | 'bearer' | 'ambiguous';
 
 export interface CredentialPresentation {
   /** True when the portal session cookie is present (value never passed). */
@@ -69,9 +66,7 @@ export interface CredentialStoreDeclaration {
 }
 
 export type CredentialStoreViolationReason =
-  | 'forbidden_store'
-  | 'unapproved_store'
-  | 'second_authority';
+  'forbidden_store' | 'unapproved_store' | 'second_authority';
 
 export interface CredentialStoreViolation {
   readonly surface: CredentialSurface;

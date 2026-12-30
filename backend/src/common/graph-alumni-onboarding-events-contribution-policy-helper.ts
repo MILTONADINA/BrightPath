@@ -95,7 +95,8 @@ export function invitationIssueVerdict(facts: {
   return allow;
 }
 
-export type InvitationOutcome = 'DECLINED' | 'EXPIRED' | 'BOUNCED' | 'WITHDRAWN';
+export type InvitationOutcome =
+  'DECLINED' | 'EXPIRED' | 'BOUNCED' | 'WITHDRAWN';
 
 /**
  * Decline, expiry, bounce and withdrawal only move the private eligibility
@@ -114,11 +115,15 @@ export function invitationOutcomeTransition(
   if (!allowed[outcome].includes(current)) {
     return deny(ErrorCode.ALUMNI_VERSION_STALE);
   }
-  return { ok: true, value: { next: outcome, createsSearchableProfile: false } };
+  return {
+    ok: true,
+    value: { next: outcome, createsSearchableProfile: false },
+  };
 }
 
 export interface BindingFacts {
-  invitationState: 'ISSUED' | 'ACCEPTED' | 'DECLINED' | 'REVOKED' | 'EXPIRED' | 'BOUNCED';
+  invitationState:
+    'ISSUED' | 'ACCEPTED' | 'DECLINED' | 'REVOKED' | 'EXPIRED' | 'BOUNCED';
   expiresAt: Date;
   now: Date;
   claimAttempts: number;
@@ -133,13 +138,25 @@ export interface BindingFacts {
 
 export function bindingVerdict(f: BindingFacts): Verdict {
   if (f.invitationState === 'ACCEPTED') {
-    return deny(ErrorCode.ALUMNI_INVITATION_REPLAYED, 'alumni_invitation_denied');
+    return deny(
+      ErrorCode.ALUMNI_INVITATION_REPLAYED,
+      'alumni_invitation_denied',
+    );
   }
-  if (f.invitationState !== 'ISSUED' || f.now.getTime() >= f.expiresAt.getTime()) {
-    return deny(ErrorCode.ALUMNI_INVITATION_EXPIRED, 'alumni_invitation_denied');
+  if (
+    f.invitationState !== 'ISSUED' ||
+    f.now.getTime() >= f.expiresAt.getTime()
+  ) {
+    return deny(
+      ErrorCode.ALUMNI_INVITATION_EXPIRED,
+      'alumni_invitation_denied',
+    );
   }
   if (f.claimAttempts >= INVITATION_CLAIM_ATTEMPTS) {
-    return deny(ErrorCode.ALUMNI_INVITATION_RATE_LIMITED, 'alumni_invitation_denied');
+    return deny(
+      ErrorCode.ALUMNI_INVITATION_RATE_LIMITED,
+      'alumni_invitation_denied',
+    );
   }
   // Eligibility is re-verified at acceptance: a withdrawn or corrected award
   // does not bind on a stale invitation.
@@ -173,10 +190,19 @@ export function fieldChoiceVerdict(f: {
   suppliedByGraduate: boolean;
 }): Verdict<{ effectiveAudience: string; requiresReview: boolean }> {
   if (!f.catalogueFields.includes(f.field) || !f.suppliedByGraduate) {
-    return deny(ErrorCode.ALUMNI_FIELD_NOT_PERMITTED, 'field_disclosure_denied');
+    return deny(
+      ErrorCode.ALUMNI_FIELD_NOT_PERMITTED,
+      'field_disclosure_denied',
+    );
   }
-  if (f.audience !== PRIVATE_AUDIENCE && !f.catalogueAudiences.includes(f.audience)) {
-    return deny(ErrorCode.ALUMNI_FIELD_NOT_PERMITTED, 'field_disclosure_denied');
+  if (
+    f.audience !== PRIVATE_AUDIENCE &&
+    !f.catalogueAudiences.includes(f.audience)
+  ) {
+    return deny(
+      ErrorCode.ALUMNI_FIELD_NOT_PERMITTED,
+      'field_disclosure_denied',
+    );
   }
   // The choice is recorded; exposure beyond PRIVATE waits for the review
   // transition, so the effective audience stays PRIVATE until then.
@@ -195,7 +221,9 @@ export function publicationReviewVerdict(f: {
   choiceVersion: number;
   expectedVersion: number;
 }): Verdict {
-  if (!hasCapability(f.reviewerCapabilities, 'alumni.field.publication.review')) {
+  if (
+    !hasCapability(f.reviewerCapabilities, 'alumni.field.publication.review')
+  ) {
     return deny(ErrorCode.ALUMNI_CAPABILITY_MISSING, 'field_disclosure_denied');
   }
   if (f.reviewerIsSubject) {
@@ -265,12 +293,19 @@ export function allocationVerdict(f: {
   if (request.amountMinor > headroom) {
     return deny(ErrorCode.FINANCE_FUND_HEADROOM_EXCEEDED);
   }
-  return { ok: true, value: { headroomAfterMinor: headroom - request.amountMinor } };
+  return {
+    ok: true,
+    value: { headroomAfterMinor: headroom - request.amountMinor },
+  };
 }
 
 /** A correction is a signed delta linked to the original; it cannot overshoot. */
 export function correctionVerdict(f: {
-  original: { fundId: string; amountMinor: bigint; netOfCorrectionsMinor: bigint } | null;
+  original: {
+    fundId: string;
+    amountMinor: bigint;
+    netOfCorrectionsMinor: bigint;
+  } | null;
   deltaMinor: bigint;
   headroomMinor: bigint;
 }): Verdict {
@@ -300,7 +335,9 @@ export interface AllocationFact {
 export function ledgerProjection(
   facts: readonly AllocationFact[],
 ): Map<string, bigint> {
-  const fundOf = new Map(facts.filter((a) => !a.correctsId).map((a) => [a.id, a.fundId]));
+  const fundOf = new Map(
+    facts.filter((a) => !a.correctsId).map((a) => [a.id, a.fundId]),
+  );
   const totals = new Map<string, bigint>();
   for (const fact of facts) {
     const fund = fact.correctsId ? fundOf.get(fact.correctsId) : fact.fundId;
@@ -366,12 +403,17 @@ export function serviceCompletionVerdict(f: {
   if (f.actorIsOfferingAlumnus) {
     return deny(ErrorCode.ALUMNI_CONTRIBUTION_ACTOR_CONFLICTED);
   }
-  if (f.familyState !== 'SCHEDULED') return deny(ErrorCode.ALUMNI_VERSION_STALE);
-  if (!f.evidenceRef) return deny(ErrorCode.ALUMNI_CONTRIBUTION_EVIDENCE_REQUIRED);
+  if (f.familyState !== 'SCHEDULED')
+    return deny(ErrorCode.ALUMNI_VERSION_STALE);
+  if (!f.evidenceRef)
+    return deny(ErrorCode.ALUMNI_CONTRIBUTION_EVIDENCE_REQUIRED);
   // Missed or unproved performance is retained and stays incomplete.
   return {
     ok: true,
-    value: { nextState: f.outcome === 'PERFORMED' ? 'COMPLETED_EVIDENCED' : 'SCHEDULED' },
+    value: {
+      nextState:
+        f.outcome === 'PERFORMED' ? 'COMPLETED_EVIDENCED' : 'SCHEDULED',
+    },
   };
 }
 
@@ -382,7 +424,10 @@ export function contributionIndeterminateAgeSeconds(
   now: Date,
 ): number | null {
   if (familyState !== 'SCHEDULED' || !scheduledAt) return null;
-  return Math.max(0, Math.floor((now.getTime() - scheduledAt.getTime()) / 1000));
+  return Math.max(
+    0,
+    Math.floor((now.getTime() - scheduledAt.getTime()) / 1000),
+  );
 }
 
 // ------------------------------------------------------ event publication
@@ -409,7 +454,8 @@ export function eventPublishVerdict(f: {
   }
   const v = f.version;
   if (!v) return deny(ErrorCode.RESOURCE_NOT_FOUND);
-  if (v.version !== f.requestedVersion) return deny(ErrorCode.ALUMNI_VERSION_STALE);
+  if (v.version !== f.requestedVersion)
+    return deny(ErrorCode.ALUMNI_VERSION_STALE);
   if (
     !v.audienceRuleVersionId ||
     f.derivedAudienceSize === null ||
@@ -569,7 +615,9 @@ export function thanksDispatchVerdict(f: {
   currentPurposeApprovalId: string | null;
   consentCurrent: boolean;
 }): Verdict {
-  if (!hasCapability(f.dispatcherCapabilities, 'alumni.event.thanks.dispatch')) {
+  if (
+    !hasCapability(f.dispatcherCapabilities, 'alumni.event.thanks.dispatch')
+  ) {
     return deny(ErrorCode.ALUMNI_CAPABILITY_MISSING);
   }
   // Separation of duties (O-16-2): the author never dispatches its own text.

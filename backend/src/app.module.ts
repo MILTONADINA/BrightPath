@@ -9,9 +9,12 @@ import { IdempotencyInterceptor } from './common/interceptors/idempotency.interc
 import { DeviceClaimStripInterceptor } from './common/interceptors/device-claim-strip.interceptor';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { MachineCredentialBoundaryGuard } from './common/guards/machine-credential-boundary.guard';
 import { AuthModule } from './auth/auth.module';
 import { PrincipalCapabilitiesModule } from './auth/principal-capabilities.module';
 import { RoleGrantsModule } from './auth/role-grants/role-grants.module';
+import { ApproverGrantsHttpModule } from './approver-grants/approver-grants-http.module';
+import { SchoolCapabilityGrantsModule } from './school-capability-grants/school-capability-grants.module';
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
@@ -30,6 +33,7 @@ import { NotificationModule } from './notifications/notification.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { StudentsModule } from './students/students.module';
 import { StaffModule } from './staff/staff.module';
+import { StaffHireModule } from './staff/hire/hire-existing-member.module';
 import { ClassesModule } from './classes/classes.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { EnrolmentCreateModule } from './enrolment-create/enrolment-create.module';
@@ -95,6 +99,7 @@ import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { TvetModule } from './tvet/tvet.module';
+import { WaveC1WiringModule } from './wiring/wave-c1.wiring.module';
 import { ActivitiesModule } from './activities/activities.module';
 import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
 import { AssetsModule } from './assets/assets.module';
@@ -150,6 +155,7 @@ import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SaasLifecycleModule } from './subscriptions/lifecycle/saas-lifecycle.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
+import { EnumerationSignalInterceptor } from './common/security-signals/enumeration-signal.interceptor';
 import { LoginBudgetGuard } from './common/session-custody/login-budget.guard';
 import { MustChangePasswordGuard } from './auth/must-change-password.guard';
 import { MfaPolicyGuard } from './auth/mfa-policy.guard';
@@ -158,7 +164,7 @@ import {
   BffIntakeGate,
 } from './auth/bff-intake.gate';
 import { CredentialChannelGuard } from './auth/web-credentials/credential-channel.guard';
-import { PurposeElevationGuard } from './auth/web-credentials/purpose-elevation.guard';
+import { PurposeElevationInterceptor } from './auth/web-credentials/purpose-elevation.interceptor';
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
 import { ReleasePreGateThrottlerGuard } from './common/guards/release-pregate-throttler.guard';
@@ -190,12 +196,16 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
 import { DomainPersistenceModule } from './domain-persistence/domain-persistence.module';
 import { ReleaseActivationModule } from './release-activation/release-activation.module';
 import { ReleaseAuthorityModule } from './release-authority/release-authority.module';
+import { BffResponseFenceInterceptor } from './release-authority/release-response-scope.interceptor';
 import { ReleaseAdmissionSetModule } from './release-authority/release-admission-set.provider';
 import { AnnouncementVersionsModule } from './communication/announcement-versions/announcement-versions.module';
 import { IdentityModule } from './identity/identity.module';
 import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
+import { WaveNWiringModule } from './wiring/wave-n.wiring.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
+import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
+import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 
 @Module({
   imports: [
@@ -233,6 +243,8 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     AuthModule,
     PrincipalCapabilitiesModule,
     RoleGrantsModule,
+    ApproverGrantsHttpModule,
+    SchoolCapabilityGrantsModule,
     UsersModule,
     AcademicModule,
     FinanceModule,
@@ -243,6 +255,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     CommunicationModule,
     StudentsModule,
     StaffModule,
+    StaffHireModule,
     ClassesModule,
     AttendanceModule,
     EnrolmentCreateModule,
@@ -302,6 +315,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     BoardingModule,
     DisciplinaryModule,
     TvetModule,
+    WaveC1WiringModule,
     ActivitiesModule,
     CohortProfilesModule,
     AssetsModule,
@@ -317,6 +331,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     ExamsModule,
     UniversityModule,
     LearnerMembershipModule,
+    WaveNWiringModule,
     UniversityStructureVersionsModule,
     TimetableModule,
     LabModule,
@@ -406,10 +421,13 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     ReleaseAuthorityModule,
     ApiReplayModule,
     PrivacyRightsModule,
+    WaveA1WiringModule,
+    WaveA2WiringModule,
   ],
   controllers: [AppController],
   providers: [
     AppService,
+
     // INV-AUTHZ-028: no production profile is approved and the signed
     // operation-level authority envelope is still OPEN. This first global
     // guard contains every product route in deployed/production runtimes while
@@ -419,6 +437,9 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // not move AppThrottlerGuard (per-user metering stays after BFF intake).
     { provide: APP_GUARD, useClass: ReleasePreGateThrottlerGuard },
     { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
+    // SEC-055: machine credentials stay session-disjoint, without bypassing
+    // the pre-gate abuse budget or granting release/operation authority.
+    { provide: APP_GUARD, useClass: MachineCredentialBoundaryGuard },
     // Feature 39: emergency disable, legacy generic-sync denial and the
     // closed-catalogue gate (FR-008/010/012/015).
     { provide: APP_GUARD, useClass: ReleaseOperationGuard },
@@ -446,15 +467,17 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // refused here, after intake verified any cookie principal and before any
     // handler or business effect. Unmarked operations are unchanged (ADR-007).
     { provide: APP_GUARD, useClass: SurfaceCredentialChannelGuard },
-    // Feature 42 FR-009: purpose-bound elevation on mapped routes (BFF channel).
-    { provide: APP_GUARD, useClass: PurposeElevationGuard },
+    // Feature 42 FR-009 purpose-bound elevation is NOT a global guard: it is
+    // the PurposeElevationInterceptor below, so release gates and
+    // authorization decide before step-up (INV-SEC-276).
     // Global rate limiting guard (Batch 1.2). AppThrottlerGuard meters per
     // authenticated user (JWT sub) instead of per-IP so shared-NAT school
     // routers don't let devices starve each other's budget (finding [4]).
     { provide: APP_GUARD, useClass: AppThrottlerGuard },
-    // FR-006 (feature 34): per-submitted-identifier login/ceremony budgets on
-    // the same durable PostgresThrottlerStorage; env-configured, fails closed
-    // when unbound, address ceiling report-only until the LB-34 measurement.
+    // FR-006 (feature 34): login/ceremony budgets on the same durable
+    // PostgresThrottlerStorage; env-configured, fails closed when unbound.
+    // INV-SEC-123: strict (identifier, address) budget, charged narrow to wide,
+    // address ceiling enforced outside explicit development and test.
     { provide: APP_GUARD, useClass: LoginBudgetGuard },
     // Feature 79 FR-002: prototype-pollution keys are refused on every route,
     // and the full authority-field rule on handlers that opt in, before any
@@ -486,6 +509,13 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // authenticate (tenant-active.guard.ts) but reach only retained paths that
     // RETAINED_PATH_POLICY and RETAINED_PATH_GRANTS authorize (deny by default).
     { provide: APP_GUARD, useClass: LifecycleBoundaryGuard },
+    // INV-SEC-236/260: only BFF session routes freeze final enveloped bytes
+    // outside response transforms. Other routes retain the imported fence.
+    { provide: APP_INTERCEPTOR, useClass: BffResponseFenceInterceptor },
+    // INV-SEC-276 / Feature 42 FR-009: purpose-bound elevation on mapped
+    // routes (BFF channel), evaluated after every guard and before every
+    // other interceptor (no idempotency key is reserved for a refusal).
+    { provide: APP_INTERCEPTOR, useClass: PurposeElevationInterceptor },
     // Global response format interceptor (A3.3)
     // ResponseInterceptor is provided once by the @Global CommonModule
     // (BDB-15: this second APP_INTERCEPTOR registration ran it twice per request).
@@ -500,6 +530,9 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     { provide: APP_INTERCEPTOR, useClass: ClientVersionInterceptor },
     // Global idempotency interceptor (Batch 6.5)
     { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
+    // Round 1b AE-02 / INV-SEC-124: a principal's run of not-found/forbidden
+    // answers on id-addressed reads becomes one security event (detection only).
+    { provide: APP_INTERCEPTOR, useExisting: EnumerationSignalInterceptor },
   ],
 })
 export class AppModule {}

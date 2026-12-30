@@ -18,10 +18,8 @@ part 'tertiary_attendance_capture_remark_result_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceCaptureRemarkResultDto
     implements
-        Built<
-          TertiaryAttendanceCaptureRemarkResultDto,
-          TertiaryAttendanceCaptureRemarkResultDtoBuilder
-        > {
+        Built<TertiaryAttendanceCaptureRemarkResultDto,
+            TertiaryAttendanceCaptureRemarkResultDtoBuilder> {
   @BuiltValueField(wireName: r'record_id')
   String get recordId;
 
@@ -34,9 +32,9 @@ abstract class TertiaryAttendanceCaptureRemarkResultDto
 
   TertiaryAttendanceCaptureRemarkResultDto._();
 
-  factory TertiaryAttendanceCaptureRemarkResultDto([
-    void updates(TertiaryAttendanceCaptureRemarkResultDtoBuilder b),
-  ]) = _$TertiaryAttendanceCaptureRemarkResultDto;
+  factory TertiaryAttendanceCaptureRemarkResultDto(
+          [void updates(TertiaryAttendanceCaptureRemarkResultDtoBuilder b)]) =
+      _$TertiaryAttendanceCaptureRemarkResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceCaptureRemarkResultDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$TertiaryAttendanceCaptureRemarkResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceCaptureRemarkResultDto,
-    _$TertiaryAttendanceCaptureRemarkResultDto,
+    _$TertiaryAttendanceCaptureRemarkResultDto
   ];
 
   @override
@@ -77,9 +75,8 @@ class _$TertiaryAttendanceCaptureRemarkResultDtoSerializer
         ? null
         : serializers.serialize(
             object.remark,
-            specifiedType: const FullType.nullable(
-              TertiaryAttendanceCaptureRemarkViewDto,
-            ),
+            specifiedType:
+                const FullType.nullable(TertiaryAttendanceCaptureRemarkViewDto),
           );
   }
 
@@ -89,11 +86,9 @@ class _$TertiaryAttendanceCaptureRemarkResultDtoSerializer
     TertiaryAttendanceCaptureRemarkResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,9 +120,8 @@ class _$TertiaryAttendanceCaptureRemarkResultDtoSerializer
         case r'remark':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              TertiaryAttendanceCaptureRemarkViewDto,
-            ),
+            specifiedType:
+                const FullType.nullable(TertiaryAttendanceCaptureRemarkViewDto),
           ) as TertiaryAttendanceCaptureRemarkViewDto?;
           if (valueDes == null) continue;
           result.remark.replace(valueDes);

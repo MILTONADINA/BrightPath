@@ -31,7 +31,10 @@ import { MODERATION_DECISIONS } from '../../common/graph-alumni-jobs-community-p
  */
 
 class AlumniIntentDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency)',
+  })
   @IsUUID()
   intent_id!: string;
 }
@@ -90,7 +93,11 @@ export class AlumniJobsModerationDto extends AlumniIntentDto {
   @Length(3, 1000)
   reason!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Posting version the decision was made on (CAS)' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Posting version the decision was made on (CAS)',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -98,7 +105,10 @@ export class AlumniJobsModerationDto extends AlumniIntentDto {
 }
 
 export class AlumniJobsListQueryDto {
-  @ApiPropertyOptional({ format: 'uuid', description: 'Keyset cursor (last id)' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Keyset cursor (last id)',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -111,7 +121,9 @@ export class AlumniJobsListQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ description: 'Narrowing filter only; grants no access' })
+  @ApiPropertyOptional({
+    description: 'Narrowing filter only; grants no access',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -197,7 +209,10 @@ export class AlumniCommunityLinkPublishDto extends AlumniIntentDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ description: 'Provider candidate label (no endorsement)', maxLength: 50 })
+  @ApiProperty({
+    description: 'Provider candidate label (no endorsement)',
+    maxLength: 50,
+  })
   @IsString()
   @Length(1, 50)
   provider_label!: string;

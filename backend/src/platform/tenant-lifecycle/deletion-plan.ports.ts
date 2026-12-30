@@ -49,8 +49,7 @@ export interface LegalHold {
 }
 
 export type LegalHoldReading =
-  | { status: 'known'; holds: LegalHold[] }
-  | { status: 'unknown' };
+  { status: 'known'; holds: LegalHold[] } | { status: 'unknown' };
 
 export const DELETION_LEGAL_HOLDS = Symbol('DELETION_LEGAL_HOLDS');
 
@@ -66,7 +65,9 @@ export class UnknownLegalHolds implements DeletionLegalHoldPort {
   }
 }
 
-export const DELETION_EXECUTION_ADMISSION = Symbol('DELETION_EXECUTION_ADMISSION');
+export const DELETION_EXECUTION_ADMISSION = Symbol(
+  'DELETION_EXECUTION_ADMISSION',
+);
 
 export interface DeletionExecutionAdmissionPort {
   /** True only when a signed release profile admits TENANT_DELETE_EXECUTE. */

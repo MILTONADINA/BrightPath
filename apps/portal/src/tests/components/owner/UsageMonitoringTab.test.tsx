@@ -55,9 +55,19 @@ describe('UsageMonitoringTab', () => {
     });
   });
 
-  it('renders UsageMonitoringTab without crashing', () => {
-    const { container } = wrap(<UsageMonitoringTab />);
-    expect(container).toBeTruthy();
+  it('shows a spinner first, then the fetched student, staff and school totals in their tiles', async () => {
+    wrap(<UsageMonitoringTab />);
+    expect(screen.getByTestId('loadingspinner')).toBeTruthy();
+
+    const students = (await screen.findByText('Total Students')).closest('[data-testid="card"]');
+    const staff = screen.getByText('Active Staff').closest('[data-testid="card"]');
+    const schools = screen.getByText('Active Schools').closest('[data-testid="card"]');
+    expect(students?.textContent).toContain('120');
+    expect(staff?.textContent).toContain('40');
+    expect(schools?.textContent).toContain('2');
+    expect(fetchNetworkStats).toHaveBeenCalledTimes(1);
+    expect(fetchNetworkStats).toHaveBeenCalledWith();
+    expect(screen.queryByTestId('loadingspinner')).toBeNull();
   });
 
   it('renders successful zero measurements as real zero values', async () => {

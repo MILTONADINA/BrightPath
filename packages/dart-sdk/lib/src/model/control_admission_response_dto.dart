@@ -49,9 +49,9 @@ abstract class ControlAdmissionResponseDto
 
   ControlAdmissionResponseDto._();
 
-  factory ControlAdmissionResponseDto([
-    void updates(ControlAdmissionResponseDtoBuilder b),
-  ]) = _$ControlAdmissionResponseDto;
+  factory ControlAdmissionResponseDto(
+          [void updates(ControlAdmissionResponseDtoBuilder b)]) =
+      _$ControlAdmissionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ControlAdmissionResponseDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$ControlAdmissionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ControlAdmissionResponseDto,
-    _$ControlAdmissionResponseDto,
+    _$ControlAdmissionResponseDto
   ];
 
   @override
@@ -125,11 +125,9 @@ class _$ControlAdmissionResponseDtoSerializer
     ControlAdmissionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -147,9 +145,8 @@ class _$ControlAdmissionResponseDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ControlAdmissionResponseDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(ControlAdmissionResponseDtoOutcomeEnum),
           ) as ControlAdmissionResponseDtoOutcomeEnum;
           result.outcome = valueDes;
           break;

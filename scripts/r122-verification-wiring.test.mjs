@@ -1,6 +1,11 @@
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 const gates = readFileSync(new URL('./ci-local-gates.sh', import.meta.url), 'utf8');
 const packageManifest = JSON.parse(
@@ -87,10 +92,9 @@ const invariantSpec = readFileSync(
   new URL('../docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md', import.meta.url),
   'utf8'
 );
-const detectorCanaries = JSON.parse(readFileSync(
-  new URL('./masterpiece/detector-canaries.json', import.meta.url),
-  'utf8'
-));
+const detectorCanaries = JSON.parse(
+  readFileSync(new URL('./masterpiece/detector-canaries.json', import.meta.url), 'utf8')
+);
 
 test('INV-VERIFY-051 detector provenance and sensitivity proofs are runner-wired', () => {
   assert.match(invariantSpec, /### INV-VERIFY-051[\s\S]*?gate `\[48\]`/);
@@ -101,7 +105,7 @@ test('INV-VERIFY-051 detector provenance and sensitivity proofs are runner-wired
   );
   assert.match(
     gates,
-    /node_test_floor 'masterpiece frozen-runner mutation proof' scripts\/masterpiece\/run-round\.test\.mjs 48/
+    /node_test_floor 'masterpiece frozen-runner mutation proof' scripts\/masterpiece\/run-round\.test\.mjs 54/
   );
   assert.match(masterpieceRunner, /run-detector-calibration/);
   assert.match(masterpieceRunner, /run-detector-task/);
@@ -113,7 +117,10 @@ test('INV-VERIFY-051 detector provenance and sensitivity proofs are runner-wired
     perAngle.set(canary.angle_id, (perAngle.get(canary.angle_id) ?? 0) + 1);
     assert.notEqual(canary.expected_evidence, canary.negative_evidence);
   }
-  assert.deepEqual([...perAngle.keys()], Array.from({ length: 10 }, (_, i) => `c${i + 1}`));
+  assert.deepEqual(
+    [...perAngle.keys()],
+    Array.from({ length: 10 }, (_, i) => `c${i + 1}`)
+  );
   assert.ok([...perAngle.values()].every((count) => count >= 2));
 });
 
@@ -188,7 +195,7 @@ test('the local edge suite fails closed when Deno is unavailable', () => {
 test('R122 and operational Supabase wiring proofs are non-vacuous required gates', () => {
   assert.match(
     gates,
-    /node_test_floor 'R122 verification wiring' scripts\/r122-verification-wiring\.test\.mjs 43/
+    /node_test_floor 'R122 verification wiring' scripts\/r122-verification-wiring\.test\.mjs 58/
   );
   assert.match(
     gates,
@@ -205,8 +212,236 @@ test('the portal mirror shards isolated Vitest runs and aggregates every shard',
 });
 
 test('the tracked hook is installed through a worktree-portable hooks path', () => {
-  assert.equal(packageManifest.scripts.prepare, 'git config core.hooksPath .husky');
+  assert.equal(packageManifest.scripts.prepare, 'node .husky/install-hooks.mjs');
   assert.match(gates, /HOOKS_DIR" != "\.husky"/);
+});
+
+// INV-VERIFY-018 on a deployment build. Since 2026-11-25 the root `prepare` was
+// the bare `git config core.hooksPath .husky`. A Vercel build installs from an
+// exported tree (`.vercelignore` removes `.git/`), so that command exited 128
+// and every portal and marketing build died inside `pnpm install`. The fixtures
+// below run the manifest's REAL `prepare` string through a shell, the way a
+// package manager does, so reverting the manifest or the installer fails here.
+const repoRoot = fileURLToPath(new URL('..', import.meta.url));
+const hookInstaller = '.husky/install-hooks.mjs';
+
+function hookFixture(parent) {
+  const root = mkdtempSync(join(parent ?? realpathSync(tmpdir()), 'brightpath-prepare-'));
+  mkdirSync(join(root, '.husky'));
+  cpSync(join(repoRoot, hookInstaller), join(root, hookInstaller));
+  cpSync(join(repoRoot, '.husky/pre-commit'), join(root, '.husky/pre-commit'));
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({ private: true, type: 'module', scripts: packageManifest.scripts })
+  );
+  return root;
+}
+
+function fixtureGit(cwd, ...args) {
+  return spawnSync(
+    'git',
+    ['-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid', ...args],
+    { cwd, encoding: 'utf8' }
+  );
+}
+
+function runPrepare(cwd) {
+  return spawnSync(packageManifest.scripts.prepare, { cwd, shell: true, encoding: 'utf8' });
+}
+
+function hooksPath(cwd) {
+  return fixtureGit(cwd, 'config', '--get', 'core.hooksPath');
+}
+
+test('prepare is a successful no-op in an exported tree with no .git', () => {
+  const root = hookFixture();
+  const result = runPrepare(root);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /git hooks: skipped, .* has no \.git entry/);
+  assert.equal(existsSync(join(root, '.git')), false);
+});
+
+// Vercel deletes the files `.vercelignore` matches but keeps the directories, so
+// its build tree has a `.git/` folder with no HEAD, config or objects. An
+// existence check alone treated that as a checkout (deployment
+// dpl_Cqy8RMbU5Vi1jKo9iieT6R9iV73C failed in `git config`). The export here is
+// nested in a real repository so any Git call that climbs would be caught too.
+test('prepare is a successful no-op in a deployment export with an emptied .git folder', () => {
+  const outer = mkdtempSync(join(realpathSync(tmpdir()), 'brightpath-outer-'));
+  assert.equal(fixtureGit(outer, 'init', '-q').status, 0);
+  const root = hookFixture(outer);
+  for (const dir of ['.git/refs/heads', '.git/objects/info', '.git/hooks']) {
+    mkdirSync(join(root, dir), { recursive: true });
+  }
+  const result = runPrepare(root);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /git hooks: skipped, .*\.git has no HEAD/);
+  assert.equal(existsSync(join(root, '.git/HEAD')), false);
+  assert.notEqual(hooksPath(outer).status, 0, 'outer repository hook path must stay unset');
+});
+
+test('prepare binds a real checkout to the tracked .husky hook path', () => {
+  const root = hookFixture();
+  assert.equal(fixtureGit(root, 'init', '-q').status, 0);
+  assert.notEqual(hooksPath(root).status, 0, 'fixture must start with no hook path');
+  const result = runPrepare(root);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /git hooks: core\.hooksPath=\.husky/);
+  assert.equal(hooksPath(root).stdout.trim(), '.husky');
+});
+
+test('prepare binds the hook path from a linked worktree whose .git is a file', () => {
+  const root = hookFixture();
+  assert.equal(fixtureGit(root, 'init', '-q').status, 0);
+  assert.equal(fixtureGit(root, 'add', '-A').status, 0);
+  const commit = fixtureGit(root, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'fixture');
+  assert.equal(commit.status, 0, commit.stderr);
+  const linked = `${root}-linked`;
+  const added = fixtureGit(root, 'worktree', 'add', '-q', linked);
+  assert.equal(added.status, 0, added.stderr);
+  const result = runPrepare(linked);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(hooksPath(linked).stdout.trim(), '.husky');
+  assert.equal(hooksPath(root).stdout.trim(), '.husky');
+});
+
+test('prepare never rewrites the hook path of a repository that merely contains an export', () => {
+  const outer = mkdtempSync(join(realpathSync(tmpdir()), 'brightpath-outer-'));
+  assert.equal(fixtureGit(outer, 'init', '-q').status, 0);
+  const result = runPrepare(hookFixture(outer));
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /git hooks: skipped/);
+  assert.notEqual(hooksPath(outer).status, 0, 'outer repository hook path must stay unset');
+});
+
+test('prepare fails closed when a real checkout cannot record the hook path', () => {
+  const root = hookFixture();
+  assert.equal(fixtureGit(root, 'init', '-q').status, 0);
+  // A held config lock makes `git config` fail for any user, root included.
+  writeFileSync(join(root, '.git/config.lock'), '');
+  const result = runPrepare(root);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /git hooks: FAIL: could not set core\.hooksPath/);
+  assert.notEqual(hooksPath(root).status, 0);
+});
+
+test('the deployment ignore file cannot remove the install-time hook installer', () => {
+  // `.vercelignore` drops every `scripts/` directory from the build tree, so the
+  // installer must live outside it or `pnpm install` fails on a missing module.
+  const ignored = spawnSync(
+    'git',
+    [
+      'ls-files',
+      '-ci',
+      '--exclude-from=.vercelignore',
+      '--',
+      hookInstaller,
+      'package.json',
+      'pnpm-lock.yaml',
+      'pnpm-workspace.yaml',
+    ],
+    { cwd: repoRoot, encoding: 'utf8' }
+  );
+  assert.equal(ignored.status, 0, ignored.stderr);
+  assert.equal(ignored.stdout, '');
+  const tracked = spawnSync('git', ['ls-files', '--', hookInstaller], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  });
+  assert.equal(tracked.stdout.trim(), hookInstaller);
+});
+
+// Vercel deletes every `.vercelignore` match from the clone BEFORE it installs
+// or builds. Until 2026-12-11 that file carried a bare `scripts/` rule and the
+// test-source globs, so the tree Vercel built was not the tree CI verified: the
+// portal build command's first word (`bash scripts/portal-typecheck-ratchet.sh`)
+// named a file that no longer existed, and the ratchet's exact source-membership
+// programs had lost src/tests/, e2e/ and every *.test.ts(x). Markdown is exempt:
+// no build command or compiler reads it.
+function gitPaths(...args) {
+  // The tracked inventory is several megabytes; the 1 MiB default truncates it.
+  const result = spawnSync('git', args, {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  assert.equal(result.status, 0, result.stderr || String(result.error));
+  return result.stdout.split('\n').filter(Boolean);
+}
+
+function removedFromVercelBuildTree(...pathspecs) {
+  return gitPaths('ls-files', '-ci', '--exclude-from=.vercelignore', '--', ...pathspecs).filter(
+    (path) => !path.endsWith('.md')
+  );
+}
+
+function readJson(path) {
+  return JSON.parse(readFileSync(join(repoRoot, path), 'utf8'));
+}
+
+const SCRIPT_REFERENCE =
+  /(?:^|[\s"'=])((?:\.\.?\/)*[\w@.-]+(?:\/[\w@.-]+)+\.(?:sh|mjs|cjs|js|py))(?=$|[\s"'&;|)])/g;
+
+function vercelBuildScripts() {
+  // [directory the command runs in, command text]
+  const commands = [];
+  for (const config of [
+    'vercel.json',
+    'apps/portal/vercel.json',
+    'apps/marketing/vercel.json',
+    'backend/vercel.json',
+  ]) {
+    const { installCommand = '', buildCommand = '' } = readJson(config);
+    const directory = config.includes('/') ? config.slice(0, config.lastIndexOf('/')) : '.';
+    commands.push([directory, installCommand], [directory, buildCommand]);
+  }
+  for (const directory of ['apps/portal', 'apps/marketing', 'backend', 'packages/shared']) {
+    const { scripts = {} } = readJson(`${directory}/package.json`);
+    for (const name of ['prebuild', 'build', 'postbuild', 'typecheck', 'postinstall']) {
+      commands.push([directory, scripts[name] ?? '']);
+    }
+  }
+  commands.push(['.', packageManifest.scripts.prepare]);
+  const tracked = new Set(gitPaths('ls-files'));
+  const referenced = new Set();
+  for (const [directory, command] of commands) {
+    for (const [, reference] of command.matchAll(SCRIPT_REFERENCE)) {
+      const path = join(directory, reference).split('\\').join('/');
+      if (tracked.has(path)) referenced.add(path);
+    }
+  }
+  return [...referenced].sort();
+}
+
+test('the deployment ignore file cannot remove a script a Vercel build command runs', () => {
+  const referenced = vercelBuildScripts();
+  for (const required of [
+    '.husky/install-hooks.mjs',
+    'backend/scripts/hosted-release-root.mjs',
+    'backend/scripts/verify-build-artifact.js',
+    'scripts/portal-production-build.mjs',
+    'scripts/portal-typecheck-ratchet.sh',
+  ]) {
+    assert.ok(referenced.includes(required), `build-command discovery lost ${required}`);
+  }
+  assert.deepEqual(removedFromVercelBuildTree(...referenced), []);
+  // A referenced script reads its siblings (the ratchet runs three helpers from
+  // scripts/), so the whole directory that holds it must survive, not one file.
+  const directories = [...new Set(referenced.map((path) => path.slice(0, path.lastIndexOf('/'))))];
+  assert.deepEqual(removedFromVercelBuildTree(...directories), []);
+});
+
+test('the deployment ignore file cannot remove sources from a surface the builds compile', () => {
+  for (const surface of [
+    'apps/portal/src',
+    'apps/portal/e2e',
+    'apps/marketing/src',
+    'packages/shared/src',
+    'supabase/functions',
+  ]) {
+    assert.ok(gitPaths('ls-files', '--', surface).length > 0, `${surface} has no tracked files`);
+    assert.deepEqual(removedFromVercelBuildTree(surface), [], `${surface} loses files on Vercel`);
+  }
 });
 
 test('the hook gate validates the executable mode stored in Git', () => {
@@ -215,7 +450,8 @@ test('the hook gate validates the executable mode stored in Git', () => {
 });
 
 test('the dangerous-bash proof floor is ratcheted to the complete suite', () => {
-  assert.match(gates, /DANGEROUS_BASH_TESTS" -lt 185/);
+  // Re-targeted 2026-12-18 (INV-VERIFY-223): the hand-rolled block became a node_test_floor call.
+  assert.match(gates, /node_test_floor 'dangerous-bash regression tests' \.claude\/hooks\/guard-dangerous-bash\.test\.mjs 275\n\[ \$\? -ne 0 \] && fail=1/);
 });
 
 test('all post-edit hooks prove checkout resolution outside the root cwd', () => {
@@ -229,12 +465,24 @@ test('every current migration semantic suite is pinned at the current file and t
   const files = readdirSync(new URL('../supabase/migrations/tests/', import.meta.url)).filter(
     (name) => name.endsWith('.test.mjs')
   );
-  assert.equal(files.length, 55);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=55/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=221/);
+  // Batch 79 (2026-12-17): operator step-up v4 and control-plane pending elevations add two suites; the
+  // floors are the measured counts on the merged head (199 files, 1304 portable tests, 0 skipped).
+  assert.equal(files.length, 199);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=199/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1304/);
   assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
   assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=272/);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1355/);
+  assert.equal(files.length, 199);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=199/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1304/);
+  assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
+  assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1355/);
+  assert.match(
+    migrationRunner,
+    /node --test --test-concurrency=2 --test-reporter=tap "\$\{portable_migration_files\[@\]\}"/
+  );
   for (const file of files) {
     assert.ok(
       migrationRunner.includes(`supabase/migrations/tests/${file}`),
@@ -280,6 +528,46 @@ test('the real PostgreSQL proof self-provisions version 17 and destroys its exac
   assert.match(financePostgresRunner, /trap 'cleanup "\$\?"' EXIT/);
   assert.match(financePostgresRunner, /docker rm --force "\$CONTAINER_NAME"/);
   assert.doesNotMatch(financePostgresRunner, /SKIP:/);
+});
+
+test('the guarded-history proofs run on an isolated whole-chain PostgreSQL database under an exact floor (INV-TENANCY-030)', () => {
+  assert.match(
+    financePostgresRunner,
+    /GUARDED_HISTORY_POSTGRES_DATABASE="brightpath_guarded_history_proof"/
+  );
+  for (const spec of [
+    'src/academic-publication/grade-history-guard.postgres.integration.spec.ts',
+    'src/academic/research-history-guard.postgres.integration.spec.ts',
+    'src/finance/payout-history-guard.postgres.integration.spec.ts',
+    'src/integrations/provider-callback-history-guard.postgres.integration.spec.ts',
+    'src/queues/webhook-outbox-history-guard.postgres.integration.spec.ts',
+    'src/common/history-no-truncate-guard.postgres.integration.spec.ts',
+    'src/sync/native-offline-receipt-history-guard.postgres.integration.spec.ts',
+    'src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts',
+    'src/university/university-thesis-read.postgres.integration.spec.ts',
+  ]) {
+    assert.ok(
+      financePostgresRunner.includes(`"${spec}"`),
+      `${spec} is not run by the PostgreSQL runner`
+    );
+  }
+  assert.match(financePostgresRunner, /GUARDED_HISTORY_JEST_TEST_FLOOR=\d+/);
+  assert.match(
+    financePostgresRunner,
+    /-T "\$WRITER_POSTGRES_DATABASE" \\\n\s+"\$GUARDED_HISTORY_POSTGRES_DATABASE"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /BP_GUARDED_HISTORY_POSTGRES_URL="\$GUARDED_HISTORY_POSTGRES_URL"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /--runTestsByPath "\$\{GUARDED_HISTORY_JEST_TEST_FILES\[@\]\}"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /require_jest_floor \\\n {4}"guarded-history PostgreSQL proof/
+  );
 });
 
 test('the school authorization topology has an isolated exact-migration PostgreSQL floor', () => {
@@ -330,10 +618,7 @@ test('the transport custody migration has a portable PGlite floor and an isolate
   );
   assert.match(financePostgresRunner, /BPA_TRANSPORT_POSTGRES_TEST_FLOOR=17/);
   assert.match(financePostgresRunner, /createdb[\s\S]*"\$BPA_TRANSPORT_POSTGRES_DATABASE"/);
-  assert.match(
-    financePostgresRunner,
-    /BPA_TRANSPORT_POSTGRES_URL="\$BPA_TRANSPORT_POSTGRES_URL"/
-  );
+  assert.match(financePostgresRunner, /BPA_TRANSPORT_POSTGRES_URL="\$BPA_TRANSPORT_POSTGRES_URL"/);
   const proof = readFileSync(
     new URL('../supabase/migrations/tests/bpa_transport.postgres.test.mjs', import.meta.url),
     'utf8'
@@ -356,14 +641,8 @@ test('the invitation re-issue PostgreSQL proof is floored by its owning runner (
     /INVITATION_REISSUE_JEST_TEST_FILE="src\/onboarding\/onboarding-invitation-reissue\.postgres\.integration\.spec\.ts"/
   );
   assert.match(financePostgresRunner, /INVITATION_REISSUE_JEST_TEST_FLOOR=1\b/);
-  assert.match(
-    financePostgresRunner,
-    /"backend\/\$INVITATION_REISSUE_JEST_TEST_FILE"/
-  );
-  assert.match(
-    financePostgresRunner,
-    /createdb[\s\S]*"\$INVITATION_REISSUE_POSTGRES_DATABASE"/
-  );
+  assert.match(financePostgresRunner, /"backend\/\$INVITATION_REISSUE_JEST_TEST_FILE"/);
+  assert.match(financePostgresRunner, /createdb[\s\S]*"\$INVITATION_REISSUE_POSTGRES_DATABASE"/);
   assert.match(
     financePostgresRunner,
     /BP_INVITATION_REISSUE_POSTGRES_URL="\$INVITATION_REISSUE_POSTGRES_URL"/
@@ -372,10 +651,7 @@ test('the invitation re-issue PostgreSQL proof is floored by its owning runner (
     financePostgresRunner,
     /require_jest_floor \\\s*\n\s*"invitation re-issue PostgreSQL proof \(INV-CONC-039\)"/
   );
-  assert.match(
-    financePostgresRunner,
-    /invitation re-issue Jest floor rejected a complete suite/
-  );
+  assert.match(financePostgresRunner, /invitation re-issue Jest floor rejected a complete suite/);
   const proof = readFileSync(
     new URL(
       '../backend/src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts',
@@ -385,6 +661,109 @@ test('the invitation re-issue PostgreSQL proof is floored by its owning runner (
   );
   assert.match(proof, /20261108121000_expire_legacy_pending_invitation_tokens\.sql/);
   assert.doesNotMatch(proof, /(?:test|describe|it)\.skip|(?:test|describe|it)\.only|SKIP:/);
+});
+
+test('the ledger headroom PostgreSQL proof is floored by its owning runner on the writer database (G4.4)', () => {
+  assert.match(
+    financePostgresRunner,
+    /LEDGER_HEADROOM_JEST_TEST_FILE="src\/finance-collection\/ledger\/ledger-headroom\.postgres\.integration\.spec\.ts"/
+  );
+  assert.match(financePostgresRunner, /LEDGER_HEADROOM_JEST_TEST_FLOOR=8\b/);
+  assert.match(financePostgresRunner, /"backend\/\$LEDGER_HEADROOM_JEST_TEST_FILE"/);
+  assert.match(
+    financePostgresRunner,
+    /R124_WRITER_POSTGRES_URL="\$WRITER_POSTGRES_URL"[\s\S]*--runTestsByPath "\$LEDGER_HEADROOM_JEST_TEST_FILE"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /require_jest_floor \\\s*\n\s*"ledger headroom PostgreSQL proof \(G4\.4\)"/
+  );
+  assert.match(financePostgresRunner, /ledger headroom Jest floor rejected a complete suite/);
+  const proof = readFileSync(
+    new URL(
+      '../backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  assert.match(proof, /brightpath_r124_lock_/);
+  assert.doesNotMatch(proof, /(?:test|describe|it)\.skip|(?:test|describe|it)\.only|SKIP:/);
+});
+
+test('the settlement custody-holder PostgreSQL proof is floored by gate 17 on its own owned database (INV-MONEY-371)', () => {
+  assert.match(financePostgresRunner, /SETTLEMENT_CUSTODY_POSTGRES_DATABASE="bp_job_sec119_proof"/);
+  assert.match(
+    financePostgresRunner,
+    /SETTLEMENT_CUSTODY_JEST_TEST_FILE="src\/finance-adjustments\/finance-settlement-custody-holder\.postgres\.integration\.spec\.ts"/
+  );
+  assert.match(financePostgresRunner, /SETTLEMENT_CUSTODY_JEST_TEST_FLOOR=19\b/);
+  assert.match(financePostgresRunner, /"backend\/\$SETTLEMENT_CUSTODY_JEST_TEST_FILE"/);
+  assert.match(
+    financePostgresRunner,
+    /-T "\$WRITER_POSTGRES_DATABASE" \\\n\s+"\$SETTLEMENT_CUSTODY_POSTGRES_DATABASE"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /SEC119_POSTGRES_URL="\$SETTLEMENT_CUSTODY_POSTGRES_URL" \\\n\s+DATABASE_URL="\$SETTLEMENT_CUSTODY_POSTGRES_URL" \\\n\s+DIRECT_URL="\$SETTLEMENT_CUSTODY_POSTGRES_URL"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /^ {4}--runTestsByPath "\$SETTLEMENT_CUSTODY_JEST_TEST_FILE" \\$/m
+  );
+  assert.match(
+    financePostgresRunner,
+    /require_jest_floor \\\s*\n\s*"settlement custody-holder PostgreSQL proof \(INV-MONEY-371\)"/
+  );
+  const proof = readFileSync(
+    new URL(
+      '../backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  assert.match(proof, /SEC-119 PostgreSQL harness admission/);
+  assert.doesNotMatch(proof, /(?:test|describe|it)\.(?:skip|only|todo)|SKIP:/);
+  const clause = invariantSpec.match(/### INV-MONEY-371 [\s\S]*?(?=\n### )/)?.[0] ?? '';
+  const enforcedBy = clause.slice(clause.indexOf('**Enforced by:**'));
+  assert.match(enforcedBy, /finance-settlement-custody-holder\.postgres\.integration\.spec\.ts/);
+  assert.match(enforcedBy, /unit admission test/);
+  assert.match(enforcedBy, /gate `\[17\]`/);
+  assert.match(enforcedBy, /run-r124-finance-postgres-regression\.sh/);
+});
+
+test('SEC-102 attendance audit-chain contention runs in gate 17 with whole-chain PostgreSQL and mandatory floors', () => {
+  const runner = readFileSync(new URL('./run-pg-effect-fences.mjs', import.meta.url), 'utf8');
+  const proof = readFileSync(
+    new URL(
+      '../backend/src/attendance/attendance-audit-chain.postgres.integration.spec.ts',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  assert.match(gates, /MIGRATION_GATE_OUT=\$\(bash scripts\/run-migration-regression-gate\.sh/);
+  assert.match(migrationRunner, /bash scripts\/run-r124-finance-postgres-regression\.sh/);
+  assert.match(financePostgresRunner, /if ! node scripts\/run-pg-effect-fences\.mjs; then/);
+  assert.match(
+    runner,
+    /const attendanceFile = 'src\/attendance\/attendance-audit-chain\.postgres\.integration\.spec\.ts'/
+  );
+  assert.match(runner, /const attendanceFloor = 2;/);
+  assert.match(runner, /const floor = 14;/);
+  assert.match(runner, /\[testFile, attendanceFile\]/);
+  assert.match(runner, /\.\.\.testFiles,/);
+  assert.match(
+    runner,
+    /attendanceRegression \? attendanceFloor : ledgerRegression \? ledgerFloor : floor/
+  );
+  assert.match(runner, /postgres:17-alpine/);
+  assert.match(runner, /\.filter\(\(path\) => path\.endsWith\('\.sql'\)\)/);
+  assert.match(runner, /await replayChain\(container, database, ddl\)/);
+  assert.match(runner, /'--volumes', container/);
+  assert.match(proof, /runAttendanceSerializableTransaction\(db, async \(tx\)/);
+  assert.match(proof, /await bothSnapshots\.ready/);
+  assert.match(proof, /return writeCommit\(db, tx,/);
+  assert.match(proof, /verifyTenantChain\(firstDb, ids\.tenant, 1n, 2n\)/);
+  assert.doesNotMatch(proof, /jest\.mock\(|(?:it|test|describe)\.(?:skip|only)\(/);
 });
 
 test('the full-schema PostgreSQL proof executes every high-risk production finance writer with an exact floor', () => {
@@ -440,7 +819,8 @@ test('the full-schema PostgreSQL proof executes every high-risk production finan
 });
 
 test('the loop-graph proof floor is ratcheted to its complete suite', () => {
-  assert.match(gates, /LOOP_GRAPH_TESTS" -lt 25/);
+  // Re-targeted 2026-12-18 (INV-VERIFY-223): the hand-rolled block became a node_test_floor call.
+  assert.match(gates, /node_test_floor 'loop-graph regression tests' scripts\/loop-graph\/graph\.test\.mjs 27\n\[ \$\? -ne 0 \] && fail=1/);
 });
 
 test('clean-checkout Dart gates generate every ignored part before compiling', () => {
@@ -492,6 +872,10 @@ function portalSecuritySection(source) {
 }
 
 function assertPortalSecurityLane(section) {
+  assert.match(
+    section,
+    /exec playwright test \\\s+apps\/portal\/e2e\/portal-session-custody\.spec\.ts \\\s+--config playwright\.session\.config\.ts --workers=2 --fail-on-flaky-tests/
+  );
   const build = section.indexOf('pnpm --filter @brightpath/portal build');
   const browser = section.search(
     /pnpm --filter @brightpath\/portal exec playwright test \\\s+--reporter=json --fail-on-flaky-tests/
@@ -509,7 +893,7 @@ function assertPortalSecurityLane(section) {
   );
   assert.doesNotMatch(section, /playwright test \\\s+e2e\//);
   assert.match(section, /security-spec-assertions\.check\.ts 9/);
-  assert.match(section, /verify-portal-security-report\.test\.mjs 14/);
+  assert.match(section, /verify-portal-security-report\.test\.mjs 21/);
   assert.match(section, /E2E_SERVE_BUILD=true/);
   assert.match(section, /APP_URL=http:\/\/127\.0\.0\.1:8080/);
   assert.match(section, /API_URL=http:\/\/127\.0\.0\.1:1\/api\/v1/);
@@ -535,6 +919,8 @@ function assertPortalSecurityLane(section) {
   assert.match(section, /PLAYWRIGHT_JSON_OUTPUT_FILE="\$PORTAL_SECURITY_REPORT"/);
   assert.match(section, /PORTAL_SECURITY_REPORT=\$\(mktemp /);
   assert.match(section, /PORTAL_SECURITY_BUILD_STATUS=\$\?/);
+  assert.match(section, /pnpm --filter @brightpath\/portal build 2>&1 &&\s+env -i/);
+  assert.match(section, /--config e2e\/fixtures\/selfhost-styles\/vite\.config\.ts/);
   assert.match(section, /if \[ "\$PORTAL_SECURITY_BUILD_STATUS" -ne 0 \]; then/);
   assert.match(section, /PORTAL_SECURITY_STATUS=\$\?/);
   assert.match(section, /PORTAL_SECURITY_VERIFY_STATUS=\$\?/);
@@ -565,6 +951,17 @@ test('portal security wiring proof rejects build and process-status mutations', 
   const section = portalSecuritySection(gates);
   for (const [label, mutant] of [
     ['fresh build removed', section.replace('pnpm --filter @brightpath/portal build', 'true')],
+    [
+      'style fixture build removed',
+      section.replace(
+        '--config e2e/fixtures/selfhost-styles/vite.config.ts',
+        '--config missing.ts'
+      ),
+    ],
+    [
+      'portal build failure masked by fixture success',
+      section.replace('build 2>&1 &&', 'build 2>&1;'),
+    ],
     [
       'build status forged',
       section.replace('PORTAL_SECURITY_BUILD_STATUS=$?', 'PORTAL_SECURITY_BUILD_STATUS=0'),
@@ -618,12 +1015,21 @@ test('portal security wiring proof rejects report and identity-proof mutations',
       'UNUSED_REPORT="$PORTAL_SECURITY_REPORT"',
     ],
     ['JSON reporter removed', '--reporter=json', '--reporter=line'],
-    ['flaky acceptance enabled', ' --fail-on-flaky-tests', ''],
+    [
+      'custody flaky acceptance enabled',
+      '--config playwright.session.config.ts --workers=2 --fail-on-flaky-tests',
+      '--config playwright.session.config.ts --workers=2',
+    ],
+    [
+      'full-suite flaky acceptance enabled',
+      '--reporter=json --fail-on-flaky-tests',
+      '--reporter=json',
+    ],
     ['runtime verifier removed', 'node scripts/verify-portal-security-report.mjs', 'node -e true'],
     [
       'verifier mutation suite removed',
-      'scripts/verify-portal-security-report.test.mjs 14',
-      'scripts/removed.test.mjs 14',
+      'scripts/verify-portal-security-report.test.mjs 21',
+      'scripts/removed.test.mjs 19',
     ],
     [
       'helper contract suite weakened',
@@ -647,11 +1053,14 @@ test('portal security Playwright serves the fresh build without server reuse', (
   assert.match(portalPlaywrightConfig, /forbidOnly: Boolean\(process\.env\.CI\)/);
   assert.match(
     portalPlaywrightConfig,
-    /baseURL: process\.env\.APP_URL \|\| 'http:\/\/localhost:8080'/
+    /baseURL: process\.env\.APP_URL \|\| `http:\/\/127\.0\.0\.1:\$\{localPort\}`/
   );
+  assert.match(portalPlaywrightConfig, /const localPort = Number\(process\.env\.E2E_PORT \|\| '8080'\)/);
+  assert.match(portalPlaywrightConfig, /!Number\.isInteger\(localPort\) \|\| localPort < 1 \|\| localPort > 65535/);
   assert.match(portalPlaywrightConfig, /process\.env\.E2E_SERVE_BUILD === 'true'/);
   assert.match(portalPlaywrightConfig, /command: productionBuildRequired/);
-  assert.match(portalPlaywrightConfig, /'pnpm preview --host 127\.0\.0\.1 --port 8080'/);
+  assert.match(portalPlaywrightConfig, /`pnpm preview --host 127\.0\.0\.1 --port \$\{localPort\} --strictPort`/);
+  assert.match(portalPlaywrightConfig, /port: localPort/);
   assert.match(
     portalPlaywrightConfig,
     /reuseExistingServer: !process\.env\.CI && !productionBuildRequired/
@@ -676,12 +1085,26 @@ test('portal full-suite wiring rejects production-mode and suite-narrowing mutat
   }
 });
 
+const custodyManifestTitles = [
+  'SEC-097 navigation mid-refresh keeps the successor cookie; true replay is refused',
+  'SEC-071 sign-out removes tenant residue from real browser storage',
+  'SEC-071 same-tab principal switch purges the previous onboarding draft before admission',
+];
+
 function assertPortalReportContract(verifier, manifest, config) {
   assert.equal(
-    manifest.match(/^  Object\.freeze\(\[/gm)?.length,
-    106,
-    'the exact portal E2E manifest must bind all 106 tests'
+    manifest.match(/^ {2}Object\.freeze\(\[/gm)?.length,
+    138,
+    'the exact portal E2E manifest must bind all 138 default-discovery tests, including the three custody cases (8937f32e7d); gate [71] owns the 12 selfhost cases'
   );
+  for (const title of custodyManifestTitles) {
+    assert.ok(
+      manifest.includes(
+        `  Object.freeze([\n    'portal-session-custody.spec.ts',\n    '${title}',\n    'pass',\n  ]),`
+      ),
+      `the exact custody identity and pass category must remain pinned: ${title}`
+    );
+  }
   assert.match(verifier, /import \{ EXPECTED_E2E_TESTS \} from '\.\/portal-e2e-manifest\.mjs'/);
   assert.match(
     verifier,
@@ -694,14 +1117,33 @@ function assertPortalReportContract(verifier, manifest, config) {
   assert.match(verifier, /report\.config\?\.failOnFlakyTests === true/);
   assert.match(verifier, /results\.length === 1/);
   assert.match(config, /retries: 0/);
+  assert.match(config, /outputDir: '\.\/test-results\/portal'/);
 }
 
 test('portal report verifier binds every identity, category, annotation, and one-attempt policy', () => {
   assertPortalReportContract(portalE2EReportVerifier, portalE2EManifest, portalPlaywrightConfig);
+  assert.match(
+    portalPlaywrightConfig,
+    /testIgnore: \['roles\/\*\*', 'selfhost-headers\.spec\.ts'\]/
+  );
+  const selfhost = gates.split('hr; echo "[71]')[1].split('hr; echo "[72]')[0];
+  assert.match(selfhost, /pnpm --filter @brightpath\/portal build/);
+  assert.match(
+    selfhost,
+    /--config playwright\.selfhost\.config\.ts --workers=2 --reporter=json --fail-on-flaky-tests/
+  );
+  assert.match(selfhost, /assert\.equal\(report\.stats\.expected, 12\)/);
+  assert.match(selfhost, /assert\.equal\(test\.results\.length, 1\)/);
+  assert.match(selfhost, /SELFHOST_BROWSER_STATUS" -ne 0.*SELFHOST_BROWSER_VERIFY_STATUS" -ne 0/);
 });
 
 test('portal report wiring rejects parser, manifest, category, and retry mutations', () => {
   const mutations = [
+    ...custodyManifestTitles.map((title) => [
+      portalE2EReportVerifier,
+      portalE2EManifest.replace(title, `${title} renamed`),
+      portalPlaywrightConfig,
+    ]),
     [
       portalE2EReportVerifier.replace(
         'exactKeys(fullKeys, expectedManifestKeys',
@@ -725,7 +1167,7 @@ test('portal report wiring rejects parser, manifest, category, and retry mutatio
     ],
     [
       portalE2EReportVerifier,
-      portalE2EManifest.replace(/^  Object\.freeze\(\[[^\n]+\),\n/m, ''),
+      portalE2EManifest.replace(/^ {2}Object\.freeze\(\[\n[\s\S]*?^ {2}\]\),\n/m, ''),
       portalPlaywrightConfig,
     ],
     [
@@ -733,8 +1175,21 @@ test('portal report wiring rejects parser, manifest, category, and retry mutatio
       portalE2EManifest,
       portalPlaywrightConfig.replace('retries: 0', 'retries: 1'),
     ],
+    [
+      portalE2EReportVerifier,
+      portalE2EManifest,
+      portalPlaywrightConfig.replace(
+        "outputDir: './test-results/portal'",
+        "outputDir: './test-results'"
+      ),
+    ],
   ];
   for (const [verifier, manifest, config] of mutations) {
+    assert.notDeepEqual(
+      [verifier, manifest, config],
+      [portalE2EReportVerifier, portalE2EManifest, portalPlaywrightConfig],
+      'each mutation must change the contract it is meant to challenge'
+    );
     assert.throws(() => assertPortalReportContract(verifier, manifest, config));
   }
 });
@@ -782,7 +1237,7 @@ test('the source-ignore audit covers every repository source root and anchored r
   ]) {
     assert.ok(gates.includes(root), `source-ignore audit omits ${root}`);
   }
-  assert.doesNotMatch(gates, /pattern\.startswith\(\(\"!\", \"\/\"\)\)/);
+  assert.doesNotMatch(gates, /pattern\.startswith\(\("!", "\/"\)\)/);
 });
 
 test('one-off and generated ignore rules are scoped to their intended roots', () => {
@@ -798,8 +1253,8 @@ test('one-off and generated ignore rules are scoped to their intended roots', ()
 test('there are no uncollected database assertion suites outside the migration runner', () => {
   let orphanSqlSuites = [];
   try {
-    orphanSqlSuites = readdirSync(new URL('../supabase/tests/', import.meta.url)).filter(
-      (name) => name.endsWith('.sql')
+    orphanSqlSuites = readdirSync(new URL('../supabase/tests/', import.meta.url)).filter((name) =>
+      name.endsWith('.sql')
     );
   } catch (error) {
     if (error?.code !== 'ENOENT') throw error;
@@ -818,9 +1273,18 @@ test('the transition CLI requires independent pins for every mutable authority',
   ]) {
     assert.ok(controlPlane.includes(`"${option}",`), `${option} is not a required CLI pin`);
   }
-  assert.match(controlPlane, /origin_correction\.add_argument\("--reconciliation-sha256", required=True\)/);
-  assert.match(controlPlane, /check_origin_correction\.add_argument\("--correction-sha256", required=True\)/);
-  assert.match(controlPlane, /check_origin_correction\.add_argument\("--reconciliation-sha256", required=True\)/);
+  assert.match(
+    controlPlane,
+    /origin_correction\.add_argument\("--reconciliation-sha256", required=True\)/
+  );
+  assert.match(
+    controlPlane,
+    /check_origin_correction\.add_argument\("--correction-sha256", required=True\)/
+  );
+  assert.match(
+    controlPlane,
+    /check_origin_correction\.add_argument\("--reconciliation-sha256", required=True\)/
+  );
 });
 
 test('the protocol launcher uses retained descriptors and a closed environment', () => {
@@ -868,12 +1332,55 @@ test('payment reversal DB binding and money-lock reproducers stay wired into the
     'utf8'
   );
   const bindingSource = readFileSync(
-    new URL('../supabase/migrations/tests/payment_reversal_source_money_binding.test.mjs', import.meta.url),
+    new URL(
+      '../supabase/migrations/tests/payment_reversal_source_money_binding.test.mjs',
+      import.meta.url
+    ),
     'utf8'
   );
   assert.match(migrationRunner, /supabase\/migrations\/tests\/payment_reversal_ledger\.test\.mjs/);
-  assert.match(migrationRunner, /supabase\/migrations\/tests\/payment_reversal_source_money_binding\.test\.mjs/);
+  assert.match(
+    migrationRunner,
+    /supabase\/migrations\/tests\/payment_reversal_source_money_binding\.test\.mjs/
+  );
   assert.match(ledgerSource, /BP-PAYMENT-REVERSAL-001/);
   assert.match(bindingSource, /BP-PAYMENT-REVERSAL-001/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=221/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1304/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1304/);
+});
+
+function assertListACapacityWiring(source) {
+  const start = source.indexOf('hr; echo "[71]');
+  const end = source.indexOf('hr; echo "[72]', start);
+  assert.ok(start >= 0 && end > start);
+  const section = source.slice(start, end);
+  assert.match(section, /deploy\/selfhost\/tests\/list-a-capacity\.test\.mjs\) ;;/);
+  assert.match(
+    section,
+    /node_test_floor 'list-A retained capacity and headroom \(INV-VERIFY-086\)' deploy\/selfhost\/tests\/list-a-capacity\.test\.mjs 10\n\[ \$\? -ne 0 \] && fail=1/
+  );
+}
+
+test('gate 71 runs all ten list-A capacity cases and propagates their status', () => {
+  assertListACapacityWiring(gates);
+});
+
+test('gate 71 capacity wiring rejects an inventory-only registration', () => {
+  const mutant = gates.replace(
+    "node_test_floor 'list-A retained capacity and headroom (INV-VERIFY-086)' deploy/selfhost/tests/list-a-capacity.test.mjs 10",
+    ''
+  );
+  assert.notEqual(mutant, gates);
+  assert.throws(() => assertListACapacityWiring(mutant));
+});
+
+test('gate 71 capacity wiring rejects a missing inventory entry or a reduced floor', () => {
+  for (const text of [
+    'deploy/selfhost/tests/list-a-capacity.test.mjs) ;;',
+    'deploy/selfhost/tests/list-a-capacity.test.mjs 10',
+  ]) {
+    const mutant = gates.replace(text, 'missing-capacity-registration');
+    assert.notEqual(mutant, gates);
+    assert.throws(() => assertListACapacityWiring(mutant));
+  }
 });

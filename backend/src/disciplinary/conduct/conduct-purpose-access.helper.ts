@@ -122,7 +122,10 @@ export function grantedSchoolLeaves(
       at,
     );
     if (decision.granted.length === 0) continue;
-    if (scope.tenantWide || scope.organizationIds.includes(grant.organizationId)) {
+    if (
+      scope.tenantWide ||
+      scope.organizationIds.includes(grant.organizationId)
+    ) {
       leaves.add(grant.organizationId);
     }
   }

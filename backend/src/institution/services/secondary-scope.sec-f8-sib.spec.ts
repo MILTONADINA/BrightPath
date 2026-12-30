@@ -256,7 +256,7 @@ describe('SEC-F8-SIB-3 staff writes to university applications are school-scoped
       ['teacher'],
     );
     expect(prisma.university_applications.update).toHaveBeenCalledWith({
-      where: { id: 'app-b' },
+      where: { id: 'app-b', tenant_id: 't1' },
       data: { status: 'accepted', notes: undefined },
     });
   });

@@ -16,10 +16,8 @@ part 'asset_stock_model_completeness_dto.g.dart';
 @BuiltValue()
 abstract class AssetStockModelCompletenessDto
     implements
-        Built<
-          AssetStockModelCompletenessDto,
-          AssetStockModelCompletenessDtoBuilder
-        > {
+        Built<AssetStockModelCompletenessDto,
+            AssetStockModelCompletenessDtoBuilder> {
   @BuiltValueField(wireName: r'returned')
   num get returned;
 
@@ -28,9 +26,9 @@ abstract class AssetStockModelCompletenessDto
 
   AssetStockModelCompletenessDto._();
 
-  factory AssetStockModelCompletenessDto([
-    void updates(AssetStockModelCompletenessDtoBuilder b),
-  ]) = _$AssetStockModelCompletenessDto;
+  factory AssetStockModelCompletenessDto(
+          [void updates(AssetStockModelCompletenessDtoBuilder b)]) =
+      _$AssetStockModelCompletenessDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelCompletenessDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$AssetStockModelCompletenessDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelCompletenessDto,
-    _$AssetStockModelCompletenessDto,
+    _$AssetStockModelCompletenessDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$AssetStockModelCompletenessDtoSerializer
     AssetStockModelCompletenessDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

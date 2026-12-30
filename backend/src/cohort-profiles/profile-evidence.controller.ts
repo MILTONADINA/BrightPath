@@ -11,6 +11,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
+import { localeEvidenceDraft } from './operator-draft.helper';
 import { ProfileBudgetsService } from './profile-budgets.service';
 import { ProfileLocaleAdmissionService } from './profile-locale-admission.service';
 import {
@@ -18,6 +19,10 @@ import {
   CohortProfilesLocaleParamDto,
   CohortProfilesRecordBudgetDto,
 } from './dto/cohort-profiles-evidence.dto';
+import {
+  ProfileLocaleAdmissionView,
+  ProfilePerformanceBudgetView,
+} from './dto/cohort-profiles-response.dto';
 
 type IdentityRequest = { user?: { sub?: string | null } };
 
@@ -28,7 +33,9 @@ type IdentityRequest = { user?: { sub?: string | null } };
 @ApiTags('Cohort Profiles')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'PROFILE.CAPABILITY.NOT_GRANTED' })
+@ApiForbiddenResponse({
+  description: 'PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED',
+})
 @Controller('profile')
 @UseGuards(SupabaseGuard)
 export class ProfileEvidenceController {
@@ -43,7 +50,11 @@ export class ProfileEvidenceController {
   @ApiOperation({
     summary: 'Record a measured performance budget (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, description: 'Recorded or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: ProfilePerformanceBudgetView,
+    description: 'Recorded or replayed',
+  })
   @ApiResponse({ status: 409, description: 'PROFILE.INTENT.CONFLICT' })
   @ApiResponse({
     status: 422,
@@ -54,7 +65,11 @@ export class ProfileEvidenceController {
     @Body() dto: CohortProfilesRecordBudgetDto,
   ) {
     const actorId = requestGrantPrincipalId(req);
-    await this.access.requirePlatform(actorId, 'profile.budget.record');
+    await this.access.requireOperatorWrite(
+      actorId,
+      'profile.budget.record',
+      req,
+    );
     return this.budgets.recordBudget(actorId, dto);
   }
 
@@ -64,7 +79,11 @@ export class ProfileEvidenceController {
     summary:
       'Admit a locale from complete journey evidence (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, description: 'Admitted or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: ProfileLocaleAdmissionView,
+    description: 'Admitted or replayed',
+  })
   @ApiResponse({ status: 409, description: 'PROFILE.INTENT.CONFLICT' })
   @ApiResponse({
     status: 422,
@@ -77,7 +96,12 @@ export class ProfileEvidenceController {
     @Body() dto: CohortProfilesLocaleAdmissionDto,
   ) {
     const actorId = requestGrantPrincipalId(req);
-    await this.access.requirePlatform(actorId, 'profile.locale.admit');
+    await this.access.requireApproval(
+      actorId,
+      'profile.locale.admit',
+      localeEvidenceDraft(params.locale, dto),
+      req,
+    );
     return this.locales.admitLocale(actorId, params.locale, dto);
   }
 }

@@ -30,8 +30,15 @@
  * (deny by default) until a spec row names the route and its authority.
  */
 import { DomainException, ErrorCode } from '../common/errors';
-import { decideEmergencyAction, type EmergencyActionRequest } from '../common/release-recovery/emergency-path.helper';
-import { releaseFailureRecord, type ReleaseFailureKind, type ReleaseFailureRecord } from '../common/release-recovery/failure-catalogue';
+import {
+  decideEmergencyAction,
+  type EmergencyActionRequest,
+} from '../common/release-recovery/emergency-path.helper';
+import {
+  releaseFailureRecord,
+  type ReleaseFailureKind,
+  type ReleaseFailureRecord,
+} from '../common/release-recovery/failure-catalogue';
 import {
   decideInitiatedPaymentRecovery,
   type PaymentRecoveryContext,
@@ -44,24 +51,43 @@ import {
   type LostActivationObservation,
   type LostActivationRequest,
 } from '../common/release-recovery/lost-activation.helper';
-import { planStagedRecovery, type StagedRecoveryOptions, type StagedRecoveryPlan } from '../common/release-recovery/staged-recovery.helper';
-import { SERVICE_PAUSED_USER_STATE, type ReleaseControlPlaneObservation, type ReleaseProfileRuntimeState } from '../common/release-recovery/release-recovery.types';
+import {
+  planStagedRecovery,
+  type StagedRecoveryOptions,
+  type StagedRecoveryPlan,
+} from '../common/release-recovery/staged-recovery.helper';
+import {
+  SERVICE_PAUSED_USER_STATE,
+  type ReleaseControlPlaneObservation,
+  type ReleaseProfileRuntimeState,
+} from '../common/release-recovery/release-recovery.types';
 
 /** One byte-identical message per registered code (O-53-4). */
-export const RELEASE_OPERATION_DISABLED_MESSAGE = 'This operation is not available.';
+export const RELEASE_OPERATION_DISABLED_MESSAGE =
+  'This operation is not available.';
 export const RELEASE_AUTHORITY_UNAVAILABLE_MESSAGE =
   'Service paused for this school. Please try again later.';
 
 /** The single registered disabled or unavailable response. */
-export function releaseRefusalException(authorityUnavailable: boolean): DomainException {
+export function releaseRefusalException(
+  authorityUnavailable: boolean,
+): DomainException {
   return authorityUnavailable
-    ? new DomainException(ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE, RELEASE_AUTHORITY_UNAVAILABLE_MESSAGE, {
-        retryable: true,
-        user_state: SERVICE_PAUSED_USER_STATE,
-      })
-    : new DomainException(ErrorCode.RELEASE_OPERATION_DISABLED, RELEASE_OPERATION_DISABLED_MESSAGE, {
-        retryable: false,
-      });
+    ? new DomainException(
+        ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE,
+        RELEASE_AUTHORITY_UNAVAILABLE_MESSAGE,
+        {
+          retryable: true,
+          user_state: SERVICE_PAUSED_USER_STATE,
+        },
+      )
+    : new DomainException(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
+        RELEASE_OPERATION_DISABLED_MESSAGE,
+        {
+          retryable: false,
+        },
+      );
 }
 
 /** Recovery facts the release control plane may report beside the profile. */
@@ -97,12 +123,21 @@ export function recoveryStateRefusal(
 ): CountryProfileRecoveryDenial | null {
   const pending = state.pendingTransition;
   if (pending) {
-    const resolution = reconcileLostActivationResponse(pending.request, pending.observation);
+    const resolution = reconcileLostActivationResponse(
+      pending.request,
+      pending.observation,
+    );
     if (resolution.outcome === 'INDETERMINATE') {
-      return { refusal: 'ACTIVATION_RESPONSE_INDETERMINATE', authority_unavailable: true };
+      return {
+        refusal: 'ACTIVATION_RESPONSE_INDETERMINATE',
+        authority_unavailable: true,
+      };
     }
     if (resolution.committed_state !== 'ENABLED') {
-      return { refusal: 'ACTIVATION_COMMITTED_NOT_ENABLED', authority_unavailable: false };
+      return {
+        refusal: 'ACTIVATION_COMMITTED_NOT_ENABLED',
+        authority_unavailable: false,
+      };
     }
   }
   const emergency = state.emergencyAction;
@@ -112,43 +147,52 @@ export function recoveryStateRefusal(
     // A passed review-by instant is refused by the emergency helper: the
     // narrowing stays in force (review required), so this fails closed too.
     if (!decision.accepted) {
-      return { refusal: 'EMERGENCY_ACTION_UNDECIDABLE', authority_unavailable: true };
+      return {
+        refusal: 'EMERGENCY_ACTION_UNDECIDABLE',
+        authority_unavailable: true,
+      };
     }
     if (!decision.remaining_operations.includes(operationId)) {
-      return { refusal: 'OPERATION_EMERGENCY_DISABLED', authority_unavailable: false };
+      return {
+        refusal: 'OPERATION_EMERGENCY_DISABLED',
+        authority_unavailable: false,
+      };
     }
   }
   return null;
 }
 
 /** Catalogued release failure for an admission refusal (detection + receipt). */
-const REFUSAL_FAILURES: Readonly<Record<string, ReleaseFailureKind>> = Object.freeze({
-  CONTROL_PLANE_UNKNOWN: 'CONTROL_PLANE_OUTAGE',
-  CONTROL_PLANE_UNREACHABLE: 'CONTROL_PLANE_OUTAGE',
-  ANTI_ROLLBACK_STATE_UNKNOWN: 'CONTROL_PLANE_OUTAGE',
-  RELEASE_PROFILE_SOURCE_ERROR: 'CONTROL_PLANE_OUTAGE',
-  PROFILE_NOT_ENABLED: 'SUSPENSION',
-  ACTIVATION_COMMITTED_NOT_ENABLED: 'SUSPENSION',
-  ACTIVATION_RESPONSE_INDETERMINATE: 'LOST_ACTIVATION_RESPONSE',
-  OPERATION_EMERGENCY_DISABLED: 'EMERGENCY_DISABLE',
-  EMERGENCY_ACTION_UNDECIDABLE: 'EMERGENCY_DISABLE',
-  OPERATION_NOT_IN_PROFILE: 'EMERGENCY_DISABLE',
-  SIGNATURE_INVALID: 'MANIFEST_OR_KEY_COMPROMISE',
-  SIGNER_REVOKED_OR_UNAUTHORIZED: 'MANIFEST_OR_KEY_COMPROMISE',
-  QUORUM_INSUFFICIENT: 'MANIFEST_OR_KEY_COMPROMISE',
-  CATALOGUE_DIGEST_MISMATCH: 'CORRUPT_CATALOGUE',
-  PROFILE_OPERATIONS_OUTSIDE_CATALOGUE: 'CORRUPT_CATALOGUE',
-  ARTIFACT_DIGEST_MISMATCH: 'PARTIAL_DEPLOYMENT',
-  ARTIFACT_MISSING_OR_MALFORMED: 'PARTIAL_DEPLOYMENT',
-  PROFILE_SCHEMA_INCOMPATIBLE: 'MIGRATION_FAILURE',
-  PROFILE_SEQUENCE_NOT_COMMITTED: 'CONFIGURATION_DRIFT',
-});
+const REFUSAL_FAILURES: Readonly<Record<string, ReleaseFailureKind>> =
+  Object.freeze({
+    CONTROL_PLANE_UNKNOWN: 'CONTROL_PLANE_OUTAGE',
+    CONTROL_PLANE_UNREACHABLE: 'CONTROL_PLANE_OUTAGE',
+    ANTI_ROLLBACK_STATE_UNKNOWN: 'CONTROL_PLANE_OUTAGE',
+    RELEASE_PROFILE_SOURCE_ERROR: 'CONTROL_PLANE_OUTAGE',
+    PROFILE_NOT_ENABLED: 'SUSPENSION',
+    ACTIVATION_COMMITTED_NOT_ENABLED: 'SUSPENSION',
+    ACTIVATION_RESPONSE_INDETERMINATE: 'LOST_ACTIVATION_RESPONSE',
+    OPERATION_EMERGENCY_DISABLED: 'EMERGENCY_DISABLE',
+    EMERGENCY_ACTION_UNDECIDABLE: 'EMERGENCY_DISABLE',
+    OPERATION_NOT_IN_PROFILE: 'EMERGENCY_DISABLE',
+    SIGNATURE_INVALID: 'MANIFEST_OR_KEY_COMPROMISE',
+    SIGNER_REVOKED_OR_UNAUTHORIZED: 'MANIFEST_OR_KEY_COMPROMISE',
+    QUORUM_INSUFFICIENT: 'MANIFEST_OR_KEY_COMPROMISE',
+    CATALOGUE_DIGEST_MISMATCH: 'CORRUPT_CATALOGUE',
+    PROFILE_OPERATIONS_OUTSIDE_CATALOGUE: 'CORRUPT_CATALOGUE',
+    ARTIFACT_DIGEST_MISMATCH: 'PARTIAL_DEPLOYMENT',
+    ARTIFACT_MISSING_OR_MALFORMED: 'PARTIAL_DEPLOYMENT',
+    PROFILE_SCHEMA_INCOMPATIBLE: 'MIGRATION_FAILURE',
+    PROFILE_SEQUENCE_NOT_COMMITTED: 'CONFIGURATION_DRIFT',
+  });
 
 /**
  * Missing, malformed, expired, rolled-back and unverifiable profiles share the
  * manifest-compromise recovery path (restore a compatible signed version).
  */
-export function releaseFailureForRefusal(refusal: string | null): ReleaseFailureRecord {
+export function releaseFailureForRefusal(
+  refusal: string | null,
+): ReleaseFailureRecord {
   return releaseFailureRecord(
     (refusal && REFUSAL_FAILURES[refusal]) || 'MANIFEST_OR_KEY_COMPROMISE',
   );
@@ -161,7 +205,8 @@ export function countryProfileAuthorityCondition(
   operationListed: boolean,
 ): ProfileAuthorityCondition {
   // Control-plane unavailability is never a healthy profile.
-  if (!controlPlane || controlPlane.status !== 'REACHABLE') return 'CONTROL_PLANE_UNAVAILABLE';
+  if (!controlPlane || controlPlane.status !== 'REACHABLE')
+    return 'CONTROL_PLANE_UNAVAILABLE';
   if (profileState === 'REVOKED') return 'PROFILE_REVOKED';
   if (profileState !== 'ENABLED') return 'PROFILE_SUSPENDED';
   if (!operationListed) return 'OPERATION_METADATA_REMOVED';
@@ -179,7 +224,10 @@ export function admitsInitiatedPaymentReconciliation(
   request: PaymentRecoveryRequest,
   context: PaymentRecoveryContext,
 ): boolean {
-  return decideInitiatedPaymentRecovery(request, context).outcome === 'RECONCILIATION_ALLOWED';
+  return (
+    decideInitiatedPaymentRecovery(request, context).outcome ===
+    'RECONCILIATION_ALLOWED'
+  );
 }
 
 /** Throws the registered disabled/unavailable response unless reconciliation is allowed. */
@@ -189,7 +237,9 @@ export function assertInitiatedPaymentReconciliation(
 ): Extract<PaymentRecoveryDecision, { outcome: 'RECONCILIATION_ALLOWED' }> {
   const decision = decideInitiatedPaymentRecovery(request, context);
   if (decision.outcome === 'RECONCILIATION_ALLOWED') return decision;
-  throw releaseRefusalException(context?.condition === 'CONTROL_PLANE_UNAVAILABLE');
+  throw releaseRefusalException(
+    context?.condition === 'CONTROL_PLANE_UNAVAILABLE',
+  );
 }
 
 /**
@@ -213,6 +263,8 @@ export function assertCountryProfileStagedRecovery(
 ): Extract<StagedRecoveryPlan, { accepted: true }> {
   const plan = planStagedRecovery(target, knownGood, options);
   if (plan.accepted) return plan;
-  const unavailable = plan.refusal === 'VERIFIER_NOT_CONFIGURED' || plan.refusal === 'VERIFIER_ERROR';
+  const unavailable =
+    plan.refusal === 'VERIFIER_NOT_CONFIGURED' ||
+    plan.refusal === 'VERIFIER_ERROR';
   throw releaseRefusalException(unavailable);
 }

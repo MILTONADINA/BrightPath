@@ -71,11 +71,6 @@ const wrap = (ui: React.ReactElement) =>
   );
 
 describe('UserGuideSection', () => {
-  it('renders UserGuideSection without crashing', () => {
-    const { container } = wrap(<UserGuideSection />);
-    expect(container).toBeTruthy();
-  });
-
   it('downloads the version-controlled guide without an Edge transport', async () => {
     downloadUserGuidePdf.mockResolvedValue(undefined);
     wrap(<UserGuideSection />);

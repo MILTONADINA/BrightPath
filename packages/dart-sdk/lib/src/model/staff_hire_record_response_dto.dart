@@ -107,7 +107,7 @@ abstract class StaffHireRecordResponseDto
   String? get emergencyContactRelationship;
 
   @BuiltValueField(wireName: r'hire_date')
-  DateTime get hireDate;
+  DateTime? get hireDate;
 
   @BuiltValueField(wireName: r'probation_end_date')
   DateTime? get probationEndDate;
@@ -172,9 +172,9 @@ abstract class StaffHireRecordResponseDto
 
   StaffHireRecordResponseDto._();
 
-  factory StaffHireRecordResponseDto([
-    void updates(StaffHireRecordResponseDtoBuilder b),
-  ]) = _$StaffHireRecordResponseDto;
+  factory StaffHireRecordResponseDto(
+          [void updates(StaffHireRecordResponseDtoBuilder b)]) =
+      _$StaffHireRecordResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffHireRecordResponseDtoBuilder b) => b;
@@ -189,7 +189,7 @@ class _$StaffHireRecordResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffHireRecordResponseDto,
-    _$StaffHireRecordResponseDto,
+    _$StaffHireRecordResponseDto
   ];
 
   @override
@@ -302,10 +302,12 @@ class _$StaffHireRecordResponseDtoSerializer
             specifiedType: const FullType.nullable(String),
           );
     yield r'hire_date';
-    yield serializers.serialize(
-      object.hireDate,
-      specifiedType: const FullType(DateTime),
-    );
+    yield object.hireDate == null
+        ? null
+        : serializers.serialize(
+            object.hireDate,
+            specifiedType: const FullType.nullable(DateTime),
+          );
     yield r'probation_end_date';
     yield object.probationEndDate == null
         ? null
@@ -352,8 +354,7 @@ class _$StaffHireRecordResponseDtoSerializer
         : serializers.serialize(
             object.qualifications,
             specifiedType: const FullType.nullable(
-              StaffHireRecordResponseDtoQualifications,
-            ),
+                StaffHireRecordResponseDtoQualifications),
           );
     yield r'tsc_number';
     yield object.tscNumber == null
@@ -448,11 +449,9 @@ class _$StaffHireRecordResponseDtoSerializer
     StaffHireRecordResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -597,8 +596,9 @@ class _$StaffHireRecordResponseDtoSerializer
         case r'hire_date':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
+          if (valueDes == null) continue;
           result.hireDate = valueDes;
           break;
         case r'probation_end_date':
@@ -652,8 +652,7 @@ class _$StaffHireRecordResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffHireRecordResponseDtoQualifications,
-            ),
+                StaffHireRecordResponseDtoQualifications),
           ) as StaffHireRecordResponseDtoQualifications?;
           if (valueDes == null) continue;
           result.qualifications.replace(valueDes);
@@ -755,9 +754,8 @@ class _$StaffHireRecordResponseDtoSerializer
         case r'access':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentRelationshipsStaffHireAccessDto,
-            ),
+            specifiedType:
+                const FullType(EmploymentRelationshipsStaffHireAccessDto),
           ) as EmploymentRelationshipsStaffHireAccessDto;
           result.access.replace(valueDes);
           break;

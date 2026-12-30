@@ -21,6 +21,7 @@
 import { backendApi } from './backendApi';
 import { getUser } from '@/lib/auth/authService';
 import { fetchAllNumberedRows, fetchAllRows } from './pagination';
+import { fetchAcademicYearRows } from './academic-list-pages';
 
 // ============================================================================
 // USER CONTEXT
@@ -154,10 +155,7 @@ export async function getAcademicYearByName(
 ): Promise<{ id: string } | null> {
   const needle = yearName.trim().toLowerCase();
   if (!needle) return null;
-  const { data } = await backendApi.get<Array<{ id: string; name: string }>>(
-    '/academic/years'
-  );
-  const rows = Array.isArray(data) ? data : [];
+  const rows = await fetchAcademicYearRows<{ id: string; name: string }>();
   const match = rows.find((y) => y.name.trim().toLowerCase() === needle);
   return match ? { id: match.id } : null;
 }

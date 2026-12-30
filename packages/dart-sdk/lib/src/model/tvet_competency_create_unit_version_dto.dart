@@ -28,10 +28,8 @@ part 'tvet_competency_create_unit_version_dto.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyCreateUnitVersionDto
     implements
-        Built<
-          TvetCompetencyCreateUnitVersionDto,
-          TvetCompetencyCreateUnitVersionDtoBuilder
-        > {
+        Built<TvetCompetencyCreateUnitVersionDto,
+            TvetCompetencyCreateUnitVersionDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -64,9 +62,9 @@ abstract class TvetCompetencyCreateUnitVersionDto
 
   TvetCompetencyCreateUnitVersionDto._();
 
-  factory TvetCompetencyCreateUnitVersionDto([
-    void updates(TvetCompetencyCreateUnitVersionDtoBuilder b),
-  ]) = _$TvetCompetencyCreateUnitVersionDto;
+  factory TvetCompetencyCreateUnitVersionDto(
+          [void updates(TvetCompetencyCreateUnitVersionDtoBuilder b)]) =
+      _$TvetCompetencyCreateUnitVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyCreateUnitVersionDtoBuilder b) => b;
@@ -81,7 +79,7 @@ class _$TvetCompetencyCreateUnitVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyCreateUnitVersionDto,
-    _$TvetCompetencyCreateUnitVersionDto,
+    _$TvetCompetencyCreateUnitVersionDto
   ];
 
   @override
@@ -120,17 +118,15 @@ class _$TvetCompetencyCreateUnitVersionDtoSerializer
     yield r'required_evidence';
     yield serializers.serialize(
       object.requiredEvidence,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TvetCompetencyEvidenceDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TvetCompetencyEvidenceDto)]),
     );
     if (object.hours != null) {
       yield r'hours';
       yield serializers.serialize(
         object.hours,
-        specifiedType: const FullType.nullable(BuiltList, [
-          FullType(TvetCompetencyHoursDto),
-        ]),
+        specifiedType: const FullType.nullable(
+            BuiltList, [FullType(TvetCompetencyHoursDto)]),
       );
     }
     if (object.provenance != null) {
@@ -155,11 +151,9 @@ class _$TvetCompetencyCreateUnitVersionDtoSerializer
     TvetCompetencyCreateUnitVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -212,18 +206,16 @@ class _$TvetCompetencyCreateUnitVersionDtoSerializer
         case r'required_evidence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TvetCompetencyEvidenceDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TvetCompetencyEvidenceDto)]),
           ) as BuiltList<TvetCompetencyEvidenceDto>;
           result.requiredEvidence.replace(valueDes);
           break;
         case r'hours':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(TvetCompetencyHoursDto),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltList, [FullType(TvetCompetencyHoursDto)]),
           ) as BuiltList<TvetCompetencyHoursDto>?;
           if (valueDes == null) continue;
           result.hours.replace(valueDes);

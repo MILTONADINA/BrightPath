@@ -38,6 +38,14 @@ export class InvitationRevokeService {
     invitationId: string,
     dto: Feature96InvitationRevokeDto,
   ): Promise<Feature96InvitationRevokeResponseDto> {
+    // CTO-IDEMPOTENCY-REJECT-001: even a stored outcome requires current
+    // visibility and delegation authority. Terminal state is checked AFTER replay.
+    const invitation = await loadRevocableInvitation(
+      this.prisma,
+      actor,
+      invitationId,
+    );
+    await assertActorMayRevoke(this.prisma, actor, invitation);
     const replay = await this.prisma.invitation_revocations.findFirst({
       where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
     });
@@ -49,21 +57,16 @@ export class InvitationRevokeService {
       ) {
         throw new ConflictException({
           code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
-          message:
-            'This intent id is already bound to a different revocation.',
+          message: 'This intent id is already bound to a different revocation.',
         });
       }
       return this.revoked(replay.invitation_id, replay.revoked_version);
     }
 
-    const invitation = await loadRevocableInvitation(
-      this.prisma,
-      actor,
-      invitationId,
-    );
-    await assertActorMayRevoke(this.prisma, actor, invitation);
-
-    if (invitation.status !== 'pending' || isExpiredInvitation(invitation, new Date())) {
+    if (
+      invitation.status !== 'pending' ||
+      isExpiredInvitation(invitation, new Date())
+    ) {
       const outcome: InvitationRevokeAuditOutcome = isExpiredInvitation(
         invitation,
         new Date(),

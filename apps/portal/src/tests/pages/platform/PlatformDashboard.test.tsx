@@ -189,11 +189,6 @@ describe('PlatformDashboard', () => {
     };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PlatformDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders measured health and labels unsupported adoption/performance signals as not monitored', () => {
     wrap(<PlatformDashboard />);
 

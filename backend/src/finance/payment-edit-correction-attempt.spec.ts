@@ -64,9 +64,14 @@ function build() {
     rows.filter((row) => row.decision?.decision === 'approved');
 
   const ledgerCorrections = {
-    findMany: jest.fn(async () =>
-      approved().map((row) => ({ amount_minor: row.amount_minor })),
-    ),
+    aggregate: jest.fn(async () => ({
+      _count: { _all: approved().length },
+      _sum: {
+        amount_minor: approved().length
+          ? approved().reduce((acc, row) => acc + row.amount_minor, 0n)
+          : null,
+      },
+    })),
     findFirst: jest.fn(
       async ({
         where,

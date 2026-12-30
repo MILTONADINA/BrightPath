@@ -20,10 +20,8 @@ part 'tertiary_progression_decision_page_view.g.dart';
 @BuiltValue()
 abstract class TertiaryProgressionDecisionPageView
     implements
-        Built<
-          TertiaryProgressionDecisionPageView,
-          TertiaryProgressionDecisionPageViewBuilder
-        > {
+        Built<TertiaryProgressionDecisionPageView,
+            TertiaryProgressionDecisionPageViewBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<TertiaryProgressionDecisionItemView> get data;
 
@@ -36,9 +34,9 @@ abstract class TertiaryProgressionDecisionPageView
 
   TertiaryProgressionDecisionPageView._();
 
-  factory TertiaryProgressionDecisionPageView([
-    void updates(TertiaryProgressionDecisionPageViewBuilder b),
-  ]) = _$TertiaryProgressionDecisionPageView;
+  factory TertiaryProgressionDecisionPageView(
+          [void updates(TertiaryProgressionDecisionPageViewBuilder b)]) =
+      _$TertiaryProgressionDecisionPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryProgressionDecisionPageViewBuilder b) => b;
@@ -53,7 +51,7 @@ class _$TertiaryProgressionDecisionPageViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryProgressionDecisionPageView,
-    _$TertiaryProgressionDecisionPageView,
+    _$TertiaryProgressionDecisionPageView
   ];
 
   @override
@@ -67,9 +65,8 @@ class _$TertiaryProgressionDecisionPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryProgressionDecisionItemView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryProgressionDecisionItemView)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -91,11 +88,9 @@ class _$TertiaryProgressionDecisionPageViewSerializer
     TertiaryProgressionDecisionPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -113,9 +108,8 @@ class _$TertiaryProgressionDecisionPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryProgressionDecisionItemView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryProgressionDecisionItemView)]),
           ) as BuiltList<TertiaryProgressionDecisionItemView>;
           result.data.replace(valueDes);
           break;

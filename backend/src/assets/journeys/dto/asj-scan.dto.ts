@@ -45,12 +45,19 @@ export class AssetJourneyScanItemDto {
   @IsUUID()
   assetId?: string;
 
-  @ApiProperty({ maxLength: 255, description: 'Barcode or tag: an identity hint only' })
+  @ApiProperty({
+    maxLength: 255,
+    description: 'Barcode or tag: an identity hint only',
+  })
   @IsString()
   @Length(1, 255)
   identityHint!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Custody version seen at capture' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Custody version seen at capture',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)

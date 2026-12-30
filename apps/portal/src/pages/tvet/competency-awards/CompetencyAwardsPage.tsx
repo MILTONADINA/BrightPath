@@ -33,7 +33,8 @@ import {
   describeCompetencyRefusal,
   useCompetencyOnline,
 } from '../competency-attempts/competency-copy';
-import { AwardDecisionHistory, latestDecisionId } from './AwardDecisionHistory';
+import { AwardDecisionHistory } from './AwardDecisionHistory';
+import { latestDecisionId } from './AwardDecisionHistory.helpers';
 import { AwardEligibilityPanel } from './AwardEligibilityPanel';
 import { RecordAwardDecisionDialog } from './RecordAwardDecisionDialog';
 

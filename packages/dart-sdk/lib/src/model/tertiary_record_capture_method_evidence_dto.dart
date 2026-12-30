@@ -23,10 +23,8 @@ part 'tertiary_record_capture_method_evidence_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRecordCaptureMethodEvidenceDto
     implements
-        Built<
-          TertiaryRecordCaptureMethodEvidenceDto,
-          TertiaryRecordCaptureMethodEvidenceDtoBuilder
-        > {
+        Built<TertiaryRecordCaptureMethodEvidenceDto,
+            TertiaryRecordCaptureMethodEvidenceDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -53,9 +51,9 @@ abstract class TertiaryRecordCaptureMethodEvidenceDto
 
   TertiaryRecordCaptureMethodEvidenceDto._();
 
-  factory TertiaryRecordCaptureMethodEvidenceDto([
-    void updates(TertiaryRecordCaptureMethodEvidenceDtoBuilder b),
-  ]) = _$TertiaryRecordCaptureMethodEvidenceDto;
+  factory TertiaryRecordCaptureMethodEvidenceDto(
+          [void updates(TertiaryRecordCaptureMethodEvidenceDtoBuilder b)]) =
+      _$TertiaryRecordCaptureMethodEvidenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRecordCaptureMethodEvidenceDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$TertiaryRecordCaptureMethodEvidenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRecordCaptureMethodEvidenceDto,
-    _$TertiaryRecordCaptureMethodEvidenceDto,
+    _$TertiaryRecordCaptureMethodEvidenceDto
   ];
 
   @override
@@ -90,8 +88,7 @@ class _$TertiaryRecordCaptureMethodEvidenceDtoSerializer
     yield serializers.serialize(
       object.evidenceKind,
       specifiedType: const FullType(
-        TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum,
-      ),
+          TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum),
     );
     yield r'measured';
     yield serializers.serialize(
@@ -101,10 +98,8 @@ class _$TertiaryRecordCaptureMethodEvidenceDtoSerializer
     yield r'measurement';
     yield serializers.serialize(
       object.measurement,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'evidence_ref';
     yield serializers.serialize(
@@ -129,11 +124,9 @@ class _$TertiaryRecordCaptureMethodEvidenceDtoSerializer
     TertiaryRecordCaptureMethodEvidenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -159,8 +152,7 @@ class _$TertiaryRecordCaptureMethodEvidenceDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum,
-            ),
+                TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum),
           ) as TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum;
           result.evidenceKind = valueDes;
           break;
@@ -174,10 +166,8 @@ class _$TertiaryRecordCaptureMethodEvidenceDtoSerializer
         case r'measurement':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.measurement.replace(valueDes);
           break;
@@ -234,57 +224,58 @@ class _$TertiaryRecordCaptureMethodEvidenceDtoSerializer
 class TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'cohort_prevalence')
   static const TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum
-  cohortPrevalence =
+      cohortPrevalence =
       _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum_cohortPrevalence;
   @BuiltValueEnumConst(wireName: r'coercion')
   static const TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum coercion =
       _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum_coercion;
   @BuiltValueEnumConst(wireName: r'false_accept_rate')
   static const TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum
-  falseAcceptRate =
+      falseAcceptRate =
       _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum_falseAcceptRate;
   @BuiltValueEnumConst(wireName: r'false_reject_rate')
   static const TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum
-  falseRejectRate =
+      falseRejectRate =
       _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum_falseRejectRate;
   @BuiltValueEnumConst(wireName: r'demographic_bias')
   static const TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum
-  demographicBias =
+      demographicBias =
       _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum_demographicBias;
   @BuiltValueEnumConst(wireName: r'accessible_fallback')
   static const TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum
-  accessibleFallback =
+      accessibleFallback =
       _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum_accessibleFallback;
   @BuiltValueEnumConst(wireName: r'hardware_lifecycle')
   static const TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum
-  hardwareLifecycle =
+      hardwareLifecycle =
       _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum_hardwareLifecycle;
   @BuiltValueEnumConst(wireName: r'support')
   static const TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum support =
       _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum_support;
   @BuiltValueEnumConst(wireName: r'offline_trust')
   static const TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum
-  offlineTrust =
+      offlineTrust =
       _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum_offlineTrust;
   @BuiltValueEnumConst(wireName: r'breach_recovery')
   static const TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum
-  breachRecovery =
+      breachRecovery =
       _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum_breachRecovery;
   @BuiltValueEnumConst(wireName: r'total_cost')
   static const TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum
-  totalCost =
+      totalCost =
       _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum_totalCost;
 
   static Serializer<TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum>
-  get serializer =>
-      _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnumSerializer;
+      get serializer =>
+          _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnumSerializer;
 
   const TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum>
-  get values => _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnumValues;
+      get values =>
+          _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnumValues;
   static TertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnum valueOf(
-    String name,
-  ) => _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnumValueOf(name);
+          String name) =>
+      _$tertiaryRecordCaptureMethodEvidenceDtoEvidenceKindEnumValueOf(name);
 }

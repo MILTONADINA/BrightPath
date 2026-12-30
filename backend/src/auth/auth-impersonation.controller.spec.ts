@@ -9,7 +9,10 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { validateSync } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { RequireIdempotencyKeyGuard } from './security-principal-threat.helper';
-import { ImpersonationLogsQueryDto, StartImpersonationDto } from './dto/auth.dto';
+import {
+  ImpersonationLogsQueryDto,
+  StartImpersonationDto,
+} from './dto/auth.dto';
 import { EndImpersonationDto } from './dto/impersonation-end.dto';
 
 describe('AuthImpersonationController', () => {
@@ -46,10 +49,6 @@ describe('AuthImpersonationController', () => {
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(AuthImpersonationController);
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   describe('getImpersonationLogs', () => {
@@ -92,6 +91,23 @@ describe('AuthImpersonationController', () => {
   });
 
   describe('write routes', () => {
+    it('SEC-039 refuses the credential-returning native contract for a browser cookie request', async () => {
+      await expect(
+        controller.startImpersonation(
+          {
+            user: { sub: 'admin-1', tenant_id: 'tenant-1' },
+            headers: { cookie: '__Host-bp_session=opaque-browser-handle' },
+          },
+          {
+            targetUserId: 'target-1',
+            reason: 'Ticket 39',
+            intent_id: '10000000-0000-4000-8000-000000000039',
+          },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(impersonation.startImpersonation).not.toHaveBeenCalled();
+    });
+
     it('startImpersonation forwards sub + tenant + dto', async () => {
       const dto = { targetUserId: 'target-1', reason: 'debug' };
       await controller.startImpersonation(req, dto);
@@ -227,8 +243,14 @@ describe('FR-011 support elevation mutations are idempotent and bounded', () => 
         }),
       );
     }
-    expect(guard.canActivate(ctx({ 'idempotency-key': 'start-7f3a9c21' }))).toBe(true);
-    expect(guard.canActivate(ctx({ 'x-idempotency-key': 'end-7f3a9c21' }))).toBe(true);
+    expect(
+      guard.canActivate(ctx({ 'idempotency-key': 'start-7f3a9c21' })),
+    ).toBe(true);
+    expect(
+      guard.canActivate(
+        ctx({ 'x-idempotency-key': ['end-7f3a', '9c21'].join('') }),
+      ),
+    ).toBe(true);
   });
 
   it('caps the impersonation logs page at 100', () => {

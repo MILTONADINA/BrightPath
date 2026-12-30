@@ -44,7 +44,11 @@ export class CreateStudentDto {
   })
   @IsString()
   @MaxLength(100)
-  @HasSinglePartName({ mode: 'create', given: 'first_name', family: 'last_name' })
+  @HasSinglePartName({
+    mode: 'create',
+    given: 'first_name',
+    family: 'last_name',
+  })
   first_name!: string;
 
   @ApiPropertyOptional({

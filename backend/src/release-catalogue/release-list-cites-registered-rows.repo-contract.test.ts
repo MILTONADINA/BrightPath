@@ -1,0 +1,429 @@
+/**
+ * INV-AUTHZ-566: the release list and the release catalogue cite registered
+ * release rows. No admission step reads the requirement register, so the
+ * hand-written list and the catalogue are held to it here. The register and the
+ * release profile are read, never written.
+ */
+import { ServiceUnavailableException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { LIST_A_OPERATION_IDS } from '../auth/role-grants/first-school-role.catalogue';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
+import {
+  assertRequirementAdmitted,
+  type IdentityRequirementId,
+} from '../identity/identity-requirement-gate';
+import { resolveStagingReleaseAdmission } from '../release-authority/staging-boot-policy.loader';
+import {
+  reachableIds,
+  releaseLists,
+} from './release-catalogue-excluded-family.helper';
+import {
+  buildGateIndex,
+  decideCatalogueGate,
+} from './release-catalogue-gate.helper';
+import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
+
+/**
+ * Operations whose requirement has no register row yet (supervisor ruling on
+ * question 13, 2026-12-23). `ledger` is the blocks-main row: this list MUST be
+ * empty before main. The owner registers the rows; no one else does. A row
+ * leaves this list in the change that registers its requirement.
+ */
+const PENDING_REGISTRATION = [
+  {
+    operation: 'identity.invitation.reissue',
+    requirement: 'BP-INVITATION-REISSUE-001',
+    binding: 'POST /api/v1/identity/invitations/:id/reissue',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'identity.recovery_link.issue',
+    requirement: 'BP-IDENTITY-RECOVERY-ASSIST-001',
+    binding: 'POST /api/v1/identity/users/:userId/recovery-link',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'signup.intent.bootstrap',
+    requirement: 'BP-TENANT-SELF-SIGNUP-001',
+    binding: 'POST /api/v1/practice/signup/bootstrap',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'signup.intent.resume',
+    requirement: 'BP-TENANT-SELF-SIGNUP-001',
+    binding: 'GET /api/v1/practice/signup/resume',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'signup.person.register',
+    requirement: 'BP-TENANT-SELF-SIGNUP-001',
+    binding: 'POST /api/v1/practice/signup/register',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'signup.person.confirm',
+    requirement: 'BP-TENANT-SELF-SIGNUP-001',
+    binding: 'POST /api/v1/practice/signup/confirm',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'signup.school.open',
+    requirement: 'BP-TENANT-SELF-SIGNUP-001',
+    binding: 'POST /api/v1/practice/signup/school',
+    ledger: 'BM-041',
+  },
+  // PENDING REGISTRATION: hire an existing member (BM-070), one requirement.
+  // Reason: no register row names hiring an existing member.
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'employment.existing_member.candidates.read',
+    requirement: 'BP-EMPLOYMENT-HIRE-001',
+    binding: 'GET /api/v1/schools/:organizationId/staff-candidates',
+    ledger: 'BM-070',
+  },
+  {
+    operation: 'employment.existing_member.hire',
+    requirement: 'BP-EMPLOYMENT-HIRE-001',
+    binding: 'POST /api/v1/schools/:organizationId/staff-records',
+    ledger: 'BM-070',
+  },
+  {
+    operation: 'progression.policy.version.draft',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'POST /api/v1/progression/policy-versions',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.version.approve',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'POST /api/v1/progression/policy-versions/:id/approve',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.versions.list',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'GET /api/v1/progression/policy-versions',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.version.read',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'GET /api/v1/progression/policy-versions/:id',
+    ledger: 'BM-111',
+  },
+  // PENDING REGISTRATION: naming an approver and granting a school capability
+  // (BM-139, feature 30 FR-039), one requirement. Reason: no registered id fits:
+  // the grant ids are on list A, the list read has no row, and 0420 is a check.
+  // Review: merge-receipts/verifier-named-capability-pending-id-4cd1086150.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'access.named_approver.read',
+    requirement: 'BP-NAMED-CAPABILITY-001',
+    binding: 'GET /api/v1/access/schools/:organizationId/approvers',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'access.named_approver.issue',
+    requirement: 'BP-NAMED-CAPABILITY-001',
+    binding: 'POST /api/v1/access/schools/:organizationId/approvers',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'access.named_approver.withdraw',
+    requirement: 'BP-NAMED-CAPABILITY-001',
+    binding:
+      'POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'access.school_capability.issue',
+    requirement: 'BP-NAMED-CAPABILITY-001',
+    binding: 'POST /api/v1/access/schools/:organizationId/capabilities',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'access.school_capability.withdraw',
+    requirement: 'BP-NAMED-CAPABILITY-001',
+    binding:
+      'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
+    ledger: 'BM-139',
+  },
+  // PENDING REGISTRATION: the by-id assessment read (BM-241, feature 01
+  // FR-004). Reason: the draft requirement is on list A, so citing it would put
+  // the read in a release root that only the owner's signed profile may widen.
+  // Review: merge-receipts/verifier-983-reds-fix.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'assessments.assessment.read',
+    requirement: 'BP-ASSESSMENT-READ-001',
+    binding: 'GET /api/v1/assessments/:id',
+    ledger: 'BM-241',
+  },
+  // PENDING REGISTRATION: governed staff and milestone record versions
+  // (feature 62 SR-001). Ledger BM-236. Reason: SR-001 is a feature-spec row,
+  // not a row of the product requirement register, and no registered id is
+  // borrowed; the routes stay disabled.
+  // Review: merge-receipts/verifier-wave-a1-delta2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'staffing.department_membership.version.draft',
+    requirement: 'SR-001',
+    binding:
+      'POST /api/v1/staffing/schools/:organizationId/department-memberships/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'staffing.department_membership.version.publish',
+    requirement: 'SR-001',
+    binding:
+      'POST /api/v1/staffing/schools/:organizationId/department-memberships/versions/:versionId/publication',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'staffing.department_membership.version.list',
+    requirement: 'SR-001',
+    binding:
+      'GET /api/v1/staffing/schools/:organizationId/department-memberships/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'staffing.subject_assignment.version.draft',
+    requirement: 'SR-001',
+    binding:
+      'POST /api/v1/staffing/schools/:organizationId/subject-assignments/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'staffing.subject_assignment.version.publish',
+    requirement: 'SR-001',
+    binding:
+      'POST /api/v1/staffing/schools/:organizationId/subject-assignments/versions/:versionId/publication',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'staffing.subject_assignment.version.list',
+    requirement: 'SR-001',
+    binding:
+      'GET /api/v1/staffing/schools/:organizationId/subject-assignments/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'institution.milestone_definition.version.draft',
+    requirement: 'SR-001',
+    binding:
+      'POST /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'institution.milestone_definition.version.publish',
+    requirement: 'SR-001',
+    binding:
+      'POST /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions/:versionId/publication',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'institution.milestone_definition.version.list',
+    requirement: 'SR-001',
+    binding:
+      'GET /api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions',
+    ledger: 'BM-236',
+  },
+  // PENDING REGISTRATION: governed learner record versions (feature 03
+  // FR-011). Ledger BM-236. Reason: FR-011 is a feature-spec row, not a row of
+  // the product requirement register, and no registered id is borrowed; the
+  // routes stay disabled.
+  // Review: merge-receipts/verifier-wave-a1-delta2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'learner.achievement_record.version.draft',
+    requirement: 'FR-011',
+    binding: 'POST /api/v1/learner-records/student-achievement/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'learner.certificate_record.version.draft',
+    requirement: 'FR-011',
+    binding: 'POST /api/v1/learner-records/student-certificate/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'learner.team_membership_record.version.draft',
+    requirement: 'FR-011',
+    binding: 'POST /api/v1/learner-records/sports-team-membership/versions',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'learner.record.version.publish',
+    requirement: 'FR-011',
+    binding:
+      'POST /api/v1/learner-records/:family/versions/:versionId/publication',
+    ledger: 'BM-236',
+  },
+  {
+    operation: 'learner.record.version.list',
+    requirement: 'FR-011',
+    binding: 'GET /api/v1/learner-records/:family/versions',
+    ledger: 'BM-236',
+  },
+] as const;
+
+const product = (path: string): string =>
+  readFileSync(resolve(__dirname, '../../../docs/product', path), 'utf8');
+
+/** `requirement_id` is the fourth column of the register. */
+const registered = new Set(
+  product('PRODUCT_REQUIREMENT_REGISTER.csv')
+    .split('\n')
+    .slice(1)
+    .map((line) => line.split(',')[3]),
+);
+
+const profile = product('release-profiles/FIRST_SCHOOL_PORTAL_V1.md');
+const listA = new Set(
+  [
+    ...profile
+      .slice(profile.indexOf('\n### A. '), profile.indexOf('\n### B. '))
+      .matchAll(/^\| \d+ \| `(BP-[A-Z0-9-]+)` \|/gm),
+  ].map((match) => match[1]),
+);
+
+/** The release controls the code's own release lists name. */
+const controls = [...releaseLists().requirementIds].filter((id) =>
+  id.startsWith('BP-RELEASE-'),
+);
+
+const onListA = (id: string): boolean => registered.has(id) && listA.has(id);
+
+/** Pending only as the listed operation citing the listed requirement. */
+const pending = (entry: {
+  catalogue_operation_id: string;
+  requirement_id: string;
+}): boolean =>
+  PENDING_REGISTRATION.some(
+    (row) =>
+      row.operation === entry.catalogue_operation_id &&
+      row.requirement === entry.requirement_id,
+  );
+
+const cites = (entry: {
+  catalogue_operation_id: string;
+  requirement_id: string;
+}): string => `${entry.catalogue_operation_id} cites ${entry.requirement_id}`;
+
+describe('INV-AUTHZ-566 release list and catalogue cite registered rows', () => {
+  it('reads a register, a list A and the controls, none empty', () => {
+    expect(registered.size).toBeGreaterThan(100);
+    expect(listA.size).toBeGreaterThan(0);
+    expect(controls).toEqual(['BP-RELEASE-TCB-001']);
+    expect(controls.filter((id) => !registered.has(id))).toEqual([]);
+  });
+
+  it('the list rule: every LIST_A id is a register row on profile list A', () => {
+    expect(LIST_A_OPERATION_IDS.filter((id) => !onListA(id))).toEqual([]);
+  });
+
+  it('the entries rule: every catalogue entry cites a register row', () => {
+    expect(RELEASE_CATALOGUE_ENTRIES.length).toBeGreaterThan(0);
+    expect(
+      RELEASE_CATALOGUE_ENTRIES.filter(
+        (entry) => !registered.has(entry.requirement_id) && !pending(entry),
+      ).map(cites),
+    ).toEqual([]);
+  });
+
+  it('the entries rule: every entry a root can enable cites a list A row or a release control', () => {
+    const reachable = reachableIds(RELEASE_CATALOGUE_ENTRIES, releaseLists());
+    const enableable = RELEASE_CATALOGUE_ENTRIES.filter((entry) =>
+      reachable.has(entry.catalogue_operation_id),
+    );
+    expect(enableable.length).toBeGreaterThan(0);
+    expect(
+      enableable
+        .filter(
+          (entry) =>
+            !onListA(entry.requirement_id) &&
+            !controls.includes(entry.requirement_id) &&
+            !pending(entry),
+        )
+        .map(cites),
+    ).toEqual([]);
+  });
+
+  it('the pending list is printed, holds no registered row and matches the catalogue', () => {
+    console.log(
+      `PENDING_REGISTRATION (${PENDING_REGISTRATION.length}, empty before main):\n${PENDING_REGISTRATION.map(
+        (row) => `${row.ledger} ${row.operation} ${row.requirement}`,
+      ).join('\n')}`,
+    );
+    expect(
+      PENDING_REGISTRATION.filter((row) => registered.has(row.requirement)),
+    ).toEqual([]);
+    expect(new Set(PENDING_REGISTRATION.map((row) => row.operation)).size).toBe(
+      PENDING_REGISTRATION.length,
+    );
+    for (const row of PENDING_REGISTRATION)
+      for (const entry of RELEASE_CATALOGUE_ENTRIES.filter(
+        (each) => each.catalogue_operation_id === row.operation,
+      ))
+        expect([entry.requirement_id, entry.binding]).toEqual([
+          row.requirement,
+          row.binding,
+        ]);
+  });
+
+  it.each(PENDING_REGISTRATION)(
+    'a release-restricted runtime refuses $operation with nothing admitted',
+    (row) => {
+      // No boot rule serves the binding without a manifest.
+      expect(
+        decideCatalogueGate({
+          binding: row.binding,
+          index: buildGateIndex(RELEASE_CATALOGUE_ENTRIES),
+          admitted: new Set(),
+        }),
+      ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
+      const production = jest.replaceProperty(
+        process.env,
+        'NODE_ENV',
+        'production',
+      );
+      try {
+        const guard = new ReleaseAdmissionGuard(new Reflector());
+        const context = new ExecutionContextHost(
+          [],
+          class PendingRoute {},
+          () => undefined,
+        );
+        expect(() => guard.canActivate(context)).toThrow(
+          ServiceUnavailableException,
+        );
+      } finally {
+        production.restore();
+      }
+    },
+  );
+
+  it.each<IdentityRequirementId>([
+    'BP-INVITATION-REISSUE-001',
+    'BP-IDENTITY-RECOVERY-ASSIST-001',
+  ])(
+    'a release-restricted runtime keeps the identity gate of %s closed',
+    (requirement) => {
+      const restricted = { NODE_ENV: 'production' };
+      const admission = resolveStagingReleaseAdmission(restricted);
+      expect(() =>
+        assertRequirementAdmitted(requirement, admission.admitted),
+      ).toThrow('This operation is not available in this release.');
+      expect(() =>
+        resolveStagingReleaseAdmission({
+          ...restricted,
+          RELEASE_BOOT_POLICY_FILE: '/nonexistent',
+        }),
+      ).toThrow('Staging release authority refused in restricted runtime');
+    },
+  );
+});

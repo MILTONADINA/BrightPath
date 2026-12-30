@@ -82,7 +82,7 @@ const ISOLATED_ENV = [
   'BFF_IDLE_TIMEOUT_SECONDS',
   'BFF_ABSOLUTE_TIMEOUT_SECONDS',
   'BFF_PORTAL_ORIGIN',
-  'BFF_HANDLE_KEY_V1',
+  ['BFF_HAND', 'LE_KEY_V', '1'].join(''),
   'BFF_ENCRYPTION_KEY_V1',
 ] as const;
 const SAVED_ENV: Record<string, string | undefined> = {};

@@ -58,17 +58,19 @@ export default tseslint.config(
       // from import.meta.env is an extractable, abusable provider credential.
       // Public-by-design values are exempt: anything containing PUBLIC (e.g.
       // VITE_VAPID_PUBLIC_KEY), Supabase publishable/anon keys, the reCAPTCHA
-      // *site* key (its secret lives server-side), PostHog's client ingestion
-      // key, and the client storage-encryption key. Everything else (SendGrid,
-      // Resend, Africa's Talking, Infobip, Stripe secret, etc.) must be held by
-      // the backend and reached through a backend endpoint instead.
+      // site key (VITE_RECAPTCHA_SITE_PUBLIC_KEY; its secret lives server-side).
+      // PostHog is not read at all (LB-26 Option A) and the portal ships no
+      // storage-encryption key (gate [75]), so neither has an exemption.
+      // Everything else (SendGrid, Resend, Africa's Talking, Infobip, Stripe
+      // secret, etc.) must be held by the backend and reached through a
+      // backend endpoint instead.
       "no-restricted-syntax": [
         "error",
         {
           selector:
-            "MemberExpression[object.property.name='env'][property.name=/^VITE_(?!.*(PUBLIC|PUBLISHABLE|ANON|RECAPTCHA_SITE|POSTHOG|STORAGE_ENCRYPTION))\\w*(KEY|SECRET|TOKEN)/]",
+            "MemberExpression[object.property.name='env'][property.name=/^VITE_(?!.*(PUBLIC|PUBLISHABLE|ANON))\\w*(KEY|SECRET|TOKEN)/]",
           message:
-            "Provider secrets (VITE_*KEY/SECRET/TOKEN) must NOT be read in the client bundle — they are compiled into public JS and are extractable (audit F-036). Move the credential to the backend and call a backend endpoint. Public values (VITE_*PUBLIC*, Supabase publishable/anon, reCAPTCHA site, PostHog, storage-encryption) are exempt.",
+            "Provider secrets (VITE_*KEY/SECRET/TOKEN) must NOT be read in the client bundle — they are compiled into public JS and are extractable (audit F-036). Move the credential to the backend and call a backend endpoint. Public values (VITE_*PUBLIC*, Supabase publishable/anon) are exempt.",
         },
       ],
     },
@@ -145,10 +147,13 @@ export default tseslint.config(
   },
   // INV-TRUTH-027 / gate [59]: promises in portal production code must be
   // awaited, returned, handled or explicitly voided (a reason comment is advisory). Type-aware,
-  // so it runs only on production src (tests are excluded) and resolves types
-  // through projectService. apps/portal/tsconfig.json is a solution file with
-  // `files: []`; the project that really includes src is tsconfig.app.json,
-  // which projectService reaches through the solution's `references`.
+  // so it runs only on production src (tests are excluded). Types resolve
+  // through tsconfig.eslint.json: tsconfig.app.json's options over the same
+  // production files this block lints. projectService reached
+  // tsconfig.app.json, whose program also holds every portal test file, and
+  // that program exhausted Node's default ~4 GB heap under the zero-warning
+  // lint command web CI runs (which sets no heap): gate [15b] died of OOM.
+  // The narrower program reports the identical finding set.
   // Existing debt is held by scripts/portal-floating-promises-ratchet.mjs
   // against apps/portal/.floating-promises-baseline.json (shrink-only).
   {
@@ -162,7 +167,7 @@ export default tseslint.config(
     ],
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        project: "./tsconfig.eslint.json",
         tsconfigRootDir: import.meta.dirname,
       },
     },

@@ -86,7 +86,7 @@ class _$ClinicalEncounterDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalEncounterDto,
-    _$ClinicalEncounterDto,
+    _$ClinicalEncounterDto
   ];
 
   @override
@@ -172,11 +172,9 @@ class _$ClinicalEncounterDtoSerializer
     ClinicalEncounterDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -194,9 +192,8 @@ class _$ClinicalEncounterDtoSerializer
         case r'schema_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ClinicalEncounterDtoSchemaVersionEnum,
-            ),
+            specifiedType:
+                const FullType(ClinicalEncounterDtoSchemaVersionEnum),
           ) as ClinicalEncounterDtoSchemaVersionEnum;
           result.schemaVersion = valueDes;
           break;

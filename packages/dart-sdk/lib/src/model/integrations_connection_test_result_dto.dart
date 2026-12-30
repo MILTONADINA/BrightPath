@@ -19,10 +19,8 @@ part 'integrations_connection_test_result_dto.g.dart';
 @BuiltValue()
 abstract class IntegrationsConnectionTestResultDto
     implements
-        Built<
-          IntegrationsConnectionTestResultDto,
-          IntegrationsConnectionTestResultDtoBuilder
-        > {
+        Built<IntegrationsConnectionTestResultDto,
+            IntegrationsConnectionTestResultDtoBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,9 +37,9 @@ abstract class IntegrationsConnectionTestResultDto
 
   IntegrationsConnectionTestResultDto._();
 
-  factory IntegrationsConnectionTestResultDto([
-    void updates(IntegrationsConnectionTestResultDtoBuilder b),
-  ]) = _$IntegrationsConnectionTestResultDto;
+  factory IntegrationsConnectionTestResultDto(
+          [void updates(IntegrationsConnectionTestResultDtoBuilder b)]) =
+      _$IntegrationsConnectionTestResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IntegrationsConnectionTestResultDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$IntegrationsConnectionTestResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     IntegrationsConnectionTestResultDto,
-    _$IntegrationsConnectionTestResultDto,
+    _$IntegrationsConnectionTestResultDto
   ];
 
   @override
@@ -91,8 +89,7 @@ class _$IntegrationsConnectionTestResultDtoSerializer
       yield serializers.serialize(
         object.providerStatus,
         specifiedType: const FullType.nullable(
-          IntegrationsConnectionTestResultDtoProviderStatusEnum,
-        ),
+            IntegrationsConnectionTestResultDtoProviderStatusEnum),
       );
     }
   }
@@ -103,11 +100,9 @@ class _$IntegrationsConnectionTestResultDtoSerializer
     IntegrationsConnectionTestResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -149,8 +144,7 @@ class _$IntegrationsConnectionTestResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              IntegrationsConnectionTestResultDtoProviderStatusEnum,
-            ),
+                IntegrationsConnectionTestResultDtoProviderStatusEnum),
           ) as IntegrationsConnectionTestResultDtoProviderStatusEnum?;
           if (valueDes == null) continue;
           result.providerStatus = valueDes;
@@ -193,19 +187,20 @@ class IntegrationsConnectionTestResultDtoProviderStatusEnum extends EnumClass {
   /// A test pass is never production ENABLED (FR-021)
   @BuiltValueEnumConst(wireName: r'LIVE_PENDING_RELEASE')
   static const IntegrationsConnectionTestResultDtoProviderStatusEnum
-  LIVE_PENDING_RELEASE =
+      LIVE_PENDING_RELEASE =
       _$integrationsConnectionTestResultDtoProviderStatusEnum_LIVE_PENDING_RELEASE;
 
   static Serializer<IntegrationsConnectionTestResultDtoProviderStatusEnum>
-  get serializer =>
-      _$integrationsConnectionTestResultDtoProviderStatusEnumSerializer;
+      get serializer =>
+          _$integrationsConnectionTestResultDtoProviderStatusEnumSerializer;
 
   const IntegrationsConnectionTestResultDtoProviderStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<IntegrationsConnectionTestResultDtoProviderStatusEnum>
-  get values => _$integrationsConnectionTestResultDtoProviderStatusEnumValues;
+      get values =>
+          _$integrationsConnectionTestResultDtoProviderStatusEnumValues;
   static IntegrationsConnectionTestResultDtoProviderStatusEnum valueOf(
-    String name,
-  ) => _$integrationsConnectionTestResultDtoProviderStatusEnumValueOf(name);
+          String name) =>
+      _$integrationsConnectionTestResultDtoProviderStatusEnumValueOf(name);
 }

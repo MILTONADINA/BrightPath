@@ -131,8 +131,7 @@ export const HIGH_INTEGRITY_AGGREGATES = [
   'payment',
   'correction',
 ] as const;
-export type HighIntegrityAggregate =
-  (typeof HIGH_INTEGRITY_AGGREGATES)[number];
+export type HighIntegrityAggregate = (typeof HIGH_INTEGRITY_AGGREGATES)[number];
 
 /** CorrectionVersion: append-only version linking the prior one. */
 export interface CorrectionVersion {

@@ -68,7 +68,9 @@ export const reviewerRequired = () =>
     'An approving review by a reviewer other than the proposer, with reviewer evidence, is required.',
   );
 
-export const staleBinding = (bindingClass: 'provider_account' | 'environment') =>
+export const staleBinding = (
+  bindingClass: 'provider_account' | 'environment',
+) =>
   new DomainException(
     ErrorCode.ICT_INTEGRATION_STALE_BINDING,
     'The provider account or environment no longer matches the reviewed binding.',

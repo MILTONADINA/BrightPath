@@ -37,9 +37,9 @@ abstract class AssetJourneyReservationDto
 
   AssetJourneyReservationDto._();
 
-  factory AssetJourneyReservationDto([
-    void updates(AssetJourneyReservationDtoBuilder b),
-  ]) = _$AssetJourneyReservationDto;
+  factory AssetJourneyReservationDto(
+          [void updates(AssetJourneyReservationDtoBuilder b)]) =
+      _$AssetJourneyReservationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyReservationDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$AssetJourneyReservationDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyReservationDto,
-    _$AssetJourneyReservationDto,
+    _$AssetJourneyReservationDto
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$AssetJourneyReservationDtoSerializer
     AssetJourneyReservationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

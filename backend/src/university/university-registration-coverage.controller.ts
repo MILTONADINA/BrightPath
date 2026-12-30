@@ -20,6 +20,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { ClassifyRegistrationCoverageDto } from './dto/tertiary-registration-coverage.dto';
 import { UniversityRegistrationCoverageService } from './university-registration-coverage.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityRegistrationCoverageView } from './dto/university-tertiary-registration-response.dto';
 
 const COVERAGE_ROLES = [
   UserRole.ADMIN,
@@ -49,7 +50,11 @@ export class UniversityRegistrationCoverageController {
     summary:
       'Classify registration coverage separately from timetable, attendance, progression and examination (control only, no effect)',
   })
-  @ApiResponse({ status: 200, description: 'Coverage classification returned' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityRegistrationCoverageView,
+    description: 'Coverage classification returned',
+  })
   @ApiResponse({ status: 400, description: 'Invalid proposal' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })

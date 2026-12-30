@@ -20,10 +20,8 @@ part 'roles_contexts_controller_create_role_context201_response.g.dart';
 @BuiltValue()
 abstract class RolesContextsControllerCreateRoleContext201Response
     implements
-        Built<
-          RolesContextsControllerCreateRoleContext201Response,
-          RolesContextsControllerCreateRoleContext201ResponseBuilder
-        > {
+        Built<RolesContextsControllerCreateRoleContext201Response,
+            RolesContextsControllerCreateRoleContext201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class RolesContextsControllerCreateRoleContext201Response
 
   RolesContextsControllerCreateRoleContext201Response._();
 
-  factory RolesContextsControllerCreateRoleContext201Response([
-    void updates(RolesContextsControllerCreateRoleContext201ResponseBuilder b),
-  ]) = _$RolesContextsControllerCreateRoleContext201Response;
+  factory RolesContextsControllerCreateRoleContext201Response(
+          [void updates(
+              RolesContextsControllerCreateRoleContext201ResponseBuilder b)]) =
+      _$RolesContextsControllerCreateRoleContext201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RolesContextsControllerCreateRoleContext201ResponseBuilder b,
-  ) => b;
+          RolesContextsControllerCreateRoleContext201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RolesContextsControllerCreateRoleContext201Response>
-  get serializer =>
-      _$RolesContextsControllerCreateRoleContext201ResponseSerializer();
+      get serializer =>
+          _$RolesContextsControllerCreateRoleContext201ResponseSerializer();
 }
 
 class _$RolesContextsControllerCreateRoleContext201ResponseSerializer
     implements
         PrimitiveSerializer<
-          RolesContextsControllerCreateRoleContext201Response
-        > {
+            RolesContextsControllerCreateRoleContext201Response> {
   @override
   final Iterable<Type> types = const [
     RolesContextsControllerCreateRoleContext201Response,
-    _$RolesContextsControllerCreateRoleContext201Response,
+    _$RolesContextsControllerCreateRoleContext201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$RolesContextsControllerCreateRoleContext201ResponseSerializer
     RolesContextsControllerCreateRoleContext201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

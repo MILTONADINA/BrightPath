@@ -23,10 +23,8 @@ part 'finance_update_fee_structure_dto.g.dart';
 @BuiltValue()
 abstract class FinanceUpdateFeeStructureDto
     implements
-        Built<
-          FinanceUpdateFeeStructureDto,
-          FinanceUpdateFeeStructureDtoBuilder
-        > {
+        Built<FinanceUpdateFeeStructureDto,
+            FinanceUpdateFeeStructureDtoBuilder> {
   /// Organization UUID; null makes the fee tenant-wide and requires tenant-wide ADMIN authority
   @BuiltValueField(wireName: r'organization_id')
   String? get organizationId;
@@ -65,9 +63,9 @@ abstract class FinanceUpdateFeeStructureDto
 
   FinanceUpdateFeeStructureDto._();
 
-  factory FinanceUpdateFeeStructureDto([
-    void updates(FinanceUpdateFeeStructureDtoBuilder b),
-  ]) = _$FinanceUpdateFeeStructureDto;
+  factory FinanceUpdateFeeStructureDto(
+          [void updates(FinanceUpdateFeeStructureDtoBuilder b)]) =
+      _$FinanceUpdateFeeStructureDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceUpdateFeeStructureDtoBuilder b) => b;
@@ -82,7 +80,7 @@ class _$FinanceUpdateFeeStructureDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceUpdateFeeStructureDto,
-    _$FinanceUpdateFeeStructureDto,
+    _$FinanceUpdateFeeStructureDto
   ];
 
   @override
@@ -164,11 +162,9 @@ class _$FinanceUpdateFeeStructureDtoSerializer
     FinanceUpdateFeeStructureDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

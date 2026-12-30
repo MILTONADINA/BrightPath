@@ -68,7 +68,9 @@ describe('account release recovery uncovered branches', () => {
       skipped: undefined,
     });
     expect(digest).toHaveLength(64);
-    expect(semanticDigest({ kept: 'yes', items: [1, null], when })).toBe(digest);
+    expect(semanticDigest({ kept: 'yes', items: [1, null], when })).toBe(
+      digest,
+    );
     expect(tenantHash(null)).toBe('none');
     expect(tenantHash(undefined)).toBe('none');
     expect(tenantHash('')).toBe('none');
@@ -89,7 +91,11 @@ describe('account release recovery state and exit edges', () => {
     });
     expect(verdict.allowed).toBe(false);
     expect(verdict.refusals).toEqual(
-      expect.arrayContaining(['STATE_NOT_ACTIVE', 'POLICY_ABSENT', 'NO_PERIOD_END']),
+      expect.arrayContaining([
+        'STATE_NOT_ACTIVE',
+        'POLICY_ABSENT',
+        'NO_PERIOD_END',
+      ]),
     );
   });
 

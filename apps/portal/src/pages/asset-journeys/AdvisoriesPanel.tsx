@@ -41,7 +41,7 @@ export default function AdvisoriesPanel({ organizationId }: Props) {
       return <Alert severity="info">Stock advisories are not enabled for your school.</Alert>;
     }
     return (
-      <Alert severity="error" action={<Button color="inherit" onClick={() => query.refetch()}>Retry</Button>}>
+      <Alert severity="error" action={<Button color="inherit" onClick={() => { void query.refetch(); }}>Retry</Button>}>
         Stock advisories could not load. {asjErrorMessage(query.error)}
       </Alert>
     );
@@ -79,7 +79,7 @@ export default function AdvisoriesPanel({ organizationId }: Props) {
         </Table>
       )}
       {query.hasNextPage && (
-        <Button onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage} sx={{ alignSelf: "flex-start" }}>
+        <Button onClick={() => { void query.fetchNextPage(); }} disabled={query.isFetchingNextPage} sx={{ alignSelf: "flex-start" }}>
           {query.isFetchingNextPage ? "Loading…" : "Load more advisories"}
         </Button>
       )}

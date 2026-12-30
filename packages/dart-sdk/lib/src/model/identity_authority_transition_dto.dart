@@ -17,10 +17,8 @@ part 'identity_authority_transition_dto.g.dart';
 @BuiltValue()
 abstract class IdentityAuthorityTransitionDto
     implements
-        Built<
-          IdentityAuthorityTransitionDto,
-          IdentityAuthorityTransitionDtoBuilder
-        > {
+        Built<IdentityAuthorityTransitionDto,
+            IdentityAuthorityTransitionDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -34,9 +32,9 @@ abstract class IdentityAuthorityTransitionDto
 
   IdentityAuthorityTransitionDto._();
 
-  factory IdentityAuthorityTransitionDto([
-    void updates(IdentityAuthorityTransitionDtoBuilder b),
-  ]) = _$IdentityAuthorityTransitionDto;
+  factory IdentityAuthorityTransitionDto(
+          [void updates(IdentityAuthorityTransitionDtoBuilder b)]) =
+      _$IdentityAuthorityTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityAuthorityTransitionDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$IdentityAuthorityTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityAuthorityTransitionDto,
-    _$IdentityAuthorityTransitionDto,
+    _$IdentityAuthorityTransitionDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$IdentityAuthorityTransitionDtoSerializer
     IdentityAuthorityTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

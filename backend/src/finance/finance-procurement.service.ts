@@ -1,6 +1,5 @@
 import {
   Injectable,
-  ForbiddenException,
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
@@ -31,6 +30,7 @@ import {
   listCompleteSuppliers,
   listRequisitionPage,
 } from './procurement-list.helper';
+import { financeForbidden } from './finance-refusal';
 
 /** Procurement: requisitions (CRUD-lite), purchase orders, suppliers, stats. */
 @Injectable()
@@ -65,7 +65,7 @@ export class FinanceProcurementService {
     actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const [organizationId, currency] = await Promise.all([
       resolveProcurementCreateOrganization(
         this.prisma,
@@ -92,7 +92,7 @@ export class FinanceProcurementService {
     actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     // Read the current status first to enforce the state machine (a bare
     // updateMany would let a terminal requisition be re-approved / reverted).
     const current = await this.prisma.purchase_requisitions.findFirst({
@@ -113,7 +113,7 @@ export class FinanceProcurementService {
     assertRequisitionTransition(from, dto.status);
     // R66: SoD — the requester must not approve their OWN requisition.
     if (dto.status === 'approved' && current.requested_by === userId)
-      throw new ForbiddenException('You cannot approve your own requisition');
+      throw financeForbidden('You cannot approve your own requisition');
     if (
       ['processing', 'completed'].includes(dto.status) &&
       (!current.approved_by || !current.approved_at)

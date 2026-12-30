@@ -75,7 +75,10 @@ export class FinanceObligationBatchController {
   })
   @ApiResponse({ status: 201, type: FinanceObligationBatchResponseDto })
   @ApiResponse({ status: 404, description: 'Version not found in scope' })
-  @ApiResponse({ status: 409, description: 'Intent reused for another request' })
+  @ApiResponse({
+    status: 409,
+    description: 'Intent reused for another request',
+  })
   @ApiResponse({
     status: 422,
     description: 'Unpublished version, unusable due rule or wrong term',
@@ -126,7 +129,8 @@ export class FinanceObligationBatchController {
 
   @Get(':id/items')
   @ApiOperation({
-    summary: 'List batch items (cursor, max 100); outcome=pending is unfinished',
+    summary:
+      'List batch items (cursor, max 100); outcome=pending is unfinished',
   })
   @ApiResponse({ status: 200, type: FinanceObligationItemPageDto })
   @ApiResponse({ status: 404, description: 'Batch not found in scope' })

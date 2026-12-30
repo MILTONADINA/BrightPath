@@ -63,7 +63,7 @@
 - **FR-005** (BP-RELEASE-MANIFEST-001): Manifest validation MUST reject missing or duplicate requirements, unknown dependencies, stale evidence or configuration, wrong artifact/environment/tenant, expired or revoked authority, bad or unknown signatures, downgrade or replay, partial activation, and an activation whose audit receipt cannot be retained; a lost response MUST reconcile to exactly the committed prior or new state without reapplying a transition.
 - **FR-006** (BP-RELEASE-MANIFEST-001): A profile missing jurisdiction, institution, locale, device, identity, provider or journey/data-owner bindings MUST NOT activate, and a manifest MUST NOT choose its own trusted root or bootstrap exceptions.
 - **FR-007** (BP-RELEASE-OPERATIONS-001): A closed, versioned operation catalogue MUST give every executable public, authentication/BFF, business HTTP, generic sync, file byte/control, export/download, event/push, scheduled/queue job, provider callback/outbound, reconciliation/recovery and release-control operation one immutable `catalogue_operation_id`, mapped to its artifact member, client versions, atomic requirement and acceptance criteria, scope rules, dependencies, data class, intent/idempotency/effect class, gates, audit policy, signals and recovery path.
-- **FR-008** (BP-RELEASE-OPERATIONS-001): Build and startup MUST fail closed on a missing, duplicate, unrecognized, cyclic, family-only or wrong-artifact mapping; a route, wildcard family, controller prefix, role, parent label or feature flag MUST NOT stand in for the catalogue, and an unlisted direct invocation MUST NOT inherit permission from a neighbouring route.
+- **FR-008** (BP-RELEASE-OPERATIONS-001): Build and startup MUST fail closed on a missing, duplicate, unrecognized, cyclic, family-only or wrong-artifact mapping, except that startup accepts the unrouted excluded-family entry that feature 13 FR-003 allows; a route, wildcard family, controller prefix, role, parent label or feature flag MUST NOT stand in for the catalogue, and an unlisted direct invocation MUST NOT inherit permission from a neighbouring route.
 - **FR-009** (BP-RELEASE-OPERATIONS-001): Each entry MUST declare purpose, resource scope, duty separation, projection and effect-time revalidation; a revoked entitlement, relationship, profile or provider gate after queueing MUST deny the delayed operation before its effect, while only an explicit least-privilege reconciliation path may resolve an already-initiated effect (for example a payment already begun).
 - **FR-010** (BP-RELEASE-OPERATIONS-001): The legacy generic table-sync routes (`POST /sync/:table`, `POST /sync/record/:table`, `PATCH`/`DELETE /sync/record/:table/:id`, `POST /sync/offline-pack`) MUST be replaced by typed catalogue operations and MUST be denied in any profile that does not enable them; the portal generic offline queue is retired (LB-18).
 - **FR-011** (BP-RELEASE-TCB-001): The minimal bootstrap/meta-control trusted computing base (schema validator, signature/key-registry reader, monotonic admission-state store, atomic activator, operation gate, exact-artifact identity probe, clock/effective-window source, durable audit and disable path) MUST be content-addressed and independently admitted by a boot policy that does not depend circularly on the manifest it is deciding.
@@ -71,6 +71,29 @@
 - **FR-013** (BP-RELEASE-TCB-001): If the key registry, clock, state store or audit receipt is unavailable or inconsistent, new activation MUST fail closed while already-initiated reconciliation and the approved containment path remain possible; an unknown key, insufficient quorum or older monotonic generation MUST deny activation.
 - **FR-014** (all four rows; `BP-GLOBAL-AC-013`): Register applicability differs per row and MUST be honoured: `BP-BLUEPRINT-0017-001` has `BP_GLOBAL_AC_001` to `012` `PENDING`; `BP-RELEASE-MANIFEST-001`, `BP-RELEASE-OPERATIONS-001` and `BP-RELEASE-TCB-001` have `BP_GLOBAL_AC_001` to `006`, `008` and `009` `PENDING` and `007`, `010`, `011`, `012`, `013` `APPLIES`. The `APPLIES` cells are binding now: AC-007 (minimised, redacted manifest and receipt data), AC-010 (mixed-version coexistence, rollback and feature-disable paths rehearsed against the real topology), AC-011 (signals with owner, threshold and runbook) and AC-012 (mutation proof; content-addressed production build). Each `PENDING` cell blocks activation of its row until the LB-06 review records `APPLIES` or `N/A:<decision-receipt-ref>`.
 - **FR-015** (BP-RELEASE-MANIFEST-001, BP-RELEASE-TCB-001): Release-control operations (manifest admission, activation, emergency disable, rollback) MUST be operator-only catalogue operations bound to the BFF session credential channel (ADR-007-A7), rate-limited on the shared `short` throttler tier, idempotent by `intent_id` with a `ZERO_OR_ONE` effect class, and audited atomically; the emergency disable MUST stay available when the throttler store, key registry or manifest store is unavailable (pre-admitted local policy).
+
+Amendment 4 continuation for FR-004/FR-011/FR-012 (signature pending):
+`backend/src/release-authority/boot-policy-v2.helper.ts` and its behavioural
+spec validate the separate v2 shape, exact route/operation/purpose table and
+bootstrap-baseline/contract digest pins under Amendment 4 points 6–8. They
+do not install v2, exempt a route or enable the bootstrap baseline. The
+production loader remains v1-only; runtime integration and the complete HTTP
+journey remain open. Source-bound continuation evidence is in
+`docs/evidence/release-control-runtime-20261208.md` (Finish-D). This note is
+not graph completion or activation evidence.
+
+P2 catalogue continuation (INV-AUTHZ-131): the existing catalogue gate checks
+both directions against source-enumerated mounted control routes and validates
+their literal purpose/extra-authority pairs. The five retained feature-39
+bindings are explicitly deny-only. Provisioning invokes its lifecycle purpose
+and re-reads its first-school/provisioning-grant condition before the handler.
+Neither catalogue membership nor that additional refusal installs v2, enables
+a profile, or proves the complete operation-bound first-school ceremony.
+Point 7 continuation: provisioning revalidates the operation/intent/input-bound
+lifecycle elevation in its aggregate transaction, atomically consumes/revokes
+it, and serializes the first-school test. The general lifecycle verifier does
+not honour a bound first-school proof. Unit HTTP and in-process storage proof
+do not establish the owner-installed v2 journey or production activation.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -105,7 +128,7 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 ## Success Criteria
 
 - **SC-001**: Every AC row of the four requirements has a passing anchor in all four implementation tasks (D2-D5).
-- **SC-002**: The catalogue is total over the bindings compiled into the release artifact: zero missing, duplicate, orphan, cyclic or unrecognized mappings (ADR-007-A2), proved by deleting one mapping per class and observing build failure.
+- **SC-002**: The catalogue is total over the bindings compiled into the release artifact: zero missing, duplicate, orphan, cyclic or unrecognized mappings (ADR-007-A2), other than the excluded-family case of feature 13 FR-003, proved by deleting one mapping per class and observing build failure.
 - **SC-003**: Every legacy generic sync route either maps to a typed catalogue operation or is denied in the first profile; zero accepted generic-table writes.
 - **SC-004**: Under TCB fault injection (each of 8 components removed, corrupted, denied, skewed, response-lost) zero product operations become reachable and the disable path succeeds every time.
 - **SC-005**: A revoked entitlement stops 100 percent of delayed/queued operations before effect in the replay suite, and an initiated payment remains reconcilable.
@@ -352,6 +375,13 @@ Swagger for the operation, preload and conflict routes; update `docs/architectur
 ---
 
 ## Blueprint Reconciliation
+
+Hosted build delivery: `INV-VERIFY-118` binds unsigned build evidence,
+owner-signed public release-root files and the runtime allow-list through
+`docs/deployment/HOSTED_BOOTSTRAP.md`;
+`scripts/hosted-release-shipping.test.mjs` exercises the compiled production
+loader and registered HTTP refusal. Unmapped cron/control-plane/provisioning
+paths stay findings; delivery does not enable them.
 
 BLUEPRINT.md spans: section 1.5 (offline surface contract, lines 238-254), section 2.11 (offline datasets and operation queue, lines 575-588), section 14.2 and the BP-RELEASE-* parents, with candidates BP-CAND-0017, 0020, 0129, 0137, 0141, 0247, 0321, 0334, 0336, 0356, 0360, 0384, 0385, 0386 (all `ACCEPTED`). Operation- and manifest-related ADR text: ADR-007 sections 1-10.
 

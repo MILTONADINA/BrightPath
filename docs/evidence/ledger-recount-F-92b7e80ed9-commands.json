@@ -1,0 +1,1191 @@
+{
+  "frozen_commit": "92b7e80ed9aad3771f339368d256555549dbd485",
+  "ancestry_exit_codes": {
+    "04991a1e63": "0",
+    "068c5e769d": "0",
+    "09112436ff": "0",
+    "096713255f": "0",
+    "0a749d9756": "0",
+    "0a7baa9069": "0",
+    "0e1b53198e": "0",
+    "0e50bf99f3": "0",
+    "10ec0c0831": "1",
+    "119c607a5a": "0",
+    "128cb006ad": "0",
+    "19eb202fc3": "0",
+    "1d5669d33b": "0",
+    "20261110124522": "128",
+    "20261206234500": "128",
+    "20261209073000": "128",
+    "22e1022736": "0",
+    "236dd0199e": "0",
+    "26c57ca883": "0",
+    "2b487570c3": "0",
+    "2b8dd55cd8": "0",
+    "2c5b79d040": "0",
+    "2db09ad901": "0",
+    "2db3a06c3b": "1",
+    "2e45658698": "0",
+    "305d2530a4": "0",
+    "31e7bc674e": "0",
+    "358602656c": "0",
+    "359b228091": "0",
+    "36043c8b9b": "0",
+    "36de6fa813": "0",
+    "3739fc9030": "0",
+    "388f37fcea": "0",
+    "3ed83c2763": "128",
+    "3f2a22a1df": "0",
+    "45fee8f3a8": "0",
+    "4f462b8410": "0",
+    "500838a621": "0",
+    "50991eadc7": "1",
+    "521312b738": "0",
+    "523eb2af0b": "0",
+    "53592eba9d": "0",
+    "53729fe36c": "0",
+    "5509ab533c": "0",
+    "57665f4c2a": "0",
+    "5a0bba113e": "0",
+    "6082bdfbf0": "0",
+    "673ef1026c": "0",
+    "69615f49a1": "0",
+    "69bbb4aab6": "0",
+    "6e61c97317": "0",
+    "707915b579": "0",
+    "71d8c08b5e": "0",
+    "724bc0bf35": "0",
+    "75ee849c96": "0",
+    "793dfc6ce0": "0",
+    "79a60f4229": "0",
+    "7ceaa10b69": "0",
+    "7f55ba8423": "0",
+    "7fe7e088e9": "0",
+    "824585b8c3": "0",
+    "852d3bb043": "0",
+    "85f0fa5987": "0",
+    "903d06f2c5": "0",
+    "90dd43859e": "0",
+    "91398a333e7a": "128",
+    "921ba4fafc": "0",
+    "97392d55e0": "0",
+    "9c1f24f24f": "0",
+    "a0314a3fe8": "0",
+    "a0748708c4": "1",
+    "a37cb19f08": "0",
+    "a4247c16ed": "0",
+    "a699a84053": "0",
+    "a764672677": "0",
+    "a8f581709b": "0",
+    "ae4e8042d1": "0",
+    "b017e38034": "1",
+    "b437e5ee53": "0",
+    "b6dd697093": "0",
+    "c24ab32b72": "0",
+    "c255d46d4a": "1",
+    "c2d559b36c": "0",
+    "c2d559b36c6cdb8754b0689ee3c0335967b2a2bb": "0",
+    "c8520af768": "0",
+    "c8613a5d0d": "0",
+    "c8d7abbdaa": "0",
+    "c8d7abbdaa57f8f2eb00afc5e5f2cc29d669ef52": "0",
+    "ce75f58dbe": "0",
+    "d211aeb826": "0",
+    "d3c8435e1e": "0",
+    "da1a4e4af1": "0",
+    "df09abb527": "0",
+    "e2d354b94c": "0",
+    "e410106b37": "1",
+    "e9e016bd38": "0",
+    "eb2ea61e07": "0",
+    "edd6667d49": "0",
+    "ef83cffeb9": "0",
+    "efa6e4ceef": "0",
+    "f2507e65b6": "1",
+    "f73af7f0df": "0",
+    "f916817126": "0",
+    "ff7bdd46c9": "0",
+    "f26552f430": "0",
+    "410c936532": "0",
+    "958cd0b252": "0",
+    "d8841a99e8": "0",
+    "740c8fa1ac": "0",
+    "7be2333376": "0",
+    "0b95afa426": "0",
+    "9682b0a1ea": "0",
+    "10cd62d8a9": "0",
+    "6c68fd875a": "0",
+    "8c98154aac": "0",
+    "c6f27d4b07": "0",
+    "26847996d4": "0",
+    "459cfcac5a": "0",
+    "bb7b58f06e": "0",
+    "d61159c0a3": "0",
+    "94c3e30a18": "0",
+    "666d96209c": "0",
+    "26ebf117ac": "0",
+    "0e0bbc1dae": "0",
+    "b6e6a067e1": "0",
+    "29997a22f5": "0",
+    "83301d7d83": "0",
+    "95402d08cd": "0",
+    "b282a70c78": "0",
+    "c9fc4dd112": "0",
+    "e1a35bc034": "0",
+    "17ad109eec": "0"
+  },
+  "historical_stage_containment_output": [
+    "RETEST 0a749d9756 CONTAINS 31e7bc674e EXIT=0",
+    "RETEST 0a749d9756 CONTAINS 793dfc6ce0 EXIT=0",
+    "RETEST 0a749d9756 CONTAINS 45fee8f3a8 EXIT=0",
+    "RETEST 0a749d9756 CONTAINS 75ee849c96 EXIT=0",
+    "RETEST 0a749d9756 CONTAINS a0314a3fe8 EXIT=0",
+    "RETEST 0a749d9756 CONTAINS 36de6fa813 EXIT=0",
+    "RETEST 0a749d9756 CONTAINS 04991a1e63 EXIT=0",
+    "RETEST 0a749d9756 CONTAINS 0e50bf99f3 EXIT=0",
+    "RETEST 0a749d9756 CONTAINS c8613a5d0d EXIT=0",
+    "RETEST 0a749d9756 CONTAINS 90dd43859e EXIT=0",
+    "RETEST 0a749d9756 CONTAINS 128cb006ad EXIT=0",
+    "RETEST 0a749d9756 CONTAINS 5509ab533c EXIT=0",
+    "RETEST 0a749d9756 CONTAINS d3c8435e1e EXIT=0",
+    "RETEST 0a749d9756 CONTAINS 0e1b53198e EXIT=0",
+    "RETEST 0a749d9756 CONTAINS b282a70c78 EXIT=0",
+    "RETEST 0a749d9756 CONTAINS e1a35bc034 EXIT=0",
+    "RETEST 0a749d9756 CONTAINS 53592eba9d EXIT=0",
+    "RETEST 2e45658698 CONTAINS a4247c16ed EXIT=0",
+    "RETEST 852d3bb043 CONTAINS 3f2a22a1df EXIT=0",
+    "RETEST 2b8dd55cd8 CONTAINS 824585b8c3 EXIT=0",
+    "RETEST 2b8dd55cd8 CONTAINS bb7b58f06e EXIT=0",
+    "RETEST 71d8c08b5e CONTAINS 69615f49a1 EXIT=0",
+    "RETEST 71d8c08b5e CONTAINS eb2ea61e07 EXIT=1"
+  ],
+  "runs": [
+    {
+      "command": "npx --no-install jest --runTestsByPath src/security/mfa-backup-code-hardening.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       13 passed, 13 total",
+        "SEC-001_JEST_EXIT=0"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/exact-identifier.attack.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       26 passed, 26 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/onboarding/onboarding-invitation-acceptance.confirmed-email.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       3 passed, 3 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/jwks-enforce-default.f4.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       11 passed, 11 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/sec-f5-enrolled-factor-mfa.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       10 passed, 10 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/auth-dev-registration.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       16 passed, 16 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/session-custody/login-budget-recovery.guard.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       7 passed, 7 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/cache/postgres-throttler.storage.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       18 passed, 18 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/exams/exams-controller-cross-school.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/exams/exams-sessions-cross-school.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       8 passed, 8 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/exams/exams-operations-cross-school.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       20 passed, 20 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/exams/exams-verifier-regressions.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       17 passed, 17 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/exams/exams-verifier-r3.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       17 passed, 17 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/misc/misc-staff-import-cross-school.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       21 passed, 21 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/search/search-school-scope.INV-AUTHZ-054.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       14 passed, 14 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/misc/misc-batch-operations.school-scope.INV-AUTHZ-054.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       11 passed, 11 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/staff/payroll/payroll-payee-injection.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       38 passed, 38 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/storage/storage-object-scope.INV-AUTHZ-055.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       58 passed, 58 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/queues/processors/import.processor.egress.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       4 passed, 4 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/admin/admin-test-data-registration.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       19 passed, 19 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/security/sec-018-totp-attempt-budget.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       6 passed, 6 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/staff/staff-core-create.attack.W2-01a.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       8 passed, 8 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/provisioning-ownership.attack.W2-03a.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       8 passed, 8 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/onboarding/feature96-FR-011.invitation-revoke-authority.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       11 passed, 11 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/financial/invoice-update.attack.W2-06a.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       31 passed, 31 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance/receipt-completion.attack.W2-07a.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       87 passed, 87 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/academic/grade-levels-null-school.attack.SEC-025.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       22 passed, 22 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance-adjustments/aid-awards.attack.W2-09a.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       16 passed, 16 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/financial/financial-mpesa-charge.attack.W2-08a.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       23 passed, 23 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/bff-error-catalogue.SEC-028.http.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       6 passed, 6 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/guards/rate-limit-retry.SEC-029.http.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       10 passed, 10 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/security-content/artex-body-cap-envelope.http.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       14 passed, 14 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/exams/exam-slot-group-root.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       12 passed, 12 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/security/b60-review-session-alias-opacity.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       7 passed, 7 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/security/b60-review-audit-read-school-scope.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       10 passed, 10 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance/b60-review-provider-query-deadline.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       4 passed, 4 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/onboarding/b60-review-invitation-reissue-replay.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       8 passed, 8 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       3 passed, 3 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/security/security.service.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       85 passed, 85 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/integrations/integrations-smtp-port.helper.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       8 passed, 8 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/integrations/integrations-messaging-test.service.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       45 passed, 45 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/exact-name.attack.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       8 passed, 8 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/files/usage/fr-006-file-attach.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       24 passed, 24 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       4 passed, 4 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance/finance-student-statement.ledger.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       4 passed, 4 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       35 passed, 35 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/session-custody/login-budget-abuse.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       19 passed, 19 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/session-custody/login-budget-account-ceiling.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       12 passed, 12 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth-ceremonies/mfa-ceremony.controller.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       4 passed, 4 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/guards/school-scoped-resource.guards.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       67 passed, 67 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/guards/machine-routes.http.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       90 passed, 90 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/school-object-opacity.http.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       2 passed, 2 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/named-school-opacity.SEC-069.http.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       11 passed, 11 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       2 passed, 2 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/security-signals/principal-budget-signal.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       7 passed, 7 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/teacher/teacher-parents.controller.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       5 passed, 5 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance/b65-review-provider-reservation-aid-headroom.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       4 passed, 4 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/boarding/b65-review-mess-bill-collection.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       5 passed, 5 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/record-boundaries/finance/b65-review-writeoff-aid-headroom.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       3 passed, 3 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance/finance-gateway-stripe.service.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       34 passed, 34 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance/finance-momo.service.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       33 passed, 33 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance/finance-gateway-payments.service.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       26 passed, 26 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance/bank-transfer.service.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       19 passed, 19 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance/reconciliation-multi-apply.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       12 passed, 12 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/web-ceremonies/ceremony-db-bounds.repo-contract.test.ts --maxWorkers=2 --config jest.repo-contract.config.js",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       11 passed, 11 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       7 passed, 7 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       8 passed, 8 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/provider-internal-transport.helper.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       7 passed, 7 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/gdpr/gdpr-consents-scope.SEC-089.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       18 passed, 18 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/settings/tenant-settings-kind.SEC-089.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       7 passed, 7 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/students/child-consent-policy-audit.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       5 passed, 5 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/US-75.5.factor-sibling-denial.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       7 passed, 7 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/release-authority/adr007-passthrough-bff.http.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       5 passed, 5 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/identity/identity-recovery-assist.service.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       36 passed, 36 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/release-authority/b76-patrol-scheduler-emergency-disable.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       5 passed, 5 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth-ceremonies/b76-patrol-count-ceilings.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       7 passed, 7 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/web-credentials/provider-edge-liveness.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       8 passed, 8 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/sec061-refresh-family.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       1 passed, 1 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/interceptors/response-primitives.SEC-050.http.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/web-ceremonies/ceremony-issue-limit.attack.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       20 passed, 20 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/session-custody/SEC-090.lockout-abuse.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       6 passed, 6 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth-ceremonies/SEC-091.subaddress-budget.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       14 passed, 14 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/security/SEC-092.lockout-visibility.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       2 passed, 2 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/security/security-lockouts.SEC-092.http.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       14 passed, 14 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/guards/sec-098-report-only.http.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       220 passed, 220 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/storage/sec-100-route-refusal.http.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       2 passed, 2 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/storage/sec-100-signed-url-policy.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       14 passed, 14 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/queues/processors/sec-101-report-export-policy.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       5 passed, 5 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/guards/app-throttler-page-load.SEC-104.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       9 passed, 9 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/role-grants/grant-review.GRANT-REV-F3-F5.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       20 passed, 20 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/role-grants/platform-principal-mirror.INV-AUTHZ-172.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       10 passed, 10 total"
+      ]
+    },
+    {
+      "command": "node --test --test-concurrency=1 deploy/selfhost/tests/provider-edge-budget.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "output_lines": [
+        "ℹ tests 6",
+        "ℹ suites 0",
+        "ℹ pass 6",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "command": "node --test --test-concurrency=1 scripts/selfhost-proxy-case.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "output_lines": [
+        "ℹ tests 5",
+        "ℹ suites 0",
+        "ℹ pass 5",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "command": "node --test --test-concurrency=1 scripts/portal-env-projection-patrol-b76.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "output_lines": [
+        "ℹ tests 7",
+        "ℹ suites 0",
+        "ℹ pass 7",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "command": "node --test --test-concurrency=1 scripts/portal-env-projection-canary.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "output_lines": [
+        "ℹ tests 14",
+        "ℹ suites 0",
+        "ℹ pass 14",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "command": "node --test --test-concurrency=1 scripts/agent-tool-config.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "output_lines": [
+        "ℹ tests 27",
+        "ℹ suites 0",
+        "ℹ pass 27",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance/momo-request-to-pay.helper.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       6 passed, 6 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth-ceremonies/fr-013-ceremony-values-row.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       1 passed, 1 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/audit/integrity/fr-002-audit-integrity.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       47 passed, 47 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/auth/browser-support-elevation.service.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       21 passed, 21 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/content/document-download-fr-011.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       9 passed, 9 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/queues/processors/report.processor.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       29 passed, 29 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/guards/app-throttler-aggregate.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       4 passed, 4 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/security-signals/enumeration-signal.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/communication/outbox/sec019-future-clock.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       4 passed, 4 total",
+        "SEC-019_JEST_EXIT=0"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance/provider-egress-refusal-deadline.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       3 passed, 3 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/common/provider-http-deadline.helper.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       4 passed, 4 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/finance/momo-request-deadline.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       4 passed, 4 total"
+      ]
+    },
+    {
+      "command": "npx --no-install jest --runTestsByPath src/search/malformed-input.SEC-049.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "output_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       89 passed, 89 total"
+      ]
+    },
+    {
+      "command": "npx --no-install vitest run --maxWorkers=2 src/lib/web-session/navigation-refresh.test.ts src/lib/web-session/private-storage-coverage.test.ts src/lib/web-session/fr-018-revocation-purge.test.ts src/tests/security/env-projection.test.ts",
+      "cwd": "apps/portal",
+      "exit_code": 0,
+      "output_lines": [
+        " Test Files  4 passed (4)",
+        "      Tests  75 passed (75)"
+      ]
+    },
+    {
+      "command": "npx --no-install vitest run --maxWorkers=2 src/tests/security/support-elevation-custody.SEC-039.test.ts src/tests/lib/user-guide-pdf.test.ts src/tests/lib/pdf/pdf-generator.test.ts",
+      "cwd": "apps/portal",
+      "exit_code": 0,
+      "output_lines": [
+        " Test Files  3 passed (3)",
+        "      Tests  31 passed (31)"
+      ]
+    }
+  ],
+  "scope": "Only targeted Jest/Vitest/Node executions. No full-suite, canonical receipt, Docker, network scanner, migration apply, owner action, or new staging retest claim."
+}

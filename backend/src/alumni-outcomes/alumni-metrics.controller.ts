@@ -43,6 +43,7 @@ import {
   AlumniOutcomesMetricReadDto,
   AlumniOutcomesMetricWithdrawnDto,
 } from './dto/alumni-outcomes-response.dto';
+import { AlumniOutcomesMetricActivatedDto } from './dto/alumni-outcomes-command-response.dto';
 
 const ROW = 'BP-BLUEPRINT-0726-001' as const;
 
@@ -59,8 +60,14 @@ export class AlumniMetricsController {
   @Post()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_ACTIVATE })
-  @ApiOperation({ summary: 'Activate a metric definition (FR-001); every element required' })
-  @ApiResponse({ status: 201, description: 'Metric active' })
+  @ApiOperation({
+    summary: 'Activate a metric definition (FR-001); every element required',
+  })
+  @ApiResponse({
+    status: 201,
+    type: AlumniOutcomesMetricActivatedDto,
+    description: 'Metric active',
+  })
   activate(
     @Body() dto: AlumniOutcomesActivateMetricDto,
     @Req() req: RoleScopedRequest,
@@ -72,7 +79,10 @@ export class AlumniMetricsController {
   @Get(':metricId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_READ })
-  @ApiOperation({ summary: 'Read one metric with completeness label (NOT_MEASURED when unsupported)' })
+  @ApiOperation({
+    summary:
+      'Read one metric with completeness label (NOT_MEASURED when unsupported)',
+  })
   @ApiParam({ name: 'metricId', format: 'uuid' })
   @ApiOkResponse({ type: AlumniOutcomesMetricReadDto })
   read(
@@ -87,7 +97,10 @@ export class AlumniMetricsController {
   @Post(':metricId/withdraw')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_WITHDRAW })
-  @ApiOperation({ summary: 'Withdraw an unsupported claim after correction (revocation, not edit)' })
+  @ApiOperation({
+    summary:
+      'Withdraw an unsupported claim after correction (revocation, not edit)',
+  })
   @ApiParam({ name: 'metricId', format: 'uuid' })
   @ApiCreatedResponse({ type: AlumniOutcomesMetricWithdrawnDto })
   withdraw(

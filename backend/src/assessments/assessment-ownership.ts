@@ -64,6 +64,11 @@ function isTenantWideAssessmentRole(roles?: string[]): boolean {
 export interface AssessmentCaller {
   userId: string;
   roles?: string[];
+  /**
+   * Set by the route when `userId` is an impersonated user: a grade review
+   * edge then refuses rather than read that user's grants.
+   */
+  impersonated?: boolean;
 }
 
 /**

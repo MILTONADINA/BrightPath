@@ -8,6 +8,8 @@ describe('SecuritySessionsService per-token revocation', () => {
       findFirst: jest.Mock;
       updateMany: jest.Mock;
     };
+    $executeRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
   let service: SecuritySessionsService;
 
@@ -28,6 +30,9 @@ describe('SecuritySessionsService per-token revocation', () => {
           }),
         updateMany: jest.fn().mockResolvedValue({ count: 2 }),
       },
+      // ADR-012 F18: the end and its custody row share one transaction.
+      $executeRaw: jest.fn().mockResolvedValue(0),
+      $transaction: jest.fn((work: (tx: unknown) => unknown) => work(prisma)),
     };
     service = new SecuritySessionsService(prisma as unknown as PrismaService);
   });

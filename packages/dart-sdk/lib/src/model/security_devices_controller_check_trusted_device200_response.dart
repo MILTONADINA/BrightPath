@@ -20,10 +20,8 @@ part 'security_devices_controller_check_trusted_device200_response.g.dart';
 @BuiltValue()
 abstract class SecurityDevicesControllerCheckTrustedDevice200Response
     implements
-        Built<
-          SecurityDevicesControllerCheckTrustedDevice200Response,
-          SecurityDevicesControllerCheckTrustedDevice200ResponseBuilder
-        > {
+        Built<SecurityDevicesControllerCheckTrustedDevice200Response,
+            SecurityDevicesControllerCheckTrustedDevice200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class SecurityDevicesControllerCheckTrustedDevice200Response
 
   SecurityDevicesControllerCheckTrustedDevice200Response._();
 
-  factory SecurityDevicesControllerCheckTrustedDevice200Response([
-    void updates(
-      SecurityDevicesControllerCheckTrustedDevice200ResponseBuilder b,
-    ),
-  ]) = _$SecurityDevicesControllerCheckTrustedDevice200Response;
+  factory SecurityDevicesControllerCheckTrustedDevice200Response(
+      [void updates(
+          SecurityDevicesControllerCheckTrustedDevice200ResponseBuilder
+              b)]) = _$SecurityDevicesControllerCheckTrustedDevice200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityDevicesControllerCheckTrustedDevice200ResponseBuilder b,
-  ) => b;
+          SecurityDevicesControllerCheckTrustedDevice200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityDevicesControllerCheckTrustedDevice200Response>
-  get serializer =>
-      _$SecurityDevicesControllerCheckTrustedDevice200ResponseSerializer();
+      get serializer =>
+          _$SecurityDevicesControllerCheckTrustedDevice200ResponseSerializer();
 }
 
 class _$SecurityDevicesControllerCheckTrustedDevice200ResponseSerializer
     implements
         PrimitiveSerializer<
-          SecurityDevicesControllerCheckTrustedDevice200Response
-        > {
+            SecurityDevicesControllerCheckTrustedDevice200Response> {
   @override
   final Iterable<Type> types = const [
     SecurityDevicesControllerCheckTrustedDevice200Response,
-    _$SecurityDevicesControllerCheckTrustedDevice200Response,
+    _$SecurityDevicesControllerCheckTrustedDevice200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$SecurityDevicesControllerCheckTrustedDevice200ResponseSerializer
     SecurityDevicesControllerCheckTrustedDevice200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$SecurityDevicesControllerCheckTrustedDevice200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required SecurityDevicesControllerCheckTrustedDevice200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$SecurityDevicesControllerCheckTrustedDevice200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SecurityKeysTrustedDeviceCheckResultDto,
-            ),
+            specifiedType:
+                const FullType(SecurityKeysTrustedDeviceCheckResultDto),
           ) as SecurityKeysTrustedDeviceCheckResultDto;
           result.data.replace(valueDes);
           break;

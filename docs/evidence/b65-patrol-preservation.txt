@@ -1,0 +1,13 @@
+cwd: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend
+command: env -i PATH="$PATH" HOME="$HOME" TMPDIR="$TMPDIR" NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules pnpm exec jest --maxWorkers=3 --no-cache --runTestsByPath src/boarding/mess-bill-payment-state.spec.ts src/boarding/dto/boarding-dto-bounds.spec.ts src/record-boundaries/finance/finance-writeoff-headroom.cov.spec.ts src/finance/provider-operation-reservation.helper.cov.spec.ts
+exit_code: 0
+PASS src/boarding/mess-bill-payment-state.spec.ts
+PASS src/record-boundaries/finance/finance-writeoff-headroom.cov.spec.ts
+PASS src/finance/provider-operation-reservation.helper.cov.spec.ts
+PASS src/boarding/dto/boarding-dto-bounds.spec.ts (5.916 s)
+
+Test Suites: 4 passed, 4 total
+Tests:       50 passed, 50 total
+Snapshots:   0 total
+Time:        8.779 s
+Ran all test suites within paths "src/boarding/mess-bill-payment-state.spec.ts", "src/boarding/dto/boarding-dto-bounds.spec.ts", "src/record-boundaries/finance/finance-writeoff-headroom.cov.spec.ts", "src/finance/provider-operation-reservation.helper.cov.spec.ts".

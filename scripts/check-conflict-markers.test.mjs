@@ -1,4 +1,13 @@
 import assert from 'node:assert/strict';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 conflict disk fixture rejects a marker and restores', (t) => {
+  fixtureRestoreProof(t, 'conflict-markers', triple, 'plain text\n',
+    (source) => {
+      const finding = findConflictMarker(source);
+      return finding === null ? [] : [finding];
+    });
+});
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

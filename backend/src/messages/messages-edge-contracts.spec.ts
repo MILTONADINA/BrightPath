@@ -110,7 +110,7 @@ describe('message attachment and query edges', () => {
     await expect(
       durableMessageAttachments(
         {} as PrismaService,
-        'not a URL',
+        { attachmentUrl: 'not a URL' },
         'client-message-1',
         'tenant-1',
         'sender-1',
@@ -130,6 +130,7 @@ describe('message attachment and query edges', () => {
         storage as never,
         { fileId: 'file-1' },
         'tenant-1',
+        'message-1',
       ),
     ).resolves.toBeNull();
     expect(storage.getSignedDownloadUrl).not.toHaveBeenCalled();

@@ -65,7 +65,7 @@ function iconOf(kind: AlumniEventOpsErrorKind): ReactNode {
   }
 }
 
-export function opsErrorText(error: AlumniEventOpsError): string {
+function opsErrorText(error: AlumniEventOpsError): string {
   if (error.kind === 'unprocessable' && error.code && UNPROCESSABLE_TEXT[error.code]) {
     return UNPROCESSABLE_TEXT[error.code];
   }

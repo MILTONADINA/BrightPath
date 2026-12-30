@@ -1,0 +1,552 @@
+OK level=1 swap_rate=0p/s available=84.5GB swap_used=0.7GB
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthController] checkPermission failed
+Tenant context required
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthController] checkPermission failed
+DB error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthController] getCurrentUserRoles failed
+DB error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthDevController] devAssignRole failed
+Connection lost
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthIdentityController] getIdentityById failed
+DB error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthIdentityController] getIdentityByUsername failed
+DB error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthIdentityController] setUsername failed
+Conflict
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthIdentityController] triggerReauth failed
+DB error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthUsernameController] checkUsernameExists failed
+DB error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthUsernameController] validateUsername failed
+DB error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthSessionController] updateSessionSettings failed
+DB error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthSessionController] updateSessionSettings tenant check failed
+Connection lost
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [ImpersonationService] startImpersonation failed
+DB error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [ImpersonationService] endImpersonation failed
+DB error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [ImpersonationService] logImpersonationAction failed
+DB error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthController] checkPermission failed
+string error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthController] getCurrentUserRoles failed
+string error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthDevController] devAssignRole failed
+string error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthIdentityController] getIdentityById failed
+string error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthIdentityController] setUsername failed
+string error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthController] checkPermission failed
+Cannot read properties of undefined (reading 'map')
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthController] checkPermission failed
+raw string
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthController] getCurrentUserRoles failed
+Cannot read properties of undefined (reading '0')
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthController] getCurrentUserRoles failed
+raw string
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthIdentityController] setUsername failed
+raw string
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthSessionController] updateSessionSettings tenant check failed
+raw string
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthIdentityController] getIdentityByUsername failed
+raw string
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthUsernameController] checkUsernameExists failed
+raw string
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthUsernameController] validateUsername failed
+raw string
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthSessionController] updateSessionSettings tenant check failed
+raw string
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [ImpersonationService] endImpersonation failed
+Cannot read properties of undefined (reading '0')
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [ImpersonationService] startImpersonation failed
+raw string error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [ImpersonationService] logImpersonationAction failed
+raw string error
+[Nest] 22139  - 12/13/2026, 1:27:34 AM   ERROR [AuthController] checkPermission failed
+Tenant context required
+[Nest] 22139  - 12/13/2026, 1:27:36 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:27:37 AM   ERROR [LogsController] [frontend] synthetic crash before login
+[Nest] 22139  - 12/13/2026, 1:27:50 AM   ERROR [ImpersonationService] startImpersonation failed
+DB error
+[Nest] 22139  - 12/13/2026, 1:27:50 AM   ERROR [ImpersonationService] startImpersonation failed
+raw string error
+[Nest] 22139  - 12/13/2026, 1:27:50 AM   ERROR [ImpersonationService] endImpersonation failed
+DB error
+[Nest] 22139  - 12/13/2026, 1:27:50 AM   ERROR [ImpersonationService] endImpersonation failed
+raw string error
+[Nest] 22139  - 12/13/2026, 1:27:50 AM   ERROR [ImpersonationService] logImpersonationAction failed
+DB error
+[Nest] 22139  - 12/13/2026, 1:27:50 AM   ERROR [ImpersonationService] logImpersonationAction failed
+raw string error
+[Nest] 22139  - 12/13/2026, 1:28:27 AM    WARN [MfaPolicyGuard] Blocked API access for user user-1: this session has no current second-factor proof
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read SCOPE_MISSING
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.every_path NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.retained NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.retained NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.conditions METADATA_INCOMPLETE
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.conditions METADATA_INCOMPLETE
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.conditions METADATA_INCOMPLETE
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.conditions METADATA_INCOMPLETE
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.conditions METADATA_INCOMPLETE
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.conditions METADATA_INCOMPLETE
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.conditions METADATA_INCOMPLETE
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.conditions METADATA_INCOMPLETE
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: operation metadata missing
+[Nest] 22139  - 12/13/2026, 1:28:28 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.issue MFA_REQUIRED
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.adverse NO_GRANT
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.adverse NO_GRANT
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.adverse NO_GRANT
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.adverse NO_GRANT
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.adverse NO_GRANT
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.adverse NO_GRANT
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.adverse NO_GRANT
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalCapabilityGuard] access denied: test.req.adverse MFA_REQUIRED
+[Nest] 22139  - 12/13/2026, 1:28:32 AM     LOG [PasskeyService] {"event":"passkey.registration.completed","userId":"10000000-0000-4000-8000-000000000001","tenantId":"20000000-0000-4000-8000-000000000002","recovered":false}
+[Nest] 22139  - 12/13/2026, 1:28:32 AM     LOG [PasskeyService] {"event":"passkey.registration.completed","userId":"10000000-0000-4000-8000-000000000001","tenantId":"20000000-0000-4000-8000-000000000002","recovered":true}
+[Nest] 22139  - 12/13/2026, 1:28:32 AM     LOG [PasskeyService] {"event":"passkey.authentication.completed"}
+[Nest] 22139  - 12/13/2026, 1:28:32 AM     LOG [PasskeyService] {"event":"passkey.authentication.completed"}
+[Nest] 22139  - 12/13/2026, 1:28:32 AM     LOG [PasskeyService] {"event":"passkey.registration.completed","userId":"10000000-0000-4000-8000-000000000001","tenantId":"20000000-0000-4000-8000-000000000002","recovered":true}
+[Nest] 22139  - 12/13/2026, 1:28:32 AM     LOG [PasskeyService] {"event":"passkey.registration.completed","userId":"10000000-0000-4000-8000-000000000001","tenantId":"20000000-0000-4000-8000-000000000002","recovered":false}
+[Nest] 22139  - 12/13/2026, 1:28:32 AM     LOG [PasskeyService] {"event":"passkey.authentication.completed"}
+[Nest] 22139  - 12/13/2026, 1:28:36 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_lookup_unavailable
+[Nest] 22139  - 12/13/2026, 1:28:38 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=sign_in_unclassified_failure
+[Nest] 22139  - 12/13/2026, 1:28:44 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_schema_pending
+[Nest] 22139  - 12/13/2026, 1:28:44 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_schema_pending
+[Nest] 22139  - 12/13/2026, 1:28:44 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_schema_pending
+[Nest] 22139  - 01/15/2027, 2:00:00 AM    WARN [WebCeremonies] {"signal":"ceremony delivery failure","ceremony":"PASSWORD_RECOVERY","reason":"DELIVERY_FAILED"}
+[Nest] 22139  - 01/15/2027, 2:00:00 AM    WARN [WebCeremonies] {"signal":"ceremony delivery failure","ceremony":"ACCOUNT_SETUP","reason":"DELIVERY_FAILED"}
+[Nest] 22139  - 01/15/2027, 2:00:00 AM    WARN [WebCeremonies] {"signal":"ceremony delivery failure","ceremony":"PASSWORD_RECOVERY","reason":"DELIVERY_FAILED"}
+[Nest] 22139  - 01/15/2027, 2:00:00 AM    WARN [WebCeremonies] {"signal":"ceremony delivery failure","ceremony":"ACCOUNT_SETUP","reason":"DELIVERY_FAILED"}
+[Nest] 22139  - 01/15/2027, 2:00:00 AM    WARN [WebCeremonies] {"signal":"ceremony delivery failure","ceremony":"ACCOUNT_SETUP","reason":"DELIVERY_FAILED"}
+[Nest] 22139  - 01/15/2027, 2:00:00 AM    WARN [WebCeremonies] {"signal":"ceremony issue rejection","ceremony":"ACCOUNT_SETUP","reason":"ISSUE_LIMIT"}
+[Nest] 22139  - 01/15/2027, 2:00:00 AM    WARN [WebCeremonies] {"signal":"ceremony delivery failure","ceremony":"ACCOUNT_SETUP","reason":"DELIVERY_FAILED"}
+[Nest] 22139  - 01/15/2027, 2:00:00 AM    WARN [WebCeremonies] {"signal":"ceremony issue rejection","ceremony":"ACCOUNT_SETUP","reason":"ISSUE_LIMIT"}
+[Nest] 22139  - 01/15/2027, 2:00:00 AM    WARN [WebCeremonies] {"signal":"ceremony issue rejection","ceremony":"ACCOUNT_SETUP","reason":"STORAGE_UNAVAILABLE"}
+[Nest] 22139  - 01/15/2027, 2:00:00 AM    WARN [WebCeremonies] {"signal":"ceremony issue rejection","ceremony":"ACCOUNT_SETUP","reason":"STORAGE_UNAVAILABLE"}
+[Nest] 22139  - 01/15/2027, 2:00:00 AM    WARN [WebCeremonies] {"signal":"ceremony issue rejection","ceremony":"ACCOUNT_SETUP","reason":"STORAGE_UNAVAILABLE"}
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalGrantDelivery] grant notification failed: PROVIDER_DOWN
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:45 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:28:53 AM    WARN [AuthHookSecretGuard] Rejected unauthorized auth-hook request
+[Nest] 22139  - 12/13/2026, 1:28:54 AM    WARN [MfaPolicyGuard] Blocked API access for user user-1: this session has no current second-factor proof
+[Nest] 22139  - 12/13/2026, 1:28:54 AM    WARN [RolesGuard] {"event":"authz_denied","route":"unknown","reason":"ROLE_INSUFFICIENT","request_id":"unknown"}
+[Nest] 22139  - 12/13/2026, 1:28:54 AM    WARN [RolesGuard] Organization scope mismatch: principal=90b1b286043f, requested=1, denial=NO_LIVE_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:54 AM    WARN [AuthHookSecretGuard] Rejected unauthorized auth-hook request
+[Nest] 22139  - 12/13/2026, 1:28:54 AM    WARN [AuthHookSecretGuard] Rejected unauthorized auth-hook request
+[Nest] 22139  - 12/13/2026, 1:28:54 AM    WARN [AuthHookCallbackContractGuard] {"event":"auth_hook.callback_rejected","rejection":"CALLBACK_UNAUTHENTICATED"}
+[Nest] 22139  - 12/13/2026, 1:28:55 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=sign_in_unclassified_failure
+[Nest] 22139  - 12/13/2026, 1:28:56 AM    WARN [RolesGuard] Organization scope mismatch: principal=c6c289e49e9c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:56 AM    WARN [RolesGuard] Organization scope mismatch: principal=c6c289e49e9c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:56 AM    WARN [RolesGuard] Organization scope mismatch: principal=c6c289e49e9c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:56 AM    WARN [RolesGuard] Organization scope mismatch: principal=c6c289e49e9c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:56 AM    WARN [RolesGuard] Organization scope mismatch: principal=c6c289e49e9c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:56 AM    WARN [RolesGuard] Organization scope mismatch: principal=c6c289e49e9c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:56 AM    WARN [RolesGuard] Organization scope mismatch: principal=c6c289e49e9c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 22139  - 12/13/2026, 1:28:56 AM    WARN [RolesGuard] {"event":"authz_denied","route":"unknown","reason":"ROLE_INSUFFICIENT","request_id":"unknown"}
+[Nest] 22139  - 12/13/2026, 1:28:57 AM    WARN [PrincipalAccessAdminService] exit fence held for attention: REVOKED
+[Nest] 22139  - 12/13/2026, 1:28:57 AM    WARN [PrincipalAccessAdminService] exit fence held for attention: x
+[Nest] 22139  - 12/13/2026, 1:28:57 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=refresh_unclassified_failure
+[Nest] 22139  - 12/13/2026, 1:28:57 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=refresh_unclassified_failure
+[Nest] 22139  - 12/13/2026, 1:28:57 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:28:59 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=refresh_unclassified_failure
+[Nest] 22139  - 12/13/2026, 1:28:59 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:07 AM    WARN [SupabaseStrategy] Could not record device session for 30000000-0000-4000-8000-0000000014a1: prisma.$transaction is not a function
+[Nest] 22139  - 12/13/2026, 1:29:07 AM    WARN [SupabaseStrategy] Could not record device session for 30000000-0000-4000-8000-0000000014a1: prisma.$transaction is not a function
+[Nest] 22139  - 12/13/2026, 1:29:07 AM    WARN [SupabaseStrategy] Disabled account attempted API access: userId=30000000-0000-4000-8000-0000000014a1 status=suspended
+[Nest] 22139  - 12/13/2026, 1:29:07 AM    WARN [RolesGuard] Access denied: principal not live (disabled)
+[Nest] 22139  - 12/13/2026, 1:29:07 AM    WARN [RolesGuard] Access denied: principal not live (session_revoked)
+[Nest] 22139  - 12/13/2026, 1:29:07 AM    WARN [RolesGuard] Access denied: principal not live (tenant_inactive)
+[Nest] 22139  - 12/13/2026, 1:29:07 AM    WARN [SupabaseStrategy] Could not record device session for 30000000-0000-4000-8000-0000000014a1: prisma.$transaction is not a function
+[Nest] 22139  - 12/13/2026, 1:29:07 AM    WARN [MfaPolicyGuard] Blocked API access for user 30000000-0000-4000-8000-0000000014a1: this session has no current second-factor proof
+[Nest] 22139  - 12/13/2026, 1:29:07 AM   ERROR [MustChangePasswordGuard] Forced-password policy lookup failed: read_failed
+[Nest] 22139  - 12/13/2026, 1:29:07 AM   ERROR [MfaPolicyGuard] MFA policy check could not be evaluated: read_failed
+[Nest] 22139  - 12/13/2026, 1:29:07 AM   ERROR [RolesGuard] Role authorization snapshot unavailable: read_failed
+[Nest] 22139  - 12/13/2026, 1:29:07 AM    WARN [SupabaseStrategy] Profile lookup failed for user 30000000-0000-4000-8000-0000000014a1
+[Nest] 22139  - 12/13/2026, 1:29:07 AM    WARN [RolesGuard] Access denied: authorization snapshot subject mismatch
+[Nest] 22139  - 12/13/2026, 1:29:08 AM    WARN [SupabaseStrategy] Disabled account attempted API access: userId=20000000-0000-4000-8000-000000000001 status=suspended
+[Nest] 22139  - 12/13/2026, 1:29:08 AM    WARN [WebNativeSessions] session revoke reference did not resolve in caller scope
+[Nest] 22139  - 12/13/2026, 1:29:08 AM    WARN [WebNativeSessions] session revoke reference did not resolve in caller scope
+[Nest] 22139  - 12/13/2026, 1:29:08 AM    WARN [WebNativeSessions] session revoke reference did not resolve in caller scope
+[Nest] 22139  - 12/13/2026, 1:29:08 AM    WARN [WebNativeSessions] session revoke reference did not resolve in caller scope
+[Nest] 22139  - 12/13/2026, 1:29:08 AM    WARN [WebNativeSessions] session revoke reference did not resolve in caller scope
+[Nest] 22139  - 12/13/2026, 1:29:08 AM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 22139  - 12/13/2026, 1:29:08 AM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 22139  - 12/13/2026, 1:29:08 AM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 22139  - 12/13/2026, 1:29:08 AM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 22139  - 12/13/2026, 1:29:08 AM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 22139  - 12/13/2026, 1:29:08 AM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 22139  - 12/13/2026, 1:29:08 AM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [WebNativeSessions] session revoke reference did not resolve in caller scope
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:09 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=session_store_unavailable
+[Nest] 22139  - 12/13/2026, 1:29:10 AM    WARN [authz.grant.denied] denied capability=BP-ATTENDANCE-SESSION-001 reason=impersonation
+[Nest] 22139  - 12/13/2026, 1:29:10 AM    WARN [FinanceAdjustmentsDenial] {"event":"finance.access.denied","operationId":"finance.correction.prepare","reason":"impersonation"}
+[Nest] 22139  - 12/13/2026, 1:29:10 AM    WARN [FinanceAdjustmentsDenial] {"event":"finance.access.denied","operationId":"finance.correction.approve","reason":"impersonation"}
+[Nest] 22139  - 12/13/2026, 1:29:10 AM    WARN [authz.grant.denied] Tenant context mismatch: principal=0be660796e7c, source=header
+[Nest] 22139  - 12/13/2026, 1:29:10 AM    WARN [authz.grant.denied] Tenant context mismatch: principal=0be660796e7c, source=query
+[Nest] 22139  - 12/13/2026, 1:29:10 AM    WARN [authz.grant.denied] Tenant context mismatch: principal=0be660796e7c, source=body
+[Nest] 22139  - 12/13/2026, 1:29:10 AM    WARN [authz.grant.denied] Organization scope mismatch: principal=0be660796e7c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 22139  - 12/13/2026, 1:29:10 AM    WARN [authz.grant.denied] Organization scope mismatch: principal=0be660796e7c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 22139  - 12/13/2026, 1:29:10 AM    WARN [authz.grant.denied] Organization scope mismatch: principal=0be660796e7c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 22139  - 12/13/2026, 1:29:10 AM    WARN [authz.grant.denied] Organization scope mismatch: principal=0be660796e7c, requested=1, denial=NO_LIVE_GRANT
+[Nest] 22139  - 12/13/2026, 1:29:11 AM    WARN [ServiceRoleBearerGuard] Rejected unauthorized machine request
+[Nest] 22139  - 12/13/2026, 1:29:11 AM    WARN [ServiceRoleBearerGuard] Rejected unauthorized machine request
+[Nest] 22139  - 12/13/2026, 1:29:11 AM    WARN [ServiceRoleBearerGuard] Rejected unauthorized machine request
+[Nest] 22139  - 12/13/2026, 1:29:11 AM    WARN [ServiceRoleBearerGuard] Rejected unauthorized machine request
+[Nest] 22139  - 12/13/2026, 1:29:11 AM    WARN [ServiceRoleBearerGuard] Rejected unauthorized machine request
+[Nest] 22139  - 12/13/2026, 1:29:11 AM    WARN [ServiceRoleBearerGuard] Rejected unauthorized machine request
+[Nest] 22139  - 12/13/2026, 1:29:11 AM   ERROR [ServiceRoleBearerGuard] SUPABASE_SERVICE_ROLE_KEY is not configured; refusing machine request.
+[Nest] 22139  - 12/13/2026, 1:29:19 AM    WARN [ProviderRevokeOwed] provider revoke owed not recorded: outbox not installed
+[Nest] 22139  - 12/13/2026, 1:29:19 AM    WARN [ProviderRevokeOwed] owed provider revoke left pending for the drain
+[Nest] 22139  - 12/13/2026, 1:29:26 AM    WARN [RecoveryService] ceremony notification failed (recovery)
+[Nest] 22139  - 12/13/2026, 1:29:27 AM   ERROR [PasswordLoginBudget] auth.password_login.budget_degraded reason=config invalid=AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT
+[Nest] 22139  - 12/13/2026, 1:29:27 AM   ERROR [PasswordLoginBudget] auth.password_login.budget_degraded reason=config invalid=AUTH_PASSWORD_LOGIN_IDENTIFIER_WINDOW_SECONDS
+[Nest] 22139  - 12/13/2026, 1:29:27 AM   ERROR [PasswordLoginBudget] auth.password_login.budget_degraded reason=config invalid=AUTH_PASSWORD_LOGIN_SOURCE_LIMIT
+[Nest] 22139  - 12/13/2026, 1:29:27 AM   ERROR [PasswordLoginBudget] auth.password_login.budget_degraded reason=config invalid=AUTH_PASSWORD_LOGIN_SOURCE_WINDOW_SECONDS
+[Nest] 22139  - 12/13/2026, 1:29:27 AM   ERROR [PasswordLoginBudget] auth.password_login.budget_degraded reason=config invalid=AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT
+[Nest] 22139  - 12/13/2026, 1:29:27 AM   ERROR [PasswordLoginBudget] auth.password_login.budget_degraded reason=config invalid=AUTH_PASSWORD_LOGIN_GLOBAL_WINDOW_SECONDS
+[Nest] 22139  - 12/13/2026, 1:29:33 AM   ERROR [AuthIdentityController] getIdentityById failed
+identity store unavailable
+[Nest] 22139  - 12/13/2026, 1:29:33 AM   ERROR [AuthIdentityController] getIdentityByUsername failed
+identity store unavailable
+[Nest] 22139  - 12/13/2026, 1:29:33 AM   ERROR [AuthIdentityController] setUsername failed
+42P10
+[Nest] 22139  - 12/13/2026, 1:29:33 AM   ERROR [AuthIdentityController] triggerReauth failed
+db down
+FAIL src/auth/role-grants/role-grants-list.spec.ts (41.084 s)
+  ● role grant list scoped relational query › includes the exact tenantless platform grantor provenance, without exposing unrelated profiles
+
+    Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milto/Projects/BrightPath-runtime/work/w-fb-psess-1212/backend/src/queues/scale-pglite-runner.mjs
+
+      37 |   }
+      38 |   query(sql: string, values: unknown[]): Record<string, unknown>[] {
+    > 39 |     const out = execFileSync(
+         |                             ^
+      40 |       process.execPath,
+      41 |       [join(__dirname, '../../queues/scale-pglite-runner.mjs')],
+      42 |       {
+
+      at GrantListPostgresFixture.query (auth/role-grants/role-grants-list.spec-helper.ts:39:29)
+      at Object.<anonymous> (auth/role-grants/role-grants-list.spec.ts:85:19)
+      at $queryRaw (auth/role-grants/role-grant-list-helper.ts:58:31)
+      at Object.<anonymous> (auth/role-grants/role-grants-list.spec.ts:146:20)
+
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalCapabilityGuard] access denied: test.narrow.dropped NO_GRANT
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalGrantTransitionsService] grant narrow denied: NO_GRANT
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalGrantTransitionsService] grant narrow denied: NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:30:24 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:30:24 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:30:24 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:30:25 AM    WARN [authz.grant.denied] denied capability=BP-ATTENDANCE-PROJECTION-001
+[Nest] 22139  - 12/13/2026, 1:30:25 AM    WARN [authz.grant.denied] denied capability=BP-ATTENDANCE-PROJECTION-001
+[Nest] 22139  - 12/13/2026, 1:30:26 AM   ERROR [AuthHookSecretGuard] AUTH_HOOK_SECRET is not configured; refusing auth-hook request.
+[Nest] 22139  - 12/13/2026, 1:30:26 AM    WARN [AuthHookSecretGuard] Rejected unauthorized auth-hook request
+[Nest] 22139  - 12/13/2026, 1:30:26 AM    WARN [AuthHookSecretGuard] Rejected unauthorized auth-hook request
+[Nest] 22139  - 12/13/2026, 1:30:26 AM    WARN [AuthHookSecretGuard] Rejected unauthorized auth-hook request
+[Nest] 22139  - 12/13/2026, 1:30:26 AM   ERROR [AuthHookSecretGuard] AUTH_HOOK_SECRET is not configured; refusing auth-hook request.
+[Nest] 22139  - 12/13/2026, 1:30:26 AM    WARN [AuthHookSecretGuard] Rejected unauthorized auth-hook request
+[Nest] 22139  - 12/13/2026, 1:30:26 AM    WARN [AuthHookSecretGuard] Rejected unauthorized auth-hook request
+[Nest] 22139  - 12/13/2026, 1:30:26 AM    WARN [AuthHookSecretGuard] Rejected unauthorized auth-hook request
+[Nest] 22139  - 12/13/2026, 1:30:26 AM    WARN [AuthHookCallbackContractGuard] {"event":"auth_hook.callback_rejected","rejection":"CALLBACK_UNAUTHENTICATED"}
+[Nest] 22139  - 12/13/2026, 1:30:26 AM    WARN [AuthHookCallbackContractGuard] {"event":"auth_hook.callback_rejected","rejection":"CALLBACK_CORRELATION_MISSING"}
+[Nest] 22139  - 12/13/2026, 1:30:27 AM    WARN [AuthHookSecretGuard] Rejected unauthorized auth-hook request
+[Nest] 22139  - 12/13/2026, 1:30:27 AM   ERROR [AuthHookSecretGuard] AUTH_HOOK_SECRET is not configured; refusing auth-hook request.
+[Nest] 22139  - 12/13/2026, 1:30:27 AM    WARN [AuthHookCallbackContractGuard] {"event":"auth_hook.callback_rejected","rejection":"CALLBACK_INPUT_INVALID"}
+[Nest] 22139  - 12/13/2026, 1:30:27 AM    WARN [ReleaseAdmissionGuard] release_admission_denied_total{reason=NO_JOURNEY} missing=1
+[Nest] 22139  - 12/13/2026, 1:30:27 AM    WARN [ReleaseOperationGuard] release operation denied op=saas.subscription.create tenant_hash=0a96abb33b07ff0e reasons=NOT_ENABLED,GROUP_AUTHORITY_ABSENT
+[Nest] 22139  - 12/13/2026, 1:30:31 AM    WARN [SupabaseGuard] Sync user context mismatch: JWT=user-b, queued=user-a
+[Nest] 22139  - 12/13/2026, 1:30:31 AM    WARN [SupabaseGuard] Sync tenant context mismatch: JWT=tenant-b, queued=tenant-a
+[Nest] 22139  - 12/13/2026, 1:30:31 AM    WARN [SupabaseGuard] Sync tenant context mismatch: JWT=null, queued=tenant-a
+[Nest] 22139  - 12/13/2026, 1:30:31 AM    WARN [SupabaseGuard] Sync tenant context mismatch: JWT=tenant-a, queued=tenant-a,tenant-b
+[Nest] 22139  - 12/13/2026, 1:30:31 AM    WARN [SupabaseGuard] Sync user context mismatch: JWT=user-a, queued=user-a,user-b
+[Nest] 22139  - 12/13/2026, 1:30:31 AM    WARN [SupabaseGuard] Sync user context mismatch: JWT=user-a, queued=
+[Nest] 22139  - 12/13/2026, 1:30:31 AM    WARN [SupabaseGuard] Sync user context mismatch: JWT=user-b, queued=user-a
+[Nest] 22139  - 12/13/2026, 1:30:33 AM   ERROR [AuthController] checkPermission failed
+Cannot inspect permissions outside your school scope
+[Nest] 22139  - 12/13/2026, 1:30:33 AM   ERROR [AuthController] checkPermission failed
+Cannot inspect permissions outside your school scope
+[Nest] 22139  - 12/13/2026, 1:30:33 AM   ERROR [AuthController] checkPermission failed
+Cannot inspect permissions outside your school scope
+[Nest] 22139  - 12/13/2026, 1:30:33 AM    WARN [RolesGuard] Organization scope mismatch: principal=90b1b286043f, requested=1, denial=NO_LIVE_GRANT
+[Nest] 22139  - 12/13/2026, 1:30:33 AM   ERROR [AuthController] checkPermission failed
+Cannot inspect permissions outside your school scope
+[Nest] 22139  - 12/13/2026, 1:30:33 AM    WARN [RolesGuard] Cross-tenant resource target denied: principal=69d0799e32fc
+[Nest] 22139  - 12/13/2026, 1:30:33 AM    WARN [RolesGuard] {"event":"authz_denied","route":"unknown","reason":"ROLE_INSUFFICIENT","request_id":"unknown"}
+[Nest] 22139  - 12/13/2026, 1:30:33 AM    WARN [RolesGuard] Tenant context mismatch: principal=69d0799e32fc, source=header
+[Nest] 22139  - 12/13/2026, 1:30:33 AM    WARN [RolesGuard] Tenant context mismatch: principal=69d0799e32fc, source=body
+[Nest] 22139  - 12/13/2026, 1:30:33 AM    WARN [RolesGuard] Organization scope mismatch: principal=f7e742afab57, requested=1, denial=NO_LIVE_GRANT
+[Nest] 22139  - 12/13/2026, 1:30:33 AM    WARN [RolesGuard] Tenant context mismatch: principal=f7e742afab57, source=query
+[Nest] 22139  - 12/13/2026, 1:30:34 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:35 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:35 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:35 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:35 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:35 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:35 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:35 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:35 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:35 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:35 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:36 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:36 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:36 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:36 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:36 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:36 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:36 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:36 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:36 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:36 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:36 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=identity_provider_unavailable
+[Nest] 22139  - 12/13/2026, 1:30:40 AM   ERROR [ExceptionsHandler] Error: Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milto/Projects/BrightPath-runtime/work/w-fb-psess-1212/backend/src/queues/scale-pglite-runner.mjs
+    at genericNodeError (node:internal/errors:999:15)
+    at wrappedFn (node:internal/errors:544:14)
+    at checkExecSyncError (node:child_process:999:11)
+    at execFileSync (node:child_process:1035:15)
+    at GrantListPostgresFixture.query (/Users/milto/Projects/BrightPath-runtime/work/w-fb-psess-1212/backend/src/auth/role-grants/role-grants-list.spec-helper.ts:39:29)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-fb-psess-1212/backend/src/auth/role-grants/role-grants-candidates.spec.ts:41:8)
+    at /Users/milto/Projects/BrightPath-runtime/work/w-fb-psess-1212/node_modules/.pnpm/jest-mock@30.5.2/node_modules/jest-mock/build/index.js:370:39
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-fb-psess-1212/node_modules/.pnpm/jest-mock@30.5.2/node_modules/jest-mock/build/index.js:377:13)
+    at Object.mockConstructor [as $queryRaw] (/Users/milto/Projects/BrightPath-runtime/work/w-fb-psess-1212/node_modules/.pnpm/jest-mock@30.5.2/node_modules/jest-mock/build/index.js:71:19)
+    at $queryRaw (/Users/milto/Projects/BrightPath-runtime/work/w-fb-psess-1212/backend/src/auth/role-grants/role-grant-candidates-helper.ts:53:29)
+    at /Users/milto/Projects/BrightPath-runtime/work/w-fb-psess-1212/node_modules/.pnpm/@nestjs+core@11.2.12_@nestjs+common@11.2.12_class-transformer@0.5.1_class-validator@0.15.1_re_gszb7ri6sumnqxfweefhl52s5m/node_modules/@nestjs/core/router/router-execution-context.js:92:62
+    at /Users/milto/Projects/BrightPath-runtime/work/w-fb-psess-1212/node_modules/.pnpm/@nestjs+core@11.2.12_@nestjs+common@11.2.12_class-transformer@0.5.1_class-validator@0.15.1_re_gszb7ri6sumnqxfweefhl52s5m/node_modules/@nestjs/core/router/router-proxy.js:9:17 {
+  status: null,
+  signal: 'SIGTERM',
+  output: [
+    null,
+    <Buffer >,
+    <Buffer >
+  ],
+  pid: 33867,
+  stdout: <Buffer >,
+  stderr: <Buffer >
+}
+FAIL src/auth/role-grants/role-grants-candidates.spec.ts (53.155 s)
+  ● GET role grant candidates scoped relational endpoint › tenant predicate excludes foreign and tenantless active principals before count and page
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 500
+
+      129 |   it('tenant predicate excludes foreign and tenantless active principals before count and page', async () => {
+      130 |     const response = await get();
+    > 131 |     expect(response.status).toBe(200);
+          |                             ^
+      132 |     expect(response.body).toEqual({
+      133 |       data: [
+      134 |         { id: id('Alice'), display_name: 'Alice' },
+
+      at Object.<anonymous> (auth/role-grants/role-grants-candidates.spec.ts:131:29)
+
+[Nest] 22139  - 12/13/2026, 1:31:31 AM   ERROR [AuthController] getCurrentUserRoles failed
+grant store down
+[Nest] 22139  - 12/13/2026, 1:31:32 AM   ERROR [LogsController] [frontend] client crash
+[Nest] 22139  - 12/13/2026, 1:31:32 AM    WARN [authz.grant.denied] denied capability=BP-ACADEMIC-ASSIGNMENT-001
+[Nest] 22139  - 12/13/2026, 1:31:35 AM   ERROR [ImpersonationAuditService] fetchLogs failed
+db down
+[Nest] 22139  - 12/13/2026, 1:31:35 AM   ERROR [ImpersonationAuditService] fetchStats failed
+db down
+[Nest] 22139  - 12/13/2026, 1:31:36 AM    WARN [AuthFactorAdmissionService] factor admission denied: email_otp has no tenant scope
+[Nest] 22139  - 12/13/2026, 1:31:36 AM    WARN [AuthFactorAdmissionService] factor admission denied: email_otp has no tenant scope
+[Nest] 22139  - 12/13/2026, 1:31:44 AM     LOG [PrincipalExitFenceCronController] exit fences run: 1, failed: 0
+[Nest] 22139  - 12/13/2026, 1:31:44 AM    WARN [PrincipalAccessAdminService] exit fence held for attention: NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:31:55 AM    WARN [RecoveryService] ceremony notification failed (recovery)
+[Nest] 22139  - 12/13/2026, 1:31:58 AM    WARN [RolesGuard] {"event":"authz_denied","route":"unknown","reason":"ROLE_INSUFFICIENT","request_id":"unknown"}
+[Nest] 22139  - 12/13/2026, 1:31:58 AM    WARN [RolesGuard] {"event":"authz_denied","route":"unknown","reason":"ROLE_INSUFFICIENT","request_id":"unknown"}
+[Nest] 22139  - 12/13/2026, 1:31:58 AM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 22139  - 12/13/2026, 1:31:58 AM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 22139  - 12/13/2026, 1:31:58 AM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 22139  - 12/13/2026, 1:31:58 AM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 22139  - 12/13/2026, 1:31:58 AM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 22139  - 12/13/2026, 1:31:58 AM    WARN [WebNativeSessions] session revoke reference did not resolve in caller scope
+[Nest] 22139  - 12/13/2026, 1:32:02 AM    WARN [PrincipalGrantDelivery] grant notification failed: PROVIDER_DOWN
+[Nest] 22139  - 12/13/2026, 1:32:05 AM    WARN [ProviderRevokeOwed] provider revoke owed not recorded: outbox not installed
+[Nest] 22139  - 12/13/2026, 1:32:05 AM    WARN [ProviderRevokeOwed] provider revoke owed not recorded: outbox not installed
+[Nest] 22139  - 12/13/2026, 1:32:05 AM    WARN [ProviderRevokeOwed] owed provider revoke left pending for the drain
+[Nest] 22139  - 12/13/2026, 1:32:23 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:23 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:25 AM    WARN [PrincipalGrantTransitionsService] grant revoke denied: scope
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:27 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=sign_in_unclassified_failure
+[Nest] 22139  - 12/13/2026, 1:32:30 AM    WARN [MustChangePasswordGuard] Blocked API access for user flagged-user: password change required
+[Nest] 22139  - 12/13/2026, 1:32:30 AM    WARN [MustChangePasswordGuard] Blocked API access for user flagged-user: password change required
+[Nest] 22139  - 12/13/2026, 1:32:30 AM   ERROR [MustChangePasswordGuard] Forced-password policy lookup failed: read_failed
+[Nest] 22139  - 12/13/2026, 1:32:30 AM    WARN [MustChangePasswordGuard] Blocked API access for user u1: password change required
+[Nest] 22139  - 12/13/2026, 1:32:36 AM    WARN [PrincipalCapabilityGuard] access denied: operation metadata missing
+[Nest] 22139  - 12/13/2026, 1:32:36 AM    WARN [PrincipalCapabilityGuard] access denied: operation metadata missing
+[Nest] 22139  - 12/13/2026, 1:32:36 AM    WARN [PrincipalCapabilityGuard] access denied: op.body NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:32:37 AM    WARN [CredentialChannelGuard] credential_mode.rejected reason=CHANNEL_NOT_SERVED
+[Nest] 22139  - 12/13/2026, 1:32:37 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=credential_channel_refused
+[Nest] 22139  - 12/13/2026, 1:32:37 AM    WARN [CredentialChannelGuard] credential_mode.rejected reason=CHANNEL_NOT_SERVED
+[Nest] 22139  - 12/13/2026, 1:32:37 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=credential_channel_refused
+[Nest] 22139  - 12/13/2026, 1:32:41 AM    WARN [WebNativeSessions] session list of another principal denied (DENY_REASON)
+[Nest] 22139  - 12/13/2026, 1:32:42 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=address
+[Nest] 22139  - 12/13/2026, 1:32:42 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=address
+[Nest] 22139  - 12/13/2026, 1:32:42 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=address
+[Nest] 22139  - 12/13/2026, 1:32:42 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:42 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=ceiling
+SEC-059 synthetic storage harness: n=30 p50_ms=2.244 p95_ms=9.328; NOT a stack benchmark
+[Nest] 22139  - 12/13/2026, 1:32:45 AM    WARN [SupabaseStrategy] Profile lookup failed for user 11111111-1111-4111-8111-111111111111
+[Nest] 22139  - 12/13/2026, 1:32:48 AM    WARN [PrincipalGrantTransitionsService] grant revoke denied: NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:32:48 AM    WARN [PrincipalGrantTransitionsService] grant revoke denied: NO_GRANT
+[Nest] 22139  - 12/13/2026, 1:32:51 AM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 22139  - 12/13/2026, 1:32:51 AM    WARN [Validation] validation_rejected code=VALIDATION.COLLECTION.TOO_LARGE fields=1
+[Nest] 22139  - 12/13/2026, 1:32:51 AM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=3
+[Nest] 22139  - 12/13/2026, 1:32:51 AM    WARN [Validation] validation_rejected code=VALIDATION.COMBINATION.INVALID fields=1
+[Nest] 22139  - 12/13/2026, 1:32:54 AM    WARN [authz.grant.denied] denied capability=BP-ATTENDANCE-SESSION-001
+[Nest] 22139  - 12/13/2026, 1:32:54 AM    WARN [authz.grant.denied] denied capability=undeclared
+[Nest] 22139  - 12/13/2026, 1:32:56 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:56 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=pair
+[Nest] 22139  - 12/13/2026, 1:32:56 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=global
+[Nest] 22139  - 12/13/2026, 1:32:56 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=global
+[Nest] 22139  - 12/13/2026, 1:32:56 AM    WARN [PasswordLoginBudget] auth.password_login.budget_refused ceiling=global
+[Nest] 22139  - 12/13/2026, 1:32:57 AM   ERROR [DataHealthService] data-health check students-no-guardian failed
+boom
+[Nest] 22139  - 12/13/2026, 1:32:57 AM   ERROR [DataHealthService] data-health check students-no-class failed
+string-error
+[Nest] 22139  - 12/13/2026, 1:33:00 AM    WARN [SupabaseStrategy] Impersonation lookup failed for actor actor-a
+[Nest] 22139  - 12/13/2026, 1:33:28 AM    WARN [LoginCeilingLift] unfamiliar-address ceiling could not be lifted
+[Nest] 22139  - 12/13/2026, 1:33:29 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=subject_reference_key_missing
+[Nest] 22139  - 12/13/2026, 1:33:29 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=subject_reference_key_missing
+[Nest] 22139  - 12/13/2026, 1:33:29 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=subject_reference_key_missing
+[Nest] 22139  - 12/13/2026, 1:33:29 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=subject_reference_key_missing
+[Nest] 22139  - 12/13/2026, 1:33:29 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=subject_reference_key_missing
+[Nest] 22139  - 12/13/2026, 1:33:29 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=subject_reference_key_missing
+[Nest] 22139  - 12/13/2026, 1:33:29 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=subject_reference_key_missing
+[Nest] 22139  - 12/13/2026, 1:33:29 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=subject_reference_key_missing
+[Nest] 22139  - 12/13/2026, 1:33:29 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=subject_reference_key_missing
+[Nest] 22139  - 12/13/2026, 1:33:29 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=subject_reference_key_missing
+[Nest] 22139  - 12/13/2026, 1:33:29 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=subject_reference_key_missing
+[Nest] 22139  - 12/13/2026, 1:33:34 AM     LOG [AuthorityGenerationMetrics] {"metric":"authority_generation_bump_total","value":1}
+[Nest] 22139  - 12/13/2026, 1:34:00 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=subject_reference_key_missing
+[Nest] 22139  - 12/13/2026, 1:34:12 AM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 22139  - 12/13/2026, 1:34:18 AM    WARN [PrincipalCapabilityGuard] access denied: operation metadata missing
+[Nest] 22139  - 12/13/2026, 1:34:25 AM    WARN [CredentialChannelGuard] credential_mode.rejected reason=CHANNEL_NOT_SERVED
+[Nest] 22139  - 12/13/2026, 1:34:25 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=credential_channel_refused
+[Nest] 22139  - 12/13/2026, 1:34:25 AM    WARN [CredentialChannelGuard] credential_mode.rejected reason=CHANNEL_NOT_SERVED
+[Nest] 22139  - 12/13/2026, 1:34:25 AM    WARN [PreprincipalUnavailable] preprincipal_unavailable cause=credential_channel_refused
+[Nest] 22139  - 12/13/2026, 1:34:29 AM   ERROR [AuthIdentityController] setUsername failed
+connection reset
+[Nest] 22139  - 12/13/2026, 1:34:37 AM    WARN [PrincipalCapabilityGuard] access denied: access.grant.read NO_GRANT
+[Nest] 22139  - 11/10/2026, 6:00:00 AM    WARN [PrincipalGrantDelivery] grant notification failed: PROVIDER_TIMEOUT
+[Nest] 22139  - 12/13/2026, 1:34:45 AM    WARN [PrincipalGrantDelivery] grant notification failed: PROVIDER_FAILED
+[Nest] 22139  - 12/13/2026, 1:34:49 AM    WARN [Validation] validation_rejected code=VALIDATION.FIELD_INVALID fields=1
+[Nest] 22139  - 12/13/2026, 1:34:49 AM    WARN [Validation] validation_rejected code=VALIDATION.FIELD_INVALID fields=1
+[Nest] 22139  - 12/13/2026, 1:34:49 AM    WARN [Validation] validation_rejected code=VALIDATION.FIELD_INVALID fields=1
+[Nest] 22139  - 12/13/2026, 1:34:49 AM    WARN [Validation] validation_rejected code=VALIDATION.FIELD_INVALID fields=1
+[Nest] 22139  - 12/13/2026, 1:34:49 AM    WARN [Validation] validation_rejected code=VALIDATION.FIELD_INVALID fields=1
+[Nest] 22139  - 12/13/2026, 1:34:49 AM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 22139  - 12/13/2026, 1:34:50 AM    WARN [AuthDevController] [DEV] Role assigned: userId=user-1, role=admin, env=test
+
+=============================== Coverage summary ===============================
+Statements   : 94.04% ( 8857/9418 )
+Branches     : 90.41% ( 4931/5454 )
+Functions    : 91.34% ( 1394/1526 )
+Lines        : 94.54% ( 8133/8602 )
+================================================================================
+
+Summary of all failing tests
+FAIL auth/role-grants/role-grants-list.spec.ts (41.084 s)
+  ● role grant list scoped relational query › includes the exact tenantless platform grantor provenance, without exposing unrelated profiles
+
+    Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milto/Projects/BrightPath-runtime/work/w-fb-psess-1212/backend/src/queues/scale-pglite-runner.mjs
+
+      37 |   }
+      38 |   query(sql: string, values: unknown[]): Record<string, unknown>[] {
+    > 39 |     const out = execFileSync(
+         |                             ^
+      40 |       process.execPath,
+      41 |       [join(__dirname, '../../queues/scale-pglite-runner.mjs')],
+      42 |       {
+
+      at GrantListPostgresFixture.query (auth/role-grants/role-grants-list.spec-helper.ts:39:29)
+      at Object.<anonymous> (auth/role-grants/role-grants-list.spec.ts:85:19)
+      at $queryRaw (auth/role-grants/role-grant-list-helper.ts:58:31)
+      at Object.<anonymous> (auth/role-grants/role-grants-list.spec.ts:146:20)
+
+FAIL auth/role-grants/role-grants-candidates.spec.ts (53.155 s)
+  ● GET role grant candidates scoped relational endpoint › tenant predicate excludes foreign and tenantless active principals before count and page
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 500
+
+      129 |   it('tenant predicate excludes foreign and tenantless active principals before count and page', async () => {
+      130 |     const response = await get();
+    > 131 |     expect(response.status).toBe(200);
+          |                             ^
+      132 |     expect(response.body).toEqual({
+      133 |       data: [
+      134 |         { id: id('Alice'), display_name: 'Alice' },
+
+      at Object.<anonymous> (auth/role-grants/role-grants-candidates.spec.ts:131:29)
+
+
+Test Suites: 2 failed, 416 passed, 418 total
+Tests:       2 failed, 4909 passed, 4911 total
+Snapshots:   0 total
+Time:        466.812 s
+Ran all test suites matching src/auth.

@@ -1,0 +1,802 @@
+FAIL src/settings/settings.service.spec.ts (27.614 s)
+  ● SettingsService › audit-log limit clamping (R9-16) › applies tenant and audit filters before pagination
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+    @@ -15,9 +15,12 @@
+            "gte": 2026-07-01T00:00:00.000Z,
+            "lte": 2026-07-31T23:59:59.999Z,
+          },
+          "fact_class": "AUTHORITATIVE",
+          "resource_type": "invoice",
+    +     "school_id": Object {
+    +       "in": Array [],
+    +     },
+          "tenant_id": "tenant-1",
+          "user_id": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+
+    Number of calls: 1
+
+      758 |       });
+      759 |
+    > 760 |       expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith({
+          |                                                     ^
+      761 |         where: {
+      762 |           tenant_id: 'tenant-1',
+      763 |           // Feature 78 FR-010: tenant audit reads return authoritative facts only.
+
+      at Object.<anonymous> (settings/settings.service.spec.ts:760:53)
+
+[Nest] 64326  - 12/08/2026, 2:41:45 AM   ERROR [SecurityLockoutService] [SECURITY ALERT] account_locked: Account locked after 5 failed login attempts from IP 10.0.0.5 | user=u1 tenant=00000000-0000-0000-0000-000000000000 ip=10.0.0.5
+[Nest] 64326  - 12/08/2026, 2:41:45 AM   ERROR [SecurityLockoutService] [SECURITY ALERT] account_locked: Account locked after 6 failed login attempts from IP 1.1.1.1 | user=u1 tenant=00000000-0000-0000-0000-000000000000 ip=1.1.1.1
+[Nest] 64326  - 12/08/2026, 2:41:47 AM   ERROR [SecurityService] adminUnlockAccount failed
+this.prisma.profiles.update is not a function
+[Nest] 64326  - 12/08/2026, 2:41:47 AM   ERROR [SecurityService] [SECURITY ALERT] test: No description | user=unknown tenant=unknown ip=unknown
+[Nest] 64326  - 12/08/2026, 2:41:47 AM   ERROR [SecurityService] recordLoginAttempt failed
+raw error
+[Nest] 64326  - 12/08/2026, 2:41:47 AM   ERROR [SecurityService] checkAndLockAccount failed
+this.prisma.login_attempts.count is not a function
+[Nest] 64326  - 12/08/2026, 2:41:47 AM   ERROR [SecurityService] adminUnlockAccount failed
+raw error
+[Nest] 64326  - 12/08/2026, 2:41:47 AM   ERROR [SecurityService] checkAndLockAccount failed
+raw error
+[Nest] 64326  - 12/08/2026, 2:41:47 AM   ERROR [SecurityService] adminUnlockAccount failed
+this.prisma.profiles.findUnique is not a function
+[Nest] 64326  - 12/08/2026, 2:41:47 AM   ERROR [SecurityService] checkAndLockAccount failed
+this.prisma.profiles.updateMany is not a function
+FAIL src/security/security.service.spec.ts (36.134 s)
+  ● SecurityService › fetchAuditLogs › should return recent audit logs scoped to the tenant
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: ObjectContaining {"orderBy": [{"created_at": "desc"}, {"id": "desc"}], "select": ObjectContaining {"resolved": true, "resolved_at": true, "resolved_by": true}, "take": 11, "where": {"tenant_id": "tenant-1"}}
+    Received: {"orderBy": [{"created_at": "desc"}, {"id": "desc"}], "select": {"assertion_class": true, "created_at": true, "description": true, "event_type": true, "id": true, "ip_address": true, "metadata": true, "resolved": true, "resolved_at": true, "resolved_by": true, "severity": true, "tenant_id": true, "user_agent": true, "user_id": true}, "take": 11, "where": {"tenant_id": "tenant-1", "user_id": {"in": []}}}
+
+    Number of calls: 1
+
+      1121 |       prisma.security_audit_events.findMany.mockResolvedValue([]);
+      1122 |       await service.fetchAuditLogs('tenant-1', { limit: 10 });
+    > 1123 |       expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
+           |                                                     ^
+      1124 |         expect.objectContaining({
+      1125 |           take: 11,
+      1126 |           where: { tenant_id: 'tenant-1' },
+
+      at Object.<anonymous> (security/security.service.spec.ts:1123:53)
+
+  ● SecurityService › fetchAuditLogs › applies resolved and severity predicates before the bounded queue read
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: ObjectContaining {"take": 101, "where": {"resolved": {"not": true}, "severity": "critical", "tenant_id": "tenant-1"}}
+    Received: {"orderBy": [{"created_at": "desc"}, {"id": "desc"}], "select": {"assertion_class": true, "created_at": true, "description": true, "event_type": true, "id": true, "ip_address": true, "metadata": true, "resolved": true, "resolved_at": true, "resolved_by": true, "severity": true, "tenant_id": true, "user_agent": true, "user_id": true}, "take": 101, "where": {"resolved": {"not": true}, "severity": "critical", "tenant_id": "tenant-1", "user_id": {"in": []}}}
+
+    Number of calls: 1
+
+      1142 |         severity: 'critical',
+      1143 |       });
+    > 1144 |       expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
+           |                                                     ^
+      1145 |         expect.objectContaining({
+      1146 |           take: 101,
+      1147 |           where: {
+
+      at Object.<anonymous> (security/security.service.spec.ts:1144:53)
+
+  ● SecurityService › fetchAuditLogs › applies the resolved-only predicate before the page cap
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: ObjectContaining {"where": {"resolved": true, "tenant_id": "tenant-1"}}
+    Received: {"orderBy": [{"created_at": "desc"}, {"id": "desc"}], "select": {"assertion_class": true, "created_at": true, "description": true, "event_type": true, "id": true, "ip_address": true, "metadata": true, "resolved": true, "resolved_at": true, "resolved_by": true, "severity": true, "tenant_id": true, "user_agent": true, "user_id": true}, "take": 6, "where": {"resolved": true, "tenant_id": "tenant-1", "user_id": {"in": []}}}
+
+    Number of calls: 1
+
+      1164 |       prisma.security_audit_events.findMany.mockResolvedValue([]);
+      1165 |       await service.fetchAuditLogs('tenant-1', { resolved: true });
+    > 1166 |       expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
+           |                                                     ^
+      1167 |         expect.objectContaining({
+      1168 |           where: { tenant_id: 'tenant-1', resolved: true },
+      1169 |         }),
+
+      at Object.<anonymous> (security/security.service.spec.ts:1166:53)
+
+FAIL src/settings/settings.controller.spec.ts (45.029 s)
+  ● SettingsController › findSecurityLogs › should pass parsed limit to service
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: "tenant-1", 50
+    Received: "tenant-1", 50, undefined
+
+    Number of calls: 1
+
+      246 |       mockSettingsService.findSecurityAuditLogs.mockResolvedValue([]);
+      247 |       controller.findSecurityLogs(mockReq, '50');
+    > 248 |       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
+          |                                                         ^
+      249 |         'tenant-1',
+      250 |         50,
+      251 |       );
+
+      at Object.<anonymous> (settings/settings.controller.spec.ts:248:57)
+
+  ● SettingsController › findSecurityLogs › should default limit to 100 when not provided
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: "tenant-1", 100
+    Received: "tenant-1", 100, undefined
+
+    Number of calls: 1
+
+      256 |       mockSettingsService.findSecurityAuditLogs.mockResolvedValue([]);
+      257 |       controller.findSecurityLogs(mockReq);
+    > 258 |       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
+          |                                                         ^
+      259 |         'tenant-1',
+      260 |         100,
+      261 |       );
+
+      at Object.<anonymous> (settings/settings.controller.spec.ts:258:57)
+
+  ● SettingsController › findAuditLogs › should pass validated filters and pagination to service
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+      "tenant-1",
+      {"action": "login", "limit": 25, "page": 2},
+    + undefined,
+
+    Number of calls: 1
+
+      269 |       const query = { action: 'login', limit: 25, page: 2 };
+      270 |       controller.findAuditLogs(mockReq, query);
+    > 271 |       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
+          |                                                 ^
+      272 |         'tenant-1',
+      273 |         query,
+      274 |       );
+
+      at Object.<anonymous> (settings/settings.controller.spec.ts:271:49)
+
+  ● SettingsController › branch: findSecurityLogs with limit string › should parse limit
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: "t1", 50
+    Received: "t1", 50, undefined
+
+    Number of calls: 1
+
+      431 |       mockSettingsService.findSecurityAuditLogs.mockResolvedValue([]);
+      432 |       controller.findSecurityLogs({ user: { tenant_id: 't1' } } as any, '50');
+    > 433 |       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
+          |                                                         ^
+      434 |         't1',
+      435 |         50,
+      436 |       );
+
+      at Object.<anonymous> (settings/settings.controller.spec.ts:433:57)
+
+  ● SettingsController › branch: findAuditLogs with query › should forward the transformed query
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+      "t1",
+      {"limit": 20},
+    + undefined,
+
+    Number of calls: 1
+
+      453 |       const query = { limit: 20 };
+      454 |       controller.findAuditLogs({ user: { tenant_id: 't1' } } as any, query);
+    > 455 |       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
+          |                                                 ^
+      456 |         't1',
+      457 |         query,
+      458 |       );
+
+      at Object.<anonymous> (settings/settings.controller.spec.ts:455:49)
+
+  ● SettingsController › branch coverage — findSecurityLogs limit ternary › should parse limit when provided
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: "tenant-1", 50
+    Received: "tenant-1", 50, undefined
+
+    Number of calls: 1
+
+      631 |       const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
+      632 |       controller.findSecurityLogs(mockReq, '50');
+    > 633 |       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
+          |                                                         ^
+      634 |         'tenant-1',
+      635 |         50,
+      636 |       );
+
+      at Object.<anonymous> (settings/settings.controller.spec.ts:633:57)
+
+  ● SettingsController › branch coverage — findSecurityLogs limit ternary › should default to 100 when limit not provided
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: "tenant-1", 100
+    Received: "tenant-1", 100, undefined
+
+    Number of calls: 1
+
+      641 |       const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
+      642 |       controller.findSecurityLogs(mockReq);
+    > 643 |       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
+          |                                                         ^
+      644 |         'tenant-1',
+      645 |         100,
+      646 |       );
+
+      at Object.<anonymous> (settings/settings.controller.spec.ts:643:57)
+
+  ● SettingsController › branch coverage — findSecurityLogs limit ternary › should default to 100 when limit is undefined
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: "tenant-1", 100
+    Received: "tenant-1", 100, undefined
+
+    Number of calls: 1
+
+      651 |       const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
+      652 |       controller.findSecurityLogs(mockReq, undefined);
+    > 653 |       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
+          |                                                         ^
+      654 |         'tenant-1',
+      655 |         100,
+      656 |       );
+
+      at Object.<anonymous> (settings/settings.controller.spec.ts:653:57)
+
+  ● SettingsController › branch coverage — findAuditLogs query forwarding › should forward query when provided
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+      "tenant-1",
+      {"limit": 25},
+    + undefined,
+
+    Number of calls: 1
+
+      667 |       const query = { limit: 25 };
+      668 |       controller.findAuditLogs(mockReq, query);
+    > 669 |       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
+          |                                                 ^
+      670 |         'tenant-1',
+      671 |         query,
+      672 |       );
+
+      at Object.<anonymous> (settings/settings.controller.spec.ts:669:49)
+
+  ● SettingsController › branch coverage — findAuditLogs query forwarding › should default to an empty query when none is provided
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+      "tenant-1",
+      {},
+    + undefined,
+
+    Number of calls: 1
+
+      677 |       const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
+      678 |       controller.findAuditLogs(mockReq);
+    > 679 |       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
+          |                                                 ^
+      680 |         'tenant-1',
+      681 |         {},
+      682 |       );
+
+      at Object.<anonymous> (settings/settings.controller.spec.ts:679:49)
+
+[Nest] 64326  - 12/08/2026, 2:42:05 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 64326  - 12/08/2026, 2:42:05 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 64326  - 12/08/2026, 2:42:05 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 64326  - 12/08/2026, 2:42:05 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 64326  - 12/08/2026, 2:42:05 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 64326  - 12/08/2026, 2:42:05 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 64326  - 12/08/2026, 2:42:05 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=refused
+[Nest] 64326  - 12/08/2026, 2:42:05 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=delivery_not_confirmed
+FAIL src/settings/audit-logs-read.helper.spec.ts
+  ● readTenantAuditLogsPage › keeps an ISO timestamp upper bound exact
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: ObjectContaining {"where": {"created_at": {"lte": 2026-07-31T12:30:00.000Z}, "fact_class": "AUTHORITATIVE", "tenant_id": "tenant-1"}}
+    Received: {"orderBy": [{"created_at": "desc"}, {"id": "desc"}], "skip": 0, "take": 101, "where": {"created_at": {"lte": 2026-07-31T12:30:00.000Z}, "fact_class": "AUTHORITATIVE", "school_id": {"in": []}, "tenant_id": "tenant-1"}}
+
+    Number of calls: 1
+
+      40 |     });
+      41 |
+    > 42 |     expect(findMany).toHaveBeenCalledWith(
+         |                      ^
+      43 |       expect.objectContaining({
+      44 |         where: {
+      45 |           tenant_id: 'tenant-1',
+
+      at Object.<anonymous> (settings/audit-logs-read.helper.spec.ts:42:22)
+
+FAIL src/security/security-write.controller.spec.ts (23.033 s)
+  ● SecurityWriteController › processGatePass forwards caller sub, id and body
+
+    Nest can't resolve dependencies of the SameTenantUserGuard (?). Please make sure that the argument PrismaService at index [0] is available in the RootTestModule module.
+
+    Potential solutions:
+    - Is RootTestModule a valid NestJS module?
+    - If PrismaService is a provider, is it part of the current RootTestModule?
+    - If PrismaService is exported from a separate @Module, is that module imported within RootTestModule?
+      @Module({
+        imports: [ /* the Module containing PrismaService */ ]
+      })
+
+    For more common dependency resolution issues, see: https://docs.nestjs.com/faq/common-errors
+
+      36 |   beforeEach(async () => {
+      37 |     twofaDisable.mockReset();
+    > 38 |     const module: TestingModule = await Test.createTestingModule({
+         |                                   ^
+      39 |       controllers: [SecurityWriteController, Security2faController],
+      40 |       providers: [
+      41 |         { provide: SecurityWriteService, useValue: writes },
+
+      at TestingInjector.lookupComponentInParentModules (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:312:19)
+      at TestingInjector.resolveComponentWrapper (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-injector.js:19:45)
+      at resolveParam (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:151:38)
+          at async Promise.all (index 0)
+      at TestingInjector.resolveConstructorParams (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:180:27)
+      at TestingInjector.loadInstance (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:78:13)
+      at TestingInjector.loadInjectable (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:105:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:80:13
+          at async Promise.all (index 2)
+      at TestingInstanceLoader.createInstancesOfInjectables (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:79:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:41:13
+          at async Promise.all (index 1)
+      at TestingInstanceLoader.createInstances (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:39:9)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:22:13)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-instance-loader.js:9:9)
+      at TestingModuleBuilder.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:119:9)
+      at TestingModuleBuilder.compile (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:74:9)
+      at Object.<anonymous> (security/security-write.controller.spec.ts:38:35)
+
+  ● SecurityWriteController › updateSettings forwards a spread patch
+
+    Nest can't resolve dependencies of the SameTenantUserGuard (?). Please make sure that the argument PrismaService at index [0] is available in the RootTestModule module.
+
+    Potential solutions:
+    - Is RootTestModule a valid NestJS module?
+    - If PrismaService is a provider, is it part of the current RootTestModule?
+    - If PrismaService is exported from a separate @Module, is that module imported within RootTestModule?
+      @Module({
+        imports: [ /* the Module containing PrismaService */ ]
+      })
+
+    For more common dependency resolution issues, see: https://docs.nestjs.com/faq/common-errors
+
+      36 |   beforeEach(async () => {
+      37 |     twofaDisable.mockReset();
+    > 38 |     const module: TestingModule = await Test.createTestingModule({
+         |                                   ^
+      39 |       controllers: [SecurityWriteController, Security2faController],
+      40 |       providers: [
+      41 |         { provide: SecurityWriteService, useValue: writes },
+
+      at TestingInjector.lookupComponentInParentModules (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:312:19)
+      at TestingInjector.resolveComponentWrapper (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-injector.js:19:45)
+      at resolveParam (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:151:38)
+          at async Promise.all (index 0)
+      at TestingInjector.resolveConstructorParams (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:180:27)
+      at TestingInjector.loadInstance (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:78:13)
+      at TestingInjector.loadInjectable (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:105:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:80:13
+          at async Promise.all (index 2)
+      at TestingInstanceLoader.createInstancesOfInjectables (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:79:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:41:13
+          at async Promise.all (index 1)
+      at TestingInstanceLoader.createInstances (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:39:9)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:22:13)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-instance-loader.js:9:9)
+      at TestingModuleBuilder.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:119:9)
+      at TestingModuleBuilder.compile (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:74:9)
+      at Object.<anonymous> (security/security-write.controller.spec.ts:38:35)
+
+  ● SecurityWriteController › deleteSessions forwards session ids
+
+    Nest can't resolve dependencies of the SameTenantUserGuard (?). Please make sure that the argument PrismaService at index [0] is available in the RootTestModule module.
+
+    Potential solutions:
+    - Is RootTestModule a valid NestJS module?
+    - If PrismaService is a provider, is it part of the current RootTestModule?
+    - If PrismaService is exported from a separate @Module, is that module imported within RootTestModule?
+      @Module({
+        imports: [ /* the Module containing PrismaService */ ]
+      })
+
+    For more common dependency resolution issues, see: https://docs.nestjs.com/faq/common-errors
+
+      36 |   beforeEach(async () => {
+      37 |     twofaDisable.mockReset();
+    > 38 |     const module: TestingModule = await Test.createTestingModule({
+         |                                   ^
+      39 |       controllers: [SecurityWriteController, Security2faController],
+      40 |       providers: [
+      41 |         { provide: SecurityWriteService, useValue: writes },
+
+      at TestingInjector.lookupComponentInParentModules (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:312:19)
+      at TestingInjector.resolveComponentWrapper (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-injector.js:19:45)
+      at resolveParam (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:151:38)
+          at async Promise.all (index 0)
+      at TestingInjector.resolveConstructorParams (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:180:27)
+      at TestingInjector.loadInstance (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:78:13)
+      at TestingInjector.loadInjectable (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:105:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:80:13
+          at async Promise.all (index 2)
+      at TestingInstanceLoader.createInstancesOfInjectables (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:79:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:41:13
+          at async Promise.all (index 1)
+      at TestingInstanceLoader.createInstances (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:39:9)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:22:13)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-instance-loader.js:9:9)
+      at TestingModuleBuilder.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:119:9)
+      at TestingModuleBuilder.compile (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:74:9)
+      at Object.<anonymous> (security/security-write.controller.spec.ts:38:35)
+
+  ● SecurityWriteController › signOutAll delegates to signOutAll (revoke-all moved to PrincipalSessionRevokeController)
+
+    Nest can't resolve dependencies of the SameTenantUserGuard (?). Please make sure that the argument PrismaService at index [0] is available in the RootTestModule module.
+
+    Potential solutions:
+    - Is RootTestModule a valid NestJS module?
+    - If PrismaService is a provider, is it part of the current RootTestModule?
+    - If PrismaService is exported from a separate @Module, is that module imported within RootTestModule?
+      @Module({
+        imports: [ /* the Module containing PrismaService */ ]
+      })
+
+    For more common dependency resolution issues, see: https://docs.nestjs.com/faq/common-errors
+
+      36 |   beforeEach(async () => {
+      37 |     twofaDisable.mockReset();
+    > 38 |     const module: TestingModule = await Test.createTestingModule({
+         |                                   ^
+      39 |       controllers: [SecurityWriteController, Security2faController],
+      40 |       providers: [
+      41 |         { provide: SecurityWriteService, useValue: writes },
+
+      at TestingInjector.lookupComponentInParentModules (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:312:19)
+      at TestingInjector.resolveComponentWrapper (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-injector.js:19:45)
+      at resolveParam (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:151:38)
+          at async Promise.all (index 0)
+      at TestingInjector.resolveConstructorParams (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:180:27)
+      at TestingInjector.loadInstance (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:78:13)
+      at TestingInjector.loadInjectable (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:105:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:80:13
+          at async Promise.all (index 2)
+      at TestingInstanceLoader.createInstancesOfInjectables (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:79:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:41:13
+          at async Promise.all (index 1)
+      at TestingInstanceLoader.createInstances (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:39:9)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:22:13)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-instance-loader.js:9:9)
+      at TestingModuleBuilder.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:119:9)
+      at TestingModuleBuilder.compile (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:74:9)
+      at Object.<anonymous> (security/security-write.controller.spec.ts:38:35)
+
+  ● SecurityWriteController › touchSession uses caller sub as owner
+
+    Nest can't resolve dependencies of the SameTenantUserGuard (?). Please make sure that the argument PrismaService at index [0] is available in the RootTestModule module.
+
+    Potential solutions:
+    - Is RootTestModule a valid NestJS module?
+    - If PrismaService is a provider, is it part of the current RootTestModule?
+    - If PrismaService is exported from a separate @Module, is that module imported within RootTestModule?
+      @Module({
+        imports: [ /* the Module containing PrismaService */ ]
+      })
+
+    For more common dependency resolution issues, see: https://docs.nestjs.com/faq/common-errors
+
+      36 |   beforeEach(async () => {
+      37 |     twofaDisable.mockReset();
+    > 38 |     const module: TestingModule = await Test.createTestingModule({
+         |                                   ^
+      39 |       controllers: [SecurityWriteController, Security2faController],
+      40 |       providers: [
+      41 |         { provide: SecurityWriteService, useValue: writes },
+
+      at TestingInjector.lookupComponentInParentModules (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:312:19)
+      at TestingInjector.resolveComponentWrapper (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-injector.js:19:45)
+      at resolveParam (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:151:38)
+          at async Promise.all (index 0)
+      at TestingInjector.resolveConstructorParams (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:180:27)
+      at TestingInjector.loadInstance (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:78:13)
+      at TestingInjector.loadInjectable (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:105:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:80:13
+          at async Promise.all (index 2)
+      at TestingInstanceLoader.createInstancesOfInjectables (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:79:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:41:13
+          at async Promise.all (index 1)
+      at TestingInstanceLoader.createInstances (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:39:9)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:22:13)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-instance-loader.js:9:9)
+      at TestingModuleBuilder.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:119:9)
+      at TestingModuleBuilder.compile (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:74:9)
+      at Object.<anonymous> (security/security-write.controller.spec.ts:38:35)
+
+  ● SecurityWriteController › removeTrustedDevice scopes to the caller
+
+    Nest can't resolve dependencies of the SameTenantUserGuard (?). Please make sure that the argument PrismaService at index [0] is available in the RootTestModule module.
+
+    Potential solutions:
+    - Is RootTestModule a valid NestJS module?
+    - If PrismaService is a provider, is it part of the current RootTestModule?
+    - If PrismaService is exported from a separate @Module, is that module imported within RootTestModule?
+      @Module({
+        imports: [ /* the Module containing PrismaService */ ]
+      })
+
+    For more common dependency resolution issues, see: https://docs.nestjs.com/faq/common-errors
+
+      36 |   beforeEach(async () => {
+      37 |     twofaDisable.mockReset();
+    > 38 |     const module: TestingModule = await Test.createTestingModule({
+         |                                   ^
+      39 |       controllers: [SecurityWriteController, Security2faController],
+      40 |       providers: [
+      41 |         { provide: SecurityWriteService, useValue: writes },
+
+      at TestingInjector.lookupComponentInParentModules (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:312:19)
+      at TestingInjector.resolveComponentWrapper (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-injector.js:19:45)
+      at resolveParam (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:151:38)
+          at async Promise.all (index 0)
+      at TestingInjector.resolveConstructorParams (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:180:27)
+      at TestingInjector.loadInstance (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:78:13)
+      at TestingInjector.loadInjectable (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:105:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:80:13
+          at async Promise.all (index 2)
+      at TestingInstanceLoader.createInstancesOfInjectables (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:79:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:41:13
+          at async Promise.all (index 1)
+      at TestingInstanceLoader.createInstances (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:39:9)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:22:13)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-instance-loader.js:9:9)
+      at TestingModuleBuilder.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:119:9)
+      at TestingModuleBuilder.compile (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:74:9)
+      at Object.<anonymous> (security/security-write.controller.spec.ts:38:35)
+
+  ● SecurityWriteController › does not expose a client-authoritative login-attempt writer
+
+    Nest can't resolve dependencies of the SameTenantUserGuard (?). Please make sure that the argument PrismaService at index [0] is available in the RootTestModule module.
+
+    Potential solutions:
+    - Is RootTestModule a valid NestJS module?
+    - If PrismaService is a provider, is it part of the current RootTestModule?
+    - If PrismaService is exported from a separate @Module, is that module imported within RootTestModule?
+      @Module({
+        imports: [ /* the Module containing PrismaService */ ]
+      })
+
+    For more common dependency resolution issues, see: https://docs.nestjs.com/faq/common-errors
+
+      36 |   beforeEach(async () => {
+      37 |     twofaDisable.mockReset();
+    > 38 |     const module: TestingModule = await Test.createTestingModule({
+         |                                   ^
+      39 |       controllers: [SecurityWriteController, Security2faController],
+      40 |       providers: [
+      41 |         { provide: SecurityWriteService, useValue: writes },
+
+      at TestingInjector.lookupComponentInParentModules (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:312:19)
+      at TestingInjector.resolveComponentWrapper (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-injector.js:19:45)
+      at resolveParam (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:151:38)
+          at async Promise.all (index 0)
+      at TestingInjector.resolveConstructorParams (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:180:27)
+      at TestingInjector.loadInstance (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:78:13)
+      at TestingInjector.loadInjectable (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:105:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:80:13
+          at async Promise.all (index 2)
+      at TestingInstanceLoader.createInstancesOfInjectables (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:79:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:41:13
+          at async Promise.all (index 1)
+      at TestingInstanceLoader.createInstances (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:39:9)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:22:13)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-instance-loader.js:9:9)
+      at TestingModuleBuilder.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:119:9)
+      at TestingModuleBuilder.compile (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:74:9)
+      at Object.<anonymous> (security/security-write.controller.spec.ts:38:35)
+
+  ● SecurityWriteController › clearLoginAttempts forwards the target user
+
+    Nest can't resolve dependencies of the SameTenantUserGuard (?). Please make sure that the argument PrismaService at index [0] is available in the RootTestModule module.
+
+    Potential solutions:
+    - Is RootTestModule a valid NestJS module?
+    - If PrismaService is a provider, is it part of the current RootTestModule?
+    - If PrismaService is exported from a separate @Module, is that module imported within RootTestModule?
+      @Module({
+        imports: [ /* the Module containing PrismaService */ ]
+      })
+
+    For more common dependency resolution issues, see: https://docs.nestjs.com/faq/common-errors
+
+      36 |   beforeEach(async () => {
+      37 |     twofaDisable.mockReset();
+    > 38 |     const module: TestingModule = await Test.createTestingModule({
+         |                                   ^
+      39 |       controllers: [SecurityWriteController, Security2faController],
+      40 |       providers: [
+      41 |         { provide: SecurityWriteService, useValue: writes },
+
+      at TestingInjector.lookupComponentInParentModules (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:312:19)
+      at TestingInjector.resolveComponentWrapper (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-injector.js:19:45)
+      at resolveParam (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:151:38)
+          at async Promise.all (index 0)
+      at TestingInjector.resolveConstructorParams (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:180:27)
+      at TestingInjector.loadInstance (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:78:13)
+      at TestingInjector.loadInjectable (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:105:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:80:13
+          at async Promise.all (index 2)
+      at TestingInstanceLoader.createInstancesOfInjectables (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:79:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:41:13
+          at async Promise.all (index 1)
+      at TestingInstanceLoader.createInstances (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:39:9)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:22:13)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-instance-loader.js:9:9)
+      at TestingModuleBuilder.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:119:9)
+      at TestingModuleBuilder.compile (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:74:9)
+      at Object.<anonymous> (security/security-write.controller.spec.ts:38:35)
+
+  ● SecurityWriteController › resolveAuditEvent forwards the event id and organization scope
+
+    Nest can't resolve dependencies of the SameTenantUserGuard (?). Please make sure that the argument PrismaService at index [0] is available in the RootTestModule module.
+
+    Potential solutions:
+    - Is RootTestModule a valid NestJS module?
+    - If PrismaService is a provider, is it part of the current RootTestModule?
+    - If PrismaService is exported from a separate @Module, is that module imported within RootTestModule?
+      @Module({
+        imports: [ /* the Module containing PrismaService */ ]
+      })
+
+    For more common dependency resolution issues, see: https://docs.nestjs.com/faq/common-errors
+
+      36 |   beforeEach(async () => {
+      37 |     twofaDisable.mockReset();
+    > 38 |     const module: TestingModule = await Test.createTestingModule({
+         |                                   ^
+      39 |       controllers: [SecurityWriteController, Security2faController],
+      40 |       providers: [
+      41 |         { provide: SecurityWriteService, useValue: writes },
+
+      at TestingInjector.lookupComponentInParentModules (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:312:19)
+      at TestingInjector.resolveComponentWrapper (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-injector.js:19:45)
+      at resolveParam (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:151:38)
+          at async Promise.all (index 0)
+      at TestingInjector.resolveConstructorParams (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:180:27)
+      at TestingInjector.loadInstance (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:78:13)
+      at TestingInjector.loadInjectable (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:105:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:80:13
+          at async Promise.all (index 2)
+      at TestingInstanceLoader.createInstancesOfInjectables (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:79:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:41:13
+          at async Promise.all (index 1)
+      at TestingInstanceLoader.createInstances (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:39:9)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:22:13)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-instance-loader.js:9:9)
+      at TestingModuleBuilder.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:119:9)
+      at TestingModuleBuilder.compile (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:74:9)
+      at Object.<anonymous> (security/security-write.controller.spec.ts:38:35)
+
+  ● SecurityWriteController › logSensitiveAction forwards the body
+
+    Nest can't resolve dependencies of the SameTenantUserGuard (?). Please make sure that the argument PrismaService at index [0] is available in the RootTestModule module.
+
+    Potential solutions:
+    - Is RootTestModule a valid NestJS module?
+    - If PrismaService is a provider, is it part of the current RootTestModule?
+    - If PrismaService is exported from a separate @Module, is that module imported within RootTestModule?
+      @Module({
+        imports: [ /* the Module containing PrismaService */ ]
+      })
+
+    For more common dependency resolution issues, see: https://docs.nestjs.com/faq/common-errors
+
+      36 |   beforeEach(async () => {
+      37 |     twofaDisable.mockReset();
+    > 38 |     const module: TestingModule = await Test.createTestingModule({
+         |                                   ^
+      39 |       controllers: [SecurityWriteController, Security2faController],
+      40 |       providers: [
+      41 |         { provide: SecurityWriteService, useValue: writes },
+
+      at TestingInjector.lookupComponentInParentModules (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:312:19)
+      at TestingInjector.resolveComponentWrapper (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-injector.js:19:45)
+      at resolveParam (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:151:38)
+          at async Promise.all (index 0)
+      at TestingInjector.resolveConstructorParams (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:180:27)
+      at TestingInjector.loadInstance (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:78:13)
+      at TestingInjector.loadInjectable (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:105:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:80:13
+          at async Promise.all (index 2)
+      at TestingInstanceLoader.createInstancesOfInjectables (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:79:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:41:13
+          at async Promise.all (index 1)
+      at TestingInstanceLoader.createInstances (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:39:9)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:22:13)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-instance-loader.js:9:9)
+      at TestingModuleBuilder.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:119:9)
+      at TestingModuleBuilder.compile (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:74:9)
+      at Object.<anonymous> (security/security-write.controller.spec.ts:38:35)
+
+  ● SecurityWriteController › 2fa disable operates on the caller and returns success
+
+    Nest can't resolve dependencies of the SameTenantUserGuard (?). Please make sure that the argument PrismaService at index [0] is available in the RootTestModule module.
+
+    Potential solutions:
+    - Is RootTestModule a valid NestJS module?
+    - If PrismaService is a provider, is it part of the current RootTestModule?
+    - If PrismaService is exported from a separate @Module, is that module imported within RootTestModule?
+      @Module({
+        imports: [ /* the Module containing PrismaService */ ]
+      })
+
+    For more common dependency resolution issues, see: https://docs.nestjs.com/faq/common-errors
+
+      36 |   beforeEach(async () => {
+      37 |     twofaDisable.mockReset();
+    > 38 |     const module: TestingModule = await Test.createTestingModule({
+         |                                   ^
+      39 |       controllers: [SecurityWriteController, Security2faController],
+      40 |       providers: [
+      41 |         { provide: SecurityWriteService, useValue: writes },
+
+      at TestingInjector.lookupComponentInParentModules (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:312:19)
+      at TestingInjector.resolveComponentWrapper (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-injector.js:19:45)
+      at resolveParam (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:151:38)
+          at async Promise.all (index 0)
+      at TestingInjector.resolveConstructorParams (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:180:27)
+      at TestingInjector.loadInstance (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:78:13)
+      at TestingInjector.loadInjectable (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/injector.js:105:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:80:13
+          at async Promise.all (index 2)
+      at TestingInstanceLoader.createInstancesOfInjectables (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:79:9)
+      at ../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:41:13
+          at async Promise.all (index 1)
+      at TestingInstanceLoader.createInstances (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:39:9)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+core@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_refl_tlgo22gdf2ac777widedkd6gna/node_modules/@nestjs/core/injector/instance-loader.js:22:13)
+      at TestingInstanceLoader.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-instance-loader.js:9:9)
+      at TestingModuleBuilder.createInstancesOfDependencies (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:119:9)
+      at TestingModuleBuilder.compile (../../node_modules/.pnpm/@nestjs+testing@11.2.7_@nestjs+common@11.2.7_class-transformer@0.5.1_class-validator@0.15.1_r_rjovxtlhkzsfx3qlzvui2rvc3q/node_modules/@nestjs/testing/testing-module.builder.js:74:9)
+      at Object.<anonymous> (security/security-write.controller.spec.ts:38:35)
+
+A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.
+Test Suites: 5 failed, 5 passed, 10 total
+Tests:       26 failed, 295 passed, 321 total
+Snapshots:   0 total
+Time:        97.228 s
+Ran all test suites within paths "src/security/b60-review-session-alias-opacity.spec.ts", "src/security/b60-review-audit-read-school-scope.spec.ts", "src/onboarding/b60-review-invitation-reissue-replay.spec.ts", "src/security/security-write.controller.spec.ts", "src/security/security-write.service.spec.ts", "src/security/security.service.spec.ts", "src/settings/settings.service.spec.ts", "src/settings/settings.controller.spec.ts", "src/settings/audit-logs-read.helper.spec.ts", "src/onboarding/feature96-FR-009.invitation-reissue.spec.ts".

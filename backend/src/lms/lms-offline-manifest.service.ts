@@ -102,8 +102,7 @@ export class LmsOfflineManifestService {
       take: limit + 1,
     });
     const page = leases.slice(0, limit);
-    const nextCursor =
-      leases.length > limit ? page[page.length - 1].id : null;
+    const nextCursor = leases.length > limit ? page[page.length - 1].id : null;
     if (!page.length) return { items: [], next_cursor: nextCursor };
 
     const authIds = [...new Set(page.map((l) => l.authorization_id))];

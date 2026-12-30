@@ -50,11 +50,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('UsageTrackingDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<UsageTrackingDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('uses plan quotas and preserves null API usage as not tracked (INV-TRUTH-002)', () => {
     planState.parameters = { storage_gb: 20, api_calls: 250000 };
     wrap(<UsageTrackingDashboard />);

@@ -187,7 +187,13 @@ describe('provisioning attempt reconciliation helpers', () => {
 
     generateLink.mockResolvedValueOnce({ data: {}, error: null });
     await expect(
-      deliverPendingAccountSetup(client, metadata, 'tenant-a', 'service-key', admit),
+      deliverPendingAccountSetup(
+        client,
+        metadata,
+        'tenant-a',
+        'service-key',
+        admit,
+      ),
     ).rejects.toThrow('Missing link');
 
     generateLink.mockResolvedValueOnce({
@@ -199,7 +205,13 @@ describe('provisioning attempt reconciliation helpers', () => {
       error: null,
     });
     await expect(
-      deliverPendingAccountSetup(client, metadata, 'tenant-a', 'service-key', admit),
+      deliverPendingAccountSetup(
+        client,
+        metadata,
+        'tenant-a',
+        'service-key',
+        admit,
+      ),
     ).rejects.toThrow('not acknowledged');
   });
 });

@@ -20,10 +20,8 @@ part 'auth_identity_controller_get_identity_by_username200_response.g.dart';
 @BuiltValue()
 abstract class AuthIdentityControllerGetIdentityByUsername200Response
     implements
-        Built<
-          AuthIdentityControllerGetIdentityByUsername200Response,
-          AuthIdentityControllerGetIdentityByUsername200ResponseBuilder
-        > {
+        Built<AuthIdentityControllerGetIdentityByUsername200Response,
+            AuthIdentityControllerGetIdentityByUsername200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AuthIdentityControllerGetIdentityByUsername200Response
 
   AuthIdentityControllerGetIdentityByUsername200Response._();
 
-  factory AuthIdentityControllerGetIdentityByUsername200Response([
-    void updates(
-      AuthIdentityControllerGetIdentityByUsername200ResponseBuilder b,
-    ),
-  ]) = _$AuthIdentityControllerGetIdentityByUsername200Response;
+  factory AuthIdentityControllerGetIdentityByUsername200Response(
+      [void updates(
+          AuthIdentityControllerGetIdentityByUsername200ResponseBuilder
+              b)]) = _$AuthIdentityControllerGetIdentityByUsername200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AuthIdentityControllerGetIdentityByUsername200ResponseBuilder b,
-  ) => b;
+          AuthIdentityControllerGetIdentityByUsername200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AuthIdentityControllerGetIdentityByUsername200Response>
-  get serializer =>
-      _$AuthIdentityControllerGetIdentityByUsername200ResponseSerializer();
+      get serializer =>
+          _$AuthIdentityControllerGetIdentityByUsername200ResponseSerializer();
 }
 
 class _$AuthIdentityControllerGetIdentityByUsername200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AuthIdentityControllerGetIdentityByUsername200Response
-        > {
+            AuthIdentityControllerGetIdentityByUsername200Response> {
   @override
   final Iterable<Type> types = const [
     AuthIdentityControllerGetIdentityByUsername200Response,
-    _$AuthIdentityControllerGetIdentityByUsername200Response,
+    _$AuthIdentityControllerGetIdentityByUsername200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AuthIdentityControllerGetIdentityByUsername200ResponseSerializer
     AuthIdentityControllerGetIdentityByUsername200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AuthIdentityControllerGetIdentityByUsername200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AuthIdentityControllerGetIdentityByUsername200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$AuthIdentityControllerGetIdentityByUsername200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiDtoErrorsIdentityByUsernameResponseDto,
-            ),
+            specifiedType:
+                const FullType(ApiDtoErrorsIdentityByUsernameResponseDto),
           ) as ApiDtoErrorsIdentityByUsernameResponseDto;
           result.data.replace(valueDes);
           break;

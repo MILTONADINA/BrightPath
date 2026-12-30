@@ -45,7 +45,11 @@ export class GpaProjectionController {
     description:
       'GPA.PROJECTION.SOURCE_MISMATCH (FR-027): the rule, scale or published results changed between the frozen generation and the append; nothing is written and the retained projection stays current',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: GpaProjectionResponseDto,
+    description: 'Created',
+  })
   publish(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Body() dto: GpaProjectionDto,

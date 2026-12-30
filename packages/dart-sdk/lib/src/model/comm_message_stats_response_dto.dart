@@ -37,9 +37,9 @@ abstract class CommMessageStatsResponseDto
 
   CommMessageStatsResponseDto._();
 
-  factory CommMessageStatsResponseDto([
-    void updates(CommMessageStatsResponseDtoBuilder b),
-  ]) = _$CommMessageStatsResponseDto;
+  factory CommMessageStatsResponseDto(
+          [void updates(CommMessageStatsResponseDtoBuilder b)]) =
+      _$CommMessageStatsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommMessageStatsResponseDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$CommMessageStatsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommMessageStatsResponseDto,
-    _$CommMessageStatsResponseDto,
+    _$CommMessageStatsResponseDto
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$CommMessageStatsResponseDtoSerializer
     CommMessageStatsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

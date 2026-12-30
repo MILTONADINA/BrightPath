@@ -4,6 +4,10 @@ import { timestampMatchesVersion } from '../common/timestamp-version';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
 import { upsertAttendance } from './sync-upsert.runners';
+import {
+  capturingTeacher,
+  ORGANIZATION_1_TEACHER_CAPTURE,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 /**
  * FR-014 (BP-OFFLINE-SEND-001): kill-point matrix for an offline attendance
@@ -58,6 +62,7 @@ describe('FR-014 offline attendance kill-point matrix', () => {
     let working: Store = store.committed;
 
     const tx = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       attendance_records: {
         findFirst: jest.fn(async ({ where, include }: any) => {
           const r = working.record;
@@ -141,6 +146,7 @@ describe('FR-014 offline attendance kill-point matrix', () => {
     };
 
     const prisma = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       ...tx,
       classes: {
         findFirst: jest.fn(async () => ({
@@ -213,12 +219,15 @@ describe('FR-014 offline attendance kill-point matrix', () => {
 
   it('FR-014 duplicate replay carrying the stale base version is a conflict, not a second write', async () => {
     const store = emptyStore();
-    await connect(store)(intent());
+    // attendance-9: a mark is overwritten in place only before commit, so the
+    // register under edit is a draft; after commit the same edit is a correction.
+    await connect(store)(intent({ status: 'draft' }));
     const serverVersion = store.committed.record!.updated_at.toISOString();
 
     // Accepted once against the current version.
     await connect(store)(
       intent({
+        status: 'draft',
         _base_updated_at: serverVersion,
         entries: [{ student_id: STUDENT, status: 'late' }],
       }),
@@ -229,6 +238,7 @@ describe('FR-014 offline attendance kill-point matrix', () => {
     await expect(
       connect(store)(
         intent({
+          status: 'draft',
           _base_updated_at: serverVersion,
           entries: [{ student_id: STUDENT, status: 'late' }],
         }),

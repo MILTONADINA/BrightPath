@@ -12,8 +12,6 @@ import { CreateStudentWithProfileDto } from './create-student-with-profile.dto';
 describe('CreateStudentWithProfileDto', () => {
   const base = {
     p_full_name: 'Ada Lovelace',
-    p_email: '',
-    p_phone: '+254711000000',
     p_date_of_birth: null,
     p_gender: 'female',
     p_admission_number: 'ADM-001',
@@ -31,6 +29,12 @@ describe('CreateStudentWithProfileDto', () => {
       ...overrides,
     });
     return validate(dto);
+  }
+
+  // The global ValidationPipe (app-setup.ts) runs whitelist + forbidNonWhitelisted.
+  async function globalPipeErrorsFor(body: Record<string, unknown>) {
+    const dto = plainToInstance(CreateStudentWithProfileDto, body);
+    return validate(dto, { whitelist: true, forbidNonWhitelisted: true });
   }
 
   it('accepts a well-formed row', async () => {
@@ -58,9 +62,25 @@ describe('CreateStudentWithProfileDto', () => {
     expect(e?.constraints?.maxLength).toBeDefined();
   });
 
-  it('rejects a student phone longer than VarChar(20)', async () => {
-    const errors = await errorsFor({ p_phone: '9'.repeat(21) });
+  it('ledger students-22: the global pipe refuses a body carrying p_email with 400', async () => {
+    const errors = await globalPipeErrorsFor({
+      ...base,
+      p_email: 'learner@example.test',
+    });
+    const e = errors.find((x) => x.property === 'p_email');
+    expect(e?.constraints?.whitelistValidation).toBeDefined();
+  });
+
+  it('ledger students-22: the global pipe refuses a body carrying p_phone with 400', async () => {
+    const errors = await globalPipeErrorsFor({
+      ...base,
+      p_phone: '+254711000000',
+    });
     const e = errors.find((x) => x.property === 'p_phone');
-    expect(e?.constraints?.maxLength).toBeDefined();
+    expect(e?.constraints?.whitelistValidation).toBeDefined();
+  });
+
+  it('ledger students-22: a body without p_email or p_phone passes the global pipe', async () => {
+    expect(await globalPipeErrorsFor({ ...base })).toHaveLength(0);
   });
 });

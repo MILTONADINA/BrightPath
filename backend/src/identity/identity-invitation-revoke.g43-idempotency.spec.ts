@@ -1,5 +1,8 @@
+import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { IdentityInvitationsService } from './identity-invitations.service';
+import type { PrismaService } from '../prisma/prisma.service';
+import { UNCONFIGURED_INVITATION_PORTS } from './identity-invitation.ports';
 
 /*
  * PREFLIGHT G4.3 (BP-INVITATION-REVOKE-001): the revoke intent is ZERO_OR_ONE.
@@ -14,6 +17,7 @@ type Invitation = {
   id: string;
   tenant_id: string;
   organization_id: string;
+  capability_ceiling_ref: string;
   state: string;
   expires_at: Date;
   version: number;
@@ -47,6 +51,7 @@ function createStore(ids: string[]) {
         id,
         tenant_id: TENANT,
         organization_id: 'org-1',
+        capability_ceiling_ref: 'ceiling:teacher',
         state: 'pending',
         expires_at: NOW,
         version: 3,
@@ -104,6 +109,7 @@ function createStore(ids: string[]) {
         return { count: 1 };
       },
     },
+    ...auditFactsTableFake(),
     audit_logs: {
       create: async (args: unknown) => {
         await tick();
@@ -114,6 +120,9 @@ function createStore(ids: string[]) {
   });
 
   const prisma = {
+    // Denials persist outside the transaction; `audits` still counts effects.
+    ...auditFactsTableFake(),
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: async (
       fn: (t: ReturnType<typeof tx>) => Promise<unknown>,
     ) => {
@@ -125,7 +134,12 @@ function createStore(ids: string[]) {
       }
     },
   };
-  const instance = () => new IdentityInvitationsService(prisma as never);
+  const instance = () =>
+    new IdentityInvitationsService(prisma as PrismaService, {
+      ...UNCONFIGURED_INVITATION_PORTS,
+      withinInviterCeiling: ({ capabilityCeilingRef }) =>
+        Promise.resolve(capabilityCeilingRef === 'ceiling:teacher'),
+    });
   return { invitations, audits, instance };
 }
 

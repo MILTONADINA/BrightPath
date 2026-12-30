@@ -68,11 +68,6 @@ const wrap = (ui: React.ReactElement) =>
   );
 
 describe('ThemeToggle', () => {
-  it('renders ThemeToggle without crashing', () => {
-    const { container } = wrap(<ThemeToggle />);
-    expect(container).toBeTruthy();
-  });
-
   it('truthfully exposes the fixed light theme without selectable dark/system actions', () => {
     wrap(<ThemeToggle />);
     expect(screen.getByLabelText('Theme fixed to light mode')).toBeDisabled();

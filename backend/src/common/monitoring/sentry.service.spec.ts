@@ -323,7 +323,6 @@ describe('SentryService', () => {
 
     it('a withdrawn-subject cache overflow fails closed for every crash', () => {
       jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
         const { SentryService: Fresh } =
           require('./sentry.service') as typeof import('./sentry.service');
         process.env.SENTRY_DSN = DSN;

@@ -2,6 +2,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { createAttendanceRecord } from './attendance-write-authz.helper';
+import { captureGrantStore } from './attendance-capture-grant.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * R113-37 (completion): the tenant-calendar day guard was originally wired into
@@ -17,16 +19,21 @@ import { createAttendanceRecord } from './attendance-write-authz.helper';
  * off-by-one flips one into the other.
  */
 describe('createAttendanceRecord — tenant-calendar day guard', () => {
-  const prisma = {
-    profiles: { findUnique: jest.fn() },
-    tenants: { findUnique: jest.fn() },
-    classes: { findFirst: jest.fn() },
-    user_roles: { findMany: jest.fn() },
-    staff: { findFirst: jest.fn() },
-    class_sections: { findMany: jest.fn() },
-    class_subjects: { findFirst: jest.fn() },
-    attendance_records: { create: jest.fn() },
-  };
+  const prisma = staffedAt(
+    {
+      // FR-002: the caller holds the capture grant in the class's school.
+      ...captureGrantStore([{ organizationId: 'org-1' }]),
+      profiles: { findUnique: jest.fn() },
+      tenants: { findUnique: jest.fn() },
+      classes: { findFirst: jest.fn() },
+      user_roles: { findMany: jest.fn() },
+      staff: { findFirst: jest.fn() },
+      class_sections: { findMany: jest.fn() },
+      class_subjects: { findFirst: jest.fn() },
+      attendance_records: { create: jest.fn() },
+    },
+    'org-1',
+  );
   const svc = prisma as unknown as PrismaService;
 
   beforeEach(() => {
@@ -38,8 +45,10 @@ describe('createAttendanceRecord — tenant-calendar day guard', () => {
     prisma.classes.findFirst.mockResolvedValue({
       id: 'class-1',
       class_teacher_id: null,
-      organization_id: null,
+      organization_id: 'org-1',
     });
+    // ...and teaches the class (a privileged row no longer bypasses this).
+    prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
     prisma.user_roles.findMany.mockResolvedValue([
       { role: 'admin', organization_id: null },
       { role: 'teacher', organization_id: null },

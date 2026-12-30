@@ -95,11 +95,6 @@ describe('AuditLog', () => {
     refetch.mockClear();
   });
 
-  it('renders AuditLog without crashing', () => {
-    const { container } = wrap(<AuditLog />);
-    expect(container).toBeTruthy();
-  });
-
   it('does not present an inert filter action', () => {
     wrap(<AuditLog />);
     expect(screen.queryByLabelText('Filter activities')).toBeNull();

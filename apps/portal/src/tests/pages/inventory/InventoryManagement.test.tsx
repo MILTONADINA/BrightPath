@@ -91,9 +91,11 @@ describe('InventoryManagement', () => {
     });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<InventoryManagement />);
-    expect(container).toBeTruthy();
+  it('requests page 1 of 50 with no search and shows the empty inventory row', async () => {
+    wrap(<InventoryManagement />);
+    expect(await screen.findByText('No items found')).toBeInTheDocument();
+    expect(fetchInventoryItems).toHaveBeenCalledWith({ page: 1, limit: 50, search: '' });
+    expect(screen.queryByTestId('inventory-error')).toBeNull();
   });
 
   it('renders and retries a read rejection before the empty inventory row', async () => {

@@ -97,7 +97,7 @@ export default function AssessmentRecordForm({ criteria, online, onDenied, onRev
   };
 
   return (
-    <Paper component="form" variant="outlined" onSubmit={submit} sx={{ p: 2, mb: 2 }} aria-labelledby="record-form-title">
+    <Paper component="form" variant="outlined" onSubmit={(event) => { void submit(event); }} sx={{ p: 2, mb: 2 }} aria-labelledby="record-form-title">
       <Typography id="record-form-title" component="h2" variant="h6" gutterBottom>
         2. Record the assessment
       </Typography>

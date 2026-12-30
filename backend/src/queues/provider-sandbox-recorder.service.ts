@@ -27,7 +27,10 @@ export class ProviderSandboxRecorderService {
     cases: readonly SandboxCase[] = PROVIDER_SANDBOX_CASES,
   ) {
     if (environment !== ALLOWED_SANDBOX_ENVIRONMENT) {
-      throw new DomainException(ErrorCode.WEBHOOK_NOT_ADMITTED, 'Only the allowed sandbox may run provider cases');
+      throw new DomainException(
+        ErrorCode.WEBHOOK_NOT_ADMITTED,
+        'Only the allowed sandbox may run provider cases',
+      );
     }
     const runId = randomUUID();
     const rows = cases.map((c) => {
@@ -74,6 +77,9 @@ export class ProviderSandboxRecorderService {
       },
     });
     const page = rows.slice(0, take);
-    return { data: page, next_cursor: rows.length > take ? page[page.length - 1].id : null };
+    return {
+      data: page,
+      next_cursor: rows.length > take ? page[page.length - 1].id : null,
+    };
   }
 }

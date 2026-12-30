@@ -39,9 +39,9 @@ abstract class EnrolmentExitCorrectionDto
 
   EnrolmentExitCorrectionDto._();
 
-  factory EnrolmentExitCorrectionDto([
-    void updates(EnrolmentExitCorrectionDtoBuilder b),
-  ]) = _$EnrolmentExitCorrectionDto;
+  factory EnrolmentExitCorrectionDto(
+          [void updates(EnrolmentExitCorrectionDtoBuilder b)]) =
+      _$EnrolmentExitCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrolmentExitCorrectionDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$EnrolmentExitCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     EnrolmentExitCorrectionDto,
-    _$EnrolmentExitCorrectionDto,
+    _$EnrolmentExitCorrectionDto
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$EnrolmentExitCorrectionDtoSerializer
     EnrolmentExitCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +128,8 @@ class _$EnrolmentExitCorrectionDtoSerializer
         case r'reason_code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EnrolmentExitCorrectionDtoReasonCodeEnum,
-            ),
+            specifiedType:
+                const FullType(EnrolmentExitCorrectionDtoReasonCodeEnum),
           ) as EnrolmentExitCorrectionDtoReasonCodeEnum;
           result.reasonCode = valueDes;
           break;

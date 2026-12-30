@@ -57,8 +57,15 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('LocaleSettings', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<LocaleSettings />);
-    expect(container).toBeTruthy();
+  it('shows the settings sections with the saved locale, date, time and timezone preferences selected', () => {
+    const { getByRole, getByText, container } = wrap(<LocaleSettings />);
+    expect(getByRole('heading', { level: 1, name: 'Language & Regional Settings' })).toBeInTheDocument();
+    expect(getByText('English')).toBeInTheDocument();
+    expect(getByText('AccessibilitySettings')).toBeInTheDocument();
+    const selectValue = (triggerId: string) => container.querySelector(`#${triggerId}`)?.parentElement?.getAttribute('value');
+    expect(selectValue('locale')).toBe('en');
+    expect(selectValue('date-format')).toBe('DD/MM/YYYY');
+    expect(selectValue('time-format')).toBe('24h');
+    expect(selectValue('timezone')).toBe('Africa/Nairobi');
   });
 });

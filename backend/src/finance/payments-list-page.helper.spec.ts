@@ -121,7 +121,9 @@ describe('findPaymentsList', () => {
       },
     ]);
     prisma.payments.count.mockResolvedValue(1);
-    const page = await findPaymentsList(prisma as never, 'user-a', { limit: 10 });
+    const page = await findPaymentsList(prisma as never, 'user-a', {
+      limit: 10,
+    });
     expect(page.data[0].invoices).toEqual({
       id: '00000000-0000-4000-8000-000000000777',
       invoice_number: 'INV-1',

@@ -18,10 +18,8 @@ part 'feature96_learner_batch_item_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class Feature96LearnerBatchItemPageMetaDto
     implements
-        Built<
-          Feature96LearnerBatchItemPageMetaDto,
-          Feature96LearnerBatchItemPageMetaDtoBuilder
-        > {
+        Built<Feature96LearnerBatchItemPageMetaDto,
+            Feature96LearnerBatchItemPageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'limit')
   num get limit;
 
@@ -33,9 +31,9 @@ abstract class Feature96LearnerBatchItemPageMetaDto
 
   Feature96LearnerBatchItemPageMetaDto._();
 
-  factory Feature96LearnerBatchItemPageMetaDto([
-    void updates(Feature96LearnerBatchItemPageMetaDtoBuilder b),
-  ]) = _$Feature96LearnerBatchItemPageMetaDto;
+  factory Feature96LearnerBatchItemPageMetaDto(
+          [void updates(Feature96LearnerBatchItemPageMetaDtoBuilder b)]) =
+      _$Feature96LearnerBatchItemPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96LearnerBatchItemPageMetaDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$Feature96LearnerBatchItemPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96LearnerBatchItemPageMetaDto,
-    _$Feature96LearnerBatchItemPageMetaDto,
+    _$Feature96LearnerBatchItemPageMetaDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$Feature96LearnerBatchItemPageMetaDtoSerializer
     Feature96LearnerBatchItemPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

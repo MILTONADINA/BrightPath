@@ -38,13 +38,14 @@ export class StudentsPagesService {
   async activities(
     userId: string,
     studentId: string,
+    learnerOnly = false,
   ): Promise<StudentActivityItem[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
     const scope = { tenant_id: tenantId, student_id: studentId };
 
     const { grades, attendance, payments } =
-      await loadCompleteStudentActivitySources(this.prisma, scope);
+      await loadCompleteStudentActivitySources(this.prisma, scope, learnerOnly);
 
     const items: StudentActivityItem[] = [
       ...grades.map((g) => this.mapGrade(g)),

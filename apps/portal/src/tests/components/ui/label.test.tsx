@@ -1,28 +1,32 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+import { describe, it, expect } from 'vitest';
+import { createRef } from 'react';
+import { render, screen } from '@testing-library/react';
 
 import { Label } from '@/components/ui/label';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('Label', () => {
-  it('renders Label without crashing', () => {
-    const { container } = wrap(<Label />);
-    expect(container).toBeTruthy();
+  it('renders a label element that names the input it is bound to via htmlFor', () => {
+    render(
+      <>
+        <Label htmlFor="email">Email address</Label>
+        <input id="email" />
+      </>,
+    );
+    const label = screen.getByText('Email address');
+    expect(label.tagName).toBe('LABEL');
+    expect(label).toHaveAttribute('for', 'email');
+    expect(screen.getByLabelText('Email address')).toHaveAttribute('id', 'email');
+  });
+
+  it('applies className and forwards its ref to the label element', () => {
+    const ref = createRef<HTMLLabelElement>();
+    render(<Label ref={ref} className="field-label">Name</Label>);
+    expect(ref.current).toBe(screen.getByText('Name'));
+    expect(ref.current).toHaveClass('field-label');
+  });
+
+  it('marks itself disabled with the Mui-disabled state class when disabled', () => {
+    render(<Label disabled>Locked</Label>);
+    expect(screen.getByText('Locked')).toHaveClass('Mui-disabled');
   });
 });

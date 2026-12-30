@@ -21,10 +21,8 @@ part 'security_audit_request_grant_dto.g.dart';
 @BuiltValue()
 abstract class SecurityAuditRequestGrantDto
     implements
-        Built<
-          SecurityAuditRequestGrantDto,
-          SecurityAuditRequestGrantDtoBuilder
-        > {
+        Built<SecurityAuditRequestGrantDto,
+            SecurityAuditRequestGrantDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -49,9 +47,9 @@ abstract class SecurityAuditRequestGrantDto
 
   SecurityAuditRequestGrantDto._();
 
-  factory SecurityAuditRequestGrantDto([
-    void updates(SecurityAuditRequestGrantDtoBuilder b),
-  ]) = _$SecurityAuditRequestGrantDto;
+  factory SecurityAuditRequestGrantDto(
+          [void updates(SecurityAuditRequestGrantDtoBuilder b)]) =
+      _$SecurityAuditRequestGrantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityAuditRequestGrantDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$SecurityAuditRequestGrantDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityAuditRequestGrantDto,
-    _$SecurityAuditRequestGrantDto,
+    _$SecurityAuditRequestGrantDto
   ];
 
   @override
@@ -115,11 +113,9 @@ class _$SecurityAuditRequestGrantDtoSerializer
     SecurityAuditRequestGrantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -158,9 +154,8 @@ class _$SecurityAuditRequestGrantDtoSerializer
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SecurityAuditRequestGrantDtoPurposeEnum,
-            ),
+            specifiedType:
+                const FullType(SecurityAuditRequestGrantDtoPurposeEnum),
           ) as SecurityAuditRequestGrantDtoPurposeEnum;
           result.purpose = valueDes;
           break;

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies Android native build wiring (Gradle settings, app build file and merged-manifest inputs) that no Dart test can execute.
 import 'dart:io';
 
 // These native configuration checks run on the Dart VM so CI can catch
@@ -24,6 +25,36 @@ void main() {
       expect(
         appBuild,
         matches(RegExp(r'id\("com\.google\.gms\.google-services"\)')),
+      );
+    });
+
+    test('Firebase never starts before the Dart push gate (ADR-012 D1)', () {
+      final manifest =
+          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+
+      expect(
+        manifest,
+        matches(
+          RegExp(
+            r'<provider\s+'
+            r'android:name="com\.google\.firebase\.provider\.FirebaseInitProvider"\s+'
+            r'android:authorities="\$\{applicationId\}\.firebaseinitprovider"\s+'
+            r'tools:node="remove"\s*/>',
+            multiLine: true,
+          ),
+        ),
+        reason: 'FirebaseInitProvider starts Firebase at process start, and '
+            'Firebase Installations then writes its JWT to the sandbox.',
+      );
+      expect(
+        manifest,
+        matches(
+          RegExp(
+            r'android:name="firebase_messaging_auto_init_enabled"\s+'
+            r'android:value="false"',
+          ),
+        ),
+        reason: 'FCM auto-init must wait for an admitted push profile.',
       );
     });
 

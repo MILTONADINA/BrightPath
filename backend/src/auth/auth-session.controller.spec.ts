@@ -339,7 +339,10 @@ describe('AuthSessionController', () => {
           store: 'sideload',
           roles: ['platform_admin'],
         },
-        user_metadata: { local_presence: 'SUCCESS', certificate_chain_valid: false },
+        user_metadata: {
+          local_presence: 'SUCCESS',
+          certificate_chain_valid: false,
+        },
       });
       expect(claims.localPresence).toMatchObject({
         serverAuthority: false,
@@ -417,15 +420,31 @@ describe('BPA-SESSION-CUSTODY D4 auth session routes', () => {
     const src = read34(join34(__dirname, 'auth-session.controller.ts'), 'utf8');
     // The routes neither read a second credential channel nor write one.
     expect(src).not.toMatch(/headers\[?\.?['"]?authorization/i);
-    expect(src).not.toMatch(/localStorage|sessionStorage|SharedPreferences|res\.cookie\(|setHeader\(\s*['"]set-cookie/i);
-    expect(src).not.toMatch(/access_token|refresh_token|accessToken|refreshToken/);
+    expect(src).not.toMatch(
+      /localStorage|sessionStorage|SharedPreferences|res\.cookie\(|setHeader\(\s*['"]set-cookie/i,
+    );
+    expect(src).not.toMatch(
+      /access_token|refresh_token|accessToken|refreshToken/,
+    );
     // Every route is guarded by the one session guard at the class level.
     expect(src).toMatch(/@UseGuards\(\s*SupabaseGuard/);
-    expect(classify34({ hasSessionCookie: true, hasAuthorizationHeader: true })).toBe('ambiguous');
+    expect(
+      classify34({ hasSessionCookie: true, hasAuthorizationHeader: true }),
+    ).toBe('ambiguous');
     expect(
       authority34([
-        { surface: 'portal', kind: 'bff_server_session', location: 'bff_sessions', holdsProviderCredential: true },
-        { surface: 'portal', kind: 'log', location: 'session audit', holdsProviderCredential: false },
+        {
+          surface: 'portal',
+          kind: 'bff_server_session',
+          location: 'bff_sessions',
+          holdsProviderCredential: true,
+        },
+        {
+          surface: 'portal',
+          kind: 'log',
+          location: 'session audit',
+          holdsProviderCredential: false,
+        },
       ]),
     ).toMatchObject({ ok: true, authorityCount: { portal: 1, native: 0 } });
   });

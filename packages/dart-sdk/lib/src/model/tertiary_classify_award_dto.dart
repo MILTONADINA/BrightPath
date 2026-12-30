@@ -46,9 +46,9 @@ abstract class TertiaryClassifyAwardDto
 
   TertiaryClassifyAwardDto._();
 
-  factory TertiaryClassifyAwardDto([
-    void updates(TertiaryClassifyAwardDtoBuilder b),
-  ]) = _$TertiaryClassifyAwardDto;
+  factory TertiaryClassifyAwardDto(
+          [void updates(TertiaryClassifyAwardDtoBuilder b)]) =
+      _$TertiaryClassifyAwardDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryClassifyAwardDtoBuilder b) => b;
@@ -63,7 +63,7 @@ class _$TertiaryClassifyAwardDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryClassifyAwardDto,
-    _$TertiaryClassifyAwardDto,
+    _$TertiaryClassifyAwardDto
   ];
 
   @override
@@ -102,9 +102,8 @@ class _$TertiaryClassifyAwardDtoSerializer
     yield r'results';
     yield serializers.serialize(
       object.results,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryCourseResultDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TertiaryCourseResultDto)]),
     );
   }
 
@@ -114,11 +113,9 @@ class _$TertiaryClassifyAwardDtoSerializer
     TertiaryClassifyAwardDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -171,9 +168,8 @@ class _$TertiaryClassifyAwardDtoSerializer
         case r'results':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryCourseResultDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(TertiaryCourseResultDto)]),
           ) as BuiltList<TertiaryCourseResultDto>;
           result.results.replace(valueDes);
           break;

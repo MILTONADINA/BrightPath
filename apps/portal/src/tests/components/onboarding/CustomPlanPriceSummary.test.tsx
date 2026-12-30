@@ -42,8 +42,8 @@ const parameterPricing = {
 };
 
 describe('CustomPlanPriceSummary', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('omits Selected Features when only included features are on and itemises capacity charges', () => {
+    wrap(
       <CustomPlanPriceSummary
         features={{ sms_comms: false, fees_billing: false, core_sis: true }}
         parameters={{ max_seats: 200, storage_gb: 10 }}
@@ -53,7 +53,13 @@ describe('CustomPlanPriceSummary', () => {
         currency="KES"
       />
     );
-    expect(container).toBeTruthy();
+    expect(screen.queryByText('Selected Features')).toBeNull();
+    expect(screen.queryByText('SMS Communications')).toBeNull();
+    expect(screen.getByText('Student Seats (200 units)')).toBeInTheDocument();
+    expect(screen.getByText('+5,000 KES')).toBeInTheDocument();
+    expect(screen.getByText('Storage (GB) (10 units)')).toBeInTheDocument();
+    expect(screen.getByText('+1,000 KES')).toBeInTheDocument();
+    expect(screen.getByText('6,500 KES')).toBeInTheDocument();
   });
 
   it('renders Total Monthly Cost heading', () => {

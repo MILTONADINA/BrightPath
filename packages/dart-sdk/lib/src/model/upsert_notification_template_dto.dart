@@ -19,10 +19,8 @@ part 'upsert_notification_template_dto.g.dart';
 @BuiltValue()
 abstract class UpsertNotificationTemplateDto
     implements
-        Built<
-          UpsertNotificationTemplateDto,
-          UpsertNotificationTemplateDtoBuilder
-        > {
+        Built<UpsertNotificationTemplateDto,
+            UpsertNotificationTemplateDtoBuilder> {
   /// Template name (unique per tenant)
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -42,9 +40,9 @@ abstract class UpsertNotificationTemplateDto
 
   UpsertNotificationTemplateDto._();
 
-  factory UpsertNotificationTemplateDto([
-    void updates(UpsertNotificationTemplateDtoBuilder b),
-  ]) = _$UpsertNotificationTemplateDto;
+  factory UpsertNotificationTemplateDto(
+          [void updates(UpsertNotificationTemplateDtoBuilder b)]) =
+      _$UpsertNotificationTemplateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpsertNotificationTemplateDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$UpsertNotificationTemplateDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpsertNotificationTemplateDto,
-    _$UpsertNotificationTemplateDto,
+    _$UpsertNotificationTemplateDto
   ];
 
   @override
@@ -100,11 +98,9 @@ class _$UpsertNotificationTemplateDtoSerializer
     UpsertNotificationTemplateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -129,9 +125,8 @@ class _$UpsertNotificationTemplateDtoSerializer
         case r'channel':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UpsertNotificationTemplateDtoChannelEnum,
-            ),
+            specifiedType:
+                const FullType(UpsertNotificationTemplateDtoChannelEnum),
           ) as UpsertNotificationTemplateDtoChannelEnum;
           result.channel = valueDes;
           break;

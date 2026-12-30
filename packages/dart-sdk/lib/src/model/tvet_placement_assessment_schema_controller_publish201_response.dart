@@ -20,10 +20,8 @@ part 'tvet_placement_assessment_schema_controller_publish201_response.g.dart';
 @BuiltValue()
 abstract class TvetPlacementAssessmentSchemaControllerPublish201Response
     implements
-        Built<
-          TvetPlacementAssessmentSchemaControllerPublish201Response,
-          TvetPlacementAssessmentSchemaControllerPublish201ResponseBuilder
-        > {
+        Built<TvetPlacementAssessmentSchemaControllerPublish201Response,
+            TvetPlacementAssessmentSchemaControllerPublish201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class TvetPlacementAssessmentSchemaControllerPublish201Response
 
   TvetPlacementAssessmentSchemaControllerPublish201Response._();
 
-  factory TvetPlacementAssessmentSchemaControllerPublish201Response([
-    void updates(
-      TvetPlacementAssessmentSchemaControllerPublish201ResponseBuilder b,
-    ),
-  ]) = _$TvetPlacementAssessmentSchemaControllerPublish201Response;
+  factory TvetPlacementAssessmentSchemaControllerPublish201Response(
+          [void updates(
+              TvetPlacementAssessmentSchemaControllerPublish201ResponseBuilder
+                  b)]) =
+      _$TvetPlacementAssessmentSchemaControllerPublish201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementAssessmentSchemaControllerPublish201ResponseBuilder b,
-  ) => b;
+          TvetPlacementAssessmentSchemaControllerPublish201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementAssessmentSchemaControllerPublish201Response>
-  get serializer =>
-      _$TvetPlacementAssessmentSchemaControllerPublish201ResponseSerializer();
+      get serializer =>
+          _$TvetPlacementAssessmentSchemaControllerPublish201ResponseSerializer();
 }
 
 class _$TvetPlacementAssessmentSchemaControllerPublish201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetPlacementAssessmentSchemaControllerPublish201Response
-        > {
+            TvetPlacementAssessmentSchemaControllerPublish201Response> {
   @override
   final Iterable<Type> types = const [
     TvetPlacementAssessmentSchemaControllerPublish201Response,
-    _$TvetPlacementAssessmentSchemaControllerPublish201Response,
+    _$TvetPlacementAssessmentSchemaControllerPublish201Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$TvetPlacementAssessmentSchemaControllerPublish201ResponseSerializer
     TvetPlacementAssessmentSchemaControllerPublish201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$TvetPlacementAssessmentSchemaControllerPublish201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TvetPlacementAssessmentSchemaControllerPublish201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +132,8 @@ class _$TvetPlacementAssessmentSchemaControllerPublish201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementAssessmentSchemaResponseDto,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementAssessmentSchemaResponseDto),
           ) as TvetPlacementAssessmentSchemaResponseDto;
           result.data.replace(valueDes);
           break;

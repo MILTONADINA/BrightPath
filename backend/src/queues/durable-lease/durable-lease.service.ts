@@ -63,7 +63,11 @@ export class DurableLeaseService {
     return extendLease(this.prisma, lease, leaseMs);
   }
 
-  complete(lease: ClaimedLease, status: 'completed' | 'failed', error?: string) {
+  complete(
+    lease: ClaimedLease,
+    status: 'completed' | 'failed',
+    error?: string,
+  ) {
     return completeLease(this.prisma, lease, status, error ?? null);
   }
 
@@ -76,10 +80,16 @@ export class DurableLeaseService {
     effect: LeasedEffect,
     actorCheck?: LeaseActorCheck,
   ): Promise<LeasedEffectOutcome> {
-    const verdict = await revalidateLeaseAuthority(this.prisma, lease, actorCheck);
+    const verdict = await revalidateLeaseAuthority(
+      this.prisma,
+      lease,
+      actorCheck,
+    );
     if (verdict !== 'OK') {
       // Authority changed between generations: never resume the effect.
-      this.logger.warn(JSON.stringify({ queue: lease.queue, authority: verdict }));
+      this.logger.warn(
+        JSON.stringify({ queue: lease.queue, authority: verdict }),
+      );
       await blockLease(this.prisma, lease, `authority_revoked:${verdict}`);
       return 'blocked';
     }
@@ -109,10 +119,19 @@ export class DurableLeaseService {
     // INDETERMINATE: a timeout is never success. Retry reconciliation later
     // while attempts remain, then park for operator reconciliation.
     if (lease.attempts < lease.maxAttempts) {
-      await releaseLease(this.prisma, lease, INDETERMINATE_RETRY_MS, 'effect_indeterminate');
+      await releaseLease(
+        this.prisma,
+        lease,
+        INDETERMINATE_RETRY_MS,
+        'effect_indeterminate',
+      );
       return 'released';
     }
-    await blockLease(this.prisma, lease, 'effect_indeterminate_reconcile_manually');
+    await blockLease(
+      this.prisma,
+      lease,
+      'effect_indeterminate_reconcile_manually',
+    );
     return 'blocked';
   }
 }

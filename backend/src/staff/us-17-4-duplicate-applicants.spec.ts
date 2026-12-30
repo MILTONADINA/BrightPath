@@ -44,14 +44,24 @@ const twin = (id: string, over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const WRITE_METHODS = ['create', 'createMany', 'update', 'updateMany', 'upsert', 'delete', 'deleteMany'];
+const WRITE_METHODS = [
+  'create',
+  'createMany',
+  'update',
+  'updateMany',
+  'upsert',
+  'delete',
+  'deleteMany',
+];
 
 /** Prisma double that records every model access; any write call is captured. */
 function makePrisma(staffRows: unknown[]) {
   const writes: string[] = [];
-  const staffFindMany = jest.fn().mockImplementation(({ take }: { take: number }) =>
-    Promise.resolve(staffRows.slice(0, take)),
-  );
+  const staffFindMany = jest
+    .fn()
+    .mockImplementation(({ take }: { take: number }) =>
+      Promise.resolve(staffRows.slice(0, take)),
+    );
   const linkageFindMany = jest.fn().mockResolvedValue([]);
   const model = (name: string, reads: Record<string, unknown>) =>
     new Proxy(reads, {
@@ -96,11 +106,20 @@ describe('US-17.4 possible-duplicate signals never merge or create records', () 
       twin(STAFF_B, {
         national_id: 'gha 7123 4567 0',
         phone: '233241234567',
-        users: { email: ' akua.mensah@example.org ', first_name: 'MENSAH', last_name: 'akua', phone: null },
+        users: {
+          email: ' akua.mensah@example.org ',
+          first_name: 'MENSAH',
+          last_name: 'akua',
+          phone: null,
+        },
       }),
     ]);
-    const service = new EmploymentRelationshipsDuplicatesService(prisma as never);
-    const page = await service.possibleDuplicates(TENANT, leafScope, { organization_id: LEAF });
+    const service = new EmploymentRelationshipsDuplicatesService(
+      prisma as never,
+    );
+    const page = await service.possibleDuplicates(TENANT, leafScope, {
+      organization_id: LEAF,
+    });
 
     expect(page.data).toEqual([
       {
@@ -110,7 +129,15 @@ describe('US-17.4 possible-duplicate signals never merge or create records', () 
       },
     ]);
     const body = JSON.stringify(page).toLowerCase();
-    for (const value of [EMAIL, NATIONAL_ID, PHONE, 'akua', 'mensah', '7123', '4567']) {
+    for (const value of [
+      EMAIL,
+      NATIONAL_ID,
+      PHONE,
+      'akua',
+      'mensah',
+      '7123',
+      '4567',
+    ]) {
       expect(body).not.toContain(value.toLowerCase());
     }
     // No merge, account, payee, bank destination or link was written anywhere.
@@ -118,10 +145,19 @@ describe('US-17.4 possible-duplicate signals never merge or create records', () 
   });
 
   it('creates zero hr_linkages rows: the linkage list stays empty after a signal', async () => {
-    const { prisma, writes, linkageFindMany } = makePrisma([twin(STAFF_A), twin(STAFF_B)]);
-    const service = new EmploymentRelationshipsDuplicatesService(prisma as never);
-    await service.possibleDuplicates(TENANT, leafScope, { organization_id: LEAF });
-    const links = await service.listLinkages(TENANT, leafScope, { organization_id: LEAF });
+    const { prisma, writes, linkageFindMany } = makePrisma([
+      twin(STAFF_A),
+      twin(STAFF_B),
+    ]);
+    const service = new EmploymentRelationshipsDuplicatesService(
+      prisma as never,
+    );
+    await service.possibleDuplicates(TENANT, leafScope, {
+      organization_id: LEAF,
+    });
+    const links = await service.listLinkages(TENANT, leafScope, {
+      organization_id: LEAF,
+    });
     expect(links.data).toEqual([]);
     expect(linkageFindMany).toHaveBeenCalledTimes(1);
     expect(writes).toEqual([]);
@@ -133,34 +169,69 @@ describe('US-17.4 possible-duplicate signals never merge or create records', () 
       twin(STAFF_C, {
         national_id: null,
         phone: '+254 700 000 111',
-        users: { email: 'other@example.org', first_name: 'Wanjiru', last_name: 'Kamau', phone: null },
+        users: {
+          email: 'other@example.org',
+          first_name: 'Wanjiru',
+          last_name: 'Kamau',
+          phone: null,
+        },
       }),
     ]);
-    const service = new EmploymentRelationshipsDuplicatesService(prisma as never);
-    const page = await service.possibleDuplicates(TENANT, leafScope, { organization_id: LEAF });
+    const service = new EmploymentRelationshipsDuplicatesService(
+      prisma as never,
+    );
+    const page = await service.possibleDuplicates(TENANT, leafScope, {
+      organization_id: LEAF,
+    });
     expect(page.data).toEqual([]);
-    expect(page.meta).toMatchObject({ hasMore: false, nextCursor: null, truncated: false });
+    expect(page.meta).toMatchObject({
+      hasMore: false,
+      nextCursor: null,
+      truncated: false,
+    });
   });
 
   it('predicates tenant_id, the requested leaf and the caller scope on the staff scan', async () => {
-    const { prisma, staffFindMany } = makePrisma([twin(STAFF_A), twin(STAFF_B)]);
-    const service = new EmploymentRelationshipsDuplicatesService(prisma as never);
-    await service.possibleDuplicates(TENANT, leafScope, { organization_id: LEAF });
+    const { prisma, staffFindMany } = makePrisma([
+      twin(STAFF_A),
+      twin(STAFF_B),
+    ]);
+    const service = new EmploymentRelationshipsDuplicatesService(
+      prisma as never,
+    );
+    await service.possibleDuplicates(TENANT, leafScope, {
+      organization_id: LEAF,
+    });
     const where = staffFindMany.mock.calls[0][0].where;
-    expect(where).toMatchObject({ tenant_id: TENANT, deleted_at: null, users: { is: { tenant_id: TENANT } } });
+    expect(where).toMatchObject({
+      tenant_id: TENANT,
+      deleted_at: null,
+      users: { is: { tenant_id: TENANT } },
+    });
     expect(JSON.stringify(where.AND)).toContain(LEAF);
     expect(JSON.stringify(where.AND)).toContain('"in"');
-    expect(staffFindMany.mock.calls[0][0].take).toBeLessThanOrEqual(DUPLICATE_SCAN_MAX + 1);
+    expect(staffFindMany.mock.calls[0][0].take).toBeLessThanOrEqual(
+      DUPLICATE_SCAN_MAX + 1,
+    );
   });
 
   it('refuses a sibling-leaf request with the uniform not-found and reads nothing', async () => {
-    const { prisma, staffFindMany, linkageFindMany } = makePrisma([twin(STAFF_A), twin(STAFF_B)]);
-    const service = new EmploymentRelationshipsDuplicatesService(prisma as never);
+    const { prisma, staffFindMany, linkageFindMany } = makePrisma([
+      twin(STAFF_A),
+      twin(STAFF_B),
+    ]);
+    const service = new EmploymentRelationshipsDuplicatesService(
+      prisma as never,
+    );
     await expect(
-      service.possibleDuplicates(TENANT, leafScope, { organization_id: SIBLING_LEAF }),
+      service.possibleDuplicates(TENANT, leafScope, {
+        organization_id: SIBLING_LEAF,
+      }),
     ).rejects.toMatchObject({ status: 404 });
     await expect(
-      service.listLinkages(TENANT, leafScope, { organization_id: SIBLING_LEAF }),
+      service.listLinkages(TENANT, leafScope, {
+        organization_id: SIBLING_LEAF,
+      }),
     ).rejects.toMatchObject({ status: 404 });
     expect(staffFindMany).not.toHaveBeenCalled();
     expect(linkageFindMany).not.toHaveBeenCalled();
@@ -169,27 +240,49 @@ describe('US-17.4 possible-duplicate signals never merge or create records', () 
   it('pages signals by an opaque id-pair cursor, at most the requested limit', async () => {
     const ids = [STAFF_A, STAFF_B, STAFF_C];
     const { prisma } = makePrisma(ids.map((id) => twin(id)));
-    const service = new EmploymentRelationshipsDuplicatesService(prisma as never);
-    const first = await service.possibleDuplicates(TENANT, leafScope, { organization_id: LEAF, limit: 2 });
+    const service = new EmploymentRelationshipsDuplicatesService(
+      prisma as never,
+    );
+    const first = await service.possibleDuplicates(TENANT, leafScope, {
+      organization_id: LEAF,
+      limit: 2,
+    });
     expect(first.data).toHaveLength(2);
-    expect(first.meta).toMatchObject({ limit: 2, hasMore: true, nextCursor: `${STAFF_A}:${STAFF_C}` });
+    expect(first.meta).toMatchObject({
+      limit: 2,
+      hasMore: true,
+      nextCursor: `${STAFF_A}:${STAFF_C}`,
+    });
     const second = await service.possibleDuplicates(TENANT, leafScope, {
       organization_id: LEAF,
       limit: 2,
       cursor: first.meta.nextCursor ?? undefined,
     });
     expect(second.data).toEqual([
-      expect.objectContaining({ left_staff_id: STAFF_B, right_staff_id: STAFF_C }),
+      expect.objectContaining({
+        left_staff_id: STAFF_B,
+        right_staff_id: STAFF_C,
+      }),
     ]);
     expect(second.meta.hasMore).toBe(false);
   });
 
   it('is disabled in every profile and no role holds the read capability', () => {
-    expect(EMPLOYMENT_ADMITTED_OPERATIONS.has(EMPLOYMENT_OPERATIONS.DUPLICATE_SIGNALS)).toBe(false);
-    expect(EMPLOYMENT_ADMITTED_OPERATIONS.has(EMPLOYMENT_OPERATIONS.LINKAGE_LIST)).toBe(false);
+    expect(
+      EMPLOYMENT_ADMITTED_OPERATIONS.has(
+        EMPLOYMENT_OPERATIONS.DUPLICATE_SIGNALS,
+      ),
+    ).toBe(false);
+    expect(
+      EMPLOYMENT_ADMITTED_OPERATIONS.has(EMPLOYMENT_OPERATIONS.LINKAGE_LIST),
+    ).toBe(false);
     expect(EMPLOYMENT_CAPABILITY_GRANTS.size).toBe(0);
     expect(
-      employmentCapabilityGranted(EMPLOYMENT_CAPABILITIES.LINKAGE_READ, ['admin', 'super_admin', 'principal']),
+      employmentCapabilityGranted(EMPLOYMENT_CAPABILITIES.LINKAGE_READ, [
+        'admin',
+        'super_admin',
+        'principal',
+      ]),
     ).toBe(false);
 
     const reflector = new Reflector();

@@ -1,7 +1,8 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinancePdfService } from './finance-pdf.service';
 import { authorizePayerPayment } from './payer-payment-read.helper';
+import { financeForbidden } from './finance-refusal';
 
 @Injectable()
 export class FinancePayerPaymentsService {
@@ -15,7 +16,7 @@ export class FinancePayerPaymentsService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-    if (!profile?.tenant_id) throw new ForbiddenException('No tenant context');
+    if (!profile?.tenant_id) throw financeForbidden('No tenant context');
     return profile.tenant_id;
   }
 

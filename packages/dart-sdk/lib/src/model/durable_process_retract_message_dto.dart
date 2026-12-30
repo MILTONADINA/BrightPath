@@ -15,18 +15,16 @@ part 'durable_process_retract_message_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessRetractMessageDto
     implements
-        Built<
-          DurableProcessRetractMessageDto,
-          DurableProcessRetractMessageDtoBuilder
-        > {
+        Built<DurableProcessRetractMessageDto,
+            DurableProcessRetractMessageDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   DurableProcessRetractMessageDto._();
 
-  factory DurableProcessRetractMessageDto([
-    void updates(DurableProcessRetractMessageDtoBuilder b),
-  ]) = _$DurableProcessRetractMessageDto;
+  factory DurableProcessRetractMessageDto(
+          [void updates(DurableProcessRetractMessageDtoBuilder b)]) =
+      _$DurableProcessRetractMessageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessRetractMessageDtoBuilder b) => b;
@@ -41,7 +39,7 @@ class _$DurableProcessRetractMessageDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessRetractMessageDto,
-    _$DurableProcessRetractMessageDto,
+    _$DurableProcessRetractMessageDto
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$DurableProcessRetractMessageDtoSerializer
     DurableProcessRetractMessageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ux/motion_and_targets.dart';
 import '../../../core/ux/semantic_status_tokens.dart';

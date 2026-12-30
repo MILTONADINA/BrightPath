@@ -34,6 +34,10 @@ import {
 } from './boarding-welfare-event.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import {
+  BoardingWelfareEventPageView,
+  BoardingWelfareEventView,
+} from './dto/boarding-residence-response.dto';
 
 /** Confidential welfare support events (BP-BOARDING-WELFARE-001). Never on the dashboard. */
 @BoardingApiController()
@@ -50,7 +54,11 @@ export class BoardingWelfareEventController {
     summary:
       'Record a confidential welfare support event; requires the WELFARE_WRITE capability for the learner (idempotent by intent_id; grants no disciplinary or clinical authority)',
   })
-  @ApiResponse({ status: 201, description: 'Welfare support event recorded' })
+  @ApiResponse({
+    status: 201,
+    type: BoardingWelfareEventView,
+    description: 'Welfare support event recorded',
+  })
   @ApiConflictResponse({ description: 'INTENT_CONFLICT' })
   @ApiForbiddenResponse({
     description: 'No welfare capability for the learner',
@@ -79,6 +87,7 @@ export class BoardingWelfareEventController {
   })
   @ApiResponse({
     status: 200,
+    type: BoardingWelfareEventPageView,
     description: 'Welfare support events page (data, meta.nextCursor)',
   })
   @ApiForbiddenResponse({

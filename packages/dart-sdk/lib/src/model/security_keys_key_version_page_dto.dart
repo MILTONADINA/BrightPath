@@ -18,10 +18,8 @@ part 'security_keys_key_version_page_dto.g.dart';
 @BuiltValue()
 abstract class SecurityKeysKeyVersionPageDto
     implements
-        Built<
-          SecurityKeysKeyVersionPageDto,
-          SecurityKeysKeyVersionPageDtoBuilder
-        > {
+        Built<SecurityKeysKeyVersionPageDto,
+            SecurityKeysKeyVersionPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<SecurityKeysKeyVersionDto> get items;
 
@@ -30,9 +28,9 @@ abstract class SecurityKeysKeyVersionPageDto
 
   SecurityKeysKeyVersionPageDto._();
 
-  factory SecurityKeysKeyVersionPageDto([
-    void updates(SecurityKeysKeyVersionPageDtoBuilder b),
-  ]) = _$SecurityKeysKeyVersionPageDto;
+  factory SecurityKeysKeyVersionPageDto(
+          [void updates(SecurityKeysKeyVersionPageDtoBuilder b)]) =
+      _$SecurityKeysKeyVersionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityKeysKeyVersionPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$SecurityKeysKeyVersionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityKeysKeyVersionPageDto,
-    _$SecurityKeysKeyVersionPageDto,
+    _$SecurityKeysKeyVersionPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$SecurityKeysKeyVersionPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SecurityKeysKeyVersionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(SecurityKeysKeyVersionDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$SecurityKeysKeyVersionPageDtoSerializer
     SecurityKeysKeyVersionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$SecurityKeysKeyVersionPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SecurityKeysKeyVersionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SecurityKeysKeyVersionDto)]),
           ) as BuiltList<SecurityKeysKeyVersionDto>;
           result.items.replace(valueDes);
           break;

@@ -133,10 +133,13 @@ describe('SchoolSettings', () => {
     useSchoolProfileMock.mockReset();
   });
 
-  it('renders without crashing', () => {
+  it('renders the School Information, Academic and System sections when the profile read settles without error', () => {
     useSchoolProfileMock.mockReturnValue({ data: undefined, isLoading: false });
-    const { container } = wrap(<SchoolSettings />);
-    expect(container).toBeTruthy();
+    wrap(<SchoolSettings />);
+    expect(screen.getByText('School Information')).toBeInTheDocument();
+    expect(screen.getByText('Academic Settings')).toBeInTheDocument();
+    expect(screen.getByText('System Settings')).toBeInTheDocument();
+    expect(screen.queryByText('School settings unavailable')).toBeNull();
   });
 
   it('does NOT seed the form with placeholder values before the real school loads', () => {

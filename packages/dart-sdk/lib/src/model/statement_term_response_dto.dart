@@ -25,9 +25,9 @@ abstract class StatementTermResponseDto
 
   StatementTermResponseDto._();
 
-  factory StatementTermResponseDto([
-    void updates(StatementTermResponseDtoBuilder b),
-  ]) = _$StatementTermResponseDto;
+  factory StatementTermResponseDto(
+          [void updates(StatementTermResponseDtoBuilder b)]) =
+      _$StatementTermResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StatementTermResponseDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$StatementTermResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StatementTermResponseDto,
-    _$StatementTermResponseDto,
+    _$StatementTermResponseDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$StatementTermResponseDtoSerializer
     StatementTermResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'bulk_import_controller_organizations200_response.g.dart';
 @BuiltValue()
 abstract class BulkImportControllerOrganizations200Response
     implements
-        Built<
-          BulkImportControllerOrganizations200Response,
-          BulkImportControllerOrganizations200ResponseBuilder
-        > {
+        Built<BulkImportControllerOrganizations200Response,
+            BulkImportControllerOrganizations200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class BulkImportControllerOrganizations200Response
 
   BulkImportControllerOrganizations200Response._();
 
-  factory BulkImportControllerOrganizations200Response([
-    void updates(BulkImportControllerOrganizations200ResponseBuilder b),
-  ]) = _$BulkImportControllerOrganizations200Response;
+  factory BulkImportControllerOrganizations200Response(
+          [void updates(
+              BulkImportControllerOrganizations200ResponseBuilder b)]) =
+      _$BulkImportControllerOrganizations200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    BulkImportControllerOrganizations200ResponseBuilder b,
-  ) => b;
+          BulkImportControllerOrganizations200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<BulkImportControllerOrganizations200Response>
-  get serializer => _$BulkImportControllerOrganizations200ResponseSerializer();
+      get serializer =>
+          _$BulkImportControllerOrganizations200ResponseSerializer();
 }
 
 class _$BulkImportControllerOrganizations200ResponseSerializer
@@ -58,7 +58,7 @@ class _$BulkImportControllerOrganizations200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     BulkImportControllerOrganizations200Response,
-    _$BulkImportControllerOrganizations200Response,
+    _$BulkImportControllerOrganizations200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$BulkImportControllerOrganizations200ResponseSerializer
     BulkImportControllerOrganizations200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

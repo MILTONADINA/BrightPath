@@ -34,24 +34,36 @@ type Fault = AuditFactBoundary | 'NONE';
 
 /** One durable "database" shared by two instances; each tx stages then commits. */
 function sharedDb() {
-  const rows = { business: [] as string[], audit: [] as string[], jobs: [] as string[] };
+  const rows = {
+    business: [] as string[],
+    audit: [] as string[],
+    jobs: [] as string[],
+  };
   const instance = (fault: Fault) =>
     ({
       $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
         if (fault === 'BEFORE_WRITE') throw new Error('db down');
-        const staged = { business: [] as string[], audit: [] as string[], jobs: [] as string[] };
+        const staged = {
+          business: [] as string[],
+          audit: [] as string[],
+          jobs: [] as string[],
+        };
         const tx = {
-          business: { write: async (v: string) => void staged.business.push(v) },
+          business: {
+            write: async (v: string) => void staged.business.push(v),
+          },
           jobs: {
             insert: async (v: string) => {
-              if (fault === 'OUTBOX_WRITE') throw new Error('crash before job insert');
+              if (fault === 'OUTBOX_WRITE')
+                throw new Error('crash before job insert');
               staged.jobs.push(v);
               return 1;
             },
           },
           audit_logs: {
             create: async ({ data }: { data: { school_id: string } }) => {
-              if (fault === 'AUDIT_WRITE') throw new Error('audit store unavailable');
+              if (fault === 'AUDIT_WRITE')
+                throw new Error('audit store unavailable');
               staged.audit.push(data.school_id);
               return { id: 'a' };
             },
@@ -91,23 +103,33 @@ describe('US-26.2 BP-AUDIT-WRITE-AC-001 / BP-BLUEPRINT-0068-R01-AC-001 / 0200-R0
     'failure at %s rolls back before any effect with a typed unavailable outcome',
     async (boundary) => {
       const db = sharedDb();
-      const err = await admit(db.instance(boundary), SCHOOL_A1).catch((e: unknown) => e);
+      const err = await admit(db.instance(boundary), SCHOOL_A1).catch(
+        (e: unknown) => e,
+      );
       expect(err).toBeInstanceOf(AuditFactUnavailableException);
-      expect((err as AuditFactUnavailableException).code).toBe(ErrorCode.AUDIT_FACT_UNAVAILABLE);
+      expect((err as AuditFactUnavailableException).code).toBe(
+        ErrorCode.AUDIT_FACT_UNAVAILABLE,
+      );
       expect(db.rows).toEqual({ business: [], audit: [], jobs: [] });
     },
   );
 
   it('a commit failure is typed and leaves no partial row visible as admitted', async () => {
     const db = sharedDb();
-    await expect(admit(db.instance('COMMIT'), SCHOOL_A1)).rejects.toMatchObject({ boundary: 'COMMIT' });
+    await expect(admit(db.instance('COMMIT'), SCHOOL_A1)).rejects.toMatchObject(
+      { boundary: 'COMMIT' },
+    );
     expect(db.rows.business).toEqual([]);
   });
 
   it('a success writes business, audit and job together, scoped to the right sibling school', async () => {
     const db = sharedDb();
     await admit(db.instance('NONE'), SCHOOL_A2);
-    expect(db.rows).toEqual({ business: [`payment@${SCHOOL_A2}`], audit: [SCHOOL_A2], jobs: [`job@${SCHOOL_A2}`] });
+    expect(db.rows).toEqual({
+      business: [`payment@${SCHOOL_A2}`],
+      audit: [SCHOOL_A2],
+      jobs: [`job@${SCHOOL_A2}`],
+    });
   });
 });
 
@@ -145,7 +167,11 @@ describe('US-26.2 audit failure after provider initiation (FR-003)', () => {
         return { attemptId: 'att-1', generation: 0 };
       },
       recordOutcome: async (_r, a, expected, next) => {
-        if (!auditUp) throw new AuditFactUnavailableException('AUDIT_WRITE', 'ProviderAttempt');
+        if (!auditUp)
+          throw new AuditFactUnavailableException(
+            'AUDIT_WRITE',
+            'ProviderAttempt',
+          );
         if (attempts.get(a.attemptId) !== expected) return false;
         attempts.set(a.attemptId, next);
         return true;
@@ -162,17 +188,31 @@ describe('US-26.2 audit failure after provider initiation (FR-003)', () => {
       },
     };
 
-    const first = await runIrreversibleProviderAttempt({ store, halt, adapter }, request);
-    expect(first).toMatchObject({ kind: 'PENDING_RECONCILIATION', halt: 'RECORDED' });
+    const first = await runIrreversibleProviderAttempt(
+      { store, halt, adapter },
+      request,
+    );
+    expect(first).toMatchObject({
+      kind: 'PENDING_RECONCILIATION',
+      halt: 'RECORDED',
+    });
     expect(attempts.get('att-1')).toBe('RESERVED'); // durable pre-attempt fact, not relabeled
 
-    await expect(runIrreversibleProviderAttempt({ store, halt, adapter }, request)).rejects.toMatchObject({
+    await expect(
+      runIrreversibleProviderAttempt({ store, halt, adapter }, request),
+    ).rejects.toMatchObject({
       code: ErrorCode.PROVIDER_EFFECTS_STOPPED,
     });
     expect(initiations).toBe(1);
 
     auditUp = true;
-    await reconcileAttempt(store, request, { attemptId: 'att-1', generation: 0 }, 'RESERVED', 'ACCEPTED');
+    await reconcileAttempt(
+      store,
+      request,
+      { attemptId: 'att-1', generation: 0 },
+      'RESERVED',
+      'ACCEPTED',
+    );
     expect(attempts.get('att-1')).toBe('ACCEPTED');
   });
 });
@@ -191,9 +231,18 @@ describe('US-26.2 BP-BLUEPRINT-0067-R02 / 0301-R01: worker killed before and aft
   });
 
   it('another instance claims only the expired generation', () => {
-    expect(decideClaim(row({ leaseExpiresAt: live }), now)).toEqual({ claim: false, reason: 'LEASE_HELD' });
-    expect(decideClaim(row({}), now)).toEqual({ claim: true, nextGeneration: 2 });
-    expect(decideClaim(row({ status: 'COMPLETED' }), now)).toEqual({ claim: false, reason: 'TERMINAL' });
+    expect(decideClaim(row({ leaseExpiresAt: live }), now)).toEqual({
+      claim: false,
+      reason: 'LEASE_HELD',
+    });
+    expect(decideClaim(row({}), now)).toEqual({
+      claim: true,
+      nextGeneration: 2,
+    });
+    expect(decideClaim(row({ status: 'COMPLETED' }), now)).toEqual({
+      claim: false,
+      reason: 'TERMINAL',
+    });
   });
 
   it('killed before the effect: the recovered job re-checks authority before issuing', () => {

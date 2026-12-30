@@ -7,7 +7,10 @@
 import { AuditService } from '../../audit/audit.service';
 import { createIctAdminFakePrisma } from './ict-admin.fake-prisma';
 import { ADMIN_A, OWNER, S1, TENANT, scopeFor } from './ict-admin.test-support';
-import type { IctServiceCreateDto, IctServiceUpdateDto } from './ict-services.dto';
+import type {
+  IctServiceCreateDto,
+  IctServiceUpdateDto,
+} from './ict-services.dto';
 import { IctServicesService } from './ict-services.service';
 
 const CHANGE_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1';
@@ -15,8 +18,15 @@ const CHANGE_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1';
 describe('US-20.4 Record service and integration dependencies without activating anything', () => {
   function given() {
     const fake = createIctAdminFakePrisma();
-    fake.seed('profiles', { id: OWNER, tenant_id: TENANT, organization_id: S1 });
-    const service = new IctServicesService(fake.prisma as never, new AuditService(fake.prisma as never));
+    fake.seed('profiles', {
+      id: OWNER,
+      tenant_id: TENANT,
+      organization_id: S1,
+    });
+    const service = new IctServicesService(
+      fake.prisma as never,
+      new AuditService(fake.prisma as never),
+    );
     return { fake, service };
   }
 
@@ -30,17 +40,36 @@ describe('US-20.4 Record service and integration dependencies without activating
       status: 'planned',
       provider_account_ref: 'acct.email-1',
       environment: 'sandbox',
-      separate_authority_dependencies: ['BP-INT-PROVIDER-001', 'BP-ICT-INTEGRATION-ADMIN-001'],
+      separate_authority_dependencies: [
+        'BP-INT-PROVIDER-001',
+        'BP-ICT-INTEGRATION-ADMIN-001',
+      ],
     } as IctServiceCreateDto);
 
     const stored = fake.rowsOf('ict_service_records')[0];
     expect(Object.keys(stored).sort()).toEqual([
-      'approved_reference', 'approved_reference_kind', 'approved_reference_label',
-      'created_at', 'created_by', 'environment', 'id', 'name', 'organization_id',
-      'owner_id', 'provider_account_ref', 'separate_authority_dependencies', 'status',
-      'tenant_id', 'updated_at', 'updated_by', 'version',
+      'approved_reference',
+      'approved_reference_kind',
+      'approved_reference_label',
+      'created_at',
+      'created_by',
+      'environment',
+      'id',
+      'name',
+      'organization_id',
+      'owner_id',
+      'provider_account_ref',
+      'separate_authority_dependencies',
+      'status',
+      'tenant_id',
+      'updated_at',
+      'updated_by',
+      'version',
     ]);
-    expect(record.separate_authority_dependencies).toEqual(['BP-INT-PROVIDER-001', 'BP-ICT-INTEGRATION-ADMIN-001']);
+    expect(record.separate_authority_dependencies).toEqual([
+      'BP-INT-PROVIDER-001',
+      'BP-ICT-INTEGRATION-ADMIN-001',
+    ]);
     expect(record.grants_provider_activation).toBe(false);
     expect(record.grants_secret_access).toBe(false);
     expect(fake.rowsOf('ict_integration_changes')).toHaveLength(0);
@@ -59,11 +88,21 @@ describe('US-20.4 Record service and integration dependencies without activating
       separate_authority_dependencies: ['BP-INT-PROVIDER-001'],
     } as IctServiceCreateDto);
     fake.seed('ict_integration_changes', {
-      id: CHANGE_ID, tenant_id: TENANT, organization_id: S1, service_id: record.id,
-      provider_account_ref: 'acct.pay-1', environment: 'sandbox', configuration_ref: 'cfg.1',
-      state: 'approved', proposed_by: ADMIN_A, reviewed_by: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
-      reviewed_provider_account_ref: 'acct.pay-1', reviewed_environment: 'sandbox',
-      reviewer_evidence_ref: 'ev.1', version: 2, created_at: new Date(),
+      id: CHANGE_ID,
+      tenant_id: TENANT,
+      organization_id: S1,
+      service_id: record.id,
+      provider_account_ref: 'acct.pay-1',
+      environment: 'sandbox',
+      configuration_ref: 'cfg.1',
+      state: 'approved',
+      proposed_by: ADMIN_A,
+      reviewed_by: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+      reviewed_provider_account_ref: 'acct.pay-1',
+      reviewed_environment: 'sandbox',
+      reviewer_evidence_ref: 'ev.1',
+      version: 2,
+      created_at: new Date(),
     });
     const before = JSON.stringify(fake.rowsOf('ict_integration_changes'));
 

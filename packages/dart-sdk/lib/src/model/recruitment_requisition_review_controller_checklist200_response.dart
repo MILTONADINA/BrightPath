@@ -20,10 +20,8 @@ part 'recruitment_requisition_review_controller_checklist200_response.g.dart';
 @BuiltValue()
 abstract class RecruitmentRequisitionReviewControllerChecklist200Response
     implements
-        Built<
-          RecruitmentRequisitionReviewControllerChecklist200Response,
-          RecruitmentRequisitionReviewControllerChecklist200ResponseBuilder
-        > {
+        Built<RecruitmentRequisitionReviewControllerChecklist200Response,
+            RecruitmentRequisitionReviewControllerChecklist200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class RecruitmentRequisitionReviewControllerChecklist200Response
 
   RecruitmentRequisitionReviewControllerChecklist200Response._();
 
-  factory RecruitmentRequisitionReviewControllerChecklist200Response([
-    void updates(
-      RecruitmentRequisitionReviewControllerChecklist200ResponseBuilder b,
-    ),
-  ]) = _$RecruitmentRequisitionReviewControllerChecklist200Response;
+  factory RecruitmentRequisitionReviewControllerChecklist200Response(
+          [void updates(
+              RecruitmentRequisitionReviewControllerChecklist200ResponseBuilder
+                  b)]) =
+      _$RecruitmentRequisitionReviewControllerChecklist200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecruitmentRequisitionReviewControllerChecklist200ResponseBuilder b,
-  ) => b;
+          RecruitmentRequisitionReviewControllerChecklist200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecruitmentRequisitionReviewControllerChecklist200Response>
-  get serializer =>
-      _$RecruitmentRequisitionReviewControllerChecklist200ResponseSerializer();
+      get serializer =>
+          _$RecruitmentRequisitionReviewControllerChecklist200ResponseSerializer();
 }
 
 class _$RecruitmentRequisitionReviewControllerChecklist200ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecruitmentRequisitionReviewControllerChecklist200Response
-        > {
+            RecruitmentRequisitionReviewControllerChecklist200Response> {
   @override
   final Iterable<Type> types = const [
     RecruitmentRequisitionReviewControllerChecklist200Response,
-    _$RecruitmentRequisitionReviewControllerChecklist200Response,
+    _$RecruitmentRequisitionReviewControllerChecklist200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$RecruitmentRequisitionReviewControllerChecklist200ResponseSerializer
     RecruitmentRequisitionReviewControllerChecklist200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$RecruitmentRequisitionReviewControllerChecklist200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RecruitmentRequisitionReviewControllerChecklist200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -36,9 +36,9 @@ abstract class CreateTvetEquipmentDto
 
   CreateTvetEquipmentDto._();
 
-  factory CreateTvetEquipmentDto([
-    void updates(CreateTvetEquipmentDtoBuilder b),
-  ]) = _$CreateTvetEquipmentDto;
+  factory CreateTvetEquipmentDto(
+          [void updates(CreateTvetEquipmentDtoBuilder b)]) =
+      _$CreateTvetEquipmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateTvetEquipmentDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$CreateTvetEquipmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateTvetEquipmentDto,
-    _$CreateTvetEquipmentDto,
+    _$CreateTvetEquipmentDto
   ];
 
   @override
@@ -96,11 +96,9 @@ class _$CreateTvetEquipmentDtoSerializer
     CreateTvetEquipmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

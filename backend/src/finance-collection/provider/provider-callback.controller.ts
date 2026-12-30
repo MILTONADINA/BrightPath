@@ -26,6 +26,7 @@ import {
 } from './dto/finance-collection-provider.dto';
 import { ProviderCallbackService } from './provider-callback.service';
 import { FinanceCollectionOperationContractGuard } from '../contracts/finance-collection-operation-contract.guard';
+import { ProviderReceiver } from '../../common/machine-route.helper';
 
 const ACK: FinanceCollectionProviderCallbackAckDto = { received: true };
 
@@ -40,6 +41,7 @@ const ACK: FinanceCollectionProviderCallbackAckDto = { received: true };
  */
 @ApiTags('Finance')
 @Controller('payments/providers')
+@ProviderReceiver('provider-ack')
 @UseGuards(FinanceCollectionOperationContractGuard)
 export class PaymentProviderCallbackController {
   constructor(private readonly callbacks: ProviderCallbackService) {}

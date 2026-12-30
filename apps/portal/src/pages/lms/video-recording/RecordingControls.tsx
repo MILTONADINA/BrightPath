@@ -156,7 +156,7 @@ export function RecordingControls({ lessonId }: RecordingControlsProps) {
           color="error"
           size="large"
           startIcon={<ReportIcon />}
-          onClick={() => run("emergency-stop")}
+          onClick={() => { void run("emergency-stop"); }}
           disabled={pending === "emergency-stop"}
           sx={{ fontWeight: 700, minHeight: 48 }}
         >
@@ -165,7 +165,7 @@ export function RecordingControls({ lessonId }: RecordingControlsProps) {
         <Button
           variant="outlined"
           startIcon={<FiberManualRecordIcon />}
-          onClick={() => run("start")}
+          onClick={() => { void run("start"); }}
           disabled={pending !== null || active}
           sx={{ minHeight: 48 }}
         >
@@ -174,7 +174,7 @@ export function RecordingControls({ lessonId }: RecordingControlsProps) {
         <Button
           variant="outlined"
           startIcon={<StopCircleIcon />}
-          onClick={() => run("stop")}
+          onClick={() => { void run("stop"); }}
           disabled={pending !== null || !active}
           sx={{ minHeight: 48 }}
         >
@@ -183,7 +183,7 @@ export function RecordingControls({ lessonId }: RecordingControlsProps) {
         <Button
           variant="text"
           color="warning"
-          onClick={() => run("withdraw")}
+          onClick={() => { void run("withdraw"); }}
           disabled={pending !== null}
           sx={{ minHeight: 48 }}
         >

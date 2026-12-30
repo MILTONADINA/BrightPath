@@ -131,7 +131,7 @@ export default function ManualEntryDialog(props: ManualEntryDialogProps) {
       maxWidth="sm"
       slotProps={{ transition: { timeout: 0 } }}
     >
-      <form onSubmit={submit} noValidate>
+      <form onSubmit={(event) => { void submit(event); }} noValidate>
         <DialogTitle id="work-leave-manual-title">{title}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>

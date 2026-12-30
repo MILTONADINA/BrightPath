@@ -20,10 +20,8 @@ part 'provider_callback_controller_receive200_response.g.dart';
 @BuiltValue()
 abstract class ProviderCallbackControllerReceive200Response
     implements
-        Built<
-          ProviderCallbackControllerReceive200Response,
-          ProviderCallbackControllerReceive200ResponseBuilder
-        > {
+        Built<ProviderCallbackControllerReceive200Response,
+            ProviderCallbackControllerReceive200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class ProviderCallbackControllerReceive200Response
 
   ProviderCallbackControllerReceive200Response._();
 
-  factory ProviderCallbackControllerReceive200Response([
-    void updates(ProviderCallbackControllerReceive200ResponseBuilder b),
-  ]) = _$ProviderCallbackControllerReceive200Response;
+  factory ProviderCallbackControllerReceive200Response(
+          [void updates(
+              ProviderCallbackControllerReceive200ResponseBuilder b)]) =
+      _$ProviderCallbackControllerReceive200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderCallbackControllerReceive200ResponseBuilder b,
-  ) => b;
+          ProviderCallbackControllerReceive200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderCallbackControllerReceive200Response>
-  get serializer => _$ProviderCallbackControllerReceive200ResponseSerializer();
+      get serializer =>
+          _$ProviderCallbackControllerReceive200ResponseSerializer();
 }
 
 class _$ProviderCallbackControllerReceive200ResponseSerializer
@@ -58,7 +58,7 @@ class _$ProviderCallbackControllerReceive200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCallbackControllerReceive200Response,
-    _$ProviderCallbackControllerReceive200Response,
+    _$ProviderCallbackControllerReceive200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$ProviderCallbackControllerReceive200ResponseSerializer
     ProviderCallbackControllerReceive200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +128,8 @@ class _$ProviderCallbackControllerReceive200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiProviderObservabilityCallbackAckDto,
-            ),
+            specifiedType:
+                const FullType(ApiProviderObservabilityCallbackAckDto),
           ) as ApiProviderObservabilityCallbackAckDto;
           result.data.replace(valueDes);
           break;

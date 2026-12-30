@@ -28,7 +28,8 @@ function stub() {
   const svc = new Proxy(
     {},
     {
-      get: (_t, method: string) =>
+      get:
+        (_t, method: string) =>
         (...args: unknown[]) => {
           calls.push({ method, args });
           return sentinel;
@@ -39,7 +40,12 @@ function stub() {
 }
 
 describe('TertiaryAttendanceCaptureController', () => {
-  const methods = ['submitSignal', 'commitRecord', 'correctRecord', 'writeRemark'] as const;
+  const methods = [
+    'submitSignal',
+    'commitRecord',
+    'correctRecord',
+    'writeRemark',
+  ] as const;
 
   it.each(methods)('%s forwards a request-derived actor', (m) => {
     const { calls, sentinel, svc } = stub();
@@ -64,7 +70,13 @@ describe('TertiaryAttendanceCaptureController', () => {
 
   it.each(methods)('%s accepts the legacy key header', (m) => {
     const { calls, svc } = stub();
-    new TertiaryAttendanceCaptureController(svc)[m](req, 's', {} as never, undefined, KEY);
+    new TertiaryAttendanceCaptureController(svc)[m](
+      req,
+      's',
+      {} as never,
+      undefined,
+      KEY,
+    );
     expect(calls).toHaveLength(1);
   });
 

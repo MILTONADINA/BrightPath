@@ -47,11 +47,6 @@ const defaultProps = {
 describe('ColorPickerField', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ColorPickerField {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows the label text', () => {
     wrap(<ColorPickerField {...defaultProps} />);
     expect(screen.getByText('Primary Color')).toBeTruthy();

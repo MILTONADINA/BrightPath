@@ -25,7 +25,7 @@ import {
   isClinicallyUnrecorded,
 } from '@/lib/clinical/clinical-unknown-state';
 import { toClinicalError } from '@/lib/clinical/clinical-errors';
-import { encounterFields } from '@/pages/clinical/encounters/ClinicalEncounterDetail';
+import { encounterFields } from '@/pages/clinical/encounters/ClinicalEncounterDetail.helpers';
 import type { ClinicalEncounter } from '@/lib/clinical/clinical-types';
 
 const MISSING: unknown[] = [null, undefined, '', '   '];

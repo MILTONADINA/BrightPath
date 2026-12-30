@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
+import { requireTenantId } from '../common/require-tenant-id';
 import {
   reconcileAfterRestore,
   type PostRestoreReconciliation,
@@ -71,7 +72,12 @@ export interface RestoreReconciliationReport {
   reissued: 0;
 }
 
-type LedgerRow = { key: string; method: string; path: string; created_at: Date };
+type LedgerRow = {
+  key: string;
+  method: string;
+  path: string;
+  created_at: Date;
+};
 
 const logger = new Logger('BackupRestoreReconcile');
 
@@ -106,7 +112,10 @@ function summarise(
   const reconciled = out.results.filter((r) => r.state === 'RECONCILED');
   const indeterminate = out.results.filter((r) => r.state === 'INDETERMINATE');
   return {
-    reconciled: { count: reconciled.length, keys: reconciled.map((r) => r.idempotencyKey) },
+    reconciled: {
+      count: reconciled.length,
+      keys: reconciled.map((r) => r.idempotencyKey),
+    },
     indeterminate: {
       count: indeterminate.length,
       keys: indeterminate.map((r) => r.idempotencyKey),
@@ -121,6 +130,7 @@ export async function reconcileRestoredEffects(
   snapshotInstant: string,
   now: Date = new Date(),
 ): Promise<RestoreReconciliationReport> {
+  requireTenantId(tenantId);
   const empty = { count: 0, keys: [] as string[] };
   const snapshotAt = new Date(snapshotInstant);
   if (Number.isNaN(snapshotAt.getTime())) {
@@ -142,7 +152,8 @@ export async function reconcileRestoredEffects(
   const rows = await readLedger(prisma, tenantId, snapshotAt);
   if (rows === null) reasons.push('ledger_unavailable');
   const page = (rows ?? []).slice(0, RESTORE_RECONCILE_LEDGER_LIMIT);
-  if ((rows ?? []).length > RESTORE_RECONCILE_LEDGER_LIMIT) reasons.push('ledger_truncated');
+  if ((rows ?? []).length > RESTORE_RECONCILE_LEDGER_LIMIT)
+    reasons.push('ledger_truncated');
 
   const candidates: RestoredEffect[] = [];
   let internalOnly = 0;
@@ -153,7 +164,8 @@ export async function reconcileRestoredEffects(
       continue;
     }
     candidates.push({
-      operationId: policy?.operationId ?? `UNDECLARED:${row.method.toUpperCase()}`,
+      operationId:
+        policy?.operationId ?? `UNDECLARED:${row.method.toUpperCase()}`,
       idempotencyKey: row.key,
       committedAt: row.created_at,
       localState: 'COMMITTED',
@@ -166,7 +178,9 @@ export async function reconcileRestoredEffects(
   } catch {
     // A failing adapter is an unreachable provider: nothing is matched and
     // nothing is re-sent; every candidate stays INDETERMINATE.
-    logger.warn('Provider effect lookup failed during post-restore reconciliation');
+    logger.warn(
+      'Provider effect lookup failed during post-restore reconciliation',
+    );
     reasons.push('provider_lookup_failed');
     out = await reconcileAfterRestore(tenantId, snapshotAt, candidates, null);
   }

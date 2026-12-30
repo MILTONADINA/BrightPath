@@ -11,7 +11,12 @@ describe('attendance projection query dto', () => {
       limit: '20',
     });
     expect(dto.limit).toBe(20);
-    const typed = defaultMetadataStorage.findTypeMetadata(RecordBoundariesAttendanceProjectionQueryDto, 'limit');
-    expect(typed?.typeFunction({ object: dto, property: 'limit' })).toBe(Number);
+    const typed = defaultMetadataStorage.findTypeMetadata(
+      RecordBoundariesAttendanceProjectionQueryDto,
+      'limit',
+    );
+    expect(typed?.typeFunction({ object: dto, property: 'limit' })).toBe(
+      Number,
+    );
   });
 });

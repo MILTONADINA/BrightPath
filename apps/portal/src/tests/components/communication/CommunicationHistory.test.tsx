@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -49,12 +49,14 @@ vi.mock('@/components/ui/scroll-area', () => ({
 }));
 
 import { CommunicationViewOnly, CommunicationReview } from '@/components/communication/CommunicationHistory';
+import type { CommunicationFormData } from '@/components/communication/hooks/useCommunicationDialog/types';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
-const mockFormData = {
+const mockFormData: CommunicationFormData = {
+  parent_id: null,
   type: 'email',
   subject: 'Test Subject',
   body: 'Test body content',
@@ -62,11 +64,6 @@ const mockFormData = {
 };
 
 describe('CommunicationViewOnly', () => {
-  it('renders without crashing with no communication', () => {
-    const { container } = wrap(<CommunicationViewOnly />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders communication details when communication is provided', () => {
     const communication = {
       id: 'c1',
@@ -90,22 +87,31 @@ describe('CommunicationViewOnly', () => {
 });
 
 describe('CommunicationReview', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('lists the subject, body and recipient names, and the two Edit buttons return to steps 1 and 2', () => {
+    const setStep = vi.fn();
+    wrap(
       <CommunicationReview
-        formData={mockFormData as any}
-        setStep={vi.fn()}
+        formData={mockFormData}
+        setStep={setStep}
         getTotalRecipients={() => 1}
         getRecipientDetails={() => [{ name: 'Alice', type: 'student' }]}
       />
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByText('Test Subject')).toBeTruthy();
+    expect(screen.getByText('Test body content')).toBeTruthy();
+    expect(screen.getByText('Alice')).toBeTruthy();
+    const [detailsEdit, recipientsEdit] = screen.getAllByText('Edit');
+    fireEvent.click(detailsEdit);
+    expect(setStep).toHaveBeenLastCalledWith(1);
+    fireEvent.click(recipientsEdit);
+    expect(setStep).toHaveBeenLastCalledWith(2);
+    expect(setStep).toHaveBeenCalledTimes(2);
   });
 
   it('shows Review & Confirm heading', () => {
     wrap(
       <CommunicationReview
-        formData={mockFormData as any}
+        formData={mockFormData}
         setStep={vi.fn()}
         getTotalRecipients={() => 1}
         getRecipientDetails={() => []}
@@ -117,7 +123,7 @@ describe('CommunicationReview', () => {
   it('shows total recipients count', () => {
     wrap(
       <CommunicationReview
-        formData={mockFormData as any}
+        formData={mockFormData}
         setStep={vi.fn()}
         getTotalRecipients={() => 5}
         getRecipientDetails={() => []}
@@ -129,7 +135,7 @@ describe('CommunicationReview', () => {
   it('shows no-recipients warning when count is 0', () => {
     wrap(
       <CommunicationReview
-        formData={mockFormData as any}
+        formData={mockFormData}
         setStep={vi.fn()}
         getTotalRecipients={() => 0}
         getRecipientDetails={() => []}
@@ -141,7 +147,7 @@ describe('CommunicationReview', () => {
   it('shows message body in review', () => {
     wrap(
       <CommunicationReview
-        formData={mockFormData as any}
+        formData={mockFormData}
         setStep={vi.fn()}
         getTotalRecipients={() => 1}
         getRecipientDetails={() => []}
@@ -153,7 +159,7 @@ describe('CommunicationReview', () => {
   it('shows recipient details when provided', () => {
     wrap(
       <CommunicationReview
-        formData={mockFormData as any}
+        formData={mockFormData}
         setStep={vi.fn()}
         getTotalRecipients={() => 1}
         getRecipientDetails={() => [{ name: 'Alice Smith', type: 'student' }]}

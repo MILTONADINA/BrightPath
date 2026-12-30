@@ -24,10 +24,8 @@ part 'alumni_contribution_engagement_transition_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionEngagementTransitionResponseDto
     implements
-        Built<
-          AlumniContributionEngagementTransitionResponseDto,
-          AlumniContributionEngagementTransitionResponseDtoBuilder
-        > {
+        Built<AlumniContributionEngagementTransitionResponseDto,
+            AlumniContributionEngagementTransitionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -57,24 +55,25 @@ abstract class AlumniContributionEngagementTransitionResponseDto
 
   @BuiltValueField(wireName: r'monetary_amount')
   AlumniContributionEngagementTransitionResponseDtoMonetaryAmountEnum?
-  get monetaryAmount;
+      get monetaryAmount;
   // enum monetaryAmountEnum {  ,  };
 
   AlumniContributionEngagementTransitionResponseDto._();
 
-  factory AlumniContributionEngagementTransitionResponseDto([
-    void updates(AlumniContributionEngagementTransitionResponseDtoBuilder b),
-  ]) = _$AlumniContributionEngagementTransitionResponseDto;
+  factory AlumniContributionEngagementTransitionResponseDto(
+          [void updates(
+              AlumniContributionEngagementTransitionResponseDtoBuilder b)]) =
+      _$AlumniContributionEngagementTransitionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniContributionEngagementTransitionResponseDtoBuilder b,
-  ) => b;
+          AlumniContributionEngagementTransitionResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniContributionEngagementTransitionResponseDto>
-  get serializer =>
-      _$AlumniContributionEngagementTransitionResponseDtoSerializer();
+      get serializer =>
+          _$AlumniContributionEngagementTransitionResponseDtoSerializer();
 }
 
 class _$AlumniContributionEngagementTransitionResponseDtoSerializer
@@ -83,7 +82,7 @@ class _$AlumniContributionEngagementTransitionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionEngagementTransitionResponseDto,
-    _$AlumniContributionEngagementTransitionResponseDto,
+    _$AlumniContributionEngagementTransitionResponseDto
   ];
 
   @override
@@ -103,15 +102,13 @@ class _$AlumniContributionEngagementTransitionResponseDtoSerializer
     yield serializers.serialize(
       object.family,
       specifiedType: const FullType(
-        AlumniContributionEngagementTransitionResponseDtoFamilyEnum,
-      ),
+          AlumniContributionEngagementTransitionResponseDtoFamilyEnum),
     );
     yield r'state';
     yield serializers.serialize(
       object.state,
       specifiedType: const FullType(
-        AlumniContributionEngagementTransitionResponseDtoStateEnum,
-      ),
+          AlumniContributionEngagementTransitionResponseDtoStateEnum),
     );
     yield r'transition_version';
     yield serializers.serialize(
@@ -148,8 +145,7 @@ class _$AlumniContributionEngagementTransitionResponseDtoSerializer
         : serializers.serialize(
             object.monetaryAmount,
             specifiedType: const FullType.nullable(
-              AlumniContributionEngagementTransitionResponseDtoMonetaryAmountEnum,
-            ),
+                AlumniContributionEngagementTransitionResponseDtoMonetaryAmountEnum),
           );
   }
 
@@ -159,11 +155,9 @@ class _$AlumniContributionEngagementTransitionResponseDtoSerializer
     AlumniContributionEngagementTransitionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -189,8 +183,7 @@ class _$AlumniContributionEngagementTransitionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniContributionEngagementTransitionResponseDtoFamilyEnum,
-            ),
+                AlumniContributionEngagementTransitionResponseDtoFamilyEnum),
           ) as AlumniContributionEngagementTransitionResponseDtoFamilyEnum;
           result.family = valueDes;
           break;
@@ -198,8 +191,7 @@ class _$AlumniContributionEngagementTransitionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniContributionEngagementTransitionResponseDtoStateEnum,
-            ),
+                AlumniContributionEngagementTransitionResponseDtoStateEnum),
           ) as AlumniContributionEngagementTransitionResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -244,8 +236,7 @@ class _$AlumniContributionEngagementTransitionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              AlumniContributionEngagementTransitionResponseDtoMonetaryAmountEnum,
-            ),
+                AlumniContributionEngagementTransitionResponseDtoMonetaryAmountEnum),
           ) as AlumniContributionEngagementTransitionResponseDtoMonetaryAmountEnum?;
           if (valueDes == null) continue;
           result.monetaryAmount = valueDes;
@@ -283,75 +274,70 @@ class AlumniContributionEngagementTransitionResponseDtoFamilyEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'engagement')
   static const AlumniContributionEngagementTransitionResponseDtoFamilyEnum
-  engagement =
+      engagement =
       _$alumniContributionEngagementTransitionResponseDtoFamilyEnum_engagement;
 
   static Serializer<AlumniContributionEngagementTransitionResponseDtoFamilyEnum>
-  get serializer =>
-      _$alumniContributionEngagementTransitionResponseDtoFamilyEnumSerializer;
+      get serializer =>
+          _$alumniContributionEngagementTransitionResponseDtoFamilyEnumSerializer;
 
   const AlumniContributionEngagementTransitionResponseDtoFamilyEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<AlumniContributionEngagementTransitionResponseDtoFamilyEnum>
-  get values =>
-      _$alumniContributionEngagementTransitionResponseDtoFamilyEnumValues;
+      get values =>
+          _$alumniContributionEngagementTransitionResponseDtoFamilyEnumValues;
   static AlumniContributionEngagementTransitionResponseDtoFamilyEnum valueOf(
-    String name,
-  ) => _$alumniContributionEngagementTransitionResponseDtoFamilyEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$alumniContributionEngagementTransitionResponseDtoFamilyEnumValueOf(
+          name);
 }
 
 class AlumniContributionEngagementTransitionResponseDtoStateEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'SCHEDULED')
   static const AlumniContributionEngagementTransitionResponseDtoStateEnum
-  SCHEDULED =
+      SCHEDULED =
       _$alumniContributionEngagementTransitionResponseDtoStateEnum_SCHEDULED;
   @BuiltValueEnumConst(wireName: r'COMPLETED_EVIDENCED')
   static const AlumniContributionEngagementTransitionResponseDtoStateEnum
-  COMPLETED_EVIDENCED =
+      COMPLETED_EVIDENCED =
       _$alumniContributionEngagementTransitionResponseDtoStateEnum_COMPLETED_EVIDENCED;
 
   static Serializer<AlumniContributionEngagementTransitionResponseDtoStateEnum>
-  get serializer =>
-      _$alumniContributionEngagementTransitionResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$alumniContributionEngagementTransitionResponseDtoStateEnumSerializer;
 
   const AlumniContributionEngagementTransitionResponseDtoStateEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<AlumniContributionEngagementTransitionResponseDtoStateEnum>
-  get values =>
-      _$alumniContributionEngagementTransitionResponseDtoStateEnumValues;
+      get values =>
+          _$alumniContributionEngagementTransitionResponseDtoStateEnumValues;
   static AlumniContributionEngagementTransitionResponseDtoStateEnum valueOf(
-    String name,
-  ) =>
+          String name) =>
       _$alumniContributionEngagementTransitionResponseDtoStateEnumValueOf(name);
 }
 
 class AlumniContributionEngagementTransitionResponseDtoMonetaryAmountEnum
     extends EnumClass {
   static Serializer<
-    AlumniContributionEngagementTransitionResponseDtoMonetaryAmountEnum
-  >
-  get serializer =>
-      _$alumniContributionEngagementTransitionResponseDtoMonetaryAmountEnumSerializer;
+          AlumniContributionEngagementTransitionResponseDtoMonetaryAmountEnum>
+      get serializer =>
+          _$alumniContributionEngagementTransitionResponseDtoMonetaryAmountEnumSerializer;
 
   const AlumniContributionEngagementTransitionResponseDtoMonetaryAmountEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<
-    AlumniContributionEngagementTransitionResponseDtoMonetaryAmountEnum
-  >
-  get values =>
-      _$alumniContributionEngagementTransitionResponseDtoMonetaryAmountEnumValues;
+          AlumniContributionEngagementTransitionResponseDtoMonetaryAmountEnum>
+      get values =>
+          _$alumniContributionEngagementTransitionResponseDtoMonetaryAmountEnumValues;
   static AlumniContributionEngagementTransitionResponseDtoMonetaryAmountEnum
-  valueOf(String name) =>
-      _$alumniContributionEngagementTransitionResponseDtoMonetaryAmountEnumValueOf(
-        name,
-      );
+      valueOf(String name) =>
+          _$alumniContributionEngagementTransitionResponseDtoMonetaryAmountEnumValueOf(
+              name);
 }

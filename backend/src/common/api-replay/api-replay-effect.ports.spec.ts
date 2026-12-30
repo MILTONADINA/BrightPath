@@ -7,7 +7,9 @@ import {
 describe('api-replay fail-closed default ports', () => {
   it('the unconfigured provider refuses to initiate and reports UNKNOWN status', async () => {
     const provider = new UnconfiguredApiReplayProvider();
-    await expect(provider.initiate()).rejects.toThrow('No external-effect provider is configured');
+    await expect(provider.initiate()).rejects.toThrow(
+      'No external-effect provider is configured',
+    );
     await expect(provider.status()).resolves.toBe('UNKNOWN');
   });
 
@@ -16,6 +18,8 @@ describe('api-replay fail-closed default ports', () => {
   });
 
   it('no operation is enabled without a signed release profile', async () => {
-    await expect(new NoSignedReleaseProfile().isOperationEnabled()).resolves.toBe(false);
+    await expect(
+      new NoSignedReleaseProfile().isOperationEnabled(),
+    ).resolves.toBe(false);
   });
 });

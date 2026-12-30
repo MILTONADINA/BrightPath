@@ -1,0 +1,8 @@
+COMMAND: python3 -c 'from pathlib import Path; root=Path("apps/flutter/build/r6-store-inspection"); files=[root/"brightpath.sqlite-wal",root/"brightpath.sqlite-shm"]; [(print("CAPTURE_BYTES:",p.name,repr(p.read_bytes()))) for p in files]; assert all(b"No such file or directory" in p.read_bytes() for p in files); print("REJECTED_STORE_CAPTURE: both 66-byte sidecars are cat error messages, not database files; the original inspected=3 claim is invalid.")'
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 32740
+CAPTURE_BYTES: brightpath.sqlite-wal b'cat: app_flutter/brightpath.sqlite-wal: No such file or directory\n'
+CAPTURE_BYTES: brightpath.sqlite-shm b'cat: app_flutter/brightpath.sqlite-shm: No such file or directory\n'
+REJECTED_STORE_CAPTURE: both 66-byte sidecars are cat error messages, not database files; the original inspected=3 claim is invalid.
+
+RESULT: r6-76a-reject-sidecar-capture exit_code=0 timed_out=false

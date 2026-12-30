@@ -92,6 +92,13 @@ export class AuditService {
     try {
       await persistAuditWrite(this.prisma, params, opts);
     } catch (err) {
+      // A required audit participates in the caller's transaction and retry.
+      if (
+        strict &&
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2034'
+      )
+        throw err;
       if (mustSurface) throw err;
       if (strict) {
         this.logger.error(`Audit log not persisted: ${(err as Error).message}`);

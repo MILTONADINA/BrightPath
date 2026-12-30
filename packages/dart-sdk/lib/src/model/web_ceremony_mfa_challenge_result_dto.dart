@@ -13,22 +13,25 @@ part 'web_ceremony_mfa_challenge_result_dto.g.dart';
 ///
 /// Properties:
 /// * [status]
+/// * [csrfToken] - Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.
 @BuiltValue()
 abstract class WebCeremonyMfaChallengeResultDto
     implements
-        Built<
-          WebCeremonyMfaChallengeResultDto,
-          WebCeremonyMfaChallengeResultDtoBuilder
-        > {
+        Built<WebCeremonyMfaChallengeResultDto,
+            WebCeremonyMfaChallengeResultDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   WebCeremonyMfaChallengeResultDtoStatusEnum get status;
   // enum statusEnum {  VERIFIED,  };
 
+  /// Present only when this call rotated the session handle: the session-bound CSRF value for the new handle, to send as X-BP-CSRF on every later unsafe request. The previous value is refused.
+  @BuiltValueField(wireName: r'csrfToken')
+  String? get csrfToken;
+
   WebCeremonyMfaChallengeResultDto._();
 
-  factory WebCeremonyMfaChallengeResultDto([
-    void updates(WebCeremonyMfaChallengeResultDtoBuilder b),
-  ]) = _$WebCeremonyMfaChallengeResultDto;
+  factory WebCeremonyMfaChallengeResultDto(
+          [void updates(WebCeremonyMfaChallengeResultDtoBuilder b)]) =
+      _$WebCeremonyMfaChallengeResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyMfaChallengeResultDtoBuilder b) => b;
@@ -43,7 +46,7 @@ class _$WebCeremonyMfaChallengeResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyMfaChallengeResultDto,
-    _$WebCeremonyMfaChallengeResultDto,
+    _$WebCeremonyMfaChallengeResultDto
   ];
 
   @override
@@ -59,6 +62,13 @@ class _$WebCeremonyMfaChallengeResultDtoSerializer
       object.status,
       specifiedType: const FullType(WebCeremonyMfaChallengeResultDtoStatusEnum),
     );
+    if (object.csrfToken != null) {
+      yield r'csrfToken';
+      yield serializers.serialize(
+        object.csrfToken,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -67,11 +77,9 @@ class _$WebCeremonyMfaChallengeResultDtoSerializer
     WebCeremonyMfaChallengeResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -89,11 +97,17 @@ class _$WebCeremonyMfaChallengeResultDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WebCeremonyMfaChallengeResultDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(WebCeremonyMfaChallengeResultDtoStatusEnum),
           ) as WebCeremonyMfaChallengeResultDtoStatusEnum;
           result.status = valueDes;
+          break;
+        case r'csrfToken':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.csrfToken = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -130,7 +144,7 @@ class WebCeremonyMfaChallengeResultDtoStatusEnum extends EnumClass {
       _$webCeremonyMfaChallengeResultDtoStatusEnum_VERIFIED;
 
   static Serializer<WebCeremonyMfaChallengeResultDtoStatusEnum>
-  get serializer => _$webCeremonyMfaChallengeResultDtoStatusEnumSerializer;
+      get serializer => _$webCeremonyMfaChallengeResultDtoStatusEnumSerializer;
 
   const WebCeremonyMfaChallengeResultDtoStatusEnum._(String name) : super(name);
 

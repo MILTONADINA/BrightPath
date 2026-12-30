@@ -23,9 +23,9 @@ abstract class SetupGradingSystemsDto
 
   SetupGradingSystemsDto._();
 
-  factory SetupGradingSystemsDto([
-    void updates(SetupGradingSystemsDtoBuilder b),
-  ]) = _$SetupGradingSystemsDto;
+  factory SetupGradingSystemsDto(
+          [void updates(SetupGradingSystemsDtoBuilder b)]) =
+      _$SetupGradingSystemsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SetupGradingSystemsDtoBuilder b) => b;
@@ -40,7 +40,7 @@ class _$SetupGradingSystemsDtoSerializer
   @override
   final Iterable<Type> types = const [
     SetupGradingSystemsDto,
-    _$SetupGradingSystemsDto,
+    _$SetupGradingSystemsDto
   ];
 
   @override
@@ -64,11 +64,9 @@ class _$SetupGradingSystemsDtoSerializer
     SetupGradingSystemsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -86,9 +84,8 @@ class _$SetupGradingSystemsDtoSerializer
         case r'grading_systems':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(GradingSystemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(GradingSystemDto)]),
           ) as BuiltList<GradingSystemDto>;
           result.gradingSystems.replace(valueDes);
           break;

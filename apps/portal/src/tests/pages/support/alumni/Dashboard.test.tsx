@@ -144,11 +144,6 @@ describe('AlumniDashboard', () => {
     expect(queryByText('No donations yet')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<AlumniDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Alumni Dashboard heading', () => {
     const { getByText } = wrap(<AlumniDashboard />);
     expect(getByText('Alumni Dashboard')).toBeTruthy();

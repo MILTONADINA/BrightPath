@@ -59,8 +59,8 @@ const defaultFormData = {
 };
 
 describe('RequestTranscriptDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(
+  it('renders no dialog and no submit action while closed', () => {
+    const { queryByTestId, queryByRole } = wrap(
       <RequestTranscriptDialog
         isOpen={false}
         onOpenChange={vi.fn()}
@@ -70,7 +70,8 @@ describe('RequestTranscriptDialog', () => {
         isPending={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByTestId('dialog')).toBeNull();
+    expect(queryByRole('button')).toBeNull();
   });
 
   it('renders dialog content when open', () => {

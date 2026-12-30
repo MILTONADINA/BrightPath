@@ -25,7 +25,11 @@ const SESSION = '77777777-7777-4777-8777-777777777777';
 /** A current projection grant at the session school (OWNER-GRANT-001). */
 const SCHOOL_GRANTS = {
   grants: [
-    { organizationId: ORG, role: 'teacher' as const, capability: 'BP-ATTENDANCE-PROJECTION-001' as const },
+    {
+      organizationId: ORG,
+      role: 'teacher' as const,
+      capability: 'BP-ATTENDANCE-PROJECTION-001' as const,
+    },
   ],
 };
 const LEARNER_A = '88888888-8888-4888-8888-888888888888';
@@ -94,14 +98,7 @@ describe('BP-ATTENDANCE-CORRECT-001 roster overlays accepted corrections', () =>
       [],
     );
 
-    await listSessionRoster(
-      prisma,
-      ACTOR,
-      TENANT,
-      SCHOOL_GRANTS,
-      SESSION,
-      {},
-    );
+    await listSessionRoster(prisma, ACTOR, TENANT, SCHOOL_GRANTS, SESSION, {});
 
     expect(correctionsFindMany.mock.calls[0][0].where).toEqual(
       expect.objectContaining({

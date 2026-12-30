@@ -1,0 +1,47 @@
+$ env -i PATH="$PATH" HOME="$HOME" TMPDIR="$TMPDIR" NODE_ENV=test pnpm --filter backend exec jest --runTestsByPath src/common/security-content/fr-015-body-cap.spec.ts src/common/filters/error-envelope.helper.spec.ts --maxWorkers=3 --no-cache --colors=false
+FAIL src/common/security-content/fr-015-body-cap.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'tslib' from 'common/security-content/fr-015-body-cap.spec.ts'
+
+      1 | import express from 'express';
+      2 | import { AddressInfo } from 'net';
+    > 3 | import { Server } from 'http';
+        |                 ^
+      4 | import {
+      5 |   DEFAULT_JSON_BODY_CAP_BYTES,
+      6 |   RouteBodyCap,
+
+      at Resolver._throwModNotFoundError (../../node_modules/.pnpm/jest-resolve@30.5.1/node_modules/jest-resolve/build/index.js:1031:11)
+      at Object.<anonymous> (common/security-content/fr-015-body-cap.spec.ts:3:17)
+
+FAIL src/common/filters/error-envelope.helper.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'tslib' from 'common/filters/http-exception.filter.ts'
+
+    Require stack:
+      common/filters/http-exception.filter.ts
+      common/filters/error-envelope.helper.spec.ts
+
+      4 |   ArgumentsHost,
+      5 |   HttpException,
+    > 6 |   HttpStatus,
+        |              ^
+      7 |   Logger,
+      8 |   Optional,
+      9 | } from '@nestjs/common';
+
+      at Resolver._throwModNotFoundError (../../node_modules/.pnpm/jest-resolve@30.5.1/node_modules/jest-resolve/build/index.js:1031:11)
+      at Object.<anonymous> (common/filters/http-exception.filter.ts:6:17)
+      at Object.<anonymous> (common/filters/error-envelope.helper.spec.ts:6:1)
+
+Test Suites: 2 failed, 2 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        0.666 s
+Ran all test suites within paths "src/common/security-content/fr-015-body-cap.spec.ts", "src/common/filters/error-envelope.helper.spec.ts".
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-def-artex-triage-1207/backend:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --runTestsByPath src/common/security-content/fr-015-body-cap.spec.ts src/common/filters/error-envelope.helper.spec.ts --maxWorkers=3 --no-cache --colors=false
+preservation_exit_code=1

@@ -42,6 +42,7 @@ describe('finance constants', () => {
     });
 
     it('every entry has value and label', () => {
+      expect(PAYMENT_METHODS.length).toBeGreaterThan(0);
       for (const method of PAYMENT_METHODS) {
         expect(typeof method.value).toBe('string');
         expect(typeof method.label).toBe('string');
@@ -89,6 +90,7 @@ describe('finance constants', () => {
     });
 
     it('every entry has value, label, color', () => {
+      expect(INVOICE_STATUSES.length).toBeGreaterThan(0);
       for (const status of INVOICE_STATUSES) {
         expect(typeof status.value).toBe('string');
         expect(typeof status.label).toBe('string');
@@ -134,6 +136,7 @@ describe('finance constants', () => {
     });
 
     it('every entry has value, label, color', () => {
+      expect(PAYMENT_STATUSES.length).toBeGreaterThan(0);
       for (const status of PAYMENT_STATUSES) {
         expect(typeof status.value).toBe('string');
         expect(typeof status.label).toBe('string');
@@ -158,6 +161,7 @@ describe('finance constants', () => {
     });
 
     it('every entry has value and label', () => {
+      expect(FEE_CATEGORIES.length).toBeGreaterThan(0);
       for (const cat of FEE_CATEGORIES) {
         expect(typeof cat.value).toBe('string');
         expect(typeof cat.label).toBe('string');
@@ -188,6 +192,7 @@ describe('finance constants', () => {
     });
 
     it('every entry has value and label', () => {
+      expect(BILLING_FREQUENCIES.length).toBeGreaterThan(0);
       for (const freq of BILLING_FREQUENCIES) {
         expect(typeof freq.value).toBe('string');
         expect(typeof freq.label).toBe('string');
@@ -217,6 +222,7 @@ describe('finance constants', () => {
     });
 
     it('every entry has code, symbol, and name', () => {
+      expect(CURRENCIES.length).toBeGreaterThan(0);
       for (const currency of CURRENCIES) {
         expect(typeof currency.code).toBe('string');
         expect(typeof currency.symbol).toBe('string');

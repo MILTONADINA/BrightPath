@@ -32,9 +32,9 @@ abstract class TimetableVersionResyncDto
 
   TimetableVersionResyncDto._();
 
-  factory TimetableVersionResyncDto([
-    void updates(TimetableVersionResyncDtoBuilder b),
-  ]) = _$TimetableVersionResyncDto;
+  factory TimetableVersionResyncDto(
+          [void updates(TimetableVersionResyncDtoBuilder b)]) =
+      _$TimetableVersionResyncDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionResyncDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$TimetableVersionResyncDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionResyncDto,
-    _$TimetableVersionResyncDto,
+    _$TimetableVersionResyncDto
   ];
 
   @override
@@ -70,9 +70,8 @@ class _$TimetableVersionResyncDtoSerializer
         ? null
         : serializers.serialize(
             object.reason,
-            specifiedType: const FullType.nullable(
-              TimetableVersionResyncDtoReasonEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(TimetableVersionResyncDtoReasonEnum),
           );
     yield r'pointer_version';
     yield serializers.serialize(
@@ -87,11 +86,9 @@ class _$TimetableVersionResyncDtoSerializer
     TimetableVersionResyncDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -116,9 +113,8 @@ class _$TimetableVersionResyncDtoSerializer
         case r'reason':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              TimetableVersionResyncDtoReasonEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(TimetableVersionResyncDtoReasonEnum),
           ) as TimetableVersionResyncDtoReasonEnum?;
           if (valueDes == null) continue;
           result.reason = valueDes;

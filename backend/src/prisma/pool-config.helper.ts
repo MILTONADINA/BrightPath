@@ -60,7 +60,9 @@ function bounded(
   }
   const value = Number(raw.trim());
   if (value < bounds.min || value > bounds.max) {
-    throw new PoolConfigError(`${name} must be between ${bounds.min} and ${bounds.max}`);
+    throw new PoolConfigError(
+      `${name} must be between ${bounds.min} and ${bounds.max}`,
+    );
   }
   return value;
 }
@@ -86,9 +88,24 @@ export function resolvePoolConfig(env: Env = process.env): PoolConfig {
     POOL_BOUNDS.idleTimeoutMs,
     POOL_DEFAULTS.idleTimeoutMs,
   ) as number;
-  const instances = bounded(env, 'BACKEND_INSTANCES', POOL_BOUNDS.instances, POOL_DEFAULTS.instances) as number;
-  const dbMax = bounded(env, 'PG_MAX_CONNECTIONS', POOL_BOUNDS.dbMaxConnections, undefined);
-  const reserved = bounded(env, 'PG_RESERVED_CONNECTIONS', POOL_BOUNDS.reservedConnections, 0) as number;
+  const instances = bounded(
+    env,
+    'BACKEND_INSTANCES',
+    POOL_BOUNDS.instances,
+    POOL_DEFAULTS.instances,
+  ) as number;
+  const dbMax = bounded(
+    env,
+    'PG_MAX_CONNECTIONS',
+    POOL_BOUNDS.dbMaxConnections,
+    undefined,
+  );
+  const reserved = bounded(
+    env,
+    'PG_RESERVED_CONNECTIONS',
+    POOL_BOUNDS.reservedConnections,
+    0,
+  ) as number;
   if (dbMax !== undefined && max * instances + reserved > dbMax) {
     throw new PoolConfigError(
       `PG_POOL_MAX (${max}) x BACKEND_INSTANCES (${instances}) + PG_RESERVED_CONNECTIONS (${reserved}) exceeds PG_MAX_CONNECTIONS (${dbMax})`,
@@ -98,6 +115,8 @@ export function resolvePoolConfig(env: Env = process.env): PoolConfig {
 }
 
 /** Retry-After (whole seconds) for a shed request: one acquire window, at least 1. */
-export function poolRetryAfterSeconds(config: Pick<PoolConfig, 'acquireTimeoutMs'>): number {
+export function poolRetryAfterSeconds(
+  config: Pick<PoolConfig, 'acquireTimeoutMs'>,
+): number {
   return Math.max(1, Math.ceil(config.acquireTimeoutMs / 1000));
 }

@@ -69,9 +69,10 @@ export async function applyModerationRestoration(
       if (!hasSuccessfulAppeal(found.steps)) {
         throw new ConflictException(MODERATION_APPEAL_NOT_SUCCESSFUL);
       }
-      // A RESTORATION step lifts the case's restrictions and readers then see
-      // the live row (the newest version). When version remedies are asked for
-      // and none of them is that version, the step would expose content the
+      // A RESTORATION step lifts the case's restrictions. Readers then see the
+      // restored version in place of the live row (message-restored-version
+      // helper); when version remedies are asked for and none of them is the
+      // most recent version the outcome names, the step would expose content the
       // outcome never named, so it is refused before any step is written
       // (BP-BLUEPRINT-0296-R02-AC-001).
       const versions = remedies.filter((r) => r.kind === 'message_version');

@@ -1,3 +1,7 @@
+import {
+  pinClock,
+  restoreClock,
+} from '../common/testing/fixed-clock.spec-helper';
 import { ProviderDecisionsService } from '../integrations/provider-decisions.service';
 import type { DecisionRow } from '../integrations/provider-decisions.helper';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -25,7 +29,9 @@ import { createSmsDispatchContext } from '../communication/sms/sms-dispatch-gove
 
 const TENANT = '44444444-4444-4444-8444-444444444444';
 const PAST = new Date('2026-01-01T00:00:00Z');
-const LATER = new Date('2027-11-10T12:00:00Z');
+// The gate reads the real clock by default: pin it and derive LATER from it.
+const NOW = new Date('2026-12-01T00:00:00Z');
+const LATER = new Date(NOW.getTime() + 365 * 86_400_000);
 
 type Ev = {
   kind: string;
@@ -111,6 +117,9 @@ const sendCtx = createSmsDispatchContext({
 });
 
 describe('FR-014 evidence loss degrades one capability, not the platform', () => {
+  beforeAll(() => pinClock(NOW));
+  afterAll(restoreClock);
+
   it.each<[string, DecisionRow]>([
     [
       'missing callback evidence',

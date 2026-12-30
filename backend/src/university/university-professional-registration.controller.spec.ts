@@ -37,7 +37,10 @@ function harness() {
     allowAllGrants(),
     new NoRegistrationPreparationAuthority(),
   );
-  return { prisma, controller: new UniversityProfessionalRegistrationController(service) };
+  return {
+    prisma,
+    controller: new UniversityProfessionalRegistrationController(service),
+  };
 }
 
 const caseBody = {
@@ -53,18 +56,32 @@ describe('BP-PROFESSIONAL-REGISTRATION-PREPARE-001', () => {
   it('BP-PROFESSIONAL-REGISTRATION-PREPARE-AC-001: Registration preparation never claims submission, eligibility or a licence', async () => {
     // The surface exposes preparation only: create, bind evidence, readiness.
     // No route submits to a regulator, decides eligibility or issues a licence.
-    const proto = UniversityProfessionalRegistrationController.prototype as unknown as Record<string, unknown>;
-    const handlers = Object.getOwnPropertyNames(proto).filter((name) => name !== 'constructor');
-    expect(handlers.sort()).toEqual(['bindEvidence', 'createCase', 'readiness']);
+    const proto =
+      UniversityProfessionalRegistrationController.prototype as unknown as Record<
+        string,
+        unknown
+      >;
+    const handlers = Object.getOwnPropertyNames(proto).filter(
+      (name) => name !== 'constructor',
+    );
+    expect(handlers.sort()).toEqual([
+      'bindEvidence',
+      'createCase',
+      'readiness',
+    ]);
     for (const name of handlers) {
-      const path = String(Reflect.getMetadata(PATH_METADATA, proto[name]) ?? '');
+      const path = String(
+        Reflect.getMetadata(PATH_METADATA, proto[name]) ?? '',
+      );
       expect(path).not.toMatch(/submit|eligib|licen|register(?!ation)/i);
     }
     expect(Reflect.getMetadata(METHOD_METADATA, proto.readiness)).toBe(0); // GET
 
     // Mutations require an Idempotency-Key before the service is reached.
     const { prisma, controller } = harness();
-    expect(() => controller.createCase(request, undefined, caseBody)).toThrow(BadRequestException);
+    expect(() => controller.createCase(request, undefined, caseBody)).toThrow(
+      BadRequestException,
+    );
     expect(() =>
       controller.bindEvidence(request, undefined, intent(5001), {
         intent_id: intent(2),
@@ -76,8 +93,14 @@ describe('BP-PROFESSIONAL-REGISTRATION-PREPARE-001', () => {
 
     // O-62-5: with a key, every route answers the disabled refusal first and
     // touches no learner, case or leaf.
-    await expectCode(controller.createCase(request, 'idem-key-prep-1', caseBody), 'RELEASE.OPERATION.DISABLED');
-    await expectCode(controller.readiness(request, intent(5001)), 'RELEASE.OPERATION.DISABLED');
+    await expectCode(
+      controller.createCase(request, 'idem-key-prep-1', caseBody),
+      'RELEASE.OPERATION.DISABLED',
+    );
+    await expectCode(
+      controller.readiness(request, intent(5001)),
+      'RELEASE.OPERATION.DISABLED',
+    );
     expect(prisma.students.findFirst).not.toHaveBeenCalled();
     expect(prisma.registration_preparation_cases.create).not.toHaveBeenCalled();
     expect(prisma.organizations.findMany).not.toHaveBeenCalled();
@@ -94,7 +117,10 @@ describe('BP-PROFESSIONAL-REGISTRATION-PREPARE-001', () => {
       }),
       { whitelist: true, forbidNonWhitelisted: true },
     );
-    expect(evidenceErrors.map((e) => e.property).sort()).toEqual(['licence_number', 'verification_state']);
+    expect(evidenceErrors.map((e) => e.property).sort()).toEqual([
+      'licence_number',
+      'verification_state',
+    ]);
     const caseErrors = await validate(
       plainToInstance(InstitutionModelRegistrationCaseCreateDto, {
         ...caseBody,
@@ -111,6 +137,8 @@ describe('BP-PROFESSIONAL-REGISTRATION-PREPARE-001', () => {
     ]);
 
     // The response label states plainly that this is not a registration.
-    expect(PREPARATION_ONLY_LABEL).toBe('Preparation only - this is not a registration or a licence');
+    expect(PREPARATION_ONLY_LABEL).toBe(
+      'Preparation only - this is not a registration or a licence',
+    );
   });
 });

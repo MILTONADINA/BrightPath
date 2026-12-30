@@ -35,13 +35,15 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('Table', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('renders body rows and cells with table semantics', () => {
+    wrap(
       <Table>
         <TableBody><TableRow><TableCell>data</TableCell></TableRow></TableBody>
       </Table>
     );
-    expect(container).toBeTruthy();
+    const rows = screen.getAllByRole('row');
+    expect(rows).toHaveLength(1);
+    expect(screen.getByRole('cell', { name: 'data' })).toBeInTheDocument();
   });
 
   it('renders a <table> element', () => {

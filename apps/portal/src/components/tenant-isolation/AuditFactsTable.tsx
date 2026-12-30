@@ -8,7 +8,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import type { AuditFact } from '@/lib/api/tenant-isolation-audit';
-import { formatAsOf } from './ConsistencyChip';
+import { formatAsOf } from './ConsistencyChip.helpers';
 
 /**
  * Feature 37 US-37.1: metadata-only audit table (no payload column exists).

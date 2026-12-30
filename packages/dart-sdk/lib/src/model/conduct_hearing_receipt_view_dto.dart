@@ -21,10 +21,8 @@ part 'conduct_hearing_receipt_view_dto.g.dart';
 @BuiltValue()
 abstract class ConductHearingReceiptViewDto
     implements
-        Built<
-          ConductHearingReceiptViewDto,
-          ConductHearingReceiptViewDtoBuilder
-        > {
+        Built<ConductHearingReceiptViewDto,
+            ConductHearingReceiptViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -48,9 +46,9 @@ abstract class ConductHearingReceiptViewDto
 
   ConductHearingReceiptViewDto._();
 
-  factory ConductHearingReceiptViewDto([
-    void updates(ConductHearingReceiptViewDtoBuilder b),
-  ]) = _$ConductHearingReceiptViewDto;
+  factory ConductHearingReceiptViewDto(
+          [void updates(ConductHearingReceiptViewDtoBuilder b)]) =
+      _$ConductHearingReceiptViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductHearingReceiptViewDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$ConductHearingReceiptViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConductHearingReceiptViewDto,
-    _$ConductHearingReceiptViewDto,
+    _$ConductHearingReceiptViewDto
   ];
 
   @override
@@ -84,9 +82,8 @@ class _$ConductHearingReceiptViewDtoSerializer
     yield r'receipt_kind';
     yield serializers.serialize(
       object.receiptKind,
-      specifiedType: const FullType(
-        ConductHearingReceiptViewDtoReceiptKindEnum,
-      ),
+      specifiedType:
+          const FullType(ConductHearingReceiptViewDtoReceiptKindEnum),
     );
     yield r'party_role';
     yield object.partyRole == null
@@ -94,8 +91,7 @@ class _$ConductHearingReceiptViewDtoSerializer
         : serializers.serialize(
             object.partyRole,
             specifiedType: const FullType.nullable(
-              ConductHearingReceiptViewDtoPartyRoleEnum,
-            ),
+                ConductHearingReceiptViewDtoPartyRoleEnum),
           );
     yield r'accessible';
     yield serializers.serialize(
@@ -122,11 +118,9 @@ class _$ConductHearingReceiptViewDtoSerializer
     ConductHearingReceiptViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,9 +145,8 @@ class _$ConductHearingReceiptViewDtoSerializer
         case r'receipt_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ConductHearingReceiptViewDtoReceiptKindEnum,
-            ),
+            specifiedType:
+                const FullType(ConductHearingReceiptViewDtoReceiptKindEnum),
           ) as ConductHearingReceiptViewDtoReceiptKindEnum;
           result.receiptKind = valueDes;
           break;
@@ -161,8 +154,7 @@ class _$ConductHearingReceiptViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              ConductHearingReceiptViewDtoPartyRoleEnum,
-            ),
+                ConductHearingReceiptViewDtoPartyRoleEnum),
           ) as ConductHearingReceiptViewDtoPartyRoleEnum?;
           if (valueDes == null) continue;
           result.partyRole = valueDes;
@@ -224,11 +216,11 @@ class ConductHearingReceiptViewDtoReceiptKindEnum extends EnumClass {
       _$conductHearingReceiptViewDtoReceiptKindEnum_noticeDelivered;
   @BuiltValueEnumConst(wireName: r'accommodation_required')
   static const ConductHearingReceiptViewDtoReceiptKindEnum
-  accommodationRequired =
+      accommodationRequired =
       _$conductHearingReceiptViewDtoReceiptKindEnum_accommodationRequired;
   @BuiltValueEnumConst(wireName: r'accommodation_provided')
   static const ConductHearingReceiptViewDtoReceiptKindEnum
-  accommodationProvided =
+      accommodationProvided =
       _$conductHearingReceiptViewDtoReceiptKindEnum_accommodationProvided;
   @BuiltValueEnumConst(wireName: r'participant_present')
   static const ConductHearingReceiptViewDtoReceiptKindEnum participantPresent =
@@ -238,10 +230,10 @@ class ConductHearingReceiptViewDtoReceiptKindEnum extends EnumClass {
       _$conductHearingReceiptViewDtoReceiptKindEnum_absenceRecorded;
 
   static Serializer<ConductHearingReceiptViewDtoReceiptKindEnum>
-  get serializer => _$conductHearingReceiptViewDtoReceiptKindEnumSerializer;
+      get serializer => _$conductHearingReceiptViewDtoReceiptKindEnumSerializer;
 
   const ConductHearingReceiptViewDtoReceiptKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ConductHearingReceiptViewDtoReceiptKindEnum> get values =>
       _$conductHearingReceiptViewDtoReceiptKindEnumValues;

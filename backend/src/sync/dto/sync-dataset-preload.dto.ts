@@ -76,7 +76,11 @@ export class SyncDatasetLeaseSummaryDto {
   })
   expires_at!: string | null;
 
-  @ApiProperty({ nullable: true, type: String, description: 'HMAC-signed lease' })
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'HMAC-signed lease',
+  })
   token!: string | null;
 }
 
@@ -106,9 +110,12 @@ export class SyncDatasetDescriptorDto {
   @ApiProperty({ type: [String] }) truncated_collections!: string[];
   @ApiProperty({ format: 'date-time', nullable: true, type: String })
   expires_at!: string | null;
-  @ApiProperty({ type: SyncDatasetCapacityDto }) capacity!: SyncDatasetCapacityDto;
-  @ApiProperty({ nullable: true, type: String }) revocation_policy!: string | null;
-  @ApiProperty({ type: SyncDatasetLeaseSummaryDto }) lease!: SyncDatasetLeaseSummaryDto;
+  @ApiProperty({ type: SyncDatasetCapacityDto })
+  capacity!: SyncDatasetCapacityDto;
+  @ApiProperty({ nullable: true, type: String }) revocation_policy!:
+    string | null;
+  @ApiProperty({ type: SyncDatasetLeaseSummaryDto })
+  lease!: SyncDatasetLeaseSummaryDto;
   @ApiProperty({ enum: ['AVAILABLE', 'UNAVAILABLE', 'STALE'] }) status!: string;
   @ApiProperty({ enum: REASONS, isArray: true }) reasons!: string[];
 }
@@ -132,6 +139,10 @@ export class SyncDatasetPreloadPageDto {
   @ApiProperty({ minimum: 1 }) page!: number;
   @ApiProperty({ type: SyncDatasetPreloadCollectionsDto })
   collections!: SyncDatasetPreloadCollectionsDto;
-  @ApiProperty({ nullable: true, type: String, description: 'Null on the last page' })
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Null on the last page',
+  })
   next_cursor!: string | null;
 }

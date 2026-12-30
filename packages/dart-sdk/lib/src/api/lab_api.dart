@@ -52,10 +52,16 @@ class LabApi {
     final _path = r'/api/v1/lab/equipment';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -67,13 +73,14 @@ class LabApi {
 
     try {
       const _type = FullType(CreateEquipmentDto);
-      _bodyData = _serializers.serialize(
-        createEquipmentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createEquipmentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -116,17 +123,21 @@ class LabApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lab/equipment/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -178,10 +189,16 @@ class LabApi {
     final _path = r'/api/v1/lab/equipment';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -189,26 +206,14 @@ class LabApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'search': encodeQueryParameter(
-        _serializers,
-        search,
-        const FullType(String),
-      ),
-      r'status': encodeQueryParameter(
-        _serializers,
-        status,
-        const FullType(String),
-      ),
-      r'category': encodeQueryParameter(
-        _serializers,
-        category,
-        const FullType(String),
-      ),
-      r'limit': encodeQueryParameter(
-        _serializers,
-        limit,
-        const FullType(String),
-      ),
+      r'search':
+          encodeQueryParameter(_serializers, search, const FullType(String)),
+      r'status':
+          encodeQueryParameter(_serializers, status, const FullType(String)),
+      r'category':
+          encodeQueryParameter(_serializers, category, const FullType(String)),
+      r'limit':
+          encodeQueryParameter(_serializers, limit, const FullType(String)),
       r'page': encodeQueryParameter(_serializers, page, const FullType(String)),
     };
 
@@ -248,17 +253,21 @@ class LabApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lab/equipment/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -302,17 +311,21 @@ class LabApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lab/equipment/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -324,13 +337,14 @@ class LabApi {
 
     try {
       const _type = FullType(UpdateEquipmentDto);
-      _bodyData = _serializers.serialize(
-        updateEquipmentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateEquipmentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -375,17 +389,21 @@ class LabApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lab/equipment/{id}/status'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -397,13 +415,14 @@ class LabApi {
 
     try {
       const _type = FullType(UpdateEquipmentStatusDto);
-      _bodyData = _serializers.serialize(
-        updateEquipmentStatusDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateEquipmentStatusDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -437,7 +456,7 @@ class LabApi {
   /// Returns a [Future] containing a [Response] with a [LabInventoryControllerCompleteMaintenance201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LabInventoryControllerCompleteMaintenance201Response>>
-  labInventoryControllerCompleteMaintenance({
+      labInventoryControllerCompleteMaintenance({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -447,17 +466,21 @@ class LabApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lab/maintenance/{id}/complete'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -481,8 +504,7 @@ class LabApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LabInventoryControllerCompleteMaintenance201Response,
-              ),
+                  LabInventoryControllerCompleteMaintenance201Response),
             ) as LabInventoryControllerCompleteMaintenance201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -532,10 +554,16 @@ class LabApi {
     final _path = r'/api/v1/lab/chemicals';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -547,13 +575,14 @@ class LabApi {
 
     try {
       const _type = FullType(CreateChemicalDto);
-      _bodyData = _serializers.serialize(
-        createChemicalDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createChemicalDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -587,7 +616,7 @@ class LabApi {
   /// Returns a [Future] containing a [Response] with a [LabInventoryControllerCreateMaintenance201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LabInventoryControllerCreateMaintenance201Response>>
-  labInventoryControllerCreateMaintenance({
+      labInventoryControllerCreateMaintenance({
     required CreateMaintenanceDto createMaintenanceDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -599,10 +628,16 @@ class LabApi {
     final _path = r'/api/v1/lab/maintenance';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -614,13 +649,14 @@ class LabApi {
 
     try {
       const _type = FullType(CreateMaintenanceDto);
-      _bodyData = _serializers.serialize(
-        createMaintenanceDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createMaintenanceDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -645,8 +681,7 @@ class LabApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LabInventoryControllerCreateMaintenance201Response,
-              ),
+                  LabInventoryControllerCreateMaintenance201Response),
             ) as LabInventoryControllerCreateMaintenance201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -702,10 +737,16 @@ class LabApi {
     final _path = r'/api/v1/lab/chemicals';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -713,21 +754,12 @@ class LabApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'category': encodeQueryParameter(
-        _serializers,
-        category,
-        const FullType(String),
-      ),
-      r'lowStock': encodeQueryParameter(
-        _serializers,
-        lowStock,
-        const FullType(String),
-      ),
-      r'limit': encodeQueryParameter(
-        _serializers,
-        limit,
-        const FullType(String),
-      ),
+      r'category':
+          encodeQueryParameter(_serializers, category, const FullType(String)),
+      r'lowStock':
+          encodeQueryParameter(_serializers, lowStock, const FullType(String)),
+      r'limit':
+          encodeQueryParameter(_serializers, limit, const FullType(String)),
       r'page': encodeQueryParameter(_serializers, page, const FullType(String)),
     };
 
@@ -761,7 +793,7 @@ class LabApi {
   /// Returns a [Future] containing a [Response] with a [LabInventoryControllerFindAllMaintenance200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LabInventoryControllerFindAllMaintenance200Response>>
-  labInventoryControllerFindAllMaintenance({
+      labInventoryControllerFindAllMaintenance({
     required String equipmentId,
     required String status,
     required String limit,
@@ -776,10 +808,16 @@ class LabApi {
     final _path = r'/api/v1/lab/maintenance';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -788,20 +826,11 @@ class LabApi {
 
     final _queryParameters = <String, dynamic>{
       r'equipmentId': encodeQueryParameter(
-        _serializers,
-        equipmentId,
-        const FullType(String),
-      ),
-      r'status': encodeQueryParameter(
-        _serializers,
-        status,
-        const FullType(String),
-      ),
-      r'limit': encodeQueryParameter(
-        _serializers,
-        limit,
-        const FullType(String),
-      ),
+          _serializers, equipmentId, const FullType(String)),
+      r'status':
+          encodeQueryParameter(_serializers, status, const FullType(String)),
+      r'limit':
+          encodeQueryParameter(_serializers, limit, const FullType(String)),
       r'page': encodeQueryParameter(_serializers, page, const FullType(String)),
     };
 
@@ -823,8 +852,7 @@ class LabApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LabInventoryControllerFindAllMaintenance200Response,
-              ),
+                  LabInventoryControllerFindAllMaintenance200Response),
             ) as LabInventoryControllerFindAllMaintenance200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -872,10 +900,16 @@ class LabApi {
     final _path = r'/api/v1/lab/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -919,17 +953,21 @@ class LabApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lab/chemicals/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -941,13 +979,14 @@ class LabApi {
 
     try {
       const _type = FullType(UpdateChemicalDto);
-      _bodyData = _serializers.serialize(
-        updateChemicalDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateChemicalDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

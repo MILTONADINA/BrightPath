@@ -52,7 +52,7 @@ export interface AlumniOecGrantResolver {
 
 /** OWNER-GRANT-001 undecided: nobody holds any feature-48 capability. */
 export const DENY_ALL_ALUMNI_OEC_GRANTS: AlumniOecGrantResolver = {
-  capabilitiesFor: async () => new Set<AlumniOecCapability>(),
+  capabilitiesFor: () => Promise.resolve(new Set<AlumniOecCapability>()),
 };
 
 /**

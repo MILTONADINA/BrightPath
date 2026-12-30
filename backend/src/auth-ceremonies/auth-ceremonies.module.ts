@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { ApplicationIntakeController, ApplicationProtectedFieldGuard } from './application-intake.controller';
+import {
+  ApplicationIntakeController,
+  ApplicationProtectedFieldGuard,
+} from './application-intake.controller';
 import { ApplicationIntakeService } from './application-intake.service';
 import { AuthAbuseBudgetService } from './auth-abuse-budget.service';
 import { AuthCeremonyStore } from './auth-ceremony.store';
@@ -50,9 +53,16 @@ import { RecoveryService } from './recovery.service';
     IdentityLinkService,
     IdentityRepairService,
     ApplicationIntakeService,
-    { provide: IDENTITY_PROVIDER_ADAPTER, useClass: UnavailableIdentityProvider },
+    {
+      provide: IDENTITY_PROVIDER_ADAPTER,
+      useClass: UnavailableIdentityProvider,
+    },
     { provide: CEREMONY_NOTIFIER, useClass: UnavailableCeremonyNotifier },
   ],
-  exports: [RecoveryService, AuthorizationSnapshotService, CeremonyReleaseGuard],
+  exports: [
+    RecoveryService,
+    AuthorizationSnapshotService,
+    CeremonyReleaseGuard,
+  ],
 })
 export class AuthCeremoniesModule {}

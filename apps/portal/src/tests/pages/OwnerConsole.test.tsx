@@ -1,79 +1,72 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, fireEvent } from '@testing-library/react';
+import type { ReactNode } from 'react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
+// Every tab body is a separately tested component; identifiable stubs prove
+// which body the console shows for each tab.
 vi.mock('@/components/DashboardLayout', () => ({
-  DashboardLayout: ({ children, ...props }: any) => <div data-testid="dashboardlayout" {...props}>{children}</div>
+  DashboardLayout: ({ children }: { children: ReactNode }) => <main aria-label="dashboard layout">{children}</main>,
 }));
-
-vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,
-  TabsContent: ({ children, ...props }: any) => <div data-testid="tabscontent" {...props}>{children}</div>,
-  TabsList: ({ children, ...props }: any) => <div data-testid="tabslist" {...props}>{children}</div>,
-  TabsTrigger: ({ children, ...props }: any) => <div data-testid="tabstrigger" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/owner/OrganizationsTab', () => ({
-  OrganizationsTab: ({ children, ...props }: any) => <div data-testid="organizationstab" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/owner/OwnerQuickStats', () => ({
-  OwnerQuickStats: ({ children, ...props }: any) => <div data-testid="ownerquickstats" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/owner/PlanTemplatesTab', () => ({
-  PlanTemplatesTab: ({ children, ...props }: any) => <div data-testid="plantemplatestab" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/owner/BillingTab', () => ({
-  BillingTab: ({ children, ...props }: any) => <div data-testid="billingtab" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/owner/SubscriptionBillingTab', () => ({
-  SubscriptionBillingTab: ({ children, ...props }: any) => <div data-testid="subscriptionbillingtab" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/owner/UsageTab', () => ({
-  UsageTab: ({ children, ...props }: any) => <div data-testid="usagetab" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/owner/RequestsTab', () => ({
-  RequestsTab: ({ children, ...props }: any) => <div data-testid="requeststab" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/owner/billing/UsageOverageManager', () => ({
-  UsageOverageManager: ({ children, ...props }: any) => <div data-testid="usageoveragemanager" {...props}>{children}</div>
-}));
+vi.mock('@/components/owner/OwnerQuickStats', () => ({ OwnerQuickStats: () => <p>body: quick stats</p> }));
+vi.mock('@/components/owner/OrganizationsTab', () => ({ OrganizationsTab: () => <p>body: organizations</p> }));
+vi.mock('@/components/owner/PlanTemplatesTab', () => ({ PlanTemplatesTab: () => <p>body: plan templates</p> }));
+vi.mock('@/components/owner/BillingTab', () => ({ BillingTab: () => <p>body: billing</p> }));
+vi.mock('@/components/owner/SubscriptionBillingTab', () => ({ SubscriptionBillingTab: () => <p>body: subscriptions</p> }));
+vi.mock('@/components/owner/UsageTab', () => ({ UsageTab: () => <p>body: usage</p> }));
+vi.mock('@/components/owner/billing/UsageOverageManager', () => ({ UsageOverageManager: () => <p>body: overage manager</p> }));
+vi.mock('@/components/owner/RequestsTab', () => ({ RequestsTab: () => <p>body: requests</p> }));
 
 import OwnerConsole from '@/pages/OwnerConsole';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const BODIES = [
+  'body: organizations',
+  'body: plan templates',
+  'body: billing',
+  'body: subscriptions',
+  'body: usage',
+  'body: overage manager',
+  'body: requests',
+];
+
+function expectOnlyBodies(visible: string[]) {
+  for (const b of BODIES) {
+    if (visible.includes(b)) expect(screen.getByText(b)).toBeInTheDocument();
+    else expect(screen.queryByText(b)).toBeNull();
+  }
+}
+
+const tabs = () => screen.getAllByRole('tab');
 
 describe('OwnerConsole', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<OwnerConsole />);
-    expect(container).toBeTruthy();
+  it('shows the owner heading, the organization-scope notice and quick stats inside the dashboard layout', () => {
+    render(<OwnerConsole />);
+    const layout = screen.getByRole('main', { name: 'dashboard layout' });
+    expect(layout).toContainElement(screen.getByRole('heading', { level: 1, name: 'Organization Owner Console' }));
+    expect(screen.getByText('Organization Owner Access')).toBeInTheDocument();
+    expect(screen.getByText(/You do not have direct access\s+to school-specific operations/)).toBeInTheDocument();
+    expect(screen.getByText('body: quick stats')).toBeInTheDocument();
+  });
+
+  it('offers six tabs in order and opens on Organizations', () => {
+    render(<OwnerConsole />);
+    expect(tabs()).toHaveLength(6);
+    const labels = ['Organizations', 'Plans', 'Billing', 'Subscriptions', 'Usage', 'Requests'];
+    tabs().forEach((tab, i) => expect(tab).toHaveTextContent(labels[i]));
+    expect(tabs()[0]).toHaveAttribute('aria-selected', 'true');
+    expectOnlyBodies(['body: organizations']);
+  });
+
+  it.each([
+    [1, ['body: plan templates']],
+    [2, ['body: billing']],
+    [3, ['body: subscriptions']],
+    [4, ['body: usage', 'body: overage manager']],
+    [5, ['body: requests']],
+  ])('selecting tab %i shows only its body', (index, bodies) => {
+    render(<OwnerConsole />);
+    fireEvent.click(tabs()[index]);
+    expect(tabs()[index]).toHaveAttribute('aria-selected', 'true');
+    expect(tabs()[0]).toHaveAttribute('aria-selected', 'false');
+    expectOnlyBodies(bodies);
   });
 });

@@ -20,10 +20,8 @@ part 'finance_policies_controller_prepare_collection201_response.g.dart';
 @BuiltValue()
 abstract class FinancePoliciesControllerPrepareCollection201Response
     implements
-        Built<
-          FinancePoliciesControllerPrepareCollection201Response,
-          FinancePoliciesControllerPrepareCollection201ResponseBuilder
-        > {
+        Built<FinancePoliciesControllerPrepareCollection201Response,
+            FinancePoliciesControllerPrepareCollection201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class FinancePoliciesControllerPrepareCollection201Response
 
   FinancePoliciesControllerPrepareCollection201Response._();
 
-  factory FinancePoliciesControllerPrepareCollection201Response([
-    void updates(
-      FinancePoliciesControllerPrepareCollection201ResponseBuilder b,
-    ),
-  ]) = _$FinancePoliciesControllerPrepareCollection201Response;
+  factory FinancePoliciesControllerPrepareCollection201Response(
+      [void updates(
+          FinancePoliciesControllerPrepareCollection201ResponseBuilder
+              b)]) = _$FinancePoliciesControllerPrepareCollection201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinancePoliciesControllerPrepareCollection201ResponseBuilder b,
-  ) => b;
+          FinancePoliciesControllerPrepareCollection201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinancePoliciesControllerPrepareCollection201Response>
-  get serializer =>
-      _$FinancePoliciesControllerPrepareCollection201ResponseSerializer();
+      get serializer =>
+          _$FinancePoliciesControllerPrepareCollection201ResponseSerializer();
 }
 
 class _$FinancePoliciesControllerPrepareCollection201ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinancePoliciesControllerPrepareCollection201Response
-        > {
+            FinancePoliciesControllerPrepareCollection201Response> {
   @override
   final Iterable<Type> types = const [
     FinancePoliciesControllerPrepareCollection201Response,
-    _$FinancePoliciesControllerPrepareCollection201Response,
+    _$FinancePoliciesControllerPrepareCollection201Response
   ];
 
   @override
@@ -83,9 +79,8 @@ class _$FinancePoliciesControllerPrepareCollection201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        FinanceAdjustmentsCollectionPolicyResponseDto,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsCollectionPolicyResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -109,11 +104,9 @@ class _$FinancePoliciesControllerPrepareCollection201ResponseSerializer
     FinancePoliciesControllerPrepareCollection201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +115,7 @@ class _$FinancePoliciesControllerPrepareCollection201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required FinancePoliciesControllerPrepareCollection201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +132,8 @@ class _$FinancePoliciesControllerPrepareCollection201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsCollectionPolicyResponseDto,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsCollectionPolicyResponseDto),
           ) as FinanceAdjustmentsCollectionPolicyResponseDto;
           result.data.replace(valueDes);
           break;

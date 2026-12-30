@@ -13,7 +13,8 @@ import RadioGroup from "@mui/material/RadioGroup";
 import TextField from "@mui/material/TextField";
 import type { LmsConsequence } from "@/lib/api/lmsAssignmentModel";
 import { useDecideLatenessConsequence, useLmsIntent } from "@/hooks/useLmsAssignmentModel";
-import { LmsErrorSummary, TOUCH_TARGET_SX } from "./LmsModelStates";
+import { LmsErrorSummary } from "./LmsModelStates";
+import { TOUCH_TARGET_SX } from "./LmsModelStates.helpers";
 import { isPositiveDecimal } from "./policy-inputs";
 import { LMS_REASON_MAX } from "./ExtensionRequestForm";
 
@@ -24,7 +25,7 @@ interface Props {
   onRecorded: (consequence: LmsConsequence) => void;
 }
 
-export function consequenceProblems(decision: "none" | "deduction", points: string, reason: string): string[] {
+function consequenceProblems(decision: "none" | "deduction", points: string, reason: string): string[] {
   const problems: string[] = [];
   if (decision === "deduction" && !isPositiveDecimal(points)) problems.push("Deduction points greater than zero");
   if (!reason.trim()) problems.push("Reason is required");

@@ -20,10 +20,8 @@ part 'alumni_self_consent_controller_put_visibility200_response.g.dart';
 @BuiltValue()
 abstract class AlumniSelfConsentControllerPutVisibility200Response
     implements
-        Built<
-          AlumniSelfConsentControllerPutVisibility200Response,
-          AlumniSelfConsentControllerPutVisibility200ResponseBuilder
-        > {
+        Built<AlumniSelfConsentControllerPutVisibility200Response,
+            AlumniSelfConsentControllerPutVisibility200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AlumniSelfConsentControllerPutVisibility200Response
 
   AlumniSelfConsentControllerPutVisibility200Response._();
 
-  factory AlumniSelfConsentControllerPutVisibility200Response([
-    void updates(AlumniSelfConsentControllerPutVisibility200ResponseBuilder b),
-  ]) = _$AlumniSelfConsentControllerPutVisibility200Response;
+  factory AlumniSelfConsentControllerPutVisibility200Response(
+          [void updates(
+              AlumniSelfConsentControllerPutVisibility200ResponseBuilder b)]) =
+      _$AlumniSelfConsentControllerPutVisibility200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniSelfConsentControllerPutVisibility200ResponseBuilder b,
-  ) => b;
+          AlumniSelfConsentControllerPutVisibility200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniSelfConsentControllerPutVisibility200Response>
-  get serializer =>
-      _$AlumniSelfConsentControllerPutVisibility200ResponseSerializer();
+      get serializer =>
+          _$AlumniSelfConsentControllerPutVisibility200ResponseSerializer();
 }
 
 class _$AlumniSelfConsentControllerPutVisibility200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniSelfConsentControllerPutVisibility200Response
-        > {
+            AlumniSelfConsentControllerPutVisibility200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniSelfConsentControllerPutVisibility200Response,
-    _$AlumniSelfConsentControllerPutVisibility200Response,
+    _$AlumniSelfConsentControllerPutVisibility200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AlumniSelfConsentControllerPutVisibility200ResponseSerializer
     AlumniSelfConsentControllerPutVisibility200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$AlumniSelfConsentControllerPutVisibility200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentFieldGrantResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentFieldGrantResponseDto),
           ) as AlumniProfileConsentFieldGrantResponseDto;
           result.data.replace(valueDes);
           break;

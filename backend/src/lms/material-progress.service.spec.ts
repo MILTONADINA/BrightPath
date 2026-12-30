@@ -239,7 +239,10 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
       source: 'offline_sync',
       revoked_at: revoked ? new Date() : null,
     });
-    db.tables.lms_completion_evidence.push(evidence(1, false), evidence(2, true));
+    db.tables.lms_completion_evidence.push(
+      evidence(1, false),
+      evidence(2, true),
+    );
 
     // When the modules are reordered in the layout and the learner opens A.
     db.tables.course_units.forEach((u) => {

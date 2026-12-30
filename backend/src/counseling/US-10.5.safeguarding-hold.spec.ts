@@ -175,12 +175,20 @@ describe('US-10.5 BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001: Ordinary note editing
     expect(w.notes[0].body_encrypted).toBe('enc(original wording)');
     expect(JSON.stringify(w.holds)).toBe(heldBefore);
     expect(w.tx.counseling_case_note_versions.update).not.toHaveBeenCalled();
-    expect(w.tx.counseling_case_note_versions.updateMany).not.toHaveBeenCalled();
+    expect(
+      w.tx.counseling_case_note_versions.updateMany,
+    ).not.toHaveBeenCalled();
     expect(w.tx.counseling_case_note_versions.delete).not.toHaveBeenCalled();
-    expect(w.tx.counseling_case_note_versions.deleteMany).not.toHaveBeenCalled();
-    expect(w.tx.counseling_safeguarding_holds.updateMany).not.toHaveBeenCalled();
+    expect(
+      w.tx.counseling_case_note_versions.deleteMany,
+    ).not.toHaveBeenCalled();
+    expect(
+      w.tx.counseling_safeguarding_holds.updateMany,
+    ).not.toHaveBeenCalled();
     expect(w.tx.counseling_safeguarding_holds.delete).not.toHaveBeenCalled();
-    expect(w.tx.counseling_safeguarding_holds.deleteMany).not.toHaveBeenCalled();
+    expect(
+      w.tx.counseling_safeguarding_holds.deleteMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('a delete attempt has no route: the note controller declares only POST and GET', () => {
@@ -246,7 +254,9 @@ describe('US-10.5 BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001: Ordinary note editing
       ErrorCode.COUNSELING_LEGAL_HOLD_ACTIVE,
     );
     expect(w.holds[0].state).toBe('ACTIVE');
-    expect(w.tx.counseling_safeguarding_holds.updateMany).not.toHaveBeenCalled();
+    expect(
+      w.tx.counseling_safeguarding_holds.updateMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('release without a legal hold needs its own capability, not the hold or note capability', async () => {

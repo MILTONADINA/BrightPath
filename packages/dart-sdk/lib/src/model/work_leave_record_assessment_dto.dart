@@ -26,10 +26,8 @@ part 'work_leave_record_assessment_dto.g.dart';
 @BuiltValue()
 abstract class WorkLeaveRecordAssessmentDto
     implements
-        Built<
-          WorkLeaveRecordAssessmentDto,
-          WorkLeaveRecordAssessmentDtoBuilder
-        > {
+        Built<WorkLeaveRecordAssessmentDto,
+            WorkLeaveRecordAssessmentDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -61,9 +59,9 @@ abstract class WorkLeaveRecordAssessmentDto
 
   WorkLeaveRecordAssessmentDto._();
 
-  factory WorkLeaveRecordAssessmentDto([
-    void updates(WorkLeaveRecordAssessmentDtoBuilder b),
-  ]) = _$WorkLeaveRecordAssessmentDto;
+  factory WorkLeaveRecordAssessmentDto(
+          [void updates(WorkLeaveRecordAssessmentDtoBuilder b)]) =
+      _$WorkLeaveRecordAssessmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveRecordAssessmentDtoBuilder b) => b;
@@ -78,7 +76,7 @@ class _$WorkLeaveRecordAssessmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveRecordAssessmentDto,
-    _$WorkLeaveRecordAssessmentDto,
+    _$WorkLeaveRecordAssessmentDto
   ];
 
   @override
@@ -112,9 +110,8 @@ class _$WorkLeaveRecordAssessmentDtoSerializer
     yield r'source_refs';
     yield serializers.serialize(
       object.sourceRefs,
-      specifiedType: const FullType(BuiltList, [
-        FullType(WorkLeaveSourceRefDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(WorkLeaveSourceRefDto)]),
     );
     yield r'ratings';
     yield serializers.serialize(
@@ -148,11 +145,9 @@ class _$WorkLeaveRecordAssessmentDtoSerializer
     WorkLeaveRecordAssessmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -198,18 +193,16 @@ class _$WorkLeaveRecordAssessmentDtoSerializer
         case r'source_refs':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(WorkLeaveSourceRefDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(WorkLeaveSourceRefDto)]),
           ) as BuiltList<WorkLeaveSourceRefDto>;
           result.sourceRefs.replace(valueDes);
           break;
         case r'ratings':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(WorkLeaveRatingDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(WorkLeaveRatingDto)]),
           ) as BuiltList<WorkLeaveRatingDto>;
           result.ratings.replace(valueDes);
           break;

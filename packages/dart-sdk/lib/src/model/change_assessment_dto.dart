@@ -95,7 +95,7 @@ class _$ChangeAssessmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     ChangeAssessmentDto,
-    _$ChangeAssessmentDto,
+    _$ChangeAssessmentDto
   ];
 
   @override
@@ -179,11 +179,9 @@ class _$ChangeAssessmentDtoSerializer
     ChangeAssessmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -45,9 +45,9 @@ abstract class TypedOfflinePackResponseDto
 
   TypedOfflinePackResponseDto._();
 
-  factory TypedOfflinePackResponseDto([
-    void updates(TypedOfflinePackResponseDtoBuilder b),
-  ]) = _$TypedOfflinePackResponseDto;
+  factory TypedOfflinePackResponseDto(
+          [void updates(TypedOfflinePackResponseDtoBuilder b)]) =
+      _$TypedOfflinePackResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TypedOfflinePackResponseDtoBuilder b) => b;
@@ -62,7 +62,7 @@ class _$TypedOfflinePackResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TypedOfflinePackResponseDto,
-    _$TypedOfflinePackResponseDto,
+    _$TypedOfflinePackResponseDto
   ];
 
   @override
@@ -83,7 +83,7 @@ class _$TypedOfflinePackResponseDtoSerializer
       object.data,
       specifiedType: const FullType(BuiltMap, [
         FullType(String),
-        FullType(BuiltList, [FullType(JsonObject)]),
+        FullType(BuiltList, [FullType(JsonObject)])
       ]),
     );
     if (object.deletes != null) {
@@ -92,7 +92,7 @@ class _$TypedOfflinePackResponseDtoSerializer
         object.deletes,
         specifiedType: const FullType(BuiltMap, [
           FullType(String),
-          FullType(BuiltList, [FullType(String)]),
+          FullType(BuiltList, [FullType(String)])
         ]),
       );
     }
@@ -125,11 +125,9 @@ class _$TypedOfflinePackResponseDtoSerializer
     TypedOfflinePackResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,7 +154,7 @@ class _$TypedOfflinePackResponseDtoSerializer
             value,
             specifiedType: const FullType(BuiltMap, [
               FullType(String),
-              FullType(BuiltList, [FullType(JsonObject)]),
+              FullType(BuiltList, [FullType(JsonObject)])
             ]),
           ) as BuiltMap<String, BuiltList<JsonObject>>;
           result.data.replace(valueDes);
@@ -166,7 +164,7 @@ class _$TypedOfflinePackResponseDtoSerializer
             value,
             specifiedType: const FullType(BuiltMap, [
               FullType(String),
-              FullType(BuiltList, [FullType(String)]),
+              FullType(BuiltList, [FullType(String)])
             ]),
           ) as BuiltMap<String, BuiltList<String>>;
           result.deletes.replace(valueDes);

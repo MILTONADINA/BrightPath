@@ -8,6 +8,7 @@ import { addAdminNavItems } from "@/hooks/useRoleNavigation/nav-admin";
 import { addAcademicNavItems } from "@/hooks/useRoleNavigation/nav-academic";
 import { addPlatformOwnerNavItems } from "@/hooks/useRoleNavigation/nav-platform-owner";
 import { addSupportNavItems } from "@/hooks/useRoleNavigation/nav-support";
+import { emittable } from '@/tests/support/capability-stand-in';
 
 /**
  * Preflight G5.5: navigation lists only routes the current principal's
@@ -18,7 +19,7 @@ import { addSupportNavItems } from "@/hooks/useRoleNavigation/nav-support";
 const NOW = 10_000;
 const ready = (ids: string[]): CapabilityProjection => ({
   status: "ready",
-  admitted: new Set(ids),
+  admitted: emittable(ids),
   fetchedAtMs: NOW,
 });
 
@@ -55,6 +56,7 @@ describe("G5.5 navigation follows current capability and release profile", () =>
   });
 
   it("G5.5: no operation binding opens a route the release profile marks ABSENT", () => {
+    expect(Object.keys(NAV_OPERATION_BINDINGS).length).toBeGreaterThan(0);
     for (const href of Object.keys(NAV_OPERATION_BINDINGS)) {
       expect(PORTAL_RELEASE_PROFILE_ROUTES[href], href).not.toBe("ABSENT");
     }
@@ -63,6 +65,7 @@ describe("G5.5 navigation follows current capability and release profile", () =>
   it("G5.5: an operation the principal lacks removes exactly its entries", () => {
     const [first] = Object.values(NAV_OPERATION_BINDINGS);
     const only = filterNavigation(allCandidates(), ready([first]), { nowMs: NOW });
+    expect(flat(only.items).length).toBeGreaterThan(0);
     for (const item of flat(only.items)) {
       expect(NAV_OPERATION_BINDINGS[item.href], item.href).toBe(first);
     }

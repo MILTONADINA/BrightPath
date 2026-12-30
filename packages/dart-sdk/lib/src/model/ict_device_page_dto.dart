@@ -69,11 +69,9 @@ class _$IctDevicePageDtoSerializer
     IctDevicePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -91,9 +89,8 @@ class _$IctDevicePageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IctDeviceViewDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(IctDeviceViewDto)]),
           ) as BuiltList<IctDeviceViewDto>;
           result.data.replace(valueDes);
           break;

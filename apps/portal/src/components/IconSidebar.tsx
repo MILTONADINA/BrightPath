@@ -163,11 +163,11 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
             );
 
             if (isExpanded) {
-              return <Box key={item.title}>{logoutButton}</Box>;
+              return <Box key={item.url}>{logoutButton}</Box>;
             }
 
             return (
-              <Tooltip key={item.title}>
+              <Tooltip key={item.url}>
                 <TooltipTrigger asChild>
                   {logoutButton}
                 </TooltipTrigger>
@@ -208,11 +208,11 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
           );
 
           if (isExpanded) {
-            return <Box key={item.title}>{navLink}</Box>;
+            return <Box key={item.url}>{navLink}</Box>;
           }
 
           return (
-            <Tooltip key={item.title}>
+            <Tooltip key={item.url}>
               <TooltipTrigger asChild>
                 {navLink}
               </TooltipTrigger>

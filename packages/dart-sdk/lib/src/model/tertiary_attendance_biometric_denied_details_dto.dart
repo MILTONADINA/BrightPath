@@ -16,19 +16,18 @@ part 'tertiary_attendance_biometric_denied_details_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceBiometricDeniedDetailsDto
     implements
-        Built<
-          TertiaryAttendanceBiometricDeniedDetailsDto,
-          TertiaryAttendanceBiometricDeniedDetailsDtoBuilder
-        > {
+        Built<TertiaryAttendanceBiometricDeniedDetailsDto,
+            TertiaryAttendanceBiometricDeniedDetailsDtoBuilder> {
   /// Every unapproved prerequisite decision, named
   @BuiltValueField(wireName: r'missing')
   BuiltList<String> get missing;
 
   TertiaryAttendanceBiometricDeniedDetailsDto._();
 
-  factory TertiaryAttendanceBiometricDeniedDetailsDto([
-    void updates(TertiaryAttendanceBiometricDeniedDetailsDtoBuilder b),
-  ]) = _$TertiaryAttendanceBiometricDeniedDetailsDto;
+  factory TertiaryAttendanceBiometricDeniedDetailsDto(
+          [void updates(
+              TertiaryAttendanceBiometricDeniedDetailsDtoBuilder b)]) =
+      _$TertiaryAttendanceBiometricDeniedDetailsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceBiometricDeniedDetailsDtoBuilder b) =>
@@ -36,7 +35,8 @@ abstract class TertiaryAttendanceBiometricDeniedDetailsDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAttendanceBiometricDeniedDetailsDto>
-  get serializer => _$TertiaryAttendanceBiometricDeniedDetailsDtoSerializer();
+      get serializer =>
+          _$TertiaryAttendanceBiometricDeniedDetailsDtoSerializer();
 }
 
 class _$TertiaryAttendanceBiometricDeniedDetailsDtoSerializer
@@ -45,7 +45,7 @@ class _$TertiaryAttendanceBiometricDeniedDetailsDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceBiometricDeniedDetailsDto,
-    _$TertiaryAttendanceBiometricDeniedDetailsDto,
+    _$TertiaryAttendanceBiometricDeniedDetailsDto
   ];
 
   @override
@@ -69,11 +69,9 @@ class _$TertiaryAttendanceBiometricDeniedDetailsDtoSerializer
     TertiaryAttendanceBiometricDeniedDetailsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -28,10 +28,8 @@ part 'tvet_placement_evidence_version_response_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementEvidenceVersionResponseDto
     implements
-        Built<
-          TvetPlacementEvidenceVersionResponseDto,
-          TvetPlacementEvidenceVersionResponseDtoBuilder
-        > {
+        Built<TvetPlacementEvidenceVersionResponseDto,
+            TvetPlacementEvidenceVersionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -76,9 +74,9 @@ abstract class TvetPlacementEvidenceVersionResponseDto
 
   TvetPlacementEvidenceVersionResponseDto._();
 
-  factory TvetPlacementEvidenceVersionResponseDto([
-    void updates(TvetPlacementEvidenceVersionResponseDtoBuilder b),
-  ]) = _$TvetPlacementEvidenceVersionResponseDto;
+  factory TvetPlacementEvidenceVersionResponseDto(
+          [void updates(TvetPlacementEvidenceVersionResponseDtoBuilder b)]) =
+      _$TvetPlacementEvidenceVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementEvidenceVersionResponseDtoBuilder b) => b;
@@ -93,7 +91,7 @@ class _$TvetPlacementEvidenceVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementEvidenceVersionResponseDto,
-    _$TvetPlacementEvidenceVersionResponseDto,
+    _$TvetPlacementEvidenceVersionResponseDto
   ];
 
   @override
@@ -190,11 +188,9 @@ class _$TvetPlacementEvidenceVersionResponseDtoSerializer
     TvetPlacementEvidenceVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

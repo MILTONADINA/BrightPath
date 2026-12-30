@@ -7,6 +7,7 @@ import {
   Query,
   UseGuards,
   Request,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -36,6 +37,7 @@ import {
   impersonationActorId as actorId,
   impersonationTenant,
   isGlobalPlatformAdmin,
+  assertNativeElevationRequest,
 } from './auth-impersonation-request.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import * as R from './dto/auth-impersonation-response.dto';
@@ -99,6 +101,7 @@ export class AuthImpersonationController {
     @Request() req: RoleScopedRequest,
     @Body() data: StartImpersonationDto,
   ) {
+    assertNativeElevationRequest(req);
     return this.impersonation.startImpersonation(
       actorId(req),
       impersonationTenant(req),
@@ -115,7 +118,7 @@ export class AuthImpersonationController {
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async endImpersonation(
     @Request() req: RoleScopedRequest,
-    @Param('sessionId') sessionId: string,
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
     @Body() _data: EndImpersonationDto,
   ) {
     return this.impersonation.endImpersonation(
@@ -134,7 +137,7 @@ export class AuthImpersonationController {
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async logImpersonationAction(
     @Request() req: RoleScopedRequest,
-    @Param('sessionId') sessionId: string,
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
     @Body() data: LogImpersonationActionDto,
   ) {
     return this.impersonation.logImpersonationAction(

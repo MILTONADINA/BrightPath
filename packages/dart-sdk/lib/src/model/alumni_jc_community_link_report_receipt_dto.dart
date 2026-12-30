@@ -17,10 +17,8 @@ part 'alumni_jc_community_link_report_receipt_dto.g.dart';
 @BuiltValue()
 abstract class AlumniJcCommunityLinkReportReceiptDto
     implements
-        Built<
-          AlumniJcCommunityLinkReportReceiptDto,
-          AlumniJcCommunityLinkReportReceiptDtoBuilder
-        > {
+        Built<AlumniJcCommunityLinkReportReceiptDto,
+            AlumniJcCommunityLinkReportReceiptDtoBuilder> {
   @BuiltValueField(wireName: r'report_id')
   String get reportId;
 
@@ -32,9 +30,9 @@ abstract class AlumniJcCommunityLinkReportReceiptDto
 
   AlumniJcCommunityLinkReportReceiptDto._();
 
-  factory AlumniJcCommunityLinkReportReceiptDto([
-    void updates(AlumniJcCommunityLinkReportReceiptDtoBuilder b),
-  ]) = _$AlumniJcCommunityLinkReportReceiptDto;
+  factory AlumniJcCommunityLinkReportReceiptDto(
+          [void updates(AlumniJcCommunityLinkReportReceiptDtoBuilder b)]) =
+      _$AlumniJcCommunityLinkReportReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJcCommunityLinkReportReceiptDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$AlumniJcCommunityLinkReportReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJcCommunityLinkReportReceiptDto,
-    _$AlumniJcCommunityLinkReportReceiptDto,
+    _$AlumniJcCommunityLinkReportReceiptDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$AlumniJcCommunityLinkReportReceiptDtoSerializer
     AlumniJcCommunityLinkReportReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

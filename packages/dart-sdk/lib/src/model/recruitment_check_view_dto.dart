@@ -65,9 +65,9 @@ abstract class RecruitmentCheckViewDto
 
   RecruitmentCheckViewDto._();
 
-  factory RecruitmentCheckViewDto([
-    void updates(RecruitmentCheckViewDtoBuilder b),
-  ]) = _$RecruitmentCheckViewDto;
+  factory RecruitmentCheckViewDto(
+          [void updates(RecruitmentCheckViewDtoBuilder b)]) =
+      _$RecruitmentCheckViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentCheckViewDtoBuilder b) => b;
@@ -82,7 +82,7 @@ class _$RecruitmentCheckViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentCheckViewDto,
-    _$RecruitmentCheckViewDto,
+    _$RecruitmentCheckViewDto
   ];
 
   @override
@@ -156,11 +156,9 @@ class _$RecruitmentCheckViewDtoSerializer
     RecruitmentCheckViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -227,9 +225,8 @@ class _$RecruitmentCheckViewDtoSerializer
         case r'dispute_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentCheckViewDtoDisputeStateEnum,
-            ),
+            specifiedType:
+                const FullType(RecruitmentCheckViewDtoDisputeStateEnum),
           ) as RecruitmentCheckViewDtoDisputeStateEnum;
           result.disputeState = valueDes;
           break;

@@ -23,10 +23,6 @@ describe('SentryContextInterceptor', () => {
     next.handle.mockClear();
   });
 
-  it('should be defined', () => {
-    expect(interceptor).toBeDefined();
-  });
-
   it('sets Sentry user + tenant when the request is authenticated', (done) => {
     const ctx = makeContext({ sub: 'user-1', tenant_id: 'tenant-1' });
 

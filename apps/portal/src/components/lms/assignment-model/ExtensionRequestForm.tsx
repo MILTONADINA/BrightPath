@@ -15,7 +15,8 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { LmsModelAssignment, LmsPolicyVersion } from "@/lib/api/lmsAssignmentModel";
 import { useLmsIntent, useRequestLmsExtension } from "@/hooks/useLmsAssignmentModel";
-import { LmsErrorSummary, TOUCH_TARGET_SX } from "./LmsModelStates";
+import { LmsErrorSummary } from "./LmsModelStates";
+import { TOUCH_TARGET_SX } from "./LmsModelStates.helpers";
 
 export const LMS_REASON_MAX = 500;
 
@@ -25,7 +26,7 @@ interface Props {
   onRecorded: (assignment: LmsModelAssignment, policy: LmsPolicyVersion) => void;
 }
 
-export function extensionFormProblems(reason: string, dueLocal: string): string[] {
+function extensionFormProblems(reason: string, dueLocal: string): string[] {
   const problems: string[] = [];
   const trimmed = reason.trim();
   if (trimmed.length < 1) problems.push("Reason is required");

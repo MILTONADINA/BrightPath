@@ -3,7 +3,6 @@
  * error-with-retry, denied (disabled operation or missing capability) and
  * the portal online-only banner. Denied is decided from the error code.
  */
-import { useCallback, useMemo, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
@@ -140,26 +139,4 @@ export function MutationOutcome({ error }: { error: unknown }) {
       </Typography>
     </Alert>
   );
-}
-
-/**
- * A stable intent id for one logical submission. It survives retries of the
- * same inputs and is renewed when the inputs change or after a success.
- */
-export function useStableIntent(inputsKey: string): { intentId: string; renew: () => void } {
-  const [generation, setGeneration] = useState(0);
-  const intentId = useMemo(
-    () => crypto.randomUUID(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [inputsKey, generation],
-  );
-  const renew = useCallback(() => setGeneration((g) => g + 1), []);
-  return { intentId, renew };
-}
-
-/** Whether a query/mutation error is a denial that replaces the panel. */
-export function isDenial(error: unknown): boolean {
-  if (!error) return false;
-  const kind = classifyAftercareError(error).kind;
-  return kind === 'DISABLED' || kind === 'DENIED';
 }

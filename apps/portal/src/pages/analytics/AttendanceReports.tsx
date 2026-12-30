@@ -14,7 +14,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useSchoolAttendanceStats, useAttendanceTrends, type AttendanceStats } from "@/hooks/useAttendanceStats";
+import { useSchoolAttendanceStats, useAttendanceTrends, type SchoolAttendanceStats } from "@/hooks/useAttendanceStats";
 import { useHasSchoolWideAttendanceRole } from "@/hooks/useSchoolWideAttendanceAccess";
 import { SchoolWideAttendanceNotice } from "@/components/attendance/SchoolWideAttendanceNotice";
 import { useAuth } from "@/contexts/AuthContext";
@@ -59,10 +59,10 @@ export default function AttendanceReports() {
 
   // Calculate average attendance rate for the week
   const weeklyAverage = useMemo(() => {
-    if (!trendData || trendData.length === 0) return 0;
-    const validDays = trendData.filter((d) => d.present > 0 || d.absent > 0);
-    if (validDays.length === 0) return 0;
-    const sum = validDays.reduce((acc, d) => acc + d.attendanceRate, 0);
+    if (!trendData || trendData.length === 0) return null;
+    const validDays = trendData.filter((d) => d.attendanceRate !== null && (d.present > 0 || d.absent > 0));
+    if (validDays.length === 0) return null;
+    const sum = validDays.reduce((acc, d) => acc + (d.attendanceRate ?? 0), 0);
     return Math.round((sum / validDays.length) * 10) / 10;
   }, [trendData]);
 
@@ -94,7 +94,7 @@ export default function AttendanceReports() {
       />
     );
   }
-  const typedStats = (stats || { present: 0, absent: 0, late: 0, excused: 0, total: 0, attendanceRate: 0 }) as AttendanceStats;
+  const typedStats = (stats || { present: 0, absent: 0, late: 0, excused: 0, total: 0, attendanceRate: null }) as SchoolAttendanceStats;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -141,7 +141,7 @@ export default function AttendanceReports() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Attendance Rate</CardTitle>
             <TrendingUpIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.attendanceRate.toFixed(1)}%</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.attendanceRate === null ? 'No data' : `${typedStats.attendanceRate.toFixed(1)}%`}</Box></CardContent>
         </Card>
       </Box>
 
@@ -177,7 +177,7 @@ export default function AttendanceReports() {
             <CardTitle>7-Day Trend</CardTitle>
             <CardDescription>
               Attendance rate over the past week
-              {weeklyAverage > 0 && ` • Average: ${weeklyAverage}%`}
+              {weeklyAverage !== null && ` • Average: ${weeklyAverage}%`}
             </CardDescription>
           </CardHeader>
           <CardContent>

@@ -4,6 +4,21 @@ import { GradesAssessmentsListService } from './grades-assessments-list.service'
 import { GradesAssessmentsWorkflowService } from './grades-assessments-workflow.service';
 import { GradesAssessmentDetailService } from './grades-assessment-detail.service';
 import { assertAssessmentPublishBatch } from './grades-assessment-publish-authz.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
+
+/**
+ * Grade review capability (BP-GRADE-APPROVE-001 in the assessment's school,
+ * FR-014 separation) is stubbed as held here; it is proven against a
+ * predicate-applying fake in hod/grade-review-target.FR-014.spec.ts. This
+ * suite pins the legacy graph / ownership / HOD-binding behaviour after it.
+ */
+jest.mock('../hod/grade-review-target.helper', () => ({
+  ...jest.requireActual<object>('../hod/grade-review-target.helper'),
+  assertAssessmentReviewable: jest.fn().mockResolvedValue(undefined),
+  // The import's BP-GRADE-DRAFT-001 grant is held here; it is proven in
+  // grades-write-authority.FR-004.spec.ts. This suite pins the narrowing.
+  assertAssessmentsReviewable: jest.fn().mockResolvedValue(undefined),
+}));
 
 const TENANT = 'tenant-1';
 const ASSESSMENT = 'assessment-b';
@@ -24,55 +39,59 @@ const TARGET = {
 };
 
 function prismaMock() {
-  return {
-    user_roles: { findMany: jest.fn().mockResolvedValue(ROLE_ROWS) },
-    classes: {
-      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-b' }),
-    },
-    class_subjects: {
-      findMany: jest.fn().mockResolvedValue([
-        {
-          class_section_id: 'section-b-taught',
-          subject_id: 'subject-b-taught',
-          class_sections: {
-            id: 'section-b-taught',
-            class_id: 'class-b-taught',
-            classes: { organization_id: 'school-b' },
+  return staffedAt(
+    {
+      user_roles: { findMany: jest.fn().mockResolvedValue(ROLE_ROWS) },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-b' }),
+      },
+      class_subjects: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            class_section_id: 'section-b-taught',
+            subject_id: 'subject-b-taught',
+            class_sections: {
+              id: 'section-b-taught',
+              class_id: 'class-b-taught',
+              classes: { organization_id: 'school-b' },
+            },
+            subjects: { id: 'subject-b-taught' },
           },
-          subjects: { id: 'subject-b-taught' },
-        },
-      ]),
-      findFirst: jest.fn().mockResolvedValue(null),
+        ]),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
+      timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
+      assessments: {
+        findFirst: jest.fn().mockResolvedValue(TARGET),
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+        groupBy: jest.fn().mockResolvedValue([]),
+        updateMany: jest.fn(),
+      },
+      grades: {
+        findMany: jest.fn().mockResolvedValue([]),
+        aggregate: jest.fn().mockResolvedValue({
+          _count: 0,
+          _avg: { marks_obtained: null },
+          _max: { marks_obtained: null },
+          _min: { marks_obtained: null },
+        }),
+        count: jest.fn(),
+        groupBy: jest.fn(),
+        updateMany: jest.fn(),
+      },
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([{ id: ASSESSMENT, status: 'verified' }]),
+      $transaction: jest.fn(),
     },
-    staff: { findFirst: jest.fn().mockResolvedValue(null) },
-    tenants: {
-      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
-    },
-    timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
-    assessments: {
-      findFirst: jest.fn().mockResolvedValue(TARGET),
-      findMany: jest.fn().mockResolvedValue([]),
-      count: jest.fn().mockResolvedValue(0),
-      groupBy: jest.fn().mockResolvedValue([]),
-      updateMany: jest.fn(),
-    },
-    grades: {
-      findMany: jest.fn().mockResolvedValue([]),
-      aggregate: jest.fn().mockResolvedValue({
-        _count: 0,
-        _avg: { marks_obtained: null },
-        _max: { marks_obtained: null },
-        _min: { marks_obtained: null },
-      }),
-      count: jest.fn(),
-      groupBy: jest.fn(),
-      updateMany: jest.fn(),
-    },
-    $queryRaw: jest
-      .fn()
-      .mockResolvedValue([{ id: ASSESSMENT, status: 'verified' }]),
-    $transaction: jest.fn(),
-  } as any;
+    'school-a',
+    'school-b',
+  ) as any;
 }
 
 const expectedMixedReadScope = () => ({

@@ -6,17 +6,29 @@
  * job_queue_dead_letter_shape constraint (20261118151000) rejects any other
  * combination.
  */
-export type DeadLetterReason = 'MAX_ATTEMPTS_EXHAUSTED' | 'EFFECT_NOT_APPLIED_EXHAUSTED';
+export type DeadLetterReason =
+  'MAX_ATTEMPTS_EXHAUSTED' | 'EFFECT_NOT_APPLIED_EXHAUSTED';
 
 /** Most dead letters one status read lists (API_DESIGN_SPEC page cap is 100). */
 export const DEAD_LETTER_LIST_MAX = 100;
 
 /** Columns that move a job into the dead-letter state. */
-export function deadLetterData(reason: DeadLetterReason, now: Date = new Date()) {
-  return { status: 'failed', dead_lettered_at: now, dead_letter_reason: reason } as const;
+export function deadLetterData(
+  reason: DeadLetterReason,
+  now: Date = new Date(),
+) {
+  return {
+    status: 'failed',
+    dead_lettered_at: now,
+    dead_letter_reason: reason,
+  } as const;
 }
 
 /** True when this failure exhausted the retry budget (not a permanent refusal). */
-export function retryBudgetExhausted(attempts: number, max: number, retryable: boolean): boolean {
+export function retryBudgetExhausted(
+  attempts: number,
+  max: number,
+  retryable: boolean,
+): boolean {
   return retryable && attempts >= max;
 }

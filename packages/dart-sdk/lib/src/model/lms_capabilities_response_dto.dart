@@ -23,9 +23,9 @@ abstract class LmsCapabilitiesResponseDto
 
   LmsCapabilitiesResponseDto._();
 
-  factory LmsCapabilitiesResponseDto([
-    void updates(LmsCapabilitiesResponseDtoBuilder b),
-  ]) = _$LmsCapabilitiesResponseDto;
+  factory LmsCapabilitiesResponseDto(
+          [void updates(LmsCapabilitiesResponseDtoBuilder b)]) =
+      _$LmsCapabilitiesResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsCapabilitiesResponseDtoBuilder b) => b;
@@ -40,7 +40,7 @@ class _$LmsCapabilitiesResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsCapabilitiesResponseDto,
-    _$LmsCapabilitiesResponseDto,
+    _$LmsCapabilitiesResponseDto
   ];
 
   @override
@@ -54,9 +54,8 @@ class _$LmsCapabilitiesResponseDtoSerializer
     yield r'capabilities';
     yield serializers.serialize(
       object.capabilities,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsCapabilitiesResponseDtoCapabilitiesEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LmsCapabilitiesResponseDtoCapabilitiesEnum)]),
     );
   }
 
@@ -66,11 +65,9 @@ class _$LmsCapabilitiesResponseDtoSerializer
     LmsCapabilitiesResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -88,9 +85,8 @@ class _$LmsCapabilitiesResponseDtoSerializer
         case r'capabilities':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsCapabilitiesResponseDtoCapabilitiesEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(LmsCapabilitiesResponseDtoCapabilitiesEnum)]),
           ) as BuiltList<LmsCapabilitiesResponseDtoCapabilitiesEnum>;
           result.capabilities.replace(valueDes);
           break;
@@ -144,7 +140,7 @@ class LmsCapabilitiesResponseDtoCapabilitiesEnum extends EnumClass {
       _$lmsCapabilitiesResponseDtoCapabilitiesEnum_offline;
 
   static Serializer<LmsCapabilitiesResponseDtoCapabilitiesEnum>
-  get serializer => _$lmsCapabilitiesResponseDtoCapabilitiesEnumSerializer;
+      get serializer => _$lmsCapabilitiesResponseDtoCapabilitiesEnumSerializer;
 
   const LmsCapabilitiesResponseDtoCapabilitiesEnum._(String name) : super(name);
 

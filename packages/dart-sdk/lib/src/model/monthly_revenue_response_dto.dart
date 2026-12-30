@@ -38,9 +38,9 @@ abstract class MonthlyRevenueResponseDto
 
   MonthlyRevenueResponseDto._();
 
-  factory MonthlyRevenueResponseDto([
-    void updates(MonthlyRevenueResponseDtoBuilder b),
-  ]) = _$MonthlyRevenueResponseDto;
+  factory MonthlyRevenueResponseDto(
+          [void updates(MonthlyRevenueResponseDtoBuilder b)]) =
+      _$MonthlyRevenueResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MonthlyRevenueResponseDtoBuilder b) => b;
@@ -55,7 +55,7 @@ class _$MonthlyRevenueResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     MonthlyRevenueResponseDto,
-    _$MonthlyRevenueResponseDto,
+    _$MonthlyRevenueResponseDto
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$MonthlyRevenueResponseDtoSerializer
     MonthlyRevenueResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

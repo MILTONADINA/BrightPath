@@ -51,7 +51,8 @@ const MAPPING: Readonly<Record<LmsContentRefusal, RefusalMapping>> = {
   },
   POLICY_BASE_VERSION_STALE: {
     code: ErrorCode.LMS_CONTENT_POLICY_VERSION_CONFLICT,
-    message: 'The content policy changed since you loaded it. Reload and try again.',
+    message:
+      'The content policy changed since you loaded it. Reload and try again.',
   },
   CATEGORY_INVALID: {
     code: METADATA,

@@ -19,7 +19,9 @@ export function forumActorOf(req: RoleScopedRequest): LmsForumActor {
 /** Provisional per-principal limits (spec 68 API Requirements; LB-34). */
 export const FORUM_TRANSITION_THROTTLE = { long: { limit: 20, ttl: 60_000 } };
 /** Topic and reply creation. */
-export const CONTRIBUTION_CREATE_THROTTLE = { long: { limit: 10, ttl: 60_000 } };
+export const CONTRIBUTION_CREATE_THROTTLE = {
+  long: { limit: 10, ttl: 60_000 },
+};
 
 export const FORUM_IDEMPOTENCY_HEADER = {
   name: 'Idempotency-Key',

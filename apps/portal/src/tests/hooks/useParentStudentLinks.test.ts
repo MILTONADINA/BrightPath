@@ -134,17 +134,16 @@ describe('useParentStudentLinks hooks', () => {
       const { result } = renderHook(() => useCreateParentStudentLink(), { wrapper });
 
       await act(async () => {
-        try {
-          await result.current.mutateAsync({
+        await expect(
+          result.current.mutateAsync({
             parent_id: 'parent-1',
             student_id: 'student-1',
             relationship: 'mother',
             is_primary: false,
-          });
-        } catch (e) {
-          expect((e as Error).message).toBe('Parent-student relationship already exists');
-        }
+          }),
+        ).rejects.toThrow('Parent-student relationship already exists');
       });
+      expect(mockCreateParentStudentLink).not.toHaveBeenCalled();
     });
 
     it('unsets primary links when is_primary is true', async () => {

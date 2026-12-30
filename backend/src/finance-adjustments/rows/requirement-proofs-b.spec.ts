@@ -64,6 +64,7 @@ import {
   policyRow,
 } from './aid-fixtures';
 import {
+  approvedAggregate,
   correctionPrisma,
   correctionRow,
   prepareDto,
@@ -411,7 +412,7 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
   it('BP-FINANCE-APPROVAL-POLICY-001 FR-024: thresholds come only from an approved policy in the correction currency, and split requests aggregate against the limit', async () => {
     const correction = {
       id: CORRECTION,
-      payer_ref: PAYER,
+      student_id: STUDENT,
       currency: 'KES',
       amount_minor: 30000n,
     };
@@ -427,17 +428,17 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
       single_approver_limit_minor: 50000n,
       aggregation_window_days: 30,
     });
-    prisma.ledger_corrections.findMany.mockResolvedValue([
-      { amount_minor: 25000n },
-    ]);
+    prisma.ledger_corrections.aggregate.mockResolvedValue(
+      approvedAggregate([25000n]),
+    );
     await expect(
       assertWithinApprovalPolicy(prisma as never, principal(), correction),
     ).rejects.toMatchObject({
       status: 403,
     });
-    prisma.ledger_corrections.findMany.mockResolvedValue([
-      { amount_minor: 20000n },
-    ]);
+    prisma.ledger_corrections.aggregate.mockResolvedValue(
+      approvedAggregate([20000n]),
+    );
     await expect(
       assertWithinApprovalPolicy(prisma as never, principal(), correction),
     ).resolves.toBeUndefined();
@@ -643,9 +644,9 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
       decision: 'approved',
     });
     expect(prisma.ledger_settlements.updateMany).not.toHaveBeenCalled();
-    prisma.ledger_corrections.findMany.mockResolvedValue([
-      { amount_minor: 10000n },
-    ]);
+    prisma.ledger_corrections.aggregate.mockResolvedValue(
+      approvedAggregate([10000n]),
+    );
     await expect(
       svc.decide(principal({ actorId: APPROVER }), CORRECTION, {
         intent_id: '15151515-1515-4151-8151-151515151515',
@@ -820,6 +821,9 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
       'aid.application.submit',
       'aid.decision.record',
       'aid.credit.apply',
+      'aid.award.sponsor_link',
+      'aid.award.sponsor_link_revoke',
+      'aid.credit.sponsor_read',
       'aid.appeal.submit',
       'aid.appeal.decide',
     ]);
@@ -924,6 +928,10 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
     credit.$queryRaw.mockResolvedValue([{ id: DECISION }]);
     credit.aid_decisions.findFirst.mockResolvedValue(decisionRow());
     credit.invoices.findFirst.mockResolvedValue({
+      id: INVOICE,
+      students: { organization_id: SCHOOL },
+      total_amount: '1000.00',
+      amount_paid: '0.00',
       student_id: STUDENT,
       currency: 'KES',
       status: 'issued',

@@ -20,10 +20,8 @@ part 'transport_vehicle_records_controller_records200_response.g.dart';
 @BuiltValue()
 abstract class TransportVehicleRecordsControllerRecords200Response
     implements
-        Built<
-          TransportVehicleRecordsControllerRecords200Response,
-          TransportVehicleRecordsControllerRecords200ResponseBuilder
-        > {
+        Built<TransportVehicleRecordsControllerRecords200Response,
+            TransportVehicleRecordsControllerRecords200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TransportVehicleRecordsControllerRecords200Response
 
   TransportVehicleRecordsControllerRecords200Response._();
 
-  factory TransportVehicleRecordsControllerRecords200Response([
-    void updates(TransportVehicleRecordsControllerRecords200ResponseBuilder b),
-  ]) = _$TransportVehicleRecordsControllerRecords200Response;
+  factory TransportVehicleRecordsControllerRecords200Response(
+          [void updates(
+              TransportVehicleRecordsControllerRecords200ResponseBuilder b)]) =
+      _$TransportVehicleRecordsControllerRecords200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TransportVehicleRecordsControllerRecords200ResponseBuilder b,
-  ) => b;
+          TransportVehicleRecordsControllerRecords200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TransportVehicleRecordsControllerRecords200Response>
-  get serializer =>
-      _$TransportVehicleRecordsControllerRecords200ResponseSerializer();
+      get serializer =>
+          _$TransportVehicleRecordsControllerRecords200ResponseSerializer();
 }
 
 class _$TransportVehicleRecordsControllerRecords200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TransportVehicleRecordsControllerRecords200Response
-        > {
+            TransportVehicleRecordsControllerRecords200Response> {
   @override
   final Iterable<Type> types = const [
     TransportVehicleRecordsControllerRecords200Response,
-    _$TransportVehicleRecordsControllerRecords200Response,
+    _$TransportVehicleRecordsControllerRecords200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TransportVehicleRecordsControllerRecords200ResponseSerializer
     TransportVehicleRecordsControllerRecords200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

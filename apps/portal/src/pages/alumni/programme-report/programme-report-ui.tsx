@@ -7,24 +7,16 @@
 // server's exact observed / denominator / nonresponse / completeness figures.
 
 import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
-import type { ProgrammeMeasure, ProgrammeMeasureKind } from '@/lib/api/alumni-programme-report';
-import {
-  classifyMentorshipError,
-  MENTORSHIP_ERROR_TEXT,
-  type MentorshipError,
+import type { ProgrammeMeasure } from '@/lib/api/alumni-programme-report';
+import type {
+  MentorshipError,
 } from '../mentorship/mentorship-errors';
-
-export const MEASURE_LABEL: Record<ProgrammeMeasureKind, string> = {
-  CONNECTION: 'Connections',
-  MEETING: 'Meeting frequency',
-  FEEDBACK: 'Learner feedback',
-  OUTCOME: 'Authorised outcome measures',
-};
+import { MEASURE_LABEL } from './programme-report-ui.helpers';
 
 export const NOT_COLLECTED_TEXT = 'Not collected';
 
 /** Exact completeness as returned (0..1) rendered without rounding up. */
-export function completenessText(observed: number, denominator: number, completeness: number): string {
+function completenessText(observed: number, denominator: number, completeness: number): string {
   const pct = Math.floor(completeness * 1000) / 10;
   return `${observed} of ${denominator} (${pct.toFixed(1)}%)`;
 }
@@ -118,22 +110,4 @@ export type ReportErrorKind = MentorshipError['kind'] | 'inventory-not-active';
 export interface ReportError {
   kind: ReportErrorKind;
   code: string | null;
-}
-
-export function classifyReportError(e: unknown): ReportError {
-  const base = classifyMentorshipError(e);
-  if (base.code === 'MENTORSHIP.INVENTORY_NOT_ACTIVE') return { kind: 'inventory-not-active', code: base.code };
-  return base;
-}
-
-export const REPORT_ERROR_TEXT: Record<ReportErrorKind, string> = {
-  ...MENTORSHIP_ERROR_TEXT,
-  'not-found': 'This inventory was not found, or you are not allowed to act on it.',
-  capability: 'You do not have permission for this programme report action.',
-  'inventory-not-active': 'This inventory is not active, so this action is not available.',
-};
-
-/** True when the error means the caller may not use this screen or action. */
-export function isDenied(e: ReportError | null): boolean {
-  return !!e && (e.kind === 'capability' || e.kind === 'release-disabled');
 }

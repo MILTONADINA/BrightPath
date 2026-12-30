@@ -38,9 +38,8 @@ abstract class EscalationResponseDto
 
   EscalationResponseDto._();
 
-  factory EscalationResponseDto([
-    void updates(EscalationResponseDtoBuilder b),
-  ]) = _$EscalationResponseDto;
+  factory EscalationResponseDto(
+      [void updates(EscalationResponseDtoBuilder b)]) = _$EscalationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EscalationResponseDtoBuilder b) => b;
@@ -55,7 +54,7 @@ class _$EscalationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     EscalationResponseDto,
-    _$EscalationResponseDto,
+    _$EscalationResponseDto
   ];
 
   @override
@@ -94,11 +93,9 @@ class _$EscalationResponseDtoSerializer
     EscalationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +127,8 @@ class _$EscalationResponseDtoSerializer
         case r'outboundContact':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EscalationResponseDtoOutboundContactEnum,
-            ),
+            specifiedType:
+                const FullType(EscalationResponseDtoOutboundContactEnum),
           ) as EscalationResponseDtoOutboundContactEnum;
           result.outboundContact = valueDes;
           break;

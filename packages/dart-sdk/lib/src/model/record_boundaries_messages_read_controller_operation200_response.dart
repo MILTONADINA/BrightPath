@@ -20,10 +20,8 @@ part 'record_boundaries_messages_read_controller_operation200_response.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesMessagesReadControllerOperation200Response
     implements
-        Built<
-          RecordBoundariesMessagesReadControllerOperation200Response,
-          RecordBoundariesMessagesReadControllerOperation200ResponseBuilder
-        > {
+        Built<RecordBoundariesMessagesReadControllerOperation200Response,
+            RecordBoundariesMessagesReadControllerOperation200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class RecordBoundariesMessagesReadControllerOperation200Response
 
   RecordBoundariesMessagesReadControllerOperation200Response._();
 
-  factory RecordBoundariesMessagesReadControllerOperation200Response([
-    void updates(
-      RecordBoundariesMessagesReadControllerOperation200ResponseBuilder b,
-    ),
-  ]) = _$RecordBoundariesMessagesReadControllerOperation200Response;
+  factory RecordBoundariesMessagesReadControllerOperation200Response(
+          [void updates(
+              RecordBoundariesMessagesReadControllerOperation200ResponseBuilder
+                  b)]) =
+      _$RecordBoundariesMessagesReadControllerOperation200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecordBoundariesMessagesReadControllerOperation200ResponseBuilder b,
-  ) => b;
+          RecordBoundariesMessagesReadControllerOperation200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecordBoundariesMessagesReadControllerOperation200Response>
-  get serializer =>
-      _$RecordBoundariesMessagesReadControllerOperation200ResponseSerializer();
+      get serializer =>
+          _$RecordBoundariesMessagesReadControllerOperation200ResponseSerializer();
 }
 
 class _$RecordBoundariesMessagesReadControllerOperation200ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecordBoundariesMessagesReadControllerOperation200Response
-        > {
+            RecordBoundariesMessagesReadControllerOperation200Response> {
   @override
   final Iterable<Type> types = const [
     RecordBoundariesMessagesReadControllerOperation200Response,
-    _$RecordBoundariesMessagesReadControllerOperation200Response,
+    _$RecordBoundariesMessagesReadControllerOperation200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$RecordBoundariesMessagesReadControllerOperation200ResponseSerializer
     RecordBoundariesMessagesReadControllerOperation200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$RecordBoundariesMessagesReadControllerOperation200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RecordBoundariesMessagesReadControllerOperation200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +133,8 @@ class _$RecordBoundariesMessagesReadControllerOperation200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundariesMessageOperationPageDto,
-            ),
+            specifiedType:
+                const FullType(RecordBoundariesMessageOperationPageDto),
           ) as RecordBoundariesMessageOperationPageDto;
           result.data.replace(valueDes);
           break;

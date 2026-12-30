@@ -21,12 +21,13 @@ import { deploymentTargetKey } from '../release-authority/release-authority.type
 import {
   TEST_CATALOGUE_DIGEST,
   TEST_CATALOGUE_IDS,
-  TEST_OPS,
   TEST_TARGET,
   signEnvelope,
+  testBaselineBody,
   testPolicy,
   testProfileBody,
   testSigner,
+  withPrePrincipalOps,
 } from '../release-authority/testing/release-authority.fixtures';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import { ProfileClaimsService } from './profile-claims.service';
@@ -69,17 +70,21 @@ const changeDoc = (
     signers,
   );
 
-/** Baseline serves two operations; the staged pilot cohort serves one (narrowing). */
+/**
+ * ADR-007 section 6 (D10-3): the baseline is the cohort-free ENABLED
+ * PUBLICATION manifest listing the three pre-principal operations; the staged
+ * pilot lists the same three and nothing more (not widening).
+ */
 function liveProfiles() {
-  const baseline = testProfileBody(ART, {
-    enabled_operations: [TEST_OPS[0], TEST_OPS[1]],
-  });
-  const pilot = testProfileBody(ART, {
-    profile_manifest_id: 'pilot',
-    sequence: 2,
-    cohort: { cohort_id: 'pilot', revision: 1 },
-    enabled_operations: [TEST_OPS[0]],
-  });
+  const baseline = testBaselineBody(ART);
+  const pilot = withPrePrincipalOps(
+    testProfileBody(ART, {
+      profile_manifest_id: 'pilot',
+      sequence: 2,
+      cohort: { cohort_id: 'pilot', revision: 1 },
+      enabled_operations: [],
+    }),
+  );
   return [
     [baseline, 'ENABLED'],
     [pilot, 'STAGED'],

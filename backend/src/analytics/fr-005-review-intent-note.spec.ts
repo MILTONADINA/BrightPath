@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
@@ -100,7 +101,10 @@ class InMemoryCueStore implements SupportCueStore {
   }
 }
 
-function seedCue(store: InMemoryCueStore, state: SupportCueState = 'SUGGESTED') {
+function seedCue(
+  store: InMemoryCueStore,
+  state: SupportCueState = 'SUGGESTED',
+) {
   store.cues.set(CUE, {
     id: CUE,
     studentId: '50000000-0000-4000-8000-000000000001',
@@ -125,9 +129,9 @@ describe('FR-005 review DTO carries intent_id and a bounded note', () => {
     expect(
       await errorsFor({ intent_id: 'not-a-uuid', outcome: 'CONFIRM' }),
     ).toContain('intent_id');
-    expect(await errorsFor({ intent_id: INTENT_1, outcome: 'CONFIRM' })).toEqual(
-      [],
-    );
+    expect(
+      await errorsFor({ intent_id: INTENT_1, outcome: 'CONFIRM' }),
+    ).toEqual([]);
   });
 
   it('FR-005 accepts an optional note up to 2000 characters and refuses a longer one', async () => {
@@ -157,7 +161,11 @@ describe('FR-005 review intent replay and note storage (service)', () => {
       SCOPE,
       REVIEWER_A,
       CUE,
-      { intentId: INTENT_1, outcome: 'NEEDS_INFO', note: 'Need the forum export' },
+      {
+        intentId: INTENT_1,
+        outcome: 'NEEDS_INFO',
+        note: 'Need the forum export',
+      },
       NOW,
     );
     expect(result.state).toBe('UNDER_REVIEW');
@@ -180,7 +188,11 @@ describe('FR-005 review intent replay and note storage (service)', () => {
     const store = new InMemoryCueStore();
     seedCue(store);
     const service = new SupportCuesService(store);
-    const body = { intentId: INTENT_1, outcome: 'CONFIRM' as const, note: null };
+    const body = {
+      intentId: INTENT_1,
+      outcome: 'CONFIRM' as const,
+      note: null,
+    };
     const first = await service.reviewCue(SCOPE, REVIEWER_A, CUE, body, NOW);
     const replay = await service.reviewCue(
       SCOPE,
@@ -234,7 +246,11 @@ describe('FR-005 review intent replay and note storage (service)', () => {
     const store = new InMemoryCueStore();
     seedCue(store);
     const service = new SupportCuesService(store);
-    const body = { intentId: INTENT_1, outcome: 'NEEDS_INFO' as const, note: null };
+    const body = {
+      intentId: INTENT_1,
+      outcome: 'NEEDS_INFO' as const,
+      note: null,
+    };
     await service.reviewCue(SCOPE, REVIEWER_A, CUE, body, NOW);
     await expect(
       service.reviewCue(SCOPE, REVIEWER_B, CUE, body, NOW),
@@ -293,6 +309,7 @@ describe('FR-005 review row and audit row commit together (Prisma store)', () =>
     const tx = {
       support_cues: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       support_cue_reviews: { create: jest.fn().mockResolvedValue({}) },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
     const prisma = {
@@ -402,11 +419,16 @@ describe('FR-005 review row and audit row commit together (Prisma store)', () =>
 
 describe('FR-005 the review route passes intent_id and the note through', () => {
   it('FR-005 forwards intent_id, outcome and the trimmed note to the service', async () => {
-    const cues = { reviewCue: jest.fn().mockResolvedValue({ state: 'UNDER_REVIEW' }) };
+    const cues = {
+      reviewCue: jest.fn().mockResolvedValue({ state: 'UNDER_REVIEW' }),
+    };
     const prisma = {
       support_cues: {
         findFirst: jest.fn().mockResolvedValue({ organization_id: SCHOOL }),
       },
+      // An administrator role grant: the whole school leaf.
+      access_grants: { findMany: async () => [{ id: 'grant-1' }] },
+      access_grant_revocations: { findMany: async () => [] },
     };
     const controller = new SupportCuesReviewController(
       cues as never,

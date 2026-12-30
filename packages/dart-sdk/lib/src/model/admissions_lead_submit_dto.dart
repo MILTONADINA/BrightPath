@@ -47,9 +47,9 @@ abstract class AdmissionsLeadSubmitDto
 
   AdmissionsLeadSubmitDto._();
 
-  factory AdmissionsLeadSubmitDto([
-    void updates(AdmissionsLeadSubmitDtoBuilder b),
-  ]) = _$AdmissionsLeadSubmitDto;
+  factory AdmissionsLeadSubmitDto(
+          [void updates(AdmissionsLeadSubmitDtoBuilder b)]) =
+      _$AdmissionsLeadSubmitDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsLeadSubmitDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$AdmissionsLeadSubmitDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsLeadSubmitDto,
-    _$AdmissionsLeadSubmitDto,
+    _$AdmissionsLeadSubmitDto
   ];
 
   @override
@@ -113,11 +113,9 @@ class _$AdmissionsLeadSubmitDtoSerializer
     AdmissionsLeadSubmitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

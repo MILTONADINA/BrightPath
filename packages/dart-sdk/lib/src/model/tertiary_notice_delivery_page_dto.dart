@@ -19,10 +19,8 @@ part 'tertiary_notice_delivery_page_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryNoticeDeliveryPageDto
     implements
-        Built<
-          TertiaryNoticeDeliveryPageDto,
-          TertiaryNoticeDeliveryPageDtoBuilder
-        > {
+        Built<TertiaryNoticeDeliveryPageDto,
+            TertiaryNoticeDeliveryPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<TertiaryNoticeDeliveryDto> get data;
 
@@ -31,9 +29,9 @@ abstract class TertiaryNoticeDeliveryPageDto
 
   TertiaryNoticeDeliveryPageDto._();
 
-  factory TertiaryNoticeDeliveryPageDto([
-    void updates(TertiaryNoticeDeliveryPageDtoBuilder b),
-  ]) = _$TertiaryNoticeDeliveryPageDto;
+  factory TertiaryNoticeDeliveryPageDto(
+          [void updates(TertiaryNoticeDeliveryPageDtoBuilder b)]) =
+      _$TertiaryNoticeDeliveryPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryNoticeDeliveryPageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$TertiaryNoticeDeliveryPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryNoticeDeliveryPageDto,
-    _$TertiaryNoticeDeliveryPageDto,
+    _$TertiaryNoticeDeliveryPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$TertiaryNoticeDeliveryPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryNoticeDeliveryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TertiaryNoticeDeliveryDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$TertiaryNoticeDeliveryPageDtoSerializer
     TertiaryNoticeDeliveryPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$TertiaryNoticeDeliveryPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryNoticeDeliveryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryNoticeDeliveryDto)]),
           ) as BuiltList<TertiaryNoticeDeliveryDto>;
           result.data.replace(valueDes);
           break;

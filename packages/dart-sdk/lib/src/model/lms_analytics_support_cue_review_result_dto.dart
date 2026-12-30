@@ -17,10 +17,8 @@ part 'lms_analytics_support_cue_review_result_dto.g.dart';
 @BuiltValue()
 abstract class LmsAnalyticsSupportCueReviewResultDto
     implements
-        Built<
-          LmsAnalyticsSupportCueReviewResultDto,
-          LmsAnalyticsSupportCueReviewResultDtoBuilder
-        > {
+        Built<LmsAnalyticsSupportCueReviewResultDto,
+            LmsAnalyticsSupportCueReviewResultDtoBuilder> {
   @BuiltValueField(wireName: r'state')
   LmsAnalyticsSupportCueReviewResultDtoStateEnum get state;
   // enum stateEnum {  SUGGESTED,  UNDER_REVIEW,  CONFIRMED_BY_HUMAN,  DISMISSED,  };
@@ -30,9 +28,9 @@ abstract class LmsAnalyticsSupportCueReviewResultDto
 
   LmsAnalyticsSupportCueReviewResultDto._();
 
-  factory LmsAnalyticsSupportCueReviewResultDto([
-    void updates(LmsAnalyticsSupportCueReviewResultDtoBuilder b),
-  ]) = _$LmsAnalyticsSupportCueReviewResultDto;
+  factory LmsAnalyticsSupportCueReviewResultDto(
+          [void updates(LmsAnalyticsSupportCueReviewResultDtoBuilder b)]) =
+      _$LmsAnalyticsSupportCueReviewResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAnalyticsSupportCueReviewResultDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$LmsAnalyticsSupportCueReviewResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAnalyticsSupportCueReviewResultDto,
-    _$LmsAnalyticsSupportCueReviewResultDto,
+    _$LmsAnalyticsSupportCueReviewResultDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$LmsAnalyticsSupportCueReviewResultDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        LmsAnalyticsSupportCueReviewResultDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(LmsAnalyticsSupportCueReviewResultDtoStateEnum),
     );
     yield r'reviewedAt';
     yield serializers.serialize(
@@ -78,11 +75,9 @@ class _$LmsAnalyticsSupportCueReviewResultDtoSerializer
     LmsAnalyticsSupportCueReviewResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -100,9 +95,8 @@ class _$LmsAnalyticsSupportCueReviewResultDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsAnalyticsSupportCueReviewResultDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsAnalyticsSupportCueReviewResultDtoStateEnum),
           ) as LmsAnalyticsSupportCueReviewResultDtoStateEnum;
           result.state = valueDes;
           break;
@@ -151,17 +145,18 @@ class LmsAnalyticsSupportCueReviewResultDtoStateEnum extends EnumClass {
       _$lmsAnalyticsSupportCueReviewResultDtoStateEnum_UNDER_REVIEW;
   @BuiltValueEnumConst(wireName: r'CONFIRMED_BY_HUMAN')
   static const LmsAnalyticsSupportCueReviewResultDtoStateEnum
-  CONFIRMED_BY_HUMAN =
+      CONFIRMED_BY_HUMAN =
       _$lmsAnalyticsSupportCueReviewResultDtoStateEnum_CONFIRMED_BY_HUMAN;
   @BuiltValueEnumConst(wireName: r'DISMISSED')
   static const LmsAnalyticsSupportCueReviewResultDtoStateEnum DISMISSED =
       _$lmsAnalyticsSupportCueReviewResultDtoStateEnum_DISMISSED;
 
   static Serializer<LmsAnalyticsSupportCueReviewResultDtoStateEnum>
-  get serializer => _$lmsAnalyticsSupportCueReviewResultDtoStateEnumSerializer;
+      get serializer =>
+          _$lmsAnalyticsSupportCueReviewResultDtoStateEnumSerializer;
 
   const LmsAnalyticsSupportCueReviewResultDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsAnalyticsSupportCueReviewResultDtoStateEnum> get values =>
       _$lmsAnalyticsSupportCueReviewResultDtoStateEnumValues;

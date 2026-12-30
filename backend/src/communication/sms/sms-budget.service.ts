@@ -71,7 +71,7 @@ export class SmsBudgetService {
       throw new ServiceUnavailableException(SMS_BUDGET_UNAVAILABLE);
     }
     if (!policy) throw new NotFoundException(SMS_BUDGET_NOT_CONFIGURED);
-    return toResponse(policy as BudgetRow);
+    return toResponse(policy);
   }
 
   /**

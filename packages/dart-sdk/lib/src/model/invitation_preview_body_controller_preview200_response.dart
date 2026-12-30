@@ -20,10 +20,8 @@ part 'invitation_preview_body_controller_preview200_response.g.dart';
 @BuiltValue()
 abstract class InvitationPreviewBodyControllerPreview200Response
     implements
-        Built<
-          InvitationPreviewBodyControllerPreview200Response,
-          InvitationPreviewBodyControllerPreview200ResponseBuilder
-        > {
+        Built<InvitationPreviewBodyControllerPreview200Response,
+            InvitationPreviewBodyControllerPreview200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class InvitationPreviewBodyControllerPreview200Response
 
   InvitationPreviewBodyControllerPreview200Response._();
 
-  factory InvitationPreviewBodyControllerPreview200Response([
-    void updates(InvitationPreviewBodyControllerPreview200ResponseBuilder b),
-  ]) = _$InvitationPreviewBodyControllerPreview200Response;
+  factory InvitationPreviewBodyControllerPreview200Response(
+          [void updates(
+              InvitationPreviewBodyControllerPreview200ResponseBuilder b)]) =
+      _$InvitationPreviewBodyControllerPreview200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InvitationPreviewBodyControllerPreview200ResponseBuilder b,
-  ) => b;
+          InvitationPreviewBodyControllerPreview200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InvitationPreviewBodyControllerPreview200Response>
-  get serializer =>
-      _$InvitationPreviewBodyControllerPreview200ResponseSerializer();
+      get serializer =>
+          _$InvitationPreviewBodyControllerPreview200ResponseSerializer();
 }
 
 class _$InvitationPreviewBodyControllerPreview200ResponseSerializer
@@ -59,7 +58,7 @@ class _$InvitationPreviewBodyControllerPreview200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     InvitationPreviewBodyControllerPreview200Response,
-    _$InvitationPreviewBodyControllerPreview200Response,
+    _$InvitationPreviewBodyControllerPreview200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$InvitationPreviewBodyControllerPreview200ResponseSerializer
     InvitationPreviewBodyControllerPreview200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$InvitationPreviewBodyControllerPreview200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              Feature96InvitationPreviewResponseDto,
-            ),
+            specifiedType:
+                const FullType(Feature96InvitationPreviewResponseDto),
           ) as Feature96InvitationPreviewResponseDto;
           result.data.replace(valueDes);
           break;

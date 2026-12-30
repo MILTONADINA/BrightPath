@@ -18,10 +18,8 @@ part 'durable_process_audit_divergence_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessAuditDivergenceDto
     implements
-        Built<
-          DurableProcessAuditDivergenceDto,
-          DurableProcessAuditDivergenceDtoBuilder
-        > {
+        Built<DurableProcessAuditDivergenceDto,
+            DurableProcessAuditDivergenceDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   DurableProcessAuditDivergenceDtoKindEnum get kind;
   // enum kindEnum {  ANCHOR_MISSING,  MISSING_SEQUENCE,  PREV_HASH_MISMATCH,  HASH_MISMATCH,  BROKEN_CORRECTION_LINK,  CHECKPOINT_MISMATCH,  SCOPE_MISMATCH,  };
@@ -35,9 +33,9 @@ abstract class DurableProcessAuditDivergenceDto
 
   DurableProcessAuditDivergenceDto._();
 
-  factory DurableProcessAuditDivergenceDto([
-    void updates(DurableProcessAuditDivergenceDtoBuilder b),
-  ]) = _$DurableProcessAuditDivergenceDto;
+  factory DurableProcessAuditDivergenceDto(
+          [void updates(DurableProcessAuditDivergenceDtoBuilder b)]) =
+      _$DurableProcessAuditDivergenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessAuditDivergenceDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$DurableProcessAuditDivergenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessAuditDivergenceDto,
-    _$DurableProcessAuditDivergenceDto,
+    _$DurableProcessAuditDivergenceDto
   ];
 
   @override
@@ -88,11 +86,9 @@ class _$DurableProcessAuditDivergenceDtoSerializer
     DurableProcessAuditDivergenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -110,9 +106,8 @@ class _$DurableProcessAuditDivergenceDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessAuditDivergenceDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(DurableProcessAuditDivergenceDtoKindEnum),
           ) as DurableProcessAuditDivergenceDtoKindEnum;
           result.kind = valueDes;
           break;

@@ -13,22 +13,33 @@ const scope = { tenantWide: false, organizationIds: [LEAF] };
 function makeTx() {
   return {
     staff: { findFirst: jest.fn().mockResolvedValue({ id: STAFF }) },
-    public_users: { findFirst: jest.fn().mockResolvedValue({ id: VERIFIER }), create: jest.fn() },
+    public_users: {
+      findFirst: jest.fn().mockResolvedValue({ id: VERIFIER }),
+      create: jest.fn(),
+    },
     hr_employments: { findFirst: jest.fn().mockResolvedValue({ id: EMP }) },
     hr_linkages: {
       findFirst: jest.fn().mockResolvedValue(null),
-      create: jest.fn().mockImplementation(({ data }) => Promise.resolve({ id: 'l1', ...data })),
+      create: jest
+        .fn()
+        .mockImplementation(({ data }) =>
+          Promise.resolve({ id: 'l1', ...data }),
+        ),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
 }
 
 function makeService(tx: ReturnType<typeof makeTx>) {
-  const prisma = { $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)) };
+  const prisma = {
+    $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
+  };
   return new EmploymentRelationshipsLinkageService(prisma as never);
 }
 
-const dto = (over: Partial<EmploymentRelationshipsLinkageDto> = {}): EmploymentRelationshipsLinkageDto => ({
+const dto = (
+  over: Partial<EmploymentRelationshipsLinkageDto> = {},
+): EmploymentRelationshipsLinkageDto => ({
   intent_id: '00000000-0000-4000-8000-000000000099',
   kind: 'person_employment',
   scope_kind: 'LEAF',
@@ -67,7 +78,12 @@ describe('BP-EMPLOYMENT-IDENTITY-LINK-001 people, employment and accounts link o
   it('refuses a payee link because no payroll family or payee record exists', async () => {
     const tx = makeTx();
     await expect(
-      makeService(tx).record(TENANT, scope, dto({ kind: 'employment_payee' }), ACTOR),
+      makeService(tx).record(
+        TENANT,
+        scope,
+        dto({ kind: 'employment_payee' }),
+        ACTOR,
+      ),
     ).rejects.toMatchObject({ status: 422 });
     expect(tx.hr_linkages.create).not.toHaveBeenCalled();
   });
@@ -75,7 +91,9 @@ describe('BP-EMPLOYMENT-IDENTITY-LINK-001 people, employment and accounts link o
   it('refuses ends outside the tenant or leaf with the uniform not-found', async () => {
     const tx = makeTx();
     tx.hr_employments.findFirst.mockResolvedValue(null);
-    await expect(makeService(tx).record(TENANT, scope, dto(), ACTOR)).rejects.toMatchObject({ status: 404 });
+    await expect(
+      makeService(tx).record(TENANT, scope, dto(), ACTOR),
+    ).rejects.toMatchObject({ status: 404 });
     expect(tx.hr_employments.findFirst.mock.calls[0][0].where).toMatchObject({
       id: EMP,
       tenant_id: TENANT,
@@ -84,7 +102,12 @@ describe('BP-EMPLOYMENT-IDENTITY-LINK-001 people, employment and accounts link o
 
     const tx2 = makeTx();
     await expect(
-      makeService(tx2).record(TENANT, scope, dto({ organization_id: OTHER_LEAF }), ACTOR),
+      makeService(tx2).record(
+        TENANT,
+        scope,
+        dto({ organization_id: OTHER_LEAF }),
+        ACTOR,
+      ),
     ).rejects.toMatchObject({ status: 404 });
     expect(tx2.hr_linkages.create).not.toHaveBeenCalled();
   });
@@ -92,7 +115,12 @@ describe('BP-EMPLOYMENT-IDENTITY-LINK-001 people, employment and accounts link o
   it('requires tenant-wide authority for a tenant-scope link', async () => {
     const tx = makeTx();
     await expect(
-      makeService(tx).record(TENANT, scope, dto({ scope_kind: 'TENANT', kind: 'person_account' }), ACTOR),
+      makeService(tx).record(
+        TENANT,
+        scope,
+        dto({ scope_kind: 'TENANT', kind: 'person_account' }),
+        ACTOR,
+      ),
     ).rejects.toMatchObject({ status: 404 });
     expect(tx.hr_linkages.create).not.toHaveBeenCalled();
   });

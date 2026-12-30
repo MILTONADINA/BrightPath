@@ -57,10 +57,7 @@ export function isFileObjectState(value: unknown): value is FileObjectState {
 }
 
 /** True only for a declared edge; an unknown state never transitions. */
-export function canTransitionFileObject(
-  from: string,
-  to: string,
-): boolean {
+export function canTransitionFileObject(from: string, to: string): boolean {
   if (!isFileObjectState(from) || !isFileObjectState(to)) return false;
   return FILE_OBJECT_STATE_EDGES[from].includes(to);
 }

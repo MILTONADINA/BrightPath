@@ -71,7 +71,7 @@ export async function writeCorrectionLink(
       propagation: (dto.propagation ?? []).map((p) => ({
         target: p.target,
         state: p.state,
-      })) as Prisma.InputJsonValue,
+      })),
       actor_id: actor.userId,
       intent_id: dto.intent_id,
     },

@@ -24,9 +24,9 @@ abstract class LmsMaterialCourseRefDto
 
   LmsMaterialCourseRefDto._();
 
-  factory LmsMaterialCourseRefDto([
-    void updates(LmsMaterialCourseRefDtoBuilder b),
-  ]) = _$LmsMaterialCourseRefDto;
+  factory LmsMaterialCourseRefDto(
+          [void updates(LmsMaterialCourseRefDtoBuilder b)]) =
+      _$LmsMaterialCourseRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsMaterialCourseRefDtoBuilder b) => b;
@@ -41,7 +41,7 @@ class _$LmsMaterialCourseRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsMaterialCourseRefDto,
-    _$LmsMaterialCourseRefDto,
+    _$LmsMaterialCourseRefDto
   ];
 
   @override
@@ -70,11 +70,9 @@ class _$LmsMaterialCourseRefDtoSerializer
     LmsMaterialCourseRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

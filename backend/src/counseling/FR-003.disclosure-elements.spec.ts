@@ -108,7 +108,9 @@ function harness(
         Promise.resolve(rows.find((row) => matches(row, where)) ?? null),
       ),
       findMany: jest.fn(({ where, take }: { where: Row; take: number }) =>
-        Promise.resolve(rows.filter((row) => matches(row, where)).slice(0, take)),
+        Promise.resolve(
+          rows.filter((row) => matches(row, where)).slice(0, take),
+        ),
       ),
       create: jest.fn(({ data }: { data: Row }) => {
         const row: Row = {

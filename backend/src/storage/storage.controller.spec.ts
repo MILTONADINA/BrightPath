@@ -24,7 +24,13 @@ describe('StorageController', () => {
       contentType: 'application/pdf',
     }),
   };
-  const req = { user: { sub: 'user-1' } } as any;
+  const scope = { tenantWide: false, organizationIds: ['school-1'] };
+  const req = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope: scope,
+  };
+  const caller = { tenantId: 'tenant-1', userId: 'user-1', scope };
+  const RID = '6f1d2c4e-8a9b-4c3d-9e2f-1a2b3c4d5e6f';
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -44,14 +50,10 @@ describe('StorageController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('createSignedUrl delegates with caller sub + dto', async () => {
-    const dto = {
-      bucket: 'shared-resources',
-      path: 'tenant/a.pdf',
-      expiresIn: 300,
-    };
+  it('createSignedUrl delegates with the principal tenant + RolesGuard scope', async () => {
+    const dto = { reservationId: RID, expiresIn: 300 };
     const res = await controller.createSignedUrl(dto, req);
-    expect(service.createSignedUrl).toHaveBeenCalledWith('user-1', dto);
+    expect(service.createSignedUrl).toHaveBeenCalledWith(caller, dto);
     expect(res).toEqual({ signedUrl: 'https://cdn/signed?token=abc' });
   });
 
@@ -68,13 +70,8 @@ describe('StorageController', () => {
   });
 
   it('download streams as an attachment (stored-XSS guard) StreamableFile', async () => {
-    const dto = { bucket: 'shared-resources', path: 'tenant-1/x.pdf' };
-    const res = await controller.download(dto, req);
-    expect(files.download).toHaveBeenCalledWith(
-      'user-1',
-      'shared-resources',
-      'tenant-1/x.pdf',
-    );
+    const res = await controller.download({ reservationId: RID }, req);
+    expect(files.download).toHaveBeenCalledWith(caller, { reservationId: RID });
     expect(res).toBeInstanceOf(StreamableFile);
     // Never render inline on our origin — force download.
     expect(res.getHeaders().disposition).toBe('attachment');

@@ -215,7 +215,11 @@ export class TimetableVersionPublishDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Draft revision that was validated' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Draft revision that was validated',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)
@@ -512,6 +516,12 @@ export class TimetableVersionCurrentMetaDto {
 }
 
 export class TimetableVersionCurrentViewDto {
+  @ApiProperty({
+    enum: ['LIVE_KEYSET'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
+  })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: TimetableVersionCurrentVersionDto })
   version!: TimetableVersionCurrentVersionDto;
   @ApiProperty({ type: TimetableVersionFreshnessDto })

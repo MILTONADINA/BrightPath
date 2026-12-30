@@ -48,7 +48,8 @@ export function migrationScopeSafe(
     }
     for (const t of proposal.tables) {
       for (const c of SCOPE_COLUMNS) {
-        if (!t.columns.includes(c)) violations.push(`table.${t.name}.missing_${c}`);
+        if (!t.columns.includes(c))
+          violations.push(`table.${t.name}.missing_${c}`);
       }
     }
     for (const fk of proposal.foreignKeys) {
@@ -61,7 +62,8 @@ export function migrationScopeSafe(
     const seen = new Map<string, string>();
     for (const t of proposal.tables) {
       const duplicate =
-        proposal.existingAggregates.includes(t.aggregate) || seen.has(t.aggregate);
+        proposal.existingAggregates.includes(t.aggregate) ||
+        seen.has(t.aggregate);
       if (duplicate && !proposal.reviewedAggregates.includes(t.aggregate)) {
         violations.push(`aggregate.${t.aggregate}.unreviewed_duplicate`);
       }
@@ -70,7 +72,10 @@ export function migrationScopeSafe(
   }
   return {
     safe: violations.length === 0,
-    code: violations.length === 0 ? null : ErrorCode.TERTIARY_ATTENDANCE_MIGRATION_REJECTED,
+    code:
+      violations.length === 0
+        ? null
+        : ErrorCode.TERTIARY_ATTENDANCE_MIGRATION_REJECTED,
     violations,
   };
 }

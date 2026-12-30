@@ -85,11 +85,6 @@ describe('RubricsManagement', () => {
     toastError.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<RubricsManagement />);
-    expect(container).toBeTruthy();
-  });
-
   it('submitting without an edit selected calls create, not update', () => {
     wrap(<RubricsManagement />);
     fireEvent.click(screen.getByTestId('dialog-submit'));

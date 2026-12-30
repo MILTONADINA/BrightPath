@@ -20,10 +20,8 @@ part 'organization_staff_assignments_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class OrganizationStaffAssignmentsControllerList200Response
     implements
-        Built<
-          OrganizationStaffAssignmentsControllerList200Response,
-          OrganizationStaffAssignmentsControllerList200ResponseBuilder
-        > {
+        Built<OrganizationStaffAssignmentsControllerList200Response,
+            OrganizationStaffAssignmentsControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class OrganizationStaffAssignmentsControllerList200Response
 
   OrganizationStaffAssignmentsControllerList200Response._();
 
-  factory OrganizationStaffAssignmentsControllerList200Response([
-    void updates(
-      OrganizationStaffAssignmentsControllerList200ResponseBuilder b,
-    ),
-  ]) = _$OrganizationStaffAssignmentsControllerList200Response;
+  factory OrganizationStaffAssignmentsControllerList200Response(
+      [void updates(
+          OrganizationStaffAssignmentsControllerList200ResponseBuilder
+              b)]) = _$OrganizationStaffAssignmentsControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OrganizationStaffAssignmentsControllerList200ResponseBuilder b,
-  ) => b;
+          OrganizationStaffAssignmentsControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OrganizationStaffAssignmentsControllerList200Response>
-  get serializer =>
-      _$OrganizationStaffAssignmentsControllerList200ResponseSerializer();
+      get serializer =>
+          _$OrganizationStaffAssignmentsControllerList200ResponseSerializer();
 }
 
 class _$OrganizationStaffAssignmentsControllerList200ResponseSerializer
     implements
         PrimitiveSerializer<
-          OrganizationStaffAssignmentsControllerList200Response
-        > {
+            OrganizationStaffAssignmentsControllerList200Response> {
   @override
   final Iterable<Type> types = const [
     OrganizationStaffAssignmentsControllerList200Response,
-    _$OrganizationStaffAssignmentsControllerList200Response,
+    _$OrganizationStaffAssignmentsControllerList200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$OrganizationStaffAssignmentsControllerList200ResponseSerializer
     OrganizationStaffAssignmentsControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$OrganizationStaffAssignmentsControllerList200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required OrganizationStaffAssignmentsControllerList200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$OrganizationStaffAssignmentsControllerList200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelStaffAssignmentPageDto,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelStaffAssignmentPageDto),
           ) as InstitutionModelStaffAssignmentPageDto;
           result.data.replace(valueDes);
           break;

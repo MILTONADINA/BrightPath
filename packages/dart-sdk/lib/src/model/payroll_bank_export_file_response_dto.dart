@@ -24,10 +24,8 @@ part 'payroll_bank_export_file_response_dto.g.dart';
 @BuiltValue()
 abstract class PayrollBankExportFileResponseDto
     implements
-        Built<
-          PayrollBankExportFileResponseDto,
-          PayrollBankExportFileResponseDtoBuilder
-        > {
+        Built<PayrollBankExportFileResponseDto,
+            PayrollBankExportFileResponseDtoBuilder> {
   @BuiltValueField(wireName: r'exportId')
   String get exportId;
 
@@ -62,9 +60,9 @@ abstract class PayrollBankExportFileResponseDto
 
   PayrollBankExportFileResponseDto._();
 
-  factory PayrollBankExportFileResponseDto([
-    void updates(PayrollBankExportFileResponseDtoBuilder b),
-  ]) = _$PayrollBankExportFileResponseDto;
+  factory PayrollBankExportFileResponseDto(
+          [void updates(PayrollBankExportFileResponseDtoBuilder b)]) =
+      _$PayrollBankExportFileResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollBankExportFileResponseDtoBuilder b) => b;
@@ -79,7 +77,7 @@ class _$PayrollBankExportFileResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollBankExportFileResponseDto,
-    _$PayrollBankExportFileResponseDto,
+    _$PayrollBankExportFileResponseDto
   ];
 
   @override
@@ -150,11 +148,9 @@ class _$PayrollBankExportFileResponseDtoSerializer
     PayrollBankExportFileResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

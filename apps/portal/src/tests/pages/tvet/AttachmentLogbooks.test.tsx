@@ -80,10 +80,12 @@ describe('AttachmentLogbooks', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('renders without crashing', () => {
+  it('shows the empty-logbook message alongside zero-entry totals when no entries exist', () => {
     mockEntriesRef.current = [];
-    const { container } = wrap(<AttachmentLogbooks />);
-    expect(container).toBeTruthy();
+    const { getByText, queryByTestId } = wrap(<AttachmentLogbooks />);
+    expect(getByText('No logbook entries yet')).toBeInTheDocument();
+    expect(getByText('Total Entries')).toBeInTheDocument();
+    expect(queryByTestId('error-state')).toBeNull();
   });
 
   it('derives approval from supervisor sign-off (no supervisor_approved column)', () => {

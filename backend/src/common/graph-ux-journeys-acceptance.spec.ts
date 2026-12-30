@@ -38,7 +38,10 @@ describe('graph-ux-journeys acceptance', () => {
       authorId: 'ux-1',
       actorContext: { actor: 'teacher', profileId: 'P', evidenceIds: ['e'] },
     });
-    expect(verdict).toMatchObject({ authorizesUi: false, dependentUiTask: 'blocked' });
+    expect(verdict).toMatchObject({
+      authorizesUi: false,
+      dependentUiTask: 'blocked',
+    });
     expect(verdict.missing).toContain('state_family.offline');
   });
 
@@ -46,7 +49,13 @@ describe('graph-ux-journeys acceptance', () => {
     const verdict = evaluateProfileMatrix({
       profileId: 'FIRST_SCHOOL_PORTAL_V1',
       journeyCriteria: ['UX-JOURNEY-AC-001'],
-      cells: [{ criterionId: 'BP-GLOBAL-AC-001', applicability: 'N/A', reason: 'n/a' }],
+      cells: [
+        {
+          criterionId: 'BP-GLOBAL-AC-001',
+          applicability: 'N/A',
+          reason: 'n/a',
+        },
+      ],
       scenarios: [],
     });
     expect(verdict.accepted).toBe(false);
@@ -67,7 +76,9 @@ describe('graph-ux-journeys acceptance', () => {
     );
     // A list read always carries completeness metadata.
     expect(page.meta.complete).toBe(true);
-    expect(viewStateForList({ ok: true, itemCount: 0, completeness: page.meta })).toBe('empty');
+    expect(
+      viewStateForList({ ok: true, itemCount: 0, completeness: page.meta }),
+    ).toBe('empty');
   });
 
   it('BP-UX-STATE-MODEL-AC-002 Side states render distinct safe actions', () => {
@@ -77,10 +88,20 @@ describe('graph-ux-journeys acceptance', () => {
 
   it('BP-UX-STATUS-CORRECTION-AC-001 Durable intent survives process death and committed corrections are versioned', () => {
     const plan = planRestore(
-      [{ intentId: 'i', catalogueOperationId: 'ATTENDANCE_MARK', status: 'pending', createdAtMs: NOW - 60_000 }],
+      [
+        {
+          intentId: 'i',
+          catalogueOperationId: 'ATTENDANCE_MARK',
+          status: 'pending',
+          createdAtMs: NOW - 60_000,
+        },
+      ],
       NOW,
     );
-    expect(plan.restored[0]).toMatchObject({ ageSeconds: 60, presentsAsSaved: false });
+    expect(plan.restored[0]).toMatchObject({
+      ageSeconds: 60,
+      presentsAsSaved: false,
+    });
     const v1 = {
       versionId: 'v1',
       aggregate: 'grade' as const,
@@ -108,7 +129,9 @@ describe('graph-ux-journeys acceptance', () => {
       new UnsignedUxReleaseCatalogue(),
       new DenyAllUxOperationGrants(),
     );
-    const projection = await svc.project(TENANT_A, STAFF, { surface: 'portal' });
+    const projection = await svc.project(TENANT_A, STAFF, {
+      surface: 'portal',
+    });
     expect(projection.items).toEqual([]);
     expect(projection.reason_code).toBe('release_authority_unavailable');
   });
@@ -132,9 +155,17 @@ describe('graph-ux-journeys acceptance', () => {
   it('BP-UX-NATIVE-TOKENS-AC-001 A shared token change keeps native semantics and credentials separate', () => {
     const verdict = evaluateTokenChange(
       {
-        tokens: [{ name: 'color.brand', category: 'color', values: { light: '#0b57d0' } }],
+        tokens: [
+          {
+            name: 'color.brand',
+            category: 'color',
+            values: { light: '#0b57d0' },
+          },
+        ],
         contrastPairs: [],
-        addedDependencies: [{ surface: 'native', name: 'flutter_inappwebview' }],
+        addedDependencies: [
+          { surface: 'native', name: 'flutter_inappwebview' },
+        ],
         webStorageKeys: [],
         nativeStorageKeys: [],
         artifacts: [],
@@ -148,7 +179,13 @@ describe('graph-ux-journeys acceptance', () => {
 
   it('BP-COMMUNITY-CAPABILITY-AC-001 Graduation or guardianship enrols nobody in a directory', () => {
     expect(
-      evaluateParticipation({ personId: 'g', graduated: true }, 'directory', [], true, NOW),
+      evaluateParticipation(
+        { personId: 'g', graduated: true },
+        'directory',
+        [],
+        true,
+        NOW,
+      ),
     ).toEqual({ allowed: false, refusal: 'no_current_consent' });
     expect(implicitEnrolments([], [], NOW)).toEqual([]);
   });

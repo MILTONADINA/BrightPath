@@ -68,8 +68,14 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('LMSDashboard', () => {
   it('INV-TRUTH-001: distinguishes an assignments outage from no recent assignments', async () => { lmsApi.assignments.mockRejectedValueOnce(new Error('offline')); const localQc = new QueryClient({ defaultOptions: { queries: { retry: false } } }); const { findByTestId, queryByText } = render(<QueryClientProvider client={localQc}><MemoryRouter><LMSDashboard /></MemoryRouter></QueryClientProvider>); expect(await findByTestId('read-error')).toBeTruthy(); expect(queryByText('Recent Assignments')).toBeNull(); });
-  it('renders without crashing', () => {
-    const { container } = wrap(<LMSDashboard />);
-    expect(container).toBeTruthy();
+  it('loads stats, recent assignments and forum activity for the signed-in teacher and tenant, then shows the empty assignments state', async () => {
+    lmsApi.stats.mockClear(); lmsApi.assignments.mockClear(); lmsApi.forums.mockClear();
+    const { findByText, getByTestId, queryByTestId } = wrap(<LMSDashboard />);
+    expect(await findByText('No assignments yet')).toBeInTheDocument();
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'LMS Dashboard');
+    expect(lmsApi.stats).toHaveBeenCalledWith('u1', 't1');
+    expect(lmsApi.assignments).toHaveBeenCalledWith('u1', 't1');
+    expect(lmsApi.forums).toHaveBeenCalledWith('u1', 't1');
+    expect(queryByTestId('read-error')).toBeNull();
   });
 });

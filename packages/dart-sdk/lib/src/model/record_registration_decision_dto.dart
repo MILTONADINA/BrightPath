@@ -18,10 +18,8 @@ part 'record_registration_decision_dto.g.dart';
 @BuiltValue()
 abstract class RecordRegistrationDecisionDto
     implements
-        Built<
-          RecordRegistrationDecisionDto,
-          RecordRegistrationDecisionDtoBuilder
-        > {
+        Built<RecordRegistrationDecisionDto,
+            RecordRegistrationDecisionDtoBuilder> {
   /// Target decision state
   @BuiltValueField(wireName: r'to_status')
   RecordRegistrationDecisionDtoToStatusEnum get toStatus;
@@ -37,9 +35,9 @@ abstract class RecordRegistrationDecisionDto
 
   RecordRegistrationDecisionDto._();
 
-  factory RecordRegistrationDecisionDto([
-    void updates(RecordRegistrationDecisionDtoBuilder b),
-  ]) = _$RecordRegistrationDecisionDto;
+  factory RecordRegistrationDecisionDto(
+          [void updates(RecordRegistrationDecisionDtoBuilder b)]) =
+      _$RecordRegistrationDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordRegistrationDecisionDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$RecordRegistrationDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordRegistrationDecisionDto,
-    _$RecordRegistrationDecisionDto,
+    _$RecordRegistrationDecisionDto
   ];
 
   @override
@@ -88,11 +86,9 @@ class _$RecordRegistrationDecisionDtoSerializer
     RecordRegistrationDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -110,9 +106,8 @@ class _$RecordRegistrationDecisionDtoSerializer
         case r'to_status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordRegistrationDecisionDtoToStatusEnum,
-            ),
+            specifiedType:
+                const FullType(RecordRegistrationDecisionDtoToStatusEnum),
           ) as RecordRegistrationDecisionDtoToStatusEnum;
           result.toStatus = valueDes;
           break;

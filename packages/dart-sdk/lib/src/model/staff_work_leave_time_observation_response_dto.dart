@@ -30,10 +30,8 @@ part 'staff_work_leave_time_observation_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveTimeObservationResponseDto
     implements
-        Built<
-          StaffWorkLeaveTimeObservationResponseDto,
-          StaffWorkLeaveTimeObservationResponseDtoBuilder
-        > {
+        Built<StaffWorkLeaveTimeObservationResponseDto,
+            StaffWorkLeaveTimeObservationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -79,9 +77,9 @@ abstract class StaffWorkLeaveTimeObservationResponseDto
 
   StaffWorkLeaveTimeObservationResponseDto._();
 
-  factory StaffWorkLeaveTimeObservationResponseDto([
-    void updates(StaffWorkLeaveTimeObservationResponseDtoBuilder b),
-  ]) = _$StaffWorkLeaveTimeObservationResponseDto;
+  factory StaffWorkLeaveTimeObservationResponseDto(
+          [void updates(StaffWorkLeaveTimeObservationResponseDtoBuilder b)]) =
+      _$StaffWorkLeaveTimeObservationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveTimeObservationResponseDtoBuilder b) => b;
@@ -96,7 +94,7 @@ class _$StaffWorkLeaveTimeObservationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveTimeObservationResponseDto,
-    _$StaffWorkLeaveTimeObservationResponseDto,
+    _$StaffWorkLeaveTimeObservationResponseDto
   ];
 
   @override
@@ -182,8 +180,7 @@ class _$StaffWorkLeaveTimeObservationResponseDtoSerializer
     yield serializers.serialize(
       object.recordKind,
       specifiedType: const FullType(
-        StaffWorkLeaveTimeObservationResponseDtoRecordKindEnum,
-      ),
+          StaffWorkLeaveTimeObservationResponseDtoRecordKindEnum),
     );
   }
 
@@ -193,11 +190,9 @@ class _$StaffWorkLeaveTimeObservationResponseDtoSerializer
     StaffWorkLeaveTimeObservationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -310,8 +305,7 @@ class _$StaffWorkLeaveTimeObservationResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              StaffWorkLeaveTimeObservationResponseDtoRecordKindEnum,
-            ),
+                StaffWorkLeaveTimeObservationResponseDtoRecordKindEnum),
           ) as StaffWorkLeaveTimeObservationResponseDtoRecordKindEnum;
           result.recordKind = valueDes;
           break;
@@ -350,15 +344,16 @@ class StaffWorkLeaveTimeObservationResponseDtoRecordKindEnum extends EnumClass {
       _$staffWorkLeaveTimeObservationResponseDtoRecordKindEnum_OBSERVED;
 
   static Serializer<StaffWorkLeaveTimeObservationResponseDtoRecordKindEnum>
-  get serializer =>
-      _$staffWorkLeaveTimeObservationResponseDtoRecordKindEnumSerializer;
+      get serializer =>
+          _$staffWorkLeaveTimeObservationResponseDtoRecordKindEnumSerializer;
 
   const StaffWorkLeaveTimeObservationResponseDtoRecordKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<StaffWorkLeaveTimeObservationResponseDtoRecordKindEnum>
-  get values => _$staffWorkLeaveTimeObservationResponseDtoRecordKindEnumValues;
+      get values =>
+          _$staffWorkLeaveTimeObservationResponseDtoRecordKindEnumValues;
   static StaffWorkLeaveTimeObservationResponseDtoRecordKindEnum valueOf(
-    String name,
-  ) => _$staffWorkLeaveTimeObservationResponseDtoRecordKindEnumValueOf(name);
+          String name) =>
+      _$staffWorkLeaveTimeObservationResponseDtoRecordKindEnumValueOf(name);
 }

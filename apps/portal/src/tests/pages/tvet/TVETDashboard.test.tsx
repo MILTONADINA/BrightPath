@@ -71,9 +71,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TVETDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TVETDashboard />);
-    expect(container).toBeTruthy();
+  it('shows the TVET Dashboard header and the no-assessments empty state when every hook returns nothing', () => {
+    const { getByTestId, getByText, queryByTestId } = wrap(<TVETDashboard />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'TVET Dashboard');
+    expect(getByText('No assessments recorded yet')).toBeInTheDocument();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it('resolves the unit name from the raw competency_units.unit_title (not the absent .title)', () => {

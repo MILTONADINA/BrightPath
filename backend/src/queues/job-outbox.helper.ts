@@ -48,7 +48,9 @@ export async function enqueueInTransaction(
   if (!policy) throw new UnknownJobOperationError(input.queue);
   if (input.organizationId && !input.tenantId) {
     // A leaf-school job without its tenant would be an unscoped wildcard.
-    throw new UnknownJobOperationError(`${input.queue} (school without tenant)`);
+    throw new UnknownJobOperationError(
+      `${input.queue} (school without tenant)`,
+    );
   }
   if (input.dedupeKey) {
     const existing = await tx.job_queue.findFirst({

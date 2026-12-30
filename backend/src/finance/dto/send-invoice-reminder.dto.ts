@@ -51,7 +51,10 @@ export class SendInvoiceReminderDto {
 
   // Accepted but ignored: tenant is always derived from the JWT. Declared so
   // the global forbidNonWhitelisted ValidationPipe does not 400 the legacy body.
-  @ApiPropertyOptional({ description: 'Deprecated — ignored; tenant from JWT', maxLength: 64 })
+  @ApiPropertyOptional({
+    description: 'Deprecated — ignored; tenant from JWT',
+    maxLength: 64,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(64)

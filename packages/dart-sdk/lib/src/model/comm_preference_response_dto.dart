@@ -49,9 +49,9 @@ abstract class CommPreferenceResponseDto
 
   CommPreferenceResponseDto._();
 
-  factory CommPreferenceResponseDto([
-    void updates(CommPreferenceResponseDtoBuilder b),
-  ]) = _$CommPreferenceResponseDto;
+  factory CommPreferenceResponseDto(
+          [void updates(CommPreferenceResponseDtoBuilder b)]) =
+      _$CommPreferenceResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommPreferenceResponseDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$CommPreferenceResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommPreferenceResponseDto,
-    _$CommPreferenceResponseDto,
+    _$CommPreferenceResponseDto
   ];
 
   @override
@@ -120,11 +120,9 @@ class _$CommPreferenceResponseDtoSerializer
     CommPreferenceResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,6 +20,7 @@ import MoreTimeIcon from '@mui/icons-material/MoreTime';
 import type { JourneyGraderAttempt } from '@/hooks/queries/useLmsAssignmentJourney';
 import { FileStateChip, JourneyStatusChip, LatenessChip } from './JourneyChips';
 import { type JourneyLabel, labelFor } from './journeyLabels';
+import { learnerLabel } from './GraderAttemptTable.helpers';
 
 /** Feature 65 attempt states shown to graders (drafts are learner-private); only 'submitted' reads as submitted. */
 const OUTCOME_LABELS: Record<string, JourneyLabel> = {
@@ -28,10 +29,6 @@ const OUTCOME_LABELS: Record<string, JourneyLabel> = {
   superseded: { label: 'Superseded', tone: 'info', icon: 'pending', description: 'A later attempt replaced this one. Its receipt is kept.' },
   corrected: { label: 'Corrected', tone: 'info', icon: 'help', description: 'This attempt was corrected by a versioned transition.' },
 };
-
-export function learnerLabel(row: JourneyGraderAttempt): string {
-  return row.learner.displayName ?? 'Learner';
-}
 
 interface GraderAttemptTableProps {
   rows: JourneyGraderAttempt[];

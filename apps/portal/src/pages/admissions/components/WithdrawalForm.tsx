@@ -16,7 +16,8 @@ import Typography from '@mui/material/Typography';
 import { withdrawAdmissionsApplication, type AdmissionsApplicationReadModel } from '@/lib/api/admissions-api';
 import { ADMISSIONS_MESSAGES } from './admissions-messages';
 import { isAuthorityRefusal } from './admissions-errors';
-import { MutationOutcome, admissionsTargetSx } from './AdmissionsStatus';
+import { MutationOutcome } from './AdmissionsStatus';
+import { admissionsTargetSx } from './AdmissionsStatus.helpers';
 import { useAdmissionsIntent } from './useAdmissionsIntent';
 
 export function WithdrawalForm({
@@ -64,7 +65,7 @@ export function WithdrawalForm({
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpen(false)} autoFocus sx={admissionsTargetSx}>Cancel</Button>
-          <Button onClick={confirm} color="warning" sx={admissionsTargetSx}>Withdraw</Button>
+          <Button onClick={() => { void confirm(); }} color="warning" sx={admissionsTargetSx}>Withdraw</Button>
         </DialogActions>
       </Dialog>
       <MutationOutcome

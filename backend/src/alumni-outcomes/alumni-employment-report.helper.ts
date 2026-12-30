@@ -93,7 +93,10 @@ export function buildEmploymentReport(
     throw new DomainException(
       ErrorCode.ALUMNI_OUTCOME_DENOMINATOR_REJECTED,
       'A complete-population claim needs every member observed.',
-      { nonresponse_present: nonresponse > 0, grant_absent_present: grantAbsent > 0 },
+      {
+        nonresponse_present: nonresponse > 0,
+        grant_absent_present: grantAbsent > 0,
+      },
     );
   }
   const header = {

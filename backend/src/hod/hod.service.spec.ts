@@ -6,6 +6,19 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
 /**
+ * Feature 13 FR-002: the verification capability (BP-GRADE-APPROVE-001 grant)
+ * is proven in hod-grade-verify-capability.FR-002.spec.ts. This suite pins the
+ * headship / delegation / school NARROWING that runs after it, so the grant
+ * read is stubbed as held here and exercised for real in that spec.
+ */
+jest.mock('./hod-grade-verify-capability.helper', () => ({
+  ...jest.requireActual<object>('./hod-grade-verify-capability.helper'),
+  // The grant read answers "held"; these mocks do not apply the school
+  // predicate, which the FR-002 spec's predicate-applying fake proves.
+  requireGradeReviewSchools: jest.fn().mockResolvedValue(['held-school']),
+}));
+
+/**
  * PENDING-MIGRATION-COVERAGE: announcement_department_recipients @ 20260817021000_w008_hod_authority_and_scoping.sql
  * INV-CONTRACT-008 / INV-VERIFY-023: this Prisma fixture models the desired
  * W008 audience contract; it is not evidence the table is deployed.
@@ -81,10 +94,6 @@ describe('HodService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('findHodDepartment', () => {
@@ -461,6 +470,7 @@ describe('HodService', () => {
         mockPrismaService.department_delegations.update,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: { id: 'deleg-1', tenant_id: 'tenant-1' },
           data: expect.objectContaining({ is_active: false }),
           omit: { permission_key: true },
         }),
@@ -840,6 +850,8 @@ describe('HodService', () => {
             tenant_id: 'tenant-1',
             verified_at: null,
             subjects: { is: { department_id: 'dept-1' } },
+            // FR-014: grades the caller entered are not offered for review.
+            entered_by: { not: 'hod-user' },
           },
         }),
       );
@@ -923,6 +935,7 @@ describe('HodService', () => {
             tenant_id: 'tenant-1',
             verified_at: null,
             subjects: { is: { department_id: 'dept-1' } },
+            entered_by: { not: 'admin-user' },
           },
         }),
       );

@@ -18,9 +18,11 @@ vi.mock('@/lib/api/tenant', () => ({
   fetchPlanDefinitions: (...args: unknown[]) => mockFetchPlanDefinitions(...args),
 }));
 
+const authProfile = vi.hoisted(() => ({ current: { id: 'user-1', tenant_id: 'tenant-1' as string | null } }));
+
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
-    profile: { id: 'user-1', tenant_id: 'tenant-1' },
+    profile: authProfile.current,
   }),
 }));
 
@@ -50,6 +52,7 @@ describe('usePlanGating hooks', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    authProfile.current = { id: 'user-1', tenant_id: 'tenant-1' };
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     });
@@ -69,14 +72,16 @@ describe('usePlanGating hooks', () => {
       expect(mockFetchTenantPlan).toHaveBeenCalledWith('tenant-1');
     });
 
-    it('returns null when profile has no tenant_id', async () => {
-      // Simulate missing tenant_id — query returns null without calling API
-      mockFetchTenantPlan.mockResolvedValue(null);
+    it('stays idle and never reads a plan when profile has no tenant_id', async () => {
+      authProfile.current = { id: 'user-1', tenant_id: null };
+      mockFetchTenantPlan.mockResolvedValue({ id: 'plan-other-tenant' });
 
       const { result } = renderHook(() => useTenantPlan(), { wrapper });
 
-      await waitFor(() => !result.current.isLoading);
-      // Either disabled (idle) or resolves to null depending on the profile mock
+      // The query is disabled: it never fetches, so no other tenant's plan can appear.
+      await waitFor(() => expect(result.current.fetchStatus).toBe('idle'));
+      expect(result.current.data).toBeUndefined();
+      expect(mockFetchTenantPlan).not.toHaveBeenCalled();
     });
 
     it('returns error state on API failure', async () => {

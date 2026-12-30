@@ -20,10 +20,7 @@ export const CHANGED_AUTHORITY_INTENT_STATUS = 'CHANGED_AUTHORITY';
  * nothing protected (the actor's own authority, never another record).
  */
 export type ChangedAuthorityReason =
-  | 'SCHOOL'
-  | 'ROLES'
-  | 'PROFILE'
-  | 'ROSTER_UNVERIFIABLE';
+  'SCHOOL' | 'ROLES' | 'PROFILE' | 'ROSTER_UNVERIFIABLE';
 
 /** The request-scoped client: the gate runs before the operation transaction. */
 export type AuthorityDb = PrismaService;

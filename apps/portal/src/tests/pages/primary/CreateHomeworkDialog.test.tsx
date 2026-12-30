@@ -63,8 +63,8 @@ const mockSubjects = [
 ];
 
 describe('CreateHomeworkDialog', () => {
-  it('renders without crashing with open=false', () => {
-    const { container } = wrap(
+  it('renders no dialog or title while closed (open=false)', () => {
+    const { queryByTestId, queryByText } = wrap(
       <CreateHomeworkDialog
         open={false}
         onOpenChange={vi.fn()}
@@ -76,7 +76,8 @@ describe('CreateHomeworkDialog', () => {
         subjects={mockSubjects}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByTestId('dialog')).toBeNull();
+    expect(queryByText('Create Homework Assignment')).toBeNull();
   });
 
   it('renders dialog when open=true', () => {

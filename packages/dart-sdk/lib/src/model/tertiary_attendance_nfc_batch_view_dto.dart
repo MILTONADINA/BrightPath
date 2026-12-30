@@ -21,10 +21,8 @@ part 'tertiary_attendance_nfc_batch_view_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceNfcBatchViewDto
     implements
-        Built<
-          TertiaryAttendanceNfcBatchViewDto,
-          TertiaryAttendanceNfcBatchViewDtoBuilder
-        > {
+        Built<TertiaryAttendanceNfcBatchViewDto,
+            TertiaryAttendanceNfcBatchViewDtoBuilder> {
   @BuiltValueField(wireName: r'batch_id')
   String get batchId;
 
@@ -43,9 +41,9 @@ abstract class TertiaryAttendanceNfcBatchViewDto
 
   TertiaryAttendanceNfcBatchViewDto._();
 
-  factory TertiaryAttendanceNfcBatchViewDto([
-    void updates(TertiaryAttendanceNfcBatchViewDtoBuilder b),
-  ]) = _$TertiaryAttendanceNfcBatchViewDto;
+  factory TertiaryAttendanceNfcBatchViewDto(
+          [void updates(TertiaryAttendanceNfcBatchViewDtoBuilder b)]) =
+      _$TertiaryAttendanceNfcBatchViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceNfcBatchViewDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$TertiaryAttendanceNfcBatchViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceNfcBatchViewDto,
-    _$TertiaryAttendanceNfcBatchViewDto,
+    _$TertiaryAttendanceNfcBatchViewDto
   ];
 
   @override
@@ -96,9 +94,8 @@ class _$TertiaryAttendanceNfcBatchViewDtoSerializer
     yield r'signals';
     yield serializers.serialize(
       object.signals,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryAttendanceNfcSignalVerdictDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryAttendanceNfcSignalVerdictDto)]),
     );
   }
 
@@ -108,11 +105,9 @@ class _$TertiaryAttendanceNfcBatchViewDtoSerializer
     TertiaryAttendanceNfcBatchViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -159,9 +154,8 @@ class _$TertiaryAttendanceNfcBatchViewDtoSerializer
         case r'signals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryAttendanceNfcSignalVerdictDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryAttendanceNfcSignalVerdictDto)]),
           ) as BuiltList<TertiaryAttendanceNfcSignalVerdictDto>;
           result.signals.replace(valueDes);
           break;

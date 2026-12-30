@@ -44,7 +44,7 @@ export default function AttendanceStatsDashboard() {
       />
     );
   }
-  const typedStats = stats || { present: 0, absent: 0, late: 0, excused: 0, total: 0, attendanceRate: 0 };
+  const typedStats = stats || { present: 0, absent: 0, late: 0, excused: 0, total: 0, attendanceRate: null };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -64,11 +64,14 @@ export default function AttendanceStatsDashboard() {
       <Card>
         <CardHeader><CardTitle>Attendance Rate</CardTitle></CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          {/* INV-TENANCY-020: no marked entries is no data, never a 0% rate. */}
           <Box sx={{ textAlign: 'center' }}>
-            <Box sx={{ fontSize: '3rem', fontWeight: 700, color: 'text.primary' }}>{typedStats.attendanceRate.toFixed(1)}%</Box>
+            <Box sx={{ fontSize: '3rem', fontWeight: 700, color: 'text.primary' }}>{typedStats.attendanceRate === null ? 'No data' : `${typedStats.attendanceRate.toFixed(1)}%`}</Box>
             <Box component="p" sx={{ color: 'text.secondary', mt: 1 }}>Overall school attendance rate</Box>
           </Box>
-          <Progress value={typedStats.attendanceRate} sx={{ height: 16 }} aria-label={`Attendance rate ${typedStats.attendanceRate.toFixed(1)} percent`} />
+          {typedStats.attendanceRate !== null && (
+            <Progress value={typedStats.attendanceRate} sx={{ height: 16 }} aria-label={`Attendance rate ${typedStats.attendanceRate.toFixed(1)} percent`} />
+          )}
         </CardContent>
       </Card>
     </Box>

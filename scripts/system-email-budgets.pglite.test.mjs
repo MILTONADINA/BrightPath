@@ -56,7 +56,7 @@ async function setup() {
 async function chargeStatement() {
   const source = await readFile(STORE, 'utf8');
   const match = source.match(
-    /INSERT INTO public\.system_email_budgets[\s\S]*?RETURNING charged/,
+    /INSERT INTO public\.system_email_budgets[\s\S]*?RETURNING charged AS charged_count\b/,
   );
   assert.ok(match, 'the store must ship one system_email_budgets charge');
   const parts = match[0].split(/\$\{[^}]*\}/);
@@ -184,7 +184,7 @@ test('the shipped charge is one atomic statement that stops at the ceiling', asy
   for (const expected of [1, 2, 3]) {
     const charged = await charge();
     assert.equal(charged.rows.length, 1);
-    assert.equal(charged.rows[0].charged, expected);
+    assert.equal(charged.rows[0].charged_count, expected);
   }
   const refused = await charge();
   assert.equal(refused.rows.length, 0);

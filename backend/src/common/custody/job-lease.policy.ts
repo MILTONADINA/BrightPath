@@ -42,7 +42,12 @@ export function completionPredicate(
   claimedGeneration: number,
   workerId: string,
 ): { id: string; generation: number; claimed_by: string; status: 'CLAIMED' } {
-  return { id, generation: claimedGeneration, claimed_by: workerId, status: 'CLAIMED' };
+  return {
+    id,
+    generation: claimedGeneration,
+    claimed_by: workerId,
+    status: 'CLAIMED',
+  };
 }
 
 export function completionWon(updatedCount: number): boolean {

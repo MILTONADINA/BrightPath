@@ -65,7 +65,9 @@ export class AdmissionsEvidenceItemReleaseGuard implements CanActivate {
     if (operation && isAdmissionsEvidenceItemOperationAdmitted(operation)) {
       return true;
     }
-    throw admissionsOperationDisabledError('BP-APPLICATION-EVIDENCE-REQUEST-001');
+    throw admissionsOperationDisabledError(
+      'BP-APPLICATION-EVIDENCE-REQUEST-001',
+    );
   }
 }
 
@@ -73,7 +75,9 @@ export class AdmissionsEvidenceItemReleaseGuard implements CanActivate {
 // Private file custody port. The admissions code never talks to storage itself.
 // ---------------------------------------------------------------------------
 
-export const ADMISSIONS_EVIDENCE_CUSTODY = Symbol('ADMISSIONS_EVIDENCE_CUSTODY');
+export const ADMISSIONS_EVIDENCE_CUSTODY = Symbol(
+  'ADMISSIONS_EVIDENCE_CUSTODY',
+);
 
 /** What custody reports about a stored object; never its bytes. */
 export interface EvidenceCustodyObject {
@@ -131,7 +135,10 @@ export function evidenceCustodyPath(
 }
 
 /** Refuse a declared file outside the document type and size limits. */
-export function assertEvidenceFileAllowed(mimeType: string, size: number): void {
+export function assertEvidenceFileAllowed(
+  mimeType: string,
+  size: number,
+): void {
   if (!isMimeTypeAllowed(mimeType, FileCategory.DOCUMENT)) {
     throw new DomainException(
       ErrorCode.FILE_TYPE_NOT_ALLOWED,
@@ -240,7 +247,10 @@ export function toEvidenceVerificationView(row: {
 // Shared Swagger decorators for the three evidence-item routes.
 // ---------------------------------------------------------------------------
 
-export function EvidenceItemRouteDocs(conflicts: string, unprocessable?: string) {
+export function EvidenceItemRouteDocs(
+  conflicts: string,
+  unprocessable?: string,
+) {
   const extra = unprocessable
     ? [ApiResponse({ status: 422, description: unprocessable })]
     : [];
@@ -493,7 +503,8 @@ export function recordEvidenceItemFact(
     {
       tenantId: at.tenantId,
       userId: actorId,
-      action: event === 'ADMISSION_EVIDENCE_ITEM_RECEIVED' ? 'UPDATE' : 'CREATE',
+      action:
+        event === 'ADMISSION_EVIDENCE_ITEM_RECEIVED' ? 'UPDATE' : 'CREATE',
       resourceType:
         event === 'ADMISSION_EVIDENCE_ITEM_VERIFIED'
           ? 'AdmissionEvidenceVerification'

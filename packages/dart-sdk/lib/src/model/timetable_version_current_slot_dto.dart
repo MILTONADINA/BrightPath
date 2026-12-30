@@ -28,10 +28,8 @@ part 'timetable_version_current_slot_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionCurrentSlotDto
     implements
-        Built<
-          TimetableVersionCurrentSlotDto,
-          TimetableVersionCurrentSlotDtoBuilder
-        > {
+        Built<TimetableVersionCurrentSlotDto,
+            TimetableVersionCurrentSlotDtoBuilder> {
   @BuiltValueField(wireName: r'slot_no')
   num get slotNo;
 
@@ -76,9 +74,9 @@ abstract class TimetableVersionCurrentSlotDto
 
   TimetableVersionCurrentSlotDto._();
 
-  factory TimetableVersionCurrentSlotDto([
-    void updates(TimetableVersionCurrentSlotDtoBuilder b),
-  ]) = _$TimetableVersionCurrentSlotDto;
+  factory TimetableVersionCurrentSlotDto(
+          [void updates(TimetableVersionCurrentSlotDtoBuilder b)]) =
+      _$TimetableVersionCurrentSlotDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionCurrentSlotDtoBuilder b) => b;
@@ -93,7 +91,7 @@ class _$TimetableVersionCurrentSlotDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionCurrentSlotDto,
-    _$TimetableVersionCurrentSlotDto,
+    _$TimetableVersionCurrentSlotDto
   ];
 
   @override
@@ -183,11 +181,9 @@ class _$TimetableVersionCurrentSlotDtoSerializer
     TimetableVersionCurrentSlotDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

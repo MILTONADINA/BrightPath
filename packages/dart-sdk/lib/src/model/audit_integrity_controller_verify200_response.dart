@@ -20,10 +20,8 @@ part 'audit_integrity_controller_verify200_response.g.dart';
 @BuiltValue()
 abstract class AuditIntegrityControllerVerify200Response
     implements
-        Built<
-          AuditIntegrityControllerVerify200Response,
-          AuditIntegrityControllerVerify200ResponseBuilder
-        > {
+        Built<AuditIntegrityControllerVerify200Response,
+            AuditIntegrityControllerVerify200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class AuditIntegrityControllerVerify200Response
 
   AuditIntegrityControllerVerify200Response._();
 
-  factory AuditIntegrityControllerVerify200Response([
-    void updates(AuditIntegrityControllerVerify200ResponseBuilder b),
-  ]) = _$AuditIntegrityControllerVerify200Response;
+  factory AuditIntegrityControllerVerify200Response(
+          [void updates(AuditIntegrityControllerVerify200ResponseBuilder b)]) =
+      _$AuditIntegrityControllerVerify200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuditIntegrityControllerVerify200ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$AuditIntegrityControllerVerify200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AuditIntegrityControllerVerify200Response,
-    _$AuditIntegrityControllerVerify200Response,
+    _$AuditIntegrityControllerVerify200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$AuditIntegrityControllerVerify200ResponseSerializer
     AuditIntegrityControllerVerify200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,9 +124,8 @@ class _$AuditIntegrityControllerVerify200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessAuditIntegrityResultDto,
-            ),
+            specifiedType:
+                const FullType(DurableProcessAuditIntegrityResultDto),
           ) as DurableProcessAuditIntegrityResultDto;
           result.data.replace(valueDes);
           break;

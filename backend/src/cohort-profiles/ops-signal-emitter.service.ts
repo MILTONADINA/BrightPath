@@ -66,8 +66,8 @@ export class OpsSignalEmitterService {
           outcome: admitted.outcome,
           value:
             admitted.value === null ? null : new Prisma.Decimal(admitted.value),
-          labels: admitted.labels as Prisma.InputJsonObject,
-          fields: admitted.fields as Prisma.InputJsonObject,
+          labels: admitted.labels,
+          fields: admitted.fields,
           artifact_sha: emission.artifact_sha,
           observed_at: observedAt,
           expires_at: expiresAt,

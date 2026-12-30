@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every scheduled backend source and asserts none names a payroll model or route.
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, resolve } from 'path';
 import { ConfigModule } from '@nestjs/config';
@@ -35,7 +36,8 @@ import {
 const configForRoot = jest
   .spyOn(ConfigModule, 'forRoot')
   .mockReturnValue(Promise.resolve({ module: ConfigModule }));
-const { AppModule } = jest.requireActual<typeof import('../app.module')>('../app.module');
+const { AppModule } =
+  jest.requireActual<typeof import('../app.module')>('../app.module');
 afterAll(() => configForRoot.mockRestore());
 
 const PAYROLL = /payroll|payslip|pay[-_ ]?slip|payee/i;
@@ -46,18 +48,31 @@ const BACKEND_ROOT = resolve(__dirname, '../..');
 type Ctor = new (...args: never[]) => unknown;
 
 /** Resolve a Nest import entry (class, dynamic module, forwardRef) to its parts. */
-function moduleParts(entry: unknown): { module?: Ctor; imports: unknown[]; controllers: Ctor[] } {
-  if (!entry || entry instanceof Promise) return { imports: [], controllers: [] };
+function moduleParts(entry: unknown): {
+  module?: Ctor;
+  imports: unknown[];
+  controllers: Ctor[];
+} {
+  if (!entry || entry instanceof Promise)
+    return { imports: [], controllers: [] };
   if (typeof entry === 'function') {
     const mod = entry as Ctor;
     return {
       module: mod,
-      imports: (Reflect.getMetadata('imports', mod) as unknown[] | undefined) ?? [],
-      controllers: (Reflect.getMetadata('controllers', mod) as Ctor[] | undefined) ?? [],
+      imports:
+        (Reflect.getMetadata('imports', mod) as unknown[] | undefined) ?? [],
+      controllers:
+        (Reflect.getMetadata('controllers', mod) as Ctor[] | undefined) ?? [],
     };
   }
-  const obj = entry as { forwardRef?: () => unknown; module?: Ctor; imports?: unknown[]; controllers?: Ctor[] };
-  if (typeof obj.forwardRef === 'function') return moduleParts(obj.forwardRef());
+  const obj = entry as {
+    forwardRef?: () => unknown;
+    module?: Ctor;
+    imports?: unknown[];
+    controllers?: Ctor[];
+  };
+  if (typeof obj.forwardRef === 'function')
+    return moduleParts(obj.forwardRef());
   if (obj.module) {
     const base = moduleParts(obj.module);
     return {
@@ -99,22 +114,45 @@ function reachableProviders(root: Ctor): unknown[] {
     if (typeof entry === 'object' && 'forwardRef' in entry) {
       entry = (entry as { forwardRef: () => unknown }).forwardRef();
     }
-    const dynamic = typeof entry === 'object' ? (entry as { module?: Ctor; providers?: unknown[]; imports?: unknown[] }) : null;
-    const mod = (typeof entry === 'function' ? entry : dynamic?.module) as Ctor | undefined;
+    const dynamic =
+      typeof entry === 'object'
+        ? (entry as {
+            module?: Ctor;
+            providers?: unknown[];
+            imports?: unknown[];
+          })
+        : null;
+    const mod = (typeof entry === 'function' ? entry : dynamic?.module) as
+      Ctor | undefined;
     providers.push(...(dynamic?.providers ?? []));
     queue.push(...(dynamic?.imports ?? []));
     if (!mod || seen.has(mod)) continue;
     seen.add(mod);
-    providers.push(...((Reflect.getMetadata('providers', mod) as unknown[] | undefined) ?? []));
-    queue.push(...((Reflect.getMetadata('imports', mod) as unknown[] | undefined) ?? []));
+    providers.push(
+      ...((Reflect.getMetadata('providers', mod) as unknown[] | undefined) ??
+        []),
+    );
+    queue.push(
+      ...((Reflect.getMetadata('imports', mod) as unknown[] | undefined) ?? []),
+    );
   }
   return providers;
 }
 
 const bindingsOf = (providers: unknown[], token: symbol) =>
   providers.filter(
-    (p): p is { provide: symbol; useClass?: unknown; useValue?: unknown; useFactory?: unknown; useExisting?: unknown } =>
-      !!p && typeof p === 'object' && (p as { provide?: unknown }).provide === token,
+    (
+      p,
+    ): p is {
+      provide: symbol;
+      useClass?: unknown;
+      useValue?: unknown;
+      useFactory?: unknown;
+      useExisting?: unknown;
+    } =>
+      !!p &&
+      typeof p === 'object' &&
+      (p as { provide?: unknown }).provide === token,
   );
 
 function asPaths(value: unknown): string[] {
@@ -133,7 +171,8 @@ function routes(controller: Ctor): string[] {
       const handler = descriptor?.value as object | undefined;
       if (typeof handler !== 'function') continue;
       for (const path of asPaths(Reflect.getMetadata(PATH_METADATA, handler))) {
-        for (const base of bases.length ? bases : ['']) out.push(`${base}/${path}`);
+        for (const base of bases.length ? bases : [''])
+          out.push(`${base}/${path}`);
       }
     }
     proto = Object.getPrototypeOf(proto) as object | null;
@@ -152,12 +191,15 @@ function sourceFiles(dir: string, accept: (file: string) => boolean): string[] {
   return out;
 }
 
-const isBackendSource = (f: string) => f.endsWith('.ts') && !f.endsWith('.spec.ts') && !f.endsWith('.d.ts');
+const isBackendSource = (f: string) =>
+  f.endsWith('.ts') && !f.endsWith('.spec.ts') && !f.endsWith('.d.ts');
 
 describe('FR-012 BP-BLUEPRINT-0216-001 HR and payroll remain separate families', () => {
   it('payroll routes are the payroll family, not an HR or subscription surface', () => {
     const controllers = reachableControllers(AppModule as Ctor);
-    const staffControllers = [...controllers].filter((c) => c.name.startsWith('Staff') || c.name.startsWith('Employment'));
+    const staffControllers = [...controllers].filter(
+      (c) => c.name.startsWith('Staff') || c.name.startsWith('Employment'),
+    );
     expect(controllers.size).toBeGreaterThan(20);
     expect(staffControllers.length).toBeGreaterThan(0);
     const leaked: string[] = [];
@@ -169,7 +211,10 @@ describe('FR-012 BP-BLUEPRINT-0216-001 HR and payroll remain separate families',
           payrollFamily.push(`${controller.name} ${path}`);
           continue;
         }
-        if (controller.name === 'WorkLeaveTimesheetController' && TIME_INPUT_INGRESS.test(path)) {
+        if (
+          controller.name === 'WorkLeaveTimesheetController' &&
+          TIME_INPUT_INGRESS.test(path)
+        ) {
           continue;
         }
         leaked.push(`${controller.name} ${path}`);
@@ -177,33 +222,48 @@ describe('FR-012 BP-BLUEPRINT-0216-001 HR and payroll remain separate families',
     }
     expect(leaked).toEqual([]);
     expect(payrollFamily.length).toBeGreaterThan(0);
-    expect(payrollFamilyEnabled({
-      hrStaffRecordExists: true,
-      subscriptionMentionsPayroll: true,
-      payrollProfileRowApproved: true,
-    })).toBe(false);
+    expect(
+      payrollFamilyEnabled({
+        hrStaffRecordExists: true,
+        subscriptionMentionsPayroll: true,
+        payrollProfileRowApproved: true,
+      }),
+    ).toBe(false);
   });
 
   it('no payroll queue, processor, scheduled handler or cron exists', () => {
-    for (const name of Object.values(QUEUE_NAMES)) expect(name).not.toMatch(PAYROLL);
+    for (const name of Object.values(QUEUE_NAMES))
+      expect(name).not.toMatch(PAYROLL);
 
     const processors = readdirSync(join(BACKEND_ROOT, 'src/queues/processors'));
     expect(processors.filter((f) => PAYROLL.test(f))).toEqual([]);
 
-    const vercel = JSON.parse(readFileSync(join(BACKEND_ROOT, 'vercel.json'), 'utf8')) as {
+    const vercel = JSON.parse(
+      readFileSync(join(BACKEND_ROOT, 'vercel.json'), 'utf8'),
+    ) as {
       crons?: Array<{ path: string }>;
     };
-    for (const cron of vercel.crons ?? []) expect(cron.path).not.toMatch(PAYROLL);
+    for (const cron of vercel.crons ?? [])
+      expect(cron.path).not.toMatch(PAYROLL);
 
-    const scheduled = sourceFiles(join(BACKEND_ROOT, 'src'), isBackendSource).filter((f) =>
+    const scheduled = sourceFiles(
+      join(BACKEND_ROOT, 'src'),
+      isBackendSource,
+    ).filter((f) =>
       /@(Cron|Interval|Timeout|Processor)\(/.test(readFileSync(f, 'utf8')),
     );
-    for (const file of scheduled) expect(readFileSync(file, 'utf8')).not.toMatch(PAYROLL);
+    for (const file of scheduled)
+      expect(readFileSync(file, 'utf8')).not.toMatch(PAYROLL);
   });
 
   it('payroll models are a separate family and are not relations of staff or employment', () => {
-    const schema = readFileSync(join(BACKEND_ROOT, 'prisma/schema.prisma'), 'utf8');
-    const names = [...schema.matchAll(/^(?:model|enum|view)\s+(\w+)/gm)].map((m) => m[1]);
+    const schema = readFileSync(
+      join(BACKEND_ROOT, 'prisma/schema.prisma'),
+      'utf8',
+    );
+    const names = [...schema.matchAll(/^(?:model|enum|view)\s+(\w+)/gm)].map(
+      (m) => m[1],
+    );
     expect(names.length).toBeGreaterThan(50);
     const payrollNames = names.filter((n) => PAYROLL.test(n));
     expect(payrollNames.length).toBeGreaterThan(0);
@@ -217,16 +277,30 @@ describe('FR-012 BP-BLUEPRINT-0216-001 HR and payroll remain separate families',
   });
 
   it('no subscription, entitlement or feature-flag gate keys a surface on a payroll feature', () => {
-    const gate = /(@RequireEntitlement|@FeatureFlag|\.isEnabled|hasFeature|requireFeature)\(\s*['"`][^'"`]*(payroll|payslip|payee)/i;
-    const offending = sourceFiles(join(BACKEND_ROOT, 'src'), isBackendSource).filter((f) =>
-      gate.test(readFileSync(f, 'utf8')),
-    );
+    const gate =
+      /(@RequireEntitlement|@FeatureFlag|\.isEnabled|hasFeature|requireFeature)\(\s*['"`][^'"`]*(payroll|payslip|payee)/i;
+    const offending = sourceFiles(
+      join(BACKEND_ROOT, 'src'),
+      isBackendSource,
+    ).filter((f) => gate.test(readFileSync(f, 'utf8')));
     expect(offending).toEqual([]);
 
     for (const input of [
-      { hrStaffRecordExists: true, subscriptionMentionsPayroll: true, payrollProfileRowApproved: false },
-      { hrStaffRecordExists: true, subscriptionMentionsPayroll: true, payrollProfileRowApproved: true },
-      { hrStaffRecordExists: false, subscriptionMentionsPayroll: true, payrollProfileRowApproved: true },
+      {
+        hrStaffRecordExists: true,
+        subscriptionMentionsPayroll: true,
+        payrollProfileRowApproved: false,
+      },
+      {
+        hrStaffRecordExists: true,
+        subscriptionMentionsPayroll: true,
+        payrollProfileRowApproved: true,
+      },
+      {
+        hrStaffRecordExists: false,
+        subscriptionMentionsPayroll: true,
+        payrollProfileRowApproved: true,
+      },
     ]) {
       expect(payrollFamilyEnabled(input)).toBe(false);
     }
@@ -243,9 +317,13 @@ describe('GBFIX-F7 payroll ships disabled: deny-all grants and class-level capab
     const providers = reachableProviders(AppModule as Ctor);
     expect(providers.length).toBeGreaterThan(20);
     const payroll = bindingsOf(providers, PAYROLL_GRANT_SOURCE);
-    expect(payroll).toEqual([{ provide: PAYROLL_GRANT_SOURCE, useClass: DenyAllPayrollGrantSource }]);
+    expect(payroll).toEqual([
+      { provide: PAYROLL_GRANT_SOURCE, useClass: DenyAllPayrollGrantSource },
+    ]);
     const workLeave = bindingsOf(providers, WORK_LEAVE_GRANTS);
-    expect(workLeave).toEqual([{ provide: WORK_LEAVE_GRANTS, useValue: DENY_ALL_WORK_LEAVE_GRANTS }]);
+    expect(workLeave).toEqual([
+      { provide: WORK_LEAVE_GRANTS, useValue: DENY_ALL_WORK_LEAVE_GRANTS },
+    ]);
     // And they grant nothing.
     await expect(
       new DenyAllPayrollGrantSource().schoolsHolding(),
@@ -256,10 +334,14 @@ describe('GBFIX-F7 payroll ships disabled: deny-all grants and class-level capab
   });
 
   it('GBFIX-F7-class-guard: every Payroll* controller carries PayrollCapabilityGuard at class level', () => {
-    const payroll = [...reachableControllers(AppModule as Ctor)].filter((c) => c.name.startsWith('Payroll'));
+    const payroll = [...reachableControllers(AppModule as Ctor)].filter((c) =>
+      c.name.startsWith('Payroll'),
+    );
     expect(payroll.length).toBeGreaterThanOrEqual(10);
     const unguarded = payroll.filter((controller) => {
-      const guards = (Reflect.getMetadata(GUARDS_METADATA, controller) as unknown[] | undefined) ?? [];
+      const guards =
+        (Reflect.getMetadata(GUARDS_METADATA, controller) as
+          unknown[] | undefined) ?? [];
       return !guards.includes(PayrollCapabilityGuard);
     });
     expect(unguarded.map((c) => c.name)).toEqual([]);

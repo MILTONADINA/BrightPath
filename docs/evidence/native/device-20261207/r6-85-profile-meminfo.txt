@@ -1,0 +1,66 @@
+COMMAND: adb -s DRGGAM2872506159 shell dumpsys meminfo 10852
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 21979
+NORMALIZATION: trailing horizontal whitespace removed; exact pre-normalization bytes are archived in r6-output-whitespace-originals.json.
+Applications Memory Usage (in Kilobytes):
+Uptime: 30011612 Realtime: 96745115
+
+** MEMINFO in pid 10852 [school.brightpath.brightpath] **
+                   Pss  Private  Private  SwapPss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------
+  Native Heap    11477    11388        0        0    19388    17612     1775
+  Dalvik Heap     3035     2960        0        0     4119     3090     1029
+ Dalvik Other     3580     3576        0        0
+        Stack      136      136        0        0
+       Ashmem        2        0        0        0
+      Gfx dev       36       36        0        0
+    Other dev       49        0       28        0
+     .so mmap     1273      120      260        4
+    .jar mmap     2434        0     1208        0
+    .apk mmap    17017      772    15672        0
+    .ttf mmap     2257        0     2104        0
+    .dex mmap    25828    25828        0        0
+    .oat mmap       38        0        4        0
+    .art mmap     5887     5728       16        8
+   Other mmap     3445       36     3324        0
+      Unknown    30714    30704        0        0
+        TOTAL   107220    81284    22616       12    23507    20702     2804
+
+ App Summary
+                       Pss(KB)
+                        ------
+           Java Heap:     8704
+         Native Heap:    11388
+                Code:    45968
+               Stack:      136
+            Graphics:       36
+       Private Other:    37668
+              System:     3320
+
+               TOTAL:   107220       TOTAL SWAP PSS:       12
+
+ Objects
+               Views:        8         ViewRootImpl:        1
+         AppContexts:        6           Activities:        1
+              Assets:       23        AssetManagers:        0
+       Local Binders:       20        Proxy Binders:       31
+       Parcel memory:        7         Parcel count:       31
+    Death Recipients:        1      OpenSSL Sockets:        0
+            WebViews:        0
+
+ SQL
+         MEMORY_USED:      474
+  PAGECACHE_OVERFLOW:      170          MALLOC_SIZE:      117
+
+ DATABASES
+      pgsz     dbsz   Lookaside(b)          cache  Dbname
+         4      104             15       28/116/1  /data/user/0/school.brightpath.brightpath/no_backup/androidx.work.workdb
+         4        8                         0/0/0    (attached) temp
+         4      104             21         3/14/1  /data/user/0/school.brightpath.brightpath/no_backup/androidx.work.workdb (4)
+
+ Asset Allocations
+    : 17K
+    : 19K
+
+RESULT: r6-85-profile-meminfo exit_code=0 timed_out=false

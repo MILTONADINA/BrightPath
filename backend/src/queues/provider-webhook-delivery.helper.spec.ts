@@ -35,7 +35,9 @@ describe('resolveAndVet', () => {
     const answers = [{ address: '::1', family: 6 }];
     const resolver = jest.fn().mockResolvedValue(answers);
     vet.mockReturnValue({ allow: true });
-    await expect(resolveAndVet('https://[::1]:8443/hook', resolver, true)).resolves.toEqual({ allow: true });
+    await expect(
+      resolveAndVet('https://[::1]:8443/hook', resolver, true),
+    ).resolves.toEqual({ allow: true });
     expect(resolver).toHaveBeenCalledWith('::1');
     expect(vet).toHaveBeenCalledWith('https://[::1]:8443/hook', answers, true);
   });
@@ -43,7 +45,9 @@ describe('resolveAndVet', () => {
   it('treats a resolver failure as an empty answer set', async () => {
     const resolver = jest.fn().mockRejectedValue(new Error('ENOTFOUND'));
     vet.mockReturnValue({ allow: false, reason: 'unresolvable' });
-    await expect(resolveAndVet('https://example.com/h', resolver, false)).resolves.toEqual({
+    await expect(
+      resolveAndVet('https://example.com/h', resolver, false),
+    ).resolves.toEqual({
       allow: false,
       reason: 'unresolvable',
     });
@@ -51,19 +55,30 @@ describe('resolveAndVet', () => {
   });
 
   it('systemWebhookResolver asks dns for all verbatim answers', async () => {
-    const spy = jest.spyOn(dns, 'lookup').mockResolvedValue([{ address: '1.1.1.1', family: 4 }] as never);
-    await expect(systemWebhookResolver('example.com')).resolves.toEqual([{ address: '1.1.1.1', family: 4 }]);
-    expect(spy).toHaveBeenCalledWith('example.com', { all: true, verbatim: true });
+    const spy = jest
+      .spyOn(dns, 'lookup')
+      .mockResolvedValue([{ address: '1.1.1.1', family: 4 }] as never);
+    await expect(systemWebhookResolver('example.com')).resolves.toEqual([
+      { address: '1.1.1.1', family: 4 },
+    ]);
+    expect(spy).toHaveBeenCalledWith('example.com', {
+      all: true,
+      verbatim: true,
+    });
     spy.mockRestore();
   });
 });
 
 describe('pinnedLookup', () => {
   it('answers only the vetted address, in all-mode and single mode', () => {
-    const lookup = pinnedLookup('203.0.113.9', 4) as unknown as (...a: unknown[]) => void;
+    const lookup = pinnedLookup('203.0.113.9', 4) as unknown as (
+      ...a: unknown[]
+    ) => void;
     const all = jest.fn();
     lookup('evil.example', { all: true }, all);
-    expect(all).toHaveBeenCalledWith(null, [{ address: '203.0.113.9', family: 4 }]);
+    expect(all).toHaveBeenCalledWith(null, [
+      { address: '203.0.113.9', family: 4 },
+    ]);
     const single = jest.fn();
     lookup('evil.example', {}, single);
     expect(single).toHaveBeenCalledWith(null, '203.0.113.9', 4);
@@ -75,7 +90,9 @@ describe('pinnedLookup', () => {
 
 describe('redactedDestination', () => {
   it('keeps host and port only', () => {
-    expect(redactedDestination('https://hooks.example.com:8443/secret/path?token=1')).toBe('hooks.example.com:8443');
+    expect(
+      redactedDestination('https://hooks.example.com:8443/secret/path?token=1'),
+    ).toBe('hooks.example.com:8443');
     expect(redactedDestination('::bad')).toBe('invalid');
   });
 });
@@ -86,7 +103,13 @@ describe('pinnedHttpsPost', () => {
     destroy = jest.fn();
   }
   let fake: FakeReq;
-  let onResponse: (res: EventEmitter & { statusCode?: number; resume: jest.Mock; setEncoding: jest.Mock }) => void;
+  let onResponse: (
+    res: EventEmitter & {
+      statusCode?: number;
+      resume: jest.Mock;
+      setEncoding: jest.Mock;
+    },
+  ) => void;
   let options: Record<string, unknown>;
   const input = (extra: object = {}) => ({
     url: new URL('https://hooks.example.com/path?q=1'),
@@ -98,16 +121,22 @@ describe('pinnedHttpsPost', () => {
     ...extra,
   });
   const response = (statusCode?: number) =>
-    Object.assign(new EventEmitter(), { statusCode, resume: jest.fn(), setEncoding: jest.fn() });
+    Object.assign(new EventEmitter(), {
+      statusCode,
+      resume: jest.fn(),
+      setEncoding: jest.fn(),
+    });
 
   beforeEach(() => {
     fake = new FakeReq();
     req.mockReset();
-    req.mockImplementation((o: Record<string, unknown>, cb: typeof onResponse) => {
-      options = o;
-      onResponse = cb;
-      return fake;
-    });
+    req.mockImplementation(
+      (o: Record<string, unknown>, cb: typeof onResponse) => {
+        options = o;
+        onResponse = cb;
+        return fake;
+      },
+    );
   });
 
   it('posts to the pinned address with SNI, content-length and no body capture', async () => {
@@ -123,7 +152,10 @@ describe('pinnedHttpsPost', () => {
       path: '/path?q=1',
       servername: 'hooks.example.com',
       timeout: 5000,
-      headers: { 'x-sig': 's', 'content-length': String(Buffer.byteLength('héllo')) },
+      headers: {
+        'x-sig': 's',
+        'content-length': String(Buffer.byteLength('héllo')),
+      },
     });
     expect(fake.end).toHaveBeenCalledWith('héllo');
     const lookup = options.lookup as (...a: unknown[]) => void;
@@ -133,7 +165,9 @@ describe('pinnedHttpsPost', () => {
   });
 
   it('uses an explicit port and status 0 when absent', async () => {
-    const p = pinnedHttpsPost(input({ url: new URL('https://h.example:9443/x') }));
+    const p = pinnedHttpsPost(
+      input({ url: new URL('https://h.example:9443/x') }),
+    );
     onResponse(response(undefined));
     await expect(p).resolves.toEqual({ kind: 'response', status: 0 });
     expect(options.port).toBe('9443');
@@ -147,7 +181,11 @@ describe('pinnedHttpsPost', () => {
     res.emit('data', 'defgh');
     res.emit('data', 'ignored');
     res.emit('end');
-    await expect(p).resolves.toEqual({ kind: 'response', status: 200, body: 'abcde' });
+    await expect(p).resolves.toEqual({
+      kind: 'response',
+      status: 200,
+      body: 'abcde',
+    });
     expect(res.setEncoding).toHaveBeenCalledWith('utf8');
   });
 

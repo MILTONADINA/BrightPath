@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { downloadFile } from '@/lib/exports/portal-export';
 import { generateInvoicePDFViaEdge } from "@/lib/api/financial";
 import { useToast } from "@/hooks/useToast";
 
@@ -23,10 +24,7 @@ export function useInvoicePdfDownload(
     setIsDownloadingPdf(true);
     try {
       const url = await generateInvoicePDFViaEdge(invoiceId);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${invoiceNumber ?? "invoice"}.pdf`;
-      link.click();
+      await downloadFile(url, `${invoiceNumber ?? 'invoice'}.pdf`);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Could not generate the PDF.";

@@ -80,6 +80,8 @@ export interface PayerItemRefusal {
 export interface PayerObligationView {
   items: PayerObligationItem[];
   refusals: PayerItemRefusal[];
+  /** List mode only: a delegated invoice exists beyond this page of 100. */
+  more?: boolean;
 }
 
 export class IdentityPayerItemRefusalDto {
@@ -392,7 +394,10 @@ async function readPayerRelationships(
 export function delegatedPairs(
   own: readonly { learner_id: string; organization_id: string }[],
 ): { student_id: string; organization_id: string }[] {
-  const seen = new Map<string, { student_id: string; organization_id: string }>();
+  const seen = new Map<
+    string,
+    { student_id: string; organization_id: string }
+  >();
   for (const r of own) {
     seen.set(`${r.organization_id}:${r.learner_id}`, {
       student_id: r.learner_id,
@@ -450,11 +455,12 @@ export async function resolvePayerObligationItems(
     },
     select: INVOICE_SELECT,
     orderBy: { id: 'asc' },
-    take: PAYER_ITEMS_MAX,
+    // One probe row past the page tells a full page from a longer list.
+    take: PAYER_ITEMS_MAX + 1,
   });
-  const involved = [
-    ...new Set(invoices.map((i) => i.student_id).filter(Boolean)),
-  ];
+  const more = invoices.length > PAYER_ITEMS_MAX;
+  const page = invoices.slice(0, PAYER_ITEMS_MAX);
+  const involved = [...new Set(page.map((i) => i.student_id).filter(Boolean))];
   const [all, enrolments] = await Promise.all([
     involved.length === 0
       ? Promise.resolve([] as PayerRelationshipFact[])
@@ -481,15 +487,16 @@ export async function resolvePayerObligationItems(
         }),
   ]);
 
-  return evaluatePayerObligationItems({
+  const view = evaluatePayerObligationItems({
     tenantOrganizationIds: orgs,
     parties: q.parties,
     relationships: all,
-    invoices: invoices,
+    invoices: page,
     enrolments: enrolments,
     requestedInvoiceIds: requested,
     at,
   });
+  return more ? { ...view, more } : view;
 }
 
 /* ------------------------------------------------------------------ */

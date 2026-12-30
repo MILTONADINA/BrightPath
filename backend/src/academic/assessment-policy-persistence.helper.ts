@@ -123,9 +123,7 @@ export function insertPolicyVersion(
         component_key: w.component_key,
         weight: String(w.weight),
       })),
-      status_semantics: parseStatusSemantics(
-        dto.status_semantics ?? {},
-      ) as Prisma.InputJsonValue,
+      status_semantics: parseStatusSemantics(dto.status_semantics ?? {}),
       descriptor_profile_key: dto.descriptor_profile_key ?? null,
       created_by: actorId,
     },

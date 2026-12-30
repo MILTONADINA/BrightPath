@@ -20,10 +20,8 @@ part 'institution_model_controller_record_claim201_response.g.dart';
 @BuiltValue()
 abstract class InstitutionModelControllerRecordClaim201Response
     implements
-        Built<
-          InstitutionModelControllerRecordClaim201Response,
-          InstitutionModelControllerRecordClaim201ResponseBuilder
-        > {
+        Built<InstitutionModelControllerRecordClaim201Response,
+            InstitutionModelControllerRecordClaim201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class InstitutionModelControllerRecordClaim201Response
 
   InstitutionModelControllerRecordClaim201Response._();
 
-  factory InstitutionModelControllerRecordClaim201Response([
-    void updates(InstitutionModelControllerRecordClaim201ResponseBuilder b),
-  ]) = _$InstitutionModelControllerRecordClaim201Response;
+  factory InstitutionModelControllerRecordClaim201Response(
+          [void updates(
+              InstitutionModelControllerRecordClaim201ResponseBuilder b)]) =
+      _$InstitutionModelControllerRecordClaim201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InstitutionModelControllerRecordClaim201ResponseBuilder b,
-  ) => b;
+          InstitutionModelControllerRecordClaim201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InstitutionModelControllerRecordClaim201Response>
-  get serializer =>
-      _$InstitutionModelControllerRecordClaim201ResponseSerializer();
+      get serializer =>
+          _$InstitutionModelControllerRecordClaim201ResponseSerializer();
 }
 
 class _$InstitutionModelControllerRecordClaim201ResponseSerializer
@@ -59,7 +58,7 @@ class _$InstitutionModelControllerRecordClaim201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelControllerRecordClaim201Response,
-    _$InstitutionModelControllerRecordClaim201Response,
+    _$InstitutionModelControllerRecordClaim201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$InstitutionModelControllerRecordClaim201ResponseSerializer
     InstitutionModelControllerRecordClaim201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

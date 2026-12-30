@@ -1,4 +1,5 @@
 import { hasValidatedBffPrincipal } from '../bff-request-intake.guard';
+import { isReadonlyArray } from '../../common/readonly-array.helper';
 
 /**
  * Feature 42 FR-004 / ADR-007-A7 option (i): credential channel.
@@ -98,7 +99,7 @@ export function assertCredentialChannelManifest(
 ): CredentialChannelManifest {
   const bad = Object.entries(manifest)
     .filter(([operation, channels]) => {
-      if (!operation || !Array.isArray(channels) || channels.length === 0)
+      if (!operation || !isReadonlyArray(channels) || channels.length === 0)
         return true;
       const known = channels.every((c) =>
         (CREDENTIAL_CHANNELS as readonly string[]).includes(c),

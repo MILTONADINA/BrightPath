@@ -20,10 +20,8 @@ part 'tertiary_attendance_exceptions_controller_file_appeal201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceExceptionsControllerFileAppeal201Response
     implements
-        Built<
-          TertiaryAttendanceExceptionsControllerFileAppeal201Response,
-          TertiaryAttendanceExceptionsControllerFileAppeal201ResponseBuilder
-        > {
+        Built<TertiaryAttendanceExceptionsControllerFileAppeal201Response,
+            TertiaryAttendanceExceptionsControllerFileAppeal201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class TertiaryAttendanceExceptionsControllerFileAppeal201Response
 
   TertiaryAttendanceExceptionsControllerFileAppeal201Response._();
 
-  factory TertiaryAttendanceExceptionsControllerFileAppeal201Response([
-    void updates(
-      TertiaryAttendanceExceptionsControllerFileAppeal201ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAttendanceExceptionsControllerFileAppeal201Response;
+  factory TertiaryAttendanceExceptionsControllerFileAppeal201Response(
+          [void updates(
+              TertiaryAttendanceExceptionsControllerFileAppeal201ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendanceExceptionsControllerFileAppeal201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceExceptionsControllerFileAppeal201ResponseBuilder b,
-  ) => b;
+          TertiaryAttendanceExceptionsControllerFileAppeal201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAttendanceExceptionsControllerFileAppeal201Response>
-  get serializer =>
-      _$TertiaryAttendanceExceptionsControllerFileAppeal201ResponseSerializer();
+      get serializer =>
+          _$TertiaryAttendanceExceptionsControllerFileAppeal201ResponseSerializer();
 }
 
 class _$TertiaryAttendanceExceptionsControllerFileAppeal201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceExceptionsControllerFileAppeal201Response
-        > {
+            TertiaryAttendanceExceptionsControllerFileAppeal201Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceExceptionsControllerFileAppeal201Response,
-    _$TertiaryAttendanceExceptionsControllerFileAppeal201Response,
+    _$TertiaryAttendanceExceptionsControllerFileAppeal201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$TertiaryAttendanceExceptionsControllerFileAppeal201ResponseSerializer
     TertiaryAttendanceExceptionsControllerFileAppeal201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$TertiaryAttendanceExceptionsControllerFileAppeal201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendanceExceptionsControllerFileAppeal201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -24,7 +24,9 @@ export function stripServerOwnedMetadata(
 ): Record<string, unknown> | undefined {
   if (!data) return undefined;
   return Object.fromEntries(
-    Object.entries(data).filter(([key]) => !SERVER_OWNED_METADATA_KEYS.has(key)),
+    Object.entries(data).filter(
+      ([key]) => !SERVER_OWNED_METADATA_KEYS.has(key),
+    ),
   );
 }
 

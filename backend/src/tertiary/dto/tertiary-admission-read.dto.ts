@@ -94,7 +94,9 @@ export class TertiaryAdmissionCaseItemView {
   @ApiProperty({ type: String, nullable: true })
   programme_title!: string | null;
 
-  @ApiProperty({ description: 'Opaque applicant reference (never a principal id)' })
+  @ApiProperty({
+    description: 'Opaque applicant reference (never a principal id)',
+  })
   applicant_ref!: string;
 
   @ApiProperty({ enum: TERTIARY_ADMISSION_CASE_STATUSES }) status!: string;
@@ -131,7 +133,8 @@ export class TertiaryAdmissionCasePageView {
 
   @ApiProperty({
     type: [TertiaryAdmissionOfferingFacetView],
-    description: 'Programme offerings of the school for the filter (at most 100)',
+    description:
+      'Programme offerings of the school for the filter (at most 100)',
   })
   offerings!: TertiaryAdmissionOfferingFacetView[];
 }
@@ -249,7 +252,8 @@ export class TertiaryAdmissionIdentifierReadView {
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Null until the server allocates it after the enrolment commits',
+    description:
+      'Null until the server allocates it after the enrolment commits',
   })
   admission_number!: string | null;
 

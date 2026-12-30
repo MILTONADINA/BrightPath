@@ -34,9 +34,9 @@ abstract class CreateTenantInvoiceDto
 
   CreateTenantInvoiceDto._();
 
-  factory CreateTenantInvoiceDto([
-    void updates(CreateTenantInvoiceDtoBuilder b),
-  ]) = _$CreateTenantInvoiceDto;
+  factory CreateTenantInvoiceDto(
+          [void updates(CreateTenantInvoiceDtoBuilder b)]) =
+      _$CreateTenantInvoiceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateTenantInvoiceDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$CreateTenantInvoiceDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateTenantInvoiceDto,
-    _$CreateTenantInvoiceDto,
+    _$CreateTenantInvoiceDto
   ];
 
   @override
@@ -90,11 +90,9 @@ class _$CreateTenantInvoiceDtoSerializer
     CreateTenantInvoiceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

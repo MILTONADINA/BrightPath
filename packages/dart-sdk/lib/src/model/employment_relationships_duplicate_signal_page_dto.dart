@@ -19,10 +19,8 @@ part 'employment_relationships_duplicate_signal_page_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentRelationshipsDuplicateSignalPageDto
     implements
-        Built<
-          EmploymentRelationshipsDuplicateSignalPageDto,
-          EmploymentRelationshipsDuplicateSignalPageDtoBuilder
-        > {
+        Built<EmploymentRelationshipsDuplicateSignalPageDto,
+            EmploymentRelationshipsDuplicateSignalPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<EmploymentRelationshipsDuplicateSignalDto> get data;
 
@@ -31,18 +29,20 @@ abstract class EmploymentRelationshipsDuplicateSignalPageDto
 
   EmploymentRelationshipsDuplicateSignalPageDto._();
 
-  factory EmploymentRelationshipsDuplicateSignalPageDto([
-    void updates(EmploymentRelationshipsDuplicateSignalPageDtoBuilder b),
-  ]) = _$EmploymentRelationshipsDuplicateSignalPageDto;
+  factory EmploymentRelationshipsDuplicateSignalPageDto(
+          [void updates(
+              EmploymentRelationshipsDuplicateSignalPageDtoBuilder b)]) =
+      _$EmploymentRelationshipsDuplicateSignalPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentRelationshipsDuplicateSignalPageDtoBuilder b,
-  ) => b;
+          EmploymentRelationshipsDuplicateSignalPageDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentRelationshipsDuplicateSignalPageDto>
-  get serializer => _$EmploymentRelationshipsDuplicateSignalPageDtoSerializer();
+      get serializer =>
+          _$EmploymentRelationshipsDuplicateSignalPageDtoSerializer();
 }
 
 class _$EmploymentRelationshipsDuplicateSignalPageDtoSerializer
@@ -51,7 +51,7 @@ class _$EmploymentRelationshipsDuplicateSignalPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsDuplicateSignalPageDto,
-    _$EmploymentRelationshipsDuplicateSignalPageDto,
+    _$EmploymentRelationshipsDuplicateSignalPageDto
   ];
 
   @override
@@ -65,9 +65,8 @@ class _$EmploymentRelationshipsDuplicateSignalPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EmploymentRelationshipsDuplicateSignalDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(EmploymentRelationshipsDuplicateSignalDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -82,11 +81,9 @@ class _$EmploymentRelationshipsDuplicateSignalPageDtoSerializer
     EmploymentRelationshipsDuplicateSignalPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -104,9 +101,8 @@ class _$EmploymentRelationshipsDuplicateSignalPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EmploymentRelationshipsDuplicateSignalDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(EmploymentRelationshipsDuplicateSignalDto)]),
           ) as BuiltList<EmploymentRelationshipsDuplicateSignalDto>;
           result.data.replace(valueDes);
           break;

@@ -39,13 +39,31 @@ export const FEATURE_14_INTENDED_ENTITIES: readonly IntendedEntitySource[] = [
   {
     spec: 'feature-14',
     entity: 'tenant_provisioning_intents',
-    fields: ['intent_id', 'provider_subject_hash', 'state', 'tenant_id', 'expires_at', 'recovery_owner'],
-    dtoClasses: ['DomainPersistenceProvisionTenantDto', 'DomainPersistenceProvisionResultView'],
+    fields: [
+      'intent_id',
+      'provider_subject_hash',
+      'state',
+      'tenant_id',
+      'expires_at',
+      'recovery_owner',
+    ],
+    dtoClasses: [
+      'DomainPersistenceProvisionTenantDto',
+      'DomainPersistenceProvisionResultView',
+    ],
   },
   {
     spec: 'feature-14',
     entity: 'tenant_lifecycle_transitions',
-    fields: ['tenant_id', 'from_state', 'to_state', 'actor', 'reason', 'effective_at', 'intent_id'],
+    fields: [
+      'tenant_id',
+      'from_state',
+      'to_state',
+      'actor',
+      'reason',
+      'effective_at',
+      'intent_id',
+    ],
     dtoClasses: [
       'DomainPersistenceArchiveTenantDto',
       'DomainPersistenceRestoreTenantDto',
@@ -55,8 +73,18 @@ export const FEATURE_14_INTENDED_ENTITIES: readonly IntendedEntitySource[] = [
   {
     spec: 'feature-14',
     entity: 'tenant_config_versions',
-    fields: ['tenant_id', 'organization_id', 'key', 'value', 'version', 'effective_from'],
-    dtoClasses: ['DomainPersistencePutTenantConfigDto', 'DomainPersistenceTenantConfigVersionView'],
+    fields: [
+      'tenant_id',
+      'organization_id',
+      'key',
+      'value',
+      'version',
+      'effective_from',
+    ],
+    dtoClasses: [
+      'DomainPersistencePutTenantConfigDto',
+      'DomainPersistenceTenantConfigVersionView',
+    ],
   },
   {
     spec: 'feature-14',
@@ -119,7 +147,9 @@ export function parseDtoClassFields(source: string): Map<string, string[]> {
     let depth = 0;
     for (const line of body.split('\n')) {
       if (depth === 0) {
-        const property = /^\s*(?:readonly\s+)?([A-Za-z_]\w*)[!?]?\s*:/.exec(line);
+        const property = /^\s*(?:readonly\s+)?([A-Za-z_]\w*)[!?]?\s*:/.exec(
+          line,
+        );
         if (property && !line.trim().startsWith('@')) fields.push(property[1]);
       }
       for (const ch of line) {
@@ -127,16 +157,23 @@ export function parseDtoClassFields(source: string): Map<string, string[]> {
         if (ch === '}' || ch === ')' || ch === ']') depth -= 1;
       }
     }
-    classes.set(match[1], [...new Set([...(classes.get(match[1]) ?? []), ...fields])]);
+    classes.set(match[1], [
+      ...new Set([...(classes.get(match[1]) ?? []), ...fields]),
+    ]);
   }
   return classes;
 }
 
 /** OpenAPI component schema property names (backend/openapi.json). */
-export function openApiSchemaFields(openapi: unknown, schemaName: string): string[] {
-  const schemas = (openapi as { components?: { schemas?: Record<string, unknown> } } | null)
-    ?.components?.schemas;
-  const schema = schemas?.[schemaName] as { properties?: Record<string, unknown> } | undefined;
+export function openApiSchemaFields(
+  openapi: unknown,
+  schemaName: string,
+): string[] {
+  const schemas = (
+    openapi as { components?: { schemas?: Record<string, unknown> } } | null
+  )?.components?.schemas;
+  const schema = schemas?.[schemaName] as
+    { properties?: Record<string, unknown> } | undefined;
   return schema?.properties ? Object.keys(schema.properties) : [];
 }
 
@@ -154,14 +191,17 @@ export function appliedContractFor(
   inputs: SchemaContractInputs,
 ): AppliedEntityContract | null {
   const model = inputs.models.find(
-    (candidate) => candidate.table === intended.entity && (candidate.schema ?? 'public') === 'public',
+    (candidate) =>
+      candidate.table === intended.entity &&
+      (candidate.schema ?? 'public') === 'public',
   );
   const migrationFields = inputs.migrationColumns.get(intended.entity);
   if (!model || !migrationFields) return null;
   const dtoFields = new Set<string>();
   for (const name of intended.dtoClasses) {
     for (const field of inputs.dtoClasses.get(name) ?? []) dtoFields.add(field);
-    for (const field of openApiSchemaFields(inputs.openapi, name)) dtoFields.add(field);
+    for (const field of openApiSchemaFields(inputs.openapi, name))
+      dtoFields.add(field);
   }
   return {
     prismaFields: model.columns.map((column) => column.column),
@@ -198,7 +238,8 @@ export function reviewSchemaContract(
         rule: 'FR-001',
         subject: entity.entity,
         reason: 'ENTITY_NOT_APPLIED',
-        detail: 'no matching Prisma model and ordered migration table; every field is a PROPOSAL',
+        detail:
+          'no matching Prisma model and ordered migration table; every field is a PROPOSAL',
       });
       continue;
     }

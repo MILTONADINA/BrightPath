@@ -20,10 +20,8 @@ part 'files_controller_confirm_upload201_response.g.dart';
 @BuiltValue()
 abstract class FilesControllerConfirmUpload201Response
     implements
-        Built<
-          FilesControllerConfirmUpload201Response,
-          FilesControllerConfirmUpload201ResponseBuilder
-        > {
+        Built<FilesControllerConfirmUpload201Response,
+            FilesControllerConfirmUpload201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class FilesControllerConfirmUpload201Response
 
   FilesControllerConfirmUpload201Response._();
 
-  factory FilesControllerConfirmUpload201Response([
-    void updates(FilesControllerConfirmUpload201ResponseBuilder b),
-  ]) = _$FilesControllerConfirmUpload201Response;
+  factory FilesControllerConfirmUpload201Response(
+          [void updates(FilesControllerConfirmUpload201ResponseBuilder b)]) =
+      _$FilesControllerConfirmUpload201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FilesControllerConfirmUpload201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$FilesControllerConfirmUpload201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FilesControllerConfirmUpload201Response,
-    _$FilesControllerConfirmUpload201Response,
+    _$FilesControllerConfirmUpload201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$FilesControllerConfirmUpload201ResponseSerializer
     FilesControllerConfirmUpload201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

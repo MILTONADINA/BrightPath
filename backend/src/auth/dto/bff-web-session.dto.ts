@@ -52,6 +52,36 @@ export class BffPrincipalDto {
    */
   @ApiProperty()
   mfaRequired!: boolean;
+
+  /**
+   * ADR-007 §7 opaque per-account subject reference, the same value the
+   * sign-in and refresh answers carry, so the portal compares one identity
+   * across its tabs and answers. Stage-two content of the status read only.
+   */
+  @ApiProperty({ pattern: '^[A-Za-z0-9_-]{43}$' })
+  subjectReference!: string;
+}
+
+/**
+ * ADR-007 §7 (TRUST-R4) answer of sign-in and refresh: "nothing beyond an
+ * opaque per-account subject reference, the CSRF token and the outcome". No
+ * tenant, school or role content, no assurance, must-change-password or
+ * MFA-required flag and no raw account id: the portal reads those from the
+ * stage-two status read (`auth.bff.web_session_status`).
+ */
+export class BffPreprincipalAnswerDto {
+  @ApiProperty({
+    description:
+      'Opaque per-account subject reference: HMAC-SHA-256 of the account id ' +
+      'under a server-held key, base64url without padding.',
+    pattern: '^[A-Za-z0-9_-]{43}$',
+  })
+  subjectReference!: string;
+
+  @ApiProperty({
+    description: 'Session-bound CSRF value for unsafe requests (X-BP-CSRF).',
+  })
+  csrfToken!: string;
 }
 
 /** Browser-safe projection. Carries no provider token and no handle. */

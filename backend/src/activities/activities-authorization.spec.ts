@@ -94,8 +94,7 @@ describe('BPA-ACTIVITIES D3', () => {
 
   const operationOf = (handler: (...args: never[]) => unknown) =>
     Reflect.getMetadata(ACTIVITY_OPERATION_KEY, handler) as
-      | ActivityOperationId
-      | undefined;
+      ActivityOperationId | undefined;
 
   async function expectCapabilityDenied(operation: ActivityOperationId) {
     const scope = new ActivitiesLeafScopeService(
@@ -166,9 +165,9 @@ describe('BPA-ACTIVITIES D3', () => {
 
     // Enrolment + result exist, media consent does not: refused.
     facts.setConsent(LEARNER_ID, 'activity_media', 'MISSING');
-    expect(await domainCodeOf(services.media.publish(SCOPE, PUBLISHER, input))).toBe(
-      ErrorCode.ACTIVITY_CONSENT_REVOKED,
-    );
+    expect(
+      await domainCodeOf(services.media.publish(SCOPE, PUBLISHER, input)),
+    ).toBe(ErrorCode.ACTIVITY_CONSENT_REVOKED);
     facts.setConsent(LEARNER_ID, 'activity_media', 'REVOKED');
     expect(
       await domainCodeOf(
@@ -237,7 +236,9 @@ describe('BPA-ACTIVITIES D3', () => {
     const operations = [
       operationOf(ActivitiesRecordsController.prototype.enrol),
       operationOf(ActivitiesResultsController.prototype.recordResult),
-      operationOf(ActivitiesPublicationsController.prototype.publishRecognition),
+      operationOf(
+        ActivitiesPublicationsController.prototype.publishRecognition,
+      ),
       operationOf(ActivitiesPublicationsController.prototype.publishMedia),
     ];
     expect(operations).toEqual([
@@ -281,10 +282,14 @@ describe('BPA-ACTIVITIES D3', () => {
 
   it('BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001: Recognition publication: a result can remain private while recognition is withheld', async () => {
     expect(
-      operationOf(ActivitiesPublicationsController.prototype.publishRecognition),
+      operationOf(
+        ActivitiesPublicationsController.prototype.publishRecognition,
+      ),
     ).toBe('ACTIVITY_RECOGNITION_PUBLISH');
     expect(
-      operationOf(ActivitiesPublicationsController.prototype.withdrawRecognition),
+      operationOf(
+        ActivitiesPublicationsController.prototype.withdrawRecognition,
+      ),
     ).toBe('ACTIVITY_RECOGNITION_WITHDRAW');
     await expectCapabilityDenied('ACTIVITY_RECOGNITION_PUBLISH');
     await expectCapabilityDenied('ACTIVITY_RECOGNITION_WITHDRAW');

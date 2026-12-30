@@ -32,9 +32,9 @@ abstract class AcceptRecruitmentOfferDto
 
   AcceptRecruitmentOfferDto._();
 
-  factory AcceptRecruitmentOfferDto([
-    void updates(AcceptRecruitmentOfferDtoBuilder b),
-  ]) = _$AcceptRecruitmentOfferDto;
+  factory AcceptRecruitmentOfferDto(
+          [void updates(AcceptRecruitmentOfferDtoBuilder b)]) =
+      _$AcceptRecruitmentOfferDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcceptRecruitmentOfferDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$AcceptRecruitmentOfferDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcceptRecruitmentOfferDto,
-    _$AcceptRecruitmentOfferDto,
+    _$AcceptRecruitmentOfferDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$AcceptRecruitmentOfferDtoSerializer
     AcceptRecruitmentOfferDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

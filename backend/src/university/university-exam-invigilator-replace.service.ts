@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
@@ -16,7 +12,12 @@ import {
   appendInvigilatorTransition,
   casInvigilatorStatus,
 } from './university-exam-invigilator-transition.helper';
+import { assertSameInvigilatorIntent } from './university-exam-invigilator-replay.helper';
 import { UniversityExamInvigilatorLifecycleService } from './university-exam-invigilator-lifecycle.service';
+import {
+  readReplacement,
+  replacementView,
+} from './university-exam-invigilator-replace.helper';
 
 /**
  * FR-011 replacement. The old assignment is retired (replaced) and a new one is
@@ -44,15 +45,21 @@ export class UniversityExamInvigilatorReplaceService {
         where: { tenant_id: tenantId, intent_id: dto.intent_id },
       });
     if (replay) {
-      if (
-        replay.invigilator_id !== invigilatorId ||
-        replay.operation !== 'replace'
-      ) {
+      assertSameInvigilatorIntent(replay, {
+        invigilatorId,
+        operation: 'replace',
+        toStatus: 'replaced',
+        actorUserId: userId,
+        reason: dto.reason,
+        expectedVersion: dto.expected_version,
+      });
+      const answer = await readReplacement(this.prisma, tenantId, replay);
+      if (answer.replacement.staff_id !== dto.replacement_staff_id) {
         throw new ConflictException(
           'intent_id was already used for another transition',
         );
       }
-      return replay;
+      return answer;
     }
 
     const row = await this.lifecycle.loadAtVersion(
@@ -152,7 +159,7 @@ export class UniversityExamInvigilatorReplaceService {
             replaces_invigilator_id: row.id,
           },
         });
-        return { replaced: transition, replacement };
+        return replacementView(transition, replacement);
       })
       .catch((error: unknown) => {
         if ((error as { code?: unknown })?.code === 'P2002') {

@@ -35,15 +35,23 @@ describe('missingMatrixFields coverage gaps', () => {
     expect(missingMatrixFields(full())).toEqual([]);
   });
   it('reports a missing rightsHandling block', () => {
-    const e = { ...full(), rightsHandling: undefined } as unknown as JurisdictionMatrixEntry;
+    const e = {
+      ...full(),
+      rightsHandling: undefined,
+    } as unknown as JurisdictionMatrixEntry;
     expect(missingMatrixFields(e)).toEqual(['rightsHandling']);
   });
   it('reports a non-positive or fractional version', () => {
     expect(missingMatrixFields({ ...full(), version: 0 })).toEqual(['version']);
-    expect(missingMatrixFields({ ...full(), version: 1.5 })).toEqual(['version']);
+    expect(missingMatrixFields({ ...full(), version: 1.5 })).toEqual([
+      'version',
+    ]);
   });
   it('reports a non-Date effectiveFrom', () => {
-    const e = { ...full(), effectiveFrom: '2026-01-01' } as unknown as JurisdictionMatrixEntry;
+    const e = {
+      ...full(),
+      effectiveFrom: '2026-01-01',
+    } as unknown as JurisdictionMatrixEntry;
     expect(missingMatrixFields(e)).toEqual(['effectiveFrom']);
   });
 });

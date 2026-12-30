@@ -52,20 +52,6 @@ const defaultFormData = {
 };
 
 describe('SetupWizardSchoolForm', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <SetupWizardSchoolForm
-        formData={defaultFormData}
-        setFormData={vi.fn()}
-        isGroup={false}
-        isLoading={false}
-        onBack={vi.fn()}
-        onSubmit={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders First Name label', () => {
     const { getByText } = wrap(
       <SetupWizardSchoolForm

@@ -34,8 +34,9 @@ import { AlumniListQueryDto } from './dto/alumni-list-query.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
-import { admitLegacyAlumniListQuery } from './alumni-legacy-directory.helper';
+import { findAllAlumniRoute } from './alumni-routes.helper';
 import { legacyRouteDisabled } from './alumni-onboarding-events-contribution.helper';
+import * as docs from './alumni.swagger';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
@@ -52,39 +53,29 @@ export class AlumniController {
    */
   @Post()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({
-    summary: 'Disabled (FR-002): profiles only via invitation and binding; RELEASE.OPERATION.DISABLED',
-  })
-  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
+  @ApiOperation(docs.CREATE_ALUMNI_OPERATION)
+  @ApiResponse(docs.CREATE_ALUMNI_RESPONSE)
   createAlumni(@Body() _data: CreateAlumniDto): never {
     throw legacyRouteDisabled();
   }
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'List all alumni' })
-  @ApiResponse({ status: 200, description: 'List of alumni' })
-  @ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED: `search` (directory use) moved to GET /alumni/directory (feature 45)' })
+  @ApiOperation(docs.FIND_ALL_ALUMNI_OPERATION)
+  @ApiResponse(docs.FIND_ALL_ALUMNI_RESPONSE)
+  @ApiNotFoundResponse(docs.FIND_ALL_ALUMNI_NOT_FOUND)
   findAllAlumni(
     @Req() req: RoleScopedRequest,
     @Query() query: AlumniListQueryDto = {},
   ) {
-    const admitted = admitLegacyAlumniListQuery(query);
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService
-      .findAllAlumni(tenantId, admitted, ...alumniRouteScopeArgs(req))
-      .then((result) => ({
-        success: true,
-        data: result.data,
-        meta: result.meta,
-      }));
+    return findAllAlumniRoute(this.alumniService, req, query);
   }
 
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Get alumni by ID' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Alumni details' })
+  @ApiOperation(docs.FIND_ALUMNI_OPERATION)
+  @ApiParam(docs.FIND_ALUMNI_PARAM)
+  @ApiResponse(docs.FIND_ALUMNI_RESPONSE)
   findAlumni(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
@@ -99,9 +90,9 @@ export class AlumniController {
 
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Update an alumni record' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Alumni record updated' })
+  @ApiOperation(docs.UPDATE_ALUMNI_OPERATION)
+  @ApiParam(docs.UPDATE_ALUMNI_PARAM)
+  @ApiResponse(docs.UPDATE_ALUMNI_RESPONSE)
   updateAlumni(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateAlumniDto,
@@ -118,9 +109,9 @@ export class AlumniController {
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Delete an alumni record' })
-  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Alumni record deleted' })
+  @ApiOperation(docs.DELETE_ALUMNI_OPERATION)
+  @ApiParam(docs.DELETE_ALUMNI_PARAM)
+  @ApiResponse(docs.DELETE_ALUMNI_RESPONSE)
   deleteAlumni(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
@@ -134,11 +125,9 @@ export class AlumniController {
   }
   @Post('convert/:studentId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({
-    summary: 'Disabled (FR-002): replaced by eligibility and invitation; RELEASE.OPERATION.DISABLED',
-  })
-  @ApiParam({ name: 'studentId', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
+  @ApiOperation(docs.CONVERT_TO_ALUMNI_OPERATION)
+  @ApiParam(docs.CONVERT_TO_ALUMNI_PARAM)
+  @ApiResponse(docs.CONVERT_TO_ALUMNI_RESPONSE)
   convertToAlumni(
     @Param('studentId', ParseUUIDPipe) _studentId: string,
     @Body() _data: ConvertToAlumniDto,

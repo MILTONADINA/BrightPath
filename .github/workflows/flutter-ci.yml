@@ -33,8 +33,13 @@ permissions:
 
 jobs:
   analyze-and-test:
-    # Stays GitHub-hosted: runs flutter build apk/appbundle; Android SDK build-tools (aapt2) have no linux-arm64 build.
-    runs-on: ubuntu-latest
+    # macOS local route (MACOS_ROUTED_JOBS): runs flutter build apk/appbundle; Android SDK
+    # build-tools (aapt2) have no linux-arm64 build but do have a darwin-arm64 build.
+    # Falls back to GitHub-hosted ubuntu-latest while vars.BP_MACOS_RUNNER is unset.
+    runs-on: ${{ fromJSON(vars.BP_MACOS_RUNNER || '"ubuntu-latest"') }}
+    env:
+      # Hosted runners run in UTC; a native macOS runner inherits the host's zone.
+      TZ: UTC
     defaults:
       run:
         working-directory: apps/flutter
@@ -76,7 +81,7 @@ jobs:
       - name: Generate the coverage surface (real denominator)
         # `flutter test --coverage` reports only the libraries some test
         # actually imported. A file no test touches produces no SF record in
-        # lcov.info at all — confirmed against the pinned Flutter 3.44.2 — so
+        # lcov.info at all — confirmed before the Flutter 3.50.1 migration — so
         # the floor below was dividing by a denominator that SHRANK whenever
         # untested code was added, and could never fail for the one thing it
         # exists to catch: new code arriving with no tests.

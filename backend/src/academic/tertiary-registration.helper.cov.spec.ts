@@ -23,11 +23,23 @@ const dates = {
 
 describe('tertiary registration refusals', () => {
   it('refuses a missing timezone, an impossible date and a bad break', () => {
-    expect(appendAcademicPeriodVersion([], { ...dates, timezone: '' }).reason).toBe('timezone_invalid');
-    expect(appendAcademicPeriodVersion([], { ...dates, timezone: 'Not/AZone' }).reason).toBe('timezone_invalid');
-    expect(appendAcademicPeriodVersion([], { ...dates, startDate: '2026-02-31' }).reason).toBe('date_invalid');
     expect(
-      appendAcademicPeriodVersion([], { ...dates, midBreakStart: 'nope', midBreakEnd: '2026-03-02' }).reason,
+      appendAcademicPeriodVersion([], { ...dates, timezone: '' }).reason,
+    ).toBe('timezone_invalid');
+    expect(
+      appendAcademicPeriodVersion([], { ...dates, timezone: 'Not/AZone' })
+        .reason,
+    ).toBe('timezone_invalid');
+    expect(
+      appendAcademicPeriodVersion([], { ...dates, startDate: '2026-02-31' })
+        .reason,
+    ).toBe('date_invalid');
+    expect(
+      appendAcademicPeriodVersion([], {
+        ...dates,
+        midBreakStart: 'nope',
+        midBreakEnd: '2026-03-02',
+      }).reason,
     ).toBe('date_invalid');
   });
 
@@ -39,14 +51,26 @@ describe('tertiary registration refusals', () => {
         programmeCurrent: true,
         periodCurrent: true,
         providerAdmitted: true,
-        lecturers: [{ id: 'l1', qualified: true, assignmentCurrent: true, workloadOk: false }],
+        lecturers: [
+          {
+            id: 'l1',
+            qualified: true,
+            assignmentCurrent: true,
+            workloadOk: false,
+          },
+        ],
         capacity: { physical: 10, instructional: 10, safety: 10 },
       }),
     ).toEqual({ status: 'refused', reason: 'lecturer_workload_exceeded' });
   });
 
   it('replays a second allocation and refuses the wrong actor or a missing section', () => {
-    const prior = { learnerId: 'stu-1', courseId: 'c1', sectionId: 's1', intentId: 'intent-a' };
+    const prior = {
+      learnerId: 'stu-1',
+      courseId: 'c1',
+      sectionId: 's1',
+      intentId: 'intent-a',
+    };
     expect(
       allocateSection({
         policyMode: 'learner_choice',
@@ -105,8 +129,20 @@ describe('tertiary registration refusals', () => {
         publisherIsDraftEditor: false,
         stalePublisherAuthority: false,
         items: [
-          { kind: 'course', id: 'c1', leafId: 'leaf-1', reviewed: true, dependsOn: ['c2'] },
-          { kind: 'course', id: 'c2', leafId: 'leaf-1', reviewed: false, dependsOn: [] },
+          {
+            kind: 'course',
+            id: 'c1',
+            leafId: 'leaf-1',
+            reviewed: true,
+            dependsOn: ['c2'],
+          },
+          {
+            kind: 'course',
+            id: 'c2',
+            leafId: 'leaf-1',
+            reviewed: false,
+            dependsOn: [],
+          },
         ],
       }),
     ).toEqual({ status: 'refused', reason: 'unreviewed_component' });

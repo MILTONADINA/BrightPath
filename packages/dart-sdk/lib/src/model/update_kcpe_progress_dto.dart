@@ -36,9 +36,8 @@ abstract class UpdateKCPEProgressDto
 
   UpdateKCPEProgressDto._();
 
-  factory UpdateKCPEProgressDto([
-    void updates(UpdateKCPEProgressDtoBuilder b),
-  ]) = _$UpdateKCPEProgressDto;
+  factory UpdateKCPEProgressDto(
+      [void updates(UpdateKCPEProgressDtoBuilder b)]) = _$UpdateKCPEProgressDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateKCPEProgressDtoBuilder b) => b;
@@ -53,7 +52,7 @@ class _$UpdateKCPEProgressDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateKCPEProgressDto,
-    _$UpdateKCPEProgressDto,
+    _$UpdateKCPEProgressDto
   ];
 
   @override
@@ -100,11 +99,9 @@ class _$UpdateKCPEProgressDtoSerializer
     UpdateKCPEProgressDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

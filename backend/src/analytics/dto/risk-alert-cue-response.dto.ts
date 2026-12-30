@@ -1,6 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-const RISK_ALERT_CUE_STATES = ['SUGGESTED', 'UNDER_REVIEW', 'DISMISSED'] as const;
+const RISK_ALERT_CUE_STATES = [
+  'SUGGESTED',
+  'UNDER_REVIEW',
+  'DISMISSED',
+] as const;
 
 /**
  * FR-007: one legacy risk alert shown as a review-required cue. There is no
@@ -22,7 +26,10 @@ export class LmsAnalyticsRiskAlertCueRowDto {
   @ApiProperty({ description: 'Limits statement shown to the reviewer' })
   limits!: string;
 
-  @ApiProperty({ enum: [true], description: 'Always true: a person must review' })
+  @ApiProperty({
+    enum: [true],
+    description: 'Always true: a person must review',
+  })
   reviewRequired!: true;
 
   @ApiProperty({ format: 'date-time', nullable: true, type: String })

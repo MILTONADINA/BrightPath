@@ -17,6 +17,7 @@ export function emptyErasureCounts() {
     enrollmentsSoftDeleted: 0,
     medicalRecordsErased: 0,
     clinicVisitsErased: 0,
+    clinicVisitsRestricted: 0,
     immunizationRecordsErased: 0,
     bedsReleased: 0,
     transportReleased: 0,

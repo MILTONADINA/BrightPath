@@ -30,11 +30,6 @@ const wrap = (ui: React.ReactElement) => render(
 const defaultStats = { present: 20, absent: 2, late: 1, excused: 1, halfDay: 4, rate: 95 };
 
 describe('ChildAttendanceStatsCards', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ChildAttendanceStatsCards stats={defaultStats} />);
-    expect(container).toBeTruthy();
-  });
-
   it('displays attendance rate', () => {
     const { getByText } = wrap(<ChildAttendanceStatsCards stats={defaultStats} />);
     expect(getByText('95%')).toBeTruthy();

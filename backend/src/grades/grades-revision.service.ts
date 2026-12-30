@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertGradeRevisionRequestable } from './grades-write-authority.helper';
 import { AuditService } from '../audit/audit.service';
 import {
   CreateGradeRevisionDto,
@@ -41,6 +42,14 @@ export class GradesRevisionService {
     userId: string,
     roles?: string[],
   ) {
+    // BP-GRADE-CORRECT-001 / BP-GRADE-WITHDRAW-001 by action, decided first.
+    await assertGradeRevisionRequestable(
+      this.prisma,
+      tenantId,
+      userId,
+      gradeId,
+      dto.action,
+    );
     const reason = dto.reason.trim();
     if (reason.length === 0) {
       throw new BadRequestException('A reason is required');

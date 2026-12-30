@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,6 +28,7 @@ import { RecognitionAudienceController } from './recognition-audience.controller
 import { RecognitionAudiencePrismaStore } from './recognition-audience-prisma.store';
 import { RecognitionAudienceService } from './recognition-audience.service';
 import { SupportCuesPrismaStore } from './support-cues-prisma.store';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const TENANT = 'tenant-1';
 const SCHOOL = 'school-a';
@@ -205,14 +207,17 @@ describe('feature 63 shared requirements', () => {
         fn(tx);
 
     // --- positive staff assignment: staff and section lookups are tenant-scoped.
-    const staffPrisma = {
-      class_sections: {
-        findFirst: jest.fn().mockResolvedValue({ id: UUID }),
+    const staffPrisma = staffedAt(
+      {
+        class_sections: {
+          findFirst: jest.fn().mockResolvedValue({ id: UUID }),
+        },
+        staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+        timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
+        class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
       },
-      staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
-      timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
-      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-    };
+      SCHOOL,
+    );
     const staffStore = new ParticipationIndicatorPrismaStore(
       staffPrisma as never,
       {} as never,
@@ -284,6 +289,7 @@ describe('feature 63 shared requirements', () => {
     const cueTx = {
       support_cues: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       support_cue_reviews: { create: audit() },
+      ...auditFactsFake(),
       audit_logs: { create: audit() },
     };
     const cuePrisma = {
@@ -335,6 +341,7 @@ describe('feature 63 shared requirements', () => {
         create: audit(),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: audit() },
     };
     const contestStore = new ParticipationContestPrismaStore({
@@ -366,6 +373,7 @@ describe('feature 63 shared requirements', () => {
     const awardTx = {
       recognition_awards: { create: audit() },
       recognition_audience_history: { create: audit() },
+      ...auditFactsFake(),
       audit_logs: { create: audit() },
     };
     await new RecognitionPrismaStore({
@@ -399,6 +407,7 @@ describe('feature 63 shared requirements', () => {
         create: audit(),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      ...auditFactsFake(),
       audit_logs: { create: audit() },
     };
     const defStore = new RecognitionDefinitionPrismaStore({

@@ -187,12 +187,28 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
   type Row = { id: string; created_at: Date; label: string };
 
   /** Models `findMany({ ...createdAtCursorArgs(c), take: limit + 1 })`. */
-  const loadPage = (rows: readonly Row[], after: string | null, limit: number) => {
+  const loadPage = (
+    rows: readonly Row[],
+    after: string | null,
+    limit: number,
+  ) => {
     const args = createdAtCursorArgs(decodeCreatedAtCursor(after ?? undefined));
-    const start = args.cursor ? rows.findIndex((r) => r.id === args.cursor!.id) : 0;
-    const window = start < 0 ? [] : rows.slice(start + (args.skip ?? 0), start + (args.skip ?? 0) + limit + 1);
+    const start = args.cursor
+      ? rows.findIndex((r) => r.id === args.cursor!.id)
+      : 0;
+    const window =
+      start < 0
+        ? []
+        : rows.slice(
+            start + (args.skip ?? 0),
+            start + (args.skip ?? 0) + limit + 1,
+          );
     // Prisma returns fresh objects on every query.
-    return toCursorPage(window.map((r) => ({ ...r })), limit, rows.length);
+    return toCursorPage(
+      window.map((r) => ({ ...r })),
+      limit,
+      rows.length,
+    );
   };
 
   it('BP-UX-PERFORMANCE-SEMANTICS-AC-001: virtualization keeps focus and row identity; optimistic pending is not success; context change never flashes other content', () => {
@@ -232,7 +248,9 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
 
     // The cursor is identity-only: it carries no position, label or other
     // principal's content that a context switch could replay.
-    const decoded = JSON.parse(Buffer.from(firstCursor!, 'base64url').toString('utf8'));
+    const decoded = JSON.parse(
+      Buffer.from(firstCursor!, 'base64url').toString('utf8'),
+    );
     expect(Object.keys(decoded).sort()).toEqual(['id', 'position', 'version']);
     expect(firstCursor).not.toContain('Learner');
 
@@ -242,12 +260,18 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     rows = rows.filter((r) => r.id !== 'learner-04');
     const page2 = loadPage(rows, page1.meta.nextCursor, 5);
     expect(page2.data.map((r) => r.id)).toEqual([
-      'learner-05', 'learner-06', 'learner-07', 'learner-08', 'learner-09',
+      'learner-05',
+      'learner-06',
+      'learner-07',
+      'learner-08',
+      'learner-09',
     ]);
     const firstIds = new Set(page1.data.map((r) => r.id));
     expect(page2.data.filter((r) => firstIds.has(r.id))).toEqual([]);
 
     // A forged or foreign cursor is refused rather than silently resolved.
-    expect(() => decodeCreatedAtCursor('not-a-cursor')).toThrow(BadRequestException);
+    expect(() => decodeCreatedAtCursor('not-a-cursor')).toThrow(
+      BadRequestException,
+    );
   });
 });

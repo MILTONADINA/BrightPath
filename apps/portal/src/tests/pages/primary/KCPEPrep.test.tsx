@@ -92,9 +92,11 @@ describe('KCPEPrep', () => {
     kcpeState.error = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<KCPEPrep />);
-    expect(container).toBeTruthy();
+  it('renders the stats tiles and each fetched module by topic', () => {
+    const { getByText, queryByTestId } = wrap(<KCPEPrep />);
+    expect(getByText('Total Modules')).toBeInTheDocument();
+    expect(getByText('Numbers')).toBeInTheDocument();
+    expect(queryByTestId('read-error')).toBeNull();
   });
 
   it('does not render loading progress as zero or not-started state', () => {

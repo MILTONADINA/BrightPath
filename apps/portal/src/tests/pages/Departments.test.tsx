@@ -29,8 +29,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('Departments', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Departments />);
-    expect(container).toBeTruthy();
+  it('titles the page Departments and hosts the departments management tab', () => {
+    const { getByTestId } = wrap(<Departments />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Departments');
+    expect(getByTestId('pageheader')).toHaveAttribute('description', 'Manage academic departments and their structures');
+    expect(getByTestId('departmentstab')).toBeInTheDocument();
   });
 });

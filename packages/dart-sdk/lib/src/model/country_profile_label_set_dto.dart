@@ -47,9 +47,9 @@ abstract class CountryProfileLabelSetDto
 
   CountryProfileLabelSetDto._();
 
-  factory CountryProfileLabelSetDto([
-    void updates(CountryProfileLabelSetDtoBuilder b),
-  ]) = _$CountryProfileLabelSetDto;
+  factory CountryProfileLabelSetDto(
+          [void updates(CountryProfileLabelSetDtoBuilder b)]) =
+      _$CountryProfileLabelSetDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CountryProfileLabelSetDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$CountryProfileLabelSetDtoSerializer
   @override
   final Iterable<Type> types = const [
     CountryProfileLabelSetDto,
-    _$CountryProfileLabelSetDto,
+    _$CountryProfileLabelSetDto
   ];
 
   @override
@@ -118,11 +118,9 @@ class _$CountryProfileLabelSetDtoSerializer
     CountryProfileLabelSetDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -154,9 +152,8 @@ class _$CountryProfileLabelSetDtoSerializer
         case r'label_set':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CountryProfileLabelSetDtoLabelSetEnum,
-            ),
+            specifiedType:
+                const FullType(CountryProfileLabelSetDtoLabelSetEnum),
           ) as CountryProfileLabelSetDtoLabelSetEnum;
           result.labelSet = valueDes;
           break;

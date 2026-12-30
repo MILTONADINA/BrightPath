@@ -39,9 +39,9 @@ abstract class RecordDisclosureGrantDto
 
   RecordDisclosureGrantDto._();
 
-  factory RecordDisclosureGrantDto([
-    void updates(RecordDisclosureGrantDtoBuilder b),
-  ]) = _$RecordDisclosureGrantDto;
+  factory RecordDisclosureGrantDto(
+          [void updates(RecordDisclosureGrantDtoBuilder b)]) =
+      _$RecordDisclosureGrantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordDisclosureGrantDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$RecordDisclosureGrantDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordDisclosureGrantDto,
-    _$RecordDisclosureGrantDto,
+    _$RecordDisclosureGrantDto
   ];
 
   @override
@@ -95,11 +95,9 @@ class _$RecordDisclosureGrantDtoSerializer
     RecordDisclosureGrantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

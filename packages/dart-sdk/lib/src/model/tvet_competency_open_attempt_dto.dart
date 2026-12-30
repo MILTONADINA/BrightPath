@@ -19,10 +19,8 @@ part 'tvet_competency_open_attempt_dto.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyOpenAttemptDto
     implements
-        Built<
-          TvetCompetencyOpenAttemptDto,
-          TvetCompetencyOpenAttemptDtoBuilder
-        > {
+        Built<TvetCompetencyOpenAttemptDto,
+            TvetCompetencyOpenAttemptDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -37,9 +35,9 @@ abstract class TvetCompetencyOpenAttemptDto
 
   TvetCompetencyOpenAttemptDto._();
 
-  factory TvetCompetencyOpenAttemptDto([
-    void updates(TvetCompetencyOpenAttemptDtoBuilder b),
-  ]) = _$TvetCompetencyOpenAttemptDto;
+  factory TvetCompetencyOpenAttemptDto(
+          [void updates(TvetCompetencyOpenAttemptDtoBuilder b)]) =
+      _$TvetCompetencyOpenAttemptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyOpenAttemptDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$TvetCompetencyOpenAttemptDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyOpenAttemptDto,
-    _$TvetCompetencyOpenAttemptDto,
+    _$TvetCompetencyOpenAttemptDto
   ];
 
   @override
@@ -93,11 +91,9 @@ class _$TvetCompetencyOpenAttemptDtoSerializer
     TvetCompetencyOpenAttemptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

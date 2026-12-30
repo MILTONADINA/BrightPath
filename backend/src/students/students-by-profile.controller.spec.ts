@@ -49,10 +49,6 @@ describe('StudentsByProfileController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('forwards only route-authorized roles to all relationship guards', () => {
     const req = mockReq(
       'parent-1',

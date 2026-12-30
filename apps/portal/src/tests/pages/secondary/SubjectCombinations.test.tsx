@@ -79,10 +79,12 @@ describe('SubjectCombinations', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
+  it('fetches all streams for the tenant and shows the empty state when there are no combinations', async () => {
     fetchSubjectCombinations.mockResolvedValue([]);
-    const { container } = wrap(<SubjectCombinations />);
-    expect(container).toBeTruthy();
+    const { findByText, getByRole } = wrap(<SubjectCombinations />);
+    expect(getByRole('heading', { level: 1, name: /Subject Combinations/ })).toBeInTheDocument();
+    expect(await findByText('No subject combinations found')).toBeInTheDocument();
+    expect(fetchSubjectCombinations).toHaveBeenCalledWith('t1', undefined);
   });
 
   it('View Students is disabled with a coming-soon tooltip, not a dead control (R29-04 regression)', async () => {

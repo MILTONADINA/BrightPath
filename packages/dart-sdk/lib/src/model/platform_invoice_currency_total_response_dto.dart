@@ -16,10 +16,8 @@ part 'platform_invoice_currency_total_response_dto.g.dart';
 @BuiltValue()
 abstract class PlatformInvoiceCurrencyTotalResponseDto
     implements
-        Built<
-          PlatformInvoiceCurrencyTotalResponseDto,
-          PlatformInvoiceCurrencyTotalResponseDtoBuilder
-        > {
+        Built<PlatformInvoiceCurrencyTotalResponseDto,
+            PlatformInvoiceCurrencyTotalResponseDtoBuilder> {
   @BuiltValueField(wireName: r'currency')
   String? get currency;
 
@@ -29,9 +27,9 @@ abstract class PlatformInvoiceCurrencyTotalResponseDto
 
   PlatformInvoiceCurrencyTotalResponseDto._();
 
-  factory PlatformInvoiceCurrencyTotalResponseDto([
-    void updates(PlatformInvoiceCurrencyTotalResponseDtoBuilder b),
-  ]) = _$PlatformInvoiceCurrencyTotalResponseDto;
+  factory PlatformInvoiceCurrencyTotalResponseDto(
+          [void updates(PlatformInvoiceCurrencyTotalResponseDtoBuilder b)]) =
+      _$PlatformInvoiceCurrencyTotalResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformInvoiceCurrencyTotalResponseDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$PlatformInvoiceCurrencyTotalResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformInvoiceCurrencyTotalResponseDto,
-    _$PlatformInvoiceCurrencyTotalResponseDto,
+    _$PlatformInvoiceCurrencyTotalResponseDto
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$PlatformInvoiceCurrencyTotalResponseDtoSerializer
     PlatformInvoiceCurrencyTotalResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

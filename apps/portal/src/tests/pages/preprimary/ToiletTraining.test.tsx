@@ -78,9 +78,13 @@ describe('ToiletTraining', () => {
     expect(queryByText('No toilet training logs for this date')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ToiletTraining />);
-    expect(container).toBeTruthy();
+  it('lists the enrolled children to pick from and fetches no logs until a child is chosen', () => {
+    vi.mocked(fetchToiletTrainingLogs).mockClear();
+    const { getByRole } = wrap(<ToiletTraining />);
+    expect(getByRole('heading', { level: 1, name: /Toilet Training Tracker/ })).toBeInTheDocument();
+    expect(getByRole('option', { name: 'Ama K' })).toHaveValue('c1');
+    expect(fetchToiletTrainingLogs).not.toHaveBeenCalled();
+    expect(screen.queryByText('No toilet training logs for this date')).toBeNull();
   });
 
   it('renders logs and stats from the mapped event_type/initiated_by shape', async () => {

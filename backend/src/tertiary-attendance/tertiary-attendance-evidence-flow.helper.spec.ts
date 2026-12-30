@@ -56,7 +56,10 @@ const thrown = (fn: () => unknown) => {
   try {
     fn();
   } catch (e) {
-    return e as { response: { code: string; details?: unknown }; message: string };
+    return e as {
+      response: { code: string; details?: unknown };
+      message: string;
+    };
   }
   throw new Error('did not throw');
 };
@@ -74,7 +77,9 @@ describe('evidence flow helper', () => {
       roles: ['lecturer'],
       roleScope: { tenantWide: true, organizationIds: [] },
     });
-    const bare = evidenceActor({ user: { sub: USER, tenant_id: TENANT } } as never);
+    const bare = evidenceActor({
+      user: { sub: USER, tenant_id: TENANT },
+    } as never);
     expect(bare.roles).toEqual([]);
     expect(bare.roleScope).toEqual({ tenantWide: false, organizationIds: [] });
   });
@@ -87,9 +92,10 @@ describe('evidence flow helper', () => {
     it.each([undefined, '', 'short', 'a'.repeat(129), 'bad key!!!!'])(
       'refuses %p',
       (key) => {
-        expect(thrown(() => requireEvidenceIdempotencyKey(key as never)).response.code).toBe(
-          ErrorCode.VALIDATION_FIELD_REQUIRED,
-        );
+        expect(
+          thrown(() => requireEvidenceIdempotencyKey(key as never)).response
+            .code,
+        ).toBe(ErrorCode.VALIDATION_FIELD_REQUIRED);
       },
     );
   });
@@ -141,7 +147,9 @@ describe('evidence flow helper', () => {
       const a = key(PER_SESSION_THROTTLE, { params: { id: 's1' } });
       expect(a).toMatch(/^[0-9a-f]{64}$/);
       expect(a).not.toBe(key(PER_SESSION_THROTTLE, { params: { id: 's2' } }));
-      expect(a).not.toBe(key(PER_SESSION_THROTTLE, { params: { id: 's1' } }, 'other'));
+      expect(a).not.toBe(
+        key(PER_SESSION_THROTTLE, { params: { id: 's1' } }, 'other'),
+      );
       expect(key(PER_SESSION_THROTTLE, { params: { id: 5 } })).toBe(
         key(PER_SESSION_THROTTLE, {}),
       );
@@ -153,7 +161,9 @@ describe('evidence flow helper', () => {
       expect(key(PER_READER_THROTTLE, { body: { reader_id: 'r1' } })).not.toBe(
         key(PER_READER_THROTTLE, { body: { reader_id: 'r2' } }),
       );
-      expect(key(PER_READER_THROTTLE, {})).toBe(key(PER_READER_THROTTLE, { body: {} }));
+      expect(key(PER_READER_THROTTLE, {})).toBe(
+        key(PER_READER_THROTTLE, { body: {} }),
+      );
     });
   });
 
@@ -189,7 +199,12 @@ describe('evidence flow helper', () => {
       expect(qrChallengeId(scope, 's1', USER, 'intent-1')).toBe(id);
       expect(qrChallengeId(scope, 's1', USER, 'intent-2')).not.toBe(id);
       expect(
-        qrChallengeId({ ...scope, organizationId: OTHER }, 's1', USER, 'intent-1'),
+        qrChallengeId(
+          { ...scope, organizationId: OTHER },
+          's1',
+          USER,
+          'intent-1',
+        ),
       ).not.toBe(id);
     });
 
@@ -211,9 +226,18 @@ describe('evidence flow helper', () => {
       'refuses without an approved lifetime (%p)',
       (ttl) => {
         const e = thrown(() =>
-          buildQrChallenge(scope, 's1', actor(), ctx({ challengeTtlSeconds: ttl }), 'i', 0),
+          buildQrChallenge(
+            scope,
+            's1',
+            actor(),
+            ctx({ challengeTtlSeconds: ttl }),
+            'i',
+            0,
+          ),
         );
-        expect(e.response.code).toBe(ErrorCode.TERTIARY_ATTENDANCE_METHOD_NOT_APPROVED);
+        expect(e.response.code).toBe(
+          ErrorCode.TERTIARY_ATTENDANCE_METHOD_NOT_APPROVED,
+        );
       },
     );
 
@@ -230,7 +254,14 @@ describe('evidence flow helper', () => {
 
     it('refuses an inactive session', () => {
       const e = thrown(() =>
-        buildQrChallenge(scope, 's1', actor(), ctx({ sessionActive: false }), 'i', 0),
+        buildQrChallenge(
+          scope,
+          's1',
+          actor(),
+          ctx({ sessionActive: false }),
+          'i',
+          0,
+        ),
       );
       expect(e.message).toBe('Session is not active');
     });
@@ -254,7 +285,11 @@ describe('evidence flow helper', () => {
     const stored = { signalId: 'sig', receivedAtIso: '2026-01-01T00:00:01Z' };
 
     it('review verdicts map to accepted evidence that never records presence', () => {
-      const review = { outcome: 'review', correctionPreserved: true, risk: true } as never;
+      const review = {
+        outcome: 'review',
+        correctionPreserved: true,
+        risk: true,
+      } as never;
       expect(qrResponseView(stored, review)).toEqual({
         signal_id: 'sig',
         records_presence: false,
@@ -273,12 +308,20 @@ describe('evidence flow helper', () => {
         learnerId: USER,
         idempotencyKey: 'key',
       });
-      const quiet = { outcome: 'review', correctionPreserved: false, risk: false } as never;
+      const quiet = {
+        outcome: 'review',
+        correctionPreserved: false,
+        risk: false,
+      } as never;
       expect(qrResponseWrite(dto, USER, 'key', quiet).riskFlags).toEqual([]);
     });
 
     it('rejected verdicts carry code and reason, preserve no correction', () => {
-      const rejected = { outcome: 'rejected', code: 'X', reason: 'expired' } as never;
+      const rejected = {
+        outcome: 'rejected',
+        code: 'X',
+        reason: 'expired',
+      } as never;
       expect(qrResponseView(stored, rejected)).toMatchObject({
         outcome: 'rejected',
         code: 'X',
@@ -320,7 +363,13 @@ describe('evidence flow helper', () => {
         sessionId: 's1',
         tamperEvident: true,
         signals: [
-          { sequence: 1, cardUid: 'uid', claimedPrincipalId: 'p', sessionId: 's1', challengeId: 'c' },
+          {
+            sequence: 1,
+            cardUid: 'uid',
+            claimedPrincipalId: 'p',
+            sessionId: 's1',
+            challengeId: 'c',
+          },
         ],
       });
     });
@@ -331,7 +380,9 @@ describe('evidence flow helper', () => {
         { readerId: 'rd', sessionId: 's1' } as never,
         {
           code: 'OK',
-          signals: [{ sequence: 1, outcome: 'accepted', reason: null, extra: 'x' }],
+          signals: [
+            { sequence: 1, outcome: 'accepted', reason: null, extra: 'x' },
+          ],
         } as never,
       );
       expect(view).toEqual({

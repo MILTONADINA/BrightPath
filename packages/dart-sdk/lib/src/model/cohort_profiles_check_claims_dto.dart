@@ -18,10 +18,8 @@ part 'cohort_profiles_check_claims_dto.g.dart';
 @BuiltValue()
 abstract class CohortProfilesCheckClaimsDto
     implements
-        Built<
-          CohortProfilesCheckClaimsDto,
-          CohortProfilesCheckClaimsDtoBuilder
-        > {
+        Built<CohortProfilesCheckClaimsDto,
+            CohortProfilesCheckClaimsDtoBuilder> {
   /// Release profile whose latest cells are the reference
   @BuiltValueField(wireName: r'profile_key')
   String get profileKey;
@@ -31,9 +29,9 @@ abstract class CohortProfilesCheckClaimsDto
 
   CohortProfilesCheckClaimsDto._();
 
-  factory CohortProfilesCheckClaimsDto([
-    void updates(CohortProfilesCheckClaimsDtoBuilder b),
-  ]) = _$CohortProfilesCheckClaimsDto;
+  factory CohortProfilesCheckClaimsDto(
+          [void updates(CohortProfilesCheckClaimsDtoBuilder b)]) =
+      _$CohortProfilesCheckClaimsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesCheckClaimsDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$CohortProfilesCheckClaimsDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesCheckClaimsDto,
-    _$CohortProfilesCheckClaimsDto,
+    _$CohortProfilesCheckClaimsDto
   ];
 
   @override
@@ -67,9 +65,8 @@ class _$CohortProfilesCheckClaimsDtoSerializer
     yield r'blocks';
     yield serializers.serialize(
       object.blocks,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CohortProfilesClaimTextBlockDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(CohortProfilesClaimTextBlockDto)]),
     );
   }
 
@@ -79,11 +76,9 @@ class _$CohortProfilesCheckClaimsDtoSerializer
     CohortProfilesCheckClaimsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -108,9 +103,8 @@ class _$CohortProfilesCheckClaimsDtoSerializer
         case r'blocks':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CohortProfilesClaimTextBlockDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CohortProfilesClaimTextBlockDto)]),
           ) as BuiltList<CohortProfilesClaimTextBlockDto>;
           result.blocks.replace(valueDes);
           break;

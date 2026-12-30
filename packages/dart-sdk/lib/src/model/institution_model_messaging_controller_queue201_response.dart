@@ -20,10 +20,8 @@ part 'institution_model_messaging_controller_queue201_response.g.dart';
 @BuiltValue()
 abstract class InstitutionModelMessagingControllerQueue201Response
     implements
-        Built<
-          InstitutionModelMessagingControllerQueue201Response,
-          InstitutionModelMessagingControllerQueue201ResponseBuilder
-        > {
+        Built<InstitutionModelMessagingControllerQueue201Response,
+            InstitutionModelMessagingControllerQueue201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class InstitutionModelMessagingControllerQueue201Response
 
   InstitutionModelMessagingControllerQueue201Response._();
 
-  factory InstitutionModelMessagingControllerQueue201Response([
-    void updates(InstitutionModelMessagingControllerQueue201ResponseBuilder b),
-  ]) = _$InstitutionModelMessagingControllerQueue201Response;
+  factory InstitutionModelMessagingControllerQueue201Response(
+          [void updates(
+              InstitutionModelMessagingControllerQueue201ResponseBuilder b)]) =
+      _$InstitutionModelMessagingControllerQueue201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InstitutionModelMessagingControllerQueue201ResponseBuilder b,
-  ) => b;
+          InstitutionModelMessagingControllerQueue201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InstitutionModelMessagingControllerQueue201Response>
-  get serializer =>
-      _$InstitutionModelMessagingControllerQueue201ResponseSerializer();
+      get serializer =>
+          _$InstitutionModelMessagingControllerQueue201ResponseSerializer();
 }
 
 class _$InstitutionModelMessagingControllerQueue201ResponseSerializer
     implements
         PrimitiveSerializer<
-          InstitutionModelMessagingControllerQueue201Response
-        > {
+            InstitutionModelMessagingControllerQueue201Response> {
   @override
   final Iterable<Type> types = const [
     InstitutionModelMessagingControllerQueue201Response,
-    _$InstitutionModelMessagingControllerQueue201Response,
+    _$InstitutionModelMessagingControllerQueue201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$InstitutionModelMessagingControllerQueue201ResponseSerializer
     InstitutionModelMessagingControllerQueue201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

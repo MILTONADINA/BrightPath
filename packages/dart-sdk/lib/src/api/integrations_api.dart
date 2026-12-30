@@ -16,6 +16,10 @@ import 'package:brightpath_api/src/model/integrations_country_config_controller_
 import 'package:brightpath_api/src/model/integrations_management_controller_get_by_provider200_response.dart';
 import 'package:brightpath_api/src/model/integrations_management_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/integrations_webhooks_controller_create201_response.dart';
+import 'package:brightpath_api/src/model/integrations_webhooks_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/integrations_webhooks_controller_revoke200_response.dart';
+import 'package:brightpath_api/src/model/integrations_webhooks_controller_update200_response.dart';
+import 'package:brightpath_api/src/model/integrations_webhooks_controller_verify201_response.dart';
 import 'package:brightpath_api/src/model/lms_video_provider_controller_profile200_response.dart';
 import 'package:brightpath_api/src/model/lms_video_provider_error_dto.dart';
 import 'package:brightpath_api/src/model/provider_custody_controller_disconnect200_response.dart';
@@ -23,6 +27,8 @@ import 'package:brightpath_api/src/model/provider_custody_controller_start200_re
 import 'package:brightpath_api/src/model/provider_custody_integration_update_dto.dart';
 import 'package:brightpath_api/src/model/provider_custody_o_auth_start_dto.dart';
 import 'package:brightpath_api/src/model/provider_decisions_controller_list_decisions200_response.dart';
+import 'package:brightpath_api/src/model/provider_webhook_delivery_controller_history200_response.dart';
+import 'package:brightpath_api/src/model/provider_webhook_delivery_controller_replay201_response.dart';
 import 'package:brightpath_api/src/model/save_credentials_dto.dart';
 import 'package:brightpath_api/src/model/test_connection_dto.dart';
 import 'package:brightpath_api/src/model/webhook_create_subscription_dto.dart';
@@ -52,7 +58,7 @@ class IntegrationsApi {
   /// Returns a [Future] containing a [Response] with a [IntegrationsControllerSaveCredentials201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IntegrationsControllerSaveCredentials201Response>>
-  integrationsControllerSaveCredentials({
+      integrationsControllerSaveCredentials({
     required SaveCredentialsDto saveCredentialsDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -64,10 +70,16 @@ class IntegrationsApi {
     final _path = r'/api/v1/integrations/credentials';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -79,13 +91,14 @@ class IntegrationsApi {
 
     try {
       const _type = FullType(SaveCredentialsDto);
-      _bodyData = _serializers.serialize(
-        saveCredentialsDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(saveCredentialsDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -110,8 +123,7 @@ class IntegrationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IntegrationsControllerSaveCredentials201Response,
-              ),
+                  IntegrationsControllerSaveCredentials201Response),
             ) as IntegrationsControllerSaveCredentials201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -151,7 +163,7 @@ class IntegrationsApi {
   /// Returns a [Future] containing a [Response] with a [IntegrationsConnectionTestResultDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IntegrationsConnectionTestResultDto>>
-  integrationsControllerTestConnection({
+      integrationsControllerTestConnection({
     required String type,
     required TestConnectionDto testConnectionDto,
     CancelToken? cancelToken,
@@ -162,21 +174,21 @@ class IntegrationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/integrations/test/{type}'.replaceAll(
-      '{'
-      r'type'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        type,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'type' '}',
+        encodeQueryParameter(_serializers, type, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -188,13 +200,14 @@ class IntegrationsApi {
 
     try {
       const _type = FullType(TestConnectionDto);
-      _bodyData = _serializers.serialize(
-        testConnectionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(testConnectionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -218,9 +231,8 @@ class IntegrationsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IntegrationsConnectionTestResultDto,
-              ),
+              specifiedType:
+                  const FullType(IntegrationsConnectionTestResultDto),
             ) as IntegrationsConnectionTestResultDto;
     } catch (error, stackTrace) {
       throw DioException(
@@ -259,7 +271,7 @@ class IntegrationsApi {
   /// Returns a [Future] containing a [Response] with a [IntegrationsCountryConfigControllerCountryConfig200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IntegrationsCountryConfigControllerCountryConfig200Response>>
-  integrationsCountryConfigControllerCountryConfig({
+      integrationsCountryConfigControllerCountryConfig({
     required String tenantId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -269,21 +281,21 @@ class IntegrationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/integrations/country-config/{tenantId}'.replaceAll(
-      '{'
-      r'tenantId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        tenantId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'tenantId' '}',
+        encodeQueryParameter(_serializers, tenantId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -307,8 +319,7 @@ class IntegrationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IntegrationsCountryConfigControllerCountryConfig200Response,
-              ),
+                  IntegrationsCountryConfigControllerCountryConfig200Response),
             ) as IntegrationsCountryConfigControllerCountryConfig200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -321,8 +332,7 @@ class IntegrationsApi {
     }
 
     return Response<
-      IntegrationsCountryConfigControllerCountryConfig200Response
-    >(
+        IntegrationsCountryConfigControllerCountryConfig200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -350,7 +360,7 @@ class IntegrationsApi {
   /// Returns a [Future] containing a [Response] with a [IntegrationsCountryConfigControllerReconciliation200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IntegrationsCountryConfigControllerReconciliation200Response>>
-  integrationsCountryConfigControllerReconciliation({
+      integrationsCountryConfigControllerReconciliation({
     required String tenantId,
     required String provider,
     CancelToken? cancelToken,
@@ -360,33 +370,30 @@ class IntegrationsApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/integrations/country-config/{tenantId}/reconciliation/{provider}'
-        .replaceAll(
-          '{'
-          r'tenantId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            tenantId,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'provider'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            provider,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/integrations/country-config/{tenantId}/reconciliation/{provider}'
+            .replaceAll(
+                '{' r'tenantId' '}',
+                encodeQueryParameter(
+                        _serializers, tenantId, const FullType(String))
+                    .toString())
+            .replaceAll(
+                '{' r'provider' '}',
+                encodeQueryParameter(
+                        _serializers, provider, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -410,8 +417,7 @@ class IntegrationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IntegrationsCountryConfigControllerReconciliation200Response,
-              ),
+                  IntegrationsCountryConfigControllerReconciliation200Response),
             ) as IntegrationsCountryConfigControllerReconciliation200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -424,8 +430,7 @@ class IntegrationsApi {
     }
 
     return Response<
-      IntegrationsCountryConfigControllerReconciliation200Response
-    >(
+        IntegrationsCountryConfigControllerReconciliation200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -452,7 +457,7 @@ class IntegrationsApi {
   /// Returns a [Future] containing a [Response] with a [IntegrationsManagementControllerGetByProvider200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IntegrationsManagementControllerGetByProvider200Response>>
-  integrationsManagementControllerGetByProvider({
+      integrationsManagementControllerGetByProvider({
     required String provider,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -462,21 +467,21 @@ class IntegrationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/integrations/provider/{provider}'.replaceAll(
-      '{'
-      r'provider'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        provider,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'provider' '}',
+        encodeQueryParameter(_serializers, provider, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -500,8 +505,7 @@ class IntegrationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IntegrationsManagementControllerGetByProvider200Response,
-              ),
+                  IntegrationsManagementControllerGetByProvider200Response),
             ) as IntegrationsManagementControllerGetByProvider200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -539,7 +543,7 @@ class IntegrationsApi {
   /// Returns a [Future] containing a [Response] with a [IntegrationsManagementControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IntegrationsManagementControllerList200Response>>
-  integrationsManagementControllerList({
+      integrationsManagementControllerList({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -550,10 +554,16 @@ class IntegrationsApi {
     final _path = r'/api/v1/integrations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -577,8 +587,7 @@ class IntegrationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IntegrationsManagementControllerList200Response,
-              ),
+                  IntegrationsManagementControllerList200Response),
             ) as IntegrationsManagementControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -628,10 +637,16 @@ class IntegrationsApi {
     final _path = r'/api/v1/integrations/google-classroom/sync';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -645,7 +660,10 @@ class IntegrationsApi {
       _bodyData = body;
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -680,10 +698,10 @@ class IntegrationsApi {
   /// Returns a [Future] containing a [Response] with a [IntegrationsManagementControllerGetByProvider200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IntegrationsManagementControllerGetByProvider200Response>>
-  integrationsManagementControllerUpdate({
+      integrationsManagementControllerUpdate({
     required String id,
     required ProviderCustodyIntegrationUpdateDto
-    providerCustodyIntegrationUpdateDto,
+        providerCustodyIntegrationUpdateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -692,17 +710,21 @@ class IntegrationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/integrations/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -714,13 +736,14 @@ class IntegrationsApi {
 
     try {
       const _type = FullType(ProviderCustodyIntegrationUpdateDto);
-      _bodyData = _serializers.serialize(
-        providerCustodyIntegrationUpdateDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(providerCustodyIntegrationUpdateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -745,8 +768,7 @@ class IntegrationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IntegrationsManagementControllerGetByProvider200Response,
-              ),
+                  IntegrationsManagementControllerGetByProvider200Response),
             ) as IntegrationsManagementControllerGetByProvider200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -785,7 +807,7 @@ class IntegrationsApi {
   /// Returns a [Future] containing a [Response] with a [IntegrationsWebhooksControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IntegrationsWebhooksControllerCreate201Response>>
-  integrationsWebhooksControllerCreate({
+      integrationsWebhooksControllerCreate({
     required WebhookCreateSubscriptionDto webhookCreateSubscriptionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -797,10 +819,16 @@ class IntegrationsApi {
     final _path = r'/api/v1/integrations/webhooks';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -812,13 +840,14 @@ class IntegrationsApi {
 
     try {
       const _type = FullType(WebhookCreateSubscriptionDto);
-      _bodyData = _serializers.serialize(
-        webhookCreateSubscriptionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(webhookCreateSubscriptionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -843,8 +872,7 @@ class IntegrationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IntegrationsWebhooksControllerCreate201Response,
-              ),
+                  IntegrationsWebhooksControllerCreate201Response),
             ) as IntegrationsWebhooksControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -882,9 +910,10 @@ class IntegrationsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [IntegrationsWebhooksControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> integrationsWebhooksControllerList({
+  Future<Response<IntegrationsWebhooksControllerList200Response>>
+      integrationsWebhooksControllerList({
     required String organizationId,
     num? limit = 25,
     String? cursor,
@@ -898,10 +927,16 @@ class IntegrationsApi {
     final _path = r'/api/v1/integrations/webhooks';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -910,22 +945,13 @@ class IntegrationsApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -937,7 +963,37 @@ class IntegrationsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    IntegrationsWebhooksControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(IntegrationsWebhooksControllerList200Response),
+            ) as IntegrationsWebhooksControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<IntegrationsWebhooksControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Revoke a webhook; pending deliveries stop before the next attempt
@@ -954,9 +1010,10 @@ class IntegrationsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [IntegrationsWebhooksControllerRevoke200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> integrationsWebhooksControllerRevoke({
+  Future<Response<IntegrationsWebhooksControllerRevoke200Response>>
+      integrationsWebhooksControllerRevoke({
     required String id,
     required String organizationId,
     required String intentId,
@@ -968,17 +1025,21 @@ class IntegrationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/integrations/webhooks/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -987,15 +1048,9 @@ class IntegrationsApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
-      r'intent_id': encodeQueryParameter(
-        _serializers,
-        intentId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
+      r'intent_id':
+          encodeQueryParameter(_serializers, intentId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1007,7 +1062,37 @@ class IntegrationsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    IntegrationsWebhooksControllerRevoke200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  IntegrationsWebhooksControllerRevoke200Response),
+            ) as IntegrationsWebhooksControllerRevoke200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<IntegrationsWebhooksControllerRevoke200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Rotate the signing secret; the new secret is returned once
@@ -1026,7 +1111,7 @@ class IntegrationsApi {
   /// Returns a [Future] containing a [Response] with a [IntegrationsWebhooksControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IntegrationsWebhooksControllerCreate201Response>>
-  integrationsWebhooksControllerRotate({
+      integrationsWebhooksControllerRotate({
     required String id,
     required WebhookIntentDto webhookIntentDto,
     CancelToken? cancelToken,
@@ -1038,21 +1123,21 @@ class IntegrationsApi {
   }) async {
     final _path = r'/api/v1/integrations/webhooks/{id}/rotate-secret'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1064,13 +1149,14 @@ class IntegrationsApi {
 
     try {
       const _type = FullType(WebhookIntentDto);
-      _bodyData = _serializers.serialize(
-        webhookIntentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(webhookIntentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1095,8 +1181,7 @@ class IntegrationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IntegrationsWebhooksControllerCreate201Response,
-              ),
+                  IntegrationsWebhooksControllerCreate201Response),
             ) as IntegrationsWebhooksControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1133,9 +1218,10 @@ class IntegrationsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [IntegrationsWebhooksControllerUpdate200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> integrationsWebhooksControllerUpdate({
+  Future<Response<IntegrationsWebhooksControllerUpdate200Response>>
+      integrationsWebhooksControllerUpdate({
     required String id,
     required WebhookUpdateSubscriptionDto webhookUpdateSubscriptionDto,
     CancelToken? cancelToken,
@@ -1146,17 +1232,21 @@ class IntegrationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/integrations/webhooks/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1168,13 +1258,14 @@ class IntegrationsApi {
 
     try {
       const _type = FullType(WebhookUpdateSubscriptionDto);
-      _bodyData = _serializers.serialize(
-        webhookUpdateSubscriptionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(webhookUpdateSubscriptionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1190,7 +1281,37 @@ class IntegrationsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    IntegrationsWebhooksControllerUpdate200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  IntegrationsWebhooksControllerUpdate200Response),
+            ) as IntegrationsWebhooksControllerUpdate200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<IntegrationsWebhooksControllerUpdate200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Run the destination verification ceremony
@@ -1206,9 +1327,10 @@ class IntegrationsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [IntegrationsWebhooksControllerVerify201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> integrationsWebhooksControllerVerify({
+  Future<Response<IntegrationsWebhooksControllerVerify201Response>>
+      integrationsWebhooksControllerVerify({
     required String id,
     required WebhookIntentDto webhookIntentDto,
     CancelToken? cancelToken,
@@ -1219,17 +1341,21 @@ class IntegrationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/integrations/webhooks/{id}/verify'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1241,13 +1367,14 @@ class IntegrationsApi {
 
     try {
       const _type = FullType(WebhookIntentDto);
-      _bodyData = _serializers.serialize(
-        webhookIntentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(webhookIntentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1263,7 +1390,37 @@ class IntegrationsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    IntegrationsWebhooksControllerVerify201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  IntegrationsWebhooksControllerVerify201Response),
+            ) as IntegrationsWebhooksControllerVerify201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<IntegrationsWebhooksControllerVerify201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Video operation approval status: each operation with present and missing evidence (read-only)
@@ -1281,7 +1438,7 @@ class IntegrationsApi {
   /// Returns a [Future] containing a [Response] with a [LmsVideoProviderControllerProfile200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsVideoProviderControllerProfile200Response>>
-  lmsVideoProviderControllerProfile({
+      lmsVideoProviderControllerProfile({
     String? organizationId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1293,10 +1450,16 @@ class IntegrationsApi {
     final _path = r'/api/v1/integrations/video/profile';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1306,10 +1469,7 @@ class IntegrationsApi {
     final _queryParameters = <String, dynamic>{
       if (organizationId != null)
         r'organization_id': encodeQueryParameter(
-          _serializers,
-          organizationId,
-          const FullType(String),
-        ),
+            _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1329,9 +1489,8 @@ class IntegrationsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsVideoProviderControllerProfile200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsVideoProviderControllerProfile200Response),
             ) as LmsVideoProviderControllerProfile200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1383,10 +1542,16 @@ class IntegrationsApi {
     final _path = r'/api/v1/integrations/oauth/callback';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1394,11 +1559,8 @@ class IntegrationsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'state': encodeQueryParameter(
-        _serializers,
-        state,
-        const FullType(String),
-      ),
+      r'state':
+          encodeQueryParameter(_serializers, state, const FullType(String)),
       r'code': encodeQueryParameter(_serializers, code, const FullType(String)),
     };
 
@@ -1430,7 +1592,7 @@ class IntegrationsApi {
   /// Returns a [Future] containing a [Response] with a [ProviderCustodyControllerDisconnect200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderCustodyControllerDisconnect200Response>>
-  providerCustodyControllerDisconnect({
+      providerCustodyControllerDisconnect({
     required String provider,
     required String idempotencyKey,
     CancelToken? cancelToken,
@@ -1442,15 +1604,9 @@ class IntegrationsApi {
   }) async {
     final _path = r'/api/v1/integrations/oauth/{provider}/disconnect'
         .replaceAll(
-          '{'
-          r'provider'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            provider,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'provider' '}',
+            encodeQueryParameter(_serializers, provider, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1459,7 +1615,11 @@ class IntegrationsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1483,8 +1643,7 @@ class IntegrationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderCustodyControllerDisconnect200Response,
-              ),
+                  ProviderCustodyControllerDisconnect200Response),
             ) as ProviderCustodyControllerDisconnect200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1524,7 +1683,7 @@ class IntegrationsApi {
   /// Returns a [Future] containing a [Response] with a [ProviderCustodyControllerStart200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderCustodyControllerStart200Response>>
-  providerCustodyControllerStart({
+      providerCustodyControllerStart({
     required String provider,
     required ProviderCustodyOAuthStartDto providerCustodyOAuthStartDto,
     CancelToken? cancelToken,
@@ -1535,21 +1694,21 @@ class IntegrationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/integrations/oauth/{provider}/start'.replaceAll(
-      '{'
-      r'provider'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        provider,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'provider' '}',
+        encodeQueryParameter(_serializers, provider, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1561,13 +1720,14 @@ class IntegrationsApi {
 
     try {
       const _type = FullType(ProviderCustodyOAuthStartDto);
-      _bodyData = _serializers.serialize(
-        providerCustodyOAuthStartDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(providerCustodyOAuthStartDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1591,9 +1751,8 @@ class IntegrationsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ProviderCustodyControllerStart200Response,
-              ),
+              specifiedType:
+                  const FullType(ProviderCustodyControllerStart200Response),
             ) as ProviderCustodyControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1633,7 +1792,7 @@ class IntegrationsApi {
   /// Returns a [Future] containing a [Response] with a [ProviderDecisionsControllerListDecisions200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderDecisionsControllerListDecisions200Response>>
-  providerDecisionsControllerListDecisions({
+      providerDecisionsControllerListDecisions({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -1646,10 +1805,16 @@ class IntegrationsApi {
     final _path = r'/api/v1/integrations/decisions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1658,17 +1823,11 @@ class IntegrationsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1689,8 +1848,7 @@ class IntegrationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderDecisionsControllerListDecisions200Response,
-              ),
+                  ProviderDecisionsControllerListDecisions200Response),
             ) as ProviderDecisionsControllerListDecisions200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1729,9 +1887,10 @@ class IntegrationsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProviderWebhookDeliveryControllerHistory200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> providerWebhookDeliveryControllerHistory({
+  Future<Response<ProviderWebhookDeliveryControllerHistory200Response>>
+      providerWebhookDeliveryControllerHistory({
     required String id,
     required String organizationId,
     num? limit = 25,
@@ -1744,17 +1903,21 @@ class IntegrationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/integrations/webhooks/{id}/deliveries'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1763,22 +1926,13 @@ class IntegrationsApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1790,7 +1944,37 @@ class IntegrationsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProviderWebhookDeliveryControllerHistory200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ProviderWebhookDeliveryControllerHistory200Response),
+            ) as ProviderWebhookDeliveryControllerHistory200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProviderWebhookDeliveryControllerHistory200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Re-enqueue up to 100 FAILED deliveries under their original identity
@@ -1806,9 +1990,10 @@ class IntegrationsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProviderWebhookDeliveryControllerReplay201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> providerWebhookDeliveryControllerReplay({
+  Future<Response<ProviderWebhookDeliveryControllerReplay201Response>>
+      providerWebhookDeliveryControllerReplay({
     required String id,
     required WebhookReplayDeliveriesDto webhookReplayDeliveriesDto,
     CancelToken? cancelToken,
@@ -1820,21 +2005,21 @@ class IntegrationsApi {
   }) async {
     final _path = r'/api/v1/integrations/webhooks/{id}/deliveries/replay'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1846,13 +2031,14 @@ class IntegrationsApi {
 
     try {
       const _type = FullType(WebhookReplayDeliveriesDto);
-      _bodyData = _serializers.serialize(
-        webhookReplayDeliveriesDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(webhookReplayDeliveriesDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1868,6 +2054,36 @@ class IntegrationsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProviderWebhookDeliveryControllerReplay201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ProviderWebhookDeliveryControllerReplay201Response),
+            ) as ProviderWebhookDeliveryControllerReplay201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProviderWebhookDeliveryControllerReplay201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

@@ -35,6 +35,7 @@ import {
 import { RecordBoundariesMessageClassService } from './record-boundaries-message-class.service';
 import { RecordBoundariesMessageDirectService } from './record-boundaries-message-direct.service';
 import { RecordBoundariesMessageGroupService } from './record-boundaries-message-group.service';
+import * as MessagesSendSwagger from './record-boundaries-messages-send.controller.swagger';
 
 const OPS = RECORD_BOUNDARY_OPERATIONS;
 const IDEMPOTENCY_HEADER = {
@@ -68,20 +69,13 @@ export class RecordBoundariesMessagesSendController {
   @Post('class')
   @HttpCode(HttpStatus.ACCEPTED)
   @Roles(...recordBoundaryRoles(OPS.MESSAGE_CLASS_SEND))
-  @ApiOperation({
-    summary:
-      'Send a class message to the server-derived current guardian audience (idempotent by intent_id)',
-  })
+  @ApiOperation(MessagesSendSwagger.SEND_CLASS_OPERATION)
   @ApiBody({ type: RecordBoundariesMessageClassSendDto })
   @ApiResponse({ status: 202, type: RecordBoundariesMessageSnapshotDto })
-  @ApiResponse({ status: 400, description: 'Unknown field (for example a recipient list) or invalid value' })
-  @ApiResponse({ status: 404, description: 'RECORD_BOUNDARY.RECORD.NOT_FOUND (non-disclosing)' })
-  @ApiResponse({ status: 409, description: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' })
-  @ApiResponse({
-    status: 422,
-    description:
-      'MESSAGE.AUDIENCE.EMPTY, MESSAGE.AUDIENCE.SIZE_EXCEEDED or MESSAGE.ATTACHMENT.NOT_ACCEPTED',
-  })
+  @ApiResponse(MessagesSendSwagger.SEND_CLASS_BAD_REQUEST)
+  @ApiResponse(MessagesSendSwagger.SEND_CLASS_NOT_FOUND)
+  @ApiResponse(MessagesSendSwagger.SEND_CLASS_CONFLICT)
+  @ApiResponse(MessagesSendSwagger.SEND_CLASS_UNPROCESSABLE)
   sendClass(
     @Req() req: AuthenticatedRequest,
     @Body() dto: RecordBoundariesMessageClassSendDto,
@@ -97,12 +91,10 @@ export class RecordBoundariesMessagesSendController {
   @Post('direct')
   @HttpCode(HttpStatus.ACCEPTED)
   @Roles(...recordBoundaryRoles(OPS.MESSAGE_DIRECT_SEND))
-  @ApiOperation({
-    summary: 'Send a direct in-app message within a current two-party school relationship',
-  })
+  @ApiOperation(MessagesSendSwagger.SEND_DIRECT_OPERATION)
   @ApiBody({ type: RecordBoundariesMessageDirectSendDto })
   @ApiResponse({ status: 202, type: RecordBoundariesMessageSnapshotDto })
-  @ApiResponse({ status: 404, description: 'RECORD_BOUNDARY.RECORD.NOT_FOUND (non-disclosing)' })
+  @ApiResponse(MessagesSendSwagger.SEND_DIRECT_NOT_FOUND)
   @ApiResponse({ status: 422, description: 'MESSAGE.ATTACHMENT.NOT_ACCEPTED' })
   sendDirect(
     @Req() req: AuthenticatedRequest,
@@ -119,7 +111,7 @@ export class RecordBoundariesMessagesSendController {
   @Post('group')
   @HttpCode(HttpStatus.ACCEPTED)
   @Roles(...recordBoundaryRoles(OPS.MESSAGE_GROUP_SEND))
-  @ApiOperation({ summary: 'Send a message to an explicitly managed group (refused: rules undefined)' })
+  @ApiOperation(MessagesSendSwagger.SEND_GROUP_OPERATION)
   @ApiBody({ type: RecordBoundariesMessageGroupSendDto })
   @ApiResponse({ status: 202, type: RecordBoundariesMessageSnapshotDto })
   sendGroup(

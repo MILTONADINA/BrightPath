@@ -62,8 +62,8 @@ const defaultFormData = {
 const programs = [{ id: 'p1', name: 'Electrical Engineering' }];
 
 describe('CompetencyUnitDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(
+  it('renders no dialog content when closed', () => {
+    const { queryByTestId } = wrap(
       <CompetencyUnitDialog
         open={false}
         onOpenChange={vi.fn()}
@@ -74,7 +74,8 @@ describe('CompetencyUnitDialog', () => {
         isPending={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByTestId('dialog')).toBeNull();
+    expect(queryByTestId('dialogtitle')).toBeNull();
   });
 
   it('renders dialog when open', () => {

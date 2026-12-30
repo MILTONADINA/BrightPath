@@ -11,9 +11,7 @@ import {
 } from './testing/release-authority.fixtures';
 
 const ctx: AdmissionContext = {
-  policy: testPolicy([
-    { signer: testSigner('o'), roles: ['ARTIFACT_SIGNER'] },
-  ]),
+  policy: testPolicy([{ signer: testSigner('o'), roles: ['ARTIFACT_SIGNER'] }]),
   policy_digest: sha256Digest('policy'),
   target: TEST_TARGET,
   catalogue_digest: TEST_CATALOGUE_DIGEST,
@@ -25,7 +23,9 @@ const intent = { intent_id: 'i1', request_id: 'r1', actor_ref: 'owner' };
 describe('ReleaseAuthorityAdmissionStore refusals and failures', () => {
   it('refuses an unparseable artifact manifest without writing', async () => {
     const tx = {
-      release_authority_audit: { findUnique: jest.fn().mockResolvedValue(null) },
+      release_authority_audit: {
+        findUnique: jest.fn().mockResolvedValue(null),
+      },
       release_authority_fences: { findUnique: jest.fn() },
       release_authority_manifests: { create: jest.fn() },
     };
@@ -33,10 +33,12 @@ describe('ReleaseAuthorityAdmissionStore refusals and failures', () => {
       $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
     };
     const store = new ReleaseAuthorityAdmissionStore(prisma as never);
-    await expect(store.admitArtifact('not json', ctx, intent)).resolves.toEqual({
-      outcome: 'REFUSED',
-      findings: ['MANIFEST_UNPARSEABLE'],
-    });
+    await expect(store.admitArtifact('not json', ctx, intent)).resolves.toEqual(
+      {
+        outcome: 'REFUSED',
+        findings: ['MANIFEST_UNPARSEABLE'],
+      },
+    );
     expect(tx.release_authority_manifests.create).not.toHaveBeenCalled();
     expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
       isolationLevel: Prisma.TransactionIsolationLevel.Serializable,

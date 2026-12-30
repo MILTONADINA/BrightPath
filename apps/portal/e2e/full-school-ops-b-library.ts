@@ -1,37 +1,54 @@
 import { test, expect } from './auth.fixture';
 import { expectAuthenticatedView } from './authenticated-view';
-import { declareOpsBJourney, isoDay, opsBFixture } from './full-school-ops-b-gate';
+import { declareOpsBJourney, opsBFixture } from './full-school-ops-b-gate';
+import { expectRefused } from './not-proven-refusal';
 
 /**
- * Library (feature 23): the catalogue read, then the circulation desk loan and return of one
- * seeded copy. Fines, loss and appeals are not journeys here: they run under a fine policy the
- * school has not approved (BP-LIBRARY-FINE-ASSESS-001, "no policy is invented"), so the seed has
- * nothing to assess against; see open_questions in the package report.
+ * Library (feature 23): the catalogue read, then the circulation desk loan and return of one seeded copy, as the
+ * seeded school administrator (whose label owns /library, hooks/useCapabilities/roles-admin.ts).
  *
- * The desk tests share the loan the first one records, so they run in order.
- * Copy comes from src/pages/library and src/components/library.
+ * On FIRST_SCHOOL_PORTAL_V1 none of these has a success path, so every journey here is NOT_PROVEN and proves only the
+ * refusal the screen shows in place and the server's answer:
+ *   - feature-23 Release Status: BP-LIBRARY-CATALOGUE-001, BP-LIBRARY-LOAN-001 and BP-LIBRARY-RETURN-001 are each
+ *     "Not listed: disabled (no reachable success path, BP-RELEASE-AC-001)"; FR-005: "its routes, navigation and jobs
+ *     are absent or denied at the server";
+ *   - Screen Requirements: the Catalogue view has a "denied" state, and UX: "a deep link to a disabled operation is
+ *     denied by the server". The server answers every library route 404 LIBRARY_NOT_RELEASED before authentication
+ *     (backend library-release-gate.guard.ts); library-request.ts maps that to each screen's denied state. The third
+ *     staging run found the catalogue showing a generic load error with a retry instead (a portal bug, fixed in
+ *     lib/api/library/catalogue.ts and proven by LibraryCatalogue.test.tsx).
+ * Fines, loss and appeals are not journeys here: they run under a fine policy the school has not approved
+ * (BP-LIBRARY-FINE-ASSESS-001, "no policy is invented").
  */
 const COPY_IDENTIFIER = opsBFixture('E2E_LIBRARY_COPY_IDENTIFIER');
 const BORROWER = opsBFixture('E2E_LIBRARY_BORROWER_ID');
 const TITLE = opsBFixture('E2E_LIBRARY_TITLE');
+const NOT_RELEASED = 'LIBRARY_NOT_RELEASED';
+
+/** The desk renders, shows the library denied state in place and offers no checkout, return or reservation panel. */
+async function expectDeskDenied(page: import('@playwright/test').Page): Promise<void> {
+  await page.goto('/library/desk', { waitUntil: 'domcontentloaded' });
+  await expectAuthenticatedView(page, '/library/desk', /^circulation desk$/i);
+  await expect(page.getByRole('alert').filter({ hasText: 'Access denied' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('region', { name: 'Check out' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Return' })).toHaveCount(0);
+  await expect(page.getByLabel('Copy identifier')).toHaveCount(0);
+}
 
 export function declareLibraryJourneys(): void {
   declareOpsBJourney('library catalogue', { E2E_LIBRARY_TITLE: TITLE }, () =>
     test.describe('school operations B: library catalogue', () => {
-      test('BP-LIBRARY-CATALOGUE-001: the catalogue lists the seeded title with its author, category and availability', async ({
+      test('NOT_PROVEN: BP-LIBRARY-CATALOGUE-001 the catalogue listing the seeded title with its author, category and availability (feature 23 Release Status: "Not listed: disabled (no reachable success path, BP-RELEASE-AC-001)"). Proven here only: the catalogue screen shows its denied state in place (Access denied, no titles table, no retry), and the server answers GET /library/titles 404 LIBRARY_NOT_RELEASED', async ({
         seededAdminPage: page,
       }) => {
         await page.goto('/library/catalogue', { waitUntil: 'domcontentloaded' });
         await expectAuthenticatedView(page, '/library/catalogue', /^library catalogue$/i);
-        const table = page.getByRole('table', { name: 'Library titles' });
-        await expect(table).toBeVisible({ timeout: 15_000 });
-        for (const header of ['Title', 'Author', 'Category', 'Availability']) {
-          await expect(table.getByRole('columnheader', { name: header })).toBeVisible();
-        }
-        const row = table.getByRole('row').filter({ hasText: TITLE });
-        await expect(row.first()).toBeVisible();
-        // Availability is derived from copies and licences, never a mutable counter (FR-008).
-        await expect(row.first().getByRole('cell').nth(3)).not.toHaveText('');
+        await expect(page.getByRole('alert').filter({ hasText: 'Access denied' })).toBeVisible({ timeout: 15_000 });
+        await expect(page.getByText('The catalogue could not be loaded')).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+        await expect(page.getByRole('table', { name: 'Library titles' })).toHaveCount(0);
+        await expect(page.getByText(TITLE)).toHaveCount(0);
+        await expectRefused(page, '/library/titles?limit=25', 404, NOT_RELEASED);
       });
     })
   );
@@ -41,71 +58,21 @@ export function declareLibraryJourneys(): void {
     { E2E_LIBRARY_COPY_IDENTIFIER: COPY_IDENTIFIER, E2E_LIBRARY_BORROWER_ID: BORROWER },
     () =>
       test.describe('school operations B: library circulation desk', () => {
-        test.describe.configure({ mode: 'serial' });
-        let loanReference = '';
-
-        test('BP-LIBRARY-LOAN-001: the librarian checks out one available copy to a borrower; the loan reads back with its due date and the copy is then not available to lend', async ({
+        test('NOT_PROVEN: BP-LIBRARY-LOAN-001 the librarian checking out one available copy to a borrower (feature 23 Release Status: "Not listed: disabled (no reachable success path, BP-RELEASE-AC-001)"). Proven here only: the circulation desk shows the library denied state in place with no checkout panel or copy search, and the server answers the desk copy read 404 LIBRARY_NOT_RELEASED', async ({
           seededAdminPage: page,
         }) => {
-          await page.goto('/library/desk', { waitUntil: 'domcontentloaded' });
-          await expectAuthenticatedView(page, '/library/desk', /^circulation desk$/i);
-
-          const checkout = page.getByRole('region', { name: 'Check out' });
-          await expectCopyFound(page, 'checkout');
-          const due = isoDay(14);
-          await checkout.getByLabel('Borrower reference').fill(BORROWER);
-          await checkout.getByLabel('Due date').fill(due);
-          await checkout.getByRole('button', { name: 'Check out', exact: true }).click();
-
-          const saved = page.getByText('Loan recorded');
-          await expect(saved).toBeVisible({ timeout: 15_000 });
-          const reference = page.getByText(/^Loan reference: /);
-          await expect(reference).toBeVisible();
-          loanReference = ((await reference.textContent()) ?? '').replace('Loan reference: ', '').trim();
-          expect(loanReference).toMatch(/^[0-9a-f-]{36}$/i);
-
-          // The same copy cannot be lent a second time: the desk finds it but will not offer it.
-          await page.reload({ waitUntil: 'domcontentloaded' });
-          const form = page.getByRole('form', { name: 'Find a copy by its identifier for checkout' });
-          await form.getByLabel('Copy identifier').fill(COPY_IDENTIFIER);
-          await form.getByRole('button', { name: 'Find' }).click();
-          await expect(
-            page.getByText(`Copy ${COPY_IDENTIFIER} is not in circulation, so it cannot be checked out.`)
-          ).toBeVisible({ timeout: 15_000 });
+          await expectDeskDenied(page);
+          await expect(page.getByText('Loan recorded')).toHaveCount(0);
+          await expectRefused(page, '/library/copies', 404, NOT_RELEASED);
         });
 
-        test('BP-LIBRARY-RETURN-001: the desk finds the open loan from the copy identifier and records the return; recording it again answers "Already returned" and changes nothing', async ({
+        test('NOT_PROVEN: BP-LIBRARY-RETURN-001 the desk recording a return and answering "Already returned" to a repeat (feature 23 Release Status: "Not listed: disabled (no reachable success path, BP-RELEASE-AC-001)"). Proven here only: the circulation desk shows the library denied state in place with no return panel, and the server answers the desk copy read 404 LIBRARY_NOT_RELEASED', async ({
           seededAdminPage: page,
         }) => {
-          expect(loanReference, 'the loan journey recorded no loan').not.toBe('');
-          await page.goto('/library/desk', { waitUntil: 'domcontentloaded' });
-          await expectAuthenticatedView(page, '/library/desk', /^circulation desk$/i);
-
-          const returns = page.getByRole('region', { name: 'Return' });
-          const form = page.getByRole('form', { name: 'Find a copy by its identifier for return' });
-          await form.getByLabel('Copy identifier').fill(COPY_IDENTIFIER);
-          await form.getByRole('button', { name: 'Find' }).click();
-          await expect(returns.getByLabel('Loan reference')).toHaveValue(loanReference, { timeout: 15_000 });
-
-          await returns.getByRole('button', { name: 'Record return' }).click();
-          await expect(page.getByText('Returned', { exact: true })).toBeVisible({ timeout: 15_000 });
-          await expect(page.getByText(/^Return recorded\./)).toBeVisible();
-          // An overdue or unpaid-fine state never blocks the return and is never shown as lost.
-          await expect(page.getByText(/\blost\b/i)).toHaveCount(0);
-
-          await page.reload({ waitUntil: 'domcontentloaded' });
-          await returns.getByLabel('Loan reference').fill(loanReference);
-          await returns.getByRole('button', { name: 'Record return' }).click();
-          await expect(page.getByText('Already returned').first()).toBeVisible({ timeout: 15_000 });
+          await expectDeskDenied(page);
+          await expect(page.getByRole('button', { name: 'Record return' })).toHaveCount(0);
+          await expectRefused(page, '/library/copies', 404, NOT_RELEASED);
         });
       })
   );
-}
-
-/** Finds the seeded copy at the checkout desk and waits for it to join the choices. */
-async function expectCopyFound(page: import('@playwright/test').Page, purpose: 'checkout'): Promise<void> {
-  const form = page.getByRole('form', { name: `Find a copy by its identifier for ${purpose}` });
-  await form.getByLabel('Copy identifier').fill(COPY_IDENTIFIER);
-  await form.getByRole('button', { name: 'Find' }).click();
-  await expect(page.getByRole('combobox', { name: 'Copy' })).toContainText(COPY_IDENTIFIER, { timeout: 15_000 });
 }

@@ -84,9 +84,9 @@ abstract class RecruitmentOfferViewDto
 
   RecruitmentOfferViewDto._();
 
-  factory RecruitmentOfferViewDto([
-    void updates(RecruitmentOfferViewDtoBuilder b),
-  ]) = _$RecruitmentOfferViewDto;
+  factory RecruitmentOfferViewDto(
+          [void updates(RecruitmentOfferViewDtoBuilder b)]) =
+      _$RecruitmentOfferViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentOfferViewDtoBuilder b) => b;
@@ -101,7 +101,7 @@ class _$RecruitmentOfferViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentOfferViewDto,
-    _$RecruitmentOfferViewDto,
+    _$RecruitmentOfferViewDto
   ];
 
   @override
@@ -203,11 +203,9 @@ class _$RecruitmentOfferViewDtoSerializer
     RecruitmentOfferViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

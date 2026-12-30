@@ -26,10 +26,8 @@ part 'gpa_rule_treatments_response_dto.g.dart';
 @BuiltValue()
 abstract class GpaRuleTreatmentsResponseDto
     implements
-        Built<
-          GpaRuleTreatmentsResponseDto,
-          GpaRuleTreatmentsResponseDtoBuilder
-        > {
+        Built<GpaRuleTreatmentsResponseDto,
+            GpaRuleTreatmentsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'publication_states')
   GpaRuleTreatmentsResponseDtoPublicationStatesEnum get publicationStates;
   // enum publicationStatesEnum {  published,  };
@@ -76,9 +74,9 @@ abstract class GpaRuleTreatmentsResponseDto
 
   GpaRuleTreatmentsResponseDto._();
 
-  factory GpaRuleTreatmentsResponseDto([
-    void updates(GpaRuleTreatmentsResponseDtoBuilder b),
-  ]) = _$GpaRuleTreatmentsResponseDto;
+  factory GpaRuleTreatmentsResponseDto(
+          [void updates(GpaRuleTreatmentsResponseDtoBuilder b)]) =
+      _$GpaRuleTreatmentsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GpaRuleTreatmentsResponseDtoBuilder b) => b;
@@ -93,7 +91,7 @@ class _$GpaRuleTreatmentsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     GpaRuleTreatmentsResponseDto,
-    _$GpaRuleTreatmentsResponseDto,
+    _$GpaRuleTreatmentsResponseDto
   ];
 
   @override
@@ -107,9 +105,8 @@ class _$GpaRuleTreatmentsResponseDtoSerializer
     yield r'publication_states';
     yield serializers.serialize(
       object.publicationStates,
-      specifiedType: const FullType(
-        GpaRuleTreatmentsResponseDtoPublicationStatesEnum,
-      ),
+      specifiedType:
+          const FullType(GpaRuleTreatmentsResponseDtoPublicationStatesEnum),
     );
     yield r'periods';
     yield serializers.serialize(
@@ -119,9 +116,8 @@ class _$GpaRuleTreatmentsResponseDtoSerializer
     yield r'attempted_vs_earned';
     yield serializers.serialize(
       object.attemptedVsEarned,
-      specifiedType: const FullType(
-        GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum,
-      ),
+      specifiedType:
+          const FullType(GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum),
     );
     yield r'transfer';
     yield serializers.serialize(
@@ -156,9 +152,8 @@ class _$GpaRuleTreatmentsResponseDtoSerializer
     yield r'programme_change';
     yield serializers.serialize(
       object.programmeChange,
-      specifiedType: const FullType(
-        GpaRuleTreatmentsResponseDtoProgrammeChangeEnum,
-      ),
+      specifiedType:
+          const FullType(GpaRuleTreatmentsResponseDtoProgrammeChangeEnum),
     );
     yield r'rounding';
     yield serializers.serialize(
@@ -173,11 +168,9 @@ class _$GpaRuleTreatmentsResponseDtoSerializer
     GpaRuleTreatmentsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -196,17 +189,15 @@ class _$GpaRuleTreatmentsResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoPublicationStatesEnum,
-            ),
+                GpaRuleTreatmentsResponseDtoPublicationStatesEnum),
           ) as GpaRuleTreatmentsResponseDtoPublicationStatesEnum;
           result.publicationStates = valueDes;
           break;
         case r'periods':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoPeriodsEnum,
-            ),
+            specifiedType:
+                const FullType(GpaRuleTreatmentsResponseDtoPeriodsEnum),
           ) as GpaRuleTreatmentsResponseDtoPeriodsEnum;
           result.periods = valueDes;
           break;
@@ -214,80 +205,71 @@ class _$GpaRuleTreatmentsResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum,
-            ),
+                GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum),
           ) as GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum;
           result.attemptedVsEarned = valueDes;
           break;
         case r'transfer':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoTransferEnum,
-            ),
+            specifiedType:
+                const FullType(GpaRuleTreatmentsResponseDtoTransferEnum),
           ) as GpaRuleTreatmentsResponseDtoTransferEnum;
           result.transfer = valueDes;
           break;
         case r'failed':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoFailedEnum,
-            ),
+            specifiedType:
+                const FullType(GpaRuleTreatmentsResponseDtoFailedEnum),
           ) as GpaRuleTreatmentsResponseDtoFailedEnum;
           result.failed = valueDes;
           break;
         case r'withdrawn':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoWithdrawnEnum,
-            ),
+            specifiedType:
+                const FullType(GpaRuleTreatmentsResponseDtoWithdrawnEnum),
           ) as GpaRuleTreatmentsResponseDtoWithdrawnEnum;
           result.withdrawn = valueDes;
           break;
         case r'incomplete':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoIncompleteEnum,
-            ),
+            specifiedType:
+                const FullType(GpaRuleTreatmentsResponseDtoIncompleteEnum),
           ) as GpaRuleTreatmentsResponseDtoIncompleteEnum;
           result.incomplete = valueDes;
           break;
         case r'repeats':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoRepeatsEnum,
-            ),
+            specifiedType:
+                const FullType(GpaRuleTreatmentsResponseDtoRepeatsEnum),
           ) as GpaRuleTreatmentsResponseDtoRepeatsEnum;
           result.repeats = valueDes;
           break;
         case r'amnesty':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoAmnestyEnum,
-            ),
+            specifiedType:
+                const FullType(GpaRuleTreatmentsResponseDtoAmnestyEnum),
           ) as GpaRuleTreatmentsResponseDtoAmnestyEnum;
           result.amnesty = valueDes;
           break;
         case r'programme_change':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoProgrammeChangeEnum,
-            ),
+            specifiedType:
+                const FullType(GpaRuleTreatmentsResponseDtoProgrammeChangeEnum),
           ) as GpaRuleTreatmentsResponseDtoProgrammeChangeEnum;
           result.programmeChange = valueDes;
           break;
         case r'rounding':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoRoundingEnum,
-            ),
+            specifiedType:
+                const FullType(GpaRuleTreatmentsResponseDtoRoundingEnum),
           ) as GpaRuleTreatmentsResponseDtoRoundingEnum;
           result.rounding = valueDes;
           break;
@@ -326,17 +308,17 @@ class GpaRuleTreatmentsResponseDtoPublicationStatesEnum extends EnumClass {
       _$gpaRuleTreatmentsResponseDtoPublicationStatesEnum_published;
 
   static Serializer<GpaRuleTreatmentsResponseDtoPublicationStatesEnum>
-  get serializer =>
-      _$gpaRuleTreatmentsResponseDtoPublicationStatesEnumSerializer;
+      get serializer =>
+          _$gpaRuleTreatmentsResponseDtoPublicationStatesEnumSerializer;
 
   const GpaRuleTreatmentsResponseDtoPublicationStatesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<GpaRuleTreatmentsResponseDtoPublicationStatesEnum>
-  get values => _$gpaRuleTreatmentsResponseDtoPublicationStatesEnumValues;
+      get values => _$gpaRuleTreatmentsResponseDtoPublicationStatesEnumValues;
   static GpaRuleTreatmentsResponseDtoPublicationStatesEnum valueOf(
-    String name,
-  ) => _$gpaRuleTreatmentsResponseDtoPublicationStatesEnumValueOf(name);
+          String name) =>
+      _$gpaRuleTreatmentsResponseDtoPublicationStatesEnumValueOf(name);
 }
 
 class GpaRuleTreatmentsResponseDtoPeriodsEnum extends EnumClass {
@@ -361,21 +343,21 @@ class GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum extends EnumClass {
       _$gpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum_earnedCredits;
   @BuiltValueEnumConst(wireName: r'attempted_credits')
   static const GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum
-  attemptedCredits =
+      attemptedCredits =
       _$gpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum_attemptedCredits;
 
   static Serializer<GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum>
-  get serializer =>
-      _$gpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnumSerializer;
+      get serializer =>
+          _$gpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnumSerializer;
 
   const GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum>
-  get values => _$gpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnumValues;
+      get values => _$gpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnumValues;
   static GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum valueOf(
-    String name,
-  ) => _$gpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnumValueOf(name);
+          String name) =>
+      _$gpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnumValueOf(name);
 }
 
 class GpaRuleTreatmentsResponseDtoTransferEnum extends EnumClass {
@@ -438,7 +420,7 @@ class GpaRuleTreatmentsResponseDtoIncompleteEnum extends EnumClass {
       _$gpaRuleTreatmentsResponseDtoIncompleteEnum_exclude;
 
   static Serializer<GpaRuleTreatmentsResponseDtoIncompleteEnum>
-  get serializer => _$gpaRuleTreatmentsResponseDtoIncompleteEnumSerializer;
+      get serializer => _$gpaRuleTreatmentsResponseDtoIncompleteEnumSerializer;
 
   const GpaRuleTreatmentsResponseDtoIncompleteEnum._(String name) : super(name);
 
@@ -489,10 +471,11 @@ class GpaRuleTreatmentsResponseDtoProgrammeChangeEnum extends EnumClass {
       _$gpaRuleTreatmentsResponseDtoProgrammeChangeEnum_carryForward;
 
   static Serializer<GpaRuleTreatmentsResponseDtoProgrammeChangeEnum>
-  get serializer => _$gpaRuleTreatmentsResponseDtoProgrammeChangeEnumSerializer;
+      get serializer =>
+          _$gpaRuleTreatmentsResponseDtoProgrammeChangeEnumSerializer;
 
   const GpaRuleTreatmentsResponseDtoProgrammeChangeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<GpaRuleTreatmentsResponseDtoProgrammeChangeEnum> get values =>
       _$gpaRuleTreatmentsResponseDtoProgrammeChangeEnumValues;

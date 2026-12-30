@@ -129,6 +129,7 @@ export class SettingsController {
   }
 
   @Get('admission-numbers/next')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOperation({ summary: 'Get the next admission number' })
   @ApiResponse({ status: 200, description: 'Next admission number returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

@@ -1,6 +1,13 @@
 import { FinanceSettlementsService } from '../finance-settlements.service';
 import { SETTLEMENT_NAMESPACE } from '../dto/finance-adjustments-settlement.dto';
-import { prismaMock, principal, settlementDto, settlementRow, INVOICE, STUDENT } from './row-fixtures';
+import {
+  prismaMock,
+  principal,
+  settlementDto,
+  settlementRow,
+  INVOICE,
+  STUDENT,
+} from './row-fixtures';
 
 function ready() {
   const prisma = prismaMock();
@@ -18,7 +25,10 @@ describe('FR-021 manual settlement with provenance, separate namespaces and no p
   it('refuses a namespace that does not belong to the kind before any write', async () => {
     const prisma = ready();
     await expect(
-      new FinanceSettlementsService(prisma as never).record(principal(), settlementDto({ reference_namespace: 'bank_reference' })),
+      new FinanceSettlementsService(prisma as never).record(
+        principal(),
+        settlementDto({ reference_namespace: 'bank_reference' }),
+      ),
     ).rejects.toMatchObject({ status: 422 });
     expect(prisma.ledger_settlements.create).not.toHaveBeenCalled();
   });
@@ -27,15 +37,31 @@ describe('FR-021 manual settlement with provenance, separate namespaces and no p
     const prisma = ready();
     prisma.student_guardians.findFirst.mockResolvedValue(null);
     const svc = new FinanceSettlementsService(prisma as never);
-    await expect(svc.record(principal(), settlementDto())).rejects.toMatchObject({ status: 422 });
+    await expect(
+      svc.record(principal(), settlementDto()),
+    ).rejects.toMatchObject({ status: 422 });
     prisma.student_guardians.findFirst.mockResolvedValue({ id: 'g' });
-    prisma.invoices.findFirst.mockResolvedValue({ student_id: STUDENT, currency: 'UGX', status: 'issued' });
-    await expect(svc.record(principal(), settlementDto({ proposed_obligation_id: INVOICE }))).rejects.toMatchObject({ status: 422 });
+    prisma.invoices.findFirst.mockResolvedValue({
+      student_id: STUDENT,
+      currency: 'UGX',
+      status: 'issued',
+    });
+    await expect(
+      svc.record(
+        principal(),
+        settlementDto({ proposed_obligation_id: INVOICE }),
+      ),
+    ).rejects.toMatchObject({ status: 422 });
   });
 
   it('keeps settled value visibly unallocated and exposes no provider field', async () => {
-    const res = await new FinanceSettlementsService(ready() as never).record(principal(), settlementDto());
+    const res = await new FinanceSettlementsService(ready() as never).record(
+      principal(),
+      settlementDto(),
+    );
     expect(res.unallocated).toEqual(res.money);
-    expect(Object.keys(res).some((k) => /provider|gateway|status/.test(k))).toBe(false);
+    expect(
+      Object.keys(res).some((k) => /provider|gateway|status/.test(k)),
+    ).toBe(false);
   });
 });

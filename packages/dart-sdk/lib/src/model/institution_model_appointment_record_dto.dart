@@ -24,10 +24,8 @@ part 'institution_model_appointment_record_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelAppointmentRecordDto
     implements
-        Built<
-          InstitutionModelAppointmentRecordDto,
-          InstitutionModelAppointmentRecordDtoBuilder
-        > {
+        Built<InstitutionModelAppointmentRecordDto,
+            InstitutionModelAppointmentRecordDtoBuilder> {
   /// Leaf school (ADR-006).
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -63,9 +61,9 @@ abstract class InstitutionModelAppointmentRecordDto
 
   InstitutionModelAppointmentRecordDto._();
 
-  factory InstitutionModelAppointmentRecordDto([
-    void updates(InstitutionModelAppointmentRecordDtoBuilder b),
-  ]) = _$InstitutionModelAppointmentRecordDto;
+  factory InstitutionModelAppointmentRecordDto(
+          [void updates(InstitutionModelAppointmentRecordDtoBuilder b)]) =
+      _$InstitutionModelAppointmentRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelAppointmentRecordDtoBuilder b) => b;
@@ -80,7 +78,7 @@ class _$InstitutionModelAppointmentRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelAppointmentRecordDto,
-    _$InstitutionModelAppointmentRecordDto,
+    _$InstitutionModelAppointmentRecordDto
   ];
 
   @override
@@ -104,16 +102,14 @@ class _$InstitutionModelAppointmentRecordDtoSerializer
     yield r'office_code';
     yield serializers.serialize(
       object.officeCode,
-      specifiedType: const FullType(
-        InstitutionModelAppointmentRecordDtoOfficeCodeEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelAppointmentRecordDtoOfficeCodeEnum),
     );
     yield r'unit_kind';
     yield serializers.serialize(
       object.unitKind,
-      specifiedType: const FullType(
-        InstitutionModelAppointmentRecordDtoUnitKindEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelAppointmentRecordDtoUnitKindEnum),
     );
     yield r'unit_version_id';
     yield serializers.serialize(
@@ -152,11 +148,9 @@ class _$InstitutionModelAppointmentRecordDtoSerializer
     InstitutionModelAppointmentRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -189,8 +183,7 @@ class _$InstitutionModelAppointmentRecordDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelAppointmentRecordDtoOfficeCodeEnum,
-            ),
+                InstitutionModelAppointmentRecordDtoOfficeCodeEnum),
           ) as InstitutionModelAppointmentRecordDtoOfficeCodeEnum;
           result.officeCode = valueDes;
           break;
@@ -198,8 +191,7 @@ class _$InstitutionModelAppointmentRecordDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelAppointmentRecordDtoUnitKindEnum,
-            ),
+                InstitutionModelAppointmentRecordDtoUnitKindEnum),
           ) as InstitutionModelAppointmentRecordDtoUnitKindEnum;
           result.unitKind = valueDes;
           break;
@@ -275,29 +267,29 @@ class InstitutionModelAppointmentRecordDtoOfficeCodeEnum extends EnumClass {
       _$institutionModelAppointmentRecordDtoOfficeCodeEnum_DEAN;
   @BuiltValueEnumConst(wireName: r'ASSOCIATE_DEAN')
   static const InstitutionModelAppointmentRecordDtoOfficeCodeEnum
-  ASSOCIATE_DEAN =
+      ASSOCIATE_DEAN =
       _$institutionModelAppointmentRecordDtoOfficeCodeEnum_ASSOCIATE_DEAN;
   @BuiltValueEnumConst(wireName: r'DEPARTMENT_CHAIR')
   static const InstitutionModelAppointmentRecordDtoOfficeCodeEnum
-  DEPARTMENT_CHAIR =
+      DEPARTMENT_CHAIR =
       _$institutionModelAppointmentRecordDtoOfficeCodeEnum_DEPARTMENT_CHAIR;
   @BuiltValueEnumConst(wireName: r'DEPUTY_DEPARTMENT_CHAIR')
   static const InstitutionModelAppointmentRecordDtoOfficeCodeEnum
-  DEPUTY_DEPARTMENT_CHAIR =
+      DEPUTY_DEPARTMENT_CHAIR =
       _$institutionModelAppointmentRecordDtoOfficeCodeEnum_DEPUTY_DEPARTMENT_CHAIR;
 
   static Serializer<InstitutionModelAppointmentRecordDtoOfficeCodeEnum>
-  get serializer =>
-      _$institutionModelAppointmentRecordDtoOfficeCodeEnumSerializer;
+      get serializer =>
+          _$institutionModelAppointmentRecordDtoOfficeCodeEnumSerializer;
 
   const InstitutionModelAppointmentRecordDtoOfficeCodeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelAppointmentRecordDtoOfficeCodeEnum>
-  get values => _$institutionModelAppointmentRecordDtoOfficeCodeEnumValues;
+      get values => _$institutionModelAppointmentRecordDtoOfficeCodeEnumValues;
   static InstitutionModelAppointmentRecordDtoOfficeCodeEnum valueOf(
-    String name,
-  ) => _$institutionModelAppointmentRecordDtoOfficeCodeEnumValueOf(name);
+          String name) =>
+      _$institutionModelAppointmentRecordDtoOfficeCodeEnumValueOf(name);
 }
 
 class InstitutionModelAppointmentRecordDtoUnitKindEnum extends EnumClass {
@@ -309,15 +301,15 @@ class InstitutionModelAppointmentRecordDtoUnitKindEnum extends EnumClass {
       _$institutionModelAppointmentRecordDtoUnitKindEnum_department;
 
   static Serializer<InstitutionModelAppointmentRecordDtoUnitKindEnum>
-  get serializer =>
-      _$institutionModelAppointmentRecordDtoUnitKindEnumSerializer;
+      get serializer =>
+          _$institutionModelAppointmentRecordDtoUnitKindEnumSerializer;
 
   const InstitutionModelAppointmentRecordDtoUnitKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelAppointmentRecordDtoUnitKindEnum>
-  get values => _$institutionModelAppointmentRecordDtoUnitKindEnumValues;
+      get values => _$institutionModelAppointmentRecordDtoUnitKindEnumValues;
   static InstitutionModelAppointmentRecordDtoUnitKindEnum valueOf(
-    String name,
-  ) => _$institutionModelAppointmentRecordDtoUnitKindEnumValueOf(name);
+          String name) =>
+      _$institutionModelAppointmentRecordDtoUnitKindEnumValueOf(name);
 }

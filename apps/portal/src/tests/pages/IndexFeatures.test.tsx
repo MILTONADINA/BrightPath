@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -21,8 +21,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('IndexFeatures', () => {
-  it('renders IndexFeatures without crashing', () => {
-    const { container } = wrap(<IndexFeatures featuresRef={React.createRef<HTMLDivElement>()} featuresVisible />);
-    expect(container).toBeTruthy();
+  it('renders the features section heading and one card heading per feature, attached to the given ref', () => {
+    const ref = React.createRef<HTMLDivElement>();
+    wrap(<IndexFeatures featuresRef={ref} featuresVisible />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Everything you need' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Student & Staff Management', 'Academic Excellence', 'Smart Fee Management',
+      'Advanced Analytics', 'Enterprise Security', 'Works Offline',
+    ]);
+    expect(ref.current).toHaveAttribute('id', 'features');
   });
 });

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Walks every production source outside learner-membership and asserts none names an owned table or operation id.
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import {

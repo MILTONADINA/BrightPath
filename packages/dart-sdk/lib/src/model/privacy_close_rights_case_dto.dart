@@ -31,9 +31,9 @@ abstract class PrivacyCloseRightsCaseDto
 
   PrivacyCloseRightsCaseDto._();
 
-  factory PrivacyCloseRightsCaseDto([
-    void updates(PrivacyCloseRightsCaseDtoBuilder b),
-  ]) = _$PrivacyCloseRightsCaseDto;
+  factory PrivacyCloseRightsCaseDto(
+          [void updates(PrivacyCloseRightsCaseDtoBuilder b)]) =
+      _$PrivacyCloseRightsCaseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyCloseRightsCaseDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$PrivacyCloseRightsCaseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyCloseRightsCaseDto,
-    _$PrivacyCloseRightsCaseDto,
+    _$PrivacyCloseRightsCaseDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$PrivacyCloseRightsCaseDtoSerializer
     PrivacyCloseRightsCaseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

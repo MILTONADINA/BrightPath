@@ -20,10 +20,8 @@ part 'learner_membership_reentry_revalidation_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipReentryRevalidationDto
     implements
-        Built<
-          LearnerMembershipReentryRevalidationDto,
-          LearnerMembershipReentryRevalidationDtoBuilder
-        > {
+        Built<LearnerMembershipReentryRevalidationDto,
+            LearnerMembershipReentryRevalidationDtoBuilder> {
   /// Live learner of this school leaf
   @BuiltValueField(wireName: r'identity')
   LearnerMembershipReentryRevalidationDtoIdentityEnum get identity;
@@ -51,9 +49,9 @@ abstract class LearnerMembershipReentryRevalidationDto
 
   LearnerMembershipReentryRevalidationDto._();
 
-  factory LearnerMembershipReentryRevalidationDto([
-    void updates(LearnerMembershipReentryRevalidationDtoBuilder b),
-  ]) = _$LearnerMembershipReentryRevalidationDto;
+  factory LearnerMembershipReentryRevalidationDto(
+          [void updates(LearnerMembershipReentryRevalidationDtoBuilder b)]) =
+      _$LearnerMembershipReentryRevalidationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipReentryRevalidationDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$LearnerMembershipReentryRevalidationDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipReentryRevalidationDto,
-    _$LearnerMembershipReentryRevalidationDto,
+    _$LearnerMembershipReentryRevalidationDto
   ];
 
   @override
@@ -82,37 +80,32 @@ class _$LearnerMembershipReentryRevalidationDtoSerializer
     yield r'identity';
     yield serializers.serialize(
       object.identity,
-      specifiedType: const FullType(
-        LearnerMembershipReentryRevalidationDtoIdentityEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipReentryRevalidationDtoIdentityEnum),
     );
     yield r'school';
     yield serializers.serialize(
       object.school,
-      specifiedType: const FullType(
-        LearnerMembershipReentryRevalidationDtoSchoolEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipReentryRevalidationDtoSchoolEnum),
     );
     yield r'period';
     yield serializers.serialize(
       object.period,
-      specifiedType: const FullType(
-        LearnerMembershipReentryRevalidationDtoPeriodEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipReentryRevalidationDtoPeriodEnum),
     );
     yield r'capacity';
     yield serializers.serialize(
       object.capacity,
-      specifiedType: const FullType(
-        LearnerMembershipReentryRevalidationDtoCapacityEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipReentryRevalidationDtoCapacityEnum),
     );
     yield r'relationships';
     yield serializers.serialize(
       object.relationships,
       specifiedType: const FullType(
-        LearnerMembershipReentryRevalidationDtoRelationshipsEnum,
-      ),
+          LearnerMembershipReentryRevalidationDtoRelationshipsEnum),
     );
   }
 
@@ -122,11 +115,9 @@ class _$LearnerMembershipReentryRevalidationDtoSerializer
     LearnerMembershipReentryRevalidationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -145,8 +136,7 @@ class _$LearnerMembershipReentryRevalidationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LearnerMembershipReentryRevalidationDtoIdentityEnum,
-            ),
+                LearnerMembershipReentryRevalidationDtoIdentityEnum),
           ) as LearnerMembershipReentryRevalidationDtoIdentityEnum;
           result.identity = valueDes;
           break;
@@ -154,8 +144,7 @@ class _$LearnerMembershipReentryRevalidationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LearnerMembershipReentryRevalidationDtoSchoolEnum,
-            ),
+                LearnerMembershipReentryRevalidationDtoSchoolEnum),
           ) as LearnerMembershipReentryRevalidationDtoSchoolEnum;
           result.school = valueDes;
           break;
@@ -163,8 +152,7 @@ class _$LearnerMembershipReentryRevalidationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LearnerMembershipReentryRevalidationDtoPeriodEnum,
-            ),
+                LearnerMembershipReentryRevalidationDtoPeriodEnum),
           ) as LearnerMembershipReentryRevalidationDtoPeriodEnum;
           result.period = valueDes;
           break;
@@ -172,8 +160,7 @@ class _$LearnerMembershipReentryRevalidationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LearnerMembershipReentryRevalidationDtoCapacityEnum,
-            ),
+                LearnerMembershipReentryRevalidationDtoCapacityEnum),
           ) as LearnerMembershipReentryRevalidationDtoCapacityEnum;
           result.capacity = valueDes;
           break;
@@ -181,8 +168,7 @@ class _$LearnerMembershipReentryRevalidationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LearnerMembershipReentryRevalidationDtoRelationshipsEnum,
-            ),
+                LearnerMembershipReentryRevalidationDtoRelationshipsEnum),
           ) as LearnerMembershipReentryRevalidationDtoRelationshipsEnum;
           result.relationships = valueDes;
           break;
@@ -222,17 +208,17 @@ class LearnerMembershipReentryRevalidationDtoIdentityEnum extends EnumClass {
       _$learnerMembershipReentryRevalidationDtoIdentityEnum_verified;
 
   static Serializer<LearnerMembershipReentryRevalidationDtoIdentityEnum>
-  get serializer =>
-      _$learnerMembershipReentryRevalidationDtoIdentityEnumSerializer;
+      get serializer =>
+          _$learnerMembershipReentryRevalidationDtoIdentityEnumSerializer;
 
   const LearnerMembershipReentryRevalidationDtoIdentityEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipReentryRevalidationDtoIdentityEnum>
-  get values => _$learnerMembershipReentryRevalidationDtoIdentityEnumValues;
+      get values => _$learnerMembershipReentryRevalidationDtoIdentityEnumValues;
   static LearnerMembershipReentryRevalidationDtoIdentityEnum valueOf(
-    String name,
-  ) => _$learnerMembershipReentryRevalidationDtoIdentityEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipReentryRevalidationDtoIdentityEnumValueOf(name);
 }
 
 class LearnerMembershipReentryRevalidationDtoSchoolEnum extends EnumClass {
@@ -242,17 +228,17 @@ class LearnerMembershipReentryRevalidationDtoSchoolEnum extends EnumClass {
       _$learnerMembershipReentryRevalidationDtoSchoolEnum_verified;
 
   static Serializer<LearnerMembershipReentryRevalidationDtoSchoolEnum>
-  get serializer =>
-      _$learnerMembershipReentryRevalidationDtoSchoolEnumSerializer;
+      get serializer =>
+          _$learnerMembershipReentryRevalidationDtoSchoolEnumSerializer;
 
   const LearnerMembershipReentryRevalidationDtoSchoolEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipReentryRevalidationDtoSchoolEnum>
-  get values => _$learnerMembershipReentryRevalidationDtoSchoolEnumValues;
+      get values => _$learnerMembershipReentryRevalidationDtoSchoolEnumValues;
   static LearnerMembershipReentryRevalidationDtoSchoolEnum valueOf(
-    String name,
-  ) => _$learnerMembershipReentryRevalidationDtoSchoolEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipReentryRevalidationDtoSchoolEnumValueOf(name);
 }
 
 class LearnerMembershipReentryRevalidationDtoPeriodEnum extends EnumClass {
@@ -262,17 +248,17 @@ class LearnerMembershipReentryRevalidationDtoPeriodEnum extends EnumClass {
       _$learnerMembershipReentryRevalidationDtoPeriodEnum_verified;
 
   static Serializer<LearnerMembershipReentryRevalidationDtoPeriodEnum>
-  get serializer =>
-      _$learnerMembershipReentryRevalidationDtoPeriodEnumSerializer;
+      get serializer =>
+          _$learnerMembershipReentryRevalidationDtoPeriodEnumSerializer;
 
   const LearnerMembershipReentryRevalidationDtoPeriodEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipReentryRevalidationDtoPeriodEnum>
-  get values => _$learnerMembershipReentryRevalidationDtoPeriodEnumValues;
+      get values => _$learnerMembershipReentryRevalidationDtoPeriodEnumValues;
   static LearnerMembershipReentryRevalidationDtoPeriodEnum valueOf(
-    String name,
-  ) => _$learnerMembershipReentryRevalidationDtoPeriodEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipReentryRevalidationDtoPeriodEnumValueOf(name);
 }
 
 class LearnerMembershipReentryRevalidationDtoCapacityEnum extends EnumClass {
@@ -282,17 +268,17 @@ class LearnerMembershipReentryRevalidationDtoCapacityEnum extends EnumClass {
       _$learnerMembershipReentryRevalidationDtoCapacityEnum_verified;
 
   static Serializer<LearnerMembershipReentryRevalidationDtoCapacityEnum>
-  get serializer =>
-      _$learnerMembershipReentryRevalidationDtoCapacityEnumSerializer;
+      get serializer =>
+          _$learnerMembershipReentryRevalidationDtoCapacityEnumSerializer;
 
   const LearnerMembershipReentryRevalidationDtoCapacityEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipReentryRevalidationDtoCapacityEnum>
-  get values => _$learnerMembershipReentryRevalidationDtoCapacityEnumValues;
+      get values => _$learnerMembershipReentryRevalidationDtoCapacityEnumValues;
   static LearnerMembershipReentryRevalidationDtoCapacityEnum valueOf(
-    String name,
-  ) => _$learnerMembershipReentryRevalidationDtoCapacityEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipReentryRevalidationDtoCapacityEnumValueOf(name);
 }
 
 class LearnerMembershipReentryRevalidationDtoRelationshipsEnum
@@ -300,20 +286,20 @@ class LearnerMembershipReentryRevalidationDtoRelationshipsEnum
   /// No guardian, payer, pickup or consent grant is copied; relationships are re-established through feature 21
   @BuiltValueEnumConst(wireName: r'not_inherited')
   static const LearnerMembershipReentryRevalidationDtoRelationshipsEnum
-  notInherited =
+      notInherited =
       _$learnerMembershipReentryRevalidationDtoRelationshipsEnum_notInherited;
 
   static Serializer<LearnerMembershipReentryRevalidationDtoRelationshipsEnum>
-  get serializer =>
-      _$learnerMembershipReentryRevalidationDtoRelationshipsEnumSerializer;
+      get serializer =>
+          _$learnerMembershipReentryRevalidationDtoRelationshipsEnumSerializer;
 
   const LearnerMembershipReentryRevalidationDtoRelationshipsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipReentryRevalidationDtoRelationshipsEnum>
-  get values =>
-      _$learnerMembershipReentryRevalidationDtoRelationshipsEnumValues;
+      get values =>
+          _$learnerMembershipReentryRevalidationDtoRelationshipsEnumValues;
   static LearnerMembershipReentryRevalidationDtoRelationshipsEnum valueOf(
-    String name,
-  ) => _$learnerMembershipReentryRevalidationDtoRelationshipsEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipReentryRevalidationDtoRelationshipsEnumValueOf(name);
 }

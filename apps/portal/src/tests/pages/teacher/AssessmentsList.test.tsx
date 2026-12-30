@@ -70,11 +70,6 @@ const sampleAssessment: Assessment = {
 };
 
 describe('AssessmentsList', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssessmentsList {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders empty state when no assessments', () => {
     const { getByText } = wrap(<AssessmentsList {...defaultProps} />);
     expect(getByText('No assessments created yet')).toBeTruthy();

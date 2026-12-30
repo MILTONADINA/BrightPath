@@ -44,9 +44,9 @@ abstract class AdminCostMetricsResponseDto
 
   AdminCostMetricsResponseDto._();
 
-  factory AdminCostMetricsResponseDto([
-    void updates(AdminCostMetricsResponseDtoBuilder b),
-  ]) = _$AdminCostMetricsResponseDto;
+  factory AdminCostMetricsResponseDto(
+          [void updates(AdminCostMetricsResponseDtoBuilder b)]) =
+      _$AdminCostMetricsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdminCostMetricsResponseDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$AdminCostMetricsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdminCostMetricsResponseDto,
-    _$AdminCostMetricsResponseDto,
+    _$AdminCostMetricsResponseDto
   ];
 
   @override
@@ -110,11 +110,9 @@ class _$AdminCostMetricsResponseDtoSerializer
     AdminCostMetricsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

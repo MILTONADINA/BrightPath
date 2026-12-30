@@ -232,15 +232,20 @@ describe('FR-005 the governing profile is derived on the server', () => {
       ],
     });
     await expect(
-      new ProfileAdmissionPolicy(asPrisma(prisma), ACTIVE, () => NOW)
-        .assertForActor(TENANT, ACTOR, 'offline.preload'),
+      new ProfileAdmissionPolicy(
+        asPrisma(prisma),
+        ACTIVE,
+        () => NOW,
+      ).assertForActor(TENANT, ACTOR, 'offline.preload'),
     ).rejects.toBeInstanceOf(DomainException);
   });
 });
 
 describe('FR-003 every offline-recovery route fails closed with the typed outcome', () => {
   it('denies every operation under FIRST_SCHOOL_PORTAL_V1 without any read', async () => {
-    expect(OFFLINE_RECOVERY_POLICY_INPUT.profileId).toBe(FIRST_SCHOOL_PORTAL_V1);
+    expect(OFFLINE_RECOVERY_POLICY_INPUT.profileId).toBe(
+      FIRST_SCHOOL_PORTAL_V1,
+    );
     for (const operation of OFFLINE_RECOVERY_OPERATIONS) {
       const prisma = prismaDouble();
       const guard = guardFor(prisma);
@@ -356,7 +361,12 @@ describe('FR-006 boundary statement and operator read', () => {
 
   it('pages admitted tuples at most 100 per page and marks superseded cohorts stale', () => {
     expect(
-      pageOfflineRecoveryAdmissions(OFFLINE_RECOVERY_POLICY_INPUT, 500, undefined, NOW),
+      pageOfflineRecoveryAdmissions(
+        OFFLINE_RECOVERY_POLICY_INPUT,
+        500,
+        undefined,
+        NOW,
+      ),
     ).toEqual({ data: [], next_cursor: null });
     const page = pageOfflineRecoveryAdmissions(
       { ...ACTIVE, cohorts: [{ ...COHORT, supersededAt: NOW }] },

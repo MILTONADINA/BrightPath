@@ -24,6 +24,7 @@ import {
 } from '../common/graph-provider-money-messages-identity-policy-helper';
 import { FinanceProviderGate } from './finance-provider-decision-gate.helper';
 import { verifiedMerchantBindings } from './merchant-binding.spec-helper';
+import { emptyObligationHeadroomTables } from '../common/testing/empty-obligation-headroom.spec-helper';
 
 jest.mock('axios');
 const mockedAxios = axios as jest.Mocked<typeof axios>;
@@ -63,6 +64,7 @@ const decision = (operation: string) => ({
 
 function buildPrisma(decisions: Record<string, unknown>[]) {
   const prisma: any = {
+    ...emptyObligationHeadroomTables(),
     profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
     tenants: {
       findUnique: jest
@@ -127,7 +129,12 @@ function buildPrisma(decisions: Record<string, unknown>[]) {
         ]);
       }
       return Promise.resolve([
-        { status: 'pending', total_amount: '1000.00', amount_paid: '0.00' },
+        {
+          status: 'pending',
+          total_amount: '1000.00',
+          amount_paid: '0.00',
+          organization_id: 'school-1',
+        },
       ]);
     }),
     user_roles: { findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]) },

@@ -34,10 +34,8 @@ part 'institution_model_thank_you_message_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelThankYouMessageDto
     implements
-        Built<
-          InstitutionModelThankYouMessageDto,
-          InstitutionModelThankYouMessageDtoBuilder
-        > {
+        Built<InstitutionModelThankYouMessageDto,
+            InstitutionModelThankYouMessageDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -99,9 +97,9 @@ abstract class InstitutionModelThankYouMessageDto
 
   InstitutionModelThankYouMessageDto._();
 
-  factory InstitutionModelThankYouMessageDto([
-    void updates(InstitutionModelThankYouMessageDtoBuilder b),
-  ]) = _$InstitutionModelThankYouMessageDto;
+  factory InstitutionModelThankYouMessageDto(
+          [void updates(InstitutionModelThankYouMessageDtoBuilder b)]) =
+      _$InstitutionModelThankYouMessageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelThankYouMessageDtoBuilder b) => b;
@@ -116,7 +114,7 @@ class _$InstitutionModelThankYouMessageDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelThankYouMessageDto,
-    _$InstitutionModelThankYouMessageDto,
+    _$InstitutionModelThankYouMessageDto
   ];
 
   @override
@@ -175,9 +173,8 @@ class _$InstitutionModelThankYouMessageDtoSerializer
     yield r'delivery_mode';
     yield serializers.serialize(
       object.deliveryMode,
-      specifiedType: const FullType(
-        InstitutionModelThankYouMessageDtoDeliveryModeEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelThankYouMessageDtoDeliveryModeEnum),
     );
     yield r'claims_provider_confirmation';
     yield serializers.serialize(
@@ -187,9 +184,8 @@ class _$InstitutionModelThankYouMessageDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        InstitutionModelThankYouMessageDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelThankYouMessageDtoStatusEnum),
     );
     yield r'refusal';
     yield object.refusal == null
@@ -240,11 +236,9 @@ class _$InstitutionModelThankYouMessageDtoSerializer
     InstitutionModelThankYouMessageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -326,8 +320,7 @@ class _$InstitutionModelThankYouMessageDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelThankYouMessageDtoDeliveryModeEnum,
-            ),
+                InstitutionModelThankYouMessageDtoDeliveryModeEnum),
           ) as InstitutionModelThankYouMessageDtoDeliveryModeEnum;
           result.deliveryMode = valueDes;
           break;
@@ -341,9 +334,8 @@ class _$InstitutionModelThankYouMessageDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelThankYouMessageDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelThankYouMessageDtoStatusEnum),
           ) as InstitutionModelThankYouMessageDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -434,21 +426,21 @@ class InstitutionModelThankYouMessageDtoDeliveryModeEnum extends EnumClass {
       _$institutionModelThankYouMessageDtoDeliveryModeEnum_provider;
   @BuiltValueEnumConst(wireName: r'manual_receipt')
   static const InstitutionModelThankYouMessageDtoDeliveryModeEnum
-  manualReceipt =
+      manualReceipt =
       _$institutionModelThankYouMessageDtoDeliveryModeEnum_manualReceipt;
 
   static Serializer<InstitutionModelThankYouMessageDtoDeliveryModeEnum>
-  get serializer =>
-      _$institutionModelThankYouMessageDtoDeliveryModeEnumSerializer;
+      get serializer =>
+          _$institutionModelThankYouMessageDtoDeliveryModeEnumSerializer;
 
   const InstitutionModelThankYouMessageDtoDeliveryModeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelThankYouMessageDtoDeliveryModeEnum>
-  get values => _$institutionModelThankYouMessageDtoDeliveryModeEnumValues;
+      get values => _$institutionModelThankYouMessageDtoDeliveryModeEnumValues;
   static InstitutionModelThankYouMessageDtoDeliveryModeEnum valueOf(
-    String name,
-  ) => _$institutionModelThankYouMessageDtoDeliveryModeEnumValueOf(name);
+          String name) =>
+      _$institutionModelThankYouMessageDtoDeliveryModeEnumValueOf(name);
 }
 
 class InstitutionModelThankYouMessageDtoStatusEnum extends EnumClass {
@@ -466,10 +458,11 @@ class InstitutionModelThankYouMessageDtoStatusEnum extends EnumClass {
       _$institutionModelThankYouMessageDtoStatusEnum_recordedManual;
 
   static Serializer<InstitutionModelThankYouMessageDtoStatusEnum>
-  get serializer => _$institutionModelThankYouMessageDtoStatusEnumSerializer;
+      get serializer =>
+          _$institutionModelThankYouMessageDtoStatusEnumSerializer;
 
   const InstitutionModelThankYouMessageDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelThankYouMessageDtoStatusEnum> get values =>
       _$institutionModelThankYouMessageDtoStatusEnumValues;

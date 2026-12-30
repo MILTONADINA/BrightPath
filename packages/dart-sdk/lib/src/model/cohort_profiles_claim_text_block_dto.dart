@@ -17,10 +17,8 @@ part 'cohort_profiles_claim_text_block_dto.g.dart';
 @BuiltValue()
 abstract class CohortProfilesClaimTextBlockDto
     implements
-        Built<
-          CohortProfilesClaimTextBlockDto,
-          CohortProfilesClaimTextBlockDtoBuilder
-        > {
+        Built<CohortProfilesClaimTextBlockDto,
+            CohortProfilesClaimTextBlockDtoBuilder> {
   @BuiltValueField(wireName: r'surface')
   CohortProfilesClaimTextBlockDtoSurfaceEnum get surface;
   // enum surfaceEnum {  marketing,  pricing,  privacy,  terms,  in_product,  };
@@ -31,9 +29,9 @@ abstract class CohortProfilesClaimTextBlockDto
 
   CohortProfilesClaimTextBlockDto._();
 
-  factory CohortProfilesClaimTextBlockDto([
-    void updates(CohortProfilesClaimTextBlockDtoBuilder b),
-  ]) = _$CohortProfilesClaimTextBlockDto;
+  factory CohortProfilesClaimTextBlockDto(
+          [void updates(CohortProfilesClaimTextBlockDtoBuilder b)]) =
+      _$CohortProfilesClaimTextBlockDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesClaimTextBlockDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$CohortProfilesClaimTextBlockDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesClaimTextBlockDto,
-    _$CohortProfilesClaimTextBlockDto,
+    _$CohortProfilesClaimTextBlockDto
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$CohortProfilesClaimTextBlockDtoSerializer
     CohortProfilesClaimTextBlockDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,9 +95,8 @@ class _$CohortProfilesClaimTextBlockDtoSerializer
         case r'surface':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesClaimTextBlockDtoSurfaceEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesClaimTextBlockDtoSurfaceEnum),
           ) as CohortProfilesClaimTextBlockDtoSurfaceEnum;
           result.surface = valueDes;
           break;
@@ -159,7 +154,7 @@ class CohortProfilesClaimTextBlockDtoSurfaceEnum extends EnumClass {
       _$cohortProfilesClaimTextBlockDtoSurfaceEnum_inProduct;
 
   static Serializer<CohortProfilesClaimTextBlockDtoSurfaceEnum>
-  get serializer => _$cohortProfilesClaimTextBlockDtoSurfaceEnumSerializer;
+      get serializer => _$cohortProfilesClaimTextBlockDtoSurfaceEnumSerializer;
 
   const CohortProfilesClaimTextBlockDtoSurfaceEnum._(String name) : super(name);
 

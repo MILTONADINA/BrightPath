@@ -4,12 +4,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { refuseDerivedRow } from '../common/academic-derived-row.helper';
 import { withFeeCatalogLock } from '../finance/fee-catalog-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   assertScopeCoversOrganization,
-  organizationRecordScopeWhere,
+  requiredOrganizationRecordScopeWhere,
+  scopeCoversOrganization,
 } from '../common/organization-scope.helper';
 
 type GradeOrganizationInput =
@@ -47,11 +49,20 @@ export async function updateGradeLevelWithFeeGuard(
 ) {
   if (args.requestedOrganization === undefined) {
     return prisma.$transaction(async (tx) => {
+      const held = await tx.grade_levels.findFirst({
+        where: {
+          id: args.id,
+          tenant_id: args.tenantId,
+          ...requiredOrganizationRecordScopeWhere(args.scope),
+        },
+        select: { source_record: true },
+      });
+      refuseDerivedRow(held?.source_record);
       const changed = await tx.grade_levels.updateMany({
         where: {
           id: args.id,
           tenant_id: args.tenantId,
-          ...organizationRecordScopeWhere(args.scope),
+          ...requiredOrganizationRecordScopeWhere(args.scope),
         },
         data: args.data,
       });
@@ -71,14 +82,24 @@ export async function updateGradeLevelWithFeeGuard(
     args.tenantId,
     async (tx) => {
       const current = await tx.grade_levels.findFirst({
-        where: { id: args.id, tenant_id: args.tenantId },
-        select: { id: true, organization_id: true },
+        where: {
+          id: args.id,
+          tenant_id: args.tenantId,
+          ...requiredOrganizationRecordScopeWhere(args.scope),
+        },
+        select: { id: true, organization_id: true, source_record: true },
       });
-      if (!current) throw new NotFoundException('Grade level not found');
+      if (
+        !current ||
+        !scopeCoversOrganization(args.scope, current.organization_id)
+      ) {
+        throw new NotFoundException('Grade level not found');
+      }
+      refuseDerivedRow(current.source_record);
       assertScopeCoversOrganization(
         args.scope,
-        current.organization_id,
-        'the grade-level school',
+        args.requestedOrganization,
+        'the target grade-level school',
       );
       if (args.requestedOrganization !== null) {
         const target = await tx.organizations.findFirst({
@@ -89,11 +110,6 @@ export async function updateGradeLevelWithFeeGuard(
           select: { id: true },
         });
         if (!target) throw new NotFoundException('Organization not found');
-        assertScopeCoversOrganization(
-          args.scope,
-          args.requestedOrganization,
-          'the target grade-level school',
-        );
       }
       if (current.organization_id !== args.requestedOrganization) {
         const dependants = await tx.fee_structures.count({

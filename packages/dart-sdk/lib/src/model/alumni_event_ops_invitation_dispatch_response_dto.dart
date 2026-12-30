@@ -23,10 +23,8 @@ part 'alumni_event_ops_invitation_dispatch_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventOpsInvitationDispatchResponseDto
     implements
-        Built<
-          AlumniEventOpsInvitationDispatchResponseDto,
-          AlumniEventOpsInvitationDispatchResponseDtoBuilder
-        > {
+        Built<AlumniEventOpsInvitationDispatchResponseDto,
+            AlumniEventOpsInvitationDispatchResponseDtoBuilder> {
   @BuiltValueField(wireName: r'publication_id')
   String get publicationId;
 
@@ -59,9 +57,10 @@ abstract class AlumniEventOpsInvitationDispatchResponseDto
 
   AlumniEventOpsInvitationDispatchResponseDto._();
 
-  factory AlumniEventOpsInvitationDispatchResponseDto([
-    void updates(AlumniEventOpsInvitationDispatchResponseDtoBuilder b),
-  ]) = _$AlumniEventOpsInvitationDispatchResponseDto;
+  factory AlumniEventOpsInvitationDispatchResponseDto(
+          [void updates(
+              AlumniEventOpsInvitationDispatchResponseDtoBuilder b)]) =
+      _$AlumniEventOpsInvitationDispatchResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventOpsInvitationDispatchResponseDtoBuilder b) =>
@@ -69,7 +68,8 @@ abstract class AlumniEventOpsInvitationDispatchResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniEventOpsInvitationDispatchResponseDto>
-  get serializer => _$AlumniEventOpsInvitationDispatchResponseDtoSerializer();
+      get serializer =>
+          _$AlumniEventOpsInvitationDispatchResponseDtoSerializer();
 }
 
 class _$AlumniEventOpsInvitationDispatchResponseDtoSerializer
@@ -78,7 +78,7 @@ class _$AlumniEventOpsInvitationDispatchResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventOpsInvitationDispatchResponseDto,
-    _$AlumniEventOpsInvitationDispatchResponseDto,
+    _$AlumniEventOpsInvitationDispatchResponseDto
   ];
 
   @override
@@ -130,8 +130,7 @@ class _$AlumniEventOpsInvitationDispatchResponseDtoSerializer
         : serializers.serialize(
             object.denialCode,
             specifiedType: const FullType.nullable(
-              AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum,
-            ),
+                AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum),
           );
   }
 
@@ -141,11 +140,9 @@ class _$AlumniEventOpsInvitationDispatchResponseDtoSerializer
     AlumniEventOpsInvitationDispatchResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -213,8 +210,7 @@ class _$AlumniEventOpsInvitationDispatchResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum,
-            ),
+                AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum),
           ) as AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum?;
           if (valueDes == null) continue;
           result.denialCode = valueDes;
@@ -253,20 +249,20 @@ class AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum
   /// Registered refusal code of the denied invitations; null when none is denied
   @BuiltValueEnumConst(wireName: r'ALUMNI.CONSENT.MISSING')
   static const AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum
-  aLUMNIPeriodCONSENTPeriodMISSING =
+      aLUMNIPeriodCONSENTPeriodMISSING =
       _$alumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum_aLUMNIPeriodCONSENTPeriodMISSING;
 
   static Serializer<AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum>
-  get serializer =>
-      _$alumniEventOpsInvitationDispatchResponseDtoDenialCodeEnumSerializer;
+      get serializer =>
+          _$alumniEventOpsInvitationDispatchResponseDtoDenialCodeEnumSerializer;
 
   const AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum>
-  get values =>
-      _$alumniEventOpsInvitationDispatchResponseDtoDenialCodeEnumValues;
+      get values =>
+          _$alumniEventOpsInvitationDispatchResponseDtoDenialCodeEnumValues;
   static AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum valueOf(
-    String name,
-  ) => _$alumniEventOpsInvitationDispatchResponseDtoDenialCodeEnumValueOf(name);
+          String name) =>
+      _$alumniEventOpsInvitationDispatchResponseDtoDenialCodeEnumValueOf(name);
 }

@@ -38,8 +38,7 @@ export interface ExternalEffectRequest {
 
 /** What the provider adapter answered. REJECTED means "provably not performed". */
 export type EffectDispatchOutcome =
-  | { kind: 'SUCCEEDED'; providerRef?: string }
-  | { kind: 'REJECTED' };
+  { kind: 'SUCCEEDED'; providerRef?: string } | { kind: 'REJECTED' };
 
 /** Authenticated provider status lookup by effect identity. */
 export type EffectStatusProbe = (effectId: string) => Promise<{
@@ -113,7 +112,10 @@ async function loadExisting(db: Db, req: ExternalEffectRequest) {
     where: scopeWhere(req),
     select: { intent_id: true, operation: true, state: true },
   });
-  if (row && (row.intent_id !== req.intentId || row.operation !== req.operation)) {
+  if (
+    row &&
+    (row.intent_id !== req.intentId || row.operation !== req.operation)
+  ) {
     // One effect identity belongs to exactly one intent and operation.
     throw new DomainException(
       ErrorCode.AUDIT_EFFECT_IDENTITY_CONFLICT,
@@ -173,15 +175,23 @@ export async function runExternalEffectOnce(
     // Response lost or timed out: the effect may have happened. Keep the
     // original identity, mark it INDETERMINATE, and never relabel it.
     await transition(db, req, ['PENDING'], 'INDETERMINATE').catch(() => {
-      logger.error(`Pre-attempt left PENDING for reconciliation (${req.operation})`);
+      logger.error(
+        `Pre-attempt left PENDING for reconciliation (${req.operation})`,
+      );
     });
     return { effectId: req.effectId, state: 'INDETERMINATE', initiated: true };
   }
-  const to: PreAttemptState = outcome.kind === 'SUCCEEDED' ? 'SUCCEEDED' : 'FAILED';
-  const providerRef = outcome.kind === 'SUCCEEDED' ? outcome.providerRef : undefined;
-  const recorded = await transition(db, req, ['PENDING'], to, providerRef).catch(
-    () => false,
-  );
+  const to: PreAttemptState =
+    outcome.kind === 'SUCCEEDED' ? 'SUCCEEDED' : 'FAILED';
+  const providerRef =
+    outcome.kind === 'SUCCEEDED' ? outcome.providerRef : undefined;
+  const recorded = await transition(
+    db,
+    req,
+    ['PENDING'],
+    to,
+    providerRef,
+  ).catch(() => false);
   // The effect concluded but its outcome fact did not commit: report
   // INDETERMINATE ("being confirmed"), not success and not rollback.
   return {

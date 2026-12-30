@@ -1,4 +1,7 @@
-import { ForbiddenException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
+import { execFileSync } from 'node:child_process';
+import { asPrisma } from '../common/testing/in-memory-where';
+import { assertNamedSchoolsGranted } from './role-grants/school-capability-scope.helper';
 import {
   NO_SCHOOL_NAMED,
   ROUTE_ADMISSION_OPERATION,
@@ -62,7 +65,9 @@ function requestWith(
 
 describe('FR-008 authorization snapshot (authorization-snapshot.helper)', () => {
   it('builds one deeply frozen snapshot from live rows only', () => {
-    const snapshot = snapshotFor([{ role: 'admin', organization_id: SCHOOL_A }]);
+    const snapshot = snapshotFor([
+      { role: 'admin', organization_id: SCHOOL_A },
+    ]);
 
     expect(Object.isFrozen(snapshot)).toBe(true);
     expect(Object.isFrozen(snapshot.authority)).toBe(true);
@@ -182,9 +187,12 @@ describe('FR-008 authorization snapshot (authorization-snapshot.helper)', () => 
   });
 
   it('records the named targets without treating them as grants', () => {
-    const snapshot = snapshotFor([{ role: 'admin', organization_id: SCHOOL_A }], {
-      named: [SCHOOL_B],
-    });
+    const snapshot = snapshotFor(
+      [{ role: 'admin', organization_id: SCHOOL_A }],
+      {
+        named: [SCHOOL_B],
+      },
+    );
     expect(snapshot.target.namedOrganizationIds).toEqual([SCHOOL_B]);
     expect(
       snapshot.authority.grants.some((g) => g.organizationId === SCHOOL_B),
@@ -214,9 +222,12 @@ describe('FR-009 revocation and named-school enforcement', () => {
 
   it('denies a named foreign school under explicit tenant predicates and logs opaquely', async () => {
     const prisma = prismaWith([{ id: SCHOOL_B }]);
-    const snapshot = snapshotFor([{ role: 'admin', organization_id: SCHOOL_A }], {
-      named: [SCHOOL_B],
-    });
+    const snapshot = snapshotFor(
+      [{ role: 'admin', organization_id: SCHOOL_A }],
+      {
+        named: [SCHOOL_B],
+      },
+    );
     await expect(
       assertSnapshotCoversNamedOrganizations(
         prisma as never,
@@ -224,7 +235,7 @@ describe('FR-009 revocation and named-school enforcement', () => {
         NOW,
         logger,
       ),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(NotFoundException);
     expect(prisma.organizations.findMany).toHaveBeenCalledWith({
       where: { id: { in: [SCHOOL_B] }, tenant_id: 'tenant-1' },
       select: { id: true },
@@ -236,8 +247,8 @@ describe('FR-009 revocation and named-school enforcement', () => {
     expect(logged).toContain(opaqueRef('user-1'));
   });
 
-  it('skips the DB entirely when every named school is covered', async () => {
-    const prisma = prismaWith([]);
+  it('proves tenant ownership even when every named school is covered', async () => {
+    const prisma = prismaWith([{ id: SCHOOL_B }]);
     const snapshot = snapshotFor([{ role: 'admin', organization_id: null }], {
       named: [SCHOOL_B],
     });
@@ -249,14 +260,21 @@ describe('FR-009 revocation and named-school enforcement', () => {
         logger,
       ),
     ).resolves.toBeUndefined();
-    expect(prisma.organizations.findMany).not.toHaveBeenCalled();
+    expect(prisma.organizations.findMany).toHaveBeenCalledWith({
+      where: { id: { in: [SCHOOL_B] }, tenant_id: 'tenant-1' },
+      select: { id: true },
+      take: 1,
+    });
   });
 
-  it('ignores a named id that is not an organization or school of this tenant', async () => {
+  it('hides a named id that is not an organization or school of this tenant', async () => {
     const prisma = prismaWith([], []);
-    const snapshot = snapshotFor([{ role: 'admin', organization_id: SCHOOL_A }], {
-      named: [SCHOOL_B],
-    });
+    const snapshot = snapshotFor(
+      [{ role: 'admin', organization_id: SCHOOL_A }],
+      {
+        named: [SCHOOL_B],
+      },
+    );
     await expect(
       assertSnapshotCoversNamedOrganizations(
         prisma as never,
@@ -264,7 +282,7 @@ describe('FR-009 revocation and named-school enforcement', () => {
         NOW,
         logger,
       ),
-    ).resolves.toBeUndefined();
+    ).rejects.toThrow(NotFoundException);
     expect(prisma.schools.findMany).toHaveBeenCalledWith({
       where: { id: { in: [SCHOOL_B] }, tenant_id: 'tenant-1' },
       select: { id: true, organization_id: true },
@@ -275,7 +293,10 @@ describe('FR-009 revocation and named-school enforcement', () => {
   it('maps a named school to its organization and refuses an ambiguous one', async () => {
     await expect(
       resolveNamedOrganizations(
-        prismaWith([], [{ id: 'school-row', organization_id: SCHOOL_B }]) as never,
+        prismaWith(
+          [],
+          [{ id: 'school-row', organization_id: SCHOOL_B }],
+        ) as never,
         'tenant-1',
         ['school-row'],
       ),
@@ -286,8 +307,170 @@ describe('FR-009 revocation and named-school enforcement', () => {
         'tenant-1',
         ['school-row'],
       ),
-    ).rejects.toThrow('no unambiguous organization scope');
+    ).rejects.toThrow('School not found');
   });
+});
+
+describe('SEC-069 UUID casing after PostgreSQL round trips', () => {
+  const own = 'abcdefab-cdef-4abc-8def-abcdefabcdef';
+  const sibling = 'bcdefabc-defa-4bcd-8efa-bcdefabcdefa';
+  const profile = 'cdefabcd-efab-4cde-8fab-cdefabcdefab';
+  const siblingProfile = 'defabcde-fabc-4def-8abc-defabcdefabc';
+  const foreign = 'efabcdef-abcd-4efa-8bcd-efabcdefabcd';
+  const missing = 'fabcdefa-bcde-4fab-8cde-fabcdefabcde';
+  const tenant = '10000000-0000-4000-8000-000000000001';
+  const forms = [
+    (id: string) => id,
+    (id: string) => id.toUpperCase(),
+    (id: string) =>
+      id.replace(/[a-f]/g, (c, i: number) => (i % 2 ? c.toUpperCase() : c)),
+  ];
+  type DbRow = { id: string; organization_id: string | null };
+  let reads: Record<string, DbRow[]>;
+  beforeAll(() => {
+    // Query actual UUID columns, not string-equality mocks. Cache each single-id
+    // SQL result so both guards see PostgreSQL's canonical lowercase output.
+    reads = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [
+          '-e',
+          `
+      const { PGlite } = require('@electric-sql/pglite');
+      (async () => { const db = new PGlite();
+        try {
+          const [own, sibling, profile, siblingProfile, foreign, missing, tenant, ids] = JSON.parse(process.argv[1]);
+          await db.exec('CREATE TABLE organizations (id uuid, tenant_id uuid); CREATE TABLE schools (id uuid, tenant_id uuid, organization_id uuid)');
+          await db.query('INSERT INTO organizations VALUES ($1, $3), ($2, $3), ($4, $5)', [own, sibling, tenant, foreign, missing]);
+          await db.query('INSERT INTO schools VALUES ($1, $3, $4), ($2, $3, $5), ($6, $7, $6)', [profile, siblingProfile, tenant, own, sibling, foreign, missing]);
+          const reads = {};
+          for (const table of ['organizations', 'schools']) {
+            for (const id of ids) {
+              reads[table + ':' + id] = (await db.query('SELECT * FROM ' + table + ' WHERE id = $1::uuid AND tenant_id = $2::uuid', [id, tenant])).rows;
+            }
+          }
+          console.log(JSON.stringify(reads));
+        } finally { await db.close(); }
+      })().catch(error => { console.error(error); process.exitCode = 1; });
+    `,
+          JSON.stringify([
+            own,
+            sibling,
+            profile,
+            siblingProfile,
+            foreign,
+            missing,
+            tenant,
+            [own, sibling, profile, siblingProfile, foreign, missing].flatMap(
+              (id) => forms.map((form) => form(id)),
+            ),
+          ]),
+        ],
+        { encoding: 'utf8', timeout: 60000 },
+      ),
+    );
+  }, 60000);
+  const reader = (table: string) => ({
+    findMany: jest.fn(
+      async ({
+        where,
+        take,
+      }: {
+        where: { id: { in: string[] }; tenant_id: string };
+        take: number;
+      }) => {
+        expect(where.tenant_id).toBe(tenant);
+        return where.id.in
+          .flatMap((id) => {
+            const result = reads[table + ':' + id];
+            if (!result) throw new Error('Unexpected UUID lookup');
+            return result;
+          })
+          .slice(0, take);
+      },
+    ),
+  });
+  it.each(
+    forms.flatMap((form, index) => [
+      {
+        casing: ['lower', 'upper', 'mixed'][index],
+        kind: 'organization',
+        id: form(own),
+        denied: form(sibling),
+        form,
+      },
+      {
+        casing: ['lower', 'upper', 'mixed'][index],
+        kind: 'profile',
+        id: form(profile),
+        denied: form(siblingProfile),
+        form,
+      },
+    ]),
+  )(
+    '$casing $kind accepts only the authorized caller in both guards',
+    async ({ id, denied, form }) => {
+      const prisma = asPrisma({
+        organizations: reader('organizations'),
+        schools: reader('schools'),
+      });
+      const logger = { warn: jest.fn() };
+      const checks = [
+        (target: string, granted: string) =>
+          assertSnapshotCoversNamedOrganizations(
+            prisma,
+            snapshotFor([{ role: 'admin', organization_id: granted }], {
+              tenantId: tenant,
+              named: [target],
+            }),
+            NOW,
+            logger,
+          ),
+        (target: string, granted: string) =>
+          assertNamedSchoolsGranted(
+            prisma,
+            { query: { schoolId: target } },
+            {
+              tenantId: tenant,
+              principalId: 'user-1',
+              grantedSchools: [granted],
+              relationshipAuthorizedParams: [],
+            },
+            logger,
+          ),
+      ];
+      for (const check of checks) {
+        await expect(check(id, own)).resolves.toBeUndefined();
+        await expect(check(id, sibling)).rejects.toThrow(
+          new NotFoundException('School not found'),
+        );
+        for (const target of [denied, form(foreign), form(missing)]) {
+          await expect(check(target, own)).rejects.toThrow(
+            new NotFoundException('School not found'),
+          );
+        }
+      }
+      await expect(
+        resolveNamedOrganizations(prisma, tenant, [
+          own,
+          own.toUpperCase(),
+          profile,
+          profile.toUpperCase(),
+        ]),
+      ).resolves.toEqual([own]);
+      await expect(
+        assertSnapshotCoversNamedOrganizations(
+          prisma,
+          snapshotFor([{ role: 'admin', organization_id: own }], {
+            tenantId: tenant,
+            named: [id, denied],
+          }),
+          NOW,
+          logger,
+        ),
+      ).rejects.toThrow(new NotFoundException('School not found'));
+    },
+  );
 });
 
 describe('request target extraction (spoof detection only)', () => {
@@ -351,15 +534,21 @@ describe('request target extraction (spoof detection only)', () => {
       crossTenantTargetProven(undefined, [APP_ROLES.PLATFORM_ADMIN], globalRow),
     ).toBe(true);
     expect(
-      crossTenantTargetProven('tenant-1', [APP_ROLES.PLATFORM_ADMIN], globalRow),
+      crossTenantTargetProven(
+        'tenant-1',
+        [APP_ROLES.PLATFORM_ADMIN],
+        globalRow,
+      ),
     ).toBe(false);
     expect(
       crossTenantTargetProven(undefined, [APP_ROLES.ADMIN], globalRow),
     ).toBe(false);
     expect(
-      crossTenantTargetProven(undefined, [APP_ROLES.PLATFORM_ADMIN], [
-        { role: 'platform_admin', organization_id: SCHOOL_A },
-      ]),
+      crossTenantTargetProven(
+        undefined,
+        [APP_ROLES.PLATFORM_ADMIN],
+        [{ role: 'platform_admin', organization_id: SCHOOL_A }],
+      ),
     ).toBe(false);
   });
 

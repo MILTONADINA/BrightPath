@@ -8,10 +8,7 @@ import { recognizeSettlementInTx } from './provider-settlement.helper';
 type Tx = Prisma.TransactionClient;
 
 export type EvidenceVerification =
-  | 'verified'
-  | 'account_mismatch'
-  | 'amount_mismatch'
-  | 'unmatched_intent';
+  'verified' | 'account_mismatch' | 'amount_mismatch' | 'unmatched_intent';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EXACT = /^(0|[1-9]\d{0,12})\.\d{2}$/;
@@ -33,14 +30,17 @@ export function classifyEvidence(
   admission: ProviderOperationAdmission,
   intent: IntentForEvidence | null,
 ): EvidenceVerification {
-  if (event.account_ref !== admission.merchant_account_ref) return 'account_mismatch';
+  if (event.account_ref !== admission.merchant_account_ref)
+    return 'account_mismatch';
   if (!intent) return 'unmatched_intent';
   if (event.status !== 'succeeded') return 'verified';
   const amountOk =
     event.amount !== null &&
     EXACT.test(event.amount) &&
     new Prisma.Decimal(event.amount).equals(intent.reserved_amount);
-  return amountOk && event.currency === intent.currency ? 'verified' : 'amount_mismatch';
+  return amountOk && event.currency === intent.currency
+    ? 'verified'
+    : 'amount_mismatch';
 }
 
 /** Find the intent an event names: same tenant, school, operation and account. */
@@ -59,6 +59,36 @@ export function findIntentForEvent(
       catalogue_operation_id: admission.catalogue_operation_id,
       provider_account_ref: admission.merchant_account_ref,
       effect_id: event.merchant_reference,
+    },
+  });
+}
+
+/**
+ * INV-MONEY-027 / IFE-11: a provider event id re-delivered with different
+ * bytes disputes every intent either delivery names (the one the recorded
+ * evidence attached to and the one the new bytes point at), scoped to the
+ * admitted tenant and school. It never settles anything.
+ */
+export async function markReplayConflict(
+  tx: Tx,
+  admission: ProviderOperationAdmission,
+  priorIntentId: string | null,
+  intent: IntentForEvidence | null,
+): Promise<void> {
+  const ids = [...new Set([priorIntentId, intent?.id ?? null])].filter(
+    (id): id is string => id !== null,
+  );
+  if (ids.length === 0) return;
+  await tx.provider_intents.updateMany({
+    where: {
+      id: { in: ids },
+      tenant_id: admission.tenant_id,
+      organization_id: admission.organization_id,
+    },
+    data: {
+      evidence_conflict: 'contradictory_evidence',
+      version: { increment: 1 },
+      updated_at: new Date(),
     },
   });
 }
@@ -140,7 +170,11 @@ export async function applyEvidence(
       state: 'indeterminate',
       evidence_conflict: null,
     },
-    data: { state: 'failed', version: { increment: 1 }, updated_at: new Date() },
+    data: {
+      state: 'failed',
+      version: { increment: 1 },
+      updated_at: new Date(),
+    },
   });
   if (failed.count === 1) {
     await writeProviderAudit(tx, {

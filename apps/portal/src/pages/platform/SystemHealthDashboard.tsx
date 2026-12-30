@@ -58,7 +58,7 @@ export default function SystemHealthDashboard() {
   // Group latest metrics by type
   const latestMetrics = metricsList.reduce((acc, metric) => {
     if (!acc[metric.metric_type] || new Date(metric.recorded_at) > new Date(acc[metric.metric_type].recorded_at)) {
-      acc[metric.metric_type] = metric;
+      return { ...acc, [metric.metric_type]: metric };
     }
     return acc;
   }, {} as Record<string, typeof metricsList[0]>);

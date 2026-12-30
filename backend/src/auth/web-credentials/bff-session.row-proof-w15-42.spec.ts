@@ -10,6 +10,7 @@ import { BffSessionStore } from '../bff-session.store';
 import { BffSessionAuthenticator } from '../bff-session-authenticator';
 import { BffHttpPolicy } from '../bff-http-policy.helper';
 import { issueSession } from '../bff-web-session.response';
+import { BffSubjectReference } from '../bff-subject-reference.helper';
 import { isPastSessionBoundary } from './bff-session-policy';
 import { assertBearerSessionLiveBeforeScope } from './bearer-pre-scope-revocation.helper';
 import { buildWebCredentialsInventory } from './web-credentials-inventory';
@@ -45,7 +46,13 @@ describe('BP-BLUEPRINT-0112-001 FR-002 browser credential custody', () => {
         headers[name] = value;
       },
     };
-    const runtime = { idleMs: 3_600_000, policy };
+    const runtime = {
+      idleMs: 3_600_000,
+      policy,
+      subjectReference: BffSubjectReference.fromEnv({
+        BFF_SUBJECT_REFERENCE_KEY: randomBytes(32).toString('base64url'),
+      }),
+    };
     const status = issueSession(
       runtime as never,
       {
@@ -62,8 +69,14 @@ describe('BP-BLUEPRINT-0112-001 FR-002 browser credential custody', () => {
       NOW_MS,
     );
 
-    // The browser receives only the principal summary and a CSRF value.
-    expect(Object.keys(status).sort()).toEqual(['csrfToken', 'principal']);
+    // ADR-007 §7: the browser receives only the subject reference and a
+    // CSRF value (the principal summary moved to the stage-two status read).
+    expect(Object.keys(status).sort()).toEqual([
+      'csrfToken',
+      'subjectReference',
+    ]);
+    expect(JSON.stringify(status)).not.toContain(USER);
+    expect(JSON.stringify(status)).not.toContain(TENANT);
     expect(JSON.stringify(status)).not.toMatch(
       /access_token|refresh_token|provider_token|eyJ[A-Za-z0-9_-]+\./,
     );

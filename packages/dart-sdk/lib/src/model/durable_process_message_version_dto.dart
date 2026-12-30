@@ -24,10 +24,8 @@ part 'durable_process_message_version_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessMessageVersionDto
     implements
-        Built<
-          DurableProcessMessageVersionDto,
-          DurableProcessMessageVersionDtoBuilder
-        > {
+        Built<DurableProcessMessageVersionDto,
+            DurableProcessMessageVersionDtoBuilder> {
   @BuiltValueField(wireName: r'message_id')
   String get messageId;
 
@@ -61,9 +59,9 @@ abstract class DurableProcessMessageVersionDto
 
   DurableProcessMessageVersionDto._();
 
-  factory DurableProcessMessageVersionDto([
-    void updates(DurableProcessMessageVersionDtoBuilder b),
-  ]) = _$DurableProcessMessageVersionDto;
+  factory DurableProcessMessageVersionDto(
+          [void updates(DurableProcessMessageVersionDtoBuilder b)]) =
+      _$DurableProcessMessageVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessMessageVersionDtoBuilder b) => b;
@@ -78,7 +76,7 @@ class _$DurableProcessMessageVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessMessageVersionDto,
-    _$DurableProcessMessageVersionDto,
+    _$DurableProcessMessageVersionDto
   ];
 
   @override
@@ -144,11 +142,9 @@ class _$DurableProcessMessageVersionDtoSerializer
     DurableProcessMessageVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -180,9 +176,8 @@ class _$DurableProcessMessageVersionDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessMessageVersionDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(DurableProcessMessageVersionDtoKindEnum),
           ) as DurableProcessMessageVersionDtoKindEnum;
           result.kind = valueDes;
           break;

@@ -16,10 +16,8 @@ part 'tertiary_allocate_identifier_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAllocateIdentifierDto
     implements
-        Built<
-          TertiaryAllocateIdentifierDto,
-          TertiaryAllocateIdentifierDtoBuilder
-        > {
+        Built<TertiaryAllocateIdentifierDto,
+            TertiaryAllocateIdentifierDtoBuilder> {
   /// School (organization) leaf
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -30,9 +28,9 @@ abstract class TertiaryAllocateIdentifierDto
 
   TertiaryAllocateIdentifierDto._();
 
-  factory TertiaryAllocateIdentifierDto([
-    void updates(TertiaryAllocateIdentifierDtoBuilder b),
-  ]) = _$TertiaryAllocateIdentifierDto;
+  factory TertiaryAllocateIdentifierDto(
+          [void updates(TertiaryAllocateIdentifierDtoBuilder b)]) =
+      _$TertiaryAllocateIdentifierDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAllocateIdentifierDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$TertiaryAllocateIdentifierDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAllocateIdentifierDto,
-    _$TertiaryAllocateIdentifierDto,
+    _$TertiaryAllocateIdentifierDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$TertiaryAllocateIdentifierDtoSerializer
     TertiaryAllocateIdentifierDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

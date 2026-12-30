@@ -28,9 +28,9 @@ abstract class LmsDiscussionTopicPageDto
 
   LmsDiscussionTopicPageDto._();
 
-  factory LmsDiscussionTopicPageDto([
-    void updates(LmsDiscussionTopicPageDtoBuilder b),
-  ]) = _$LmsDiscussionTopicPageDto;
+  factory LmsDiscussionTopicPageDto(
+          [void updates(LmsDiscussionTopicPageDtoBuilder b)]) =
+      _$LmsDiscussionTopicPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionTopicPageDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$LmsDiscussionTopicPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionTopicPageDto,
-    _$LmsDiscussionTopicPageDto,
+    _$LmsDiscussionTopicPageDto
   ];
 
   @override
@@ -59,18 +59,16 @@ class _$LmsDiscussionTopicPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsDiscussionTopicItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LmsDiscussionTopicItemDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
         ? null
         : serializers.serialize(
             object.nextCursor,
-            specifiedType: const FullType.nullable(
-              LmsDiscussionKeysetCursorDto,
-            ),
+            specifiedType:
+                const FullType.nullable(LmsDiscussionKeysetCursorDto),
           );
   }
 
@@ -80,11 +78,9 @@ class _$LmsDiscussionTopicPageDtoSerializer
     LmsDiscussionTopicPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,18 +98,16 @@ class _$LmsDiscussionTopicPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsDiscussionTopicItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsDiscussionTopicItemDto)]),
           ) as BuiltList<LmsDiscussionTopicItemDto>;
           result.items.replace(valueDes);
           break;
         case r'next_cursor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              LmsDiscussionKeysetCursorDto,
-            ),
+            specifiedType:
+                const FullType.nullable(LmsDiscussionKeysetCursorDto),
           ) as LmsDiscussionKeysetCursorDto?;
           if (valueDes == null) continue;
           result.nextCursor.replace(valueDes);

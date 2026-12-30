@@ -32,9 +32,9 @@ abstract class ApproveDisclosurePolicyDto
 
   ApproveDisclosurePolicyDto._();
 
-  factory ApproveDisclosurePolicyDto([
-    void updates(ApproveDisclosurePolicyDtoBuilder b),
-  ]) = _$ApproveDisclosurePolicyDto;
+  factory ApproveDisclosurePolicyDto(
+          [void updates(ApproveDisclosurePolicyDtoBuilder b)]) =
+      _$ApproveDisclosurePolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApproveDisclosurePolicyDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$ApproveDisclosurePolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApproveDisclosurePolicyDto,
-    _$ApproveDisclosurePolicyDto,
+    _$ApproveDisclosurePolicyDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$ApproveDisclosurePolicyDtoSerializer
     ApproveDisclosurePolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

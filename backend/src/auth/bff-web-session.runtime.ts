@@ -12,9 +12,12 @@ import { BffProviderExchange } from './bff-provider-exchange.helper';
 import { BffSessionAuthenticator } from './bff-session-authenticator';
 import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
 import { compareBffSessionPolicy } from './web-credentials/bff-session-policy';
+import { BffSubjectReference } from './bff-subject-reference.helper';
+import { providerInternalTransport } from './provider-internal-transport.helper';
+import { NativeOnlineProviderRevoker } from './native-provider-revocation-helper';
 
 /** Injection token. Its value is null whenever BFF_WEB_SESSION_ENABLED is off. */
-export const BFF_WEB_SESSION_RUNTIME = 'BFF_WEB_SESSION_RUNTIME';
+export { BFF_WEB_SESSION_RUNTIME } from './bff-web-session.token';
 
 /** Owner-supplied attempt windows (not configured by bff-config). */
 const LOGIN_ATTEMPT_MS = 60_000;
@@ -26,6 +29,12 @@ export interface BffWebSessionRuntime {
   readonly authenticator: BffSessionAuthenticator;
   readonly lifecycle: BffSessionLifecycle;
   readonly idleMs: number;
+  /**
+   * ADR-007 §7 subject reference, keyed from server-only configuration
+   * (BFF_SUBJECT_REFERENCE_KEY). A missing or short key does not stop boot:
+   * it refuses sign-in and refresh, and no key is ever generated here.
+   */
+  readonly subjectReference: BffSubjectReference;
 }
 
 type Env = Record<string, string | undefined>;
@@ -39,7 +48,10 @@ export function createBffWebSessionRuntime(
   config: BffConfig,
   env: Env,
   db: Pick<PrismaService, '$queryRaw'>,
-  strategy: Pick<SupabaseStrategy, 'validateProviderAccessToken'>,
+  strategy: Pick<
+    SupabaseStrategy,
+    'validateProviderAccessToken' | 'applyBrowserSupportElevation'
+  >,
 ): BffWebSessionRuntime | null {
   if (!config.enabled) return null;
   if (!config.lifetime || !config.keys) {
@@ -78,16 +90,36 @@ export function createBffWebSessionRuntime(
       ),
   );
   const provider = wrapConfig(
-    ['SUPABASE_URL', 'SUPABASE_ANON_KEY'],
+    [
+      'SUPABASE_URL',
+      'SUPABASE_ANON_KEY',
+      'SUPABASE_INTERNAL_URL',
+      'AUTH_CEREMONY_HASH_KEY',
+    ],
     () =>
       new BffProviderExchange(
         env.SUPABASE_URL ?? '',
         env.SUPABASE_ANON_KEY ?? '',
         PROVIDER_TIMEOUT_MS,
+        providerInternalTransport(env),
       ),
   );
-  const store = new BffSessionStore(db, crypto);
-  const authenticator = new BffSessionAuthenticator(store, strategy);
+  const revoker = new NativeOnlineProviderRevoker(
+    env.SUPABASE_URL ?? '',
+    env.SUPABASE_ANON_KEY ?? '',
+    providerInternalTransport(env),
+  );
+  const store = new BffSessionStore(db, crypto, (accessToken, userId) =>
+    revoker.revoke(accessToken, userId),
+  );
+  const authenticator = new BffSessionAuthenticator(
+    store,
+    strategy,
+    (principal, id, request) =>
+      request
+        ? strategy.applyBrowserSupportElevation(principal, id, request)
+        : Promise.resolve(principal),
+  );
   const idleMs = lifetime.idleSeconds * 1000;
   const lifecycle = new BffSessionLifecycle(
     db,
@@ -102,7 +134,8 @@ export function createBffWebSessionRuntime(
       refreshAttemptMs: REFRESH_ATTEMPT_MS,
     },
   );
-  return { policy, authenticator, lifecycle, idleMs };
+  const subjectReference = BffSubjectReference.fromEnv(env);
+  return { policy, authenticator, lifecycle, idleMs, subjectReference };
 }
 
 function wrapConfig<T>(variables: string[], build: () => T): T {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../domain/asset_release_admission.dart';
 import '../models/asset_scan_intent.dart';

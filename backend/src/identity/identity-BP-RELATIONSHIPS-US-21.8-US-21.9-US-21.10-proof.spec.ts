@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -141,6 +142,7 @@ function store() {
       learner_relationship_versions: table(d.learner_relationship_versions),
       learner_relationship_outbox: table(d.learner_relationship_outbox),
       invoices: table(d.invoices),
+      ...auditFactsFake(),
       audit_logs: {
         ...table(d.audit_logs),
         create: async (a: { data: Row }) => {

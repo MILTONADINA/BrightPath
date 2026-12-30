@@ -104,9 +104,11 @@ describe('ClassComparisonCard', () => {
     wire.refetch.mockClear();
   });
 
-  it('renders ClassComparisonCard without crashing', () => {
-    const { container } = wrap(<ClassComparisonCard />);
-    expect(container).toBeTruthy();
+  it('shows only the spinner while comparisons load, with no empty-data claim', () => {
+    const { getByTestId, queryByText } = wrap(<ClassComparisonCard />);
+    expect(getByTestId('loadingspinner')).toBeTruthy();
+    expect(queryByText('No data available for comparison')).toBeNull();
+    expect(queryByText('Form 4 East')).toBeNull();
   });
 
   it('REGRESSION: renders the class NAME the endpoint actually sends', () => {

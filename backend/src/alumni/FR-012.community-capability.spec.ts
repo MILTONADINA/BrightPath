@@ -33,7 +33,9 @@ jest.mock('./alumni-organization-scope.helper', () => ({
 
 jest.mock('./alumni-events-tenant-guard', () => ({
   ...jest.requireActual('./alumni-events-tenant-guard'),
-  addContributionIdempotently: jest.fn(async (_p: unknown, data: unknown) => data),
+  addContributionIdempotently: jest.fn(
+    async (_p: unknown, data: unknown) => data,
+  ),
 }));
 
 const NOW = Date.parse('2026-11-12T10:00:00Z');
@@ -111,9 +113,9 @@ describe('FR-012 alumni community capability boundary', () => {
     // defaulted to true): no recognition flag is ever written, so an absent or
     // false flag never reaches the row.
     it('never writes a recognition flag (the defaulted-true column is retired)', () => {
-      expect(
-        withoutImplicitRecognition({ description: 'gift' }),
-      ).toEqual({ description: 'gift' });
+      expect(withoutImplicitRecognition({ description: 'gift' })).toEqual({
+        description: 'gift',
+      });
       expect(
         withoutImplicitRecognition({
           description: 'gift',
@@ -187,7 +189,10 @@ describe('FR-012 alumni community capability boundary', () => {
         },
       ]);
       await expect(
-        assertCommunityPurposeAllowed(source, { ...base, purpose: 'mentoring' }),
+        assertCommunityPurposeAllowed(source, {
+          ...base,
+          purpose: 'mentoring',
+        }),
       ).resolves.toBeUndefined();
       const body = await asyncRefusalOf(
         assertCommunityPurposeAllowed(source, {
@@ -352,7 +357,12 @@ describe('FR-012 alumni community capability boundary', () => {
     it('facade update refuses turning contactability on before any write', () => {
       const update = jest.spyOn(records, 'updateAlumni');
       refusalOf(() =>
-        facade.updateAlumni('a1', TENANT, { is_contactable: true }, TENANT_WIDE),
+        facade.updateAlumni(
+          'a1',
+          TENANT,
+          { is_contactable: true },
+          TENANT_WIDE,
+        ),
       );
       expect(update).not.toHaveBeenCalled();
     });

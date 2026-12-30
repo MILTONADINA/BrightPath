@@ -52,9 +52,9 @@ abstract class CreateClinicalObligationDto
 
   CreateClinicalObligationDto._();
 
-  factory CreateClinicalObligationDto([
-    void updates(CreateClinicalObligationDtoBuilder b),
-  ]) = _$CreateClinicalObligationDto;
+  factory CreateClinicalObligationDto(
+          [void updates(CreateClinicalObligationDtoBuilder b)]) =
+      _$CreateClinicalObligationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateClinicalObligationDtoBuilder b) => b;
@@ -69,7 +69,7 @@ class _$CreateClinicalObligationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateClinicalObligationDto,
-    _$CreateClinicalObligationDto,
+    _$CreateClinicalObligationDto
   ];
 
   @override
@@ -123,11 +123,9 @@ class _$CreateClinicalObligationDtoSerializer
     CreateClinicalObligationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

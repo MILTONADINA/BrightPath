@@ -22,10 +22,8 @@ part 'academic_publication_grade_cohort_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationGradeCohortDto
     implements
-        Built<
-          AcademicPublicationGradeCohortDto,
-          AcademicPublicationGradeCohortDtoBuilder
-        > {
+        Built<AcademicPublicationGradeCohortDto,
+            AcademicPublicationGradeCohortDtoBuilder> {
   @BuiltValueField(wireName: r'assessment_id')
   String get assessmentId;
 
@@ -43,9 +41,9 @@ abstract class AcademicPublicationGradeCohortDto
 
   AcademicPublicationGradeCohortDto._();
 
-  factory AcademicPublicationGradeCohortDto([
-    void updates(AcademicPublicationGradeCohortDtoBuilder b),
-  ]) = _$AcademicPublicationGradeCohortDto;
+  factory AcademicPublicationGradeCohortDto(
+          [void updates(AcademicPublicationGradeCohortDtoBuilder b)]) =
+      _$AcademicPublicationGradeCohortDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationGradeCohortDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$AcademicPublicationGradeCohortDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationGradeCohortDto,
-    _$AcademicPublicationGradeCohortDto,
+    _$AcademicPublicationGradeCohortDto
   ];
 
   @override
@@ -84,16 +82,14 @@ class _$AcademicPublicationGradeCohortDtoSerializer
     yield r'learners';
     yield serializers.serialize(
       object.learners,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AcademicPublicationGradeCohortLearnerDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AcademicPublicationGradeCohortLearnerDto)]),
     );
     yield r'latest_versions';
     yield serializers.serialize(
       object.latestVersions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AcademicPublicationGradeVersionViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AcademicPublicationGradeVersionViewDto)]),
     );
     yield r'truncated';
     yield serializers.serialize(
@@ -108,11 +104,9 @@ class _$AcademicPublicationGradeCohortDtoSerializer
     AcademicPublicationGradeCohortDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -144,18 +138,16 @@ class _$AcademicPublicationGradeCohortDtoSerializer
         case r'learners':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AcademicPublicationGradeCohortLearnerDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(AcademicPublicationGradeCohortLearnerDto)]),
           ) as BuiltList<AcademicPublicationGradeCohortLearnerDto>;
           result.learners.replace(valueDes);
           break;
         case r'latest_versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AcademicPublicationGradeVersionViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AcademicPublicationGradeVersionViewDto)]),
           ) as BuiltList<AcademicPublicationGradeVersionViewDto>;
           result.latestVersions.replace(valueDes);
           break;

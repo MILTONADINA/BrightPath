@@ -20,10 +20,8 @@ part 'evidence_hold_controller_place200_response.g.dart';
 @BuiltValue()
 abstract class EvidenceHoldControllerPlace200Response
     implements
-        Built<
-          EvidenceHoldControllerPlace200Response,
-          EvidenceHoldControllerPlace200ResponseBuilder
-        > {
+        Built<EvidenceHoldControllerPlace200Response,
+            EvidenceHoldControllerPlace200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class EvidenceHoldControllerPlace200Response
 
   EvidenceHoldControllerPlace200Response._();
 
-  factory EvidenceHoldControllerPlace200Response([
-    void updates(EvidenceHoldControllerPlace200ResponseBuilder b),
-  ]) = _$EvidenceHoldControllerPlace200Response;
+  factory EvidenceHoldControllerPlace200Response(
+          [void updates(EvidenceHoldControllerPlace200ResponseBuilder b)]) =
+      _$EvidenceHoldControllerPlace200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EvidenceHoldControllerPlace200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$EvidenceHoldControllerPlace200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EvidenceHoldControllerPlace200Response,
-    _$EvidenceHoldControllerPlace200Response,
+    _$EvidenceHoldControllerPlace200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$EvidenceHoldControllerPlace200ResponseSerializer
     EvidenceHoldControllerPlace200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

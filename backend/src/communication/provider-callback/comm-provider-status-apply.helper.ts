@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { syncRecipientOperation } from '../outbox/comm-recipient-operation-sync.helper';
 import { parseProviderCost } from '../cross-cutting/comm-channel-cost.helper';
 import type { CommProviderCallbackOutcome } from '../dto/comm-provider-callback.dto';
 import type { VerifiedProviderStatus } from './comm-provider-status-verifier';
@@ -44,9 +45,12 @@ interface MatchedRow {
   provider_reference: string | null;
   reserved_segments: number;
   cost_minor: Prisma.Decimal | null;
+  recipient_operation_id?: string | null;
 }
 
-function lookupWhere(status: VerifiedProviderStatus): Prisma.comm_outboxWhereInput | null {
+function lookupWhere(
+  status: VerifiedProviderStatus,
+): Prisma.comm_outboxWhereInput | null {
   const refs: Prisma.comm_outboxWhereInput[] = [];
   if (status.providerReference) {
     refs.push({ provider_reference: status.providerReference });
@@ -105,6 +109,7 @@ export async function applyVerifiedProviderStatus(
             provider_reference: true,
             reserved_segments: true,
             cost_minor: true,
+            recipient_operation_id: true,
           },
           take: 2,
         })
@@ -122,15 +127,18 @@ export async function applyVerifiedProviderStatus(
         event_ref: status.eventRef,
         status: status.status,
         outcome: decision.kind === 'apply' ? 'applied' : 'recorded',
-        reason: decision.kind === 'record' ? decision.reason : RESOLVED_BY_STATUS,
+        reason:
+          decision.kind === 'record' ? decision.reason : RESOLVED_BY_STATUS,
         occurred_at: status.occurredAt,
         received_at: now,
       },
     });
     if (decision.kind === 'record' || !row) return 'recorded';
 
-    const providerReference = row.provider_reference ?? status.providerReference;
-    const cost = row.cost_minor === null ? parseProviderCost(status.cost) : null;
+    const providerReference =
+      row.provider_reference ?? status.providerReference;
+    const cost =
+      row.cost_minor === null ? parseProviderCost(status.cost) : null;
     const moved = await tx.comm_outbox.updateMany({
       where: {
         id: row.id,
@@ -147,12 +155,21 @@ export async function applyVerifiedProviderStatus(
           decision.toState === row.state ? undefined : RESOLVED_BY_STATUS,
         status_resolved_at: decision.toState === row.state ? undefined : now,
         released_at: decision.releases ? now : undefined,
-        ...(cost ? { cost_minor: cost.minor, cost_currency: cost.currency } : {}),
+        ...(cost
+          ? { cost_minor: cost.minor, cost_currency: cost.currency }
+          : {}),
         generation: { increment: 1 },
         updated_at: now,
       },
     });
     if (moved.count !== 1) throw new ProviderStatusCasLost();
+    await syncRecipientOperation(tx, row, {
+      state: decision.toState,
+      now,
+      providerReference,
+      ...(cost ? { cost } : {}),
+      reason: RESOLVED_BY_STATUS,
+    });
 
     if (decision.recordsAcceptance && providerReference) {
       await tx.communication_provider_acceptances.createMany({

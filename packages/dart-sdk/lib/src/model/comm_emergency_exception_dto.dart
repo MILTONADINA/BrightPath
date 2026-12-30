@@ -32,9 +32,9 @@ abstract class CommEmergencyExceptionDto
 
   CommEmergencyExceptionDto._();
 
-  factory CommEmergencyExceptionDto([
-    void updates(CommEmergencyExceptionDtoBuilder b),
-  ]) = _$CommEmergencyExceptionDto;
+  factory CommEmergencyExceptionDto(
+          [void updates(CommEmergencyExceptionDtoBuilder b)]) =
+      _$CommEmergencyExceptionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommEmergencyExceptionDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$CommEmergencyExceptionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommEmergencyExceptionDto,
-    _$CommEmergencyExceptionDto,
+    _$CommEmergencyExceptionDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$CommEmergencyExceptionDtoSerializer
     CommEmergencyExceptionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

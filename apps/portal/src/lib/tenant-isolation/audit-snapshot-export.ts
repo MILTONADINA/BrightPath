@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
+import { createCsvBlob } from '@/lib/exports/portal-export';
 import { downloadBlob } from '@/lib/utils/download';
-import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
+import { buildCsv } from '@/lib/csv/serializeCsv';
 import {
   createTenantIsolationAuditSnapshot,
   readCompleteAuditSnapshot,
@@ -32,31 +33,30 @@ const COLUMNS: (keyof AuditFact)[] = [
 ];
 
 export function auditFactsToCsv(rows: readonly AuditFact[], snapshot: AuditSnapshot): string {
-  const header = [`# Snapshot ${snapshot.id} as of ${snapshot.as_of}; ${snapshot.cohort_count} record(s); complete cohort`];
-  const lines = [COLUMNS.join(',')];
-  for (const row of rows) {
-    lines.push(
-      COLUMNS.map((column) => {
-        const value = neutralizeSpreadsheetValue(row[column] ?? '');
-        const text = String(value);
-        return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-      }).join(','),
-    );
-  }
-  return [...header, ...lines].join('\n');
+  return buildCsv(auditFactRows(rows, snapshot), { lineEnding: '\n' });
+}
+
+function auditFactRows(rows: readonly AuditFact[], snapshot: AuditSnapshot) {
+  const header = [
+    `# Snapshot ${snapshot.id} as of ${snapshot.as_of}; ${snapshot.cohort_count} record(s); complete cohort`,
+  ];
+  return [header, COLUMNS, ...rows.map((row) => COLUMNS.map((column) => row[column]))];
 }
 
 export async function exportAuditSnapshot(
   filters: AuditSearchFilters,
   intentId: string,
-  filenamePrefix: string,
+  filenamePrefix: string
 ): Promise<AuditSnapshot> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new TenantIsolationRequestError({ kind: 'OFFLINE', code: null, retryAfterSeconds: null });
   }
   const snapshot = await createTenantIsolationAuditSnapshot(filters, intentId);
   const rows = await readCompleteAuditSnapshot(snapshot);
-  const csv = auditFactsToCsv(rows, snapshot);
-  downloadBlob(new Blob([csv], { type: 'text/csv' }), `${filenamePrefix}-${format(new Date(), 'yyyy-MM-dd-HHmm')}.csv`);
+  const csv = buildCsv(auditFactRows(rows, snapshot), { lineEnding: '\n' });
+  downloadBlob(
+    createCsvBlob(csv),
+    `${filenamePrefix}-${format(new Date(), 'yyyy-MM-dd-HHmm')}.csv`
+  );
   return snapshot;
 }

@@ -1,10 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  GUARDS_METADATA,
+  METHOD_METADATA,
+  PATH_METADATA,
+} from '@nestjs/common/constants';
 import { AuditSearchAuthorityGuard } from '../audit/audit-search-authority.guard';
 import { AuditSearchSnapshotController } from '../audit/audit-search-snapshot.controller';
 import { MfaCeremonyController } from '../auth-ceremonies/mfa-ceremony.controller';
 import { IS_PUBLIC_KEY } from '../auth/public.decorator';
 import { ROLES_KEY } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 import {
   SCHOOL_CAPABILITY_KEY,
@@ -15,9 +21,11 @@ import { ElevationCeremonyController } from '../auth/web-ceremonies/elevation-ce
 import { WebSessionMfaCeremonyController } from '../auth/web-ceremonies/mfa-ceremony.controller';
 import { grantedTenantIsolationCapabilities } from '../common/capabilities/tenant-isolation.capabilities';
 import { scopeFromRoleRows } from '../common/organization-scope.helper';
+import { SentryService } from '../common/monitoring/sentry.service';
 import { LearnerBatchController } from '../enrollments/learner-batch/learner-batch.controller';
 import { invoiceOrganizationWhere } from '../finance/finance-organization-scope.helper';
 import { FinanceStudentsController } from '../finance/finance-students.controller';
+import { FinanceStudentStatementGuard } from '../finance/finance-student-statement.guard';
 import { LearnerOnboardController } from '../learner-onboard/learner-onboard.controller';
 import { LogsController } from '../logs/logs.controller';
 import { RecordBoundaryStatementCohortController } from '../record-boundaries/finance/statement-cohort.controller';
@@ -37,7 +45,8 @@ import {
  * piece P1, CTO decisions OPEN-1 and OPEN-2 as corrected 2026-11-25). A route
  * is catalogued only when its handler predicates the session tenant and one
  * school; a pre-principal or platform-scoped route is not
- * TENANT_SCHOOL_RESOURCE. Every row here is NOT_MAPPED: no typed entry names
+ * TENANT_SCHOOL_RESOURCE. Row 50 is mapped by the CTO decision 2026-12-15;
+ * SEC-127 maps the BFF MFA/elevation ceremonies; the other rows remain NOT_MAPPED: no typed entry names
  * it, no entry binds any of its candidate routes, and the installed execution
  * registry declares none of their handlers. Each test below also pins the
  * source fact that makes the row NOT_MAPPED, so a change to that fact fails
@@ -226,28 +235,6 @@ function inventoryIds(): Set<string> {
   return new Set(doc.operations.map((op) => op.id));
 }
 
-/** requirement_id column (4th) of docs/product/PRODUCT_REQUIREMENT_REGISTER.csv. */
-function registerRequirementIds(): Set<string> {
-  const raw = readFileSync(
-    join(
-      __dirname,
-      '..',
-      '..',
-      '..',
-      'docs',
-      'product',
-      'PRODUCT_REQUIREMENT_REGISTER.csv',
-    ),
-    'utf8',
-  );
-  return new Set(
-    raw
-      .split('\n')
-      .slice(1)
-      .map((line) => line.split(',')[3]),
-  );
-}
-
 function heldByAnyRole(capability: string): boolean {
   return Object.values(ROLE_CAPABILITIES).some((caps) =>
     (caps as readonly string[]).includes(capability),
@@ -272,47 +259,108 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
   });
 
   it.each(ROWS)(
-    'row $row $requirement is NOT_MAPPED: no typed entry names it',
+    'row $row $requirement has only its explicitly mapped entries',
     ({ requirement }) => {
       expect(
         RELEASE_CATALOGUE_ENTRIES.filter(
           (e) => e.requirement_id === requirement,
-        ),
-      ).toEqual([]);
+        ).map((entry) => entry.catalogue_operation_id),
+      ).toEqual(
+        requirement === 'BP-LEARNER-ONBOARD-001'
+          ? ['learner.onboard.create']
+          : requirement === 'BP-IDENTITY-MFA-001'
+            ? [
+                'auth.bff.web_session_mfa_factors',
+                'auth.bff.web_session_mfa_enroll',
+                'auth.bff.web_session_mfa_replace',
+              ]
+            : [],
+      );
     },
   );
 
   it.each(ROUTES)(
-    'row $row candidate $binding is a real route, unbound by any entry and undeclared by the registry',
+    'row $row candidate $binding is mounted with only explicit BFF execution authority',
     ({ controller, handler, binding }) => {
       expect(handlerBindings(controller, handler)).toEqual([binding]);
       expect(inventoryIds().has(executionOperationId(binding))).toBe(true);
-      expect(RELEASE_CATALOGUE_ENTRIES.some((e) => e.binding === binding)).toBe(
-        false,
+      const entry = RELEASE_CATALOGUE_ENTRIES.find(
+        (e) => e.binding === binding,
       );
-      expect(registry.definitions.has(handler)).toBe(false);
+      const prerequisite = [
+        'POST /api/v1/auth/web-session/mfa/verify',
+        'POST /api/v1/auth/web-session/mfa/challenge',
+        'POST /api/v1/auth/web-session/elevate',
+      ].includes(binding);
+      const schoolBff =
+        prerequisite ||
+        [
+          'POST /api/v1/auth/web-session/mfa/enroll',
+          'POST /api/v1/auth/web-session/mfa/replace',
+          'GET /api/v1/auth/web-session/mfa/factors',
+        ].includes(binding);
+      expect(entry !== undefined).toBe(
+        schoolBff || handler === onboard.onboard,
+      );
+      if (prerequisite) {
+        expect(entry).toMatchObject({
+          requirement_id: 'BP-RELEASE-TCB-001',
+          scope_kind: 'TENANT_SCHOOL',
+          operation_class: 'AUTHENTICATION_BFF',
+          authentication_class: 'USER',
+          boot_rule: 'TCB_ONLY',
+          control_plane: { kind: 'PREREQUISITE' },
+        });
+      }
+      expect(registry.definitions.has(handler)).toBe(
+        schoolBff || handler === onboard.onboard,
+      );
     },
   );
 
-  it('the execution registry declares no handler of these rows', () => {
-    expect(registry.definitions.size).toBe(0);
+  it('the execution registry declares exactly the six SCHOOL BFF ceremonies and the single-learner onboarding handler, never other business rows', () => {
+    expect(registry.definitions.size).toBe(7);
+    expect(registry.definitions.has(onboard.onboard)).toBe(true);
   });
 
-  it('row 41: both statement reads are role-label gated, and a tenant-wide role scope predicates no school', () => {
-    for (const handler of [statementCohort.page, financeStudents.statement]) {
-      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual(
-        expect.arrayContaining([expect.any(String)]),
-      );
-      expect(
-        Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, handler),
-      ).toBeUndefined();
-    }
+  it('row 41: both statement reads require school grants; an admin label still yields no statement authority', () => {
+    // OWNER_DECISIONS_2026-10-07.md:699 (authority is per catalogued operation): the school-scoped read
+    // and the per-student read both use school grants, never tenant-wide labels.
+    // Catalogue admission remains independently pinned above.
+    expect(
+      Reflect.getMetadata(ROLES_KEY, statementCohort.page),
+    ).toBeUndefined();
+    expect(
+      Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, statementCohort.page),
+    ).toEqual(['BP-STATEMENT-VIEW-001']);
+    expect(
+      Reflect.getMetadata(ROLES_KEY, financeStudents.statement),
+    ).toBeUndefined();
+    expect(
+      Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, financeStudents.statement),
+    ).toEqual(['BP-STATEMENT-VIEW-001']);
+    expect(
+      Reflect.getMetadata(GUARDS_METADATA, financeStudents.statement),
+    ).toEqual([FinanceStudentStatementGuard]);
+    expect(FinanceStudentStatementGuard.prototype).toBeInstanceOf(
+      SchoolCapabilityGuard,
+    );
+    expect(
+      Reflect.getMetadata(GUARDS_METADATA, FinanceStudentsController),
+    ).not.toContain(RolesGuard);
     const tenantId = '00000000-0000-4000-8000-000000000001';
     const scope = scopeFromRoleRows([{ role: 'admin', organization_id: null }]);
     expect(scope.tenantWide).toBe(true);
     expect(invoiceOrganizationWhere(scope, tenantId)).toEqual(
       invoiceOrganizationWhere(undefined, tenantId),
     );
+    const school = '00000000-0000-4000-8000-000000000002';
+    expect(
+      invoiceOrganizationWhere(
+        { tenantWide: false, organizationIds: [school] },
+        tenantId,
+      ),
+    ).not.toEqual(invoiceOrganizationWhere(undefined, tenantId));
   });
 
   it('row 43: the report view is role-grant gated (no label) and a label confers no capability', () => {
@@ -338,27 +386,15 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
     ).toBe(true);
   });
 
-  it("rows 50 and 51: the routes are school-scoped, but each row's own acceptance is undefined and unclassified", () => {
+  it('rows 50 and 51: the routes require their distinct school capabilities', () => {
     expect(Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, onboard.onboard)).toEqual(
       ['BP-LEARNER-ONBOARD-001'],
     );
     expect(
       Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, LearnerBatchController),
     ).toEqual(['BP-LEARNER-ONBOARD-BATCH-001']);
-    const register = registerRequirementIds();
-    expect(register.has('BP-STATEMENT-VIEW-001')).toBe(true);
-    // Register rows now exist (PR #753, FULL_SCOPE_PROPOSAL_UNAPPROVED, cells
-    // PENDING), but PRODUCT_SPEC.md states no acceptance text for either
-    // acceptance id, and the two blind classifications are not yet
-    // reconciled; no entry may name these rows until both hold.
-    expect(register.has('BP-LEARNER-ONBOARD-001')).toBe(true);
-    expect(register.has('BP-LEARNER-ONBOARD-BATCH-001')).toBe(true);
-    const spec = readFileSync(
-      join(__dirname, '..', '..', '..', 'docs', 'product', 'PRODUCT_SPEC.md'),
-      'utf8',
-    );
-    expect(spec.includes('BP-LEARNER-ONBOARD-AC-001')).toBe(false);
-    expect(spec.includes('BP-LEARNER-ONBOARD-BATCH-AC-001')).toBe(false);
+    // The register and PRODUCT_SPEC.md half of rows 50 and 51 reads docs/, outside the
+    // canonical backend mount: release-catalogue-rows-views.repo-contract.test.ts (gate [84]).
   });
 
   it('rows 52 and 53: MFA and elevation are principal ceremonies no role holds', () => {
@@ -381,5 +417,18 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
   it('row 54: the only error-report route is public (pre-principal) and no role holds the crash row', () => {
     expect(Reflect.getMetadata(IS_PUBLIC_KEY, logs.logError)).toBe(true);
     expect(heldByAnyRole('BP-CRASH-EVENT-001')).toBe(false);
+  });
+
+  it('row 54: the crash report is an in-process emission with no route (SentryService is no controller)', () => {
+    expect(Reflect.getMetadata(PATH_METADATA, SentryService)).toBeUndefined();
+    for (const name of Object.getOwnPropertyNames(SentryService.prototype)) {
+      const member = Object.getOwnPropertyDescriptor(
+        SentryService.prototype,
+        name,
+      )?.value as unknown;
+      if (typeof member !== 'function') continue;
+      expect(Reflect.getMetadata(PATH_METADATA, member)).toBeUndefined();
+      expect(Reflect.getMetadata(METHOD_METADATA, member)).toBeUndefined();
+    }
   });
 });

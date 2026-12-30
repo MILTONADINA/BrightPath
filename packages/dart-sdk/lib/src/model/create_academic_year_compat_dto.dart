@@ -52,9 +52,9 @@ abstract class CreateAcademicYearCompatDto
 
   CreateAcademicYearCompatDto._();
 
-  factory CreateAcademicYearCompatDto([
-    void updates(CreateAcademicYearCompatDtoBuilder b),
-  ]) = _$CreateAcademicYearCompatDto;
+  factory CreateAcademicYearCompatDto(
+          [void updates(CreateAcademicYearCompatDtoBuilder b)]) =
+      _$CreateAcademicYearCompatDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAcademicYearCompatDtoBuilder b) =>
@@ -70,7 +70,7 @@ class _$CreateAcademicYearCompatDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateAcademicYearCompatDto,
-    _$CreateAcademicYearCompatDto,
+    _$CreateAcademicYearCompatDto
   ];
 
   @override
@@ -132,11 +132,9 @@ class _$CreateAcademicYearCompatDtoSerializer
     CreateAcademicYearCompatDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

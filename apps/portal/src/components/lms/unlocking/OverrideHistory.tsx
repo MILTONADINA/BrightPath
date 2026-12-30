@@ -17,7 +17,7 @@ import Typography from '@mui/material/Typography';
 import { useLmsOverrideHistory } from '@/hooks/queries/useLmsUnlocking';
 import type { LmsUnlockOverrideRecord } from '@/lib/api/lms/unlocking';
 import { describeLmsFailure } from '../topics/lmsDiscussionErrors';
-import { moduleLabelFor } from './UnlockStateList';
+import { moduleLabelFor } from './UnlockStateList.helpers';
 
 export interface OverrideHistoryProps {
   courseId: string;

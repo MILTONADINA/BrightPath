@@ -22,9 +22,7 @@ export interface PlacementAppealPolicyQuery {
  * - window_closed: a policy exists and its window has ended.
  */
 export type PlacementAppealAdmission =
-  | 'admitted'
-  | 'unconfigured'
-  | 'window_closed';
+  'admitted' | 'unconfigured' | 'window_closed';
 
 /**
  * Source of the per-institution/accreditor appeal policy (feature-92 OPEN

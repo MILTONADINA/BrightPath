@@ -21,10 +21,8 @@ part 'academic_assignment_version_controller_history200_response.g.dart';
 @BuiltValue()
 abstract class AcademicAssignmentVersionControllerHistory200Response
     implements
-        Built<
-          AcademicAssignmentVersionControllerHistory200Response,
-          AcademicAssignmentVersionControllerHistory200ResponseBuilder
-        > {
+        Built<AcademicAssignmentVersionControllerHistory200Response,
+            AcademicAssignmentVersionControllerHistory200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,32 +37,30 @@ abstract class AcademicAssignmentVersionControllerHistory200Response
 
   AcademicAssignmentVersionControllerHistory200Response._();
 
-  factory AcademicAssignmentVersionControllerHistory200Response([
-    void updates(
-      AcademicAssignmentVersionControllerHistory200ResponseBuilder b,
-    ),
-  ]) = _$AcademicAssignmentVersionControllerHistory200Response;
+  factory AcademicAssignmentVersionControllerHistory200Response(
+      [void updates(
+          AcademicAssignmentVersionControllerHistory200ResponseBuilder
+              b)]) = _$AcademicAssignmentVersionControllerHistory200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicAssignmentVersionControllerHistory200ResponseBuilder b,
-  ) => b;
+          AcademicAssignmentVersionControllerHistory200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicAssignmentVersionControllerHistory200Response>
-  get serializer =>
-      _$AcademicAssignmentVersionControllerHistory200ResponseSerializer();
+      get serializer =>
+          _$AcademicAssignmentVersionControllerHistory200ResponseSerializer();
 }
 
 class _$AcademicAssignmentVersionControllerHistory200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicAssignmentVersionControllerHistory200Response
-        > {
+            AcademicAssignmentVersionControllerHistory200Response> {
   @override
   final Iterable<Type> types = const [
     AcademicAssignmentVersionControllerHistory200Response,
-    _$AcademicAssignmentVersionControllerHistory200Response,
+    _$AcademicAssignmentVersionControllerHistory200Response
   ];
 
   @override
@@ -84,9 +80,8 @@ class _$AcademicAssignmentVersionControllerHistory200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundaryAssignmentViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordBoundaryAssignmentViewDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -110,11 +105,9 @@ class _$AcademicAssignmentVersionControllerHistory200ResponseSerializer
     AcademicAssignmentVersionControllerHistory200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +116,7 @@ class _$AcademicAssignmentVersionControllerHistory200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AcademicAssignmentVersionControllerHistory200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -140,9 +133,8 @@ class _$AcademicAssignmentVersionControllerHistory200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryAssignmentViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundaryAssignmentViewDto)]),
           ) as BuiltList<RecordBoundaryAssignmentViewDto>;
           result.data.replace(valueDes);
           break;

@@ -15,14 +15,13 @@ part 'locale_policy_supersede_subject_dto.g.dart';
 /// * [name] - Any script; never truncated
 /// * [curriculumVersion] - The school's own curriculum version label
 /// * [schemaVariantId] - Explicitly selected, admitted curriculum variant
+/// * [effectiveFrom] - ISO date in the school calendar (BP-GLOBAL-AC-006)
 /// * [baseVersionNo] - The version you reviewed (compare-and-set)
 @BuiltValue()
 abstract class LocalePolicySupersedeSubjectDto
     implements
-        Built<
-          LocalePolicySupersedeSubjectDto,
-          LocalePolicySupersedeSubjectDtoBuilder
-        > {
+        Built<LocalePolicySupersedeSubjectDto,
+            LocalePolicySupersedeSubjectDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -38,15 +37,19 @@ abstract class LocalePolicySupersedeSubjectDto
   @BuiltValueField(wireName: r'schema_variant_id')
   String get schemaVariantId;
 
+  /// ISO date in the school calendar (BP-GLOBAL-AC-006)
+  @BuiltValueField(wireName: r'effective_from')
+  String get effectiveFrom;
+
   /// The version you reviewed (compare-and-set)
   @BuiltValueField(wireName: r'base_version_no')
   num get baseVersionNo;
 
   LocalePolicySupersedeSubjectDto._();
 
-  factory LocalePolicySupersedeSubjectDto([
-    void updates(LocalePolicySupersedeSubjectDtoBuilder b),
-  ]) = _$LocalePolicySupersedeSubjectDto;
+  factory LocalePolicySupersedeSubjectDto(
+          [void updates(LocalePolicySupersedeSubjectDtoBuilder b)]) =
+      _$LocalePolicySupersedeSubjectDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicySupersedeSubjectDtoBuilder b) => b;
@@ -61,7 +64,7 @@ class _$LocalePolicySupersedeSubjectDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicySupersedeSubjectDto,
-    _$LocalePolicySupersedeSubjectDto,
+    _$LocalePolicySupersedeSubjectDto
   ];
 
   @override
@@ -92,6 +95,11 @@ class _$LocalePolicySupersedeSubjectDtoSerializer
       object.schemaVariantId,
       specifiedType: const FullType(String),
     );
+    yield r'effective_from';
+    yield serializers.serialize(
+      object.effectiveFrom,
+      specifiedType: const FullType(String),
+    );
     yield r'base_version_no';
     yield serializers.serialize(
       object.baseVersionNo,
@@ -105,11 +113,9 @@ class _$LocalePolicySupersedeSubjectDtoSerializer
     LocalePolicySupersedeSubjectDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,6 +157,13 @@ class _$LocalePolicySupersedeSubjectDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.schemaVariantId = valueDes;
+          break;
+        case r'effective_from':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.effectiveFrom = valueDes;
           break;
         case r'base_version_no':
           final valueDes = serializers.deserialize(

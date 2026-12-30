@@ -1,0 +1,1234 @@
+{
+  "scope": "Syntactic census of direct backendApi/apiClient/axios/http/client verb calls and idempotentPost/Patch in non-test portal TS/TSX; source Nest controller decorators. Dynamic wrapper calls, composed decorators, array controller paths and runtime mounting require manual review. Unmatched entries are candidates, not proven missing handlers.",
+  "routes": 3248,
+  "calls": 2606,
+  "unmatched": [
+    {
+      "method": "get",
+      "path": "/analytics/advanced/class-performance:dynamic",
+      "source": "apps/portal/src/hooks/useAdvancedAnalytics.ts:286"
+    },
+    {
+      "method": "get",
+      "path": "/communication/announcements:dynamic",
+      "source": "apps/portal/src/hooks/useAnnouncements.ts:113"
+    },
+    {
+      "method": "get",
+      "path": "/platform/performance",
+      "source": "apps/portal/src/hooks/usePlatformPerformance.ts:62"
+    },
+    {
+      "method": "get",
+      "path": "/tvet/competency-rule-versions/:dynamic",
+      "source": "apps/portal/src/hooks/useTvet/competencyAttempts.ts:59"
+    },
+    {
+      "method": "get",
+      "path": "/tvet/students/:dynamic/units/:dynamic/attempts",
+      "source": "apps/portal/src/hooks/useTvet/competencyAttempts.ts:79"
+    },
+    {
+      "method": "get",
+      "path": "/tvet/accommodations",
+      "source": "apps/portal/src/hooks/useTvet/competencyAttempts.ts:99"
+    },
+    {
+      "method": "get",
+      "path": "/tvet/students/:dynamic/awards/decisions",
+      "source": "apps/portal/src/hooks/useTvet/competencyAwards.ts:60"
+    },
+    {
+      "method": "get",
+      "path": "/analytics/risk/scores",
+      "source": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:74"
+    },
+    {
+      "method": "get",
+      "path": "/analytics/risk/scores/:dynamic",
+      "source": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:85"
+    },
+    {
+      "method": "get",
+      "path": "/analytics/risk/dashboard-stats",
+      "source": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:200"
+    },
+    {
+      "method": "post",
+      "path": "/communication/notifications/bulk",
+      "source": "apps/portal/src/lib/api/communication/integrations-and-workflows.ts:180"
+    },
+    {
+      "method": "get",
+      "path": "/grades/transcripts/requests",
+      "source": "apps/portal/src/lib/api/grades/reports.ts:30"
+    },
+    {
+      "method": "post",
+      "path": "/grades/transcripts/requests",
+      "source": "apps/portal/src/lib/api/grades/reports.ts:57"
+    },
+    {
+      "method": "patch",
+      "path": "/grades/transcripts/requests/:dynamic",
+      "source": "apps/portal/src/lib/api/grades/reports.ts:68"
+    },
+    {
+      "method": "get",
+      "path": "/grades/mean-scores",
+      "source": "apps/portal/src/lib/api/grades/reports.ts:157"
+    },
+    {
+      "method": "post",
+      "path": "/grades/mean-scores/compute",
+      "source": "apps/portal/src/lib/api/grades/reports.ts:170"
+    },
+    {
+      "method": "get",
+      "path": "/grades/list",
+      "source": "apps/portal/src/lib/api/grades/reports.ts:204"
+    },
+    {
+      "method": "get",
+      "path": "/hod/department/:dynamic/analytics/mean-scores",
+      "source": "apps/portal/src/lib/api/hod/analytics.ts:111"
+    },
+    {
+      "method": "post",
+      "path": "/platform/custom-reports",
+      "source": "apps/portal/src/lib/api/platform/directory-and-reports.ts:181"
+    },
+    {
+      "method": "post",
+      "path": "/platform/custom-reports/:dynamic/run",
+      "source": "apps/portal/src/lib/api/platform/directory-and-reports.ts:207"
+    },
+    {
+      "method": "post",
+      "path": "/security/login-attempts",
+      "source": "apps/portal/src/lib/api/sessions/mfa-and-devices.ts:166"
+    },
+    {
+      "method": "get",
+      "path": "/storage/list",
+      "source": "apps/portal/src/lib/api/storage.ts:53"
+    },
+    {
+      "method": "get",
+      "path": "/teacher/lms/forum/recent",
+      "source": "apps/portal/src/lib/api/teacher/classes-and-materials.ts:160"
+    },
+    {
+      "method": "post",
+      "path": "/university/course-registrations",
+      "source": "apps/portal/src/lib/api/tertiary.ts:200"
+    },
+    {
+      "method": "patch",
+      "path": "/university/course-registrations/:dynamic/grade",
+      "source": "apps/portal/src/lib/api/tertiary.ts:227"
+    },
+    {
+      "method": "get",
+      "path": "/university/transcripts/:dynamic",
+      "source": "apps/portal/src/lib/api/tertiary.ts:241"
+    },
+    {
+      "method": "post",
+      "path": "/consents/bulk-check",
+      "source": "apps/portal/src/lib/consents/consentService.ts:127"
+    },
+    {
+      "method": "get",
+      "path": "/platform/feature-flags",
+      "source": "apps/portal/src/lib/featureFlags.ts:136"
+    },
+    {
+      "method": "get",
+      "path": "/payments/status/:dynamic",
+      "source": "apps/portal/src/lib/payments/PaymentProvider/airtel-money-provider.ts:49"
+    },
+    {
+      "method": "get",
+      "path": "/payments/status/:dynamic",
+      "source": "apps/portal/src/lib/payments/PaymentProvider/mpesa-provider.ts:66"
+    },
+    {
+      "method": "get",
+      "path": "/payments/status/:dynamic",
+      "source": "apps/portal/src/lib/payments/PaymentProvider/mtn-momo-provider.ts:74"
+    },
+    {
+      "method": "get",
+      "path": "/reports/report-card-data/:dynamic/:dynamic",
+      "source": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:25"
+    },
+    {
+      "method": "get",
+      "path": "/reports/transcript-data/:dynamic",
+      "source": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:134"
+    },
+    {
+      "method": "get",
+      "path": "/reports/timetable-data/:dynamic",
+      "source": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:196"
+    },
+    {
+      "method": "get",
+      "path": "/reports/invoice-data/:dynamic",
+      "source": "apps/portal/src/lib/pdf/pdf-generator/invoice.ts:13"
+    },
+    {
+      "method": "post",
+      "path": "/students/:dynamic/validate-option-group",
+      "source": "apps/portal/src/lib/subjects.ts:178"
+    },
+    {
+      "method": "get",
+      "path": "/staff/:dynamic/employment-transitions/current",
+      "source": "apps/portal/src/pages/employment/employmentApi.ts:223"
+    }
+  ],
+  "unresolved": [
+    {
+      "source": "apps/portal/src/components/corrections/CorrectWithReason.tsx:75",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/components/corrections/correctionClient.ts:75",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/components/files/durable-upload/durableFileUploadApi.ts:55",
+      "expression": "RESERVATIONS"
+    },
+    {
+      "source": "apps/portal/src/components/files/durable-upload/durableFileUploadApi.ts:66",
+      "expression": "`${RESERVATIONS}/${encodeURIComponent(ref)}/reacquire`"
+    },
+    {
+      "source": "apps/portal/src/components/files/durable-upload/durableFileUploadApi.ts:79",
+      "expression": "`${RESERVATIONS}/${encodeURIComponent(ref)}/confirm`"
+    },
+    {
+      "source": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
+      "expression": "CAPABILITY_PROJECTION_PATH"
+    },
+    {
+      "source": "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/components/ux/ux-backend-adapters.ts:28",
+      "expression": "previewPath"
+    },
+    {
+      "source": "apps/portal/src/components/ux/ux-backend-adapters.ts:40",
+      "expression": "commitPath"
+    },
+    {
+      "source": "apps/portal/src/components/ux/ux-backend-adapters.ts:56",
+      "expression": "statusPath(reference)"
+    },
+    {
+      "source": "apps/portal/src/hooks/queries/useLmsAssignmentJourney.ts:170",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/hooks/queries/useLmsAssignmentJourney.ts:178",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/hooks/queries/useLmsAssignmentJourneyLateness.ts:68",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/hooks/queries/useLmsForumModel.ts:135",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/hooks/useActivityFeed.ts:91",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/hooks/useAttendance.ts:61",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/hooks/useAttendance.ts:62",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/hooks/useSecurityOperations.ts:37",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/hooks/useSecurityOperations.ts:42",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/hooks/useTimetableDraft/api.ts:50",
+      "expression": "DRAFTS"
+    },
+    {
+      "source": "apps/portal/src/hooks/useTimetableDraft/api.ts:62",
+      "expression": "`${DRAFTS}/${encodeURIComponent(draftId)}`"
+    },
+    {
+      "source": "apps/portal/src/hooks/useTimetableDraft/api.ts:88",
+      "expression": "`${DRAFTS}/${encodeURIComponent(draft.id)}/entries`"
+    },
+    {
+      "source": "apps/portal/src/hooks/useTimetableDraft/api.ts:108",
+      "expression": "`${DRAFTS}/${encodeURIComponent(draftId)}/validate`"
+    },
+    {
+      "source": "apps/portal/src/hooks/useTimetableDraft/api.ts:126",
+      "expression": "`${DRAFTS}/${encodeURIComponent(draft.id)}/publish`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/academic-list-pages.ts:68",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/academic-publication/grade-appeals.ts:92",
+      "expression": "`${BASE}/${encodeURIComponent(versionId)}/appeals`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/academic-publication/grade-appeals.ts:119",
+      "expression": "`${BASE}/appeals/${encodeURIComponent(appealId)}/resolution`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:141",
+      "expression": "`${BASE}/${encodeURIComponent(versionId)}/publication`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:154",
+      "expression": "`${BASE}/${encodeURIComponent(versionId)}/corrections`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:167",
+      "expression": "`${BASE}/${encodeURIComponent(versionId)}/withdrawal`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:181",
+      "expression": "`${BASE}/published`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:202",
+      "expression": "`${BASE}/history/${encodeURIComponent(params.learnerId)}`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:204",
+      "expression": "`${BASE}/${encodeURIComponent(versionId)}/${action}`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:264",
+      "expression": "`${BASE}/review-queue`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/admissions-api.ts:141",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-consent.ts:256",
+      "expression": "path(alumniId, '/grant-states')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-consent.ts:262",
+      "expression": "path(alumniId, '/history')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-consent.ts:268",
+      "expression": "path(alumniId, '/awards')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-consent.ts:274",
+      "expression": "path(alumniId)"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-contributions.ts:132",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-event-operations.ts:196",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-event-operations.ts:205",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-event-ops.ts:123",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-jobs.ts:168",
+      "expression": "jobPath(postingId, 'moderation')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-jobs.ts:178",
+      "expression": "jobPath(postingId, 'handoff-notice')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-jobs.ts:187",
+      "expression": "jobPath(postingId, 'handoffs')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-jobs.ts:201",
+      "expression": "jobPath(postingId, 'reports')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-jobs.ts:294",
+      "expression": "jobPath(postingId, 'reports')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-pagination.ts:11",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-success-stories.ts:199",
+      "expression": "BASE"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-success-stories.ts:208",
+      "expression": "storyPath(storyId, 'claim-verifications')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-success-stories.ts:221",
+      "expression": "storyPath(storyId, 'subject-authorities')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-success-stories.ts:234",
+      "expression": "storyPath(storyId, 'publications')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/alumni-success-stories.ts:247",
+      "expression": "storyPath(storyId, 'withdraw')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/asset-journeys-aftercare.ts:32",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/assignments/core.ts:145",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/behavior.ts:149",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/boarding/roll-calls.ts:112",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/boarding-pagination-helper.ts:11",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/boarding-pagination-helper.ts:12",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/catering.ts:22",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/catering.ts:23",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/comm-emergency.ts:55",
+      "expression": "step(id, 'confirm')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/comm-emergency.ts:64",
+      "expression": "step(id, 'exception')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/comm-emergency.ts:73",
+      "expression": "step(id, 'escalate')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/comm-emergency.ts:80",
+      "expression": "step(id, 'cancel')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/comm-emergency.ts:87",
+      "expression": "step(id, 'close')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/comm-moderation.ts:98",
+      "expression": "`${caseBase(reportId)}/triage`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/comm-moderation.ts:105",
+      "expression": "`${caseBase(reportId)}/decision`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/comm-moderation.ts:112",
+      "expression": "`${caseBase(reportId)}/appeal-outcome`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/comm-safety.ts:99",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/comm-safety.ts:110",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/counseling-cases.ts:79",
+      "expression": "casePath(caseId)"
+    },
+    {
+      "source": "apps/portal/src/lib/api/counseling-cases.ts:87",
+      "expression": "`${casePath(caseId)}/notes`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/counseling-cases.ts:99",
+      "expression": "`${casePath(caseId)}/notes`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/counseling-cases.ts:114",
+      "expression": "`${casePath(caseId)}/support-plan`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/counseling-cases.ts:127",
+      "expression": "`${casePath(caseId)}/support-plan/actions`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/counseling-cases.ts:140",
+      "expression": "`${casePath(caseId)}/support-plan/actions/${encodeURIComponent(actionId)}/share`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/counseling-cases.ts:151",
+      "expression": "`${casePath(caseId)}/safety-actions`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/counseling-cases.ts:166",
+      "expression": "`${casePath(caseId)}/disclosures`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/counseling-cases.ts:180",
+      "expression": "`${casePath(caseId)}/disclosures/${encodeURIComponent(disclosureId)}/decision`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/counseling-cases.ts:204",
+      "expression": "`${casePath(caseId)}/safeguarding-holds`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/counseling-cases.ts:216",
+      "expression": "`${casePath(caseId)}/safeguarding-holds`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/counseling-cases.ts:231",
+      "expression": "`${casePath(caseId)}/safeguarding-holds/${encodeURIComponent(holdId)}/release`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/counseling.ts:19",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/counseling.ts:22",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/financial/refunds.ts:132",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/financial/subscription-pages.ts:28",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/financial/subscription-platform-catalog.ts:13",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/identity/identity-api.ts:168",
+      "expression": "contactChangePath(changeId, \"prove-old\")"
+    },
+    {
+      "source": "apps/portal/src/lib/api/identity/identity-api.ts:182",
+      "expression": "contactChangePath(changeId, \"prove-new\")"
+    },
+    {
+      "source": "apps/portal/src/lib/api/identity/identity-api.ts:195",
+      "expression": "contactChangePath(changeId, \"cancel\")"
+    },
+    {
+      "source": "apps/portal/src/lib/api/index.ts:97",
+      "expression": "resourcePath"
+    },
+    {
+      "source": "apps/portal/src/lib/api/index.ts:117",
+      "expression": "`${resourcePath}/${id}`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/index.ts:130",
+      "expression": "resourcePath"
+    },
+    {
+      "source": "apps/portal/src/lib/api/index.ts:146",
+      "expression": "`${resourcePath}/${id}`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/index.ts:161",
+      "expression": "`${resourcePath}/${id}`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/index.ts:192",
+      "expression": "resourcePath"
+    },
+    {
+      "source": "apps/portal/src/lib/api/index.ts:254",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/index.ts:269",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/integrations/webhook-subscriptions.ts:142",
+      "expression": "BASE"
+    },
+    {
+      "source": "apps/portal/src/lib/api/integrations/webhook-subscriptions.ts:162",
+      "expression": "BASE"
+    },
+    {
+      "source": "apps/portal/src/lib/api/integrations/webhook-subscriptions.ts:171",
+      "expression": "`${BASE}/${encodeURIComponent(id)}/verify`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/integrations/webhook-subscriptions.ts:183",
+      "expression": "`${BASE}/${encodeURIComponent(id)}/rotate-secret`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/integrations/webhook-subscriptions.ts:204",
+      "expression": "`${BASE}/${encodeURIComponent(id)}`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/integrations/webhook-subscriptions.ts:213",
+      "expression": "`${BASE}/${encodeURIComponent(id)}`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/integrations/webhook-subscriptions.ts:224",
+      "expression": "`${BASE}/${encodeURIComponent(id)}/deliveries`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/integrations/webhook-subscriptions.ts:238",
+      "expression": "`${BASE}/${encodeURIComponent(id)}/deliveries/replay`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/invitation-revoke.ts:61",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/itSupport.ts:85",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/itSupport.ts:89",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/labTechPagination.ts:16",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/learner-batch-roster-options.ts:46",
+      "expression": "`${BASE}/options`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/learner-batch-roster-options.ts:55",
+      "expression": "`${BASE}/options`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/learner-batches.ts:158",
+      "expression": "BASE"
+    },
+    {
+      "source": "apps/portal/src/lib/api/learner-batches.ts:183",
+      "expression": "`${BASE}/${batchId}/commit`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/learner-batches.ts:192",
+      "expression": "`${BASE}/${batchId}`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/learner-batches.ts:202",
+      "expression": "`${BASE}/${batchId}/items`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/learner-batches.ts:212",
+      "expression": "`${BASE}/${batchId}/cancel`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/learner-batches.ts:226",
+      "expression": "`${BASE}/${batchId}/items/${itemIndex}/supersede`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/learner-membership/progression.ts:208",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/learner-membership/transfers.ts:215",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/learner-membership/transfers.ts:269",
+      "expression": "path()"
+    },
+    {
+      "source": "apps/portal/src/lib/api/learner-membership/transfers.ts:277",
+      "expression": "path(id)"
+    },
+    {
+      "source": "apps/portal/src/lib/api/library/reads.ts:194",
+      "expression": "`${path}?${query(cursor, filters)}`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/lms/discussion.ts:142",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/lms/lms-quiz.fetch.ts:159",
+      "expression": "base(quizId)"
+    },
+    {
+      "source": "apps/portal/src/lib/api/lms/lms-quiz.fetch.ts:168",
+      "expression": "`${base(quizId)}/policies`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/lms/lms-quiz.fetch.ts:181",
+      "expression": "`${base(quizId)}/questions`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/lms/lms-quiz.fetch.ts:194",
+      "expression": "`${base(quizId)}/questions/order`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/lms/lms-quiz.fetch.ts:208",
+      "expression": "`${base(quizId)}/keys/${encodeURIComponent(questionId)}`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/lms/lms-quiz.fetch.ts:224",
+      "expression": "`${base(quizId)}/keys/${encodeURIComponent(questionId)}`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/lms/material-pages.ts:21",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/mpesa-canonical-settings.ts:35",
+      "expression": "MPESA_SETTINGS_ROUTE"
+    },
+    {
+      "source": "apps/portal/src/lib/api/mpesa-canonical-settings.ts:53",
+      "expression": "MPESA_SETTINGS_ROUTE"
+    },
+    {
+      "source": "apps/portal/src/lib/api/owner/management.ts:52",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/owner-directory-pages.ts:7",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/recruitment.ts:167",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/recruitment.ts:168",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/recruitment.ts:173",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/scheduling/entry-pages.ts:10",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/scheduling/numbered-pages.ts:23",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/student-portal/communication-pages.ts:28",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/students/record-pages.ts:17",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/students/record-pages.ts:18",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/teacher/exam-slots.ts:63",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/teacher/exam-slots.ts:63",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-attendance-casework-api.ts:252",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-attendance-casework-api.ts:263",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-attendance-casework-api.ts:274",
+      "expression": "`${BASE}/notices`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-attendance-casework-api.ts:276",
+      "expression": "`${BASE}/notices/${seg(noticeId)}/withdrawal`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-attendance-casework-api.ts:281",
+      "expression": "`${BASE}/excuses`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-attendance-casework-api.ts:283",
+      "expression": "`${BASE}/excuses/${seg(excuseId)}/decision`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-attendance-casework-api.ts:289",
+      "expression": "`${BASE}/exceptions`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-attendance-casework-api.ts:291",
+      "expression": "`${BASE}/exceptions/${seg(exceptionId)}/decision`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-attendance-casework-api.ts:293",
+      "expression": "`${BASE}/appeals`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-attendance-casework-api.ts:295",
+      "expression": "`${BASE}/appeals/${seg(appealId)}/decision`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-exams-core/http.ts:51",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-exams-core/http.ts:58",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-exams-results/request.ts:31",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-exams-results/request.ts:47",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-exams-schedule/http.ts:125",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-exams-schedule/http.ts:143",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tertiary-staff.ts:230",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/logbook-attest.ts:61",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/logbook-attest.ts:68",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/placement-detail.ts:172",
+      "expression": "base(id)"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/placement-detail.ts:177",
+      "expression": "`${base(id)}/assessment-requirements`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/placement-detail.ts:189",
+      "expression": "`${base(id)}/results`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/placement-detail.ts:194",
+      "expression": "`${base(id)}/results/projection`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/placement-detail.ts:205",
+      "expression": "`${base(id)}/evidence-gaps`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/placement-detail.ts:211",
+      "expression": "`${base(id)}/outcomes`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/placement-detail.ts:217",
+      "expression": "`${base(id)}/results/appeals`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/placement-detail.ts:253",
+      "expression": "`${base(id)}/approve`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/placement-detail.ts:263",
+      "expression": "`${base(id)}/start`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/placement-detail.ts:268",
+      "expression": "`${base(id)}/assessments`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/placement-detail.ts:273",
+      "expression": "`${base(id)}/outcomes`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/placement-detail.ts:278",
+      "expression": "`${base(id)}/results`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/placement-detail.ts:283",
+      "expression": "`${base(id)}/results/appeals`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/tvet/placement-detail.ts:296",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/university/page-loader.ts:11",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/api/university/research-examination.ts:67",
+      "expression": "projectPath(projectId, 'examiners')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/university/research-examination.ts:106",
+      "expression": "projectPath(projectId, `examiners/${encodeURIComponent(appointmentId)}/receipts`)"
+    },
+    {
+      "source": "apps/portal/src/lib/api/university/research-examination.ts:118",
+      "expression": "projectPath(projectId, `examiners/${encodeURIComponent(appointmentId)}/review-state`)"
+    },
+    {
+      "source": "apps/portal/src/lib/api/university/research-examination.ts:158",
+      "expression": "projectPath(projectId, 'defences')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/university/research-examination.ts:190",
+      "expression": "projectPath(projectId, 'decisions')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/university/research-examination.ts:236",
+      "expression": "projectPath(projectId, 'results')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/university/research-examination.ts:260",
+      "expression": "projectPath(projectId, 'deadline-state')"
+    },
+    {
+      "source": "apps/portal/src/lib/api/university/research-supervision.ts:188",
+      "expression": "`${projectPath(projectId)}/proposal-versions`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/university/research-supervision.ts:207",
+      "expression": "`${projectPath(projectId)}/proposal-versions/${encodeURIComponent(String(version))}`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/university/research-supervision.ts:219",
+      "expression": "`${projectPath(projectId)}/reviews/${encodeURIComponent(reviewId)}/feedback`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/university/research-supervision.ts:234",
+      "expression": "`${projectPath(projectId)}/supervisors`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/university/research-supervision.ts:241",
+      "expression": "`${projectPath(projectId)}/reviews`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/university/research-supervision.ts:251",
+      "expression": "`${projectPath(projectId)}/progress`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/warden.ts:36",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/warden.ts:37",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/lib/api/work-leave/assessments.ts:148",
+      "expression": "`${BASE}/${encodeURIComponent(assessmentId)}`"
+    },
+    {
+      "source": "apps/portal/src/lib/api/work-leave/leave.ts:109",
+      "expression": "LEAVE_POLICY_READ_ROUTE"
+    },
+    {
+      "source": "apps/portal/src/lib/api/work-leave/timesheets.ts:103",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/lib/cohort-exports/api.ts:45",
+      "expression": "BASE"
+    },
+    {
+      "source": "apps/portal/src/lib/cohort-exports/api.ts:60",
+      "expression": "BASE"
+    },
+    {
+      "source": "apps/portal/src/lib/cohort-exports/api.ts:65",
+      "expression": "`${BASE}/${encodeURIComponent(id)}`"
+    },
+    {
+      "source": "apps/portal/src/lib/cohort-exports/api.ts:75",
+      "expression": "`${BASE}/${encodeURIComponent(id)}/cancel`"
+    },
+    {
+      "source": "apps/portal/src/lib/cohort-exports/api.ts:87",
+      "expression": "`${BASE}/${encodeURIComponent(id)}/revoke`"
+    },
+    {
+      "source": "apps/portal/src/lib/cohort-exports/api.ts:103",
+      "expression": "`${BASE}/${encodeURIComponent(id)}/retrievals`"
+    },
+    {
+      "source": "apps/portal/src/lib/cohort-exports/api.ts:117",
+      "expression": "`${BASE}/${encodeURIComponent(id)}/content`"
+    },
+    {
+      "source": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:50",
+      "expression": "attendanceUrl"
+    },
+    {
+      "source": "apps/portal/src/pages/academic/assessment-definition-queries.ts:50",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/pages/activities/activitiesApi.ts:113",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/pages/activities/activitiesApi.ts:176",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/pages/activities/activitiesApi.ts:182",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/pages/admin/role-grants/grants-api.ts:36",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/pages/clinical/emergency/clinicalActionShared.ts:128",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/pages/clinical/emergency/clinicalActionShared.ts:139",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/pages/communication/versions/versionsApi.ts:120",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-adjustments-api.ts:43",
+      "expression": "ADJUSTMENT_PATHS.waivers"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-adjustments-api.ts:56",
+      "expression": "ADJUSTMENT_PATHS.disputes"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-adjustments-api.ts:68",
+      "expression": "ADJUSTMENT_PATHS.disputes"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-adjustments-api.ts:83",
+      "expression": "ADJUSTMENT_PATHS.disputeResolution(disputeId)"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-adjustments-api.ts:95",
+      "expression": "ADJUSTMENT_PATHS.refunds"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-api.ts:80",
+      "expression": "COLLECTION_PATHS.feePolicies"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-api.ts:91",
+      "expression": "COLLECTION_PATHS.feePolicies"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-api.ts:111",
+      "expression": "COLLECTION_PATHS.feePolicy(draftId)"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-api.ts:128",
+      "expression": "COLLECTION_PATHS.publishFeePolicy(draftId)"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-api.ts:140",
+      "expression": "COLLECTION_PATHS.feePolicy(versionId)"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-api.ts:160",
+      "expression": "COLLECTION_PATHS.settlement(settlementId)"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-api.ts:174",
+      "expression": "COLLECTION_PATHS.allocations(settlementId)"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-api.ts:191",
+      "expression": "COLLECTION_PATHS.allocations(settlementId)"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-api.ts:205",
+      "expression": "COLLECTION_PATHS.intents"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-api.ts:223",
+      "expression": "COLLECTION_PATHS.reconcile(providerIntentId)"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-batch-api.ts:44",
+      "expression": "COLLECTION_BATCH_PATHS.obligationBatches"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-batch-api.ts:63",
+      "expression": "COLLECTION_BATCH_PATHS.obligationBatchResume(batchId)"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-batch-api.ts:75",
+      "expression": "COLLECTION_BATCH_PATHS.obligationBatch(batchId)"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-batch-api.ts:86",
+      "expression": "COLLECTION_BATCH_PATHS.obligationBatchItems(batchId)"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-invoices-api.ts:31",
+      "expression": "learnerOutstandingInvoicesPath(studentId)"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-reversal-api.ts:81",
+      "expression": "REVERSAL_PATHS.reversals"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-reversal-api.ts:97",
+      "expression": "REVERSAL_PATHS.decision(reversalId)"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/collection-reversal-api.ts:112",
+      "expression": "REVERSAL_PATHS.reversals"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/fee-item-api.ts:27",
+      "expression": "FEE_ITEM_PATHS.items"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/fee-item-api.ts:35",
+      "expression": "FEE_ITEM_PATHS.items"
+    },
+    {
+      "source": "apps/portal/src/pages/finance/collection/fee-item-api.ts:47",
+      "expression": "FEE_ITEM_PATHS.supersede(itemId)"
+    },
+    {
+      "source": "apps/portal/src/pages/organization/network/networkAuthorityApi.ts:82",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/pages/organization/network/networkAuthorityApi.ts:89",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/pages/platform/coverage-census/coverage-census-api.ts:42",
+      "expression": "COVERAGE_CENSUS_PATH"
+    },
+    {
+      "source": "apps/portal/src/pages/platform/job-schedules/jobSchedulesApi.ts:91",
+      "expression": "BASE"
+    },
+    {
+      "source": "apps/portal/src/pages/platform/job-schedules/jobSchedulesApi.ts:99",
+      "expression": "`${BASE}/${encodeURIComponent(policyKey)}/versions`"
+    },
+    {
+      "source": "apps/portal/src/pages/platform/job-schedules/jobSchedulesApi.ts:111",
+      "expression": "`${BASE}/${encodeURIComponent(policyKey)}/disable`"
+    },
+    {
+      "source": "apps/portal/src/pages/platform/platform-grants/platform-grants-api.ts:29",
+      "expression": "url"
+    },
+    {
+      "source": "apps/portal/src/pages/tenancy-lifecycle/TenantRestrictionDialog.tsx:113",
+      "expression": "mode === 'restrict' ? base : `${base}/${restrictionId}/lift`"
+    },
+    {
+      "source": "apps/portal/src/pages/tenancy-lifecycle/organization/organization-screen-shared.ts:70",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/pages/tertiary/graduation/graduation-api.ts:152",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/pages/tertiary/progression/progression-write-api.ts:105",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/pages/university/professional-registration/professionalRegistrationApi.ts:99",
+      "expression": "BASE"
+    },
+    {
+      "source": "apps/portal/src/pages/university/professional-registration/professionalRegistrationApi.ts:110",
+      "expression": "`${BASE}/${encodeURIComponent(caseId)}/evidence`"
+    },
+    {
+      "source": "apps/portal/src/pages/university/professional-registration/professionalRegistrationApi.ts:119",
+      "expression": "`${BASE}/${encodeURIComponent(caseId)}/readiness`"
+    },
+    {
+      "source": "apps/portal/src/pages/university/structure-versions/StructureVersionsPage.tsx:43",
+      "expression": "path"
+    },
+    {
+      "source": "apps/portal/src/pages/university/structure-versions/structureVersionsApi.ts:68",
+      "expression": "unitPath(kind, stableId)"
+    },
+    {
+      "source": "apps/portal/src/pages/university/structure-versions/structureVersionsApi.ts:80",
+      "expression": "unitPath(kind, stableId)"
+    },
+    {
+      "source": "apps/portal/src/pages/university/structure-versions/structureVersionsApi.ts:94",
+      "expression": "`${unitPath(kind, stableId)}/${encodeURIComponent(versionId)}/publish`"
+    }
+  ]
+}

@@ -19,6 +19,7 @@ import {
   boardingRequestScope,
 } from './boarding-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { BoardingDormitoryDashboardView } from './dto/boarding-residence-response.dto';
 
 @BoardingApiController()
 @Controller('boarding')
@@ -33,7 +34,11 @@ export class BoardingDashboardController {
       'Dormitory dashboard: counts and statuses only, no welfare, health or conduct fields',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Dormitory dashboard counts' })
+  @ApiResponse({
+    status: 200,
+    type: BoardingDormitoryDashboardView,
+    description: 'Dormitory dashboard counts',
+  })
   @ApiResponse({ status: 404, description: 'Dormitory not in actor scope' })
   dashboard(
     @Param('id', ParseUUIDPipe) id: string,

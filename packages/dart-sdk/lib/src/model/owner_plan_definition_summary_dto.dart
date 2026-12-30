@@ -18,10 +18,8 @@ part 'owner_plan_definition_summary_dto.g.dart';
 @BuiltValue()
 abstract class OwnerPlanDefinitionSummaryDto
     implements
-        Built<
-          OwnerPlanDefinitionSummaryDto,
-          OwnerPlanDefinitionSummaryDtoBuilder
-        > {
+        Built<OwnerPlanDefinitionSummaryDto,
+            OwnerPlanDefinitionSummaryDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -38,9 +36,9 @@ abstract class OwnerPlanDefinitionSummaryDto
 
   OwnerPlanDefinitionSummaryDto._();
 
-  factory OwnerPlanDefinitionSummaryDto([
-    void updates(OwnerPlanDefinitionSummaryDtoBuilder b),
-  ]) = _$OwnerPlanDefinitionSummaryDto;
+  factory OwnerPlanDefinitionSummaryDto(
+          [void updates(OwnerPlanDefinitionSummaryDtoBuilder b)]) =
+      _$OwnerPlanDefinitionSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OwnerPlanDefinitionSummaryDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$OwnerPlanDefinitionSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     OwnerPlanDefinitionSummaryDto,
-    _$OwnerPlanDefinitionSummaryDto,
+    _$OwnerPlanDefinitionSummaryDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$OwnerPlanDefinitionSummaryDtoSerializer
     OwnerPlanDefinitionSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -18,6 +18,7 @@ part 'timetable_version_current_view_dto.g.dart';
 /// TimetableVersionCurrentViewDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
 /// * [version]
 /// * [freshness]
 /// * [resync]
@@ -27,10 +28,13 @@ part 'timetable_version_current_view_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionCurrentViewDto
     implements
-        Built<
-          TimetableVersionCurrentViewDto,
-          TimetableVersionCurrentViewDtoBuilder
-        > {
+        Built<TimetableVersionCurrentViewDto,
+            TimetableVersionCurrentViewDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueField(wireName: r'pagination')
+  TimetableVersionCurrentViewDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'version')
   TimetableVersionCurrentVersionDto get version;
 
@@ -51,9 +55,9 @@ abstract class TimetableVersionCurrentViewDto
 
   TimetableVersionCurrentViewDto._();
 
-  factory TimetableVersionCurrentViewDto([
-    void updates(TimetableVersionCurrentViewDtoBuilder b),
-  ]) = _$TimetableVersionCurrentViewDto;
+  factory TimetableVersionCurrentViewDto(
+          [void updates(TimetableVersionCurrentViewDtoBuilder b)]) =
+      _$TimetableVersionCurrentViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionCurrentViewDtoBuilder b) => b;
@@ -68,7 +72,7 @@ class _$TimetableVersionCurrentViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionCurrentViewDto,
-    _$TimetableVersionCurrentViewDto,
+    _$TimetableVersionCurrentViewDto
   ];
 
   @override
@@ -79,6 +83,12 @@ class _$TimetableVersionCurrentViewDtoSerializer
     TimetableVersionCurrentViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(TimetableVersionCurrentViewDtoPaginationEnum),
+    );
     yield r'version';
     yield serializers.serialize(
       object.version,
@@ -102,9 +112,8 @@ class _$TimetableVersionCurrentViewDtoSerializer
     yield r'slots';
     yield serializers.serialize(
       object.slots,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TimetableVersionCurrentSlotDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TimetableVersionCurrentSlotDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -119,11 +128,9 @@ class _$TimetableVersionCurrentViewDtoSerializer
     TimetableVersionCurrentViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -138,6 +145,14 @@ class _$TimetableVersionCurrentViewDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(TimetableVersionCurrentViewDtoPaginationEnum),
+          ) as TimetableVersionCurrentViewDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'version':
           final valueDes = serializers.deserialize(
             value,
@@ -169,9 +184,8 @@ class _$TimetableVersionCurrentViewDtoSerializer
         case r'slots':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TimetableVersionCurrentSlotDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TimetableVersionCurrentSlotDto)]),
           ) as BuiltList<TimetableVersionCurrentSlotDto>;
           result.slots.replace(valueDes);
           break;
@@ -209,4 +223,23 @@ class _$TimetableVersionCurrentViewDtoSerializer
     );
     return result.build();
   }
+}
+
+class TimetableVersionCurrentViewDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const TimetableVersionCurrentViewDtoPaginationEnum LIVE_KEYSET =
+      _$timetableVersionCurrentViewDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<TimetableVersionCurrentViewDtoPaginationEnum>
+      get serializer =>
+          _$timetableVersionCurrentViewDtoPaginationEnumSerializer;
+
+  const TimetableVersionCurrentViewDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<TimetableVersionCurrentViewDtoPaginationEnum> get values =>
+      _$timetableVersionCurrentViewDtoPaginationEnumValues;
+  static TimetableVersionCurrentViewDtoPaginationEnum valueOf(String name) =>
+      _$timetableVersionCurrentViewDtoPaginationEnumValueOf(name);
 }

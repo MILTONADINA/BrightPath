@@ -47,7 +47,7 @@ class _$GeneratePdfReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     GeneratePdfReportDto,
-    _$GeneratePdfReportDto,
+    _$GeneratePdfReportDto
   ];
 
   @override
@@ -85,11 +85,9 @@ class _$GeneratePdfReportDtoSerializer
     GeneratePdfReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

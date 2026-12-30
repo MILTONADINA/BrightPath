@@ -23,10 +23,8 @@ part 'timetable_version_freshness_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionFreshnessDto
     implements
-        Built<
-          TimetableVersionFreshnessDto,
-          TimetableVersionFreshnessDtoBuilder
-        > {
+        Built<TimetableVersionFreshnessDto,
+            TimetableVersionFreshnessDtoBuilder> {
   @BuiltValueField(wireName: r'state')
   TimetableVersionFreshnessDtoStateEnum get state;
   // enum stateEnum {  live,  withdrawal_scheduled,  };
@@ -53,9 +51,9 @@ abstract class TimetableVersionFreshnessDto
 
   TimetableVersionFreshnessDto._();
 
-  factory TimetableVersionFreshnessDto([
-    void updates(TimetableVersionFreshnessDtoBuilder b),
-  ]) = _$TimetableVersionFreshnessDto;
+  factory TimetableVersionFreshnessDto(
+          [void updates(TimetableVersionFreshnessDtoBuilder b)]) =
+      _$TimetableVersionFreshnessDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionFreshnessDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$TimetableVersionFreshnessDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionFreshnessDto,
-    _$TimetableVersionFreshnessDto,
+    _$TimetableVersionFreshnessDto
   ];
 
   @override
@@ -122,9 +120,8 @@ class _$TimetableVersionFreshnessDtoSerializer
         ? null
         : serializers.serialize(
             object.withdrawal,
-            specifiedType: const FullType.nullable(
-              TimetableVersionWithdrawalNoticeDto,
-            ),
+            specifiedType:
+                const FullType.nullable(TimetableVersionWithdrawalNoticeDto),
           );
   }
 
@@ -134,11 +131,9 @@ class _$TimetableVersionFreshnessDtoSerializer
     TimetableVersionFreshnessDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,9 +151,8 @@ class _$TimetableVersionFreshnessDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TimetableVersionFreshnessDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(TimetableVersionFreshnessDtoStateEnum),
           ) as TimetableVersionFreshnessDtoStateEnum;
           result.state = valueDes;
           break;
@@ -203,9 +197,8 @@ class _$TimetableVersionFreshnessDtoSerializer
         case r'withdrawal':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              TimetableVersionWithdrawalNoticeDto,
-            ),
+            specifiedType:
+                const FullType.nullable(TimetableVersionWithdrawalNoticeDto),
           ) as TimetableVersionWithdrawalNoticeDto?;
           if (valueDes == null) continue;
           result.withdrawal.replace(valueDes);

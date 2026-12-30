@@ -36,7 +36,11 @@ describe('transfer dto validation', () => {
       intent_id: 'nope',
     });
     const errs = await validate(bad);
-    expect(errs.map((e) => e.property).sort()).toEqual(['decision', 'intent_id', 'reason']);
+    expect(errs.map((e) => e.property).sort()).toEqual([
+      'decision',
+      'intent_id',
+      'reason',
+    ]);
   });
 
   it('accepts a valid destination decision and rejects a bad one', async () => {
@@ -45,10 +49,13 @@ describe('transfer dto validation', () => {
       intent_id: U,
     });
     expect(await validate(ok)).toHaveLength(0);
-    const bad = plainToInstance(RecordBoundariesTransferDestinationDecisionDto, {
-      decision: 'approve',
-      intent_id: U,
-    });
+    const bad = plainToInstance(
+      RecordBoundariesTransferDestinationDecisionDto,
+      {
+        decision: 'approve',
+        intent_id: U,
+      },
+    );
     expect((await validate(bad)).map((e) => e.property)).toEqual(['decision']);
   });
 
@@ -68,7 +75,9 @@ describe('transfer dto validation', () => {
       effective_date: '2027-13-40',
       intent_id: U,
     });
-    expect((await validate(bad)).map((e) => e.property)).toEqual(['effective_date']);
+    expect((await validate(bad)).map((e) => e.property)).toEqual([
+      'effective_date',
+    ]);
   });
 
   it('exposes the response dto classes with inheritance', () => {
@@ -87,23 +96,42 @@ describe('transfer-request.helper', () => {
 
   it('assertLearnerAtSource scopes by tenant and school', async () => {
     const tx = mk({ id: 'l' });
-    await expect(assertLearnerAtSource(tx as never, 't', 'o', 'l')).resolves.toBeUndefined();
+    await expect(
+      assertLearnerAtSource(tx as never, 't', 'o', 'l'),
+    ).resolves.toBeUndefined();
     expect(tx.students.findFirst.mock.calls[0][0].where).toEqual({
-      id: 'l', tenant_id: 't', organization_id: 'o', deleted_at: null,
+      id: 'l',
+      tenant_id: 't',
+      organization_id: 'o',
+      deleted_at: null,
     });
-    await expect(assertLearnerAtSource(mk(null) as never, 't', 'o', 'l')).rejects.toBeInstanceOf(DomainException);
+    await expect(
+      assertLearnerAtSource(mk(null) as never, 't', 'o', 'l'),
+    ).rejects.toBeInstanceOf(DomainException);
   });
 
   it('assertNoOpenTransfer rejects when one is open', async () => {
-    await expect(assertNoOpenTransfer(mk(null) as never, 't', 'o', 'l')).resolves.toBeUndefined();
-    await expect(assertNoOpenTransfer(mk({ id: 'x' }) as never, 't', 'o', 'l')).rejects.toBeInstanceOf(DomainException);
+    await expect(
+      assertNoOpenTransfer(mk(null) as never, 't', 'o', 'l'),
+    ).resolves.toBeUndefined();
+    await expect(
+      assertNoOpenTransfer(mk({ id: 'x' }) as never, 't', 'o', 'l'),
+    ).rejects.toBeInstanceOf(DomainException);
   });
 
   it('maps unique violations', () => {
     const mkErr = (target: string) =>
-      new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x', meta: { target } });
-    const intent = mapTransferRequestWriteError(mkErr('request_intent_key')) as DomainException;
-    expect(intent.getResponse()).toMatchObject({ code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST });
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'x',
+        meta: { target },
+      });
+    const intent = mapTransferRequestWriteError(
+      mkErr('request_intent_key'),
+    ) as DomainException;
+    expect(intent.getResponse()).toMatchObject({
+      code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    });
     const open = mapTransferRequestWriteError(mkErr('one_open'));
     expect(open).toBeInstanceOf(DomainException);
     const plain = new Error('boom');

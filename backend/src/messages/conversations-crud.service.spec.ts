@@ -29,6 +29,7 @@ describe('ConversationsCrudService', () => {
     };
     comm_user_blocks: { findMany: jest.Mock };
     comm_moderation_restrictions: { findMany: jest.Mock };
+    comm_message_reports: { findMany: jest.Mock };
     user_roles: { findMany: jest.Mock };
     conversation_message_versions: { findFirst: jest.Mock; create: jest.Mock };
     conversation_messages: {
@@ -36,7 +37,8 @@ describe('ConversationsCrudService', () => {
       findFirst: jest.Mock;
       update: jest.Mock;
     };
-    profiles: { findMany: jest.Mock };
+    profiles: { findMany: jest.Mock; findFirst: jest.Mock };
+    audit_logs: { createMany: jest.Mock };
   };
   let conversations: {
     verifyParticipant: jest.Mock;
@@ -74,6 +76,8 @@ describe('ConversationsCrudService', () => {
       comm_moderation_restrictions: {
         findMany: jest.fn().mockResolvedValue([]),
       },
+      // FR-016: no report, so no restored version is projected.
+      comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
       conversation_messages: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -87,7 +91,10 @@ describe('ConversationsCrudService', () => {
       // By default every requested participant resolves to an in-tenant profile.
       profiles: {
         findMany: jest.fn().mockResolvedValue([{ id: 'u-2' }]),
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 's-1' }),
       },
+      // FR-029 rule 4: a new group records each initial member.
+      audit_logs: { createMany: jest.fn().mockResolvedValue({ count: 2 }) },
     };
     conversations = {
       verifyParticipant: jest.fn().mockResolvedValue(undefined),

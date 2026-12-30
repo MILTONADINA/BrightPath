@@ -16,9 +16,8 @@ import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import type { ReactNode } from 'react';
 import type { CollectionFailure } from './collection-errors';
 import type { CollectionMoney } from './collection-types';
-import { formatMoney, moneyAccessibleName } from './collection-money';
-
-export const TARGET_SX = { minHeight: 48, minWidth: 48 } as const;
+import { formatCollectionMoney, moneyAccessibleName } from './collection-money';
+import { TARGET_SX } from './CollectionStates.helpers';
 
 export function CollectionLoading({ label, rows = 3 }: { label: string; rows?: number }) {
   return (
@@ -47,6 +46,27 @@ export function CollectionOfflineBanner({ online }: { online: boolean }) {
       <AlertTitle>You are offline</AlertTitle>
       Nothing is saved, queued or sent while you are offline. Actions are paused until you
       reconnect. Unsaved details on this page are lost if you close it.
+    </Alert>
+  );
+}
+
+/**
+ * PREFLIGHT G5.2: "Saved" requires the server's 2xx. While an effect is in
+ * flight the screen says nothing counts as done yet; otherwise it says typed
+ * input lives only on this page and is lost with the tab or the device.
+ */
+export function CollectionCommitNotices({ running }: { running: boolean }) {
+  if (running) {
+    return (
+      <Alert severity="info" role="status" data-testid="collection-pending" sx={{ mb: 2 }}>
+        Waiting for the server to confirm. Nothing counts as done until it does.
+      </Alert>
+    );
+  }
+  return (
+    <Alert severity="info" variant="outlined" role="note" data-testid="collection-unsaved-notice" sx={{ mb: 2 }}>
+      Not yet confirmed: what you typed here is only on this page. Closing or reloading this tab, or losing this device,
+      loses it.
     </Alert>
   );
 }
@@ -114,7 +134,7 @@ export function MoneyText({
 }) {
   return (
     <Typography variant={variant} component="span" aria-label={moneyAccessibleName(money)}>
-      {formatMoney(money)}
+      {formatCollectionMoney(money)}
     </Typography>
   );
 }

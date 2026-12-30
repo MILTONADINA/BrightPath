@@ -21,10 +21,8 @@ part 'tertiary_attendance_session_batch_response_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceSessionBatchResponseDto
     implements
-        Built<
-          TertiaryAttendanceSessionBatchResponseDto,
-          TertiaryAttendanceSessionBatchResponseDtoBuilder
-        > {
+        Built<TertiaryAttendanceSessionBatchResponseDto,
+            TertiaryAttendanceSessionBatchResponseDtoBuilder> {
   @BuiltValueField(wireName: r'batch_id')
   String get batchId;
 
@@ -47,9 +45,9 @@ abstract class TertiaryAttendanceSessionBatchResponseDto
 
   TertiaryAttendanceSessionBatchResponseDto._();
 
-  factory TertiaryAttendanceSessionBatchResponseDto([
-    void updates(TertiaryAttendanceSessionBatchResponseDtoBuilder b),
-  ]) = _$TertiaryAttendanceSessionBatchResponseDto;
+  factory TertiaryAttendanceSessionBatchResponseDto(
+          [void updates(TertiaryAttendanceSessionBatchResponseDtoBuilder b)]) =
+      _$TertiaryAttendanceSessionBatchResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceSessionBatchResponseDtoBuilder b) =>
@@ -65,7 +63,7 @@ class _$TertiaryAttendanceSessionBatchResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceSessionBatchResponseDto,
-    _$TertiaryAttendanceSessionBatchResponseDto,
+    _$TertiaryAttendanceSessionBatchResponseDto
   ];
 
   @override
@@ -99,9 +97,8 @@ class _$TertiaryAttendanceSessionBatchResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        TertiaryAttendanceSessionBatchResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryAttendanceSessionBatchResponseDtoStatusEnum),
     );
     yield r'replayed';
     yield serializers.serialize(
@@ -116,11 +113,9 @@ class _$TertiaryAttendanceSessionBatchResponseDtoSerializer
     TertiaryAttendanceSessionBatchResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -167,8 +162,7 @@ class _$TertiaryAttendanceSessionBatchResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryAttendanceSessionBatchResponseDtoStatusEnum,
-            ),
+                TertiaryAttendanceSessionBatchResponseDtoStatusEnum),
           ) as TertiaryAttendanceSessionBatchResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -214,15 +208,15 @@ class TertiaryAttendanceSessionBatchResponseDtoStatusEnum extends EnumClass {
       _$tertiaryAttendanceSessionBatchResponseDtoStatusEnum_draft;
 
   static Serializer<TertiaryAttendanceSessionBatchResponseDtoStatusEnum>
-  get serializer =>
-      _$tertiaryAttendanceSessionBatchResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$tertiaryAttendanceSessionBatchResponseDtoStatusEnumSerializer;
 
   const TertiaryAttendanceSessionBatchResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryAttendanceSessionBatchResponseDtoStatusEnum>
-  get values => _$tertiaryAttendanceSessionBatchResponseDtoStatusEnumValues;
+      get values => _$tertiaryAttendanceSessionBatchResponseDtoStatusEnumValues;
   static TertiaryAttendanceSessionBatchResponseDtoStatusEnum valueOf(
-    String name,
-  ) => _$tertiaryAttendanceSessionBatchResponseDtoStatusEnumValueOf(name);
+          String name) =>
+      _$tertiaryAttendanceSessionBatchResponseDtoStatusEnumValueOf(name);
 }

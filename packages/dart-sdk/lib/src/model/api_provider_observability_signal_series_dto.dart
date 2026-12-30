@@ -22,10 +22,8 @@ part 'api_provider_observability_signal_series_dto.g.dart';
 @BuiltValue()
 abstract class ApiProviderObservabilitySignalSeriesDto
     implements
-        Built<
-          ApiProviderObservabilitySignalSeriesDto,
-          ApiProviderObservabilitySignalSeriesDtoBuilder
-        > {
+        Built<ApiProviderObservabilitySignalSeriesDto,
+            ApiProviderObservabilitySignalSeriesDtoBuilder> {
   @BuiltValueField(wireName: r'name')
   String get name;
 
@@ -49,9 +47,9 @@ abstract class ApiProviderObservabilitySignalSeriesDto
 
   ApiProviderObservabilitySignalSeriesDto._();
 
-  factory ApiProviderObservabilitySignalSeriesDto([
-    void updates(ApiProviderObservabilitySignalSeriesDtoBuilder b),
-  ]) = _$ApiProviderObservabilitySignalSeriesDto;
+  factory ApiProviderObservabilitySignalSeriesDto(
+          [void updates(ApiProviderObservabilitySignalSeriesDtoBuilder b)]) =
+      _$ApiProviderObservabilitySignalSeriesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiProviderObservabilitySignalSeriesDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$ApiProviderObservabilitySignalSeriesDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiProviderObservabilitySignalSeriesDto,
-    _$ApiProviderObservabilitySignalSeriesDto,
+    _$ApiProviderObservabilitySignalSeriesDto
   ];
 
   @override
@@ -85,10 +83,8 @@ class _$ApiProviderObservabilitySignalSeriesDtoSerializer
     yield r'labels';
     yield serializers.serialize(
       object.labels,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(String),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(String)]),
     );
     yield r'count';
     yield serializers.serialize(
@@ -96,9 +92,15 @@ class _$ApiProviderObservabilitySignalSeriesDtoSerializer
       specifiedType: const FullType(num),
     );
     yield r'sum';
-    yield serializers.serialize(object.sum, specifiedType: const FullType(num));
+    yield serializers.serialize(
+      object.sum,
+      specifiedType: const FullType(num),
+    );
     yield r'max';
-    yield serializers.serialize(object.max, specifiedType: const FullType(num));
+    yield serializers.serialize(
+      object.max,
+      specifiedType: const FullType(num),
+    );
     yield r'owner';
     yield serializers.serialize(
       object.owner,
@@ -117,11 +119,9 @@ class _$ApiProviderObservabilitySignalSeriesDtoSerializer
     ApiProviderObservabilitySignalSeriesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -146,10 +146,8 @@ class _$ApiProviderObservabilitySignalSeriesDtoSerializer
         case r'labels':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(String),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(String)]),
           ) as BuiltMap<String, String>;
           result.labels.replace(valueDes);
           break;

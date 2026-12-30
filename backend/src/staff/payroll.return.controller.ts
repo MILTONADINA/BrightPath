@@ -23,6 +23,7 @@ import { PayrollReturnDto } from './dto/payroll.dto';
 import { PayrollLogInterceptor } from './payroll/payroll-log.interceptor';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollPaymentService } from './payroll/payroll-payment.service';
+import { StaffPayrollReturnResponseDto } from './dto/staff-payroll-command-response.dto';
 
 /**
  * Authenticated payment returns (FR-019, FR-020). Kept apart from the payroll
@@ -47,7 +48,11 @@ export class PayrollReturnController {
     description:
       'Unauthenticated, wrong-environment or unknown-instruction return',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: StaffPayrollReturnResponseDto,
+    description: 'Created',
+  })
   recordReturn(
     @Req() req: RoleScopedRequest,
     @Param('runId') runId: string,

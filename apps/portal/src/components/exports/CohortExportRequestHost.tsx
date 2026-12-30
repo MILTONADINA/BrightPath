@@ -24,7 +24,7 @@ export function CohortExportRequestHost() {
       filters={prefill.filters}
       initialPurpose={prefill.purpose}
       onClose={closeCohortExportRequest}
-      onRequested={(job) => navigate(`/exports/${job.id}`)}
+      onRequested={(job) => { void navigate(`/exports/${job.id}`); }}
     />
   );
 }

@@ -19,6 +19,7 @@ export const RESEARCH_CAPABILITY = {
   SUPERVISOR_ASSIGN: 'research.supervisor.assign',
   RESULT_ISSUE: 'research.result.issue',
   EXAMINER_APPOINT: 'research.examiner.appoint',
+  GRANT_ISSUE: 'research.grant.issue',
 } as const satisfies Record<string, ResearchCapabilityId>;
 export type ResearchCapability = ResearchCapabilityId;
 

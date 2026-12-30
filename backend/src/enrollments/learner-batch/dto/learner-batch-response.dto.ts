@@ -36,9 +36,12 @@ export class Feature96LearnerBatchItemViewDto {
   @ApiProperty() last_name!: string;
   @ApiProperty({ enum: Object.values(LEARNER_BATCH_OUTCOMES) })
   outcome!: string;
-  @ApiPropertyOptional({ type: String, nullable: true }) error_code!: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) validation_code!: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) policy_version!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) error_code!:
+    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) validation_code!:
+    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) policy_version!:
+    string | null;
   @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' })
   effect_id!: string | null;
   @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' })
@@ -60,6 +63,12 @@ export class Feature96LearnerBatchItemPageMetaDto {
 }
 
 export class Feature96LearnerBatchItemPageDto {
+  @ApiProperty({
+    enum: ['LIVE_KEYSET'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
+  })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [Feature96LearnerBatchItemViewDto] })
   data!: Feature96LearnerBatchItemViewDto[];
   @ApiProperty({ type: Feature96LearnerBatchItemPageMetaDto })

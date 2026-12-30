@@ -73,11 +73,6 @@ describe('CommunicationTemplatesManager', () => {
     });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<CommunicationTemplatesManager />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders a retryable error instead of the empty-template state', () => {
     const refetch = vi.fn();
     useCommunicationTemplatesMock.mockReturnValue({

@@ -22,6 +22,7 @@ import { writeProviderAudit } from './provider-audit.helper';
 import {
   applyEvidence,
   classifyEvidence,
+  markReplayConflict,
 } from './provider-callback-evidence.helper';
 import { PROVIDER_CALL_TIMEOUT_MS } from './provider-intent-dispatch.helper';
 import {
@@ -54,7 +55,9 @@ export type ProviderStatusAnswer =
   | { readonly authenticated: true; readonly event: VerifiedProviderEvent }
   | { readonly authenticated: false };
 export interface ProviderStatusQueryCapable {
-  queryStatus(request: ProviderStatusQueryRequest): Promise<ProviderStatusAnswer>;
+  queryStatus(
+    request: ProviderStatusQueryRequest,
+  ): Promise<ProviderStatusAnswer>;
 }
 
 export function supportsStatusQuery(
@@ -159,7 +162,8 @@ async function quarantine(
  * Record an authenticated status answer as evidence, exactly like a callback
  * (FR-023): the replay guard is (account, provider event id); an identical
  * replay is a no-op, a different answer under the same event id quarantines
- * the intent. The evidence is then applied by the shared evidence helper.
+ * both referenced intents within the admission. The evidence is then applied
+ * by the shared evidence helper.
  */
 export async function recordStatusEvidenceInTx(
   tx: Tx,
@@ -179,7 +183,7 @@ export async function recordStatusEvidenceInTx(
   });
   if (prior) {
     if (prior.canonical_digest !== digest) {
-      await quarantine(tx, row, 'contradictory_evidence');
+      await markReplayConflict(tx, admission, prior.provider_intent_id, row);
     }
     return; // the recorded event already resolved this intent once
   }
@@ -216,7 +220,14 @@ export async function recordStatusEvidenceInTx(
     resourceId: evidence.id,
     reasonClass: verification === 'verified' ? undefined : verification,
   });
-  await applyEvidence(tx, row, evidence, verification, event.status, settleActive);
+  await applyEvidence(
+    tx,
+    row,
+    evidence,
+    verification,
+    event.status,
+    settleActive,
+  );
 }
 
 /**
@@ -251,7 +262,9 @@ export async function resolveFromRecordedEvidenceInTx(
   if (successes.length > 0 && failures.length > 0) {
     return quarantine(tx, row, 'contradictory_evidence');
   }
-  const conclusive = successes.find((e) => isConclusiveSettlementEvidence(row, e));
+  const conclusive = successes.find((e) =>
+    isConclusiveSettlementEvidence(row, e),
+  );
   if (conclusive) {
     if (settleActive) await recognizeSettlementInTx(tx, row, conclusive);
     return;
@@ -259,7 +272,11 @@ export async function resolveFromRecordedEvidenceInTx(
   if (successes.length > 0) return;
   const failed = await tx.provider_intents.updateMany({
     where: { ...scopeOf(row), state: 'indeterminate', evidence_conflict: null },
-    data: { state: 'failed', version: { increment: 1 }, updated_at: new Date() },
+    data: {
+      state: 'failed',
+      version: { increment: 1 },
+      updated_at: new Date(),
+    },
   });
   if (failed.count !== 1) return;
   await writeProviderAudit(tx, {
@@ -367,7 +384,11 @@ export async function decorateIntents(
     checks.map((c) => [c.resource_id, c._max?.created_at ?? null]),
   );
   return rows.map((row) =>
-    toReconcileIntent(row, settled.get(row.id) ?? null, checked.get(row.id) ?? null),
+    toReconcileIntent(
+      row,
+      settled.get(row.id) ?? null,
+      checked.get(row.id) ?? null,
+    ),
   );
 }
 

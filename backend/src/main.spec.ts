@@ -72,6 +72,8 @@ jest.mock('express', () => ({
   urlencoded: jest.fn(() => jest.fn()),
   // Provider callbacks keep their raw bytes for signature checks (FR-013).
   raw: jest.fn(() => jest.fn()),
+  // machineRouteIntake builds a router and registers per-route classifiers.
+  Router: jest.fn(() => ({ all: jest.fn(), use: jest.fn() })),
 }));
 
 jest.mock('fs', () => ({
@@ -446,9 +448,12 @@ describe('main.ts bootstrap', () => {
       expect(result.getStatus()).toBe(400);
       expect(result.code).toBe('VALIDATION.FIELD_INVALID');
       expect(
-        result.getResponse().details.fields.map(
-          (f: { path: string; constraint: string }) => [f.path, f.constraint],
-        ),
+        result
+          .getResponse()
+          .details.fields.map((f: { path: string; constraint: string }) => [
+            f.path,
+            f.constraint,
+          ]),
       ).toEqual([
         ['email', 'isEmail'],
         ['name', 'isNotEmpty'],

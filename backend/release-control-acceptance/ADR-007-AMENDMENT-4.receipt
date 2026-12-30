@@ -1,0 +1,5 @@
+brightpath.release-control-amendment-receipt.v1
+amendment: docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md
+sha256: 01e8ba0cb532a7dd586b7d9fdcc5c40c6a294100f509720aa5783891f36cc51e
+decision: CTO-RELEASE-CONTROL-PROPOSAL-001
+signer: owner SHA256:sYw5s4aqGAQ9TqFdgI6oCX8K8F978kICyJhTMHArGJQ

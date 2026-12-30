@@ -17,10 +17,8 @@ part 'placement_outcome_evidence_ref_dto.g.dart';
 @BuiltValue()
 abstract class PlacementOutcomeEvidenceRefDto
     implements
-        Built<
-          PlacementOutcomeEvidenceRefDto,
-          PlacementOutcomeEvidenceRefDtoBuilder
-        > {
+        Built<PlacementOutcomeEvidenceRefDto,
+            PlacementOutcomeEvidenceRefDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   PlacementOutcomeEvidenceRefDtoKindEnum get kind;
   // enum kindEnum {  log_entry,  assessment_component,  };
@@ -30,9 +28,9 @@ abstract class PlacementOutcomeEvidenceRefDto
 
   PlacementOutcomeEvidenceRefDto._();
 
-  factory PlacementOutcomeEvidenceRefDto([
-    void updates(PlacementOutcomeEvidenceRefDtoBuilder b),
-  ]) = _$PlacementOutcomeEvidenceRefDto;
+  factory PlacementOutcomeEvidenceRefDto(
+          [void updates(PlacementOutcomeEvidenceRefDtoBuilder b)]) =
+      _$PlacementOutcomeEvidenceRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlacementOutcomeEvidenceRefDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$PlacementOutcomeEvidenceRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementOutcomeEvidenceRefDto,
-    _$PlacementOutcomeEvidenceRefDto,
+    _$PlacementOutcomeEvidenceRefDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$PlacementOutcomeEvidenceRefDtoSerializer
     PlacementOutcomeEvidenceRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +94,8 @@ class _$PlacementOutcomeEvidenceRefDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlacementOutcomeEvidenceRefDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(PlacementOutcomeEvidenceRefDtoKindEnum),
           ) as PlacementOutcomeEvidenceRefDtoKindEnum;
           result.kind = valueDes;
           break;

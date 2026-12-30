@@ -115,10 +115,11 @@ export async function deleteEnrollmentWithLock(
         capabilityRoles,
       );
       await assertEnrollmentIsUngraded(tx, enrollmentId, tenantId);
-      // Tenant scope is already proven by the FOR UPDATE lookup above, which
-      // filters on tenant_id and 404s when it misses.
+      // The FOR UPDATE lookup above already filters on tenant_id and 404s
+      // when it misses; the delete repeats the predicate so the irreversible
+      // write is tenant-scoped on its own (INV-TENANCY-001).
       return tx.student_course_enrollments.delete({
-        where: { id: enrollmentId },
+        where: { id: enrollmentId, tenant_id: tenantId },
       });
     },
   );

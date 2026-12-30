@@ -1,0 +1,19 @@
+$ env -i PATH="$PATH" HOME="$HOME" TMPDIR="$TMPDIR" NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules pnpm exec jest --maxWorkers=3 --no-cache --runTestsByPath src/finance-collection/provider/provider-intent.fr-025.spec.ts src/finance-collection/provider/provider-intent.us-19.6.spec.ts src/auth-ceremonies/fr-003-recovery-ceremony.spec.ts src/auth-ceremonies/inv-conc-fr-015.spec.ts
+cwd: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend
+PASS src/auth-ceremonies/fr-003-recovery-ceremony.spec.ts
+[Nest] 74466  - 12/09/2026, 1:04:09 AM    WARN [RecoveryService] ceremony notification failed (recovery)
+PASS src/auth-ceremonies/inv-conc-fr-015.spec.ts
+PASS src/finance-collection/provider/provider-intent.fr-025.spec.ts
+[Nest] 74468  - 12/09/2026, 1:04:09 AM    WARN [finance.provider.intent] provider outcome unknown; intent stays indeterminate
+[Nest] 74468  - 12/09/2026, 1:04:09 AM    WARN [finance.provider.admission] denied kind=inbound_collection reason=not_admitted
+PASS src/finance-collection/provider/provider-intent.us-19.6.spec.ts
+
+Test Suites: 4 passed, 4 total
+Tests:       41 passed, 41 total
+Snapshots:   0 total
+Time:        2.057 s
+Ran all test suites within paths "src/finance-collection/provider/provider-intent.fr-025.spec.ts", "src/finance-collection/provider/provider-intent.us-19.6.spec.ts", "src/auth-ceremonies/fr-003-recovery-ceremony.spec.ts", "src/auth-ceremonies/inv-conc-fr-015.spec.ts".
+[Nest] 74466  - 12/09/2026, 1:04:09 AM    WARN [finance.provider.intent] provider outcome unknown; intent stays indeterminate
+[Nest] 74466  - 12/09/2026, 1:04:09 AM    WARN [finance.provider.intent] provider outcome unknown; intent stays indeterminate
+[Nest] 74466  - 12/09/2026, 1:04:09 AM    WARN [finance.provider.intent] provider outcome unknown; intent stays indeterminate
+exit_code: 0

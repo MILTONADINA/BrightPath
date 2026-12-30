@@ -1,0 +1,665 @@
+[Nest] 18915  - 12/08/2026, 2:57:04 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:04 AM   ERROR [ImportProcessor] InternalServerErrorException: Unknown job type: unknown-job
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:51:17)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:66:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'Unknown job type: unknown-job',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:04 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] InternalServerErrorException: Invalid file URL
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:116:15)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:29)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:79:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'Invalid file URL',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] NotImplementedException: students bulk-import is not yet implemented
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:142:15)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:29)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:98:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'students bulk-import is not yet implemented',
+    error: 'Not Implemented',
+    statusCode: 501
+  },
+  status: 501,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] NotImplementedException: staff bulk-import is not yet implemented
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:142:15)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:29)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:113:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'staff bulk-import is not yet implemented',
+    error: 'Not Implemented',
+    statusCode: 501
+  },
+  status: 501,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] NotImplementedException: grades bulk-import is not yet implemented
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:142:15)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:29)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:125:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'grades bulk-import is not yet implemented',
+    error: 'Not Implemented',
+    statusCode: 501
+  },
+  status: 501,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] NotImplementedException: staff bulk-import is not yet implemented
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:142:15)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:149:7) {
+  response: {
+    message: 'staff bulk-import is not yet implemented',
+    error: 'Not Implemented',
+    statusCode: 501
+  },
+  status: 501,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] NotImplementedException: staff bulk-import is not yet implemented
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:142:15)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:182:7) {
+  response: {
+    message: 'staff bulk-import is not yet implemented',
+    error: 'Not Implemented',
+    statusCode: 501
+  },
+  status: 501,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] InternalServerErrorException: File download timed out after 30s
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:101:15)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:204:7) {
+  response: {
+    message: 'File download timed out after 30s',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] InternalServerErrorException: Blocked URL: non_public_address
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:93:17)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:223:7) {
+  response: {
+    message: 'Blocked URL: non_public_address',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] InternalServerErrorException: Failed to download file: Not Found
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:104:15)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:240:7) {
+  response: {
+    message: 'Failed to download file: Not Found',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] InternalServerErrorException: Invalid file URL
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:116:15)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:29)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:253:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'Invalid file URL',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] NotImplementedException: staff bulk-import is not yet implemented
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:142:15)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:29)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:268:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'staff bulk-import is not yet implemented',
+    error: 'Not Implemented',
+    statusCode: 501
+  },
+  status: 501,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] NotImplementedException: students bulk-import is not yet implemented
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:142:15)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:29)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:292:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'students bulk-import is not yet implemented',
+    error: 'Not Implemented',
+    statusCode: 501
+  },
+  status: 501,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] NotImplementedException: students bulk-import is not yet implemented
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:142:15)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:29)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:305:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'students bulk-import is not yet implemented',
+    error: 'Not Implemented',
+    statusCode: 501
+  },
+  status: 501,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] NotImplementedException: staff bulk-import is not yet implemented
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:142:15)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:29)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:321:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'staff bulk-import is not yet implemented',
+    error: 'Not Implemented',
+    statusCode: 501
+  },
+  status: 501,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] NotImplementedException: staff bulk-import is not yet implemented
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:142:15)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:29)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:335:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'staff bulk-import is not yet implemented',
+    error: 'Not Implemented',
+    statusCode: 501
+  },
+  status: 501,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job undefined failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] InternalServerErrorException: Unknown job type: undefined
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:51:17)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:351:19)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'Unknown job type: undefined',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job undefined failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] InternalServerErrorException: Unknown job type: undefined
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:51:17)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:373:19)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'Unknown job type: undefined',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:05 AM   ERROR [ImportProcessor] InternalServerErrorException: Unknown job type: import
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:51:17)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:396:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'Unknown job type: import',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:06 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18915  - 12/08/2026, 2:57:06 AM   ERROR [ImportProcessor] InternalServerErrorException: Unknown job type: import
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:51:17)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:415:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'Unknown job type: import',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:06 AM   ERROR [ImportProcessor] Import job undefined failed:
+[Nest] 18915  - 12/08/2026, 2:57:06 AM   ERROR [ImportProcessor] InternalServerErrorException: Unknown job type: undefined
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:51:17)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:436:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'Unknown job type: undefined',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18915  - 12/08/2026, 2:57:06 AM   ERROR [ImportProcessor] Import job undefined failed:
+[Nest] 18915  - 12/08/2026, 2:57:06 AM   ERROR [ImportProcessor] InternalServerErrorException: Unknown job type: undefined
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:51:17)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.spec.ts:456:30)
+    at Promise.finally.completed (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1834:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1774:10)
+    at _callCircusTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1167:40)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at _runTestInContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1103:3)
+    at runTestWithContext (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:996:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1008:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at _runTestsForDescribeBlockOnce (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:1003:11)
+    at _runTestsForDescribeBlock (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:824:5)
+    at run (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:789:3)
+    at runAndTransformResultsToJestFormat (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/jestAdapterInit.js:2300:21)
+    at jestAdapter (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-circus@30.5.2_babel-plugin-macros@3.1.0/node_modules/jest-circus/build/runner.js:111:19)
+    at runTestInternal (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:247:16)
+    at runTest (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:315:7)
+    at Object.worker (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/node_modules/.pnpm/jest-runner@30.5.2/node_modules/jest-runner/build/testWorker.js:479:12) {
+  response: {
+    message: 'Unknown job type: undefined',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18907  - 12/08/2026, 2:57:49 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18907  - 12/08/2026, 2:57:49 AM   ERROR [ImportProcessor] InternalServerErrorException: File download timed out after 30s
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:101:15)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:18) {
+  response: {
+    message: 'File download timed out after 30s',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18907  - 12/08/2026, 2:57:19 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18907  - 12/08/2026, 2:57:19 AM   ERROR [ImportProcessor] InternalServerErrorException: Blocked URL: non_public_address
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:93:17)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.egress.spec.ts:130:5) {
+  response: {
+    message: 'Blocked URL: non_public_address',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18907  - 12/08/2026, 2:57:19 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18907  - 12/08/2026, 2:57:19 AM   ERROR [ImportProcessor] InternalServerErrorException: Blocked URL: redirect
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:93:17)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.egress.spec.ts:140:5) {
+  response: {
+    message: 'Blocked URL: redirect',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 18907  - 12/08/2026, 2:57:19 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 18907  - 12/08/2026, 2:57:19 AM   ERROR [ImportProcessor] InternalServerErrorException: Blocked URL: malformed
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:93:17)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.egress.spec.ts:148:5) {
+  response: {
+    message: 'Blocked URL: malformed',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.
+Test Suites: 15 passed, 15 total
+Tests:       184 passed, 184 total
+Snapshots:   0 total
+Time:        40.334 s
+Ran all test suites within paths "src/finance/b60-review-provider-query-deadline.spec.ts", "src/finance/provider-egress-budget.spec.ts", "src/common/provider-egress-deadline.helper.spec.ts", "src/finance/provider-egress.ssrf.spec.ts", "src/common/egress-guard.refusal-classes.spec.ts", "src/queues/processors/import.processor.egress.spec.ts", "src/queues/processors/import.processor.spec.ts", "src/finance/payment-provider-query-http.helper.spec.ts", "src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts", "src/communication/email/system-email/resolvers/signup-resume-link.resolver.spec.ts", "src/communication/email/system-email/resolvers/signup-resume-link.provider.spec.ts", "src/auth/signup-intents-resume-email.spec.ts", "src/onboarding/invitation-email.template.spec.ts", "src/communication/email/email-templates.service.spec.ts", "src/notifications/report-card-email.service.spec.ts".
+B60_RESTORED_PRESERVATION_EXIT=0

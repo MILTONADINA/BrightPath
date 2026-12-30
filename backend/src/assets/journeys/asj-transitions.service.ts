@@ -5,6 +5,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import {
   assertIntentReplay,
   intentDigest,
+  requireLeafPerson,
   resolveJourneyScope,
   scopeWhere,
   writeJourneyAudit,
@@ -32,7 +33,11 @@ const TRANSITION_AUDIT: Record<string, string> = {
 export class AssetJourneyTransitionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async transition(actorId: string, assetId: string, dto: AssetJourneyTransitionDto) {
+  async transition(
+    actorId: string,
+    assetId: string,
+    dto: AssetJourneyTransitionDto,
+  ) {
     const scope = await resolveJourneyScope(
       this.prisma,
       actorId,
@@ -49,7 +54,11 @@ export class AssetJourneyTransitionsService {
       where: { ...where, id: assetId },
       select: { custody_version: true, assigned_to: true },
     });
-    if (!asset) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
+    if (!asset)
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
+    if (dto.toHolderId) {
+      await requireLeafPerson(this.prisma, scope, dto.toHolderId);
+    }
     const reservation = await this.prisma.asset_reservations.findFirst({
       where: {
         ...where,
@@ -67,20 +76,33 @@ export class AssetJourneyTransitionsService {
     return this.prisma.$transaction(async (tx) => {
       if (outcome === 'APPLIED' && reservation) {
         const cas = await tx.assets.updateMany({
-          where: { ...where, id: assetId, custody_version: dto.baseCustodyVersion },
+          where: {
+            ...where,
+            id: assetId,
+            custody_version: dto.baseCustodyVersion,
+          },
           data: {
             custody_version: { increment: 1 },
             assigned_to: null,
-            ...(statusAfterTransition(dto.kind) ? { status: statusAfterTransition(dto.kind) } : {}),
+            ...(statusAfterTransition(dto.kind)
+              ? { status: statusAfterTransition(dto.kind) }
+              : {}),
             updated_at: new Date(),
           },
         });
         if (cas.count !== 1) {
-          throw new DomainException(ErrorCode.ASSET_STALE_CUSTODY, 'Custody changed.');
+          throw new DomainException(
+            ErrorCode.ASSET_STALE_CUSTODY,
+            'Custody changed.',
+          );
         }
         await tx.asset_reservations.updateMany({
           where: { ...where, id: reservation.id },
-          data: { state: 'RELEASED', state_version: { increment: 1 }, updated_at: new Date() },
+          data: {
+            state: 'RELEASED',
+            state_version: { increment: 1 },
+            updated_at: new Date(),
+          },
         });
         if (dto.kind === 'REASSIGN' && dto.toHolderId) {
           // The new holder still needs a handover and acknowledgement.
@@ -113,9 +135,16 @@ export class AssetJourneyTransitionsService {
           request_digest: digest,
         },
       });
-      await writeJourneyAudit(tx, scope, TRANSITION_AUDIT[dto.kind], 'asset', assetId, {
-        outcome,
-      });
+      await writeJourneyAudit(
+        tx,
+        scope,
+        TRANSITION_AUDIT[dto.kind],
+        'asset',
+        assetId,
+        {
+          outcome,
+        },
+      );
       return row;
     });
   }

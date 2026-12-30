@@ -23,9 +23,9 @@ abstract class SetupDefaultTemplatesDto
 
   SetupDefaultTemplatesDto._();
 
-  factory SetupDefaultTemplatesDto([
-    void updates(SetupDefaultTemplatesDtoBuilder b),
-  ]) = _$SetupDefaultTemplatesDto;
+  factory SetupDefaultTemplatesDto(
+          [void updates(SetupDefaultTemplatesDtoBuilder b)]) =
+      _$SetupDefaultTemplatesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SetupDefaultTemplatesDtoBuilder b) => b;
@@ -40,7 +40,7 @@ class _$SetupDefaultTemplatesDtoSerializer
   @override
   final Iterable<Type> types = const [
     SetupDefaultTemplatesDto,
-    _$SetupDefaultTemplatesDto,
+    _$SetupDefaultTemplatesDto
   ];
 
   @override
@@ -64,11 +64,9 @@ class _$SetupDefaultTemplatesDtoSerializer
     SetupDefaultTemplatesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -86,9 +84,8 @@ class _$SetupDefaultTemplatesDtoSerializer
         case r'templates':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SetupTemplateDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(SetupTemplateDto)]),
           ) as BuiltList<SetupTemplateDto>;
           result.templates.replace(valueDes);
           break;

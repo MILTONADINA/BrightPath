@@ -85,10 +85,16 @@ describe('StudentTimetable', () => {
     h.getStudentWithEnrollments.mockReset().mockResolvedValue({ id: 's1', student_enrollments: [] });
   });
 
-  it('renders without crashing', () => {
+  it('shows skeletons, loads the signed-in student profile, then an empty-day message under every day tab', async () => {
     h.slots = [];
-    const { container } = wrap(<StudentTimetable />);
-    expect(container).toBeTruthy();
+    const { getAllByTestId, findAllByText, queryByTestId, getByText } = wrap(<StudentTimetable />);
+    expect(getAllByTestId('skeleton')).toHaveLength(2);
+    const empties = await findAllByText(/^No classes scheduled for /);
+    expect(h.getStudentWithEnrollments).toHaveBeenCalledExactlyOnceWith('u1');
+    expect(empties).toHaveLength(getAllByTestId('tabstrigger').length);
+    expect(getByText('No classes scheduled for Monday')).toBeTruthy();
+    expect(queryByTestId('SlotRow')).toBeNull();
+    expect(queryByTestId('skeleton')).toBeNull();
   });
 
   it('normalizes @db.Time ISO start/end to HH:mm before rendering slots', async () => {

@@ -28,10 +28,8 @@ part 'transcript_delivery_record_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptDeliveryRecordResponseDto
     implements
-        Built<
-          TranscriptDeliveryRecordResponseDto,
-          TranscriptDeliveryRecordResponseDtoBuilder
-        > {
+        Built<TranscriptDeliveryRecordResponseDto,
+            TranscriptDeliveryRecordResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -75,9 +73,9 @@ abstract class TranscriptDeliveryRecordResponseDto
 
   TranscriptDeliveryRecordResponseDto._();
 
-  factory TranscriptDeliveryRecordResponseDto([
-    void updates(TranscriptDeliveryRecordResponseDtoBuilder b),
-  ]) = _$TranscriptDeliveryRecordResponseDto;
+  factory TranscriptDeliveryRecordResponseDto(
+          [void updates(TranscriptDeliveryRecordResponseDtoBuilder b)]) =
+      _$TranscriptDeliveryRecordResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptDeliveryRecordResponseDtoBuilder b) => b;
@@ -92,7 +90,7 @@ class _$TranscriptDeliveryRecordResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptDeliveryRecordResponseDto,
-    _$TranscriptDeliveryRecordResponseDto,
+    _$TranscriptDeliveryRecordResponseDto
   ];
 
   @override
@@ -141,16 +139,14 @@ class _$TranscriptDeliveryRecordResponseDtoSerializer
     yield r'claim';
     yield serializers.serialize(
       object.claim,
-      specifiedType: const FullType(
-        TranscriptDeliveryRecordResponseDtoClaimEnum,
-      ),
+      specifiedType:
+          const FullType(TranscriptDeliveryRecordResponseDtoClaimEnum),
     );
     yield r'outcome_status';
     yield serializers.serialize(
       object.outcomeStatus,
-      specifiedType: const FullType(
-        TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum),
     );
     yield r'outcome_evidence_id';
     yield object.outcomeEvidenceId == null
@@ -184,11 +180,9 @@ class _$TranscriptDeliveryRecordResponseDtoSerializer
     TranscriptDeliveryRecordResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -255,9 +249,8 @@ class _$TranscriptDeliveryRecordResponseDtoSerializer
         case r'claim':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptDeliveryRecordResponseDtoClaimEnum,
-            ),
+            specifiedType:
+                const FullType(TranscriptDeliveryRecordResponseDtoClaimEnum),
           ) as TranscriptDeliveryRecordResponseDtoClaimEnum;
           result.claim = valueDes;
           break;
@@ -265,8 +258,7 @@ class _$TranscriptDeliveryRecordResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum,
-            ),
+                TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum),
           ) as TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum;
           result.outcomeStatus = valueDes;
           break;
@@ -335,10 +327,11 @@ class TranscriptDeliveryRecordResponseDtoClaimEnum extends EnumClass {
       _$transcriptDeliveryRecordResponseDtoClaimEnum_deliveryOnly;
 
   static Serializer<TranscriptDeliveryRecordResponseDtoClaimEnum>
-  get serializer => _$transcriptDeliveryRecordResponseDtoClaimEnumSerializer;
+      get serializer =>
+          _$transcriptDeliveryRecordResponseDtoClaimEnumSerializer;
 
   const TranscriptDeliveryRecordResponseDtoClaimEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptDeliveryRecordResponseDtoClaimEnum> get values =>
       _$transcriptDeliveryRecordResponseDtoClaimEnumValues;
@@ -349,22 +342,23 @@ class TranscriptDeliveryRecordResponseDtoClaimEnum extends EnumClass {
 class TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'not_evidenced')
   static const TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum
-  notEvidenced =
+      notEvidenced =
       _$transcriptDeliveryRecordResponseDtoOutcomeStatusEnum_notEvidenced;
   @BuiltValueEnumConst(wireName: r'evidenced')
   static const TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum evidenced =
       _$transcriptDeliveryRecordResponseDtoOutcomeStatusEnum_evidenced;
 
   static Serializer<TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum>
-  get serializer =>
-      _$transcriptDeliveryRecordResponseDtoOutcomeStatusEnumSerializer;
+      get serializer =>
+          _$transcriptDeliveryRecordResponseDtoOutcomeStatusEnumSerializer;
 
   const TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum>
-  get values => _$transcriptDeliveryRecordResponseDtoOutcomeStatusEnumValues;
+      get values =>
+          _$transcriptDeliveryRecordResponseDtoOutcomeStatusEnumValues;
   static TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum valueOf(
-    String name,
-  ) => _$transcriptDeliveryRecordResponseDtoOutcomeStatusEnumValueOf(name);
+          String name) =>
+      _$transcriptDeliveryRecordResponseDtoOutcomeStatusEnumValueOf(name);
 }

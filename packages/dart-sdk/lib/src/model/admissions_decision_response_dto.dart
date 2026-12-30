@@ -27,10 +27,8 @@ part 'admissions_decision_response_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsDecisionResponseDto
     implements
-        Built<
-          AdmissionsDecisionResponseDto,
-          AdmissionsDecisionResponseDtoBuilder
-        > {
+        Built<AdmissionsDecisionResponseDto,
+            AdmissionsDecisionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -65,9 +63,9 @@ abstract class AdmissionsDecisionResponseDto
 
   AdmissionsDecisionResponseDto._();
 
-  factory AdmissionsDecisionResponseDto([
-    void updates(AdmissionsDecisionResponseDtoBuilder b),
-  ]) = _$AdmissionsDecisionResponseDto;
+  factory AdmissionsDecisionResponseDto(
+          [void updates(AdmissionsDecisionResponseDtoBuilder b)]) =
+      _$AdmissionsDecisionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsDecisionResponseDtoBuilder b) => b;
@@ -82,7 +80,7 @@ class _$AdmissionsDecisionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsDecisionResponseDto,
-    _$AdmissionsDecisionResponseDto,
+    _$AdmissionsDecisionResponseDto
   ];
 
   @override
@@ -121,9 +119,8 @@ class _$AdmissionsDecisionResponseDtoSerializer
     yield r'notice_state';
     yield serializers.serialize(
       object.noticeState,
-      specifiedType: const FullType(
-        AdmissionsDecisionResponseDtoNoticeStateEnum,
-      ),
+      specifiedType:
+          const FullType(AdmissionsDecisionResponseDtoNoticeStateEnum),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -140,9 +137,8 @@ class _$AdmissionsDecisionResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.scoreEvidence,
-            specifiedType: const FullType.nullable(
-              AdmissionsDecisionScoreEvidenceViewDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AdmissionsDecisionScoreEvidenceViewDto),
           );
     yield r'candidate_warning';
     yield serializers.serialize(
@@ -157,11 +153,9 @@ class _$AdmissionsDecisionResponseDtoSerializer
     AdmissionsDecisionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -193,9 +187,8 @@ class _$AdmissionsDecisionResponseDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsDecisionResponseDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsDecisionResponseDtoOutcomeEnum),
           ) as AdmissionsDecisionResponseDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -216,9 +209,8 @@ class _$AdmissionsDecisionResponseDtoSerializer
         case r'notice_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsDecisionResponseDtoNoticeStateEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsDecisionResponseDtoNoticeStateEnum),
           ) as AdmissionsDecisionResponseDtoNoticeStateEnum;
           result.noticeState = valueDes;
           break;
@@ -239,9 +231,8 @@ class _$AdmissionsDecisionResponseDtoSerializer
         case r'score_evidence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AdmissionsDecisionScoreEvidenceViewDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AdmissionsDecisionScoreEvidenceViewDto),
           ) as AdmissionsDecisionScoreEvidenceViewDto?;
           if (valueDes == null) continue;
           result.scoreEvidence.replace(valueDes);
@@ -249,9 +240,8 @@ class _$AdmissionsDecisionResponseDtoSerializer
         case r'candidate_warning':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsDecisionCandidateWarningDto,
-            ),
+            specifiedType:
+                const FullType(AdmissionsDecisionCandidateWarningDto),
           ) as AdmissionsDecisionCandidateWarningDto;
           result.candidateWarning.replace(valueDes);
           break;
@@ -315,10 +305,11 @@ class AdmissionsDecisionResponseDtoNoticeStateEnum extends EnumClass {
       _$admissionsDecisionResponseDtoNoticeStateEnum_FAILED;
 
   static Serializer<AdmissionsDecisionResponseDtoNoticeStateEnum>
-  get serializer => _$admissionsDecisionResponseDtoNoticeStateEnumSerializer;
+      get serializer =>
+          _$admissionsDecisionResponseDtoNoticeStateEnumSerializer;
 
   const AdmissionsDecisionResponseDtoNoticeStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsDecisionResponseDtoNoticeStateEnum> get values =>
       _$admissionsDecisionResponseDtoNoticeStateEnumValues;

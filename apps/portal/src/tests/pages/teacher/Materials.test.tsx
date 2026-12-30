@@ -11,10 +11,11 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const hookArgs = vi.hoisted(() => ({ staff: [] as unknown[][], subjects: [] as unknown[][], materials: [] as unknown[][] }));
 vi.mock('@/hooks/useTeacher', () => ({
-  useStaffRecord: () => ({ data: { id: 's1' }, error: null, refetch: vi.fn() }),
-  useTeacherClassSubjects: () => ({ data: [], isLoading: false, error: null, refetch: vi.fn() }),
-  useTeacherMaterials: () => ({ data: [], isLoading: false, error: materialsError, refetch: vi.fn() }),
+  useStaffRecord: (...args: unknown[]) => { hookArgs.staff.push(args); return { data: { id: 's1' }, error: null, refetch: vi.fn() }; },
+  useTeacherClassSubjects: (...args: unknown[]) => { hookArgs.subjects.push(args); return { data: [], isLoading: false, error: null, refetch: vi.fn() }; },
+  useTeacherMaterials: (...args: unknown[]) => { hookArgs.materials.push(args); return { data: [], isLoading: false, error: materialsError, refetch: vi.fn() }; },
 }));
 vi.mock('@/hooks/useCourseMaterials', () => ({
   useUploadCourseMaterial: () => ({ mutate: vi.fn() }), useDeleteCourseMaterial: () => ({ mutate: vi.fn() }), useDownloadCourseMaterial: () => ({ mutate: vi.fn() }),
@@ -63,8 +64,14 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('Materials', () => {
   it('INV-TRUTH-001: distinguishes a materials outage from an empty library', () => { materialsError = new Error('offline'); const { getByTestId, queryByText } = wrap(<Materials />); expect(getByTestId('read-error')).toBeTruthy(); expect(queryByText('Course Materials')).toBeNull(); materialsError = null; });
-  it('renders without crashing', () => {
-    const { container } = wrap(<Materials />);
-    expect(container).toBeTruthy();
+  it('scopes the staff, course and material reads to the signed-in teacher and shows the library', () => {
+    const { getByTestId, getByText, queryByTestId } = wrap(<Materials />);
+    expect(hookArgs.staff[hookArgs.staff.length - 1]).toEqual(['u1', 't1']);
+    expect(hookArgs.subjects[hookArgs.subjects.length - 1]).toEqual(['s1', 't1']);
+    expect(hookArgs.materials[hookArgs.materials.length - 1]).toEqual(['s1']);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Course Materials');
+    expect(getByText('Upload Material')).toBeInTheDocument();
+    expect(getByTestId('MaterialsListCard')).toBeInTheDocument();
+    expect(queryByTestId('read-error')).toBeNull();
   });
 });

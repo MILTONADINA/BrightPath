@@ -30,7 +30,9 @@ export interface LmsVideoProviderProfileView {
 export class LmsVideoProviderProfileService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async readProfile(actor: LmsVideoActor): Promise<LmsVideoProviderProfileView> {
+  async readProfile(
+    actor: LmsVideoActor,
+  ): Promise<LmsVideoProviderProfileView> {
     const rows = await this.prisma.lms_video_provider_profiles.findMany({
       where: {
         tenant_id: actor.tenantId,

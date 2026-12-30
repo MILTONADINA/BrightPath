@@ -21,20 +21,9 @@ import {
 } from '@/lib/api/university/research-supervision';
 import { parseResearchError, type ResearchApiError } from './research-error.helper';
 import { ResearchErrorAlert } from './ResearchStates';
+import { DECISION_LABEL, AUDIENCE_LABEL } from './ReviewFeedbackPanel.helpers';
 
-export const DECISION_LABEL: Record<string, string> = {
-  approve: 'Approved',
-  require_revision: 'Revision required',
-  reject: 'Rejected',
-  refer_for_ethics: 'Referred for ethics review',
-};
-
-export const AUDIENCE_LABEL: Record<ResearchStaffFeedbackAudience, string> = {
-  supervisor_assigned: 'Assigned supervisor',
-  registrar_scope: 'Registrar',
-};
-
-export function appealSentence(appealState: string): string {
+function appealSentence(appealState: string): string {
   if (appealState === 'open') return 'Appeal open: this outcome can be appealed. A correction or appeal adds a new record and keeps this original outcome.';
   if (appealState === 'not_applicable') return 'No appeal applies to an approval.';
   return `Appeal state: ${appealState}.`;

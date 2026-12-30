@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -26,9 +26,18 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FinancialChart', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<FinancialChart />);
-    expect(container).toBeTruthy();
+  it('reads the chart series once and shows the empty message for a successful empty read', async () => {
+    const { fetchFinancialChartData } = await import('@/lib/api/analytics');
+    vi.mocked(fetchFinancialChartData).mockClear();
+    vi.mocked(fetchFinancialChartData).mockResolvedValueOnce([]);
+    const fresh = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { findByText, queryByText } = render(
+      <QueryClientProvider client={fresh}><MemoryRouter><FinancialChart /></MemoryRouter></QueryClientProvider>,
+    );
+    await waitFor(() => expect(fetchFinancialChartData).toHaveBeenCalledTimes(1));
+    expect(fetchFinancialChartData).toHaveBeenCalledWith();
+    expect(await findByText('No financial data available')).toBeTruthy();
+    expect(queryByText('Financial data unavailable')).toBeNull();
   });
 
   it('shows an explicit retryable error when the read fails', async () => {

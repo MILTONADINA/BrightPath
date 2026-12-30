@@ -512,7 +512,11 @@ export class CreateInventoryItemDto {
   @Max(10_000_000)
   quantity?: number;
 
-  @ApiPropertyOptional({ description: 'Unit of measure', example: 'reams', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Unit of measure',
+    example: 'reams',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)

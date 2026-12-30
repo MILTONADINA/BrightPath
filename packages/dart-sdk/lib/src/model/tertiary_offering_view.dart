@@ -66,7 +66,7 @@ class _$TertiaryOfferingViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryOfferingView,
-    _$TertiaryOfferingView,
+    _$TertiaryOfferingView
   ];
 
   @override
@@ -127,11 +127,9 @@ class _$TertiaryOfferingViewSerializer
     TertiaryOfferingView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

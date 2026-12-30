@@ -20,10 +20,8 @@ part 'tenant_isolation_audit_snapshot_dto.g.dart';
 @BuiltValue()
 abstract class TenantIsolationAuditSnapshotDto
     implements
-        Built<
-          TenantIsolationAuditSnapshotDto,
-          TenantIsolationAuditSnapshotDtoBuilder
-        > {
+        Built<TenantIsolationAuditSnapshotDto,
+            TenantIsolationAuditSnapshotDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -45,9 +43,9 @@ abstract class TenantIsolationAuditSnapshotDto
 
   TenantIsolationAuditSnapshotDto._();
 
-  factory TenantIsolationAuditSnapshotDto([
-    void updates(TenantIsolationAuditSnapshotDtoBuilder b),
-  ]) = _$TenantIsolationAuditSnapshotDto;
+  factory TenantIsolationAuditSnapshotDto(
+          [void updates(TenantIsolationAuditSnapshotDtoBuilder b)]) =
+      _$TenantIsolationAuditSnapshotDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenantIsolationAuditSnapshotDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$TenantIsolationAuditSnapshotDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenantIsolationAuditSnapshotDto,
-    _$TenantIsolationAuditSnapshotDto,
+    _$TenantIsolationAuditSnapshotDto
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$TenantIsolationAuditSnapshotDtoSerializer
     yield r'scope_kind';
     yield serializers.serialize(
       object.scopeKind,
-      specifiedType: const FullType(
-        TenantIsolationAuditSnapshotDtoScopeKindEnum,
-      ),
+      specifiedType:
+          const FullType(TenantIsolationAuditSnapshotDtoScopeKindEnum),
     );
     yield r'as_of';
     yield serializers.serialize(
@@ -108,11 +105,9 @@ class _$TenantIsolationAuditSnapshotDtoSerializer
     TenantIsolationAuditSnapshotDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,9 +132,8 @@ class _$TenantIsolationAuditSnapshotDtoSerializer
         case r'scope_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenantIsolationAuditSnapshotDtoScopeKindEnum,
-            ),
+            specifiedType:
+                const FullType(TenantIsolationAuditSnapshotDtoScopeKindEnum),
           ) as TenantIsolationAuditSnapshotDtoScopeKindEnum;
           result.scopeKind = valueDes;
           break;
@@ -199,14 +193,15 @@ class TenantIsolationAuditSnapshotDtoScopeKindEnum extends EnumClass {
       _$tenantIsolationAuditSnapshotDtoScopeKindEnum_SCHOOL;
   @BuiltValueEnumConst(wireName: r'PLATFORM_CONTROL_PLANE')
   static const TenantIsolationAuditSnapshotDtoScopeKindEnum
-  PLATFORM_CONTROL_PLANE =
+      PLATFORM_CONTROL_PLANE =
       _$tenantIsolationAuditSnapshotDtoScopeKindEnum_PLATFORM_CONTROL_PLANE;
 
   static Serializer<TenantIsolationAuditSnapshotDtoScopeKindEnum>
-  get serializer => _$tenantIsolationAuditSnapshotDtoScopeKindEnumSerializer;
+      get serializer =>
+          _$tenantIsolationAuditSnapshotDtoScopeKindEnumSerializer;
 
   const TenantIsolationAuditSnapshotDtoScopeKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenantIsolationAuditSnapshotDtoScopeKindEnum> get values =>
       _$tenantIsolationAuditSnapshotDtoScopeKindEnumValues;

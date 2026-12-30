@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -83,6 +83,7 @@ vi.mock('@/components/exams/ActiveTestView', () => ({
 }));
 
 import { PracticeTestList } from '@/components/exams/PracticeTestList';
+import { fetchPracticeTests } from '@/lib/api/exams';
 
 const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -91,9 +92,12 @@ const wrap = (ui: React.ReactElement, qc?: QueryClient) => render(
 );
 
 describe('PracticeTestList', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<PracticeTestList examType="KCPE" />);
-    expect(container).toBeTruthy();
+  it('fetches KCPE practice tests with no subject filter and lists each test topic', async () => {
+    vi.mocked(fetchPracticeTests).mockClear();
+    const { findByText, getByLabelText } = wrap(<PracticeTestList examType="KCPE" />);
+    expect(await findByText('Algebra Basics')).toBeTruthy();
+    expect(getByLabelText('Start Fractions practice test')).toBeTruthy();
+    expect(fetchPracticeTests).toHaveBeenCalledWith('KCPE', undefined);
   });
 
   it('renders loading state initially', () => {
@@ -102,14 +106,20 @@ describe('PracticeTestList', () => {
     expect(getByText('Loading practice tests...')).toBeTruthy();
   });
 
-  it('renders with subject prop', () => {
-    const { container } = wrap(<PracticeTestList examType="BECE" subject="mathematics" />);
-    expect(container).toBeTruthy();
+  it('passes the subject prop through to fetchPracticeTests', async () => {
+    vi.mocked(fetchPracticeTests).mockClear();
+    const { findByText } = wrap(<PracticeTestList examType="BECE" subject="mathematics" />);
+    expect(await findByText('Fractions')).toBeTruthy();
+    expect(fetchPracticeTests).toHaveBeenCalledWith('BECE', 'mathematics');
   });
 
-  it('renders with studentId prop', () => {
-    const { container } = wrap(<PracticeTestList examType="KCPE" studentId="s1" />);
-    expect(container).toBeTruthy();
+  it('opens the active test view for the chosen test and returns to the list on exit', async () => {
+    const { findByLabelText, getByTestId, getByText, queryByTestId, findByText } = wrap(<PracticeTestList examType="KCPE" studentId="s1" />);
+    fireEvent.click(await findByLabelText('Start Fractions practice test'));
+    expect(getByTestId('active-test-view').textContent).toContain('Fractions');
+    fireEvent.click(getByText('Exit Test'));
+    expect(queryByTestId('active-test-view')).toBeNull();
+    expect(await findByText('Algebra Basics')).toBeTruthy();
   });
 
   it('renders card when loading', () => {

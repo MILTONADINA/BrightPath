@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -28,16 +28,17 @@ vi.mock('@/components/onboarding/TourProvider', () => ({
   useTour: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isRunning: false, startTour: vi.fn(), steps: [], currentStep: 0, setCurrentStep: vi.fn(), isActive: false })
 }));
 
+const settings = vi.hoisted(() => ({ value: { isLoadingSchool: true, isSaving: false, isSavingProfile: false, academicYearName: '2026/2027' } }));
 vi.mock('@/pages/admin/hooks/useSchoolSettings', () => ({
-  useSchoolSettings: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSchoolSettings: () => settings.value
 }));
 
 vi.mock('@/pages/admin/SchoolSettingsProfileTab', () => ({
-  SchoolSettingsProfileTab: (props: any) => <div data-testid="SchoolSettingsProfileTab">{props.children || 'SchoolSettingsProfileTab'}</div>
+  SchoolSettingsProfileTab: ({ isLoadingSchool }: { isLoadingSchool: boolean }) => <div data-testid="SchoolSettingsProfileTab" data-loading={String(isLoadingSchool)} />
 }));
 
 vi.mock('@/pages/admin/SchoolSettingsAcademicTab', () => ({
-  SchoolSettingsAcademicTab: (props: any) => <div data-testid="SchoolSettingsAcademicTab">{props.children || 'SchoolSettingsAcademicTab'}</div>
+  SchoolSettingsAcademicTab: ({ academicYearName }: { academicYearName: string }) => <div data-testid="SchoolSettingsAcademicTab">{academicYearName}</div>
 }));
 
 vi.mock('@/pages/admin/SchoolSettingsChannelsTab', () => ({
@@ -60,8 +61,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SchoolSettings', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SchoolSettings />);
-    expect(container).toBeTruthy();
+  it('shows the School Settings header, all five tabs, and feeds the hook state into the profile and academic tabs', () => {
+    wrap(<SchoolSettings />);
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'School Settings');
+    expect(screen.getAllByTestId('tabstrigger').map((t) => t.textContent)).toEqual([
+      'Profile', 'Academic Terms', 'Communication', 'Privacy & Consent', 'Localization',
+    ]);
+    expect(screen.getByTestId('SchoolSettingsProfileTab')).toHaveAttribute('data-loading', 'true');
+    expect(screen.getByTestId('SchoolSettingsAcademicTab')).toHaveTextContent('2026/2027');
   });
 });

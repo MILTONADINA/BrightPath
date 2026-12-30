@@ -16,10 +16,8 @@ part 'admissions_withdraw_application_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsWithdrawApplicationDto
     implements
-        Built<
-          AdmissionsWithdrawApplicationDto,
-          AdmissionsWithdrawApplicationDtoBuilder
-        > {
+        Built<AdmissionsWithdrawApplicationDto,
+            AdmissionsWithdrawApplicationDtoBuilder> {
   /// Client-generated stable intent identifier for replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -30,9 +28,9 @@ abstract class AdmissionsWithdrawApplicationDto
 
   AdmissionsWithdrawApplicationDto._();
 
-  factory AdmissionsWithdrawApplicationDto([
-    void updates(AdmissionsWithdrawApplicationDtoBuilder b),
-  ]) = _$AdmissionsWithdrawApplicationDto;
+  factory AdmissionsWithdrawApplicationDto(
+          [void updates(AdmissionsWithdrawApplicationDtoBuilder b)]) =
+      _$AdmissionsWithdrawApplicationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsWithdrawApplicationDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AdmissionsWithdrawApplicationDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsWithdrawApplicationDto,
-    _$AdmissionsWithdrawApplicationDto,
+    _$AdmissionsWithdrawApplicationDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$AdmissionsWithdrawApplicationDtoSerializer
     AdmissionsWithdrawApplicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

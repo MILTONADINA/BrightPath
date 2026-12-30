@@ -22,9 +22,9 @@ abstract class MintRetrievalCapabilityDto
 
   MintRetrievalCapabilityDto._();
 
-  factory MintRetrievalCapabilityDto([
-    void updates(MintRetrievalCapabilityDtoBuilder b),
-  ]) = _$MintRetrievalCapabilityDto;
+  factory MintRetrievalCapabilityDto(
+          [void updates(MintRetrievalCapabilityDtoBuilder b)]) =
+      _$MintRetrievalCapabilityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MintRetrievalCapabilityDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$MintRetrievalCapabilityDtoSerializer
   @override
   final Iterable<Type> types = const [
     MintRetrievalCapabilityDto,
-    _$MintRetrievalCapabilityDto,
+    _$MintRetrievalCapabilityDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$MintRetrievalCapabilityDtoSerializer
     MintRetrievalCapabilityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

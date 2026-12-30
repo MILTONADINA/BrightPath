@@ -85,7 +85,7 @@ class _$LmsForumReplyReadDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsForumReplyReadDto,
-    _$LmsForumReplyReadDto,
+    _$LmsForumReplyReadDto
   ];
 
   @override
@@ -148,10 +148,8 @@ class _$LmsForumReplyReadDtoSerializer
     yield r'body';
     yield serializers.serialize(
       object.body,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'body_html';
     yield serializers.serialize(
@@ -171,11 +169,9 @@ class _$LmsForumReplyReadDtoSerializer
     LmsForumReplyReadDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -229,9 +225,8 @@ class _$LmsForumReplyReadDtoSerializer
         case r'endorsement_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsForumReplyReadDtoEndorsementStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsForumReplyReadDtoEndorsementStateEnum),
           ) as LmsForumReplyReadDtoEndorsementStateEnum;
           result.endorsementState = valueDes;
           break;
@@ -260,10 +255,8 @@ class _$LmsForumReplyReadDtoSerializer
         case r'body':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.body.replace(valueDes);
           break;

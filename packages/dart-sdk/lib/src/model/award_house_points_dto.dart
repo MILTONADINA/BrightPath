@@ -52,7 +52,7 @@ class _$AwardHousePointsDtoSerializer
   @override
   final Iterable<Type> types = const [
     AwardHousePointsDto,
-    _$AwardHousePointsDto,
+    _$AwardHousePointsDto
   ];
 
   @override
@@ -95,11 +95,9 @@ class _$AwardHousePointsDtoSerializer
     AwardHousePointsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

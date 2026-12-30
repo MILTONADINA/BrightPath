@@ -24,10 +24,8 @@ part 'employment_investigation_completion_record_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentInvestigationCompletionRecordDto
     implements
-        Built<
-          EmploymentInvestigationCompletionRecordDto,
-          EmploymentInvestigationCompletionRecordDtoBuilder
-        > {
+        Built<EmploymentInvestigationCompletionRecordDto,
+            EmploymentInvestigationCompletionRecordDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -60,9 +58,9 @@ abstract class EmploymentInvestigationCompletionRecordDto
 
   EmploymentInvestigationCompletionRecordDto._();
 
-  factory EmploymentInvestigationCompletionRecordDto([
-    void updates(EmploymentInvestigationCompletionRecordDtoBuilder b),
-  ]) = _$EmploymentInvestigationCompletionRecordDto;
+  factory EmploymentInvestigationCompletionRecordDto(
+          [void updates(EmploymentInvestigationCompletionRecordDtoBuilder b)]) =
+      _$EmploymentInvestigationCompletionRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentInvestigationCompletionRecordDtoBuilder b) =>
@@ -70,7 +68,8 @@ abstract class EmploymentInvestigationCompletionRecordDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentInvestigationCompletionRecordDto>
-  get serializer => _$EmploymentInvestigationCompletionRecordDtoSerializer();
+      get serializer =>
+          _$EmploymentInvestigationCompletionRecordDtoSerializer();
 }
 
 class _$EmploymentInvestigationCompletionRecordDtoSerializer
@@ -78,7 +77,7 @@ class _$EmploymentInvestigationCompletionRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentInvestigationCompletionRecordDto,
-    _$EmploymentInvestigationCompletionRecordDto,
+    _$EmploymentInvestigationCompletionRecordDto
   ];
 
   @override
@@ -102,9 +101,8 @@ class _$EmploymentInvestigationCompletionRecordDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        EmploymentInvestigationCompletionRecordDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(EmploymentInvestigationCompletionRecordDtoStatusEnum),
     );
     yield r'investigator_staff_id';
     yield serializers.serialize(
@@ -144,11 +142,9 @@ class _$EmploymentInvestigationCompletionRecordDtoSerializer
     EmploymentInvestigationCompletionRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -181,8 +177,7 @@ class _$EmploymentInvestigationCompletionRecordDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              EmploymentInvestigationCompletionRecordDtoStatusEnum,
-            ),
+                EmploymentInvestigationCompletionRecordDtoStatusEnum),
           ) as EmploymentInvestigationCompletionRecordDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -263,15 +258,16 @@ class EmploymentInvestigationCompletionRecordDtoStatusEnum extends EnumClass {
       _$employmentInvestigationCompletionRecordDtoStatusEnum_completed;
 
   static Serializer<EmploymentInvestigationCompletionRecordDtoStatusEnum>
-  get serializer =>
-      _$employmentInvestigationCompletionRecordDtoStatusEnumSerializer;
+      get serializer =>
+          _$employmentInvestigationCompletionRecordDtoStatusEnumSerializer;
 
   const EmploymentInvestigationCompletionRecordDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<EmploymentInvestigationCompletionRecordDtoStatusEnum>
-  get values => _$employmentInvestigationCompletionRecordDtoStatusEnumValues;
+      get values =>
+          _$employmentInvestigationCompletionRecordDtoStatusEnumValues;
   static EmploymentInvestigationCompletionRecordDtoStatusEnum valueOf(
-    String name,
-  ) => _$employmentInvestigationCompletionRecordDtoStatusEnumValueOf(name);
+          String name) =>
+      _$employmentInvestigationCompletionRecordDtoStatusEnumValueOf(name);
 }

@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { AuditSearchService } from './audit-search.service';
 import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from './audit.service';
 
 /**
  * Regression for audit-search.service.ts:95 (medium, school scope).
@@ -65,6 +66,7 @@ describe('audit-search.service.ts:95 - school administrator search maps organiza
     const module = await Test.createTestingModule({
       providers: [
         AuditSearchService,
+        { provide: AuditService, useValue: { logAwait: jest.fn() } },
         {
           provide: PrismaService,
           useValue: {

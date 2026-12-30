@@ -50,7 +50,9 @@ export interface AuditRequestLike {
  * Tenants stay honest: null marks a platform-only principal, and the
  * disclosure policy denies anything that needs a tenant match.
  */
-export function auditPrincipalFromRequest(req: AuditRequestLike): AuditDisclosurePrincipal {
+export function auditPrincipalFromRequest(
+  req: AuditRequestLike,
+): AuditDisclosurePrincipal {
   return {
     userId: requireActorId(req.user?.sub),
     tenantId: req.user?.tenant_id ?? null,
@@ -60,7 +62,8 @@ export function auditPrincipalFromRequest(req: AuditRequestLike): AuditDisclosur
 }
 
 export function auditCorrelationId(req: AuditRequestLike): string | null {
-  const raw = req.headers?.['x-correlation-id'] ?? req.headers?.['x-request-id'];
+  const raw =
+    req.headers?.['x-correlation-id'] ?? req.headers?.['x-request-id'];
   const value = Array.isArray(raw) ? raw[0] : raw;
   return value ? String(value).slice(0, 128) : null;
 }
@@ -150,7 +153,12 @@ export async function authorizeAuditDisclosure(
   const support = isSupportPrincipal(principal);
   const grant =
     support && input.targetTenantId && principal.userId
-      ? await findUsableExceptionalGrant(prisma, input.targetTenantId, principal.userId, now)
+      ? await findUsableExceptionalGrant(
+          prisma,
+          input.targetTenantId,
+          principal.userId,
+          now,
+        )
       : null;
   const decision = decideAuditDisclosure({
     principal,
@@ -171,10 +179,15 @@ export async function authorizeAuditDisclosure(
     correlationId: auditCorrelationId(input.req),
   };
   if (!decision.allowed) {
-    logger.warn(JSON.stringify({ event: 'audit.disclosure.denied', route: input.route }));
+    logger.warn(
+      JSON.stringify({ event: 'audit.disclosure.denied', route: input.route }),
+    );
     if (base.tenantId && base.actorId) {
-      await writeAuditDisclosureReceipt(prisma, { ...base, kind: 'DENIED' }).catch(
-        () => logger.error('audit.disclosure.denied receipt not persisted'),
+      await writeAuditDisclosureReceipt(prisma, {
+        ...base,
+        kind: 'DENIED',
+      }).catch(() =>
+        logger.error('audit.disclosure.denied receipt not persisted'),
       );
     }
     throw auditDisclosureDenied();

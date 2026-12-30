@@ -18,3 +18,15 @@ describe('sign-in MFA challenge error mapping', () => {
     expect(mapMfaError('enroll', 'AUTH.MFA.VERIFICATION_FAILED').kind).toBe('generic');
   });
 });
+
+describe('INV-SEC-275 portal session on a native MFA route', () => {
+  it.each(['replace', 'remove'] as const)(
+    'reads the channel refusal on %s as not available, never as a generic retryable failure',
+    (action) => {
+      const mapped = mapMfaError(action, 'AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED');
+      expect(mapped.kind).toBe('disabled');
+      expect(mapped.message).toBe(MFA_MESSAGES.errors.disabled);
+      expect(mapped.keepIntent).toBe(false);
+    }
+  );
+});

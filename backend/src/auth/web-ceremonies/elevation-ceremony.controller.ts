@@ -9,7 +9,12 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiCookieAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCookieAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../../common/decorators/skip-subscription.decorator';
@@ -20,9 +25,21 @@ import { BffRoute } from '../bff-route-mode.decorator';
 import { BFF_SESSION_SECURITY } from '../bff-web-session.swagger';
 import { SupabaseGuard } from '../supabase.guard';
 import { resolveCeremonyContext } from './ceremony-context.helper';
-import { WebCeremonyElevateDto, WebCeremonyElevationDto } from './dto/web-ceremony-mfa.dto';
-import { WEB_CEREMONIES_RUNTIME, type WebCeremoniesRuntime } from './web-ceremonies.runtime';
-import { CEREMONY_THROTTLE, WebCeremonyApiErrors } from './web-ceremonies.swagger';
+import { prerequisiteBinding } from '../../release-authority/control-plane-prerequisite-binding.helper';
+import { elevationRequired } from './ceremony-errors.helper';
+import { writeMfaHandleCookie } from './mfa-handle-rotation.helper';
+import {
+  WebCeremonyElevateDto,
+  WebCeremonyElevationDto,
+} from './dto/web-ceremony-mfa.dto';
+import {
+  WEB_CEREMONIES_RUNTIME,
+  type WebCeremoniesRuntime,
+} from './web-ceremonies.runtime';
+import {
+  CEREMONY_THROTTLE,
+  WebCeremonyApiErrors,
+} from './web-ceremonies.swagger';
 
 /**
  * Feature 42 FR-014 step-up: a fresh current password plus TOTP on an active
@@ -49,7 +66,9 @@ export class ElevationCeremonyController {
   @BffRoute('principal')
   @HttpCode(200)
   @Throttle(CEREMONY_THROTTLE)
-  @ApiOperation({ summary: 'Step up with password + TOTP for one purpose (15 minutes)' })
+  @ApiOperation({
+    summary: 'Step up with password + TOTP for one purpose (15 minutes)',
+  })
   @ApiOkResponse({ type: WebCeremonyElevationDto })
   @WebCeremonyApiErrors(400, 401, 403, 429, 503)
   async elevate(
@@ -58,13 +77,26 @@ export class ElevationCeremonyController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<WebCeremonyElevationDto> {
     if (!this.runtime) throw new NotFoundException();
+    if (dto.bound_operation !== undefined && !prerequisiteBinding(dto))
+      throw elevationRequired();
     const ctx = await resolveCeremonyContext(this.runtime.context, req);
-    const granted = await this.runtime.elevation.elevate(ctx, dto.purpose, {
-      password: dto.password,
-      factorRef: dto.factor_ref,
-      code: dto.code,
-    });
+    const granted = await this.runtime.elevation.elevate(
+      ctx,
+      dto.purpose,
+      { password: dto.password, factorRef: dto.factor_ref, code: dto.code },
+      dto.idempotency_key === undefined && dto.evidence_digest === undefined
+        ? null
+        : {
+            idempotencyKey: dto.idempotency_key ?? '',
+            evidenceDigest: dto.evidence_digest ?? '',
+          },
+    );
     res.set(BFF_PRIVATE_HEADERS);
-    return { purpose: dto.purpose, expires_at: granted.expiresAt.toISOString() };
+    const csrfToken = writeMfaHandleCookie(ctx, this.runtime.policy, res);
+    return {
+      purpose: dto.purpose,
+      expires_at: granted.expiresAt.toISOString(),
+      ...(csrfToken === null ? {} : { csrfToken }),
+    };
   }
 }

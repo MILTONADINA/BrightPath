@@ -82,11 +82,6 @@ describe('SchoolCharacteristicsSection', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<TestWrapper />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders School Characteristics heading', () => {
     wrap(<TestWrapper />);
     expect(screen.getByText('School Characteristics')).toBeTruthy();

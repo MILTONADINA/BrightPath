@@ -73,3 +73,5 @@ Status: **DECIDED** by the owner in chat on 2026-11-07, verbatim: "how about we 
 - **Everything else is unchanged:** all product, security, test, review and release-evidence work for FIRST_SCHOOL_PORTAL_V1 continues, including K14 and the profile receipts.
 - **Local staging stays.** The `deploy/selfhost` compose stack runs on this Mac with synthetic data as the integration and journey-proof environment. It is a test harness, not a hosting decision.
 - **Release evidence that depends on the real host** (production provisioning, production restore drill, 72-hour production signals, in-country hosting counsel under ADR-009 precondition 2, sending-domain verification) waits until the owner picks a host.
+
+**Cross-reference, 2026-11-29:** the destination was named on 2026-11-19 in [OWNER-2026-11-19-A](OWNER_DECISIONS_2026-11-19.md#owner-2026-11-19-a): managed services. Provisioning stays deferred under [OWNER-2026-11-27-A](OWNER_DECISIONS_2026-11-19.md#owner-2026-11-27-a). This record is not rewritten.

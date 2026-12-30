@@ -20,10 +20,8 @@ part 'identity_contact_change_controller_current200_response.g.dart';
 @BuiltValue()
 abstract class IdentityContactChangeControllerCurrent200Response
     implements
-        Built<
-          IdentityContactChangeControllerCurrent200Response,
-          IdentityContactChangeControllerCurrent200ResponseBuilder
-        > {
+        Built<IdentityContactChangeControllerCurrent200Response,
+            IdentityContactChangeControllerCurrent200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class IdentityContactChangeControllerCurrent200Response
 
   IdentityContactChangeControllerCurrent200Response._();
 
-  factory IdentityContactChangeControllerCurrent200Response([
-    void updates(IdentityContactChangeControllerCurrent200ResponseBuilder b),
-  ]) = _$IdentityContactChangeControllerCurrent200Response;
+  factory IdentityContactChangeControllerCurrent200Response(
+          [void updates(
+              IdentityContactChangeControllerCurrent200ResponseBuilder b)]) =
+      _$IdentityContactChangeControllerCurrent200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IdentityContactChangeControllerCurrent200ResponseBuilder b,
-  ) => b;
+          IdentityContactChangeControllerCurrent200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<IdentityContactChangeControllerCurrent200Response>
-  get serializer =>
-      _$IdentityContactChangeControllerCurrent200ResponseSerializer();
+      get serializer =>
+          _$IdentityContactChangeControllerCurrent200ResponseSerializer();
 }
 
 class _$IdentityContactChangeControllerCurrent200ResponseSerializer
@@ -59,7 +58,7 @@ class _$IdentityContactChangeControllerCurrent200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IdentityContactChangeControllerCurrent200Response,
-    _$IdentityContactChangeControllerCurrent200Response,
+    _$IdentityContactChangeControllerCurrent200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$IdentityContactChangeControllerCurrent200ResponseSerializer
     IdentityContactChangeControllerCurrent200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

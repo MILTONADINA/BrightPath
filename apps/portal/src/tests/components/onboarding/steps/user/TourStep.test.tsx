@@ -63,11 +63,6 @@ describe('TourStep', () => {
     mockNavigate.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<TourStep {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Step 1 of 4 badge initially', () => {
     wrap(<TourStep {...defaultProps} />);
     expect(screen.getByText('Step 1 of 4')).toBeTruthy();

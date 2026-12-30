@@ -7,6 +7,7 @@ import { intentReusedWithDifferentRequest } from './asset-intent-conflict.helper
 import { negativeStock, stockBalance } from './asset-stock-balance.helper';
 import { stockMovementDigest } from './asset-stock-digest.helper';
 import { withNegativeAttemptSignal } from './asset-stock-signals.helper';
+import { assertNotIssuingExpiredStock } from './asset-stock-expiry.helper';
 import { refreshStockProjection } from './asset-stock-reconciliation.helper';
 import {
   assertStockItemOperable,
@@ -84,9 +85,18 @@ async function appendInTransaction(
   const quantity = new Prisma.Decimal(dto.quantity);
   const bucket = dto.bucket ?? 'ON_HAND';
   if (quantity.isNegative()) {
-    await withNegativeAttemptSignal('asset.stock.movement.append', item.id, () =>
-      assertWithdrawalFits(tx, ctx.tenantId, item, bucket, quantity),
+    await withNegativeAttemptSignal(
+      'asset.stock.movement.append',
+      item.id,
+      () => assertWithdrawalFits(tx, ctx.tenantId, item, bucket, quantity),
     );
+    await assertNotIssuingExpiredStock(tx, ctx.tenantId, item, {
+      type: dto.type,
+      bucket,
+      quantity,
+      lot: dto.lot,
+      expiry: dto.expiry,
+    });
   }
   const movement = await tx.stock_movements.create({
     data: {

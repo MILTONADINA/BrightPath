@@ -65,7 +65,7 @@ class _$SetMessageConsentDtoSerializer
   @override
   final Iterable<Type> types = const [
     SetMessageConsentDto,
-    _$SetMessageConsentDto,
+    _$SetMessageConsentDto
   ];
 
   @override
@@ -126,11 +126,9 @@ class _$SetMessageConsentDtoSerializer
     SetMessageConsentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

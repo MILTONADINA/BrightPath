@@ -57,8 +57,28 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // 2026-11-22 ADR-007 AC-012 (rebased on the ESE entries above): release_authority_boot_installations -> 119.
 // 2026-11-22 ADR-007 D-CP-7/D-CP-8 (batch with AC-012): +2 PLATFORM_CONTROL_PLANE release_authority_key_revocations,
 // release_authority_cohort_revisions (append-only, server-derived target scope, service_role only) -> 121.
-export const ALLOWLIST_SIZE = 121;
-export const ALLOWLIST_SHA256 = 'd2032763b8dd67889e84c844525587730ecabd5938d6b84443e937a48358a196';
+// 2026-12-02 ADR-012 F18 (fix round, gate 62): +1 PLATFORM_CONTROL_PLANE entry native_session_custody_unscoped_events
+// (20261202120000_native_session_custody_tenant_scope.sql; tenant-less custody events, no tenant_id, service_role only;
+// the CONTROL_PLANE header class maps to PLATFORM_CONTROL_PLANE as for the other CONTROL_PLANE tables; NOT yet independently
+// reviewed, see docs/architecture/proposals/NATIVE-CUSTODY-UNSCOPED-CONTRACT.md) -> 122.
+// 2026-12-14 PR #911 (gate 62): +1 PLATFORM_CONTROL_PLANE entry control_plane_pending_elevations
+// (20261213163000_control_plane_pending_elevations.sql; ADR-007 A4 sections 6-7 pending prerequisite elevation keyed by the
+// tenant-less BFF session and its principal; deny-direct policy, anon/authenticated revoked, service_role only; scope
+// server-derived in backend/src/release-authority/control-plane-pending-elevation.helper.ts; class assigned by the CTO as
+// for control_plane_audit_facts, client-access denial proven by the G3.4 identity-platform whole-chain proof) -> 123.
+// 2026-12-23 wiring wave a2: +2 GLOBAL_REFERENCE institution_schema_variant_{drafts,publications}
+// (20261223224700_24_schema_variant_lifecycle.sql; unpublished proposals and publication record of the global
+// variant catalogue, no tenant data, deny-direct, anon/authenticated revoked; class reviewed independently in
+// docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md) -> 125.
+// 2026-12-23 wiring wave a2 repair: +1 PLATFORM_CONTROL_PLANE locale_policy_control_intents (same migration; after
+// 358f7d1766 it holds platform-wide variant intents only, kept by a CHECK; same report, dated second look) -> 126.
+// 2026-12-23: +2 PLATFORM_CONTROL_PLANE entries platform_operator_drafts and platform_operator_roster_marks
+// (20261229203800_platform_operator_drafts.sql, 20261229203700_operator_roster_marks.sql; feature 30 FR-056, FR-062;
+// no tenant_id, deny-direct, service_role SELECT/INSERT only, update, delete and truncate refused by triggers).
+// Approval: supervisor ruling 2026-12-23, owner confirms before main (ledger BM-024, BM-166); review
+// merge-receipts/verifier-integration-2-d1ca5a48ad.json, both entries SAFE; with wiring wave a2 -> 128.
+export const ALLOWLIST_SIZE = 128;
+export const ALLOWLIST_SHA256 = '061226695ee6153ca5cca59b9c1cd031c46200e9d5e49c430c41b47b2899c6d2';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.
@@ -465,10 +485,6 @@ function lacksTenantPredicate(def) {
   return !(scoped(def.using) && scoped(def.check));
 }
 
-/** Functions that resolve the caller's tenant; `tenant_id` must be compared to one. */
-const TENANT_RESOLVERS = /\b(?:public\s*\.\s*)?get_user_tenant_id\s*\(/i;
-/** Functions that decide a caller's authority on their own (bare predicate or membership set). */
-const AUTHORITY_FNS = /\b(?:(?:public\s*\.\s*)?(?:is_platform_admin|is_org_admin|user_org_ids|user_has_role)|app_private\s*\.\s*(?:can_admin_organization|can_manage_role_scope|can_manage_policy_template|is_active_conversation_participant))\s*\(/i;
 /** Calls a bind may contain: resolvers, caller identity, authority functions and set operators. */
 const BARE_CALLS = new Set(['get_user_tenant_id', 'uid', 'jwt', 'role', 'current_setting', 'in', 'any', 'select', 'exists',
   'is_platform_admin', 'is_org_admin', 'user_org_ids', 'user_has_role', 'can_admin_organization',
@@ -498,7 +514,6 @@ const CLAIM_SUB = claimValue('sub');
 /** `tenant_id = claim`, `claim = tenant_id`, `tenant_id IN (claim)`, `tenant_id = ANY (ARRAY[claim])`; the claim must be tenant_id. */
 const TENANT_EQ_CLAIM = new RegExp(`^\\s*(?:${TENANT_REF}\\s*(?:=\\s*${CLAIM_TENANT}|=\\s*any\\s*\\(\\s*array\\s*\\[\\s*${CLAIM_TENANT}\\s*\\]\\s*\\)|in\\s*\\(\\s*${CLAIM_TENANT}\\s*\\))|${CLAIM_TENANT}\\s*=\\s*${TENANT_REF})\\s*$`, 'i');
 const COL_REF = '(?!(?:null|true|false|auth|current_setting)\\b)(?<![\\w$.])(?:"?[A-Za-z_]\\w*"?\\s*\\.\\s*)?"?[A-Za-z_]\\w*"?(?![\\w$(.])';
-const MEMBERSHIP_SUBQUERY = new RegExp(`^\\s*(?:exists\\s*\\(\\s*select\\b|${COL_REF}\\s*(?:=\\s*any\\s*|in\\s*)\\(\\s*select\\b)[\\s\\S]*\\)\\s*$`, 'i');
 const UID_CALL = 'auth\\s*\\.\\s*uid\\s*\\(\\s*\\)(?:\\s*::\\s*(?:uuid|text))?';
 const OWNER_REF = '(?!(?:null|true|false|auth|current_setting)\\b)(?:"?[A-Za-z_]\\w*"?\\s*\\.\\s*)?(?!"?tenant_id"?(?![\\w$]))"?[A-Za-z_]\\w*"?(?!\\s*[\\w$(.])(?:\\s*::\\s*(?:uuid|text))?';
 /** `col = uid`, `uid = col`, `col IN (uid)`, `col = ANY (ARRAY[uid])`; the uid may be cast only to uuid/text. */
@@ -979,17 +994,6 @@ function holdsCreateTableText(body) {
   const all = new RegExp(ANY_CREATE_TABLE.source, 'gi');
   const inStrings = (body.match(all) ?? []).length > (maskQuoted(body).match(all) ?? []).length;
   return inStrings || splitStatements(body).some((piece) => /\bexecute\b/i.test(piece) && ANY_CREATE_TABLE.test(piece));
-}
-
-/**
- * Can the literals (and char-building calls) in this body be spliced into a
- * CREATE TABLE? Letters-only join of every string literal, so `'CRE'||'ATE'`,
- * `concat('CREATE ','TABLE')` and `format('CREATE %s', 'TABLE')` all match.
- */
-function canAssembleCreateTable(text) {
-  if (/\b(?:chr|decode|convert_from|translate|reverse|overlay)\s*\(/i.test(maskQuoted(text))) return true;
-  const literals = (text.match(/'(?:[^']|'')*'/g) ?? []).join('');
-  return /create[\s\S]*table/i.test(literals.replace(/[^A-Za-z]/g, ''));
 }
 
 // A literal is single-quoted or dollar-quoted with an ASCII tag (any other tag is not understood).
@@ -1756,7 +1760,7 @@ export function selftest() {
  * Floors, allowlist, baseline and ceiling checks over a replayed chain. Pure
  * so the selftest can drive the same code path the real run uses.
  */
-// Every function a policy the lint accepts relies on (AUTHORITY_FNS, BARE_CALLS): a redefinition can return true.
+// Every function a policy the lint accepts relies on (AUTHORITY_FN_NAMES, BARE_CALLS): a redefinition can return true.
 const AUTHORITY_FN_NAMES = 'is_platform_admin|is_org_admin|user_org_ids|user_has_role|can_admin_organization|can_manage_role_scope|can_manage_policy_template|is_active_conversation_participant|uid|jwt|role|current_setting'.split('|');
 // A statement may start after `BEGIN`, `THEN` or a label inside a body, so shapes search for their keywords instead of anchoring at the piece start.
 const AT_START = String.raw`(?<![\w$."])`;
@@ -2149,7 +2153,7 @@ export function privilegeProblems(files, resolverLegacy = TENANT_RESOLVER_LEGACY
 /** A migration the Supabase CLI would apply must be linted: every .sql file is named `YYYYMMDDHHMMSS_description.sql`. */
 export function migrationNameProblems(files) {
   return files.filter(({ name }) => !/^\d{14}_.+\.sql$/.test(name))
-    .map(({ name }) => `${name}: migration file name is not YYYYMMDDHHMMSS_description.sql (the CLI applies any ^[0-9]+_.*\.sql$ file)`);
+    .map(({ name }) => `${name}: migration file name is not YYYYMMDDHHMMSS_description.sql (the CLI applies any ^[0-9]+_.*.sql$ file)`);
 }
 
 export function evaluateChain(files, allowlist, baseline, legacy = DYNAMIC_DDL_LEGACY, grandfathered = {}) {

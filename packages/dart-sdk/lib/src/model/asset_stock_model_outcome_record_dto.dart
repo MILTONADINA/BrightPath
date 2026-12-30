@@ -22,10 +22,8 @@ part 'asset_stock_model_outcome_record_dto.g.dart';
 @BuiltValue()
 abstract class AssetStockModelOutcomeRecordDto
     implements
-        Built<
-          AssetStockModelOutcomeRecordDto,
-          AssetStockModelOutcomeRecordDtoBuilder
-        > {
+        Built<AssetStockModelOutcomeRecordDto,
+            AssetStockModelOutcomeRecordDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -50,9 +48,9 @@ abstract class AssetStockModelOutcomeRecordDto
 
   AssetStockModelOutcomeRecordDto._();
 
-  factory AssetStockModelOutcomeRecordDto([
-    void updates(AssetStockModelOutcomeRecordDtoBuilder b),
-  ]) = _$AssetStockModelOutcomeRecordDto;
+  factory AssetStockModelOutcomeRecordDto(
+          [void updates(AssetStockModelOutcomeRecordDtoBuilder b)]) =
+      _$AssetStockModelOutcomeRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelOutcomeRecordDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$AssetStockModelOutcomeRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelOutcomeRecordDto,
-    _$AssetStockModelOutcomeRecordDto,
+    _$AssetStockModelOutcomeRecordDto
   ];
 
   @override
@@ -121,11 +119,9 @@ class _$AssetStockModelOutcomeRecordDtoSerializer
     AssetStockModelOutcomeRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -157,9 +153,8 @@ class _$AssetStockModelOutcomeRecordDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetStockModelOutcomeRecordDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(AssetStockModelOutcomeRecordDtoOutcomeEnum),
           ) as AssetStockModelOutcomeRecordDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -232,7 +227,7 @@ class AssetStockModelOutcomeRecordDtoOutcomeEnum extends EnumClass {
       _$assetStockModelOutcomeRecordDtoOutcomeEnum_INDETERMINATE;
 
   static Serializer<AssetStockModelOutcomeRecordDtoOutcomeEnum>
-  get serializer => _$assetStockModelOutcomeRecordDtoOutcomeEnumSerializer;
+      get serializer => _$assetStockModelOutcomeRecordDtoOutcomeEnumSerializer;
 
   const AssetStockModelOutcomeRecordDtoOutcomeEnum._(String name) : super(name);
 

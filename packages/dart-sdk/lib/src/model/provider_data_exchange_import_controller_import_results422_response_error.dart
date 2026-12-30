@@ -18,10 +18,8 @@ part 'provider_data_exchange_import_controller_import_results422_response_error.
 @BuiltValue()
 abstract class ProviderDataExchangeImportControllerImportResults422ResponseError
     implements
-        Built<
-          ProviderDataExchangeImportControllerImportResults422ResponseError,
-          ProviderDataExchangeImportControllerImportResults422ResponseErrorBuilder
-        > {
+        Built<ProviderDataExchangeImportControllerImportResults422ResponseError,
+            ProviderDataExchangeImportControllerImportResults422ResponseErrorBuilder> {
   @BuiltValueField(wireName: r'code')
   String? get code;
 
@@ -33,35 +31,33 @@ abstract class ProviderDataExchangeImportControllerImportResults422ResponseError
 
   ProviderDataExchangeImportControllerImportResults422ResponseError._();
 
-  factory ProviderDataExchangeImportControllerImportResults422ResponseError([
-    void updates(
-      ProviderDataExchangeImportControllerImportResults422ResponseErrorBuilder
-      b,
-    ),
-  ]) = _$ProviderDataExchangeImportControllerImportResults422ResponseError;
+  factory ProviderDataExchangeImportControllerImportResults422ResponseError(
+          [void updates(
+              ProviderDataExchangeImportControllerImportResults422ResponseErrorBuilder
+                  b)]) =
+      _$ProviderDataExchangeImportControllerImportResults422ResponseError;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderDataExchangeImportControllerImportResults422ResponseErrorBuilder b,
-  ) => b;
+          ProviderDataExchangeImportControllerImportResults422ResponseErrorBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    ProviderDataExchangeImportControllerImportResults422ResponseError
-  >
-  get serializer =>
-      _$ProviderDataExchangeImportControllerImportResults422ResponseErrorSerializer();
+          ProviderDataExchangeImportControllerImportResults422ResponseError>
+      get serializer =>
+          _$ProviderDataExchangeImportControllerImportResults422ResponseErrorSerializer();
 }
 
 class _$ProviderDataExchangeImportControllerImportResults422ResponseErrorSerializer
     implements
         PrimitiveSerializer<
-          ProviderDataExchangeImportControllerImportResults422ResponseError
-        > {
+            ProviderDataExchangeImportControllerImportResults422ResponseError> {
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeImportControllerImportResults422ResponseError,
-    _$ProviderDataExchangeImportControllerImportResults422ResponseError,
+    _$ProviderDataExchangeImportControllerImportResults422ResponseError
   ];
 
   @override
@@ -102,11 +98,9 @@ class _$ProviderDataExchangeImportControllerImportResults422ResponseErrorSeriali
     ProviderDataExchangeImportControllerImportResults422ResponseError object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -115,7 +109,7 @@ class _$ProviderDataExchangeImportControllerImportResults422ResponseErrorSeriali
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ProviderDataExchangeImportControllerImportResults422ResponseErrorBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

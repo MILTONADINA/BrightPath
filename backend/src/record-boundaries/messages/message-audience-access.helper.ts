@@ -81,9 +81,9 @@ export async function resolveMessageSenderScope(
 }
 
 /** Prisma `organization_id` predicate for a scope (never an implicit wildcard). */
-export function organizationPredicate(
-  scope: ActorOrganizationScope,
-): { organization_id?: { in: string[] } } {
+export function organizationPredicate(scope: ActorOrganizationScope): {
+  organization_id?: { in: string[] };
+} {
   return scope.tenantWide
     ? {}
     : { organization_id: { in: scope.organizationIds } };

@@ -1,7 +1,11 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { InstitutionRulesCertificationService } from './institution-rules-certification.service';
 
-const ctx = { tenantId: 'tenant-test-1', userId: 'user-test-1', organizationId: 'org-test-1' };
+const ctx = {
+  tenantId: 'tenant-test-1',
+  userId: 'user-test-1',
+  organizationId: 'org-test-1',
+};
 const PROGRAMME = 'prog-1';
 
 const version = (n: number) => ({
@@ -23,19 +27,34 @@ const version = (n: number) => ({
 function build(rows: unknown[], programme: unknown = { id: PROGRAMME }) {
   const prisma = {
     programs: { findFirst: jest.fn().mockResolvedValue(programme) },
-    certification_rule_versions: { findMany: jest.fn().mockResolvedValue(rows) },
+    certification_rule_versions: {
+      findMany: jest.fn().mockResolvedValue(rows),
+    },
   };
-  return { prisma, service: new InstitutionRulesCertificationService(prisma as never) };
+  return {
+    prisma,
+    service: new InstitutionRulesCertificationService(prisma as never),
+  };
 }
 
 describe('InstitutionRulesCertificationService.listForProgramme', () => {
   it('answers not found for a programme outside the leaf school and reads no versions', async () => {
     const h = build([], null);
-    await expect(h.service.listForProgramme(ctx, PROGRAMME, {})).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      h.service.listForProgramme(ctx, PROGRAMME, {}),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(h.prisma.programs.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: PROGRAMME, tenant_id: ctx.tenantId, organization_id: ctx.organizationId } }),
+      expect.objectContaining({
+        where: {
+          id: PROGRAMME,
+          tenant_id: ctx.tenantId,
+          organization_id: ctx.organizationId,
+        },
+      }),
     );
-    expect(h.prisma.certification_rule_versions.findMany).not.toHaveBeenCalled();
+    expect(
+      h.prisma.certification_rule_versions.findMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('returns the newest page with a version cursor when more rows exist', async () => {
@@ -43,18 +62,25 @@ describe('InstitutionRulesCertificationService.listForProgramme', () => {
     const page = await h.service.listForProgramme(ctx, PROGRAMME, { limit: 2 });
     expect(page.items.map((i) => i.version_no)).toEqual([3, 2]);
     expect(page.next_cursor).toBe('2');
-    expect(page.items[0]).toMatchObject({ programme_id: PROGRAMME, regulator_authority_version_id: 'reg-1' });
+    expect(page.items[0]).toMatchObject({
+      programme_id: PROGRAMME,
+      regulator_authority_version_id: 'reg-1',
+    });
     const args = h.prisma.certification_rule_versions.findMany.mock.calls[0][0];
     expect(args.take).toBe(3);
     expect(args.orderBy).toEqual({ version_no: 'desc' });
     expect(args.where).toEqual({
-      tenant_id: ctx.tenantId, organization_id: ctx.organizationId, programme_id: PROGRAMME,
+      tenant_id: ctx.tenantId,
+      organization_id: ctx.organizationId,
+      programme_id: PROGRAMME,
     });
   });
 
   it('applies the before-version cursor and ends with no next cursor on the last page', async () => {
     const h = build([version(1)]);
-    const page = await h.service.listForProgramme(ctx, PROGRAMME, { cursor: '2' });
+    const page = await h.service.listForProgramme(ctx, PROGRAMME, {
+      cursor: '2',
+    });
     expect(page).toMatchObject({ next_cursor: null });
     expect(page.items).toHaveLength(1);
     const args = h.prisma.certification_rule_versions.findMany.mock.calls[0][0];
@@ -64,7 +90,11 @@ describe('InstitutionRulesCertificationService.listForProgramme', () => {
 
   it('refuses a cursor that is not a positive version number before reading', async () => {
     const h = build([]);
-    await expect(h.service.listForProgramme(ctx, PROGRAMME, { cursor: 'abc' })).rejects.toBeInstanceOf(BadRequestException);
-    expect(h.prisma.certification_rule_versions.findMany).not.toHaveBeenCalled();
+    await expect(
+      h.service.listForProgramme(ctx, PROGRAMME, { cursor: 'abc' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(
+      h.prisma.certification_rule_versions.findMany,
+    ).not.toHaveBeenCalled();
   });
 });

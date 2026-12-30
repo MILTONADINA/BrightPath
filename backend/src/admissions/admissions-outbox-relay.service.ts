@@ -53,7 +53,10 @@ export class AdmissionsOutboxRelayService {
    * One bounded sweep across tenants (internal cron, control-plane read). Every
    * write that follows predicates the fact's own tenant and school.
    */
-  async sweep(now: Date = new Date(), limit = RELAY_BATCH): Promise<RelaySummary> {
+  async sweep(
+    now: Date = new Date(),
+    limit = RELAY_BATCH,
+  ): Promise<RelaySummary> {
     const rows = (await this.prisma.admission_outbox.findMany({
       where: {
         delivery_state: { in: RETRYABLE_STATES },
@@ -111,7 +114,13 @@ export class AdmissionsOutboxRelayService {
     const notice = await composeNoticeFor(this.prisma, row, timezone);
     const attempts = notice
       ? await this.deliver(row, attemptNo, notice)
-      : [{ channel: 'NONE', outcome: 'FAILED', failure_code: 'SUBJECT_NOT_FOUND' } as ChannelAttempt];
+      : [
+          {
+            channel: 'NONE',
+            outcome: 'FAILED',
+            failure_code: 'SUBJECT_NOT_FOUND',
+          } as ChannelAttempt,
+        ];
     const overall = overallOutcome(attempts);
     await this.prisma.$transaction((tx) =>
       recordAttemptInTx(tx, row, attemptNo, attempts, overall, now),
@@ -125,7 +134,13 @@ export class AdmissionsOutboxRelayService {
     notice: AdmissionNotice,
   ): Promise<ChannelAttempt[]> {
     if (this.channels.length === 0) {
-      return [{ channel: 'NONE', outcome: 'FAILED', failure_code: 'NO_CHANNEL_BOUND' }];
+      return [
+        {
+          channel: 'NONE',
+          outcome: 'FAILED',
+          failure_code: 'NO_CHANNEL_BOUND',
+        },
+      ];
     }
     const done = await this.deliveredChannels(row);
     const attempts: ChannelAttempt[] = [];

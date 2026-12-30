@@ -4,6 +4,12 @@ import { toTimeOfDay } from '../common/time-of-day.helper';
 import { assertParentRegistersNotApproved } from './attendance-approved-register-guard';
 import { atTimestampVersion } from '../common/timestamp-version';
 import { distinctLeaves, leafFor } from './attendance-leaf-scope.helper';
+import {
+  planEntryCorrections,
+  recordEntryCorrections,
+  withoutCorrectionReason,
+  type AttendanceEntryInput,
+} from './attendance-entry-correction.helper';
 
 /**
  * Advance the version of every attendance aggregate whose entries changed.
@@ -57,9 +63,11 @@ export async function advanceAttendanceRecordVersions(
 /** Upsert one entry and advance its parent aggregate in the same transaction. */
 export async function upsertSingleAttendanceEntryWithVersion(
   tx: Prisma.TransactionClient,
-  data: Prisma.attendance_entriesUncheckedCreateInput,
+  input: AttendanceEntryInput,
   tenantId: string,
+  actorId?: string,
 ) {
+  const data = withoutCorrectionReason(input);
   const leaves = await assertParentRegistersNotApproved(
     tx,
     [data.attendance_record_id],
@@ -67,6 +75,23 @@ export async function upsertSingleAttendanceEntryWithVersion(
   );
   // FR-016: the entry's leaf is its register's leaf, never the client's.
   const organizationId = leafFor(leaves, data.attendance_record_id);
+  // attendance-9: after commit a change to an existing mark is a correction.
+  const [prior] = await tx.attendance_entries.findMany({
+    where: {
+      attendance_record_id: data.attendance_record_id,
+      student_id: data.student_id,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
+    take: 1,
+  });
+  const corrections = planEntryCorrections(
+    [input],
+    new Map(
+      prior ? [[`${data.attendance_record_id}|${data.student_id}`, prior]] : [],
+    ),
+    leaves,
+  );
   const saved = await tx.attendance_entries.upsert({
     where: {
       attendance_record_id_student_id: {
@@ -88,6 +113,7 @@ export async function upsertSingleAttendanceEntryWithVersion(
       arrival_time: toTimeOfDay(data.arrival_time),
     },
   });
+  await recordEntryCorrections(tx, corrections, tenantId, actorId);
   await advanceAttendanceRecordVersions(
     tx,
     [data.attendance_record_id],

@@ -138,13 +138,6 @@ describe('CreateFeeStructureDialog', () => {
     };
   });
 
-  it('renders without crashing when open', () => {
-    const { container } = wrap(
-      <CreateFeeStructureDialog open={true} onOpenChange={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('does not render when closed', () => {
     wrap(<CreateFeeStructureDialog open={false} onOpenChange={vi.fn()} />);
     expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();

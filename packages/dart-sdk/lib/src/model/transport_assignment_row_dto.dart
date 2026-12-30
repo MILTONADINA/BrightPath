@@ -63,9 +63,9 @@ abstract class TransportAssignmentRowDto
 
   TransportAssignmentRowDto._();
 
-  factory TransportAssignmentRowDto([
-    void updates(TransportAssignmentRowDtoBuilder b),
-  ]) = _$TransportAssignmentRowDto;
+  factory TransportAssignmentRowDto(
+          [void updates(TransportAssignmentRowDtoBuilder b)]) =
+      _$TransportAssignmentRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportAssignmentRowDtoBuilder b) => b;
@@ -80,7 +80,7 @@ class _$TransportAssignmentRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportAssignmentRowDto,
-    _$TransportAssignmentRowDto,
+    _$TransportAssignmentRowDto
   ];
 
   @override
@@ -158,11 +158,9 @@ class _$TransportAssignmentRowDtoSerializer
     TransportAssignmentRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

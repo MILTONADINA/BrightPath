@@ -22,9 +22,8 @@ part 'finance_student_finance_controller_get_student_unpaid_invoices200_response
 abstract class FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response
     implements
         Built<
-          FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response,
-          FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseBuilder
-        > {
+            FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response,
+            FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,35 +38,33 @@ abstract class FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Respons
 
   FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response._();
 
-  factory FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response([
-    void updates(
-      FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseBuilder
-      b,
-    ),
-  ]) = _$FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response;
+  factory FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response(
+          [void updates(
+              FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseBuilder
+                  b)]) =
+      _$FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseBuilder b,
-  ) => b;
+          FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response
-  >
-  get serializer =>
-      _$FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseSerializer();
+          FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response>
+      get serializer =>
+          _$FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseSerializer();
 }
 
 class _$FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response
-        > {
+            FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response> {
   @override
   final Iterable<Type> types = const [
     FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response,
-    _$FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response,
+    _$FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response
   ];
 
   @override
@@ -87,9 +84,8 @@ class _$FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseSerial
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(StudentOutstandingInvoiceResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(StudentOutstandingInvoiceResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -113,11 +109,9 @@ class _$FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseSerial
     FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseSerial
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -143,9 +137,8 @@ class _$FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseSerial
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StudentOutstandingInvoiceResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(StudentOutstandingInvoiceResponseDto)]),
           ) as BuiltList<StudentOutstandingInvoiceResponseDto>;
           result.data.replace(valueDes);
           break;
@@ -173,7 +166,7 @@ class _$FinanceStudentFinanceControllerGetStudentUnpaidInvoices200ResponseSerial
 
   @override
   FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

@@ -21,10 +21,8 @@ part 'admin_controller_get_import_history200_response.g.dart';
 @BuiltValue()
 abstract class AdminControllerGetImportHistory200Response
     implements
-        Built<
-          AdminControllerGetImportHistory200Response,
-          AdminControllerGetImportHistory200ResponseBuilder
-        > {
+        Built<AdminControllerGetImportHistory200Response,
+            AdminControllerGetImportHistory200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,9 +37,9 @@ abstract class AdminControllerGetImportHistory200Response
 
   AdminControllerGetImportHistory200Response._();
 
-  factory AdminControllerGetImportHistory200Response([
-    void updates(AdminControllerGetImportHistory200ResponseBuilder b),
-  ]) = _$AdminControllerGetImportHistory200Response;
+  factory AdminControllerGetImportHistory200Response(
+          [void updates(AdminControllerGetImportHistory200ResponseBuilder b)]) =
+      _$AdminControllerGetImportHistory200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdminControllerGetImportHistory200ResponseBuilder b) =>
@@ -49,7 +47,8 @@ abstract class AdminControllerGetImportHistory200Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdminControllerGetImportHistory200Response>
-  get serializer => _$AdminControllerGetImportHistory200ResponseSerializer();
+      get serializer =>
+          _$AdminControllerGetImportHistory200ResponseSerializer();
 }
 
 class _$AdminControllerGetImportHistory200ResponseSerializer
@@ -57,7 +56,7 @@ class _$AdminControllerGetImportHistory200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AdminControllerGetImportHistory200Response,
-    _$AdminControllerGetImportHistory200Response,
+    _$AdminControllerGetImportHistory200Response
   ];
 
   @override
@@ -76,9 +75,8 @@ class _$AdminControllerGetImportHistory200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ImportHistoryItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ImportHistoryItemDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -102,11 +100,9 @@ class _$AdminControllerGetImportHistory200ResponseSerializer
     AdminControllerGetImportHistory200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +127,8 @@ class _$AdminControllerGetImportHistory200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ImportHistoryItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ImportHistoryItemDto)]),
           ) as BuiltList<ImportHistoryItemDto>;
           result.data.replace(valueDes);
           break;

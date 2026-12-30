@@ -20,10 +20,8 @@ part 'asset_stock_model_ledger_controller_movements200_response.g.dart';
 @BuiltValue()
 abstract class AssetStockModelLedgerControllerMovements200Response
     implements
-        Built<
-          AssetStockModelLedgerControllerMovements200Response,
-          AssetStockModelLedgerControllerMovements200ResponseBuilder
-        > {
+        Built<AssetStockModelLedgerControllerMovements200Response,
+            AssetStockModelLedgerControllerMovements200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AssetStockModelLedgerControllerMovements200Response
 
   AssetStockModelLedgerControllerMovements200Response._();
 
-  factory AssetStockModelLedgerControllerMovements200Response([
-    void updates(AssetStockModelLedgerControllerMovements200ResponseBuilder b),
-  ]) = _$AssetStockModelLedgerControllerMovements200Response;
+  factory AssetStockModelLedgerControllerMovements200Response(
+          [void updates(
+              AssetStockModelLedgerControllerMovements200ResponseBuilder b)]) =
+      _$AssetStockModelLedgerControllerMovements200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetStockModelLedgerControllerMovements200ResponseBuilder b,
-  ) => b;
+          AssetStockModelLedgerControllerMovements200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetStockModelLedgerControllerMovements200Response>
-  get serializer =>
-      _$AssetStockModelLedgerControllerMovements200ResponseSerializer();
+      get serializer =>
+          _$AssetStockModelLedgerControllerMovements200ResponseSerializer();
 }
 
 class _$AssetStockModelLedgerControllerMovements200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AssetStockModelLedgerControllerMovements200Response
-        > {
+            AssetStockModelLedgerControllerMovements200Response> {
   @override
   final Iterable<Type> types = const [
     AssetStockModelLedgerControllerMovements200Response,
-    _$AssetStockModelLedgerControllerMovements200Response,
+    _$AssetStockModelLedgerControllerMovements200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AssetStockModelLedgerControllerMovements200ResponseSerializer
     AssetStockModelLedgerControllerMovements200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

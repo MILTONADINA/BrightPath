@@ -17,20 +17,28 @@ export const REPORT_LIMIT = { long: { limit: 10, ttl: 60_000 } };
 
 const DISABLED_RESPONSE = ApiResponse({
   status: 404,
-  description: 'RELEASE.OPERATION.DISABLED: not admitted by the active release profile',
+  description:
+    'RELEASE.OPERATION.DISABLED: not admitted by the active release profile',
 });
 
 /** Effectful journey stage: operation id, idempotency header, throttle. */
-export function AssetJourneyMutation(operation: OperationId, limit = STAGE_MUTATION_LIMIT) {
+export function AssetJourneyMutation(
+  operation: OperationId,
+  limit = STAGE_MUTATION_LIMIT,
+) {
   return applyDecorators(
     AssetJourneyOperation(operation),
     Throttle(limit),
     ApiHeader({
       name: 'Idempotency-Key',
       required: true,
-      description: 'Durable idempotency key; the body intent_id is the stable intent',
+      description:
+        'Durable idempotency key; the body intent_id is the stable intent',
     }),
-    ApiResponse({ status: 409, description: 'Stale custody or intent conflict' }),
+    ApiResponse({
+      status: 409,
+      description: 'Stale custody or intent conflict',
+    }),
     ApiResponse({ status: 429, description: 'Rate limited (Retry-After)' }),
     DISABLED_RESPONSE,
   );
@@ -38,5 +46,9 @@ export function AssetJourneyMutation(operation: OperationId, limit = STAGE_MUTAT
 
 /** Read-only journey report or list. */
 export function AssetJourneyRead(operation: OperationId, limit = REPORT_LIMIT) {
-  return applyDecorators(AssetJourneyOperation(operation), Throttle(limit), DISABLED_RESPONSE);
+  return applyDecorators(
+    AssetJourneyOperation(operation),
+    Throttle(limit),
+    DISABLED_RESPONSE,
+  );
 }

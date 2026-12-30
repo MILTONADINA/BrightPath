@@ -33,33 +33,57 @@ const OPAQUE = {
 } as const;
 
 export class IctIntegrationChangeProposeDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (ZERO_OR_ONE)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (ZERO_OR_ONE)',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'ICT service record the change targets' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'ICT service record the change targets',
+  })
   @IsUUID()
   service_id!: string;
 
-  @ApiProperty({ ...OPAQUE, description: 'Opaque reference to the exact provider account; never a credential' })
+  @ApiProperty({
+    ...OPAQUE,
+    description:
+      'Opaque reference to the exact provider account; never a credential',
+  })
   @IsIctOpaqueReference()
   provider_account_ref!: string;
 
-  @ApiProperty({ ...OPAQUE, description: 'Opaque reference to the exact environment' })
+  @ApiProperty({
+    ...OPAQUE,
+    description: 'Opaque reference to the exact environment',
+  })
   @IsIctOpaqueReference()
   environment!: string;
 
-  @ApiProperty({ ...OPAQUE, description: 'Opaque reference to the approved configuration; never the configuration secret' })
+  @ApiProperty({
+    ...OPAQUE,
+    description:
+      'Opaque reference to the approved configuration; never the configuration secret',
+  })
   @IsIctOpaqueReference()
   configuration_ref!: string;
 }
 
 export class IctIntegrationChangeReviewDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (ZERO_OR_ONE)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (ZERO_OR_ONE)',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the reviewer read (compare-and-set)' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Version the reviewer read (compare-and-set)',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -70,25 +94,41 @@ export class IctIntegrationChangeReviewDto {
   @IsIn(ICT_INTEGRATION_REVIEW_DECISIONS)
   decision!: IctIntegrationReviewDecision;
 
-  @ApiProperty({ ...OPAQUE, description: 'Provider account the reviewer saw; bound by the review' })
+  @ApiProperty({
+    ...OPAQUE,
+    description: 'Provider account the reviewer saw; bound by the review',
+  })
   @IsIctOpaqueReference()
   provider_account_ref!: string;
 
-  @ApiProperty({ ...OPAQUE, description: 'Environment the reviewer saw; bound by the review' })
+  @ApiProperty({
+    ...OPAQUE,
+    description: 'Environment the reviewer saw; bound by the review',
+  })
   @IsIctOpaqueReference()
   environment!: string;
 
-  @ApiProperty({ ...OPAQUE, description: 'Opaque reference to the reviewer evidence' })
+  @ApiProperty({
+    ...OPAQUE,
+    description: 'Opaque reference to the reviewer evidence',
+  })
   @IsIctOpaqueReference()
   reviewer_evidence_ref!: string;
 }
 
 export class IctIntegrationChangeApplyDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (ZERO_OR_ONE)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (ZERO_OR_ONE)',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the caller read (compare-and-set)' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Version the caller read (compare-and-set)',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -119,16 +159,29 @@ export class IctIntegrationChangeResponseDto {
   @ApiProperty() provider_account_ref!: string;
   @ApiProperty() environment!: string;
   @ApiProperty() configuration_ref!: string;
-  @ApiProperty({ enum: ICT_INTEGRATION_CHANGE_STATES }) state!: IctIntegrationChangeState;
+  @ApiProperty({ enum: ICT_INTEGRATION_CHANGE_STATES })
+  state!: IctIntegrationChangeState;
   @ApiProperty({ format: 'uuid' }) proposed_by!: string;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) reviewed_by!: string | null;
-  @ApiProperty({ type: String, nullable: true }) reviewed_provider_account_ref!: string | null;
-  @ApiProperty({ type: String, nullable: true }) reviewed_environment!: string | null;
-  @ApiProperty({ type: String, nullable: true }) reviewer_evidence_ref!: string | null;
-  @ApiProperty({ type: String, format: 'date-time', nullable: true }) reviewed_at!: string | null;
-  @ApiProperty({ type: String, format: 'uuid', nullable: true }) applied_by!: string | null;
-  @ApiProperty({ type: String, format: 'date-time', nullable: true }) applied_at!: string | null;
-  @ApiProperty({ type: String, nullable: true, description: 'Opaque provider receipt; null unless a provider effect is evidenced' })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) reviewed_by!:
+    string | null;
+  @ApiProperty({ type: String, nullable: true })
+  reviewed_provider_account_ref!: string | null;
+  @ApiProperty({ type: String, nullable: true }) reviewed_environment!:
+    string | null;
+  @ApiProperty({ type: String, nullable: true }) reviewer_evidence_ref!:
+    string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  reviewed_at!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) applied_by!:
+    string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  applied_at!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Opaque provider receipt; null unless a provider effect is evidenced',
+  })
   provider_receipt_ref!: string | null;
   @ApiProperty() version!: number;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;

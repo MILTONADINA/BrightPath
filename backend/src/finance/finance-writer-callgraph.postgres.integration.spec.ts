@@ -73,6 +73,8 @@ type PaymentSeed = {
   metadata?: unknown;
 };
 
+const RESET_FIXTURE_HOOK_TIMEOUT_MS = 300_000;
+
 let pool: Pool;
 let prisma: PrismaClient;
 
@@ -371,7 +373,12 @@ describePg('production finance writer call graphs on real PostgreSQL', () => {
     await prisma.$connect();
   });
 
-  beforeEach(resetFixture);
+  // resetFixture TRUNCATEs the finance tables with CASCADE across the whole
+  // applied schema (hundreds of tables), which costs seconds on an idle host
+  // and tens of seconds on a loaded one. The 60 s jest default failed the hook,
+  // not any product call (no product $transaction option is involved), so the
+  // hook alone gets a larger budget; every case keeps the config timeout.
+  beforeEach(resetFixture, RESET_FIXTURE_HOOK_TIMEOUT_MS);
 
   afterAll(async () => {
     await prisma.$disconnect().catch(() => undefined);

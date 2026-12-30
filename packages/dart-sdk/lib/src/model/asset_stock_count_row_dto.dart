@@ -62,9 +62,8 @@ abstract class AssetStockCountRowDto
 
   AssetStockCountRowDto._();
 
-  factory AssetStockCountRowDto([
-    void updates(AssetStockCountRowDtoBuilder b),
-  ]) = _$AssetStockCountRowDto;
+  factory AssetStockCountRowDto(
+      [void updates(AssetStockCountRowDtoBuilder b)]) = _$AssetStockCountRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockCountRowDtoBuilder b) => b;
@@ -79,7 +78,7 @@ class _$AssetStockCountRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockCountRowDto,
-    _$AssetStockCountRowDto,
+    _$AssetStockCountRowDto
   ];
 
   @override
@@ -153,11 +152,9 @@ class _$AssetStockCountRowDtoSerializer
     AssetStockCountRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

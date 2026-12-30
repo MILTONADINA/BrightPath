@@ -29,10 +29,12 @@ export function signupResumeLinkContent(
 ): { html: string; text: string } {
   // INV-SEC-060: full_name is user-supplied; it reaches the email as text only.
   const name = escapeHtml(fullName);
+  // INV-SEC-117 covers URL attributes even when the URL is server-built.
+  const safeResumeUrl = escapeHtml(resumeUrl);
   const html = `
       <p>Hello ${name},</p>
       <p>You started creating your BrightPath account but didn't finish.</p>
-      <p><a href="${resumeUrl}">Resume your signup</a></p>
+      <p><a href="${safeResumeUrl}">Resume your signup</a></p>
       <p>If you didn't request this, you can safely ignore this email.</p>
     `;
   // Plain-text alternative: the URL is on the same approved origin, so the

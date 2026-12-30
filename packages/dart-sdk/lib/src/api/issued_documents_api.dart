@@ -8,6 +8,7 @@ import 'package:built_value/json_object.dart';
 import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
+import 'dart:typed_data';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/file_issuance_document_request_dto.dart';
 import 'package:brightpath_api/src/model/file_issuance_school_scope_dto.dart';
@@ -37,7 +38,7 @@ class IssuedDocumentsApi {
   /// Returns a [Future] containing a [Response] with a [IssuedDocumentsControllerRequest200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IssuedDocumentsControllerRequest200Response>>
-  issuedDocumentsControllerGenerate({
+      issuedDocumentsControllerGenerate({
     required String id,
     required FileIssuanceSchoolScopeDto fileIssuanceSchoolScopeDto,
     CancelToken? cancelToken,
@@ -48,17 +49,21 @@ class IssuedDocumentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/issued-documents/{id}/generate'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -70,13 +75,14 @@ class IssuedDocumentsApi {
 
     try {
       const _type = FullType(FileIssuanceSchoolScopeDto);
-      _bodyData = _serializers.serialize(
-        fileIssuanceSchoolScopeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(fileIssuanceSchoolScopeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -100,9 +106,8 @@ class IssuedDocumentsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IssuedDocumentsControllerRequest200Response,
-              ),
+              specifiedType:
+                  const FullType(IssuedDocumentsControllerRequest200Response),
             ) as IssuedDocumentsControllerRequest200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -142,7 +147,7 @@ class IssuedDocumentsApi {
   /// Returns a [Future] containing a [Response] with a [IssuedDocumentsControllerRequest200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IssuedDocumentsControllerRequest200Response>>
-  issuedDocumentsControllerIssue({
+      issuedDocumentsControllerIssue({
     required String id,
     required FileIssuanceSchoolScopeDto fileIssuanceSchoolScopeDto,
     CancelToken? cancelToken,
@@ -153,17 +158,21 @@ class IssuedDocumentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/issued-documents/{id}/issue'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -175,13 +184,14 @@ class IssuedDocumentsApi {
 
     try {
       const _type = FullType(FileIssuanceSchoolScopeDto);
-      _bodyData = _serializers.serialize(
-        fileIssuanceSchoolScopeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(fileIssuanceSchoolScopeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -205,9 +215,8 @@ class IssuedDocumentsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IssuedDocumentsControllerRequest200Response,
-              ),
+              specifiedType:
+                  const FullType(IssuedDocumentsControllerRequest200Response),
             ) as IssuedDocumentsControllerRequest200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -246,7 +255,7 @@ class IssuedDocumentsApi {
   /// Returns a [Future] containing a [Response] with a [IssuedDocumentsControllerRequest200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IssuedDocumentsControllerRequest200Response>>
-  issuedDocumentsControllerRequest({
+      issuedDocumentsControllerRequest({
     required FileIssuanceDocumentRequestDto fileIssuanceDocumentRequestDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -258,10 +267,16 @@ class IssuedDocumentsApi {
     final _path = r'/api/v1/issued-documents';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -273,13 +288,14 @@ class IssuedDocumentsApi {
 
     try {
       const _type = FullType(FileIssuanceDocumentRequestDto);
-      _bodyData = _serializers.serialize(
-        fileIssuanceDocumentRequestDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(fileIssuanceDocumentRequestDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -303,9 +319,8 @@ class IssuedDocumentsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IssuedDocumentsControllerRequest200Response,
-              ),
+              specifiedType:
+                  const FullType(IssuedDocumentsControllerRequest200Response),
             ) as IssuedDocumentsControllerRequest200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -342,9 +357,9 @@ class IssuedDocumentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [Uint8List] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> issuedDocumentsReadControllerContent({
+  Future<Response<Uint8List>> issuedDocumentsReadControllerContent({
     required String id,
     required String organizationId,
     CancelToken? cancelToken,
@@ -355,17 +370,22 @@ class IssuedDocumentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/issued-documents/{id}/content'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      responseType: ResponseType.bytes,
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -374,10 +394,7 @@ class IssuedDocumentsApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -389,7 +406,31 @@ class IssuedDocumentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    Uint8List? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : rawResponse as Uint8List;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Uint8List>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Issue state and age
@@ -408,7 +449,7 @@ class IssuedDocumentsApi {
   /// Returns a [Future] containing a [Response] with a [IssuedDocumentsControllerRequest200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IssuedDocumentsControllerRequest200Response>>
-  issuedDocumentsReadControllerGet({
+      issuedDocumentsReadControllerGet({
     required String id,
     required String organizationId,
     CancelToken? cancelToken,
@@ -419,17 +460,21 @@ class IssuedDocumentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/issued-documents/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -438,10 +483,7 @@ class IssuedDocumentsApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -461,9 +503,8 @@ class IssuedDocumentsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IssuedDocumentsControllerRequest200Response,
-              ),
+              specifiedType:
+                  const FullType(IssuedDocumentsControllerRequest200Response),
             ) as IssuedDocumentsControllerRequest200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -505,7 +546,7 @@ class IssuedDocumentsApi {
   /// Returns a [Future] containing a [Response] with a [IssuedDocumentsReadControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IssuedDocumentsReadControllerList200Response>>
-  issuedDocumentsReadControllerList({
+      issuedDocumentsReadControllerList({
     required String organizationId,
     num? limit = 25,
     String? cursor,
@@ -520,10 +561,16 @@ class IssuedDocumentsApi {
     final _path = r'/api/v1/issued-documents';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -532,28 +579,16 @@ class IssuedDocumentsApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (state != null)
-        r'state': encodeQueryParameter(
-          _serializers,
-          state,
-          const FullType(String),
-        ),
+        r'state':
+            encodeQueryParameter(_serializers, state, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -573,9 +608,8 @@ class IssuedDocumentsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IssuedDocumentsReadControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(IssuedDocumentsReadControllerList200Response),
             ) as IssuedDocumentsReadControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(

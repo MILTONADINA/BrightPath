@@ -166,7 +166,8 @@ export async function readPlacementEvidenceGaps(
       const key = `${subject_kind}.${evidence_class}`;
       const gap = gate.gaps.find(
         (g) =>
-          g.subject_kind === subject_kind && g.evidence_class === evidence_class,
+          g.subject_kind === subject_kind &&
+          g.evidence_class === evidence_class,
       );
       // no_site_linked: there is no site, so no site record is shown.
       const record =
@@ -182,8 +183,8 @@ export async function readPlacementEvidenceGaps(
         status: statusOf(gap),
         gap_reason: gap?.reason ?? null,
         version: shown?.version ?? currentVersion ?? null,
-        owner_user_id: gap ? gap.owner_user_id : shown?.owner_user_id ?? null,
-        owner_role: gap ? gap.owner_role : shown?.owner_role ?? null,
+        owner_user_id: gap ? gap.owner_user_id : (shown?.owner_user_id ?? null),
+        owner_role: gap ? gap.owner_role : (shown?.owner_role ?? null),
         valid_from: shown?.valid_from ?? null,
         valid_until: shown?.valid_until ?? null,
       });

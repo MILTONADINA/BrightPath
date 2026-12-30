@@ -30,7 +30,12 @@ export const PROFILE_MANIFEST_JSON_SCHEMA: JsonSchema = {
     'manifest_digest',
   ],
   properties: {
-    manifest_id: { type: 'string', minLength: 1, maxLength: 120, pattern: '^[A-Za-z0-9._:-]+$' },
+    manifest_id: {
+      type: 'string',
+      minLength: 1,
+      maxLength: 120,
+      pattern: '^[A-Za-z0-9._:-]+$',
+    },
     generation: { type: 'integer', minimum: 0, maximum: 2147483647 },
     artifact_manifest_id: { type: 'string', minLength: 1, maxLength: 200 },
     catalogue_digest: { type: 'string', minLength: 1, maxLength: 200 },
@@ -52,7 +57,12 @@ export const PROFILE_MANIFEST_JSON_SCHEMA: JsonSchema = {
       type: 'array',
       maxItems: 5000,
       uniqueItems: true,
-      items: { type: 'string', minLength: 1, maxLength: 160, pattern: '^[A-Za-z0-9._:-]+$' },
+      items: {
+        type: 'string',
+        minLength: 1,
+        maxLength: 160,
+        pattern: '^[A-Za-z0-9._:-]+$',
+      },
     },
     effective_from: { type: 'string', format: 'date-time' },
     effective_to: { type: 'string', format: 'date-time' },

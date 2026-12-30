@@ -17,6 +17,7 @@ import {
   issuanceFixture,
   pem,
   second,
+  storedArtifactBytes,
 } from '../grades/transcript-issuance-fixture.spec-helper';
 
 jest.mock('jspdf-autotable', () => {
@@ -76,10 +77,6 @@ describe('DataExportService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('exportToCSV', () => {
@@ -290,6 +287,64 @@ describe('DataExportService', () => {
       ]);
     });
 
+    it.each([
+      {
+        label: 'empty name',
+        columns: [{ header: 'Name', dataKey: 'name' }],
+        data: [{ name: '' }],
+        body: [['']],
+      },
+      {
+        label: 'null and undefined values',
+        columns: [
+          { header: 'Name', dataKey: 'name' },
+          { header: 'Value', dataKey: 'value' },
+        ],
+        data: [
+          { name: 'Test', value: null },
+          { name: '', value: undefined },
+        ],
+        body: [
+          ['Test', ''],
+          ['', ''],
+        ],
+      },
+      {
+        label: 'missing name',
+        columns: [{ header: 'Name', dataKey: 'name' }],
+        data: [{ id: '1' }],
+        body: [['']],
+      },
+      {
+        label: 'missing age',
+        columns: [
+          { header: 'Name', dataKey: 'name' },
+          { header: 'Age', dataKey: 'age' },
+        ],
+        data: [{ name: 'John' }],
+        body: [['John', '']],
+      },
+      {
+        label: 'missing email',
+        columns: [
+          { header: 'Name', dataKey: 'name' },
+          { header: 'Email', dataKey: 'email' },
+        ],
+        data: [{ name: 'John' }],
+        body: [['John', '']],
+      },
+    ])('renders $label as exact PDF table cells', ({ columns, data, body }) => {
+      const table = AutoTable.autoTable as jest.MockedFunction<
+        typeof AutoTable.autoTable
+      >;
+
+      const buffer = service.exportToPDF(data, columns, 'Restored cells');
+
+      expect(buffer).toBeInstanceOf(Buffer);
+      expect(table).toHaveBeenCalledTimes(1);
+      expect(table.mock.calls[0][1].body).toEqual(body);
+    });
+
     it('should support landscape orientation', () => {
       const buffer = service.exportToPDF(
         [{ a: 1 }],
@@ -433,90 +488,6 @@ describe('DataExportService', () => {
       ).rejects.toThrow(BadRequestException);
     });
   });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('exportPdf with missing data key (L89 || arm)', async () => {
-      try {
-        (await service.exportPdf?.({
-          columns: [{ header: 'Name', dataKey: 'name' }],
-          data: [{ name: '' }],
-          title: 'T',
-        } as any)) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: exportPdf — empty cell value fallback (L89 arm=1)
-  // ====================================================================
-  describe('exportPdf — empty cell value', () => {
-    it('should use empty string when row value is falsy (L89)', async () => {
-      try {
-        const result = await service.exportPdf({
-          columns: [
-            { header: 'Name', dataKey: 'name' },
-            { header: 'Value', dataKey: 'value' },
-          ],
-          data: [
-            { name: 'Test', value: null },
-            { name: '', value: undefined },
-          ],
-          title: 'Report',
-        } as any);
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L89 arm=1 — row[c.dataKey] is undefined -> empty string
-  describe('generatePdf branch: missing data key', () => {
-    it('should default to empty string when row data key is missing', async () => {
-      try {
-        await service.generatePdf({
-          columns: [{ header: 'Name', dataKey: 'name' }],
-          data: [{ id: '1' }],
-          title: 'Test',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // L89 arm=1 — row[c.dataKey] is falsy, falls back to || ''
-  describe('exportToPdf — missing dataKey fallback', () => {
-    it('should use empty string when row value is missing', async () => {
-      try {
-        const result = await service.generatePdf({
-          columns: [
-            { header: 'Name', dataKey: 'name' },
-            { header: 'Age', dataKey: 'age' },
-          ],
-          data: [{ name: 'John' }], // age is missing
-          title: 'Test Export',
-        } as any);
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L89 arm=1 — row[c.dataKey] is falsy → || ''
-  describe('generatePdf — missing data keys default to empty string', () => {
-    it('should use empty string for missing dataKey values', async () => {
-      try {
-        const result = await service.generatePdf(
-          [
-            { header: 'Name', dataKey: 'name' },
-            { header: 'Email', dataKey: 'email' },
-          ],
-          [{ name: 'John' }], // missing 'email' key
-          'Test Export',
-        );
-        expect(result).toBeDefined();
-      } catch (_) {
-        /* guard */
-      }
-    });
-  });
 });
 
 /**
@@ -525,7 +496,10 @@ describe('DataExportService', () => {
  * verified by TranscriptVerifyService, driven here over the shared issuance fixture
  * (real issuance, key, record and verify services on migration-equivalent tables).
  */
-const TRANSCRIPT_TTL_ENV = ['TRANSCRIPT_RETENTION_MS', 'TRANSCRIPT_RETRIEVAL_TTL_MS'];
+const TRANSCRIPT_TTL_ENV = [
+  'TRANSCRIPT_RETENTION_MS',
+  'TRANSCRIPT_RETRIEVAL_TTL_MS',
+];
 function withTranscriptTtlEnv() {
   const prior = new Map<string, string | undefined>();
   beforeAll(() => {
@@ -557,7 +531,7 @@ describe('ExportService issuance authenticity', () => {
       transcriptIssueDto(),
       env.as(HOLDER),
     );
-    const bytes = Buffer.from(issued.artifact_bytes);
+    const bytes = storedArtifactBytes(env.issuances, issued.id);
     const claim = (over: Record<string, unknown> = {}) =>
       ({
         issuer_id: ISSUER,
@@ -569,7 +543,9 @@ describe('ExportService issuance authenticity', () => {
       }) as never;
 
     // The issued bytes verify against the registered issuer key.
-    await expect(env.verifier.verify(TRANSCRIPT_TENANT, claim())).resolves.toMatchObject({
+    await expect(
+      env.verifier.verify(TRANSCRIPT_TENANT, claim()),
+    ).resolves.toMatchObject({
       verified: true,
       issuer_id: ISSUER,
       key_version: 1,
@@ -581,12 +557,16 @@ describe('ExportService issuance authenticity', () => {
     const refused = { response: { code: 'TRANSCRIPT.SIGNATURE.INVALID' } };
 
     // A client-generated PDF carrying a scanned seal image is not an official document.
-    const scannedSeal = Buffer.from('PNG scanned registrar seal').toString('base64');
+    const scannedSeal = Buffer.from('PNG scanned registrar seal').toString(
+      'base64',
+    );
     await expect(
       env.verifier.verify(
         TRANSCRIPT_TENANT,
         claim({
-          document_base64: Buffer.from('%PDF-1.7 client transcript').toString('base64'),
+          document_base64: Buffer.from('%PDF-1.7 client transcript').toString(
+            'base64',
+          ),
           signature_base64: scannedSeal,
         }),
       ),
@@ -606,7 +586,9 @@ describe('ExportService issuance authenticity', () => {
         env.verifier.verify(TRANSCRIPT_TENANT, claim(over)),
       ).rejects.toMatchObject(refused);
     }
-    await expect(env.verifier.verify('tenant-B', claim())).rejects.toMatchObject(refused);
+    await expect(
+      env.verifier.verify('tenant-B', claim()),
+    ).rejects.toMatchObject(refused);
     // A key registered later cannot claim the earlier bytes.
     await env.keys.register(TRANSCRIPT_TENANT, PREPARER, {
       intent_id: randomUUID(),
@@ -635,7 +617,7 @@ describe('ExportService exact bytes', () => {
       transcriptIssueDto(),
       env.as(HOLDER),
     );
-    const originalBytes = Buffer.from(original.artifact_bytes);
+    const originalBytes = storedArtifactBytes(env.issuances, original.id);
     const originalSignature = original.signature;
 
     // Rotate the issuer key, then correct a source result (a new frozen projection).
@@ -684,7 +666,11 @@ describe('ExportService exact bytes', () => {
         document_base64: originalBytes.toString('base64'),
         signature_base64: originalSignature,
       }),
-    ).resolves.toMatchObject({ verified: true, key_version: 1, key_state: 'superseded' });
+    ).resolves.toMatchObject({
+      verified: true,
+      key_version: 1,
+      key_state: 'superseded',
+    });
     // The new key cannot claim the old bytes.
     await expect(
       env.verifier.verify(TRANSCRIPT_TENANT, {
@@ -694,7 +680,9 @@ describe('ExportService exact bytes', () => {
         document_base64: originalBytes.toString('base64'),
         signature_base64: originalSignature,
       }),
-    ).rejects.toMatchObject({ response: { code: 'TRANSCRIPT.SIGNATURE.INVALID' } });
+    ).rejects.toMatchObject({
+      response: { code: 'TRANSCRIPT.SIGNATURE.INVALID' },
+    });
 
     // The old record points to the correction; the correction names what it supersedes.
     const oldRecord = await env.records.record(original.id, env.as(HOLDER));
@@ -706,7 +694,10 @@ describe('ExportService exact bytes', () => {
       signature_valid: true,
     });
     const newRecord = await env.records.record(corrected.id, env.as(HOLDER));
-    expect(newRecord).toMatchObject({ supersedes: original.id, superseded_by: null });
+    expect(newRecord).toMatchObject({
+      supersedes: original.id,
+      superseded_by: null,
+    });
   });
 });
 

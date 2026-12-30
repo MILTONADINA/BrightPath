@@ -55,11 +55,9 @@ class _$Verify2faDtoSerializer implements PrimitiveSerializer<Verify2faDto> {
     Verify2faDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

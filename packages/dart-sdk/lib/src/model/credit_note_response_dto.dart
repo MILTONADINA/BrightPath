@@ -59,9 +59,8 @@ abstract class CreditNoteResponseDto
 
   CreditNoteResponseDto._();
 
-  factory CreditNoteResponseDto([
-    void updates(CreditNoteResponseDtoBuilder b),
-  ]) = _$CreditNoteResponseDto;
+  factory CreditNoteResponseDto(
+      [void updates(CreditNoteResponseDtoBuilder b)]) = _$CreditNoteResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreditNoteResponseDtoBuilder b) => b;
@@ -76,7 +75,7 @@ class _$CreditNoteResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreditNoteResponseDto,
-    _$CreditNoteResponseDto,
+    _$CreditNoteResponseDto
   ];
 
   @override
@@ -151,11 +150,9 @@ class _$CreditNoteResponseDtoSerializer
     CreditNoteResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

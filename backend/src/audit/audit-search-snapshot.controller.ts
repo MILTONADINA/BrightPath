@@ -67,7 +67,7 @@ export class AuditSearchSnapshotController {
   @ApiOkResponse({ type: TenantIsolationAuditSearchResponseDto })
   @ApiBadRequestResponse({
     description:
-      'Invalid filter, or PAGE.CURSOR.INVALID for a cursor bound elsewhere',
+      'Invalid filter, or PAGE.CURSOR.INVALID (400) for a tampered, expired, unsigned or wrong-endpoint/filter/caller/tenant/school/mode/snapshot continuation',
   })
   @ApiNotFoundResponse({ description: 'Snapshot not found' })
   @ApiConflictResponse({

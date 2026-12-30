@@ -37,6 +37,11 @@ import {
   TvetCompetencyAwardDecisionDto,
   TvetCompetencyProgressQueryDto,
 } from './dto/tvet-competency-versions.dto';
+import {
+  TvetCompetencyAwardDecisionView,
+  TvetCompetencyEligibilityView,
+  TvetCompetencyProgressView,
+} from './dto/tvet-competency-response.dto';
 
 /** Feature 91: truthful competency progress, award eligibility and decisions. */
 @ApiTags('TVET')
@@ -64,6 +69,7 @@ export class TvetCompetencyAwardsController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiResponse({
     status: 200,
+    type: TvetCompetencyProgressView,
     description: 'Progress summary with paged per-unit rows (max 100)',
   })
   getProgress(
@@ -83,7 +89,11 @@ export class TvetCompetencyAwardsController {
       'Award eligibility under the rule in force, or no_rule (never issues)',
   })
   @ApiParam({ name: 'studentId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Eligibility evaluation' })
+  @ApiResponse({
+    status: 200,
+    type: TvetCompetencyEligibilityView,
+    description: 'Eligibility evaluation',
+  })
   getEligibility(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query() query: TvetCompetencyProgressQueryDto,
@@ -102,7 +112,11 @@ export class TvetCompetencyAwardsController {
       'Record a human award decision; corrections and withdrawals supersede',
   })
   @ApiParam({ name: 'studentId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'The immutable decision record' })
+  @ApiResponse({
+    status: 201,
+    type: TvetCompetencyAwardDecisionView,
+    description: 'The immutable decision record',
+  })
   @ApiConflictResponse({
     description:
       'COMPETENCY.AWARD_NO_RULE / DECISION_STALE_BASE / RULE_VERSION_STALE',

@@ -50,9 +50,9 @@ abstract class AdmissionsWithdrawalViewDto
 
   AdmissionsWithdrawalViewDto._();
 
-  factory AdmissionsWithdrawalViewDto([
-    void updates(AdmissionsWithdrawalViewDtoBuilder b),
-  ]) = _$AdmissionsWithdrawalViewDto;
+  factory AdmissionsWithdrawalViewDto(
+          [void updates(AdmissionsWithdrawalViewDtoBuilder b)]) =
+      _$AdmissionsWithdrawalViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsWithdrawalViewDtoBuilder b) => b;
@@ -67,7 +67,7 @@ class _$AdmissionsWithdrawalViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsWithdrawalViewDto,
-    _$AdmissionsWithdrawalViewDto,
+    _$AdmissionsWithdrawalViewDto
   ];
 
   @override
@@ -91,9 +91,8 @@ class _$AdmissionsWithdrawalViewDtoSerializer
     yield r'authority_basis';
     yield serializers.serialize(
       object.authorityBasis,
-      specifiedType: const FullType(
-        AdmissionsWithdrawalViewDtoAuthorityBasisEnum,
-      ),
+      specifiedType:
+          const FullType(AdmissionsWithdrawalViewDtoAuthorityBasisEnum),
     );
     yield r'offer_id';
     yield object.offerId == null
@@ -105,9 +104,8 @@ class _$AdmissionsWithdrawalViewDtoSerializer
     yield r'capacity_outcome';
     yield serializers.serialize(
       object.capacityOutcome,
-      specifiedType: const FullType(
-        AdmissionsWithdrawalViewDtoCapacityOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(AdmissionsWithdrawalViewDtoCapacityOutcomeEnum),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -127,11 +125,9 @@ class _$AdmissionsWithdrawalViewDtoSerializer
     AdmissionsWithdrawalViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -163,9 +159,8 @@ class _$AdmissionsWithdrawalViewDtoSerializer
         case r'authority_basis':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsWithdrawalViewDtoAuthorityBasisEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsWithdrawalViewDtoAuthorityBasisEnum),
           ) as AdmissionsWithdrawalViewDtoAuthorityBasisEnum;
           result.authorityBasis = valueDes;
           break;
@@ -180,9 +175,8 @@ class _$AdmissionsWithdrawalViewDtoSerializer
         case r'capacity_outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsWithdrawalViewDtoCapacityOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsWithdrawalViewDtoCapacityOutcomeEnum),
           ) as AdmissionsWithdrawalViewDtoCapacityOutcomeEnum;
           result.capacityOutcome = valueDes;
           break;
@@ -238,10 +232,11 @@ class AdmissionsWithdrawalViewDtoAuthorityBasisEnum extends EnumClass {
       _$admissionsWithdrawalViewDtoAuthorityBasisEnum_REPRESENTATIVE;
 
   static Serializer<AdmissionsWithdrawalViewDtoAuthorityBasisEnum>
-  get serializer => _$admissionsWithdrawalViewDtoAuthorityBasisEnumSerializer;
+      get serializer =>
+          _$admissionsWithdrawalViewDtoAuthorityBasisEnumSerializer;
 
   const AdmissionsWithdrawalViewDtoAuthorityBasisEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsWithdrawalViewDtoAuthorityBasisEnum> get values =>
       _$admissionsWithdrawalViewDtoAuthorityBasisEnumValues;
@@ -261,10 +256,11 @@ class AdmissionsWithdrawalViewDtoCapacityOutcomeEnum extends EnumClass {
       _$admissionsWithdrawalViewDtoCapacityOutcomeEnum_NONE;
 
   static Serializer<AdmissionsWithdrawalViewDtoCapacityOutcomeEnum>
-  get serializer => _$admissionsWithdrawalViewDtoCapacityOutcomeEnumSerializer;
+      get serializer =>
+          _$admissionsWithdrawalViewDtoCapacityOutcomeEnumSerializer;
 
   const AdmissionsWithdrawalViewDtoCapacityOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsWithdrawalViewDtoCapacityOutcomeEnum> get values =>
       _$admissionsWithdrawalViewDtoCapacityOutcomeEnumValues;

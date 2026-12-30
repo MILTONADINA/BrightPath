@@ -6,6 +6,7 @@
  * result is neutral (it never says whether an account or address exists).
  */
 import { useState, type FormEvent } from "react";
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
@@ -21,6 +22,7 @@ import { IDENTITY_TARGET_SX, type IdentityViewState } from "./identity-state";
 import { IdentityConfirmDialog } from "./IdentityConfirmDialog";
 import { IdentityOutcomeMessage } from "./IdentityOutcomeMessage";
 import { IdentityStateSwitch } from "./IdentityStateSwitch";
+import { InvitationLinkPanel } from "./InvitationLinkPanel";
 import { IdentityEmpty, IdentityLiveRegion, IdentityOffline } from "./IdentityStates";
 
 export interface InviteOption {
@@ -45,7 +47,7 @@ export type InviteStaffResult =
   | {
       kind: "failed";
       outcome: IdentityOutcome;
-      action: "issue" | "revoke";
+      action: "issue" | "revoke" | "reissue";
       issued?: IdentityInvitationIssued;
     };
 
@@ -54,8 +56,11 @@ interface InviteStaffFormProps {
   online: boolean;
   submitting: boolean;
   result: InviteStaffResult | null;
-  onSubmit: (values: InviteStaffValues) => void;
+  onSubmit: (values: InviteStaffValues) => void | Promise<boolean>;
   onRevoke: (issued: IdentityInvitationIssued) => void;
+  /** INV-SEC-221: replace a pending invitation whose link is no longer shown. */
+  onReissue?: (issued: IdentityInvitationIssued) => void;
+  onDismissLink?: () => void;
   onRetryLoad?: () => void;
 }
 
@@ -83,6 +88,8 @@ function InviteFields({
   result,
   onSubmit,
   onRevoke,
+  onReissue,
+  onDismissLink,
 }: InviteStaffFormProps & { data: InviteStaffData }) {
   const formatInstant = useIdentityInstant();
   const [organizationId, setOrganizationId] = useState(data.schools[0]?.value ?? "");
@@ -90,6 +97,13 @@ function InviteFields({
   const [ceilingRef, setCeilingRef] = useState(data.ceilingOptions[0]?.value ?? "");
   const [emailMissing, setEmailMissing] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [reissueOpen, setReissueOpen] = useState(false);
+  const draft = { organizationId, contactEmail, ceilingRef };
+  const markSaved = useUnsavedDraft(draft, submitting || (result?.kind === 'failed' && result.outcome.kind === 'indeterminate'));
+  const send = async () => {
+    const saved = await onSubmit({ ...draft, contactEmail: contactEmail.trim() });
+    if (saved === true) markSaved(draft);
+  };
 
   if (data.schools.length === 0) return <IdentityEmpty message={C.noSchools} />;
   const noAccess = data.ceilingOptions.length === 0;
@@ -100,7 +114,7 @@ function InviteFields({
     const trimmed = contactEmail.trim();
     setEmailMissing(trimmed === "");
     if (trimmed === "" || !canSend) return;
-    onSubmit({ organizationId, contactEmail: trimmed, ceilingRef });
+    void send();
   };
 
   const live =
@@ -108,7 +122,7 @@ function InviteFields({
   const issued =
     result?.kind === "issued"
       ? result.issued
-      : result?.kind === "failed" && result.action === "revoke"
+      : result?.kind === "failed" && result.action !== "issue"
         ? (result.issued ?? null)
         : null;
 
@@ -174,7 +188,22 @@ function InviteFields({
             <Typography component="p">
               {C.expires} {formatInstant(issued.expires_at)}.
             </Typography>
-            <Box>
+            <InvitationLinkPanel
+              link={issued.setup_link}
+              linkShown={issued.link_shown === true}
+              onDismiss={onDismissLink ?? (() => undefined)}
+            />
+            <Stack direction="row" spacing={1}>
+              {issued.link_shown !== true && onReissue ? (
+                <Button
+                  variant="contained"
+                  onClick={() => setReissueOpen(true)}
+                  disabled={!online || submitting}
+                  sx={IDENTITY_TARGET_SX}
+                >
+                  {C.reissue}
+                </Button>
+              ) : null}
               <Button
                 variant="outlined"
                 color="error"
@@ -184,10 +213,22 @@ function InviteFields({
               >
                 {C.revoke}
               </Button>
-            </Box>
+            </Stack>
           </Stack>
         ) : null}
       </Stack>
+      <IdentityConfirmDialog
+        open={reissueOpen && issued !== null}
+        title={C.reissueConfirmTitle}
+        body={C.reissueConfirm}
+        confirmLabel={C.reissue}
+        cancelLabel={IDENTITY_COPY.relationships.cancel}
+        onCancel={() => setReissueOpen(false)}
+        onConfirm={() => {
+          setReissueOpen(false);
+          if (issued) onReissue?.(issued);
+        }}
+      />
       <IdentityConfirmDialog
         open={confirmOpen && issued !== null}
         title={C.revokeConfirmTitle}
@@ -209,7 +250,11 @@ function InviteFields({
       if (result.issued && online) onRevoke(result.issued);
       return;
     }
+    if (result?.kind === "failed" && result.action === "reissue") {
+      if (result.issued && online) onReissue?.(result.issued);
+      return;
+    }
     const trimmed = contactEmail.trim();
-    if (trimmed !== "" && canSend) onSubmit({ organizationId, contactEmail: trimmed, ceilingRef });
+    if (trimmed !== "" && canSend) void send();
   }
 }

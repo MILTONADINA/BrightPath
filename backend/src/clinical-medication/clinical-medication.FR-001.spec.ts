@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every backend source and asserts the medication tables are referenced only inside the clinical-medication module boundary.
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 import { ClinicalMedicationOrderService } from './medication-order.service';

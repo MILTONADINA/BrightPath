@@ -29,7 +29,8 @@ import {
 } from "@/lib/web-session/bff-ceremonies-client";
 import { newIntentId } from "@/lib/web-session/bff-session-http";
 import { getBffSessionClient } from "@/lib/web-session/bff-session-client";
-import { CEREMONY_BUTTON_SX, CeremonyAlert } from "./CeremonyShell";
+import { CeremonyAlert } from "./CeremonyShell";
+import { CEREMONY_BUTTON_SX } from "./CeremonyShell.helpers";
 import { StepUpDialog, type StepUpFactor } from "./StepUpDialog";
 import { TotpCodeField } from "./TotpCodeField";
 

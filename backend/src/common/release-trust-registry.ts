@@ -49,7 +49,7 @@ export interface ReleaseTrustRegistry {
 export const PINNED_RELEASE_TRUST_REGISTRY: ReleaseTrustRegistry =
   Object.freeze({
     registry_version: 0,
-    keys: Object.freeze([]) as readonly ReleaseTrustedKey[],
+    keys: Object.freeze([]),
     quorum: Object.freeze<Record<ReleaseQuorumAction, ReleaseQuorumRule>>({
       ADMIT: { role: 'release_approver', threshold: 1 },
       ACTIVATE: { role: 'promoter', threshold: 1 },

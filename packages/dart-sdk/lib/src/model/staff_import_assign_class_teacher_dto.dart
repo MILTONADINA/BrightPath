@@ -16,10 +16,8 @@ part 'staff_import_assign_class_teacher_dto.g.dart';
 @BuiltValue()
 abstract class StaffImportAssignClassTeacherDto
     implements
-        Built<
-          StaffImportAssignClassTeacherDto,
-          StaffImportAssignClassTeacherDtoBuilder
-        > {
+        Built<StaffImportAssignClassTeacherDto,
+            StaffImportAssignClassTeacherDtoBuilder> {
   /// Exact class section id
   @BuiltValueField(wireName: r'classSectionId')
   String get classSectionId;
@@ -30,9 +28,9 @@ abstract class StaffImportAssignClassTeacherDto
 
   StaffImportAssignClassTeacherDto._();
 
-  factory StaffImportAssignClassTeacherDto([
-    void updates(StaffImportAssignClassTeacherDtoBuilder b),
-  ]) = _$StaffImportAssignClassTeacherDto;
+  factory StaffImportAssignClassTeacherDto(
+          [void updates(StaffImportAssignClassTeacherDtoBuilder b)]) =
+      _$StaffImportAssignClassTeacherDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffImportAssignClassTeacherDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$StaffImportAssignClassTeacherDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffImportAssignClassTeacherDto,
-    _$StaffImportAssignClassTeacherDto,
+    _$StaffImportAssignClassTeacherDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$StaffImportAssignClassTeacherDtoSerializer
     StaffImportAssignClassTeacherDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

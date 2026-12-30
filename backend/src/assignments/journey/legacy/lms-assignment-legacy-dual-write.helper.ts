@@ -41,7 +41,12 @@ export async function dualWriteLegacyResult(
       attempt_id: input.attemptId,
     },
     orderBy: { result_version: 'desc' },
-    select: { result_version: true, score: true, feedback: true, created_at: true },
+    select: {
+      result_version: true,
+      score: true,
+      feedback: true,
+      created_at: true,
+    },
   });
   if (!latest || latest.result_version !== input.resultVersion) return;
   await prisma.assignment_submissions.updateMany({
@@ -58,7 +63,9 @@ export async function dualWriteLegacyResult(
       graded_by: input.actorId,
       graded_at: latest.created_at,
       updated_at: new Date(),
-      ...(input.letterGrade !== undefined ? { letter_grade: input.letterGrade } : {}),
+      ...(input.letterGrade !== undefined
+        ? { letter_grade: input.letterGrade }
+        : {}),
     },
   });
 }

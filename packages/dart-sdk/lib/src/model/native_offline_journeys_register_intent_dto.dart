@@ -18,10 +18,8 @@ part 'native_offline_journeys_register_intent_dto.g.dart';
 @BuiltValue()
 abstract class NativeOfflineJourneysRegisterIntentDto
     implements
-        Built<
-          NativeOfflineJourneysRegisterIntentDto,
-          NativeOfflineJourneysRegisterIntentDtoBuilder
-        > {
+        Built<NativeOfflineJourneysRegisterIntentDto,
+            NativeOfflineJourneysRegisterIntentDtoBuilder> {
   /// Client-minted durable intent id
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -40,9 +38,9 @@ abstract class NativeOfflineJourneysRegisterIntentDto
 
   NativeOfflineJourneysRegisterIntentDto._();
 
-  factory NativeOfflineJourneysRegisterIntentDto([
-    void updates(NativeOfflineJourneysRegisterIntentDtoBuilder b),
-  ]) = _$NativeOfflineJourneysRegisterIntentDto;
+  factory NativeOfflineJourneysRegisterIntentDto(
+          [void updates(NativeOfflineJourneysRegisterIntentDtoBuilder b)]) =
+      _$NativeOfflineJourneysRegisterIntentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(NativeOfflineJourneysRegisterIntentDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$NativeOfflineJourneysRegisterIntentDtoSerializer
   @override
   final Iterable<Type> types = const [
     NativeOfflineJourneysRegisterIntentDto,
-    _$NativeOfflineJourneysRegisterIntentDto,
+    _$NativeOfflineJourneysRegisterIntentDto
   ];
 
   @override
@@ -96,11 +94,9 @@ class _$NativeOfflineJourneysRegisterIntentDtoSerializer
     NativeOfflineJourneysRegisterIntentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

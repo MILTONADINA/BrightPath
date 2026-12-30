@@ -38,20 +38,8 @@ Sources: `PRODUCT_REQUIREMENT_REGISTER.csv`, `PRODUCT_SPEC.md`,
 > [Controlled first-school release](#controlled-first-school-release-and-launch-blocker-census--2026-10-07)
 > below. The original text is kept as the record of the earlier direction.
 
-Owner priority: the graph must drive every workstream; complete its end-to-end
-setup before resuming unrelated product edits. The primary entry point is now
-`scripts/masterpiece/engineering_graph.py next`, using the retained private
-evidence directory. It selects check execution, observation, repair or eligible
-review work. `GRAPH-SETUP` preserves this priority. Canonical Blueprint review
-and current convergence adapters are connected read-only; current evidence is
-not admitted because reconciliation is incomplete and the legacy ledger still
-needs its governed recovery. Durable review ownership/checkpoints now preserve
-selected work across sessions. Product implementation dispatch/completion,
-concrete requirement-to-task/evidence mapping and full path integration remain open.
-`engineering-graph.json` now decomposes GRAPH-SETUP into GRAPH-TASKS,
-GRAPH-ADMISSION, GRAPH-EXECUTION, GRAPH-COMPLETION, GRAPH-INTEGRATION and
-GRAPH-TOOL-PARITY. All are required; declarations are not approval/completion.
-Do not report setup complete from local checks or an advisory selection alone.
+> **2026-11-29 note:** the graph-driven direction in this section is retired. The old engineering-graph setup was removed
+> from the repository by owner direction (see `INV-VERIFY-052`). Work selection follows the CTO roadmap and mission board (outside the repository).
 
 1. Run product reconciliation and bounded implementation reviews concurrently
    with the remaining concrete harness repairs. The shipping-sequence table is
@@ -186,11 +174,7 @@ merge lanes run in parallel.
 
 **How the work runs.** Under the owner's 2026-09-29 direction and mandate
 decision D1 (scheduler reorder) of 2026-10-07, launch-blocker lanes work in separate clones on short-lived
-`feature/*` branches, in parallel with graph setup. Work landed outside the
-graph needs graph re-verification before any graph-admitted completion claim.
-The R1 dependency edge in `scripts/masterpiece/engineering-graph.json` is graph
-source; it changes only with the next graph-package install, which the
-graph-package lanes own, and not through this document.
+`feature/*` branches. Work selection follows the CTO roadmap and mission board (outside the repository).
 
 **Profile and owner decisions.** The draft profile is
 [`release-profiles/FIRST_SCHOOL_PORTAL_V1.md`](release-profiles/FIRST_SCHOOL_PORTAL_V1.md)

@@ -18,10 +18,8 @@ part 'record_boundary_statement_export_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryStatementExportDto
     implements
-        Built<
-          RecordBoundaryStatementExportDto,
-          RecordBoundaryStatementExportDtoBuilder
-        > {
+        Built<RecordBoundaryStatementExportDto,
+            RecordBoundaryStatementExportDtoBuilder> {
   /// meta.cohortId of the first page; a cohort that changed is refused with FINANCE.STATEMENT.COHORT_STALE
   @BuiltValueField(wireName: r'cohort_id')
   String? get cohortId;
@@ -40,9 +38,9 @@ abstract class RecordBoundaryStatementExportDto
 
   RecordBoundaryStatementExportDto._();
 
-  factory RecordBoundaryStatementExportDto([
-    void updates(RecordBoundaryStatementExportDtoBuilder b),
-  ]) = _$RecordBoundaryStatementExportDto;
+  factory RecordBoundaryStatementExportDto(
+          [void updates(RecordBoundaryStatementExportDtoBuilder b)]) =
+      _$RecordBoundaryStatementExportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryStatementExportDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$RecordBoundaryStatementExportDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryStatementExportDto,
-    _$RecordBoundaryStatementExportDto,
+    _$RecordBoundaryStatementExportDto
   ];
 
   @override
@@ -102,11 +100,9 @@ class _$RecordBoundaryStatementExportDtoSerializer
     RecordBoundaryStatementExportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

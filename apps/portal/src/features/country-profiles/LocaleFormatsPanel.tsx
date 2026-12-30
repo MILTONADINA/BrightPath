@@ -29,7 +29,7 @@ import { COPY } from './copy';
 import { useUpdateTenantLocalization } from './hooks';
 import type { TenantCountryProfileSelection } from './types';
 
-export function ianaTimeZones(current?: string | null): string[] {
+function ianaTimeZones(current?: string | null): string[] {
   const intl = Intl as unknown as { supportedValuesOf?: (key: string) => string[] };
   const zones = typeof intl.supportedValuesOf === 'function' ? intl.supportedValuesOf('timeZone') : ['UTC'];
   return current && !zones.includes(current) ? [current, ...zones] : zones;

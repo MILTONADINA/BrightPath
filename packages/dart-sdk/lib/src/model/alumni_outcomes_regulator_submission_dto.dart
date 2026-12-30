@@ -24,10 +24,8 @@ part 'alumni_outcomes_regulator_submission_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesRegulatorSubmissionDto
     implements
-        Built<
-          AlumniOutcomesRegulatorSubmissionDto,
-          AlumniOutcomesRegulatorSubmissionDtoBuilder
-        > {
+        Built<AlumniOutcomesRegulatorSubmissionDto,
+            AlumniOutcomesRegulatorSubmissionDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -63,9 +61,9 @@ abstract class AlumniOutcomesRegulatorSubmissionDto
 
   AlumniOutcomesRegulatorSubmissionDto._();
 
-  factory AlumniOutcomesRegulatorSubmissionDto([
-    void updates(AlumniOutcomesRegulatorSubmissionDtoBuilder b),
-  ]) = _$AlumniOutcomesRegulatorSubmissionDto;
+  factory AlumniOutcomesRegulatorSubmissionDto(
+          [void updates(AlumniOutcomesRegulatorSubmissionDtoBuilder b)]) =
+      _$AlumniOutcomesRegulatorSubmissionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesRegulatorSubmissionDtoBuilder b) => b;
@@ -80,7 +78,7 @@ class _$AlumniOutcomesRegulatorSubmissionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesRegulatorSubmissionDto,
-    _$AlumniOutcomesRegulatorSubmissionDto,
+    _$AlumniOutcomesRegulatorSubmissionDto
   ];
 
   @override
@@ -135,10 +133,8 @@ class _$AlumniOutcomesRegulatorSubmissionDtoSerializer
       yield r'category_mapping';
       yield serializers.serialize(
         object.categoryMapping,
-        specifiedType: const FullType(BuiltMap, [
-          FullType(String),
-          FullType(String),
-        ]),
+        specifiedType:
+            const FullType(BuiltMap, [FullType(String), FullType(String)]),
       );
     }
   }
@@ -149,11 +145,9 @@ class _$AlumniOutcomesRegulatorSubmissionDtoSerializer
     AlumniOutcomesRegulatorSubmissionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -227,10 +221,8 @@ class _$AlumniOutcomesRegulatorSubmissionDtoSerializer
         case r'category_mapping':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(String),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(String)]),
           ) as BuiltMap<String, String>;
           result.categoryMapping.replace(valueDes);
           break;

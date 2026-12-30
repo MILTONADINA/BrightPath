@@ -19,6 +19,12 @@ import { systemEmailDeniedLogLine } from './system-email/system-email-config.hel
 import { wireSystemEmailBoundary } from './system-email/system-email-wiring.helper';
 import { PASSWORD_RECOVERY_LINK_PROVIDERS } from './system-email/resolvers/password-recovery-link.provider';
 import { ACCOUNT_SETUP_LINK_PROVIDERS } from './system-email/resolvers/account-setup-link.provider';
+import { ReleaseAuthorityModule } from '../../release-authority/release-authority.module';
+import { SystemEmailReleaseAdmission } from './system-email/system-email-release-admission.helper';
+import {
+  assertResendTransportAdmitted,
+  isResendTransportSelected,
+} from './email-resend-transport.helper';
 
 const SYSTEM_EMAIL_CONFIG_ADMITTED =
   'System email configuration admitted from the environment; every initiation re-reads it';
@@ -35,11 +41,18 @@ const SYSTEM_EMAIL_CONFIG_ADMITTED =
  * breaking any other variable) denies the next send without a restart.
  */
 @Module({
-  imports: [PrismaModule, ApiReplayModule, SecurityContentModule, ConfigModule],
+  imports: [
+    PrismaModule,
+    ApiReplayModule,
+    SecurityContentModule,
+    ConfigModule,
+    ReleaseAuthorityModule,
+  ],
   providers: [
     EmailService,
     EmailSenderService,
     EmailTemplatesService,
+    SystemEmailReleaseAdmission,
     SystemEmailResolverRegistry,
     SystemEmailCodeCustody,
     ...SIGNUP_RESUME_LINK_PROVIDERS,
@@ -50,14 +63,25 @@ const SYSTEM_EMAIL_CONFIG_ADMITTED =
     ...ACCOUNT_SETUP_LINK_PROVIDERS,
     {
       provide: SystemEmailBoundaryService,
-      inject: [PrismaService, SystemEmailResolverRegistry],
-      useFactory: (
+      inject: [
+        PrismaService,
+        SystemEmailResolverRegistry,
+        SystemEmailReleaseAdmission,
+      ],
+      useFactory: async (
         prisma: PrismaService,
         registry: SystemEmailResolverRegistry,
+        admission: SystemEmailReleaseAdmission,
       ) => {
+        const productionAdmittedAtBoot = isResendTransportSelected()
+          ? await admission.transportAdmitted()
+          : false;
+        assertResendTransportAdmitted(process.env, productionAdmittedAtBoot);
         const { boundary, startup } = wireSystemEmailBoundary({
           store: new SystemEmailIssuanceStore(prisma),
           registry,
+          admission,
+          productionAdmittedAtBoot,
         });
         const logger = new Logger('SystemEmailConfiguration');
         if (startup.policy) {

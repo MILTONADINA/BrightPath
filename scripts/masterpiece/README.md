@@ -1,13 +1,7 @@
-# Masterpiece engineering graph and repair loop
+# Masterpiece repair loop
 
-Use `docs/architecture/ENGINEERING_GRAPH.md` and `engineering_graph.py next
---evidence-dir <retained-private-directory>` as the primary work selector.
-Its `run` and `execution-status` commands delegate to bounded executors;
-`authority-status` replays existing canonical review/convergence validators.
-Durable review handoffs and checkpoints preserve ownership across sessions;
-product implementation dispatch and completion integration remain open. Local-check success
-never satisfies the sweep stop test below. The graph schedules every workstream;
-repair loops and helper tools operate within its nodes.
+Work selection follows the CTO roadmap and mission board (outside the repository).
+Local-check success never satisfies the sweep stop test below.
 
 A self-improving, spec-driven audit/fix cycle. It stops **only** when the
 INV-VERIFY-053 decision for the module is COMPLETE: ledger integrity passes, a
@@ -443,8 +437,8 @@ evidence and the INV-VERIFY-053 decision from them.
 ### Fresh coverage after a later source change
 
 The original v2/bootstrap-v1 publication remains immutable. A later source
-change makes its coverage historical. Use the graph's qualification recovery
-handoff and its actual writer/runner exclusion to prepare a new generation:
+change makes its coverage historical. Use a qualification recovery handoff
+with actual writer/runner exclusion to prepare a new generation:
 
 ```sh
 python3 scripts/masterpiece/control_plane.py restart-fresh-generation \
@@ -477,7 +471,7 @@ incomplete evidence or stale source remain blocking. Current CENTRAL/ZERO and
 repeat accomplishments are separate future outcomes.
 
 The corresponding `derive_fresh_generation` and `derive_renewed_ledger` APIs are
-read-only exact-afterimage recovery helpers. The graph must compare actual bytes
+read-only exact-afterimage recovery helpers. The operator must compare actual bytes
 and mode and retain ambiguous writes; a derivation is not approval or a commit.
 Do not use `prepare-fresh` to discard a qualified anchor or pretend an old
 ledger covers changed source. Existing R124 READY/fresh_sweep setup needs no

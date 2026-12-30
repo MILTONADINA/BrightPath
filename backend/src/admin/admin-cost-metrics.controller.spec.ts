@@ -38,10 +38,6 @@ describe('AdminCostMetricsController', () => {
       organizationScope: { tenantWide: true, organizationIds: [] },
     }) as RoleScopedRequest;
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates with the immutable authenticated tenant snapshot', async () => {
     const result = await controller.costMetrics(mockReq('user-9'));
 

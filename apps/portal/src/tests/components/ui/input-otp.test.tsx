@@ -37,15 +37,25 @@ vi.mock('input-otp', () => ({
 }));
 
 import { InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator } from '@/components/ui/input-otp';
+import { OTPInputContext, type SlotProps } from 'input-otp';
+
+const slot = (over: Partial<SlotProps> = {}): SlotProps => ({
+  isActive: false,
+  char: null,
+  placeholderChar: null,
+  hasFakeCaret: false,
+  ...over,
+});
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('InputOTP', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<InputOTP maxLength={6}>{null}</InputOTP>);
-    expect(container).toBeTruthy();
+  it('forwards containerClassName to the container and className to the input', () => {
+    wrap(<InputOTP maxLength={6} containerClassName="otp-wrap" className="otp-field">{null}</InputOTP>);
+    expect(screen.getByTestId('otp-container')).toHaveClass('otp-wrap');
+    expect(screen.getByTestId('otp-input')).toHaveClass('otp-field');
   });
 
   it('renders OTP container', () => {
@@ -61,11 +71,6 @@ describe('InputOTP', () => {
 });
 
 describe('InputOTPGroup', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<InputOTPGroup><div>slot</div></InputOTPGroup>);
-    expect(container).toBeTruthy();
-  });
-
   it('renders children', () => {
     wrap(<InputOTPGroup><span data-testid="slot-child">Slot</span></InputOTPGroup>);
     expect(screen.getByTestId('slot-child')).toBeTruthy();
@@ -73,28 +78,30 @@ describe('InputOTPGroup', () => {
 });
 
 describe('InputOTPSlot', () => {
-  it('renders slot at index 0', () => {
-    const { container } = wrap(
-      <InputOTP maxLength={6}>
+  it('shows the character typed into its own slot index', () => {
+    wrap(
+      <OTPInputContext.Provider value={{ isFocused: true, isHovering: false, slots: [slot({ char: '4' }), slot({ char: '9' }), slot()] }}>
         <InputOTPGroup>
-          <InputOTPSlot index={0} />
+          <InputOTPSlot index={0} data-testid="s0" />
+          <InputOTPSlot index={1} data-testid="s1" />
+          <InputOTPSlot index={2} data-testid="s2" />
         </InputOTPGroup>
-      </InputOTP>
+      </OTPInputContext.Provider>
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByTestId('s0')).toHaveTextContent('4');
+    expect(screen.getByTestId('s1')).toHaveTextContent('9');
+    expect(screen.getByTestId('s2')).toBeEmptyDOMElement();
   });
 
-  it('renders multiple slots', () => {
-    const { container } = wrap(
-      <InputOTP maxLength={6}>
-        <InputOTPGroup>
-          <InputOTPSlot index={0} />
-          <InputOTPSlot index={1} />
-          <InputOTPSlot index={2} />
-        </InputOTPGroup>
-      </InputOTP>
+  it('draws a fake caret only in the slot that has one', () => {
+    wrap(
+      <OTPInputContext.Provider value={{ isFocused: true, isHovering: false, slots: [slot({ char: '1' }), slot({ isActive: true, hasFakeCaret: true })] }}>
+        <InputOTPSlot index={0} data-testid="s0" />
+        <InputOTPSlot index={1} data-testid="s1" />
+      </OTPInputContext.Provider>
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByTestId('s0').children).toHaveLength(0);
+    expect(screen.getByTestId('s1').children).toHaveLength(1);
   });
 });
 

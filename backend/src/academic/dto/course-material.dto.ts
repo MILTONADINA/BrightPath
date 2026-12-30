@@ -79,7 +79,10 @@ export class AcademicCreateCourseMaterialDto {
   @MaxLength(1024)
   file_path?: string;
 
-  @ApiPropertyOptional({ description: 'External URL (for link materials)', maxLength: 2048 })
+  @ApiPropertyOptional({
+    description: 'External URL (for link materials)',
+    maxLength: 2048,
+  })
   @IsString()
   @IsOptional()
   @MaxLength(2048)

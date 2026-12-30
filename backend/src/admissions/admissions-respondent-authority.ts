@@ -7,15 +7,13 @@ export const ADMISSIONS_RESPONDENT_AUTHORITY = Symbol(
 
 /** The applicant-side operations this port authorizes. */
 export type RespondentOperation =
-  | 'BP-OFFER-RESPOND-001'
-  | 'BP-APPLICATION-WITHDRAW-001';
+  'BP-OFFER-RESPOND-001' | 'BP-APPLICATION-WITHDRAW-001';
 
 /** Why a principal may act for the applicant. Stored with the recorded fact. */
 export type RespondentAuthorityBasis = 'APPLICANT' | 'REPRESENTATIVE';
 
 export type RespondentAuthority =
-  | { allowed: true; basis: RespondentAuthorityBasis }
-  | { allowed: false };
+  { allowed: true; basis: RespondentAuthorityBasis } | { allowed: false };
 
 /**
  * Who may respond to an offer or withdraw an application (FR-007, FR-009). Only

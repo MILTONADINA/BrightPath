@@ -46,10 +46,16 @@ class FinanceBillingApi {
     final _path = r'/api/v1/billing/usage/current';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -58,10 +64,7 @@ class FinanceBillingApi {
 
     final _queryParameters = <String, dynamic>{
       r'featureKey': encodeQueryParameter(
-        _serializers,
-        featureKey,
-        const FullType(String),
-      ),
+          _serializers, featureKey, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -100,10 +103,16 @@ class FinanceBillingApi {
     final _path = r'/api/v1/billing/usage/summary';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -147,10 +156,16 @@ class FinanceBillingApi {
     final _path = r'/api/v1/billing/usage/increment';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -162,13 +177,14 @@ class FinanceBillingApi {
 
     try {
       const _type = FullType(IncrementUsageDto);
-      _bodyData = _serializers.serialize(
-        incrementUsageDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(incrementUsageDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -213,10 +229,16 @@ class FinanceBillingApi {
     final _path = r'/api/v1/billing/rate-limit/check';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -228,13 +250,14 @@ class FinanceBillingApi {
 
     try {
       const _type = FullType(CheckRateLimitDto);
-      _bodyData = _serializers.serialize(
-        checkRateLimitDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(checkRateLimitDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -279,10 +302,16 @@ class FinanceBillingApi {
     final _path = r'/api/v1/billing/usage/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -290,11 +319,8 @@ class FinanceBillingApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'operation': encodeQueryParameter(
-        _serializers,
-        operation,
-        const FullType(String),
-      ),
+      r'operation':
+          encodeQueryParameter(_serializers, operation, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -335,10 +361,16 @@ class FinanceBillingApi {
     final _path = r'/api/v1/billing/usage/record';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -353,7 +385,10 @@ class FinanceBillingApi {
       _bodyData = _serializers.serialize(recordUsageDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

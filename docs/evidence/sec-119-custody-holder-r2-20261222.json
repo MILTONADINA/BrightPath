@@ -1,0 +1,310 @@
+{
+  "verdict": "PARTIAL",
+  "finding": "SEC-119",
+  "base": "cd07ab1cfa",
+  "summary": "In-lane custody check and legacy identity conversions are implemented and locally verified. Out-of-lane fixtures still fail and need their owning lane. Real PostgreSQL proof remains unrun. No canonical convergence, deployment or live-finding closure is claimed.",
+  "identity_validated": {
+    "which": "staff.id on the canonical wire; legacy aliases resolve the authenticated actor through staff.user_id and persist staff.id",
+    "lines": [
+      "apps/portal/src/pages/finance/adjustments/components/SettlementFormFields.tsx:98-103: staff-member custody input",
+      "apps/portal/src/pages/finance/adjustments/settlement-form-helper.ts:90-100: input forwarded, only lowercased",
+      "backend/src/finance-adjustments/dto/finance-adjustments-settlement.dto.ts:98-103: unchanged staff-member UUID contract",
+      "backend/prisma/schema.prisma:6271-6274: staff.id and staff.user_id are distinct identities",
+      "backend/src/finance-adjustments/finance-settlement-custody-holder.helper.ts:23-33: identity, tenant, school, soft-delete and current employment predicates",
+      "backend/src/finance-adjustments/finance-settlements.service.ts:74-105: transaction-local resolution before ledger creation and storage of resolved id",
+      "backend/src/finance/legacy-settlement-delegation.service.ts:141-142: actor_user_id mode for both aliases"
+    ],
+    "reader_review": [
+      "backend/src/finance-adjustments/finance-settlement-projection.helper.ts:50-72 does not project a holder; recorded_by remains the actor user id.",
+      "backend/src/finance-adjustments/finance-reports.service.ts:90-106 does not expose or join the holder.",
+      "backend/src/finance-adjustments/finance-exports.service.ts:63-77 uses that toReportRow projection.",
+      "search_files found no ledger_settlements matches in backend *statement* files. No contradictory holder reader was located."
+    ],
+    "limit": "The portal uses a free-text UUID, not a staff picker. staff.id is the staff-member interpretation, not proof of historical stored-row or caller correctness."
+  },
+  "commits": [],
+  "commit_binding": "This record is committed with the implementation; the final handoff supplies that single commit hash.",
+  "files": [
+    "backend/src/finance-adjustments/finance-settlement-custody-holder.SEC-119.spec.ts",
+    "backend/src/finance-adjustments/finance-settlement-custody-holder.helper.ts",
+    "backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts",
+    "backend/src/finance-adjustments/finance-settlement-custody-holder.spec-helper.ts",
+    "backend/src/finance-adjustments/finance-settlements.g52-single-effect.spec.ts",
+    "backend/src/finance-adjustments/finance-settlements.service.ts",
+    "backend/src/finance/legacy-settlement-delegation.service.spec.ts",
+    "backend/src/finance/legacy-settlement-delegation.service.ts",
+    "docs/evidence/sec-119-diagnostics-20261222.mjs",
+    "docs/evidence/sec-119-custody-holder-r2-20261222.json"
+  ],
+  "tests": [
+    {
+      "phase": "base",
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/finance-settlement-custody-holder.SEC-119.spec.ts --maxWorkers=2 --coverage --coverageDirectory=/var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T//sec119-r2.tRgb0W/base-coverage --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='finance-adjustments/**/*.ts' --collectCoverageFrom='finance/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.test.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'",
+      "runs": 1,
+      "result_line": "Tests:       44 failed, 44 total",
+      "last_line": " ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest src/finance-adjustments/finance-settlement-custody-holder.SEC-119.spec.ts --maxWorkers=2 --coverage --coverageDirectory=/var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T//sec119-r2.tRgb0W/base-coverage --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom=finance-adjustments/**/*.ts --collectCoverageFrom=finance/**/*.ts --collectCoverageFrom=!**/*.spec.ts --collectCoverageFrom=!**/*.test.ts --collectCoverageFrom=!**/*.spec-helper.ts --collectCoverageFrom=!**/*.d.ts --coverageThreshold={}",
+      "log_path": "/var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/sec119-r2.tRgb0W/base.log",
+      "kind": "expected-failing-first",
+      "coverage_summary": [
+        "Statements   : 2.26% ( 392/17283 )",
+        "Branches     : 0.92% ( 102/11042 )",
+        "Functions    : 1.71% ( 46/2687 )",
+        "Lines        : 2.42% ( 387/15939 )"
+      ]
+    },
+    {
+      "phase": "mutation",
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/finance-settlement-custody-holder.SEC-119.spec.ts --maxWorkers=2",
+      "runs": 1,
+      "result_line": "Tests:       29 failed, 15 passed, 44 total",
+      "last_line": " ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest src/finance-adjustments/finance-settlement-custody-holder.SEC-119.spec.ts --maxWorkers=2",
+      "log_path": "/var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/sec119-r2.tRgb0W/mutation.log",
+      "kind": "mutation",
+      "coverage_summary": []
+    },
+    {
+      "phase": "restored",
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/finance-settlement-custody-holder.SEC-119.spec.ts --maxWorkers=2 --coverage --coverageDirectory=/var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/sec119-r2.tRgb0W/restored-coverage --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='finance-adjustments/**/*.ts' --collectCoverageFrom='finance/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.test.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'",
+      "runs": 1,
+      "result_line": "Tests:       44 passed, 44 total",
+      "last_line": "Ran all test suites matching src/finance-adjustments/finance-settlement-custody-holder.SEC-119.spec.ts.",
+      "log_path": "/var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/sec119-r2.tRgb0W/restored.log",
+      "kind": "pass",
+      "coverage_summary": [
+        "Statements   : 2.35% ( 408/17295 )",
+        "Branches     : 0.98% ( 109/11047 )",
+        "Functions    : 1.82% ( 49/2688 )",
+        "Lines        : 2.52% ( 402/15951 )"
+      ]
+    },
+    {
+      "phase": "g52",
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/finance-settlements.g52-single-effect.spec.ts --maxWorkers=2",
+      "runs": 1,
+      "result_line": "Tests:       2 passed, 2 total",
+      "last_line": "Ran all test suites matching src/finance-adjustments/finance-settlements.g52-single-effect.spec.ts.",
+      "log_path": "/var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/sec119-r2.tRgb0W/g52.log",
+      "kind": "pass",
+      "coverage_summary": []
+    },
+    {
+      "phase": "settlement-edges",
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/finance-settlements.service.cov.spec.ts --maxWorkers=2",
+      "runs": 1,
+      "result_line": "Tests:       5 passed, 5 total",
+      "last_line": "Ran all test suites matching src/finance-adjustments/finance-settlements.service.cov.spec.ts.",
+      "log_path": "/var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/sec119-r2.tRgb0W/settlement-edges.log",
+      "kind": "pass",
+      "coverage_summary": []
+    },
+    {
+      "phase": "legacy-service",
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance/legacy-settlement-delegation.service.spec.ts --maxWorkers=2",
+      "runs": 1,
+      "result_line": "Tests:       24 passed, 24 total",
+      "last_line": "Ran all test suites matching src/finance/legacy-settlement-delegation.service.spec.ts.",
+      "log_path": "/var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/sec119-r2.tRgb0W/legacy-service.log",
+      "kind": "pass",
+      "coverage_summary": []
+    },
+    {
+      "phase": "out-of-lane-rows",
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/rows/FR-021.spec.ts --maxWorkers=2",
+      "runs": 1,
+      "result_line": "Tests:       1 failed, 3 passed, 4 total",
+      "last_line": " ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest src/finance-adjustments/rows/FR-021.spec.ts --maxWorkers=2",
+      "log_path": "/var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/sec119-r2.tRgb0W/out-of-lane-rows.log",
+      "kind": "out-of-lane-failure",
+      "coverage_summary": [],
+      "error_line": "TypeError: Cannot read properties of undefined (reading 'findMany')"
+    },
+    {
+      "phase": "out-of-lane-alias",
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance/legacy-payment-route-delegation.spec.ts --maxWorkers=2",
+      "runs": 1,
+      "result_line": "Tests:       2 failed, 2 total",
+      "last_line": " ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest src/finance/legacy-payment-route-delegation.spec.ts --maxWorkers=2",
+      "log_path": "/var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/sec119-r2.tRgb0W/out-of-lane-alias.log",
+      "kind": "out-of-lane-failure",
+      "coverage_summary": [],
+      "error_line": "+ \"actor_user_id\","
+    },
+    {
+      "phase": "out-of-lane-collection",
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance-collection/ledger/manual-settlement-ledger.fr-022.spec.ts --maxWorkers=2",
+      "runs": 1,
+      "result_line": "Tests:       7 failed, 1 passed, 8 total",
+      "last_line": " ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest src/finance-collection/ledger/manual-settlement-ledger.fr-022.spec.ts --maxWorkers=2",
+      "log_path": "/var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/sec119-r2.tRgb0W/out-of-lane-collection.log",
+      "kind": "out-of-lane-failure",
+      "coverage_summary": [],
+      "error_line": "TypeError: Cannot read properties of undefined (reading 'findMany')"
+    }
+  ],
+  "break_and_restore": {
+    "mutation": "Replaced the helper refusal block with `if (holders.length !== 1) return staffId;`, restoring unchecked pass-through.",
+    "expected_failure_line": "Tests:       29 failed, 15 passed, 44 total",
+    "restored_pass_line": "Tests:       44 passed, 44 total",
+    "passing_regression_runs": 1
+  },
+  "coverage": {
+    "scope": "Same single-spec selector and full finance-adjustments plus finance production denominators on baseline and restored sources. Diagnostic only, not a whole-module suite or canonical receipt.",
+    "module_statement_coverage": {
+      "finance-adjustments": {
+        "base": "8.98% (208/2314)",
+        "restored": "9.63% (224/2326)"
+      },
+      "finance": {
+        "base": "1.22% (184/14969)",
+        "restored": "1.22% (184/14969)"
+      }
+    },
+    "new_helper_statements": "10/10",
+    "uncovered_changed_lines": [],
+    "evidence_command": "node docs/evidence/sec-119-diagnostics-20261222.mjs /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/sec119-r2.tRgb0W",
+    "evidence_log_line": "SEC119_CHANGED_COVERAGE uncovered_statements=0 uncovered_functions=0"
+  },
+  "checks": [
+    {
+      "command": "CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline",
+      "evidence_log_line": "Lockfile is up to date, resolution step is skipped"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec eslint src/finance-adjustments/finance-settlement-custody-holder.helper.ts src/finance-adjustments/finance-settlement-custody-holder.spec-helper.ts src/finance-adjustments/finance-settlement-custody-holder.SEC-119.spec.ts src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts src/finance-adjustments/finance-settlements.service.ts src/finance-adjustments/finance-settlements.g52-single-effect.spec.ts src/finance/legacy-settlement-delegation.service.ts src/finance/legacy-settlement-delegation.service.spec.ts --max-warnings=0",
+      "evidence_log_line": "SEC119_ESLINT_PASS changed_backend_files=8 warnings=0"
+    },
+    {
+      "command": "cd backend && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 npx tsc --noEmit --incremental false -p tsconfig.json",
+      "evidence_log_line": "SEC119_TSC_EXIT=0",
+      "runs": 1
+    },
+    {
+      "command": "nice -n 10 node scripts/check-tenancy-invariants.mjs --selftest",
+      "evidence_log_line": "selftest OK: 38 probe and ratchet cases hold"
+    },
+    {
+      "command": "nice -n 10 node scripts/check-tenancy-invariants.mjs",
+      "evidence_log_line": "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9282 tenant-scoped calls scanned"
+    },
+    {
+      "command": "nice -n 10 node scripts/check-backend-jest-mount-scope.mjs",
+      "evidence_log_line": "PASS: 7058 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "command": "nice -n 10 node --test scripts/script-tests-registered.test.mjs",
+      "evidence_log_line": "ℹ pass 15"
+    },
+    {
+      "command": "node --check docs/evidence/sec-119-diagnostics-20261222.mjs",
+      "exit_code": 0
+    }
+  ],
+  "inherited_red": {
+    "checker": "nice -n 10 node scripts/security-inventories.mjs --check",
+    "base_checker": "nice -n 10 node /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T//sec119-inventory-base.risBuZ/scripts/security-inventories.mjs --check",
+    "both_error_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write",
+    "base_exit_line": "SEC119_BASE_INVENTORY_EXIT=1",
+    "method": "The unchanged canonical checker ran on a git-archive snapshot of cd07ab1cfa containing every scanned source-extension tree and both committed inventory JSON files; no environment/credential files were archived.",
+    "drift_file": "backend/src/assets/journeys/asj-alerts-page.helper.ts",
+    "unchanged_inputs_command": "git diff cd07ab1cfa -- backend/src/assets/journeys/asj-alerts-page.helper.ts docs/security/inventories/crypto-inventory.json",
+    "projection_proof_line": "SEC119_CRYPTO_PROJECTION changed_production_sources_equal_base=true"
+  },
+  "catalogue_entries_needed": [],
+  "regen_needed": [
+    {
+      "path": "docs/security/inventories/crypto-inventory.json",
+      "command": "node scripts/security-inventories.mjs --write",
+      "reason": "Pre-existing assets/journeys/asj-alerts-page.helper.ts drift; requires the owning out-of-lane job."
+    }
+  ],
+  "contract_regeneration_needed": [],
+  "follow_ups": [
+    {
+      "path": "backend/src/finance-adjustments/rows/row-fixtures.ts",
+      "reason": "Add a current same-school staff delegate/fixture to the shared Prisma double. FR-021 and sibling row specs need this integration update caused by the new check, not inherited red.",
+      "evidence_log_line": "TypeError: Cannot read properties of undefined (reading 'findMany')"
+    },
+    {
+      "path": "backend/src/finance-collection/ledger/manual-settlement-ledger.fr-022.spec.ts",
+      "reason": "Seed valid scoped staff in the collection settlement harness.",
+      "evidence_log_line": "Tests:       7 failed, 1 passed, 8 total"
+    },
+    {
+      "path": "backend/src/finance/legacy-payment-route-delegation.spec.ts",
+      "reason": "Preserve assertions and extend both internal delegation expectations with actor_user_id.",
+      "evidence_log_line": "Tests:       2 failed, 2 total"
+    },
+    {
+      "path": "backend/src/tenancy-lifecycle/testing/pg-effect-fence.fixture.ts",
+      "reason": "Source-only follow-up: seed current staff and set the canonical body to staff.id before the existing real-PostgreSQL fence proof is rerun."
+    },
+    {
+      "path": "backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts",
+      "reason": "Source-only follow-up: seed current staff and use staff.id for canonical settlement input."
+    },
+    {
+      "path": "backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts",
+      "reason": "Run on an isolated whole-migration-chain database and register the proof in the canonical database runner lane."
+    }
+  ],
+  "unrun": [
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts --maxWorkers=2",
+      "prerequisites": "SEC119_POSTGRES_URL and DATABASE_URL must explicitly match a job-owned loopback bp_job_sec119_* database with the whole committed migration chain applied. The spec refuses before connection otherwise.",
+      "reason": "The brief assigns real-database proof to unrun and forbids Docker/shared-stack operations."
+    },
+    {
+      "command": "node scripts/canonical-backend-verification.mjs run",
+      "reason": "Docker and the whole backend suite are prohibited for this worker."
+    },
+    {
+      "command": "bash scripts/ci-local-gates.sh",
+      "reason": "The CI-wide runner is prohibited for this worker; only named individual gates ran."
+    }
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "Unvalidated custody UUID",
+      "instance_fix": "Resolve one current tenant/school staff identity in the effect transaction.",
+      "tool_cause": "finance-settlements.service.ts copied dto.custody_holder_id.",
+      "class_check": "Regression matrix over canonical writer and both legacy aliases.",
+      "proof": "Base: 44 failed; mutation: 29 failed; restored: 44 passed."
+    },
+    {
+      "anomaly": "Shell export was not retained between tool calls",
+      "instance_fix": "Use literal retained scratch paths.",
+      "tool_cause": "The terminal execution did not preserve SEC119_PROOF from the previous call.",
+      "class_check": "Diagnostics require an explicit output-directory argument.",
+      "proof": "/bin/bash: line 32: /mutation.log: Read-only file system; subsequent actual mutation printed SEC119_MUTATION_EXIT=1. The failed redirection never started Jest."
+    },
+    {
+      "anomaly": "Strict lint applied to the spec-helper",
+      "instance_fix": "Use a narrow query type, Promise.resolve and formatter-derived hunks.",
+      "tool_cause": "backend/eslint.config.mjs:48-52 exempts specs, not spec-helpers; Prisma filter types also include field references.",
+      "class_check": "Strict package ESLint over every changed backend file.",
+      "proof": "Initial: ✖ 59 problems (58 errors, 1 warning); final: SEC119_ESLINT_PASS changed_backend_files=8 warnings=0"
+    },
+    {
+      "anomaly": "Ambiguous V4A formatting hunks",
+      "instance_fix": "Reread unchanged files and apply uniquely scoped context.",
+      "tool_cause": "Repeated return-data/findMany lines lacked enclosing property context.",
+      "class_check": "The patch tool refuses ambiguous matches before writing.",
+      "proof": "Patch validation failed (no files were modified); subsequent V4A patches succeeded."
+    },
+    {
+      "anomaly": "Partial coverage JSON read",
+      "instance_fix": "Parse complete coverage files with the committed diagnostics.",
+      "tool_cause": "read_file pagination returned only the first line.",
+      "class_check": "JSON.parse plus mandatory per-file coverage and changed-line assertions.",
+      "proof": "JSONDecodeError: Expecting ':' delimiter: line 1 column 2001 (char 2000); SEC119_CHANGED_COVERAGE uncovered_statements=0 uncovered_functions=0"
+    },
+    {
+      "anomaly": "Evidence command builder treated literal JSON braces as a formatting slot",
+      "instance_fix": "Use named sentinel replacement for the coverage-directory argument.",
+      "tool_cause": "Python str.format saw the literal coverageThreshold={} in the command template.",
+      "class_check": "Evidence collection requires a test-summary line from every retained run before writing the report.",
+      "proof": "IndexError: Replacement index 0 out of range for positional args tuple; the corrected collector parsed all nine run summaries."
+    }
+  ],
+  "claim_limits": "All executed service tests use Prisma doubles; persistence proof is expressly unrun. Coverage percentages are diagnostic single-selector measurements, not canonical floors. This change is not independently verified, merged, deployed or a live-finding closure."
+}

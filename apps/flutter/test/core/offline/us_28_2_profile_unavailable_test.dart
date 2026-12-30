@@ -12,7 +12,7 @@ import 'package:brightpath/core/offline/profile_unavailable_view.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/router/app_router.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

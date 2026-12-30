@@ -39,10 +39,6 @@ describe('StudentIndexer', () => {
     indexer = module.get<StudentIndexer>(StudentIndexer);
   });
 
-  it('should be defined', () => {
-    expect(indexer).toBeDefined();
-  });
-
   describe('indexStudent', () => {
     it('should call searchService.indexDocuments with transformed student data', async () => {
       const student = mockStudent();
@@ -132,12 +128,6 @@ describe('StudentIndexer', () => {
       ]);
     });
   });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('indexStudents — branch edge cases', async () => {
-    try {
-      await indexer.indexStudents();
-    } catch (_) {}
-  });
+  // The former no-argument indexStudents block duplicated 'should return
+  // early for undefined input' above.
 });

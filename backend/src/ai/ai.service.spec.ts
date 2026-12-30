@@ -8,6 +8,7 @@ import {
 import { AiService } from './ai.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { HOMEWORK_RESPONSE_SCHEMA } from './ai-homework.helper';
+import { expectNoPrismaCall } from '../academic/prisma-untouched.spec-helper';
 
 // Mock the Anthropic SDK so no real network call is made.
 const mockCreate = jest.fn();
@@ -82,10 +83,6 @@ describe('AiService', () => {
     mockPrisma.resource_usage_logs.create.mockResolvedValue({ id: 'u1' });
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // getSettings
   it('getSettings returns null when no settings exist', async () => {
     mockPrisma.tenant_settings.findFirst.mockResolvedValue(null);
@@ -126,6 +123,40 @@ describe('AiService', () => {
     expect(result!.templates_enabled).toBe(true);
     expect(result!.daily_limit).toBe(100);
     expect(result!.translation_enabled).toBe(true);
+  });
+
+  // INV-TENANCY-001: Prisma drops `tenant_id: undefined` from a filter, so
+  // without a tenant the read would return another tenant's settings row.
+  const foreignSettings = {
+    id: 'foreign',
+    settings: {},
+    created_at: null,
+    updated_at: null,
+  };
+  const noTenant = {
+    name: 'ForbiddenException',
+    message: 'Tenant context required',
+  };
+
+  it('getSettings — branch edge cases', async () => {
+    mockPrisma.tenant_settings.findFirst.mockResolvedValue(foreignSettings);
+
+    await expect(
+      Reflect.apply(service.getSettings, service, []),
+    ).rejects.toMatchObject(noTenant);
+    expectNoPrismaCall(mockPrisma);
+  });
+
+  it.each<['ensureSettings' | 'updateSettings', unknown[]]>([
+    ['ensureSettings', [undefined]],
+    ['updateSettings', [undefined, { daily_limit: 9 }]],
+  ])('%s with no tenant id refuses before any query', async (method, args) => {
+    mockPrisma.tenant_settings.findFirst.mockResolvedValue(foreignSettings);
+
+    await expect(
+      Reflect.apply(service[method], service, args),
+    ).rejects.toMatchObject(noTenant);
+    expectNoPrismaCall(mockPrisma);
   });
 
   // ensureSettings
@@ -531,6 +562,7 @@ describe('AiService', () => {
       expect(result).not.toHaveProperty('confidence');
       expect(mockCreate).toHaveBeenCalledWith(
         expect.objectContaining({ model: 'claude-haiku-4-5' }),
+        { signal: expect.any(AbortSignal) },
       );
     });
 
@@ -567,6 +599,7 @@ describe('AiService', () => {
             format: { type: 'json_schema', schema: HOMEWORK_RESPONSE_SCHEMA },
           },
         }),
+        { signal: expect.any(AbortSignal) },
       );
     });
 
@@ -722,13 +755,5 @@ describe('AiService', () => {
       expect(result.title).toBe('Science - Cells');
       expect(result.instructions).toContain('Cells');
     });
-  });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('getSettings — branch edge cases', async () => {
-    try {
-      await service.getSettings();
-    } catch (_) {}
   });
 });

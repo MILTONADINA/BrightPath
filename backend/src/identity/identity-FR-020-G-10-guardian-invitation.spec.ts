@@ -1,8 +1,10 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import {
   BadRequestException,
   ForbiddenException,
   ValidationPipe,
 } from '@nestjs/common';
+import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { EMPTY_RELEASE_ADMISSION } from '../release-authority/staging-boot-policy.loader';
 import type { ReleaseAdmissionSet } from '../release-authority/staging-boot-policy.loader';
@@ -120,6 +122,7 @@ function issueWorld(rel: Row | null, opts: { bound?: boolean } = {}) {
         };
       }),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn(async () => ({})) },
   };
   const prisma = {
@@ -486,6 +489,7 @@ describe('G-10 guardian acceptance binds one party', () => {
     opts: { rel?: Row; boundCount?: number } = {},
   ) {
     const tx = {
+      access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
       tenants: {
         findUnique: jest.fn(async () => ({
           id: T,
@@ -496,6 +500,7 @@ describe('G-10 guardian acceptance binds one party', () => {
       tenant_restrictions: { findMany: jest.fn(async () => []) },
       entitlement_suspensions: { findMany: jest.fn(async () => []) },
       tenant_cancellations: { findFirst: jest.fn(async () => null) },
+      $queryRaw: confirmedEmailQuery(CONTACT),
       identity_invitations: {
         updateMany: jest.fn(async () => ({ count: 1 })),
       },
@@ -508,7 +513,7 @@ describe('G-10 guardian acceptance binds one party', () => {
         updateMany: jest.fn(async () => ({ count: 1 })),
       },
       public_users: {
-        findUnique: jest.fn(async () => null),
+        findFirst: jest.fn(async () => null),
         createMany: jest.fn(async () => ({ count: 1 })),
       },
       learner_relationships: {
@@ -521,6 +526,7 @@ describe('G-10 guardian acceptance binds one party', () => {
           count: opts.boundCount ?? 1,
         })),
       },
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn(async () => ({})) },
     };
     const prisma = {
@@ -528,6 +534,7 @@ describe('G-10 guardian acceptance binds one party', () => {
         findUnique: jest.fn(async () => row),
       },
       // The generic refusal records its reason class here (FR-026).
+      ...auditFactsFake(),
       audit_logs: { create: jest.fn(async () => ({})) },
       $transaction: jest.fn((fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
     };

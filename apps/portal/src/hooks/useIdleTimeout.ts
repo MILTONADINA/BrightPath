@@ -3,10 +3,10 @@
  * Automatically logs out users after a period of inactivity
  */
 
-import { useEffect, useRef, useCallback } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import { prodConsole } from "@/lib/production-logger";
-import { toast } from "sonner";
+import { useEffect, useRef, useCallback } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { prodConsole } from '@/lib/production-logger';
+import { toast } from 'sonner';
 
 interface UseIdleTimeoutOptions {
   /**
@@ -45,13 +45,13 @@ const DEFAULT_WARNING_TIME = 5 * 60 * 1000; // 5 minutes
  * Events that indicate user activity
  */
 const ACTIVITY_EVENTS = [
-  "mousedown",
-  "mousemove",
-  "keypress",
-  "scroll",
-  "touchstart",
-  "click",
-  "focus",
+  'mousedown',
+  'mousemove',
+  'keypress',
+  'scroll',
+  'touchstart',
+  'click',
+  'focus',
 ] as const;
 
 export function useIdleTimeout(options: UseIdleTimeoutOptions = {}) {
@@ -93,9 +93,9 @@ export function useIdleTimeout(options: UseIdleTimeoutOptions = {}) {
         if (!warningShown.current) {
           warningShown.current = true;
 
-          prodConsole.log("User idle warning triggered");
+          prodConsole.log('User idle warning triggered');
 
-          toast.warning("Session Expiring Soon", {
+          toast.warning('Session Expiring Soon', {
             description: `You will be logged out in ${Math.round(warningTime / 60000)} minutes due to inactivity.`,
             duration: warningTime,
           });
@@ -107,15 +107,15 @@ export function useIdleTimeout(options: UseIdleTimeoutOptions = {}) {
 
     // Set idle timeout timer
     idleTimerRef.current = setTimeout(() => {
-      prodConsole.log("User idle timeout triggered - logging out");
+      prodConsole.log('User idle timeout triggered - logging out');
 
-      toast.info("Session Expired", {
-        description: "You have been logged out due to inactivity.",
+      toast.info('Session Expired', {
+        description: 'You have been logged out due to inactivity.',
       });
 
       onIdle?.();
-      Promise.resolve(signOut()).catch((error: unknown) => {
-        prodConsole.error("Idle sign-out failed:", error);
+      Promise.resolve(signOut({ forced: true })).catch((error: unknown) => {
+        prodConsole.error('Idle sign-out failed:', error);
       });
     }, timeout);
   }, [enabled, timeout, warningTime, user, signOut, onIdle, onWarning]);
@@ -145,13 +145,13 @@ export function useIdleTimeout(options: UseIdleTimeoutOptions = {}) {
 
     // Add visibility change listener
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
+      if (document.visibilityState === 'visible') {
         // Check if session is still valid when tab becomes visible
         const timeSinceLastActivity = Date.now() - lastActivityTime.current;
         if (timeSinceLastActivity > timeout) {
-          prodConsole.log("Session expired while tab was hidden");
-          Promise.resolve(signOut()).catch((error: unknown) => {
-            prodConsole.error("Sign-out after hidden-tab expiry failed:", error);
+          prodConsole.log('Session expired while tab was hidden');
+          Promise.resolve(signOut({ forced: true })).catch((error: unknown) => {
+            prodConsole.error('Sign-out after hidden-tab expiry failed:', error);
           });
         } else {
           resetTimer();
@@ -159,7 +159,7 @@ export function useIdleTimeout(options: UseIdleTimeoutOptions = {}) {
       }
     };
 
-    document.addEventListener("visibilitychange", handleVisibilityChange);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     // Cleanup
     return () => {
@@ -174,7 +174,7 @@ export function useIdleTimeout(options: UseIdleTimeoutOptions = {}) {
         window.removeEventListener(event, handleActivity);
       });
 
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [enabled, user, timeout, handleActivity, resetTimer, signOut]);
 
@@ -183,4 +183,3 @@ export function useIdleTimeout(options: UseIdleTimeoutOptions = {}) {
     lastActivityTime: lastActivityTime.current,
   };
 }
-

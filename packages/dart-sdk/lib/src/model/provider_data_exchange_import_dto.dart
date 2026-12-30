@@ -20,10 +20,8 @@ part 'provider_data_exchange_import_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeImportDto
     implements
-        Built<
-          ProviderDataExchangeImportDto,
-          ProviderDataExchangeImportDtoBuilder
-        > {
+        Built<ProviderDataExchangeImportDto,
+            ProviderDataExchangeImportDtoBuilder> {
   /// Client intent; a replay returns the original refusal without a second audit fact
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -40,9 +38,9 @@ abstract class ProviderDataExchangeImportDto
 
   ProviderDataExchangeImportDto._();
 
-  factory ProviderDataExchangeImportDto([
-    void updates(ProviderDataExchangeImportDtoBuilder b),
-  ]) = _$ProviderDataExchangeImportDto;
+  factory ProviderDataExchangeImportDto(
+          [void updates(ProviderDataExchangeImportDtoBuilder b)]) =
+      _$ProviderDataExchangeImportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeImportDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$ProviderDataExchangeImportDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeImportDto,
-    _$ProviderDataExchangeImportDto,
+    _$ProviderDataExchangeImportDto
   ];
 
   @override
@@ -86,9 +84,8 @@ class _$ProviderDataExchangeImportDtoSerializer
     yield r'records';
     yield serializers.serialize(
       object.records,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ProviderDataExchangeImportRecordDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ProviderDataExchangeImportRecordDto)]),
     );
   }
 
@@ -98,11 +95,9 @@ class _$ProviderDataExchangeImportDtoSerializer
     ProviderDataExchangeImportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,18 +129,16 @@ class _$ProviderDataExchangeImportDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderDataExchangeImportDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(ProviderDataExchangeImportDtoKindEnum),
           ) as ProviderDataExchangeImportDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'records':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProviderDataExchangeImportRecordDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ProviderDataExchangeImportRecordDto)]),
           ) as BuiltList<ProviderDataExchangeImportRecordDto>;
           result.records.replace(valueDes);
           break;

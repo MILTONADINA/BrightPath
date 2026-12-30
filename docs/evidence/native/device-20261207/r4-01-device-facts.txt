@@ -1,0 +1,30 @@
+COMMAND: adb -s DRGGAM2872506159 get-state; adb -s DRGGAM2872506159 shell 'for p in ro.product.model ro.build.version.release ro.build.version.sdk ro.product.cpu.abi ro.board.platform ro.hardware ro.hardware.keystore ro.hardware.gatekeeper ro.boot.strongbox; do printf "%s=" "$p"; getprop "$p"; done; toybox grep MemTotal /proc/meminfo; toybox grep -E "Hardware|Processor|processor" /proc/cpuinfo; df -k /data; printf "STRONGBOX_FEATURE="; pm has-feature android.hardware.strongbox_keystore; printf "HARDWARE_KEYSTORE_FEATURE="; pm has-feature android.hardware.hardware_keystore; printf "BRIGHTPATH_PACKAGES_BEGIN\n"; pm list packages school.brightpath.brightpath; printf "BRIGHTPATH_PACKAGES_END\n"'; adb -s DRGGAM2872506159 reverse --list
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+device
+ro.product.model=Nokia 6.1 Plus
+ro.build.version.release=10
+ro.build.version.sdk=29
+ro.product.cpu.abi=arm64-v8a
+ro.board.platform=sdm660
+ro.hardware=qcom
+ro.hardware.keystore=
+ro.hardware.gatekeeper=
+ro.boot.strongbox=
+MemTotal:        5870700 kB
+Processor	: AArch64 Processor rev 4 (aarch64)
+processor	: 0
+processor	: 1
+processor	: 2
+processor	: 3
+processor	: 4
+processor	: 5
+processor	: 6
+processor	: 7
+Hardware	: Qualcomm Technologies, Inc SDM636
+Filesystem            1K-blocks    Used Available Use% Mounted on
+/dev/block/mmcblk0p85  52625944 6225860  46252628  12% /data
+STRONGBOX_FEATURE=false
+HARDWARE_KEYSTORE_FEATURE=false
+BRIGHTPATH_PACKAGES_BEGIN
+BRIGHTPATH_PACKAGES_END
+RESULT: r4-01-device-facts exit_code=0

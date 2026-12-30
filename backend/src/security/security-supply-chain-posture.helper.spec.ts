@@ -1,5 +1,8 @@
 import { KEY_PURPOSES } from '../common/graph-security-keys-supply-chain-policy-helper';
-import { buildEnforcement, NO_SUPPLY_CHAIN_EVIDENCE } from './security-enforcement';
+import {
+  buildEnforcement,
+  NO_SUPPLY_CHAIN_EVIDENCE,
+} from './security-enforcement';
 import {
   enforcementWithSupplyChain,
   evidenceFlags,
@@ -25,10 +28,16 @@ const row = (over: Partial<PostureEvidenceRow> = {}): PostureEvidenceRow => ({
   ...over,
 });
 const allKinds = (over: Partial<PostureEvidenceRow> = {}) =>
-  ['SCAN', 'PROVENANCE', 'SBOM', 'HEADERS'].map((kind) => row({ kind, ...over }));
-const oneActiveEach = () => KEY_PURPOSES.map((purpose) => ({ purpose, state: 'ACTIVE' }));
+  ['SCAN', 'PROVENANCE', 'SBOM', 'HEADERS'].map((kind) =>
+    row({ kind, ...over }),
+  );
+const oneActiveEach = () =>
+  KEY_PURPOSES.map((purpose) => ({ purpose, state: 'ACTIVE' }));
 
-function prismaWith(evidence: PostureEvidenceRow[], keys: Array<{ purpose: string; state: string }>) {
+function prismaWith(
+  evidence: PostureEvidenceRow[],
+  keys: Array<{ purpose: string; state: string }>,
+) {
   return {
     release_evidence: { findMany: jest.fn().mockResolvedValue(evidence) },
     encryption_key_versions: { findMany: jest.fn().mockResolvedValue(keys) },
@@ -37,7 +46,10 @@ function prismaWith(evidence: PostureEvidenceRow[], keys: Array<{ purpose: strin
 
 describe('security supply-chain posture (US-80.3, US-80.4)', () => {
   it('US-80.3 never reports a supply-chain control as enforced without current scan evidence', async () => {
-    const prisma = prismaWith(allKinds().filter((r) => r.kind !== 'SCAN'), oneActiveEach());
+    const prisma = prismaWith(
+      allKinds().filter((r) => r.kind !== 'SCAN'),
+      oneActiveEach(),
+    );
     const flags = await supplyChainPostureFlags(prisma, RUNNING, NOW);
     expect(flags.supply_chain_scans).toBe(false);
     expect(evidenceFlags(RUNNING, [], NOW)).toEqual({
@@ -49,11 +61,16 @@ describe('security supply-chain posture (US-80.3, US-80.4)', () => {
   });
 
   it('US-80.3 a failing scan is false', () => {
-    expect(evidenceFlags(RUNNING, [row({ result: 'FAIL' })], NOW).supply_chain_scans).toBe(false);
+    expect(
+      evidenceFlags(RUNNING, [row({ result: 'FAIL' })], NOW).supply_chain_scans,
+    ).toBe(false);
   });
 
   it('US-80.3 a zero scanned population is itself a failure', () => {
-    expect(evidenceFlags(RUNNING, [row({ population_count: 0 })], NOW).supply_chain_scans).toBe(false);
+    expect(
+      evidenceFlags(RUNNING, [row({ population_count: 0 })], NOW)
+        .supply_chain_scans,
+    ).toBe(false);
   });
 
   it('US-80.3 a newer FAIL supersedes an older PASS for the same artifact', () => {
@@ -66,8 +83,11 @@ describe('security supply-chain posture (US-80.3, US-80.4)', () => {
 
   it('US-80.3 future-dated evidence is not current evidence', () => {
     expect(
-      evidenceFlags(RUNNING, [row({ captured_at: new Date('2026-11-13T00:00:00Z') })], NOW)
-        .supply_chain_scans,
+      evidenceFlags(
+        RUNNING,
+        [row({ captured_at: new Date('2026-11-13T00:00:00Z') })],
+        NOW,
+      ).supply_chain_scans,
     ).toBe(false);
   });
 
@@ -85,11 +105,23 @@ describe('security supply-chain posture (US-80.3, US-80.4)', () => {
   });
 
   it('US-80.4 wrong-artifact evidence (a rebuilt artifact) never counts', () => {
-    const flags = evidenceFlags(RUNNING, allKinds({ artifact_digest: OTHER }), NOW);
+    const flags = evidenceFlags(
+      RUNNING,
+      allKinds({ artifact_digest: OTHER }),
+      NOW,
+    );
     expect(Object.values(flags).every((v) => v === false)).toBe(true);
-    const wrongCatalogue = evidenceFlags(RUNNING, allKinds({ catalogue_digest: OTHER }), NOW);
+    const wrongCatalogue = evidenceFlags(
+      RUNNING,
+      allKinds({ catalogue_digest: OTHER }),
+      NOW,
+    );
     expect(Object.values(wrongCatalogue).every((v) => v === false)).toBe(true);
-    const wrongSurface = evidenceFlags(RUNNING, allKinds({ surface: 'portal' }), NOW);
+    const wrongSurface = evidenceFlags(
+      RUNNING,
+      allKinds({ surface: 'portal' }),
+      NOW,
+    );
     expect(Object.values(wrongSurface).every((v) => v === false)).toBe(true);
   });
 
@@ -120,24 +152,42 @@ describe('security supply-chain posture (US-80.3, US-80.4)', () => {
   it('US-80.4 key versioning needs exactly one ACTIVE version for every purpose', () => {
     expect(keyVersioningFlag(oneActiveEach())).toBe(true);
     expect(keyVersioningFlag(oneActiveEach().slice(1))).toBe(false);
-    expect(keyVersioningFlag([...oneActiveEach(), { purpose: KEY_PURPOSES[0], state: 'ACTIVE' }])).toBe(false);
-    expect(keyVersioningFlag([...oneActiveEach(), { purpose: 'UNKNOWN', state: 'ACTIVE' }])).toBe(false);
+    expect(
+      keyVersioningFlag([
+        ...oneActiveEach(),
+        { purpose: KEY_PURPOSES[0], state: 'ACTIVE' },
+      ]),
+    ).toBe(false);
+    expect(
+      keyVersioningFlag([
+        ...oneActiveEach(),
+        { purpose: 'UNKNOWN', state: 'ACTIVE' },
+      ]),
+    ).toBe(false);
     expect(keyVersioningFlag(null)).toBe(false);
   });
 
   it('US-80.3 unreadable tables fail closed to the pure all-false default', async () => {
     const prisma = {
-      release_evidence: { findMany: jest.fn().mockRejectedValue(new Error('relation missing')) },
-      encryption_key_versions: { findMany: jest.fn().mockRejectedValue(new Error('relation missing')) },
+      release_evidence: {
+        findMany: jest.fn().mockRejectedValue(new Error('relation missing')),
+      },
+      encryption_key_versions: {
+        findMany: jest.fn().mockRejectedValue(new Error('relation missing')),
+      },
     } as any;
     const view = await enforcementWithSupplyChain(prisma, RUNNING, NOW);
     expect(view).toEqual(buildEnforcement());
-    expect(buildEnforcement().supply_chain).toMatchObject(NO_SUPPLY_CHAIN_EVIDENCE);
+    expect(buildEnforcement().supply_chain).toMatchObject(
+      NO_SUPPLY_CHAIN_EVIDENCE,
+    );
   });
 
   it('US-80.4 the posture view carries no digest, key id or count', async () => {
     const prisma = prismaWith(allKinds(), oneActiveEach());
-    const body = JSON.stringify(await enforcementWithSupplyChain(prisma, RUNNING, NOW));
+    const body = JSON.stringify(
+      await enforcementWithSupplyChain(prisma, RUNNING, NOW),
+    );
     expect(body).not.toContain(DIGEST);
     expect(body).not.toContain(CATALOGUE);
     expect(body).not.toMatch(/fingerprint|key_id|population_count/);

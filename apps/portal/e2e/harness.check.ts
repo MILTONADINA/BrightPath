@@ -68,31 +68,34 @@ describe('the offline checks cannot be forgotten', () => {
 });
 
 /** The Playwright CLI as the scripts run it, with no stack variables: a --list that needs the stack fails here. */
-function listTests(config: string | undefined): { status: number | null; out: string } {
+function listTests(config: string | undefined): { status: number | null; out: string; report: string } {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('E2E_') && k !== 'APP_URL'));
   const args = ['test', ...(config ? ['--config', config] : []), '--list', '--reporter=json'];
   const res = spawnSync(path.join(portalDir, 'node_modules/.bin/playwright'), args, { cwd: portalDir, env, encoding: 'utf8' });
-  return { status: res.status, out: `${res.stdout}${res.stderr}` };
+  return { status: res.status, out: `${res.stdout}${res.stderr}`, report: res.stdout };
 }
-/** The spec files the JSON reporter listed, and how many tests they hold. */
-function listed(out: string): { files: string[]; tests: number } {
-  const report = JSON.parse(out.slice(out.indexOf('{'))) as { suites: { file: string }[]; stats: { skipped: number } };
-  return { files: report.suites.map((s) => s.file), tests: report.stats.skipped };
+/**
+ * The spec files the JSON reporter listed, and how many tests they hold. The JSON report is the
+ * reporter's stdout only: a spec's NOT VERIFIED notices go to stderr and would follow the JSON.
+ */
+function listed(report: string): { files: string[]; tests: number } {
+  const parsed = JSON.parse(report.slice(report.indexOf('{'))) as { suites: { file: string }[]; stats: { skipped: number } };
+  return { files: parsed.suites.map((s) => s.file), tests: parsed.stats.skipped };
 }
 
 describe('the Playwright configs behave as the wiring says (behavioural)', () => {
   it('playwright.roles.config.ts --list enumerates every role spec without a stack', () => {
-    const { status, out } = listTests('playwright.roles.config.ts');
+    const { status, out, report } = listTests('playwright.roles.config.ts');
     assert.equal(status, 0, out.slice(0, 400));
-    const { files, tests } = listed(out);
+    const { files, tests } = listed(report);
     assert.ok(tests > 0, 'role tests are listed');
     const specs = readdirSync(path.join(e2eDir, 'roles')).filter((f) => f.endsWith('.spec.ts')).sort();
     assert.deepEqual([...files].sort(), specs);
   });
   it('the default config lists no roles/ test', () => {
-    const { status, out } = listTests(undefined);
+    const { status, out, report } = listTests(undefined);
     assert.equal(status, 0, out.slice(0, 400));
-    const { files, tests } = listed(out);
+    const { files, tests } = listed(report);
     assert.ok(tests > 0, 'the default suite is not empty');
     assert.deepEqual(files.filter((f) => f.split(/[\\/]/)[0] === 'roles'), []);
   });
@@ -266,9 +269,31 @@ describe('one sign-in per principal per run, and a TOTP window only when it was 
       `at most three list A spec files sign the shared administrator in; found ${signsAdminIn.length}: ${signsAdminIn.join(', ')}`,
     );
   });
-  it('the reused state stays in the worker memory: no storage-state file to leak or to delete', () => {
+  it('the school-administrator platform boundary keeps both principals in separate contexts', () => {
+    const learners = code('e2e/list-a-learners.spec.ts');
+    const boundary = learners.slice(learners.indexOf("declareListAJourney('role boundary school administrator'"));
+    assert.match(boundary, /adminSeparatePage: page/);
+    assert.match(boundary, /teacherPage/);
+    assert.doesNotMatch(boundary, /\badminPage: page/);
+  });
+  it('the reused state is the worker memory plus a storage-state file under the Playwright output dir only', () => {
+    // A failed test replaces the worker, so memory alone re-signed the principal in after every failure (third
+    // staging run: nine full-school-ops-b journeys starved). The kept state therefore also lives in one file per
+    // spec file and principal, under the run's output directory (git-ignored, emptied at every run start).
     const fixture = code('e2e/auth.fixture.ts');
-    assert.doesNotMatch(fixture, /storageState|writeFileSync|appendFileSync/);
-    assert.match(fixture, /const sessionByPrincipal = new Map<AuthPrincipal, SessionCookies>\(\)/);
+    assert.doesNotMatch(fixture, /storageState|writeFileSync|appendFileSync/, 'the fixture writes no file itself');
+    assert.match(fixture, /const sessionBook = createSessionBook<SessionCookie>\(\)/);
+    const store = code('e2e/session-state.ts');
+    assert.match(store, /join\(testInfo\.project\.outputDir, '\.auth', spec, `\$\{principal\}\.json`\)/);
+    assert.match(store, /context\.storageState\(\{ path \}\)/);
+    assert.match(store, /chmodSync\(path, 0o600\)/);
+    assert.doesNotMatch(store, /writeFileSync|appendFileSync|console\./, 'only Playwright writes the state; nothing prints it');
+    assert.equal((store.match(/storageState\(/g) ?? []).length, 1, 'one write site, to the output-dir path');
+  });
+  it('a read-only describe may share a fresh-sign-in principal, but a journey that signs in fresh never shares', () => {
+    for (const role of FRESH_SIGN_IN_PRINCIPALS) {
+      assert.equal(usesSharedSession(role, false, true), true, `${role} shares inside a read-only describe`);
+      assert.equal(usesSharedSession(role, true, true), false, `${role} signing in fresh never shares`);
+    }
   });
 });

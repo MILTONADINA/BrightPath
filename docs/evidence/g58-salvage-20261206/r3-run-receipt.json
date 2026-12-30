@@ -1,0 +1,299 @@
+{
+  "base_commit": "f64d3dc7ae",
+  "scope": "Local affected-module evidence; G5.8 remains PARTIAL. Not a full portal/backend or release receipt.",
+  "command_drivers": [
+    "bash docs/evidence/g58-salvage-20261206/verify-r3-focused.sh",
+    "node docs/evidence/g58-salvage-20261206/verify-r3-mutations.mjs",
+    "node scripts/g58-in-place-inventory.mjs",
+    "pnpm --filter @brightpath/portal typecheck",
+    "pnpm --filter @brightpath/portal build",
+    "node scripts/check-spec-traceability.mjs",
+    "node scripts/check-tenancy-invariants.mjs",
+    "node scripts/check-openapi-breaking.mjs",
+    "node scripts/check-openapi-freshness.mjs",
+    "node scripts/check-openapi-response-schemas.mjs",
+    "python3 scripts/code-quality-subgates.py god-files"
+  ],
+  "source_sha256": {
+    "apps/portal/src/components/unsaved-input/UnsavedInputContext.ts": "sha256:7af8d415df0c1d77493407c27a33161d1064782ec4875e615ddbb81f6f0d8f41",
+    "apps/portal/src/components/unsaved-input/UnsavedInputGuardProvider.tsx": "sha256:6b00c6b5d3cb51a1b74fa4bf6eddc04bbb2e56aaa56e05bfb86f75817395d576",
+    "apps/portal/src/contexts/AuthContext.tsx": "sha256:e3823d484f8761c246ea6ea5343a1f34c2016f38de2140df1cb180094f4c05dd",
+    "apps/portal/src/contexts/use-session-end.ts": "sha256:736ca53036380c728019a53431d1fc72ea653e91e5c0f0b92ab92e1a270f71f5",
+    "apps/portal/src/hooks/useUnsavedInputGuard.ts": "sha256:4a4a56b0d6a7476be1cc56302470248566545cf6270d73dec95e7406b89342f8",
+    "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx": "sha256:a93b9b42d545968cf8ba3f1273fa9cd56fd38b2a2b9c9aa0e1e6692ca61eaa91",
+    "apps/portal/src/pages/admin/role-grants/useRevocationDraft.ts": "sha256:cea0dd71f6bc349c2c0c88132293e7be00bdd6785ae9976076b66be0bc58234b",
+    "apps/portal/src/pages/finance/adjustments/CorrectionsPage.tsx": "sha256:bc138301d7c1e168bd09d44efa4c6d1ef0a70be97e1797ef306ebf01fc2989c2",
+    "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx": "sha256:a6e921f38faa416684e676c7bb54293db769c596670476625f9eebe09887e4eb",
+    "apps/portal/src/tests/components/unsaved-input/in-place-replacement.tsx": "sha256:cff2e8663280c9daf92f9a1881cdb2ebbc38b7fe5bb876de89fac3dfca12939a",
+    "apps/portal/src/tests/components/unsaved-input/r3-action-tokens.test.tsx": "sha256:7e47f2ef00f61811562fbce58d3bec73b2726b706fb62e025288b55944585644",
+    "apps/portal/src/tests/components/unsaved-input/r3-independent-fee-page.test.tsx": "sha256:ffde5958f1970d580525f702a1511433c4dec2a0c27bab3088c33dd9b3c305aa",
+    "apps/portal/src/tests/components/unsaved-input/r3-independent-probes.test.tsx": "sha256:456e6987543ddd681f7bc805f9de510ba890ebf7412c43bbf62008bab85c8275",
+    "apps/portal/src/tests/pages/admin/role-grants/r3-independent-revoke.test.tsx": "sha256:9019bcb5033073107fcd35f5e72176952b9b859e335b9ee87ba3c098984cdcf6",
+    "apps/portal/src/tests/pages/finance/g58-correction-source-replacement.test.tsx": "sha256:bb6c4c3e06f3245d5370799943f05692039404df510b29bfe5376028d0daa7c8",
+    "apps/portal/vitest.g58-mutation.config.ts": "sha256:f23a00bcadfc6526e7860f46d9ab4c11683050df799958f34a221b45242e08b7",
+    "docs/evidence/g58-salvage-20261206/verify-r3-focused.sh": "sha256:4c4a3a10d6c159e4a607a96fb04f667b7bd7bf6577e7df8cff79037aaebbf34f",
+    "docs/evidence/g58-salvage-20261206/verify-r3-mutations.mjs": "sha256:996b9ff2f665179ea1a8ab00a92f38b01d7cd2b71313a1943a250f8e27bc9045",
+    "scripts/g58-in-place-inventory.mjs": "sha256:1388afc9764cbb4cfaf14691ea2a35e3a5360d2bede4e1992bfafa52f5f43016"
+  },
+  "runs": [
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-red.log",
+      "sha256": "sha256:739bc947cdc27417629fa15d9f6f0ed703d26ca2d92824b45dbd48e8edd85aa8",
+      "exit_code_observed_in_session": 1,
+      "verbatim_result_lines": [
+        " FAIL  src/tests/components/unsaved-input/r3-independent-fee-page.test.tsx > R3 fee page replacement boundaries > R3 starting a new fee must warn before replacing an edited existing fee",
+        " FAIL  src/tests/components/unsaved-input/r3-independent-fee-page.test.tsx > R3 fee page replacement boundaries > R3 selecting a listed fee must warn before removing an unsaved new editor",
+        " FAIL  src/tests/components/unsaved-input/r3-independent-probes.test.tsx > R3 independently authored probes > an unresolved confirmed action must not authorize unrelated route loss",
+        " FAIL  src/tests/pages/admin/role-grants/r3-independent-revoke.test.tsx > R3 independent revoke correction probe > correcting a definitely refused revocation cannot silently disarm navigation",
+        " FAIL  src/tests/pages/admin/role-grants/r3-independent-revoke.test.tsx > R3 independent revoke correction probe > reopening a corrected revocation retains its target and authored reason",
+        " Test Files  3 failed (3)",
+        "      Tests  5 failed | 2 passed (7)"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-green.log",
+      "sha256": "sha256:4e225a9bafa63675fdeb29cbfc10e7c4f65a215875af71ee8943aa830c761c96",
+      "exit_code_observed_in_session": 0,
+      "verbatim_result_lines": [
+        " Test Files  5 passed (5)",
+        "      Tests  16 passed (16)"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-sweep-red.log",
+      "sha256": "sha256:dfd72626a881e08213582ecb8ca41eccc0e9c5ab437b9562f0e3eb746dc02bd3",
+      "exit_code_observed_in_session": 1,
+      "verbatim_result_lines": [
+        " FAIL  src/tests/pages/finance/g58-correction-source-replacement.test.tsx > G5.8 correction source replacement sweep > warns before replacing the source of an unsaved correction",
+        " Test Files  1 failed (1)",
+        "      Tests  1 failed (1)"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-expanded-green.log",
+      "sha256": "sha256:461e9480aee278d7f3f6b32d5fc01571470590a013a27e0241b25786fa94fd5f",
+      "exit_code_observed_in_session": 1,
+      "verbatim_result_lines": [
+        " FAIL  src/tests/pages/finance/g58-correction-source-replacement.test.tsx > G5.8 correction source replacement sweep > warns before replacing the source of an unsaved correction",
+        " Test Files  1 failed | 10 passed (11)",
+        "      Tests  1 failed | 73 passed (74)"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-expanded-restored.log",
+      "sha256": "sha256:26d58fe4eaa416d125cda5cf215124a54aeebb63cec1ab63a7968cf63743e45e",
+      "exit_code_observed_in_session": 0,
+      "verbatim_result_lines": [
+        " Test Files  11 passed (11)",
+        "      Tests  74 passed (74)"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-notice-red.log",
+      "sha256": "sha256:e7f8e4ff8a3875802f6d28b5cf698a9d7f69d872cf7be7b5738675093c8f5dc1",
+      "exit_code_observed_in_session": 1,
+      "verbatim_result_lines": [
+        " FAIL  src/tests/components/unsaved-input/r3-independent-probes.test.tsx > R3 independently authored probes > consent to a non-session action must not hide a later forced loss notice for an already dirty screen",
+        " Test Files  1 failed (1)",
+        "      Tests  1 failed | 2 passed (3)"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-notice-green.log",
+      "sha256": "sha256:3f49d29cf9085fe95a62734f291fcab5c7e5aa304c65ad5255e7fc531d7d3357",
+      "exit_code_observed_in_session": 0,
+      "verbatim_result_lines": [
+        " Test Files  3 passed (3)",
+        "      Tests  12 passed (12)"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-sibling-red.log",
+      "sha256": "sha256:c8bdced89405b7a77e0d820cd0fd451f4d924841b044d7c9d90f87cf6e8c2827",
+      "exit_code_observed_in_session": 1,
+      "verbatim_result_lines": [
+        " FAIL  src/tests/pages/admin/role-grants/r3-independent-revoke.test.tsx > R3 independent revoke correction probe > a successful sibling request must not discard a corrected revoke draft",
+        " FAIL  src/tests/pages/admin/role-grants/r3-independent-revoke.test.tsx > R3 independent revoke correction probe > a successful sibling request must not discard a corrected issue draft",
+        " Test Files  1 failed (1)",
+        "      Tests  2 failed | 3 passed (5)"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-sibling-red-corrected-fixture.log",
+      "sha256": "sha256:a8e519370e467873a5aec60e59de7bf9cc06d57ac6815a20536fcafbb4cac86b",
+      "exit_code_observed_in_session": 1,
+      "verbatim_result_lines": [
+        " FAIL  src/tests/pages/admin/role-grants/r3-independent-revoke.test.tsx > R3 independent revoke correction probe > a successful sibling request must not discard a corrected revoke draft",
+        " FAIL  src/tests/pages/admin/role-grants/r3-independent-revoke.test.tsx > R3 independent revoke correction probe > a successful sibling request must not discard a corrected issue draft",
+        " Test Files  1 failed (1)",
+        "      Tests  2 failed | 3 passed (5)"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-sibling-green.log",
+      "sha256": "sha256:d6e01b908622b51f6e51d0a04287df689e865e14380e620c1e7a69cd7cf0ba35",
+      "exit_code_observed_in_session": 0,
+      "verbatim_result_lines": [
+        " Test Files  1 passed (1)",
+        "      Tests  5 passed (5)"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-modules-final.log",
+      "sha256": "sha256:8cd149f86b13d27422fb0ec0def6c7cf25522ed3ed223e9dbd905ee2cd09e25c",
+      "exit_code_observed_in_session": 0,
+      "verbatim_result_lines": [
+        " Test Files  93 passed (93)",
+        "      Tests  611 passed (611)",
+        "R3_MODULES exit_code=0"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-typecheck-final.log",
+      "sha256": "sha256:0b192d5dd434fba71b47a68b6954b8d39a3d8053b3e23b2e5aa4ce7c8d56d449",
+      "exit_code_observed_in_session": 0,
+      "verbatim_result_lines": [
+        "portal source membership: 8260/8262 eligible files (2 reviewed exceptions)",
+        "portal E2E typecheck surface: 154/154 exact files, 0 errors",
+        "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+        "PASS"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-build-final.log",
+      "sha256": "sha256:4c1ac8e135b24262bdb243e4f5d1c18120eecf150103d75909a0ec845e16dce1",
+      "exit_code_observed_in_session": 0,
+      "verbatim_result_lines": ["\u2713 built in 17.91s"]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-openapi-freshness.log",
+      "sha256": "sha256:08165c974e533136f5dd13ae092c6f2479b6753b3da899c0ac5a89f1c8a6df65",
+      "exit_code_observed_in_session": 0,
+      "verbatim_result_lines": [
+        "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-check-spec-traceability.log",
+      "sha256": "sha256:e68dd6a12b74a823e32d880639fc62a2c728dab68f02a55426b0d0fd58c4908b",
+      "exit_code_observed_in_session": 0,
+      "verbatim_result_lines": [
+        "spec traceability: 407 clauses, 104 gates, 392 mechanical, 13 PROCESS, 0 UNENFORCED, 405 falsifiable / 0 not, 405 justified",
+        "PASS"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-check-tenancy-invariants.log",
+      "sha256": "sha256:c7798b19f55b4723192a34636b156d7c7fccf00e76e0f79513b9cec4dee444f3",
+      "exit_code_observed_in_session": 0,
+      "verbatim_result_lines": [
+        "tenancy invariants: 537 findings (TENANCY-001=530, TENANCY-002=7); 210 current / 210 recorded identities; 11 sanctioned IDENTITY_LIFECYCLE decisions; 316 triaged BASELINE; 9236 tenant-scoped calls scanned"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-check-openapi-breaking.log",
+      "sha256": "sha256:effd6fc4eb3f7b1eb1b26a058fb6365918ca3c73cbfb093064aced4869064a9a",
+      "exit_code_observed_in_session": 0,
+      "verbatim_result_lines": [
+        "PASS: openapi backward compatible (1407 released paths, 1740 operations, 869 reviewed exception(s))"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-check-openapi-response-schemas.log",
+      "sha256": "sha256:fe3215bcd4972a5f8e52b9df1b5e342c1e849742142c9ee9e9734e8b51e3e83e",
+      "exit_code_observed_in_session": 0,
+      "verbatim_result_lines": [
+        "PASS: 3196 operations / 3146 success responses; 1361 schema omissions (exact baseline sealed)"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-god-files.log",
+      "sha256": "sha256:a1afc73c994818d2c73206a54351e423da57caab8fac99817485b9d370ec02fd",
+      "exit_code_observed_in_session": 0,
+      "verbatim_result_lines": [
+        "PASS: 8170 source files scanned with four per-tree floors"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-fee-mutation.log",
+      "sha256": "sha256:6931cb2d016bfb328feb95dee600bd781eb2ec397593497c05a4db375f23777d",
+      "exit_code_observed_in_session": 1,
+      "verbatim_result_lines": [
+        "G58_MUTATION_APPLIED r3-fee /src/pages/finance/collection/FeeDraftsPage.tsx",
+        " Test Files  1 failed (1)",
+        "      Tests  2 failed | 1 passed (3)",
+        " FAIL  src/tests/components/unsaved-input/r3-independent-fee-page.test.tsx > R3 fee page replacement boundaries > R3 starting a new fee must warn before replacing an edited existing fee",
+        " FAIL  src/tests/components/unsaved-input/r3-independent-fee-page.test.tsx > R3 fee page replacement boundaries > R3 selecting a listed fee must warn before removing an unsaved new editor"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-revoke-mutation.log",
+      "sha256": "sha256:e0cbe52223a358088926c2d5b3946736b7a69084872d8381987e182a4ca3aa59",
+      "exit_code_observed_in_session": 1,
+      "verbatim_result_lines": [
+        "G58_MUTATION_APPLIED r3-revoke /src/pages/admin/role-grants/RoleGrantsPage.tsx",
+        "G58_MUTATION_APPLIED r3-revoke /src/pages/admin/role-grants/useRevocationDraft.ts",
+        " Test Files  1 failed (1)",
+        "      Tests  4 failed | 1 passed (5)",
+        " FAIL  src/tests/pages/admin/role-grants/r3-independent-revoke.test.tsx > R3 independent revoke correction probe > correcting a definitely refused revocation cannot silently disarm navigation",
+        " FAIL  src/tests/pages/admin/role-grants/r3-independent-revoke.test.tsx > R3 independent revoke correction probe > reopening a corrected revocation retains its target and authored reason",
+        " FAIL  src/tests/pages/admin/role-grants/r3-independent-revoke.test.tsx > R3 independent revoke correction probe > a successful sibling request must not discard a corrected revoke draft",
+        " FAIL  src/tests/pages/admin/role-grants/r3-independent-revoke.test.tsx > R3 independent revoke correction probe > replacing a corrected revocation target requires Stay or discard"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-action-mutation.log",
+      "sha256": "sha256:7040e3a5bc88070ee97a5d6ec5d23b2a2b8ce2d7df404ab3e4b2e82fdd112da3",
+      "exit_code_observed_in_session": 1,
+      "verbatim_result_lines": [
+        "G58_MUTATION_APPLIED r3-action /src/components/unsaved-input/UnsavedInputGuardProvider.tsx",
+        " Test Files  1 failed (1)",
+        "      Tests  1 failed | 2 passed (3)",
+        " FAIL  src/tests/components/unsaved-input/r3-independent-probes.test.tsx > R3 independently authored probes > an unresolved confirmed action must not authorize unrelated route loss"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-notice-mutation.log",
+      "sha256": "sha256:079e12f555741a2fa65861a567448c5fcce998dedec450bf8340e748234fd929",
+      "exit_code_observed_in_session": 1,
+      "verbatim_result_lines": [
+        "G58_MUTATION_APPLIED r3-notice /src/components/unsaved-input/UnsavedInputGuardProvider.tsx",
+        " Test Files  1 failed (1)",
+        "      Tests  1 failed | 2 passed (3)",
+        " FAIL  src/tests/components/unsaved-input/r3-independent-probes.test.tsx > R3 independently authored probes > consent to a non-session action must not hide a later forced loss notice for an already dirty screen"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-sibling-mutation.log",
+      "sha256": "sha256:9a66b99f8d98b9e033dbc008b351bd299d6cc58cd657b82457ed2d4ebb5379f8",
+      "exit_code_observed_in_session": 1,
+      "verbatim_result_lines": [
+        "G58_MUTATION_APPLIED r3-sibling /src/pages/admin/role-grants/RoleGrantsPage.tsx",
+        " Test Files  1 failed (1)",
+        "      Tests  2 failed | 3 passed (5)",
+        " FAIL  src/tests/pages/admin/role-grants/r3-independent-revoke.test.tsx > R3 independent revoke correction probe > a successful sibling request must not discard a corrected revoke draft",
+        " FAIL  src/tests/pages/admin/role-grants/r3-independent-revoke.test.tsx > R3 independent revoke correction probe > a successful sibling request must not discard a corrected issue draft"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-correction-mutation.log",
+      "sha256": "sha256:8fbaa23b72e9cb0544a21dfc7c301463c26484b9d0f315097a1912648657095f",
+      "exit_code_observed_in_session": 1,
+      "verbatim_result_lines": [
+        "G58_MUTATION_APPLIED r3-correction /src/pages/finance/adjustments/CorrectionsPage.tsx",
+        " Test Files  1 failed (1)",
+        "      Tests  1 failed (1)",
+        " FAIL  src/tests/pages/finance/g58-correction-source-replacement.test.tsx > G5.8 correction source replacement sweep > warns before replacing the source of an unsaved correction"
+      ]
+    },
+    {
+      "log": "docs/evidence/g58-salvage-20261206/r3-restored.log",
+      "sha256": "sha256:91c62b3f1029882cf8a8c6282a2c952df453f9111dab6c2813c6d722ea967910",
+      "exit_code_observed_in_session": 0,
+      "verbatim_result_lines": [
+        " Test Files  4 passed (4)",
+        "      Tests  12 passed (12)"
+      ]
+    }
+  ]
+}

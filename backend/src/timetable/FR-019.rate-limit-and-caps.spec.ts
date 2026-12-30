@@ -120,7 +120,8 @@ describe('FR-019 the medium tier is metered per authenticated principal through 
     const guard = read('common/guards/app-throttler.guard.ts');
     expect(guard).toContain('resolveAuthenticatedUserId(req)');
   });
-  // Gap: the tracker keys on the verified principal only; a tenant component is not asserted.
+  // The tracker keys on the verified principal only; per the reworded row that is
+  // the contract (FR-019.principal-metering.spec.ts proves a second tenant shares it).
 });
 
 describe('FR-019 slot caps: 500 per entries request, 2,000 per version', () => {

@@ -13,8 +13,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import { CONNECTION_NEEDED } from './contribution-labels';
-
-export const TARGET_SX = { minHeight: 48, minWidth: 48 } as const;
+import { TARGET_SX } from './ContributionDialogShell.helpers';
 
 /** Loading (skeleton) and load-failure states of the record a dialog acts on. */
 export function ContributionDetailStatus({

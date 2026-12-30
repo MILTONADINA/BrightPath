@@ -3,10 +3,12 @@ import {
   ExecutionContext,
   Injectable,
   Logger,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { timingSafeEqual } from 'crypto';
 import type { Request } from 'express';
+import { configuredCronSecret } from '../cron-authentication-health.helper';
+import { machineRefused } from '../machine-refusal.helper';
+import { attestScheduledCredential } from '../../release-authority/scheduled-control-plane-admission.helper';
 
 /**
  * Constant-time string equality. Compares byte buffers with timingSafeEqual so
@@ -37,10 +39,10 @@ export class CronSecretGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<Request>();
-    const secret = process.env.CRON_SECRET;
+    const secret = configuredCronSecret();
     if (!secret) {
       this.logger.error('CRON_SECRET is not configured; refusing request.');
-      throw new UnauthorizedException('Cron endpoint is not configured');
+      throw machineRefused();
     }
 
     const authorization = req.headers['authorization'];
@@ -49,8 +51,9 @@ export class CronSecretGuard implements CanActivate {
       !safeStringEqual(authorization, `Bearer ${secret}`)
     ) {
       this.logger.warn('Rejected unauthorized cron request');
-      throw new UnauthorizedException('Invalid or missing cron credentials');
+      throw machineRefused();
     }
+    attestScheduledCredential(context);
     return true;
   }
 }

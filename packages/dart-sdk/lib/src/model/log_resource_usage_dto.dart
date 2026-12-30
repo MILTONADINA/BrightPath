@@ -45,7 +45,7 @@ class _$LogResourceUsageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LogResourceUsageDto,
-    _$LogResourceUsageDto,
+    _$LogResourceUsageDto
   ];
 
   @override
@@ -78,11 +78,9 @@ class _$LogResourceUsageDtoSerializer
     LogResourceUsageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

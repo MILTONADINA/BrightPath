@@ -20,10 +20,8 @@ part 'finance_due_policy_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class FinanceDuePolicyControllerRecord201Response
     implements
-        Built<
-          FinanceDuePolicyControllerRecord201Response,
-          FinanceDuePolicyControllerRecord201ResponseBuilder
-        > {
+        Built<FinanceDuePolicyControllerRecord201Response,
+            FinanceDuePolicyControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,10 @@ abstract class FinanceDuePolicyControllerRecord201Response
 
   FinanceDuePolicyControllerRecord201Response._();
 
-  factory FinanceDuePolicyControllerRecord201Response([
-    void updates(FinanceDuePolicyControllerRecord201ResponseBuilder b),
-  ]) = _$FinanceDuePolicyControllerRecord201Response;
+  factory FinanceDuePolicyControllerRecord201Response(
+          [void updates(
+              FinanceDuePolicyControllerRecord201ResponseBuilder b)]) =
+      _$FinanceDuePolicyControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceDuePolicyControllerRecord201ResponseBuilder b) =>
@@ -48,7 +47,8 @@ abstract class FinanceDuePolicyControllerRecord201Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceDuePolicyControllerRecord201Response>
-  get serializer => _$FinanceDuePolicyControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$FinanceDuePolicyControllerRecord201ResponseSerializer();
 }
 
 class _$FinanceDuePolicyControllerRecord201ResponseSerializer
@@ -57,7 +57,7 @@ class _$FinanceDuePolicyControllerRecord201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceDuePolicyControllerRecord201Response,
-    _$FinanceDuePolicyControllerRecord201Response,
+    _$FinanceDuePolicyControllerRecord201Response
   ];
 
   @override
@@ -100,11 +100,9 @@ class _$FinanceDuePolicyControllerRecord201ResponseSerializer
     FinanceDuePolicyControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

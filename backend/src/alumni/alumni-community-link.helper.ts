@@ -65,7 +65,11 @@ export async function publishCommunityLink(
   await requireCapability(deps, actor, org, 'alumni.community.link');
   const missing = communityLinkMissing(body);
   if (missing.length > 0) {
-    throw new DomainException(ErrorCode.ALUMNI_COMMUNITY_LINK_INCOMPLETE, 'Add who runs this community, its notices and an exit before publishing', { missing });
+    throw new DomainException(
+      ErrorCode.ALUMNI_COMMUNITY_LINK_INCOMPLETE,
+      'Add who runs this community, its notices and an exit before publishing',
+      { missing },
+    );
   }
   // The owner must be a principal of this tenant with a role in this school.
   const owner = await deps.prisma.user_roles.findFirst({
@@ -77,12 +81,20 @@ export async function publishCommunityLink(
     select: { id: true },
   });
   if (!owner) {
-    throw new DomainException(ErrorCode.ALUMNI_COMMUNITY_LINK_INCOMPLETE, 'The owner is not a principal of this school', { missing: ['owner'] });
+    throw new DomainException(
+      ErrorCode.ALUMNI_COMMUNITY_LINK_INCOMPLETE,
+      'The owner is not a principal of this school',
+      { missing: ['owner'] },
+    );
   }
   const digest = alumniIntentDigest('alumni.community.link', actor, null, body);
   const prior = replayOrRefuse(
     await deps.prisma.alumni_community_links.findFirst({
-      where: { tenant_id: actor.tenantId, organization_id: org, intent_id: body.intent_id },
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: org,
+        intent_id: body.intent_id,
+      },
     }),
     digest,
   );
@@ -106,7 +118,13 @@ export async function publishCommunityLink(
       },
     });
     await deps.audit.logAwait(
-      { tenantId: actor.tenantId, userId: actor.userId, action: 'CREATE', resourceType: 'alumni.community.linked', resourceId: row.id },
+      {
+        tenantId: actor.tenantId,
+        userId: actor.userId,
+        action: 'CREATE',
+        resourceType: 'alumni.community.linked',
+        resourceId: row.id,
+      },
       { tx },
     );
     return row;
@@ -150,20 +168,44 @@ export async function reportCommunityLink(
 ) {
   await requireFlag(deps, actor.tenantId, 'alumni.community.enabled');
   const viewer = await deps.ports.viewerAudience(actor.tenantId, actor.userId);
-  const notFound = () => new DomainException(ErrorCode.ALUMNI_COMMUNITY_LINK_NOT_FOUND, 'Link not found');
+  const notFound = () =>
+    new DomainException(
+      ErrorCode.ALUMNI_COMMUNITY_LINK_NOT_FOUND,
+      'Link not found',
+    );
   if (!viewer) throw notFound();
-  const scope = { tenant_id: actor.tenantId, organization_id: viewer.organization_id };
-  const link = await deps.prisma.alumni_community_links.findFirst({ where: { ...scope, id: linkId } });
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: viewer.organization_id,
+  };
+  const link = await deps.prisma.alumni_community_links.findFirst({
+    where: { ...scope, id: linkId },
+  });
   if (!link) throw notFound();
-  const digest = alumniIntentDigest('alumni.community.report', actor, linkId, body);
+  const digest = alumniIntentDigest(
+    'alumni.community.report',
+    actor,
+    linkId,
+    body,
+  );
   const prior = replayOrRefuse(
-    await deps.prisma.alumni_community_link_reports.findFirst({ where: { ...scope, intent_id: body.intent_id } }),
+    await deps.prisma.alumni_community_link_reports.findFirst({
+      where: { ...scope, intent_id: body.intent_id },
+    }),
     digest,
   );
-  if (prior) return { report_id: prior.id, link_id: linkId, exit_path: link.exit_path };
+  if (prior)
+    return { report_id: prior.id, link_id: linkId, exit_path: link.exit_path };
   const report = await deps.prisma.$transaction(async (tx) => {
     const created = await tx.alumni_community_link_reports.create({
-      data: { ...scope, link_id: linkId, reporter_user_id: actor.userId, reason: body.reason, intent_id: body.intent_id, intent_digest: digest },
+      data: {
+        ...scope,
+        link_id: linkId,
+        reporter_user_id: actor.userId,
+        reason: body.reason,
+        intent_id: body.intent_id,
+        intent_digest: digest,
+      },
     });
     // Edge case: a reported link is hidden pending review.
     await tx.alumni_community_links.updateMany({
@@ -171,7 +213,13 @@ export async function reportCommunityLink(
       data: { state: 'HIDDEN', updated_at: now },
     });
     await deps.audit.logAwait(
-      { tenantId: actor.tenantId, userId: actor.userId, action: 'CREATE', resourceType: 'alumni.community.reported', resourceId: linkId },
+      {
+        tenantId: actor.tenantId,
+        userId: actor.userId,
+        action: 'CREATE',
+        resourceType: 'alumni.community.reported',
+        resourceId: linkId,
+      },
       { tx },
     );
     return created;
@@ -191,11 +239,26 @@ export async function withdrawCommunityLink(
   const link = await deps.prisma.alumni_community_links.findFirst({
     where: { id: linkId, tenant_id: actor.tenantId },
   });
-  if (!link) throw new DomainException(ErrorCode.ALUMNI_COMMUNITY_LINK_NOT_FOUND, 'Link not found');
-  await requireCapability(deps, actor, link.organization_id, 'alumni.community.link');
-  const scope = { tenant_id: actor.tenantId, organization_id: link.organization_id };
+  if (!link)
+    throw new DomainException(
+      ErrorCode.ALUMNI_COMMUNITY_LINK_NOT_FOUND,
+      'Link not found',
+    );
+  await requireCapability(
+    deps,
+    actor,
+    link.organization_id,
+    'alumni.community.link',
+  );
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: link.organization_id,
+  };
   if (link.withdraw_intent_id === body.intent_id) {
-    replayOrRefuse({ intent_digest: link.withdraw_intent_digest ?? '' }, alumniIntentDigest('alumni.community.withdraw', actor, linkId, body));
+    replayOrRefuse(
+      { intent_digest: link.withdraw_intent_digest ?? '' },
+      alumniIntentDigest('alumni.community.withdraw', actor, linkId, body),
+    );
     return { link_id: linkId, state: link.state, exit_path: link.exit_path };
   }
   const oldest = await deps.prisma.alumni_community_link_reports.findFirst({
@@ -209,7 +272,12 @@ export async function withdrawCommunityLink(
       data: {
         state: 'WITHDRAWN',
         withdraw_intent_id: body.intent_id,
-        withdraw_intent_digest: alumniIntentDigest('alumni.community.withdraw', actor, linkId, body),
+        withdraw_intent_digest: alumniIntentDigest(
+          'alumni.community.withdraw',
+          actor,
+          linkId,
+          body,
+        ),
         withdrawn_reason: body.reason,
         updated_at: now,
       },
@@ -219,12 +287,25 @@ export async function withdrawCommunityLink(
       data: { resolved_at: now },
     });
     await deps.audit.logAwait(
-      { tenantId: actor.tenantId, userId: actor.userId, action: 'UPDATE', resourceType: 'alumni.community.withdrawn', resourceId: linkId },
+      {
+        tenantId: actor.tenantId,
+        userId: actor.userId,
+        action: 'UPDATE',
+        resourceType: 'alumni.community.withdrawn',
+        resourceId: linkId,
+      },
       { tx },
     );
   });
   if (oldest) {
-    emitAlumniSignal('community_report_age', actor.tenantId, Math.max(0, Math.round((now.getTime() - oldest.created_at.getTime()) / 1000)));
+    emitAlumniSignal(
+      'community_report_age',
+      actor.tenantId,
+      Math.max(
+        0,
+        Math.round((now.getTime() - oldest.created_at.getTime()) / 1000),
+      ),
+    );
   }
   return { link_id: linkId, state: 'WITHDRAWN', exit_path: link.exit_path };
 }
@@ -236,11 +317,21 @@ export async function readCommunitySpace(
   space: CommunitySpace,
 ) {
   const unavailable = () =>
-    new DomainException(ErrorCode.ALUMNI_COMMUNITY_SPACE_UNAVAILABLE, 'This community space is not available');
-  const flag = await deps.ports.flagEnabled(actor.tenantId, 'alumni.community.enabled');
+    new DomainException(
+      ErrorCode.ALUMNI_COMMUNITY_SPACE_UNAVAILABLE,
+      'This community space is not available',
+    );
+  const flag = await deps.ports.flagEnabled(
+    actor.tenantId,
+    'alumni.community.enabled',
+  );
   const viewer = await deps.ports.viewerAudience(actor.tenantId, actor.userId);
   if (!flag || !viewer) throw unavailable();
-  const binding = await deps.ports.forumBinding(actor.tenantId, viewer.organization_id);
-  if (!communitySpaceAvailable(space, binding, flag) || !binding) throw unavailable();
+  const binding = await deps.ports.forumBinding(
+    actor.tenantId,
+    viewer.organization_id,
+  );
+  if (!communitySpaceAvailable(space, binding, flag) || !binding)
+    throw unavailable();
   return { space, available: true, moderated_service_ref: binding.service_ref };
 }

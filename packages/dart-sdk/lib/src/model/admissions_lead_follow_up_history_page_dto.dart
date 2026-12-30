@@ -20,10 +20,8 @@ part 'admissions_lead_follow_up_history_page_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsLeadFollowUpHistoryPageDto
     implements
-        Built<
-          AdmissionsLeadFollowUpHistoryPageDto,
-          AdmissionsLeadFollowUpHistoryPageDtoBuilder
-        > {
+        Built<AdmissionsLeadFollowUpHistoryPageDto,
+            AdmissionsLeadFollowUpHistoryPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<AdmissionsLeadFollowUpHistoryItemDto> get data;
 
@@ -36,9 +34,9 @@ abstract class AdmissionsLeadFollowUpHistoryPageDto
 
   AdmissionsLeadFollowUpHistoryPageDto._();
 
-  factory AdmissionsLeadFollowUpHistoryPageDto([
-    void updates(AdmissionsLeadFollowUpHistoryPageDtoBuilder b),
-  ]) = _$AdmissionsLeadFollowUpHistoryPageDto;
+  factory AdmissionsLeadFollowUpHistoryPageDto(
+          [void updates(AdmissionsLeadFollowUpHistoryPageDtoBuilder b)]) =
+      _$AdmissionsLeadFollowUpHistoryPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsLeadFollowUpHistoryPageDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AdmissionsLeadFollowUpHistoryPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsLeadFollowUpHistoryPageDto,
-    _$AdmissionsLeadFollowUpHistoryPageDto,
+    _$AdmissionsLeadFollowUpHistoryPageDto
   ];
 
   @override
@@ -67,9 +65,8 @@ class _$AdmissionsLeadFollowUpHistoryPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AdmissionsLeadFollowUpHistoryItemDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AdmissionsLeadFollowUpHistoryItemDto)]),
     );
     yield r'opted_out';
     yield serializers.serialize(
@@ -89,11 +86,9 @@ class _$AdmissionsLeadFollowUpHistoryPageDtoSerializer
     AdmissionsLeadFollowUpHistoryPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -111,9 +106,8 @@ class _$AdmissionsLeadFollowUpHistoryPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AdmissionsLeadFollowUpHistoryItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AdmissionsLeadFollowUpHistoryItemDto)]),
           ) as BuiltList<AdmissionsLeadFollowUpHistoryItemDto>;
           result.data.replace(valueDes);
           break;

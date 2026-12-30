@@ -9,25 +9,47 @@ jest.mock('./tertiary-scope.helper', () => ({
 }));
 
 const dto = { organization_id: 'o', award_id: 'aw', intent_id: 'i' } as never;
-const unique = () => new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' });
+const unique = () =>
+  new Prisma.PrismaClientKnownRequestError('dup', {
+    code: 'P2002',
+    clientVersion: 'x',
+  });
 
 function mk() {
   const prisma = {
     tertiary_ceremony_registrations: { findFirst: jest.fn() },
     $transaction: jest.fn(),
   };
-  (scope.resolveTertiaryCtx as jest.Mock).mockResolvedValue({ tenantId: 't', organizationId: 'o' });
-  return { prisma, svc: new TertiaryCeremonyRegistrationService(prisma as never, {} as never) };
+  (scope.resolveTertiaryCtx as jest.Mock).mockResolvedValue({
+    tenantId: 't',
+    organizationId: 'o',
+  });
+  return {
+    prisma,
+    svc: new TertiaryCeremonyRegistrationService(prisma as never, {} as never),
+  };
 }
 
 describe('register concurrency', () => {
   it('returns the winning reservation as a replay after a unique race', async () => {
     const { prisma, svc } = mk();
-    prisma.tertiary_ceremony_registrations.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'win', state: 'RESERVED' });
+    prisma.tertiary_ceremony_registrations.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'win', state: 'RESERVED' });
     prisma.$transaction.mockRejectedValue(unique());
-    expect(await svc.register({} as never, 'c1', dto)).toEqual({ id: 'win', state: 'RESERVED', replayed: true });
-    expect(prisma.tertiary_ceremony_registrations.findFirst.mock.calls[1][0].where).toEqual({
-      ceremony_id: 'c1', award_id: 'aw', state: 'RESERVED', tenant_id: 't', organization_id: 'o',
+    expect(await svc.register({} as never, 'c1', dto)).toEqual({
+      id: 'win',
+      state: 'RESERVED',
+      replayed: true,
+    });
+    expect(
+      prisma.tertiary_ceremony_registrations.findFirst.mock.calls[1][0].where,
+    ).toEqual({
+      ceremony_id: 'c1',
+      award_id: 'aw',
+      state: 'RESERVED',
+      tenant_id: 't',
+      organization_id: 'o',
     });
   });
 

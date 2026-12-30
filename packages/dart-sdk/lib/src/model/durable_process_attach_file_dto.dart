@@ -32,9 +32,9 @@ abstract class DurableProcessAttachFileDto
 
   DurableProcessAttachFileDto._();
 
-  factory DurableProcessAttachFileDto([
-    void updates(DurableProcessAttachFileDtoBuilder b),
-  ]) = _$DurableProcessAttachFileDto;
+  factory DurableProcessAttachFileDto(
+          [void updates(DurableProcessAttachFileDtoBuilder b)]) =
+      _$DurableProcessAttachFileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessAttachFileDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$DurableProcessAttachFileDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessAttachFileDto,
-    _$DurableProcessAttachFileDto,
+    _$DurableProcessAttachFileDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$DurableProcessAttachFileDtoSerializer
     DurableProcessAttachFileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

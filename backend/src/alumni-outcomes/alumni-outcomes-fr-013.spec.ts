@@ -61,10 +61,22 @@ describe('FR-013 connected-only vs bounded signed cache', () => {
   it('only the exact typed admitted operation may run offline', () => {
     const admitted = ['CAPACITY:register'];
     expect(
-      effectAuthorized({ effect: 'CAPACITY', operation: 'register', serverAuthorityCurrent: false, holdsCachedProjection: false, admitted }),
+      effectAuthorized({
+        effect: 'CAPACITY',
+        operation: 'register',
+        serverAuthorityCurrent: false,
+        holdsCachedProjection: false,
+        admitted,
+      }),
     ).toBe(true);
     expect(
-      effectAuthorized({ effect: 'CAPACITY', operation: 'cancel', serverAuthorityCurrent: false, holdsCachedProjection: true, admitted }),
+      effectAuthorized({
+        effect: 'CAPACITY',
+        operation: 'cancel',
+        serverAuthorityCurrent: false,
+        holdsCachedProjection: true,
+        admitted,
+      }),
     ).toBe(false);
   });
 });

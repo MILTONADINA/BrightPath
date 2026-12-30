@@ -15,7 +15,11 @@ export interface RegistrationEvaluateResult {
   academic_year_id: string;
   semester: number;
   membership_version: number;
-  validated_versions: { catalogue: number; achievement: number; timetable: number };
+  validated_versions: {
+    catalogue: number;
+    achievement: number;
+    timetable: number;
+  };
   window: {
     open: boolean;
     source: 'period_version' | 'semester';

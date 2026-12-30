@@ -20,10 +20,8 @@ part 'principal_capabilities_compose_custom_role_dto.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesComposeCustomRoleDto
     implements
-        Built<
-          PrincipalCapabilitiesComposeCustomRoleDto,
-          PrincipalCapabilitiesComposeCustomRoleDtoBuilder
-        > {
+        Built<PrincipalCapabilitiesComposeCustomRoleDto,
+            PrincipalCapabilitiesComposeCustomRoleDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -38,9 +36,9 @@ abstract class PrincipalCapabilitiesComposeCustomRoleDto
 
   PrincipalCapabilitiesComposeCustomRoleDto._();
 
-  factory PrincipalCapabilitiesComposeCustomRoleDto([
-    void updates(PrincipalCapabilitiesComposeCustomRoleDtoBuilder b),
-  ]) = _$PrincipalCapabilitiesComposeCustomRoleDto;
+  factory PrincipalCapabilitiesComposeCustomRoleDto(
+          [void updates(PrincipalCapabilitiesComposeCustomRoleDtoBuilder b)]) =
+      _$PrincipalCapabilitiesComposeCustomRoleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalCapabilitiesComposeCustomRoleDtoBuilder b) =>
@@ -56,7 +54,7 @@ class _$PrincipalCapabilitiesComposeCustomRoleDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesComposeCustomRoleDto,
-    _$PrincipalCapabilitiesComposeCustomRoleDto,
+    _$PrincipalCapabilitiesComposeCustomRoleDto
   ];
 
   @override
@@ -85,9 +83,8 @@ class _$PrincipalCapabilitiesComposeCustomRoleDtoSerializer
     yield r'components';
     yield serializers.serialize(
       object.components,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrincipalCapabilitiesCustomRoleComponentDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PrincipalCapabilitiesCustomRoleComponentDto)]),
     );
   }
 
@@ -97,11 +94,9 @@ class _$PrincipalCapabilitiesComposeCustomRoleDtoSerializer
     PrincipalCapabilitiesComposeCustomRoleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -140,9 +135,8 @@ class _$PrincipalCapabilitiesComposeCustomRoleDtoSerializer
         case r'components':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrincipalCapabilitiesCustomRoleComponentDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(PrincipalCapabilitiesCustomRoleComponentDto)]),
           ) as BuiltList<PrincipalCapabilitiesCustomRoleComponentDto>;
           result.components.replace(valueDes);
           break;

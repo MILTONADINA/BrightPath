@@ -43,10 +43,8 @@ part 'record_boundaries_attendance_projection_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesAttendanceProjectionDto
     implements
-        Built<
-          RecordBoundariesAttendanceProjectionDto,
-          RecordBoundariesAttendanceProjectionDtoBuilder
-        > {
+        Built<RecordBoundariesAttendanceProjectionDto,
+            RecordBoundariesAttendanceProjectionDtoBuilder> {
   @BuiltValueField(wireName: r'present')
   num get present;
 
@@ -118,22 +116,22 @@ abstract class RecordBoundariesAttendanceProjectionDto
 
   @BuiltValueField(wireName: r'sessionAggregation')
   RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum
-  get sessionAggregation;
+      get sessionAggregation;
   // enum sessionAggregationEnum {  PER_LEARNER_SESSION_MARK,  };
 
   @BuiltValueField(wireName: r'unmarkedTreatment')
   RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum
-  get unmarkedTreatment;
+      get unmarkedTreatment;
   // enum unmarkedTreatmentEnum {  EXCLUDED_NOT_ABSENT,  };
 
   @BuiltValueField(wireName: r'excusedTreatment')
   RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum
-  get excusedTreatment;
+      get excusedTreatment;
   // enum excusedTreatmentEnum {  POLICY_UNDEFINED,  };
 
   @BuiltValueField(wireName: r'excusedAppliedBasis')
   RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum
-  get excusedAppliedBasis;
+      get excusedAppliedBasis;
   // enum excusedAppliedBasisEnum {  COUNTED_IN_DENOMINATOR_NOT_NUMERATOR,  };
 
   @BuiltValueField(wireName: r'weightedCredit')
@@ -151,9 +149,9 @@ abstract class RecordBoundariesAttendanceProjectionDto
 
   RecordBoundariesAttendanceProjectionDto._();
 
-  factory RecordBoundariesAttendanceProjectionDto([
-    void updates(RecordBoundariesAttendanceProjectionDtoBuilder b),
-  ]) = _$RecordBoundariesAttendanceProjectionDto;
+  factory RecordBoundariesAttendanceProjectionDto(
+          [void updates(RecordBoundariesAttendanceProjectionDtoBuilder b)]) =
+      _$RecordBoundariesAttendanceProjectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesAttendanceProjectionDtoBuilder b) => b;
@@ -168,7 +166,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesAttendanceProjectionDto,
-    _$RecordBoundariesAttendanceProjectionDto,
+    _$RecordBoundariesAttendanceProjectionDto
   ];
 
   @override
@@ -223,8 +221,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
     yield serializers.serialize(
       object.exclusionBasis,
       specifiedType: const FullType(
-        RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum,
-      ),
+          RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum),
     );
     yield r'attendanceRate';
     yield serializers.serialize(
@@ -241,16 +238,14 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
     yield r'rateState';
     yield serializers.serialize(
       object.rateState,
-      specifiedType: const FullType(
-        RecordBoundariesAttendanceProjectionDtoRateStateEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundariesAttendanceProjectionDtoRateStateEnum),
     );
     yield r'rateBasis';
     yield serializers.serialize(
       object.rateBasis,
-      specifiedType: const FullType(
-        RecordBoundariesAttendanceProjectionDtoRateBasisEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundariesAttendanceProjectionDtoRateBasisEnum),
     );
     yield r'period';
     yield serializers.serialize(
@@ -268,22 +263,19 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
         : serializers.serialize(
             object.policyVersion,
             specifiedType: const FullType.nullable(
-              RecordBoundariesAttendancePolicyVersionDto,
-            ),
+                RecordBoundariesAttendancePolicyVersionDto),
           );
     yield r'policyState';
     yield serializers.serialize(
       object.policyState,
       specifiedType: const FullType(
-        RecordBoundariesAttendanceProjectionDtoPolicyStateEnum,
-      ),
+          RecordBoundariesAttendanceProjectionDtoPolicyStateEnum),
     );
     yield r'completeness';
     yield serializers.serialize(
       object.completeness,
       specifiedType: const FullType(
-        RecordBoundariesAttendanceProjectionDtoCompletenessEnum,
-      ),
+          RecordBoundariesAttendanceProjectionDtoCompletenessEnum),
     );
     yield r'incompleteReasons';
     yield serializers.serialize(
@@ -294,50 +286,43 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
     yield serializers.serialize(
       object.sessionAggregation,
       specifiedType: const FullType(
-        RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum,
-      ),
+          RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum),
     );
     yield r'unmarkedTreatment';
     yield serializers.serialize(
       object.unmarkedTreatment,
       specifiedType: const FullType(
-        RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum,
-      ),
+          RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum),
     );
     yield r'excusedTreatment';
     yield serializers.serialize(
       object.excusedTreatment,
       specifiedType: const FullType(
-        RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum,
-      ),
+          RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum),
     );
     yield r'excusedAppliedBasis';
     yield serializers.serialize(
       object.excusedAppliedBasis,
       specifiedType: const FullType(
-        RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum,
-      ),
+          RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum),
     );
     yield r'weightedCredit';
     yield serializers.serialize(
       object.weightedCredit,
       specifiedType: const FullType(
-        RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum,
-      ),
+          RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum),
     );
     yield r'accommodation';
     yield serializers.serialize(
       object.accommodation,
       specifiedType: const FullType(
-        RecordBoundariesAttendanceProjectionDtoAccommodationEnum,
-      ),
+          RecordBoundariesAttendanceProjectionDtoAccommodationEnum),
     );
     yield r'decisionUse';
     yield serializers.serialize(
       object.decisionUse,
       specifiedType: const FullType(
-        RecordBoundariesAttendanceProjectionDtoDecisionUseEnum,
-      ),
+          RecordBoundariesAttendanceProjectionDtoDecisionUseEnum),
     );
   }
 
@@ -347,11 +332,9 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
     RecordBoundariesAttendanceProjectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -426,8 +409,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum,
-            ),
+                RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum),
           ) as RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum;
           result.exclusionBasis = valueDes;
           break;
@@ -450,8 +432,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoRateStateEnum,
-            ),
+                RecordBoundariesAttendanceProjectionDtoRateStateEnum),
           ) as RecordBoundariesAttendanceProjectionDtoRateStateEnum;
           result.rateState = valueDes;
           break;
@@ -459,8 +440,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoRateBasisEnum,
-            ),
+                RecordBoundariesAttendanceProjectionDtoRateBasisEnum),
           ) as RecordBoundariesAttendanceProjectionDtoRateBasisEnum;
           result.rateBasis = valueDes;
           break;
@@ -482,8 +462,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              RecordBoundariesAttendancePolicyVersionDto,
-            ),
+                RecordBoundariesAttendancePolicyVersionDto),
           ) as RecordBoundariesAttendancePolicyVersionDto?;
           if (valueDes == null) continue;
           result.policyVersion.replace(valueDes);
@@ -492,8 +471,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoPolicyStateEnum,
-            ),
+                RecordBoundariesAttendanceProjectionDtoPolicyStateEnum),
           ) as RecordBoundariesAttendanceProjectionDtoPolicyStateEnum;
           result.policyState = valueDes;
           break;
@@ -501,8 +479,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoCompletenessEnum,
-            ),
+                RecordBoundariesAttendanceProjectionDtoCompletenessEnum),
           ) as RecordBoundariesAttendanceProjectionDtoCompletenessEnum;
           result.completeness = valueDes;
           break;
@@ -517,8 +494,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum,
-            ),
+                RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum),
           ) as RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum;
           result.sessionAggregation = valueDes;
           break;
@@ -526,8 +502,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum,
-            ),
+                RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum),
           ) as RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum;
           result.unmarkedTreatment = valueDes;
           break;
@@ -535,8 +510,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum,
-            ),
+                RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum),
           ) as RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum;
           result.excusedTreatment = valueDes;
           break;
@@ -544,8 +518,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum,
-            ),
+                RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum),
           ) as RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum;
           result.excusedAppliedBasis = valueDes;
           break;
@@ -553,8 +526,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum,
-            ),
+                RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum),
           ) as RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum;
           result.weightedCredit = valueDes;
           break;
@@ -562,8 +534,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoAccommodationEnum,
-            ),
+                RecordBoundariesAttendanceProjectionDtoAccommodationEnum),
           ) as RecordBoundariesAttendanceProjectionDtoAccommodationEnum;
           result.accommodation = valueDes;
           break;
@@ -571,8 +542,7 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoDecisionUseEnum,
-            ),
+                RecordBoundariesAttendanceProjectionDtoDecisionUseEnum),
           ) as RecordBoundariesAttendanceProjectionDtoDecisionUseEnum;
           result.decisionUse = valueDes;
           break;
@@ -609,22 +579,22 @@ class RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'UNMARKED')
   static const RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum
-  UNMARKED =
+      UNMARKED =
       _$recordBoundariesAttendanceProjectionDtoExclusionBasisEnum_UNMARKED;
 
   static Serializer<RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum>
-  get serializer =>
-      _$recordBoundariesAttendanceProjectionDtoExclusionBasisEnumSerializer;
+      get serializer =>
+          _$recordBoundariesAttendanceProjectionDtoExclusionBasisEnumSerializer;
 
   const RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum>
-  get values =>
-      _$recordBoundariesAttendanceProjectionDtoExclusionBasisEnumValues;
+      get values =>
+          _$recordBoundariesAttendanceProjectionDtoExclusionBasisEnumValues;
   static RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum valueOf(
-    String name,
-  ) => _$recordBoundariesAttendanceProjectionDtoExclusionBasisEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesAttendanceProjectionDtoExclusionBasisEnumValueOf(name);
 }
 
 class RecordBoundariesAttendanceProjectionDtoRateStateEnum extends EnumClass {
@@ -633,45 +603,47 @@ class RecordBoundariesAttendanceProjectionDtoRateStateEnum extends EnumClass {
       _$recordBoundariesAttendanceProjectionDtoRateStateEnum_COMPUTED;
   @BuiltValueEnumConst(wireName: r'NO_MARKED_ENTRIES')
   static const RecordBoundariesAttendanceProjectionDtoRateStateEnum
-  NO_MARKED_ENTRIES =
+      NO_MARKED_ENTRIES =
       _$recordBoundariesAttendanceProjectionDtoRateStateEnum_NO_MARKED_ENTRIES;
   @BuiltValueEnumConst(wireName: r'POLICY_UNPUBLISHED')
   static const RecordBoundariesAttendanceProjectionDtoRateStateEnum
-  POLICY_UNPUBLISHED =
+      POLICY_UNPUBLISHED =
       _$recordBoundariesAttendanceProjectionDtoRateStateEnum_POLICY_UNPUBLISHED;
 
   static Serializer<RecordBoundariesAttendanceProjectionDtoRateStateEnum>
-  get serializer =>
-      _$recordBoundariesAttendanceProjectionDtoRateStateEnumSerializer;
+      get serializer =>
+          _$recordBoundariesAttendanceProjectionDtoRateStateEnumSerializer;
 
   const RecordBoundariesAttendanceProjectionDtoRateStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesAttendanceProjectionDtoRateStateEnum>
-  get values => _$recordBoundariesAttendanceProjectionDtoRateStateEnumValues;
+      get values =>
+          _$recordBoundariesAttendanceProjectionDtoRateStateEnumValues;
   static RecordBoundariesAttendanceProjectionDtoRateStateEnum valueOf(
-    String name,
-  ) => _$recordBoundariesAttendanceProjectionDtoRateStateEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesAttendanceProjectionDtoRateStateEnumValueOf(name);
 }
 
 class RecordBoundariesAttendanceProjectionDtoRateBasisEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'PRESENT_OVER_COUNTED_MARKS')
   static const RecordBoundariesAttendanceProjectionDtoRateBasisEnum
-  PRESENT_OVER_COUNTED_MARKS =
+      PRESENT_OVER_COUNTED_MARKS =
       _$recordBoundariesAttendanceProjectionDtoRateBasisEnum_PRESENT_OVER_COUNTED_MARKS;
 
   static Serializer<RecordBoundariesAttendanceProjectionDtoRateBasisEnum>
-  get serializer =>
-      _$recordBoundariesAttendanceProjectionDtoRateBasisEnumSerializer;
+      get serializer =>
+          _$recordBoundariesAttendanceProjectionDtoRateBasisEnumSerializer;
 
   const RecordBoundariesAttendanceProjectionDtoRateBasisEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesAttendanceProjectionDtoRateBasisEnum>
-  get values => _$recordBoundariesAttendanceProjectionDtoRateBasisEnumValues;
+      get values =>
+          _$recordBoundariesAttendanceProjectionDtoRateBasisEnumValues;
   static RecordBoundariesAttendanceProjectionDtoRateBasisEnum valueOf(
-    String name,
-  ) => _$recordBoundariesAttendanceProjectionDtoRateBasisEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesAttendanceProjectionDtoRateBasisEnumValueOf(name);
 }
 
 class RecordBoundariesAttendanceProjectionDtoPolicyStateEnum extends EnumClass {
@@ -680,201 +652,196 @@ class RecordBoundariesAttendanceProjectionDtoPolicyStateEnum extends EnumClass {
       _$recordBoundariesAttendanceProjectionDtoPolicyStateEnum_BOUND;
   @BuiltValueEnumConst(wireName: r'POLICY_UNPUBLISHED')
   static const RecordBoundariesAttendanceProjectionDtoPolicyStateEnum
-  POLICY_UNPUBLISHED =
+      POLICY_UNPUBLISHED =
       _$recordBoundariesAttendanceProjectionDtoPolicyStateEnum_POLICY_UNPUBLISHED;
   @BuiltValueEnumConst(wireName: r'POLICY_SCOPE_UNRESOLVED')
   static const RecordBoundariesAttendanceProjectionDtoPolicyStateEnum
-  POLICY_SCOPE_UNRESOLVED =
+      POLICY_SCOPE_UNRESOLVED =
       _$recordBoundariesAttendanceProjectionDtoPolicyStateEnum_POLICY_SCOPE_UNRESOLVED;
 
   static Serializer<RecordBoundariesAttendanceProjectionDtoPolicyStateEnum>
-  get serializer =>
-      _$recordBoundariesAttendanceProjectionDtoPolicyStateEnumSerializer;
+      get serializer =>
+          _$recordBoundariesAttendanceProjectionDtoPolicyStateEnumSerializer;
 
   const RecordBoundariesAttendanceProjectionDtoPolicyStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesAttendanceProjectionDtoPolicyStateEnum>
-  get values => _$recordBoundariesAttendanceProjectionDtoPolicyStateEnumValues;
+      get values =>
+          _$recordBoundariesAttendanceProjectionDtoPolicyStateEnumValues;
   static RecordBoundariesAttendanceProjectionDtoPolicyStateEnum valueOf(
-    String name,
-  ) => _$recordBoundariesAttendanceProjectionDtoPolicyStateEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesAttendanceProjectionDtoPolicyStateEnumValueOf(name);
 }
 
 class RecordBoundariesAttendanceProjectionDtoCompletenessEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'COMPLETE')
   static const RecordBoundariesAttendanceProjectionDtoCompletenessEnum
-  COMPLETE = _$recordBoundariesAttendanceProjectionDtoCompletenessEnum_COMPLETE;
+      COMPLETE =
+      _$recordBoundariesAttendanceProjectionDtoCompletenessEnum_COMPLETE;
   @BuiltValueEnumConst(wireName: r'INCOMPLETE')
   static const RecordBoundariesAttendanceProjectionDtoCompletenessEnum
-  INCOMPLETE =
+      INCOMPLETE =
       _$recordBoundariesAttendanceProjectionDtoCompletenessEnum_INCOMPLETE;
 
   static Serializer<RecordBoundariesAttendanceProjectionDtoCompletenessEnum>
-  get serializer =>
-      _$recordBoundariesAttendanceProjectionDtoCompletenessEnumSerializer;
+      get serializer =>
+          _$recordBoundariesAttendanceProjectionDtoCompletenessEnumSerializer;
 
   const RecordBoundariesAttendanceProjectionDtoCompletenessEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesAttendanceProjectionDtoCompletenessEnum>
-  get values => _$recordBoundariesAttendanceProjectionDtoCompletenessEnumValues;
+      get values =>
+          _$recordBoundariesAttendanceProjectionDtoCompletenessEnumValues;
   static RecordBoundariesAttendanceProjectionDtoCompletenessEnum valueOf(
-    String name,
-  ) => _$recordBoundariesAttendanceProjectionDtoCompletenessEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesAttendanceProjectionDtoCompletenessEnumValueOf(name);
 }
 
 class RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'PER_LEARNER_SESSION_MARK')
   static const RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum
-  PER_LEARNER_SESSION_MARK =
+      PER_LEARNER_SESSION_MARK =
       _$recordBoundariesAttendanceProjectionDtoSessionAggregationEnum_PER_LEARNER_SESSION_MARK;
 
   static Serializer<
-    RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum
-  >
-  get serializer =>
-      _$recordBoundariesAttendanceProjectionDtoSessionAggregationEnumSerializer;
+          RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum>
+      get serializer =>
+          _$recordBoundariesAttendanceProjectionDtoSessionAggregationEnumSerializer;
 
   const RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum>
-  get values =>
-      _$recordBoundariesAttendanceProjectionDtoSessionAggregationEnumValues;
+      get values =>
+          _$recordBoundariesAttendanceProjectionDtoSessionAggregationEnumValues;
   static RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum valueOf(
-    String name,
-  ) => _$recordBoundariesAttendanceProjectionDtoSessionAggregationEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$recordBoundariesAttendanceProjectionDtoSessionAggregationEnumValueOf(
+          name);
 }
 
 class RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'EXCLUDED_NOT_ABSENT')
   static const RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum
-  EXCLUDED_NOT_ABSENT =
+      EXCLUDED_NOT_ABSENT =
       _$recordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum_EXCLUDED_NOT_ABSENT;
 
   static Serializer<
-    RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum
-  >
-  get serializer =>
-      _$recordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnumSerializer;
+          RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum>
+      get serializer =>
+          _$recordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnumSerializer;
 
   const RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum>
-  get values =>
-      _$recordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnumValues;
+      get values =>
+          _$recordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnumValues;
   static RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum valueOf(
-    String name,
-  ) => _$recordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$recordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnumValueOf(
+          name);
 }
 
 class RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'POLICY_UNDEFINED')
   static const RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum
-  POLICY_UNDEFINED =
+      POLICY_UNDEFINED =
       _$recordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum_POLICY_UNDEFINED;
 
   static Serializer<RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum>
-  get serializer =>
-      _$recordBoundariesAttendanceProjectionDtoExcusedTreatmentEnumSerializer;
+      get serializer =>
+          _$recordBoundariesAttendanceProjectionDtoExcusedTreatmentEnumSerializer;
 
   const RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum>
-  get values =>
-      _$recordBoundariesAttendanceProjectionDtoExcusedTreatmentEnumValues;
+      get values =>
+          _$recordBoundariesAttendanceProjectionDtoExcusedTreatmentEnumValues;
   static RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum valueOf(
-    String name,
-  ) => _$recordBoundariesAttendanceProjectionDtoExcusedTreatmentEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$recordBoundariesAttendanceProjectionDtoExcusedTreatmentEnumValueOf(
+          name);
 }
 
 class RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'COUNTED_IN_DENOMINATOR_NOT_NUMERATOR')
   static const RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum
-  COUNTED_IN_DENOMINATOR_NOT_NUMERATOR =
+      COUNTED_IN_DENOMINATOR_NOT_NUMERATOR =
       _$recordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum_COUNTED_IN_DENOMINATOR_NOT_NUMERATOR;
 
   static Serializer<
-    RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum
-  >
-  get serializer =>
-      _$recordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnumSerializer;
+          RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum>
+      get serializer =>
+          _$recordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnumSerializer;
 
   const RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<
-    RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum
-  >
-  get values =>
-      _$recordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnumValues;
+          RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum>
+      get values =>
+          _$recordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnumValues;
   static RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum valueOf(
-    String name,
-  ) => _$recordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$recordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnumValueOf(
+          name);
 }
 
 class RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'UNAVAILABLE')
   static const RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum
-  UNAVAILABLE =
+      UNAVAILABLE =
       _$recordBoundariesAttendanceProjectionDtoWeightedCreditEnum_UNAVAILABLE;
 
   static Serializer<RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum>
-  get serializer =>
-      _$recordBoundariesAttendanceProjectionDtoWeightedCreditEnumSerializer;
+      get serializer =>
+          _$recordBoundariesAttendanceProjectionDtoWeightedCreditEnumSerializer;
 
   const RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum>
-  get values =>
-      _$recordBoundariesAttendanceProjectionDtoWeightedCreditEnumValues;
+      get values =>
+          _$recordBoundariesAttendanceProjectionDtoWeightedCreditEnumValues;
   static RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum valueOf(
-    String name,
-  ) => _$recordBoundariesAttendanceProjectionDtoWeightedCreditEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesAttendanceProjectionDtoWeightedCreditEnumValueOf(name);
 }
 
 class RecordBoundariesAttendanceProjectionDtoAccommodationEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'UNAVAILABLE')
   static const RecordBoundariesAttendanceProjectionDtoAccommodationEnum
-  UNAVAILABLE =
+      UNAVAILABLE =
       _$recordBoundariesAttendanceProjectionDtoAccommodationEnum_UNAVAILABLE;
 
   static Serializer<RecordBoundariesAttendanceProjectionDtoAccommodationEnum>
-  get serializer =>
-      _$recordBoundariesAttendanceProjectionDtoAccommodationEnumSerializer;
+      get serializer =>
+          _$recordBoundariesAttendanceProjectionDtoAccommodationEnumSerializer;
 
   const RecordBoundariesAttendanceProjectionDtoAccommodationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesAttendanceProjectionDtoAccommodationEnum>
-  get values =>
-      _$recordBoundariesAttendanceProjectionDtoAccommodationEnumValues;
+      get values =>
+          _$recordBoundariesAttendanceProjectionDtoAccommodationEnumValues;
   static RecordBoundariesAttendanceProjectionDtoAccommodationEnum valueOf(
-    String name,
-  ) => _$recordBoundariesAttendanceProjectionDtoAccommodationEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesAttendanceProjectionDtoAccommodationEnumValueOf(name);
 }
 
 class RecordBoundariesAttendanceProjectionDtoDecisionUseEnum extends EnumClass {
@@ -884,15 +851,16 @@ class RecordBoundariesAttendanceProjectionDtoDecisionUseEnum extends EnumClass {
       _$recordBoundariesAttendanceProjectionDtoDecisionUseEnum_NONE;
 
   static Serializer<RecordBoundariesAttendanceProjectionDtoDecisionUseEnum>
-  get serializer =>
-      _$recordBoundariesAttendanceProjectionDtoDecisionUseEnumSerializer;
+      get serializer =>
+          _$recordBoundariesAttendanceProjectionDtoDecisionUseEnumSerializer;
 
   const RecordBoundariesAttendanceProjectionDtoDecisionUseEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesAttendanceProjectionDtoDecisionUseEnum>
-  get values => _$recordBoundariesAttendanceProjectionDtoDecisionUseEnumValues;
+      get values =>
+          _$recordBoundariesAttendanceProjectionDtoDecisionUseEnumValues;
   static RecordBoundariesAttendanceProjectionDtoDecisionUseEnum valueOf(
-    String name,
-  ) => _$recordBoundariesAttendanceProjectionDtoDecisionUseEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesAttendanceProjectionDtoDecisionUseEnumValueOf(name);
 }

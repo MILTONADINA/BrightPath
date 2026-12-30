@@ -15,7 +15,10 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { AssetJourneyIntentDto, AssetJourneyPageQueryDto } from './asj-common.dto';
+import {
+  AssetJourneyIntentDto,
+  AssetJourneyPageQueryDto,
+} from './asj-common.dto';
 import {
   ASSET_REPORT_FIELD_ALLOWLIST,
   ASSET_REPORT_MAX_FIELDS,
@@ -24,7 +27,10 @@ import {
 
 /** FR-010: report filters; every list is keyset-paged at most 100. */
 export class AssetJourneyReportQueryDto extends AssetJourneyPageQueryDto {
-  @ApiPropertyOptional({ format: 'date-time', description: 'As-of instant (default now)' })
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'As-of instant (default now)',
+  })
   @IsOptional()
   @IsDateString()
   asOf?: string;

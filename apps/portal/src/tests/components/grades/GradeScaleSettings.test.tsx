@@ -1,50 +1,67 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+const h = vi.hoisted(() => ({
+  profile: { id: 'u1', tenant_id: 't1', school_id: 's1' } as { id: string; tenant_id: string; school_id?: string },
+  save: vi.fn(),
+  toastError: vi.fn(),
+  toastSuccess: vi.fn(),
+}));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: h.profile }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/api/grades', () => ({
-  saveGradeScaleSettings: vi.fn()
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
+vi.mock('@/lib/api/grades', () => ({ saveGradeScaleSettings: h.save }));
+vi.mock('sonner', () => ({ toast: { error: h.toastError, success: h.toastSuccess } }));
 
 import { GradeScaleSettings } from '@/components/grades/GradeScaleSettings';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const bodyRows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
 
 describe('GradeScaleSettings', () => {
-  it('renders GradeScaleSettings without crashing', () => {
-    const { container } = wrap(<GradeScaleSettings />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    h.profile = { id: 'u1', tenant_id: 't1', school_id: 's1' };
+    h.save.mockReset();
+    h.toastError.mockReset();
+    h.toastSuccess.mockReset();
+  });
+
+  it('shows the configuration heading and one editable row per grade band', () => {
+    render(<GradeScaleSettings />);
+    expect(screen.getByText('Grading Scale Configuration')).toBeInTheDocument();
+    expect(bodyRows()).toHaveLength(12);
+    expect(screen.getByDisplayValue('Excellent')).toBeInTheDocument();
+  });
+
+  it('adds a blank row on "Add Grade"', () => {
+    render(<GradeScaleSettings />);
+    fireEvent.click(screen.getByRole('button', { name: /Add Grade/ }));
+    expect(bodyRows()).toHaveLength(13);
+  });
+
+  it('saves the edited scale mapped to the API field names and confirms success', async () => {
+    h.save.mockResolvedValue(undefined);
+    render(<GradeScaleSettings />);
+    fireEvent.change(screen.getByDisplayValue('Excellent'), { target: { value: 'Outstanding' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+    await waitFor(() => expect(h.toastSuccess).toHaveBeenCalledWith('Grade scale saved successfully'));
+    const payload = h.save.mock.calls[0][0];
+    expect(payload).toHaveLength(12);
+    expect(payload[0]).toEqual({ grade: 'A', min_score: 80, max_score: 100, points: 12, description: 'Outstanding', is_active: true });
+  });
+
+  it('reports a failed save with an error toast', async () => {
+    h.save.mockRejectedValue(new Error('denied'));
+    render(<GradeScaleSettings />);
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+    await waitFor(() => expect(h.toastError).toHaveBeenCalledWith('Failed to save grade scale'));
+    expect(h.toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it('refuses to save without school context and never calls the API', () => {
+    h.profile = { id: 'u1', tenant_id: 't1' };
+    render(<GradeScaleSettings />);
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+    expect(h.toastError).toHaveBeenCalledWith('School information not found');
+    expect(h.save).not.toHaveBeenCalled();
   });
 });

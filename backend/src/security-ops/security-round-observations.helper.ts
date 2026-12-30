@@ -6,7 +6,10 @@ import {
   parseRoundCompletionRule,
   projectRoundObservation,
 } from '../common/graph-security-operations-policy-helper';
-import { securityRecordNotFound, type SecurityActor } from './security-operations.helper';
+import {
+  securityRecordNotFound,
+  type SecurityActor,
+} from './security-operations.helper';
 
 /**
  * Round assignment and observation helpers (FR-010..FR-012). The officer is
@@ -56,7 +59,7 @@ export async function requireOwnRoundAssignment(
   const own = await prisma.security_round_assignments.findFirst({
     where: { ...scope, round_id: roundId, officer_id: actor.userId },
   });
-  if (own) return own as RoundAssignmentRow;
+  if (own) return own;
   const other = await prisma.security_round_assignments.findFirst({
     where: { ...scope, round_id: roundId },
     select: { id: true },

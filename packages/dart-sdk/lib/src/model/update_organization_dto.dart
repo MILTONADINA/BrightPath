@@ -66,9 +66,8 @@ abstract class UpdateOrganizationDto
 
   UpdateOrganizationDto._();
 
-  factory UpdateOrganizationDto([
-    void updates(UpdateOrganizationDtoBuilder b),
-  ]) = _$UpdateOrganizationDto;
+  factory UpdateOrganizationDto(
+      [void updates(UpdateOrganizationDtoBuilder b)]) = _$UpdateOrganizationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateOrganizationDtoBuilder b) => b;
@@ -83,7 +82,7 @@ class _$UpdateOrganizationDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateOrganizationDto,
-    _$UpdateOrganizationDto,
+    _$UpdateOrganizationDto
   ];
 
   @override
@@ -172,11 +171,9 @@ class _$UpdateOrganizationDtoSerializer
     UpdateOrganizationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

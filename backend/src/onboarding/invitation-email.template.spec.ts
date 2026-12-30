@@ -43,4 +43,45 @@ describe('buildInvitationEmailHtml', () => {
     expect(html).not.toContain('Temporary Password');
     expect(html).not.toContain(baseParams.tempPassword);
   });
+
+  it('IFE-36: a hostile school name renders as text, never as markup', () => {
+    const hostile = '<a href=//evil.test>x</a>\r\nBcc: victim@example.test';
+    const html = buildInvitationEmailHtml({
+      ...baseParams,
+      schoolName: hostile,
+    });
+
+    expect(html).not.toContain('<a href=//evil.test>');
+    expect(html).not.toContain('</a>\r\nBcc');
+    expect(html).toContain('&lt;a href=//evil.test&gt;x&lt;/a&gt;');
+    // Heading, body sentence and footer all carry the escaped form.
+    expect(html.split('&lt;a href=//evil.test&gt;').length - 1).toBe(3);
+  });
+
+  it('IFE-36: the invitation URL cannot break out of its href attribute', () => {
+    const html = buildInvitationEmailHtml({
+      ...baseParams,
+      invitationUrl: 'https://example.test/accept#t=a"><script>evil()</script>',
+    });
+
+    expect(html).not.toContain('"><script>evil()</script>');
+    expect(html).toContain(
+      'href="https://example.test/accept#t=a&quot;&gt;&lt;script&gt;evil()&lt;/script&gt;"',
+    );
+  });
+
+  it('IFE-36: no interpolated string value reaches the body unescaped', () => {
+    const marker = '<i>"\'&';
+    const html = buildInvitationEmailHtml({
+      schoolName: `s${marker}`,
+      displayName: `d${marker}`,
+      email: `e${marker}`,
+      role: `r${marker}`,
+      invitationUrl: `u${marker}`,
+      expiresInHours: 48,
+    });
+
+    expect(html).not.toContain(marker);
+    expect(html).not.toMatch(/<i>/);
+  });
 });

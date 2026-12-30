@@ -50,7 +50,8 @@ backend/.env.development
 backend/.env.local
 backend/.env.production
 server/.env
-# .env at root is committed with safe defaults only (no secrets)
+# Root operator configuration is local-only; use .env.example as the template.
+/.env
 # Per-developer Claude Code permissions/env. Local-only: an earlier tracked copy
 # carried a remote database connection string (INV-SEC-086). Shared settings
 # live in .claude/settings.json.
@@ -159,3 +160,7 @@ service role key.txt
 apps/portal/e2e/.accounts.local.json
 apps/portal/e2e/.accounts.local.json.*.tmp
 apps/portal/playwright-report-roles/
+
+# G6.2 checker proofs build their fixture at the repository root (some checkers resolve the repo from
+# their working directory); an interrupted proof must not leave an untracked directory behind.
+/.g62-fixture-*/

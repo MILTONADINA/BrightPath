@@ -37,9 +37,12 @@ describe('SecurityPreferencesService', () => {
       expect(result.two_factor_method).toBe('sms');
       expect(result.session_timeout_minutes).toBe(30);
       expect(prisma.user_security_preferences.findFirst).not.toHaveBeenCalled();
+      // Verdict tenancy-p5 note 4: the empty-id guard now lives in tenantOf.
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
     });
 
     it('returns defaults when no row exists', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
       prisma.user_security_preferences.findFirst.mockResolvedValue(null);
       const result = await service.getPreferences('u-1');
       expect(result.profile_visibility).toBe('school');
@@ -47,6 +50,7 @@ describe('SecurityPreferencesService', () => {
     });
 
     it('reads only the caller’s own non-deleted row', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
       prisma.user_security_preferences.findFirst.mockResolvedValue({
         two_factor_enabled: true,
         two_factor_method: 'authenticator',
@@ -56,7 +60,7 @@ describe('SecurityPreferencesService', () => {
       });
       const result = await service.getPreferences('u-1');
       expect(prisma.user_security_preferences.findFirst).toHaveBeenCalledWith({
-        where: { user_id: 'u-1', deleted_at: null },
+        where: { user_id: 'u-1', tenant_id: 't-1', deleted_at: null },
       });
       expect(result.two_factor_enabled).toBe(true);
       expect(result.two_factor_method).toBe('authenticator');
@@ -65,6 +69,37 @@ describe('SecurityPreferencesService', () => {
       expect(result.login_alerts_enabled).toBe(false);
       // Unset column falls back to its default rather than undefined.
       expect(result.security_alerts_enabled).toBe(true);
+    });
+
+    it('never reads a preference row of another tenant (cross-tenant negative)', async () => {
+      // The caller's identity is bound to t-1; a row the same identity left
+      // in t-2 must not drive t-1's view.
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      const rows = [
+        {
+          user_id: 'u-1',
+          tenant_id: 't-2',
+          deleted_at: null,
+          two_factor_enabled: true,
+        },
+      ];
+      prisma.user_security_preferences.findFirst.mockImplementation(
+        async ({ where }: { where: Record<string, unknown> }) =>
+          rows.find((row) =>
+            Object.entries(where).every(
+              ([key, value]) => (row as Record<string, unknown>)[key] === value,
+            ),
+          ) ?? null,
+      );
+      const result = await service.getPreferences('u-1');
+      expect(result.two_factor_enabled).toBe(false);
+    });
+
+    it('returns defaults without a preference read when the caller has no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      const result = await service.getPreferences('u-1');
+      expect(result.two_factor_enabled).toBe(false);
+      expect(prisma.user_security_preferences.findFirst).not.toHaveBeenCalled();
     });
   });
 

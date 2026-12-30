@@ -48,23 +48,49 @@ export async function changePurposeConsent(
   now: Date,
 ) {
   await requireFlag(deps, actor.tenantId, 'alumni.comms.enabled');
-  const audience = await deps.ports.viewerAudience(actor.tenantId, actor.userId);
-  const alumniId = await deps.ports.viewerAlumniId(actor.tenantId, actor.userId);
+  const audience = await deps.ports.viewerAudience(
+    actor.tenantId,
+    actor.userId,
+  );
+  const alumniId = await deps.ports.viewerAlumniId(
+    actor.tenantId,
+    actor.userId,
+  );
   if (!audience || !alumniId) {
-    throw new DomainException(ErrorCode.ALUMNI_RELATIONSHIP_NOT_FOUND, 'No alumni relationship');
+    throw new DomainException(
+      ErrorCode.ALUMNI_RELATIONSHIP_NOT_FOUND,
+      'No alumni relationship',
+    );
   }
   const org = audience.organization_id;
-  const digest = alumniIntentDigest('alumni.consent.change', actor, purpose, body);
-  const scope = { tenant_id: actor.tenantId, organization_id: org, alumni_id: alumniId };
+  const digest = alumniIntentDigest(
+    'alumni.consent.change',
+    actor,
+    purpose,
+    body,
+  );
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: org,
+    alumni_id: alumniId,
+  };
   const prior = replayOrRefuse(
     await deps.prisma.alumni_purpose_consents.findFirst({
       where: { ...scope, intent_id: body.intent_id },
     }),
     digest,
   );
-  if (prior) return { consent: projectConsent(prior), queued_affected: 0, replayed: true };
+  if (prior)
+    return {
+      consent: projectConsent(prior),
+      queued_affected: 0,
+      replayed: true,
+    };
 
-  if (body.granted && (body.max_per_period === undefined || body.period === undefined)) {
+  if (
+    body.granted &&
+    (body.max_per_period === undefined || body.period === undefined)
+  ) {
     throw new DomainException(
       ErrorCode.ALUMNI_CONSENT_FREQUENCY_REQUIRED,
       'A frequency cap is required for a purpose consent',
@@ -74,7 +100,10 @@ export async function changePurposeConsent(
     where: { ...scope, purpose, channel: body.channel, withdrawn_at: null },
   });
   if (!body.granted && !active) {
-    throw new DomainException(ErrorCode.ALUMNI_CONSENT_NOT_FOUND, 'No active consent to withdraw');
+    throw new DomainException(
+      ErrorCode.ALUMNI_CONSENT_NOT_FOUND,
+      'No active consent to withdraw',
+    );
   }
 
   return deps.prisma.$transaction(async (tx) => {
@@ -90,7 +119,9 @@ export async function changePurposeConsent(
         ...scope,
         purpose,
         channel: body.channel,
-        max_per_period: body.granted ? body.max_per_period! : active!.max_per_period,
+        max_per_period: body.granted
+          ? body.max_per_period!
+          : active!.max_per_period,
         period: body.granted ? body.period! : active!.period,
         receipt_id: randomUUID(),
         granted_at: now,
@@ -119,6 +150,10 @@ export async function changePurposeConsent(
       },
       { tx },
     );
-    return { consent: projectConsent(row), queued_affected: queued, replayed: false };
+    return {
+      consent: projectConsent(row),
+      queued_affected: queued,
+      replayed: false,
+    };
   });
 }

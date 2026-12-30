@@ -15,7 +15,11 @@ export class SecurityOpsLegacyVisitorLogDto {
   @ApiProperty({ description: 'Purpose of the visit' })
   purpose!: string;
 
-  @ApiProperty({ type: String, nullable: true, description: 'Person or office visited' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Person or office visited',
+  })
   visiting!: string | null;
 
   @ApiProperty({ type: String, format: 'date-time' })
@@ -24,7 +28,10 @@ export class SecurityOpsLegacyVisitorLogDto {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   check_out_time!: Date | null;
 
-  @ApiProperty({ enum: ['checked_in', 'checked_out'], description: 'Legacy status' })
+  @ApiProperty({
+    enum: ['checked_in', 'checked_out'],
+    description: 'Legacy status',
+  })
   status!: string;
 
   @ApiProperty({ type: String, format: 'date-time' })
@@ -32,21 +39,24 @@ export class SecurityOpsLegacyVisitorLogDto {
 
   @ApiProperty({
     enum: [false],
-    description: 'Always false: an entry records a staff procedure, never a clearance (FR-014)',
+    description:
+      'Always false: an entry records a staff procedure, never a clearance (FR-014)',
   })
   cleared!: false;
 
   @ApiPropertyOptional({
     type: String,
     nullable: true,
-    description: 'Present only when the entry procedure names id_document_number',
+    description:
+      'Present only when the entry procedure names id_document_number',
   })
   id_type?: string | null;
 
   @ApiPropertyOptional({
     type: String,
     nullable: true,
-    description: 'Present only when the entry procedure names id_document_number',
+    description:
+      'Present only when the entry procedure names id_document_number',
   })
   id_number?: string | null;
 

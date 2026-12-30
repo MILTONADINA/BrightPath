@@ -50,9 +50,9 @@ abstract class ActivateGradingScaleDto
 
   ActivateGradingScaleDto._();
 
-  factory ActivateGradingScaleDto([
-    void updates(ActivateGradingScaleDtoBuilder b),
-  ]) = _$ActivateGradingScaleDto;
+  factory ActivateGradingScaleDto(
+          [void updates(ActivateGradingScaleDtoBuilder b)]) =
+      _$ActivateGradingScaleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivateGradingScaleDtoBuilder b) => b;
@@ -67,7 +67,7 @@ class _$ActivateGradingScaleDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivateGradingScaleDto,
-    _$ActivateGradingScaleDto,
+    _$ActivateGradingScaleDto
   ];
 
   @override
@@ -123,11 +123,9 @@ class _$ActivateGradingScaleDtoSerializer
     ActivateGradingScaleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -188,9 +186,8 @@ class _$ActivateGradingScaleDtoSerializer
         case r'bands':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(GradingScaleBandDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(GradingScaleBandDto)]),
           ) as BuiltList<GradingScaleBandDto>;
           result.bands.replace(valueDes);
           break;

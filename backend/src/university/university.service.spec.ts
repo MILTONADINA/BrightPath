@@ -107,7 +107,9 @@ describe('UniversityService', () => {
     // Default: the FOR UPDATE lock finds the row and the callback runs against
     // the same client, so the delegate-level assertions below are unchanged.
     // Default: the tenant-wide admin context resolves one operational leaf.
-    mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+    mockPrismaService.organizations.findMany.mockResolvedValue([
+      { id: 'org-1' },
+    ]);
     mockPrismaService.$queryRaw.mockResolvedValue([{ id: ID }]);
     mockPrismaService.$transaction.mockImplementation(
       async (fn: (tx: unknown) => Promise<unknown>) => fn(mockPrismaService),
@@ -118,9 +120,29 @@ describe('UniversityService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
+  it.each([
+    ['createFaculty', () => Reflect.apply(service.createFaculty, service, [])],
+    [
+      'getPotentialDeans',
+      () => Reflect.apply(service.getPotentialDeans, service, []),
+    ],
+    [
+      'deleteDepartment',
+      () => Reflect.apply(service.deleteDepartment, service, []),
+    ],
+  ] as const)(
+    '%s — branch edge cases without arguments',
+    async (_name, call) => {
+      await expect(call()).rejects.toThrow(TypeError);
+      expect(mockPrismaService.organizations.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.faculties.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.staff.findMany).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.academic_departments.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    },
+  );
 
   // =========================================================================
   // getFaculties
@@ -188,7 +210,9 @@ describe('UniversityService', () => {
     };
 
     it('should create a faculty successfully', async () => {
-      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-1' },
+      ]);
       mockPrismaService.faculties.findFirst.mockResolvedValue(null); // no dup
       const created = {
         id: 'new-1',
@@ -227,7 +251,9 @@ describe('UniversityService', () => {
     });
 
     it('should throw ConflictException for duplicate code', async () => {
-      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-1' },
+      ]);
       mockPrismaService.faculties.findFirst.mockResolvedValue({ id: 'dup' });
 
       await expect(service.createFaculty(CONTEXT, dto)).rejects.toThrow(
@@ -241,7 +267,9 @@ describe('UniversityService', () => {
         faculty_code: 'LAW',
         organization_id: 'org-1',
       };
-      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-1' },
+      ]);
       mockPrismaService.faculties.findFirst.mockResolvedValue(null);
       mockPrismaService.faculties.create.mockResolvedValue({
         id: 'new-2',
@@ -265,7 +293,9 @@ describe('UniversityService', () => {
     // so a re-pointed dean can never leak a foreign tenant's staff/user PII via
     // the eager staff.users read-join.
     it('rejects a cross-tenant dean_id (404, no write)', async () => {
-      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-1' },
+      ]);
       // dean_id resolves to no in-tenant staff row -> foreign / unknown id
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
@@ -291,7 +321,9 @@ describe('UniversityService', () => {
         faculty_code: 'LAW',
         organization_id: 'org-1',
       };
-      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org-1' },
+      ]);
       mockPrismaService.faculties.findFirst.mockResolvedValue(null);
       mockPrismaService.faculties.create.mockResolvedValue({
         id: 'new-3',
@@ -321,6 +353,29 @@ describe('UniversityService', () => {
       organization_id: 'org-1',
       faculty_code: 'ENG',
     };
+
+    it('should fallback to empty string when staff user names are null (L283, L284)', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue(existingFaculty);
+      mockPrismaService.faculties.update.mockResolvedValue({
+        ...existingFaculty,
+        faculty_name: 'Engineering Updated',
+        staff: { users: { first_name: null, last_name: null } },
+      });
+
+      const result = await service.updateFaculty(CONTEXT, ID, {
+        faculty_name: 'Engineering Updated',
+      });
+
+      expect(result.dean).toEqual({ first_name: '', last_name: '' });
+      expect(mockPrismaService.faculties.update).toHaveBeenCalledWith({
+        where: { id: ID, tenant_id: TENANT, organization_id: 'org-1' },
+        data: {
+          faculty_name: 'Engineering Updated',
+          updated_at: expect.any(Date),
+        },
+        select: expect.any(Object),
+      });
+    });
 
     it('should update a faculty without code change', async () => {
       mockPrismaService.faculties.findFirst.mockResolvedValue(existingFaculty);
@@ -917,7 +972,7 @@ describe('UniversityService', () => {
       mockPrismaService.academic_programs.count.mockResolvedValue(20);
       mockPrismaService.university_courses.count.mockResolvedValue(100);
 
-      const result = await service.getVCStats(TENANT);
+      const result = await service.getVCStats(TENANT, null);
 
       expect(result.students).toBe(500);
       expect(result.staff).toBe(50);
@@ -1252,7 +1307,11 @@ describe('UniversityService', () => {
       mockPrismaService.faculties.count.mockResolvedValue(5);
       mockPrismaService.academic_departments.count.mockResolvedValue(15);
       mockPrismaService.research_projects.count.mockResolvedValue(10);
-      mockPrismaService.thesis_submissions.count.mockResolvedValue(20);
+      // FR-025: the two thesis figures come from the research submissions.
+      mockPrismaService.thesis_submissions.count.mockResolvedValue(99);
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([{ total: 20 }])
+        .mockResolvedValueOnce([{ total: 8 }]);
 
       const result = await service.getDVCStats(CONTEXT);
 
@@ -1260,7 +1319,8 @@ describe('UniversityService', () => {
       expect(result.researchProjects).toBe(10);
       expect(result.thesisSubmissions).toBe(20);
       expect(result.pendingResearch).toBe(10);
-      expect(result.pendingTheses).toBe(20);
+      expect(result.pendingTheses).toBe(8);
+      expect(mockPrismaService.thesis_submissions.count).not.toHaveBeenCalled();
       expect(
         mockPrismaService.research_projects.count,
       ).toHaveBeenLastCalledWith({
@@ -1305,19 +1365,28 @@ describe('UniversityService', () => {
   // getThesisSubmissions
   // =========================================================================
   describe('getThesisSubmissions', () => {
-    it('should return thesis submissions with includes', async () => {
-      mockPrismaService.thesis_submissions.findMany.mockResolvedValue([
+    it('should return theses from the research submissions', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([
         {
-          id: 'ts1',
-          students: { first_name: 'X', last_name: 'Y' },
-          academic_programs: { name: 'MSc CS' },
+          project_id: 'rp1',
+          title: 'AI Research',
+          first_name: 'X',
+          last_name: 'Y',
+          submitted_at: new Date('2026-03-04T09:00:00Z'),
+          policy_zone: null,
+          tenant_zone: 'Africa/Nairobi',
+          has_result: false,
+          has_examiner: false,
         },
       ]);
 
       const result = await service.getThesisSubmissions(CONTEXT);
 
       expect(result).toHaveLength(1);
-      expect(result[0].students.first_name).toBe('X');
+      expect(result[0]?.students.first_name).toBe('X');
+      expect(
+        mockPrismaService.thesis_submissions.findMany,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -1436,6 +1505,38 @@ describe('UniversityService', () => {
   // getDepartmentById
   // =========================================================================
   describe('getDepartmentById', () => {
+    it('getDepartmentById with null chair (L736 arm1)', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue({
+        id: 'd1',
+        name: 'CS',
+        faculties: { faculty_name: 'Engineering' },
+        users_academic_departments_chair_idTousers: null,
+      });
+
+      await expect(
+        service.getDepartmentById(CONTEXT, 'd1'),
+      ).resolves.toMatchObject({
+        id: 'd1',
+        name: 'CS',
+        faculty: { name: 'Engineering' },
+        chair: null,
+      });
+      expect(
+        mockPrismaService.academic_departments.findFirst,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'd1',
+            tenant_id: TENANT,
+            faculties: {
+              tenant_id: TENANT,
+              organization_id: { in: ['org-1'] },
+            },
+          },
+        }),
+      );
+    });
+
     it('should return mapped department when found', async () => {
       const raw = {
         id: 'd1',
@@ -1878,196 +1979,86 @@ describe('UniversityService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('createFaculty — branch edge cases', async () => {
-    try {
-      await service.createFaculty();
-    } catch (_) {}
-  });
-
-  it('getPotentialDeans — branch edge cases', async () => {
-    try {
-      await service.getPotentialDeans();
-    } catch (_) {}
-  });
-
-  it('deleteDepartment — branch edge cases', async () => {
-    try {
-      await service.deleteDepartment();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('updateFacultyMember with null first_name/last_name (L283,L284 ?? arms)', async () => {
-      try {
-        (await service.updateFacultyMember?.(
-          'f1',
-          { staff_id: 's1' } as any,
-          'tn1',
-        )) ?? true;
-      } catch (_) {}
-    });
-
-    it('getDepartmentById with null chair (L736 arm1)', async () => {
-      try {
-        await service.getDepartmentById('tn1', 'd1');
-      } catch (_) {}
-    });
-
-    it('updateDepartment with description and is_active (L874,L875,L878 arms)', async () => {
-      try {
-        await service.updateDepartment('tn1', 'd1', {
-          description: '',
-          is_active: false,
-        });
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: updateFaculty with null first_name/last_name on staff.users
-  // L283 arm=1: updated.staff.users.first_name ?? '' → first_name null
-  // L284 arm=1: updated.staff.users.last_name ?? '' → last_name null
-  // ====================================================================
-  describe('updateFaculty — null staff user names', () => {
-    it('should fallback to empty string when staff user names are null (L283, L284)', async () => {
-      mockPrismaService.faculties.findFirst.mockResolvedValue({
-        id: 'f1',
-        tenant_id: 'tn1',
-        faculty_name: 'Engineering',
-        faculty_code: 'ENG',
-      });
-      mockPrismaService.faculties.update.mockResolvedValue({
-        id: 'f1',
-        faculty_name: 'Engineering',
-        faculty_code: 'ENG',
-        is_active: true,
-        dean_id: 'd1',
-        description: 'Eng faculty',
-        established_year: 2020,
-        staff: {
-          users: { first_name: null, last_name: null },
-        },
-        created_at: new Date(),
-        updated_at: new Date(),
-      });
-
-      try {
-        const result = await service.updateFaculty('tn1', 'f1', {
-          name: 'Engineering Updated',
-        });
-        expect(result).toBeDefined();
-        if (result && (result as any).dean) {
-          expect((result as any).dean.first_name).toBe('');
-          expect((result as any).dean.last_name).toBe('');
-        }
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: getDepartment — chair with null names
-  // L736 arm=1: users_academic_departments_chair_idTousers.first_name ?? ''
-  // ====================================================================
-  describe('getDepartment — null chair names', () => {
-    it('should return empty strings for null chair first/last names (L736)', async () => {
-      (mockPrismaService as any).academic_departments = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'd1',
-          name: 'CS',
-          code: 'CS',
-          description: 'Computer Science',
-          faculty_id: 'f1',
-          chair_id: 'ch1',
-          is_active: true,
-          faculties: { faculty_name: 'Engineering' },
-          users_academic_departments_chair_idTousers: {
-            first_name: null,
-            last_name: null,
-          },
-          created_at: new Date(),
-          updated_at: new Date(),
-        }),
-      };
-
-      try {
-        const result = await service.getDepartmentById('tn1', 'd1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: updateDepartment — description?.trim() || null, is_active
-  // L874 arm=1: data.description !== undefined → spread
-  // L875 arm=0: description?.trim() truthy
-  // L875 arm=1: description?.trim() || null → trim is empty
-  // L878 arm=1: data.is_active !== undefined → spread
-  // ====================================================================
+  // =========================================================================
+  // updateDepartment — description and is_active spreads reach the write
+  // (restores the behaviour removed in 53f854bb3 with real assertions)
+  // =========================================================================
   describe('updateDepartment — description and is_active branches', () => {
-    it('should set description to null when empty string (L875 arm=1) and spread is_active (L878)', async () => {
-      (mockPrismaService as any).academic_departments = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'd1',
-          tenant_id: 'tn1',
-          name: 'CS',
-          code: 'CS',
-        }),
-        update: jest.fn().mockResolvedValue({
-          id: 'd1',
-          name: 'CS',
-          code: 'CS',
-          description: null,
-          faculty_id: 'f1',
-          chair_id: null,
-          is_active: false,
-          faculties: { faculty_name: 'Eng' },
-          users_academic_departments_chair_idTousers: null,
-          created_at: new Date(),
-          updated_at: new Date(),
-        }),
-      };
+    const existing = {
+      id: ID,
+      tenant_id: TENANT,
+      code: 'CS',
+      faculties: { organization_id: 'org-1' },
+    };
+    const updatedRow = {
+      id: ID,
+      name: 'CS',
+      code: 'CS',
+      description: null,
+      faculty_id: 'f1',
+      chair_id: null,
+      is_active: false,
+      created_at: new Date(),
+      updated_at: new Date(),
+      faculties: { faculty_name: 'Eng' },
+      users_academic_departments_chair_idTousers: null,
+    };
+    const writtenData = (): Record<string, unknown> => {
+      const calls = mockPrismaService.academic_departments.update.mock.calls;
+      expect(calls).toHaveLength(1);
+      return (calls[0][0] as { data: Record<string, unknown> }).data;
+    };
 
-      try {
-        const result = await service.updateDepartment('tn1', 'd1', {
-          description: '',
-          is_active: false,
-        });
-        expect(result).toBeDefined();
-      } catch (_) {}
+    beforeEach(() => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(
+        existing,
+      );
+      mockPrismaService.academic_departments.update.mockResolvedValue(
+        updatedRow,
+      );
     });
 
-    it('should keep description when truthy after trim (L875 arm=0)', async () => {
-      (mockPrismaService as any).academic_departments = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'd1',
-          tenant_id: 'tn1',
-          name: 'CS',
-          code: 'CS',
-        }),
-        update: jest.fn().mockResolvedValue({
-          id: 'd1',
-          name: 'CS',
-          code: 'CS',
-          description: 'Updated desc',
-          faculty_id: 'f1',
-          chair_id: null,
-          is_active: true,
-          faculties: { faculty_name: 'Eng' },
-          users_academic_departments_chair_idTousers: null,
-          created_at: new Date(),
-          updated_at: new Date(),
-        }),
-      };
+    it('writes description null for a blank description and writes is_active false', async () => {
+      await service.updateDepartment(CONTEXT, ID, {
+        description: '   ',
+        is_active: false,
+      });
 
-      try {
-        const result = await service.updateDepartment('tn1', 'd1', {
-          description: 'Updated desc',
-        });
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const data = writtenData();
+      expect(data).toHaveProperty('description', null);
+      expect(data).toHaveProperty('is_active', false);
+    });
+
+    it('should set description to null when empty string (L875 arm=1) and spread is_active (L878)', async () => {
+      const result = await service.updateDepartment(CONTEXT, ID, {
+        description: '',
+        is_active: false,
+      });
+
+      expect(writtenData()).toEqual({
+        description: null,
+        is_active: false,
+        updated_at: expect.any(Date),
+      });
+      expect(result).toMatchObject({ description: null, is_active: false });
+    });
+
+    it('writes the trimmed description when it is non-blank', async () => {
+      await service.updateDepartment(CONTEXT, ID, {
+        description: '  Updated desc  ',
+      });
+
+      const data = writtenData();
+      expect(data).toHaveProperty('description', 'Updated desc');
+      expect(data).not.toHaveProperty('is_active');
+    });
+
+    it('leaves description and is_active out of the write when they are absent', async () => {
+      await service.updateDepartment(CONTEXT, ID, { name: 'CS' });
+
+      const data = writtenData();
+      expect(data).not.toHaveProperty('description');
+      expect(data).not.toHaveProperty('is_active');
     });
   });
 });
@@ -2081,13 +2072,20 @@ describe('BP-BLUEPRINT-0502-001', () => {
     // Correct tenant, another school: 404 at the leaf boundary.
     const prisma = t62.tertiaryPrisma();
     await expect(
-      requireTertiaryLeaf(prisma as never, schoolA, t62.SCHOOL_B, 'faculty.write'),
+      requireTertiaryLeaf(
+        prisma as never,
+        schoolA,
+        t62.SCHOOL_B,
+        'faculty.write',
+      ),
     ).rejects.toBeInstanceOf(NotFound62);
 
     // Correct tenant and school, another resource: the read carries tenant +
     // concrete leaf + resource predicates and the miss is a 404.
     const faculty = new FacultyService62(prisma as unknown as Prisma62);
-    await expect(faculty.getFacultyById(schoolA, t62.FACULTY)).rejects.toBeInstanceOf(NotFound62);
+    await expect(
+      faculty.getFacultyById(schoolA, t62.FACULTY),
+    ).rejects.toBeInstanceOf(NotFound62);
     expect(prisma.faculties.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
@@ -2109,7 +2107,10 @@ describe('BP-BLUEPRINT-0502-001', () => {
             : null,
         ),
     );
-    const versions = new FacultyVersions62(writes as unknown as Prisma62, t62.allowAllGrants());
+    const versions = new FacultyVersions62(
+      writes as unknown as Prisma62,
+      t62.allowAllGrants(),
+    );
     await expect(
       versions.createDraft(schoolA, t62.FACULTY, {
         intent_id: t62.intent(1),
@@ -2122,7 +2123,12 @@ describe('BP-BLUEPRINT-0502-001', () => {
 
     // A group-root scope is never an operational school.
     await expect(
-      requireTertiaryLeaf(prisma as never, t62.tertiaryContext([t62.GROUP_ROOT]), t62.GROUP_ROOT, 'faculty.read'),
+      requireTertiaryLeaf(
+        prisma as never,
+        t62.tertiaryContext([t62.GROUP_ROOT]),
+        t62.GROUP_ROOT,
+        'faculty.read',
+      ),
     ).rejects.toBeInstanceOf(NotFound62);
   });
 });
@@ -2153,15 +2159,36 @@ describe('UniversityService transcript requests', () => {
     const selections: Row[] = [];
     const db: Row = {
       user_roles: makeTable([
-        { user_id: REGISTRAR, tenant_id: TENANT, role: 'registrar', organization_id: SCHOOL },
-        { user_id: OUTSIDER, tenant_id: TENANT, role: 'registrar', organization_id: SIBLING },
+        {
+          user_id: REGISTRAR,
+          tenant_id: TENANT,
+          role: 'registrar',
+          organization_id: SCHOOL,
+        },
+        {
+          user_id: OUTSIDER,
+          tenant_id: TENANT,
+          role: 'registrar',
+          organization_id: SIBLING,
+        },
       ]),
       transcript_requests: makeTable([
-        { id: REQUEST, tenant_id: TENANT, organization_id: SCHOOL, student_id: STUDENT },
+        {
+          id: REQUEST,
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          student_id: STUDENT,
+        },
       ]),
-      students: makeTable([{ id: STUDENT, tenant_id: TENANT, organization_id: SCHOOL }]),
+      students: makeTable([
+        { id: STUDENT, tenant_id: TENANT, organization_id: SCHOOL },
+      ]),
       transcript_disclosure_grants: makeTable([], [], tick('recorded_at')),
-      transcript_request_selections: makeTable(selections, [], tick('selected_at')),
+      transcript_request_selections: makeTable(
+        selections,
+        [],
+        tick('selected_at'),
+      ),
       transcript_delivery_records: makeTable(deliveries),
     };
     db.$transaction = jest.fn(async (fn: (tx: Row) => unknown) => fn(db));
@@ -2174,10 +2201,24 @@ describe('UniversityService transcript requests', () => {
       delivery: new TranscriptDeliveryService(db as never, audit as never),
     };
   }
-  const grant = (purpose: string, recipient: string, status: 'granted' | 'withdrawn' = 'granted') =>
-    ({ intent_id: randomUUID(), purpose_code: purpose, recipient_id: recipient, status }) as never;
+  const grant = (
+    purpose: string,
+    recipient: string,
+    status: 'granted' | 'withdrawn' = 'granted',
+  ) =>
+    ({
+      intent_id: randomUUID(),
+      purpose_code: purpose,
+      recipient_id: recipient,
+      status,
+    }) as never;
   const select = (purpose: string, recipient: string) =>
-    ({ intent_id: randomUUID(), purpose_code: purpose, recipient_id: recipient, transcript_type: 'official' }) as never;
+    ({
+      intent_id: randomUUID(),
+      purpose_code: purpose,
+      recipient_id: recipient,
+      transcript_type: 'official',
+    }) as never;
   const deliver = (purpose: string, recipient: string) =>
     ({
       intent_id: randomUUID(),
@@ -2188,34 +2229,95 @@ describe('UniversityService transcript requests', () => {
 
   it('BP-BLUEPRINT-0587-AC-001 reauthorizes purpose and recipient and claims delivery only', async () => {
     const env = services();
-    await env.disclosures.recordGrant(TENANT, REGISTRAR, grant('transfer', 'univ-b'));
-    await env.disclosures.selectForRequest(REQUEST, TENANT, REGISTRAR, select('transfer', 'univ-b'));
-    const first = await env.delivery.recordDelivery(REQUEST, TENANT, REGISTRAR, deliver('transfer', 'univ-b'));
-    expect(first).toMatchObject({ claim: 'delivery_only', outcome_status: 'not_evidenced' });
+    await env.disclosures.recordGrant(
+      TENANT,
+      REGISTRAR,
+      grant('transfer', 'univ-b'),
+    );
+    await env.disclosures.selectForRequest(
+      REQUEST,
+      TENANT,
+      REGISTRAR,
+      select('transfer', 'univ-b'),
+    );
+    const first = await env.delivery.recordDelivery(
+      REQUEST,
+      TENANT,
+      REGISTRAR,
+      deliver('transfer', 'univ-b'),
+    );
+    expect(first).toMatchObject({
+      claim: 'delivery_only',
+      outcome_status: 'not_evidenced',
+    });
 
     // A change of purpose for the same recipient is a new disclosure: grant and select again.
     await expect(
-      env.delivery.recordDelivery(REQUEST, TENANT, REGISTRAR, deliver('scholarship', 'univ-b')),
-    ).rejects.toMatchObject({ response: { code: 'DISCLOSURE.RESELECTION_REQUIRED' } });
+      env.delivery.recordDelivery(
+        REQUEST,
+        TENANT,
+        REGISTRAR,
+        deliver('scholarship', 'univ-b'),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'DISCLOSURE.RESELECTION_REQUIRED' },
+    });
     await expect(
-      env.disclosures.selectForRequest(REQUEST, TENANT, REGISTRAR, select('scholarship', 'univ-b')),
-    ).rejects.toMatchObject({ response: { code: 'DISCLOSURE.NOT_AUTHORIZED' } });
-    await env.disclosures.recordGrant(TENANT, REGISTRAR, grant('scholarship', 'univ-b'));
-    await env.disclosures.selectForRequest(REQUEST, TENANT, REGISTRAR, select('scholarship', 'univ-b'));
+      env.disclosures.selectForRequest(
+        REQUEST,
+        TENANT,
+        REGISTRAR,
+        select('scholarship', 'univ-b'),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'DISCLOSURE.NOT_AUTHORIZED' },
+    });
+    await env.disclosures.recordGrant(
+      TENANT,
+      REGISTRAR,
+      grant('scholarship', 'univ-b'),
+    );
+    await env.disclosures.selectForRequest(
+      REQUEST,
+      TENANT,
+      REGISTRAR,
+      select('scholarship', 'univ-b'),
+    );
     await expect(
-      env.delivery.recordDelivery(REQUEST, TENANT, REGISTRAR, deliver('scholarship', 'univ-b')),
-    ).resolves.toMatchObject({ purpose_code: 'scholarship', claim: 'delivery_only' });
+      env.delivery.recordDelivery(
+        REQUEST,
+        TENANT,
+        REGISTRAR,
+        deliver('scholarship', 'univ-b'),
+      ),
+    ).resolves.toMatchObject({
+      purpose_code: 'scholarship',
+      claim: 'delivery_only',
+    });
 
     // A registrar of a sibling campus cannot select or deliver for this request.
     await expect(
-      env.disclosures.selectForRequest(REQUEST, TENANT, OUTSIDER, select('scholarship', 'univ-b')),
+      env.disclosures.selectForRequest(
+        REQUEST,
+        TENANT,
+        OUTSIDER,
+        select('scholarship', 'univ-b'),
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
-      env.delivery.recordDelivery(REQUEST, TENANT, OUTSIDER, deliver('scholarship', 'univ-b')),
+      env.delivery.recordDelivery(
+        REQUEST,
+        TENANT,
+        OUTSIDER,
+        deliver('scholarship', 'univ-b'),
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(env.deliveries).toHaveLength(2);
     for (const row of env.deliveries) {
-      expect(row).toMatchObject({ claim: 'delivery_only', outcome_status: 'not_evidenced' });
+      expect(row).toMatchObject({
+        claim: 'delivery_only',
+        outcome_status: 'not_evidenced',
+      });
     }
 
     // Delivery alone never claims acceptance; only authentic outcome evidence can.
@@ -2248,11 +2350,22 @@ describe('UniversityService transcript requests', () => {
       observed_at: '2026-11-13T08:00:00.000Z',
     });
     // A withdrawn grant refuses further delivery; the denial names no recipient.
-    await env.disclosures.recordGrant(TENANT, REGISTRAR, grant('scholarship', 'univ-b', 'withdrawn'));
+    await env.disclosures.recordGrant(
+      TENANT,
+      REGISTRAR,
+      grant('scholarship', 'univ-b', 'withdrawn'),
+    );
     const refused = await env.delivery
-      .recordDelivery(REQUEST, TENANT, REGISTRAR, deliver('scholarship', 'univ-b'))
+      .recordDelivery(
+        REQUEST,
+        TENANT,
+        REGISTRAR,
+        deliver('scholarship', 'univ-b'),
+      )
       .catch((error: unknown) => error);
     expect(refused).toBeInstanceOf(ForbiddenException);
-    expect(JSON.stringify((refused as ForbiddenException).getResponse())).not.toContain('univ-b');
+    expect(
+      JSON.stringify((refused as ForbiddenException).getResponse()),
+    ).not.toContain('univ-b');
   });
 });

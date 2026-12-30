@@ -68,14 +68,24 @@ const wrap = (ui: React.ReactElement) => render(
 describe('TenantsManager', () => {
   beforeEach(() => {
     tenantHookState.tenants = [];
+    tenantHookState.error = null;
     tenantHookState.deleteTenant.mutate.mockClear();
     backendPatch.mockClear();
     nav.navigate.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<TenantsManager />);
-    expect(container).toBeTruthy();
+  it('shows the Tenants header and a "No tenants" empty state when the list is empty', () => {
+    wrap(<TenantsManager />);
+    expect(screen.getByTestId('pageheader').getAttribute('title')).toBe('Tenants');
+    expect(screen.getByText('No tenants')).toBeTruthy();
+    expect(screen.queryByTestId('errorstate')).toBeNull();
+  });
+
+  it('shows the load-failure state instead of the tenant list when useTenants errors', () => {
+    tenantHookState.error = new Error('tenants offline');
+    wrap(<TenantsManager />);
+    expect(screen.getByTestId('errorstate').getAttribute('title')).toBe('Failed to load');
+    expect(screen.queryByText('No tenants')).toBeNull();
   });
 
   it('requires an exact typed name and suspends rather than hard-deleting', async () => {

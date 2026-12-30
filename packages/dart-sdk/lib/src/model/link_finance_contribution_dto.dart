@@ -57,9 +57,9 @@ abstract class LinkFinanceContributionDto
 
   LinkFinanceContributionDto._();
 
-  factory LinkFinanceContributionDto([
-    void updates(LinkFinanceContributionDtoBuilder b),
-  ]) = _$LinkFinanceContributionDto;
+  factory LinkFinanceContributionDto(
+          [void updates(LinkFinanceContributionDtoBuilder b)]) =
+      _$LinkFinanceContributionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LinkFinanceContributionDtoBuilder b) => b;
@@ -74,7 +74,7 @@ class _$LinkFinanceContributionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LinkFinanceContributionDto,
-    _$LinkFinanceContributionDto,
+    _$LinkFinanceContributionDto
   ];
 
   @override
@@ -139,11 +139,9 @@ class _$LinkFinanceContributionDtoSerializer
     LinkFinanceContributionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -16,10 +16,8 @@ part 'durable_process_file_capability_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessFileCapabilityDto
     implements
-        Built<
-          DurableProcessFileCapabilityDto,
-          DurableProcessFileCapabilityDtoBuilder
-        > {
+        Built<DurableProcessFileCapabilityDto,
+            DurableProcessFileCapabilityDtoBuilder> {
   /// One-purpose transfer URL. A credential: hold it in request-lifetime memory only; never persist, log or share it.
   @BuiltValueField(wireName: r'url')
   String get url;
@@ -30,9 +28,9 @@ abstract class DurableProcessFileCapabilityDto
 
   DurableProcessFileCapabilityDto._();
 
-  factory DurableProcessFileCapabilityDto([
-    void updates(DurableProcessFileCapabilityDtoBuilder b),
-  ]) = _$DurableProcessFileCapabilityDto;
+  factory DurableProcessFileCapabilityDto(
+          [void updates(DurableProcessFileCapabilityDtoBuilder b)]) =
+      _$DurableProcessFileCapabilityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessFileCapabilityDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$DurableProcessFileCapabilityDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessFileCapabilityDto,
-    _$DurableProcessFileCapabilityDto,
+    _$DurableProcessFileCapabilityDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$DurableProcessFileCapabilityDtoSerializer
     DurableProcessFileCapabilityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

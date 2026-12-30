@@ -20,10 +20,8 @@ part 'finance_ledger_reports_controller_generate201_response.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerReportsControllerGenerate201Response
     implements
-        Built<
-          FinanceLedgerReportsControllerGenerate201Response,
-          FinanceLedgerReportsControllerGenerate201ResponseBuilder
-        > {
+        Built<FinanceLedgerReportsControllerGenerate201Response,
+            FinanceLedgerReportsControllerGenerate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class FinanceLedgerReportsControllerGenerate201Response
 
   FinanceLedgerReportsControllerGenerate201Response._();
 
-  factory FinanceLedgerReportsControllerGenerate201Response([
-    void updates(FinanceLedgerReportsControllerGenerate201ResponseBuilder b),
-  ]) = _$FinanceLedgerReportsControllerGenerate201Response;
+  factory FinanceLedgerReportsControllerGenerate201Response(
+          [void updates(
+              FinanceLedgerReportsControllerGenerate201ResponseBuilder b)]) =
+      _$FinanceLedgerReportsControllerGenerate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceLedgerReportsControllerGenerate201ResponseBuilder b,
-  ) => b;
+          FinanceLedgerReportsControllerGenerate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceLedgerReportsControllerGenerate201Response>
-  get serializer =>
-      _$FinanceLedgerReportsControllerGenerate201ResponseSerializer();
+      get serializer =>
+          _$FinanceLedgerReportsControllerGenerate201ResponseSerializer();
 }
 
 class _$FinanceLedgerReportsControllerGenerate201ResponseSerializer
@@ -59,7 +58,7 @@ class _$FinanceLedgerReportsControllerGenerate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerReportsControllerGenerate201Response,
-    _$FinanceLedgerReportsControllerGenerate201Response,
+    _$FinanceLedgerReportsControllerGenerate201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$FinanceLedgerReportsControllerGenerate201ResponseSerializer
     FinanceLedgerReportsControllerGenerate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

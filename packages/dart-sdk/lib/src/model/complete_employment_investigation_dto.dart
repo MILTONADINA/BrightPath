@@ -15,19 +15,17 @@ part 'complete_employment_investigation_dto.g.dart';
 @BuiltValue()
 abstract class CompleteEmploymentInvestigationDto
     implements
-        Built<
-          CompleteEmploymentInvestigationDto,
-          CompleteEmploymentInvestigationDtoBuilder
-        > {
+        Built<CompleteEmploymentInvestigationDto,
+            CompleteEmploymentInvestigationDtoBuilder> {
   /// Client-generated intent id; a replay returns the same completion
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   CompleteEmploymentInvestigationDto._();
 
-  factory CompleteEmploymentInvestigationDto([
-    void updates(CompleteEmploymentInvestigationDtoBuilder b),
-  ]) = _$CompleteEmploymentInvestigationDto;
+  factory CompleteEmploymentInvestigationDto(
+          [void updates(CompleteEmploymentInvestigationDtoBuilder b)]) =
+      _$CompleteEmploymentInvestigationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CompleteEmploymentInvestigationDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$CompleteEmploymentInvestigationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CompleteEmploymentInvestigationDto,
-    _$CompleteEmploymentInvestigationDto,
+    _$CompleteEmploymentInvestigationDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$CompleteEmploymentInvestigationDtoSerializer
     CompleteEmploymentInvestigationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

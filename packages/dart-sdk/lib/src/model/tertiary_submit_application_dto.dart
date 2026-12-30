@@ -23,10 +23,8 @@ part 'tertiary_submit_application_dto.g.dart';
 @BuiltValue()
 abstract class TertiarySubmitApplicationDto
     implements
-        Built<
-          TertiarySubmitApplicationDto,
-          TertiarySubmitApplicationDtoBuilder
-        > {
+        Built<TertiarySubmitApplicationDto,
+            TertiarySubmitApplicationDtoBuilder> {
   /// School (organization) leaf
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -55,9 +53,9 @@ abstract class TertiarySubmitApplicationDto
 
   TertiarySubmitApplicationDto._();
 
-  factory TertiarySubmitApplicationDto([
-    void updates(TertiarySubmitApplicationDtoBuilder b),
-  ]) = _$TertiarySubmitApplicationDto;
+  factory TertiarySubmitApplicationDto(
+          [void updates(TertiarySubmitApplicationDtoBuilder b)]) =
+      _$TertiarySubmitApplicationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiarySubmitApplicationDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$TertiarySubmitApplicationDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiarySubmitApplicationDto,
-    _$TertiarySubmitApplicationDto,
+    _$TertiarySubmitApplicationDto
   ];
 
   @override
@@ -120,9 +118,8 @@ class _$TertiarySubmitApplicationDtoSerializer
     yield r'evidence';
     yield serializers.serialize(
       object.evidence,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryEvidenceRefDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TertiaryEvidenceRefDto)]),
     );
   }
 
@@ -132,11 +129,9 @@ class _$TertiarySubmitApplicationDtoSerializer
     TertiarySubmitApplicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -196,9 +191,8 @@ class _$TertiarySubmitApplicationDtoSerializer
         case r'evidence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryEvidenceRefDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(TertiaryEvidenceRefDto)]),
           ) as BuiltList<TertiaryEvidenceRefDto>;
           result.evidence.replace(valueDes);
           break;

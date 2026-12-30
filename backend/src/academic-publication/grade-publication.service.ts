@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DomainException, ErrorCode } from '../common/errors';
+import { refuseOnHistoryGuard } from '../common/history-guard-refusal.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AcademicActor } from './academic-publication-actor.helper';
 import { runAcademicIntentOnce } from './academic-publication-intent.helper';
@@ -17,6 +18,7 @@ import {
   assertLatest,
   loadPreparers,
   loadScopedVersion,
+  notCurrentPublication,
   versionScope,
 } from './grade-version-store.helper';
 import { loadVersionView } from './grade-version-view.helper';
@@ -147,12 +149,7 @@ export class GradePublicationService {
           },
           select: { id: true },
         });
-        if (!publication) {
-          throw new DomainException(
-            ErrorCode.GRADE_INVALID_TRANSITION,
-            'This grade is not the current publication',
-          );
-        }
+        if (!publication) throw notCurrentPublication();
         const withdrawn = await appendVersion(
           tx,
           actor,
@@ -168,7 +165,9 @@ export class GradePublicationService {
             intentId: dto.intent_id,
           },
         );
-        await tx.grade_publications.updateMany({
+        // The database guard (gate [73]) admits one complete withdrawal of a
+        // current publication; its refusal is this route's declared error.
+        const withdrawal = tx.grade_publications.updateMany({
           where: {
             ...versionScope(actor),
             id: publication.id,
@@ -181,6 +180,11 @@ export class GradePublicationService {
             withdrawal_notice: notice,
           },
         });
+        await refuseOnHistoryGuard(
+          withdrawal,
+          'grade_publications',
+          notCurrentPublication,
+        );
         await advanceGradeProjection(tx, actor, withdrawn, {
           state: 'WITHDRAWN',
           publicationId: null,

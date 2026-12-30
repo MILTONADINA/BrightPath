@@ -19,6 +19,7 @@
  * - identifiers are hashed into opaque keys; raw values are never stored.
  */
 import { createHash } from 'crypto';
+import { normalizeBudgetIdentifier } from '../session-custody/budget-identifier.helper';
 import type {
   AbuseBudgetConfig,
   BudgetDimension,
@@ -55,7 +56,7 @@ export interface BudgetVerdict {
 }
 
 export function normaliseIdentifier(value: string): string {
-  return value.normalize('NFKC').trim().toLowerCase();
+  return normalizeBudgetIdentifier(value);
 }
 
 /** Opaque key: the raw origin/principal/identifier never reaches storage. */

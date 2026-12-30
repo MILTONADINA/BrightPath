@@ -35,9 +35,9 @@ abstract class AssetMaintenancePageDto
 
   AssetMaintenancePageDto._();
 
-  factory AssetMaintenancePageDto([
-    void updates(AssetMaintenancePageDtoBuilder b),
-  ]) = _$AssetMaintenancePageDto;
+  factory AssetMaintenancePageDto(
+          [void updates(AssetMaintenancePageDtoBuilder b)]) =
+      _$AssetMaintenancePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetMaintenancePageDtoBuilder b) => b;
@@ -52,7 +52,7 @@ class _$AssetMaintenancePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetMaintenancePageDto,
-    _$AssetMaintenancePageDto,
+    _$AssetMaintenancePageDto
   ];
 
   @override
@@ -71,9 +71,8 @@ class _$AssetMaintenancePageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetMaintenanceWorkOrderDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetMaintenanceWorkOrderDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -95,11 +94,9 @@ class _$AssetMaintenancePageDtoSerializer
     AssetMaintenancePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -124,9 +121,8 @@ class _$AssetMaintenancePageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetMaintenanceWorkOrderDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetMaintenanceWorkOrderDto)]),
           ) as BuiltList<AssetMaintenanceWorkOrderDto>;
           result.items.replace(valueDes);
           break;

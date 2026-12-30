@@ -57,9 +57,9 @@ abstract class LmsAssignmentAttemptViewDto
 
   LmsAssignmentAttemptViewDto._();
 
-  factory LmsAssignmentAttemptViewDto([
-    void updates(LmsAssignmentAttemptViewDtoBuilder b),
-  ]) = _$LmsAssignmentAttemptViewDto;
+  factory LmsAssignmentAttemptViewDto(
+          [void updates(LmsAssignmentAttemptViewDtoBuilder b)]) =
+      _$LmsAssignmentAttemptViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentAttemptViewDtoBuilder b) => b;
@@ -74,7 +74,7 @@ class _$LmsAssignmentAttemptViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentAttemptViewDto,
-    _$LmsAssignmentAttemptViewDto,
+    _$LmsAssignmentAttemptViewDto
   ];
 
   @override
@@ -143,11 +143,9 @@ class _$LmsAssignmentAttemptViewDtoSerializer
     LmsAssignmentAttemptViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

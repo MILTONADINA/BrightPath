@@ -42,7 +42,7 @@ class _$RequestDataExportDtoSerializer
   @override
   final Iterable<Type> types = const [
     RequestDataExportDto,
-    _$RequestDataExportDto,
+    _$RequestDataExportDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$RequestDataExportDtoSerializer
     RequestDataExportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

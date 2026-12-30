@@ -4,6 +4,7 @@
  * the backend API; nothing here decides authority, it only renders the
  * server's answer.
  */
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 /** Feature 36 UX: offline state. Lifecycle operations are never queued. */
 export const OFFLINE_COPY = 'You are offline; nothing was saved.';
@@ -12,6 +13,10 @@ export const OFFLINE_COPY = 'You are offline; nothing was saved.';
 export const DENIED_COPY = 'This action is not available for your account.';
 
 export const GENERIC_FAILURE_COPY = 'This was not saved. Nothing changed. Try again.';
+
+/** INV-VERIFY-191: no answer, a 408 or an uncoded 5xx says nothing about the save. */
+export const OUTCOME_UNKNOWN_COPY =
+  'We could not confirm whether this was saved. Try again: the retry sends the same request and cannot apply it twice.';
 
 const REFUSAL_COPY: Record<string, string> = {
   'LIFECYCLE.OPERATION.NOT_GRANTED': DENIED_COPY,
@@ -62,6 +67,17 @@ export function refusalMessage(error: unknown): string {
   if (code !== null && code in REFUSAL_COPY) return REFUSAL_COPY[code];
   if (httpStatus(error) === 403) return DENIED_COPY;
   return GENERIC_FAILURE_COPY;
+}
+
+/**
+ * The message for a failed WRITE. A known refusal keeps its copy; a failure
+ * that `describe` can only call generic is "not confirmed" when no answer, a
+ * 408 or a 5xx arrived, because the server may have applied it (the screens
+ * keep the intent for that retry).
+ */
+export function saveFailureMessage(error: unknown, describe: (error: unknown) => string = refusalMessage): string {
+  const message = describe(error);
+  return message === GENERIC_FAILURE_COPY && isSaveOutcomeUnknown(error) ? OUTCOME_UNKNOWN_COPY : message;
 }
 
 /** True when the server refused because the operation is not granted/admitted. */

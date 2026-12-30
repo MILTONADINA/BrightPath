@@ -19,10 +19,8 @@ part 'employment_case_evidence_page_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentCaseEvidencePageDto
     implements
-        Built<
-          EmploymentCaseEvidencePageDto,
-          EmploymentCaseEvidencePageDtoBuilder
-        > {
+        Built<EmploymentCaseEvidencePageDto,
+            EmploymentCaseEvidencePageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<EmploymentCaseEvidenceItemDto> get data;
 
@@ -31,9 +29,9 @@ abstract class EmploymentCaseEvidencePageDto
 
   EmploymentCaseEvidencePageDto._();
 
-  factory EmploymentCaseEvidencePageDto([
-    void updates(EmploymentCaseEvidencePageDtoBuilder b),
-  ]) = _$EmploymentCaseEvidencePageDto;
+  factory EmploymentCaseEvidencePageDto(
+          [void updates(EmploymentCaseEvidencePageDtoBuilder b)]) =
+      _$EmploymentCaseEvidencePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentCaseEvidencePageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$EmploymentCaseEvidencePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentCaseEvidencePageDto,
-    _$EmploymentCaseEvidencePageDto,
+    _$EmploymentCaseEvidencePageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$EmploymentCaseEvidencePageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EmploymentCaseEvidenceItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(EmploymentCaseEvidenceItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$EmploymentCaseEvidencePageDtoSerializer
     EmploymentCaseEvidencePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$EmploymentCaseEvidencePageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EmploymentCaseEvidenceItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(EmploymentCaseEvidenceItemDto)]),
           ) as BuiltList<EmploymentCaseEvidenceItemDto>;
           result.data.replace(valueDes);
           break;

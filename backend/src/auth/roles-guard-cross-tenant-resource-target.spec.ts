@@ -1,9 +1,17 @@
-import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { APP_ROLES } from './app-roles';
 import { RolesGuard, type RoleScopedRequest } from './roles.guard';
 import { MiscAdminController } from '../misc/misc-admin.controller';
 import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
+import {
+  liveOperatorGrantReads,
+  tenantlessProfileReads,
+} from './live-operator.spec-helper';
 
 const TENANT_A = '11111111-1111-4111-8111-111111111111';
 const TENANT_B = '22222222-2222-4222-8222-222222222222';
@@ -14,6 +22,12 @@ describe('RolesGuard explicit cross-tenant resource targets', () => {
   const reads = requestSnapshotReads({ tenantId: null });
   const prisma = {
     ...reads,
+    // INV-AUTHZ-350: platform-1 is a live platform operator.
+    ...liveOperatorGrantReads('platform-1'),
+    profiles: {
+      ...reads.profiles,
+      findMany: tenantlessProfileReads().findMany,
+    },
     user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
     organizations: { ...reads.organizations, findMany: jest.fn() },
     schools: { findMany: jest.fn() },
@@ -103,8 +117,9 @@ describe('RolesGuard explicit cross-tenant resource targets', () => {
       body: { tenant_id: TENANT_B },
     });
 
+    // INV-AUTHZ-350: the tenant-filed label is dropped before any target check.
     await expect(guard.canActivate(context)).rejects.toThrow(
-      'Tenant context mismatch',
+      'No roles assigned to this user',
     );
   });
 
@@ -178,9 +193,11 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
     const prisma = {
       ...reads,
       user_roles: {
-        findMany: jest.fn().mockResolvedValue([
-          { role: 'admin', tenant_id: TENANT_A, organization_id: LEAF_OWN },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { role: 'admin', tenant_id: TENANT_A, organization_id: LEAF_OWN },
+          ]),
         findFirst: jest.fn(),
       },
       organizations: {
@@ -221,10 +238,10 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
       () => undefined,
       (error: unknown) => error,
     );
-    expect(denial).toBeInstanceOf(ForbiddenException);
-    expect(JSON.stringify((denial as ForbiddenException).getResponse())).not.toContain(
-      RESOURCE,
-    );
+    expect(denial).toBeInstanceOf(NotFoundException);
+    expect(
+      JSON.stringify((denial as NotFoundException).getResponse()),
+    ).not.toContain(RESOURCE);
     // The school predicate is explicit and tenant-bound (service_role bypasses RLS).
     expect(prisma.organizations.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

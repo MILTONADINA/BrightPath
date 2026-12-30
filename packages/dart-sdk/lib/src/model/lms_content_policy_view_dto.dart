@@ -53,9 +53,9 @@ abstract class LmsContentPolicyViewDto
 
   LmsContentPolicyViewDto._();
 
-  factory LmsContentPolicyViewDto([
-    void updates(LmsContentPolicyViewDtoBuilder b),
-  ]) = _$LmsContentPolicyViewDto;
+  factory LmsContentPolicyViewDto(
+          [void updates(LmsContentPolicyViewDtoBuilder b)]) =
+      _$LmsContentPolicyViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsContentPolicyViewDtoBuilder b) => b;
@@ -70,7 +70,7 @@ class _$LmsContentPolicyViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsContentPolicyViewDto,
-    _$LmsContentPolicyViewDto,
+    _$LmsContentPolicyViewDto
   ];
 
   @override
@@ -134,11 +134,9 @@ class _$LmsContentPolicyViewDtoSerializer
     LmsContentPolicyViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

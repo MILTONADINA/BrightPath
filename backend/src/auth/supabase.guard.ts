@@ -31,7 +31,10 @@ export class SupabaseGuard extends AuthGuard('jwt') {
     if (hasValidatedBffPrincipal(request)) {
       stampCredentialChannel(request); // Feature 42 FR-004: 'BFF_SESSION'.
       this.assertSyncReplayIdentity(context);
-      await admitTenantSession(this.prisma, context.switchToHttp().getRequest());
+      await admitTenantSession(
+        this.prisma,
+        context.switchToHttp().getRequest(),
+      );
       return true;
     }
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
@@ -61,7 +64,10 @@ export class SupabaseGuard extends AuthGuard('jwt') {
     if (authenticated) {
       stampCredentialChannel(context.switchToHttp().getRequest()); // FR-004: 'BEARER'.
       this.assertSyncReplayIdentity(context);
-      await admitTenantSession(this.prisma, context.switchToHttp().getRequest());
+      await admitTenantSession(
+        this.prisma,
+        context.switchToHttp().getRequest(),
+      );
     }
     return authenticated;
   }

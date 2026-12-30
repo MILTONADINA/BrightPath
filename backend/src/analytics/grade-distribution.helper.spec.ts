@@ -1,3 +1,4 @@
+import { withGradingSystemsFindMany } from '../grades/grading-systems-findmany.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { computeGradeDistribution } from './grade-distribution.helper';
 
@@ -18,11 +19,11 @@ describe('computeGradeDistribution', () => {
     return {
       prisma: {
         $queryRaw,
-        grading_systems: {
+        grading_systems: withGradingSystemsFindMany({
           findFirst: jest
             .fn()
             .mockResolvedValue(ranges ? { grade_ranges: ranges } : null),
-        },
+        }),
       } as unknown as PrismaService,
       $queryRaw,
     };

@@ -125,6 +125,7 @@ export class EnrollmentsBulkController {
       dto.toGradeLevelId,
       dto.academicYearId,
       actorId,
+      dto.sourceAcademicYearId,
     );
   }
 }

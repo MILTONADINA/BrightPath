@@ -31,7 +31,10 @@ export class WebhookScopeQueryDto {
 
 /** POST /integrations/webhooks (FR-002, FR-003). */
 export class WebhookCreateSubscriptionDto extends WebhookScopeQueryDto {
-  @ApiProperty({ example: 'https://hooks.example.org/brightpath', maxLength: 2048 })
+  @ApiProperty({
+    example: 'https://hooks.example.org/brightpath',
+    maxLength: 2048,
+  })
   @IsString()
   @MaxLength(2048)
   @IsUrl({ protocols: ['https'], require_protocol: true, require_tld: true })
@@ -61,7 +64,11 @@ export class WebhookIntentDto extends WebhookScopeQueryDto {
 
 /** PATCH /integrations/webhooks/:id (enable, disable, change events). */
 export class WebhookUpdateSubscriptionDto extends WebhookIntentDto {
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Compare-and-set version' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Compare-and-set version',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -95,7 +102,10 @@ export class WebhookListQueryDto extends WebhookScopeQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Last id of the previous page' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Last id of the previous page',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -104,13 +114,18 @@ export class WebhookListQueryDto extends WebhookScopeQueryDto {
 /** Redacted subscription view: host only, never the secret or full URL. */
 export class WebhookSubscriptionViewDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ description: 'Destination host only' }) destination_host!: string;
+  @ApiProperty({ description: 'Destination host only' })
+  destination_host!: string;
   @ApiProperty({ type: [String] }) events!: string[];
-  @ApiProperty({ enum: ['PENDING_VERIFICATION', 'ACTIVE', 'DISABLED', 'REVOKED'] })
+  @ApiProperty({
+    enum: ['PENDING_VERIFICATION', 'ACTIVE', 'DISABLED', 'REVOKED'],
+  })
   status!: string;
   @ApiProperty() version!: number;
-  @ApiPropertyOptional({ type: String, nullable: true }) verified_at!: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) key_created_at!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) verified_at!:
+    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) key_created_at!:
+    string | null;
 }
 
 /** One-time reveal returned only by create and rotate (FR-003). */

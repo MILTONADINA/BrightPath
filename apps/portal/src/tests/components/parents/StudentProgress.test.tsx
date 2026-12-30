@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -45,6 +45,13 @@ vi.mock('@/components/ui/skeleton', () => ({
 }));
 
 import { StudentProgress } from '@/components/parents/StudentProgress';
+import { fetchStudentSubjectPerformance } from '@/lib/api/parent';
+import type { SubjectPerformance } from '@/lib/api/parent/student-data';
+
+const ROWS: SubjectPerformance[] = [
+  { subject: 'Mathematics', term1: 80, term2: null, term3: null, average: 80, grade: 'A', position: 1 },
+  { subject: 'English', term1: 60, term2: 60, term3: null, average: 60, grade: 'C', position: 2 },
+];
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -52,8 +59,18 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentProgress', () => {
-  it('renders StudentProgress without crashing', () => {
-    const { container } = wrap(<StudentProgress studentId="id1" />);
-    expect(container).toBeTruthy();
+  it('fetches subject performance for the student, renders each subject row and the derived overall grade', async () => {
+    vi.mocked(fetchStudentSubjectPerformance).mockResolvedValue(ROWS);
+    wrap(<StudentProgress studentId="id1" />);
+    expect(await screen.findByText('Mathematics')).toBeInTheDocument();
+    expect(fetchStudentSubjectPerformance).toHaveBeenCalledWith('id1');
+    expect(screen.getByText('English')).toBeInTheDocument();
+    expect(screen.getAllByText('70.0%')).toHaveLength(2);
+    expect(screen.getByText('B')).toBeInTheDocument();
+    expect(screen.getAllByText('N/A')).toHaveLength(3);
+    expect(screen.queryByText('No grade data available')).toBeNull();
+    // useStudentStats is still loading: recent assessments show skeletons, not the empty message.
+    expect(screen.queryByText('No recent assessments found')).toBeNull();
+    expect(screen.getAllByTestId('skeleton')).toHaveLength(3);
   });
 });

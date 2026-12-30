@@ -52,9 +52,9 @@ abstract class CreatePaymentMethodDto
 
   CreatePaymentMethodDto._();
 
-  factory CreatePaymentMethodDto([
-    void updates(CreatePaymentMethodDtoBuilder b),
-  ]) = _$CreatePaymentMethodDto;
+  factory CreatePaymentMethodDto(
+          [void updates(CreatePaymentMethodDtoBuilder b)]) =
+      _$CreatePaymentMethodDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreatePaymentMethodDtoBuilder b) => b;
@@ -69,7 +69,7 @@ class _$CreatePaymentMethodDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreatePaymentMethodDto,
-    _$CreatePaymentMethodDto,
+    _$CreatePaymentMethodDto
   ];
 
   @override
@@ -135,11 +135,9 @@ class _$CreatePaymentMethodDtoSerializer
     CreatePaymentMethodDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

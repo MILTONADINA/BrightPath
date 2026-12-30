@@ -19,10 +19,8 @@ part 'auth_ceremonies_split_identity_dto.g.dart';
 @BuiltValue()
 abstract class AuthCeremoniesSplitIdentityDto
     implements
-        Built<
-          AuthCeremoniesSplitIdentityDto,
-          AuthCeremoniesSplitIdentityDtoBuilder
-        > {
+        Built<AuthCeremoniesSplitIdentityDto,
+            AuthCeremoniesSplitIdentityDtoBuilder> {
   @BuiltValueField(wireName: r'evidence_refs')
   BuiltList<String> get evidenceRefs;
 
@@ -34,9 +32,9 @@ abstract class AuthCeremoniesSplitIdentityDto
 
   AuthCeremoniesSplitIdentityDto._();
 
-  factory AuthCeremoniesSplitIdentityDto([
-    void updates(AuthCeremoniesSplitIdentityDtoBuilder b),
-  ]) = _$AuthCeremoniesSplitIdentityDto;
+  factory AuthCeremoniesSplitIdentityDto(
+          [void updates(AuthCeremoniesSplitIdentityDtoBuilder b)]) =
+      _$AuthCeremoniesSplitIdentityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesSplitIdentityDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$AuthCeremoniesSplitIdentityDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesSplitIdentityDto,
-    _$AuthCeremoniesSplitIdentityDto,
+    _$AuthCeremoniesSplitIdentityDto
   ];
 
   @override
@@ -70,9 +68,8 @@ class _$AuthCeremoniesSplitIdentityDtoSerializer
     yield r'moves';
     yield serializers.serialize(
       object.moves,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AuthCeremoniesRecordMoveDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AuthCeremoniesRecordMoveDto)]),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -87,11 +84,9 @@ class _$AuthCeremoniesSplitIdentityDtoSerializer
     AuthCeremoniesSplitIdentityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -116,9 +111,8 @@ class _$AuthCeremoniesSplitIdentityDtoSerializer
         case r'moves':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AuthCeremoniesRecordMoveDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AuthCeremoniesRecordMoveDto)]),
           ) as BuiltList<AuthCeremoniesRecordMoveDto>;
           result.moves.replace(valueDes);
           break;

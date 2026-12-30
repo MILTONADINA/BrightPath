@@ -11,8 +11,8 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ getCurrentOrganizat
 import {
   RequireOperation,
   RevokedEntitlementNavigation,
-  filterEntitledActions,
 } from '@/pages/principal/RevokedEntitlementNavigation';
+import { filterEntitledActions } from '@/pages/principal/RevokedEntitlementNavigation.helpers';
 
 const actions = [
   { label: 'Approvals', to: '/principal/approvals', operationId: 'approvals.request.decide' },

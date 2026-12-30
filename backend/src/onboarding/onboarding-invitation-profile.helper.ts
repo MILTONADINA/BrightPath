@@ -1,3 +1,5 @@
+import type { Prisma } from '@prisma/client';
+import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
 import {
   CROSS_TENANT_ACCOUNT,
   InvitationAcceptanceGuardError,
@@ -19,6 +21,7 @@ interface AcceptanceInvitation {
 
 /** Minimal write surface the profile write needs; the transaction client satisfies it. */
 export interface AcceptanceProfileWriter {
+  $executeRaw: Prisma.TransactionClient['$executeRaw'];
   profiles: {
     create(args: { data: Record<string, unknown> }): Promise<unknown>;
     updateMany(args: {
@@ -61,6 +64,7 @@ export async function writeAcceptedProfile(
     ...(existing.full_name ? {} : { full_name: invitation.display_name }),
     ...(existing.email ? {} : { email: invitation.email }),
   };
+  await declareProfileTenantBinding(tx, 'invitation_accept');
   const updated = await tx.profiles.updateMany({
     where: {
       id: userId,

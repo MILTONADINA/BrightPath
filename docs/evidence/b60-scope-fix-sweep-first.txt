@@ -1,0 +1,220 @@
+[Nest] 38113  - 12/08/2026, 3:02:33 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: __none__:POST:/api/v1/things:dup
+[Nest] 38113  - 12/08/2026, 3:02:33 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: tenant-a:POST:/api/v1/invoices/invoice-1/apply:effect-bound
+[Nest] 38113  - 12/08/2026, 3:02:33 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: tenant-a:POST:/api/v1/role-scoped:role-scope
+[Nest] 38113  - 12/08/2026, 3:02:33 AM    WARN [IdempotencyInterceptor] Idempotency completion write failed
+[Nest] 38113  - 12/08/2026, 3:02:33 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: __none__:POST:/api/v1/things:n
+[Nest] 38113  - 12/08/2026, 3:02:33 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: tenant-a:POST:/api/v1/invoices:invoice-123
+[Nest] 38113  - 12/08/2026, 3:02:33 AM    WARN [IdempotencyInterceptor] Idempotency reservation release failed
+[Nest] 38113  - 12/08/2026, 3:02:33 AM    WARN [IdempotencyInterceptor] Idempotency reservation write failed
+[Nest] 38113  - 12/08/2026, 3:02:33 AM    WARN [IdempotencyInterceptor] Idempotency reservation lookup failed
+[Nest] 38113  - 12/08/2026, 3:02:33 AM    WARN [IdempotencyInterceptor] Idempotency reservation lookup failed
+[Nest] 38113  - 12/08/2026, 3:02:33 AM    WARN [IdempotencyInterceptor] Idempotency indeterminate mark failed: Error: mark unavailable
+[Nest] 38113  - 12/08/2026, 3:02:33 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: 11111111-1111-4111-8111-111111111111:POST:/api/v1/attendance/sessions/sess-1/commit:register-1
+[Nest] 38113  - 12/08/2026, 3:02:33 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: 11111111-1111-4111-8111-111111111111:POST:/api/v1/attendance/sessions/sess-1/commit:register-1
+[Nest] 38113  - 12/08/2026, 3:02:33 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: 11111111-1111-4111-8111-111111111111:POST:/api/v1/attendance/sessions/sess-1/commit:register-1
+[Nest] 38113  - 12/08/2026, 3:02:33 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: tenant-1:POST:/api/v1/attendance/policies/p1/publish:intent-workflow-publish-01
+[Nest] 38113  - 12/08/2026, 3:02:33 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: tenant-a:POST:/api/v1/attendance/rec-1/corrections:intent-1
+[Nest] 38125  - 12/08/2026, 3:02:37 AM    WARN [AuditDisclosure] {"event":"audit.disclosure.denied","route":"POST /audit-logs/exports"}
+FAIL src/security/security.controller.spec.ts (25.704 s)
+  ● SecurityController › getAuditLogs › default limit 5, scoped to the caller tenant
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+      "tenant-1",
+      {},
+    + undefined,
+
+    Number of calls: 1
+
+      675 |       });
+      676 |       await controller.getAuditLogs(req);
+    > 677 |       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
+          |                                                  ^
+      678 |         'tenant-1',
+      679 |         {},
+      680 |       );
+
+      at Object.<anonymous> (security/security.controller.spec.ts:677:50)
+
+  ● SecurityController › getAuditLogs › should pass custom limit when provided
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+      "tenant-1",
+      {"limit": 20},
+    + undefined,
+
+    Number of calls: 1
+
+      687 |       });
+      688 |       await controller.getAuditLogs(req, { limit: 20 });
+    > 689 |       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
+          |                                                  ^
+      690 |         'tenant-1',
+      691 |         { limit: 20 },
+      692 |       );
+
+      at Object.<anonymous> (security/security.controller.spec.ts:689:50)
+
+  ● SecurityController › getAuditLogs › passes the stable cursor and severity predicate to the service
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+      "tenant-1",
+      {"after": "opaque-cursor", "limit": 100, "severity": "critical"},
+    + undefined,
+
+    Number of calls: 1
+
+      703 |         severity: 'critical',
+      704 |       });
+    > 705 |       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
+          |                                                  ^
+      706 |         'tenant-1',
+      707 |         {
+      708 |           limit: 100,
+
+      at Object.<anonymous> (security/security.controller.spec.ts:705:50)
+
+  ● SecurityController › getAuditLogs › passes the unresolved-only queue filter to the service
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+      "tenant-1",
+      {"limit": 100, "resolved": false},
+    + undefined,
+
+    Number of calls: 1
+
+      719 |       });
+      720 |       await controller.getAuditLogs(req, { limit: 100, resolved: false });
+    > 721 |       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
+          |                                                  ^
+      722 |         'tenant-1',
+      723 |         { limit: 100, resolved: false },
+      724 |       );
+
+      at Object.<anonymous> (security/security.controller.spec.ts:721:50)
+
+[Nest] 38113  - 12/08/2026, 3:02:49 AM    WARN [AuditReadScope] {"event":"audit.disclosure.denied","scope":"platform","route":"GET /platform/audit-logs"}
+[Nest] 38113  - 12/08/2026, 3:02:49 AM   ERROR [AuditReadScope] audit.disclosure.denied receipt not persisted
+[Nest] 38113  - 12/08/2026, 3:02:57 AM     LOG [InvitationRevokeService] invitation revoke invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=revoked
+[Nest] 38123  - 12/08/2026, 3:02:59 AM     LOG [InvitationRevokeService] invitation revoke invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=revoked
+[Nest] 38123  - 12/08/2026, 3:02:59 AM     LOG [InvitationRevokeService] invitation revoke invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=revoked
+[Nest] 38123  - 12/08/2026, 3:02:59 AM     LOG [InvitationRevokeService] invitation revoke invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=revoked
+[Nest] 38113  - 12/08/2026, 3:03:00 AM     LOG [InvitationRevokeService] invitation revoke invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=revoked
+[Nest] 38123  - 12/08/2026, 3:03:00 AM     LOG [InvitationRevokeService] invitation revoke invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=revoked
+[Nest] 38123  - 12/08/2026, 3:03:00 AM     LOG [InvitationRevokeService] invitation revoke invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=refused
+
+Summary of all failing tests
+FAIL security/security.controller.spec.ts (25.704 s)
+  ● SecurityController › getAuditLogs › default limit 5, scoped to the caller tenant
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+      "tenant-1",
+      {},
+    + undefined,
+
+    Number of calls: 1
+
+      675 |       });
+      676 |       await controller.getAuditLogs(req);
+    > 677 |       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
+          |                                                  ^
+      678 |         'tenant-1',
+      679 |         {},
+      680 |       );
+
+      at Object.<anonymous> (security/security.controller.spec.ts:677:50)
+
+  ● SecurityController › getAuditLogs › should pass custom limit when provided
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+      "tenant-1",
+      {"limit": 20},
+    + undefined,
+
+    Number of calls: 1
+
+      687 |       });
+      688 |       await controller.getAuditLogs(req, { limit: 20 });
+    > 689 |       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
+          |                                                  ^
+      690 |         'tenant-1',
+      691 |         { limit: 20 },
+      692 |       );
+
+      at Object.<anonymous> (security/security.controller.spec.ts:689:50)
+
+  ● SecurityController › getAuditLogs › passes the stable cursor and severity predicate to the service
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+      "tenant-1",
+      {"after": "opaque-cursor", "limit": 100, "severity": "critical"},
+    + undefined,
+
+    Number of calls: 1
+
+      703 |         severity: 'critical',
+      704 |       });
+    > 705 |       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
+          |                                                  ^
+      706 |         'tenant-1',
+      707 |         {
+      708 |           limit: 100,
+
+      at Object.<anonymous> (security/security.controller.spec.ts:705:50)
+
+  ● SecurityController › getAuditLogs › passes the unresolved-only queue filter to the service
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    - Expected
+    + Received
+
+      "tenant-1",
+      {"limit": 100, "resolved": false},
+    + undefined,
+
+    Number of calls: 1
+
+      719 |       });
+      720 |       await controller.getAuditLogs(req, { limit: 100, resolved: false });
+    > 721 |       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
+          |                                                  ^
+      722 |         'tenant-1',
+      723 |         { limit: 100, resolved: false },
+      724 |       );
+
+      at Object.<anonymous> (security/security.controller.spec.ts:721:50)
+
+
+Test Suites: 1 failed, 20 passed, 21 total
+Tests:       4 failed, 262 passed, 266 total
+Snapshots:   0 total
+Time:        50.591 s
+Ran all test suites within paths "src/security/principal-session-revoke.az-041.spec.ts", "src/security/security-session-admin-scope.az-041.spec.ts", "src/security/same-tenant-user.guard.spec.ts", "src/security/security-audit-resolve-scope.az-010.spec.ts", "src/security/security-old-gap-coverage.spec.ts", "src/security/security.controller.spec.ts", "src/security/security-events.controller.spec.ts", "src/security/security-request-identity.controllers.spec.ts", "src/audit/security-audit-fr-011.spec.ts", "src/audit/security-audit-fr-013.spec.ts", "src/audit/bp-audit-export-001-proof.spec.ts", "src/audit/audit-search-school-id-space.spec.ts", "src/onboarding/feature96-FR-007.invitation-revoke.spec.ts", "src/onboarding/feature96-FR-008.invitation-revoke-cas.spec.ts", "src/onboarding/feature96-FR-010.invitation-revoke-audit.spec.ts", "src/onboarding/feature96-FR-011.invitation-revoke-authority.spec.ts", "src/onboarding/feature96-FR-012.invitation-revoke-class-gate.spec.ts", "src/onboarding/invitation-reissue.helper.cov.spec.ts", "src/onboarding/invitation-reissue.controller.delegation.spec.ts", "src/common/interceptors/idempotency.interceptor.spec.ts", "src/import/bulk-import-job.service.spec.ts".

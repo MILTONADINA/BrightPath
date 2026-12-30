@@ -33,7 +33,8 @@ import {
 import {
   correctionKindLabel, correctionOutcomeLabel, decisionKindLabel, formatRecordedAt,
 } from '../progression-copy';
-import { ProgressionActionFailure, ProgressionUnsavedNotice, TARGET_SX } from './ProgressionStateViews';
+import { ProgressionActionFailure, ProgressionUnsavedNotice } from './ProgressionStateViews';
+import { TARGET_SX } from './ProgressionStateViews.helpers';
 import { checkReason, checkUuid, hasErrors, REASON_MAX, UUID_HELP, type FieldErrors } from './progression-validation';
 import { useProgressionAction } from './useProgressionRequest';
 

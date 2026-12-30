@@ -146,11 +146,18 @@ describe('memoryPayrollPrisma uncovered branches', () => {
     });
     expect(page).toHaveLength(1);
     expect(page[0].issued_at).toEqual(day);
-    const empty = await db.payroll_payslips.findMany({ cursor: { id: 'missing' } });
+    const empty = await db.payroll_payslips.findMany({
+      cursor: { id: 'missing' },
+    });
     expect(empty).toEqual([]);
 
     const facts = await db.payroll_instruction_facts.findMany({
-      cursor: { instruction_id_ledger_ordinal: { instruction_id: 'ins-1', ledger_ordinal: 0 } },
+      cursor: {
+        instruction_id_ledger_ordinal: {
+          instruction_id: 'ins-1',
+          ledger_ordinal: 0,
+        },
+      },
     });
     expect(facts).toHaveLength(1);
     expect(facts[0].recorded_at).toEqual(day);

@@ -319,7 +319,7 @@ describe('TvetCompetencyProgrammeReferencesService', () => {
   it('replays a stored intent', async () => {
     const prior = { id: 'r-1', request_digest: digest };
     prisma.programme_unit_references.findFirst.mockResolvedValue(prior);
-    await expect(create()).resolves.toBe(prior);
+    await expect(create()).resolves.toEqual({ id: 'r-1' });
     expect(prisma.programme_unit_references.create).not.toHaveBeenCalled();
   });
 

@@ -2,6 +2,7 @@ import { test, expect } from './auth.fixture';
 import { declareListAJourney } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 import { skipToursLikeAUser } from './list-a-tour';
+import { declareUnsavedInputJourneys } from './list-a-unsaved-input';
 import type { Page } from '@playwright/test';
 
 /**
@@ -48,6 +49,7 @@ import type { Page } from '@playwright/test';
  */
 const RUN = Date.now().toString(36).toUpperCase();
 const DRAFT_NAME = `E2E ${RUN} tuition draft`;
+declareUnsavedInputJourneys('finance');
 const CASH_REFERENCE = `E2E-${RUN}-CASH`;
 const AMOUNT = '1500.50';
 const CURRENCY = 'KES';
@@ -62,16 +64,15 @@ const AMOUNT_SHOWN = /\b1,?500\.50\b/;
 
 /**
  * Fixed ids of the synthetic seed (deploy/selfhost/seed/synthetic-seed.sql,
- * pg_temp.bp_uuid(kind, n)): academic year 1, learner 1, its guardian 1, staff 4
- * (the finance preparer) and the published fee version. Non-secret seed rows,
+ * pg_temp.bp_uuid(kind, n)): academic year 1, learner 1 and the published fee
+ * version. The preparer's own staff record (staff 4) is the custody holder, which
+ * the server reads from the sign-in. Non-secret seed rows,
  * stable across a rerun. The server derives the school from the session and
  * refuses any row outside it.
  */
 const SEEDED = {
   academicYearId: '5e1f0003-0000-4000-8000-000000000001',
   learnerId: '5e1f0007-0000-4000-8000-000000000001',
-  payerRef: '5e1f0009-0000-4000-8000-000000000001',
-  custodyHolderId: '5e1f000f-0000-4000-8000-000000000004',
   publishedFeeVersionId: '5e1f000b-0000-4000-8000-000000000001',
   // synthetic-seed.sql fee_structures bp_uuid(16, 1) "Synthetic Tuition".
   tuitionFeeStructureId: '5e1f0010-0000-4000-8000-000000000001',
@@ -92,15 +93,14 @@ const refusalTitle = (page: Page, title: string) =>
   page.getByRole('alert').filter({ hasText: title }).first();
 
 /** The value beside one label of a definition list (feature-18 ValueList). */
-const valueOf = (page: Page, label: string) =>
-  page.locator(`dt:text-is("${label}") + dd`).first();
+const valueOf = (page: Page, label: string) => page.locator(`dt:text-is("${label}") + dd`).first();
 
 /** The settlement the preparer records; later journeys act on it. */
 let settlementId = '';
 
 function requireSettlement(): string {
   expect(settlementId, 'the manual settlement journey recorded no settlement').toMatch(
-    /^[0-9a-f-]{36}$/,
+    /^[0-9a-f-]{36}$/
   );
   return settlementId;
 }
@@ -127,34 +127,61 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await page.getByRole('button', { name: 'Save draft' }).click();
 
       await expect(page.getByText('Draft saved as revision 1.')).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByRole('button', { name: new RegExp(`${DRAFT_NAME}.*Draft revision 1`) })).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: new RegExp(`${DRAFT_NAME}.*Draft revision 1`) })
+      ).toBeVisible();
     });
 
     test('BP-FEE-POLICY-PUBLISH-001: the preparer who drafted is refused publication of that draft (draft-edit authority alone never publishes)', async ({
       financePage: preparer,
     }) => {
-      await openFinanceScreen(preparer, '/finance/collection/fee-drafts', /fee drafts and versions/i);
+      await openFinanceScreen(
+        preparer,
+        '/finance/collection/fee-drafts',
+        /fee drafts and versions/i
+      );
       await preparer.getByRole('button', { name: new RegExp(DRAFT_NAME) }).click();
       await preparer.getByRole('button', { name: 'Publish version' }).click();
       const dialog = preparer.getByRole('dialog', { name: 'Publish this fee version?' });
+      const answered = preparer.waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' &&
+          /\/finance\/fee-policy-drafts\/[^/]+\/publish$/.test(new URL(response.url()).pathname)
+      );
       await dialog.getByRole('button', { name: 'Publish and freeze' }).click();
+      const response = await answered;
+      // Record status and key names only; never log response values or credentials.
+      const body = (await response.json()) as Record<string, unknown>;
+      test.info().annotations.push({
+        type: 'fee-publish-response',
+        description: `status=${response.status()} keys=${Object.keys(body).sort().join(',')}`,
+      });
+      expect(response.status()).toBe(403);
       await expect(dialog.getByRole('alert').filter({ hasText: 'Not permitted' })).toBeVisible({
         timeout: 15_000,
       });
-      await expect(preparer.getByText(/published and frozen/)).toHaveCount(0);
+      await expect(preparer.getByText(/^Version \d+ published and frozen\.$/)).toHaveCount(0);
     });
 
-    test('BP-FEE-POLICY-PUBLISH-001: a different finance approver opens the preparer\'s draft and publishes it as frozen version 1 (O-19-1)', async ({
+    test("BP-FEE-POLICY-PUBLISH-001: a different finance approver opens the preparer's draft and publishes it as frozen version 1 (O-19-1)", async ({
       financeApproverPage: approver,
     }) => {
-      await openFinanceScreen(approver, '/finance/collection/fee-drafts', /fee drafts and versions/i);
-      await approver.getByRole('button', { name: new RegExp(`${DRAFT_NAME}.*Draft revision 1`) }).click();
+      await openFinanceScreen(
+        approver,
+        '/finance/collection/fee-drafts',
+        /fee drafts and versions/i
+      );
+      await approver
+        .getByRole('button', { name: new RegExp(`${DRAFT_NAME}.*Draft revision 1`) })
+        .click();
       await approver.getByRole('button', { name: 'Publish version' }).click();
       const dialog = approver.getByRole('dialog', { name: 'Publish this fee version?' });
       await dialog.getByRole('button', { name: 'Publish and freeze' }).click();
-      await expect(approver.getByText('Version 1 published and frozen.')).toBeVisible({ timeout: 15_000 });
+      await expect(approver.getByText('Version 1 published and frozen.')).toBeVisible({
+        timeout: 15_000,
+      });
       await expect(
-        approver.getByRole('button', { name: new RegExp(`${DRAFT_NAME}.*Published version 1`) }),
+        approver.getByRole('button', { name: new RegExp(`${DRAFT_NAME}.*Published version 1`) })
       ).toBeVisible();
     });
 
@@ -166,34 +193,84 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       // The seeded version is listed by its own name; this run's draft is now published too.
       await page.getByRole('button', { name: /Synthetic Grade 7 Fee Schedule 2027/ }).click();
       const issueLink = page.locator(
-        `a[href="/finance/collection/issue?version=${SEEDED.publishedFeeVersionId}"]`,
+        `a[href="/finance/collection/issue?version=${SEEDED.publishedFeeVersionId}"]`
       );
-      await expect(issueLink, 'the seeded published version is not listed').toBeVisible({ timeout: 15_000 });
+      await expect(issueLink, 'the seeded published version is not listed').toBeVisible({
+        timeout: 15_000,
+      });
       await issueLink.click();
-      await expect(page.getByRole('heading', { name: /\(frozen\)$/ })).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole('heading', { name: /\(frozen\)$/ })).toBeVisible({
+        timeout: 15_000,
+      });
       await page.getByRole('button', { name: 'Issue invoices from this version' }).click();
 
       await expect(
-        page.getByRole('heading', { name: `Issuance results for fee version ${SEEDED.publishedFeeVersionId}` }),
+        page.getByRole('heading', {
+          name: `Issuance results for fee version ${SEEDED.publishedFeeVersionId}`,
+        })
       ).toBeVisible({ timeout: 30_000 });
       // A large cohort is decided in chunks; resume until nothing is pending.
       const resume = page.getByRole('button', { name: /^Resume \d+ unfinished items$/ });
-      for (let round = 0; round < 10 && (await resume.count()) > 0; round += 1) {
+      const complete = page.getByText('Complete: every learner in the list has a result.');
+      for (let round = 0; round < 10; round += 1) {
+        if (await complete.isVisible()) break;
+        await expect(resume).toBeEnabled();
+        const batchPath = `/api/v1/finance/obligation-batches/${new URL(page.url()).searchParams.get('batch')}`;
+        const resumed = page.waitForResponse(
+          (response) =>
+            response.request().method() === 'POST' &&
+            new URL(response.url()).pathname === `${batchPath}/resume`
+        );
+        const refreshed = page.waitForResponse(
+          (response) =>
+            response.request().method() === 'GET' && new URL(response.url()).pathname === batchPath
+        );
+        const items = page.waitForResponse(
+          (response) =>
+            response.request().method() === 'GET' &&
+            new URL(response.url()).pathname === `${batchPath}/items`
+        );
         await resume.click();
-        await page.waitForLoadState('networkidle');
+        expect((await resumed).status()).toBe(200);
+        const response = await refreshed;
+        expect(response.status()).toBe(200);
+        expect((await items).status()).toBe(200);
+        const body = (await response.json()) as {
+          data?: { counts: { pending: number } };
+          counts?: { pending: number };
+        };
+        const pending = (body.data ?? body).counts?.pending;
+        expect(typeof pending, 'the refreshed batch must carry a pending count').toBe('number');
+        // Wait for React to commit this exact refreshed snapshot before deciding to resume again.
+        await expect(
+          page.getByRole('status').filter({ hasText: 'Learners in list:' })
+        ).toContainText(`Not finished: ${pending}.`);
+        if (pending === 0) {
+          await expect(complete).toBeVisible();
+          break;
+        }
+        await expect(resume).toHaveText(`Resume ${pending} unfinished items`);
       }
-      await expect(page.getByText('Complete: every learner in the list has a result.')).toBeVisible({
-        timeout: 30_000,
-      });
+      await expect(page.getByText('Complete: every learner in the list has a result.')).toBeVisible(
+        {
+          timeout: 30_000,
+        }
+      );
       await expect(page.getByText(/Not finished: 0\./)).toBeVisible();
-      await expect(page.getByRole('table', { name: 'Issuance result for each learner' })).toBeVisible();
+      await expect(
+        page.getByRole('table', { name: 'Issuance result for each learner' })
+      ).toBeVisible();
     });
 
     test('BP-FIN-MANUAL-SETTLEMENT-001: the preparer records a cash settlement for the seeded learner with the exact decimal amount and it links to allocation and reversal', async ({
       financePage: page,
     }) => {
       test.setTimeout(60_000);
-      await openFinanceScreen(page, '/finance/adjustments/settlements/new', /record a cash or bank settlement/i);
+      await openFinanceScreen(
+        page,
+        '/finance/adjustments/settlements/new',
+        /record a cash or bank settlement/i
+      );
       const form = page.getByRole('form', { name: 'Settlement details' });
       await expect(form).toBeVisible();
       await page.getByLabel('Method').selectOption('cash');
@@ -201,17 +278,18 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await page.getByLabel('Date received').fill(CAPTURED_ON);
       await page.getByLabel('Currency').selectOption(CURRENCY);
       await page.getByLabel('Amount received').fill(AMOUNT);
-      await page.getByLabel('Payer ID').fill(SEEDED.payerRef);
-      await page.getByLabel('Learner ID').fill(SEEDED.learnerId);
+      await page.getByLabel('Payer name').fill(`E2E payer ${RUN}`);
+      await page.getByLabel('Learner').selectOption(SEEDED.learnerId);
       await page.getByLabel('Custody evidence reference').fill(`E2E custody ${RUN}`);
-      await page.getByLabel('Custody holder ID').fill(SEEDED.custodyHolderId);
       await page.getByRole('button', { name: 'Check details' }).click();
 
       await expect(page.getByRole('form', { name: 'Confirm settlement' })).toBeVisible();
       await expect(page.getByText(`${CURRENCY} ${AMOUNT}`).first()).toBeVisible();
       await page.getByRole('button', { name: 'Record settlement' }).click();
 
-      await expect(page.getByRole('heading', { name: 'Settlement recorded' })).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole('heading', { name: 'Settlement recorded' })).toBeVisible({
+        timeout: 15_000,
+      });
       await expect(valueOf(page, 'Reference')).toHaveText(CASH_REFERENCE);
       await expect(valueOf(page, 'Amount received')).toHaveText(`${CURRENCY} ${AMOUNT}`);
       await expect(valueOf(page, 'Not yet allocated')).toHaveText(`${CURRENCY} ${AMOUNT}`);
@@ -220,23 +298,32 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       const next = page.getByRole('navigation', { name: 'Next steps for this payment' });
       await expect(next.getByRole('link', { name: 'Apply this payment to fees' })).toHaveAttribute(
         'href',
-        `/finance/collection/settlements/${id}`,
+        `/finance/collection/settlements/${id}`
       );
       await expect(next.getByRole('link', { name: 'Reverse this payment' })).toHaveAttribute(
         'href',
-        `/finance/collection/reversals?settlement=${id}`,
+        `/finance/collection/reversals?settlement=${id}`
       );
     });
 
-    test('BP-PAYMENT-ALLOCATE-001: the preparer applies part of the recorded manual settlement to the learner\'s issued fee and the unapplied remainder falls by exactly that amount', async ({
+    test("BP-PAYMENT-ALLOCATE-001: the preparer applies part of the recorded manual settlement to the learner's issued fee and the unapplied remainder falls by exactly that amount", async ({
       financePage: page,
     }) => {
       const id = requireSettlement();
-      await openFinanceScreen(page, `/finance/collection/settlements/${id}`, /apply a payment to fees/i);
-      const notApplied = page.locator('dt', { hasText: 'Not yet applied' }).locator('xpath=following-sibling::dd[1]');
+      await openFinanceScreen(
+        page,
+        `/finance/collection/settlements/${id}`,
+        /apply a payment to fees/i
+      );
+      const notApplied = page
+        .locator('dt', { hasText: 'Not yet applied' })
+        .locator('xpath=following-sibling::dd[1]');
       await expect(notApplied).toContainText(AMOUNT_SHOWN, { timeout: 15_000 });
       const fees = page.getByRole('radiogroup', { name: 'Fee to apply to' });
-      await expect(fees, 'the learner has no outstanding fee issued by the invoice journey').toBeVisible({
+      await expect(
+        fees,
+        'the learner has no outstanding fee issued by the invoice journey'
+      ).toBeVisible({
         timeout: 15_000,
       });
       await fees.getByRole('radio').first().check();
@@ -244,7 +331,7 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await page.getByRole('button', { name: 'Apply amount' }).click();
       await expect(notApplied).toContainText(UNAPPLIED_AFTER_ALLOCATION, { timeout: 15_000 });
       await expect(
-        page.locator('dt', { hasText: 'Applied to fees' }).locator('xpath=following-sibling::dd[1]'),
+        page.locator('dt', { hasText: 'Applied to fees' }).locator('xpath=following-sibling::dd[1]')
       ).toContainText(ALLOCATION_AMOUNT);
     });
 
@@ -272,7 +359,11 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       financeApproverPage: approver,
     }) => {
       const id = requireSettlement();
-      await openFinanceScreen(approver, '/finance/adjustments/corrections/approvals', /approve corrections/i);
+      await openFinanceScreen(
+        approver,
+        '/finance/adjustments/corrections/approvals',
+        /approve corrections/i
+      );
       await expect(approver.getByRole('heading', { name: 'Waiting for approval' })).toBeVisible({
         timeout: 15_000,
       });
@@ -284,7 +375,9 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await approver.getByRole('radio', { name: 'Approve' }).check();
       await approver.getByRole('button', { name: 'Submit decision' }).click();
 
-      await expect(approver.getByText('The correction was approved.')).toBeVisible({ timeout: 15_000 });
+      await expect(approver.getByText('The correction was approved.')).toBeVisible({
+        timeout: 15_000,
+      });
       await expect(approver.getByText('Status: Approved')).toBeVisible();
     });
 
@@ -292,8 +385,12 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       financePage: page,
     }) => {
       const id = requireSettlement();
-      await openFinanceScreen(page, `/finance/collection/reversals?settlement=${id}`, /reverse a payment/i);
-      await expect(page.getByLabel('Settlement ID')).toHaveValue(id);
+      await openFinanceScreen(
+        page,
+        `/finance/collection/reversals?settlement=${id}`,
+        /reverse a payment/i
+      );
+      await expect(page.getByLabel('Payment to reverse')).toHaveValue(id);
       await page.getByLabel('Amount to reverse').fill(REVERSAL_AMOUNT);
       await page.getByLabel('Currency').fill(CURRENCY);
       await page.getByLabel('Reason').fill(`E2E ${RUN} reversal`);
@@ -317,9 +414,9 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       // The decided reversal leaves the requested queue on refetch; the screen keeps the
       // server's recorded outcome for that settlement.
       await expect(
-        approver.getByText(`Decision recorded for settlement ${id}: applied`),
+        approver.getByText(`Decision recorded for settlement ${id}: applied`)
       ).toBeVisible({ timeout: 15_000 });
       await expect(queue.getByRole('row').filter({ hasText: id })).toHaveCount(0);
     });
-  }),
+  })
 );

@@ -131,7 +131,12 @@ describe('FR-006 other auth and health DTOs keep the current wire fields only', 
         tenant_id: 't',
         password_hash: 'x',
       }),
-    ).toEqual({ id: 'u', email: 'e@example.test', full_name: 'N', tenant_id: 't' });
+    ).toEqual({
+      id: 'u',
+      email: 'e@example.test',
+      full_name: 'N',
+      tenant_id: 't',
+    });
   });
 
   it('FR-006 verification keeps the optional test-only code key declared', () => {
@@ -142,7 +147,11 @@ describe('FR-006 other auth and health DTOs keep the current wire fields only', 
         message: 'Verification code sent',
         identifier: 'email:x',
       }),
-    ).toEqual({ success: true, challengeId: 'c', message: 'Verification code sent' });
+    ).toEqual({
+      success: true,
+      challengeId: 'c',
+      message: 'Verification code sent',
+    });
   });
 
   it('FR-006 passkey options keep the WebAuthn extensions and hints', () => {
@@ -195,7 +204,9 @@ describe('FR-006 other auth and health DTOs keep the current wire fields only', 
       checks: { database: { status: 'up' }, cache: { status: 'down' } },
       env: 'leak',
     };
-    expect(projectResponse(ApiDtoErrorsDetailedHealthResponseDto, body)).toEqual({
+    expect(
+      projectResponse(ApiDtoErrorsDetailedHealthResponseDto, body),
+    ).toEqual({
       status: 'degraded',
       version: 'v',
       provider: 'local',

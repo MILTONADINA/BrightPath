@@ -30,10 +30,8 @@ part 'alumni_contribution_read_detail_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionReadDetailDto
     implements
-        Built<
-          AlumniContributionReadDetailDto,
-          AlumniContributionReadDetailDtoBuilder
-        > {
+        Built<AlumniContributionReadDetailDto,
+            AlumniContributionReadDetailDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -81,9 +79,9 @@ abstract class AlumniContributionReadDetailDto
 
   AlumniContributionReadDetailDto._();
 
-  factory AlumniContributionReadDetailDto([
-    void updates(AlumniContributionReadDetailDtoBuilder b),
-  ]) = _$AlumniContributionReadDetailDto;
+  factory AlumniContributionReadDetailDto(
+          [void updates(AlumniContributionReadDetailDtoBuilder b)]) =
+      _$AlumniContributionReadDetailDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionReadDetailDtoBuilder b) => b;
@@ -98,7 +96,7 @@ class _$AlumniContributionReadDetailDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionReadDetailDto,
-    _$AlumniContributionReadDetailDto,
+    _$AlumniContributionReadDetailDto
   ];
 
   @override
@@ -158,9 +156,8 @@ class _$AlumniContributionReadDetailDtoSerializer
     yield r'acceptance_versions';
     yield serializers.serialize(
       object.acceptanceVersions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniContributionAcceptanceVersionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AlumniContributionAcceptanceVersionDto)]),
     );
     yield r'acceptance_versions_truncated';
     yield serializers.serialize(
@@ -172,9 +169,8 @@ class _$AlumniContributionReadDetailDtoSerializer
         ? null
         : serializers.serialize(
             object.custodyCompletion,
-            specifiedType: const FullType.nullable(
-              AlumniContributionCustodyCompletionDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniContributionCustodyCompletionDto),
           );
     yield r'approved_valuation_policy_version_id';
     yield object.approvedValuationPolicyVersionId == null
@@ -191,11 +187,9 @@ class _$AlumniContributionReadDetailDtoSerializer
     AlumniContributionReadDetailDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -220,18 +214,16 @@ class _$AlumniContributionReadDetailDtoSerializer
         case r'family':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniContributionReadDetailDtoFamilyEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniContributionReadDetailDtoFamilyEnum),
           ) as AlumniContributionReadDetailDtoFamilyEnum;
           result.family = valueDes;
           break;
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniContributionReadDetailDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniContributionReadDetailDtoStateEnum),
           ) as AlumniContributionReadDetailDtoStateEnum;
           result.state = valueDes;
           break;
@@ -276,9 +268,8 @@ class _$AlumniContributionReadDetailDtoSerializer
         case r'acceptance_versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniContributionAcceptanceVersionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AlumniContributionAcceptanceVersionDto)]),
           ) as BuiltList<AlumniContributionAcceptanceVersionDto>;
           result.acceptanceVersions.replace(valueDes);
           break;
@@ -292,9 +283,8 @@ class _$AlumniContributionReadDetailDtoSerializer
         case r'custody_completion':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AlumniContributionCustodyCompletionDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniContributionCustodyCompletionDto),
           ) as AlumniContributionCustodyCompletionDto?;
           if (valueDes == null) continue;
           result.custodyCompletion.replace(valueDes);

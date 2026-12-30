@@ -43,7 +43,9 @@ export function isTransferInternalApproved(
 }
 
 /** Refuse a transfer operation the release profile keeps off. */
-export function assertTransferApproved(operation: RecordBoundaryOperation): void {
+export function assertTransferApproved(
+  operation: RecordBoundaryOperation,
+): void {
   assertOperationApproved(
     isTransferInternalApproved(operation),
     ErrorCode.TRANSFER_INTERNAL_NOT_APPROVED,
@@ -81,9 +83,7 @@ export function holdsLeafAuthority(
  * read is predicated on these ids, so a caller with no transfer authority in
  * either school never learns that the record exists.
  */
-export function transferLeafSchoolIds(
-  rows: readonly ActorRoleRow[],
-): string[] {
+export function transferLeafSchoolIds(rows: readonly ActorRoleRow[]): string[] {
   const ids = new Set<string>();
   for (const operation of Object.values(TRANSFER_OPS)) {
     const granted = roleRowsAuthorizingCapabilities(rows, [

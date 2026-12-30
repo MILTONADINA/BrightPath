@@ -32,8 +32,13 @@ export function markHandlerStarted(request: object): void {
 
 export function isPoolSaturation(error: unknown): boolean {
   for (let e: unknown = error, depth = 0; e && depth < 3; depth += 1) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === PRISMA_POOL_TIMEOUT) return true;
-    if (e instanceof Error && e.message === PG_POOL_ACQUIRE_TIMEOUT) return true;
+    if (
+      e instanceof Prisma.PrismaClientKnownRequestError &&
+      e.code === PRISMA_POOL_TIMEOUT
+    )
+      return true;
+    if (e instanceof Error && e.message === PG_POOL_ACQUIRE_TIMEOUT)
+      return true;
     e = (e as { cause?: unknown }).cause;
   }
   return false;
@@ -51,9 +56,14 @@ export function poolSaturationOutcome(
 }
 
 /** The exception the filter renders instead of a generic 500. */
-export function poolSaturationException(outcome: PoolSaturationOutcome): DomainException {
+export function poolSaturationException(
+  outcome: PoolSaturationOutcome,
+): DomainException {
   return outcome === 'shed'
-    ? new DomainException(ErrorCode.SERVICE_OVERLOADED, 'The service is busy. Please retry shortly.')
+    ? new DomainException(
+        ErrorCode.SERVICE_OVERLOADED,
+        'The service is busy. Please retry shortly.',
+      )
     : new DomainException(
         ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE,
         'The outcome of this request is not known. Check its result before trying again.',

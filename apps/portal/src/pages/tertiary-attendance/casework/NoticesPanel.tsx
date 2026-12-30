@@ -7,9 +7,14 @@ import { useState, type FormEvent } from 'react';
 import { Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { caseworkApi, type CaseworkNoticeView } from '@/lib/api/tertiary-attendance-casework-api';
 import {
-  CaseworkEmpty, CaseworkError, LiveRegion, PanelSection, StatusLabel, isUuid,
-  useCaseworkAction, useCaseworkIntent, type StatusTone,
+  CaseworkEmpty,
+  CaseworkError,
+  LiveRegion,
+  PanelSection,
+  StatusLabel,
+  type StatusTone,
 } from './CaseworkStates';
+import { isUuid, useCaseworkAction, useCaseworkIntent } from './CaseworkStates.helpers';
 import { NoticeDeliveries } from './NoticeDeliveries';
 import { NoticeIssueForm } from './NoticeIssueForm';
 import { t } from './casework-messages';
@@ -35,7 +40,7 @@ function WithdrawForm({ noticeId, onDone }: { noticeId: string; onDone: (n: Case
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-label={t('notice.withdraw')}>
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-label={t('notice.withdraw')}>
       <Stack spacing={1.5}>
         <Typography variant="body2">
           Withdrawing stops any delivery that has not been sent yet. Sent messages are not recalled.

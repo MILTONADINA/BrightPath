@@ -77,6 +77,7 @@ async function renderGate(page: Page, input: { namedDevice: string | null; sessi
 }
 
 test.describe('BPA-UX-ACCESSIBILITY D3', () => {
+  // skip-ledger: attendance-S1
   test.skip(process.env.E2E_SERVE_BUILD === 'true', 'NOT VERIFIED here: the UX harness is served only by the Vite dev server.');
 
   test('BP-UX-ATTENDANCE-RESEARCH-AC-001: independent teacher sessions on the target low-end device cover gloves, text scale, screen reader, bulk confirmation and roster drift', async ({ browser }) => {
@@ -141,7 +142,9 @@ test.describe('BPA-UX-ACCESSIBILITY D3', () => {
 
 test.describe('BPA-UX-ACCESSIBILITY D3 emulated 50-learner register commit', () => {
   const classId = process.env.E2E_ATTENDANCE_CLASS_ID;
+  // skip-ledger: attendance-S1
   test.skip(!authRequirements.teacher.available, authRequirements.teacher.notVerified);
+  // skip-ledger: attendance-S1
   test.skip(!classId, 'NOT VERIFIED: E2E_ATTENDANCE_CLASS_ID (a seeded class with at least 50 enrolled learners) is unset.');
 
   test('a 50-learner register commit over the constrained profile is measured as EMULATED evidence only', async ({ teacherPage: page }) => {
@@ -178,7 +181,7 @@ test.describe('BPA-UX-ACCESSIBILITY D3 emulated 50-learner register commit', () 
     expect(completed, 'the emulated register commit must complete end to end').toBe(true);
 
     // The gate never accepts this run as the named-phone measurement.
-    const verdict = attendanceResearchVerdict({ namedDevice: process.env.UX_NAMED_PHONE ?? null, sessions: ALL_SESSIONS, commit: measurement });
+    const verdict = attendanceResearchVerdict({ namedDevice: process.env.UX_NAMED_PHONE || null, sessions: ALL_SESSIONS, commit: measurement });
     expect(verdict.commitMeasured).toBe(false);
     expect(verdict.status).not.toBe('EVIDENCE_COMPLETE');
     expect(verdict.ignored).toContainEqual({ kind: 'EMULATED_RUN', reason: 'EMULATION_IS_NOT_A_SESSION' });

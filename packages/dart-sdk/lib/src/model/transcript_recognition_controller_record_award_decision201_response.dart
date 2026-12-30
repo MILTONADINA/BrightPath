@@ -20,10 +20,8 @@ part 'transcript_recognition_controller_record_award_decision201_response.g.dart
 @BuiltValue()
 abstract class TranscriptRecognitionControllerRecordAwardDecision201Response
     implements
-        Built<
-          TranscriptRecognitionControllerRecordAwardDecision201Response,
-          TranscriptRecognitionControllerRecordAwardDecision201ResponseBuilder
-        > {
+        Built<TranscriptRecognitionControllerRecordAwardDecision201Response,
+            TranscriptRecognitionControllerRecordAwardDecision201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TranscriptRecognitionControllerRecordAwardDecision201Response
 
   TranscriptRecognitionControllerRecordAwardDecision201Response._();
 
-  factory TranscriptRecognitionControllerRecordAwardDecision201Response([
-    void updates(
-      TranscriptRecognitionControllerRecordAwardDecision201ResponseBuilder b,
-    ),
-  ]) = _$TranscriptRecognitionControllerRecordAwardDecision201Response;
+  factory TranscriptRecognitionControllerRecordAwardDecision201Response(
+          [void updates(
+              TranscriptRecognitionControllerRecordAwardDecision201ResponseBuilder
+                  b)]) =
+      _$TranscriptRecognitionControllerRecordAwardDecision201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptRecognitionControllerRecordAwardDecision201ResponseBuilder b,
-  ) => b;
+          TranscriptRecognitionControllerRecordAwardDecision201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TranscriptRecognitionControllerRecordAwardDecision201Response
-  >
-  get serializer =>
-      _$TranscriptRecognitionControllerRecordAwardDecision201ResponseSerializer();
+          TranscriptRecognitionControllerRecordAwardDecision201Response>
+      get serializer =>
+          _$TranscriptRecognitionControllerRecordAwardDecision201ResponseSerializer();
 }
 
 class _$TranscriptRecognitionControllerRecordAwardDecision201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TranscriptRecognitionControllerRecordAwardDecision201Response
-        > {
+            TranscriptRecognitionControllerRecordAwardDecision201Response> {
   @override
   final Iterable<Type> types = const [
     TranscriptRecognitionControllerRecordAwardDecision201Response,
-    _$TranscriptRecognitionControllerRecordAwardDecision201Response,
+    _$TranscriptRecognitionControllerRecordAwardDecision201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TranscriptRecognitionControllerRecordAwardDecision201ResponseSerializer
     TranscriptRecognitionControllerRecordAwardDecision201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TranscriptRecognitionControllerRecordAwardDecision201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TranscriptRecognitionControllerRecordAwardDecision201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

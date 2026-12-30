@@ -46,6 +46,8 @@ import {
   DurableProcessMessageVersionDto,
   DurableProcessRetractMessageDto,
 } from './dto/message-versions.dto';
+import { ReplayedThrough } from '../../common/interceptors/idempotency.interceptor';
+import { messageVersionReplayView } from '../message-replay-view.helper';
 
 interface AuthenticatedRequest {
   user?: { sub?: string; userId?: string; tenant_id?: string };
@@ -80,6 +82,7 @@ export class MessageVersionsController {
   @ApiOperation({ summary: 'Append an edited version of your message' })
   @ApiParam({ name: 'messageId', format: 'uuid' })
   @DurableMutation('message.edit')
+  @ReplayedThrough(messageVersionReplayView)
   @ApiCreatedResponse({ type: DurableProcessMessageVersionDto })
   @ApiConflictResponse({ description: 'Stale base version or intent conflict' })
   async edit(
@@ -89,7 +92,11 @@ export class MessageVersionsController {
   ): Promise<DurableProcessMessageVersionDto> {
     const result = await this.versions.edit(
       messageId,
-      { body: dto.body, baseVersion: dto.base_version, intentId: dto.intent_id },
+      {
+        body: dto.body,
+        baseVersion: dto.base_version,
+        intentId: dto.intent_id,
+      },
       actorOf(req),
     );
     return toMessageVersionDto(result.version, result.replayed);
@@ -111,7 +118,9 @@ export class MessageVersionsController {
 
   @Get(':messageId/versions')
   @DurableProcessOperation('message.history.read')
-  @ApiOperation({ summary: 'Edit history visible to you (newest first, max 100)' })
+  @ApiOperation({
+    summary: 'Edit history visible to you (newest first, max 100)',
+  })
   @ApiParam({ name: 'messageId', format: 'uuid' })
   @ApiOkResponse({ type: DurableProcessMessageHistoryDto })
   history(

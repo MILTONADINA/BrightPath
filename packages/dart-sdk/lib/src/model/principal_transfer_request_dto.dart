@@ -42,9 +42,9 @@ abstract class PrincipalTransferRequestDto
 
   PrincipalTransferRequestDto._();
 
-  factory PrincipalTransferRequestDto([
-    void updates(PrincipalTransferRequestDtoBuilder b),
-  ]) = _$PrincipalTransferRequestDto;
+  factory PrincipalTransferRequestDto(
+          [void updates(PrincipalTransferRequestDtoBuilder b)]) =
+      _$PrincipalTransferRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalTransferRequestDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$PrincipalTransferRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalTransferRequestDto,
-    _$PrincipalTransferRequestDto,
+    _$PrincipalTransferRequestDto
   ];
 
   @override
@@ -109,11 +109,9 @@ class _$PrincipalTransferRequestDtoSerializer
     PrincipalTransferRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

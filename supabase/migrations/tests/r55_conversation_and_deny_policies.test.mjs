@@ -52,7 +52,7 @@ test('explicit deny migrations: anon and authenticated can neither read nor writ
     assert.match(sql, /^BEGIN;$/m, `${file} is transactional`);
     assert.match(sql, /^COMMIT;$/m, `${file} commits`);
     const tables = [...sql.matchAll(/ALTER TABLE public\.(\w+) ENABLE ROW LEVEL SECURITY;/g)].map(
-      (m) => m[1],
+      (m) => m[1]
     );
     assert.ok(tables.length >= 1, `${file} names tables`);
     const db = new PGlite();
@@ -66,16 +66,19 @@ test('explicit deny migrations: anon and authenticated can neither read nor writ
     }
     await db.exec(sql);
     const { rows: policies } = await db.query(
-      `SELECT tablename FROM pg_policies WHERE schemaname = 'public' AND policyname LIKE '%\\_deny\\_direct'`,
+      `SELECT tablename FROM pg_policies WHERE schemaname = 'public' AND policyname LIKE '%\\_deny\\_direct'`
     );
     assert.deepEqual(policies.map((p) => p.tablename).sort(), [...tables].sort());
     for (const t of tables) {
-      for (const [role, uid] of [['anon', ''], ['authenticated', ALICE]]) {
+      for (const [role, uid] of [
+        ['anon', ''],
+        ['authenticated', ALICE],
+      ]) {
         const read = await runAs(db, role, uid, `SELECT * FROM public.${t}`);
         assert.equal(read.rows.length, 0, `${role} reads nothing from ${t}`);
         await assert.rejects(
           runAs(db, role, uid, `INSERT INTO public.${t} VALUES (2)`),
-          RLS_DENIAL,
+          RLS_DENIAL
         );
         const upd = await runAs(db, role, uid, `UPDATE public.${t} SET id = 3 RETURNING id`);
         assert.equal(upd.rows.length, 0, `${role} updates nothing in ${t}`);
@@ -133,7 +136,7 @@ const insertConv = (db, role, uid, tenant, createdBy) =>
     role,
     uid,
     `INSERT INTO public.conversations (tenant_id, created_by)
-     VALUES ('${tenant}', ${createdBy ? `'${createdBy}'` : 'NULL'})`,
+     VALUES ('${tenant}', ${createdBy ? `'${createdBy}'` : 'NULL'})`
   );
 
 test('conversations_insert_auth (20261018040200) binds the row to the caller tenant', async () => {
@@ -154,7 +157,7 @@ test('superseding migration: authenticated-only, tenant and created_by bound', a
   const { rows } = await db.query(
     `SELECT policyname, roles::text AS roles FROM pg_policies
       WHERE policyname IN ('conversations_insert_auth', 'conv_participants_insert')
-      ORDER BY policyname`,
+      ORDER BY policyname`
   );
   assert.deepEqual(rows, [
     { policyname: 'conv_participants_insert', roles: '{authenticated}' },
@@ -167,7 +170,7 @@ test('superseding migration keeps the participant predicate and anon cannot inse
   const db = await convDb([BOUND_CONV, SUPERSEDE]);
   await db.exec(
     `INSERT INTO public.conversation_participants (tenant_id, conversation_id, user_id)
-     VALUES ('${TENANT_A}', '${CONV_A}', '${ALICE}')`,
+     VALUES ('${TENANT_A}', '${CONV_A}', '${ALICE}')`
   );
   const add = (role, uid, tenant, user) =>
     runAs(
@@ -175,7 +178,7 @@ test('superseding migration keeps the participant predicate and anon cannot inse
       role,
       uid,
       `INSERT INTO public.conversation_participants (tenant_id, conversation_id, user_id)
-       VALUES ('${tenant}', '${CONV_A}', '${user}')`,
+       VALUES ('${tenant}', '${CONV_A}', '${user}')`
     );
   await assert.rejects(add('authenticated', BOB, TENANT_B, BOB), RLS_DENIAL);
   await add('authenticated', ALICE, TENANT_A, BOB);
@@ -191,4 +194,75 @@ test('superseding migration is one transaction', async () => {
   assert.ok(sql.indexOf('BEGIN;') < sql.indexOf('DROP POLICY'));
   assert.ok(sql.lastIndexOf('CREATE POLICY') < sql.indexOf('COMMIT;'));
   assert.doesNotMatch(sql, /TO public/i);
+});
+
+test('participant browser containment survives grants and rejects a retained-policy mutation', async () => {
+  const sql = await readFile(
+    mig('20261209095800_conversation_participants_deny_browser_writes.sql'),
+    'utf8'
+  );
+  for (const mutant of [false, true]) {
+    const db = new PGlite();
+    try {
+      await db.exec(`
+        CREATE ROLE authenticated;
+        CREATE ROLE anon;
+        CREATE ROLE service_role;
+        CREATE TABLE public.conversation_participants (id int PRIMARY KEY);
+        ALTER TABLE public.conversation_participants ENABLE ROW LEVEL SECURITY;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON public.conversation_participants TO authenticated, anon, service_role;
+        CREATE POLICY conv_participants_insert ON public.conversation_participants FOR INSERT TO authenticated WITH CHECK (true);
+        CREATE POLICY conv_participants_service_role ON public.conversation_participants FOR ALL TO service_role USING (true) WITH CHECK (true);
+        SET ROLE authenticated;
+        INSERT INTO public.conversation_participants VALUES (1);
+        RESET ROLE;
+      `);
+      const applied = mutant
+        ? sql.replace(
+            'DROP POLICY IF EXISTS conv_participants_insert ON public.conversation_participants;',
+            ''
+          )
+        : sql;
+      await db.exec(applied);
+      await db.exec(applied);
+      const prove = async () => {
+        for (const role of ['authenticated', 'anon']) {
+          await db.exec(`SET ROLE ${role}`);
+          try {
+            assert.deepEqual(
+              (await db.query('SELECT * FROM public.conversation_participants')).rows,
+              []
+            );
+            await assert.rejects(
+              db.query('INSERT INTO public.conversation_participants VALUES (2)'),
+              { code: '42501' }
+            );
+            assert.deepEqual(
+              (await db.query('UPDATE public.conversation_participants SET id=3 RETURNING id'))
+                .rows,
+              []
+            );
+            assert.deepEqual(
+              (await db.query('DELETE FROM public.conversation_participants RETURNING id')).rows,
+              []
+            );
+          } finally {
+            await db.exec('RESET ROLE');
+          }
+        }
+      };
+      if (mutant) {
+        await db.exec('BEGIN');
+        await assert.rejects(prove(), { code: 'ERR_ASSERTION' });
+        await db.exec('ROLLBACK');
+      } else await prove();
+      await db.exec('SET ROLE service_role');
+      assert.deepEqual((await db.query('SELECT * FROM public.conversation_participants')).rows, [
+        { id: 1 },
+      ]);
+      await db.exec('INSERT INTO public.conversation_participants VALUES (4)');
+    } finally {
+      await db.close();
+    }
+  }
 });

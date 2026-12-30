@@ -1,4 +1,8 @@
-import { decorateIntents, queryStatusOnce, resolveFromRecordedEvidenceInTx } from './provider-reconcile.helper';
+import {
+  decorateIntents,
+  queryStatusOnce,
+  resolveFromRecordedEvidenceInTx,
+} from './provider-reconcile.helper';
 import { PROVIDER_CALL_TIMEOUT_MS } from './provider-intent-dispatch.helper';
 
 describe('provider reconcile gaps', () => {
@@ -17,7 +21,9 @@ describe('provider reconcile gaps', () => {
   });
 
   it('returns an empty decoration for no intents', async () => {
-    await expect(decorateIntents({} as never, 't1', ['org-1'], [])).resolves.toEqual([]);
+    await expect(
+      decorateIntents({} as never, 't1', ['org-1'], []),
+    ).resolves.toEqual([]);
   });
 
   it('recognizes conclusive settlement evidence when settlement is active', async () => {
@@ -32,8 +38,12 @@ describe('provider reconcile gaps', () => {
           },
         ]),
       },
-      provider_settlements: { create: jest.fn().mockResolvedValue({ id: 'set-1' }) },
-      provider_intents: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      provider_settlements: {
+        create: jest.fn().mockResolvedValue({ id: 'set-1' }),
+      },
+      provider_intents: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
     const row = {
@@ -46,7 +56,12 @@ describe('provider reconcile gaps', () => {
       amount: '10.00',
       currency: 'KES',
     };
-    await resolveFromRecordedEvidenceInTx(tx as never, row as never, true, 'actor-1').catch(() => undefined);
+    await resolveFromRecordedEvidenceInTx(
+      tx as never,
+      row as never,
+      true,
+      'actor-1',
+    ).catch(() => undefined);
     expect(tx.provider_evidence.findMany).toHaveBeenCalled();
   });
 });

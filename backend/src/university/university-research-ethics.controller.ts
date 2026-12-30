@@ -23,7 +23,9 @@ import {
   RecordEthicsApprovalDto,
   RevokeEthicsApprovalDto,
 } from './dto/university-research-ethics.dto';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
+import { UniversityResearchEthicsApprovalView } from './dto/university-research-data-response.dto';
 
 /**
  * UniversityResearchEthicsController - FR-007 / US-77.4. Records and revokes
@@ -40,12 +42,17 @@ export class UniversityResearchEthicsController {
 
   @Post(':id/ethics-approvals')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Record an effective-dated ethics and safety scope (subject classes and sites)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Ethics approval recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchEthicsApprovalView,
+    description: 'Ethics approval recorded',
+  })
   @ApiResponse({
     status: 400,
     description: 'Validation failed or window invalid',
@@ -57,22 +64,23 @@ export class UniversityResearchEthicsController {
     @Body() dto: RecordEthicsApprovalDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.recordApproval(
-      universityAuthorizationContext(req),
-      id,
-      dto,
-    );
+    return this.service.recordApproval(researchAuthorityContext(req), id, dto);
   }
 
   @Post(':id/ethics-approvals/:approvalId/revoke')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Revoke an ethics approval; collection fails from the revocation instant',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'approvalId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Ethics approval revoked' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchEthicsApprovalView,
+    description: 'Ethics approval revoked',
+  })
   @ApiResponse({ status: 404, description: 'Ethics approval not found' })
   @ApiResponse({ status: 409, description: 'RESEARCH.INTENT.CONFLICT' })
   revokeApproval(
@@ -82,7 +90,7 @@ export class UniversityResearchEthicsController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.service.revokeApproval(
-      universityAuthorizationContext(req),
+      researchAuthorityContext(req),
       id,
       approvalId,
       dto,

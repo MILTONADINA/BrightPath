@@ -20,10 +20,8 @@ part 'ict_device_register201_response.g.dart';
 @BuiltValue()
 abstract class IctDeviceRegister201Response
     implements
-        Built<
-          IctDeviceRegister201Response,
-          IctDeviceRegister201ResponseBuilder
-        > {
+        Built<IctDeviceRegister201Response,
+            IctDeviceRegister201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class IctDeviceRegister201Response
 
   IctDeviceRegister201Response._();
 
-  factory IctDeviceRegister201Response([
-    void updates(IctDeviceRegister201ResponseBuilder b),
-  ]) = _$IctDeviceRegister201Response;
+  factory IctDeviceRegister201Response(
+          [void updates(IctDeviceRegister201ResponseBuilder b)]) =
+      _$IctDeviceRegister201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctDeviceRegister201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$IctDeviceRegister201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IctDeviceRegister201Response,
-    _$IctDeviceRegister201Response,
+    _$IctDeviceRegister201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$IctDeviceRegister201ResponseSerializer
     IctDeviceRegister201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

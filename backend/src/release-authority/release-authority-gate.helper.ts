@@ -1,3 +1,4 @@
+import type { InstalledProfileContract } from './profile-contract-set.helper';
 /**
  * ADR-007 sections 6-7 (INV-AUTHZ-043): pure pieces of the runtime operation
  * gate. The catalogue operation id is derived from the invoked handler's
@@ -6,7 +7,10 @@
  */
 import type { BootObservation } from './boot-policy-verifier.helper';
 import type { SelectionContext } from './profile-selector.helper';
-import type { DeploymentTarget } from './release-authority.types';
+import type {
+  ArtifactBuildObservation,
+  DeploymentTarget,
+} from './release-authority.types';
 import type { ExecutionBoundaryRegistry } from './release-authority-execution-boundary.helper';
 
 export const RELEASE_AUTHORITY_GATE = Symbol('RELEASE_AUTHORITY_GATE');
@@ -25,6 +29,8 @@ export const EXECUTION_IDENTITY_UNRESOLVED = 'EXECUTION_IDENTITY_UNRESOLVED';
 
 export interface ReleaseAuthorityAdmission {
   target_key: string;
+  /** TCB-only authority is not a selected profile. Set only by the verified boot path. */
+  control_operation?: string;
   /** null while the cohort is pending post-authentication resolution (F8). */
   manifest_digest: string | null;
   generation: bigint;
@@ -33,31 +39,15 @@ export interface ReleaseAuthorityAdmission {
   stream_bound: { max_bytes: number; chunk_bytes: number } | null;
 }
 
-/**
- * Review F7: a handler that takes @Res()/@Next() writes the response itself,
- * so the fence interceptor cannot recheck before its first byte. Read from
- * Nest's route-argument metadata (RouteParamtypes RESPONSE=1, NEXT=2).
- */
-export function usesRawResponse(
-  controller: object | undefined,
-  handler: { readonly name: string } | undefined,
-): boolean {
-  if (!controller || !handler) return false;
-  const args = (Reflect.getMetadata(
-    '__routeArguments__',
-    controller,
-    handler.name,
-  ) ?? {}) as Record<string, unknown>;
-  return Object.keys(args).some(
-    (k) => k.startsWith('1:') || k.startsWith('2:'),
-  );
-}
+export { usesRawResponse } from './release-authority-response-ownership.helper';
 
 /**
  * Everything the gate trusts about this deployment, supplied through the
  * owner-controlled boot path (never a request, never a manifest).
  */
 export interface ReleaseAuthorityBootSource {
+  observed_build?: ArtifactBuildObservation;
+  profile_contract?: InstalledProfileContract;
   execution?: ExecutionBoundaryRegistry;
   policy_bytes: string | null;
   anchor_digest: string | null;

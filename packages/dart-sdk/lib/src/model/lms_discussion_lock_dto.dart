@@ -52,7 +52,7 @@ class _$LmsDiscussionLockDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionLockDto,
-    _$LmsDiscussionLockDto,
+    _$LmsDiscussionLockDto
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$LmsDiscussionLockDtoSerializer
     LmsDiscussionLockDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

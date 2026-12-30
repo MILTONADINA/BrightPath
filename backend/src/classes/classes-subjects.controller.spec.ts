@@ -31,10 +31,6 @@ describe('ClassesSubjectsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('lists subjects scoping by the callers tenant from the JWT', async () => {
     const rows = [{ id: 'cs-1', subjects: { id: 's-1', name: 'Math' } }];
     mockClassesService.getSubjects.mockResolvedValue(rows);

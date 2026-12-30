@@ -63,8 +63,34 @@ describe('AssessmentDetail', () => {
     expect(screen.getByText('Server-calculated across 30 grades')).toBeTruthy();
     expect(fetchAssessmentGradeScores).not.toHaveBeenCalled();
   });
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssessmentDetail />);
-    expect(container).toBeTruthy();
+  it('assessments-11: a null pass rate renders as not configured, never as 0% or null%', async () => {
+    vi.mocked(fetchAssessmentWithRelations).mockResolvedValueOnce({
+      id: 'a1',
+      name: 'Assessment One',
+      type: 'exam',
+      max_marks: 100,
+      statistics: { count: 30, average: 10, highest: 20, lowest: 1, passRate: null, passThresholdConfigured: false },
+    } as never);
+    wrap(<AssessmentDetail />);
+    expect(await screen.findByText('Pass threshold not configured')).toBeTruthy();
+    expect(screen.queryByText('null%')).toBeNull();
+    expect(screen.queryByText('0%')).toBeNull();
+  });
+  it('shows a spinner, requests the routed assessment id, then Assessment Not Found for a null result', async () => {
+    vi.mocked(fetchAssessmentWithRelations).mockResolvedValueOnce(null as never);
+    wrap(<AssessmentDetail />);
+    expect(screen.getByTestId('loadingspinner')).toBeTruthy();
+    expect(await screen.findByText('Assessment Not Found')).toBeTruthy();
+    expect(fetchAssessmentWithRelations).toHaveBeenCalledExactlyOnceWith('a1');
+    expect(screen.getByText('Back to Grades')).toBeTruthy();
+  });
+
+  it('distinguishes a failed read from not-found and offers Retry', async () => {
+    vi.mocked(fetchAssessmentWithRelations).mockRejectedValueOnce(new Error('grades offline'));
+    wrap(<AssessmentDetail />);
+    expect(await screen.findByText("Couldn't load assessment")).toBeTruthy();
+    expect(screen.getByText('grades offline')).toBeTruthy();
+    expect(screen.getByText('Retry')).toBeTruthy();
+    expect(screen.queryByText('Assessment Not Found')).toBeNull();
   });
 });

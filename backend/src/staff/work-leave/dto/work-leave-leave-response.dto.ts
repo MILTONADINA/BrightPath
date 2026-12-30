@@ -13,7 +13,10 @@ export class WorkLeaveLeaveRequestViewDto {
   @ApiProperty({ format: 'uuid' })
   staff_id!: string;
 
-  @ApiProperty({ example: 'ANNUAL', description: 'Category only; LEGACY for migrated rows' })
+  @ApiProperty({
+    example: 'ANNUAL',
+    description: 'Category only; LEGACY for migrated rows',
+  })
   category!: string;
 
   @ApiProperty({ example: '2026-03-02', format: 'date' })
@@ -22,16 +25,32 @@ export class WorkLeaveLeaveRequestViewDto {
   @ApiProperty({ example: '2026-03-04', format: 'date' })
   end_date!: string;
 
-  @ApiProperty({ enum: ['REQUESTED', 'APPROVED', 'PARTLY_APPROVED', 'REJECTED', 'CANCELLED', 'APPEALED'] })
+  @ApiProperty({
+    enum: [
+      'REQUESTED',
+      'APPROVED',
+      'PARTLY_APPROVED',
+      'REJECTED',
+      'CANCELLED',
+      'APPEALED',
+    ],
+  })
   state!: string;
 
   @ApiProperty({ example: '3.00', description: 'Exact decimal days' })
   days!: string;
 
-  @ApiPropertyOptional({ example: 'ANNUAL', description: 'Present for the requester (SELF) only' })
+  @ApiPropertyOptional({
+    example: 'ANNUAL',
+    description: 'Present for the requester (SELF) only',
+  })
   leave_type_code?: string;
 
-  @ApiPropertyOptional({ type: String, nullable: true, description: 'Present for the requester (SELF) only' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Present for the requester (SELF) only',
+  })
   reason?: string | null;
 }
 
@@ -39,7 +58,11 @@ export class WorkLeaveLeaveRequestPageDto {
   @ApiProperty({ type: [WorkLeaveLeaveRequestViewDto] })
   items!: WorkLeaveLeaveRequestViewDto[];
 
-  @ApiProperty({ type: String, nullable: true, description: 'Opaque keyset cursor; null on the last page' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Opaque keyset cursor; null on the last page',
+  })
   next_cursor!: string | null;
 }
 
@@ -73,10 +96,16 @@ export class WorkLeaveLeaveBalanceEntryDto {
   @ApiProperty({ example: 'ANNUAL' })
   leave_type_code!: string;
 
-  @ApiProperty({ example: '12.50', description: 'Exact SUM of the append-only ledger' })
+  @ApiProperty({
+    example: '12.50',
+    description: 'Exact SUM of the append-only ledger',
+  })
   days!: string;
 
-  @ApiProperty({ description: 'false when the type carries a migrated LEGACY_OPENING entry (not confirmed by policy)' })
+  @ApiProperty({
+    description:
+      'false when the type carries a migrated LEGACY_OPENING entry (not confirmed by policy)',
+  })
   confirmed_by_policy!: boolean;
 }
 

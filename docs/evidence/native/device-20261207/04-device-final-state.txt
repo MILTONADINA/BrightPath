@@ -1,0 +1,8 @@
+COMMAND: adb -s DRGGAM2872506159 shell 'printf "strongbox_keystore="; pm has-feature android.hardware.strongbox_keystore; printf "hardware_keystore="; pm has-feature android.hardware.hardware_keystore; printf "brightpath_package_begin\n"; pm list packages school.brightpath.brightpath; printf "brightpath_package_end\n"' && adb -s DRGGAM2872506159 reverse --list && adb -s DRGGAM2872506159 get-state
+strongbox_keystore=false
+hardware_keystore=false
+brightpath_package_begin
+brightpath_package_end
+
+device
+EXIT_CODE: 0

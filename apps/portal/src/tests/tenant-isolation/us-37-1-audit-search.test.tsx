@@ -68,6 +68,13 @@ describe('US-37.1 school administrator audit search', () => {
     expect(screen.queryByText(/record 42/)).toBeNull();
   });
 
+  it('BP-ERROR-CONTRACT-001: a RolesGuard role refusal (registered OPERATION.NOT_PERMITTED) renders the same denied state', async () => {
+    mockGet.mockRejectedValue(failure('OPERATION.NOT_PERMITTED', 403));
+    renderPage();
+    expect(await screen.findByTestId('state-denied')).toHaveTextContent('This information is not available to you.');
+    expect(screen.queryByText(/record 42/)).toBeNull();
+  });
+
   it('US-37.1: a tamper detection renders the same neutral denial', async () => {
     mockGet.mockRejectedValue(failure('AUDIT.INTEGRITY.TAMPERED', 409));
     renderPage();

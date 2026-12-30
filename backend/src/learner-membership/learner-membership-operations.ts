@@ -30,6 +30,11 @@ export const LEARNER_MEMBERSHIP_OPERATION_IDS = [
   'TRANSFER_COMPENSATE',
   'TRANSFER_LIST',
   'TRANSFER_READ',
+  // The school's governed progression policy lifecycle (J165).
+  'PROGRESSION_POLICY_DRAFT',
+  'PROGRESSION_POLICY_APPROVE',
+  'PROGRESSION_POLICY_LIST',
+  'PROGRESSION_POLICY_READ',
   // Legacy routes that imply promotion, graduation or transfer (Rollout step 4).
   'LEGACY_ENROLLMENT_PROMOTE',
   'LEGACY_ENROLLMENT_BATCH_PROMOTE',
@@ -139,6 +144,12 @@ export const LEARNER_MEMBERSHIP_OPERATION_CATALOGUE: Readonly<
   TRANSFER_COMPENSATE: effectful('transfer.out.issue', 'transfer.in.admit'),
   TRANSFER_LIST: read(TRANSFER_READ_CAPABILITIES),
   TRANSFER_READ: read(TRANSFER_READ_CAPABILITIES),
+  // No capability: the service checks the school-named approver grant for
+  // approval, and that or the school-issued operation grant to draft and read.
+  PROGRESSION_POLICY_DRAFT: effectful(),
+  PROGRESSION_POLICY_APPROVE: effectful(),
+  PROGRESSION_POLICY_LIST: read([]),
+  PROGRESSION_POLICY_READ: read([]),
   LEGACY_ENROLLMENT_PROMOTE: effectful(),
   LEGACY_ENROLLMENT_BATCH_PROMOTE: effectful(),
   LEGACY_ENROLLMENT_TRANSFER: effectful(),
@@ -171,10 +182,22 @@ export const LearnerMembershipEffect = (
 
 /** Global acceptance criteria BP-GLOBAL-AC-001..013 (register columns). */
 export const GLOBAL_ACCEPTANCE_CRITERIA = [
-  '001', '002', '003', '004', '005', '006', '007',
-  '008', '009', '010', '011', '012', '013',
+  '001',
+  '002',
+  '003',
+  '004',
+  '005',
+  '006',
+  '007',
+  '008',
+  '009',
+  '010',
+  '011',
+  '012',
+  '013',
 ] as const;
-export type GlobalAcceptanceCriterion = (typeof GLOBAL_ACCEPTANCE_CRITERIA)[number];
+export type GlobalAcceptanceCriterion =
+  (typeof GLOBAL_ACCEPTANCE_CRITERIA)[number];
 export type GlobalApplicability = 'APPLIES' | 'PENDING';
 
 export const LEARNER_MEMBERSHIP_REQUIREMENT_ROWS = [
@@ -193,12 +216,25 @@ function applicability(
   applies: readonly GlobalAcceptanceCriterion[],
 ): Readonly<Record<GlobalAcceptanceCriterion, GlobalApplicability>> {
   return Object.fromEntries(
-    GLOBAL_ACCEPTANCE_CRITERIA.map((c) => [c, applies.includes(c) ? 'APPLIES' : 'PENDING']),
+    GLOBAL_ACCEPTANCE_CRITERIA.map((c) => [
+      c,
+      applies.includes(c) ? 'APPLIES' : 'PENDING',
+    ]),
   ) as Record<GlobalAcceptanceCriterion, GlobalApplicability>;
 }
 
 const ATOMIC_APPLIES: GlobalAcceptanceCriterion[] = [
-  '001', '002', '003', '004', '007', '008', '009', '010', '011', '012', '013',
+  '001',
+  '002',
+  '003',
+  '004',
+  '007',
+  '008',
+  '009',
+  '010',
+  '011',
+  '012',
+  '013',
 ];
 
 /**
@@ -210,16 +246,40 @@ const ATOMIC_APPLIES: GlobalAcceptanceCriterion[] = [
 export const LEARNER_MEMBERSHIP_GLOBAL_APPLICABILITY: Readonly<
   Record<
     LearnerMembershipRequirementRow,
-    { profile: string; cells: Readonly<Record<GlobalAcceptanceCriterion, GlobalApplicability>> }
+    {
+      profile: string;
+      cells: Readonly<Record<GlobalAcceptanceCriterion, GlobalApplicability>>;
+    }
   >
 > = {
-  'BP-BLUEPRINT-0211-001': { profile: 'FULL_SCOPE_PROPOSAL_UNAPPROVED', cells: applicability(['013']) },
-  'BP-PROGRESSION-GRADUATE-001': { profile: 'PILOT_TEMPLATE_UNAPPROVED', cells: applicability(ATOMIC_APPLIES) },
-  'BP-PROGRESSION-PROMOTE-001': { profile: 'PILOT_TEMPLATE_UNAPPROVED', cells: applicability(ATOMIC_APPLIES) },
-  'BP-PROGRESSION-REENTER-001': { profile: 'PILOT_TEMPLATE_UNAPPROVED', cells: applicability(ATOMIC_APPLIES) },
-  'BP-PROGRESSION-REPEAT-001': { profile: 'PILOT_TEMPLATE_UNAPPROVED', cells: applicability(ATOMIC_APPLIES) },
-  'BP-TRANSFER-EXTERNAL-IN-001': { profile: 'PILOT_TEMPLATE_UNAPPROVED', cells: applicability(ATOMIC_APPLIES) },
-  'BP-TRANSFER-EXTERNAL-OUT-001': { profile: 'PILOT_TEMPLATE_UNAPPROVED', cells: applicability(ATOMIC_APPLIES) },
+  'BP-BLUEPRINT-0211-001': {
+    profile: 'FULL_SCOPE_PROPOSAL_UNAPPROVED',
+    cells: applicability(['013']),
+  },
+  'BP-PROGRESSION-GRADUATE-001': {
+    profile: 'PILOT_TEMPLATE_UNAPPROVED',
+    cells: applicability(ATOMIC_APPLIES),
+  },
+  'BP-PROGRESSION-PROMOTE-001': {
+    profile: 'PILOT_TEMPLATE_UNAPPROVED',
+    cells: applicability(ATOMIC_APPLIES),
+  },
+  'BP-PROGRESSION-REENTER-001': {
+    profile: 'PILOT_TEMPLATE_UNAPPROVED',
+    cells: applicability(ATOMIC_APPLIES),
+  },
+  'BP-PROGRESSION-REPEAT-001': {
+    profile: 'PILOT_TEMPLATE_UNAPPROVED',
+    cells: applicability(ATOMIC_APPLIES),
+  },
+  'BP-TRANSFER-EXTERNAL-IN-001': {
+    profile: 'PILOT_TEMPLATE_UNAPPROVED',
+    cells: applicability(ATOMIC_APPLIES),
+  },
+  'BP-TRANSFER-EXTERNAL-OUT-001': {
+    profile: 'PILOT_TEMPLATE_UNAPPROVED',
+    cells: applicability(ATOMIC_APPLIES),
+  },
 };
 
 const DECISION_ROWS: LearnerMembershipRequirementRow[] = [
@@ -237,7 +297,10 @@ const TRANSFER_ROWS: LearnerMembershipRequirementRow[] = [
  * operation serves no row of this feature, so it is never admissible here.
  */
 export const LEARNER_MEMBERSHIP_OPERATION_ROWS: Readonly<
-  Record<LearnerMembershipOperationId, readonly LearnerMembershipRequirementRow[]>
+  Record<
+    LearnerMembershipOperationId,
+    readonly LearnerMembershipRequirementRow[]
+  >
 > = {
   PROGRESSION_DECISION_RECORD: DECISION_ROWS,
   PROGRESSION_DECISION_CORRECT: DECISION_ROWS,
@@ -257,6 +320,11 @@ export const LEARNER_MEMBERSHIP_OPERATION_ROWS: Readonly<
   TRANSFER_COMPENSATE: TRANSFER_ROWS,
   TRANSFER_LIST: TRANSFER_ROWS,
   TRANSFER_READ: TRANSFER_ROWS,
+  // No register row describes publishing a progression policy: not activatable.
+  PROGRESSION_POLICY_DRAFT: [],
+  PROGRESSION_POLICY_APPROVE: [],
+  PROGRESSION_POLICY_LIST: [],
+  PROGRESSION_POLICY_READ: [],
   LEGACY_ENROLLMENT_PROMOTE: [],
   LEGACY_ENROLLMENT_BATCH_PROMOTE: [],
   LEGACY_ENROLLMENT_TRANSFER: [],
@@ -265,12 +333,15 @@ export const LEARNER_MEMBERSHIP_OPERATION_ROWS: Readonly<
 };
 
 /** PENDING cells (as `row:criterion`) that block activating `operation`. */
-export function activationBlockers(operation: LearnerMembershipOperationId): string[] {
+export function activationBlockers(
+  operation: LearnerMembershipOperationId,
+): string[] {
   const rows = LEARNER_MEMBERSHIP_OPERATION_ROWS[operation];
   if (rows.length === 0) return [`${operation}:no-owned-requirement`];
   return rows.flatMap((row) =>
     GLOBAL_ACCEPTANCE_CRITERIA.filter(
-      (c) => LEARNER_MEMBERSHIP_GLOBAL_APPLICABILITY[row].cells[c] === 'PENDING',
+      (c) =>
+        LEARNER_MEMBERSHIP_GLOBAL_APPLICABILITY[row].cells[c] === 'PENDING',
     ).map((c) => `${row}:BP-GLOBAL-AC-${c}`),
   );
 }
@@ -287,7 +358,9 @@ export function admittedLearnerMembershipOperations(
   for (const operation of listed) {
     const blockers = activationBlockers(operation);
     if (blockers.length > 0) {
-      throw new Error(`learner-membership operation ${operation} is not activatable: ${blockers.join(', ')}`);
+      throw new Error(
+        `learner-membership operation ${operation} is not activatable: ${blockers.join(', ')}`,
+      );
     }
   }
   return listed;

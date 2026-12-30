@@ -23,6 +23,7 @@ import type { RecruitmentCapability } from '../common/capabilities/recruitment.c
 import { RecruitmentGrantSource } from '../recruitment/recruitment-capability.guard';
 import { RecruitmentConversionService } from '../recruitment/recruitment-conversion.service';
 import type { RequisitionActor } from '../recruitment/recruitment-requisition-model.helper';
+import { noCanonicalGrants } from './no-canonical-grants.spec-helper';
 
 describe('StaffCoreCrudService', () => {
   let service: StaffCoreCrudService;
@@ -85,17 +86,15 @@ describe('StaffCoreCrudService', () => {
               create: jest.fn().mockResolvedValue({}),
             },
             $executeRaw: jest.fn().mockResolvedValue(0),
-            $queryRaw: jest
-              .fn()
-              .mockResolvedValue([
-                // One row serves the owner-continuity read and the feature-36
-                // FR-003 authority-generation bump (RETURNING generation).
-                {
-                  target_is_owner: false,
-                  owner_would_remain: false,
-                  generation: BigInt(1),
-                },
-              ]),
+            $queryRaw: jest.fn().mockResolvedValue([
+              // One row serves the owner-continuity read and the feature-36
+              // FR-003 authority-generation bump (RETURNING generation).
+              {
+                target_is_owner: false,
+                owner_would_remain: false,
+                generation: BigInt(1),
+              },
+            ]),
             // Offboarding uses an interactive transaction because owner
             // continuity must be checked under the same lock as revocation.
             $transaction: jest.fn(function (operation: unknown) {
@@ -115,6 +114,7 @@ describe('StaffCoreCrudService', () => {
 
     service = module.get(StaffCoreCrudService);
     prisma = module.get(PrismaService);
+    noCanonicalGrants(prisma);
     exitService = module.get(EmploymentRelationshipsExitService);
   });
 
@@ -568,26 +568,29 @@ describe('StaffCoreCrudService', () => {
     // this block proves the update mapping under a signed profile whose
     // staff_account row admits them.
     beforeEach(() =>
-      bindStaffV1ProfileSource(() => ({
-        signed: true,
-        dataClasses: [
-          {
-            data_class: STAFF_ACCOUNT_DATA_CLASS,
-            admitted_fields: [
-              ...STAFF_ACCOUNT_CORE_FIELDS,
-              'designation',
-              'employment_type',
-              'department',
-              'compensation',
-              'national_id',
-              'bank_details',
-              'tax_and_statutory',
-              'employment_terms',
-              'employment_exit',
+      bindStaffV1ProfileSource(
+        () =>
+          ({
+            signed: true,
+            dataClasses: [
+              {
+                data_class: STAFF_ACCOUNT_DATA_CLASS,
+                admitted_fields: [
+                  ...STAFF_ACCOUNT_CORE_FIELDS,
+                  'designation',
+                  'employment_type',
+                  'department',
+                  'compensation',
+                  'national_id',
+                  'bank_details',
+                  'tax_and_statutory',
+                  'employment_terms',
+                  'employment_exit',
+                ],
+              },
             ],
-          },
-        ],
-      }) as ActiveReleaseProfile),
+          }) as ActiveReleaseProfile,
+      ),
     );
     afterEach(() => bindStaffV1ProfileSource(null));
 
@@ -1022,7 +1025,9 @@ describe('BP-EMPLOYMENT-CONVERSION primitive (RecruitmentConversionService)', ()
       },
       create: async ({ data }: { data: Row }) => {
         for (const keys of UNIQUE[table] ?? []) {
-          if (state[table].some((row) => keys.every((k) => row[k] === data[k]))) {
+          if (
+            state[table].some((row) => keys.every((k) => row[k] === data[k]))
+          ) {
             throw unique();
           }
         }
@@ -1080,7 +1085,9 @@ describe('BP-EMPLOYMENT-CONVERSION primitive (RecruitmentConversionService)', ()
       actor: RequisitionActor,
     ): Promise<readonly RecruitmentCapability[]> {
       this.calls += 1;
-      return Promise.resolve(this.granted.has(actor.userId) ? [CAPABILITY] : []);
+      return Promise.resolve(
+        this.granted.has(actor.userId) ? [CAPABILITY] : [],
+      );
     }
   }
 
@@ -1121,7 +1128,8 @@ describe('BP-EMPLOYMENT-CONVERSION primitive (RecruitmentConversionService)', ()
 
   it('primitive: BP-EMPLOYMENT-CONVERSION-AC-001: Retry onboarding after ambiguous response and changed authority', async () => {
     const { store, audit, grants, conversions, actor } = conversionSetup();
-    const employments = () => store.rows('recruitment_employment_relationships');
+    const employments = () =>
+      store.rows('recruitment_employment_relationships');
     const conversionsOf = (offerId: string) =>
       store
         .rows('recruitment_employment_conversions')
@@ -1208,7 +1216,9 @@ describe('BP-EMPLOYMENT-CONVERSION primitive (RecruitmentConversionService)', ()
     });
     expect(recovered.state).toBe('completed');
     expect(conversionsOf(OFFER_2)).toHaveLength(1);
-    expect(conversionsOf(OFFER_2)[0].employment_id).toBe(recovered.employment_id);
+    expect(conversionsOf(OFFER_2)[0].employment_id).toBe(
+      recovered.employment_id,
+    );
     expect(employments()).toHaveLength(2);
     expect(
       employments().filter((row) => row.offer_id === OFFER_2),

@@ -20,10 +20,8 @@ part 'academic_structure_controller_change201_response.g.dart';
 @BuiltValue()
 abstract class AcademicStructureControllerChange201Response
     implements
-        Built<
-          AcademicStructureControllerChange201Response,
-          AcademicStructureControllerChange201ResponseBuilder
-        > {
+        Built<AcademicStructureControllerChange201Response,
+            AcademicStructureControllerChange201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class AcademicStructureControllerChange201Response
 
   AcademicStructureControllerChange201Response._();
 
-  factory AcademicStructureControllerChange201Response([
-    void updates(AcademicStructureControllerChange201ResponseBuilder b),
-  ]) = _$AcademicStructureControllerChange201Response;
+  factory AcademicStructureControllerChange201Response(
+          [void updates(
+              AcademicStructureControllerChange201ResponseBuilder b)]) =
+      _$AcademicStructureControllerChange201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicStructureControllerChange201ResponseBuilder b,
-  ) => b;
+          AcademicStructureControllerChange201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicStructureControllerChange201Response>
-  get serializer => _$AcademicStructureControllerChange201ResponseSerializer();
+      get serializer =>
+          _$AcademicStructureControllerChange201ResponseSerializer();
 }
 
 class _$AcademicStructureControllerChange201ResponseSerializer
@@ -58,7 +58,7 @@ class _$AcademicStructureControllerChange201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AcademicStructureControllerChange201Response,
-    _$AcademicStructureControllerChange201Response,
+    _$AcademicStructureControllerChange201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$AcademicStructureControllerChange201ResponseSerializer
     AcademicStructureControllerChange201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

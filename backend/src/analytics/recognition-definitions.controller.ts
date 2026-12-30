@@ -26,6 +26,7 @@ import { capabilityAccessContext } from './analytics-capability-context.helper';
 import { CreateRecognitionDefinitionDto } from './dto/recognition.dto';
 import { findActivationFlags } from './recognition-definition.helper';
 import { RecognitionDefinitionsService } from './recognition-definitions.service';
+import { RecognitionDefinitionCreatedView } from './dto/recognition-response.dto';
 
 /**
  * The one school a definition is written to. A caller with tenant-wide
@@ -59,7 +60,11 @@ export class RecognitionDefinitionsController {
   @ApiOperation({
     summary: 'Create an unapproved recognition definition in the caller school',
   })
-  @ApiResponse({ status: 201, description: 'Unapproved definition created' })
+  @ApiResponse({
+    status: 201,
+    type: RecognitionDefinitionCreatedView,
+    description: 'Unapproved definition created',
+  })
   @ApiResponse({
     status: 403,
     description: 'Caller has no single school leaf for the definition',

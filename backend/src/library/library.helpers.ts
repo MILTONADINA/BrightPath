@@ -71,7 +71,10 @@ export async function applyBookUpdate(
       data: { status: 'cancelled', updated_at: now },
     });
   }
-  return client.library_books.update({ where: { id }, data });
+  return client.library_books.update({
+    where: { id, tenant_id: tenantId },
+    data,
+  });
 }
 
 /**

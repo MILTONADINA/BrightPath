@@ -17,10 +17,7 @@ import {
 import { finishOutboxRow } from './comm-outbox-transition.helper';
 
 export type OutboxEffectOutcome =
-  | 'accepted'
-  | 'failed'
-  | 'indeterminate'
-  | 'lostLease';
+  'accepted' | 'failed' | 'indeterminate' | 'lostLease';
 
 type EffectClient = Pick<
   PrismaService,
@@ -47,6 +44,7 @@ export async function runOutboxEffect(
   row: ClaimedOutboxRow,
   phone: string,
   generation: number,
+  body: string,
 ): Promise<OutboxEffectOutcome> {
   const dispatching = { state: OUTBOX_DISPATCHING, generation };
   const finish = (to: Parameters<typeof finishOutboxRow>[3]) =>
@@ -57,7 +55,7 @@ export async function runOutboxEffect(
     outcome = await dispatchThroughAdapter(prisma, adapter, {
       tenantId: row.tenant_id,
       phone,
-      message: row.body,
+      message: body,
     });
   } catch {
     const kept = await finish({

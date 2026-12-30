@@ -20,10 +20,8 @@ part 'identity_learner_relationship_transition_dto.g.dart';
 @BuiltValue()
 abstract class IdentityLearnerRelationshipTransitionDto
     implements
-        Built<
-          IdentityLearnerRelationshipTransitionDto,
-          IdentityLearnerRelationshipTransitionDtoBuilder
-        > {
+        Built<IdentityLearnerRelationshipTransitionDto,
+            IdentityLearnerRelationshipTransitionDtoBuilder> {
   /// Client intent id (zero-or-one effect)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -46,9 +44,9 @@ abstract class IdentityLearnerRelationshipTransitionDto
 
   IdentityLearnerRelationshipTransitionDto._();
 
-  factory IdentityLearnerRelationshipTransitionDto([
-    void updates(IdentityLearnerRelationshipTransitionDtoBuilder b),
-  ]) = _$IdentityLearnerRelationshipTransitionDto;
+  factory IdentityLearnerRelationshipTransitionDto(
+          [void updates(IdentityLearnerRelationshipTransitionDtoBuilder b)]) =
+      _$IdentityLearnerRelationshipTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityLearnerRelationshipTransitionDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$IdentityLearnerRelationshipTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityLearnerRelationshipTransitionDto,
-    _$IdentityLearnerRelationshipTransitionDto,
+    _$IdentityLearnerRelationshipTransitionDto
   ];
 
   @override
@@ -83,8 +81,7 @@ class _$IdentityLearnerRelationshipTransitionDtoSerializer
     yield serializers.serialize(
       object.transition,
       specifiedType: const FullType(
-        IdentityLearnerRelationshipTransitionDtoTransitionEnum,
-      ),
+          IdentityLearnerRelationshipTransitionDtoTransitionEnum),
     );
     yield r'expected_version';
     yield serializers.serialize(
@@ -113,11 +110,9 @@ class _$IdentityLearnerRelationshipTransitionDtoSerializer
     IdentityLearnerRelationshipTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -143,8 +138,7 @@ class _$IdentityLearnerRelationshipTransitionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              IdentityLearnerRelationshipTransitionDtoTransitionEnum,
-            ),
+                IdentityLearnerRelationshipTransitionDtoTransitionEnum),
           ) as IdentityLearnerRelationshipTransitionDtoTransitionEnum;
           result.transition = valueDes;
           break;
@@ -207,19 +201,20 @@ class IdentityLearnerRelationshipTransitionDtoTransitionEnum extends EnumClass {
       _$identityLearnerRelationshipTransitionDtoTransitionEnum_dispute;
   @BuiltValueEnumConst(wireName: r'supersede')
   static const IdentityLearnerRelationshipTransitionDtoTransitionEnum
-  supersede =
+      supersede =
       _$identityLearnerRelationshipTransitionDtoTransitionEnum_supersede;
 
   static Serializer<IdentityLearnerRelationshipTransitionDtoTransitionEnum>
-  get serializer =>
-      _$identityLearnerRelationshipTransitionDtoTransitionEnumSerializer;
+      get serializer =>
+          _$identityLearnerRelationshipTransitionDtoTransitionEnumSerializer;
 
   const IdentityLearnerRelationshipTransitionDtoTransitionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<IdentityLearnerRelationshipTransitionDtoTransitionEnum>
-  get values => _$identityLearnerRelationshipTransitionDtoTransitionEnumValues;
+      get values =>
+          _$identityLearnerRelationshipTransitionDtoTransitionEnumValues;
   static IdentityLearnerRelationshipTransitionDtoTransitionEnum valueOf(
-    String name,
-  ) => _$identityLearnerRelationshipTransitionDtoTransitionEnumValueOf(name);
+          String name) =>
+      _$identityLearnerRelationshipTransitionDtoTransitionEnumValueOf(name);
 }

@@ -19,10 +19,8 @@ part 'staff_payroll_instruction_state_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollInstructionStateDto
     implements
-        Built<
-          StaffPayrollInstructionStateDto,
-          StaffPayrollInstructionStateDtoBuilder
-        > {
+        Built<StaffPayrollInstructionStateDto,
+            StaffPayrollInstructionStateDtoBuilder> {
   @BuiltValueField(wireName: r'employeeId')
   String get employeeId;
 
@@ -39,9 +37,9 @@ abstract class StaffPayrollInstructionStateDto
 
   StaffPayrollInstructionStateDto._();
 
-  factory StaffPayrollInstructionStateDto([
-    void updates(StaffPayrollInstructionStateDtoBuilder b),
-  ]) = _$StaffPayrollInstructionStateDto;
+  factory StaffPayrollInstructionStateDto(
+          [void updates(StaffPayrollInstructionStateDtoBuilder b)]) =
+      _$StaffPayrollInstructionStateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollInstructionStateDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$StaffPayrollInstructionStateDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollInstructionStateDto,
-    _$StaffPayrollInstructionStateDto,
+    _$StaffPayrollInstructionStateDto
   ];
 
   @override
@@ -95,11 +93,9 @@ class _$StaffPayrollInstructionStateDtoSerializer
     StaffPayrollInstructionStateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -124,9 +120,8 @@ class _$StaffPayrollInstructionStateDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffPayrollInstructionStateDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(StaffPayrollInstructionStateDtoStateEnum),
           ) as StaffPayrollInstructionStateDtoStateEnum;
           result.state = valueDes;
           break;

@@ -49,10 +49,16 @@ class SMSApi {
     final _path = r'/api/v1/sms/templates';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -64,13 +70,14 @@ class SMSApi {
 
     try {
       const _type = FullType(CreateSmsTemplateDto);
-      _bodyData = _serializers.serialize(
-        createSmsTemplateDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createSmsTemplateDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -115,10 +122,16 @@ class SMSApi {
     final _path = r'/api/v1/sms/templates';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -128,10 +141,7 @@ class SMSApi {
     final _queryParameters = <String, dynamic>{
       if (category != null)
         r'category': encodeQueryParameter(
-          _serializers,
-          category,
-          const FullType(String),
-        ),
+            _serializers, category, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -170,17 +180,21 @@ class SMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/sms/templates/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -224,17 +238,21 @@ class SMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/sms/templates/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -246,13 +264,14 @@ class SMSApi {
 
     try {
       const _type = FullType(UpdateSmsTemplateDto);
-      _bodyData = _serializers.serialize(
-        updateSmsTemplateDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateSmsTemplateDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -286,7 +305,7 @@ class SMSApi {
   /// Returns a [Future] containing a [Response] with a [SmsBudgetControllerActive200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SmsBudgetControllerActive200Response>>
-  smsBudgetControllerActive({
+      smsBudgetControllerActive({
     required String tenantId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -296,21 +315,21 @@ class SMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/sms/budget/tenants/{tenantId}'.replaceAll(
-      '{'
-      r'tenantId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        tenantId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'tenantId' '}',
+        encodeQueryParameter(_serializers, tenantId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -333,9 +352,8 @@ class SMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SmsBudgetControllerActive200Response,
-              ),
+              specifiedType:
+                  const FullType(SmsBudgetControllerActive200Response),
             ) as SmsBudgetControllerActive200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -375,7 +393,7 @@ class SMSApi {
   /// Returns a [Future] containing a [Response] with a [SmsBudgetControllerActive200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SmsBudgetControllerActive200Response>>
-  smsBudgetControllerSet({
+      smsBudgetControllerSet({
     required String tenantId,
     required SetSmsBudgetDto setSmsBudgetDto,
     CancelToken? cancelToken,
@@ -386,21 +404,21 @@ class SMSApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/sms/budget/tenants/{tenantId}'.replaceAll(
-      '{'
-      r'tenantId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        tenantId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'tenantId' '}',
+        encodeQueryParameter(_serializers, tenantId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -415,7 +433,10 @@ class SMSApi {
       _bodyData = _serializers.serialize(setSmsBudgetDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -439,9 +460,8 @@ class SMSApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SmsBudgetControllerActive200Response,
-              ),
+              specifiedType:
+                  const FullType(SmsBudgetControllerActive200Response),
             ) as SmsBudgetControllerActive200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -491,10 +511,16 @@ class SMSApi {
     final _path = r'/api/v1/sms/send-bulk';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -509,7 +535,10 @@ class SMSApi {
       _bodyData = _serializers.serialize(sendBulkSmsDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -554,10 +583,16 @@ class SMSApi {
     final _path = r'/api/v1/sms/send';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -572,7 +607,10 @@ class SMSApi {
       _bodyData = _serializers.serialize(sendSmsDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -621,10 +659,16 @@ class SMSApi {
     final _path = r'/api/v1/sms/messages';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -633,23 +677,14 @@ class SMSApi {
 
     final _queryParameters = <String, dynamic>{
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
       if (recipientType != null)
         r'recipientType': encodeQueryParameter(
-          _serializers,
-          recipientType,
-          const FullType(String),
-        ),
+            _serializers, recipientType, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -688,10 +723,16 @@ class SMSApi {
     final _path = r'/api/v1/sms/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },

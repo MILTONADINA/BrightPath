@@ -39,7 +39,7 @@ const EMPTY = {
   appeal_deadline: '',
 };
 
-export function validateDecisionForm(form: typeof EMPTY): string | null {
+function validateDecisionForm(form: typeof EMPTY): string | null {
   if (!form.standing_code) return 'Choose the decided standing.';
   if (!form.programme_rule_ref.trim()) return 'State the programme rule the decision applies.';
   if (!form.evidence_ref.trim()) return 'Reference the evidence relied on.';

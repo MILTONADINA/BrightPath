@@ -25,9 +25,9 @@ abstract class LmsQuizJourneyReconcileDto
 
   LmsQuizJourneyReconcileDto._();
 
-  factory LmsQuizJourneyReconcileDto([
-    void updates(LmsQuizJourneyReconcileDtoBuilder b),
-  ]) = _$LmsQuizJourneyReconcileDto;
+  factory LmsQuizJourneyReconcileDto(
+          [void updates(LmsQuizJourneyReconcileDtoBuilder b)]) =
+      _$LmsQuizJourneyReconcileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizJourneyReconcileDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$LmsQuizJourneyReconcileDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizJourneyReconcileDto,
-    _$LmsQuizJourneyReconcileDto,
+    _$LmsQuizJourneyReconcileDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$LmsQuizJourneyReconcileDtoSerializer
     LmsQuizJourneyReconcileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

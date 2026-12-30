@@ -38,9 +38,8 @@ abstract class BulkMarkAttendanceDto
 
   BulkMarkAttendanceDto._();
 
-  factory BulkMarkAttendanceDto([
-    void updates(BulkMarkAttendanceDtoBuilder b),
-  ]) = _$BulkMarkAttendanceDto;
+  factory BulkMarkAttendanceDto(
+      [void updates(BulkMarkAttendanceDtoBuilder b)]) = _$BulkMarkAttendanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkMarkAttendanceDtoBuilder b) => b;
@@ -55,7 +54,7 @@ class _$BulkMarkAttendanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkMarkAttendanceDto,
-    _$BulkMarkAttendanceDto,
+    _$BulkMarkAttendanceDto
   ];
 
   @override
@@ -94,11 +93,9 @@ class _$BulkMarkAttendanceDtoSerializer
     BulkMarkAttendanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -58,9 +58,9 @@ abstract class EmploymentDecisionCommitDto
 
   EmploymentDecisionCommitDto._();
 
-  factory EmploymentDecisionCommitDto([
-    void updates(EmploymentDecisionCommitDtoBuilder b),
-  ]) = _$EmploymentDecisionCommitDto;
+  factory EmploymentDecisionCommitDto(
+          [void updates(EmploymentDecisionCommitDtoBuilder b)]) =
+      _$EmploymentDecisionCommitDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentDecisionCommitDtoBuilder b) => b;
@@ -75,7 +75,7 @@ class _$EmploymentDecisionCommitDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentDecisionCommitDto,
-    _$EmploymentDecisionCommitDto,
+    _$EmploymentDecisionCommitDto
   ];
 
   @override
@@ -94,9 +94,8 @@ class _$EmploymentDecisionCommitDtoSerializer
     yield r'decision_kind';
     yield serializers.serialize(
       object.decisionKind,
-      specifiedType: const FullType(
-        EmploymentDecisionCommitDtoDecisionKindEnum,
-      ),
+      specifiedType:
+          const FullType(EmploymentDecisionCommitDtoDecisionKindEnum),
     );
     if (object.findingId != null) {
       yield r'finding_id';
@@ -131,9 +130,8 @@ class _$EmploymentDecisionCommitDtoSerializer
       yield r'reviews';
       yield serializers.serialize(
         object.reviews,
-        specifiedType: const FullType(BuiltList, [
-          FullType(EmploymentDecisionReviewDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(EmploymentDecisionReviewDto)]),
       );
     }
   }
@@ -144,11 +142,9 @@ class _$EmploymentDecisionCommitDtoSerializer
     EmploymentDecisionCommitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -173,9 +169,8 @@ class _$EmploymentDecisionCommitDtoSerializer
         case r'decision_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentDecisionCommitDtoDecisionKindEnum,
-            ),
+            specifiedType:
+                const FullType(EmploymentDecisionCommitDtoDecisionKindEnum),
           ) as EmploymentDecisionCommitDtoDecisionKindEnum;
           result.decisionKind = valueDes;
           break;
@@ -217,9 +212,8 @@ class _$EmploymentDecisionCommitDtoSerializer
         case r'reviews':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EmploymentDecisionReviewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(EmploymentDecisionReviewDto)]),
           ) as BuiltList<EmploymentDecisionReviewDto>;
           result.reviews.replace(valueDes);
           break;
@@ -264,10 +258,10 @@ class EmploymentDecisionCommitDtoDecisionKindEnum extends EnumClass {
       _$employmentDecisionCommitDtoDecisionKindEnum_redundancy;
 
   static Serializer<EmploymentDecisionCommitDtoDecisionKindEnum>
-  get serializer => _$employmentDecisionCommitDtoDecisionKindEnumSerializer;
+      get serializer => _$employmentDecisionCommitDtoDecisionKindEnumSerializer;
 
   const EmploymentDecisionCommitDtoDecisionKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<EmploymentDecisionCommitDtoDecisionKindEnum> get values =>
       _$employmentDecisionCommitDtoDecisionKindEnumValues;

@@ -109,12 +109,24 @@ describe('GradesStudentReportController', () => {
     const deliveries: Row[] = [];
     const db: Row = {
       user_roles: makeTable([
-        { user_id: REGISTRAR, tenant_id: TENANT, role: 'registrar', organization_id: SCHOOL },
+        {
+          user_id: REGISTRAR,
+          tenant_id: TENANT,
+          role: 'registrar',
+          organization_id: SCHOOL,
+        },
       ]),
       transcript_requests: makeTable([
-        { id: REQUEST, tenant_id: TENANT, organization_id: SCHOOL, student_id: STUDENT },
+        {
+          id: REQUEST,
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          student_id: STUDENT,
+        },
       ]),
-      students: makeTable([{ id: STUDENT, tenant_id: TENANT, organization_id: SCHOOL }]),
+      students: makeTable([
+        { id: STUDENT, tenant_id: TENANT, organization_id: SCHOOL },
+      ]),
       transcript_disclosure_grants: makeTable([], [], tick('recorded_at')),
       transcript_request_selections: makeTable([], [], tick('selected_at')),
       transcript_delivery_records: makeTable(deliveries),
@@ -135,11 +147,28 @@ describe('GradesStudentReportController', () => {
       } as never,
     };
   }
-  const grant = (recipient: string, status: 'granted' | 'withdrawn' = 'granted') =>
-    ({ intent_id: randomUUID(), purpose_code: 'scholarship', recipient_id: recipient, status }) as never;
+  const grant = (
+    recipient: string,
+    status: 'granted' | 'withdrawn' = 'granted',
+  ) =>
+    ({
+      intent_id: randomUUID(),
+      purpose_code: 'scholarship',
+      recipient_id: recipient,
+      status,
+    }) as never;
   const select = (recipient: string, purpose = 'scholarship') =>
-    ({ intent_id: randomUUID(), purpose_code: purpose, recipient_id: recipient, transcript_type: 'official' }) as never;
-  const deliver = (recipient: string, purpose = 'scholarship', extra: Record<string, unknown> = {}) =>
+    ({
+      intent_id: randomUUID(),
+      purpose_code: purpose,
+      recipient_id: recipient,
+      transcript_type: 'official',
+    }) as never;
+  const deliver = (
+    recipient: string,
+    purpose = 'scholarship',
+    extra: Record<string, unknown> = {},
+  ) =>
     ({
       intent_id: randomUUID(),
       purpose_code: purpose,
@@ -171,9 +200,16 @@ describe('GradesStudentReportController', () => {
     expect(JSON.stringify(delivered)).not.toContain('accepted');
 
     // A substituted recipient or purpose is not re-selected: refused, nothing written.
-    for (const [recipient, purpose] of [['uni-b', 'scholarship'], ['uni-a', 'transfer']]) {
+    for (const [recipient, purpose] of [
+      ['uni-b', 'scholarship'],
+      ['uni-a', 'transfer'],
+    ]) {
       await expect(
-        env.delivery.recordDelivery(REQUEST, deliver(recipient, purpose), env.req),
+        env.delivery.recordDelivery(
+          REQUEST,
+          deliver(recipient, purpose),
+          env.req,
+        ),
       ).rejects.toBeInstanceOf(ConflictException);
     }
     // Selecting the new recipient needs its own grant.
@@ -196,7 +232,10 @@ describe('GradesStudentReportController', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(env.deliveries).toHaveLength(2);
     for (const row of env.deliveries) {
-      expect(row).toMatchObject({ claim: 'delivery_only', outcome_status: 'not_evidenced' });
+      expect(row).toMatchObject({
+        claim: 'delivery_only',
+        outcome_status: 'not_evidenced',
+      });
     }
   });
 });

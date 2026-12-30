@@ -29,10 +29,8 @@ part 'tvet_placement_supervisor_entry_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementSupervisorEntryDto
     implements
-        Built<
-          TvetPlacementSupervisorEntryDto,
-          TvetPlacementSupervisorEntryDtoBuilder
-        > {
+        Built<TvetPlacementSupervisorEntryDto,
+            TvetPlacementSupervisorEntryDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -74,9 +72,9 @@ abstract class TvetPlacementSupervisorEntryDto
 
   TvetPlacementSupervisorEntryDto._();
 
-  factory TvetPlacementSupervisorEntryDto([
-    void updates(TvetPlacementSupervisorEntryDtoBuilder b),
-  ]) = _$TvetPlacementSupervisorEntryDto;
+  factory TvetPlacementSupervisorEntryDto(
+          [void updates(TvetPlacementSupervisorEntryDtoBuilder b)]) =
+      _$TvetPlacementSupervisorEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementSupervisorEntryDtoBuilder b) => b;
@@ -91,7 +89,7 @@ class _$TvetPlacementSupervisorEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementSupervisorEntryDto,
-    _$TvetPlacementSupervisorEntryDto,
+    _$TvetPlacementSupervisorEntryDto
   ];
 
   @override
@@ -161,16 +159,14 @@ class _$TvetPlacementSupervisorEntryDtoSerializer
     yield r'verification';
     yield serializers.serialize(
       object.verification,
-      specifiedType: const FullType(
-        TvetPlacementSupervisorEntryDtoVerificationEnum,
-      ),
+      specifiedType:
+          const FullType(TvetPlacementSupervisorEntryDtoVerificationEnum),
     );
     yield r'evidence';
     yield serializers.serialize(
       object.evidence,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TvetPlacementSupervisorEvidenceDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TvetPlacementSupervisorEvidenceDto)]),
     );
   }
 
@@ -180,11 +176,9 @@ class _$TvetPlacementSupervisorEntryDtoSerializer
     TvetPlacementSupervisorEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -275,18 +269,16 @@ class _$TvetPlacementSupervisorEntryDtoSerializer
         case r'verification':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementSupervisorEntryDtoVerificationEnum,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementSupervisorEntryDtoVerificationEnum),
           ) as TvetPlacementSupervisorEntryDtoVerificationEnum;
           result.verification = valueDes;
           break;
         case r'evidence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TvetPlacementSupervisorEvidenceDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TvetPlacementSupervisorEvidenceDto)]),
           ) as BuiltList<TvetPlacementSupervisorEvidenceDto>;
           result.evidence.replace(valueDes);
           break;
@@ -328,10 +320,11 @@ class TvetPlacementSupervisorEntryDtoVerificationEnum extends EnumClass {
       _$tvetPlacementSupervisorEntryDtoVerificationEnum_attested;
 
   static Serializer<TvetPlacementSupervisorEntryDtoVerificationEnum>
-  get serializer => _$tvetPlacementSupervisorEntryDtoVerificationEnumSerializer;
+      get serializer =>
+          _$tvetPlacementSupervisorEntryDtoVerificationEnumSerializer;
 
   const TvetPlacementSupervisorEntryDtoVerificationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TvetPlacementSupervisorEntryDtoVerificationEnum> get values =>
       _$tvetPlacementSupervisorEntryDtoVerificationEnumValues;

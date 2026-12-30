@@ -28,10 +28,8 @@ part 'tvet_placement_supervisor_assignment_response_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementSupervisorAssignmentResponseDto
     implements
-        Built<
-          TvetPlacementSupervisorAssignmentResponseDto,
-          TvetPlacementSupervisorAssignmentResponseDtoBuilder
-        > {
+        Built<TvetPlacementSupervisorAssignmentResponseDto,
+            TvetPlacementSupervisorAssignmentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -76,18 +74,20 @@ abstract class TvetPlacementSupervisorAssignmentResponseDto
 
   TvetPlacementSupervisorAssignmentResponseDto._();
 
-  factory TvetPlacementSupervisorAssignmentResponseDto([
-    void updates(TvetPlacementSupervisorAssignmentResponseDtoBuilder b),
-  ]) = _$TvetPlacementSupervisorAssignmentResponseDto;
+  factory TvetPlacementSupervisorAssignmentResponseDto(
+          [void updates(
+              TvetPlacementSupervisorAssignmentResponseDtoBuilder b)]) =
+      _$TvetPlacementSupervisorAssignmentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementSupervisorAssignmentResponseDtoBuilder b,
-  ) => b;
+          TvetPlacementSupervisorAssignmentResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementSupervisorAssignmentResponseDto>
-  get serializer => _$TvetPlacementSupervisorAssignmentResponseDtoSerializer();
+      get serializer =>
+          _$TvetPlacementSupervisorAssignmentResponseDtoSerializer();
 }
 
 class _$TvetPlacementSupervisorAssignmentResponseDtoSerializer
@@ -96,7 +96,7 @@ class _$TvetPlacementSupervisorAssignmentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementSupervisorAssignmentResponseDto,
-    _$TvetPlacementSupervisorAssignmentResponseDto,
+    _$TvetPlacementSupervisorAssignmentResponseDto
   ];
 
   @override
@@ -193,11 +193,9 @@ class _$TvetPlacementSupervisorAssignmentResponseDtoSerializer
     TvetPlacementSupervisorAssignmentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

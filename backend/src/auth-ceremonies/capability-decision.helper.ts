@@ -27,7 +27,8 @@ export type DenialReason =
   | 'NO_CAPABILITY'
   | 'ASSURANCE';
 
-export type Decision = { allowed: true } | { allowed: false; reason: DenialReason };
+export type Decision =
+  { allowed: true } | { allowed: false; reason: DenialReason };
 
 export function decideOperation(
   snapshot: AuthorizationSnapshot | undefined,
@@ -37,7 +38,8 @@ export function decideOperation(
     return { allowed: false, reason: 'NO_PRINCIPAL' };
   }
   if (snapshot.revoked) return { allowed: false, reason: 'REVOKED' };
-  if (!snapshot.tenantActive) return { allowed: false, reason: 'TENANT_INACTIVE' };
+  if (!snapshot.tenantActive)
+    return { allowed: false, reason: 'TENANT_INACTIVE' };
   if (!snapshot.subscriptionActive) {
     return { allowed: false, reason: 'SUBSCRIPTION_INACTIVE' };
   }

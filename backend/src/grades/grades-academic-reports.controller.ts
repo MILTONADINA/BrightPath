@@ -22,6 +22,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { LearnerGradeChannelClosedGuard } from './learner-grade-channel.guard';
 import { isLearnerOnly } from './grades-learner-visibility.helper';
 
 const STAFF_ROLES = [
@@ -77,7 +78,7 @@ export class GradesAcademicReportsController {
 
   @Get('student/:studentId/with-assessments')
   @Roles(...REPORT_ROLES)
-  @UseGuards(ParentChildGuard)
+  @UseGuards(LearnerGradeChannelClosedGuard, ParentChildGuard)
   @ApiOperation({ summary: 'Student recent grades with assessment detail' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   withAssessments(

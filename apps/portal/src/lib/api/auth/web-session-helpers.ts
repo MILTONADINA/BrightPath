@@ -8,6 +8,8 @@
  * from GET /auth/web-session/status, sent as `X-BP-CSRF` on unsafe requests.
  * No provider access or refresh token is ever read, stored or forwarded.
  */
+import { boundedFetch } from '@/lib/web-session/bounded-fetch';
+import { bffMfaResponse, isBffMfaRequest } from './bff-mfa-http';
 
 /** Same-origin BFF base. Deliberately NOT VITE_API_URL: the BFF must be same-origin. */
 export const WEB_SESSION_BASE = '/api/v1';
@@ -20,7 +22,9 @@ export type WebSessionFailure =
   | 'denied' // 401: identity-opaque sign-in failure or no live session
   | 'throttled' // 429: generic budget answer
   | 'unavailable' // 503 / network: provider or BFF unavailable
+  | 'busy' // signed in, but the session check stayed rate-limited after retries (INV-SEC-197)
   | 'disabled' // 404: ceremony not enabled in this release profile
+  | 'not-enabled' // signed in, but stage-two operations are not enabled (ADR-007 §7)
   | 'refused' // 400/403/409/422: generic refusal
   | 'step-up'; // 403 STEP_UP_REQUIRED / AUTH.MFA.REQUIRED
 
@@ -29,7 +33,9 @@ export const WEB_SESSION_MESSAGES: Record<WebSessionFailure, string> = {
   denied: 'Unable to sign in with those details. Check them and try again.',
   throttled: 'Unable to sign in with those details. Check them and try again.',
   unavailable: 'Sign-in is temporarily unavailable. Please try again shortly.',
+  busy: 'The service is busy. Wait a moment, then try again.',
   disabled: 'This option is not available.',
+  'not-enabled': 'This service is not enabled yet',
   refused: 'This request could not be completed. Please try again.',
   'step-up': 'Please confirm your identity to continue.',
 };
@@ -105,9 +111,11 @@ export function webSessionHeaders(req: Omit<WebSessionRequest, 'path' | 'fetchIm
 export async function webSessionResponse(
   req: WebSessionRequest,
 ): Promise<{ status: number; body: unknown; headers?: Headers }> {
-  const doFetch = req.fetchImpl ?? fetch;
+  // Feature 42 FR-012: every session and ceremony request (recovery, setup, MFA, elevation) is bounded.
+  const doFetch = boundedFetch(req.fetchImpl ?? fetch);
   let response: Response;
   try {
+    if (isBffMfaRequest(req)) return await bffMfaResponse(req, doFetch, webSessionHeaders(req));
     response = await doFetch(`${WEB_SESSION_BASE}${req.path}`, {
       method: req.method,
       credentials: 'include',

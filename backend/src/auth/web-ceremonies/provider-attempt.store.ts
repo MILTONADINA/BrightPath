@@ -123,7 +123,11 @@ export class ProviderAttemptStore {
       const now = new Date(nowMs);
       const result = await this.db.bff_ceremony_attempts.updateMany({
         where: { id, status: 'PENDING', expires_at: { gt: now } },
-        data: { status: 'CONSUMED', terminal_at: now, terminal_reason: 'CONSUMED' },
+        data: {
+          status: 'CONSUMED',
+          terminal_at: now,
+          terminal_reason: 'CONSUMED',
+        },
       });
       return result.count === 1;
     } catch {

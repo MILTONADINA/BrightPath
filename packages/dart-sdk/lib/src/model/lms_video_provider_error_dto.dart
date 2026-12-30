@@ -30,9 +30,9 @@ abstract class LmsVideoProviderErrorDto
 
   LmsVideoProviderErrorDto._();
 
-  factory LmsVideoProviderErrorDto([
-    void updates(LmsVideoProviderErrorDtoBuilder b),
-  ]) = _$LmsVideoProviderErrorDto;
+  factory LmsVideoProviderErrorDto(
+          [void updates(LmsVideoProviderErrorDtoBuilder b)]) =
+      _$LmsVideoProviderErrorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoProviderErrorDtoBuilder b) => b;
@@ -47,7 +47,7 @@ class _$LmsVideoProviderErrorDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoProviderErrorDto,
-    _$LmsVideoProviderErrorDto,
+    _$LmsVideoProviderErrorDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$LmsVideoProviderErrorDtoSerializer
     LmsVideoProviderErrorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

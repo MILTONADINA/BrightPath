@@ -136,7 +136,7 @@ export class HodService {
       caller.roleRows,
     );
     return this.prisma.department_delegations.update({
-      where: { id: delegationId },
+      where: { id: delegationId, tenant_id: tenantId },
       data: { is_active: false, end_date: new Date() },
       omit: DEPARTMENT_DELEGATIONS_UNAPPLIED_OMIT,
     });

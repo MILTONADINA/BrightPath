@@ -26,8 +26,8 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('Tabs', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('exposes a tablist with the defaultValue tab marked selected', () => {
+    wrap(
       <Tabs defaultValue="tab1">
         <TabsList>
           <TabsTrigger value="tab1">Tab 1</TabsTrigger>
@@ -37,7 +37,9 @@ describe('Tabs', () => {
         <TabsContent value="tab2">Content 2</TabsContent>
       </Tabs>
     );
-    expect(container).toBeTruthy();
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    expect(screen.getByRole('tab', { name: 'Tab 1' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Tab 2' })).toHaveAttribute('aria-selected', 'false');
   });
 
   it('shows content for defaultValue tab', () => {
@@ -106,7 +108,7 @@ describe('Tabs', () => {
     expect(screen.queryByText('Content 1')).toBeNull();
   });
 
-  it('accepts className and style props', () => {
+  it('applies className and style to the tabs root element', () => {
     const { container } = wrap(
       <Tabs defaultValue="t1" className="my-tabs" style={{ color: 'red' }}>
         <TabsList>
@@ -115,7 +117,10 @@ describe('Tabs', () => {
         <TabsContent value="t1">C1</TabsContent>
       </Tabs>
     );
-    expect(container).toBeTruthy();
+    const root = container.querySelector('.my-tabs');
+    expect(root).not.toBeNull();
+    expect(root).toHaveStyle({ color: 'rgb(255, 0, 0)' });
+    expect(root).toHaveTextContent('C1');
   });
 });
 

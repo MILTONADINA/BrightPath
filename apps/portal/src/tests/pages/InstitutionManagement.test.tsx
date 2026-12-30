@@ -16,7 +16,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 const hooks = vi.hoisted(() => ({
-  organization: { data: 'org-1', isLoading: false, error: null as Error | null },
+  organization: { data: { id: 'org-1' } as { id: string } | null, isLoading: false, error: null as Error | null },
   institutions: { data: [] as any[], isLoading: false, error: null as Error | null },
   tenants: { data: [] as any[], isLoading: false, error: null as Error | null },
   refetchOrganization: vi.fn(), refetchInstitutions: vi.fn(), refetchTenants: vi.fn(),
@@ -96,13 +96,20 @@ const wrap = (ui: React.ReactElement) => render(
 describe('InstitutionManagement', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    hooks.organization.error = null; hooks.organization.data = 'org-1';
+    hooks.organization.error = null; hooks.organization.data = { id: 'org-1' };
     hooks.institutions.error = null; hooks.tenants.error = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<InstitutionManagement />);
-    expect(container).toBeTruthy();
+  it('shows the No Institutions Yet empty state for an organization with no institutions', () => {
+    wrap(<InstitutionManagement />);
+    expect(screen.getByText('No Institutions Yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry institution data' })).toBeNull();
+  });
+
+  it('tells a user outside any organization that they must join one', () => {
+    hooks.organization.data = null;
+    wrap(<InstitutionManagement />);
+    expect(screen.getByText('You must be part of an organization to manage institutions.')).toBeInTheDocument();
   });
 
   it.each(['organization', 'institutions', 'tenants'] as const)('renders a retryable error before false organization UI when %s fails', (failedRead) => {

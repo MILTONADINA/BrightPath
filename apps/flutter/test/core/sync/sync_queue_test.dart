@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 SyncOperation _makeOp({
   String id = 'op-1',
@@ -31,7 +32,7 @@ void main() {
 
   setUp(() async {
     fakeStorage = FakeSecureStorage();
-    manager = SyncQueueManager(storage: fakeStorage);
+    manager = isolatedSyncQueue(storage: fakeStorage);
     await manager.init();
   });
 
@@ -155,7 +156,7 @@ void main() {
       await manager.enqueue(_makeOp(id: 'persisted-op'));
 
       // Create a new manager from the same storage
-      final manager2 = SyncQueueManager(storage: fakeStorage);
+      final manager2 = isolatedSyncQueue(storage: fakeStorage);
       await manager2.init();
 
       expect(manager2.pendingCount, 1);
@@ -174,12 +175,14 @@ void main() {
       expect(restored.tenantId, 't-99');
       expect(restored.type, SyncOperationType.create);
       expect(restored.status, SyncStatus.pending);
-      expect(restored.conflictStrategy, ConflictStrategy.manual);
+      expect(restored.toJson()['conflictStrategy'], 'held');
     });
 
-    test('default conflict strategy is manual', () {
+    test('a new operation is held for review', () {
       final op = _makeOp();
-      expect(op.conflictStrategy, ConflictStrategy.manual);
+      expect(op.conflict.server, isNull);
+      expect(op.conflict.resolution, isNull);
+      expect(op.toJson()['conflictStrategy'], 'held');
     });
   });
 }

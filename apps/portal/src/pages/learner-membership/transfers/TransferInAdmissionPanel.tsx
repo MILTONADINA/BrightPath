@@ -19,7 +19,8 @@ import {
   type TransferAdmitResult,
 } from '@/lib/api/learner-membership/transfers';
 import { TRANSFER_REF_HELP } from './TransferActionForms';
-import { TransferFailureView, TransferHeldRequestNotice, WRAP_ANYWHERE_SX } from './TransferStateViews';
+import { TransferFailureView, TransferHeldRequestNotice } from './TransferStateViews';
+import { WRAP_ANYWHERE_SX } from './TransferStateViews.helpers';
 import { useIntentAction } from './useTransferRequest';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;

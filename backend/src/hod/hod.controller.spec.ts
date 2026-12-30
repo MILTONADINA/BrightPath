@@ -1,8 +1,9 @@
-import { requestFixture } from '../../test/request-fixture';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import type { AuthUser } from '../auth/authenticated-request.interface';
 import { CreateDelegationDto } from './dto/create-delegation.dto';
 import { VerifyGradesDto } from './dto/verify-grades.dto';
 import { CreateHodAnnouncementDto } from './dto/create-announcement.dto';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { HodController } from './hod.controller';
 import { HodDelegationsController } from './hod-delegations.controller';
@@ -67,10 +68,6 @@ describe('HodController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== DEPARTMENT ==========
 
   describe('findMyDepartment', () => {
@@ -92,7 +89,7 @@ describe('HodController', () => {
       mockHodService.findHodDepartment.mockReturnValue(null);
       await expect(
         Promise.resolve().then(() =>
-          controller.findMyDepartment(requestFixture({ user: {} })),
+          controller.findMyDepartment(scopedRequest({})),
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockHodService.findHodDepartment).not.toHaveBeenCalled();
@@ -751,407 +748,126 @@ describe('HodController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== MISSING IDENTITY: FAIL CLOSED ==========
 
-  it('findMyDepartment — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findMyDepartment({} as any));
-    } catch (_) {}
-  });
+  // Every HOD route reads tenant and actor from the verified JWT. A request
+  // without them must be refused before any service (Prisma runs as
+  // service_role, so a tenantless call would be an unscoped query).
+  const DTO_DELEGATION = new CreateDelegationDto();
+  const DTO_VERIFY = new VerifyGradesDto();
+  const DTO_ANNOUNCEMENT = new CreateHodAnnouncementDto();
+  type Route = [
+    string,
+    keyof typeof mockHodService,
+    (r: RoleScopedRequest) => unknown,
+  ];
+  const routes = (): Route[] => [
+    [
+      'findMyDepartment',
+      'findHodDepartment',
+      (r) => controller.findMyDepartment(r),
+    ],
+    [
+      'findDepartment',
+      'findDepartmentById',
+      (r) => controller.findDepartment('d1', r),
+    ],
+    ['getStats', 'getStats', (r) => controller.getStats('d1', r)],
+    [
+      'findDepartmentStaff',
+      'findDepartmentStaff',
+      (r) => controller.findDepartmentStaff('d1', r),
+    ],
+    [
+      'countDepartmentStaff',
+      'countDepartmentStaff',
+      (r) => controller.countDepartmentStaff('d1', r),
+    ],
+    [
+      'findDepartmentSubjects',
+      'findDepartmentSubjects',
+      (r) => controller.findDepartmentSubjects('d1', r),
+    ],
+    [
+      'findDelegations',
+      'findDelegations',
+      (r) => delegationsController.findDelegations('d1', r),
+    ],
+    [
+      'findActiveDelegations',
+      'findActiveDelegations',
+      (r) => delegationsController.findActiveDelegations('d1', r),
+    ],
+    [
+      'createDelegation',
+      'createDelegation',
+      (r) => delegationsController.createDelegation('d1', DTO_DELEGATION, r),
+    ],
+    [
+      'revokeDelegation',
+      'revokeDelegation',
+      (r) => delegationsController.revokeDelegation('d1', r),
+    ],
+    [
+      'findPendingGrades',
+      'findPendingGrades',
+      (r) => delegationsController.findPendingGrades('d1', r),
+    ],
+    [
+      'verifyGrades',
+      'verifyGrades',
+      (r) => delegationsController.verifyGrades(DTO_VERIFY, r),
+    ],
+    [
+      'findAnnouncements',
+      'findDepartmentAnnouncements',
+      (r) => announcementsController.find('d1', r),
+    ],
+    [
+      'createAnnouncement',
+      'createAnnouncement',
+      (r) => announcementsController.create('d1', DTO_ANNOUNCEMENT, r),
+    ],
+  ];
+  /** A request whose user carries only `user` (no claims), or no user at all. */
+  function scopedRequest(user?: Partial<AuthUser>): RoleScopedRequest {
+    const req: RoleScopedRequest = { user: { sub: '' }, userRoles: ['hod'] };
+    if (user === undefined) {
+      Reflect.deleteProperty(req, 'user');
+      return req;
+    }
+    Reflect.deleteProperty(req.user, 'sub');
+    Object.assign(req.user, user);
+    return req;
+  }
+  const invoke = (
+    call: (r: RoleScopedRequest) => unknown,
+    r: RoleScopedRequest,
+  ) => Promise.resolve().then(() => call(r));
+  const NO_TENANT: [string, RoleScopedRequest][] = [
+    ['user absent', scopedRequest()],
+    ['user empty', scopedRequest({})],
+    ['falsy tenant/sub', scopedRequest({ sub: '', tenant_id: '', userId: '' })],
+  ];
 
-  it('findMyDepartment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findMyDepartment({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findDepartment — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findDepartment('param1', {} as any));
-    } catch (_) {}
-  });
-
-  it('findDepartment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findDepartment('param1', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('getStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getStats('param1', {} as any));
-    } catch (_) {}
-  });
-
-  it('getStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStats('param1', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findDepartmentStaff — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findDepartmentStaff('param1', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findDepartmentStaff — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findDepartmentStaff('param1', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('countDepartmentStaff — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.countDepartmentStaff('param1', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('countDepartmentStaff — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.countDepartmentStaff('param1', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findDepartmentSubjects — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findDepartmentSubjects('param1', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findDepartmentSubjects — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findDepartmentSubjects('param1', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findDelegations — user absent', async () => {
-    try {
-      await Promise.resolve(
-        delegationsController.findDelegations('param1', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findDelegations — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        delegationsController.findDelegations('param1', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  describe.each(NO_TENANT)('request with %s', (_shape, req) => {
+    it.each(routes().map((r) => [r[0], r]))(
+      '%s refuses with 403 and never reaches the service',
+      async (_name, route) => {
+        const [, method, call] = route as Route;
+        await expect(invoke(call, req)).rejects.toThrow(ForbiddenException);
+        expect(mockHodService[method]).not.toHaveBeenCalled();
+      },
+    );
   });
 
-  it('findActiveDelegations — user absent', async () => {
-    try {
-      await Promise.resolve(
-        delegationsController.findActiveDelegations('param1', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findActiveDelegations — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        delegationsController.findActiveDelegations('param1', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('createDelegation — user absent', async () => {
-    try {
-      await Promise.resolve(
-        delegationsController.createDelegation('param1', {} as any, {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('createDelegation — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        delegationsController.createDelegation(
-          'param1',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('revokeDelegation — user absent', async () => {
-    try {
-      await Promise.resolve(
-        delegationsController.revokeDelegation('param1', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('revokeDelegation — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        delegationsController.revokeDelegation('param1', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findPendingGrades — user absent', async () => {
-    try {
-      await Promise.resolve(
-        delegationsController.findPendingGrades('param1', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findPendingGrades — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        delegationsController.findPendingGrades('param1', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('verifyGrades — user absent', async () => {
-    try {
-      await Promise.resolve(
-        delegationsController.verifyGrades({} as any, {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('verifyGrades — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        delegationsController.verifyGrades(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findAnnouncements — user absent', async () => {
-    try {
-      await Promise.resolve(announcementsController.find('d1', {} as any));
-    } catch (_) {}
-  });
-
-  it('findAnnouncements — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        announcementsController.find('d1', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('createAnnouncement — user absent', async () => {
-    try {
-      await Promise.resolve(
-        announcementsController.create('d1', {} as any, {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('createAnnouncement — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        announcementsController.create(
-          'd1',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  // ========== NULL INPUT BRANCH COVERAGE ==========
-
-  it('findMyDepartment null req', async () => {
-    try {
-      await controller.findMyDepartment({} as any);
-    } catch {}
-  });
-  it('findMyDepartment user empty', async () => {
-    try {
-      await controller.findMyDepartment({ user: {} } as any);
-    } catch {}
-  });
-  it('findDepartment null req', async () => {
-    try {
-      await controller.findDepartment('id1', {} as any);
-    } catch {}
-  });
-  it('findDepartment user empty', async () => {
-    try {
-      await controller.findDepartment('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('getStats null req', async () => {
-    try {
-      await controller.getStats('id1', {} as any);
-    } catch {}
-  });
-  it('getStats user empty', async () => {
-    try {
-      await controller.getStats('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('findDepartmentStaff null req', async () => {
-    try {
-      await controller.findDepartmentStaff('id1', {} as any);
-    } catch {}
-  });
-  it('findDepartmentStaff user empty', async () => {
-    try {
-      await controller.findDepartmentStaff('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('countDepartmentStaff null req', async () => {
-    try {
-      await controller.countDepartmentStaff('id1', {} as any);
-    } catch {}
-  });
-  it('countDepartmentStaff user empty', async () => {
-    try {
-      await controller.countDepartmentStaff('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('findDepartmentSubjects null req', async () => {
-    try {
-      await controller.findDepartmentSubjects('id1', {} as any);
-    } catch {}
-  });
-  it('findDepartmentSubjects user empty', async () => {
-    try {
-      await controller.findDepartmentSubjects('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('findDelegations null req', async () => {
-    try {
-      await delegationsController.findDelegations('id1', {} as any);
-    } catch {}
-  });
-  it('findDelegations user empty', async () => {
-    try {
-      await delegationsController.findDelegations('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('findActiveDelegations null req', async () => {
-    try {
-      await delegationsController.findActiveDelegations('id1', {} as any);
-    } catch {}
-  });
-  it('findActiveDelegations user empty', async () => {
-    try {
-      await delegationsController.findActiveDelegations('id1', {
-        user: {},
-      } as any);
-    } catch {}
-  });
-  it('createDelegation null req', async () => {
-    try {
-      await delegationsController.createDelegation('id1', {} as any, {} as any);
-    } catch {}
-  });
-  it('createDelegation user empty', async () => {
-    try {
-      await delegationsController.createDelegation(
-        'id1',
-        {} as any,
-        { user: {} } as any,
-      );
-    } catch {}
-  });
-  it('revokeDelegation null req', async () => {
-    try {
-      await delegationsController.revokeDelegation('id1', {} as any);
-    } catch {}
-  });
-  it('revokeDelegation user empty', async () => {
-    try {
-      await delegationsController.revokeDelegation('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('findPendingGrades null req', async () => {
-    try {
-      await delegationsController.findPendingGrades('id1', {} as any);
-    } catch {}
-  });
-  it('findPendingGrades user empty', async () => {
-    try {
-      await delegationsController.findPendingGrades('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('verifyGrades null req', async () => {
-    try {
-      await delegationsController.verifyGrades({} as any, {} as any);
-    } catch {}
-  });
-  it('verifyGrades user empty', async () => {
-    try {
-      await delegationsController.verifyGrades({} as any, { user: {} } as any);
-    } catch {}
-  });
-  it('findAnnouncements null req', async () => {
-    try {
-      await announcementsController.find('d1', {} as any);
-    } catch {}
-  });
-  it('findAnnouncements user empty', async () => {
-    try {
-      await announcementsController.find('d1', { user: {} } as any);
-    } catch {}
-  });
-  it('createAnnouncement null req', async () => {
-    try {
-      await announcementsController.create('d1', {} as any, {} as any);
-    } catch {}
-  });
-  it('createAnnouncement user empty', async () => {
-    try {
-      await announcementsController.create(
-        'd1',
-        {} as any,
-        { user: {} } as any,
-      );
-    } catch {}
-  });
+  it.each(routes().map((r) => [r[0], r]))(
+    '%s refuses with 401 when the tenant is present but the actor is not',
+    async (_name, route) => {
+      const [, method, call] = route as Route;
+      const req = scopedRequest({ tenant_id: 'tenant-1', sub: '' });
+      await expect(invoke(call, req)).rejects.toThrow(UnauthorizedException);
+      expect(mockHodService[method]).not.toHaveBeenCalled();
+    },
+  );
 });

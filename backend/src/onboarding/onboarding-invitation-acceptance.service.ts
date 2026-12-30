@@ -13,6 +13,7 @@ import { writeAcceptedProfile } from './onboarding-invitation-profile.helper';
 import { toInvitationAcceptanceFailure } from './onboarding-invitation-acceptance-failure.helper';
 import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { invitationTokenDigestCandidates } from './invitation-token.helper';
+import { assertInvitedAddressConfirmed } from './onboarding-invitation-confirmed-email.helper';
 import { assertInviterStillCanGrant } from './onboarding-invitation-inviter-ceiling.helper';
 import { invitationAcceptPrecheck } from './invitation-accept-precheck.helper';
 import {
@@ -74,16 +75,23 @@ export class OnboardingInvitationAcceptanceService {
       const failure = invitationAcceptPrecheck(invitation, user, new Date());
       if (failure || !invitation) {
         this.logger.log(
-          invitationFailureLogLine(failure ?? 'not_found_or_used', invitation?.id),
+          invitationFailureLogLine(
+            failure ?? 'not_found_or_used',
+            invitation?.id,
+          ),
         );
         return genericInvitationFailure();
       }
       // FR-005: the claim predicate uses the digest the row actually stores.
       const tokenHash =
-        candidates.find((c) => c === invitation.invitation_token) ?? candidates[0];
+        candidates.find((c) => c === invitation.invitation_token) ??
+        candidates[0];
 
       await this.prisma.$transaction(async (tx) => {
         const acceptedAt = new Date();
+        // AUTH-004: the token email claim is a hint; the provider-confirmed
+        // address of this subject must be the invited one.
+        await assertInvitedAddressConfirmed(tx, invitation, user.sub);
         const {
           organizationId,
           role: acceptedRole,

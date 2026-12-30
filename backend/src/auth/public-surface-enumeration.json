@@ -1,0 +1,1750 @@
+{
+  "status": "REVIEWED by the CTO 2026-12-01 under the owner's recorded delegation: 43 public operations, 39 with a boundary proof, 4 with no effect by construction; no release approval is implied",
+  "selection": "public_marker == true OR auth_class != supabase-session",
+  "no_effect_by_construction": [
+    {
+      "id": "backend:GET /api/v1/app/version-check",
+      "reason": "Configuration-only controller; dependency and execution proof in public-surface-meta-remaining.G25.spec.ts."
+    },
+    {
+      "id": "backend:GET /api/v1/organization/locales",
+      "reason": "Literal global locale list; no constructor dependencies or tenant data access."
+    },
+    {
+      "id": "backend:GET /api/v1/organization/country-presets",
+      "reason": "Literal global country preset list; no constructor dependencies or tenant data access."
+    },
+    {
+      "id": "backend:GET /api/v1/health",
+      "reason": "Basic liveness handler returns status and timestamp only; execution records no database or cache access."
+    }
+  ],
+  "operations": [
+    {
+      "id": "backend:DELETE /api/v1/integrations/webhooks/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:DELETE /api/v1/library/books/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:DELETE /api/v1/library/reservations/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/academic/level-structures",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/academic/level-structures/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/academic/level-structures/in-force",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/academic/subject-versions",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/academic/subject-versions/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/academic/subject-versions/in-force",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/aid/sponsor-credits",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/:alumniId/contribution-families",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/contributions",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/contributions/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/app/version-check",
+      "auth_class": "none-declared",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:GET /api/v1/auth/resolve-username/:username",
+      "proof": "public-surface-refusals.G25.spec.ts:disabled username resolution refuses known-person without any database access",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:GET /api/v1/auth/signup-intents/:token",
+      "proof": "public-surface-signup-remaining.G25.spec.ts:absent wrong and expired resume tokens cannot retrieve or mutate known or unknown intents",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:GET /api/v1/finance/corrections",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/finance/corrections/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/finance/exports/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/finance/fee-policy-drafts",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/finance/fee-policy-drafts/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/finance/ledger-reports/:kind",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/finance/plan-referrals/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/finance/settlements/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/health",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/health/detailed",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/integrations/webhooks",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/integrations/webhooks/:id/deliveries",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/admissions-notice-relay",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/admissions-offer-expiry",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/alumni-invitation-expiry",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/asset-stock-advisories",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/audit-integrity",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/cohort-export-generate",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/comm-evidence-expiry",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/comm-outbox",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/comm-signals",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/event-feed-retention",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/file-purge",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/payment-cleanup",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/principal-exit-fence",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/subscription-lifecycle",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/cron/tertiary-notice-dispatch",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/jobs/drain",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/jobs/effect-reconcile",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/jobs/retention-purge",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/jobs/schedule-tick",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/internal/webhooks/drain",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:GET /api/v1/library/books",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/books/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/borrowings",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/borrowings/student/:studentId",
+      "auth_class": "other-guards",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/copies",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/copies/:id/custody",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/fine-appeals",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/fines",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/fines/obligations",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/licences",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/loans",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/losses",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/losses/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/reservations",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/reservations/allocations",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/resources",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/stats",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/titles",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/library/titles/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/onboarding/invitation/:token",
+      "proof": "public-surface-acceptance-remaining.G25.spec.ts:legacy lookup and acceptance refuse without any service dependency",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:GET /api/v1/organization/country-presets",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:GET /api/v1/organization/locales",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:GET /api/v1/queues/provider-sandbox/records",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/recruitment/public/requisitions",
+      "proof": "public-surface-part4c.G25.spec.ts:GET recruitment/public/requisitions: anonymous and credential-bearing requests get the same disabled refusal before any handler or read",
+      "auth_class": "other-guards",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:GET /api/v1/settings/countries",
+      "proof": "public-surface-part4c.G25.spec.ts:GET settings/countries: anonymous reads the global preset list; wrong, expired and foreign bearers are refused 401 without any preset read",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:GET /api/v1/settings/countries/:id",
+      "proof": "public-surface-part4c.G25.spec.ts:GET settings/countries/:id: anonymous reads one global preset by code; wrong, expired and foreign bearers are refused 401 identically for known and unknown codes",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/certificates/:hash/verification",
+      "proof": "public-surface-certificate-remaining.G25.spec.ts:absent wrong and foreign content addresses write nothing and use explicit caller-requested verification scope",
+      "auth_class": "none-declared",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:GET /api/v1/timetables/current",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/timetables/drafts/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/timetables/policies/current",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/timetables/student/:studentId/projection",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/timetables/utilization",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/timetables/versions",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/timetables/versions/:id/deliveries",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:GET /api/v1/timetables/versions/:id/exceptions",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:PATCH /api/v1/finance/fee-policy-drafts/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:PATCH /api/v1/integrations/webhooks/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:PATCH /api/v1/library/books/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:PATCH /api/v1/library/licences/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:PATCH /api/v1/library/titles/:id",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/academic/level-structures",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/academic/level-structures/:id/supersede",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/academic/subject-versions",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/academic/subject-versions/:id/archive",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/academic/subject-versions/:id/supersede",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/aid/appeals",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/aid/appeals/:id/decide",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/aid/applications",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/aid/credits",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/aid/decisions",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/aid/decisions/:id/sponsorships",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/aid/policies",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/aid/sponsorships/:id/revoke",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/:alumniId/contribution-offers",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/:alumniId/contributions/offers",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/contributions/:id/accept",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/contributions/:id/complete",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/contributions/:id/corrections",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/contributions/finance-links",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/native/session/revoke",
+      "proof": "public-surface-part4b.G25.spec.ts:native revoke: unknown and wrong capabilities get the identical typed refusal",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/oauth/callback",
+      "proof": "public-surface-identity-remaining.G25.spec.ts:OAuth start and callback refuse every identifier and token without a data dependency",
+      "auth_class": "other-guards",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/oauth/start",
+      "proof": "public-surface-identity-remaining.G25.spec.ts:OAuth start and callback refuse every identifier and token without a data dependency",
+      "auth_class": "other-guards",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/passkeys/authentication/options",
+      "proof": "public-surface-part4b.G25.spec.ts:passkey options: unknown and known identifiers receive the same options shape",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/passkeys/authentication/verify",
+      "proof": "public-surface-part4b.G25.spec.ts:passkey verify: unknown, expired and wrong-credential ceremonies get the identical refusal with no write",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/recovery/complete",
+      "proof": "public-surface-part4b.G25.spec.ts:recovery complete: wrong, expired and foreign links get the identical generic refusal",
+      "auth_class": "other-guards",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/recovery/request",
+      "proof": "public-surface-part4b.G25.spec.ts:recovery request: unknown and known mailboxes receive the identical accepted body",
+      "auth_class": "other-guards",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/setup/complete",
+      "proof": "public-surface-part4a.G25.spec.ts:auth/setup/complete wrong token: the only permitted write is the source-scoped budget (finding G25-P4a-003)",
+      "auth_class": "other-guards",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/signup-intents/send-resume",
+      "proof": "public-surface-signup-remaining.G25.spec.ts:resume mail for expired known and unknown identifiers answers equally and writes nothing",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/username/lookup-email",
+      "proof": "public-surface-refusals.G25.spec.ts:disabled username resolution refuses known-person without any database access",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/verification/generate",
+      "proof": "public-surface-identity-remaining.G25.spec.ts:verification generate denies pre-tenant delivery equally for known and unknown email in production",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/verification/resend",
+      "proof": "public-surface-refusals.G25.spec.ts:wrong challenge for known@example.org reads only the exact pre-tenant challenge and never writes",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/verification/verify",
+      "proof": "public-surface-challenges.G25.spec.ts:a wrong code must not reveal whether the email matches the challenge",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/web-session/login",
+      "proof": "public-surface-part4a.G25.spec.ts:anonymous/wrong/expired/foreign: known and unknown identifiers get the same refusal; only a known identity records its login attempt",
+      "auth_class": "other-guards",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/web-session/logout",
+      "proof": "public-surface-part4a.G25.spec.ts:logout answers 401 without a cookie and, for an unknown or ended handle, the same 204 with one recorded revoke keyed to the presented handle",
+      "auth_class": "none-declared",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/web-session/provider/callback",
+      "proof": "public-surface-part4a.G25.spec.ts:callback: a state that names no attempt records nothing; a state that names a live or expired attempt records exactly its invalidation",
+      "auth_class": "none-declared",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/web-session/provider/start",
+      "proof": "public-surface-part4a.G25.spec.ts:start: every ceremony is disabled; anonymous, foreign-origin and same-origin requests get the disabled refusal and record nothing",
+      "auth_class": "none-declared",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/web-session/recovery/complete",
+      "proof": "public-surface-part4a.G25.spec.ts:absent, unknown, expired and foreign-origin links: one generic refusal and no write; the foreign-origin link is invalidated (finding G25-P4a-002)",
+      "auth_class": "none-declared",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/web-session/recovery/start",
+      "proof": "public-surface-part4a.G25.spec.ts:recovery/start answers the identical accepted body for known and unknown addresses and records no write (finding G25-P4a-001)",
+      "auth_class": "none-declared",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/web-session/refresh",
+      "proof": "public-surface-part4a.G25.spec.ts:refresh refuses an absent, unknown, expired and foreign handle with one body and zero writes",
+      "auth_class": "none-declared",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/auth/web-session/setup/complete",
+      "proof": "public-surface-part4a.G25.spec.ts:setup/complete anonymous, wrong and unknown-invitation: one generic refusal and no write",
+      "auth_class": "none-declared",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/contact",
+      "proof": "public-surface-part4b.G25.spec.ts:contact refuses every anonymous submission with the paused 503 and no write",
+      "auth_class": "none-declared",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/approval-policies",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/approval-policies/:id/approve",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/collection-policies",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/corrections",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/corrections/:id/approve",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/exports",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/exports/:id/revoke",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/fee-policy-drafts",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/fee-policy-drafts/:id/publish",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/plan-agreements",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/plan-agreements/:id/accept",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/plan-agreements/:id/missed-installment",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/plan-agreements/:id/referrals",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/plan-agreements/:id/renegotiate",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/plan-referrals/:id/revoke",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/finance/settlements/manual",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/integrations/:provider/attendance",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/integrations/callbacks/:providerOperation",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/integrations/video/webhooks/:accountRef",
+      "proof": "public-surface-machine-remaining.G25.spec.ts:video anonymous credential: identical known/unknown refusal and no tenant writes",
+      "auth_class": "other-guards",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/integrations/webhooks",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/integrations/webhooks/:id/deliveries/replay",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/integrations/webhooks/:id/rotate-secret",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/integrations/webhooks/:id/verify",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/internal/auth-hooks/login-attempt",
+      "proof": "public-surface-part4b.G25.spec.ts:login-attempt hook refuses a missing or wrong machine credential before the service",
+      "auth_class": "other-guards",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/internal/communication/provider-callback/:provider",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/internal/files/:id/scan-result",
+      "proof": "public-surface-part4c.G25.spec.ts:POST internal/files/:id/scan-result: anonymous, wrong, expired and foreign bearers are refused 401 before any read or write, identically for known and unknown ids; a valid bearer passes the guard and stops at the service admission check",
+      "auth_class": "service-role-bearer",
+      "public_marker": true,
+      "review_obligation": "Exact machine bearer required; missing/wrong bearer must precede tenant lookup or effects."
+    },
+    {
+      "id": "backend:POST /api/v1/internal/files/cleanup",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "backend:POST /api/v1/internal/mobile-money/settle",
+      "proof": "public-surface-part4c.G25.spec.ts:POST internal/mobile-money/settle: anonymous, wrong, expired and foreign bearers are refused 401 before the settlement service runs, identically for known and unknown tenants; a valid bearer reaches the service",
+      "auth_class": "service-role-bearer",
+      "public_marker": true,
+      "review_obligation": "Exact machine bearer required; missing/wrong bearer must precede tenant lookup or effects."
+    },
+    {
+      "id": "backend:POST /api/v1/internal/stripe/apply-financial-effect",
+      "proof": "public-surface-part4c.G25.spec.ts:POST internal/stripe/apply-financial-effect: anonymous, wrong, expired and foreign bearers are refused 401 before the effect service runs, identically for known and unknown tenants; a valid bearer reaches the service",
+      "auth_class": "service-role-bearer",
+      "public_marker": true,
+      "review_obligation": "Exact machine bearer required; missing/wrong bearer must precede tenant lookup or effects."
+    },
+    {
+      "id": "backend:POST /api/v1/internal/stripe/reconcile-subscription",
+      "proof": "public-surface-part4c.G25.spec.ts:POST internal/stripe/reconcile-subscription: anonymous, wrong, expired and foreign bearers are refused 401 before the reconciliation service runs, identically for known and unknown tenants; a valid bearer reaches the service",
+      "auth_class": "service-role-bearer",
+      "public_marker": true,
+      "review_obligation": "Exact machine bearer required; missing/wrong bearer must precede tenant lookup or effects."
+    },
+    {
+      "id": "backend:POST /api/v1/internal/stripe/reserve-subscription",
+      "proof": "public-surface-part4c.G25.spec.ts:POST internal/stripe/reserve-subscription: anonymous, wrong, expired and foreign bearers are refused 401 before the reservation service runs, identically for known and unknown tenants; a valid bearer reaches the service",
+      "auth_class": "service-role-bearer",
+      "public_marker": true,
+      "review_obligation": "Exact machine bearer required; missing/wrong bearer must precede tenant lookup or effects."
+    },
+    {
+      "id": "backend:POST /api/v1/library/allocation-reservations",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/allocation-reservations/:id/cancel",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/allocation-reservations/policies",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/books",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/borrow",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/copies",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/copies/:id/retire",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/fine-appeals/:id/decision",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/fine-policies",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/fines",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/fines/:id/appeals",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/licences",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/licences/:id/seats",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/licences/seats/:seatId/release",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/loans",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/losses",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/losses/:id/corrections",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/losses/:id/review",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/reservations",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/resources",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/resources/:resourceId/publish",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/resources/:resourceId/usage",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/resources/permissions",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/return/:borrowingId",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/library/titles",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/logs/errors",
+      "proof": "public-surface-part4b.G25.spec.ts:anonymous error report writes nothing and receives the console-only acknowledgement",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/onboarding/invitation/preview",
+      "proof": "public-surface-acceptance-remaining.G25.spec.ts:preview refuses absent wrong expired and foreign nonmatching capabilities with the same body and zero writes",
+      "auth_class": "supabase-session",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/payments/providers/:operationId/callbacks",
+      "proof": "public-surface-part4c.G25.spec.ts:POST payments/providers/:operationId/callbacks: anonymous, wrong, expired and foreign callbacks get the same acknowledgement; only a known admitted operation writes its one reason-classed rejection audit row, scoped by the server",
+      "auth_class": "other-guards",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/public/leads",
+      "proof": "public-surface-part4b.G25.spec.ts:public lead: unknown and not-accepted submissions answer the identical generic refusal",
+      "auth_class": "other-guards",
+      "public_marker": true,
+      "review_obligation": "Explicit public/pre-auth marker in generated inventory; route-specific credential/capability and refusal proof required before approval."
+    },
+    {
+      "id": "backend:POST /api/v1/timetables/drafts",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/timetables/drafts/:id/publish",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/timetables/drafts/:id/validate",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/timetables/policies",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/timetables/versions/:id/exceptions",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:POST /api/v1/timetables/versions/:id/withdraw",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "backend:PUT /api/v1/timetables/drafts/:id/entries",
+      "auth_class": "none-declared",
+      "public_marker": false,
+      "review_obligation": "No Supabase-session class declared; other/global guards may apply. Anonymous reachability and denial boundary remain unreviewed; not approved public."
+    },
+    {
+      "id": "control-plane:release-authority.admit-artifact",
+      "auth_class": "release-authority-control",
+      "public_marker": false,
+      "review_obligation": "Trusted meta-control authority, not ordinary principal; quorum/signature and non-tenant-effect proof required."
+    },
+    {
+      "id": "control-plane:release-authority.admit-profile",
+      "auth_class": "release-authority-control",
+      "public_marker": false,
+      "review_obligation": "Trusted meta-control authority, not ordinary principal; quorum/signature and non-tenant-effect proof required."
+    },
+    {
+      "id": "control-plane:release-authority.change-cohort",
+      "auth_class": "release-authority-control",
+      "public_marker": false,
+      "review_obligation": "Trusted meta-control authority, not ordinary principal; quorum/signature and non-tenant-effect proof required."
+    },
+    {
+      "id": "control-plane:release-authority.lookup",
+      "auth_class": "release-authority-control",
+      "public_marker": false,
+      "review_obligation": "Trusted meta-control authority, not ordinary principal; quorum/signature and non-tenant-effect proof required."
+    },
+    {
+      "id": "control-plane:release-authority.recover",
+      "auth_class": "release-authority-control",
+      "public_marker": false,
+      "review_obligation": "Trusted meta-control authority, not ordinary principal; quorum/signature and non-tenant-effect proof required."
+    },
+    {
+      "id": "control-plane:release-authority.revoke-key",
+      "auth_class": "release-authority-control",
+      "public_marker": false,
+      "review_obligation": "Trusted meta-control authority, not ordinary principal; quorum/signature and non-tenant-effect proof required."
+    },
+    {
+      "id": "control-plane:release-authority.transition",
+      "auth_class": "release-authority-control",
+      "public_marker": false,
+      "review_obligation": "Trusted meta-control authority, not ordinary principal; quorum/signature and non-tenant-effect proof required."
+    },
+    {
+      "id": "edge:accept-invitation",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:ai-generate-homework",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:ai-suggest-message",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:ai-translate",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:airtel-webhook",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:bulk-create-users",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:bulk-import-execute",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:bulk-import-validate",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:cleanup-test-users",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:compute-usage-snapshot",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:connect-bank-account-oauth",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:create-bulk-invitations",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:create-invitation",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:create-stripe-payment-intent",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:download-submissions",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:gdpr-delete-data",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:gdpr-export-data",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:generate-pdf-report",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:generate-receipt-pdf",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:generate-report-card",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:generate-student-report",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:generate-subscription-invoice",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:generate-subscription-invoice-pdf",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:get-attendance-report",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:get-class-performance",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:get-integration-credentials",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:get-network-usage",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:get-platform-stripe-settings",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:handle-principal-transfer",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:health",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:initiate-airtel-payment",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:initiate-card-payment",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:initiate-mpesa-payment",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:initiate-mtn-payment",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:mpesa-webhook",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:mtn-webhook",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:onboarding-group",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:onboarding-standalone",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:process-bank-transfer",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:process-fee-reminders",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:process-notifications",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:seed-production-test-data",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:send-email",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:send-email-otp",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:send-email-ses",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:send-invitation-email",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:send-invitation-sms",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:send-invitation-whatsapp",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:send-payment-reminder",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:send-resume-email",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:send-sms",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:send-verification-email",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:send-whatsapp",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:store-integration-credentials",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:stripe-webhook",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:sync-bank-account",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:test-email-connection",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:test-mpesa-connection",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:test-sms-connection",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:test-stripe-connection",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:test-whatsapp-connection",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:verify-email-otp",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:webauthn-authenticate",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:webauthn-register",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:webauthn-verify",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:webauthn-verify-auth",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "edge:whatsapp-webhook",
+      "auth_class": "unclassified",
+      "public_marker": false,
+      "review_obligation": "Unclassified edge operation; authentication and deployment reachability require independent review; not approved public."
+    },
+    {
+      "id": "job:GET /api/v1/internal/cron/audit-integrity",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "job:GET /api/v1/internal/cron/cohort-export-generate",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "job:GET /api/v1/internal/cron/comm-evidence-expiry",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "job:GET /api/v1/internal/cron/comm-outbox",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "job:GET /api/v1/internal/cron/event-feed-retention",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "job:GET /api/v1/internal/cron/payment-cleanup",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "job:GET /api/v1/internal/cron/principal-exit-fence",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "job:GET /api/v1/internal/cron/subscription-lifecycle",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "job:GET /api/v1/internal/cron/tertiary-notice-dispatch",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    },
+    {
+      "id": "job:GET /api/v1/internal/jobs/drain",
+      "auth_class": "cron-secret",
+      "public_marker": false,
+      "review_obligation": "Machine scheduler credential, not an authenticated user; wrong-secret refusal must precede tenant effects."
+    }
+  ]
+}

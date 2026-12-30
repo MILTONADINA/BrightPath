@@ -6,14 +6,14 @@
 // principal's queued sends as locked with an explicit recovery path. Written,
 // not run.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_operation.dart';
 import 'package:brightpath/features/messaging/data/message_custody_recovery.dart';
 import 'package:brightpath/features/messaging/providers/message_custody_provider.dart';
 import 'package:brightpath/features/messaging/screens/conversation_detail_body.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 
 final _en = lookupAppLocalizations(const Locale('en'));
 

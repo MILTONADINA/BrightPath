@@ -129,7 +129,7 @@ export function useSendMessage() {
     }: {
       conversationId: string;
       message: string;
-      attachments?: { name: string; url: string; type: string }[];
+      attachments?: conversationsApi.OutgoingAttachment[];
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 

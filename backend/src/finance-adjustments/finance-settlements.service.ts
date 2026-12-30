@@ -23,11 +23,16 @@ import {
   notInScope,
 } from './finance-adjustments-scope.helper';
 import { settlementHeadroom } from './finance-corrections-headroom.helper';
+import { fenceFinanceEffect } from './finance-effect-fence-helper';
 import {
   collectionAmount,
   manualUnallocatedMinor,
   writeManualCollectionFact,
 } from './finance-settlement-projection.helper';
+import {
+  resolveSettlementCustodyHolder,
+  type SettlementCustodyIdentity,
+} from './finance-settlement-custody-holder.helper';
 
 /**
  * BP-FIN-MANUAL-SETTLEMENT-001 / US-18.1. Records one cash or bank settlement
@@ -44,6 +49,7 @@ export class FinanceSettlementsService {
   async record(
     p: FinanceAdjustmentsPrincipal,
     dto: FinanceAdjustmentsRecordSettlementDto,
+    holderIdentity: SettlementCustodyIdentity = 'staff_id',
   ): Promise<FinanceAdjustmentsSettlementResponseDto> {
     if (SETTLEMENT_NAMESPACE[dto.kind] !== dto.reference_namespace) {
       throw new DomainException(
@@ -66,8 +72,13 @@ export class FinanceSettlementsService {
       });
     const { fact, replayed } = await commitOnce(digest, findExisting, () =>
       this.prisma.$transaction(async (tx) => {
+        await fenceFinanceEffect(tx, p);
         await assertLearnerInLeaf(tx, p, dto.student_id);
-        await assertPayerForLearner(tx, p, dto.student_id, dto.payer_ref);
+        // PAYER-TEXT-1: a text payer names nobody; only the legacy
+        // guardian reference has a relationship to prove.
+        if (dto.payer_ref !== undefined) {
+          await assertPayerForLearner(tx, p, dto.student_id, dto.payer_ref);
+        }
         if (dto.proposed_obligation_id) {
           await assertObligationMatches(
             tx,
@@ -77,6 +88,12 @@ export class FinanceSettlementsService {
             dto.currency,
           );
         }
+        const custodyHolderId = await resolveSettlementCustodyHolder(
+          tx,
+          p,
+          dto.custody_holder_id,
+          holderIdentity,
+        );
         const row = await tx.ledger_settlements.create({
           data: {
             ...leafWhere(p),
@@ -84,12 +101,13 @@ export class FinanceSettlementsService {
             reference_namespace: dto.reference_namespace,
             reference: dto.reference,
             student_id: dto.student_id,
-            payer_ref: dto.payer_ref,
+            payer_ref: dto.payer_ref ?? null,
+            payer_text: dto.payer_text ?? null,
             captured_on: new Date(`${dto.captured_on}T00:00:00.000Z`),
             amount_minor: amountMinor,
             currency: dto.currency,
             custody_evidence_ref: dto.custody_evidence_ref,
-            custody_holder_id: dto.custody_holder_id,
+            custody_holder_id: custodyHolderId,
             proposed_obligation_id: dto.proposed_obligation_id ?? null,
             recorded_by: p.actorId,
             intent_id: dto.intent_id,
@@ -142,6 +160,7 @@ export class FinanceSettlementsService {
       reference: row.reference,
       student_id: row.student_id,
       payer_ref: row.payer_ref,
+      payer_text: row.payer_text,
       captured_on: row.captured_on.toISOString().slice(0, 10),
       money: ledgerMoney(row.amount_minor, row.currency),
       proposed_obligation_id: row.proposed_obligation_id,

@@ -17,10 +17,8 @@ part 'api_dto_errors_permission_check_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsPermissionCheckResponseDto
     implements
-        Built<
-          ApiDtoErrorsPermissionCheckResponseDto,
-          ApiDtoErrorsPermissionCheckResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsPermissionCheckResponseDto,
+            ApiDtoErrorsPermissionCheckResponseDtoBuilder> {
   /// Whether the action is permitted
   @BuiltValueField(wireName: r'allowed')
   bool get allowed;
@@ -31,9 +29,9 @@ abstract class ApiDtoErrorsPermissionCheckResponseDto
 
   ApiDtoErrorsPermissionCheckResponseDto._();
 
-  factory ApiDtoErrorsPermissionCheckResponseDto([
-    void updates(ApiDtoErrorsPermissionCheckResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsPermissionCheckResponseDto;
+  factory ApiDtoErrorsPermissionCheckResponseDto(
+          [void updates(ApiDtoErrorsPermissionCheckResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsPermissionCheckResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsPermissionCheckResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$ApiDtoErrorsPermissionCheckResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsPermissionCheckResponseDto,
-    _$ApiDtoErrorsPermissionCheckResponseDto,
+    _$ApiDtoErrorsPermissionCheckResponseDto
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$ApiDtoErrorsPermissionCheckResponseDtoSerializer
     ApiDtoErrorsPermissionCheckResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

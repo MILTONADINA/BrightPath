@@ -43,8 +43,8 @@ export interface ReleaseTrustAdmissionInputs {
 export const UNAVAILABLE_RELEASE_ADMISSION_INPUTS: ReleaseTrustAdmissionInputs =
   Object.freeze({
     activeManifest: null,
-    catalogueOperations: Object.freeze([]) as readonly string[],
-    profileEnabledOperations: Object.freeze([]) as readonly string[],
+    catalogueOperations: Object.freeze([]),
+    profileEnabledOperations: Object.freeze([]),
     authorityAvailable: false,
   });
 

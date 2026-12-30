@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { SecurityController } from './security.controller';
 import { SecurityEventsController } from './security-events.controller';
+import { SecurityLockoutsController } from './security-lockouts.controller';
+import { SecurityLockoutsService } from './security-lockouts.service';
+import { SecurityLockoutsGuard } from './security-lockouts.guard';
 import { SecurityMfaController } from './security-mfa.controller';
 import { SecurityDevicesController } from './security-devices.controller';
 import { SecurityMfaMethodsController } from './security-mfa-methods.controller';
@@ -33,11 +36,25 @@ import { Security2faService } from './security-2fa.service';
 import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { ClientClaimsService } from './client-claims.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { mfaVerifyBudgetProvider } from './mfa-verify-budget.helper';
+import { familyControllersInBuild } from '../common/department-family-release.helper';
+
+/**
+ * Feature 13 FR-003 (LB-06-F15): the visitor and campus-incident prototypes
+ * are security-family inventory (feature 33), absent from
+ * FIRST_SCHOOL_PORTAL_V1, so a release-restricted runtime registers neither.
+ * The account-security controllers above them are not family operations.
+ */
+export const SECURITY_FAMILY_CONTROLLERS = familyControllersInBuild(
+  'BP-DEPT-SECURITY-001',
+  [SecurityIncidentsController, SecurityVisitorsController],
+);
 
 @Module({
   controllers: [
     SecurityController,
     SecurityEventsController,
+    SecurityLockoutsController,
     SecurityMfaController,
     SecurityDevicesController,
     SecurityMfaMethodsController,
@@ -49,11 +66,12 @@ import { PrismaService } from '../prisma/prisma.service';
     Security2faController,
     SecurityLoginAttemptsController,
     SecurityMfaBackupCodesController,
-    SecurityIncidentsController,
-    SecurityVisitorsController,
+    ...SECURITY_FAMILY_CONTROLLERS,
   ],
   providers: [
     SecurityService,
+    SecurityLockoutsService,
+    SecurityLockoutsGuard,
     SecurityWriteService,
     SecuritySessionsService,
     SecurityMfaService,
@@ -76,6 +94,8 @@ import { PrismaService } from '../prisma/prisma.service';
     ClientClaimsService,
     SameTenantUserGuard,
     PrismaService,
+    // SEC-018: per-principal TOTP / backup-code verification budget.
+    mfaVerifyBudgetProvider,
   ],
   exports: [SecurityService],
 })

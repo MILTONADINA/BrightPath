@@ -33,9 +33,8 @@ abstract class UxJourneysPageMetaDto
 
   UxJourneysPageMetaDto._();
 
-  factory UxJourneysPageMetaDto([
-    void updates(UxJourneysPageMetaDtoBuilder b),
-  ]) = _$UxJourneysPageMetaDto;
+  factory UxJourneysPageMetaDto(
+      [void updates(UxJourneysPageMetaDtoBuilder b)]) = _$UxJourneysPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UxJourneysPageMetaDtoBuilder b) => b;
@@ -50,7 +49,7 @@ class _$UxJourneysPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     UxJourneysPageMetaDto,
-    _$UxJourneysPageMetaDto,
+    _$UxJourneysPageMetaDto
   ];
 
   @override
@@ -91,11 +90,9 @@ class _$UxJourneysPageMetaDtoSerializer
     UxJourneysPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

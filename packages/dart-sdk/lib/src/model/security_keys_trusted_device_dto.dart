@@ -25,10 +25,8 @@ part 'security_keys_trusted_device_dto.g.dart';
 @BuiltValue()
 abstract class SecurityKeysTrustedDeviceDto
     implements
-        Built<
-          SecurityKeysTrustedDeviceDto,
-          SecurityKeysTrustedDeviceDtoBuilder
-        > {
+        Built<SecurityKeysTrustedDeviceDto,
+            SecurityKeysTrustedDeviceDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -64,9 +62,9 @@ abstract class SecurityKeysTrustedDeviceDto
 
   SecurityKeysTrustedDeviceDto._();
 
-  factory SecurityKeysTrustedDeviceDto([
-    void updates(SecurityKeysTrustedDeviceDtoBuilder b),
-  ]) = _$SecurityKeysTrustedDeviceDto;
+  factory SecurityKeysTrustedDeviceDto(
+          [void updates(SecurityKeysTrustedDeviceDtoBuilder b)]) =
+      _$SecurityKeysTrustedDeviceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityKeysTrustedDeviceDtoBuilder b) => b;
@@ -81,7 +79,7 @@ class _$SecurityKeysTrustedDeviceDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityKeysTrustedDeviceDto,
-    _$SecurityKeysTrustedDeviceDto,
+    _$SecurityKeysTrustedDeviceDto
   ];
 
   @override
@@ -171,11 +169,9 @@ class _$SecurityKeysTrustedDeviceDtoSerializer
     SecurityKeysTrustedDeviceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

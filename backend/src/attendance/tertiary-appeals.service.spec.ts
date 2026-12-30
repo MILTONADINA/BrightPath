@@ -47,7 +47,10 @@ const appealRow = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const uniqueError = () =>
-  new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' });
+  new Prisma.PrismaClientKnownRequestError('dup', {
+    code: 'P2002',
+    clientVersion: 'x',
+  });
 
 describe('feature 86 appeals', () => {
   let prisma: PrismaMock;
@@ -69,29 +72,40 @@ describe('feature 86 appeals', () => {
 
     it('denies a filer without the appeal.file capability and touches no data', async () => {
       grant(prisma);
-      await expect(service.file(actor(FILER), fileDto(), now)).rejects.toMatchObject({
+      await expect(
+        service.file(actor(FILER), fileDto(), now),
+      ).rejects.toMatchObject({
         code: 'TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED',
       });
-      expect(prisma.attendance_decision_appeals.findFirst).not.toHaveBeenCalled();
+      expect(
+        prisma.attendance_decision_appeals.findFirst,
+      ).not.toHaveBeenCalled();
       expect(prisma.attendance_decision_appeals.create).not.toHaveBeenCalled();
     });
 
     it('creates an OPEN appeal scoped to tenant and leaf, audits it, and returns the view', async () => {
       grant(prisma, 'tertiary.attendance.appeal.file');
       eligibility();
-      prisma.attendance_decision_appeals.create.mockResolvedValue({ id: APPEAL });
+      prisma.attendance_decision_appeals.create.mockResolvedValue({
+        id: APPEAL,
+      });
       prisma.attendance_decision_appeals.findFirst
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce(appealRow());
-      prisma.attendance_decision_appeal_outcomes.findFirst.mockResolvedValue(null);
+      prisma.attendance_decision_appeal_outcomes.findFirst.mockResolvedValue(
+        null,
+      );
       prisma.audit_logs.create.mockResolvedValue({});
 
       const view = await service.file(actor(FILER), fileDto(), now);
 
-      expect(prisma.attendance_eligibility_decisions.findFirst).toHaveBeenCalledWith(
+      expect(
+        prisma.attendance_eligibility_decisions.findFirst,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({ where: { ...scope, id: TARGET } }),
       );
-      const data = prisma.attendance_decision_appeals.create.mock.calls[0][0].data;
+      const data =
+        prisma.attendance_decision_appeals.create.mock.calls[0][0].data;
       expect(data).toMatchObject({
         ...scope,
         filed_by: FILER,
@@ -108,18 +122,28 @@ describe('feature 86 appeals', () => {
         action: 'tertiary.appeal.file',
         resource_id: APPEAL,
       });
-      expect(view).toMatchObject({ id: APPEAL, status: 'OPEN', outcome: null, outcome_version: 0 });
+      expect(view).toMatchObject({
+        id: APPEAL,
+        status: 'OPEN',
+        outcome: null,
+        outcome_version: 0,
+      });
     });
 
     it('replays an identical intent without creating a second appeal', async () => {
       grant(prisma, 'tertiary.attendance.appeal.file');
       prisma.attendance_decision_appeals.findFirst
-        .mockResolvedValueOnce({ ...appealRow(), request_digest: tertiaryRequestDigest(fileDto()) })
+        .mockResolvedValueOnce({
+          ...appealRow(),
+          request_digest: tertiaryRequestDigest(fileDto()),
+        })
         .mockResolvedValueOnce(appealRow());
       const view = await service.file(actor(FILER), fileDto(), now);
       expect(view.id).toBe(APPEAL);
       expect(prisma.attendance_decision_appeals.create).not.toHaveBeenCalled();
-      expect(prisma.attendance_decision_appeals.findFirst.mock.calls[0][0].where).toEqual({
+      expect(
+        prisma.attendance_decision_appeals.findFirst.mock.calls[0][0].where,
+      ).toEqual({
         ...scope,
         intent_id: INTENT,
       });
@@ -131,7 +155,9 @@ describe('feature 86 appeals', () => {
         ...appealRow(),
         request_digest: 'other',
       });
-      await expect(service.file(actor(FILER), fileDto(), now)).rejects.toMatchObject({
+      await expect(
+        service.file(actor(FILER), fileDto(), now),
+      ).rejects.toMatchObject({
         code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
       });
     });
@@ -150,7 +176,9 @@ describe('feature 86 appeals', () => {
 
     it('is opaque (404) for an unknown target in this leaf', async () => {
       grant(prisma, 'tertiary.attendance.appeal.file');
-      await expect(service.file(actor(FILER), fileDto(), now)).rejects.toMatchObject({
+      await expect(
+        service.file(actor(FILER), fileDto(), now),
+      ).rejects.toMatchObject({
         code: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND',
       });
     });
@@ -158,8 +186,12 @@ describe('feature 86 appeals', () => {
     it('is 404 when the created appeal cannot be read back in scope', async () => {
       grant(prisma, 'tertiary.attendance.appeal.file');
       eligibility();
-      prisma.attendance_decision_appeals.create.mockResolvedValue({ id: APPEAL });
-      await expect(service.file(actor(FILER), fileDto(), now)).rejects.toMatchObject({
+      prisma.attendance_decision_appeals.create.mockResolvedValue({
+        id: APPEAL,
+      });
+      await expect(
+        service.file(actor(FILER), fileDto(), now),
+      ).rejects.toMatchObject({
         code: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND',
       });
     });
@@ -168,19 +200,25 @@ describe('feature 86 appeals', () => {
   describe('decide', () => {
     const open = () => {
       grant(prisma, 'tertiary.attendance.appeal.review');
-      prisma.attendance_decision_appeals.findFirst.mockResolvedValue(appealRow());
+      prisma.attendance_decision_appeals.findFirst.mockResolvedValue(
+        appealRow(),
+      );
     };
 
     it('denies a reviewer without the review capability', async () => {
       grant(prisma);
-      await expect(service.decide(actor(REVIEWER), APPEAL, decideDto(), now)).rejects.toMatchObject({
+      await expect(
+        service.decide(actor(REVIEWER), APPEAL, decideDto(), now),
+      ).rejects.toMatchObject({
         code: 'TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED',
       });
     });
 
     it('is 404 for an appeal outside the actor tenant and leaf', async () => {
       grant(prisma, 'tertiary.attendance.appeal.review');
-      await expect(service.decide(actor(REVIEWER), APPEAL, decideDto(), now)).rejects.toMatchObject({
+      await expect(
+        service.decide(actor(REVIEWER), APPEAL, decideDto(), now),
+      ).rejects.toMatchObject({
         code: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND',
       });
       expect(prisma.attendance_decision_appeals.findFirst).toHaveBeenCalledWith(
@@ -193,7 +231,9 @@ describe('feature 86 appeals', () => {
       ['the filer', FILER],
     ])('refuses review by %s (separation of duties)', async (_n, who) => {
       open();
-      await expect(service.decide(actor(who), APPEAL, decideDto(), now)).rejects.toMatchObject({
+      await expect(
+        service.decide(actor(who), APPEAL, decideDto(), now),
+      ).rejects.toMatchObject({
         code: 'TERTIARY_ATTENDANCE.SEPARATION_OF_DUTIES.VIOLATED',
       });
       expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -205,12 +245,21 @@ describe('feature 86 appeals', () => {
         .mockResolvedValueOnce(null) // replay
         .mockResolvedValueOnce(null) // head in tx
         .mockResolvedValueOnce({ outcome: 'UPHELD', version_no: 1 }); // view
-      prisma.attendance_decision_appeal_outcomes.create.mockResolvedValue({ id: 'out-1' });
+      prisma.attendance_decision_appeal_outcomes.create.mockResolvedValue({
+        id: 'out-1',
+      });
       prisma.audit_logs.create.mockResolvedValue({});
 
-      const view = await service.decide(actor(REVIEWER), APPEAL, decideDto(), now);
+      const view = await service.decide(
+        actor(REVIEWER),
+        APPEAL,
+        decideDto(),
+        now,
+      );
 
-      expect(prisma.attendance_decision_appeal_outcomes.create.mock.calls[0][0].data).toMatchObject({
+      expect(
+        prisma.attendance_decision_appeal_outcomes.create.mock.calls[0][0].data,
+      ).toMatchObject({
         ...scope,
         appeal_id: APPEAL,
         version_no: 1,
@@ -218,11 +267,15 @@ describe('feature 86 appeals', () => {
         target_decided_by: DECIDER,
         outcome: 'UPHELD',
       });
-      expect(prisma.attendance_decision_appeals.updateMany).toHaveBeenCalledWith({
+      expect(
+        prisma.attendance_decision_appeals.updateMany,
+      ).toHaveBeenCalledWith({
         where: { ...scope, id: APPEAL, status: 'OPEN' },
         data: { status: 'DECIDED' },
       });
-      expect(prisma.audit_logs.create.mock.calls[0][0].data.changes).toMatchObject({
+      expect(
+        prisma.audit_logs.create.mock.calls[0][0].data.changes,
+      ).toMatchObject({
         outcome: 'UPHELD',
         outcome_id: 'out-1',
         version_no: 1,
@@ -233,11 +286,19 @@ describe('feature 86 appeals', () => {
     it('replays an identical outcome intent without a new version', async () => {
       open();
       prisma.attendance_decision_appeal_outcomes.findFirst
-        .mockResolvedValueOnce({ id: 'out-1', request_digest: tertiaryRequestDigest({ id: APPEAL, ...decideDto() }) })
+        .mockResolvedValueOnce({
+          id: 'out-1',
+          request_digest: tertiaryRequestDigest({ id: APPEAL, ...decideDto() }),
+        })
         .mockResolvedValueOnce(null);
       await service.decide(actor(REVIEWER), APPEAL, decideDto(), now);
-      expect(prisma.attendance_decision_appeal_outcomes.create).not.toHaveBeenCalled();
-      expect(prisma.attendance_decision_appeal_outcomes.findFirst.mock.calls[0][0].where).toEqual({
+      expect(
+        prisma.attendance_decision_appeal_outcomes.create,
+      ).not.toHaveBeenCalled();
+      expect(
+        prisma.attendance_decision_appeal_outcomes.findFirst.mock.calls[0][0]
+          .where,
+      ).toEqual({
         ...scope,
         intent_id: INTENT,
       });
@@ -245,11 +306,15 @@ describe('feature 86 appeals', () => {
 
     it('rejects an outcome intent reused with a different body', async () => {
       open();
-      prisma.attendance_decision_appeal_outcomes.findFirst.mockResolvedValueOnce({
-        id: 'out-1',
-        request_digest: 'other',
-      });
-      await expect(service.decide(actor(REVIEWER), APPEAL, decideDto(), now)).rejects.toMatchObject({
+      prisma.attendance_decision_appeal_outcomes.findFirst.mockResolvedValueOnce(
+        {
+          id: 'out-1',
+          request_digest: 'other',
+        },
+      );
+      await expect(
+        service.decide(actor(REVIEWER), APPEAL, decideDto(), now),
+      ).rejects.toMatchObject({
         code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
       });
     });
@@ -260,20 +325,40 @@ describe('feature 86 appeals', () => {
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce({ version_no: 3 });
       await expect(
-        service.decide(actor(REVIEWER), APPEAL, decideDto({ base_version: 1 }), now),
-      ).rejects.toMatchObject({ code: 'TERTIARY_ATTENDANCE.BASE.STALE', details: { current_version: 3 } });
-      expect(prisma.attendance_decision_appeal_outcomes.create).not.toHaveBeenCalled();
+        service.decide(
+          actor(REVIEWER),
+          APPEAL,
+          decideDto({ base_version: 1 }),
+          now,
+        ),
+      ).rejects.toMatchObject({
+        code: 'TERTIARY_ATTENDANCE.BASE.STALE',
+        details: { current_version: 3 },
+      });
+      expect(
+        prisma.attendance_decision_appeal_outcomes.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('maps a concurrent unique-key race to a state conflict and rethrows other errors', async () => {
       open();
-      prisma.attendance_decision_appeal_outcomes.findFirst.mockResolvedValue(null);
-      prisma.attendance_decision_appeal_outcomes.create.mockRejectedValueOnce(uniqueError());
-      await expect(service.decide(actor(REVIEWER), APPEAL, decideDto(), now)).rejects.toMatchObject({
+      prisma.attendance_decision_appeal_outcomes.findFirst.mockResolvedValue(
+        null,
+      );
+      prisma.attendance_decision_appeal_outcomes.create.mockRejectedValueOnce(
+        uniqueError(),
+      );
+      await expect(
+        service.decide(actor(REVIEWER), APPEAL, decideDto(), now),
+      ).rejects.toMatchObject({
         code: 'TERTIARY_ATTENDANCE.STATE.CONFLICT',
       });
-      prisma.attendance_decision_appeal_outcomes.create.mockRejectedValueOnce(new Error('boom'));
-      await expect(service.decide(actor(REVIEWER), APPEAL, decideDto(), now)).rejects.toThrow('boom');
+      prisma.attendance_decision_appeal_outcomes.create.mockRejectedValueOnce(
+        new Error('boom'),
+      );
+      await expect(
+        service.decide(actor(REVIEWER), APPEAL, decideDto(), now),
+      ).rejects.toThrow('boom');
     });
   });
 });

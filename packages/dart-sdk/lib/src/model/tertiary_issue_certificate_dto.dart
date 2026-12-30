@@ -37,9 +37,9 @@ abstract class TertiaryIssueCertificateDto
 
   TertiaryIssueCertificateDto._();
 
-  factory TertiaryIssueCertificateDto([
-    void updates(TertiaryIssueCertificateDtoBuilder b),
-  ]) = _$TertiaryIssueCertificateDto;
+  factory TertiaryIssueCertificateDto(
+          [void updates(TertiaryIssueCertificateDtoBuilder b)]) =
+      _$TertiaryIssueCertificateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryIssueCertificateDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$TertiaryIssueCertificateDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryIssueCertificateDto,
-    _$TertiaryIssueCertificateDto,
+    _$TertiaryIssueCertificateDto
   ];
 
   @override
@@ -95,11 +95,9 @@ class _$TertiaryIssueCertificateDtoSerializer
     TertiaryIssueCertificateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

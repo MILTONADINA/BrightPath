@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies AppModule APP_GUARD registration order puts the pre-gate throttler immediately before release admission.
 /**
  * RA-REV-LOW-pregate (INV-AUTHZ-043): the per-IP pre-gate budget runs before
  * ReleaseAdmissionGuard, on throttler storage, so an anonymous flood past the
@@ -12,7 +13,10 @@ import { getStorageToken, type ThrottlerStorage } from '@nestjs/throttler';
 import request = require('supertest');
 import { RELEASE_AUTHORITY_GATE } from '../../release-authority/release-authority-gate.helper';
 import { ReleaseAdmissionGuard } from './release-admission.guard';
-import { RELEASE_PREGATE_DEFAULTS, releasePreGateBudget } from './release-pregate-budget.helper';
+import {
+  RELEASE_PREGATE_DEFAULTS,
+  releasePreGateBudget,
+} from './release-pregate-budget.helper';
 import { ReleasePreGateThrottlerGuard } from './release-pregate-throttler.guard';
 
 @Controller('widgets')
@@ -30,7 +34,12 @@ function memoryStorage(): ThrottlerStorage {
     increment: async (key: string, _ttl: number, limit: number) => {
       const n = (hits.get(key) ?? 0) + 1;
       hits.set(key, n);
-      return { totalHits: n, timeToExpire: 60, isBlocked: n > limit, timeToBlockExpire: 0 };
+      return {
+        totalHits: n,
+        timeToExpire: 60,
+        isBlocked: n > limit,
+        timeToBlockExpire: 0,
+      };
     },
   } as unknown as ThrottlerStorage;
 }
@@ -64,24 +73,51 @@ describe('RA-REV-LOW-pregate per-IP budget before the release gate', () => {
     process.env.NODE_ENV = 'production';
     gate.admitRestricted.mockClear();
     const statuses: number[] = [];
-    for (let i = 0; i < 6; i += 1) statuses.push((await request(app.getHttpServer()).get('/widgets')).status);
+    for (let i = 0; i < 6; i += 1)
+      statuses.push(
+        (await request(app.getHttpServer()).get('/widgets')).status,
+      );
     expect(statuses).toEqual([200, 200, 200, 429, 429, 429]);
     expect(gate.admitRestricted).toHaveBeenCalledTimes(3);
   });
 
   it('RA-REV-LOW-pregate is registered immediately before ReleaseAdmissionGuard in AppModule', () => {
     const src = readFileSync(join(__dirname, '../../app.module.ts'), 'utf8');
-    const order = [...src.matchAll(/provide: APP_GUARD, useClass: (\w+)/g)].map((m) => m[1]);
-    expect(order.indexOf('ReleasePreGateThrottlerGuard')).toBe(order.indexOf('ReleaseAdmissionGuard') - 1);
+    const order = [...src.matchAll(/provide: APP_GUARD, useClass: (\w+)/g)].map(
+      (m) => m[1],
+    );
+    expect(order.indexOf('ReleasePreGateThrottlerGuard')).toBe(
+      order.indexOf('ReleaseAdmissionGuard') - 1,
+    );
     expect(order.indexOf('ReleasePreGateThrottlerGuard')).toBe(0);
+    // Both registered names are bound to the guard modules under test here.
+    expect(src).toContain(
+      "import { ReleasePreGateThrottlerGuard } from './common/guards/release-pregate-throttler.guard';",
+    );
+    expect(src).toContain(
+      "import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';",
+    );
   });
 
   it('RA-REV-LOW-pregate config: documented defaults, validated ranges, invalid never widens', () => {
-    expect(releasePreGateBudget({})).toEqual({ ...RELEASE_PREGATE_DEFAULTS, invalid: [] });
-    expect(releasePreGateBudget({ RELEASE_PREGATE_LIMIT: '50', RELEASE_PREGATE_TTL_MS: '1000' })).toEqual({ limit: 50, ttl_ms: 1000, invalid: [] });
+    expect(releasePreGateBudget({})).toEqual({
+      ...RELEASE_PREGATE_DEFAULTS,
+      invalid: [],
+    });
+    expect(
+      releasePreGateBudget({
+        RELEASE_PREGATE_LIMIT: '50',
+        RELEASE_PREGATE_TTL_MS: '1000',
+      }),
+    ).toEqual({ limit: 50, ttl_ms: 1000, invalid: [] });
     for (const bad of ['0', '-1', '1e9', 'abc', '100001']) {
-      expect(releasePreGateBudget({ RELEASE_PREGATE_LIMIT: bad })).toEqual({ ...RELEASE_PREGATE_DEFAULTS, invalid: ['RELEASE_PREGATE_LIMIT'] });
+      expect(releasePreGateBudget({ RELEASE_PREGATE_LIMIT: bad })).toEqual({
+        ...RELEASE_PREGATE_DEFAULTS,
+        invalid: ['RELEASE_PREGATE_LIMIT'],
+      });
     }
-    expect(releasePreGateBudget({ RELEASE_PREGATE_TTL_MS: '999' }).invalid).toEqual(['RELEASE_PREGATE_TTL_MS']);
+    expect(
+      releasePreGateBudget({ RELEASE_PREGATE_TTL_MS: '999' }).invalid,
+    ).toEqual(['RELEASE_PREGATE_TTL_MS']);
   });
 });

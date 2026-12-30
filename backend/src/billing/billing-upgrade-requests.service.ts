@@ -171,7 +171,7 @@ export class BillingUpgradeRequestsService {
       throw new ConflictException('Upgrade request already reviewed');
     }
     return this.prisma.plan_upgrade_requests.findUnique({
-      where: { id: requestId },
+      where: { id: requestId, tenant_id: tenantId },
     });
   }
 }

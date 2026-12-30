@@ -137,6 +137,11 @@ describe('FR-001 US-09.1 suppressed messages are excluded from the blocking read
       new Set(['blocker-1']),
     );
 
+    // INV-TENANCY-001: the sender's display name is read inside the tenant.
+    expect(prisma.profiles.findUnique).toHaveBeenCalledWith({
+      where: { id: SENDER, tenant_id: TENANT },
+      select: { full_name: true },
+    });
     expect(sendNotification).toHaveBeenCalledTimes(1);
     expect(sendNotification).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 'member-1' }),

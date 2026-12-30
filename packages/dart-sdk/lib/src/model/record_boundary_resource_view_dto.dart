@@ -31,10 +31,8 @@ part 'record_boundary_resource_view_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryResourceViewDto
     implements
-        Built<
-          RecordBoundaryResourceViewDto,
-          RecordBoundaryResourceViewDtoBuilder
-        > {
+        Built<RecordBoundaryResourceViewDto,
+            RecordBoundaryResourceViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -81,9 +79,9 @@ abstract class RecordBoundaryResourceViewDto
 
   RecordBoundaryResourceViewDto._();
 
-  factory RecordBoundaryResourceViewDto([
-    void updates(RecordBoundaryResourceViewDtoBuilder b),
-  ]) = _$RecordBoundaryResourceViewDto;
+  factory RecordBoundaryResourceViewDto(
+          [void updates(RecordBoundaryResourceViewDtoBuilder b)]) =
+      _$RecordBoundaryResourceViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryResourceViewDtoBuilder b) => b;
@@ -98,7 +96,7 @@ class _$RecordBoundaryResourceViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryResourceViewDto,
-    _$RecordBoundaryResourceViewDto,
+    _$RecordBoundaryResourceViewDto
   ];
 
   @override
@@ -147,9 +145,8 @@ class _$RecordBoundaryResourceViewDtoSerializer
     yield r'availability';
     yield serializers.serialize(
       object.availability,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundaryResourceWindowDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordBoundaryResourceWindowDto)]),
     );
     yield r'accessibility';
     yield serializers.serialize(
@@ -159,9 +156,8 @@ class _$RecordBoundaryResourceViewDtoSerializer
     yield r'safety_assertions';
     yield serializers.serialize(
       object.safetyAssertions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundaryResourceSafetyViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordBoundaryResourceSafetyViewDto)]),
     );
     yield r'evidence_provenance';
     yield serializers.serialize(
@@ -191,11 +187,9 @@ class _$RecordBoundaryResourceViewDtoSerializer
     RecordBoundaryResourceViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -262,9 +256,8 @@ class _$RecordBoundaryResourceViewDtoSerializer
         case r'availability':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryResourceWindowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundaryResourceWindowDto)]),
           ) as BuiltList<RecordBoundaryResourceWindowDto>;
           result.availability.replace(valueDes);
           break;
@@ -278,9 +271,8 @@ class _$RecordBoundaryResourceViewDtoSerializer
         case r'safety_assertions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryResourceSafetyViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundaryResourceSafetyViewDto)]),
           ) as BuiltList<RecordBoundaryResourceSafetyViewDto>;
           result.safetyAssertions.replace(valueDes);
           break;
@@ -294,9 +286,8 @@ class _$RecordBoundaryResourceViewDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundaryResourceViewDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundaryResourceViewDtoStatusEnum),
           ) as RecordBoundaryResourceViewDtoStatusEnum;
           result.status = valueDes;
           break;

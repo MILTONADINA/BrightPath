@@ -22,7 +22,8 @@ import {
   type RecordDecisionBody,
 } from '@/lib/api/admissions-api';
 import { ADMISSIONS_MESSAGES } from './admissions-messages';
-import { MutationOutcome, admissionsTargetSx } from './AdmissionsStatus';
+import { MutationOutcome } from './AdmissionsStatus';
+import { admissionsTargetSx } from './AdmissionsStatus.helpers';
 import { useAdmissionsIntent } from './useAdmissionsIntent';
 
 const MAX_REASONS = 10;
@@ -119,7 +120,7 @@ export function DecisionForm({
           </Button>
         </Box>
       </Stack>
-      <Button variant="contained" onClick={submit} disabled={intent.busy || stale} sx={admissionsTargetSx}>
+      <Button variant="contained" onClick={() => { void submit(); }} disabled={intent.busy || stale} sx={admissionsTargetSx}>
         {intent.busy ? 'Saving…' : 'Record decision'}
       </Button>
       {stale ? (

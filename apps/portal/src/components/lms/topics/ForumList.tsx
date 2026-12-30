@@ -7,7 +7,6 @@
  * browser never filters forums for authority.
  */
 
-import { useMemo } from 'react';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
@@ -15,24 +14,12 @@ import Button from '@mui/material/Button';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 import ForumIcon from '@mui/icons-material/Forum';
-import { useLmsForums } from '@/hooks/queries/useLmsTopics';
-import type { LmsForumView } from '@/lib/api/lms/topics';
 import { discussionRefusal } from '../discussion/discussionErrors';
 import { ForumTopicCard } from './ForumTopicCard';
+import { useLoadedForums } from './ForumList.helpers';
 
 export interface ForumListProps {
   onOpen: (forumId: string) => void;
-}
-
-/** Distinct courses of the loaded forums, for the course-scoped Module access section. */
-export function coursesOf(forums: readonly LmsForumView[]): { id: string; label: string }[] {
-  const seen = new Map<string, string>();
-  for (const f of forums) {
-    if (f.course_id && !seen.has(f.course_id)) {
-      seen.set(f.course_id, f.course_title || `Course ${f.course_id.slice(0, 8)}`);
-    }
-  }
-  return [...seen].map(([id, label]) => ({ id, label }));
 }
 
 function ForumListSkeleton() {
@@ -47,12 +34,6 @@ function ForumListSkeleton() {
       ))}
     </Box>
   );
-}
-
-export function useLoadedForums() {
-  const query = useLmsForums();
-  const forums = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
-  return { query, forums };
 }
 
 export function ForumList({ onOpen }: ForumListProps) {

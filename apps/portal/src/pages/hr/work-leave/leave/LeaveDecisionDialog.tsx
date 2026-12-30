@@ -27,7 +27,7 @@ import {
   type LeaveErrorKind,
   type LeaveRequestView,
 } from '@/lib/api/work-leave/leave';
-import { LEAVE_ERROR_COPY, TARGET_SX, dayOf } from './leave-ui';
+import { LEAVE_ERROR_COPY, TARGET_SX, dayOf } from './leave-ui.helpers';
 import { useLeaveAction } from './useLeaveAction';
 
 /** Exact decimal days, matching the server DTO (no floating point). */

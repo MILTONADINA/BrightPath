@@ -36,9 +36,9 @@ abstract class CheckRolePermissionDto
 
   CheckRolePermissionDto._();
 
-  factory CheckRolePermissionDto([
-    void updates(CheckRolePermissionDtoBuilder b),
-  ]) = _$CheckRolePermissionDto;
+  factory CheckRolePermissionDto(
+          [void updates(CheckRolePermissionDtoBuilder b)]) =
+      _$CheckRolePermissionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CheckRolePermissionDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$CheckRolePermissionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CheckRolePermissionDto,
-    _$CheckRolePermissionDto,
+    _$CheckRolePermissionDto
   ];
 
   @override
@@ -94,11 +94,9 @@ class _$CheckRolePermissionDtoSerializer
     CheckRolePermissionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

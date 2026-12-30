@@ -16,10 +16,8 @@ part 'tertiary_waitlist_history_event_view.g.dart';
 @BuiltValue()
 abstract class TertiaryWaitlistHistoryEventView
     implements
-        Built<
-          TertiaryWaitlistHistoryEventView,
-          TertiaryWaitlistHistoryEventViewBuilder
-        > {
+        Built<TertiaryWaitlistHistoryEventView,
+            TertiaryWaitlistHistoryEventViewBuilder> {
   @BuiltValueField(wireName: r'event')
   String get event;
 
@@ -28,9 +26,9 @@ abstract class TertiaryWaitlistHistoryEventView
 
   TertiaryWaitlistHistoryEventView._();
 
-  factory TertiaryWaitlistHistoryEventView([
-    void updates(TertiaryWaitlistHistoryEventViewBuilder b),
-  ]) = _$TertiaryWaitlistHistoryEventView;
+  factory TertiaryWaitlistHistoryEventView(
+          [void updates(TertiaryWaitlistHistoryEventViewBuilder b)]) =
+      _$TertiaryWaitlistHistoryEventView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryWaitlistHistoryEventViewBuilder b) => b;
@@ -45,7 +43,7 @@ class _$TertiaryWaitlistHistoryEventViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryWaitlistHistoryEventView,
-    _$TertiaryWaitlistHistoryEventView,
+    _$TertiaryWaitlistHistoryEventView
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$TertiaryWaitlistHistoryEventViewSerializer
     TertiaryWaitlistHistoryEventView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

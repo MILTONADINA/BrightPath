@@ -153,7 +153,9 @@ describe('US-73.5 provider decisions service', () => {
         NOW,
       ),
     ).resolves.toBe(0);
-    expect(prisma.integration_provider_decisions.updateMany).not.toHaveBeenCalled();
+    expect(
+      prisma.integration_provider_decisions.updateMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('invalidates every tenant decision for a disconnected provider', async () => {
@@ -164,7 +166,9 @@ describe('US-73.5 provider decisions service', () => {
     await expect(
       service.invalidateAllForProvider('t1', 'mpesa', 'disconnected', NOW),
     ).resolves.toBe(3);
-    expect(prisma.integration_provider_decisions.updateMany).toHaveBeenCalledWith(
+    expect(
+      prisma.integration_provider_decisions.updateMany,
+    ).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ tenant_id: 't1', provider: 'mpesa' }),
         data: expect.objectContaining({

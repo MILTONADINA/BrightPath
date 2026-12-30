@@ -18,10 +18,8 @@ part 'learner_membership_evidence_component_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipEvidenceComponentDto
     implements
-        Built<
-          LearnerMembershipEvidenceComponentDto,
-          LearnerMembershipEvidenceComponentDtoBuilder
-        > {
+        Built<LearnerMembershipEvidenceComponentDto,
+            LearnerMembershipEvidenceComponentDtoBuilder> {
   /// Component key named by the policy version
   @BuiltValueField(wireName: r'key')
   String get key;
@@ -36,9 +34,9 @@ abstract class LearnerMembershipEvidenceComponentDto
 
   LearnerMembershipEvidenceComponentDto._();
 
-  factory LearnerMembershipEvidenceComponentDto([
-    void updates(LearnerMembershipEvidenceComponentDtoBuilder b),
-  ]) = _$LearnerMembershipEvidenceComponentDto;
+  factory LearnerMembershipEvidenceComponentDto(
+          [void updates(LearnerMembershipEvidenceComponentDtoBuilder b)]) =
+      _$LearnerMembershipEvidenceComponentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipEvidenceComponentDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$LearnerMembershipEvidenceComponentDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipEvidenceComponentDto,
-    _$LearnerMembershipEvidenceComponentDto,
+    _$LearnerMembershipEvidenceComponentDto
   ];
 
   @override
@@ -72,9 +70,8 @@ class _$LearnerMembershipEvidenceComponentDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        LearnerMembershipEvidenceComponentDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipEvidenceComponentDtoStateEnum),
     );
     yield r'version_ref';
     yield serializers.serialize(
@@ -89,11 +86,9 @@ class _$LearnerMembershipEvidenceComponentDtoSerializer
     LearnerMembershipEvidenceComponentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +113,8 @@ class _$LearnerMembershipEvidenceComponentDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipEvidenceComponentDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipEvidenceComponentDtoStateEnum),
           ) as LearnerMembershipEvidenceComponentDtoStateEnum;
           result.state = valueDes;
           break;
@@ -175,10 +169,11 @@ class LearnerMembershipEvidenceComponentDtoStateEnum extends EnumClass {
       _$learnerMembershipEvidenceComponentDtoStateEnum_missing;
 
   static Serializer<LearnerMembershipEvidenceComponentDtoStateEnum>
-  get serializer => _$learnerMembershipEvidenceComponentDtoStateEnumSerializer;
+      get serializer =>
+          _$learnerMembershipEvidenceComponentDtoStateEnumSerializer;
 
   const LearnerMembershipEvidenceComponentDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipEvidenceComponentDtoStateEnum> get values =>
       _$learnerMembershipEvidenceComponentDtoStateEnumValues;

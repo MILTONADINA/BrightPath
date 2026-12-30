@@ -44,9 +44,9 @@ abstract class RecordReminderConsentDto
 
   RecordReminderConsentDto._();
 
-  factory RecordReminderConsentDto([
-    void updates(RecordReminderConsentDtoBuilder b),
-  ]) = _$RecordReminderConsentDto;
+  factory RecordReminderConsentDto(
+          [void updates(RecordReminderConsentDtoBuilder b)]) =
+      _$RecordReminderConsentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordReminderConsentDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$RecordReminderConsentDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordReminderConsentDto,
-    _$RecordReminderConsentDto,
+    _$RecordReminderConsentDto
   ];
 
   @override
@@ -105,11 +105,9 @@ class _$RecordReminderConsentDtoSerializer
     RecordReminderConsentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

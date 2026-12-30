@@ -54,9 +54,12 @@ const READ_ROLES = [
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({
-  description: 'FINANCE.WRITEOFF.NOT_APPROVED, FINANCE.WRITEOFF.SEPARATION_REQUIRED or no grant',
+  description:
+    'FINANCE.WRITEOFF.NOT_APPROVED, FINANCE.WRITEOFF.SEPARATION_REQUIRED or no grant',
 })
-@ApiNotFoundResponse({ description: 'RECORD_BOUNDARY.RECORD.NOT_FOUND (non-disclosing)' })
+@ApiNotFoundResponse({
+  description: 'RECORD_BOUNDARY.RECORD.NOT_FOUND (non-disclosing)',
+})
 @Controller('finance/writeoffs')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RecordBoundaryWriteoffController {
@@ -65,14 +68,22 @@ export class RecordBoundaryWriteoffController {
   @Post()
   @Roles(...recordBoundaryRoles(OPS.WRITEOFF_PREPARE))
   @Throttle({ long: { ttl: 60_000, limit: 30 } })
-  @ApiOperation({ summary: 'Prepare one exact write-off of an outstanding obligation (idempotent by intent_id)' })
+  @ApiOperation({
+    summary:
+      'Prepare one exact write-off of an outstanding obligation (idempotent by intent_id)',
+  })
   @ApiCreatedResponse({ type: RecordBoundaryWriteoffResponseDto })
   @ApiConflictResponse({
     description:
       'FINANCE.WRITEOFF.EXCEEDS_HEADROOM, FINANCE.WRITEOFF.CONCURRENT_PAYMENT or FINANCE.WRITEOFF.STATE_CONFLICT',
   })
-  @ApiUnprocessableEntityResponse({ description: 'FINANCE.WRITEOFF.CURRENCY_MISMATCH' })
-  prepare(@Req() req: RoleScopedRequest, @Body() dto: RecordBoundaryWriteoffPrepareDto) {
+  @ApiUnprocessableEntityResponse({
+    description: 'FINANCE.WRITEOFF.CURRENCY_MISMATCH',
+  })
+  prepare(
+    @Req() req: RoleScopedRequest,
+    @Body() dto: RecordBoundaryWriteoffPrepareDto,
+  ) {
     return this.writeoffs.prepare(
       requestActorId(req),
       requestTenantId(req),
@@ -84,7 +95,10 @@ export class RecordBoundaryWriteoffController {
   @Post(':id/approve')
   @Roles(...recordBoundaryRoles(OPS.WRITEOFF_APPROVE))
   @Throttle({ long: { ttl: 60_000, limit: 30 } })
-  @ApiOperation({ summary: 'Approve a prepared write-off; the approver must differ from the preparer' })
+  @ApiOperation({
+    summary:
+      'Approve a prepared write-off; the approver must differ from the preparer',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiCreatedResponse({ type: RecordBoundaryWriteoffResponseDto })
   @ApiConflictResponse({
@@ -108,10 +122,19 @@ export class RecordBoundaryWriteoffController {
   @Get()
   @Roles(...READ_ROLES)
   @Throttle({ long: { ttl: 60_000, limit: 120 } })
-  @ApiOperation({ summary: "One obligation's write-offs, newest first (at most 100 per page)" })
+  @ApiOperation({
+    summary: "One obligation's write-offs, newest first (at most 100 per page)",
+  })
   @ApiOkResponse({ type: RecordBoundaryWriteoffPageDto })
-  list(@Req() req: RoleScopedRequest, @Query() query: RecordBoundaryWriteoffListQueryDto) {
-    return this.writeoffs.list(requestTenantId(req), requestRoleScope(req), query);
+  list(
+    @Req() req: RoleScopedRequest,
+    @Query() query: RecordBoundaryWriteoffListQueryDto,
+  ) {
+    return this.writeoffs.list(
+      requestTenantId(req),
+      requestRoleScope(req),
+      query,
+    );
   }
 
   @Get(':id')

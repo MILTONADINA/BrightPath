@@ -52,7 +52,7 @@ class _$TermCurrencyTotalDtoSerializer
   @override
   final Iterable<Type> types = const [
     TermCurrencyTotalDto,
-    _$TermCurrencyTotalDto,
+    _$TermCurrencyTotalDto
   ];
 
   @override
@@ -98,11 +98,9 @@ class _$TermCurrencyTotalDtoSerializer
     TermCurrencyTotalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

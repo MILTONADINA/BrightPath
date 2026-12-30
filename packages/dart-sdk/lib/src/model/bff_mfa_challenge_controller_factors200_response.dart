@@ -21,10 +21,8 @@ part 'bff_mfa_challenge_controller_factors200_response.g.dart';
 @BuiltValue()
 abstract class BffMfaChallengeControllerFactors200Response
     implements
-        Built<
-          BffMfaChallengeControllerFactors200Response,
-          BffMfaChallengeControllerFactors200ResponseBuilder
-        > {
+        Built<BffMfaChallengeControllerFactors200Response,
+            BffMfaChallengeControllerFactors200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,9 +37,10 @@ abstract class BffMfaChallengeControllerFactors200Response
 
   BffMfaChallengeControllerFactors200Response._();
 
-  factory BffMfaChallengeControllerFactors200Response([
-    void updates(BffMfaChallengeControllerFactors200ResponseBuilder b),
-  ]) = _$BffMfaChallengeControllerFactors200Response;
+  factory BffMfaChallengeControllerFactors200Response(
+          [void updates(
+              BffMfaChallengeControllerFactors200ResponseBuilder b)]) =
+      _$BffMfaChallengeControllerFactors200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BffMfaChallengeControllerFactors200ResponseBuilder b) =>
@@ -49,7 +48,8 @@ abstract class BffMfaChallengeControllerFactors200Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<BffMfaChallengeControllerFactors200Response>
-  get serializer => _$BffMfaChallengeControllerFactors200ResponseSerializer();
+      get serializer =>
+          _$BffMfaChallengeControllerFactors200ResponseSerializer();
 }
 
 class _$BffMfaChallengeControllerFactors200ResponseSerializer
@@ -58,7 +58,7 @@ class _$BffMfaChallengeControllerFactors200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     BffMfaChallengeControllerFactors200Response,
-    _$BffMfaChallengeControllerFactors200Response,
+    _$BffMfaChallengeControllerFactors200Response
   ];
 
   @override
@@ -77,9 +77,8 @@ class _$BffMfaChallengeControllerFactors200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(WebCeremonyMfaFactorDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(WebCeremonyMfaFactorDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -103,11 +102,9 @@ class _$BffMfaChallengeControllerFactors200ResponseSerializer
     BffMfaChallengeControllerFactors200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -132,9 +129,8 @@ class _$BffMfaChallengeControllerFactors200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(WebCeremonyMfaFactorDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(WebCeremonyMfaFactorDto)]),
           ) as BuiltList<WebCeremonyMfaFactorDto>;
           result.data.replace(valueDes);
           break;

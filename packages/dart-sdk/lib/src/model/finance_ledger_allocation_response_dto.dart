@@ -24,10 +24,8 @@ part 'finance_ledger_allocation_response_dto.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerAllocationResponseDto
     implements
-        Built<
-          FinanceLedgerAllocationResponseDto,
-          FinanceLedgerAllocationResponseDtoBuilder
-        > {
+        Built<FinanceLedgerAllocationResponseDto,
+            FinanceLedgerAllocationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -59,9 +57,9 @@ abstract class FinanceLedgerAllocationResponseDto
 
   FinanceLedgerAllocationResponseDto._();
 
-  factory FinanceLedgerAllocationResponseDto([
-    void updates(FinanceLedgerAllocationResponseDtoBuilder b),
-  ]) = _$FinanceLedgerAllocationResponseDto;
+  factory FinanceLedgerAllocationResponseDto(
+          [void updates(FinanceLedgerAllocationResponseDtoBuilder b)]) =
+      _$FinanceLedgerAllocationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerAllocationResponseDtoBuilder b) => b;
@@ -76,7 +74,7 @@ class _$FinanceLedgerAllocationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerAllocationResponseDto,
-    _$FinanceLedgerAllocationResponseDto,
+    _$FinanceLedgerAllocationResponseDto
   ];
 
   @override
@@ -142,11 +140,9 @@ class _$FinanceLedgerAllocationResponseDtoSerializer
     FinanceLedgerAllocationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -185,9 +181,8 @@ class _$FinanceLedgerAllocationResponseDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceLedgerAllocationResponseDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceLedgerAllocationResponseDtoKindEnum),
           ) as FinanceLedgerAllocationResponseDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -265,7 +260,7 @@ class FinanceLedgerAllocationResponseDtoKindEnum extends EnumClass {
       _$financeLedgerAllocationResponseDtoKindEnum_unwind;
 
   static Serializer<FinanceLedgerAllocationResponseDtoKindEnum>
-  get serializer => _$financeLedgerAllocationResponseDtoKindEnumSerializer;
+      get serializer => _$financeLedgerAllocationResponseDtoKindEnumSerializer;
 
   const FinanceLedgerAllocationResponseDtoKindEnum._(String name) : super(name);
 

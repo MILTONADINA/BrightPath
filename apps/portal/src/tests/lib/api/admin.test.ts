@@ -141,7 +141,7 @@ describe('admin API', () => {
   });
 
   it('fetchAcademicYears returns years', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'ay1' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'ay1' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } } });
     const years = await fetchAcademicYears('t1');
     expect(years).toHaveLength(1);
   });
@@ -215,10 +215,10 @@ describe('admin API', () => {
   });
 
   it('fetchAcademicYearsForSettings returns data', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'ay1' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'ay1' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } } });
     const result = await fetchAcademicYearsForSettings();
     expect(result).toHaveLength(1);
-    expect(mockGet).toHaveBeenCalledWith('/academic/years');
+    expect(mockGet).toHaveBeenCalledWith('/academic/years', { params: { limit: 100 } });
   });
 
   it('fetchTermsForAcademicYear returns terms', async () => {

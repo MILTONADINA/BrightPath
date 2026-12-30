@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,14 +8,22 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const fin = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  setShowExportDialog: vi.fn(),
+  setShowStatementDialog: vi.fn(),
+  exportProps: null as null | { open: boolean; invoiceCount?: number },
+  invoices: [{ id: 'inv-1' }, { id: 'inv-2' }],
+}));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => fin.navigate, useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/hooks/useFinanceExport', () => ({
-  useFinanceExport: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useStatementGeneration: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useFinanceExport: () => ({ showExportDialog: false, setShowExportDialog: fin.setShowExportDialog, invoices: fin.invoices }),
+  useStatementGeneration: () => ({ showStatementDialog: false, setShowStatementDialog: fin.setShowStatementDialog })
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -23,7 +31,10 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/finance/ReportExportDialog', () => ({
-  ReportExportDialog: ({ children, ...props }: any) => <div data-testid="reportexportdialog" {...props}>{children}</div>
+  ReportExportDialog: (props: { open: boolean; invoiceCount?: number }) => {
+    fin.exportProps = props;
+    return <div data-testid="reportexportdialog" />;
+  }
 }));
 
 vi.mock('@/components/finance/StatementDialog', () => ({
@@ -31,7 +42,12 @@ vi.mock('@/components/finance/StatementDialog', () => ({
 }));
 
 vi.mock('@/components/finance/ReportCards', () => ({
-  ReportCards: ({ children, ...props }: any) => <div data-testid="reportcards" {...props}>{children}</div>
+  ReportCards: (props: { onGenerateStatements: () => void; onViewAnalysis: () => void }) => (
+    <div data-testid="reportcards">
+      <button onClick={props.onGenerateStatements}>Generate statements</button>
+      <button onClick={props.onViewAnalysis}>View analysis</button>
+    </div>
+  )
 }));
 
 import FinanceReports from '@/pages/finance/FinanceReports';
@@ -42,8 +58,27 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FinanceReports', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<FinanceReports />);
-    expect(container).toBeTruthy();
+  it('shows the Finance Reports heading and hands the loaded invoice count to a closed export dialog', () => {
+    const { getByRole } = wrap(<FinanceReports />);
+    expect(getByRole('heading', { name: 'Finance Reports' })).toBeTruthy();
+    expect(fin.exportProps).toEqual(expect.objectContaining({ open: false, invoiceCount: 2 }));
+  });
+
+  it('Export Report opens the export dialog via setShowExportDialog(true)', () => {
+    fin.setShowExportDialog.mockClear();
+    const { getByText } = wrap(<FinanceReports />);
+    fireEvent.click(getByText('Export Report'));
+    expect(fin.setShowExportDialog).toHaveBeenCalledWith(true);
+  });
+
+  it('report cards open the statement dialog and navigate to /finance/analytics', () => {
+    fin.setShowStatementDialog.mockClear();
+    fin.navigate.mockClear();
+    const { getByText } = wrap(<FinanceReports />);
+    fireEvent.click(getByText('Generate statements'));
+    expect(fin.setShowStatementDialog).toHaveBeenCalledWith(true);
+    expect(fin.navigate).not.toHaveBeenCalled();
+    fireEvent.click(getByText('View analysis'));
+    expect(fin.navigate).toHaveBeenCalledWith('/finance/analytics');
   });
 });

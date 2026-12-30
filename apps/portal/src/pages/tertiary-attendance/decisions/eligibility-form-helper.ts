@@ -11,7 +11,7 @@ import type {
   TertiaryRecordDecisionInput,
 } from '@/lib/api/tertiary-attendance-decisions-api';
 import type { TertiaryDecisionContext } from './decision-context';
-import { ELIGIBILITY_STATE_DISPLAY } from './EligibilityStateChip';
+import { ELIGIBILITY_STATE_DISPLAY } from './EligibilityStateChip.helpers';
 
 export interface EligibilityDraft {
   kind: TertiaryDecisionKind;

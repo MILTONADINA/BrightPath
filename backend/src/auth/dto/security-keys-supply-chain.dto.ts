@@ -36,7 +36,9 @@ export class SecurityKeysListQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ description: 'Keyset cursor: id of the last row seen' })
+  @ApiPropertyOptional({
+    description: 'Keyset cursor: id of the last row seen',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;
@@ -45,7 +47,8 @@ export class SecurityKeysListQueryDto {
 export class SecurityKeysKeyVersionDto {
   @ApiProperty({ enum: KEY_PURPOSES }) purpose!: KeyPurpose;
   @ApiProperty() key_id!: string;
-  @ApiProperty({ enum: ['ACTIVE', 'DECRYPT_ONLY', 'RETIRED'] }) state!: KeyState;
+  @ApiProperty({ enum: ['ACTIVE', 'DECRYPT_ONLY', 'RETIRED'] })
+  state!: KeyState;
   @ApiProperty({ description: '12-hex fingerprint prefix; never material' })
   fingerprint_prefix!: string;
   @ApiProperty() created_at!: string;
@@ -70,7 +73,10 @@ export class SecurityKeysRotateDto {
   @IsIn(KEY_PURPOSES)
   purpose!: KeyPurpose;
 
-  @ApiProperty({ description: 'Key id of the new version already placed in the approved store' })
+  @ApiProperty({
+    description:
+      'Key id of the new version already placed in the approved store',
+  })
   @IsString()
   @Matches(/^[A-Za-z0-9_-]{1,64}$/)
   requested_key_id!: string;
@@ -104,7 +110,9 @@ export class SecurityKeysReleaseEvidenceQueryDto {
 }
 
 export class SecurityKeysEvidenceItemDto {
-  @ApiProperty({ enum: ['SCAN', 'PROVENANCE', 'HEADERS', 'SBOM', 'DEPLOYMENT'] })
+  @ApiProperty({
+    enum: ['SCAN', 'PROVENANCE', 'HEADERS', 'SBOM', 'DEPLOYMENT'],
+  })
   kind!: string;
   @ApiProperty({ enum: ['PASS', 'FAIL'] }) result!: string;
   @ApiProperty() population_count!: number;
@@ -116,13 +124,16 @@ export class SecurityKeysReleaseEvidenceDto {
   @ApiProperty({
     nullable: true,
     type: String,
-    description: 'Set only after a passing post-activation deployment verification',
+    description:
+      'Set only after a passing post-activation deployment verification',
   })
   verified_artifact_digest!: string | null;
   @ApiProperty() tree_hash!: string;
   @ApiProperty() catalogue_digest!: string;
   @ApiProperty({ type: [SecurityKeysEvidenceItemDto] })
   evidence!: SecurityKeysEvidenceItemDto[];
-  @ApiProperty({ description: 'False when any required kind is missing or failing' })
+  @ApiProperty({
+    description: 'False when any required kind is missing or failing',
+  })
   complete!: boolean;
 }

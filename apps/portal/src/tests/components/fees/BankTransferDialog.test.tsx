@@ -112,11 +112,6 @@ describe('BankTransferDialog', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<BankTransferDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Bank Transfer Payment title', () => {
     wrap(<BankTransferDialog {...defaultProps} />);
     expect(screen.getByText('Bank Transfer Payment')).toBeInTheDocument();
@@ -145,18 +140,17 @@ describe('BankTransferDialog', () => {
     expect(screen.getByTestId('dialog')).toBeInTheDocument();
   });
 
-  it('renders with different invoice numbers', () => {
-    const { container } = wrap(
-      <BankTransferDialog {...defaultProps} invoiceNumber="INV-2026-999" />
-    );
-    expect(container).toBeTruthy();
+  it('shows the invoice number both in the summary and as the payment reference, with the loaded bank account', async () => {
+    wrap(<BankTransferDialog {...defaultProps} invoiceNumber="INV-2026-999" />);
+    expect(await screen.findAllByText('INV-2026-999')).toHaveLength(2);
+    expect(screen.getByText('Equity Bank')).toBeInTheDocument();
+    expect(screen.getByText('School Acc')).toBeInTheDocument();
+    expect(screen.getByText('1234567890')).toBeInTheDocument();
   });
 
-  it('renders with large amounts', () => {
-    const { container } = wrap(
-      <BankTransferDialog {...defaultProps} amount="999999.00" />
-    );
-    expect(container).toBeTruthy();
+  it('shows a large amount exactly in the invoice currency', async () => {
+    wrap(<BankTransferDialog {...defaultProps} amount="999999.00" />);
+    expect(await screen.findAllByText('NGN 999999.00')).toHaveLength(2);
   });
 
   // INV-MONEY-001 regression: the invoice is NGN while the destination bank

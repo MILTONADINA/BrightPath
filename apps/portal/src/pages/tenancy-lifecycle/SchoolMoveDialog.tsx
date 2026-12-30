@@ -22,8 +22,8 @@ import {
   isOnline,
   literalMatches,
   newIntentId,
-  refusalMessage,
   type TopologyNode,
+  saveFailureMessage,
 } from './lifecycle-screen-shared';
 
 interface SchoolMoveDialogProps {
@@ -80,7 +80,7 @@ export default function SchoolMoveDialog({ open, school, groups, onClose, onMove
       onMoved();
     } catch (err) {
       // Input is preserved so the same intent can be retried.
-      setError(refusalMessage(err));
+      setError(saveFailureMessage(err));
     } finally {
       setSaving(false);
     }
@@ -88,7 +88,7 @@ export default function SchoolMoveDialog({ open, school, groups, onClose, onMove
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby="school-move-title" fullWidth maxWidth="sm">
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={(event) => { void handleSubmit(event); }} noValidate>
         <DialogTitle id="school-move-title">Move {school.name}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>

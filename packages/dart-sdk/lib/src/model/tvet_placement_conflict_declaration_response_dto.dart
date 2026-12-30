@@ -23,10 +23,8 @@ part 'tvet_placement_conflict_declaration_response_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementConflictDeclarationResponseDto
     implements
-        Built<
-          TvetPlacementConflictDeclarationResponseDto,
-          TvetPlacementConflictDeclarationResponseDtoBuilder
-        > {
+        Built<TvetPlacementConflictDeclarationResponseDto,
+            TvetPlacementConflictDeclarationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -56,9 +54,10 @@ abstract class TvetPlacementConflictDeclarationResponseDto
 
   TvetPlacementConflictDeclarationResponseDto._();
 
-  factory TvetPlacementConflictDeclarationResponseDto([
-    void updates(TvetPlacementConflictDeclarationResponseDtoBuilder b),
-  ]) = _$TvetPlacementConflictDeclarationResponseDto;
+  factory TvetPlacementConflictDeclarationResponseDto(
+          [void updates(
+              TvetPlacementConflictDeclarationResponseDtoBuilder b)]) =
+      _$TvetPlacementConflictDeclarationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementConflictDeclarationResponseDtoBuilder b) =>
@@ -66,7 +65,8 @@ abstract class TvetPlacementConflictDeclarationResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementConflictDeclarationResponseDto>
-  get serializer => _$TvetPlacementConflictDeclarationResponseDtoSerializer();
+      get serializer =>
+          _$TvetPlacementConflictDeclarationResponseDtoSerializer();
 }
 
 class _$TvetPlacementConflictDeclarationResponseDtoSerializer
@@ -75,7 +75,7 @@ class _$TvetPlacementConflictDeclarationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementConflictDeclarationResponseDto,
-    _$TvetPlacementConflictDeclarationResponseDto,
+    _$TvetPlacementConflictDeclarationResponseDto
   ];
 
   @override
@@ -139,11 +139,9 @@ class _$TvetPlacementConflictDeclarationResponseDtoSerializer
     TvetPlacementConflictDeclarationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

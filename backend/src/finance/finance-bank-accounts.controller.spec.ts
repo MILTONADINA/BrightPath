@@ -8,7 +8,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import { createProviderOperationFakePrisma } from '../common/fixtures/provider-operation-fake-prisma';
 import { ProviderMoneyMessagesIdentityService } from './provider-money-messages-identity.service';
 import { ProviderMoneyMessagesIdentityController } from './provider-money-messages-identity.controller';
@@ -154,12 +157,18 @@ describe('FinanceBankAccountsController', () => {
     const fixture = new FixtureProvider({ PAYOUT: 'SUCCEEDED' });
     const service = new ProviderMoneyMessagesIdentityService(
       db as unknown as PrismaService,
-      { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService,
+      {
+        encrypt: (v: string) => `ciphertext:${v.length}`,
+      } as unknown as EncryptionService,
       fixture,
       { 'finance.payout.create': ['finance'] },
       approvingFixtureEntitlements(),
     );
-    return { db, fixture, controller: new ProviderMoneyMessagesIdentityController(service) };
+    return {
+      db,
+      fixture,
+      controller: new ProviderMoneyMessagesIdentityController(service),
+    };
   }
 
   const f75Req = (tenantId = f75T): RoleScopedRequest =>
@@ -170,7 +179,9 @@ describe('FinanceBankAccountsController', () => {
       organizationScope: { tenantWide: true, organizationIds: [] },
     }) as unknown as RoleScopedRequest;
 
-  const f75Dto = (over: Partial<ProviderPayoutCreateDto> = {}): ProviderPayoutCreateDto => ({
+  const f75Dto = (
+    over: Partial<ProviderPayoutCreateDto> = {},
+  ): ProviderPayoutCreateDto => ({
     intent_id: f75Uuid(),
     organization_id: f75S,
     provider: 'fixture',
@@ -186,7 +197,9 @@ describe('FinanceBankAccountsController', () => {
   it('rejects a payout for a wrong provider, account or scope or stale authority', async () => {
     // Control: the exact request on its own PAYOUT decision is admitted (REQUESTED, unsent).
     const ok = f75Setup('PAYOUT');
-    await expect(ok.controller.createPayout(f75Req(), f75Dto())).resolves.toMatchObject({
+    await expect(
+      ok.controller.createPayout(f75Req(), f75Dto()),
+    ).resolves.toMatchObject({
       operation: 'PAYOUT',
       state: 'REQUESTED',
     });
@@ -202,27 +215,78 @@ describe('FinanceBankAccountsController', () => {
       code: string;
       status: number;
     }> = [
-      { label: 'wrong provider', dto: { provider: 'other-psp' }, code: 'PROVIDER.ACCOUNT.MISMATCH', status: 403 },
-      { label: 'wrong account', dto: { account_ref: 'acct-9' }, code: 'PROVIDER.ACCOUNT.MISMATCH', status: 403 },
-      { label: 'other school', dto: { organization_id: f75OtherS }, code: 'PROVIDER.OPERATION.NOT_ADMITTED', status: 403 },
-      { label: 'other tenant', tenantId: f75OtherT, code: 'PROVIDER.OPERATION.NOT_ADMITTED', status: 403 },
-      { label: 'collection-only', decisionOp: 'COLLECTION', code: 'PROVIDER.OPERATION.NOT_ADMITTED', status: 403 },
-      { label: 'refund-only', decisionOp: 'REFUND', code: 'PROVIDER.OPERATION.NOT_ADMITTED', status: 403 },
-      { label: 'expired authority', decision: { valid_to: past }, code: 'PROVIDER.AUTHORITY.STALE', status: 409 },
-      { label: 'revoked authority', decision: { revoked_at: past }, code: 'PROVIDER.AUTHORITY.STALE', status: 409 },
+      {
+        label: 'wrong provider',
+        dto: { provider: 'other-psp' },
+        code: 'PROVIDER.ACCOUNT.MISMATCH',
+        status: 403,
+      },
+      {
+        label: 'wrong account',
+        dto: { account_ref: 'acct-9' },
+        code: 'PROVIDER.ACCOUNT.MISMATCH',
+        status: 403,
+      },
+      {
+        label: 'other school',
+        dto: { organization_id: f75OtherS },
+        code: 'PROVIDER.OPERATION.NOT_ADMITTED',
+        status: 403,
+      },
+      {
+        label: 'other tenant',
+        tenantId: f75OtherT,
+        code: 'PROVIDER.OPERATION.NOT_ADMITTED',
+        status: 403,
+      },
+      {
+        label: 'collection-only',
+        decisionOp: 'COLLECTION',
+        code: 'PROVIDER.OPERATION.NOT_ADMITTED',
+        status: 403,
+      },
+      {
+        label: 'refund-only',
+        decisionOp: 'REFUND',
+        code: 'PROVIDER.OPERATION.NOT_ADMITTED',
+        status: 403,
+      },
+      {
+        label: 'expired authority',
+        decision: { valid_to: past },
+        code: 'PROVIDER.AUTHORITY.STALE',
+        status: 409,
+      },
+      {
+        label: 'revoked authority',
+        decision: { revoked_at: past },
+        code: 'PROVIDER.AUTHORITY.STALE',
+        status: 409,
+      },
     ];
     for (const c of cases) {
-      const { db, fixture, controller } = f75Setup(c.decisionOp ?? 'PAYOUT', c.decision);
+      const { db, fixture, controller } = f75Setup(
+        c.decisionOp ?? 'PAYOUT',
+        c.decision,
+      );
       await expect(
         controller.createPayout(f75Req(c.tenantId), f75Dto(c.dto)),
       ).rejects.toMatchObject({ code: c.code, status: c.status });
-      expect({ label: c.label, calls: fixture.calls.length }).toEqual({ label: c.label, calls: 0 });
-      expect({ label: c.label, intents: db.operation_intents.rows.length }).toEqual({
+      expect({ label: c.label, calls: fixture.calls.length }).toEqual({
+        label: c.label,
+        calls: 0,
+      });
+      expect({
+        label: c.label,
+        intents: db.operation_intents.rows.length,
+      }).toEqual({
         label: c.label,
         intents: 0,
       });
       expect(db.payouts.rows).toHaveLength(0);
-      expect(db.audit_logs.rows.map((r) => r.action)).toEqual(['operation.admission.denied']);
+      expect(db.audit_logs.rows.map((r) => r.action)).toEqual([
+        'operation.admission.denied',
+      ]);
     }
   });
 });

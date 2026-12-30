@@ -39,9 +39,8 @@ abstract class LmsQuizVersionViewDto
 
   LmsQuizVersionViewDto._();
 
-  factory LmsQuizVersionViewDto([
-    void updates(LmsQuizVersionViewDtoBuilder b),
-  ]) = _$LmsQuizVersionViewDto;
+  factory LmsQuizVersionViewDto(
+      [void updates(LmsQuizVersionViewDtoBuilder b)]) = _$LmsQuizVersionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizVersionViewDtoBuilder b) => b;
@@ -56,7 +55,7 @@ class _$LmsQuizVersionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizVersionViewDto,
-    _$LmsQuizVersionViewDto,
+    _$LmsQuizVersionViewDto
   ];
 
   @override
@@ -86,7 +85,7 @@ class _$LmsQuizVersionViewDtoSerializer
     yield serializers.serialize(
       object.questionOrder,
       specifiedType: const FullType(BuiltList, [
-        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
       ]),
     );
     yield r'created_at';
@@ -102,11 +101,9 @@ class _$LmsQuizVersionViewDtoSerializer
     LmsQuizVersionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -146,10 +143,8 @@ class _$LmsQuizVersionViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(BuiltMap, [
-                FullType(String),
-                FullType.nullable(JsonObject),
-              ]),
+              FullType(
+                  BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
             ]),
           ) as BuiltList<BuiltMap<String, JsonObject?>>;
           result.questionOrder.replace(valueDes);

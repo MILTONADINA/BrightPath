@@ -23,7 +23,8 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import EditNoteIcon from '@mui/icons-material/EditNote';
 import { approveNewsletter, readAlumniCommunityError } from '@/lib/api/alumni-community';
 import { NEWSLETTER_MESSAGES, messageForCode, type CodedMessage } from './community-copy';
-import { StatusNotice, TARGET_SX, useIntent } from './community-ui';
+import { StatusNotice } from './community-ui';
+import { TARGET_SX, useIntent } from './community-ui.helpers';
 import type { ComposedDraft } from './NewsletterComposer';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

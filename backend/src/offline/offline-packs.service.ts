@@ -173,7 +173,11 @@ export class OfflinePacksService {
       'offline.pack.download',
     );
     const owned = await this.prisma.$queryRaw<
-      { id: string; profile_id: string | null; profile_generation: number | null }[]
+      {
+        id: string;
+        profile_id: string | null;
+        profile_generation: number | null;
+      }[]
     >(Prisma.sql`
       SELECT id, profile_id, profile_generation FROM offline_packs
       WHERE id = ${packId}::uuid AND tenant_id = ${tenantId}::uuid

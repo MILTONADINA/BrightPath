@@ -136,12 +136,10 @@ describe('query-profiler', () => {
     it('returns QueryProfile objects with expected shape', async () => {
       await profileQuery('students', 'select', async () => [], { hasIndex: false });
       const allSlow = getSlowQueries(0);
-      if (allSlow.length > 0) {
-        expect(allSlow[0]).toHaveProperty('table');
-        expect(allSlow[0]).toHaveProperty('operation');
-        expect(allSlow[0]).toHaveProperty('duration');
-        expect(allSlow[0]).toHaveProperty('timestamp');
-      }
+      expect(allSlow).toHaveLength(1);
+      expect(allSlow[0]).toMatchObject({ table: 'students', operation: 'select', hasIndex: false });
+      expect(typeof allSlow[0].duration).toBe('number');
+      expect(allSlow[0].timestamp).toBeInstanceOf(Date);
     });
   });
 
@@ -173,19 +171,34 @@ describe('query-profiler', () => {
       expect(recs).toHaveLength(0);
     });
 
-    it('recommends adding indexes for queries without indexes (threshold 0)', async () => {
-      // Profile a query with hasIndex: false so it appears in slow queries at threshold 0
-      await profileQuery('students', 'select', async () => [], { hasIndex: false });
+    // getOptimizationRecommendations reads queries slower than SLOW_QUERY_THRESHOLD (1000ms):
+    // make one profiled query take 1500ms on the performance clock.
+    async function profileSlowQuery(table: string, hasIndex: boolean) {
+      const now = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValueOnce(1500);
+      try {
+        await profileQuery(table, 'select', async () => [], { hasIndex });
+      } finally {
+        now.mockRestore();
+      }
+    }
 
-      // Override slow query detection with threshold 0 manually:
-      // getOptimizationRecommendations internally uses SLOW_QUERY_THRESHOLD (1000ms)
-      // so we verify the function runs without error
+    it('recommends adding indexes for slow queries without indexes', async () => {
+      await profileSlowQuery('students', false);
+      await profileSlowQuery('invoices', true);
       const recs = getOptimizationRecommendations();
-      expect(Array.isArray(recs)).toBe(true);
+      expect(recs).toContainEqual({
+        table: 'students',
+        issue: 'Queries without indexes',
+        recommendation: 'Add indexes on filtered columns for students',
+        severity: 'medium',
+      });
+      expect(recs.some((r) => r.table === 'invoices' && r.issue === 'Queries without indexes')).toBe(false);
     });
 
-    it('every recommendation has table, issue, recommendation, severity', () => {
+    it('every recommendation has table, issue, recommendation, severity', async () => {
+      await profileSlowQuery('students', false);
       const recs = getOptimizationRecommendations();
+      expect(recs.length).toBeGreaterThan(0);
       for (const rec of recs) {
         expect(typeof rec.table).toBe('string');
         expect(typeof rec.issue).toBe('string');

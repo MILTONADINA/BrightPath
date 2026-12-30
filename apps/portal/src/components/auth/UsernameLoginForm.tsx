@@ -104,7 +104,6 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
         <Input
           id="identifier"
           {...register("identifier")}
-          name="username"
           autoComplete="username"
           placeholder="john.doe or john@example.com"
           disabled={isSubmitting}
@@ -125,7 +124,6 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
           id="password"
           type="password"
           {...register("password")}
-          name="current-password"
           autoComplete="current-password"
           placeholder="Enter your password"
           disabled={isSubmitting}

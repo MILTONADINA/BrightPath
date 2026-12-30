@@ -14,8 +14,9 @@ import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Typography from '@mui/material/Typography';
 import { recordAdmissionsReview, type AdmissionsReviewerPacket, type RecordReviewBody } from '@/lib/api/admissions-api';
-import { MutationOutcome, admissionsTargetSx } from './AdmissionsStatus';
-import { packetSourceVersions } from './PacketSummary';
+import { MutationOutcome } from './AdmissionsStatus';
+import { admissionsTargetSx } from './AdmissionsStatus.helpers';
+import { packetSourceVersions } from './PacketSummary.helpers';
 import { useAdmissionsIntent } from './useAdmissionsIntent';
 
 type ReviewState = 'IN_REVIEW' | 'READY_FOR_DECISION';
@@ -81,7 +82,7 @@ export function ReviewForm({
           {touched && !conflict ? 'Answer the conflict declaration.' : 'Required before any review is recorded.'}
         </FormHelperText>
       </FormControl>
-      <Button variant="contained" onClick={submit} disabled={intent.busy} sx={admissionsTargetSx}>
+      <Button variant="contained" onClick={() => { void submit(); }} disabled={intent.busy} sx={admissionsTargetSx}>
         {intent.busy ? 'Saving…' : 'Record review'}
       </Button>
       <MutationOutcome

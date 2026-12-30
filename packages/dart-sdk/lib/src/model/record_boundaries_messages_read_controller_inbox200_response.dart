@@ -20,10 +20,8 @@ part 'record_boundaries_messages_read_controller_inbox200_response.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesMessagesReadControllerInbox200Response
     implements
-        Built<
-          RecordBoundariesMessagesReadControllerInbox200Response,
-          RecordBoundariesMessagesReadControllerInbox200ResponseBuilder
-        > {
+        Built<RecordBoundariesMessagesReadControllerInbox200Response,
+            RecordBoundariesMessagesReadControllerInbox200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class RecordBoundariesMessagesReadControllerInbox200Response
 
   RecordBoundariesMessagesReadControllerInbox200Response._();
 
-  factory RecordBoundariesMessagesReadControllerInbox200Response([
-    void updates(
-      RecordBoundariesMessagesReadControllerInbox200ResponseBuilder b,
-    ),
-  ]) = _$RecordBoundariesMessagesReadControllerInbox200Response;
+  factory RecordBoundariesMessagesReadControllerInbox200Response(
+      [void updates(
+          RecordBoundariesMessagesReadControllerInbox200ResponseBuilder
+              b)]) = _$RecordBoundariesMessagesReadControllerInbox200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecordBoundariesMessagesReadControllerInbox200ResponseBuilder b,
-  ) => b;
+          RecordBoundariesMessagesReadControllerInbox200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecordBoundariesMessagesReadControllerInbox200Response>
-  get serializer =>
-      _$RecordBoundariesMessagesReadControllerInbox200ResponseSerializer();
+      get serializer =>
+          _$RecordBoundariesMessagesReadControllerInbox200ResponseSerializer();
 }
 
 class _$RecordBoundariesMessagesReadControllerInbox200ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecordBoundariesMessagesReadControllerInbox200Response
-        > {
+            RecordBoundariesMessagesReadControllerInbox200Response> {
   @override
   final Iterable<Type> types = const [
     RecordBoundariesMessagesReadControllerInbox200Response,
-    _$RecordBoundariesMessagesReadControllerInbox200Response,
+    _$RecordBoundariesMessagesReadControllerInbox200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$RecordBoundariesMessagesReadControllerInbox200ResponseSerializer
     RecordBoundariesMessagesReadControllerInbox200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$RecordBoundariesMessagesReadControllerInbox200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RecordBoundariesMessagesReadControllerInbox200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

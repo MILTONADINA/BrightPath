@@ -99,7 +99,12 @@ export class LmsDiscussionReadService {
       );
       const ids = rows.map((r) => r.id);
       const facts = await loadLmsThreadFacts(tx, tenantId, org, ids);
-      const corrections = await loadLmsLatestCorrections(tx, tenantId, org, ids);
+      const corrections = await loadLmsLatestCorrections(
+        tx,
+        tenantId,
+        org,
+        ids,
+      );
       const policy = await currentLmsDiscussionPolicy(tx, tenantId, org);
       const withheld = await this.withheldDescendants(
         tenantId,
@@ -137,7 +142,13 @@ export class LmsDiscussionReadService {
         policy,
         items: projected,
       });
-      const thread = await lmsThreadState(this.engine, tx, tenantId, org, topic);
+      const thread = await lmsThreadState(
+        this.engine,
+        tx,
+        tenantId,
+        org,
+        topic,
+      );
       const last = rows[rows.length - 1];
       return {
         items,

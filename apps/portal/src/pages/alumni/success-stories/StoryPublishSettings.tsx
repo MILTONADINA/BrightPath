@@ -15,7 +15,7 @@ import {
   Typography,
 } from '@mui/material';
 import { STORY_AUDIENCES, type StoryAudience, type StoryField } from '@/lib/api/alumni-success-stories';
-import { CONTROL_SX, TARGET_SX } from '../mentorship/mentorship-ui';
+import { CONTROL_SX, TARGET_SX } from '../mentorship/mentorship-ui.helpers';
 import {
   AUDIENCE_LABEL,
   FIELD_LABEL,

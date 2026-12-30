@@ -108,6 +108,8 @@ const KIND_BY_CODE: Record<string, TransferFailureKind> = {
   RELEASE_AUTHORITY_UNAVAILABLE: 'unavailable',
   'PROGRESSION.CAPABILITY.NOT_GRANTED': 'denied',
   FORBIDDEN: 'denied',
+  // RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001).
+  'OPERATION.NOT_PERMITTED': 'denied',
   'TRANSFER.STAGE.NOT_ALLOWED': 'conflict',
   IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST: 'conflict',
   'PROGRESSION.TRANSITION.CONFLICT': 'conflict',
@@ -148,8 +150,8 @@ export function toTransferFailure(error: unknown): TransferFailure {
     kind: (code && KIND_BY_CODE[code]) || 'error',
     code,
     requestId: readHeader(headers, 'X-Request-Id') ?? sent,
-    // Retry safety only: a 5xx may follow a commit, a coded 4xx refusal never does.
-    ambiguous: typeof status !== 'number' || status >= 500,
+    // Retry safety only: a 408 or a 5xx may follow a commit, a coded 4xx refusal never does.
+    ambiguous: typeof status !== 'number' || status === 408 || status >= 500,
   };
 }
 

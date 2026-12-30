@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -64,20 +64,29 @@ const sampleAttendance: AttendanceDraft = {
 };
 
 describe('AttendanceTable', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('shows the learner row with the drafted mark pressed and reports status and remark edits by student id', () => {
+    const onStatusChange = vi.fn();
+    const onRemarksChange = vi.fn();
+    const { getByText, getByRole } = wrap(
       <AttendanceTable
         enrollments={sampleEnrollments}
         attendance={sampleAttendance}
-        onStatusChange={vi.fn()}
-        onRemarksChange={vi.fn()}
+        onStatusChange={onStatusChange}
+        onRemarksChange={onRemarksChange}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByRole('heading', { name: 'Student Attendance' })).toBeTruthy();
+    expect(getByText('ADM001')).toBeTruthy();
+    expect(getByRole('button', { name: 'Present: John Doe' })).toHaveAttribute('aria-pressed', 'true');
+    expect(getByRole('button', { name: 'Absent: John Doe' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(getByRole('button', { name: 'Absent: John Doe' }));
+    expect(onStatusChange).toHaveBeenCalledExactlyOnceWith('s1', 'absent');
+    fireEvent.change(getByRole('textbox', { name: 'Remarks: John Doe' }), { target: { value: 'late bus' } });
+    expect(onRemarksChange).toHaveBeenCalledExactlyOnceWith('s1', 'late bus');
   });
 
-  it('renders with empty enrollments', () => {
-    const { container } = wrap(
+  it('tells the teacher to check the roster when no learners are enrolled', () => {
+    const { getByText, queryByRole } = wrap(
       <AttendanceTable
         enrollments={[]}
         attendance={{}}
@@ -85,7 +94,8 @@ describe('AttendanceTable', () => {
         onRemarksChange={vi.fn()}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('No learners are enrolled in this class. Check the class roster.')).toBeTruthy();
+    expect(queryByRole('button', { name: /^Present:/ })).toBeNull();
   });
 
   it('shows a missing draft value as Not marked instead of Present', () => {
@@ -102,13 +112,16 @@ describe('AttendanceTable', () => {
 });
 
 describe('AttendanceStatsCards', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('lists the total and each status count as labelled register-summary tiles', () => {
+    const { getByRole } = wrap(
       <AttendanceStatsCards
         enrollmentCount={30}
-        stats={{ present: 25, absent: 3, late: 1, excused: 1 }}
+        stats={{ present: 25, absent: 3, late: 1, excused: 2 }}
       />
     );
-    expect(container).toBeTruthy();
+    const list = getByRole('list', { name: 'Register summary' });
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Total Students30', 'Present25', 'Absent3', 'Late1', 'Excused2',
+    ]);
   });
 });

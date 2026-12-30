@@ -40,6 +40,10 @@ import {
   CONDUCT_MUTATION_THROTTLE,
   CONDUCT_READ_THROTTLE,
 } from './conduct-throttle';
+import {
+  ConductCaseFactRecordView,
+  ConductCaseFactView,
+} from '../dto/conduct-response.dto';
 
 /**
  * FR-003: records and lists independently versioned case facts (protective
@@ -60,7 +64,11 @@ export class ConductCaseFactController {
   @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Record a versioned case fact for an incident' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Fact recorded or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: ConductCaseFactRecordView,
+    description: 'Fact recorded or replayed',
+  })
   @ApiResponse({ status: 404, description: 'Incident not found' })
   @ApiResponse({ status: 409, description: 'intent reused or version race' })
   recordFact(
@@ -78,7 +86,12 @@ export class ConductCaseFactController {
   @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'List one kind of case fact, newest version first' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Facts of the requested kind' })
+  @ApiResponse({
+    status: 200,
+    type: ConductCaseFactView,
+    isArray: true,
+    description: 'Facts of the requested kind',
+  })
   @ApiResponse({ status: 404, description: 'Incident not found' })
   listFacts(
     @Param('id', ParseUUIDPipe) id: string,

@@ -65,7 +65,8 @@ export function toOfflinePackView(row: OfflinePackRow): OfflinePackView {
     class_id: str('class_id'),
     term_id: str('term_id'),
     manifest: m,
-    size_bytes: row.data_size_bytes != null ? Number(row.data_size_bytes) : null,
+    size_bytes:
+      row.data_size_bytes != null ? Number(row.data_size_bytes) : null,
     file_count: typeof m.file_count === 'number' ? m.file_count : 0,
     version: Number.isFinite(parsed) ? parsed : 1,
     is_published: Boolean(row.is_current),

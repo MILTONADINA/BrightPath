@@ -26,6 +26,10 @@ import {
 import { CursorListQueryDto } from '../common/dto/cursor-list-query.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import {
+  BoardingOccupancyObservationView,
+  BoardingOccupancyPageView,
+} from './dto/boarding-residence-response.dto';
 
 /** BP-BOARDING-OCCUPANCY-001: physical occupancy, separate from placement and leave. */
 @BoardingApiController()
@@ -40,7 +44,11 @@ export class BoardingOccupancyController {
     summary:
       'Record a physical occupancy observation (idempotent by intent_id; contradictions are UNCERTAIN_STATE)',
   })
-  @ApiResponse({ status: 201, description: 'Observation recorded' })
+  @ApiResponse({
+    status: 201,
+    type: BoardingOccupancyObservationView,
+    description: 'Observation recorded',
+  })
   @ApiResponse({
     status: 409,
     description: 'INTENT_CONFLICT or UNCERTAIN_STATE',
@@ -64,7 +72,11 @@ export class BoardingOccupancyController {
       'Latest physical observation per placed learner; no observation is NOT_RECORDED',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Occupancy page' })
+  @ApiResponse({
+    status: 200,
+    type: BoardingOccupancyPageView,
+    description: 'Occupancy page',
+  })
   @ApiResponse({ status: 404, description: 'Dormitory not in actor scope' })
   occupancy(
     @Param('id', ParseUUIDPipe) id: string,

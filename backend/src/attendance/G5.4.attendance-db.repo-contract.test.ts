@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -21,6 +22,32 @@ import { join } from 'node:path';
 jest.setTimeout(180_000);
 
 const RUNNER = join(__dirname, 'g54-attendance-pglite-runner.mjs');
+const MIGRATIONS_DIR = join(__dirname, '../../../supabase/migrations');
+
+/**
+ * The subject of this proof: the checked-in migrations, applied in this order,
+ * and the refusal each one owns. The runner applies exactly this list; the
+ * static half below fails if a named guard leaves the migration that is
+ * supposed to declare it, before the dynamic half explains why.
+ */
+const SUBJECT = [
+  {
+    file: '20261110083001_attendance_configured_sessions.sql',
+    guards: [
+      'attendance.commit_incomplete',
+      'attendance.roster_conflict',
+      'append_only',
+    ],
+  },
+  {
+    file: '20261110124000_attendance_corrections.sql',
+    guards: ['append_only'],
+  },
+  {
+    file: '20261110124002_attendance_enabled_status_guard.sql',
+    guards: ['attendance.status_not_enabled'],
+  },
+] as const;
 
 interface Observed {
   error?: string;
@@ -39,12 +66,20 @@ describe('PREFLIGHT G5.4 attendance database guards', () => {
   let observed: Observed;
   beforeAll(() => {
     observed = JSON.parse(
-      execFileSync(process.execPath, [RUNNER], {
+      execFileSync(process.execPath, [RUNNER, ...SUBJECT.map((m) => m.file)], {
         cwd: join(__dirname, '../..'),
         encoding: 'utf8',
       }),
     ) as Observed;
   });
+
+  it.each(SUBJECT.map((m) => [m.file, m.guards] as const))(
+    'G5.4: the checked-in migration %s declares the guards this proof drives',
+    (file, guards) => {
+      const sql = readFileSync(join(MIGRATIONS_DIR, file), 'utf8');
+      for (const guard of guards) expect(sql).toContain(guard);
+    },
+  );
 
   it('G5.4: the scenario ran to completion against the real migrations', () => {
     expect(observed.error).toBeUndefined();

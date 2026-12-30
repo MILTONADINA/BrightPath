@@ -20,10 +20,8 @@ part 'attendance_commit_read_controller_committed200_response.g.dart';
 @BuiltValue()
 abstract class AttendanceCommitReadControllerCommitted200Response
     implements
-        Built<
-          AttendanceCommitReadControllerCommitted200Response,
-          AttendanceCommitReadControllerCommitted200ResponseBuilder
-        > {
+        Built<AttendanceCommitReadControllerCommitted200Response,
+            AttendanceCommitReadControllerCommitted200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AttendanceCommitReadControllerCommitted200Response
 
   AttendanceCommitReadControllerCommitted200Response._();
 
-  factory AttendanceCommitReadControllerCommitted200Response([
-    void updates(AttendanceCommitReadControllerCommitted200ResponseBuilder b),
-  ]) = _$AttendanceCommitReadControllerCommitted200Response;
+  factory AttendanceCommitReadControllerCommitted200Response(
+          [void updates(
+              AttendanceCommitReadControllerCommitted200ResponseBuilder b)]) =
+      _$AttendanceCommitReadControllerCommitted200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AttendanceCommitReadControllerCommitted200ResponseBuilder b,
-  ) => b;
+          AttendanceCommitReadControllerCommitted200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AttendanceCommitReadControllerCommitted200Response>
-  get serializer =>
-      _$AttendanceCommitReadControllerCommitted200ResponseSerializer();
+      get serializer =>
+          _$AttendanceCommitReadControllerCommitted200ResponseSerializer();
 }
 
 class _$AttendanceCommitReadControllerCommitted200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AttendanceCommitReadControllerCommitted200Response
-        > {
+            AttendanceCommitReadControllerCommitted200Response> {
   @override
   final Iterable<Type> types = const [
     AttendanceCommitReadControllerCommitted200Response,
-    _$AttendanceCommitReadControllerCommitted200Response,
+    _$AttendanceCommitReadControllerCommitted200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$AttendanceCommitReadControllerCommitted200ResponseSerializer
     AttendanceCommitReadControllerCommitted200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

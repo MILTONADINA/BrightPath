@@ -39,6 +39,10 @@ import {
   transactionalFixture,
   withOperationDefaults,
 } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 const TENANT = 'tenant-1';
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
@@ -94,12 +98,18 @@ function statusServiceWith(intent: Record<string, unknown> | null) {
   return new SyncOperationStatusService(
     withOperationDefaults(
       {
-        sync_operation_intents: {
-          findFirst: jest.fn(({ where }: { where: { principal_id: string } }) =>
-            Promise.resolve(where.principal_id === 'user-1' ? intent : null),
-          ),
+        ...captureGrantStore(ANY_TEACHER_CAPTURE),
+        ...{
+          sync_operation_intents: {
+            findFirst: jest.fn(
+              ({ where }: { where: { principal_id: string } }) =>
+                Promise.resolve(
+                  where.principal_id === 'user-1' ? intent : null,
+                ),
+            ),
+          },
+          sync_conflicts: { findFirst: jest.fn().mockResolvedValue(null) },
         },
-        sync_conflicts: { findFirst: jest.fn().mockResolvedValue(null) },
       },
       ADMIN_ROWS,
     ),
@@ -192,7 +202,9 @@ beforeEach(() => {
 
 describe('feature 57 intent rows', () => {
   it('BP-OFFLINE-INTENT-001 FR-007: the intent is retained atomically with its identity, operation, scope and base version, once, across duplicate gestures', async () => {
-    const { outer, inner, durable } = transactionalFixture();
+    const { outer, inner, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
     const op = attendance();
     await serviceOn(outer).submit(op, 'user-1', TENANT, ['admin']);
@@ -310,7 +322,9 @@ describe('feature 57 intent rows', () => {
     expect(() => new SyncController().refuseTableEnvelope()).toThrow(
       expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),
     );
-    const { outer, durable } = transactionalFixture();
+    const { outer, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     const err = await caught(() =>
       serviceOn(outer).submit(
         { ...attendance(), operation_id: 'payments.upsert' } as never,
@@ -358,7 +372,9 @@ describe('feature 57 intent rows', () => {
       ),
     ).toMatchObject({ reason: 'SELF_DEPENDENCY' });
     // Server side: the same intent re-sent with a changed key is refused, not re-applied.
-    const { outer, inner, durable } = transactionalFixture();
+    const { outer, inner, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
     await serviceOn(outer).submit(attendance(), 'user-1', TENANT, ['admin']);
     (inner.sync_operation_intents.findFirst as jest.Mock).mockResolvedValue({
@@ -391,7 +407,9 @@ describe('feature 57 intent rows', () => {
       serverCommitClaimed: false,
       state: 'QUEUED',
     });
-    const { outer, inner, durable } = transactionalFixture();
+    const { outer, inner, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
     await serviceOn(outer).submit(attendance(), 'user-1', TENANT, ['admin']);
     (inner.sync_operation_intents.findFirst as jest.Mock).mockResolvedValue({
@@ -490,7 +508,7 @@ describe('feature 57 storage architecture row', () => {
 
 describe('feature 57 send rows', () => {
   it('BP-OFFLINE-SEND-001 FR-011: a crash before send, a lost response and distinct retry request ids create one intent and one effect', async () => {
-    const f = transactionalFixture();
+    const f = transactionalFixture(captureGrantStore(ANY_TEACHER_CAPTURE));
     upsert.upsert.mockRejectedValueOnce(new Error('connection reset'));
     const [crashed] = await batchOn(f.outer).submitBatch(
       [attendance()],
@@ -522,7 +540,7 @@ describe('feature 57 send rows', () => {
   });
 
   it('BP-OFFLINE-SEND-001 FR-011: a dependency failure keeps the dependent pending with no effect, and dispatch order follows dependencies then sequence', async () => {
-    const f = transactionalFixture();
+    const f = transactionalFixture(captureGrantStore(ANY_TEACHER_CAPTURE));
     const dep = attendance({
       intent_id: INTENT_2,
       idempotency_key: 'intent-api-sync-0002',
@@ -562,7 +580,7 @@ describe('feature 57 send rows', () => {
   });
 
   it('BP-OFFLINE-SEND-001 FR-011: a partial effect failure rolls the whole intent back and is never discarded as success', async () => {
-    const f = transactionalFixture();
+    const f = transactionalFixture(captureGrantStore(ANY_TEACHER_CAPTURE));
     upsert.upsert.mockRejectedValueOnce(
       new Error('partial graph write failed'),
     );
@@ -577,7 +595,7 @@ describe('feature 57 send rows', () => {
   });
 
   it('BP-OFFLINE-SEND-001 FR-012: a batch returns one typed result per item and no provider credential enters a durable payload', async () => {
-    const f = transactionalFixture();
+    const f = transactionalFixture(captureGrantStore(ANY_TEACHER_CAPTURE));
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
     const results = await batchOn(f.outer).submitBatch(
       [
@@ -654,7 +672,7 @@ describe('feature 57 send rows', () => {
   });
 
   it('BP-OFFLINE-SEND-001 FR-013: an intent captured before a role, profile or roster change gets a typed outcome with no effect; an unreachable backend stays pending and unavailable', async () => {
-    const f = transactionalFixture();
+    const f = transactionalFixture(captureGrantStore(ANY_TEACHER_CAPTURE));
     const stale = {
       school_id: SCHOOL_A,
       roles: ['teacher'],
@@ -674,7 +692,10 @@ describe('feature 57 send rows', () => {
         status: 'CHANGED_AUTHORITY',
       }),
     ]);
-    const none = transactionalFixture({}, []);
+    const none = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+      [],
+    );
     const [unauth] = await batchOn(none.outer).submitBatch(
       [attendance()],
       'user-1',
@@ -705,7 +726,7 @@ describe('feature 57 send rows', () => {
   });
 
   it('BP-OFFLINE-SEND-001 FR-014: killing before and after the server commit leaves exactly one intent, and duplicate or out-of-order sync never doubles work evidence', async () => {
-    const f = transactionalFixture();
+    const f = transactionalFixture(captureGrantStore(ANY_TEACHER_CAPTURE));
     upsert.upsert.mockRejectedValueOnce(new Error('killed before commit'));
     await batchOn(f.outer).submitBatch([attendance()], 'user-1', TENANT, [
       'admin',
@@ -741,7 +762,7 @@ describe('feature 57 foreground recovery row', () => {
     expect(policy.shouldReconcile('app_start', false)).toBe(true);
     expect(policy.shouldReconcile('background_task', false)).toBe(false);
     expect(policy.shouldReconcile('background_task', true)).toBe(true);
-    const f = transactionalFixture();
+    const f = transactionalFixture(captureGrantStore(ANY_TEACHER_CAPTURE));
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
     const [sent] = await batchOn(f.outer).submitBatch(
       [attendance()],

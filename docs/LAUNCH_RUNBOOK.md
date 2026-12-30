@@ -16,7 +16,7 @@
 
 ## 0 · Pre-flight (15 min)
 
-Run these from `/Users/milto/Projects/BrightPath` on `main` HEAD. Every check should be ✓ before you touch a paid service.
+Run these from `/Users/milton/Projects/BrightPath` on `main` HEAD. Every check should be ✓ before you touch a paid service.
 
 ```bash
 # Working tree should be clean (only generated artefacts + this runbook noise).
@@ -31,8 +31,9 @@ ls supabase/migrations/20260528000001_drop_legacy_school_id.sql
 # Verify the new automations are in place (hooks, agents, skills).
 ls .claude/hooks/ .claude/agents/ .claude/skills/
 
-# Confirm Supabase advisor baseline still holds (read-only check, no auth needed).
-node scripts/check-supabase-advisor.mjs --dry-run  # add this flag if the script supports it; otherwise see §1
+# Owner-run only: reaches the hosted project, requires authenticated linked CLI.
+# There is NO dry-run mode. Agents must never execute this step.
+BP_ALLOW_HOSTED_ADVISOR=owner node scripts/check-supabase-advisor.mjs
 ```
 
 If any check fails, stop and investigate before paying any bill — the bill won't fix a divergent main.
@@ -270,7 +271,7 @@ Flutter local env requires `FLUTTER_SUPPRESS_ANALYTICS=true` per Q-7.
 ### 5.1 Android release AAB (for Play internal track)
 
 ```bash
-cd /Users/milto/Projects/BrightPath/apps/flutter
+cd /Users/milton/Projects/BrightPath/apps/flutter
 flutter build appbundle --release --dart-define-from-file=flutter-build.env
 # output: build/app/outputs/bundle/release/app-release.aab
 ```
@@ -382,7 +383,11 @@ Independent of 1-8. Cf. `docs/deployment/DOMAIN_SETUP.md`:
    - `app.<domain>` → Vercel (portal)
    - `api.<domain>` → Vercel (backend)
 3. Update `FRONTEND_URL` on the Vercel backend to the new portal URL.
-4. Update `VITE_API_URL` on Vercel portal/marketing projects to the new API URL.
+4. Export deployment-day `BACKEND_ORIGIN` in the portal deployment shell,
+   regenerate routing and deploy with `--local-config` per
+   `docs/deployment/DEPLOYMENT_GUIDE.md` section 5.2. Browser calls stay relative
+   `/api/v1`. Run section 5.4; stop promotion if the same-origin JSON check fails.
+   Marketing has a separate `NEXT_PUBLIC_API_URL` setting (section 6.2).
 5. Keep Flutter on platform TLS, set an HTTPS `API_BASE_URL`, verify the public
    chain/hostname/expiry on supported real devices, and run
    `node scripts/check-flutter-transport-trust.mjs`. Do not add pins without an

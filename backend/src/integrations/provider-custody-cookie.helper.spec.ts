@@ -1,4 +1,8 @@
-import { issueBrowserBinding, readCookie, takeBrowserBinding } from './provider-custody-cookie.helper';
+import {
+  issueBrowserBinding,
+  readCookie,
+  takeBrowserBinding,
+} from './provider-custody-cookie.helper';
 import { OAUTH_BROWSER_COOKIE } from './provider-custody.helper';
 
 const res = () => ({ cookie: jest.fn(), clearCookie: jest.fn() });
@@ -12,7 +16,9 @@ describe('provider custody browser-binding cookie', () => {
     });
 
     it('finds a named cookie among others, trimming and URL-decoding', () => {
-      expect(readCookie('x=1;  a = hello%20world ; y=2', 'a')).toBe('hello world');
+      expect(readCookie('x=1;  a = hello%20world ; y=2', 'a')).toBe(
+        'hello world',
+      );
       expect(readCookie('a=b=c', 'a')).toBe('b=c');
     });
 
@@ -46,13 +52,19 @@ describe('provider custody browser-binding cookie', () => {
 
   it('takes the binding once: reads it and clears the cookie on the same path', () => {
     const r = res();
-    expect(takeBrowserBinding(`${OAUTH_BROWSER_COOKIE}=abc`, r as never)).toBe('abc');
-    expect(r.clearCookie).toHaveBeenCalledWith(OAUTH_BROWSER_COOKIE, { path: '/api/v1/integrations/oauth' });
+    expect(takeBrowserBinding(`${OAUTH_BROWSER_COOKIE}=abc`, r as never)).toBe(
+      'abc',
+    );
+    expect(r.clearCookie).toHaveBeenCalledWith(OAUTH_BROWSER_COOKIE, {
+      path: '/api/v1/integrations/oauth',
+    });
   });
 
   it('accepts a repeated Cookie header array and still clears when the cookie is missing', () => {
     const r = res();
-    expect(takeBrowserBinding(['q=1', `${OAUTH_BROWSER_COOKIE}=xyz`], r as never)).toBe('xyz');
+    expect(
+      takeBrowserBinding(['q=1', `${OAUTH_BROWSER_COOKIE}=xyz`], r as never),
+    ).toBe('xyz');
     expect(takeBrowserBinding(undefined, r as never)).toBe('');
     expect(r.clearCookie).toHaveBeenCalledTimes(2);
   });

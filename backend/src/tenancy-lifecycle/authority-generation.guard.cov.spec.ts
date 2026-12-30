@@ -1,14 +1,35 @@
-import { AuthorityGenerationGuard, RequireCurrentAuthority } from './authority-generation.guard';
-import { AuthorityInstanceFence, validateCachedHint } from './authority-generation.helper';
+import {
+  AuthorityGenerationGuard,
+  RequireCurrentAuthority,
+} from './authority-generation.guard';
+import {
+  AuthorityInstanceFence,
+  validateCachedHint,
+} from './authority-generation.helper';
 import { IS_PUBLIC_KEY } from '../auth/public.decorator';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../common/decorators/release-authority-probe.decorator';
 
-const snap = (tg: bigint, pg: bigint, principal = 'u1') => ({ tenantId: 't1', principalId: principal, tenantGeneration: tg, principalGeneration: pg }) as any;
+const snap = (tg: bigint, pg: bigint, principal = 'u1') =>
+  ({
+    tenantId: 't1',
+    principalId: principal,
+    tenantGeneration: tg,
+    principalGeneration: pg,
+  }) as any;
 
-function guardWith(opts: { flags?: Record<string, unknown>; options?: unknown; committed?: unknown; cache?: any } = {}) {
+function guardWith(
+  opts: {
+    flags?: Record<string, unknown>;
+    options?: unknown;
+    committed?: unknown;
+    cache?: any;
+  } = {},
+) {
   const generations: any = {
     readCommitted: jest.fn().mockResolvedValue(opts.committed ?? snap(1n, 1n)),
-    assertCurrentAuthority: jest.fn().mockResolvedValue(opts.committed ?? snap(1n, 1n)),
+    assertCurrentAuthority: jest
+      .fn()
+      .mockResolvedValue(opts.committed ?? snap(1n, 1n)),
   };
   const reflector: any = {
     getAllAndOverride: jest.fn((key: unknown) => {
@@ -17,7 +38,15 @@ function guardWith(opts: { flags?: Record<string, unknown>; options?: unknown; c
       return opts.options;
     }),
   };
-  return { generations, guard: new AuthorityGenerationGuard(reflector, generations, undefined, opts.cache) };
+  return {
+    generations,
+    guard: new AuthorityGenerationGuard(
+      reflector,
+      generations,
+      undefined,
+      opts.cache,
+    ),
+  };
 }
 const ctx = (req: any, type = 'http'): any => ({
   getType: () => type,
@@ -49,8 +78,12 @@ describe('AuthorityGenerationGuard pass-through and refusal paths', () => {
   });
 
   it('lets an unauthenticated request through on an unmarked route but refuses it on a marked boundary', async () => {
-    await expect(guardWith().guard.canActivate(ctx({ params: {} }))).resolves.toBe(true);
-    await expect(guardWith({ options: {} }).guard.canActivate(ctx({ params: {} }))).rejects.toMatchObject({
+    await expect(
+      guardWith().guard.canActivate(ctx({ params: {} })),
+    ).resolves.toBe(true);
+    await expect(
+      guardWith({ options: {} }).guard.canActivate(ctx({ params: {} })),
+    ).rejects.toMatchObject({
       response: { code: 'AUTHORITY.GENERATION.STALE' },
     });
   });
@@ -58,21 +91,31 @@ describe('AuthorityGenerationGuard pass-through and refusal paths', () => {
   it('refuses a tenantless principal on a marked boundary and lets it through unmarked', async () => {
     const req = { user: { sub: 'op' }, params: {} };
     await expect(guardWith().guard.canActivate(ctx(req))).resolves.toBe(true);
-    await expect(guardWith({ options: {} }).guard.canActivate(ctx(req))).rejects.toMatchObject({
+    await expect(
+      guardWith({ options: {} }).guard.canActivate(ctx(req)),
+    ).rejects.toMatchObject({
       response: { code: 'AUTHORITY.GENERATION.STALE' },
     });
   });
 
   it('denies a server-attached hint stamped with another generation and counts it', async () => {
     const { guard, generations } = guardWith({ committed: snap(2n, 1n) });
-    const req = { ...user, authorityHint: { value: 'x', snapshot: snap(1n, 1n) } };
-    await expect(guard.canActivate(ctx(req))).rejects.toThrow('Authority changed since this action was prepared');
+    const req = {
+      ...user,
+      authorityHint: { value: 'x', snapshot: snap(1n, 1n) },
+    };
+    await expect(guard.canActivate(ctx(req))).rejects.toThrow(
+      'Authority changed since this action was prepared',
+    );
     expect(generations.readCommitted).toHaveBeenCalledWith('t1', 'u1');
   });
 
   it('admits a hint equal to the committed snapshot and attaches the snapshot', async () => {
     const { guard } = guardWith({ committed: snap(1n, 1n) });
-    const req: any = { ...user, authorityHint: { value: 'x', snapshot: snap(1n, 1n) } };
+    const req: any = {
+      ...user,
+      authorityHint: { value: 'x', snapshot: snap(1n, 1n) },
+    };
     await expect(guard.canActivate(ctx(req))).resolves.toBe(true);
     expect(req.authoritySnapshot).toEqual(snap(1n, 1n));
   });
@@ -81,12 +124,17 @@ describe('AuthorityGenerationGuard pass-through and refusal paths', () => {
     const { guard, generations } = guardWith({ committed: snap(1n, 1n) });
     await expect(guard.canActivate(ctx({ ...user }))).resolves.toBe(true);
     generations.readCommitted.mockResolvedValue(snap(1n, 2n));
-    await expect(guard.canActivate(ctx({ ...user }))).rejects.toThrow('Authority changed since your last request');
+    await expect(guard.canActivate(ctx({ ...user }))).rejects.toThrow(
+      'Authority changed since your last request',
+    );
     await expect(guard.canActivate(ctx({ ...user }))).resolves.toBe(true);
   });
 
   it('drops the tenant status cache when the tenant generation advances', async () => {
-    const cache = { isAvailable: jest.fn().mockReturnValue(true), del: jest.fn().mockResolvedValue(undefined) };
+    const cache = {
+      isAvailable: jest.fn().mockReturnValue(true),
+      del: jest.fn().mockResolvedValue(undefined),
+    };
     const { guard } = guardWith({ committed: snap(1n, 1n), cache });
     await guard.canActivate(ctx({ ...user }));
     expect(cache.del).toHaveBeenCalledWith('sub:status:t1');

@@ -20,10 +20,8 @@ part 'provider_reconcile_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class ProviderReconcileControllerList200Response
     implements
-        Built<
-          ProviderReconcileControllerList200Response,
-          ProviderReconcileControllerList200ResponseBuilder
-        > {
+        Built<ProviderReconcileControllerList200Response,
+            ProviderReconcileControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class ProviderReconcileControllerList200Response
 
   ProviderReconcileControllerList200Response._();
 
-  factory ProviderReconcileControllerList200Response([
-    void updates(ProviderReconcileControllerList200ResponseBuilder b),
-  ]) = _$ProviderReconcileControllerList200Response;
+  factory ProviderReconcileControllerList200Response(
+          [void updates(ProviderReconcileControllerList200ResponseBuilder b)]) =
+      _$ProviderReconcileControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderReconcileControllerList200ResponseBuilder b) =>
@@ -48,7 +46,8 @@ abstract class ProviderReconcileControllerList200Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderReconcileControllerList200Response>
-  get serializer => _$ProviderReconcileControllerList200ResponseSerializer();
+      get serializer =>
+          _$ProviderReconcileControllerList200ResponseSerializer();
 }
 
 class _$ProviderReconcileControllerList200ResponseSerializer
@@ -56,7 +55,7 @@ class _$ProviderReconcileControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProviderReconcileControllerList200Response,
-    _$ProviderReconcileControllerList200Response,
+    _$ProviderReconcileControllerList200Response
   ];
 
   @override
@@ -99,11 +98,9 @@ class _$ProviderReconcileControllerList200ResponseSerializer
     ProviderReconcileControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,9 +125,8 @@ class _$ProviderReconcileControllerList200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceCollectionProviderReconcilePageDto,
-            ),
+            specifiedType:
+                const FullType(FinanceCollectionProviderReconcilePageDto),
           ) as FinanceCollectionProviderReconcilePageDto;
           result.data.replace(valueDes);
           break;

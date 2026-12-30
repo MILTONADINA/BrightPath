@@ -50,7 +50,9 @@ const shape = (over: Partial<GrantShape> = {}): GrantShape => ({
   effective_to: null,
   ...over,
 });
-const source = (over: Partial<DelegableOperation> = {}): DelegableOperation => ({
+const source = (
+  over: Partial<DelegableOperation> = {},
+): DelegableOperation => ({
   operationId: 'access.grant.read',
   scopeKind: 'SCHOOL',
   organizationId: 'o1',
@@ -84,12 +86,20 @@ describe('principal-capabilities.helper coverage', () => {
     const a = grantKey('p1', shape({ operations: ['b', 'a'] }));
     expect(a).toBe(grantKey('p1', shape({ operations: ['a', 'b'] })));
     expect(a).not.toBe(grantKey('p2', shape({ operations: ['a', 'b'] })));
-    expect(authorityStamp([grant()])).not.toBe(authorityStamp([grant({ version: 2 })]));
+    expect(authorityStamp([grant()])).not.toBe(
+      authorityStamp([grant({ version: 2 })]),
+    );
   });
 
   it('requestDigest is canonical across key order, dates, nulls and arrays', () => {
-    const a = requestDigest({ b: [new Date('2026-01-01T00:00:00Z'), undefined], a: 1 });
-    const b = requestDigest({ a: 1, b: [new Date('2026-01-01T00:00:00Z'), null] });
+    const a = requestDigest({
+      b: [new Date('2026-01-01T00:00:00Z'), undefined],
+      a: 1,
+    });
+    const b = requestDigest({
+      a: 1,
+      b: [new Date('2026-01-01T00:00:00Z'), null],
+    });
     expect(a).toBe(b);
     expect(a).toMatch(/^[0-9a-f]{64}$/);
   });
@@ -105,12 +115,29 @@ describe('principal-capabilities.helper coverage', () => {
     };
     const denied = deriveDelegableSet([], input);
     expect(denied).toMatchObject({ canIssue: false, operations: [] });
-    const issuer = grant({ id: 'g0', operations: ['access.grant.issue'], purposes: [], delegable: false });
-    const ok = deriveDelegableSet([issuer, grant({ operations: ['access.grant.read'] })], input);
+    const issuer = grant({
+      id: 'g0',
+      operations: ['access.grant.issue'],
+      purposes: [],
+      delegable: false,
+    });
+    const ok = deriveDelegableSet(
+      [issuer, grant({ operations: ['access.grant.read'] })],
+      input,
+    );
     expect(ok.canIssue).toBe(true);
-    const read = ok.operations.find((o) => o.operationId === 'access.grant.read');
-    expect(read).toMatchObject({ grantId: 'g1', purposes: ['p'], forbiddenPurposes: ['f'] });
-    const nonDelegable = deriveDelegableSet([issuer, grant({ delegable: false, operations: ['access.grant.read'] })], input);
+    const read = ok.operations.find(
+      (o) => o.operationId === 'access.grant.read',
+    );
+    expect(read).toMatchObject({
+      grantId: 'g1',
+      purposes: ['p'],
+      forbiddenPurposes: ['f'],
+    });
+    const nonDelegable = deriveDelegableSet(
+      [issuer, grant({ delegable: false, operations: ['access.grant.read'] })],
+      input,
+    );
     expect(nonDelegable.operations).toEqual([]);
   });
 
@@ -135,14 +162,23 @@ describe('principal-capabilities.helper coverage', () => {
     const tooWide = (src: DelegableOperation, s: GrantShape) =>
       code(() => assertWithinCeiling(set([src]), s));
     const CEIL = ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED;
-    expect(tooWide(source({ mfaCondition: 'REQUIRED' }), shape())).toContain(CEIL);
-    expect(tooWide(source({ forbiddenPurposes: ['f'] }), shape())).toContain(CEIL);
+    expect(tooWide(source({ mfaCondition: 'REQUIRED' }), shape())).toContain(
+      CEIL,
+    );
+    expect(tooWide(source({ forbiddenPurposes: ['f'] }), shape())).toContain(
+      CEIL,
+    );
     expect(tooWide(source({ purposes: ['p'] }), shape())).toContain(CEIL);
-    expect(tooWide(source({ purposes: ['p'] }), shape({ purposes: ['q'] }))).toContain(CEIL);
+    expect(
+      tooWide(source({ purposes: ['p'] }), shape({ purposes: ['q'] })),
+    ).toContain(CEIL);
     const exp = new Date('2026-12-01T00:00:00Z');
     expect(tooWide(source({ effectiveTo: exp }), shape())).toContain(CEIL);
     expect(
-      tooWide(source({ effectiveTo: exp }), shape({ effective_to: new Date('2027-01-01T00:00:00Z') })),
+      tooWide(
+        source({ effectiveTo: exp }),
+        shape({ effective_to: new Date('2027-01-01T00:00:00Z') }),
+      ),
     ).toContain(CEIL);
     expect(
       tooWide(
@@ -167,12 +203,16 @@ describe('principal-capabilities.helper coverage', () => {
     expect(code(() => assertNoDutyConflict(conflicts, ['a'], ['b']))).toContain(
       ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
     );
-    expect(code(() => assertNoDutyConflict(conflicts, ['a', 'b'], ['c']))).toBeNull();
+    expect(
+      code(() => assertNoDutyConflict(conflicts, ['a', 'b'], ['c'])),
+    ).toBeNull();
     expect(code(() => assertNoDutyConflict(conflicts, [], ['a']))).toBeNull();
   });
 
   it('assertCataloguedOperations refuses unknown operation ids', () => {
-    expect(code(() => assertCataloguedOperations(['access.grant.read']))).toBeNull();
+    expect(
+      code(() => assertCataloguedOperations(['access.grant.read'])),
+    ).toBeNull();
     expect(code(() => assertCataloguedOperations(['nope.x']))).toContain(
       ErrorCode.ACCESS_OPERATION_UNKNOWN,
     );

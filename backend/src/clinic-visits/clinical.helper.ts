@@ -20,6 +20,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { decideClinicalProjection } from '../common/graph-clinical-policy-helper';
 import { effectDigest } from '../clinical-effects/clinical-effect.contract';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 import { snapshotOf } from '../clinical-encounters/clinical-encounter-correction.helper';
 import type { ClinicVisitClinicalFields } from './clinic-visit-items.helper';
 import {
@@ -115,20 +116,20 @@ export interface ClinicalReadPurposePort {
 /** Fail closed: no clinical authority or consent source is configured. */
 @Injectable()
 export class UnconfiguredClinicalEncounterCreate implements ClinicalEncounterCreatePort {
-  async hasEncounterCreateAuthority(): Promise<boolean> {
-    return false;
+  hasEncounterCreateAuthority(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 
-  async assentForEncounter(): Promise<boolean> {
-    return false;
+  assentForEncounter(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 }
 
 /** Fail closed: no read purpose is configured, so every read answers 403. */
 @Injectable()
 export class UnconfiguredClinicalReadPurpose implements ClinicalReadPurposePort {
-  async readGrant(): Promise<ClinicalReadGrant | null> {
-    return null;
+  readGrant(): Promise<ClinicalReadGrant | null> {
+    return Promise.resolve(null);
   }
 }
 
@@ -448,7 +449,7 @@ export async function auditClinicalFact(
       resource_type: fact.resourceType,
       resource_id: fact.resourceId,
       school_id: fact.organizationId,
-      changes: fact.changes as Prisma.InputJsonObject,
+      changes: fact.changes,
       status: 'success',
     },
   });
@@ -498,7 +499,7 @@ export function decodeClinicalCursor(raw: string | undefined): string | null {
 function pageArgs(cursorId: string | null) {
   return {
     orderBy: [{ created_at: 'desc' as const }, { id: 'desc' as const }],
-    ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+    ...callerCursorArgs(cursorId),
   };
 }
 
@@ -634,6 +635,7 @@ export async function listClinicalEncounters(
         organization_id: learner.organizationId,
         student_id: learner.learnerId,
         deleted_at: null,
+        restricted_at: null,
       },
       take: limit + 1,
       ...pageArgs(cursorId),

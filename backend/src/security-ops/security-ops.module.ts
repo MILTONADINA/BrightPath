@@ -20,6 +20,23 @@ import {
   PrivacyIncidentProfileGuard,
   SecurityOperationsIncidentsHelper,
 } from './security-operations-incidents.helper';
+import { familyControllersInBuild } from '../common/department-family-release.helper';
+
+/**
+ * Feature 13 FR-003 (LB-06-F15): the security family (BP-DEPT-SECURITY-001) is
+ * absent from FIRST_SCHOOL_PORTAL_V1, so a release-restricted runtime
+ * registers none of these controllers (router 404, no OpenAPI path).
+ */
+export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
+  'BP-DEPT-SECURITY-001',
+  [
+    SecurityOpsController,
+    SecurityOperationsController,
+    SecurityRoundObservationsController,
+    SecurityIncidentRecordsController,
+    FacilityWorkOrdersController,
+  ],
+);
 
 /**
  * SecurityOpsController is registered FIRST so its static `rounds/today` route
@@ -30,13 +47,10 @@ import {
 @Module({
   imports: [PrismaModule],
   // Feature 81: the privacy-incident register is a separate record family
-  // (privacy_incidents*) from the patrol/campus-incident log above.
+  // (privacy_incidents*) from the patrol/campus-incident log above. It is a
+  // platform register, not a department family, so it stays registered.
   controllers: [
-    SecurityOpsController,
-    SecurityOperationsController,
-    SecurityRoundObservationsController,
-    SecurityIncidentRecordsController,
-    FacilityWorkOrdersController,
+    ...SECURITY_OPS_CONTROLLERS,
     SecurityOperationsIncidentsController,
   ],
   providers: [

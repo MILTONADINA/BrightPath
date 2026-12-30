@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,9 +15,17 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
+const linksFx = vi.hoisted(() => ({
+  read: vi.fn(),
+  deleteMutate: vi.fn(),
+  data: [] as Array<Record<string, unknown>>,
+}));
 vi.mock('@/hooks/useParentStudentLinks', () => ({
-  useParentStudentLinks: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useDeleteParentStudentLink: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useParentStudentLinks: (userId: string) => {
+    linksFx.read(userId);
+    return { data: linksFx.data, isLoading: false, error: null };
+  },
+  useDeleteParentStudentLink: () => ({ mutate: linksFx.deleteMutate, isPending: false }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -61,8 +69,31 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ParentStudentLinksPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ParentStudentLinksPage />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    linksFx.read.mockClear();
+    linksFx.deleteMutate.mockClear();
+    linksFx.data = [];
+  });
+
+  it('reads the signed-in parent\'s links and shows the No linked students empty state', () => {
+    wrap(<ParentStudentLinksPage />);
+    expect(linksFx.read).toHaveBeenCalledWith('u1');
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'Linked Students');
+    expect(screen.getByText('0 linked students')).toBeInTheDocument();
+    expect(screen.getByText('No linked students')).toBeInTheDocument();
+    expect(screen.queryByTestId('table')).toBeNull();
+  });
+
+  it('lists a linked student with name, admission number and permission counts, deleting nothing on render', () => {
+    linksFx.data = [{
+      id: 'link-1', relationship: 'mother', is_primary: true, can_view_grades: true,
+      can_view_fees: false, can_make_payments: true,
+      students: { first_name: 'Amina', last_name: 'Otieno', admission_number: 'ADM-9' },
+    }];
+    wrap(<ParentStudentLinksPage />);
+    expect(screen.getByText('Amina Otieno (ADM-9)')).toBeInTheDocument();
+    expect(screen.getByText('1 linked students')).toBeInTheDocument();
+    expect(screen.getByText('Can Pay').closest('[data-testid="card"]')).toHaveTextContent(/^Can Pay1$/);
+    expect(linksFx.deleteMutate).not.toHaveBeenCalled();
   });
 });

@@ -69,11 +69,6 @@ const defaultProps = {
 };
 
 describe('ComposeMessageForm', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ComposeMessageForm {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows the Compose Message title', () => {
     const { getByText } = wrap(<ComposeMessageForm {...defaultProps} />);
     expect(getByText('Compose Message')).toBeTruthy();

@@ -6,11 +6,17 @@ import { ApiProperty } from '@nestjs/swagger';
  * must hold an ICT grant for the ticket's leaf school; the server checks it.
  */
 export class IctSupportAssignTicketDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id for this assignment' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id for this assignment',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'Technician to assign (user id)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Technician to assign (user id)',
+  })
   @IsUUID()
   assignee_id!: string;
 

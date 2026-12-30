@@ -9,12 +9,19 @@ import {
   Length,
   Matches,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import {
   FINANCE_CURRENCY_PATTERN,
   FINANCE_EXACT_MONEY_PATTERN,
 } from '../finance-collection-intent.helper';
+import {
+  LIST_CURSOR_ID_DTO_PATTERN,
+  LIST_CURSOR_MAX_LENGTH,
+  LIST_CURSOR_QUERY_DESCRIPTION,
+  LIST_CURSOR_RESPONSE_DESCRIPTION,
+} from '../../common/bound-list-cursor.helper';
 
 export const FINANCE_FEE_ITEM_DUE_RULES = [
   'day_of_month',
@@ -65,7 +72,10 @@ export class FinanceFeeItemTermsDto {
 
 /** Create the first version of one fee item under an exact scope. */
 export class FinanceFeeItemCreateDto extends FinanceFeeItemTermsDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (ZERO_OR_ONE)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (ZERO_OR_ONE)',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -101,11 +111,18 @@ export class FinanceFeeItemCreateDto extends FinanceFeeItemTermsDto {
 
 /** Supersede the current version: compare-and-set on `expected_version`. */
 export class FinanceFeeItemSupersedeDto extends FinanceFeeItemTermsDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (ZERO_OR_ONE)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (ZERO_OR_ONE)',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the caller last read' })
+  @ApiProperty({
+    maximum: 2147483647,
+    minimum: 1,
+    description: 'Version the caller last read',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -152,9 +169,14 @@ export class FinanceFeeItemListQueryDto {
   @IsIn(FINANCE_FEE_ITEM_STATUSES)
   status?: FinanceFeeItemStatus;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Opaque cursor (last id)' })
+  @ApiPropertyOptional({
+    description: LIST_CURSOR_QUERY_DESCRIPTION,
+    maxLength: LIST_CURSOR_MAX_LENGTH,
+  })
   @IsOptional()
-  @IsUUID()
+  @IsString()
+  @MaxLength(LIST_CURSOR_MAX_LENGTH)
+  @Matches(LIST_CURSOR_ID_DTO_PATTERN)
   cursor?: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 50 })
@@ -191,7 +213,11 @@ export class FinanceFeeItemResponseDto {
 export class FinanceFeeItemPageDto {
   @ApiProperty({ type: [FinanceFeeItemResponseDto] })
   data!: FinanceFeeItemResponseDto[];
-  @ApiProperty({ format: 'uuid', nullable: true, type: String })
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: LIST_CURSOR_RESPONSE_DESCRIPTION,
+  })
   next_cursor!: string | null;
   @ApiProperty({ description: 'True when no further page exists' })
   complete!: boolean;

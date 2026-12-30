@@ -38,9 +38,9 @@ abstract class AssignedStudentIdentityDto
 
   AssignedStudentIdentityDto._();
 
-  factory AssignedStudentIdentityDto([
-    void updates(AssignedStudentIdentityDtoBuilder b),
-  ]) = _$AssignedStudentIdentityDto;
+  factory AssignedStudentIdentityDto(
+          [void updates(AssignedStudentIdentityDtoBuilder b)]) =
+      _$AssignedStudentIdentityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignedStudentIdentityDtoBuilder b) => b;
@@ -55,7 +55,7 @@ class _$AssignedStudentIdentityDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssignedStudentIdentityDto,
-    _$AssignedStudentIdentityDto,
+    _$AssignedStudentIdentityDto
   ];
 
   @override
@@ -93,9 +93,8 @@ class _$AssignedStudentIdentityDtoSerializer
         ? null
         : serializers.serialize(
             object.profiles,
-            specifiedType: const FullType.nullable(
-              AssignedStudentIdentityDtoProfiles,
-            ),
+            specifiedType:
+                const FullType.nullable(AssignedStudentIdentityDtoProfiles),
           );
   }
 
@@ -105,11 +104,9 @@ class _$AssignedStudentIdentityDtoSerializer
     AssignedStudentIdentityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,9 +153,8 @@ class _$AssignedStudentIdentityDtoSerializer
         case r'profiles':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AssignedStudentIdentityDtoProfiles,
-            ),
+            specifiedType:
+                const FullType.nullable(AssignedStudentIdentityDtoProfiles),
           ) as AssignedStudentIdentityDtoProfiles?;
           if (valueDes == null) continue;
           result.profiles.replace(valueDes);

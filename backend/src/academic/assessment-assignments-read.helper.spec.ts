@@ -6,6 +6,7 @@ import {
 import * as structure from './academic-structure.helper';
 import * as persistence from './assessment-definition-persistence.helper';
 import * as readActor from './assessment-read-actor.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 jest.mock('./assessment-definition-persistence.helper', () => ({
   assertSchoolInTenant: jest.fn().mockResolvedValue(undefined),
@@ -45,10 +46,13 @@ describe('assessment-assignments-read.helper', () => {
   };
   beforeEach(() => {
     jest.clearAllMocks();
-    prisma = {
-      class_subjects: { findMany: jest.fn() },
-      terms: { findMany: jest.fn(), findFirst: jest.fn() },
-    };
+    prisma = staffedAt(
+      {
+        class_subjects: { findMany: jest.fn() },
+        terms: { findMany: jest.fn(), findFirst: jest.fn() },
+      },
+      'org-1',
+    );
   });
 
   describe('listMyAssignments', () => {
@@ -88,6 +92,7 @@ describe('assessment-assignments-read.helper', () => {
       expect(prisma.terms.findMany.mock.calls[0][0].where).toEqual({
         tenant_id: 'tenant-1',
         academic_year_id: { in: ['ay-1'] },
+        retired_at: null,
       });
       expect(out.has_more).toBe(true);
       expect(out.next_cursor).toBe('cs-1');
@@ -145,7 +150,13 @@ describe('assessment-assignments-read.helper', () => {
         false,
       );
       await expect(
-        listAssignmentHolders(prisma as never, query as never, undefined, 'tenant-1', actor),
+        listAssignmentHolders(
+          prisma as never,
+          query as never,
+          undefined,
+          'tenant-1',
+          actor,
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(structure.hasLiveSubjectCohortAssignment).toHaveBeenCalledWith(
         prisma,
@@ -163,7 +174,13 @@ describe('assessment-assignments-read.helper', () => {
       (readActor.isSchoolWideReader as jest.Mock).mockReturnValue(true);
       prisma.terms.findFirst.mockResolvedValue(null);
       await expect(
-        listAssignmentHolders(prisma as never, query as never, undefined, 'tenant-1', actor),
+        listAssignmentHolders(
+          prisma as never,
+          query as never,
+          undefined,
+          'tenant-1',
+          actor,
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.terms.findFirst).toHaveBeenCalledWith({
         where: { id: 'p-1', tenant_id: 'tenant-1' },
@@ -178,9 +195,21 @@ describe('assessment-assignments-read.helper', () => {
       );
       prisma.terms.findFirst.mockResolvedValue({ academic_year_id: 'ay-1' });
       prisma.class_subjects.findMany.mockResolvedValue([
-        { id: 'a', teacher_id: 't1', users: { first_name: 'Ann', last_name: 'Lee', preferred_name: null } },
+        {
+          id: 'a',
+          teacher_id: 't1',
+          users: { first_name: 'Ann', last_name: 'Lee', preferred_name: null },
+        },
         { id: 'b', teacher_id: 't1', users: null },
-        { id: 'c', teacher_id: 't2', users: { first_name: 'Bo', last_name: 'X', preferred_name: ' Bobby ' } },
+        {
+          id: 'c',
+          teacher_id: 't2',
+          users: {
+            first_name: 'Bo',
+            last_name: 'X',
+            preferred_name: ' Bobby ',
+          },
+        },
         { id: 'd', teacher_id: 't3', users: null },
         { id: 'e', teacher_id: null, users: null },
       ]);

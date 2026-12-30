@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every identity component, page and API source and asserts each uses MUI only, no provider SDK and no browser storage.
 /**
  * FR-007 (BP-GLOBAL-AC-008, BP-GLOBAL-AC-009): every feature-21 portal screen
  * is MUI-only and WCAG 2.2 AA in each state, keyboard-complete, with live

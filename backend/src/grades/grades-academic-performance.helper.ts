@@ -9,9 +9,11 @@ import {
   learnerGradeVisibilityWhere,
 } from './grades-learner-visibility.helper';
 import { resolveProfileTenantId } from './grades-current-student.helper';
+import {
+  resolveSchoolPassMark,
+  type SchoolPassMark,
+} from '../assessments/assessment-pass-threshold.helper';
 import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
-
-const PASS_MARK = 50;
 
 /**
  * Per-term subject performance summary. Staff reads carry the caller's school
@@ -60,10 +62,29 @@ export async function subjectPerformance(
     _avg: { percentage: true },
   });
   const average = round2(Number(agg._avg.percentage ?? 0) || 0);
-  const passedSubjects = bySubject.filter(
-    (s) => (Number(s._avg.percentage ?? 0) || 0) >= PASS_MARK,
-  ).length;
-  const ranges = await loadGradeRanges(prisma, tenantId);
+  // The pass mark of THIS learner's school (default+active grading system),
+  // never a private 50 and never a sibling school's (ADR-006, one school per
+  // leaf): with none configured, or the learner not found in the tenant, no
+  // passed-subject count is claimed.
+  const learner = await prisma.students.findFirst({
+    where: { id: studentId, tenant_id: tenantId },
+    select: { organization_id: true },
+  });
+  const passMark: SchoolPassMark = learner
+    ? await resolveSchoolPassMark(prisma, tenantId, learner.organization_id)
+    : { configured: false };
+  const passedSubjects = passMark.configured
+    ? bySubject.filter(
+        (s) => (Number(s._avg.percentage ?? 0) || 0) >= passMark.percent,
+      ).length
+    : null;
+  // The learner's own school scale (ADR-006 / CTO-GRADE-SCALE-SCOPE-001); a
+  // learner not found here has no school, so only tenant-wide systems apply.
+  const ranges = await loadGradeRanges(
+    prisma,
+    tenantId,
+    learner?.organization_id ?? null,
+  );
   // Distinct class sections for this student over the FULL set → peer cohort.
   const sections = await prisma.grades.groupBy({
     by: ['class_section_id'],
@@ -92,6 +113,7 @@ export async function subjectPerformance(
     averageGrade: calculateLetterGrade(average, ranges),
     totalSubjects: bySubject.length,
     passedSubjects,
+    passMarkConfigured: passMark.configured,
     classAverage,
   };
 }

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,11 +13,19 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const feed = vi.hoisted(() => ({
+  result: { data: null as unknown, isLoading: true, error: null as Error | null },
+  args: vi.fn(),
+  refetch: vi.fn(),
+}));
 vi.mock('@/hooks/useActivityFeed', () => ({
-  useActivityPage: () => ({ data: null, isLoading: true, error: null, refetch: vi.fn() }),
+  useActivityPage: (params: unknown) => {
+    feed.args(params);
+    return { ...feed.result, refetch: feed.refetch };
+  },
   getActivityIcon: vi.fn(),
   getActivityColor: vi.fn(),
-  formatActivityDescription: vi.fn()
+  formatActivityDescription: (activity: { action: string }) => `did ${activity.action}`,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -56,9 +64,51 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const page = (data: unknown[]) => ({ data, meta: { total: data.length, limit: 50, offset: 0, hasMore: false, categories: [] } });
+
 describe('ActivityFeed', () => {
-  it('renders ActivityFeed without crashing', () => {
-    const { container } = wrap(<ActivityFeed />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    feed.args.mockClear();
+    feed.refetch.mockClear();
+    feed.result = { data: null, isLoading: true, error: null };
+  });
+
+  it('requests the first 50 activities in all categories and disables Refresh while loading', () => {
+    wrap(<ActivityFeed />);
+    expect(feed.args).toHaveBeenCalledWith({ limit: 50, category: '' });
+    expect(screen.getByText('Recent Activity')).toBeInTheDocument();
+    expect(screen.getByLabelText('Refresh')).toHaveAttribute('disabled');
+    expect(screen.queryByText('No recent activity')).not.toBeInTheDocument();
+  });
+
+  it('shows "No recent activity" for an empty page and Refresh refetches', () => {
+    feed.result = { data: page([]), isLoading: false, error: null };
+    wrap(<ActivityFeed />);
+    expect(screen.getByText('No recent activity')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Refresh'));
+    expect(feed.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders each activity with the actor initials, a title-cased type and its description', () => {
+    feed.result = {
+      data: page([{
+        id: 'act-1', type: 'grade_updated', action: 'update', entity_type: 'grade', entity_id: 'g1',
+        metadata: null, created_at: '2026-12-01T10:00:00Z', profiles: { full_name: 'Jane Wanjiru', avatar_url: null },
+      }]),
+      isLoading: false,
+      error: null,
+    };
+    wrap(<ActivityFeed />);
+    expect(screen.getByText('JW')).toBeInTheDocument();
+    expect(screen.getByText('Grade Updated')).toBeInTheDocument();
+    expect(screen.getByText('did update')).toBeInTheDocument();
+    expect(screen.queryByText('No recent activity')).not.toBeInTheDocument();
+  });
+
+  it('shows the feed outage instead of an empty feed when the read fails', () => {
+    feed.result = { data: null, isLoading: false, error: new Error('feed offline') };
+    wrap(<ActivityFeed />);
+    expect(screen.getByText('Activity feed unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No recent activity')).not.toBeInTheDocument();
   });
 });

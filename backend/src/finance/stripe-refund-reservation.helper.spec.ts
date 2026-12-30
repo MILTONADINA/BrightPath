@@ -351,6 +351,13 @@ describe('Stripe refund durable reservation [PENDING MIGRATION — NOT DEPLOYED:
     ).resolves.toMatchObject({ replayResult: result });
     expect(tx.idempotency_keys.findMany).not.toHaveBeenCalled();
     expect(tx.idempotency_keys.create).not.toHaveBeenCalled();
+    // The prior reservation is read only inside the caller's tenant.
+    expect(tx.idempotency_keys.findUnique).toHaveBeenCalledWith({
+      where: {
+        key: `finance:stripe-refund:${TENANT}:${PAYMENT}:${OPERATION}`,
+        tenant_id: TENANT,
+      },
+    });
   });
 
   it('persists the provider decision on the pre-existing reservation', async () => {

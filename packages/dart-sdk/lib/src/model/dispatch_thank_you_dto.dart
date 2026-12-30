@@ -37,7 +37,7 @@ class _$DispatchThankYouDtoSerializer
   @override
   final Iterable<Type> types = const [
     DispatchThankYouDto,
-    _$DispatchThankYouDto,
+    _$DispatchThankYouDto
   ];
 
   @override
@@ -61,11 +61,9 @@ class _$DispatchThankYouDtoSerializer
     DispatchThankYouDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

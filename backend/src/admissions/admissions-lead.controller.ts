@@ -36,6 +36,11 @@ import {
   AdmissionsLeadFollowUpDto,
   AdmissionsLeadListQueryDto,
 } from './dto/admissions-lead-staff.dto';
+import {
+  ApiLeadConversionCreated,
+  ApiLeadFollowUpCreated,
+  ApiLeadInboxOk,
+} from './admissions-lead-docs.helper';
 
 /**
  * Staff-side lead routes (FR-013, FR-014, FR-015). The release guard denies every
@@ -59,7 +64,7 @@ export class AdmissionsLeadController {
   @ApiOperation({
     summary: 'List the school lead inbox (keyset, limit <= 100)',
   })
-  @ApiResponse({ status: 200, description: 'One page of leads' })
+  @ApiLeadInboxOk()
   @ApiResponse({ status: 400, description: 'Invalid pagination cursor' })
   @ApiResponse({
     status: 404,
@@ -81,7 +86,7 @@ export class AdmissionsLeadController {
     summary: 'Record one contact attempt and its truthful disposition',
   })
   @ApiParam({ name: 'id', description: 'Lead id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Follow-up recorded' })
+  @ApiLeadFollowUpCreated()
   @ApiResponse({
     status: 404,
     description:
@@ -116,7 +121,7 @@ export class AdmissionsLeadController {
     summary: 'Convert one approved lead into one application lineage (DRAFT)',
   })
   @ApiParam({ name: 'id', description: 'Lead id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Conversion (or the same lineage)' })
+  @ApiLeadConversionCreated()
   @ApiResponse({
     status: 404,
     description:

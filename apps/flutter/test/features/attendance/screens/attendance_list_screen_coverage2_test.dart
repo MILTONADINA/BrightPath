@@ -27,7 +27,7 @@
 
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // flutter_riverpod 3.x does not re-export the `Override` type from its main
 // barrel; it lives in the `misc.dart` sub-library. Import it so the helper
@@ -42,12 +42,12 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
-import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/screens/attendance_list_screen.dart';
 import 'package:brightpath/features/attendance/screens/attendance_master_detail_view.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
+import '../../../helpers/isolated_sync_queue.dart';
 
 // ---------------------------------------------------------------------------
 // Fake ApiClient: returns a canned Response whose `.data` is supplied per-test.
@@ -145,7 +145,7 @@ List<Override> _baseOverrides(ApiClient client) {
     studentsDaoProvider.overrideWithValue(db.studentsDao),
     attendanceDaoProvider.overrideWithValue(db.attendanceDao),
     syncQueueProvider.overrideWithValue(
-      SyncQueueManager(storage: FakeSecureStorage()),
+      isolatedSyncQueue(storage: FakeSecureStorage()),
     ),
     authProvider.overrideWith(_FakeAuth.new),
     isOnlineProvider.overrideWithValue(true),

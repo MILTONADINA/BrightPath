@@ -49,9 +49,9 @@ abstract class UpsertSubscriptionPlanDto
 
   UpsertSubscriptionPlanDto._();
 
-  factory UpsertSubscriptionPlanDto([
-    void updates(UpsertSubscriptionPlanDtoBuilder b),
-  ]) = _$UpsertSubscriptionPlanDto;
+  factory UpsertSubscriptionPlanDto(
+          [void updates(UpsertSubscriptionPlanDtoBuilder b)]) =
+      _$UpsertSubscriptionPlanDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpsertSubscriptionPlanDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$UpsertSubscriptionPlanDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpsertSubscriptionPlanDto,
-    _$UpsertSubscriptionPlanDto,
+    _$UpsertSubscriptionPlanDto
   ];
 
   @override
@@ -114,7 +114,7 @@ class _$UpsertSubscriptionPlanDtoSerializer
         object.features,
         specifiedType: const FullType(BuiltMap, [
           FullType(String),
-          FullType(UpsertSubscriptionPlanDtoFeaturesValue),
+          FullType(UpsertSubscriptionPlanDtoFeaturesValue)
         ]),
       );
     }
@@ -126,11 +126,9 @@ class _$UpsertSubscriptionPlanDtoSerializer
     UpsertSubscriptionPlanDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -185,7 +183,7 @@ class _$UpsertSubscriptionPlanDtoSerializer
             value,
             specifiedType: const FullType(BuiltMap, [
               FullType(String),
-              FullType(UpsertSubscriptionPlanDtoFeaturesValue),
+              FullType(UpsertSubscriptionPlanDtoFeaturesValue)
             ]),
           ) as BuiltMap<String, UpsertSubscriptionPlanDtoFeaturesValue>;
           result.features.replace(valueDes);

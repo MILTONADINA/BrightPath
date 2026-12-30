@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Walks every portal production source and asserts none makes a direct supabase.auth credential or session call.
 /**
  * BPA-AUTH-CEREMONIES — FR-002 (BP-IDENTITY-PASSWORD-001), FR-011, ADR-005,
  * CLAUDE.md rule 3: the portal never runs a provider credential ceremony from

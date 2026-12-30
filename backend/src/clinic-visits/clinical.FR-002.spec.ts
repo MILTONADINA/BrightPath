@@ -202,6 +202,7 @@ describe('FR-002 clinical encounter create (BP-HEALTH-ENCOUNTER-001)', () => {
         tenant_id: TENANT,
         organization_id: SCHOOL_A,
         student_id: LEARNER,
+        restricted_at: null,
       },
     });
   });

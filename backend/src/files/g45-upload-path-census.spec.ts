@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every backend controller to discover upload-lifecycle routes and asserts each is refused in the release profile.
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
 import 'reflect-metadata';

@@ -27,9 +27,9 @@ abstract class AdvancedOverviewScopeDto
 
   AdvancedOverviewScopeDto._();
 
-  factory AdvancedOverviewScopeDto([
-    void updates(AdvancedOverviewScopeDtoBuilder b),
-  ]) = _$AdvancedOverviewScopeDto;
+  factory AdvancedOverviewScopeDto(
+          [void updates(AdvancedOverviewScopeDtoBuilder b)]) =
+      _$AdvancedOverviewScopeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdvancedOverviewScopeDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$AdvancedOverviewScopeDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdvancedOverviewScopeDto,
-    _$AdvancedOverviewScopeDto,
+    _$AdvancedOverviewScopeDto
   ];
 
   @override
@@ -75,11 +75,9 @@ class _$AdvancedOverviewScopeDtoSerializer
     AdvancedOverviewScopeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

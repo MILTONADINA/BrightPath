@@ -136,11 +136,6 @@ describe('HouseholdManagement', () => {
     expect(screen.queryByText('Failed to load households')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<HouseholdManagement />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Household Management heading', () => {
     wrap(<HouseholdManagement />);
     expect(screen.getByText('Household Management')).toBeInTheDocument();

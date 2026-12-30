@@ -10,7 +10,10 @@ import {
   FILES_RECORD_RESOLVERS,
   PROXY_ONLY_READ_MODE_POLICY,
 } from './files-use-policy';
-import { FILES_READ_STORAGE, SupabaseFileReadStorage } from './files-read-storage.adapter';
+import {
+  FILES_READ_STORAGE,
+  SupabaseFileReadStorage,
+} from './files-read-storage.adapter';
 import { FilesUseProfileGuard } from './files-use-profile.guard';
 import { FilesAttachService } from './files-attach.service';
 import { FilesReadService } from './files-read.service';
@@ -33,7 +36,10 @@ import { FilesCleanupController } from './files-cleanup.controller';
 @Module({
   controllers: [FilesUsageController, FilesCleanupController],
   providers: [
-    { provide: FILES_USE_OPERATION_PROFILE, useValue: FILES_USE_PROFILE_OWNER_FILE_001 },
+    {
+      provide: FILES_USE_OPERATION_PROFILE,
+      useValue: FILES_USE_PROFILE_OWNER_FILE_001,
+    },
     { provide: FILES_USE_GRANT_SOURCE, useValue: DENY_ALL_FILES_USE_GRANTS },
     { provide: FILES_RECORD_RESOLVERS, useValue: [] },
     { provide: FILES_READ_MODE_POLICY, useValue: PROXY_ONLY_READ_MODE_POLICY },

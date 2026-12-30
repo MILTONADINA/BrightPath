@@ -22,9 +22,9 @@ abstract class DecideGradeRevisionDto
 
   DecideGradeRevisionDto._();
 
-  factory DecideGradeRevisionDto([
-    void updates(DecideGradeRevisionDtoBuilder b),
-  ]) = _$DecideGradeRevisionDto;
+  factory DecideGradeRevisionDto(
+          [void updates(DecideGradeRevisionDtoBuilder b)]) =
+      _$DecideGradeRevisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DecideGradeRevisionDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$DecideGradeRevisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     DecideGradeRevisionDto,
-    _$DecideGradeRevisionDto,
+    _$DecideGradeRevisionDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$DecideGradeRevisionDtoSerializer
     DecideGradeRevisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

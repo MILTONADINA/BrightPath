@@ -20,10 +20,8 @@ part 'finance_message_templates_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class FinanceMessageTemplatesControllerList200Response
     implements
-        Built<
-          FinanceMessageTemplatesControllerList200Response,
-          FinanceMessageTemplatesControllerList200ResponseBuilder
-        > {
+        Built<FinanceMessageTemplatesControllerList200Response,
+            FinanceMessageTemplatesControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class FinanceMessageTemplatesControllerList200Response
 
   FinanceMessageTemplatesControllerList200Response._();
 
-  factory FinanceMessageTemplatesControllerList200Response([
-    void updates(FinanceMessageTemplatesControllerList200ResponseBuilder b),
-  ]) = _$FinanceMessageTemplatesControllerList200Response;
+  factory FinanceMessageTemplatesControllerList200Response(
+          [void updates(
+              FinanceMessageTemplatesControllerList200ResponseBuilder b)]) =
+      _$FinanceMessageTemplatesControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceMessageTemplatesControllerList200ResponseBuilder b,
-  ) => b;
+          FinanceMessageTemplatesControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceMessageTemplatesControllerList200Response>
-  get serializer =>
-      _$FinanceMessageTemplatesControllerList200ResponseSerializer();
+      get serializer =>
+          _$FinanceMessageTemplatesControllerList200ResponseSerializer();
 }
 
 class _$FinanceMessageTemplatesControllerList200ResponseSerializer
@@ -59,7 +58,7 @@ class _$FinanceMessageTemplatesControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceMessageTemplatesControllerList200Response,
-    _$FinanceMessageTemplatesControllerList200Response,
+    _$FinanceMessageTemplatesControllerList200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$FinanceMessageTemplatesControllerList200ResponseSerializer
     FinanceMessageTemplatesControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

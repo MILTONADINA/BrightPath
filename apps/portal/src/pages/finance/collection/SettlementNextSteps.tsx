@@ -8,7 +8,7 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import { Link as RouterLink } from 'react-router-dom';
-import { TARGET_SX } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { allocationPath, reversalPath } from './settlement-paths';
 
 export function SettlementNextSteps({

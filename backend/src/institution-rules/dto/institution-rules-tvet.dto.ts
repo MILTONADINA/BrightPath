@@ -37,7 +37,8 @@ export class InstitutionRulesCompetencyDto {
 
   @ApiProperty({
     enum: COMPETENCY_STATUSES,
-    description: 'A retired competency stays on old assessments; new ones cannot use it.',
+    description:
+      'A retired competency stays on old assessments; new ones cannot use it.',
   })
   @IsIn(COMPETENCY_STATUSES)
   status!: (typeof COMPETENCY_STATUSES)[number];
@@ -161,7 +162,10 @@ export class InstitutionRulesCertificationVersionDto extends InstitutionRulesVer
   @IsUUID()
   accreditor_vocabulary_version_id?: string;
 
-  @ApiPropertyOptional({ type: InstitutionRulesCompositionRuleDto, nullable: true })
+  @ApiPropertyOptional({
+    type: InstitutionRulesCompositionRuleDto,
+    nullable: true,
+  })
   @IsOptional()
   @ValidateNested()
   @Type(() => InstitutionRulesCompositionRuleDto)

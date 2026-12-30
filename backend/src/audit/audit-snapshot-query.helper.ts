@@ -31,13 +31,14 @@ const FILTER_KEYS: (keyof AuditSearchFilters)[] = [
 ];
 
 /** Canonical filters: only known keys, undefined dropped. */
-export function canonicalFilters(input: AuditSearchFilters): AuditSearchFilters {
+export function canonicalFilters(input: unknown): AuditSearchFilters {
   const out: Record<string, string> = {};
+  if (input === null || typeof input !== 'object') return out;
   for (const key of FILTER_KEYS) {
-    const value = input[key];
+    const value = (input as Record<string, unknown>)[key];
     if (typeof value === 'string' && value.length > 0) out[key] = value;
   }
-  return out as AuditSearchFilters;
+  return out;
 }
 
 /** Scope digest: who may see which slice. A change means a typed restart. */
@@ -73,8 +74,19 @@ export function snapshotRequestDigest(
 export function intentReused(): ConflictException {
   return new ConflictException({
     code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
-    message: 'This intent_id was already used for a different snapshot request.',
+    message:
+      'This intent_id was already used for a different snapshot request.',
   });
+}
+
+/**
+ * A create that hits @@unique(principal_id, intent_id) means the intent was
+ * already spent under another scope (the scoped prior lookup cannot see that
+ * row). It is the same intent-reuse outcome, never a raw unique violation.
+ */
+export function rethrowIntentReused(err: unknown): never {
+  if ((err as { code?: string } | null)?.code === 'P2002') throw intentReused();
+  throw err;
 }
 
 export function snapshotNotFound(): DomainException {

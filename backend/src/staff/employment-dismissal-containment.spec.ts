@@ -113,7 +113,8 @@ describe('FR-007 dismissal is not an exit this build admits', () => {
     const prisma: any = {
       $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
     };
-    const service = new EmploymentTransitionService(prisma);
+    const fence = { fromTransition: jest.fn().mockResolvedValue(null) };
+    const service = new EmploymentTransitionService(prisma, fence);
 
     await expect(
       service.record(STAFF, TENANT, TENANT_SCOPE, dismissalDto(), 'actor-1'),
@@ -123,5 +124,7 @@ describe('FR-007 dismissal is not an exit this build admits', () => {
     expect(tx.employment_transitions.create).not.toHaveBeenCalled();
     expect(tx.staff.updateMany).not.toHaveBeenCalled();
     expect(tx.audit_logs.create).not.toHaveBeenCalled();
+    // A refused exit never reaches the access fence (FR-008).
+    expect(fence.fromTransition).not.toHaveBeenCalled();
   });
 });

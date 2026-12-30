@@ -1,9 +1,12 @@
+import { releaseAuthorityUnavailable } from '../common/guards/release-admission.guard';
 import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { PendingMigrationException } from '../common/pending-schema.helper';
 import { Prisma } from '@prisma/client';
+import { ACCOUNT_PROBE_EMAIL } from './bff-account-probe.helper';
+import { BffRefreshReuseException } from './bff-refresh-family.helper';
 import {
   BffSessionLifecycle,
   type BffLifetimePolicy,
@@ -32,6 +35,7 @@ describe('BFF private password/refresh/logout orchestration', () => {
   const db = { $queryRaw: jest.fn() };
   const store = {
     beginLogin: jest.fn(),
+    probeAvailable: jest.fn(),
     create: jest.fn(),
     load: jest.fn(),
     claimRefresh: jest.fn(),
@@ -57,6 +61,7 @@ describe('BFF private password/refresh/logout orchestration', () => {
     jest.resetAllMocks();
     db.$queryRaw.mockResolvedValue([{ id: userId }]);
     store.beginLogin.mockResolvedValue('login-attempt');
+    store.probeAvailable.mockResolvedValue(undefined);
     store.create.mockResolvedValue({ handle: 'new-handle', binding });
     store.load.mockResolvedValue(material());
     store.claimRefresh.mockResolvedValue({
@@ -126,6 +131,9 @@ describe('BFF private password/refresh/logout orchestration', () => {
     'refuses absent/ambiguous identity without exposing lookup %#',
     async ({ rows }) => {
       db.$queryRaw.mockResolvedValue(rows);
+      provider.password.mockRejectedValue(
+        new UnauthorizedException('Authentication failed'),
+      );
       await expect(
         lifecycle.passwordLogin('user@example.test', 'password'),
       ).rejects.toMatchObject({
@@ -133,7 +141,23 @@ describe('BFF private password/refresh/logout orchestration', () => {
         message: 'Authentication failed',
       });
       expect(store.beginLogin).not.toHaveBeenCalled();
-      expect(provider.password).not.toHaveBeenCalled();
+      // INV-SEC-082 / review F2: the same dependency calls as a known
+      // address make, against one fixed reserved address, never this one.
+      expect(store.probeAvailable).toHaveBeenCalledTimes(1);
+      expect(provider.password).toHaveBeenCalledTimes(1);
+      expect(provider.password).toHaveBeenCalledWith(
+        ACCOUNT_PROBE_EMAIL,
+        expect.any(String),
+        { identifier: 'user@example.test' },
+      );
+      expect(
+        JSON.stringify(
+          provider.password.mock.calls.map(([email, password]) => ({
+            email,
+            password,
+          })),
+        ),
+      ).not.toContain('user@example.test');
     },
   );
 
@@ -143,7 +167,7 @@ describe('BFF private password/refresh/logout orchestration', () => {
       lifecycle.passwordLogin('user@example.test', 'password'),
     ).rejects.toMatchObject({
       status: 503,
-      message: 'Authentication is unavailable',
+      message: releaseAuthorityUnavailable().message,
     });
     expect(provider.password).not.toHaveBeenCalled();
   });
@@ -234,7 +258,10 @@ describe('BFF private password/refresh/logout orchestration', () => {
     expect(store.claimRefresh.mock.invocationCallOrder[0]).toBeLessThan(
       provider.refresh.mock.invocationCallOrder[0],
     );
-    expect(provider.refresh).toHaveBeenCalledWith('old-refresh');
+    expect(provider.refresh).toHaveBeenCalledWith(
+      'old-refresh',
+      '20000000-0000-4000-8000-000000000001',
+    );
     expect(strategy.validateProviderAccessToken).toHaveBeenCalledTimes(1);
     expect(strategy.validateProviderAccessToken).toHaveBeenCalledWith(
       'new-access',
@@ -261,6 +288,17 @@ describe('BFF private password/refresh/logout orchestration', () => {
       new Date(now + 2000),
     );
     expect(store.finishRefresh.mock.calls[0][2]).toEqual(new Date(now + 2500));
+  });
+
+  it('SEC-061 clears cookies when claimRefresh refuses an already-revoked family', async () => {
+    store.claimRefresh.mockRejectedValue(new BffRefreshReuseException());
+    const onEnded = jest.fn();
+    await expect(
+      lifecycle.refresh('old-handle', onEnded),
+    ).rejects.toMatchObject({ status: 401 });
+    expect(onEnded).toHaveBeenCalledTimes(1);
+    expect(provider.refresh).not.toHaveBeenCalled();
+    expect(store.revoke).not.toHaveBeenCalled();
   });
 
   it('does not exchange credentials after a losing refresh claim', async () => {
@@ -379,42 +417,41 @@ describe('BFF private password/refresh/logout orchestration', () => {
     );
   });
 
-  it('passwordLogin propagates PendingMigrationException from store.beginLogin without calling provider', async () => {
-    store.beginLogin.mockRejectedValue(
-      new PendingMigrationException(
-        'Web session storage',
-        '20260906020000_durable_bff_sessions.sql',
-      ),
+  /** The pending-schema 503 names a migration; callers get the registered one. */
+  async function expectRegisteredRefusal(outcome: Promise<unknown>) {
+    const error: unknown = await outcome.then(
+      () => undefined,
+      (thrown: unknown) => thrown,
     );
-    await expect(
+    expect(error).toBeInstanceOf(ServiceUnavailableException);
+    expect(error).not.toBeInstanceOf(PendingMigrationException);
+    expect(
+      JSON.stringify((error as ServiceUnavailableException).getResponse()),
+    ).toBe(JSON.stringify(releaseAuthorityUnavailable().getResponse()));
+  }
+  const pending = () =>
+    new PendingMigrationException(
+      'Web session storage',
+      '20260906020000_durable_bff_sessions.sql',
+    );
+
+  it('passwordLogin answers the registered refusal, not the pending-migration 503, without calling provider', async () => {
+    store.beginLogin.mockRejectedValue(pending());
+    await expectRegisteredRefusal(
       lifecycle.passwordLogin('user@example.test', 'password'),
-    ).rejects.toBeInstanceOf(PendingMigrationException);
+    );
     expect(provider.password).not.toHaveBeenCalled();
   });
 
-  it('refresh propagates PendingMigrationException from store.load without calling provider.refresh', async () => {
-    store.load.mockRejectedValue(
-      new PendingMigrationException(
-        'Web session storage',
-        '20260906020000_durable_bff_sessions.sql',
-      ),
-    );
-    await expect(lifecycle.refresh('old-handle')).rejects.toBeInstanceOf(
-      PendingMigrationException,
-    );
+  it('refresh answers the registered refusal, not the pending-migration 503, without calling provider.refresh', async () => {
+    store.load.mockRejectedValue(pending());
+    await expectRegisteredRefusal(lifecycle.refresh('old-handle'));
     expect(provider.refresh).not.toHaveBeenCalled();
   });
 
-  it('logout propagates PendingMigrationException from store.revoke', async () => {
-    store.revoke.mockRejectedValue(
-      new PendingMigrationException(
-        'Web session storage',
-        '20260906020000_durable_bff_sessions.sql',
-      ),
-    );
-    await expect(lifecycle.logout('handle')).rejects.toBeInstanceOf(
-      PendingMigrationException,
-    );
+  it('logout answers the registered refusal, not the pending-migration 503', async () => {
+    store.revoke.mockRejectedValue(pending());
+    await expectRegisteredRefusal(lifecycle.logout('handle'));
   });
 });
 
@@ -446,7 +483,12 @@ describe('BPA-SESSION-CUSTODY D4 lifecycle parameters', () => {
     };
     const effective = readParams34(env);
     expect(
-      compare34({ effective, profile, providerEvidence: [], now: new Date('2026-11-10T00:00:00Z') }).ok,
+      compare34({
+        effective,
+        profile,
+        providerEvidence: [],
+        now: new Date('2026-11-10T00:00:00Z'),
+      }).ok,
     ).toBe(true);
     // The lifecycle accepts the approved values (converted to ms), and refuses
     // a refresh window longer than the idle window.
@@ -458,10 +500,17 @@ describe('BPA-SESSION-CUSTODY D4 lifecycle parameters', () => {
       refreshAttemptMs: ms('BFF_REFRESH_ATTEMPT_SECONDS'),
     };
     const make = (p: typeof policy) =>
-      new BffSessionLifecycle({} as never, {} as never, {} as never, {} as never, {} as never, p);
+      new BffSessionLifecycle(
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        p,
+      );
     expect(() => make(policy)).not.toThrow();
-    expect(() => make({ ...policy, refreshAttemptMs: policy.idleMs + 1 })).toThrow(
-      'Invalid BFF lifetime policy',
-    );
+    expect(() =>
+      make({ ...policy, refreshAttemptMs: policy.idleMs + 1 }),
+    ).toThrow('Invalid BFF lifetime policy');
   });
 });

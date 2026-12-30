@@ -3,8 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/bff_preprincipal_answer_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/bff_session_status_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -20,15 +20,13 @@ part 'bff_web_session_controller_login200_response.g.dart';
 @BuiltValue()
 abstract class BffWebSessionControllerLogin200Response
     implements
-        Built<
-          BffWebSessionControllerLogin200Response,
-          BffWebSessionControllerLogin200ResponseBuilder
-        > {
+        Built<BffWebSessionControllerLogin200Response,
+            BffWebSessionControllerLogin200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  BffSessionStatusDto get data;
+  BffPreprincipalAnswerDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -38,9 +36,9 @@ abstract class BffWebSessionControllerLogin200Response
 
   BffWebSessionControllerLogin200Response._();
 
-  factory BffWebSessionControllerLogin200Response([
-    void updates(BffWebSessionControllerLogin200ResponseBuilder b),
-  ]) = _$BffWebSessionControllerLogin200Response;
+  factory BffWebSessionControllerLogin200Response(
+          [void updates(BffWebSessionControllerLogin200ResponseBuilder b)]) =
+      _$BffWebSessionControllerLogin200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BffWebSessionControllerLogin200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$BffWebSessionControllerLogin200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     BffWebSessionControllerLogin200Response,
-    _$BffWebSessionControllerLogin200Response,
+    _$BffWebSessionControllerLogin200Response
   ];
 
   @override
@@ -74,7 +72,7 @@ class _$BffWebSessionControllerLogin200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BffSessionStatusDto),
+      specifiedType: const FullType(BffPreprincipalAnswerDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -98,11 +96,9 @@ class _$BffWebSessionControllerLogin200ResponseSerializer
     BffWebSessionControllerLogin200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,8 +123,8 @@ class _$BffWebSessionControllerLogin200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BffSessionStatusDto),
-          ) as BffSessionStatusDto;
+            specifiedType: const FullType(BffPreprincipalAnswerDto),
+          ) as BffPreprincipalAnswerDto;
           result.data.replace(valueDes);
           break;
         case r'message':

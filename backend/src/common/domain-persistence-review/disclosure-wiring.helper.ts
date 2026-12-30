@@ -46,7 +46,8 @@ export function discloseOrCount<R extends ScopedRow, T>(
   const result = discloseInScope(principal, row, requiresSchool, project);
   if (result.disclosed) return result.value;
   // A missing row is not an isolation denial; only a present, refused row counts.
-  if (row) countIsolationDenial(operationId, requiresSchool ? 'SCHOOL' : 'TENANT');
+  if (row)
+    countIsolationDenial(operationId, requiresSchool ? 'SCHOOL' : 'TENANT');
   return null;
 }
 
@@ -59,7 +60,13 @@ export function requireDisclosed<R extends ScopedRow, T>(
   project: (row: R) => T,
   what: string,
 ): T {
-  const value = discloseOrCount(operationId, principal, row, requiresSchool, project);
+  const value = discloseOrCount(
+    operationId,
+    principal,
+    row,
+    requiresSchool,
+    project,
+  );
   if (value === null) throw opaqueNotFound(what);
   return value;
 }
@@ -74,7 +81,8 @@ export interface CataloguePrincipal {
 
 /** A closed-catalogue row: its class is assigned by the server from the table. */
 export interface CatalogueRow {
-  scopeClass: ScopeClass | string | null | undefined;
+  /** Untrusted text; only a ScopeClass in catalogueClasses is admitted. */
+  scopeClass: string | null | undefined;
 }
 
 /**
@@ -96,8 +104,8 @@ export function discloseCatalogueRow<R extends CatalogueRow, T>(
   const allowed =
     !!cls &&
     cls === expectedClass &&
-    CLOSED_CATALOGUE_CLASSES.includes(cls as ScopeClass) &&
-    principal.catalogueClasses.includes(cls as ScopeClass);
+    CLOSED_CATALOGUE_CLASSES.includes(cls) &&
+    principal.catalogueClasses.includes(cls);
   if (!allowed) {
     countIsolationDenial(operationId, expectedClass);
     throw opaqueNotFound(what);
@@ -117,6 +125,8 @@ export function principalForVerifiedSchool(
 ): ScopedPrincipal {
   return {
     tenantId,
-    organizationIds: scope.tenantWide ? [verifiedSchoolId] : scope.organizationIds,
+    organizationIds: scope.tenantWide
+      ? [verifiedSchoolId]
+      : scope.organizationIds,
   };
 }

@@ -19,10 +19,8 @@ part 'fee_reminder_rules_page_response_dto.g.dart';
 @BuiltValue()
 abstract class FeeReminderRulesPageResponseDto
     implements
-        Built<
-          FeeReminderRulesPageResponseDto,
-          FeeReminderRulesPageResponseDtoBuilder
-        > {
+        Built<FeeReminderRulesPageResponseDto,
+            FeeReminderRulesPageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<FeeReminderRuleResponseDto> get data;
 
@@ -31,9 +29,9 @@ abstract class FeeReminderRulesPageResponseDto
 
   FeeReminderRulesPageResponseDto._();
 
-  factory FeeReminderRulesPageResponseDto([
-    void updates(FeeReminderRulesPageResponseDtoBuilder b),
-  ]) = _$FeeReminderRulesPageResponseDto;
+  factory FeeReminderRulesPageResponseDto(
+          [void updates(FeeReminderRulesPageResponseDtoBuilder b)]) =
+      _$FeeReminderRulesPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FeeReminderRulesPageResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$FeeReminderRulesPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FeeReminderRulesPageResponseDto,
-    _$FeeReminderRulesPageResponseDto,
+    _$FeeReminderRulesPageResponseDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$FeeReminderRulesPageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FeeReminderRuleResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(FeeReminderRuleResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$FeeReminderRulesPageResponseDtoSerializer
     FeeReminderRulesPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$FeeReminderRulesPageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FeeReminderRuleResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FeeReminderRuleResponseDto)]),
           ) as BuiltList<FeeReminderRuleResponseDto>;
           result.data.replace(valueDes);
           break;

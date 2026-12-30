@@ -20,10 +20,8 @@ part 'grading_scale_version_controller_activate_version201_response.g.dart';
 @BuiltValue()
 abstract class GradingScaleVersionControllerActivateVersion201Response
     implements
-        Built<
-          GradingScaleVersionControllerActivateVersion201Response,
-          GradingScaleVersionControllerActivateVersion201ResponseBuilder
-        > {
+        Built<GradingScaleVersionControllerActivateVersion201Response,
+            GradingScaleVersionControllerActivateVersion201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class GradingScaleVersionControllerActivateVersion201Response
 
   GradingScaleVersionControllerActivateVersion201Response._();
 
-  factory GradingScaleVersionControllerActivateVersion201Response([
-    void updates(
-      GradingScaleVersionControllerActivateVersion201ResponseBuilder b,
-    ),
-  ]) = _$GradingScaleVersionControllerActivateVersion201Response;
+  factory GradingScaleVersionControllerActivateVersion201Response(
+      [void updates(
+          GradingScaleVersionControllerActivateVersion201ResponseBuilder
+              b)]) = _$GradingScaleVersionControllerActivateVersion201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    GradingScaleVersionControllerActivateVersion201ResponseBuilder b,
-  ) => b;
+          GradingScaleVersionControllerActivateVersion201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<GradingScaleVersionControllerActivateVersion201Response>
-  get serializer =>
-      _$GradingScaleVersionControllerActivateVersion201ResponseSerializer();
+      get serializer =>
+          _$GradingScaleVersionControllerActivateVersion201ResponseSerializer();
 }
 
 class _$GradingScaleVersionControllerActivateVersion201ResponseSerializer
     implements
         PrimitiveSerializer<
-          GradingScaleVersionControllerActivateVersion201Response
-        > {
+            GradingScaleVersionControllerActivateVersion201Response> {
   @override
   final Iterable<Type> types = const [
     GradingScaleVersionControllerActivateVersion201Response,
-    _$GradingScaleVersionControllerActivateVersion201Response,
+    _$GradingScaleVersionControllerActivateVersion201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$GradingScaleVersionControllerActivateVersion201ResponseSerializer
     GradingScaleVersionControllerActivateVersion201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$GradingScaleVersionControllerActivateVersion201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required GradingScaleVersionControllerActivateVersion201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

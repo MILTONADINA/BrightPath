@@ -90,7 +90,10 @@ describe('fee-policy draft create replays under the idempotency interceptor', ()
    * Reflector reads SkipIdempotency metadata from both, so they must be the
    * actual route targets, not undefined.
    */
-  const httpContext = (req: object): ExecutionContext => {
+  const httpContext = (
+    req: object,
+    handler: 'createFeePolicy' | 'publishFeePolicy' = 'createFeePolicy',
+  ): ExecutionContext => {
     const http = {
       getRequest: jest.fn().mockReturnValue(req),
       getResponse: jest.fn(),
@@ -100,7 +103,7 @@ describe('fee-policy draft create replays under the idempotency interceptor', ()
       getClass: jest.fn().mockReturnValue(FinanceFeePolicyController),
       getHandler: jest
         .fn()
-        .mockReturnValue(FinanceFeePolicyController.prototype.createFeePolicy),
+        .mockReturnValue(FinanceFeePolicyController.prototype[handler]),
       getArgs: jest.fn(),
       getArgByIndex: jest.fn(),
       switchToHttp: jest.fn().mockReturnValue(http),
@@ -123,6 +126,30 @@ describe('fee-policy draft create replays under the idempotency interceptor', ()
         ),
     };
     return lastValueFrom(interceptor.intercept(httpContext(req), handler));
+  };
+
+  /** One publish of a draft through the same interceptor and controller. */
+  const publish = (draftId: string, expectedRevision: number) => {
+    const req = {
+      ...request,
+      path: `${path}/${draftId}/publish`,
+      url: `${path}/${draftId}/publish`,
+      body: { expected_revision: expectedRevision },
+    };
+    const handler: CallHandler = {
+      handle: () =>
+        from(
+          controller.publishFeePolicy(
+            actorOf(request),
+            draftId,
+            req.body,
+            request.headers['idempotency-key'],
+          ),
+        ),
+    };
+    return lastValueFrom(
+      interceptor.intercept(httpContext(req, 'publishFeePolicy'), handler),
+    );
   };
 
   beforeEach(async () => {
@@ -163,6 +190,17 @@ describe('fee-policy draft create replays under the idempotency interceptor', ()
 
     expect(replay).toEqual(first);
     expect(policies.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('a lost publish retried with the same key replays the first version and publishes once', async () => {
+    const DRAFT = '66666666-6666-4666-8666-666666666666';
+    publisher.publish.mockResolvedValue({ id: 'v1', version_no: 1 });
+
+    const first = await publish(DRAFT, 1);
+    const replay = await publish(DRAFT, 1);
+
+    expect(replay).toEqual(first);
+    expect(publisher.publish).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a reused key bound to a different draft body', async () => {

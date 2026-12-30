@@ -61,10 +61,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('NotificationsCenter', () => {
-  it('renders without crashing', () => {
+  it('requests the 50 most recent notifications and shows the empty message when there are none', () => {
     mockNotificationsData = [];
-    const { container } = wrap(<NotificationsCenter />);
-    expect(container).toBeTruthy();
+    const { getByText } = wrap(<NotificationsCenter />);
+    expect(getByText('No notifications')).toBeTruthy();
+    expect(requestedLimit).toBe(50);
   });
 
   it('counts the Read stat from status === "read" (not the dead "sent" value)', () => {

@@ -16,7 +16,7 @@ const STATE_TEXT: Record<string, { tone: ExaminationTone; label: string }> = {
   after_deadline: { tone: 'attention', label: 'After the deadline' },
 };
 
-export function deadlineLabel(view: ResearchDeadlineStateView): { tone: ExaminationTone; label: string } {
+function deadlineLabel(view: ResearchDeadlineStateView): { tone: ExaminationTone; label: string } {
   if (view.state === null) return { tone: 'blocked', label: 'Deadline day could not be read' };
   return STATE_TEXT[view.state];
 }

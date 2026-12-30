@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 
 /// Shared chrome for every role dashboard: branded app bar with the live

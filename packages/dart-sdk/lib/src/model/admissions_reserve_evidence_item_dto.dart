@@ -18,10 +18,8 @@ part 'admissions_reserve_evidence_item_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsReserveEvidenceItemDto
     implements
-        Built<
-          AdmissionsReserveEvidenceItemDto,
-          AdmissionsReserveEvidenceItemDtoBuilder
-        > {
+        Built<AdmissionsReserveEvidenceItemDto,
+            AdmissionsReserveEvidenceItemDtoBuilder> {
   /// Client-generated stable intent identifier for replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -40,9 +38,9 @@ abstract class AdmissionsReserveEvidenceItemDto
 
   AdmissionsReserveEvidenceItemDto._();
 
-  factory AdmissionsReserveEvidenceItemDto([
-    void updates(AdmissionsReserveEvidenceItemDtoBuilder b),
-  ]) = _$AdmissionsReserveEvidenceItemDto;
+  factory AdmissionsReserveEvidenceItemDto(
+          [void updates(AdmissionsReserveEvidenceItemDtoBuilder b)]) =
+      _$AdmissionsReserveEvidenceItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsReserveEvidenceItemDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$AdmissionsReserveEvidenceItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsReserveEvidenceItemDto,
-    _$AdmissionsReserveEvidenceItemDto,
+    _$AdmissionsReserveEvidenceItemDto
   ];
 
   @override
@@ -96,11 +94,9 @@ class _$AdmissionsReserveEvidenceItemDtoSerializer
     AdmissionsReserveEvidenceItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

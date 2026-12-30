@@ -175,11 +175,12 @@ describe('BP-CUSTOM-ROLE-COMPOSITION-001 FR-008 composer shows exact scope and o
     const store = new MemoryGrantStore([
       grant({ operations: [READ], delegable: true }),
     ]);
-    const set = await controllerFor(store)({
-      scope_kind: 'SCHOOL',
-      organization_id: SCHOOL_A,
-    });
-    expect(set).toMatchObject({ canIssue: false, operations: [] });
+    await expect(
+      controllerFor(store)({
+        scope_kind: 'SCHOOL',
+        organization_id: SCHOOL_A,
+      }),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.NOT_FOUND' });
   });
 
   it('BP-CUSTOM-ROLE-COMPOSITION-001 FR-008: authority at another school is not shown for this school', async () => {
@@ -187,9 +188,9 @@ describe('BP-CUSTOM-ROLE-COMPOSITION-001 FR-008 composer shows exact scope and o
       adminGrant({ organization_id: SCHOOL_B }),
     ]);
     const show = controllerFor(store);
-    expect(
-      await show({ scope_kind: 'SCHOOL', organization_id: SCHOOL_A }),
-    ).toMatchObject({ canIssue: false, operations: [] });
+    await expect(
+      show({ scope_kind: 'SCHOOL', organization_id: SCHOOL_A }),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.NOT_FOUND' });
     expect(
       await show({ scope_kind: 'SCHOOL', organization_id: SCHOOL_B }),
     ).toMatchObject({ canIssue: true, organizationId: SCHOOL_B });

@@ -18,13 +18,12 @@ part 'finance_adjustments_aid_decision_dto.g.dart';
 /// * [award] - 0 for decline
 /// * [reason]
 /// * [noticeRef] - Notice reference sent to the applicant
+/// * [sponsorRelationshipId] - The Feature 21 sponsor relationship that funds this award (award outcome only). Without it the award is linked to no sponsor and no sponsor reads its credits
 @BuiltValue()
 abstract class FinanceAdjustmentsAidDecisionDto
     implements
-        Built<
-          FinanceAdjustmentsAidDecisionDto,
-          FinanceAdjustmentsAidDecisionDtoBuilder
-        > {
+        Built<FinanceAdjustmentsAidDecisionDto,
+            FinanceAdjustmentsAidDecisionDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -46,11 +45,15 @@ abstract class FinanceAdjustmentsAidDecisionDto
   @BuiltValueField(wireName: r'notice_ref')
   String get noticeRef;
 
+  /// The Feature 21 sponsor relationship that funds this award (award outcome only). Without it the award is linked to no sponsor and no sponsor reads its credits
+  @BuiltValueField(wireName: r'sponsor_relationship_id')
+  String? get sponsorRelationshipId;
+
   FinanceAdjustmentsAidDecisionDto._();
 
-  factory FinanceAdjustmentsAidDecisionDto([
-    void updates(FinanceAdjustmentsAidDecisionDtoBuilder b),
-  ]) = _$FinanceAdjustmentsAidDecisionDto;
+  factory FinanceAdjustmentsAidDecisionDto(
+          [void updates(FinanceAdjustmentsAidDecisionDtoBuilder b)]) =
+      _$FinanceAdjustmentsAidDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsAidDecisionDtoBuilder b) => b;
@@ -65,7 +68,7 @@ class _$FinanceAdjustmentsAidDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsAidDecisionDto,
-    _$FinanceAdjustmentsAidDecisionDto,
+    _$FinanceAdjustmentsAidDecisionDto
   ];
 
   @override
@@ -89,9 +92,8 @@ class _$FinanceAdjustmentsAidDecisionDtoSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        FinanceAdjustmentsAidDecisionDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsAidDecisionDtoOutcomeEnum),
     );
     yield r'award';
     yield serializers.serialize(
@@ -108,6 +110,13 @@ class _$FinanceAdjustmentsAidDecisionDtoSerializer
       object.noticeRef,
       specifiedType: const FullType(String),
     );
+    if (object.sponsorRelationshipId != null) {
+      yield r'sponsor_relationship_id';
+      yield serializers.serialize(
+        object.sponsorRelationshipId,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -116,11 +125,9 @@ class _$FinanceAdjustmentsAidDecisionDtoSerializer
     FinanceAdjustmentsAidDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -152,9 +159,8 @@ class _$FinanceAdjustmentsAidDecisionDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsAidDecisionDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsAidDecisionDtoOutcomeEnum),
           ) as FinanceAdjustmentsAidDecisionDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -178,6 +184,13 @@ class _$FinanceAdjustmentsAidDecisionDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.noticeRef = valueDes;
+          break;
+        case r'sponsor_relationship_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.sponsorRelationshipId = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -217,10 +230,10 @@ class FinanceAdjustmentsAidDecisionDtoOutcomeEnum extends EnumClass {
       _$financeAdjustmentsAidDecisionDtoOutcomeEnum_decline;
 
   static Serializer<FinanceAdjustmentsAidDecisionDtoOutcomeEnum>
-  get serializer => _$financeAdjustmentsAidDecisionDtoOutcomeEnumSerializer;
+      get serializer => _$financeAdjustmentsAidDecisionDtoOutcomeEnumSerializer;
 
   const FinanceAdjustmentsAidDecisionDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsAidDecisionDtoOutcomeEnum> get values =>
       _$financeAdjustmentsAidDecisionDtoOutcomeEnumValues;

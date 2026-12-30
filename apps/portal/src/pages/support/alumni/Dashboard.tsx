@@ -19,7 +19,7 @@ import { useAlumniStats, useAlumniEvents } from "@/hooks/useAlumni";
 import { useAlumniDonationStats } from "@/hooks/queries/useDocumentsAlumni";
 import type { AlumniEvent } from "@/lib/api/alumni";
 import { LegacyClaimsPanel } from "@/pages/alumni/contributions/LegacyClaimsPanel";
-import { ledgerTotalText, unprovedText } from "@/pages/alumni/contributions/LedgerDonationTotal";
+import { ledgerTotalText, unprovedText } from "@/pages/alumni/contributions/LedgerDonationTotal.helpers";
 import { AlumniDirectorySearch } from "@/pages/alumni/directory/AlumniDirectorySearch";
 
 import { Box } from "@mui/material";

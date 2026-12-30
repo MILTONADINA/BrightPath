@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isBffWebSessionMode } from './bff-mode';
 import { createMemoryAuthStorage } from './memory-auth-storage';
 import { isLegacyCredentialKey, purgeLegacyBrowserSession } from './legacy-session-purge';
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('FR-004 BFF mode switch and legacy browser session purge', () => {
   it('FR-004 BFF mode is on only for the exact build value', () => {
@@ -37,7 +39,9 @@ describe('FR-004 BFF mode switch and legacy browser session purge', () => {
       key: () => null,
       removeItem: () => undefined,
     };
-    expect(purgeLegacyBrowserSession({ local: blocked, session: blocked })).toBe(0);
+    vi.stubGlobal('localStorage', blocked);
+    vi.stubGlobal('sessionStorage', blocked);
+    expect(purgeLegacyBrowserSession()).toBe(0);
   });
 
   it('FR-004 only credential-shaped keys are matched', () => {

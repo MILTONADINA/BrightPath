@@ -64,13 +64,6 @@ const basePlan: PlanCatalog = {
 };
 
 describe('PlanCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <PlanCard plan={basePlan} isSelected={false} onSelect={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows plan name', () => {
     wrap(<PlanCard plan={basePlan} isSelected={false} onSelect={vi.fn()} />);
     expect(screen.getByText('Gold')).toBeTruthy();

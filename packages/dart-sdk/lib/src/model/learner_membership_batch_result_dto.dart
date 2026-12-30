@@ -22,10 +22,8 @@ part 'learner_membership_batch_result_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipBatchResultDto
     implements
-        Built<
-          LearnerMembershipBatchResultDto,
-          LearnerMembershipBatchResultDtoBuilder
-        > {
+        Built<LearnerMembershipBatchResultDto,
+            LearnerMembershipBatchResultDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -46,9 +44,9 @@ abstract class LearnerMembershipBatchResultDto
 
   LearnerMembershipBatchResultDto._();
 
-  factory LearnerMembershipBatchResultDto([
-    void updates(LearnerMembershipBatchResultDtoBuilder b),
-  ]) = _$LearnerMembershipBatchResultDto;
+  factory LearnerMembershipBatchResultDto(
+          [void updates(LearnerMembershipBatchResultDtoBuilder b)]) =
+      _$LearnerMembershipBatchResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipBatchResultDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$LearnerMembershipBatchResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipBatchResultDto,
-    _$LearnerMembershipBatchResultDto,
+    _$LearnerMembershipBatchResultDto
   ];
 
   @override
@@ -87,9 +85,8 @@ class _$LearnerMembershipBatchResultDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LearnerMembershipBatchItemResultDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LearnerMembershipBatchItemResultDto)]),
     );
     yield r'counts';
     yield serializers.serialize(
@@ -99,9 +96,8 @@ class _$LearnerMembershipBatchResultDtoSerializer
     yield r'invoices_created';
     yield serializers.serialize(
       object.invoicesCreated,
-      specifiedType: const FullType(
-        LearnerMembershipBatchResultDtoInvoicesCreatedEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipBatchResultDtoInvoicesCreatedEnum),
     );
   }
 
@@ -111,11 +107,9 @@ class _$LearnerMembershipBatchResultDtoSerializer
     LearnerMembershipBatchResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -140,18 +134,16 @@ class _$LearnerMembershipBatchResultDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipBatchResultDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipBatchResultDtoStatusEnum),
           ) as LearnerMembershipBatchResultDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LearnerMembershipBatchItemResultDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LearnerMembershipBatchItemResultDto)]),
           ) as BuiltList<LearnerMembershipBatchItemResultDto>;
           result.items.replace(valueDes);
           break;
@@ -166,8 +158,7 @@ class _$LearnerMembershipBatchResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LearnerMembershipBatchResultDtoInvoicesCreatedEnum,
-            ),
+                LearnerMembershipBatchResultDtoInvoicesCreatedEnum),
           ) as LearnerMembershipBatchResultDtoInvoicesCreatedEnum;
           result.invoicesCreated = valueDes;
           break;
@@ -229,15 +220,15 @@ class LearnerMembershipBatchResultDtoInvoicesCreatedEnum extends EnumClass {
       _$learnerMembershipBatchResultDtoInvoicesCreatedEnum_n0;
 
   static Serializer<LearnerMembershipBatchResultDtoInvoicesCreatedEnum>
-  get serializer =>
-      _$learnerMembershipBatchResultDtoInvoicesCreatedEnumSerializer;
+      get serializer =>
+          _$learnerMembershipBatchResultDtoInvoicesCreatedEnumSerializer;
 
   const LearnerMembershipBatchResultDtoInvoicesCreatedEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipBatchResultDtoInvoicesCreatedEnum>
-  get values => _$learnerMembershipBatchResultDtoInvoicesCreatedEnumValues;
+      get values => _$learnerMembershipBatchResultDtoInvoicesCreatedEnumValues;
   static LearnerMembershipBatchResultDtoInvoicesCreatedEnum valueOf(
-    String name,
-  ) => _$learnerMembershipBatchResultDtoInvoicesCreatedEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipBatchResultDtoInvoicesCreatedEnumValueOf(name);
 }

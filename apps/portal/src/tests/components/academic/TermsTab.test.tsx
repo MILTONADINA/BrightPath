@@ -91,9 +91,13 @@ describe('TermsTab', () => {
     termsWire.yearsError = null;
   });
 
-  it('renders TermsTab without crashing', () => {
-    const { container } = wrap(<TermsTab />);
-    expect(container).toBeTruthy();
+  it('hands the loaded terms and academic years to the table and leaves Create enabled', () => {
+    wrap(<TermsTab />);
+    expect(screen.getByTestId('TermsTable')).toBeInTheDocument();
+    expect(lastTableProps.terms).toEqual([sampleTerm]);
+    expect(lastTableProps.academicYears).toEqual([{ id: 'ay-1', name: '2026' }]);
+    expect(screen.getByText('Create').closest('[data-testid="button"]')).not.toHaveAttribute('disabled');
+    expect(screen.queryByText('Terms unavailable')).toBeNull();
   });
 
   it('does not present a failed terms read as an empty term list', () => {

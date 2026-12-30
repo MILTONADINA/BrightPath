@@ -6,6 +6,8 @@ import type {
   DefineAssessmentDto,
   PreviewAssessmentDto,
 } from './dto/academic-structure.dto';
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * PR #548 finding 2 (FR-002, US-02.2). A definition's component is resolved against the bound
@@ -83,7 +85,9 @@ function makeStub(
   };
   const creates = {
     definition: jest.fn(async ({ data }: { data: Row }) => ({ ...data })),
-    actors: jest.fn(async ({ data }: { data: Row[] }) => ({ count: data.length })),
+    actors: jest.fn(async ({ data }: { data: Row[] }) => ({
+      count: data.length,
+    })),
     version: jest.fn(async ({ data }: { data: Row }) => ({
       id: `version-${String(data.version)}`,
       version: data.version,
@@ -95,49 +99,54 @@ function makeStub(
       assessment_date: data.assessment_date,
     })),
   };
-  const tx = {
-    $queryRaw: jest.fn(async () => [{ id: ORG }]),
-    terms: { findFirst: jest.fn(async () => ({ id: PERIOD })) },
-    classes: {
-      findFirst: jest.fn(async () => ({ id: COHORT })),
+  const tx = staffedAt(
+    {
+      $queryRaw: jest.fn(async () => [{ id: ORG }]),
+      terms: { findFirst: jest.fn(async () => ({ id: PERIOD })) },
+      classes: {
+        findFirst: jest.fn(async () => ({ id: COHORT })),
+      },
+      class_subjects: {
+        findFirst: jest.fn(async () => ({ id: 'cs-1' })),
+        // FR-002: ACTOR holds the live subject/cohort/period assignment.
+        findMany: jest.fn(async () => [{ teacher_id: ACTOR }]),
+      },
+      assessment_definition_version_actors: {
+        createMany: creates.actors,
+        findMany: jest.fn(async () => []),
+      },
+      assessment_policy_versions: {
+        findFirst: jest.fn(async ({ where }: { where: Row }) =>
+          matches(policy, where) ? policy : null,
+        ),
+      },
+      assessment_definitions: {
+        findFirst: jest.fn(async ({ where }: { where: Row }) =>
+          matches(definition, where) ? definition : null,
+        ),
+        findMany: jest.fn(async () => []),
+        create: creates.definition,
+      },
+      assessment_definition_versions: {
+        findFirst: jest.fn(async ({ where }: { where: Row }) =>
+          matches(version, where) ? version : null,
+        ),
+        create: creates.version,
+      },
+      academic_effect_intents: {
+        findUnique: jest.fn(async () => null),
+        create: jest.fn(async () => ({})),
+      },
+      ...auditFactsFake(),
+      audit_logs: { create: jest.fn(async () => ({})) },
     },
-    class_subjects: {
-      findFirst: jest.fn(async () => ({ id: 'cs-1' })),
-      // FR-002: ACTOR holds the live subject/cohort/period assignment.
-      findMany: jest.fn(async () => [{ teacher_id: ACTOR }]),
-    },
-    assessment_definition_version_actors: {
-      createMany: creates.actors,
-      findMany: jest.fn(async () => []),
-    },
-    assessment_policy_versions: {
-      findFirst: jest.fn(async ({ where }: { where: Row }) =>
-        matches(policy, where) ? policy : null,
-      ),
-    },
-    assessment_definitions: {
-      findFirst: jest.fn(async ({ where }: { where: Row }) =>
-        matches(definition, where) ? definition : null,
-      ),
-      findMany: jest.fn(async () => []),
-      create: creates.definition,
-    },
-    assessment_definition_versions: {
-      findFirst: jest.fn(async ({ where }: { where: Row }) =>
-        matches(version, where) ? version : null,
-      ),
-      create: creates.version,
-    },
-    academic_effect_intents: {
-      findUnique: jest.fn(async () => null),
-      create: jest.fn(async () => ({})),
-    },
-    audit_logs: { create: jest.fn(async () => ({})) },
-  };
+    ORG,
+  );
   const prisma = {
     ...tx,
     $transaction: (fn: (t: unknown) => Promise<unknown>) => fn(tx),
   };
+  staffedAt(prisma, ORG);
   return { prisma, creates, tx };
 }
 
@@ -259,6 +268,30 @@ describe('FR-002 definition weights resolve against the bound policy', () => {
       version: 1,
     });
     expect(creates.version).toHaveBeenCalledTimes(1);
+  });
+
+  // Feature 15 FR-002/FR-003: the definition write appends one chained fact
+  // in its transaction; a failed fact write fails the definition.
+  it('define appends one chained MUTATION fact for academic.assessment_definition.define', async () => {
+    const { prisma, tx } = makeStub('30');
+    await define(prisma, 'test', '30');
+    expect(tx.audit_facts.create).toHaveBeenCalledTimes(1);
+    expect(tx.audit_facts.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      fact_class: 'MUTATION',
+      catalogue_operation_id: 'academic.assessment_definition.define',
+      principal_id: ACTOR,
+      decision: 'ALLOWED',
+    });
+  });
+
+  it('define fails with AUDIT_WRITE_FAILED when the chained fact write fails', async () => {
+    const { prisma, tx } = makeStub('30');
+    tx.audit_facts.create.mockRejectedValue(new Error('injected'));
+    await expect(define(prisma, 'test', '30')).rejects.toMatchObject({
+      code: 'AUDIT.WRITE.FAILED',
+    });
   });
 
   it('FR-002: supersession refuses a weight of 100 for component test (WEIGHT_POLICY_MISMATCH) and keeps version 1', async () => {

@@ -19,6 +19,7 @@ import {
   safetySchools,
   stateOf,
 } from './conduct-measure-review.helper';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 const MEASURE_NOT_FOUND = 'Protective measure not found';
 
@@ -107,9 +108,12 @@ export class ConductMeasureReviewService {
       actorId,
       'protective_reviewer',
     );
-    const states = await loadReviewStates(this.prisma, tenantId, [org], [
-      measure.id,
-    ]);
+    const states = await loadReviewStates(
+      this.prisma,
+      tenantId,
+      [org],
+      [measure.id],
+    );
     assertReviewAdmissible(stateOf(measure, states), dto, now);
 
     try {
@@ -135,7 +139,7 @@ export class ConductMeasureReviewService {
             reviewed_at: now,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,
@@ -156,9 +160,12 @@ export class ConductMeasureReviewService {
         if (winner) return toView(winner, true);
       }
       // A concurrent 'end' makes the database guard refuse: answer 409, not 500.
-      const after = await loadReviewStates(this.prisma, tenantId, [org], [
-        measure.id,
-      ]);
+      const after = await loadReviewStates(
+        this.prisma,
+        tenantId,
+        [org],
+        [measure.id],
+      );
       assertReviewAdmissible(stateOf(measure, after), dto, now);
       throw error;
     }

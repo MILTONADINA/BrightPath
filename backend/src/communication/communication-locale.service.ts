@@ -91,14 +91,15 @@ export class CommunicationLocaleService {
         };
       }
 
-      const present = await tx.communication_locale_templates.findMany({
+      // Coverage is a database aggregate: one group per present critical key.
+      const present = await tx.communication_locale_templates.groupBy({
+        by: ['template_key'],
         where: {
           tenant_id: tenantId,
           language_code: dto.language_code,
           template_key: { in: [...CRITICAL_RECOVERY_TEMPLATE_KEYS] },
         },
-        select: { template_key: true },
-        take: CRITICAL_RECOVERY_TEMPLATE_KEYS.length,
+        orderBy: { template_key: 'asc' },
       });
       const presentKeys = new Set(present.map((row) => row.template_key));
       const missing = CRITICAL_RECOVERY_TEMPLATE_KEYS.filter(

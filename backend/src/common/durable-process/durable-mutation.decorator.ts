@@ -48,9 +48,12 @@ type ContractRequest = {
 };
 
 function headerKey(req: ContractRequest): string | undefined {
-  const raw = req.headers['idempotency-key'] ?? req.headers['x-idempotency-key'];
+  const raw =
+    req.headers['idempotency-key'] ?? req.headers['x-idempotency-key'];
   const value = Array.isArray(raw) ? raw[0] : raw;
-  return typeof value === 'string' && value.trim().length > 0 ? value : undefined;
+  return typeof value === 'string' && value.trim().length > 0
+    ? value
+    : undefined;
 }
 
 /**

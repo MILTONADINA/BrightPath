@@ -21,10 +21,8 @@ part 'version_check_error_response_dto.g.dart';
 @BuiltValue()
 abstract class VersionCheckErrorResponseDto
     implements
-        Built<
-          VersionCheckErrorResponseDto,
-          VersionCheckErrorResponseDtoBuilder
-        > {
+        Built<VersionCheckErrorResponseDto,
+            VersionCheckErrorResponseDtoBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,9 +37,9 @@ abstract class VersionCheckErrorResponseDto
 
   VersionCheckErrorResponseDto._();
 
-  factory VersionCheckErrorResponseDto([
-    void updates(VersionCheckErrorResponseDtoBuilder b),
-  ]) = _$VersionCheckErrorResponseDto;
+  factory VersionCheckErrorResponseDto(
+          [void updates(VersionCheckErrorResponseDtoBuilder b)]) =
+      _$VersionCheckErrorResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(VersionCheckErrorResponseDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$VersionCheckErrorResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     VersionCheckErrorResponseDto,
-    _$VersionCheckErrorResponseDto,
+    _$VersionCheckErrorResponseDto
   ];
 
   @override
@@ -97,11 +95,9 @@ class _$VersionCheckErrorResponseDtoSerializer
     VersionCheckErrorResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 /**
  * INV-AUTHZ-044 / BP-SESSION-ELEVATE-001 FR-009 + BP-GRANT-ISSUE-001 FR-009:
  * the tenant-less platform operator can step up for the platform control
@@ -23,12 +24,46 @@ jest.mock('../bff-request-intake.guard', () => ({
 }));
 
 const T0 = Date.UTC(2026, 10, 20, 9);
+// INV-SEC-268: the invitation route admits only an elevation bound to its exact request.
+const INVITE_OPERATION = 'identity.platform_administrator.invitation_issue';
+const INVITE_TENANT = '00000000-0000-4000-8000-000000000001';
+const INVITE_BODY = {
+  intent_id: 'intent-1',
+  leaf_school_id: 'school-1',
+  contact_email: 'invitee@example.org',
+};
+const inviteDigest = (value: unknown) =>
+  `sha256:${createHash('sha256').update(JSON.stringify(value)).digest('hex')}`;
+const INVITE_BINDING = {
+  idempotencyKey: inviteDigest([INVITE_OPERATION, INVITE_BODY.intent_id]),
+  evidenceDigest: inviteDigest({
+    operation: INVITE_OPERATION,
+    tenant_id: INVITE_TENANT,
+    ...INVITE_BODY,
+  }),
+};
+const INVITE_REQUEST = {
+  params: { tenantId: INVITE_TENANT },
+  body: INVITE_BODY,
+};
 const proof = { password: 'pw', factorRef: 'f1', code: '123456' };
 
 function rows() {
   const data: Array<Record<string, unknown>> = [];
+  // Equality, plus the lte/gt date windows the store filters on (as Postgres would).
+  const meets = (actual: unknown, want: unknown): boolean => {
+    if (want instanceof Date)
+      return actual instanceof Date && actual.getTime() === want.getTime();
+    if (want === null || typeof want !== 'object') return actual === want;
+    const range = want as { lte?: Date; gt?: Date };
+    return (
+      actual instanceof Date &&
+      (range.lte === undefined || actual <= range.lte) &&
+      (range.gt === undefined || actual > range.gt)
+    );
+  };
   const match = (r: Record<string, unknown>, w: Record<string, unknown>) =>
-    Object.entries(w).every(([k, v]) => r[k] === v);
+    Object.entries(w).every(([k, v]) => meets(r[k], v));
   const session_elevations = {
     updateMany: async ({
       where,
@@ -37,11 +72,16 @@ function rows() {
       where: Record<string, unknown>;
       data: Record<string, unknown>;
     }) => {
-      for (const r of data) if (match(r, where)) Object.assign(r, d);
-      return { count: 0 };
+      let count = 0;
+      for (const r of data)
+        if (match(r, where)) {
+          Object.assign(r, d);
+          count += 1;
+        }
+      return { count };
     },
     create: async ({ data: d }: { data: Record<string, unknown> }) => {
-      data.push({ revoked_at: null, ...d });
+      data.push({ revoked_at: null, consumed_at: null, ...d });
       return d;
     },
     findFirst: async ({ where }: { where: Record<string, unknown> }) =>
@@ -118,6 +158,9 @@ function build(
     purposeElevation: new PurposeElevationVerifier({
       bindings: bindings as never,
       elevations: store,
+      // Wired as web-ceremonies.runtime.ts wires it in production.
+      consumeInvitation: (request, binding, nowMs) =>
+        store.consumeInvitation(request, binding, nowMs),
       platformOperator: opts.noOperatorLookup ? undefined : operatorLookup,
       now: () => now,
     }),
@@ -129,8 +172,10 @@ function build(
       name: string;
       prototype: Record<string, unknown>;
     } = RoleGrantsController as never,
+    extra: Record<string, unknown> = {},
   ) => {
     const request = {
+      ...extra,
       user: {
         userId: 'op',
         sub: 'op',
@@ -332,12 +377,28 @@ describe('BP-SESSION-ELEVATE-001 FR-009 platform-scope elevation (INV-AUTHZ-044)
     const invite = PlatformAdministratorInvitationsController as never;
     const tenants = PlatformTenantsController as never;
     const op = build({ tenantId: null, role: 'platform_operator' });
-    await expect(op.route('issue', invite)).rejects.toMatchObject(REQUIRED);
+    await expect(
+      op.route('issue', invite, INVITE_REQUEST),
+    ).rejects.toMatchObject(REQUIRED);
     await expect(op.route('updateTenant', tenants)).rejects.toMatchObject(
       REQUIRED,
     );
     await op.ceremony.elevate(op.ctx(), 'PLATFORM_ROLE_GRANT', proof);
-    await expect(op.route('issue', invite)).resolves.toBe(true);
+    // SEC-128: a purpose-only elevation never issues an invitation; one bound to
+    // this exact request does, once.
+    await expect(
+      op.route('issue', invite, INVITE_REQUEST),
+    ).rejects.toMatchObject(REQUIRED);
+    await op.ceremony.elevate(
+      op.ctx(),
+      'PLATFORM_ROLE_GRANT',
+      proof,
+      INVITE_BINDING,
+    );
+    await expect(op.route('issue', invite, INVITE_REQUEST)).resolves.toBe(true);
+    await expect(
+      op.route('issue', invite, INVITE_REQUEST),
+    ).rejects.toMatchObject(REQUIRED);
     // The role-grant purpose does not unlock tenant lifecycle.
     await expect(op.route('updateTenant', tenants)).rejects.toMatchObject(
       REQUIRED,
@@ -353,7 +414,9 @@ describe('BP-SESSION-ELEVATE-001 FR-009 platform-scope elevation (INV-AUTHZ-044)
     // A tenant elevation (even ROLE_GRANT) never admits the platform routes.
     const tenant = build({ tenantId: 't1', role: 'school_administrator' });
     await tenant.ceremony.elevate(tenant.ctx(), 'ROLE_GRANT', proof);
-    await expect(tenant.route('issue', invite)).rejects.toMatchObject(REQUIRED);
+    await expect(
+      tenant.route('issue', invite, INVITE_REQUEST),
+    ).rejects.toMatchObject(REQUIRED);
     await expect(tenant.route('updateTenant', tenants)).rejects.toMatchObject(
       REQUIRED,
     );

@@ -136,8 +136,8 @@ describe('IncidentForm', () => {
     expect(getByText('Update')).toBeTruthy();
   });
 
-  it('renders without crashing with undefined students', () => {
-    const { container } = wrap(
+  it('opens with the report title but lists no student options when students are undefined', () => {
+    const { getByText, queryByText } = wrap(
       <IncidentForm
         open={true}
         onOpenChange={vi.fn()}
@@ -149,6 +149,8 @@ describe('IncidentForm', () => {
         students={undefined}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('Report Behavior Incident')).toBeInTheDocument();
+    expect(queryByText(/Alice/)).toBeNull();
+    expect(queryByText(/Bob/)).toBeNull();
   });
 });

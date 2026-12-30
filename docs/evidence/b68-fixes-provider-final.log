@@ -1,0 +1,86 @@
+npm notice run backend@0.0.1 npx
+npm notice run 'jest' --runTestsByPath src/finance-collection/provider/provider-callback.c24-forgery.spec.ts src/finance-collection/provider/provider-reconcile-evidence.spec.ts src/finance-collection/provider/G3.6.provider-raw-bytes.spec.ts src/finance-collection/provider/provider-reconcile.helper.cov.spec.ts src/finance-collection/provider/provider-intent.fr-025.spec.ts src/finance-collection/provider/provider-reconcile.fr-026.spec.ts src/finance-collection/provider/provider-settlement.fr-029.spec.ts src/finance-collection/provider/provider-callback-evidence.helper.cov.spec.ts src/finance-collection/provider/provider-callback.fr-023.spec.ts src/finance-collection/provider/provider-sensitive-data.helper.cov.spec.ts src/finance-collection/provider/provider-adapter.registry.cov.spec.ts src/finance-collection/provider/provider-callback.us-19.7.spec.ts src/finance-collection/provider/provider-sensitive-data.fr-012.spec.ts src/finance-collection/provider/f19-row-proofs-us-19-7.spec.ts src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts src/finance-collection/provider/provider-intent-dispatch.branches.spec.ts src/finance-collection/provider/provider-refund.dispatch.spec.ts src/finance-collection/provider/provider-callback.ife-10-13.spec.ts src/finance-collection/provider/provider-sandbox.adapter.cov.spec.ts src/finance-collection/provider/provider-intent.us-19.6.spec.ts src/finance-collection/provider/provider-admission.fr-011.spec.ts --maxWorkers=2
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=reserved
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:51 AM     LOG [finance.provider.reconcile] reconcile outcome=still_indeterminate state=indeterminate
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=malformed
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=malformed
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=timestamp_out_of_window
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=timestamp_out_of_window
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=timestamp_out_of_window
+[Nest] 11785  - 12/04/2026, 3:05:01 AM    WARN [finance.provider.callback] callback rejected reason=timestamp_out_of_window
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=replayed_event_conflict
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=replayed_event_conflict
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=malformed
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=replayed_event_conflict
+[Nest] 11785  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.callback] callback rejected reason=timestamp_out_of_window
+[Nest] 11785  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.callback] callback rejected reason=malformed
+[Nest] 11785  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.callback] callback rejected reason=replayed_event_conflict
+[Nest] 11785  - 12/09/2026, 2:23:52 AM   ERROR [finance.provider.callback] callback recording failed reason=internal
+[Nest] 11785  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.callback] callback rejected reason=not_admitted
+[Nest] 11785  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.callback] callback rejected reason=replayed_event_conflict
+[Nest] 11786  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.callback] callback rejected reason=malformed
+[Nest] 11786  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.callback] callback rejected reason=malformed
+[Nest] 11786  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.callback] callback rejected reason=malformed
+[Nest] 11786  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.admission] denied kind=inbound_collection reason=not_admitted
+[Nest] 11786  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.admission] denied kind=inbound_collection reason=not_admitted
+[Nest] 11786  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.callback] callback rejected reason=not_admitted
+[Nest] 11786  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11786  - 12/09/2026, 2:23:52 AM    WARN [finance.provider.callback] callback rejected reason=not_admitted
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=malformed
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=malformed
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=malformed
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11785  - 12/04/2026, 3:05:01 AM    WARN [finance.provider.callback] callback rejected reason=timestamp_out_of_window
+[Nest] 11785  - 12/04/2026, 2:54:59 AM    WARN [finance.provider.callback] callback rejected reason=timestamp_out_of_window
+[Nest] 11785  - 12/04/2026, 3:00:01 AM    WARN [finance.provider.callback] callback rejected reason=replayed_event_conflict
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=replayed_event_conflict
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=replayed_event_conflict
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=replayed_event_conflict
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=replayed_event_conflict
+[Nest] 11785  - 12/04/2026, 3:00:00 AM    WARN [finance.provider.callback] callback rejected reason=replayed_event_conflict
+[Nest] 11786  - 12/09/2026, 2:23:53 AM    WARN [finance.provider.intent] provider outcome unknown; intent stays indeterminate
+[Nest] 11785  - 12/09/2026, 2:23:53 AM    WARN [finance.provider.intent] provider outcome unknown; intent stays indeterminate
+[Nest] 11785  - 12/09/2026, 2:23:53 AM    WARN [finance.provider.intent] provider outcome unknown; intent stays indeterminate
+[Nest] 11785  - 12/09/2026, 2:23:53 AM    WARN [finance.provider.intent] provider outcome unknown; intent stays indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:53 AM    WARN [finance.provider.callback] callback rejected reason=signature_invalid
+[Nest] 11786  - 12/09/2026, 2:23:53 AM    WARN [finance.provider.intent] provider outcome unknown; intent stays indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:53 AM    WARN [finance.provider.intent] provider outcome unknown; intent stays indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:53 AM    WARN [finance.provider.intent] provider outcome unknown; intent stays indeterminate
+[Nest] 11786  - 12/09/2026, 2:23:53 AM    WARN [finance.provider.admission] denied kind=inbound_collection reason=not_admitted
+
+Test Suites: 21 passed, 21 total
+Tests:       221 passed, 221 total
+Snapshots:   0 total
+Time:        3.102 s, estimated 8 s
+Ran all test suites within paths "src/finance-collection/provider/provider-callback.c24-forgery.spec.ts", "src/finance-collection/provider/provider-reconcile-evidence.spec.ts", "src/finance-collection/provider/G3.6.provider-raw-bytes.spec.ts", "src/finance-collection/provider/provider-reconcile.helper.cov.spec.ts", "src/finance-collection/provider/provider-intent.fr-025.spec.ts", "src/finance-collection/provider/provider-reconcile.fr-026.spec.ts", "src/finance-collection/provider/provider-settlement.fr-029.spec.ts", "src/finance-collection/provider/provider-callback-evidence.helper.cov.spec.ts", "src/finance-collection/provider/provider-callback.fr-023.spec.ts", "src/finance-collection/provider/provider-sensitive-data.helper.cov.spec.ts", "src/finance-collection/provider/provider-adapter.registry.cov.spec.ts", "src/finance-collection/provider/provider-callback.us-19.7.spec.ts", "src/finance-collection/provider/provider-sensitive-data.fr-012.spec.ts", "src/finance-collection/provider/f19-row-proofs-us-19-7.spec.ts", "src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts", "src/finance-collection/provider/provider-intent-dispatch.branches.spec.ts", "src/finance-collection/provider/provider-refund.dispatch.spec.ts", "src/finance-collection/provider/provider-callback.ife-10-13.spec.ts", "src/finance-collection/provider/provider-sandbox.adapter.cov.spec.ts", "src/finance-collection/provider/provider-intent.us-19.6.spec.ts", "src/finance-collection/provider/provider-admission.fr-011.spec.ts".

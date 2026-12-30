@@ -15,8 +15,18 @@ import type { JsonSchema } from './json-schema-subset';
  * This schema carries no key material.
  */
 
-const ID = { type: 'string', minLength: 1, maxLength: 120, pattern: '^[A-Za-z0-9._:-]+$' } as const;
-const OPERATION_ID = { type: 'string', minLength: 1, maxLength: 160, pattern: '^[A-Za-z0-9._:-]+$' } as const;
+const ID = {
+  type: 'string',
+  minLength: 1,
+  maxLength: 120,
+  pattern: '^[A-Za-z0-9._:-]+$',
+} as const;
+const OPERATION_ID = {
+  type: 'string',
+  minLength: 1,
+  maxLength: 160,
+  pattern: '^[A-Za-z0-9._:-]+$',
+} as const;
 const DIGEST = { type: 'string', minLength: 1, maxLength: 200 } as const;
 const DATE_TIME = { type: 'string', format: 'date-time' } as const;
 const BINDING_VALUE = { type: 'string', maxLength: 200 } as const;
@@ -50,13 +60,31 @@ export const RELEASE_MANIFEST_JSON_SCHEMA: JsonSchema = {
     schema_version: { type: 'string', minLength: 1, maxLength: 64 },
     manifest_id: ID,
     generation: { type: 'integer', minimum: 0, maximum: 2147483647 },
-    environment: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9._-]+$' },
-    tenant_ids: { type: 'array', minItems: 1, maxItems: 1000, items: { type: 'string', minLength: 1, maxLength: 64 } },
+    environment: {
+      type: 'string',
+      minLength: 1,
+      maxLength: 64,
+      pattern: '^[A-Za-z0-9._-]+$',
+    },
+    tenant_ids: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 1000,
+      items: { type: 'string', minLength: 1, maxLength: 64 },
+    },
     artifact_digest: DIGEST,
     catalogue_digest: DIGEST,
     config_digest: DIGEST,
-    requirements: { type: 'array', maxItems: 5000, items: { $ref: '#/$defs/requirement' } },
-    activate_operation_ids: { type: 'array', maxItems: 5000, items: OPERATION_ID },
+    requirements: {
+      type: 'array',
+      maxItems: 5000,
+      items: { $ref: '#/$defs/requirement' },
+    },
+    activate_operation_ids: {
+      type: 'array',
+      maxItems: 5000,
+      items: OPERATION_ID,
+    },
     profile: {
       type: 'object',
       additionalProperties: false,
@@ -79,7 +107,11 @@ export const RELEASE_MANIFEST_JSON_SCHEMA: JsonSchema = {
       required: ['authority_id', 'expires_at'],
       properties: { authority_id: ID, expires_at: DATE_TIME },
     },
-    signatures: { type: 'array', maxItems: 16, items: { $ref: '#/$defs/signature' } },
+    signatures: {
+      type: 'array',
+      maxItems: 16,
+      items: { $ref: '#/$defs/signature' },
+    },
     // Present only so the validator can refuse them as SELF_CHOSEN_* (FR-006).
     trusted_root: {},
     bootstrap_exceptions: {},
@@ -93,20 +125,31 @@ export const RELEASE_MANIFEST_JSON_SCHEMA: JsonSchema = {
         requirement_id: ID,
         operation_ids: { type: 'array', maxItems: 500, items: OPERATION_ID },
         dependencies: { type: 'array', maxItems: 500, items: ID },
-        evidence: { type: 'array', maxItems: 100, items: { $ref: '#/$defs/evidence' } },
+        evidence: {
+          type: 'array',
+          maxItems: 100,
+          items: { $ref: '#/$defs/evidence' },
+        },
       },
     },
     evidence: {
       type: 'object',
       additionalProperties: false,
       required: ['ref', 'observed_at', 'expires_at'],
-      properties: { ref: { type: 'string', minLength: 1, maxLength: 300 }, observed_at: DATE_TIME, expires_at: DATE_TIME },
+      properties: {
+        ref: { type: 'string', minLength: 1, maxLength: 300 },
+        observed_at: DATE_TIME,
+        expires_at: DATE_TIME,
+      },
     },
     signature: {
       type: 'object',
       additionalProperties: false,
       required: ['key_id', 'signature'],
-      properties: { key_id: ID, signature: { type: 'string', minLength: 1, maxLength: 4096 } },
+      properties: {
+        key_id: ID,
+        signature: { type: 'string', minLength: 1, maxLength: 4096 },
+      },
     },
   },
 };

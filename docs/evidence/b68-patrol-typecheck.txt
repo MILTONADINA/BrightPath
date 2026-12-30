@@ -1,0 +1,5 @@
+$ pnpm exec tsc -p docs/evidence/b68-patrol.tsconfig.json
+cwd: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207
+backend/src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts(51,9): error TS7022: 'db' implicitly has type 'any' because it does not have a type annotation and is referenced directly or indirectly in its own initializer.
+backend/src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts(94,7): error TS7024: Function implicitly has return type 'any' because it does not have a return type annotation and is referenced directly or indirectly in one of its return expressions.
+exit_code: 2

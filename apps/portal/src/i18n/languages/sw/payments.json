@@ -27,5 +27,40 @@
   "process_payment": "Chakata Malipo",
   "refund": "Rudisha",
   "receipt": "Risiti",
-  "invoice": "Ankara"
+  "invoice": "Ankara",
+  "payer_view": {
+    "title": "Malipo yako",
+    "loading": "Inapakia malipo yako",
+    "amount_label": "Kiasi cha ada",
+    "status_label": "Hali ya malipo",
+    "status": {
+      "reconciliation_pending": {
+        "label": "Uthibitisho unasubiriwa",
+        "guidance": "Tunakagua malipo haya. Hii inaweza kuchukua dakika chache. Usilipe tena."
+      },
+      "reserved": {
+        "label": "Inasubiri mtoa huduma",
+        "guidance": "Malipo haya yameanzishwa na yanasubiri mtoa huduma. Usilipe tena."
+      },
+      "settled": {
+        "label": "Yamekamilika",
+        "guidance": "Malipo haya yamerekodiwa kwenye daftari la shule."
+      },
+      "failed": {
+        "label": "Hayakukamilika",
+        "guidance": "Mtoa huduma ameripoti kuwa malipo haya hayakukamilika. Uliza ofisi ya shule kabla ya kulipa tena."
+      },
+      "unknown": {
+        "label": "Hali haipatikani",
+        "guidance": "Hatuwezi kuonyesha hali hii sasa. Usilipe tena; uliza ofisi ya shule."
+      }
+    },
+    "alternatives_title": "Njia nyingine za kupata msaada",
+    "alternative_office": "Uliza ofisi ya shule kuhusu njia nyingine za kulipa.",
+    "alternative_help": "Mwombe mtu wa ofisi ya shule msaada. Huhitaji kusoma skrini hii ili upate msaada.",
+    "check_again": "Angalia tena",
+    "finish": "Maliza na ufute skrini hii",
+    "cleared_title": "Skrini hii imefutwa",
+    "cleared_body": "Hakuna chochote kuhusu malipo yako kinachohifadhiwa kwenye kifaa hiki."
+  }
 }

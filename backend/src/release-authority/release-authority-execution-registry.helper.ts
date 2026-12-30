@@ -7,6 +7,13 @@
  * scope/channel cannot be resolved all keep refusing.
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+import { nativeExecutionPermitted } from './native-execution-policy.helper';
+import {
+  firstSchoolPlatformDefinition,
+  firstSchoolPlatformEntry,
+} from './first-school-platform-execution.helper';
+import { resolveBffSessionExecution } from './release-authority-bff-session-execution.helper';
+import { INSTALLED_PRE_PRINCIPAL_CATALOGUE_IDS } from '../common/release-pre-principal-ids';
 import {
   snapshotVerdict,
   type RequestAuthorizationSnapshot,
@@ -27,18 +34,30 @@ import type {
   ExecutionIdentity,
 } from './release-authority-execution-boundary.helper';
 import type { ReleaseAuthorityBootSource } from './release-authority-gate.helper';
-import type { TaggedProfileScope } from './release-authority.types';
+import {
+  controlPlaneDefinition,
+  isControlPlaneExecution,
+} from './control-plane-execution.helper';
+import {
+  deploymentTargetKey,
+  type TaggedProfileScope,
+} from './release-authority.types';
 
 /**
- * Only business HTTP operations are modelled by this installed adapter. Public,
- * pre-principal, callback, byte, job and control-plane classes need adapters
- * that are not installed here, so they stay undeclared and refuse.
+ * Business HTTP, cookie-only authentication BFF, the original three
+ * pre-principal ids, dormant A5 setup and the exact OWNER-INVITE-002
+ * publication operation plus the six exact v2
+ * control-plane bindings are modelled here. None is enabled by a definition.
+ * Every other public, pre-principal, callback, byte,
+ * job and control-plane operation still needs its own installed adapter.
  */
 const HTTP_OPERATION_CLASSES: ReadonlySet<CatalogueEntry['operation_class']> =
-  new Set(['BUSINESS_HTTP']);
+  new Set(['BUSINESS_HTTP', 'AUTHENTICATION_BFF']);
 
 /** Catalogue scope kinds this boundary can represent without widening. */
 function scopeKindOf(entry: CatalogueEntry): TaggedProfileScope['kind'] | null {
+  // A school user's elevation remains profile-gated, not a TCB bypass.
+  if (schoolElevationEntry(entry)) return 'SCHOOL';
   switch (entry.scope_kind) {
     case 'TENANT':
       return 'TENANT';
@@ -50,18 +69,142 @@ function scopeKindOf(entry: CatalogueEntry): TaggedProfileScope['kind'] | null {
   }
 }
 
+function schoolElevationEntry(entry: CatalogueEntry): boolean {
+  return (
+    entry.catalogue_operation_id === 'auth.bff.web_session_elevate' &&
+    entry.binding === 'POST /api/v1/auth/web-session/elevate' &&
+    entry.operation_class === 'RELEASE_CONTROL' &&
+    entry.scope_kind === 'CONTROL_PLANE' &&
+    entry.authentication_class === 'CONTROL_PLANE' &&
+    entry.control_plane?.kind === 'PREREQUISITE'
+  );
+}
+
 /**
- * The one installed surface/channel label pair. It describes the same-origin
- * portal BFF path (ADR-005); a signed manifest must name the identical pair or
- * selection denies. No other channel has an installed surface vocabulary, so
- * the resolver refuses it rather than inventing one.
+ * Installed labels, never request-selected. Installing the native adapter is
+ * not activation: exact scope, operation and signed credential channels still
+ * decide admission. ADR-012 A2 / INV-SEC-077 remain owner-controlled.
  */
 const INSTALLED_SURFACE_CHANNELS: Readonly<
   Record<'BFF_SESSION' | 'BEARER', ExecutionIdentity['surface_channel'] | null>
 > = Object.freeze({
   BFF_SESSION: Object.freeze({ surface: 'PORTAL', channel: 'web-production' }),
-  BEARER: null,
+  BEARER: Object.freeze({ surface: 'NATIVE', channel: 'mobile-production' }),
 });
+
+/**
+ * The measured leaf keeps TRUST-R4's three boot ids separate from dormant
+ * Amendment 5 setup. Installing the latter requires a newly signed artifact
+ * and non-boot manifest; it does not widen Amendment 4's boot baseline.
+ * Scope kinds, operation classes, prefixes and decorators add no member.
+ */
+export const PRE_PRINCIPAL_OPERATION_IDS: ReadonlySet<string> = new Set(
+  INSTALLED_PRE_PRINCIPAL_CATALOGUE_IDS,
+);
+
+/**
+ * "The baseline's existing `surface_channel` field is fixed to `{ surface:
+ * PORTAL, channel: web-production }`, and a request to any of the three is
+ * compared against that fixed value, set by its operation id and never read
+ * from the request."
+ */
+export const PRE_PRINCIPAL_SURFACE_CHANNEL: ExecutionIdentity['surface_channel'] =
+  Object.freeze({ surface: 'PORTAL', channel: 'web-production' });
+
+/**
+ * A named pre-principal id: served only by an enabled `PUBLICATION` manifest
+ * for this deployment-target key (section 6), under the fixed label.
+ * The resolver reads nothing from the request, so no tenant, school, header,
+ * claim or payload value can select a scope or a label for it.
+ */
+function prePrincipalDefinition(
+  operationId: string,
+  dependencies: readonly string[],
+  publicationKey: string,
+): ExecutionBoundaryDefinition {
+  const identity: ExecutionIdentity = {
+    scope: { kind: 'PUBLICATION', publication_id: publicationKey },
+    surface_channel: PRE_PRINCIPAL_SURFACE_CHANNEL,
+    authentication: 'PUBLIC',
+    checks: 'PERMITTED',
+  };
+  return {
+    operation_id: operationId,
+    kind: 'HTTP',
+    scope_kind: 'PUBLICATION',
+    authentication: 'PUBLIC',
+    dependencies,
+    resolve: () =>
+      Promise.resolve({
+        ...identity,
+        scope: { ...identity.scope },
+        surface_channel: { ...PRE_PRINCIPAL_SURFACE_CHANNEL },
+      }),
+  };
+}
+
+/** OWNER-INVITE-002: exact manifest-gated platform operation, never a boot bypass. */
+function platformInvitationEntry(entry: CatalogueEntry): boolean {
+  return (
+    entry.catalogue_operation_id ===
+      'identity.platform_administrator.invitation_issue' &&
+    entry.binding ===
+      'POST /api/v1/platform/tenants/:tenantId/administrator-invitations' &&
+    entry.operation_class === 'BUSINESS_HTTP' &&
+    entry.scope_kind === 'PUBLICATION' &&
+    entry.authentication_class === 'CONTROL_PLANE'
+  );
+}
+
+/** INV-AUTHZ-175: exact operator activation bindings, not a scope/class wildcard. */
+function platformActivationEntry(entry: CatalogueEntry): boolean {
+  return (
+    ((entry.catalogue_operation_id ===
+      'platform.tenant.subscription_activate' &&
+      entry.binding ===
+        'POST /api/v1/platform/tenants/:tenantId/subscriptions') ||
+      (entry.catalogue_operation_id ===
+        'platform.tenant.activation_offers_read' &&
+        entry.binding ===
+          'GET /api/v1/platform/tenants/:tenantId/activation-offers')) &&
+    entry.operation_class === 'BUSINESS_HTTP' &&
+    entry.scope_kind === 'PUBLICATION' &&
+    entry.authentication_class === 'CONTROL_PLANE'
+  );
+}
+
+function platformInvitationDefinition(
+  operationId: string,
+  dependencies: readonly string[],
+  publicationKey: string,
+): ExecutionBoundaryDefinition {
+  return {
+    operation_id: operationId,
+    kind: 'HTTP',
+    scope_kind: 'PUBLICATION',
+    authentication: 'USER',
+    dependencies,
+    resolve: (input: object) => {
+      const principal = readSnapshot(input);
+      if (
+        !('user' in input) ||
+        !input.user ||
+        !principal?.userActive ||
+        principal.revoked ||
+        deriveCredentialChannel(input) !== 'BFF_SESSION'
+      )
+        return Promise.resolve(null);
+      // The handler independently rechecks live operator authority, AAL2,
+      // reauthentication, validated target lifecycle and exactly one leaf.
+      return Promise.resolve({
+        scope: { kind: 'PUBLICATION', publication_id: publicationKey },
+        surface_channel: { ...PRE_PRINCIPAL_SURFACE_CHANNEL },
+        authentication: 'USER',
+        checks: 'PERMITTED',
+      });
+    },
+  };
+}
 
 interface AttestedRequest {
   user?: unknown;
@@ -87,6 +230,9 @@ export function executionOperationId(binding: string): string {
 function resolveAttestedHttpIdentity(
   scopeKind: TaggedProfileScope['kind'],
   input: object,
+  operationId: string,
+  controller: unknown,
+  handler: CallableFunction,
 ): ExecutionIdentity | null {
   const request = input as AttestedRequest;
   if (!request.user) return null;
@@ -103,6 +249,11 @@ function resolveAttestedHttpIdentity(
   const roles = request.authorizationSnapshot;
   if (roles && roles.authority.tenantId !== tenantId) return null;
   const channel = deriveCredentialChannel(request);
+  if (
+    channel === 'BEARER' &&
+    !nativeExecutionPermitted(operationId, principal, controller, handler)
+  )
+    return null;
   const surfaceChannel = channel ? INSTALLED_SURFACE_CHANNELS[channel] : null;
   if (!surfaceChannel) return null;
   const identity = {
@@ -160,6 +311,8 @@ type CompiledHandler = (...args: never[]) => unknown;
 export function buildExecutionRegistry(
   entries: readonly CatalogueEntry[],
   controllers: readonly DiscoveredController[],
+  /** The running deployment-target key; null declares none of the three. */
+  publicationKey: string | null = null,
 ): ExecutionBoundaryRegistry {
   const operationIdOf = new Map<string, string>();
   const byBinding = new Map<string, CatalogueEntry[]>();
@@ -168,8 +321,30 @@ export function buildExecutionRegistry(
       entry.catalogue_operation_id,
       executionOperationId(entry.binding),
     );
-    if (!HTTP_OPERATION_CLASSES.has(entry.operation_class)) continue;
-    if (scopeKindOf(entry) === null) continue;
+    const prePrincipal = PRE_PRINCIPAL_OPERATION_IDS.has(
+      entry.catalogue_operation_id,
+    );
+    const platformInvitation =
+      platformInvitationEntry(entry) ||
+      platformActivationEntry(entry) ||
+      firstSchoolPlatformEntry(entry);
+    const controlPlane = isControlPlaneExecution(entry);
+    if ((prePrincipal || controlPlane || platformInvitation) && !publicationKey)
+      continue;
+    if (
+      !prePrincipal &&
+      !controlPlane &&
+      !schoolElevationEntry(entry) &&
+      !HTTP_OPERATION_CLASSES.has(entry.operation_class)
+    )
+      continue;
+    if (
+      !prePrincipal &&
+      !controlPlane &&
+      !platformInvitation &&
+      scopeKindOf(entry) === null
+    )
+      continue;
     const existing = byBinding.get(entry.binding);
     if (existing) existing.push(entry);
     else byBinding.set(entry.binding, [entry]);
@@ -185,15 +360,69 @@ export function buildExecutionRegistry(
       const entry = matches[0];
       const scopeKind = scopeKindOf(entry);
       const dependencies = translateDependencies(entry, operationIdOf);
-      if (scopeKind === null || dependencies === null) continue;
+      if (dependencies === null) continue;
+      if (firstSchoolPlatformEntry(entry)) {
+        if (publicationKey)
+          definitions.set(
+            handler as CompiledHandler,
+            firstSchoolPlatformDefinition(entry, dependencies, publicationKey),
+          );
+        continue;
+      }
+      if (platformInvitationEntry(entry) || platformActivationEntry(entry)) {
+        if (publicationKey)
+          definitions.set(
+            handler as CompiledHandler,
+            platformInvitationDefinition(
+              executionOperationId(entry.binding),
+              dependencies,
+              publicationKey,
+            ),
+          );
+        continue;
+      }
+      if (isControlPlaneExecution(entry)) {
+        if (publicationKey)
+          definitions.set(
+            handler as CompiledHandler,
+            controlPlaneDefinition(entry, dependencies, publicationKey),
+          );
+        continue;
+      }
+      if (PRE_PRINCIPAL_OPERATION_IDS.has(entry.catalogue_operation_id)) {
+        if (publicationKey)
+          definitions.set(
+            handler as CompiledHandler,
+            prePrincipalDefinition(
+              executionOperationId(entry.binding),
+              dependencies,
+              publicationKey,
+            ),
+          );
+        continue;
+      }
+      if (scopeKind === null) continue;
       definitions.set(handler as CompiledHandler, {
         operation_id: executionOperationId(entry.binding),
         kind: 'HTTP',
         scope_kind: scopeKind,
         authentication: 'USER',
         dependencies,
-        resolve: (input: object) =>
-          Promise.resolve(resolveAttestedHttpIdentity(scopeKind, input)),
+        resolve: (input: object) => {
+          const resolveAttested = () =>
+            resolveAttestedHttpIdentity(
+              scopeKind,
+              input,
+              executionOperationId(entry.binding),
+              controller.metatype,
+              handler,
+            );
+          return Promise.resolve(
+            entry.operation_class === 'AUTHENTICATION_BFF'
+              ? resolveBffSessionExecution(input, resolveAttested)
+              : resolveAttested(),
+          );
+        },
       });
     }
   }
@@ -222,6 +451,11 @@ export function installExecutionRegistry(
   Object.defineProperty(source, 'execution', {
     configurable: true,
     enumerable: true,
-    get: () => (built ??= buildExecutionRegistry(entries, controllers())),
+    get: () =>
+      (built ??= buildExecutionRegistry(
+        entries,
+        controllers(),
+        source.target ? deploymentTargetKey(source.target) : null,
+      )),
   });
 }

@@ -50,9 +50,9 @@ abstract class SecuritySettingsResponseDto
 
   SecuritySettingsResponseDto._();
 
-  factory SecuritySettingsResponseDto([
-    void updates(SecuritySettingsResponseDtoBuilder b),
-  ]) = _$SecuritySettingsResponseDto;
+  factory SecuritySettingsResponseDto(
+          [void updates(SecuritySettingsResponseDtoBuilder b)]) =
+      _$SecuritySettingsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecuritySettingsResponseDtoBuilder b) => b;
@@ -67,7 +67,7 @@ class _$SecuritySettingsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecuritySettingsResponseDto,
-    _$SecuritySettingsResponseDto,
+    _$SecuritySettingsResponseDto
   ];
 
   @override
@@ -126,11 +126,9 @@ class _$SecuritySettingsResponseDtoSerializer
     SecuritySettingsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

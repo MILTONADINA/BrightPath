@@ -116,5 +116,12 @@
     "standalone_desc": "Makaranta guda ɗaya mai gudanarwa ta kanta",
     "school_group": "Ƙungiyar Makarantu",
     "school_group_desc": "Makarantu da yawa a ƙarƙashin ƙungiya ɗaya"
+  },
+  "students": {
+    "dob_reason": {
+      "label": "Dalilin canza ranar haihuwa *",
+      "help": "Faɗi dalilin da yasa ake gyara ranar, misali \"takardar shaidar haihuwa ta nuna wata rana daban\". Ana ajiye dalilin a cikin bayanan bincike. Har zuwa haruffa 500.",
+      "refused": "Babu dalili ko dalilin bai dace ba. Rubuta gajeren dalili na wannan canji."
+    }
   }
 }

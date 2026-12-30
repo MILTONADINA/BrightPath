@@ -27,10 +27,8 @@ part 'student_statement_invoice_response_dto.g.dart';
 @BuiltValue()
 abstract class StudentStatementInvoiceResponseDto
     implements
-        Built<
-          StudentStatementInvoiceResponseDto,
-          StudentStatementInvoiceResponseDtoBuilder
-        > {
+        Built<StudentStatementInvoiceResponseDto,
+            StudentStatementInvoiceResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -67,9 +65,9 @@ abstract class StudentStatementInvoiceResponseDto
 
   StudentStatementInvoiceResponseDto._();
 
-  factory StudentStatementInvoiceResponseDto([
-    void updates(StudentStatementInvoiceResponseDtoBuilder b),
-  ]) = _$StudentStatementInvoiceResponseDto;
+  factory StudentStatementInvoiceResponseDto(
+          [void updates(StudentStatementInvoiceResponseDtoBuilder b)]) =
+      _$StudentStatementInvoiceResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentStatementInvoiceResponseDtoBuilder b) => b;
@@ -84,7 +82,7 @@ class _$StudentStatementInvoiceResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentStatementInvoiceResponseDto,
-    _$StudentStatementInvoiceResponseDto,
+    _$StudentStatementInvoiceResponseDto
   ];
 
   @override
@@ -142,9 +140,8 @@ class _$StudentStatementInvoiceResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        StudentStatementInvoiceResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(StudentStatementInvoiceResponseDtoStatusEnum),
     );
     yield r'due_date';
     yield serializers.serialize(
@@ -166,11 +163,9 @@ class _$StudentStatementInvoiceResponseDtoSerializer
     StudentStatementInvoiceResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -246,9 +241,8 @@ class _$StudentStatementInvoiceResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StudentStatementInvoiceResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(StudentStatementInvoiceResponseDtoStatusEnum),
           ) as StudentStatementInvoiceResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -320,10 +314,11 @@ class StudentStatementInvoiceResponseDtoStatusEnum extends EnumClass {
       _$studentStatementInvoiceResponseDtoStatusEnum_refunded;
 
   static Serializer<StudentStatementInvoiceResponseDtoStatusEnum>
-  get serializer => _$studentStatementInvoiceResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$studentStatementInvoiceResponseDtoStatusEnumSerializer;
 
   const StudentStatementInvoiceResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<StudentStatementInvoiceResponseDtoStatusEnum> get values =>
       _$studentStatementInvoiceResponseDtoStatusEnumValues;

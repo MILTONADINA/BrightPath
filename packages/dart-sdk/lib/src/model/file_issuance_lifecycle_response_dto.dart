@@ -21,10 +21,8 @@ part 'file_issuance_lifecycle_response_dto.g.dart';
 @BuiltValue()
 abstract class FileIssuanceLifecycleResponseDto
     implements
-        Built<
-          FileIssuanceLifecycleResponseDto,
-          FileIssuanceLifecycleResponseDtoBuilder
-        > {
+        Built<FileIssuanceLifecycleResponseDto,
+            FileIssuanceLifecycleResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -46,9 +44,9 @@ abstract class FileIssuanceLifecycleResponseDto
 
   FileIssuanceLifecycleResponseDto._();
 
-  factory FileIssuanceLifecycleResponseDto([
-    void updates(FileIssuanceLifecycleResponseDtoBuilder b),
-  ]) = _$FileIssuanceLifecycleResponseDto;
+  factory FileIssuanceLifecycleResponseDto(
+          [void updates(FileIssuanceLifecycleResponseDtoBuilder b)]) =
+      _$FileIssuanceLifecycleResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FileIssuanceLifecycleResponseDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$FileIssuanceLifecycleResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FileIssuanceLifecycleResponseDto,
-    _$FileIssuanceLifecycleResponseDto,
+    _$FileIssuanceLifecycleResponseDto
   ];
 
   @override
@@ -114,11 +112,9 @@ class _$FileIssuanceLifecycleResponseDtoSerializer
     FileIssuanceLifecycleResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -143,9 +139,8 @@ class _$FileIssuanceLifecycleResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FileIssuanceLifecycleResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(FileIssuanceLifecycleResponseDtoStateEnum),
           ) as FileIssuanceLifecycleResponseDtoStateEnum;
           result.state = valueDes;
           break;

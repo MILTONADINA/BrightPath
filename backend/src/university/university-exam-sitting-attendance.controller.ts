@@ -24,6 +24,7 @@ import { universityAuthorizationContext } from './university-authorization-conte
 import { UniversityExamSittingAttendanceService } from './university-exam-sitting-attendance.service';
 import { RecordSittingAttendanceDto } from './dto/university-exam-sitting-attendance.dto';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import { UniversityExamSittingAttendanceView } from './dto/university-exam-schedule-response.dto';
 
 /** FR-020 sitting attendance records for a published slot. */
 @ApiTags('University')
@@ -43,7 +44,11 @@ export class UniversityExamSittingAttendanceController {
     summary:
       'Record one immutable sitting attendance row for a seated candidate',
   })
-  @ApiResponse({ status: 201, description: 'Attendance recorded or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamSittingAttendanceView,
+    description: 'Attendance recorded or replayed',
+  })
   @ApiResponse({
     status: 409,
     description: 'Unpublished slot, no seat, or attendance already recorded',

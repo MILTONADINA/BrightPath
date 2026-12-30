@@ -39,7 +39,7 @@ class _$AddEventAttendeesDtoSerializer
   @override
   final Iterable<Type> types = const [
     AddEventAttendeesDto,
-    _$AddEventAttendeesDto,
+    _$AddEventAttendeesDto
   ];
 
   @override
@@ -53,9 +53,8 @@ class _$AddEventAttendeesDtoSerializer
     yield r'attendees';
     yield serializers.serialize(
       object.attendees,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EventAttendeeItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(EventAttendeeItemDto)]),
     );
   }
 
@@ -65,11 +64,9 @@ class _$AddEventAttendeesDtoSerializer
     AddEventAttendeesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -87,9 +84,8 @@ class _$AddEventAttendeesDtoSerializer
         case r'attendees':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EventAttendeeItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(EventAttendeeItemDto)]),
           ) as BuiltList<EventAttendeeItemDto>;
           result.attendees.replace(valueDes);
           break;

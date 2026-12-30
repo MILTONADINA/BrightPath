@@ -33,9 +33,7 @@ export const OPERATION_AUTHORITIES: Record<
 };
 
 /** Per-tenant authority inputs. `null` or `undefined` means not configured. */
-export type TenantAuthorityConfig = Partial<
-  Record<AuthorityKey, unknown | null>
->;
+export type TenantAuthorityConfig = Partial<Record<AuthorityKey, unknown>>;
 
 export interface NotConfiguredAnswer {
   status: 'not_configured';

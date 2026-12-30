@@ -24,10 +24,8 @@ part 'admissions_offer_response_view_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsOfferResponseViewDto
     implements
-        Built<
-          AdmissionsOfferResponseViewDto,
-          AdmissionsOfferResponseViewDtoBuilder
-        > {
+        Built<AdmissionsOfferResponseViewDto,
+            AdmissionsOfferResponseViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -61,9 +59,9 @@ abstract class AdmissionsOfferResponseViewDto
 
   AdmissionsOfferResponseViewDto._();
 
-  factory AdmissionsOfferResponseViewDto([
-    void updates(AdmissionsOfferResponseViewDtoBuilder b),
-  ]) = _$AdmissionsOfferResponseViewDto;
+  factory AdmissionsOfferResponseViewDto(
+          [void updates(AdmissionsOfferResponseViewDtoBuilder b)]) =
+      _$AdmissionsOfferResponseViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsOfferResponseViewDtoBuilder b) => b;
@@ -78,7 +76,7 @@ class _$AdmissionsOfferResponseViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsOfferResponseViewDto,
-    _$AdmissionsOfferResponseViewDto,
+    _$AdmissionsOfferResponseViewDto
   ];
 
   @override
@@ -117,16 +115,14 @@ class _$AdmissionsOfferResponseViewDtoSerializer
     yield r'authority_basis';
     yield serializers.serialize(
       object.authorityBasis,
-      specifiedType: const FullType(
-        AdmissionsOfferResponseViewDtoAuthorityBasisEnum,
-      ),
+      specifiedType:
+          const FullType(AdmissionsOfferResponseViewDtoAuthorityBasisEnum),
     );
     yield r'capacity_outcome';
     yield serializers.serialize(
       object.capacityOutcome,
-      specifiedType: const FullType(
-        AdmissionsOfferResponseViewDtoCapacityOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(AdmissionsOfferResponseViewDtoCapacityOutcomeEnum),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -146,11 +142,9 @@ class _$AdmissionsOfferResponseViewDtoSerializer
     AdmissionsOfferResponseViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -189,9 +183,8 @@ class _$AdmissionsOfferResponseViewDtoSerializer
         case r'response':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsOfferResponseViewDtoResponseEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsOfferResponseViewDtoResponseEnum),
           ) as AdmissionsOfferResponseViewDtoResponseEnum;
           result.response = valueDes;
           break;
@@ -206,8 +199,7 @@ class _$AdmissionsOfferResponseViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AdmissionsOfferResponseViewDtoAuthorityBasisEnum,
-            ),
+                AdmissionsOfferResponseViewDtoAuthorityBasisEnum),
           ) as AdmissionsOfferResponseViewDtoAuthorityBasisEnum;
           result.authorityBasis = valueDes;
           break;
@@ -215,8 +207,7 @@ class _$AdmissionsOfferResponseViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AdmissionsOfferResponseViewDtoCapacityOutcomeEnum,
-            ),
+                AdmissionsOfferResponseViewDtoCapacityOutcomeEnum),
           ) as AdmissionsOfferResponseViewDtoCapacityOutcomeEnum;
           result.capacityOutcome = valueDes;
           break;
@@ -275,7 +266,7 @@ class AdmissionsOfferResponseViewDtoResponseEnum extends EnumClass {
       _$admissionsOfferResponseViewDtoResponseEnum_WITHDRAWN;
 
   static Serializer<AdmissionsOfferResponseViewDtoResponseEnum>
-  get serializer => _$admissionsOfferResponseViewDtoResponseEnumSerializer;
+      get serializer => _$admissionsOfferResponseViewDtoResponseEnumSerializer;
 
   const AdmissionsOfferResponseViewDtoResponseEnum._(String name) : super(name);
 
@@ -294,24 +285,24 @@ class AdmissionsOfferResponseViewDtoAuthorityBasisEnum extends EnumClass {
       _$admissionsOfferResponseViewDtoAuthorityBasisEnum_REPRESENTATIVE;
 
   static Serializer<AdmissionsOfferResponseViewDtoAuthorityBasisEnum>
-  get serializer =>
-      _$admissionsOfferResponseViewDtoAuthorityBasisEnumSerializer;
+      get serializer =>
+          _$admissionsOfferResponseViewDtoAuthorityBasisEnumSerializer;
 
   const AdmissionsOfferResponseViewDtoAuthorityBasisEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsOfferResponseViewDtoAuthorityBasisEnum>
-  get values => _$admissionsOfferResponseViewDtoAuthorityBasisEnumValues;
+      get values => _$admissionsOfferResponseViewDtoAuthorityBasisEnumValues;
   static AdmissionsOfferResponseViewDtoAuthorityBasisEnum valueOf(
-    String name,
-  ) => _$admissionsOfferResponseViewDtoAuthorityBasisEnumValueOf(name);
+          String name) =>
+      _$admissionsOfferResponseViewDtoAuthorityBasisEnumValueOf(name);
 }
 
 class AdmissionsOfferResponseViewDtoCapacityOutcomeEnum extends EnumClass {
   /// Capacity outcome of this response: the reservation stays held for an acceptance, is released once for a decline or withdrawal, or none was held
   @BuiltValueEnumConst(wireName: r'HELD_FOR_ACCEPTANCE')
   static const AdmissionsOfferResponseViewDtoCapacityOutcomeEnum
-  HELD_FOR_ACCEPTANCE =
+      HELD_FOR_ACCEPTANCE =
       _$admissionsOfferResponseViewDtoCapacityOutcomeEnum_HELD_FOR_ACCEPTANCE;
 
   /// Capacity outcome of this response: the reservation stays held for an acceptance, is released once for a decline or withdrawal, or none was held
@@ -325,15 +316,15 @@ class AdmissionsOfferResponseViewDtoCapacityOutcomeEnum extends EnumClass {
       _$admissionsOfferResponseViewDtoCapacityOutcomeEnum_NONE;
 
   static Serializer<AdmissionsOfferResponseViewDtoCapacityOutcomeEnum>
-  get serializer =>
-      _$admissionsOfferResponseViewDtoCapacityOutcomeEnumSerializer;
+      get serializer =>
+          _$admissionsOfferResponseViewDtoCapacityOutcomeEnumSerializer;
 
   const AdmissionsOfferResponseViewDtoCapacityOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsOfferResponseViewDtoCapacityOutcomeEnum>
-  get values => _$admissionsOfferResponseViewDtoCapacityOutcomeEnumValues;
+      get values => _$admissionsOfferResponseViewDtoCapacityOutcomeEnumValues;
   static AdmissionsOfferResponseViewDtoCapacityOutcomeEnum valueOf(
-    String name,
-  ) => _$admissionsOfferResponseViewDtoCapacityOutcomeEnumValueOf(name);
+          String name) =>
+      _$admissionsOfferResponseViewDtoCapacityOutcomeEnumValueOf(name);
 }

@@ -29,7 +29,7 @@ abstract class SyncOperationRecordDto
     implements Built<SyncOperationRecordDto, SyncOperationRecordDtoBuilder> {
   @BuiltValueField(wireName: r'operation_id')
   SyncOperationRecordDtoOperationIdEnum get operationId;
-  // enum operationIdEnum {  attendance_records.upsert,  grades.upsert,  security_rounds.upsert,  attendance_records.delete,  grades.delete,  security_rounds.delete,  students.delete,  classes.delete,  };
+  // enum operationIdEnum {  attendance_records.upsert,  grades.upsert,  security_rounds.upsert,  attendance_records.delete,  grades.delete,  security_rounds.delete,  };
 
   /// Stable client intent identity (not a transport request id)
   @BuiltValueField(wireName: r'intent_id')
@@ -67,9 +67,9 @@ abstract class SyncOperationRecordDto
 
   SyncOperationRecordDto._();
 
-  factory SyncOperationRecordDto([
-    void updates(SyncOperationRecordDtoBuilder b),
-  ]) = _$SyncOperationRecordDto;
+  factory SyncOperationRecordDto(
+          [void updates(SyncOperationRecordDtoBuilder b)]) =
+      _$SyncOperationRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncOperationRecordDtoBuilder b) => b;
@@ -84,7 +84,7 @@ class _$SyncOperationRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncOperationRecordDto,
-    _$SyncOperationRecordDto,
+    _$SyncOperationRecordDto
   ];
 
   @override
@@ -159,11 +159,9 @@ class _$SyncOperationRecordDtoSerializer
     SyncOperationRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -181,9 +179,8 @@ class _$SyncOperationRecordDtoSerializer
         case r'operation_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SyncOperationRecordDtoOperationIdEnum,
-            ),
+            specifiedType:
+                const FullType(SyncOperationRecordDtoOperationIdEnum),
           ) as SyncOperationRecordDtoOperationIdEnum;
           result.operationId = valueDes;
           break;
@@ -246,9 +243,8 @@ class _$SyncOperationRecordDtoSerializer
         case r'captured_authority':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              SyncOperationAuthorityTupleDto,
-            ),
+            specifiedType:
+                const FullType.nullable(SyncOperationAuthorityTupleDto),
           ) as SyncOperationAuthorityTupleDto?;
           if (valueDes == null) continue;
           result.capturedAuthority.replace(valueDes);
@@ -285,32 +281,26 @@ class _$SyncOperationRecordDtoSerializer
 class SyncOperationRecordDtoOperationIdEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'attendance_records.upsert')
   static const SyncOperationRecordDtoOperationIdEnum
-  attendanceRecordsPeriodUpsert =
+      attendanceRecordsPeriodUpsert =
       _$syncOperationRecordDtoOperationIdEnum_attendanceRecordsPeriodUpsert;
   @BuiltValueEnumConst(wireName: r'grades.upsert')
   static const SyncOperationRecordDtoOperationIdEnum gradesPeriodUpsert =
       _$syncOperationRecordDtoOperationIdEnum_gradesPeriodUpsert;
   @BuiltValueEnumConst(wireName: r'security_rounds.upsert')
   static const SyncOperationRecordDtoOperationIdEnum
-  securityRoundsPeriodUpsert =
+      securityRoundsPeriodUpsert =
       _$syncOperationRecordDtoOperationIdEnum_securityRoundsPeriodUpsert;
   @BuiltValueEnumConst(wireName: r'attendance_records.delete')
   static const SyncOperationRecordDtoOperationIdEnum
-  attendanceRecordsPeriodDelete =
+      attendanceRecordsPeriodDelete =
       _$syncOperationRecordDtoOperationIdEnum_attendanceRecordsPeriodDelete;
   @BuiltValueEnumConst(wireName: r'grades.delete')
   static const SyncOperationRecordDtoOperationIdEnum gradesPeriodDelete =
       _$syncOperationRecordDtoOperationIdEnum_gradesPeriodDelete;
   @BuiltValueEnumConst(wireName: r'security_rounds.delete')
   static const SyncOperationRecordDtoOperationIdEnum
-  securityRoundsPeriodDelete =
+      securityRoundsPeriodDelete =
       _$syncOperationRecordDtoOperationIdEnum_securityRoundsPeriodDelete;
-  @BuiltValueEnumConst(wireName: r'students.delete')
-  static const SyncOperationRecordDtoOperationIdEnum studentsPeriodDelete =
-      _$syncOperationRecordDtoOperationIdEnum_studentsPeriodDelete;
-  @BuiltValueEnumConst(wireName: r'classes.delete')
-  static const SyncOperationRecordDtoOperationIdEnum classesPeriodDelete =
-      _$syncOperationRecordDtoOperationIdEnum_classesPeriodDelete;
 
   static Serializer<SyncOperationRecordDtoOperationIdEnum> get serializer =>
       _$syncOperationRecordDtoOperationIdEnumSerializer;

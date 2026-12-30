@@ -21,10 +21,8 @@ part 'platform_revenue_controller_get_monthly_revenue200_response.g.dart';
 @BuiltValue()
 abstract class PlatformRevenueControllerGetMonthlyRevenue200Response
     implements
-        Built<
-          PlatformRevenueControllerGetMonthlyRevenue200Response,
-          PlatformRevenueControllerGetMonthlyRevenue200ResponseBuilder
-        > {
+        Built<PlatformRevenueControllerGetMonthlyRevenue200Response,
+            PlatformRevenueControllerGetMonthlyRevenue200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,32 +37,30 @@ abstract class PlatformRevenueControllerGetMonthlyRevenue200Response
 
   PlatformRevenueControllerGetMonthlyRevenue200Response._();
 
-  factory PlatformRevenueControllerGetMonthlyRevenue200Response([
-    void updates(
-      PlatformRevenueControllerGetMonthlyRevenue200ResponseBuilder b,
-    ),
-  ]) = _$PlatformRevenueControllerGetMonthlyRevenue200Response;
+  factory PlatformRevenueControllerGetMonthlyRevenue200Response(
+      [void updates(
+          PlatformRevenueControllerGetMonthlyRevenue200ResponseBuilder
+              b)]) = _$PlatformRevenueControllerGetMonthlyRevenue200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformRevenueControllerGetMonthlyRevenue200ResponseBuilder b,
-  ) => b;
+          PlatformRevenueControllerGetMonthlyRevenue200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformRevenueControllerGetMonthlyRevenue200Response>
-  get serializer =>
-      _$PlatformRevenueControllerGetMonthlyRevenue200ResponseSerializer();
+      get serializer =>
+          _$PlatformRevenueControllerGetMonthlyRevenue200ResponseSerializer();
 }
 
 class _$PlatformRevenueControllerGetMonthlyRevenue200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PlatformRevenueControllerGetMonthlyRevenue200Response
-        > {
+            PlatformRevenueControllerGetMonthlyRevenue200Response> {
   @override
   final Iterable<Type> types = const [
     PlatformRevenueControllerGetMonthlyRevenue200Response,
-    _$PlatformRevenueControllerGetMonthlyRevenue200Response,
+    _$PlatformRevenueControllerGetMonthlyRevenue200Response
   ];
 
   @override
@@ -84,9 +80,8 @@ class _$PlatformRevenueControllerGetMonthlyRevenue200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlatformMonthlyRevenueResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PlatformMonthlyRevenueResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -110,11 +105,9 @@ class _$PlatformRevenueControllerGetMonthlyRevenue200ResponseSerializer
     PlatformRevenueControllerGetMonthlyRevenue200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +116,7 @@ class _$PlatformRevenueControllerGetMonthlyRevenue200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required PlatformRevenueControllerGetMonthlyRevenue200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -140,9 +133,8 @@ class _$PlatformRevenueControllerGetMonthlyRevenue200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformMonthlyRevenueResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlatformMonthlyRevenueResponseDto)]),
           ) as BuiltList<PlatformMonthlyRevenueResponseDto>;
           result.data.replace(valueDes);
           break;

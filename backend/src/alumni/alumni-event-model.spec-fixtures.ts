@@ -63,18 +63,27 @@ export function fakeDb(): FakeDb {
       findFirstOrThrow: jest.fn(),
       findMany: jest.fn().mockResolvedValue([]),
       findUnique: jest.fn().mockResolvedValue(null),
-      create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
-        id: `${model}-new`,
-        receipt_id: 'receipt-new',
-        ...data,
-      })),
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({
+          id: `${model}-new`,
+          receipt_id: 'receipt-new',
+          ...data,
+        }),
+      ),
       createMany: jest.fn().mockResolvedValue({ count: 0 }),
-      update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: `${model}-updated`, ...data })),
+      update: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({
+          id: `${model}-updated`,
+          ...data,
+        }),
+      ),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       count: jest.fn().mockResolvedValue(0),
     };
   }
-  db.$transaction = jest.fn(async (work: (tx: FakeDb) => unknown) => work(db));
+  db.$transaction = jest.fn((work: (tx: FakeDb) => unknown) =>
+    Promise.resolve(work(db)),
+  );
   return db;
 }
 
@@ -153,10 +162,15 @@ export function openPolicy(overrides: Record<string, unknown> = {}) {
 }
 
 /** Wire a published event, its version, the policy and an eligible alumnus. */
-export function arrangeReservable(deps: ReturnType<typeof fakeDeps>, policy = openPolicy()) {
+export function arrangeReservable(
+  deps: ReturnType<typeof fakeDeps>,
+  policy = openPolicy(),
+) {
   deps.db.alumni_events.findFirst.mockResolvedValue(publishedEvent());
   deps.db.alumni_event_versions.findFirst.mockResolvedValue(publishedVersion());
-  deps.db.alumni_event_registration_policies.findFirst.mockResolvedValue(policy);
+  deps.db.alumni_event_registration_policies.findFirst.mockResolvedValue(
+    policy,
+  );
   deps.db.alumni.findFirst.mockResolvedValue({
     id: ALUMNUS,
     graduation_year: 2015,
@@ -164,13 +178,22 @@ export function arrangeReservable(deps: ReturnType<typeof fakeDeps>, policy = op
   });
 }
 
-export async function rejection(promise: Promise<unknown>): Promise<{ status?: number; code?: string; body: Record<string, unknown> }> {
+export async function rejection(
+  promise: Promise<unknown>,
+): Promise<{ status?: number; code?: string; body: Record<string, unknown> }> {
   try {
     await promise;
   } catch (error) {
-    const err = error as { getStatus?: () => number; getResponse?: () => unknown };
+    const err = error as {
+      getStatus?: () => number;
+      getResponse?: () => unknown;
+    };
     const body = (err.getResponse?.() ?? {}) as Record<string, unknown>;
-    return { status: err.getStatus?.(), code: body.code as string | undefined, body };
+    return {
+      status: err.getStatus?.(),
+      code: body.code as string | undefined,
+      body,
+    };
   }
   throw new Error('expected a rejection');
 }

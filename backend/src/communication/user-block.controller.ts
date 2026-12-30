@@ -36,7 +36,9 @@ import { UserBlockService } from './user-block.service';
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'COMM_CAPABILITY_NOT_GRANTED or not the actor’s own record' })
+@ApiForbiddenResponse({
+  description: 'COMM_CAPABILITY_NOT_GRANTED or not the actor’s own record',
+})
 @Controller('communication/user-blocks')
 @UseGuards(SupabaseGuard)
 export class UserBlockController {

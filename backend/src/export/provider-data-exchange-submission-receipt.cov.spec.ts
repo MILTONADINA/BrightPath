@@ -10,16 +10,24 @@ import {
   evaluateExchangeSubmission,
   persistExchangeSubmission,
 } from './provider-data-exchange-submission.helper';
-import { writeExchangeAudit, canonicalJson, sha256Hex } from './provider-data-exchange.helper';
+import {
+  writeExchangeAudit,
+  canonicalJson,
+  sha256Hex,
+} from './provider-data-exchange.helper';
 
 jest.mock('../common/capabilities/provider-data-exchange.capabilities', () => ({
-  ...jest.requireActual('../common/capabilities/provider-data-exchange.capabilities'),
+  ...jest.requireActual(
+    '../common/capabilities/provider-data-exchange.capabilities',
+  ),
   assertProviderDataExchangeCapability: jest.fn(),
 }));
 jest.mock('../common/organization-tenant-guard', () => ({
   resolveActorCapabilityOrganizationId: jest.fn(),
 }));
-jest.mock('../common/tenant-timezone.util', () => ({ resolveTenantLocalDate: jest.fn() }));
+jest.mock('../common/tenant-timezone.util', () => ({
+  resolveTenantLocalDate: jest.fn(),
+}));
 jest.mock('./provider-data-exchange-submission.helper', () => ({
   evaluateExchangeSubmission: jest.fn(),
   persistExchangeSubmission: jest.fn(),
@@ -33,7 +41,10 @@ const T = 'tenant-1';
 const S = 'school-1';
 const at = new Date('2026-02-01T00:00:00Z');
 const p2002 = () =>
-  new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' });
+  new Prisma.PrismaClientKnownRequestError('dup', {
+    code: 'P2002',
+    clientVersion: 'x',
+  });
 
 const sdto: any = {
   intent_id: 'i-1',
@@ -88,18 +99,32 @@ describe('ProviderDataExchangeSubmissionService', () => {
   }
   beforeEach(() => {
     (resolveTenantLocalDate as jest.Mock).mockResolvedValue('2026-02-01');
-    (evaluateExchangeSubmission as jest.Mock).mockResolvedValue({ verdict: true });
+    (evaluateExchangeSubmission as jest.Mock).mockResolvedValue({
+      verdict: true,
+    });
   });
 
   it('persists an admitted submission as pending', async () => {
     const { svc, prisma } = build();
     (persistExchangeSubmission as jest.Mock).mockResolvedValue(srow());
     const out = await svc.submit('u', T, ['r'], sdto);
-    expect(out).toMatchObject({ id: 'sub-1', status: 'pending', schema_version: 'v1', receipts: [] });
+    expect(out).toMatchObject({
+      id: 'sub-1',
+      status: 'pending',
+      schema_version: 'v1',
+      receipts: [],
+    });
     expect(prisma.exchange_submissions.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tenant_id: T, organization_id: S, intent_id: 'i-1' } }),
+      expect.objectContaining({
+        where: { tenant_id: T, organization_id: S, intent_id: 'i-1' },
+      }),
     );
-    expect(evaluateExchangeSubmission).toHaveBeenCalledWith(prisma, { tenantId: T, organizationId: S }, sdto, '2026-02-01');
+    expect(evaluateExchangeSubmission).toHaveBeenCalledWith(
+      prisma,
+      { tenantId: T, organizationId: S },
+      sdto,
+      '2026-02-01',
+    );
     expect(persistExchangeSubmission).toHaveBeenCalledWith(
       prisma,
       { actorId: 'u', tenantId: T, organizationId: S },
@@ -118,14 +143,22 @@ describe('ProviderDataExchangeSubmissionService', () => {
 
   it('refuses reuse of an intent with different content', async () => {
     const { svc, prisma } = build();
-    prisma.exchange_submissions.findFirst.mockResolvedValue(srow({ payload_digest: 'other' }));
-    await expect(svc.submit('u', T, ['r'], sdto)).rejects.toBeInstanceOf(ConflictException);
+    prisma.exchange_submissions.findFirst.mockResolvedValue(
+      srow({ payload_digest: 'other' }),
+    );
+    await expect(svc.submit('u', T, ['r'], sdto)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('answers a replayed refusal with the typed refusal, never a receipt', async () => {
     const { svc, prisma } = build();
     prisma.exchange_submissions.findFirst.mockResolvedValue(
-      srow({ status: 'refused', refusal_code: ErrorCode.EXCHANGE_SUBMISSION_NOT_FOUND, corrections: [{ field: 'x' }] }),
+      srow({
+        status: 'refused',
+        refusal_code: ErrorCode.EXCHANGE_SUBMISSION_NOT_FOUND,
+        corrections: [{ field: 'x' }],
+      }),
     );
     await expect(svc.submit('u', T, ['r'], sdto)).rejects.toMatchObject({
       code: ErrorCode.EXCHANGE_SUBMISSION_NOT_FOUND,
@@ -135,7 +168,9 @@ describe('ProviderDataExchangeSubmissionService', () => {
   it('requires the corrected submission to exist in this tenant and school', async () => {
     const { svc, prisma } = build();
     const dto = { ...sdto, corrects_submission_id: 'orig' };
-    prisma.exchange_submissions.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+    prisma.exchange_submissions.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
     await expect(svc.submit('u', T, ['r'], dto)).rejects.toMatchObject({
       code: ErrorCode.EXCHANGE_SUBMISSION_NOT_FOUND,
     });
@@ -149,18 +184,30 @@ describe('ProviderDataExchangeSubmissionService', () => {
   it('accepts a correction whose original exists', async () => {
     const { svc, prisma } = build();
     const dto = { ...sdto, corrects_submission_id: 'orig' };
-    prisma.exchange_submissions.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'orig' });
-    (persistExchangeSubmission as jest.Mock).mockResolvedValue(srow({ corrects_submission_id: 'orig' }));
-    expect((await svc.submit('u', T, ['r'], dto)).corrects_submission_id).toBe('orig');
+    prisma.exchange_submissions.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'orig' });
+    (persistExchangeSubmission as jest.Mock).mockResolvedValue(
+      srow({ corrects_submission_id: 'orig' }),
+    );
+    expect((await svc.submit('u', T, ['r'], dto)).corrects_submission_id).toBe(
+      'orig',
+    );
   });
 
   it('returns the concurrent winner on a unique violation', async () => {
     const { svc, prisma } = build();
     (persistExchangeSubmission as jest.Mock).mockRejectedValue(p2002());
-    prisma.exchange_submissions.findFirstOrThrow.mockResolvedValue(srow({ id: 'win' }));
+    prisma.exchange_submissions.findFirstOrThrow.mockResolvedValue(
+      srow({ id: 'win' }),
+    );
     expect((await svc.submit('u', T, ['r'], sdto)).id).toBe('win');
-    prisma.exchange_submissions.findFirstOrThrow.mockResolvedValue(srow({ payload_digest: 'zzz' }));
-    await expect(svc.submit('u', T, ['r'], sdto)).rejects.toBeInstanceOf(ConflictException);
+    prisma.exchange_submissions.findFirstOrThrow.mockResolvedValue(
+      srow({ payload_digest: 'zzz' }),
+    );
+    await expect(svc.submit('u', T, ['r'], sdto)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('rethrows non-unique persistence errors', async () => {
@@ -177,26 +224,48 @@ describe('ProviderDataExchangeSubmissionService', () => {
         code: ErrorCode.EXCHANGE_SUBMISSION_NOT_FOUND,
       });
       expect(prisma.exchange_submissions.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'sub-9', tenant_id: T, organization_id: S } }),
+        expect.objectContaining({
+          where: { id: 'sub-9', tenant_id: T, organization_id: S },
+        }),
       );
     });
     it('returns the receipt chain scoped to the submission', async () => {
       const { svc, prisma } = build();
-      prisma.exchange_submissions.findFirst.mockResolvedValue(srow({ status: 'sent' }));
+      prisma.exchange_submissions.findFirst.mockResolvedValue(
+        srow({ status: 'sent' }),
+      );
       prisma.exchange_receipts.findMany.mockResolvedValue([
-        { id: 'r1', kind: 'accepted', external_reference: null, corrections: [], received_at: at, recorded_at: at },
-        { id: 'r2', kind: 'rejected', external_reference: 'x', corrections: [], received_at: at, recorded_at: at },
+        {
+          id: 'r1',
+          kind: 'accepted',
+          external_reference: null,
+          corrections: [],
+          received_at: at,
+          recorded_at: at,
+        },
+        {
+          id: 'r2',
+          kind: 'rejected',
+          external_reference: 'x',
+          corrections: [],
+          received_at: at,
+          recorded_at: at,
+        },
       ]);
       const out = await svc.get('u', T, ['r'], 'sub-1');
       expect(out.latest_receipt_kind).toBe('rejected');
       expect(out.receipts).toHaveLength(2);
       expect(prisma.exchange_receipts.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: T, organization_id: S, submission_id: 'sub-1' } }),
+        expect.objectContaining({
+          where: { tenant_id: T, organization_id: S, submission_id: 'sub-1' },
+        }),
       );
     });
     it('checks the read capability', async () => {
       const { svc } = build();
-      (assertProviderDataExchangeCapability as jest.Mock).mockImplementationOnce(() => {
+      (
+        assertProviderDataExchangeCapability as jest.Mock
+      ).mockImplementationOnce(() => {
         throw new Error('nope');
       });
       await expect(svc.get('u', T, ['r'], 'x')).rejects.toThrow('nope');
@@ -224,7 +293,10 @@ describe('ProviderDataExchangeReceiptService', () => {
   });
   function build() {
     const prisma: any = {
-      exchange_receipts: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn() },
+      exchange_receipts: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
       exchange_submissions: { findFirst: jest.fn() },
     };
     prisma.$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(prisma));
@@ -233,35 +305,58 @@ describe('ProviderDataExchangeReceiptService', () => {
 
   it('records a receipt for a sent submission and audits it', async () => {
     const { svc, prisma } = build();
-    prisma.exchange_submissions.findFirst.mockResolvedValue({ id: 'sub-1', status: 'sent' });
+    prisma.exchange_submissions.findFirst.mockResolvedValue({
+      id: 'sub-1',
+      status: 'sent',
+    });
     prisma.exchange_receipts.create.mockResolvedValue(rrow());
     const out = await svc.record('u', T, ['r'], 'sub-1', rdto);
-    expect(out).toMatchObject({ id: 'rc-1', kind: 'accepted', external_reference: 'ext' });
+    expect(out).toMatchObject({
+      id: 'rc-1',
+      kind: 'accepted',
+      external_reference: 'ext',
+    });
     expect(prisma.exchange_submissions.findFirst).toHaveBeenCalledWith({
       where: { tenant_id: T, organization_id: S, id: 'sub-1' },
       select: { id: true, status: true },
     });
-    expect(prisma.exchange_receipts.create.mock.calls[0][0].data).toMatchObject({
-      tenant_id: T,
-      organization_id: S,
-      submission_id: 'sub-1',
-      recorded_by: 'u',
-    });
+    expect(prisma.exchange_receipts.create.mock.calls[0][0].data).toMatchObject(
+      {
+        tenant_id: T,
+        organization_id: S,
+        submission_id: 'sub-1',
+        recorded_by: 'u',
+      },
+    );
     expect(writeExchangeAudit).toHaveBeenCalledWith(
       prisma,
       expect.objectContaining({
         action: 'exchange.receipt.recorded',
-        facts: { submission_id: 'sub-1', kind: 'accepted', correction_count: 1 },
+        facts: {
+          submission_id: 'sub-1',
+          kind: 'accepted',
+          correction_count: 1,
+        },
       }),
     );
   });
 
   it('defaults an absent external reference to null', async () => {
     const { svc, prisma } = build();
-    prisma.exchange_submissions.findFirst.mockResolvedValue({ id: 'sub-1', status: 'indeterminate' });
-    prisma.exchange_receipts.create.mockResolvedValue(rrow({ external_reference: null }));
-    await svc.record('u', T, ['r'], 'sub-1', { ...rdto, external_reference: undefined });
-    expect(prisma.exchange_receipts.create.mock.calls[0][0].data.external_reference).toBeNull();
+    prisma.exchange_submissions.findFirst.mockResolvedValue({
+      id: 'sub-1',
+      status: 'indeterminate',
+    });
+    prisma.exchange_receipts.create.mockResolvedValue(
+      rrow({ external_reference: null }),
+    );
+    await svc.record('u', T, ['r'], 'sub-1', {
+      ...rdto,
+      external_reference: undefined,
+    });
+    expect(
+      prisma.exchange_receipts.create.mock.calls[0][0].data.external_reference,
+    ).toBeNull();
   });
 
   it('404s an unknown submission and refuses a never-transmitted one', async () => {
@@ -270,7 +365,10 @@ describe('ProviderDataExchangeReceiptService', () => {
     await expect(svc.record('u', T, ['r'], 'x', rdto)).rejects.toMatchObject({
       code: ErrorCode.EXCHANGE_SUBMISSION_NOT_FOUND,
     });
-    prisma.exchange_submissions.findFirst.mockResolvedValueOnce({ id: 'x', status: 'pending' });
+    prisma.exchange_submissions.findFirst.mockResolvedValueOnce({
+      id: 'x',
+      status: 'pending',
+    });
     await expect(svc.record('u', T, ['r'], 'x', rdto)).rejects.toMatchObject({
       code: ErrorCode.EXCHANGE_SUBMISSION_NOT_SENT,
     });
@@ -282,15 +380,24 @@ describe('ProviderDataExchangeReceiptService', () => {
     prisma.exchange_receipts.findFirst.mockResolvedValue(rrow());
     expect((await svc.record('u', T, ['r'], 'sub-1', rdto)).id).toBe('rc-1');
     expect(prisma.exchange_submissions.findFirst).not.toHaveBeenCalled();
-    prisma.exchange_receipts.findFirst.mockResolvedValue(rrow({ kind: 'rejected' }));
-    await expect(svc.record('u', T, ['r'], 'sub-1', rdto)).rejects.toBeInstanceOf(ConflictException);
+    prisma.exchange_receipts.findFirst.mockResolvedValue(
+      rrow({ kind: 'rejected' }),
+    );
+    await expect(
+      svc.record('u', T, ['r'], 'sub-1', rdto),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('returns the concurrent winner; rethrows when there is none or on other errors', async () => {
     const { svc, prisma } = build();
-    prisma.exchange_submissions.findFirst.mockResolvedValue({ id: 'sub-1', status: 'sent' });
+    prisma.exchange_submissions.findFirst.mockResolvedValue({
+      id: 'sub-1',
+      status: 'sent',
+    });
     prisma.exchange_receipts.create.mockRejectedValue(p2002());
-    prisma.exchange_receipts.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(rrow());
+    prisma.exchange_receipts.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(rrow());
     expect((await svc.record('u', T, ['r'], 'sub-1', rdto)).id).toBe('rc-1');
     const dup = p2002();
     prisma.exchange_receipts.create.mockRejectedValue(dup);

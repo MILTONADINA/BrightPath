@@ -21,9 +21,9 @@ abstract class ReconcileWithReceiptDto
 
   ReconcileWithReceiptDto._();
 
-  factory ReconcileWithReceiptDto([
-    void updates(ReconcileWithReceiptDtoBuilder b),
-  ]) = _$ReconcileWithReceiptDto;
+  factory ReconcileWithReceiptDto(
+          [void updates(ReconcileWithReceiptDtoBuilder b)]) =
+      _$ReconcileWithReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReconcileWithReceiptDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$ReconcileWithReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReconcileWithReceiptDto,
-    _$ReconcileWithReceiptDto,
+    _$ReconcileWithReceiptDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$ReconcileWithReceiptDtoSerializer
     ReconcileWithReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

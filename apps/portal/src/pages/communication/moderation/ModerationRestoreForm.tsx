@@ -26,7 +26,8 @@ import {
   restoreUnderDecision,
 } from '@/lib/api/comm-moderation';
 import { useIntent } from '@/components/communication-safety/hooks';
-import { MutationError, TOUCH_TARGET } from '@/components/communication-safety/SafetyStates';
+import { MutationError } from '@/components/communication-safety/SafetyStates';
+import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates.helpers';
 import { RENEW_INTENT_CODES } from '@/components/communication-safety/errorMessages';
 
 const KIND_LABELS: Record<RemedyKind, string> = {

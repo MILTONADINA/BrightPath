@@ -4,6 +4,7 @@ import type { InvitationPolicyPorts } from '../../identity/identity-invitation.p
 import { roleFromCeilingRef } from './first-school-role.catalogue';
 import type { RoleGrantClient } from './role-grant.resolver';
 import {
+  assertGranteeInTenant,
   assertLeafSchool,
   grantorAuthorized,
   roleGrantDigest,
@@ -31,10 +32,13 @@ export function roleGrantInvitationPorts(
   clock: () => Date = () => new Date(),
 ): InvitationPolicyPorts {
   return {
-    async withinInviterCeiling({ tenantId, inviterId, organizationId, capabilityCeilingRef }) {
+    async withinInviterCeiling(
+      { tenantId, inviterId, organizationId, capabilityCeilingRef },
+      tx,
+    ) {
       const role = roleFromCeilingRef(capabilityCeilingRef);
       if (!role) return false;
-      const grantor = await grantorAuthorized(prisma, {
+      const grantor = await grantorAuthorized(tx ?? prisma, {
         actorId: inviterId,
         role,
         tenantId,
@@ -44,8 +48,8 @@ export function roleGrantInvitationPorts(
       });
       return grantor !== null;
     },
-    separationOfDutyClear: async () => true,
-    deliver: async () => 'failed',
+    separationOfDutyClear: () => Promise.resolve(true),
+    deliver: () => Promise.resolve('failed'),
     async grantOnAcceptance(rawTx: Prisma.TransactionClient, args) {
       const role = roleFromCeilingRef(args.capabilityCeilingRef);
       if (!role) return null;
@@ -62,6 +66,9 @@ export function roleGrantInvitationPorts(
         });
         if (!grantor) return null;
         await assertLeafSchool(tx, args.tenantId, args.organizationId);
+        // The grantee must already belong to the invitation's tenant: the
+        // grant write itself predicates it, whatever the caller verified.
+        await assertGranteeInTenant(tx, args.tenantId, args.subjectId);
         const grant = await writeRoleGrant(tx, {
           tenantId: args.tenantId,
           organizationId: args.organizationId,

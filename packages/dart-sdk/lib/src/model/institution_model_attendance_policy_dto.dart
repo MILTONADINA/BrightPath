@@ -17,10 +17,8 @@ part 'institution_model_attendance_policy_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelAttendancePolicyDto
     implements
-        Built<
-          InstitutionModelAttendancePolicyDto,
-          InstitutionModelAttendancePolicyDtoBuilder
-        > {
+        Built<InstitutionModelAttendancePolicyDto,
+            InstitutionModelAttendancePolicyDtoBuilder> {
   @BuiltValueField(wireName: r'attendance_mode')
   InstitutionModelAttendancePolicyDtoAttendanceModeEnum? get attendanceMode;
   // enum attendanceModeEnum {  daily,  per_session,  };
@@ -31,9 +29,9 @@ abstract class InstitutionModelAttendancePolicyDto
 
   InstitutionModelAttendancePolicyDto._();
 
-  factory InstitutionModelAttendancePolicyDto([
-    void updates(InstitutionModelAttendancePolicyDtoBuilder b),
-  ]) = _$InstitutionModelAttendancePolicyDto;
+  factory InstitutionModelAttendancePolicyDto(
+          [void updates(InstitutionModelAttendancePolicyDtoBuilder b)]) =
+      _$InstitutionModelAttendancePolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelAttendancePolicyDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$InstitutionModelAttendancePolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelAttendancePolicyDto,
-    _$InstitutionModelAttendancePolicyDto,
+    _$InstitutionModelAttendancePolicyDto
   ];
 
   @override
@@ -64,8 +62,7 @@ class _$InstitutionModelAttendancePolicyDtoSerializer
       yield serializers.serialize(
         object.attendanceMode,
         specifiedType: const FullType(
-          InstitutionModelAttendancePolicyDtoAttendanceModeEnum,
-        ),
+            InstitutionModelAttendancePolicyDtoAttendanceModeEnum),
       );
     }
     if (object.notifyGuardianOfMinorAbsence != null) {
@@ -83,11 +80,9 @@ class _$InstitutionModelAttendancePolicyDtoSerializer
     InstitutionModelAttendancePolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -106,8 +101,7 @@ class _$InstitutionModelAttendancePolicyDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelAttendancePolicyDtoAttendanceModeEnum,
-            ),
+                InstitutionModelAttendancePolicyDtoAttendanceModeEnum),
           ) as InstitutionModelAttendancePolicyDtoAttendanceModeEnum;
           result.attendanceMode = valueDes;
           break;
@@ -153,19 +147,20 @@ class InstitutionModelAttendancePolicyDtoAttendanceModeEnum extends EnumClass {
       _$institutionModelAttendancePolicyDtoAttendanceModeEnum_daily;
   @BuiltValueEnumConst(wireName: r'per_session')
   static const InstitutionModelAttendancePolicyDtoAttendanceModeEnum
-  perSession =
+      perSession =
       _$institutionModelAttendancePolicyDtoAttendanceModeEnum_perSession;
 
   static Serializer<InstitutionModelAttendancePolicyDtoAttendanceModeEnum>
-  get serializer =>
-      _$institutionModelAttendancePolicyDtoAttendanceModeEnumSerializer;
+      get serializer =>
+          _$institutionModelAttendancePolicyDtoAttendanceModeEnumSerializer;
 
   const InstitutionModelAttendancePolicyDtoAttendanceModeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelAttendancePolicyDtoAttendanceModeEnum>
-  get values => _$institutionModelAttendancePolicyDtoAttendanceModeEnumValues;
+      get values =>
+          _$institutionModelAttendancePolicyDtoAttendanceModeEnumValues;
   static InstitutionModelAttendancePolicyDtoAttendanceModeEnum valueOf(
-    String name,
-  ) => _$institutionModelAttendancePolicyDtoAttendanceModeEnumValueOf(name);
+          String name) =>
+      _$institutionModelAttendancePolicyDtoAttendanceModeEnumValueOf(name);
 }

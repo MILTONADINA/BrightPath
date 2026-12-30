@@ -20,10 +20,8 @@ part 'asset_stock_model_controller_register200_response.g.dart';
 @BuiltValue()
 abstract class AssetStockModelControllerRegister200Response
     implements
-        Built<
-          AssetStockModelControllerRegister200Response,
-          AssetStockModelControllerRegister200ResponseBuilder
-        > {
+        Built<AssetStockModelControllerRegister200Response,
+            AssetStockModelControllerRegister200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class AssetStockModelControllerRegister200Response
 
   AssetStockModelControllerRegister200Response._();
 
-  factory AssetStockModelControllerRegister200Response([
-    void updates(AssetStockModelControllerRegister200ResponseBuilder b),
-  ]) = _$AssetStockModelControllerRegister200Response;
+  factory AssetStockModelControllerRegister200Response(
+          [void updates(
+              AssetStockModelControllerRegister200ResponseBuilder b)]) =
+      _$AssetStockModelControllerRegister200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetStockModelControllerRegister200ResponseBuilder b,
-  ) => b;
+          AssetStockModelControllerRegister200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetStockModelControllerRegister200Response>
-  get serializer => _$AssetStockModelControllerRegister200ResponseSerializer();
+      get serializer =>
+          _$AssetStockModelControllerRegister200ResponseSerializer();
 }
 
 class _$AssetStockModelControllerRegister200ResponseSerializer
@@ -58,7 +58,7 @@ class _$AssetStockModelControllerRegister200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelControllerRegister200Response,
-    _$AssetStockModelControllerRegister200Response,
+    _$AssetStockModelControllerRegister200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$AssetStockModelControllerRegister200ResponseSerializer
     AssetStockModelControllerRegister200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

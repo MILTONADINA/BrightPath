@@ -18,7 +18,13 @@ const EXCUSE_RULE = {
   denominator_effects: ['EXCLUDED'],
   minimum_evidence_required: true,
 };
-const excuseRow = { id: 'excuse-1', session_id: SESSION, learner_id: LEARNER, outcome: 'APPROVED', denominator_effect: 'EXCLUDED' };
+const excuseRow = {
+  id: 'excuse-1',
+  session_id: SESSION,
+  learner_id: LEARNER,
+  outcome: 'APPROVED',
+  denominator_effect: 'EXCLUDED',
+};
 
 describe('FR-004 / US-86.3 absence excuses keep protected health evidence partitioned', () => {
   let prisma: PrismaMock;
@@ -35,13 +41,24 @@ describe('FR-004 / US-86.3 absence excuses keep protected health evidence partit
     prisma.attendance_excuses.findFirst.mockResolvedValue(excuseRow);
     const view = await service.outcome(actor(), 'excuse-1');
     expect(Object.keys(view).sort()).toEqual(
-      ['decision_version', 'denominator_effect', 'id', 'learner_id', 'outcome', 'session_id'].sort(),
+      [
+        'decision_version',
+        'denominator_effect',
+        'id',
+        'learner_id',
+        'outcome',
+        'session_id',
+      ].sort(),
     );
     expect(prisma.attendance_excuse_evidence.findMany).not.toHaveBeenCalled();
   });
 
   it('US-86.3 restricted evidence answers 404 without the reviewer capability', async () => {
-    grant(prisma, 'tertiary.attendance.projection.read', 'tertiary.attendance.excuse.decide');
+    grant(
+      prisma,
+      'tertiary.attendance.projection.read',
+      'tertiary.attendance.excuse.decide',
+    );
     await expect(service.evidence(actor(), 'excuse-1')).rejects.toMatchObject({
       code: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND',
     });
@@ -60,14 +77,22 @@ describe('FR-004 / US-86.3 absence excuses keep protected health evidence partit
       { scan_state: 'QUARANTINED', reference: null },
     ]);
     expect(prisma.audit_logs.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ action: 'tertiary.excuse.evidence.read' }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({
+          action: 'tertiary.excuse.evidence.read',
+        }),
+      }),
     );
   });
 
   it('FR-004 approval without the policy minimum evidence is pending evidence', async () => {
     grant(prisma, 'tertiary.attendance.excuse.decide');
     approvedRule(prisma, { EXCUSE: EXCUSE_RULE });
-    prisma.attendance_excuses.findFirst.mockResolvedValue({ id: 'excuse-1', policy_rule_id: RULE, minimum_evidence: null });
+    prisma.attendance_excuses.findFirst.mockResolvedValue({
+      id: 'excuse-1',
+      policy_rule_id: RULE,
+      minimum_evidence: null,
+    });
     await expect(
       service.decide(actor(), 'excuse-1', {
         intent_id: INTENT,
@@ -87,7 +112,11 @@ describe('FR-004 / US-86.3 absence excuses keep protected health evidence partit
     prisma.attendance_excuses.create.mockResolvedValue({ id: 'excuse-1' });
     prisma.attendance_excuses.findFirst
       .mockResolvedValueOnce(null)
-      .mockResolvedValue({ ...excuseRow, outcome: 'REQUESTED', denominator_effect: null });
+      .mockResolvedValue({
+        ...excuseRow,
+        outcome: 'REQUESTED',
+        denominator_effect: null,
+      });
     await service.request(actor(), {
       intent_id: INTENT,
       session_id: SESSION,
@@ -98,7 +127,12 @@ describe('FR-004 / US-86.3 absence excuses keep protected health evidence partit
       health_evidence_refs: ['upload-1'],
     });
     expect(prisma.attendance_excuse_evidence.createMany).toHaveBeenCalledWith({
-      data: [expect.objectContaining({ evidence_ref: 'upload-1', scan_state: 'QUARANTINED' })],
+      data: [
+        expect.objectContaining({
+          evidence_ref: 'upload-1',
+          scan_state: 'QUARANTINED',
+        }),
+      ],
     });
   });
 });

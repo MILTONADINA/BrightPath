@@ -22,11 +22,6 @@ const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter
 // LB-08 interim (OWNER-LEGAL-001): POST /contact answers 410, so the page must
 // render no submit form and make no request.
 describe('Contact (paused, LB-08 interim)', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Contact />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows a paused notice instead of a form', () => {
     const { container } = wrap(<Contact />);
 

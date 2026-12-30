@@ -20,10 +20,8 @@ part 'web_session_mfa_ceremony_controller_verify200_response.g.dart';
 @BuiltValue()
 abstract class WebSessionMfaCeremonyControllerVerify200Response
     implements
-        Built<
-          WebSessionMfaCeremonyControllerVerify200Response,
-          WebSessionMfaCeremonyControllerVerify200ResponseBuilder
-        > {
+        Built<WebSessionMfaCeremonyControllerVerify200Response,
+            WebSessionMfaCeremonyControllerVerify200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class WebSessionMfaCeremonyControllerVerify200Response
 
   WebSessionMfaCeremonyControllerVerify200Response._();
 
-  factory WebSessionMfaCeremonyControllerVerify200Response([
-    void updates(WebSessionMfaCeremonyControllerVerify200ResponseBuilder b),
-  ]) = _$WebSessionMfaCeremonyControllerVerify200Response;
+  factory WebSessionMfaCeremonyControllerVerify200Response(
+          [void updates(
+              WebSessionMfaCeremonyControllerVerify200ResponseBuilder b)]) =
+      _$WebSessionMfaCeremonyControllerVerify200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WebSessionMfaCeremonyControllerVerify200ResponseBuilder b,
-  ) => b;
+          WebSessionMfaCeremonyControllerVerify200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WebSessionMfaCeremonyControllerVerify200Response>
-  get serializer =>
-      _$WebSessionMfaCeremonyControllerVerify200ResponseSerializer();
+      get serializer =>
+          _$WebSessionMfaCeremonyControllerVerify200ResponseSerializer();
 }
 
 class _$WebSessionMfaCeremonyControllerVerify200ResponseSerializer
@@ -59,7 +58,7 @@ class _$WebSessionMfaCeremonyControllerVerify200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WebSessionMfaCeremonyControllerVerify200Response,
-    _$WebSessionMfaCeremonyControllerVerify200Response,
+    _$WebSessionMfaCeremonyControllerVerify200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$WebSessionMfaCeremonyControllerVerify200ResponseSerializer
     WebSessionMfaCeremonyControllerVerify200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

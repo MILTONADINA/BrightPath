@@ -20,10 +20,8 @@ part 'alumni_outcome_reports_controller_employment_report200_response.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomeReportsControllerEmploymentReport200Response
     implements
-        Built<
-          AlumniOutcomeReportsControllerEmploymentReport200Response,
-          AlumniOutcomeReportsControllerEmploymentReport200ResponseBuilder
-        > {
+        Built<AlumniOutcomeReportsControllerEmploymentReport200Response,
+            AlumniOutcomeReportsControllerEmploymentReport200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class AlumniOutcomeReportsControllerEmploymentReport200Response
 
   AlumniOutcomeReportsControllerEmploymentReport200Response._();
 
-  factory AlumniOutcomeReportsControllerEmploymentReport200Response([
-    void updates(
-      AlumniOutcomeReportsControllerEmploymentReport200ResponseBuilder b,
-    ),
-  ]) = _$AlumniOutcomeReportsControllerEmploymentReport200Response;
+  factory AlumniOutcomeReportsControllerEmploymentReport200Response(
+          [void updates(
+              AlumniOutcomeReportsControllerEmploymentReport200ResponseBuilder
+                  b)]) =
+      _$AlumniOutcomeReportsControllerEmploymentReport200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniOutcomeReportsControllerEmploymentReport200ResponseBuilder b,
-  ) => b;
+          AlumniOutcomeReportsControllerEmploymentReport200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniOutcomeReportsControllerEmploymentReport200Response>
-  get serializer =>
-      _$AlumniOutcomeReportsControllerEmploymentReport200ResponseSerializer();
+      get serializer =>
+          _$AlumniOutcomeReportsControllerEmploymentReport200ResponseSerializer();
 }
 
 class _$AlumniOutcomeReportsControllerEmploymentReport200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniOutcomeReportsControllerEmploymentReport200Response
-        > {
+            AlumniOutcomeReportsControllerEmploymentReport200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniOutcomeReportsControllerEmploymentReport200Response,
-    _$AlumniOutcomeReportsControllerEmploymentReport200Response,
+    _$AlumniOutcomeReportsControllerEmploymentReport200Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$AlumniOutcomeReportsControllerEmploymentReport200ResponseSerializer
     AlumniOutcomeReportsControllerEmploymentReport200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$AlumniOutcomeReportsControllerEmploymentReport200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniOutcomeReportsControllerEmploymentReport200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

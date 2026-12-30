@@ -11,6 +11,12 @@ export const BATCH = '77777777-7777-4777-8777-777777777777';
 export const ACTOR = '88888888-8888-4888-8888-888888888888';
 export const INTENT = '99999999-9999-4999-8999-999999999999';
 
+/** A published enrolment-prerequisite policy (feature-96 FR-003/FR-004 gate). */
+export const PUBLISHED_POLICY = {
+  id: 'policy-1',
+  configuration: { prerequisite_kinds: ['EXISTING_LEARNER_RECORD'] },
+};
+
 export function rosterItem(
   n: number,
   overrides: Partial<Feature96LearnerBatchItemDto> = {},
@@ -112,6 +118,13 @@ export function itemTx(opts: ItemTxOptions = {}) {
         }
       : opts.item;
   return {
+    organizations: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { id: SCHOOL, type: 'school', parent_organization_id: null },
+        ]),
+    },
     learner_batches: {
       findFirst: jest
         .fn()
@@ -149,5 +162,5 @@ export function itemTx(opts: ItemTxOptions = {}) {
 
 /** Recursively collect every string value written to an audit row. */
 export function auditStrings(auditCreate: jest.Mock): string {
-  return JSON.stringify(auditCreate.mock.calls.map((c) => c[0]));
+  return JSON.stringify(auditCreate.mock.calls.map((c: unknown[]) => c[0]));
 }

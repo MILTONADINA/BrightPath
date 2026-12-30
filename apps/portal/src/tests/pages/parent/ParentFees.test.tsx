@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const feeState = vi.hoisted(() => ({
   invoices: [] as Array<Record<string, unknown>>,
   summaryProps: null as Record<string, unknown> | null,
+  invoiceArgs: [] as Array<{ student_id?: string }>,
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -31,7 +32,10 @@ vi.mock('@/hooks/usePdf', () => ({
 // ParentFees reads useInvoices from @/hooks/useFees (9e773e70b8); the hook
 // returns the standard query result, so the rows live under `data`.
 vi.mock('@/hooks/useFees', () => ({
-  useInvoices: () => ({ data: feeState.invoices, isLoading: false, error: null })
+  useInvoices: (args: { student_id?: string }) => {
+    feeState.invoiceArgs.push(args);
+    return { data: feeState.invoices, isLoading: false, error: null };
+  }
 }));
 
 vi.mock('@/hooks/useFeatureConfigurationPrompt', () => ({
@@ -95,12 +99,17 @@ const wrap = (ui: React.ReactElement) => render(
 beforeEach(() => {
   feeState.invoices = [];
   feeState.summaryProps = null;
+  feeState.invoiceArgs = [];
 });
 
 describe('ParentFees', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ParentFees />);
-    expect(container).toBeTruthy();
+  it('auto-selects the first child, reads that child\'s invoices and shows the no-invoices message', async () => {
+    wrap(<ParentFees />);
+    await waitFor(() =>
+      expect(feeState.invoiceArgs[feeState.invoiceArgs.length - 1]).toEqual({ student_id: 'child-1' }),
+    );
+    expect(feeState.invoiceArgs[0]).toEqual({ student_id: undefined });
+    expect(screen.getByText('No invoices found for this child')).toBeInTheDocument();
   });
 
   it('uses each invoice currency and reports mixed aggregates without reading profile.currency', async () => {

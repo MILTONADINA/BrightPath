@@ -21,10 +21,8 @@ part 'enrollments_controller_find_by_student200_response.g.dart';
 @BuiltValue()
 abstract class EnrollmentsControllerFindByStudent200Response
     implements
-        Built<
-          EnrollmentsControllerFindByStudent200Response,
-          EnrollmentsControllerFindByStudent200ResponseBuilder
-        > {
+        Built<EnrollmentsControllerFindByStudent200Response,
+            EnrollmentsControllerFindByStudent200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,18 +37,20 @@ abstract class EnrollmentsControllerFindByStudent200Response
 
   EnrollmentsControllerFindByStudent200Response._();
 
-  factory EnrollmentsControllerFindByStudent200Response([
-    void updates(EnrollmentsControllerFindByStudent200ResponseBuilder b),
-  ]) = _$EnrollmentsControllerFindByStudent200Response;
+  factory EnrollmentsControllerFindByStudent200Response(
+          [void updates(
+              EnrollmentsControllerFindByStudent200ResponseBuilder b)]) =
+      _$EnrollmentsControllerFindByStudent200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EnrollmentsControllerFindByStudent200ResponseBuilder b,
-  ) => b;
+          EnrollmentsControllerFindByStudent200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EnrollmentsControllerFindByStudent200Response>
-  get serializer => _$EnrollmentsControllerFindByStudent200ResponseSerializer();
+      get serializer =>
+          _$EnrollmentsControllerFindByStudent200ResponseSerializer();
 }
 
 class _$EnrollmentsControllerFindByStudent200ResponseSerializer
@@ -59,7 +59,7 @@ class _$EnrollmentsControllerFindByStudent200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EnrollmentsControllerFindByStudent200Response,
-    _$EnrollmentsControllerFindByStudent200Response,
+    _$EnrollmentsControllerFindByStudent200Response
   ];
 
   @override
@@ -78,9 +78,8 @@ class _$EnrollmentsControllerFindByStudent200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EnrollmentByStudentItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(EnrollmentByStudentItemDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -104,11 +103,9 @@ class _$EnrollmentsControllerFindByStudent200ResponseSerializer
     EnrollmentsControllerFindByStudent200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +130,8 @@ class _$EnrollmentsControllerFindByStudent200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EnrollmentByStudentItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(EnrollmentByStudentItemDto)]),
           ) as BuiltList<EnrollmentByStudentItemDto>;
           result.data.replace(valueDes);
           break;

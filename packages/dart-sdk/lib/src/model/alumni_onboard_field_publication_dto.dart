@@ -21,10 +21,8 @@ part 'alumni_onboard_field_publication_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOnboardFieldPublicationDto
     implements
-        Built<
-          AlumniOnboardFieldPublicationDto,
-          AlumniOnboardFieldPublicationDtoBuilder
-        > {
+        Built<AlumniOnboardFieldPublicationDto,
+            AlumniOnboardFieldPublicationDtoBuilder> {
   /// Client-generated logical mutation id; a replay returns the committed result
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -52,9 +50,9 @@ abstract class AlumniOnboardFieldPublicationDto
 
   AlumniOnboardFieldPublicationDto._();
 
-  factory AlumniOnboardFieldPublicationDto([
-    void updates(AlumniOnboardFieldPublicationDtoBuilder b),
-  ]) = _$AlumniOnboardFieldPublicationDto;
+  factory AlumniOnboardFieldPublicationDto(
+          [void updates(AlumniOnboardFieldPublicationDtoBuilder b)]) =
+      _$AlumniOnboardFieldPublicationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOnboardFieldPublicationDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$AlumniOnboardFieldPublicationDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOnboardFieldPublicationDto,
-    _$AlumniOnboardFieldPublicationDto,
+    _$AlumniOnboardFieldPublicationDto
   ];
 
   @override
@@ -103,9 +101,8 @@ class _$AlumniOnboardFieldPublicationDtoSerializer
     yield r'purposes';
     yield serializers.serialize(
       object.purposes,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniOnboardFieldPublicationDtoPurposesEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AlumniOnboardFieldPublicationDtoPurposesEnum)]),
     );
     if (object.expectedVersion != null) {
       yield r'expected_version';
@@ -122,11 +119,9 @@ class _$AlumniOnboardFieldPublicationDtoSerializer
     AlumniOnboardFieldPublicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -172,9 +167,8 @@ class _$AlumniOnboardFieldPublicationDtoSerializer
         case r'purposes':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniOnboardFieldPublicationDtoPurposesEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(AlumniOnboardFieldPublicationDtoPurposesEnum)]),
           ) as BuiltList<AlumniOnboardFieldPublicationDtoPurposesEnum>;
           result.purposes.replace(valueDes);
           break;
@@ -232,10 +226,11 @@ class AlumniOnboardFieldPublicationDtoPurposesEnum extends EnumClass {
       _$alumniOnboardFieldPublicationDtoPurposesEnum_FUNDRAISING;
 
   static Serializer<AlumniOnboardFieldPublicationDtoPurposesEnum>
-  get serializer => _$alumniOnboardFieldPublicationDtoPurposesEnumSerializer;
+      get serializer =>
+          _$alumniOnboardFieldPublicationDtoPurposesEnumSerializer;
 
   const AlumniOnboardFieldPublicationDtoPurposesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniOnboardFieldPublicationDtoPurposesEnum> get values =>
       _$alumniOnboardFieldPublicationDtoPurposesEnumValues;

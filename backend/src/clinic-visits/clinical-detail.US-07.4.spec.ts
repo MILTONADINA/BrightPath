@@ -202,7 +202,13 @@ describe('US-07.4 medication order detail read (GET /clinical/medication-orders/
 
   it('every query predicates tenant, the learner leaf, the learner and the resource', async () => {
     const { db, prisma, tx } = world();
-    await readClinicalMedicationOrderDetail(db, grant(true), ctx(), ORDER_V2, PURPOSE);
+    await readClinicalMedicationOrderDetail(
+      db,
+      grant(true),
+      ctx(),
+      ORDER_V2,
+      PURPOSE,
+    );
     expect(
       prisma.clinical_medication_orders.findFirst.mock.calls[0][0].where,
     ).toEqual({
@@ -236,7 +242,13 @@ describe('US-07.4 medication order detail read (GET /clinical/medication-orders/
     ] as const) {
       const { db, tx } = world();
       const err = await failure(
-        readClinicalMedicationOrderDetail(db, grant(true), ctx(scope, tenant), id, PURPOSE),
+        readClinicalMedicationOrderDetail(
+          db,
+          grant(true),
+          ctx(scope, tenant),
+          id,
+          PURPOSE,
+        ),
       );
       expect(err.getStatus()).toBe(404);
       expect(tx.audit_logs.create).not.toHaveBeenCalled();
@@ -244,7 +256,9 @@ describe('US-07.4 medication order detail read (GET /clinical/medication-orders/
     }
     expect(bodies[1]).toEqual(bodies[0]);
     expect(bodies[2]).toEqual(bodies[0]);
-    expect((bodies[0] as { code?: string }).code).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+    expect((bodies[0] as { code?: string }).code).toBe(
+      ErrorCode.RESOURCE_NOT_FOUND,
+    );
   });
 
   it('no purpose is a 403 before any domain read', async () => {
@@ -258,7 +272,13 @@ describe('US-07.4 medication order detail read (GET /clinical/medication-orders/
 
   it('FR-012: the read audit fact carries no medication reference and no learner id', async () => {
     const { db, tx } = world();
-    await readClinicalMedicationOrderDetail(db, grant(true), ctx(), ORDER_V2, PURPOSE);
+    await readClinicalMedicationOrderDetail(
+      db,
+      grant(true),
+      ctx(),
+      ORDER_V2,
+      PURPOSE,
+    );
     expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
     const fact = JSON.stringify(tx.audit_logs.create.mock.calls[0][0]);
     for (const secret of [MEDICATION_REF, DOSE_REF, SAFETY_REF, LEARNER]) {

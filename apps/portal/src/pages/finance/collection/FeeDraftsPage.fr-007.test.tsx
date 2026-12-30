@@ -131,6 +131,21 @@ describe('FR-007 FeeDraftsPage states', () => {
     expect(dialog).toHaveTextContent('Existing invoices do not change.');
   });
 
+  it('keeps the publish dialog open with Not permitted when the preparer is refused', async () => {
+    api.listFeePolicies.mockResolvedValue(page([draft]));
+    api.publishFeeDraft.mockRejectedValue(httpError(403, 'FINANCE.SEPARATION_OF_DUTIES', 'req-drafter'));
+    wrap(<FeeDraftsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /Tuition/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Publish version' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Publish this fee version?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Publish and freeze' }));
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert).toHaveTextContent('Not permitted');
+    expect(alert).toHaveTextContent('req-drafter');
+    expect(api.publishFeeDraft).toHaveBeenCalledWith(expect.any(String), draft.id, draft.revision);
+    expect(screen.queryByText(/^Version \d+ published and frozen\.$/)).toBeNull();
+  });
+
   it('shows the conflict state when another session already published', async () => {
     api.listFeePolicies.mockResolvedValue(page([draft]));
     api.publishFeeDraft.mockRejectedValue(httpError(409, 'FINANCE.FEE.PUBLISH_CONFLICT', 'req-409'));

@@ -20,10 +20,8 @@ part 'security_write_controller_revoke_all200_response.g.dart';
 @BuiltValue()
 abstract class SecurityWriteControllerRevokeAll200Response
     implements
-        Built<
-          SecurityWriteControllerRevokeAll200Response,
-          SecurityWriteControllerRevokeAll200ResponseBuilder
-        > {
+        Built<SecurityWriteControllerRevokeAll200Response,
+            SecurityWriteControllerRevokeAll200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,10 @@ abstract class SecurityWriteControllerRevokeAll200Response
 
   SecurityWriteControllerRevokeAll200Response._();
 
-  factory SecurityWriteControllerRevokeAll200Response([
-    void updates(SecurityWriteControllerRevokeAll200ResponseBuilder b),
-  ]) = _$SecurityWriteControllerRevokeAll200Response;
+  factory SecurityWriteControllerRevokeAll200Response(
+          [void updates(
+              SecurityWriteControllerRevokeAll200ResponseBuilder b)]) =
+      _$SecurityWriteControllerRevokeAll200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityWriteControllerRevokeAll200ResponseBuilder b) =>
@@ -48,7 +47,8 @@ abstract class SecurityWriteControllerRevokeAll200Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityWriteControllerRevokeAll200Response>
-  get serializer => _$SecurityWriteControllerRevokeAll200ResponseSerializer();
+      get serializer =>
+          _$SecurityWriteControllerRevokeAll200ResponseSerializer();
 }
 
 class _$SecurityWriteControllerRevokeAll200ResponseSerializer
@@ -57,7 +57,7 @@ class _$SecurityWriteControllerRevokeAll200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SecurityWriteControllerRevokeAll200Response,
-    _$SecurityWriteControllerRevokeAll200Response,
+    _$SecurityWriteControllerRevokeAll200Response
   ];
 
   @override
@@ -100,11 +100,9 @@ class _$SecurityWriteControllerRevokeAll200ResponseSerializer
     SecurityWriteControllerRevokeAll200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

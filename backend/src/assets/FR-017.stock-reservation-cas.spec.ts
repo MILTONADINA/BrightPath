@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { applyStockReservation } from './asset-stock-reservation.helper';
 import { stockBalance } from './asset-stock-balance.helper';
@@ -17,6 +18,10 @@ jest.mock('./asset-stock-balance.helper', () => {
   const actual = jest.requireActual('./asset-stock-balance.helper');
   return { ...actual, stockBalance: jest.fn() };
 });
+// The expiry rule has its own spec (asset-stock-expiry.helper.spec.ts).
+jest.mock('./asset-stock-expiry.helper', () => ({
+  assertNotIssuingExpiredStock: jest.fn().mockResolvedValue(undefined),
+}));
 jest.mock('./asset-stock-reconciliation.helper', () => ({
   refreshStockProjection: jest.fn(),
 }));
@@ -74,6 +79,7 @@ function fake(initial: Row) {
         ...data,
       })),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({ id: 'aud' }) },
     $transaction: jest.fn(),
   };

@@ -1,0 +1,100 @@
+{
+  "status": "blocked",
+  "verdict": null,
+  "finding": "SEC-119",
+  "base": "63fd42fbbc",
+  "branch": "fix/sec-119-custody-holder-20261221",
+  "summary": "Source confirmation only. The canonical writer remains outside the authorized write lanes, so SEC-119 is not fixed and no live exploitation or finding closure is claimed.",
+  "permitted_write_globs": [
+    "backend/src/finance-collection/**",
+    "backend/src/finance/legacy-settlement*",
+    "docs/evidence/sec-119-*"
+  ],
+  "confirmed": [
+    {
+      "path": "backend/src/finance-adjustments/finance-settlements.controller.ts",
+      "lines": "48-60",
+      "fact": "POST finance/settlements/manual delegates to FinanceSettlementsService.record."
+    },
+    {
+      "path": "backend/src/finance-adjustments/dto/finance-adjustments-settlement.dto.ts",
+      "lines": "98-103",
+      "fact": "custody_holder_id is described as the staff member holding custody and validated only with IsUUID('4')."
+    },
+    {
+      "path": "backend/src/finance-adjustments/finance-settlements.service.ts",
+      "lines": "68-113",
+      "fact": "The transaction fences actor authority, checks learner, payer and optional obligation, then copies dto.custody_holder_id at line 94 into ledger_settlements.create starting at line 82. It writes the collection projection at line 103 and audit at lines 104-111. No custody-holder staff, tenant, school or current-membership check appears before those effects."
+    },
+    {
+      "path": "backend/src/finance/legacy-settlement-delegation.service.ts",
+      "lines": "127-141",
+      "fact": "The legacy adapter supplies actorId as custody_holder_id at line 138 and delegates to the same canonical writer at line 141. A check only in this adapter cannot protect the canonical route."
+    },
+    {
+      "path": "backend/src/finance-collection/ledger/ledger-settlement.helper.ts",
+      "lines": "16-21,31-99",
+      "fact": "The collection helper declares that no HTTP route in its group calls it; the canonical writer instead calls finance-adjustments/finance-settlement-projection.helper.ts. Adding a check only here would not repair the canonical transaction."
+    }
+  ],
+  "money_types_checked": {
+    "ledger_settlements.amount_minor": "backend/prisma/schema.prisma:13119: BigInt",
+    "collection_settlements.amount": "backend/prisma/schema.prisma:13142: Decimal @db.Decimal(15, 2)",
+    "changed_amounts_or_columns": []
+  },
+  "files": [
+    "docs/evidence/sec-119-scope-blocker-20261222.json"
+  ],
+  "production_code_changed": false,
+  "tests": [],
+  "break_and_restore_proof": {
+    "status": "unrun",
+    "reason": "There is no authorized canonical guard change to remove and restore. No unused guard or legacy-only partial repair was added."
+  },
+  "catalogue_entries_needed": [],
+  "regen_needed": [],
+  "follow_ups": [
+    {
+      "path": "backend/src/finance-adjustments/finance-settlements.service.ts",
+      "reason": "Authorize this canonical writer as an additional write path, or assign it to its owner. Validate current staff membership in the principal's tenant and school inside its transaction, before ledger, collection and audit effects. Both the canonical route and legacy adapters then share that check."
+    },
+    {
+      "path": "backend/src/finance-adjustments/dto/finance-adjustments-settlement.dto.ts",
+      "reason": "DTO is outside the lane as well. Review identity semantics before changing its contract: staff.id and staff.user_id are distinct (schema.prisma:6271,6274), while the legacy adapter supplies the actor user id. No public contract or identity interpretation was changed here."
+    },
+    {
+      "path": "backend/src/finance-collection/ledger/manual-settlement-ledger.fr-022.spec.ts",
+      "reason": "After canonical writer authorization, add the requested non-staff, other-tenant, other-school and deactivated-holder refusals, assert zero ledger/collection/audit writes, and retain a same-school current-staff acceptance. Execute failing-first and the guard-removal/restoration proof without repeating an already passing run."
+    }
+  ],
+  "unrun": [
+    {
+      "command": "pnpm --filter backend exec jest src/finance-collection/ledger/manual-settlement-ledger.fr-022.spec.ts --maxWorkers=2",
+      "reason": "No regression or implementation was changed: the authoritative fix requires an out-of-lane source edit. No test pass is claimed."
+    },
+    {
+      "command": "cd backend && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 npx tsc --noEmit --incremental false -p tsconfig.json",
+      "reason": "Stopped at the write-scope blocker with only this evidence document changed; no TypeScript change or type-check pass is claimed."
+    },
+    {
+      "command": "node scripts/canonical-backend-verification.mjs run",
+      "reason": "Docker and the whole backend suite are prohibited for this worker."
+    }
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "The new SEC-119 assignment repeats the prior finding job's write-scope omission.",
+      "instance_fix": "Preserve the blocker explicitly rather than add an unreachable guard or repair only the legacy alias.",
+      "tool_cause": "The worker prompt's permitted paths omit backend/src/finance-adjustments/finance-settlements.service.ts, which owns the transaction.",
+      "class_check": "Compare tracked authoritative writer paths against the exact permitted globs before implementation.",
+      "proof": "The session's fnmatch preflight printed OUT-OF-LANE for both the canonical writer and DTO. No canonical edit was attempted."
+    },
+    {
+      "anomaly": "Evidence collector attempted to index beyond a paginated source read, then rejected an incomplete helper response.",
+      "instance_fix": "Use the direct read_file tool with explicit offset and limit for schema spans; schema lines 6270-6339 and 13109-13173 were retrieved successfully.",
+      "tool_cause": "The first collector assumed a full-file read despite read_file pagination limits; helper text was insufficient for the requested span.",
+      "class_check": "Require the requested span to be complete before emitting source evidence; the second collector failed closed.",
+      "proof": "The collector emitted IndexError: list index out of range and AssertionError: incomplete source span: backend/prisma/schema.prisma:13109; the direct paginated reads supplied the cited model lines."
+    }
+  ]
+}

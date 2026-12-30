@@ -20,10 +20,8 @@ part 'recruitment_policies_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class RecruitmentPoliciesControllerList200Response
     implements
-        Built<
-          RecruitmentPoliciesControllerList200Response,
-          RecruitmentPoliciesControllerList200ResponseBuilder
-        > {
+        Built<RecruitmentPoliciesControllerList200Response,
+            RecruitmentPoliciesControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class RecruitmentPoliciesControllerList200Response
 
   RecruitmentPoliciesControllerList200Response._();
 
-  factory RecruitmentPoliciesControllerList200Response([
-    void updates(RecruitmentPoliciesControllerList200ResponseBuilder b),
-  ]) = _$RecruitmentPoliciesControllerList200Response;
+  factory RecruitmentPoliciesControllerList200Response(
+          [void updates(
+              RecruitmentPoliciesControllerList200ResponseBuilder b)]) =
+      _$RecruitmentPoliciesControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecruitmentPoliciesControllerList200ResponseBuilder b,
-  ) => b;
+          RecruitmentPoliciesControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecruitmentPoliciesControllerList200Response>
-  get serializer => _$RecruitmentPoliciesControllerList200ResponseSerializer();
+      get serializer =>
+          _$RecruitmentPoliciesControllerList200ResponseSerializer();
 }
 
 class _$RecruitmentPoliciesControllerList200ResponseSerializer
@@ -58,7 +58,7 @@ class _$RecruitmentPoliciesControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentPoliciesControllerList200Response,
-    _$RecruitmentPoliciesControllerList200Response,
+    _$RecruitmentPoliciesControllerList200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$RecruitmentPoliciesControllerList200ResponseSerializer
     RecruitmentPoliciesControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

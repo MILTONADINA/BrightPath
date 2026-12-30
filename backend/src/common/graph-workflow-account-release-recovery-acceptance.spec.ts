@@ -74,7 +74,10 @@ function writesTo(mock: jest.Mock, status: string): unknown[] {
 describe('Graph workflow-account-release-recovery acceptance', () => {
   it('BP-BLUEPRINT-0487-AC-001 denies account link and release operations activated through a SaaS family label', () => {
     const link = admitOperation('account.identity.link', saasLabelProfile);
-    const release = admitOperation('release.activation.apply', saasLabelProfile);
+    const release = admitOperation(
+      'release.activation.apply',
+      saasLabelProfile,
+    );
     expect(link.admitted).toBe(false);
     expect(release.admitted).toBe(false);
     expect(link.refusals).toEqual(
@@ -182,8 +185,8 @@ describe('Graph workflow-account-release-recovery acceptance', () => {
       effective_at: new Date(first.effective_at),
       reason: first.reason,
       consequences: first.billing_consequences,
-      request_digest: (f.tx.subscription_cancellations.create as jest.Mock)
-        .mock.calls[0][0].data.request_digest,
+      request_digest: (f.tx.subscription_cancellations.create as jest.Mock).mock
+        .calls[0][0].data.request_digest,
     });
     const replay = await svc.cancel(TENANT, dto, schoolAdmin);
     expect(replay).toMatchObject({ id: first.id, replayed: true });
@@ -279,7 +282,10 @@ describe('Graph workflow-account-release-recovery acceptance', () => {
         logger: { warn: jest.fn(), log: jest.fn() } as unknown as Logger,
         sendDunningNotification: jest.fn(),
       },
-      { tenant_id: TENANT, current_period_end: new Date(Date.now() - 40 * DAY) },
+      {
+        tenant_id: TENANT,
+        current_period_end: new Date(Date.now() - 40 * DAY),
+      },
       new Date(),
     );
     expect(direct).not.toHaveBeenCalled();

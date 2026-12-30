@@ -9,7 +9,7 @@ import 'package:brightpath/core/capabilities/capability_projection.dart';
 import 'package:brightpath/core/capabilities/capability_providers.dart';
 import 'package:brightpath/core/capabilities/capability_projection_source.dart';
 import 'package:brightpath/core/responsive/desktop_shell_destinations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

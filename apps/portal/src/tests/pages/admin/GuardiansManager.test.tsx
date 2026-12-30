@@ -57,9 +57,11 @@ const wrap = (ui: React.ReactElement) => render(
 describe('GuardiansManager', () => {
   beforeEach(() => { guardianRows.current = []; });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<GuardiansManager />);
-    expect(container).toBeTruthy();
+  it('shows the Guardians Manager header and a "No guardians" empty state for an empty list', () => {
+    const { getByTestId, getByText, queryByTestId } = wrap(<GuardiansManager />);
+    expect(getByTestId('pageheader').getAttribute('title')).toBe('Guardians Manager');
+    expect(getByText('No guardians')).toBeTruthy();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it('lets an administrator reach guardians beyond the first 25 rows', () => {

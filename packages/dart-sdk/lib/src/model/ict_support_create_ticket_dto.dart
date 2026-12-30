@@ -44,9 +44,9 @@ abstract class IctSupportCreateTicketDto
 
   IctSupportCreateTicketDto._();
 
-  factory IctSupportCreateTicketDto([
-    void updates(IctSupportCreateTicketDtoBuilder b),
-  ]) = _$IctSupportCreateTicketDto;
+  factory IctSupportCreateTicketDto(
+          [void updates(IctSupportCreateTicketDtoBuilder b)]) =
+      _$IctSupportCreateTicketDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctSupportCreateTicketDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$IctSupportCreateTicketDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctSupportCreateTicketDto,
-    _$IctSupportCreateTicketDto,
+    _$IctSupportCreateTicketDto
   ];
 
   @override
@@ -107,11 +107,9 @@ class _$IctSupportCreateTicketDtoSerializer
     IctSupportCreateTicketDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

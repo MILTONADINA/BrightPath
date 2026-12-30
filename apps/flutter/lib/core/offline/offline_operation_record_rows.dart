@@ -1,8 +1,32 @@
 import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
+import 'conflict_resolution_codec.dart';
 import 'offline_operation_record.dart';
-import 'sync_operation.dart';
+
+/// The `state` column vocabulary, fixed by the table's CHECK constraint
+/// (`offline_operation_records_table.dart`). It differs from the enum names
+/// for [OfflineRecordState.quarantined], so rows never use `.name` directly.
+const _stateColumns = <OfflineRecordState, String>{
+  OfflineRecordState.queued: 'queued',
+  OfflineRecordState.syncing: 'syncing',
+  OfflineRecordState.conflict: 'conflict',
+  OfflineRecordState.indeterminate: 'indeterminate',
+  OfflineRecordState.attention: 'attention',
+  OfflineRecordState.quarantined: 'quarantine',
+};
+
+/// The stored column value of [state].
+String offlineRecordStateColumn(OfflineRecordState state) =>
+    _stateColumns[state]!;
+
+/// The record state of a stored column value; null outside the vocabulary.
+OfflineRecordState? offlineRecordStateOfColumn(String column) {
+  for (final entry in _stateColumns.entries) {
+    if (entry.value == column) return entry.key;
+  }
+  return null;
+}
 
 /// Drift row form of an allowlisted record (feature 27 FR-005). Only an
 /// [OfflineOperationRecord] can become a row, so only the typed builder's
@@ -19,14 +43,14 @@ OfflineOperationRecordsCompanion offlineRecordCompanion(
     captureGeneration: Value(record.captureGeneration),
     catalogueOperationId: record.catalogueOperationId,
     entityId: record.entityId,
-    state: record.state.name,
+    state: offlineRecordStateColumn(record.state),
     payloadFields: OfflineOperationRecordBuilder.encodeFields(record),
     attemptCount: Value(meta.attemptCount),
     enqueueSequence: Value(meta.enqueueSequence),
     superseded: Value(meta.superseded),
     indeterminateReconciliation: Value(meta.indeterminateReconciliation),
     acknowledged: Value(meta.acknowledged),
-    conflictStrategy: Value(meta.conflictStrategy.name),
+    conflictStrategy: Value(encodeConflictState(meta.conflict)),
     lastError: Value(meta.lastError),
     lastAttemptAt: Value(meta.lastAttemptAt),
     connectivityRetryNotBeforeAt: Value(meta.connectivityRetryNotBeforeAt),
@@ -42,10 +66,12 @@ OfflineOperationRecordsCompanion offlineRecordCompanion(
 /// The record of a stored row, re-validated; null when the row is outside
 /// the allowlist (it is then quarantined and dropped, never replayed).
 OfflineOperationRecord? offlineRecordOfRow(OfflineOperationRecordRow row) {
-  final strategy = ConflictStrategy.values
-      .where((value) => value.name == row.conflictStrategy)
-      .firstOrNull;
-  if (strategy == null) return null;
+  final stored = offlineRecordStateOfColumn(row.state);
+  if (stored == null) return null;
+  // An unproven old choice loads held for review; the row is not rewritten.
+  final status = syncStatusOf(stored, acknowledged: row.acknowledged);
+  final loaded = statusOfStoredMode(row.conflictStrategy, status);
+  final state = loaded == status ? stored : recordStateOf(loaded);
   return OfflineOperationRecordBuilder.restore(
     intentId: row.intentId,
     ownerPrincipal: row.ownerPrincipal,
@@ -54,7 +80,7 @@ OfflineOperationRecord? offlineRecordOfRow(OfflineOperationRecordRow row) {
     captureGeneration: row.captureGeneration,
     catalogueOperationId: row.catalogueOperationId,
     entityId: row.entityId,
-    state: row.state,
+    state: state.name,
     payloadFields: row.payloadFields,
     meta: OfflineReplayMeta(
       attemptCount: row.attemptCount,
@@ -62,8 +88,8 @@ OfflineOperationRecord? offlineRecordOfRow(OfflineOperationRecordRow row) {
       superseded: row.superseded,
       indeterminateReconciliation: row.indeterminateReconciliation,
       acknowledged: row.acknowledged,
-      conflictStrategy: strategy,
-      lastError: row.lastError,
+      conflict: decodeConflictState(row.conflictStrategy),
+      lastError: loaded == status ? row.lastError : reviewAgainMessage,
       lastAttemptAt: row.lastAttemptAt,
       connectivityRetryNotBeforeAt: row.connectivityRetryNotBeforeAt,
       retryNotBeforeAt: row.retryNotBeforeAt,

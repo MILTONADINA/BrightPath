@@ -30,9 +30,8 @@ abstract class NativeBindResponseDto
 
   NativeBindResponseDto._();
 
-  factory NativeBindResponseDto([
-    void updates(NativeBindResponseDtoBuilder b),
-  ]) = _$NativeBindResponseDto;
+  factory NativeBindResponseDto(
+      [void updates(NativeBindResponseDtoBuilder b)]) = _$NativeBindResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(NativeBindResponseDtoBuilder b) => b;
@@ -47,7 +46,7 @@ class _$NativeBindResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     NativeBindResponseDto,
-    _$NativeBindResponseDto,
+    _$NativeBindResponseDto
   ];
 
   @override
@@ -81,11 +80,9 @@ class _$NativeBindResponseDtoSerializer
     NativeBindResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

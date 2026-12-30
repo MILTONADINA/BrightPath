@@ -1,28 +1,17 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import { ActionBar } from '@/components/shared/ActionBar';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('ActionBar', () => {
-  it('renders ActionBar without crashing', () => {
-    const { container } = wrap(<ActionBar className=""><span>content</span></ActionBar>);
-    expect(container).toBeTruthy();
+  it('wraps its children in an element carrying the className', () => {
+    const { container } = render(<ActionBar className="form-actions"><button type="button">Save</button></ActionBar>);
+    expect(container.querySelector('.form-actions')).toContainElement(screen.getByRole('button', { name: 'Save' }));
+  });
+
+  it('pins to the bottom layer (bottom 0, z-index 40) by default and not when sticky=false', () => {
+    const { container, rerender } = render(<ActionBar className="bar"><span>x</span></ActionBar>);
+    expect(container.querySelector('.bar')).toHaveStyle({ bottom: '0px', zIndex: '40' });
+    rerender(<ActionBar className="bar" sticky={false}><span>x</span></ActionBar>);
+    expect(container.querySelector('.bar')).not.toHaveStyle({ zIndex: '40' });
   });
 });

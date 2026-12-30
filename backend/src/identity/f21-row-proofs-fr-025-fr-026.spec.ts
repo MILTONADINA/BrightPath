@@ -1,4 +1,6 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import type { ExecutionContext } from '@nestjs/common';
+import { unconfirmedAcceptTransaction } from './identity-confirmed-email.spec-helper';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { ErrorCode } from '../common/errors/error-codes';
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
@@ -319,9 +321,9 @@ describe('FR-025 issuing or revoking an invitation requires a fresh purpose-boun
       BFF_SETUP_LINK_SECONDS: '3600',
       BFF_CEREMONY_ISSUE_LIMIT: '2',
       BFF_CEREMONY_ISSUE_WINDOW_SECONDS: '600',
-      BFF_CEREMONY_CLAIM_ATTEMPTS: '4',
+      BFF_CEREMONY_CLAIM_ATTEMPTS: '2',
       BFF_VERIFICATION_LIMIT: '5',
-      BFF_VERIFICATION_WINDOW_SECONDS: '120',
+      BFF_VERIFICATION_WINDOW_SECONDS: '1200',
     };
     const config = parseIdentityCeremonyConfig(env);
     // Non-reviewed values echo back exactly: nothing is a code constant.
@@ -330,9 +332,9 @@ describe('FR-025 issuing or revoking an invitation requires a fresh purpose-boun
       setupLinkSeconds: 3600,
       ceremonyIssueLimit: 2,
       ceremonyIssueWindowSeconds: 600,
-      ceremonyClaimAttempts: 4,
+      ceremonyClaimAttempts: 2,
       verificationLimit: 5,
-      verificationWindowSeconds: 120,
+      verificationWindowSeconds: 1200,
     });
     expect(invitationExpiresAt(new Date(T0), config).getTime()).toBe(
       T0 + 7200 * 1000,
@@ -431,6 +433,9 @@ function scenario(reason: InvitationRefusalReason): {
       };
     case 'inviter_narrowed':
       return { row: pendingRow(), session, ceiling: false };
+    case 'unconfirmed_contact':
+      // AUTH-004: refused inside the accept transaction (provider fact).
+      return { row: pendingRow(), session, ceiling: true };
     case 'unknown_token':
       return { row: null, session, ceiling: true };
   }
@@ -441,15 +446,19 @@ function deps(reason: InvitationRefusalReason) {
   const audits: Array<Record<string, unknown>> = [];
   const prisma = {
     identity_invitations: { findUnique: jest.fn(() => Promise.resolve(s.row)) },
+    ...auditFactsFake(),
     audit_logs: {
       create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
         audits.push(data);
         return Promise.resolve({});
       }),
     },
-    $transaction: jest.fn(() =>
-      Promise.reject(new Error('a refusal must not open a transaction')),
-    ),
+    $transaction:
+      reason === 'unconfirmed_contact'
+        ? unconfirmedAcceptTransaction()
+        : jest.fn(() =>
+            Promise.reject(new Error('a refusal must not open a transaction')),
+          ),
   };
   const ports: InvitationPolicyPorts = {
     withinInviterCeiling: () => Promise.resolve(s.ceiling),
@@ -490,7 +499,7 @@ function p95(values: number[]): number {
 }
 
 describe('FR-026 every invitee-observable refusal is one indistinguishable answer', () => {
-  it('FR-026: all eight refusal reasons return the same status, body shape and registered public code, with no reason, tenant or email in the body', async () => {
+  it('FR-026: all nine refusal reasons return the same status, body shape and registered public code, with no reason, tenant or email in the body', async () => {
     const answers = new Set<string>();
     for (const reason of INVITATION_REFUSAL_REASONS) {
       const result = await outward(reason);
@@ -499,7 +508,13 @@ describe('FR-026 every invitee-observable refusal is one indistinguishable answe
       expect(result.text).not.toContain(reason);
       expect(result.text).not.toContain('t-1');
       expect(result.text).not.toContain(EMAIL);
-      expect(result.d.prisma.$transaction).not.toHaveBeenCalled();
+      // Only the provider-confirmation refusal is decided inside the
+      // transaction (AUTH-004); every other reason is decided before one.
+      if (reason !== 'unconfirmed_contact') {
+        expect(result.d.prisma.$transaction).not.toHaveBeenCalled();
+      } else {
+        expect(result.d.prisma.$transaction).toHaveBeenCalledTimes(1);
+      }
     }
     expect(answers.size).toBe(1);
     const [only] = [...answers];

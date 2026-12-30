@@ -18,10 +18,8 @@ part 'principal_capabilities_exit_page_dto.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesExitPageDto
     implements
-        Built<
-          PrincipalCapabilitiesExitPageDto,
-          PrincipalCapabilitiesExitPageDtoBuilder
-        > {
+        Built<PrincipalCapabilitiesExitPageDto,
+            PrincipalCapabilitiesExitPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<PrincipalCapabilitiesExitChecklistDto> get items;
 
@@ -31,9 +29,9 @@ abstract class PrincipalCapabilitiesExitPageDto
 
   PrincipalCapabilitiesExitPageDto._();
 
-  factory PrincipalCapabilitiesExitPageDto([
-    void updates(PrincipalCapabilitiesExitPageDtoBuilder b),
-  ]) = _$PrincipalCapabilitiesExitPageDto;
+  factory PrincipalCapabilitiesExitPageDto(
+          [void updates(PrincipalCapabilitiesExitPageDtoBuilder b)]) =
+      _$PrincipalCapabilitiesExitPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalCapabilitiesExitPageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$PrincipalCapabilitiesExitPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesExitPageDto,
-    _$PrincipalCapabilitiesExitPageDto,
+    _$PrincipalCapabilitiesExitPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$PrincipalCapabilitiesExitPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrincipalCapabilitiesExitChecklistDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PrincipalCapabilitiesExitChecklistDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -81,11 +78,9 @@ class _$PrincipalCapabilitiesExitPageDtoSerializer
     PrincipalCapabilitiesExitPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -103,9 +98,8 @@ class _$PrincipalCapabilitiesExitPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrincipalCapabilitiesExitChecklistDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrincipalCapabilitiesExitChecklistDto)]),
           ) as BuiltList<PrincipalCapabilitiesExitChecklistDto>;
           result.items.replace(valueDes);
           break;

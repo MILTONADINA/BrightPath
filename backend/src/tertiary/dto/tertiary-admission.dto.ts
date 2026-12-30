@@ -89,7 +89,10 @@ export class TertiarySubmitApplicationDto extends TertiaryIntentDto {
 }
 
 export class TertiaryRecordDecisionDto extends TertiaryIntentDto {
-  @ApiProperty({ maximum: 2147483647, description: 'Case version the reviewer decided against' })
+  @ApiProperty({
+    maximum: 2147483647,
+    description: 'Case version the reviewer decided against',
+  })
   @IsInt()
   @Min(1)
   @Max(2147483647)

@@ -6,6 +6,7 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { AssignmentsService } from './assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -27,85 +28,98 @@ import {
   withAssignment,
   withStaffAssignment,
 } from './journey/lms-assignment-journey.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 jest.mock('./journey/lms-assignment-notification.helper', () => {
-  const actual = jest.requireActual('./journey/lms-assignment-notification.helper');
-  return { ...actual, enqueueExternalDeliveries: jest.fn(actual.enqueueExternalDeliveries) };
-});
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const notification = require('./journey/lms-assignment-notification.helper') as {
-  enqueueExternalDeliveries: jest.Mock;
-};
-
-jest.mock('../common/capabilities/lms-assignment-journey.capabilities', () => {
-  const actual = jest.requireActual('../common/capabilities/lms-assignment-journey.capabilities');
+  const actual = jest.requireActual(
+    './journey/lms-assignment-notification.helper',
+  );
   return {
     ...actual,
-    journeyCapabilitiesForRoles: () => new Set(Object.values(actual.LMS_JOURNEY_CAPABILITY)),
+    enqueueExternalDeliveries: jest.fn(actual.enqueueExternalDeliveries),
+  };
+});
+const notification =
+  require('./journey/lms-assignment-notification.helper') as {
+    enqueueExternalDeliveries: jest.Mock;
+  };
+
+jest.mock('../common/capabilities/lms-assignment-journey.capabilities', () => {
+  const actual = jest.requireActual(
+    '../common/capabilities/lms-assignment-journey.capabilities',
+  );
+  return {
+    ...actual,
+    journeyCapabilitiesForRoles: () =>
+      new Set(Object.values(actual.LMS_JOURNEY_CAPABILITY)),
   };
 });
 
 describe('AssignmentsService', () => {
   let service: AssignmentsService;
+  let liveService: AssignmentsService;
 
-  const mockPrismaService = {
-    // remove() now holds the assignment locked FOR UPDATE across the submission
-    // count: assignment_submissions.assignment_id is ON DELETE CASCADE, so an
-    // unlocked count let a submission be erased silently.
-    $queryRaw: jest.fn().mockResolvedValue([{ id: 'assignment-1' }]),
-    // create() serializes on withNaturalKeyLock; the void advisory lock is
-    // effect-only and uses $executeRaw (INV-CONC-037).
-    $executeRaw: jest.fn().mockResolvedValue(1),
-    $transaction: jest.fn((arg: unknown) =>
-      typeof arg === 'function'
-        ? (arg as (tx: unknown) => unknown)(mockPrismaService)
-        : Promise.all(arg as Promise<unknown>[]),
-    ),
-    lms_assignments: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      findUnique: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      delete: jest.fn(),
-      deleteMany: jest.fn(),
-      count: jest.fn(),
+  const mockPrismaService = staffedAt(
+    {
+      // remove() now holds the assignment locked FOR UPDATE across the submission
+      // count: assignment_submissions.assignment_id is ON DELETE CASCADE, so an
+      // unlocked count let a submission be erased silently.
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'assignment-1' }]),
+      // create() serializes on withNaturalKeyLock; the void advisory lock is
+      // effect-only and uses $executeRaw (INV-CONC-037).
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn((arg: unknown) =>
+        typeof arg === 'function'
+          ? (arg as (tx: unknown) => unknown)(mockPrismaService)
+          : Promise.all(arg as Promise<unknown>[]),
+      ),
+      lms_assignments: {
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        findUnique: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        delete: jest.fn(),
+        deleteMany: jest.fn(),
+        count: jest.fn(),
+      },
+      students: {
+        findFirst: jest.fn(),
+      },
+      lms_submissions: {
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        count: jest.fn(),
+      },
+      // R20-02: remove() guards against cascade-wiping submitted/graded work.
+      assignment_submissions: {
+        count: jest.fn(),
+      },
+      // The assignment hard-delete purges its attachments (bytes then rows):
+      // assignment_files.assignment_id has no FK, so nothing else ever would.
+      assignment_files: {
+        findMany: jest.fn(),
+        deleteMany: jest.fn(),
+      },
+      // R10-06: create/update FK-validate course/class/subject against the
+      // caller tenant via assertAssignmentRefsInTenant.
+      courses: { findFirst: jest.fn() },
+      classes: { findFirst: jest.fn() },
+      subjects: { findFirst: jest.fn() },
+      terms: { findFirst: jest.fn() },
+      class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'admin', organization_id: null },
+          { role: 'teacher', organization_id: null },
+          { role: 'student', organization_id: null },
+        ]),
+      },
     },
-    students: {
-      findFirst: jest.fn(),
-    },
-    lms_submissions: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      count: jest.fn(),
-    },
-    // R20-02: remove() guards against cascade-wiping submitted/graded work.
-    assignment_submissions: {
-      count: jest.fn(),
-    },
-    // The assignment hard-delete purges its attachments (bytes then rows):
-    // assignment_files.assignment_id has no FK, so nothing else ever would.
-    assignment_files: {
-      findMany: jest.fn(),
-      deleteMany: jest.fn(),
-    },
-    // R10-06: create/update FK-validate course/class/subject against the
-    // caller tenant via assertAssignmentRefsInTenant.
-    courses: { findFirst: jest.fn() },
-    classes: { findFirst: jest.fn() },
-    subjects: { findFirst: jest.fn() },
-    terms: { findFirst: jest.fn() },
-    class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
-    user_roles: {
-      findMany: jest.fn().mockResolvedValue([
-        { role: 'admin', organization_id: null },
-        { role: 'teacher', organization_id: null },
-        { role: 'student', organization_id: null },
-      ]),
-    },
-  };
+    'school-1',
+  );
 
   // Storage double for the `uploads` bucket the attachment objects live in.
   const storageRemove = jest.fn();
@@ -148,7 +162,7 @@ describe('AssignmentsService', () => {
       ],
     }).compile();
 
-    const liveService = module.get<AssignmentsService>(AssignmentsService);
+    liveService = module.get<AssignmentsService>(AssignmentsService);
     // Most legacy unit calls predate controller-forwarded actor context. Keep
     // those cases on the legitimate tenant-wide ADMIN path while explicit
     // caller tests continue to exercise their supplied identity/roles.
@@ -188,8 +202,37 @@ describe('AssignmentsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
+  it('findOne — branch edge cases', async () => {
+    // Preserve the historical call through the legacy actor-injecting proxy.
+    await expect(
+      Reflect.apply(service.findOne, service, []),
+    ).resolves.toBeNull();
+    expect(mockPrismaService.lms_assignments.findFirst).toHaveBeenCalledTimes(
+      1,
+    );
+    expect(mockPrismaService.lms_assignments.findFirst).toHaveBeenCalledWith({
+      where: { id: undefined, tenant_id: undefined },
+      select: {
+        id: true,
+        class_id: true,
+        subject_id: true,
+        created_by: true,
+        max_score: true,
+        classes: { select: { organization_id: true } },
+      },
+    });
+    expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.lms_submissions.findMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.assignment_files.findMany).not.toHaveBeenCalled();
+  });
+
+  it('findOne without the legacy proxy refuses an absent actor before any query', async () => {
+    await expect(
+      Reflect.apply(liveService.findOne, liveService, []),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(mockPrismaService.lms_assignments.findFirst).not.toHaveBeenCalled();
+    expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.assignment_files.findMany).not.toHaveBeenCalled();
   });
 
   describe('create', () => {
@@ -1159,7 +1202,9 @@ describe('AssignmentsService', () => {
       expect(await codeOf(service.publish('bad-id', 'tenant-1'))).toBe(
         'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
       );
-      expect(mockPrismaService.lms_assignments.findFirst).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.lms_assignments.findFirst,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -1532,14 +1577,6 @@ describe('AssignmentsService', () => {
       });
     });
   });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('findOne — branch edge cases', async () => {
-    try {
-      await service.findOne();
-    } catch (_) {}
-  });
 });
 
 /**
@@ -1558,8 +1595,13 @@ function publishablePrisma() {
   const prisma = journeyPrismaMock();
   withAssignment(prisma);
   withStaffAssignment(prisma);
-  prisma.students.findMany.mockResolvedValue([{ id: STUDENT, profile_id: LEARNER }]);
-  prisma.assignment_versions.create.mockResolvedValue({ id: VERSION, version_no: 1 });
+  prisma.students.findMany.mockResolvedValue([
+    { id: STUDENT, profile_id: LEARNER },
+  ]);
+  prisma.assignment_versions.create.mockResolvedValue({
+    id: VERSION,
+    version_no: 1,
+  });
   prisma.assignment_publications.create.mockResolvedValue({
     id: PUBLICATION,
     version_id: VERSION,
@@ -1576,7 +1618,10 @@ describe('BP-BLUEPRINT-0653-001', () => {
     expect(await codeOf(legacy.publish(ASSIGNMENT, TENANT, TEACHER))).toBe(
       'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
     );
-    const lms = legacyPrisma.lms_assignments as unknown as Record<string, jest.Mock>;
+    const lms = legacyPrisma.lms_assignments as unknown as Record<
+      string,
+      jest.Mock
+    >;
     expect(lms.update).not.toHaveBeenCalled();
     expect(legacyPrisma.lms_assignments.updateMany).not.toHaveBeenCalled();
     expect(legacyPrisma.$transaction).not.toHaveBeenCalled();
@@ -1586,7 +1631,10 @@ describe('BP-BLUEPRINT-0653-001', () => {
     prisma.$transaction.mockRejectedValue(new Error('forced rollback'));
     const service = new LmsAssignmentPublicationService(asPrisma(prisma));
     await expect(
-      service.publish(TENANT, TEACHER, ASSIGNMENT, { intent_id: INTENT, version: 0 }),
+      service.publish(TENANT, TEACHER, ASSIGNMENT, {
+        intent_id: INTENT,
+        version: 0,
+      }),
     ).rejects.toThrow('forced rollback');
     expect(prisma.assignment_publications.create).not.toHaveBeenCalled();
     expect(prisma.assignment_deliveries.createMany).not.toHaveBeenCalled();
@@ -1597,12 +1645,17 @@ describe('BP-BLUEPRINT-0653-001', () => {
 describe('BP-BLUEPRINT-0653-001', () => {
   it('BP-BLUEPRINT-0653-FRESH019-AC-001: Publication is atomic and notification failure never changes it', async () => {
     const prisma = publishablePrisma();
-    notification.enqueueExternalDeliveries.mockRejectedValueOnce(new Error('provider outage'));
+    notification.enqueueExternalDeliveries.mockRejectedValueOnce(
+      new Error('provider outage'),
+    );
     const service = new LmsAssignmentPublicationService(asPrisma(prisma));
     // The commit happened before the external effect; its failure surfaces but the
     // publication is not rolled back, rewritten or duplicated.
     await expect(
-      service.publish(TENANT, TEACHER, ASSIGNMENT, { intent_id: INTENT, version: 0 }),
+      service.publish(TENANT, TEACHER, ASSIGNMENT, {
+        intent_id: INTENT,
+        version: 0,
+      }),
     ).rejects.toThrow('provider outage');
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.assignment_publications.create).toHaveBeenCalledTimes(1);
@@ -1613,9 +1666,9 @@ describe('BP-BLUEPRINT-0653-001', () => {
 
     // A legacy publish afterwards cannot flip anything outside a version either.
     const legacyPrisma = journeyPrismaMock();
-    expect(await codeOf(legacyServiceWith(legacyPrisma).publish(ASSIGNMENT, TENANT))).toBe(
-      'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
-    );
+    expect(
+      await codeOf(legacyServiceWith(legacyPrisma).publish(ASSIGNMENT, TENANT)),
+    ).toBe('LMS.ASSIGNMENT.LEGACY_PATH_DENIED');
     expect(legacyPrisma.$transaction).not.toHaveBeenCalled();
   });
 });

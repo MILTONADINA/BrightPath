@@ -4,6 +4,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { asPrisma } from '../testing/in-memory-where';
 import { matches, type Row } from '../testing/in-memory-where';
 import {
@@ -17,15 +18,38 @@ import {
  * INV-TENANCY-013. The fake evaluates the WHERE the guard actually sends, so a
  * missing predicate lets the sibling-school / cross-tenant row through.
  */
-const table = (rows: Row[]) => ({
-  findFirst: jest.fn(
-    async ({ where }: { where: Row }) =>
-      rows.find((row) => matches(row, where)) ?? null,
-  ),
-  findMany: jest.fn(async ({ where }: { where: Row }) =>
-    rows.filter((row) => matches(row, where)),
-  ),
-});
+// SEC-049: retain readable fixture labels, but send UUIDs as real records do.
+function fixtureId(value: string): string {
+  if (!/^(stu|sec|enr)-/.test(value)) return value;
+  const hex = createHash('sha256').update(value).digest('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+function fixtureValue(value: unknown): unknown {
+  if (typeof value === 'string') return fixtureId(value);
+  if (Array.isArray(value)) return value.map(fixtureValue);
+  if (value && typeof value === 'object' && !(value instanceof Date)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, v]) => [key, fixtureValue(v)]),
+    );
+  }
+  return value;
+}
+const table = (fixtures: Row[]) => {
+  const rows = fixtures.map((row) =>
+    Object.fromEntries(
+      Object.entries(row).map(([key, value]) => [key, fixtureValue(value)]),
+    ),
+  );
+  return {
+    findFirst: jest.fn(
+      async ({ where }: { where: Row }) =>
+        rows.find((row) => matches(row, where)) ?? null,
+    ),
+    findMany: jest.fn(async ({ where }: { where: Row }) =>
+      rows.filter((row) => matches(row, where)),
+    ),
+  };
+};
 
 const A = 'tenant-a';
 const B = 'tenant-b';
@@ -277,7 +301,9 @@ function request(
     authorizedRoleRows: roles.flatMap((role) =>
       schools.map((organization_id) => ({ role, organization_id })),
     ),
-    params,
+    params: Object.fromEntries(
+      Object.entries(params).map(([key, value]) => [key, fixtureId(value)]),
+    ),
     query,
   };
 }

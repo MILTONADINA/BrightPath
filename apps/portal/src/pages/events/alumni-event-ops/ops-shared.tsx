@@ -3,7 +3,7 @@
  * indicator (FR-009), the truthful "list not available" state, the 48 px
  * capability-gated action button and the context every tab receives.
  */
-import { createContext, useContext, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -13,10 +13,10 @@ import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import ViewListOutlinedIcon from '@mui/icons-material/ViewListOutlined';
 
 import type {
-  AlumniEventOpsCapability,
   AlumniEventOpsCapabilitySet,
   AlumniEventOpsOperation,
 } from './capabilities';
+import { AlumniEventOpsContext, TARGET_SX } from './ops-shared.helpers';
 
 export interface AlumniEventOpsContextValue {
   eventId: string;
@@ -27,23 +27,7 @@ export interface AlumniEventOpsContextValue {
   markDisabled: (op: AlumniEventOpsOperation) => void;
 }
 
-const AlumniEventOpsContext = createContext<AlumniEventOpsContextValue | null>(null);
-
 export const AlumniEventOpsProvider = AlumniEventOpsContext.Provider;
-
-export function useAlumniEventOpsContext(): AlumniEventOpsContextValue {
-  const value = useContext(AlumniEventOpsContext);
-  if (!value) throw new Error('Alumni event operations context is missing.');
-  return value;
-}
-
-/** True only when the capability is held AND the release has not answered disabled. */
-export function useOpAllowed(capability: AlumniEventOpsCapability, op: AlumniEventOpsOperation): boolean {
-  const { capabilities, disabledOps } = useAlumniEventOpsContext();
-  return capabilities.has(capability) && !disabledOps.has(op);
-}
-
-export const TARGET_SX = { minHeight: 48, minWidth: 48 } as const;
 
 export function OpsButton(props: ButtonProps) {
   const { sx, ...rest } = props;

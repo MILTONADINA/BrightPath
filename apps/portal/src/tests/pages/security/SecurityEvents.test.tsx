@@ -13,10 +13,16 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const mockState = vi.hoisted(() => ({ events: [] as Array<Record<string, unknown>> }));
+const mockState = vi.hoisted(() => ({
+  events: [] as Array<Record<string, unknown>>,
+  hookArgs: [] as unknown[],
+}));
 
 vi.mock('@/hooks/useSecurityEvents', () => ({
-  useSecurityEvents: () => ({ events: mockState.events, isLoading: false, error: null, resolveEvent: vi.fn(), createEvent: vi.fn() })
+  useSecurityEvents: (args: unknown) => {
+    mockState.hookArgs.push(args);
+    return { events: mockState.events, isLoading: false, error: null, resolveEvent: vi.fn(), createEvent: vi.fn() };
+  },
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -68,10 +74,14 @@ const makeEvent = (severity: string, resolved: boolean, id: string) => ({
 });
 
 describe('SecurityEvents', () => {
-  it('renders without crashing', () => {
+  it('queries all events (no resolved filter) and shows the empty state with zero counts', () => {
     mockState.events = [];
-    const { container } = wrap(<SecurityEvents />);
-    expect(container).toBeTruthy();
+    mockState.hookArgs = [];
+    const { getByText, getAllByText } = wrap(<SecurityEvents />);
+    expect(mockState.hookArgs[0]).toEqual({ resolved: undefined });
+    expect(getByText('No security events found')).toBeTruthy();
+    // Total, Critical, Warnings, Resolved all render 0.
+    expect(getAllByText('0')).toHaveLength(4);
   });
 
   it('counts open medium+high events as warnings and critical separately (backend low/medium/high/critical vocabulary)', () => {

@@ -34,15 +34,11 @@ describe('StudentsPagesController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('activities forwards student id and sub', () => {
     service.activities.mockReturnValue([]);
     const req = { user: { sub: 'u-1' } } as never;
     controller.activities('s-1', req);
-    expect(service.activities).toHaveBeenCalledWith('u-1', 's-1');
+    expect(service.activities).toHaveBeenCalledWith('u-1', 's-1', false);
   });
 
   it('classSection forwards student id and sub', () => {

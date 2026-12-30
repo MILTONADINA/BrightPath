@@ -24,16 +24,24 @@ describe('finance adjustments DTO transforms', () => {
     };
     const p = plainToInstance(FinanceAdjustmentsProposePlanDto, body);
     expect(p.currency).toBe('USD');
-    expect(p.installments[0].constructor.name).toBe('FinanceAdjustmentsPlanInstallmentDto');
+    expect(p.installments[0].constructor.name).toBe(
+      'FinanceAdjustmentsPlanInstallmentDto',
+    );
     const r = plainToInstance(FinanceAdjustmentsRenegotiatePlanDto, body);
-    expect(r.installments[0].constructor.name).toBe('FinanceAdjustmentsPlanInstallmentDto');
+    expect(r.installments[0].constructor.name).toBe(
+      'FinanceAdjustmentsPlanInstallmentDto',
+    );
     expect(props(validateSync(r))).not.toContain('installments');
   });
 
   it('leaves a non-string currency untouched for the validator to reject', () => {
-    const p = plainToInstance(FinanceAdjustmentsProposePlanDto, { currency: 5 });
+    const p = plainToInstance(FinanceAdjustmentsProposePlanDto, {
+      currency: 5,
+    });
     expect(p.currency).toBe(5);
-    const c = plainToInstance(FinanceAdjustmentsPrepareCorrectionDto, { currency: 7 });
+    const c = plainToInstance(FinanceAdjustmentsPrepareCorrectionDto, {
+      currency: 7,
+    });
     expect(c.currency).toBe(7);
   });
 
@@ -47,7 +55,10 @@ describe('finance adjustments DTO transforms', () => {
       reason: 'because',
       evidence_ref: 'ev',
     };
-    const refund = plainToInstance(FinanceAdjustmentsPrepareCorrectionDto, { ...base, kind: 'refund' });
+    const refund = plainToInstance(FinanceAdjustmentsPrepareCorrectionDto, {
+      ...base,
+      kind: 'refund',
+    });
     expect(props(validateSync(refund))).toContain('destination_ref');
     const withDest = plainToInstance(FinanceAdjustmentsPrepareCorrectionDto, {
       ...base,
@@ -55,12 +66,17 @@ describe('finance adjustments DTO transforms', () => {
       destination_ref: 'dest',
     });
     expect(props(validateSync(withDest))).not.toContain('destination_ref');
-    const other = plainToInstance(FinanceAdjustmentsPrepareCorrectionDto, { ...base, kind: 'reversal' });
+    const other = plainToInstance(FinanceAdjustmentsPrepareCorrectionDto, {
+      ...base,
+      kind: 'reversal',
+    });
     expect(props(validateSync(other))).not.toContain('destination_ref');
   });
 
   it('coerces the list limit to a number', () => {
-    const q = plainToInstance(FinanceAdjustmentsCorrectionListQueryDto, { limit: '40' });
+    const q = plainToInstance(FinanceAdjustmentsCorrectionListQueryDto, {
+      limit: '40',
+    });
     expect(q.limit).toBe(40);
     expect(validateSync(q)).toHaveLength(0);
   });

@@ -51,9 +51,8 @@ abstract class LmsForumReplyStateDto
 
   LmsForumReplyStateDto._();
 
-  factory LmsForumReplyStateDto([
-    void updates(LmsForumReplyStateDtoBuilder b),
-  ]) = _$LmsForumReplyStateDto;
+  factory LmsForumReplyStateDto(
+      [void updates(LmsForumReplyStateDtoBuilder b)]) = _$LmsForumReplyStateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsForumReplyStateDtoBuilder b) => b;
@@ -68,7 +67,7 @@ class _$LmsForumReplyStateDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsForumReplyStateDto,
-    _$LmsForumReplyStateDto,
+    _$LmsForumReplyStateDto
   ];
 
   @override
@@ -131,11 +130,9 @@ class _$LmsForumReplyStateDtoSerializer
     LmsForumReplyStateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -189,9 +186,8 @@ class _$LmsForumReplyStateDtoSerializer
         case r'endorsement_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsForumReplyStateDtoEndorsementStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsForumReplyStateDtoEndorsementStateEnum),
           ) as LmsForumReplyStateDtoEndorsementStateEnum;
           result.endorsementState = valueDes;
           break;

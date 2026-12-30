@@ -32,7 +32,9 @@ const actor = {
 };
 
 describe('PayrollPayslipIssueService', () => {
-  const profiles = { current: () => ({ payrollEnabled: true, approvedProfileRef: 'p' }) };
+  const profiles = {
+    current: () => ({ payrollEnabled: true, approvedProfileRef: 'p' }),
+  };
   const store = {
     payslips: {
       issue: jest.fn(),
@@ -41,7 +43,10 @@ describe('PayrollPayslipIssueService', () => {
     },
     repository: { recordRead: jest.fn(), currentApprovalKeys: jest.fn() },
   };
-  const service = new PayrollPayslipIssueService(store as never, profiles as never);
+  const service = new PayrollPayslipIssueService(
+    store as never,
+    profiles as never,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -53,9 +58,17 @@ describe('PayrollPayslipIssueService', () => {
 
   it('issues slips and counts only fresh records', async () => {
     (capabilitiesOf as jest.Mock).mockReturnValue(['payroll.export']);
-    (runRef as jest.Mock).mockReturnValue({ id: 'run-1', version: 1, cohortDigest: 'c', calculationDigest: 'd' });
+    (runRef as jest.Mock).mockReturnValue({
+      id: 'run-1',
+      version: 1,
+      cohortDigest: 'c',
+      calculationDigest: 'd',
+    });
     (hasCurrentApproval as jest.Mock).mockReturnValue(true);
-    (payslipFor as jest.Mock).mockReturnValue({ employeeId: 'emp-1', lines: [] });
+    (payslipFor as jest.Mock).mockReturnValue({
+      employeeId: 'emp-1',
+      lines: [],
+    });
     (findVisibleRun as jest.Mock).mockResolvedValue({
       id: 'run-1',
       status: 'APPROVED',
@@ -64,24 +77,48 @@ describe('PayrollPayslipIssueService', () => {
       members: [{ employeeId: 'emp-1', userId: 'user-2' }],
     });
     store.payslips.issue.mockResolvedValue([
-      { payslipId: 'p1', employeeId: 'emp-1', contentDigest: 'h', replay: false },
-      { payslipId: 'p2', employeeId: 'emp-1', contentDigest: 'h', replay: true },
+      {
+        payslipId: 'p1',
+        employeeId: 'emp-1',
+        contentDigest: 'h',
+        replay: false,
+      },
+      {
+        payslipId: 'p2',
+        employeeId: 'emp-1',
+        contentDigest: 'h',
+        replay: true,
+      },
     ]);
-    const result = await service.issue(actor, 'run-1', { intentId: 'intent-1' });
+    const result = await service.issue(actor, 'run-1', {
+      intentId: 'intent-1',
+    });
     expect(result.issued).toBe(1);
     expect(result.payslips).toHaveLength(2);
   });
 
   it('refuses a missing export capability and a slip that cannot be built', async () => {
     (capabilitiesOf as jest.Mock).mockReturnValue([]);
-    (findVisibleRun as jest.Mock).mockResolvedValue({ id: 'run-1', members: [] });
-    await expect(service.issue(actor, 'run-1', { intentId: 'intent-1' })).rejects.toMatchObject({
+    (findVisibleRun as jest.Mock).mockResolvedValue({
+      id: 'run-1',
+      members: [],
+    });
+    await expect(
+      service.issue(actor, 'run-1', { intentId: 'intent-1' }),
+    ).rejects.toMatchObject({
       status: 403,
     });
     (capabilitiesOf as jest.Mock).mockReturnValue(['payroll.export']);
     (runRef as jest.Mock).mockReturnValue(null);
-    await expect(service.issue(actor, 'run-1', { intentId: 'intent-1' })).rejects.toBeDefined();
-    (runRef as jest.Mock).mockReturnValue({ id: 'run-1', version: 1, cohortDigest: 'c', calculationDigest: 'd' });
+    await expect(
+      service.issue(actor, 'run-1', { intentId: 'intent-1' }),
+    ).rejects.toBeDefined();
+    (runRef as jest.Mock).mockReturnValue({
+      id: 'run-1',
+      version: 1,
+      cohortDigest: 'c',
+      calculationDigest: 'd',
+    });
     (hasCurrentApproval as jest.Mock).mockReturnValue(true);
     (payslipFor as jest.Mock).mockReturnValue(null);
     (findVisibleRun as jest.Mock).mockResolvedValue({
@@ -91,12 +128,16 @@ describe('PayrollPayslipIssueService', () => {
       calculation: { lines: [] },
       members: [{ employeeId: 'emp-1', userId: null }],
     });
-    await expect(service.issue(actor, 'run-1', { intentId: 'intent-1' })).rejects.toBeDefined();
+    await expect(
+      service.issue(actor, 'run-1', { intentId: 'intent-1' }),
+    ).rejects.toBeDefined();
   });
 
   it('reads a self payslip and hides a stale one', async () => {
     store.payslips.find.mockResolvedValueOnce(null);
-    await expect(service.read(actor, 'missing')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.read(actor, 'missing')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
     store.payslips.find.mockResolvedValue({
       record: { runId: 'run-1', userId: 'user-1', calculationDigest: 'd' },
       document: { employeeId: 'emp-1' },
@@ -107,26 +148,44 @@ describe('PayrollPayslipIssueService', () => {
     });
     (hasCurrentApproval as jest.Mock).mockReturnValue(true);
     (capabilitiesOf as jest.Mock).mockReturnValue([]);
-    await expect(service.read(actor, 'slip-1')).resolves.toMatchObject({ payslipId: 'slip-1', employeeId: 'emp-1' });
+    await expect(service.read(actor, 'slip-1')).resolves.toMatchObject({
+      payslipId: 'slip-1',
+      employeeId: 'emp-1',
+    });
     expect(store.repository.recordRead).toHaveBeenCalled();
     (hasCurrentApproval as jest.Mock).mockReturnValue(false);
     store.payslips.find.mockResolvedValue({
       record: { runId: 'run-1', userId: 'other', calculationDigest: 'd' },
       document: {},
     });
-    await expect(service.read(actor, 'slip-2')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.read(actor, 'slip-2')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('lists only currently approved own payslips', async () => {
-    (payrollReadScope as jest.Mock).mockReturnValueOnce({ tenantId: 'tenant-a', organizationIds: [] });
-    await expect(service.listMine(actor, {})).resolves.toEqual({ items: [], nextCursor: null });
-    (payrollReadScope as jest.Mock).mockReturnValue({ tenantId: 'tenant-a', organizationIds: ['org-1'] });
+    (payrollReadScope as jest.Mock).mockReturnValueOnce({
+      tenantId: 'tenant-a',
+      organizationIds: [],
+    });
+    await expect(service.listMine(actor, {})).resolves.toEqual({
+      items: [],
+      nextCursor: null,
+    });
+    (payrollReadScope as jest.Mock).mockReturnValue({
+      tenantId: 'tenant-a',
+      organizationIds: ['org-1'],
+    });
     store.payslips.listOwn.mockResolvedValue([
       { runId: 'run-1', calculationDigest: 'd', seq: 2n, payslipId: 'p1' },
       { runId: 'run-2', calculationDigest: 'old', seq: 1n, payslipId: 'p2' },
     ]);
-    store.repository.currentApprovalKeys.mockResolvedValue(new Set(['run-1|d']));
+    store.repository.currentApprovalKeys.mockResolvedValue(
+      new Set(['run-1|d']),
+    );
     const page = await service.listMine(actor, { limit: 1 });
-    expect(page.items).toEqual([{ runId: 'run-1', calculationDigest: 'd', payslipId: 'p1' }]);
+    expect(page.items).toEqual([
+      { runId: 'run-1', calculationDigest: 'd', payslipId: 'p1' },
+    ]);
   });
 });

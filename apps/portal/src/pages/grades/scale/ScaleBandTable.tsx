@@ -20,7 +20,7 @@ import { DECIMAL_PATTERN, type ScaleBandDraft } from './scaleIntervals';
 
 export const MAX_SCALE_BANDS = 100;
 
-export const BLANK_BAND: ScaleBandDraft = {
+const BLANK_BAND: ScaleBandDraft = {
   label: '',
   lower: '',
   upper: '',

@@ -47,9 +47,9 @@ abstract class ExecuteRetentionPlanDto
 
   ExecuteRetentionPlanDto._();
 
-  factory ExecuteRetentionPlanDto([
-    void updates(ExecuteRetentionPlanDtoBuilder b),
-  ]) = _$ExecuteRetentionPlanDto;
+  factory ExecuteRetentionPlanDto(
+          [void updates(ExecuteRetentionPlanDtoBuilder b)]) =
+      _$ExecuteRetentionPlanDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ExecuteRetentionPlanDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$ExecuteRetentionPlanDtoSerializer
   @override
   final Iterable<Type> types = const [
     ExecuteRetentionPlanDto,
-    _$ExecuteRetentionPlanDto,
+    _$ExecuteRetentionPlanDto
   ];
 
   @override
@@ -115,11 +115,9 @@ class _$ExecuteRetentionPlanDtoSerializer
     ExecuteRetentionPlanDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -172,9 +170,8 @@ class _$ExecuteRetentionPlanDtoSerializer
         case r'steps':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RetentionStepDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(RetentionStepDto)]),
           ) as BuiltList<RetentionStepDto>;
           result.steps.replace(valueDes);
           break;

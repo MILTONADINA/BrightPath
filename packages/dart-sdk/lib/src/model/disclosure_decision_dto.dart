@@ -30,9 +30,8 @@ abstract class DisclosureDecisionDto
 
   DisclosureDecisionDto._();
 
-  factory DisclosureDecisionDto([
-    void updates(DisclosureDecisionDtoBuilder b),
-  ]) = _$DisclosureDecisionDto;
+  factory DisclosureDecisionDto(
+      [void updates(DisclosureDecisionDtoBuilder b)]) = _$DisclosureDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DisclosureDecisionDtoBuilder b) => b;
@@ -47,7 +46,7 @@ class _$DisclosureDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     DisclosureDecisionDto,
-    _$DisclosureDecisionDto,
+    _$DisclosureDecisionDto
   ];
 
   @override
@@ -83,11 +82,9 @@ class _$DisclosureDecisionDtoSerializer
     DisclosureDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -17,10 +17,8 @@ part 'owner_school_provisioning_response_dto.g.dart';
 @BuiltValue()
 abstract class OwnerSchoolProvisioningResponseDto
     implements
-        Built<
-          OwnerSchoolProvisioningResponseDto,
-          OwnerSchoolProvisioningResponseDtoBuilder
-        > {
+        Built<OwnerSchoolProvisioningResponseDto,
+            OwnerSchoolProvisioningResponseDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   OwnerSchoolProvisioningResponseDtoStatusEnum get status;
   // enum statusEnum {  completed,  not_found,  };
@@ -30,9 +28,9 @@ abstract class OwnerSchoolProvisioningResponseDto
 
   OwnerSchoolProvisioningResponseDto._();
 
-  factory OwnerSchoolProvisioningResponseDto([
-    void updates(OwnerSchoolProvisioningResponseDtoBuilder b),
-  ]) = _$OwnerSchoolProvisioningResponseDto;
+  factory OwnerSchoolProvisioningResponseDto(
+          [void updates(OwnerSchoolProvisioningResponseDtoBuilder b)]) =
+      _$OwnerSchoolProvisioningResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OwnerSchoolProvisioningResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$OwnerSchoolProvisioningResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     OwnerSchoolProvisioningResponseDto,
-    _$OwnerSchoolProvisioningResponseDto,
+    _$OwnerSchoolProvisioningResponseDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$OwnerSchoolProvisioningResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        OwnerSchoolProvisioningResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(OwnerSchoolProvisioningResponseDtoStatusEnum),
     );
     if (object.schoolId != null) {
       yield r'school_id';
@@ -80,11 +77,9 @@ class _$OwnerSchoolProvisioningResponseDtoSerializer
     OwnerSchoolProvisioningResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$OwnerSchoolProvisioningResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              OwnerSchoolProvisioningResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(OwnerSchoolProvisioningResponseDtoStatusEnum),
           ) as OwnerSchoolProvisioningResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -154,10 +148,11 @@ class OwnerSchoolProvisioningResponseDtoStatusEnum extends EnumClass {
       _$ownerSchoolProvisioningResponseDtoStatusEnum_notFound;
 
   static Serializer<OwnerSchoolProvisioningResponseDtoStatusEnum>
-  get serializer => _$ownerSchoolProvisioningResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$ownerSchoolProvisioningResponseDtoStatusEnumSerializer;
 
   const OwnerSchoolProvisioningResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<OwnerSchoolProvisioningResponseDtoStatusEnum> get values =>
       _$ownerSchoolProvisioningResponseDtoStatusEnumValues;

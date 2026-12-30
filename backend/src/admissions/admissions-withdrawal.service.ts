@@ -95,7 +95,9 @@ export class AdmissionsWithdrawalService {
     );
     if (existing) return toWithdrawalView(existing);
     if (application.state === 'ACCEPTED') throw acceptedEnrolmentRefusal();
-    if (!(WITHDRAWABLE_STATES as readonly string[]).includes(application.state)) {
+    if (
+      !(WITHDRAWABLE_STATES as readonly string[]).includes(application.state)
+    ) {
       throw applicationStateConflict(
         'The application is not in a state that accepts a withdrawal.',
       );
@@ -152,7 +154,7 @@ export class AdmissionsWithdrawalService {
     const row = await this.prisma.admission_withdrawals.findFirst({
       where: { tenant_id: tenantId, intent_id: intentId },
     });
-    return (row as StoredWithdrawal | null) ?? null;
+    return row ?? null;
   }
 
   private async findForApplication(
@@ -167,6 +169,6 @@ export class AdmissionsWithdrawalService {
         application_id: applicationId,
       },
     });
-    return (row as StoredWithdrawal | null) ?? null;
+    return row ?? null;
   }
 }

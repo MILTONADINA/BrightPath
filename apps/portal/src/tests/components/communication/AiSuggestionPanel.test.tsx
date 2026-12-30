@@ -41,13 +41,6 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('AiSuggestionButton', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <AiSuggestionButton isGeneratingAI={false} subject="Test subject" onSuggest={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows Suggest Message text when not generating', () => {
     wrap(<AiSuggestionButton isGeneratingAI={false} subject="Test subject" onSuggest={vi.fn()} />);
     expect(screen.getByText('Suggest Message')).toBeTruthy();

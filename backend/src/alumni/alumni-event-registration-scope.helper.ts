@@ -82,8 +82,12 @@ async function updateScopedRegistrationStatus(
     select: { id: true },
   });
   if (!registration) throw new NotFoundException('Registration not found');
+  // alumni_event_registrations.tenant_id is nullable and was never backfilled,
+  // so the write repeats the parent event's tenant the read above proved, not
+  // the row's own column: a legacy NULL-tenant row stays cancellable by its
+  // owning tenant and is never reachable from another.
   return prisma.alumni_event_registrations.update({
-    where: { id: registrationId },
+    where: { id: registrationId, alumni_events: { tenant_id: tenantId } },
     data: { attendance_status: attendanceStatus },
     select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
   });

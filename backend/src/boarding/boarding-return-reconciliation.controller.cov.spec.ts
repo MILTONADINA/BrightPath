@@ -3,7 +3,10 @@ import { BoardingReturnReconciliationController } from './boarding-return-reconc
 jest.mock('./boarding-return-discrepancy.helper', () => ({
   RETURN_DISCREPANCY_MAX_PAGE: 50,
   listOpenReturnDiscrepancies: jest.fn(async () => [{ id: 'd1' }]),
-  resolveReturnDiscrepancy: jest.fn(async () => ({ id: 'd1', status: 'resolved' })),
+  resolveReturnDiscrepancy: jest.fn(async () => ({
+    id: 'd1',
+    status: 'resolved',
+  })),
 }));
 
 import {
@@ -20,7 +23,9 @@ const SCOPE = {
 
 describe('BoardingReturnReconciliationController', () => {
   const prisma = { tag: 'prisma' };
-  const controller = new BoardingReturnReconciliationController(prisma as never);
+  const controller = new BoardingReturnReconciliationController(
+    prisma as never,
+  );
   const req = {
     user: { tenant_id: TENANT, sub: ACTOR },
     organizationScope: SCOPE,
@@ -41,7 +46,11 @@ describe('BoardingReturnReconciliationController', () => {
   it('resolves a discrepancy with the caller reason', async () => {
     const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
     await expect(
-      controller.resolveDiscrepancy(id, { reason: 'arrived' } as never, req as never),
+      controller.resolveDiscrepancy(
+        id,
+        { reason: 'arrived' } as never,
+        req as never,
+      ),
     ).resolves.toEqual({ id: 'd1', status: 'resolved' });
     expect(resolveReturnDiscrepancy).toHaveBeenCalledWith(
       prisma,

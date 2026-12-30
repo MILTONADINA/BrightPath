@@ -11,6 +11,10 @@ import { ActivitiesSportsWritesController } from './activities-sports-writes.con
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import {
+  DURABLE_MUTATION_KEY,
+  DurableMutation,
+} from '../common/durable-process/durable-mutation.decorator';
+import {
   ACTOR,
   SCOPE,
   WITHDRAW_INTENT,
@@ -120,15 +124,22 @@ describe('feature 03 FR-009 row proof', () => {
     expect(Object.keys(write.data)).not.toContain('operation_id');
     // No activity write handler declares the @DurableMutation contract, so the
     // idempotency key is never bound to a catalogue_operation_id.
-    for (const file of [
-      'activities-records.controller.ts',
-      'activities-event-schedule.controller.ts',
-      'activities-session-actions.controller.ts',
-      'activities-sports-writes.controller.ts',
+    for (const source of [
+      readFileSync(join(__dirname, 'activities-records.controller.ts'), 'utf8'),
+      readFileSync(
+        join(__dirname, 'activities-event-schedule.controller.ts'),
+        'utf8',
+      ),
+      readFileSync(
+        join(__dirname, 'activities-session-actions.controller.ts'),
+        'utf8',
+      ),
+      readFileSync(
+        join(__dirname, 'activities-sports-writes.controller.ts'),
+        'utf8',
+      ),
     ]) {
-      expect(readFileSync(join(__dirname, file), 'utf8')).not.toContain(
-        'DurableMutation',
-      );
+      expect(source).not.toContain('DurableMutation');
     }
 
     // A second, different intent on the withdrawn row is refused, not replayed.
@@ -145,5 +156,114 @@ describe('feature 03 FR-009 row proof', () => {
         'intent-withdraw-02',
       ),
     ).rejects.toBeInstanceOf(DomainException);
+  });
+});
+
+/** Every own handler's durable-mutation contract, keyed by method name. */
+function durableContracts(target: object): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const name of Object.getOwnPropertyNames(target)) {
+    const value: unknown = Object.getOwnPropertyDescriptor(target, name)?.value;
+    if (name === 'constructor' || typeof value !== 'function') continue;
+    const contract: unknown = Reflect.getMetadata(DURABLE_MUTATION_KEY, value);
+    if (contract !== undefined) out[name] = contract;
+  }
+  return out;
+}
+
+describe('features/feature-03 FR-009 behaviour: no activity write handler binds a durable catalogue contract', () => {
+  const req = { user: { sub: ACTOR, tenant_id: SCOPE.tenantId } } as never;
+  const scope = { resolve: jest.fn().mockResolvedValue(SCOPE) };
+
+  it('the participation and event handlers forward the client intent to the service unchanged', async () => {
+    const records = {
+      enrolLearner: jest.fn().mockResolvedValue({ id: 'p-1' }),
+    };
+    const events = {
+      scheduleEvent: jest.fn().mockResolvedValue({ id: 'e-1' }),
+    };
+    const recordsController = new ActivitiesRecordsController(
+      scope as never,
+      records as never,
+    );
+    const eventsController = new ActivitiesEventScheduleController(
+      scope as never,
+      events as never,
+    );
+    const enrolDto = { learner_id: 'learner-1', intent_id: 'intent-enrol-01' };
+    await expect(
+      recordsController.enrol('activity-1', enrolDto as never, req),
+    ).resolves.toEqual({ id: 'p-1' });
+    expect(records.enrolLearner).toHaveBeenCalledWith(
+      SCOPE,
+      ACTOR,
+      'activity-1',
+      enrolDto,
+    );
+    const eventDto = { title: 'Fixture', intent_id: 'intent-event-01' };
+    await expect(
+      eventsController.schedule('activity-1', eventDto as never, req),
+    ).resolves.toEqual({ id: 'e-1' });
+    expect(events.scheduleEvent).toHaveBeenCalledWith(
+      SCOPE,
+      ACTOR,
+      'activity-1',
+      eventDto,
+    );
+  });
+
+  it('the session and sports handlers delegate without a durable contract in between', async () => {
+    const service = {
+      cancelSession: jest.fn().mockResolvedValue({ ok: true }),
+    };
+    const facade = {
+      createSportsTeam: jest.fn().mockResolvedValue({ id: 't-1' }),
+    };
+    const sessions = new ActivitiesSessionActionsController(service as never);
+    const sports = new ActivitiesSportsWritesController(facade as never);
+    await expect(
+      sessions.cancelSession('session-1', { reason: 'rain' } as never, req),
+    ).resolves.toEqual({ ok: true });
+    expect(service.cancelSession).toHaveBeenCalledWith(
+      'session-1',
+      SCOPE.tenantId,
+      ACTOR,
+      'rain',
+    );
+    const teamDto = { name: 'U15' };
+    await expect(
+      sports.createSportsTeam(
+        teamDto as never,
+        { ...req, organizationScope: { tenantWide: true } } as never,
+      ),
+    ).resolves.toEqual({ id: 't-1' });
+    expect(facade.createSportsTeam).toHaveBeenCalledWith(
+      SCOPE.tenantId,
+      teamDto,
+    );
+  });
+
+  it('no handler on the four controllers carries @DurableMutation metadata, and the probe sees one that does', () => {
+    for (const controller of [
+      ActivitiesRecordsController,
+      ActivitiesEventScheduleController,
+      ActivitiesSessionActionsController,
+      ActivitiesSportsWritesController,
+    ]) {
+      expect({
+        controller: controller.name,
+        contracts: durableContracts(controller.prototype),
+      }).toEqual({
+        controller: controller.name,
+        contracts: {},
+      });
+    }
+    class ProbeController {
+      @DurableMutation('ACTIVITY_PARTICIPATION_RECORD')
+      write(): void {}
+    }
+    expect(Object.keys(durableContracts(ProbeController.prototype))).toEqual([
+      'write',
+    ]);
   });
 });

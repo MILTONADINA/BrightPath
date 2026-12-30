@@ -78,10 +78,25 @@ export class SendConversationMessageDto {
   @IsEnum(ConversationMessageType)
   message_type?: ConversationMessageType;
 
-  @ApiPropertyOptional({ description: 'URL of an attached file' })
+  @ApiPropertyOptional({
+    description:
+      'Deprecated and refused (feature-09 FR-025): a URL is never attachment ' +
+      'identity; send attachment_file_id instead.',
+    deprecated: true,
+  })
   @IsOptional()
   @IsUrl()
   attachment_url?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Id of a USABLE chat attachment the sender uploaded through the file ' +
+      'lifecycle in the same tenant and school (BP-FILE-ATTACH-001).',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  attachment_file_id?: string;
 }
 
 /** Body for PATCH /conversations/messages/:id — edit a message. */

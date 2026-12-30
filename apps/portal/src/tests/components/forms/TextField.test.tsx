@@ -1,36 +1,37 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
 
 import { TextField } from '@/components/forms/TextField';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('TextField', () => {
-  it('renders TextField without crashing', () => {
-    const { container } = wrap(<TextField label="Label" />);
-    expect(container).toBeTruthy();
+  it('labels the input, shows a required asterisk and starts valid', () => {
+    render(<TextField id="email" label="Email" required />);
+    const input = screen.getByLabelText(/Email/);
+    expect(input).toHaveAttribute('id', 'email');
+    expect(screen.getByText('*')).toBeInTheDocument();
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  it('links a hint through aria-describedby when there is no error', () => {
+    render(<TextField id="phone" label="Phone" hint="Include the country code" />);
+    const input = screen.getByLabelText('Phone');
+    expect(input).toHaveAttribute('aria-describedby', 'phone-hint');
+    expect(screen.getByText('Include the country code')).toHaveAttribute('id', 'phone-hint');
+  });
+
+  it('announces an error as an alert, marks the input invalid and hides the hint', () => {
+    render(<TextField id="phone" label="Phone" hint="Include the country code" error="Phone is required" />);
+    const input = screen.getByLabelText('Phone');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAttribute('aria-describedby', 'phone-error');
+    expect(screen.getByRole('alert')).toHaveTextContent('Phone is required');
+    expect(screen.queryByText('Include the country code')).not.toBeInTheDocument();
+  });
+
+  it('exposes required to assistive technology, not only as a visual asterisk', () => {
+    const { rerender } = render(<TextField id="email" label="Email" required />);
+    expect(screen.getByLabelText(/Email/)).toHaveAttribute('aria-required', 'true');
+    rerender(<TextField id="email" label="Email" />);
+    expect(screen.getByLabelText(/Email/)).not.toHaveAttribute('aria-required', 'true');
   });
 });

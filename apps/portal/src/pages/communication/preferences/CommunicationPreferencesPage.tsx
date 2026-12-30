@@ -43,6 +43,7 @@ import {
   PREFERENCE_DENIED_CODES,
   PREFERENCE_RENEW_CODES,
   preferenceErrorMessage,
+  preferenceSaveErrorMessage,
 } from './preferenceErrors';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -175,7 +176,7 @@ export default function CommunicationPreferencesPage() {
             )}
             {mutation.error && !mutation.isPending && (
               <Alert severity="error" role="alert">
-                {preferenceErrorMessage(mutation.error)}
+                {preferenceSaveErrorMessage(mutation.error)}
               </Alert>
             )}
           </Box>

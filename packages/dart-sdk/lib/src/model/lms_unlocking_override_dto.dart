@@ -49,9 +49,9 @@ abstract class LmsUnlockingOverrideDto
 
   LmsUnlockingOverrideDto._();
 
-  factory LmsUnlockingOverrideDto([
-    void updates(LmsUnlockingOverrideDtoBuilder b),
-  ]) = _$LmsUnlockingOverrideDto;
+  factory LmsUnlockingOverrideDto(
+          [void updates(LmsUnlockingOverrideDtoBuilder b)]) =
+      _$LmsUnlockingOverrideDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsUnlockingOverrideDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$LmsUnlockingOverrideDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsUnlockingOverrideDto,
-    _$LmsUnlockingOverrideDto,
+    _$LmsUnlockingOverrideDto
   ];
 
   @override
@@ -122,11 +122,9 @@ class _$LmsUnlockingOverrideDtoSerializer
     LmsUnlockingOverrideDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

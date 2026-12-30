@@ -8,6 +8,9 @@ describe('entitlement reservation amount', () => {
       { operation: 'PAYOUT', amount_minor: null, currency: 'KES' } as never,
       {} as never,
     );
-    expect(verdict).toEqual({ outcome: 'deny', reason: 'obligation_amount_unreadable' });
+    expect(verdict).toEqual({
+      outcome: 'deny',
+      reason: 'obligation_amount_unreadable',
+    });
   });
 });

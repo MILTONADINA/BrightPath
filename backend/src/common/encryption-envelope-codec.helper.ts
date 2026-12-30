@@ -58,9 +58,15 @@ export interface LegacyFieldKeys {
 }
 
 /** FIELD_ENCRYPTION keyring with ENCRYPTION_KEY as the only ACTIVE version. */
-export function buildFieldEncryptionKeyring(encryptionKey: string): FieldKeyring {
+export function buildFieldEncryptionKeyring(
+  encryptionKey: string,
+): FieldKeyring {
   const versions: KeyringVersion[] = [
-    { key_id: FIELD_ENCRYPTION_ACTIVE_KEY_ID, state: 'ACTIVE', secret: encryptionKey },
+    {
+      key_id: FIELD_ENCRYPTION_ACTIVE_KEY_ID,
+      state: 'ACTIVE',
+      secret: encryptionKey,
+    },
   ];
   return new FieldKeyring({ purpose: 'FIELD_ENCRYPTION', versions });
 }
@@ -113,7 +119,8 @@ function decryptLegacy(stored: string, keys: LegacyFieldKeys): string {
   const combined = Buffer.from(stored, 'base64');
   if (combined.length < LEGACY_IV_BYTES + LEGACY_TAG_BYTES)
     throw new DecryptionFailedError('FIELD_ENCRYPTION');
-  const value = tryLegacyKey(combined, keys.pbkdf2) ?? tryLegacyKey(combined, keys.sha256);
+  const value =
+    tryLegacyKey(combined, keys.pbkdf2) ?? tryLegacyKey(combined, keys.sha256);
   if (value === null) throw new DecryptionFailedError('FIELD_ENCRYPTION');
   return value;
 }
@@ -141,6 +148,7 @@ export function decodeStoredField(
 ): string {
   const parsed = parseEnvelope(stored);
   if (parsed.kind === 'ENVELOPE') return keyring.decrypt(stored);
-  if (parsed.kind === 'MALFORMED') throw new DecryptionFailedError('FIELD_ENCRYPTION');
+  if (parsed.kind === 'MALFORMED')
+    throw new DecryptionFailedError('FIELD_ENCRYPTION');
   return decryptLegacy(stored, legacy);
 }

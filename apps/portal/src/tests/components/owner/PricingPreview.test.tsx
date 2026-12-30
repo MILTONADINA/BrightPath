@@ -81,9 +81,12 @@ const defaultProps = {
 describe('PricingPreview', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PricingPreview {...defaultProps} />);
-    expect(container).toBeTruthy();
+  it('computes subtotal KES 6,100.00, discounts KES 600.00 and total KES 5,500.00 from minor units', () => {
+    wrap(<PricingPreview {...defaultProps} />);
+    // 500000 + 50000 + 30000 + 100*100 + 20000 = 610000 minor; minus 60000 discount.
+    expect(screen.getByText('Subtotal').nextElementSibling).toHaveTextContent(/^KES 6,100\.00$/);
+    expect(screen.getByText('Total Discounts').nextElementSibling).toHaveTextContent(/^- KES 600\.00$/);
+    expect(screen.getByText('Total').nextElementSibling).toHaveTextContent(/^KES 5,500\.00$/);
   });
 
   it('shows Pricing Preview title', () => {

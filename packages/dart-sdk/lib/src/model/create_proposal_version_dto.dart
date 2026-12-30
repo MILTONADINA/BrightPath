@@ -45,9 +45,9 @@ abstract class CreateProposalVersionDto
 
   CreateProposalVersionDto._();
 
-  factory CreateProposalVersionDto([
-    void updates(CreateProposalVersionDtoBuilder b),
-  ]) = _$CreateProposalVersionDto;
+  factory CreateProposalVersionDto(
+          [void updates(CreateProposalVersionDtoBuilder b)]) =
+      _$CreateProposalVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateProposalVersionDtoBuilder b) => b;
@@ -62,7 +62,7 @@ class _$CreateProposalVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateProposalVersionDto,
-    _$CreateProposalVersionDto,
+    _$CreateProposalVersionDto
   ];
 
   @override
@@ -108,11 +108,9 @@ class _$CreateProposalVersionDtoSerializer
     CreateProposalVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,18 +149,16 @@ class _$CreateProposalVersionDtoSerializer
         case r'transition':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateProposalVersionDtoTransitionEnum,
-            ),
+            specifiedType:
+                const FullType(CreateProposalVersionDtoTransitionEnum),
           ) as CreateProposalVersionDtoTransitionEnum;
           result.transition = valueDes;
           break;
         case r'provenance':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateProposalVersionDtoProvenanceEnum,
-            ),
+            specifiedType:
+                const FullType(CreateProposalVersionDtoProvenanceEnum),
           ) as CreateProposalVersionDtoProvenanceEnum;
           result.provenance = valueDes;
           break;

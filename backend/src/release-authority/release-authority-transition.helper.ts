@@ -11,7 +11,14 @@ import {
   isTerminalReleaseActivationState,
   type ReleaseActivationState,
 } from '../release-activation/release-activation-states';
-import { canonicalJson, sha256Digest } from './release-authority-canonical.helper';
+import {
+  canonicalJson,
+  sha256Digest,
+} from './release-authority-canonical.helper';
+import {
+  deploymentTargetKey,
+  type ProfileManifestBody,
+} from './release-authority.types';
 
 export interface TransitionRequest {
   target_key: string;
@@ -34,6 +41,7 @@ export interface TransitionRequest {
 }
 
 export type TransitionRefusal =
+  | 'TAGGED_SCOPE_MISMATCH'
   | 'FORBIDDEN_EDGE'
   | 'TERMINAL_STATE'
   | 'COHORT_CANNOT_BE_BASELINE'
@@ -43,10 +51,17 @@ export type TransitionRefusal =
   | 'CLOCK_ROLLBACK'
   | 'INTENT_CONFLICT'
   | 'OWNER_RECEIPT_REQUIRED'
-  | 'SEQUENCE_ROLLBACK';
+  | 'SEQUENCE_ROLLBACK'
+  /** ADR-007 Amendment 4 ruling R1: no unspent step-up bound to this transition. */
+  | 'OPERATOR_SESSION_REQUIRED';
 
 export type TransitionOutcome =
-  | { outcome: 'COMMITTED' | 'REPLAYED'; state: ReleaseActivationState; generation: bigint; effect_id: string }
+  | {
+      outcome: 'COMMITTED' | 'REPLAYED';
+      state: ReleaseActivationState;
+      generation: bigint;
+      effect_id: string;
+    }
   | { outcome: 'REFUSED'; code: TransitionRefusal }
   /** Failure before any write could commit: nothing to reconcile. */
   | { outcome: 'UNAVAILABLE' }
@@ -65,11 +80,58 @@ export function decideTransition(
   to: unknown,
   cohortId: string | null,
 ): TransitionRefusal | null {
-  if (!isReleaseActivationState(from) || !isReleaseActivationState(to)) return 'FORBIDDEN_EDGE';
+  if (!isReleaseActivationState(from) || !isReleaseActivationState(to))
+    return 'FORBIDDEN_EDGE';
   if (isTerminalReleaseActivationState(from)) return 'TERMINAL_STATE';
   if (!isAllowedReleaseActivationTransition(from, to)) return 'FORBIDDEN_EDGE';
-  if (cohortId !== null && (to === 'ENABLED' || to === 'SUSPENDED')) return 'COHORT_CANNOT_BE_BASELINE';
+  if (cohortId !== null && (to === 'ENABLED' || to === 'SUSPENDED'))
+    return 'COHORT_CANNOT_BE_BASELINE';
   return null;
+}
+
+/**
+ * ADR-007 section 6, T3 (iii): "a cohort manifest's `DISABLED → STAGED`
+ * transition is refused unless the baseline of the same deployment target is
+ * `ENABLED` at that moment." Recovery is a DISABLED -> STAGED intent too.
+ */
+export function requiresEnabledBaseline(
+  from: ReleaseActivationState,
+  to: ReleaseActivationState,
+  cohortId: string | null,
+): boolean {
+  return cohortId !== null && from === 'DISABLED' && to === 'STAGED';
+}
+
+/**
+ * The order check over durable state read inside the transaction: one body per
+ * ENABLED cohort-free activation of the target, each re-verified under the
+ * live boot policy (null when its stored bytes do not verify). Absent,
+ * ambiguous, corrupt or stale refuses ("Missing, corrupt, stale or ambiguous
+ * authority denies the dependent operation"); the baseline must carry this
+ * exact deployment-target key (section 6, first bullet).
+ */
+export function baselineOrderRefusal(
+  targetKey: string,
+  baselines: readonly (ProfileManifestBody | null)[],
+  now: Date,
+): TransitionRefusal | null {
+  const body = baselines.length === 1 ? baselines[0] : null;
+  if (!body || body.cohort !== null) return 'FORBIDDEN_EDGE';
+  if (deploymentTargetKey(body.target) !== targetKey) return 'FORBIDDEN_EDGE';
+  // T1: the baseline is PUBLICATION-scoped with this target's key as its value.
+  if (
+    body.scope.kind !== 'PUBLICATION' ||
+    body.scope.publication_id !== targetKey
+  )
+    return 'FORBIDDEN_EDGE';
+  const from = Date.parse(body.effective_from);
+  const to = Date.parse(body.effective_to);
+  const current =
+    Number.isFinite(from) &&
+    Number.isFinite(to) &&
+    from <= now.getTime() &&
+    now.getTime() < to;
+  return current ? null : 'FORBIDDEN_EDGE';
 }
 
 /** Canonical semantic-request digest (ADR-007 section 1). */
@@ -94,7 +156,9 @@ export function transitionRequestDigest(r: TransitionRequest): string {
 export function transitionIdempotencyKey(r: TransitionRequest): string {
   return sha256Digest(
     canonicalJson({
-      catalogue_operation_id: r.recovery ? 'control-plane:release-authority.recover' : 'control-plane:release-authority.transition',
+      catalogue_operation_id: r.recovery
+        ? 'control-plane:release-authority.recover'
+        : 'control-plane:release-authority.transition',
       intent_id: r.intent_id,
       actor_ref: r.actor_ref,
       target_key: r.target_key,
@@ -104,7 +168,9 @@ export function transitionIdempotencyKey(r: TransitionRequest): string {
 }
 
 /** Errors the database raises BEFORE commit: the transaction rolled back. */
-export function isPreCommitFailure(error: unknown): TransitionRefusal | 'UNAVAILABLE' | null {
+export function isPreCommitFailure(
+  error: unknown,
+): TransitionRefusal | 'UNAVAILABLE' | null {
   if (error instanceof TransitionRefused) return error.code;
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === 'P2034') return 'CAS_CONFLICT';

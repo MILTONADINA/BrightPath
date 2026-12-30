@@ -20,10 +20,8 @@ part 'conduct_fair_process_read_controller_read_fair_process200_response.g.dart'
 @BuiltValue()
 abstract class ConductFairProcessReadControllerReadFairProcess200Response
     implements
-        Built<
-          ConductFairProcessReadControllerReadFairProcess200Response,
-          ConductFairProcessReadControllerReadFairProcess200ResponseBuilder
-        > {
+        Built<ConductFairProcessReadControllerReadFairProcess200Response,
+            ConductFairProcessReadControllerReadFairProcess200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class ConductFairProcessReadControllerReadFairProcess200Response
 
   ConductFairProcessReadControllerReadFairProcess200Response._();
 
-  factory ConductFairProcessReadControllerReadFairProcess200Response([
-    void updates(
-      ConductFairProcessReadControllerReadFairProcess200ResponseBuilder b,
-    ),
-  ]) = _$ConductFairProcessReadControllerReadFairProcess200Response;
+  factory ConductFairProcessReadControllerReadFairProcess200Response(
+          [void updates(
+              ConductFairProcessReadControllerReadFairProcess200ResponseBuilder
+                  b)]) =
+      _$ConductFairProcessReadControllerReadFairProcess200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductFairProcessReadControllerReadFairProcess200ResponseBuilder b,
-  ) => b;
+          ConductFairProcessReadControllerReadFairProcess200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductFairProcessReadControllerReadFairProcess200Response>
-  get serializer =>
-      _$ConductFairProcessReadControllerReadFairProcess200ResponseSerializer();
+      get serializer =>
+          _$ConductFairProcessReadControllerReadFairProcess200ResponseSerializer();
 }
 
 class _$ConductFairProcessReadControllerReadFairProcess200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ConductFairProcessReadControllerReadFairProcess200Response
-        > {
+            ConductFairProcessReadControllerReadFairProcess200Response> {
   @override
   final Iterable<Type> types = const [
     ConductFairProcessReadControllerReadFairProcess200Response,
-    _$ConductFairProcessReadControllerReadFairProcess200Response,
+    _$ConductFairProcessReadControllerReadFairProcess200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$ConductFairProcessReadControllerReadFairProcess200ResponseSerializer
     ConductFairProcessReadControllerReadFairProcess200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$ConductFairProcessReadControllerReadFairProcess200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ConductFairProcessReadControllerReadFairProcess200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

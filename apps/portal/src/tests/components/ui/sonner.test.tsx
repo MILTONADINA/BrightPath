@@ -24,6 +24,7 @@ vi.mock('sonner', () => ({
       data-testid="sonner-toaster"
       data-theme={theme}
       data-position={position}
+      data-duration={toastOptions?.duration}
       {...props}
     />
   ),
@@ -48,9 +49,9 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('Toaster (sonner)', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Toaster />);
-    expect(container).toBeTruthy();
+  it('applies the configured toast duration to every toast', () => {
+    const { getByTestId } = wrap(<Toaster />);
+    expect(getByTestId('sonner-toaster')).toHaveAttribute('data-duration', '5000');
   });
 
   it('renders the sonner Toaster element', () => {
@@ -68,9 +69,9 @@ describe('Toaster (sonner)', () => {
     expect(getByTestId('sonner-toaster').getAttribute('data-position')).toBe('top-right');
   });
 
-  it('accepts additional props', () => {
-    const { container } = wrap(<Toaster richColors />);
-    expect(container).toBeTruthy();
+  it('lets caller props override the default placement', () => {
+    const { getByTestId } = wrap(<Toaster position="bottom-left" />);
+    expect(getByTestId('sonner-toaster')).toHaveAttribute('data-position', 'bottom-left');
   });
 });
 

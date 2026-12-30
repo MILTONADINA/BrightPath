@@ -3,7 +3,8 @@
  * tests. A complete package and a complete matrix pass; each test removes or
  * corrupts exactly one element and expects that element to be named.
  */
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { after } from 'node:test';
 import os from 'node:os';
 import path from 'node:path';
 import type { JourneyPackage } from '../../backend/src/common/ux-journeys/journey-package.policy';
@@ -83,6 +84,7 @@ export function fixtureRepo(input: {
   files?: Record<string, string>;
 }): string {
   const root = mkdtempSync(path.join(os.tmpdir(), 'bp-ux-journeys-'));
+  after(() => rmSync(root, { recursive: true, force: true }));
   const write = (rel: string, body: string) => {
     const abs = path.join(root, rel);
     mkdirSync(path.dirname(abs), { recursive: true });
@@ -95,14 +97,14 @@ export function fixtureRepo(input: {
     JSON.stringify({
       schema: JOURNEY_PACKAGE_INDEX_SCHEMA,
       packages: Object.keys(packages),
-    }),
+    })
   );
   write(
     `${DEFAULT_MATRICES_DIR}/index.json`,
     JSON.stringify({
       schema: PROFILE_MATRIX_INDEX_SCHEMA,
       matrices: Object.keys(matrices),
-    }),
+    })
   );
   for (const [name, value] of Object.entries(packages)) {
     write(`${DEFAULT_PACKAGES_DIR}/${name}`, JSON.stringify(value));

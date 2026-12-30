@@ -20,10 +20,8 @@ part 'transcript_retrieval_controller_mint201_response.g.dart';
 @BuiltValue()
 abstract class TranscriptRetrievalControllerMint201Response
     implements
-        Built<
-          TranscriptRetrievalControllerMint201Response,
-          TranscriptRetrievalControllerMint201ResponseBuilder
-        > {
+        Built<TranscriptRetrievalControllerMint201Response,
+            TranscriptRetrievalControllerMint201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TranscriptRetrievalControllerMint201Response
 
   TranscriptRetrievalControllerMint201Response._();
 
-  factory TranscriptRetrievalControllerMint201Response([
-    void updates(TranscriptRetrievalControllerMint201ResponseBuilder b),
-  ]) = _$TranscriptRetrievalControllerMint201Response;
+  factory TranscriptRetrievalControllerMint201Response(
+          [void updates(
+              TranscriptRetrievalControllerMint201ResponseBuilder b)]) =
+      _$TranscriptRetrievalControllerMint201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptRetrievalControllerMint201ResponseBuilder b,
-  ) => b;
+          TranscriptRetrievalControllerMint201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptRetrievalControllerMint201Response>
-  get serializer => _$TranscriptRetrievalControllerMint201ResponseSerializer();
+      get serializer =>
+          _$TranscriptRetrievalControllerMint201ResponseSerializer();
 }
 
 class _$TranscriptRetrievalControllerMint201ResponseSerializer
@@ -58,7 +58,7 @@ class _$TranscriptRetrievalControllerMint201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptRetrievalControllerMint201Response,
-    _$TranscriptRetrievalControllerMint201Response,
+    _$TranscriptRetrievalControllerMint201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TranscriptRetrievalControllerMint201ResponseSerializer
     TranscriptRetrievalControllerMint201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +128,8 @@ class _$TranscriptRetrievalControllerMint201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptRetrievalCapabilityResponseDto,
-            ),
+            specifiedType:
+                const FullType(TranscriptRetrievalCapabilityResponseDto),
           ) as TranscriptRetrievalCapabilityResponseDto;
           result.data.replace(valueDes);
           break;

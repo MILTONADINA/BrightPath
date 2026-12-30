@@ -48,17 +48,24 @@ export class DurableProcessReserveFileDto {
   @Max(FILE_MAX_EXPECTED_BYTES)
   expected_bytes!: number;
 
-  @ApiProperty({ description: 'Declared content type', example: 'application/pdf' })
+  @ApiProperty({
+    description: 'Declared content type',
+    example: 'application/pdf',
+  })
   @IsString()
   @MaxLength(127)
-  @Matches(/^[a-z]+\/[a-z0-9\-+.]+$/, { message: 'Invalid content type format' })
+  @Matches(/^[a-z]+\/[a-z0-9\-+.]+$/, {
+    message: 'Invalid content type format',
+  })
   content_type!: string;
 
   @ApiProperty({
     description: 'Lower-case hex SHA-256 of the exact bytes',
     pattern: '^[a-f0-9]{64}$',
   })
-  @Matches(/^[a-f0-9]{64}$/, { message: 'checksum must be a SHA-256 hex digest' })
+  @Matches(/^[a-f0-9]{64}$/, {
+    message: 'checksum must be a SHA-256 hex digest',
+  })
   checksum!: string;
 
   @ApiProperty({
@@ -103,7 +110,8 @@ export class DurableProcessFileCapabilityDto {
 
 export class DurableProcessFileReservationResponseDto {
   @ApiProperty({
-    description: 'Opaque, non-authorizing reservation reference (may be persisted)',
+    description:
+      'Opaque, non-authorizing reservation reference (may be persisted)',
   })
   reservation_ref!: string;
 

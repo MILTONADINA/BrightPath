@@ -20,10 +20,8 @@ part 'finance_invoices_controller_get_stats200_response.g.dart';
 @BuiltValue()
 abstract class FinanceInvoicesControllerGetStats200Response
     implements
-        Built<
-          FinanceInvoicesControllerGetStats200Response,
-          FinanceInvoicesControllerGetStats200ResponseBuilder
-        > {
+        Built<FinanceInvoicesControllerGetStats200Response,
+            FinanceInvoicesControllerGetStats200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class FinanceInvoicesControllerGetStats200Response
 
   FinanceInvoicesControllerGetStats200Response._();
 
-  factory FinanceInvoicesControllerGetStats200Response([
-    void updates(FinanceInvoicesControllerGetStats200ResponseBuilder b),
-  ]) = _$FinanceInvoicesControllerGetStats200Response;
+  factory FinanceInvoicesControllerGetStats200Response(
+          [void updates(
+              FinanceInvoicesControllerGetStats200ResponseBuilder b)]) =
+      _$FinanceInvoicesControllerGetStats200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceInvoicesControllerGetStats200ResponseBuilder b,
-  ) => b;
+          FinanceInvoicesControllerGetStats200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceInvoicesControllerGetStats200Response>
-  get serializer => _$FinanceInvoicesControllerGetStats200ResponseSerializer();
+      get serializer =>
+          _$FinanceInvoicesControllerGetStats200ResponseSerializer();
 }
 
 class _$FinanceInvoicesControllerGetStats200ResponseSerializer
@@ -58,7 +58,7 @@ class _$FinanceInvoicesControllerGetStats200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceInvoicesControllerGetStats200Response,
-    _$FinanceInvoicesControllerGetStats200Response,
+    _$FinanceInvoicesControllerGetStats200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$FinanceInvoicesControllerGetStats200ResponseSerializer
     FinanceInvoicesControllerGetStats200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -21,10 +21,8 @@ part 'staff_work_leave_term_version_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveTermVersionDto
     implements
-        Built<
-          StaffWorkLeaveTermVersionDto,
-          StaffWorkLeaveTermVersionDtoBuilder
-        > {
+        Built<StaffWorkLeaveTermVersionDto,
+            StaffWorkLeaveTermVersionDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -45,9 +43,9 @@ abstract class StaffWorkLeaveTermVersionDto
 
   StaffWorkLeaveTermVersionDto._();
 
-  factory StaffWorkLeaveTermVersionDto([
-    void updates(StaffWorkLeaveTermVersionDtoBuilder b),
-  ]) = _$StaffWorkLeaveTermVersionDto;
+  factory StaffWorkLeaveTermVersionDto(
+          [void updates(StaffWorkLeaveTermVersionDtoBuilder b)]) =
+      _$StaffWorkLeaveTermVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveTermVersionDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$StaffWorkLeaveTermVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveTermVersionDto,
-    _$StaffWorkLeaveTermVersionDto,
+    _$StaffWorkLeaveTermVersionDto
   ];
 
   @override
@@ -115,11 +113,9 @@ class _$StaffWorkLeaveTermVersionDtoSerializer
     StaffWorkLeaveTermVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

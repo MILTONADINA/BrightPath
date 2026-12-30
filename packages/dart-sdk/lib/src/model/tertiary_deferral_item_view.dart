@@ -63,9 +63,9 @@ abstract class TertiaryDeferralItemView
 
   TertiaryDeferralItemView._();
 
-  factory TertiaryDeferralItemView([
-    void updates(TertiaryDeferralItemViewBuilder b),
-  ]) = _$TertiaryDeferralItemView;
+  factory TertiaryDeferralItemView(
+          [void updates(TertiaryDeferralItemViewBuilder b)]) =
+      _$TertiaryDeferralItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryDeferralItemViewBuilder b) => b;
@@ -80,7 +80,7 @@ class _$TertiaryDeferralItemViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryDeferralItemView,
-    _$TertiaryDeferralItemView,
+    _$TertiaryDeferralItemView
   ];
 
   @override
@@ -155,11 +155,9 @@ class _$TertiaryDeferralItemViewSerializer
     TertiaryDeferralItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

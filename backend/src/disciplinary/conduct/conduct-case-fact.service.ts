@@ -11,6 +11,7 @@ import {
   DISCIPLINE_MANAGE_ROLES,
   DISCIPLINE_READ_ROLES,
 } from '../disciplinary-access';
+import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
 export const FACT_REUSED_MESSAGE =
   'intent_id was already used for another request';
@@ -103,7 +104,7 @@ export class ConductCaseFactService {
             recorded_by: actorId,
           },
         });
-        await tx.audit_logs.create({
+        await writeAuditWithFact(tx, {
           data: {
             tenant_id: tenantId,
             user_id: actorId,

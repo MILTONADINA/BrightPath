@@ -56,8 +56,8 @@ export interface EmploymentTabsContainerProps {
 
 const TAB_LABELS = ['Employment', 'Staff information', 'Linkage review'] as const;
 
-export const employmentProbeKey = (staffId: string) => ['hr-employments-probe', staffId] as const;
-export const linkageReviewKey = (organizationId: string, list: 'signals' | 'linkages') =>
+const employmentProbeKey = (staffId: string) => ['hr-employments-probe', staffId] as const;
+const linkageReviewKey = (organizationId: string, list: 'signals' | 'linkages') =>
   ['hr-linkage-review', organizationId, list] as const;
 
 /** Map a linkage-review query onto the screen states (online-only, never persisted). */

@@ -20,10 +20,8 @@ part 'release_control_controller_admit200_response.g.dart';
 @BuiltValue()
 abstract class ReleaseControlControllerAdmit200Response
     implements
-        Built<
-          ReleaseControlControllerAdmit200Response,
-          ReleaseControlControllerAdmit200ResponseBuilder
-        > {
+        Built<ReleaseControlControllerAdmit200Response,
+            ReleaseControlControllerAdmit200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class ReleaseControlControllerAdmit200Response
 
   ReleaseControlControllerAdmit200Response._();
 
-  factory ReleaseControlControllerAdmit200Response([
-    void updates(ReleaseControlControllerAdmit200ResponseBuilder b),
-  ]) = _$ReleaseControlControllerAdmit200Response;
+  factory ReleaseControlControllerAdmit200Response(
+          [void updates(ReleaseControlControllerAdmit200ResponseBuilder b)]) =
+      _$ReleaseControlControllerAdmit200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseControlControllerAdmit200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$ReleaseControlControllerAdmit200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseControlControllerAdmit200Response,
-    _$ReleaseControlControllerAdmit200Response,
+    _$ReleaseControlControllerAdmit200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$ReleaseControlControllerAdmit200ResponseSerializer
     ReleaseControlControllerAdmit200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -68,7 +68,9 @@ describe('release-authority canonical predicates', () => {
 
 describe('release-authority ed25519 helpers', () => {
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
-  const der = publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
+  const der = publicKey
+    .export({ format: 'der', type: 'spki' })
+    .toString('base64');
 
   it('parses only ed25519 SPKI public keys', () => {
     expect(ed25519PublicKey(der)?.asymmetricKeyType).toBe('ed25519');
@@ -87,7 +89,9 @@ describe('release-authority ed25519 helpers', () => {
     const sig = sign(null, payload, privateKey).toString('base64');
     const key = ed25519PublicKey(der)!;
     expect(verifyEd25519(key, payload, sig)).toBe(true);
-    expect(verifyEd25519(key, signingPayload('other', { a: 2, b: 1 }), sig)).toBe(false);
+    expect(
+      verifyEd25519(key, signingPayload('other', { a: 2, b: 1 }), sig),
+    ).toBe(false);
     expect(verifyEd25519(key, payload, 42)).toBe(false);
     expect(verifyEd25519({} as never, payload, sig)).toBe(false);
   });

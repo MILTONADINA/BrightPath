@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { creditLockedRequired } from '../finance/required-invoice-credit.helper';
+import { InvoiceOverCreditException } from '../finance/credit-invoice';
 import { assertMpesaInvoiceCanSettle } from './financial-mpesa-settlement.guard';
 import {
   lockAndAssertInvoiceRelations,
@@ -29,90 +30,111 @@ export async function settleQueriedMpesaPayment(
   darajaResult: string,
   actorScope?: ActorOrganizationScope,
 ): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
-    await lockAndAssertPaymentRelations(tx, {
-      tenantId,
-      paymentId: payment.id,
-      context: 'M-Pesa status settlement payment',
-      actorScope,
-    });
-    const livePayment = await tx.payments.findFirst({
-      where: {
-        id: payment.id,
-        tenant_id: tenantId,
-        status: 'pending',
-        deleted_at: null,
-      },
-      select: {
-        id: true,
-        student_id: true,
-        invoice_id: true,
-        metadata: true,
-        currency: true,
-        amount: true,
-      },
-    });
-    if (!livePayment) return false;
-    if (livePayment.student_id !== payment.student_id) {
-      throw new ConflictException(
-        'M-Pesa payment identity changed during provider confirmation',
-      );
-    }
-    let lockedInvoice: LockedInvoiceRelations | null = null;
-    if (newStatus === 'completed' && livePayment.invoice_id) {
-      lockedInvoice = await lockAndAssertInvoiceRelations(tx, {
+  return prisma
+    .$transaction(async (tx) => {
+      await lockAndAssertPaymentRelations(tx, {
         tenantId,
-        invoiceId: livePayment.invoice_id,
-        context: 'M-Pesa status settlement invoice',
+        paymentId: payment.id,
+        context: 'M-Pesa status settlement payment',
         actorScope,
       });
-    }
-    const flip = await tx.payments.updateMany({
-      where: {
-        id: payment.id,
-        tenant_id: tenantId,
-        student_id: payment.student_id,
-        status: 'pending',
-        deleted_at: null,
-      },
-      data: {
-        status: newStatus,
-        notes: `Daraja result: ${darajaResult}`,
-        updated_at: new Date(),
-      },
-    });
-    if (flip.count === 0) return false;
-    if (newStatus === 'completed' && livePayment.invoice_id) {
-      const invoice = await tx.invoices.findFirst({
-        where: { id: livePayment.invoice_id, tenant_id: tenantId },
-        select: { id: true, status: true, currency: true },
+      const livePayment = await tx.payments.findFirst({
+        where: {
+          id: payment.id,
+          tenant_id: tenantId,
+          status: 'pending',
+          deleted_at: null,
+        },
+        select: {
+          id: true,
+          student_id: true,
+          invoice_id: true,
+          metadata: true,
+          currency: true,
+          amount: true,
+        },
       });
-      assertMpesaInvoiceCanSettle(
-        invoice,
-        livePayment.currency ?? null,
-        livePayment.invoice_id,
-      );
-      if (!lockedInvoice) {
-        throw new ConflictException('M-Pesa invoice lock was not retained');
+      if (!livePayment) return false;
+      if (livePayment.student_id !== payment.student_id) {
+        throw new ConflictException(
+          'M-Pesa payment identity changed during provider confirmation',
+        );
       }
-      await creditLockedRequired(tx, lockedInvoice, livePayment.amount);
-    }
-    await lockAndAssertPaymentRelations(tx, {
-      tenantId,
-      paymentId: payment.id,
-      context: 'M-Pesa status settlement final payment graph',
-      actorScope,
-    });
-    if (livePayment.invoice_id) {
-      await lockAndAssertInvoiceRelations(tx, {
+      let lockedInvoice: LockedInvoiceRelations | null = null;
+      if (newStatus === 'completed' && livePayment.invoice_id) {
+        lockedInvoice = await lockAndAssertInvoiceRelations(tx, {
+          tenantId,
+          invoiceId: livePayment.invoice_id,
+          context: 'M-Pesa status settlement invoice',
+          actorScope,
+        });
+      }
+      const flip = await tx.payments.updateMany({
+        where: {
+          id: payment.id,
+          tenant_id: tenantId,
+          student_id: payment.student_id,
+          status: 'pending',
+          deleted_at: null,
+        },
+        data: {
+          status: newStatus,
+          notes: `Daraja result: ${darajaResult}`,
+          updated_at: new Date(),
+        },
+      });
+      if (flip.count === 0) return false;
+      if (newStatus === 'completed' && livePayment.invoice_id) {
+        const invoice = await tx.invoices.findFirst({
+          where: { id: livePayment.invoice_id, tenant_id: tenantId },
+          select: { id: true, status: true, currency: true },
+        });
+        assertMpesaInvoiceCanSettle(
+          invoice,
+          livePayment.currency ?? null,
+          livePayment.invoice_id,
+        );
+        if (!lockedInvoice) {
+          throw new ConflictException('M-Pesa invoice lock was not retained');
+        }
+        await creditLockedRequired(tx, lockedInvoice, livePayment.amount);
+      }
+      await lockAndAssertPaymentRelations(tx, {
         tenantId,
-        invoiceId: livePayment.invoice_id,
-        context: 'M-Pesa status settlement final invoice graph',
+        paymentId: payment.id,
+        context: 'M-Pesa status settlement final payment graph',
         actorScope,
       });
-    }
-    return true;
-  });
+      if (livePayment.invoice_id) {
+        await lockAndAssertInvoiceRelations(tx, {
+          tenantId,
+          invoiceId: livePayment.invoice_id,
+          context: 'M-Pesa status settlement final invoice graph',
+          actorScope,
+        });
+      }
+      return true;
+    })
+    .catch(async (error: unknown) => {
+      if (
+        newStatus !== 'completed' ||
+        !(error instanceof InvoiceOverCreditException)
+      ) {
+        throw error;
+      }
+      // The invoice transaction has rolled back. Retain the whole captured amount
+      // as completed, unlinked cash for reconciliation/refund; never clamp or lose it.
+      return (
+        (await quarantineProviderConfirmedMpesa(
+          prisma,
+          tenantId,
+          payment,
+          darajaResult,
+          error,
+          actorScope,
+        )) !== null
+      );
+    });
 }
 
 /** Persist provider-confirmed cash that cannot be applied to its old invoice. */
@@ -166,6 +188,8 @@ export async function quarantineProviderConfirmedMpesa(
         metadata: {
           ...priorMetadata,
           needs_review: true,
+          quarantine_kind: 'captured_cash',
+          quarantined_at: now.toISOString(),
           provider_confirmed: true,
           original_invoice_id: live.invoice_id,
           review_reason:

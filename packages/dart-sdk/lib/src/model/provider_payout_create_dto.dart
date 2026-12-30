@@ -62,9 +62,9 @@ abstract class ProviderPayoutCreateDto
 
   ProviderPayoutCreateDto._();
 
-  factory ProviderPayoutCreateDto([
-    void updates(ProviderPayoutCreateDtoBuilder b),
-  ]) = _$ProviderPayoutCreateDto;
+  factory ProviderPayoutCreateDto(
+          [void updates(ProviderPayoutCreateDtoBuilder b)]) =
+      _$ProviderPayoutCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderPayoutCreateDtoBuilder b) => b;
@@ -79,7 +79,7 @@ class _$ProviderPayoutCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderPayoutCreateDto,
-    _$ProviderPayoutCreateDto,
+    _$ProviderPayoutCreateDto
   ];
 
   @override
@@ -143,11 +143,9 @@ class _$ProviderPayoutCreateDtoSerializer
     ProviderPayoutCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -193,9 +191,8 @@ class _$ProviderPayoutCreateDtoSerializer
         case r'environment':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderPayoutCreateDtoEnvironmentEnum,
-            ),
+            specifiedType:
+                const FullType(ProviderPayoutCreateDtoEnvironmentEnum),
           ) as ProviderPayoutCreateDtoEnvironmentEnum;
           result.environment = valueDes;
           break;

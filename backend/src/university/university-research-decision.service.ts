@@ -17,6 +17,7 @@ import {
   isAttended,
 } from './university-research-defence.helper';
 import type { IssueDecisionDto } from './dto/university-research-defence.dto';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -144,7 +145,7 @@ export class UniversityResearchDecisionService {
         intent_digest: digest,
       },
     });
-    await tx.audit_logs.create({
+    await writeAuditWithFact(tx, {
       data: {
         tenant_id: tenantId,
         user_id: userId,

@@ -2,7 +2,10 @@ import { ApiProperty } from '@nestjs/swagger';
 
 /** FR-010 custody report response shapes (Swagger only; no identity fields). */
 export class AssetJourneyCustodyHolderRefDto {
-  @ApiProperty({ enum: ['staff', 'user'], description: 'Reference kind; never a name or contact' })
+  @ApiProperty({
+    enum: ['staff', 'user'],
+    description: 'Reference kind; never a name or contact',
+  })
   type!: 'staff' | 'user';
 
   @ApiProperty({ format: 'uuid' })
@@ -28,7 +31,10 @@ export class AssetJourneyCustodyRowDto {
   @ApiProperty({ enum: ['JOURNEY', 'PROJECTION', 'UNKNOWN_AT_AS_OF'] })
   holderSource!: string;
 
-  @ApiProperty({ type: [String], description: 'Missing source values, explicit' })
+  @ApiProperty({
+    type: [String],
+    description: 'Missing source values, explicit',
+  })
   missing!: string[];
 }
 

@@ -16,6 +16,11 @@ import { TranscriptVerifyService } from '../grades/transcript-verify.service';
 import { VerifyTranscriptDto } from '../grades/dto/transcript-verify.dto';
 import { ExportLifecycleGuard } from './export-lifecycle-guard';
 
+const exportQuery = {
+  purpose: 'register.audit',
+  recipient_id: '0b8f3f4e-8a65-4d6f-9b1e-3c2d1a0f9e11',
+};
+
 describe('ExportController', () => {
   let controller: ExportController;
   let studentsController: ExportStudentsController;
@@ -249,10 +254,6 @@ describe('ExportController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ── getStudentsJson ─────────────────────────────────────────────────
 
   describe('getStudentsJson', () => {
@@ -261,8 +262,13 @@ describe('ExportController', () => {
       mockFromFn.mockReturnValue(chain);
 
       await controller.getStudentsJson(
-        reqFor('students', { sub: 'admin-a', tenant_id: 'tenant-1' }, 'school-b'),
+        reqFor(
+          'students',
+          { sub: 'admin-a', tenant_id: 'tenant-1' },
+          'school-b',
+        ),
         mockRes,
+        exportQuery,
       );
 
       expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
@@ -275,6 +281,7 @@ describe('ExportController', () => {
         controller.getStudentsJson(
           { user: { sub: 'admin-a', tenant_id: 'tenant-1' } } as any,
           mockRes,
+          exportQuery,
         ),
       ).rejects.toThrow(
         'This export is not admitted under the BP-EXPORT-001 lifecycle',
@@ -284,7 +291,7 @@ describe('ExportController', () => {
 
     it('fails closed when the grant was issued for another dataset', async () => {
       await expect(
-        controller.getStudentsJson(staffReq(), mockRes),
+        controller.getStudentsJson(staffReq(), mockRes, exportQuery),
       ).rejects.toThrow(
         'This export is not admitted under the BP-EXPORT-001 lifecycle',
       );
@@ -298,7 +305,11 @@ describe('ExportController', () => {
       const req = studentsReq();
       req.exportLifecycle.columns = ['admission_number', 'grade_level'];
 
-      const result = await controller.getStudentsJson(req, mockRes);
+      const result = await controller.getStudentsJson(
+        req,
+        mockRes,
+        exportQuery,
+      );
 
       // Nothing outside the purpose (email, phone, date_of_birth...) leaves.
       expect(result).toEqual([
@@ -315,7 +326,11 @@ describe('ExportController', () => {
         createChainableQuery({ data: mockStudentsData, error: null }),
       );
 
-      const result = await controller.getStudentsJson(studentsReq(), mockRes);
+      const result = await controller.getStudentsJson(
+        studentsReq(),
+        mockRes,
+        exportQuery,
+      );
       expect(result).toHaveLength(1);
       expect(result[0]).toEqual(
         expect.objectContaining({
@@ -358,7 +373,11 @@ describe('ExportController', () => {
         }),
       );
 
-      const result = await controller.getStudentsJson(studentsReq(), mockRes);
+      const result = await controller.getStudentsJson(
+        studentsReq(),
+        mockRes,
+        exportQuery,
+      );
       expect(result[0]).toEqual(
         expect.objectContaining({
           grade_level: 'Grade 6',
@@ -372,7 +391,11 @@ describe('ExportController', () => {
         createChainableQuery({ data: [], error: null }),
       );
 
-      const result = await controller.getStudentsJson(studentsReq(), mockRes);
+      const result = await controller.getStudentsJson(
+        studentsReq(),
+        mockRes,
+        exportQuery,
+      );
       expect(result).toEqual([]);
     });
 
@@ -381,7 +404,9 @@ describe('ExportController', () => {
         createChainableQuery({ data: null, error: new Error('DB error') }),
       );
 
-      await expect(controller.getStudentsJson(studentsReq(), mockRes)).rejects.toThrow();
+      await expect(
+        controller.getStudentsJson(studentsReq(), mockRes, exportQuery),
+      ).rejects.toThrow();
     });
   });
 
@@ -419,6 +444,7 @@ describe('ExportController', () => {
       const result = await controller.getStaffJson(
         reqFor('staff', { sub: 'admin-a', tenant_id: 'tenant-1' }, 'school-a'),
         mockRes,
+        exportQuery,
       );
 
       expect(staffChain.eq).toHaveBeenCalledWith('organization_id', 'school-a');
@@ -437,7 +463,11 @@ describe('ExportController', () => {
         { data: mockStaffRoles, error: null },
       );
 
-      const result = await controller.getStaffJson(staffReq(), mockRes);
+      const result = await controller.getStaffJson(
+        staffReq(),
+        mockRes,
+        exportQuery,
+      );
       expect(result).toHaveLength(1);
       expect(result[0]).toEqual(
         expect.objectContaining({
@@ -454,7 +484,9 @@ describe('ExportController', () => {
     it('should throw when supabase returns error', async () => {
       staffQuery({ data: null, error: new Error('DB error') });
 
-      await expect(controller.getStaffJson(staffReq(), mockRes)).rejects.toThrow();
+      await expect(
+        controller.getStaffJson(staffReq(), mockRes, exportQuery),
+      ).rejects.toThrow();
     });
 
     it('R19-04: excludes soft-deleted (terminated) staff via the deleted_at:null filter', async () => {
@@ -468,7 +500,11 @@ describe('ExportController', () => {
         { data: mockStaffRoles, error: null },
       );
 
-      const result = await controller.getStaffJson(staffReq(), mockRes);
+      const result = await controller.getStaffJson(
+        staffReq(),
+        mockRes,
+        exportQuery,
+      );
 
       expect(staffChain.is).toHaveBeenCalledWith('deleted_at', null);
       // The export feed only contains the live staff member.
@@ -508,7 +544,12 @@ describe('ExportController', () => {
         extension: 'csv',
       });
 
-      await studentsController.exportStudents('csv', studentsReq(), mockRes);
+      await studentsController.exportStudents(
+        'csv',
+        studentsReq(),
+        mockRes,
+        exportQuery,
+      );
 
       // The service renders only the grant's column allowlist (FR-004).
       expect(mockExportService.exportStudents).toHaveBeenCalledWith(
@@ -536,7 +577,12 @@ describe('ExportController', () => {
       // The controller now logs server-side and throws a generic 500 rather
       // than reflecting the raw Supabase message to the client.
       await expect(
-        studentsController.exportStudents('excel', studentsReq(), mockRes),
+        studentsController.exportStudents(
+          'excel',
+          studentsReq(),
+          mockRes,
+          exportQuery,
+        ),
       ).rejects.toThrow('Failed to export students');
       expect(mockRes.json).not.toHaveBeenCalledWith({ error: 'Query failed' });
     });
@@ -569,8 +615,11 @@ describe('ExportController', () => {
 
       await gradesController.exportGrades(
         'pdf',
-        '11111111-1111-4111-8111-111111111111',
-        '22222222-2222-4222-8222-222222222222',
+        {
+          ...exportQuery,
+          studentId: '11111111-1111-4111-8111-111111111111',
+          termId: '22222222-2222-4222-8222-222222222222',
+        },
         gradesReq(),
         mockRes,
       );
@@ -607,8 +656,11 @@ describe('ExportController', () => {
       await expect(
         gradesController.exportGrades(
           'csv',
-          '11111111-1111-4111-8111-111111111111',
-          '22222222-2222-4222-8222-222222222222',
+          {
+            ...exportQuery,
+            studentId: '11111111-1111-4111-8111-111111111111',
+            termId: '22222222-2222-4222-8222-222222222222',
+          },
           gradesReq(),
           mockRes,
         ),
@@ -618,13 +670,6 @@ describe('ExportController', () => {
       expect(mockRes.json).not.toHaveBeenCalledWith({
         error: 'Grade query failed',
       });
-    });
-  });
-
-  describe('export endpoint', () => {
-    it('should have export method', () => {
-      expect(studentsController.exportStudents).toBeDefined();
-      expect(gradesController.exportGrades).toBeDefined();
     });
   });
 
@@ -652,7 +697,11 @@ describe('ExportController', () => {
           error: null,
         }),
       );
-      const result = await controller.getStudentsJson(studentsReq(), mockRes);
+      const result = await controller.getStudentsJson(
+        studentsReq(),
+        mockRes,
+        exportQuery,
+      );
       expect(result).toHaveLength(1);
     });
 
@@ -686,7 +735,11 @@ describe('ExportController', () => {
           error: null,
         }),
       );
-      const result = await controller.getStudentsJson(studentsReq(), mockRes);
+      const result = await controller.getStudentsJson(
+        studentsReq(),
+        mockRes,
+        exportQuery,
+      );
       expect(result).toHaveLength(1);
       // asString(42) => "42", asString(true) => "true"
       expect(result[0].full_name).toContain('42');
@@ -717,7 +770,11 @@ describe('ExportController', () => {
           error: null,
         }),
       );
-      const result = await controller.getStudentsJson(studentsReq(), mockRes);
+      const result = await controller.getStudentsJson(
+        studentsReq(),
+        mockRes,
+        exportQuery,
+      );
       expect(result[0].full_name).toBe('Ada Lovelace');
     });
 
@@ -745,7 +802,11 @@ describe('ExportController', () => {
           error: null,
         }),
       );
-      const result = await controller.getStudentsJson(studentsReq(), mockRes);
+      const result = await controller.getStudentsJson(
+        studentsReq(),
+        mockRes,
+        exportQuery,
+      );
       expect(result).toHaveLength(1);
       // asString({nested:true}) returns '', asString([1,2]) returns '' (line 20 fallback)
       expect(result[0].full_name).toBe('');
@@ -758,9 +819,9 @@ describe('ExportController', () => {
   describe('branch: getStudentsJson with no tenant_id', () => {
     it('should refuse with a 403 and not query', async () => {
       const req = reqFor('students', { sub: 'u1' });
-      await expect(controller.getStudentsJson(req, mockRes)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        controller.getStudentsJson(req, mockRes, exportQuery),
+      ).rejects.toThrow(ForbiddenException);
       expect(mockFromFn).not.toHaveBeenCalled();
     });
   });
@@ -768,9 +829,9 @@ describe('ExportController', () => {
   describe('branch: getStaffJson with no tenant_id', () => {
     it('should refuse with a 403 and not query', async () => {
       const req = reqFor('staff', { sub: 'u1' });
-      await expect(controller.getStaffJson(req, mockRes)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        controller.getStaffJson(req, mockRes, exportQuery),
+      ).rejects.toThrow(ForbiddenException);
       expect(mockFromFn).not.toHaveBeenCalled();
     });
   });
@@ -779,9 +840,9 @@ describe('ExportController', () => {
     it('should throw when supabase returns error', async () => {
       staffQuery({ data: null, error: new Error('DB Error') });
       const req = reqFor('staff', { tenant_id: 't1' });
-      await expect(controller.getStaffJson(req, mockRes)).rejects.toThrow(
-        'DB Error',
-      );
+      await expect(
+        controller.getStaffJson(req, mockRes, exportQuery),
+      ).rejects.toThrow('DB Error');
     });
   });
 
@@ -803,7 +864,7 @@ describe('ExportController', () => {
         { data: [], error: null },
       );
       const req = reqFor('staff', { tenant_id: 't1' });
-      const result = await controller.getStaffJson(req, mockRes);
+      const result = await controller.getStaffJson(req, mockRes, exportQuery);
       expect(result[0].role).toBe('N/A');
       expect(result[0].full_name).toBeNull();
     });
@@ -816,9 +877,9 @@ describe('ExportController', () => {
         { data: null, error: new Error('role read failed') },
       );
 
-      await expect(controller.getStaffJson(staffReq(), mockRes)).rejects.toThrow(
-        'role read failed',
-      );
+      await expect(
+        controller.getStaffJson(staffReq(), mockRes, exportQuery),
+      ).rejects.toThrow('role read failed');
     });
   });
 
@@ -832,7 +893,7 @@ describe('ExportController', () => {
       } as any;
       const req = reqFor('students', { sub: 'u1' });
       await expect(
-        studentsController.exportStudents('csv', req, res2),
+        studentsController.exportStudents('csv', req, res2, exportQuery),
       ).rejects.toThrow(ForbiddenException);
       expect(mockFromFn).not.toHaveBeenCalled();
       expect(mockExportService.exportStudents).not.toHaveBeenCalled();
@@ -853,7 +914,7 @@ describe('ExportController', () => {
       } as any;
       const req = reqFor('students', { tenant_id: 't1' });
       await expect(
-        studentsController.exportStudents('csv', req, res2),
+        studentsController.exportStudents('csv', req, res2, exportQuery),
       ).rejects.toThrow('Failed to export students');
       expect(res2.send).not.toHaveBeenCalled();
     });
@@ -875,8 +936,11 @@ describe('ExportController', () => {
       });
       await gradesController.exportGrades(
         'csv',
-        '11111111-1111-4111-8111-111111111111',
-        '22222222-2222-4222-8222-222222222222',
+        {
+          ...exportQuery,
+          studentId: '11111111-1111-4111-8111-111111111111',
+          termId: '22222222-2222-4222-8222-222222222222',
+        },
         gradesReq(),
         res2,
       );
@@ -907,11 +971,19 @@ describe('ExportController', () => {
         mimeType: 'text/csv',
         extension: 'csv',
       });
-      await gradesController.exportGrades('csv', '', '', gradesReq(), res2);
+      await gradesController.exportGrades(
+        'csv',
+        exportQuery,
+        gradesReq(),
+        res2,
+      );
       expect(res2.send).toHaveBeenCalled();
       // tenant scope applied even with no studentId/termId filters
       expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
-      expect(chain.eq).not.toHaveBeenCalledWith('student_id', expect.anything());
+      expect(chain.eq).not.toHaveBeenCalledWith(
+        'student_id',
+        expect.anything(),
+      );
       expect(chain.eq).not.toHaveBeenCalledWith('term_id', expect.anything());
     });
   });
@@ -926,7 +998,7 @@ describe('ExportController', () => {
         json: jest.fn(),
       } as any;
       await expect(
-        gradesController.exportGrades('csv', '', '', gradesReq(), res2),
+        gradesController.exportGrades('csv', exportQuery, gradesReq(), res2),
       ).rejects.toThrow('Failed to export grades');
       expect(res2.send).not.toHaveBeenCalled();
     });
@@ -938,14 +1010,22 @@ describe('ExportController', () => {
 
   it('getStudentsJson — falsy tenant/sub', async () => {
     await expect(
-      controller.getStudentsJson(reqFor('students', FALSY_USER), mockRes),
+      controller.getStudentsJson(
+        reqFor('students', FALSY_USER),
+        mockRes,
+        exportQuery,
+      ),
     ).rejects.toThrow(ForbiddenException);
     expect(mockFromFn).not.toHaveBeenCalled();
   });
 
   it('getStaffJson — falsy tenant/sub', async () => {
     await expect(
-      controller.getStaffJson(reqFor('staff', FALSY_USER), mockRes),
+      controller.getStaffJson(
+        reqFor('staff', FALSY_USER),
+        mockRes,
+        exportQuery,
+      ),
     ).rejects.toThrow(ForbiddenException);
     expect(mockFromFn).not.toHaveBeenCalled();
   });
@@ -956,13 +1036,10 @@ describe('ExportController', () => {
         'csv',
         reqFor('students', FALSY_USER),
         mockRes,
+        exportQuery,
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(mockExportService.exportStudents).not.toHaveBeenCalled();
-  });
-
-  it('exportStudents — error handler non-Error', async () => {
-    // Error handler || branch covered when service throws string/object
   });
 
   // ===== BRANCH: getStudentsJson — null students array (|| []), null profiles, null enrollment =====
@@ -971,7 +1048,11 @@ describe('ExportController', () => {
       mockFromFn.mockReturnValue(
         createChainableQuery({ data: null, error: null }),
       );
-      const result = await controller.getStudentsJson(studentsReq(), mockRes);
+      const result = await controller.getStudentsJson(
+        studentsReq(),
+        mockRes,
+        exportQuery,
+      );
       expect(result).toEqual([]);
     });
 
@@ -991,7 +1072,11 @@ describe('ExportController', () => {
           error: null,
         }),
       );
-      const result = await controller.getStudentsJson(studentsReq(), mockRes);
+      const result = await controller.getStudentsJson(
+        studentsReq(),
+        mockRes,
+        exportQuery,
+      );
       expect(result[0].full_name).toBe('');
       expect(result[0].enrollment_date).toBeNull();
     });
@@ -1003,7 +1088,11 @@ describe('ExportController', () => {
       mockFromFn.mockReturnValue(
         createChainableQuery({ data: null, error: null }),
       );
-      const result = await controller.getStaffJson(staffReq(), mockRes);
+      const result = await controller.getStaffJson(
+        staffReq(),
+        mockRes,
+        exportQuery,
+      );
       expect(result).toEqual([]);
     });
   });
@@ -1037,7 +1126,12 @@ describe('ExportController', () => {
         mimeType: 'text/csv',
         extension: 'csv',
       });
-      await studentsController.exportStudents('csv', studentsReq(), mockRes);
+      await studentsController.exportStudents(
+        'csv',
+        studentsReq(),
+        mockRes,
+        exportQuery,
+      );
       expect(mockExportService.exportStudents).toHaveBeenCalled();
       const arg = mockExportService.exportStudents.mock.calls[0][0];
       expect(arg[0].enrollment_date).toBeNull();
@@ -1056,8 +1150,11 @@ describe('ExportController', () => {
       });
       await gradesController.exportGrades(
         'csv',
-        '11111111-1111-4111-8111-111111111111',
-        '22222222-2222-4222-8222-222222222222',
+        {
+          ...exportQuery,
+          studentId: '11111111-1111-4111-8111-111111111111',
+          termId: '22222222-2222-4222-8222-222222222222',
+        },
         gradesReq(),
         mockRes,
       );
@@ -1089,8 +1186,11 @@ describe('ExportController', () => {
       });
       await gradesController.exportGrades(
         'csv',
-        '11111111-1111-4111-8111-111111111111',
-        '22222222-2222-4222-8222-222222222222',
+        {
+          ...exportQuery,
+          studentId: '11111111-1111-4111-8111-111111111111',
+          termId: '22222222-2222-4222-8222-222222222222',
+        },
         gradesReq(),
         mockRes,
       );
@@ -1121,7 +1221,12 @@ describe('ExportController', () => {
         extension: 'csv',
       });
 
-      await studentsController.exportStudents('csv', studentsReq(), res);
+      await studentsController.exportStudents(
+        'csv',
+        studentsReq(),
+        res,
+        exportQuery,
+      );
 
       expect(mockExportService.exportStudents).toHaveBeenCalledWith(
         [],
@@ -1152,7 +1257,9 @@ describe('ExportController', () => {
       issuer_id: 'issuer-1',
       key_version: 1,
       algorithm: 'ed25519',
-      public_key_pem: pair.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+      public_key_pem: pair.publicKey
+        .export({ type: 'spki', format: 'pem' })
+        .toString(),
     };
     const prisma = {
       transcript_issuer_keys: {
@@ -1192,7 +1299,9 @@ describe('ExportController', () => {
 
   it('BP-BLUEPRINT-0585-AC-001 rejects a scanned seal on client bytes and substituted issuer or key evidence', async () => {
     const env = verifyRoute();
-    await expect(env.controller.verify(env.body(), env.as(TENANT))).resolves.toMatchObject({
+    await expect(
+      env.controller.verify(env.body(), env.as(TENANT)),
+    ).resolves.toMatchObject({
       verified: true,
       issuer_id: 'issuer-1',
       key_version: 1,
@@ -1200,13 +1309,17 @@ describe('ExportController', () => {
     });
 
     const refused = { response: { code: 'TRANSCRIPT.SIGNATURE.INVALID' } };
-    const sealImage = Buffer.from('scanned registrar seal PNG').toString('base64');
+    const sealImage = Buffer.from('scanned registrar seal PNG').toString(
+      'base64',
+    );
     const altered = Buffer.from(env.bytes);
     altered[0] ^= 0x01;
     const substitutions: Array<[Record<string, unknown>, string]> = [
       [
         {
-          document_base64: Buffer.from('%PDF client-made transcript').toString('base64'),
+          document_base64: Buffer.from('%PDF client-made transcript').toString(
+            'base64',
+          ),
           signature_base64: sealImage,
         },
         TENANT,
@@ -1218,14 +1331,16 @@ describe('ExportController', () => {
       [{}, 'tenant-B'],
     ];
     for (const [over, tenant] of substitutions) {
-      await expect(env.controller.verify(env.body(over), env.as(tenant))).rejects.toMatchObject(
-        refused,
-      );
+      await expect(
+        env.controller.verify(env.body(over), env.as(tenant)),
+      ).rejects.toMatchObject(refused);
     }
     // Verification never writes or alters key evidence.
     expect(env.prisma.transcript_issuer_keys.create).not.toHaveBeenCalled();
     expect(env.prisma.transcript_issuer_keys.updateMany).not.toHaveBeenCalled();
-    expect(env.prisma.transcript_issuer_key_events.create).not.toHaveBeenCalled();
+    expect(
+      env.prisma.transcript_issuer_key_events.create,
+    ).not.toHaveBeenCalled();
 
     // The route's DTO admits no seal image and no unregistered algorithm.
     const withSeal = plainToInstance(VerifyTranscriptDto, {
@@ -1237,7 +1352,10 @@ describe('ExportController', () => {
       forbidNonWhitelisted: true,
     });
     expect(sealErrors.map((e) => e.property)).toContain('scanned_seal_base64');
-    const rsa = plainToInstance(VerifyTranscriptDto, env.body({ algorithm: 'rsa' }));
+    const rsa = plainToInstance(
+      VerifyTranscriptDto,
+      env.body({ algorithm: 'rsa' }),
+    );
     expect((await validate(rsa)).map((e) => e.property)).toContain('algorithm');
   });
 });

@@ -28,7 +28,7 @@ import { MarkPasswordChangedDto } from './dto/mark-password-changed.dto';
 import { PasswordPolicy } from '../auth/password-policy';
 import { SelfIdentityRead } from './self-identity-read.decorator';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
-import { terminateOtherSessionsPreservingCaller } from '../security/session-termination.helper';
+import { bffSessionIdOf } from '../auth/bff-session-authenticator';
 import { rotateForcedPassword } from './users-password-change.helper';
 
 interface AuthenticatedUser {
@@ -131,18 +131,18 @@ export class UsersController {
       });
     }
 
-    await rotateForcedPassword(this.usersService, user.sub, body.newPassword);
-
-    // Keep the CALLER'S OWN session alive: rotating a password ends every OTHER
-    // device. Blanket-terminating was a no-op while user_sessions was unwritten;
-    // now it would sign the user out the instant they set a new password.
-    await terminateOtherSessionsPreservingCaller(this.securityService, {
-      userId: user.sub,
-      // Never preserve a client-selected row id: the JWT session_id is the
-      // only identifier proven to represent this bearer session.
-      rowId: null,
-      sessionToken: user.sessionId ?? null,
-    });
+    // The fence ends every OTHER session and keeps the caller's own, named
+    // only by its verified token's session_id and its BFF intake, never by a
+    // client-selected id; without a session_id every session ends.
+    const kept = user.sessionId
+      ? { sessionToken: user.sessionId, bffSessionId: bffSessionIdOf(user) }
+      : undefined;
+    await rotateForcedPassword(
+      this.usersService,
+      user.sub,
+      body.newPassword,
+      kept,
+    );
 
     await this.usersService.clearMustChangePassword(user.sub);
     return { success: true };

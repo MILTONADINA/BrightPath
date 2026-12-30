@@ -78,10 +78,6 @@ describe('SettingsController', () => {
     }
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('findAISettings', () => {
     it('should call settingsService.findAISettings with tenant_id and feature', () => {
       const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
@@ -248,6 +244,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         50,
+        undefined,
       );
     });
 
@@ -258,6 +255,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         100,
+        undefined,
       );
     });
   });
@@ -271,6 +269,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         query,
+        undefined,
       );
     });
   });
@@ -308,9 +307,6 @@ describe('SettingsController', () => {
         expect.any(Object),
       );
     });
-  });
-
-  describe('M-Pesa settings', () => {
   });
 
   describe('WhatsApp settings', () => {
@@ -434,6 +430,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
         't1',
         50,
+        undefined,
       );
     });
   });
@@ -456,6 +453,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
         't1',
         query,
+        undefined,
       );
     });
   });
@@ -634,6 +632,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         50,
+        undefined,
       );
     });
 
@@ -644,6 +643,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         100,
+        undefined,
       );
     });
 
@@ -654,6 +654,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         100,
+        undefined,
       );
     });
   });
@@ -670,6 +671,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         query,
+        undefined,
       );
     });
 
@@ -680,6 +682,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         {},
+        undefined,
       );
     });
   });
@@ -708,348 +711,331 @@ describe('SettingsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // A request with no user, or with an empty tenant/actor, must be refused
+  // before any service (and so any service_role Prisma query) runs.
+  async function expectRefusedWithoutServiceCall(
+    invoke: () => unknown,
+    refusal: new (...args: never[]) => Error = ForbiddenException,
+  ): Promise<void> {
+    await expect((async () => invoke())()).rejects.toThrow(refusal);
+    for (const fn of Object.values(mockSettingsService)) {
+      expect(fn).not.toHaveBeenCalled();
+    }
+  }
+
   it('findAISettings — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAISettings({} as any, undefined as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAISettings({} as any, undefined as any),
+    );
   });
 
   it('findAISettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAISettings(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAISettings(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        undefined as any,
+      ),
+    );
   });
 
   it('upsertAISettings — user absent', async () => {
-    try {
-      await Promise.resolve(controller.upsertAISettings({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertAISettings({} as any, {} as any),
+    );
   });
 
   it('upsertAISettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.upsertAISettings(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertAISettings(
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('findAdmissionNumberSettings — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findAdmissionNumberSettings({} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAdmissionNumberSettings({} as any),
+    );
   });
 
   it('findAdmissionNumberSettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAdmissionNumberSettings({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAdmissionNumberSettings({
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('upsertAdmissionNumberSettings — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.upsertAdmissionNumberSettings({} as any, {} as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertAdmissionNumberSettings({} as any, {} as any),
+    );
   });
 
   it('upsertAdmissionNumberSettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.upsertAdmissionNumberSettings(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertAdmissionNumberSettings(
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('getNextAdmissionNumber — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getNextAdmissionNumber({} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getNextAdmissionNumber({} as any),
+    );
   });
 
   it('getNextAdmissionNumber — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getNextAdmissionNumber({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getNextAdmissionNumber({
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('findSecurityLogs — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findSecurityLogs({} as any, undefined as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findSecurityLogs({} as any, undefined as any),
+    );
   });
 
   it('findSecurityLogs — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findSecurityLogs(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findSecurityLogs(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        undefined as any,
+      ),
+    );
   });
 
   it('findAuditLogs — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAuditLogs({} as any, undefined as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAuditLogs({} as any, undefined as any),
+    );
   });
 
   it('findAuditLogs — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAuditLogs(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAuditLogs(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        undefined as any,
+      ),
+    );
   });
 
   it('findAcademicYears — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findAcademicYears({} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAcademicYears({} as any),
+    );
   });
 
   it('findAcademicYears — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAcademicYears({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAcademicYears({
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('findSmsSettings — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findSmsSettings({} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findSmsSettings({} as any),
+    );
   });
 
   it('findSmsSettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findSmsSettings({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findSmsSettings({
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('upsertSmsSettings — user absent', async () => {
-    try {
-      await Promise.resolve(controller.upsertSmsSettings({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertSmsSettings({} as any, {} as any),
+    );
   });
 
   it('upsertSmsSettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.upsertSmsSettings(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertSmsSettings(
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('findWhatsappSettings — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findWhatsappSettings({} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findWhatsappSettings({} as any),
+    );
   });
 
   it('findWhatsappSettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findWhatsappSettings({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findWhatsappSettings({
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      } as any),
+    );
   });
 
   it('upsertWhatsappSettings — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.upsertWhatsappSettings({} as any, {} as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertWhatsappSettings({} as any, {} as any),
+    );
   });
 
   it('upsertWhatsappSettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.upsertWhatsappSettings(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertWhatsappSettings(
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   // ========== BRANCH COVERAGE NULL-CALL SWEEP ==========
 
   it('findAISettings null', async () => {
-    try {
-      await controller.findAISettings({} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAISettings({} as any),
+    );
   });
   it('findAISettings user-empty', async () => {
-    try {
-      await controller.findAISettings({ user: {} } as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAISettings({ user: {} } as any),
+    );
   });
   it('upsertAISettings null', async () => {
-    try {
-      await controller.upsertAISettings({} as any, {} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertAISettings({} as any, {} as any),
+    );
   });
   it('upsertAISettings user-empty', async () => {
-    try {
-      await controller.upsertAISettings({} as any, { user: {} } as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertAISettings({} as any, { user: {} } as any),
+    );
   });
   it('findAdmissionNumberSettings null', async () => {
-    try {
-      await controller.findAdmissionNumberSettings({} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAdmissionNumberSettings({} as any),
+    );
   });
   it('findAdmissionNumberSettings user-empty', async () => {
-    try {
-      await controller.findAdmissionNumberSettings({ user: {} } as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAdmissionNumberSettings({ user: {} } as any),
+    );
   });
   it('upsertAdmissionNumberSettings null', async () => {
-    try {
-      await controller.upsertAdmissionNumberSettings({} as any, {} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertAdmissionNumberSettings({} as any, {} as any),
+    );
   });
   it('upsertAdmissionNumberSettings user-empty', async () => {
-    try {
-      await controller.upsertAdmissionNumberSettings(
-        {} as any,
-        { user: {} } as any,
-      );
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertAdmissionNumberSettings({} as any, { user: {} } as any),
+    );
   });
   it('getNextAdmissionNumber null', async () => {
-    try {
-      await controller.getNextAdmissionNumber({} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getNextAdmissionNumber({} as any),
+    );
   });
   it('getNextAdmissionNumber user-empty', async () => {
-    try {
-      await controller.getNextAdmissionNumber({ user: {} } as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getNextAdmissionNumber({ user: {} } as any),
+    );
   });
   it('findAllTenants null', async () => {
-    try {
-      await controller.findAllTenants();
-    } catch {}
+    // Takes no request: a plain delegation whose access is decided by the
+    // route guards, so it returns exactly what the service returns.
+    mockSettingsService.findAllTenants.mockResolvedValue([{ id: 'row-1' }]);
+    await expect(controller.findAllTenants()).resolves.toEqual([
+      { id: 'row-1' },
+    ]);
+    expect(mockSettingsService.findAllTenants).toHaveBeenCalledWith();
   });
   it('findSecurityLogs null', async () => {
-    try {
-      await controller.findSecurityLogs({} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findSecurityLogs({} as any),
+    );
   });
   it('findSecurityLogs user-empty', async () => {
-    try {
-      await controller.findSecurityLogs({ user: {} } as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findSecurityLogs({ user: {} } as any),
+    );
   });
   it('findAuditLogs null', async () => {
-    try {
-      await controller.findAuditLogs({} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAuditLogs({} as any),
+    );
   });
   it('findAuditLogs user-empty', async () => {
-    try {
-      await controller.findAuditLogs({ user: {} } as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAuditLogs({ user: {} } as any),
+    );
   });
   it('findAcademicYears null', async () => {
-    try {
-      await controller.findAcademicYears({} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAcademicYears({} as any),
+    );
   });
   it('findAcademicYears user-empty', async () => {
-    try {
-      await controller.findAcademicYears({ user: {} } as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAcademicYears({ user: {} } as any),
+    );
   });
   it('findSmsSettings null', async () => {
-    try {
-      await controller.findSmsSettings({} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findSmsSettings({} as any),
+    );
   });
   it('findSmsSettings user-empty', async () => {
-    try {
-      await controller.findSmsSettings({ user: {} } as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findSmsSettings({ user: {} } as any),
+    );
   });
   it('upsertSmsSettings null', async () => {
-    try {
-      await controller.upsertSmsSettings({} as any, {} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertSmsSettings({} as any, {} as any),
+    );
   });
   it('upsertSmsSettings user-empty', async () => {
-    try {
-      await controller.upsertSmsSettings({} as any, { user: {} } as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertSmsSettings({} as any, { user: {} } as any),
+    );
   });
   it('findWhatsappSettings null', async () => {
-    try {
-      await controller.findWhatsappSettings({} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findWhatsappSettings({} as any),
+    );
   });
   it('findWhatsappSettings user-empty', async () => {
-    try {
-      await controller.findWhatsappSettings({ user: {} } as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findWhatsappSettings({ user: {} } as any),
+    );
   });
   it('upsertWhatsappSettings null', async () => {
-    try {
-      await controller.upsertWhatsappSettings({} as any, {} as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertWhatsappSettings({} as any, {} as any),
+    );
   });
   it('upsertWhatsappSettings user-empty', async () => {
-    try {
-      await controller.upsertWhatsappSettings({} as any, { user: {} } as any);
-    } catch {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.upsertWhatsappSettings({} as any, { user: {} } as any),
+    );
   });
   it('findAllCountries null', async () => {
-    try {
-      await controller.findAllCountries();
-    } catch {}
+    // Takes no request: a plain delegation whose access is decided by the
+    // route guards, so it returns exactly what the service returns.
+    mockSettingsService.findAllCountries.mockResolvedValue([{ id: 'row-1' }]);
+    await expect(controller.findAllCountries()).resolves.toEqual([
+      { id: 'row-1' },
+    ]);
+    expect(mockSettingsService.findAllCountries).toHaveBeenCalledWith();
   });
 });

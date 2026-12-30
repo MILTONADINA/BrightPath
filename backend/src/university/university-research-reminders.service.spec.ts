@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
@@ -63,6 +64,7 @@ describe('FR-019 reminder dispatch (UniversityResearchReminderService)', () => {
     research_reminder_rules: { findFirst: jest.fn(), create: jest.fn() },
     research_reminder_consents: { create: jest.fn() },
     research_progress_records: { create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 
@@ -73,6 +75,7 @@ describe('FR-019 reminder dispatch (UniversityResearchReminderService)', () => {
     research_reminder_rules: { findFirst: jest.fn() },
     research_reminder_consents: { findFirst: jest.fn() },
     research_reminders: { findFirst: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -269,6 +272,7 @@ describe('US-77.11 delivery failure is a delivery state only (UniversityResearch
     research_reminders: { create: jest.fn(), update: jest.fn() },
     research_progress_records: { create: jest.fn() },
     research_progress_rules: { create: jest.fn() },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
   };
 
@@ -353,6 +357,12 @@ describe('US-77.11 delivery failure is a delivery state only (UniversityResearch
     expect(mockTx.research_progress_rules.create).not.toHaveBeenCalled();
     // Only the reminder and its audit row are written.
     expect(mockTx.research_reminders.update).toHaveBeenCalledTimes(1);
+    // INV-TENANCY-001: the delivery write carries tenant and school predicates.
+    expect(mockTx.research_reminders.update.mock.calls[0][0].where).toEqual({
+      id: 'reminder-2',
+      tenant_id: TENANT,
+      organization_id: ORG,
+    });
     expect(mockTx.audit_logs.create).toHaveBeenCalledTimes(2);
   });
 

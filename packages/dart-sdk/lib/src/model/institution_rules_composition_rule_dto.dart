@@ -20,10 +20,8 @@ part 'institution_rules_composition_rule_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesCompositionRuleDto
     implements
-        Built<
-          InstitutionRulesCompositionRuleDto,
-          InstitutionRulesCompositionRuleDtoBuilder
-        > {
+        Built<InstitutionRulesCompositionRuleDto,
+            InstitutionRulesCompositionRuleDtoBuilder> {
   @BuiltValueField(wireName: r'operator')
   InstitutionRulesCompositionRuleDtoOperator_Enum get operator_;
   // enum operator_Enum {  all_of,  any_of,  };
@@ -39,9 +37,9 @@ abstract class InstitutionRulesCompositionRuleDto
 
   InstitutionRulesCompositionRuleDto._();
 
-  factory InstitutionRulesCompositionRuleDto([
-    void updates(InstitutionRulesCompositionRuleDtoBuilder b),
-  ]) = _$InstitutionRulesCompositionRuleDto;
+  factory InstitutionRulesCompositionRuleDto(
+          [void updates(InstitutionRulesCompositionRuleDtoBuilder b)]) =
+      _$InstitutionRulesCompositionRuleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesCompositionRuleDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$InstitutionRulesCompositionRuleDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesCompositionRuleDto,
-    _$InstitutionRulesCompositionRuleDto,
+    _$InstitutionRulesCompositionRuleDto
   ];
 
   @override
@@ -70,16 +68,14 @@ class _$InstitutionRulesCompositionRuleDtoSerializer
     yield r'operator';
     yield serializers.serialize(
       object.operator_,
-      specifiedType: const FullType(
-        InstitutionRulesCompositionRuleDtoOperator_Enum,
-      ),
+      specifiedType:
+          const FullType(InstitutionRulesCompositionRuleDtoOperator_Enum),
     );
     yield r'components';
     yield serializers.serialize(
       object.components,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InstitutionRulesCompositionComponentDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(InstitutionRulesCompositionComponentDto)]),
     );
     yield r'award_term';
     yield serializers.serialize(
@@ -99,11 +95,9 @@ class _$InstitutionRulesCompositionRuleDtoSerializer
     InstitutionRulesCompositionRuleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -121,18 +115,16 @@ class _$InstitutionRulesCompositionRuleDtoSerializer
         case r'operator':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionRulesCompositionRuleDtoOperator_Enum,
-            ),
+            specifiedType:
+                const FullType(InstitutionRulesCompositionRuleDtoOperator_Enum),
           ) as InstitutionRulesCompositionRuleDtoOperator_Enum;
           result.operator_ = valueDes;
           break;
         case r'components':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionRulesCompositionComponentDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(InstitutionRulesCompositionComponentDto)]),
           ) as BuiltList<InstitutionRulesCompositionComponentDto>;
           result.components.replace(valueDes);
           break;
@@ -188,10 +180,11 @@ class InstitutionRulesCompositionRuleDtoOperator_Enum extends EnumClass {
       _$institutionRulesCompositionRuleDtoOperatorEnum_anyOf;
 
   static Serializer<InstitutionRulesCompositionRuleDtoOperator_Enum>
-  get serializer => _$institutionRulesCompositionRuleDtoOperatorEnumSerializer;
+      get serializer =>
+          _$institutionRulesCompositionRuleDtoOperatorEnumSerializer;
 
   const InstitutionRulesCompositionRuleDtoOperator_Enum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionRulesCompositionRuleDtoOperator_Enum> get values =>
       _$institutionRulesCompositionRuleDtoOperatorEnumValues;

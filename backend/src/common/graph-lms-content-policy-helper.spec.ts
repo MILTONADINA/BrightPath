@@ -856,18 +856,30 @@ describe('graph-lms-content policy helper', () => {
       ALTER TABLE public.lms_marking ENABLE ROW LEVEL SECURITY;
       CREATE POLICY lms_marking_deny ON public.lms_marking FOR ALL TO anon, authenticated USING (false);`;
     expect(
-      missingFor(scoped('created_at timestamptz, updated_at timestamptz'), 'lms_marking'),
+      missingFor(
+        scoped('created_at timestamptz, updated_at timestamptz'),
+        'lms_marking',
+      ),
     ).toEqual(['provenance']);
     expect(
       missingFor(
-        scoped('published_at timestamptz, created_at timestamptz, updated_at timestamptz'),
+        scoped(
+          'published_at timestamptz, created_at timestamptz, updated_at timestamptz',
+        ),
         'lms_marking',
       ),
     ).toEqual(['provenance', 'timestamp-authority']);
 
     // The same aggregate, scoped, versioned and with the protected data moved to
     // the partitions, is admitted.
-    const partitioned = draft(scoped('version_no integer NOT NULL, intent_id uuid NOT NULL, created_at timestamptz'));
-    expect(admitLmsMigrations(partitioned)).toEqual({ admitted: true, findings: [] });
+    const partitioned = draft(
+      scoped(
+        'version_no integer NOT NULL, intent_id uuid NOT NULL, created_at timestamptz',
+      ),
+    );
+    expect(admitLmsMigrations(partitioned)).toEqual({
+      admitted: true,
+      findings: [],
+    });
   });
 });

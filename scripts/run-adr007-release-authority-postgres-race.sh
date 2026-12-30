@@ -163,7 +163,7 @@ if ! docker run --detach --rm \
     --env "POSTGRES_USER=$POSTGRES_USER" \
     --env "POSTGRES_PASSWORD=$POSTGRES_PASSWORD" \
     --env "POSTGRES_DB=$POSTGRES_DATABASE" \
-    --health-cmd "pg_isready -U $POSTGRES_USER -d $POSTGRES_DATABASE" \
+    --health-cmd "pg_isready -h 127.0.0.1 -U $POSTGRES_USER -d $POSTGRES_DATABASE" \
     --health-interval 1s \
     --health-timeout 2s \
     --health-retries 45 \

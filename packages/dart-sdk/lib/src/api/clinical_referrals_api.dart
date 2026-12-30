@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/clinical_referral_controller_issue201_response.dart';
 import 'package:brightpath_api/src/model/issue_clinical_referral_dto.dart';
 import 'package:brightpath_api/src/model/update_clinical_referral_dto.dart';
 
@@ -31,9 +32,10 @@ class ClinicalReferralsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ClinicalReferralControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> clinicalReferralControllerIssue({
+  Future<Response<ClinicalReferralControllerIssue201Response>>
+      clinicalReferralControllerIssue({
     required IssueClinicalReferralDto issueClinicalReferralDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -45,10 +47,16 @@ class ClinicalReferralsApi {
     final _path = r'/api/v1/clinical/referrals';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -60,13 +68,14 @@ class ClinicalReferralsApi {
 
     try {
       const _type = FullType(IssueClinicalReferralDto);
-      _bodyData = _serializers.serialize(
-        issueClinicalReferralDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(issueClinicalReferralDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -82,7 +91,37 @@ class ClinicalReferralsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ClinicalReferralControllerIssue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(ClinicalReferralControllerIssue201Response),
+            ) as ClinicalReferralControllerIssue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ClinicalReferralControllerIssue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Update a clinical referral (appends the next version)
@@ -98,9 +137,10 @@ class ClinicalReferralsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ClinicalReferralControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> clinicalReferralControllerUpdate({
+  Future<Response<ClinicalReferralControllerIssue201Response>>
+      clinicalReferralControllerUpdate({
     required String referralId,
     required UpdateClinicalReferralDto updateClinicalReferralDto,
     CancelToken? cancelToken,
@@ -111,21 +151,21 @@ class ClinicalReferralsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/clinical/referrals/{referral_id}'.replaceAll(
-      '{'
-      r'referral_id'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        referralId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'referral_id' '}',
+        encodeQueryParameter(_serializers, referralId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -137,13 +177,14 @@ class ClinicalReferralsApi {
 
     try {
       const _type = FullType(UpdateClinicalReferralDto);
-      _bodyData = _serializers.serialize(
-        updateClinicalReferralDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateClinicalReferralDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -159,6 +200,36 @@ class ClinicalReferralsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ClinicalReferralControllerIssue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(ClinicalReferralControllerIssue201Response),
+            ) as ClinicalReferralControllerIssue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ClinicalReferralControllerIssue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

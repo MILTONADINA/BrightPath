@@ -29,7 +29,7 @@ import { isLegacyUnverified, LEGACY_ROW_COPY, type ContributionTab } from './con
 import { ContributionStateChip } from './ContributionStateChip';
 import { ContributionInstants } from './ContributionInstants';
 import { ContributionRowActions, type ContributionAction } from './ContributionRowActions';
-import { TARGET_SX } from './ContributionDialogShell';
+import { TARGET_SX } from './ContributionDialogShell.helpers';
 import {
   ContributionListDegraded,
   ContributionListDenied,
@@ -39,10 +39,7 @@ import {
   ContributionListOffline,
   ContributionStaleNotice,
 } from './ContributionListStates';
-
-export function contributionRowId(itemId: string): string {
-  return `contribution-row-${itemId}`;
-}
+import { contributionRowId } from './ContributionTable.helpers';
 
 function MoneyCell({ item }: { item: ContributionItem }) {
   if (isLegacyUnverified(item) || !item.finance_settlement_id) {

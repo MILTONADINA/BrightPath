@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,13 +19,25 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const programsWire = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+type ProgramRow = { id: string; name: string; level: string; duration_years: number | null };
+const programsWire = vi.hoisted(() => ({
+  error: null as Error | null,
+  refetch: vi.fn(),
+  data: [] as ProgramRow[] | undefined,
+  isLoading: false,
+  deleteProgram: vi.fn(),
+}));
 
 vi.mock('@/hooks/useAcademicData', () => ({
-  usePrograms: () => ({ data: [], isLoading: false, error: programsWire.error, refetch: programsWire.refetch }),
+  usePrograms: () => ({
+    data: programsWire.data,
+    isLoading: programsWire.isLoading,
+    error: programsWire.error,
+    refetch: programsWire.refetch,
+  }),
   useCreateProgram: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateProgram: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useDeleteProgram: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDeleteProgram: () => ({ mutateAsync: programsWire.deleteProgram, isPending: false }),
 }));
 
 vi.mock('@/hooks/useCountryPreset', () => ({
@@ -92,11 +104,17 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('ProgramsTab', () => {
-  beforeEach(() => { programsWire.error = null; });
+  beforeEach(() => {
+    programsWire.error = null;
+    programsWire.data = [];
+    programsWire.isLoading = false;
+    programsWire.deleteProgram.mockReset();
+  });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ProgramsTab />);
-    expect(container).toBeTruthy();
+  it('renders the programs card with no table when the list is empty', () => {
+    wrap(<ProgramsTab />);
+    expect(screen.getByTestId('card')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 
   it('shows Programs card title', () => {
@@ -122,26 +140,40 @@ describe('ProgramsTab', () => {
   });
 
   it('shows table when programs exist', () => {
-    vi.doMock('@/hooks/useAcademicData', () => ({
-      usePrograms: () => ({
-        data: [{ id: 'p1', name: 'Form 1', level: 'Secondary', duration_years: 4 }],
-        isLoading: false,
-      }),
-      useCreateProgram: () => ({ mutateAsync: vi.fn(), isPending: false }),
-      useUpdateProgram: () => ({ mutateAsync: vi.fn(), isPending: false }),
-      useDeleteProgram: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    }));
+    programsWire.data = [{ id: 'p1', name: 'Form 1', level: 'Secondary', duration_years: 4 }];
     wrap(<ProgramsTab />);
-    expect(screen.getByTestId('card')).toBeInTheDocument();
+    const table = screen.getByRole('table');
+    expect(table).toHaveTextContent('Form 1');
+    expect(table).toHaveTextContent('Secondary');
+    expect(table).toHaveTextContent('4');
+    expect(screen.getByRole('button', { name: 'Edit Form 1' })).toBeInTheDocument();
+    expect(screen.queryByText('No Programs')).toBeNull();
+  });
+
+  it('opens a confirmation, and deletes nothing, when Delete is clicked', () => {
+    programsWire.data = [{ id: 'p1', name: 'Form 1', level: 'Secondary', duration_years: null }];
+    wrap(<ProgramsTab />);
+    expect(screen.getByRole('table')).toHaveTextContent('N/A');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Form 1' }));
+    expect(screen.getByTestId('confirm-dialog')).toBeInTheDocument();
+    expect(programsWire.deleteProgram).not.toHaveBeenCalled();
   });
 
   it('shows loading state', () => {
-    vi.doMock('@/hooks/useAcademicData', () => ({
-      usePrograms: () => ({ data: null, isLoading: true }),
-      useCreateProgram: () => ({ mutateAsync: vi.fn(), isPending: false }),
-      useUpdateProgram: () => ({ mutateAsync: vi.fn(), isPending: false }),
-      useDeleteProgram: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    }));
+    programsWire.isLoading = true;
+    programsWire.data = undefined;
+    wrap(<ProgramsTab />);
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(screen.queryByTestId('card')).toBeNull();
+    expect(screen.queryByText('Programs unavailable')).toBeNull();
+  });
+
+  it('shows the unavailable state, not an empty list, when the school scope yields no data', () => {
+    programsWire.data = undefined;
+    wrap(<ProgramsTab />);
+    expect(screen.getByText('Programs unavailable')).toBeInTheDocument();
+    expect(screen.getByText('School scope is unavailable, so programs cannot be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText('No Programs')).toBeNull();
   });
 
   it('does not show dialog initially', () => {

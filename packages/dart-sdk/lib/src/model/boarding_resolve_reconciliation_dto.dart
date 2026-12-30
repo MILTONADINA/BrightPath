@@ -19,10 +19,8 @@ part 'boarding_resolve_reconciliation_dto.g.dart';
 @BuiltValue()
 abstract class BoardingResolveReconciliationDto
     implements
-        Built<
-          BoardingResolveReconciliationDto,
-          BoardingResolveReconciliationDtoBuilder
-        > {
+        Built<BoardingResolveReconciliationDto,
+            BoardingResolveReconciliationDtoBuilder> {
   /// Resolution from the closed set
   @BuiltValueField(wireName: r'resolution')
   BoardingResolveReconciliationDtoResolutionEnum get resolution;
@@ -42,9 +40,9 @@ abstract class BoardingResolveReconciliationDto
 
   BoardingResolveReconciliationDto._();
 
-  factory BoardingResolveReconciliationDto([
-    void updates(BoardingResolveReconciliationDtoBuilder b),
-  ]) = _$BoardingResolveReconciliationDto;
+  factory BoardingResolveReconciliationDto(
+          [void updates(BoardingResolveReconciliationDtoBuilder b)]) =
+      _$BoardingResolveReconciliationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingResolveReconciliationDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$BoardingResolveReconciliationDtoSerializer
   @override
   final Iterable<Type> types = const [
     BoardingResolveReconciliationDto,
-    _$BoardingResolveReconciliationDto,
+    _$BoardingResolveReconciliationDto
   ];
 
   @override
@@ -73,9 +71,8 @@ class _$BoardingResolveReconciliationDtoSerializer
     yield r'resolution';
     yield serializers.serialize(
       object.resolution,
-      specifiedType: const FullType(
-        BoardingResolveReconciliationDtoResolutionEnum,
-      ),
+      specifiedType:
+          const FullType(BoardingResolveReconciliationDtoResolutionEnum),
     );
     yield r'reason';
     yield serializers.serialize(
@@ -100,11 +97,9 @@ class _$BoardingResolveReconciliationDtoSerializer
     BoardingResolveReconciliationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,9 +117,8 @@ class _$BoardingResolveReconciliationDtoSerializer
         case r'resolution':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              BoardingResolveReconciliationDtoResolutionEnum,
-            ),
+            specifiedType:
+                const FullType(BoardingResolveReconciliationDtoResolutionEnum),
           ) as BoardingResolveReconciliationDtoResolutionEnum;
           result.resolution = valueDes;
           break;
@@ -182,26 +176,27 @@ class BoardingResolveReconciliationDtoResolutionEnum extends EnumClass {
   /// Resolution from the closed set
   @BuiltValueEnumConst(wireName: r'CONFIRMED_PRESENT')
   static const BoardingResolveReconciliationDtoResolutionEnum
-  CONFIRMED_PRESENT =
+      CONFIRMED_PRESENT =
       _$boardingResolveReconciliationDtoResolutionEnum_CONFIRMED_PRESENT;
 
   /// Resolution from the closed set
   @BuiltValueEnumConst(wireName: r'CONFIRMED_ELSEWHERE_BY_PROCEDURE')
   static const BoardingResolveReconciliationDtoResolutionEnum
-  CONFIRMED_ELSEWHERE_BY_PROCEDURE =
+      CONFIRMED_ELSEWHERE_BY_PROCEDURE =
       _$boardingResolveReconciliationDtoResolutionEnum_CONFIRMED_ELSEWHERE_BY_PROCEDURE;
 
   /// Resolution from the closed set
   @BuiltValueEnumConst(wireName: r'ESCALATED_TO_PHYSICAL_PROCEDURE')
   static const BoardingResolveReconciliationDtoResolutionEnum
-  ESCALATED_TO_PHYSICAL_PROCEDURE =
+      ESCALATED_TO_PHYSICAL_PROCEDURE =
       _$boardingResolveReconciliationDtoResolutionEnum_ESCALATED_TO_PHYSICAL_PROCEDURE;
 
   static Serializer<BoardingResolveReconciliationDtoResolutionEnum>
-  get serializer => _$boardingResolveReconciliationDtoResolutionEnumSerializer;
+      get serializer =>
+          _$boardingResolveReconciliationDtoResolutionEnumSerializer;
 
   const BoardingResolveReconciliationDtoResolutionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<BoardingResolveReconciliationDtoResolutionEnum> get values =>
       _$boardingResolveReconciliationDtoResolutionEnumValues;

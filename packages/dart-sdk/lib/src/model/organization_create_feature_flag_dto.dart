@@ -20,10 +20,8 @@ part 'organization_create_feature_flag_dto.g.dart';
 @BuiltValue()
 abstract class OrganizationCreateFeatureFlagDto
     implements
-        Built<
-          OrganizationCreateFeatureFlagDto,
-          OrganizationCreateFeatureFlagDtoBuilder
-        > {
+        Built<OrganizationCreateFeatureFlagDto,
+            OrganizationCreateFeatureFlagDtoBuilder> {
   /// Ignored — tenant is taken from the JWT
   @BuiltValueField(wireName: r'tenant_id')
   String? get tenantId;
@@ -46,9 +44,9 @@ abstract class OrganizationCreateFeatureFlagDto
 
   OrganizationCreateFeatureFlagDto._();
 
-  factory OrganizationCreateFeatureFlagDto([
-    void updates(OrganizationCreateFeatureFlagDtoBuilder b),
-  ]) = _$OrganizationCreateFeatureFlagDto;
+  factory OrganizationCreateFeatureFlagDto(
+          [void updates(OrganizationCreateFeatureFlagDtoBuilder b)]) =
+      _$OrganizationCreateFeatureFlagDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OrganizationCreateFeatureFlagDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$OrganizationCreateFeatureFlagDtoSerializer
   @override
   final Iterable<Type> types = const [
     OrganizationCreateFeatureFlagDto,
-    _$OrganizationCreateFeatureFlagDto,
+    _$OrganizationCreateFeatureFlagDto
   ];
 
   @override
@@ -113,11 +111,9 @@ class _$OrganizationCreateFeatureFlagDtoSerializer
     OrganizationCreateFeatureFlagDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

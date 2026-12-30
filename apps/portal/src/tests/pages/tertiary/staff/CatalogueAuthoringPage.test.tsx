@@ -28,9 +28,10 @@ vi.mock('@/lib/api/tertiary-staff', async () => {
   };
 });
 
-import CatalogueAuthoringPage, { withAuthoredDraft } from '@/pages/tertiary/staff/CatalogueAuthoringPage';
+import CatalogueAuthoringPage from '@/pages/tertiary/staff/CatalogueAuthoringPage';
+import { withAuthoredDraft } from '@/pages/tertiary/staff/CatalogueAuthoringPage.helpers';
 import { closureDiff } from '@/pages/tertiary/staff/catalogue-closure';
-import { parseLoadUnits } from '@/pages/tertiary/staff/CourseDraftForm';
+import { parseLoadUnits } from '@/pages/tertiary/staff/CourseDraftForm.helpers';
 import * as api from '@/lib/api/tertiary-staff';
 
 const ORG = '11111111-1111-4111-8111-111111111111';

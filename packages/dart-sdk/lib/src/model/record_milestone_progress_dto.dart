@@ -49,9 +49,9 @@ abstract class RecordMilestoneProgressDto
 
   RecordMilestoneProgressDto._();
 
-  factory RecordMilestoneProgressDto([
-    void updates(RecordMilestoneProgressDtoBuilder b),
-  ]) = _$RecordMilestoneProgressDto;
+  factory RecordMilestoneProgressDto(
+          [void updates(RecordMilestoneProgressDtoBuilder b)]) =
+      _$RecordMilestoneProgressDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordMilestoneProgressDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$RecordMilestoneProgressDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordMilestoneProgressDto,
-    _$RecordMilestoneProgressDto,
+    _$RecordMilestoneProgressDto
   ];
 
   @override
@@ -121,11 +121,9 @@ class _$RecordMilestoneProgressDtoSerializer
     RecordMilestoneProgressDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

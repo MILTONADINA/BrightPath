@@ -76,20 +76,28 @@ export class LmsVideoLessonsController {
   @Roles(...LMS_ASSIGNMENT_AUTHOR_ROLES)
   @LmsVideoOperation('schedule')
   @UseGuards(LmsVideoIdempotencyKeyGuard)
-  @ApiOperation({ summary: 'Schedule a live lesson (one provider room per lesson version)' })
+  @ApiOperation({
+    summary: 'Schedule a live lesson (one provider room per lesson version)',
+  })
   @ApiHeader(IDEMPOTENCY_HEADER)
   @ApiCreatedResponse({ type: LmsVideoLessonsLessonResponseDto })
   schedule(
     @Body() dto: LmsVideoLessonsScheduleDto,
     @Req() req: RoleScopedRequest,
   ): Promise<LmsVideoLessonsLessonResponseDto> {
-    return this.service.schedule(lmsVideoActor(req), readIdempotencyKey(req) as string, dto);
+    return this.service.schedule(
+      lmsVideoActor(req),
+      readIdempotencyKey(req) as string,
+      dto,
+    );
   }
 
   @Get()
   @Roles(...LMS_ASSIGNMENT_AUTHOR_ROLES)
   @LmsVideoOperation('schedule')
-  @ApiOperation({ summary: 'List lessons the caller currently teaches (keyset, max 100)' })
+  @ApiOperation({
+    summary: 'List lessons the caller currently teaches (keyset, max 100)',
+  })
   @ApiOkResponse({ type: LmsVideoLessonsPageResponseDto })
   list(
     @Query() query: LmsVideoLessonsListQueryDto,
@@ -105,7 +113,9 @@ export class LmsVideoLessonsController {
   @Roles(...LMS_ASSIGNMENT_AUTHOR_ROLES, UserRole.STUDENT)
   @LmsVideoOperation('join')
   @UseGuards(LmsVideoIdempotencyKeyGuard)
-  @ApiOperation({ summary: 'Obtain a personal, short-lived, single-use join handoff' })
+  @ApiOperation({
+    summary: 'Obtain a personal, short-lived, single-use join handoff',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiHeader(IDEMPOTENCY_HEADER)
   @ApiCreatedResponse({ type: LmsVideoLessonsJoinHandoffResponseDto })

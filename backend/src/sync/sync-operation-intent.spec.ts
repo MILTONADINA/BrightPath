@@ -8,6 +8,10 @@ import { SyncOperationService } from './sync-operation.service';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';
@@ -59,6 +63,8 @@ function storedIntent(overrides: Record<string, unknown> = {}) {
 describe('SyncOperationService intent dispatch (FR-011 intent_id-keyed)', () => {
   let service: SyncOperationService;
   const mockUpsert = { upsert: jest.fn() };
+  // The runner's write, after its authorization point (sync-target-admitted).
+  const mockWrite = jest.fn();
   const mockHelper = { softDeleteSafe: jest.fn() };
   const mockAuthz = { assertCanDelete: jest.fn() };
   const mockIntents = {
@@ -80,7 +86,10 @@ describe('SyncOperationService intent dispatch (FR-011 intent_id-keyed)', () => 
       mockHelper as unknown as SyncHelperService,
       mockUpsert as unknown as SyncUpsertService,
       mockAuthz as unknown as SyncDeleteAuthzService,
-      withOperationDefaults(mockPrisma),
+      withOperationDefaults({
+        ...captureGrantStore(ANY_TEACHER_CAPTURE),
+        ...mockPrisma,
+      }),
     );
   });
 
@@ -201,12 +210,18 @@ describe('SyncOperationService intent dispatch (FR-011 intent_id-keyed)', () => 
 
   it('FR-011: losing the claim race to a concurrent request refuses rather than double-applying', async () => {
     mockIntents.createMany.mockResolvedValue({ count: 0 });
+    // The claim runs at the runner's authorization point, before its write.
+    mockUpsert.upsert.mockImplementation(async (...args: unknown[]) => {
+      await (args[6] as () => Promise<void>)();
+      mockWrite();
+      return { success: true, id: RECORD_ID };
+    });
 
     const err = await service
       .submit(operation(), 'user-1', 'tenant-1', ['teacher'])
       .catch((e: unknown) => e);
 
     expect((err as DomainException).code).toBe(ErrorCode.SYNC_INTENT_CONFLICT);
-    expect(mockUpsert.upsert).not.toHaveBeenCalled();
+    expect(mockWrite).not.toHaveBeenCalled();
   });
 });

@@ -41,9 +41,9 @@ abstract class CorrectAttendanceMarkDto
 
   CorrectAttendanceMarkDto._();
 
-  factory CorrectAttendanceMarkDto([
-    void updates(CorrectAttendanceMarkDtoBuilder b),
-  ]) = _$CorrectAttendanceMarkDto;
+  factory CorrectAttendanceMarkDto(
+          [void updates(CorrectAttendanceMarkDtoBuilder b)]) =
+      _$CorrectAttendanceMarkDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CorrectAttendanceMarkDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$CorrectAttendanceMarkDtoSerializer
   @override
   final Iterable<Type> types = const [
     CorrectAttendanceMarkDto,
-    _$CorrectAttendanceMarkDto,
+    _$CorrectAttendanceMarkDto
   ];
 
   @override
@@ -102,11 +102,9 @@ class _$CorrectAttendanceMarkDtoSerializer
     CorrectAttendanceMarkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

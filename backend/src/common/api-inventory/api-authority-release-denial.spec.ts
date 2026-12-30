@@ -9,7 +9,11 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { CacheService } from '../../cache/cache.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReleaseAdmissionGuard } from '../guards/release-admission.guard';
-import { HealthController } from '../health.controller';
+import {
+  CRON_AUTHENTICATION_HEALTH,
+  HealthController,
+} from '../health.controller';
+import { cronAuthenticationHealth } from '../cron-authentication-health.helper';
 import {
   apiAuthoritySha256,
   buildApiAuthorityInventoryReport,
@@ -48,6 +52,10 @@ describe('FR-003 inventory and the release-admission boundary agree', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [ApiAuthorityInventoryDenialController, HealthController],
       providers: [
+        {
+          provide: CRON_AUTHENTICATION_HEALTH,
+          useValue: cronAuthenticationHealth,
+        },
         { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
         { provide: PrismaService, useValue: { $queryRaw: jest.fn() } },
         { provide: CacheService, useValue: { isAvailable: () => true } },

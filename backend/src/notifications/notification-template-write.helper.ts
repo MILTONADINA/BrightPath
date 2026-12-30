@@ -1,6 +1,8 @@
 import { ConflictException } from '@nestjs/common';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 
 interface NotificationTemplateWrite {
   name: string;
@@ -25,14 +27,14 @@ export function writeNotificationTemplate(
         where: {
           tenant_id: tenantId,
           category: 'notification',
-          name: { equals: name, mode: 'insensitive' },
+          name: exactInsensitive(name),
         },
         orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
         select: { id: true },
       });
       const data = {
         subject: input.subject,
-        body: input.body,
+        body: sanitizeStoredRichContent(input.body),
         channel: [input.channel],
         category: 'notification',
         updated_at: new Date(),

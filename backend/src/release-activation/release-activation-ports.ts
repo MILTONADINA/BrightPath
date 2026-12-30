@@ -14,7 +14,9 @@ import type { ReleaseActivationState } from './release-activation-states';
  */
 
 export const RELEASE_AUTHORITY_VERIFIER = Symbol('RELEASE_AUTHORITY_VERIFIER');
-export const RELEASE_READINESS_EVALUATOR = Symbol('RELEASE_READINESS_EVALUATOR');
+export const RELEASE_READINESS_EVALUATOR = Symbol(
+  'RELEASE_READINESS_EVALUATOR',
+);
 export const RELEASE_REVALIDATION_EVALUATOR = Symbol(
   'RELEASE_REVALIDATION_EVALUATOR',
 );
@@ -56,8 +58,7 @@ export interface VerifiedReleaseAuthority {
 }
 
 export type ReleaseAuthorityVerdict =
-  | VerifiedReleaseAuthority
-  | { ok: false; reason: ReleaseAuthorityRejection };
+  VerifiedReleaseAuthority | { ok: false; reason: ReleaseAuthorityRejection };
 
 export interface ReleaseAuthorityVerifier {
   verify(request: ReleaseAuthorityRequest): Promise<ReleaseAuthorityVerdict>;
@@ -71,23 +72,17 @@ export interface ReleaseReadinessVerdict {
 }
 
 export interface ReleaseReadinessEvaluator {
-  evaluate(profileId: string, manifestDigest: string): Promise<ReleaseReadinessVerdict>;
+  evaluate(
+    profileId: string,
+    manifestDigest: string,
+  ): Promise<ReleaseReadinessVerdict>;
 }
 
 export type ReleaseRevalidationCheck =
-  | 'DEPENDENCY'
-  | 'AUTHORITY'
-  | 'CONFIGURATION'
-  | 'COMPATIBILITY'
-  | 'HEALTH';
+  'DEPENDENCY' | 'AUTHORITY' | 'CONFIGURATION' | 'COMPATIBILITY' | 'HEALTH';
 
-export const RELEASE_REVALIDATION_CHECKS: readonly ReleaseRevalidationCheck[] = [
-  'DEPENDENCY',
-  'AUTHORITY',
-  'CONFIGURATION',
-  'COMPATIBILITY',
-  'HEALTH',
-];
+export const RELEASE_REVALIDATION_CHECKS: readonly ReleaseRevalidationCheck[] =
+  ['DEPENDENCY', 'AUTHORITY', 'CONFIGURATION', 'COMPATIBILITY', 'HEALTH'];
 
 export interface ReleaseRevalidationVerdict {
   /** Checks that passed with FRESH evidence for this attempt. */
@@ -119,9 +114,7 @@ export class DenyAllReleaseReadinessEvaluator implements ReleaseReadinessEvaluat
 
 /** Default: no fresh re-enable validation evidence exists. */
 @Injectable()
-export class DenyAllReleaseRevalidationEvaluator
-  implements ReleaseRevalidationEvaluator
-{
+export class DenyAllReleaseRevalidationEvaluator implements ReleaseRevalidationEvaluator {
   revalidate(): Promise<ReleaseRevalidationVerdict> {
     return Promise.resolve({ passed: [] });
   }

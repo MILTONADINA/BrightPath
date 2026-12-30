@@ -53,11 +53,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ChangePasswordPrompt', () => {
-  it('renders ChangePasswordPrompt without crashing', () => {
-    const { container } = wrap(<ChangePasswordPrompt onPasswordChanged={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
   it('uses the atomic backend flow and releases its parent gate on success', async () => {
     authService.updatePassword.mockResolvedValue(undefined);
     profileApi.markPasswordChanged.mockResolvedValue(undefined);

@@ -29,6 +29,14 @@
  *   node scripts/check-gate-mutation-proofs.mjs
  *   node scripts/check-gate-mutation-proofs.mjs --selftest
  *   node scripts/check-gate-mutation-proofs.mjs --gate-script <path>
+ *   node scripts/check-gate-mutation-proofs.mjs --list-unproven
+ *
+ * `--list-unproven` is a read-only inventory (preflight G6.2): it prints every
+ * checker invocation with no in-gate mutation proof — no `--selftest`, no
+ * `--self-test` run and no sibling suite (`<base>.test.mjs`, `test_<name>.py`)
+ * executed by the gate script — i.e. the invocations a revert-fail/restore-pass
+ * proof must still cover. It certifies nothing and always exits 0 when the
+ * gate script parses.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
@@ -136,6 +144,56 @@ export function analyze(gateText, supportsSelftest) {
   return { findings, gateCount, invocationCount: invocations.length, mutationProofs };
 }
 
+/**
+ * Mutation-proof suites a gate may run for a checker that has no `--selftest`
+ * of its own: `<base>.test.{mjs,cjs,js}` beside it, or `test_<name>.py`.
+ */
+export function siblingSuites(script) {
+  const slash = script.lastIndexOf('/');
+  const dot = script.lastIndexOf('.');
+  const base = script.slice(0, dot);
+  const dir = script.slice(0, slash + 1);
+  const name = script.slice(slash + 1, dot);
+  return [`${base}.test.mjs`, `${base}.test.cjs`, `${base}.test.js`, `${dir}test_${name}.py`];
+}
+
+/** A command line that RUNS a test suite (not prose that names one). */
+const SUITE_RUNNER =
+  /^\s*(?:node_test_floor|python_test_floor|node\s+--test|python3?\s+(?:-B\s+)?-m\s+unittest)\b/;
+
+/**
+ * Preflight G6.2: how a checker invocation without `--selftest` is proven
+ * elsewhere in the gate battery, or null. Credited: the same script run with
+ * the hyphenated `--self-test` spelling, or a sibling suite (siblingSuites)
+ * executed by a test-runner line of the gate script. A suite named only in an
+ * `echo` or comment is not credited.
+ */
+export function otherMutationProof(gateText, invocations, invocation) {
+  if (invocations.some((item) => item.script === invocation.script && /--self-test\b/.test(item.args))) {
+    return 'runs its --self-test';
+  }
+  const runnerLines = gateText
+    .replace(/\\\n/g, ' ')
+    .split('\n')
+    .filter((line) => SUITE_RUNNER.test(line));
+  for (const suite of siblingSuites(invocation.script)) {
+    if (runnerLines.some((line) => line.includes(suite))) return `suite ${suite} runs in the gate`;
+  }
+  return null;
+}
+
+/**
+ * Invocations whose checker has no in-gate mutation proof: no `--selftest`,
+ * no `--self-test` run, and no sibling suite executed by the gate script.
+ */
+export function unprovenInvocations(gateText, supportsSelftest) {
+  const { invocations } = gateInvocations(gateText);
+  return invocations.filter(
+    (invocation) =>
+      !supportsSelftest(invocation.script) && otherMutationProof(gateText, invocations, invocation) === null,
+  );
+}
+
 function supportsSelftestInRepo(script) {
   const path = resolve(REPO_ROOT, script);
   try {
@@ -160,6 +218,27 @@ node scripts/probe-plain.mjs
 [ $? -ne 0 ] && fail=1
 hr; echo "[4] Documentation that names a checker is not an invocation."
 echo "     run: node scripts/probe-selftest.mjs --list"
+`;
+
+/** Preflight G6.2 inventory fixture: credited and uncredited proofs. */
+const INVENTORY_GATE = `#!/usr/bin/env bash
+hr; echo "[5] A checker proven by its sibling suite."
+node_test_floor 'probe suite' scripts/probe-suite.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node scripts/probe-suite.mjs
+hr; echo "[6] The hyphenated self-test spelling."
+python3 scripts/probe_hyphen.py --self-test
+python3 scripts/probe_hyphen.py status
+hr; echo "[7] A suite named only in prose proves nothing."
+echo "     proof: node --test scripts/probe-prose.test.mjs"
+node scripts/probe-prose.mjs
+hr; echo "[8] A Python sibling suite on a continuation line."
+python_test_floor 'probe py' 2 \\
+  scripts/test_probe_py.py
+python3 scripts/probe_py.py --check
+hr; echo "[9] Another checker's suite does not prove this one."
+node_test_floor 'other suite' scripts/probe-other.test.mjs 1
+node scripts/probe-unrun.mjs
 `;
 
 const PROBE_SELFTEST = `#!/usr/bin/env node
@@ -234,6 +313,21 @@ function runSelftest() {
       passed += 1;
     }
   }
+  const unproven = unprovenInvocations(SELFTEST_GATE, supports).map((item) => `${item.gate} ${item.script}`);
+  if (unproven.length !== 1 || unproven[0] !== '3 scripts/probe-plain.mjs') {
+    failures.push(`the unproven inventory is wrong: expected ["3 scripts/probe-plain.mjs"], got ${JSON.stringify(unproven)}`);
+  } else {
+    passed += 1;
+  }
+  const inventory = unprovenInvocations(INVENTORY_GATE, () => false).map((item) => `${item.gate} ${item.script}`);
+  if (JSON.stringify(inventory) !== JSON.stringify(['7 scripts/probe-prose.mjs', '9 scripts/probe-unrun.mjs'])) {
+    failures.push(
+      'the inventory credits a proof it should not, or misses one: expected ' +
+        `["7 scripts/probe-prose.mjs","9 scripts/probe-unrun.mjs"], got ${JSON.stringify(inventory)}`,
+    );
+  } else {
+    passed += 1;
+  }
   const { findings, gateCount, mutationProofs } = analyze(SELFTEST_GATE, supports);
   if (findings.length > 0 || gateCount !== 4 || mutationProofs !== 1) {
     failures.push(
@@ -250,7 +344,27 @@ function runSelftest() {
   }
   console.log(
     `PASS: INV-VERIFY-001 self-test — ${passed} cases (missing proof, proof after the plain run, masked ` +
-      'status, piped status, exempt checker, unreadable checker, documentation vs invocation) behave',
+      'status, piped status, exempt checker, unreadable checker, documentation vs invocation, ' +
+      'unproven inventory, sibling-suite and --self-test crediting) behave',
+  );
+  return 0;
+}
+
+function listUnproven(gateText) {
+  let unproven;
+  let total;
+  try {
+    unproven = unprovenInvocations(gateText, supportsSelftestInRepo);
+    total = gateInvocations(gateText).invocations.length;
+  } catch (error) {
+    console.log(`FAIL: ${error.message}`);
+    return 1;
+  }
+  for (const item of unproven) console.log(`gate [${item.gate}] ${item.script}${item.args.trimEnd()}`);
+  const scripts = new Set(unproven.map((item) => item.script)).size;
+  console.log(
+    `INVENTORY: INV-VERIFY-001 — ${unproven.length} of ${total} checker invocations (${scripts} scripts) ` +
+      'have no in-gate mutation proof (--selftest, --self-test or a sibling suite the gate runs)',
   );
   return 0;
 }
@@ -266,6 +380,7 @@ function main(argv) {
     console.log(`FAIL: cannot read ${relative(REPO_ROOT, gatePath)}: ${error.message}`);
     return 1;
   }
+  if (argv.includes('--list-unproven')) return listUnproven(gateText);
   let result;
   try {
     result = analyze(gateText, supportsSelftestInRepo);

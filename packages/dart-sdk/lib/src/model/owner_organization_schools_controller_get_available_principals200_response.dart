@@ -22,9 +22,8 @@ part 'owner_organization_schools_controller_get_available_principals200_response
 abstract class OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response
     implements
         Built<
-          OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response,
-          OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseBuilder
-        > {
+            OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response,
+            OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,36 +38,33 @@ abstract class OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Respon
 
   OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response._();
 
-  factory OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response([
-    void updates(
-      OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseBuilder
-      b,
-    ),
-  ]) = _$OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response;
+  factory OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response(
+          [void updates(
+              OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseBuilder
+                  b)]) =
+      _$OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseBuilder
-    b,
-  ) => b;
+          OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response
-  >
-  get serializer =>
-      _$OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseSerializer();
+          OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response>
+      get serializer =>
+          _$OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseSerializer();
 }
 
 class _$OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseSerializer
     implements
         PrimitiveSerializer<
-          OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response
-        > {
+            OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response> {
   @override
   final Iterable<Type> types = const [
     OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response,
-    _$OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response,
+    _$OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response
   ];
 
   @override
@@ -78,7 +74,7 @@ class _$OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseSeria
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -89,9 +85,8 @@ class _$OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseSeria
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AvailablePrincipalResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AvailablePrincipalResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -113,14 +108,12 @@ class _$OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseSeria
   Object serialize(
     Serializers serializers,
     OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -129,7 +122,7 @@ class _$OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseSeria
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -146,9 +139,8 @@ class _$OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseSeria
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AvailablePrincipalResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AvailablePrincipalResponseDto)]),
           ) as BuiltList<AvailablePrincipalResponseDto>;
           result.data.replace(valueDes);
           break;
@@ -176,7 +168,7 @@ class _$OwnerOrganizationSchoolsControllerGetAvailablePrincipals200ResponseSeria
 
   @override
   OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

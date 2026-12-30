@@ -9,6 +9,7 @@ import '../api/native_session_refresh.dart';
 import '../storage/secure_entry_read_failure.dart';
 import 'app_secure_storage.dart';
 import 'native_custody_activation.dart';
+import 'native_key_hardware.dart';
 import 'native_session_lock.dart';
 import 'native_session_sdk_bridge.dart';
 import 'refresh_only_session.dart';
@@ -39,11 +40,14 @@ class NativeSessionAuthority {
     NativeSessionRefresh? refresher,
     GoTrueClient? Function()? authClient,
     NativeSessionLock? lock,
+    NativeKeyHardwareProbe? keyHardware,
   }) : persistSessionKey = persistSessionKey ?? nativeSessionPersistKey(),
        _activation = activation ?? NativeCustodyActivation.current,
        _authClient = authClient ?? initializedNativeAuth,
        _lock = lock ?? NativeSessionLock() {
     _writer = NativeSessionEntryWriter(_storage, this.persistSessionKey);
+    final probe = keyHardware ?? PlatformKeyHardwareProbe();
+    sdkBridge = NativeSessionSdkBridge(_writer, _activation, probe);
     _refresher =
         refresher ??
         NativeSessionRefresh(
@@ -62,6 +66,7 @@ class NativeSessionAuthority {
     NativeSessionRefresh? refresher,
     GoTrueClient? Function()? authClient,
     NativeSessionLock? lock,
+    NativeKeyHardwareProbe keyHardware = FixedKeyHardwareProbe.hardwareBacked,
   }) => NativeSessionAuthority._(
     storage,
     persistSessionKey: persistSessionKey,
@@ -69,6 +74,7 @@ class NativeSessionAuthority {
     refresher: refresher,
     authClient: authClient,
     lock: lock,
+    keyHardware: keyHardware,
   );
 
   static final Expando<NativeSessionAuthority> _byStorage =
@@ -174,11 +180,8 @@ class NativeSessionAuthority {
     _accessToken = isUnusableAccessToken(token) ? null : token;
   }
 
-  /// F4 / ADR-012 4.5: sign-in ceremonies and SDK persist/remove requests.
-  late final NativeSessionSdkBridge sdkBridge = NativeSessionSdkBridge(
-    _writer,
-    _activation,
-  );
+  /// F4 / ADR-012 4.5 and D4 / O4: sign-in ceremonies and SDK persists.
+  late final NativeSessionSdkBridge sdkBridge;
 
   Future<void> retireLegacyCredentials() => _migrateOnce();
 

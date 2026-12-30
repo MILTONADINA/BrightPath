@@ -11,7 +11,8 @@ import {
 } from '@/lib/api/university/research-examination';
 import { useExaminationSubmit } from './useExaminationSubmit';
 import { LIMITS, isUuid, nonBlank } from './examination-form';
-import { ReasonListField, reasonsComplete, type ReasonEntry } from './ReasonListField';
+import { ReasonListField, type ReasonEntry } from './ReasonListField';
+import { reasonsComplete } from './ReasonListField.helpers';
 import { ExaminationFailureAlert, ExaminationPendingAuthority, ExaminationStatusChip } from './ExaminationFeedback';
 
 interface Props {

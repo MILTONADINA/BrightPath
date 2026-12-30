@@ -16,10 +16,8 @@ part 'platform_plan_pricing_response_dto.g.dart';
 @BuiltValue()
 abstract class PlatformPlanPricingResponseDto
     implements
-        Built<
-          PlatformPlanPricingResponseDto,
-          PlatformPlanPricingResponseDtoBuilder
-        > {
+        Built<PlatformPlanPricingResponseDto,
+            PlatformPlanPricingResponseDtoBuilder> {
   /// Exact fixed-decimal money string; never a JSON number
   @BuiltValueField(wireName: r'monthly')
   String get monthly;
@@ -30,9 +28,9 @@ abstract class PlatformPlanPricingResponseDto
 
   PlatformPlanPricingResponseDto._();
 
-  factory PlatformPlanPricingResponseDto([
-    void updates(PlatformPlanPricingResponseDtoBuilder b),
-  ]) = _$PlatformPlanPricingResponseDto;
+  factory PlatformPlanPricingResponseDto(
+          [void updates(PlatformPlanPricingResponseDtoBuilder b)]) =
+      _$PlatformPlanPricingResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformPlanPricingResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$PlatformPlanPricingResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformPlanPricingResponseDto,
-    _$PlatformPlanPricingResponseDto,
+    _$PlatformPlanPricingResponseDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$PlatformPlanPricingResponseDtoSerializer
     PlatformPlanPricingResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

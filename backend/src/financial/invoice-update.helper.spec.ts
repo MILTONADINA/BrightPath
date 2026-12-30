@@ -43,14 +43,16 @@ describe('buildInvoiceUpdateData', () => {
     },
   );
 
-  it('recomputes status from the new paid total on a live invoice', async () => {
+  it('W2-06a: refuses a fabricated paid total on a live invoice', async () => {
     findFirst.mockResolvedValue({ total_amount: 1000, status: 'pending' });
-    const data = await buildInvoiceUpdateData(prisma, T, ID, {
-      amount_paid: 1000,
+    await expect(
+      buildInvoiceUpdateData(prisma, T, ID, { amount_paid: 1000 }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(findFirst.mock.results[0].value).resolves.toMatchObject({
+      total_amount: 1000,
+      status: 'pending',
     });
-    expect(String(data.amount_paid)).toBe('1000');
-    expect(String(data.balance)).toBe('0');
-    expect(data.status).toBe('paid');
+    expect(prisma).not.toHaveProperty('invoices.updateMany');
   });
 
   it('rejects a caller-authored payment-derived status even when it matches the recompute', async () => {
@@ -69,6 +71,27 @@ describe('buildInvoiceUpdateData', () => {
     expect(data.notes).toBe('n');
     expect(data.updated_at).toBeInstanceOf(Date);
     expect(data.amount_paid).toBeUndefined();
+  });
+
+  it('W2-06a: preserves notes, due date and operator-managed status without money changes', async () => {
+    findFirst.mockResolvedValue({
+      total_amount: 1000,
+      amount_paid: 0,
+      status: 'pending',
+    });
+    const data = await buildInvoiceUpdateData(prisma, T, ID, {
+      notes: 'Reminder agreed',
+      due_date: '2026-12-15',
+      status: 'overdue',
+    });
+    expect(data).toEqual({
+      notes: 'Reminder agreed',
+      due_date: new Date('2026-12-15'),
+      status: 'overdue',
+      updated_at: expect.any(Date),
+    });
+    expect(data).not.toHaveProperty('amount_paid');
+    expect(data).not.toHaveProperty('balance');
   });
 
   it.each(['draft', 'pending', 'partial', 'overdue'])(
@@ -110,43 +133,41 @@ describe('buildInvoiceUpdateData', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('still allows a legit forward move: partial → paid on further payment', async () => {
+  it('W2-06a: refuses a partial → paid collection through generic PATCH', async () => {
     findFirst.mockResolvedValue({
       total_amount: 1000,
       status: 'partial',
       amount_paid: 500,
     });
-    const data = await buildInvoiceUpdateData(prisma, T, ID, {
-      amount_paid: 1000,
-    });
-    expect(data.status).toBe('paid');
+    await expect(
+      buildInvoiceUpdateData(prisma, T, ID, { amount_paid: 1000 }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('R62: caps amount_paid at total_amount (no over-collection / inflated revenue)', async () => {
+  it('W2-06a: refuses over-collection rather than clamping a fabricated total', async () => {
     findFirst.mockResolvedValue({ total_amount: 100, status: 'pending' });
-    // A fat-finger PATCH of 5000 on a $100 invoice must clamp to 100, else
-    // amount_paid > total corrupts the ledger and overstates collected revenue.
-    const data = await buildInvoiceUpdateData(prisma, T, ID, {
-      amount_paid: 5000,
+    await expect(
+      buildInvoiceUpdateData(prisma, T, ID, { amount_paid: 5000 }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(findFirst.mock.results[0].value).resolves.toMatchObject({
+      total_amount: 100,
+      status: 'pending',
     });
-    expect(String(data.amount_paid)).toBe('100');
-    expect(String(data.balance)).toBe('0');
-    expect(data.status).toBe('paid');
+    expect(prisma).not.toHaveProperty('invoices.updateMany');
   });
 
   it('rejects a positive amount_paid when the invoice total is 0', async () => {
     findFirst.mockResolvedValue({ total_amount: 0, status: 'pending' });
     await expect(
       buildInvoiceUpdateData(prisma, T, ID, { amount_paid: 250 }),
-    ).rejects.toThrow('positive total');
+    ).rejects.toThrow('amount_paid must be recorded through payments');
   });
 
-  it('preserves a legitimate zero-total, zero-paid invoice', async () => {
+  it('W2-06a: refuses even a zero-paid PATCH on a zero-total invoice', async () => {
     findFirst.mockResolvedValue({ total_amount: 0, status: 'pending' });
-    const data = await buildInvoiceUpdateData(prisma, T, ID, {
-      amount_paid: 0,
-    });
-    expect(String(data.amount_paid)).toBe('0');
-    expect(String(data.balance)).toBe('0');
+    await expect(
+      buildInvoiceUpdateData(prisma, T, ID, { amount_paid: 0 }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma).not.toHaveProperty('invoices.updateMany');
   });
 });

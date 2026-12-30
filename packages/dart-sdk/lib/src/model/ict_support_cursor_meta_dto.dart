@@ -37,9 +37,9 @@ abstract class IctSupportCursorMetaDto
 
   IctSupportCursorMetaDto._();
 
-  factory IctSupportCursorMetaDto([
-    void updates(IctSupportCursorMetaDtoBuilder b),
-  ]) = _$IctSupportCursorMetaDto;
+  factory IctSupportCursorMetaDto(
+          [void updates(IctSupportCursorMetaDtoBuilder b)]) =
+      _$IctSupportCursorMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctSupportCursorMetaDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$IctSupportCursorMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctSupportCursorMetaDto,
-    _$IctSupportCursorMetaDto,
+    _$IctSupportCursorMetaDto
   ];
 
   @override
@@ -100,11 +100,9 @@ class _$IctSupportCursorMetaDtoSerializer
     IctSupportCursorMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

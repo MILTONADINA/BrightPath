@@ -19,10 +19,8 @@ part 'counseling_create_policy_draft_dto.g.dart';
 @BuiltValue()
 abstract class CounselingCreatePolicyDraftDto
     implements
-        Built<
-          CounselingCreatePolicyDraftDto,
-          CounselingCreatePolicyDraftDtoBuilder
-        > {
+        Built<CounselingCreatePolicyDraftDto,
+            CounselingCreatePolicyDraftDtoBuilder> {
   /// School the policy governs
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -41,9 +39,9 @@ abstract class CounselingCreatePolicyDraftDto
 
   CounselingCreatePolicyDraftDto._();
 
-  factory CounselingCreatePolicyDraftDto([
-    void updates(CounselingCreatePolicyDraftDtoBuilder b),
-  ]) = _$CounselingCreatePolicyDraftDto;
+  factory CounselingCreatePolicyDraftDto(
+          [void updates(CounselingCreatePolicyDraftDtoBuilder b)]) =
+      _$CounselingCreatePolicyDraftDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CounselingCreatePolicyDraftDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$CounselingCreatePolicyDraftDtoSerializer
   @override
   final Iterable<Type> types = const [
     CounselingCreatePolicyDraftDto,
-    _$CounselingCreatePolicyDraftDto,
+    _$CounselingCreatePolicyDraftDto
   ];
 
   @override
@@ -97,11 +95,9 @@ class _$CounselingCreatePolicyDraftDtoSerializer
     CounselingCreatePolicyDraftDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

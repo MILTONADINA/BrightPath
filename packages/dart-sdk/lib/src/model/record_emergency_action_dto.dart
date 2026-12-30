@@ -37,9 +37,9 @@ abstract class RecordEmergencyActionDto
 
   RecordEmergencyActionDto._();
 
-  factory RecordEmergencyActionDto([
-    void updates(RecordEmergencyActionDtoBuilder b),
-  ]) = _$RecordEmergencyActionDto;
+  factory RecordEmergencyActionDto(
+          [void updates(RecordEmergencyActionDtoBuilder b)]) =
+      _$RecordEmergencyActionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordEmergencyActionDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$RecordEmergencyActionDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordEmergencyActionDto,
-    _$RecordEmergencyActionDto,
+    _$RecordEmergencyActionDto
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$RecordEmergencyActionDtoSerializer
     RecordEmergencyActionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

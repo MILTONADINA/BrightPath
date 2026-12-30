@@ -4,6 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { Public } from '../auth/public.decorator';
 import { TertiaryCertificateVerificationQueryDto } from './dto/tertiary-graduation.dto';
 import { TertiaryCertificateVerificationService } from './tertiary-certificate-verification.service';
+import { TertiaryCertificateVerificationView } from './dto/tertiary-admission-response.dto';
 
 /**
  * Public-minimum certificate verification. Unauthenticated by design: it
@@ -25,6 +26,7 @@ export class TertiaryCertificateVerificationController {
     summary: 'Verify a certificate by content hash (public minimum)',
   })
   @ApiOkResponse({
+    type: TertiaryCertificateVerificationView,
     description:
       'valid | superseded | revoked | issuer_revoked | invalid | unavailable | not_found',
   })

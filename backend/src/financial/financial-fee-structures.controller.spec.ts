@@ -55,10 +55,6 @@ describe('FinancialFeeStructuresController', () => {
     organizationScope: SCHOOL_SCOPE,
   };
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('createFeeStructure', () => {
     it('should delegate to service with the tenant id (not the user sub)', async () => {
       mockFinancialService.createFeeStructure.mockResolvedValue({ id: 'fs1' });

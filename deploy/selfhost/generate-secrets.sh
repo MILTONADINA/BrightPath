@@ -4,7 +4,7 @@
 # - Refuses to overwrite an existing .env (delete it yourself to regenerate).
 # - Writes the file with mode 600 via a no-clobber hard link, so nothing is left half-written.
 # - Never prints secret values. It prints only key names it generated and keys still to fill.
-# - Needs only bash and openssl. Written for bash 3.2 (macOS /bin/bash).
+# - Needs bash, openssl and Node.js 20+. Written for bash 3.2 (macOS /bin/bash).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -15,6 +15,7 @@ die() { echo "generate-secrets: $*" >&2; exit 1; }
 
 [ -f "$SRC" ] || die "missing $SRC"
 command -v openssl >/dev/null 2>&1 || die "openssl not found"
+command -v node >/dev/null 2>&1 || die "node not found (Node.js 20+ required)"
 [ ! -e "$DST" ] || die "refusing to overwrite existing $DST (remove it yourself to regenerate)"
 
 umask 077
@@ -94,7 +95,9 @@ is_generated() {
 # JWT_SECRET must exist before the JWT keys are signed.
 JWT_SECRET_VALUE="$(generate_value JWT_SECRET)"
 
-TMP="$(mktemp "$HERE/.env.XXXXXX")"
+# Keep even the unpublished private file beside its destination, not in the repository
+# when an operator selects an external private directory. Hard-link publication stays atomic.
+TMP="$(mktemp "$(dirname "$DST")/.bp-secrets.XXXXXX")"
 trap 'rm -f "$TMP"' EXIT
 
 filled=""
@@ -118,6 +121,27 @@ while IFS= read -r line || [ -n "$line" ]; do
     printf '%s\n' "$line" >>"$TMP"
   fi
 done <"$SRC"
+
+# GoTrue v2.197.0 selects the single JWK with key_ops=sign. Only auth receives
+# the EC private key. The internal verification set also retains the legacy
+# HMAC service-key verifier; it is secret material, NOT the public JWKS endpoint.
+# Values go straight to the unpublished mode-600 file, never argv or the terminal.
+JWT_SECRET_VALUE="$JWT_SECRET_VALUE" node >>"$TMP" <<'JS'
+const { generateKeyPairSync, randomUUID } = require('node:crypto');
+const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+const kid = randomUUID();
+const meta = { kid, alg: 'ES256', use: 'sig' };
+const signing = { ...privateKey.export({ format: 'jwk' }), ...meta, key_ops: ['sign', 'verify'] };
+const verification = { ...publicKey.export({ format: 'jwk' }), ...meta, key_ops: ['verify'] };
+const legacy = {
+  kty: 'oct', alg: 'HS256', use: 'sig', key_ops: ['verify'],
+  k: Buffer.from(process.env.JWT_SECRET_VALUE).toString('base64url'),
+};
+// Single quotes preserve JSON literally in Compose's env-file parser.
+console.log(`JWT_KEYS='${JSON.stringify([signing, legacy])}'`);
+console.log(`JWT_JWKS='${JSON.stringify({ keys: [verification, legacy] })}'`);
+JS
+filled="$filled JWT_KEYS JWT_JWKS"
 
 # No-clobber publish: ln fails if a file appeared since the check above.
 ln "$TMP" "$DST" 2>/dev/null || die "refusing to overwrite existing $DST"

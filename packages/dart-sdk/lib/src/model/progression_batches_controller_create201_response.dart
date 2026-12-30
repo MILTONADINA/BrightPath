@@ -20,10 +20,8 @@ part 'progression_batches_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class ProgressionBatchesControllerCreate201Response
     implements
-        Built<
-          ProgressionBatchesControllerCreate201Response,
-          ProgressionBatchesControllerCreate201ResponseBuilder
-        > {
+        Built<ProgressionBatchesControllerCreate201Response,
+            ProgressionBatchesControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class ProgressionBatchesControllerCreate201Response
 
   ProgressionBatchesControllerCreate201Response._();
 
-  factory ProgressionBatchesControllerCreate201Response([
-    void updates(ProgressionBatchesControllerCreate201ResponseBuilder b),
-  ]) = _$ProgressionBatchesControllerCreate201Response;
+  factory ProgressionBatchesControllerCreate201Response(
+          [void updates(
+              ProgressionBatchesControllerCreate201ResponseBuilder b)]) =
+      _$ProgressionBatchesControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProgressionBatchesControllerCreate201ResponseBuilder b,
-  ) => b;
+          ProgressionBatchesControllerCreate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProgressionBatchesControllerCreate201Response>
-  get serializer => _$ProgressionBatchesControllerCreate201ResponseSerializer();
+      get serializer =>
+          _$ProgressionBatchesControllerCreate201ResponseSerializer();
 }
 
 class _$ProgressionBatchesControllerCreate201ResponseSerializer
@@ -58,7 +58,7 @@ class _$ProgressionBatchesControllerCreate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProgressionBatchesControllerCreate201Response,
-    _$ProgressionBatchesControllerCreate201Response,
+    _$ProgressionBatchesControllerCreate201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$ProgressionBatchesControllerCreate201ResponseSerializer
     ProgressionBatchesControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

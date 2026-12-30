@@ -40,13 +40,19 @@ const DIGEST = /^[a-f0-9]{64}$/;
 
 export function assertWellFormedSubject(s: UxEffectSubject): void {
   if (!s.subject_id || !s.effect_kind || !s.resource_version) {
-    throw new TypeError('Effect subject needs subject_id, effect_kind and resource_version');
+    throw new TypeError(
+      'Effect subject needs subject_id, effect_kind and resource_version',
+    );
   }
   if ((s.amount_minor === null) !== (s.currency === null)) {
-    throw new TypeError('amount_minor and currency are set together or not at all');
+    throw new TypeError(
+      'amount_minor and currency are set together or not at all',
+    );
   }
   if (s.amount_minor !== null && !MINOR_UNITS.test(s.amount_minor)) {
-    throw new TypeError('amount_minor must be an integer string in minor units');
+    throw new TypeError(
+      'amount_minor must be an integer string in minor units',
+    );
   }
   if (s.currency !== null && !isSupportedCurrencyCode(s.currency)) {
     throw new TypeError('currency must be a supported ISO 4217 code');
@@ -119,7 +125,8 @@ export function assertConfirmationFresh(check: UxConfirmationCheck): string {
 function constantTimeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
-  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  for (let i = 0; i < a.length; i += 1)
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
 
@@ -136,7 +143,10 @@ export function confirmationSemanticInput(
   operationId: string,
   confirmedEffectDigest: string,
 ): { operation_id: string; confirmed_effect_digest: string } {
-  return { operation_id: operationId, confirmed_effect_digest: confirmedEffectDigest };
+  return {
+    operation_id: operationId,
+    confirmed_effect_digest: confirmedEffectDigest,
+  };
 }
 
 /**
@@ -144,7 +154,10 @@ export function confirmationSemanticInput(
  * Unicode-normalised; no trimming or case folding, so near-misses fail. The
  * UI facet (keyboard reachability) lives in the portal; this is the verdict.
  */
-export function exactLiteralConfirmed(expected: string, typed: string): boolean {
+export function exactLiteralConfirmed(
+  expected: string,
+  typed: string,
+): boolean {
   if (typeof expected !== 'string' || expected.length === 0) return false;
   if (typeof typed !== 'string') return false;
   return expected.normalize('NFC') === typed.normalize('NFC');

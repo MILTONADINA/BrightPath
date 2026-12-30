@@ -1,0 +1,999 @@
+{
+  "job": "preflight-v1-rows-20261130",
+  "base_commit": "62479e1f99",
+  "prior_record": "docs/evidence/preflight-v1-rows-20261129.json (base eedea50da1)",
+  "counts": {
+    "MET": 2,
+    "PARTIAL": 37,
+    "NOT_MET": 15,
+    "NEEDS_STAGING": 2,
+    "NEEDS_DEVICE": 2,
+    "N/A": 0
+  },
+  "who_counts": {
+    "ENGINEERING": 38,
+    "CTO-DECISION": 5,
+    "OWNER-OR-PERSON": 11,
+    "LAUNCH-ONLY": 4
+  },
+  "rows": [
+    {
+      "id": "G0.1",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "git rev-parse HEAD and git status --short (worktree/branch/HEAD/untracked capture)",
+      "command": "git rev-parse HEAD; git status --short | wc -l",
+      "result_lines": [
+        "62479e1f994f555f4e85282035ceb56e93d2d5c9",
+        "0"
+      ],
+      "covers": "HEAD recorded; the retained content-addressed input inventory (git ls-files hash, instruction-file hashes) is still not written.",
+      "to_close": "Run `git ls-files -s | shasum -a 256` plus a hash of every AGENTS.md/CLAUDE.md/.cursorrules at the release-candidate commit and retain it in the candidate evidence packet (no candidate exists yet).",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G0.1a.log, /Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G0.1b.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G0.2",
+      "verdict": "NOT_MET",
+      "who": "CTO-DECISION",
+      "check": "Read the release profile status and the owner-decision records for host, topology and artifact",
+      "command": "sed -n 3p docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md; for f in ...; sed -n 7p docs/product/owner-decisions/$f.md",
+      "result_lines": [
+        "> **Status: DRAFT, unapproved.** This document is a proposal. It confers no",
+        "LB-28-HOSTING: | Status | OPEN; purchases are owner actions |",
+        "LB-04-FIRST-SCHOOL-TOPOLOGY: | Status | OPEN |",
+        "OWNER-ARTIFACT-001: | Status | OPEN; needed before the launch candidate |"
+      ],
+      "covers": null,
+      "to_close": "Owner decision needed: the owner records host, topology and artifact set in LB-28, LB-04 and OWNER-ARTIFACT-001, then a worker reconciles the profile to them.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G0.2.log",
+      "prior_verdict_2026_11_29": "NOT_MET"
+    },
+    {
+      "id": "G0.3",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "Gate [6] (generation, backend build, catalogue and artifact checks) and gate [15a] (backend lint:ci)",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 6; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 15a",
+      "result_lines": [
+        "[statement] not re-run: run-gate-section-v1.py is not on this host (searched ~/Projects/BrightPath-runtime/tools; no merge/ dir); the 11-29 result is history only"
+      ],
+      "covers": "Build and generation run; the migration, test and deployment commands are not all executed here (gate [17] needs Docker, no host is chosen).",
+      "to_close": "Run gates [17] (real PostgreSQL, needs the staging stack) and [28] canonical receipt; the owner host choice (G0.2) is needed before a deployment can be rehearsed.",
+      "commit": "62479e1f99",
+      "rerun_in_job": false,
+      "evidence_log": null,
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G0.4",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "git status --short on this clone at the start of the job (existing changes vs this change)",
+      "command": "git status --short | wc -l",
+      "result_lines": [
+        "0"
+      ],
+      "covers": "Start-of-job status was clean; the candidate-wide inventory is not produced.",
+      "to_close": "Retain the full candidate input inventory at the release candidate commit (see G0.1).",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G0.4.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G0.5",
+      "verdict": "PARTIAL",
+      "who": "OWNER-OR-PERSON",
+      "check": "Read the status lines of the signed and draft owner receipts",
+      "command": "sed -n 3p on ADR007_TRUST_R2_RECEIPT.md, PROFILE-R1 and PROFILE-R2",
+      "result_lines": [
+        "Status: SIGNED — TRUST-R2 ACCEPTED (design acceptance; activates nothing)",
+        "Status: SIGNED: PROFILE-R1 APPROVED (design approval of the amended profile; it enables nothing).",
+        "Status: DRAFT — NOT SIGNED"
+      ],
+      "covers": "Facts and approvals are separated and no approval is fabricated; PROFILE-R2 is unsigned and no candidate packet binds them.",
+      "to_close": "The owner signs PROFILE-R2 (the owner makes the signing commit), then a worker builds the candidate evidence packet binding approvals, risks and owner actions.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G0.5.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G1.1",
+      "verdict": "NOT_MET",
+      "who": "OWNER-OR-PERSON",
+      "check": "Read PROFILE-R2 and PROFILE-R1 receipt lines on the amended-profile digest",
+      "command": "sed -n 3p PROFILE-R2; sed -n 36p PROFILE-R1 | cut -c1-200",
+      "result_lines": [
+        "Status: DRAFT — NOT SIGNED",
+        "| Digest of the **amended** profile (the thing actually approved) | **To be bound**: no tool exists that produces it until the governed rebind lands. Owner re-computes with `shasum -a 256` on the rebo"
+      ],
+      "covers": null,
+      "to_close": "Owner decision needed: the owner signs PROFILE-R2 over the rebound profile and an independent reviewer returns a semantic review receipt of the outcome/AC packet.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G1.1.log",
+      "prior_verdict_2026_11_29": "NOT_MET"
+    },
+    {
+      "id": "G1.2",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "python3 docs/product/release-profiles/k14-tools/reconcile.py --check (register/matrix consistency)",
+      "command": "python3 docs/product/release-profiles/k14-tools/reconcile.py --check",
+      "result_lines": [
+        "CHECK OK"
+      ],
+      "covers": "The check proves the reconciliation document matches its sources; it does not show every requirement/AC is independently atomic with no family release switch.",
+      "to_close": "Build an approved atomic requirement/AC register with per-AC activation/evidence mappings from the reconciled matrix and have the owner sign it.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G1.2.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G1.3",
+      "verdict": "NOT_MET",
+      "who": "OWNER-OR-PERSON",
+      "check": "reconcile.py --check, then count of PENDING cells in FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md",
+      "command": "reconcile.py --check; grep -n 'Reconciled PENDING' FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md",
+      "result_lines": [
+        "CHECK OK",
+        "21:Register PENDING cells in subject: 346. AGREE: 220. DISAGREE: 78. K14 only (first record did not propose): 48. Reconciled APPLIES (agreed): 194. Reconciled N/A, receipt not issued (agreed): 26. Reconciled PENDING: 126."
+      ],
+      "covers": null,
+      "to_close": "Owner decision needed: the owner dispositions the 126 PENDING cells (APPLIES or N/A with a signed receipt) so a re-run reports zero PENDING.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G1.3.log",
+      "prior_verdict_2026_11_29": "NOT_MET"
+    },
+    {
+      "id": "G1.4",
+      "verdict": "NOT_MET",
+      "who": "ENGINEERING",
+      "check": "Gate [41] (spec-driven development; attempted) and the BLUEPRINT_RECONCILIATION.md status block",
+      "command": "sed -n 5p / sed -n 8p docs/architecture/BLUEPRINT_RECONCILIATION.md",
+      "result_lines": [
+        "> **Structural state: COMPLETE. Canonical admission: NOT ADMITTED.**",
+        "> genuine graph-owned capture, not its receipt, calibrated matrix approval,",
+        "[statement] gate [41] not re-run: 11-29 run did not finish in 31 minutes on a loaded host; no verdict"
+      ],
+      "covers": "Gate [41] could not be completed on this host; the admission line is read directly.",
+      "to_close": "An independent reviewer produces the semantic review receipt for the Blueprint reconciliation (independent_review is null); re-run gate [41] on a quiet host afterwards.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G1.4.log",
+      "prior_verdict_2026_11_29": "NOT_MET",
+      "who_note": "CTO correction 2026-11-30: independent reviewer receipt, arranged by engineering"
+    },
+    {
+      "id": "G1.5",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "python3 docs/release/g1_5_stale_examples_check.py (fixed pattern list)",
+      "command": "python3 docs/release/g1_5_stale_examples_check.py",
+      "result_lines": [
+        "G1.5 unmarked stale examples: 0"
+      ],
+      "covers": "The check is a fixed pattern list; it does not prove exhaustiveness and section C host contradictions remain.",
+      "to_close": "Owner decision on host (G0.2), then a worker reconciles the Vercel statements in the checklist, AGENTS.md and CLAUDE.md and extends the pattern list.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G1.5.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G1.6",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "Read PROFILE-R2 status and the erratum row for BLUEPRINT_RECONCILIATION.json",
+      "command": "sed -n 3p PROFILE-R2; sed -n 18p profile-r1/ERRATA-2026-11-25.md",
+      "result_lines": [
+        "Status: DRAFT — NOT SIGNED",
+        "| `docs/architecture/BLUEPRINT_RECONCILIATION.json` | `af1b87eb…` | `ed38510d…` | 2026-11-08, last 2026-11-21 (e828c60083) | **Not reviewed** |"
+      ],
+      "covers": "Vocabulary exists in PROFILE-R1 (signed) but R2 is unsigned and no separation-of-duty scenario suite exists.",
+      "to_close": "Write and run an authoritative separation-of-duty scenario suite (issuer cannot also approve) and have the owner sign PROFILE-R2 with the current vocabulary.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G1.6.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G1.7",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "Read the PROFILE-R1 C8 delta review verdict and the erratum row",
+      "command": "grep -n DELTA_VERDICT docs/audit/PROFILE_R1_C8_DELTA_REVIEW_20261125.md | head -2",
+      "result_lines": [
+        "873:DELTA_VERDICT: NO_VERDICT_AFFECTED"
+      ],
+      "covers": "The erratum row still says Not reviewed for the BLUEPRINT_RECONCILIATION.json delta.",
+      "to_close": "An independent reviewer reviews the BLUEPRINT_RECONCILIATION.json delta (erratum row says Not reviewed) and records it before candidate acceptance.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G1.7.log",
+      "prior_verdict_2026_11_29": "PARTIAL",
+      "who_note": "CTO correction 2026-11-30: independent reviewer receipt, arranged by engineering"
+    },
+    {
+      "id": "G2.1",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "Gate [6] section (operation-catalogue tests, check-release-catalogue selftest and real check) plus node --test scripts/operation-catalogue.test.mjs",
+      "command": "node --test scripts/operation-catalogue.test.mjs; node scripts/check-release-catalogue.mjs --selftest; node scripts/check-release-catalogue.mjs",
+      "result_lines": [
+        "ℹ tests 23",
+        "ℹ pass 23",
+        "ℹ fail 0",
+        "release-catalogue selftest: PASS (10 cases)",
+        "release-catalogue: entries=102 failures=0 catalogue_unmapped_binding_total=3124 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)"
+      ],
+      "covers": "Gate [6] itself not re-run (runner absent). Unmapped routes are still reported, not failed.",
+      "to_close": "Raise the checker to fail on UNMAPPED routes and classify the 67 unclassified operations and 24 uncatalogued list A rows, then have the graph reviewed (INV-AUTHZ-028 keeps Gate 2 unclaimed).",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G2.1a.log, /Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G2.1b.log, /Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G2.1c.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G2.2",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "Gate [6] section (runs after `nest build`; includes verify-build-catalogue via npm run build, operation-catalogue.test.mjs, release-artifact-build.test.mjs)",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 6",
+      "result_lines": [
+        "[statement] not re-run: run-gate-section-v1.py is not on this host (searched ~/Projects/BrightPath-runtime/tools; no merge/ dir); the 11-29 result is history only"
+      ],
+      "covers": "The gate proves the build and the catalogue checks pass on this commit; no candidate-bound digest receipt is produced.",
+      "to_close": "Retain the exact production build output plus catalogue digest (dist/operation-catalogue.build.json) as a receipt bound to the candidate commit and add the removed/duplicate/orphan mutation failures to the gate-66 proof set.",
+      "commit": "62479e1f99",
+      "rerun_in_job": false,
+      "evidence_log": null,
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G2.3",
+      "verdict": "PARTIAL",
+      "who": "OWNER-OR-PERSON",
+      "check": "shasum of ADR-007 against the signed TRUST-R4 receipt; ADR status line",
+      "command": "shasum -a 256 ADR-007...; grep; sed -n 3p ADR-007...",
+      "result_lines": [
+        "004d69fb2fc01521e5abf1f35a575a68c4402debf1e877e936eea6e57f2f3d77  docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md",
+        "- **Status:** Proposed. This is an implementation contract, not evidence that"
+      ],
+      "covers": "Today's ADR bytes equal the TRUST-R4 receipt (the TRUST-R2 receipt hash 0bebb15a90fb... is superseded by R4), but the ADR header still says Proposed and the custody ceremonies are owner acts not yet performed.",
+      "to_close": "The owner performs the root/online key custody, promotion and revocation ceremonies and signs the status change of ADR-007; a worker then re-runs the hash comparison.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G2.3a.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G2.4",
+      "verdict": "NOT_MET",
+      "who": "OWNER-OR-PERSON",
+      "check": "Read ADR-007 status, PROFILE-R2 status; search for a signed candidate manifest",
+      "command": "sed -n 3p ADR-007...; sed -n 3p PROFILE-R2...",
+      "result_lines": [
+        "- **Status:** Proposed. This is an implementation contract, not evidence that",
+        "Status: DRAFT — NOT SIGNED"
+      ],
+      "covers": null,
+      "to_close": "Owner acts (sign PROFILE-R2, key custody) then a worker builds the candidate manifest plus negative binding/compatibility tests.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G2.4.log",
+      "prior_verdict_2026_11_29": "NOT_MET"
+    },
+    {
+      "id": "G2.5",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "jest: public-surface-allowlist, public-surface-effects and public-surface-token-bound G25 specs",
+      "command": "cd backend && npx jest --maxWorkers=3 <3 G25 specs>",
+      "result_lines": [
+        "Test Suites: 3 passed, 3 total",
+        "Tests:       29 passed, 29 total"
+      ],
+      "covers": "The pin is the observed surface, not an approved one, and the no-tenant-effect property is not proven for every public route.",
+      "to_close": "Add no-tenant-effect proofs for the remaining public routes (identity ceremonies, token-bound acceptances, machine callbacks) and an approved public/pre-auth enumeration to compare against.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G2.5.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G2.6",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "jest: v1-effect-fence.G2-6.spec.ts",
+      "command": "cd backend && npx jest --maxWorkers=3 src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts",
+      "result_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       14 passed, 14 total"
+      ],
+      "covers": "Fences are proven with in-memory fakes; concurrent real-PostgreSQL behaviour and the separate least-privilege reconciliation path are not proven.",
+      "to_close": "Run the fences against real concurrent multi-instance PostgreSQL and add the reconciliation-readability proof for committed outcomes under restriction.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G2.6.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G3.1",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "vitest identity-accept.public-route.test.tsx; grep persistSession in the generated Supabase client",
+      "command": "cd apps/portal && npx vitest run --maxWorkers=3 src/routes/__tests__/identity-accept.public-route.test.tsx; grep -n persistSession apps/portal/src/integrations/supabase/client.ts",
+      "result_lines": [
+        "Tests  10 passed (10)",
+        "90:      persistSession: true,"
+      ],
+      "covers": "Browser session persistence is still on (persistSession: true). Needs a running staging artifact.",
+      "to_close": "Run production-mode portal sign-in/refresh/logout/MFA plus cookie/CSRF/mixed-credential negatives against a running artifact (needs the staging stack) and remove browser token persistence.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G3.1a.log, /Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G3.1b.log",
+      "prior_verdict_2026_11_29": "PARTIAL",
+      "who_note": "CTO correction 2026-11-30: needs the local staging stack, not the deployed site"
+    },
+    {
+      "id": "G3.2",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "jest: G3.2.secret-authority-census.spec.ts",
+      "command": "cd backend && npx jest --maxWorkers=3 src/auth-ceremonies/G3.2.secret-authority-census.spec.ts",
+      "result_lines": [
+        "Tests:       10 passed, 10 total"
+      ],
+      "covers": "The census proves BrightPath code holds no secret authority; provider-ceremony rehearsals are not run.",
+      "to_close": "Retain enrolled-factor rehearsal receipts against the provider on the staging stack.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G3.2.log",
+      "prior_verdict_2026_11_29": "PARTIAL",
+      "who_note": "CTO correction 2026-11-30: needs the local staging stack"
+    },
+    {
+      "id": "G3.3",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "jest: G3.3.catalogue-scope-census.spec.ts",
+      "command": "cd backend && npx jest --maxWorkers=3 src/common/tenancy/G3.3.catalogue-scope-census.spec.ts",
+      "result_lines": [
+        "Tests:       10 passed, 10 total"
+      ],
+      "covers": "The census covers catalogued scope declarations; it does not cover every enabled operation or revocation between requests.",
+      "to_close": "Add per-operation positive/negative and revocation-between-requests scenarios for every enabled operation and produce the gate [28] canonical receipt.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G3.3.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G3.4",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "Gates [88] (write grants), [91] (tenant evidence on Prisma calls), [89] (guard admits legitimate path); gate [8] attempted",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 88; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 91; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 89; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 8",
+      "result_lines": [
+        "[statement] not re-run: run-gate-section-v1.py is not on this host (searched ~/Projects/BrightPath-runtime/tools; no merge/ dir); the 11-29 result is history only (gates 88, 91, 89, 8)"
+      ],
+      "covers": "Static gates pass; no real PostgreSQL non-bypass-role RLS run exists and gate [8] failed on timeouts caused by host load, not on a finding.",
+      "to_close": "Produce the query-class census and a real-PostgreSQL non-bypass-role RLS run with two-tenant sibling negatives; re-run gate [8] on a quiet host (121 Semgrep timeouts here).",
+      "commit": "62479e1f99",
+      "rerun_in_job": false,
+      "evidence_log": null,
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G3.5",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "jest: app-throttler-shared-nat.spec.ts",
+      "command": "cd backend && npx jest --maxWorkers=3 src/common/guards/app-throttler-shared-nat.spec.ts",
+      "result_lines": [
+        "Tests:       7 passed, 7 total"
+      ],
+      "covers": "Only the generic tier is proven shared-NAT safe; ceremony routes and the pre-gate guard still key per address.",
+      "to_close": "Make the anonymous ceremony routes and ReleasePreGateThrottlerGuard shared-NAT safe (principal or IPv6 /64 keying), then run the stores on concurrent real PostgreSQL.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G3.5.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G3.6",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "jest G3.6.release-route-validation-census.spec.ts; node scripts/check-endpoint-dto-binding.mjs; gate [42]",
+      "command": "jest G3.6 spec; node scripts/check-endpoint-dto-binding.mjs",
+      "result_lines": [
+        "Tests:       7 passed, 7 total",
+        "OK: 0 unvalidated binding(s) (baseline 0)"
+      ],
+      "covers": "Validation is proven for catalogued routes; the sanitizer review and the 24 uncatalogued list A rows are open.",
+      "to_close": "Replace the two hand-rolled sanitizers with a reviewed one (or record a review receipt and parser-differential tests) and decide V1 rich-text applicability.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G3.6a.log, /Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G3.6b.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G3.7",
+      "verdict": "NEEDS_STAGING",
+      "who": "LAUNCH-ONLY",
+      "check": "Real response-header capture on the selected host; local part: gate [29] (CSP singular and profile-driven)",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 29",
+      "result_lines": [
+        "not re-run: gate [29] runner absent; real ingress headers need a deployed host"
+      ],
+      "covers": "Local CSP gate only; the row needs real ingress headers, which need a deployed host.",
+      "to_close": "After the owner selects the host, run `curl -sSI https://<portal-host>/ https://<portal-host>/api/health` and compare Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options and Referrer-Policy with apps/portal and backend header configuration; record the captures.",
+      "commit": "62479e1f99",
+      "rerun_in_job": false,
+      "evidence_log": null,
+      "prior_verdict_2026_11_29": "NEEDS_STAGING"
+    },
+    {
+      "id": "G3.8",
+      "verdict": "NEEDS_STAGING",
+      "who": "LAUNCH-ONLY",
+      "check": "Invalid-certificate and hostname rejection on the selected deployment",
+      "command": "n/a (no deployment); command for the CTO below",
+      "result_lines": [
+        "not run: needs a deployed host"
+      ],
+      "covers": "Needs a deployed host.",
+      "to_close": "After the host is selected run `openssl s_client -connect <host>:443 -servername <host> -verify_return_error </dev/null` against a host with a wrong-name and an expired certificate (badssl.com equivalents on the staging domain) and `curl --fail https://<wrong-host>/` from the portal build, and record that each is refused.",
+      "commit": "62479e1f99",
+      "rerun_in_job": false,
+      "evidence_log": null,
+      "prior_verdict_2026_11_29": "NEEDS_STAGING"
+    },
+    {
+      "id": "G3.9",
+      "verdict": "NOT_MET",
+      "who": "OWNER-OR-PERSON",
+      "check": "Read the launch packet on counsel and the owner decision on legal timing",
+      "command": "grep -n 'Longest lead time' docs/ops/LAUNCH_PACKET.md | cut -c1-200",
+      "result_lines": [
+        "55:| **Longest lead time** | **Local counsel, and the legal company counsel works for.** No published duration; both are paced by outside parties, and no real school data may be entered until counsel"
+      ],
+      "covers": null,
+      "to_close": "Owner and counsel: obtain the counsel-approved data-class/legal matrix, notices, retention/hold rules and provider agreements; a worker then wires them into the profile.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G3.9.log",
+      "prior_verdict_2026_11_29": "NOT_MET"
+    },
+    {
+      "id": "G4.1",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "Gate [27] (mobile and legacy Dart SDK freshness) and gate [26] (OpenAPI equals a fresh export)",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 27; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 26",
+      "result_lines": [
+        "[statement] not re-run: run-gate-section-v1.py is not on this host (searched ~/Projects/BrightPath-runtime/tools; no merge/ dir); the 11-29 result is history only (gates 27, 26)"
+      ],
+      "covers": "Dart freshness and OpenAPI freshness are checked; the TypeScript client is not OpenAPI-generated and the DEBT ledger remains.",
+      "to_close": "Add an OpenAPI-generated TypeScript client check and burn down the 297-entry DEBT ledger in controller-dto-swagger-coverage.exceptions.json.",
+      "commit": "62479e1f99",
+      "rerun_in_job": false,
+      "evidence_log": null,
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G4.2",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "jest: g42-finance-list-semantics.spec.ts; gates [5], [5a]",
+      "command": "cd backend && npx jest --maxWorkers=3 src/finance-collection/g42-finance-list-semantics.spec.ts",
+      "result_lines": [
+        "Tests:       29 passed, 29 total"
+      ],
+      "covers": "Gates [5] and [5a] not re-run. The jest count is now 29 (11-29: 18).",
+      "to_close": "Bind cursors to endpoint/filter/scope as API_DESIGN_SPEC requires and extend the semantics spec to the other V1 lists (audit search, grants, invitations, attendance, grade queues).",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G4.2.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G4.3",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "jest unit specs for revoke idempotency plus the PGlite repo-contract spec for the unique index",
+      "command": "jest g43 unit specs; jest -c jest.repo-contract.config.js g43 PGlite spec",
+      "result_lines": [
+        "Tests:       6 passed, 6 total",
+        "Tests:       8 passed, 8 total"
+      ],
+      "covers": "In-process PGlite proves the unique index; multi-session real PostgreSQL runs are not done.",
+      "to_close": "Run the shared Idempotency-Key interceptor and every domain intent table in multi-session real PostgreSQL and decide verbatim replay of rejected outcomes.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G4.3a.log, /Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G4.3b.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G4.4",
+      "verdict": "MET",
+      "who": "ENGINEERING",
+      "check": "Gate [17] runner for the ledger-headroom spec (needs Docker/PostgreSQL)",
+      "command": "grep -n 'PASS: ledger headroom PostgreSQL proof' ~/Projects/BrightPath-runtime/evidence/preflight-dev-20261130/gate17.log",
+      "result_lines": [
+        "16:PASS: ledger headroom PostgreSQL proof (8/8 tests, floor 8)"
+      ],
+      "covers": "Per the job rule (log line). Caveat: RUN.txt line 1 records the run as 'dev 02433d34d5', not base 62479e1f99.",
+      "to_close": "Run `bash scripts/run-r124-finance-postgres-regression.sh` on a host with Docker and a low load and record `PASS: ledger headroom PostgreSQL proof (8/8 tests, floor 8)`.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/Projects/BrightPath-runtime/evidence/preflight-dev-20261130/gate17.log",
+      "prior_verdict_2026_11_29": "NEEDS_STAGING"
+    },
+    {
+      "id": "G4.5",
+      "verdict": "PARTIAL",
+      "who": "OWNER-OR-PERSON",
+      "check": "jest g45 specs (attach-requires-usable, server-chosen-path, upload-path-census); vitest g45-upload-components-unreachable",
+      "command": "jest g45 specs; vitest g45-upload-components-unreachable",
+      "result_lines": [
+        "Tests:       34 passed, 34 total",
+        "Tests  10 passed (10)"
+      ],
+      "covers": "Server refusal and UI unreachability are proven; the exclusion is not a signed receipt and no live bucket probe ran.",
+      "to_close": "Have the owner sign the file exclusion and run live bucket/policy/public-URL probes (INV-STORAGE-003) on the staging stack.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G4.5a.log, /Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G4.5b.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G4.6",
+      "verdict": "PARTIAL",
+      "who": "OWNER-OR-PERSON",
+      "check": "jest: g46-storage-exposure-policy.spec.ts",
+      "command": "cd backend && npx jest --maxWorkers=3 src/storage/g46-storage-exposure-policy.spec.ts",
+      "result_lines": [
+        "Tests:       41 passed, 41 total"
+      ],
+      "covers": "The policy spec passes; no signed exclusion or live probe.",
+      "to_close": "Have the owner sign the exclusions and run disabled read-path probes against the staging stack; any enabled signed URL needs an explicit exposure acceptance.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G4.6.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G4.7",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "Gates [73], [62], [69] and migration scripts; replay gate [60] needs Docker",
+      "command": "node scripts/check-migration-order.mjs; node scripts/check-migration-rls.mjs",
+      "result_lines": [
+        "check-migration-order: PASS (699 migrations at HEAD, 0 added vs merge base, base newest 20261129180000)",
+        "PASS: migration RLS lint — 1456 public tables in 699 migrations, 121 control-plane exemptions, 0 baselined violations"
+      ],
+      "covers": "Gates [73], [62], [69] not re-run; replay gate [60] needs Docker.",
+      "to_close": "Run `bash scripts/check-migration-replay.sh --selftest` (gate [60]) and gate [17] on a Docker-capable host and record real-PostgreSQL evidence per migration class.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G4.7a.log, /Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G4.7b.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G5.1",
+      "verdict": "NOT_MET",
+      "who": "CTO-DECISION",
+      "check": "grep ENABLED entries in the portal release route table; read the interaction-state matrix scope",
+      "command": "grep -n ENABLED apps/portal/src/routes/release-profile-routes.ts",
+      "result_lines": [
+        "19:export type PortalRouteReleaseState = \"ABSENT\" | \"ENABLED\";",
+        "127:  if (profile[path] === \"ENABLED\") return true;"
+      ],
+      "covers": "Still no ENABLED route entry, only the type and the comparison.",
+      "to_close": "The owner enumerates enabled screens (ENABLED route entries), then a worker runs normal/adverse/recovery scenarios per screen against V1_INTERACTION_STATE_MATRIX.md.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G5.1.log",
+      "prior_verdict_2026_11_29": "NOT_MET",
+      "who_note": "CTO correction 2026-11-30: enabled screens follow from the profile ENABLED entries; CTO records them under delegation"
+    },
+    {
+      "id": "G5.2",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "vitest: g52-commit-receipt.test.tsx",
+      "command": "cd apps/portal && npx vitest run --maxWorkers=3 src/tests/pages/attendance/g52-commit-receipt.test.tsx",
+      "result_lines": [
+        "Tests  4 passed (4)"
+      ],
+      "covers": "Only attendance is covered.",
+      "to_close": "Add the same acknowledgement/lost-response/tab-loss assertions for grades and finance.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G5.2.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G5.3",
+      "verdict": "MET",
+      "who": "ENGINEERING",
+      "check": "Gate [19] (node policy test) executed; gate [21] (production PWA, Playwright, portal Vitest shards) needs a browser",
+      "command": "grep -n -E 'PASS: portal Vitest|PASS: portal production-PWA|PASS: marketing —' ~/Projects/BrightPath-runtime/evidence/preflight-dev-20261130/gate21.log",
+      "result_lines": [
+        "PASS: portal Vitest — 27841 tests across 3 isolated shards",
+        "PASS: portal production-PWA — 2 contract + 2 browser tests",
+        "PASS: marketing — 60 contract + 24 E2E tests"
+      ],
+      "covers": "Per the job rule (the three PASS lines). Same caveat as G4.4: the run is recorded against dev 02433d34d5 in RUN.txt.",
+      "to_close": "On a quiet host with a browser run `PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 21` and record the three PASS lines (portal Vitest, production-PWA, marketing).",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/Projects/BrightPath-runtime/evidence/preflight-dev-20261130/gate21.log",
+      "prior_verdict_2026_11_29": "NEEDS_STAGING"
+    },
+    {
+      "id": "G5.4",
+      "verdict": "PARTIAL",
+      "who": "LAUNCH-ONLY",
+      "check": "jest G5.4.attendance-preflight.spec.ts and G5.4 repo-contract; vitest G5.4.roster-drift",
+      "command": "jest G5.4 specs; vitest G5.4.roster-drift",
+      "result_lines": [
+        "Tests:       5 passed, 5 total",
+        "Tests:       7 passed, 7 total",
+        "Tests  1 passed (1)"
+      ],
+      "covers": "Local unit and PGlite evidence only; no production-mode journey and no signed policy.",
+      "to_close": "Obtain the school attendance policy, then measure the 50-learner portal commit on the device (Q:61) and add the version-history list endpoint proof.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G5.4a.log, /Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G5.4b.log, /Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G5.4c.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G5.5",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "jest release-operation-disabled census; vitest release-navigation / release-resource-deeplink / release-route-table G5.5",
+      "command": "jest release-operation-disabled census; vitest release-* G5.5 specs",
+      "result_lines": [
+        "Tests:       6 passed, 6 total",
+        "Tests  11 passed (11)"
+      ],
+      "covers": "Census and route-table specs pass; signed projection end to end and old-client rejection are not exercised.",
+      "to_close": "Prove the signed projection end to end and server-side/old-client rejection for revoked scope against a running artifact.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G5.5a.log, /Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G5.5b.log",
+      "prior_verdict_2026_11_29": "PARTIAL",
+      "who_note": "CTO correction 2026-11-30: needs a running local artifact"
+    },
+    {
+      "id": "G5.6",
+      "verdict": "NEEDS_DEVICE",
+      "who": "OWNER-OR-PERSON",
+      "check": "vitest jest-axe specs g56 (3 screens); manual passes need an attended run",
+      "command": "cd apps/portal && npx vitest run --maxWorkers=3 <3 g56 a11y specs>",
+      "result_lines": [
+        "Test Files  3 passed (3)",
+        "Tests  14 passed (14)"
+      ],
+      "covers": "jsdom axe only; the attended screen-reader, scaling, RTL and keyboard passes are not done.",
+      "to_close": "A person runs screen reader (VoiceOver/TalkBack), 200% scaling/reflow, RTL, reduced-motion and keyboard passes on a real device for every enabled screen after the owner enumerates them (G5.1); record per screen.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G5.6.log",
+      "prior_verdict_2026_11_29": "NEEDS_DEVICE"
+    },
+    {
+      "id": "G5.7",
+      "verdict": "NEEDS_DEVICE",
+      "who": "OWNER-OR-PERSON",
+      "check": "Measured budgets on the owner low-end Android Chrome (attended)",
+      "command": "not run: needs a physical device",
+      "result_lines": [
+        "not run: needs a physical low-end Android device"
+      ],
+      "covers": "Needs a device.",
+      "to_close": "The owner approves thresholds, then a person runs the critical journeys (sign-in, 50-learner attendance) on the owner Android device and network with `lighthouse` or Chrome tracing and records device/OS/browser/network and the measured values.",
+      "commit": "62479e1f99",
+      "rerun_in_job": false,
+      "evidence_log": null,
+      "prior_verdict_2026_11_29": "NEEDS_DEVICE"
+    },
+    {
+      "id": "G5.8",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "vitest g5-8-shared-device-purge and g5-8-sign-out-retires-legacy-sw",
+      "command": "cd apps/portal && npx vitest run --maxWorkers=3 <2 g5-8 specs>",
+      "result_lines": [
+        "Tests  10 passed (10)"
+      ],
+      "covers": "jsdom proof only; disclosure and real-browser runs are open.",
+      "to_close": "Add unsaved-input loss disclosure on every enabled journey screen and a real-browser run; the owner decides APPROVED_CUSTODY_POLICY.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G5.8.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G6.1",
+      "verdict": "NOT_MET",
+      "who": "ENGINEERING",
+      "check": "node scripts/canonical-backend-verification.mjs check; gate [28]; gate [36]",
+      "command": "node scripts/canonical-backend-verification.mjs check (exit 1)",
+      "result_lines": [
+        "FAIL: canonical backend receipt is stale: backend dependencies changed (8cf4fc453cf2 -> 9d3918ba8e40)"
+      ],
+      "covers": "Gate [28] and gate [36] not re-run. The 11-29 orphan-suite and r122 floor findings are not re-checked here.",
+      "to_close": "Fix the three gate-[36] orphan suites and the r122 wiring floor (171 !== 166), then run `node scripts/canonical-backend-verification.mjs run` on a Docker host and retain the receipt.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G6.1.log",
+      "prior_verdict_2026_11_29": "NOT_MET"
+    },
+    {
+      "id": "G6.2",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "Gate [86] (INV-VERIFY-001 mutation-proof inventory)",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 86",
+      "result_lines": [
+        "[statement] not re-run: run-gate-section-v1.py is not on this host (searched ~/Projects/BrightPath-runtime/tools; no merge/ dir); the 11-29 result is history only (gate 86)"
+      ],
+      "covers": "Proofs exist for 53 of 133 checker invocations; not every controlling check is covered.",
+      "to_close": "Add a revert-fail/restore-pass proof for every applicable controlling check (53 proofs against 133 checker invocations).",
+      "commit": "62479e1f99",
+      "rerun_in_job": false,
+      "evidence_log": null,
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G6.3",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "jest: G6.3.two-tenant-sibling-school.spec.ts",
+      "command": "cd backend && npx jest --maxWorkers=3 src/common/tenancy/G6.3.two-tenant-sibling-school.spec.ts",
+      "result_lines": [
+        "Tests:       41 passed, 41 total"
+      ],
+      "covers": "The count is now 41 (11-29: 27).",
+      "to_close": "Extend to invoice/payment service reads, attendance bulk and grade upsert writes, grant issue/accept, and the concurrency/retry/migration/old-client/recovery axes.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G6.3.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G6.4",
+      "verdict": "NOT_MET",
+      "who": "ENGINEERING",
+      "check": "Gates [11], [34b], [36]",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 11; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 34b; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 36",
+      "result_lines": [
+        "[statement] not re-run: run-gate-section-v1.py is not on this host (searched ~/Projects/BrightPath-runtime/tools; no merge/ dir); the 11-29 result is history only (gates 11, 34b, 36); 11-29 result retained as history: gate [36] named 3 orphan suites"
+      ],
+      "covers": null,
+      "to_close": "Make the three listed backend suites reach product code (import the product module under test) so gate [36] reports zero orphans.",
+      "commit": "62479e1f99",
+      "rerun_in_job": false,
+      "evidence_log": null,
+      "prior_verdict_2026_11_29": "NOT_MET"
+    },
+    {
+      "id": "G6.5",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "Gates [79] (SBOM), [80] (provenance), [77], [7], [7c], [78]",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 79; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 80; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 77; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 7; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 7c; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 78",
+      "result_lines": [
+        "[statement] not re-run: run-gate-section-v1.py is not on this host (searched ~/Projects/BrightPath-runtime/tools; no merge/ dir); the 11-29 result is history only (gates 79, 80, 77, 7, 7c, 78)"
+      ],
+      "covers": "Generation passes locally; no retained provenance or promoted-artifact digest exists.",
+      "to_close": "Retain the SBOM/provenance and promoted-artifact digests for the candidate once a host and candidate exist.",
+      "commit": "62479e1f99",
+      "rerun_in_job": false,
+      "evidence_log": null,
+      "prior_verdict_2026_11_29": "PARTIAL",
+      "who_note": "CTO correction 2026-11-30: retained at the release-candidate commit"
+    },
+    {
+      "id": "G6.6",
+      "verdict": "NOT_MET",
+      "who": "ENGINEERING",
+      "check": "Search for an independent reviewer receipt bound to a candidate diff",
+      "command": "ls docs/product/receipts",
+      "result_lines": [
+        "PROFILE-R2-FIRST_SCHOOL_PORTAL_V1-DRAFT.md"
+      ],
+      "covers": "The receipts directory holds no independent reviewer receipt bound to a candidate diff.",
+      "to_close": "After a candidate commit exists, an independent reviewer (not the author) records a receipt over the full diff and untracked/deleted inventory.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G6.6.log",
+      "prior_verdict_2026_11_29": "NOT_MET",
+      "who_note": "CTO correction 2026-11-30: independent reviewer over the candidate diff"
+    },
+    {
+      "id": "G7.1",
+      "verdict": "NOT_MET",
+      "who": "CTO-DECISION",
+      "check": "Read the hosting decision record",
+      "command": "sed -n 7p docs/product/owner-decisions/LB-28-HOSTING.md",
+      "result_lines": [
+        "| Status | OPEN; purchases are owner actions |"
+      ],
+      "covers": null,
+      "to_close": "Owner decision needed: select the host in LB-28, then a worker reconciles ADR-002 limits to it.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G7.1.log",
+      "prior_verdict_2026_11_29": "NOT_MET"
+    },
+    {
+      "id": "G7.2",
+      "verdict": "NOT_MET",
+      "who": "CTO-DECISION",
+      "check": "Read the artifact decision record",
+      "command": "sed -n 7p docs/product/owner-decisions/OWNER-ARTIFACT-001.md",
+      "result_lines": [
+        "| Status | OPEN; needed before the launch candidate |"
+      ],
+      "covers": null,
+      "to_close": "Owner decision needed: select portal/backend/migration artifact identities in OWNER-ARTIFACT-001.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G7.2.log",
+      "prior_verdict_2026_11_29": "NOT_MET"
+    },
+    {
+      "id": "G7.3",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "Gate [71] backup-restore proof and restore-drill (disposable container; Docker forbidden here)",
+      "command": "grep -n -E '^# (pass|fail) ' ~/Projects/BrightPath-runtime/evidence/preflight-dev-20261130/backup-restore.log; grep -n 'regression: 51' .../selfhost-regression.log",
+      "result_lines": [
+        "# pass 1",
+        "# fail 0",
+        "regression: 51 passed, 0 failed"
+      ],
+      "covers": "Parts 1-2 executed (backup-restore proof rc=0; selfhost regression rc=0, RUN.txt). Part 3, the real-artifact drill with BP_DRILL_RECEIPT_OUT, is open. Logs record dev 02433d34d5. Verdict moved from NEEDS_STAGING to PARTIAL per the job rule.",
+      "to_close": "On a Docker host run `bash scripts/run-selfhost-backup-restore-proof.sh deploy/selfhost/tests/backup-restore.test.mjs` and `bash deploy/selfhost/tests/regression.sh`, then a real-artifact drill with `BP_DRILL_RECEIPT_OUT` and `node scripts/evaluate-recovery-rehearsal.mjs`.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/Projects/BrightPath-runtime/evidence/preflight-dev-20261130/backup-restore.log, /Users/milto/Projects/BrightPath-runtime/evidence/preflight-dev-20261130/selfhost-regression.log",
+      "prior_verdict_2026_11_29": "NEEDS_STAGING"
+    },
+    {
+      "id": "G7.4",
+      "verdict": "NOT_MET",
+      "who": "CTO-DECISION",
+      "check": "Read the ops and telemetry decision records",
+      "command": "sed -n 7p OWNER-OPS-001.md; sed -n 7p LB-26-TELEMETRY.md",
+      "result_lines": [
+        "| Status | OPEN |",
+        "| Status | OPEN |"
+      ],
+      "covers": null,
+      "to_close": "Owner decision needed: approve SLO/RTO/RPO and on-call in OWNER-OPS-001 and LB-26, then a worker measures capacity and alert delivery.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G7.4.log",
+      "prior_verdict_2026_11_29": "NOT_MET",
+      "who_note": "CTO correction 2026-11-30: targets recorded by the CTO under delegation (OWNER-OPS-001); on-call stays the owner"
+    },
+    {
+      "id": "G7.5",
+      "verdict": "NOT_MET",
+      "who": "OWNER-OR-PERSON",
+      "check": "Read the ops decision record (rollout and abort thresholds)",
+      "command": "sed -n 7p docs/product/owner-decisions/OWNER-OPS-001.md",
+      "result_lines": [
+        "| Status | OPEN |"
+      ],
+      "covers": null,
+      "to_close": "Owner decision needed: approve a staged rollout and abort plan, then run an abort drill on the promoted deployment.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G7.4.log",
+      "prior_verdict_2026_11_29": "NOT_MET"
+    },
+    {
+      "id": "G7.6",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "Read the checklist N/A rule and the owner decision excluding native",
+      "command": "sed -n 13,15p PREFLIGHT_CHECKLIST.md; sed -n 47p OWNER_DECISIONS_2026-11-07.md",
+      "result_lines": [
+        "`PASS`, `FAIL`, `PENDING` or `N/A` for each row. A `PASS` cites",
+        "content-addressed evidence from the exact source/artifact/environment. `N/A`",
+        "requires a reason, approver and evidence; silence is `PENDING`. Local mocks,",
+        "3. **Native apps and the App Store are out of v1**, as FIRST_SCHOOL_PORTAL_V1 already stat"
+      ],
+      "covers": "Reading taken: the task allows N/A only where the checklist itself records an approved N/A; the checklist records none (the inventory records one from the owner decision at D:47), so this row is PARTIAL.",
+      "to_close": "Record the N/A in the release record with reason (native out of v1), approver (owner, OWNER-2026-11-07-A) and the evidence link, because the checklist itself records no approved N/A.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G7.6.log",
+      "prior_verdict_2026_11_29": "PARTIAL",
+      "who_note": "CTO correction 2026-11-30: engineering records the N/A with the owner decision already on file (OWNER-2026-11-07-A)"
+    },
+    {
+      "id": "G7.7",
+      "verdict": "NOT_MET",
+      "who": "LAUNCH-ONLY",
+      "check": "Read the masterpiece state known_open items",
+      "command": "python3: json.load(scripts/masterpiece/state.json)['known_open']",
+      "result_lines": [
+        "known_open [('R103-c9-1', 'FIXED_NOT_LIVE'), ('R103-c9-2', 'FIXED_NOT_LIVE')]"
+      ],
+      "covers": "Both FIXED_NOT_LIVE: the production migrations are not applied (owner action).",
+      "to_close": "Owner applies the two production migrations and a promoted deployment exists; then a worker records live journey/security/operational receipts.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": null,
+      "prior_verdict_2026_11_29": "NOT_MET"
+    },
+    {
+      "id": "G8.1",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "Count ledger states in scripts/masterpiece/state.json",
+      "command": "python3 count of scripts/masterpiece/state.json ledger status; git log --oneline 62479e1f99 | grep 'Merge pull request #84[01]'",
+      "result_lines": [
+        "ledger status {'CLOSED': 155, 'BINDING': 24, 'REFUTED': 16, 'HYPOTHESIS': 11} entries 206",
+        "e2cfad369d Merge pull request #841 from MILTONADINA/feature/batch42-ledger-academic-20261130",
+        "efb3c157d0 Merge pull request #840 from MILTONADINA/feature/batch40-verified-backlog-20261129"
+      ],
+      "covers": "PRs #840 and #841 are merged into this tree. Still unadjudicated at HEAD: 24 BINDING and 11 HYPOTHESIS (35). The ledger grew from 197 to 206 entries since 11-29, so the 14 BINDING and 25 HYPOTHESIS IDs cannot be tracked one by one from the cited file; the 13-fix count was not verified here.",
+      "to_close": "Adjudicate each of the 14 BINDING and 25 HYPOTHESIS ledger entries (fix, refute or owner-approve) and apply the two FIXED_NOT_LIVE migrations.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": null,
+      "prior_verdict_2026_11_29": "NOT_MET"
+    },
+    {
+      "id": "G8.2",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "Gate [66] ledger integrity",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 66",
+      "result_lines": [
+        "[statement] not re-run: run-gate-section-v1.py is not on this host (searched ~/Projects/BrightPath-runtime/tools; no merge/ dir); the 11-29 result is history only (gate 66)"
+      ],
+      "covers": "Ledger integrity derivation holds; no Tier A or CODE-CONVERGED receipt exists.",
+      "to_close": "Produce a fresh Tier A / CODE-CONVERGED receipt and revert proofs for the CLOSED entries without one.",
+      "commit": "62479e1f99",
+      "rerun_in_job": false,
+      "evidence_log": null,
+      "prior_verdict_2026_11_29": "PARTIAL"
+    },
+    {
+      "id": "G8.3",
+      "verdict": "PARTIAL",
+      "who": "ENGINEERING",
+      "check": "python3 -m unittest scripts/masterpiece/test_anchor_invalidation.py",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest scripts/masterpiece/test_anchor_invalidation.py",
+      "result_lines": [
+        "Ran 6 tests in 30.359s",
+        "OK"
+      ],
+      "covers": "The unit tests prove invalidation on a fixture; no candidate-level restart run exists.",
+      "to_close": "Bind the invalidation tests to the ledger/receipt lifecycle so a changed control or evidence file restarts the earliest affected phase on a real candidate.",
+      "commit": "62479e1f99",
+      "rerun_in_job": true,
+      "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G8.3.log",
+      "prior_verdict_2026_11_29": "PARTIAL"
+    }
+  ]
+}

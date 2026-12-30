@@ -1,7 +1,4 @@
-import {
-  ConflictException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { BillingBankTransfersService } from './billing-bank-transfers.service';
 import { completeReceipt } from '../finance/receipt-completion.helper';
 

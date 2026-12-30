@@ -20,10 +20,8 @@ part 'tenancy_lifecycle_create_school_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleCreateSchoolDto
     implements
-        Built<
-          TenancyLifecycleCreateSchoolDto,
-          TenancyLifecycleCreateSchoolDtoBuilder
-        > {
+        Built<TenancyLifecycleCreateSchoolDto,
+            TenancyLifecycleCreateSchoolDtoBuilder> {
   /// Group root organization id (same tenant)
   @BuiltValueField(wireName: r'group_root_id')
   String get groupRootId;
@@ -46,9 +44,9 @@ abstract class TenancyLifecycleCreateSchoolDto
 
   TenancyLifecycleCreateSchoolDto._();
 
-  factory TenancyLifecycleCreateSchoolDto([
-    void updates(TenancyLifecycleCreateSchoolDtoBuilder b),
-  ]) = _$TenancyLifecycleCreateSchoolDto;
+  factory TenancyLifecycleCreateSchoolDto(
+          [void updates(TenancyLifecycleCreateSchoolDtoBuilder b)]) =
+      _$TenancyLifecycleCreateSchoolDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleCreateSchoolDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$TenancyLifecycleCreateSchoolDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleCreateSchoolDto,
-    _$TenancyLifecycleCreateSchoolDto,
+    _$TenancyLifecycleCreateSchoolDto
   ];
 
   @override
@@ -87,17 +85,15 @@ class _$TenancyLifecycleCreateSchoolDtoSerializer
     yield r'school_type';
     yield serializers.serialize(
       object.schoolType,
-      specifiedType: const FullType(
-        TenancyLifecycleCreateSchoolDtoSchoolTypeEnum,
-      ),
+      specifiedType:
+          const FullType(TenancyLifecycleCreateSchoolDtoSchoolTypeEnum),
     );
     if (object.institutionLevel != null) {
       yield r'institution_level';
       yield serializers.serialize(
         object.institutionLevel,
-        specifiedType: const FullType(
-          TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum,
-        ),
+        specifiedType:
+            const FullType(TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum),
       );
     }
     yield r'intent_id';
@@ -113,11 +109,9 @@ class _$TenancyLifecycleCreateSchoolDtoSerializer
     TenancyLifecycleCreateSchoolDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -149,9 +143,8 @@ class _$TenancyLifecycleCreateSchoolDtoSerializer
         case r'school_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleCreateSchoolDtoSchoolTypeEnum,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleCreateSchoolDtoSchoolTypeEnum),
           ) as TenancyLifecycleCreateSchoolDtoSchoolTypeEnum;
           result.schoolType = valueDes;
           break;
@@ -159,8 +152,7 @@ class _$TenancyLifecycleCreateSchoolDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum,
-            ),
+                TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum),
           ) as TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum;
           result.institutionLevel = valueDes;
           break;
@@ -218,10 +210,11 @@ class TenancyLifecycleCreateSchoolDtoSchoolTypeEnum extends EnumClass {
       _$tenancyLifecycleCreateSchoolDtoSchoolTypeEnum_k12;
 
   static Serializer<TenancyLifecycleCreateSchoolDtoSchoolTypeEnum>
-  get serializer => _$tenancyLifecycleCreateSchoolDtoSchoolTypeEnumSerializer;
+      get serializer =>
+          _$tenancyLifecycleCreateSchoolDtoSchoolTypeEnumSerializer;
 
   const TenancyLifecycleCreateSchoolDtoSchoolTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenancyLifecycleCreateSchoolDtoSchoolTypeEnum> get values =>
       _$tenancyLifecycleCreateSchoolDtoSchoolTypeEnumValues;
@@ -243,7 +236,7 @@ class TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum extends EnumClass {
   /// Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type.
   @BuiltValueEnumConst(wireName: r'junior-secondary')
   static const TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum
-  juniorSecondary =
+      juniorSecondary =
       _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnum_juniorSecondary;
 
   /// Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type.
@@ -269,19 +262,19 @@ class TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum extends EnumClass {
   /// Institution level of the new leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from school_type.
   @BuiltValueEnumConst(wireName: r'postgraduate')
   static const TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum
-  postgraduate =
+      postgraduate =
       _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnum_postgraduate;
 
   static Serializer<TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum>
-  get serializer =>
-      _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnumSerializer;
+      get serializer =>
+          _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnumSerializer;
 
   const TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum>
-  get values => _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnumValues;
+      get values => _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnumValues;
   static TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum valueOf(
-    String name,
-  ) => _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnumValueOf(name);
+          String name) =>
+      _$tenancyLifecycleCreateSchoolDtoInstitutionLevelEnumValueOf(name);
 }

@@ -2,9 +2,11 @@ jest.mock('../assessments/assessment-ownership', () => ({
   assertCallerCanMutateAssessment: jest.fn(),
 }));
 jest.mock('../assessments/assessment-delete-guard', () => ({
-  deleteAssessmentWithoutGrades: jest.fn(async (_prisma, _id, _tenant, notFound: () => Error) => {
-    throw notFound();
-  }),
+  deleteAssessmentWithoutGrades: jest.fn(
+    async (_prisma, _id, _tenant, notFound: () => Error) => {
+      throw notFound();
+    },
+  ),
 }));
 
 import { NotFoundException } from '@nestjs/common';

@@ -185,7 +185,9 @@ export function decodeSecurityCursor(
 }
 
 /** Prisma WHERE fragment for "strictly after the cursor" in desc order. */
-export function afterSecurityCursor(cursor: { createdAt: Date; id: string } | null) {
+export function afterSecurityCursor(
+  cursor: { createdAt: Date; id: string } | null,
+) {
   if (!cursor) return {};
   return {
     OR: [

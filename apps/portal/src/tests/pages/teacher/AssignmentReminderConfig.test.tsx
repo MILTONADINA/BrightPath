@@ -14,8 +14,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const reminderArgs = vi.hoisted(() => [] as unknown[][]);
 vi.mock('@/hooks/useAssignmentReminders', () => ({
-  useAssignmentReminders: () => ({ data: [], isLoading: false, error: reminderError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useAssignmentReminders: (...args: unknown[]) => { reminderArgs.push(args); return { data: [], isLoading: false, error: reminderError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }; },
   useUpdateReminder: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   REMINDER_TYPE_LABELS: vi.fn()
 }));
@@ -67,8 +68,12 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('AssignmentReminderConfig', () => {
   it('INV-TRUTH-001: distinguishes a reminder outage from no reminders', () => { reminderError = new Error('offline'); const { getByTestId, queryByText } = wrap(<AssignmentReminderConfig />); expect(getByTestId('read-error')).toBeTruthy(); expect(queryByText('Assignment Reminders')).toBeNull(); reminderError = null; });
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssignmentReminderConfig />);
-    expect(container).toBeTruthy();
+  it('before an assignment is chosen, reads with an empty id and shows no rule counts or empty-state claim', () => {
+    const { getByTestId, queryByText } = wrap(<AssignmentReminderConfig />);
+    expect(reminderArgs[reminderArgs.length - 1]).toEqual(['']);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Assignment Reminders');
+    expect(queryByText('Reminder Rules')).toBeNull();
+    expect(queryByText('Total Rules')).toBeNull();
+    expect(queryByText('No reminder rules configured')).toBeNull();
   });
 });

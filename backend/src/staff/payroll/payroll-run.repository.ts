@@ -15,6 +15,7 @@ import {
   type PayrollDb,
 } from './payroll-run-hydrate.helper';
 import { writeRunState } from './payroll-run-persist.helper';
+import { resolvePayrollMembers } from './payroll-staff-scope.helper';
 
 /** One row of the runs list: identity, state and digests; no money, no payee data. */
 export interface PayrollRunListRow {
@@ -43,6 +44,23 @@ export class PayrollRunRepository {
     private readonly prisma: PrismaService,
     private readonly vault: PayrollPayeeVault,
   ) {}
+
+  /**
+   * Resolve database identity before any cohort digest or source comparison.
+   * A run passed as the scope is the predecessor of the version being built:
+   * its members are already frozen (D29-NOPAYEE-002, 003).
+   */
+  resolveMembers<T extends { employeeId: string }>(
+    scope: {
+      tenantId: string;
+      organizationId: string;
+      members?: readonly { employeeId: string }[];
+    },
+    members: T[],
+  ): Promise<T[]> {
+    const frozen = new Set((scope.members ?? []).map((m) => m.employeeId));
+    return resolvePayrollMembers(this.prisma, scope, members, frozen);
+  }
 
   async find(
     scope: PayrollReadScope,
@@ -109,48 +127,6 @@ export class PayrollRunRepository {
     entry: PayrollAuditEntry,
   ): Promise<void> {
     return writeAudit(this.prisma, run, actorId, [entry]);
-  }
-
-  async sealedPayees(
-    scope: PayrollReadScope,
-    runId: string,
-  ): Promise<string[]> {
-    const members = await readAllPayrollRows(
-      'payroll cohort members',
-      (take, c) =>
-        this.prisma.payroll_cohort_members.findMany({
-          where: {
-            tenant_id: scope.tenantId,
-            organization_id: { in: [...scope.organizationIds] },
-            run_id: runId,
-          },
-          orderBy: [
-            { input_ordinal: 'asc' },
-            { organization_id: 'asc' },
-            { employee_id: 'asc' },
-          ],
-          take,
-          ...payrollCursorArgs(c),
-        }),
-      payrollPkCursor([
-        'tenant_id',
-        'organization_id',
-        'run_id',
-        'employee_id',
-      ]),
-    );
-    if (members.length === 0) return [];
-    const payees = await this.prisma.payroll_payee_accounts.findMany({
-      where: {
-        tenant_id: scope.tenantId,
-        organization_id: { in: [...scope.organizationIds] },
-        id: { in: members.map((m) => m.payee_account_id) },
-      },
-      // exact bound: one account per id, ids come from the complete member set
-      take: members.length,
-    });
-    const byId = new Map(payees.map((p) => [p.id, p.encrypted_account]));
-    return members.map((m) => byId.get(m.payee_account_id) ?? '');
   }
 
   /**

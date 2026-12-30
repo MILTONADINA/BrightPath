@@ -93,9 +93,9 @@ abstract class CommMessageListItemDto
 
   CommMessageListItemDto._();
 
-  factory CommMessageListItemDto([
-    void updates(CommMessageListItemDtoBuilder b),
-  ]) = _$CommMessageListItemDto;
+  factory CommMessageListItemDto(
+          [void updates(CommMessageListItemDtoBuilder b)]) =
+      _$CommMessageListItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommMessageListItemDtoBuilder b) => b;
@@ -110,7 +110,7 @@ class _$CommMessageListItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommMessageListItemDto,
-    _$CommMessageListItemDto,
+    _$CommMessageListItemDto
   ];
 
   @override
@@ -214,9 +214,8 @@ class _$CommMessageListItemDtoSerializer
     yield r'recipients';
     yield serializers.serialize(
       object.recipients,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CommMessageRecipientDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CommMessageRecipientDto)]),
     );
     yield r'recipient_count';
     yield serializers.serialize(
@@ -231,11 +230,9 @@ class _$CommMessageListItemDtoSerializer
     CommMessageListItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -370,9 +367,8 @@ class _$CommMessageListItemDtoSerializer
         case r'recipients':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CommMessageRecipientDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CommMessageRecipientDto)]),
           ) as BuiltList<CommMessageRecipientDto>;
           result.recipients.replace(valueDes);
           break;

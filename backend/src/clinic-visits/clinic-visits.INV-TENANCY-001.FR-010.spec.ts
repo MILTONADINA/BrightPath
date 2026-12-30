@@ -58,6 +58,7 @@ describe('INV-TENANCY-001 FR-010 clinical writes and reads carry tenant and scho
         tenant_id: TENANT,
         organization_id: SCHOOL_A,
         deleted_at: null,
+        restricted_at: null,
       },
       data: { deleted_at: expect.any(Date) },
     });

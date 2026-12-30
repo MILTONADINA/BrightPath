@@ -21,10 +21,8 @@ part 'comm_dispatch_state_response_dto.g.dart';
 @BuiltValue()
 abstract class CommDispatchStateResponseDto
     implements
-        Built<
-          CommDispatchStateResponseDto,
-          CommDispatchStateResponseDtoBuilder
-        > {
+        Built<CommDispatchStateResponseDto,
+            CommDispatchStateResponseDtoBuilder> {
   @BuiltValueField(wireName: r'dispatch_ref')
   String get dispatchRef;
 
@@ -42,9 +40,9 @@ abstract class CommDispatchStateResponseDto
 
   CommDispatchStateResponseDto._();
 
-  factory CommDispatchStateResponseDto([
-    void updates(CommDispatchStateResponseDtoBuilder b),
-  ]) = _$CommDispatchStateResponseDto;
+  factory CommDispatchStateResponseDto(
+          [void updates(CommDispatchStateResponseDtoBuilder b)]) =
+      _$CommDispatchStateResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommDispatchStateResponseDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$CommDispatchStateResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommDispatchStateResponseDto,
-    _$CommDispatchStateResponseDto,
+    _$CommDispatchStateResponseDto
   ];
 
   @override
@@ -78,9 +76,8 @@ class _$CommDispatchStateResponseDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CommDispatchRecipientStateDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CommDispatchRecipientStateDto)]),
     );
     yield r'limit';
     yield serializers.serialize(
@@ -105,11 +102,9 @@ class _$CommDispatchStateResponseDtoSerializer
     CommDispatchStateResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +129,8 @@ class _$CommDispatchStateResponseDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CommDispatchRecipientStateDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CommDispatchRecipientStateDto)]),
           ) as BuiltList<CommDispatchRecipientStateDto>;
           result.items.replace(valueDes);
           break;

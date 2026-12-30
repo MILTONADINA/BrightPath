@@ -51,7 +51,7 @@ const Attendance = () => {
           { key: 'total', label: 'Records Today', value: renderStat(stats?.total || 0) },
           { key: 'present', label: 'Present', value: renderStat(stats?.present || 0), status: 'present' },
           { key: 'absent', label: 'Absent', value: renderStat(stats?.absent || 0), status: 'absent' },
-          { key: 'rate', label: 'Attendance Rate', value: renderStat(`${stats?.attendanceRate != null ? stats.attendanceRate.toFixed(1) : 0}%`) },
+          { key: 'rate', label: 'Attendance Rate', value: renderStat(stats?.attendanceRate != null ? `${stats.attendanceRate.toFixed(1)}%` : 'No data') },
         ]}
       />
       ) : (

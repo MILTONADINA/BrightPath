@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { downloadHtml } from '@/lib/exports/portal-export';
 import { useQuery } from "@tanstack/react-query";
 import { downloadDayLabel } from "@/lib/utils/download";
 import { useAuth } from "@/contexts/AuthContext";
@@ -21,9 +22,11 @@ export function useStatementGeneration() {
     error: studentsError,
     refetch: refetchStudents,
   } = useQuery({
-    queryKey: ["students-for-statements", profile?.school_id],
-    queryFn: () => fetchStudentsForStatements(profile!.school_id!),
-    enabled: !!profile?.school_id,
+    // A person admitted by grant has no school on the profile: the server then
+    // scopes the list to the schools of the grant.
+    queryKey: ["students-for-statements", profile?.school_id ?? null],
+    queryFn: () => fetchStudentsForStatements(profile?.school_id ?? undefined),
+    enabled: !!profile,
   });
 
   const {
@@ -47,7 +50,7 @@ export function useStatementGeneration() {
         },
       };
     },
-    enabled: !!selectedStudent && !!profile?.school_id,
+    enabled: !!selectedStudent && !!profile,
   });
 
   const handleGenerateStatementPDF = async () => {
@@ -66,26 +69,11 @@ export function useStatementGeneration() {
 
       const htmlContent = buildStatementHTML(student, statementData);
 
-      const blob = new Blob([htmlContent], { type: "text/html" });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `statement_${student.admission_number || student.id}_${
-        downloadDayLabel()
-      }.html`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      const printWindow = window.open(url, "_blank");
-      if (printWindow) {
-        printWindow.onload = () => {
-          printWindow.print();
-          window.URL.revokeObjectURL(url);
-        };
-      } else {
-        window.URL.revokeObjectURL(url);
-      }
+      downloadHtml(
+        htmlContent,
+        `statement_${student.admission_number || student.id}_${downloadDayLabel()}.html`,
+        true
+      );
 
       toast.success(
         "Statement generated successfully. Use browser print to save as PDF."

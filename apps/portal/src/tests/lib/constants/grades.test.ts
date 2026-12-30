@@ -27,6 +27,7 @@ describe('grades constants', () => {
     });
 
     it('every entry has value and label', () => {
+      expect(ASSESSMENT_TYPES.length).toBeGreaterThan(0);
       for (const type of ASSESSMENT_TYPES) {
         expect(typeof type.value).toBe('string');
         expect(typeof type.label).toBe('string');
@@ -74,6 +75,7 @@ describe('grades constants', () => {
     });
 
     it('all values are non-empty strings', () => {
+      expect(Object.values(ASSESSMENT_STATUS).length).toBeGreaterThan(0);
       for (const val of Object.values(ASSESSMENT_STATUS)) {
         expect(typeof val).toBe('string');
         expect(val.length).toBeGreaterThan(0);

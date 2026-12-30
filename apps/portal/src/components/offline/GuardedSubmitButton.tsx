@@ -1,6 +1,6 @@
 import { Button, type ButtonProps } from "@mui/material";
 import { OfflineSubmitGuard } from "./OfflineSubmitGuard";
-import { useOfflineFormBoundary } from "./OfflineFormBoundary";
+import { useOfflineFormBoundary } from "./OfflineFormBoundary.helpers";
 
 /**
  * Submit button guarded by the offline boundary (feature 27 FR-006, US-27.2;

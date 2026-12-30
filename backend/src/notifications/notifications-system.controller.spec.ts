@@ -24,10 +24,6 @@ describe('NotificationsSystemController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('listSystem delegates with the caller sub', async () => {
     service.listSystem.mockResolvedValue([]);
     const user = { sub: 'u-1', tenant_id: 't-1' };

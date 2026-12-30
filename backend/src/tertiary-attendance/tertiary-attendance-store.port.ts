@@ -197,7 +197,9 @@ export abstract class TertiaryAttendanceStore {
     scope: TertiaryAttendanceScope,
     actorId: string,
     query: TertiaryAttendanceSessionListQuery,
-  ): Promise<TertiaryAttendanceKeysetPage<TertiaryAttendancePublishedSessionRow>>;
+  ): Promise<
+    TertiaryAttendanceKeysetPage<TertiaryAttendancePublishedSessionRow>
+  >;
   abstract sessionHistory(
     scope: TertiaryAttendanceScope,
     sessionId: string,

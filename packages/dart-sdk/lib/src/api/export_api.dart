@@ -22,8 +22,8 @@ class ExportApi {
   /// BP-EXPORT-001: needs export.generate (deny-by-default), a stated purpose and a recipient verified for it; disabled in release 1. A result stopped at the ceiling answers 200 with X-Export-Completeness: PARTIAL and X-Export-Code: EXPORT.RESULT.PARTIAL.
   ///
   /// Parameters:
-  /// * [recipientId]
   /// * [purpose]
+  /// * [recipientId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -34,9 +34,9 @@ class ExportApi {
   /// Returns a [Future] containing a [Response] with a [ExportControllerGetStudentsJson200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ExportControllerGetStudentsJson200Response>>
-  exportControllerGetStaffJson({
-    required JsonObject recipientId,
-    required JsonObject purpose,
+      exportControllerGetStaffJson({
+    required String purpose,
+    required String recipientId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -47,10 +47,16 @@ class ExportApi {
     final _path = r'/api/v1/export/staff/json';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -58,16 +64,10 @@ class ExportApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      r'purpose':
+          encodeQueryParameter(_serializers, purpose, const FullType(String)),
       r'recipient_id': encodeQueryParameter(
-        _serializers,
-        recipientId,
-        const FullType(JsonObject),
-      ),
-      r'purpose': encodeQueryParameter(
-        _serializers,
-        purpose,
-        const FullType(JsonObject),
-      ),
+          _serializers, recipientId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -87,9 +87,8 @@ class ExportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ExportControllerGetStudentsJson200Response,
-              ),
+              specifiedType:
+                  const FullType(ExportControllerGetStudentsJson200Response),
             ) as ExportControllerGetStudentsJson200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -117,8 +116,8 @@ class ExportApi {
   /// BP-EXPORT-001: needs export.generate (deny-by-default), a stated purpose and a recipient verified for it; disabled in release 1. A result stopped at the ceiling answers 200 with X-Export-Completeness: PARTIAL and X-Export-Code: EXPORT.RESULT.PARTIAL.
   ///
   /// Parameters:
-  /// * [recipientId]
   /// * [purpose]
+  /// * [recipientId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -129,9 +128,9 @@ class ExportApi {
   /// Returns a [Future] containing a [Response] with a [ExportControllerGetStudentsJson200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ExportControllerGetStudentsJson200Response>>
-  exportControllerGetStudentsJson({
-    required JsonObject recipientId,
-    required JsonObject purpose,
+      exportControllerGetStudentsJson({
+    required String purpose,
+    required String recipientId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -142,10 +141,16 @@ class ExportApi {
     final _path = r'/api/v1/export/students/json';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -153,16 +158,10 @@ class ExportApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      r'purpose':
+          encodeQueryParameter(_serializers, purpose, const FullType(String)),
       r'recipient_id': encodeQueryParameter(
-        _serializers,
-        recipientId,
-        const FullType(JsonObject),
-      ),
-      r'purpose': encodeQueryParameter(
-        _serializers,
-        purpose,
-        const FullType(JsonObject),
-      ),
+          _serializers, recipientId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -182,9 +181,8 @@ class ExportApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ExportControllerGetStudentsJson200Response,
-              ),
+              specifiedType:
+                  const FullType(ExportControllerGetStudentsJson200Response),
             ) as ExportControllerGetStudentsJson200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -213,8 +211,8 @@ class ExportApi {
   ///
   /// Parameters:
   /// * [format]
-  /// * [recipientId]
   /// * [purpose]
+  /// * [recipientId]
   /// * [studentId]
   /// * [termId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -228,8 +226,8 @@ class ExportApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> exportGradesControllerExportGrades({
     required String format,
-    required JsonObject recipientId,
-    required JsonObject purpose,
+    required String purpose,
+    required String recipientId,
     String? studentId,
     String? termId,
     CancelToken? cancelToken,
@@ -240,21 +238,21 @@ class ExportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/export/grades/{format}'.replaceAll(
-      '{'
-      r'format'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        format,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'format' '}',
+        encodeQueryParameter(_serializers, format, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -262,28 +260,16 @@ class ExportApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      r'purpose':
+          encodeQueryParameter(_serializers, purpose, const FullType(String)),
+      r'recipient_id': encodeQueryParameter(
+          _serializers, recipientId, const FullType(String)),
       if (studentId != null)
         r'studentId': encodeQueryParameter(
-          _serializers,
-          studentId,
-          const FullType(String),
-        ),
+            _serializers, studentId, const FullType(String)),
       if (termId != null)
-        r'termId': encodeQueryParameter(
-          _serializers,
-          termId,
-          const FullType(String),
-        ),
-      r'recipient_id': encodeQueryParameter(
-        _serializers,
-        recipientId,
-        const FullType(JsonObject),
-      ),
-      r'purpose': encodeQueryParameter(
-        _serializers,
-        purpose,
-        const FullType(JsonObject),
-      ),
+        r'termId':
+            encodeQueryParameter(_serializers, termId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -303,8 +289,8 @@ class ExportApi {
   ///
   /// Parameters:
   /// * [format]
-  /// * [recipientId]
   /// * [purpose]
+  /// * [recipientId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -316,8 +302,8 @@ class ExportApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> exportStudentsControllerExportStudents({
     required String format,
-    required JsonObject recipientId,
-    required JsonObject purpose,
+    required String purpose,
+    required String recipientId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -326,21 +312,21 @@ class ExportApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/export/students/{format}'.replaceAll(
-      '{'
-      r'format'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        format,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'format' '}',
+        encodeQueryParameter(_serializers, format, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -348,16 +334,10 @@ class ExportApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      r'purpose':
+          encodeQueryParameter(_serializers, purpose, const FullType(String)),
       r'recipient_id': encodeQueryParameter(
-        _serializers,
-        recipientId,
-        const FullType(JsonObject),
-      ),
-      r'purpose': encodeQueryParameter(
-        _serializers,
-        purpose,
-        const FullType(JsonObject),
-      ),
+          _serializers, recipientId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(

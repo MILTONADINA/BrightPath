@@ -4,7 +4,7 @@
 // original spec directory so every relative path resolves unchanged.
 import { join as __join } from 'node:path';
 import { REPO as __REPO } from './repo.mjs';
-import { describe, expect, it, test } from './jest-compat.mjs';
+import { describe, expect, it } from './jest-compat.mjs';
 const __dirname = __join(__REPO, "backend/src/domain-persistence");
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';

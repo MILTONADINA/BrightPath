@@ -18,10 +18,8 @@ part 'country_profile_selection_response_dto.g.dart';
 @BuiltValue()
 abstract class CountryProfileSelectionResponseDto
     implements
-        Built<
-          CountryProfileSelectionResponseDto,
-          CountryProfileSelectionResponseDtoBuilder
-        > {
+        Built<CountryProfileSelectionResponseDto,
+            CountryProfileSelectionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'selection')
   CountryProfileSelectionDto? get selection;
 
@@ -30,9 +28,9 @@ abstract class CountryProfileSelectionResponseDto
 
   CountryProfileSelectionResponseDto._();
 
-  factory CountryProfileSelectionResponseDto([
-    void updates(CountryProfileSelectionResponseDtoBuilder b),
-  ]) = _$CountryProfileSelectionResponseDto;
+  factory CountryProfileSelectionResponseDto(
+          [void updates(CountryProfileSelectionResponseDtoBuilder b)]) =
+      _$CountryProfileSelectionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CountryProfileSelectionResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$CountryProfileSelectionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CountryProfileSelectionResponseDto,
-    _$CountryProfileSelectionResponseDto,
+    _$CountryProfileSelectionResponseDto
   ];
 
   @override
@@ -80,11 +78,9 @@ class _$CountryProfileSelectionResponseDtoSerializer
     CountryProfileSelectionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

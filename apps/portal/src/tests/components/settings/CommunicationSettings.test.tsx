@@ -58,11 +58,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CommunicationSettings', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CommunicationSettings {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Communication Settings title', () => {
     wrap(<CommunicationSettings {...defaultProps} />);
     expect(screen.getByText('Communication Settings')).toBeTruthy();

@@ -76,9 +76,9 @@ abstract class GpaProjectionResponseDto
 
   GpaProjectionResponseDto._();
 
-  factory GpaProjectionResponseDto([
-    void updates(GpaProjectionResponseDtoBuilder b),
-  ]) = _$GpaProjectionResponseDto;
+  factory GpaProjectionResponseDto(
+          [void updates(GpaProjectionResponseDtoBuilder b)]) =
+      _$GpaProjectionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GpaProjectionResponseDtoBuilder b) => b;
@@ -93,7 +93,7 @@ class _$GpaProjectionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     GpaProjectionResponseDto,
-    _$GpaProjectionResponseDto,
+    _$GpaProjectionResponseDto
   ];
 
   @override
@@ -184,11 +184,9 @@ class _$GpaProjectionResponseDtoSerializer
     GpaProjectionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

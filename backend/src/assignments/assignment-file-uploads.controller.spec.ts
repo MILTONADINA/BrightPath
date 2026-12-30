@@ -43,10 +43,6 @@ describe('AssignmentFileUploadsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates uploadAssignmentFile with sub, id and file', async () => {
     const result = await controller.uploadAssignmentFile('a1', file, req);
     expect(service.uploadAssignmentFile).toHaveBeenCalledWith(

@@ -1,36 +1,19 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
+import { describe, it, expect } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 
 import { ReportCardTemplatePreview } from '@/pages/analytics/ReportCardTemplatePreview';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('ReportCardTemplatePreview', () => {
-  it('renders ReportCardTemplatePreview without crashing', () => {
-    const { container } = wrap(<ReportCardTemplatePreview />);
-    expect(container).toBeTruthy();
+  it('shows the template title, student header fields and the sample academic performance table', () => {
+    render(<ReportCardTemplatePreview />);
+    expect(screen.getByText('Report Card Template')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'School Name' })).toBeInTheDocument();
+    expect(screen.getByText('Admission No:')).toBeInTheDocument();
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Subject', 'Score', 'Grade']);
+    const rows = within(table).getAllByRole('row');
+    expect(rows[1]).toHaveTextContent('Mathematics85A');
+    expect(rows[2]).toHaveTextContent('Science78B+');
+    expect(screen.getByText('95% (19/20 days)')).toBeInTheDocument();
   });
 });

@@ -23,10 +23,8 @@ part 'comm_outbox_enqueue_response_dto.g.dart';
 @BuiltValue()
 abstract class CommOutboxEnqueueResponseDto
     implements
-        Built<
-          CommOutboxEnqueueResponseDto,
-          CommOutboxEnqueueResponseDtoBuilder
-        > {
+        Built<CommOutboxEnqueueResponseDto,
+            CommOutboxEnqueueResponseDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -47,9 +45,9 @@ abstract class CommOutboxEnqueueResponseDto
 
   CommOutboxEnqueueResponseDto._();
 
-  factory CommOutboxEnqueueResponseDto([
-    void updates(CommOutboxEnqueueResponseDtoBuilder b),
-  ]) = _$CommOutboxEnqueueResponseDto;
+  factory CommOutboxEnqueueResponseDto(
+          [void updates(CommOutboxEnqueueResponseDtoBuilder b)]) =
+      _$CommOutboxEnqueueResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommOutboxEnqueueResponseDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$CommOutboxEnqueueResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommOutboxEnqueueResponseDto,
-    _$CommOutboxEnqueueResponseDto,
+    _$CommOutboxEnqueueResponseDto
   ];
 
   @override
@@ -113,11 +111,9 @@ class _$CommOutboxEnqueueResponseDtoSerializer
     CommOutboxEnqueueResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -170,9 +166,8 @@ class _$CommOutboxEnqueueResponseDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CommOutboxItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CommOutboxItemDto)]),
           ) as BuiltList<CommOutboxItemDto>;
           result.items.replace(valueDes);
           break;

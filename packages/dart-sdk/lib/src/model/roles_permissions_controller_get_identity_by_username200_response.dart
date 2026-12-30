@@ -20,10 +20,8 @@ part 'roles_permissions_controller_get_identity_by_username200_response.g.dart';
 @BuiltValue()
 abstract class RolesPermissionsControllerGetIdentityByUsername200Response
     implements
-        Built<
-          RolesPermissionsControllerGetIdentityByUsername200Response,
-          RolesPermissionsControllerGetIdentityByUsername200ResponseBuilder
-        > {
+        Built<RolesPermissionsControllerGetIdentityByUsername200Response,
+            RolesPermissionsControllerGetIdentityByUsername200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class RolesPermissionsControllerGetIdentityByUsername200Response
 
   RolesPermissionsControllerGetIdentityByUsername200Response._();
 
-  factory RolesPermissionsControllerGetIdentityByUsername200Response([
-    void updates(
-      RolesPermissionsControllerGetIdentityByUsername200ResponseBuilder b,
-    ),
-  ]) = _$RolesPermissionsControllerGetIdentityByUsername200Response;
+  factory RolesPermissionsControllerGetIdentityByUsername200Response(
+          [void updates(
+              RolesPermissionsControllerGetIdentityByUsername200ResponseBuilder
+                  b)]) =
+      _$RolesPermissionsControllerGetIdentityByUsername200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RolesPermissionsControllerGetIdentityByUsername200ResponseBuilder b,
-  ) => b;
+          RolesPermissionsControllerGetIdentityByUsername200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RolesPermissionsControllerGetIdentityByUsername200Response>
-  get serializer =>
-      _$RolesPermissionsControllerGetIdentityByUsername200ResponseSerializer();
+      get serializer =>
+          _$RolesPermissionsControllerGetIdentityByUsername200ResponseSerializer();
 }
 
 class _$RolesPermissionsControllerGetIdentityByUsername200ResponseSerializer
     implements
         PrimitiveSerializer<
-          RolesPermissionsControllerGetIdentityByUsername200Response
-        > {
+            RolesPermissionsControllerGetIdentityByUsername200Response> {
   @override
   final Iterable<Type> types = const [
     RolesPermissionsControllerGetIdentityByUsername200Response,
-    _$RolesPermissionsControllerGetIdentityByUsername200Response,
+    _$RolesPermissionsControllerGetIdentityByUsername200Response
   ];
 
   @override
@@ -83,9 +81,8 @@ class _$RolesPermissionsControllerGetIdentityByUsername200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        ApiDtoErrorsTenantProfileIdentityResponseDto,
-      ),
+      specifiedType:
+          const FullType(ApiDtoErrorsTenantProfileIdentityResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -109,11 +106,9 @@ class _$RolesPermissionsControllerGetIdentityByUsername200ResponseSerializer
     RolesPermissionsControllerGetIdentityByUsername200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$RolesPermissionsControllerGetIdentityByUsername200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RolesPermissionsControllerGetIdentityByUsername200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$RolesPermissionsControllerGetIdentityByUsername200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiDtoErrorsTenantProfileIdentityResponseDto,
-            ),
+            specifiedType:
+                const FullType(ApiDtoErrorsTenantProfileIdentityResponseDto),
           ) as ApiDtoErrorsTenantProfileIdentityResponseDto;
           result.data.replace(valueDes);
           break;

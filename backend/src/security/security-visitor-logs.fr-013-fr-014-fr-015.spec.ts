@@ -76,8 +76,16 @@ describe('legacy visitor log minimisation (feature 33)', () => {
       created_at: at,
       cleared: false,
     });
-    const select = db.calls.find((c) => c.table === 'visitor_logs')?.args.select as Record<string, unknown>;
-    for (const column of ['visitor_phone', 'visitor_email', 'visitor_id_type', 'visitor_id_number', 'vehicle_registration', 'notes']) {
+    const select = db.calls.find((c) => c.table === 'visitor_logs')?.args
+      .select as Record<string, unknown>;
+    for (const column of [
+      'visitor_phone',
+      'visitor_email',
+      'visitor_id_type',
+      'visitor_id_number',
+      'vehicle_registration',
+      'notes',
+    ]) {
       expect(select).not.toHaveProperty(column);
     }
   });
@@ -92,20 +100,42 @@ describe('legacy visitor log minimisation (feature 33)', () => {
   });
 
   it('FR-013: returns exactly the identity fields the school procedure names', () => {
-    const procedure = { version: 1, requiredFields: ['id_document_number', 'email'] as const, retentionClass: 'c', dayBoundaryMinutes: 0 };
-    expect(legacyVisitorSelect(procedure)).toMatchObject({ visitor_id_type: true, visitor_id_number: true, visitor_email: true });
+    const procedure = {
+      version: 1,
+      requiredFields: ['id_document_number', 'email'] as const,
+      retentionClass: 'c',
+      dayBoundaryMinutes: 0,
+    };
+    expect(legacyVisitorSelect(procedure)).toMatchObject({
+      visitor_id_type: true,
+      visitor_id_number: true,
+      visitor_email: true,
+    });
     expect(legacyVisitorSelect(procedure)).not.toHaveProperty('visitor_phone');
     const view = projectLegacyVisitorLog(legacyRow('v-1'), procedure);
-    expect(view).toMatchObject({ id_type: 'national_id', id_number: 'ID-123', visitor_email: 'ama@example.test' });
+    expect(view).toMatchObject({
+      id_type: 'national_id',
+      id_number: 'ID-123',
+      visitor_email: 'ama@example.test',
+    });
     expect(view).not.toHaveProperty('visitor_phone');
   });
 
   it('FR-007 FR-015: predicates tenant AND leaf school; NULL-school legacy rows are never a wildcard', async () => {
     const { db, prisma } = setup([]);
     db.seed('visitor_logs', legacyRow('mine'));
-    db.seed('visitor_logs', legacyRow('other-school', { organization_id: SCHOOL_B }));
-    db.seed('visitor_logs', legacyRow('other-tenant', { tenant_id: OTHER_TENANT }));
-    db.seed('visitor_logs', legacyRow('unattributed', { organization_id: null }));
+    db.seed(
+      'visitor_logs',
+      legacyRow('other-school', { organization_id: SCHOOL_B }),
+    );
+    db.seed(
+      'visitor_logs',
+      legacyRow('other-tenant', { tenant_id: OTHER_TENANT }),
+    );
+    db.seed(
+      'visitor_logs',
+      legacyRow('unattributed', { organization_id: null }),
+    );
     const rows = await listLegacyVisitorLogs(prisma, actorOf(OFFICER));
     expect(rows.map((r) => r.id)).toEqual(['mine']);
     for (const call of db.calls) {
@@ -118,8 +148,14 @@ describe('legacy visitor log minimisation (feature 33)', () => {
   it('bounds every legacy list at 100 rows and filters current visitors', async () => {
     const { db, prisma } = setup([]);
     db.seed('visitor_logs', legacyRow('in'));
-    db.seed('visitor_logs', legacyRow('out', { status: 'checked_out', check_out_time: at }));
-    const current = await listLegacyVisitorLogs(prisma, actorOf(OFFICER), { currentOnly: true, limit: 5000 });
+    db.seed(
+      'visitor_logs',
+      legacyRow('out', { status: 'checked_out', check_out_time: at }),
+    );
+    const current = await listLegacyVisitorLogs(prisma, actorOf(OFFICER), {
+      currentOnly: true,
+      limit: 5000,
+    });
     expect(current.map((r) => r.id)).toEqual(['in']);
     const call = db.calls.filter((c) => c.table === 'visitor_logs').pop();
     expect(call?.args.take).toBe(LEGACY_VISITOR_LIST_MAX);

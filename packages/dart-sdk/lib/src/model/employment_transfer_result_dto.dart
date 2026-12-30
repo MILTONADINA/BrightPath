@@ -27,9 +27,9 @@ abstract class EmploymentTransferResultDto
 
   EmploymentTransferResultDto._();
 
-  factory EmploymentTransferResultDto([
-    void updates(EmploymentTransferResultDtoBuilder b),
-  ]) = _$EmploymentTransferResultDto;
+  factory EmploymentTransferResultDto(
+          [void updates(EmploymentTransferResultDtoBuilder b)]) =
+      _$EmploymentTransferResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentTransferResultDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$EmploymentTransferResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentTransferResultDto,
-    _$EmploymentTransferResultDto,
+    _$EmploymentTransferResultDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$EmploymentTransferResultDtoSerializer
     EmploymentTransferResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

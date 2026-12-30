@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -47,8 +47,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GradeAnalytics', () => {
-  it('renders GradeAnalytics without crashing', () => {
-    const { container } = wrap(<GradeAnalytics courseId="id1" classId="id1" termId="id1" />);
-    expect(container).toBeTruthy();
+  it('renders the Grade Analytics card with Overview, Distribution and Trends tabs', () => {
+    wrap(<GradeAnalytics courseId="id1" classId="id1" termId="id1" />);
+    expect(screen.getByText('Grade Analytics')).toBeInTheDocument();
+    expect(screen.getAllByTestId('tabstrigger').map((t) => t.textContent)).toEqual(['Overview', 'Distribution', 'Trends']);
+    expect(screen.getByText('Class Average')).toBeInTheDocument();
+    expect(screen.getByText('Pass Rate')).toBeInTheDocument();
   });
 });

@@ -14,6 +14,10 @@ import {
   assertSyncOperationJourneyAdmitted,
 } from './sync-operation-journey';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';
@@ -51,11 +55,14 @@ describe('FR-006: per-operation journey admission (BP-OFFLINE-JOURNEY-ADMISSION-
       mockUpsert as unknown as SyncUpsertService,
       mockAuthz as unknown as SyncDeleteAuthzService,
       withOperationDefaults({
-        sync_operation_intents: {
-          findFirst: jest.fn().mockResolvedValue(null),
-          createMany: jest.fn().mockResolvedValue({ count: 1 }),
-          count: jest.fn().mockResolvedValue(1),
-          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        ...captureGrantStore(ANY_TEACHER_CAPTURE),
+        ...{
+          sync_operation_intents: {
+            findFirst: jest.fn().mockResolvedValue(null),
+            createMany: jest.fn().mockResolvedValue({ count: 1 }),
+            count: jest.fn().mockResolvedValue(1),
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          },
         },
       }),
     );

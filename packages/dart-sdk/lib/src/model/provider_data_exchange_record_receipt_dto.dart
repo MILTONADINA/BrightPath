@@ -21,10 +21,8 @@ part 'provider_data_exchange_record_receipt_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeRecordReceiptDto
     implements
-        Built<
-          ProviderDataExchangeRecordReceiptDto,
-          ProviderDataExchangeRecordReceiptDtoBuilder
-        > {
+        Built<ProviderDataExchangeRecordReceiptDto,
+            ProviderDataExchangeRecordReceiptDtoBuilder> {
   /// Client intent; a replay returns the same receipt
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -44,9 +42,9 @@ abstract class ProviderDataExchangeRecordReceiptDto
 
   ProviderDataExchangeRecordReceiptDto._();
 
-  factory ProviderDataExchangeRecordReceiptDto([
-    void updates(ProviderDataExchangeRecordReceiptDtoBuilder b),
-  ]) = _$ProviderDataExchangeRecordReceiptDto;
+  factory ProviderDataExchangeRecordReceiptDto(
+          [void updates(ProviderDataExchangeRecordReceiptDtoBuilder b)]) =
+      _$ProviderDataExchangeRecordReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeRecordReceiptDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$ProviderDataExchangeRecordReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeRecordReceiptDto,
-    _$ProviderDataExchangeRecordReceiptDto,
+    _$ProviderDataExchangeRecordReceiptDto
   ];
 
   @override
@@ -80,9 +78,8 @@ class _$ProviderDataExchangeRecordReceiptDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        ProviderDataExchangeRecordReceiptDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(ProviderDataExchangeRecordReceiptDtoKindEnum),
     );
     if (object.externalReference != null) {
       yield r'external_reference';
@@ -94,9 +91,8 @@ class _$ProviderDataExchangeRecordReceiptDtoSerializer
     yield r'corrections';
     yield serializers.serialize(
       object.corrections,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ProviderDataExchangeCorrectionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ProviderDataExchangeCorrectionDto)]),
     );
     yield r'received_at';
     yield serializers.serialize(
@@ -111,11 +107,9 @@ class _$ProviderDataExchangeRecordReceiptDtoSerializer
     ProviderDataExchangeRecordReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -140,9 +134,8 @@ class _$ProviderDataExchangeRecordReceiptDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderDataExchangeRecordReceiptDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(ProviderDataExchangeRecordReceiptDtoKindEnum),
           ) as ProviderDataExchangeRecordReceiptDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -156,9 +149,8 @@ class _$ProviderDataExchangeRecordReceiptDtoSerializer
         case r'corrections':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProviderDataExchangeCorrectionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ProviderDataExchangeCorrectionDto)]),
           ) as BuiltList<ProviderDataExchangeCorrectionDto>;
           result.corrections.replace(valueDes);
           break;
@@ -210,10 +202,11 @@ class ProviderDataExchangeRecordReceiptDtoKindEnum extends EnumClass {
       _$providerDataExchangeRecordReceiptDtoKindEnum_correctionRequired;
 
   static Serializer<ProviderDataExchangeRecordReceiptDtoKindEnum>
-  get serializer => _$providerDataExchangeRecordReceiptDtoKindEnumSerializer;
+      get serializer =>
+          _$providerDataExchangeRecordReceiptDtoKindEnumSerializer;
 
   const ProviderDataExchangeRecordReceiptDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderDataExchangeRecordReceiptDtoKindEnum> get values =>
       _$providerDataExchangeRecordReceiptDtoKindEnumValues;

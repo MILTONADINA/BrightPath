@@ -16,9 +16,11 @@ vi.mock("@/pages/NotFound", () => ({
 
 const CONCRETE = (path: string) =>
   path
+    .replace(":caseId", "forged-case")
     .replace(":assignmentId", "forged-assignment")
     .replace(":quizId", "forged-quiz")
-    .replace(":materialId", "forged-material");
+    .replace(":materialId", "forged-material")
+    .replace(":id", "forged-id");
 
 async function assembleRoutes(mode: string): Promise<RouteObject[]> {
   vi.stubEnv("MODE", mode);

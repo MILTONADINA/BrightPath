@@ -23,10 +23,8 @@ part 'tenancy_lifecycle_deletion_plan_item_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleDeletionPlanItemDto
     implements
-        Built<
-          TenancyLifecycleDeletionPlanItemDto,
-          TenancyLifecycleDeletionPlanItemDtoBuilder
-        > {
+        Built<TenancyLifecycleDeletionPlanItemDto,
+            TenancyLifecycleDeletionPlanItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -58,9 +56,9 @@ abstract class TenancyLifecycleDeletionPlanItemDto
 
   TenancyLifecycleDeletionPlanItemDto._();
 
-  factory TenancyLifecycleDeletionPlanItemDto([
-    void updates(TenancyLifecycleDeletionPlanItemDtoBuilder b),
-  ]) = _$TenancyLifecycleDeletionPlanItemDto;
+  factory TenancyLifecycleDeletionPlanItemDto(
+          [void updates(TenancyLifecycleDeletionPlanItemDtoBuilder b)]) =
+      _$TenancyLifecycleDeletionPlanItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleDeletionPlanItemDtoBuilder b) => b;
@@ -75,7 +73,7 @@ class _$TenancyLifecycleDeletionPlanItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleDeletionPlanItemDto,
-    _$TenancyLifecycleDeletionPlanItemDto,
+    _$TenancyLifecycleDeletionPlanItemDto
   ];
 
   @override
@@ -99,23 +97,20 @@ class _$TenancyLifecycleDeletionPlanItemDtoSerializer
     yield r'store';
     yield serializers.serialize(
       object.store,
-      specifiedType: const FullType(
-        TenancyLifecycleDeletionPlanItemDtoStoreEnum,
-      ),
+      specifiedType:
+          const FullType(TenancyLifecycleDeletionPlanItemDtoStoreEnum),
     );
     yield r'planned_action';
     yield serializers.serialize(
       object.plannedAction,
-      specifiedType: const FullType(
-        TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum,
-      ),
+      specifiedType:
+          const FullType(TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum),
     );
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        TenancyLifecycleDeletionPlanItemDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(TenancyLifecycleDeletionPlanItemDtoOutcomeEnum),
     );
     yield r'hold_ref';
     yield object.holdRef == null
@@ -144,11 +139,9 @@ class _$TenancyLifecycleDeletionPlanItemDtoSerializer
     TenancyLifecycleDeletionPlanItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -180,9 +173,8 @@ class _$TenancyLifecycleDeletionPlanItemDtoSerializer
         case r'store':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleDeletionPlanItemDtoStoreEnum,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleDeletionPlanItemDtoStoreEnum),
           ) as TenancyLifecycleDeletionPlanItemDtoStoreEnum;
           result.store = valueDes;
           break;
@@ -190,17 +182,15 @@ class _$TenancyLifecycleDeletionPlanItemDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum,
-            ),
+                TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum),
           ) as TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum;
           result.plannedAction = valueDes;
           break;
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleDeletionPlanItemDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleDeletionPlanItemDtoOutcomeEnum),
           ) as TenancyLifecycleDeletionPlanItemDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -289,10 +279,11 @@ class TenancyLifecycleDeletionPlanItemDtoStoreEnum extends EnumClass {
       _$tenancyLifecycleDeletionPlanItemDtoStoreEnum_backup;
 
   static Serializer<TenancyLifecycleDeletionPlanItemDtoStoreEnum>
-  get serializer => _$tenancyLifecycleDeletionPlanItemDtoStoreEnumSerializer;
+      get serializer =>
+          _$tenancyLifecycleDeletionPlanItemDtoStoreEnumSerializer;
 
   const TenancyLifecycleDeletionPlanItemDtoStoreEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenancyLifecycleDeletionPlanItemDtoStoreEnum> get values =>
       _$tenancyLifecycleDeletionPlanItemDtoStoreEnumValues;
@@ -303,36 +294,37 @@ class TenancyLifecycleDeletionPlanItemDtoStoreEnum extends EnumClass {
 class TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'retain_legal_hold')
   static const TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum
-  retainLegalHold =
+      retainLegalHold =
       _$tenancyLifecycleDeletionPlanItemDtoPlannedActionEnum_retainLegalHold;
   @BuiltValueEnumConst(wireName: r'retain_immutable_history')
   static const TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum
-  retainImmutableHistory =
+      retainImmutableHistory =
       _$tenancyLifecycleDeletionPlanItemDtoPlannedActionEnum_retainImmutableHistory;
   @BuiltValueEnumConst(wireName: r'retain_no_policy')
   static const TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum
-  retainNoPolicy =
+      retainNoPolicy =
       _$tenancyLifecycleDeletionPlanItemDtoPlannedActionEnum_retainNoPolicy;
   @BuiltValueEnumConst(wireName: r'retain_policy')
   static const TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum
-  retainPolicy =
+      retainPolicy =
       _$tenancyLifecycleDeletionPlanItemDtoPlannedActionEnum_retainPolicy;
   @BuiltValueEnumConst(wireName: r'purge')
   static const TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum purge =
       _$tenancyLifecycleDeletionPlanItemDtoPlannedActionEnum_purge;
 
   static Serializer<TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum>
-  get serializer =>
-      _$tenancyLifecycleDeletionPlanItemDtoPlannedActionEnumSerializer;
+      get serializer =>
+          _$tenancyLifecycleDeletionPlanItemDtoPlannedActionEnumSerializer;
 
   const TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum>
-  get values => _$tenancyLifecycleDeletionPlanItemDtoPlannedActionEnumValues;
+      get values =>
+          _$tenancyLifecycleDeletionPlanItemDtoPlannedActionEnumValues;
   static TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum valueOf(
-    String name,
-  ) => _$tenancyLifecycleDeletionPlanItemDtoPlannedActionEnumValueOf(name);
+          String name) =>
+      _$tenancyLifecycleDeletionPlanItemDtoPlannedActionEnumValueOf(name);
 }
 
 class TenancyLifecycleDeletionPlanItemDtoOutcomeEnum extends EnumClass {
@@ -356,10 +348,11 @@ class TenancyLifecycleDeletionPlanItemDtoOutcomeEnum extends EnumClass {
       _$tenancyLifecycleDeletionPlanItemDtoOutcomeEnum_indeterminate;
 
   static Serializer<TenancyLifecycleDeletionPlanItemDtoOutcomeEnum>
-  get serializer => _$tenancyLifecycleDeletionPlanItemDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$tenancyLifecycleDeletionPlanItemDtoOutcomeEnumSerializer;
 
   const TenancyLifecycleDeletionPlanItemDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenancyLifecycleDeletionPlanItemDtoOutcomeEnum> get values =>
       _$tenancyLifecycleDeletionPlanItemDtoOutcomeEnumValues;

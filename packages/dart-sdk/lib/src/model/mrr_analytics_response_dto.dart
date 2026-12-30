@@ -34,9 +34,9 @@ abstract class MrrAnalyticsResponseDto
 
   MrrAnalyticsResponseDto._();
 
-  factory MrrAnalyticsResponseDto([
-    void updates(MrrAnalyticsResponseDtoBuilder b),
-  ]) = _$MrrAnalyticsResponseDto;
+  factory MrrAnalyticsResponseDto(
+          [void updates(MrrAnalyticsResponseDtoBuilder b)]) =
+      _$MrrAnalyticsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MrrAnalyticsResponseDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$MrrAnalyticsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     MrrAnalyticsResponseDto,
-    _$MrrAnalyticsResponseDto,
+    _$MrrAnalyticsResponseDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$MrrAnalyticsResponseDtoSerializer
     MrrAnalyticsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

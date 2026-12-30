@@ -6,6 +6,9 @@
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 
+# Owner-only for non-loopback targets; refuse before network or output writes.
+node "$(dirname "${BASH_SOURCE[0]}")/hosted-project-owner-guard.mjs" "${1:-}" || exit $?
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'

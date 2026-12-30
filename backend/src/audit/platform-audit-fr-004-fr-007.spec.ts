@@ -49,7 +49,9 @@ function appendTx(lastSequence: number, lastHash: string) {
     $queryRaw: jest.fn((s: TemplateStringsArray) => {
       raw.push({ sql: s.join('?') });
       if (s.join('?').includes('FOR UPDATE')) {
-        return Promise.resolve([{ last_sequence: BigInt(lastSequence), last_hash: lastHash }]);
+        return Promise.resolve([
+          { last_sequence: BigInt(lastSequence), last_hash: lastHash },
+        ]);
       }
       return Promise.resolve([]);
     }),
@@ -59,7 +61,9 @@ function appendTx(lastSequence: number, lastHash: string) {
       delete: jest.fn(),
     },
     audit_logs: { create: jest.fn() },
-    audit_chain_heads: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    audit_chain_heads: {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
   };
   const prisma = { $transaction: (fn: (t: unknown) => unknown) => fn(tx) };
   return { tx, prisma: prisma as unknown as PrismaService, created };
@@ -104,16 +108,25 @@ describe('FR-004 / FR-007 platform audit log', () => {
       created_at: created.created_at.toISOString(),
     });
     expect(out.event_hash).toBe(expected);
-    expect(tx.raw.some((c) => c.sql.includes('UPDATE public.platform_audit_log'))).toBe(true);
+    expect(
+      tx.raw.some((c) => c.sql.includes('UPDATE public.platform_audit_log')),
+    ).toBe(true);
     expect(tx.audit_logs.create).not.toHaveBeenCalled();
-    expect(tx.platform_audit_log.create.mock.calls[0][0].data.principal_type).toBe('PLATFORM_OPERATOR');
-    expect(tx.audit_chain_heads.updateMany.mock.calls[0][0].data.last_hash).toBe(expected);
+    expect(
+      tx.platform_audit_log.create.mock.calls[0][0].data.principal_type,
+    ).toBe('PLATFORM_OPERATOR');
+    expect(
+      tx.audit_chain_heads.updateMany.mock.calls[0][0].data.last_hash,
+    ).toBe(expected);
   });
 
-
   it('FR-007 update and delete are refused at the service layer', () => {
-    expect(() => updatePlatformAuditFact()).toThrow(PlatformAuditAppendOnlyError);
-    expect(() => deletePlatformAuditFact()).toThrow(PlatformAuditAppendOnlyError);
+    expect(() => updatePlatformAuditFact()).toThrow(
+      PlatformAuditAppendOnlyError,
+    );
+    expect(() => deletePlatformAuditFact()).toThrow(
+      PlatformAuditAppendOnlyError,
+    );
   });
 
   it('OP-RLS-SCHOOL platform facts never carry a school, even if a caller smuggles one', async () => {
@@ -122,13 +135,18 @@ describe('FR-004 / FR-007 platform audit log', () => {
       ...input,
       schoolId: '20000000-0000-4000-8000-000000000001',
     } as typeof input);
-    expect(tx.platform_audit_log.create.mock.calls[0][0].data.school_id).toBeNull();
+    expect(
+      tx.platform_audit_log.create.mock.calls[0][0].data.school_id,
+    ).toBeNull();
   });
 
   it('FR-007 a tenant principal cannot write platform_audit_log', async () => {
     const { tx, prisma } = appendTx(0, AUDIT_GENESIS_HASH);
     await expect(
-      appendPlatformOperatorAuditFact(prisma, { ...input, principalType: 'USER' }),
+      appendPlatformOperatorAuditFact(prisma, {
+        ...input,
+        principalType: 'USER',
+      }),
     ).rejects.toBeInstanceOf(PlatformAuditPrincipalError);
     expect(tx.platform_audit_log.create).not.toHaveBeenCalled();
     expect(tx.$executeRaw).not.toHaveBeenCalled();

@@ -16,10 +16,8 @@ part 'alumni_profile_consent_identity_version_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentIdentityVersionDto
     implements
-        Built<
-          AlumniProfileConsentIdentityVersionDto,
-          AlumniProfileConsentIdentityVersionDtoBuilder
-        > {
+        Built<AlumniProfileConsentIdentityVersionDto,
+            AlumniProfileConsentIdentityVersionDtoBuilder> {
   @BuiltValueField(wireName: r'alumni_id')
   String get alumniId;
 
@@ -28,9 +26,9 @@ abstract class AlumniProfileConsentIdentityVersionDto
 
   AlumniProfileConsentIdentityVersionDto._();
 
-  factory AlumniProfileConsentIdentityVersionDto([
-    void updates(AlumniProfileConsentIdentityVersionDtoBuilder b),
-  ]) = _$AlumniProfileConsentIdentityVersionDto;
+  factory AlumniProfileConsentIdentityVersionDto(
+          [void updates(AlumniProfileConsentIdentityVersionDtoBuilder b)]) =
+      _$AlumniProfileConsentIdentityVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentIdentityVersionDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$AlumniProfileConsentIdentityVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentIdentityVersionDto,
-    _$AlumniProfileConsentIdentityVersionDto,
+    _$AlumniProfileConsentIdentityVersionDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$AlumniProfileConsentIdentityVersionDtoSerializer
     AlumniProfileConsentIdentityVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

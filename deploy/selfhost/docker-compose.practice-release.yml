@@ -1,0 +1,75 @@
+# PRACTICE STACK ONLY. Never deploy this file, never point it at a real host, never use it with a tunnel.
+#
+# Boots the self-hosted backend image in PRODUCTION MODE (NODE_ENV=production, a release-restricted runtime)
+# with a throwaway, production-FORMAT release root from practice/gen-practice-release-root.mjs. It is evidence
+# only: ADR-007 BR-16 "Staging bytes, test keys, local evidence and this document never satisfy any step", and
+# TRUST-R2 item 4 limits disposable keys to stacks no production or pilot boot policy trusts.
+#
+# Use it on top of the base file only, never with docker-compose.staging.yml: a restricted runtime offered any
+# staging RELEASE_* variable refuses to start (ADR-007 §2a, AC-013), and the staging overlay also enables two
+# development-only adapters (MAIL_SINK_ENABLED, INVITATION_CAPTURE_ENABLED) that this runtime refuses.
+#
+#   docker compose -p <own practice project> -f docker-compose.yml -f docker-compose.practice-release.yml \
+#     -f <your local origin/ports/certs overlay, outside the tree> --env-file <stack env> \
+#     --env-file <practice root>/practice.env up -d backend
+#
+# What marks the stack as practice: BRIGHTPATH_RELEASE_PRACTICE_STACK, passed value-less below. It reaches the
+# container only when the operator exports it (exactly practice-evidence-only-never-ac-012) in the shell that
+# runs compose. Unset, the backend refuses the practice root with PRACTICE_STACK_NOT_MARKED; with any other
+# value it refuses with PRACTICE_STACK_MARKER_INVALID; on a target whose environment is not practice-* it binds
+# no target (backend/src/release-authority/practice-release-stack.helper.ts).
+#
+# Every value here is public: digests, key ids, the root PUBLIC key, the allowlist. No secret and no private key
+# is named in this file; the practice root directory holds none (the generator keeps its keys in memory only).
+# The practice.env file supplies the PRACTICE_* variables; each is required (:?) so a partially configured
+# authority cannot start quietly. PRACTICE_BOOT_POLICY_FILE_NAME and PRACTICE_BOOT_RECEIPT_FILE_NAME select one
+# of the generated files, so the refused variants (boot-policy-tampered.json, boot-receipt-wrong-root.json) can be
+# booted against the same pins.
+
+services:
+  backend:
+    environment:
+      NODE_ENV: production
+      BRIGHTPATH_RELEASE_PRACTICE_STACK:
+      BRIGHTPATH_SELF_HOSTED_INSTANCE_ID: ${PRACTICE_INSTANCE_ID:?set by the practice root practice.env}
+      BRIGHTPATH_RELEASE_ENVIRONMENT: ${PRACTICE_RELEASE_ENVIRONMENT:?set by the practice root practice.env}
+      BRIGHTPATH_PRODUCTION_BOOT_POLICY_FILE: /run/bp-practice/boot-policy.json
+      BRIGHTPATH_PRODUCTION_BOOT_POLICY_DIGEST: ${PRACTICE_BOOT_POLICY_DIGEST:?set by the practice root practice.env}
+      BRIGHTPATH_PRODUCTION_BOOT_RECEIPT_FILE: /run/bp-practice/boot-receipt.json
+      BRIGHTPATH_PRODUCTION_BOOT_RECEIPT_DIGEST: ${PRACTICE_BOOT_RECEIPT_DIGEST:?set by the practice root practice.env}
+      BRIGHTPATH_PRODUCTION_BOOT_ROOT_KEY_ID: ${PRACTICE_BOOT_ROOT_KEY_ID:?set by the practice root practice.env}
+      BRIGHTPATH_PRODUCTION_BOOT_ROOT_PUBLIC_KEY: ${PRACTICE_BOOT_ROOT_PUBLIC_KEY:?set by the practice root practice.env}
+      BRIGHTPATH_PRODUCTION_BUILD_PROVENANCE_FILE: /run/bp-practice/build-provenance.txt
+      BRIGHTPATH_PRODUCTION_ARTIFACT_MANIFEST_FILE: /run/bp-practice/artifact-manifest.json
+      # LB-06-F15 build-time absence: every handler this list does not name is not mounted.
+      RELEASE_BUILD_ALLOWLIST_JSON: ${PRACTICE_RELEASE_ALLOWLIST_JSON:?set by the practice root practice.env}
+    volumes:
+      # Each public file is bound one by one, read-only, never created when missing.
+      - type: bind
+        source: ${PRACTICE_RELEASE_ROOT:?set by the practice root practice.env}/${PRACTICE_BOOT_POLICY_FILE_NAME:-boot-policy.json}
+        target: /run/bp-practice/boot-policy.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PRACTICE_RELEASE_ROOT:?set by the practice root practice.env}/${PRACTICE_BOOT_RECEIPT_FILE_NAME:-boot-receipt.json}
+        target: /run/bp-practice/boot-receipt.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PRACTICE_RELEASE_ROOT:?set by the practice root practice.env}/build-provenance.txt
+        target: /run/bp-practice/build-provenance.txt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PRACTICE_RELEASE_ROOT:?set by the practice root practice.env}/artifact-manifest.json
+        target: /run/bp-practice/artifact-manifest.json
+        read_only: true
+        bind:
+          create_host_path: false
+
+  # A practice stack is never reachable through a tunnel.
+  cloudflared:
+    profiles: ["never-on-a-practice-stack"]

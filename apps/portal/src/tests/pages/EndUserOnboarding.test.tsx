@@ -69,9 +69,14 @@ describe('EndUserOnboarding', () => {
     onboardingMocks.get.mockResolvedValue({ data: { data: [], meta: { total: 0, limit: 20, hasMore: false, nextCursor: null } } });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<EndUserOnboarding />);
-    expect(container).toBeTruthy();
+  it('shows a progress indicator, reads /onboarding/state, then starts the end-user flow when not yet completed', async () => {
+    const view = wrap(<EndUserOnboarding />);
+    expect(view.getByRole('progressbar')).toBeInTheDocument();
+    const flow = await view.findByTestId('onboardingflow');
+    expect(flow).toHaveAttribute('persona', 'end_user');
+    expect(flow).toHaveAttribute('completionRoute', '/dashboard');
+    expect(onboardingMocks.get).toHaveBeenCalledWith('/onboarding/state');
+    expect(onboardingMocks.navigate).not.toHaveBeenCalled();
   });
 
   it('redirects a completed end-user row from the status array', async () => {

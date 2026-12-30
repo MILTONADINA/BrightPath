@@ -38,6 +38,7 @@ describe('US-45.1 Search only over fields published to my audience and purpose',
     routeGets(h.get, { search: () => page([], false), count: () => count(null) });
     renderDirectory();
     await screen.findByTestId('directory-empty');
+    expect(h.get.mock.calls.length).toBeGreaterThan(0);
     for (const call of h.get.mock.calls) {
       const q = new URLSearchParams(sentQuery(call));
       for (const key of ['employer', 'locationCountry', 'industry', 'programme', 'graduationYear']) {

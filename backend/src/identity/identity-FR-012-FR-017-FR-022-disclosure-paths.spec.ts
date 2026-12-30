@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { APP_ROLES } from '../auth/app-roles';
 import { assertReportCardStudentAccess } from '../academic/report-cards/report-card-class-authz.helper';
-import { AttendanceMarkService } from '../attendance/attendance-mark.service';
+import { reachableLearners } from '../attendance/attendance-absence-alert.helper';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { authorizeStudentTarget } from '../common/student-target-access.helper';
 import { authorizedCommunicationRecipientKeys } from '../communication/communication-recipient-authorization.helper';
@@ -77,7 +77,6 @@ function rel(learner: string, purpose: string, over: Partial<Rel> = {}): Rel {
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Args = { where?: any };
 
 function inList(filter: unknown, value: string): boolean {
@@ -131,8 +130,7 @@ function world(relationships: Rel[]) {
       findMany: jest.fn(async ({ where }: Args = {}) => {
         if (where?.tenant_id !== T) return [];
         const orgFilter = where?.students?.organization_id?.in as
-          | string[]
-          | undefined;
+          string[] | undefined;
         return legacy
           .filter((id) => inList(where?.student_id, id))
           .filter((id) => !orgFilter || orgFilter.includes(orgOf(id)))
@@ -200,25 +198,8 @@ const PATHS: Record<string, (p: World, learner: string) => Promise<boolean>> = {
     const ors = (where.OR ?? []) as Array<{ student_id?: { in: string[] } }>;
     return ors.some((o) => o.student_id?.in.includes(l) ?? false);
   },
-  attendance: async (p, l) => {
-    const notifyAbsence = jest.fn(async () => undefined);
-    const service = new AttendanceMarkService(
-      p,
-      { notifyAbsence } as never,
-      {} as never,
-    );
-    await (
-      service as unknown as {
-        notifyGuardiansOfAbsence: (
-          ids: string[],
-          t: string,
-          d: Date,
-          o: string,
-        ) => Promise<void>;
-      }
-    ).notifyGuardiansOfAbsence([l], T, NOW, orgOf(l));
-    return notifyAbsence.mock.calls.length > 0;
-  },
+  attendance: async (p, l) =>
+    (await reachableLearners(p as never, T, orgOf(l), [l])).size > 0,
   messages: async (p, l) => {
     // The directory SQL carries the fragment; evaluate it against the world.
     const sql = liveRelationshipExistsSql(
@@ -276,10 +257,15 @@ const PATHS: Record<string, (p: World, learner: string) => Promise<boolean>> = {
         staffCapabilities: ['admin'],
       }),
     ),
+  // F-1 containment closes the report card to a parent-only session (no
+  // learner or guardian sees grades in the first profile, feature 01 FR-014),
+  // so the relationship gate is probed through the path that stays open: a
+  // staff member who is also this learner's guardian.
   reportCard: (p, l) =>
     allow(() =>
       assertReportCardStudentAccess(p, T, l, 'term-1', PARENT_USER, [
         APP_ROLES.PARENT,
+        APP_ROLES.TEACHER,
       ]),
     ),
   reportCardEmail: (p, l) =>
@@ -292,12 +278,9 @@ const PATHS: Record<string, (p: World, learner: string) => Promise<boolean>> = {
       ),
     ),
   lms: async (p, l) => {
-    const audience = await resolveMaterialAudienceForCaller(
-      p,
-      PARENT_USER,
-      T,
-      [APP_ROLES.PARENT],
-    );
+    const audience = await resolveMaterialAudienceForCaller(p, PARENT_USER, T, [
+      APP_ROLES.PARENT,
+    ]);
     return audience?.classIds.includes(`class-${l}`) ?? false;
   },
 };
@@ -330,7 +313,8 @@ const every = (v: boolean) =>
 describe('FR-012 FR-017 FR-018 FR-022 US-21.8 US-21.10 disclosure paths', () => {
   const saved = process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV];
   afterEach(() => {
-    if (saved === undefined) delete process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV];
+    if (saved === undefined)
+      delete process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV];
     else process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV] = saved;
   });
 
@@ -385,7 +369,9 @@ describe('FR-012 FR-017 FR-018 FR-022 US-21.8 US-21.10 disclosure paths', () => 
 
     it('a relationship in another tenant or the wrong school never counts', async () => {
       const p = world([
-        rel(A, 'guardian', { tenant_id: '00000000-0000-4000-8000-0000000000ff' }),
+        rel(A, 'guardian', {
+          tenant_id: '00000000-0000-4000-8000-0000000000ff',
+        }),
         rel(B, 'guardian', { organization_id: ORG_A }),
       ]);
       expect((await verdicts(p, A)).grades).toBe(false);
@@ -438,7 +424,9 @@ describe('FR-012 FR-017 FR-018 FR-022 US-21.8 US-21.10 disclosure paths', () => 
         );
         for (const p of [before, after]) {
           expect(
-            await narrowGuardianDerivedPaymentStudentIds(p, T, PARENT_USER, [A]),
+            await narrowGuardianDerivedPaymentStudentIds(p, T, PARENT_USER, [
+              A,
+            ]),
           ).toEqual([A]);
         }
         expect((await verdicts(after, A)).grades).toBe(true);
@@ -455,7 +443,12 @@ describe('FR-012 FR-017 FR-018 FR-022 US-21.8 US-21.10 disclosure paths', () => 
       );
       expect(sql.sql).toContain('learner_relationships');
       expect(sql.values).toContain('guardian');
-      for (const purpose of ['emergency_contact', 'payer', 'sponsor', 'pickup']) {
+      for (const purpose of [
+        'emergency_contact',
+        'payer',
+        'sponsor',
+        'pickup',
+      ]) {
         expect(sql.values).not.toContain(purpose);
       }
     });

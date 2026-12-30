@@ -59,9 +59,9 @@ abstract class LmsForumLifecycleViewDto
 
   LmsForumLifecycleViewDto._();
 
-  factory LmsForumLifecycleViewDto([
-    void updates(LmsForumLifecycleViewDtoBuilder b),
-  ]) = _$LmsForumLifecycleViewDto;
+  factory LmsForumLifecycleViewDto(
+          [void updates(LmsForumLifecycleViewDtoBuilder b)]) =
+      _$LmsForumLifecycleViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsForumLifecycleViewDtoBuilder b) => b;
@@ -76,7 +76,7 @@ class _$LmsForumLifecycleViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsForumLifecycleViewDto,
-    _$LmsForumLifecycleViewDto,
+    _$LmsForumLifecycleViewDto
   ];
 
   @override
@@ -151,11 +151,9 @@ class _$LmsForumLifecycleViewDtoSerializer
     LmsForumLifecycleViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -218,9 +216,8 @@ class _$LmsForumLifecycleViewDtoSerializer
         case r'lifecycle_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsForumLifecycleViewDtoLifecycleStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsForumLifecycleViewDtoLifecycleStateEnum),
           ) as LmsForumLifecycleViewDtoLifecycleStateEnum;
           result.lifecycleState = valueDes;
           break;
@@ -295,7 +292,7 @@ class LmsForumLifecycleViewDtoLifecycleStateEnum extends EnumClass {
       _$lmsForumLifecycleViewDtoLifecycleStateEnum_superseded;
 
   static Serializer<LmsForumLifecycleViewDtoLifecycleStateEnum>
-  get serializer => _$lmsForumLifecycleViewDtoLifecycleStateEnumSerializer;
+      get serializer => _$lmsForumLifecycleViewDtoLifecycleStateEnumSerializer;
 
   const LmsForumLifecycleViewDtoLifecycleStateEnum._(String name) : super(name);
 

@@ -48,7 +48,9 @@ export interface AuditCohort {
 }
 
 /** Digest of the semantic request, bound to the intent id (idempotency). */
-export function auditExportRequestDigest(body: Record<string, unknown>): string {
+export function auditExportRequestDigest(
+  body: Record<string, unknown>,
+): string {
   return sha256Hex(canonicalJson(body));
 }
 
@@ -103,7 +105,9 @@ export async function captureAuditCohort(
   const firstSeq = first?.sequence != null ? Number(first.sequence) : null;
   const lastSeq = last?.sequence != null ? Number(last.sequence) : null;
   const rangeSize =
-    firstSeq !== null && lastSeq !== null && lastSeq >= firstSeq ? lastSeq - firstSeq + 1 : 0;
+    firstSeq !== null && lastSeq !== null && lastSeq >= firstSeq
+      ? lastSeq - firstSeq + 1
+      : 0;
   const factCount = Math.min(rangeSize, AUDIT_EFFECTIVE_FACT_CAP);
   const exportLast = factCount ? (firstSeq as number) + factCount - 1 : null;
   const headRow =

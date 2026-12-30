@@ -9,9 +9,15 @@ import { ErrorCode } from '../../common/errors/error-codes';
  * A reversal is appended only while custody is verifiably recoverable; after
  * destruction or an external sale only a forward correction is appended.
  */
-export const DISPOSAL_METHODS = ['TRANSFER', 'SALE', 'DONATION', 'DESTRUCTION'] as const;
+export const DISPOSAL_METHODS = [
+  'TRANSFER',
+  'SALE',
+  'DONATION',
+  'DESTRUCTION',
+] as const;
 export type DisposalMethod = (typeof DISPOSAL_METHODS)[number];
-export type DisposalState = 'REVIEWED' | 'APPROVED' | 'REFUSED' | 'DISPOSED' | 'REVERSED';
+export type DisposalState =
+  'REVIEWED' | 'APPROVED' | 'REFUSED' | 'DISPOSED' | 'REVERSED';
 
 /** Methods after which the asset can never physically return. */
 export const IRREVERSIBLE_METHODS: readonly DisposalMethod[] = Object.freeze([
@@ -37,7 +43,10 @@ export function assertReviewComplete(review: {
 }
 
 /** Requester != approver (also enforced by a CHECK constraint). */
-export function assertSeparationOfDuties(requestedBy: string, approverId: string): void {
+export function assertSeparationOfDuties(
+  requestedBy: string,
+  approverId: string,
+): void {
   if (requestedBy === approverId) {
     throw new DomainException(
       ErrorCode.ASSET_SEPARATION_OF_DUTIES,
@@ -46,7 +55,10 @@ export function assertSeparationOfDuties(requestedBy: string, approverId: string
   }
 }
 
-export function assertDisposalState(actual: string, expected: DisposalState): void {
+export function assertDisposalState(
+  actual: string,
+  expected: DisposalState,
+): void {
   if (actual !== expected) {
     throw new DomainException(
       ErrorCode.ASSET_TRANSITION_INVALID,
@@ -56,7 +68,10 @@ export function assertDisposalState(actual: string, expected: DisposalState): vo
 }
 
 /** Evidence kind must match the approved method; missing approval denies. */
-export function assertEvidenceMatches(method: string, evidenceKind: string): void {
+export function assertEvidenceMatches(
+  method: string,
+  evidenceKind: string,
+): void {
   if (method !== evidenceKind) {
     throw new DomainException(
       ErrorCode.ASSET_DISPOSAL_PRECONDITION_FAILED,
@@ -65,7 +80,8 @@ export function assertEvidenceMatches(method: string, evidenceKind: string): voi
   }
 }
 
-export type ReversalDecision = { kind: 'REVERSE' } | { kind: 'FORWARD_CORRECTION_ONLY' };
+export type ReversalDecision =
+  { kind: 'REVERSE' } | { kind: 'FORWARD_CORRECTION_ONLY' };
 
 /**
  * FR-008: reverse only a DISPOSED, reversible-method disposal whose current

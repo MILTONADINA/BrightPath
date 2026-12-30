@@ -64,6 +64,8 @@ describe('an unset NODE_ENV fails closed (INV-SEC-057)', () => {
     jest.resetModules();
     jest.doMock('../auth/auth-verification-challenge.helper', () => ({
       emailVerificationIdentifier: (email: string) => `email-verify:${email}`,
+      // INV-SEC-093: the per-email issuance budget admits this issuance.
+      spendVerificationIssue: jest.fn().mockResolvedValue(true),
       mintVerificationChallenge: jest.fn().mockResolvedValue({
         code: '424242',
         challengeId: '11111111-1111-4111-8111-111111111111',

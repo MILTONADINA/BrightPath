@@ -20,10 +20,8 @@ part 'tenant_config_controller_school_calendar_effective200_response.g.dart';
 @BuiltValue()
 abstract class TenantConfigControllerSchoolCalendarEffective200Response
     implements
-        Built<
-          TenantConfigControllerSchoolCalendarEffective200Response,
-          TenantConfigControllerSchoolCalendarEffective200ResponseBuilder
-        > {
+        Built<TenantConfigControllerSchoolCalendarEffective200Response,
+            TenantConfigControllerSchoolCalendarEffective200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TenantConfigControllerSchoolCalendarEffective200Response
 
   TenantConfigControllerSchoolCalendarEffective200Response._();
 
-  factory TenantConfigControllerSchoolCalendarEffective200Response([
-    void updates(
-      TenantConfigControllerSchoolCalendarEffective200ResponseBuilder b,
-    ),
-  ]) = _$TenantConfigControllerSchoolCalendarEffective200Response;
+  factory TenantConfigControllerSchoolCalendarEffective200Response(
+      [void updates(
+          TenantConfigControllerSchoolCalendarEffective200ResponseBuilder
+              b)]) = _$TenantConfigControllerSchoolCalendarEffective200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TenantConfigControllerSchoolCalendarEffective200ResponseBuilder b,
-  ) => b;
+          TenantConfigControllerSchoolCalendarEffective200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TenantConfigControllerSchoolCalendarEffective200Response>
-  get serializer =>
-      _$TenantConfigControllerSchoolCalendarEffective200ResponseSerializer();
+      get serializer =>
+          _$TenantConfigControllerSchoolCalendarEffective200ResponseSerializer();
 }
 
 class _$TenantConfigControllerSchoolCalendarEffective200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TenantConfigControllerSchoolCalendarEffective200Response
-        > {
+            TenantConfigControllerSchoolCalendarEffective200Response> {
   @override
   final Iterable<Type> types = const [
     TenantConfigControllerSchoolCalendarEffective200Response,
-    _$TenantConfigControllerSchoolCalendarEffective200Response,
+    _$TenantConfigControllerSchoolCalendarEffective200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TenantConfigControllerSchoolCalendarEffective200ResponseSerializer
     TenantConfigControllerSchoolCalendarEffective200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TenantConfigControllerSchoolCalendarEffective200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TenantConfigControllerSchoolCalendarEffective200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$TenantConfigControllerSchoolCalendarEffective200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DomainPersistenceSchoolCalendarVersionView,
-            ),
+            specifiedType:
+                const FullType(DomainPersistenceSchoolCalendarVersionView),
           ) as DomainPersistenceSchoolCalendarVersionView;
           result.data.replace(valueDes);
           break;

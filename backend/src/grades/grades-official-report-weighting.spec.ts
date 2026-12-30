@@ -233,6 +233,7 @@ describe('official grade output assessment weighting', () => {
         students: {
           findFirst: jest.fn().mockResolvedValue({
             id: 'student-1',
+            organization_id: 'org-a',
             student_enrollments: [],
           }),
         },
@@ -258,7 +259,7 @@ describe('official grade output assessment weighting', () => {
     });
     expect(result.history[0].termAverage).toBe(65);
     expect(result.cumulativeAverage).toBe(65);
-    expect(crud.loadGradeRanges).toHaveBeenCalledWith('tenant-1');
+    expect(crud.loadGradeRanges).toHaveBeenCalledWith('tenant-1', 'org-a');
     expect(crud.calculateLetterGrade).toHaveBeenCalledWith(65, gradeRanges);
 
     const sql = (
@@ -391,7 +392,10 @@ describe('official report weighting', () => {
     { letter: 'B', points: 3 },
     { letter: 'C', points: 2 },
   ];
-  const RULE = { attempted_vs_earned: 'earned_credits', repeats: 'latest_attempt' };
+  const RULE = {
+    attempted_vs_earned: 'earned_credits',
+    repeats: 'latest_attempt',
+  };
   const row = (id: string, grade: string, credits: number): GpaSourceRow => ({
     id,
     grade,
@@ -412,8 +416,9 @@ describe('official report weighting', () => {
     const events: string[] = [];
     const tx = {
       gpa_projections: {
-        findFirst: jest.fn(async () =>
-          [...rows].sort((a, b) => b.version_no - a.version_no)[0] ?? null,
+        findFirst: jest.fn(
+          async () =>
+            [...rows].sort((a, b) => b.version_no - a.version_no)[0] ?? null,
         ),
         create: jest.fn(async ({ data }: any) => {
           events.push('create');

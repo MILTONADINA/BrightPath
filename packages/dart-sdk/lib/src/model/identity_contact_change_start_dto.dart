@@ -19,10 +19,8 @@ part 'identity_contact_change_start_dto.g.dart';
 @BuiltValue()
 abstract class IdentityContactChangeStartDto
     implements
-        Built<
-          IdentityContactChangeStartDto,
-          IdentityContactChangeStartDtoBuilder
-        > {
+        Built<IdentityContactChangeStartDto,
+            IdentityContactChangeStartDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -40,9 +38,9 @@ abstract class IdentityContactChangeStartDto
 
   IdentityContactChangeStartDto._();
 
-  factory IdentityContactChangeStartDto([
-    void updates(IdentityContactChangeStartDtoBuilder b),
-  ]) = _$IdentityContactChangeStartDto;
+  factory IdentityContactChangeStartDto(
+          [void updates(IdentityContactChangeStartDtoBuilder b)]) =
+      _$IdentityContactChangeStartDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityContactChangeStartDtoBuilder b) =>
@@ -58,7 +56,7 @@ class _$IdentityContactChangeStartDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityContactChangeStartDto,
-    _$IdentityContactChangeStartDto,
+    _$IdentityContactChangeStartDto
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$IdentityContactChangeStartDtoSerializer
     IdentityContactChangeStartDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,9 +124,8 @@ class _$IdentityContactChangeStartDtoSerializer
         case r'channel':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              IdentityContactChangeStartDtoChannelEnum,
-            ),
+            specifiedType:
+                const FullType(IdentityContactChangeStartDtoChannelEnum),
           ) as IdentityContactChangeStartDtoChannelEnum;
           result.channel = valueDes;
           break;

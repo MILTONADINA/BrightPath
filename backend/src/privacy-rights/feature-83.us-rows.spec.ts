@@ -373,7 +373,7 @@ describe('feature 83 user-story rows', () => {
     err.stack = `TypeError: bad ${canaries.join(' ')}\n    at S.save (/app/dist/s.js:1:2)`;
     const d = redactDiagnostic({
       error: err,
-      path: '/api/v1/students/123/grades?e=canary@example.com',
+      path: '/api/v1/assessments/123/grades?e=canary@example.com',
       releaseSha: 'a'.repeat(40),
     });
     for (const c of canaries) expect(JSON.stringify(d)).not.toContain(c);
@@ -384,7 +384,7 @@ describe('feature 83 user-story rows', () => {
       'releaseSha',
       'routeTemplate',
     ]);
-    expect(d.routeTemplate).toBe('/api/v1/students/:id/grades');
+    expect(d.routeTemplate).toBe('/api/v1/assessments/:id/grades');
     const keys = new Set(['CRASH_KEY']);
     const crash = [inv('CRASH')];
     expect(crashCollectionAdmitted(d, [], crash, keys, false).collect).toBe(
@@ -632,6 +632,7 @@ describe('feature 83 user-story rows', () => {
     case_type: 'ACCESS',
     version: 1,
     organization_id: null,
+    subject_ref: SUBJECT,
     decision: null,
   };
   function txMock(caseRow: Record<string, unknown> | null) {
@@ -654,10 +655,17 @@ describe('feature 83 user-story rows', () => {
           propagation: a.data.propagation,
         })),
       },
-      students: { findFirst: jest.fn().mockResolvedValue(null) },
+      students: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       public_users: { findFirst: jest.fn().mockResolvedValue(null) },
       user_roles: { findFirst: jest.fn().mockResolvedValue(null) },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      privacy_legal_holds: { findFirst: jest.fn().mockResolvedValue(null) },
+      $transaction: jest.fn(
+        async (fn: (t: unknown) => unknown): Promise<unknown> => fn(tx),
+      ),
     };
     const prisma = {
       $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),

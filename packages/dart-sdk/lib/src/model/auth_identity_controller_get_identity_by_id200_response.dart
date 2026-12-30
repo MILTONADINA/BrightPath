@@ -20,10 +20,8 @@ part 'auth_identity_controller_get_identity_by_id200_response.g.dart';
 @BuiltValue()
 abstract class AuthIdentityControllerGetIdentityById200Response
     implements
-        Built<
-          AuthIdentityControllerGetIdentityById200Response,
-          AuthIdentityControllerGetIdentityById200ResponseBuilder
-        > {
+        Built<AuthIdentityControllerGetIdentityById200Response,
+            AuthIdentityControllerGetIdentityById200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AuthIdentityControllerGetIdentityById200Response
 
   AuthIdentityControllerGetIdentityById200Response._();
 
-  factory AuthIdentityControllerGetIdentityById200Response([
-    void updates(AuthIdentityControllerGetIdentityById200ResponseBuilder b),
-  ]) = _$AuthIdentityControllerGetIdentityById200Response;
+  factory AuthIdentityControllerGetIdentityById200Response(
+          [void updates(
+              AuthIdentityControllerGetIdentityById200ResponseBuilder b)]) =
+      _$AuthIdentityControllerGetIdentityById200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AuthIdentityControllerGetIdentityById200ResponseBuilder b,
-  ) => b;
+          AuthIdentityControllerGetIdentityById200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AuthIdentityControllerGetIdentityById200Response>
-  get serializer =>
-      _$AuthIdentityControllerGetIdentityById200ResponseSerializer();
+      get serializer =>
+          _$AuthIdentityControllerGetIdentityById200ResponseSerializer();
 }
 
 class _$AuthIdentityControllerGetIdentityById200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AuthIdentityControllerGetIdentityById200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AuthIdentityControllerGetIdentityById200Response,
-    _$AuthIdentityControllerGetIdentityById200Response,
+    _$AuthIdentityControllerGetIdentityById200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AuthIdentityControllerGetIdentityById200ResponseSerializer
     AuthIdentityControllerGetIdentityById200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

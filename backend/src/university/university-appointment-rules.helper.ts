@@ -11,7 +11,10 @@ import type {
   StaffLeafAssignment,
   StaffLeafAssignmentReader,
 } from './university-staff-assignment.reader';
-import { structureRefusal, versionConflict } from './university-structure-versions.helper';
+import {
+  structureRefusal,
+  versionConflict,
+} from './university-structure-versions.helper';
 import type { TertiaryLeafScope } from './university-tertiary-scope.helper';
 
 /**
@@ -58,8 +61,14 @@ export async function requireCurrentPublishedUnit(
   };
   const unit =
     unitKind === 'faculty'
-      ? await tx.faculty_versions.findFirst({ where, select: { stable_id: true, publication_state: true } })
-      : await tx.department_versions.findFirst({ where, select: { stable_id: true, publication_state: true } });
+      ? await tx.faculty_versions.findFirst({
+          where,
+          select: { stable_id: true, publication_state: true },
+        })
+      : await tx.department_versions.findFirst({
+          where,
+          select: { stable_id: true, publication_state: true },
+        });
   if (!unit) throw new NotFoundException('Unit version not found');
   const headWhere = {
     tenant_id: scope.tenantId,
@@ -69,8 +78,16 @@ export async function requireCurrentPublishedUnit(
   };
   const head =
     unitKind === 'faculty'
-      ? await tx.faculty_versions.findFirst({ where: headWhere, orderBy: { version_no: 'desc' }, select: { id: true } })
-      : await tx.department_versions.findFirst({ where: headWhere, orderBy: { version_no: 'desc' }, select: { id: true } });
+      ? await tx.faculty_versions.findFirst({
+          where: headWhere,
+          orderBy: { version_no: 'desc' },
+          select: { id: true },
+        })
+      : await tx.department_versions.findFirst({
+          where: headWhere,
+          orderBy: { version_no: 'desc' },
+          select: { id: true },
+        });
   if (unit.publication_state !== 'published' || head?.id !== unitVersionId)
     throw structureRefusal(
       'The unit version is not the current published version',
@@ -150,7 +167,11 @@ export async function resolveSeatChain(
   seat: { unitStableId: string; officeCode: string },
   supersedesId: string | null,
   interval: AppointmentInterval,
-): Promise<{ stableId: string | null; versionNo: number; supersedesId: string | null }> {
+): Promise<{
+  stableId: string | null;
+  versionNo: number;
+  supersedesId: string | null;
+}> {
   const open = await tx.academic_office_appointments.findMany({
     where: {
       tenant_id: scope.tenantId,
@@ -160,11 +181,18 @@ export async function resolveSeatChain(
       ended_at: null,
       OR: [{ effective_to: null }, { effective_to: { gt: interval.from } }],
     },
-    select: { id: true, stable_id: true, version_no: true, supersedes_id: true },
+    select: {
+      id: true,
+      stable_id: true,
+      version_no: true,
+      supersedes_id: true,
+    },
     orderBy: { version_no: 'desc' },
     take: 20,
   });
-  const successorIds = new Set(open.map((row) => row.supersedes_id).filter(Boolean));
+  const successorIds = new Set(
+    open.map((row) => row.supersedes_id).filter(Boolean),
+  );
   const current = open.filter((row) => !successorIds.has(row.id));
   if (!supersedesId) {
     if (current.length > 0)
@@ -176,6 +204,12 @@ export async function resolveSeatChain(
   }
   const base = current.find((row) => row.id === supersedesId);
   if (!base)
-    throw versionConflict('The appointment being replaced is no longer current');
-  return { stableId: base.stable_id, versionNo: base.version_no + 1, supersedesId: base.id };
+    throw versionConflict(
+      'The appointment being replaced is no longer current',
+    );
+  return {
+    stableId: base.stable_id,
+    versionNo: base.version_no + 1,
+    supersedesId: base.id,
+  };
 }

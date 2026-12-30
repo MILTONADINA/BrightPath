@@ -39,7 +39,7 @@ class LMSVideoRecordingApi {
   /// Returns a [Future] containing a [Response] with a [VideoRecordingControllerStart200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<VideoRecordingControllerStart200Response>>
-  videoRecordingConsentControllerGrant({
+      videoRecordingConsentControllerGrant({
     required String idempotencyKey,
     required String id,
     required LmsVideoRecordingConsentDto lmsVideoRecordingConsentDto,
@@ -51,11 +51,9 @@ class LMSVideoRecordingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/lessons/{id}/recording/consent'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -64,7 +62,11 @@ class LMSVideoRecordingApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -76,13 +78,14 @@ class LMSVideoRecordingApi {
 
     try {
       const _type = FullType(LmsVideoRecordingConsentDto);
-      _bodyData = _serializers.serialize(
-        lmsVideoRecordingConsentDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsVideoRecordingConsentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -106,9 +109,8 @@ class LMSVideoRecordingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                VideoRecordingControllerStart200Response,
-              ),
+              specifiedType:
+                  const FullType(VideoRecordingControllerStart200Response),
             ) as VideoRecordingControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -149,7 +151,7 @@ class LMSVideoRecordingApi {
   /// Returns a [Future] containing a [Response] with a [VideoRecordingControllerStart200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<VideoRecordingControllerStart200Response>>
-  videoRecordingConsentControllerPublish({
+      videoRecordingConsentControllerPublish({
     required String idempotencyKey,
     required String id,
     required LmsVideoRecordingIntentDto lmsVideoRecordingIntentDto,
@@ -161,11 +163,9 @@ class LMSVideoRecordingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/recordings/{id}/publish'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -174,7 +174,11 @@ class LMSVideoRecordingApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -186,13 +190,14 @@ class LMSVideoRecordingApi {
 
     try {
       const _type = FullType(LmsVideoRecordingIntentDto);
-      _bodyData = _serializers.serialize(
-        lmsVideoRecordingIntentDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsVideoRecordingIntentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -216,9 +221,8 @@ class LMSVideoRecordingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                VideoRecordingControllerStart200Response,
-              ),
+              specifiedType:
+                  const FullType(VideoRecordingControllerStart200Response),
             ) as VideoRecordingControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -259,7 +263,7 @@ class LMSVideoRecordingApi {
   /// Returns a [Future] containing a [Response] with a [VideoRecordingControllerStart200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<VideoRecordingControllerStart200Response>>
-  videoRecordingConsentControllerWithdraw({
+      videoRecordingConsentControllerWithdraw({
     required String idempotencyKey,
     required String id,
     required LmsVideoRecordingWithdrawDto lmsVideoRecordingWithdrawDto,
@@ -271,11 +275,9 @@ class LMSVideoRecordingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/lessons/{id}/recording/withdraw'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -284,7 +286,11 @@ class LMSVideoRecordingApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -296,13 +302,14 @@ class LMSVideoRecordingApi {
 
     try {
       const _type = FullType(LmsVideoRecordingWithdrawDto);
-      _bodyData = _serializers.serialize(
-        lmsVideoRecordingWithdrawDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsVideoRecordingWithdrawDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -326,9 +333,8 @@ class LMSVideoRecordingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                VideoRecordingControllerStart200Response,
-              ),
+              specifiedType:
+                  const FullType(VideoRecordingControllerStart200Response),
             ) as VideoRecordingControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -369,11 +375,11 @@ class LMSVideoRecordingApi {
   /// Returns a [Future] containing a [Response] with a [VideoRecordingControllerStart200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<VideoRecordingControllerStart200Response>>
-  videoRecordingControllerEmergencyStop({
+      videoRecordingControllerEmergencyStop({
     required String idempotencyKey,
     required String id,
     required LmsVideoRecordingEmergencyStopDto
-    lmsVideoRecordingEmergencyStopDto,
+        lmsVideoRecordingEmergencyStopDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -383,15 +389,9 @@ class LMSVideoRecordingApi {
   }) async {
     final _path = r'/api/v1/lms/lessons/{id}/recording/emergency-stop'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -400,7 +400,11 @@ class LMSVideoRecordingApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -412,13 +416,14 @@ class LMSVideoRecordingApi {
 
     try {
       const _type = FullType(LmsVideoRecordingEmergencyStopDto);
-      _bodyData = _serializers.serialize(
-        lmsVideoRecordingEmergencyStopDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsVideoRecordingEmergencyStopDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -442,9 +447,8 @@ class LMSVideoRecordingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                VideoRecordingControllerStart200Response,
-              ),
+              specifiedType:
+                  const FullType(VideoRecordingControllerStart200Response),
             ) as VideoRecordingControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -485,7 +489,7 @@ class LMSVideoRecordingApi {
   /// Returns a [Future] containing a [Response] with a [VideoRecordingControllerStart200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<VideoRecordingControllerStart200Response>>
-  videoRecordingControllerStart({
+      videoRecordingControllerStart({
     required String idempotencyKey,
     required String id,
     required LmsVideoRecordingIntentDto lmsVideoRecordingIntentDto,
@@ -497,11 +501,9 @@ class LMSVideoRecordingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/lessons/{id}/recording/start'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -510,7 +512,11 @@ class LMSVideoRecordingApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -522,13 +528,14 @@ class LMSVideoRecordingApi {
 
     try {
       const _type = FullType(LmsVideoRecordingIntentDto);
-      _bodyData = _serializers.serialize(
-        lmsVideoRecordingIntentDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsVideoRecordingIntentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -552,9 +559,8 @@ class LMSVideoRecordingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                VideoRecordingControllerStart200Response,
-              ),
+              specifiedType:
+                  const FullType(VideoRecordingControllerStart200Response),
             ) as VideoRecordingControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -595,7 +601,7 @@ class LMSVideoRecordingApi {
   /// Returns a [Future] containing a [Response] with a [VideoRecordingControllerStart200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<VideoRecordingControllerStart200Response>>
-  videoRecordingControllerStop({
+      videoRecordingControllerStop({
     required String idempotencyKey,
     required String id,
     required LmsVideoRecordingIntentDto lmsVideoRecordingIntentDto,
@@ -607,11 +613,9 @@ class LMSVideoRecordingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/lessons/{id}/recording/stop'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -620,7 +624,11 @@ class LMSVideoRecordingApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -632,13 +640,14 @@ class LMSVideoRecordingApi {
 
     try {
       const _type = FullType(LmsVideoRecordingIntentDto);
-      _bodyData = _serializers.serialize(
-        lmsVideoRecordingIntentDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(lmsVideoRecordingIntentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -662,9 +671,8 @@ class LMSVideoRecordingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                VideoRecordingControllerStart200Response,
-              ),
+              specifiedType:
+                  const FullType(VideoRecordingControllerStart200Response),
             ) as VideoRecordingControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(

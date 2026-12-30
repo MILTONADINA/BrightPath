@@ -84,11 +84,6 @@ describe('StoresDashboard', () => {
     expect(queryByText('Store Keeper Dashboard')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<StoresDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the dashboard heading', () => {
     const { getByText } = wrap(<StoresDashboard />);
     expect(getByText('Store Keeper Dashboard')).toBeTruthy();

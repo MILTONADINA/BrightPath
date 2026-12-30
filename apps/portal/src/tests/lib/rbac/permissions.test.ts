@@ -15,6 +15,7 @@ import {
 
 describe('PERMISSIONS constants', () => {
   it('uses dot-notation format resource.action', () => {
+    expect(Object.values(PERMISSIONS).length).toBeGreaterThan(0);
     Object.values(PERMISSIONS).forEach((p) => {
       expect(p).toMatch(/^[a-z_]+\.[a-z_]+$/);
     });
@@ -53,6 +54,7 @@ describe('PERMISSION_CATEGORIES', () => {
 describe('PERMISSION_TO_CATEGORY', () => {
   it('maps all permissions to a valid category', () => {
     const validCategories = Object.keys(PERMISSION_CATEGORIES);
+    expect(Object.keys(PERMISSION_TO_CATEGORY).length).toBe(Object.values(PERMISSIONS).length);
     for (const [_perm, category] of Object.entries(PERMISSION_TO_CATEGORY)) {
       expect(validCategories).toContain(category);
     }
@@ -70,6 +72,7 @@ describe('PERMISSION_TO_CATEGORY', () => {
 
   it('maps every PERMISSIONS value', () => {
     const permValues = Object.values(PERMISSIONS) as Permission[];
+    expect(permValues.length).toBeGreaterThan(0);
     permValues.forEach((p) => {
       expect(PERMISSION_TO_CATEGORY).toHaveProperty(p);
     });

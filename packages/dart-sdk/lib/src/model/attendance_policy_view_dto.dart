@@ -47,9 +47,9 @@ abstract class AttendancePolicyViewDto
 
   AttendancePolicyViewDto._();
 
-  factory AttendancePolicyViewDto([
-    void updates(AttendancePolicyViewDtoBuilder b),
-  ]) = _$AttendancePolicyViewDto;
+  factory AttendancePolicyViewDto(
+          [void updates(AttendancePolicyViewDtoBuilder b)]) =
+      _$AttendancePolicyViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AttendancePolicyViewDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$AttendancePolicyViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AttendancePolicyViewDto,
-    _$AttendancePolicyViewDto,
+    _$AttendancePolicyViewDto
   ];
 
   @override
@@ -95,9 +95,8 @@ class _$AttendancePolicyViewDtoSerializer
         ? null
         : serializers.serialize(
             object.configuration,
-            specifiedType: const FullType.nullable(
-              AttendancePolicyConfigurationDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AttendancePolicyConfigurationDto),
           );
     yield r'published_by';
     yield object.publishedBy == null
@@ -126,11 +125,9 @@ class _$AttendancePolicyViewDtoSerializer
     AttendancePolicyViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -169,9 +166,8 @@ class _$AttendancePolicyViewDtoSerializer
         case r'configuration':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AttendancePolicyConfigurationDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AttendancePolicyConfigurationDto),
           ) as AttendancePolicyConfigurationDto?;
           if (valueDes == null) continue;
           result.configuration.replace(valueDes);

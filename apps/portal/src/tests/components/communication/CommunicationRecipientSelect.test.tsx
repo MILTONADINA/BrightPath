@@ -102,11 +102,6 @@ const defaultProps = {
 };
 
 describe('CommunicationRecipientSelect', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CommunicationRecipientSelect {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Select Recipients heading', () => {
     wrap(<CommunicationRecipientSelect {...defaultProps} />);
     expect(screen.getByText('Select Recipients')).toBeTruthy();

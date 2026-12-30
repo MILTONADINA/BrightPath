@@ -20,10 +20,8 @@ part 'tvet_placement_evidence_controller_publish_requirement201_response.g.dart'
 @BuiltValue()
 abstract class TvetPlacementEvidenceControllerPublishRequirement201Response
     implements
-        Built<
-          TvetPlacementEvidenceControllerPublishRequirement201Response,
-          TvetPlacementEvidenceControllerPublishRequirement201ResponseBuilder
-        > {
+        Built<TvetPlacementEvidenceControllerPublishRequirement201Response,
+            TvetPlacementEvidenceControllerPublishRequirement201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TvetPlacementEvidenceControllerPublishRequirement201Response
 
   TvetPlacementEvidenceControllerPublishRequirement201Response._();
 
-  factory TvetPlacementEvidenceControllerPublishRequirement201Response([
-    void updates(
-      TvetPlacementEvidenceControllerPublishRequirement201ResponseBuilder b,
-    ),
-  ]) = _$TvetPlacementEvidenceControllerPublishRequirement201Response;
+  factory TvetPlacementEvidenceControllerPublishRequirement201Response(
+          [void updates(
+              TvetPlacementEvidenceControllerPublishRequirement201ResponseBuilder
+                  b)]) =
+      _$TvetPlacementEvidenceControllerPublishRequirement201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementEvidenceControllerPublishRequirement201ResponseBuilder b,
-  ) => b;
+          TvetPlacementEvidenceControllerPublishRequirement201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TvetPlacementEvidenceControllerPublishRequirement201Response
-  >
-  get serializer =>
-      _$TvetPlacementEvidenceControllerPublishRequirement201ResponseSerializer();
+          TvetPlacementEvidenceControllerPublishRequirement201Response>
+      get serializer =>
+          _$TvetPlacementEvidenceControllerPublishRequirement201ResponseSerializer();
 }
 
 class _$TvetPlacementEvidenceControllerPublishRequirement201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetPlacementEvidenceControllerPublishRequirement201Response
-        > {
+            TvetPlacementEvidenceControllerPublishRequirement201Response> {
   @override
   final Iterable<Type> types = const [
     TvetPlacementEvidenceControllerPublishRequirement201Response,
-    _$TvetPlacementEvidenceControllerPublishRequirement201Response,
+    _$TvetPlacementEvidenceControllerPublishRequirement201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TvetPlacementEvidenceControllerPublishRequirement201ResponseSerializer
     TvetPlacementEvidenceControllerPublishRequirement201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TvetPlacementEvidenceControllerPublishRequirement201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TvetPlacementEvidenceControllerPublishRequirement201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$TvetPlacementEvidenceControllerPublishRequirement201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementRequirementVersionResponseDto,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementRequirementVersionResponseDto),
           ) as TvetPlacementRequirementVersionResponseDto;
           result.data.replace(valueDes);
           break;

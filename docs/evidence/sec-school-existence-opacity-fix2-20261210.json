@@ -1,0 +1,337 @@
+{
+  "scope": "Local diagnostic evidence only; no canonical full-backend, release, staged or live closure.",
+  "reviewed_head": "0f9a2a226a2f1a0bc734db8c2aec75caea181cff",
+  "comparison_base": "514f7971bc",
+  "requirement": "INV-TENANCY-081; SECURITY_SPEC SEC-068 and SEC-069",
+  "finding_disposition": "The original six failures and fourteen additional failures discovered by the full auth module are stale expectations of the earlier revealing refusal or unresolved-alias admission. Production behavior stays unchanged.",
+  "before_after": [
+    {
+      "file": "backend/src/auth/role-grants/grant-review.GRANT-REV-F1-F7-F8.spec.ts:268",
+      "cases": [
+        "route organizationId",
+        "query school_id",
+        "body organization_id",
+        "header x-organization-id"
+      ],
+      "before": "scope-specific refusal message",
+      "after": "404 with exact School not found response"
+    },
+    {
+      "file": "backend/src/auth/role-grants/grant-review.GRANT-REV-F1-F7-F8.spec.ts:293",
+      "cases": ["absent organization UUID"],
+      "before": "admitted true",
+      "after": "404 with exact School not found response; own-school admission retained"
+    },
+    {
+      "file": "backend/src/grades/grades-detailed-read.AZ-034.spec.ts:250",
+      "cases": ["detailed-grade sibling-school read"],
+      "before": "403 for both sibling directions",
+      "after": "404 for both sibling directions; semantic body equals absent and foreign; no grade read or count"
+    },
+    {
+      "file": "backend/src/auth/roles-guard-organization-scope.spec.ts",
+      "lines": [125, 163, 227, 239, 254, 286, 319, 342],
+      "before": "ForbiddenException for query/route sibling, school-profile alias, ambiguous profile and unrelated authority rows",
+      "after": "NotFoundException for each; relationship-authorized parameter and legitimate controls retained"
+    },
+    {
+      "file": "backend/src/auth/roles-guard-organization-scope.spec.ts:211",
+      "before": "unresolved school UUID admitted true",
+      "after": "NotFoundException; unresolved alias never falls through"
+    },
+    {
+      "file": "backend/src/auth/roles.controller.spec.ts:972",
+      "before": "ForbiddenException at named-school guard boundary",
+      "after": "NotFoundException; log redaction, tenant predicate and direct-handler assertions retained"
+    },
+    {
+      "file": "backend/src/auth/auth-permission-organization-scope.spec.ts:218",
+      "before": "ForbiddenException for another-school grant",
+      "after": "NotFoundException; no-grant and permission-handler ForbiddenException controls retained"
+    },
+    {
+      "file": "backend/src/auth/roles-guard-cross-tenant-resource-target.spec.ts:230",
+      "before": "ForbiddenException for another-school grant",
+      "after": "NotFoundException; resource redaction and tenant spoof checks retained"
+    },
+    {
+      "file": "backend/src/auth/security-principal-threat-us-rows.spec.ts:93,232",
+      "before": "403 for live grant belonging to a different school",
+      "after": "404; no-authorizing-role, MFA and elevation 403 controls retained"
+    }
+  ],
+  "red_before_edit": [
+    {
+      "command": "cd backend && NODE_PATH=\"$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules\" npx jest --runTestsByPath src/auth/role-grants/grant-review.GRANT-REV-F1-F7-F8.spec.ts --maxWorkers=2",
+      "exit_code": 1,
+      "evidence_log_line": "Tests:       5 failed, 16 passed, 21 total"
+    },
+    {
+      "command": "cd backend && NODE_PATH=\"$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules\" npx jest --runTestsByPath src/grades/grades-detailed-read.AZ-034.spec.ts --maxWorkers=2",
+      "exit_code": 1,
+      "evidence_log_line": "Tests:       1 failed, 7 passed, 8 total"
+    },
+    {
+      "command": "cd backend && NODE_PATH=\"$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules\" npx jest --runTestsByPath src/auth/roles.controller.spec.ts --maxWorkers=2",
+      "exit_code": 1,
+      "evidence_log_line": "Tests:       1 failed, 55 passed, 56 total"
+    },
+    {
+      "command": "cd backend && NODE_PATH=\"$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules\" npx jest --runTestsByPath src/auth/security-principal-threat-us-rows.spec.ts --maxWorkers=2",
+      "exit_code": 1,
+      "evidence_log_line": "Tests:       2 failed, 3 passed, 5 total"
+    },
+    {
+      "command": "cd backend && NODE_PATH=\"$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules\" npx jest --runTestsByPath src/auth/roles-guard-organization-scope.spec.ts --maxWorkers=2",
+      "exit_code": 1,
+      "evidence_log_line": "Tests:       9 failed, 8 passed, 17 total"
+    },
+    {
+      "command": "cd backend && NODE_PATH=\"$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules\" npx jest --runTestsByPath src/auth/auth-permission-organization-scope.spec.ts --maxWorkers=2",
+      "exit_code": 1,
+      "evidence_log_line": "Tests:       1 failed, 5 passed, 6 total"
+    },
+    {
+      "command": "cd backend && NODE_PATH=\"$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules\" npx jest --runTestsByPath src/auth/roles-guard-cross-tenant-resource-target.spec.ts --maxWorkers=2",
+      "exit_code": 1,
+      "evidence_log_line": "Tests:       1 failed, 7 passed, 8 total"
+    }
+  ],
+  "initial_green": {
+    "command": "cd backend && npx jest --runTestsByPath src/auth/role-grants/grant-review.GRANT-REV-F1-F7-F8.spec.ts src/grades/grades-detailed-read.AZ-034.spec.ts --maxWorkers=2",
+    "exit_code": 0,
+    "output_lines": [
+      "Test Suites: 2 passed, 2 total",
+      "Tests:       29 passed, 29 total",
+      "CORRECTED_EXPECTATIONS_GREEN_EXIT=0"
+    ]
+  },
+  "additional_green": {
+    "command": "cd backend && npx jest --runTestsByPath src/auth/roles.controller.spec.ts src/auth/security-principal-threat-us-rows.spec.ts src/auth/roles-guard-organization-scope.spec.ts src/auth/auth-permission-organization-scope.spec.ts src/auth/roles-guard-cross-tenant-resource-target.spec.ts --maxWorkers=2",
+    "exit_code": 0,
+    "output_lines": [
+      "Test Suites: 5 passed, 5 total",
+      "Tests:       92 passed, 92 total",
+      "ADDITIONAL_EXPECTATIONS_GREEN_EXIT=0"
+    ]
+  },
+  "mutations": [
+    {
+      "source": "backend/src/auth/role-grants/school-capability-scope.helper.ts:74",
+      "mutation": "Replace uncovered-school NotFoundException with revealing ForbiddenException",
+      "test": "src/auth/role-grants/grant-review.GRANT-REV-F1-F7-F8.spec.ts",
+      "exit_code": 1,
+      "output_lines": [
+        "Tests:       4 failed, 17 passed, 21 total",
+        "MUTATION_SIBLING_403_EXIT=1"
+      ]
+    },
+    {
+      "source": "backend/src/auth/authorization-snapshot.helper.ts:391",
+      "mutation": "Return an empty organization list instead of refusing an unresolved alias",
+      "test": "src/auth/role-grants/grant-review.GRANT-REV-F1-F7-F8.spec.ts",
+      "exit_code": 1,
+      "output_lines": [
+        "Tests:       1 failed, 20 passed, 21 total",
+        "MUTATION_ABSENT_ADMISSION_EXIT=1"
+      ]
+    },
+    {
+      "source": "backend/src/grades/grades-read-authorization.helper.ts:164",
+      "mutation": "Replace uncovered-student NotFoundException with revealing ForbiddenException",
+      "test": "src/grades/grades-detailed-read.AZ-034.spec.ts",
+      "exit_code": 1,
+      "output_lines": [
+        "Tests:       1 failed, 7 passed, 8 total",
+        "MUTATION_GRADE_403_EXIT=1"
+      ]
+    },
+    {
+      "source": "backend/src/auth/authorization-snapshot.helper.ts:31",
+      "mutation": "Substitute ForbiddenException for NotFoundException in the resolver and snapshot guard",
+      "tests": [
+        "src/auth/roles.controller.spec.ts",
+        "src/auth/security-principal-threat-us-rows.spec.ts",
+        "src/auth/roles-guard-organization-scope.spec.ts",
+        "src/auth/auth-permission-organization-scope.spec.ts",
+        "src/auth/roles-guard-cross-tenant-resource-target.spec.ts"
+      ],
+      "exit_code": 1,
+      "output_lines": [
+        "Test Suites: 5 failed, 5 total",
+        "Tests:       14 failed, 78 passed, 92 total",
+        "MUTATION_SNAPSHOT_OPACITY_EXIT=1"
+      ]
+    }
+  ],
+  "restored_module_results": {
+    "auth": {
+      "suites": 337,
+      "tests": 4356,
+      "output_lines": [
+        "Test Suites: 337 passed, 337 total",
+        "Tests:       4356 passed, 4356 total"
+      ],
+      "log": "docs/evidence/sec-opacity-fix2-module-auth-restored.log",
+      "log_sha256": "sha256:8666dcaa64298e9420ae0b79724d7414b45f064cf46ca96b7af18aab82ab598b",
+      "exit_code": 0
+    },
+    "academic": {
+      "suites": 112,
+      "tests": 1136,
+      "output_lines": [
+        "Test Suites: 112 passed, 112 total",
+        "Tests:       1136 passed, 1136 total"
+      ],
+      "log": "docs/evidence/sec-opacity-fix2-module-academic.log",
+      "log_sha256": "sha256:56331e58dd59711df82baa7f7f6a37820745a712139ce16a416572273d42b467",
+      "exit_code": 0
+    },
+    "calendar": {
+      "suites": 13,
+      "tests": 155,
+      "output_lines": [
+        "Test Suites: 13 passed, 13 total",
+        "Tests:       155 passed, 155 total"
+      ],
+      "log": "docs/evidence/sec-opacity-fix2-module-calendar.log",
+      "log_sha256": "sha256:77c4d548ef3ade2781e26f4b4c17bb0314f45e8e340676f9e6131c72307933d9",
+      "exit_code": 0
+    },
+    "enrollments": {
+      "suites": 72,
+      "tests": 874,
+      "output_lines": [
+        "Test Suites: 72 passed, 72 total",
+        "Tests:       874 passed, 874 total"
+      ],
+      "log": "docs/evidence/sec-opacity-fix2-module-enrollments.log",
+      "log_sha256": "sha256:69052baa97bbb6da2d56637d5156bac9040c2d3093ec275dc7e883541fafc5a1",
+      "exit_code": 0
+    },
+    "grades": {
+      "suites": 184,
+      "tests": 1916,
+      "output_lines": [
+        "Test Suites: 184 passed, 184 total",
+        "Tests:       1916 passed, 1916 total"
+      ],
+      "log": "docs/evidence/sec-opacity-fix2-module-grades.log",
+      "log_sha256": "sha256:837c169dfbdf19dc7df8d10ee6dffd93c9bc2cdce97060fdbb568740b5fd3a22",
+      "exit_code": 0
+    }
+  },
+  "module_runner": "Discover all *.spec.ts recursively under each named module; exclude *.integration.spec.ts; pass every path explicitly to npx jest --runTestsByPath with --maxWorkers=2 and NODE_PATH pointing to the pinned tslib. Modules run sequentially with nice -n 10. Auth was rerun in full after correcting the additional stale assertions.",
+  "checks": [
+    {
+      "command": "node scripts/check-spec-traceability.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "TRACEABILITY_EXIT=0"
+    },
+    {
+      "command": "node scripts/check-tenancy-invariants.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "TENANCY_EXIT=0"
+    },
+    {
+      "command": "node scripts/check-behavioural-proofs.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "BEHAVIOURAL_PROOFS_EXIT=0"
+    },
+    {
+      "command": "node scripts/check-ratchet-maintenance-policy.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    },
+    {
+      "command": "node scripts/check-gate-floors.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: all 107 gates parsed and 462 active gate sources scanned (370 JS, 42 Python, 21 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    {
+      "command": "node --test scripts/r122-verification-wiring.test.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "ℹ pass 48"
+    },
+    {
+      "command": "node scripts/check-openapi-breaking.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: openapi backward compatible (1407 released paths, 1740 operations, 869 reviewed exception(s))"
+    },
+    {
+      "command": "node scripts/check-openapi-response-schemas.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: 3197 operations / 3148 success responses; 1360 schema omissions (exact baseline sealed)"
+    },
+    {
+      "command": "nice -n 10 sh -c NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.build.json --noEmit",
+      "exit_code": 0,
+      "evidence_log_line": "TYPECHECK_EXIT=0",
+      "limitation": "Production tsconfig excludes specs; Jest transpilation is not spec type-check proof."
+    },
+    {
+      "command": "nice -n 10 sh -c node scripts/check-openapi-freshness.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "OPENAPI_FRESHNESS_EXIT=0"
+    },
+    {
+      "command": "cd backend && npx prettier --write <seven changed specs> && npx eslint <seven changed specs> --max-warnings=0",
+      "exit_code": 0,
+      "evidence_log_line": "ALL_CHANGED_TEST_LINT_EXIT=0"
+    },
+    {
+      "command": "gitleaks detect --log-opts=\"origin/dev..HEAD\" --redact --no-banner",
+      "exit_code": 0,
+      "evidence_log_line": "GITLEAKS_PRECOMMIT_EXIT=0"
+    }
+  ],
+  "same_shape_sweep": {
+    "named_school_callers": [
+      "backend/src/auth/authorization-snapshot.helper.ts:419",
+      "backend/src/auth/role-grants/school-capability-scope.helper.ts:63",
+      "backend/src/auth/role-grants/school-capability.guard.ts:112"
+    ],
+    "grade_read_callers": "All assertStudentGradeAccess and assertStudentGradeAccessScoped consumers in grades were searched and their complete module suites executed.",
+    "result": "No remaining failing assertions in the five changed branch modules. Unchanged school-write/permission evaluator 403 contracts are not rewritten."
+  },
+  "self_check": {
+    "ran": true,
+    "scoped_branch_forbidden_additions": 0,
+    "new_forbidden_additions": 0,
+    "api_or_exception_diff_bytes_against_comparison_base": 0,
+    "production_source_changes": 0,
+    "new_test_files": 0,
+    "new_scripts": 0,
+    "new_migrations": 0,
+    "caps": "Only exempt backend spec files changed; no service/controller/portal/Flutter cap changes.",
+    "spec": "Existing INV-TENANCY-081 applies; no normative document edits or reformatting.",
+    "registrations": "Existing test files already collected by their modules; maintenance, floor and wiring checks rerun."
+  },
+  "decisions_taken": [
+    "Correct stale assertions to the more restrictive opaque refusal; retain every unrelated assertion and every authorized control.",
+    "Apply the same correction to fourteen additional auth failures found by complete-module verification.",
+    "Leave the CTO-excluded inherited SEC-089 contract exception and inherited test-cast debt untouched.",
+    "Do not change the inherited erasure category mutation or claim broad SEC-053 closure."
+  ],
+  "inherited_followup": {
+    "label": "erasure-kind",
+    "source": "backend/src/gdpr/gdpr-erasure.service.ts:150",
+    "exact_mutation": "Remove setting_category: consent.setting_category from tx.tenant_settings.update.where at lines 147-150",
+    "verifier_report": "docs/evidence/verifier-sec-school-opacity-20261210.log:50-57",
+    "disposition": "Base-branch owner follow-up, not rerun or repaired in this task."
+  },
+  "not_run": [
+    "Full backend, portal and Flutter suites: NOT RUN (orchestrator).",
+    "Canonical backend receipt, release/staged/live probes, deployment and migrations: NOT RUN.",
+    "Client regeneration: no DTO/controller/OpenAPI change in the scoped branch diff."
+  ],
+  "source_hashes": {
+    "backend/src/auth/auth-permission-organization-scope.spec.ts": "sha256:e29a1b3a59dc3ab90c7e4ed9f3f0f68efd2a45dc6f25503bcbe6dcccbb5cb5ab",
+    "backend/src/auth/role-grants/grant-review.GRANT-REV-F1-F7-F8.spec.ts": "sha256:db65ab2c9fc77a17a2c2931b5918c936b93cda1eff7822bf23c187a43bde3e48",
+    "backend/src/auth/roles-guard-cross-tenant-resource-target.spec.ts": "sha256:c1e385f7d33f8399c474a3980ebfcd0b42f691f971455ea0c3a21643532fd56c",
+    "backend/src/auth/roles-guard-organization-scope.spec.ts": "sha256:4f28ccdfe0232d154e4695df6f7fd7686ac1919f12522476d1a695640ea1f9b8",
+    "backend/src/auth/roles.controller.spec.ts": "sha256:f16204bfedc33a418f7806942807f16fadaec9c39846fe4983741739a6823d45",
+    "backend/src/auth/security-principal-threat-us-rows.spec.ts": "sha256:ac056b15de1fd807feba12d4611f190eb51d9a466193a1dda47da976508bf4d0",
+    "backend/src/grades/grades-detailed-read.AZ-034.spec.ts": "sha256:5a653acc98e1fd2b20ba72b974de4c25e866bba21a7001143dad24f0af1389e1"
+  }
+}

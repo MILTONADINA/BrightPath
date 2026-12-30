@@ -43,6 +43,7 @@ describe('BPA-UX-ACCESSIBILITY D3 FR-014', () => {
   });
 
   it('every requirement is necessary', () => {
+    expect(UX_OUTCOME_REQUIREMENTS.length).toBeGreaterThan(0);
     for (const k of UX_OUTCOME_REQUIREMENTS) {
       const v = outcomeClaimVerdict(J, { environment: 'staging', deployedArtifactDigest: A }, full.filter((r) => r.kind !== k));
       expect(v.missing).toEqual([k]);

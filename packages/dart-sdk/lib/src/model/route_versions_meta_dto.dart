@@ -40,7 +40,7 @@ class _$RouteVersionsMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     RouteVersionsMetaDto,
-    _$RouteVersionsMetaDto,
+    _$RouteVersionsMetaDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$RouteVersionsMetaDtoSerializer
     RouteVersionsMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

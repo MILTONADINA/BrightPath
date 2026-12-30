@@ -100,9 +100,15 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ParentGrades', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ParentGrades />);
-    expect(container).toBeTruthy();
+  it('shows a spinner while terms load, fetches the tenant\'s terms, then the View Grades page', async () => {
+    const { studentPortalService } = await import('@/lib/api/student-portal');
+    vi.mocked(studentPortalService.getTerms).mockClear();
+    const { getByTestId, queryByTestId, findByText } = wrap(<ParentGrades />);
+    expect(getByTestId('loadingspinner')).toBeTruthy();
+    expect(queryByTestId('pageheader')).toBeNull();
+    expect(await findByText('View Grades')).toBeTruthy();
+    expect(studentPortalService.getTerms).toHaveBeenCalledExactlyOnceWith('t1');
+    expect(queryByTestId('loadingspinner')).toBeNull();
   });
 
   it('shows the page header', () => {

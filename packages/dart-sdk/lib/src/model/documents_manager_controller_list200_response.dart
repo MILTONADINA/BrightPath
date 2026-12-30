@@ -20,10 +20,8 @@ part 'documents_manager_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class DocumentsManagerControllerList200Response
     implements
-        Built<
-          DocumentsManagerControllerList200Response,
-          DocumentsManagerControllerList200ResponseBuilder
-        > {
+        Built<DocumentsManagerControllerList200Response,
+            DocumentsManagerControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class DocumentsManagerControllerList200Response
 
   DocumentsManagerControllerList200Response._();
 
-  factory DocumentsManagerControllerList200Response([
-    void updates(DocumentsManagerControllerList200ResponseBuilder b),
-  ]) = _$DocumentsManagerControllerList200Response;
+  factory DocumentsManagerControllerList200Response(
+          [void updates(DocumentsManagerControllerList200ResponseBuilder b)]) =
+      _$DocumentsManagerControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DocumentsManagerControllerList200ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$DocumentsManagerControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     DocumentsManagerControllerList200Response,
-    _$DocumentsManagerControllerList200Response,
+    _$DocumentsManagerControllerList200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$DocumentsManagerControllerList200ResponseSerializer
     DocumentsManagerControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

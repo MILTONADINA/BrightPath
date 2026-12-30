@@ -19,10 +19,8 @@ part 'durable_process_audience_materialization_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessAudienceMaterializationDto
     implements
-        Built<
-          DurableProcessAudienceMaterializationDto,
-          DurableProcessAudienceMaterializationDtoBuilder
-        > {
+        Built<DurableProcessAudienceMaterializationDto,
+            DurableProcessAudienceMaterializationDtoBuilder> {
   /// Server estimate; null when not yet estimated. Never a caller count.
   @BuiltValueField(wireName: r'estimated')
   num? get estimated;
@@ -41,9 +39,9 @@ abstract class DurableProcessAudienceMaterializationDto
 
   DurableProcessAudienceMaterializationDto._();
 
-  factory DurableProcessAudienceMaterializationDto([
-    void updates(DurableProcessAudienceMaterializationDtoBuilder b),
-  ]) = _$DurableProcessAudienceMaterializationDto;
+  factory DurableProcessAudienceMaterializationDto(
+          [void updates(DurableProcessAudienceMaterializationDtoBuilder b)]) =
+      _$DurableProcessAudienceMaterializationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessAudienceMaterializationDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$DurableProcessAudienceMaterializationDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessAudienceMaterializationDto,
-    _$DurableProcessAudienceMaterializationDto,
+    _$DurableProcessAudienceMaterializationDto
   ];
 
   @override
@@ -89,9 +87,8 @@ class _$DurableProcessAudienceMaterializationDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        DurableProcessAudienceMaterializationDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(DurableProcessAudienceMaterializationDtoStatusEnum),
     );
   }
 
@@ -101,11 +98,9 @@ class _$DurableProcessAudienceMaterializationDtoSerializer
     DurableProcessAudienceMaterializationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -146,8 +141,7 @@ class _$DurableProcessAudienceMaterializationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              DurableProcessAudienceMaterializationDtoStatusEnum,
-            ),
+                DurableProcessAudienceMaterializationDtoStatusEnum),
           ) as DurableProcessAudienceMaterializationDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -183,7 +177,7 @@ class _$DurableProcessAudienceMaterializationDtoSerializer
 class DurableProcessAudienceMaterializationDtoStatusEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'NOT_MATERIALIZED')
   static const DurableProcessAudienceMaterializationDtoStatusEnum
-  NOT_MATERIALIZED =
+      NOT_MATERIALIZED =
       _$durableProcessAudienceMaterializationDtoStatusEnum_NOT_MATERIALIZED;
   @BuiltValueEnumConst(wireName: r'PARTIAL')
   static const DurableProcessAudienceMaterializationDtoStatusEnum PARTIAL =
@@ -193,15 +187,15 @@ class DurableProcessAudienceMaterializationDtoStatusEnum extends EnumClass {
       _$durableProcessAudienceMaterializationDtoStatusEnum_COMPLETE;
 
   static Serializer<DurableProcessAudienceMaterializationDtoStatusEnum>
-  get serializer =>
-      _$durableProcessAudienceMaterializationDtoStatusEnumSerializer;
+      get serializer =>
+          _$durableProcessAudienceMaterializationDtoStatusEnumSerializer;
 
   const DurableProcessAudienceMaterializationDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DurableProcessAudienceMaterializationDtoStatusEnum>
-  get values => _$durableProcessAudienceMaterializationDtoStatusEnumValues;
+      get values => _$durableProcessAudienceMaterializationDtoStatusEnumValues;
   static DurableProcessAudienceMaterializationDtoStatusEnum valueOf(
-    String name,
-  ) => _$durableProcessAudienceMaterializationDtoStatusEnumValueOf(name);
+          String name) =>
+      _$durableProcessAudienceMaterializationDtoStatusEnumValueOf(name);
 }

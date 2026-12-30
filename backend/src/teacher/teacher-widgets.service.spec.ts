@@ -35,10 +35,6 @@ describe('TeacherWidgetsService', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('classPerformance', () => {
     it('returns [] when the caller has no tenant', async () => {
       withContext(null, null);

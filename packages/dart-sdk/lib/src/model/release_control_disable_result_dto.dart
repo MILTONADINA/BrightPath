@@ -25,10 +25,8 @@ part 'release_control_disable_result_dto.g.dart';
 @BuiltValue()
 abstract class ReleaseControlDisableResultDto
     implements
-        Built<
-          ReleaseControlDisableResultDto,
-          ReleaseControlDisableResultDtoBuilder
-        > {
+        Built<ReleaseControlDisableResultDto,
+            ReleaseControlDisableResultDtoBuilder> {
   @BuiltValueField(wireName: r'receipt_id')
   String get receiptId;
 
@@ -61,9 +59,9 @@ abstract class ReleaseControlDisableResultDto
 
   ReleaseControlDisableResultDto._();
 
-  factory ReleaseControlDisableResultDto([
-    void updates(ReleaseControlDisableResultDtoBuilder b),
-  ]) = _$ReleaseControlDisableResultDto;
+  factory ReleaseControlDisableResultDto(
+          [void updates(ReleaseControlDisableResultDtoBuilder b)]) =
+      _$ReleaseControlDisableResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseControlDisableResultDtoBuilder b) => b;
@@ -78,7 +76,7 @@ class _$ReleaseControlDisableResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseControlDisableResultDto,
-    _$ReleaseControlDisableResultDto,
+    _$ReleaseControlDisableResultDto
   ];
 
   @override
@@ -146,11 +144,9 @@ class _$ReleaseControlDisableResultDtoSerializer
     ReleaseControlDisableResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -182,18 +178,16 @@ class _$ReleaseControlDisableResultDtoSerializer
         case r'action':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ReleaseControlDisableResultDtoActionEnum,
-            ),
+            specifiedType:
+                const FullType(ReleaseControlDisableResultDtoActionEnum),
           ) as ReleaseControlDisableResultDtoActionEnum;
           result.action = valueDes;
           break;
         case r'result':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ReleaseControlDisableResultDtoResultEnum,
-            ),
+            specifiedType:
+                const FullType(ReleaseControlDisableResultDtoResultEnum),
           ) as ReleaseControlDisableResultDtoResultEnum;
           result.result = valueDes;
           break;

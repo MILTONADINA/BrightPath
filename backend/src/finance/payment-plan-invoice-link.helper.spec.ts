@@ -25,6 +25,7 @@ describe('resolvePlanInvoiceId', () => {
           status: 'pending',
           total_amount: '100.00',
           amount_paid: '0.00',
+          students: { organization_id: 'school-1' },
           ...invoice,
         }
       : null;
@@ -42,6 +43,16 @@ describe('resolvePlanInvoiceId', () => {
         ];
       }),
       invoices: { findFirst: jest.fn().mockResolvedValue(row) },
+      ledger_allocations: {
+        aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
+      },
+      ledger_adjustments: {
+        aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
+      },
+      finance_waivers: {
+        aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
+      },
+      aid_credits: { groupBy: jest.fn().mockResolvedValue([]) },
     } as unknown as Prisma.TransactionClient;
   };
 
@@ -95,6 +106,7 @@ describe('resolvePlanInvoiceId', () => {
         status: true,
         total_amount: true,
         amount_paid: true,
+        students: { select: { organization_id: true } },
       },
     });
   });

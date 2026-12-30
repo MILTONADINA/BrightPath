@@ -20,10 +20,8 @@ part 'finance_fee_item_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class FinanceFeeItemControllerCreate201Response
     implements
-        Built<
-          FinanceFeeItemControllerCreate201Response,
-          FinanceFeeItemControllerCreate201ResponseBuilder
-        > {
+        Built<FinanceFeeItemControllerCreate201Response,
+            FinanceFeeItemControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class FinanceFeeItemControllerCreate201Response
 
   FinanceFeeItemControllerCreate201Response._();
 
-  factory FinanceFeeItemControllerCreate201Response([
-    void updates(FinanceFeeItemControllerCreate201ResponseBuilder b),
-  ]) = _$FinanceFeeItemControllerCreate201Response;
+  factory FinanceFeeItemControllerCreate201Response(
+          [void updates(FinanceFeeItemControllerCreate201ResponseBuilder b)]) =
+      _$FinanceFeeItemControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceFeeItemControllerCreate201ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$FinanceFeeItemControllerCreate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceFeeItemControllerCreate201Response,
-    _$FinanceFeeItemControllerCreate201Response,
+    _$FinanceFeeItemControllerCreate201Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$FinanceFeeItemControllerCreate201ResponseSerializer
     FinanceFeeItemControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

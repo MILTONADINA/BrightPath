@@ -57,11 +57,11 @@ export interface AlumniEventPorts {
  * eligibility, fee references and guest reservations refuse rather than guess.
  */
 export const UNCONFIGURED_ALUMNI_EVENT_PORTS: AlumniEventPorts = {
-  schoolVenue: async () => null,
-  eventConsent: async () => null,
-  feeObligation: async () => null,
-  participantFeeClearance: async () => null,
-  guestIdentityPolicy: async () => null,
+  schoolVenue: () => Promise.resolve(null),
+  eventConsent: () => Promise.resolve(null),
+  feeObligation: () => Promise.resolve(null),
+  participantFeeClearance: () => Promise.resolve(null),
+  guestIdentityPolicy: () => Promise.resolve(null),
 };
 
 export const ALUMNI_EVENT_PORTS = Symbol('ALUMNI_EVENT_PORTS');
@@ -99,7 +99,12 @@ export function nowOf(deps: AlumniEventDeps): Date {
 /** Leaf schools the capability guard admitted; never a tenant-wide wildcard. */
 export function scopedOrganizationIds(ctx: AlumniEventContext): string[] {
   const ids = ctx.scope?.organizationIds;
-  if (!ctx.scope || ctx.scope.tenantWide || !Array.isArray(ids) || !ids.length) {
+  if (
+    !ctx.scope ||
+    ctx.scope.tenantWide ||
+    !Array.isArray(ids) ||
+    !ids.length
+  ) {
     throw notFound();
   }
   return ids;
@@ -279,10 +284,17 @@ export async function loadScopedEvent(
 export async function loadPublishedVersion(
   db: Pick<AlumniEventTx, 'alumni_event_versions'>,
   ctx: AlumniEventContext,
-  event: { id: string; organization_id: string; published_version: number | null },
+  event: {
+    id: string;
+    organization_id: string;
+    published_version: number | null;
+  },
 ) {
   if (!event.published_version) {
-    throw refusal(ErrorCode.ALUMNI_EVENT_NOT_PUBLISHED, 'Event is not published');
+    throw refusal(
+      ErrorCode.ALUMNI_EVENT_NOT_PUBLISHED,
+      'Event is not published',
+    );
   }
   const version = await db.alumni_event_versions.findFirst({
     where: {
@@ -293,7 +305,10 @@ export async function loadPublishedVersion(
     },
   });
   if (!version) {
-    throw refusal(ErrorCode.ALUMNI_EVENT_NOT_PUBLISHED, 'Event is not published');
+    throw refusal(
+      ErrorCode.ALUMNI_EVENT_NOT_PUBLISHED,
+      'Event is not published',
+    );
   }
   return version;
 }

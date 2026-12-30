@@ -9,8 +9,7 @@
  *   HTTP status alone; "no HTTP answer" means the outcome is unknown.
  */
 import { newLearnerBatchIntentId } from '@/lib/api/learner-batches';
-
-const RESUME_KEY = 'brightpath.feature96.rosterBatch.resume';
+import { browserStore } from '@/lib/auth/durable-auth-storage';
 
 export interface LearnerBatchResumePointer {
   batchId: string;
@@ -20,16 +19,18 @@ export interface LearnerBatchResumePointer {
 
 export function saveLearnerBatchResume(pointer: LearnerBatchResumePointer): void {
   try {
-    window.sessionStorage.setItem(RESUME_KEY, JSON.stringify(pointer));
+    browserStore.setItem('rosterBatchResume', JSON.stringify(pointer));
   } catch {
     // Storage unavailable: resume after reload is simply not offered.
   }
 }
 
-export function loadLearnerBatchResume(organizationId: string | null): LearnerBatchResumePointer | null {
+export function loadLearnerBatchResume(
+  organizationId: string | null
+): LearnerBatchResumePointer | null {
   if (!organizationId) return null;
   try {
-    const raw = window.sessionStorage.getItem(RESUME_KEY);
+    const raw = browserStore.getItem('rosterBatchResume');
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<LearnerBatchResumePointer>;
     if (
@@ -47,7 +48,7 @@ export function loadLearnerBatchResume(organizationId: string | null): LearnerBa
 
 export function clearLearnerBatchResume(): void {
   try {
-    window.sessionStorage.removeItem(RESUME_KEY);
+    browserStore.removeItem('rosterBatchResume');
   } catch {
     // nothing to clear
   }

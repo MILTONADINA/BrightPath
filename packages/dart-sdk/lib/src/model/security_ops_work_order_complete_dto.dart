@@ -18,10 +18,8 @@ part 'security_ops_work_order_complete_dto.g.dart';
 @BuiltValue()
 abstract class SecurityOpsWorkOrderCompleteDto
     implements
-        Built<
-          SecurityOpsWorkOrderCompleteDto,
-          SecurityOpsWorkOrderCompleteDtoBuilder
-        > {
+        Built<SecurityOpsWorkOrderCompleteDto,
+            SecurityOpsWorkOrderCompleteDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -30,9 +28,9 @@ abstract class SecurityOpsWorkOrderCompleteDto
 
   SecurityOpsWorkOrderCompleteDto._();
 
-  factory SecurityOpsWorkOrderCompleteDto([
-    void updates(SecurityOpsWorkOrderCompleteDtoBuilder b),
-  ]) = _$SecurityOpsWorkOrderCompleteDto;
+  factory SecurityOpsWorkOrderCompleteDto(
+          [void updates(SecurityOpsWorkOrderCompleteDtoBuilder b)]) =
+      _$SecurityOpsWorkOrderCompleteDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityOpsWorkOrderCompleteDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$SecurityOpsWorkOrderCompleteDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityOpsWorkOrderCompleteDto,
-    _$SecurityOpsWorkOrderCompleteDto,
+    _$SecurityOpsWorkOrderCompleteDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$SecurityOpsWorkOrderCompleteDtoSerializer
     yield r'evidence';
     yield serializers.serialize(
       object.evidence,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SecurityOpsTypedReferenceDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(SecurityOpsTypedReferenceDto)]),
     );
   }
 
@@ -78,11 +75,9 @@ class _$SecurityOpsWorkOrderCompleteDtoSerializer
     SecurityOpsWorkOrderCompleteDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +102,8 @@ class _$SecurityOpsWorkOrderCompleteDtoSerializer
         case r'evidence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SecurityOpsTypedReferenceDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SecurityOpsTypedReferenceDto)]),
           ) as BuiltList<SecurityOpsTypedReferenceDto>;
           result.evidence.replace(valueDes);
           break;

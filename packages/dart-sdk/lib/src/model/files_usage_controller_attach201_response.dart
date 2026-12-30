@@ -20,10 +20,8 @@ part 'files_usage_controller_attach201_response.g.dart';
 @BuiltValue()
 abstract class FilesUsageControllerAttach201Response
     implements
-        Built<
-          FilesUsageControllerAttach201Response,
-          FilesUsageControllerAttach201ResponseBuilder
-        > {
+        Built<FilesUsageControllerAttach201Response,
+            FilesUsageControllerAttach201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class FilesUsageControllerAttach201Response
 
   FilesUsageControllerAttach201Response._();
 
-  factory FilesUsageControllerAttach201Response([
-    void updates(FilesUsageControllerAttach201ResponseBuilder b),
-  ]) = _$FilesUsageControllerAttach201Response;
+  factory FilesUsageControllerAttach201Response(
+          [void updates(FilesUsageControllerAttach201ResponseBuilder b)]) =
+      _$FilesUsageControllerAttach201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FilesUsageControllerAttach201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$FilesUsageControllerAttach201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FilesUsageControllerAttach201Response,
-    _$FilesUsageControllerAttach201Response,
+    _$FilesUsageControllerAttach201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$FilesUsageControllerAttach201ResponseSerializer
     FilesUsageControllerAttach201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

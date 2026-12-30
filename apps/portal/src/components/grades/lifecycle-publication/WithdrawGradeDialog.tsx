@@ -5,6 +5,7 @@
  * After withdrawal the grade has one current state: WITHDRAWN.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -19,8 +20,10 @@ import {
   withdrawGradeVersion,
   type GradeVersionView,
 } from '@/lib/api/academic-publication/grade-publication';
-import { formatGradeValue, GradeStateChip, LifecycleErrorAlert } from './LifecycleAlerts';
+import { GradeStateChip, LifecycleErrorAlert } from './LifecycleAlerts';
+import { formatGradeValue } from './LifecycleAlerts.helpers';
 import { useIntentAction } from './useIntentAction';
+import { validateWithdrawal } from './WithdrawGradeDialog.helpers';
 
 interface Props {
   open: boolean;
@@ -36,15 +39,6 @@ interface WithdrawalPayload {
   notice: string;
 }
 
-export function validateWithdrawal(reason: string, notice: string) {
-  const errors: { reason?: string; notice?: string } = {};
-  if (!reason.trim()) errors.reason = 'A reason is required to withdraw a grade';
-  else if (reason.length > ACADEMIC_REASON_MAX) errors.reason = `At most ${ACADEMIC_REASON_MAX} characters`;
-  if (!notice.trim()) errors.notice = 'A withdrawal notice is required';
-  else if (notice.length > ACADEMIC_REASON_MAX) errors.notice = `At most ${ACADEMIC_REASON_MAX} characters`;
-  return errors;
-}
-
 export function WithdrawGradeDialog({ open, version, onClose, onWithdrawn, onStale }: Props) {
   const [reason, setReason] = useState('');
   const [notice, setNotice] = useState('');
@@ -55,6 +49,9 @@ export function WithdrawGradeDialog({ open, version, onClose, onWithdrawn, onSta
     [],
   );
   const action = useIntentAction(run);
+  useUnsavedInputGuard(open && !action.result && (reason !== '' || notice !== '' || action.pending || action.locked), JSON.stringify([reason, notice]));
+  const guardedLeave = useGuardedLeave();
+  const close = () => { void guardedLeave(async () => onClose()); };
   const { reset } = action;
 
   useEffect(() => {
@@ -88,7 +85,7 @@ export function WithdrawGradeDialog({ open, version, onClose, onWithdrawn, onSta
   const withdrawn = action.result;
 
   return (
-    <Dialog open={open} onClose={action.pending ? undefined : onClose} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={action.pending ? undefined : close} maxWidth="sm" fullWidth>
       <DialogTitle>Withdraw published grade</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
@@ -139,13 +136,13 @@ export function WithdrawGradeDialog({ open, version, onClose, onWithdrawn, onSta
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} disabled={action.pending}>
+        <Button onClick={close} disabled={action.pending}>
           Close
         </Button>
         <Button
           variant="contained"
           color="warning"
-          onClick={handleSubmit}
+          onClick={() => { void handleSubmit(); }}
           disabled={!published || action.pending || !!withdrawn}
           data-testid="withdraw-submit"
         >

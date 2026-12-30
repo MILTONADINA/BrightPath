@@ -20,10 +20,8 @@ part 'timetable_version_current_version_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionCurrentVersionDto
     implements
-        Built<
-          TimetableVersionCurrentVersionDto,
-          TimetableVersionCurrentVersionDtoBuilder
-        > {
+        Built<TimetableVersionCurrentVersionDto,
+            TimetableVersionCurrentVersionDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -42,9 +40,9 @@ abstract class TimetableVersionCurrentVersionDto
 
   TimetableVersionCurrentVersionDto._();
 
-  factory TimetableVersionCurrentVersionDto([
-    void updates(TimetableVersionCurrentVersionDtoBuilder b),
-  ]) = _$TimetableVersionCurrentVersionDto;
+  factory TimetableVersionCurrentVersionDto(
+          [void updates(TimetableVersionCurrentVersionDtoBuilder b)]) =
+      _$TimetableVersionCurrentVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionCurrentVersionDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$TimetableVersionCurrentVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionCurrentVersionDto,
-    _$TimetableVersionCurrentVersionDto,
+    _$TimetableVersionCurrentVersionDto
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TimetableVersionCurrentVersionDtoSerializer
     TimetableVersionCurrentVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,9 +138,8 @@ class _$TimetableVersionCurrentVersionDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TimetableVersionCurrentVersionDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(TimetableVersionCurrentVersionDtoStateEnum),
           ) as TimetableVersionCurrentVersionDtoStateEnum;
           result.state = valueDes;
           break;
@@ -197,7 +192,7 @@ class TimetableVersionCurrentVersionDtoStateEnum extends EnumClass {
       _$timetableVersionCurrentVersionDtoStateEnum_published;
 
   static Serializer<TimetableVersionCurrentVersionDtoStateEnum>
-  get serializer => _$timetableVersionCurrentVersionDtoStateEnumSerializer;
+      get serializer => _$timetableVersionCurrentVersionDtoStateEnumSerializer;
 
   const TimetableVersionCurrentVersionDtoStateEnum._(String name) : super(name);
 

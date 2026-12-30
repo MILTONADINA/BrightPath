@@ -1,12 +1,21 @@
 import { DomainException } from '../common/errors/domain.exception';
+import { persistAuditWrite } from '../audit/integrity/audit-dual-write.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { WORKFLOW_TRANSITION_IDS } from '../common/workflow-contract/workflow-contract.registry';
-import { recordWorkflowTransition } from '../common/workflow-contract/workflow-transition-record.helper';
+import {
+  committedTransitionAuditNames,
+  recordWorkflowTransition,
+} from '../common/workflow-contract/workflow-transition-record.helper';
 import type { WorkflowTransitionService } from '../common/workflow-contract/workflow-transition.service';
 import { PrismaService } from '../prisma/prisma.service';
-import type { AttendancePolicyView, PolicyRow } from './attendance-policy.helper';
+import type {
+  AttendancePolicyView,
+  PolicyRow,
+} from './attendance-policy.helper';
 import { publishReplayOrRefuse } from './attendance-policy-replay.helper';
 import { PublishPolicyDto } from './dto/attendance-policy.dto';
+import { attendanceAuditSchoolId } from './attendance-audit-scope.helper';
+import { attendanceMutationFact } from './attendance-audit-fact.helper';
 
 export interface PolicyPublishTransitionInput {
   readonly actorId: string;
@@ -48,6 +57,10 @@ export async function publishPolicyTransition(
   });
   // The bound entry supplies aggregate type and transition id for the record.
   const entry = transitions.assertBound(transitionId);
+  // INV-TRUTH-036: the searchable fact carries the names this entry registers
+  // (audit_event / aggregate_id); resolved before any write, so a contract
+  // without them refuses the publication instead of writing an unfindable row.
+  const auditNames = committedTransitionAuditNames(entry);
   if (row.status !== entry.from_state) {
     throw new DomainException(
       ErrorCode.ATTENDANCE_POLICY_NOT_DRAFT,
@@ -69,6 +82,29 @@ export async function publishPolicyTransition(
         intentId: dto.intent_id,
         actorId,
       });
+      await persistAuditWrite(
+        prisma,
+        {
+          tenantId,
+          schoolId: await attendanceAuditSchoolId(tx, tenantId, organizationId),
+          userId: actorId,
+          action: auditNames.action,
+          resourceType: auditNames.resourceType,
+          resourceId: row.id,
+        },
+        {
+          tx,
+          fact: attendanceMutationFact({
+            tenantId,
+            organizationId,
+            operation: 'attendance.policy.publish',
+            actorId,
+            intentId: dto.intent_id,
+            outcomeVersion: row.version_no + 1,
+            targetRef: `attendance_policy_versions:${row.id}`,
+          }),
+        },
+      );
     });
   } catch (error) {
     // WORKFLOW.* conflicts and other DomainExceptions are already typed.

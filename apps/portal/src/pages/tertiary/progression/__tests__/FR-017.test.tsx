@@ -6,7 +6,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ReinstatementDialog, canReinstate, parsePrerequisites } from '../ReinstatementDialog';
+import { ReinstatementDialog } from '../ReinstatementDialog';
+import { canReinstate, parsePrerequisites } from '../ReinstatementDialog.helpers';
 import type { DeferralItem } from '../progression-api';
 import { DEFERRAL_ID, ORG, refusal, renderWithClient } from './write-harness';
 

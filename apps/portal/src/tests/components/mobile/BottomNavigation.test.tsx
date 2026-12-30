@@ -1,30 +1,49 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const h = vi.hoisted(() => ({
+  roles: [] as { role: string }[],
+  navigate: vi.fn(),
+}));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ roles: h.roles }) }));
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useNavigate: () => h.navigate,
+}));
 
 import { BottomNavigation } from '@/components/mobile/BottomNavigation';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const labels = () => within(screen.getByRole('navigation')).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
 
 describe('BottomNavigation', () => {
-  it('renders BottomNavigation without crashing', () => {
-    const { container } = wrap(<BottomNavigation />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    h.roles = [];
+    h.navigate.mockReset();
+  });
+
+  it('shows all five primary destinations to an admin', () => {
+    h.roles = [{ role: 'admin' }];
+    render(<MemoryRouter><BottomNavigation /></MemoryRouter>);
+    expect(labels()).toEqual(['Home', 'Students', 'Grades', 'Reports', 'Settings']);
+  });
+
+  it('shows a teacher Home, Students, Grades and Settings but not Reports', () => {
+    h.roles = [{ role: 'teacher' }];
+    render(<MemoryRouter><BottomNavigation /></MemoryRouter>);
+    expect(labels()).toEqual(['Home', 'Students', 'Grades', 'Settings']);
+  });
+
+  it('shows only the unrestricted Home and Settings to a user with no roles', () => {
+    render(<MemoryRouter><BottomNavigation /></MemoryRouter>);
+    expect(labels()).toEqual(['Home', 'Settings']);
+  });
+
+  it('navigates to the item path when tapped', () => {
+    h.roles = [{ role: 'admin' }];
+    render(<MemoryRouter><BottomNavigation /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'Grades' }));
+    expect(h.navigate).toHaveBeenCalledWith('/grades/manager');
   });
 });

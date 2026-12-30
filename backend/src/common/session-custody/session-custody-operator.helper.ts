@@ -1,10 +1,13 @@
 import { APP_ROLES, normalizeRole } from '../../auth/app-roles';
+import { withoutUnprovenPlatformLabels } from '../../auth/platform-operator-authority.helper';
+import type { RoleGrantClient } from '../../auth/role-grants/role-grant.resolver';
 import { rolesGrantedCustodyCapability } from '../capabilities/session-custody.capabilities';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import type { PrismaService } from '../../prisma/prisma.service';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
  * BPA-SESSION-CUSTODY - live operator authority recheck (spec Failure Modes:
@@ -18,7 +21,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  * capability only, never the operator or a role list.
  */
 export async function assertCustodyOperator(
-  prisma: Pick<PrismaService, 'user_roles'>,
+  prisma: Pick<PrismaService, 'user_roles'> & RoleGrantClient,
   operatorId: string,
   capability: string,
   step: string,
@@ -36,7 +39,9 @@ export async function assertCustodyOperator(
     select: { role: true },
     take: 50,
   });
-  const allowed = rows.some((r) => {
+  // INV-AUTHZ-350: the platform label needs a live operator grant.
+  const proven = await withoutUnprovenPlatformLabels(prisma, operatorId, rows);
+  const allowed = proven.some((r) => {
     const role = normalizeRole(r.role);
     return role !== null && granted.includes(role);
   });

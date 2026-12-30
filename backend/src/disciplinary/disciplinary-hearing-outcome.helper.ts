@@ -64,7 +64,10 @@ export async function recordHearingOutcome(
   if (count === 0) {
     throw new ConflictException('Hearing outcome has already been finalized');
   }
-  return prisma.disciplinary_hearings.findFirst({
+  // FR-005 (BP-BLUEPRINT-0738-001): witness statements sit in the witness
+  // purpose partition; the outcome response never discloses them (fail closed).
+  const row = await prisma.disciplinary_hearings.findFirst({
     where: { id, tenant_id: tenantId },
   });
+  return row && { ...row, witness_statements: null };
 }

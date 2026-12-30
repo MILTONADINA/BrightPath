@@ -49,9 +49,9 @@ abstract class AdmissionsLeadFollowUpDto
 
   AdmissionsLeadFollowUpDto._();
 
-  factory AdmissionsLeadFollowUpDto([
-    void updates(AdmissionsLeadFollowUpDtoBuilder b),
-  ]) = _$AdmissionsLeadFollowUpDto;
+  factory AdmissionsLeadFollowUpDto(
+          [void updates(AdmissionsLeadFollowUpDtoBuilder b)]) =
+      _$AdmissionsLeadFollowUpDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsLeadFollowUpDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$AdmissionsLeadFollowUpDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsLeadFollowUpDto,
-    _$AdmissionsLeadFollowUpDto,
+    _$AdmissionsLeadFollowUpDto
   ];
 
   @override
@@ -115,11 +115,9 @@ class _$AdmissionsLeadFollowUpDtoSerializer
     AdmissionsLeadFollowUpDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -165,9 +163,8 @@ class _$AdmissionsLeadFollowUpDtoSerializer
         case r'disposition':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsLeadFollowUpDtoDispositionEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsLeadFollowUpDtoDispositionEnum),
           ) as AdmissionsLeadFollowUpDtoDispositionEnum;
           result.disposition = valueDes;
           break;
@@ -257,7 +254,7 @@ class AdmissionsLeadFollowUpDtoDispositionEnum extends EnumClass {
       _$admissionsLeadFollowUpDtoDispositionEnum_OPT_OUT;
   @BuiltValueEnumConst(wireName: r'APPROVED_FOR_APPLICATION')
   static const AdmissionsLeadFollowUpDtoDispositionEnum
-  APPROVED_FOR_APPLICATION =
+      APPROVED_FOR_APPLICATION =
       _$admissionsLeadFollowUpDtoDispositionEnum_APPROVED_FOR_APPLICATION;
   @BuiltValueEnumConst(wireName: r'NOT_PURSUED')
   static const AdmissionsLeadFollowUpDtoDispositionEnum NOT_PURSUED =

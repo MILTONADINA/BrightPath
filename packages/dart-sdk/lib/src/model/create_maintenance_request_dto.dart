@@ -49,9 +49,9 @@ abstract class CreateMaintenanceRequestDto
 
   CreateMaintenanceRequestDto._();
 
-  factory CreateMaintenanceRequestDto([
-    void updates(CreateMaintenanceRequestDtoBuilder b),
-  ]) = _$CreateMaintenanceRequestDto;
+  factory CreateMaintenanceRequestDto(
+          [void updates(CreateMaintenanceRequestDtoBuilder b)]) =
+      _$CreateMaintenanceRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateMaintenanceRequestDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$CreateMaintenanceRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateMaintenanceRequestDto,
-    _$CreateMaintenanceRequestDto,
+    _$CreateMaintenanceRequestDto
   ];
 
   @override
@@ -128,11 +128,9 @@ class _$CreateMaintenanceRequestDtoSerializer
     CreateMaintenanceRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -171,9 +169,8 @@ class _$CreateMaintenanceRequestDtoSerializer
         case r'priority':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateMaintenanceRequestDtoPriorityEnum,
-            ),
+            specifiedType:
+                const FullType(CreateMaintenanceRequestDtoPriorityEnum),
           ) as CreateMaintenanceRequestDtoPriorityEnum;
           result.priority = valueDes;
           break;

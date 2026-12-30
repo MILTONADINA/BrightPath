@@ -170,7 +170,9 @@ function readSpecChanges(
     if (
       !change ||
       !isNonEmptyString(change.ref) ||
-      !(JOURNEY_SPEC_CHANGE_KINDS as readonly unknown[]).includes(change.kind) ||
+      !(JOURNEY_SPEC_CHANGE_KINDS as readonly unknown[]).includes(
+        change.kind,
+      ) ||
       at === null
     ) {
       reasons.push('SPEC_CHANGES_MALFORMED');

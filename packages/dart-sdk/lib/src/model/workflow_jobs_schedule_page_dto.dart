@@ -27,9 +27,9 @@ abstract class WorkflowJobsSchedulePageDto
 
   WorkflowJobsSchedulePageDto._();
 
-  factory WorkflowJobsSchedulePageDto([
-    void updates(WorkflowJobsSchedulePageDtoBuilder b),
-  ]) = _$WorkflowJobsSchedulePageDto;
+  factory WorkflowJobsSchedulePageDto(
+          [void updates(WorkflowJobsSchedulePageDtoBuilder b)]) =
+      _$WorkflowJobsSchedulePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkflowJobsSchedulePageDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$WorkflowJobsSchedulePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkflowJobsSchedulePageDto,
-    _$WorkflowJobsSchedulePageDto,
+    _$WorkflowJobsSchedulePageDto
   ];
 
   @override
@@ -58,9 +58,8 @@ class _$WorkflowJobsSchedulePageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(WorkflowJobsSchedulePolicyResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(WorkflowJobsSchedulePolicyResponseDto)]),
     );
     if (object.nextCursor != null) {
       yield r'next_cursor';
@@ -77,11 +76,9 @@ class _$WorkflowJobsSchedulePageDtoSerializer
     WorkflowJobsSchedulePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,9 +96,8 @@ class _$WorkflowJobsSchedulePageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(WorkflowJobsSchedulePolicyResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(WorkflowJobsSchedulePolicyResponseDto)]),
           ) as BuiltList<WorkflowJobsSchedulePolicyResponseDto>;
           result.items.replace(valueDes);
           break;

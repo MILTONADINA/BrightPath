@@ -34,11 +34,11 @@
 
 ### Cross-cutting Requirements
 
-- **FR-002**: The acceptance validator MUST classify every department row as `EVIDENCED`, `APPLICABILITY_PENDING` or `REJECTED` and MUST list each missing evidence category by name; a row with any pending category MUST NOT be admitted to a release profile.
-- **FR-003**: Adverse cases MUST cover, at minimum: wrong tenant, sibling school, wrong resource or relationship, role-title confusion, stale or revoked authority, duplicate or concurrent transition, offline restart or conflict where enabled, sensitive-field disclosure, file/provider/money failure, correction or appeal, retention or deletion, and rehearsed manual recovery (BLUEPRINT.md 5.3).
-- **FR-004**: A success-path proof and an adverse-case proof MUST be separate artifacts; a denial test cannot satisfy the success-path obligation, and vice versa.
-- **FR-005**: The validator MUST receive the implementation author of each row as an input (`DepartmentAtomicRow.implementation_authors`, taken from the commit/receipt identities of the D3/D4 change, never from a free-text field) and MUST mark any evidence item whose author is in that set `NOT_INDEPENDENT`; a row whose only evidence for a category is `NOT_INDEPENDENT` stays `APPLICABILITY_PENDING` for that category.
-- **FR-006**: The required adverse-category list and the verdict rule MUST be owned by one normative clause in `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` (a `NEW-CLAUSE`, id assigned when written, in the `INV-VERIFY` family) written before or in the same commit as the D2 helper; the helper exports the list as a frozen constant whose JSDoc cites that clause id, and any gate that runs the validator cites the clause (gate [41], no gate without a clause).
+- **FR-002** (`BP-BLUEPRINT-0171-001`): The acceptance validator MUST classify every department row as `EVIDENCED`, `APPLICABILITY_PENDING` or `REJECTED` and MUST list each missing evidence category by name; a row with any pending category MUST NOT be admitted to a release profile.
+- **FR-003** (`BP-BLUEPRINT-0171-001`): Adverse cases MUST cover, at minimum: wrong tenant, sibling school, wrong resource or relationship, role-title confusion, stale or revoked authority, duplicate or concurrent transition, offline restart or conflict where enabled, sensitive-field disclosure, file/provider/money failure, correction or appeal, retention or deletion, and rehearsed manual recovery (BLUEPRINT.md 5.3).
+- **FR-004** (`BP-BLUEPRINT-0171-001`): A success-path proof and an adverse-case proof MUST be separate artifacts; a denial test cannot satisfy the success-path obligation, and vice versa.
+- **FR-005** (`BP-BLUEPRINT-0171-001`): The validator MUST receive the implementation author of each row as an input (`DepartmentAtomicRow.implementation_authors`, taken from the commit/receipt identities of the D3/D4 change, never from a free-text field) and MUST mark any evidence item whose author is in that set `NOT_INDEPENDENT`; a row whose only evidence for a category is `NOT_INDEPENDENT` stays `APPLICABILITY_PENDING` for that category.
+- **FR-006** (`BP-BLUEPRINT-0171-001`): The required adverse-category list and the verdict rule MUST be owned by one normative clause in `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` (a `NEW-CLAUSE`, id assigned when written, in the `INV-VERIFY` family) written before or in the same commit as the D2 helper; the helper exports the list as a frozen constant whose JSDoc cites that clause id, and any gate that runs the validator cites the clause (gate [41], no gate without a clause).
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -553,3 +553,22 @@ Requirement to recovery chain (decision ids from `BLUEPRINT_REQUIREMENT_DECISION
 - Release-authority lane: connect the validator verdict to the ADR-007 admission step when ADR-007 is accepted.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+---
+
+## V1 preflight row ledger (roadmap P1#16)
+
+No feature bucket owns the preflight checklist as a graph write path. This feature is the one that names it, so the
+rule for the FIRST_SCHOOL_PORTAL_V1 row ledger is recorded here. It adds no requirement, acceptance id, route,
+capability or release state.
+
+1. The checklist's V1 completion record holds one ledger entry for each checkbox row (`G0.1` to `G8.3`), in source
+   order, naming the commit it was read at.
+2. Each entry records exactly one of `PASS`, `FAIL`, `PENDING` or `N/A`. `PASS` cites content-addressed evidence
+   for the whole row from that commit. `N/A` cites a reason, an approver and evidence; an approval that a later
+   signed decision supersedes, and that no owner has ruled on again, leaves the row `PENDING`. Silence is `PENDING`.
+3. Every entry that is not `PASS` or `N/A` names what is missing, a file and line that show the gap at that commit,
+   and who can close it.
+4. The ledger moves no status in the dated row record, the classification or the evidence inventory.
+5. A test that only checks the ledger proves no checklist row. Its per-row titles say `NOT_PROVEN` and carry no
+   requirement id.

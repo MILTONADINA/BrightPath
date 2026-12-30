@@ -1,0 +1,1859 @@
+[
+  {
+    "name": "collection",
+    "pattern": "amount_paid\\s*:|paid_amount\\s*:",
+    "root": "backend/src",
+    "file_glob": "*.ts",
+    "reported_total": 899,
+    "production_matches": [
+      {
+        "path": "backend/src/organization/organization-network-reports.service.ts",
+        "line": 20,
+        "content": "  amount_paid: string;"
+      },
+      {
+        "path": "backend/src/organization/organization-network-reports.service.ts",
+        "line": 107,
+        "content": "      _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/organization/organization-network-reports.service.ts",
+        "line": 124,
+        "content": "        amount_paid: (group._sum.amount_paid ?? zero).toFixed(2),"
+      },
+      {
+        "path": "backend/src/financial/financial-payment-invoice-scope.helper.ts",
+        "line": 13,
+        "content": "  amount_paid: unknown;"
+      },
+      {
+        "path": "backend/src/financial/financial-payment-invoice-scope.helper.ts",
+        "line": 55,
+        "content": "      amount_paid: true,"
+      },
+      {
+        "path": "backend/src/financial/financial-payment-invoice-scope.helper.ts",
+        "line": 112,
+        "content": "            amount_paid: {"
+      },
+      {
+        "path": "backend/src/financial/financial-payment-invoice-scope.helper.ts",
+        "line": 119,
+        "content": "    data: { amount_paid: { increment: amount } },"
+      },
+      {
+        "path": "backend/src/financial/invoice-update.helper.ts",
+        "line": 62,
+        "content": "    select: { total_amount: true, status: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/financial/invoice-update.helper.ts",
+        "line": 82,
+        "content": "  const { amount_paid: rawPaid, ...rest } = data;"
+      },
+      {
+        "path": "backend/src/financial/invoice-update.helper.ts",
+        "line": 112,
+        "content": "    amount_paid: newPaid,"
+      },
+      {
+        "path": "backend/src/financial/invoice-update.helper.ts",
+        "line": 163,
+        "content": "          amount_paid: plan.expectedAmountPaid as Prisma.Decimal | null,"
+      },
+      {
+        "path": "backend/src/identity/learner-relationship-payer-items.helper.ts",
+        "line": 68,
+        "content": "  amount_paid: string | null;"
+      },
+      {
+        "path": "backend/src/identity/learner-relationship-payer-items.helper.ts",
+        "line": 116,
+        "content": "  amount_paid: unknown;"
+      },
+      {
+        "path": "backend/src/identity/learner-relationship-payer-items.helper.ts",
+        "line": 280,
+        "content": "      amount_paid: decimalString(inv.amount_paid),"
+      },
+      {
+        "path": "backend/src/identity/learner-relationship-payer-items.helper.ts",
+        "line": 317,
+        "content": "  amount_paid: true,"
+      },
+      {
+        "path": "backend/src/identity/learner-relationship-payer-self.helper.ts",
+        "line": 89,
+        "content": "      amount_paid: i.amount_paid,"
+      },
+      {
+        "path": "backend/src/owner/owner-dashboard.service.ts",
+        "line": 119,
+        "content": "      _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/owner/owner-dashboard.helper.ts",
+        "line": 32,
+        "content": "    amount_paid: Prisma.Decimal | number | bigint | string | null;"
+      },
+      {
+        "path": "backend/src/owner/owner-aggregated-report.service.ts",
+        "line": 105,
+        "content": "      _sum: { amount_paid: true, total_amount: true },"
+      },
+      {
+        "path": "backend/src/owner/owner-analytics.service.ts",
+        "line": 87,
+        "content": "      _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/analytics/stats-trends.service.ts",
+        "line": 117,
+        "content": "      select: { created_at: true, total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/analytics/advanced-analytics-overview.helper.ts",
+        "line": 205,
+        "content": "    _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/boarding/boarding-exeat.service.ts",
+        "line": 186,
+        "content": "      amount_paid: data.amount_paid ?? existing.amount_paid,"
+      },
+      {
+        "path": "backend/src/boarding/mess-bill-payment-state.ts",
+        "line": 80,
+        "content": "  existing: { total_amount: unknown; amount_paid: unknown },"
+      },
+      {
+        "path": "backend/src/analytics/insights-tenant-data.helper.ts",
+        "line": 67,
+        "content": "      _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/analytics/analytics-dashboard-stats.helper.ts",
+        "line": 141,
+        "content": "    _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance-collection/obligations/finance-obligation-issue.helper.ts",
+        "line": 154,
+        "content": "      amount_paid: new Prisma.Decimal(0),"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-waiver-ledger.helper.ts",
+        "line": 56,
+        "content": "      amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance-collection/due-policy/finance-due-policy-read.helper.ts",
+        "line": 84,
+        "content": "    amount_paid: Prisma.Decimal | null;"
+      },
+      {
+        "path": "backend/src/finance-collection/due-policy/finance-due-policy-read.helper.ts",
+        "line": 158,
+        "content": "      amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance/finance-dashboard.service.ts",
+        "line": 148,
+        "content": "          amount_paid: paid.toFixed(2),"
+      },
+      {
+        "path": "backend/src/finance/reconciliation-amount.ts",
+        "line": 19,
+        "content": "  invoice: { amount_paid: unknown; total_amount: unknown },"
+      },
+      {
+        "path": "backend/src/finance/payments-export-generation.helper.ts",
+        "line": 103,
+        "content": "        export_invoice.total_amount::text, export_invoice.amount_paid::text,"
+      },
+      {
+        "path": "backend/src/finance/finance-analytics.util.ts",
+        "line": 103,
+        "content": "        _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts",
+        "line": 63,
+        "content": "      amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 42,
+        "content": "  /** Pre-ledger invoices.amount_paid: counted against headroom, never settlement. */"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 82,
+        "content": "      amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance/invoice-list-page.helper.ts",
+        "line": 122,
+        "content": "          amount_paid: row.amount_paid?.toFixed(2) ?? null,"
+      },
+      {
+        "path": "backend/src/finance/reconciliation-apply.helper.ts",
+        "line": 172,
+        "content": "    data: { amount_paid: { increment: amt } },"
+      },
+      {
+        "path": "backend/src/finance/bulk-invoice-generation.helper.ts",
+        "line": 50,
+        "content": "  amount_paid: unknown;"
+      },
+      {
+        "path": "backend/src/finance/bulk-invoice-generation.helper.ts",
+        "line": 147,
+        "content": "            amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance/bulk-invoice-generation.helper.ts",
+        "line": 196,
+        "content": "        amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance/bulk-invoice-generation.helper.ts",
+        "line": 230,
+        "content": "        amount_paid: 0,"
+      },
+      {
+        "path": "backend/src/finance/reconciliation-multi-apply.ts",
+        "line": 30,
+        "content": "  amount_paid: Prisma.Decimal | number | null;"
+      },
+      {
+        "path": "backend/src/finance/reconciliation-multi-apply.ts",
+        "line": 164,
+        "content": "      select: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/invoice-update.helper.ts",
+        "line": 74,
+        "content": "        select: { status: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/invoice-update.helper.ts",
+        "line": 119,
+        "content": "          amount_paid: current.amount_paid,"
+      },
+      {
+        "path": "backend/src/finance/finance-student-statement.helper.ts",
+        "line": 105,
+        "content": "              amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance/finance-student-statement.helper.ts",
+        "line": 150,
+        "content": "          _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/finance-student-statement.helper.ts",
+        "line": 160,
+        "content": "        amount_paid: definedExactMoney(invoice.amount_paid),"
+      },
+      {
+        "path": "backend/src/finance/finance-student-statement.helper.ts",
+        "line": 302,
+        "content": "    _sum: { total_amount: unknown; amount_paid: unknown };"
+      },
+      {
+        "path": "backend/src/finance/finance-student-statement.helper.ts",
+        "line": 349,
+        "content": "    amount_paid: string | null | undefined;"
+      },
+      {
+        "path": "backend/src/finance/payment-installment-reversal.helper.ts",
+        "line": 15,
+        "content": "  paid_amount: Prisma.Decimal.Value;"
+      },
+      {
+        "path": "backend/src/finance/payment-installment-reversal.helper.ts",
+        "line": 124,
+        "content": "      paid_amount: true,"
+      },
+      {
+        "path": "backend/src/finance/payment-installment-reversal.helper.ts",
+        "line": 204,
+        "content": "      paid_amount: new Prisma.Decimal(0),"
+      },
+      {
+        "path": "backend/src/finance/payment-installment-reversal.helper.ts",
+        "line": 258,
+        "content": "      paid_amount: installment.amount,"
+      },
+      {
+        "path": "backend/src/finance/term-financial-report.helper.ts",
+        "line": 143,
+        "content": "            amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance/term-financial-report.helper.ts",
+        "line": 165,
+        "content": "          _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/payment-recredit.ts",
+        "line": 515,
+        "content": "      select: { amount_paid: true, total_amount: true },"
+      },
+      {
+        "path": "backend/src/finance/report-currency.helper.ts",
+        "line": 28,
+        "content": "  _sum: { total_amount: unknown; amount_paid: unknown };"
+      },
+      {
+        "path": "backend/src/finance/report-currency.helper.ts",
+        "line": 72,
+        "content": "  amount_paid: unknown;"
+      },
+      {
+        "path": "backend/src/finance/report-currency.helper.ts",
+        "line": 100,
+        "content": "    amount_paid: new Prisma.Decimal("
+      },
+      {
+        "path": "backend/src/finance/invoice-list-generation.helper.ts",
+        "line": 46,
+        "content": "        i.amount_paid::text, i.balance::text, i.status, i.notes,"
+      },
+      {
+        "path": "backend/src/finance/finance-reminder-delivery.helper.ts",
+        "line": 588,
+        "content": "      amount_paid: Prisma.Decimal | null;"
+      },
+      {
+        "path": "backend/src/finance/stripe-settlement.queries.ts",
+        "line": 1613,
+        "content": "          amount_paid: string;"
+      },
+      {
+        "path": "backend/src/finance/stripe-settlement.queries.ts",
+        "line": 1829,
+        "content": "    invoice_amount_paid:"
+      },
+      {
+        "path": "backend/src/finance/finance-gateway-invoice.helper.ts",
+        "line": 64,
+        "content": "          amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance/finance-gateway-invoice.helper.ts",
+        "line": 112,
+        "content": "      amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance/finance-invoice-ops.service.ts",
+        "line": 139,
+        "content": "      amount_paid: exactExportMoney(i.amount_paid),"
+      },
+      {
+        "path": "backend/src/finance/finance-payer-read-filter.helper.ts",
+        "line": 26,
+        "content": "  amount_paid: string | null;"
+      },
+      {
+        "path": "backend/src/finance/reconciliation-matching.types.ts",
+        "line": 14,
+        "content": "  amount_paid: Prisma.Decimal | null;"
+      },
+      {
+        "path": "backend/src/finance/pending-payment-idempotency.helper.ts",
+        "line": 153,
+        "content": "    amount_paid: Prisma.Decimal.Value | null;"
+      },
+      {
+        "path": "backend/src/finance/pending-payment-idempotency.helper.ts",
+        "line": 176,
+        "content": "      amount_paid: Prisma.Decimal.Value | null;"
+      },
+      {
+        "path": "backend/src/finance/overdue-invoice-ledger.helper.ts",
+        "line": 44,
+        "content": "          _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/credit-invoice.ts",
+        "line": 54,
+        "content": "    select: { amount_paid: true, total_amount: true },"
+      },
+      {
+        "path": "backend/src/finance/credit-invoice.ts",
+        "line": 167,
+        "content": "    // revenue. Mirrors reverseInvoiceCreditForRefund's { amount_paid: { gte } }."
+      },
+      {
+        "path": "backend/src/finance/credit-invoice.ts",
+        "line": 172,
+        "content": "      amount_paid: { gte: paymentAmount.abs() },"
+      },
+      {
+        "path": "backend/src/finance/credit-invoice.ts",
+        "line": 177,
+        "content": "    data: { amount_paid: { increment: paymentAmount } },"
+      },
+      {
+        "path": "backend/src/finance/payment-installment-settlement.helper.ts",
+        "line": 161,
+        "content": "              amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance/payment-installment-settlement.helper.ts",
+        "line": 215,
+        "content": "            paid_amount: installment.amount,"
+      },
+      {
+        "path": "backend/src/finance/refund-invoice-reversal.helper.ts",
+        "line": 59,
+        "content": "    where: { id: invoiceId, tenant_id: tenantId, amount_paid: { gte: amount } },"
+      },
+      {
+        "path": "backend/src/finance/refund-invoice-reversal.helper.ts",
+        "line": 60,
+        "content": "    data: { amount_paid: { decrement: amount } },"
+      },
+      {
+        "path": "backend/src/finance/payments-invoice-guards.ts",
+        "line": 78,
+        "content": "    select: { amount_paid: true, total_amount: true },"
+      },
+      {
+        "path": "backend/src/finance/payment-analytics.helper.ts",
+        "line": 112,
+        "content": "          _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/payment-analytics.helper.ts",
+        "line": 116,
+        "content": "          _sum: { total_amount: true, amount_paid: true },"
+      },
+      {
+        "path": "backend/src/finance/invoice-cancel-guard.ts",
+        "line": 47,
+        "content": "      amount_paid: 0,"
+      },
+      {
+        "path": "backend/src/finance/payment-plan-list-generation.helper.ts",
+        "line": 120,
+        "content": "          installment.paid_amount::text, installment.payment_id"
+      },
+      {
+        "path": "backend/src/finance/provider-operation-reservation.helper.ts",
+        "line": 157,
+        "content": "      amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance/provider-operation-reservation.helper.ts",
+        "line": 178,
+        "content": "    amount_paid: Prisma.Decimal | null;"
+      },
+      {
+        "path": "backend/src/finance/payment-plan-invoice-link.helper.ts",
+        "line": 62,
+        "content": "      amount_paid: true,"
+      },
+      {
+        "path": "backend/src/finance/bank-pending-payment.helper.ts",
+        "line": 51,
+        "content": "        amount_paid: true,"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts",
+        "line": 46,
+        "content": "  basis_amount_paid: true,"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts",
+        "line": 71,
+        "content": "    basis_amount_paid: moneyString(row.basis_amount_paid),"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts",
+        "line": 163,
+        "content": "      basis_amount_paid: obligation.amountPaid,"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-headroom.helper.ts",
+        "line": 76,
+        "content": "      amount_paid: true,"
+      }
+    ]
+  },
+  {
+    "name": "headroom",
+    "pattern": "headroom|aid_credits",
+    "root": "backend/src",
+    "file_glob": "*.ts",
+    "reported_total": 668,
+    "production_matches": [
+      {
+        "path": "backend/src/finance-adjustments/aid-sponsor-credits.service.ts",
+        "line": 43,
+        "content": "        : await this.prisma.aid_credits.findMany({"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-acceptance-matrix.ts",
+        "line": 57,
+        "content": "      'refund/credit/reversal race on one source headroom',"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-adjustments-swagger.helper.ts",
+        "line": 39,
+        "content": "      description: 'Reference, headroom, state, stale-base or intent conflict',"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-settlements.service.ts",
+        "line": 25,
+        "content": "import { settlementHeadroom } from './finance-corrections-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-settlements.service.ts",
+        "line": 100,
+        "content": "        // reversal resolve, sharing one settlement headroom."
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-settlements.service.ts",
+        "line": 155,
+        "content": "  /** Remaining exact headroom (settled minus approved corrections). */"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-settlements.service.ts",
+        "line": 156,
+        "content": "  async headroom(p: FinanceAdjustmentsPrincipal, id: string) {"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-settlement-projection.helper.ts",
+        "line": 4,
+        "content": "import { loadLedgerSettlement } from '../finance-collection/ledger/ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-settlement-projection.helper.ts",
+        "line": 39,
+        "content": " * all draw on the ledger's single settlement headroom for that id."
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-corrections-read.service.ts",
+        "line": 25,
+        "content": "} from './finance-corrections-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-corrections-decide.helper.ts",
+        "line": 12,
+        "content": "} from './finance-corrections-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-corrections-headroom.helper.ts",
+        "line": 3,
+        "content": "import { loadLedgerSettlement } from '../finance-collection/ledger/ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-corrections-headroom.helper.ts",
+        "line": 14,
+        "content": " * headroom, so racing transitions of different kinds cannot each spend it."
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-corrections-headroom.helper.ts",
+        "line": 23,
+        "content": "  // prefix total would let a new correction exceed the shared headroom."
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-corrections-headroom.helper.ts",
+        "line": 45,
+        "content": " * carries its collection_settlements fact under the SAME id, so its headroom"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-corrections-headroom.helper.ts",
+        "line": 46,
+        "content": " * is the ledger's single settlement headroom (`loadLedgerSettlement`): settled"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-corrections-headroom.helper.ts",
+        "line": 86,
+        "content": " * Feature 19 allocation, refund and reversal drawing on the same headroom."
+      },
+      {
+        "path": "backend/src/finance-adjustments/aid-sponsor-credits.helper.ts",
+        "line": 1,
+        "content": "import type { aid_credits } from '@prisma/client';"
+      },
+      {
+        "path": "backend/src/finance-adjustments/aid-sponsor-credits.helper.ts",
+        "line": 21,
+        "content": "  aid_credits,"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-corrections.service.ts",
+        "line": 30,
+        "content": "} from './finance-corrections-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-adjustments/dto/finance-adjustments-correction.dto.ts",
+        "line": 220,
+        "content": " * value and version (so a stale base or headroom refusal is visible before"
+      },
+      {
+        "path": "backend/src/finance-adjustments/rows/sponsor-credit-fixtures.ts",
+        "line": 434,
+        "content": "      aid_credits: withRefusal('aid_credits', {"
+      },
+      {
+        "path": "backend/src/queues/job-queue.controller.ts",
+        "line": 43,
+        "content": "    // ample headroom and the next minute's cron picks up anything left)."
+      },
+      {
+        "path": "backend/src/finance-adjustments/rows/row-fixtures.ts",
+        "line": 54,
+        "content": "  'aid_credits',"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-refunds-ledger.helper.ts",
+        "line": 13,
+        "content": "} from '../finance-collection/ledger/ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-refunds-ledger.helper.ts",
+        "line": 150,
+        "content": "    headroom_ref: `settlement:${s.id}`,"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-refunds-ledger.service.ts",
+        "line": 20,
+        "content": "} from '../finance-collection/ledger/ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-adjustments/finance-refunds-ledger.service.ts",
+        "line": 50,
+        "content": " * - The headroom it spends is the ledger's SINGLE settlement headroom"
+      },
+      {
+        "path": "backend/src/finance-adjustments/aid-awards.service.ts",
+        "line": 33,
+        "content": " * ledger fact drawn from the award's remaining headroom under a row lock."
+      },
+      {
+        "path": "backend/src/finance-adjustments/aid-awards.service.ts",
+        "line": 132,
+        "content": "      this.prisma.aid_credits.findFirst({"
+      },
+      {
+        "path": "backend/src/finance-adjustments/aid-awards.service.ts",
+        "line": 162,
+        "content": "        const redeemed = await tx.aid_credits.aggregate({"
+      },
+      {
+        "path": "backend/src/finance-adjustments/aid-awards.service.ts",
+        "line": 175,
+        "content": "        const row = await tx.aid_credits.create({"
+      },
+      {
+        "path": "backend/src/settings/dto/settings.dto.ts",
+        "line": 154,
+        "content": "  // R71: cap under int4 (2147483647) with headroom for the +1 increment \u2014 else"
+      },
+      {
+        "path": "backend/src/settings/dto/settings.dto.ts",
+        "line": 166,
+        "content": "  // R71: cap under int4 with +1 headroom (see start_number) \u2014 else the next"
+      },
+      {
+        "path": "backend/src/release-catalogue/release-catalogue.entries.ts",
+        "line": 1461,
+        "content": "      'allocate one manual settlement across obligations under an atomic headroom compare',"
+      },
+      {
+        "path": "backend/src/release-catalogue/release-catalogue.entries.ts",
+        "line": 1468,
+        "content": "      'intent replay returns the same allocation set; concurrent allocation never exceeds headroom',"
+      },
+      {
+        "path": "backend/src/release-catalogue/release-catalogue.entries.ts",
+        "line": 1655,
+        "content": "    purpose: 'request one refund under a settlement headroom compare-and-set',"
+      },
+      {
+        "path": "backend/src/release-catalogue/release-catalogue.entries.ts",
+        "line": 1659,
+        "content": "      'the requester cannot approve the same refund; a refund never exceeds captured headroom',"
+      },
+      {
+        "path": "backend/src/library/library-fine-reads.controller.ts",
+        "line": 26,
+        "content": " * amount string, remaining headroom) and appeals with their window end. Each"
+      },
+      {
+        "path": "backend/src/library/library-fine-reads.controller.ts",
+        "line": 45,
+        "content": "  @ApiOperation({ summary: 'Fine obligations with remaining headroom' })"
+      },
+      {
+        "path": "backend/src/library/library-fine-policy.helper.ts",
+        "line": 30,
+        "content": " * source of currency, headroom cap, appeal window and late-appeal rule: there"
+      },
+      {
+        "path": "backend/src/library/library-fine-assess.helper.ts",
+        "line": 47,
+        "content": " * (currency and per-source headroom); a missing policy, a currency mismatch or"
+      },
+      {
+        "path": "backend/src/library/library-fine-assess.helper.ts",
+        "line": 48,
+        "content": " * an exhausted headroom refuses with 422 and writes nothing. A loss fact never"
+      },
+      {
+        "path": "backend/src/library/library-fine-assess.helper.ts",
+        "line": 100,
+        "content": "        // cannot both read the same headroom and both pass."
+      },
+      {
+        "path": "backend/src/library/library-fine-appeal.helper.ts",
+        "line": 163,
+        "content": " * (released from headroom and not collectable) and appends a compensating"
+      },
+      {
+        "path": "backend/src/library/library-fine-obligation.helper.ts",
+        "line": 9,
+        "content": "/** Fine statuses that no longer count against a source's headroom. */"
+      },
+      {
+        "path": "backend/src/library/library-fine-obligation.helper.ts",
+        "line": 44,
+        "content": " * FR-009 / FR-015: headroom is exact integer arithmetic in minor units (policy"
+      },
+      {
+        "path": "backend/src/library/library-fine-obligation.helper.ts",
+        "line": 66,
+        "content": "      'Amount exceeds the remaining headroom for this source',"
+      },
+      {
+        "path": "backend/src/library/library-fine-obligation.helper.ts",
+        "line": 95,
+        "content": "/** One fine source whose remaining headroom a read needs. */"
+      },
+      {
+        "path": "backend/src/library/library-fine-obligation.helper.ts",
+        "line": 105,
+        "content": " * FR-006 / FR-009: the remaining headroom of each source on an obligations page,"
+      },
+      {
+        "path": "backend/src/library/library-fine-appeals.controller.ts",
+        "line": 90,
+        "content": "      'No policy, currency mismatch, no headroom or ineligible source',"
+      },
+      {
+        "path": "backend/src/library/library-fine-reads.helper.ts",
+        "line": 28,
+        "content": " * exact decimal amount string and the source's remaining headroom (FR-009,"
+      },
+      {
+        "path": "backend/src/library/library-fine-reads.helper.ts",
+        "line": 59,
+        "content": "  const headroom = await readFineHeadroomBySource("
+      },
+      {
+        "path": "backend/src/library/library-fine-reads.helper.ts",
+        "line": 81,
+        "content": "      remaining_headroom:"
+      },
+      {
+        "path": "backend/src/library/library-fine-reads.helper.ts",
+        "line": 82,
+        "content": "        headroom.get(fineSourceKey(r.source_kind, r.source_id)) ?? '0.00',"
+      },
+      {
+        "path": "backend/src/library/dto/library-reads-response.dto.ts",
+        "line": 94,
+        "content": "  remaining_headroom!: string;"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-waiver-ledger.helper.ts",
+        "line": 9,
+        "content": "import { computeObligationHeadroom } from './ledger/ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-waiver-ledger.helper.ts",
+        "line": 25,
+        "content": "  headroom: Prisma.Decimal;"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-waiver-ledger.helper.ts",
+        "line": 30,
+        "content": " * waiver headroom: the one obligation headroom shared with allocation and"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-waiver-ledger.helper.ts",
+        "line": 74,
+        "content": "  // US-19.5: the waiver reads the ONE obligation headroom shared with"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-waiver-ledger.helper.ts",
+        "line": 87,
+        "content": "  const headroom = shared.headroom;"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-waiver-ledger.helper.ts",
+        "line": 93,
+        "content": "    headroom,"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-waiver.controller.ts",
+        "line": 103,
+        "content": "    description: 'Already decided, headroom or intent conflict',"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-dispute.service.ts",
+        "line": 34,
+        "content": " * its exact amount against the payment's headroom; every transition bumps a"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-dispute.service.ts",
+        "line": 69,
+        "content": "      assertWithinHeadroom(settlement.headroom, amount);"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts",
+        "line": 21,
+        "content": "} from './finance-writeoff-headroom.helper';"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts",
+        "line": 143,
+        "content": "  const headroom = await writeoffHeadroom(tx, tenantId, obligation, null);"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts",
+        "line": 144,
+        "content": "  assertWriteoffAdmissible(obligation, dto.currency, amount, headroom);"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts",
+        "line": 179,
+        "content": "      headroom_before: moneyString(headroom),"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts",
+        "line": 189,
+        "content": " * amount above the current headroom or a policy that is no longer current all"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts",
+        "line": 234,
+        "content": "  const headroom = await writeoffHeadroom(tx, tenantId, obligation, row.id);"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts",
+        "line": 235,
+        "content": "  assertWriteoffAdmissible(obligation, row.currency, amount, headroom);"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts",
+        "line": 279,
+        "content": "      headroom_before: moneyString(headroom),"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent.service.ts",
+        "line": 33,
+        "content": " * remaining headroom), currency, merchant account and callback identity"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent.controller.ts",
+        "line": 88,
+        "content": "  @ApiResponse({ status: 409, description: 'No headroom or intent conflict' })"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff.service.ts",
+        "line": 29,
+        "content": " * invoice currency, headroom proved under the obligation lock, and an"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent-reserve.helper.ts",
+        "line": 37,
+        "content": " * headroom; the reservation takes that exact headroom, so a concurrent second"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent-reserve.helper.ts",
+        "line": 67,
+        "content": "      if (obligation.headroom.lte(0)) {"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent-reserve.helper.ts",
+        "line": 88,
+        "content": "          reserved_amount: obligation.headroom,"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts",
+        "line": 17,
+        "content": " * Intent states that still hold obligation headroom. `settled` keeps its claim"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts",
+        "line": 18,
+        "content": " * until the ledger group allocates it, so headroom is never over-reserved;"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts",
+        "line": 39,
+        "content": "  headroom: Prisma.Decimal;"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts",
+        "line": 44,
+        "content": " * headroom a new reservation may take: total \u2212 paid \u2212 applied waivers \u2212"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts",
+        "line": 46,
+        "content": " * lock, so two concurrent initiations cannot both take the last headroom."
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts",
+        "line": 94,
+        "content": "  const headroom = new Prisma.Decimal(invoice.total_amount)"
+      },
+      {
+        "path": "backend/src/finance-collection/provider/provider-intent-ledger.helper.ts",
+        "line": 103,
+        "content": "    headroom,"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-waiver.service.ts",
+        "line": 31,
+        "content": " * transition under its own policy reference, reason, headroom and authority."
+      },
+      {
+        "path": "backend/src/finance-collection/finance-waiver.service.ts",
+        "line": 74,
+        "content": "      assertWithinHeadroom(obligation.headroom, amount);"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-waiver.service.ts",
+        "line": 141,
+        "content": "        assertWithinHeadroom(obligation.headroom, waiver.amount);"
+      },
+      {
+        "path": "backend/src/finance-collection/contracts/finance-collection-operation.catalogue.ts",
+        "line": 260,
+        "content": "      zeroOrOne('one allocation set under an atomic headroom compare'),"
+      },
+      {
+        "path": "backend/src/finance-collection/contracts/finance-collection-operation.catalogue.ts",
+        "line": 312,
+        "content": "              'one reservation of obligation headroom with one server effect_id',"
+      },
+      {
+        "path": "backend/src/finance-collection/contracts/finance-collection-operation.catalogue.ts",
+        "line": 380,
+        "content": "      zeroOrOne('one requested refund under a headroom compare-and-set'),"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-dispute-ledger.helper.ts",
+        "line": 10,
+        "content": "import { loadLedgerSettlement } from './ledger/ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-dispute-ledger.helper.ts",
+        "line": 30,
+        "content": "  headroom: Prisma.Decimal;"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-dispute-ledger.helper.ts",
+        "line": 34,
+        "content": " * Load one settled payment in scope and its exact dispute headroom:"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-dispute-ledger.helper.ts",
+        "line": 94,
+        "content": "  let headroom = new Prisma.Decimal(payment.amount)"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-dispute-ledger.helper.ts",
+        "line": 98,
+        "content": "  // also reserves against that settlement's one remaining headroom (after"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-dispute-ledger.helper.ts",
+        "line": 114,
+        "content": "    if (view.unallocated.lt(headroom)) headroom = view.unallocated;"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-dispute-ledger.helper.ts",
+        "line": 121,
+        "content": "    headroom,"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-collection-intent.helper.ts",
+        "line": 212,
+        "content": "  headroom: Prisma.Decimal,"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-collection-intent.helper.ts",
+        "line": 215,
+        "content": "  if (amount.gt(headroom)) {"
+      },
+      {
+        "path": "backend/src/finance-collection/finance-collection-intent.helper.ts",
+        "line": 218,
+        "content": "      'The amount exceeds the remaining headroom of the source record',"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-credit.service.ts",
+        "line": 30,
+        "content": "} from './ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-credit.service.ts",
+        "line": 36,
+        "content": " * cross-payer credit is refused against the one headroom shared with"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-credit.service.ts",
+        "line": 80,
+        "content": "        assertWithinHeadroom(obligation.headroom, amount);"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-credit.service.ts",
+        "line": 95,
+        "content": "            headroom_ref: `obligation:${obligation.id}`,"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-credit.service.ts",
+        "line": 147,
+        "content": "          assertWithinHeadroom(obligation.headroom, credit.amount);"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-headroom.helper.ts",
+        "line": 116,
+        "content": " * Remaining write-off headroom of a locked obligation, in its own currency:"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-headroom.helper.ts",
+        "line": 118,
+        "content": " * \u2212 approved write-offs. Exact Decimal; never negative headroom is admitted."
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-headroom.helper.ts",
+        "line": 140,
+        "content": "  headroom: Prisma.Decimal,"
+      },
+      {
+        "path": "backend/src/record-boundaries/finance/finance-writeoff-headroom.helper.ts",
+        "line": 154,
+        "content": "  if (!amount.greaterThan(0) || amount.greaterThan(headroom)) {"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-reversal.service.ts",
+        "line": 31,
+        "content": "} from './ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-allocation.service.ts",
+        "line": 31,
+        "content": "} from './ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-allocation.service.ts",
+        "line": 37,
+        "content": " * obligation's shared headroom. Every check and write runs under the tenant"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-allocation.service.ts",
+        "line": 38,
+        "content": " * finance writer lock (compare-and-set), backed by a deferred headroom"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-allocation.service.ts",
+        "line": 107,
+        "content": "          assertWithinHeadroom(obligation.headroom, line.amount);"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-adjustment.helper.ts",
+        "line": 15,
+        "content": "import { ledgerOrganizationWhere } from './ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-credit-note.helper.ts",
+        "line": 11,
+        "content": "import { loadLedgerObligation } from './ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-credit-note.helper.ts",
+        "line": 18,
+        "content": " * checked against the one headroom shared with allocation and waiver, and the"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-credit-note.helper.ts",
+        "line": 22,
+        "content": " * deferred headroom trigger is the concurrent backstop."
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-credit-note.helper.ts",
+        "line": 49,
+        "content": "  assertWithinHeadroom(obligation.headroom, args.amount);"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-credit-note.helper.ts",
+        "line": 65,
+        "content": "      headroom_ref: `obligation:${obligation.id}`,"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-read-model.service.ts",
+        "line": 13,
+        "content": "} from './ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger.constants.ts",
+        "line": 33,
+        "content": "/** Statuses that hold headroom: applied facts and pending (reserved) ones. */"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 42,
+        "content": "  /** Pre-ledger invoices.amount_paid: counted against headroom, never settlement. */"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 47,
+        "content": "  /** One remaining headroom shared by allocation, credit and waiver. */"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 48,
+        "content": "  headroom: Prisma.Decimal;"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 55,
+        "content": " * headroom: total \u2212 legacy recorded paid \u2212 net ledger allocations \u2212 credits"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 121,
+        "content": "    headroom,"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 135,
+        "content": "    headroom: headroom.lt(ZERO) ? ZERO : headroom,"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 136,
+        "content": "    overcommitted: headroom.lt(ZERO),"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 147,
+        "content": "  headroom: Prisma.Decimal;"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 151,
+        "content": " * US-19.5: the ONE remaining headroom of an obligation, shared by allocation,"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 237,
+        "content": "    headroom: total"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 284,
+        "content": "   * on a manual settlement (BP-FIN-MANUAL-SETTLEMENT-001): one headroom."
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 439,
+        "content": " * reserved against the ONE settlement headroom, so a refund, a reversal and"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 517,
+        "content": "/** Map the deferred headroom trigger's check violation to a domain refusal. */"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 521,
+        "content": "    message.includes('headroom exceeded') ||"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-headroom.helper.ts",
+        "line": 527,
+        "content": "      'A concurrent ledger change consumed the remaining headroom; nothing was recorded',"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-reversal.helper.ts",
+        "line": 17,
+        "content": "} from './ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-reversal.helper.ts",
+        "line": 199,
+        "content": "    headroom_ref: `settlement:${s.id}`,"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-credit.controller.ts",
+        "line": 102,
+        "content": "    description: 'Already decided, headroom or intent conflict',"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-read-model.helper.ts",
+        "line": 13,
+        "content": "} from './ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-provider-reversal.seam.ts",
+        "line": 18,
+        "content": "} from './ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-provider-reversal.seam.ts",
+        "line": 164,
+        "content": "          headroom_ref: `settlement:${settlement.id}`,"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-reversal.controller.ts",
+        "line": 107,
+        "content": "    description: 'Already decided, headroom, unwind plan or intent conflict',"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-allocation.helper.ts",
+        "line": 29,
+        "content": "} from './ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/ledger-settlement.helper.ts",
+        "line": 12,
+        "content": "import { ledgerOrganizationWhere } from './ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance-collection/ledger/dto/ledger-read-model.dto.ts",
+        "line": 26,
+        "content": "      'Pre-ledger invoices.amount_paid; counted against headroom but never shown as settlement',"
+      },
+      {
+        "path": "backend/src/communication/email/email-effect-delivery.helper.ts",
+        "line": 5,
+        "content": " * 1. reserve(): provider headroom, the RESERVED effect row and its durable"
+      },
+      {
+        "path": "backend/src/communication/email/system-email/system-email-boundary.types.ts",
+        "line": 21,
+        "content": "  /** Resolver verifies provenance, lifecycle, factor/operation admission and headroom. */"
+      },
+      {
+        "path": "backend/src/finance/stripe-refund-orchestration.helper.ts",
+        "line": 83,
+        "content": "  // response); its reserved amount keeps holding headroom exactly once."
+      },
+      {
+        "path": "backend/src/finance/stripe-refund-orchestration.helper.ts",
+        "line": 96,
+        "content": "    // Not failed (that would release headroom the provider may have consumed)"
+      },
+      {
+        "path": "backend/src/finance/stripe-refund-orchestration.helper.ts",
+        "line": 98,
+        "content": "    // without a provider result, so the headroom is neither released nor"
+      },
+      {
+        "path": "backend/src/finance/stripe-refund-orchestration.helper.ts",
+        "line": 139,
+        "content": " * ledger fact, it never changes headroom (the reservation does) and a failure"
+      },
+      {
+        "path": "backend/src/communication/email/email-sender.service.ts",
+        "line": 23,
+        "content": " * ApiReplayEffectBoundaryService: headroom and a durable audit fact are"
+      },
+      {
+        "path": "backend/src/communication/email/system-email/system-email-boundary.service.ts",
+        "line": 95,
+        "content": "      // Re-resolve the source, current admission, headroom and configuration, not queued authority."
+      },
+      {
+        "path": "backend/src/finance/finance-refunds.controller.ts",
+        "line": 65,
+        "content": "  // FR-029: the amount is the ledger's remaining headroom, never a client value."
+      },
+      {
+        "path": "backend/src/finance/finance-refunds.controller.ts",
+        "line": 69,
+        "content": "    summary: 'Request a full ledger refund using remaining headroom',"
+      },
+      {
+        "path": "backend/src/finance/provider-operation-dispatch.helper.ts",
+        "line": 94,
+        "content": " *    entitlement is reserved (invoice headroom for PROMPT and invoice-backed"
+      },
+      {
+        "path": "backend/src/finance/credit-note-apply.helper.ts",
+        "line": 35,
+        "content": " * the one headroom shared with allocation and waiver (over-credit backstop)."
+      },
+      {
+        "path": "backend/src/finance/dto/legacy-refund-request.dto.ts",
+        "line": 102,
+        "content": "/** Full refund: the amount is server-computed headroom; no client amount. */"
+      },
+      {
+        "path": "backend/src/finance/legacy-refund-request.helper.ts",
+        "line": 29,
+        "content": " * headroom it spent is gone; a key reused with another request is refused."
+      },
+      {
+        "path": "backend/src/finance/legacy-refund-request.helper.ts",
+        "line": 31,
+        "content": " * remaining headroom and refuses at zero, never clamping."
+      },
+      {
+        "path": "backend/src/finance/stripe-refund-reservation.helper.ts",
+        "line": 14,
+        "content": "import { readStripeReversalHeadroom } from './stripe-reversal-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance/stripe-refund-reservation.helper.ts",
+        "line": 296,
+        "content": "        'Stripe refund headroom requires identity-level reconciliation',"
+      },
+      {
+        "path": "backend/src/finance/stripe-refund-reservation.helper.ts",
+        "line": 320,
+        "content": "        `Refund amount exceeds the exact remaining Stripe headroom ${Prisma.Decimal.max(remaining, 0).toFixed(2)}`,"
+      },
+      {
+        "path": "backend/src/finance/refund-create.helper.ts",
+        "line": 18,
+        "content": "import { readStripeReversalHeadroom } from './stripe-reversal-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance/refund-create.helper.ts",
+        "line": 145,
+        "content": "    // amount_paid a second time, so applied reversals leave no headroom."
+      },
+      {
+        "path": "backend/src/finance/refund-approval-headroom.helper.ts",
+        "line": 8,
+        "content": "} from '../finance-collection/ledger/ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance/refund-approval-headroom.helper.ts",
+        "line": 12,
+        "content": "import { readStripeReversalHeadroom } from './stripe-reversal-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance/refund-approval-headroom.helper.ts",
+        "line": 100,
+        "content": " * refundable headroom. The approval is refused when the source is no longer"
+      },
+      {
+        "path": "backend/src/finance/refund-approval-headroom.helper.ts",
+        "line": 131,
+        "content": "  let headroom = await paymentRemaining("
+      },
+      {
+        "path": "backend/src/finance/refund-approval-headroom.helper.ts",
+        "line": 156,
+        "content": "      if (view.unallocated.lt(headroom)) headroom = view.unallocated;"
+      },
+      {
+        "path": "backend/src/finance/refund-approval-headroom.helper.ts",
+        "line": 160,
+        "content": "  if (!requested.gt(ZERO) || requested.gt(headroom)) stale();"
+      },
+      {
+        "path": "backend/src/finance/finance-reminder-delivery.helper.ts",
+        "line": 149,
+        "content": " * headroom + audit fact, effect-time recheck). SMS and WhatsApp use their service-role-only edge"
+      },
+      {
+        "path": "backend/src/finance/legacy-refund-delegation.service.ts",
+        "line": 38,
+        "content": " * idempotency, its headroom compare-and-set and the atomic audit write; this"
+      },
+      {
+        "path": "backend/src/finance/legacy-refund-delegation.service.ts",
+        "line": 75,
+        "content": "   * headroom, computed server-side. No client amount is read."
+      },
+      {
+        "path": "backend/src/finance/stripe-settlement.queries.ts",
+        "line": 1639,
+        "content": "        fail('Stripe effect exceeded exact fee invoice headroom');"
+      },
+      {
+        "path": "backend/src/finance/legacy-settlement-delegation.service.ts",
+        "line": 51,
+        "content": " * headroom and the `finance.settlement.recorded` audit fact."
+      },
+      {
+        "path": "backend/src/finance/stripe-reversal-headroom.helper.ts",
+        "line": 134,
+        "content": " * fail closed instead of reopening authenticated capture headroom."
+      },
+      {
+        "path": "backend/src/finance/stripe-reversal-headroom.helper.ts",
+        "line": 142,
+        "content": "    'Stripe reversal headroom',"
+      },
+      {
+        "path": "backend/src/staff/dto/staff-payroll-command-response.dto.ts",
+        "line": 196,
+        "content": "  headroom!: StaffPayrollHeadroomDto;"
+      },
+      {
+        "path": "backend/src/finance/finance-email.service.ts",
+        "line": 21,
+        "content": " * send is an external effect and must reserve headroom and an audit fact"
+      },
+      {
+        "path": "backend/src/finance/pending-payment-idempotency.helper.ts",
+        "line": 348,
+        "content": " * generation after it later settles and the invoice still has headroom."
+      },
+      {
+        "path": "backend/src/finance/manual-payment-create.helper.ts",
+        "line": 102,
+        "content": "  // re-running mutable status/headroom checks: a paid or soft-deleted invoice"
+      },
+      {
+        "path": "backend/src/finance/stripe-refund-provider.helper.ts",
+        "line": 17,
+        "content": " *  - failed: the provider definitively refused it (headroom is released);"
+      },
+      {
+        "path": "backend/src/finance/stripe-refund-provider.helper.ts",
+        "line": 20,
+        "content": " *    reservation keeps holding headroom exactly once, it is never re-POSTed and"
+      },
+      {
+        "path": "backend/src/finance/stripe-refund-provider.helper.ts",
+        "line": 41,
+        "content": "/** True when the outcome still holds refund headroom (everything but failed). */"
+      },
+      {
+        "path": "backend/src/finance/credit-overcredit-guard.ts",
+        "line": 4,
+        "content": "import { loadLedgerObligation } from '../finance-collection/ledger/ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance/credit-overcredit-guard.ts",
+        "line": 9,
+        "content": " * so the post-write check is the shared ledger headroom: legacy recorded paid"
+      },
+      {
+        "path": "backend/src/finance/credit-overcredit-guard.ts",
+        "line": 13,
+        "content": " * A zero-value obligation has no headroom either."
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-memory-prisma.fixture.ts",
+        "line": 237,
+        "content": "const DECIMAL_COLUMNS = ['amount', 'approved_net', 'headroom_remaining'];"
+      },
+      {
+        "path": "backend/src/finance/credit-invoice.ts",
+        "line": 40,
+        "content": "  // refund headroom). paid==total is fine; any representable cent OVER rolls back."
+      },
+      {
+        "path": "backend/src/finance/refund-row-lock.helper.ts",
+        "line": 99,
+        "content": "    // soft delete changes the refundable headroom, so it must not commit"
+      },
+      {
+        "path": "backend/src/finance/provider-operation-reservation.helper.ts",
+        "line": 19,
+        "content": " * intents cannot reserve the same headroom on two Vercel instances."
+      },
+      {
+        "path": "backend/src/finance/provider-operation-reservation.helper.ts",
+        "line": 22,
+        "content": " *   intent's exact currency, with enough unreserved outstanding headroom."
+      },
+      {
+        "path": "backend/src/finance/provider-operation-reservation.helper.ts",
+        "line": 45,
+        "content": "  | 'obligation_headroom_insufficient'"
+      },
+      {
+        "path": "backend/src/finance/provider-operation-reservation.helper.ts",
+        "line": 61,
+        "content": " * headroom...). No balance source is guessed here: a binding must be"
+      },
+      {
+        "path": "backend/src/finance/provider-operation-reservation.helper.ts",
+        "line": 105,
+        "content": " * race) reuses it instead of reserving the headroom twice."
+      },
+      {
+        "path": "backend/src/finance/provider-operation-reservation.helper.ts",
+        "line": 214,
+        "content": "  const headroom = outstanding - reserved;"
+      },
+      {
+        "path": "backend/src/finance/provider-operation-reservation.helper.ts",
+        "line": 216,
+        "content": "  if (amount <= 0n || amount > headroom)"
+      },
+      {
+        "path": "backend/src/finance/provider-operation-reservation.helper.ts",
+        "line": 217,
+        "content": "    return 'obligation_headroom_insufficient';"
+      },
+      {
+        "path": "backend/src/finance/provider-operation-reservation.helper.ts",
+        "line": 250,
+        "content": " * SETTLED in that same transaction (see wiring notes), so headroom is never"
+      },
+      {
+        "path": "backend/src/finance/payments-plans.service.ts",
+        "line": 103,
+        "content": "      // Resolve an exact active replay before reserving invoice headroom. The"
+      },
+      {
+        "path": "backend/src/finance/refunds.service.ts",
+        "line": 51,
+        "content": "  /** Create a full refund using locked, current reversal headroom. */"
+      },
+      {
+        "path": "backend/src/finance/payment-edit-disposition.helper.ts",
+        "line": 21,
+        "content": "import { settlementHeadroom } from '../finance-adjustments/finance-corrections-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance/payment-edit-disposition.helper.ts",
+        "line": 39,
+        "content": " *    `reversal` fact with its own intent, digest, headroom compare-and-set and"
+      },
+      {
+        "path": "backend/src/finance/restricted-fund-allocation.helper.ts",
+        "line": 299,
+        "content": "      headroomMinor: allocationHeadroom("
+      },
+      {
+        "path": "backend/src/finance/refund-decision.helper.ts",
+        "line": 11,
+        "content": "import { assertRefundApprovalCurrent } from './refund-approval-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance/refund-decision.helper.ts",
+        "line": 51,
+        "content": "    // FR-027: a stale approval is refused. The refundable headroom and the"
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-corrections.ts",
+        "line": 17,
+        "content": " * Remaining payable headroom and linked correction versions (FR-007, FR-008,"
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-corrections.ts",
+        "line": 22,
+        "content": "export const PAYROLL_HEADROOM_EXCEEDED = 'payroll.headroom_exceeded';"
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-corrections.ts",
+        "line": 51,
+        "content": "      throw new TypeError('headroom never combines currencies');"
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-corrections.ts",
+        "line": 73,
+        "content": "/** A new instruction is admitted only while headroom remains and the employee may be instructed. */"
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-corrections.ts",
+        "line": 75,
+        "content": "  headroom: HeadroomReport,"
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-corrections.ts",
+        "line": 85,
+        "content": "  return new Prisma.Decimal(amount).greaterThan(headroom.remaining)"
+      },
+      {
+        "path": "backend/src/staff/payroll.correction.controller.ts",
+        "line": 31,
+        "content": " * Linked correction versions and headroom (FR-007, FR-008, US-29.6). Kept"
+      },
+      {
+        "path": "backend/src/staff/payroll.correction.controller.ts",
+        "line": 46,
+        "content": "      'Append a linked correction version and report exact remaining payable headroom (FR-007, FR-008)',"
+      },
+      {
+        "path": "backend/src/finance/legacy-reconciliation-allocation.helper.ts",
+        "line": 31,
+        "content": " * identity `refund-approval-headroom.helper.ts` reads). A payment with no"
+      },
+      {
+        "path": "backend/src/finance/refund-payment-state.helper.ts",
+        "line": 122,
+        "content": "  // sibling field below. Add both only for terminal-state/headroom decisions."
+      },
+      {
+        "path": "backend/src/finance/legacy-refund-delegation.helper.ts",
+        "line": 8,
+        "content": "import type { LedgerSettlementView } from '../finance-collection/ledger/ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance/legacy-refund-delegation.helper.ts",
+        "line": 9,
+        "content": "import { loadLedgerSettlement } from '../finance-collection/ledger/ledger-headroom.helper';"
+      },
+      {
+        "path": "backend/src/finance/legacy-refund-delegation.helper.ts",
+        "line": 24,
+        "content": " * the established identity link (the same one refund-approval-headroom and the"
+      },
+      {
+        "path": "backend/src/finance/legacy-refund-delegation.helper.ts",
+        "line": 243,
+        "content": "/** Read one settlement's headroom in a read-only transaction. */"
+      },
+      {
+        "path": "backend/src/finance/legacy-refund-delegation.helper.ts",
+        "line": 262,
+        "content": " * FR-029 `/refunds/full`: the amount is the settlement's ONE remaining headroom"
+      },
+      {
+        "path": "backend/src/finance/legacy-refund-delegation.helper.ts",
+        "line": 264,
+        "content": " * return's reservation). Zero or negative headroom is refused, never clamped,"
+      },
+      {
+        "path": "backend/src/finance/legacy-refund-delegation.helper.ts",
+        "line": 276,
+        "content": "      'The source settlement has no remaining refundable headroom',"
+      },
+      {
+        "path": "backend/src/finance/legacy-refund-delegation.helper.ts",
+        "line": 285,
+        "content": " * answer with the committed fact (the headroom it spent is now zero). A key"
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-ledger-persist.helper.ts",
+        "line": 222,
+        "content": "    const headroom = computeHeadroom({"
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-ledger-persist.helper.ts",
+        "line": 241,
+        "content": "        headroom_remaining: exactNumeric(headroom.remaining),"
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-correction.service.ts",
+        "line": 36,
+        "content": " * Linked correction versions and remaining payable headroom (FR-007, FR-008,"
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-correction.service.ts",
+        "line": 64,
+        "content": "    const committed = headroomOf(run, parent.approvedNet).committed;"
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-correction.service.ts",
+        "line": 93,
+        "content": "      headroom: payableHeadroom("
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-correction.service.ts",
+        "line": 133,
+        "content": "      headroom: payableHeadroom(run, outcome.known),"
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-correction.service.ts",
+        "line": 175,
+        "content": "  return headroomOf(run, payable.approvedNet);"
+      },
+      {
+        "path": "backend/src/staff/payroll/payroll-correction.service.ts",
+        "line": 178,
+        "content": "function headroomOf("
+      },
+      {
+        "path": "backend/src/common/graph-api-replay-policy-helper.ts",
+        "line": 217,
+        "content": "  readonly headroomReserved: boolean;"
+      },
+      {
+        "path": "backend/src/common/graph-api-replay-policy-helper.ts",
+        "line": 248,
+        "content": "  if (!f.headroomReserved || !f.auditFactDurable) {"
+      },
+      {
+        "path": "backend/src/common/api-replay/api-replay.module.ts",
+        "line": 21,
+        "content": " * BPB-API-REPLAY (feature 56). Every port binding fails closed: no headroom,"
+      },
+      {
+        "path": "backend/src/common/api-replay/api-replay-effect-authority.helper.ts",
+        "line": 26,
+        "content": "  readonly headroomReserved: boolean;"
+      },
+      {
+        "path": "backend/src/common/api-replay/api-replay-effect-authority.helper.ts",
+        "line": 61,
+        "content": "    headroomReserved: input.headroomReserved,"
+      },
+      {
+        "path": "backend/src/common/api-replay/api-replay-effect-boundary.service.ts",
+        "line": 2,
+        "content": " * BPB-API-REPLAY FR-006 / FR-007 / US-56.2. reserve(): headroom, RESERVED row"
+      },
+      {
+        "path": "backend/src/common/api-replay/api-replay-effect-boundary.service.ts",
+        "line": 44,
+        "content": "    private readonly headroom: ApiReplayHeadroomPort,"
+      },
+      {
+        "path": "backend/src/common/api-replay/api-replay-effect-boundary.service.ts",
+        "line": 49,
+        "content": "  /** Reserve headroom, the effect row and its audit fact before initiation. */"
+      },
+      {
+        "path": "backend/src/common/api-replay/api-replay-effect-boundary.service.ts",
+        "line": 55,
+        "content": "    const handle = await this.headroom.reserve("
+      },
+      {
+        "path": "backend/src/common/api-replay/api-replay-effect-boundary.service.ts",
+        "line": 63,
+        "content": "        'No provider headroom is available for this effect',"
+      },
+      {
+        "path": "backend/src/common/api-replay/api-replay-effect-boundary.service.ts",
+        "line": 75,
+        "content": "        headroom_reservation: handle,"
+      },
+      {
+        "path": "backend/src/common/api-replay/api-replay-effect-boundary.service.ts",
+        "line": 100,
+        "content": "      headroomReserved: !!row.headroom_reservation,"
+      },
+      {
+        "path": "backend/src/common/api-replay/api-replay-effect-boundary.service.ts",
+        "line": 155,
+        "content": "      headroomReserved: true,"
+      },
+      {
+        "path": "backend/src/common/api-replay/api-replay-effect-boundary.helper.ts",
+        "line": 57,
+        "content": "      headroom_reservation: true,"
+      },
+      {
+        "path": "backend/src/common/api-replay/api-replay-effect.ports.ts",
+        "line": 6,
+        "content": " * adapters only). Every default binding FAILS CLOSED: no headroom is reserved,"
+      },
+      {
+        "path": "backend/src/common/api-replay/api-replay-effect.ports.ts",
+        "line": 42,
+        "content": "  /** Returns an opaque reservation handle, or null when no headroom exists. */"
+      },
+      {
+        "path": "backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts",
+        "line": 6,
+        "content": " * (FR-004), restricted-fund allocation headroom (FR-005/FR-006), the"
+      },
+      {
+        "path": "backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts",
+        "line": 272,
+        "content": "}): Verdict<{ headroomAfterMinor: bigint }> {"
+      },
+      {
+        "path": "backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts",
+        "line": 291,
+        "content": "  const headroom = allocationHeadroom(settlement, f.netAllocatedMinor);"
+      },
+      {
+        "path": "backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts",
+        "line": 292,
+        "content": "  // Never clamped: a request above headroom is refused whole."
+      },
+      {
+        "path": "backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts",
+        "line": 293,
+        "content": "  if (request.amountMinor > headroom) {"
+      },
+      {
+        "path": "backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts",
+        "line": 298,
+        "content": "    value: { headroomAfterMinor: headroom - request.amountMinor },"
+      },
+      {
+        "path": "backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts",
+        "line": 310,
+        "content": "  headroomMinor: bigint;"
+      },
+      {
+        "path": "backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts",
+        "line": 317,
+        "content": "  if (f.deltaMinor > f.headroomMinor) {"
+      }
+    ]
+  },
+  {
+    "name": "dispatch",
+    "pattern": "initiateStkPush|requestToPay\\(|stkPush\\(|request_to_pay|MobileMoneyPrompt|operation: .PROMPT.",
+    "root": "backend/src",
+    "file_glob": "*.ts",
+    "reported_total": 25,
+    "production_matches": [
+      {
+        "path": "backend/src/finance/legacy-prompt-admission.guard.ts",
+        "line": 62,
+        "content": "export const MobileMoneyPrompt = (provider: LegacyPromptProvider) =>"
+      },
+      {
+        "path": "backend/src/finance/legacy-prompt-admission.helper.ts",
+        "line": 134,
+        "content": "      key: { family: 'MONEY', operation: 'PROMPT' },"
+      },
+      {
+        "path": "backend/src/finance/legacy-prompt-admission.helper.ts",
+        "line": 253,
+        "content": "    operation: 'PROMPT',"
+      },
+      {
+        "path": "backend/src/finance/finance-gateway-payments.controller.ts",
+        "line": 28,
+        "content": "import { MobileMoneyPrompt } from './legacy-prompt-admission.guard';"
+      },
+      {
+        "path": "backend/src/finance/finance-gateway-payments.controller.ts",
+        "line": 44,
+        "content": "  @MobileMoneyPrompt('mpesa')"
+      },
+      {
+        "path": "backend/src/finance/finance-gateway-payments.controller.ts",
+        "line": 85,
+        "content": "  @MobileMoneyPrompt('mtn')"
+      },
+      {
+        "path": "backend/src/finance/finance-gateway-payments.controller.ts",
+        "line": 99,
+        "content": "  @MobileMoneyPrompt('airtel')"
+      },
+      {
+        "path": "backend/src/finance/payments-gateway.controller.ts",
+        "line": 30,
+        "content": "import { MobileMoneyPrompt } from './legacy-prompt-admission.guard';"
+      },
+      {
+        "path": "backend/src/finance/payments-gateway.controller.ts",
+        "line": 79,
+        "content": "  @MobileMoneyPrompt('airtel')"
+      },
+      {
+        "path": "backend/src/finance/provider-operation-submit.helper.ts",
+        "line": 206,
+        "content": "      operation: 'PROMPT',"
+      }
+    ]
+  }
+]

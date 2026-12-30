@@ -31,6 +31,8 @@ const BY_CODE: Record<string, { kind: DiscussionRefusalKind; message: string }> 
   'LMS.DISCUSSION.AUDIENCE_DENIED': { kind: 'denied', message: DENIED },
   DISCUSSION_AUDIENCE_DENIED: { kind: 'denied', message: DENIED },
   FORBIDDEN: { kind: 'denied', message: DENIED },
+  // RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001).
+  'OPERATION.NOT_PERMITTED': { kind: 'denied', message: DENIED },
   NOT_FOUND: { kind: 'denied', message: DENIED },
   // Disabled operation / release authority
   RELEASE_AUTHORITY_UNAVAILABLE: { kind: 'unavailable', message: UNAVAILABLE },

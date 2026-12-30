@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
-import { COUNSELING_ROLES } from '../counseling/counseling.access';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { CounselingLegacyAccessService } from '../counseling/counseling-legacy-access.service';
+import { requireCounselingScope } from '../counseling/counseling-organization-scope.helper';
 import { DISCIPLINE_MANAGE_ROLES } from './disciplinary-access';
 import {
   type DisciplineActor,
@@ -13,19 +15,26 @@ import {
 /**
  * FR-020: every count, group and list below predicates tenant AND the school
  * leaf (the row's student in the caller's schools). A student of another school
- * yields the same empty summary as an unknown id.
+ * yields the same empty summary as an unknown id. The behaviour summary is a
+ * counseling read (feature 10 FR-007): its schools are those where the
+ * counseling capability is held (CounselingCapabilityGuard), it needs the
+ * caller's own counselor staff row, and it counts only sessions assigned to it.
  */
 @Injectable()
 export class DisciplinaryStatsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private access: CounselingLegacyAccessService,
+  ) {}
 
-  async getStudentBehaviorSummary(studentId: string, actor: DisciplineActor) {
+  async getStudentBehaviorSummary(
+    studentId: string,
+    actor: DisciplineActor,
+    actorScope: ActorOrganizationScope | undefined,
+  ) {
     const { tenantId } = actor;
-    const scope = await resolveDisciplineScope(
-      this.prisma,
-      actor,
-      COUNSELING_ROLES,
-    );
+    const scope = requireCounselingScope(actorScope);
+    const counselorId = await this.access.ownCounselor(tenantId, actor.actorId);
     const incidentWhere = {
       ...incidentLeafWhere(tenantId, scope),
       student_id: studentId,
@@ -38,6 +47,7 @@ export class DisciplinaryStatsService {
       await Promise.all([
         this.prisma.behavior_incidents.findMany({
           where: incidentWhere,
+          omit: { witnesses: true }, // FR-005: the witness partition is not a summary field
           orderBy: { incident_date: 'desc' },
           take: 10,
         }),
@@ -58,7 +68,12 @@ export class DisciplinaryStatsService {
           take: 100,
         }),
         this.prisma.counseling_sessions.count({
-          where: { student_id: studentId, tenant_id: tenantId, students },
+          where: {
+            student_id: studentId,
+            tenant_id: tenantId,
+            students,
+            counselor_id: counselorId,
+          },
         }),
       ]);
 
@@ -147,6 +162,7 @@ export class DisciplinaryStatsService {
       }),
       this.prisma.behavior_incidents.findMany({
         where: leaf,
+        omit: { witnesses: true }, // FR-005: the witness partition is not a stats field
         include: {
           students: {
             select: {

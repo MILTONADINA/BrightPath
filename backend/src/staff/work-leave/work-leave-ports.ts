@@ -52,8 +52,8 @@ export interface WorkLeavePorts {
 export const WORK_LEAVE_PORTS = Symbol('WORK_LEAVE_PORTS');
 
 export const UNCONFIGURED_WORK_LEAVE_PORTS: WorkLeavePorts = {
-  conflicts: { isConflicted: async () => null },
-  qr: { binding: async () => null },
-  card: { currentHolder: async () => null },
-  payroll: { cohort: async () => null },
+  conflicts: { isConflicted: () => Promise.resolve(null) },
+  qr: { binding: () => Promise.resolve(null) },
+  card: { currentHolder: () => Promise.resolve(null) },
+  payroll: { cohort: () => Promise.resolve(null) },
 };

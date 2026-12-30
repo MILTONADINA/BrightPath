@@ -9,6 +9,8 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/clinical_medication_administration_controller_record201_response.dart';
+import 'package:brightpath_api/src/model/clinical_medication_order_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/record_medication_administration_dto.dart';
 import 'package:brightpath_api/src/model/record_medication_order_dto.dart';
 
@@ -32,12 +34,13 @@ class ClinicalMedicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ClinicalMedicationAdministrationControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> clinicalMedicationAdministrationControllerRecord({
+  Future<Response<ClinicalMedicationAdministrationControllerRecord201Response>>
+      clinicalMedicationAdministrationControllerRecord({
     required String orderId,
     required RecordMedicationAdministrationDto
-    recordMedicationAdministrationDto,
+        recordMedicationAdministrationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -48,21 +51,22 @@ class ClinicalMedicationApi {
     final _path =
         r'/api/v1/clinical/medication-orders/{orderId}/administrations'
             .replaceAll(
-              '{'
-              r'orderId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                orderId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'orderId' '}',
+                encodeQueryParameter(
+                        _serializers, orderId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -74,13 +78,14 @@ class ClinicalMedicationApi {
 
     try {
       const _type = FullType(RecordMedicationAdministrationDto);
-      _bodyData = _serializers.serialize(
-        recordMedicationAdministrationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(recordMedicationAdministrationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -96,7 +101,38 @@ class ClinicalMedicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ClinicalMedicationAdministrationControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ClinicalMedicationAdministrationControllerRecord201Response),
+            ) as ClinicalMedicationAdministrationControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+        ClinicalMedicationAdministrationControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a medication order version
@@ -111,9 +147,10 @@ class ClinicalMedicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ClinicalMedicationOrderControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> clinicalMedicationOrderControllerRecord({
+  Future<Response<ClinicalMedicationOrderControllerRecord201Response>>
+      clinicalMedicationOrderControllerRecord({
     required RecordMedicationOrderDto recordMedicationOrderDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -125,10 +162,16 @@ class ClinicalMedicationApi {
     final _path = r'/api/v1/clinical/medication-orders';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -140,13 +183,14 @@ class ClinicalMedicationApi {
 
     try {
       const _type = FullType(RecordMedicationOrderDto);
-      _bodyData = _serializers.serialize(
-        recordMedicationOrderDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(recordMedicationOrderDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -162,6 +206,36 @@ class ClinicalMedicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ClinicalMedicationOrderControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  ClinicalMedicationOrderControllerRecord201Response),
+            ) as ClinicalMedicationOrderControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ClinicalMedicationOrderControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

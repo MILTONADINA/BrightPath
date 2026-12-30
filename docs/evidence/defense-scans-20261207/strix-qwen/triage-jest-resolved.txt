@@ -1,0 +1,119 @@
+FAIL src/common/guards/rate-limit-retry.SEC-029.http.spec.ts
+  ● SEC-029 throttled HTTP retry contract › [SEC-029][EXPECTED-FAIL] the exhausted short tier supplies plain Retry-After
+
+    TypeError: expect(received).toMatch(expected)
+
+    Matcher error: received value must be a string
+
+    Received has value: undefined
+
+      71 |   expect(res.body.error.code).toBe('TOO_MANY_REQUESTS');
+      72 |   expect(res.body.error.retryability).toBe('after_retry_after');
+    > 73 |   expect(res.headers['retry-after']).toMatch(/^[1-9]\d*$/);
+         |                                      ^
+      74 |   expect(Number(res.headers['retry-after'])).toBeGreaterThanOrEqual(60);
+      75 | }
+      76 |
+
+      at assertRetryContract (common/guards/rate-limit-retry.SEC-029.http.spec.ts:73:38)
+      at common/guards/rate-limit-retry.SEC-029.http.spec.ts:105:7
+
+  ● SEC-029 throttled HTTP retry contract › [SEC-029][EXPECTED-FAIL] the exhausted medium tier supplies plain Retry-After
+
+    TypeError: expect(received).toMatch(expected)
+
+    Matcher error: received value must be a string
+
+    Received has value: undefined
+
+      71 |   expect(res.body.error.code).toBe('TOO_MANY_REQUESTS');
+      72 |   expect(res.body.error.retryability).toBe('after_retry_after');
+    > 73 |   expect(res.headers['retry-after']).toMatch(/^[1-9]\d*$/);
+         |                                      ^
+      74 |   expect(Number(res.headers['retry-after'])).toBeGreaterThanOrEqual(60);
+      75 | }
+      76 |
+
+      at assertRetryContract (common/guards/rate-limit-retry.SEC-029.http.spec.ts:73:38)
+      at common/guards/rate-limit-retry.SEC-029.http.spec.ts:105:7
+
+  ● SEC-029 throttled HTTP retry contract › [SEC-029][EXPECTED-FAIL] the exhausted long tier supplies plain Retry-After
+
+    TypeError: expect(received).toMatch(expected)
+
+    Matcher error: received value must be a string
+
+    Received has value: undefined
+
+      71 |   expect(res.body.error.code).toBe('TOO_MANY_REQUESTS');
+      72 |   expect(res.body.error.retryability).toBe('after_retry_after');
+    > 73 |   expect(res.headers['retry-after']).toMatch(/^[1-9]\d*$/);
+         |                                      ^
+      74 |   expect(Number(res.headers['retry-after'])).toBeGreaterThanOrEqual(60);
+      75 | }
+      76 |
+
+      at assertRetryContract (common/guards/rate-limit-retry.SEC-029.http.spec.ts:73:38)
+      at common/guards/rate-limit-retry.SEC-029.http.spec.ts:105:7
+
+  ● SEC-029 throttled HTTP retry contract › [SEC-029][EXPECTED-FAIL] release pre-gate exhaustion supplies plain Retry-After
+
+    TypeError: expect(received).toMatch(expected)
+
+    Matcher error: received value must be a string
+
+    Received has value: undefined
+
+      71 |   expect(res.body.error.code).toBe('TOO_MANY_REQUESTS');
+      72 |   expect(res.body.error.retryability).toBe('after_retry_after');
+    > 73 |   expect(res.headers['retry-after']).toMatch(/^[1-9]\d*$/);
+         |                                      ^
+      74 |   expect(Number(res.headers['retry-after'])).toBeGreaterThanOrEqual(60);
+      75 | }
+      76 |
+
+      at assertRetryContract (common/guards/rate-limit-retry.SEC-029.http.spec.ts:73:38)
+      at Object.<anonymous> (common/guards/rate-limit-retry.SEC-029.http.spec.ts:118:5)
+
+FAIL src/auth/bff-error-catalogue.SEC-028.http.spec.ts
+  ● SEC-028 BFF refusal error-catalogue regression › [SEC-028][EXPECTED-FAIL] missing Fetch Metadata stays forbidden but carries a registered error
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      61 |     const body = res.body as { error: { code: string; message_key: string } };
+      62 |     const entry = registryEntryFor(body.error.code);
+    > 63 |     expect(entry).not.toBeNull();
+         |                       ^
+      64 |     expect(entry?.status).toBe(res.status);
+      65 |     expect(body.error.message_key).toBe(entry?.message_key);
+      66 |   });
+
+      at Object.<anonymous> (auth/bff-error-catalogue.SEC-028.http.spec.ts:63:23)
+
+  ● SEC-028 BFF refusal error-catalogue regression › [SEC-028][EXPECTED-FAIL] credential-less valid browser validation also carries a registered error
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      78 |     const body = res.body as { error: { code: string; message_key: string } };
+      79 |     const entry = registryEntryFor(body.error.code);
+    > 80 |     expect(entry).not.toBeNull();
+         |                       ^
+      81 |     expect(entry?.status).toBe(res.status);
+      82 |     expect(body.error.message_key).toBe(entry?.message_key);
+      83 |   });
+
+      at Object.<anonymous> (auth/bff-error-catalogue.SEC-028.http.spec.ts:80:23)
+
+Test Suites: 2 failed, 2 total
+Tests:       6 failed, 2 passed, 8 total
+Snapshots:   0 total
+Time:        3.24 s
+Ran all test suites within paths "src/auth/bff-error-catalogue.SEC-028.http.spec.ts", "src/common/guards/rate-limit-retry.SEC-029.http.spec.ts".
+Test results written to: ../docs/evidence/defense-scans-20261207/strix-qwen/triage-jest-resolved.json
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --maxWorkers=3 --no-cache --runTestsByPath src/auth/bff-error-catalogue.SEC-028.http.spec.ts src/common/guards/rate-limit-retry.SEC-029.http.spec.ts --json --outputFile=../docs/evidence/defense-scans-20261207/strix-qwen/triage-jest-resolved.json

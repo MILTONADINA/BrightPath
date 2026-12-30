@@ -17,6 +17,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { assertNoMutablePolicyFields } from './lms-assignment-mutable-fields.guard';
 import { resolveCreatorAssignmentVersion } from './lms-creator-assignment-version.helper';
 import { mapAssignment, type LmsAssignmentView } from './lms-assignment.helper';
+import { scalarText } from '../common/scalar-text.helper';
 
 /**
  * US-65.1: create a draft assignment on exactly one delivery anchor. The anchor shape is
@@ -101,7 +102,7 @@ function logAnchorDenial(tenantId: string, error: unknown): never {
   ) {
     emitLmsSignal('assignment_anchor_invalid', {
       tenant_id: tenantId,
-      reason: String(error.details?.reason ?? 'unknown'),
+      reason: scalarText(error.details?.reason, 'unknown'),
     });
   }
   throw error;

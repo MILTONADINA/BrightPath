@@ -18,10 +18,8 @@ part 'tertiary_graduation_restriction_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryGraduationRestrictionDto
     implements
-        Built<
-          TertiaryGraduationRestrictionDto,
-          TertiaryGraduationRestrictionDtoBuilder
-        > {
+        Built<TertiaryGraduationRestrictionDto,
+            TertiaryGraduationRestrictionDtoBuilder> {
   @BuiltValueField(wireName: r'policy_version_id')
   String? get policyVersionId;
 
@@ -36,9 +34,9 @@ abstract class TertiaryGraduationRestrictionDto
 
   TertiaryGraduationRestrictionDto._();
 
-  factory TertiaryGraduationRestrictionDto([
-    void updates(TertiaryGraduationRestrictionDtoBuilder b),
-  ]) = _$TertiaryGraduationRestrictionDto;
+  factory TertiaryGraduationRestrictionDto(
+          [void updates(TertiaryGraduationRestrictionDtoBuilder b)]) =
+      _$TertiaryGraduationRestrictionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryGraduationRestrictionDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$TertiaryGraduationRestrictionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryGraduationRestrictionDto,
-    _$TertiaryGraduationRestrictionDto,
+    _$TertiaryGraduationRestrictionDto
   ];
 
   @override
@@ -100,11 +98,9 @@ class _$TertiaryGraduationRestrictionDtoSerializer
     TertiaryGraduationRestrictionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

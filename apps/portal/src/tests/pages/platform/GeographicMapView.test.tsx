@@ -75,9 +75,13 @@ describe('GeographicMapView', () => {
     platformState.tenants = [];
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<GeographicMapView />);
-    expect(container).toBeTruthy();
+  it('shows the Geographic Distribution heading and zero tenant/country/region tiles when no tenants exist', () => {
+    wrap(<GeographicMapView />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Geographic Distribution' })).toBeInTheDocument();
+    const tile = (title: string) => screen.getAllByText(title)[0].closest('[data-testid="card"]');
+    expect(tile('Total Tenants')).toHaveTextContent(/^Total Tenants0$/);
+    expect(tile('Countries')).toHaveTextContent(/^Countries0$/);
+    expect(tile('Regions')).toHaveTextContent(/^Regions0$/);
   });
 
   it('does not classify missing geography as Kenya or a missing type as primary', () => {

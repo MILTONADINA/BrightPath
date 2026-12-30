@@ -45,7 +45,10 @@ export {
   mandateEntitlementDenial,
 };
 
-export type MandateBackedEffectVerdict = { readonly outcome: 'allow'; readonly mandateId: string };
+export type MandateBackedEffectVerdict = {
+  readonly outcome: 'allow';
+  readonly mandateId: string;
+};
 
 /**
  * Gate every debit that relies on a standing (SUCCEEDED) mandate. Callers run
@@ -66,15 +69,27 @@ export class ProviderMandateLapseGuard {
     mandateId: string,
     now: Date = new Date(),
   ): Promise<MandateBackedEffectVerdict> {
-    const mandate = (await this.prisma.operation_intents.findFirst({
-      where: { id: mandateId, tenant_id: tenantId, organization_id: organizationId },
-    })) as IntentRow | null;
+    const mandate: IntentRow | null =
+      await this.prisma.operation_intents.findFirst({
+        where: {
+          id: mandateId,
+          tenant_id: tenantId,
+          organization_id: organizationId,
+        },
+      });
     if (!mandate || mandate.operation !== 'MANDATE') {
-      throw new DomainException(ErrorCode.PROVIDER_OPERATION_NOT_FOUND, 'Operation not found');
+      throw new DomainException(
+        ErrorCode.PROVIDER_OPERATION_NOT_FOUND,
+        'Operation not found',
+      );
     }
     if (mandate.state !== 'SUCCEEDED') {
       // A revoked, failed or not-yet-confirmed mandate backs no debit.
-      await this.audit(mandate, 'operation.admission.denied', `mandate_${mandate.state.toLowerCase()}`);
+      await this.audit(
+        mandate,
+        'operation.admission.denied',
+        `mandate_${mandate.state.toLowerCase()}`,
+      );
       throw new DomainException(
         ErrorCode.PROVIDER_OPERATION_STATE_INVALID,
         'This mandate is not standing and cannot back a debit',
@@ -91,7 +106,11 @@ export class ProviderMandateLapseGuard {
     throw entitlementDenialException(denial);
   }
 
-  private audit(mandate: IntentRow, action: string, outcome: string): Promise<unknown> {
+  private audit(
+    mandate: IntentRow,
+    action: string,
+    outcome: string,
+  ): Promise<unknown> {
     return auditOperation(this.prisma, {
       tenantId: mandate.tenant_id,
       organizationId: mandate.organization_id,

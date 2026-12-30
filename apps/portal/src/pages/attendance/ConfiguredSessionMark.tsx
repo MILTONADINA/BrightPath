@@ -29,6 +29,7 @@ import { RosterMarkList } from './configured/RosterMarkList';
 import { CommitPanel } from './configured/CommitPanel';
 import { CommittedMarksCorrection } from './configured/CommittedMarksCorrection';
 import { useConfiguredMarking } from './configured/useConfiguredMarking';
+import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 
 type LoadState = 'loading' | 'ready' | 'failed';
 
@@ -47,11 +48,20 @@ async function loadCohorts(): Promise<CohortOption[]> {
 export default function ConfiguredSessionMark() {
   const [searchParams] = useSearchParams();
   const { locale, isLoading: tenantConfigLoading } = useTenantConfig();
-  const today = useStableTenantDay(locale.timezone, searchParams.get('date'), !tenantConfigLoading) ?? '';
+  const today =
+    useStableTenantDay(locale.timezone, searchParams.get('date'), !tenantConfigLoading) ?? '';
   const [policy, setPolicy] = useState<AttendancePolicyVersion | null>(null);
   const [cohorts, setCohorts] = useState<CohortOption[]>([]);
   const [load, setLoad] = useState<LoadState>('loading');
   const { state, open, setMark, commit, reload } = useConfiguredMarking();
+  // Marks the teacher set and has not committed. Server statuses are only read after a commit.
+  useUnsavedInputGuard(
+    !state.committed &&
+      state.session?.status !== 'committed' &&
+      Object.values(state.marks).some((mark) => mark !== 'UNMARKED'),
+    JSON.stringify(state.marks)
+  );
+  const guardedLeave = useGuardedLeave();
 
   useEffect(() => {
     let live = true;
@@ -70,7 +80,7 @@ export default function ConfiguredSessionMark() {
 
   const configuredSessionIds = useMemo(
     () => policy?.configuration?.sessions.map((s) => s.id) ?? [],
-    [policy],
+    [policy]
   );
   const enabledStatuses = policy?.configuration?.statuses ?? [];
   const sessionPolicyMatches = !state.session || state.session.policy_version_id === policy?.id;
@@ -100,7 +110,7 @@ export default function ConfiguredSessionMark() {
               defaultDate={today}
               initialCohortId={searchParams.get('cohort') ?? undefined}
               busy={state.phase === 'loading' || state.phase === 'committing'}
-              onOpen={(req) => void open(req)}
+              onOpen={(req) => void guardedLeave(() => open(req))}
             />
           </CardContent>
         </Card>
@@ -113,7 +123,8 @@ export default function ConfiguredSessionMark() {
               {state.session.configured_session_id} · {state.session.session_date}
             </Typography>
             <Typography variant="body2" color="text.secondary" data-testid="session-versions">
-              Roster version {state.session.roster_version} · policy version {state.session.policy_version_id.slice(0, 8)}
+              Roster version {state.session.roster_version} · policy version{' '}
+              {state.session.policy_version_id.slice(0, 8)}
             </Typography>
             {!sessionPolicyMatches && (
               <Alert severity="warning" sx={{ mt: 1 }}>
@@ -127,9 +138,17 @@ export default function ConfiguredSessionMark() {
               disabled={!editable}
               onMark={setMark}
             />
-            <CommitPanel state={state} onCommit={() => void commit()} onReload={() => void reload()} />
+            <CommitPanel
+              state={state}
+              onCommit={() => void commit()}
+              onReload={() => void reload()}
+            />
             {state.phase === 'committed' && state.committed && (
-              <CommittedMarksCorrection commit={state.committed} learners={state.learners} marks={state.marks} />
+              <CommittedMarksCorrection
+                commit={state.committed}
+                learners={state.learners}
+                marks={state.marks}
+              />
             )}
           </CardContent>
         </Card>

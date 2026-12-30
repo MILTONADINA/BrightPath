@@ -52,9 +52,8 @@ abstract class TertiaryNoticeViewDto
 
   TertiaryNoticeViewDto._();
 
-  factory TertiaryNoticeViewDto([
-    void updates(TertiaryNoticeViewDtoBuilder b),
-  ]) = _$TertiaryNoticeViewDto;
+  factory TertiaryNoticeViewDto(
+      [void updates(TertiaryNoticeViewDtoBuilder b)]) = _$TertiaryNoticeViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryNoticeViewDtoBuilder b) => b;
@@ -69,7 +68,7 @@ class _$TertiaryNoticeViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryNoticeViewDto,
-    _$TertiaryNoticeViewDto,
+    _$TertiaryNoticeViewDto
   ];
 
   @override
@@ -115,9 +114,8 @@ class _$TertiaryNoticeViewDtoSerializer
     yield r'deliveries';
     yield serializers.serialize(
       object.deliveries,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryNoticeDeliveryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TertiaryNoticeDeliveryDto)]),
     );
     yield r'is_academic_decision';
     yield serializers.serialize(
@@ -132,11 +130,9 @@ class _$TertiaryNoticeViewDtoSerializer
     TertiaryNoticeViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -197,9 +193,8 @@ class _$TertiaryNoticeViewDtoSerializer
         case r'deliveries':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryNoticeDeliveryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryNoticeDeliveryDto)]),
           ) as BuiltList<TertiaryNoticeDeliveryDto>;
           result.deliveries.replace(valueDes);
           break;

@@ -1,35 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <label data-testid="label" {...props}>{children}</label>,
-}));
-
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
-  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
-  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
-  SelectValue: ({ ...props }: any) => <div data-testid="selectvalue" {...props} />,
-}));
+import { render, screen, fireEvent } from '@testing-library/react';
 
 import { AISettingsLanguageCard } from '@/pages/settings/AISettingsLanguageCard';
-
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
 
 const aiFeatures = [
   { feature_id: 'f1', label: 'Summarisation', description: 'Auto-summarise reports', processing: 'edge' },
@@ -37,33 +9,41 @@ const aiFeatures = [
 ];
 
 describe('AISettingsLanguageCard', () => {
-  it('renders without crashing with null settings', () => {
-    const { container } = wrap(
-      <AISettingsLanguageCard settings={null} onLanguageChange={vi.fn()} aiFeatures={aiFeatures} />
-    );
-    expect(container).toBeTruthy();
+  it('defaults both speech languages to English (US) when settings are null', () => {
+    render(<AISettingsLanguageCard settings={null} onLanguageChange={vi.fn()} aiFeatures={aiFeatures} />);
+    const [tts, stt] = screen.getAllByRole('combobox');
+    expect(tts).toHaveTextContent('English (US)');
+    expect(stt).toHaveTextContent('English (US)');
   });
 
-  it('renders with settings', () => {
+  it('shows the saved TTS and STT languages from settings', () => {
     const settings = { default_tts_language: 'sw-KE', default_stt_language: 'fr-FR' };
-    const { container } = wrap(
-      <AISettingsLanguageCard settings={settings} onLanguageChange={vi.fn()} aiFeatures={aiFeatures} />
-    );
-    expect(container).toBeTruthy();
+    render(<AISettingsLanguageCard settings={settings} onLanguageChange={vi.fn()} aiFeatures={aiFeatures} />);
+    const [tts, stt] = screen.getAllByRole('combobox');
+    expect(tts).toHaveTextContent('Swahili');
+    expect(stt).toHaveTextContent('French');
   });
 
-  it('renders with empty aiFeatures list', () => {
-    const { container } = wrap(
-      <AISettingsLanguageCard settings={null} onLanguageChange={vi.fn()} aiFeatures={[]} />
-    );
-    expect(container).toBeTruthy();
+  it('reports a TTS language choice with the default_tts_language key', async () => {
+    const onLanguageChange = vi.fn();
+    render(<AISettingsLanguageCard settings={null} onLanguageChange={onLanguageChange} aiFeatures={aiFeatures} />);
+    fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+    fireEvent.click(await screen.findByRole('option', { name: 'Swahili' }));
+    expect(onLanguageChange).toHaveBeenCalledWith('default_tts_language', 'sw-KE');
   });
 
-  it('renders feature items', () => {
-    const { container } = wrap(
-      <AISettingsLanguageCard settings={null} onLanguageChange={vi.fn()} aiFeatures={aiFeatures} />
-    );
-    expect(container.textContent).toContain('Summarisation');
-    expect(container.textContent).toContain('OCR');
+  it('lists each feature with description and processing location', () => {
+    render(<AISettingsLanguageCard settings={null} onLanguageChange={vi.fn()} aiFeatures={aiFeatures} />);
+    expect(screen.getByText('Summarisation')).toBeInTheDocument();
+    expect(screen.getByText('Auto-summarise reports')).toBeInTheDocument();
+    expect(screen.getByText('Processing: Secure Edge')).toBeInTheDocument();
+    expect(screen.getByText('OCR')).toBeInTheDocument();
+    expect(screen.getByText('Processing: On-device')).toBeInTheDocument();
+  });
+
+  it('renders the features card with no feature rows for an empty list', () => {
+    render(<AISettingsLanguageCard settings={null} onLanguageChange={vi.fn()} aiFeatures={[]} />);
+    expect(screen.getByText('Available AI Features')).toBeInTheDocument();
+    expect(screen.queryByText(/Processing:/)).not.toBeInTheDocument();
   });
 });

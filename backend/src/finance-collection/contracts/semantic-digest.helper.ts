@@ -88,7 +88,7 @@ function encodeNested(value: unknown, seen: Set<object>): unknown {
     default:
       throw new SemanticDigestInputError(`unsupported ${typeof value}`);
   }
-  const obj = value as object;
+  const obj = value;
   if (seen.has(obj)) throw new SemanticDigestInputError('cyclic value');
   if (obj instanceof Date) {
     if (Number.isNaN(obj.getTime())) {
@@ -97,7 +97,8 @@ function encodeNested(value: unknown, seen: Set<object>): unknown {
     return { $date: obj.toISOString() };
   }
   if (!Array.isArray(obj) && isDecimalLike(obj)) {
-    if (!obj.isFinite()) throw new SemanticDigestInputError('non-finite decimal');
+    if (!obj.isFinite())
+      throw new SemanticDigestInputError('non-finite decimal');
     return obj.toString();
   }
   seen.add(obj);
@@ -108,7 +109,10 @@ function encodeNested(value: unknown, seen: Set<object>): unknown {
     return Object.keys(obj)
       .filter((key) => (obj as Record<string, unknown>)[key] !== undefined)
       .sort()
-      .map((key) => [key, encodeNested((obj as Record<string, unknown>)[key], seen)]);
+      .map((key) => [
+        key,
+        encodeNested((obj as Record<string, unknown>)[key], seen),
+      ]);
   } finally {
     seen.delete(obj);
   }

@@ -36,9 +36,7 @@ export interface ConsentAgeBasisResolver {
 export const CONSENT_AGE_BASIS_RESOLVER = Symbol('CONSENT_AGE_BASIS_RESOLVER');
 
 @Injectable()
-export class UnapprovedJurisdictionAgeBasisResolver
-  implements ConsentAgeBasisResolver
-{
+export class UnapprovedJurisdictionAgeBasisResolver implements ConsentAgeBasisResolver {
   resolve(): Promise<ConsentAgeBasisResolution> {
     return Promise.resolve({ basis: 'UNKNOWN', policyVersion: null });
   }

@@ -19,10 +19,8 @@ part 'grades_assessment_grades_page_dto.g.dart';
 @BuiltValue()
 abstract class GradesAssessmentGradesPageDto
     implements
-        Built<
-          GradesAssessmentGradesPageDto,
-          GradesAssessmentGradesPageDtoBuilder
-        > {
+        Built<GradesAssessmentGradesPageDto,
+            GradesAssessmentGradesPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<GradesAssessmentGradeRowDto> get data;
 
@@ -31,9 +29,9 @@ abstract class GradesAssessmentGradesPageDto
 
   GradesAssessmentGradesPageDto._();
 
-  factory GradesAssessmentGradesPageDto([
-    void updates(GradesAssessmentGradesPageDtoBuilder b),
-  ]) = _$GradesAssessmentGradesPageDto;
+  factory GradesAssessmentGradesPageDto(
+          [void updates(GradesAssessmentGradesPageDtoBuilder b)]) =
+      _$GradesAssessmentGradesPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GradesAssessmentGradesPageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$GradesAssessmentGradesPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     GradesAssessmentGradesPageDto,
-    _$GradesAssessmentGradesPageDto,
+    _$GradesAssessmentGradesPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$GradesAssessmentGradesPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(GradesAssessmentGradeRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(GradesAssessmentGradeRowDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$GradesAssessmentGradesPageDtoSerializer
     GradesAssessmentGradesPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$GradesAssessmentGradesPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(GradesAssessmentGradeRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(GradesAssessmentGradeRowDto)]),
           ) as BuiltList<GradesAssessmentGradeRowDto>;
           result.data.replace(valueDes);
           break;

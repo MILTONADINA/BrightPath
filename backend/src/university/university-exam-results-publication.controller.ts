@@ -29,6 +29,10 @@ import {
   RecordResultDecisionDto,
 } from './dto/university-exam-results.dto';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import {
+  UniversityExamResultDecisionView,
+  UniversityExamResultVersionView,
+} from './dto/university-exam-results-response.dto';
 
 /** FR-017 immutable result publication, corrections and result decisions. */
 @ApiTags('University')
@@ -46,7 +50,11 @@ export class UniversityExamResultsPublicationController {
   @RequiresExamCapability('EXAM_RESULT_PUBLISH')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Publish an immutable result version for a mark' })
-  @ApiResponse({ status: 201, description: 'Result version published' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamResultVersionView,
+    description: 'Result version published',
+  })
   @ApiResponse({
     status: 409,
     description: 'Unmoderated, board missing or superseded',
@@ -70,7 +78,11 @@ export class UniversityExamResultsPublicationController {
   @ApiOperation({
     summary: 'Supersede a result version with a linked correction',
   })
-  @ApiResponse({ status: 201, description: 'Correction version published' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamResultVersionView,
+    description: 'Correction version published',
+  })
   @ApiResponse({
     status: 409,
     description: 'Already superseded or approvals missing',
@@ -91,7 +103,11 @@ export class UniversityExamResultsPublicationController {
     summary:
       'Record a supplementary, retake or deferred decision (not auto-scheduled)',
   })
-  @ApiResponse({ status: 201, description: 'Decision recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamResultDecisionView,
+    description: 'Decision recorded',
+  })
   @ApiResponse({ status: 409, description: 'Version superseded' })
   recordDecision(
     @Param('id', ParseUUIDPipe) id: string,

@@ -109,15 +109,27 @@ describe('graph-alumni-contribution-model policy', () => {
     });
     // Settlement in another currency is unproved.
     expect(
-      reconcileFinanceClaim('KES', { ...WELL_FORMED, currency: 'USD', status: 'settled' }),
+      reconcileFinanceClaim('KES', {
+        ...WELL_FORMED,
+        currency: 'USD',
+        status: 'settled',
+      }),
     ).toMatchObject({ proved: false, receipt_allowed: false });
     // A reversed settlement is unproved.
     expect(
-      reconcileFinanceClaim('KES', { ...WELL_FORMED, currency: 'KES', status: 'reversed' }),
+      reconcileFinanceClaim('KES', {
+        ...WELL_FORMED,
+        currency: 'KES',
+        status: 'reversed',
+      }),
     ).toMatchObject({ proved: false });
     // Only a settled, same-currency settlement is proved.
     expect(
-      reconcileFinanceClaim('KES', { ...WELL_FORMED, currency: 'KES', status: 'settled' }),
+      reconcileFinanceClaim('KES', {
+        ...WELL_FORMED,
+        currency: 'KES',
+        status: 'settled',
+      }),
     ).toEqual({
       proved: true,
       received_money_created: true,

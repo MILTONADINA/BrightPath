@@ -1,5 +1,4 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AuditSearchService,
@@ -13,8 +12,8 @@ import {
   boundToAsOf,
   canonicalFilters,
   intentReused,
+  rethrowIntentReused,
   scopeDigest,
-  snapshotNotFound,
   snapshotRequestDigest,
   toSnapshotView,
   type AuditSearchFilters,
@@ -28,15 +27,18 @@ import {
   assertSnapshotStable,
   canonicalDigest,
   clampPageLimit,
-  decodeBoundCursor,
   snapshotExpired,
-  toBoundPage,
-  type CursorBinding,
 } from '../common/page-consistency.helper';
+import {
+  canonicalAuditSearchBinding,
+  decodeAuditSearchCursor,
+} from './audit-search-bound-cursor.helper';
 import { finalizeAuditSearchPage } from './audit-search-read-audit.helper';
 import {
   fetchAuditSearchRows,
   resolveSnapshotLeaf,
+  resolveAuditSearchSnapshot,
+  toAuditSearchPage,
 } from './audit-search-page.helper';
 
 /** A caller plus the principal id every cursor and snapshot is bound to. */
@@ -79,6 +81,7 @@ export class AuditSearchSnapshotService {
           principal_id: caller.principalId,
           intent_id: body.intent_id,
         },
+        tenant_id: scope.operator ? null : scope.tenantId,
       },
     });
     if (prior) {
@@ -94,24 +97,26 @@ export class AuditSearchSnapshotService {
     const cohortCount = await this.prisma.audit_logs.count({
       where: boundToAsOf(where, asOf),
     });
-    const row = await this.prisma.audit_search_snapshots.create({
-      data: {
-        tenant_id: scope.operator ? null : scope.tenantId,
-        scope_kind: scope.operator ? 'PLATFORM_CONTROL_PLANE' : 'SCHOOL',
-        organization_id: leaf?.organization_id ?? null,
-        school_id: leaf?.id ?? null,
-        principal_id: caller.principalId,
-        intent_id: body.intent_id,
-        request_digest: digest,
-        filter: filters as Prisma.InputJsonValue,
-        filter_digest: canonicalDigest(filters),
-        scope_digest: scopeDigest(scope),
-        order_digest: AUDIT_SEARCH_ORDER_DIGEST,
-        as_of: asOf,
-        expires_at: new Date(asOf.getTime() + AUDIT_SNAPSHOT_TTL_MS),
-        cohort_count: cohortCount,
-      },
-    });
+    const row = await this.prisma.audit_search_snapshots
+      .create({
+        data: {
+          tenant_id: scope.operator ? null : scope.tenantId,
+          scope_kind: scope.operator ? 'PLATFORM_CONTROL_PLANE' : 'SCHOOL',
+          organization_id: leaf?.organization_id ?? null,
+          school_id: leaf?.id ?? null,
+          principal_id: caller.principalId,
+          intent_id: body.intent_id,
+          request_digest: digest,
+          filter: filters,
+          filter_digest: canonicalDigest(filters),
+          scope_digest: scopeDigest(scope),
+          order_digest: AUDIT_SEARCH_ORDER_DIGEST,
+          as_of: asOf,
+          expires_at: new Date(asOf.getTime() + AUDIT_SNAPSHOT_TTL_MS),
+          cohort_count: cohortCount,
+        },
+      })
+      .catch(rethrowIntentReused);
     return toSnapshotView(row);
   }
 
@@ -124,15 +129,21 @@ export class AuditSearchSnapshotService {
     }
     const filters = canonicalFilters(query);
     const where = buildAuditSearchWhere(scope, filters);
-    const binding: CursorBinding = {
-      principalId: caller.principalId,
-      tenantId: scope.tenantId,
-      queryDigest: snapshotRequestDigest(filters, scope),
-      consistency: 'LIVE_KEYSET',
-    };
-    const seek = decodeBoundCursor(query.cursor, binding, now);
+    const binding = canonicalAuditSearchBinding(
+      caller,
+      filters,
+      scope,
+      where,
+      'LIVE_KEYSET',
+    );
+    const seek = decodeAuditSearchCursor(query.cursor, binding, now);
     const rows = await fetchAuditSearchRows(this.prisma, where, limit, seek);
-    const page = toBoundPage(rows, limit, binding, now + LIVE_CURSOR_TTL_MS);
+    const page = toAuditSearchPage(
+      rows,
+      limit,
+      binding,
+      now + LIVE_CURSOR_TTL_MS,
+    );
     return finalizeAuditSearchPage(
       { prisma: this.prisma, integrity: this.integrity },
       { scope, principalId: caller.principalId, binding, page },
@@ -146,38 +157,40 @@ export class AuditSearchSnapshotService {
     limit: number,
     now: number,
   ) {
-    const snapshot = await this.prisma.audit_search_snapshots.findFirst({
-      where: {
-        id: query.snapshot_id,
-        principal_id: caller.principalId,
-        tenant_id: scope.operator ? null : scope.tenantId,
-      },
-    });
-    if (!snapshot) throw snapshotNotFound();
-    // Authority changed since the snapshot was made: typed restart, no rows.
-    if (snapshot.scope_digest !== scopeDigest(scope)) throw snapshotExpired();
-    if (snapshot.expires_at.getTime() <= now) throw snapshotExpired();
-    const filters = canonicalFilters(snapshot.filter as unknown as AuditSearchFilters);
-    const where = boundToAsOf(
-      buildAuditSearchWhere(scope, filters),
-      snapshot.as_of,
+    const snapshot = await resolveAuditSearchSnapshot(
+      this.prisma,
+      scope,
+      caller.principalId,
+      query,
     );
-    const binding: CursorBinding = {
-      principalId: caller.principalId,
-      tenantId: scope.tenantId,
-      queryDigest: snapshot.request_digest,
-      consistency: 'SNAPSHOT',
-      snapshotId: snapshot.id,
-    };
-    const seek = decodeBoundCursor(query.cursor, binding, now);
+    const filters = canonicalFilters(snapshot.filter);
+    const scopedWhere = buildAuditSearchWhere(scope, filters);
+    const where = boundToAsOf(scopedWhere, snapshot.as_of);
+    const binding = canonicalAuditSearchBinding(
+      caller,
+      canonicalFilters(query),
+      scope,
+      scopedWhere,
+      'SNAPSHOT',
+      snapshot.id,
+      snapshot.request_digest,
+    );
+    const seek = decodeAuditSearchCursor(query.cursor, binding, now);
+    if (snapshot.expires_at.getTime() <= now) throw snapshotExpired();
     const live = await this.prisma.audit_logs.count({ where });
     assertSnapshotStable(snapshot, live, now);
     const rows = await fetchAuditSearchRows(this.prisma, where, limit, seek);
-    const page = toBoundPage(rows, limit, binding, snapshot.expires_at.getTime(), {
-      total: snapshot.cohort_count,
-      as_of: snapshot.as_of.toISOString(),
-      snapshot_id: snapshot.id,
-    });
+    const page = toAuditSearchPage(
+      rows,
+      limit,
+      binding,
+      snapshot.expires_at.getTime(),
+      {
+        total: snapshot.cohort_count,
+        as_of: snapshot.as_of.toISOString(),
+        snapshot_id: snapshot.id,
+      },
+    );
     return finalizeAuditSearchPage(
       { prisma: this.prisma, integrity: this.integrity },
       { scope, principalId: caller.principalId, binding, page },

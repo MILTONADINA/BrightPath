@@ -1,4 +1,13 @@
 import assert from 'node:assert/strict';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 API disk fixture rejects a removed request field and restores', (t) => {
+  const clean = schema({});
+  const violating = structuredClone(clean);
+  delete violating.components.schemas.In.properties.b;
+  fixtureRestoreProof(t, 'openapi-breaking', violating, clean,
+    (current) => kinds(clean, current));
+});
 import test from 'node:test';
 
 import { readFileSync } from 'node:fs';

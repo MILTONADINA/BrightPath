@@ -22,22 +22,35 @@ export async function admitEffectOnFence(
   tx: Prisma.TransactionClient,
   admission: ReleaseAuthorityAdmission | undefined,
 ): Promise<void> {
-  if (!admission || typeof admission.manifest_digest !== 'string' || !admission.manifest_digest ||
-      typeof admission.target_key !== 'string' || !admission.target_key ||
-      typeof admission.operation_id !== 'string' || !admission.operation_id ||
-      typeof admission.generation !== 'bigint' || admission.generation < 0n) throw releaseAuthorityUnavailable();
+  if (
+    !admission ||
+    typeof admission.manifest_digest !== 'string' ||
+    !admission.manifest_digest ||
+    typeof admission.target_key !== 'string' ||
+    !admission.target_key ||
+    typeof admission.operation_id !== 'string' ||
+    !admission.operation_id ||
+    typeof admission.generation !== 'bigint' ||
+    admission.generation < 0n
+  )
+    throw releaseAuthorityUnavailable();
   const rows = await tx.$queryRaw<{ generation: bigint }[]>`
     SELECT generation FROM public.release_authority_fences
     WHERE target_key = ${admission.target_key} FOR SHARE`;
-  if (rows.length !== 1 || rows[0].generation !== admission.generation) throw releaseAuthorityUnavailable();
+  if (rows.length !== 1 || rows[0].generation !== admission.generation)
+    throw releaseAuthorityUnavailable();
 }
 
 export function boundedStreamable(
   file: StreamableFile,
   bound: { max_bytes: number; chunk_bytes: number },
 ): StreamableFile {
-  if (!Number.isSafeInteger(bound.max_bytes) || bound.max_bytes <= 0 ||
-      !Number.isSafeInteger(bound.chunk_bytes) || bound.chunk_bytes <= 0) {
+  if (
+    !Number.isSafeInteger(bound.max_bytes) ||
+    bound.max_bytes <= 0 ||
+    !Number.isSafeInteger(bound.chunk_bytes) ||
+    bound.chunk_bytes <= 0
+  ) {
     file.getStream().destroy();
     throw releaseAuthorityUnavailable();
   }
@@ -46,7 +59,8 @@ export function boundedStreamable(
     highWaterMark: bound.chunk_bytes,
     transform(chunk: Buffer, _enc: BufferEncoding, done: TransformCallback) {
       seen += chunk.length;
-      if (seen > bound.max_bytes) done(new Error('RELEASE_AUTHORITY_STREAM_BOUND_EXCEEDED'));
+      if (seen > bound.max_bytes)
+        done(new Error('RELEASE_AUTHORITY_STREAM_BOUND_EXCEEDED'));
       else done(null, chunk);
     },
   });

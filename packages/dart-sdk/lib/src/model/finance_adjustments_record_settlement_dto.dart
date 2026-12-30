@@ -17,20 +17,19 @@ part 'finance_adjustments_record_settlement_dto.g.dart';
 /// * [referenceNamespace] - Must equal the namespace owned by `kind`
 /// * [reference] - Receipt number or bank reference
 /// * [studentId] - Learner the settlement is for
-/// * [payerRef] - Payer (guardian) id related to the learner
+/// * [payerText] - Payer as written on the receipt. Send it, or payer_ref, never both
+/// * [payerRef] - Legacy guardian reference related to the learner (delegated legacy payment routes)
 /// * [capturedOn] - Date the money was captured
 /// * [amount] - Exact decimal string
 /// * [currency]
 /// * [custodyEvidenceRef] - Opaque custody/evidence reference
-/// * [custodyHolderId] - Staff member holding custody of the money
+/// * [custodyHolderId] - Staff member holding custody of the money; omitted, the signed-in actor's own staff record in the school
 /// * [proposedObligationId] - Obligation (invoice) proposed for allocation; allocation itself is a separate act
 @BuiltValue()
 abstract class FinanceAdjustmentsRecordSettlementDto
     implements
-        Built<
-          FinanceAdjustmentsRecordSettlementDto,
-          FinanceAdjustmentsRecordSettlementDtoBuilder
-        > {
+        Built<FinanceAdjustmentsRecordSettlementDto,
+            FinanceAdjustmentsRecordSettlementDtoBuilder> {
   /// Client intent id; one settlement per intent
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -42,7 +41,7 @@ abstract class FinanceAdjustmentsRecordSettlementDto
   /// Must equal the namespace owned by `kind`
   @BuiltValueField(wireName: r'reference_namespace')
   FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum
-  get referenceNamespace;
+      get referenceNamespace;
   // enum referenceNamespaceEnum {  cash_receipt,  bank_reference,  };
 
   /// Receipt number or bank reference
@@ -53,9 +52,13 @@ abstract class FinanceAdjustmentsRecordSettlementDto
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
 
-  /// Payer (guardian) id related to the learner
+  /// Payer as written on the receipt. Send it, or payer_ref, never both
+  @BuiltValueField(wireName: r'payer_text')
+  String? get payerText;
+
+  /// Legacy guardian reference related to the learner (delegated legacy payment routes)
   @BuiltValueField(wireName: r'payer_ref')
-  String get payerRef;
+  String? get payerRef;
 
   /// Date the money was captured
   @BuiltValueField(wireName: r'captured_on')
@@ -73,9 +76,9 @@ abstract class FinanceAdjustmentsRecordSettlementDto
   @BuiltValueField(wireName: r'custody_evidence_ref')
   String get custodyEvidenceRef;
 
-  /// Staff member holding custody of the money
+  /// Staff member holding custody of the money; omitted, the signed-in actor's own staff record in the school
   @BuiltValueField(wireName: r'custody_holder_id')
-  String get custodyHolderId;
+  String? get custodyHolderId;
 
   /// Obligation (invoice) proposed for allocation; allocation itself is a separate act
   @BuiltValueField(wireName: r'proposed_obligation_id')
@@ -83,9 +86,9 @@ abstract class FinanceAdjustmentsRecordSettlementDto
 
   FinanceAdjustmentsRecordSettlementDto._();
 
-  factory FinanceAdjustmentsRecordSettlementDto([
-    void updates(FinanceAdjustmentsRecordSettlementDtoBuilder b),
-  ]) = _$FinanceAdjustmentsRecordSettlementDto;
+  factory FinanceAdjustmentsRecordSettlementDto(
+          [void updates(FinanceAdjustmentsRecordSettlementDtoBuilder b)]) =
+      _$FinanceAdjustmentsRecordSettlementDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsRecordSettlementDtoBuilder b) => b;
@@ -100,7 +103,7 @@ class _$FinanceAdjustmentsRecordSettlementDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsRecordSettlementDto,
-    _$FinanceAdjustmentsRecordSettlementDto,
+    _$FinanceAdjustmentsRecordSettlementDto
   ];
 
   @override
@@ -119,16 +122,14 @@ class _$FinanceAdjustmentsRecordSettlementDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        FinanceAdjustmentsRecordSettlementDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsRecordSettlementDtoKindEnum),
     );
     yield r'reference_namespace';
     yield serializers.serialize(
       object.referenceNamespace,
       specifiedType: const FullType(
-        FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum,
-      ),
+          FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum),
     );
     yield r'reference';
     yield serializers.serialize(
@@ -140,11 +141,20 @@ class _$FinanceAdjustmentsRecordSettlementDtoSerializer
       object.studentId,
       specifiedType: const FullType(String),
     );
-    yield r'payer_ref';
-    yield serializers.serialize(
-      object.payerRef,
-      specifiedType: const FullType(String),
-    );
+    if (object.payerText != null) {
+      yield r'payer_text';
+      yield serializers.serialize(
+        object.payerText,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.payerRef != null) {
+      yield r'payer_ref';
+      yield serializers.serialize(
+        object.payerRef,
+        specifiedType: const FullType(String),
+      );
+    }
     yield r'captured_on';
     yield serializers.serialize(
       object.capturedOn,
@@ -158,20 +168,21 @@ class _$FinanceAdjustmentsRecordSettlementDtoSerializer
     yield r'currency';
     yield serializers.serialize(
       object.currency,
-      specifiedType: const FullType(
-        FinanceAdjustmentsRecordSettlementDtoCurrencyEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsRecordSettlementDtoCurrencyEnum),
     );
     yield r'custody_evidence_ref';
     yield serializers.serialize(
       object.custodyEvidenceRef,
       specifiedType: const FullType(String),
     );
-    yield r'custody_holder_id';
-    yield serializers.serialize(
-      object.custodyHolderId,
-      specifiedType: const FullType(String),
-    );
+    if (object.custodyHolderId != null) {
+      yield r'custody_holder_id';
+      yield serializers.serialize(
+        object.custodyHolderId,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.proposedObligationId != null) {
       yield r'proposed_obligation_id';
       yield serializers.serialize(
@@ -187,11 +198,9 @@ class _$FinanceAdjustmentsRecordSettlementDtoSerializer
     FinanceAdjustmentsRecordSettlementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -216,9 +225,8 @@ class _$FinanceAdjustmentsRecordSettlementDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsRecordSettlementDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsRecordSettlementDtoKindEnum),
           ) as FinanceAdjustmentsRecordSettlementDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -226,8 +234,7 @@ class _$FinanceAdjustmentsRecordSettlementDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum,
-            ),
+                FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum),
           ) as FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum;
           result.referenceNamespace = valueDes;
           break;
@@ -244,6 +251,13 @@ class _$FinanceAdjustmentsRecordSettlementDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.studentId = valueDes;
+          break;
+        case r'payer_text':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.payerText = valueDes;
           break;
         case r'payer_ref':
           final valueDes = serializers.deserialize(
@@ -270,8 +284,7 @@ class _$FinanceAdjustmentsRecordSettlementDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FinanceAdjustmentsRecordSettlementDtoCurrencyEnum,
-            ),
+                FinanceAdjustmentsRecordSettlementDtoCurrencyEnum),
           ) as FinanceAdjustmentsRecordSettlementDtoCurrencyEnum;
           result.currency = valueDes;
           break;
@@ -334,10 +347,11 @@ class FinanceAdjustmentsRecordSettlementDtoKindEnum extends EnumClass {
       _$financeAdjustmentsRecordSettlementDtoKindEnum_bank;
 
   static Serializer<FinanceAdjustmentsRecordSettlementDtoKindEnum>
-  get serializer => _$financeAdjustmentsRecordSettlementDtoKindEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsRecordSettlementDtoKindEnumSerializer;
 
   const FinanceAdjustmentsRecordSettlementDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsRecordSettlementDtoKindEnum> get values =>
       _$financeAdjustmentsRecordSettlementDtoKindEnumValues;
@@ -350,31 +364,30 @@ class FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum
   /// Must equal the namespace owned by `kind`
   @BuiltValueEnumConst(wireName: r'cash_receipt')
   static const FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum
-  cashReceipt =
+      cashReceipt =
       _$financeAdjustmentsRecordSettlementDtoReferenceNamespaceEnum_cashReceipt;
 
   /// Must equal the namespace owned by `kind`
   @BuiltValueEnumConst(wireName: r'bank_reference')
   static const FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum
-  bankReference =
+      bankReference =
       _$financeAdjustmentsRecordSettlementDtoReferenceNamespaceEnum_bankReference;
 
   static Serializer<FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum>
-  get serializer =>
-      _$financeAdjustmentsRecordSettlementDtoReferenceNamespaceEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsRecordSettlementDtoReferenceNamespaceEnumSerializer;
 
   const FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum>
-  get values =>
-      _$financeAdjustmentsRecordSettlementDtoReferenceNamespaceEnumValues;
+      get values =>
+          _$financeAdjustmentsRecordSettlementDtoReferenceNamespaceEnumValues;
   static FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum valueOf(
-    String name,
-  ) => _$financeAdjustmentsRecordSettlementDtoReferenceNamespaceEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$financeAdjustmentsRecordSettlementDtoReferenceNamespaceEnumValueOf(
+          name);
 }
 
 class FinanceAdjustmentsRecordSettlementDtoCurrencyEnum extends EnumClass {
@@ -515,15 +528,15 @@ class FinanceAdjustmentsRecordSettlementDtoCurrencyEnum extends EnumClass {
       _$financeAdjustmentsRecordSettlementDtoCurrencyEnum_ZWG;
 
   static Serializer<FinanceAdjustmentsRecordSettlementDtoCurrencyEnum>
-  get serializer =>
-      _$financeAdjustmentsRecordSettlementDtoCurrencyEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsRecordSettlementDtoCurrencyEnumSerializer;
 
   const FinanceAdjustmentsRecordSettlementDtoCurrencyEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsRecordSettlementDtoCurrencyEnum>
-  get values => _$financeAdjustmentsRecordSettlementDtoCurrencyEnumValues;
+      get values => _$financeAdjustmentsRecordSettlementDtoCurrencyEnumValues;
   static FinanceAdjustmentsRecordSettlementDtoCurrencyEnum valueOf(
-    String name,
-  ) => _$financeAdjustmentsRecordSettlementDtoCurrencyEnumValueOf(name);
+          String name) =>
+      _$financeAdjustmentsRecordSettlementDtoCurrencyEnumValueOf(name);
 }

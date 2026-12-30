@@ -24,7 +24,8 @@ import {
 } from '@/lib/api/library/copies-licences';
 import { classifyLibraryError } from '@/lib/api/library/library-request';
 import type { CatalogueTitle } from '@/lib/api/library/catalogue';
-import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX, LibraryFailureMessage } from './LibraryViewStates';
+import { LibraryFailureMessage } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX } from './LibraryViewStates.helpers';
 
 export function RegisterCopyDialog(props: {
   open: boolean;

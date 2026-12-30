@@ -6,7 +6,10 @@ const actor = { tenantId: 't1', actorId: 'a1' };
 describe('CounselingSupportPlanController', () => {
   const plans = { upsertPlan: jest.fn() };
   const shares = { share: jest.fn(), withdraw: jest.fn() };
-  const c = new CounselingSupportPlanController(plans as never, shares as never);
+  const c = new CounselingSupportPlanController(
+    plans as never,
+    shares as never,
+  );
   beforeEach(() => jest.resetAllMocks());
 
   it('upserts a plan as the tenant-scoped actor', async () => {
@@ -30,7 +33,9 @@ describe('CounselingSupportPlanController', () => {
   });
 
   it('refuses a request lacking identity', () => {
-    expect(() => c.upsertPlan('case-1', {} as never, { user: {} } as never)).toThrow();
+    expect(() =>
+      c.upsertPlan('case-1', {} as never, { user: {} } as never),
+    ).toThrow();
     expect(plans.upsertPlan).not.toHaveBeenCalled();
   });
 });

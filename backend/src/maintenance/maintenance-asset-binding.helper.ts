@@ -21,7 +21,11 @@ export async function resolveMaintenanceAssetId(
 ): Promise<string | null> {
   if (!assetId) return null;
   const asset = await prisma.assets.findFirst({
-    where: { id: assetId, tenant_id: tenantId, organization_id: organizationId },
+    where: {
+      id: assetId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
     select: { id: true },
   });
   if (!asset) {

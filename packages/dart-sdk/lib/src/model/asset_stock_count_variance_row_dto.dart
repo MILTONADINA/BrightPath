@@ -23,10 +23,8 @@ part 'asset_stock_count_variance_row_dto.g.dart';
 @BuiltValue()
 abstract class AssetStockCountVarianceRowDto
     implements
-        Built<
-          AssetStockCountVarianceRowDto,
-          AssetStockCountVarianceRowDtoBuilder
-        > {
+        Built<AssetStockCountVarianceRowDto,
+            AssetStockCountVarianceRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -57,9 +55,9 @@ abstract class AssetStockCountVarianceRowDto
 
   AssetStockCountVarianceRowDto._();
 
-  factory AssetStockCountVarianceRowDto([
-    void updates(AssetStockCountVarianceRowDtoBuilder b),
-  ]) = _$AssetStockCountVarianceRowDto;
+  factory AssetStockCountVarianceRowDto(
+          [void updates(AssetStockCountVarianceRowDtoBuilder b)]) =
+      _$AssetStockCountVarianceRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockCountVarianceRowDtoBuilder b) => b;
@@ -74,7 +72,7 @@ class _$AssetStockCountVarianceRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockCountVarianceRowDto,
-    _$AssetStockCountVarianceRowDto,
+    _$AssetStockCountVarianceRowDto
   ];
 
   @override
@@ -138,11 +136,9 @@ class _$AssetStockCountVarianceRowDtoSerializer
     AssetStockCountVarianceRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

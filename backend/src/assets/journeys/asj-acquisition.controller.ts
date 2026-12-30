@@ -28,6 +28,12 @@ import {
 } from './dto/asj-acquisition.dto';
 import { AssetJourneyPageQueryDto } from './dto/asj-common.dto';
 import { AssetJourneyClassActivationDto } from './dto/asj-reports.dto';
+import {
+  AssetJourneyAdvisoryPageDto,
+  AssetJourneyClassActivationRowDto,
+  AssetJourneyCommitmentRowDto,
+  AssetJourneyReceiptResultDto,
+} from './dto/asj-acquisition-response.dto';
 
 type AuthedRequest = { user: { sub: string } };
 
@@ -45,9 +51,15 @@ export class AssetJourneyAcquisitionController {
 
   @Post('finance/procurement/requisitions/:id/commitments')
   @AssetJourneyMutation('procurement.commitment.record')
-  @ApiOperation({ summary: 'Record an exact purchase commitment (no payment effect)' })
+  @ApiOperation({
+    summary: 'Record an exact purchase commitment (no payment effect)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Commitment recorded or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: AssetJourneyCommitmentRowDto,
+    description: 'Commitment recorded or replayed',
+  })
   @ApiResponse({ status: 422, description: 'ASSET.APPROVAL.MISSING' })
   commit(
     @Param('id', ParseUUIDPipe) id: string,
@@ -59,8 +71,14 @@ export class AssetJourneyAcquisitionController {
 
   @Post('assets/receipts')
   @AssetJourneyMutation('asset.receipt.record')
-  @ApiOperation({ summary: 'Record an inspected (partial/duplicate/excess aware) receipt' })
-  @ApiResponse({ status: 201, description: 'Receipt recorded, or the first receipt for a duplicate note' })
+  @ApiOperation({
+    summary: 'Record an inspected (partial/duplicate/excess aware) receipt',
+  })
+  @ApiResponse({
+    status: 201,
+    type: AssetJourneyReceiptResultDto,
+    description: 'Receipt recorded, or the first receipt for a duplicate note',
+  })
   @ApiResponse({ status: 422, description: 'ASSET.UNIT.MISMATCH' })
   receive(@Body() dto: AssetJourneyReceiptDto, @Request() req: AuthedRequest) {
     return this.acquisition.recordReceipt(req.user.sub, dto);
@@ -68,17 +86,40 @@ export class AssetJourneyAcquisitionController {
 
   @Get('assets/stores/advisories')
   @AssetJourneyRead('asset.advisory.list')
-  @ApiOperation({ summary: 'List replenishment advisories (no ordering effect)' })
-  @ApiResponse({ status: 200, description: 'Keyset page of advisories' })
-  listAdvisories(@Query() query: AssetJourneyPageQueryDto, @Request() req: AuthedRequest) {
-    return this.advisories.list(req.user.sub, query.organizationId, query.limit, query.cursor);
+  @ApiOperation({
+    summary: 'List replenishment advisories (no ordering effect)',
+  })
+  @ApiResponse({
+    status: 200,
+    type: AssetJourneyAdvisoryPageDto,
+    description: 'Keyset page of advisories',
+  })
+  listAdvisories(
+    @Query() query: AssetJourneyPageQueryDto,
+    @Request() req: AuthedRequest,
+  ) {
+    return this.advisories.list(
+      req.user.sub,
+      query.organizationId,
+      query.limit,
+      query.cursor,
+    );
   }
 
   @Post('assets/class-activations')
   @AssetJourneyMutation('asset.class.activate')
-  @ApiOperation({ summary: 'Record the operating inputs that activate an asset class' })
-  @ApiResponse({ status: 201, description: 'Input set version recorded' })
-  activateClass(@Body() dto: AssetJourneyClassActivationDto, @Request() req: AuthedRequest) {
+  @ApiOperation({
+    summary: 'Record the operating inputs that activate an asset class',
+  })
+  @ApiResponse({
+    status: 201,
+    type: AssetJourneyClassActivationRowDto,
+    description: 'Input set version recorded',
+  })
+  activateClass(
+    @Body() dto: AssetJourneyClassActivationDto,
+    @Request() req: AuthedRequest,
+  ) {
     return this.classes.record(req.user.sub, dto);
   }
 }

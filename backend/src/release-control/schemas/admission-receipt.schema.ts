@@ -7,8 +7,19 @@ import type { JsonSchema } from './json-schema-subset';
  * carried any field outside this set (manifest body, signature, actor
  * identity, request digest) fails the schema.
  */
-export const ADMISSION_RECEIPT_ACTIONS = ['ADMIT', 'ACTIVATE', 'ROLLBACK', 'EMERGENCY_DISABLE'] as const;
-export const ADMISSION_RECEIPT_RESULTS = ['ADMITTED', 'REFUSED', 'ACTIVATED', 'DENIED', 'DISABLED'] as const;
+export const ADMISSION_RECEIPT_ACTIONS = [
+  'ADMIT',
+  'ACTIVATE',
+  'ROLLBACK',
+  'EMERGENCY_DISABLE',
+] as const;
+export const ADMISSION_RECEIPT_RESULTS = [
+  'ADMITTED',
+  'REFUSED',
+  'ACTIVATED',
+  'DENIED',
+  'DISABLED',
+] as const;
 
 export const ADMISSION_RECEIPT_JSON_SCHEMA: JsonSchema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -16,7 +27,14 @@ export const ADMISSION_RECEIPT_JSON_SCHEMA: JsonSchema = {
   title: 'BrightPath release-control receipt (redacted projection)',
   type: 'object',
   additionalProperties: false,
-  required: ['receipt_id', 'intent_id', 'action', 'result', 'reasons', 'created_at'],
+  required: [
+    'receipt_id',
+    'intent_id',
+    'action',
+    'result',
+    'reasons',
+    'created_at',
+  ],
   properties: {
     receipt_id: { type: 'string', format: 'uuid' },
     intent_id: { type: 'string', format: 'uuid' },
@@ -26,7 +44,12 @@ export const ADMISSION_RECEIPT_JSON_SCHEMA: JsonSchema = {
       type: 'array',
       maxItems: 64,
       uniqueItems: true,
-      items: { type: 'string', minLength: 1, maxLength: 80, pattern: '^[A-Z0-9_]+$' },
+      items: {
+        type: 'string',
+        minLength: 1,
+        maxLength: 80,
+        pattern: '^[A-Z0-9_]+$',
+      },
     },
     manifest_id: { type: ['string', 'null'], maxLength: 120 },
     generation: { type: ['integer', 'null'], minimum: 0 },

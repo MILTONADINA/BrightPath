@@ -22,9 +22,9 @@ abstract class UnregisterDeviceTokenDto
 
   UnregisterDeviceTokenDto._();
 
-  factory UnregisterDeviceTokenDto([
-    void updates(UnregisterDeviceTokenDtoBuilder b),
-  ]) = _$UnregisterDeviceTokenDto;
+  factory UnregisterDeviceTokenDto(
+          [void updates(UnregisterDeviceTokenDtoBuilder b)]) =
+      _$UnregisterDeviceTokenDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UnregisterDeviceTokenDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$UnregisterDeviceTokenDtoSerializer
   @override
   final Iterable<Type> types = const [
     UnregisterDeviceTokenDto,
-    _$UnregisterDeviceTokenDto,
+    _$UnregisterDeviceTokenDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$UnregisterDeviceTokenDtoSerializer
     UnregisterDeviceTokenDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

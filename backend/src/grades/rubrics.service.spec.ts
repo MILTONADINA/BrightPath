@@ -35,10 +35,6 @@ describe('RubricsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('listRubrics', () => {
     it('queries grading_rubrics tenant-scoped, newest first, capped at 100', async () => {
       const rows = [{ id: 'r1' }, { id: 'r2' }];

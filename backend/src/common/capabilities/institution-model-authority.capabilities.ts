@@ -46,7 +46,9 @@ export type InstitutionAuthorityOperation =
 const OPS = INSTITUTION_AUTHORITY_OPERATIONS;
 
 /** Every list is empty until OWNER-GRANT-001 is decided: deny by default. */
-type GrantTable = Readonly<Record<InstitutionAuthorityOperation, readonly string[]>>;
+type GrantTable = Readonly<
+  Record<InstitutionAuthorityOperation, readonly string[]>
+>;
 
 const none: readonly string[] = Object.freeze([] as string[]);
 
@@ -89,11 +91,15 @@ export const ADMITTED_MERCHANT_PROVIDER_OPERATIONS: readonly string[] =
 let activeGrants: GrantTable = INSTITUTION_AUTHORITY_GRANTS;
 let activeAdmitted: readonly string[] = ADMITTED_MERCHANT_PROVIDER_OPERATIONS;
 
-export function grantedRolesFor(operation: InstitutionAuthorityOperation): readonly string[] {
+export function grantedRolesFor(
+  operation: InstitutionAuthorityOperation,
+): readonly string[] {
   return activeGrants[operation] ?? none;
 }
 
-export function isProviderOperationAdmitted(providerOperationId: string): boolean {
+export function isProviderOperationAdmitted(
+  providerOperationId: string,
+): boolean {
   return activeAdmitted.includes(providerOperationId);
 }
 
@@ -121,10 +127,13 @@ export function overrideInstitutionAuthorityForTest(
 /** Error vocabulary: every key resolves to a registered ErrorCode (status from ERROR_STATUS_MAP). */
 export const INSTITUTION_AUTHORITY_ERRORS = {
   CAPABILITY_DENIED: ErrorCode.INSTITUTION_AUTHORITY_CAPABILITY_DENIED,
-  ASSIGNMENT_NOT_CURRENT: ErrorCode.INSTITUTION_AUTHORITY_ASSIGNMENT_NOT_CURRENT,
+  ASSIGNMENT_NOT_CURRENT:
+    ErrorCode.INSTITUTION_AUTHORITY_ASSIGNMENT_NOT_CURRENT,
   ASSIGNMENT_OVERLAP: ErrorCode.INSTITUTION_AUTHORITY_ASSIGNMENT_OVERLAP,
-  ASSIGNMENT_INTERVAL_INVALID: ErrorCode.INSTITUTION_AUTHORITY_ASSIGNMENT_INTERVAL_INVALID,
-  ASSIGNMENT_REVOKED: ErrorCode.INSTITUTION_AUTHORITY_ASSIGNMENT_ALREADY_REVOKED,
+  ASSIGNMENT_INTERVAL_INVALID:
+    ErrorCode.INSTITUTION_AUTHORITY_ASSIGNMENT_INTERVAL_INVALID,
+  ASSIGNMENT_REVOKED:
+    ErrorCode.INSTITUTION_AUTHORITY_ASSIGNMENT_ALREADY_REVOKED,
   STAFF_NOT_IN_TENANT: ErrorCode.INSTITUTION_AUTHORITY_STAFF_NOT_FOUND,
   INTENT_CONFLICT: ErrorCode.INSTITUTION_AUTHORITY_INTENT_CONFLICT,
   CONCURRENT_CHANGE: ErrorCode.INSTITUTION_AUTHORITY_CONCURRENT_CHANGE,
@@ -132,7 +141,8 @@ export const INSTITUTION_AUTHORITY_ERRORS = {
   AUDIENCE_TOO_LARGE: ErrorCode.COMMUNICATION_AUDIENCE_TOO_LARGE,
   COMPOSITION_ALTERED: ErrorCode.COMMUNICATION_COMPOSITION_CONTENT_ALTERED,
   UNVERIFIED_OWNER: ErrorCode.MERCHANT_OWNER_UNVERIFIED,
-  PROVIDER_OPERATION_NOT_ADMITTED: ErrorCode.MERCHANT_PROVIDER_OPERATION_NOT_ADMITTED,
+  PROVIDER_OPERATION_NOT_ADMITTED:
+    ErrorCode.MERCHANT_PROVIDER_OPERATION_NOT_ADMITTED,
   SELF_APPROVAL: ErrorCode.MERCHANT_BINDING_SELF_APPROVAL,
   BINDING_SUBSTITUTED: ErrorCode.MERCHANT_BINDING_SUBSTITUTED,
   BINDING_NOT_PROPOSED: ErrorCode.MERCHANT_BINDING_NOT_PROPOSED,
@@ -140,14 +150,19 @@ export const INSTITUTION_AUTHORITY_ERRORS = {
   INITIATION_DENIED: ErrorCode.MERCHANT_BINDING_INITIATION_DENIED,
 } as const satisfies Record<string, ErrorCode>;
 
-export type InstitutionAuthorityErrorKey = keyof typeof INSTITUTION_AUTHORITY_ERRORS;
+export type InstitutionAuthorityErrorKey =
+  keyof typeof INSTITUTION_AUTHORITY_ERRORS;
 
 export function authorityError(
   key: InstitutionAuthorityErrorKey,
   message: string,
   details?: Record<string, unknown>,
 ): DomainException {
-  return new DomainException(INSTITUTION_AUTHORITY_ERRORS[key], message, details);
+  return new DomainException(
+    INSTITUTION_AUTHORITY_ERRORS[key],
+    message,
+    details,
+  );
 }
 
 /** Acting principal: tenant and user come only from the verified session. */
@@ -239,7 +254,10 @@ export async function assertLeafAuthority(
   const roles = await exactLeafRoles(db, actor, organizationId);
   if (!isAuthorityGranted(operation, roles)) {
     logAuthorityDenial(operation, 'capability', organizationId);
-    throw authorityError('CAPABILITY_DENIED', 'This operation is not granted for that school');
+    throw authorityError(
+      'CAPABILITY_DENIED',
+      'This operation is not granted for that school',
+    );
   }
   if (ASSIGNMENT_GATED_OPERATIONS.has(operation)) {
     await assertCurrentAssignment(db, actor, organizationId, operation, at);
@@ -260,7 +278,10 @@ export async function assertCurrentAssignment(
   });
   if (!current) {
     logAuthorityDenial(operation, 'assignment', organizationId);
-    throw authorityError('ASSIGNMENT_NOT_CURRENT', 'No current assignment permits this operation in that school');
+    throw authorityError(
+      'ASSIGNMENT_NOT_CURRENT',
+      'No current assignment permits this operation in that school',
+    );
   }
 }
 
@@ -311,7 +332,11 @@ export async function authorizedLeafIds(
   ];
   if (granted.length === 0) return [];
   const leaves = await db.organizations.findMany({
-    where: { tenant_id: actor.tenantId, id: { in: granted }, type: { not: 'group' } },
+    where: {
+      tenant_id: actor.tenantId,
+      id: { in: granted },
+      type: { not: 'group' },
+    },
     select: { id: true },
     orderBy: { id: 'asc' },
     take: 500,

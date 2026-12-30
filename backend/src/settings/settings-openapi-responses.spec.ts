@@ -63,13 +63,10 @@ describe('settings integration OpenAPI responses', () => {
     },
   );
 
-  it.each(['sms', 'whatsapp'])(
-    'integrations/%s documents 401 once',
-    (name) => {
-      const op = operation(`/settings/integrations/${name}`, 'get');
-      expect(op.responses['401']).toMatchObject({
-        description: 'Unauthorized',
-      });
-    },
-  );
+  it.each(['sms', 'whatsapp'])('integrations/%s documents 401 once', (name) => {
+    const op = operation(`/settings/integrations/${name}`, 'get');
+    expect(op.responses['401']).toMatchObject({
+      description: 'Unauthorized',
+    });
+  });
 });

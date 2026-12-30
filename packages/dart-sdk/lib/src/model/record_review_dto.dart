@@ -85,10 +85,8 @@ class _$RecordReviewDtoSerializer
     yield r'source_versions';
     yield serializers.serialize(
       object.sourceVersions,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'conflict_declaration';
     yield serializers.serialize(
@@ -103,11 +101,9 @@ class _$RecordReviewDtoSerializer
     RecordReviewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -146,10 +142,8 @@ class _$RecordReviewDtoSerializer
         case r'source_versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.sourceVersions.replace(valueDes);
           break;

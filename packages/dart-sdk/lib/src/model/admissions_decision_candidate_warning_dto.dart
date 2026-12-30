@@ -18,10 +18,8 @@ part 'admissions_decision_candidate_warning_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsDecisionCandidateWarningDto
     implements
-        Built<
-          AdmissionsDecisionCandidateWarningDto,
-          AdmissionsDecisionCandidateWarningDtoBuilder
-        > {
+        Built<AdmissionsDecisionCandidateWarningDto,
+            AdmissionsDecisionCandidateWarningDtoBuilder> {
   /// False when no reviewed candidate source exists; nothing was guessed
   @BuiltValueField(wireName: r'evaluated')
   bool get evaluated;
@@ -36,9 +34,9 @@ abstract class AdmissionsDecisionCandidateWarningDto
 
   AdmissionsDecisionCandidateWarningDto._();
 
-  factory AdmissionsDecisionCandidateWarningDto([
-    void updates(AdmissionsDecisionCandidateWarningDtoBuilder b),
-  ]) = _$AdmissionsDecisionCandidateWarningDto;
+  factory AdmissionsDecisionCandidateWarningDto(
+          [void updates(AdmissionsDecisionCandidateWarningDtoBuilder b)]) =
+      _$AdmissionsDecisionCandidateWarningDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsDecisionCandidateWarningDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AdmissionsDecisionCandidateWarningDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsDecisionCandidateWarningDto,
-    _$AdmissionsDecisionCandidateWarningDto,
+    _$AdmissionsDecisionCandidateWarningDto
   ];
 
   @override
@@ -72,9 +70,8 @@ class _$AdmissionsDecisionCandidateWarningDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        AdmissionsDecisionCandidateWarningDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(AdmissionsDecisionCandidateWarningDtoStatusEnum),
     );
     yield r'candidate_application_ids';
     yield serializers.serialize(
@@ -89,11 +86,9 @@ class _$AdmissionsDecisionCandidateWarningDtoSerializer
     AdmissionsDecisionCandidateWarningDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +113,8 @@ class _$AdmissionsDecisionCandidateWarningDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsDecisionCandidateWarningDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsDecisionCandidateWarningDtoStatusEnum),
           ) as AdmissionsDecisionCandidateWarningDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -163,21 +157,22 @@ class _$AdmissionsDecisionCandidateWarningDtoSerializer
 class AdmissionsDecisionCandidateWarningDtoStatusEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'NO_CANDIDATE_SOURCE')
   static const AdmissionsDecisionCandidateWarningDtoStatusEnum
-  NO_CANDIDATE_SOURCE =
+      NO_CANDIDATE_SOURCE =
       _$admissionsDecisionCandidateWarningDtoStatusEnum_NO_CANDIDATE_SOURCE;
   @BuiltValueEnumConst(wireName: r'NO_CANDIDATES')
   static const AdmissionsDecisionCandidateWarningDtoStatusEnum NO_CANDIDATES =
       _$admissionsDecisionCandidateWarningDtoStatusEnum_NO_CANDIDATES;
   @BuiltValueEnumConst(wireName: r'CANDIDATES_PRESENT')
   static const AdmissionsDecisionCandidateWarningDtoStatusEnum
-  CANDIDATES_PRESENT =
+      CANDIDATES_PRESENT =
       _$admissionsDecisionCandidateWarningDtoStatusEnum_CANDIDATES_PRESENT;
 
   static Serializer<AdmissionsDecisionCandidateWarningDtoStatusEnum>
-  get serializer => _$admissionsDecisionCandidateWarningDtoStatusEnumSerializer;
+      get serializer =>
+          _$admissionsDecisionCandidateWarningDtoStatusEnumSerializer;
 
   const AdmissionsDecisionCandidateWarningDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsDecisionCandidateWarningDtoStatusEnum> get values =>
       _$admissionsDecisionCandidateWarningDtoStatusEnumValues;

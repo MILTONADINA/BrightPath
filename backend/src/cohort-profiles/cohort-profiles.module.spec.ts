@@ -1,15 +1,30 @@
 import 'reflect-metadata';
 import { CohortProfilesModule } from './cohort-profiles.module';
+import { COHORT_PROFILE_STEP_UP } from './cohort-profiles-capability.port';
+import { OperatorDraftsService } from './operator-drafts.service';
+import { SessionElevationTenancyLifecycleStepUp } from '../tenancy-lifecycle/session-elevation-step-up.adapter';
 import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
 import { AncestryReleaseProvenance } from './release-ancestry.helper';
 import { RELEASE_OPERATION_ADMITTER } from '../common/decorators/release-operation.decorator';
 import { ReleaseOperationAdmissionGuard } from '../common/guards/release-operation-admission.guard';
-import { RELEASE_TRUST_REGISTRY, PINNED_RELEASE_TRUST_REGISTRY } from '../common/release-trust-registry';
+import {
+  RELEASE_TRUST_REGISTRY,
+  PINNED_RELEASE_TRUST_REGISTRY,
+} from '../common/release-trust-registry';
 
-type Provider = { provide?: unknown; useValue?: unknown; useExisting?: unknown; useFactory?: () => unknown };
+type Provider = {
+  provide?: unknown;
+  useClass?: unknown;
+  useValue?: unknown;
+  useExisting?: unknown;
+  useFactory?: () => unknown;
+};
 
 describe('CohortProfilesModule', () => {
-  const providers = Reflect.getMetadata('providers', CohortProfilesModule) as Provider[];
+  const providers = Reflect.getMetadata(
+    'providers',
+    CohortProfilesModule,
+  ) as Provider[];
   const byToken = (t: unknown) => providers.find((p) => p?.provide === t);
 
   it('builds the provenance verifier with unavailable ancestry facts (admission stays refused)', () => {
@@ -19,14 +34,31 @@ describe('CohortProfilesModule', () => {
   });
 
   it('pins the empty trust registry and aliases the operation admitter to the guard', () => {
-    expect(byToken(RELEASE_TRUST_REGISTRY)?.useValue).toBe(PINNED_RELEASE_TRUST_REGISTRY);
-    expect(byToken(RELEASE_OPERATION_ADMITTER)?.useExisting).toBe(ReleaseOperationAdmissionGuard);
+    expect(byToken(RELEASE_TRUST_REGISTRY)?.useValue).toBe(
+      PINNED_RELEASE_TRUST_REGISTRY,
+    );
+    expect(byToken(RELEASE_OPERATION_ADMITTER)?.useExisting).toBe(
+      ReleaseOperationAdmissionGuard,
+    );
   });
 
-  it('exports the admission seams and registers four controllers', () => {
-    const exports = Reflect.getMetadata('exports', CohortProfilesModule) as unknown[];
+  // Without these two bindings every operator write silently refuses.
+  it('binds the drafter store and the platform step-up of the acting session', () => {
+    expect(providers).toContain(OperatorDraftsService);
+    expect(byToken(COHORT_PROFILE_STEP_UP)?.useClass).toBe(
+      SessionElevationTenancyLifecycleStepUp,
+    );
+  });
+
+  it('exports the admission seams and registers five controllers', () => {
+    const exports = Reflect.getMetadata(
+      'exports',
+      CohortProfilesModule,
+    ) as unknown[];
     expect(exports).toContain(RELEASE_OPERATION_ADMITTER);
     expect(exports).toContain(ReleaseOperationAdmissionGuard);
-    expect(Reflect.getMetadata('controllers', CohortProfilesModule)).toHaveLength(4);
+    expect(
+      Reflect.getMetadata('controllers', CohortProfilesModule),
+    ).toHaveLength(5);
   });
 });

@@ -150,7 +150,7 @@ export function OfferingPublishForm({ organizationId, online }: { organizationId
   const dateTime = { type: 'datetime-local', slotProps: { inputLabel: { shrink: true } } };
 
   return (
-    <Box component="form" noValidate onSubmit={submit} aria-label="Publish offering">
+    <Box component="form" noValidate onSubmit={(ev) => { void submit(ev); }} aria-label="Publish offering">
       <Stack spacing={2}>
         {field('offering_id')}
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>

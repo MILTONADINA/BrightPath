@@ -4,6 +4,8 @@ import Box from "@mui/material/Box";
 import { visuallyHidden } from "@mui/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { operatorPageAdmittedByGrant } from "@/components/navigation/capability-projection/grantRouting";
+import { useCapabilityProjection } from "@/components/navigation/capability-projection/useCapabilityProjection";
 import { UNIVERSAL_AUTHENTICATED_ROUTES } from "@/hooks/useCapabilities/capability-route-policy";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
@@ -32,6 +34,8 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     refetch: refetchOnboarding,
   } = useOnboardingStatus();
   const location = useLocation();
+  // Read only: useCapabilities above has already asked for it where it is needed.
+  const projection = useCapabilityProjection(false);
   const [mustChangePassword, setMustChangePassword] = useState<boolean | null>(
     null
   );
@@ -41,12 +45,17 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
   const [forcedByResponse, setForcedByResponse] = useState(false);
   const [_showSetupError, setShowSetupError] = useState(false);
 
-  // Check if user must change password
+  // Check if user must change password. Keyed by WHO is signed in, not by object identity: a
+  // same-identity session refresh (e.g. the CSRF re-derivation after a generic 403) hands out new
+  // `user` and `profile` objects, and re-running this check would put the blocking spinner back and
+  // unmount the screen, losing an open dialog, its refusal message and anything typed.
+  const userId = user?.id ?? null;
+  const hasProfile = Boolean(profile);
   useEffect(() => {
     let active = true;
 
     async function checkPasswordStatus() {
-      if (!user || !profile) {
+      if (!userId || !hasProfile) {
         if (active) setCheckingPassword(false);
         return;
       }
@@ -68,7 +77,7 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     return () => {
       active = false;
     };
-  }, [user, profile, passwordStatusRetry]);
+  }, [userId, hasProfile, passwordStatusRetry]);
 
   useEffect(() => {
     setForcedByResponse(false);
@@ -171,8 +180,11 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
 
   // Platform administrators are intentionally global identities. Their role
   // is stored with a null tenant, so school onboarding/recovery does not apply.
+  // INV-AUTHZ-343: an operator may hold no role label at all; a live grant that
+  // admits this operator page is then its authority here.
   const isGlobalPlatformAdmin =
-    !profile?.tenant_id && hasRole("platform_admin");
+    !profile?.tenant_id &&
+    (hasRole("platform_admin") || operatorPageAdmittedByGrant(location.pathname, projection));
 
   // Onboarding redirect: only force users into onboarding if they do NOT have
   // a tenant_id yet. Users who signed up via the single-screen flow already

@@ -53,9 +53,9 @@ abstract class PrivacyApplyRestrictionDto
 
   PrivacyApplyRestrictionDto._();
 
-  factory PrivacyApplyRestrictionDto([
-    void updates(PrivacyApplyRestrictionDtoBuilder b),
-  ]) = _$PrivacyApplyRestrictionDto;
+  factory PrivacyApplyRestrictionDto(
+          [void updates(PrivacyApplyRestrictionDtoBuilder b)]) =
+      _$PrivacyApplyRestrictionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyApplyRestrictionDtoBuilder b) => b;
@@ -70,7 +70,7 @@ class _$PrivacyApplyRestrictionDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyApplyRestrictionDto,
-    _$PrivacyApplyRestrictionDto,
+    _$PrivacyApplyRestrictionDto
   ];
 
   @override
@@ -119,9 +119,8 @@ class _$PrivacyApplyRestrictionDtoSerializer
       yield r'exceptions';
       yield serializers.serialize(
         object.exceptions,
-        specifiedType: const FullType(BuiltList, [
-          FullType(PrivacyRestrictionExceptionDto),
-        ]),
+        specifiedType: const FullType(
+            BuiltList, [FullType(PrivacyRestrictionExceptionDto)]),
       );
     }
     if (object.organizationId != null) {
@@ -139,11 +138,9 @@ class _$PrivacyApplyRestrictionDtoSerializer
     PrivacyApplyRestrictionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -203,9 +200,8 @@ class _$PrivacyApplyRestrictionDtoSerializer
         case r'exceptions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyRestrictionExceptionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrivacyRestrictionExceptionDto)]),
           ) as BuiltList<PrivacyRestrictionExceptionDto>;
           result.exceptions.replace(valueDes);
           break;

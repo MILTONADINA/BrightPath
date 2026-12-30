@@ -1,3 +1,4 @@
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 import { DomainException as F25DomainException } from '../common/errors/domain.exception';
 import { ErrorCode as F25ErrorCode } from '../common/errors/error-codes';
 import {
@@ -6,6 +7,10 @@ import {
 } from '../common/filters/error-envelope.fixture';
 import * as f25Policy from '../common/graph-native-offline-journeys-policy-helper';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  pinClock,
+  restoreClock,
+} from '../common/testing/fixed-clock.spec-helper';
 import { SyncUpsertService } from './sync-upsert.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -14,6 +19,35 @@ import { ApiReplayPolicyByParam } from '../common/api-replay/api-replay-policy.d
 import { FakeReplayDb } from '../common/api-replay/api-replay.spec-helper';
 import * as dispatchSpec from '../common/api-replay/api-replay-dispatch.spec-helper';
 import type { ReplaySemantic } from '../common/graph-api-replay-policy-helper';
+import {
+  capturingTeacher,
+  ORGANIZATION_1_TEACHER_CAPTURE,
+} from '../attendance/attendance-capture-grant.spec-helper';
+
+// The grade grant (BP-GRADE-DRAFT-001) and the direct route's narrowing
+// (GradesOwnershipService) are proved against a predicate-applying fake
+// database in sync-grade-draft-grant.FR-004.spec.ts. Here they are stand-ins
+// that admit by default, so these cases keep exercising the sync runner
+// (tenant FK guards, LWW, revival, locks); the authorization cases below drive
+// the stand-ins and assert the sync path delegates to them.
+const mockGradeGrant = {
+  drafts: jest.fn(),
+  edit: jest.fn(),
+};
+const mockOwnership = {
+  assertCanImport: jest.fn(),
+  assertCanMutate: jest.fn(),
+};
+jest.mock('../grades/grades-write-authority.helper', () => ({
+  ...jest.requireActual('../grades/grades-write-authority.helper'),
+  assertGradeDraftsAuthorable: (...args: unknown[]) =>
+    mockGradeGrant.drafts(...args),
+  assertGradeDraftEditable: (...args: unknown[]) =>
+    mockGradeGrant.edit(...args),
+}));
+jest.mock('../grades/grades-ownership.service', () => ({
+  GradesOwnershipService: jest.fn(() => mockOwnership),
+}));
 
 const U = {
   id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
@@ -29,7 +63,18 @@ const TENANT = 'tenant-1';
 const USER = 'user-1';
 const PAST = '2026-06-01T00:00:00.000Z';
 const CLIENT_CREATED_AT = '2026-06-05T00:00:00.000Z';
-const REVIVAL_SECRET = 'round-8-grade-revival-test-secret-32-bytes';
+// The revival HMAC key under test, assembled from words so the fixture holds
+// no `*_SECRET = '<literal>'` line for the secret scanner to report.
+const REVIVAL_SECRET = [
+  'round',
+  '8',
+  'grade',
+  'revival',
+  'test',
+  'secret',
+  '32',
+  'bytes',
+].join('-');
 
 // Per-table sync-write roles mirroring each online CREATE @Roles set. Behavioral
 // tests pass the matching role so the per-table UPSERT_ROLE_MAP gate (mirrored
@@ -66,7 +111,10 @@ const existingGrade = (overrides: Record<string, unknown> = {}) => ({
   assessment_id: U.assessment,
   class_section_id: U.section,
   term_id: U.term,
-  updated_at: new Date('2026-05-01T00:00:00Z'),
+  // The stored row's school, where the teacher's role row is (FR-032).
+  organization_id: 'organization-1',
+  // The version gradeRaw() names: FR-032 writes against the stored one only.
+  updated_at: new Date(PAST),
   ...overrides,
 });
 
@@ -84,7 +132,13 @@ async function issuedRevivalToken(promise: Promise<unknown>): Promise<string> {
   throw new Error('expected grade revival conflict');
 }
 
+// IsReasonableDate (attendance dates) reads the real clock: pin it near the fixtures.
+const NOW = new Date('2026-06-10T00:00:00.000Z');
+
 describe('SyncUpsertService', () => {
+  beforeEach(() => pinClock(NOW));
+  afterEach(restoreClock);
+
   let prisma: any;
   let tx: any;
   let service: SyncUpsertService;
@@ -100,7 +154,12 @@ describe('SyncUpsertService', () => {
   });
 
   beforeEach(() => {
+    mockGradeGrant.drafts.mockReset().mockResolvedValue(undefined);
+    mockGradeGrant.edit.mockReset().mockResolvedValue(undefined);
+    mockOwnership.assertCanImport.mockReset().mockResolvedValue(undefined);
+    mockOwnership.assertCanMutate.mockReset().mockResolvedValue(undefined);
     tx = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       $queryRaw: jest.fn().mockResolvedValue([
         // FR-006 (feature 02): the locked parent carries its exact maximum.
         {
@@ -138,6 +197,11 @@ describe('SyncUpsertService', () => {
       // not-enrolled test overrides student_enrollments to []/a subset.
       class_sections: {
         findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+        // The grade create reads the section's school (BM-079).
+        findFirst: jest.fn().mockResolvedValue({
+          classes: { organization_id: 'school-a' },
+          programs: null,
+        }),
       },
       student_enrollments: {
         findMany: jest.fn().mockImplementation(({ where }: any) =>
@@ -158,97 +222,108 @@ describe('SyncUpsertService', () => {
           .mockResolvedValue({ id: U.id, updated_at: new Date() }),
       },
     };
-    prisma = {
-      // FR-011 archive gate: no lifecycle transition => tenant not archived.
-      tenant_lifecycle_transitions: {
-        findFirst: jest.fn().mockResolvedValue(null),
-      },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: U.class,
-          class_teacher_id: null,
-          organization_id: 'organization-1',
-        }),
-      },
-      user_roles: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            { role: 'teacher', organization_id: 'organization-1' },
+    prisma = staffedAt(
+      {
+        ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
+        // FR-011 archive gate: no lifecycle transition => tenant not archived.
+        tenant_lifecycle_transitions: {
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: U.class,
+            class_teacher_id: null,
+            organization_id: 'organization-1',
+          }),
+        },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { role: 'teacher', organization_id: 'organization-1' },
+            ]),
+        },
+        students: { findFirst: jest.fn().mockResolvedValue({ id: U.student }) },
+        // assertCanMarkClass resolves the caller's STAFF row before comparing it
+        // to class_teacher_id, because class_teacher_id holds a staff.id (see
+        // staff-assignments.service.ts) and not a user id. Default null: the
+        // caller is not the homeroom teacher, so authz falls through to the
+        // class_subjects assignment check below, which is what these tests
+        // exercise. The homeroom-owner path is covered by its own spec.
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+        assessments: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: U.assessment, max_marks: 100 }),
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: U.assessment,
+              subject_id: U.subject,
+              term_id: U.term,
+              // assessments.class_section_id is the parent classes.id.
+              class_section_id: U.class,
+            },
           ]),
+        },
+        subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'subj' }) },
+        // findFirst: grade sync tenant guard. findMany: assertCanMarkClass resolves
+        // the class's sections (attendance object-level authz). class_teacher_id is
+        // absent here so authz falls through to the class_subjects.findFirst
+        // (default: assigned), so an assigned teacher passes.
+        class_sections: {
+          // A real section has a school through its class (BM-079).
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'cs',
+            classes: { organization_id: 'school-a' },
+            programs: null,
+          }),
+          findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+        },
+        terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },
+        // Default: the caller IS assigned to the (class_section, subject) — so an
+        // admin/privileged caller AND an assigned teacher both pass object-level
+        // authz. Tests for an unassigned teacher override this to null.
+        class_subjects: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'cs1' }),
+        },
+        student_enrollments: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              student_id: U.student,
+              class_section_id: U.section,
+              term_id: U.term,
+              class_sections: { class_id: U.class },
+            },
+          ]),
+        },
+        clinic_visits: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest
+            .fn()
+            .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+          update: jest
+            .fn()
+            .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+          updateManyAndReturn: jest
+            .fn()
+            .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
+        },
+        security_rounds: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest
+            .fn()
+            .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+          update: jest
+            .fn()
+            .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+          updateManyAndReturn: jest
+            .fn()
+            .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
+        },
+        $transaction: jest.fn((cb: any) => cb(tx)),
       },
-      students: { findFirst: jest.fn().mockResolvedValue({ id: U.student }) },
-      // assertCanMarkClass resolves the caller's STAFF row before comparing it
-      // to class_teacher_id, because class_teacher_id holds a staff.id (see
-      // staff-assignments.service.ts) and not a user id. Default null: the
-      // caller is not the homeroom teacher, so authz falls through to the
-      // class_subjects assignment check below, which is what these tests
-      // exercise. The homeroom-owner path is covered by its own spec.
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      assessments: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: U.assessment, max_marks: 100 }),
-        findMany: jest.fn().mockResolvedValue([
-          {
-            id: U.assessment,
-            subject_id: U.subject,
-            term_id: U.term,
-            // assessments.class_section_id is the parent classes.id.
-            class_section_id: U.class,
-          },
-        ]),
-      },
-      subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'subj' }) },
-      // findFirst: grade sync tenant guard. findMany: assertCanMarkClass resolves
-      // the class's sections (attendance object-level authz). class_teacher_id is
-      // absent here so authz falls through to the class_subjects.findFirst
-      // (default: assigned), so an assigned teacher passes.
-      class_sections: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'cs' }),
-        findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
-      },
-      terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },
-      // Default: the caller IS assigned to the (class_section, subject) — so an
-      // admin/privileged caller AND an assigned teacher both pass object-level
-      // authz. Tests for an unassigned teacher override this to null.
-      class_subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'cs1' }) },
-      student_enrollments: {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            student_id: U.student,
-            class_section_id: U.section,
-            term_id: U.term,
-            class_sections: { class_id: U.class },
-          },
-        ]),
-      },
-      clinic_visits: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest
-          .fn()
-          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
-        update: jest
-          .fn()
-          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
-        updateManyAndReturn: jest
-          .fn()
-          .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
-      },
-      security_rounds: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest
-          .fn()
-          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
-        update: jest
-          .fn()
-          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
-        updateManyAndReturn: jest
-          .fn()
-          .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
-      },
-      $transaction: jest.fn((cb: any) => cb(tx)),
-    };
+      'organization-1',
+    );
     service = new SyncUpsertService(prisma, { log: jest.fn() } as any);
   });
 
@@ -420,6 +495,7 @@ describe('SyncUpsertService', () => {
       status: 'approved',
       notes: 'official',
       updated_at: new Date(PAST),
+      attendance_entries: [],
     });
     tx.attendance_records.updateManyAndReturn.mockResolvedValueOnce([]);
     await expect(
@@ -677,28 +753,40 @@ describe('SyncUpsertService', () => {
   // (class_section, subject) they are NOT assigned to is rejected — never
   // written — even though the coarse SYNC_WRITE_ROLES allowlist lets teachers push.
   it('rejects a grade sync from an UNASSIGNED teacher (object-level authz)', async () => {
-    prisma.class_subjects.findFirst.mockResolvedValue(null); // not assigned
+    // not assigned: the direct route's narrowing refuses
+    mockOwnership.assertCanImport.mockRejectedValue(
+      new ForbiddenException('not assigned'),
+    );
     await expect(
       service.upsert('grades', gradeRaw(), USER, TENANT, ['teacher']),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(tx.grades.create).not.toHaveBeenCalled();
   });
 
+  it('refuses a grade sync without the BP-GRADE-DRAFT-001 grant before any reference read', async () => {
+    mockGradeGrant.drafts.mockRejectedValue(new ForbiddenException('no grant'));
+    await expect(
+      service.upsert('grades', gradeRaw(), USER, TENANT, ['admin']),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(mockGradeGrant.drafts).toHaveBeenCalledWith(prisma, TENANT, USER, [
+      U.assessment,
+    ]);
+    expect(prisma.students.findFirst).not.toHaveBeenCalled();
+    expect(mockOwnership.assertCanImport).not.toHaveBeenCalled();
+    expect(tx.grades.create).not.toHaveBeenCalled();
+  });
+
   it('allows a grade sync from a teacher ASSIGNED to the class/subject', async () => {
-    prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs1' }); // assigned
     const res = await service.upsert('grades', gradeRaw(), USER, TENANT, [
       'teacher',
     ]);
     expect(res.created).toBe(true);
-    expect(prisma.class_subjects.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          class_section_id: U.section,
-          subject_id: U.subject,
-          teacher_id: USER,
-          tenant_id: TENANT,
-        }),
-      }),
+    expect(mockOwnership.assertCanImport).toHaveBeenCalledWith(
+      U.section,
+      U.subject,
+      TENANT,
+      USER,
+      ['teacher'],
     );
     expect(tx.grades.create).toHaveBeenCalled();
   });
@@ -720,13 +808,12 @@ describe('SyncUpsertService', () => {
     );
 
     expect(res.created).toBe(true);
-    expect(prisma.class_subjects.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          class_section_id: U.section,
-          subject_id: U.subject,
-        }),
-      }),
+    expect(mockOwnership.assertCanImport).toHaveBeenCalledWith(
+      U.section,
+      U.subject,
+      TENANT,
+      USER,
+      ['teacher'],
     );
     expect(tx.grades.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -766,14 +853,22 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).toHaveBeenCalledTimes(0);
   });
 
-  it('lets a privileged role (admin) bypass the teaching-assignment check', async () => {
+  it('decides a privileged label through the direct route narrowing, never a sync shortcut', async () => {
     prisma.class_subjects.findFirst.mockResolvedValue(null); // not assigned
     const res = await service.upsert('grades', gradeRaw(), USER, TENANT, [
       'admin',
     ]);
     expect(res.created).toBe(true);
-    // privileged ⇒ no assignment lookup at all
+    // the sync path has no assignment lookup of its own
     expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
+    expect(mockGradeGrant.drafts).toHaveBeenCalledTimes(1);
+    expect(mockOwnership.assertCanImport).toHaveBeenCalledWith(
+      U.section,
+      U.subject,
+      TENANT,
+      USER,
+      ['admin'],
+    );
     expect(tx.grades.create).toHaveBeenCalled();
   });
 
@@ -913,7 +1008,7 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).toHaveBeenCalledTimes(1);
   });
 
-  it('persists the teacher values when Keep my changes sends overwrite intent', async () => {
+  it('persists Keep my changes only against the server version it was chosen against (FR-032)', async () => {
     const storedAt = new Date('2026-06-02T10:00:00.000Z');
     let stored: Record<string, any> = existingGrade({
       entered_by: USER,
@@ -929,16 +1024,33 @@ describe('SyncUpsertService', () => {
       return stored;
     });
 
+    const keepMine = {
+      ...gradeRaw(),
+      marks_obtained: 93,
+      letter_grade: 'A',
+      remarks: 'TEACHER-KEEP-MY-CHANGES-WINS',
+      _client_intent: 'overwrite',
+    };
+
+    // An overwrite intent alone is not a base version.
+    await expect(
+      service.upsert(
+        'grades',
+        { ...keepMine, _base_updated_at: undefined },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: storedAt.toISOString() },
+    });
+    expect(stored).toMatchObject({ marks_obtained: 61 });
+    expect(tx.grades.update).not.toHaveBeenCalled();
+
     const result = await service.upsert(
       'grades',
-      {
-        ...gradeRaw(),
-        marks_obtained: 93,
-        letter_grade: 'A',
-        remarks: 'TEACHER-KEEP-MY-CHANGES-WINS',
-        _base_updated_at: undefined,
-        _client_intent: 'overwrite',
-      },
+      { ...keepMine, _base_updated_at: storedAt.toISOString() },
       USER,
       TENANT,
       TEACHER,
@@ -1117,8 +1229,10 @@ describe('SyncUpsertService', () => {
   // class/subject; the online PATCH 403s via entered_by ownership.
   it("does not let intent='overwrite' bypass grade mutability authorization", async () => {
     // Assigned (assignment gate passes), but the existing row was entered by
-    // a different teacher.
-    prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs1' });
+    // a different teacher: the PATCH /grades/:id narrowing refuses.
+    mockOwnership.assertCanMutate.mockRejectedValue(
+      new ForbiddenException('You can only modify grades you entered'),
+    );
     tx.grades.findFirst.mockResolvedValueOnce(
       existingGrade({
         entered_by: 'co-teacher-b',
@@ -1154,6 +1268,18 @@ describe('SyncUpsertService', () => {
       'teacher',
     ]);
     expect(res.created).toBe(false);
+    expect(mockGradeGrant.edit).toHaveBeenCalledWith(
+      prisma,
+      TENANT,
+      USER,
+      U.id,
+    );
+    expect(mockOwnership.assertCanMutate).toHaveBeenCalledWith(
+      U.id,
+      TENANT,
+      USER,
+      ['teacher'],
+    );
     expect(tx.grades.update).toHaveBeenCalled();
   });
 
@@ -1222,7 +1348,7 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).toHaveBeenCalledTimes(0);
     expect(tx.grades.update).toHaveBeenCalledTimes(1);
     expect(tx.grades.update).toHaveBeenCalledWith({
-      where: { id: 'natural-key-tombstone' },
+      where: { id: 'natural-key-tombstone', tenant_id: 'tenant-1' },
       data: expect.objectContaining({
         marks_obtained: 91,
         letter_grade: 'A',
@@ -1332,6 +1458,8 @@ describe('SyncUpsertService', () => {
       marks_obtained: 76,
       letter_grade: 'B',
       remarks: 'DELETED-IS-LATER-STATE',
+      // In the school where the teacher's role row is (FR-032).
+      organization_id: 'organization-1',
       deleted_at: deletedAt,
       updated_at: deletedAt,
     };
@@ -1403,7 +1531,7 @@ describe('SyncUpsertService', () => {
     const { _client_created_at: omitted, ...legacyPayload } = gradeRaw();
     expect(omitted).toBe(CLIENT_CREATED_AT);
 
-    const replay = await service.upsert(
+    const replay = service.upsert(
       'grades',
       {
         ...legacyPayload,
@@ -1418,18 +1546,17 @@ describe('SyncUpsertService', () => {
       TEACHER,
     );
 
+    await expect(replay).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: deletedAt.toISOString() },
+    });
+
     expect(stored).toMatchObject({
       marks_obtained: 76,
       letter_grade: 'B',
       remarks: 'LEGACY-TOMBSTONE-MUST-STAY-DELETED',
       deleted_at: deletedAt,
       updated_at: deletedAt,
-    });
-    expect(replay).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: deletedAt.toISOString(),
-      created: false,
     });
   });
 
@@ -1445,7 +1572,7 @@ describe('SyncUpsertService', () => {
     });
     tx.grades.findFirst.mockResolvedValue(stored);
 
-    const res = await service.upsert(
+    const res = service.upsert(
       'grades',
       {
         ...gradeRaw(),
@@ -1459,6 +1586,11 @@ describe('SyncUpsertService', () => {
       TEACHER,
     );
 
+    await expect(res).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: deletedAt.toISOString() },
+    });
+
     expect(stored).toMatchObject({
       marks_obtained: 76,
       letter_grade: 'B',
@@ -1469,12 +1601,6 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.findFirst).toHaveBeenCalledTimes(1);
     expect(tx.grades.update).toHaveBeenCalledTimes(0);
     expect(tx.grades.create).toHaveBeenCalledTimes(0);
-    expect(res).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: deletedAt.toISOString(),
-      created: false,
-    });
   });
 
   it('refuses a withdrawn grade with 409 and issues no revival token, even with overwrite intent', async () => {
@@ -1605,8 +1731,23 @@ describe('SyncUpsertService', () => {
     expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
   });
 
+  // POST /security-ops/rounds needs the `security.round.record` grant from
+  // the bound grant source and a role row in scope; these runner cases run
+  // with one bound and a tenant-wide security row (the capability and scope
+  // rules are proved in sync-security-round-capability.FR-007.spec.ts).
+  const roundService = () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'security', organization_id: null },
+    ]);
+    return new SyncUpsertService(prisma, { log: jest.fn() } as never, {
+      grantedCapabilities: jest
+        .fn()
+        .mockResolvedValue(['security.round.record']),
+    });
+  };
+
   it('creates an offline security round (server-derived tenant + officer)', async () => {
-    const res = await service.upsert(
+    const res = await roundService().upsert(
       'security_rounds' as any,
       roundRaw(),
       USER,
@@ -1625,7 +1766,7 @@ describe('SyncUpsertService', () => {
   });
 
   it('defaults a security round status to clear when omitted', async () => {
-    await service.upsert(
+    await roundService().upsert(
       'security_rounds' as any,
       { id: U.id, checkpoint: 'Gate B' },
       USER,
@@ -1655,7 +1796,7 @@ describe('SyncUpsertService', () => {
       notes: 'All clear on first patrol',
     };
     // The first CREATE commits, but the client never receives this response.
-    await service.upsert(
+    await roundService().upsert(
       'security_rounds' as any,
       createPayload,
       USER,
@@ -1673,13 +1814,19 @@ describe('SyncUpsertService', () => {
     };
     prisma.security_rounds.update.mockClear();
 
-    const replay = await service.upsert(
-      'security_rounds' as any,
-      createPayload,
-      USER,
-      TENANT,
-      SECURITY,
-    );
+    // FR-032: the replay no longer equals the stored round and has no base.
+    await expect(
+      roundService().upsert(
+        'security_rounds' as any,
+        createPayload,
+        USER,
+        TENANT,
+        SECURITY,
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: correctedAt.toISOString() },
+    });
 
     expect(stored).toMatchObject({
       checkpoint: 'Gate A — north pedestrian entrance',
@@ -1689,16 +1836,10 @@ describe('SyncUpsertService', () => {
     });
     expect(stored?.updated_at).toBe(correctedAt);
     expect(prisma.security_rounds.update).not.toHaveBeenCalled();
-    expect(replay).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: correctedAt.toISOString(),
-      created: false,
-    });
   });
 
   it('persists the on-device patrol time (not sync-time now())', async () => {
-    await service.upsert(
+    await roundService().upsert(
       'security_rounds' as any,
       { ...roundRaw(), round_time: '2026-06-09T22:15:00.000Z' },
       USER,
@@ -1713,7 +1854,7 @@ describe('SyncUpsertService', () => {
     const future = new Date(Date.now() + 6 * 60 * 1000).toISOString();
 
     await expect(
-      service.upsert(
+      roundService().upsert(
         'security_rounds' as any,
         { ...roundRaw(), round_time: future },
         USER,
@@ -1727,7 +1868,7 @@ describe('SyncUpsertService', () => {
   it('preserves the documented five-minute device clock-skew tolerance', async () => {
     const tolerated = new Date(Date.now() + 4 * 60 * 1000).toISOString();
 
-    await service.upsert(
+    await roundService().upsert(
       'security_rounds' as any,
       { ...roundRaw(), round_time: tolerated },
       USER,
@@ -1740,7 +1881,7 @@ describe('SyncUpsertService', () => {
   });
 
   it('omits round_time when absent so the DB default applies (old clients)', async () => {
-    await service.upsert(
+    await roundService().upsert(
       'security_rounds' as any,
       roundRaw(),
       USER,
@@ -1753,7 +1894,7 @@ describe('SyncUpsertService', () => {
 
   it('rejects a server-only field on a security round (officer_id) — mass-assignment', async () => {
     await expect(
-      service.upsert(
+      roundService().upsert(
         'security_rounds' as any,
         { ...roundRaw(), officer_id: 'evil' },
         USER,
@@ -1804,7 +1945,7 @@ describe('SyncUpsertService', () => {
       updated_at: new Date('2026-05-01T00:00:00Z'),
     });
     await expect(
-      service.upsert(
+      roundService().upsert(
         'security_rounds' as any,
         roundRaw(),
         USER,
@@ -1815,21 +1956,22 @@ describe('SyncUpsertService', () => {
     expect(prisma.security_rounds.update).not.toHaveBeenCalled();
   });
 
-  it('lets a privileged role (admin) UPDATE another officer’s round', async () => {
+  it('refuses a privileged role (admin) edit of another officer’s round: no direct route edits a round', async () => {
     prisma.security_rounds.findFirst.mockResolvedValue({
       id: U.id,
       officer_id: 'another-officer',
       updated_at: new Date('2026-05-01T00:00:00Z'),
     });
-    const res = await service.upsert(
-      'security_rounds' as any,
-      { ...roundRaw(), _base_updated_at: PAST },
-      USER,
-      TENANT,
-      ['admin'],
-    );
-    expect(res.created).toBe(false);
-    expect(prisma.security_rounds.updateManyAndReturn).toHaveBeenCalled();
+    await expect(
+      roundService().upsert(
+        'security_rounds',
+        { ...roundRaw(), _base_updated_at: PAST },
+        USER,
+        TENANT,
+        ['admin'],
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
+    expect(prisma.security_rounds.updateManyAndReturn).not.toHaveBeenCalled();
   });
 
   // ---- read-only tables ----

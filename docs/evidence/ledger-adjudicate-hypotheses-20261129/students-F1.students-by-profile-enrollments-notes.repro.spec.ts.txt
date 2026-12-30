@@ -1,0 +1,40 @@
+import { StudentsProfileService } from './students-profile.service';
+import type { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Reproduces students-F1 (INV-TENANCY-013 allowlist parity): the by-profile
+ * read returns an explicit scalar allowlist so legacy `students.notes` cannot
+ * escape (student-by-profile-select.ts). The with-enrollments sibling must
+ * hold the same boundary.
+ */
+describe('students-F1: getByProfileWithEnrollments never exposes students.notes', () => {
+  it('reads an explicit scalar allowlist, not a bare include', async () => {
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const prisma = { students: { findFirst } } as unknown as PrismaService;
+    await new StudentsProfileService(prisma).getByProfileWithEnrollments(
+      'profile-1',
+      'tenant-1',
+    );
+    const args = findFirst.mock.calls[0][0] as {
+      select?: Record<string, unknown>;
+      include?: unknown;
+    };
+    // A bare `include` returns every students scalar, including `notes`.
+    expect(args.select).toBeDefined();
+    expect(args.select?.notes).not.toBe(true);
+  });
+
+  it('positive control: getByProfile reads an allowlist without notes', async () => {
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const prisma = { students: { findFirst } } as unknown as PrismaService;
+    await new StudentsProfileService(prisma).getByProfile(
+      'profile-1',
+      'tenant-1',
+    );
+    const args = findFirst.mock.calls[0][0] as {
+      select?: Record<string, unknown>;
+    };
+    expect(args.select).toBeDefined();
+    expect(args.select?.notes).not.toBe(true);
+  });
+});

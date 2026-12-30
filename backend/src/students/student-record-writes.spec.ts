@@ -106,7 +106,7 @@ function baseTables(): Record<string, Row[]> {
         profile_id: null,
         first_name: 'Asha',
         last_name: 'Mwangi',
-        date_of_birth: '2012-03-04',
+        date_of_birth: new Date('2012-03-04T00:00:00.000Z'),
         deleted_at: null,
       },
     ],
@@ -145,7 +145,10 @@ describe('students: official-record writes keep creation invariants (INV-TIME-00
   it('PATCH accepts a past date_of_birth and stores it as a calendar day (positive control)', async () => {
     const tables = baseTables();
     const db = fakeDb(tables);
-    const dto: UpdateStudentDto = { date_of_birth: '2010-01-15' };
+    const dto: UpdateStudentDto = {
+      date_of_birth: '2010-01-15',
+      date_of_birth_change_reason: 'corrected from the birth certificate',
+    };
     const updated = await updateActiveStudentAtomically(
       db as never as PrismaService,
       'stu-a',

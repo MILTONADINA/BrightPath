@@ -85,11 +85,6 @@ const defaultProps = {
 describe('ActivationStep', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ActivationStep {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Verify Your Account title', () => {
     wrap(<ActivationStep {...defaultProps} />);
     expect(screen.getByText('Verify Your Account')).toBeTruthy();

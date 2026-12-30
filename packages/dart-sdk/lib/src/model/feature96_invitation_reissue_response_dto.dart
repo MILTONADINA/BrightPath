@@ -21,10 +21,8 @@ part 'feature96_invitation_reissue_response_dto.g.dart';
 @BuiltValue()
 abstract class Feature96InvitationReissueResponseDto
     implements
-        Built<
-          Feature96InvitationReissueResponseDto,
-          Feature96InvitationReissueResponseDtoBuilder
-        > {
+        Built<Feature96InvitationReissueResponseDto,
+            Feature96InvitationReissueResponseDtoBuilder> {
   /// The NEW invitation id
   @BuiltValueField(wireName: r'invitation_id')
   String get invitationId;
@@ -51,9 +49,9 @@ abstract class Feature96InvitationReissueResponseDto
 
   Feature96InvitationReissueResponseDto._();
 
-  factory Feature96InvitationReissueResponseDto([
-    void updates(Feature96InvitationReissueResponseDtoBuilder b),
-  ]) = _$Feature96InvitationReissueResponseDto;
+  factory Feature96InvitationReissueResponseDto(
+          [void updates(Feature96InvitationReissueResponseDtoBuilder b)]) =
+      _$Feature96InvitationReissueResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96InvitationReissueResponseDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$Feature96InvitationReissueResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96InvitationReissueResponseDto,
-    _$Feature96InvitationReissueResponseDto,
+    _$Feature96InvitationReissueResponseDto
   ];
 
   @override
@@ -92,9 +90,8 @@ class _$Feature96InvitationReissueResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        Feature96InvitationReissueResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(Feature96InvitationReissueResponseDtoStatusEnum),
     );
     yield r'expires_at';
     yield serializers.serialize(
@@ -121,11 +118,9 @@ class _$Feature96InvitationReissueResponseDtoSerializer
     Feature96InvitationReissueResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -157,9 +152,8 @@ class _$Feature96InvitationReissueResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              Feature96InvitationReissueResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(Feature96InvitationReissueResponseDtoStatusEnum),
           ) as Feature96InvitationReissueResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -220,10 +214,11 @@ class Feature96InvitationReissueResponseDtoStatusEnum extends EnumClass {
       _$feature96InvitationReissueResponseDtoStatusEnum_pending;
 
   static Serializer<Feature96InvitationReissueResponseDtoStatusEnum>
-  get serializer => _$feature96InvitationReissueResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$feature96InvitationReissueResponseDtoStatusEnumSerializer;
 
   const Feature96InvitationReissueResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<Feature96InvitationReissueResponseDtoStatusEnum> get values =>
       _$feature96InvitationReissueResponseDtoStatusEnumValues;

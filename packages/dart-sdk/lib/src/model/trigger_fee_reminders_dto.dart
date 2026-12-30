@@ -21,9 +21,9 @@ abstract class TriggerFeeRemindersDto
 
   TriggerFeeRemindersDto._();
 
-  factory TriggerFeeRemindersDto([
-    void updates(TriggerFeeRemindersDtoBuilder b),
-  ]) = _$TriggerFeeRemindersDto;
+  factory TriggerFeeRemindersDto(
+          [void updates(TriggerFeeRemindersDtoBuilder b)]) =
+      _$TriggerFeeRemindersDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TriggerFeeRemindersDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$TriggerFeeRemindersDtoSerializer
   @override
   final Iterable<Type> types = const [
     TriggerFeeRemindersDto,
-    _$TriggerFeeRemindersDto,
+    _$TriggerFeeRemindersDto
   ];
 
   @override
@@ -64,11 +64,9 @@ class _$TriggerFeeRemindersDtoSerializer
     TriggerFeeRemindersDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

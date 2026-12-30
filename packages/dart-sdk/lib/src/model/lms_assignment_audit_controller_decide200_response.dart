@@ -20,10 +20,8 @@ part 'lms_assignment_audit_controller_decide200_response.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentAuditControllerDecide200Response
     implements
-        Built<
-          LmsAssignmentAuditControllerDecide200Response,
-          LmsAssignmentAuditControllerDecide200ResponseBuilder
-        > {
+        Built<LmsAssignmentAuditControllerDecide200Response,
+            LmsAssignmentAuditControllerDecide200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LmsAssignmentAuditControllerDecide200Response
 
   LmsAssignmentAuditControllerDecide200Response._();
 
-  factory LmsAssignmentAuditControllerDecide200Response([
-    void updates(LmsAssignmentAuditControllerDecide200ResponseBuilder b),
-  ]) = _$LmsAssignmentAuditControllerDecide200Response;
+  factory LmsAssignmentAuditControllerDecide200Response(
+          [void updates(
+              LmsAssignmentAuditControllerDecide200ResponseBuilder b)]) =
+      _$LmsAssignmentAuditControllerDecide200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsAssignmentAuditControllerDecide200ResponseBuilder b,
-  ) => b;
+          LmsAssignmentAuditControllerDecide200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsAssignmentAuditControllerDecide200Response>
-  get serializer => _$LmsAssignmentAuditControllerDecide200ResponseSerializer();
+      get serializer =>
+          _$LmsAssignmentAuditControllerDecide200ResponseSerializer();
 }
 
 class _$LmsAssignmentAuditControllerDecide200ResponseSerializer
@@ -58,7 +58,7 @@ class _$LmsAssignmentAuditControllerDecide200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentAuditControllerDecide200Response,
-    _$LmsAssignmentAuditControllerDecide200Response,
+    _$LmsAssignmentAuditControllerDecide200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LmsAssignmentAuditControllerDecide200ResponseSerializer
     LmsAssignmentAuditControllerDecide200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

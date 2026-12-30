@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart' show apiClientProvider;
 import '../api/api_endpoint.dart';
 import 'authenticated_reachability.dart';
+import 'sync_principal.dart';
 
 /// The URL the health-ping hits. Derived from the same compile-time
 /// `API_BASE_URL` define ApiClient reads (which includes the `/api/v1`
@@ -148,7 +149,15 @@ Stream<bool> connectivityStatusStream({
 /// Feature 39 FR-002: interface events are only a hint; the online verdict
 /// that routes queued writes comes from the bounded AUTHENTICATED probe
 /// through the NestJS transport, never from the unauthenticated /health.
+///
+/// It is rebuilt (one fresh probe) only when the principal (user, tenant)
+/// changes: signing in, signing out or switching principal. A verdict taken
+/// for no principal or another one must not stand as this principal's
+/// reachability until the backoff's next re-probe. Other auth changes (roles,
+/// school, time zone) keep the running stream; the old stream's loop stops on
+/// cancel.
 final connectivityProvider = StreamProvider<bool>((ref) {
+  ref.watch(syncPrincipalKeyProvider);
   final probe = apiClientAuthenticatedProbe(ref.read(apiClientProvider));
   return connectivityStatusStream(ping: authenticatedPing(probe));
 });

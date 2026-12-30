@@ -150,7 +150,7 @@ export class TvetLogbookService {
     // the supervisor sign-off fields; map only supplied named columns.
     const studentCaller = isStudentOnlyCaller(owner.userRoles);
     return this.prisma.attachment_logbooks.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         ...(input.entry_date !== undefined && {
           entry_date: new Date(input.entry_date),

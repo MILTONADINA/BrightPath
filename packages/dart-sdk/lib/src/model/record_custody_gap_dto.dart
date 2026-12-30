@@ -55,7 +55,7 @@ class _$RecordCustodyGapDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordCustodyGapDto,
-    _$RecordCustodyGapDto,
+    _$RecordCustodyGapDto
   ];
 
   @override
@@ -99,11 +99,9 @@ class _$RecordCustodyGapDtoSerializer
     RecordCustodyGapDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,8 +13,20 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const audit = vi.hoisted(() => ({
+  args: [] as unknown[],
+  state: {
+    logs: [] as Array<{ id: string; user_id: string; action: string; entity_type: string; entity_id?: string; ip_address?: string; created_at: string }>,
+    isLoading: false,
+    error: null as Error | null,
+  },
+}));
+
 vi.mock('@/hooks/useAuditLogs', () => ({
-  useAuditLogs: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAuditLogs: (filters: unknown) => {
+    audit.args.push(filters);
+    return audit.state;
+  },
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -66,8 +78,36 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AuditLogViewer', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AuditLogViewer />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    audit.args.length = 0;
+    audit.state = { logs: [], isLoading: false, error: null };
+  });
+
+  it('requests unfiltered logs and shows the no-logs message when there are none', () => {
+    const { getByText, getByTestId } = wrap(<AuditLogViewer />);
+    expect(audit.args[0]).toEqual({ action: undefined, entity_type: undefined });
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Audit Logs');
+    expect(getByText('No audit logs')).toBeInTheDocument();
+    expect(getByText('0 events (max 100)')).toBeInTheDocument();
+  });
+
+  it('lists each event with its action, entity, truncated ids and IP', () => {
+    audit.state.logs = [
+      { id: 'l1', user_id: 'abcdef1234567890', action: 'delete', entity_type: 'student', entity_id: '99887766554433', ip_address: '10.0.0.7', created_at: '2026-05-06T07:08:09' },
+    ];
+    const { getByText, getAllByText } = wrap(<AuditLogViewer />);
+    expect(getByText('1 events (max 100)')).toBeInTheDocument();
+    expect(getByText('May 6, 2026 07:08:09')).toBeInTheDocument();
+    expect(getAllByText('delete').length).toBeGreaterThan(0);
+    expect(getByText('(99887766...)')).toBeInTheDocument();
+    expect(getByText('abcdef12...')).toBeInTheDocument();
+    expect(getByText('10.0.0.7')).toBeInTheDocument();
+  });
+
+  it('shows the load failure instead of an empty log', () => {
+    audit.state.error = new Error('forbidden');
+    const { getByTestId, queryByText } = wrap(<AuditLogViewer />);
+    expect(getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load audit logs');
+    expect(queryByText('No audit logs')).toBeNull();
   });
 });

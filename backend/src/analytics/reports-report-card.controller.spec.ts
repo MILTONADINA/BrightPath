@@ -37,10 +37,6 @@ describe('ReportsReportCardController', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates to the service with the caller sub and dto', async () => {
     const dto = { studentId: 'stu-1', termId: 'term-1' };
     mockService.resolveUrl.mockResolvedValueOnce({ url: '/u' });

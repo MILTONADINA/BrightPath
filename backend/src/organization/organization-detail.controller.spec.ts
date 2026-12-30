@@ -50,10 +50,6 @@ describe('OrganizationDetailController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ── authz: getSchoolParents must be staff-only (HIGH PII exposure fix) ──
   describe('@Roles metadata', () => {
     it('getSchoolParents is role-gated to ADMIN/PRINCIPAL/TEACHER/HOD (no @SkipRoles)', () => {
@@ -180,7 +176,9 @@ it('BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0501-AC-001: A group-root admin without a
     detail.getSchoolParents(user, SCHOOL_ID, scoped([F62A.LEAF_A])),
   ).resolves.toEqual([]);
 
-  const restore = f62OverrideAuthority({ [F62OPS.NETWORK_REPORT_READ]: ['org_admin'] });
+  const restore = f62OverrideAuthority({
+    [F62OPS.NETWORK_REPORT_READ]: ['org_admin'],
+  });
   try {
     const authority = F62A.createAuthorityPrisma();
     F62A.grantRole(authority, ADMIN, F62A.GROUP_ROOT, 'org_admin');

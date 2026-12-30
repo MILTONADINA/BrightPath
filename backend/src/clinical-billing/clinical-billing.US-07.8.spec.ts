@@ -144,6 +144,7 @@ describe('US-07.8 clinical-service obligation', () => {
           tenant_id: TENANT,
           student_id: LEARNER,
           deleted_at: null,
+          restricted_at: null,
         },
       }),
     );

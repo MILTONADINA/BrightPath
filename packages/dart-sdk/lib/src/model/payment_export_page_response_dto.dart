@@ -19,10 +19,8 @@ part 'payment_export_page_response_dto.g.dart';
 @BuiltValue()
 abstract class PaymentExportPageResponseDto
     implements
-        Built<
-          PaymentExportPageResponseDto,
-          PaymentExportPageResponseDtoBuilder
-        > {
+        Built<PaymentExportPageResponseDto,
+            PaymentExportPageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<PaymentExportPageItemDto> get data;
 
@@ -31,9 +29,9 @@ abstract class PaymentExportPageResponseDto
 
   PaymentExportPageResponseDto._();
 
-  factory PaymentExportPageResponseDto([
-    void updates(PaymentExportPageResponseDtoBuilder b),
-  ]) = _$PaymentExportPageResponseDto;
+  factory PaymentExportPageResponseDto(
+          [void updates(PaymentExportPageResponseDtoBuilder b)]) =
+      _$PaymentExportPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaymentExportPageResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$PaymentExportPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaymentExportPageResponseDto,
-    _$PaymentExportPageResponseDto,
+    _$PaymentExportPageResponseDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$PaymentExportPageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PaymentExportPageItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PaymentExportPageItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$PaymentExportPageResponseDtoSerializer
     PaymentExportPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$PaymentExportPageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PaymentExportPageItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PaymentExportPageItemDto)]),
           ) as BuiltList<PaymentExportPageItemDto>;
           result.data.replace(valueDes);
           break;

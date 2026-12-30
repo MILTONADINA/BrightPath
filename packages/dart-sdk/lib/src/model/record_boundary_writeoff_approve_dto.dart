@@ -15,19 +15,17 @@ part 'record_boundary_writeoff_approve_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryWriteoffApproveDto
     implements
-        Built<
-          RecordBoundaryWriteoffApproveDto,
-          RecordBoundaryWriteoffApproveDtoBuilder
-        > {
+        Built<RecordBoundaryWriteoffApproveDto,
+            RecordBoundaryWriteoffApproveDtoBuilder> {
   /// Client intent; a replay returns the same approval
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   RecordBoundaryWriteoffApproveDto._();
 
-  factory RecordBoundaryWriteoffApproveDto([
-    void updates(RecordBoundaryWriteoffApproveDtoBuilder b),
-  ]) = _$RecordBoundaryWriteoffApproveDto;
+  factory RecordBoundaryWriteoffApproveDto(
+          [void updates(RecordBoundaryWriteoffApproveDtoBuilder b)]) =
+      _$RecordBoundaryWriteoffApproveDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryWriteoffApproveDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$RecordBoundaryWriteoffApproveDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryWriteoffApproveDto,
-    _$RecordBoundaryWriteoffApproveDto,
+    _$RecordBoundaryWriteoffApproveDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$RecordBoundaryWriteoffApproveDtoSerializer
     RecordBoundaryWriteoffApproveDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

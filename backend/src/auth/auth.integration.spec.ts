@@ -113,6 +113,7 @@ async function buildApp(
   },
 ): Promise<INestApplication> {
   process.env.SUPABASE_JWT_SECRET = JWT_SECRET;
+  process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
   // Pin the project URL before the strategy is constructed so its issuer check
   // matches the iss claim baked into signTestToken().
   process.env.SUPABASE_URL = TEST_SUPABASE_URL;
@@ -693,15 +694,24 @@ describe('Auth rate limiting enforcement (isolated throttle limits)', () => {
 });
 
 // ------------------------------------------------- BPA-SESSION-CUSTODY D4
-import { readFileSync as read34, readdirSync as list34, statSync as stat34 } from 'node:fs';
+import {
+  readFileSync as read34,
+  readdirSync as list34,
+  statSync as stat34,
+} from 'node:fs';
 import { join as join34 } from 'node:path';
 import { scanSourcesForRetiredFields as scan34 } from '../common/session-custody/legacy-credential-scan.helper';
-import { evaluateRetirementRehearsal as rehearse34, REHEARSAL_STEPS as STEPS34 } from '../common/session-custody/legacy-credential.helper';
+import {
+  evaluateRetirementRehearsal as rehearse34,
+  REHEARSAL_STEPS as STEPS34,
+} from '../common/session-custody/legacy-credential.helper';
 import { assertReceiptHasNoSecret as noSecret34 } from '../common/session-custody/evidence-receipt-filter.helper';
 
 describe('BPA-SESSION-CUSTODY D4 legacy credential retirement across the auth journey', () => {
   it('BPA-SESSION-CUSTODY D4 BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001: redacted inventory, rehearsed removal and restore, no secret in receipts', () => {
-    const roots = ['auth', 'users', 'staff', 'onboarding'].map((d) => join34(__dirname, '..', d));
+    const roots = ['auth', 'users', 'staff', 'onboarding'].map((d) =>
+      join34(__dirname, '..', d),
+    );
     const files: { path: string; content: string }[] = [];
     const walk = (dir: string) => {
       let names: string[] = [];
@@ -713,7 +723,11 @@ describe('BPA-SESSION-CUSTODY D4 legacy credential retirement across the auth jo
       for (const n of names) {
         const p = join34(dir, n);
         if (stat34(p).isDirectory()) walk(p);
-        else if (p.endsWith('.ts')) files.push({ path: p.replace(/\\/g, '/'), content: read34(p, 'utf8') });
+        else if (p.endsWith('.ts'))
+          files.push({
+            path: p.replace(/\\/g, '/'),
+            content: read34(p, 'utf8'),
+          });
       }
     };
     roots.forEach(walk);

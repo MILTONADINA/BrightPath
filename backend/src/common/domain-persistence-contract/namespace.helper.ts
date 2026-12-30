@@ -50,9 +50,16 @@ export function providerReferenceNamespaceKey(
 }
 
 /** Learner identifier namespace: tenant + ADR-006 leaf school. */
-export function learnerIdNamespaceKey(scope: LeafSchoolScope, learnerId: string): string {
+export function learnerIdNamespaceKey(
+  scope: LeafSchoolScope,
+  learnerId: string,
+): string {
   if (!learnerId) throw new Error('learner id must be present');
-  return namespaceKey('SCHOOL', [scope.tenantId, scope.organizationId], learnerId);
+  return namespaceKey(
+    'SCHOOL',
+    [scope.tenantId, scope.organizationId],
+    learnerId,
+  );
 }
 
 /** Two keys collide only inside one namespace. */
@@ -69,7 +76,10 @@ export interface ScopedEndpoint {
 
 export type ScopedLinkVerdict =
   | { ok: true }
-  | { ok: false; reason: 'SCOPE_INCOMPLETE' | 'WRONG_TENANT_LINK' | 'WRONG_SCHOOL_LINK' };
+  | {
+      ok: false;
+      reason: 'SCOPE_INCOMPLETE' | 'WRONG_TENANT_LINK' | 'WRONG_SCHOOL_LINK';
+    };
 
 /**
  * A foreign link is accepted only inside one tenant and, when the link is
@@ -81,15 +91,23 @@ export function checkScopedLink(
   target: ScopedEndpoint,
   requiresSchool: boolean,
 ): ScopedLinkVerdict {
-  if (!source.tenantId || !target.tenantId) return { ok: false, reason: 'SCOPE_INCOMPLETE' };
-  if (source.tenantId !== target.tenantId) return { ok: false, reason: 'WRONG_TENANT_LINK' };
+  if (!source.tenantId || !target.tenantId)
+    return { ok: false, reason: 'SCOPE_INCOMPLETE' };
+  if (source.tenantId !== target.tenantId)
+    return { ok: false, reason: 'WRONG_TENANT_LINK' };
   if (!requiresSchool) return { ok: true };
   if (!source.organizationId || !target.organizationId) {
     return { ok: false, reason: 'SCOPE_INCOMPLETE' };
   }
   const same = isSameScopeLink(
-    { tenantId: source.tenantId, organizationId: source.organizationId ?? null },
-    { tenantId: target.tenantId, organizationId: target.organizationId ?? null },
+    {
+      tenantId: source.tenantId,
+      organizationId: source.organizationId ?? null,
+    },
+    {
+      tenantId: target.tenantId,
+      organizationId: target.organizationId ?? null,
+    },
   );
   return same ? { ok: true } : { ok: false, reason: 'WRONG_SCHOOL_LINK' };
 }
@@ -101,10 +119,12 @@ export const PROVIDER_REFERENCE_COLUMN =
   /^(payment|provider|gateway|transaction|checkout|external)_(reference|ref)$/i;
 
 /** Columns that name the merchant (provider) account namespace. */
-export const MERCHANT_ACCOUNT_COLUMN = /^(merchant|provider|payment_provider)_account_id$/i;
+export const MERCHANT_ACCOUNT_COLUMN =
+  /^(merchant|provider|payment_provider)_account_id$/i;
 
 /** Columns that hold a school-issued learner identifier. */
-export const LEARNER_ID_COLUMN = /^(admission_number|learner_number|student_number)$/i;
+export const LEARNER_ID_COLUMN =
+  /^(admission_number|learner_number|student_number)$/i;
 
 export type NamespaceReason =
   | 'PROVIDER_REFERENCE_NOT_SCOPED_TO_MERCHANT_ACCOUNT'
@@ -129,7 +149,10 @@ export function reviewNamespaceUniques(
       const push = (reason: NamespaceReason, detail: string) =>
         findings.push({ rule: 'FR-006', subject, reason, detail });
       if (!unique.includes(TENANT_COLUMN)) {
-        push('NAMESPACE_WITHOUT_TENANT', 'unique namespace does not include tenant_id');
+        push(
+          'NAMESPACE_WITHOUT_TENANT',
+          'unique namespace does not include tenant_id',
+        );
       }
       if (provider && !unique.some((c) => MERCHANT_ACCOUNT_COLUMN.test(c))) {
         push(

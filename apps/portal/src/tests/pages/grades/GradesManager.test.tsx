@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -54,8 +54,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GradesManager', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<GradesManager />);
-    expect(container).toBeTruthy();
+  it('opens on the Assessments tab and shows the "No grades" empty state with a zero record count', () => {
+    wrap(<GradesManager />);
+    expect(screen.getByRole('tab', { name: 'Assessments' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('No grades')).toBeInTheDocument();
+    expect(screen.getByText('0 records')).toBeInTheDocument();
+    expect(screen.queryByText('Assessment')).not.toBeInTheDocument();
   });
 });

@@ -4,6 +4,7 @@ import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
 import { DisciplinaryCounselingService } from './disciplinary-counseling.service';
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
 import type { DisciplineActor } from './disciplinary-sanction-update.helper';
+import type { CounselingCaller } from './disciplinary-counseling-request.helper';
 import {
   CreateActionDto,
   CreateCounselingSessionDto,
@@ -101,31 +102,36 @@ export class DisciplinaryService {
   }
 
   // ========== COUNSELING ==========
+  // Feature 10 FR-007: the caller's scope is the counseling-capability school
+  // scope CounselingCapabilityGuard set, never a role-derived one.
   createCounselingSession(
-    actor: DisciplineActor,
+    { actor, scope }: CounselingCaller,
     dto: CreateCounselingSessionDto,
   ) {
-    return this.counseling.createCounselingSession(actor, dto);
+    return this.counseling.createCounselingSession(actor, scope, dto);
   }
   findCounselingSessions(
-    actor: DisciplineActor,
+    { actor, scope }: CounselingCaller,
     filters?: Parameters<
       DisciplinaryCounselingService['findCounselingSessions']
-    >[1],
+    >[2],
   ) {
-    return this.counseling.findCounselingSessions(actor, filters);
+    return this.counseling.findCounselingSessions(actor, scope, filters);
   }
   updateCounselingSession(
     id: string,
-    actor: DisciplineActor,
+    { actor, scope }: CounselingCaller,
     dto: UpdateCounselingSessionDto,
   ) {
-    return this.counseling.updateCounselingSession(id, actor, dto);
+    return this.counseling.updateCounselingSession(id, actor, scope, dto);
   }
 
   // ========== SUMMARIES ==========
-  getStudentBehaviorSummary(studentId: string, actor: DisciplineActor) {
-    return this.stats.getStudentBehaviorSummary(studentId, actor);
+  getStudentBehaviorSummary(
+    studentId: string,
+    { actor, scope }: CounselingCaller,
+  ) {
+    return this.stats.getStudentBehaviorSummary(studentId, actor, scope);
   }
   getDisciplinaryStats(
     actor: DisciplineActor,

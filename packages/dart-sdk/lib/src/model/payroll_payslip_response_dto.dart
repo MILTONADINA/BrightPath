@@ -60,9 +60,9 @@ abstract class PayrollPayslipResponseDto
 
   PayrollPayslipResponseDto._();
 
-  factory PayrollPayslipResponseDto([
-    void updates(PayrollPayslipResponseDtoBuilder b),
-  ]) = _$PayrollPayslipResponseDto;
+  factory PayrollPayslipResponseDto(
+          [void updates(PayrollPayslipResponseDtoBuilder b)]) =
+      _$PayrollPayslipResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollPayslipResponseDtoBuilder b) => b;
@@ -77,7 +77,7 @@ class _$PayrollPayslipResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollPayslipResponseDto,
-    _$PayrollPayslipResponseDto,
+    _$PayrollPayslipResponseDto
   ];
 
   @override
@@ -126,9 +126,8 @@ class _$PayrollPayslipResponseDtoSerializer
     yield r'lines';
     yield serializers.serialize(
       object.lines,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PayrollPayslipLineResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PayrollPayslipLineResponseDto)]),
     );
     yield r'contentDigest';
     yield serializers.serialize(
@@ -148,11 +147,9 @@ class _$PayrollPayslipResponseDtoSerializer
     PayrollPayslipResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -219,9 +216,8 @@ class _$PayrollPayslipResponseDtoSerializer
         case r'lines':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PayrollPayslipLineResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PayrollPayslipLineResponseDto)]),
           ) as BuiltList<PayrollPayslipLineResponseDto>;
           result.lines.replace(valueDes);
           break;

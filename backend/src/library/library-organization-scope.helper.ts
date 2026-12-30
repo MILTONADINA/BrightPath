@@ -35,9 +35,7 @@ export function libraryBorrowingOrganizationWhere(
       {
         book_id: null,
         library_copies: {
-          is: requiredOrganizationRecordScopeWhere(
-            scope,
-          ) as Prisma.library_copiesWhereInput,
+          is: requiredOrganizationRecordScopeWhere(scope),
         },
       },
     ],
@@ -68,7 +66,7 @@ export function libraryReservationOrganizationWhere(
       {
         book_id: null,
         ...requiredOrganizationRecordScopeWhere(scope),
-      } as Prisma.library_reservationsWhereInput,
+      },
     ],
   };
 }

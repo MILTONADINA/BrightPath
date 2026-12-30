@@ -30,15 +30,32 @@ describe('RecipientLinkController', () => {
       id: 'l1',
       state: 'revoked',
     });
-    expect(links.change).toHaveBeenCalledWith(TENANT, ACTOR, scope, 'link-1', dto);
+    expect(links.change).toHaveBeenCalledWith(
+      TENANT,
+      ACTOR,
+      scope,
+      'link-1',
+      dto,
+    );
   });
 
   it('dispatchable checks learner scope then relationship', async () => {
     const { links, controller, req } = setup();
-    const query = { learner_ref: 'L', person_ref: 'P', purpose: 'guardian_messaging' } as never;
-    await expect(controller.dispatchable(query, req())).resolves.toEqual({ dispatchable: true });
+    const query = {
+      learner_ref: 'L',
+      person_ref: 'P',
+      purpose: 'guardian_messaging',
+    } as never;
+    await expect(controller.dispatchable(query, req())).resolves.toEqual({
+      dispatchable: true,
+    });
     expect(links.assertLearnerInScope).toHaveBeenCalledWith(TENANT, 'L', scope);
-    expect(links.isDispatchable).toHaveBeenCalledWith(TENANT, 'L', 'P', 'guardian_messaging');
+    expect(links.isDispatchable).toHaveBeenCalledWith(
+      TENANT,
+      'L',
+      'P',
+      'guardian_messaging',
+    );
   });
 
   it('rejects when the organization scope is unavailable', async () => {

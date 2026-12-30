@@ -12,7 +12,7 @@ import TableCell from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import type { FinanceAdjustmentsMoney, ReportCurrencyGroup } from '@/lib/api/financial/finance-adjustments/types';
-import { formatMoney } from './money-format-helper';
+import { formatLedgerMoney } from './money-format-helper';
 
 function MoneyRows({ rows }: { rows: ReadonlyArray<readonly [string, FinanceAdjustmentsMoney | null]> }) {
   return (
@@ -20,7 +20,7 @@ function MoneyRows({ rows }: { rows: ReadonlyArray<readonly [string, FinanceAdju
       {rows.map(([label, money]) => (
         <TableRow key={label}>
           <TableCell component="th" scope="row">{label}</TableCell>
-          <TableCell align="right">{money ? formatMoney(money) : 'Not tracked yet'}</TableCell>
+          <TableCell align="right">{money ? formatLedgerMoney(money) : 'Not tracked yet'}</TableCell>
         </TableRow>
       ))}
     </TableBody>

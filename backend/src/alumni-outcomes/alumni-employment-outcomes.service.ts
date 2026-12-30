@@ -51,15 +51,25 @@ export class AlumniEmploymentOutcomesService {
     const { intent_id, organization_id, ...cohort } = dto;
     void organization_id;
     const digest = requestDigest(cohort);
-    const select = { id: true, row_count: true, member_digest: true, request_digest: true };
+    const select = {
+      id: true,
+      row_count: true,
+      member_digest: true,
+      request_digest: true,
+    };
     const prior = await this.prisma.alumni_outcome_cohorts.findFirst({
       where: { ...leafWhere(ctx), intent_id },
       select,
     });
     if (assertFaithfulReplay(prior, digest) && prior) return strip(prior);
-    if (cohort.graduation_year_from > cohort.graduation_year_to ||
-        new Date(cohort.period_start) > new Date(cohort.period_end)) {
-      throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'Invalid cohort range.');
+    if (
+      cohort.graduation_year_from > cohort.graduation_year_to ||
+      new Date(cohort.period_start) > new Date(cohort.period_end)
+    ) {
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_INVALID,
+        'Invalid cohort range.',
+      );
     }
     const ids = await selectCohortMemberIds(this.prisma, ctx, cohort);
     try {
@@ -82,10 +92,16 @@ export class AlumniEmploymentOutcomesService {
           },
           select,
         });
-        await auditAlumniOutcomes(tx, ctx, 'alumni.cohort.frozen', {
-          type: 'alumni_outcome_cohort',
-          id: row.id,
-        }, { purpose: cohort.purpose });
+        await auditAlumniOutcomes(
+          tx,
+          ctx,
+          'alumni.cohort.frozen',
+          {
+            type: 'alumni_outcome_cohort',
+            id: row.id,
+          },
+          { purpose: cohort.purpose },
+        );
         return strip(row);
       });
     } catch (error) {
@@ -108,7 +124,10 @@ export class AlumniEmploymentOutcomesService {
       where: { ...leafWhere(ctx), id: query.cohort_id },
     });
     if (!row) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Cohort not found.');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Cohort not found.',
+      );
     }
     const ids = await selectCohortMemberIds(this.prisma, ctx, row);
     assertCohortUnchanged(row.member_digest, memberDigest(ids));
@@ -132,26 +151,39 @@ export class AlumniEmploymentOutcomesService {
       report.coverage === 'SUPPRESSED' ||
       [...report.categories, ...report.industries].some((c) => c.suppressed);
     if (suppressed) {
-      recordAlumniOutcomesSignal('alumni_report_suppressed_total', 'min_cohort');
+      recordAlumniOutcomesSignal(
+        'alumni_report_suppressed_total',
+        'min_cohort',
+      );
     }
     await this.prisma.$transaction(async (tx) => {
       await trackReportRead(tx, ctx, 'EMPLOYMENT', {
         base_digest: row.member_digest,
         filter_digest: requestDigest({ industry: true }),
       });
-      await auditAlumniOutcomes(tx, ctx, 'alumni.report.read', {
-        type: 'alumni_outcome_cohort',
-        id: row.id,
-      }, { report_class: 'EMPLOYMENT', suppressed });
+      await auditAlumniOutcomes(
+        tx,
+        ctx,
+        'alumni.report.read',
+        {
+          type: 'alumni_outcome_cohort',
+          id: row.id,
+        },
+        { report_class: 'EMPLOYMENT', suppressed },
+      );
     });
     return report;
   }
 }
 
-function strip(row: {
+function strip(row: { id: string; row_count: number; member_digest: string }): {
   id: string;
   row_count: number;
   member_digest: string;
-}): { id: string; row_count: number; member_digest: string } {
-  return { id: row.id, row_count: row.row_count, member_digest: row.member_digest };
+} {
+  return {
+    id: row.id,
+    row_count: row.row_count,
+    member_digest: row.member_digest,
+  };
 }

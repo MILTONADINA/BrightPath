@@ -20,10 +20,8 @@ part 'academic_publication_policy_controller_draft201_response.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationPolicyControllerDraft201Response
     implements
-        Built<
-          AcademicPublicationPolicyControllerDraft201Response,
-          AcademicPublicationPolicyControllerDraft201ResponseBuilder
-        > {
+        Built<AcademicPublicationPolicyControllerDraft201Response,
+            AcademicPublicationPolicyControllerDraft201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AcademicPublicationPolicyControllerDraft201Response
 
   AcademicPublicationPolicyControllerDraft201Response._();
 
-  factory AcademicPublicationPolicyControllerDraft201Response([
-    void updates(AcademicPublicationPolicyControllerDraft201ResponseBuilder b),
-  ]) = _$AcademicPublicationPolicyControllerDraft201Response;
+  factory AcademicPublicationPolicyControllerDraft201Response(
+          [void updates(
+              AcademicPublicationPolicyControllerDraft201ResponseBuilder b)]) =
+      _$AcademicPublicationPolicyControllerDraft201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicPublicationPolicyControllerDraft201ResponseBuilder b,
-  ) => b;
+          AcademicPublicationPolicyControllerDraft201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicPublicationPolicyControllerDraft201Response>
-  get serializer =>
-      _$AcademicPublicationPolicyControllerDraft201ResponseSerializer();
+      get serializer =>
+          _$AcademicPublicationPolicyControllerDraft201ResponseSerializer();
 }
 
 class _$AcademicPublicationPolicyControllerDraft201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicPublicationPolicyControllerDraft201Response
-        > {
+            AcademicPublicationPolicyControllerDraft201Response> {
   @override
   final Iterable<Type> types = const [
     AcademicPublicationPolicyControllerDraft201Response,
-    _$AcademicPublicationPolicyControllerDraft201Response,
+    _$AcademicPublicationPolicyControllerDraft201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AcademicPublicationPolicyControllerDraft201ResponseSerializer
     AcademicPublicationPolicyControllerDraft201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

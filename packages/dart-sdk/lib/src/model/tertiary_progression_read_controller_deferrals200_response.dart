@@ -20,10 +20,8 @@ part 'tertiary_progression_read_controller_deferrals200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryProgressionReadControllerDeferrals200Response
     implements
-        Built<
-          TertiaryProgressionReadControllerDeferrals200Response,
-          TertiaryProgressionReadControllerDeferrals200ResponseBuilder
-        > {
+        Built<TertiaryProgressionReadControllerDeferrals200Response,
+            TertiaryProgressionReadControllerDeferrals200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TertiaryProgressionReadControllerDeferrals200Response
 
   TertiaryProgressionReadControllerDeferrals200Response._();
 
-  factory TertiaryProgressionReadControllerDeferrals200Response([
-    void updates(
-      TertiaryProgressionReadControllerDeferrals200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryProgressionReadControllerDeferrals200Response;
+  factory TertiaryProgressionReadControllerDeferrals200Response(
+      [void updates(
+          TertiaryProgressionReadControllerDeferrals200ResponseBuilder
+              b)]) = _$TertiaryProgressionReadControllerDeferrals200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryProgressionReadControllerDeferrals200ResponseBuilder b,
-  ) => b;
+          TertiaryProgressionReadControllerDeferrals200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryProgressionReadControllerDeferrals200Response>
-  get serializer =>
-      _$TertiaryProgressionReadControllerDeferrals200ResponseSerializer();
+      get serializer =>
+          _$TertiaryProgressionReadControllerDeferrals200ResponseSerializer();
 }
 
 class _$TertiaryProgressionReadControllerDeferrals200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryProgressionReadControllerDeferrals200Response
-        > {
+            TertiaryProgressionReadControllerDeferrals200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryProgressionReadControllerDeferrals200Response,
-    _$TertiaryProgressionReadControllerDeferrals200Response,
+    _$TertiaryProgressionReadControllerDeferrals200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TertiaryProgressionReadControllerDeferrals200ResponseSerializer
     TertiaryProgressionReadControllerDeferrals200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TertiaryProgressionReadControllerDeferrals200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryProgressionReadControllerDeferrals200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

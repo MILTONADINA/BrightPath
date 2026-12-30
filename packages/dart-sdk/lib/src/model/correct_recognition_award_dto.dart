@@ -25,9 +25,9 @@ abstract class CorrectRecognitionAwardDto
 
   CorrectRecognitionAwardDto._();
 
-  factory CorrectRecognitionAwardDto([
-    void updates(CorrectRecognitionAwardDtoBuilder b),
-  ]) = _$CorrectRecognitionAwardDto;
+  factory CorrectRecognitionAwardDto(
+          [void updates(CorrectRecognitionAwardDtoBuilder b)]) =
+      _$CorrectRecognitionAwardDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CorrectRecognitionAwardDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$CorrectRecognitionAwardDtoSerializer
   @override
   final Iterable<Type> types = const [
     CorrectRecognitionAwardDto,
-    _$CorrectRecognitionAwardDto,
+    _$CorrectRecognitionAwardDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$CorrectRecognitionAwardDtoSerializer
     CorrectRecognitionAwardDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

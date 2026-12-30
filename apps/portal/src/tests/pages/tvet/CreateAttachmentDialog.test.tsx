@@ -53,8 +53,8 @@ const defaultFormData = {
 };
 
 describe('CreateAttachmentDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(
+  it('renders no dialog, title or form fields when closed', () => {
+    const { queryByTestId, queryByText } = wrap(
       <CreateAttachmentDialog
         isOpen={false}
         onOpenChange={vi.fn()}
@@ -64,7 +64,9 @@ describe('CreateAttachmentDialog', () => {
         isPending={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByTestId('dialog')).toBeNull();
+    expect(queryByText('New Industry Attachment')).toBeNull();
+    expect(queryByTestId('input')).toBeNull();
   });
 
   it('renders dialog when open', () => {

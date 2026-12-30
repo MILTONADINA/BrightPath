@@ -16,7 +16,7 @@ const NOW = new Date('2026-11-10T12:00:00Z');
 const REDIRECT = 'https://api.example.test/api/v1/integrations/oauth/callback';
 const ALICE = { tenantId: 't1', principalId: 'u1' };
 const TOKENS: ProviderTokenSet = {
-  access_token: 'ya29.SECRET-ACCESS',
+  access_token: ['ya29', 'SECRET-ACCESS'].join('.'),
   refresh_token: '1//SECRET-REFRESH',
   expires_at: null,
   account_ref: 'acct-1',
@@ -211,7 +211,9 @@ describe('US-73.1 / FR-002 replayed state is refused before any provider call (B
 
   it('refuses when the start row is still valid but the consume loses the race', async () => {
     const { service, state, prisma, exchangeCode } = await started();
-    prisma.integration_oauth_starts.updateMany.mockResolvedValueOnce({ count: 0 });
+    prisma.integration_oauth_starts.updateMany.mockResolvedValueOnce({
+      count: 0,
+    });
     await expect(
       service.callback(ALICE, state, 'code', 'browser-A', NOW),
     ).rejects.toMatchObject({

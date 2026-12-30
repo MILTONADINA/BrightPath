@@ -18,30 +18,54 @@ describe('timetable-organization-scope.helper', () => {
   beforeEach(() => jest.resetAllMocks());
 
   it('resolves the timetable school after checking the actor scope covers it', async () => {
-    (scopeHelper.resolveActorCapabilityOrganizationScope as jest.Mock).mockResolvedValue(scoped);
+    (
+      scopeHelper.resolveActorCapabilityOrganizationScope as jest.Mock
+    ).mockResolvedValue(scoped);
     findFirst.mockResolvedValue({ organization_id: 'o1' });
-    await expect(resolveTimetableTargetOrganization(prisma, 'tt1', 't1', 'a1', ['admin'])).resolves.toBe('o1');
-    expect(scopeHelper.resolveActorCapabilityOrganizationScope).toHaveBeenCalledWith(prisma, 't1', 'a1', ['admin']);
-    expect(findFirst).toHaveBeenCalledWith({ where: { id: 'tt1', tenant_id: 't1' }, select: { organization_id: true } });
-    expect(scopeHelper.assertScopeCoversOrganization).toHaveBeenCalledWith(scoped, 'o1', 'this timetable school');
+    await expect(
+      resolveTimetableTargetOrganization(prisma, 'tt1', 't1', 'a1', ['admin']),
+    ).resolves.toBe('o1');
+    expect(
+      scopeHelper.resolveActorCapabilityOrganizationScope,
+    ).toHaveBeenCalledWith(prisma, 't1', 'a1', ['admin']);
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 'tt1', tenant_id: 't1' },
+      select: { organization_id: true },
+    });
+    expect(scopeHelper.assertScopeCoversOrganization).toHaveBeenCalledWith(
+      scoped,
+      'o1',
+      'this timetable school',
+    );
   });
 
   it('404s a timetable outside the tenant', async () => {
     findFirst.mockResolvedValue(null);
-    await expect(resolveTimetableTargetOrganization(prisma, 'tt1', 't1', 'a1', [])).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      resolveTimetableTargetOrganization(prisma, 'tt1', 't1', 'a1', []),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(scopeHelper.assertScopeCoversOrganization).not.toHaveBeenCalled();
   });
 
   it('propagates a scope denial', async () => {
     findFirst.mockResolvedValue({ organization_id: 'o9' });
-    (scopeHelper.assertScopeCoversOrganization as jest.Mock).mockImplementation(() => {
-      throw new Error('denied');
-    });
-    await expect(resolveTimetableTargetOrganization(prisma, 'tt1', 't1', 'a1', [])).rejects.toThrow('denied');
+    (scopeHelper.assertScopeCoversOrganization as jest.Mock).mockImplementation(
+      () => {
+        throw new Error('denied');
+      },
+    );
+    await expect(
+      resolveTimetableTargetOrganization(prisma, 'tt1', 't1', 'a1', []),
+    ).rejects.toThrow('denied');
   });
 
   it('builds class-section predicates only for school-limited actors', () => {
-    expect(classSectionOrganizationWhere({ tenantWide: true, organizationIds: [] } as never)).toEqual({});
+    expect(
+      classSectionOrganizationWhere({
+        tenantWide: true,
+        organizationIds: [],
+      } as never),
+    ).toEqual({});
     expect(classSectionOrganizationWhere(scoped)).toEqual({
       OR: [
         { classes: { organization_id: { in: ['o1', 'o2'] } } },
@@ -51,9 +75,17 @@ describe('timetable-organization-scope.helper', () => {
   });
 
   it('builds subject predicates that still admit unassigned departments', () => {
-    expect(subjectOrganizationWhere({ tenantWide: true, organizationIds: [] } as never)).toEqual({});
+    expect(
+      subjectOrganizationWhere({
+        tenantWide: true,
+        organizationIds: [],
+      } as never),
+    ).toEqual({});
     expect(subjectOrganizationWhere(scoped)).toEqual({
-      OR: [{ department_id: null }, { departments: { organization_id: { in: ['o1', 'o2'] } } }],
+      OR: [
+        { department_id: null },
+        { departments: { organization_id: { in: ['o1', 'o2'] } } },
+      ],
     });
   });
 });

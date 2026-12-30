@@ -145,7 +145,10 @@ describe('audit request identity (fail closed)', () => {
   it.each(rows.filter(([, , , need]) => need === 'disabled'))(
     '%s is disabled for every caller and touches no service (feature 15 FR-002)',
     async (_label, ctor, handler) => {
-      for (const req of [withoutTenant, { ...scope, user: { sub: 'actor-1', tenant_id: 'tenant-1' } }]) {
+      for (const req of [
+        withoutTenant,
+        { ...scope, user: { sub: 'actor-1', tenant_id: 'tenant-1' } },
+      ]) {
         const error = await invoke(ctor, handler, req).catch((e: unknown) => e);
         expect(error).toBeInstanceOf(DomainException);
         expect(error).toMatchObject({

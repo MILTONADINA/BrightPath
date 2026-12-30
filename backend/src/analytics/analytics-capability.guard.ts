@@ -10,6 +10,7 @@ import { Reflector } from '@nestjs/core';
 import type { LmsAnalyticsRecognitionCapability } from '../common/capabilities/lms-analytics-recognition.capabilities';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { requestGrantPrincipalId } from '../common/request-identity';
 
 export const ANALYTICS_CAPABILITY_KEY = 'analytics_capabilities';
 
@@ -34,8 +35,8 @@ export abstract class AnalyticsCapabilityGrantSource {
 
 @Injectable()
 export class DenyAllAnalyticsCapabilityGrantSource extends AnalyticsCapabilityGrantSource {
-  async grantedScope(): Promise<ActorOrganizationScope | null> {
-    return null;
+  grantedScope(): Promise<ActorOrganizationScope | null> {
+    return Promise.resolve(null);
   }
 }
 
@@ -71,10 +72,11 @@ export class AnalyticsCapabilityGuard implements CanActivate {
       .switchToHttp()
       .getRequest<CapabilityScopedRequest>();
     const tenantId = request.user?.tenant_id;
-    const userId = request.user?.sub;
-    if (!tenantId || !userId) {
+    if (!tenantId || !request.user?.sub) {
       throw new ForbiddenException({ code: 'CAPABILITY.CONTEXT_REQUIRED' });
     }
+    // Grants are read for the real actor; impersonation is refused.
+    const userId = requestGrantPrincipalId(request);
     const grants: NonNullable<CapabilityScopedRequest['capabilityGrants']> = {};
     for (const capability of required) {
       const scope = await this.grants.grantedScope(

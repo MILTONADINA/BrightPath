@@ -18,14 +18,9 @@ import { CourseDraftForm } from './CourseDraftForm';
 import { ProgrammeDraftForm, type AuthoredDraft } from './ProgrammeDraftForm';
 import { DeniedState, FormSkeleton, NeedsConnectionNotice, StaffSection } from './StaffStates';
 import { CATALOGUE_EDITOR_ROLES, CATALOGUE_PUBLISHER_ROLES } from './staff-roles';
+import { withAuthoredDraft } from './CatalogueAuthoringPage.helpers';
 
 /** Adds or replaces one authored draft in the manifest, unreviewed. */
-export function withAuthoredDraft(items: CatalogueManifestItem[], draft: AuthoredDraft): CatalogueManifestItem[] {
-  const next: CatalogueManifestItem = { kind: draft.kind, id: draft.key, reviewed: false, depends_on: draft.dependsOn };
-  const index = items.findIndex((i) => i.kind === draft.kind && i.id === draft.key);
-  if (index === -1) return [...items, next];
-  return items.map((item, i) => (i === index ? next : item));
-}
 
 export default function CatalogueAuthoringPage() {
   const { isLoading, hasAnyRole, getCurrentOrganizationId } = useAuth();

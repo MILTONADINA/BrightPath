@@ -1,0 +1,7 @@
+
+> @brightpath/portal@1.0.0 typecheck /Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal
+> bash ../../scripts/portal-typecheck-ratchet.sh
+
+/Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @brightpath/portal@1.0.0 typecheck: `bash ../../scripts/portal-typecheck-ratchet.sh`
+Command failed with signal "SIGTERM"

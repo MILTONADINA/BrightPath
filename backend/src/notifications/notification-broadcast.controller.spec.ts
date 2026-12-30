@@ -52,10 +52,6 @@ describe('NotificationBroadcastController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('createBulk', () => {
     // Prisma runs as service_role and bypasses RLS, so the tenant the controller
     // hands the service IS the isolation. A body-supplied tenant_id must never
@@ -175,16 +171,12 @@ describe('NotificationBroadcastController', () => {
     // cross-tenant blast. The controller refuses with 403 before the service.
     it('refuses with 403 and never fans out when the JWT carries no tenant', async () => {
       await expect(
-        controller.notifyGradeRelease(
-          { sub: 'caller-1' },
-          teacherReq,
-          {
-            assessmentId: 'assessment-1',
-            assessmentName: 'Mid-Term Exam',
-            courseName: 'Mathematics',
-            className: 'Form 3A',
-          },
-        ),
+        controller.notifyGradeRelease({ sub: 'caller-1' }, teacherReq, {
+          assessmentId: 'assessment-1',
+          assessmentName: 'Mid-Term Exam',
+          courseName: 'Mathematics',
+          className: 'Form 3A',
+        }),
       ).rejects.toThrow(ForbiddenException);
       expect(notifications.fanOutGradeRelease).not.toHaveBeenCalled();
     });

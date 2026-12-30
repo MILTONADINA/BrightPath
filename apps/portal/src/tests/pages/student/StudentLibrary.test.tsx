@@ -67,8 +67,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentLibrary', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<StudentLibrary />);
-    expect(container).toBeTruthy();
+  it('shows only the loading spinner, with no library header, search or grids, while loading', () => {
+    const { getByTestId, queryByTestId, queryByText } = wrap(<StudentLibrary />);
+    expect(getByTestId('loadingspinner')).toBeInTheDocument();
+    expect(queryByTestId('pageheader')).toBeNull();
+    expect(queryByText('Physical Books')).toBeNull();
+    expect(queryByTestId('PhysicalBooksSearch')).toBeNull();
+    expect(queryByTestId('PhysicalBookGrid')).toBeNull();
+    expect(queryByTestId('BorrowedBooksList')).toBeNull();
   });
 });

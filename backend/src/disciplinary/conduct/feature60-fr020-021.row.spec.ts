@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 import {
   BadRequestException,
   ConflictException,
@@ -81,6 +82,7 @@ function transactionalStore(failAudit: boolean) {
         };
       }),
     },
+    ...auditFactsFake(),
     audit_logs: {
       create: jest.fn(async () => {
         if (failAudit) throw new Error('audit store down');
@@ -95,6 +97,11 @@ function transactionalStore(failAudit: boolean) {
         id: STUDENT,
         organization_id: SCHOOL_A,
       }),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: SCHOOL_A }]),
     },
     conduct_allegations: {
       findFirst: jest.fn(async () => (allegations[0] as never) ?? null),
@@ -314,6 +321,7 @@ describe('feature 60 FR-020 / FR-021 row proofs', () => {
           request_digest: 'x',
         }),
       },
+      ...auditFactsFake(),
       audit_logs: {
         create: jest.fn(async () => {
           if (failAudit) throw new Error('audit store down');

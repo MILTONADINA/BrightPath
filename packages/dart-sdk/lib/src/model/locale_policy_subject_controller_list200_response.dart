@@ -20,10 +20,8 @@ part 'locale_policy_subject_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class LocalePolicySubjectControllerList200Response
     implements
-        Built<
-          LocalePolicySubjectControllerList200Response,
-          LocalePolicySubjectControllerList200ResponseBuilder
-        > {
+        Built<LocalePolicySubjectControllerList200Response,
+            LocalePolicySubjectControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LocalePolicySubjectControllerList200Response
 
   LocalePolicySubjectControllerList200Response._();
 
-  factory LocalePolicySubjectControllerList200Response([
-    void updates(LocalePolicySubjectControllerList200ResponseBuilder b),
-  ]) = _$LocalePolicySubjectControllerList200Response;
+  factory LocalePolicySubjectControllerList200Response(
+          [void updates(
+              LocalePolicySubjectControllerList200ResponseBuilder b)]) =
+      _$LocalePolicySubjectControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LocalePolicySubjectControllerList200ResponseBuilder b,
-  ) => b;
+          LocalePolicySubjectControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LocalePolicySubjectControllerList200Response>
-  get serializer => _$LocalePolicySubjectControllerList200ResponseSerializer();
+      get serializer =>
+          _$LocalePolicySubjectControllerList200ResponseSerializer();
 }
 
 class _$LocalePolicySubjectControllerList200ResponseSerializer
@@ -58,7 +58,7 @@ class _$LocalePolicySubjectControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicySubjectControllerList200Response,
-    _$LocalePolicySubjectControllerList200Response,
+    _$LocalePolicySubjectControllerList200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LocalePolicySubjectControllerList200ResponseSerializer
     LocalePolicySubjectControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

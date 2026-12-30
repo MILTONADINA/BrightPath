@@ -1,4 +1,5 @@
 import { backendApi } from "@/lib/api/backendApi";
+import { isSaveOutcomeUnknown } from "@/lib/domain-persistence/save-outcome";
 
 /**
  * Announcement and message version client (feature 15 FR-001, FR-013, FR-014).
@@ -172,10 +173,15 @@ export interface VersionsError {
   code: string | null;
   currentVersion: number | null;
   offline: boolean;
+  /** A failed save with no answer, a 408 or an uncoded 5xx: it may have been applied (INV-VERIFY-191). */
+  unconfirmed?: boolean;
 }
 
-/** Read the stable code from the backend envelope (never by HTTP status alone). */
-export function versionsError(error: unknown): VersionsError {
+/**
+ * Read the stable code from the backend envelope (never by HTTP status alone).
+ * `save` marks a failed write, whose unknown outcome is reported as unconfirmed.
+ */
+export function versionsError(error: unknown, save = false): VersionsError {
   const e = error as { response?: { data?: unknown }; request?: unknown };
   const body = e?.response?.data as
     | { code?: unknown; details?: unknown; error?: { code?: unknown; details?: unknown } }
@@ -187,6 +193,7 @@ export function versionsError(error: unknown): VersionsError {
     code: typeof code === "string" ? code : null,
     currentVersion: typeof current === "number" ? current : null,
     offline: !e?.response && typeof navigator !== "undefined" && navigator.onLine === false,
+    unconfirmed: save && !(typeof code === "string" && ERROR_COPY[code]) && isSaveOutcomeUnknown(error),
   };
 }
 
@@ -211,6 +218,9 @@ const ERROR_COPY: Record<string, string> = {
 };
 
 export function versionsErrorMessage(err: VersionsError): string {
+  if (err.unconfirmed) {
+    return "We could not confirm whether this was saved. Try again: the retry sends the same request and cannot apply it twice.";
+  }
   if (err.offline) return "You are offline. Nothing was saved.";
   const copy = (err.code && ERROR_COPY[err.code]) || "The request failed. Nothing was saved.";
   if (err.code && STALE_BASE_CODES.has(err.code) && err.currentVersion !== null) {

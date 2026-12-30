@@ -90,9 +90,19 @@ describe('AIAssistant', () => {
     };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<AIAssistant />);
-    expect(container).toBeTruthy();
+  it('exposes all three AI tools when AI and every capability are enabled', () => {
+    wrap(<AIAssistant />);
+    expect(screen.getByRole('button', { name: 'Message Drafts' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Homework Creator' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Translation' })).toBeEnabled();
+    expect(screen.queryByText('AI Features Not Enabled')).not.toBeInTheDocument();
+  });
+
+  it('shows the not-enabled notice and no tools when the tenant policy disables AI', () => {
+    aiSettingsMock.result = { ...aiSettingsMock.result, isAIEnabled: false };
+    wrap(<AIAssistant />);
+    expect(screen.getByText('AI Features Not Enabled')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Translation' })).not.toBeInTheDocument();
   });
 
   it('renders a retryable unknown state instead of claiming policy-disabled', () => {

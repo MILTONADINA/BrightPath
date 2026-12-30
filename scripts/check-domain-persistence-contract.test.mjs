@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /** CLI mutation proof for INV-TENANCY-029's shrink-only --write-baseline path. */
+import { mkdtempSync } from './test-temp-root.mjs';
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';

@@ -56,12 +56,18 @@ export class EmploymentSafeguardingController {
   @Post('employment-safeguarding-reports')
   @SkipRoles()
   @ApiOperation({
-    summary: 'File a safeguarding report, separate from any complaint; contacts no external authority',
+    summary:
+      'File a safeguarding report, separate from any complaint; contacts no external authority',
   })
   @ApiCreatedResponse({ type: EmploymentSafeguardingReportResultDto })
-  @ApiNotFoundResponse({ description: 'The caller has no staff record in this tenant' })
+  @ApiNotFoundResponse({
+    description: 'The caller has no staff record in this tenant',
+  })
   @ApiResponse({ status: 409, description: 'Intake intent reuse conflict' })
-  submit(@Body() dto: EmploymentSafeguardingReportDto, @Req() req: RoleScopedRequest) {
+  submit(
+    @Body() dto: EmploymentSafeguardingReportDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     return this.safeguarding.submit(
       requireTenantId(req.user?.tenant_id),
       dto,
@@ -71,11 +77,19 @@ export class EmploymentSafeguardingController {
 
   @Get('employment-safeguarding-reports/mine')
   @SkipRoles()
-  @ApiOperation({ summary: "The caller's own safeguarding reports: status only, at most 100 per page" })
+  @ApiOperation({
+    summary:
+      "The caller's own safeguarding reports: status only, at most 100 per page",
+  })
   @ApiOkResponse({ type: EmploymentSafeguardingMinePageDto })
   @ApiResponse({ status: 400, description: 'Invalid pagination' })
-  @ApiNotFoundResponse({ description: 'The caller has no staff record in this tenant' })
-  listMine(@Query() query: EmploymentSafeguardingMineQueryDto, @Req() req: RoleScopedRequest) {
+  @ApiNotFoundResponse({
+    description: 'The caller has no staff record in this tenant',
+  })
+  listMine(
+    @Query() query: EmploymentSafeguardingMineQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     return this.safeguarding.listMine(
       requireTenantId(req.user?.tenant_id),
       query,
@@ -90,10 +104,16 @@ export class EmploymentSafeguardingController {
       'Record the human escalation and optional evidence custody of a report; contacts no external authority',
   })
   @ApiCreatedResponse({ type: EmploymentSafeguardingEscalationResultDto })
-  @ApiResponse({ status: 400, description: 'Custody needs both fields or neither' })
+  @ApiResponse({
+    status: 400,
+    description: 'Custody needs both fields or neither',
+  })
   @ApiNotFoundResponse({ description: 'Report not found in scope' })
   @ApiResponse({ status: 409, description: 'Intent id reuse conflict' })
-  @ApiResponse({ status: 422, description: 'The reporter cannot escalate their own report' })
+  @ApiResponse({
+    status: 422,
+    description: 'The reporter cannot escalate their own report',
+  })
   escalate(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: EmploymentSafeguardingEscalationDto,

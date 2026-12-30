@@ -31,9 +31,8 @@ abstract class CommEmergencyCloseDto
 
   CommEmergencyCloseDto._();
 
-  factory CommEmergencyCloseDto([
-    void updates(CommEmergencyCloseDtoBuilder b),
-  ]) = _$CommEmergencyCloseDto;
+  factory CommEmergencyCloseDto(
+      [void updates(CommEmergencyCloseDtoBuilder b)]) = _$CommEmergencyCloseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommEmergencyCloseDtoBuilder b) => b;
@@ -48,7 +47,7 @@ class _$CommEmergencyCloseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommEmergencyCloseDto,
-    _$CommEmergencyCloseDto,
+    _$CommEmergencyCloseDto
   ];
 
   @override
@@ -82,11 +81,9 @@ class _$CommEmergencyCloseDtoSerializer
     CommEmergencyCloseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

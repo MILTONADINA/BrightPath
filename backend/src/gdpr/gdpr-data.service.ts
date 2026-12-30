@@ -8,7 +8,11 @@ import {
 } from './gdpr-complete-read.helper';
 import { GDPR_PROFILE_EXPORT_SELECT } from './gdpr-export-selects';
 import type { GdprActorContext } from './gdpr-subject-organization.guard';
-import { resolveGdprExportStudentIds } from './gdpr-export-subject.helper';
+import { resolveGdprExportSubject } from './gdpr-export-subject.helper';
+import { exportErasedSubjectReceipt } from './gdpr-erased-subject-authority.helper';
+import { readExportableGrades } from './gdpr-export-grades.helper';
+import { exportedNotifications } from './gdpr-export-notifications.helper';
+import * as restriction from './gdpr-export-restriction.helper';
 
 @Injectable()
 export class GdprDataService {
@@ -26,23 +30,25 @@ export class GdprDataService {
     // Student-scoped tables key on students.id, not the profile/auth id —
     // resolve this profile's student rows so portability actually returns the
     // subject's enrollments/grades/attendance/medical data (previously empty).
-    const studentIds = await resolveGdprExportStudentIds(
+    const { studentIds, receiptOnly } = await resolveGdprExportSubject(
       this.prisma,
       userId,
       tenantId,
       actor,
     );
+    if (receiptOnly)
+      return exportErasedSubjectReceipt(this.prisma, userId, tenantId, format);
     const materializationBudget = newGdprMaterializationBudget();
-
     const [
       profile,
       enrollments,
-      grades,
+      exportableGrades,
       attendance,
       medicalRows,
       notifications,
       consents,
       parentalConsents,
+      restricted,
     ] = await Promise.all([
       this.prisma.profiles.findFirst({
         where: { id: userId, tenant_id: tenantId },
@@ -67,18 +73,14 @@ export class GdprDataService {
           }),
         materializationBudget,
       ),
-      readCompleteGdprRows(
-        (page) =>
-          this.prisma.grades.findMany({
-            // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
-            where: {
-              deleted_at: null,
-              student_id: { in: studentIds },
-              tenant_id: tenantId,
-            },
-            ...page,
-          }),
+      // FR-014/FR-009: the self export withholds unpublished grades, with a
+      // receipt; the staff export through the school is unchanged.
+      readExportableGrades(
+        this.prisma,
+        tenantId,
+        studentIds,
         materializationBudget,
+        !actor,
       ),
       readCompleteGdprRows(
         (page) =>
@@ -125,7 +127,7 @@ export class GdprDataService {
             // prisma-scan-allow-unbounded: INV-TRUTH-004 helper supplies take + id cursor.
             where: {
               tenant_id: tenantId,
-              setting_category: { startsWith: `user_consent_${userId}` },
+              setting_category: { startsWith: `user_consent_${userId}_` },
             },
             ...page,
           }),
@@ -140,6 +142,7 @@ export class GdprDataService {
           }),
         materializationBudget,
       ),
+      restriction.restrictedCopies(this.prisma, tenantId, userId, studentIds),
     ]);
 
     // Decrypt the at-rest ciphertext so the subject receives readable data,
@@ -161,19 +164,20 @@ export class GdprDataService {
           }
         : null,
       enrollments,
-      grades,
+      grades: exportableGrades.grades,
       attendance,
       medicalRecords,
-      notifications: notifications.map((n) => ({
-        id: n.id,
-        subject: n.subject,
-        body: n.body,
-        channel: n.channel,
-        status: n.status,
-        created_at: n.created_at,
-      })),
+      notifications: await exportedNotifications(
+        this.prisma,
+        tenantId,
+        notifications,
+      ),
       consents: consents.map((c) => ({ id: c.id, settings: c.settings })),
       parentalConsents,
+      restricted,
+      ...(exportableGrades.restriction
+        ? { restrictions: [exportableGrades.restriction] }
+        : {}),
       exportedAt: new Date().toISOString(),
       format,
     };
@@ -184,7 +188,7 @@ export class GdprDataService {
         user_id: userId,
         event_type: 'data_export_completed',
         severity: 'medium',
-        description: `User data export completed in ${format} format. Categories: profile, enrollments(${enrollments.length}), grades(${grades.length}), attendance(${attendance.length}), medical(${medicalRecords.length}), notifications(${notifications.length}), consents(${consents.length}), parentalConsents(${parentalConsents.length})`,
+        description: `User data export completed in ${format} format. Categories: profile, enrollments(${enrollments.length}), grades(${exportableGrades.grades.length}), attendance(${attendance.length}), medical(${medicalRecords.length}), notifications(${notifications.length}), consents(${consents.length}), parentalConsents(${parentalConsents.length}); ${restriction.describeRestrictedCopies(restricted)}`,
         resolved: true,
       },
     });

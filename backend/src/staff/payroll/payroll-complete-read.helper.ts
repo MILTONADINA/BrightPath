@@ -26,7 +26,7 @@ export function payrollCursorArgs(cursor: unknown): {
  */
 export function payrollPkCursor(
   columns: readonly string[],
-): (row: any) => Record<string, unknown> {
+): (row: Record<string, unknown>) => Record<string, unknown> {
   const name = columns.join('_');
   return (row) => ({
     [name]: Object.fromEntries(columns.map((c) => [c, row[c]])),
@@ -34,7 +34,9 @@ export function payrollPkCursor(
 }
 
 /** Cursor extractor for a single `id` primary key. */
-export const payrollIdCursor = (row: any): { id: unknown } => ({ id: row.id });
+export const payrollIdCursor = (row: { id: unknown }): { id: unknown } => ({
+  id: row.id,
+});
 
 export async function readAllPayrollRows<T>(
   subject: string,

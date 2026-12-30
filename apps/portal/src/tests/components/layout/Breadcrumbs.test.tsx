@@ -31,11 +31,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('Breadcrumbs', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Breadcrumbs />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders breadcrumb nav with aria-label', () => {
     wrap(<Breadcrumbs />);
     expect(screen.getByRole('navigation', { name: /breadcrumb/i })).toBeDefined();

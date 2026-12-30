@@ -21,10 +21,8 @@ part 'native_offline_journeys_intent_status_dto.g.dart';
 @BuiltValue()
 abstract class NativeOfflineJourneysIntentStatusDto
     implements
-        Built<
-          NativeOfflineJourneysIntentStatusDto,
-          NativeOfflineJourneysIntentStatusDtoBuilder
-        > {
+        Built<NativeOfflineJourneysIntentStatusDto,
+            NativeOfflineJourneysIntentStatusDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -47,9 +45,9 @@ abstract class NativeOfflineJourneysIntentStatusDto
 
   NativeOfflineJourneysIntentStatusDto._();
 
-  factory NativeOfflineJourneysIntentStatusDto([
-    void updates(NativeOfflineJourneysIntentStatusDtoBuilder b),
-  ]) = _$NativeOfflineJourneysIntentStatusDto;
+  factory NativeOfflineJourneysIntentStatusDto(
+          [void updates(NativeOfflineJourneysIntentStatusDtoBuilder b)]) =
+      _$NativeOfflineJourneysIntentStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(NativeOfflineJourneysIntentStatusDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$NativeOfflineJourneysIntentStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     NativeOfflineJourneysIntentStatusDto,
-    _$NativeOfflineJourneysIntentStatusDto,
+    _$NativeOfflineJourneysIntentStatusDto
   ];
 
   @override
@@ -88,9 +86,8 @@ class _$NativeOfflineJourneysIntentStatusDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        NativeOfflineJourneysIntentStatusDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(NativeOfflineJourneysIntentStatusDtoStateEnum),
     );
     yield r'effect_ids';
     yield serializers.serialize(
@@ -115,11 +112,9 @@ class _$NativeOfflineJourneysIntentStatusDtoSerializer
     NativeOfflineJourneysIntentStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -151,9 +146,8 @@ class _$NativeOfflineJourneysIntentStatusDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              NativeOfflineJourneysIntentStatusDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(NativeOfflineJourneysIntentStatusDtoStateEnum),
           ) as NativeOfflineJourneysIntentStatusDtoStateEnum;
           result.state = valueDes;
           break;
@@ -222,10 +216,11 @@ class NativeOfflineJourneysIntentStatusDtoStateEnum extends EnumClass {
       _$nativeOfflineJourneysIntentStatusDtoStateEnum_failed;
 
   static Serializer<NativeOfflineJourneysIntentStatusDtoStateEnum>
-  get serializer => _$nativeOfflineJourneysIntentStatusDtoStateEnumSerializer;
+      get serializer =>
+          _$nativeOfflineJourneysIntentStatusDtoStateEnumSerializer;
 
   const NativeOfflineJourneysIntentStatusDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<NativeOfflineJourneysIntentStatusDtoStateEnum> get values =>
       _$nativeOfflineJourneysIntentStatusDtoStateEnumValues;

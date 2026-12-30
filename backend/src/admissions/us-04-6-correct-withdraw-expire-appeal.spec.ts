@@ -1,18 +1,15 @@
 import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { AdmissionsCapability } from '../common/capabilities/admissions.capabilities';
-import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { later } from './testing/admissions-later';
 import {
   AdmissionsCapabilityGrantSource,
   AdmissionsSchoolScope,
-  NoAdmissionsCapabilityGrants,
 } from './admissions-school-scope.helper';
 import {
   AdmissionsRespondentAuthorityPort,
-  NoAdmissionsRespondentAuthority,
   RespondentAuthorityBasis,
 } from './admissions-respondent-authority';
 import { AdmissionsOfferResponseService } from './admissions-offer-response.service';
@@ -229,9 +226,7 @@ function createDb(seed: Partial<Tables> = {}, hooks: Hooks = {}) {
 
 // ---- Fixtures ----
 const TENANT = '10000000-0000-0000-0000-00000000f007';
-const OTHER_TENANT = '10000000-0000-0000-0000-00000000f008';
 const SCHOOL = '20000000-0000-0000-0000-00000000f007';
-const OTHER_SCHOOL = '20000000-0000-0000-0000-00000000f008';
 const APPLICATION = '30000000-0000-0000-0000-00000000f007';
 const DECISION = '60000000-0000-0000-0000-00000000f007';
 const OFFER = '70000000-0000-0000-0000-00000000f007';
@@ -404,9 +399,6 @@ function withdrawDto(
   });
 }
 
-function events(db: ReturnType<typeof createDb>): string[] {
-  return db.rows('admission_outbox').map((row) => String(row.event_type));
-}
 // ---- end of fixtures ----
 
 // US-04.6 (features/feature-04-admissions.md, "Correct, withdraw, expire or appeal
@@ -518,7 +510,9 @@ describe('BPA-ADMISSIONS US-04.6 correct, withdraw, expire or appeal without rew
         correctionDto({ base_version: 1 }),
         REGISTRAR,
       ),
-    ).rejects.toMatchObject({ code: ErrorCode.ADMISSIONS_CORRECTION_STALE_BASE });
+    ).rejects.toMatchObject({
+      code: ErrorCode.ADMISSIONS_CORRECTION_STALE_BASE,
+    });
     for (const harness of [accepted, decided, submitted]) {
       expect(harness.db.rows('admission_corrections')).toHaveLength(0);
     }
@@ -528,7 +522,13 @@ describe('BPA-ADMISSIONS US-04.6 correct, withdraw, expire or appeal without rew
     const { db, withdrawals } = build();
     for (const principal of [GUARDIAN, PAYER]) {
       await expect(
-        withdrawals.withdraw(TENANT, APPLICATION, withdrawDto(), principal, NOW),
+        withdrawals.withdraw(
+          TENANT,
+          APPLICATION,
+          withdrawDto(),
+          principal,
+          NOW,
+        ),
       ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
     }
     expect(db.rows('admission_applications')[0].state).toBe('OFFERED');
@@ -580,7 +580,10 @@ describe('BPA-ADMISSIONS US-04.6 correct, withdraw, expire or appeal without rew
     for (const key of ['now', 'device_time', 'client_time', 'expires_at']) {
       expect(Object.keys(respondDto())).not.toContain(key);
     }
-    expect(Object.keys(withdrawDto())).toEqual(['intent_id', 'organization_id']);
+    expect(Object.keys(withdrawDto())).toEqual([
+      'intent_id',
+      'organization_id',
+    ]);
 
     // A failed notice delivery is not a deadline; the server clock says not due.
     const tables = {
@@ -626,7 +629,10 @@ describe('BPA-ADMISSIONS US-04.6 correct, withdraw, expire or appeal without rew
     });
     await expect(
       expiryFor(appealHeld.db).evaluateOfferExpiry(TENANT, SCHOOL, OFFER, NOW),
-    ).resolves.toMatchObject({ transitioned: false, held_by: 'PENDING_APPEAL' });
+    ).resolves.toMatchObject({
+      transitioned: false,
+      held_by: 'PENDING_APPEAL',
+    });
 
     const accommodationHeld = build(dueSeed());
     await expect(

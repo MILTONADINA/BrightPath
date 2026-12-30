@@ -14,6 +14,10 @@ import { UniversityExamViewsService } from './university-exam-views.service';
 import { RecordViewCachePolicyDto } from './dto/university-exam-view-cache.dto';
 import { EXAM_ADMIN_ROLES } from './university-exams.roles';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import {
+  UniversityExamViewCachePolicyView,
+  UniversityExamViewManifestView,
+} from './dto/university-exam-schedule-response.dto';
 
 /** Cache windows are a profile decision: senior authority only (FR-021). */
 const VIEW_POLICY_ROLES = [UserRole.VICE_CHANCELLOR, UserRole.DEAN] as const;
@@ -31,7 +35,11 @@ export class UniversityExamViewsController {
   @ApiOperation({
     summary: 'Record a cache and exposure window for one exam view (FR-021)',
   })
-  @ApiResponse({ status: 201, description: 'Policy version recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamViewCachePolicyView,
+    description: 'Policy version recorded',
+  })
   recordPolicy(
     @Body() dto: RecordViewCachePolicyDto,
     @Req() req: RoleScopedRequest,
@@ -47,6 +55,7 @@ export class UniversityExamViewsController {
   })
   @ApiResponse({
     status: 200,
+    type: UniversityExamViewManifestView,
     description: 'Manifest; ceremonies are connected-only',
   })
   manifest(@Req() req: RoleScopedRequest) {

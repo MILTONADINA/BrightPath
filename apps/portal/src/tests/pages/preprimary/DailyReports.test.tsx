@@ -87,9 +87,13 @@ describe('DailyReports', () => {
     reportsState.error = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<DailyReports />);
-    expect(container).toBeTruthy();
+  it('counts one child with no reports yet and asks the teacher to pick a child', () => {
+    const { getByText } = wrap(<DailyReports />);
+    expect(getByText('Total Children').closest('[data-testid="card"]')?.textContent).toContain('1');
+    expect(getByText('1 pending')).toBeTruthy();
+    expect(getByText('Ada Lovelace')).toBeTruthy();
+    expect(getByText('Select a child from the list to create or edit their daily report')).toBeTruthy();
+    expect(saveMutateAsync).not.toHaveBeenCalled();
   });
 
   it('INV-TIME-001: labels the reporting day in the tenant timezone', () => {

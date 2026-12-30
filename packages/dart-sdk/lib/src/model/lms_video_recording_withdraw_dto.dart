@@ -16,10 +16,8 @@ part 'lms_video_recording_withdraw_dto.g.dart';
 @BuiltValue()
 abstract class LmsVideoRecordingWithdrawDto
     implements
-        Built<
-          LmsVideoRecordingWithdrawDto,
-          LmsVideoRecordingWithdrawDtoBuilder
-        > {
+        Built<LmsVideoRecordingWithdrawDto,
+            LmsVideoRecordingWithdrawDtoBuilder> {
   /// Client intent id for this transition; a replay of the same intent returns the original result.
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -30,9 +28,9 @@ abstract class LmsVideoRecordingWithdrawDto
 
   LmsVideoRecordingWithdrawDto._();
 
-  factory LmsVideoRecordingWithdrawDto([
-    void updates(LmsVideoRecordingWithdrawDtoBuilder b),
-  ]) = _$LmsVideoRecordingWithdrawDto;
+  factory LmsVideoRecordingWithdrawDto(
+          [void updates(LmsVideoRecordingWithdrawDtoBuilder b)]) =
+      _$LmsVideoRecordingWithdrawDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoRecordingWithdrawDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$LmsVideoRecordingWithdrawDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoRecordingWithdrawDto,
-    _$LmsVideoRecordingWithdrawDto,
+    _$LmsVideoRecordingWithdrawDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$LmsVideoRecordingWithdrawDtoSerializer
     LmsVideoRecordingWithdrawDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

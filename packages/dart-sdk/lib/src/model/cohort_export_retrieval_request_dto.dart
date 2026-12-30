@@ -18,10 +18,8 @@ part 'cohort_export_retrieval_request_dto.g.dart';
 @BuiltValue()
 abstract class CohortExportRetrievalRequestDto
     implements
-        Built<
-          CohortExportRetrievalRequestDto,
-          CohortExportRetrievalRequestDtoBuilder
-        > {
+        Built<CohortExportRetrievalRequestDto,
+            CohortExportRetrievalRequestDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -35,9 +33,9 @@ abstract class CohortExportRetrievalRequestDto
 
   CohortExportRetrievalRequestDto._();
 
-  factory CohortExportRetrievalRequestDto([
-    void updates(CohortExportRetrievalRequestDtoBuilder b),
-  ]) = _$CohortExportRetrievalRequestDto;
+  factory CohortExportRetrievalRequestDto(
+          [void updates(CohortExportRetrievalRequestDtoBuilder b)]) =
+      _$CohortExportRetrievalRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortExportRetrievalRequestDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$CohortExportRetrievalRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortExportRetrievalRequestDto,
-    _$CohortExportRetrievalRequestDto,
+    _$CohortExportRetrievalRequestDto
   ];
 
   @override
@@ -88,11 +86,9 @@ class _$CohortExportRetrievalRequestDtoSerializer
     CohortExportRetrievalRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,9 +113,8 @@ class _$CohortExportRetrievalRequestDtoSerializer
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortExportRetrievalRequestDtoPurposeEnum,
-            ),
+            specifiedType:
+                const FullType(CohortExportRetrievalRequestDtoPurposeEnum),
           ) as CohortExportRetrievalRequestDtoPurposeEnum;
           result.purpose = valueDes;
           break;
@@ -162,11 +157,11 @@ class _$CohortExportRetrievalRequestDtoSerializer
 class CohortExportRetrievalRequestDtoPurposeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'DATA_SUBJECT_PORTABILITY')
   static const CohortExportRetrievalRequestDtoPurposeEnum
-  DATA_SUBJECT_PORTABILITY =
+      DATA_SUBJECT_PORTABILITY =
       _$cohortExportRetrievalRequestDtoPurposeEnum_DATA_SUBJECT_PORTABILITY;
   @BuiltValueEnumConst(wireName: r'ADMINISTRATIVE_REPORT')
   static const CohortExportRetrievalRequestDtoPurposeEnum
-  ADMINISTRATIVE_REPORT =
+      ADMINISTRATIVE_REPORT =
       _$cohortExportRetrievalRequestDtoPurposeEnum_ADMINISTRATIVE_REPORT;
   @BuiltValueEnumConst(wireName: r'REGULATOR_HANDOVER')
   static const CohortExportRetrievalRequestDtoPurposeEnum REGULATOR_HANDOVER =
@@ -176,7 +171,7 @@ class CohortExportRetrievalRequestDtoPurposeEnum extends EnumClass {
       _$cohortExportRetrievalRequestDtoPurposeEnum_SUPPORT_EVIDENCE;
 
   static Serializer<CohortExportRetrievalRequestDtoPurposeEnum>
-  get serializer => _$cohortExportRetrievalRequestDtoPurposeEnumSerializer;
+      get serializer => _$cohortExportRetrievalRequestDtoPurposeEnumSerializer;
 
   const CohortExportRetrievalRequestDtoPurposeEnum._(String name) : super(name);
 

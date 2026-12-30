@@ -9,11 +9,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:brightpath/core/api/auth_interceptor.dart';
 import 'package:brightpath/core/auth/app_secure_storage.dart';
-import 'package:brightpath/core/auth/http_native_logout_port.dart';
+import 'package:brightpath/core/auth/generated_native_session_port.dart';
+import 'package:brightpath/core/auth/native_custody_activation.dart';
 import 'package:brightpath/core/auth/native_logout.dart';
 import 'package:brightpath/core/auth/native_logout_port.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
+import 'package:brightpath/core/auth/native_session_binding.dart';
+import 'package:brightpath/core/auth/native_session_lock.dart';
 import 'package:brightpath/core/auth/revocation_tombstone.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/auth/unsynced_intent_count.dart';
@@ -21,12 +25,13 @@ import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
 import 'package:brightpath/core/offline/sync_payloads.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_queue_drift_store.dart';
+import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'http_native_logout_port_test.dart'
-    show RecordingAdapter, token, binding;
+import 'adr012_native_session_support.dart'
+    show Answer, RecordingAdapter, apiBase, binding, liveSession, revokedReply;
 
 const owner = 'teacher-a';
 const tenant = 'tenant-a';
@@ -154,18 +159,38 @@ void main() {
       () async {
     final h = await Harness.create();
     final adapter = RecordingAdapter();
-    final port = HttpNativeLogoutPort(
-      baseUrl: 'https://api.example.test',
-      storage: appSecureStorage,
-      accessToken: () async => token,
-      adapterFactory: () => adapter,
+    // The real authority (kill switch forced on for this test only) behind
+    // the real interceptor; the generated-client port over both transports.
+    final authority = NativeSessionAuthority(
+      appSecureStorage,
+      activation: NativeCustodyActivation.enabledForTesting,
+      authClient: () => null,
+      lock: NativeSessionLock(lockPath: '${h.dir.path}/session.lock'),
+    )..adoptSession(liveSession());
+    NativeSessionAuthority.installForTesting(appSecureStorage, authority);
+    addTearDown(
+      () => NativeSessionAuthority.installForTesting(
+        appSecureStorage,
+        NativeSessionAuthority(appSecureStorage),
+      ),
+    );
+    final dio = Dio(BaseOptions(baseUrl: apiBase))..httpClientAdapter = adapter;
+    dio.interceptors.add(
+      AuthInterceptor(appSecureStorage, dio, authority: authority),
+    );
+    final port = GeneratedNativeSessionPort(
+      authenticated: dio,
+      authority: authority,
+      isOnline: () => true,
+      capabilityTransport: () =>
+          capabilityOnlyTransport(baseUrl: apiBase, adapter: adapter),
     );
     h.keychain[revocationCapabilityKey(sessionId)] = binding;
-    adapter.fail = true;
+    adapter.answer = Answer.timeout;
     expect((await h.logout(port)).status, LogoutStatus.revocationPending);
     expect(h.credentialsGone, isTrue);
-    adapter.fail = false;
-    adapter.body = {'status': 'REVOKED', 'providerRevocation': 'PENDING'};
+    adapter.answer = Answer.ok;
+    adapter.body = revokedReply(provider: 'PENDING');
     expect(
       await flushPendingRevocations(
         storage: appSecureStorage,
@@ -176,7 +201,7 @@ void main() {
     );
     expect(await h.tombstones.list(), hasLength(1));
     expect(h.keychain[revocationCapabilityKey(sessionId)], binding);
-    adapter.body = {'status': 'REVOKED', 'providerRevocation': 'REVOKED'};
+    adapter.body = revokedReply();
     expect(
       await flushPendingRevocations(
         storage: appSecureStorage,

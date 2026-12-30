@@ -1,4 +1,5 @@
 import DescriptionIcon from '@mui/icons-material/Description';
+import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
@@ -57,6 +58,8 @@ interface StatementDialogProps {
   statementData: StatementData | null | undefined;
   isGeneratingStatement: boolean;
   onGenerate: () => void;
+  /** Where the chosen learner leads; supplied by the screen. */
+  studentAction?: ReactNode;
 }
 
 export function StatementDialog({
@@ -74,6 +77,7 @@ export function StatementDialog({
   statementData,
   isGeneratingStatement,
   onGenerate,
+  studentAction,
 }: StatementDialogProps) {
   // Totals are shown per currency, each in its own unit. Currencies are never
   // summed or converted (FR-033), so there is no single scalar to name here.
@@ -90,13 +94,13 @@ export function StatementDialog({
         </DialogHeader>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label htmlFor="student-select">Select Student</Label>
+            <Label id="student-select-label" htmlFor="student-select">Select Student</Label>
             <Select
               value={selectedStudent}
               onValueChange={onStudentChange}
               disabled={isLoadingStudents || !!studentsError}
             >
-              <SelectTrigger id="student-select">
+              <SelectTrigger id="student-select" aria-labelledby="student-select-label">
                 <SelectValue
                   placeholder={isLoadingStudents ? 'Loading students...' : 'Choose a student'}
                 />
@@ -217,6 +221,7 @@ export function StatementDialog({
           )}
         </Box>
         <DialogFooter>
+          {studentAction}
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>

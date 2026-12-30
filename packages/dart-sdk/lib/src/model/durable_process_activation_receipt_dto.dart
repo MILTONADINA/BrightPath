@@ -23,10 +23,8 @@ part 'durable_process_activation_receipt_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessActivationReceiptDto
     implements
-        Built<
-          DurableProcessActivationReceiptDto,
-          DurableProcessActivationReceiptDtoBuilder
-        > {
+        Built<DurableProcessActivationReceiptDto,
+            DurableProcessActivationReceiptDtoBuilder> {
   @BuiltValueField(wireName: r'receipt_id')
   String get receiptId;
 
@@ -56,9 +54,9 @@ abstract class DurableProcessActivationReceiptDto
 
   DurableProcessActivationReceiptDto._();
 
-  factory DurableProcessActivationReceiptDto([
-    void updates(DurableProcessActivationReceiptDtoBuilder b),
-  ]) = _$DurableProcessActivationReceiptDto;
+  factory DurableProcessActivationReceiptDto(
+          [void updates(DurableProcessActivationReceiptDtoBuilder b)]) =
+      _$DurableProcessActivationReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessActivationReceiptDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$DurableProcessActivationReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessActivationReceiptDto,
-    _$DurableProcessActivationReceiptDto,
+    _$DurableProcessActivationReceiptDto
   ];
 
   @override
@@ -92,23 +90,20 @@ class _$DurableProcessActivationReceiptDtoSerializer
     yield r'from_state';
     yield serializers.serialize(
       object.fromState,
-      specifiedType: const FullType(
-        DurableProcessActivationReceiptDtoFromStateEnum,
-      ),
+      specifiedType:
+          const FullType(DurableProcessActivationReceiptDtoFromStateEnum),
     );
     yield r'to_state';
     yield serializers.serialize(
       object.toState,
-      specifiedType: const FullType(
-        DurableProcessActivationReceiptDtoToStateEnum,
-      ),
+      specifiedType:
+          const FullType(DurableProcessActivationReceiptDtoToStateEnum),
     );
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        DurableProcessActivationReceiptDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(DurableProcessActivationReceiptDtoOutcomeEnum),
     );
     if (object.failureCode != null) {
       yield r'failure_code';
@@ -140,11 +135,9 @@ class _$DurableProcessActivationReceiptDtoSerializer
     DurableProcessActivationReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -169,27 +162,24 @@ class _$DurableProcessActivationReceiptDtoSerializer
         case r'from_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessActivationReceiptDtoFromStateEnum,
-            ),
+            specifiedType:
+                const FullType(DurableProcessActivationReceiptDtoFromStateEnum),
           ) as DurableProcessActivationReceiptDtoFromStateEnum;
           result.fromState = valueDes;
           break;
         case r'to_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessActivationReceiptDtoToStateEnum,
-            ),
+            specifiedType:
+                const FullType(DurableProcessActivationReceiptDtoToStateEnum),
           ) as DurableProcessActivationReceiptDtoToStateEnum;
           result.toState = valueDes;
           break;
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessActivationReceiptDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(DurableProcessActivationReceiptDtoOutcomeEnum),
           ) as DurableProcessActivationReceiptDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -275,10 +265,11 @@ class DurableProcessActivationReceiptDtoFromStateEnum extends EnumClass {
       _$durableProcessActivationReceiptDtoFromStateEnum_SUPERSEDED;
 
   static Serializer<DurableProcessActivationReceiptDtoFromStateEnum>
-  get serializer => _$durableProcessActivationReceiptDtoFromStateEnumSerializer;
+      get serializer =>
+          _$durableProcessActivationReceiptDtoFromStateEnumSerializer;
 
   const DurableProcessActivationReceiptDtoFromStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DurableProcessActivationReceiptDtoFromStateEnum> get values =>
       _$durableProcessActivationReceiptDtoFromStateEnumValues;
@@ -310,10 +301,11 @@ class DurableProcessActivationReceiptDtoToStateEnum extends EnumClass {
       _$durableProcessActivationReceiptDtoToStateEnum_SUPERSEDED;
 
   static Serializer<DurableProcessActivationReceiptDtoToStateEnum>
-  get serializer => _$durableProcessActivationReceiptDtoToStateEnumSerializer;
+      get serializer =>
+          _$durableProcessActivationReceiptDtoToStateEnumSerializer;
 
   const DurableProcessActivationReceiptDtoToStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DurableProcessActivationReceiptDtoToStateEnum> get values =>
       _$durableProcessActivationReceiptDtoToStateEnumValues;
@@ -330,10 +322,11 @@ class DurableProcessActivationReceiptDtoOutcomeEnum extends EnumClass {
       _$durableProcessActivationReceiptDtoOutcomeEnum_REJECTED;
 
   static Serializer<DurableProcessActivationReceiptDtoOutcomeEnum>
-  get serializer => _$durableProcessActivationReceiptDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$durableProcessActivationReceiptDtoOutcomeEnumSerializer;
 
   const DurableProcessActivationReceiptDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DurableProcessActivationReceiptDtoOutcomeEnum> get values =>
       _$durableProcessActivationReceiptDtoOutcomeEnumValues;

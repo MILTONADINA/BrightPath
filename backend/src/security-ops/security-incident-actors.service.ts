@@ -41,27 +41,60 @@ export class SecurityIncidentActorsService {
     if (!(await principalInSchool(this.prisma, actor, dto.principal_id))) {
       throw securityRecordNotFound();
     }
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.schoolId };
-    const digest = securityIntentDigest('security.incident.actor_change', actor, { incidentId, ...dto });
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.schoolId,
+    };
+    const digest = securityIntentDigest(
+      'security.incident.actor_change',
+      actor,
+      { incidentId, ...dto },
+    );
     const replay = await this.prisma.security_incident_actors.findFirst({
-      where: { ...scope, OR: [{ intent_id: dto.intent_id }, { end_intent_id: dto.intent_id }] },
+      where: {
+        ...scope,
+        OR: [{ intent_id: dto.intent_id }, { end_intent_id: dto.intent_id }],
+      },
     });
     if (replay) {
-      const replayDigest = replay.end_intent_id === dto.intent_id ? replay.end_request_digest : replay.request_digest;
+      const replayDigest =
+        replay.end_intent_id === dto.intent_id
+          ? replay.end_request_digest
+          : replay.request_digest;
       assertSameIntent(replayDigest ?? 'other-operation', digest);
       return this.project(replay);
     }
     const active = await this.prisma.security_incident_actors.findFirst({
-      where: { ...scope, incident_id: incidentId, principal_id: dto.principal_id, role: dto.role, effective_to: null },
+      where: {
+        ...scope,
+        incident_id: incidentId,
+        principal_id: dto.principal_id,
+        role: dto.role,
+        effective_to: null,
+      },
     });
     if (dto.action === 'add') {
       if (active) return this.project(active);
       try {
         const row = await this.prisma.$transaction(async (tx) => {
           const created = await tx.security_incident_actors.create({
-            data: { ...scope, incident_id: incidentId, principal_id: dto.principal_id, role: dto.role, effective_from: now, added_by: actor.userId, intent_id: dto.intent_id, request_digest: digest },
+            data: {
+              ...scope,
+              incident_id: incidentId,
+              principal_id: dto.principal_id,
+              role: dto.role,
+              effective_from: now,
+              added_by: actor.userId,
+              intent_id: dto.intent_id,
+              request_digest: digest,
+            },
           });
-          await auditSecurityOperation(tx, actor, { action: 'security.incident.actor_added', resourceType: 'SecurityIncidentActor', resourceId: created.id, changes: { role: dto.role } });
+          await auditSecurityOperation(tx, actor, {
+            action: 'security.incident.actor_added',
+            resourceType: 'SecurityIncidentActor',
+            resourceId: created.id,
+            changes: { role: dto.role },
+          });
           return created;
         });
         return this.project(row);
@@ -74,12 +107,24 @@ export class SecurityIncidentActorsService {
     const ended = await this.prisma.$transaction(async (tx) => {
       const res = await tx.security_incident_actors.updateMany({
         where: { ...scope, id: active.id, effective_to: null },
-        data: { effective_to: now, ended_by: actor.userId, end_intent_id: dto.intent_id, end_request_digest: digest },
+        data: {
+          effective_to: now,
+          ended_by: actor.userId,
+          end_intent_id: dto.intent_id,
+          end_request_digest: digest,
+        },
       });
       if (res.count === 1) {
-        await auditSecurityOperation(tx, actor, { action: 'security.incident.actor_ended', resourceType: 'SecurityIncidentActor', resourceId: active.id, changes: { role: dto.role } });
+        await auditSecurityOperation(tx, actor, {
+          action: 'security.incident.actor_ended',
+          resourceType: 'SecurityIncidentActor',
+          resourceId: active.id,
+          changes: { role: dto.role },
+        });
       }
-      return tx.security_incident_actors.findFirst({ where: { ...scope, id: active.id } });
+      return tx.security_incident_actors.findFirst({
+        where: { ...scope, id: active.id },
+      });
     });
     if (!ended) throw securityRecordNotFound();
     return this.project(ended);

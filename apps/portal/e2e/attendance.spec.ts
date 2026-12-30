@@ -10,6 +10,7 @@ import { expectAuthenticatedView, realPageErrors } from './authenticated-view';
 test.describe('Attendance Flow', () => {
   test.describe('Authenticated attendance routes', () => {
     test.describe('teacher principal', () => {
+      // skip-ledger: attendance-S1
       test.skip(
         !authRequirements.teacher.available,
         authRequirements.teacher.notVerified,
@@ -33,6 +34,7 @@ test.describe('Attendance Flow', () => {
     });
 
     test.describe('admin principal', () => {
+      // skip-ledger: attendance-S1
       test.skip(!authRequirements.admin.available, authRequirements.admin.notVerified);
 
       test('attendance stats dashboard renders without crashing', async ({ adminPage: page }) => {

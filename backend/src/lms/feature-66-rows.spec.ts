@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -357,6 +358,7 @@ function createService(registry: unknown[] = [HOST]) {
     lms_material_publication_versions: {
       create: jest.fn().mockResolvedValue({}),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     user_roles: { findMany: jest.fn().mockResolvedValue(ROWS) },
     courses: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) },
@@ -632,6 +634,7 @@ function publication(
       create: jest.fn().mockResolvedValue({}),
       findFirst: jest.fn(),
     },
+    ...auditFactsFake(),
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     user_roles: {
       findMany: jest.fn(({ where }: any) =>

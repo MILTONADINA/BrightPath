@@ -1,87 +1,72 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+interface WelfareFixture {
+  id: string;
+  reported_at: string;
+  category: string;
+  severity: string;
+  status: string;
+  student: { first_name: string; last_name: string } | null;
+}
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const h = vi.hoisted(() => ({
+  records: [] as WelfareFixture[],
+  recordsError: null as Error | null,
+  updateStatus: vi.fn(),
+  createRecord: vi.fn(),
+  refetch: vi.fn(),
+}));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useCounseling', () => ({
-  useWelfareRecords: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useCreateWelfareRecord: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useUpdateWelfareStatus: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useWelfareRecords: () => ({ data: h.records, error: h.recordsError, refetch: h.refetch }),
+  useCreateWelfareRecord: () => ({ mutate: h.createRecord }),
+  useUpdateWelfareStatus: () => ({ mutate: h.updateStatus }),
 }));
 
 vi.mock('@/hooks/useStudents', () => ({
-  useStudents: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ children, ...props }: any) => <div data-testid="textarea" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, ...props }: any) => <div data-testid="dialog" {...props}>{children}</div>,
-  DialogContent: ({ children, ...props }: any) => <div data-testid="dialogcontent" {...props}>{children}</div>,
-  DialogHeader: ({ children, ...props }: any) => <div data-testid="dialogheader" {...props}>{children}</div>,
-  DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>,
-  DialogTrigger: ({ children, ...props }: any) => <div data-testid="dialogtrigger" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
+  useStudents: () => ({ data: [], error: null, refetch: h.refetch }),
 }));
 
 import StudentWelfare from '@/pages/counselor/StudentWelfare';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = () => render(<MemoryRouter><StudentWelfare /></MemoryRouter>);
 
 describe('StudentWelfare', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<StudentWelfare />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    h.records = [];
+    h.recordsError = null;
+    h.updateStatus.mockReset();
+  });
+
+  it('shows the page heading, case table headers and the empty-state row when there are no records', () => {
+    wrap();
+    expect(screen.getByText('Student Welfare')).toBeInTheDocument();
+    expect(screen.getByText('Case Files')).toBeInTheDocument();
+    expect(screen.getByText('Severity')).toBeInTheDocument();
+    expect(screen.getByText('No welfare records found.')).toBeInTheDocument();
+  });
+
+  it('renders a record row and resolves it with the exact status mutation', () => {
+    h.records = [{ id: 'w1', reported_at: '2026-03-04T10:00:00Z', category: 'mental_health', severity: 'high', status: 'open', student: { first_name: 'Amina', last_name: 'Okafor' } }];
+    wrap();
+    expect(screen.getByText('Amina Okafor')).toBeInTheDocument();
+    expect(screen.getByText('mental health')).toBeInTheDocument();
+    expect(screen.queryByText('No welfare records found.')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
+    expect(h.updateStatus).toHaveBeenCalledWith({ id: 'w1', status: 'resolved' });
+  });
+
+  it('shows a retryable error state instead of an empty case table when the records read fails', () => {
+    h.recordsError = new Error('welfare down');
+    wrap();
+    expect(screen.queryByText('No welfare records found.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Case Files')).not.toBeInTheDocument();
+    h.refetch.mockClear();
+    fireEvent.click(screen.getByRole('button'));
+    expect(h.refetch).toHaveBeenCalledTimes(2);
   });
 });
